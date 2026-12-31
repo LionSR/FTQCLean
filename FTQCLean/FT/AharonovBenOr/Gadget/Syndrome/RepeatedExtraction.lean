@@ -38,8 +38,6 @@ variable {I J : Type} [DecidableEq I] [DecidableEq J] {p : ℕ} [Fact p.Prime]
 is the resident wire of the jth report block. -/
 abbrev Site (I J : Type) := Option J × I
 
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
-
 abbrev Basis (I J : Type) (p : ℕ) := Site I J → ZMod p
 
 /-- The native physical SUM at one report/coordinate pair. -/
@@ -79,7 +77,7 @@ theorem extraction_raw (visits : List (J × I)) (x : Basis I J p) (j : J) (i : I
       simp [extractionGate, target, Ne.symm h, hn]
 
 /-- Put the data and all retained raw words in product-basis order. -/
-def wordBasis : Basis I J p ≃ Word I p × (J → Word I p) where
+def wordBasis : Basis I J p ≃ DitWord I p × (J → DitWord I p) where
   toFun x := (fun i => x (none, i), fun j i => x (some j, i))
   invFun z
     | (none, i) => z.1 i
@@ -89,7 +87,7 @@ def wordBasis : Basis I J p ≃ Word I p × (J → Word I p) where
 
 /-- Exact permutation of all raw words when each physical pair is
 visited once. Each raw register is shifted by the same data word. -/
-def repeatedSUM : Equiv.Perm (Word I p × (J → Word I p)) :=
+def repeatedSUM : Equiv.Perm (DitWord I p × (J → DitWord I p)) :=
   ReversibleArithmetic.controlledAdd (fun d _ => d)
 
 theorem extraction_complete (visits : List (J × I)) (hn : visits.Nodup)
@@ -120,10 +118,10 @@ theorem extraction_eval (visits : List (J × I)) (hn : visits.Nodup)
 
 private theorem reference_branch {R : Type} [Fintype R] [DecidableEq R]
     (U : Matrix (Basis I J p) (Basis I J p) ℂ)
-    (e : Equiv.Perm (Word I p × (J → Word I p)))
+    (e : Equiv.Perm (DitWord I p × (J → DitWord I p)))
     (hU : ∀ y x, U y x = Qudit.permMatrix e (wordBasis y) (wordBasis x))
-    (ψ : R × (Word I p × (J → Word I p)) → ℂ) (r : R)
-    (y : Word I p × (J → Word I p)) :
+    (ψ : R × (DitWord I p × (J → DitWord I p)) → ℂ) (r : R)
+    (y : DitWord I p × (J → DitWord I p)) :
     (((1 : Matrix R R ℂ) ⊗ₖ U).mulVec (fun z => ψ (z.1, wordBasis z.2)))
       (r, wordBasis.symm y) = ψ (r, e.symm y) := by
   classical
@@ -141,8 +139,8 @@ reference. The fixed raw branch pulls back every input amplitude,
 including zero branches and entanglement with the raw registers. -/
 theorem extraction_raw_branch {R : Type} [Fintype R] [DecidableEq R]
     (visits : List (J × I)) (hn : visits.Nodup) (hall : ∀ v, v ∈ visits)
-    (ψ : R × (Word I p × (J → Word I p)) → ℂ) (r : R) (d : Word I p)
-    (raw : J → Word I p) :
+    (ψ : R × (DitWord I p × (J → DitWord I p)) → ℂ) (r : R) (d : DitWord I p)
+    (raw : J → DitWord I p) :
     (((1 : Matrix R R ℂ) ⊗ₖ eval (addressedExtraction visits)).mulVec
       (fun z => ψ (z.1, wordBasis z.2))) (r, wordBasis.symm (d, raw)) =
       ψ (r, (d, fun j => raw j - d)) :=
@@ -243,7 +241,7 @@ omit [Fintype I] [Fintype J] in
 theorem shiftAtCut_data (before after : List (J × I)) (j₀ : J) (i₀ : I) (a b : ZMod p)
     (x : Basis I J p) (i : I) :
     schedulePerm (shiftAtCut before after j₀ i₀ a b) x (none, i) =
-      x (none, i) + (Pi.single i₀ a : Word I p) i := by
+      x (none, i) + (Pi.single i₀ a : DitWord I p) i := by
   unfold shiftAtCut
   rw [schedulePerm_append, extraction_data, schedulePerm_append]
   by_cases hi : i = i₀
@@ -266,7 +264,7 @@ theorem shiftAtCut_raw (before after : List (J × I)) (j₀ : J) (i₀ : I) (a b
     (x : Basis I J p) (j : J) (i : I) :
     schedulePerm (shiftAtCut before after j₀ i₀ a b) x (some j, i) =
       x (some j, i) + x (none, i) +
-        (Pi.single i₀ (reportShift after j₀ i₀ a b j) : Word I p) i := by
+        (Pi.single i₀ (reportShift after j₀ i₀ a b j) : DitWord I p) i := by
   unfold shiftAtCut
   rw [schedulePerm_append, extraction_raw, schedulePerm_append]
   have hc := split_count_sum (p := p) before after (j, i) hn (hall (j, i))
@@ -299,7 +297,7 @@ theorem shiftAtCut_raw (before after : List (J × I)) (j₀ : J) (i₀ : I) (a b
     linear_combination x (none, i) * hc
 
 private def outputShift (after : List (J × I)) (j₀ : J) (i₀ : I) (a b : ZMod p) :
-    Word I p × (J → Word I p) :=
+    DitWord I p × (J → DitWord I p) :=
   (Pi.single i₀ a, fun j => Pi.single i₀ (reportShift after j₀ i₀ a b j))
 
 private theorem shiftAtCut_eval (before after : List (J × I)) (j₀ : J) (i₀ : I) (a b : ZMod p)
@@ -327,9 +325,9 @@ does not infer anything from a normalized or sampled report. -/
 theorem shiftAtCut_raw_branch {R : Type} [Fintype R] [DecidableEq R]
     (before after : List (J × I)) (j₀ : J) (i₀ : I) (a b : ZMod p)
     (hn : (before ++ after).Nodup) (hall : ∀ v, v ∈ before ++ after)
-    (ψ : R × (Word I p × (J → Word I p)) → ℂ) (r : R)
-    (d : Word I p) (raw : J → Word I p) :
-    let prior := d - (Pi.single i₀ a : Word I p)
+    (ψ : R × (DitWord I p × (J → DitWord I p)) → ℂ) (r : R)
+    (d : DitWord I p) (raw : J → DitWord I p) :
+    let prior := d - (Pi.single i₀ a : DitWord I p)
     (((1 : Matrix R R ℂ) ⊗ₖ eval ((shiftAtCut before after j₀ i₀ a b).map addressed)).mulVec
       (fun z => ψ (z.1, wordBasis z.2))) (r, wordBasis.symm (d, raw)) =
       ψ (r, (prior, fun j => raw j - Pi.single i₀ (reportShift after j₀ i₀ a b j) - prior)) := by
@@ -340,7 +338,7 @@ theorem shiftAtCut_raw_branch {R : Type} [Fintype R] [DecidableEq R]
     Prod.snd_sub, Pi.sub_def] using h
 
 private theorem single_hamming_le (i : I) (a : ZMod p) :
-    hammingNorm (Pi.single i a : Word I p) ≤ 1 := by
+    hammingNorm (Pi.single i a : DitWord I p) ≤ 1 := by
   by_cases h : a = 0
   · simp [h, Pi.single_zero]
   · rw [hammingNorm_single i h]
@@ -353,21 +351,21 @@ is a statement about the dit-shift histories of extraction followed
 by ideal per-copy decoding. -/
 theorem shiftAtCut_report_leader (before after : List (I × I)) (j₀ i₀ : I)
     (a b : ZMod p) (hn : (before ++ after).Nodup) (hall : ∀ v, v ∈ before ++ after)
-    (α : Word I p) (hα : Function.Injective α) {k q : ℕ}
+    (α : DitWord I p) (hα : Function.Injective α) {k q : ℕ}
     (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I) (hq : 2 * q ≤ Fintype.card I - k)
-    (c e : Word I p) (targets : I → Word I p)
+    (c e : DitWord I p) (targets : I → DitWord I p)
     (hc : c ∈ reedSolomon α k) (ht : ∀ j, targets j ∈ reedSolomon α k)
     (he : hammingNorm e + 1 ≤ q) (j : I) :
     let x := wordBasis.symm (c + e, targets)
-    let raw : Word I p :=
+    let raw : DitWord I p :=
       fun i => schedulePerm (shiftAtCut before after j₀ i₀ a b) x (some j, i)
     let δ := Pi.single i₀ (reportShift after j₀ i₀ a b j)
     correctionLeader (reedSolomon α k) raw = e + δ ∧
       hammingNorm (correctionLeader (reedSolomon α k) raw) ≤ q ∧
       (j ≠ i₀ → correctionLeader (reedSolomon α k) raw j = e j) := by
   dsimp only
-  let δ : Word I p := Pi.single i₀ (reportShift after j₀ i₀ a b j)
-  let raw : Word I p := fun i =>
+  let δ : DitWord I p := Pi.single i₀ (reportShift after j₀ i₀ a b j)
+  let raw : DitWord I p := fun i =>
     schedulePerm (shiftAtCut before after j₀ i₀ a b) (wordBasis.symm (c + e, targets)) (some j, i)
   have hraw : raw = (targets j + c) + (e + δ) := by
     funext i
@@ -391,7 +389,7 @@ theorem shiftAtCut_report_leader (before after : List (I × I)) (j₀ i₀ : I)
 by coordinate recovery. Report j reads only the jth raw block. The
 reversible computation of these report dits is a separate stage. -/
 noncomputable def coordinateInputs (C : LinearCode (ZMod p) I) (q : ℕ)
-    (extracted : Basis I I p) (replacement : Word I p) : CoordinateRecovery.Basis I p
+    (extracted : Basis I I p) (replacement : DitWord I p) : CoordinateRecovery.Basis I p
   | (j, .data) => extracted (none, j)
   | (j, .replacement) => replacement j
   | (j, .correction) => -correctionLeader C (fun i => extracted (some j, i)) j
@@ -405,9 +403,9 @@ every data coordinate except the fault coordinate. No equality of
 normalized or independently sampled report distributions is required. -/
 theorem shiftAtCut_coordinateRecovery (before after : List (I × I)) (j₀ i₀ : I)
     (a b : ZMod p) (hn : (before ++ after).Nodup) (hall : ∀ v, v ∈ before ++ after)
-    (α : Word I p) (hα : Function.Injective α) {k q : ℕ}
+    (α : DitWord I p) (hα : Function.Injective α) {k q : ℕ}
     (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I) (hq : 2 * q ≤ Fintype.card I - k)
-    (c e replacement : Word I p) (targets : I → Word I p)
+    (c e replacement : DitWord I p) (targets : I → DitWord I p)
     (hc : c ∈ reedSolomon α k) (ht : ∀ j, targets j ∈ reedSolomon α k)
     (he : hammingNorm e + 1 ≤ q) (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order) :
     let extracted := schedulePerm (shiftAtCut before after j₀ i₀ a b)
@@ -434,7 +432,7 @@ theorem shiftAtCut_coordinateRecovery (before after : List (I × I)) (j₀ i₀ 
       (fun i => extracted (some j, i)) j = _
     rw [(hleader j).2.2 hj]
     rw [show extracted (none, j) = _ from shiftAtCut_data before after j₀ i₀ a b _ j]
-    change c j + e j + (Pi.single i₀ a : Word I p) j + -e j = c j
+    change c j + e j + (Pi.single i₀ a : DitWord I p) j + -e j = c j
     rw [Pi.single_eq_of_ne hj]
     simp
 
@@ -442,7 +440,7 @@ theorem shiftAtCut_coordinateRecovery (before after : List (I × I)) (j₀ i₀ 
 Both the original source and all resident copies remain in the row index. -/
 noncomputable def faultColumns (before after : List (J × I))
     (F : Matrix (Basis I J p) (Basis I J p) ℂ) :
-    Matrix (Word I p × (J → Word I p)) (Word I p) ℂ :=
+    Matrix (DitWord I p × (J → DitWord I p)) (DitWord I p) ℂ :=
   let M : Matrix (Basis I J p) (Basis I J p) ℂ :=
     eval (addressedExtraction after) * F * eval (addressedExtraction before)
   Matrix.of fun y x => M (wordBasis.symm y) (wordBasis.symm (x, 0))
@@ -454,12 +452,12 @@ theorem faultColumns_support (before after : List (J × I)) (v : J × I)
     (F : Matrix (Basis I J p) (Basis I J p) ℂ)
     (hF : F ∈ ManyBody.supportedOperators (fun _ : Site I J => ZMod p)
       (addressed (extractionGate (p := p) v)).ports)
-    (y : Word I p × (J → Word I p)) (x : Word I p)
+    (y : DitWord I p × (J → DitWord I p)) (x : DitWord I p)
     (hne : faultColumns before after F y x ≠ 0) (s : Site I J) (hs : s.2 ≠ v.2) :
     wordBasis.symm y s = wordBasis.symm (x, fun _ => x) s := by
   obtain ⟨E, hE, heq⟩ := extraction_one_fault before after v F hF
   have hcopy : schedulePerm (extractionSchedule (before ++ v :: after))
-      (wordBasis.symm (x, (0 : J → Word I p))) = wordBasis.symm (x, fun _ => x) := by
+      (wordBasis.symm (x, (0 : J → DitWord I p))) = wordBasis.symm (x, fun _ => x) := by
     apply wordBasis.injective
     rw [extraction_complete _ hn hall, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
     simp [repeatedSUM, ReversibleArithmetic.controlledAdd_apply]
@@ -518,8 +516,8 @@ theorem addressedSUM_cons (i : I) (order : List I) :
 not the forward action of the circuit on a ket label. -/
 theorem sum_on_reference {R : Type} [Fintype R] [DecidableEq R]
     (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (ψ : R × (RepeatedExtraction.Word I p × (Unit → RepeatedExtraction.Word I p)) → ℂ)
-    (r : R) (u v : RepeatedExtraction.Word I p) :
+    (ψ : R × (DitWord I p × (Unit → DitWord I p)) → ℂ)
+    (r : R) (u v : DitWord I p) :
     (((1 : Matrix R R ℂ) ⊗ₖ eval (addressedSUM order)).mulVec
       (fun z => ψ (z.1, wordBasis z.2))) (r, wordBasis.symm (u, fun _ => v)) =
       ψ (r, (u, fun _ => v - u)) := by
@@ -535,9 +533,9 @@ section Encoded
 omit [DecidableEq I] [Fintype I] in
 /-- At every configuration the pair of polynomial fibers transforms
 with the same orientation as the qudit SUM. -/
-theorem polynomialLabels_sum_pullback (α : RepeatedExtraction.Word I p)
+theorem polynomialLabels_sum_pullback (α : DitWord I p)
     (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (a b : ZMod p)
-    (u v : RepeatedExtraction.Word I p) :
+    (u v : DitWord I p) :
     polynomialLabelKet α hα₀ d a u * polynomialLabelKet α hα₀ d b (v - u) =
       polynomialLabelKet α hα₀ d a u * polynomialLabelKet α hα₀ d (b + a) v := by
   classical
@@ -566,9 +564,9 @@ theorem polynomialLabels_sum_pullback (α : RepeatedExtraction.Word I p)
 
 /-- Joint encoding of two logical qudits. The input coefficient
 array is arbitrary and can be entangled with the reference. -/
-noncomputable def polynomialPairKet {R : Type} (α : RepeatedExtraction.Word I p)
+noncomputable def polynomialPairKet {R : Type} (α : DitWord I p)
     (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (ψ : R × (ZMod p × ZMod p) → ℂ) :
-    R × (RepeatedExtraction.Word I p × (Unit → RepeatedExtraction.Word I p)) → ℂ :=
+    R × (DitWord I p × (Unit → DitWord I p)) → ℂ :=
   fun y => ∑ ab : ZMod p × ZMod p, ψ (y.1, ab) *
     (polynomialLabelKet α hα₀ d ab.1 y.2.1 *
       polynomialLabelKet α hα₀ d ab.2 (y.2.2 ()))
@@ -576,9 +574,9 @@ noncomputable def polynomialPairKet {R : Type} (α : RepeatedExtraction.Word I p
 omit [DecidableEq I] [Fintype I] in
 /-- The basis pullback agrees with encoding the logical SUM at once,
 not merely testing its action separately on the two logical inputs. -/
-theorem polynomialPairKet_sum_pullback {R : Type} (α : RepeatedExtraction.Word I p)
+theorem polynomialPairKet_sum_pullback {R : Type} (α : DitWord I p)
     (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (ψ : R × (ZMod p × ZMod p) → ℂ)
-    (r : R) (u v : RepeatedExtraction.Word I p) :
+    (r : R) (u v : DitWord I p) :
     polynomialPairKet α hα₀ d ψ (r, (u, fun _ => v - u)) =
       polynomialPairKet α hα₀ d (fun x => ψ (x.1, (x.2.1, x.2.2 - x.2.1)))
         (r, (u, fun _ => v)) := by
@@ -601,8 +599,8 @@ theorem polynomialPairKet_sum_pullback {R : Type} (α : RepeatedExtraction.Word 
 existing polynomial code, coherently for every reference amplitude. -/
 theorem sum_polynomialPairKet {R : Type} [Fintype R] [DecidableEq R]
     (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (α : RepeatedExtraction.Word I p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ)
-    (ψ : R × (ZMod p × ZMod p) → ℂ) (r : R) (u v : RepeatedExtraction.Word I p) :
+    (α : DitWord I p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (ψ : R × (ZMod p × ZMod p) → ℂ) (r : R) (u v : DitWord I p) :
     (((1 : Matrix R R ℂ) ⊗ₖ eval (addressedSUM order)).mulVec
       (fun z => polynomialPairKet α hα₀ d ψ (z.1, wordBasis z.2)))
         (r, wordBasis.symm (u, fun _ => v)) =
@@ -763,7 +761,7 @@ theorem onPair_eq_tensor {R : Type} [Fintype R] [DecidableEq R]
     ite_true]
 
 /-- View the two polynomial blocks in physical addressed-wire order. -/
-noncomputable def encodedPair {R : Type} (α : RepeatedExtraction.Word I p)
+noncomputable def encodedPair {R : Type} (α : DitWord I p)
     (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (ψ : R × (ZMod p × ZMod p) → ℂ) : R × W → ℂ :=
   fun x => polynomialPairKet α hα₀ d ψ (x.1, wordBasis x.2)
 
@@ -771,7 +769,7 @@ noncomputable def encodedPair {R : Type} (α : RepeatedExtraction.Word I p)
 noisy recovery, without changing its encoding or its amplitudes. -/
 theorem sum_encodedPair {R : Type} [Finite R]
     (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (α : RepeatedExtraction.Word I p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (α : DitWord I p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ)
     (ψ : R × (ZMod p × ZMod p) → ℂ) :
     onPair (eval (addressedSUM order)) (encodedPair α hα₀ d ψ) =
       encodedPair α hα₀ d (fun x => ψ (x.1, (x.2.1, x.2.2 - x.2.1))) := by

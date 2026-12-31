@@ -120,7 +120,7 @@ theorem nprod_encK {K : Fin 18 → Bool → Matrix V7 V7 ℂ} (s : Fin 18 → Bo
     rfl
 
 /-- The word of one block with the bit `x` on the input qubit `2` and `0` elsewhere. -/
-def inC (x : Bool) (z : V7) : Bool := decide (z = (Pi.single 2 (bf x) : Fin 7 → F2))
+def inC (x : Bool) (z : V7) : Bool := decide (z = (Pi.single 2 (F2.ofBool x) : Fin 7 → F2))
 
 /-- The words of the codeword state of `x`. -/
 def cwC (x : Bool) (z : V7) : Bool := decide (Exact (fun i => boolOf (z i)) x)
@@ -157,7 +157,7 @@ theorem cwC_ne {x x' : Bool} (h : x ≠ x') (z : V7) : cwC x z = true → cwC x'
   exact (of_decide_eq_true hz).2.symm.trans h'.2
 
 /-- A word of the codeword state of `x`. -/
-def cw1 (x : Bool) : V7 := fun _ => bf x
+def cw1 (x : Bool) : V7 := fun _ => F2.ofBool x
 
 theorem cwC_cw1 : ∀ x, cwC x (cw1 x) = true := by
   decide +kernel

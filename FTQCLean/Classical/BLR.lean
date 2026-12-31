@@ -49,37 +49,28 @@ open Finset
 
 namespace BLR
 
-/-- The sign character `0 ↦ 1`, `1 ↦ -1` of `𝔽₂`. -/
-def sigma (u : F2) : ℤ := if u = 0 then 1 else -1
-
-theorem sigma_add (u v : F2) : sigma (u + v) = sigma u * sigma v := by
-  revert u v; decide
-
-theorem sigma_mul_self (u : F2) : sigma u * sigma u = 1 := by
-  revert u; decide
-
-theorem sigma_one_add (u : F2) : sigma (1 + u) = - sigma u := by
+theorem sigma_one_add (u : F2) : F2.sign ℤ (1 + u) = - F2.sign ℤ u := by
   revert u; decide
 
 /-- `σ u` is `1 - 2 [u ≠ 0]`. -/
-theorem sigma_eq (u : F2) : sigma u = 1 - 2 * (if u ≠ 0 then 1 else 0) := by
+theorem sigma_eq (u : F2) : F2.sign ℤ u = 1 - 2 * (if u ≠ 0 then 1 else 0) := by
   revert u; decide
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Orthogonality of the characters of `𝔽₂ⁿ`. -/
 theorem sum_sigma_dotProduct (x : ι → F2) :
-    ∑ a : ι → F2, sigma (a ⬝ᵥ x) = if x = 0 then (Fintype.card (ι → F2) : ℤ) else 0 := by
-  have h : ∀ u : F2, sigma u = (-1) ^ u.val := by decide
+    ∑ a : ι → F2, F2.sign ℤ (a ⬝ᵥ x) = if x = 0 then (Fintype.card (ι → F2) : ℤ) else 0 := by
+  have h : ∀ u : F2, F2.sign ℤ u = (-1) ^ u.val := by decide
   simp only [h]
   rw [F2.sum_neg_one_pow_dotProduct]
   simp [ZMod.card]
 
 /-- The sign table of `f`. -/
-def sign (f : (ι → F2) → F2) (x : ι → F2) : ℤ := sigma (f x)
+def sign (f : (ι → F2) → F2) (x : ι → F2) : ℤ := F2.sign ℤ (f x)
 
 /-- The unnormalised Fourier coefficient `∑ₓ (-1)^(f x + a ⬝ x)`. -/
-def coeff (f : (ι → F2) → F2) (a : ι → F2) : ℤ := ∑ x, sign f x * sigma (a ⬝ᵥ x)
+def coeff (f : (ι → F2) → F2) (a : ι → F2) : ℤ := ∑ x, sign f x * F2.sign ℤ (a ⬝ᵥ x)
 
 /-- The number of points where `f` disagrees with the linear function `x ↦ a ⬝ x`. -/
 def dist (f : (ι → F2) → F2) (a : ι → F2) : ℕ := #{x | f x ≠ a ⬝ᵥ x}
@@ -90,13 +81,13 @@ def rejections (f : (ι → F2) → F2) : ℕ := #{p : (ι → F2) × (ι → F2
 omit [DecidableEq ι] in
 /-- Orthogonality in the form used below: `∑ₐ σ (a ⬝ (u + v)) = N [u = v]`. -/
 theorem sum_sigma_add [DecidableEq ι] (u v : ι → F2) :
-    ∑ a : ι → F2, sigma (a ⬝ᵥ (u + v)) = if u = v then (Fintype.card (ι → F2) : ℤ) else 0 := by
+    ∑ a : ι → F2, F2.sign ℤ (a ⬝ᵥ (u + v)) = if u = v then (Fintype.card (ι → F2) : ℤ) else 0 := by
   rw [sum_sigma_dotProduct]
   simp only [F2.vec_add_eq_zero_iff]
 
 /-- Summing against `σ (a ⬝ (h u + v))` over `a` and `v` evaluates `v` at `h u`. -/
 theorem sum_sum_sum_sigma {α : Type*} [Fintype α] (g : α → (ι → F2) → ℤ) (h : α → ι → F2) :
-    ∑ a : ι → F2, ∑ u, ∑ v, g u v * sigma (a ⬝ᵥ (h u + v)) =
+    ∑ a : ι → F2, ∑ u, ∑ v, g u v * F2.sign ℤ (a ⬝ᵥ (h u + v)) =
       Fintype.card (ι → F2) * ∑ u, g u (h u) := by
   rw [Finset.sum_comm]
   rw [Finset.mul_sum]
@@ -109,9 +100,9 @@ theorem sum_sum_sum_sigma {α : Type*} [Fintype α] (g : α → (ι → F2) → 
 /-- The Fourier coefficient counts disagreements: `S a = N - 2 d a`. -/
 theorem coeff_eq (f : (ι → F2) → F2) (a : ι → F2) :
     coeff f a = Fintype.card (ι → F2) - 2 * dist f a := by
-  have : ∀ x, sign f x * sigma (a ⬝ᵥ x) = 1 - 2 * (if f x ≠ a ⬝ᵥ x then 1 else 0) := by
+  have : ∀ x, sign f x * F2.sign ℤ (a ⬝ᵥ x) = 1 - 2 * (if f x ≠ a ⬝ᵥ x then 1 else 0) := by
     intro x
-    rw [sign, ← sigma_add, sigma_eq]
+    rw [sign, ← F2.sign_add, sigma_eq]
     congr 3
     apply propext
     generalize f x = u; generalize a ⬝ᵥ x = v; revert u v; decide
@@ -120,17 +111,17 @@ theorem coeff_eq (f : (ι → F2) → F2) (a : ι → F2) :
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem sign_mul_self (f : (ι → F2) → F2) (x : ι → F2) : sign f x * sign f x = 1 :=
-  sigma_mul_self _
+  F2.sign_mul_self (R := ℤ) _
 
 /-- Parseval: `∑ₐ S a² = N²`. -/
 theorem sum_coeff_sq (f : (ι → F2) → F2) :
     ∑ a, coeff f a ^ 2 = (Fintype.card (ι → F2) : ℤ) ^ 2 := by
   have h : ∀ a, coeff f a ^ 2 =
-      ∑ x, ∑ y, sign f x * sign f y * sigma (a ⬝ᵥ (id x + y)) := by
+      ∑ x, ∑ y, sign f x * sign f y * F2.sign ℤ (a ⬝ᵥ (id x + y)) := by
     intro a
     rw [sq, coeff, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-    rw [id, dotProduct_add, sigma_add]; ring
+    rw [id, dotProduct_add, F2.sign_add]; ring
   simp_rw [h]
   rw [sum_sum_sum_sigma (fun x y => sign f x * sign f y) id]
   simp [sign_mul_self, sq]
@@ -140,7 +131,7 @@ theorem sum_coeff_cube (f : (ι → F2) → F2) :
     ∑ a, coeff f a ^ 3 = Fintype.card (ι → F2) *
       ∑ p : (ι → F2) × (ι → F2), sign f p.1 * sign f p.2 * sign f (p.1 + p.2) := by
   have h : ∀ a, coeff f a ^ 3 = ∑ p : (ι → F2) × (ι → F2), ∑ z,
-      sign f p.1 * sign f p.2 * sign f z * sigma (a ⬝ᵥ ((p.1 + p.2) + z)) := by
+      sign f p.1 * sign f p.2 * sign f z * F2.sign ℤ (a ⬝ᵥ ((p.1 + p.2) + z)) := by
     intro a
     rw [pow_succ, sq, coeff, Finset.sum_mul_sum, Finset.sum_mul, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun x _ => ?_
@@ -148,7 +139,7 @@ theorem sum_coeff_cube (f : (ι → F2) → F2) :
     refine Finset.sum_congr rfl fun y _ => ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun z _ => ?_
-    rw [dotProduct_add, dotProduct_add, sigma_add, sigma_add]; ring
+    rw [dotProduct_add, dotProduct_add, F2.sign_add, F2.sign_add]; ring
   have key := sum_sum_sum_sigma
     (fun (p : (ι → F2) × (ι → F2)) (z : ι → F2) => sign f p.1 * sign f p.2 * sign f z)
     (fun p => p.1 + p.2)
@@ -159,7 +150,7 @@ omit [Fintype ι] [DecidableEq ι] in
 /-- A pair contributes `+1` if accepted and `-1` if rejected. -/
 theorem sign_triple (f : (ι → F2) → F2) (x y : ι → F2) :
     sign f x * sign f y * sign f (x + y) = 1 - 2 * (if f x + f y ≠ f (x + y) then 1 else 0) := by
-  rw [sign, sign, sign, ← sigma_add, ← sigma_add, sigma_eq]
+  rw [sign, sign, sign, ← F2.sign_add, ← F2.sign_add, sigma_eq]
   congr 3
   apply propext
   generalize f x = u; generalize f y = v; generalize f (x + y) = w; revert u v w; decide

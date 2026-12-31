@@ -159,14 +159,14 @@ variable {i : ZMod p} {v : ZMod p → ℂ} {w : ℂ}
 
 local notation "H" => (wave p : Matrix (ZMod p) (ZMod p) ℂ)
 
-theorem wave_entry (b i : ZMod p) : H b i = amplitude p * QuditPauli.phaseChar p (i * b) := by
+theorem wave_entry (b i : ZMod p) : H b i = quditAmplitude p * QuditPauli.phaseChar p (i * b) := by
   change weightedFourier p 1 b i = _
-  rw [weightedFourier_apply, amplitude, Units.val_one, one_mul, mul_comm b]
+  rw [weightedFourier_apply, quditAmplitude, Units.val_one, one_mul, mul_comm b]
 
 omit [Fact p.Prime] in
-theorem amplitude_star : star (amplitude p) = amplitude p := by simp [amplitude]
+theorem amplitude_star : star (quditAmplitude p) = quditAmplitude p := by simp [quditAmplitude]
 
-theorem back (i : ZMod p) (v : ZMod p → ℂ) : (Hᴴ *ᵥ v) i = amplitude p *
+theorem back (i : ZMod p) (v : ZMod p → ℂ) : (Hᴴ *ᵥ v) i = quditAmplitude p *
     (star (QuditPauli.phaseChar p (i * i)) * v i + star (ray i) ⬝ᵥ v) := by
   rw [mulVec, dotProduct, dotProduct, ← add_sum_erase _ _ (mem_univ i),
     ← add_sum_erase _ (fun j => star (ray i) j * v j) (mem_univ i), mul_add, mul_add, mul_sum]
@@ -296,7 +296,7 @@ theorem loop_char (h : ‖w‖ = 1) (hv : v ∈ flat i) (hv₀ : v ≠ 0) {z : �
     have h₂ := amplitude_square (p := p)
     refine eq_inv_of_mul_eq_one_right ?_
     simp only [c, wave_entry, star_mul', amplitude_star]
-    linear_combination h₂ + (p : ℂ) * (amplitude p * amplitude p) * h₁
+    linear_combination h₂ + (p : ℂ) * (quditAmplitude p * quditAmplitude p) * h₁
   rw [loop_mulVec] at he
   have h₁ : a + (w⁻¹ - 1) * a + (w - 1) * (b + (w⁻¹ - 1) * a * star c) * c = z * a := by
     have := congrFun he i

@@ -64,8 +64,8 @@ Section 15.8.2 (eqs. (15.31)-(15.38)), Section 15.8.3 (Theorem 15.5, eqs. (15.43
 ## Main definitions
 
 * `NonMarkovianOverhead.evol H t`: the evolution `e^{-i t H}`.
-* `NonMarkovianOverhead.pauli4`, `NonMarkovianOverhead.pauliCoeff`: the Pauli basis and the
-  environment operators `A_P` of eq. (15.35).
+* `NonMarkovianOverhead.pauliCoeff`: the environment operators `A_P` of eq. (15.35) in the
+  Pauli basis `qubitPauli`.
 
 ## Main statements
 
@@ -305,39 +305,36 @@ section Pauli
 
 variable {E : Type*} [Fintype E] [DecidableEq E]
 
-/-- The four Pauli matrices `I, X, Y, Z` of one qubit. -/
-noncomputable def pauli4 : Fin 4 → Matrix (ZMod 2) (ZMod 2) ℂ := ![1, pauliX, pauliY, pauliZ]
-
 /-- **Completeness of the Pauli basis**:
 `∑_P P_{ab} conj P_{cd} = 2 [a = c] [b = d]`. -/
 theorem sum_pauli4_mul_star (a b c d : ZMod 2) :
-    ∑ k, pauli4 k a b * star (pauli4 k c d) = if a = c ∧ b = d then 2 else 0 := by
+    ∑ k, qubitPauli k a b * star (qubitPauli k c d) = if a = c ∧ b = d then 2 else 0 := by
   have h01 : ∀ w : ZMod 2, w = 0 ∨ w = 1 := by decide
   have hne : (0 : ZMod 2) ≠ 1 := by decide
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   rcases h01 a with rfl | rfl <;> rcases h01 b with rfl | rfl <;> rcases h01 c with rfl | rfl <;>
     rcases h01 d with rfl | rfl <;>
-    simp [pauli4, Fin.sum_univ_four, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq,
+    simp [qubitPauli, Fin.sum_univ_four, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq,
       hne, hne.symm, h11, Complex.conj_I] <;> ring_nf
 
 /-- The Pauli traces: `tr P = 0` for `P ≠ I`. -/
-theorem trace_pauli4 {k : Fin 4} (hk : k ≠ 0) : (pauli4 k)ᴴ.trace = 0 := by
+theorem trace_pauli4 {k : Fin 4} (hk : k ≠ 0) : (qubitPauli k)ᴴ.trace = 0 := by
   have hne : (0 : ZMod 2) ≠ 1 := by decide
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   fin_cases k
   · exact absurd rfl hk
-  all_goals simp [pauli4, trace, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq, hne,
+  all_goals simp [qubitPauli, trace, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq, hne,
     hne.symm, h11]
 
 /-- The environment operator multiplying the Pauli `P` in the expansion of an operator `M` on a
 qubit and its environment: `A_P = ½ tr_qubit ((P† ⊗ I) M)` (eq. (15.35)). -/
 noncomputable def pauliCoeff (M : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) (k : Fin 4) :
     Matrix E E ℂ :=
-  (1 / 2 : ℂ) • partialTraceLeft (((pauli4 k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)) * M)
+  (1 / 2 : ℂ) • partialTraceLeft (((qubitPauli k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)) * M)
 
 theorem pauliCoeff_apply (M : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) (k : Fin 4) (e e' : E) :
     pauliCoeff M k e e' =
-      1 / 2 * ∑ c, ∑ c', star (pauli4 k c' c) * M (c', e) (c, e') := by
+      1 / 2 * ∑ c, ∑ c', star (qubitPauli k c' c) * M (c', e) (c, e') := by
   simp only [pauliCoeff, Matrix.smul_apply, partialTraceLeft_apply, Matrix.mul_apply,
     conjTranspose_apply, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply, smul_eq_mul]
   congr 1
@@ -347,11 +344,12 @@ theorem pauliCoeff_apply (M : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) (k : Fin 4
 /-- **The Pauli expansion** (eqs. (15.34), (15.35)): every operator on a qubit and its
 environment is `M = I ⊗ A_I + X ⊗ A_X + Y ⊗ A_Y + Z ⊗ A_Z`. -/
 theorem sum_pauli4_kronecker_pauliCoeff (M : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) :
-    ∑ k, pauli4 k ⊗ₖ pauliCoeff M k = M := by
+    ∑ k, qubitPauli k ⊗ₖ pauliCoeff M k = M := by
   ext ⟨a, e⟩ ⟨b, e'⟩
   simp only [Matrix.sum_apply, kroneckerMap_apply, pauliCoeff_apply]
-  calc ∑ k, pauli4 k a b * (1 / 2 * ∑ c, ∑ c', star (pauli4 k c' c) * M (c', e) (c, e'))
-      = ∑ c, ∑ c', 1 / 2 * (∑ k, pauli4 k a b * star (pauli4 k c' c)) * M (c', e) (c, e') := by
+  calc ∑ k, qubitPauli k a b * (1 / 2 * ∑ c, ∑ c', star (qubitPauli k c' c) * M (c', e) (c, e'))
+      = ∑ c, ∑ c', 1 / 2 * (∑ k, qubitPauli k a b * star (qubitPauli k c' c)) *
+          M (c', e) (c, e') := by
         simp only [Finset.mul_sum, Finset.sum_mul]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun c _ => ?_
@@ -382,32 +380,32 @@ theorem pauliCoeff_sub_one {k : Fin 4} (hk : k ≠ 0) (M : Matrix (ZMod 2 × E) 
   rw [pauliCoeff, pauliCoeff, Matrix.mul_sub, Matrix.mul_one, partialTraceLeft_sub',
     partialTraceLeft_kronecker, trace_pauli4 hk, zero_smul, sub_zero]
 
-theorem pauli4_unitary (k : Fin 4) : (pauli4 k)ᴴ * pauli4 k = 1 := by
+theorem pauli4_unitary (k : Fin 4) : (qubitPauli k)ᴴ * qubitPauli k = 1 := by
   have h01 : ∀ w : ZMod 2, w = 0 ∨ w = 1 := by decide
   have hne : (0 : ZMod 2) ≠ 1 := by decide
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   ext a b
   rcases h01 a with rfl | rfl <;> rcases h01 b with rfl | rfl <;> fin_cases k <;>
-    simp [pauli4, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq, hne, hne.symm, h11,
+    simp [qubitPauli, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq, hne, hne.symm, h11,
       Matrix.one_apply, Complex.conj_I]
 
 theorem norm_pauli4_kronecker_one_le (k : Fin 4) :
-    ‖(pauli4 k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)‖ ≤ 1 := by
+    ‖(qubitPauli k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)‖ ≤ 1 := by
   rw [l2_opNorm_kronecker, l2_opNorm_conjTranspose]
-  have h1 : ‖pauli4 k‖ ≤ 1 :=
+  have h1 : ‖qubitPauli k‖ ≤ 1 :=
     l2_opNorm_unitary_le_one (mem_unitaryGroup_iff'.mpr (pauli4_unitary k))
   have h2 : ‖(1 : Matrix E E ℂ)‖ ≤ 1 := l2_opNorm_unitary_le_one (one_mem _)
-  calc ‖pauli4 k‖ * ‖(1 : Matrix E E ℂ)‖ ≤ 1 * 1 := mul_le_mul h1 h2 (norm_nonneg _) zero_le_one
+  calc ‖qubitPauli k‖ * ‖(1 : Matrix E E ℂ)‖ ≤ 1 * 1 := mul_le_mul h1 h2 (norm_nonneg _) zero_le_one
     _ = 1 := one_mul 1
 
 /-- Every Pauli coefficient is bounded by the operator: `‖A_P‖ ≤ ‖M‖`. -/
 theorem norm_pauliCoeff_le (M : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) (k : Fin 4) :
     ‖pauliCoeff M k‖ ≤ ‖M‖ := by
   rw [pauliCoeff, norm_smul]
-  have hpt := norm_partialTraceLeft_le (((pauli4 k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)) * M)
+  have hpt := norm_partialTraceLeft_le (((qubitPauli k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)) * M)
   rw [ZMod.card] at hpt
-  have hm : ‖((pauli4 k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)) * M‖ ≤ ‖M‖ := by
-    calc _ ≤ ‖(pauli4 k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)‖ * ‖M‖ := norm_mul_le _ _
+  have hm : ‖((qubitPauli k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)) * M‖ ≤ ‖M‖ := by
+    calc _ ≤ ‖(qubitPauli k)ᴴ ⊗ₖ (1 : Matrix E E ℂ)‖ * ‖M‖ := norm_mul_le _ _
       _ ≤ 1 * ‖M‖ := mul_le_mul_of_nonneg_right (norm_pauli4_kronecker_one_le k) (norm_nonneg _)
       _ = ‖M‖ := one_mul _
   have h2 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num

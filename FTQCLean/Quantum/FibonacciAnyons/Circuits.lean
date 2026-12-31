@@ -165,18 +165,11 @@ theorem norm_colState_of_isometry {P I : Type} [Fintype P] [DecidableEq I]
   rw [hA, Matrix.one_apply_eq] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by exact_mod_cast h)
 
-theorem mul_isometry {P Q I : Type} [Fintype P] [Fintype Q] [DecidableEq Q] [DecidableEq I]
-    {A : Matrix P Q ℂ} {B : Matrix Q I ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1) :
-    (A * B)ᴴ * (A * B) = 1 := by
-  calc (A * B)ᴴ * (A * B) = Bᴴ * (Aᴴ * A) * B := by
-        simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = 1 := by rw [hA, Matrix.mul_one, hB]
-
 /-- A braid takes the encoded qubits to orthonormal states. -/
 theorem fibRep_mul_encMat_isometry (n : ℕ) (w : List (Fin (4 * n - 1) × Bool)) :
     ((fibRep (4 * n) (BraidGroup.ofWord w) .vac).val * encMat n)ᴴ *
       ((fibRep (4 * n) (BraidGroup.ofWord w) .vac).val * encMat n) = 1 :=
-  mul_isometry (mem_unitaryGroup_iff'.1 (fibRep (4 * n) (BraidGroup.ofWord w) .vac).property)
+  Matrix.isometry_mul (mem_unitaryGroup_iff'.1 (fibRep (4 * n) (BraidGroup.ofWord w) .vac).property)
     (encMat_isometry n)
 
 /-- The measurement distribution of a braid is a probability distribution. -/
@@ -225,7 +218,7 @@ theorem statDist_braidLaw_le {n : ℕ} {w : List (Fin (4 * n - 1) × Bool)} {z :
     simp [born, colState, hz]
   have h₂ : colState (z • A) 0 = z • colState A 0 := rfl
   have h₃ : (encMat n * M)ᴴ * (encMat n * M) = 1 :=
-    mul_isometry (encMat_isometry n) (mem_unitaryGroup_iff'.1 hM)
+    Matrix.isometry_mul (encMat_isometry n) (mem_unitaryGroup_iff'.1 hM)
   rw [braidLaw_eq, h₁, ← funext (sum_born_encMat_mul n M)]
   refine (statDist_map_le (readout n) _ _).trans ((statDist_born_le ?_
     (norm_colState_of_isometry h₃ 0)).trans ?_)
@@ -320,10 +313,10 @@ theorem ApproxBy.prod {n : ℕ} {δ L : ℝ} : ∀ {l : List (Matrix (Fin n → 
           l.length * δ := by
         rw [norm_smul, hz₁, one_mul]
         refine (l2_opNorm_mul _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) ?_).trans h₂)
-        exact norm_le_one_of_mem_unitary U₁.property
+        exact CStarRing.norm_le_one_of_mem_unitary U₁.property
       have e₂ : ‖(z₁ • (U₁.val * encMat n) - encMat n * M) * l.prod‖ ≤ δ :=
         (l2_opNorm_mul _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
-          (norm_le_one_of_mem_unitary hl)).trans h₁)
+          (CStarRing.norm_le_one_of_mem_unitary hl)).trans h₁)
       linarith [norm_add_le (z₁ • (U₁.val * (z₂ • (U₂.val * encMat n) - encMat n * l.prod)))
         ((z₁ • (U₁.val * encMat n) - encMat n * M) * l.prod)]
     · rw [List.length_append, List.length_cons]
@@ -340,16 +333,6 @@ theorem swap4_mem_unitaryGroup : swap4 ∈ unitaryGroup (F2 × F2) ℂ := by
     rw [mapMat_apply]
     rfl
   exact h ▸ mapMat_mem_unitaryGroup Prod.swap_injective
-
-theorem cnot4_mem_unitaryGroup : SafeSwap.cnot4 ∈ unitaryGroup (F2 × F2) ℂ := by
-  have h : SafeSwap.cnot4 = mapMat fun y : F2 × F2 => (y.1, y.2 + y.1) := by
-    ext x y
-    rw [mapMat_apply]
-    rfl
-  rw [h]
-  refine mapMat_mem_unitaryGroup fun x y hxy => ?_
-  obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxy
-  exact Prod.ext h₁ (add_right_cancel (h₂.trans (by rw [h₁])))
 
 theorem flipQubits_mem_unitaryGroup {G : Matrix (F2 × F2) (F2 × F2) ℂ}
     (hG : G ∈ unitaryGroup (F2 × F2) ℂ) : flipQubits G ∈ unitaryGroup (F2 × F2) ℂ :=
@@ -420,20 +403,22 @@ theorem exists_localGates {n : ℕ} (g : RGate (Fin n)) :
     exact (mem_specialUnitaryGroup_iff.1
       (Universality.rotAxis_mem_specialUnitaryGroup Universality.normSq3_ez θ)).1
   cases g with
-  | had j => exact one Universality.qubitHadamard_mem_unitaryGroup
+  | had j => exact one Qubit.hadamard_mem_unitaryGroup
   | t j => exact one (rot _)
   | tdg j => exact one (rot _)
   | cx c t h =>
-    set g : Gate2 (Fin n) := ⟨c, t, SafeSwap.cnot4⟩ with hg
+    set g : Gate2 (Fin n) := ⟨c, t, Universality.CliffordTGate.cnotLocal⟩ with hg
     have hu : ∀ g' ∈ compileGate g, g'.G ∈ unitaryGroup (F2 × F2) ℂ := by
       intro g' hg'
       unfold compileGate at hg'
       split_ifs at hg'
-      · exact mem_unitaryGroup_of_mem_downBlock cnot4_mem_unitaryGroup _ _ _ hg'
       · exact mem_unitaryGroup_of_mem_downBlock
-          (flipQubits_mem_unitaryGroup cnot4_mem_unitaryGroup) _ _ _ hg'
+          Universality.CliffordTGate.cnotLocal_mem_unitaryGroup _ _ _ hg'
+      · exact mem_unitaryGroup_of_mem_downBlock
+          (flipQubits_mem_unitaryGroup Universality.CliffordTGate.cnotLocal_mem_unitaryGroup) _ _ _
+              hg'
       · rw [List.mem_singleton.1 hg']
-        exact cnot4_mem_unitaryGroup
+        exact Universality.CliffordTGate.cnotLocal_mem_unitaryGroup
     have hnn : ∀ g' ∈ compileGate g, g'.IsNN := fun g' hg' =>
       isNN_of_mem_compile (C := [g]) (fun g₀ hg₀ => by rw [List.mem_singleton.1 hg₀]; exact h) g'
         (List.mem_flatMap.2 ⟨g, List.mem_singleton_self g, hg'⟩)
@@ -446,8 +431,9 @@ theorem exists_localGates {n : ℕ} (g : RGate (Fin n)) :
           twoSite_comm _ _ _⟩
     · rw [← circuitMatrix_eq_prod, compileGate_matrix]
       ext x y
-      change twoSite c t SafeSwap.cnot4 x y = Clifford.cnot c t x y
-      rw [twoSite, Clifford.cnot, of_apply, of_apply, SafeSwap.cnot4, of_apply, ← ite_and]
+      change twoSite c t Universality.CliffordTGate.cnotLocal x y = Clifford.cnot c t x y
+      rw [twoSite, Clifford.cnot, of_apply, of_apply, Universality.CliffordTGate.cnotLocal,
+          of_apply, ← ite_and]
       refine ite_congr (propext ⟨fun ⟨h₁, h₂⟩ => ?_, ?_⟩) (fun _ => rfl) fun _ => rfl
       · obtain ⟨h₂, h₃⟩ := Prod.mk.inj h₂
         funext k

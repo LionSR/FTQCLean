@@ -76,11 +76,11 @@ measures (`Z` for `|0⟩`, `X` for `|+⟩`) and flips the outcome back, a `CNOT`
 unitary (the outcome `1` has the operator `0`), a measurement projects. -/
 noncomputable def baseKraus (β : Bool) : Op Q → Bool → Matrix (Q → F2) (Q → F2) ℂ
   | .prep q, m =>
-    if β then pmat 0 (toF (Pi.single q m)) * Pauli.measProj (Pauli.X q) (bf m)
-    else pmat (toF (Pi.single q m)) 0 * Pauli.measProj (Pauli.Z q) (bf m)
+    if β then pmat 0 (toF (Pi.single q m)) * Pauli.measProj (Pauli.X q) (F2.ofBool m)
+    else pmat (toF (Pi.single q m)) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool m)
   | .cnot a c _, m => if m then 0 else if β then Clifford.cnot c a else Clifford.cnot a c
   | .meas q, m =>
-    if β then Pauli.measProj (Pauli.X q) (bf m) else Pauli.measProj (Pauli.Z q) (bf m)
+    if β then Pauli.measProj (Pauli.X q) (F2.ofBool m) else Pauli.measProj (Pauli.Z q) (F2.ofBool m)
   | .wait _, m => if m then 0 else 1
 
 /-- **The Kraus operator of a location** with basis `β`, Pauli fault `f` and outcome bit `m`:
@@ -93,19 +93,23 @@ noncomputable def kraus (β : Bool) (op : Op Q) (f : Fault) (m : Bool) :
 def flipOf (β : Bool) (f : Fault) : Bool :=
   if β then f.2.2 else f.1.2
 
+omit [Fintype Q] [DecidableEq Q] in
+/-- The empty fault flips no recorded bit. -/
+theorem flipOf_zero (β : Bool) : flipOf β (0 : Fault) = false := by cases β <;> rfl
+
 theorem measProjZ_conj_ppoB (q : Q) (b : Bool) (x z : Q → Bool) :
-    Pauli.measProj (Pauli.Z q) (bf b) * ppoB x z * Pauli.measProj (Pauli.Z q) (bf b) =
+    Pauli.measProj (Pauli.Z q) (F2.ofBool b) * ppoB x z * Pauli.measProj (Pauli.Z q) (F2.ofBool b) =
       if x q = b then (1 / 2 : ℂ) • (ppoB x z + ppoB x (z + Pi.single q true)) else 0 := by
   unfold ppoB
-  rw [measProjZ_conj_ppo, toF_add, toF_single, bf_true, toF_apply]
-  simp only [bf_injective.eq_iff]
+  rw [measProjZ_conj_ppo, toF_add, toF_single, F2.ofBool_true, toF_apply]
+  simp only [F2.ofBool_injective.eq_iff]
 
 theorem measProjX_conj_ppoB (q : Q) (b : Bool) (x z : Q → Bool) :
-    Pauli.measProj (Pauli.X q) (bf b) * ppoB x z * Pauli.measProj (Pauli.X q) (bf b) =
+    Pauli.measProj (Pauli.X q) (F2.ofBool b) * ppoB x z * Pauli.measProj (Pauli.X q) (F2.ofBool b) =
       if z q = b then (1 / 2 : ℂ) • (ppoB x z + ppoB (x + Pi.single q true) z) else 0 := by
   unfold ppoB
-  rw [measProjX_conj_ppo, toF_add, toF_single, bf_true, toF_apply]
-  simp only [bf_injective.eq_iff]
+  rw [measProjX_conj_ppo, toF_add, toF_single, F2.ofBool_true, toF_apply]
+  simp only [F2.ofBool_injective.eq_iff]
 
 theorem pmatX_conj_ppoB (a x z : Q → Bool) :
     pmat (toF a) 0 * ppoB x z * (pmat (toF a) 0)ᴴ = ppoB (x + a) z := by
@@ -123,9 +127,11 @@ theorem pmat_conjTranspose_mul_self (a b : Q → F2) : (pmat a b)ᴴ * pmat a b 
   exact h
 
 theorem proj_pair_sum {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : Mᴴ = M) (hMM : M * M = 1) :
-    ∑ m : Bool, ((1 / 2 : ℂ) • (1 + sg (bf m) • M))ᴴ * ((1 / 2 : ℂ) • (1 + sg (bf m) • M)) = 1 := by
+    ∑ m : Bool, ((1 / 2 : ℂ) • (1 + F2.sign ℂ (F2.ofBool m) • M))ᴴ * ((1 / 2 : ℂ) • (1 + F2.sign ℂ
+      (F2.ofBool m) • M)) = 1 := by
   rw [Fintype.sum_bool]
-  simp only [bf_true, bf_false, sg_one, sg_zero, conjTranspose_smul, conjTranspose_add,
+  simp only [F2.ofBool_true, F2.ofBool_false, F2.sign_one, F2.sign_zero, conjTranspose_smul,
+      conjTranspose_add,
     conjTranspose_one, hM, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul,
     Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hMM, smul_add, smul_smul]
   norm_num
@@ -138,12 +144,14 @@ theorem pmatZ_mul_self (q : Q) : pmat 0 (Pi.single q 1) * pmat 0 (Pi.single q 1)
   rw [← pmat_conjTranspose_mul_self 0 (Pi.single q 1), pmat_single_conjTranspose']
 
 theorem sum_measProjX (q : Q) :
-    ∑ m : Bool, (Pauli.measProj (Pauli.X q) (bf m))ᴴ * Pauli.measProj (Pauli.X q) (bf m) = 1 := by
+    ∑ m : Bool, (Pauli.measProj (Pauli.X q) (F2.ofBool m))ᴴ * Pauli.measProj (Pauli.X q) (F2.ofBool
+      m) = 1 := by
   simp only [measProj_X]
   exact proj_pair_sum (pmat_single_conjTranspose q) (pmatX_mul_self q)
 
 theorem sum_measProjZ (q : Q) :
-    ∑ m : Bool, (Pauli.measProj (Pauli.Z q) (bf m))ᴴ * Pauli.measProj (Pauli.Z q) (bf m) = 1 := by
+    ∑ m : Bool, (Pauli.measProj (Pauli.Z q) (F2.ofBool m))ᴴ * Pauli.measProj (Pauli.Z q) (F2.ofBool
+      m) = 1 := by
   simp only [measProj_Z]
   exact proj_pair_sum (pmat_single_conjTranspose' q) (pmatZ_mul_self q)
 
@@ -223,9 +231,6 @@ theorem bvec_upd (x : Q → Bool) (q : Q) (c : Bool) [DecidableEq Q] :
 
 theorem bool_add_add_self (a b : Bool) : a + (a + b) = b := by
   cases a <;> cases b <;> rfl
-
-theorem bool_false_add (b : Bool) : false + b = b := by
-  cases b <;> rfl
 
 theorem bool_add_add_self' (a b c : Bool) : a + (a + b + c) = b + c := by
   cases a <;> cases b <;> cases c <;> rfl
@@ -309,7 +314,7 @@ theorem li_prep (β : Bool) (l : L) (q : Q) (f : Fault) (s : PSt Q L × PSt Q L)
         ppoB (s.1.v + Pi.single q (s.1.v q + f.1.1.1))
           (s.2.v + Pi.single q (s.2.v q + (w + f.2.1.1))) := by
       intro w
-      simp [pstep, step, bvec_upd, bool_zero_eq, bool_false_add]
+      simp [pstep, step, bvec_upd, Bool.zero_eq_false, bool_false_add]
     rw [Finset.sum_eq_single (s.1.v q)]
     · simp only [kraus, baseKraus, Bool.false_eq_true, ↓reduceIte, faultX, faultZ]
       rw [conj_mul, conj_mul, measProj_Z_conjTranspose, measProjZ_conj_ppoB,
@@ -329,7 +334,7 @@ theorem li_prep (β : Bool) (l : L) (q : Q) (f : Fault) (s : PSt Q L × PSt Q L)
         ppoB (s.1.v + Pi.single q (s.1.v q + (w + f.1.1.1)))
           (s.2.v + Pi.single q (s.2.v q + f.2.1.1)) := by
       intro w
-      simp [pstep, step, bvec_upd, bool_zero_eq, bool_false_add]
+      simp [pstep, step, bvec_upd, Bool.zero_eq_false, bool_false_add]
     rw [Finset.sum_eq_single (s.2.v q)]
     · simp only [kraus, baseKraus, ↓reduceIte, faultX, faultZ]
       rw [conj_mul, conj_mul, measProj_X_conjTranspose, measProjX_conj_ppoB,
@@ -467,6 +472,13 @@ omit [DecidableEq L] in
 theorem kprod_snoc (P : List (L × Op Q)) (x : L × Op Q) (m : L → Bool) :
     kprod β F (P ++ [x]) m = kraus (β x.1) x.2 (F x.1) (m x.1) * kprod β F P m := by
   simp [kprod, List.foldl_append]
+
+omit [DecidableEq L] in
+/-- The branch operator depends on the bases of the locations of the program only. -/
+theorem kprod_congr_bas {β₁ β₂ : L → Bool} (F : L → Fault) {P : List (L × Op Q)}
+    (h : ∀ x ∈ P, β₁ x.1 = β₂ x.1) (m : L → Bool) : kprod β₁ F P m = kprod β₂ F P m := by
+  unfold kprod
+  exact foldl_congr_mem (fun x hx M => by rw [h x hx]) 1
 
 theorem kprod_update {P : List (L × Op Q)} {l : L} (hl : l ∉ P.map Prod.fst) (m : L → Bool)
     (c : Bool) : kprod β F P (Function.update m l c) = kprod β F P m :=

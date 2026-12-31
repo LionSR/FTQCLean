@@ -103,13 +103,6 @@ theorem zeroState_eq_proj : zeroState κ = proj (ketZero κ) := by
     Pi.single_apply]
   by_cases ha : a = 0 <;> by_cases hb : b = 0 <;> simp [ha, hb, eq_comm]
 
-theorem fidelity_conj_isometry {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β]
-    {A : Matrix β α ℂ} (hA : Aᴴ * A = 1) (X : Matrix α α ℂ) (v : α → ℂ) :
-    star (A *ᵥ v) ⬝ᵥ (A * X * Aᴴ) *ᵥ (A *ᵥ v) = star v ⬝ᵥ X *ᵥ v := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
-  simp only [← Matrix.mul_assoc]
-  rw [hA, Matrix.one_mul, Matrix.mul_assoc X, hA, Matrix.mul_one]
-
 theorem posSemidef_mulVec_eq_zero_of_dotProduct_eq_zero {α : Type*} [Fintype α]
     {ρ : Matrix α α ℂ} (hρ : ρ.PosSemidef) {u : α → ℂ} (hu : star u ⬝ᵥ ρ *ᵥ u = 0) :
     ρ *ᵥ u = 0 := by
@@ -810,10 +803,7 @@ theorem isClifford_cnotOp (x₀ : κ → F2) : IsClifford (cnotOp x₀) where
     let w : Symp (κ ⊕ Unit) F2 := Symp.mk (cnotMap x₀ (Symp.x v)) (cnotMapT x₀ (Symp.z v))
     let c : ℂ := phaseY v * star (phaseY w)
     have hstar_w : star (phaseY w) * phaseY w = 1 := by
-      have h : ∀ k : ℕ, star (Complex.I ^ k) * Complex.I ^ k = 1 := fun k => by
-        rw [star_pow, ← mul_pow, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I,
-          neg_neg, one_pow]
-      exact h _
+      exact Complex.star_I_pow_mul_self _
     have hconj : cnotOp x₀ * pauli v * (cnotOp x₀)ᴴ = c • pauli w := by
       ext t s
       rw [conjTranspose_cnotOp, Matrix.smul_apply, smul_eq_mul]
@@ -1142,9 +1132,9 @@ private theorem pauli_mulVec_apply_of_eq {v : Symp κ F2} {w : (κ → F2) → �
   · rw [pauli_apply]
     split_ifs with h
     · simp [phaseY]
-    · exact absurd (add_add_cancel c _).symm h
+    · exact absurd (F2.vec_add_add_cancel c _).symm h
   · intro s _ hs
-    have hne : c ≠ s + Symp.x v := fun h => hs (by rw [h, add_add_cancel])
+    have hne : c ≠ s + Symp.x v := fun h => hs (by rw [h, F2.vec_add_add_cancel])
     simp [pauli_apply, hne]
   · simp
 
@@ -1197,7 +1187,7 @@ theorem pureStab_amp_props {w : (κ → F2) → ℂ} (hmem : ∃ c : ℝ, 0 < c 
     rw [mul_pow, hI4, h4, one_mul]
   have hrel : ∃ ζ : ℂ, ‖ζ‖ = 1 ∧ ζ ^ 4 = 1 ∧ w b = ζ * w a := by
     have hba : a + Symp.x v = b := by
-      rw [hvx, ← add_assoc, self_add_F2, zero_add]
+      rw [hvx, ← add_assoc, F2.vec_add_self, zero_add]
     have hunit : star (phaseY v * (-1 : ℂ) ^ (Symp.z v ⬝ᵥ b).val) *
         (phaseY v * (-1 : ℂ) ^ (Symp.z v ⬝ᵥ b).val) = 1 := by
       rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
@@ -1744,7 +1734,7 @@ private theorem proj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [Decidab
       simpa [Pi.add_apply, hu'_zero _ hxx0_ne0] using hsum_ne
     have hv'_zero_ne : v' (x + x₀ + (x + x₀)) ≠ 0 :=
       (pureStab_amp_props hv'_stab hne hv'x₀).2.2 (x + x₀) hv'_sum
-    rw [self_add_F2] at hv'_zero_ne
+    rw [F2.vec_add_self] at hv'_zero_ne
     exact hv'_zero_ne hv'0
   have hupv0 : (u' + v') 0 = u' 0 := by simp [Pi.add_apply, hv'0]
   have hprops := pureStab_amp_props hupv_stab (by rwa [hupv0]) (by rwa [hupv_x₀])

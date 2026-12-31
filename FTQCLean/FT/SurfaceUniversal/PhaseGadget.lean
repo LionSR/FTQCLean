@@ -87,16 +87,16 @@ noncomputable def phaseKraus (x : κ) : F2 → Matrix (κ → F2) (κ → F2) �
 /-- The diagonal operator read from `|Y⟩` shifted by `b`, with the sign of the outcome `a`, is a
 multiple of `Z^{a + b} R_{π/4}`. -/
 theorem dg_ketY_eq (x : κ) (b a : F2) (φ : (κ → F2) → ℂ) :
-    dg x (fun y => ketY (y + b) * sgn (a * (y + b))) φ =
-      (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * Complex.I ^ b.val * sgn (a * b)) •
+    dg x (fun y => ketY (y + b) * F2.sign ℂ (a * (y + b))) φ =
+      (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * Complex.I ^ b.val * F2.sign ℂ (a * b)) •
         (pauliAt x 0 (a + b) *ᵥ (Clifford.phaseGate x *ᵥ φ)) := by
   funext u
   rw [Clifford.phaseGate, rot_mulVec]
   have hY : ∀ z, ketY z = MagicRealize.rf (Real.pi / 4) z * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ :=
     stateY_vec_apply
-  simp only [Pi.smul_apply, smul_eq_mul, pauliAt_mulVec, dg, Pi.single_zero, add_zero, sgn_add,
+  simp only [Pi.smul_apply, smul_eq_mul, pauliAt_mulVec, dg, Pi.single_zero, add_zero, F2.sign_add,
     mul_add, add_mul]
-  have key : ketY (u x + b) = Complex.I ^ b.val * sgn (b * u x) * ketY (u x) := by
+  have key : ketY (u x + b) = Complex.I ^ b.val * F2.sign ℂ (b * u x) * ketY (u x) := by
     rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · simp
     · rw [ketY_add_one]; simp [show (1 : F2).val = 1 from rfl]
@@ -126,7 +126,7 @@ theorem phaseProg_tens (x : κ) (l : Fin (phaseProg x).length → F2) :
           (Pi.single 0 1) := by
   change Fin 4 → F2 at l
   refine ⟨(Pi.single 0 1 : F2 → ℂ) (l 0) * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * Complex.I ^ (l 1).val *
-    sgn (l 2 * l 1)) * (2⁻¹ * sgn (l 2 * l 3)), fun φ => ?_⟩
+    F2.sign ℂ (l 2 * l 1)) * (2⁻¹ * F2.sign ℂ (l 2 * l 3)), fun φ => ?_⟩
   rw [progProd_phaseProg, mul_one]
   simp only [← mulVec_mulVec]
   rw [resetOp_none_tens, ← tens_smul_left, teleport_tens, resetOp_none_tens, dg_ketY_eq]

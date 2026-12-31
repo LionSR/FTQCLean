@@ -98,7 +98,7 @@ theorem mulVec_encoderMatrix_eq {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) {Pm : Matrix (ι → F2) (ι → F2) ℂ}
     (hPm : ∀ χ ∈ S.codeSpace, Pm *ᵥ χ ∈ S.codeSpace) (v : (lam → F2) → ℂ) :
     Pm *ᵥ (F.encoderMatrix z *ᵥ v) = F.encoderMatrix z *ᵥ (logicalOp F z Pm *ᵥ v) := by
-  have hχ := hPm _ (PauliFrame.encoderMatrix_mulVec_mem_codeSpace F z v)
+  have hχ := hPm _ (F.encoderMatrix_mulVec_mem_codeSpace z v)
   rw [← F.range_encoderMatrix z] at hχ
   obtain ⟨w, hw⟩ := hχ
   change F.encoderMatrix z *ᵥ w = _ at hw
@@ -188,17 +188,6 @@ theorem exists_frameState_add_mem_hat {S : StabCode ι} {s : Symp ι F2} (hs : s
   rw [frameState, frameState, ha, map_mul, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul,
     Matrix.one_mul, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, StabCode.mem_codeSpace.1 hχ g hg]
 
-/-- The operator of a sum of frames is a phase times the product of their operators. -/
-theorem exists_toMatrix_ofSymp_add (u v : Symp ι F2) :
-    ∃ c : ℂ, Pauli.toMatrix (GenPauli.ofSymp (u + v) : Pauli ι) =
-      c • (Pauli.toMatrix (GenPauli.ofSymp u) * Pauli.toMatrix (GenPauli.ofSymp v)) := by
-  obtain ⟨a, ha⟩ := exists_eq_scalar_mul_of_toSymp_eq
-    (P := GenPauli.ofSymp (u + v)) (P' := GenPauli.ofSymp u * GenPauli.ofSymp v)
-    (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
-      GenPauli.toSymp_ofSymp])
-  refine ⟨Complex.I ^ a.val, ?_⟩
-  rw [ha, map_mul, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
-
 /-- **A Kraus branch realizes a frame non-destructive measurement gadget with `s` faults.** For
 every Pauli error `E` on the input there are a choice `ρ` of the randomness of the ideal
 measurement and a frame branch `φ` with at most `s` faults such that, on every codeword `χ`, the
@@ -237,9 +226,9 @@ theorem RealizesNDMeas.isNDMCPH [Fintype κ] [DecidableEq κ] {S : StabCode ι}
     obtain ⟨ρ, φ, hφ, c, hco, hK⟩ := h (F.dec t')
     by_cases hc : c = 0
     · refine ⟨0, fun _ => ?_⟩
-      refine matrix_eq_of_forall_mulVec fun v => ?_
+      refine Matrix.mulVec_injective <| funext <| fun v => ?_
       rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-        hK _ (encoderMatrix_mulVec_mem_codeSpace F z v), hc, zero_smul, Matrix.mulVec_zero,
+        hK _ (F.encoderMatrix_mulVec_mem_codeSpace z v), hc, zero_smul, Matrix.mulVec_zero,
         zero_smul, Matrix.zero_mulVec]
     have hout := hco hc
     obtain ⟨hid, l', hl', hdec⟩ := hG ρ r (F.dec t').toSymp 0 φ (Symp.dual S.hat).zero_mem
@@ -257,8 +246,8 @@ theorem RealizesNDMeas.isNDMCPH [Fintype κ] [DecidableEq κ] {S : StabCode ι}
     obtain ⟨c₄, hc₄⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
       (Pauli.toMatrix_mem_siteErrors (P := (GenPauli.ofSymp f : Pauli ι))
         (by rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]; omega)) s_out
-    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => matrix_eq_of_forall_mulVec fun v => ?_⟩
-    have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
+    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => Matrix.mulVec_injective <| funext <| fun v => ?_⟩
+    have hχ := F.encoderMatrix_mulVec_mem_codeSpace z v
     have hPχ := hPm o _ hχ
     have e1 : K *ᵥ (Pauli.toMatrix (F.dec t') *ᵥ (F.encoderMatrix z *ᵥ v)) =
         (c * c₁ * c₂ * c₃) • (Pauli.toMatrix (GenPauli.ofSymp f) *ᵥ
@@ -288,7 +277,7 @@ theorem RealizesNDMeas.isMPPH [Finite κ] {S : StabCode ι} {G : NDMeasGadget ι
   intro r hrs ψ hψ
   refine Gadget.forall_mem_errorSpace_of_blocks F z hMin (fun t' ht' v => ?_) hψ
   obtain ⟨ρ, φ, hφ, c, -, hK⟩ := h (F.dec t')
-  have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
+  have hχ := F.encoderMatrix_mulVec_mem_codeSpace z v
   rw [hK _ hχ]
   refine Submodule.smul_mem _ c (S.errorSpace_mono (by omega : r + G.faults φ ≤ r + s) ?_)
   have hP := hG ρ r (F.dec t').toSymp φ (decodes_of_weight_le ht' |>.passesFilter
@@ -378,11 +367,6 @@ theorem elim_add (d : ι → F2) (m : κ → F2) (x : ι ⊕ κ → F2) :
   funext q
   rcases q with i | i <;> rfl
 
-omit [DecidableEq ι] [DecidableEq κ] in
-theorem dotProduct_elim (z : ι ⊕ κ → F2) (d : ι → F2) (m : κ → F2) :
-    z ⬝ᵥ Sum.elim d m = (fun i => z (Sum.inl i)) ⬝ᵥ d + (fun i => z (Sum.inr i)) ⬝ᵥ m := by
-  simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-
 /-- **A Pauli operator before the `Z` measurement of the ancilla** shifts the record by its `X`
 part there, multiplies by a sign independent of the state and acts on the data by its part
 there (without phase). -/
@@ -393,7 +377,7 @@ theorem measZ_mulVec_toMatrix (m : κ → F2) (P : Pauli (ι ⊕ κ)) (Ψ : (ι 
         (Pauli.toMatrix (pullP0 Sum.inl P) *ᵥ (measZ (m + fun i => P.x (Sum.inr i)) *ᵥ Ψ)) := by
   funext d
   rw [measZ_mulVec, toMatrix_mulVec_apply, Pi.smul_apply, toMatrix_mulVec_apply, measZ_mulVec,
-    smul_eq_mul, elim_add, dotProduct_elim, sgn_add]
+    smul_eq_mul, elim_add, dotProduct_sumElim, sgn_add]
   simp only [pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one, one_mul,
     Function.comp_def]
   ring
@@ -425,7 +409,7 @@ theorem cnot2_cnot2 (t : ι ⊕ ι → F2) : cnot2 (cnot2 t) = t := by
   rcases q with i | i
   · simp [cnot2]
   · simp only [cnot2, Sum.elim_inr, Sum.elim_inl, add_zero]
-    rw [add_assoc, f2_add_self, add_zero]
+    rw [add_assoc, ZModModule.add_self, add_zero]
 
 omit [DecidableEq ι] in
 theorem cnot2Adj_dotProduct (z u : ι ⊕ ι → F2) : cnot2Adj z ⬝ᵥ u = z ⬝ᵥ cnot2 u := by
@@ -462,7 +446,7 @@ theorem rowX_mulVec_toMatrix (m : ι → F2) (P : Pauli ι) (ψ : (ι → F2) �
   rw [rowX_mulVec, Pi.smul_apply, rowX_mulVec, smul_eq_mul, Finset.mul_sum]
   rw [← Equiv.sum_comp (Equiv.addRight P.x)]
   refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, add_assoc, f2_add_self, add_zero,
+  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, add_assoc, ZModModule.add_self, add_zero,
     hadRow_add_right, hadRow_add_left]
   ring
 
@@ -615,7 +599,7 @@ theorem coset_zeroState_eq {C : CSSCode ι} {χ : (ι → F2) → ℂ}
       · intro h zb hzb
         have h1 := congrFun h ⟨zb, hzb⟩
         change zb ⬝ᵥ d = zb ⬝ᵥ m at h1
-        rw [dotProduct_add, h1, f2_add_self]
+        rw [dotProduct_add, h1, ZModModule.add_self]
     rw [zParityProj, Matrix.mulVec_diagonal]
     simp only [zeroState, key]
     split_ifs <;> ring
@@ -623,7 +607,7 @@ theorem coset_zeroState_eq {C : CSSCode ι} {χ : (ι → F2) → ℂ}
       intro h
       apply hm
       have := C.C_Z.dual.add_mem (C.orth h) hd
-      rwa [add_comm d m, add_assoc, f2_add_self, add_zero] at this
+      rwa [add_comm d m, add_assoc, ZModModule.add_self, add_zero] at this
     simp [zeroState, h]
 
 /-- The elements of the stabilizer of `|0̄⟩` act as signs on the projection of a codeword onto a
@@ -640,7 +624,8 @@ theorem toMatrix_ofSymp_zParityProj {C : CSSCode ι} {w : Symp ι F2} (hw : w �
     funext zb
     rw [zParities, zParities, dotProduct_add, hx0, add_zero]
   have hpar' : zParities C (t + (GenPauli.ofSymp w : Pauli ι).x) = zParities C t := hpar
-  have hχ' : χ (t + (GenPauli.ofSymp w : Pauli ι).x) = χ t := cssCodeword_add hχ hw.1 t
+  have hχ' : χ (t + (GenPauli.ofSymp w : Pauli ι).x) = χ t :=
+      CSSCode.apply_add_of_mem_codeSpace _ hχ hw.1 t
   rw [toMatrix_mulVec_apply, Pi.smul_apply, zParityProj, Matrix.mulVec_diagonal,
     Matrix.mulVec_diagonal, hχ']
   by_cases h : zParities C t = ω
@@ -885,7 +870,7 @@ theorem knillMeas_ideal (mx mz : ι → F2) (ψ α : (ι → F2) → ℂ) :
   rw [measZ_mulVec, cnotMat2, permMat_mulVec, Function.comp_apply, toMatrix_mulVec_apply]
   simp only [tensor, Equiv.refl_apply, cnot2, Sum.elim_inl, Sum.elim_inr, add_zero,
     Equiv.coe_addRight, GenPauli.ofSymp_phase, GenPauli.ofSymp_x, GenPauli.ofSymp_z, Symp.x_mk,
-    Symp.z_mk, AddChar.map_zero_eq_one, one_mul, hadRow, add_assoc, f2_add_self]
+    Symp.z_mk, AddChar.map_zero_eq_one, one_mul, hadRow, add_assoc, ZModModule.add_self]
   have e : (fun i => mx i + d i) = d + mx := by
     funext i
     exact add_comm _ _
@@ -1221,12 +1206,12 @@ theorem transpose_toMatrix (P : Pauli ι) :
   rw [Matrix.transpose_apply, Matrix.smul_apply, GenPauli.toMatrix_apply, GenPauli.toMatrix_apply,
     smul_eq_mul]
   by_cases h : t = s + P.x
-  · have h' : s = t + P.x := by rw [h, add_assoc, f2_add_self, add_zero]
+  · have h' : s = t + P.x := by rw [h, add_assoc, ZModModule.add_self, add_zero]
     rw [ite_eq_left_of_eq_true _ _ (eq_true h'), ite_eq_left_of_eq_true _ _ (eq_true h)]
     change _ * sgn _ = sgn _ * (_ * sgn _)
     rw [h, dotProduct_add, sgn_add, dotProduct_comm P.z P.x]
     ring
-  · have h' : ¬ s = t + P.x := fun h' => h (by rw [h', add_assoc, f2_add_self, add_zero])
+  · have h' : ¬ s = t + P.x := fun h' => h (by rw [h', add_assoc, ZModModule.add_self, add_zero])
     rw [ite_eq_right_of_eq_false _ _ (eq_false h'), ite_eq_right_of_eq_false _ _ (eq_false h),
       mul_zero]
 
@@ -1240,7 +1225,7 @@ theorem transpose_toMatrix_mulVec_zeroState {C : CSSCode ι} {h : Pauli ι}
   rw [toMatrix_mulVec_apply, hph]
   simp only [zeroState, AddChar.map_zero_eq_one, one_mul]
   have hmem : u + h.x ∈ C.C_X ↔ u ∈ C.C_X :=
-    ⟨fun h' => by simpa [add_assoc, f2_add_self] using C.C_X.add_mem h' hx,
+    ⟨fun h' => by simpa [add_assoc, ZModModule.add_self] using C.C_X.add_mem h' hx,
       fun h' => C.C_X.add_mem h' hx⟩
   by_cases hu : u ∈ C.C_X
   · rw [ite_eq_left_of_eq_true _ _ (eq_true (hmem.2 hu)), ite_eq_left_of_eq_true _ _ (eq_true hu),

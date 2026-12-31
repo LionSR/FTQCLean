@@ -53,27 +53,11 @@ theorem W_mul (v w : Symp β F2) : ∃ c : ℂ, c ≠ 0 ∧ W v * W w = c • W 
 
 theorem W_zero : W (0 : Symp β F2) = 1 := by rw [W, herm_zero, map_one]
 
-/-- The sign of a bit. -/
-def sgn (b : F2) : ℂ := (-1) ^ b.val
-
-@[simp] theorem sgn_zero : sgn 0 = 1 := by simp [sgn]
-
-@[simp] theorem sgn_one : sgn 1 = -1 := by simp [sgn, show (1 : F2).val = 1 from rfl]
-
-theorem sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl]
-
-theorem sgn_mul_self (a : F2) : sgn a * sgn a = 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
-theorem sgn_ne_zero (a : F2) : sgn a ≠ 0 := left_ne_zero_of_mul_eq_one (sgn_mul_self a)
-
-theorem W_comm (v w : Symp β F2) : W v * W w = sgn (Symp.form v w) • (W w * W v) := by
+theorem W_comm (v w : Symp β F2) : W v * W w = F2.sign ℂ (Symp.form v w) • (W w * W v) := by
   rcases F2.eq_zero_or_eq_one (Symp.form v w) with h | h
-  · rw [h, sgn_zero, one_smul]
+  · rw [h, F2.sign_zero, one_smul]
     exact toMatrix_mul_eq_iff.2 (by simpa using h)
-  · rw [h, sgn_one, neg_one_smul]
+  · rw [h, F2.sign_one, neg_one_smul]
     exact toMatrix_mul_eq_neg_iff.2 (by simpa using h)
 
 /-! ### Pairs of Pauli operators -/
@@ -130,13 +114,13 @@ theorem act_act_self (g : PairSymp β κ) (M : Matrix (β → F2) (κ → F2) �
     ← Matrix.mul_assoc, W_mul_self, Matrix.one_mul]
 
 theorem act_comm (g h : PairSymp β κ) (M : Matrix (β → F2) (κ → F2) ℂ) :
-    act g (act h M) = sgn (pairForm g h) • act h (act g M) := by
+    act g (act h M) = F2.sign ℂ (pairForm g h) • act h (act g M) := by
   have e1 : act g (act h M) = (W g.1 * W h.1) * M * (W h.2 * W g.2) := by
     simp only [act, Matrix.mul_assoc]
   have e2 : act h (act g M) = (W h.1 * W g.1) * M * (W g.2 * W h.2) := by
     simp only [act, Matrix.mul_assoc]
-  rw [e1, e2, W_comm g.1, W_comm h.2, Symp.form_comm h.2, pairForm, sgn_add]
-  simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm (sgn (Symp.form g.2 h.2))]
+  rw [e1, e2, W_comm g.1, W_comm h.2, Symp.form_comm h.2, pairForm, F2.sign_add]
+  simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm (F2.sign ℂ (Symp.form g.2 h.2))]
 
 theorem act_mul (g h : PairSymp β κ) :
     ∃ c : ℂ, c ≠ 0 ∧ ∀ M : Matrix (β → F2) (κ → F2) ℂ, act g (act h M) = c • act (g + h) M := by
@@ -230,7 +214,7 @@ theorem proj_smul (s c : ℂ) (g : PairSymp β κ) (M : Matrix (β → F2) (κ �
   simp only [proj, act_smul, smul_add, smul_smul, mul_comm c, mul_assoc]
 
 theorem proj_act (s : ℂ) (g h : PairSymp β κ) (M : Matrix (β → F2) (κ → F2) ℂ) :
-    proj s g (act h M) = act h (proj (s * sgn (pairForm g h)) g M) := by
+    proj s g (act h M) = act h (proj (s * F2.sign ℂ (pairForm g h)) g M) := by
   simp only [proj, act_smul, act_add, act_comm g h, smul_smul]
 
 namespace Tracks
@@ -306,16 +290,16 @@ theorem clifford (h : Tracks v L K A) (U : Clifford β) : ∃ L' A',
 /-- A projection onto an eigenspace of a pair of Pauli operators, with a sign that may be flipped by
 the fault. -/
 theorem project (h : Tracks v L K A) (g : PairSymp β κ) (s : F2) (t : V →ₗ[F2] F2)
-    (h0 : proj (sgn s) g (v 0) ≠ 0) : ∃ L' K' A',
-    Tracks (fun F => proj (sgn (s + t F)) g (v F)) L' K' A' := by
+    (h0 : proj (F2.sign ℂ s) g (v 0) ≠ 0) : ∃ L' K' A',
+    Tracks (fun F => proj (F2.sign ℂ (s + t F)) g (v F)) L' K' A' := by
   have hv0 : v 0 ≠ 0 := by
     intro h1; apply h0; simp [proj, act, h1]
   -- the sign seen by the fault-free run
-  have key : ∀ (F : V) (c : ℂ), v F = c • act (A F) (v 0) → proj (sgn (s + t F)) g (v F) =
-      c • act (A F) (proj (sgn (s + (t F + pairForm g (A F)))) g (v 0)) := by
+  have key : ∀ (F : V) (c : ℂ), v F = c • act (A F) (v 0) → proj (F2.sign ℂ (s + t F)) g (v F) =
+      c • act (A F) (proj (F2.sign ℂ (s + (t F + pairForm g (A F)))) g (v 0)) := by
     intro F c e
-    rw [e, proj_smul, proj_act, ← sgn_add, add_assoc]
-  have ht0 : sgn (s + t 0) = sgn s := by simp
+    rw [e, proj_smul, proj_act, ← F2.sign_add, add_assoc]
+  have ht0 : F2.sign ℂ (s + t 0) = F2.sign ℂ s := by simp
   by_cases hg : ∃ l ∈ L, pairForm g l = 1
   · obtain ⟨l, hl, hgl⟩ := hg
     obtain ⟨d, hd⟩ := h.symm l hl
@@ -324,13 +308,13 @@ theorem project (h : Tracks v L K A) (g : PairSymp β κ) (s : F2) (t : V →ₗ
     let r : V →ₗ[F2] F2 := t + pairLin g ∘ₗ A
     have hr : ∀ F, r F = t F + pairForm g (A F) := fun F => rfl
     have flip : ∀ b : F2, ∃ c : ℂ, c ≠ 0 ∧
-        proj (sgn (s + b)) g (v 0) = c • act (b • l) (proj (sgn s) g (v 0)) := by
+        proj (F2.sign ℂ (s + b)) g (v 0) = c • act (b • l) (proj (F2.sign ℂ s) g (v 0)) := by
       intro b
       rcases F2.eq_zero_or_eq_one b with rfl | rfl
       · exact ⟨1, one_ne_zero, by rw [add_zero, zero_smul, act_zero, one_smul]⟩
       · refine ⟨d⁻¹, inv_ne_zero hd0, ?_⟩
         have e : v 0 = d⁻¹ • act l (v 0) := by rw [hd, smul_smul, inv_mul_cancel₀ hd0, one_smul]
-        conv_lhs => rw [e, proj_smul, proj_act, hgl, ← sgn_add, add_assoc,
+        conv_lhs => rw [e, proj_smul, proj_act, hgl, ← F2.sign_add, add_assoc,
           show (1 : F2) + 1 = 0 from rfl, add_zero]
         rw [one_smul]
     refine ⟨_, K, A + r.smulRight l, h.lagrangian.measure g, ?_, fun F hF => ?_, fun F hF => ?_⟩
@@ -340,15 +324,16 @@ theorem project (h : Tracks v L K A) (g : PairSymp β κ) (s : F2) (t : V →ₗ
       obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hc
       have hgm : pairForm g m = 0 := hgm
       obtain ⟨e, he⟩ := h.symm m hm
-      have e1 : act m (proj (sgn s) g (v 0)) = e • proj (sgn s) g (v 0) := by
-        rw [← proj_smul, ← he, proj_act, hgm, sgn_zero, mul_one]
-      have e2 : ∃ f : ℂ, act (c • g) (proj (sgn s) g (v 0)) = f • proj (sgn s) g (v 0) := by
+      have e1 : act m (proj (F2.sign ℂ s) g (v 0)) = e • proj (F2.sign ℂ s) g (v 0) := by
+        rw [← proj_smul, ← he, proj_act, hgm, F2.sign_zero, mul_one]
+      have e2 : ∃ f : ℂ, act (c • g) (proj (F2.sign ℂ s) g (v 0)) =
+        f • proj (F2.sign ℂ s) g (v 0) := by
         rcases F2.eq_zero_or_eq_one c with rfl | rfl
         · exact ⟨1, by rw [zero_smul, act_zero, one_smul]⟩
-        · refine ⟨sgn s, ?_⟩
+        · refine ⟨F2.sign ℂ s, ?_⟩
           rw [one_smul]
           simp only [proj, act_smul, act_add, act_act_self, smul_add, smul_smul]
-          rw [mul_left_comm, sgn_mul_self, mul_one, add_comm, mul_comm (sgn s)]
+          rw [mul_left_comm, F2.sign_mul_self, mul_one, add_comm, mul_comm (F2.sign ℂ s)]
       obtain ⟨f, hf⟩ := e2
       obtain ⟨a, ha, e3⟩ := act_mul m (c • g)
       refine ⟨a⁻¹ * (f * e), ?_⟩
@@ -365,21 +350,21 @@ theorem project (h : Tracks v L K A) (g : PairSymp β κ) (s : F2) (t : V →ₗ
       rw [pairForm_comm]
       exact (F2.eq_zero_or_eq_one _).resolve_right fun h1 => hg ⟨l, hl, h1⟩
     obtain ⟨c, hc⟩ := h.symm g (h.lagrangian.maximal g hg0)
-    have hcs : c = sgn s := by
-      have h1 : proj (sgn s) g (v 0) = (2⁻¹ * (1 + sgn s * c)) • v 0 := by
+    have hcs : c = F2.sign ℂ s := by
+      have h1 : proj (F2.sign ℂ s) g (v 0) = (2⁻¹ * (1 + F2.sign ℂ s * c)) • v 0 := by
         rw [proj, hc, smul_smul, ← one_smul ℂ (v 0), smul_smul, ← add_smul, smul_smul]
         simp
       rw [h1] at h0
       rcases eq_or_eq_neg_of_act hv0 hc with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> simp at h0 ⊢
-    have hp : ∀ b, proj (sgn (s + b)) g (v 0) = if b = 0 then v 0 else 0 := by
+    have hp : ∀ b, proj (F2.sign ℂ (s + b)) g (v 0) = if b = 0 then v 0 else 0 := by
       intro b
-      have h1 : proj (sgn (s + b)) g (v 0) = (2⁻¹ * (1 + sgn b)) • v 0 := by
-        rw [proj, hc, hcs, smul_smul, sgn_add, mul_right_comm, sgn_mul_self, one_mul]
+      have h1 : proj (F2.sign ℂ (s + b)) g (v 0) = (2⁻¹ * (1 + F2.sign ℂ b)) • v 0 := by
+        rw [proj, hc, hcs, smul_smul, F2.sign_add, mul_right_comm, F2.sign_mul_self, one_mul]
         rw [mul_smul, add_smul, one_smul]
       rw [h1]
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> norm_num
-    have hv : proj (sgn (s + t 0)) g (v 0) = v 0 := by rw [map_zero, hp, ite_eq_left rfl]
+    have hv : proj (F2.sign ℂ (s + t 0)) g (v 0) = v 0 := by rw [map_zero, hp, ite_eq_left rfl]
     let r : V →ₗ[F2] F2 := t + pairLin g ∘ₗ A
     refine ⟨L, K ⊓ LinearMap.ker r, A, h.lagrangian, ?_, fun F hF => ?_, fun F hF => ?_⟩
     · simpa only [hv] using h.symm

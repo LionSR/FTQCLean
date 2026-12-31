@@ -250,11 +250,6 @@ theorem eq_infoWord {h : V3 → F2} (hh : ∀ x, x ∉ infoSet → h x = 0) :
 /-- The logical state `|-, +, -⟩` of one block, unnormalized: `(-1)^{a₀ + a₂}`. -/
 noncomputable def minusPlusMinus : (Fin 3 → F2) → ℂ := fun a => csgn (a 0 + a 2)
 
-private theorem sum_zmod_two {M : Type*} [AddCommMonoid M] (g : ZMod 2 → M) :
-    ∑ c, g c = g 0 + g 1 := by
-  refine Fintype.sum_eq_add 0 1 (by decide) fun x hx => ?_
-  exact absurd hx (by revert x; decide)
-
 /-- **Physical preparation of `|-_L, +_L, -_L⟩`** (arXiv:2312.03982, Methods, "[[8,3,2]] circuit
 implementation"): the circuit `prepGates` of physical `CNOT` and `Z` gates applied to `|+⟩` on
 `infoSet` and `|0⟩` on the other qubits is the encoded state `|-, +, -⟩_L`. -/
@@ -273,7 +268,7 @@ theorem circuitMatrix_prepGates_mulVec_plusZero :
     simp only [hp, mul_one, circuitMap_infoWord, circuitPhase_infoWord]
     rw [Fintype.sum_prod_type, Finset.sum_comm]
     refine Finset.sum_congr rfl fun a _ => ?_
-    rw [sum_zmod_two]
+    rw [F2.sum_eq]
     have e0 : (fun x => (0 : F2) + linWord a x) = linWord a := funext fun _ => zero_add _
     have e1 : (fun x => (1 : F2) + linWord a x) = 1 + linWord a := rfl
     simp only [e0, e1, encoder, of_apply, logicalBasis_eq_add, add_mul, ite_mul, one_mul,

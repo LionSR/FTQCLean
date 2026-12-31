@@ -181,9 +181,9 @@ theorem mul_tGate_of_mul_toMatrix_Z {M : Matrix (Fin k → F2) (Fin k → F2) �
 theorem conjTranspose_encoderMatrix_mul_projector :
     (F.encoderMatrix z)ᴴ * S.projector = (F.encoderMatrix z)ᴴ := by
   have hP : S.projector * F.encoderMatrix z = F.encoderMatrix z :=
-    matrix_eq_of_forall_mulVec fun v => by
+    Matrix.mulVec_injective <| funext <| fun v => by
       rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
-      exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+      exact Submodule.projMatrix_mulVec_of_mem _ (F.encoderMatrix_mulVec_mem_codeSpace z v)
   have hH : S.projectorᴴ = S.projector := by
     rw [StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix]
   calc (F.encoderMatrix z)ᴴ * S.projector = (S.projectorᴴ * F.encoderMatrix z)ᴴ := by
@@ -339,9 +339,9 @@ theorem pairSymp_zero_mem_hat {h : Symp ι F2} (hh : h ∈ S.hat) :
     (show (GenPauli.ofSymp h : Pauli ι).toSymp ∈ S.hat by rwa [GenPauli.toSymp_ofSymp])
   have hgE : Pauli.toMatrix (GenPauli.scalar a * GenPauli.ofSymp h : Pauli ι) *
       F.encoderMatrix z = F.encoderMatrix z :=
-    matrix_eq_of_forall_mulVec fun v => by
+    Matrix.mulVec_injective <| funext <| fun v => by
       rw [← Matrix.mulVec_mulVec]
-      exact StabCode.mem_codeSpace.1 (encoderMatrix_mulVec_mem_codeSpace F z v) _ ha
+      exact StabCode.mem_codeSpace.1 (F.encoderMatrix_mulVec_mem_codeSpace z v) _ ha
   have h0 : (GenPauli.ofSymp (0 : Symp ι F2) : Pauli ι) = 1 := by
     ext1 <;> simp [GenPauli.ofSymp]
   have hfix : ∀ D : Matrix (Fin k → F2) (Fin k → F2) ℂ,

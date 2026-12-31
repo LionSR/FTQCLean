@@ -37,20 +37,10 @@ variable {Out : Type} {D : SelectCircuit Out} {zf : Lnk D.prog → Bool} {M : �
 /-- The operation of `FT(D)` at a site. -/
 local notation "opAt" => siteLoc D.prog D.basis zf
 
-/-- Whether a renamed location measures. -/
-theorem isMeas_map_op {X Y : Type} (ι : X → Y) (hι : Function.Injective ι) (o : CSSTower.Op X) :
-    (o.map ι hι).isMeas = o.isMeas := by
-  cases o <;> rfl
-
-/-- Whether a renamed location prepares. -/
-theorem isPrep_map_op {X Y : Type} (ι : X → Y) (hι : Function.Injective ι) (o : CSSTower.Op X) :
-    (o.map ι hι).isPrep = o.isPrep := by
-  cases o <;> rfl
-
 /-- The qubits of a renamed location. -/
 theorem mem_supp_map_iff {X Y : Type} {ι : X → Y} (hι : Function.Injective ι)
     {o : CSSTower.Op X} {q : X} : ι q ∈ (o.map ι hι).supp ↔ q ∈ o.supp := by
-  rw [CSSTower.supp_map, List.mem_map]
+  rw [CSSTower.Op.supp_map, List.mem_map]
   exact ⟨fun ⟨q', h, e⟩ => hι e ▸ h, fun h => ⟨q, h, rfl⟩⟩
 
 /-- The qubits of a location outside the ancillas. -/
@@ -130,7 +120,7 @@ theorem use_inl {z : LN D.prog M × CSSTower.Op (QN D.prog M)} (hz : z ∈ (ftN 
       q ∈ (opAt s).supp ∧ z = (Sum.inl (embA M 0 s), (opAt s).map Sum.inl Sum.inl_injective) := by
   rcases mem_ftN_prog.mp hz with ⟨s, hs, rfl⟩ | ⟨s, x, a, -, rfl⟩ | ⟨x, a, i, rfl⟩
   · exact ⟨s, hs, mem_supp_inl.mp hq, rfl⟩
-  · rw [CSSTower.supp_map] at hq
+  · rw [CSSTower.Op.supp_map] at hq
     obtain ⟨q', -, h⟩ := List.mem_map.mp hq
     cases h
   · simp [CSSTower.Op.supp, attQ] at hq
@@ -143,10 +133,10 @@ theorem use_attQ {z : LN D.prog M × CSSTower.Op (QN D.prog M)} (hz : z ∈ (ftN
       z = (Sum.inl (embA M a s), (opAt s).map (attQ x a) (attQ_injective x a))) ∨
     ∃ i, q = mvQ D.basis x i ∧ z = (Sum.inr (x, a, i), .wait (attQ x a q)) := by
   rcases mem_ftN_prog.mp hz with ⟨s, hs, rfl⟩ | ⟨s, x', a', hs, rfl⟩ | ⟨x', a', i, rfl⟩
-  · rw [CSSTower.supp_map] at hq
+  · rw [CSSTower.Op.supp_map] at hq
     obtain ⟨q', -, h⟩ := List.mem_map.mp hq
     cases h
-  · rw [CSSTower.supp_map] at hq
+  · rw [CSSTower.Op.supp_map] at hq
     obtain ⟨q', hq', h⟩ := List.mem_map.mp hq
     simp only [attQ, Sum.inr.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, rfl⟩ := h

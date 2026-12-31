@@ -135,7 +135,7 @@ theorem gadOK_cnot {bit : W → Bool} (a b : W) (h : (WLoc.cnot a b).Ok bit) :
   have hab' : a' ≠ b' := fun h => hab (congrArg Subtype.val h)
   intro Eb _ _ e f a0 F hloc hid p
   refine (gadOK_of_cols (k := WLoc.cnot a b) (fun w hw => ?_) hcol hpad
-    (fun _ => Stab.blkCX a' b' F2) (fun _ => Stab.blkCX_unitary PauliFrame.f2_add_self hab')
+    (fun _ => Stab.blkCX a' b' F2) (fun _ => Stab.blkCX_unitary ZModModule.add_self hab')
     (fun i x => ?_) (Stab.blkCX_mul_encoder DepthOne.sFrame DepthOne.sFrame_zbar
       DepthOne.sFrame_xbar DepthOne.sZero hab')
     (Submodule.subset_span ⟨⟨0, fun _ _ => rfl⟩, ?_⟩) fun _ => isEmptyElim a) e f a0 F hloc hid p

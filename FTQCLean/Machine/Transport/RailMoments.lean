@@ -181,19 +181,19 @@ theorem distinct {i j : ℕ} {b c : Branch k} (h : offset i b = offset j c) :
 def initial (b : Branch k) : F2 := b.val.card
 
 theorem spin_initial (b : Branch k) :
-    Collective.spin (initial b) = (-1 : ℝ) ^ b.val.card := by
-  suffices h : ∀ n : ℕ, Collective.spin (n : F2) = (-1 : ℝ) ^ n from h _
+    F2.sign ℝ (initial b) = (-1 : ℝ) ^ b.val.card := by
+  suffices h : ∀ n : ℕ, F2.sign ℝ (n : F2) = (-1 : ℝ) ^ n from h _
   intro n
   induction n with
-  | zero => simp [Collective.spin]
+  | zero => simp [F2.sign_eq_ite]
   | succ n ih =>
     rw [Nat.cast_succ, pow_succ, ← ih]
     rcases F2.eq_zero_or_eq_one (n : F2) with h | h <;>
-      simp [Collective.spin, h, F2.add_self]
+      simp [F2.sign_eq_ite, h, F2.add_self]
 
 theorem difference_eq (f : ℝ → ℝ) (x δ : ℝ) (i : ℕ) (k : ℕ) :
     difference (fun j : Fin k => δ * (stride i j : ℝ)) univ f x =
-      f x + ∑ b : Branch k, Collective.spin (initial b) * f (x + δ * offset i b) := by
+      f x + ∑ b : Branch k, F2.sign ℝ (initial b) * f (x + δ * offset i b) := by
   rw [difference, powerset_univ, ← add_sum_erase _ _ (mem_univ ∅)]
   simp only [sum_empty, card_empty, pow_zero, one_mul, add_zero]
   rw [sum_subtype (F := inferInstanceAs (Fintype (Branch k))) _
@@ -205,7 +205,7 @@ theorem difference_eq (f : ℝ → ℝ) (x δ : ℝ) (i : ℕ) (k : ℕ) :
 increments. This bound also applies to a non-polynomial field. -/
 theorem error_le {f : ℝ → ℝ} {M : ℝ}
     (hf : ContDiff ℝ k f) (hm : ∀ x, ‖iteratedDeriv k f x‖ ≤ M) (x δ : ℝ) (i : ℕ) :
-    ‖f x + ∑ b : Branch k, Collective.spin (initial b) * f (x + δ * offset i b)‖ ≤
+    ‖f x + ∑ b : Branch k, F2.sign ℝ (initial b) * f (x + δ * offset i b)‖ ≤
       M * ‖δ‖ ^ k * ∏ j : Fin k, (stride i j : ℝ) := by
   rw [← difference_eq]
   have h := remainder (fun j : Fin k => δ * (stride i j : ℝ)) univ
@@ -218,7 +218,7 @@ theorem error_le {f : ℝ → ℝ} {M : ℝ}
 positive, the increments need not be commensurate with the field. -/
 theorem balanced (p : ℝ[X]) (hp : p.degree < k) (x δ : ℝ) (i : ℕ) :
     p.eval x + ∑ b : Branch k,
-      Collective.spin (initial b) * p.eval (x + δ * offset i b) = 0 := by
+      F2.sign ℝ (initial b) * p.eval (x + δ * offset i b) = 0 := by
   rw [← difference_eq (fun y => p.eval y) x δ i k]
   exact cancel _ _ _ (by simpa using hp) x
 

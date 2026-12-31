@@ -130,10 +130,6 @@ def diagLM {m : Type*} (i : m) : Matrix m m ℂ →ₗ[ℂ] ℂ where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-theorem mul_vecMulVec_star_mul_conjTranspose {m n : Type*} [Fintype m] (A : Matrix n m ℂ)
-    (a b : m → ℂ) : A * vecMulVec a (star b) * Aᴴ = vecMulVec (A *ᵥ a) (star (A *ᵥ b)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
-
 end Sesq
 
 /-! ### Weights under transversal Clifford gates -/
@@ -233,7 +229,7 @@ noncomputable def logicalGate (_hU : IsTransversalGate S U f) : Matrix (lam → 
 theorem mul_encoderMatrix : U * F.encoderMatrix z = F.encoderMatrix z * hU.logicalGate F z := by
   refine ext_iff_mulVec.mpr fun φ ↦ ?_
   have hmem : U *ᵥ (F.encoderMatrix z *ᵥ φ) ∈ S.codeSpace :=
-    hU.mulVec_mem_codeSpace (ShorEC.encoderMatrix_mulVec_mem_codeSpace F z φ)
+    hU.mulVec_mem_codeSpace (F.encoderMatrix_mulVec_mem_codeSpace z φ)
   rw [← F.toLogicalFrame.range_encoderMatrix z] at hmem
   obtain ⟨a, ha⟩ := hmem
   change F.encoderMatrix z *ᵥ a = _ at ha
@@ -330,7 +326,7 @@ theorem IsTransversalGate.decodeOut_eq {U : Matrix (ι → F2) (ι → F2) ℂ} 
       omega
     rw [ShorEC.decodeOut_toMatrix_encoder_of_weight_le_one F z hmin hd hw,
       ShorEC.decodeOut_toMatrix_encoder_of_weight_le_one F z hmin hd (by omega),
-      mul_vecMulVec_star_mul_conjTranspose]
+      mul_vecMulVec_mul_conjTranspose]
   · have hsyn : F.syndrome (G * f (F.dec s₁)) ≠ F.syndrome (G * f (F.dec s₂)) := by
       intro h
       apply hs

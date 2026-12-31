@@ -92,7 +92,7 @@ theorem gateRule_eval (k : Kind) (ρ : (numFrag k).Loc → F2) :
   cases k <;> rfl
 
 /-- The parity of the Hamming correction of a syndrome. -/
-def corrParity (s : Fin 3 → F2) : F2 := b2f ((clsOf (decN (n3 s)).testBit).testBit 3)
+def corrParity (s : Fin 3 → F2) : F2 := F2.ofBool ((clsOf (decN (n3 s)).testBit).testBit 3)
 
 theorem lvN_n4 (u : Fin 4 → F2) : lvN (n4 u) = u 3 + corrParity fun i => u i.castSucc := by
   revert u; decide

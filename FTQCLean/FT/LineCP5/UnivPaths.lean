@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LineCP.LineAmplitude
 import FTQCLean.FT.Tower.BaconShor5Universal
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The universal `[[25, 1, 5]]` tower on a single line: fault paths and encoded inputs
@@ -84,18 +85,14 @@ section Norm
 
 variable {m n : Type} [Fintype m] [Fintype n]
 
-/-- The squared length of a complex vector is the pairing of its conjugate with itself. -/
-theorem ofReal_sum_norm_sq (w : n → ℂ) : ((∑ x, ‖w x‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := by
-  push_cast
-  exact Finset.sum_congr rfl fun x _ => (Complex.conj_mul' (w x)).symm
-
 /-- A matrix with orthonormal columns keeps the squared length of every vector. -/
 theorem sum_norm_sq_mulVec_of_isometry [DecidableEq n] {M : Matrix m n ℂ} (hM : Mᴴ * M = 1)
     (v : n → ℂ) : ∑ x, ‖(M *ᵥ v) x‖ ^ 2 = ∑ x, ‖v x‖ ^ 2 := by
   have h : star (M *ᵥ v) ⬝ᵥ (M *ᵥ v) = star v ⬝ᵥ v := by
     rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hM,
       Matrix.one_mulVec]
-  exact_mod_cast (ofReal_sum_norm_sq _).trans (h.trans (ofReal_sum_norm_sq _).symm)
+  exact_mod_cast (Matrix.star_dotProduct_self_eq_sum _).symm.trans (h.trans
+      (Matrix.star_dotProduct_self_eq_sum _))
 
 end Norm
 
@@ -134,7 +131,7 @@ theorem sum_norm_encU (ψ : (A.C.Q → F2) → ℂ) (k : ℕ) :
 theorem UCirc.sum_norm_of_pure {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ)) :
     ∑ y, ‖ψ y‖ ^ 2 = 1 := by
   have h := A.hρ.trace_eq
-  rw [hψ, Matrix.trace_vecMulVec, dotProduct_comm, ← ofReal_sum_norm_sq] at h
+  rw [hψ, Matrix.trace_vecMulVec, dotProduct_comm, Matrix.star_dotProduct_self_eq_sum] at h
   exact_mod_cast h
 
 end Input

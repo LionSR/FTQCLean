@@ -26,9 +26,9 @@ structure IsLogicalBasis {n : Type} [Fintype n] (A₁ A₂ B : Matrix n n ℂ)
   /-- It is an isometry. -/
   isometry : Vᴴ * V = 1
   /-- `A₁` acts as `Z₁`. -/
-  z₁ : ∀ φ : F2 × F2 → ℂ, A₁ *ᵥ (V *ᵥ φ) = V *ᵥ fun x => sgn x.1 * φ x
+  z₁ : ∀ φ : F2 × F2 → ℂ, A₁ *ᵥ (V *ᵥ φ) = V *ᵥ fun x => F2.sign ℂ x.1 * φ x
   /-- `A₂` acts as `Z₂`. -/
-  z₂ : ∀ φ : F2 × F2 → ℂ, A₂ *ᵥ (V *ᵥ φ) = V *ᵥ fun x => sgn x.2 * φ x
+  z₂ : ∀ φ : F2 × F2 → ℂ, A₂ *ᵥ (V *ᵥ φ) = V *ᵥ fun x => F2.sign ℂ x.2 * φ x
   /-- `B` acts as `X₁ X₂`. -/
   xx : ∀ φ : F2 × F2 → ℂ, B *ᵥ (V *ᵥ φ) = V *ᵥ fun x => φ (x + (1, 1))
 
@@ -44,7 +44,7 @@ theorem IsLogicalBasis.inner (h : IsLogicalBasis A₁ A₂ B V) (u v : F2 × F2 
 
 /-- The projector on a value of an operator that acts as a diagonal operator. -/
 theorem proj_mulVec_encoded {A : Matrix n n ℂ} {f : F2 × F2 → F2}
-    (h : ∀ φ : F2 × F2 → ℂ, A *ᵥ (V *ᵥ φ) = V *ᵥ fun x => sgn (f x) * φ x) (z : F2)
+    (h : ∀ φ : F2 × F2 → ℂ, A *ᵥ (V *ᵥ φ) = V *ᵥ fun x => F2.sign ℂ (f x) * φ x) (z : F2)
     (φ : F2 × F2 → ℂ) : proj A z *ᵥ (V *ᵥ φ) = V *ᵥ fun x => if f x = z then φ x else 0 := by
   rw [proj, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec, h, ← mulVec_smul, ← mulVec_add,
     ← mulVec_smul]
@@ -52,16 +52,16 @@ theorem proj_mulVec_encoded {A : Matrix n n ℂ} {f : F2 × F2 → F2}
   funext x
   simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   have h1 : ∀ a z : F2, ¬ a = z → z + a = 1 := by decide
-  rw [← mul_assoc, ← sgn_add]
+  rw [← mul_assoc, ← F2.sign_add]
   split_ifs with hx
-  · rw [hx, CharTwo.add_self_eq_zero, sgn_zero]
+  · rw [hx, CharTwo.add_self_eq_zero, F2.sign_zero]
     ring
-  · rw [h1 _ _ hx, sgn_one]
+  · rw [h1 _ _ hx, F2.sign_one]
     ring
 
 /-- **On encoded states the ideal output is the ideal measurement of `Z₁ Z₂`.** -/
 theorem registerState_idealState_encoded (h : IsLogicalBasis A₁ A₂ B V) {S : Matrix n n ℂ}
-    (hS : ∀ φ : F2 × F2 → ℂ, S *ᵥ (V *ᵥ φ) = V *ᵥ fun x => sgn (x.1 + x.2) * φ x)
+    (hS : ∀ φ : F2 × F2 → ℂ, S *ᵥ (V *ᵥ φ) = V *ᵥ fun x => F2.sign ℂ (x.1 + x.2) * φ x)
     (φ : F2 × F2 → ℂ) : registerState (idealState A₁ A₂ B S (V *ᵥ φ)) =
       measureZZ (vecMulVec φ (star φ)) := by
   -- the components of the state after the measurement

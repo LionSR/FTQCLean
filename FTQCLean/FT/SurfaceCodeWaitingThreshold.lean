@@ -41,14 +41,6 @@ namespace Sweep.Latency
 
 open SurfaceDelivery
 
-private theorem log_bound {a b x : ℝ} (hx : 0 ≤ x) :
-    a * x + b ≤ (|a| + |b| + 1) * (1 + x) := by
-  have ha := le_abs_self a
-  have hb := le_abs_self b
-  have hax := mul_le_mul_of_nonneg_right ha hx
-  have hbx := mul_nonneg (abs_nonneg b) hx
-  linarith [abs_nonneg a]
-
 private theorem count_bound {K r n W k N : ℕ} {T : ℝ}
     (hs : steps n W k ≤ (factorySize K r + 1) * N)
     (hf : ((factorySize K r + 1 : ℕ) : ℝ) ≤ 190023 * T ^ 8) :
@@ -86,8 +78,8 @@ theorem parameters {N₀ : ℝ} (hN₀ : 0 ≤ N₀) (small : 1 / (10 : ℝ) ^ 1
   have hlog : 0 ≤ Real.log (M / ε) :=
     Real.log_nonneg ((one_le_div hε).mpr (he.trans (by exact_mod_cast hm)))
   have hT := one_le_mul_of_one_le_of_one_le ha (le_add_of_nonneg_right hlog)
-  have hdM := hd'.trans (log_bound hlog)
-  have hrM := hr'.trans (log_bound hlog)
+  have hdM := hd'.trans (linear_le_mul_one_add hlog)
+  have hrM := hr'.trans (linear_le_mul_one_add hlog)
   have size := factorySize_le hT hdM hrM
   have finalSize := factorySize_le (hT.trans hl) (hdM.trans hl) (hrM.trans hl)
   refine ⟨K, r, hdM.trans hl, hrM.trans hl, tree_le K r, ?_⟩

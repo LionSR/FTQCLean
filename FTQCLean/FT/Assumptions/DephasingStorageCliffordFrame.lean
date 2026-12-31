@@ -13,7 +13,7 @@ This file formalizes the quantum density-matrix frame reduction of **Theorem `th
 (c), (f)** in `docs/new-results/bgh-log-clifford.tex` (with parts (d) and (e) proved in
 `DephasingStorageCliffordExtra.lean`), connecting `DephasingStorage.storageState` directly to the
 classical frame process `DephasingStorageClifford.runSteps`, Bayes error `lam`, and Shannon
-entropy `shannonEntropy`.
+entropy `DiscreteEntropy.H`.
 
 Given `r ≤ n + 1` pairwise commuting Hermitian involutive generators `G : Fin r → M_RC n` on one
 reference qubit `R` (`Fin 2`) and `n` code qubits `C` (`Fin (2 ^ n)`), the frame projectors are
@@ -32,7 +32,7 @@ reference qubit `R` (`Fin 2`) and `n` code qubits `C` (`Fin (2 ^ n)`), the frame
   `dephN (1 - 2 * p) n`, a stabilizer frame mixture evolves as
   `ρ_τ = ∑ s, P_τ(s) • ρ_τ^(s)` with `P_τ = runSteps p τ M P₀`.
 * `DephasingStorageGeneral.stateEntropy_frameMix`: **Theorem `thm:frame`(a),(f)** —
-  `stateEntropy (frameMix r n G P) = (n + 1 - r) * log 2 + shannonEntropy P`.
+  `stateEntropy (frameMix r n G P) = (n + 1 - r) * log 2 + DiscreteEntropy.H P`.
 * `DephasingStorageGeneral.onRef_comm_conj_unitary`, `onRef_pY_sign`, `onRef_conj_stabState`:
   **Theorem `thm:frame`(b)** — the logical shifts `t_X, t_Y, t_Z` are invariant under all unitaries
   on `C`, satisfy `t_Y = t_X + t_Z`, and `P_R ρ_τ^(s) P_R = ρ_τ^(s + t_P)`.
@@ -50,20 +50,15 @@ namespace DephasingStorageGeneral
 
 open DephasingStorage EntropyFresh DephasingStorageClifford
 
-private lemma zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
-  fin_cases x <;> [exact Or.inl rfl; exact Or.inr rfl]
-
 private lemma zmod2_val_zero : (0 : ZMod 2).val = 0 := rfl
-private lemma zmod2_val_one : (1 : ZMod 2).val = 1 := rfl
-
 private lemma neg_one_pow_zmod2_add (a b : ZMod 2) :
     (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases zmod2_eq_zero_or_one a with rfl | rfl <;> rcases zmod2_eq_zero_or_one b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp
-  · simp [zmod2_val_one]
-  · simp [zmod2_val_one]
+  · simp [(ZMod.val_one 2)]
+  · simp [(ZMod.val_one 2)]
   · have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-    rw [h11]; simp [zmod2_val_one]
+    rw [h11]; simp [(ZMod.val_one 2)]
 
 private def finSuccEquiv (r : ℕ) : ZMod 2 × (Fin r → ZMod 2) ≃ (Fin (r + 1) → ZMod 2) where
   toFun p := Fin.cons p.fst p.snd
@@ -98,7 +93,7 @@ lemma signProj_herm {α : Type*} [DecidableEq α] {A : Matrix α α ℂ} (hA : A
 lemma signProj_add_zero_one {α : Type*} [DecidableEq α] (A : Matrix α α ℂ) :
     signProj A 0 + signProj A 1 = 1 := by
   unfold signProj
-  rw [zmod2_val_zero, zmod2_val_one, pow_zero, pow_one, one_smul, neg_one_smul, ← smul_add]
+  rw [zmod2_val_zero, (ZMod.val_one 2), pow_zero, pow_one, one_smul, neg_one_smul, ← smul_add]
   have h : (1 + A) + (1 + -A) = (2 : ℂ) • (1 : Matrix α α ℂ) := by
     ext i j; simp; ring
   rw [h, smul_smul]; norm_num
@@ -112,24 +107,24 @@ def IsCommHermInvol {r : ℕ} (G : Fin r → Matrix α α ℂ) : Prop :=
 lemma signProj_mul_signProj {A : Matrix α α ℂ} (hsq : A * A = 1) (b₁ b₂ : ZMod 2) :
     signProj A b₁ * signProj A b₂ = if b₁ = b₂ then signProj A b₁ else 0 := by
   unfold signProj
-  rcases zmod2_eq_zero_or_one b₁ with rfl | rfl <;>
-    rcases zmod2_eq_zero_or_one b₂ with rfl | rfl
+  rcases F2.eq_zero_or_eq_one b₁ with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b₂ with rfl | rfl
   · simp only [↓reduceIte, zmod2_val_zero, pow_zero, one_smul, smul_mul_smul_comm,
       Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hsq]
     have h2 : (1 + A) + (A + 1) = (2 : ℂ) • (1 + A) := by
       ext i j; simp; ring
     rw [h2, smul_smul]; norm_num
   · have hne : (0 : ZMod 2) ≠ 1 := by decide
-    simp only [ite_eq_right hne, zmod2_val_zero, zmod2_val_one, pow_zero, pow_one, one_smul,
+    simp only [ite_eq_right hne, zmod2_val_zero, (ZMod.val_one 2), pow_zero, pow_one, one_smul,
       neg_one_smul, smul_mul_smul_comm, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul,
       Matrix.mul_one, Matrix.mul_neg, hsq]
     ext i j; simp; ring
   · have hne : (1 : ZMod 2) ≠ 0 := by decide
-    simp only [ite_eq_right hne, zmod2_val_zero, zmod2_val_one, pow_zero, pow_one, one_smul,
+    simp only [ite_eq_right hne, zmod2_val_zero, (ZMod.val_one 2), pow_zero, pow_one, one_smul,
       neg_one_smul, smul_mul_smul_comm, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul,
       Matrix.mul_one, Matrix.neg_mul, hsq]
     ext i j; simp
-  · simp only [↓reduceIte, zmod2_val_one, pow_one, neg_one_smul, smul_mul_smul_comm,
+  · simp only [↓reduceIte, (ZMod.val_one 2), pow_one, neg_one_smul, smul_mul_smul_comm,
       Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, Matrix.mul_neg,
       Matrix.neg_mul, hsq]
     ext i j; simp; ring
@@ -163,13 +158,6 @@ noncomputable def stabProj {r : ℕ} (G : Fin r → Matrix α α ℂ) (s : Fin r
     Matrix α α ℂ :=
   ((List.finRange r).map fun i => signProj (G i) (s i)).prod
 
-private lemma list_prod_comm_left {M : Matrix α α ℂ} :
-    ∀ {l : List (Matrix α α ℂ)}, (∀ X ∈ l, M * X = X * M) → M * l.prod = l.prod * M
-  | [], _ => by simp
-  | X :: xs, h => by
-    rw [List.prod_cons, ← Matrix.mul_assoc, h X (List.mem_cons_self ..), Matrix.mul_assoc,
-      list_prod_comm_left fun Y hY => h Y (List.mem_cons_of_mem _ hY), ← Matrix.mul_assoc]
-
 private lemma list_prod_conjTranspose_comm :
     ∀ {l : List (Matrix α α ℂ)},
       (∀ X ∈ l, Xᴴ = X) → (∀ X ∈ l, ∀ Y ∈ l, X * Y = Y * X) → l.prodᴴ = l.prod
@@ -179,7 +167,7 @@ private lemma list_prod_conjTranspose_comm :
       list_prod_conjTranspose_comm
         (fun Y hY => hH Y (List.mem_cons_of_mem _ hY))
         (fun Y hY Z hZ => hC Y (List.mem_cons_of_mem _ hY) Z (List.mem_cons_of_mem _ hZ))]
-    exact (list_prod_comm_left fun Y hY =>
+    exact (Commute.list_prod_right _ _ fun Y hY =>
       hC X (List.mem_cons_self ..) Y (List.mem_cons_of_mem _ hY)).symm
 
 private lemma list_prod_mul_zipWith_comm :
@@ -191,7 +179,7 @@ private lemma list_prod_mul_zipWith_comm :
     simp only [List.length_cons, Nat.succ.injEq] at hlen
     rw [List.prod_cons, List.prod_cons, List.zipWith_cons_cons, List.prod_cons]
     have hYxs : Y * xs.prod = xs.prod * Y :=
-      list_prod_comm_left fun Z hZ =>
+      Commute.list_prod_right _ _ fun Z hZ =>
         (hC Z (List.mem_cons_of_mem _ hZ) Y (List.mem_cons_self ..)).symm
     calc X * xs.prod * (Y * ys.prod)
         = X * ((xs.prod * Y) * ys.prod) := by simp [Matrix.mul_assoc]
@@ -364,7 +352,7 @@ lemma stabProj_eq_sum_genProd : ∀ {r : ℕ} (G : Fin r → Matrix α α ℂ) (
         ∑ i : Fin (r + 1), (finSuccEquiv r (1, t) i).val * (s i).val =
           (s 0).val + ∑ i : Fin r, (t i).val * (s i.succ).val := fun t => by
       rw [Fin.sum_univ_succ]
-      simp [finSuccEquiv, zmod2_val_one]
+      simp [finSuccEquiv, (ZMod.val_one 2)]
     simp_rw [hgen0, hgen1, hexp0, hexp1, pow_add]
     unfold signProj
     rw [smul_mul_smul_comm, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, Matrix.mul_sum]
@@ -401,7 +389,7 @@ theorem stabProj_trace_eq_of_traceless {r : ℕ} {G : Fin r → Matrix α α ℂ
 /-- **Spectral entropy identity for a mixture of orthogonal equal-trace projections**:
 if `E : G → Matrix α α ℂ` are pairwise orthogonal Hermitian projections summing to `1` with
 common trace `d > 0`, and `P : G → ℝ` is a probability law, then
-`stateEntropy (∑ s, (P s / d) • E s) = log d + shannonEntropy P`. -/
+`stateEntropy (∑ s, (P s / d) • E s) = log d + DiscreteEntropy.H P`. -/
 theorem stateEntropy_sum_orthProj {G : Type*} [Fintype G] [DecidableEq G]
     (E : G → Matrix α α ℂ)
     (hEherm : ∀ s, (E s)ᴴ = E s)
@@ -409,7 +397,7 @@ theorem stateEntropy_sum_orthProj {G : Type*} [Fintype G] [DecidableEq G]
     (hEsum : ∑ s, E s = 1)
     {d : ℝ} (hd : 0 < d) (hEtr : ∀ s, (E s).trace = (d : ℂ))
     {P : G → ℝ} (hP0 : ∀ s, 0 ≤ P s) (hP1 : ∑ s, P s = 1) :
-    stateEntropy (∑ s : G, ((P s / d : ℝ) : ℂ) • E s) = Real.log d + shannonEntropy P := by
+    stateEntropy (∑ s : G, ((P s / d : ℝ) : ℂ) • E s) = Real.log d + DiscreteEntropy.H P := by
   set c : G → ℝ := fun s => P s / d
   set A : Matrix α α ℂ := ∑ s : G, (c s : ℂ) • E s
   have hA : A.IsHermitian := by
@@ -469,7 +457,7 @@ theorem stateEntropy_sum_orthProj {G : Type*} [Fintype G] [DecidableEq G]
         Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun k _ => heig_match k s
     _ = ∑ s : G, Real.negMulLog (c s) * d :=
         Finset.sum_congr rfl fun s _ => by rw [← Finset.mul_sum, htrace_eq s]
-    _ = Real.log d + shannonEntropy P := by
+    _ = Real.log d + DiscreteEntropy.H P := by
         have hterm : ∀ s : G, Real.negMulLog (c s) * d = P s * Real.log d + Real.negMulLog (P s) :=
           fun s => by
             simp only [c, Real.negMulLog]
@@ -556,7 +544,7 @@ private lemma zOp_eq_finset_prod {n : ℕ} (F : Fin n → ZMod 2) :
         if j = k then F k else 0 := fun j => by
     by_cases hjk : j = k
     · subst hjk
-      rcases zmod2_eq_zero_or_one (F j) with h0 | h1
+      rcases F2.eq_zero_or_eq_one (F j) with h0 | h1
       · simp [h0, show (0 : ZMod 2) ≠ 1 from by decide]
       · simp [h1]
     · rw [ite_eq_right hjk]
@@ -604,7 +592,7 @@ private lemma zOp_comm_sign {r n : ℕ}
       (∑ j : Fin n, if F j = 0 then (0 : Fin r → ZMod 2) else M j) i
     rw [Finset.sum_apply]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rcases zmod2_eq_zero_or_one (F j) with h0 | h1
+    rcases F2.eq_zero_or_eq_one (F j) with h0 | h1
     · simp [h0, show (0 : ZMod 2) ≠ 1 from by decide]
     · simp [h1, show (1 : ZMod 2) ≠ 0 from by decide]
   rw [hcol]
@@ -754,7 +742,7 @@ theorem stateEntropy_frameMix {r n : ℕ} (hr : r ≤ n + 1)
     (hG : IsCommHermInvol G)
     (htr : ∀ a : Fin r → ZMod 2, a ≠ 0 → (genProd G a).trace = 0)
     {P : (Fin r → ZMod 2) → ℝ} (hP0 : ∀ s, 0 ≤ P s) (hP1 : ∑ s, P s = 1) :
-    stateEntropy (frameMix r n G P) = ((n + 1 - r : ℕ) : ℝ) * Real.log 2 + shannonEntropy P := by
+    stateEntropy (frameMix r n G P) = ((n + 1 - r : ℕ) : ℝ) * Real.log 2 + DiscreteEntropy.H P := by
   set d : ℝ := ((2 ^ (n + 1 - r) : ℕ) : ℝ)
   have hd : 0 < d := by positivity
   have hEtr : ∀ s : Fin r → ZMod 2, (stabProj G s).trace = (d : ℂ) := fun s => by
@@ -1056,14 +1044,14 @@ theorem sum_shannonEntropy_frameMix_budget {r n T : ℕ} (hr : r ≤ n + 1)
     (P : ℕ → (Fin r → ZMod 2) → ℝ)
     (hP0_nn : ∀ s, 0 ≤ P 0 s) (hP0_sum : ∑ s, P 0 s = 1)
     (hPT_nn : ∀ s, 0 ≤ P T s) (hPT_sum : ∑ s, P T s = 1) :
-    ∑ τ ∈ Finset.range T, (shannonEntropy (P (τ + 1)) - shannonEntropy (P τ)) ≤
+    ∑ τ ∈ Finset.range T, (DiscreteEntropy.H (P (τ + 1)) - DiscreteEntropy.H (P τ)) ≤
       ((n + 1 : ℕ) : ℝ) * Real.log 2 - stateEntropy (frameMix r n G₀ (P 0)) := by
   have hS0 := stateEntropy_frameMix hr hG₀ htr hP0_nn hP0_sum
   have hbud := sum_shannonEntropy_increment_le P hPT_nn hPT_sum
   have hcast : ((n + 1 - r : ℕ) : ℝ) + (r : ℝ) = ((n + 1 : ℕ) : ℝ) := by
     exact_mod_cast Nat.sub_add_cancel hr
   have hEq : ((n + 1 : ℕ) : ℝ) * Real.log 2 - stateEntropy (frameMix r n G₀ (P 0)) =
-      (r : ℝ) * Real.log 2 - shannonEntropy (P 0) := by
+      (r : ℝ) * Real.log 2 - DiscreteEntropy.H (P 0) := by
     rw [hS0, ← hcast]; ring
   rw [hEq]
   exact hbud

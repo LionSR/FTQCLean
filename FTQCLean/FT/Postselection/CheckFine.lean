@@ -45,14 +45,9 @@ theorem w_sum (a t : F2) : ∑ c, w a c * (-1) ^ (c * t).val = tb (t + a) * star
   · simp [w, tb, star_omega]; ring
   · simp [w, tb, star_omega, show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]; ring
 
-theorem neg_one_pow_val_add (a b : F2) :
-    ((-1 : ℂ) ^ (a + b).val) = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]
-
 theorem neg_one_pow_dot (c t : Fin 7 → F2) :
     ((-1 : ℂ) ^ (c ⬝ᵥ t).val) = ∏ i, (-1) ^ (c i * t i).val := by
-  simp only [dotProduct, Fin.sum_univ_seven, Fin.prod_univ_seven, neg_one_pow_val_add]
+  simp only [dotProduct, Fin.sum_univ_seven, Fin.prod_univ_seven, F2.neg_one_pow_val_add]
 
 /-- **`T^{⊗7} F T^{†⊗7}` as a sum of components.** -/
 theorem conj_eq (F : Pauli (Fin 7)) :
@@ -62,7 +57,7 @@ theorem conj_eq (F : Pauli (Fin 7)) :
   simp only [Matrix.smul_apply, toMatrix_apply, comp, smul_eq_mul, Pi.star_apply]
   split_ifs with h
   · subst h
-    simp only [add_dotProduct, neg_one_pow_val_add, neg_one_pow_dot]
+    simp only [add_dotProduct, F2.neg_one_pow_val_add, neg_one_pow_dot]
     set Z := ∏ i, (-1 : ℂ) ^ (F.z i * τ i).val
     have e : ∀ c : Fin 7 → F2, (∏ i, w (F.x i) (c i)) * (Complex.I ^ F.phase.val *
         (Z * ∏ i, (-1) ^ (c i * τ i).val)) = Complex.I ^ F.phase.val * Z *
@@ -102,28 +97,29 @@ theorem wrong_eq_zero_fine {F : Pauli (Fin 7)} (h : FineOK F ∨ FineOK (F * Che
 
 /-! ### The mask test -/
 
-theorem K_of_mulVec : ∀ m < 128, tri7.checkMatrix *ᵥ (vec m : Fin 7 → F2) = 0 → K m = true := by
+theorem K_of_mulVec : ∀ m < 128, tri7.checkMatrix *ᵥ (maskVec m : Fin 7 → F2) = 0 → K m = true := by
   decide +kernel
 
 theorem mem_of_stab : ∀ m < 128, stab.contains m = true →
-    ∃ u : Fin 3 → F2, u ᵥ* tri7.checkMatrix = (vec m : Fin 7 → F2) := by decide +kernel
+    ∃ u : Fin 3 → F2, u ᵥ* tri7.checkMatrix = (maskVec m : Fin 7 → F2) := by decide +kernel
 
-theorem exists_vec : ∀ c : Fin 7 → F2, ∃ C < 128, (vec C : Fin 7 → F2) = c := by decide +kernel
+theorem exists_vec : ∀ c : Fin 7 → F2, ∃ C < 128, (maskVec C : Fin 7 → F2) = c := by decide +kernel
 
 theorem and_eq {a C : ℕ} (hC : C < 128)
-    (h : ∀ i : Fin 7, (vec a : Fin 7 → F2) i = 0 → (vec C : Fin 7 → F2) i = 0) : C &&& a = C := by
+    (h : ∀ i : Fin 7, (maskVec a : Fin 7 → F2) i = 0 → (maskVec C : Fin 7 → F2) i = 0) : C &&& a =
+        C := by
   refine Nat.eq_of_testBit_eq fun j => ?_
   rw [Nat.testBit_and]
   by_cases hj : j < 7
   · have := h ⟨j, hj⟩
-    simp only [vec] at this
+    simp only [maskVec] at this
     cases hC' : C.testBit j <;> cases ha : a.testBit j <;> simp_all
   · rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le hC (Nat.pow_le_pow_right (n := 2) (by norm_num)
       (show 7 ≤ j by omega))), Bool.false_and]
 
 /-- **The mask test implies `FineOK`.** -/
 theorem fineOK_of_fineM {a b : ℕ} (ha : a < 128) (hb : b < 128) (h : fineM a b = true)
-    (k : ZMod 4) : FineOK ⟨vec a, vec b, k⟩ := by
+    (k : ZMod 4) : FineOK ⟨maskVec a, maskVec b, k⟩ := by
   intro c hc
   obtain ⟨C, hC, rfl⟩ := exists_vec c
   refine StabCode.toMatrix_mem_detectable_iff.2 fun hN => ?_

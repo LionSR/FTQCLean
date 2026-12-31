@@ -55,12 +55,6 @@ namespace PatchRegister
 variable {n : ℕ} {α : Type} [Fintype α] [DecidableEq α]
 
 omit [Fintype α] [DecidableEq α] in
-theorem setP_setP (k : Fin n) (x : Reg n α) (w v : α → F2) :
-    setP k (setP k x w) v = setP k x v := by
-  funext l
-  by_cases h : l.1 = k <;> simp [setP, h]
-
-omit [Fintype α] [DecidableEq α] in
 theorem setP_comm {k l : Fin n} (hkl : k ≠ l) (x : Reg n α) (w v : α → F2) :
     setP l (setP k x w) v = setP k (setP l x v) w := by
   funext q
@@ -151,7 +145,7 @@ theorem slice_smul {i j : Fin n} (x : Reg n α) (c : ℂ) (Ψ : Reg n α → ℂ
 theorem lift_measProj_tensor_mulVec {i j : Fin n} (hij : i ≠ j) (P Q : Pauli α) (b : F2)
     (Ψ : Reg n α → ℂ) :
     lift i j (Pauli.measProj (GenPauli.tensor (P, Q)) b) *ᵥ Ψ =
-      (1 / 2 : ℂ) • (Ψ + CodeDeformation.sgn b •
+      (1 / 2 : ℂ) • (Ψ + F2.sign ℂ b •
         (onPatch i (Pauli.toMatrix P) *ᵥ (onPatch j (Pauli.toMatrix Q) *ᵥ Ψ))) := by
   refine ext_slice (i := i) (j := j) fun x => ?_
   rw [slice_lift hij, slice_smul, slice_add, slice_smul, slice_onPatch_left hij,
@@ -187,14 +181,9 @@ theorem ofX_mul_ofX (u v : ι → F2) :
       Pauli.toMatrix (Pauli.ofX (u + v)) := by
   rw [GenPauli.ofX_add, map_mul]
 
-theorem ofZ_mul_ofZ (u v : ι → F2) :
-    Pauli.toMatrix (Pauli.ofZ u) * Pauli.toMatrix (Pauli.ofZ v) =
-      Pauli.toMatrix (Pauli.ofZ (u + v)) := by
-  rw [GenPauli.ofZ_add, map_mul]
-
 theorem ofZ_mul_ofX (z v : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ z) * Pauli.toMatrix (Pauli.ofX v) =
-      sgn (z ⬝ᵥ v) • (Pauli.toMatrix (Pauli.ofX v) * Pauli.toMatrix (Pauli.ofZ z)) := by
+      F2.sign ℂ (z ⬝ᵥ v) • (Pauli.toMatrix (Pauli.ofX v) * Pauli.toMatrix (Pauli.ofZ z)) := by
   rw [Matrix.ext_iff_mulVec]
   intro ψ
   funext x
@@ -202,8 +191,8 @@ theorem ofZ_mul_ofX (z v : ι → F2) :
     Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply, Pi.smul_apply,
     Pauli.toMatrix_ofX_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply, smul_eq_mul, dotProduct_add,
     F2.neg_one_pow_val_add]
-  have hs := sgn_mul_self (z ⬝ᵥ v)
-  rw [sgn] at hs ⊢
+  have hs := F2.sign_mul_self (R := ℂ) (z ⬝ᵥ v)
+  rw [F2.sign] at hs ⊢
   linear_combination (-((-1) ^ (z ⬝ᵥ x).val * ψ (x + v))) * hs
 
 end OnePatch
@@ -212,12 +201,13 @@ theorem XL_mul_self (k : Fin n) : XL (m := m) k * XL k = 1 := by
   rw [XL, onPatch_mul, ofX_mul_ofX, F2.vec_add_self, GenPauli.ofX_zero, map_one, onPatch_one]
 
 theorem ZL_mul_self (k : Fin n) : ZL (m := m) k * ZL k = 1 := by
-  rw [ZL, onPatch_mul, ofZ_mul_ofZ, F2.vec_add_self, GenPauli.ofZ_zero, map_one, onPatch_one]
+  rw [ZL, onPatch_mul, ← map_mul, ← GenPauli.ofZ_add, F2.vec_add_self, GenPauli.ofZ_zero, map_one,
+      onPatch_one]
 
 /-- `Z̄` and `X̄` of the same patch anticommute. -/
 theorem ZL_mul_XL (k : Fin n) : ZL (m := m) k * XL k = -(XL k * ZL k) := by
   rw [ZL, XL, onPatch_mul, onPatch_mul, ofZ_mul_ofX, dotProduct_comm,
-    surfaceXLog_dotProduct_surfaceZLogRight, sgn_one, neg_one_smul, onPatch_neg]
+    surfaceXLog_dotProduct_surfaceZLogRight, F2.sign_one, neg_one_smul, onPatch_neg]
 
 theorem ZL_comm_ZL {k l : Fin n} (h : k ≠ l) : ZL (m := m) k * ZL l = ZL l * ZL k :=
   onPatch_comm h _ _
@@ -346,9 +336,9 @@ theorem stab_comm_ofZ {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).t
   have h0 : z ⬝ᵥ g.x = 0 := by
     rw [dotProduct_comm]
     exact LinearCode.mem_dual.1 hz _ hx
-  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ofZ_mul_ofZ,
-    ← Matrix.mul_assoc, ofZ_mul_ofX, h0, sgn_zero, one_smul, Matrix.mul_assoc, ofZ_mul_ofZ,
-    add_comm g.z z]
+  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ← map_mul _ (Pauli.ofZ g.z),
+    ← GenPauli.ofZ_add, ← Matrix.mul_assoc, ofZ_mul_ofX, h0, F2.sign_zero, one_smul,
+    Matrix.mul_assoc, ← map_mul _ (Pauli.ofZ z), ← GenPauli.ofZ_add, add_comm g.z z]
 
 theorem stab_comm_ofX {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).toStabCode)
     {x : SurfaceQubit m → F2} (hx : x ∈ (surfaceCode m).C_Z.dual) :
@@ -356,7 +346,7 @@ theorem stab_comm_ofX {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).t
       Pauli.toMatrix (Pauli.ofX x) * Pauli.toMatrix g := by
   obtain ⟨-, hz, hph⟩ := CSSCode.mem_toStabCode.1 hg
   have h0 : g.z ⬝ᵥ x = 0 := LinearCode.mem_dual.1 hx _ hz
-  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ofZ_mul_ofX, h0, sgn_zero,
+  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ofZ_mul_ofX, h0, F2.sign_zero,
     one_smul, ← Matrix.mul_assoc, ofX_mul_ofX, ← Matrix.mul_assoc, ofX_mul_ofX, add_comm g.x x]
 
 theorem ZL_mem (k : Fin n) {Ψ : SurfReg n m → ℂ} (hΨ : Ψ ∈ surfRegCode n m) :
@@ -372,14 +362,6 @@ theorem mul_vecMulVec {κ : Type*} [Fintype κ] (A : Matrix κ κ ℂ) (u v : κ
   ext i j
   simp only [Matrix.mul_apply, vecMulVec_apply, Matrix.mulVec, dotProduct, Finset.sum_mul,
     mul_assoc]
-
-theorem vecMulVec_mul {κ : Type*} [Fintype κ] (u v w x : κ → ℂ) :
-    vecMulVec u v * vecMulVec w x = (v ⬝ᵥ w) • vecMulVec u x := by
-  ext i j
-  simp only [Matrix.mul_apply, vecMulVec_apply, Matrix.smul_apply, smul_eq_mul, dotProduct,
-    Finset.sum_mul]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  ring
 
 /-- A preparation `|φ⟩⟨y|` of a code state maps the register code into itself. -/
 theorem prep_mem (k : Fin n) {φ : (SurfaceQubit m → F2) → ℂ}
@@ -398,14 +380,14 @@ theorem zLeft_eq (k : Fin n) {Ψ : SurfReg n m → ℂ} (hΨ : Ψ ∈ surfRegCod
   have e : Pauli.toMatrix (Pauli.ofZ (surfaceZLogLeft m)) =
       Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight m)) *
         Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight m + surfaceZLogLeft m)) := by
-    rw [ofZ_mul_ofZ, ← add_assoc, F2.vec_add_self, zero_add]
+    rw [← map_mul, ← GenPauli.ofZ_add, ← add_assoc, F2.vec_add_self, zero_add]
   rw [e, ← onPatch_mulVec_mulVec, hΨ k _ (CSSCode.ofZ_mem_toStabCode hst), ZL]
 
 /-- **The smooth merge's ideal on register code states**: `½ (1 + (-1)^s Z̄_i Z̄_j)`. -/
 theorem lift_parityProj_mulVec {i j : Fin n} (hij : i ≠ j) (s : F2) {Ψ : SurfReg n m → ℂ}
     (hΨ : Ψ ∈ surfRegCode n m) :
     lift i j (Split.parityProj m s) *ᵥ Ψ =
-      ((1 / 2 : ℂ) • (1 + sgn s • (ZL i * ZL j))) *ᵥ Ψ := by
+      ((1 / 2 : ℂ) • (1 + F2.sign ℂ s • (ZL i * ZL j))) *ᵥ Ψ := by
   change lift i j (Pauli.measProj (GenPauli.tensor (Pauli.ofZ (surfaceZLogRight m),
     Pauli.ofZ (surfaceZLogLeft m))) s) *ᵥ Ψ = _
   rw [lift_measProj_tensor_mulVec hij, zLeft_eq j hΨ]
@@ -416,7 +398,7 @@ theorem lift_parityProj_mulVec {i j : Fin n} (hij : i ≠ j) (s : F2) {Ψ : Surf
 theorem lift_roughProj_mulVec {i j : Fin n} (hij : i ≠ j) (s : F2) {Ψ : SurfReg n m → ℂ}
     (hΨ : Ψ ∈ surfRegCode n m) :
     lift i j (Pauli.measProj (Pauli.ofX (SurfaceDual.dualMask m)) s) *ᵥ Ψ =
-      ((1 / 2 : ℂ) • (1 + sgn s • (XL i * XL j))) *ᵥ Ψ := by
+      ((1 / 2 : ℂ) • (1 + F2.sign ℂ s • (XL i * XL j))) *ᵥ Ψ := by
   have h := lift_measProj_tensor_mulVec hij (Pauli.ofX (surfaceXLog m))
     (Pauli.ofX (surfaceXLog m)) s Ψ
   have e : lift i j (Pauli.measProj (Pauli.ofX (SurfaceDual.dualMask m)) s) *ᵥ Ψ =
@@ -498,15 +480,15 @@ theorem plusBar_apply_ne_zero (s : F2) : plusBar m (s • surfaceXLog m) ≠ 0 :
   exact Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (by norm_num))
 
 theorem sgn_smul_eq (s : F2) (M : Matrix (SurfReg n m) (SurfReg n m) ℂ) :
-    sgn s • M = sg s * M := by
+    F2.sign ℂ s • M = sg s * M := by
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> simp [sg]
 
-theorem sg_eq_smul (s : F2) : (sg s : Matrix (SurfReg n m) (SurfReg n m) ℂ) = sgn s • 1 := by
+theorem sg_eq_smul (s : F2) : (sg s : Matrix (SurfReg n m) (SurfReg n m) ℂ) = F2.sign ℂ s • 1 := by
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> simp [sg]
 
 theorem readout_mul_ZL (φ' : (SurfaceQubit m → F2) → ℂ) (s : F2) :
     onPatch a (vecMulVec φ' (Pi.single (s • surfaceXLog m) 1)) * ZL a =
-      sgn s • onPatch a (vecMulVec φ' (Pi.single (s • surfaceXLog m) 1)) := by
+      F2.sign ℂ s • onPatch a (vecMulVec φ' (Pi.single (s • surfaceXLog m) 1)) := by
   classical
   rw [ZL, onPatch_mul, ← onPatch_smul]
   congr 1
@@ -529,7 +511,7 @@ theorem XL_mul_prep (v : (SurfaceQubit m → F2) → ℂ) :
 
 /-- The scalar of the composite. -/
 noncomputable def cnotScalar (m : ℕ) (s₁ s₂ s₃ : F2) : ℂ :=
-  (1 / 2 : ℂ) * sgn (s₂ * (s₁ + s₃)) * plusBar m (s₃ • surfaceXLog m)
+  (1 / 2 : ℂ) * F2.sign ℂ (s₂ * (s₁ + s₃)) * plusBar m (s₃ • surfaceXLog m)
 
 theorem cnotScalar_ne_zero (s₁ s₂ s₃ : F2) : cnotScalar m s₁ s₂ s₃ ≠ 0 := by
   refine mul_ne_zero (mul_ne_zero (by norm_num) ?_) (plusBar_apply_ne_zero s₃)
@@ -575,13 +557,14 @@ theorem readout_absorb (φ' : (SurfaceQubit m → F2) → ℂ) (s : F2) :
     onPatch a (vecMulVec φ' (Pi.single (s • surfaceXLog m) 1)) * (1 + sg s * ZL a) =
       (2 : ℂ) • onPatch a (vecMulVec φ' (Pi.single (s • surfaceXLog m) 1)) := by
   rw [mul_add, mul_one, ← sgn_smul_eq, Matrix.mul_smul, readout_mul_ZL, smul_smul,
-    sgn_mul_self, one_smul, two_smul]
+    F2.sign_mul_self, one_smul, two_smul]
 
 theorem readout_mul_prep (φ' : (SurfaceQubit m → F2) → ℂ) (y₁ : SurfaceQubit m → F2) (s : F2) :
     onPatch a (vecMulVec φ' (Pi.single (s • surfaceXLog m) 1)) *
         onPatch a (vecMulVec (plusBar m) (Pi.single y₁ 1)) =
       plusBar m (s • surfaceXLog m) • onPatch a (vecMulVec φ' (Pi.single y₁ 1)) := by
-  rw [onPatch_mul, vecMulVec_mul, onPatch_smul, single_one_dotProduct]
+  rw [onPatch_mul, Matrix.vecMulVec_mul_vecMulVec, vecMulVec_smul, onPatch_smul,
+      single_one_dotProduct]
 
 /-- **The composite of the four ideal operations, as a matrix identity**: after the ancilla
 readout and preparation `A₁ = |+̄⟩⟨y₁|_a`, the smooth merge `½ (1 + (-1)^{s₁} Z̄_c Z̄_a)`, the
@@ -590,8 +573,8 @@ undergoes `κ Z̄_c^{s₂} X̄_t^{s₁ + s₃} CNOT_{c → t} |φ'⟩⟨y₁|_a`
 theorem cnot_matrix (hca : c ≠ a) (hat : a ≠ t) (hct : c ≠ t) (y₁ : SurfaceQubit m → F2)
     (φ' : (SurfaceQubit m → F2) → ℂ) (s₁ s₂ s₃ : F2) :
     onPatch a (vecMulVec φ' (Pi.single (s₃ • surfaceXLog m) 1)) *
-        ((1 / 2 : ℂ) • (1 + sgn s₂ • (XL a * XL t))) *
-        ((1 / 2 : ℂ) • (1 + sgn s₁ • (ZL c * ZL a))) *
+        ((1 / 2 : ℂ) • (1 + F2.sign ℂ s₂ • (XL a * XL t))) *
+        ((1 / 2 : ℂ) • (1 + F2.sign ℂ s₁ • (ZL c * ZL a))) *
         onPatch a (vecMulVec (plusBar m) (Pi.single y₁ 1)) =
       cnotScalar m s₁ s₂ s₃ • (cnotFrame c t s₁ s₂ s₃ * cnotL c t *
         onPatch a (vecMulVec φ' (Pi.single y₁ 1))) := by
@@ -657,7 +640,7 @@ theorem cnot_composite (hca : c ≠ a) (hat : a ≠ t) (hct : c ≠ t) (y₁ : S
         onPatch a (vecMulVec φ' (Pi.single y₁ 1))) *ᵥ Ψ) := by
   have hΦ := prep_mem a plusBar_mem (Pi.single y₁ 1) hΨ
   rw [lift_parityProj_mulVec hca s₁ hΦ]
-  have hΦ2 : ((1 / 2 : ℂ) • (1 + sgn s₁ • (ZL c * ZL a))) *ᵥ
+  have hΦ2 : ((1 / 2 : ℂ) • (1 + F2.sign ℂ s₁ • (ZL c * ZL a))) *ᵥ
       (onPatch a (vecMulVec (plusBar m) (Pi.single y₁ 1)) *ᵥ Ψ) ∈ surfRegCode n m := by
     simp only [Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec]
     exact Submodule.smul_mem _ _ (Submodule.add_mem _ hΦ

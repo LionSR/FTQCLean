@@ -246,7 +246,7 @@ private theorem s2_pow_four : s2 ^ 4 = 1 / 4 := by
 
 private theorem measCovec_zero (s : Bool) (a : Fin 2) :
     measCovec 0 s a = s2 * czSign (if s then 1 else 0) a := by
-  fin_cases a <;> cases s <;> simp [measCovec, czSign, sgn]
+  fin_cases a <;> cases s <;> simp [measCovec, czSign, F2.boolSign]
 
 private theorem plus_apply (a : Fin 2) : plus a = s2 := by
   fin_cases a <;> rfl
@@ -256,7 +256,7 @@ private theorem plus_apply (a : Fin 2) : plus a = s2 := by
 control `c` and the output `o` the state `CNOT ψ`, up to the Pauli byproduct
 `Z^{s₁} ⊗ Z^{s₁} X^{s₂}`, the sign `(-1)^{s₁ s₂}` and the amplitude `1/2`. -/
 theorem cnotPattern_eq (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) :
-    cnotPattern s₁ s₂ ψ = ((1 / 2 : ℂ) * sgn (s₁ && s₂)) •
+    cnotPattern s₁ s₂ ψ = ((1 / 2 : ℂ) * F2.boolSign ℝ (s₁ && s₂)) •
       ((zPow s₁ ⊗ₖ (zPow s₁ * xPow s₂)) *ᵥ (cnot *ᵥ ψ)) := by
   funext ⟨c, o⟩
   have hterm : ∀ t m : Fin 2, measCovec 0 s₁ t * measCovec 0 s₂ m * cnotPatternState ψ c t m o =
@@ -267,7 +267,7 @@ theorem cnotPattern_eq (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) :
   simp only [cnotPattern, hterm, ← Finset.mul_sum, s2_pow_four]
   cases s₁ <;> cases s₂ <;> fin_cases c <;> fin_cases o <;>
     simp [-mulVec_mulVec, Fin.sum_univ_two, czSign, mulVec, dotProduct, cnot, zPow, xPow,
-      pauliX, pauliZ, sgn, Fintype.sum_prod_type, kroneckerMap_apply] <;> ring
+      pauliX, pauliZ, F2.boolSign, Fintype.sum_prod_type, kroneckerMap_apply] <;> ring
 
 /-- The squared norm of a two-qubit state. -/
 noncomputable def normSq4 (ψ : Fin 2 × Fin 2 → ℂ) : ℝ := ∑ p, Complex.normSq (ψ p)
@@ -278,7 +278,8 @@ theorem normSq4_cnotPattern (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) :
   rw [cnotPattern_eq]
   cases s₁ <;> cases s₂ <;>
     simp [-mulVec_mulVec, normSq4, Fin.sum_univ_two, mulVec, dotProduct, cnot, zPow, xPow,
-      pauliX, pauliZ, sgn, Fintype.sum_prod_type, kroneckerMap_apply, Complex.normSq_mul] <;> ring
+      pauliX, pauliZ, F2.boolSign, Fintype.sum_prod_type, kroneckerMap_apply,
+        Complex.normSq_mul] <;> ring
 
 /-! ### Universality -/
 
@@ -341,10 +342,6 @@ def mbqcGates (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (Matrix.unitaryGr
     {U | ∃ (j : ι) (θ : ℝ), U.val = Qubit.onSite j (toF2 (hadamard * rz θ))} ∪
     {U | ∃ c t : ι, c ≠ t ∧ U.val = Clifford.cnot c t}
 
-private theorem rot_mem_unitaryGroup (t : ℝ) : Qubit.rot t ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Universality.rot_eq_rotAxis_ez]
-  exact (Universality.rotAxis_mem_specialUnitaryGroup Universality.normSq3_ez t).1
-
 /-- **Universality of measurement-based computation on cluster states** (Raussendorf and Briegel
 2001; Raussendorf, Browne and Briegel 2003, Section III): on every finite register, every unitary
 is a product of global phases, the single-qubit gates `H R_z(θ)` implemented by the measured
@@ -384,7 +381,7 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
       refine ⟨?_, Subgroup.subset_closure (Or.inl (Or.inr ⟨j, -2 * φ, rfl⟩))⟩
       rw [toF2_hadamard_mul_rz]
       exact Matrix.smul_mem_unitaryGroup (Complex.norm_exp_ofReal_mul_I φ)
-        (mul_mem Universality.qubitHadamard_mem_unitaryGroup (rot_mem_unitaryGroup φ))
+        (mul_mem Qubit.hadamard_mem_unitaryGroup (Qubit.rot_mem_unitaryGroup φ))
     refine hcongr ?_ (hmul (hphase j (Complex.norm_exp_ofReal_mul_I (-φ))) hgen)
     rw [toF2_hadamard_mul_rz, Matrix.smul_mul, Matrix.one_mul, smul_smul, ← Complex.exp_add]
     simp
@@ -394,7 +391,7 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
         simp [Qubit.hadamard, Matrix.star_apply, show (1 : F2).val = 1 from rfl]
-    have := Unitary.star_mul_self_of_mem Universality.qubitHadamard_mem_unitaryGroup
+    have := Unitary.star_mul_self_of_mem Qubit.hadamard_mem_unitaryGroup
     rwa [hH] at this
   have hrot0 : Qubit.rot 0 = 1 := by
     rw [Universality.rot_eq_rotAxis_ez, Universality.rotAxis_zero]

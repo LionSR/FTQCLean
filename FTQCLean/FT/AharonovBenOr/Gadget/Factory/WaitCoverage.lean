@@ -413,8 +413,6 @@ local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 
 abbrev ScratchTick (I : Type) [Fintype I] := Fin (coordinates I).length
 
-noncomputable abbrev gates := ElementarySwap.addressedSteps p (coordinates I)
-
 abbrev SelectionTick := Fin (gates (I := I) p).length
 
 def scratchSlice (s : NativeSegments p I) : Slice p (s.steps p) s.scratch :=

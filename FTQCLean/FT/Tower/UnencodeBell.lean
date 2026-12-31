@@ -130,11 +130,6 @@ def pairDiag (f : Symp Q F2) : Symp (Q ⊕ Q) F2 :=
 def onSnd (f : Symp Q F2) : Symp (Q ⊕ Q) F2 :=
   Symp.mk (Sum.elim 0 (Symp.x f)) (Sum.elim 0 (Symp.z f))
 
-omit [Fintype Q] in
-private theorem add_self_vec (u : Q → F2) : u + u = 0 := by
-  funext q
-  exact CharTwo.add_self_eq_zero _
-
 /-- **`P̄ ⊗ P̄` stabilizes the encoded Bell pair exactly for `P̄` in the normalizer of the code**
 (a stabilizer or a logical Pauli operator). -/
 theorem pairDiag_mem_bellStab_iff (f : Symp Q F2) :
@@ -144,7 +139,7 @@ theorem pairDiag_mem_bellStab_iff (f : Symp Q F2) :
   have ex' : sndBlock (Symp.x (pairDiag f)) = Symp.x f := rfl
   have ez : fstBlock (Symp.z (pairDiag f)) = Symp.z f := rfl
   have ez' : sndBlock (Symp.z (pairDiag f)) = Symp.z f := rfl
-  rw [ex, ex', ez, ez', add_self_vec, add_self_vec]
+  rw [ex, ex', ez, ez', F2.vec_add_self, F2.vec_add_self]
   exact ⟨fun h => ⟨h.2.2.1, h.1⟩, fun h => ⟨h.2, C.C_Z.zero_mem, h.1, C.C_X.zero_mem⟩⟩
 
 /-- **`1 ⊗ s` stabilizes the encoded Bell pair exactly for `s` a stabilizer of the code.** -/

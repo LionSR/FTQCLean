@@ -28,7 +28,7 @@ whole memory**.
 * `meas q w`, `measX q w`: the `Z` and `X` measurements (Kraus operators `|o⟩⟨o|` and `|o⟩⟨o| H`),
   the outcome written noiselessly into the memory by `w`;
 * `pauli q f`: the Pauli `X^a Z^b` with `(a, b) = f r` an arbitrary (nonlinear) function of the
-  memory `r` (`pauliM`);
+  memory `r` (`xzMat`);
 * `phase q f`: the phase gate `diag(1, i^c)` (the identity, `S`, `Z`, `S†`) with `c = f r` an
   arbitrary function of the memory (`phaseM`);
 * `inj q`: the preparation of the magic state `|A⟩ = (|0⟩ + e^{iπ/4}|1⟩)/√2` (Kraus operators
@@ -114,10 +114,6 @@ open HilbertStrip SteaneCh BlockCode EnvSlice PauliFrame.ECCircuit PauliFrame.TI
 /-- `|0⟩⟨x|`: the Kraus operator of the preparation of `|0⟩` on a qubit found in `|x⟩`. -/
 def ket0bra (x : F2) : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = 0 ∧ b = x then 1 else 0
-
-/-- The Pauli `X^x Z^z` on a qubit: `|s + x⟩⟨s|` with the sign `(-1)^(z s)`. -/
-noncomputable def pauliM (x z : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun t s => if t = s + x then (-1) ^ (z * s).val else 0
 
 /-- The phase gate `diag(1, i^c)` on a qubit: the identity, `S`, `Z`, `S†` for `c = 0, 1, 2, 3`. -/
 noncomputable def phaseM (c : ZMod 4) : Matrix F2 F2 ℂ :=
@@ -314,7 +310,7 @@ noncomputable def gate : (a : QOp Q R) → R → a.O → Matrix (Q → F2) (Q �
   | cx q q', _, _ => cxQ q q'
   | meas q _, _, o => place1 q (hZ o)
   | measX q _, _, o => place1 q (hX o)
-  | pauli q f, r, _ => place1 q (pauliM (f r).1 (f r).2)
+  | pauli q f, r, _ => place1 q (xzMat (f r).1 (f r).2)
   | phase q f, r, _ => place1 q (phaseM (f r))
   | inj q, _, x => place1 q (ketAbra x)
 
@@ -1313,10 +1309,6 @@ end Placed
 
 section Encoder
 
-/-- The rank-one operator `|ζ⟩⟨x|` on a block. -/
-def ketBra (ζ : (Fin 7 → F2) → ℂ) (x : Fin 7 → F2) : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ :=
-  Matrix.of fun w v => if v = x then ζ w else 0
-
 /-- **The `19` locations of the Steane encoder of `|0̄⟩`** on the qubits of a block: the
 preparations of the seven qubits in `|0⟩` (`0 … 6`), the Hadamards on the qubits `3, 5, 6`
 (`7, 8, 9`), whose columns of the parity-check matrix are unit vectors, and the nine `CNOT`s from
@@ -1366,7 +1358,7 @@ theorem cxMap_cxMap {Q : Type} [DecidableEq Q] {q q' : Q} (h : q ≠ q') (σ : Q
   by_cases h1 : v = q'
   · subst h1
     simp only [cxMap, Function.update_self, Function.update_of_ne h]
-    rw [add_assoc, f2_add_self', add_zero]
+    rw [add_assoc, F2.add_self, add_zero]
   · simp only [cxMap, Function.update_of_ne h1]
 
 /-- The basis map of the nine `CNOT`s of the encoder. -/
@@ -1448,7 +1440,7 @@ the block), the product of the ideal Kraus operators of its `19` locations is `|
 nonzero factor `encK`. -/
 theorem encGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ)
     (hY : ∀ t < 19, ∃ o, Y t = ((encOp t : QOp (Fin 7) R)).gate (rs t) o) :
-    ∃ x : Fin 7 → F2, prodUpTo Y 19 = encK • ketBra sxInd x := by
+    ∃ x : Fin 7 → F2, prodUpTo Y 19 = encK • SteaneCh.colOp sxInd x := by
   obtain ⟨o0, h0⟩ := hY 0 (by norm_num)
   obtain ⟨o1, h1⟩ := hY 1 (by norm_num)
   obtain ⟨o2, h2⟩ := hY 2 (by norm_num)
@@ -1508,7 +1500,7 @@ theorem encGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   rw [Matrix.mul_apply, Finset.sum_eq_single (encInv w) (fun u _ hu => by
     rw [DepthOne.permM_apply, ite_eq_right fun h => hu (by rw [h, encInv_encMap]), zero_mul])
     (fun h => absurd (mem_univ _) h), DepthOne.permM_apply, ite_eq_left (encMap_encInv w).symm,
-    one_mul, prod_encFac_apply, Matrix.smul_apply, ketBra, Matrix.of_apply, smul_eq_mul]
+    one_mul, prod_encFac_apply, Matrix.smul_apply, SteaneCh.colOp, Matrix.of_apply, smul_eq_mul]
   by_cases hv : v = x
   · rw [ite_eq_left hv, sxInd]
     by_cases hs : IsSx w

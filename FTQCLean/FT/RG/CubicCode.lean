@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.FT.RG.CubicCore
 import FTQCLean.FT.RG.ToricCode
 
@@ -60,8 +61,6 @@ def toV (m : Fin 3 →₀ ℕ) : V L := fun j => (m j : ZMod L)
 /-- The exponent of a site seen from the corner `a`. -/
 noncomputable def rel (a v : V L) : Fin 3 →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun j => ((v - a) j).val
-
-theorem fin3 (j : Fin 3) : j = 0 ∨ j = 1 ∨ j = 2 := by fin_cases j <;> simp
 
 omit [NeZero L] in
 theorem rel_apply (a v : V L) (j : Fin 3) : rel a v j = ((v - a) j).val := rfl
@@ -395,7 +394,7 @@ theorem shrink0 {a : V L} {ℓ : Fin 3 → ℕ} (hℓ : ∀ j, ℓ j + 2 ≤ L) 
   have hr2 : ∀ n, r.coeff n ≠ 0 → ∀ j, n j + 2 ≤ L := fun n hn j => by
     obtain ⟨-, h0, h1, h2⟩ := hr n hn
     have := hℓ j
-    rcases fin3 j with rfl | rfl | rfl <;> omega
+    rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl <;> omega
   refine ⟨Y a (g3 * r, f3 * r), Y_mem hr2, fun i hne0 => ?_⟩
   have e : y + Y a (g3 * r, f3 * r) = Y a (u + g3 * r, w + f3 * r) := by
     conv_lhs => rw [← Y_pre a y]
@@ -410,7 +409,7 @@ theorem shrink0 {a : V L} {ℓ : Fin 3 → ℕ} (hℓ : ∀ j, ℓ j + 2 ≤ L) 
     obtain ⟨h3, h4, -, -⟩ := hp' _ hne
     refine ⟨fun j => ⟨rel a i.2 j, ?_, (congrFun hv j).symm⟩, rel a i.2 0, h3, h4,
       (congrFun hv 0).symm⟩
-    rcases fin3 j with rfl | rfl | rfl <;> assumption
+    rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl <;> assumption
   by_cases h : i.1 = 0
   · simp only [h, ↓reduceIte] at hne0
     exact key hu1 hu3 hne0
@@ -520,8 +519,6 @@ theorem toV_one3 : (toV one3 : V L) = 1 := by
   funext j
   simp [toV, one3]
 
-theorem two_B : (2 : B) = 0 := CharTwo.two_eq_zero
-
 omit [NeZero L] in
 theorem small_shift {p : B} (hp : ∀ n, p.coeff n ≠ 0 → ∀ j, n j ≤ 1) (hL : 4 ≤ L) :
     ∀ n, (p * MvPolynomial.monomial one3 1).coeff n ≠ 0 → ∀ j, n j + 2 ≤ L := by
@@ -545,7 +542,8 @@ theorem H_stab (hL : 4 ≤ L) (n : V L) : H (stab n) = 0 := by
   rw [← add_toV_rel (n - toV one3) c, H_Y (small_shift (fun _ h => g3_small h) hL)
     (small_shift (fun _ h => f3_small h) hL) (rel_lt _ _)]
   have : f3 * (g3 * MvPolynomial.monomial one3 1) + g3 * (f3 * MvPolynomial.monomial one3 1) =
-      0 := by linear_combination (f3 * g3 * MvPolynomial.monomial one3 1) * two_B
+      0 := by linear_combination (f3 * g3 * MvPolynomial.monomial one3 1) * (CharTwo.two_eq_zero :
+          (2 : B) = 0)
   rw [this]
   rfl
 
@@ -703,7 +701,7 @@ theorem tqo_two {Lt : ℕ} (hLt : 2 ≤ Lt) (hL3 : 3 * Lt ≤ L) {a : V L} {y : 
   -- the coordinates of the residual error
   have hcoord : ∀ j, ∃ k, lo j - 1 ≤ k ∧ k ≤ hi j ∧ i.2 j = a j + k := by
     intro j
-    rcases fin3 j with rfl | rfl | rfl
+    rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl
     · obtain ⟨k, hk, e⟩ := hb2 0
       refine ⟨lo 0 - 1 + k, by omega, ?_, ?_⟩
       · simp only [hℓ2, hℓ1, Function.update_of_ne (show (0 : Fin 3) ≠ 1 by decide),

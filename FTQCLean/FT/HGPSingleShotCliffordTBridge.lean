@@ -186,11 +186,11 @@ theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι
           if (fun k => logReadEquiv (F.H m)
                 ((logChain (ttPairs (by omega) Ct)
                     (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).frameOut linkSymp
-                  (fun k => ttFrame c Ct k) (blkOf (bpt x z)) u k)) = f ∧
+                  (fun k => ttFrame c Ct k) (FTQCLean.Tower.blockFrame (bpt x z)) u k)) = f ∧
               (fun i => readOut (fun i => fb (regEmb hB i))
                 ((logChain (ttPairs (by omega) Ct)
                     (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).blockRun linkSymp
-                  (blkOf (bpt x z)) (fun k G => pairPt (ttFrame c Ct k) (u k) +
+                  (FTQCLean.Tower.blockFrame (bpt x z)) (fun k G => pairPt (ttFrame c Ct k) (u k) +
                     ttFrame c Ct k (G ((logChain (ttPairs (by omega) Ct)
                       (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).gate k).data))
                   (2 * (ttPairs (by omega) Ct).length)) (Fin.castAdd 2 i)) = y

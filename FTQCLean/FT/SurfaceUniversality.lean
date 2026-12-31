@@ -247,13 +247,13 @@ theorem surfaceGadgets_universal :
           CodeDeformation.op false (PatchRotation.vec L (PatchRotation.listR
               (PatchRotation.xBarRot L))) *ᵥ
               (CodeDeformation.had _ *ᵥ (PatchRotation.rotBranchL L o *ᵥ ψ)) =
-            CodeDeformation.sgn (ε true) • (CodeDeformation.had _ *ᵥ
+            F2.sign ℂ (ε true) • (CodeDeformation.had _ *ᵥ
               (PatchRotation.rotBranchL L o *ᵥ (CodeDeformation.op true
                 (PatchRotation.vec L (PatchRotation.listR (PatchRotation.xBarD L))) *ᵥ ψ))) ∧
           CodeDeformation.op true (PatchRotation.vec L (PatchRotation.listR
               (PatchRotation.zBarRot L))) *ᵥ
               (CodeDeformation.had _ *ᵥ (PatchRotation.rotBranchL L o *ᵥ ψ)) =
-            CodeDeformation.sgn (ε false) • (CodeDeformation.had _ *ᵥ
+            F2.sign ℂ (ε false) • (CodeDeformation.had _ *ᵥ
               (PatchRotation.rotBranchL L o *ᵥ (CodeDeformation.op false
                 (PatchRotation.vec L (PatchRotation.listR (PatchRotation.zBarD L))) *ᵥ ψ)))) ∧
     (∀ (ι : Type) [Fintype ι] [DecidableEq ι],

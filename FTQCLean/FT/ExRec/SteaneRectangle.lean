@@ -100,9 +100,9 @@ theorem steaneEC_out_add_out_mem_dual {tX tZ : ℕ}
     (steaneEC C HX HZ δX δZ A0 Ap).out e φ + (steaneEC C HX HZ δX δZ A0 Ap).out e' φ ∈
       Symp.dual C.toStabCode.hat := by
   have hsx : ∀ r, δZ (HZ *ᵥ r) + r ∈ C.C_Z.dual := fun r => by
-    rw [← hHZ, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδZ.matching, f2_add_self]
+    rw [← hHZ, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδZ.matching, ZModModule.add_self]
   have hsz : ∀ r, δX (HX *ᵥ r) + r ∈ C.C_X.dual := fun r => by
-    rw [← hHX, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδX.matching, f2_add_self]
+    rw [← hHX, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδX.matching, ZModModule.add_self]
   rw [CSSCode.mem_dual_hat_toStabCode]
   dsimp only [steaneEC]
   constructor

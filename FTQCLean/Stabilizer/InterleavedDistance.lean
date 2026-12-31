@@ -28,9 +28,9 @@ namespace CSSCode
 a tensor product of words, with no cancellation across columns. -/
 theorem encode_place {ι κ η : Type*} [Fintype κ] [DecidableEq κ]
     (v : ι → F2) (w : κ → η → F2) (k : κ) :
-    encode w (place k v) = LinearCode.tensor v (w k) := by
+    encode w (placeColumn k v) = LinearCode.tensor v (w k) := by
   funext p
-  simp [encode, place, LinearCode.tensor, ite_mul]
+  simp [encode, placeColumn, LinearCode.tensor, ite_mul]
 
 variable {Q K : ℕ → Type}
 
@@ -52,7 +52,7 @@ theorem hammingNorm_iterBits (w : ∀ i, K i → Q i → F2) (k : ∀ i, K i) (L
     simp [hammingNorm]
   | succ L ih =>
     rw [prod_range_succ, ← ih, mul_comm]
-    change hammingNorm (encode (iterBits w L) (place (iterLabel k L) (w L (k L)))) = _
+    change hammingNorm (encode (iterBits w L) (placeColumn (iterLabel k L) (w L (k L)))) = _
     rw [encode_place, LinearCode.hammingNorm_tensor]
 
 variable (C : ∀ i, CSSCode (Q i)) {lx lz : ∀ i, K i → Q i → F2}

@@ -212,7 +212,7 @@ theorem line_or_bend [DecidableEq I]
     (LinearCode.mem_ofCheck.mpr (hgp_contraction_mulVec hAB hu)) hn
   have hA : d ≤ hammingNorm (fun p : I × J => A p.1 p.2) :=
     hl.trans ((A.hammingNorm_vecMul_le_columns u).trans card_image_le)
-  rw [hgpBlockWord, hammingNorm_sum_elim] at hw
+  rw [hgpBlockWord, F2.hammingNorm_sumElim] at hw
   have hB : B ≠ 0 := by
     intro hb
     apply hk
@@ -311,7 +311,7 @@ theorem norm : hammingNorm (hgpBlockWord D.segments D.joint) = d + 1 := by
   have hj : (fun p : R × S => D.joint p.1 p.2) = Pi.single (D.r, D.s) (1 : F2) := by
     funext ⟨r, s⟩
     simp [joint, Pi.single_apply, single_apply, eq_comm (a := D.r), eq_comm (a := D.s)]
-  rw [hgpBlockWord, hammingNorm_sum_elim, hj, hammingNorm_single _ one_ne_zero,
+  rw [hgpBlockWord, F2.hammingNorm_sumElim, hj, hammingNorm_single _ one_ne_zero,
     LinearCode.hammingNorm_eq_sum_rows]
   change (∑ i, hammingNorm (D.segments.row i)) + 1 = _
   rw [← sum_subset (subset_univ {D.a, D.b}) (by

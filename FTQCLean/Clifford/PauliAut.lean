@@ -48,6 +48,26 @@ Source: Gottesman, Sections 6.1.2 and 6.1.4.
 
 open Matrix
 
+namespace Pauli
+
+variable {ι : Type*} [DecidableEq ι]
+
+/-- The Pauli operator with trivial phase at the coordinate vector `Sum.inl j` is `X_j`. -/
+theorem ofSymp_single_inl (j : ι) :
+    (ofSymp (Pi.single (Sum.inl j) (1 : F2)) : Pauli ι) = X j := by
+  refine GenPauli.ext ?_ ?_ rfl <;> funext i <;> simp [Pi.single_apply]
+
+/-- The Pauli operator with trivial phase at the coordinate vector `Sum.inr j` is `Z_j`. -/
+theorem ofSymp_single_inr (j : ι) :
+    (ofSymp (Pi.single (Sum.inr j) (1 : F2)) : Pauli ι) = Z j := by
+  refine GenPauli.ext ?_ ?_ rfl <;> funext i <;> simp [Pi.single_apply]
+
+/-- The one-qubit operator `P` placed on the site `i`. -/
+def atSite {ι : Type*} [DecidableEq ι] (i : ι) (P : Pauli Unit) : Pauli ι :=
+  ⟨Pi.single i (P.x ()), Pi.single i (P.z ()), P.phase⟩
+
+end Pauli
+
 /-- The subgroup of the automorphism group of the Pauli group formed by the automorphisms that
 fix the phases `±1`, `±i`. Its elements, as a type, are `PauliAut ι`. -/
 def Pauli.phaseFixing (ι : Type*) [Fintype ι] : Subgroup (MulAut (Pauli ι)) where

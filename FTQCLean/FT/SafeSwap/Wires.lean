@@ -73,14 +73,6 @@ theorem QK.readsOn_of_forall_ne {a : QK Q} {S : Set Q}
     · rw [Function.update_of_ne hxw]
       exact hm x (by simp [hxw, hx])
 
-/-- **A location that reads the memory on two sets of slots** reads it on their intersection. -/
-theorem QK.ReadsOn.inter {a : QK Q} {S S' : Set Q} (h : a.ReadsOn S) (h' : a.ReadsOn S') :
-    a.ReadsOn (S ∩ S') := by
-  refine QK.readsOn_of_forall_ne fun w hw => ?_
-  rcases Classical.not_and_iff_not_or_not.1 hw with h1 | h1
-  · exact h.mono fun x hx e => h1 (e ▸ hx)
-  · exact h'.mono fun x hx e => h1 (e ▸ hx)
-
 variable [Fintype W] [DecidableEq W] {π : Q → W} {g : (W → F2) → Q → F2}
 
 /-- **A location on the wires** reads the memory as the location does. -/

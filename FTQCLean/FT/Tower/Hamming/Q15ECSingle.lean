@@ -90,7 +90,7 @@ theorem inSynOK_all : (List.finRange (blockLen 4)).all inSynOK = true := by
     inSynOK_piece4, Bool.and_self]
 
 theorem input_syn (i : Fin (blockLen 4) ⊕ Fin (blockLen 4)) :
-    synEL (ecList 4) (fun m => b2f ((runI i).2.reverse.getD m.val false)) =
+    synEL (ecList 4) (fun m => F2.ofBool ((runI i).2.reverse.getD m.val false)) =
       synIn (Pi.single i 1) := by
   have h := List.all_eq_true.1 inSynOK_all
   rcases i with j | j
@@ -137,7 +137,7 @@ theorem inFrameHom_single (i : Fin (blockLen 4) ⊕ Fin (blockLen 4)) :
 theorem syn_inFlipHom_single (i : Fin (blockLen 4) ⊕ Fin (blockLen 4)) :
     synEL (ecList 4) (inFlipHom (Pi.single i 1)) = synIn (Pi.single i 1) := by
   have h : inFlipHom (Pi.single i 1) =
-      fun m : Fin (ecList 4).length => b2f ((runI i).2.reverse.getD m.val false) := by
+      fun m : Fin (ecList 4).length => F2.ofBool ((runI i).2.reverse.getD m.val false) := by
     funext m
     simp only [inFlipHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
     rw [extendInl_single]

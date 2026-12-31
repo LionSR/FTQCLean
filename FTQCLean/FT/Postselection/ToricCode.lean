@@ -110,7 +110,7 @@ theorem windingProblem_distGE (hL : 2 ≤ L) (cut : Site L) :
   obtain ⟨S, rfl⟩ : ∃ S, F2.indicator S = x := ⟨F2.support x, F2.indicator_support x⟩
   obtain ⟨h1, h2⟩ := (windingProblem_logical_iff hL cut S).1 hx
   refine (spatial_length_of_winding hL cut h1 h2).trans ?_
-  rw [DistProblem.hammingNorm_indicator_eq, card_eq_sum_ones]
+  rw [F2.hammingNorm_indicator, card_eq_sum_ones]
   exact sum_le_sum fun i _ => by cases i <;> simp [edgeCost]
 
 theorem windingProblem_degree_le (hL : 2 ≤ L) (cut : Site L)

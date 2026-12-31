@@ -159,32 +159,6 @@ theorem cnot_inl (c t : ι) :
       exact h1 (funext fun i => by simp)
     simp only [h1, e, ↓reduceIte]
 
-/-- The action of the `CNOT` on a vector. -/
-theorem cnot_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] {a c : Q} (hac : a ≠ c)
-    (v : (Q → F2) → ℂ) (s : Q → F2) :
-    (Clifford.cnot a c *ᵥ v) s = v (Function.update s c (s c + s a)) := by
-  have hF : ∀ x y : F2, x + y + y = x := by decide
-  simp only [mulVec, dotProduct, Clifford.cnot, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (Function.update s c (s c + s a))]
-  · have : s = Function.update (Function.update s c (s c + s a)) c
-        ((Function.update s c (s c + s a)) c + (Function.update s c (s c + s a)) a) := by
-      funext x
-      by_cases hx : x = c
-      · subst hx
-        simp only [Function.update_self, Function.update_of_ne hac, hF]
-      · simp [Function.update_of_ne hx]
-    simp only [← this, ↓reduceIte]
-  · intro t _ ht
-    refine ite_eq_right_iff.mpr fun hs => absurd ?_ ht
-    funext x
-    by_cases hx : x = c
-    · subst hx
-      rw [hs]
-      simp only [Function.update_self, Function.update_of_ne hac, hF]
-    · rw [hs]
-      simp [Function.update_of_ne hx]
-  · simp
-
 /-- The action of a diagonal single-qubit operator on a vector. -/
 theorem onSite_diagonal_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (j : Q) (d : F2 → ℂ)
     (v : (Q → F2) → ℂ) (s : Q → F2) :
@@ -285,9 +259,9 @@ theorem sum_norm_magA_sq : ∑ a : F2, ‖magA a‖ ^ 2 = 1 := by
 /-- **The `T` injection, branch by branch** (scalar form): on the register bit `x`, the phase
 `d x` of the feed-forward times the magic amplitude at `y + x` (`y` the outcome) is `κ R_θ(x)`. -/
 theorem inj_T (b : Bool) (x : F2) :
-    (if b then rf (Real.pi / 4) x else 1) * magA (bf b + x) = kap * rf (Real.pi / 8) x := by
+    (if b then rf (Real.pi / 4) x else 1) * magA (F2.ofBool b + x) = kap * rf (Real.pi / 8) x := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> cases b <;>
-    simp only [magA, kap, bf, rf_zero, rf_one, Bool.false_eq_true, ↓reduceIte, add_zero,
+    simp only [magA, kap, F2.ofBool, rf_zero, rf_one, Bool.false_eq_true, ↓reduceIte, add_zero,
       zero_add, one_mul, show (1 : F2) + 1 = 0 from rfl, one_ne_zero] <;>
     rw [mul_assoc _ (Complex.exp _), exp_mul_exp]
   · rw [show Real.pi / 8 + -(Real.pi / 8) = 0 by ring, exp_zero_mul]
@@ -298,9 +272,10 @@ theorem inj_T (b : Bool) (x : F2) :
 
 /-- **The `T†` injection, branch by branch** (scalar form). -/
 theorem inj_Tdg (b : Bool) (x : F2) :
-    (if !b then rf (-(Real.pi / 4)) x else 1) * magA (bf b + x) = kap * rf (-(Real.pi / 8)) x := by
+    (if !b then rf (-(Real.pi / 4)) x else 1) * magA (F2.ofBool b + x) =
+      kap * rf (-(Real.pi / 8)) x := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> cases b <;>
-    simp only [magA, kap, bf, rf_zero, rf_one, Bool.false_eq_true, ↓reduceIte, add_zero,
+    simp only [magA, kap, F2.ofBool, rf_zero, rf_one, Bool.false_eq_true, ↓reduceIte, add_zero,
       zero_add, one_mul, show (1 : F2) + 1 = 0 from rfl, one_ne_zero, Bool.not_false,
       Bool.not_true, neg_neg] <;>
     rw [mul_assoc _ (Complex.exp _), exp_mul_exp]
@@ -322,7 +297,7 @@ theorem inj_mulVec {ι α : Type} [Fintype ι] [DecidableEq ι] [Fintype α] [De
       (Clifford.cnot (Sum.inl j) (Sum.inr i) *ᵥ pst φ ν)) =
       kap • pst (Clifford.rot θ j *ᵥ φ) (Function.update ν i fun z => if z = y then 1 else 0) := by
   funext s
-  rw [onSite_diagonal_mulVec, measZ_mulVec, cnot_mulVec Sum.inl_ne_inr]
+  rw [onSite_diagonal_mulVec, measZ_mulVec, Clifford.cnot_mulVec_apply Sum.inl_ne_inr]
   simp only [Pi.smul_apply, smul_eq_mul, pst]
   rw [Clifford.rot, rot_eq_diagonal, onSite_diagonal_mulVec, prod_update_fun, prod_update_inr, hν]
   have hu : ∀ z, (fun q => Function.update s (Sum.inr i) z (Sum.inl q)) = fun q => s (.inl q) :=
@@ -398,7 +373,7 @@ def ff : RGate ι → Bool → Bool
 /-- The ancilla states after the gadget with the outcome `b`: the ancilla `i` is left in `|b⟩` by
 an injection. -/
 noncomputable def upd (g : RGate ι) (i : α) (b : Bool) (ν : α → F2 → ℂ) : α → F2 → ℂ :=
-  if g.isT then Function.update ν i (fun z => if z = bf b then 1 else 0) else ν
+  if g.isT then Function.update ν i (fun z => if z = F2.ofBool b then 1 else 0) else ν
 
 /-- The amplitude factor of the location `j` of the gadget with the outcome bit `a`: `κ` at the
 measurement of an injection, otherwise `1` for the outcome `0` and `0` for the outcome `1`. -/
@@ -417,23 +392,19 @@ section Kraus
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem pmat_zero_zero' : pmat (0 : Q → F2) 0 = 1 := by
-  rw [pmat]
-  exact map_one _
-
 theorem skraus_wait (h p d : Bool) (q : Q) (a : Bool) :
     skraus false h p d (.wait q) 0 a =
       if a then 0 else if p then sgate d q else if h then Clifford.hadamard q else 1 := by
   cases a <;> cases p <;> cases h <;>
-    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem skraus_cnot (h p d : Bool) {a c : Q} (hac : a ≠ c) (m : Bool) :
     skraus false h p d (.cnot a c hac) 0 m = if m then 0 else Clifford.cnot a c := by
-  cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+  cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem skraus_meas (h p d : Bool) (q : Q) (m : Bool) :
-    skraus false h p d (.meas q) 0 m = Pauli.measProj (Pauli.Z q) (bf m) := by
-  simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+    skraus false h p d (.meas q) 0 m = Pauli.measProj (Pauli.Z q) (F2.ofBool m) := by
+  simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem sgate_eq (d : Bool) (q : Q) :
     sgate d q =
@@ -562,18 +533,6 @@ theorem qrec_meas (l : L) (q : Q) : ∀ (P : List (L × Op Q)) (r : L → Bool),
       rw [h0, add_zero]
     · exact qrec_meas l q P _ hn.2 h
 
-theorem re_dotProduct_star {n : Type} [Fintype n] (v : n → ℂ) :
-    (v ⬝ᵥ star v).re = ∑ s, ‖v s‖ ^ 2 := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-
-/-- **The Born probability of a branch on a pure input** `|Ψ⟩⟨Ψ|`: `‖K Ψ‖²`. -/
-theorem re_trace_pure {n : Type} [Fintype n] (K : Matrix n n ℂ) (v : n → ℂ) :
-    (trace (K * vecMulVec v (star v) * Kᴴ)).re = ∑ s, ‖(K *ᵥ v) s‖ ^ 2 := by
-  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, Matrix.trace_vecMulVec,
-    re_dotProduct_star]
-
 end Tools
 
 /-! ### The circuit of a Clifford + `T` register word -/
@@ -700,7 +659,7 @@ noncomputable def circ : FCircuit (ι → F2) where
       nodup := nodup_prog g
       complete := complete_prog g
       basis := fun _ => false
-      readout := fun r q => bf (r (.inr q))
+      readout := fun r q => F2.ofBool (r (.inr q))
       had := hadL g
       ph := phL g 0
       dg := dgL g }
@@ -772,14 +731,14 @@ theorem foldl_progM (r m : Fin k × Fin 3 ⊕ ι → Bool) :
     (l.map fun q => ((.inr q : Fin k × Fin 3 ⊕ ι), (Op.meas (.inl q) : Op (ι ⊕ Fin k)))).foldl
       (fun v x => skraus ((fun _ => false) x.1) (hadL g x.1) (phL g r x.1)
         (dgL g x.1) x.2 ((0 : Fin k × Fin 3 ⊕ ι → Fault) x.1) (m x.1) *ᵥ v) v =
-      fun s => if ∀ q ∈ l, s (.inl q) = bf (m (.inr q)) then v s else 0
+      fun s => if ∀ q ∈ l, s (.inl q) = F2.ofBool (m (.inr q)) then v s else 0
   | [], v => by simp
   | q :: l, v => by
     rw [List.map_cons, List.foldl_cons, foldl_progM r m l]
     funext s
     simp only [Pi.zero_apply, skraus_meas, measZ_mulVec, List.forall_mem_cons]
-    by_cases h1 : s (.inl q) = bf (m (.inr q)) <;>
-      by_cases h2 : ∀ q' ∈ l, s (.inl q') = bf (m (.inr q')) <;> simp [h1, h2]
+    by_cases h1 : s (.inl q) = F2.ofBool (m (.inr q)) <;>
+      by_cases h2 : ∀ q' ∈ l, s (.inl q') = F2.ofBool (m (.inr q')) <;> simp [h1, h2]
 
 /-- **The gadgets on a product state, in order**: along a list `l` of distinct gates whose
 injection ancillas are in the magic state, the gadgets with the outcome bits `m` and the recorded
@@ -863,7 +822,7 @@ theorem sum_norm_proj_pst {α : Type} [Fintype α] [DecidableEq α] (y : ι → 
 `m` of the product of the amplitude factors times `(g_k ⋯ g_1 ψ) ⊗ ν'`. -/
 theorem KL_mulVec_psi0 (r m : Fin k × Fin 3 ⊕ ι → Bool)
     (hr : ∀ i, (g i).isT → r (.inl (i, 1)) = m (.inl (i, 1))) (ψ : (ι → F2) → ℂ) :
-    KL g r m *ᵥ psi0 g ψ = fun s => if ∀ q, s (.inl q) = bf (m (.inr q)) then
+    KL g r m *ᵥ psi0 g ψ = fun s => if ∀ q, s (.inl q) = F2.ofBool (m (.inr q)) then
       ((∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))) •
         pst ((List.finRange k).foldl (fun φ i => (g i).mat *ᵥ φ) ψ)
           ((List.finRange k).foldl (fun ν i => (g i).upd i (m (.inl (i, 1))) ν) (nu0 g))) s
@@ -888,11 +847,12 @@ theorem sum_record_swap {R M X : Type} [Fintype R] [Fintype M] [DecidableEq R] [
   rw [Finset.sum_ite_eq]
   simp
 
-theorem sum_bf_eq (x : ι → F2) : ∑ w : ι → Bool, (if (fun q => bf (w q)) = x then (1 : ℝ) else 0)
+theorem sum_bf_eq (x : ι → F2) : ∑ w : ι → Bool, (if (fun q => F2.ofBool (w q)) =
+  x then (1 : ℝ) else 0)
     = 1 := by
-  have hb : ∀ (b : Bool) (y : F2), bf b = y ↔ b = decide (y = 1) := by decide
+  have hb : ∀ (b : Bool) (y : F2), F2.ofBool b = y ↔ b = decide (y = 1) := by decide
   rw [Finset.sum_eq_single fun q => decide (x q = 1)]
-  · have h0 : (fun q => bf (decide (x q = 1))) = x := funext fun q => (hb _ _).mpr rfl
+  · have h0 : (fun q => F2.ofBool (decide (x q = 1))) = x := funext fun q => (hb _ _).mpr rfl
     simp only [h0, ↓reduceIte]
   · intro w _ hw
     rw [ite_eq_right_iff]
@@ -917,36 +877,37 @@ theorem adaptLaw_circ (ψ : (ι → F2) → ℂ) :
       fun x => ‖((List.finRange k).foldl (fun φ i => (g i).mat *ᵥ φ) ψ) x‖ ^ 2 := by
   funext x
   set φf := (List.finRange k).foldl (fun φ i => (g i).mat *ᵥ φ) ψ
-  have e : (circ g).adaptLaw (inp g ψ) x = ∑ r, if (fun q => bf (r (.inr q))) = x then
+  have e : (circ g).adaptLaw (inp g ψ) x = ∑ r, if (fun q => F2.ofBool (r (.inr q))) = x then
       ∑ m, (if qL g m = r then (trace (KL g r m * inp g ψ * (KL g r m)ᴴ)).re else 0) else 0 :=
     rfl
   rw [e, sum_record_swap]
   have e2 : ∀ m : Fin k × Fin 3 ⊕ ι → Bool,
-      (if (fun q => bf (qL g m (.inr q))) = x then
+      (if (fun q => F2.ofBool (qL g m (.inr q))) = x then
         (trace (KL g (qL g m) m * inp g ψ * (KL g (qL g m) m)ᴴ)).re else 0) =
-      (if (fun q => bf (m (.inr q))) = x then
+      (if (fun q => F2.ofBool (m (.inr q))) = x then
         ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))‖ ^ 2 else 0) * ‖φf x‖ ^ 2 := by
     intro m
     simp only [qL_inr]
     split_ifs with hx
-    · rw [inp, re_trace_pure, KL_mulVec_psi0 g _ m (fun i hi => qL_inl g m i hi),
+    · rw [inp, Matrix.re_trace_mul_vecMulVec_mul_conjTranspose, KL_mulVec_psi0 g _ m (fun i hi
+        => qL_inl g m i hi),
         sum_norm_proj_pst, hx, Finset.prod_eq_one fun i _ => foldl_upd_norm g m _ _
           (norm_nu0 g) i, mul_one]
     · rw [zero_mul]
   rw [Finset.sum_congr rfl fun m _ => e2 m, ← Finset.sum_mul, sum_sumArrow]
   have e3 : ∀ u : Fin k × Fin 3 → Bool, ∑ v : ι → Bool,
-      (if (fun q => bf (Sum.elim u v (.inr q))) = x then
+      (if (fun q => F2.ofBool (Sum.elim u v (.inr q))) = x then
         ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (Sum.elim u v (.inl p))‖ ^ 2 else 0) =
       ∏ p : Fin k × Fin 3, ‖(g p.1).cf p.2 (u p)‖ ^ 2 := by
     intro u
     have h : ∀ v : ι → Bool,
-        (if (fun q => bf (Sum.elim u v (.inr q))) = x then
+        (if (fun q => F2.ofBool (Sum.elim u v (.inr q))) = x then
           ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (Sum.elim u v (.inl p))‖ ^ 2 else 0) =
         (∏ p : Fin k × Fin 3, ‖(g p.1).cf p.2 (u p)‖ ^ 2) *
-          (if (fun q => bf (v q)) = x then 1 else 0) := by
+          (if (fun q => F2.ofBool (v q)) = x then 1 else 0) := by
       intro v
       simp only [Sum.elim_inl, Sum.elim_inr]
-      by_cases hv : (fun q => bf (v q)) = x
+      by_cases hv : (fun q => F2.ofBool (v q)) = x
       · simp [hv, norm_prod, Finset.prod_pow]
       · simp [hv]
     rw [Finset.sum_congr rfl fun v _ => h v, ← Finset.mul_sum, sum_bf_eq, mul_one]
@@ -987,14 +948,6 @@ section Words
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-theorem hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  ext a b
-  rw [Qubit.hadamard, Matrix.conjTranspose_smul, hstar, Matrix.smul_apply, Matrix.smul_apply,
-    Matrix.conjTranspose_apply, Matrix.of_apply, Matrix.of_apply, mul_comm a.val]
-  simp
-
 theorem star_rot (θ : ℝ) : star (Qubit.rot θ) = Qubit.rot (-θ) := by
   rw [rot_eq_diagonal, rot_eq_diagonal, Matrix.star_eq_conjTranspose,
     Matrix.diagonal_conjTranspose]
@@ -1015,14 +968,14 @@ theorem exists_rgate {M : Matrix (ι → F2) (ι → F2) ℂ}
       rw [Universality.su2H, Universality.onSite_smul]
       rfl
     · refine ⟨.had j, Complex.I, by simp, ?_⟩
-      rw [SolovayKitaev.coe_inv_specialUnitary]
+      rw [Matrix.specialUnitaryGroup.coe_inv]
       change Qubit.onSite j (star Universality.su2H) = _
-      rw [Universality.su2H, star_smul, Matrix.star_eq_conjTranspose, hadamard_conjTranspose,
+      rw [Universality.su2H, star_smul, Matrix.star_eq_conjTranspose, Qubit.hadamard_conjTranspose,
         Universality.onSite_smul]
       simp [RGate.mat, Clifford.hadamard]
     · exact ⟨.t j, 1, by simp, by rw [one_smul]; rfl⟩
     · refine ⟨.tdg j, 1, by simp, ?_⟩
-      rw [SolovayKitaev.coe_inv_specialUnitary, one_smul]
+      rw [Matrix.specialUnitaryGroup.coe_inv, one_smul]
       change Qubit.onSite j (star (Qubit.rot (Real.pi / 8))) = _
       rw [star_rot]
       rfl

@@ -92,17 +92,15 @@ theorem elem_index {ρ : Type*} [Fintype ρ] [Nonempty ρ] (r : ρ) :
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The support of a vector. -/
-def supp (u : ι → F2) : Finset ι := univ.filter fun i => u i ≠ 0
-
 /-- The qubits of the support of `u`, in the order `e`. -/
-def pos {u : ι → F2} (e : Fin #(supp u) ≃ supp u) (k : Fin #(supp u)) : ι := e k
+def pos {u : ι → F2} (e : Fin #(F2.support u) ≃ F2.support u) (k : Fin #(F2.support u)) : ι := e k
 
 omit [DecidableEq ι] in
-theorem pos_injective {u : ι → F2} (e : Fin #(supp u) ≃ supp u) : Function.Injective (pos e) :=
+theorem pos_injective {u : ι → F2} (e : Fin #(F2.support u) ≃ F2.support u) : Function.Injective
+  (pos e) :=
   Subtype.val_injective.comp e.injective
 
-theorem ind_pos {u : ι → F2} (e : Fin #(supp u) ≃ supp u) :
+theorem ind_pos {u : ι → F2} (e : Fin #(F2.support u) ≃ F2.support u) :
     (fun i => if ∃ k, pos e k = i then (1 : F2) else 0) = u := by
   funext i
   have hiff : (∃ k, pos e k = i) ↔ u i ≠ 0 := by
@@ -110,8 +108,8 @@ theorem ind_pos {u : ι → F2} (e : Fin #(supp u) ≃ supp u) :
     · rintro ⟨k, rfl⟩
       exact (mem_filter.1 (e k).property).2
     · intro hi
-      exact ⟨e.symm ⟨i, mem_filter.2 ⟨mem_univ _, hi⟩⟩, by simp [pos]⟩
-  obtain h | h := F2.eq_zero_or_eq_one (u i) <;> simp [hiff, h]
+      exact ⟨e.symm ⟨i, F2.mem_support.2 hi⟩, congrArg Subtype.val (e.apply_symm_apply _)⟩
+  obtain h | h := F2.eq_zero_or_eq_one (u i) <;> simp only [hiff, h] <;> simp
 
 variable {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ] [Nonempty ρX] [Nonempty ρZ]
   (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)
@@ -122,10 +120,10 @@ noncomputable def row (j : ℕ) : ι → F2 :=
   if j < Fintype.card ρX then HX.row (elem j) else HZ.row (elem (j - Fintype.card ρX))
 
 /-- The weight of generator `j`. -/
-noncomputable def w (j : ℕ) : ℕ := (supp (row HX HZ j)).card
+noncomputable def w (j : ℕ) : ℕ := (F2.support (row HX HZ j)).card
 
 /-- An order of the gates in the circuit of every generator. -/
-abbrev Order := (j : ℕ) → Fin (w HX HZ j) ≃ supp (row HX HZ j)
+abbrev Order := (j : ℕ) → Fin (w HX HZ j) ≃ F2.support (row HX HZ j)
 
 variable (S : SchedFamily) {HX HZ} (e : Order HX HZ)
 
@@ -138,11 +136,11 @@ noncomputable def circ (j : ℕ) : FlagCircuit ι (w HX HZ j) :=
 /-- The flag gadget of generator `j` with the schedule of `S` for its weight, with flags extended by
 zeros. -/
 noncomputable def gadget (j : ℕ) :=
-  ((circ e j).schedGadget (S (w HX HZ j)).2.2).mapFlag extFlag
+  ((circ e j).schedGadget (S (w HX HZ j)).2.2).mapFlag F2.ext0
 
 /-- The flagged errors of generator `j`. -/
 noncomputable def errors (j : ℕ) (c : ℕ → F2) (v : ℕ) : Set (Symp ι F2) :=
-  {h | ∃ c', extFlag c' = c ∧ h ∈ (circ e j).schedErrors (S (w HX HZ j)).2.2 c' v}
+  {h | ∃ c', F2.ext0 c' = c ∧ h ∈ (circ e j).schedErrors (S (w HX HZ j)).2.2 c' v}
 
 theorem circ_pauli (j : ℕ) : (circ e j).pauli =
     if j < Fintype.card ρX then Symp.mk (row HX HZ j) 0 else Symp.mk 0 (row HX HZ j) := by

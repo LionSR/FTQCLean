@@ -215,8 +215,9 @@ theorem ideal_stepI {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
   · have hne : l ≠ x.1 := fun h => hl (by simp [h])
     rw [Function.update_of_ne hne]
     exact hs l fun h => hl (by simp [h])
-  · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0, flipOf_zero,
-      QCoh.bool_add_false, qrec_update _ _ hx, regRec_update hx, hrec]
+  · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0,
+      CSSTower.flipOf_zero,
+      Bool.add_false, qrec_update _ _ hx, regRec_update hx, hrec]
   · congr 1
     have h := kvec_snoc β had ph dg φ₀ F x hx m 0 b
     rw [← hF0, Function.update_eq_self] at h
@@ -320,20 +321,6 @@ theorem exists_branch_of_mem_spanI {Φ : Finset L} {P : List (L × Op Q)}
   | smul c v _ hv =>
     rw [PiLp.smul_apply] at hp
     exact hv (right_ne_zero_of_smul hp)
-
-/-- The product of locations with idle bath maps `ξ₀ ⊗ h` to the fault run tensored with `h`. -/
-theorem prod_slotOp_tensVF (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) (h : H)
-    (ξ₀ : Cfg L Q → ℂ) :
-    ∀ P : List (L × Op Q),
-      (P.map fun x => (slotOp x.1 (M x.1) (fun _ => ContinuousLinearMap.id ℂ H) :
-        CoherentTower.Op (Cfg L Q) H)).reverse.prod (tensV ξ₀ h) = tensV (runF ξ₀ P M) h := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil => simp [runF]
-  | append_singleton P x ih =>
-    rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
-      List.singleton_append, List.prod_cons, mul_apply_eq_comp, ih,
-      slotOp_tensV_const, ContinuousLinearMap.id_apply, runF_snoc]
 
 end Branches
 

@@ -149,13 +149,13 @@ theorem layerMap_layerMap (h : IsProperCSS HX HZ τX τZ) (k : ℕ) (s : Wire Q 
     layerMap HX τX HZ τZ k (layerMap HX τX HZ τZ k s) = s := by
   funext w
   rcases w with q | i | j
-  · simp only [layerMap, add_assoc, f2_add_self, add_zero]
+  · simp only [layerMap, add_assoc, ZModModule.add_self, add_zero]
   · rfl
   · simp only [layerMap]
     rw [add_assoc, ← sum_add_distrib]
     refine (congrArg _ (sum_eq_zero fun q _ => ?_)).trans (add_zero _)
     split_ifs with hq
-    · rw [← add_assoc, f2_add_self, zero_add]
+    · rw [← add_assoc, ZModModule.add_self, zero_add]
       refine sum_eq_zero fun i _ => ite_eq_right fun hi => ?_
       exact h.2.2 q i j hi.1 hq.1 (Fin.ext (hi.2.trans hq.2.symm))
     · exact add_zero _
@@ -252,7 +252,7 @@ theorem layersMap_ancZ (h : IsProperCSS HX HZ τX τZ) (n : ℕ) (s : Wire Q Cp 
         sum_eq_zero fun i _ => ite_eq_right fun hi =>
           h.2.2 q i j hi.1 hq.1 (Fin.ext (hi.2.trans hq.2.symm))
       rw [layersMap_data, h1, layerMap, h2, add_zero, add_assoc]
-      simp only [layerMap, f2_add_self, add_zero]
+      simp only [layerMap, ZModModule.add_self, add_zero]
     · rfl
 
 private theorem f2_ite (a b : F2) : a * b = if a ≠ 0 then b else 0 := by
@@ -290,7 +290,7 @@ theorem layersMap_all (h : IsMeasuringCSS HX HZ τX τZ) (s : Wire Q Cp Cb → F
     refine (congrArg _ (sum_eq_zero fun i _ => ?_)).trans (add_zero _)
     rw [← sum_filter, sum_const]
     obtain ⟨c, hc⟩ := h.even_before i j
-    rw [hc, add_nsmul, f2_add_self]
+    rw [hc, add_nsmul, ZModModule.add_self]
 
 /-- **The state at the beginning of a round**: the data in the state `χ`, the ancillas of the
 `X`-type checks in `|+⟩` and those of the `Z`-type checks in `|0⟩`. -/
@@ -478,10 +478,6 @@ theorem roundState_eq (h : IsProperCSS HX HZ τX τZ) {e : CSSLoc Q Cp Cb S T �
         Ψ ∘ layersMap HX τX HZ τZ (n + 1) := rfl
       rw [hcomp]
 
-private theorem f2_add_eq_zero {κ : Type*} (a b : κ → F2) : a + b = 0 ↔ a = b :=
-  ⟨fun h => by rw [← add_zero a, ← f2_add_self b, ← add_assoc, h, zero_add],
-    fun h => by rw [h, f2_add_self]⟩
-
 /-- **The measurement of a state with a Pauli error**: the outcomes are the errors on the ancillas,
 and the data keep their part of the error, up to a phase. -/
 theorem measure_toMatrix_prepare (R : Pauli (Wire Q Cp Cb)) {f : SecFrame Q Cb Cp}
@@ -510,7 +506,7 @@ theorem measure_toMatrix_prepare (R : Pauli (Wire Q Cp Cb)) {f : SecFrame Q Cb C
     rfl
   have h0 : ∀ a : Cp → F2, hadRow 0 a = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card Cp := fun a => by
     simp [hadRow]
-  have hZ : mZ + f.a = 0 ↔ mZ = f.a := f2_add_eq_zero mZ f.a
+  have hZ : mZ + f.a = 0 ↔ mZ = f.a := F2.vec_add_eq_zero_iff
   simp only [measure, toMatrix_mulVec_apply, hdot, hprep]
   by_cases hb : mZ = f.a
   · have hb0 := hZ.2 hb
@@ -526,11 +522,11 @@ theorem measure_toMatrix_prepare (R : Pauli (Wire Q Cp Cb)) {f : SecFrame Q Cb C
       ring
     have hsum : ∑ a : Cp → F2, sgn (a ⬝ᵥ (mX + g.a)) =
         if mX + g.a = 0 then (2 ^ Fintype.card Cp : ℂ) else 0 := by
-      have he : ∀ a : F2, sgn a = LinearCode.sgn a := fun a => by
+      have he : ∀ a : F2, sgn a = F2.sign ℂ a := fun a => by
         have h2 : ∀ a : F2, a = 0 ∨ a = 1 := by decide
         rcases h2 a with rfl | rfl
         · simp
-        · rw [sgn_one, LinearCode.sgn_one]
+        · rw [sgn_one, F2.sign_one]
       simp only [he]
       exact LinearCode.Lloyd.sum_sgn_univ (mX + g.a)
     rw [sum_congr rfl fun a _ => hterm a, ← mul_sum, hsum]
@@ -540,10 +536,12 @@ theorem measure_toMatrix_prepare (R : Pauli (Wire Q Cp Cb)) {f : SecFrame Q Cb C
         Real.mul_self_sqrt (by norm_num)]
       norm_num
     by_cases ha : mX = g.a
-    · rw [ite_eq_left (by rw [ha, f2_add_self]), ite_eq_left ⟨ha, hb⟩, mul_assoc, h2, mul_one,
+    · rw [ite_eq_left (by rw [ha, ZModModule.add_self]), ite_eq_left ⟨ha, hb⟩, mul_assoc, h2,
+        mul_one,
         Pi.smul_apply, toMatrix_mulVec_apply]
       simp
-    · rw [ite_eq_right (mt (f2_add_eq_zero mX g.a).1 ha), ite_eq_right fun h => ha h.1, mul_zero]
+    · rw [ite_eq_right (mt F2.vec_add_eq_zero_iff.1 ha), ite_eq_right fun h => ha h.1,
+        mul_zero]
       rfl
   · rw [ite_eq_right (c := mX = g.a ∧ mZ = f.a) fun h => hb h.2]
     refine sum_eq_zero fun a _ => ?_

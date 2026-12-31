@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.BlockCSSProgram
 import FTQCLean.FT.ExtractionCompat
+import FTQCLean.FT.Tower.PauliLocality
 
 /-!
 # One slot of syndrome extraction as a CSS circuit program
@@ -65,43 +66,6 @@ variable {R L : Type} [DecidableEq R] [DecidableEq L]
 def SuppDisj (x y : L × Op R) : Prop :=
   ∀ r ∈ x.2.supp, r ∉ y.2.supp
 
-/-- The bits of a location on its own qubits depend only on the incoming bits of those qubits. -/
-theorem step_v_congr_of_supp (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool)
-    {s s' : PSt R L} (h : ∀ r ∈ op.supp, s.v r = s'.v r) {r : R} (hr : r ∈ op.supp) :
-    (step b l op f w s).v r = (step b l op f w s').v r := by
-  cases op with
-  | prep q =>
-    obtain rfl : r = q := by simpa [Op.supp] using hr
-    simp [step]
-  | cnot a c hac =>
-    have ha := h a (by simp [Op.supp])
-    have hc := h c (by simp [Op.supp])
-    rcases List.mem_pair.1 hr with rfl | rfl
-    · cases b <;> simp [step, Function.update_of_ne hac, ha, hc]
-    · cases b <;> simp [step, ha, hc]
-  | meas q =>
-    obtain rfl : r = q := by simpa [Op.supp] using hr
-    have hq := h r (by simp [Op.supp])
-    cases b <;> simp [step, hq]
-  | wait q =>
-    obtain rfl : r = q := by simpa [Op.supp] using hr
-    have hq := h r (by simp [Op.supp])
-    simp [step, hq]
-
-/-- The record a location writes depends only on the incoming bits of its qubits and record. -/
-theorem step_r_congr_of_supp (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool)
-    {s s' : PSt R L} (h : ∀ r ∈ op.supp, s.v r = s'.v r) (hr : s.r l = s'.r l) :
-    (step b l op f w s).r l = (step b l op f w s').r l := by
-  cases op with
-  | prep q => exact hr
-  | cnot a c hac => cases b <;> exact hr
-  | meas q =>
-    have hq := h q (by simp [Op.supp])
-    cases b
-    · simp [step, hq]
-    · exact hr
-  | wait q => exact hr
-
 /-- A location that is not a measurement with basis `false` writes no record. -/
 theorem step_r_of_not_meas (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) (s : PSt R L)
     (h : (∀ q, op ≠ .meas q) ∨ b = true) (l' : L) : (step b l op f w s).r l' = s.r l' := by
@@ -128,8 +92,8 @@ theorem run_v_of_pairwise (β : L → Bool) {P : List (L × Op R)} (hP : P.Pairw
     rw [run_cons]
     by_cases hxP : x ∈ P
     · rw [ih _ hP.2 hxP]
-      refine step_v_congr_of_supp _ _ _ _ _ (fun r' hr' => ?_) hr
-      exact BlockProg.step_v_of_notMem _ _ _ _ _ _ fun hy => hP.1 x hxP r' hy hr'
+      refine step_v_congr (fun r' hr' => ?_) hr
+      exact step_v_of_notMem fun hy => hP.1 x hxP r' hy hr'
     · obtain rfl : x = y := (List.mem_cons.1 hx).resolve_right hxP
       exact BlockProg.run_v_of_notMem _ _ _ _ _ fun z hz hz' => hP.1 z hz r hr hz'
 
@@ -149,9 +113,9 @@ theorem run_r_of_pairwise (β : L → Bool) {P : List (L × Op R)} (hP : P.Pairw
     by_cases hxP : x ∈ P
     · rw [ih _ hP.2 hn.2 hxP]
       have hne : x.1 ≠ y.1 := fun he => hn.1 (he ▸ List.mem_map_of_mem hxP)
-      refine step_r_congr_of_supp _ _ _ _ _ (fun r' hr' => ?_)
-        (BlockProg.step_r_of_ne _ _ _ _ _ _ hne)
-      exact BlockProg.step_v_of_notMem _ _ _ _ _ _ fun hy => hP.1 x hxP r' hy hr'
+      refine step_r_congr (fun r' hr' => ?_)
+        (step_r_of_ne hne)
+      exact step_v_of_notMem fun hy => hP.1 x hxP r' hy hr'
     · obtain rfl : x = y := (List.mem_cons.1 hx).resolve_right hxP
       exact BlockProg.run_r_of_notMem _ _ _ _ _ hn.1
 
@@ -165,30 +129,31 @@ theorem run_r_of_forall (β : L → Bool) {P : List (L × Op R)} (F : L → PF) 
     rw [run_cons, ih _ fun x hx => h x (List.mem_cons_of_mem _ hx)]
     by_cases hy : y.1 = l
     · exact step_r_of_not_meas _ _ _ _ _ _ (h y List.mem_cons_self hy) l
-    · exact BlockProg.step_r_of_ne _ _ _ _ _ _ (Ne.symm hy)
+    · exact step_r_of_ne (Ne.symm hy)
 
 /-- The bits of a `CNOT` in `F2`: the second qubit receives the first for basis `false`. -/
 theorem bf_step_cnot_snd (b : Bool) (l : L) {a c : R} (h : a ≠ c) (f : PF) (w : Bool)
-    (s : PSt R L) : bf ((step b l (.cnot a c h) f w s).v c) =
-      bf (s.v c) + (if b then 0 else bf (s.v a)) + bf f.1.2 := by
+    (s : PSt R L) : F2.ofBool ((step b l (.cnot a c h) f w s).v c) =
+      F2.ofBool (s.v c) + (if b then 0 else F2.ofBool (s.v a)) + F2.ofBool f.1.2 := by
   cases b <;> simp [step, bf_add]
 
 /-- The bits of a `CNOT` in `F2`: the first qubit receives the second for basis `true`. -/
 theorem bf_step_cnot_fst (b : Bool) (l : L) {a c : R} (h : a ≠ c) (f : PF) (w : Bool)
-    (s : PSt R L) : bf ((step b l (.cnot a c h) f w s).v a) =
-      bf (s.v a) + (if b then bf (s.v c) else 0) + bf f.1.1 := by
+    (s : PSt R L) : F2.ofBool ((step b l (.cnot a c h) f w s).v a) =
+      F2.ofBool (s.v a) + (if b then F2.ofBool (s.v c) else 0) + F2.ofBool f.1.1 := by
   cases b <;> simp [step, Function.update_of_ne h, bf_add]
 
 theorem bf_step_prep (b : Bool) (l : L) (q : R) (f : PF) (w : Bool) (s : PSt R L) :
-    bf ((step b l (.prep q) f w s).v q) = (if b then bf w else 0) + bf f.1.1 := by
+    F2.ofBool ((step b l (.prep q) f w s).v q) = (if b then F2.ofBool w else 0) + F2.ofBool f.1.1 :=
+      by
   cases b <;> simp [step, bf_add]
 
 theorem bf_step_wait (b : Bool) (l : L) (q : R) (f : PF) (w : Bool) (s : PSt R L) :
-    bf ((step b l (.wait q) f w s).v q) = bf (s.v q) + bf f.1.1 := by
+    F2.ofBool ((step b l (.wait q) f w s).v q) = F2.ofBool (s.v q) + F2.ofBool f.1.1 := by
   simp [step, bf_add]
 
 theorem bf_step_meas_r (l : L) (q : R) (f : PF) (w : Bool) (s : PSt R L) :
-    bf ((step false l (.meas q) f w s).r l) = bf (s.v q) + bf f.2 := by
+    F2.ofBool ((step false l (.meas q) f w s).r l) = F2.ofBool (s.v q) + F2.ofBool f.2 := by
   simp [step, bf_add]
 
 end Disjoint
@@ -475,7 +440,7 @@ theorem prepFirst_of_forall {S : Set R} {P : List (L × Op R)}
     have h₀ := h x List.mem_cons_self
     obtain ⟨l, op⟩ := x
     cases op with
-    | prep q => exact BlockProg.prepFirst_mono (Set.subset_insert _ _) (ih h')
+    | prep q => exact PrepFirst.mono (Set.subset_insert _ _) (ih h')
     | cnot a b hab =>
       exact ⟨h₀ a (by simp [Op.supp]) (fun q => by simp),
         h₀ b (by simp [Op.supp]) (fun q => by simp), ih h'⟩

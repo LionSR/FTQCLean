@@ -78,9 +78,6 @@ def FlagFaults.count (φ : FlagFaults w) : ℕ :=
     (Symp.support φ.gateA ∪ Symp.support φ.gateData).card +
     (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card
 
-/-- The gates strictly after position `n`. -/
-def tailPat (w n : ℕ) : Fin w → F2 := fun j => if n < j.val then 1 else 0
-
 /-- The flag bit: an `X` fault on the syndrome ancilla between the two flag gates (after gate `k`
 with `1 ≤ k ≤ w - 2`, or after the first flag gate), every `X` fault on the flag and the outcome
 flip. -/
@@ -165,11 +162,6 @@ theorem zero_mem_hooks : (0 : Symp ι F2) ∈ C.hooks :=
 
 theorem tail_mem_hooks (n : ℕ) : C.tail n ∈ C.hooks :=
   ⟨n, 0, fun _ _ => by simp, fun h => absurd rfl h, by simp⟩
-
-theorem tailPat_of_le {n : ℕ} (h : w ≤ n + 1) : tailPat w n = 0 := by
-  funext j
-  simp only [tailPat, Pi.zero_apply]
-  exact ite_eq_right_iff.2 fun _ => by omega
 
 theorem tailPat_zero :
     tailPat w 0 = 1 + fun j : Fin w => if j.val = 0 then 1 else 0 := by

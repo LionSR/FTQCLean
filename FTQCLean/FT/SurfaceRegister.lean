@@ -161,6 +161,13 @@ theorem lift_mulVec_lift (hij : i ≠ j) (A B : Matrix (α ⊕ α → F2) (α �
 def setP (k : Fin n) (x : Reg n α) (w : α → F2) : Reg n α :=
   fun l => if l.1 = k then w l.2 else x l
 
+omit [Fintype α] [DecidableEq α] in
+/-- Replacing a patch twice keeps the second word. -/
+theorem setP_setP (k : Fin n) (x : Reg n α) (w v : α → F2) :
+    setP k (setP k x w) v = setP k x v := by
+  funext l
+  by_cases h : l.1 = k <;> simp [setP, h]
+
 /-- The restriction of a register word to patch `k`. -/
 def getP (k : Fin n) (x : Reg n α) : α → F2 := fun q => x (k, q)
 

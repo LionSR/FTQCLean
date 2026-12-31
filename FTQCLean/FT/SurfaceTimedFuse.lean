@@ -26,7 +26,7 @@ open Bell (Mask pa)
 namespace Timed
 
 open Route (Existing Space Address keep core base stamps)
-attribute [local instance] Scanned.Wiring.eqInstruction
+attribute [local instance] Relay.Ledger.Port.eqInstruction
 open Memory.Extraction (Plan single)
 open Scanned.Wiring (directDraw)
 

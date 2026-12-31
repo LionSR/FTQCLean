@@ -25,8 +25,6 @@ open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 open PhysicalClock
 
-attribute [local instance] Thirteen.prime
-
 local notation "Q₁₇" => fieldPorts 17
 local notation "Sites" => positionsOf (Fin 13)
 

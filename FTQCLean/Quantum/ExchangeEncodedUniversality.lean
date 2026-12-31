@@ -178,10 +178,10 @@ section ZZ
 theorem blockGate_false_logicalZ :
     blockGate false logicalZ = diagonal fun p : ZMod 2 × ZMod 2 ↦ if p.1 = 0 then 1 else -1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [blockGate, logicalZ]
 
 /-- **The logical `ZZ` rotation from the block exchange**: with `B(θ) = cos θ - i sin θ SWAP_L`
@@ -196,10 +196,10 @@ theorem zzRotation (θ : ℝ) :
   have hI := Complex.I_sq
   rw [blockGate_false_logicalZ]
   ext ⟨a, b⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp only [add_zero, and_false, and_self, and_true, Complex.ofReal_cos, Complex.ofReal_sin,
       diagonal_apply_eq, diagonal_apply_ne, Finset.sum_const_zero, Fintype.sum_prod_type, ite_mul,
       logicalSwap, Matrix.mul_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.sub_apply,
@@ -290,8 +290,8 @@ theorem toPair_cz : toPair (Clifford.cz (0 : Fin 2) 1) =
   rw [toPair, Clifford.cz, Matrix.submatrix_diagonal_equiv]
   congr 1
   funext ⟨a, b⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [pairEquiv, show ZMod.val (1 : ZMod 2) = 1 from rfl]
 
 end Transport
@@ -309,14 +309,14 @@ theorem phaseI_mem_unitaryGroup : phaseI ∈ Matrix.unitaryGroup (ZMod 2) ℂ :=
     Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext i
-  rcases Matrix.zmod_two_cases i with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> simp
 
 theorem logicalZ_mem_unitaryGroup : logicalZ ∈ Matrix.unitaryGroup (ZMod 2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, logicalZ,
     Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext i
-  rcases Matrix.zmod_two_cases i with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> simp
 
 /-- **The controlled-`Z` from two block exchanges**: `CZ = -i (S ⊗ S) B(π/4) Z₁ B(π/4) Z₁` with
 the phase gate `S = diag(i, 1)`. -/
@@ -344,8 +344,8 @@ theorem toPair_cz_eq : toPair (Clifford.cz (0 : Fin 2) 1) =
   rw [zzRotation, hc, hD, Matrix.diagonal_mul_diagonal, toPair_cz, ← Matrix.diagonal_smul]
   congr 1
   funext ⟨a, b⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp
 
 theorem phaseRealizes_cz : PhaseRealizes (toPair (Clifford.cz (0 : Fin 2) 1)) := by
@@ -451,8 +451,8 @@ section Exact
 theorem logicalX_mem_unitaryGroup : logicalX ∈ Matrix.unitaryGroup (ZMod 2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
   ext i j
-  rcases Matrix.zmod_two_cases i with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases j with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     simp [logicalX, Matrix.mul_apply, sum_zmod_two]
 
 /-- `i M ∈ SU(2)` for a unitary `M` of determinant `-1`. -/
@@ -478,10 +478,10 @@ theorem logicalX_conj_diagonal (k : ZMod 2 × ZMod 2 → ℂ) :
     blockGate false logicalX * diagonal k * blockGate false logicalX =
       diagonal fun p ↦ k (p.1 + 1, p.2) := by
   ext ⟨a, b⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [blockGate, logicalX, Matrix.mul_apply, Fintype.sum_prod_type, sum_zmod_two,
       Matrix.one_apply] <;> rfl
 
@@ -532,10 +532,10 @@ theorem realizes_smul_one {w : ℂ} (hw : ‖w‖ = 1) :
   convert h using 1
   rw [Matrix.neg_mul, Matrix.diagonal_mul_diagonal]
   ext ⟨a, b⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [k, hsq', show (1 : ZMod 2) + 1 = 0 from rfl]
 
 theorem PhaseRealizes.realizes {M : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2) ℂ}

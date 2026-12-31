@@ -185,7 +185,8 @@ theorem sum_row_hZ (i : ℕ) (hi : i + 1 < R) :
   obtain ⟨x, y⟩ := q
   simp only [ite_true, one_mul, hZ_apply, zrow, Pi.add_apply]
   rw [Finset.sum_congr rfl fun c _ =>
-    ((f2_ite_add (P := (i + 1 + c.val) % 2 = 1 ∧ (x.val = i ∨ x.val = i + 1) ∧ c.val = y.val + 1)
+    ((F2.ite_add_ite_of_not_and (P := (i + 1 + c.val) % 2 = 1 ∧ (x.val = i ∨ x.val =
+      i + 1) ∧ c.val = y.val + 1)
       (Q := (i + 1 + c.val) % 2 = 1 ∧ (x.val = i ∨ x.val = i + 1) ∧ c.val = y.val)
       (by omega)).trans (if_congr (by omega) rfl rfl)).symm, Finset.sum_add_distrib,
     Finset.sum_eq_single (⟨y.val + 1, by omega⟩ : Fin (C + 1))
@@ -214,7 +215,7 @@ theorem zrow_eq (i : ℕ) (hi : i < R) :
     have hlam : ∀ b, lamR R C (i + 1) b =
         lamR R C i b + if (coordR b).1.val = i + 1 then 1 else 0 := fun b => by
       simp only [lamR]
-      rw [f2_ite_add (by omega)]
+      rw [F2.ite_add_ite_of_not_and (by omega)]
       exact if_congr (by omega) rfl rfl
     simp only [hlam, add_smul, Finset.sum_add_distrib]
     rw [sum_row_hZ i hi, ← add_assoc, ← ih (by omega), ← add_assoc, F2.vec_add_self, zero_add]
@@ -339,7 +340,7 @@ theorem sum_col_hX (j : ℕ) (hj : j + 1 < C) :
   obtain ⟨x, y⟩ := q
   simp only [ite_true, one_mul, hX_apply, xcol, Pi.add_apply]
   rw [Finset.sum_congr rfl fun r _ =>
-    ((f2_ite_add (P := (r.val + (j + 1)) % 2 = 0 ∧ (y.val = j ∨ y.val = j + 1) ∧
+    ((F2.ite_add_ite_of_not_and (P := (r.val + (j + 1)) % 2 = 0 ∧ (y.val = j ∨ y.val = j + 1) ∧
         r.val = x.val + 1)
       (Q := (r.val + (j + 1)) % 2 = 0 ∧ (y.val = j ∨ y.val = j + 1) ∧ r.val = x.val)
       (by omega)).trans (if_congr (by omega) rfl rfl)).symm, Finset.sum_add_distrib,
@@ -369,7 +370,7 @@ theorem xcol_eq (j : ℕ) (hj : j < C) :
     have hlam : ∀ a, lamC R C (j + 1) a =
         lamC R C j a + if (coordC a).2.val = j + 1 then 1 else 0 := fun a => by
       simp only [lamC]
-      rw [f2_ite_add (by omega)]
+      rw [F2.ite_add_ite_of_not_and (by omega)]
       exact if_congr (by omega) rfl rfl
     simp only [hlam, add_smul, Finset.sum_add_distrib]
     rw [sum_col_hX j hj, ← add_assoc, ← ih (by omega), ← add_assoc, F2.vec_add_self, zero_add]

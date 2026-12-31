@@ -82,14 +82,11 @@ private theorem load_eq (hd : 0 < d) (hl : T.length = L.length) (j : Fin r) (t :
       erw [Fin.sum_univ_succ]
       simp [time, ← Fin.val_inj]
 
-private theorem gate (a b i j : ℕ) :
-    bitAt (if a.testBit i then b else 0) j = bitAt a i * bitAt b j := by
-  by_cases h : a.testBit i = true <;> simp [bitAt, h]
-
 private theorem flips_eq (hd : 0 < d) (hl : T.length = L.length) (j k : Fin r) :
-    bitAt (flips d j k L T) k = ∑ i : Fin L.length,
+    F2.ofNatBit (flips d j k L T) k = ∑ i : Fin L.length,
       if time hd T j i < time hd T k i then
-        bitAt (L.get i).2 j * bitAt (L.get i).1 k + bitAt (L.get i).2 k * bitAt (L.get i).1 j
+        F2.ofNatBit (L.get i).2 j * F2.ofNatBit (L.get i).1 k + F2.ofNatBit (L.get i).2 k *
+          F2.ofNatBit (L.get i).1 j
       else 0 := by
   induction L generalizing T with
   | nil => simp [flips]
@@ -97,12 +94,12 @@ private theorem flips_eq (hd : 0 < d) (hl : T.length = L.length) (j k : Fin r) :
     cases T with
     | nil => simp at hl
     | cons v T =>
-      rw [flips, bitAt_xor, ih (by simpa using hl)]
+      rw [flips, F2.ofNatBit_xor, ih (by simpa using hl)]
       erw [Fin.sum_univ_succ]
       simp only [time, Fin.mk_lt_mk, Fin.val_zero, List.getElem?_cons_zero,
         Option.getD_some, List.get_eq_getElem, List.getElem_cons_zero,
         Fin.val_succ, List.getElem?_cons_succ, List.getElem_cons_succ]
-      split <;> simp [bitAt_xor, gate, mul_comm, Fin.lt_def]
+      split <;> simp [F2.ofNatBit_xor, SyndromeColumns.bitAt_ite_testBit, mul_comm, Fin.lt_def]
 
 variable {M : Fin r → Pauli (Fin L.length)} {a : Fin r → ℕ}
 

@@ -26,8 +26,6 @@ variable {m k r : ℕ} {P : Book G S m} {c : Coding Q S}
 open GateDensity PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
 open scoped Matrix.Norms.L2Operator
 
-attribute [local instance] PolynomialMachine.prime17
-
 local notation "Q₁" => ZMod 17
 local notation "Wide" => ZMod 17 × ZMod 17
 local notation "Mat" => Matrix (ZMod 17 × ZMod 17) (ZMod 17 × ZMod 17) ℂ

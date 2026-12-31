@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.ExRec.MultiBlock
 import FTQCLean.FT.MalignantCounts
+import FTQCLean.ForMathlib.Probability.UnionBound
 
 /-!
 # Procedure 14.1 with post-selected ancillas on an arbitrary circuit
@@ -61,22 +63,6 @@ open Finset
 namespace PSWiring
 
 open DagExRec
-
-/-- A sum over a union is at most the sum of the two sums, for nonnegative terms. -/
-theorem sum_union_le {β : Type*} [DecidableEq β] {s t : Finset β} {f : β → ℝ}
-    (hf : ∀ b, 0 ≤ f b) : ∑ b ∈ s ∪ t, f b ≤ ∑ b ∈ s, f b + ∑ b ∈ t, f b := by
-  rw [← sum_union_inter]
-  exact le_add_of_nonneg_right (sum_nonneg fun b _ => hf b)
-
-/-- A sum over a union of a family is at most the sum of the sums, for nonnegative terms. -/
-theorem sum_biUnion_le {ι β : Type*} [DecidableEq β] {s : Finset ι} {t : ι → Finset β}
-    {f : β → ℝ} (hf : ∀ b, 0 ≤ f b) : ∑ b ∈ s.biUnion t, f b ≤ ∑ i ∈ s, ∑ b ∈ t i, f b := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [biUnion_insert, sum_insert ha]
-    exact (sum_union_le hf).trans (add_le_add le_rfl ih)
 
 /-! ### Sites with attempts -/
 
@@ -560,8 +546,9 @@ theorem sum_liftFam_le (mal : Loc → Finset (Finset (Site Lk Le Lg))) (j : Loc)
       ∏ p ∈ P, ((#(att se sg N p) : ℝ) * q) ≤ ∏ _p ∈ P, ((C : ℝ) * q) := fun P =>
     prod_le_prod₀ (fun _ _ => mul_nonneg (Nat.cast_nonneg _) hq)
       fun p _ => mul_le_mul_of_nonneg_right (by exact_mod_cast hC p) hq
-  refine (sum_union_le fun _ => pow_nonneg hq _).trans (add_le_add ?_ ?_)
-  · refine (sum_biUnion_le fun _ => pow_nonneg hq _).trans ?_
+  refine (FTQCLean.Tower.Post.sum_union_le_of_nonneg _ _ fun _ => pow_nonneg hq _).trans
+    (add_le_add ?_ ?_)
+  · refine (Finset.sum_biUnion_le_sum_of_nonneg _ _ _ fun _ => pow_nonneg hq _).trans ?_
     calc ∑ p ∈ sigmas (instFull W j) ×ˢ mal j, ∑ U ∈ choices se sg (p.2.map (embEmb se sg p.1))
             (earlier p.1 (instFull W j)), q ^ #U
         ≤ ∑ p ∈ sigmas (instFull W j) ×ˢ mal j,
@@ -583,7 +570,7 @@ theorem sum_liftFam_le (mal : Loc → Finset (Finset (Site Lk Le Lg))) (j : Loc)
             exact prod_congr rfl fun _ _ => by rw [prod_const, card_range]
       _ = (∑ M ∈ mal j, q ^ #M) * ∏ _x ∈ instFull W j, ∑ i ∈ range N, ((C : ℝ) * q) ^ i := by
           rw [sum_product, ← sum_sigmas (N := N) (instFull W j), sum_mul_sum, sum_comm]
-  · refine (sum_biUnion_le fun _ => pow_nonneg hq _).trans ?_
+  · refine (Finset.sum_biUnion_le_sum_of_nonneg _ _ _ fun _ => pow_nonneg hq _).trans ?_
     calc ∑ x ∈ instFull W j, ∑ U ∈ choices se sg ∅ (allAtt N x), q ^ #U
         ≤ ∑ _x ∈ instFull W j, ((C : ℝ) * q) ^ N := by
           refine sum_le_sum fun x _ => ?_

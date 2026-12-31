@@ -53,8 +53,8 @@ theorem hgpHZ_openRep_mulVec_apply (a b : ℕ)
     (v : (Fin (a + 1) × Fin (b + 1)) ⊕ (Fin a × Fin b) → F2) (r : Fin (a + 1)) (j : Fin b) :
     (hgpHZ (openRepCheck a) (openRepCheck b) *ᵥ v) (r, j) =
       v (.inl (r, j.castSucc)) + v (.inl (r, j.succ)) +
-      ((if 0 < r.val then ext0 (fun i => v (.inr (i, j))) (r.val - 1) else 0) +
-        (if r.val < a then ext0 (fun i => v (.inr (i, j))) r.val else 0)) := by
+      ((if 0 < r.val then F2.ext0 (fun i => v (.inr (i, j))) (r.val - 1) else 0) +
+        (if r.val < a then F2.ext0 (fun i => v (.inr (i, j))) r.val else 0)) := by
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
     hgpHZ_apply_inl, hgpHZ_apply_inr]
   congr 1
@@ -64,7 +64,7 @@ theorem hgpHZ_openRep_mulVec_apply (a b : ℕ)
       exact Finset.sum_congr rfl fun c _ => mul_comm _ _
     · intro x _ hx; simp [Ne.symm hx]
     · simp
-  · rw [← sum_mul_openRepCheck a (ext0 fun i => v (.inr (i, j))) r]
+  · rw [← sum_mul_openRepCheck a (F2.ext0 fun i => v (.inr (i, j))) r]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Finset.sum_eq_single j]
     · simp [mul_comm]
@@ -77,26 +77,7 @@ section XChecks
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- `(-1)^{a + b} = (-1)^a (-1)^b` for `a b : F2`. -/
-theorem negOnePow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  <;> simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]
 
-/-- `X^v` translates the argument of a state: `(X^v ψ)(y) = ψ(y + v)`. -/
-theorem toMatrix_ofX_mulVec_apply' (v : ι → F2) (ψ : (ι → F2) → ℂ) (y : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofX v) *ᵥ ψ) y = ψ (y + v) := by
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Finset.sum_eq_single (y + v)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, add_assoc,
-      F2.vec_add_self, add_zero, ite_eq_left rfl, zero_dotProduct]
-    simp [show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl]
-  · intro x _ hx
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro h
-    apply hx
-    rw [h, add_assoc, F2.vec_add_self, add_zero]
-  · simp
 
 /-- The measurement projector of an `X`-type operator with outcome `t` averages the two
 translates: `(Π_{X^h}^{(t)} ψ)(y) = ½ ∑_κ (-1)^{κ t} ψ(y + κ h)` (Gottesman, eq. (6.61)). -/
@@ -107,8 +88,8 @@ theorem measProj_ofX_mulVec_apply (h : ι → F2) (t : F2) (ψ : (ι → F2) →
   rw [huniv, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj, Matrix.smul_mulVec,
     Matrix.add_mulVec, Matrix.one_mulVec]
   rcases F2.eq_zero_or_eq_one t with rfl | rfl
-  · simp [toMatrix_ofX_mulVec_apply']
-  · simp [Pauli.toMatrix_neg, Matrix.neg_mulVec, toMatrix_ofX_mulVec_apply',
+  · simp [Pauli.toMatrix_ofX_mulVec_apply]
+  · simp [Pauli.toMatrix_neg, Matrix.neg_mulVec, Pauli.toMatrix_ofX_mulVec_apply,
       show (1 : F2).val = 1 from rfl]
 
 /-- **The syndrome projector of `X`-type checks.** Measuring the commuting checks
@@ -137,7 +118,7 @@ theorem synProj_ofX_mulVec_apply {r : ℕ} (h : Fin r → ι → F2) (t : Fin r 
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun κ _ => ?_
     simp only [Fin.consEquiv_apply, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-      negOnePow_val_add, add_assoc]
+      F2.neg_one_pow_val_add, add_assoc]
     ring
 
 end XChecks
@@ -182,8 +163,8 @@ theorem syndrome_seamFrameTop (s : Fin m → F2) (r : Fin (m + 1)) (j : Fin m) :
       if r = Fin.last m then s j else 0 := by
   rw [hgpHZ_openRep_mulVec_apply]
   by_cases h : r = Fin.last m
-  · simp [seamFrameTop, ext0, h, seamPrefix_castSucc_add_succ]
-  · simp [seamFrameTop, ext0, h]
+  · simp [seamFrameTop, F2.ext0, h, seamPrefix_castSucc_add_succ]
+  · simp [seamFrameTop, F2.ext0, h]
 
 /-- The face syndromes of the bottom frame: `s_j` on the faces of the top row, `0` elsewhere. -/
 theorem syndrome_seamFrameBot (s : Fin m → F2) (r : Fin (m + 1)) (j : Fin m) :
@@ -191,8 +172,8 @@ theorem syndrome_seamFrameBot (s : Fin m → F2) (r : Fin (m + 1)) (j : Fin m) :
       if r = 0 then s j else 0 := by
   rw [hgpHZ_openRep_mulVec_apply]
   by_cases h : r = 0
-  · simp [seamFrameBot, ext0, h, seamPrefix_castSucc_add_succ]
-  · simp [seamFrameBot, ext0, h]
+  · simp [seamFrameBot, F2.ext0, h, seamPrefix_castSucc_add_succ]
+  · simp [seamFrameBot, F2.ext0, h]
 
 /-- The face syndromes of the top patch of a configuration of the merged patch are the merged
 face syndromes, except at the faces of the bottom row, which also read the seam qubit below
@@ -207,7 +188,7 @@ theorem syndrome_embTop (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
   · subst h
     simp only [Fin.val_last, ite_true]
     by_cases h0 : 0 < m
-    · simp [ext0, embTop, seam, h0, show m - 1 < m by omega, show m < 2 * m + 1 by omega,
+    · simp [F2.ext0, embTop, seam, h0, show m - 1 < m by omega, show m < 2 * m + 1 by omega,
         show m - 1 < 2 * m + 1 by omega]
       ring_nf
       simp [show (2 : F2) = 0 from rfl]
@@ -217,7 +198,7 @@ theorem syndrome_embTop (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
       · exact h'
       · exact absurd (Fin.ext (by simp; omega)) h
     simp only [h, ite_false, add_zero]
-    simp [ext0, embTop, hlt, show r.val < 2 * m + 1 by omega,
+    simp [F2.ext0, embTop, hlt, show r.val < 2 * m + 1 by omega,
       show r.val - 1 < m by omega, show r.val - 1 < 2 * m + 1 by omega]
 
 /-- The face syndromes of the bottom patch of a configuration of the merged patch are the
@@ -232,7 +213,7 @@ theorem syndrome_embBot (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
   by_cases h : r = 0
   · have hm : 0 < m := by have := j.isLt; omega
     simp only [h, ite_true]
-    simp [ext0, embBot, seam, hm, show m ≤ 2 * m by omega, show m < 2 * m by omega]
+    simp [F2.ext0, embBot, seam, hm, show m ≤ 2 * m by omega, show m < 2 * m by omega]
     ring_nf
     simp [show (2 : F2) = 0 from rfl]
   · have hpos : 0 < r.val := by
@@ -241,14 +222,8 @@ theorem syndrome_embBot (w : RoughQubit m → F2) (r : Fin (m + 1)) (j : Fin m) 
       · exact h'
     simp only [h, ite_false, add_zero]
     have e : r.val - 1 + (m + 1) = r.val + m := by omega
-    simp [ext0, embBot, hpos, e, show r.val - 1 < m by omega, show r.val + m ≤ 2 * m by omega,
+    simp [F2.ext0, embBot, hpos, e, show r.val - 1 < m by omega, show r.val + m ≤ 2 * m by omega,
       show r.val + (m + 1) ≤ 2 * m ↔ r.val < m by omega]
-
-/-- Membership in the dual of the `Z` checks of the patch, through the face syndromes. -/
-theorem mem_surfaceCode_C_Z_dual_iff (v : SurfaceQubit m → F2) :
-    v ∈ (surfaceCode m).C_Z.dual ↔ hgpHZ (openRepCheck m) (openRepCheck m) *ᵥ v = 0 := by
-  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
-    LinearCode.mem_ofCheck]
 
 /-- Membership in the dual of the `Z` checks of the merged patch, through the face syndromes. -/
 theorem mem_roughMergeCode_C_Z_dual_iff (v : RoughQubit m → F2) :
@@ -292,10 +267,6 @@ section Grown
 
 variable {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
 
-omit [Fintype ι₁] [Fintype ι₂] in
-/-- The two elements of `F2`. -/
-private theorem univ_F2 : (Finset.univ : Finset F2) = {0, 1} := by decide
-
 /-- The `X̄ X̄`-symmetrized product of two coset states is twice the projection of their product
 onto the `+1` eigenspace of `X(x₁) ⊗ X(x₂)` (Horsman et al., arXiv:1111.4022, §3, eq. mnb). -/
 theorem sum_tensorSum_cosetState_eq_measProj (C₁ : CSSCode ι₁) (C₂ : CSSCode ι₂)
@@ -303,7 +274,7 @@ theorem sum_tensorSum_cosetState_eq_measProj (C₁ : CSSCode ι₁) (C₂ : CSSC
     ∑ κ : F2, tensorSum (C₁.cosetState (a + κ • x₁)) (C₂.cosetState (b + κ • x₂)) =
       (2 : ℂ) • (Pauli.measProj (blockPauli (Pauli.ofX x₁) (Pauli.ofX x₂)) 0 *ᵥ
         tensorSum (C₁.cosetState a) (C₂.cosetState b)) := by
-  rw [univ_F2, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj,
+  rw [F2.univ_eq, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj,
     Pauli.signed_zero, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
     toMatrix_blockPauli_mulVec_tensorSum, C₁.toMatrix_ofX_mulVec_cosetState,
     C₂.toMatrix_ofX_mulVec_cosetState, smul_smul]
@@ -329,20 +300,6 @@ theorem sum_tensorSum_cosetState_mem_grownCode (C₁ : CSSCode ι₁) (C₂ : CS
 end Grown
 
 /-! ### The split on the physical qubits -/
-
-/-- The logical `X` string along the last row of `surfaceCode m` has overlap one with the logical
-`Z` string along the right column. -/
-theorem xRow_dotProduct_surfaceZLogRight (r : Fin (m + 1)) :
-    xRow m r ⬝ᵥ surfaceZLogRight m = 1 := by
-  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRow, surfaceZLogRight,
-    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
-  rw [Finset.sum_eq_single r]
-  · rw [Finset.sum_eq_single (Fin.last m)]
-    · simp
-    · intro c _ hc; simp [hc]
-    · simp
-  · intro r' _ hr'; exact Finset.sum_eq_zero fun c _ => by simp [hr']
-  · simp
 
 /-- The top patch of the rough merge as a logical block: `surfaceCode m` with logical `X` the
 string along its bottom row `r = m` (next to the seam) and logical `Z` the right column

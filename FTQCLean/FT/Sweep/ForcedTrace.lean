@@ -133,7 +133,7 @@ theorem not_circuitFails_of_no_declaredBad {Φ : Finset (Fin T × Slot L)} {K m 
   have e : chi Ψ = phen (errorsOf hs) T := by
     funext f
     unfold chi
-    rcases F2_cases (phen (errorsOf hs) T f) with h0 | h0
+    rcases F2.eq_zero_or_eq_one (phen (errorsOf hs) T f) with h0 | h0
     · rw [ite_eq_right (by simp [hΨ, h0]), h0]
     · rw [ite_eq_left (by simp [hΨ, h0]), h0]
   have hE : ∀ p ∈ Ψ.image point₂, ∃ l ∈ Φ, Nr₂ 128 p (placeOf l) := by

@@ -205,9 +205,6 @@ theorem rounds_collapse {C : StabCode ι} {χ : (ι → F2) → ℂ} {d : ℕ} {
 
 /-! ### A verified cat for every Pauli operator -/
 
-/-- `Z` on one qubit. -/
-def zGate : Matrix F2 F2 ℂ := Matrix.of fun i j => if i = j then (-1 : ℂ) ^ i.val else 0
-
 /-- The phase gate `diag (1, i)`. -/
 noncomputable def sGate : Matrix F2 F2 ℂ :=
   Matrix.of fun i j => if i = j then Complex.I ^ i.val else 0
@@ -215,17 +212,18 @@ noncomputable def sGate : Matrix F2 F2 ℂ :=
 /-- The Clifford gate that turns `X` into the letter with the bits `x`, `z`, with the sign `s`: a
 product of `H`, the phase gate, `X` and `Z`. -/
 noncomputable def letterGate (x z s : F2) : Matrix F2 F2 ℂ :=
-  (if s = 1 then (if x = 1 then zGate else xpow 1) else 1) *
+  (if s = 1 then (if x = 1 then Universality.pauliZ else xpow 1) else 1) *
     if x = 1 then (if z = 1 then sGate else 1) else hadamard
 
 /-- The Hermitian letter with the bits `x`, `z`, with the sign `s`. -/
 noncomputable def letter (x z s : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun i j => if i = j + x then sgn s * Complex.I ^ (x.val * z.val) * sgn (z * j) else 0
+  Matrix.of fun i j => if i = j + x then F2.sign ℂ s * Complex.I ^ (x.val * z.val) * F2.sign ℂ (z *
+    j) else 0
 
-theorem zGate_unitary : zGate * zGateᴴ = 1 := by
+theorem zGate_unitary : Universality.pauliZ * Universality.pauliZᴴ = 1 := by
   ext i j
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [zGate, Matrix.mul_apply, conjTranspose_apply, ZMod.val_one]
+    simp [Universality.pauliZ, Matrix.diagonal_apply, Matrix.mul_apply, ZMod.val_one]
 
 theorem sGate_unitary : sGate * sGateᴴ = 1 := by
   ext i j
@@ -275,12 +273,13 @@ theorem letterGate_conj {x z : F2} (h : ¬(x = 0 ∧ z = 0)) (s : F2) :
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
       simp [letter, xpow, h2, Matrix.mul_apply, conjTranspose_apply]
-  have hsZ : ∀ z : F2, zGate * letter 1 z 0 * zGateᴴ = letter 1 z 1 := by
+  have hsZ : ∀ z : F2, Universality.pauliZ * letter 1 z 0 * Universality.pauliZᴴ =
+      letter 1 z 1 := by
     intro z
     ext i j
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-      simp [letter, zGate, h2, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
+      simp [letter, Universality.pauliZ, Matrix.diagonal_apply, h2, Matrix.mul_apply,
         ZMod.val_one]
   rw [letterGate, h0]
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
@@ -302,13 +301,13 @@ theorem toMatrix_herm_eq (v : Symp ι F2) :
     change (if Symp.x v q = 1 ∧ Symp.z v q = 1 then 1 else 0) = _
     rcases F2.eq_zero_or_eq_one (Symp.x v q) with h | h <;>
       rcases F2.eq_zero_or_eq_one (Symp.z v q) with h' | h' <;> simp [h, h', ZMod.val_one]
-  have hs : ((-1 : ℂ)) ^ ((herm v).z ⬝ᵥ s).val = ∏ q, sgn (Symp.z v q * s q) := by
-    change sgn (Symp.z v ⬝ᵥ s) = _
+  have hs : ((-1 : ℂ)) ^ ((herm v).z ⬝ᵥ s).val = ∏ q, F2.sign ℂ (Symp.z v q * s q) := by
+    change F2.sign ℂ (Symp.z v ⬝ᵥ s) = _
     rw [dotProduct]
     generalize (Finset.univ : Finset ι) = A
     induction A using Finset.induction_on with
     | empty => simp
-    | insert a A ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, sgn_add, ih]
+    | insert a A ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, F2.sign_add, ih]
   by_cases hts : t = s + Symp.x v
   · rw [herm_x, ite_eq_left hts, hI, hs, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun q _ => ?_
@@ -321,7 +320,7 @@ theorem toMatrix_herm_eq (v : Symp ι F2) :
     rw [letter, Matrix.of_apply, ite_eq_right this]
 
 /-- A letter with a sign. -/
-theorem letter_sign (x z s : F2) : letter x z s = sgn s • letter x z 0 := by
+theorem letter_sign (x z s : F2) : letter x z s = F2.sign ℂ s • letter x z 0 := by
   ext i j
   by_cases h : i = j + x <;> simp [letter, h, mul_assoc]
 
@@ -352,7 +351,7 @@ theorem exists_pauliCheck {P : Pauli κ} (hP : P.IsHermitian) (hT : (pauliSupp P
   obtain ⟨s, hs⟩ := exists_sgn hP
   refine ⟨s, ?_⟩
   rw [hs, W, toMatrix_herm_eq, pauliCheck, VerifiedCat.patCheck_measured]
-  have h1 : sgn s = ∏ q, if q = (pauliSupp P).min' hT then sgn s else 1 := by simp
+  have h1 : F2.sign ℂ s = ∏ q, if q = (pauliSupp P).min' hT then F2.sign ℂ s else 1 := by simp
   ext t u
   rw [Matrix.smul_apply, piKron_apply, piKron_apply, h1, smul_eq_mul, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun q _ => ?_
@@ -521,16 +520,6 @@ open QRM15 DistillationHilbert GateTeleportation
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
-theorem magicStateT_ne_zero (b : F2) : magicStateT b ≠ 0 := by
-  have h2 : MagicTwirl.invSqrt2 ≠ 0 := by
-    rw [MagicTwirl.invSqrt2]
-    exact inv_ne_zero (Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 two_pos).ne')
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [MagicTwirl.magicStateT_zero]
-    exact mul_ne_zero (inv_ne_zero MagicTwirl.tPhase_ne_zero) h2
-  · rw [MagicTwirl.magicStateT_one]
-    exact mul_ne_zero MagicTwirl.tPhase_ne_zero h2
-
 /-- The projection of fifteen `T` states onto the code. -/
 theorem projector_mulVec_magicState :
     QRM15.toStabCode.projector *ᵥ magicState (Clifford.transversalT Q15) =
@@ -548,7 +537,7 @@ theorem fifteen_collapse {P : Pauli Q15} (hP : P.weight < 3) : ∃ z : ℂ,
   have hres : magicState (Clifford.transversalT Q15) = resource fun _ => magicStateT :=
     magicState_transversalT
   have hne : ∀ (j : Q15) (b : F2), (fun _ => magicStateT : Q15 → F2 → ℂ) j b ≠ 0 :=
-    fun _ => magicStateT_ne_zero
+    fun _ => GateTeleportation.magicStateT_ne_zero
   have hz : ∀ a : Q15 → F2, hammingNorm a < 3 → ∃ c : ℂ,
       QRM15.toStabCode.projector *ᵥ (W (Symp.mk 0 a) *ᵥ resource fun _ => magicStateT) =
         c • (QRM15.toStabCode.projector *ᵥ resource fun _ => magicStateT) := by
@@ -605,7 +594,7 @@ theorem fifteen_gates :
     rw [QRM15.numLogical_eq, h8] at h7
     omega
   · rw [projector_mulVec_magicState]
-    refine smul_ne_zero (by norm_num) fun h0 => magicStateT_ne_zero 0 ?_
+    refine smul_ne_zero (by norm_num) fun h0 => GateTeleportation.magicStateT_ne_zero 0 ?_
     have h7 := transversalSdg_mulVec_transversalT_mulVec_plusBar
     rw [h0, Matrix.mulVec_zero] at h7
     rw [← decoder_mulVec_encoder_mulVec magicStateT, ← h7, Matrix.mulVec_zero, Pi.zero_apply]

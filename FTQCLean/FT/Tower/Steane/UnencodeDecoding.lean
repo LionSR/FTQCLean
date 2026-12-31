@@ -175,7 +175,7 @@ theorem extendInl_numB_dec_numU (s : ℕ × ℕ) (h1 : s.1 < 128) (h2 : s.2 < 12
 theorem dec_sim (s : ℕ × ℕ) :
     decFrag.outFrame (numU.dec s) 0 = numU.dec (run (pairs decOps fun _ => (0, 0)) s).1 ∧
       ∀ m : Fin decOps.length, decFrag.flipIn (numU.dec s) 0 m =
-        b2f ((run (pairs decOps fun _ => (0, 0)) s).2.reverse.getD m.val false) := by
+        F2.ofBool ((run (pairs decOps fun _ => (0, 0)) s).2.reverse.getD m.val false) := by
   have h0 : ∀ i : Fin decOps.length, (0 : decFrag.Loc → Symp (Fin 7 ⊕ Unit) F2) i =
       numU.dec ((fun _ => ((0 : ℕ), (0 : ℕ))) i.val) := fun _ => numU.dec_zero.symm
   exact ⟨numU.outFrame_frag decOps valid_decOps _ 0 h0 s,
@@ -183,9 +183,9 @@ theorem dec_sim (s : ℕ × ℕ) :
 
 /-- The output bits and the flips of the bit-mask simulation from the input masks `s`. -/
 def simOut (s : ℕ × ℕ) : F2 × F2 × (Fin decOps.length → F2) :=
-  (b2f ((run (pairs decOps fun _ => (0, 0)) s).1.1.testBit 7),
-    b2f ((run (pairs decOps fun _ => (0, 0)) s).1.2.testBit 7),
-    fun m => b2f ((run (pairs decOps fun _ => (0, 0)) s).2.reverse.getD m.val false))
+  (F2.ofBool ((run (pairs decOps fun _ => (0, 0)) s).1.1.testBit 7),
+    F2.ofBool ((run (pairs decOps fun _ => (0, 0)) s).1.2.testBit 7),
+    fun m => F2.ofBool ((run (pairs decOps fun _ => (0, 0)) s).2.reverse.getD m.val false))
 
 /-- The check of the basis errors of the input block. -/
 theorem dec_basis_check (j : Fin 7) :
@@ -208,10 +208,6 @@ theorem dec_two_pow_lt (j : Fin 7) : 2 ^ j.val < 128 := by
   have := j.isLt
   calc 2 ^ j.val < 2 ^ 7 := Nat.pow_lt_pow_right (by norm_num) this
     _ = 128 := by norm_num
-
-theorem decF2_eq_zero_of_eq_add_self {a : F2} (h : a = a + a) : a = 0 := by
-  revert a
-  decide
 
 /-- Two additive maps on the frames of one block agree once they agree on the basis. -/
 theorem dec_addHom_ext {M : Type} [AddCommMonoid M] (g f : Symp (Fin 7) F2 →+ M)
@@ -245,7 +241,7 @@ def uExp : Symp (Fin 7) F2 →+ F2 × F2 × (Fin decOps.length → F2) where
     rw [add_zero] at h
     refine Prod.ext (by simp [decOutX]) (Prod.ext (by simp [decOutZ]) ?_)
     funext m
-    exact decF2_eq_zero_of_eq_add_self (congrFun h m)
+    exact left_eq_add.1 (congrFun h m)
   map_add' a b := by
     simp only [map_add, decOutX_add, decOutZ_add, decRin_add]
     rfl
@@ -281,7 +277,7 @@ theorem dec_small_check (i : Fin 7) (a : Bool) :
   revert i a
   decide +kernel
 
-theorem zAt_anc_eq : (zAt (.inr ()) : Symp (Fin 7 ⊕ Unit) F2) = numU.dec (0, 2 ^ 7) := by
+theorem zAt_anc_eq : (Symp.eZ (.inr ()) : Symp (Fin 7 ⊕ Unit) F2) = numU.dec (0, 2 ^ 7) := by
   decide +kernel
 
 theorem dec_anc_check : (simOut (0, 2 ^ 7)).1 + decKap (decSyn (simOut (0, 2 ^ 7)).2.2 14) = 0 ∧
@@ -333,13 +329,13 @@ theorem dec_smallZ (g : Symp (Fin 7) F2) (hg : Symp.weight g ≤ 1) :
   rw [dec_correctZ]
   exact (dec_small_check i b).2
 
-theorem dec_ancX : Symp.x (decFrag.outFrame (zAt (.inr ())) 0) (.inr ()) +
-    decTrX (decFrag.flipIn (zAt (.inr ())) 0) = 0 := by
+theorem dec_ancX : Symp.x (decFrag.outFrame (Symp.eZ (.inr ())) 0) (.inr ()) +
+    decTrX (decFrag.flipIn (Symp.eZ (.inr ())) 0) = 0 := by
   rw [zAt_anc_eq, (dec_sim _).1, funext (dec_sim _).2]
   exact dec_anc_check.1
 
-theorem dec_ancZ : Symp.z (decFrag.outFrame (zAt (.inr ())) 0) (.inr ()) +
-    decTrZ (decFrag.flipIn (zAt (.inr ())) 0) = 0 := by
+theorem dec_ancZ : Symp.z (decFrag.outFrame (Symp.eZ (.inr ())) 0) (.inr ()) +
+    decTrZ (decFrag.flipIn (Symp.eZ (.inr ())) 0) = 0 := by
   rw [zAt_anc_eq, (dec_sim _).1, funext (dec_sim _).2]
   exact dec_anc_check.2
 

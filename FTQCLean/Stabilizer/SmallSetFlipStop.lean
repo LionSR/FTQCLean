@@ -93,7 +93,7 @@ theorem wNorm_le_of_stopped_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂
     (1 - 16 * δ) * (wNorm (hgpWeight Δ₁ Δ₂) e : ℝ) ≤ 4 * hammingNorm D := by
   obtain ⟨T, U, h1, h2, h3, -⟩ := peel_hgp hL hδ0 _ hstop e hem hred
   have hrob := robust_hgp hL hδ0 e hem hred
-  have hD := hammingNorm_le_meet_add (hgpHX H₁ H₂ *ᵥ e) D
+  have hD := SingleShot.hammingNorm_le_ov_add (hgpHX H₁ H₂ *ᵥ e) D
   have hU : (hammingNorm (hgpHX H₁ H₂ *ᵥ e) : ℝ) ≤ U + hammingNorm D := by
     exact_mod_cast hD.trans (by omega)
   have h2' : (2 * U : ℝ) ≤ T := by exact_mod_cast h2

@@ -290,7 +290,7 @@ theorem lift0_key (w v : V) (k : Fin 7) (x : F2) :
 `X^{corrX} Z^{corrZ}` on it. -/
 theorem lift0_cpS (ρ : Rg) (k : Fin 7) :
     lift0 (Pauli.toMatrix (cpS ρ fun i => i = k)) =
-      place1 ((0 : Fin 3), k) (pauliM (corrX ρ k) (corrZ ρ k)) := by
+      place1 ((0 : Fin 3), k) (xzMat (corrX ρ k) (corrZ ρ k)) := by
   ext w v
   rw [CompiledEC.place1_apply]
   have hx : (cpS ρ fun i => i = k).x = Pi.single k (corrX ρ k) := by
@@ -302,7 +302,7 @@ theorem lift0_cpS (ρ : Rg) (k : Fin 7) :
   have hz : (cpS ρ fun i => i = k).z ⬝ᵥ b0 v = corrZ ρ k * v (0, k) := by
     simp [cpS, dotProduct, b0]
   have hph : (cpS ρ fun i => i = k).phase = 0 := rfl
-  simp only [lift0, Matrix.of_apply, Pauli.toMatrix_apply, hx, hz, hph, pauliM]
+  simp only [lift0, Matrix.of_apply, Pauli.toMatrix_apply, hx, hz, hph, xzMat]
   rw [← ite_and, ← ite_and]
   by_cases h : (b1 w = b1 v ∧ b2 w = b2 v) ∧ b0 w = b0 v + Pi.single k (corrX ρ k)
   · rw [ite_eq_left h, ite_eq_left ((lift0_key w v k _).1 h)]
@@ -444,11 +444,6 @@ theorem vSt_step {l : ℕ} (hl : l < 38) : vSt l ≤ vSt (l + 1) ∧ vSt (l + 1)
   unfold vSt
   split_ifs <;> omega
 
-theorem liftI_zero' {α β : Type} [Fintype α] [Fintype β] [DecidableEq β] (ι : α → β) :
-    liftI ι (0 : Matrix (α → F2) (α → F2) ℂ) = 0 := by
-  ext
-  simp [liftI]
-
 /-- **Allowed operators of a part of the channel gadget, placed, are allowed operators of the
 channel gadget.** -/
 theorem liftI_mem_ftLocSet {ι : ECQ → ECQ2} (hι : Function.Injective ι) {L : ℕ} {G : KFam Reg}
@@ -520,7 +515,7 @@ theorem verKey (κ : Fin 2) (off off' : ℕ)
   by_cases hA : ∀ g, (∀ q, jrV κ q ≠ g) → c g = enc2 (rs (off + vSt l)) g
   · by_cases hB : c ∘ jrV κ = enc1 (rs (off + vSt (l + 1)) κ.castSucc)
     · rw [ite_eq_left hA, ite_eq_left hB, ite_eq_left (hiff.1 ⟨hA, hB⟩), one_smul]
-    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero', smul_zero]
+    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero, smul_zero]
   · rw [ite_eq_right hA, ite_eq_right fun h => hA (hiff.2 h).1, zero_smul]
 
 theorem ftGate_e {t : ℕ} (ht : t < 42) : ftGate (76 + t) = liftK Sum.inl (eGate t) := by
@@ -557,7 +552,7 @@ theorem ecKey {F F' : Finset ℕ} (hFF : ∀ t < 42, 184 + t ∈ F → 76 + t �
   by_cases hA : ∀ g, (∀ q, (Sum.inl q : CQ) ≠ g) → c g = enc2 (rs (184 + t)) g
   · by_cases hB : c ∘ Sum.inl = enc1 (rs (184 + t + 1) 2)
     · rw [ite_eq_left hA, ite_eq_left hB, ite_eq_left (hiff.1 ⟨hA, hB⟩), one_smul]
-    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero', smul_zero]
+    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero, smul_zero]
   · rw [ite_eq_right hA, ite_eq_right fun h => hA (hiff.2 h).1, zero_smul]
 
 /-! ### Theorem 12.5 for the memory gadget -/

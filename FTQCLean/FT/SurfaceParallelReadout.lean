@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceParallelFrame
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Normalization of the physical readout operations
@@ -14,7 +15,7 @@ All identities hold on the entire input space, even for bad fault histories.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Noise (DataBits bridgeRead)
 open LatticeSurgery.Seam.Persistent (shift)
 
@@ -78,28 +79,20 @@ end Composition
 
 variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-theorem pauli_isometry (P : Pauli ι) : (Pauli.toMatrix P)ᴴ * Pauli.toMatrix P = 1 := by
-  rw [Pauli.conjTranspose_toMatrix, ← map_mul, inv_mul_cancel, map_one]
-
-private theorem shift_adjoint (u : ι → F2) : (shift u)ᴴ = shift u := by
-  calc
-    _ = (shift u)ᴴ * (shift u * shift u) := by
-      rw [Time.shift_mul_shift, F2.vec_add_self, shift_zero', Matrix.mul_one]
-    _ = _ := by rw [← Matrix.mul_assoc, shift, pauli_isometry, Matrix.one_mul]
-
 private theorem xMeas_adjoint (H : Matrix κ ι F2) (r : κ → F2) :
     (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, Matrix.conjTranspose_sum, shift_adjoint, bitSign]
+  simp [xMeas, Matrix.conjTranspose_sum, LatticeSurgery.Seam.Persistent.conjTranspose_shift,
+    F2.sign]
 
 private theorem shift_xMeas (H : Matrix κ ι F2) (r g : κ → F2) :
-    shift (Hᵀ *ᵥ g) * xMeas H r = bitSign (r ⬝ᵥ g) • xMeas H r := by
-  rw [xMeas, Matrix.mul_smul, smul_comm (bitSign _), Matrix.mul_sum]
+    shift (Hᵀ *ᵥ g) * xMeas H r = F2.sign ℂ (r ⬝ᵥ g) • xMeas H r := by
+  rw [xMeas, Matrix.mul_smul, smul_comm (F2.sign ℂ _), Matrix.mul_sum]
   congr 1
   rw [Finset.smul_sum]
   apply Fintype.sum_equiv (Equiv.addLeft g)
   intro v
   rw [show (Equiv.addLeft g) v = g + v from rfl, Matrix.mul_smul, Time.shift_mul_shift,
-    Matrix.mulVec_add, dotProduct_add, sign_add, smul_smul, ← mul_assoc, ZFrame.sign_sq, one_mul]
+    Matrix.mulVec_add, dotProduct_add, sign_add, smul_smul, ← mul_assoc, F2.sign_mul_self, one_mul]
 
 /-- Redundant checks are permitted. Only character orthogonality is used. -/
 theorem tp_xMeas (H : Matrix κ ι F2) : Kraus.IsTP (xMeas H) := by
@@ -143,33 +136,16 @@ theorem tp_measured (fs : List (Mark m)) : Kraus.IsTP (measured fs) := by
       exact tp_diagonal (fun x => surfaceMergeHZ m *ᵥ x)
     exact tp_relabel ho (Equiv.addRight _)
   · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (zph _)ᴴ,
-      zph, pauli_isometry, Matrix.one_mul, shift, pauli_isometry]
+      zph, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)),
+        Matrix.one_mul, shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+        (Pauli.toMatrix_mem_unitaryGroup _))]
 
-private theorem amp_pair (m : ℕ) :
-    star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
-  simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
-    ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
-  norm_num
 
-/-- All fresh bridges start in normalized plus states. -/
-theorem attach_isometry (m : ℕ) : (attach m)ᴴ * attach m = 1 := by
-  ext x y
-  rw [Matrix.mul_apply, ← (Equiv.sumArrowEquivProdArrow (Patches m) (Fin m) F2).symm.sum_comp,
-    Fintype.sum_prod_type, Matrix.one_apply]
-  have proj (z : Early.Word m) (g : Fin m → F2) :
-      (Equiv.sumArrowEquivProdArrow (Patches m) (Fin m) F2).symm (z, g) ∘ Sum.inl = z := rfl
-  simp only [Matrix.conjTranspose_apply, attach, proj, apply_ite star, star_zero,
-    ite_mul, zero_mul, mul_ite, mul_zero]
-  by_cases h : x = y
-  · subst y
-    simp only [amp_pair]
-    simp [F2, ZMod.card, nsmul_eq_mul]
-  · simp [h, Ne.symm h]
 
 private theorem bridge_entry (t : Fin m → F2) (x y : DataBits m) :
     ((bridgeRead t)ᴴ * bridgeRead t) x y =
       if x ∘ Sum.inl = y ∘ Sum.inl then
-        ((2 : ℂ)⁻¹ ^ m) * bitSign ((x ∘ Sum.inr + y ∘ Sum.inr) ⬝ᵥ t)
+        ((2 : ℂ)⁻¹ ^ m) * F2.sign ℂ ((x ∘ Sum.inr + y ∘ Sum.inr) ⬝ᵥ t)
       else 0 := by
   have word : Split.word ((Split.wordEquiv m).symm t) = t := (Split.wordEquiv m).apply_symm_apply t
   rw [Matrix.mul_apply]
@@ -178,8 +154,8 @@ private theorem bridge_entry (t : Fin m → F2) (x y : DataBits m) :
     mem_univ, ↓reduceIte, eq_comm (a := y ∘ Sum.inl) (b := x ∘ Sum.inl)]
   split_ifs
   · rw [add_dotProduct, dotProduct_comm _ t, dotProduct_comm _ t, sign_add]
-    have realSign (b : F2) : star (bitSign b) = bitSign b := by simp [bitSign]
-    rw [star_mul', realSign, ← amp_pair]
+    have realSign (b : F2) : star (F2.sign ℂ b) = F2.sign ℂ b := by simp [F2.sign]
+    rw [star_mul', realSign, ← plusAmp_norm]
     ring
   · rfl
 
@@ -190,7 +166,7 @@ theorem tp_bridgeRead (m : ℕ) : Kraus.IsTP (@bridgeRead m) := by
   rw [Matrix.sum_apply, Matrix.one_apply]
   simp_rw [bridge_entry]
   by_cases h : x ∘ Sum.inl = y ∘ Sum.inl
-  · simp only [h, ↓reduceIte, ← Finset.mul_sum, sum_bitSign_dot, Fintype.card_fin]
+  · simp only [h, ↓reduceIte, ← Finset.mul_sum, F2.sum_sign_dotProduct, Fintype.card_fin]
     have eq : x ∘ Sum.inr + y ∘ Sum.inr = 0 ↔ x = y := by
       constructor
       · intro he
@@ -208,11 +184,11 @@ theorem tp_bridgeRead (m : ℕ) : Kraus.IsTP (@bridgeRead m) := by
 theorem tp_frame (dec : Decoder (outProblem m T)) (o : Time.Tape m T) :
     Kraus.IsTP (frameKraus dec o) :=
   tp_correct (tp_diagonal Early.oldWord) (A := fun w => shift (frameCorrection dec o w))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 
 theorem tp_zFrame (dec : Decoder (splitProblem m T))
     (xo : Fin (T + 1) → SurfaceMergeXCheck m → F2) : Kraus.IsTP (zFrameKraus dec xo) :=
   tp_correct (tp_xMeas (mergePatchHX m)) (A := fun w => zph (zCorrection dec xo w))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 
 end LatticeSurgery.Seam.Parallel

@@ -36,7 +36,7 @@ theorem instrument (out : PatchWord m → ℂ) (unit : mass out = 1) (a : F2) :
   change (if Readout.decoded (y + e) = a then
     mass ((Readout.replace out (y + e) * Pauli.toMatrix (Pauli.ofX e)) *ᵥ ψ) else 0) = _
   rw [← Matrix.mulVec_mulVec, Readout.replace, vecMulVec_single_mulVec,
-    toMatrix_ofX_mulVec_apply, add_assoc, F2.vec_add_self, add_zero, mass_smul, unit, mul_one]
+    Pauli.toMatrix_ofX_mulVec_apply, add_assoc, F2.vec_add_self, add_zero, mass_smul, unit, mul_one]
 
 theorem nonneg (a : F2) : 0 ≤ measure e ψ a := by
   unfold measure

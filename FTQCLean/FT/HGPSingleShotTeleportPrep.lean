@@ -395,9 +395,6 @@ section Shift
 
 variable {V : Type*} [AddCommGroup V] [Module F2 V]
 
-private theorem f2_add_self₃ (v : V) : v + v = 0 := by
-  rw [← two_smul F2 v, show (2 : F2) = 0 from rfl, zero_smul]
-
 variable (lk : Fin B × Fin B → (Fin B → V) → Fin B → V)
   (hadd : ∀ e F G, lk e (F + G) = lk e F + lk e G)
 include hadd
@@ -426,7 +423,7 @@ theorem frameRun_zero_blockRun (Γ : Fin Nt → V →ₗ[F2] V) (e0 : Fin B → 
         C.blockRun lk e0 (fun k F => Γ k (F (C.gate k).data)) n i := by
   intro n
   induction n with
-  | zero => intro i; simp [frameRun, blockRun, f2_add_self₃]
+  | zero => intro i; simp [frameRun, blockRun, ZModModule.add_self]
   | succ n ih =>
     intro i
     by_cases hn : n < Nt
@@ -436,7 +433,7 @@ theorem frameRun_zero_blockRun (Γ : Fin Nt → V →ₗ[F2] V) (e0 : Fin B → 
       refine congrArg (fun F => C.linkApply lk ⟨n, hn⟩ F i) (funext fun i => ?_)
       simp only [Pi.add_apply]
       split_ifs
-      · rw [ih, ← add_assoc, f2_add_self₃, zero_add, zero_add]
+      · rw [ih, ← add_assoc, ZModModule.add_self, zero_add, zero_add]
       · rw [add_zero]
       · exact ih i
     · simp only [frameRun, blockRun, hn, dite_false] at ih ⊢

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.BornBridge
 import FTQCLean.FT.Tower.CSSBellPrep
+import FTQCLean.FT.Tower.PauliLocality
 
 /-!
 # Noiseless fragments of CSS circuits on blocks
@@ -59,14 +60,6 @@ section Support
 
 variable {R L : Type} [DecidableEq R] [DecidableEq L]
 
-theorem step_r_of_ne (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) (s : PSt R L) {l' : L}
-    (h : l' ≠ l) : (step b l op f w s).r l' = s.r l' := by
-  cases op <;> cases b <;> simp [step, Function.update_of_ne h]
-
-theorem step_v_of_notMem (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) (s : PSt R L)
-    {r : R} (h : r ∉ op.supp) : (step b l op f w s).v r = s.v r := by
-  cases op <;> cases b <;> simp_all [step, Op.supp]
-
 /-- A run leaves the record of a label not in the program. -/
 theorem run_r_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) (ω : L → Bool)
     (s : PSt R L) {l : L} (h : l ∉ P.map Prod.fst) : (run β P F ω s).r l = s.r l := by
@@ -74,7 +67,7 @@ theorem run_r_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) 
   | nil => rfl
   | cons x P ih =>
     simp only [List.map_cons, List.mem_cons, not_or] at h
-    rw [run_cons, ih _ h.2, step_r_of_ne _ _ _ _ _ _ h.1]
+    rw [run_cons, ih _ h.2, step_r_of_ne h.1]
 
 /-- A run leaves the bit of a qubit outside the supports of the program. -/
 theorem run_v_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) (ω : L → Bool)
@@ -83,7 +76,7 @@ theorem run_v_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) 
   | nil => rfl
   | cons x P ih =>
     rw [run_cons, ih _ fun y hy => h y (List.mem_cons_of_mem _ hy),
-      step_v_of_notMem _ _ _ _ _ _ (h x List.mem_cons_self)]
+      step_v_of_notMem (h x List.mem_cons_self)]
 
 end Support
 
@@ -359,9 +352,9 @@ bits of the tape, a word of `V`. -/
 theorem toF_run_encProg_x {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
     (hb : EncBasis D β lp lc) (s : PSt R L) (j : Q) :
     toF (run β (encProg D e lp lc) 0 ω s).v (e j) =
-      D.encX (D.pivIn fun q => bf (ω (lp q))) j := by
+      D.encX (D.pivIn fun q => F2.ofBool (ω (lp q))) j := by
   set s₁ := run β (prepProg lp e (univ : Finset Q).toList) 0 ω s with hs₁
-  have hs : ∀ q, toF s₁.v (e q) = D.pivIn (fun q => bf (ω (lp q))) q := by
+  have hs : ∀ q, toF s₁.v (e q) = D.pivIn (fun q => F2.ofBool (ω (lp q))) q := by
     intro q
     rw [toF_apply, hs₁, run_prepProg_v _ _ _ e.injective (nodup_toList _) _
       (mem_toList.2 (mem_univ q)), hb.1 q, PivotBasis.pivIn]
@@ -380,9 +373,9 @@ the off-pivot bits of the tape, a word of `V^⊥`. -/
 theorem toF_run_encProg_z {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
     (hb : EncBasis D β lp lc) (s : PSt R L) (p : Q) :
     toF (run (fun l => !β l) (encProg D e lp lc) 0 ω s).v (e p) =
-      D.encZ (D.offIn fun q => bf (ω (lp q))) p := by
+      D.encZ (D.offIn fun q => F2.ofBool (ω (lp q))) p := by
   set s₁ := run (fun l => !β l) (prepProg lp e (univ : Finset Q).toList) 0 ω s with hs₁
-  have hs : ∀ q, toF s₁.v (e q) = D.offIn (fun q => bf (ω (lp q))) q := by
+  have hs : ∀ q, toF s₁.v (e q) = D.offIn (fun q => F2.ofBool (ω (lp q))) q := by
     intro q
     rw [toF_apply, hs₁, run_prepProg_v _ _ _ e.injective (nodup_toList _) _
       (mem_toList.2 (mem_univ q)), hb.1 q, PivotBasis.offIn]
@@ -408,18 +401,6 @@ variable {R L α : Type}
 def prepped (P : List (L × Op R)) : Set R :=
   {q | ∃ l, (l, Op.prep q) ∈ P}
 
-theorem prepFirst_mono {S S' : Set R} (h : S ⊆ S') {P : List (L × Op R)} (hP : PrepFirst S P) :
-    PrepFirst S' P := by
-  induction P generalizing S S' with
-  | nil => trivial
-  | cons x P ih =>
-    obtain ⟨l, op⟩ := x
-    cases op with
-    | prep q => exact ih (Set.insert_subset_insert h) hP
-    | cnot a b _ => exact ⟨h hP.1, h hP.2.1, ih h hP.2.2⟩
-    | meas q => exact ⟨h hP.1, ih h hP.2⟩
-    | wait q => exact ih h hP
-
 theorem mem_prepped_cons {P : List (L × Op R)} {x : L × Op R} {q : R}
     (h : q ∈ prepped (x :: P)) : x.2 = Op.prep q ∨ q ∈ prepped P := by
   obtain ⟨l', hl'⟩ := h
@@ -432,7 +413,7 @@ first. -/
 theorem prepFirst_append {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S P)
     (hP' : PrepFirst (S ∪ prepped P) P') : PrepFirst S (P ++ P') := by
   induction P generalizing S with
-  | nil => exact prepFirst_mono (by simp [prepped]) hP'
+  | nil => exact PrepFirst.mono (by simp [prepped]) hP'
   | cons x P ih =>
     obtain ⟨l, op⟩ := x
     have hsub : ∀ T : Set R, S ⊆ T → (∀ q, op = Op.prep q → q ∈ T) →
@@ -445,12 +426,12 @@ theorem prepFirst_append {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S
         · exact Or.inr he
     cases op with
     | prep q =>
-      exact ih hP (prepFirst_mono (hsub _ (Set.subset_insert _ _) fun r he => by
+      exact ih hP (PrepFirst.mono (hsub _ (Set.subset_insert _ _) fun r he => by
         cases he; exact Set.mem_insert _ _) hP')
     | cnot a b _ =>
-      exact ⟨hP.1, hP.2.1, ih hP.2.2 (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
-    | meas q => exact ⟨hP.1, ih hP.2 (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
-    | wait q => exact ih hP (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')
+      exact ⟨hP.1, hP.2.1, ih hP.2.2 (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
+    | meas q => exact ⟨hP.1, ih hP.2 (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
+    | wait q => exact ih hP (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')
 
 theorem prepFirst_prepProg (S : Set R) (lab : α → L) (e : α → R) (l : List α) :
     PrepFirst S (prepProg lab e l) := by

@@ -70,14 +70,15 @@ theorem junkMat_eq_mul {X : Type} (a : J ↪ T) (χ : (J → F2) → ℂ)
 
 theorem zeroOn_trans_comp {S : Type} [Fintype S] [DecidableEq S] (a : J ↪ S) (e : S ↪ T)
     (y : T → F2) :
-    zeroOn (univ.map (a.trans e)) y ∘ e = zeroOn (univ.map a) (y ∘ e) := by
+    Finset.piecewise (univ.map (a.trans e)) 0 y ∘ e = Finset.piecewise (univ.map a) 0 (y ∘ e) := by
   funext s
-  simp only [Function.comp_apply, zeroOn, mem_map, mem_univ, true_and,
-    Function.Embedding.trans_apply, e.injective.eq_iff]
+  simp only [Function.comp_apply, Finset.piecewise, mem_map, mem_univ, true_and,
+    Function.Embedding.trans_apply, e.injective.eq_iff, Pi.zero_apply]
 
 theorem zeroOn_eq_of_disjoint {S : Type} [Fintype S] (a : J ↪ T) (e : S ↪ T)
-    (h : ∀ j s, a j ≠ e s) (y : T → F2) (s : S) : zeroOn (univ.map a) y (e s) = y (e s) := by
-  simp only [zeroOn, mem_map, mem_univ, true_and]
+    (h : ∀ j s, a j ≠ e s) (y : T → F2) (s : S) : Finset.piecewise (univ.map a) 0 y (e s) = y (e s)
+      := by
+  simp only [Finset.piecewise, mem_map, mem_univ, true_and]
   rw [ite_eq_right fun ⟨j, hj⟩ => h j s hj]
 
 /-- **Discarding a register commutes with operators acting elsewhere.** -/
@@ -85,21 +86,21 @@ theorem commute_junkMat_placeAlong {S : Type} [Fintype S] [DecidableEq S] (a : J
     (χ : (J → F2) → ℂ) (e : S ↪ T) (h : ∀ j s, a j ≠ e s) (K : Matrix (S → F2) (S → F2) ℂ) :
     Commute (junkMat a χ 1) (ManyBody.placeAlong (X := fun _ : T => F2) e K) := by
   let R : (T → F2) → (T → F2) → ℂ := fun y x =>
-    χ (y ∘ a) * if ∀ v, (∀ u, e u ≠ v) → x v = zeroOn (univ.map a) y v then 1 else 0
+    χ (y ∘ a) * if ∀ v, (∀ u, e u ≠ v) → x v = Finset.piecewise (univ.map a) 0 y v then 1 else 0
   have hM : ∀ y x,
       junkMat a χ 1 y x = (1 : Matrix (S → F2) (S → F2) ℂ) (y ∘ e) (x ∘ e) * R y x := by
     intro y x
     simp only [junkMat, Matrix.one_apply, R]
-    by_cases hx : zeroOn (univ.map a) y = x
+    by_cases hx : Finset.piecewise (univ.map a) 0 y = x
     · subst hx
-      have : y ∘ e = zeroOn (univ.map a) y ∘ e :=
+      have : y ∘ e = Finset.piecewise (univ.map a) 0 y ∘ e :=
         funext fun s => (zeroOn_eq_of_disjoint a e h y s).symm
       rw [ite_eq_left rfl, ite_eq_left this, ite_eq_left fun _ _ => rfl]
       ring
     · rw [ite_eq_right hx]
       by_cases hc : y ∘ e = x ∘ e
       · rw [ite_eq_left hc]
-        have hne : ¬∀ v, (∀ u, e u ≠ v) → x v = zeroOn (univ.map a) y v := fun h' =>
+        have hne : ¬∀ v, (∀ u, e u ≠ v) → x v = Finset.piecewise (univ.map a) 0 y v := fun h' =>
           hx (funext fun v => by
             by_cases hv : ∃ u, e u = v
             · obtain ⟨u, rfl⟩ := hv
@@ -114,8 +115,9 @@ theorem commute_junkMat_placeAlong {S : Type} [Fintype S] [DecidableEq S] (a : J
   have hRy : ∀ y y' x, (∀ v, (∀ u, e u ≠ v) → y v = y' v) → R y' x = R y x := by
     intro y y' x hyy
     have ha : y' ∘ a = y ∘ a := funext fun j => (hyy (a j) fun u hu => h j u hu.symm).symm
-    have hz : ∀ v, (∀ u, e u ≠ v) → zeroOn (univ.map a) y' v = zeroOn (univ.map a) y v :=
-      fun v hv => by simp only [zeroOn]; split_ifs <;> [rfl; exact (hyy v hv).symm]
+    have hz : ∀ v, (∀ u, e u ≠ v) → Finset.piecewise (univ.map a) 0 y' v =
+        Finset.piecewise (univ.map a) 0 y v :=
+      fun v hv => by simp only [Finset.piecewise]; split_ifs <;> [rfl; exact (hyy v hv).symm]
     simp only [R, ha]
     congr 1
     exact if_congr (forall_congr' fun v => imp_congr_right fun hv => by rw [hz v hv]) rfl rfl
@@ -270,9 +272,9 @@ theorem placeAlong_mul_enc {J : Type} [Fintype J] [DecidableEq J] (ω : Q → Ma
   simp only [junkMat]
   rw [mul_placeAlong_apply_of_factor r.ι U _ _ (· ∘ r.e) (r.rest ω) hfac
     fun y x x' h => r.rest_congr_x ω y x x' h, zeroOn_trans_comp,
-    r.rest_congr_y ω y (zeroOn (univ.map (a.trans r.e)) y) x fun v hv => ?_]
+    r.rest_congr_y ω y (Finset.piecewise (univ.map (a.trans r.e)) 0 y) x fun v hv => ?_]
   · simp only [Function.comp_def, Function.Embedding.trans_apply, mul_assoc]
-  · simp only [zeroOn, mem_map, mem_univ, true_and, Function.Embedding.trans_apply]
+  · simp only [Finset.piecewise, mem_map, mem_univ, true_and, Function.Embedding.trans_apply]
     rw [ite_eq_right fun ⟨j, hj⟩ => hv (a j) hj]
 
 end LocReg

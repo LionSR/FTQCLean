@@ -74,7 +74,7 @@ total phase-point coefficient of the points whose read-out in the bases `χ y` i
 theorem adaptBorn_eq_ppSum (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
     (χ : (Fin B → (K → F2) × (K → F2)) → Fin B → Bool) (y : Fin B → (K → F2) × (K → F2)) :
     adaptBorn σ χ y = (∑ x, ∑ z, ppCoef σ x z *
-      (if readOut (χ y) (blkOf (bpt x z)) = y then 1 else 0)).re := by
+      (if readOut (χ y) (FTQCLean.Tower.blockFrame (bpt x z)) = y then 1 else 0)).re := by
   rw [adaptBorn, ← ppPush_readOut]
   unfold ppPush
   simp only [mul_ite, mul_one, mul_zero]
@@ -93,8 +93,9 @@ omit [Fintype K] [DecidableEq K] in
 exactly one outcome `y` that the point reads when every block is read in the basis `χ y i`. -/
 theorem existsUnique_readOut_fix {χ : (Fin B → (K → F2) × (K → F2)) → Fin B → Bool}
     {rk : Fin B → ℕ} (hχ : CausalBlocks χ rk) (x z : Fin B × K → Bool) :
-    ∃! y, readOut (χ y) (blkOf (bpt x z)) = y :=
-  ATower.existsUnique_fix_of_rank rk (fun y => readOut (χ y) (blkOf (bpt x z))) fun y y' i h => by
+    ∃! y, readOut (χ y) (FTQCLean.Tower.blockFrame (bpt x z)) = y :=
+  ATower.existsUnique_fix_of_rank rk (fun y => readOut (χ y) (FTQCLean.Tower.blockFrame (bpt x z)))
+      fun y y' i h => by
     simp only [readOut, hχ.causal y y' i h]
 
 /-- **The adaptive law has total mass the trace** (Gottesman arXiv:1310.2984, Section 6, l.441):

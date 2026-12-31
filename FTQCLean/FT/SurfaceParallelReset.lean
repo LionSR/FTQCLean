@@ -91,7 +91,7 @@ def Fails (e : PatchWord m) : Prop :=
 
 theorem decoded_eq {e : PatchWord m} (good : ¬ Fails e) {z : PatchWord m}
     (hz : z ∈ (surfaceCode m).C_Z.dual) : decoded (z + e) = rawBit z := by
-  have hs : (readProblem m).H *ᵥ z = 0 := (mem_dual_iff_hgpHZ _).mp hz
+  have hs : (readProblem m).H *ᵥ z = 0 := (mem_surfaceCode_C_Z_dual_iff _).mp hz
   have hf := not_not.mp good
   have hx : e + (readProblem m).minWeightDecoder.decode ((readProblem m).H *ᵥ e) ∈
       (surfaceCode m).C_X := by
@@ -113,7 +113,8 @@ theorem tp_ideal (i : Fin n) {φ : PatchWord m → ℂ} (norm : mass φ = 1) :
 
 theorem tp_actual (i : Fin n) {out : PatchWord m → ℂ} (norm : mass out = 1)
     (e : PatchWord m) : Kraus.IsTP (actual i out e) :=
-  onPatch_tp i (tp_after (tp_replace norm) (pauli_isometry _))
+  onPatch_tp i (tp_after (tp_replace norm) ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+    (Pauli.toMatrix_mem_unitaryGroup _))))
 
 theorem actual_eq (i : Fin n) (out : PatchWord m → ℂ) (e z : PatchWord m) :
     actual i out e (z + e) = ideal i out z := by
@@ -122,7 +123,7 @@ theorem actual_eq (i : Fin n) (out : PatchWord m → ℂ) (e z : PatchWord m) :
   apply Matrix.mulVec_injective
   funext χ
   rw [← Matrix.mulVec_mulVec, replace, replace, vecMulVec_single_mulVec,
-    vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply, add_assoc, F2.vec_add_self, add_zero]
+    vecMulVec_single_mulVec, Pauli.toMatrix_ofX_mulVec_apply, add_assoc, F2.vec_add_self, add_zero]
 
 theorem ideal_apply (i : Fin n) (φ : PatchWord m → ℂ) (z : PatchWord m)
     (ψ : SurfReg n m → ℂ) (x : SurfReg n m) :
@@ -149,7 +150,7 @@ theorem off_support (i : Fin n) (φ : PatchWord m → ℂ) {z : PatchWord m}
     ideal i φ z *ᵥ ψ = 0 := by
   funext x
   rw [ideal_apply, show ψ (setP i x z) = 0 from
-    apply_eq_zero_of_not_mem (local_mem enc i x) hz, zero_mul]
+    CSSCode.apply_eq_zero_of_mem_codeSpace _ (local_mem enc i x) hz, zero_mul]
   rfl
 
 /-- The decoded bit selects the same subsequent operation, including
@@ -185,7 +186,7 @@ theorem representative {χ : PatchWord m → ℂ} (hχ : χ ∈ (surfaceCode m).
     rw [add_dotProduct, smul_dotProduct, surfaceXLog_dotProduct_surfaceZLogRight, smul_eq_mul,
       mul_one, dotProduct_comm, rawBit]
     exact CharTwo.add_self_eq_zero _
-  have h := apply_add_of_mem hχ (rawBit z • surfaceXLog m) hx
+  have h := Gadget.apply_add_of_mem_codeSpace hχ (rawBit z • surfaceXLog m) hx
   rwa [add_comm z, ← add_assoc, F2.vec_add_self, zero_add] at h
 
 theorem ideal_representative {ψ : SurfReg n m → ℂ} (enc : ψ ∈ surfRegCode n m)

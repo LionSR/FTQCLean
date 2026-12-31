@@ -442,10 +442,6 @@ theorem roundFlip_split (x : ExtLoc Q C S T → F2) (q : Q) (t : Fin T) (a : Fin
   simp
 
 omit [Fintype C] [DecidableEq Q] [DecidableEq C] in
-private theorem f2_add_add_self (a b : F2) : a + b + b = a := by
-  rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-
-omit [Fintype C] [DecidableEq Q] [DecidableEq C] in
 /-- The outcome of round `t` is the true syndrome of the data after the round, flipped by the
 outcome flip of the round. -/
 theorem measured_eq (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : ExtLoc Q C S T → F2)
@@ -455,7 +451,8 @@ theorem measured_eq (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : ExtLoc Q C
   rw [← add_assoc, ← sum_add_distrib]
   congr 1
   refine sum_congr rfl fun q _ => ?_
-  rw [dataBefore_succ, roundFlip_split x q t (τ j q), ← mul_add, ← add_assoc, f2_add_add_self]
+  rw [dataBefore_succ, roundFlip_split x q t (τ j q), ← mul_add, ← add_assoc,
+    CharTwo.add_cancel_right]
 
 /-- The data flips up to and including round `t ≤ T` (round `T`: the readout). -/
 def acc (x : ExtLoc Q C S T → F2) (t : Fin (T + 1)) (q : Q) : F2 :=
@@ -613,13 +610,6 @@ the other locations do nothing. -/
 def restrictTo (ω : Finset (ExtLoc Q C S T)) (x : ExtLoc Q C S T → F2) : ExtLoc Q C S T → F2 :=
   fun l => if l ∈ ω then x l else 0
 
-omit [Fintype C] [DecidableEq Q] in
-private theorem ne_zero_or_ne_zero_of_add_ne_zero {a b : F2} (h : a + b ≠ 0) :
-    a ≠ 0 ∨ b ≠ 0 := by
-  by_contra hc
-  push Not at hc
-  exact h (by rw [hc.1, hc.2, add_zero])
-
 /-- **Every flipped bit is in the spread of a faulty location.** -/
 theorem support_bitVec_subset (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : ExtLoc Q C S T → F2) :
     F2.support (bitVec H τ x) ⊆ eventFaultPath (spread H τ) (F2.support x) := by
@@ -637,7 +627,7 @@ theorem support_bitVec_subset (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : 
       have ht : t = Fin.last T := Fin.ext (by have := t.isLt; simp only [Fin.val_last]; omega)
       simp [spread, ht]
   · simp only [bitVec] at hb
-    rcases ne_zero_or_ne_zero_of_add_ne_zero hb with hs | ha
+    rcases F2.ne_zero_or_ne_zero_of_add hb with hs | ha
     · obtain ⟨q, -, hq⟩ := exists_ne_zero_of_sum_ne_zero hs
       have hHq : H j q ≠ 0 := left_ne_zero_of_mul hq
       obtain ⟨k, hk, hxk⟩ := exists_ne_zero_of_sum_ne_zero (right_ne_zero_of_mul hq)
@@ -1277,5 +1267,10 @@ theorem constant_overhead_with_factories {F : ConstantOverhead.GoodLDPCFamily}
   linarith
 
 end Factories
+
+/-- The indicator of a disjunction is at most the sum of the indicators. -/
+theorem ite_or_le (P Q : Prop) [Decidable P] [Decidable Q] {a : ℝ} (ha : 0 ≤ a) :
+    (if P ∨ Q then a else 0) ≤ (if P then a else 0) + (if Q then a else 0) := by
+  by_cases hP : P <;> by_cases hQ : Q <;> simp [hP, hQ, ha]
 
 end ConstantOverheadCircuit

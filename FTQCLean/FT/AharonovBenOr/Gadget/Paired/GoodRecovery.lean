@@ -277,7 +277,7 @@ open RecoveryFaultLocations RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Record" => Raw I p
 
@@ -367,12 +367,12 @@ open RecoveryFaultLocations RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Record" => Raw I p
 local notation "Ports" => PrivateReports.Site I p
 
-noncomputable local instance goodEnvFintype : Fintype Env := inferInstance
+attribute [local instance] patternEnvFintype
 
 /-- The four masks refer to the extraction and the tail of each half.
 Do not collapse them to a gate count: one gate may touch multiple ports. -/

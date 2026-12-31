@@ -270,7 +270,7 @@ theorem sweeper_corrects [NeZero L] {m : ℕ} (hL : 248 * 64 ^ m ≤ L) {z : Fau
   set S := T + 1 + (110 * 64 ^ m + 13) with hS
   obtain ⟨-, H', V', -, h2, h3⟩ := levels_step hL hE (bdy_faults z) hz (S := S)
     (fun v hv => by have := hT v hv; omega) (k := m + 1) le_rfl
-  have h4 : ∀ t x, H' t x = 0 := fun t x => (F2_cases _).resolve_right fun h => by
+  have h4 : ∀ t x, H' t x = 0 := fun t x => (F2.eq_zero_or_eq_one _).resolve_right fun h => by
     obtain ⟨v, hv, -⟩ := h2 (t, x) (Or.inl h)
     rw [hE.final] at hv
     exact absurd hv (notMem_empty _)

@@ -84,15 +84,12 @@ theorem wt_flip_le (σ : Cfg N) : wt (flips σ) ≤ nf σ := by
   simp only [mem_filter, mem_univ, true_and] at hi ⊢
   intro h; rw [h] at hi; simp at hi
 
-theorem pow_card_filter {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p] (x : ℝ) :
-    x ^ (univ.filter p).card = ∏ i, if p i then x else 1 := by
-  rw [prod_ite, prod_const_one, mul_one, prod_const]
-
 /-- The size of a configuration's amplitude: at most `q` per faulty location. -/
 theorem norm_amp_chi_le (P : Params N) {q : ℝ} (hP : P.Bounded q) (hq1 : 1 ≤ 1 + q)
     (σ : Cfg N) (s : Fin N → ZMod 2) : ‖amp P σ * chi P σ s‖ ≤ q ^ nf σ := by
   have hq0 : 0 ≤ q := (norm_nonneg _).trans (hP.1 0)
-  rw [norm_mul, nf, pow_add, pow_card_filter, pow_card_filter]
+  rw [norm_mul, nf, pow_add, MemorylessPostselection.pow_card_filter,
+      MemorylessPostselection.pow_card_filter]
   refine mul_le_mul ?_ ?_ (norm_nonneg _) (prod_nonneg fun _ _ => by split_ifs <;> linarith)
   · rw [amp, norm_prod]
     refine prod_le_prod₀ (fun _ _ => norm_nonneg _) fun i _ => ?_
@@ -108,7 +105,7 @@ theorem sum_pow_count {ι K : Type*} [Fintype ι] [DecidableEq ι] [Fintype K] [
     [Zero K] (r : ℝ) :
     ∑ σ : ι → K, r ^ (univ.filter fun i => σ i ≠ 0).card =
       ∏ _i : ι, ∑ c : K, if c ≠ 0 then r else 1 := by
-  rw [Fintype.prod_sum]; exact sum_congr rfl fun σ _ => pow_card_filter _ r
+  rw [Fintype.prod_sum]; exact sum_congr rfl fun σ _ => MemorylessPostselection.pow_card_filter _ r
 
 /-- **The tail of the configurations**: those with at least `m` faults weigh at most
 `e (2 L q) ^ m`, `L = 2N + 1`, when `2 L q ≤ 1`. -/

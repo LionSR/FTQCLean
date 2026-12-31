@@ -67,7 +67,8 @@ theorem rate_lt_cutoff : 1 / (10 : ℝ) ^ 16 < cutoff 10 := by
       _ < 1 / (244 * (10 + 92160 * (11 / 4 : ℝ))) := by norm_num
       _ ≤ _ := by gcongr
 
-private theorem log_bound {a b x : ℝ} (hx : 0 ≤ x) :
+/-- A linear function of a nonnegative variable is at most a multiple of `1 + x`. -/
+theorem linear_le_mul_one_add {a b x : ℝ} (hx : 0 ≤ x) :
     a * x + b ≤ (|a| + |b| + 1) * (1 + x) := by
   have ha := le_abs_self a
   have hb := le_abs_self b
@@ -117,8 +118,8 @@ theorem uniform_threshold :
   have ht : 1 ≤ t := le_add_of_nonneg_right hlog
   have size : steps n k * 1 ≤ N := by rw [mul_one]; exact le_max_right _ _
   obtain ⟨K, r, hd, hr, all⟩ := h N ε hN hε he
-  have hd' := hd.trans (log_bound hlog)
-  have hr' := hr.trans (log_bound hlog)
+  have hd' := hd.trans (linear_le_mul_one_add hlog)
+  have hr' := hr.trans (linear_le_mul_one_add hlog)
   refine ⟨K, r, hd', hr', ?_, ?_⟩
   · have hv := (Layout.volume 9 K r (steps n k) 1).trans (Nat.mul_le_mul_right _ size)
     calc

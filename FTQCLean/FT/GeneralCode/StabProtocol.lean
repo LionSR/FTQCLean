@@ -393,7 +393,7 @@ noncomputable def CXBranch.op {F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin
 /-- The logical `CNOT_{j j'}` (`j ≠ j'`) inside a block as a Clifford operator. -/
 noncomputable def cnotC (p : {p : Fin k × Fin k // p.1 ≠ p.2}) : _root_.Clifford (Fin k) :=
   ⟨⟨Clifford.cnot p.val.1 p.val.2, Clifford.cnot_mem_unitaryGroup p.property⟩,
-    GateTeleportation.cnot_mem_clifford p.property⟩
+    Clifford.cnot_mem_clifford p.property⟩
 
 /-! ### Fault tolerance of the gadgets -/
 
@@ -528,7 +528,7 @@ noncomputable def protocol [Finite κ'] (F : S.Frame (Fin k) κ) (z : F.toLogica
   measProj_isHermitian o := by
     rw [Matrix.IsHermitian, Matrix.conjTranspose_single, star_one]
   measProj_mul_self o := by rw [Matrix.single_mul_single_same, mul_one]
-  sum_measProj := QCode.sum_single_self
+  sum_measProj := Matrix.sum_single_one
   Residual := ι → F2
   meas := ⟨SeqBranch S, SeqBranch.outcome t f, SeqBranch.op k t (zWs F), SeqBranch.faults k t⟩
   meas_ft b := SeqBranch.isFTMeas F z hMin hd hf b

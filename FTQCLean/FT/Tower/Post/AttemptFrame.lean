@@ -89,11 +89,6 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 /-- **A fragment as a circuit** on its own qubits, with no classical output. -/
 abbrev circ (P : Frag Q) : Circ Unit := ⟨Q, P, fun _ => ()⟩
 
-/-- The ideal record law is nonnegative. -/
-theorem recLaw_nonneg' (P : Frag Q) (s : P.Loc → F2) : 0 ≤ P.recLaw s := by
-  rw [P.recLaw_eq_nsq]
-  exact Noiseless.nsq_nonneg _
-
 end Frag
 
 namespace Gadgets
@@ -127,7 +122,7 @@ theorem recLaw_decode_ne_zero {Out : Type} {C : Circ Out} (hC : C.frag.WellForme
   rw [h0] at h
   exact hs₁ ((sum_eq_zero_iff_of_nonneg (by
     intro s _
-    exact (G.compile C).frag.recLaw_nonneg' s)).1 h s₁ (by exact mem_filter.2 ⟨mem_univ _, rfl⟩))
+    exact (G.compile C).frag.recLaw_nonneg s)).1 h s₁ (by exact mem_filter.2 ⟨mem_univ _, rfl⟩))
 
 variable [DecidablePred Γ.ecSel]
 

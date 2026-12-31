@@ -27,7 +27,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Record" => JointExtractionFault.Raw I p
 local notation "Wire" => RepeatedExtraction.Site I I
 local notation "CopyGate" => Gate (fun _ : Wire => ZMod p)
@@ -170,13 +170,12 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Record" => JointExtractionFault.Raw I p
 local notation "Wire" => RepeatedExtraction.Site I I
 local notation "Pauli" => QuditPauli p Wire
 
-noncomputable local instance columnCodeFintype (C : LinearCode (ZMod p) I) : Fintype C :=
-  Fintype.ofFinite C
+attribute [local instance] RecoveryFaultSets.codeFintype
 
 /-- Data component of an extraction word. -/
 def dataWord (v : Input I p) : W := fun i => v (none, i)
@@ -476,12 +475,11 @@ open RepeatedExtraction (wordBasis)
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Ports" => PrivateReports.Site I p
 
-noncomputable local instance dualCodeFintype (C : LinearCode (ZMod p) I) : Fintype C :=
-  Fintype.ofFinite C
+attribute [local instance] RecoveryFaultSets.codeFintype
 
 /-- Ambient input to the same half-round with all supplied target
 weights. Keeping the map linear on all words lets it act on a coherent
@@ -716,7 +714,7 @@ open RepeatedExtraction FeedbackGate QuantumCircuit
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "Ports" => PrivateReports.Site I p
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 
 theorem extraction_ports_column (visits : List (I × I))
     (g : Gate (fun _ : RepeatedExtraction.Site I I => ZMod p))

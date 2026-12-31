@@ -255,10 +255,6 @@ theorem chainCost_one (c : E → F2) : chainCost (1 : E → 𝕜) c = hammingNor
 
 variable (ends : E → V × V) (w : E → 𝕜)
 
-/-- The boundary `{u, v}` does not depend on the order of `u` and `v`. -/
-theorem mark_comm (u v : V) : EndpointPairing.mark u v = EndpointPairing.mark v u :=
-  add_comm _ _
-
 /-- If some chain has boundary `s`, one of them has the least cost. -/
 theorem exists_chainCost_min {s : V → F2} (h : ∃ c : E → F2, bd ends c = s) :
     ∃ c : E → F2, bd ends c = s ∧ ∀ c' : E → F2, bd ends c' = s →
@@ -297,7 +293,7 @@ noncomputable def chainDist (u v : V) : 𝕜 := minWeight ends w (EndpointPairin
 
 /-- The distance `d(u, v)` is symmetric. -/
 theorem chainDist_comm (u v : V) : chainDist ends w u v = chainDist ends w v u := by
-  rw [chainDist, chainDist, mark_comm]
+  rw [chainDist, chainDist, EndpointPairing.mark_comm]
 
 open Classical in
 /-- The distance from `u` to the rough boundaries `R`: the least `chainDist ends w u r` over
@@ -462,7 +458,7 @@ noncomputable def defectRoughDist (R D : Finset V) (a : {v // v ∈ D}) : 𝕜 :
 /-- A cheapest chain joining the two defects of a pair. -/
 noncomputable def pairChain (D : Finset V) : Sym2 {v // v ∈ D} → E → F2 :=
   Sym2.lift ⟨fun a b => minChain ends w (EndpointPairing.mark a.val b.val), fun a b => by
-    dsimp only; rw [mark_comm]⟩
+    dsimp only; rw [EndpointPairing.mark_comm]⟩
 
 /-- The chain of the pair `s(a, b)` is a cheapest chain with boundary `{a, b}`. -/
 @[simp] theorem pairChain_mk (D : Finset V) (a b : {v // v ∈ D}) :
@@ -569,12 +565,6 @@ noncomputable def vertexDist {V E 𝕜 : Type*} [DecidableEq V] [Fintype E] [Fie
     [LinearOrder 𝕜] (ends : E → V × V) (w : E → 𝕜) : Sym2 V → 𝕜 :=
   Sym2.lift ⟨chainDist ends w, chainDist_comm ends w⟩
 
-/-- A binary vector is the indicator of its support. -/
-theorem eq_indicator_support {E : Type*} [Fintype E] [DecidableEq E] (z : E → F2) :
-    z = indicator (univ.filter fun e => z e ≠ 0) := by
-  funext e
-  rcases F2.eq_zero_or_eq_one (z e) with h | h <;> simp [indicator, h]
-
 /-- For `C ⊆ T`, the indicators of `T` and `C` add up to the indicator of `T \ C`. -/
 theorem indicator_add_indicator_of_subset {E : Type*} [DecidableEq E] {C T : Finset E}
     (h : C ⊆ T) : indicator T + indicator C = indicator (T \ C) := by
@@ -639,7 +629,7 @@ theorem exists_vertexPairing (hw : ∀ e, 0 ≤ w e) (z : E → F2) :
   obtain ⟨u, hu⟩ := ne_empty_iff_nonempty.mp hD
   have hu' := (K.mem_defects R).1 hu
   set T := univ.filter fun e => z e ≠ 0 with hT
-  have hzT : z = indicator T := eq_indicator_support z
+  have hzT : z = indicator T := SurfaceCode.CombinatorialMap.eq_indicator z
   have hTn : T.card = n := hzn
   have hbd : bd K.ends z = ∑ e ∈ T, LabelledCycles.edgeMark K.ends e := by
     conv_lhs => rw [hzT]

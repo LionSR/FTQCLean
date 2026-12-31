@@ -353,9 +353,7 @@ theorem encZ_basis : ∀ e : Pos ⊕ EL,
     lp true (run (fun l => !encB l) encL 0 (wb e) ⟨vb e, 0⟩).v = cst5 (vb e (0, 0)) := by
   decide
 
-theorem cst5_add (a b : Bool) : cst5 (a + b) = cst5 a + cst5 b := rfl
 
-theorem w5_add_self (w : W5) : w + w = 0 := funext fun i => bool_add_self (w i)
 
 theorem enc_lp_of (β : EL → Bool) (o : Bool)
     (hb : ∀ e : Pos ⊕ EL, lp o (run β encL 0 (wb e) ⟨vb e, 0⟩).v = cst5 (vb e (0, 0)))
@@ -372,13 +370,13 @@ theorem enc_lp_of (β : EL → Bool) (o : Bool)
     (fun a => by
       have h := hb (.inl a)
       simp only [vb, wb] at h
-      simp only [h, w5_add_self])
+      simp only [h, Bool.pi_add_self])
     (fun c => by
       have h := hb (.inr c)
       simp only [vb, wb] at h
-      simp only [h, w5_add_self]) v ω
+      simp only [h, Bool.pi_add_self]) v ω
   have := congrArg (· + cst5 (v (0, 0))) key
-  simpa [add_assoc, w5_add_self] using this
+  simpa [add_assoc, Bool.pi_add_self] using this
 
 /-- **The fault-free encoder, X picture**: the rows all have the parity of the input. -/
 theorem encX (v : Pos → Bool) (ω : EL → Bool) :
@@ -500,10 +498,6 @@ section Support
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-theorem supp_map_eq {A B : Type} (ι : A → B) (hι : Function.Injective ι) (op : Op A) :
-    (op.map ι hι).supp = op.supp.map ι := by
-  cases op <;> rfl
-
 /-- **The block of a location acts on the blocks of its qubits and on ancillas only.** -/
 theorem blockProg_supp (P : List (L × Op Q)) (x : L × Op Q) :
     ∀ y ∈ BS5Tower.blockProg P x, ∀ b ∈ y.2.supp,
@@ -527,7 +521,7 @@ theorem blockProg_supp (P : List (L × Op Q)) (x : L × Op Q) :
     by_cases hl : BitTower.IsLink (skel P) (x.1, q)
     · rw [dite_eq_left hl] at hy
       obtain ⟨z, -, rfl⟩ := List.mem_map.mp hy
-      rw [supp_map_eq] at hb
+      rw [CSSTower.Op.supp_map] at hb
       obtain ⟨c, -, rfl⟩ := List.mem_map.mp hb
       rcases c with p | c
       · exact Or.inl ⟨q, hq, p, rfl⟩
@@ -799,7 +793,7 @@ theorem encPr_supp (r : RQ C R) : ∀ x ∈ encPr C R r, ∀ b ∈ x.2.supp, ∃
   intro x hx b hb
   simp only [encPr, encR, List.map_map, List.mem_map, Function.comp_apply] at hx
   obtain ⟨y, -, rfl⟩ := hx
-  simp only [supp_map_eq, List.mem_map] at hb
+  simp only [CSSTower.Op.supp_map, List.mem_map] at hb
   obtain ⟨p, -, rfl⟩ := hb
   exact ⟨p, rfl⟩
 
@@ -953,8 +947,6 @@ theorem run_sum {Q L ι : Type} [DecidableEq Q] [DecidableEq L] (β : L → Bool
     rw [e1, e2, h i (Finset.mem_insert_self i s),
       ih fun j hj => h j (Finset.mem_insert_of_mem hj)]
 
-theorem badd_false (a : Bool) : a + false = a := by cases a <;> rfl
-
 /-- **One picture of the injected circuit**: the records of `FT(C)` after the noisy encoders
 are those of `FT(C)` from the encoded point `vStar`, with the encoder errors moved to faults at
 the first waits of the register qubits. -/
@@ -999,7 +991,7 @@ theorem picture_core {wl : C.Q → C.L} (hok : InjOK C R wl) (βe : EL → Bool)
         rw [zero_add, add_zero, e0] at e
         rw [e, PSt.add_v, Pi.add_apply, Pi.add_apply, errAll, blkE_sum_apply]
         simp only [vStar, junk, h, ↓reduceDIte, ↓reduceIte, encErr]
-        rw [badd_false]
+        rw [Bool.add_false]
         rfl
       · rw [hTo _ fun r _ p' he => h (by
           have := (Prod.mk.inj (Sum.inl_injective he)).1
@@ -1327,10 +1319,11 @@ theorem liftM_ppoB (x z : C.Q → Bool) :
   by_cases hV : V = toF (liftB C x)
   · obtain ⟨hV1, hV2⟩ := (eq_liftB_iff C x V).mp hV
     simp only [hV, ↓reduceIte]
-    have e : ∀ w : BQ C.prog → Bool, sg (toF (extZ C z w) ⬝ᵥ (U + toF (liftB C x))) =
-        sg (toF z ⬝ᵥ (fun q => U (inp C q) + toF x q)) * sg (toF w ⬝ᵥ offPart C U) := by
+    have e : ∀ w : BQ C.prog → Bool, F2.sign ℂ (toF (extZ C z w) ⬝ᵥ (U + toF (liftB C x))) =
+        F2.sign ℂ (toF z ⬝ᵥ (fun q => U (inp C q) + toF x q)) * F2.sign ℂ (toF w ⬝ᵥ offPart C U) :=
+          by
       intro w
-      rw [dot_extZ, sg_add, offPart_add, toF_liftB_off, add_zero]
+      rw [dot_extZ, F2.sign_add, offPart_add, toF_liftB_off, add_zero]
       congr 3
     simp only [e]
     rw [← Finset.mul_sum, sum_sg_dot]

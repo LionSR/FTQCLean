@@ -64,17 +64,12 @@ def conjU (U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix.unitaryGroup (ι �
 theorem coe_conjU (U : Matrix.unitaryGroup (ι → F2) ℂ) :
     (conjU U : Matrix (ι → F2) (ι → F2) ℂ) = (U : Matrix (ι → F2) (ι → F2) ℂ).map star := rfl
 
-theorem coe_inv (U : Matrix.unitaryGroup (ι → F2) ℂ) :
-    ((U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-      (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  rw [← Matrix.star_eq_conjTranspose]; rfl
-
 theorem conjU_mul (U V : Matrix.unitaryGroup (ι → F2) ℂ) :
     conjU (U * V) = conjU U * conjU V :=
   Subtype.ext (by simp [coe_conjU, Matrix.map_mul])
 
 theorem conjU_inv (U : Matrix.unitaryGroup (ι → F2) ℂ) : conjU U⁻¹ = (conjU U)⁻¹ :=
-  Subtype.ext (by rw [coe_inv, coe_conjU, coe_conjU, coe_inv]; ext; simp)
+  Subtype.ext (by rw [coe_inv_unitary, coe_conjU, coe_conjU, coe_inv_unitary]; ext; simp)
 
 theorem conjU_conjU (U : Matrix.unitaryGroup (ι → F2) ℂ) : conjU (conjU U) = U :=
   Subtype.ext (by ext; simp [coe_conjU])
@@ -118,7 +113,7 @@ def IsDiag (D : Matrix.unitaryGroup (ι → F2) ℂ) : Prop :=
 theorem inv_eq_conjU_of_isDiag {D : Matrix.unitaryGroup (ι → F2) ℂ} (hD : IsDiag D) :
     D⁻¹ = conjU D := by
   apply Subtype.ext
-  rw [coe_inv, coe_conjU]
+  rw [coe_inv_unitary, coe_conjU]
   ext t s
   by_cases h : t = s
   · subst h; simp

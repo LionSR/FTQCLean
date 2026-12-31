@@ -153,14 +153,14 @@ theorem invariantPEB (hFT : G.IsFTPostE t V w T ideal acc accE) (hF : ∀ x, Sym
               (.inl (Fin.castLE (Kind.outArity_le_arity _) j)) :=
           congrFun (comap_corr L _ Bad) (.inl _)
         rw [Pi.add_apply, h1, corrU_inl_of_nextGood hgood]
-        exact (add_left_comm _ _ _).trans ((congrArg _ (f2_add_self _)).trans (add_zero _))
+        exact (add_left_comm _ _ _).trans ((congrArg _ (ZModModule.add_self _)).trans (add_zero _))
       · have h1 : corr V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
             (.inr ((C.frag.op L).qubit (Fin.castLE (Kind.outArity_le_arity _) j))) =
             corrU V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
               (.inr (Fin.castLE (Kind.outArity_le_arity _) j)) :=
           congrFun (comap_corr L _ Bad) (.inr _)
         rw [Pi.add_apply, h1, corrU_inr_of_nextGood hgood]
-        exact (add_left_comm _ _ _).trans ((congrArg _ (f2_add_self _)).trans (add_zero _))
+        exact (add_left_comm _ _ _).trans ((congrArg _ (ZModModule.add_self _)).trans (add_zero _))
     · -- `q` is not a qubit of `L`
       rw [ite_eq_right hq]
       have hact := Op.act_apply_of_notMem (C.frag.op L) hq (lam V t lx lz F₁ Bad v (preLoc L))
@@ -280,7 +280,7 @@ theorem corrU_eq_zeroPEB (hFT : G.IsFTPostE t V w T ideal acc accE)
       (mem_filter.2 ⟨mem_univ j, hj⟩)
   by_cases hp : (C.frag.op L).kind.IsPrep
   · -- a preparation
-    have hm := Kind.not_isMeas_of_isPrep hp
+    have hm := Kind.IsPrep.not_isMeas hp
     have hzero : ∀ i, lam V t lx lz F₁ Bad v (preLoc L) (.inl ((C.frag.op L).qubit i)) =
           v (.inl ((C.frag.op L).qubit i)) ∧
         lam V t lx lz F₁ Bad v (preLoc L) (.inr ((C.frag.op L).qubit i)) =
@@ -316,7 +316,7 @@ theorem corrU_eq_zeroPEB (hFT : G.IsFTPostE t V w T ideal acc accE)
     rw [add_zero] at hmf
     have hex : ∃ m ∈ T _, Decodes (blockHat _ V) ((G.gate _).nFaults (gateFaults F₁ L))
         (G.gateEff _ 0 (gateFaults F₁ L)) m :=
-      ⟨_, hmf, f, hf, by convert Submodule.zero_mem _; exact f2_add_self _⟩
+      ⟨_, hmf, f, hf, by convert Submodule.zero_mem _; exact ZModModule.add_self _⟩
     have hmP : mPrep V T F₁ L ∈ T _ ∧ Decodes (blockHat _ V)
         ((G.gate _).nFaults (gateFaults F₁ L)) (G.gateEff _ 0 (gateFaults F₁ L))
         (mPrep V T F₁ L) := by
@@ -349,7 +349,7 @@ theorem corrU_eq_zeroPEB (hFT : G.IsFTPostE t V w T ideal acc accE)
         rw [h1, hmcp, hlog.ideal_logical _ hm _ hm₀d, hlog₀]
         exact (Op.bit_map (Op.loc _) (C.frag.op L).qubit _).symm
       simp only [corrU, ite_eq_left hm]
-      rw [hout, f2_add_self, zero_smul]
+      rw [hout, ZModModule.add_self, zero_smul]
     · -- a gate
       have hmid := (hFT.gate _ hm hp).2.decodes (hFT.gate _ hm hp).1 hlog.iso hd
         (fun l hl j => mem_dual_blockHat.1 (hlog.w_dual _ hm hp l (mem_dual_blockHat.2 hl)) j)

@@ -361,17 +361,17 @@ theorem sum_faultWeight_chi (p : ℝ) (g : (Edge D L → F2) → ℝ) :
 
 /-- The correlation of the announcement with the logical outcome. -/
 theorem correlation_eq (p : ℝ) (d₀ : Fin D) (f : (Edge D L → F2) → F2) (c : Edge D L → F2) :
-    ∑ z, weight p z * sgn (f (c + z) + flux d₀ 0 c) = 1 - 2 * wrongProb p d₀ f c := by
+    ∑ z, weight p z * F2.sign ℝ (f (c + z) + flux d₀ 0 c) = 1 - 2 * wrongProb p d₀ f c := by
   classical
-  rw [← sum_faultWeight_chi p fun z => sgn (f (c + z) + flux d₀ 0 c)]
+  rw [← sum_faultWeight_chi p fun z => F2.sign ℝ (f (c + z) + flux d₀ 0 c)]
   have h1 := wrongProb_add_right p d₀ f c
   have h2 := sum_filter_add_sum_filter_not univ (fun Φ => f (c + chi Φ) = flux d₀ 0 c)
-    fun Φ => faultWeight (fun _ => p) Φ * sgn (f (c + chi Φ) + flux d₀ 0 c)
+    fun Φ => faultWeight (fun _ => p) Φ * F2.sign ℝ (f (c + chi Φ) + flux d₀ 0 c)
   rw [← h2, sum_congr rfl fun Φ hΦ => by
-      rw [(mem_filter.1 hΦ).2, F2.add_self, sgn, ite_eq_left rfl, mul_one], h1,
+      rw [(mem_filter.1 hΦ).2, F2.add_self, F2.sign_eq_ite, ite_eq_left rfl, mul_one], h1,
     sum_congr rfl fun Φ hΦ => by
       have aux : ∀ a b : F2, a ≠ b → a + b ≠ 0 := by decide
-      rw [sgn, ite_eq_right (aux _ _ (mem_filter.1 hΦ).2), mul_neg, mul_one],
+      rw [F2.sign_eq_ite, ite_eq_right (aux _ _ (mem_filter.1 hΦ).2), mul_neg, mul_one],
     sum_neg_distrib]
   unfold wrongProb
   ring
@@ -516,29 +516,30 @@ theorem errorProb_ge {d₀ d₁ : Fin D} (hd : d₀ ≠ d₁) {t w K : ℕ} (hw 
     refine sum_congr rfl fun k _ => sum_congr rfl fun i hi => hdep c r i _ _ fun n _ => ?_
     rw [(mem_filter.1 hi).2, Function.update_self]
   -- the correlation, averaged over the logical bits of the rings
-  let cor : (Edge D L → F2) → ℝ := fun c => ∑ z, weight p z * sgn (f (c + z) + flux d₀ 0 c)
+  let cor : (Edge D L → F2) → ℝ := fun c => ∑ z, weight p z * F2.sign ℝ (f (c + z) + flux d₀ 0 c)
   set η := (p / (1 - p) / 2) ^ (2 * (4 * w)) / 4 with hη
   have hring : ∀ c, |∑ S, cor (c + ell S)| ≤ (2 * (1 - η)) ^ K := by
     intro c
     have h1 := abs_correlation_le (hGlocal c) hp0 hp (B := 4 * w) (card_block_le hw0 hL'')
     rw [Fintype.card_fin] at h1
     refine le_of_eq_of_le ?_ h1
-    have h2 : ∑ S, cor (c + ell S) = sgn (flux d₀ 0 c) * ∑ S : Fin K → F2,
+    have h2 : ∑ S, cor (c + ell S) = F2.sign ℝ (flux d₀ 0 c) * ∑ S : Fin K → F2,
         ∑ Y : Fin K → ZMod L → F2, ∑ r : ↥(Set.range pos)ᶜ → F2,
           (∏ k, weight p (Y k)) * weight p r *
-            sgn (∑ k, G c r k (fun n => Y k n + S k) + ∑ k, S k) := by
+            F2.sign ℝ (∑ k, G c r k (fun n => Y k n + S k) + ∑ k, S k) := by
       rw [mul_sum]
       refine sum_congr rfl fun S _ => ?_
       simp only [cor]
-      rw [← hbij.sum_comp fun z => weight p z * sgn (f (c + ell S + z) + flux d₀ 0 (c + ell S)),
+      rw [← hbij.sum_comp fun z => weight p z * F2.sign ℝ (f (c + ell S + z) + flux d₀ 0 (c + ell
+        S)),
         Fintype.sum_prod_type, mul_sum]
       refine sum_congr rfl fun Y _ => ?_
       rw [mul_sum]
       refine sum_congr rfl fun r _ => ?_
       rw [hweight, add_assoc, hshift, hfG c (fun k n => Y k n + S k) r, flux_add, hflux,
-        ← add_assoc, add_right_comm, sgn_add]
+        ← add_assoc, add_right_comm, F2.sign_add]
       ring
-    rw [h2, abs_mul, abs_sgn, one_mul]
+    rw [h2, abs_mul, F2.abs_sign, one_mul]
   have hsum : (2 : ℝ) ^ K * |∑ c ∈ cycles D L, cor c| ≤ #(cycles D L) * (2 * (1 - η)) ^ K := by
     have h1 : (2 : ℝ) ^ K * ∑ c ∈ cycles D L, cor c =
         ∑ c ∈ cycles D L, ∑ S, cor (c + ell S) := by

@@ -581,9 +581,6 @@ theorem final_zero (con : Bool) (p : Pic) (n : Notion) :
 theorem accepts_zero (n : Notion) (p : Pic) : Accepts n p 0 := by
   rw [Accepts, sig_zero, Nat.zero_and]
 
-theorem mem_pair_iff {a b l : ℕ} : l ∉ ({a, b} : Finset ℕ) ↔ l ≠ a ∧ l ≠ b := by
-  simp
-
 theorem dec_eq_true_iff {ns : List Notion} {p : Pic} {σ : ℕ} :
     dec ns p σ = true ↔ ∃ n ∈ ns, σ &&& accRedMask n p = 0 ∧ failBits n p (σ >>> 6) = true := by
   simp [dec]
@@ -597,7 +594,7 @@ theorem isMalignant_pair_iff {con : Bool} {ns : List Notion} (hwf : ∀ p, WF 56
   constructor
   · rintro ⟨n, hn, fX, fZ, φX, φZ, hsupp, hAX, hAZ, hF⟩
     have hs : ∀ l, l ≠ a → l ≠ b → φX l = 0 ∧ φZ l = 0 :=
-      fun l hla hlb => hsupp l (mem_pair_iff.mpr ⟨hla, hlb⟩)
+      fun l hla hlb => hsupp l (by simp [hla, hlb])
     rcases hF with hF | hF
     · obtain ⟨v, hv, w, hw, h⟩ := (exists_iff_pair (hwf .X) (hlab .X) (hok n hn .X) hab).mp
         ⟨fX, φX, fun l hla hlb => (hs l hla hlb).1, hAX, hF⟩
@@ -610,7 +607,7 @@ theorem isMalignant_pair_iff {con : Bool} {ns : List Notion} (hwf : ∀ p, WF 56
       obtain ⟨f, φ, hφ, hA, hF⟩ :=
         (exists_iff_pair (hwf .X) (hlab .X) (hok n hn .X) hab).mpr ⟨v, hv, w, hw, h⟩
       refine ⟨n, hn, f, 0, φ, fun _ => 0, fun l hl => ?_, hA, ?_, Or.inl hF⟩
-      · obtain ⟨hla, hlb⟩ := mem_pair_iff.mp hl
+      · obtain ⟨hla, hlb⟩ : l ≠ a ∧ l ≠ b := by simpa using hl
         exact ⟨hφ l hla hlb, rfl⟩
       · rw [final_zero]
         exact accepts_zero _ _
@@ -618,7 +615,7 @@ theorem isMalignant_pair_iff {con : Bool} {ns : List Notion} (hwf : ∀ p, WF 56
       obtain ⟨f, φ, hφ, hA, hF⟩ :=
         (exists_iff_pair (hwf .Z) (hlab .Z) (hok n hn .Z) hab).mpr ⟨v, hv, w, hw, h⟩
       refine ⟨n, hn, 0, f, fun _ => 0, φ, fun l hl => ?_, ?_, hA, Or.inr hF⟩
-      · obtain ⟨hla, hlb⟩ := mem_pair_iff.mp hl
+      · obtain ⟨hla, hlb⟩ : l ≠ a ∧ l ≠ b := by simpa using hl
         exact ⟨rfl, hφ l hla hlb⟩
       · rw [final_zero]
         exact accepts_zero _ _

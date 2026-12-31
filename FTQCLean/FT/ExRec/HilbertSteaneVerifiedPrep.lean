@@ -100,16 +100,9 @@ theorem isSx_add {x y : Fin 7 → F2} (hx : IsSx x) (hy : IsSx y) : IsSx (x + y)
 
 theorem isSx_zero : IsSx 0 := ⟨0, Matrix.zero_vecMul _⟩
 
-theorem f2_add_self' (a : F2) : a + a = 0 := by
-  fin_cases a <;> decide
-
-theorem vec_add_self (x : Fin 7 → F2) : x + x = 0 := by
-  funext i
-  exact f2_add_self' _
-
 theorem isSx_of_add {x y : Fin 7 → F2} (hx : IsSx x) (hxy : IsSx (x + y)) : IsSx y := by
   have h := isSx_add hx hxy
-  rwa [← add_assoc, vec_add_self, zero_add] at h
+  rwa [← add_assoc, F2.vec_add_self, zero_add] at h
 
 /-- The unit word of the qubit `q`. -/
 def e1 (q : Fin 7) : Fin 7 → F2 := Pi.single q 1
@@ -171,7 +164,7 @@ theorem gfun_of_isSx_right {u v : Fin 7 → F2} (hv : IsSx v) : gfun u v = 0 := 
   split_ifs with h
   · have hu : IsSx u := by
       have := isSx_add h hv
-      rwa [add_assoc, vec_add_self, add_zero] at this
+      rwa [add_assoc, F2.vec_add_self, add_zero] at this
     exact sxDec_of_isSx hu
   · rfl
 
@@ -208,9 +201,6 @@ theorem update_self_add_e1 (d : Fin 7 → F2) (q : Fin 7) :
 theorem update_self' (d : Fin 7 → F2) (q : Fin 7) : Function.update d q (d q) = d := by
   simp
 
-theorem f2_eq_or' : ∀ a b : F2, a = b ∨ a = b + 1 := by
-  decide
-
 /-- **A function constant on the cosets of the simplex words vanishing on `q`, supported on
 `C_X ∪ (C_X + e_q)`, is a single-qubit error on the qubit `q` of `|0̄⟩`.** -/
 theorem eq_actQ_of_invariant (q : Fin 7) (f : (Fin 7 → F2) → ℂ)
@@ -225,7 +215,7 @@ theorem eq_actQ_of_invariant (q : Fin 7) (f : (Fin 7 → F2) → ℂ)
     intro z z' hz hz'
     by_contra hne
     have hz'' : z' = z + 1 := by
-      rcases f2_eq_or' z' z with h | h
+      rcases F2.eq_or_eq_add_one z' z with h | h
       · exact absurd h.symm hne
       · exact h
     apply not_isSx_add_e1 hz q
@@ -252,7 +242,7 @@ theorem eq_actQ_of_invariant (q : Fin 7) (f : (Fin 7 → F2) → ℂ)
       rw [Matrix.smul_vecMul]
     have hcq : (Function.update d q z0 + z0 • (c1 ᵥ* checkMatrix)) q = 0 := by
       simp only [Pi.add_apply, Function.update_self, Pi.smul_apply, smul_eq_mul, hc1, mul_one]
-      exact f2_add_self' z0
+      exact F2.add_self z0
     calc f d = f (u (d q) z0 + (Function.update d q z0 + z0 • (c1 ᵥ* checkMatrix))) :=
           congrArg f hsum
       _ = f (u (d q) z0) := hinv _ _ hc hcq
@@ -295,7 +285,8 @@ theorem sxInd_mem_sxV1 : sxInd ∈ sxV1 := by
 
 theorem sgn_mul_sgn (a b : F2) :
     ((if a = 0 then 1 else -1 : ℂ) * if b = 0 then 1 else -1) = if a + b = 0 then 1 else -1 := by
-  rcases f2_eq_or' a 0 with rfl | rfl <;> rcases f2_eq_or' b 0 with rfl | rfl <;>
+  rcases F2.eq_or_eq_add_one a 0 with rfl | rfl <;> rcases F2.eq_or_eq_add_one b 0 with rfl | rfl
+    <;>
     simp [show (1 : F2) + 1 = 0 from rfl]
 
 /-- **The basis vector of a simplex word is a combination of single-qubit `Z` errors on `|0̄⟩`**
@@ -321,9 +312,9 @@ theorem delta_mem_sxV1 {c : Fin 7 → F2} (hc : IsSx c) :
         constructor
         · intro h
           have := congrArg (· + c) h
-          rwa [add_comm c d, add_assoc, vec_add_self, add_zero, zero_add] at this
+          rwa [add_comm c d, add_assoc, F2.vec_add_self, add_zero, zero_add] at this
         · rintro rfl
-          exact vec_add_self _
+          exact F2.vec_add_self _
       simp only [sxInd, ite_eq_left hd, mul_one]
       have hs : ∑ q, (if c q = 0 then 1 else -1 : ℂ) * (if d q = 0 then 1 else -1) =
           ∑ q : Fin 7, (if (c + d) q = 0 then 1 else -1 : ℂ) :=
@@ -464,7 +455,7 @@ theorem permM_mul_apply_of_invol {α : Type} [Fintype α] [DecidableEq α] {f : 
 
 theorem xw_mul_apply (w : Fin 7 → F2) (M : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) (d d' : Fin 7 → F2) :
     (xw w * M) d d' = M (d + w) d' :=
-  permM_mul_apply_of_invol (fun a => by rw [add_assoc, vec_add_self, add_zero]) M d d'
+  permM_mul_apply_of_invol (fun a => by rw [add_assoc, F2.vec_add_self, add_zero]) M d d'
 
 theorem xw_mul_xw (w w' : Fin 7 → F2) : xw w * xw w' = xw (w + w') := by
   rw [xw, xw, permM_mul]
@@ -1110,10 +1101,8 @@ theorem mem_of_span_of_linear {M N : Type*} [AddCommGroup M] [Module ℂ M] [Add
   rw [Submodule.map_span] at hm
   exact (Submodule.span_le.2 (by rintro _ ⟨s, hs, rfl⟩; exact h s hs)) hm
 
-theorem vec_two (u : Fin 7 → F2) : u + u = 0 := vec_add_self u
-
 theorem add_add_add_self (b c u : Fin 7 → F2) : (b + u) + (c + u) = b + c := by
-  rw [add_add_add_comm, vec_two, add_zero]
+  rw [add_add_add_comm, F2.vec_add_self, add_zero]
 
 /-- The column of the kept block after the preparations in `φ` and the comparisons with the records
 `b`, `c`. -/
@@ -1135,7 +1124,7 @@ theorem zeta0_add_isSx {c : Fin 7 → F2} (hc : IsSx c) (v : Fin 7 → F2) :
   · rw [ite_eq_left (isSx_add hv hc), ite_eq_left hv]
   · rw [ite_eq_right hv, ite_eq_right (fun h => hv (by
       have := isSx_add h hc
-      rwa [add_assoc, vec_two, add_zero] at this))]
+      rwa [add_assoc, F2.vec_add_self, add_zero] at this))]
 
 /-- The preparations are ideal except on one block, or carry single-qubit errors on one column. -/
 def GoodXP (φ : Fin 3 → (Fin 7 → F2) → ℂ) : Prop :=
@@ -1196,7 +1185,7 @@ theorem nearS_of_actQ {q : Fin 7} {e : Matrix F2 F2 ℂ} {v : Fin 7 → F2}
   simp only [actQ] at h
   obtain ⟨z, -, hz⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   have hs := isSx_of_zeta0_ne (right_ne_zero_of_mul hz)
-  rcases f2_eq_or' z (v q) with rfl | rfl
+  rcases F2.eq_or_eq_add_one z (v q) with rfl | rfl
   · exact Or.inl (by rwa [update_self'] at hs)
   · exact Or.inr (by rwa [update_self_add_e1] at hs)
 
@@ -1220,7 +1209,7 @@ theorem gfun_near {q : Fin 7} {b c : Fin 7 → F2} (hb : NearS q b) :
     · exact Or.inl (sxDec_of_isSx hb)
     · right
       have := sxDec_of_isSx_add_e1 hb q
-      rwa [add_assoc, vec_two, add_zero] at this
+      rwa [add_assoc, F2.vec_add_self, add_zero] at this
   · exact Or.inl rfl
 
 /-- **Case (d)**: single-qubit errors on one column of the three blocks leave a single-qubit error
@@ -1235,13 +1224,13 @@ theorem col_mem_of_actQ (q : Fin 7) (e : Fin 3 → Matrix F2 F2 ℂ) (b c : Fin 
     have h1 := nearS_of_actQ (right_ne_zero_of_mul (left_ne_zero_of_mul hd))
     have hb : NearS q b := by
       have := nearS_add h1 h0
-      rwa [add_assoc, vec_two, add_zero] at this
+      rwa [add_assoc, F2.vec_add_self, add_zero] at this
     have hg : NearS q (gfun b c) := by
       rcases gfun_near (c := c) hb with h | h
       · exact Or.inl (h ▸ isSx_zero)
-      · exact Or.inr (by rw [h, vec_two]; exact isSx_zero)
+      · exact Or.inr (by rw [h, F2.vec_add_self]; exact isSx_zero)
     have := nearS_add h0 hg
-    rwa [add_assoc, vec_two, add_zero] at this
+    rwa [add_assoc, F2.vec_add_self, add_zero] at this
   have hinv : ∀ d c', IsSx c' → c' q = 0 →
       Tf (fun c' => actQ q (e c') zeta0) b c (d + c' + gfun b c) =
         Tf (fun c' => actQ q (e c') zeta0) b c (d + gfun b c) := by

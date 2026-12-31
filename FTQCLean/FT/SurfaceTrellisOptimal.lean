@@ -48,9 +48,10 @@ theorem readout {u : Trace P T} (hu : u (Fin.last T) = point A known r (Fin.last
   | true => simp [Checks.gauge, offset, output]
   | false =>
     simp only [Checks.state, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Checks.lineAt, output,
-      Checks.gauge, offset, raw, Bool.false_eq_true, ↓reduceIte, twice, zero_add,
+      Checks.gauge, offset, raw, Bool.false_eq_true, ↓reduceIte, F2.vec_add_self, zero_add,
       Matrix.mulVec_add, A.onto, Prod.mk.injEq, and_true]
-    rw [add_add_add_comm, twice, add_zero, add_comm (r 0), add_assoc, twice, add_zero]
+    rw [add_add_add_comm, F2.vec_add_self, add_zero, add_comm (r 0), add_assoc, F2.vec_add_self,
+      add_zero]
 
 theorem optimal [DecidableEq Q] :
     ∃ f, Optimal (dem A.H known T) (changes known r) f ∧

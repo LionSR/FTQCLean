@@ -44,7 +44,7 @@ theorem representative (g : Checks.Site P Q → F2) :
   obtain ⟨x, hx, c⟩ := (EndLayer.shadow P Q A.count).divideWith D
     (A.signal known) (A.state known) dec good.isClusterHalving (A.realize known) g
   have rep : A.state known x = A.signal known (g + f) := by rwa [← he]
-  have z : D.H *ᵥ (g + f) = 0 := by rw [Matrix.mulVec_add, opt.1, twice]
+  have z : D.H *ᵥ (g + f) = 0 := by rw [Matrix.mulVec_add, opt.1, F2.vec_add_self]
   have h := A.correct_of known fit z rep
   rw [map_add, state_zero, add_zero, map_add] at h
   refine ⟨x, c, ?_⟩

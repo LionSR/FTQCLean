@@ -58,6 +58,30 @@ p. 89). The phase gate is `R_{π/4}` and the `π/8` gate is `R_{π/8}`. -/
 noncomputable def rot (θ : ℝ) : Matrix F2 F2 ℂ :=
   Matrix.diagonal fun a : F2 => Complex.exp ((-1 : ℂ) ^ (a.val + 1) * θ * Complex.I)
 
+/-- The lower diagonal entry of `rot θ` is `exp(iθ)`. -/
+theorem rot_apply_one_one_eq_exp (θ : ℝ) : rot θ 1 1 = Complex.exp (θ * Complex.I) := by
+  rw [rot, Matrix.diagonal_apply_eq, show (1 : F2).val + 1 = 2 from rfl]
+  ring_nf
+
+/-- The Hadamard matrix is symmetric. -/
+theorem transpose_hadamard : hadamard.transpose = hadamard := by
+  ext a b
+  simp [hadamard, mul_comm]
+
+/-- The rotation `R_θ` is symmetric. -/
+theorem transpose_rot (θ : ℝ) : (rot θ).transpose = rot θ :=
+  Matrix.diagonal_transpose _
+
+/-- A one-qubit `Z`-rotation is unitary. -/
+theorem rot_mem_unitaryGroup (θ : ℝ) : rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, rot,
+    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+  convert Matrix.diagonal_one with a
+  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
+      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
+  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
+  simp [Complex.conj_ofReal, Complex.conj_I]
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The one-qubit matrix `K` acting on qubit `j` of the register `ι`, with the identity on the
@@ -73,6 +97,38 @@ theorem onSite_apply (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
   rw [Matrix.piKron_update_apply]
   simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
     Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+
+/-- Adding two matrices on qubit `j` adds them before placing them. -/
+theorem onSite_add (j : ι) (A B : Matrix F2 F2 ℂ) : onSite j (A + B) = onSite j A + onSite j B := by
+  ext t s
+  rw [Matrix.add_apply, onSite_apply, onSite_apply, onSite_apply]
+  split_ifs <;> simp
+
+/-- The action of an operator on one qubit. -/
+theorem onSite_mulVec (q : ι) (K : Matrix F2 F2 ℂ)
+    (ψ : (ι → F2) → ℂ) (v : ι → F2) :
+    (onSite q K *ᵥ ψ) v = ∑ c, K (v q) c * ψ (Function.update v q c) := by
+  have hc : ∀ c, K (v q) c * ψ (Function.update v q c) =
+      ∑ s, if s = Function.update v q c then K (v q) (s q) * ψ s else 0 := fun c => by
+    rw [Finset.sum_ite_eq']; simp
+  simp only [mulVec, dotProduct, onSite_apply, hc]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  by_cases h : ∀ i ≠ q, v i = s i
+  · have hs : s = Function.update v q (s q) := funext fun i => by
+      by_cases hi : i = q
+      · subst hi; simp
+      · simp [hi, h i hi]
+    rw [Finset.sum_eq_single (s q)]
+    · simp only [← hs, ↓reduceIte, eq_true h]
+    · intro c _ hc
+      have : s ≠ Function.update v q c := fun hs' => hc (by rw [hs']; simp)
+      simp only [this, ↓reduceIte]
+    · simp
+  · simp only [eq_false h, ↓reduceIte, zero_mul]
+    refine (Finset.sum_eq_zero fun c _ => ?_).symm
+    have : s ≠ Function.update v q c := fun hs => h fun i hi => by rw [hs]; simp [hi]
+    simp only [this, ↓reduceIte]
 
 @[simp] theorem onSite_one (j : ι) : onSite j (1 : Matrix F2 F2 ℂ) = 1 := by
   unfold onSite
@@ -141,7 +197,41 @@ theorem onSite_conjTranspose (j : ι) (K : Matrix F2 F2 ℂ) : (onSite j K)ᴴ =
   · subst h; simp
   · simp [Function.update_of_ne h]
 
+/-- The one-qubit Hadamard matrix is unitary. -/
+theorem hadamard_mem_unitaryGroup : Qubit.hadamard ∈ Matrix.unitaryGroup F2 ℂ := by
+  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
+    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
+  have hsq : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
+    norm_num
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+  ext a b
+  rw [Qubit.hadamard, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hstar,
+    hsq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
+    norm_num
+
+/-- The Hadamard matrix is Hermitian. -/
+theorem hadamard_conjTranspose : hadamardᴴ = hadamard := by
+  ext a b
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [hadamard, Matrix.conjTranspose_apply, show (0 : F2).val = 0 from rfl,
+      show (1 : F2).val = 1 from rfl]
+
 end Qubit
+
+/-- A product operator of unitaries is unitary. -/
+theorem Matrix.piKron_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {K : ι → Matrix F2 F2 ℂ} (hK : ∀ i, K i ∈ Matrix.unitaryGroup F2 ℂ) :
+    Matrix.piKron K ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.piKron_conjTranspose,
+    Matrix.piKron_mul]
+  have h1 : (fun i => (K i)ᴴ * K i) = fun _ => (1 : Matrix F2 F2 ℂ) := by
+    funext i; exact (Matrix.mem_unitaryGroup_iff').mp (hK i)
+  rw [h1, Matrix.piKron_one]
 
 namespace Clifford
 
@@ -176,12 +266,24 @@ def swap (a b : ι) : Matrix (ι → F2) (ι → F2) ℂ :=
 
 /-! ### Unitarity -/
 
-private theorem inv_sqrt_two_mul_self :
+/-- `(1/√2)² = 1/2`, the normalization of a Hadamard gate. -/
+theorem inv_sqrt_two_mul_self :
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
-private theorem qubit_hadamard_conjTranspose_mul_self :
+/-- A product of entrywise deltas is the delta of the two words. -/
+theorem _root_.Fintype.prod_ite_apply_eq {ι α : Type*} [Fintype ι] [DecidableEq α] (u v : ι → α) :
+    (∏ i, if u i = v i then (1 : ℂ) else 0) = if u = v then 1 else 0 := by
+  simp only [Fintype.prod_boole, funext_iff]
+
+/-- `√2² = 2` in the complex numbers. -/
+theorem ofReal_sqrt_two_sq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
+  norm_num
+
+/-- The one-qubit Hadamard matrix is unitary. -/
+theorem qubit_hadamard_conjTranspose_mul_self :
     Qubit.hadamardᴴ * Qubit.hadamard = 1 := by
   have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
     rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
@@ -192,6 +294,10 @@ private theorem qubit_hadamard_conjTranspose_mul_self :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Matrix.conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
     norm_num
+
+/-- The Hadamard gate is self-adjoint. -/
+theorem hadamard_conjTranspose (j : ι) : (hadamard j)ᴴ = hadamard j := by
+  rw [hadamard, Qubit.onSite_conjTranspose, Qubit.hadamard_conjTranspose]
 
 /-- The Hadamard gate is unitary. -/
 theorem hadamard_mem_unitaryGroup (j : ι) : hadamard j ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
@@ -236,6 +342,15 @@ theorem cnot_mulVec_apply {c t : ι} (h : c ≠ t) (v : (ι → F2) → ℂ) (s 
 /-- The controlled-NOT is its own inverse. -/
 theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 :=
   permMat_mul_self_of_involutive (cnotMap_invol h)
+
+/-- The controlled-NOT matrix is symmetric. -/
+theorem transpose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᵀ = cnot c t := by
+  ext s' s
+  simp only [transpose_apply, cnot, of_apply]
+  have hiff : s = Function.update s' t (s' t + s' c) ↔ s' = Function.update s t (s t + s c) := by
+    constructor <;> rintro rfl <;> funext i <;> by_cases hi : i = t <;>
+      simp [hi, h, add_assoc, F2.add_self]
+  simp only [hiff]
 
 /-- The controlled-NOT is Hermitian. -/
 theorem conjTranspose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t :=
@@ -287,14 +402,26 @@ private theorem mul_toMatrix_of_generators {U : Matrix (ι → F2) (ι → F2) �
     _ = (U * toMatrix P * Uᴴ) * U := by simp only [Matrix.mul_assoc]
     _ = toMatrix (φ P) * U := by rw [hP]
 
-private def qubitX : Matrix F2 F2 ℂ :=
+/-- The matrix of the qubit Pauli operator `X`. -/
+def _root_.Universality.pauliX : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = b + 1 then 1 else 0
 
-private def qubitZ : Matrix F2 F2 ℂ :=
-  Matrix.diagonal fun a => (-1 : ℂ) ^ a.val
+/-- Single-qubit Pauli `Y` matrix `[[0, -i], [i, 0]]`. -/
+def _root_.Universality.pauliY : Matrix F2 F2 ℂ :=
+  Matrix.of fun a b : F2 => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0
 
-private def qubitY : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0
+/-- Single-qubit Pauli `Z` matrix `[[1, 0], [0, -1]]`. -/
+def _root_.Universality.pauliZ : Matrix F2 F2 ℂ :=
+  Matrix.diagonal fun a : F2 => (-1 : ℂ) ^ a.val
+
+/-- The matrix `diag(1, -1)` is an involution. -/
+theorem _root_.Universality.pauliZ_mul_pauliZ :
+    Universality.pauliZ * Universality.pauliZ = 1 := by
+  rw [Universality.pauliZ, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext b
+  rw [← pow_add, ← two_mul, pow_mul]
+  simp
 
 omit [Fintype ι] in
 /-- Flipping the bit `j`: `t = s + e_j` exactly when `t` and `s` differ at `j` and nowhere else. -/
@@ -312,28 +439,28 @@ theorem _root_.Qubit.eq_add_single_iff (j : ι) (t s : ι → F2) :
     · simp [Pi.single_eq_of_ne hi, hne i hi]
 
 private theorem toMatrix_X_eq_onSite (j : ι) :
-    toMatrix (X j) = Qubit.onSite j qubitX := by
+    toMatrix (X j) = Qubit.onSite j Universality.pauliX := by
   ext t s
   rw [toMatrix_X_apply, Qubit.onSite_apply]
-  simp only [Qubit.eq_add_single_iff j, qubitX, Matrix.of_apply]
+  simp only [Qubit.eq_add_single_iff j, Universality.pauliX, Matrix.of_apply]
   split_ifs <;> simp_all
 
-private theorem toMatrix_Z_eq_onSite (j : ι) :
-    toMatrix (Z j) = Qubit.onSite j qubitZ := by
+theorem toMatrix_Z_eq_onSite (j : ι) :
+    toMatrix (Z j) = Qubit.onSite j Universality.pauliZ := by
   ext t s
   rw [toMatrix_Z_apply, Qubit.onSite_apply]
   have h : t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
     constructor
     · intro ht; exact ⟨fun i _ => congrFun ht i, congrFun ht j⟩
     · rintro ⟨hne, hj⟩; ext i; by_cases hi : i = j <;> simp_all
-  simp only [h, qubitZ, Matrix.diagonal_apply]
+  simp only [h, Universality.pauliZ, Matrix.diagonal_apply]
   split_ifs <;> simp_all
 
 private theorem toMatrix_Y_eq_onSite (j : ι) :
-    toMatrix (Y j) = Qubit.onSite j qubitY := by
+    toMatrix (Y j) = Qubit.onSite j Universality.pauliY := by
   ext t s
   rw [toMatrix_Y_apply, Qubit.onSite_apply]
-  simp only [Qubit.eq_add_single_iff j, qubitY, Matrix.of_apply]
+  simp only [Qubit.eq_add_single_iff j, Universality.pauliY, Matrix.of_apply]
   split_ifs <;> simp_all
 
 /-- The Hadamard gate conjugates the matrix of a Pauli operator `P` to the matrix of
@@ -352,7 +479,8 @@ theorem hadamard_mul_toMatrix (j : ι) (P : Pauli ι) :
       rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-        simp [Qubit.hadamard, qubitX, qubitZ, show (1 : F2).val = 1 from rfl,
+        simp [Qubit.hadamard, Universality.pauliX, Universality.pauliZ,
+          show (1 : F2).val = 1 from rfl,
           show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.hadamard_apply_of_eq_zero j (by simp [hij]) (by simp), hadamard,
         toMatrix_X_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
@@ -365,7 +493,8 @@ theorem hadamard_mul_toMatrix (j : ι) (P : Pauli ι) :
       rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-        simp [Qubit.hadamard, qubitX, qubitZ, show (1 : F2).val = 1 from rfl,
+        simp [Qubit.hadamard, Universality.pauliX, Universality.pauliZ,
+          show (1 : F2).val = 1 from rfl,
           show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.hadamard_apply_of_eq_zero j (by simp) (by simp [hij]), hadamard,
         toMatrix_Z_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
@@ -392,14 +521,16 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
       rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl
-      · simp [Qubit.rot, qubitX, qubitY, show (1 : F2) + 1 = 0 by decide]
-      · simp only [Qubit.rot, qubitX, qubitY, Matrix.diagonal_apply, Matrix.of_apply,
+      · simp [Qubit.rot, Universality.pauliX, Universality.pauliY, show (1 : F2) + 1 = 0 by decide]
+      · simp only [Qubit.rot, Universality.pauliX, Universality.pauliY, Matrix.diagonal_apply,
+          Matrix.of_apply,
           show (1 : F2) + 1 = 0 by decide, zero_add, show (0 : F2).val = 0 from rfl,
           show (1 : F2).val = 1 from rfl, pow_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num,
           neg_mul, one_mul, zero_ne_one, ↓reduceIte, mul_zero, add_zero, one_ne_zero]
         rw [mul_one, mul_neg_one, hnegI, ← Complex.exp_add]
         exact congrArg Complex.exp (by push_cast; ring)
-      · simp only [Qubit.rot, qubitX, qubitY, Matrix.diagonal_apply, Matrix.of_apply,
+      · simp only [Qubit.rot, Universality.pauliX, Universality.pauliY, Matrix.diagonal_apply,
+          Matrix.of_apply,
           show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, zero_add, pow_zero,
           pow_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num, mul_one, one_mul, neg_mul,
           one_ne_zero, ↓reduceIte, mul_zero, add_zero, zero_ne_one]
@@ -409,7 +540,7 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
               congrArg Complex.exp (by push_cast; ring)
           _ = Complex.I * Complex.exp (-(((Real.pi / 4 : ℝ) : ℂ) * Complex.I)) := by
                 rw [Complex.exp_add, ← hI]
-      · simp [Qubit.rot, qubitX, qubitY, show (1 : F2) + 1 = 0 by decide]
+      · simp [Qubit.rot, Universality.pauliX, Universality.pauliY, show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.phaseGate_apply_of_eq_zero j (by simp [hij]), rot,
         toMatrix_X_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
   · by_cases hij : i = j
@@ -417,7 +548,8 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
       rw [PauliAut.phaseGate_Z, rot, toMatrix_Z_eq_onSite,
         Qubit.onSite_mul, Qubit.onSite_mul]
       congr 1
-      rw [Qubit.rot, qubitZ, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
+      rw [Qubit.rot, Universality.pauliZ, Matrix.diagonal_mul_diagonal,
+          Matrix.diagonal_mul_diagonal]
       congr 1
       funext a
       exact mul_comm _ _
@@ -430,6 +562,12 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
 theorem cnot_mul_toMatrix (c t : ι) (h : c ≠ t) (P : Pauli ι) :
     cnot c t * toMatrix P = toMatrix (PauliAut.cnot c t h P) * cnot c t :=
   permMat_mul_toMatrix (cnotMap_invol h) _ (fun _ => rfl) (fun _ => rfl) P
+
+/-- The controlled-NOT gate on distinct qubits belongs to the Clifford group. -/
+theorem cnot_mem_clifford {c t : ι} (h : c ≠ t) :
+    (⟨cnot c t, cnot_mem_unitaryGroup h⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
+  (exists_conjAut_eq_of_forall_mul_eq (cnot_mem_unitaryGroup h) (PauliAut.cnot c t h)
+    (cnot_mul_toMatrix c t h)).1
 
 private theorem neg_one_pow_mul_val (u v : F2) :
     (-1 : ℂ) ^ (u.val * v.val) = phaseChar (F2.toPhase (u * v)) := by
@@ -593,6 +731,10 @@ theorem toMatrix_mul_toMatrix (g : CliffordGate ι) (P : Pauli ι) :
 
 end CliffordGate
 
+/-- The one-qubit Weyl matrix `X^x Z^z`, which sends `|s⟩` to `(-1)^{z s} |s + x⟩`. -/
+def xzMat (x z : F2) : Matrix F2 F2 ℂ :=
+  Matrix.of fun t s => if t = s + x then (-1) ^ (z * s).val else 0
+
 namespace CliffordCircuit
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -608,6 +750,13 @@ theorem toMatrix_mem_unitaryGroup (C : CliffordCircuit ι) :
   induction C with
   | nil => exact one_mem _
   | cons g C ih => exact mul_mem ih g.toMatrix_mem_unitaryGroup
+
+/-- The matrix of a concatenation of circuits: the second circuit acts last. -/
+theorem toMatrix_append (C C' : CliffordCircuit ι) :
+    toMatrix (C ++ C') = toMatrix C' * toMatrix C := by
+  induction C with
+  | nil => simp [toMatrix]
+  | cons g C ih => simp only [List.cons_append, toMatrix, ih, Matrix.mul_assoc]
 
 /-- The simulation of a circuit of Clifford gates on Pauli operators is correct: the matrix of
 the circuit conjugates the matrix of `P` to the matrix of `C.apply P` (Gottesman, Procedure 6.2,

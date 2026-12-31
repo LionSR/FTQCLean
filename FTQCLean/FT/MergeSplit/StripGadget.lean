@@ -108,22 +108,22 @@ section Products
 variable {κ l : Type} [Fintype κ]
 
 theorem mul_diagonal_sgn [Fintype l] [DecidableEq l] {n : Type} (V : Matrix n l ℂ) (f g : l → F2) :
-    V * diagonal (fun x => sgn (f x)) * diagonal (fun x => sgn (g x)) =
-      V * diagonal fun x => sgn (g x + f x) := by
+    V * diagonal (fun x => F2.sign ℂ (f x)) * diagonal (fun x => F2.sign ℂ (g x)) =
+      V * diagonal fun x => F2.sign ℂ (g x + f x) := by
   rw [Matrix.mul_assoc, diagonal_mul_diagonal]
   congr 2
   funext x
-  rw [sgn_add, mul_comm]
+  rw [F2.sign_add, mul_comm]
 
 /-- Products of operators that act as signs behind an encoder. -/
 theorem startOp_sum_mul [Fintype l] [DecidableEq l] {r : κ → Qubit m T → F2} {y : κ → l → F2}
     {V : Matrix (Qubit m T → F2) l ℂ}
-    (h : ∀ c, Pauli.toMatrix (startOp a (r c)) * V = V * diagonal fun x => sgn (y c x))
+    (h : ∀ c, Pauli.toMatrix (startOp a (r c)) * V = V * diagonal fun x => F2.sign ℂ (y c x))
     (v : κ → F2) : Pauli.toMatrix (startOp a (∑ c, v c • r c)) * V =
-      V * diagonal fun x => sgn (∑ c, v c * y c x) := by
+      V * diagonal fun x => F2.sign ℂ (∑ c, v c * y c x) := by
   classical
   suffices H : ∀ s : Finset κ, Pauli.toMatrix (startOp a (∑ c ∈ s, v c • r c)) * V =
-      V * diagonal fun x => sgn (∑ c ∈ s, v c * y c x) from H univ
+      V * diagonal fun x => F2.sign ℂ (∑ c ∈ s, v c * y c x) from H univ
   intro s
   induction s using Finset.induction_on with
   | empty => simp [startOp_zero]
@@ -140,29 +140,30 @@ theorem startOp_sum_mul [Fintype l] [DecidableEq l] {r : κ → Qubit m T → F2
 theorem startOp_sum_move {r r' : κ → Qubit m T → F2} {e : κ → F2}
     {K : Matrix (Qubit m T → F2) (Qubit m T → F2) ℂ}
     (h : ∀ c, Pauli.toMatrix (startOp a (r c)) * K =
-      sgn (e c) • (K * Pauli.toMatrix (startOp a (r' c)))) (v : κ → F2) :
+      F2.sign ℂ (e c) • (K * Pauli.toMatrix (startOp a (r' c)))) (v : κ → F2) :
     Pauli.toMatrix (startOp a (∑ c, v c • r c)) * K =
-      sgn (v ⬝ᵥ e) • (K * Pauli.toMatrix (startOp a (∑ c, v c • r' c))) := by
+      F2.sign ℂ (v ⬝ᵥ e) • (K * Pauli.toMatrix (startOp a (∑ c, v c • r' c))) := by
   classical
   suffices H : ∀ s : Finset κ, Pauli.toMatrix (startOp a (∑ c ∈ s, v c • r c)) * K =
-      sgn (∑ c ∈ s, v c * e c) • (K * Pauli.toMatrix (startOp a (∑ c ∈ s, v c • r' c))) from H univ
+      F2.sign ℂ (∑ c ∈ s, v c * e c) • (K * Pauli.toMatrix (startOp a (∑ c ∈ s,
+        v c • r' c))) from H univ
   intro s
   induction s using Finset.induction_on with
   | empty => simp [startOp_zero]
   | insert c s hc ih =>
     rw [sum_insert hc, sum_insert hc, sum_insert hc, startOp_add, startOp_add, map_mul, map_mul,
-      Matrix.mul_assoc, ih, sgn_add, Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+      Matrix.mul_assoc, ih, F2.sign_add, Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
     rcases F2.eq_zero_or_eq_one (v c) with h0 | h0
-    · simp only [h0, zero_smul, zero_mul, sgn_zero, one_mul, startOp_zero, map_one,
+    · simp only [h0, zero_smul, zero_mul, F2.sign_zero, one_mul, startOp_zero, map_one,
         Matrix.mul_one]
     · simp only [h0, one_smul, one_mul]
-      rw [h, Matrix.smul_mul, smul_smul, mul_comm (sgn _) (sgn _)]
+      rw [h, Matrix.smul_mul, smul_smul, mul_comm (F2.sign ℂ _) (F2.sign ℂ _)]
 
 /-- Products of operators that have definite values behind a matrix. -/
 theorem startOp_sum_value {r : κ → Qubit m T → F2} {e : κ → F2}
     {K : Matrix (Qubit m T → F2) (Qubit m T → F2) ℂ}
-    (h : ∀ c, K * Pauli.toMatrix (startOp a (r c)) = sgn (e c) • K) (v : κ → F2) :
-    K * Pauli.toMatrix (startOp a (∑ c, v c • r c)) = sgn (v ⬝ᵥ e) • K := by
+    (h : ∀ c, K * Pauli.toMatrix (startOp a (r c)) = F2.sign ℂ (e c) • K) (v : κ → F2) :
+    K * Pauli.toMatrix (startOp a (∑ c, v c • r c)) = F2.sign ℂ (v ⬝ᵥ e) • K := by
   have h1 := startOp_sum_move (a := a) (r := fun _ : κ => (0 : Qubit m T → F2)) (r' := r) (e := e)
     (K := K) (fun c => by
       rw [startOp_zero, map_one, Matrix.one_mul]
@@ -202,7 +203,7 @@ structure IsStripEncoder (b : CheckBasis) (m T : ℕ) (W : Windows)
   isometry : Vᴴ * V = 1
   /-- The logical operator of a patch in the measured basis acts as `Z`. -/
   z : ∀ q, Pauli.toMatrix (startOp b.other (patchParity q)) * V =
-    V * diagonal fun x => sgn (x q)
+    V * diagonal fun x => F2.sign ℂ (x q)
   /-- The row of the whole strip in the preserved basis acts as the product of all `X`. -/
   x : Pauli.toMatrix (startOp b obsParity) * V = V * shift 1
   /-- The encoded states are inputs of the circuit. -/
@@ -341,7 +342,7 @@ only on the faults. -/
 theorem side_move (hW : W.Valid T) (q : Patch m W) (E : Finset (seamCircuit b m T W).Mech)
     (p : (seamCircuit b m T W).Branch E) :
     Pauli.toMatrix (startOp b.other (patchParity q)) * (seamCircuit b m T W).noisyKraus E p =
-      sgn (((stripProblem b.other b m T W (stripSets m W)).L *ᵥ F2.indicator E) (.inr q)) •
+      F2.sign ℂ (((stripProblem b.other b m T W (stripSets m W)).L *ᵥ F2.indicator E) (.inr q)) •
         ((seamCircuit b m T W).noisyKraus E p *
           Pauli.toMatrix (startOp b.other (patchParity q))) := by
   have hab : b.other ≠ b := by cases b <;> decide
@@ -352,7 +353,7 @@ theorem side_move (hW : W.Valid T) (q : Patch m W) (E : Finset (seamCircuit b m 
     split_ifs <;> first | rfl | (exfalso; omega)
   rw [stripEndOp_column hW (vertexFun_side q.val), stripMask_column hW (vertexFun_side q.val),
     stripStart_column hW (vertexFun_side q.val), hF, zero_dotProduct, zero_add] at h
-  exact h.trans (congrArg (fun x => sgn x • _)
+  exact h.trans (congrArg (fun x => F2.sign ℂ x • _)
     (sum_endSum (stripProblem b.other b m T W (stripSets m W)).L (.inr q) (fun μ => rfl) E))
 
 /-- **The preserved operator moves through the noisy circuit** with a sign that depends only on the
@@ -360,7 +361,7 @@ faults. -/
 theorem preserved_move (hW : W.Valid T) (E : Finset (seamCircuit b m T W).Mech)
     (p : (seamCircuit b m T W).Branch E) :
     Pauli.toMatrix (startOp b obsParity) * (seamCircuit b m T W).noisyKraus E p =
-      sgn (((seamProblem b m T W).L *ᵥ F2.indicator E) 0) •
+      F2.sign ℂ (((seamProblem b m T W).L *ᵥ F2.indicator E) 0) •
         ((seamCircuit b m T W).noisyKraus E p * Pauli.toMatrix (startOp b obsParity)) := by
   have h := strip_heisenberg hW (isSeamFun_preserved (b := b) (m := m) (T := T) (W := W)
     (f := vertexFun boundaryA) (c := vertexFun boundaryA (0, 0, 0))
@@ -373,7 +374,7 @@ theorem preserved_move (hW : W.Valid T) (E : Finset (seamCircuit b m T W).Mech)
     | _ => rfl
   rw [stripEndOp_column hW vertexFun_boundaryA, stripMask_column hW vertexFun_boundaryA,
     stripStart_column hW vertexFun_boundaryA, hF, zero_dotProduct, zero_add] at h
-  exact h.trans (congrArg (fun x => sgn x • _)
+  exact h.trans (congrArg (fun x => F2.sign ℂ x • _)
     (sum_endSum (seamProblem b m T W).L 0 (fun μ => rfl) E))
 
 /-- **The operator of an outcome has a definite value in every branch.** -/
@@ -381,14 +382,14 @@ theorem past_value (hW : W.Valid T) (c : Seam m W) (E : Finset (seamCircuit b m 
     (p : (seamCircuit b m T W).Branch E) :
     (seamCircuit b m T W).noisyKraus E p * Pauli.toMatrix (startOp b.other
         (stripStart b W b.other (vertexFun (pastSet m W c.val)))) =
-      sgn (stripMask b m T W b.other (vertexFun (pastSet m W c.val)) ⬝ᵥ
+      F2.sign ℂ (stripMask b m T W b.other (vertexFun (pastSet m W c.val)) ⬝ᵥ
         (seamCircuit b m T W).outcomes E p +
           ((stripProblem b.other b m T W (stripSets m W)).L *ᵥ F2.indicator E) (.inl c)) •
         (seamCircuit b m T W).noisyKraus E p := by
   have hab : b.other ≠ b := by cases b <;> decide
   have h := strip_heisenberg hW ((isStripFun_past hW c.property c.val.isLt).isSeamFun hab) E p
   rw [stripEndOp_past hW c.property, map_one, Matrix.one_mul] at h
-  exact eq_sgn_smul (h.trans (congrArg (fun x => sgn (_ + x) • _)
+  exact eq_sgn_smul (h.trans (congrArg (fun x => F2.sign ℂ (_ + x) • _)
     (sum_endSum (stripProblem b.other b m T W (stripSets m W)).L (.inl c) (fun μ => rfl) E)))
 
 /-- A check that fixes the encoded states has a definite value in every branch. -/
@@ -396,7 +397,7 @@ theorem strip_eigen (hW : W.Valid T) {f : ℤ × ℤ × ℤ → F2} (hf : IsSeam
     (hV : ∀ φ, Fixes a (V *ᵥ φ) (stripStart b W a f))
     (E : Finset (seamCircuit b m T W).Mech) (p : (seamCircuit b m T W).Branch E) :
     Pauli.toMatrix (stripEndOp b m T W a f) * ((seamCircuit b m T W).noisyKraus E p * V) =
-      sgn (stripMask b m T W a f ⬝ᵥ (seamCircuit b m T W).outcomes E p +
+      F2.sign ℂ (stripMask b m T W a f ⬝ᵥ (seamCircuit b m T W).outcomes E p +
         ∑ μ ∈ E, (seamLab b m T W a μ).elim 0 (endSum f)) •
           ((seamCircuit b m T W).noisyKraus E p * V) := by
   have h : Pauli.toMatrix (startOp a (stripStart b W a f)) * V = V :=
@@ -410,18 +411,19 @@ theorem strip_chk (hW : W.Valid T) (hV : IsStripEncoder b m T W V)
     (E : Finset (seamCircuit b m T W).Mech) (p : (seamCircuit b m T W).Branch E)
     (d : StripDet m T W ⊕ Det m T) :
     Pauli.toMatrix ((stripGadget dec dec').chk d) * ((seamCircuit b m T W).noisyKraus E p * V) =
-      sgn ((stripGadget dec dec').par d ⬝ᵥ (seamCircuit b m T W).outcomes E p +
+      F2.sign ℂ ((stripGadget dec dec').par d ⬝ᵥ (seamCircuit b m T W).outcomes E p +
         Sum.elim ((stripProblem b.other b m T W (stripSets m W)).H *ᵥ F2.indicator E)
           ((seamProblem b m T W).H *ᵥ F2.indicator E) d) •
         ((seamCircuit b m T W).noisyKraus E p * V) := by
   have hab : b.other ≠ b := by cases b <;> decide
   rcases d with d | d
   · exact (strip_eigen hW ((isStripFun_det hW d).isSeamFun hab)
-      (fun φ => (hV.input φ).fixes_det hW d) E p).trans (congrArg (fun x => sgn (_ + x) • _)
+      (fun φ => (hV.input φ).fixes_det hW d) E p).trans (congrArg (fun x => F2.sign ℂ (_ + x) • _)
         (sum_endSum (stripProblem b.other b m T W (stripSets m W)).H d (fun μ => rfl) E))
   · have hside := vertexFun_det_side d
     exact (strip_eigen hW (isSeamFun_preserved hside.1 hside.2)
-      (fun φ => (hV.input φ).fixes_preserved d) E p).trans (congrArg (fun x => sgn (_ + x) • _)
+      (fun φ => (hV.input φ).fixes_preserved d) E p).trans (congrArg (fun x => F2.sign ℂ (_ + x) •
+        _)
         (sum_endSum (seamProblem b m T W).H d (fun μ => rfl) E))
 
 /-- The flips by the faults, before the correction. -/
@@ -435,14 +437,14 @@ noncomputable def faultFlips (b : CheckBasis) (m T : ℕ) (W : Windows)
 theorem logicalZ_move (hW : W.Valid T) (E : Finset (seamCircuit b m T W).Mech)
     (p : (seamCircuit b m T W).Branch E) (u : Patch m W → F2) :
     logicalZ b m T W u * (seamCircuit b m T W).noisyKraus E p =
-      sgn (u ⬝ᵥ (faultFlips b m T W E).2.1) •
+      F2.sign ℂ (u ⬝ᵥ (faultFlips b m T W E).2.1) •
         ((seamCircuit b m T W).noisyKraus E p * logicalZ b m T W u) :=
   startOp_sum_move (fun q => side_move hW q E p) u
 
 theorem logicalX_move (hW : W.Valid T) (E : Finset (seamCircuit b m T W).Mech)
     (p : (seamCircuit b m T W).Branch E) (w : Patch m W → F2) :
     logicalX b m T W w * (seamCircuit b m T W).noisyKraus E p =
-      sgn ((faultFlips b m T W E).2.2 ⬝ᵥ w) •
+      F2.sign ℂ ((faultFlips b m T W E).2.2 ⬝ᵥ w) •
         ((seamCircuit b m T W).noisyKraus E p * logicalX b m T W w) := by
   have h : (faultFlips b m T W E).2.2 ⬝ᵥ w =
       w (lastPatch m W) * ((seamProblem b m T W).L *ᵥ F2.indicator E) 0 :=
@@ -450,7 +452,8 @@ theorem logicalX_move (hW : W.Valid T) (E : Finset (seamCircuit b m T W).Mech)
   rw [h]
   unfold logicalX
   rcases F2.eq_zero_or_eq_one (w (lastPatch m W)) with h0 | h0
-  · rw [h0, zero_smul, startOp_zero, map_one, Matrix.one_mul, Matrix.mul_one, zero_mul, sgn_zero,
+  · rw [h0, zero_smul, startOp_zero, map_one, Matrix.one_mul, Matrix.mul_one, zero_mul,
+      F2.sign_zero,
       one_smul]
   · rw [h0, one_smul, one_mul]
     exact preserved_move hW E p
@@ -458,7 +461,7 @@ theorem logicalX_move (hW : W.Valid T) (E : Finset (seamCircuit b m T W).Mech)
 theorem measuredOp_value (hW : W.Valid T) (E : Finset (seamCircuit b m T W).Mech)
     (p : (seamCircuit b m T W).Branch E) (v : Seam m W → F2) :
     (seamCircuit b m T W).noisyKraus E p * measuredOp b m T W v =
-      sgn (v ⬝ᵥ ((stripGadget dec dec').outcome E p + (faultFlips b m T W E).1)) •
+      F2.sign ℂ (v ⬝ᵥ ((stripGadget dec dec').outcome E p + (faultFlips b m T W E).1)) •
         (seamCircuit b m T W).noisyKraus E p := by
   have h := startOp_sum_value (a := b.other) (K := (seamCircuit b m T W).noisyKraus E p)
     (fun c => past_value hW c E p) v

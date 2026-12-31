@@ -187,19 +187,20 @@ theorem hasCrt_unit {U : Matrix (Q → F2) (Q → F2) ℂ} (hU : U * Uᴴ = 1) :
 
 /-- The two projections of a measurement of an involution are orthogonal projections. -/
 theorem prj_mul_prj_eq_ite {G : Matrix (Q → F2) (Q → F2) ℂ} (hG : G * G = 1) (b c : Bool) :
-    prj G (bf c) * prj G (bf b) = if b = c then prj G (bf c) else 0 := by
+    prj G (F2.ofBool c) * prj G (F2.ofBool b) = if b = c then prj G (F2.ofBool c) else 0 := by
   split_ifs with h
   · rw [h, prj_mul_prj_self hG]
-  · have e : bf c = bf b + 1 := by
+  · have e : F2.ofBool c = F2.ofBool b + 1 := by
       cases b <;> cases c <;> first | exact absurd rfl h | decide
     rw [e, prj_mul_prj_add_one hG]
 
 /-- A measurement of a Hermitian involution `γ` creates `γ` with the sign of its cell. -/
 theorem hasCrt_prj {γ : Pauli Q} (hG : Pauli.toMatrix γ * Pauli.toMatrix γ = 1)
     (hGh : (Pauli.toMatrix γ)ᴴ = Pauli.toMatrix γ) :
-    HasCrt fun b => prj (Pauli.toMatrix γ) (bf b) := by
-  refine ⟨fun b => sg (bf b), γ, fun b => by simp [sg_mul_self], fun b => ?_, fun b c => ?_⟩
-  · rw [map_one, Matrix.mul_one, QCoh.bool_add_false, mul_prj_self hG, smul_smul, sg_mul_self,
+    HasCrt fun b => prj (Pauli.toMatrix γ) (F2.ofBool b) := by
+  refine ⟨fun b => F2.sign ℂ (F2.ofBool b), γ, fun b => by simp [F2.sign_mul_self], fun b => ?_,
+    fun b c => ?_⟩
+  · rw [map_one, Matrix.mul_one, Bool.add_false, mul_prj_self hG, smul_smul, F2.sign_mul_self,
       one_smul]
   · rw [prj_conjTranspose hGh, prj_mul_prj_eq_ite hG]
     rfl
@@ -211,7 +212,7 @@ theorem hasCrt_pkr {F : Matrix (Q → F2) (Q → F2) ℂ} {γ : Pauli Q} (hF : F
     (hFG : F * Pauli.toMatrix γ = -(Pauli.toMatrix γ * F)) :
     HasCrt (pkr F (Pauli.toMatrix γ)) := by
   refine ⟨fun _ => 1, γ, fun b => by simp, fun b => ?_, fun b c => ?_⟩
-  · rw [map_one, Matrix.mul_one, QCoh.bool_add_false, one_smul, meas_mul_pkr hG hFG]
+  · rw [map_one, Matrix.mul_one, Bool.add_false, one_smul, meas_mul_pkr hG hFG]
   · have hm : ∀ a : Bool, (mpow F a)ᴴ = mpow F a := fun a => by
       cases a <;> simp [mpow, hFh]
     rw [pkr, pkr, conjTranspose_mul, hm, prj_conjTranspose hGh, Matrix.mul_assoc,
@@ -221,7 +222,7 @@ theorem hasCrt_pkr {F : Matrix (Q → F2) (Q → F2) ℂ} {γ : Pauli Q} (hF : F
       rw [one_smul]
       cases b
       · simp [mpow, prj]
-      · simp only [mpow, ite_true, bf_true]
+      · simp only [mpow, ite_true, F2.ofBool_true]
         rw [prj_mul_anti hFG, ← Matrix.mul_assoc, hF, Matrix.one_mul]
         simp [prj, show (1 : F2) + 1 = 0 from rfl]
     · simp
@@ -264,13 +265,13 @@ theorem hasCrt_skraus (β h p d : Bool) (op : Op Q) : HasCrt fun b => skraus β 
       exact hasCrt_unit (hU (Clifford.cnot_mem_unitaryGroup (Ne.symm hac)))
   | meas q =>
     cases β
-    · have e : (fun b => skraus false h p d (.meas q) 0 b) = fun b => prj (zq q) (bf b) := by
+    · have e : (fun b => skraus false h p d (.meas q) 0 b) = fun b => prj (zq q) (F2.ofBool b) := by
         funext b
         rw [← measProj_Z_eq_prj]
         simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero, baseH, baseKraus]
       rw [e]
       exact hasCrt_prj (γ := Pauli.Z q) (pmatZ_mul_self q) (pmat_single_conjTranspose' q)
-    · have e : (fun b => skraus true h p d (.meas q) 0 b) = fun b => prj (xq q) (bf b) := by
+    · have e : (fun b => skraus true h p d (.meas q) 0 b) = fun b => prj (xq q) (F2.ofBool b) := by
         funext b
         rw [← measProj_X_eq_prj]
         simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero, baseH, baseKraus]
@@ -311,16 +312,17 @@ theorem exists_push {K : Bool → Matrix (Q → F2) (Q → F2) ℂ} (hK : CanPus
       (π.x = 0 → π.z = 0 → π'.x = 0 ∧ π'.z = 0) := by
   by_cases h : π.x = 0 ∧ π.z = 0
   · refine ⟨false, fun _ => 1, π, fun _ => by simp, fun b => ?_, fun _ _ => h⟩
-    rw [toMatrix_eq_pmat, h.1, h.2, pmat_zero_zero, QCoh.bool_add_false, one_smul,
+    rw [toMatrix_eq_pmat, h.1, h.2, pmat_zero_zero, Bool.add_false, one_smul,
       Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul]
   · obtain ⟨a, ν, π', hν, hK'⟩ := hK π
     exact ⟨a, ν, π', hν, hK', fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
 
 /-- **Twirling a Pauli operator by `X^u Z^w`**: `(X^u Z^w)ᴴ π X^u Z^w = (-1)^{w · x + z · u} π`. -/
 theorem conj_pmat_toMatrix (u w : Q → F2) (π : Pauli Q) :
-    (pmat u w)ᴴ * Pauli.toMatrix π * pmat u w = sg (w ⬝ᵥ π.x + π.z ⬝ᵥ u) • Pauli.toMatrix π := by
+    (pmat u w)ᴴ * Pauli.toMatrix π * pmat u w = F2.sign ℂ (w ⬝ᵥ π.x + π.z ⬝ᵥ u) • Pauli.toMatrix π
+      := by
   have h := pmat_conj u w π.x π.z 0
-  rw [sg_zero, one_smul, zero_add] at h
+  rw [F2.sign_zero, one_smul, zero_add] at h
   rw [toMatrix_eq_pmat, Matrix.mul_smul, Matrix.smul_mul, h, smul_comm]
 
 /-- Triviality of a Pauli operator on a finite set of qubits is decidable. -/
@@ -330,11 +332,11 @@ instance decPTriv (π : Pauli Q) (S : Finset Q) : Decidable (PTriv π S) :=
 /-- **The Pauli twirl on `S`**: the signs of the conjugations by the Pauli operators supported in
 `S` sum to `|supF S|²` if the operator is trivial on `S`, and to `0` otherwise. -/
 theorem sum_supF_sg_conj (S : Finset Q) (π : Pauli Q) :
-    ∑ u ∈ supF S, ∑ w ∈ supF S, sg (w ⬝ᵥ π.x + π.z ⬝ᵥ u) =
+    ∑ u ∈ supF S, ∑ w ∈ supF S, F2.sign ℂ (w ⬝ᵥ π.x + π.z ⬝ᵥ u) =
       if PTriv π S then (#(supF S) : ℂ) ^ 2 else 0 := by
-  simp only [sg_add, dotProduct_comm π.z]
-  have e : ∑ u ∈ supF S, ∑ w ∈ supF S, sg (w ⬝ᵥ π.x) * sg (u ⬝ᵥ π.z) =
-      (∑ u ∈ supF S, sg (u ⬝ᵥ π.z)) * ∑ w ∈ supF S, sg (w ⬝ᵥ π.x) := by
+  simp only [F2.sign_add, dotProduct_comm π.z]
+  have e : ∑ u ∈ supF S, ∑ w ∈ supF S, F2.sign ℂ (w ⬝ᵥ π.x) * F2.sign ℂ (u ⬝ᵥ π.z) =
+      (∑ u ∈ supF S, F2.sign ℂ (u ⬝ᵥ π.z)) * ∑ w ∈ supF S, F2.sign ℂ (w ⬝ᵥ π.x) := by
     rw [sum_mul_sum]
     exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => mul_comm _ _
   have hP : PTriv π S ↔ (∀ q ∈ S, π.x q = 0) ∧ ∀ q ∈ S, π.z q = 0 :=
@@ -520,13 +522,13 @@ def zF (v : Q → F2) : PFrame L Q :=
 omit [DecidableEq L] in
 /-- The frame `Z^v` multiplies the configuration with qubits `y` by `(-1)^{v · y}`. -/
 theorem zF_act (v : Q → F2) (ξ : Cfg L Q → ℂ) (p : Cfg L Q) :
-    (zF v : PFrame L Q).act ξ p = sg (v ⬝ᵥ p.2) * ξ p := by
+    (zF v : PFrame L Q).act ξ p = F2.sign ℂ (v ⬝ᵥ p.2) * ξ p := by
   have e : Pauli.toMatrix (⟨0, v, 0⟩ : Pauli Q) = pmat 0 v := rfl
   simp [act, zF, ph, e, mulVec, dotProduct, pmat_apply]
 
 /-- **The character sum over all vectors of bits.** -/
 theorem sum_sg_dotProduct (y : Q → F2) :
-    ∑ v : Q → F2, sg (v ⬝ᵥ y) = if y = 0 then (Fintype.card (Q → F2) : ℂ) else 0 := by
+    ∑ v : Q → F2, F2.sign ℂ (v ⬝ᵥ y) = if y = 0 then (Fintype.card (Q → F2) : ℂ) else 0 := by
   have hs : supF (univ : Finset Q) = univ :=
     eq_univ_of_forall fun a => mem_supF.mpr fun q hq => absurd (mem_univ q) hq
   have h := sum_supF_sg (univ : Finset Q) y
@@ -661,7 +663,7 @@ theorem stabAvg_snoc_ideal (D : STower.Circuit Out) (A : Finset D.L)
     · refine ⟨false, fun _ => 1, 1, ⟨rfl, rfl⟩, fun _ => by simp, fun b => ?_, rfl⟩
       change idealK D x b * Pauli.toMatrix (1 : Pauli D.Q) =
         (1 : ℂ) • (Pauli.toMatrix (1 : Pauli D.Q) * idealK D x (b + false))
-      rw [map_one, Matrix.mul_one, Matrix.one_mul, one_smul, QCoh.bool_add_false]
+      rw [map_one, Matrix.mul_one, Matrix.one_mul, one_smul, Bool.add_false]
     · exact ⟨false, μ, γ, ⟨rfl, rfl⟩, hμ, hKγ, rfl⟩
   have hWstep : ∀ j, FStep x.1 (idealK D x) (V j.1) (W j) := fun j => by
     have h := fstep_comp ⟨a j.1, ν j.1, π' j.1, hcl j.1 x.1 hxP, hν j.1, hK j.1, rfl⟩

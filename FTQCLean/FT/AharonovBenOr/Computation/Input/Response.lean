@@ -36,8 +36,6 @@ variable {P : Book G S m} {c : Code Q S} {v : Script H S S}
 
 section
 
-local instance emptyLoaderPanel : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
-
 def accepted (c : Code Q S) (k : ℕ) (x : Wire A Q) (β : A → Bool) :
     Space (words S Q) A start :=
   (cut c k).through (Clean start) β (basis x β)
@@ -224,8 +222,6 @@ end
 
 section
 
-local instance emptyLoaderEffect : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
-
 open SupportedChannel
 
 variable [Nonempty Q] [Nonempty S] [Nonempty A] {u : Net G J A B} {a : J → Labels m r}
@@ -258,8 +254,6 @@ end
 -/
 
 section
-
-local instance emptyLoaderVisible : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
 
 open SupportedChannel
 
@@ -391,8 +385,6 @@ open Entrance
 
 variable {P : Book G S m} {c : Code Q S} {v : Script H S S}
     {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
-
-local instance emptyLoaderProbability : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
 
 open SupportedChannel
 

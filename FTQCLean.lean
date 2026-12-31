@@ -6437,6 +6437,7 @@ import FTQCLean.ForMathlib.Combinatorics.ColexClique
 import FTQCLean.ForMathlib.Combinatorics.PairCover
 import FTQCLean.ForMathlib.Combinatorics.SeparatedMoments
 import FTQCLean.ForMathlib.Combinatorics.SkolemPairs
+import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Pauli.QuditFull
 import FTQCLean.Quantum.Code.LocalIndistinguishability

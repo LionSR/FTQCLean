@@ -50,13 +50,6 @@ theorem toMatrix_eq_phaseChar_smul {π ρ : Pauli Q} (hx : π.x = ρ.x) (hz : π
   conv_lhs => rw [e]
   rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Pauli.phaseChar_apply]
 
-/-- A Pauli matrix times a nonzero matrix is nonzero. -/
-private theorem toMatrix_mul_ne_zero (π : Pauli Q) {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : M ≠ 0) :
-    Pauli.toMatrix π * M ≠ 0 := fun h => hM <| by
-  have e := congrArg (Pauli.toMatrix π⁻¹ * ·) h
-  simpa only [← Matrix.mul_assoc, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mul,
-    Matrix.mul_zero] using e
-
 /-- **The phase of a frame step against the exact step**: if a location pushes `π` to `π'` with
 the phase `ν` and `ρ` to `ρ'` with the phase `s`, the bits of `π` and `ρ`, and of `π'` and `ρ'`,
 being equal, then `ν = i^(k_π - k_ρ - (k_π' - k_ρ')) s` at every outcome whose operator after is
@@ -69,7 +62,7 @@ theorem eq_phaseChar_mul_of_push {K : Bool → Matrix (Q → F2) (Q → F2) ℂ}
     ν = Pauli.phaseChar (π.phase - ρ.phase - (π'.phase - ρ'.phase)) * s := by
   rw [toMatrix_eq_phaseChar_smul hx hz, Matrix.mul_smul, hW, toMatrix_eq_phaseChar_smul hx' hz',
     Matrix.smul_mul, smul_smul, smul_smul] at hU
-  have e := smul_left_injective ℂ (toMatrix_mul_ne_zero ρ' hK) hU
+  have e := smul_left_injective ℂ (Pauli.toMatrix_mul_ne_zero ρ' hK) hU
   have hm : Pauli.phaseChar (π'.phase - ρ'.phase) ≠ 0 := fun h0 => by
     have := AddChar.map_add_eq_mul Pauli.phaseChar (π'.phase - ρ'.phase) (-(π'.phase - ρ'.phase))
     rw [add_neg_cancel, AddChar.map_zero_eq_one, h0, zero_mul] at this
@@ -92,7 +85,7 @@ theorem skraus_ne_zero_of_false_or_isPM (β h p d : Bool) (op : Op Q) {c : Bool}
   | prep q =>
     rw [show skraus β h p d (.prep q) 0 c = pkrS (!β) q c from
       congrFun (skraus_prep β h p d q) c, pkrS_eq]
-    exact toMatrix_mul_ne_zero _ (prj_ne_zero (sq_symp _ q) _)
+    exact Pauli.toMatrix_mul_ne_zero _ (prj_ne_zero (sq_symp _ q) _)
   | meas q =>
     rw [show skraus β h p d (.meas q) 0 c = _ from congrFun (skraus_meas β h p d q) c]
     exact prj_ne_zero (sq_symp _ q) _
@@ -161,7 +154,8 @@ theorem exists_xStep_of_fstep {β h p d : Bool} {op : Op Q} {π ρ π' : Pauli Q
     ∃ γ, a = (xStep β h p d γ op ρ).2.1 ∧ π'.x = (xStep β h p d γ op ρ).1.x ∧
       π'.z = (xStep β h p d γ op ρ).1.z ∧ ∀ b, (b = false ∨ isPM op = true) →
         ν b = Pauli.phaseChar (π.phase - ρ.phase - (π'.phase - (xStep β h p d γ op ρ).1.phase)) *
-          sg (bf ((xStep β h p d γ op ρ).2.2.1 && (b + (xStep β h p d γ op ρ).2.2.2))) := by
+          F2.sign ℂ (F2.ofBool ((xStep β h p d γ op ρ).2.2.1 && (b + (xStep β h p d γ op ρ).2.2.2)))
+            := by
   have hs' := hs
   rw [hx, hz] at hs'
   obtain ⟨γ, ha, hx', hz'⟩ := exists_xStep_of_sstep d hs'
@@ -260,7 +254,7 @@ def NInv (D : STower.Circuit Out) (P : List (D.L × Op D.Q)) (U : PFrame D.L D.Q
     (W : XFr D.L D.Q) (c : D.L → ℂ) : Prop :=
   U.flip = W.c ∧ U.pauli.x = W.π.x ∧ U.pauli.z = W.π.z ∧ (∀ l ∈ P.map Prod.fst, W.a l = false) ∧
     (∀ l b, (b = false ∨ (l ∉ P.map Prod.fst ∧ PMCell D l)) →
-      U.cph l b = c l * sg (bf (W.a l && (b + W.k l)))) ∧
+      U.cph l b = c l * F2.sign ℂ (F2.ofBool (W.a l && (b + W.k l)))) ∧
     (∏ l, c l) * Pauli.phaseChar U.pauli.phase = Pauli.phaseChar W.π.phase
 
 /-- **The invariant through one location**: a step of a chain avoiding `A` is an exact step for
@@ -284,7 +278,7 @@ theorem nInv_step (D : STower.Circuit Out) (A : Finset D.L) {x : D.L × Op D.Q}
     rw [hcl.2, hal] at e
     simpa using e.symm
   have hold : ∀ l b, l ≠ x.1 → (b = false ∨ (l ∉ P.map Prod.fst ∧ PMCell D l)) →
-      U.cph l b = c l * sg (bf (W.a l && (b + W.k l))) := fun l b hl hb => by
+      U.cph l b = c l * F2.sign ℂ (F2.ofBool (W.a l && (b + W.k l))) := fun l b hl hb => by
     refine hcph l b (hb.imp id fun h => ⟨?_, h.2⟩)
     rw [List.map_cons, List.mem_cons, not_or]
     exact ⟨hl, h.1⟩

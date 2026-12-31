@@ -125,7 +125,7 @@ theorem projOn_mul_apply (D : Finset W) (s : Lab D) (B : Matrix (W → F2) (W �
 theorem on1_mul_apply (q : W) (e : Matrix F2 F2 ℂ) (B : Matrix (W → F2) (W → F2) ℂ)
     (σ τ : W → F2) :
     (on1 q e * B) σ τ = ∑ t, e (σ q) t * B (Function.update σ q t) τ := by
-  have h := sum_agreeOff_one q σ fun ρ => e (σ q) (ρ q) * B ρ τ
+  have h := F2.sum_ite_agree q σ fun ρ => e (σ q) (ρ q) * B ρ τ
   simp only [Function.update_self] at h
   rw [Matrix.mul_apply, ← h]
   refine Finset.sum_congr rfl fun ρ _ => ?_
@@ -228,7 +228,8 @@ theorem cpauli_op_mul_apply (S : Finset W) (q : W) (b : Lab S → F2)
   rw [Matrix.mul_assoc, ctl1_mul_apply (fun s x y hxy => by simp [pauli1, hxy]),
     projOn_mul_apply]
   congr 1
-  rcases f2_cases (b (labOf S σ)) with h | h <;> rcases f2_cases (σ q) with h' | h' <;>
+  rcases F2.eq_zero_or_eq_one (b (labOf S σ)) with h | h <;>
+    rcases F2.eq_zero_or_eq_one (σ q) with h' | h' <;>
     simp [pauli1, h, h', PauliFrame.ECCircuit.sgn_one]
 
 /-- A row of the Kraus operator of the phase gate times `B`. -/
@@ -335,7 +336,7 @@ theorem isSupportedOn_of_mem_listProds {L : List (WLoc W)} {T : Finset W}
     (hL : ∀ k ∈ L, k.supp ⊆ T) {P : Matrix (W → F2) (W → F2) ℂ} (hP : P ∈ listProds L ∅) :
     Matrix.IsSupportedOn (X := fun _ : W => F2) P T := by
   obtain ⟨Y, hY, rfl⟩ := hP
-  refine MFSteane.isSupportedOn_prodUpTo fun t ht => ?_
+  refine SteaneCh.isSupportedOn_prodUpTo fun t ht => ?_
   obtain ⟨a, ha⟩ : Y t ∈ Set.range (L.getD t (WLoc.idle ∅)).fam.op := by
     simpa [locSet] using hY t ht
   rw [← ha]
@@ -517,7 +518,7 @@ theorem sum_ite_rmH (u : Fin 4 → F2) (i : Fin 15) :
       ((#(univ.filter fun k => (decide (u k = 1) && rmH i k) = true) : ℕ) : F2) := by
   rw [Finset.natCast_card_filter]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rcases f2_cases (u k) with h | h <;> cases rmH i k <;> simp [h]
+  rcases F2.eq_zero_or_eq_one (u k) with h | h <;> cases rmH i k <;> simp [h]
 
 /-- A letter of a code word in terms of Booleans. -/
 theorem rmWord_eq_one_iff (u₀ : F2) (u : Fin 4 → F2) (i : Fin 15) :
@@ -527,7 +528,7 @@ theorem rmWord_eq_one_iff (u₀ : F2) (u : Fin 4 → F2) (i : Fin 15) :
   generalize #(univ.filter fun k => (decide (u k = 1) && rmH i k) = true) = n
   rw [← ZMod.natCast_mod n 2]
   rcases Nat.mod_two_eq_zero_or_one n with h | h <;> rw [h] <;>
-    rcases f2_cases u₀ with rfl | rfl <;> decide
+    rcases F2.eq_zero_or_eq_one u₀ with rfl | rfl <;> decide
 
 /-- **The weights of the code words modulo `8`**, in bits: `7` if the all-ones word occurs and `0`
 otherwise. -/
@@ -536,7 +537,7 @@ theorem card_rmWord_mod' (u₀ : F2) (u : Fin 4 → F2) :
   have h := card_rmWord_mod (decide (u₀ = 1)) (fun k => decide (u k = 1))
   simp only [← rmWord_eq_one_iff] at h
   rw [h]
-  rcases f2_cases u₀ with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one u₀ with rfl | rfl <;> simp
 
 /-- **The diagonal entries of `Z^e T`.** -/
 noncomputable def tz (e x : F2) : ℂ :=
@@ -559,7 +560,7 @@ theorem tM_eq_diagonal : tM = diagonal (tz 0) := by
 /-- `Z T` is the diagonal matrix of the entries of `Z¹ T`. -/
 theorem pauli1_mul_tM_eq_diagonal : pauli1 0 1 * tM = diagonal (tz 1) := by
   ext x y
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
     simp [tM, tz, pauli1, Matrix.mul_apply, PauliFrame.ECCircuit.sgn_one]
 
 /-- One more qubit of the code in the gates `Z^e T`. -/
@@ -703,7 +704,8 @@ theorem omega_pow_seven_mul_I : ω ^ 7 * Complex.I = ω := by
 e i w i` times `e^{iπ/4}` to the weight of `w`. -/
 theorem prod_tz (e w : Fin 15 → F2) :
     ∏ i, tz (e i) (w i) = sgn (∑ i, e i * w i) * ω ^ #(univ.filter fun i => w i = 1) := by
-  simp only [tz, Finset.prod_mul_distrib, sgn_sum, Finset.prod_ite, Finset.prod_const, one_pow,
+  simp only [tz, Finset.prod_mul_distrib, PauliFrame.TInjection.sgn_sum, Finset.prod_ite,
+    Finset.prod_const, one_pow,
     mul_one]
 
 /-- A configuration whose qubits of the code other than the five encoded ones are `0` is the
@@ -752,7 +754,8 @@ theorem prod_tz_listMap {σ : FW → F2} (h : ∀ i, i ∉ infoQ → σ (FW.q i)
   have hs : ∀ w : Fin 15 → F2, ∑ i, (Pi.single i₀ b : Fin 15 → F2) i * w i = b * w i₀ := by
     intro w
     simp [Pi.single_apply]
-  rw [hs, rmWord, mul_add, PauliFrame.ECCircuit.sgn_add, Finset.mul_sum, sgn_sum, List.map_map,
+  rw [hs, rmWord, mul_add, PauliFrame.ECCircuit.sgn_add, Finset.mul_sum,
+    PauliFrame.TInjection.sgn_sum, List.map_map,
     ← List.ofFn_eq_map, List.prod_ofFn]
   have hp : ∀ k, b * (if rmH i₀ k then σ (FW.q (synQ k)) else 0) =
       b * (if rmH i₀ k then 1 else 0) * σ (FW.q (synQ k)) := by
@@ -766,7 +769,7 @@ otherwise. -/
 theorem sum_hb_mul_sgn (a c : F2) :
     ∑ t, hb a t * sgn (c * t) = if a = c then 2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else 0 := by
   rw [F2.sum_eq]
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases c with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     simp [hb, PauliFrame.ECCircuit.sgn_one] <;> ring
 
 /-- **Entries `φ(σ out) G(σ, τ)`**: the operator `M` has the entries `φ (σ out) * G σ τ`, where `G`
@@ -998,7 +1001,7 @@ theorem syn_decision {i₀ : Fin 15} {b : F2} {σ : FW → F2}
     (if ∀ k, (labOf synS σ).val (FW.s k) = 0 then (0 : F2) else 1) = b := by
   have hl : ∀ k, (labOf synS σ).val (FW.s k) = σ (FW.s k) := fun k => by simp [labOf, synS]
   simp only [hl, h, hW_synQ]
-  rcases f2_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp
   · obtain ⟨k, hk⟩ := exists_rmH i₀
     rw [ite_eq_right fun h' => by simpa [hk] using h' k]
@@ -1077,7 +1080,7 @@ theorem outForm_tail {x : FW → F2} {i₀ : Fin 15} {b : F2}
     (fun σ τ => phaseL_op_mul_apply FW.out a' _ σ τ) (fun σ _ => (mul_one _).symm)
     (fun _ _ => rfl) h₆
   obtain ⟨R, hR, hE⟩ := h₇.exists_eq_eraseOp fun t => by
-    rcases f2_cases t with rfl | rfl
+    rcases F2.eq_zero_or_eq_one t with rfl | rfl
     · simp
     · simp only [ite_true, mul_one, ← mul_assoc, PauliFrame.ECCircuit.sgn_mul_self, one_mul]
       rw [mul_comm, omega_pow_seven_mul_I]

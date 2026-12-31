@@ -157,7 +157,7 @@ The route above is formalized on an arbitrary decoding graph, with the label gra
 adjacent when they share an end) as the graph of the clusters.
 \begin{enumerate}
 \item Components and time span (\texttt{FT/Counting/LabelComponents.lean}):
-  \leanid{SimpleGraph.compIn}, \leanid{SimpleGraph.reachSet},
+  \leanid{SimpleGraph.componentOf}, \leanid{SimpleGraph.reachSet},
   \leanid{SimpleGraph.card_le_of_saturated}, \leanid{SimpleGraph.IsConnectedFinset.of_star},
   and \leanid{SimpleGraph.abs_sub_lt_card_of_isConnectedFinset}: a function changing by at most
   one along edges varies by less than $|C|$ on a connected set $C$. The label graph
@@ -178,7 +178,7 @@ adjacent when they share an end) as the graph of the clusters.
   \leanid{LabelledCycles.residual_eq_symmAcc}: off $\mathrm{Bad}$, $F\triangle K_n$ is the
   symmetric difference over the windows of the unions of the components of $R'_k$ that meet
   $\kappa_k$; each such component is closed relative to the boundary, connected and has fewer than
-  $\ell$ labels (\leanid{LabelledCycles.isRelClosed_compIn_pieces}). Hence
+  $\ell$ labels (\leanid{LabelledCycles.isRelClosed_componentOf_pieces}). Hence
   (\leanid{LabelledCycles.logical_eq_zero_of_not_bad}) an observable additive over symmetric
   differences that vanishes on short connected relatively closed sets vanishes on the global
   residual.

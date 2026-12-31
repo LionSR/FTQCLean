@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.WindowedRecovery
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Connected components of label sets and their time span
@@ -15,8 +16,8 @@ and carries the others. This file supplies the graph-theoretic part, on an arbit
 then on the *label graph* of a decoding graph, in which two labels are adjacent when they share
 an end.
 
-* `SimpleGraph.compIn`: the connected component of a vertex inside a finite set, with
-  `isConnectedFinset_compIn`, `compIn_isolated`, and `disjoint_compIn_of_ne`.
+* `SimpleGraph.componentOf`: the connected component of a vertex inside a finite set, with
+  `isConnectedFinset_componentOf`, `mem_componentOf_of_adj`, and `disjoint_componentOf_of_ne`.
 * `SimpleGraph.reachSet`: the union of the components of `S` that meet `K`.
 * `SimpleGraph.card_le_of_saturated`: an inequality `|C| ≤ c |C ∩ F|` on every component of a
   union of components holds on the union.
@@ -39,100 +40,30 @@ variable {V : Type*}
 
 /-! ### Components inside a finite set -/
 
-open Classical in
-/-- The connected component of `u` inside the induced subgraph `G.induce S` (empty when
-`u ∉ S`). -/
-noncomputable def compIn (G : SimpleGraph V) (S : Finset V) (u : V) : Finset V :=
-  S.filter fun v => ∃ hu : u ∈ S, ∃ hv : v ∈ S, (G.induce (S : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩
-
-theorem mem_compIn {G : SimpleGraph V} {S : Finset V} {u v : V} :
-    v ∈ G.compIn S u ↔
-      ∃ hu : u ∈ S, ∃ hv : v ∈ S, (G.induce (S : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩ := by
-  classical
-  simp only [compIn, mem_filter]
-  exact ⟨fun h => h.2, fun ⟨hu, hv, hr⟩ => ⟨hv, hu, hv, hr⟩⟩
-
-theorem self_mem_compIn {G : SimpleGraph V} {S : Finset V} {u : V} (hu : u ∈ S) :
-    u ∈ G.compIn S u :=
-  mem_compIn.2 ⟨hu, hu, Reachable.refl _⟩
-
-theorem compIn_subset (G : SimpleGraph V) (S : Finset V) (u : V) : G.compIn S u ⊆ S := by
-  classical
-  exact filter_subset _ _
-
-theorem compIn_eq_of_mem {G : SimpleGraph V} {S : Finset V} {u v : V}
-    (hv : v ∈ G.compIn S u) : G.compIn S v = G.compIn S u := by
-  obtain ⟨huS, hvS, huv⟩ := mem_compIn.1 hv
-  ext w
-  simp only [mem_compIn]
-  constructor
-  · rintro ⟨_, hwS, hvw⟩
-    exact ⟨huS, hwS, huv.trans hvw⟩
-  · rintro ⟨_, hwS, huw⟩
-    exact ⟨hvS, hwS, huv.symm.trans huw⟩
-
-theorem disjoint_compIn_of_ne {G : SimpleGraph V} {S : Finset V} {u₁ u₂ : V}
-    (hne : G.compIn S u₁ ≠ G.compIn S u₂) : Disjoint (G.compIn S u₁) (G.compIn S u₂) := by
-  rw [Finset.disjoint_left]
-  intro w hw₁ hw₂
-  exact hne ((compIn_eq_of_mem hw₁).symm.trans (compIn_eq_of_mem hw₂))
-
-/-- A component is isolated in `S`: a vertex of `S` adjacent to it belongs to it. -/
-theorem compIn_isolated {G : SimpleGraph V} {S : Finset V} {u x y : V}
-    (hx : x ∈ G.compIn S u) (hy : y ∈ S) (hadj : G.Adj x y) : y ∈ G.compIn S u := by
-  obtain ⟨huS, hxS, hux⟩ := mem_compIn.1 hx
+/-- A vertex of `S` adjacent to a vertex of a component belongs to the component. -/
+theorem mem_componentOf_of_adj {G : SimpleGraph V} {S : Finset V} {u x y : V}
+    (hx : x ∈ G.componentOf S u) (hy : y ∈ S) (hadj : G.Adj x y) : y ∈ G.componentOf S u := by
+  obtain ⟨huS, hxS, hux⟩ := mem_componentOf.1 hx
   have hadj' : (G.induce (S : Set V)).Adj ⟨x, hxS⟩ ⟨y, hy⟩ := hadj
-  exact mem_compIn.2 ⟨huS, hy, hux.trans hadj'.reachable⟩
-
-/-- Reachability in an induced subgraph persists in a larger induced subgraph. -/
-theorem Reachable.induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A ⊆ B) {a b : V}
-    {ha : a ∈ A} {hb : b ∈ A} (h : (G.induce A).Reachable ⟨a, ha⟩ ⟨b, hb⟩) :
-    (G.induce B).Reachable ⟨a, hAB ha⟩ ⟨b, hAB hb⟩ :=
-  h.map (G.induceHomOfLE hAB).toHom
-
-private theorem reachable_induce_compIn {G : SimpleGraph V} {S : Finset V}
-    {u : V} (hu : u ∈ S) {a b : (S : Set V)}
-    (ha : (G.induce (S : Set V)).Reachable ⟨u, hu⟩ a)
-    (W : (G.induce (S : Set V)).Walk a b) :
-    (G.induce (G.compIn S u : Set V)).Reachable
-      ⟨a.val, mem_compIn.2 ⟨hu, a.property, ha⟩⟩
-      ⟨b.val, mem_compIn.2 ⟨hu, b.property, ha.trans ⟨W⟩⟩⟩ := by
-  induction W with
-  | nil => exact Reachable.refl _
-  | @cons x y z hxy W' ih =>
-    have hy : (G.induce (S : Set V)).Reachable ⟨u, hu⟩ y := ha.trans hxy.reachable
-    have hstep : (G.induce (G.compIn S u : Set V)).Adj
-        ⟨x.val, mem_compIn.2 ⟨hu, x.property, ha⟩⟩ ⟨y.val, mem_compIn.2 ⟨hu, y.property, hy⟩⟩ := hxy
-    exact hstep.reachable.trans (ih hy)
-
-/-- The component of a vertex of `S` is connected. -/
-theorem isConnectedFinset_compIn {G : SimpleGraph V} {S : Finset V} {u : V} (hu : u ∈ S) :
-    G.IsConnectedFinset (G.compIn S u) := by
-  have : Nonempty (G.compIn S u : Set V) := ⟨⟨u, self_mem_compIn hu⟩⟩
-  refine Connected.mk fun a b => ?_
-  obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_compIn.1 a.property
-  obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_compIn.1 b.property
-  have hra := reachable_induce_compIn hu (Reachable.refl (⟨u, hu⟩ : (S : Set V))) Wa
-  have hrb := reachable_induce_compIn hu (Reachable.refl (⟨u, hu⟩ : (S : Set V))) Wb
-  exact hra.symm.trans hrb
+  exact mem_componentOf.2 ⟨huS, hy, hux.trans hadj'.reachable⟩
 
 /-- A connected subset of `S` containing `u` lies in the component of `u`. -/
-theorem subset_compIn_of_isConnectedFinset {G : SimpleGraph V} {S Y : Finset V} {u : V}
-    (hYS : Y ⊆ S) (hY : G.IsConnectedFinset Y) (hu : u ∈ Y) : Y ⊆ G.compIn S u := by
+theorem subset_componentOf_of_isConnectedFinset {G : SimpleGraph V} {S Y : Finset V} {u : V}
+    (hYS : Y ⊆ S) (hY : G.IsConnectedFinset Y) (hu : u ∈ Y) : Y ⊆ G.componentOf S u := by
   intro y hy
   have h := (hY.preconnected ⟨u, hu⟩ ⟨y, hy⟩).induce_mono (B := (S : Set V))
     (fun x hx => hYS hx)
-  exact mem_compIn.2 ⟨hYS hu, hYS hy, h⟩
+  exact mem_componentOf.2 ⟨hYS hu, hYS hy, h⟩
 
 /-! ### Unions of components -/
 
 open Classical in
 /-- The union of the components of `S` that meet `K`. -/
 noncomputable def reachSet [DecidableEq V] (G : SimpleGraph V) (S K : Finset V) : Finset V :=
-  S.filter fun u => (G.compIn S u ∩ K).Nonempty
+  S.filter fun u => (G.componentOf S u ∩ K).Nonempty
 
 theorem mem_reachSet [DecidableEq V] {G : SimpleGraph V} {S K : Finset V} {u : V} :
-    u ∈ G.reachSet S K ↔ u ∈ S ∧ (G.compIn S u ∩ K).Nonempty := by
+    u ∈ G.reachSet S K ↔ u ∈ S ∧ (G.componentOf S u ∩ K).Nonempty := by
   classical
   simp [reachSet]
 
@@ -142,11 +73,11 @@ theorem reachSet_subset [DecidableEq V] (G : SimpleGraph V) (S K : Finset V) :
   exact filter_subset _ _
 
 /-- The union of the components meeting `K` is a union of components. -/
-theorem compIn_subset_reachSet [DecidableEq V] {G : SimpleGraph V} {S K : Finset V} {u : V}
-    (hu : u ∈ G.reachSet S K) : G.compIn S u ⊆ G.reachSet S K := by
+theorem componentOf_subset_reachSet [DecidableEq V] {G : SimpleGraph V} {S K : Finset V} {u : V}
+    (hu : u ∈ G.reachSet S K) : G.componentOf S u ⊆ G.reachSet S K := by
   intro v hv
   obtain ⟨huS, hK⟩ := mem_reachSet.1 hu
-  exact mem_reachSet.2 ⟨G.compIn_subset S u hv, by rwa [compIn_eq_of_mem hv]⟩
+  exact mem_reachSet.2 ⟨G.componentOf_subset S u hv, by rwa [componentOf_eq_of_mem hv]⟩
 
 /-- On `K`, the set `S` and the union of its components meeting `K` agree. -/
 theorem reachSet_inter (G : SimpleGraph V) [DecidableEq V] (S K : Finset V) :
@@ -157,20 +88,20 @@ theorem reachSet_inter (G : SimpleGraph V) [DecidableEq V] (S K : Finset V) :
   · rintro ⟨⟨h, -⟩, hk⟩
     exact ⟨h, hk⟩
   · rintro ⟨h, hk⟩
-    exact ⟨⟨h, u, mem_inter.2 ⟨self_mem_compIn h, hk⟩⟩, hk⟩
+    exact ⟨⟨h, u, mem_inter.2 ⟨self_mem_componentOf h, hk⟩⟩, hk⟩
 
 /-- **Components add up.** If `T` is a union of components of `S` and each of its components
 `C` satisfies `|C| ≤ c |C ∩ F|`, then `|T| ≤ c |T ∩ F|`. -/
 theorem card_le_of_saturated (G : SimpleGraph V) [DecidableEq V] {S T F : Finset V} {c : ℕ}
-    (hT : ∀ u ∈ T, G.compIn S u ⊆ T) (hTS : T ⊆ S)
-    (hC : ∀ u ∈ T, (G.compIn S u).card ≤ c * (G.compIn S u ∩ F).card) :
+    (hT : ∀ u ∈ T, G.componentOf S u ⊆ T) (hTS : T ⊆ S)
+    (hC : ∀ u ∈ T, (G.componentOf S u).card ≤ c * (G.componentOf S u ∩ F).card) :
     T.card ≤ c * (T ∩ F).card := by
   classical
-  set 𝒞 := T.image (G.compIn S)
+  set 𝒞 := T.image (G.componentOf S)
   have hpd : (𝒞 : Set (Finset V)).PairwiseDisjoint id := fun A hA B hB hne => by
     obtain ⟨u, -, rfl⟩ := mem_image.1 hA
     obtain ⟨v, -, rfl⟩ := mem_image.1 hB
-    exact disjoint_compIn_of_ne hne
+    exact disjoint_componentOf_of_ne hne
   have hpdF : (𝒞 : Set (Finset V)).PairwiseDisjoint (· ∩ F) := fun A hA B hB hne =>
     (hpd hA hB hne).mono inter_subset_left inter_subset_left
   have hT_eq : T = 𝒞.biUnion id := by
@@ -178,7 +109,7 @@ theorem card_le_of_saturated (G : SimpleGraph V) [DecidableEq V] {S T F : Finset
     simp only [mem_biUnion, id, 𝒞, mem_image]
     constructor
     · intro hu
-      exact ⟨_, ⟨u, hu, rfl⟩, self_mem_compIn (hTS hu)⟩
+      exact ⟨_, ⟨u, hu, rfl⟩, self_mem_componentOf (hTS hu)⟩
     · rintro ⟨_, ⟨v, hv, rfl⟩, hu⟩
       exact hT v hv hu
   have hTF_eq : T ∩ F = 𝒞.biUnion (· ∩ F) := by

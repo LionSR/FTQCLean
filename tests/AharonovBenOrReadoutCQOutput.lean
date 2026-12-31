@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Gadget.Readout.QuantumOutput
+import FTQCLean.FT.AharonovBenOr.Gadget.Native.SUMHistories
 
 /-! The labeled output distinguishes errors invisible to the erased marginal. -/
 
@@ -36,7 +37,7 @@ local instance primeEleven : Fact (Nat.Prime 11) := ⟨by decide⟩
 /-- At logical output (3,8) the ideal reference is the input
 slice (3,5), not the unchanged second coordinate. -/
 example (ψ : Unit × (ZMod 11 × ZMod 11) → ℂ) :
-    logicalSUMInput ψ ((), 3, 8) = ψ ((), 3, 5) := by
+    sumLabels ψ ((), 3, 8) = ψ ((), 3, 5) := by
   change ψ ((), 3, (8 : ZMod 11) - 3) = _
   rw [show (8 : ZMod 11) - 3 = 5 by decide]
 

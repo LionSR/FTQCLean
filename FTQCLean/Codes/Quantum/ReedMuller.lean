@@ -339,12 +339,6 @@ theorem distance_quantumReedMuller_0_1_3 :
 
 /-! ### Punctured Reed-Muller codes and weight divisibility -/
 
-/-- The number of nonzero vectors in `Fin m → ZMod 2` is `2 ^ m - 1`. -/
-theorem card_ne_zero_fin_fun (m : ℕ) :
-    Fintype.card {x : Fin m → ZMod 2 // x ≠ 0} + 1 = 2 ^ m := by
-  have h := (isHammingMatrix_binaryHammingMatrix (Fin m)).card
-  simpa using h
-
 /-- A Reed-Muller monomial restricted to the nonzero points `{x : Fin m → ZMod 2 // x ≠ 0}`. -/
 def puncturedMonomial {m : ℕ} (S : Finset (Fin m)) :
     {x : Fin m → ZMod 2 // x ≠ 0} → ZMod 2 :=
@@ -650,7 +644,7 @@ theorem dual_puncturedReedMullerEven (r s : ℕ) :
     | add x x' _ _ hx hx' => rw [add_dotProduct, hx, hx', add_zero]
     | smul a x _ hx => rw [smul_dotProduct, hx, smul_zero]
   · have hd := LinearCode.finrank_dual_add_finrank (puncturedReedMullerEven r (r + s + 1))
-    have hcard := card_ne_zero_fin_fun (r + s + 1)
+    have hcard := LinearCode.card_binaryHammingCode_index (r + s + 1)
     have h1 := finrank_puncturedReedMullerEven_add_one (r := r) (m := r + s + 1) (by omega)
     have h2 := finrank_puncturedReedMuller (r := s) (m := r + s + 1) (by omega)
     have hsum := sum_choose_add_sum_choose r s
@@ -805,7 +799,7 @@ namespace QRM15
 
 /-- `QRM15` has `15` physical qubits. -/
 theorem card : Fintype.card {x : Fin 4 → ZMod 2 // x ≠ 0} = 15 := by
-  have h := card_ne_zero_fin_fun 4
+  have h := LinearCode.card_binaryHammingCode_index 4
   omega
 
 /-- The `X`-stabilizer code of `QRM15` is the dual of the `[15, 11, 3]` binary Hamming code. -/
@@ -1061,6 +1055,11 @@ theorem diagonal_pow_hammingNorm_mulVec_cosetState_one {ζ : ℂ} (hζ : ζ ^ 8 
       omega
     rw [hdiv, pow_add, pow_mul, hζ, one_pow, one_mul]
   · simp
+
+/-- The 15-qubit code has `Z`-distance `3`: every undetected logical `Z` error of weight at most
+two is a stabilizer. -/
+theorem zDistGE_three : QRM15.ZDistGE 3 :=
+  CSSCode.le_zDistance_iff.1 (by rw [zDistance_eq]; rfl)
 
 /-- For any 8th root of unity `ζ` (`ζ ^ 8 = 1`), the transversal diagonal gate
 `diag(1, ζ)^{⊗ 15}` preserves the code space of `QRM15`. -/

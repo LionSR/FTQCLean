@@ -6,6 +6,8 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Assumptions.DephasingStorageClifford
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Matrix.Rank
+import FTQCLean.Binary.F2
+import FTQCLean.ForMathlib.Coding.ShannonEntropy
 
 /-!
 # Unconditional Clifford dephasing bounds, Fourier analysis, and R2 refutation
@@ -39,11 +41,6 @@ Gottesman and Hassidim, arXiv:1301.1995, Section 7):
 open Finset Real
 
 namespace DephasingStorageClifford
-
-private lemma zmod2_cases (x : ZMod 2) : x = 0 ∨ x = 1 := by
-  fin_cases x
-  · exact Or.inl rfl
-  · exact Or.inr rfl
 
 private lemma sum_zmod2 (f : ZMod 2 → ℝ) : ∑ x : ZMod 2, f x = f 0 + f 1 := by
   have huniv : (Finset.univ : Finset (ZMod 2)) = {0, 1} := by decide
@@ -444,7 +441,8 @@ def colMap (h2 : ∀ x : V, x + x = 0) {n : ℕ} (M : Fin n → V) : (Fin n → 
   map_add' f g := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rcases zmod2_cases (f j) with hf | hf <;> rcases zmod2_cases (g j) with hg | hg
+    rcases F2.eq_zero_or_eq_one (f j) with hf | hf <;> rcases F2.eq_zero_or_eq_one (g j) with hg |
+      hg
     · simp [hf, hg]
     · simp [hf, hg]
     · simp [hf, hg]
@@ -740,7 +738,7 @@ lemma binDot_comm {r : ℕ} (χ y : Fin r → ZMod 2) : binDot χ y = binDot y �
 lemma zmod2_add_self {r : ℕ} (x : Fin r → ZMod 2) : x + x = 0 := by
   funext i
   change x i + x i = 0
-  rcases zmod2_cases (x i) with h | h <;> rw [h] <;> decide
+  rcases F2.eq_zero_or_eq_one (x i) with h | h <;> rw [h] <;> decide
 
 /-- Walsh character `(-1)^(χ · y)` on `Fin r → ZMod 2`. -/
 def walsh {r : ℕ} (χ y : Fin r → ZMod 2) : ℝ :=
@@ -754,8 +752,8 @@ lemma walsh_add_right {r : ℕ} (χ x y : Fin r → ZMod 2) :
   unfold walsh
   rw [binDot_add_right]
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-  rcases zmod2_cases (binDot χ x) with hx | hx <;>
-    rcases zmod2_cases (binDot χ y) with hy | hy <;>
+  rcases F2.eq_zero_or_eq_one (binDot χ x) with hx | hx <;>
+    rcases F2.eq_zero_or_eq_one (binDot χ y) with hy | hy <;>
     simp [hx, hy, h11]
 
 lemma walsh_zero_left {r : ℕ} (y : Fin r → ZMod 2) : walsh (0 : Fin r → ZMod 2) y = 1 := by
@@ -772,7 +770,7 @@ lemma sum_walsh {r : ℕ} (χ : Fin r → ZMod 2) :
       by_contra h
       push Not at h
       apply hχ; funext i
-      rcases zmod2_cases (χ i) with hi | hi
+      rcases F2.eq_zero_or_eq_one (χ i) with hi | hi
       · exact hi
       · exact absurd hi (h i)
     obtain ⟨i₀, hi₀⟩ := hex
@@ -950,7 +948,7 @@ lemma card_odd_chars {r : ℕ} {t : Fin r → ZMod 2} (ht : t ≠ 0) :
     by_contra h
     push Not at h
     apply ht; funext i
-    rcases zmod2_cases (t i) with hi | hi
+    rcases F2.eq_zero_or_eq_one (t i) with hi | hi
     · exact hi
     · exact absurd hi (h i)
   obtain ⟨i₀, hi₀⟩ := hex
@@ -964,7 +962,7 @@ lemma card_odd_chars {r : ℕ} {t : Fin r → ZMod 2} (ht : t ≠ 0) :
       have h1 : binDot (χ + e) t = binDot χ t + binDot e t := by
         rw [binDot_comm, binDot_add_right, binDot_comm, binDot_comm t e]
       rw [h1, hdot]
-      rcases zmod2_cases (binDot χ t) with hc | hc
+      rcases F2.eq_zero_or_eq_one (binDot χ t) with hc | hc
       · exact absurd hc hχ
       · rw [hc]; decide
     · intro χ₁ _ χ₂ _ h
@@ -1356,17 +1354,17 @@ theorem exists_logical_in_image_commMatrix {r n : ℕ}
       obtain ⟨a₀, ha₀, hrz0⟩ := h1
       obtain ⟨b₀, hb₀, hrx0⟩ := h2
       have hrz1 : binDot a₀ rz = 1 := by
-        rcases zmod2_cases (binDot a₀ rz) with hv | hv
+        rcases F2.eq_zero_or_eq_one (binDot a₀ rz) with hv | hv
         · exact absurd hv hrz0
         · exact hv
       have hrx1 : binDot b₀ rx = 1 := by
-        rcases zmod2_cases (binDot b₀ rx) with hv | hv
+        rcases F2.eq_zero_or_eq_one (binDot b₀ rx) with hv | hv
         · exact absurd hv hrx0
         · exact hv
       have hax1 : binDot a₀ rx = 1 := by
         have hc := hRcomm a₀ ha₀ b₀ hb₀
         rw [hrz1, hrx1, mul_one] at hc
-        rcases zmod2_cases (binDot a₀ rx) with hax | hax
+        rcases F2.eq_zero_or_eq_one (binDot a₀ rx) with hax | hax
         · rw [hax, zero_mul, zero_add] at hc
           exact absurd hc (by decide)
         · exact hax
@@ -1414,10 +1412,6 @@ end DamagedDirection
 /-! ### Example `ex:mix` (R2 refutation of the per-step `Λ` conjecture) -/
 
 section ExampleMix
-
-/-- Classical Shannon entropy (in nats) `H(P) = ∑_y -P(y) log P(y)`. -/
-noncomputable def shannonEntropy {V : Type*} [Fintype V] (P : V → ℝ) : ℝ :=
-  ∑ y : V, Real.negMulLog (P y)
 
 /-- Binary entropy `h(p) = -p log p - (1 - p) log (1 - p)`. -/
 noncomputable def binEntropy (p : ℝ) : ℝ :=
@@ -1487,15 +1481,15 @@ lemma mixDist_after_step (p a : ℝ) (y : Fin 4 → ZMod 2) :
       colMap zmod2_add_self mixBlock f = split4 (f, 0) := fun f => by
     funext i
     simp only [colMap, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Fin.sum_univ_three]
-    rcases zmod2_cases (f 0) with h0 | h0 <;>
-      rcases zmod2_cases (f 1) with h1 | h1 <;>
-      rcases zmod2_cases (f 2) with h2 | h2 <;>
+    rcases F2.eq_zero_or_eq_one (f 0) with h0 | h0 <;>
+      rcases F2.eq_zero_or_eq_one (f 1) with h1 | h1 <;>
+      rcases F2.eq_zero_or_eq_one (f 2) with h2 | h2 <;>
       fin_cases i <;>
       simp [h0, h1, h2, split4, mixBlock]
   have hsub : ∀ f : Fin 3 → ZMod 2,
       y - split4 (f, 0) = split4 (![y 0, y 1, y 2] + f, y 3) := fun f => by
     have hneg : ∀ z : ZMod 2, -z = z := fun z => by
-      rcases zmod2_cases z with h | h <;> rw [h] <;> decide
+      rcases F2.eq_zero_or_eq_one z with h | h <;> rw [h] <;> decide
     funext i
     fin_cases i
     · change y 0 - f 0 = y 0 + f 0; rw [sub_eq_add_neg, hneg]
@@ -1527,7 +1521,7 @@ lemma mixDist_after_step (p a : ℝ) (y : Fin 4 → ZMod 2) :
     simp_rw [hterm, ← Finset.sum_mul, sum_piBern, one_mul]
   · simp only [hy3, ↓reduceIte]
     have hy3_1 : y 3 = 1 := by
-      rcases zmod2_cases (y 3) with hv | hv
+      rcases F2.eq_zero_or_eq_one (y 3) with hv | hv
       · exact absurd hv hy3
       · exact hv
     have hterm : ∀ f : Fin 3 → ZMod 2,
@@ -1616,11 +1610,11 @@ theorem lam_stepNoise_mixDist {p a : ℝ} (_ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
 /-- Exact entropy production of `P_a`: `H(P_a * N_B) - H(P_a) = (1 - a) * (3 * h(p))`
 (Example `ex:mix`). -/
 theorem entropy_diff_mixDist {p a : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (ha1 : a < 1) :
-    shannonEntropy (stepNoise p mixBlock (mixDist a)) - shannonEntropy (mixDist a) =
+    DiscreteEntropy.H (stepNoise p mixBlock (mixDist a)) - DiscreteEntropy.H (mixDist a) =
       (1 - a) * (3 * binEntropy p) := by
   have h1a : 0 < 1 - a := by linarith
   have h1p : 0 < 1 - p := by linarith
-  unfold shannonEntropy
+  unfold DiscreteEntropy.H
   have hsplit_sum : ∀ g : (Fin 4 → ZMod 2) → ℝ,
       ∑ y : Fin 4 → ZMod 2, g y =
         (∑ u : Fin 3 → ZMod 2, g (split4 (u, 0))) +
@@ -1710,7 +1704,8 @@ theorem perStep_lam_conjecture_false {c C : ℝ} (hc : 0 < c) (hC : 0 ≤ C) :
     ∃ (p : ℝ) (P : (Fin 4 → ZMod 2) → ℝ),
       0 < p ∧ p < 1 / 2 ∧ (∀ y, 0 ≤ P y) ∧ (∑ y, P y = 1) ∧
       lam mixShift (stepNoise p mixBlock P) - lam mixShift P <
-        c * p * Real.exp (-(C * (shannonEntropy (stepNoise p mixBlock P) - shannonEntropy P) / p)) *
+        c * p * Real.exp (-(C * (DiscreteEntropy.H (stepNoise p mixBlock P) - DiscreteEntropy.H P) /
+          p)) *
           (1 - 2 * lam mixShift P) := by
   let p' : ℝ := min (1 / 4) (c / 7)
   have hp'0 : 0 < p' := lt_min (by norm_num) (by positivity)
@@ -2072,7 +2067,7 @@ private lemma neg_mul_log_le_tangent {t c : ℝ} (ht : 0 ≤ t) (hc : 0 < c) :
 `H(P) ≤ H(P * Q)`. -/
 theorem shannonEntropy_le_conv {V : Type*} [AddCommGroup V] [Fintype V]
     {P Q : V → ℝ} (hP0 : ∀ x, 0 ≤ P x) (hQ0 : ∀ x, 0 ≤ Q x) (hQsum : ∑ x, Q x = 1) :
-    shannonEntropy P ≤ shannonEntropy (conv P Q) := by
+    DiscreteEntropy.H P ≤ DiscreteEntropy.H (conv P Q) := by
   have hpoint : ∀ y : V,
       ∑ z : V, Q z * (-(P (y - z) * log (P (y - z)))) ≤
         -(conv P Q y * log (conv P Q y)) := by
@@ -2104,43 +2099,27 @@ theorem shannonEntropy_le_conv {V : Type*} [AddCommGroup V] [Fintype V]
               · refine Finset.sum_congr rfl fun z _ => by ring
         _ = -(conv P Q y * log (conv P Q y)) := by
             rw [← hconv, hQsum, mul_one]; ring
-  calc shannonEntropy P
-      = (∑ z : V, Q z) * shannonEntropy P := by rw [hQsum, one_mul]
+  calc DiscreteEntropy.H P
+      = (∑ z : V, Q z) * DiscreteEntropy.H P := by rw [hQsum, one_mul]
     _ = ∑ z : V, Q z * ∑ y : V, -(P (y - z) * log (P (y - z))) := by
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun z _ => ?_
         congr 1
-        unfold shannonEntropy
+        unfold DiscreteEntropy.H
         simp only [Real.negMulLog, neg_mul]
         exact (sum_sub_shift (fun u => -(P u * log (P u))) z).symm
     _ = ∑ y : V, ∑ z : V, Q z * (-(P (y - z) * log (P (y - z)))) := by
         simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
     _ ≤ ∑ y : V, -(conv P Q y * log (conv P Q y)) :=
         Finset.sum_le_sum fun y _ => hpoint y
-    _ = shannonEntropy (conv P Q) := by
-        unfold shannonEntropy; simp only [Real.negMulLog, neg_mul]
-
-/-- Upper bound on Shannon entropy by `log |V|`. -/
-theorem shannonEntropy_le_log_card {V : Type*} [Fintype V] [Nonempty V]
-    {P : V → ℝ} (hP0 : ∀ x, 0 ≤ P x) (hPsum : ∑ x, P x = 1) :
-    shannonEntropy P ≤ log (Fintype.card V : ℝ) := by
-  set N : ℝ := (Fintype.card V : ℝ)
-  have hN : 0 < N := Nat.cast_pos.mpr Fintype.card_pos
-  have hinv : 0 < N⁻¹ := inv_pos.mpr hN
-  calc shannonEntropy P
-      = ∑ y : V, -(P y * log (P y)) := by unfold shannonEntropy; simp only [Real.negMulLog, neg_mul]
-    _ ≤ ∑ y : V, (-(P y * log N⁻¹) + N⁻¹ - P y) :=
-        Finset.sum_le_sum fun y _ => neg_mul_log_le_tangent (hP0 y) hinv
-    _ = (∑ y : V, P y) * log N + N * N⁻¹ - ∑ y : V, P y := by
-        simp only [Real.log_inv, mul_neg, neg_neg, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-          Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Finset.sum_mul, N]
-    _ = log N := by rw [hPsum, one_mul, mul_inv_cancel₀ hN.ne']; ring
+    _ = DiscreteEntropy.H (conv P Q) := by
+        unfold DiscreteEntropy.H; simp only [Real.negMulLog, neg_mul]
 
 /-- On `Fin r → ZMod 2`, Shannon entropy is at most `r * log 2`. -/
 theorem shannonEntropy_le_mul_log_two {r : ℕ} {P : (Fin r → ZMod 2) → ℝ}
     (hP0 : ∀ x, 0 ≤ P x) (hPsum : ∑ x, P x = 1) :
-    shannonEntropy P ≤ (r : ℝ) * log 2 := by
-  have h := shannonEntropy_le_log_card hP0 hPsum
+    DiscreteEntropy.H P ≤ (r : ℝ) * log 2 := by
+  have h := DiscreteEntropy.H_le_log_card hP0 hPsum
   have hcard : (Fintype.card (Fin r → ZMod 2) : ℝ) = (2 : ℝ) ^ r := by
     simp [Fintype.card_pi, ZMod.card]
   rw [hcard, Real.log_pow] at h
@@ -2226,7 +2205,7 @@ theorem exists_minimal_subset_sum_linearIndependent {r n : ℕ}
     refine ⟨Finset.univ.filter fun j => v j = 1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
     rw [← hv]
     have hterm : ∀ j : Fin n, v j • M j = if v j = 1 then M j else 0 := fun j => by
-      rcases zmod2_cases (v j) with h0 | h1
+      rcases F2.eq_zero_or_eq_one (v j) with h0 | h1
       · simp [h0]
       · simp [h1]
     simp_rw [hterm, ← Finset.sum_filter]
@@ -2240,7 +2219,7 @@ theorem exists_minimal_subset_sum_linearIndependent {r n : ℕ}
   refine ⟨J, hBsum, Fintype.linearIndependent_iff.mpr ?_⟩
   intro g hg i₀
   by_contra hne
-  have hg1 : g i₀ = 1 := (zmod2_cases (g i₀)).resolve_left hne
+  have hg1 : g i₀ = 1 := (F2.eq_zero_or_eq_one (g i₀)).resolve_left hne
   let emb : Fin J.card ↪ Fin n :=
     ⟨fun i => (J.equivFin.symm i).val, fun a b h => J.equivFin.symm.injective (Subtype.ext h)⟩
   let K : Finset (Fin n) := (Finset.univ.filter fun i : Fin J.card => g i = 1).map emb
@@ -2256,7 +2235,7 @@ theorem exists_minimal_subset_sum_linearIndependent {r n : ℕ}
           rw [Finset.sum_map, Finset.sum_filter]
       _ = ∑ i : Fin J.card, g i • M (J.equivFin.symm i).val := by
           refine Finset.sum_congr rfl fun i _ => ?_
-          rcases zmod2_cases (g i) with h0 | h1
+          rcases F2.eq_zero_or_eq_one (g i) with h0 | h1
           · simp [h0, show (0 : ZMod 2) ≠ 1 from by decide]
           · simp [h1, emb]; rfl
       _ = 0 := hg
@@ -2294,8 +2273,8 @@ theorem block_reduction {r n : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
         tv t (stepNoise p M P) ≤ tv t (stepNoise p B P) ∧
         leCam t (stepNoise p M P) ≤ leCam t (stepNoise p B P) ∧
         lam t (stepNoise p B P) ≤ lam t (stepNoise p M P) ∧
-        shannonEntropy (stepNoise p B P) - shannonEntropy P ≤
-          shannonEntropy (stepNoise p M P) - shannonEntropy P) := by
+        DiscreteEntropy.H (stepNoise p B P) - DiscreteEntropy.H P ≤
+          DiscreteEntropy.H (stepNoise p M P) - DiscreteEntropy.H P) := by
   classical
   obtain ⟨J, hsum, hind⟩ := exists_minimal_subset_sum_linearIndependent M t ht
   let B : Fin J.card → (Fin r → ZMod 2) := fun i => M (J.equivFin.symm i).val
@@ -2324,9 +2303,9 @@ for any sequence of probability laws `P : ℕ → (Fin r → ZMod 2) → ℝ`, t
 entropy increments over `T` steps telescope and are bounded by `r * log 2 - H(P 0)`. -/
 theorem sum_shannonEntropy_increment_le {r T : ℕ} (P : ℕ → (Fin r → ZMod 2) → ℝ)
     (hPT0 : ∀ x, 0 ≤ P T x) (hPTsum : ∑ x, P T x = 1) :
-    ∑ τ ∈ Finset.range T, (shannonEntropy (P (τ + 1)) - shannonEntropy (P τ)) ≤
-      (r : ℝ) * log 2 - shannonEntropy (P 0) := by
-  rw [Finset.sum_range_sub (fun τ => shannonEntropy (P τ))]
+    ∑ τ ∈ Finset.range T, (DiscreteEntropy.H (P (τ + 1)) - DiscreteEntropy.H (P τ)) ≤
+      (r : ℝ) * log 2 - DiscreteEntropy.H (P 0) := by
+  rw [Finset.sum_range_sub (fun τ => DiscreteEntropy.H (P τ))]
   have h := shannonEntropy_le_mul_log_two hPT0 hPTsum
   linarith
 

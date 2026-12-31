@@ -124,7 +124,7 @@ def map {Q₂ : Type} (ι : Q → Q₂) (hι : Function.Injective ι) : MOp Q �
 theorem supp_map {Q₂ : Type} (ι : Q → Q₂) (hι : Function.Injective ι) (op : MOp Q) :
     (op.map ι hι).supp = op.supp.map ι := by
   cases op with
-  | css op => exact PhaseTower.supp_map ι hι op
+  | css op => exact CSSTower.Op.supp_map ι hι op
   | cg => rfl
 
 end MOp

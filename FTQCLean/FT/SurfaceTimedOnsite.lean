@@ -27,7 +27,7 @@ namespace Timed
 open Bell (Single Sheet MemTape MergeTape)
 open Bell.Native (atom)
 open SurfaceDual
-open Toric.Extraction (bitSign prod_character)
+open Toric.Extraction (prod_character)
 open ManyBody QuantumCircuit
 
 namespace PulseGate
@@ -69,7 +69,7 @@ theorem Onsite.before (h : Onsite σ U) (a : Bell.Mask I) : Onsite σ (U * pa a)
   let b := fun i => (a.1 (σ i), a.2 (σ i))
   refine ⟨hs, fun i => F i * atom (b i), fun i => (hF i).before _, ?_⟩
   intro y x
-  have hp : (∏ i, (-1 : ℂ) ^ ((a.2 (σ i)).val * (x (σ i)).val)) = bitSign (a.2 ⬝ᵥ x) := by
+  have hp : (∏ i, (-1 : ℂ) ^ ((a.2 (σ i)).val * (x (σ i)).val)) = F2.sign ℂ (a.2 ⬝ᵥ x) := by
     let e : Equiv.Perm I := ⟨σ, σ, hs, hs⟩
     exact (Equiv.prod_comp e fun i => (-1 : ℂ) ^ ((a.2 i).val * (x i).val)).trans
       (prod_character _ _)

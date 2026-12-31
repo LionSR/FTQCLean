@@ -87,7 +87,8 @@ theorem rep1_smul_left (q : Q) (c : ℂ) (σ : Matrix F2 F2 ℂ) (e : F2) (S : R
 
 /-- **An unrecorded measurement of `Z` on `q`** (complete dephasing of `q`). -/
 noncomputable def deph (q : Q) (S : RM Q) : RM Q :=
-  ∑ c : Bool, Pauli.measProj (Pauli.Z q) (bf c) * S * (Pauli.measProj (Pauli.Z q) (bf c))ᴴ
+  ∑ c : Bool, Pauli.measProj (Pauli.Z q) (F2.ofBool c) * S * (Pauli.measProj (Pauli.Z q) (F2.ofBool
+    c))ᴴ
 
 theorem measZ_conj (q : Q) (c : F2) (S : RM Q) :
     Pauli.measProj (Pauli.Z q) c * S * (Pauli.measProj (Pauli.Z q) c)ᴴ =
@@ -95,7 +96,7 @@ theorem measZ_conj (q : Q) (c : F2) (S : RM Q) :
   ext x y
   rw [local_conj_apply (isLocalMat_measProjZ q c) (isLocalMat_measProjZ q c), rep1_apply,
     loc1_measProjZ]
-  have hP : ∀ i a : F2, ((1 / 2 : ℂ) • (1 + sg c • pm1 0 1)) i a =
+  have hP : ∀ i a : F2, ((1 / 2 : ℂ) • (1 + F2.sign ℂ c • pm1 0 1)) i a =
       if i = c ∧ a = c then 1 else 0 := by
     intro i a
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
@@ -110,7 +111,7 @@ theorem measZ_conj (q : Q) (c : F2) (S : RM Q) :
 theorem deph_eq (q : Q) (S : RM Q) :
     deph q S = ∑ e : F2, rep1 q (Matrix.single e e 1) e S := by
   rw [deph, Fintype.sum_bool, F2.sum_eq]
-  simp only [measZ_conj, bf_true, bf_false]
+  simp only [measZ_conj, F2.ofBool_true, F2.ofBool_false]
   rw [add_comm]
 
 /-- **Dephasing is redundant after a `Z` measurement**: a qubit just projected on `|c⟩` is
@@ -180,8 +181,8 @@ noncomputable def thMap (η : ℝ) (β h p d : Bool) (q : Q) (f : Fault) (S : RM
       (skraus β h p d (.prep q) (f + Hoist.tau β true) c)ᴴ
 
 theorem thMap_eq_rep (η : ℝ) (β h p d : Bool) (q : Q) (f : Fault) (S : RM Q) :
-    thMap η β h p d q f S = rep q (pm1 (bf f.1.1.1) (bf f.2.1.1) *
-      (h1 β * thermal η * (h1 β)ᴴ) * (pm1 (bf f.1.1.1) (bf f.2.1.1))ᴴ) S := by
+    thMap η β h p d q f S = rep q (pm1 (F2.ofBool f.1.1.1) (F2.ofBool f.2.1.1) *
+      (h1 β * thermal η * (h1 β)ᴴ) * (pm1 (F2.ofBool f.1.1.1) (F2.ofBool f.2.1.1))ᴴ) S := by
   rw [thMap, sum_skraus_prep, sum_skraus_prep, ← ofReal_smul_rm, ← ofReal_smul_rm,
     ← rep_smul_left, ← rep_smul_left, ← rep_add_left, mix_one]
   cases β <;> simp [Hoist.tau, bf_add]
@@ -361,7 +362,7 @@ variable {Out : Type} (B : STower.Circuit Out)
 
 /-- The unrecorded `Z` measurement, as a real-linear map. -/
 noncomputable def dephL (q : B.Q) : RM B.Q →ₗ[ℝ] RM B.Q :=
-  ∑ c : Bool, conjL (Pauli.measProj (Pauli.Z q) (bf c))
+  ∑ c : Bool, conjL (Pauli.measProj (Pauli.Z q) (F2.ofBool c))
 
 theorem dephL_apply (q : B.Q) (S : RM B.Q) : dephL B q S = deph q S := by
   simp [dephL, deph, conjL_apply]
@@ -565,7 +566,7 @@ theorem isProbDist_coinRec {η : ℝ} (hη : 0 ≤ η) (hη1 : η ≤ 1) (F : B.
     rw [Finset.sum_comm]
     have h := sum_evo_reTr (fun x c => cstep B η F (d x.1) x c) B.prog B.nodup
       (fun x _ S => sum_reTr_cstep B η F (d x.1) x S) ρ
-    rw [ATower.length_prog_eq_card, reTr_apply, hρ.trace_eq, Complex.one_re, mul_one] at h
+    rw [CSSTower.Circuit.length_prog, reTr_apply, hρ.trace_eq, Complex.one_re, mul_one] at h
     have h2 : ∑ m, reTr (evo (fun x c => cstep B η F (d x.1) x c) B.prog m ρ) = 1 := by
       have hpos : (0 : ℝ) < 2 ^ Fintype.card B.L := by positivity
       exact mul_left_cancel₀ hpos.ne' (h.trans (mul_one _).symm)

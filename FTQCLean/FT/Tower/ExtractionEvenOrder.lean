@@ -244,12 +244,12 @@ number of shared qubits on which `c'` precedes `c` (mod 2). -/
 theorem slot_run_zero_rec_x_eq (hs : Sched (cssH HX HZ) (cssτ τX τZ))
     (hlab : Function.Injective lab) (hβ : SlotBasis β lab) (ω : L → Bool) (s : PSt R L)
     (c : CX) :
-    bf ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
+    F2.ofBool ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
         (lab (.anc (.inl c) (lastStep hs.two_le)))) =
       (∑ q, HX c q * toF s.v (W.dq q)) +
-      ∑ c', bf (ω (lab (.anc (.inr c') (firstStep hs.two_le)))) *
+      ∑ c', F2.ofBool (ω (lab (.anc (.inr c') (firstStep hs.two_le)))) *
         ∑ q, if (τZ c' q : ℕ) < τX c q then HX c q * HZ c' q else 0 := by
-  set w : CZ → F2 := fun c' => bf (ω (lab (.anc (.inr c') (firstStep hs.two_le))))
+  set w : CZ → F2 := fun c' => F2.ofBool (ω (lab (.anc (.inr c') (firstStep hs.two_le))))
   rw [bf_run_slotProg_rec hs hlab hβ (a := .inl c) rfl]
   simp only [Pi.zero_apply, Prod.fst_zero, Prod.snd_zero, bf_zero, sum_const_zero, add_zero,
     cssH_inl, cssτ_inl]
@@ -284,12 +284,12 @@ theorem slot_run_zero_rec_x_eq (hs : Sched (cssH HX HZ) (cssτ τX τZ))
 theorem slot_run_zero_rec_z_eq (hs : Sched (cssH HX HZ) (cssτ τX τZ))
     (hlab : Function.Injective lab) (hβ : SlotBasis β lab) (ω : L → Bool) (s : PSt R L)
     (c' : CZ) :
-    bf ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
+    F2.ofBool ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
         (lab (.anc (.inr c') (lastStep hs.two_le)))) =
       (∑ q, HZ c' q * toF s.v (W.dq q)) +
-      ∑ c, bf (ω (lab (.anc (.inl c) (firstStep hs.two_le)))) *
+      ∑ c, F2.ofBool (ω (lab (.anc (.inl c) (firstStep hs.two_le)))) *
         ∑ q, if (τX c q : ℕ) < τZ c' q then HX c q * HZ c' q else 0 := by
-  set w : CX → F2 := fun c => bf (ω (lab (.anc (.inl c) (firstStep hs.two_le))))
+  set w : CX → F2 := fun c => F2.ofBool (ω (lab (.anc (.inl c) (firstStep hs.two_le))))
   rw [bf_run_slotProg_rec hs hlab hβ.not (a := .inr c') rfl]
   simp only [Pi.zero_apply, Prod.fst_zero, Prod.snd_zero, bf_zero, sum_const_zero, add_zero,
     cssH_inr, cssτ_inr]
@@ -327,7 +327,7 @@ incoming state `s` **if and only if** `evenZBeforeX` holds for every pair `(c, c
 theorem slot_run_zero_x_iff_evenZBeforeX (hs : Sched (cssH HX HZ) (cssτ τX τZ))
     (hlab : Function.Injective lab) (hβ : SlotBasis β lab) :
     (∀ (ω : L → Bool) (s : PSt R L) (c : CX),
-      bf ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
+      F2.ofBool ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
         (lab (.anc (.inl c) (lastStep hs.two_le)))) = ∑ q, HX c q * toF s.v (W.dq q)) ↔
     ∀ c c', ∑ q, (if (τZ c' q : ℕ) < τX c q then HX c q * HZ c' q else 0) = 0 := by
   constructor
@@ -335,7 +335,7 @@ theorem slot_run_zero_x_iff_evenZBeforeX (hs : Sched (cssH HX HZ) (cssτ τX τZ
     let ω : L → Bool := fun l => decide (l = lab (.anc (.inr c') (firstStep hs.two_le)))
     have hrec := hall ω 0 c
     rw [slot_run_zero_rec_x_eq hs hlab hβ ω 0 c] at hrec
-    have hsum : ∑ c₁, bf (ω (lab (.anc (.inr c₁) (firstStep hs.two_le)))) *
+    have hsum : ∑ c₁, F2.ofBool (ω (lab (.anc (.inr c₁) (firstStep hs.two_le)))) *
         (∑ q, if (τZ c₁ q : ℕ) < τX c q then HX c q * HZ c₁ q else 0) =
         ∑ q, if (τZ c' q : ℕ) < τX c q then HX c q * HZ c' q else 0 := by
       rw [sum_eq_single c']
@@ -353,7 +353,7 @@ theorem slot_run_zero_x_iff_evenZBeforeX (hs : Sched (cssH HX HZ) (cssτ τX τZ
     exact hrec
   · intro hev ω s c
     rw [slot_run_zero_rec_x_eq hs hlab hβ ω s c]
-    have h0 : ∑ c', bf (ω (lab (.anc (.inr c') (firstStep hs.two_le)))) *
+    have h0 : ∑ c', F2.ofBool (ω (lab (.anc (.inr c') (firstStep hs.two_le)))) *
         (∑ q, if (τZ c' q : ℕ) < τX c q then HX c q * HZ c' q else 0) = 0 :=
       sum_eq_zero fun c' _ => by rw [hev c c', mul_zero]
     rw [h0, add_zero]
@@ -363,7 +363,7 @@ theorem slot_run_zero_x_iff_evenZBeforeX (hs : Sched (cssH HX HZ) (cssτ τX τZ
 theorem slot_run_zero_z_iff_evenXBeforeZ (hs : Sched (cssH HX HZ) (cssτ τX τZ))
     (hlab : Function.Injective lab) (hβ : SlotBasis β lab) :
     (∀ (ω : L → Bool) (s : PSt R L) (c' : CZ),
-      bf ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
+      F2.ofBool ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
         (lab (.anc (.inr c') (lastStep hs.two_le)))) = ∑ q, HZ c' q * toF s.v (W.dq q)) ↔
     ∀ c c', ∑ q, (if (τX c q : ℕ) < τZ c' q then HX c q * HZ c' q else 0) = 0 := by
   constructor
@@ -371,7 +371,7 @@ theorem slot_run_zero_z_iff_evenXBeforeZ (hs : Sched (cssH HX HZ) (cssτ τX τZ
     let ω : L → Bool := fun l => decide (l = lab (.anc (.inl c) (firstStep hs.two_le)))
     have hrec := hall ω 0 c'
     rw [slot_run_zero_rec_z_eq hs hlab hβ ω 0 c'] at hrec
-    have hsum : ∑ c₁, bf (ω (lab (.anc (.inl c₁) (firstStep hs.two_le)))) *
+    have hsum : ∑ c₁, F2.ofBool (ω (lab (.anc (.inl c₁) (firstStep hs.two_le)))) *
         (∑ q, if (τX c₁ q : ℕ) < τZ c' q then HX c₁ q * HZ c' q else 0) =
         ∑ q, if (τX c q : ℕ) < τZ c' q then HX c q * HZ c' q else 0 := by
       rw [sum_eq_single c]
@@ -389,7 +389,7 @@ theorem slot_run_zero_z_iff_evenXBeforeZ (hs : Sched (cssH HX HZ) (cssτ τX τZ
     exact hrec
   · intro hev ω s c'
     rw [slot_run_zero_rec_z_eq hs hlab hβ ω s c']
-    have h0 : ∑ c, bf (ω (lab (.anc (.inl c) (firstStep hs.two_le)))) *
+    have h0 : ∑ c, F2.ofBool (ω (lab (.anc (.inl c) (firstStep hs.two_le)))) *
         (∑ q, if (τX c q : ℕ) < τZ c' q then HX c q * HZ c' q else 0) = 0 :=
       sum_eq_zero fun c _ => by rw [hev c c', mul_zero]
     rw [h0, add_zero]
@@ -411,10 +411,11 @@ theorem prepFirst_slotProg_of_evenOrder (h : EvenOrder HX HZ τX τZ) {S : Set R
 and data move only by `X`-stabilizers. -/
 theorem slot_run_zero_x_of_evenOrder (h : EvenOrder HX HZ τX τZ) (hlab : Function.Injective lab)
     (hβ : SlotBasis β lab) (ω : L → Bool) (s : PSt R L) :
-    (∀ c, bf ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
+    (∀ c, F2.ofBool ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
         (lab (.anc (.inl c) (lastStep h.two_le)))) = ∑ q, HX c q * toF s.v (W.dq q)) ∧
     ∀ q, toF (run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).v (W.dq q) =
-      toF s.v (W.dq q) + ∑ c, HZ c q * bf (ω (lab (.anc (.inr c) (firstStep h.two_le)))) := by
+      toF s.v (W.dq q) + ∑ c, HZ c q * F2.ofBool (ω (lab (.anc (.inr c) (firstStep h.two_le)))) :=
+        by
   refine ⟨fun c => (slot_run_zero_x_iff_evenZBeforeX h.sched hlab hβ).2 h.evenZBeforeX ω s c,
     fun q => ?_⟩
   rw [toF_run_slotProg_dat h.sched hlab hβ, sum_univ_eq_sum_filter_lt,
@@ -429,11 +430,12 @@ and data move only by `Z`-stabilizers, assuming `HX HZᵀ = 0`. -/
 theorem slot_run_zero_z_of_evenOrder (h : EvenOrder HX HZ τX τZ)
     (hcomm : ∀ c c', ∑ q, HX c q * HZ c' q = 0)
     (hlab : Function.Injective lab) (hβ : SlotBasis β lab) (ω : L → Bool) (s : PSt R L) :
-    (∀ c', bf ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
+    (∀ c', F2.ofBool ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
         (lab (.anc (.inr c') (lastStep h.two_le)))) = ∑ q, HZ c' q * toF s.v (W.dq q)) ∧
     ∀ q, toF (run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).v
         (W.dq q) =
-      toF s.v (W.dq q) + ∑ c, HX c q * bf (ω (lab (.anc (.inl c) (firstStep h.two_le)))) := by
+      toF s.v (W.dq q) + ∑ c, HX c q * F2.ofBool (ω (lab (.anc (.inl c) (firstStep h.two_le)))) :=
+        by
   refine ⟨fun c' => (slot_run_zero_z_iff_evenXBeforeZ h.sched hlab hβ).2
       (h.evenXBeforeZ hcomm) ω s c', fun q => ?_⟩
   rw [toF_run_slotProg_dat h.sched hlab hβ.not, sum_univ_eq_sum_filter_lt,
@@ -447,11 +449,11 @@ theorem slot_run_zero_z_of_evenOrder (h : EvenOrder HX HZ τX τZ)
 /-- **The faults of one `EvenOrder` slot, `X` picture** (zero tape, zero incoming state). -/
 theorem slot_run_fault_x_of_evenOrder (h : EvenOrder HX HZ τX τZ) (hlab : Function.Injective lab)
     (hβ : SlotBasis β lab) (F : L → PF) :
-    (∀ c, bf ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).r
+    (∀ c, F2.ofBool ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).r
         (lab (.anc (.inl c) (lastStep h.two_le)))) =
       (∑ q, HX c q * ∑ j : Fin S₀ with j.val < (τX c q).val, flipX HX HZ τX τZ lab F j q) +
-        (∑ j : Fin S₀ with j.val < S₀ - 1, bf (F (lab (.anc (.inl c) j))).1.1) +
-        bf (F (lab (.anc (.inl c) (lastStep h.two_le)))).2) ∧
+        (∑ j : Fin S₀ with j.val < S₀ - 1, F2.ofBool (F (lab (.anc (.inl c) j))).1.1) +
+        F2.ofBool (F (lab (.anc (.inl c) (lastStep h.two_le)))).2) ∧
     ∀ q, toF (run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).v (W.dq q) =
       ∑ j, flipX HX HZ τX τZ lab F j q := by
   refine ⟨fun c => ?_, fun q => ?_⟩
@@ -465,11 +467,11 @@ theorem slot_run_fault_x_of_evenOrder (h : EvenOrder HX HZ τX τZ) (hlab : Func
 /-- **The faults of one `EvenOrder` slot, `Z` picture** (zero tape, zero incoming state). -/
 theorem slot_run_fault_z_of_evenOrder (h : EvenOrder HX HZ τX τZ) (hlab : Function.Injective lab)
     (hβ : SlotBasis β lab) (F : L → PF) :
-    (∀ c', bf ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).r
+    (∀ c', F2.ofBool ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).r
         (lab (.anc (.inr c') (lastStep h.two_le)))) =
       (∑ q, HZ c' q * ∑ j : Fin S₀ with j.val < (τZ c' q).val, flipZ HX HZ τX τZ lab F j q) +
-        (∑ j : Fin S₀ with j.val < S₀ - 1, bf (F (lab (.anc (.inr c') j))).1.1) +
-        bf (F (lab (.anc (.inr c') (lastStep h.two_le)))).2) ∧
+        (∑ j : Fin S₀ with j.val < S₀ - 1, F2.ofBool (F (lab (.anc (.inr c') j))).1.1) +
+        F2.ofBool (F (lab (.anc (.inr c') (lastStep h.two_le)))).2) ∧
     ∀ q, toF (run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).v
         (W.dq q) = ∑ j, flipZ HX HZ τX τZ lab F j q := by
   refine ⟨fun c' => ?_, fun q => ?_⟩
@@ -515,7 +517,7 @@ theorem interleaved_counterexample :
         (lab : Lab (Unit ⊕ Unit) (Fin 2) 4 → L) (W : Qubits (Unit ⊕ Unit) (Fin 2) R)
         (β : L → Bool), Function.Injective lab → SlotBasis β lab →
         ∃ ω : L → Bool,
-          bf ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω 0).r
+          F2.ofBool ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω 0).r
             (lab (.anc (.inl ()) (lastStep (show 2 ≤ 4 by omega))))) ≠
           ∑ q, HX () q * toF (0 : PSt R L).v (W.dq q) := by
   let HX : Matrix Unit (Fin 2) F2 := fun _ _ => 1

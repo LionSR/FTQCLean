@@ -180,7 +180,7 @@ theorem mem_sumPow_weightOne {M : Type*} [AddCommMonoid M] (D : Symp κ F2 →+ 
       intro h0; rw [Symp.weight, h0, Finset.card_empty] at h; omega
     obtain ⟨q, hq⟩ := Finset.ne_empty_iff_nonempty.1 hne
     have hf : f = (f + Symp.restrict ({q} : Set κ) f) + Symp.restrict ({q} : Set κ) f := by
-      rw [add_assoc, f2_add_self, add_zero]
+      rw [add_assoc, ZModModule.add_self, add_zero]
     rw [hf, map_add]
     refine add_mem_sumPow_succ (ih _ ?_) ⟨_, weight_restrict_singleton hq, rfl⟩
     have := weight_add_restrict_singleton hq

@@ -264,17 +264,6 @@ theorem liveN_start_iff (hNt : 0 < Nt) (i : Fin B) :
       · exact Or.inr ⟨j, h, by have := E.period_mul_lt_start j; omega⟩
       · exact Or.inl h
 
-/-- No pair is injected strictly inside a step. -/
-theorem not_bornAt_mul_add {k r : ℕ} (hr0 : 0 < r) (hr : r < E.chain.period) (i : Fin B) :
-    ¬ E.BornAt (E.chain.start + E.chain.period * k + r) i := by
-  rw [bornAt_iff]
-  rintro (⟨j, hj, -⟩ | ⟨k', hk', -⟩)
-  · have := E.period_mul_lt_start j
-    omega
-  · have := (mul_add_inj (p := E.chain.period) (a := k') (b := k) (r := 0) (s := r)
-      E.chain.period_pos hr (by omega)).2
-    omega
-
 /-- The pairs injected at the start of step `k`. -/
 theorem bornAt_mul_iff {k : ℕ} (hk : k < Nt) (i : Fin B) :
     E.BornAt (E.chain.start + E.chain.period * k) i ↔
@@ -320,7 +309,7 @@ theorem liveN_mul_add_succ_iff {k : ℕ} (hk : k < Nt) {r : ℕ} (hr : r + 1 < E
     E.liveN (E.chain.start + E.chain.period * k + (r + 1)) i = true ↔
       E.LiveIn k hk (r + 1) i := by
   have hK := E.killAt_mul_add_iff hk hr i
-  have hb := E.not_bornAt_mul_add (k := k) (by omega) hr i
+  have hb := E.not_bornAt_period_mul_add (k := k) (by omega) hr i
   rw [← add_assoc] at hK hb ⊢
   rw [liveN_succ_iff, ih, hK]
   unfold LiveIn

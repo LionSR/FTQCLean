@@ -36,12 +36,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
-
-abbrev Raw (I : Type) (p : ℕ) := I → Word I p
-
-abbrev CompilerSite (I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
-  FeedbackCircuit.Site (Option I) (FeedbackCircuit.factorCount (Option I) p)
+abbrev Raw (I : Type) (p : ℕ) := I → DitWord I p
 
 abbrev Lane (I : Type) (p : ℕ) [Fintype I] [NeZero p] := CompilerSite I p → ZMod p
 
@@ -49,59 +44,59 @@ abbrev Bank (I : Type) (p : ℕ) [Fintype I] [NeZero p] := I → Lane I p
 
 /-- The preliminary indication is zero precisely at distance at most one.
 No nearest-codeword selector or correction word is used. -/
-noncomputable def reject (C : Set (Word I p)) (w : Word I p) : ZMod p := by
+noncomputable def reject (C : Set (DitWord I p)) (w : DitWord I p) : ZMod p := by
   classical
   exact if ∃ x ∈ C, hammingDist x w ≤ 1 then 0 else 1
 
-theorem reject_of_near (C : Set (Word I p)) (w x : Word I p)
+theorem reject_of_near (C : Set (DitWord I p)) (w x : DitWord I p)
     (hx : x ∈ C) (h : hammingDist x w ≤ 1) : reject p C w = 0 := by
   classical
   exact ite_eq_left ⟨x, hx, h⟩
 
-theorem reject_of_far (C : Set (Word I p)) (w : Word I p)
+theorem reject_of_far (C : Set (DitWord I p)) (w : DitWord I p)
     (h : ∀ x ∈ C, 1 < hammingDist x w) : reject p C w = 1 := by
   classical
   exact ite_eq_right (fun ⟨x, hx, hd⟩ => (not_lt_of_ge hd) (h x hx))
 
-def pad (w : Word I p) : Option I → ZMod p
+def pad (w : DitWord I p) : Option I → ZMod p
   | none => 0
   | some i => w i
 
 def flagSite : CompilerSite I p := .data none
 
-def flags (z : Bank I p) : Word I p := fun j => z j (flagSite (I := I) p)
+def flags (z : Bank I p) : DitWord I p := fun j => z j (flagSite (I := I) p)
 
-noncomputable def predicateOffset (C : Set (Word I p))
+noncomputable def predicateOffset (C : Set (DitWord I p))
     (raw : Option I → ZMod p) : Option I → ZMod p
   | none => reject p C (raw ∘ some)
   | some _ => 0
 
 /-- All predicate workspace is private to this one lane. The target
 `.data none` is the physical rejection dit, and all other outputs are idle. -/
-noncomputable def laneSchedule (C : Set (Word I p)) : List (FeedbackGate (CompilerSite I p) p) :=
+noncomputable def laneSchedule (C : Set (DitWord I p)) : List (FeedbackGate (CompilerSite I p) p) :=
   FeedbackCircuit.tableSchedule (predicateOffset p C)
 
-def cleanLane (w : Word I p) : Lane I p := FeedbackCircuit.clean 0 (pad p w)
+def cleanLane (w : DitWord I p) : Lane I p := FeedbackCircuit.clean 0 (pad p w)
 
-noncomputable def finishedLane (C : Set (Word I p)) (w : Word I p) : Lane I p :=
+noncomputable def finishedLane (C : Set (DitWord I p)) (w : DitWord I p) : Lane I p :=
   FeedbackCircuit.clean (predicateOffset p C (pad p w)) (pad p w)
 
 /-- The compiler retains the raw word and returns its local workspace
 to zero. Only the rejection qudit receives the computed result. -/
-theorem lane_ideal (C : Set (Word I p)) (w : Word I p) :
+theorem lane_ideal (C : Set (DitWord I p)) (w : DitWord I p) :
     schedulePerm (laneSchedule p C) (cleanLane p w) = finishedLane p C w := by
   simpa only [laneSchedule, cleanLane, finishedLane, zero_add] using
     FeedbackCircuit.tableSchedule_apply (predicateOffset p C) 0 (pad p w)
 
-theorem finishedLane_flag (C : Set (Word I p)) (w : Word I p) :
+theorem finishedLane_flag (C : Set (DitWord I p)) (w : DitWord I p) :
     finishedLane p C w (flagSite p) = reject p C w := rfl
 
 /-- Tensor product of the actual arithmetic gate schedules on disjoint
 resident lanes. It performs a separate predicate computation in each lane. -/
-noncomputable def predicateBank (C : Set (Word I p)) : Matrix (Bank I p) (Bank I p) ℂ :=
+noncomputable def predicateBank (C : Set (DitWord I p)) : Matrix (Bank I p) (Bank I p) ℂ :=
   Matrix.piKronecker fun _ : I => AddressedFaultSupport.eval ((laneSchedule p C).map addressed)
 
-theorem predicateBank_entry (C : Set (Word I p)) (y : Bank I p) (raw : Raw I p) :
+theorem predicateBank_entry (C : Set (DitWord I p)) (y : Bank I p) (raw : Raw I p) :
     predicateBank p C y (fun j => cleanLane p (raw j)) =
       if y = (fun j => finishedLane p C (raw j)) then 1 else 0 := by
   simp only [predicateBank, Matrix.piKronecker_apply, eval_addressed, Qudit.permMatrix_apply,
@@ -120,7 +115,7 @@ theorem visits_nodup : (visits I).Nodup := Finset.nodup_toList _
 omit [DecidableEq I] in
 theorem visits_all (v : I × I) : v ∈ visits I := by simp [visits]
 
-abbrev Input (R I : Type) (p : ℕ) := R × Word I p
+abbrev Input (R I : Type) (p : ℕ) := R × DitWord I p
 
 abbrev Output (R I : Type) (p : ℕ) [Fintype I] [NeZero p] := Input R I p × Bank I p
 
@@ -161,17 +156,17 @@ variable [Fintype R]
 
 /-- The ideal coherent flag source runs the real copy schedule first,
 allocates each predicate's workspace, then runs all private predicates. -/
-noncomputable def prepare (R : Type) [Fintype R] [DecidableEq R] (C : Set (Word I p)) :
+noncomputable def prepare (R : Type) [Fintype R] [DecidableEq R] (C : Set (DitWord I p)) :
     Matrix (Output R I p) (Input R I p) ℂ :=
   (((1 : Matrix (Input R I p) (Input R I p) ℂ) ⊗ₖ predicateBank p C) *
     Matrix.basisInclusion (allocateBank p)) * copyColumns p R
 
 /-- The oracle-free basis description of the physical preparation. The
 raw word, each copy, and clean workspace remain in the output. -/
-noncomputable def prepared (C : Set (Word I p)) : Input R I p ↪ Output R I p :=
+noncomputable def prepared (C : Set (DitWord I p)) : Input R I p ↪ Output R I p :=
   ⟨fun a => (a, fun _ => finishedLane p C a.2), fun _ _ h => congrArg Prod.fst h⟩
 
-theorem prepare_eq (C : Set (Word I p)) :
+theorem prepare_eq (C : Set (DitWord I p)) :
     prepare p R C = Matrix.basisInclusion (prepared p C) := by
   ext ⟨y, bank⟩ x
   rw [prepare, copyColumns_eq, Matrix.mul_basisInclusion_apply, Matrix.mul_basisInclusion_apply,
@@ -186,18 +181,18 @@ theorem prepare_eq (C : Set (Word I p)) :
   by_cases h : y = x <;> simp [h]
 
 omit [Fintype R] [DecidableEq R] in
-theorem prepared_flags (C : Set (Word I p)) (x : Input R I p) :
+theorem prepared_flags (C : Set (DitWord I p)) (x : Input R I p) :
     flags p (prepared p C x).2 = fun _ => reject p C x.2 := rfl
 
 /-- A computational flag branch, used here to describe the coherent
 control sectors. The paper can leave these physical flag sites unread. -/
 noncomputable def controlBranch (R : Type) [Fintype R] [DecidableEq R]
-    (C : Set (Word I p)) (v : Word I p) : Matrix (Output R I p) (Input R I p) ℂ :=
+    (C : Set (DitWord I p)) (v : DitWord I p) : Matrix (Output R I p) (Input R I p) ℂ :=
   Matrix.diagonal (fun o : Output R I p => if flags p o.2 = v then (1 : ℂ) else 0) * prepare p R C
 
 /-- Exact unnormalized amplitude in the chosen flag sector, with an
 arbitrary reference. The original probe and all raw words remain live. -/
-theorem controlBranch_apply (C : Set (Word I p)) (v : Word I p)
+theorem controlBranch_apply (C : Set (DitWord I p)) (v : DitWord I p)
     (y : Output R I p) (x : Input R I p) :
     controlBranch p R C v y x =
       if y = prepared p C x ∧ (fun _ => reject p C x.2) = v then 1 else 0 := by
@@ -210,11 +205,12 @@ theorem controlBranch_apply (C : Set (Word I p)) (v : Word I p)
   · simp [h]
 
 /-- The flag filter acts diagonally on the input probe basis. -/
-noncomputable def inputFlagTest (R : Type) [DecidableEq R] (C : Set (Word I p)) (v : Word I p) :
+noncomputable def inputFlagTest (R : Type) [DecidableEq R] (C : Set (DitWord I p)) (v : DitWord I p)
+    :
     Matrix (Input R I p) (Input R I p) ℂ :=
   Matrix.diagonal (fun a => if (fun _ => reject p C a.2) = v then 1 else 0)
 
-theorem controlBranch_eq (C : Set (Word I p)) (v : Word I p) :
+theorem controlBranch_eq (C : Set (DitWord I p)) (v : DitWord I p) :
     controlBranch p R C v = Matrix.basisInclusion (prepared p C) * inputFlagTest p R C v := by
   ext y x
   rw [controlBranch_apply, inputFlagTest, Matrix.mul_diagonal]
@@ -224,7 +220,7 @@ theorem controlBranch_eq (C : Set (Word I p)) (v : Word I p) :
 
 /-- On the ideal prepared image, the unnormalized joint branch retains
 all coherences within the specified flag sector. -/
-theorem controlBranch_map_on_image (C : Set (Word I p)) (v : Word I p)
+theorem controlBranch_map_on_image (C : Set (DitWord I p)) (v : DitWord I p)
     (ρ : Matrix (Input R I p) (Input R I p) ℂ) (a b : Input R I p) :
     (KrausFamily.single (controlBranch p R C v)).map ρ (prepared p C a) (prepared p C b) =
       if (fun _ => reject p C a.2) = v ∧ (fun _ => reject p C b.2) = v then ρ a b else 0 := by
@@ -270,7 +266,7 @@ abbrev SpareBank (I : Type) (p : ℕ) [Fintype I] [Fact p.Prime] :=
 
 /-- Separate the designated flag site in every lane without copying
 or measuring it. -/
-def splitFlags : Bank I p ≃ SpareBank I p × Word I p where
+def splitFlags : Bank I p ≃ SpareBank I p × DitWord I p where
   toFun z := (fun j s => z j s.val, flags p z)
   invFun a j s := if h : s = flagSite p then a.2 j else a.1 j ⟨s, h⟩
   left_inv z := by
@@ -286,7 +282,7 @@ def splitFlags : Bank I p ≃ SpareBank I p × Word I p where
     · funext j
       simp [flags]
 
-abbrev LiveData (R I : Type) (p : ℕ) := (R × Word I p) × Word I p
+abbrev LiveData (R I : Type) (p : ℕ) := (R × DitWord I p) × DitWord I p
 
 abbrev ControlInput (R I : Type) (p : ℕ) := Input (LiveData R I p) I p
 
@@ -294,11 +290,11 @@ abbrev ControlOutput (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
   Output (LiveData R I p) I p
 
 abbrev Spectator (R I : Type) (p : ℕ) [Fintype I] [Fact p.Prime] :=
-  (R × Word I p) × SpareBank I p
+  (R × DitWord I p) × SpareBank I p
 
 -- Keep typeclass search for the nested joint matrix bases at the word
 -- and workspace boundaries.
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 
 local instance : DecidableEq (Bank I p) := inferInstance
 local instance : DecidableEq (SpareBank I p) := inferInstance
@@ -310,7 +306,7 @@ local instance : DecidableEq (Spectator R I p) := inferInstance
 /-- Only reindex physical ports: the flag word supplied to #94 is the
 word on the independent predicate output sites. -/
 def controlBasis : ControlOutput R I p ≃
-    FlaggedCoupling.Joint (Spectator R I p) I p × Word I p where
+    FlaggedCoupling.Joint (Spectator R I p) I p × DitWord I p where
   toFun
     | ((((r, x), y), w), bank) =>
       (((((r, w), (splitFlags p bank).1), (splitFlags p bank).2), x), y)
@@ -325,17 +321,17 @@ def controlBasis : ControlOutput R I p ≃
     dsimp only
     rw [Equiv.apply_symm_apply]
 
-def controlPerm (g : Word I p) : Equiv.Perm (ControlOutput R I p) :=
+def controlPerm (g : DitWord I p) : Equiv.Perm (ControlOutput R I p) :=
   (controlBasis p).trans
     ((controlledAdd (FlaggedCoupling.jointOffset p g)).trans (controlBasis p).symm)
 
 /-- Native conditional layer evaluated on the prepared layout. -/
-noncomputable def nativeControl (R : Type) [DecidableEq R] (g : Word I p) :
+noncomputable def nativeControl (R : Type) [DecidableEq R] (g : DitWord I p) :
     Matrix (ControlOutput R I p) (ControlOutput R I p) ℂ :=
   (FlaggedCoupling.withReference p (Spectator R I p) g).submatrix (controlBasis p) (controlBasis p)
 
 omit [Fintype R] in
-theorem nativeControl_eq (g : Word I p) :
+theorem nativeControl_eq (g : DitWord I p) :
     nativeControl p R g = Qudit.permMatrix (controlPerm p g) := by
   ext y x
   rw [nativeControl, FlaggedCoupling.withReference_eq, Matrix.submatrix_apply,
@@ -344,16 +340,17 @@ theorem nativeControl_eq (g : Word I p) :
     Option.mem_def, Option.some.injEq, Equiv.symm_apply_eq, controlPerm, Equiv.trans_apply]
   exact ite_congr (propext ((controlBasis p).eq_symm_apply.symm)) (fun _ => rfl) (fun _ => rfl)
 
-noncomputable def controlledPrepared (C : Set (Word I p)) (g : Word I p) :
+noncomputable def controlledPrepared (C : Set (DitWord I p)) (g : DitWord I p) :
     ControlInput R I p ↪ ControlOutput R I p :=
   (prepared p C).trans (controlPerm p g).toEmbedding
 
 /-- Compose the actual flag preparation with the actual native coupling. -/
 noncomputable def prepareAndControl (R : Type) [Fintype R] [DecidableEq R]
-    (C : Set (Word I p)) (g : Word I p) : Matrix (ControlOutput R I p) (ControlInput R I p) ℂ :=
+    (C : Set (DitWord I p)) (g : DitWord I p) : Matrix (ControlOutput R I p) (ControlInput R I p) ℂ
+        :=
   nativeControl p R g * prepare p (LiveData R I p) C
 
-theorem prepareAndControl_eq (C : Set (Word I p)) (g : Word I p) :
+theorem prepareAndControl_eq (C : Set (DitWord I p)) (g : DitWord I p) :
     prepareAndControl p R C g = Matrix.basisInclusion (controlledPrepared p C g) := by
   ext y x
   rw [prepareAndControl, nativeControl_eq, prepare_eq, Matrix.mul_basisInclusion_apply,
@@ -363,8 +360,8 @@ theorem prepareAndControl_eq (C : Set (Word I p)) (g : Word I p) :
 omit [Fintype R] [DecidableEq R] in
 /-- The actual target addition is enabled at a coordinate by that
 lane's own physical rejection result. -/
-theorem controlledPrepared_target (C : Set (Word I p)) (g : Word I p)
-    (r : R) (x y w : Word I p) :
+theorem controlledPrepared_target (C : Set (DitWord I p)) (g : DitWord I p)
+    (r : R) (x y w : DitWord I p) :
     (controlledPrepared p C g ((((r, x), y), w) : ControlInput R I p)).1.1.2 =
       y + FlaggedCoupling.offset p g (fun _ => reject p C w) x := by
   rfl
@@ -392,11 +389,11 @@ namespace FTQCLean.AharonovBenOr.PrivateRejectionFlags
 variable {I : Type} [Fintype I] [DecidableEq I] (p : ℕ) [Fact p.Prime]
 
 /-- The live source and blank resident copy words. -/
-def blankCopies (w : Word I p) : Basis I I p := wordBasis.symm (w, 0)
+def blankCopies (w : DitWord I p) : Basis I I p := wordBasis.symm (w, 0)
 
 /-- The actual private words after one copy gate has simultaneous
 after-location source and target dit shifts. -/
-def faultCopies (before after : List (I × I)) (j i : I) (a b : ZMod p) (w : Word I p) :
+def faultCopies (before after : List (I × I)) (j i : I) (a b : ZMod p) (w : DitWord I p) :
     Raw I p :=
   fun k s =>
     schedulePerm (shiftAtCut (before ++ [(j, i)]) after j i a b) (blankCopies p w) (some k, s)
@@ -404,7 +401,7 @@ def faultCopies (before after : List (I × I)) (j i : I) (a b : ZMod p) (w : Wor
 omit [Fintype I] in
 /-- One fault can change many words, with the same affected coordinate
 in all of them. The suffix order determines each actual shift. -/
-theorem faultCopies_eq (before after : List (I × I)) (j i : I) (a b : ZMod p) (w : Word I p)
+theorem faultCopies_eq (before after : List (I × I)) (j i : I) (a b : ZMod p) (w : DitWord I p)
     (hn : (before ++ (j, i) :: after).Nodup)
     (ha : ∀ z, z ∈ before ++ (j, i) :: after) (k : I) :
     faultCopies p before after j i a b w k =
@@ -420,7 +417,7 @@ theorem faultCopies_eq (before after : List (I × I)) (j i : I) (a b : ZMod p) (
 /-- With an input in the tested code and one dit-shift fault at the physical
 broadcast location, every private predicate still writes the accept flag.
 The clean workspace assumption belongs to the later predicate circuits. -/
-theorem copy_fault_accepts (C : Set (Word I p)) (w : Word I p) (hw : w ∈ C)
+theorem copy_fault_accepts (C : Set (DitWord I p)) (w : DitWord I p) (hw : w ∈ C)
     (before after : List (I × I)) (j i : I) (a b : ZMod p)
     (hn : (before ++ (j, i) :: after).Nodup)
     (ha : ∀ z, z ∈ before ++ (j, i) :: after) :
@@ -440,7 +437,7 @@ theorem copy_fault_accepts (C : Set (Word I p)) (w : Word I p) (hw : w ∈ C)
 /-- A hypothetical shared predicate output, then one fault on the
 shared output dit before broadcasting it to the intended controls. -/
 noncomputable def sharedFlagCopies (I : Type) [Fintype I] [DecidableEq I] (b e : ZMod p) :
-    Word I p :=
+    DitWord I p :=
   let order := (Finset.univ : Finset (I × Unit)).toList
   let input : Basis Unit I p := wordBasis.symm ((fun _ => b), 0)
   fun j => schedulePerm
@@ -555,7 +552,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq (Bank I p) := inferInstance
 local instance : DecidableEq (Output R I p) := inferInstance
@@ -596,13 +593,13 @@ theorem copyClockColumns_eq (before after : List (I × I)) (j i : I) (a b : ZMod
   · simp [Matrix.basisInclusion, hy]
 
 /-- Run the actual private predicates after the clock-faulted SUM. -/
-noncomputable def prepareCopyClock (R : Type) [Fintype R] [DecidableEq R] (C : Set (Word I p))
+noncomputable def prepareCopyClock (R : Type) [Fintype R] [DecidableEq R] (C : Set (DitWord I p))
     (before after : List (I × I)) (j i : I) (a b : ZMod p) :
     Matrix (Output R I p) (Input R I p) ℂ :=
   (((1 : Matrix (Input R I p) (Input R I p) ℂ) ⊗ₖ predicateBank p C) *
     Matrix.basisInclusion (allocateBank p)) * copyClockColumns p R before after j i a b
 
-theorem prepareCopyClock_eq (C : Set (Word I p))
+theorem prepareCopyClock_eq (C : Set (DitWord I p))
     (before after : List (I × I)) (j i : I) (a b : ZMod p)
     (hs : visits I = before ++ (j, i) :: after) :
     prepareCopyClock p R C before after j i a b = prepare p R C * probeClock p R i (a + b) := by
@@ -612,13 +609,13 @@ theorem prepareCopyClock_eq (C : Set (Word I p))
 /-- Select the unnormalized private flag sector after the physical copy
 fault and predicate bank. -/
 noncomputable def copyClockBranch (R : Type) [Fintype R] [DecidableEq R]
-    (C : Set (Word I p)) (v : Word I p)
+    (C : Set (DitWord I p)) (v : DitWord I p)
     (before after : List (I × I)) (j i : I) (a b : ZMod p) :
     Matrix (Output R I p) (Input R I p) ℂ :=
   Matrix.diagonal (fun o : Output R I p => if flags p o.2 = v then (1 : ℂ) else 0) *
     prepareCopyClock p R C before after j i a b
 
-theorem copyClockBranch_eq (C : Set (Word I p)) (v : Word I p)
+theorem copyClockBranch_eq (C : Set (DitWord I p)) (v : DitWord I p)
     (before after : List (I × I)) (j i : I) (a b : ZMod p)
     (hs : visits I = before ++ (j, i) :: after) :
     copyClockBranch p R C v before after j i a b =
@@ -629,7 +626,7 @@ theorem copyClockBranch_eq (C : Set (Word I p)) (v : Word I p)
 /-- Complete unnormalized sector identity with a live reference. In
 particular the zero-flag branch retains the phase on its off-diagonal
 entries; flag acceptance alone does not certify phase coherence. -/
-theorem copyClockBranch_map_on_image (C : Set (Word I p)) (v : Word I p)
+theorem copyClockBranch_map_on_image (C : Set (DitWord I p)) (v : DitWord I p)
     (before after : List (I × I)) (j i : I) (a b : ZMod p)
     (hs : visits I = before ++ (j, i) :: after)
     (ρ : Matrix (Input R I p) (Input R I p) ℂ) (x y : Input R I p) :
@@ -685,7 +682,7 @@ theorem replacementColumns_support (before after : List (I × I)) (j i : I)
 /-- Run the native predicate bank after one arbitrary local replacement
 of a copy-SUM, with clean predicate workspaces as in the ideal schedule. -/
 noncomputable def prepareCopyReplacement (R : Type) [Fintype R] [DecidableEq R]
-    (C : Set (Word I p)) (before after : List (I × I))
+    (C : Set (DitWord I p)) (before after : List (I × I))
     (F : Matrix (Basis I I p) (Basis I I p) ℂ) :
     Matrix (Output R I p) (Input R I p) ℂ :=
   (((1 : Matrix (Input R I p) (Input R I p) ℂ) ⊗ₖ predicateBank p C) *
@@ -696,7 +693,7 @@ open scoped Classical in
 feeds only the all-zero flag sector after ideal private predicates.
 This is an operator equality on the admissible source basis columns,
 so it includes coherent and reference-entangled source inputs. -/
-theorem prepareCopyReplacement_accepts (C : Set (Word I p))
+theorem prepareCopyReplacement_accepts (C : Set (DitWord I p))
     (before after : List (I × I)) (j i : I)
     (hs : visits I = before ++ (j, i) :: after)
     (F : Matrix (Basis I I p) (Basis I I p) ℂ)
@@ -755,14 +752,14 @@ noncomputable def retainedProbeClock (R : Type) [DecidableEq R] (i : I) (z : ZMo
   Matrix.diagonal fun a => QuditPauli.phaseChar p (z * a.1.2 i)
 
 omit [Fintype R] [DecidableEq R] in
-private theorem controlPerm_probe (g : Word I p) (x : ControlOutput R I p) :
+private theorem controlPerm_probe (g : DitWord I p) (x : ControlOutput R I p) :
     (controlPerm p g x).1.2 = x.1.2 := by
   rcases x with ⟨⟨⟨⟨r, d⟩, c⟩, w⟩, bank⟩
   rfl
 
 /-- The full physical preparation and native coupling send an after-SUM
 clock to an output clock on the original, still-live fourth probe. -/
-theorem copyClock_coupled (C : Set (Word I p)) (g : Word I p)
+theorem copyClock_coupled (C : Set (DitWord I p)) (g : DitWord I p)
     (before after : List (I × I)) (j i : I) (a b : ZMod p)
     (hs : visits I = before ++ (j, i) :: after) :
     nativeControl p R g * prepareCopyClock p (LiveData R I p) C before after j i a b =
@@ -784,7 +781,7 @@ theorem copyClock_coupled (C : Set (Word I p)) (g : Word I p)
 
 /-- The same retained clock acts on any selected flag branch carried
 through the native coupling. No normalization is introduced. -/
-theorem copyClock_branch_coupled (C : Set (Word I p)) (g v : Word I p)
+theorem copyClock_branch_coupled (C : Set (DitWord I p)) (g v : DitWord I p)
     (before after : List (I × I)) (j i : I) (a b : ZMod p)
     (hs : visits I = before ++ (j, i) :: after) :
     nativeControl p R g * copyClockBranch p (LiveData R I p) C v before after j i a b =
@@ -822,7 +819,7 @@ theorem copyClock_branch_coupled (C : Set (Word I p)) (g v : Word I p)
 third block, data block and reference. -/
 noncomputable def traceProbeWorkspace (X : Matrix (ControlOutput R I p) (ControlOutput R I p) ℂ) :
     Matrix (LiveData R I p) (LiveData R I p) ℂ :=
-  let f : LiveData R I p × (Word I p × Bank I p) → ControlOutput R I p :=
+  let f : LiveData R I p × (DitWord I p × Bank I p) → ControlOutput R I p :=
     fun z => ((z.1, z.2.1), z.2.2)
   Matrix.partialTraceRight (X.submatrix f f)
 
@@ -852,7 +849,7 @@ theorem traceProbeWorkspace_clock (i : I) (z : ZMod p)
 
 /-- After the stipulated discard, the actual data, third block and live
 reference have exactly the ideal unnormalized branch, for any flag word. -/
-theorem copyClock_controlBranch_marginal (C : Set (Word I p)) (g v : Word I p)
+theorem copyClock_controlBranch_marginal (C : Set (DitWord I p)) (g v : DitWord I p)
     (before after : List (I × I)) (j i : I) (a b : ZMod p)
     (hs : visits I = before ++ (j, i) :: after)
     (ρ : Matrix (ControlInput R I p) (ControlInput R I p) ℂ) :

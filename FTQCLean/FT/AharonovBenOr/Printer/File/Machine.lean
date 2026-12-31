@@ -279,18 +279,15 @@ open PhysicalClock
 ## The logarithmic cost of the first translation fits the depth margin
 -/
 
-theorem log_sqrt (x : ℝ) (hx : 0 < x) :
-    Real.log x ≤ 2 * Real.sqrt x := by
-  have hs := Real.sqrt_pos.mpr hx
-  have he := congrArg Real.log (Real.sq_sqrt hx.le)
-  rw [Real.log_pow, Nat.cast_ofNat] at he
-  linarith [Real.log_le_sub_one_of_pos hs]
-
 theorem log_overhead {p n d : ℝ} (hp : 1 ≤ p) (hd : 0 ≤ d)
     (hn : 4 * (2 * (2 * p + 16 * d ^ 2) + 1) < n) :
     Real.log 2 + Real.log p + d * Real.log (n + 1) ≤ n / 4 := by
   have h : 1 ≤ n := by nlinarith [sq_nonneg d]
-  have he := mul_le_mul_of_nonneg_left (log_sqrt (n + 1) (by linarith)) hd
+  have he := mul_le_mul_of_nonneg_left (show Real.log (n + 1) ≤ 2 * Real.sqrt (n + 1) by
+      have h := Real.log_le_rpow_div (x := (n : ℝ) + 1) (by positivity)
+        (by norm_num : (0 : ℝ) < 1 / 2)
+      rw [← Real.sqrt_eq_rpow] at h
+      linarith) hd
   have hr : 2 * d * Real.sqrt (n + 1) ≤ (n + 1) / 16 + 16 * d ^ 2 := by
     nlinarith [sq_nonneg (Real.sqrt (n + 1) - 16 * d), Real.sq_sqrt
       (show 0 ≤ n + 1 by linarith)]

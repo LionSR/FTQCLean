@@ -121,11 +121,6 @@ def hAct (j : Q) (v : Symp Q F2) : Symp Q F2 :=
 def sAct (j : Q) (v : Symp Q F2) : Symp Q F2 :=
   Symp.mk (Symp.x v) (Function.update (Symp.z v) j (Symp.z v j + Symp.x v j))
 
-/-- The controlled-NOT adds `x_c` to `x_t` and `z_t` to `z_c` (Gottesman, Table 6.1). -/
-def cnotAct (c t : Q) (v : Symp Q F2) : Symp Q F2 :=
-  Symp.mk (Function.update (Symp.x v) t (Symp.x v t + Symp.x v c))
-    (Function.update (Symp.z v) c (Symp.z v c + Symp.z v t))
-
 theorem hAct_add (j : Q) (v w : Symp Q F2) : hAct j (v + w) = hAct j v + hAct j w := by
   funext s; rcases s with i | i <;> simp [hAct, Function.update_apply, ite_add_ite]
 
@@ -134,9 +129,9 @@ theorem sAct_add (j : Q) (v w : Symp Q F2) : sAct j (v + w) = sAct j v + sAct j 
   rcases s with i | i <;> simp [sAct, Function.update_apply, ite_add_ite, add_add_add_comm]
 
 theorem cnotAct_add (c t : Q) (v w : Symp Q F2) :
-    cnotAct c t (v + w) = cnotAct c t v + cnotAct c t w := by
+    Symp.cnotAct c t (v + w) = Symp.cnotAct c t v + Symp.cnotAct c t w := by
   funext s
-  rcases s with i | i <;> simp [cnotAct, Function.update_apply, ite_add_ite, add_add_add_comm]
+  rcases s with i | i <;> simp [Symp.cnotAct, Function.update_apply, ite_add_ite, add_add_add_comm]
 
 namespace Op
 
@@ -148,7 +143,7 @@ def act (o : Op Q) (v : Symp Q F2) : Symp Q F2 :=
   | ⟨.prepPlus, q⟩ => hAct (q ⟨0, by decide⟩) v
   | ⟨.H, q⟩ => hAct (q ⟨0, by decide⟩) v
   | ⟨.S, q⟩ => sAct (q ⟨0, by decide⟩) v
-  | ⟨.cnot, q⟩ => cnotAct (q ⟨0, by decide⟩) (q ⟨1, by decide⟩) v
+  | ⟨.cnot, q⟩ => Symp.cnotAct (q ⟨0, by decide⟩) (q ⟨1, by decide⟩) v
   | ⟨.prep0, _⟩ => v
   | ⟨.wait, _⟩ => v
   | ⟨.measZ, _⟩ => v

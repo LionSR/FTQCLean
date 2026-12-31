@@ -103,11 +103,11 @@ theorem gadgetMap_comp_encoder {hk : k < m} (dec : Decoder (surgeryProblem b.oth
   refine eq_of_pure fun φ hφ => ?_
   have hS : ∀ φ : F2 × F2 → ℂ,
       Pauli.toMatrix (startOp b.other (obsParity + farParity)) *ᵥ (V *ᵥ φ) =
-        V *ᵥ fun x => sgn (x.1 + x.2) * φ x := by
+        V *ᵥ fun x => F2.sign ℂ (x.1 + x.2) * φ x := by
     intro φ
     rw [startOp_add, map_mul, ← mulVec_mulVec, hV.logical.z₂, hV.logical.z₁]
     refine congrArg (V *ᵥ ·) (funext fun x => ?_)
-    rw [sgn_add, mul_assoc]
+    rw [F2.sign_add, mul_assoc]
   rw [LinearMap.comp_apply, LinearMap.comp_apply, sandwich_apply, mul_vecMulVec, vecMulVec_mul,
     ← star_mulVec, gadgetMap_pure, decodedState_eq dec dec' (hV.preserved φ hφ)
       (hV.measured φ hφ) hE, ← flipMap_registerState]

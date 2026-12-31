@@ -52,8 +52,6 @@ namespace LatticeSurgery.SeamReadout
 variable {P S O : Type} [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S]
   [DecidableEq O]
 
-theorem f2_cases (x : F2) : x = 0 ∨ x = 1 := by revert x; decide
-
 /-- The check word of a data error on the inherited and seam checks together. -/
 def Model.word (M : Model P S O) : (P → F2) →+ (O ⊕ S → F2) where
   toFun v := Sum.elim (M.old v) (M.seam v)
@@ -89,7 +87,7 @@ theorem Graph.word_eq (G : Graph M) (v : P → F2) (c : O ⊕ S) :
   conv_lhs => rw [← Finset.univ_sum_single v]
   rw [map_sum, Finset.sum_apply]
   refine sum_congr rfl fun q _ => ?_
-  rcases f2_cases (v q) with h | h <;> rw [h]
+  rcases F2.eq_zero_or_eq_one (v q) with h | h <;> rw [h]
   · simp
   · rw [G.word_single, one_mul]; rfl
 
@@ -207,7 +205,7 @@ theorem links_histOf (F : Finset (Lab P S O T)) : links (histOf F) = F := by
 
 theorem ite_mem_links (h : History P S O T) (l : Lab P S O T) :
     (if l ∈ links h then (1 : F2) else 0) = h.val l := by
-  rcases f2_cases (h.val l) with e | e <;> simp [mem_links, e]
+  rcases F2.eq_zero_or_eq_one (h.val l) with e | e <;> simp [mem_links, e]
 
 omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
 theorem cost_eq_card (h : History P S O T) : h.cost = (links h).card := by
@@ -457,15 +455,10 @@ def obs (F : Finset (Lab P S O T)) : F2 :=
   M.mask (fun q => if Sum.inl (0, q) ∈ F then 1 else 0) +
     ∑ r, if Sum.inr (0, Sum.inr r) ∈ F then (1 : F2) else 0
 
-omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
-theorem ite_mem_symmDiff {ι : Type*} [DecidableEq ι] (A B : Finset ι) (l : ι) :
-    (if l ∈ A ∆ B then (1 : F2) else 0) =
-      (if l ∈ A then 1 else 0) + if l ∈ B then 1 else 0 := by
-  by_cases ha : l ∈ A <;> by_cases hb : l ∈ B <;> simp [mem_symmDiff, ha, hb, F2.add_self]
-
 omit [Fintype P] [Fintype O] in
 theorem obs_symmDiff (A B : Finset (Lab P S O T)) : obs M (A ∆ B) = obs M A + obs M B := by
-  simp only [obs, ite_mem_symmDiff, sum_add_distrib]
+  simp only [obs, ← F2.indicator_apply, F2.indicator_symmDiff, Pi.add_apply, sum_add_distrib]
+  simp only [F2.indicator_apply]
   rw [show (fun q => (if Sum.inl (0, q) ∈ A then (1 : F2) else 0) +
       if Sum.inl (0, q) ∈ B then 1 else 0) =
       (fun q => if Sum.inl (0, q) ∈ A then (1 : F2) else 0) +

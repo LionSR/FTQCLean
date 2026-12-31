@@ -113,9 +113,6 @@ theorem isPacking_derived {F : Finset (Finset X)} {w t : ℕ} (hF : IsPacking F 
     have := card_le_card hS
     omega
 
-theorem card_notMem (S : Finset X) : Fintype.card {y // y ∉ S} = Fintype.card X - #S := by
-  rw [Fintype.card_subtype_compl, Fintype.card_coe]
-
 /-- Double counting: every word has `w` points. -/
 theorem sum_card_filter_mem {F : Finset (Finset X)} {w : ℕ} (hw : ∀ A ∈ F, #A = w) :
     ∑ x, #(F.filter (x ∈ ·)) = w * #F := by
@@ -141,7 +138,7 @@ theorem card_le_johnson {F : Finset (Finset X)} {w t : ℕ} (hF : IsPacking F w 
       have hD := isPacking_derived hF {x}
       rw [card_singleton, Nat.add_sub_cancel] at hD
       have := ih hD (by omega)
-      rw [card_derived, card_notMem, card_singleton] at this
+      rw [card_derived, Fintype.card_subtype_compl, Fintype.card_coe, card_singleton] at this
       simpa using this
     have := sum_le_sum fun x (_ : x ∈ univ) => hx x
     rw [sum_card_filter_mem hF.1, sum_const, card_univ, smul_eq_mul] at this
@@ -180,7 +177,8 @@ theorem maxSize_of_steiner {n w t s M : ℕ} (hs : s ≤ t) (htw : t ≤ w) (hsn
   obtain ⟨Y, _, _, B, hY, -, hw, hB⟩ := h
   obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset Y)) (n := s)
     (by rw [card_univ, hY]; exact hsn)
-  refine ⟨{y // y ∉ S}, inferInstance, inferInstance, derived B S, by rw [card_notMem, hY, hS],
+  refine ⟨{y // y ∉ S}, inferInstance, inferInstance, derived B S,
+    by rw [Fintype.card_subtype_compl, Fintype.card_coe, hY, hS],
     hS ▸ isPacking_derived (isPacking_of_steiner hw hB) S, ?_⟩
   have hc := PerfectCode.card_filter_mul_choose B hw hB S (by omega)
   rw [hS, hY] at hc

@@ -22,6 +22,9 @@ noncomputable section
 variable {Q T A B C D E S : Ports} {G : Alphabet Q} {H : Alphabet T} {J K : Type} {X Y : Type}
   {m s : ℕ}
 
+/-- The number of wires that one faulty gate of a routed circuit can touch. -/
+def Lattice.reach {Q : Ports} (W : Target.SetUp Q) : ℕ := max (Fintype.card W.arity) 2
+
 /-!
 ## Elementary properties
 -/

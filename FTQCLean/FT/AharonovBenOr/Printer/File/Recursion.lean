@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Printer.File.Format
 import FTQCLean.FT.AharonovBenOr.Numbers.Printing.TheoremSeven
+import FTQCLean.ForMathlib.Computability.PolyTimeQuantifiers
 
 /-!
 # Recursive substitution on files
@@ -188,7 +189,7 @@ theorem index_grow (u : Net G I A B) (f : I → J) :
     P.grow (u.index f) = (P.grow u).index (Prod.map f id) := by
   induction u with
   | gate j g =>
-    rw [Net.index, Book.grow, Book.grow, indexed]
+    rw [Net.index, Book.grow, Book.grow, Network.Net.index_twice]
     rfl
   | thenDo u v hu hv =>
     rw [Net.index, Book.grow, Book.grow, Net.index, hu, hv]
@@ -393,10 +394,6 @@ variable {a : E → Bits} {b : F → Bits}
 ## Elementary list operations on the four Boolean stacks
 -/
 
-theorem single_fast {f : E → F} (hf : Fast a b f) :
-    Fast a (lists b) fun x => [f x] :=
-  Fast₂.cons.comp hf (Fast.const [])
-
 theorem empty_fast (a : E → Bits) : Fast (lists a) flag List.isEmpty := by
   apply (Fast.isZero.comp (Fast.list_length a)).of_eq
   intro l
@@ -447,10 +444,10 @@ theorem normalize_fast (a : E → Bits) : Fast (file a) (file a) normalize := by
     Fast₂.eq.comp Fast.fst (Fast.const 1)
   have hp : Fast routeCode (file a) (fun r => [adjacent, permute r.2.1 r.2.2]) :=
     Fast₂.cons.comp (Fast.const _)
-      (single_fast ((Fast.inr routeCode).comp ((Fast.const 2).pair Fast.snd)))
-  have hq : Fast routeCode (file a) (fun r => [.inr r]) := single_fast (Fast.inr routeCode)
+      (Fast.singleton ((Fast.inr routeCode).comp ((Fast.const 2).pair Fast.snd)))
+  have hq : Fast routeCode (file a) (fun r => [.inr r]) := Fast.singleton (Fast.inr routeCode)
   have ht : Fast (tokenCode a) (file a) normalizeToken := by
-    apply ((single_fast (Fast.inl a)).sum (h.cond hp hq)).of_eq
+    apply ((Fast.singleton (Fast.inl a)).sum (h.cond hp hq)).of_eq
     rintro (g | ⟨i, p, q⟩)
     · rfl
     simp [normalizeToken]
@@ -473,7 +470,7 @@ theorem route_fast (b : F → Bits) (s : ℕ) :
   have hp := stretch_fast s
   have hr : Fast routeCode routeCode fun p => (p.1, stretch s p.2.1, stretch s p.2.2) :=
     Fast.fst.pair ((hp.comp (Fast.fst.comp Fast.snd)).pair (hp.comp (Fast.snd.comp Fast.snd)))
-  exact single_fast ((Fast.inr routeCode).comp hr)
+  exact Fast.singleton ((Fast.inr routeCode).comp hr)
 
 theorem replace_fast {c : E → List (Token F)} (h : Fast a (file b) c) (s : ℕ) :
     Fast (file a) (file b) (replace c s) := by
@@ -561,7 +558,7 @@ theorem index_expand (u : Net G I A B) (f : I → J) :
     Y.expand (u.index f) = (Y.expand u).index (Prod.map f id) := by
   induction u with
   | gate j g =>
-    rw [Net.index, Implementation.expand, Implementation.expand, indexed]
+    rw [Net.index, Implementation.expand, Implementation.expand, Network.Net.index_twice]
     rfl
   | thenDo u v hu hv | both u v hu hv =>
     rw [Net.index, Implementation.expand, Implementation.expand, Net.index, hu, hv]

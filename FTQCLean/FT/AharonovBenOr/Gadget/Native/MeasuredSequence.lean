@@ -75,7 +75,7 @@ open JointPhaseExtractionFault RecoveryFaultLocations
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "RawPair" => (Raw I p × Raw I p)
 
@@ -234,7 +234,7 @@ namespace PolynomialFrame
 
 variable {I : Type} [Fintype I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 
 def weights [DecidableEq I] : I → (ZMod p)ˣ := polynomialFourierWeights p f.points f.inj f.nz
 
@@ -334,13 +334,13 @@ noncomputable section
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
   (f : PolynomialFrame I p) {w : Waits I p} {A : Type} [DecidableEq A] {R : Type}
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => (ZMod p × ZMod p)
 local notation "Env" => OtherPorts I p
 local notation "Work" => (Env × Env)
 
-noncomputable local instance leadEnv : Fintype Env := inferInstance
+attribute [local instance] envDraw
 
 noncomputable local instance leadWork : Fintype Work := inferInstance
 

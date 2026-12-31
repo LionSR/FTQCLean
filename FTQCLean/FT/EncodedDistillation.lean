@@ -230,13 +230,6 @@ end Encoded
 
 section QRM15
 
-/-- The 15-qubit code has `Z`-distance `3`: every undetected logical `Z` error of weight at most
-two is a stabilizer. -/
-theorem qrm15_zDistGE_three : QRM15.ZDistGE 3 := fun z hz hlt => by
-  by_contra hz'
-  have := QRM15.three_le_hammingNorm_logicalZ hz hz'
-  omega
-
 variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {t : ℕ} {Φm Φec Ψ : Type*}
 
 /-- **Protocol 13.4 with the 15-qubit code** (Gottesman, p. 240): if `Q` corrects `t ≤ 2` errors,
@@ -249,7 +242,7 @@ theorem protocol134_qrm15_isPPP (ht : t ≤ 2) (hV : V ≤ Symp.dual V)
       ∃ b : F2, Decodes V (Ec.faults φec) (Ec.out (P.out φm) φec) (b • Zbar))
     {G : DistillGadget {x : Fin 4 → ZMod 2 // x ≠ 0} ι Ψ}
     (hG : G.IsEncodedDistill QRM15 V t Zbar) : (protocol134 P Ec G).IsPPP V t :=
-  protocol134_isPPP hV hd hZ hZV hP hEc htwirl hG qrm15_zDistGE_three (by omega)
+  protocol134_isPPP hV hd hZ hZV hP hEc htwirl hG QRM15.zDistGE_three (by omega)
 
 theorem protocol134_qrm15_isPCP (ht : t ≤ 2) (hV : V ≤ Symp.dual V)
     (hd : DistGE V (2 * t + 1)) {Zbar : Symp ι F2} (hZ : Zbar ∈ Symp.dual V) (hZV : Zbar ∉ V)
@@ -259,7 +252,7 @@ theorem protocol134_qrm15_isPCP (ht : t ≤ 2) (hV : V ≤ Symp.dual V)
       ∃ b : F2, Decodes V (Ec.faults φec) (Ec.out (P.out φm) φec) (b • Zbar))
     {G : DistillGadget {x : Fin 4 → ZMod 2 // x ≠ 0} ι Ψ}
     (hG : G.IsEncodedDistill QRM15 V t Zbar) : (protocol134 P Ec G).IsPCP V t :=
-  protocol134_isPCP hV hd hZ hZV hP hEc htwirl hG qrm15_zDistGE_three (by omega)
+  protocol134_isPCP hV hd hZ hZV hP hEc htwirl hG QRM15.zDistGE_three (by omega)
 
 end QRM15
 
@@ -374,7 +367,7 @@ theorem idealDistill_isEncodedDistill (hV : V ≤ Symp.dual V) (hd : DistGE V (2
     funext fun j => idealBit_eq hV hd hZ hZV (hr j) (hE j)
   have h0 : ∀ n, Decodes V n (0 : Symp ι F2) 0 := fun n => ⟨0, by simp, by simp⟩
   have hZ0 : ∀ n, Decodes V n Zbar Zbar := fun n =>
-    ⟨0, by simp, by rw [add_zero, f2_add_self]; exact V.zero_mem⟩
+    ⟨0, by simp, by rw [add_zero, ZModModule.add_self]; exact V.zero_mem⟩
   refine ⟨by simp only [idealDistill, hbits], fun _ => ⟨fun hb => ?_, fun hb => ?_⟩⟩
   · simp only [idealDistill, hbits, ite_eq_left hb]
     exact h0 _

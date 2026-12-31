@@ -84,17 +84,11 @@ open GateTeleportation
 `X^x Z^z`: `1/2` when `x = 1` (an `X` or `Y` error), and `z` otherwise. -/
 noncomputable def twirlQ (x z : F2) : ℝ := if x = 1 then 1 / 2 else if z = 1 then 1 else 0
 
-theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
-  rw [tPhase, ← Complex.exp_natCast_mul]
-  convert Complex.exp_pi_div_two_mul_I using 2
-  push_cast
-  ring
-
 theorem xzMat_mulVec_apply (x z a : F2) (v : F2 → ℂ) :
     (xzMat x z *ᵥ v) a = (-1 : ℂ) ^ (z * (a + x)).val * v (a + x) := by
   simp only [Matrix.mulVec, dotProduct, F2.sum_eq, xzMat_apply]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases a with rfl | rfl <;>
-    simp [F2_one_add_one]
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    simp [(F2.add_self 1)]
 
 theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
     star magicStateT ⬝ᵥ (xzMat x z *ᵥ magicStateT) *
@@ -103,10 +97,10 @@ theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
   have h4 := tPhase_pow_four
   have hs := invSqrt2_sq
   simp only [dotProduct, F2.sum_eq, xzMat_mulVec_apply, Pi.star_apply, RCLike.star_def]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
     simp only [magicStateT_zero, magicStateT_one, map_mul, map_inv₀, star_tPhase, star_invSqrt2,
-      twirlQ, map_add, map_neg, map_one, F2_one_add_one, zero_add, add_zero, mul_zero,
-      mul_one, F2_val_one, ZMod.val_zero, pow_zero, pow_one, one_mul, inv_inv] <;>
+      twirlQ, map_add, map_neg, map_one, (F2.add_self 1), zero_add, add_zero, mul_zero,
+      mul_one, (ZMod.val_one 2), ZMod.val_zero, pow_zero, pow_one, one_mul, inv_inv] <;>
     simp
   all_goals field_simp
   all_goals ring_nf
@@ -120,8 +114,8 @@ theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
 theorem star_xzMat_mulVec_dotProduct (x z : F2) (v : F2 → ℂ) :
     star (xzMat x z *ᵥ v) ⬝ᵥ (xzMat x z *ᵥ v) = star v ⬝ᵥ v := by
   simp only [dotProduct, F2.sum_eq, Pi.star_apply, xzMat_mulVec_apply]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
-    simp [F2_one_add_one, F2_val_one] <;> ring
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
+    simp [(F2.add_self 1), (ZMod.val_one 2)] <;> ring
 
 /-- **The twirl turns every Pauli error on the magic state into a stochastic `Z` error**
 (Gottesman, Section 13.5.2): twirling `X^x Z^z |T⟩` by `{1, X R_{π/4}†}` gives
@@ -417,8 +411,8 @@ theorem protocol134T_qrm15_isPPP_isPCP (ht : t ≤ 2) (hV : V ≤ Symp.dual V)
     (hG : G.IsEncodedDistill QRM15 V t Q.Zbar) :
     (protocol134 P (twirlEC Ec Q t) G).IsPPP V t ∧
       (protocol134 P (twirlEC Ec Q t) G).IsPCP V t :=
-  ⟨protocol134T_isPPP hV hd Q hP hEc hG qrm15_zDistGE_three (by omega),
-    protocol134T_isPCP hV hd Q hP hEc hG qrm15_zDistGE_three (by omega)⟩
+  ⟨protocol134T_isPPP hV hd Q hP hEc hG QRM15.zDistGE_three (by omega),
+    protocol134T_isPCP hV hd Q hP hEc hG QRM15.zDistGE_three (by omega)⟩
 
 end Protocol134T
 
@@ -455,74 +449,69 @@ section Stages
 
 variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {t m : ℕ}
 
-/-- The frame of the logical pattern `Z̄^{b}` on `m` blocks: `b j • Z̄` on block `j`. -/
-def zPat (Zbar : Symp ι F2) (b : Fin m → F2) : Symp (Fin m × ι) F2 := blkGlue fun j => b j • Zbar
-
-/-- The frame of the logical pattern `X̄^{c}` on `m` blocks. -/
-def xPat (Xbar : Symp ι F2) (c : Fin m → F2) : Symp (Fin m × ι) F2 := blkGlue fun j => c j • Xbar
-
-omit [Fintype ι] in
-@[simp] theorem blkSlice_zPat (Zbar : Symp ι F2) (b : Fin m → F2) (j : Fin m) :
-    blkSlice j (zPat Zbar b) = b j • Zbar := blkSlice_blkGlue _ j
+/-- The frame of the logical pattern `P^{b}` on `m` blocks: `b j • P` on block `j`. With `P = Z̄`
+it is `Z̄^{b}` and with `P = X̄` it is `X̄^{b}`. -/
+def logicalPattern (P : Symp ι F2) (b : Fin m → F2) : Symp (Fin m × ι) F2 := 
+  blkGlue fun j => b j • P
 
 omit [Fintype ι] in
-@[simp] theorem blkSlice_xPat (Xbar : Symp ι F2) (c : Fin m → F2) (j : Fin m) :
-    blkSlice j (xPat Xbar c) = c j • Xbar := blkSlice_blkGlue _ j
+@[simp] theorem blkSlice_logicalPattern (Zbar : Symp ι F2) (b : Fin m → F2) (j : Fin m) :
+    blkSlice j (logicalPattern Zbar b) = b j • Zbar := blkSlice_blkGlue _ j
 
 omit [Fintype ι] in
-theorem xPat_add (Xbar : Symp ι F2) (c c' : Fin m → F2) :
-    xPat Xbar (c + c') = xPat Xbar c + xPat Xbar c' :=
+theorem logicalPattern_add (Xbar : Symp ι F2) (c c' : Fin m → F2) :
+    logicalPattern Xbar (c + c') = logicalPattern Xbar c + logicalPattern Xbar c' :=
   blk_ext fun j => by simp [add_smul]
 
 omit [Fintype ι] in
-theorem xPat_smul (Xbar : Symp ι F2) (a : F2) (c : Fin m → F2) :
-    xPat Xbar (a • c) = a • xPat Xbar c :=
+theorem logicalPattern_smul (Xbar : Symp ι F2) (a : F2) (c : Fin m → F2) :
+    logicalPattern Xbar (a • c) = a • logicalPattern Xbar c :=
   blk_ext fun j => by simp [mul_smul]
 
 omit [Fintype ι] in
-theorem xPat_zero (Xbar : Symp ι F2) : xPat Xbar (0 : Fin m → F2) = 0 :=
+theorem logicalPattern_zero (Xbar : Symp ι F2) : logicalPattern Xbar (0 : Fin m → F2) = 0 :=
   blk_ext fun j => by simp
 
-theorem zPat_mem_dual (Q : QubitLogicals V) (b : Fin m → F2) :
-    zPat Q.Zbar b ∈ Symp.dual (blockHat V m) := by
+theorem logicalPattern_Zbar_mem_dual (Q : QubitLogicals V) (b : Fin m → F2) :
+    logicalPattern Q.Zbar b ∈ Symp.dual (blockHat V m) := by
   rw [dual_blockHat]
   intro j
-  rw [blkSlice_zPat]
+  rw [blkSlice_logicalPattern]
   exact (Symp.dual V).smul_mem _ Q.Zbar_mem
 
-theorem xPat_mem_dual (Q : QubitLogicals V) (c : Fin m → F2) :
-    xPat Q.Xbar c ∈ Symp.dual (blockHat V m) := by
+theorem logicalPattern_Xbar_mem_dual (Q : QubitLogicals V) (c : Fin m → F2) :
+    logicalPattern Q.Xbar c ∈ Symp.dual (blockHat V m) := by
   rw [dual_blockHat]
   intro j
-  rw [blkSlice_xPat]
+  rw [blkSlice_logicalPattern]
   exact (Symp.dual V).smul_mem _ Q.Xbar_mem
 
 /-- **The measured `X`-type generator `X̄^{x}` flips exactly when `b · x = 1`** (Gottesman,
 eqs. (13.24)–(13.26) at the logical level): `form (Z̄^{b}) (X̄^{x}) = b · x`. -/
 theorem form_zPat_xPat (Q : QubitLogicals V) (b c : Fin m → F2) :
-    Symp.form (zPat Q.Zbar b) (xPat Q.Xbar c) = b ⬝ᵥ c := by
+    Symp.form (logicalPattern Q.Zbar b) (logicalPattern Q.Xbar c) = b ⬝ᵥ c := by
   rw [form_eq_sum_blkSlice, dotProduct]
   refine Finset.sum_congr rfl fun j _ => ?_
-  simp only [blkSlice_zPat, blkSlice_xPat, map_smul, LinearMap.smul_apply, smul_eq_mul,
-    Q.form_ZX]
+  simp only [blkSlice_logicalPattern, map_smul, LinearMap.smul_apply, smul_eq_mul, Q.form_ZX]
   ring
 
 /-- The stabilizer after measuring the `X`-type generators of `D` on the blocks: the stabilizer
 of the blocks together with the `X̄`-patterns of `C_X`. -/
 def synHat (V : Submodule F2 (Symp ι F2)) (Xbar : Symp ι F2) (D : CSSCode (Fin m)) :
     Submodule F2 (Symp (Fin m × ι) F2) where
-  carrier := {w | ∃ c ∈ D.C_X, w + xPat Xbar c ∈ blockHat V m}
+  carrier := {w | ∃ c ∈ D.C_X, w + logicalPattern Xbar c ∈ blockHat V m}
   add_mem' {w w'} := by
     rintro ⟨c, hc, hw⟩ ⟨c', hc', hw'⟩
     refine ⟨c + c', D.C_X.add_mem hc hc', ?_⟩
-    rw [xPat_add, show w + w' + (xPat Xbar c + xPat Xbar c') =
-      (w + xPat Xbar c) + (w' + xPat Xbar c') by abel]
+    rw [logicalPattern_add, show w + w' + (logicalPattern Xbar c + logicalPattern Xbar c') =
+      (w + logicalPattern Xbar c) + (w' + logicalPattern Xbar c') by abel]
     exact (blockHat V m).add_mem hw hw'
-  zero_mem' := ⟨0, D.C_X.zero_mem, by rw [xPat_zero, add_zero]; exact (blockHat V m).zero_mem⟩
+  zero_mem' := ⟨0, D.C_X.zero_mem, by rw [logicalPattern_zero, add_zero]; exact (blockHat V
+    m).zero_mem⟩
   smul_mem' a {w} := by
     rintro ⟨c, hc, hw⟩
     refine ⟨a • c, D.C_X.smul_mem a hc, ?_⟩
-    rw [xPat_smul, ← smul_add]
+    rw [logicalPattern_smul, ← smul_add]
     exact (blockHat V m).smul_mem a hw
 
 /-- **Steps 3–5 as a stage**: compressed teleportation of the encoded `R_{π/8}` into the blocks of
@@ -534,8 +523,8 @@ states become phase errors on the same data qubits) is
 def GateGadget.IsZTransfer {Ψ : Type*} (G : GateGadget (Fin m × ι) Ψ)
     (V : Submodule F2 (Symp ι F2)) (t : ℕ) (Zbar : Symp ι F2) : Prop :=
   ∀ (r : ℕ) (e : Symp (Fin m × ι) F2) (b : Fin m → F2) (ψ : Ψ),
-    Decodes (blockHat V m) r e (zPat Zbar b) → r + G.faults ψ ≤ t →
-      Decodes (blockHat V m) (r + G.faults ψ) (G.out e ψ) (zPat Zbar b)
+    Decodes (blockHat V m) r e (logicalPattern Zbar b) → r + G.faults ψ ≤ t →
+      Decodes (blockHat V m) (r + G.faults ψ) (G.out e ψ) (logicalPattern Zbar b)
 
 /-- **Step 7 as a stage**: decoding of the distillation code `D` on the `m` blocks, returning
 one block. -/
@@ -554,7 +543,7 @@ one block (for instance `PauliFrame.blockCliffordGadget` with a decoding Cliffor
 def DecodeGadget.IsDecode {Ψ : Type*} (G : DecodeGadget m ι Ψ) (D : CSSCode (Fin m))
     (V : Submodule F2 (Symp ι F2)) (t : ℕ) (Q : QubitLogicals V) : Prop :=
   ∀ (r : ℕ) (e : Symp (Fin m × ι) F2) (b c : Fin m → F2) (ψ : Ψ), b ∈ D.C_X.dual →
-    c ∈ D.C_X → Decodes (blockHat V m) r e (zPat Q.Zbar b + xPat Q.Xbar c) →
+    c ∈ D.C_X → Decodes (blockHat V m) r e (logicalPattern Q.Zbar b + logicalPattern Q.Xbar c) →
       r + G.faults ψ ≤ t →
         Decodes V (r + G.faults ψ) (G.out e ψ) ((if b ∈ D.C_Z then 0 else 1) • Q.Zbar)
 
@@ -590,16 +579,16 @@ theorem stagesDistill_isEncodedDistill {D : CSSCode (Fin m)} (Q : QubitLogicals 
     {Tel : GateGadget (Fin m × ι) Ψa} (hTel : Tel.IsZTransfer V t Q.Zbar)
     {Syn : NDMeasGadget (Fin m × ι) R Ψb (κg → F2)}
     (hSyn : Syn.IsNDMCP (blockHat V m) (synHat V Q.Xbar D) t
-      (fun _ l g => Symp.form l (xPat Q.Xbar (x g))))
+      (fun _ l g => Symp.form l (logicalPattern Q.Xbar (x g))))
     {Dec : DecodeGadget m ι Ψc} (hDec : Dec.IsDecode D V t Q) :
     (stagesDistill Tel Syn Dec).IsEncodedDistill D V t Q.Zbar := by
   rintro E b r ⟨ψa, ρ, ψb, ψc⟩ hE hrs
   change ∑ j, r j + (Tel.faults ψa + Syn.faults ψb + Dec.faults ψc) ≤ t at hrs
-  have h0 : Decodes (blockHat V m) (∑ j, r j) (blkGlue E) (zPat Q.Zbar b) :=
-    decodes_blockHat fun j => by rw [blkSlice_blkGlue, blkSlice_zPat]; exact hE j
+  have h0 : Decodes (blockHat V m) (∑ j, r j) (blkGlue E) (logicalPattern Q.Zbar b) :=
+    decodes_blockHat fun j => by rw [blkSlice_blkGlue, blkSlice_logicalPattern]; exact hE j
   have h1 := hTel _ _ b ψa h0 (by omega)
   obtain ⟨hout, l', hl', h2⟩ :=
-    hSyn ρ _ _ _ ψb (zPat_mem_dual Q b) h1 (by omega)
+    hSyn ρ _ _ _ ψb (logicalPattern_Zbar_mem_dual Q b) h1 (by omega)
   have hacc : (stagesDistill Tel Syn Dec).Accept E (ψa, ρ, ψb, ψc) ↔ b ∈ D.C_X.dual := by
     change Syn.outcome ρ (Tel.out (blkGlue E) ψa) ψb = 0 ↔ _
     rw [hout, ← forall_dotProduct_eq_zero_iff hx, funext_iff]
@@ -608,9 +597,10 @@ theorem stagesDistill_isEncodedDistill {D : CSSCode (Fin m)} (Q : QubitLogicals 
   have hbX := hacc.1 hA
   obtain ⟨c, hc, hmem⟩ := hl'
   have h2' : Decodes (blockHat V m) (∑ j, r j + Tel.faults ψa + Syn.faults ψb)
-      (Syn.out ρ (Tel.out (blkGlue E) ψa) ψb) (zPat Q.Zbar b + xPat Q.Xbar c) :=
+      (Syn.out ρ (Tel.out (blkGlue E) ψa) ψb) (logicalPattern Q.Zbar b + logicalPattern Q.Xbar c) :=
     h2.congr_logical (by
-      rw [show l' + (zPat Q.Zbar b + xPat Q.Xbar c) = zPat Q.Zbar b + l' + xPat Q.Xbar c by
+      rw [show l' + (logicalPattern Q.Zbar b + logicalPattern Q.Xbar c) = logicalPattern Q.Zbar b +
+        l' + logicalPattern Q.Xbar c by
         f2_abel]
       exact hmem)
   have h3 := hDec _ _ b c ψc hbX hc h2' (by omega)
@@ -637,7 +627,7 @@ theorem protocol134Stages_isPPP_isPCP {Φm Φec : Type*} (hV : V ≤ Symp.dual V
     {Tel : GateGadget (Fin m × ι) Ψa} (hTel : Tel.IsZTransfer V t Q.Zbar)
     {Syn : NDMeasGadget (Fin m × ι) R Ψb (κg → F2)}
     (hSyn : Syn.IsNDMCP (blockHat V m) (synHat V Q.Xbar D) t
-      (fun _ l g => Symp.form l (xPat Q.Xbar (x g))))
+      (fun _ l g => Symp.form l (logicalPattern Q.Xbar (x g))))
     {Dec : DecodeGadget m ι Ψc} (hDec : Dec.IsDecode D V t Q) :
     (protocol134 P (twirlEC Ec Q t) (stagesDistill Tel Syn Dec)).IsPPP V t ∧
       (protocol134 P (twirlEC Ec Q t) (stagesDistill Tel Syn Dec)).IsPCP V t :=
@@ -659,20 +649,21 @@ theorem idealTelStage_isZTransfer (Zbar : Symp ι F2) : (idealTelStage m ι).IsZ
 no faults. -/
 noncomputable def idealSynStage (V : Submodule F2 (Symp ι F2)) (t : ℕ) (Xbar : Symp ι F2)
     (x : κg → Fin m → F2) : NDMeasGadget (Fin m × ι) Unit Unit (κg → F2) where
-  outcome _ e _ g := Symp.form (decodedLogical (blockHat V m) t e) (xPat Xbar (x g))
+  outcome _ e _ g := Symp.form (decodedLogical (blockHat V m) t e) (logicalPattern Xbar (x g))
   faults _ := 0
   out _ e _ := e
 
 theorem idealSynStage_isNDMCP (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
     (Q : QubitLogicals V) (D : CSSCode (Fin m)) (x : κg → Fin m → F2) :
     (idealSynStage V t Q.Xbar x).IsNDMCP (blockHat V m) (synHat V Q.Xbar D) t
-      (fun _ l g => Symp.form l (xPat Q.Xbar (x g))) := by
+      (fun _ l g => Symp.form l (logicalPattern Q.Xbar (x g))) := by
   intro _ r e l _ hl hdec hrs
   change r + 0 ≤ t at hrs
   have hspec := decodedLogical_spec (blockHat_le_dual hV) (distGE_blockHat hd) (by omega) hl hdec
-  refine ⟨funext fun g => form_eq_of_add_mem (xPat_mem_dual Q (x g)) hspec, l, ?_, ?_⟩
+  refine ⟨funext fun g => form_eq_of_add_mem (logicalPattern_Xbar_mem_dual Q (x g)) hspec, l, ?_,
+    ?_⟩
   · refine ⟨0, D.C_X.zero_mem, ?_⟩
-    rw [xPat_zero, add_zero, show l + l = 0 by f2_abel]
+    rw [logicalPattern_zero, add_zero, show l + l = 0 by f2_abel]
     exact (blockHat V m).zero_mem
   · change Decodes (blockHat V m) (r + 0) e l
     simpa using hdec
@@ -692,17 +683,18 @@ theorem idealDecStage_isDecode (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 
   classical
   intro r e b c _ _ _ hdec hrs
   change r + 0 ≤ t at hrs
-  have hl : zPat Q.Zbar b + xPat Q.Xbar c ∈ Symp.dual (blockHat V m) :=
-    (Symp.dual _).add_mem (zPat_mem_dual Q b) (xPat_mem_dual Q c)
+  have hl : logicalPattern Q.Zbar b + logicalPattern Q.Xbar c ∈ Symp.dual (blockHat V m) :=
+    (Symp.dual _).add_mem (logicalPattern_Zbar_mem_dual Q b) (logicalPattern_Xbar_mem_dual Q c)
   have hspec := decodedLogical_spec (blockHat_le_dual hV) (distGE_blockHat hd) (by omega) hl hdec
   have hbits : (fun j => Symp.form (blkSlice j (decodedLogical (blockHat V m) t e)) Q.Xbar) =
       b := by
     funext j
     have hj : blkSlice j (decodedLogical (blockHat V m) t e) +
-        blkSlice j (zPat Q.Zbar b + xPat Q.Xbar c) ∈ V := by
+        blkSlice j (logicalPattern Q.Zbar b + logicalPattern Q.Xbar c) ∈ V := by
       rw [← map_add]
       exact hspec j
-    rw [form_eq_of_add_mem Q.Xbar_mem hj, map_add, blkSlice_zPat, blkSlice_xPat, map_add,
+    rw [form_eq_of_add_mem Q.Xbar_mem hj, map_add, blkSlice_logicalPattern,
+      blkSlice_logicalPattern, map_add,
       LinearMap.add_apply, map_smul, map_smul, LinearMap.smul_apply, LinearMap.smul_apply,
       Q.form_ZX, Symp.form_self, smul_eq_mul, smul_eq_mul, mul_one, mul_zero, add_zero]
   refine ⟨0, by simp, ?_⟩
@@ -711,7 +703,7 @@ theorem idealDecStage_isDecode (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 
   split_ifs
   · rw [add_zero, zero_smul]
     exact V.zero_mem
-  · rw [add_smul, one_smul, f2_add_self]
+  · rw [add_smul, one_smul, ZModModule.add_self]
     exact V.zero_mem
 
 end Stages

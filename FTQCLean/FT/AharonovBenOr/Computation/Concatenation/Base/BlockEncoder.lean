@@ -69,36 +69,6 @@ theorem corrects_of_sector [Nonempty Q]
   have := LinearMap.congr_fun he (Matrix.single i j 1)
   simpa only [KrausFamily.map_comp, KrausFamily.map_single] using this
 
-/-- If every operator of a channel ends with the encoding operator, its outputs are code words. -/
-theorem range_of_resets (h : ∀ i, ∃ L : Act Q one S, u.ideal.op i = c.embed * L) :
-    RecoveryRange c u := by
-  intro ρ hρ ht
-  choose L hL using h
-  let Y := u.ideal.map ρ
-  have hY : c.embed * c.embedᴴ * Y = Y := by
-    change _ * u.ideal.map ρ = u.ideal.map ρ
-    rw [KrausFamily.map_apply, Matrix.mul_sum]
-    refine sum_congr rfl fun i _ => ?_
-    rw [hL i]
-    simp only [← Matrix.mul_assoc]
-    rw [Matrix.mul_assoc c.embed, c.gram, Matrix.mul_one]
-  have hp : Y.PosSemidef := by
-    change (u.ideal.map ρ).PosSemidef
-    rw [KrausFamily.map_apply]
-    exact Matrix.posSemidef_sum _ fun i _ => hρ.mul_mul_conjTranspose_same _
-  have hY' : Y * (c.embed * c.embedᴴ) = Y := by
-    have e := congrArg Matrix.conjTranspose hY
-    rwa [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
-      hp.isHermitian.eq] at e
-  refine ⟨c.embedᴴ * Y * c.embed, ?_, ?_, ?_⟩
-  · simpa using hp.mul_mul_conjTranspose_same c.embedᴴ
-  · rw [Matrix.mul_assoc, Matrix.trace_mul_comm, Matrix.mul_assoc, hY']
-    exact (KrausFamily.trace_map u.ideal_tp ρ).trans ht
-  change Y = _
-  calc
-    Y = c.embed * c.embedᴴ * Y * (c.embed * c.embedᴴ) := by rw [hY, hY']
-    _ = _ := by simp only [Matrix.mul_assoc]
-
 /-- Copying a letter to all sites of a nonempty block is an isometry. -/
 theorem repeat_gram (Q S : Ports) [Nonempty S] : (Code.repeat Q S)ᴴ * Code.repeat Q S = 1 := by
   ext a b
@@ -277,7 +247,7 @@ theorem onSites_corrects {q : ℕ} (h : PolynomialMachine.Corrects R q E E) :
 Definition 20. -/
 theorem onSites_range (h : ∀ A, R.act 0 A → ∃ L, A = E * L) :
     RecoveryRange (blockCode hI E hE) (onSites R) := by
-  refine range_of_resets fun i => ?_
+  refine range_of_ops fun i => ?_
   obtain ⟨L, hL⟩ := h _ (onSites_act (ideal_branch _ i))
   let T : Act (fieldPorts p) one (positionsOf I) :=
     (show Mat (fieldPorts p) (words (positionsOf I) (fieldPorts p)) from L).submatrix

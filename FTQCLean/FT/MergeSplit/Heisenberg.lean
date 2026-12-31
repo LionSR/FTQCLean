@@ -153,7 +153,7 @@ theorem toMatrix_mul_faultedKraus (Λ : Pauli Q) (c : FlatCircuit Q) (hc : MeasH
         rcases F2.eq_zero_or_eq_one (w z) with h0 | h1
         · simp [h0]
         · simp only [h1, ↓reduceIte, one_mul]
-          exact measProj_mul_toMatrix_self hc.1 y
+          exact Pauli.measProj_mul_toMatrix_self hc.1 y
       have hsq : ∀ x : F2, ((-1 : ℂ) ^ x.val) * (-1 : ℂ) ^ x.val = 1 := fun x => by
         rw [← mul_pow]; simp
       have h2 : Pauli.toMatrix (backT Λ c w') * Pauli.measProj P y =

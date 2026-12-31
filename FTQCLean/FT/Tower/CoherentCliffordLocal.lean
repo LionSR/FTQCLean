@@ -207,11 +207,11 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 /-- **The character sum over the vectors supported in `S`**: `∑_{b ⊆ S} (-1)^{b · w}` is the
 number of such vectors if `w` vanishes on `S`, and `0` otherwise. -/
 theorem sum_supF_sg (S : Finset Q) (w : Q → F2) :
-    ∑ b ∈ supF S, sg (b ⬝ᵥ w) = if ∀ q ∈ S, w q = 0 then (#(supF S) : ℂ) else 0 := by
+    ∑ b ∈ supF S, F2.sign ℂ (b ⬝ᵥ w) = if ∀ q ∈ S, w q = 0 then (#(supF S) : ℂ) else 0 := by
   split_ifs with hw
   · rw [← nsmul_one, ← sum_const]
     refine sum_congr rfl fun b hb => ?_
-    rw [dotProduct_eq_zero_of_supF hb hw, sg_zero]
+    rw [dotProduct_eq_zero_of_supF hb hw, F2.sign_zero]
   · push Not at hw
     obtain ⟨q₀, hq₀, hw₀⟩ := hw
     set e : Q → F2 := Pi.single q₀ 1 with he
@@ -223,31 +223,24 @@ theorem sum_supF_sg (S : Finset Q) (w : Q → F2) :
       rcases F2.eq_zero_or_eq_one (w q₀) with h | h
       · exact absurd h hw₀
       · exact h
-    have hflip : ∑ b ∈ supF S, sg (b ⬝ᵥ w) = ∑ b ∈ supF S, sg ((b + e) ⬝ᵥ w) := by
+    have hflip : ∑ b ∈ supF S, F2.sign ℂ (b ⬝ᵥ w) = ∑ b ∈ supF S, F2.sign ℂ ((b + e) ⬝ᵥ w) := by
       refine sum_nbij' (· + e) (· + e) hmem hmem (fun b _ => ?_) (fun b _ => ?_) fun b _ => ?_
       · simp [add_assoc, F2.vec_add_self]
       · simp [add_assoc, F2.vec_add_self]
       · simp only [add_assoc, F2.vec_add_self, add_zero]
-    have hneg : ∑ b ∈ supF S, sg ((b + e) ⬝ᵥ w) = -∑ b ∈ supF S, sg (b ⬝ᵥ w) := by
+    have hneg : ∑ b ∈ supF S, F2.sign ℂ ((b + e) ⬝ᵥ w) = -∑ b ∈ supF S, F2.sign ℂ (b ⬝ᵥ w) := by
       rw [← sum_neg_distrib]
       refine sum_congr rfl fun b _ => ?_
-      rw [add_dotProduct, hew, sg_add, sg_one, mul_neg_one]
+      rw [add_dotProduct, hew, F2.sign_add, F2.sign_one, mul_neg_one]
     rw [hneg] at hflip
     linear_combination hflip / 2
 
-theorem f2_eq_of_add_eq_zero {a b : F2} (h : a + b = 0) : a = b := by
-  revert a b
-  decide
-
 /-- The coefficient of `X^a Z^b` in the Pauli expansion of a matrix acting on `S`. -/
 noncomputable def pcoef (S : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) (a b : Q → F2) : ℂ :=
-  (#(supF S) : ℂ)⁻¹ * ∑ v ∈ supF S, M (v + a) v * sg (b ⬝ᵥ v)
+  (#(supF S) : ℂ)⁻¹ * ∑ v ∈ supF S, M (v + a) v * F2.sign ℂ (b ⬝ᵥ v)
 
-/-- The restriction of `y` to `S`. -/
-def restr (S : Finset Q) (y : Q → F2) : Q → F2 := fun q => if q ∈ S then y q else 0
-
-theorem restr_mem_supF (S : Finset Q) (y : Q → F2) : restr S y ∈ supF S :=
-  mem_supF.mpr fun q hq => by simp [restr, hq]
+theorem restr_mem_supF (S : Finset Q) (y : Q → F2) : F2.restrict S y ∈ supF S :=
+  mem_supF.mpr fun q hq => by simp [F2.restrict_apply, hq]
 
 /-- **The Pauli expansion of a local matrix**: a matrix acting only on `S` is
 `∑_{a, b ⊆ S} c(a, b) X^a Z^b`. -/
@@ -262,18 +255,18 @@ theorem eq_sum_pcoef {S : Finset Q} {M : Matrix (Q → F2) (Q → F2) ℂ} (hM :
   · rw [sum_eq_single (x + y)]
     · have hx : x = y + (x + y) := by rw [add_comm x y, ← add_assoc, F2.vec_add_self, zero_add]
       simp only [hx.symm, ite_true]
-      have hsum : ∑ b ∈ supF S, pcoef S M (x + y) b * sg (b ⬝ᵥ y) =
+      have hsum : ∑ b ∈ supF S, pcoef S M (x + y) b * F2.sign ℂ (b ⬝ᵥ y) =
           (#(supF S) : ℂ)⁻¹ * ∑ v ∈ supF S, M (v + (x + y)) v *
-            ∑ b ∈ supF S, sg (b ⬝ᵥ (v + y)) := by
+            ∑ b ∈ supF S, F2.sign ℂ (b ⬝ᵥ (v + y)) := by
         simp only [pcoef, mul_sum, sum_mul]
         rw [sum_comm]
         refine sum_congr rfl fun v _ => sum_congr rfl fun b _ => ?_
-        rw [dotProduct_add, sg_add]
+        rw [dotProduct_add, F2.sign_add]
         ring
       rw [hsum]
       simp only [sum_supF_sg, mul_ite, mul_zero]
       rw [sum_ite, sum_const_zero, add_zero]
-      have hfilt : (supF S).filter (fun v => ∀ q ∈ S, (v + y) q = 0) = {restr S y} := by
+      have hfilt : (supF S).filter (fun v => ∀ q ∈ S, (v + y) q = 0) = {F2.restrict S y} := by
         ext v
         simp only [mem_filter, mem_singleton]
         constructor
@@ -282,28 +275,28 @@ theorem eq_sum_pcoef {S : Finset Q} {M : Matrix (Q → F2) (Q → F2) ℂ} (hM :
           by_cases hq : q ∈ S
           · have := h q hq
             rw [Pi.add_apply] at this
-            simp only [restr, hq, ite_true]
-            exact f2_eq_of_add_eq_zero this
-          · simp [restr, hq, mem_supF.mp hv q hq]
+            simp only [F2.restrict_apply, hq, ite_true]
+            exact CharTwo.add_eq_zero.1 this
+          · simp [F2.restrict_apply, hq, mem_supF.mp hv q hq]
         · rintro rfl
           refine ⟨restr_mem_supF S y, fun q hq => ?_⟩
-          simp [restr, hq, F2.add_self]
+          simp [F2.restrict_apply, hq, F2.add_self]
       rw [hfilt, sum_singleton, mul_comm (M _ _), ← mul_assoc, inv_mul_cancel₀ hcard, one_mul]
-      have hz : ∀ q ∈ S, (y + restr S y) q = 0 := fun q hq => by
-        simp [restr, hq, F2.add_self]
-      have h1 := hM.2 (restr S y + (x + y)) (restr S y) (y + restr S y) hz
-      have e1 : restr S y + (x + y) + (y + restr S y) = x := by
+      have hz : ∀ q ∈ S, (y + F2.restrict S y) q = 0 := fun q hq => by
+        simp [F2.restrict_apply, hq, F2.add_self]
+      have h1 := hM.2 (F2.restrict S y + (x + y)) (F2.restrict S y) (y + F2.restrict S y) hz
+      have e1 : F2.restrict S y + (x + y) + (y + F2.restrict S y) = x := by
         funext q
         simp only [Pi.add_apply]
-        generalize restr S y q = a
+        generalize F2.restrict S y q = a
         generalize x q = b
         generalize y q = c
         revert a b c
         decide
-      have e2 : restr S y + (y + restr S y) = y := by
+      have e2 : F2.restrict S y + (y + F2.restrict S y) = y := by
         funext q
         simp only [Pi.add_apply]
-        generalize restr S y q = a
+        generalize F2.restrict S y q = a
         generalize y q = c
         revert a c
         decide
@@ -348,6 +341,11 @@ def opSupp : Op Q → Finset Q
   | .meas q => {q}
   | .wait q => {q}
 
+/-- The qubits of a location, as a finite set and as a list. -/
+theorem mem_opSupp_iff {X : Type} [DecidableEq X] (op : Op X) (q : X) :
+    q ∈ opSupp op ↔ q ∈ op.supp := by
+  cases op <;> simp [opSupp, Op.supp]
+
 theorem single_mem_supF (q : Q) (c : F2) {S : Finset Q} (hq : q ∈ S) :
     (Pi.single q c : Q → F2) ∈ supF S :=
   mem_supF.mpr fun q' hq' => by
@@ -372,10 +370,6 @@ theorem isLocalMat_sgate (d : Bool) (q : Q) : IsLocalMat {q} (sgate d q) := by
   split_ifs
   · exact h.conjTranspose
   · exact h
-
-theorem pmat_zero_zero : pmat (0 : Q → F2) 0 = 1 := by
-  rw [pmat]
-  exact map_one _
 
 /-- **The ideal Kraus operators of a location act only on its qubits.** -/
 theorem isLocalMat_skraus (β h p d : Bool) (op : Op Q) (m : Bool) :
@@ -422,10 +416,19 @@ theorem skraus_eq_pmat_mul (β h p d : Bool) (op : Op Q) (f : Fault) (m : Bool) 
       pmat (toF (faultX op f)) (toF (faultZ op f)) * skraus β h p d op 0 m := by
   cases op <;> simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
+/-- **The Kraus operator of a location acts only on its qubits**, also with a fault. -/
+theorem isLocalMat_skraus_fault (β h p d : Bool) (op : Op Q) (f : Fault) (m : Bool) :
+    IsLocalMat (opSupp op) (skraus β h p d op f m) := by
+  rw [skraus_eq_pmat_mul]
+  refine (isLocalMat_pmat (mem_supF.2 fun q hq => ?_) (mem_supF.2 fun q hq => ?_)).mul
+    (isLocalMat_skraus β h p d op m)
+  · cases op <;> simp_all [opSupp, faultX]
+  · cases op <;> simp_all [opSupp, faultZ]
+
 /-- A bit of `F2` as a Boolean. -/
 def boolOf (x : F2) : Bool := decide (x = 1)
 
-theorem bf_boolOf (x : F2) : bf (boolOf x) = x := by
+theorem bf_boolOf (x : F2) : F2.ofBool (boolOf x) = x := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
 
 theorem eq_single_of_supF {q : Q} {a : Q → F2} (ha : a ∈ supF {q}) : a = Pi.single q (a q) := by

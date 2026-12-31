@@ -77,7 +77,7 @@ theorem map_resetRoot_zero :
     rw [Matrix.mul_apply, sum_eq_single y (fun z _ hz => by
       rw [Matrix.mul_single_apply_of_ne _ _ _ _ _ hz, zero_mul]) fun h => absurd (mem_univ _) h,
       Matrix.mul_single_apply_same, mul_one, conjTranspose_apply]
-    simp only [resetRoot, of_apply, star_ite_one_zero, h1]
+    simp only [resetRoot, of_apply, KrausFamily.star_ite_one_zero, h1]
   rw [Matrix.sum_apply, piKron_apply]
   refine (sum_congr rfl fun (a : ZMod 2) _ => h2 a).trans ?_
   have h3 : ∏ q : CIdx 0, prepZero.map (single (x q) (y q) 1) (σ q) (τ q) =

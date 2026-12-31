@@ -124,7 +124,7 @@ def plusFrag : Frag (Fin 1 × Fin 17 ⊕ Fin 51) := numP.frag plusOps valid_plus
 
 /-- The value of the detector `i` of the list `ds` on a record (or a record flip). -/
 def detVal (ds : List (List ℕ)) {n : ℕ} (r : Fin n → F2) (i : Fin ds.length) : F2 :=
-  (ds[i].map (readF r)).sum
+  (ds[i].map (F2.ext0 r)).sum
 
 /-- **The acceptance rule of a verified preparation** (Gottesman, Section 13.1): every detector
 of the verification is trivial. -/
@@ -133,8 +133,8 @@ def accRule (ds : List (List ℕ)) {n : ℕ} (r : Fin n → F2) : Bool :=
 
 /-- The detectors of the trivial record vanish. -/
 theorem detVal_zero (ds : List (List ℕ)) (n : ℕ) : detVal ds (0 : Fin n → F2) = 0 := by
-  have h : ∀ m, readF (0 : Fin n → F2) m = 0 := fun m => by
-    unfold readF; split_ifs <;> rfl
+  have h : ∀ m, F2.ext0 (0 : Fin n → F2) m = 0 := fun m => by
+    unfold F2.ext0; split_ifs <;> rfl
   funext i
   simp only [detVal, Pi.zero_apply]
   rw [List.map_congr_left (fun m _ => h m)]
@@ -154,8 +154,8 @@ theorem detVal_eq_zero_of_accRule {ds : List (List ℕ)} {n : ℕ} {r : Fin n �
 
 /-- Reading a record entry is additive in the record. -/
 theorem readF_add {n : ℕ} (r r' : Fin n → F2) (m : ℕ) :
-    readF (r + r') m = readF r m + readF r' m := by
-  unfold readF; split_ifs <;> simp
+    F2.ext0 (r + r') m = F2.ext0 r m + F2.ext0 r' m := by
+  unfold F2.ext0; split_ifs <;> simp
 
 /-- The detectors are additive in the record. -/
 theorem detVal_add (ds : List (List ℕ)) {n : ℕ} (r r' : Fin n → F2) :

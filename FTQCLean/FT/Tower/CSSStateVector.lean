@@ -174,20 +174,6 @@ every gate is shifted by its control. -/
 def cnotShift (l : List (R × R)) (u : R → F2) : R → F2 :=
   fun i => u i + (l.map fun pr => if pr.2 = i then u pr.1 else 0).sum
 
-/-- `(CNOT_{c→t} w)(u) = w(CNOT(u))` (Gottesman, `arXiv:1310.2984v3`, Section 6). -/
-theorem cnot_mulVec_apply {c t : R} (h : c ≠ t) (w : (R → F2) → ℂ) (u : R → F2) :
-    (Clifford.cnot c t *ᵥ w) u = w (Function.update u t (u t + u c)) := by
-  have key : ∀ s : R → F2,
-      u = Function.update s t (s t + s c) ↔ s = Function.update u t (u t + u c) := by
-    intro s
-    constructor <;> rintro rfl <;> funext i <;> by_cases hi : i = t
-    · subst hi; simp [Function.update_of_ne h, add_assoc, CharTwo.add_self_eq_zero]
-    · simp [Function.update_of_ne hi]
-    · subst hi; simp [Function.update_of_ne h, add_assoc, CharTwo.add_self_eq_zero]
-    · simp [Function.update_of_ne hi]
-  simp only [mulVec, dotProduct, Clifford.cnot, of_apply, key, ite_mul, one_mul, zero_mul,
-    sum_ite_eq', mem_univ, ite_true]
-
 theorem instrMat_cnotOr {c t : R} (h : c ≠ t) :
     instrMat (CSSBell.cnotOr c t).instr 0 = Clifford.cnot c t := by
   simp only [CSSBell.cnotOr, h, ↓reduceDIte, Op.instr, instrMat, ite_true, CliffordGate.toMatrix]
@@ -210,7 +196,7 @@ theorem foldl_cnot_mulVec (P : Finset R) (l : List (R × R))
     simp only [List.map_cons, List.foldl_cons, instrMat_cnotOr hne]
     rw [ih fun pr' hpr' => hl pr' (List.mem_cons_of_mem _ hpr')]
     funext u
-    rw [cnot_mulVec_apply hne]
+    rw [Clifford.cnot_mulVec_apply hne]
     congr 1
     have hc : cnotShift l u pr.1 = u pr.1 := by
       rw [cnotShift, List.sum_eq_zero, add_zero]

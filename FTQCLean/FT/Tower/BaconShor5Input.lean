@@ -141,8 +141,6 @@ def ex (x : Q → Bool) : ((Q × Pos) ⊕ D) → Bool
   | .inl (q, p) => x q && decide (placeOf o p = 0)
   | .inr _ => false
 
-theorem bool_add_self (b : Bool) : b + b = false := by cases b <;> rfl
-
 theorem sum_line_single (b : Bool) : ∑ m : Fin 5, (b && decide (m = 0)) = b := by
   cases b <;> decide
 
@@ -168,7 +166,7 @@ theorem validX_iff_add (x : Q → Bool) (X : ((Q × Pos) ⊕ D) → Bool) :
     cases x q <;> rfl
   · intro h
     have h' := congrArg (· + cst5 (x q)) h
-    simp only [add_assoc, add_self5, add_zero] at h'
+    simp only [add_assoc, Bool.pi_add_self, add_zero] at h'
     rw [h']
     funext k
     simp [cst5]
@@ -180,9 +178,11 @@ theorem card_VX (x : Q → Bool) : #(VX D o x) = #(VX D o (0 : Q → Bool)) := b
     exact (validX_iff_add D o x X).mp hX
   · simpa using h
   · simp only [VX, mem_filter, mem_univ, true_and] at hY ⊢
-    rw [validX_iff_add, add_assoc, show ex D o x + ex D o x = 0 by funext i; exact bool_add_self _]
+    rw [validX_iff_add, add_assoc, show ex D o x + ex D o x =
+      0 by funext i; exact CharTwo.add_self_eq_zero _]
     simpa using hY
-  · rw [add_assoc, show ex D o x + ex D o x = 0 by funext i; exact bool_add_self _, add_zero]
+  · rw [add_assoc, show ex D o x + ex D o x = 0 by funext i; exact CharTwo.add_self_eq_zero _,
+      add_zero]
 
 theorem zero_mem_VX : (0 : ((Q × Pos) ⊕ D) → Bool) ∈ VX D o 0 := by
   simp only [VX, mem_filter, mem_univ, true_and, ValidX, EncP]
@@ -242,7 +242,7 @@ theorem sum_pos_lines {M : Type} [AddCommMonoid M] (g : Pos → M) :
 
 omit [DecidableEq D] [DecidableEq Q] in
 theorem dot_Zof (c : Q → Fin 5 → Bool) (a : D → Bool) (w : ((Q × Pos) ⊕ D) → F2) :
-    toF (Zof D o c a) ⬝ᵥ w = (∑ q, ∑ k, bf (c q k) * ell D o w q k) +
+    toF (Zof D o c a) ⬝ᵥ w = (∑ q, ∑ k, F2.ofBool (c q k) * ell D o w q k) +
       toF a ⬝ᵥ fun k => w (.inr k) := by
   simp only [dotProduct, Fintype.sum_sum_type, toF_apply, Zof, ell]
   congr 1
@@ -256,8 +256,9 @@ theorem dot_Zof (c : Q → Fin 5 → Bool) (a : D → Bool) (w : ((Q × Pos) ⊕
 
 /-- **The character sum over the line bits** of the encoded `Z` parts. -/
 theorem sum_CZ_sg (z : Q → Bool) (ℓ : Q → Fin 5 → F2) :
-    ∑ c ∈ CZ z, sg (∑ q, ∑ k, bf (c q k) * ℓ q k) =
-      if ∀ q k, ℓ q k = ℓ q 0 then (#(CZ z) : ℂ) * sg (∑ q, bf (z q) * ℓ q 0) else 0 := by
+    ∑ c ∈ CZ z, F2.sign ℂ (∑ q, ∑ k, F2.ofBool (c q k) * ℓ q k) =
+      if ∀ q k, ℓ q k = ℓ q 0 then (#(CZ z) : ℂ) * F2.sign ℂ (∑ q,
+        F2.ofBool (z q) * ℓ q 0) else 0 := by
   split_ifs with hℓ
   · rw [← nsmul_eq_mul, ← Finset.sum_const]
     refine Finset.sum_congr rfl fun c hc => ?_
@@ -265,7 +266,7 @@ theorem sum_CZ_sg (z : Q → Bool) (ℓ : Q → Fin 5 → F2) :
     congr 1
     refine Finset.sum_congr rfl fun q _ => ?_
     simp only [hℓ q]
-    rw [← Finset.sum_mul, ← bf_sum, hc q]
+    rw [← Finset.sum_mul, ← CSSTower.bf_sum, hc q]
   · push Not at hℓ
     obtain ⟨q0, k1, hk1⟩ := hℓ
     have hk10 : k1 ≠ 0 := fun h => hk1 (h ▸ rfl)
@@ -281,16 +282,16 @@ theorem sum_CZ_sg (z : Q → Bool) (ℓ : Q → Fin 5 → F2) :
         rfl
       · simp only [Pi.zero_apply, Finset.sum_const_zero]
         rfl
-    have hδδ : δ + δ = 0 := funext fun q => funext fun k => bool_add_self _
+    have hδδ : δ + δ = 0 := funext fun q => funext fun k => CharTwo.add_self_eq_zero _
     have hmem : ∀ c, c ∈ CZ z ↔ c + δ ∈ CZ z := by
       intro c
       simp only [CZ, mem_filter, mem_univ, true_and, Pi.add_apply, Finset.sum_add_distrib, hδ]
       simp
-    have hflip : ∀ c, sg (∑ q, ∑ k, bf ((c + δ) q k) * ℓ q k) =
-        -sg (∑ q, ∑ k, bf (c q k) * ℓ q k) := by
+    have hflip : ∀ c, F2.sign ℂ (∑ q, ∑ k, F2.ofBool ((c + δ) q k) * ℓ q k) =
+        -F2.sign ℂ (∑ q, ∑ k, F2.ofBool (c q k) * ℓ q k) := by
       intro c
-      have e : (∑ q, ∑ k, bf ((c + δ) q k) * ℓ q k) =
-          (∑ q, ∑ k, bf (c q k) * ℓ q k) + (ℓ q0 0 + ℓ q0 k1) := by
+      have e : (∑ q, ∑ k, F2.ofBool ((c + δ) q k) * ℓ q k) =
+          (∑ q, ∑ k, F2.ofBool (c q k) * ℓ q k) + (ℓ q0 0 + ℓ q0 k1) := by
         simp only [Pi.add_apply, bf_add, add_mul, Finset.sum_add_distrib]
         congr 1
         rw [Finset.sum_eq_single q0 (fun q _ hq => by simp [δ, hq]) (by simp)]
@@ -301,9 +302,9 @@ theorem sum_CZ_sg (z : Q → Bool) (ℓ : Q → Fin 5 → F2) :
       have h1 : ℓ q0 0 + ℓ q0 k1 = 1 := by
         rcases F2.eq_zero_or_eq_one (ℓ q0 0) with h | h <;>
           rcases F2.eq_zero_or_eq_one (ℓ q0 k1) with h' | h' <;> simp_all
-      rw [e, h1, sg_add, sg_one, mul_neg_one]
-    have hs : ∑ c ∈ CZ z, sg (∑ q, ∑ k, bf (c q k) * ℓ q k) =
-        ∑ c ∈ CZ z, sg (∑ q, ∑ k, bf ((c + δ) q k) * ℓ q k) := by
+      rw [e, h1, F2.sign_add, F2.sign_one, mul_neg_one]
+    have hs : ∑ c ∈ CZ z, F2.sign ℂ (∑ q, ∑ k, F2.ofBool (c q k) * ℓ q k) =
+        ∑ c ∈ CZ z, F2.sign ℂ (∑ q, ∑ k, F2.ofBool ((c + δ) q k) * ℓ q k) := by
       refine Finset.sum_nbij' (· + δ) (· + δ) (fun c hc => (hmem c).mp hc)
         (fun c hc => (hmem c).mp hc)
         (fun c _ => by rw [add_assoc, hδδ, add_zero])
@@ -311,18 +312,18 @@ theorem sum_CZ_sg (z : Q → Bool) (ℓ : Q → Fin 5 → F2) :
       intro c _
       rw [add_assoc, hδδ, add_zero]
     simp only [hflip, Finset.sum_neg_distrib] at hs
-    have h2 : (2 : ℂ) * ∑ c ∈ CZ z, sg (∑ q, ∑ k, bf (c q k) * ℓ q k) = 0 := by
+    have h2 : (2 : ℂ) * ∑ c ∈ CZ z, F2.sign ℂ (∑ q, ∑ k, F2.ofBool (c q k) * ℓ q k) = 0 := by
       linear_combination hs
     simpa using h2
 
 /-- **The character sum over the `Z` parts** of the points encoding `z`. -/
 theorem sum_Zof_sg (z : Q → Bool) (w : ((Q × Pos) ⊕ D) → F2) :
-    ∑ c ∈ CZ z, ∑ a : D → Bool, sg (toF (Zof D o c a) ⬝ᵥ w) =
+    ∑ c ∈ CZ z, ∑ a : D → Bool, F2.sign ℂ (toF (Zof D o c a) ⬝ᵥ w) =
       if (∀ q k, ell D o w q k = ell D o w q 0) ∧ (fun k => w (.inr k)) = 0 then
         ((#(CZ z) * 2 ^ Fintype.card (D) : ℕ) : ℂ) *
-          sg (∑ q, bf (z q) * ell D o w q 0)
+          F2.sign ℂ (∑ q, F2.ofBool (z q) * ell D o w q 0)
       else 0 := by
-  simp only [dot_Zof, sg_add]
+  simp only [dot_Zof, F2.sign_add]
   rw [← Finset.sum_mul_sum, sum_CZ_sg, sum_sg_dot]
   by_cases h1 : ∀ q k, ell D o w q k = ell D o w q 0
   · by_cases h2 : (fun k => w (.inr k)) = 0
@@ -335,8 +336,9 @@ theorem sum_Zof_sg (z : Q → Bool) (w : ((Q × Pos) ⊕ D) → F2) :
 omit [DecidableEq D] [DecidableEq Q] [Fintype D] [Fintype Q] in
 /-- The `F2` line parities of a sum of two bit vectors. -/
 theorem ell_toF_add (A B : ((Q × Pos) ⊕ D) → Bool) (q : Q) (k : Fin 5) :
-    ell D o (toF A + toF B) q k = bf (lp o (blkW A q) k + lp o (blkW B q) k) := by
-  simp only [ell, Pi.add_apply, toF_apply, bf_add, lp, blkW, bf_sum, Finset.sum_add_distrib]
+    ell D o (toF A + toF B) q k = F2.ofBool (lp o (blkW A q) k + lp o (blkW B q) k) := by
+  simp only [ell, Pi.add_apply, toF_apply, bf_add, lp, blkW, CSSTower.bf_sum,
+    Finset.sum_add_distrib]
 
 /-- The normalization of the encoder: `1 / √N`, `N` the number of valid words of a logical
 value. -/
@@ -397,7 +399,7 @@ omit [DecidableEq D] [DecidableEq Q] [Fintype D] [Fintype Q] in
 theorem cond_iff {x : Q → Bool} {A B : ((Q × Pos) ⊕ D) → Bool} (hB : ValidX D o x B) :
     ((∀ q k, ell D o (toF A + toF B) q k = ell D o (toF A + toF B) q 0) ∧
       (fun k => (toF A + toF B) (.inr k)) = 0) ↔ ValidX D o (lg D o A) A := by
-  have hl : ∀ q k, ell D o (toF A + toF B) q k = bf (lp o (blkW A q) k + x q) := by
+  have hl : ∀ q k, ell D o (toF A + toF B) q k = F2.ofBool (lp o (blkW A q) k + x q) := by
     intro q k
     rw [ell_toF_add, hB.2 q]
     rfl
@@ -408,7 +410,7 @@ theorem cond_iff {x : Q → Bool} {A B : ((Q × Pos) ⊕ D) → Bool} (hB : Vali
   · constructor
     · intro h a
       have := congrFun h a
-      simp only [Pi.add_apply, toF_apply, hB.1 a, bf_false, add_zero, Pi.zero_apply] at this
+      simp only [Pi.add_apply, toF_apply, hB.1 a, F2.ofBool_false, add_zero, Pi.zero_apply] at this
       cases ha : A (.inr a)
       · rfl
       · rw [ha] at this; exact absurd this one_ne_zero
@@ -418,7 +420,7 @@ theorem cond_iff {x : Q → Bool} {A B : ((Q × Pos) ⊕ D) → Bool} (hB : Vali
   · constructor
     · intro h q
       funext k
-      have := bf_injective (h q k)
+      have := F2.ofBool_injective (h q k)
       simp only [lg, cst5]
       cases hx : x q <;> simp_all
     · intro h q k
@@ -427,7 +429,7 @@ theorem cond_iff {x : Q → Bool} {A B : ((Q × Pos) ⊕ D) → Bool} (hB : Vali
 
 omit [DecidableEq D] [DecidableEq Q] [Fintype D] in
 theorem dot_eq {x : Q → Bool} {A B : ((Q × Pos) ⊕ D) → Bool} (hB : ValidX D o x B) (z : Q → Bool) :
-    ∑ q, bf (z q) * ell D o (toF A + toF B) q 0 = toF z ⬝ᵥ (toF (lg D o A) + toF x) := by
+    ∑ q, F2.ofBool (z q) * ell D o (toF A + toF B) q 0 = toF z ⬝ᵥ (toF (lg D o A) + toF x) := by
   simp only [dotProduct, Pi.add_apply, toF_apply]
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [ell_toF_add, hB.2 q, bf_add]
@@ -450,7 +452,8 @@ theorem encW_ppo (x z : Q → Bool) : encW D o * ppoB x z * (encW D o)ᴴ = encP
     ((validX_iff D o u A').mp h).2
   have hL : (encW (Q := Q) D o * ppoB x z * (encW (Q := Q) D o)ᴴ) (toF A') (toF B') =
       if ValidX D o x B' ∧ ValidX D o (lg D o A') A' then
-        (kap (Q := Q) D o : ℂ) * (kap (Q := Q) D o : ℂ) * sg (toF z ⬝ᵥ (toF (lg D o A') + toF x))
+        (kap (Q := Q) D o : ℂ) * (kap (Q := Q) D o : ℂ) * F2.sign ℂ (toF z ⬝ᵥ (toF (lg D o A') + toF
+          x))
       else 0 := by
     rw [Matrix.mul_apply]
     simp only [Matrix.mul_apply, conjTranspose_apply, ppoB, ppo_apply, mul_ite, mul_zero]
@@ -467,13 +470,13 @@ theorem encW_ppo (x z : Q → Bool) : encW D o * ppoB x z * (encW D o)ᴴ = encP
       simp
   have hR : encPt D o x z (toF A') (toF B') =
       if ValidX D o x B' ∧ ValidX D o (lg D o A') A' then
-        ((#(VX D o x) : ℕ) : ℂ)⁻¹ * sg (toF z ⬝ᵥ (toF (lg D o A') + toF x)) else 0 := by
+        ((#(VX D o x) : ℕ) : ℂ)⁻¹ * F2.sign ℂ (toF z ⬝ᵥ (toF (lg D o A') + toF x)) else 0 := by
     simp only [encPt, Matrix.smul_apply, Matrix.sum_apply, ppoB, ppo_apply, smul_eq_mul,
       toF_injective.eq_iff]
     have e : ∀ X : ((Q × Pos) ⊕ D) → Bool, (∑ c ∈ CZ z, ∑ a : D → Bool,
-        if B' = X then sg (toF (Zof D o c a) ⬝ᵥ (toF A' + toF X)) else 0) =
+        if B' = X then F2.sign ℂ (toF (Zof D o c a) ⬝ᵥ (toF A' + toF X)) else 0) =
         if B' = X then ∑ c ∈ CZ z, ∑ a : D → Bool,
-          sg (toF (Zof D o c a) ⬝ᵥ (toF A' + toF B')) else 0 := by
+          F2.sign ℂ (toF (Zof D o c a) ⬝ᵥ (toF A' + toF B')) else 0 := by
       intro X
       split_ifs with h
       · subst h; rfl

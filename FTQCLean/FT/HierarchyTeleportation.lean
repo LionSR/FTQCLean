@@ -246,9 +246,6 @@ section PauliBell
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem star_neg_one_pow_val (a : F2) : star ((-1 : ℂ) ^ a.val) = (-1) ^ a.val := by
-  simp
-
 /-- The Pauli operator `X^a Z^b` with trivial phase. -/
 def xz (a b : ι → F2) : Pauli ι := ⟨a, b, 0⟩
 
@@ -322,7 +319,7 @@ theorem sum_vecMulVec_bellVec_xz :
     · have e1 : (x = y + a) = True := eq_true h.1
       have e2 : (x' = y' + a) = True := eq_true h.2
       have e3 : (x = y + a ∧ x' = y' + a) = True := eq_true h
-      simp only [e1, e2, ite_true, star_neg_one_pow_val]
+      simp only [e1, e2, ite_true, star_pow, star_neg, star_one]
       rw [← F2.sum_neg_one_pow_dotProduct]
       refine Finset.sum_congr rfl fun b _ => ?_
       rw [dotProduct_add, F2.neg_one_pow_val_add]
@@ -383,12 +380,6 @@ section Hierarchy
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem coe_inv_unitary (U : unitaryGroup (ι → F2) ℂ) :
-    ((U⁻¹ : unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-      (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  rw [← star_eq_conjTranspose]
-  rfl
-
 /-- Bob's correction `U P U†` in Protocol 13.1 for the Bell outcome `P`. -/
 noncomputable def teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
     unitaryGroup (ι → F2) ℂ :=
@@ -397,7 +388,7 @@ noncomputable def teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι)
 theorem coe_teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
     (teleportCorr U P : Matrix (ι → F2) (ι → F2) ℂ) =
       (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  rw [teleportCorr, ← coe_inv_unitary]
+  rw [teleportCorr, ← Clifford.coe_inv_unitary]
   rfl
 
 /-- **Corrections go one level down the hierarchy** (Definition 13.1): for `U ∈ C_{k+2}` every

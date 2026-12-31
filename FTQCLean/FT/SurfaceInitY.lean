@@ -53,7 +53,7 @@ theorem delivered (f : Site m → Stamp) (u : Square m) (a : Single m)
   have e := (Scanned.Phase.refl (layer m)).apply h
   rw [push, makes_y] at e
   have t : Scanned.Phase (layer m *ᵥ u.ket) (pa (move a) *ᵥ Target.ket m .y) :=
-    chain e (reverse ⟨_, norm _, rfl⟩)
+    chain e (reverse ⟨_, Pauli.normSq_phaseChar _, rfl⟩)
   exact chain (displace (mask f) t) (phase_pair _ _ _)
 
 noncomputable def contact (m : ℕ) :

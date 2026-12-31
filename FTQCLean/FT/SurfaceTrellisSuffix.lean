@@ -16,7 +16,7 @@ gives exactly the raw mass used by the likelihood comparison.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -31,9 +31,11 @@ open Bell (EndDraw Sheet)
 theorem split_tp (f : Ledger m T) : Kraus.IsTP (read f) := by
   have h : (idle f)ᴴ * idle f = 1 := by
     rw [idle_eq, Matrix.conjTranspose_mul, Matrix.mul_assoc,
-      ← Matrix.mul_assoc (zph _)ᴴ, pauli_isometry, Matrix.one_mul, pauli_isometry]
+      ← Matrix.mul_assoc (zph _)ᴴ, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+        (Pauli.toMatrix_mem_unitaryGroup _)), Matrix.one_mul,
+        (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))]
   exact tp_correct (tp_after (tp_bridgeRead m) h) (A := fun t => Pauli.toMatrix (Split.frame t))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
 
 theorem preserves {I X Y : Type} [Fintype X] [Fintype I] [Fintype Y] [DecidableEq X]
     {L : I → Matrix Y X ℂ} (h : Kraus.IsTP L) (v : X → ℂ) :

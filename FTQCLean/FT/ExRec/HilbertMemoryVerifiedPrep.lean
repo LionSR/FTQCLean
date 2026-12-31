@@ -121,10 +121,10 @@ theorem cx1_eq_cxQ (c g : Fin 3) (k : Fin 7) : cx1 c g k = cxQ (c, k) (g, k) := 
   by_cases h : q = (g, k) <;> simp [cnot1Map, cxMap, h]
 
 theorem lift0_xw_single (i : Fin 7) (b : F2) :
-    lift0 (xw (Pi.single i b)) = place1 ((0 : Fin 3), i) (pauliM b 0) := by
+    lift0 (xw (Pi.single i b)) = place1 ((0 : Fin 3), i) (xzMat b 0) := by
   ext w v
   rw [CompiledEC.place1_apply]
-  simp only [lift0, xw, DepthOne.permM_apply, Matrix.of_apply, pauliM, zero_mul, ZMod.val_zero,
+  simp only [lift0, xw, DepthOne.permM_apply, Matrix.of_apply, xzMat, zero_mul, ZMod.val_zero,
     pow_zero]
   have key : ((b1 w = b1 v ∧ b2 w = b2 v) ∧ b0 w = b0 v + Pi.single i b) ↔
       ((∀ c, c ≠ ((0 : Fin 3), i) → w c = v c) ∧ w (0, i) = v (0, i) + b) := by
@@ -150,7 +150,7 @@ theorem lift0_xw_single (i : Fin 7) (b : F2) :
   · rw [ite_eq_right h, ite_eq_right fun h' => h (key.2 h')]
 
 theorem liftI_blkQ_ketBra (c : Fin 3) (ζ : (Fin 7 → F2) → ℂ) (x : Fin 7 → F2) :
-    liftI (blkQ c) (ketBra ζ x) = resetV c ζ x := by
+    liftI (blkQ c) (SteaneCh.colOp ζ x) = resetV c ζ x := by
   ext w v
   have hoff : OffImg (blkQ c) w v ↔ ∀ q : Fin 3 × Fin 7, q.1 ≠ c → w q = v q := by
     constructor
@@ -158,7 +158,7 @@ theorem liftI_blkQ_ketBra (c : Fin 3) (ζ : (Fin 7 → F2) → ℂ) (x : Fin 7 �
       exact h q fun i hi => hq (by rw [← hi]; rfl)
     · intro h q hq
       exact h q fun hc => hq q.2 (by rw [← hc]; rfl)
-  simp only [liftI, ketBra, resetV, Matrix.of_apply]
+  simp only [liftI, SteaneCh.colOp, resetV, Matrix.of_apply]
   by_cases h1 : OffImg (blkQ c) w v
   · rw [ite_eq_left h1]
     by_cases h2 : v ∘ blkQ c = x
@@ -207,16 +207,6 @@ theorem isSupportedOn_wz (t : ℕ) (W : RIdx → Matrix F2 F2 ℂ) :
   funext q
   simp
 
-theorem kr_add_left (A A' : Matrix V V ℂ) (B : Matrix Rg Rg ℂ) :
-    kr (A + A') B = kr A B + kr A' B := by
-  ext σ τ
-  simp only [kr_apply, Matrix.add_apply, add_mul]
-
-theorem kr_smul_left' (c : ℂ) (A : Matrix V V ℂ) (B : Matrix Rg Rg ℂ) :
-    kr (c • A) B = c • kr A B := by
-  ext σ τ
-  simp only [kr_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc]
-
 theorem kr_add_right (A : Matrix V V ℂ) (B B' : Matrix Rg Rg ℂ) :
     kr A (B + B') = kr A B + kr A B' := by
   ext σ τ
@@ -235,7 +225,7 @@ theorem kr_mem_span_faultSet {A : Matrix V V ℂ} {B : Matrix Rg Rg ℂ}
     (hA : A.IsSupportedOn S) (hB : B.IsSupportedOn T) (hS : ∀ a ∈ S, Sum.inl a ∈ U)
     (hT : ∀ b ∈ T, Sum.inr b ∈ U) : kr A B ∈ Submodule.span ℂ (faultSet U) := by
   refine mem_of_span_of_linear (fun A => kr A B) (fun A A' => kr_add_left A A' B)
-    (fun c A => kr_smul_left' c A B) (mem_span_piKron_of_isSupportedOn hA) ?_
+    (fun c A => kr_smul_left c A B) (mem_span_piKron_of_isSupportedOn hA) ?_
   rintro _ ⟨a, rfl⟩
   refine mem_of_span_of_linear (fun B => kr _ B) (fun B B' => kr_add_right _ B B')
     (fun c B => kr_smul_right c _ B) (mem_span_piKron_of_isSupportedOn hB) ?_
@@ -275,12 +265,6 @@ theorem encOp_supp_sub (c : Fin 3) (i : ℕ) :
   obtain ⟨i', -, rfl⟩ := Finset.mem_map.1 hq
   simp [blkSet, blkQ]
 
-theorem isSupportedOn_prodUpTo_of {X : Type} [Fintype X] [DecidableEq X] {S : Finset X}
-    (Y : ℕ → Matrix (X → F2) (X → F2) ℂ) :
-    ∀ n, (∀ i < n, (Y i).IsSupportedOn S) → (prodUpTo Y n).IsSupportedOn S
-  | 0, _ => Matrix.isSupportedOn_one S
-  | n + 1, h => (h n (by omega)).mul (isSupportedOn_prodUpTo_of Y n fun i hi => h i (by omega))
-
 /-- **An encoder stretch of the memory gadget**: the records do not change, and the product of its
 `19` locations is the slice of an operator allowed at the preparation location of the channel
 gadget. -/
@@ -312,7 +296,7 @@ theorem encGroup_key {F F' : Finset ℕ} (l : ℕ) (hl : l < 3)
   by_cases hlF : l ∈ F'
   · refine ⟨kr (prodUpTo (fun i => Y (19 * l + i)) 19) 1, ?_, fun c => rslR_kr_one _ _ _⟩
     rw [vLocSet, ite_eq_left hlF, show l = c0.val from rfl, vSupp_prep c0]
-    exact kr_mem_span_faultSet (isSupportedOn_prodUpTo_of _ 19 hsupp)
+    exact kr_mem_span_faultSet (SteaneCh.isSupportedOn_prodUpTo hsupp)
       (Matrix.isSupportedOn_one (∅ : Finset RIdx)) (fun a ha => by simpa using ha)
       (fun b hb => absurd hb (Finset.notMem_empty b))
   · have hgood : ∀ i < 19, ∃ W, Y (19 * l + i) = liftI (blkQ c0) W ∧

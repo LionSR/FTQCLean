@@ -257,17 +257,17 @@ abbrev Λ : FaultModel c where
   Mech := Mech
   step μ := ⟨μ.stepN, μ.stepN_lt⟩
   pauli := Mech.pauli
-  roFlip μ := fun m => bitAt μ.roMask m.val
+  roFlip μ := fun m => F2.ofNatBit μ.roMask m.val
 
 /-- The flip mask of a fault on the record. -/
 def Mech.flipMask (μ : Mech) : ℕ := flips circuit μ.stepN μ.masks ^^^ μ.roMask
 
-theorem flipVec_eq (μ : Λ.Mech) : Λ.flipVec μ = fun m => bitAt (Mech.flipMask μ) m.val := by
+theorem flipVec_eq (μ : Λ.Mech) : Λ.flipVec μ = fun m => F2.ofNatBit (Mech.flipMask μ) m.val := by
   funext m
   change c.pauliFlipVec ⟨Mech.stepN μ, Mech.stepN_lt μ⟩ (Mech.pauli μ) m +
-    bitAt (Mech.roMask μ) m.val = _
+    F2.ofNatBit (Mech.roMask μ) m.val = _
   rw [pauliFlipVec_eq_bitAt circuit _ _ (Mech.masks μ) (Mech.toSymp_pauli μ)]
-  simp only [Mech.flipMask, bitAt_xor]
+  simp only [Mech.flipMask, F2.ofNatBit_xor]
 
 /-- The finite enumeration: every fault that flips no detector flips no observable. -/
 theorem flipMask_check : ∀ μ : Mech, (∀ d, dotNat c.numMeas (detMask d) μ.flipMask = false) →
@@ -280,7 +280,7 @@ some detector flips, or the observable (output `Ȳ` against input `Ȳ`) does not
 theorem single_fault_detected_or_harmless (μ : Λ.Mech) :
     δ.det *ᵥ Λ.flipVec μ ≠ 0 ∨ δ.obs *ᵥ Λ.flipVec μ = 0 := by
   rw [flipVec_eq]
-  by_cases h : δ.det *ᵥ (fun m => bitAt (Mech.flipMask μ) m.val) = 0
+  by_cases h : δ.det *ᵥ (fun m => F2.ofNatBit (Mech.flipMask μ) m.val) = 0
   · right
     exact (maskMatrix_mulVec_eq_zero_iff _ _ _).2
       (flipMask_check μ ((maskMatrix_mulVec_eq_zero_iff _ _ _).1 h))
@@ -301,14 +301,17 @@ theorem backPropSymp_row_eq_zero {k : Type*} (rows : k → ℕ)
   refine backPropSymp_eq_zero_of_forall c _ fun q => ?_
   have hX := pauliFlipVec_eq_bitAt circuit 0 _ _ (toSymp_X q)
   have hZ := pauliFlipVec_eq_bitAt circuit 0 _ _ (toSymp_Z q)
-  have e : ∀ f : ℕ, (maskMatrix c.numMeas rows).row d ⬝ᵥ (fun m : Fin c.numMeas => bitAt f m.val)
+  have e : ∀ f : ℕ, (maskMatrix c.numMeas rows).row d ⬝ᵥ (fun m : Fin c.numMeas => F2.ofNatBit f
+    m.val)
       = if dotNat c.numMeas (rows d) f then 1 else 0 := fun f =>
     maskMatrix_mulVec_apply c.numMeas rows f d
   constructor
-  · rw [show c.pauliFlipVec 0 (Pauli.X q) = fun m => bitAt (flips circuit 0 (2 ^ q.val, 0)) m.val
+  · rw [show c.pauliFlipVec 0 (Pauli.X q) = fun m => F2.ofNatBit (flips circuit 0 (2 ^ q.val, 0))
+      m.val
       from funext hX, e, (h q d).1]
     rfl
-  · rw [show c.pauliFlipVec 0 (Pauli.Z q) = fun m => bitAt (flips circuit 0 (0, 2 ^ q.val)) m.val
+  · rw [show c.pauliFlipVec 0 (Pauli.Z q) = fun m => F2.ofNatBit (flips circuit 0 (0, 2 ^ q.val))
+      m.val
       from funext hZ, e, (h q d).2]
     rfl
 

@@ -42,6 +42,30 @@ properties listed on pp. 45-46), Section 3.2 (eq. (3.13)).
 
 open Matrix
 
+/-- The square root of two is nonzero as a complex number. -/
+theorem Complex.ofReal_sqrt_two_ne_zero : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by
+  exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
+
+theorem Complex.star_I_pow_mul_self (k : ℕ) : star (Complex.I ^ k) * Complex.I ^ k = 1 := by
+  rw [star_pow, ← mul_pow, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I, neg_neg,
+    one_pow]
+
+theorem ZMod.natCast_ne_zero_of_lt {N n : ℕ} (h0 : 0 < n) (hn : n < N) : (n : ZMod N) ≠ 0 := by
+  rw [Ne, ZMod.natCast_eq_zero_iff]
+  exact fun h => absurd (Nat.le_of_dvd h0 h) (by omega)
+
+namespace F2
+
+/-- A sign has modulus one. -/
+theorem norm_sign (a : F2) : ‖sign ℂ a‖ = 1 := by
+  simp [sign]
+
+/-- A sign has squared modulus one. -/
+@[simp] theorem normSq_sign (a : F2) : Complex.normSq (sign ℂ a) = 1 := by
+  simp [sign]
+
+end F2
+
 namespace Pauli
 
 /-- The character `k ↦ i^k` of the phases `ZMod 4`. -/
@@ -49,6 +73,9 @@ noncomputable def phaseChar : AddChar (ZMod 4) ℂ :=
   AddChar.zmodChar 4 (ζ := Complex.I) Complex.I_pow_four
 
 theorem phaseChar_apply (k : ZMod 4) : phaseChar k = Complex.I ^ k.val := rfl
+
+theorem normSq_phaseChar (a : ZMod 4) : Complex.normSq (phaseChar a) = 1 := by
+  rw [phaseChar_apply, map_pow, Complex.normSq_I, one_pow]
 
 @[simp] theorem phaseChar_one : phaseChar 1 = Complex.I := by
   rw [phaseChar_apply, show (1 : ZMod 4).val = 1 from rfl, pow_one]
@@ -75,6 +102,22 @@ theorem phaseChar_injective : Function.Injective phaseChar := by
     first
     | rfl
     | norm_num [phaseChar_three, Complex.ext_iff] at h
+
+/-- The sign `(-1) ^ a`, as a complex number, determines the bit `a`. -/
+theorem _root_.F2.neg_one_pow_val_injective {a b : F2}
+    (h : (-1 : ℂ) ^ a.val = (-1 : ℂ) ^ b.val) : a = b := by
+  rw [← phaseChar_toPhase, ← phaseChar_toPhase] at h
+  exact F2.toPhase_injective (phaseChar_injective h)
+
+/-- A sign `(-1) ^ n` has modulus one. -/
+theorem _root_.Complex.star_neg_one_pow_mul_self (n : ℕ) :
+    star ((-1 : ℂ) ^ n) * (-1 : ℂ) ^ n = 1 := by
+  rw [star_pow, star_neg, star_one, ← mul_pow, neg_mul_neg, one_mul, one_pow]
+
+/-- Every fourth root of unity is a phase. -/
+theorem exists_phaseChar_eq {c : ℂ} (hc : c ^ 4 = 1) : ∃ k : ZMod 4, phaseChar k = c := by
+  obtain ⟨i, hi, rfl⟩ := Complex.isPrimitiveRoot_I.eq_pow_of_pow_eq_one hc
+  exact ⟨i, by rw [phaseChar_apply, ZMod.val_natCast, Nat.mod_eq_of_lt hi]⟩
 
 /-- The sign character `a ↦ (-1)^a` of `F2` is primitive. -/
 theorem isPrimitive_phaseChar_toPhase : (phaseChar.compAddMonoidHom F2.toPhase).IsPrimitive := by
@@ -108,6 +151,15 @@ theorem toMatrix_Z_apply (j : ι) (t s : ι → F2) :
     toMatrix (Z j) t s = if t = s then (-1) ^ (s j).val else 0 := by
   simp [toMatrix_apply, single_dotProduct]
 
+/-- `Z` at the qubit `j` is the diagonal matrix of the signs of the bit `j`. -/
+theorem toMatrix_Z_eq_diagonal (j : ι) :
+    toMatrix (Z j) = Matrix.diagonal fun s : ι → F2 => (-1 : ℂ) ^ (s j).val := by
+  ext t s
+  rw [toMatrix_Z_apply, Matrix.diagonal_apply]
+  by_cases h : t = s
+  · subst h; simp
+  · simp [h]
+
 /-- `Y` at the qubit `j` flips the bit `j` and multiplies by `i` times its sign: it sends `|0⟩`
 to `i |1⟩` and `|1⟩` to `-i |0⟩` (Gottesman, eq. (3.1), p. 44). -/
 theorem toMatrix_Y_apply (j : ι) (t s : ι → F2) :
@@ -124,6 +176,12 @@ theorem toMatrix_mulVec_apply (P : Pauli ι) (ψ : (ι → F2) → ℂ) (t : ι 
   · intro s _ hs
     rw [toMatrix_apply, ite_eq_right fun h => hs (by rw [h, F2.vec_add_add_cancel]), zero_mul]
   · exact fun h => absurd (Finset.mem_univ _) h
+
+/-- `Z` at qubit `j` acts on a vector by the sign of the bit `j`. -/
+theorem toMatrix_Z_mulVec_apply (j : ι) (v : (ι → F2) → ℂ) (t : ι → F2) :
+    (toMatrix (Z j) *ᵥ v) t = (-1) ^ (t j).val * v t := by
+  rw [toMatrix_mulVec_apply]
+  simp [single_dotProduct]
 
 /-- `X^a` sends the amplitude of `|v⟩` to `|v + a⟩`. -/
 theorem toMatrix_ofX_mulVec (a : ι → F2) (ψ : (ι → F2) → ℂ) :
@@ -182,12 +240,30 @@ theorem toMatrix_mul_self_of_isHermitian {P : Pauli ι} (h : P.IsHermitian) :
     toMatrix P * toMatrix P = 1 := by
   rw [← map_mul, GenPauli.isHermitian_iff_mul_self.1 h, map_one]
 
+omit [DecidableEq ι] in
+/-- A `Z`-type Pauli operator is Hermitian. -/
+theorem isHermitian_ofZ (z : ι → F2) : (ofZ z : Pauli ι).IsHermitian := by
+  have h : z + z = 0 := funext fun i => CharTwo.add_self_eq_zero (z i)
+  rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofZ_add, h, GenPauli.ofZ_zero]
+
 /-- Two Pauli matrices commute exactly when the symplectic form of their vectors vanishes
 (Gottesman, Proposition 3.14, p. 56). -/
 theorem toMatrix_mul_eq_iff {P Q : Pauli ι} :
     toMatrix P * toMatrix Q = toMatrix Q * toMatrix P ↔ Symp.form P.toSymp Q.toSymp = 0 := by
   rw [← map_mul, ← map_mul, toMatrix_injective.eq_iff]
   exact commute_iff
+
+/-- Pauli matrices with only `X` parts commute. -/
+theorem commute_toMatrix_ofX_ofX (a a' : ι → F2) :
+    Commute (toMatrix (ofX a : Pauli ι)) (toMatrix (ofX a')) :=
+  (show Commute (ofX a : Pauli ι) (ofX a') by
+    rw [Commute, SemiconjBy, ← GenPauli.ofX_add, ← GenPauli.ofX_add, add_comm]).map toMatrix
+
+/-- Pauli matrices with only `Z` parts commute. -/
+theorem commute_toMatrix_ofZ_ofZ (b b' : ι → F2) :
+    Commute (toMatrix (ofZ b : Pauli ι)) (toMatrix (ofZ b')) :=
+  (show Commute (ofZ b : Pauli ι) (ofZ b') by
+    rw [Commute, SemiconjBy, ← GenPauli.ofZ_add, ← GenPauli.ofZ_add, add_comm]).map toMatrix
 
 /-- Two Pauli matrices anticommute exactly when the symplectic form of their vectors is one
 (Gottesman, Proposition 3.14, p. 56). -/
@@ -279,5 +355,12 @@ theorem eq_sum_trace_smul_toMatrix_herm (M : Matrix (ι → F2) (ι → F2) ℂ)
     (span_range_toMatrix_herm.ge (Submodule.mem_top (x := M)))
   refine Finset.sum_congr rfl fun v _ => ?_
   rw [trace_toMatrix_herm_mul_sum_smul, inv_mul_cancel_left₀ (pow_ne_zero _ two_ne_zero)]
+
+/-- A Pauli matrix times a nonzero matrix is nonzero. -/
+theorem toMatrix_mul_ne_zero (π : Pauli ι) {M : Matrix (ι → F2) (ι → F2) ℂ} (hM : M ≠ 0) :
+    toMatrix π * M ≠ 0 := fun h => hM (by
+  have := congrArg (toMatrix π⁻¹ * ·) h
+  simpa only [← Matrix.mul_assoc, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mul,
+    Matrix.mul_zero] using this)
 
 end Pauli

@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.Post.Attempts
 import FTQCLean.FT.Assumptions.MalignantPairsAmplitude
 import FTQCLean.FT.Tower.CoherentExactCoeff
+import FTQCLean.ForMathlib.Probability.UnionBound
 
 /-!
 # AGP Lemma 10 for overlapping truncated exRecs and exact-coefficient coherent rates
@@ -698,23 +700,6 @@ end DagExRec.Wiring
 
 namespace AGPLemma10
 
-private theorem sum_union_le_of_nonneg {α : Type*} [DecidableEq α] {s t : Finset α}
-    {f : α → ℝ} (hf : ∀ x, 0 ≤ f x) :
-    ∑ x ∈ s ∪ t, f x ≤ ∑ x ∈ s, f x + ∑ x ∈ t, f x := by
-  have h := sum_union_inter (s₁ := s) (s₂ := t) (f := f)
-  have hnn : 0 ≤ ∑ x ∈ s ∩ t, f x := sum_nonneg fun x _ => hf x
-  linarith
-
-private theorem sum_biUnion_le_of_nonneg {α β : Type*} [DecidableEq β] (s : Finset α)
-    (t : α → Finset β) {f : β → ℝ} (hf : ∀ x, 0 ≤ f x) :
-    ∑ x ∈ s.biUnion t, f x ≤ ∑ a ∈ s, ∑ x ∈ t a, f x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [biUnion_insert, sum_insert ha]
-    exact (sum_union_le_of_nonneg hf).trans (add_le_add le_rfl ih)
-
 /-- Sharp subset bound: `∑_{Y ⊆ C, |Y| ≥ m} y ^ |Y| ≤ C(|C|, m) y ^ m (1 + y) ^ (|C| - m)`. -/
 theorem sum_powerset_card_ge_le_sub {α : Type*} (C : Finset α) (m : ℕ) {y : ℝ}
     (hy : 0 ≤ y) :
@@ -755,7 +740,7 @@ theorem sum_powerset_card_ge_le_sub {α : Type*} (C : Finset α) (m : ℕ) {y : 
       ≤ ∑ Y ∈ (C.powersetCard m).biUnion (fun S => (C \ S).powerset.image (S ∪ ·)), y ^ #Y :=
         sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hy _
     _ ≤ ∑ S ∈ C.powersetCard m, ∑ Y ∈ (C \ S).powerset.image (S ∪ ·), y ^ #Y :=
-        sum_biUnion_le_of_nonneg _ _ (fun _ => pow_nonneg hy _)
+        sum_biUnion_le_sum_of_nonneg _ _ _ (fun _ => pow_nonneg hy _)
     _ = ∑ _S ∈ C.powersetCard m, y ^ m * (1 + y) ^ (#C - m) := sum_congr rfl hterm
     _ = ((#C).choose m : ℝ) * y ^ m * (1 + y) ^ (#C - m) := by
         rw [sum_const, card_powersetCard, nsmul_eq_mul, mul_assoc]
@@ -930,7 +915,7 @@ theorem sum_powerset_malSetCrit_le {α : Type*} [DecidableEq α] {C : Finset α}
       ≤ ∑ Y ∈ M ∪ C.powerset.filter (fun Y => t + 2 ≤ #Y), y ^ #Y :=
         sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hy _
     _ ≤ ∑ Y ∈ M, y ^ #Y + ∑ Y ∈ C.powerset with t + 2 ≤ #Y, y ^ #Y :=
-        sum_union_le_of_nonneg (fun _ => pow_nonneg hy _)
+        FTQCLean.Tower.Post.sum_union_le_of_nonneg _ _ (fun _ => pow_nonneg hy _)
     _ ≤ B * y ^ (t + 1) + (A.choose (t + 2) : ℝ) * y ^ (t + 2) * (1 + y) ^ (A - (t + 2)) :=
         add_le_add hMsum hbigsum
 

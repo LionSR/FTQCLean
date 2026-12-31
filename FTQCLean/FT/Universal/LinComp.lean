@@ -54,12 +54,6 @@ def compTime (A : FCircuit Out) (F : Fac) (θA : A.C.L → ℕ) (θF : F.L → �
   Sum.elim (fun rl => o rl.1 + θF rl.2) θA
 
 omit [Fintype Rm] [DecidableEq Rm] in
-/-- **The qubits of a location moved along an injective map** are the images of its qubits. -/
-theorem supp_opMap {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
-    (op.map ι hι).supp = op.supp.map ι := by
-  cases op <;> rfl
-
-omit [Fintype Rm] [DecidableEq Rm] in
 /-- **A qubit of the consumer in a factory** is the magic qubit of that factory. -/
 theorem gr_eq_inl {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac} {r : Rm} {a : F.Q}
     {b : A.C.Q} (h : gr A M F r a = .inl b) : M.ι r = b := by
@@ -74,19 +68,6 @@ theorem gr_eq_inr {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac} {r r' : Rm} {a
   unfold gr at h
   split_ifs at h
   exact Prod.mk.inj (Sum.inr_injective h)
-
-omit [DecidableEq Rm] in
-/-- **The locations of the composite**: those of the factories and those of the consumer. -/
-theorem mem_compProg {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac}
-    {x : ((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))} (hx : x ∈ compProg A M F) :
-    (∃ r, ∃ y ∈ F.prog, x = (.inl (r, y.1), y.2.map (gr A M F r) (gr_injective A M F r))) ∨
-      ∃ y ∈ A.C.prog, x = (.inr y.1, y.2.map Sum.inl Sum.inl_injective) := by
-  rcases List.mem_append.mp hx with hx | hx
-  · obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    exact Or.inl ⟨_, y, hy, rfl⟩
-  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    exact Or.inr ⟨y, hy, rfl⟩
 
 omit [Fintype Rm] [DecidableEq Rm] in
 /-- **The flag of a location of a factory** reads only the records of its own factory. -/
@@ -126,7 +107,7 @@ theorem opSched_comp (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA : A.C.
     refine hF.imp fun {x y} h hle => ?_
     have h' := h (by simp only [compTime, Sum.elim_inl] at hle; omega)
     refine ⟨?_, phIndep_compPh_inl A F fun l' e => ?_, phIndep_compPh_inl A F fun l' e => ?_⟩
-    · rw [supp_opMap, supp_opMap]
+    · rw [CSSTower.Op.supp_map, CSSTower.Op.supp_map]
       exact h'.1.map (gr_injective A M F _)
     · obtain rfl := (Prod.mk.inj (Sum.inl_injective e)).2
       exact h'.2.1
@@ -139,7 +120,7 @@ theorem opSched_comp (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA : A.C.
     obtain ⟨x, -, rfl⟩ := List.mem_map.mp hx
     obtain ⟨y, -, rfl⟩ := List.mem_map.mp hy
     refine ⟨?_, phIndep_compPh_inl A F fun l' e => ?_, phIndep_compPh_inl A F fun l' e => ?_⟩
-    · rw [supp_opMap, supp_opMap]
+    · rw [CSSTower.Op.supp_map, CSSTower.Op.supp_map]
       intro q h1 h2
       obtain ⟨a, -, rfl⟩ := List.mem_map.mp h1
       obtain ⟨b, -, e⟩ := List.mem_map.mp h2
@@ -150,7 +131,7 @@ theorem opSched_comp (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA : A.C.
     refine hA.imp fun {x y} h hle => ?_
     have h' := h (by simpa only [compTime, Sum.elim_inr] using hle)
     refine ⟨?_, phIndep_compPh_inr A F fun l' e => ?_, phIndep_compPh_inr A F fun l' e => ?_⟩
-    · rw [supp_opMap, supp_opMap]
+    · rw [CSSTower.Op.supp_map, CSSTower.Op.supp_map]
       exact h'.1.map Sum.inl_injective
     · obtain rfl := Sum.inr_injective e
       exact h'.2.1
@@ -163,7 +144,7 @@ theorem opSched_comp (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA : A.C.
     obtain ⟨y, hy', rfl⟩ := List.mem_map.mp hy
     refine ⟨?_, phIndep_compPh_inr A F fun l' e => absurd e Sum.inl_ne_inr,
       phIndep_compPh_inl A F fun l' e => absurd e Sum.inr_ne_inl⟩
-    rw [supp_opMap, supp_opMap]
+    rw [CSSTower.Op.supp_map, CSSTower.Op.supp_map]
     intro q h1 h2
     obtain ⟨a, -, rfl⟩ := List.mem_map.mp h1
     obtain ⟨b, hb, e⟩ := List.mem_map.mp h2
@@ -193,14 +174,14 @@ theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA 
         simp
       refine (opSpan_le_of_forall _ (a := o r) (b := o r + D + E) fun x hx hqx => ?_).trans
         (by omega)
-      rcases mem_compProg hx with ⟨r', y, -, rfl⟩ | ⟨y, hy, rfl⟩
-      · rw [supp_opMap] at hqx
+      rcases DistillTower.mem_compProg hx with ⟨r', y, -, rfl⟩ | ⟨y, hy, rfl⟩
+      · rw [CSSTower.Op.supp_map] at hqx
         obtain ⟨a, -, e⟩ := List.mem_map.mp hqx
         obtain rfl := M.inj (gr_eq_inl e)
         have := hD y.1
         simp only [compTime, Sum.elim_inl]
         omega
-      · rw [supp_opMap] at hqx
+      · rw [CSSTower.Op.supp_map] at hqx
         obtain ⟨b, hb, e⟩ := List.mem_map.mp hqx
         obtain rfl := Sum.inl_injective e
         have := hw r y hy hb
@@ -208,15 +189,15 @@ theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA 
         simp only [compTime, Sum.elim_inr]
         omega
     · refine (opSpan_le_of_pair _ fun x hx y hy hqx hqy => ?_).trans (Nat.le_add_right _ _)
-      rcases mem_compProg hx with ⟨r, x, -, rfl⟩ | ⟨x, hx', rfl⟩
-      · rw [supp_opMap] at hqx
+      rcases DistillTower.mem_compProg hx with ⟨r, x, -, rfl⟩ | ⟨x, hx', rfl⟩
+      · rw [CSSTower.Op.supp_map] at hqx
         obtain ⟨a, -, e⟩ := List.mem_map.mp hqx
         exact absurd ⟨r, gr_eq_inl e⟩ hq
-      rcases mem_compProg hy with ⟨r, y, -, rfl⟩ | ⟨y, hy', rfl⟩
-      · rw [supp_opMap] at hqy
+      rcases DistillTower.mem_compProg hy with ⟨r, y, -, rfl⟩ | ⟨y, hy', rfl⟩
+      · rw [CSSTower.Op.supp_map] at hqy
         obtain ⟨a, -, e⟩ := List.mem_map.mp hqy
         exact absurd ⟨r, gr_eq_inl e⟩ hq
-      rw [supp_opMap] at hqx hqy
+      rw [CSSTower.Op.supp_map] at hqx hqy
       obtain ⟨b, hb, e⟩ := List.mem_map.mp hqx
       obtain rfl := Sum.inl_injective e
       obtain ⟨b', hb', e'⟩ := List.mem_map.mp hqy
@@ -226,9 +207,9 @@ theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA 
       opSpan θF F.prog p.2 := by
     rintro ⟨r, a⟩
     refine opSpan_le_of_pair _ fun x hx y hy hqx hqy => ?_
-    rcases mem_compProg hx with ⟨r₁, x, hx', rfl⟩ | ⟨x, -, rfl⟩
-    · rcases mem_compProg hy with ⟨r₂, y, hy', rfl⟩ | ⟨y, -, rfl⟩
-      · rw [supp_opMap] at hqx hqy
+    rcases DistillTower.mem_compProg hx with ⟨r₁, x, hx', rfl⟩ | ⟨x, -, rfl⟩
+    · rcases DistillTower.mem_compProg hy with ⟨r₂, y, hy', rfl⟩ | ⟨y, -, rfl⟩
+      · rw [CSSTower.Op.supp_map] at hqx hqy
         obtain ⟨a₁, ha₁, e₁⟩ := List.mem_map.mp hqx
         obtain ⟨a₂, ha₂, e₂⟩ := List.mem_map.mp hqy
         obtain ⟨rfl, rfl⟩ := gr_eq_inr e₁
@@ -236,10 +217,10 @@ theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA 
         have := sub_le_opSpan θF hx' hy' ha₁ ha₂
         simp only [compTime, Sum.elim_inl]
         omega
-      · rw [supp_opMap] at hqy
+      · rw [CSSTower.Op.supp_map] at hqy
         obtain ⟨b, -, e⟩ := List.mem_map.mp hqy
         exact absurd e Sum.inl_ne_inr
-    · rw [supp_opMap] at hqx
+    · rw [CSSTower.Op.supp_map] at hqx
       obtain ⟨b, -, e⟩ := List.mem_map.mp hqx
       exact absurd e Sum.inl_ne_inr
   rw [Fintype.sum_sum_type]

@@ -326,7 +326,7 @@ theorem LogicalCoords.isPairStateHat_bellHatMap (hV : V ≤ Symp.dual V)
       have h := congrArg Λ.coords
         (show q.2 = (Λ.action σ q.1 + q.2) + Λ.action σ q.1 by f2_abel)
       rwa [map_add, Λ.coords_eq_zero _ hq₁₂, zero_add, Λ.action_apply, Λ.coords_lift] at h
-    rw [hcp, hcq, hσ, f2_add_self]
+    rw [hcp, hcq, hσ, ZModModule.add_self]
   · have hp₁ : p.1 ∈ Symp.dual V := fun v hv => by
       have := hp (v, 0) ⟨hV hv, (Symp.dual V).zero_mem, by
         rw [add_zero]; exact hw.map_mem v hv⟩
@@ -339,7 +339,7 @@ theorem LogicalCoords.isPairStateHat_bellHatMap (hV : V ≤ Symp.dual V)
       refine Symp.form_nondegenerate.1 _ fun a => ?_
       have hmem : (Λ.lift a, Λ.lift (σ a)) ∈ bellHatMap V (Λ.action σ) :=
         ⟨Λ.lift_mem_dual a, Λ.lift_mem_dual _, by
-          rw [Λ.action_lift, f2_add_self]
+          rw [Λ.action_lift, ZModModule.add_self]
           exact V.zero_mem⟩
       have h := hp _ hmem
       rw [Symp.form_comm (Λ.lift a), Symp.form_comm (Λ.lift (σ a)),
@@ -646,7 +646,7 @@ theorem pairCliffordGadget_isFTGate {t : ℕ} (hd : S.DistGE (2 * t + 1))
 the second block. -/
 noncomputable def pairCNOT (j : lam) : Clifford (Fin 2 × lam) :=
   ⟨⟨Clifford.cnot ((0 : Fin 2), j) ((1 : Fin 2), j),
-    Clifford.cnot_mem_unitaryGroup (by simp)⟩, GateTeleportation.cnot_mem_clifford (by simp)⟩
+    Clifford.cnot_mem_unitaryGroup (by simp)⟩, Clifford.cnot_mem_clifford (by simp)⟩
 
 /-- **The logical `CNOT` between two blocks of every stabilizer code** has a fault-tolerant
 two-block gadget (CSS or not; for CSS codes the transversal `CNOT` is an alternative,

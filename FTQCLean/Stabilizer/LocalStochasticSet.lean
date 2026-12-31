@@ -314,12 +314,6 @@ theorem IsLocalStochasticSet.sum_not_sparse_le {Ω : Type*} [Fintype Ω] {w : Ω
 
 end Peierls
 
-/-- The probability of `A ∪ B` is at most the sum of the probabilities. -/
-theorem sum_union_le_of_nonneg {Ω : Type*} [DecidableEq Ω] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
-    (A B : Finset Ω) : ∑ ω ∈ A ∪ B, w ω ≤ ∑ ω ∈ A, w ω + ∑ ω ∈ B, w ω := by
-  rw [← sum_union_inter]
-  exact le_add_of_nonneg_right (sum_nonneg fun ω _ ↦ hw0 ω)
-
 /-- A random set whose members are carried injectively into a random set with a local stochastic
 law has a local stochastic law with the same rate. -/
 theorem isLocalStochasticSet_of_embedding {β β' : Type*} [Fintype β] [DecidableEq β]

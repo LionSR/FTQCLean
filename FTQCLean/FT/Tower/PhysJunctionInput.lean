@@ -117,7 +117,7 @@ theorem faultOf_of_isPair {l : E.Lab} (hl : E.isPair l = false) (Fe : E.Cells �
   · exact absurd hl (by simp [isPair])
   · rfl
 
-private theorem bf_ofF {α : Type} (u : α → F2) (q : α) : bf (ofF u q) = u q := by
+private theorem bf_ofF {α : Type} (u : α → F2) (q : α) : F2.ofBool (ofF u q) = u q := by
   rw [← toF_apply, toF_ofF]
 
 omit [Fintype CX] [Fintype CZ] in
@@ -133,7 +133,7 @@ theorem pairX_faultOf (Fe : E.Cells → Fault)
   by_cases hn : ∃ p, E.pairIn p = n
   · obtain ⟨⟨c, o⟩, rfl⟩ := hn
     rw [E.pairIn.injective.extend_apply]
-    refine bf_injective ?_
+    refine F2.ofBool_injective ?_
     rw [pairIn_apply, E.bf_pairX (E.encFree_faultOf Fe a), ← E.injVec_xCoord,
       E.injVec_faultOf, Pi.add_apply, bf_add, bf_ofF, bf_ofF]
   · rw [Function.extend_apply' _ _ _ hn]
@@ -150,7 +150,7 @@ theorem pairZ_faultOf (Fe : E.Cells → Fault)
   by_cases hn : ∃ p, E.pairIn p = n
   · obtain ⟨⟨c, o⟩, rfl⟩ := hn
     rw [E.pairIn.injective.extend_apply]
-    refine bf_injective ?_
+    refine F2.ofBool_injective ?_
     rw [pairIn_apply, E.bf_pairZ (E.encFree_faultOf Fe a), ← E.injVec_zCoord,
       E.injVec_faultOf, Pi.add_apply, bf_add, bf_ofF, bf_ofF]
   · rw [Function.extend_apply' _ _ _ hn]

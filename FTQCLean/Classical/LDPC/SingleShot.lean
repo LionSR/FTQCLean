@@ -64,6 +64,24 @@ theorem ov_add_le (s a b : α → F2) : ov s (a + b) ≤ ov s a + ov s b := by
     rcases F2.eq_zero_or_eq_one (a k) with h' | h' <;>
     rcases F2.eq_zero_or_eq_one (b k) with h'' | h'' <;> simp [h, h', h'', F2.add_self]
 
+theorem ov_comm (s d : α → F2) : ov s d = ov d s := by
+  unfold ov; congr 1; ext; simp [and_comm]
+
+theorem ov_le_hammingNorm_left (s d : α → F2) :
+    ov s d ≤ hammingNorm s := by
+  unfold ov hammingNorm
+  refine card_le_card fun k hk => ?_
+  simp only [mem_filter, mem_univ, true_and] at hk ⊢
+  exact hk.1
+
+/-- Overlap is always bounded by the weight of the right argument. -/
+theorem ov_le_hammingNorm_right (s d : α → F2) :
+    ov s d ≤ hammingNorm d := by
+  unfold ov hammingNorm
+  refine card_le_card fun k hk => ?_
+  simp only [mem_filter, mem_univ, true_and] at hk ⊢
+  exact hk.2
+
 theorem hammingNorm_le_ov_add (x D : α → F2) : hammingNorm x ≤ ov (x + D) x + hammingNorm D := by
   unfold hammingNorm ov
   simp only [card_filter_eq_sum, ← Finset.sum_add_distrib]

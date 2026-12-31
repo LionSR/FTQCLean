@@ -290,12 +290,6 @@ theorem patch_rotated (a b : ℕ) :
     patch a b .smooth .smooth .rough .rough =
       CSSCode.hgp (openRepCheck a)ᵀ (openRepCheck b)ᵀ := rfl
 
-private theorem ofCheck_openRepCheck_ne_bot (m : ℕ) : LinearCode.ofCheck (openRepCheck m) ≠ ⊥ :=
-  fun h => by
-    have hf := finrank_ofCheck_openRepCheck m
-    rw [h, finrank_bot] at hf
-    omega
-
 theorem xDistance_hgp_open (a b : ℕ) :
     (CSSCode.hgp (openRepCheck a) (openRepCheck b)).xDistance = (b + 1 : ℕ) := by
   refine le_antisymm ?_ ?_

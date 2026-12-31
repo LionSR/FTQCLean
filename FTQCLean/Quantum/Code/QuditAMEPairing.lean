@@ -121,7 +121,7 @@ private theorem sum_phaseChar_dotProduct_eq_zero_pair {β : Type*} [Fintype β] 
         (∑ g : {j : β // j ≠ i₀} → ZMod d,
           QuditPauli.phaseChar d (∑ j : {j : β // j ≠ i₀}, z j.val * g j)) := by
     rw [sum_mul]; refine sum_congr rfl fun a _ => (mul_sum ..).symm
-  rw [hfac, sum_phaseChar_mul_eq_zero' hi₀, zero_mul]
+  rw [hfac, sum_phaseChar_mul_eq_zero hi₀, zero_mul]
 
 private theorem isQuditPure_range_iff_braket {V : Matrix (ι → ZMod d) α ℂ} (hV : Vᴴ * V = 1)
     {d' : ℕ} :

@@ -146,7 +146,8 @@ def Balance (up : Bool) (u : Net G J A B) :=
   moves up (Fintype.card A) (Fintype.card B) ∧
     (Fintype.card A = Fintype.card B → u.ideal.map 1 = 1)
 
-private theorem side_one (Q A B : Ports) :
+/-- Two identities beside each other form the identity. -/
+theorem beside_one (Q A B : Ports) :
     beside (1 : Act Q A A) (1 : Act Q B B) = 1 := by
   rw [beside, Matrix.one_kronecker_one, Matrix.submatrix_one_equiv]
 
@@ -172,8 +173,8 @@ theorem balance {up : Bool}
     rw [Balance, hs, hs]
     refine ⟨by unfold moves; split_ifs at * <;> omega, fun he => ?_⟩
     change (tensorDevice u.ideal v.ideal).map 1 = 1
-    rw [← forward_product, ← side_one Q A C, pullPair_apply,
-      eu (by split_ifs at * <;> omega), ev (by split_ifs at * <;> omega), side_one]
+    rw [← forward_product, ← beside_one Q A C, pullPair_apply,
+      eu (by split_ifs at * <;> omega), ev (by split_ifs at * <;> omega), beside_one]
   | wires u i o hu =>
     rw [Balance, Fintype.card_congr i, Fintype.card_congr o]
     refine ⟨hu.1, fun he => ?_⟩
@@ -278,6 +279,32 @@ def Word (X : Act Q S S) :=
 
 def RecoveryRange (R : Script G S S) :=
   ∀ ρ : Act Q S S, ρ.PosSemidef → ρ.trace = 1 → Word c (R.ideal.map ρ)
+
+open scoped ComplexOrder in
+/-- The channel has its range in the code if all its operators do. -/
+theorem range_of_ops {d : Code Q S} {w : Script G S S}
+    (h : ∀ i, ∃ L : Act Q one S, w.ideal.op i = d.embed * L) : RecoveryRange d w := by
+  intro ρ hρ ht
+  let σ := d.embedᴴ * w.ideal.map ρ * d.embed
+  have hfix (i) : d.embed * d.embedᴴ * w.ideal.op i = w.ideal.op i := by
+    obtain ⟨L, hl⟩ := h i
+    rw [hl, Matrix.mul_assoc, ← Matrix.mul_assoc _ d.embed, d.gram, Matrix.one_mul]
+  have he : w.ideal.map ρ = d.embed * σ * d.embedᴴ := by
+    have h₁ : d.embed * d.embedᴴ * w.ideal.map ρ * (d.embed * d.embedᴴ)ᴴ = w.ideal.map ρ := by
+      rw [KrausFamily.map_apply, Matrix.mul_sum, Matrix.sum_mul]
+      refine sum_congr rfl fun i _ => ?_
+      calc _ = d.embed * d.embedᴴ * w.ideal.op i * ρ *
+            (d.embed * d.embedᴴ * w.ideal.op i)ᴴ := by
+            rw [Matrix.conjTranspose_mul (d.embed * d.embedᴴ)]
+            simp only [Matrix.mul_assoc]
+        _ = _ := by rw [hfix]
+    rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose] at h₁
+    rw [← h₁]
+    simp only [σ, Matrix.mul_assoc]
+  refine ⟨σ, (w.ideal.map_posSemidef hρ).conjTranspose_mul_mul_same _, ?_, he⟩
+  have h₂ := KrausFamily.trace_map w.ideal_tp ρ
+  rw [he, Matrix.trace_mul_comm, ← Matrix.mul_assoc, d.gram, Matrix.one_mul, ht] at h₂
+  exact h₂
 
 def witness (R : Script G S S) (h : RecoveryRange c R) : RangeWitness G where
   sites := S

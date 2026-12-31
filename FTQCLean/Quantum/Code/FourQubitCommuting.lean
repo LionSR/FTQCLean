@@ -255,7 +255,7 @@ theorem eq_zero_of_mulVec_eq_zero (C : QCode (Fin 4 → F2))
 /-- The single-qubit Pauli matrix with bits `ℓ = (a, b)`: `X^a Z^b`, times `i` when both bits
 are one, so that the four bit pairs give `1`, `X`, `Z`, `Y`. -/
 private noncomputable def pm (ℓ : F2 × F2) : Matrix F2 F2 ℂ :=
-  (if ℓ.1 = 1 ∧ ℓ.2 = 1 then Complex.I else 1) • MagicTwirl.xzMat ℓ.1 ℓ.2
+  (if ℓ.1 = 1 ∧ ℓ.2 = 1 then Complex.I else 1) • xzMat ℓ.1 ℓ.2
 
 /-- The entries of a single-qubit Pauli matrix. -/
 private theorem pm_apply (ℓ : F2 × F2) (t s : F2) :
@@ -649,11 +649,6 @@ private def cut0 : (Fin 4 → F2) ≃ F2 × F2 × (Fin 2 → F2) where
     funext i
     fin_cases i <;> rfl
 
-/-- A configuration of two qubits is the vector of its two bits. -/
-private theorem vec2_eta (x : Fin 2 → F2) : ![x 0, x 1] = x := by
-  funext i
-  fin_cases i <;> rfl
-
 /-- The entries of a Pauli matrix on four qubits along the cut `{0}, {1}, {2, 3}`. -/
 private theorem sigma_join_apply (a b : F2 × F2) (w : Symp (Fin 2) F2) (x y : Fin 4 → F2) :
     Pauli.sigma (join a b w) x y =
@@ -670,7 +665,8 @@ private theorem reindex_sigma_cut1 (t : (F2 × F2) × (F2 × F2) × Symp (Fin 2)
   ext ⟨s, b, x⟩ ⟨s', b', y⟩
   simp only [coe_reindexAlgEquiv, reindex_apply, submatrix_apply, kroneckerMap_apply]
   rw [show joinEquiv t = join t.1 t.2.1 t.2.2 from rfl, sigma_join_apply]
-  simp [cut1, vec2_eta]
+  simp [cut1,
+    show ∀ x : Fin 2 → F2, ![x 0, x 1] = x from FinVec.etaExpand_eq]
 
 /-- The Pauli matrices on four qubits along the cut `{1}, {0}, {2, 3}`. -/
 private theorem reindex_sigma_cut0 (t : (F2 × F2) × (F2 × F2) × Symp (Fin 2) F2) :
@@ -679,7 +675,8 @@ private theorem reindex_sigma_cut0 (t : (F2 × F2) × (F2 × F2) × Symp (Fin 2)
   ext ⟨s, b, x⟩ ⟨s', b', y⟩
   simp only [coe_reindexAlgEquiv, reindex_apply, submatrix_apply, kroneckerMap_apply]
   rw [show (swap12.trans joinEquiv) t = join t.2.1 t.1 t.2.2 from rfl, sigma_join_apply]
-  simp [cut0, vec2_eta]
+  simp [cut0,
+    show ∀ x : Fin 2 → F2, ![x 0, x 1] = x from FinVec.etaExpand_eq]
   ring
 
 /-- The operator `T_(a, b) = 4 ∑_w c_(a, b, w) σ_w` on the qubits `2, 3` attached to the labels

@@ -115,11 +115,11 @@ theorem stabTerm_eq_residual (fr : (X.circ.Loc → F2) → Symp O F2) {v : Symp 
   rw [stabTerm, residual, hout, hflip]
 
 /-- **The residuals of `Z`-type input errors from those of single-qubit `Z` errors**: if the
-residual of `zAt q` lies in `S` at every record of positive probability, for every qubit `q`, so
+residual of `Symp.eZ q` lies in `S` at every record of positive probability, for every qubit `q`, so
 does the residual of every input error of `Z` type (`stabTerm_add`, and the invariance of the
 record law under the flip of a `Z`-type input error, `Frag.recLaw_add_flipIn`). -/
 theorem stabTerm_mem_of_zAt {fr : (X.circ.Loc → F2) → Symp O F2} {S : Submodule F2 (Symp O F2)}
-    (h : ∀ q r, X.circ.frag.recLaw r ≠ 0 → X.stabTerm fr (zAt q) r ∈ S)
+    (h : ∀ q r, X.circ.frag.recLaw r ≠ 0 → X.stabTerm fr (Symp.eZ q) r ∈ S)
     {v : Symp X.circ.Q F2} (hv : Symp.x v = 0) {r : X.circ.Loc → F2}
     (hr : X.circ.frag.recLaw r ≠ 0) : X.stabTerm fr v r ∈ S := by
   classical
@@ -128,7 +128,7 @@ theorem stabTerm_mem_of_zAt {fr : (X.circ.Loc → F2) → Symp O F2} {S : Submod
   induction s using Finset.induction_on generalizing r with
   | empty => rw [sum_empty, stabTerm_zero]; exact S.zero_mem
   | insert a s ha ih =>
-    have hx : Symp.x (∑ q ∈ s, zAt q) = 0 := by rw [map_sum]; simp
+    have hx : Symp.x (∑ q ∈ s, (Symp.eZ q : Symp X.circ.Q F2)) = 0 := by rw [map_sum]; simp
     rw [sum_insert ha, stabTerm_add]
     exact S.add_mem (h a _ (by rwa [Frag.recLaw_add_flipIn _ hx])) (ih hr)
 

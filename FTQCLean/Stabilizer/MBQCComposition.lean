@@ -285,7 +285,7 @@ leaves `Clifford.cnot 0 1 Ψ`, up to the Pauli byproduct `Z^{s₁} ⊗ Z^{s₁} 
 the register), the sign `(-1)^{s₁ s₂}` and the amplitude `1/2`. -/
 theorem cnotPattern_eq_clifford (s₁ s₂ : Bool) (Ψ : (Fin 2 → F2) → ℂ) :
     cnotPattern s₁ s₂ (Ψ ∘ pairEquiv.symm) ∘ pairEquiv =
-      ((1 / 2 : ℂ) * sgn (s₁ && s₂)) •
+      ((1 / 2 : ℂ) * F2.boolSign ℝ (s₁ && s₂)) •
         (((zPow s₁ ⊗ₖ (zPow s₁ * xPow s₂)).submatrix pairEquiv pairEquiv) *ᵥ
           (Clifford.cnot (0 : Fin 2) 1 *ᵥ Ψ)) := by
   rw [cnotPattern_eq, ← cnot_submatrix_pairEquiv]

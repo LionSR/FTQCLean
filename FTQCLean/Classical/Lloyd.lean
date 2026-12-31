@@ -34,7 +34,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Characters of `𝔽₂ⁿ`.** `∑_x (-1)^{x · v}` is `2^n` if `v = 0` and `0` otherwise. -/
 theorem sum_sgn_univ (v : ι → ZMod 2) :
-    ∑ x : ι → ZMod 2, sgn (x ⬝ᵥ v) = if v = 0 then (2 ^ Fintype.card ι : ℂ) else 0 := by
+    ∑ x : ι → ZMod 2, F2.sign ℂ (x ⬝ᵥ v) = if v = 0 then (2 ^ Fintype.card ι : ℂ) else 0 := by
   exact_mod_cast QaryLloyd.sum_ψ_univ (p := 2) isPrimitiveRoot_neg_one v
 
 variable {C : Finset (ι → ZMod 2)} {e : ℕ}

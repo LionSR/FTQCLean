@@ -197,20 +197,6 @@ theorem fixP_of_forall : ∀ (P : List (L × Op Q)) (T : Finset Q), (∀ q, q �
     | meas q => simp only [fixP]; rw [fixP_of_forall P T hT]
     | wait q => simp only [fixP, hT q, ↓reduceIte]; rw [fixP_of_forall P T hT]
 
-omit [DecidableEq Q] [DecidableEq L] in
-/-- With every qubit counted as prepared, every program acts on prepared qubits. -/
-theorem prepFirstH_univ' (had : L → Bool) : ∀ P : List (L × Op Q), PrepFirstH had Set.univ P
-  | [] => trivial
-  | (l, op) :: P => by
-    cases op with
-    | prep q =>
-      change PrepFirstH had (insert q Set.univ) P
-      rw [Set.insert_eq_of_mem (Set.mem_univ q)]
-      exact prepFirstH_univ' had P
-    | cnot a c _ => exact ⟨Set.mem_univ _, Set.mem_univ _, prepFirstH_univ' had P⟩
-    | meas q => exact ⟨Set.mem_univ _, prepFirstH_univ' had P⟩
-    | wait q => exact ⟨fun _ => Set.mem_univ _, prepFirstH_univ' had P⟩
-
 /-- **The encoded frame** of the bits `w`: on the data block of every qubit `q` the bits of `w` at
 `q` times the Fano line `cur q` (a Hamming codeword of odd parity); nothing on the ancillas. -/
 def encF (P : List (L × Op Q)) (cur : Q → Fin 7) (w : Fr Q) : Fr (FQ P) :=
@@ -240,7 +226,7 @@ theorem liftI (D : STower.Circuit Out) (Ψ : Finset D.L) (w wf : Fr D.Q) (F : D.
   have hfix : fixP univ P = P := fixP_of_forall P univ fun q => mem_univ q
   obtain ⟨W', F', hs, hgad, hec⟩ := walk P D.basis D.had D.ph (Φ ∪ Φ') Ψ ln hnd hok D.prog univ
     Set.univ w wf F cur (encF P cur w) ⟨[], by rw [hfix]; rfl⟩ (fun q _ => mem_univ q)
-    (prepFirstH_univ' _ _) hpath
+    (HTower.prepFirstH_univ _ _) hpath
     (fun q i => by
       rw [(effw_of_mem (Set.mem_univ q) w).1, (effw_of_mem (Set.mem_univ q) w).2]
       exact ⟨rfl, rfl⟩)
@@ -276,7 +262,7 @@ theorem liftS_encF (cur : Q → Fin 7) (w : Fr Q) :
 
 omit [Fintype L] [DecidableEq L] in
 theorem pmat_mul_apply_rect {R : Type} (a b : Q → F2) (N : Matrix (Q → F2) R ℂ) (u : Q → F2)
-    (v : R) : (pmat a b * N) u v = sg (b ⬝ᵥ (u + a)) * N (u + a) v := by
+    (v : R) : (pmat a b * N) u v = F2.sign ℂ (b ⬝ᵥ (u + a)) * N (u + a) v := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (u + a)]
   · rw [pmat_apply, ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
   · intro k _ hk

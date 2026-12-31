@@ -67,7 +67,7 @@ theorem map_depolarizing_proj {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (a : ZMod
     (depolarizingChannel p).map (proj a) =
       ((1 - 2 * p / 3 : ℝ) : ℂ) • proj a + ((2 * p / 3 : ℝ) : ℂ) • proj (a + 1) := by
   have h1 : (1 : Matrix (ZMod 2) (ZMod 2) ℂ) = proj a + proj (a + 1) := by
-    rcases zmod_two_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · rw [zero_add, proj_zero_add_proj_one]
     · rw [show (1 : ZMod 2) + 1 = 0 from rfl, add_comm, proj_zero_add_proj_one]
   rw [map_depolarizingChannel' hp hp1, trace_proj, h1, smul_add, ← add_assoc, ← add_smul]
@@ -173,7 +173,7 @@ theorem two_thirds_mul_le_output {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 3 / 4)
   have ht : (σ 0 0).re + (σ 1 1).re = 1 := by
     have := congrArg Complex.re htr
     rwa [trace, sum_zmod_two, Complex.add_re, Complex.one_re] at this
-  rcases zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [h00, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul]
     nlinarith
   · rw [h11, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul]

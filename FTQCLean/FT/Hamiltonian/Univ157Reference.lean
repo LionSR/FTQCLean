@@ -233,24 +233,19 @@ section Ops
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- Two clear values of a qubit: a bit is `0` or `1`. -/
-theorem f2_cases (a : F2) : a = 0 ∨ a = 1 := by
-  revert a
-  decide
-
 /-- The preparation of `|+⟩` on a clear qubit. -/
 theorem prepX_mulVec {ψ : (Q → F2) → ℂ} {q : Q} (h : ZeroAt ψ q) (b : Bool) (z : Q → F2) :
     (pkrS false q b *ᵥ ψ) z = 1 / 2 * ψ (Function.update z q 0) := by
   have e1 : ∀ v : (Q → F2) → ℂ, ∀ z, (xq q *ᵥ v) z = v (z + Pi.single q 1) := fun v z => by
     refine (pmat_mulVec_apply _ _ v z).trans ?_
-    rw [zero_dotProduct, sg_zero, one_mul]
-  have e2 : ∀ v : (Q → F2) → ℂ, ∀ z, (zq q *ᵥ v) z = sg (z q) * v z := fun v z => by
+    rw [zero_dotProduct, F2.sign_zero, one_mul]
+  have e2 : ∀ v : (Q → F2) → ℂ, ∀ z, (zq q *ᵥ v) z = F2.sign ℂ (z q) * v z := fun v z => by
     refine (pmat_mulVec_apply _ _ v z).trans ?_
     rw [add_zero, single_dotProduct, one_mul]
-  have e3 : ∀ c z, (prj (xq q) c *ᵥ ψ) z = 1 / 2 * (ψ z + sg c * ψ (z + Pi.single q 1)) := by
+  have e3 : ∀ c z, (prj (xq q) c *ᵥ ψ) z = 1 / 2 * (ψ z + F2.sign ℂ c * ψ (z + Pi.single q 1)) := by
     intro c z
     rw [prj, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec]
-    change (1 / 2 : ℂ) * (ψ z + sg c * (xq q *ᵥ ψ) z) = _
+    change (1 / 2 : ℂ) * (ψ z + F2.sign ℂ c * (xq q *ᵥ ψ) z) = _
     rw [e1]
   have hu0 : z q = 0 → Function.update z q 0 = z := fun hz => by
     rw [← hz, Function.update_eq_self]
@@ -264,23 +259,23 @@ theorem prepX_mulVec {ψ : (Q → F2) → ℂ} {q : Q} (h : ZeroAt ψ q) (b : Bo
   have hp : ∀ z : Q → F2, z q = 0 → ψ (z + Pi.single q 1) = 0 := fun z hz =>
     h _ (by rw [Pi.add_apply, Pi.single_eq_same, hz]; decide)
   change (pkr (zq q) (xq q) b *ᵥ ψ) z = _
-  rcases f2_cases (z q) with hz | hz
+  rcases F2.eq_zero_or_eq_one (z q) with hz | hz
   · rw [hu0 hz]
     cases b
-    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false]
+    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, F2.ofBool_false]
       rw [e3, hp z hz]
       ring
-    · simp only [pkr, mpow, ite_true, bf_true]
-      rw [← mulVec_mulVec, e2, e3, hp z hz, hz, sg_zero]
+    · simp only [pkr, mpow, ite_true, F2.ofBool_true]
+      rw [← mulVec_mulVec, e2, e3, hp z hz, hz, F2.sign_zero]
       ring
   · have hψ : ψ z = 0 := h z (by rw [hz]; decide)
     rw [hu1 hz]
     cases b
-    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false]
-      rw [e3, hψ, sg_zero]
+    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, F2.ofBool_false]
+      rw [e3, hψ, F2.sign_zero]
       ring
-    · simp only [pkr, mpow, ite_true, bf_true]
-      rw [← mulVec_mulVec, e2, e3, hψ, hz, sg_one]
+    · simp only [pkr, mpow, ite_true, F2.ofBool_true]
+      rw [← mulVec_mulVec, e2, e3, hψ, hz, F2.sign_one]
       ring
 
 /-- The preparation of `|0⟩` on a clear qubit. -/

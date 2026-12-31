@@ -103,7 +103,7 @@ theorem state_mem_codeSpace : state m ∈ (stab m).codeSpace := by
   refine (stab_isGeneratedBy m).mem_codeSpace_iff.2 ?_
   have h01 := zero_ne_one_config (m := m)
   rintro (u | i) <;> funext t
-  · rw [CSSCode.checkGenerators_inl, toMatrix_ofX_mulVec_apply, state_apply, state_apply]
+  · rw [CSSCode.checkGenerators_inl, Pauli.toMatrix_ofX_mulVec_apply, state_apply, state_apply]
     have h1 : (HX m).row u = 1 := rfl
     have ha : t + 1 = 0 ↔ t = 1 := by
       rw [add_eq_zero_iff_eq_neg, show -(1 : Fin (m + 1) → F2) = 1 from
@@ -148,7 +148,7 @@ Section 4.1). -/
 theorem eq_smul_state_of_mem_codeSpace {ψ : (Fin (m + 1) → F2) → ℂ}
     (hψ : ψ ∈ (stab m).codeSpace) : ψ = ψ 0 • state m := by
   have hX := fun t ↦ congrFun ((stab_isGeneratedBy m).mem_codeSpace_iff.1 hψ (.inl ())) t
-  simp only [CSSCode.checkGenerators_inl, toMatrix_ofX_mulVec_apply] at hX
+  simp only [CSSCode.checkGenerators_inl, Pauli.toMatrix_ofX_mulVec_apply] at hX
   have h01 := zero_ne_one_config (m := m)
   funext t
   rw [Pi.smul_apply, state_apply, smul_eq_mul]

@@ -3249,7 +3249,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     with regression tests `tests/BoundMagic.lean` and `tests/QuditAMEClassification.lean`):
     (1) **all-`n ≥ 3` multi-qubit bound magic (odd and even `n`)** removing the odd-`n` parity
     restriction from `BoundMagic/Main.lean` and `BoundMagic/MultiQubit.lean` via qubit-relabeling
-    invariance (`BoundMagic.isClifford_relabel_conj`, `relabel_mem_pureStab`, `relabel_mem_stabSet`)
+    invariance (`BoundMagic.IsClifford.relabel`, `relabel_mem_pureStab`, `relabel_mem_stabSet`)
     and Gaussian-integer `|0⟩`-projection non-stabilizer preservation of `ρ_B^{(m)} ⊗ |0⟩⟨0|`
     (`BoundMagic.tensorOp_rhoB_zeroState_not_mem_stabSet`, `BoundMagic.rhoBAll`,
     `BoundMagic.rhoBAll_mem_boundSet`, `BoundMagic.rhoBAll_not_mem_stabSet`,

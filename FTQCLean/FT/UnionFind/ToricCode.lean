@@ -49,23 +49,10 @@ theorem card_filter_toricEnds_le (v : Site L) :
 theorem card_filter_plaquetteEnds_le (v : Site L) :
     #(univ.filter fun e => (plaquetteEnds e).1 = v ∨ (plaquetteEnds e).2 = v) ≤ 4 := by
   refine le_trans (le_of_eq ?_) (card_filter_toricEnds_le v.swap)
-  refine card_equiv edgeSwap.symm fun e => ?_
+  refine card_equiv (dualPerm L).symm fun e => ?_
   have h : ∀ a : Site L, a.swap = v ↔ a = v.swap := fun a =>
     ⟨fun h => h ▸ a.swap_swap.symm, fun h => h ▸ v.swap_swap⟩
   simp only [mem_filter, mem_univ, true_and, plaquetteEnds, h]
-
-theorem card_edge (L : ℕ) : Fintype.card (Edge L) = 2 * L ^ 2 := by
-  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  ring
-
-/-- A vertex cycle of weight below `L` is a `Z` stabilizer. -/
-theorem mem_C_Z_of_relBd (hL : 2 ≤ L) (w : Edge L → F2)
-    (hw0 : relBd toricEnds (fun _ => False) w = 0) (hw : #(univ.filter (w · ≠ 0)) < L) :
-    w ∈ (toricCode L hL).C_Z := by
-  have hd : (toricCode L hL).ZDistGE L :=
-    CSSCode.le_zDistance_iff.mp (by rw [zDistance_toricCode])
-  rw [relBd_toricEnds] at hw0
-  exact hd w ((mem_dual_xStabilizers_iff hL w).2 hw0) hw
 
 /-- The event that the two union-find decoders of the toric code can fail for a Pauli error and an
 erasure inside the fault set. -/
@@ -77,7 +64,8 @@ abbrev PauliFails (hL : 2 ≤ L) : Finset (Edge L) → Prop :=
 local stochastic Pauli errors and erasures of rate `p ≤ (ρ / 33) ^ 6` with `ρ < 1`. The probability
 that the residual error after union-find decoding is not a stabilizer is at most `L² ρ ^ L / (4 (1 -
 ρ))`.
--/ theorem toric_unionFind_fail_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {p ρ : ℝ}
+-/
+theorem toric_unionFind_fail_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {p ρ : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     (hp : p ≤ (ρ / 33) ^ 6) :
     eventProb w (PauliFails hL) ≤ (L : ℝ) ^ 2 / 4 * ρ ^ L / (1 - ρ) := by

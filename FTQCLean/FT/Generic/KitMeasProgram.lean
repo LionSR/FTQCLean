@@ -132,9 +132,9 @@ theorem updOf_opOf_congr {u : Prop} (l : ℕ) (k : MLoc V Bc) (h : InjOK u (opOf
   cases k <;> rfl
 
 /-- The Pauli matrices of the two developments agree. -/
-theorem pauliM_eq (a b : F2) : pauliM a b = pauli1 a b := by
+theorem pauliM_eq (a b : F2) : xzMat a b = pauli1 a b := by
   ext x y
-  simp only [pauliM, pauli1, Matrix.of_apply]
+  simp only [xzMat, pauli1, Matrix.of_apply]
   refine if_congr Iff.rfl ?_ rfl
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [ZMod.val_one]
@@ -145,11 +145,6 @@ theorem phaseM_eq (j : ZMod 4) : MemEC.phaseM j = Wire.phaseM j := by
   congr 1
   funext x
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp
-
-/-- The Pauli matrix `X^0 Z^0`. -/
-theorem pauliM_zero : pauliM 0 0 = 1 := by
-  ext x y
-  simp [pauliM, Matrix.one_apply]
 
 /-- The operator `|0⟩⟨b|` of a preparation. -/
 theorem ket0bra_eq (b : F2) : ket0bra b = MLoc.ketbra (fun y => if y = 0 then 1 else 0) b := by
@@ -172,13 +167,6 @@ theorem ketAbra_eq (b : F2) : ketAbra b = MLoc.ketbra MLoc.tAmp b := by
     rw [magicAmp, MLoc.tAmp, ite_eq_right one_ne_zero, ite_eq_left rfl, h, mul_comm]
     exact (div_eq_mul_inv _ _).symm
 
-/-- The operator `|b⟩⟨b|` of a measurement. -/
-theorem hZ_eq (b : F2) : hZ b = Matrix.single b b 1 := by
-  ext x y
-  rw [Matrix.single_apply]
-  exact if_congr ⟨fun h => ⟨(h.1.trans h.2).symm, h.2.symm⟩,
-    fun h => ⟨h.1.symm.trans h.2, h.2.symm⟩⟩ rfl rfl
-
 variable [Fintype V] [DecidableEq V]
 
 /-- **A location acts and updates the memory as the location of the list without fault**
@@ -190,15 +178,15 @@ theorem ideal_opOf (l : ℕ) (k : MLoc V Bc) (θ : Bc → F2) (r : ℕ → F2) (
   cases k with
   | idle a =>
     refine ⟨rfl, ?_⟩
-    change BlockCode.place1 a (pauliM 0 0) = 1
-    rw [pauliM_zero, BlockCode.place1_one]
+    change BlockCode.place1 a (xzMat 0 0) = 1
+    rw [MagicTwirl.xzMat_zero_zero, BlockCode.place1_one]
   | cnot a b => exact ⟨rfl, rfl⟩
   | had a => exact ⟨rfl, h1 _ _⟩
   | prep0 a => exact ⟨rfl, o, (h1 _ _).trans (congrArg (on1 a) (ket0bra_eq _))⟩
   | prepT a => exact ⟨rfl, o, (h1 _ _).trans (congrArg (on1 a) (ketAbra_eq _))⟩
   | phase a j => exact ⟨rfl, (h1 _ _).trans (congrArg (on1 a) (phaseM_eq j))⟩
   | cphase c a j => exact ⟨rfl, (h1 _ _).trans (congrArg (on1 a) (phaseM_eq _))⟩
-  | meas a => exact ⟨o, rfl, (h1 _ _).trans (congrArg (on1 a) (hZ_eq _))⟩
+  | meas a => exact ⟨o, rfl, (h1 _ _).trans (congrArg (on1 a) (MemTower.hZ_eq_single _))⟩
   | pauli a f g => exact ⟨rfl, (h1 _ _).trans (congrArg (on1 a) (pauliM_eq _ _))⟩
 
 end Loc

@@ -41,10 +41,6 @@ private theorem cast_costQ (ℓ : E → ℚ) (c : E → F2) :
   push_cast
   exact sum_congr rfl fun e _ => by split_ifs <;> simp
 
-omit [Fintype V] in
-private theorem mark_comm (a b : V) : EndpointPairing.mark a b = EndpointPairing.mark b a :=
-  add_comm _ _
-
 /-! ### Shortest chains -/
 
 omit [Fintype V] in
@@ -188,7 +184,8 @@ private theorem card_inside_pairsOf {B : Finset {v : V // σ v ≠ 0}} {B' : Fin
     · exact (hmem _).2 (hs (Sym2.mem_toFinset.2 (Sym2.out_fst_mem e)))
     · exact (hmem _).2 (hs (Sym2.mem_toFinset.2 (Sym2.out_snd_mem e)))
   · rw [← Sym2.mk_fst_out_snd_out e, ← Sym2.mk_fst_out_snd_out e',
-      Subtype.ext (congrArg Prod.fst h), Subtype.ext (congrArg Prod.snd h)]
+      Subtype.ext (congrArg Prod.fst h),
+      Subtype.ext (congrArg Prod.snd h)]
   · obtain ⟨hm, h1, h2⟩ := mem_filter.1 hm
     rcases mem_pairsOf.1 hm with ⟨u, w, he, ho, rfl⟩ | ⟨u, hu, rfl⟩
     · refine ⟨s(u, w), mem_filter.2 ⟨he, ?_⟩, by simp only [ho]⟩
@@ -235,7 +232,7 @@ theorem exists_growthState (ends : E → V × V) (O : V → Prop) (ℓ : E → �
   choose t o Kb htτ htle hteq using fun u : D => exists_openDist (ends := ends) O ℓ τ u.val
   -- the matching problem on the defects
   let mk : Sym2 D → V → F2 := Sym2.lift ⟨fun u v => EndpointPairing.mark u.val v.val,
-    fun u v => mark_comm _ _⟩
+    fun u v => EndpointPairing.mark_comm _ _⟩
   let W : Sym2 D → ℚ := fun e => Edmonds.pot t e - costQ ℓ (path (mk e))
   let G : Finset (Sym2 D) := univ.filter fun e => ¬ e.IsDiag ∧ ∃ K, bd ends K = mk e
   have hG : Edmonds.Loopless G := fun e he => (mem_filter.1 he).2.1

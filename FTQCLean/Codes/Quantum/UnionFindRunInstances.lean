@@ -58,18 +58,12 @@ def decodeUFPauliC (L : ℕ) (erased : Edge L → Bool)
   let cz ← decodeUFC L erased σ.2
   pure (cx, cz)
 
-private theorem card_site_uf (L : ℕ) : Fintype.card (Site L) = L * L := by
-  simp [Site]
-
-private theorem card_edge_uf (L : ℕ) : Fintype.card (Edge L) = 2 * (L * L) := by
-  simp [Edge, Site]; ring
-
 theorem decodeUFC_cost_le (L : ℕ) (erased : Edge L → Bool) (σ : Site L → F2) :
     (decodeUFC L erased σ).cost ≤
       30 * (L * L) * (Nat.log 2 (3 * (L * L)) + 1) + 306 * (L * L) + 2 := by
   have h := (UnionFind.decodeUFC_spec (toricEnds (L := L)) (fun _ => False)
     (nodup_siteList L) mem_siteList (nodup_edgeList L) mem_edgeList erased σ).1
-  rw [card_site_uf, card_edge_uf] at h
+  rw [card_site, card_edge, sq] at h
   have h3 : L * L + 2 * (L * L) = 3 * (L * L) := by ring
   rw [h3] at h
   have h1 : 10 * (3 * (L * L)) * (Nat.log 2 (3 * (L * L)) + 1) =
@@ -84,7 +78,7 @@ theorem decodeUFXC_cost_le (L : ℕ) (erased : Edge L → Bool) (σ : Site L →
       30 * (L * L) * (Nat.log 2 (3 * (L * L)) + 1) + 306 * (L * L) + 2 := by
   have h := (UnionFind.decodeUFC_spec (plaquetteEnds (L := L)) (fun _ => False)
     (nodup_siteList L) mem_siteList (nodup_edgeList L) mem_edgeList erased σ).1
-  rw [card_site_uf, card_edge_uf] at h
+  rw [card_site, card_edge, sq] at h
   have h3 : L * L + 2 * (L * L) = 3 * (L * L) := by ring
   rw [h3] at h
   have h1 : 10 * (3 * (L * L)) * (Nat.log 2 (3 * (L * L)) + 1) =

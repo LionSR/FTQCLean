@@ -374,7 +374,7 @@ theorem prob_windowFail_le (Pp : DistProblem Cp Op Q) (τp : Cp → Q → Fin S)
   rw [← sum_add_distrib]
   refine sum_le_sum fun ω _ => ?_
   rw [← sum_add_distrib]
-  exact sum_le_sum fun e _ => ite_or_le (mul_nonneg (hw.nonneg ω) (hκ0 ω e))
+  exact sum_le_sum fun e _ => ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (hκ0 ω e))
 
 omit [DecidableEq Q] [DecidableEq C] in
 theorem card_bit_mono {T T' : ℕ} (h : T ≤ T') :

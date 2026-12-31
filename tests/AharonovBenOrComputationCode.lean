@@ -28,7 +28,6 @@ variable {T X Y Z : Ports}
 open GateDensity TwoBlockSumBoundary.PolynomialFrame ComputationCode
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
 attribute [local irreducible] SignedClock.limit
 
 local notation "Sites" => positionsOf (Fin 13)

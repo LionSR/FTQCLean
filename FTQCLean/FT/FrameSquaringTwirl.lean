@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FrameSquaringMatrix
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The twirl identity for system ⊗ bath unitaries
@@ -48,7 +49,7 @@ theorem sum_sgn_mul (E E' : (ι → F2) × (ι → F2)) :
   rw [← mul_sum, hsym, sum_ph, sum_ph]
   have h2 : ∀ c d : F2, c + d = 0 ↔ c = d := by decide
   have h3 : ∀ y y' : ι → F2, y + y' = 0 ↔ y = y' := fun y y' =>
-    ⟨fun h => funext fun a => (h2 _ _).1 (congrFun h a), fun h => h ▸ add_self' _⟩
+    ⟨fun h => funext fun a => (h2 _ _).1 (congrFun h a), fun h => h ▸ F2.vec_add_self _⟩
   simp only [h3, Prod.ext_iff]
   split_ifs <;> simp_all
 
@@ -144,6 +145,6 @@ omit [Fintype ι] [DecidableEq ι] [DecidableEq B] in
 theorem trace_mul_vecMulVec (K : Matrix B B ℂ) (ψ : B → ℂ) :
     trace (K * vecMulVec ψ (star ψ) * Kᴴ) = ((∑ b, ‖(K *ᵥ ψ) b‖ ^ 2 : ℝ) : ℂ) := by
   rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec, trace_vecMulVec, dotProduct_comm,
-    sum_norm_sq_eq_dotProduct]
+    ← Matrix.star_dotProduct_self_eq_sum]
 
 end FrameSquaring

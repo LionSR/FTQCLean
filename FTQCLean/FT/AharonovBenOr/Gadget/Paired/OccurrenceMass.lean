@@ -107,7 +107,7 @@ theorem Fits.mono {m n : RecoveryMasks I} {u v : Finset I} {qX qZ : ℕ}
     (Finset.card_le_card hF).trans h.2.2⟩
 
 theorem fits_iff_good [Fintype I] {p : ℕ} [Fact p.Prime] (m : RecoveryMasks I)
-    (e z : Word I p) (qX qZ : ℕ) :
+    (e z : DitWord I p) (qX qZ : ℕ) :
     m.Fits (wordSupport e) (wordSupport z) qX qZ ↔ m.Good e z qX qZ := by
   constructor
   · intro h

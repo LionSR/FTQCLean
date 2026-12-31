@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Circuit.Dem
 import FTQCLean.Clifford.Matrix.Stabilizer
@@ -110,9 +111,6 @@ namespace Floquet
 
 /-! ### Auxiliary `Fin 3`, `noncommProd`, Pauli-on-Finset, and `ZMod` arithmetic lemmas -/
 
-private theorem fin3_cases (r : Fin 3) : r = 0 ∨ r = 1 ∨ r = 2 := by
-  fin_cases r <;> simp
-
 section NoncommHelpers
 
 variable {G α β : Type*} [Group G]
@@ -170,14 +168,14 @@ theorem colorIndicator_union_of_disjoint {s t : Finset ι} (h : Disjoint s t) :
 
 theorem sympOn_add_sympOn_succ (r : Fin 3) (s : Finset ι) :
     sympOn (r + 1) s + sympOn (r + 2) s = sympOn r s := by
-  rcases fin3_cases r with rfl | rfl | rfl <;>
+  rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;>
     apply Symp.ext_xz <;>
     simp [sympOn, F2.vec_add_self]
 
 theorem sympOn_add_colorIndicator (r : Fin 3) {s₁ s₂ s₃ : Finset ι}
     (h : colorIndicator s₁ + colorIndicator s₂ = colorIndicator s₃) :
     sympOn r s₁ + sympOn r s₂ = sympOn r s₃ := by
-  rcases fin3_cases r with rfl | rfl | rfl <;> simp [sympOn, h]
+  rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;> simp [sympOn, h]
 
 variable [Fintype ι]
 
@@ -194,11 +192,12 @@ theorem pauliOn_isHermitian (r : Fin 3) (s : Finset ι) : (pauliOn r s).IsHermit
 
 @[simp] theorem pauliOn_empty (r : Fin 3) : pauliOn r (∅ : Finset ι) = 1 := by
   have h0 : colorIndicator (∅ : Finset ι) = 0 := by funext v; simp [colorIndicator]
-  rcases fin3_cases r with rfl | rfl | rfl <;> simp [pauliOn, sympOn, h0, Pauli.herm_zero]
+  rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;> simp [pauliOn, sympOn, h0,
+      Pauli.herm_zero]
 
 theorem numY_sympOn (r : Fin 3) (s : Finset ι) :
     Pauli.numY (sympOn r s) = if r = 1 then s.card else 0 := by
-  rcases fin3_cases r with rfl | rfl | rfl
+  rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
   · simp [sympOn, Pauli.numY]
   · simp only [↓reduceIte, sympOn, Pauli.numY, Symp.mk_inl, Symp.mk_inr, and_self]
     refine congrArg Finset.card (Finset.ext fun v => ?_)
@@ -230,7 +229,7 @@ theorem pauliOn_union_of_disjoint (r : Fin 3) {s t : Finset ι} (h : Disjoint s 
   have hdot : colorIndicator s ⬝ᵥ colorIndicator t = 0 := by
     rw [dotProduct_colorIndicator, Finset.disjoint_iff_inter_eq_empty.1 h, Finset.card_empty,
       Nat.cast_zero]
-  rcases fin3_cases r with rfl | rfl | rfl
+  rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
   · rw [pauliOn_zero_eq, pauliOn_zero_eq, pauliOn_zero_eq, hind, GenPauli.ofX_add]
   · rw [pauliOn_one_eq, pauliOn_one_eq, pauliOn_one_eq]
     ext1
@@ -244,7 +243,7 @@ theorem pauliOn_singleton (r : Fin 3) (v : ι) : pauliOn r {v} = pauliAt r v := 
   have hind : colorIndicator ({v} : Finset ι) = Pi.single v (1 : F2) := by
     funext w
     by_cases hw : w = v <;> simp [colorIndicator, hw]
-  rcases fin3_cases r with rfl | rfl | rfl
+  rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
   · rw [pauliOn_zero_eq, hind]; rfl
   · rw [pauliOn_one_eq, hind]
     ext1 <;> simp [pauliAt, Pauli.Y]
@@ -261,8 +260,8 @@ same Pauli type, and the intersection cardinality modulo `2` otherwise. -/
 theorem form_sympOn (r₁ r₂ : Fin 3) (s₁ s₂ : Finset ι) :
     Symp.form (sympOn r₁ s₁) (sympOn r₂ s₂) =
       if r₁ = r₂ then 0 else ((s₁ ∩ s₂).card : F2) := by
-  rcases fin3_cases r₁ with rfl | rfl | rfl <;>
-    rcases fin3_cases r₂ with rfl | rfl | rfl <;>
+  rcases Fin.eq_zero_or_one_or_two r₁ with rfl | rfl | rfl <;>
+    rcases Fin.eq_zero_or_one_or_two r₂ with rfl | rfl | rfl <;>
     simp [sympOn, Symp.form_eq_add, dotProduct_colorIndicator, Finset.inter_comm, F2.add_self]
 
 /-- Two uniform color-`r` Pauli operators commute iff they have the same Pauli type or their
@@ -304,7 +303,7 @@ theorem pauliOn_mul_pauliOn_succ (r : Fin 3) (s : Finset ι) :
       Pauli.scalar (s.card : ZMod 4) * pauliOn r s := by
   have hself : colorIndicator s ⬝ᵥ colorIndicator s = (s.card : F2) := by
     rw [dotProduct_colorIndicator, Finset.inter_self]
-  rcases fin3_cases r with rfl | rfl | rfl
+  rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
   · rw [show (0 : Fin 3) + 1 = 1 by decide, show (0 : Fin 3) + 2 = 2 by decide,
       pauliOn_one_eq, pauliOn_two_eq, pauliOn_zero_eq]
     ext1
@@ -412,7 +411,7 @@ private theorem matchPartner_left_inv (m n : ℕ) (r : Fin 3) (e : HexFace m n) 
     matchPartnerInv m n r (matchPartnerFun m n r e) = e := by
   rcases e with ⟨x, y⟩
   unfold matchPartnerFun matchPartnerInv
-  rcases fin3_cases (r - hexColor m n (x, y)) with hd | hd | hd
+  rcases Fin.eq_zero_or_one_or_two (r - hexColor m n (x, y)) with hd | hd | hd
   · simp [hd]
   · simp [hd, hexColor_sub_left, fin3_sub_sub_one hd]
   · simp [hd, hexColor_sub_right, fin3_sub_add_one hd]
@@ -421,7 +420,7 @@ private theorem matchPartner_right_inv (m n : ℕ) (r : Fin 3) (v : HexFace m n)
     matchPartnerFun m n r (matchPartnerInv m n r v) = v := by
   rcases v with ⟨x, y⟩
   unfold matchPartnerFun matchPartnerInv
-  rcases fin3_cases (r - hexColor m n (x, y)) with hd | hd | hd
+  rcases Fin.eq_zero_or_one_or_two (r - hexColor m n (x, y)) with hd | hd | hd
   · simp [hd]
   · simp [hd, hexColor_add_right, fin3_sub_sub_one hd]
   · simp [hd, hexColor_add_left, fin3_sub_add_one hd]
@@ -490,8 +489,8 @@ theorem matchPartner_ne_of_color_ne (m n : ℕ) [NeZero m] [NeZero n] {r₁ r₂
   have hd : r₁ - hexColor m n (x, y) ≠ r₂ - hexColor m n (x, y) := fun h => hr (sub_left_inj.1 h)
   change matchPartnerFun m n r₁ (x, y) ≠ matchPartnerFun m n r₂ (x, y)
   unfold matchPartnerFun
-  rcases fin3_cases (r₁ - hexColor m n (x, y)) with h1 | h1 | h1 <;>
-    rcases fin3_cases (r₂ - hexColor m n (x, y)) with h2 | h2 | h2 <;>
+  rcases Fin.eq_zero_or_one_or_two (r₁ - hexColor m n (x, y)) with h1 | h1 | h1 <;>
+    rcases Fin.eq_zero_or_one_or_two (r₂ - hexColor m n (x, y)) with h2 | h2 | h2 <;>
     simp [h1, h2, ha, hb, ha.symm, hb.symm] at hd ⊢
 
 theorem edgeVerts_ne_of_color_ne (m n : ℕ) [NeZero m] [NeZero n] {r₁ r₂ : Fin 3}
@@ -541,8 +540,8 @@ private theorem matchPartner_on_faceFalseVerts (m n : ℕ) (p : HexFace m n) {r 
   have hc2 : hexColor m n (p.1, p.2 - 1) = c + 1 := hexColor_sub_right m n p.1 p.2
   have hdiff : r = c + 1 ∨ r = c + 2 := by
     have hne : r ≠ c := hr
-    rcases fin3_cases r with rfl | rfl | rfl <;>
-      rcases fin3_cases c with hc | hc | hc <;>
+    rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;>
+      rcases Fin.eq_zero_or_one_or_two c with hc | hc | hc <;>
       simp [hc] at hne ⊢
   obtain ⟨e1, e2, e4, e5, e6⟩ : c + 1 - c = 1 ∧ c + 1 - (c - 1) = 2 ∧
       c + 2 - c = 2 ∧ c + 2 - (c - 1) = 0 ∧ c + 2 - (c + 1) = 1 := by
@@ -603,16 +602,16 @@ theorem hexColor_faceOfColorFalse (m n : ℕ) (c : Fin 3) (e : HexFace m n) :
     hexColor m n (faceOfColorFalse m n c e) = c := by
   rcases e with ⟨x, y⟩
   unfold faceOfColorFalse
-  rcases fin3_cases (c - hexColor m n (x, y)) with hd | hd | hd
+  rcases Fin.eq_zero_or_one_or_two (c - hexColor m n (x, y)) with hd | hd | hd
   · simp only [hd]
     exact (sub_eq_zero.1 hd).symm
   · simp only [hd, hexColor_add_left]
-    rcases fin3_cases c with rfl | rfl | rfl <;>
-      rcases fin3_cases (hexColor m n (x, y)) with h | h | h <;> rw [h] at hd ⊢ <;>
+    rcases Fin.eq_zero_or_one_or_two c with rfl | rfl | rfl <;>
+      rcases Fin.eq_zero_or_one_or_two (hexColor m n (x, y)) with h | h | h <;> rw [h] at hd ⊢ <;>
       first | decide | exact absurd hd (by decide)
   · simp only [hd, hexColor_add_right]
-    rcases fin3_cases c with rfl | rfl | rfl <;>
-      rcases fin3_cases (hexColor m n (x, y)) with h | h | h <;> rw [h] at hd ⊢ <;>
+    rcases Fin.eq_zero_or_one_or_two c with rfl | rfl | rfl <;>
+      rcases Fin.eq_zero_or_one_or_two (hexColor m n (x, y)) with h | h | h <;> rw [h] at hd ⊢ <;>
       first | decide | exact absurd hd (by decide)
 
 theorem mem_faceFalseVerts_iff_eq_faceOfColorFalse (m n : ℕ)
@@ -642,19 +641,19 @@ theorem mem_faceFalseVerts_iff_eq_faceOfColorFalse (m n : ℕ)
       unfold faceOfColorFalse
       have hd : c - hexColor m n e = 1 := by
         rw [← hp, hexColor_add_left]
-        rcases fin3_cases (hexColor m n e) with hc | hc | hc <;> rw [hc] <;> decide
+        rcases Fin.eq_zero_or_one_or_two (hexColor m n e) with hc | hc | hc <;> rw [hc] <;> decide
       simp [hd]
     · have hp_eq : p = (e.1, e.2 + 1) := Prod.ext h1 h2
       subst hp_eq
       unfold faceOfColorFalse
       have hd : c - hexColor m n e = 2 := by
         rw [← hp, hexColor_add_right]
-        rcases fin3_cases (hexColor m n e) with hc | hc | hc <;> rw [hc] <;> decide
+        rcases Fin.eq_zero_or_one_or_two (hexColor m n e) with hc | hc | hc <;> rw [hc] <;> decide
       simp [hd]
   · intro heq
     subst heq
     unfold faceOfColorFalse
-    rcases fin3_cases (c - hexColor m n e) with hd | hd | hd <;> simp [hd]
+    rcases Fin.eq_zero_or_one_or_two (c - hexColor m n e) with hd | hd | hd <;> simp [hd]
 
 /-- Faces of a fixed color `c` have pairwise disjoint `faceFalseVerts` covering all of
 `HexFace m n`. -/
@@ -684,7 +683,7 @@ and partition all `18 * m * n` qubits. -/
 theorem biUnion_hexFace_of_color (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3) :
     (Finset.univ.filter fun p : HexFace m n => hexColor m n p = c).biUnion (hexFace m n) =
       Finset.univ := by
-  have hr : c + 1 ≠ c := by rcases fin3_cases c with rfl | rfl | rfl <;> decide
+  have hr : c + 1 ≠ c := by rcases Fin.eq_zero_or_one_or_two c with rfl | rfl | rfl <;> decide
   calc (Finset.univ.filter fun p : HexFace m n => hexColor m n p = c).biUnion (hexFace m n)
       = (Finset.univ.filter fun p : HexFace m n => hexColor m n p = c).biUnion
           (fun p => (faceFalseVerts m n p).biUnion (edgeVerts m n (c + 1))) := by
@@ -805,9 +804,9 @@ theorem plaquette_eq_prod_edges (m n : ℕ) [NeZero m] [NeZero n] (p : HexFace m
       (faceFalseVerts m n p).noncommProd (edgeCheck m n (hexColor m n p + 2))
           (Pauli.setPairwise_commute (commute_edgeCheck_same_round m n _) _) := by
   have h1 : hexColor m n p + 1 ≠ hexColor m n p := by
-    rcases fin3_cases (hexColor m n p) with hc | hc | hc <;> simp [hc]
+    rcases Fin.eq_zero_or_one_or_two (hexColor m n p) with hc | hc | hc <;> simp [hc]
   have h2 : hexColor m n p + 2 ≠ hexColor m n p := by
-    rcases fin3_cases (hexColor m n p) with hc | hc | hc <;> simp [hc]
+    rcases Fin.eq_zero_or_one_or_two (hexColor m n p) with hc | hc | hc <;> simp [hc]
   have hcard : (hexFace m n p).card = 6 := hex666_card_face m n p
   rw [prod_boundary_edgeChecks m n p h1, prod_boundary_edgeChecks m n p h2,
     pauliOn_mul_pauliOn_of_card_six (hexColor m n p) hcard, plaquetteOp]
@@ -900,7 +899,7 @@ theorem prod_plaquetteOp_all (m n : ℕ) [NeZero m] [NeZero n] :
     Finset.univ.filter fun p : HexFace m n => hexColor m n p = c
   have hpart : (Finset.univ : Finset (HexFace m n)) = (S 0 ∪ S 1) ∪ S 2 := by
     ext p
-    rcases fin3_cases (hexColor m n p) with hc | hc | hc <;> simp [S, hc]
+    rcases Fin.eq_zero_or_one_or_two (hexColor m n p) with hc | hc | hc <;> simp [S, hc]
   have hd01 : Disjoint (S 0) (S 1) := Finset.disjoint_filter.2 fun p _ h => by simp [h]
   have hd012 : Disjoint (S 0 ∪ S 1) (S 2) := Finset.disjoint_union_left.2
     ⟨Finset.disjoint_filter.2 fun p _ h => by simp [h],
@@ -1106,7 +1105,8 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
     · exact hexColor_add_diag m n x y
   have hcol1 : hexColor m n f1 = c₀ + 1 := hexColor_add_left m n x y
   have hcol2 : hexColor m n f2 = c₀ + 2 := by
-    have hsub : c₀ + 2 = c₀ - 1 := by rcases fin3_cases c₀ with hc | hc | hc <;> rw [hc] <;> decide
+    have hsub : c₀ + 2 = c₀ - 1 := by rcases Fin.eq_zero_or_one_or_two c₀ with hc | hc | hc <;>
+        rw [hc] <;> decide
     rw [hsub]
     exact hexColor_add_right m n x y
   have hv_edge : ∀ e : HexFace m n, v ∈ edgeVerts m n r e ↔ e = e0 := by
@@ -1147,9 +1147,9 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
     rintro _ _ rfl rfl; decide
   exact key _ _ rfl rfl _ _ _ _ _ _
     (heval _ (LinearMap.proj v ∘ₗ Symp.x) fun c s => by
-      rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn])
+      rcases Fin.eq_zero_or_one_or_two c with rfl | rfl | rfl <;> simp [sympOn])
     (heval _ (LinearMap.proj v ∘ₗ Symp.z) fun c s => by
-      rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn])
+      rcases Fin.eq_zero_or_one_or_two c with rfl | rfl | rfl <;> simp [sympOn])
 
 /-- **Exact Kernel Theorem for `ISG r`**: every linear dependency among the `18 * m * n` check
 generators of `ISG r` is a linear combination of the two global relation vectors `isgRelColor r`
@@ -1237,7 +1237,8 @@ theorem isg_finrank_ker (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) :
     have h1 := congrFun hg (Sum.inr (0, 0))
     have h2 := congrFun hg (Sum.inl (faceOfColorFalse m n (r + 1) (0, 0)))
     have hcol : hexColor m n (faceOfColorFalse m n (r + 1) (0, 0)) ≠ r := by
-      rw [hexColor_faceOfColorFalse]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
+      rw [hexColor_faceOfColorFalse]; rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;>
+          decide
     simp only [Fin.sum_univ_two, Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul, b,
       Matrix.cons_val_zero, Matrix.cons_val_one, isgRelColor, isgRelAllPlaq, hcol, ↓reduceIte,
       mul_one, mul_zero, add_zero, zero_add] at h1 h2
@@ -1865,28 +1866,28 @@ private theorem matchPartner_snd_eq_iff [NeZero n] (r : Fin 3) (e : HexFace m n)
   have h := zmod_sub_one_ne_self (k := 3 * n) (by have := NeZero.pos n; omega) e.2
   change (matchPartnerFun m n r e).2 = _ ↔ _
   unfold matchPartnerFun
-  rcases fin3_cases (r - hexColor m n e) with hd | hd | hd <;> simp [hd, h]
+  rcases Fin.eq_zero_or_one_or_two (r - hexColor m n e) with hd | hd | hd <;> simp [hd, h]
 
 private theorem matchPartner_fst_eq_iff [NeZero m] (r : Fin 3) (e : HexFace m n) :
     (matchPartner m n r e).1 = e.1 ↔ r - hexColor m n e ≠ 1 := by
   have h := zmod_sub_one_ne_self (k := 3 * m) (by have := NeZero.pos m; omega) e.1
   change (matchPartnerFun m n r e).1 = _ ↔ _
   unfold matchPartnerFun
-  rcases fin3_cases (r - hexColor m n e) with hd | hd | hd <;> simp [hd, h]
+  rcases Fin.eq_zero_or_one_or_two (r - hexColor m n e) with hd | hd | hd <;> simp [hd, h]
 
 private theorem matchPartner_symm_snd_eq_iff [NeZero n] (r : Fin 3) (v : HexFace m n) :
     ((matchPartner m n r).symm v).2 = v.2 ↔ r - hexColor m n v ≠ 1 := by
   have h := zmod_add_one_ne_self (k := 3 * n) (by have := NeZero.pos n; omega) v.2
   change (matchPartnerInv m n r v).2 = _ ↔ _
   unfold matchPartnerInv
-  rcases fin3_cases (r - hexColor m n v) with hd | hd | hd <;> simp [hd, h]
+  rcases Fin.eq_zero_or_one_or_two (r - hexColor m n v) with hd | hd | hd <;> simp [hd, h]
 
 private theorem matchPartner_symm_fst_eq_iff [NeZero m] (r : Fin 3) (v : HexFace m n) :
     ((matchPartner m n r).symm v).1 = v.1 ↔ r - hexColor m n v ≠ 2 := by
   have h := zmod_add_one_ne_self (k := 3 * m) (by have := NeZero.pos m; omega) v.1
   change (matchPartnerInv m n r v).1 = _ ↔ _
   unfold matchPartnerInv
-  rcases fin3_cases (r - hexColor m n v) with hd | hd | hd <;> simp [hd, h]
+  rcases Fin.eq_zero_or_one_or_two (r - hexColor m n v) with hd | hd | hd <;> simp [hd, h]
 
 /-- A vertex is covered by a set `E` of color-`c` edges iff its color-`c` edge is in `E`. -/
 private theorem mem_biUnion_edgeVerts (c : Fin 3) (E : Finset (HexFace m n)) (x : ZMod (3 * m))
@@ -2506,7 +2507,7 @@ theorem innerHoriz_commute_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n]
   refine (Subgroup.commute_of_mem_closure ?_ hQ).symm
   rintro _ ⟨r, e, rfl⟩
   obtain ⟨t, ht⟩ : ∃ t : Fin 6, stepRound t = r := by
-    rcases fin3_cases r with rfl | rfl | rfl
+    rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
     · exact ⟨0, rfl⟩
     · exact ⟨1, rfl⟩
     · exact ⟨2, rfl⟩

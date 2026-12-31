@@ -197,9 +197,9 @@ theorem isFTMeas_transversalMeasGadget (hmin : F.IsMinWeight) (hd : S.DistGE 3)
       simp [vecMulVec_apply, dotProduct, Pi.single_apply]
     · have hH := F.isBasis.isGeneratedBy.isHermitian
       have hmem₁ := ShorEC.toMatrix_mulVec_mem_syndromeSpace_syndrome F (F.dec s₁)
-        (ShorEC.encoderMatrix_mulVec_mem_codeSpace F z (Pi.single m 1))
+        (F.encoderMatrix_mulVec_mem_codeSpace z (Pi.single m 1))
       have hmem₂ := ShorEC.toMatrix_mulVec_mem_syndromeSpace_syndrome F (F.dec s₂)
-        (ShorEC.encoderMatrix_mulVec_mem_codeSpace F z (Pi.single m 1))
+        (F.encoderMatrix_mulVec_mem_codeSpace z (Pi.single m 1))
       rw [StabCode.Frame.syndrome, F.syndrome_dec] at hmem₁ hmem₂
       rw [star_dotProduct_eq_zero_of_mem_syndromeSpace hH (Ne.symm hs) hmem₂ hmem₁, mul_zero,
         decodeOut_idK_eq_zero_of_syndrome_ne F z (by simpa [F.syndrome_dec] using hs)]

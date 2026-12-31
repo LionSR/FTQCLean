@@ -33,14 +33,6 @@ open Finset
 
 namespace LakeInf
 
-/-- An anyon has an error edge on one of its two sides. -/
-theorem mem_or_sub_one_mem_of_mem_anyons {E : Finset ℤ} {x : ℤ} (hx : x ∈ anyons E) :
-    x ∈ E ∨ x - 1 ∈ E := by
-  rw [mem_anyons] at hx
-  by_contra h
-  push Not at h
-  exact hx (by simp [h.1, h.2])
-
 /-- **Linear erosion.** One step maps an error set inside `[c, d)` into `[c + 1, d - 1)`: the
 leftmost anyon has neighbours only on its right and moves right, and the rightmost anyon moves
 left. -/
@@ -125,12 +117,6 @@ theorem iterate_step_eq_empty {E : Finset ℤ} {c d : ℤ} (hE : E ⊆ Ico c d) 
   omega
 
 /-! ### Locality -/
-
-theorem anyons_subset_Icc {E : Finset ℤ} {c d : ℤ} (hE : E ⊆ Ico c d) {x : ℤ}
-    (hx : x ∈ anyons E) : c ≤ x ∧ x ≤ d := by
-  rcases mem_or_sub_one_mem_of_mem_anyons hx with h | h
-  · have := mem_Ico.1 (hE h); omega
-  · have := mem_Ico.1 (hE h); omega
 
 theorem flips_subset_Ico {E : Finset ℤ} {c d : ℤ} (hE : E ⊆ Ico c d) : flips E ⊆ Ico c d := by
   intro e he
@@ -360,9 +346,6 @@ theorem Separated.next (h : Separated E₁ E₂ c₁ d₁ c₂ d₂) (hw : c₁ 
   le₁ := by omega
   gap₁ := by have := h.gap₁; omega
   gap₂ := by have := h.gap₂; omega
-
-theorem iterate_step_empty (t : ℕ) : step^[t] (∅ : Finset ℤ) = ∅ :=
-  iterate_step_eq_empty (c := 0) (d := 0) (by simp) (by omega)
 
 /-- **Locality for all times.** Two separated error sets evolve independently forever. -/
 theorem Separated.iterate_step_union (h : Separated E₁ E₂ c₁ d₁ c₂ d₂) (t : ℕ) :

@@ -25,7 +25,7 @@ namespace AtomArray.Transport.Rail
 noncomputable section
 
 open Cat.Timeline (select)
-open Collective (spin wave)
+open Collective (wave)
 open Echo (turn rotation)
 
 namespace Stack
@@ -124,30 +124,26 @@ theorem commute (l : List M) (g : (A → F2) → ℂ) :
     exact ih.mul_left (commute_encode (link e m) g).symm
 
 def signal (x : R → F2) (z : M × B) : ℝ :=
-  spin (x (.inr z)) - spin (s z.1) *
-    Function.extend e (fun i => spin (x (.inl i))) 0 z.2
+  F2.sign ℝ (x (.inr z)) - F2.sign ℝ (s z.1) *
+    Function.extend e (fun i => F2.sign ℝ (x (.inl i))) 0 z.2
 
 def profile (t : M × B → ℝ) : R → ℝ :=
-  Sum.elim (fun i => -∑ m, spin (s m) * t (m, e i)) t
+  Sum.elim (fun i => -∑ m, F2.sign ℝ (s m) * t (m, e i)) t
 
 omit [Fintype A] [Fintype B] [Fintype M] [DecidableEq A] [DecidableEq B]
   [DecidableEq M] in
 theorem signal_link (x : R → F2) (m : M) (i : A) :
     signal e s x (m, e i) =
-      spin (x (.inr (m, e i))) - spin (s m) * spin (x (.inl i)) := by
+      F2.sign ℝ (x (.inr (m, e i))) - F2.sign ℝ (s m) * F2.sign ℝ (x (.inl i)) := by
   simp [signal, e.injective.extend_apply]
 
 omit [Fintype A] [Fintype B] [Fintype M] [DecidableEq A] [DecidableEq B]
   [DecidableEq M] in
 theorem signal_parked (x : R → F2) (m : M) {b : B} (h : ¬∃ i, e i = b) :
-    signal e s x (m, b) = spin (x (.inr (m, b))) := by
+    signal e s x (m, b) = F2.sign ℝ (x (.inr (m, b))) := by
   simp [signal, Function.extend_apply' _ _ _ h]
 
 def all (M : Type) [Fintype M] := (univ : Finset M).toList
-
-private theorem spin_add (a b : F2) : spin (a + b) = spin a * spin b := by
-  rcases F2.eq_zero_or_eq_one a with h | h <;>
-    rcases F2.eq_zero_or_eq_one b with g | g <;> simp [spin, h, g, F2.add_self]
 
 omit [DecidableEq A] [DecidableEq B] [Fintype A] [Fintype B] in
 theorem on_fresh (x : R → F2) (hx : ∀ z, x (.inr z) = s z.1) :
@@ -155,7 +151,7 @@ theorem on_fresh (x : R → F2) (hx : ∀ z, x (.inr z) = s z.1) :
   have haux (v : R → F2) (hv : ∀ z, v (.inr z) = s z.1) (m : M) (i : A) :
       signal e s (edit e (all M) v) (m, e i) = 0 := by
     rw [signal_link, edit_main, edit_link, hv]
-    simp [all, spin_add]
+    simp [all, F2.sign_add]
   funext ⟨m, b⟩
   by_cases h : ∃ i, e i = b
   · obtain ⟨i, rfl⟩ := h
@@ -166,11 +162,11 @@ theorem on_fresh (x : R → F2) (hx : ∀ z, x (.inr z) = s z.1) :
 
 omit [DecidableEq A] [DecidableEq M] [DecidableEq B] in
 theorem sum_signal (x : R → F2) (t : M × B → ℝ) :
-    ∑ z, t z * signal e s x z = ∑ i, profile e s t i * spin (x i) := by
+    ∑ z, t z * signal e s x z = ∑ i, profile e s t i * F2.sign ℝ (x i) := by
   have ht (m : M) :
-      (∑ b, t (m, b) * (spin (s m) *
-        Function.extend e (fun i => spin (x (.inl i))) 0 b)) =
-      ∑ i, spin (s m) * t (m, e i) * spin (x (.inl i)) := by
+      (∑ b, t (m, b) * (F2.sign ℝ (s m) *
+        Function.extend e (fun i => F2.sign ℝ (x (.inl i))) 0 b)) =
+      ∑ i, F2.sign ℝ (s m) * t (m, e i) * F2.sign ℝ (x (.inl i)) := by
     rw [← sum_subset (subset_univ (univ.map e)) ?_, Finset.sum_map]
     · refine sum_congr rfl fun a _ => ?_
       rw [e.injective.extend_apply]
@@ -181,7 +177,7 @@ theorem sum_signal (x : R → F2) (t : M × B → ℝ) :
   rw [Fintype.sum_sum_type]
   simp only [profile, Sum.elim_inl, Sum.elim_inr, neg_mul, Finset.sum_neg_distrib,
     Finset.sum_mul, Fintype.sum_prod_type, signal, mul_sub, Finset.sum_sub_distrib, ht]
-  rw [Finset.sum_comm (f := fun m i => spin (s m) * t (m, e i) * spin (x (.inl i)))]
+  rw [Finset.sum_comm (f := fun m i => F2.sign ℝ (s m) * t (m, e i) * F2.sign ℝ (x (.inl i)))]
   ring
 
 omit [DecidableEq A] [DecidableEq M] [DecidableEq B] in
@@ -191,7 +187,7 @@ theorem diagonal_wave (t : M × B → ℝ) :
   refine congrArg diagonal (funext fun x => ?_)
   rw [wave, sum_signal, Complex.ofReal_sum, Finset.sum_mul, Complex.exp_sum]
   refine prod_congr rfl fun i _ => ?_
-  by_cases h : x i = 0 <;> simp [Echo.turn, spin, h]
+  by_cases h : x i = 0 <;> simp [Echo.turn, F2.sign_eq_ite, h]
 
 def scalar (t : M × B → ℝ) : ℂ :=
   wave t (signal e s (edit e (all M) (Sum.elim 0 (fresh s))))
@@ -269,11 +265,11 @@ def shield : Shield A (M × B) (M × B → ℝ) where
 
 /-- The extra angle on each primary from a possibly stale word. -/
 def drift (x : M × B → F2) (t : M × B → ℝ) (i : A) : ℝ :=
-  ∑ m, t (m, e i) * (spin (x (m, e i)) - spin (s m))
+  ∑ m, t (m, e i) * (F2.sign ℝ (x (m, e i)) - F2.sign ℝ (s m))
 
 /-- The parked part of a secondary word contributes only a scalar. -/
 def idleSpin (x : M × B → F2) (z : M × B) : ℝ :=
-  if ∃ i, e i = z.2 then 0 else spin (x z)
+  if ∃ i, e i = z.2 then 0 else F2.sign ℝ (x z)
 
 omit [DecidableEq A] in
 theorem split_signal (x : M × B → F2) (d : A → F2) (t : M × B → ℝ) :
@@ -282,16 +278,16 @@ theorem split_signal (x : M × B → F2) (d : A → F2) (t : M × B → ℝ) :
   let q := signal e s (edit e (all M) (Sum.elim d x))
   have h (m : M) :
       (∑ b, (t (m, b) * q (m, b) - t (m, b) * idleSpin e x (m, b))) =
-        ∑ i, t (m, e i) * (spin (x (m, e i)) - spin (s m)) * spin (d i) := by
+        ∑ i, t (m, e i) * (F2.sign ℝ (x (m, e i)) - F2.sign ℝ (s m)) * F2.sign ℝ (d i) := by
     rw [← sum_subset (subset_univ (univ.map e)) ?_, Finset.sum_map]
     · refine sum_congr rfl fun i _ => ?_
-      simp [q, signal_link, edit_link, all, idleSpin, spin_add]
+      simp [q, signal_link, edit_link, all, idleSpin, F2.sign_add]
       ring
     · intro b _ hb
       have h' : ¬∃ a, e a = b := by simpa using hb
       simp [q, signal_parked _ _ _ _ h', edit_idle _ _ _ _ h', idleSpin, h']
   have he : (∑ z, t z * q z) =
-      (∑ z, t z * idleSpin e x z) + ∑ i, drift e s x t i * spin (d i) := by
+      (∑ z, t z * idleSpin e x z) + ∑ i, drift e s x t i * F2.sign ℝ (d i) := by
     rw [← sub_eq_iff_eq_add', ← sum_sub_distrib, Fintype.sum_prod_type]
     simp only [h, drift, Finset.sum_mul]
     rw [Finset.sum_comm]
@@ -299,7 +295,7 @@ theorem split_signal (x : M × B → F2) (d : A → F2) (t : M × B → ℝ) :
   refine congrArg (fun v : ℂ => wave t (idleSpin e x) * v) ?_
   rw [Complex.ofReal_sum, Finset.sum_mul, Complex.exp_sum]
   refine prod_congr rfl fun i _ => ?_
-  by_cases h : d i = 0 <;> simp [Echo.turn, spin, h]
+  by_cases h : d i = 0 <;> simp [Echo.turn, F2.sign_eq_ite, h]
 
 /-- A reused word induces a phase only where a currently addressed
 partner might differ from its designated bit. No condition is imposed

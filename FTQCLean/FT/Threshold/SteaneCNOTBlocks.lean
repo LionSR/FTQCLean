@@ -23,8 +23,6 @@ abbrev EndBlock := Ket →ₗ[ℂ] Ket
 abbrev EndPair := State →ₗ[ℂ] State
 abbrev U := Clifford.transversalCNOT Wire
 
-def pack (x y : Word) : Registers := fun p => if p.1 then y p.2 else x p.2
-
 def columns : Joint ≃ Registers where
   toFun p := pack (fun i => (p i).1) (fun i => (p i).2)
   invFun s := config (fun i => s (false, i)) (fun i => s (true, i))

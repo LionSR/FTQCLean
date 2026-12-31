@@ -158,10 +158,10 @@ theorem mem_iff_odd_leftCount {E : Finset ℤ} {m : ℤ} (hm : ∀ x ∈ E, m < 
     have ha : e + 1 ∈ anyons E ↔ (decide (e ∈ E) ≠ decide (e + 1 ∈ E)) := by
       rw [mem_anyons]; simp only [add_sub_cancel_right]
     by_cases h1 : e + 1 ∈ anyons E
-    · rw [LakeInf.iteT h1, Nat.odd_add_one, ← ih]
+    · rw [ite_eq_left h1, Nat.odd_add_one, ← ih]
       rw [ha] at h1
       by_cases h2 : e ∈ E <;> by_cases h3 : e + 1 ∈ E <;> simp_all
-    · rw [LakeInf.iteF h1, add_zero, ← ih]
+    · rw [ite_eq_right h1, add_zero, ← ih]
       rw [ha] at h1
       by_cases h2 : e ∈ E <;> by_cases h3 : e + 1 ∈ E <;> simp_all
 

@@ -48,41 +48,7 @@ section General
 
 variable {Q : Type*} [Fintype Q] [DecidableEq Q] (D : Finset Q) {ω : ℂ}
 
-private theorem neg_one_pow_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 by decide, show (1 : F2).val = 1 from rfl]
 
-omit [Fintype Q] [DecidableEq Q] in
-private theorem add_self_vec (x : Q → F2) : x + x = 0 :=
-  funext fun q ↦ CharTwo.add_self_eq_zero (x q)
-
-omit [Fintype Q] [DecidableEq Q] in
-private theorem neg_one_pow_sum (s : Finset Q) (f : Q → F2) :
-    (-1 : ℂ) ^ (∑ j ∈ s, f j).val = ∏ j ∈ s, (-1 : ℂ) ^ (f j).val := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, neg_one_pow_add, ih]
-
-theorem toMatrix_ofZ_mulVec (c : Q → F2) (v : (Q → F2) → ℂ) (t : Q → F2) :
-    (Pauli.toMatrix (GenPauli.ofZ c) *ᵥ v) t = (-1 : ℂ) ^ (c ⬝ᵥ t).val * v t := by
-  simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z,
-    GenPauli.ofZ_phase, add_zero, ZMod.val_zero, pow_zero, one_mul, ite_mul, zero_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-
-theorem toMatrix_ofX_mulVec (c : Q → F2) (v : (Q → F2) → ℂ) (t : Q → F2) :
-    (Pauli.toMatrix (GenPauli.ofX c) *ᵥ v) t = v (t + c) := by
-  simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z,
-    GenPauli.ofX_phase, ZMod.val_zero, pow_zero, one_mul, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (t + c)]
-  · simp [add_assoc, add_self_vec]
-  · intro s _ hs
-    have hne : t ≠ s + c := by
-      rintro rfl
-      exact hs (by rw [add_assoc, add_self_vec, add_zero])
-    simp [hne]
-  · simp
 
 /-- The indicator of `D`. -/
 def indD : Q → F2 := fun q ↦ if q ∈ D then 1 else 0
@@ -92,11 +58,11 @@ theorem hbarXY_mulVec_apply (v : (Q → F2) → ℂ) (t : Q → F2) :
   unfold indD
   simp only [mulVec, dotProduct, hbarXY_apply, ite_mul, zero_mul]
   rw [Finset.sum_eq_single (t + fun q ↦ if q ∈ D then 1 else 0)]
-  · simp [add_assoc, add_self_vec]
+  · simp [add_assoc, F2.vec_add_self]
   · intro s _ hs
     have hne : t ≠ s + fun q ↦ if q ∈ D then 1 else 0 := by
       rintro rfl
-      exact hs (by rw [add_assoc, add_self_vec, add_zero])
+      exact hs (by rw [add_assoc, F2.vec_add_self, add_zero])
     simp [hne]
   · simp
 
@@ -148,7 +114,7 @@ theorem hxyPhase_add (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) {c : Q → F2}
     Finset.sum_eq_zero fun q hq ↦ by rw [not_not.1 (Finset.mem_filter.1 hq).2, zero_mul]
   have hR : (-1 : ℂ) ^ (c ⬝ᵥ s).val = ∏ q ∈ S, (-1 : ℂ) ^ (s q).val := by
     rw [dotProduct, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun q ↦ c q ≠ 0), h0,
-      add_zero, neg_one_pow_sum]
+      add_zero, F2.neg_one_pow_val_sum]
     refine Finset.prod_congr rfl fun q hq ↦ ?_
     rw [F2.eq_one_of_ne_zero (Finset.mem_filter.1 hq).2, one_mul]
   rw [h1, mul_one, hDS, h2, Finset.prod_mul_distrib, Finset.prod_const, h8, one_mul, hR]
@@ -184,19 +150,19 @@ theorem hbarXY_mulVec_mem (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) {c : Q →
     exact hcc
   have hZt : ∀ t, (-1 : ℂ) ^ (c ⬝ᵥ t).val * v t = v t := fun t ↦ by
     have h := congrFun hZ t
-    rwa [toMatrix_ofZ_mulVec] at h
+    rwa [Pauli.toMatrix_ofZ_mulVec_apply] at h
   have hXt : ∀ t, v (t + c) = v t := fun t ↦ by
     have h := congrFun hX t
-    rwa [toMatrix_ofX_mulVec] at h
+    rwa [Pauli.toMatrix_ofX_mulVec_apply] at h
   have hZ1 : ∀ t, (-1 : ℂ) ^ (c ⬝ᵥ t).val * v (t + indD D) = v (t + indD D) := fun t ↦ by
     have h := hZt (t + indD D)
     rwa [dotProduct_add, hcD1, add_zero] at h
   constructor
   · funext t
-    rw [toMatrix_ofZ_mulVec, hbarXY_mulVec_apply]
+    rw [Pauli.toMatrix_ofZ_mulVec_apply, hbarXY_mulVec_apply]
     linear_combination hxyPhase D ω (t + indD D) * hZ1 t
   · funext t
-    rw [toMatrix_ofX_mulVec, hbarXY_mulVec_apply, hbarXY_mulVec_apply,
+    rw [Pauli.toMatrix_ofX_mulVec_apply, hbarXY_mulVec_apply, hbarXY_mulVec_apply,
       show t + c + indD D = t + indD D + c by abel, hxyPhase_add D hu hω hcD h4,
       hXt (t + indD D), dotProduct_add, hcD1, add_zero]
     linear_combination hxyPhase D ω (t + indD D) * hZ1 t
@@ -208,11 +174,11 @@ theorem hbarXY_mulVec_mem_of_disjoint {c : Q → F2} (hc : ∀ q ∈ D, c q = 0)
     Pauli.toMatrix (GenPauli.ofX c) *ᵥ (hbarXY D ω *ᵥ v) = hbarXY D ω *ᵥ v := by
   have hXt : ∀ t, v (t + c) = v t := fun t ↦ by
     have h := congrFun hX t
-    rwa [toMatrix_ofX_mulVec] at h
+    rwa [Pauli.toMatrix_ofX_mulVec_apply] at h
   have hph : ∀ s, hxyPhase D ω (s + c) = hxyPhase D ω s := fun s ↦
     Finset.prod_congr rfl fun q hq ↦ by rw [Pi.add_apply, hc q hq, add_zero]
   funext t
-  rw [toMatrix_ofX_mulVec, hbarXY_mulVec_apply, hbarXY_mulVec_apply,
+  rw [Pauli.toMatrix_ofX_mulVec_apply, hbarXY_mulVec_apply, hbarXY_mulVec_apply,
     show t + c + indD D = t + indD D + c by abel, hph, hXt]
 
 end General

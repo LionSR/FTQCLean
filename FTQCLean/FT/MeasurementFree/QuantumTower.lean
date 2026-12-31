@@ -381,7 +381,7 @@ theorem ecM_c (o : Bool) (ω : ELm × Bool → Bool) (s : St EQm ELm) {x : Bool}
   have hs1 : sigm o 1 s1.v = 0 := by rw [(roundM_clean o 1 ω0 s0).2, hl0]; exact hsyn
   have hA : ∀ c r k, sL.v (acc (o, c, r, k)) = false := by
     intro c r k
-    rcases fin2_cases r with rfl | rfl
+    rcases (show r = 0 ∨ r = 1 by omega) with rfl | rfl
     · rw [lin_acc0 o 0 ω0 s1 (fun _ _ _ => rfl), sig0_round1, hs0]
       rfl
     · rw [lin_acc1 o 0 ω0 s1 (fun _ _ _ => rfl), hs1]
@@ -643,7 +643,7 @@ theorem mem_ftProgM (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s 
     obtain ⟨⟨l'', op'⟩, hmem'', he'⟩ := List.mem_map.mp hmem'
     simp only [Prod.mk.injEq] at he'
     obtain ⟨rfl, rfl⟩ := he'
-    rw [Op.hasSupp_toBit, MOp.supp_skelOp] at hq
+    rw [Op.supp_toBit, MOp.supp_skelOp] at hq
     refine ⟨(k.val.1, op'), hmem'', ?_⟩
     rw [blockM_fst, List.mem_append]
     exact Or.inr (mem_ecsOfM_of rfl hq e)
@@ -706,7 +706,7 @@ theorem card_exRecM_le (C : Circuit Out) (j : C.L) (cut : MLnk C.prog → Bool) 
     ((wir (nodup_sk C.nodup)).exRec (Le := ELm) (Lg := fun _ => CGL) j cut).card ≤ 813 := by
   refine ((wir (nodup_sk C.nodup)).card_exRec_le j cut).trans ?_
   have : (wir (nodup_sk C.nodup)).deg j ≤ 4 :=
-    BitTower.deg_wiring_le (nodup_skel' (nodup_sk C.nodup)) j
+    BitTower.deg_wiring_le (CSSTower.nodup_skel_fst (nodup_sk C.nodup)) j
   rw [card_ELm, card_CGL]
   omega
 

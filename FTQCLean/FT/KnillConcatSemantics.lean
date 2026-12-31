@@ -459,7 +459,7 @@ theorem c6_exists_completion (v : Symp (Fin 3 × Fin 2) F2) (j : Fin 3) :
       Matrix.mulVec KnillC6.checkMatrix (x + fun q => if q.1 = j then y q.2 else 0) = 0 := by
     intro x j
     obtain ⟨y, hy⟩ := hsurj j (Matrix.mulVec KnillC6.checkMatrix x)
-    exact ⟨y, by rw [Matrix.mulVec_add, hy]; exact PauliFrame.f2_add_self _⟩
+    exact ⟨y, by rw [Matrix.mulVec_add, hy]; exact ZModModule.add_self _⟩
   obtain ⟨yx, hx⟩ := hkey (Symp.x v) j
   obtain ⟨yz, hz⟩ := hkey (Symp.z v) j
   refine ⟨Symp.mk (fun q => if q.1 = j then yx q.2 else 0) (fun q => if q.1 = j then yz q.2 else 0),

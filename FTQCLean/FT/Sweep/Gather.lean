@@ -283,7 +283,7 @@ theorem gcover {w : ℕ} (N : ℕ) (hw : 1 ≤ w) (I : ℕ → ZMod L → ZMod L
         ∃ t₀, t₀ + gAge (I t x y) s + 1 = t + 1 ∧ I t₀ x y = 1 := by
       intro h
       unfold gAge
-      rcases F2_cases (I t x y) with hI | hI
+      rcases F2.eq_zero_or_eq_one (I t x y) with hI | hI
       · rw [hI, add_zero] at h
         obtain ⟨h1, t₀, h2, h3⟩ := hx.charge h
         rw [ite_eq_left hI]

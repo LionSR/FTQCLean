@@ -120,15 +120,16 @@ def margFirst (ω : Matrix ((Y₁ × Y₂) × X) ((Y₁ × Y₂) × X) ℂ) : Ma
 def margSecond (ω : Matrix ((Y₁ × Y₂) × X) ((Y₁ × Y₂) × X) ℂ) : Matrix (Y₂ × X) (Y₂ × X) ℂ :=
   Matrix.of fun a b ↦ ∑ y, ω ((y, a.1), a.2) ((y, b.1), b.2)
 
-/-- The regrouping `(Y₁ × Y₂) × X ≃ Y₂ × (Y₁ × X)`. -/
-def firstEquiv (Y₁ Y₂ X : Type) : (Y₁ × Y₂) × X ≃ Y₂ × (Y₁ × X) where
+/-- The regrouping `(b × c) × R ≃ c × (b × R)` that moves the first factor into the
+reference. -/
+def prodRefEquiv (b c R : Type) : (b × c) × R ≃ c × (b × R) where
   toFun a := (a.1.2, (a.1.1, a.2))
   invFun a := ((a.2.1, a.1), a.2.2)
   left_inv _ := rfl
   right_inv _ := rfl
 
 theorem margFirst_eq (ω : Matrix ((Y₁ × Y₂) × X) ((Y₁ × Y₂) × X) ℂ) :
-    margFirst ω = ptrL (reindexHom (firstEquiv Y₁ Y₂ X) ω) := by
+    margFirst ω = ptrL (reindexHom (prodRefEquiv Y₁ Y₂ X) ω) := by
   ext a b
   rfl
 
@@ -210,14 +211,6 @@ theorem weak_monotonicity [Nonempty Y₁] [Nonempty Y₂] [Nonempty X]
   linarith
 
 end WeakMonotonicity
-
-/-- The regrouping `(b × c) × R ≃ c × (b × R)` that moves the first factor into the
-reference. -/
-def prodRefEquiv (b c R : Type) : (b × c) × R ≃ c × (b × R) where
-  toFun a := (a.1.2, (a.1.1, a.2))
-  invFun a := ((a.2.1, a.1), a.2.2)
-  left_inv _ := rfl
-  right_inv _ := rfl
 
 /-! ### Channels with a symmetric extension have nonpositive coherent information -/
 
@@ -414,14 +407,6 @@ theorem reindex_blockExt_idFamily_prod (N : KrausFamily c d)
   rw [Finset.sum_comm]
   rfl
 
-omit [DecidableEq b] [DecidableEq c] [DecidableEq R] in
-/-- A state has a nonempty index type. -/
-theorem nonempty_of_trace_eq_one {m : Type} [Fintype m] {τ : Matrix m m ℂ}
-    (hτ1 : τ.trace = 1) : Nonempty m := by
-  by_contra h
-  rw [not_nonempty_iff] at h
-  simp [Matrix.trace] at hτ1
-
 /-- **The coherent information of `K ⊗ N`, for `K` the identity and `N` with a symmetric
 extension, is at most `log |b|`**: with `B₁` the output of `K` and `B₂` that of `N`,
 `-S(R | B₁B₂) = S(B₁B₂) - S(RB₁B₂) ≤ S(B₁) + S(B₂) - S(RB₁B₂) ≤ S(B₁) ≤ log |b|`, where
@@ -434,7 +419,7 @@ theorem neg_refCondEntropy_blockExt_prod_le {K : KrausFamily b b} (hKid : ∀ ρ
   have hmap : (K.prod N).map = ((idFamily b).prod N).map :=
     map_prod_congr_left (fun ρ ↦ (hKid ρ).trans (map_idFamily ρ).symm) N
   rw [hmap]
-  obtain ⟨⟨⟨b₀, c₀⟩, r₀⟩⟩ := nonempty_of_trace_eq_one hτ1
+  obtain ⟨⟨⟨b₀, c₀⟩, r₀⟩⟩ := Matrix.nonempty_of_trace_eq_one _ hτ1
   have : Nonempty b := ⟨b₀⟩
   have : Nonempty c := ⟨c₀⟩
   have : Nonempty R := ⟨r₀⟩

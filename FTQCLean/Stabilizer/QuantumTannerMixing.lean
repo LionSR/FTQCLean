@@ -138,7 +138,8 @@ theorem isSpectral_colR {lamB : ℝ}
     simp only [Bipartite.bil, rightOp, Fintype.sum_prod_type_right, Finset.mul_sum]
     conv_rhs => rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun b _ => ?_
-    rw [← sum_mul_right (fun h => u h * v (h * (b : G)⁻¹)) (b : G)]
+    rw [← Equiv.sum_comp (Equiv.mulRight (b : G)) fun h => u h * v (h * (b : G)⁻¹)]
+    simp only [Equiv.coe_mulRight]
     simp only [mul_inv_cancel_right]
     exact Finset.sum_congr rfl fun g _ => mul_comm _ _
   rw [this]

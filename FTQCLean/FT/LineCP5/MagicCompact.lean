@@ -37,7 +37,7 @@ Section 15.2.2 (p. 284), Section 13.4, Lemma 14.5, Theorem 14.6.
 -/
 
 open Finset Matrix BS5Tower BS5Inj
-open CSSTower (Circuit Op Fault PF PSt run lawOf lawOf_comp_add toF ppoB ppo_apply sg sg_add
+open CSSTower (Circuit Op Fault PF PSt run lawOf lawOf_comp_add toF ppoB ppo_apply
   sum_sg_dot)
 open CSSInput (bornLawI bornLawI_eq_wtr grecord ppCoef sum_ppCoef_smul wtr wtr_finsum wtr_ppoB
   wtr_smul wtr_sum)
@@ -204,10 +204,10 @@ theorem liftMc_ppoB (x z : Q → Bool) :
   by_cases hV : V = toF (liftBc x)
   · obtain ⟨hV1, hV2⟩ := (placeCc_spec (toF x) V).mpr (hV.trans (toF_liftBc x))
     simp only [hV, ↓reduceIte]
-    have e : ∀ w : Q × Fin 26 → Bool, sg (toF (extZc z w) ⬝ᵥ (U + toF (liftBc x))) =
-        sg (toF z ⬝ᵥ (atC U + toF x)) * sg (toF w ⬝ᵥ offC U) := by
+    have e : ∀ w : Q × Fin 26 → Bool, F2.sign ℂ (toF (extZc z w) ⬝ᵥ (U + toF (liftBc x))) =
+        F2.sign ℂ (toF z ⬝ᵥ (atC U + toF x)) * F2.sign ℂ (toF w ⬝ᵥ offC U) := by
       intro w
-      rw [dot_extZc, sg_add, offC_add, toF_liftBc, ((placeCc_spec _ _).mpr rfl).1, add_zero]
+      rw [dot_extZc, F2.sign_add, offC_add, toF_liftBc, ((placeCc_spec _ _).mpr rfl).1, add_zero]
       congr 3
     simp only [e]
     rw [← Finset.mul_sum, sum_sg_dot, toF_liftBc, ((placeCc_spec _ _).mpr rfl).1,

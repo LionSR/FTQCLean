@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.MagicTower
 import FTQCLean.FT.Tower.QuantumLocalTower
+import FTQCLean.FT.Tower.PauliLocality
 
 /-!
 # Magic states injected into the code inside the tower: one level
@@ -68,14 +69,6 @@ open CSSTower HTower STower ATower MTower
 section Gen
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q]
-
-theorem sback_map_fst {L' : Type} (f : L → L') (β had ph dg a : L' → Bool) (F : L' → Fault)
-    (P : List (L × Op Q)) (W : PW Q) :
-    sback β had ph dg a F (P.map fun x => (f x.1, x.2)) W =
-      sback (β ∘ f) (had ∘ f) (ph ∘ f) (dg ∘ f) (a ∘ f) (F ∘ f) P W := by
-  unfold sback
-  rw [List.foldr_map]
-  rfl
 
 /-- A program without measurement. -/
 def NoMeas (P : List (L × Op Q)) : Prop :=
@@ -610,22 +603,6 @@ theorem fstepS_plain (β : Bool) (l : L) (op : Op Q) (f : Fault) (s : PSt Q L ×
     fstepS β false false l op f s = pstep β l op f false s := by
   cases op <;> rfl
 
-theorem step_v_out (b : Bool) (l : L) {op : Op Q} (f : PF) (w : Bool) (s : PSt Q L) {z : Q}
-    (hz : z ∉ op.supp) : (step b l op f w s).v z = s.v z := by
-  cases op with
-  | prep q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    simp [step, Function.update_of_ne hz]
-  | cnot a c h =>
-    simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false, not_or] at hz
-    cases b <;> simp [step, Function.update_of_ne hz.1, Function.update_of_ne hz.2]
-  | meas q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    cases b <;> simp [step, Function.update_of_ne hz]
-  | wait q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    simp [step, Function.update_of_ne hz]
-
 theorem step_v_zero (b : Bool) (l : L) {op : Op Q} (hop : isMeas op = false) (s : PSt Q L)
     (hs : ∀ z ∈ op.supp, s.v z = false) {z : Q} (hz : z ∈ op.supp) :
     (step b l op 0 false s).v z = false := by
@@ -665,7 +642,7 @@ theorem frun_zero {P : List (L × Op Q)} (hP : NoMeas P) (Z : Set Q) (β : L →
     simp only [pstep]
     rcases hZ x List.mem_cons_self with h | ⟨h, hF⟩
     · have hz' : z ∉ x.2.supp := fun hm => h z hm hz
-      rw [step_v_out _ _ _ _ _ hz', step_v_out _ _ _ _ _ hz']
+      rw [step_v_of_notMem hz', step_v_of_notMem hz']
       exact hs z hz
     · by_cases hm : z ∈ x.2.supp
       · rw [hF]
@@ -673,7 +650,7 @@ theorem frun_zero {P : List (L × Op Q)} (hP : NoMeas P) (Z : Set Q) (β : L →
           (fun z' hz' => (hs z' (h z' hz')).1) hm,
           step_v_zero _ _ (hP x List.mem_cons_self) _
           (fun z' hz' => (hs z' (h z' hz')).2) hm⟩
-      · rw [step_v_out _ _ _ _ _ hm, step_v_out _ _ _ _ _ hm]
+      · rw [step_v_of_notMem hm, step_v_of_notMem hm]
         exact hs z hz
 
 end FrameLocal
@@ -1069,7 +1046,7 @@ theorem supp_blockProg (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y ∈ blo
     (∃ q ∈ x.2.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ b i, z = (Sum.inr b, i) := by
   rcases List.mem_append.mp hy with hy | hy
   · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-    rcases QLocal.supp_gadOp x.1 x.2 g hz with h | ⟨c, i, h⟩
+    rcases CSSTower.supp_gadOp x.1 x.2 g hz with h | ⟨c, i, h⟩
     · exact Or.inl h
     · exact Or.inr ⟨_, i, h⟩
   · obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
@@ -1077,7 +1054,7 @@ theorem supp_blockProg (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y ∈ blo
     · rw [dite_eq_left hl] at hy
       rcases List.mem_append.mp hy with hy | hy <;>
       · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-        rcases QLocal.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
+        rcases CSSTower.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
         · exact Or.inl ⟨q, hq, i, h⟩
         · exact Or.inr ⟨_, i, h⟩
     · rw [dite_eq_right hl] at hy

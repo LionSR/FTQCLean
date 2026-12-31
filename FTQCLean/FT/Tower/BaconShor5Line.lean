@@ -246,9 +246,6 @@ end Occ
 
 section Struct
 
-theorem chkProg_eq (c : Chk) : chkProg c = [((c, 0), chkOp c 0), ((c, 1), chkOp c 1),
-    ((c, 2), chkOp c 2), ((c, 3), chkOp c 3)] := rfl
-
 /-- **The EC gadget is a sequence of gauge checks**: a property of lists closed under
 concatenation and true for every check holds for the EC gadget. -/
 theorem ecOpsL_ind (Pr : List (ELab × Op EQ) → Prop) (h0 : Pr [])
@@ -464,7 +461,7 @@ theorem eq_chkOp_of_mem_ecOpsL {y : ELab × Op EQ} (hy : y ∈ ecOpsL) : y.2 = c
   ecOpsL_ind (fun A => ∀ y ∈ A, y.2 = chkOp y.1.1 y.1.2) (by simp)
     (fun _ _ hA hB y hy => (List.mem_append.mp hy).elim (hA y) (hB y))
     (fun c y hy => by
-      rw [chkProg_eq] at hy
+      rw [BS5Tower.chkProg_eq] at hy
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
       rcases hy with rfl | rfl | rfl | rfl <;> rfl) y hy
 
@@ -492,7 +489,7 @@ theorem touch_roundOps (r : Fin 9) (p : Pos) : ∃ y ∈ roundOps r, Sum.inl p �
       rfl⟩
   have hmem : ∀ (c : Chk) (j : Fin 4), c ∈ halfList r false → ((c, j), chkOp c j) ∈ roundOps r :=
     fun c j h => List.mem_append_left _ (List.mem_flatMap.mpr ⟨c, h, by
-      rw [chkProg_eq]; fin_cases j <;> simp⟩)
+      rw [BS5Tower.chkProg_eq]; fin_cases j <;> simp⟩)
   by_cases hi : (i : ℕ) < 4
   · refine ⟨_, hmem _ 1 (hc ⟨i, hi⟩), ?_⟩
     simp only [chkOp, Op.supp, p1, cell, Bool.false_eq_true, ↓reduceIte, List.mem_cons,
@@ -555,11 +552,11 @@ theorem kills_ecProg (k : Lnk P) (q : Q) :
     fun p h => Fin.succ_ne_zero _ (congrArg Prod.snd h)
   by_cases hq : q = k.val.2
   · subst hq
-    simp [Kills, chkProg_eq, chkOp, Op.map, ιE, cmap, σB, Op.supp]
+    simp [Kills, BS5Tower.chkProg_eq, chkOp, Op.map, ιE, cmap, σB, Op.supp]
   · have hq' : ∀ i : Fin 26, ((q, 0) : Q × Fin 26) ≠ (k.val.2, i) :=
       fun i h => hq (congrArg Prod.fst h)
     refine kills_of_notMem fun z hz => ?_
-    simp only [chkProg_eq, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+    simp only [BS5Tower.chkProg_eq, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
       or_false] at hz
     rcases hz with rfl | rfl | rfl | rfl <;>
       simp [chkOp, Op.map, ιE, cmap, σB, Op.supp, hs, hq']

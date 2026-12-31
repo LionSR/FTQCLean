@@ -96,11 +96,11 @@ def SlotsInj (g : Fin k → ALetter ι R) : Prop :=
 holds `1` exactly when a measurement before `i` into `s` has the outcome `1`; unwritten slots
 hold `0`. -/
 def recU [DecidableEq R] (g : Fin k → ALetter ι R) (i : Fin k) (u : Fin k → Bool) : R → F2 :=
-  fun s => bf (decide (∃ j, j < i ∧ (g j).slot = some s ∧ u j = true))
+  fun s => F2.ofBool (decide (∃ j, j < i ∧ (g j).slot = some s ∧ u j = true))
 
 /-- **The records at the end of the word** for the outcomes `u` of the measurements. -/
 def recAllU [DecidableEq R] (g : Fin k → ALetter ι R) (u : Fin k → Bool) : R → F2 :=
-  fun s => bf (decide (∃ j, (g j).slot = some s ∧ u j = true))
+  fun s => F2.ofBool (decide (∃ j, (g j).slot = some s ∧ u j = true))
 
 /-- **The steps of an adaptive word** on the branches of the records, in the order of the
 word. -/

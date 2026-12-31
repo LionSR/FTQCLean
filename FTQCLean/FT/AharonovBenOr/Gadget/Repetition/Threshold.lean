@@ -761,20 +761,18 @@ theorem state_card (n m r : ℕ) :
   rw [Fintype.card_fun, labels_card, Fintype.card_prod, Fintype.card_fin,
     Fintype.card_fin, ← pow_mul, Nat.mul_comm]
 
-def budget (k v : ℕ) (ε : ℝ) (u b : ℕ) : ℝ :=
-  u * ((b : ℝ) ^ 2 * logTarget v ε ^ Real.logb (k + 1 : ℝ) b)
-
 /-- Actual channel composition, physical clock, elapsed layers, peak
 parallel gate count and number of bits on every data boundary. -/
 structure Resources (k : ℕ) (ε : ℝ) (r : ℕ) (p : Program n m t) (z : Data n m) : Prop where
   implementation : ∀ F d, Cost m (simulate (r := r) p z F d).channel
     (roots n m t * width m ^ r) ((2 + t) * 3 ^ r) (n * m * (m * m) ^ r)
   volume : (Fintype.card (Clock n m t r) : ℝ) ≤
-    budget k (roots n m t) ε (roots n m t) (width m)
-  time : (((2 + t) * 3 ^ r : ℕ) : ℝ) ≤ budget k (roots n m t) ε (2 + t) 3
-  parallelism : ((n * m * (m * m) ^ r : ℕ) : ℝ) ≤ budget k (roots n m t) ε (n * m) (m * m)
+    Network.allowance k (roots n m t) ε (roots n m t) (width m)
+  time : (((2 + t) * 3 ^ r : ℕ) : ℝ) ≤ Network.allowance k (roots n m t) ε (2 + t) 3
+  parallelism : ((n * m * (m * m) ^ r : ℕ) : ℝ) ≤ Network.allowance k (roots n m t) ε (n * m) (m *
+      m)
   boundary : Fintype.card (State n m r) = 2 ^ (n * m * m ^ r)
-  storage : ((n * m * m ^ r : ℕ) : ℝ) ≤ budget k (roots n m t) ε (n * m) m
+  storage : ((n * m * m ^ r : ℕ) : ℝ) ≤ Network.allowance k (roots n m t) ε (n * m) m
 
 theorem resources (hk : 0 < k) (hm : 1 ≤ m) (p : Program n m t) (z : Data n m) (ε : ℝ) :
     Resources k ε (depth k (roots n m t) ε) p z where

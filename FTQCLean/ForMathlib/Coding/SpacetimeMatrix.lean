@@ -29,7 +29,7 @@ theorem hammingNorm_row_le
     (hr : ∀ i c j c', M (i, c) (.inr (j, c')) ≠ 0 → c' = c ∧ (j.val = i.val ∨ j.val + 1 = i.val))
     {w : ℕ} (hw : ∀ c, hammingNorm (A c) ≤ w) (k : Fin R × Q) : hammingNorm (M k) ≤ w + 2 := by
   obtain ⟨i, c⟩ := k
-  rw [← Sum.elim_comp_inl_inr (M (i, c)), hammingNorm_sum_elim]
+  rw [← Sum.elim_comp_inl_inr (M (i, c)), F2.hammingNorm_sumElim]
   refine add_le_add ((hammingNorm_le_card_of_injOn (S := {q | A c q ≠ 0}) Prod.snd
     (fun p hp => by simpa using (hd _ _ _ _ hp).2) fun p p' hp hp' h => ?_).trans (hw c))
     ((hammingNorm_le_card_of_injOn (S := {i.val, i.val - 1}) (fun p => p.1.val)

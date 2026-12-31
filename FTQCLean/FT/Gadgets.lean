@@ -108,6 +108,19 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 open Finset Matrix Module
 open scoped Kronecker
 
+/-- The square of `e^{iπ/4}` is `i`. -/
+theorem Complex.exp_pi_div_four_mul_I_mul_self :
+    Complex.exp (↑(Real.pi / 4) * Complex.I) * Complex.exp (↑(Real.pi / 4) * Complex.I) =
+      Complex.I := by
+  rw [← Complex.exp_add]
+  convert Complex.exp_pi_div_two_mul_I using 2
+  push_cast
+  ring
+
+/-- Bit `j` of the binary label `q + 1` of the qubit `q` of the `[[7,1,3]]` code. -/
+def Steane713.labelBit (q : Fin 7) (j : Fin 3) : F2 :=
+  if (q.val + 1) / 2 ^ j.val % 2 = 1 then 1 else 0
+
 namespace Gadget
 
 /-! ### Part 1: `r`-filter, ideal-decoder gadget properties, and `exRec` composition -/
@@ -1323,8 +1336,8 @@ theorem steaneEC_Z_propagation (e_x e_z a_x a_z : ι → F2) :
   · cases b <;> simp [transversalCNOTRevAut, transversalCNOTRevFun]
   · simp [transversalCNOTRevAut, transversalCNOTRevFun]
 
-/-- Helper: every codeword of a CSS code `C` is invariant under translation by `C.C_X`. -/
-private theorem cssCode_codeSpace_shift [DecidableEq ι] {C : CSSCode ι}
+/-- A code state is invariant under shifts by `X` stabilizers. -/
+theorem apply_add_of_mem_codeSpace [DecidableEq ι] {C : CSSCode ι}
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ C.toStabCode.codeSpace) (y : ι → F2) {x : ι → F2}
     (hx : x ∈ C.C_X) : ψ (y + x) = ψ y := by
   have hfix := congrFun (hψ (Pauli.ofX x) (CSSCode.ofX_mem_toStabCode hx)) y
@@ -1355,7 +1368,7 @@ theorem transversalCNOTRev_mulVec_tensorBlock_steaneZeroState [DecidableEq ι] {
     sub_zero]
   by_cases ha : (fun i => t (true, i)) ∈ C.C_X
   · simp only [ha, ↓reduceIte, mul_one]
-    exact cssCode_codeSpace_shift hψ (fun i => t (false, i)) ha
+    exact apply_add_of_mem_codeSpace hψ (fun i => t (false, i)) ha
   · simp [ha]
 
 /-- The unnormalized `X`-basis eigenstate `|m_X⟩ = ∑_y (-1)^{m · y} |y⟩`. -/
@@ -1645,19 +1658,6 @@ section JointMeasProj
 
 variable {α β : Type*} [Fintype α] [DecidableEq α]
 
-private theorem commute_measProj_of_commute {P Q : Pauli α} (h : Commute P Q) (a b : F2) :
-    Commute (Pauli.measProj P a) (Pauli.measProj Q b) := by
-  have hPQ : Commute (Pauli.signed a P) (Pauli.signed b Q) := by
-    rw [Pauli.commute_iff, Pauli.toSymp_signed, Pauli.toSymp_signed]
-    exact Pauli.commute_iff.1 h
-  have hM : Pauli.toMatrix (Pauli.signed a P) * Pauli.toMatrix (Pauli.signed b Q) =
-      Pauli.toMatrix (Pauli.signed b Q) * Pauli.toMatrix (Pauli.signed a P) :=
-    (GenPauli.toMatrix_commute Pauli.phaseChar hPQ).eq
-  change Pauli.measProj P a * Pauli.measProj Q b = Pauli.measProj Q b * Pauli.measProj P a
-  simp only [Pauli.measProj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
-    Matrix.mul_one, Matrix.one_mul, smul_add, hM]
-  abel
-
 private theorem commute_measProj_toMatrix {P Q : Pauli α} (h : Commute P Q) (b : F2) :
     Commute (Pauli.measProj P b) (Pauli.toMatrix Q) := by
   have hPQ : Commute (Pauli.signed b P) Q := by
@@ -1670,22 +1670,6 @@ private theorem commute_measProj_toMatrix {P Q : Pauli α} (h : Commute P Q) (b 
   simp only [Pauli.measProj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
     Matrix.mul_one, Matrix.one_mul, hM]
 
-private theorem toMatrix_signed_eq_smul (b : F2) (P : Pauli α) :
-    Pauli.toMatrix (Pauli.signed b P) = ((-1 : ℂ) ^ b.val) • Pauli.toMatrix P := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simp
-  · simp [Pauli.toMatrix_neg, show (1 : F2).val = 1 from rfl]
-
-private theorem measProj_mul_toMatrix_self {P : Pauli α} (hP : P.IsHermitian) (b : F2) :
-    Pauli.measProj P b * Pauli.toMatrix P = ((-1 : ℂ) ^ b.val) • Pauli.measProj P b := by
-  have hsq : Pauli.toMatrix P * Pauli.toMatrix P = 1 := Pauli.toMatrix_mul_self_of_isHermitian hP
-  have hsign : (-1 : ℂ) ^ b.val * (-1 : ℂ) ^ b.val = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  have hcoef : (-1 : ℂ) ^ b.val * ((-1 : ℂ) ^ b.val * (1 / 2)) = 1 / 2 := by
-    rw [← mul_assoc, hsign, one_mul]
-  simp only [Pauli.measProj, toMatrix_signed_eq_smul, Matrix.smul_mul, Matrix.add_mul,
-    Matrix.one_mul, hsq, smul_add, smul_smul, mul_comm (1 / 2 : ℂ), hcoef, add_comm]
-
 private theorem setPairwise_commute_fun {M : Type*} [Mul M] {γ : Type*} {f : γ → M}
     (hc : ∀ i j, Commute (f i) (f j)) (s : Set γ) :
     s.Pairwise (Function.onFun Commute f) :=
@@ -1696,7 +1680,7 @@ private theorem setPairwise_commute_fun {M : Type*} [Mul M] {γ : Type*} {f : γ
 noncomputable def jointMeasProj [Fintype β] (G : β → Pauli α)
     (hcomm : ∀ i j, Commute (G i) (G j)) (b : β → F2) : Matrix (α → F2) (α → F2) ℂ :=
   Finset.univ.noncommProd (fun j => Pauli.measProj (G j) (b j))
-    (setPairwise_commute_fun (fun i j => commute_measProj_of_commute (hcomm i j) (b i) (b j)) _)
+    (setPairwise_commute_fun (fun i j => Pauli.commute_measProj (hcomm i j) (b i) (b j)) _)
 
 private theorem commute_jointMeasProj_toMatrix [Fintype β] (G : β → Pauli α)
     (hcomm : ∀ i j, Commute (G i) (G j)) (b : β → F2) {Q : Pauli α}
@@ -1718,14 +1702,14 @@ private theorem jointMeasProj_mul_toMatrix_gen [Fintype β] (G : β → Pauli α
   have hcomm_erase : Commute ((Finset.univ.erase j).noncommProd
       (fun k => Pauli.measProj (G k) (b k))
       ((setPairwise_commute_fun
-        (fun i k => commute_measProj_of_commute (hcomm i k) (b i) (b k)) _).mono
+        (fun i k => Pauli.commute_measProj (hcomm i k) (b i) (b k)) _).mono
         (Finset.erase_subset j Finset.univ))) (Pauli.toMatrix (G j)) := by
     refine Finset.noncommProd_induction _ _ _ (fun M => Commute M (Pauli.toMatrix (G j)))
       (fun _ _ hA hB => Commute.mul_left hA hB) (Commute.one_left _) ?_
     intro k _
     exact commute_measProj_toMatrix (hcomm k j) (b k)
   rw [Matrix.mul_assoc, hcomm_erase.eq, ← Matrix.mul_assoc,
-    measProj_mul_toMatrix_self (hH j) (b j), Matrix.smul_mul]
+    Pauli.measProj_mul_toMatrix_self (hH j) (b j), Matrix.smul_mul]
 
 private theorem jointMeasProj_mul_toMatrix_prod [Fintype β] (G : β → Pauli α)
     (hH : ∀ j, (G j).IsHermitian) (hcomm : ∀ i j, Commute (G i) (G j)) (b : β → F2)
@@ -2658,19 +2642,6 @@ theorem Z_zero_mul_Z_mem_catStab {w : ℕ} (i : Fin w) :
   · rw [← catGen_of_ne_zero hi]
     exact Subgroup.subset_closure ⟨i, rfl⟩
 
-private theorem pauli_toMatrix_mulVec {α : Type*} [Fintype α] [DecidableEq α]
-    (P : Pauli α) (ψ : (α → F2) → ℂ) (t : α → F2) :
-    (Pauli.toMatrix P *ᵥ ψ) t =
-      Complex.I ^ P.phase.val * (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
-  have hxx : P.x + P.x = 0 := funext fun i => F2.add_self (P.x i)
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [Pauli.toMatrix_apply, add_assoc, hxx, add_zero, ite_eq_left rfl]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply]
-    have hne : t ≠ s + P.x := fun h => hs (by rw [h, add_assoc, hxx, add_zero])
-    simp [hne]
-  · intro habs; exact absurd (Finset.mem_univ _) habs
-
 /-- The `w`-qubit cat state `|cat_w⟩ = (|0…0⟩ + |1…1⟩) / √2`
 (Gottesman, Section 11.1, eq. (11.1), p. 180). -/
 noncomputable def catState (w : ℕ) : (Fin w → F2) → ℂ :=
@@ -2684,7 +2655,7 @@ theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace 
   unfold catGen
   split_ifs with hi
   · ext s
-    rw [pauli_toMatrix_mulVec]
+    rw [Pauli.toMatrix_mulVec_apply]
     simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, ZMod.val_zero, pow_zero,
       zero_dotProduct, one_mul, catState]
     have h0 : s + (fun _ : Fin w => (1 : F2)) = 0 ↔ s = fun _ => 1 := by
@@ -2702,7 +2673,7 @@ theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace 
     simp only [h0, h1, add_comm]
   · rw [Z_mul_Z_eq_ofZ]
     ext s
-    rw [pauli_toMatrix_mulVec]
+    rw [Pauli.toMatrix_mulVec_apply]
     simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero,
       one_mul, add_zero, add_dotProduct, single_dotProduct, one_mul]
     by_cases hs0 : s = 0
@@ -2741,7 +2712,7 @@ theorem eq_smul_catState_of_mem_codeSpace {w : ℕ} (hw : 0 < w)
   have hconst : ∀ s : Fin w → F2, (∃ i : Fin w, s i ≠ s ⟨0, hw⟩) → φ s = 0 := by
     rintro s ⟨i, hi⟩
     have hfix := congrFun (hφ _ (Z_zero_mul_Z_mem_catStab i)) s
-    rw [Z_mul_Z_eq_ofZ, pauli_toMatrix_mulVec] at hfix
+    rw [Z_mul_Z_eq_ofZ, Pauli.toMatrix_mulVec_apply] at hfix
     simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero,
       one_mul, add_zero, add_dotProduct, single_dotProduct] at hfix
     have hsum : s ⟨0, hw⟩ + s i = 1 := by
@@ -2755,7 +2726,7 @@ theorem eq_smul_catState_of_mem_codeSpace {w : ℕ} (hw : 0 < w)
     exact (mul_eq_zero.1 h2).resolve_left (by norm_num)
   have h1eq0 : φ (fun _ => 1) = φ 0 := by
     have hfix := congrFun (hφ _ (ofX_all_mem_catStab w)) 0
-    rw [pauli_toMatrix_mulVec] at hfix
+    rw [Pauli.toMatrix_mulVec_apply] at hfix
     simpa using hfix
   ext s
   by_cases hs0 : s = 0
@@ -2786,7 +2757,7 @@ def catStateH (w : ℕ) : (Fin w → F2) → ℂ :=
 theorem toMatrix_ofZ_all_mulVec_catStateH (w : ℕ) :
     Pauli.toMatrix (Pauli.ofZ (fun _ : Fin w => 1)) *ᵥ catStateH w = catStateH w := by
   ext s
-  rw [pauli_toMatrix_mulVec]
+  rw [Pauli.toMatrix_mulVec_apply]
   simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero, one_mul,
     add_zero, dotProduct, catStateH]
   by_cases h : ∑ j : Fin w, s j = 0
@@ -2801,7 +2772,7 @@ theorem toMatrix_X_mul_X_mulVec_catStateH {w : ℕ} (i j : Fin w) :
     ext k <;> simp [GenPauli.X_def]
   rw [hmul]
   ext s
-  rw [pauli_toMatrix_mulVec]
+  rw [Pauli.toMatrix_mulVec_apply]
   simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, ZMod.val_zero, pow_zero,
     zero_dotProduct, one_mul, catStateH, Pi.add_apply]
   have hsum : ∑ k : Fin w,
@@ -2965,7 +2936,7 @@ theorem toMatrix_tensor_mulVec_tensorSum (P : Pauli ι) (Q : Pauli (Fin w))
     Pauli.toMatrix (GenPauli.tensor (P, Q)) *ᵥ tensorSum ψ φ =
       tensorSum (Pauli.toMatrix P *ᵥ ψ) (Pauli.toMatrix Q *ᵥ φ) := by
   ext s
-  simp only [tensorSum, pauli_toMatrix_mulVec]
+  simp only [tensorSum, Pauli.toMatrix_mulVec_apply]
   have hinl : (s + (GenPauli.tensor (P, Q)).x) ∘ Sum.inl = (s ∘ Sum.inl) + P.x := rfl
   have hinr : (s + (GenPauli.tensor (P, Q)).x) ∘ Sum.inr = (s ∘ Sum.inr) + Q.x := rfl
   have hdot : (GenPauli.tensor (P, Q)).z ⬝ᵥ (s + (GenPauli.tensor (P, Q)).x) =

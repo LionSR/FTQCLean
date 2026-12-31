@@ -84,7 +84,7 @@ theorem cross_move (hK : HasPatches CA CB K τ) (σ : Bool × Bool) (g : G)
     (hR : E.R = Function.update D.R σ.2 (D.R σ.2 + plc σ g (y + D.rl σ g))) :
     D.cross τ + E.cross τ ∈ K := by
   have heq : x + D.cl σ g = y + D.rl σ g := by
-    apply eq_of_add_eq_zero_F2
+    apply F2.vec_add_eq_zero_iff.1
     calc
       _ = x + y + D.own σ g := by unfold own; abel
       _ = 0 := by rw [he, F2.vec_add_self]

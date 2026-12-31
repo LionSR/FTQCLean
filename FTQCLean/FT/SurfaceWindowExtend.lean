@@ -63,19 +63,19 @@ private theorem improve
     · exact hu (F2.mem_support.mpr (by rwa [← e]))
     exact hg (F2.mem_support.mpr e)
   obtain ⟨C, sub, conn, iso, vc⟩ := component P.adjGraph hit
-  have hgf : hammingNorm g ≤ hammingNorm (paste C f g) := by
+  have hgf : hammingNorm g ≤ hammingNorm (Finset.piecewise C f g) := by
     apply opt.2
     funext j
     exact (exchange iso hf hg (congrFun opt.1.symm j)).trans (congrFun opt.1 j)
-  have hug : hammingNorm u ≤ hammingNorm (paste C g u) := by
+  have hug : hammingNorm u ≤ hammingNorm (Finset.piecewise C g u) := by
     refine best.2 _ ?_ ?_
     · intro x hx
-      by_cases h : x ∈ C <;> simp [paste, h, agr x hx]
+      by_cases h : x ∈ C <;> simp [Finset.piecewise, h, agr x hx]
     intro j hj
     exact (exchange iso hg hu ((congrFun opt.1 j).trans (best.1 j hj).symm)).trans (best.1 j hj)
   have small : C.card < b :=
     lt_of_not_ge fun large => sparse ⟨C, large, conn, third sub hgf hug⟩
-  have same : P.H *ᵥ paste C u g = P.H *ᵥ f := by
+  have same : P.H *ᵥ Finset.piecewise C u g = P.H *ᵥ f := by
     refine Eq.trans ?_ opt.1
     funext j
     by_cases hj : B.row j < i + b + 1
@@ -87,10 +87,10 @@ private theorem improve
     have := B.diameter conn vc hx
     omega
   have cheap := (replace_le C u g).mpr ((compare C u g).mp hug)
-  refine ⟨paste C u g, ⟨same, fun a ha => cheap.trans (opt.2 a ha)⟩, ?_, ?_⟩
-  · simp [paste, vc]
+  refine ⟨Finset.piecewise C u g, ⟨same, fun a ha => cheap.trans (opt.2 a ha)⟩, ?_, ?_⟩
+  · simp [Finset.piecewise, vc]
   intro x e
-  simp [paste, e]
+  simp [Finset.piecewise, e]
 
 theorem commit (sparse : ¬ Dense P b f)
     (best : B.Best i (i + b + 1) (P.H *ᵥ f) u)

@@ -35,9 +35,7 @@ variable {I G : Type} [Fintype I] [DecidableEq I]
 
 variable (p : ℕ) [NeZero p]
 
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
-
-abbrev Op (I : Type) (p : ℕ) := Matrix (Word I p) (Word I p) ℂ
+abbrev Op (I : Type) (p : ℕ) := Matrix (DitWord I p) (DitWord I p) ℂ
 
 abbrev DitGate (I : Type) (p : ℕ) [Fintype I] [DecidableEq I] [NeZero p] :=
   Gate (fun _ : I => ZMod p)
@@ -50,7 +48,7 @@ noncomputable def inputOp (s : I) (a : ZMod p → ℂ) : Op I p :=
 /-- Literal amplitudes obtained by initializing the selected blank
 dit while retaining every other input coordinate. -/
 theorem initializedColumn (U : Op I p) (s : I) (a : ZMod p → ℂ)
-    (y x : Word I p) (hx : x s = 0) :
+    (y x : DitWord I p) (hx : x s = 0) :
     (U * inputOp p s a) y x = ∑ b, U y (Function.update x s b) * a b := by
   classical
   let B : Matrix (ZMod p) (ZMod p) ℂ := Matrix.of fun i j => if j = 0 then a i else 0
@@ -166,7 +164,7 @@ noncomputable def copyFirstTouch (visits : List (J × I)) (v : J × I) (hv : v �
 fresh resident wire and zero on all other copy wires. The source is
 arbitrary, so the equality also applies under a reference lift. -/
 noncomputable def initializedCopyColumns (visits : List (J × I)) (v : J × I)
-    (a : ZMod p → ℂ) : Matrix (Word I p × (J → Word I p)) (Word I p) ℂ :=
+    (a : ZMod p → ℂ) : Matrix (DitWord I p × (J → DitWord I p)) (DitWord I p) ℂ :=
   let U : Op (Site I J) p := eval (addressedExtraction visits) * inputOp p (some v.1, v.2) a
   Matrix.of fun y x => U (wordBasis.symm y) (wordBasis.symm (x, 0))
 
@@ -244,7 +242,6 @@ section
 
 open ElementaryReplacement (coordinates)
 open PreparedFactory
-open FactoryProbes (Word)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
@@ -265,8 +262,8 @@ noncomputable def swapScratchInitialization (i : I) (a : ZMod p → ℂ) :
 /-- Insert the dirty scratch at the blank attachment inside the
 actual swap stage, followed by the literal ideal swap and report.
 The operator identity proves equality of the whole recorded branch. -/
-theorem swapScratchInitialization_eq (C D : Set (Word I p)) (i : I)
-    (a : ZMod p → ℂ) (report : Word I p) :
+theorem swapScratchInitialization_eq (C D : Set (DitWord I p)) (i : I)
+    (a : ZMod p → ℂ) (report : DitWord I p) :
     FinalFactoryFault.swapBranchWithProgram (R := R) p C D
       (eval (ElementarySwap.addressedSteps p (coordinates I)) * inputOp p (i, none) a) report =
     FinalFactoryFault.branch p C D (.swap (swapScratchInitialization p i a)) report := by
@@ -308,7 +305,7 @@ namespace FTQCLean.AharonovBenOr.FactoryClockedIdle
 open AddressedIdle (clock Slot)
 open AddressedFaultSupport (eval)
 open FactoryInitialization (copyGate copyGate_touches)
-open RepeatedExtraction (Basis Site Word wordBasis faultColumns addressedExtraction)
+open RepeatedExtraction (Basis Site wordBasis faultColumns addressedExtraction)
 open PreparedFactory (PreliminaryCopyCut)
 open ElementaryReplacement (coordinates)
 
@@ -349,7 +346,7 @@ theorem copySlot_touched {visits : List (J × I)} (hvisits : ∀ v, v ∈ visits
 every raw wire initially blank. The output retains all raw lanes. -/
 noncomputable def copyIdleColumns {visits : List (J × I)} (j : CopySlot p visits)
     (E : Matrix (Basis I J p) (Basis I J p) ℂ) :
-    Matrix (Word I p × (J → Word I p)) (Word I p) ℂ :=
+    Matrix (DitWord I p × (J → DitWord I p)) (DitWord I p) ℂ :=
   Matrix.of fun y x => j.run E (wordBasis.symm y) (wordBasis.symm (x, 0))
 
 /-- The whole physical position, including its dirty output in the copy
@@ -423,9 +420,9 @@ abbrev SwapSlot (I : Type) [Fintype I] [DecidableEq I] :=
 reported flag and the discarded-choice block remain in the branch. -/
 theorem swapIdle_withReference {R : Type} [Fintype R] [DecidableEq R]
     (j : SwapSlot p I) (K : Matrix (ZMod p) (ZMod p) ℂ)
-    (C D : Set (Word I p)) :
+    (C D : Set (DitWord I p)) :
     let E := ManyBody.placeAt (X := fun _ : ElementarySwap.Site I => ZMod p) j.wire K
-    ∃ r : FinalFactoryFault.SwapCut (I := I) p, ∀ (f : Word I p),
+    ∃ r : FinalFactoryFault.SwapCut (I := I) p, ∀ (f : DitWord I p),
       FinalFactoryFault.swapBranchWithProgram (R := R) p C D (j.run E) f =
       FinalFactoryFault.branch p C D (.swap r) f := by
   let E := ManyBody.placeAt (X := fun _ : ElementarySwap.Site I => ZMod p) j.wire K
@@ -450,13 +447,12 @@ namespace FTQCLean.AharonovBenOr.FactoryClockedIdle
 
 open PreparedFactory
 open PairedReplacement (Spectator splitFlags)
-open RepeatedExtraction (Word)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Held" => Spectator (TailReference R I p) I p
 
 local instance : Fintype (PreBank I p) := inferInstance

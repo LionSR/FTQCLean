@@ -97,26 +97,6 @@ end Matrix
 
 /-! ### Helper lemmas for `F2` and Hamming weights -/
 
-private theorem hammingNorm_prod_ite_left {α β γ : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] [Zero γ] [DecidableEq γ] (a₀ : α) (g : β → γ) :
-    hammingNorm (fun p : α × β => if a₀ = p.1 then g p.2 else 0) = hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single a₀]
-  · simp
-  · intro a _ ha
-    simp [Ne.symm ha]
-  · intro h; exact absurd (Finset.mem_univ a₀) h
-
-private theorem hammingNorm_prod_ite_right {α β γ : Type*} [Fintype α] [Fintype β]
-    [DecidableEq β] [Zero γ] [DecidableEq γ] (b₀ : β) (f : α → γ) :
-    hammingNorm (fun p : α × β => if b₀ = p.2 then f p.1 else 0) = hammingNorm f := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type_right]
-  rw [Finset.sum_eq_single b₀]
-  · simp
-  · intro b _ hb
-    simp [Ne.symm hb]
-  · intro h; exact absurd (Finset.mem_univ b₀) h
-
 /-! ### Hypergraph product check matrices and CSS orthogonality -/
 
 /-- The `X`-check matrix `[ H₁ ⊗ I_{n₂} | I_{r₁} ⊗ H₂ᵀ ]` of the hypergraph product of `H₁` and
@@ -393,7 +373,7 @@ theorem hammingNorm_row_hgpHX {r₁ n₁ r₂ n₂ : Type*}
     cases q with
     | inl p => obtain ⟨j₁, j₂'⟩ := p; simp [Matrix.row]
     | inr p => obtain ⟨i₁', i₂⟩ := p; simp [Matrix.row, Matrix.col]
-  rw [hrow, hammingNorm_sum_elim, hammingNorm_prod_ite_right j₂ (H₁.row i₁),
+  rw [hrow, F2.hammingNorm_sumElim, hammingNorm_prod_ite_right j₂ (H₁.row i₁),
     hammingNorm_prod_ite_left i₁ (H₂.col j₂)]
 
 /-- Exact Hamming weight of each left-block column of `hgpHX H₁ H₂`. -/
@@ -719,7 +699,7 @@ theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
   set B : Matrix r₁ r₂ F2 := Matrix.of fun i₁ i₂ => v (Sum.inr (i₁, i₂))
   have hAB : A * H₂ᵀ = H₁ᵀ * B := (hgpHZ_mulVec_eq_zero_iff H₁ H₂ v).1 hv
   have hv' : v = hgpBlockWord A B := by funext q; cases q <;> rfl
-  rw [hv', hgpBlockWord, hammingNorm_sum_elim] at hw
+  rw [hv', hgpBlockWord, F2.hammingNorm_sumElim] at hw
   rw [hv']
   by_contra hn
   rcases (hgpBlockWord_notMem_iff hAB).mp hn with ⟨x, hx, he⟩ | ⟨y, hy, he⟩
@@ -834,7 +814,7 @@ theorem CSSCode.xDistance_hgp_le_right {r₁ n₁ r₂ n₂ : Type*}
     · subst heq; simp
     · simp [heq, Ne.symm heq]
   have hv_wt : hammingNorm v = hammingNorm c₂ := by
-    simp only [v, hammingNorm_sum_elim, hammingNorm_prod_ite_left, hammingNorm_zero, add_zero]
+    simp only [v, F2.hammingNorm_sumElim, hammingNorm_prod_ite_left, hammingNorm_zero, add_zero]
   rw [hdist, ← hv_wt]
   exact CSSCode.xDistance_le hv_ker hv_not
 
@@ -907,6 +887,17 @@ theorem openRepCheck_mulVec_apply (m : ℕ) (x : Fin (m + 1) → F2) (i : Fin m)
     Finset.sum_pair hne]
   simp
 
+/-- The entries of the open repetition check. -/
+theorem openRepCheck_apply (m : ℕ) (i : Fin m) (j : Fin (m + 1)) :
+    openRepCheck m i j = if j.val = i.val ∨ j.val = i.val + 1 then 1 else 0 := rfl
+
+/-- The row sums of the open repetition check: every check has two bits. -/
+theorem sum_openRepCheck_row (m : ℕ) (i : Fin m) : ∑ j, openRepCheck m i j = 0 := by
+  have h := openRepCheck_mulVec_apply m (fun _ => 1) i
+  simp only [Matrix.mulVec, dotProduct, mul_one] at h
+  rw [h]
+  rfl
+
 /-- The kernel of `openRepCheck m` is the 1-dimensional repetition code spanned by the all-ones
 vector. -/
 theorem ofCheck_openRepCheck_eq_span (m : ℕ) :
@@ -939,6 +930,12 @@ theorem finrank_ofCheck_openRepCheck (m : ℕ) :
   have hne : (fun _ : Fin (m + 1) => (1 : F2)) ≠ 0 := fun h =>
     one_ne_zero (congrFun h 0)
   exact finrank_span_singleton hne
+
+/-- The open repetition code is not the zero code. -/
+theorem ofCheck_openRepCheck_ne_bot (m : ℕ) : LinearCode.ofCheck (openRepCheck m) ≠ ⊥ := fun h => by
+  have hf := finrank_ofCheck_openRepCheck m
+  rw [h, finrank_bot] at hf
+  exact zero_ne_one hf
 
 /-- The open repetition code has minimum distance `m + 1`. -/
 theorem minDist_ofCheck_openRepCheck (m : ℕ) :
@@ -1053,6 +1050,13 @@ theorem colWeightLe_openRepCheck (m : ℕ) : (openRepCheck m).ColWeightLe 2 := b
 `CSSCode.hgp (openRepCheck m) (openRepCheck m)` on `(m + 1)^2 + m^2` qubits. -/
 def surfaceCode (m : ℕ) : CSSCode ((Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) :=
   CSSCode.hgp (openRepCheck m) (openRepCheck m)
+
+/-- Membership in the dual of the `Z` checks of the patch, through the face syndromes. -/
+theorem mem_surfaceCode_C_Z_dual_iff {m : ℕ}
+    (v : (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m) → F2) :
+    v ∈ (surfaceCode m).C_Z.dual ↔ hgpHZ (openRepCheck m) (openRepCheck m) *ᵥ v = 0 := by
+  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck]
 
 /-- The unrotated surface code `surfaceCode m` has `(m + 1)^2 + m^2` physical qubits. -/
 theorem card_qubits_surfaceCode (m : ℕ) :

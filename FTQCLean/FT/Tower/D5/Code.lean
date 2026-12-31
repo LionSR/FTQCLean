@@ -49,7 +49,7 @@ abbrev H : Matrix (Fin 8) (Fin 17) F2 := tri17.checkMatrix
 def n8 (s : Fin 8 → F2) : ℕ := ∑ i : Fin 8, (s i).val * 2 ^ i.val
 
 /-- The word of a bit mask: qubit `i` is bit `i`. -/
-def vec17 (m : ℕ) : Fin 17 → F2 := fun i => b2f (m.testBit i)
+def vec17 (m : ℕ) : Fin 17 → F2 := fun i => F2.ofBool (m.testBit i)
 
 /-- The coset leaders, indexed by `n8` of the syndrome: for every syndrome, the mask of a word of
 least weight with that syndrome (of weight at most `2` when an error of weight at most `2` has

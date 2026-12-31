@@ -150,18 +150,18 @@ theorem disjoint_roundSlots (C : Finset (Fin T × Slot L)) (t : Fin T) :
 
 /-- **The sign monomial of `C`** on a letter: the product of its signs at the slots of `C`. -/
 noncomputable def monoChar (C : Finset (Fin T × Slot L)) (a : Letter L T) : ℂ :=
-  ∏ s ∈ stepSet L a.2.1 ∩ roundSlots C a.1, SignExpansion.sgn (a.2.2 s)
+  ∏ s ∈ stepSet L a.2.1 ∩ roundSlots C a.1, F2.boolSign ℂ (a.2.2 s)
 
 theorem monoChar_mul_self (C : Finset (Fin T × Slot L)) (a : Letter L T) :
     monoChar C a * monoChar C a = 1 := by
   rw [monoChar, ← prod_mul_distrib]
-  exact prod_eq_one fun s _ => SignExpansion.sgn_mul_self _
+  exact prod_eq_one fun s _ => F2.boolSign_mul_self _
 
 theorem monoChar_mem_unitary (C : Finset (Fin T × Slot L)) (a : Letter L T) :
     monoChar C a • (1 : Matrix Unit Unit ℂ) ∈ unitary (Matrix Unit Unit ℂ) := by
   have hr : star (monoChar C a) = monoChar C a := by
     rw [monoChar, star_prod]
-    exact prod_congr rfl fun s _ => by cases a.2.2 s <;> simp [SignExpansion.sgn]
+    exact prod_congr rfl fun s _ => by cases a.2.2 s <;> simp [F2.boolSign]
   refine Unitary.mem_iff.2 ⟨?_, ?_⟩ <;>
   · rw [star_smul, star_one, hr, smul_mul_smul, monoChar_mul_self, one_mul, one_smul]
 
@@ -180,7 +180,7 @@ theorem monoDressing_mem (C : Finset (Fin T × Slot L)) (t : Fin T) (k : ℕ) :
         (1 : Matrix Unit Unit ℂ) u u'
     by_cases h : b = b'
     · subst h
-      have hp : ∏ s ∈ stepSet L k ∩ roundSlots C t, SignExpansion.sgn (patBits k b s) =
+      have hp : ∏ s ∈ stepSet L k ∩ roundSlots C t, F2.boolSign ℂ (patBits k b s) =
           ∏ s ∈ stepSet L k ∩ roundSlots C t, (zsign s b : ℂ) := by
         refine prod_congr rfl fun s hs => ?_
         have hs' : stepOf s = k := (mem_filter.1 (mem_inter.1 hs).1).2

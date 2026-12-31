@@ -175,7 +175,7 @@ theorem exists_factory_word_ancilla (S : StabCode Q) (D : List (RGate Q)) :
             ∀ a a' : Fin 2 × Q → Bool,
               ∑ s, (((CDist.wordConsumer W.get).distilled (Fac.depth r)).tower k).physVal
                   sigmaT E a a' s =
-                (∑ x, (w x : ℂ) * sg (bf (sgnI (e x) a a'))) *
+                (∑ x, (w x : ℂ) * F2.sign ℂ (F2.ofBool (sgnI (e x) a a'))) *
                   (star (c • vecState (wordMat D * S.projector)) ⬝ᵥ
                     pmat (toF a) (toF a') *ᵥ (c • vecState (wordMat D * S.projector))) := by
   obtain ⟨W, c, hc, hl, h⟩ := exists_word_ancilla S D

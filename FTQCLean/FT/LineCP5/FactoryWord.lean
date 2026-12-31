@@ -27,7 +27,7 @@ Sections 13.2 and 13.4.
 -/
 
 open Finset Matrix
-open CSSTower (Op Fault kprod qrec bf)
+open CSSTower (Op Fault kprod qrec)
 open BS5Compile (CTGate progG progM grec word rkL)
 
 set_option synthInstance.maxSize 1024
@@ -65,7 +65,7 @@ def gcorr : CTGate ι → (ι → F2) × (ι → F2) → (Fin 3 → Bool) → (F
     xor (rr j) (if j = 1 then f 0 else if j = 3 then f 1 else if j = 5 then f 2 else false)
   | .ph _, _, f, rr => fun j => xor (rr j) (decide (j = 1) && f 0)
   | .tg q, F, f, rr => fun j =>
-    xor (rr j) (decide (j = 3) && xor (f 0) (!decide (bf (rr 1) + F.1 q = 0) && f 1))
+    xor (rr j) (decide (j = 3) && xor (f 0) (!decide (F2.ofBool (rr 1) + F.1 q = 0) && f 1))
   | .cx _ _ _, _, _, rr => rr
 
 variable (g : Fin k → CTGate ι)
@@ -324,14 +324,8 @@ theorem wf_wordF : (wordF g).WF where
 /-! ### The law of the word on framed magic states -/
 
 section Framed
-
-open CSSTower (sg)
 open BS5Compile (magY dlt fr is2 sD teD kV hatW)
 open MagicRealize (magA pst)
-
-/-- The bit of an exclusive or is the sum of the bits. -/
-theorem bf_xor (a b : Bool) : bf (xor a b) = bf a + bf b := by
-  cases a <;> cases b <;> decide
 
 /-- The phase of a frame bit on `|Y⟩` measured in the `Z` basis: `-i` for the frame bit `1`. -/
 noncomputable def cY (b : Bool) : ℂ := if b then -Complex.I else 1
@@ -343,46 +337,48 @@ theorem norm_cY (b : Bool) : ‖cY b‖ = 1 := by
 /-- **The `Z`-basis gadget on `Z^b |Y⟩`**: on a register in the frame `(x, z)`, the outcome `m`
 acts as the outcome `m ⊕ b` of the gadget on `|Y⟩`, up to the phase `cY b`. -/
 theorem sZF_fr (q : ι) (m b : Bool) (x z : ι → F2) (φ : (ι → F2) → ℂ) :
-    Qubit.onSite q (Matrix.diagonal fun d => magZ false b (bf m + d)) *ᵥ fr x z φ =
-      (cY b * magY (bf (xor m b) + x q)) • fr x (z + Pi.single q (bf (xor m b) + x q))
+    Qubit.onSite q (Matrix.diagonal fun d => magZ false b (F2.ofBool m + d)) *ᵥ fr x z φ =
+      (cY b * magY (F2.ofBool (xor m b) + x q)) • fr x (z + Pi.single q (F2.ofBool (xor m b) + x q))
         (Qubit.onSite q (Matrix.diagonal sD) *ᵥ φ) := by
   refine BS5Compile.diag_fr q _ _ _ _ x z (fun d => ?_) φ
   generalize x q = c
-  rcases DistillCircuit.F2_cases d with rfl | rfl <;>
-    rcases DistillCircuit.F2_cases c with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     cases m <;> cases b <;>
     simp [magZ, magY, sD, cY, show (1 : F2) + 1 = 0 from rfl] <;> ring_nf <;>
     simp [Complex.I_sq]
 
 /-- The kernel of the `X`-type gadget on `Z^b |Y⟩` at the outcome `m` is that on `|Y⟩` at the
 outcome `m ⊕ b`. -/
-theorem kV_magZ (m b : Bool) : kV (magZ false b) (bf m) = kV magY (bf (xor m b)) := by
+theorem kV_magZ (m b : Bool) : kV (magZ false b) (F2.ofBool m) = kV magY (F2.ofBool (xor m b)) := by
   ext d a
   cases m <;> cases b <;> simp [kV, magZ]
 
 /-- The coefficient of the `X`-basis gadget on `Z^b |Y⟩` at the outcome `m` is that on `|Y⟩` at
 the outcome `m ⊕ b`. -/
-theorem hatW_magZ (m b : Bool) : hatW (magZ false b) (bf m) = hatW magY (bf (xor m b)) := by
+theorem hatW_magZ (m b : Bool) : hatW (magZ false b) (F2.ofBool m) =
+  hatW magY (F2.ofBool (xor m b)) := by
   cases m <;> cases b <;> simp [hatW, magZ]
 
 /-- **The injection of `Z^b |A⟩`**: on a register in the frame `(x, z)`, the outcome `m` acts as
 the injection of `|A⟩` with the same outcome, the frame gaining `Z^b` on the qubit `q`. -/
 theorem tZF_fr (q : ι) (m b : Bool) (x z : ι → F2) (φ : (ι → F2) → ℂ) :
-    Qubit.onSite q (Matrix.diagonal fun d => magZ true b (bf m + d)) *ᵥ fr x z φ =
-      (sg (bf b * (bf m + x q)) * magA (bf m + x q)) • fr x (z + Pi.single q (bf b))
-        (Qubit.onSite q (Matrix.diagonal (teD (bf m + x q))) *ᵥ φ) := by
+    Qubit.onSite q (Matrix.diagonal fun d => magZ true b (F2.ofBool m + d)) *ᵥ fr x z φ =
+      (F2.sign ℂ (F2.ofBool b * (F2.ofBool m + x q)) * magA (F2.ofBool m + x q)) • fr x (z +
+        Pi.single q (F2.ofBool b))
+        (Qubit.onSite q (Matrix.diagonal (teD (F2.ofBool m + x q))) *ᵥ φ) := by
   refine BS5Compile.diag_fr q _ _ _ _ x z (fun d => ?_) φ
   have hs : BS5Compile.om * (starRingEnd ℂ) BS5Compile.om = 1 := BS5Compile.om_mul_star
   generalize x q = c
-  rcases DistillCircuit.F2_cases d with rfl | rfl <;>
-    rcases DistillCircuit.F2_cases c with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     cases m <;> cases b <;>
     simp [magZ, BS5Compile.magA_eq, teD, show (1 : F2) + 1 = 0 from rfl] <;>
     linear_combination (-is2) * hs
 
 /-- The framed magic states are unit vectors. -/
 theorem sum_norm_magZ_sq (kind f : Bool) : ∑ a, ‖magZ kind f a‖ ^ 2 = 1 := by
-  simp only [magZ, norm_mul, BS5Compile.norm_sg, one_mul]
+  simp only [magZ, norm_mul, CSSTower.norm_sg, one_mul]
   cases kind
   · exact BS5Compile.sum_norm_magY_sq
   · exact MagicRealize.sum_norm_magA_sq
@@ -409,7 +405,7 @@ open BS5Compile
 /-- The coefficient of the `X`-basis gadget on `|Y⟩` has norm one. -/
 theorem norm_hatW_magY_sq (y : F2) : ‖hatW magY y‖ ^ 2 = 1 := by
   have h := norm_sXc_sq y 0
-  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, norm_sg, one_pow, mul_one] at h
+  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, CSSTower.norm_sg, one_pow, mul_one] at h
   linarith
 
 /-- **The Hadamard gadget with framed `|Y⟩` ancillas**, the bases chosen on the corrected
@@ -434,7 +430,7 @@ theorem gate_hadF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fi
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Qubit.onSite_mul, Qubit.onSite_mul,
     svs_fr, pst_smul, smul_smul]
   refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-  · simp only [norm_mul, mul_pow, norm_neg, norm_sg, norm_bz_sq, norm_magY_sq, norm_cV_sq,
+  · simp only [norm_mul, mul_pow, norm_neg, CSSTower.norm_sg, norm_bz_sq, norm_magY_sq, norm_cV_sq,
       norm_cY, Fin.prod_univ_six]
     simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
     cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> norm_num
@@ -482,7 +478,7 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
   obtain ⟨x, z⟩ := F
   have e1 : gcorr (.tg q) (x, z) fa rr 1 = mm 1 := by simp [gcorr, hrr 1 rfl]
   have e3 : gcorr (.tg q) (x, z) fa rr 3 =
-      xor (mm 3) (xor (fa 0) (!decide (bf (mm 1) + x q = 0) && fa 1)) := by
+      xor (mm 3) (xor (fa 0) (!decide (F2.ofBool (mm 1) + x q = 0) && fa 1)) := by
     simp [gcorr, hrr 1 rfl, hrr 3 rfl]
   simp only [GateOut, gfold, kst, CTGate.ops, CTGate.bs, CTGate.gupd, CTGate.mat, CTGate.xb, e1,
     e3]
@@ -490,14 +486,14 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
     k_cnot, k_measZ, k_wait, Matrix.mulVec_smul]
   rw [dgZ_pst, hA, tZF_fr]
   simp only [pst_smul, Matrix.mulVec_smul, smul_smul]
-  by_cases he : bf (mm 1) + x q = 0
+  by_cases he : F2.ofBool (mm 1) + x q = 0
   · simp only [he, decide_true, k_measX, ite_true, add_zero, Bool.not_true, Bool.false_and,
       Bool.xor_false]
     rw [dgX_pst, Function.update_of_ne (by simp), hY, sX_fr, teD_zero]
     simp only [pst_smul, smul_smul]
-    rw [bf_xor, add_comm (bf (mm 3)), Pi.single_add, ← add_assoc]
+    rw [F2.ofBool_xor, add_comm (F2.ofBool (mm 3)), Pi.single_add, ← add_assoc]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-    · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, norm_sg, hatW_magZ,
+    · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, CSSTower.norm_sg, hatW_magZ,
         norm_hatW_magY_sq, norm_is2_sq, one_pow, mul_one, Fin.prod_univ_six]
       simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
       cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> cases mm 5 <;> norm_num
@@ -508,18 +504,19 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
   · simp only [he, decide_false, k_measZ, ite_false, Bool.not_false, Bool.true_and]
     rw [dgZ_pst, Function.update_of_ne (by simp), hY, sZF_fr]
     simp only [pst_smul, smul_smul]
-    have he1 : bf (mm 1) + x q = 1 := by
-      rcases DistillCircuit.F2_cases (bf (mm 1) + x q) with h | h
+    have he1 : F2.ofBool (mm 1) + x q = 1 := by
+      rcases F2.eq_zero_or_eq_one (F2.ofBool (mm 1) + x q) with h | h
       · exact absurd h he
       · exact h
     rw [Matrix.mulVec_mulVec, Qubit.onSite_mul, he1, sD_teD_one, add_assoc z, ← Pi.single_add]
-    have hz : bf (fa 0) + (bf (mm 3 ^^ fa 1) + x q) = bf (mm 3 ^^ (fa 0 ^^ fa 1)) + x q := by
-      simp only [bf_xor]
+    have hz : F2.ofBool (fa 0) + (F2.ofBool (mm 3 ^^ fa 1) + x q) =
+      F2.ofBool (mm 3 ^^ (fa 0 ^^ fa 1)) + x q := by
+      simp only [F2.ofBool_xor]
       ring
     rw [hz]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
     · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, norm_magY_sq, norm_cY,
-        norm_sg, Fin.prod_univ_six]
+        CSSTower.norm_sg, Fin.prod_univ_six]
       simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
       cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> cases mm 5 <;> norm_num
     · intro p hp
@@ -635,29 +632,29 @@ theorem bas_tau_meas (f : Fin k × Fin 3 → Bool) {r r' : Fin k × Fin 6 ⊕ ι
 /-- **The weights of the branches sum to one** over the outcomes, the register outcomes being
 corrected by the frame with the frame bits. -/
 theorem sum_weightsF (f : Fin k × Fin 3 → Bool) (y : ι → F2) :
-    ∑ m : Fin k × Fin 6 ⊕ ι → Bool, (if (fun q => bf (m (.inr q))) + (frF g f m k).1 = y then
+    ∑ m : Fin k × Fin 6 ⊕ ι → Bool, (if (fun q => F2.ofBool (m (.inr q))) + (frF g f m k).1 = y then
       ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (m (.inl p)) else 0) = 1 := by
   rw [MagicRealize.sum_sumArrow]
   have hX : ∀ (u : Fin k × Fin 6 → Bool) (v : ι → Bool),
       frF g f (Sum.elim u v) k = frF g f (Sum.elim u fun _ => false) k :=
     fun u v => frF_congr g f k fun _ _ _ _ => rfl
   have e : ∀ u : Fin k × Fin 6 → Bool, ∑ v : ι → Bool,
-      (if (fun q => bf (Sum.elim u v (.inr q))) + (frF g f (Sum.elim u v) k).1 = y then
+      (if (fun q => F2.ofBool (Sum.elim u v (.inr q))) + (frF g f (Sum.elim u v) k).1 = y then
         ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (Sum.elim u v (.inl p)) else 0) =
       ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (u p) := by
     intro u
     simp only [Sum.elim_inl, Sum.elim_inr, hX]
     set X := (frF g f (Sum.elim u fun _ => false) k).1
-    have h : ∀ v : ι → Bool, (if (fun q => bf (v q)) + X = y then
+    have h : ∀ v : ι → Bool, (if (fun q => F2.ofBool (v q)) + X = y then
         ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (u p) else 0) =
         (∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (u p)) *
-          (if (fun q => bf (v q)) = y + X then 1 else 0) := by
+          (if (fun q => F2.ofBool (v q)) = y + X then 1 else 0) := by
       intro v
-      have hiff : (fun q => bf (v q)) + X = y ↔ (fun q => bf (v q)) = y + X := by
+      have hiff : (fun q => F2.ofBool (v q)) + X = y ↔ (fun q => F2.ofBool (v q)) = y + X := by
         constructor
         · intro h; rw [← h, add_assoc, F2.vec_add_self, add_zero]
         · intro h; rw [h, add_assoc, F2.vec_add_self, add_zero]
-      by_cases hv : (fun q => bf (v q)) = y + X
+      by_cases hv : (fun q => F2.ofBool (v q)) = y + X
       · rw [ite_eq_left (hiff.mpr hv), ite_eq_left hv, mul_one]
       · rw [ite_eq_right fun h => hv (hiff.mp h), ite_eq_right hv, mul_zero]
     rw [Finset.sum_congr rfl fun v _ => h v, ← Finset.mul_sum, sum_bf_eq, mul_one]
@@ -671,18 +668,18 @@ the outcome `0`, zero on the outcome `1`. -/
 theorem kraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (b : Bool)
     (v : (Q → F2) → ℂ) (hv : ∀ σ : Q → F2, σ q ≠ 0 → v σ = 0) :
     kraus false (.prep q) 0 b *ᵥ v = if b then 0 else v := by
-  have hP : Pauli.measProj (Pauli.Z q) (bf b) *ᵥ v = if b then 0 else v := by
+  have hP : Pauli.measProj (Pauli.Z q) (F2.ofBool b) *ᵥ v = if b then 0 else v := by
     funext σ
     rw [measZ_mulVec]
     by_cases h : σ q = 0
     · cases b <;> simp [h]
     · cases b <;> simp [h, hv σ h]
-  simp only [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, pmat_zero_zero',
+  simp only [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, pmat_zero_zero,
     Matrix.one_mul, Bool.false_eq_true, ite_false]
   rw [← Matrix.mulVec_mulVec, hP]
   cases b
   · simp only [Bool.false_eq_true, ite_false]
-    rw [toF_single, bf_false, Pi.single_zero, pmat_zero_zero', Matrix.one_mulVec]
+    rw [toF_single, F2.ofBool_false, Pi.single_zero, pmat_zero_zero, Matrix.one_mulVec]
   · simp
 
 omit [Fintype ι] [DecidableEq ι] in
@@ -836,7 +833,8 @@ theorem term_wordF (f : (wordF g).S → Bool) (x : ι → F2)
         ((wordF g).bas f (qrec (fun _ => false) 0 (wprog g) m)) 0 (wprog g) m *ᵥ
         (wordF g).inVec (fun s => magZ ((wordF g).kind s) (f s))) σ‖ ^ 2 else 0) =
       (if ∀ q, m (.inl q) = false then
-        (if (fun q => bf (m (.inr (.inr q)))) + (frF g (fx g f) (fun l => m (.inr l)) k).1 = x
+        (if (fun q => F2.ofBool (m (.inr (.inr q)))) + (frF g (fx g f) (fun l => m (.inr l)) k).1 =
+          x
           then ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (m (.inr (.inl p))) else 0) else 0) *
         ‖word g ket0 x‖ ^ 2 := by
   have hmeas : ∀ i j, (g i).isMeas j →
@@ -846,9 +844,9 @@ theorem term_wordF (f : (wordF g).S → Bool) (x : ι → F2)
       frF g (fx g f) (fun l => m (.inr l)) k :=
     frF_congr g _ k fun i _ j hj => hmeas i j hj
   have hro : (wordF g).ro f (qrec (fun _ => false) 0 (wprog g) m) =
-      (fun q => bf (m (.inr (.inr q)))) + (frF g (fx g f) (fun l => m (.inr l)) k).1 := by
+      (fun q => F2.ofBool (m (.inr (.inr q)))) + (frF g (fx g f) (fun l => m (.inr l)) k).1 := by
     funext q
-    change bf (qrec (fun _ => false) 0 (wprog g) m (.inr (.inr q))) +
+    change F2.ofBool (qrec (fun _ => false) 0 (wprog g) m (.inr (.inr q))) +
       (BS5Compile.frN g (tau g (fx g f) fun l => qrec (fun _ => false) 0 (wprog g) m (.inr l))
         k).1 q = _
     rw [frN_tau, hF, qrec_wprog_final]
@@ -858,7 +856,8 @@ theorem term_wordF (f : (wordF g).S → Bool) (x : ι → F2)
     (fun _ => rfl) _ hv]
   by_cases h0 : ∀ q, m (.inl q) = false
   · rw [ite_eq_left h0, ite_eq_left h0]
-    by_cases hy : (fun q => bf (m (.inr (.inr q)))) + (frF g (fx g f) (fun l => m (.inr l)) k).1 = x
+    by_cases hy : (fun q => F2.ofBool (m (.inr (.inr q)))) + (frF g (fx g f) (fun l => m (.inr l))
+      k).1 = x
     · rw [ite_eq_left hy, ite_eq_left hy]
       have hb : BS5Compile.bas g (tau g (fx g f) fun l =>
           qrec (fun _ => false) 0 (wprog g) m (.inr l)) =
@@ -873,7 +872,7 @@ theorem term_wordF (f : (wordF g).S → Bool) (x : ι → F2)
       have hs : ∑ σ, ‖(kprod (BS5Compile.bas g (tau g (fx g f) fun l =>
           qrec (fun _ => false) 0 (wprog g) m (.inr l))) 0 (BS5Compile.progG g ++ BS5Compile.progM)
             (fun l => m (.inr l)) *ᵥ pst ket0 (nuInF g (fx g f))) σ‖ ^ 2 =
-          ∑ s : ι ⊕ Fin k × Fin 3 → F2, ‖(if ∀ q, s (.inl q) = bf (m (.inr (.inr q))) then
+          ∑ s : ι ⊕ Fin k × Fin 3 → F2, ‖(if ∀ q, s (.inl q) = F2.ofBool (m (.inr (.inr q))) then
             (C • pst (fr (frF g (fx g f) (fun l => m (.inr l)) k).1
               (frF g (fx g f) (fun l => m (.inr l)) k).2 (wv g k ket0)) ν') s else 0)‖ ^ 2 := by
         rw [hb]
@@ -892,7 +891,7 @@ theorem term_wordF (f : (wordF g).S → Bool) (x : ι → F2)
 theorem sum_term_wordF (f : Fin k × Fin 3 → Bool) (x : ι → F2) :
     ∑ m : (ι ⊕ Fin k × Fin 3) ⊕ (Fin k × Fin 6 ⊕ ι) → Bool,
       (if ∀ q, m (.inl q) = false then
-        (if (fun q => bf (m (.inr (.inr q)))) + (frF g f (fun l => m (.inr l)) k).1 = x
+        (if (fun q => F2.ofBool (m (.inr (.inr q)))) + (frF g f (fun l => m (.inr l)) k).1 = x
           then ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (m (.inr (.inl p))) else 0) else 0) *
         ‖word g ket0 x‖ ^ 2 = ‖word g ket0 x‖ ^ 2 := by
   rw [← Finset.sum_mul, MagicRealize.sum_sumArrow, Finset.sum_eq_single (fun _ => false)]

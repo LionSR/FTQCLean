@@ -204,7 +204,7 @@ theorem sum_sqNorm_mulVec_pauli (A : Matrix (ι → F2) (ι → F2) ℂ) (ψ : (
     rw [PauliFrame.ECCircuit.toMatrix_mulVec_apply]
     simp only [Equiv.coe_addRight, GenPauli.ofSymp_phase,
       GenPauli.ofSymp_x, GenPauli.ofSymp_z, Symp.x_mk, Symp.z_mk, AddChar.map_zero_eq_one, one_mul,
-      add_assoc, f2_add_self, add_zero]
+      add_assoc, ZModModule.add_self, add_zero]
     ring
   have h2 : ∀ mx c, ∑ mz, ‖∑ d, sgn (mz ⬝ᵥ d) * (A c (d + mx) * ψ d)‖ ^ 2 =
       2 ^ Fintype.card ι * ∑ d, ‖A c (d + mx)‖ ^ 2 * ‖ψ d‖ ^ 2 := fun mx c => by

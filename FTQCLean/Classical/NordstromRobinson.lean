@@ -54,11 +54,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The eight patterns on the octad: `0` and `1_{o, i}` for `i ∈ O \ {o}`. -/
 def patterns (O : Finset ι) (o : ι) : Finset (ι → ZMod 2) :=
-  insert 0 ((O.erase o).image fun i => PerfectCode.ind {o, i})
+  insert 0 ((O.erase o).image fun i => F2.indicator {o, i})
 
 omit [Fintype ι] in
-theorem ind_pair_apply_self (o i : ι) : PerfectCode.ind {o, i} o = (1 : ZMod 2) := by
-  simp [PerfectCode.ind]
+theorem ind_pair_apply_self (o i : ι) : F2.indicator {o, i} o = (1 : ZMod 2) := by
+  simp [F2.indicator]
 
 theorem card_patterns {O : Finset ι} {o : ι} (ho : o ∈ O) :
     #(patterns O o) = #O := by
@@ -68,7 +68,7 @@ theorem card_patterns {O : Finset ι} {o : ι} (ho : o ∈ O) :
   · intro i hi j hj hij
     have := congrFun hij i
     have hio : i ≠ o := (mem_erase.1 hi).1
-    simp only [PerfectCode.ind, mem_insert, mem_singleton, or_true, ite_true] at this
+    simp only [F2.indicator, mem_insert, mem_singleton, or_true, ite_true] at this
     by_contra hne
     simp [hio, hne] at this
   · simp only [mem_image, not_exists, not_and]
@@ -85,10 +85,10 @@ theorem pattern_apply_self {O : Finset ι} {o : ι} {p : ι → ZMod 2} (hp : p 
   · obtain ⟨j, hj, rfl⟩ := mem_image.1 hp
     have hjo : j ≠ o := (mem_erase.1 hj).1
     rw [ind_pair_apply_self, sum_eq_single j]
-    · simp [PerfectCode.ind]
+    · simp [F2.indicator]
     · intro i hi hij
       have hio : i ≠ o := (mem_erase.1 hi).1
-      simp [PerfectCode.ind, hio, hij]
+      simp [F2.indicator, hio, hij]
     · intro h
       exact absurd hj h
 
@@ -107,12 +107,12 @@ theorem card_filter_ne_le {O : Finset ι} {o : ι} {p q : ι → ZMod 2} (hp : p
   rcases mem_insert.1 hp with rfl | hp <;> rcases mem_insert.1 hq with rfl | hq
   · simp
   · obtain ⟨j, -, rfl⟩ := mem_image.1 hq
-    exact key o j _ _ fun i h1 h2 => by simp [PerfectCode.ind, h1, h2]
+    exact key o j _ _ fun i h1 h2 => by simp [F2.indicator, h1, h2]
   · obtain ⟨j, -, rfl⟩ := mem_image.1 hp
-    exact key o j _ _ fun i h1 h2 => by simp [PerfectCode.ind, h1, h2]
+    exact key o j _ _ fun i h1 h2 => by simp [F2.indicator, h1, h2]
   · obtain ⟨j, -, rfl⟩ := mem_image.1 hp
     obtain ⟨k, -, rfl⟩ := mem_image.1 hq
-    exact key j k _ _ fun i h1 h2 => by simp [PerfectCode.ind, h1, h2]
+    exact key j k _ _ fun i h1 h2 => by simp [F2.indicator, h1, h2]
 
 /-- Delete the coordinates in `O` (set them to `0`). -/
 def puncture (O : Finset ι) (c : ι → ZMod 2) : ι → ZMod 2 := fun i => if i ∈ O then 0 else c i
@@ -149,23 +149,23 @@ omit [DecidableEq ι] in
 include hsd in
 /-- Codewords have even weight on the support of an octad word. -/
 theorem sum_eq_zero_of_octad {c₀ : ι → ZMod 2} (hc₀ : c₀ ∈ C) {c : ι → ZMod 2} (hc : c ∈ C) :
-    ∑ i ∈ supp c₀, c i = 0 := by
+    ∑ i ∈ F2.support c₀, c i = 0 := by
   have h := mem_dual.1 (show c₀ ∈ C.dual by rw [hsd]; exact hc₀) c hc
   rw [← h, dotProduct]
-  rw [← sum_subset (subset_univ (supp c₀)) fun i _ hi => by
-    simp only [supp, mem_filter, mem_univ, true_and, not_not] at hi
+  rw [← sum_subset (subset_univ (F2.support c₀)) fun i _ hi => by
+    simp only [F2.support, mem_filter, mem_univ, true_and, not_not] at hi
     simp [hi]]
   refine sum_congr rfl fun i hi => ?_
-  simp only [supp, mem_filter, mem_univ, true_and] at hi
+  simp only [F2.support, mem_filter, mem_univ, true_and] at hi
   rw [F2.eq_one_of_ne_zero hi, mul_one]
 
 include hk hsd h8 in
 /-- Each pattern is taken by exactly `32` codewords. -/
 theorem card_fiber_pattern {c₀ : ι → ZMod 2} (hc₀ : c₀ ∈ C) (hw : hammingNorm c₀ = 8)
-    {o : ι} (ho : o ∈ supp c₀) {p : ι → ZMod 2} (hp : p ∈ patterns (supp c₀) o) :
-    #((words C).filter fun c => ∀ i ∈ supp c₀, c i = p i) = 32 := by
-  set O := supp c₀
-  have hR : #(O.erase o) = 7 := by rw [card_erase_of_mem ho, card_supp, hw]
+    {o : ι} (ho : o ∈ F2.support c₀) {p : ι → ZMod 2} (hp : p ∈ patterns (F2.support c₀) o) :
+    #((words C).filter fun c => ∀ i ∈ F2.support c₀, c i = p i) = 32 := by
+  set O := F2.support c₀
+  have hR : #(O.erase o) = 7 := by rw [card_erase_of_mem ho, F2.card_support, hw]
   have hdual : ∀ x ∈ C.dual, x ≠ 0 → #(O.erase o) < hammingNorm x := by
     intro x hx hne
     rw [hsd] at hx
@@ -195,10 +195,10 @@ theorem card_fiber_pattern {c₀ : ι → ZMod 2} (hc₀ : c₀ ∈ C) (hw : ham
 include hk hsd h8 in
 /-- **There are `256` selected codewords.** -/
 theorem card_selected {c₀ : ι → ZMod 2} (hc₀ : c₀ ∈ C) (hw : hammingNorm c₀ = 8)
-    {o : ι} (ho : o ∈ supp c₀) : #(selected C (supp c₀) o) = 256 := by
+    {o : ι} (ho : o ∈ F2.support c₀) : #(selected C (F2.support c₀) o) = 256 := by
   rw [selected, card_biUnion]
   · rw [sum_congr rfl fun p hp => card_fiber_pattern hk hsd h8 hc₀ hw ho hp, sum_const,
-      card_patterns ho, card_supp, hw]
+      card_patterns ho, F2.card_support, hw]
     rfl
   · intro p hp q hq hpq
     rw [Function.onFun, disjoint_left]
@@ -209,24 +209,24 @@ theorem card_selected {c₀ : ι → ZMod 2} (hc₀ : c₀ ∈ C) (hw : hammingN
     have hpo := pattern_apply_self hp
     have hqo := pattern_apply_self hq
     funext i
-    by_cases hi : i ∈ supp c₀
+    by_cases hi : i ∈ F2.support c₀
     · rw [← h1 i hi, h2 i hi]
     · rcases mem_insert.1 hp with rfl | hp' <;> rcases mem_insert.1 hq with rfl | hq'
       · rfl
       · obtain ⟨j, hj, rfl⟩ := mem_image.1 hq'
         have : i ≠ o := fun h => hi (h ▸ ho)
         have : i ≠ j := fun h => hi (h ▸ mem_of_mem_erase hj)
-        simp [PerfectCode.ind, *]
+        simp [F2.indicator, *]
       · obtain ⟨j, hj, rfl⟩ := mem_image.1 hp'
         have : i ≠ o := fun h => hi (h ▸ ho)
         have : i ≠ j := fun h => hi (h ▸ mem_of_mem_erase hj)
-        simp [PerfectCode.ind, *]
+        simp [F2.indicator, *]
       · obtain ⟨j, hj, rfl⟩ := mem_image.1 hp'
         obtain ⟨k, hk', rfl⟩ := mem_image.1 hq'
         have : i ≠ o := fun h => hi (h ▸ ho)
         have : i ≠ j := fun h => hi (h ▸ mem_of_mem_erase hj)
         have : i ≠ k := fun h => hi (h ▸ mem_of_mem_erase hk')
-        simp [PerfectCode.ind, *]
+        simp [F2.indicator, *]
 
 include h8 in
 /-- **Distinct selected codewords are at distance `≥ 6` after deleting `O`.** -/
@@ -251,13 +251,14 @@ theorem six_le_hammingDist {O : Finset ι} {o : ι} {c c' : ι → ZMod 2}
 include hk hsd h8 in
 /-- The punctured selected words: `256` words of length `16` at pairwise distance `≥ 6`. -/
 theorem card_image_puncture {c₀ : ι → ZMod 2} (hc₀ : c₀ ∈ C) (hw : hammingNorm c₀ = 8)
-    {o : ι} (ho : o ∈ supp c₀) :
-    #((selected C (supp c₀) o).image (puncture (supp c₀))) = 256 := by
+    {o : ι} (ho : o ∈ F2.support c₀) :
+    #((selected C (F2.support c₀) o).image (puncture (F2.support c₀))) = 256 := by
   rw [card_image_of_injOn, card_selected hk hsd h8 hc₀ hw ho]
   intro c hc c' hc' h
   by_contra hne
   have := six_le_hammingDist h8 hc hc' hne
-  rw [show puncture (supp c₀) c = puncture (supp c₀) c' from h, hammingDist_self] at this
+  rw [show puncture (F2.support c₀) c = puncture (F2.support c₀) c' from h,
+    hammingDist_self] at this
   omega
 
 end Golay
@@ -272,16 +273,16 @@ theorem exists_nordstromRobinson :
   have hA := card_octads h24 hk hsd h4 h8
   obtain ⟨c₀, hc₀⟩ : ((words C).filter fun c => hammingNorm c = 8).Nonempty := by
     rw [← card_pos]
-    rw [A] at hA
+    rw [weightDistribution] at hA
     omega
   obtain ⟨hc₀C, hw⟩ := mem_filter.1 hc₀
   rw [mem_words] at hc₀C
-  set O := supp c₀
+  set O := F2.support c₀
   obtain ⟨o, ho⟩ : O.Nonempty := by
-    rw [← card_pos, card_supp, hw]
+    rw [← card_pos, F2.card_support, hw]
     omega
   have hcompl : Fintype.card {i // i ∉ O} = 16 := by
-    rw [Fintype.card_subtype_compl, h24, Fintype.card_coe, card_supp, hw]
+    rw [Fintype.card_subtype_compl, h24, Fintype.card_coe, F2.card_support, hw]
   let e : Fin 16 ≃ {i // i ∉ O} := (Fintype.equivFinOfCardEq hcompl).symm
   let f : (Option (ZMod 23) → ZMod 2) → (Fin 16 → ZMod 2) := fun c k => c (e k)
   have hf : ∀ c c' : Option (ZMod 23) → ZMod 2, hammingDist (f (puncture O c))

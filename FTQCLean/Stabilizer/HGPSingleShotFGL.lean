@@ -97,9 +97,6 @@ omit [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] in
 theorem sub_inr {F x : Qb κ ι → F2} (h : Sub F x) : Sub (F ∘ Sum.inr) (x ∘ Sum.inr) :=
   fun _ hk => h _ hk
 
-theorem ov_comm {α : Type*} [Fintype α] (s d : α → F2) : ov s d = ov d s := by
-  unfold ov; congr 1; ext; simp [and_comm]
-
 omit [DecidableEq κ] [DecidableEq ι] in
 theorem nov_le_of_sub {cA cB : ℕ} {x y : Qb κ ι → F2} (h : Sub y x) (z : Qb κ ι → F2) :
     nov cA cB y z ≤ nov cA cB x z :=

@@ -234,7 +234,7 @@ theorem seam_move_read (ht : t₁ < t₂) (ht₂ : t₂ ≤ T + 1) {a : CheckBas
     (E : Finset (seamCircuit b m T k t₁ t₂).Mech) (p : (seamCircuit b m T k t₁ t₂).Branch E) :
     Pauli.toMatrix (seamEndOp b m T k t₁ t₂ a (vertexFun (readSet m k j.castSucc))) *
         (seamCircuit b m T k t₁ t₂).noisyKraus E p =
-      sgn (∑ μ ∈ E, (seamLab b m T k t₁ t₂ a μ).elim 0
+      F2.sign ℂ (∑ μ ∈ E, (seamLab b m T k t₁ t₂ a μ).elim 0
         (endSum (vertexFun (readSet m k j.castSucc)))) •
         ((seamCircuit b m T k t₁ t₂).noisyKraus E p *
           Pauli.toMatrix (startOp a (surgeryParity k j.castSucc))) := by
@@ -248,7 +248,7 @@ theorem seam_eigen (ht : t₁ < t₂) (ht₂ : t₂ ≤ T + 1) {a : CheckBasis} 
     (E : Finset (seamCircuit b m T k t₁ t₂).Mech) (p : (seamCircuit b m T k t₁ t₂).Branch E) :
     Pauli.toMatrix (seamEndOp b m T k t₁ t₂ a f) *ᵥ
         ((seamCircuit b m T k t₁ t₂).noisyKraus E p *ᵥ ψ) =
-      sgn (seamMask b m T k t₁ t₂ a f ⬝ᵥ (seamCircuit b m T k t₁ t₂).outcomes E p +
+      F2.sign ℂ (seamMask b m T k t₁ t₂ a f ⬝ᵥ (seamCircuit b m T k t₁ t₂).outcomes E p +
         ∑ μ ∈ E, (seamLab b m T k t₁ t₂ a μ).elim 0 (endSum f)) •
           ((seamCircuit b m T k t₁ t₂).noisyKraus E p *ᵥ ψ) := by
   rw [mulVec_mulVec, seam_heisenberg ht ht₂ hf E p, smul_mulVec, ← mulVec_mulVec, hψ]
@@ -259,17 +259,17 @@ theorem seam_chk_mulVec (ht : t₁ < t₂) (ht₂ : t₂ ≤ T + 1) {ψ : (Qubit
     (p : (seamCircuit b m T k t₁ t₂).Branch E) (d : WindowDet m T k t₁ t₂ ⊕ Det m T) :
     Pauli.toMatrix ((seamGadget dec dec').chk d) *ᵥ
         ((seamCircuit b m T k t₁ t₂).noisyKraus E p *ᵥ ψ) =
-      sgn ((seamGadget dec dec').par d ⬝ᵥ (seamCircuit b m T k t₁ t₂).outcomes E p +
+      F2.sign ℂ ((seamGadget dec dec').par d ⬝ᵥ (seamCircuit b m T k t₁ t₂).outcomes E p +
         Sum.elim ((windowProblem b.other b m T k t₁ t₂).H *ᵥ F2.indicator E)
           ((seamProblem b m T k t₁ t₂).H *ᵥ F2.indicator E) d) •
         ((seamCircuit b m T k t₁ t₂).noisyKraus E p *ᵥ ψ) := by
   rcases d with d | d
   · exact (seam_eigen ht ht₂ (isSeamFun_window d) (hin.fixes_window d) E p).trans
-      (congrArg (fun x => sgn (_ + x) • _)
+      (congrArg (fun x => F2.sign ℂ (_ + x) • _)
         (sum_endSum (windowProblem b.other b m T k t₁ t₂).H d (fun μ => rfl) E))
   · have hside := vertexFun_det_side d
     exact (seam_eigen ht ht₂ (isSeamFun_preserved hside.1 hside.2) (hin.fixes_seamDet d) E p).trans
-      (congrArg (fun x => sgn (_ + x) • _)
+      (congrArg (fun x => F2.sign ℂ (_ + x) • _)
         (sum_endSum (seamProblem b m T k t₁ t₂).H d (fun μ => rfl) E))
 
 /-- The operator of the outcome has a definite value in every branch. -/
@@ -277,13 +277,13 @@ theorem seam_past (hk : k < m) (ht : t₁ < t₂) (ht₂ : t₂ ≤ T + 1)
     (E : Finset (seamCircuit b m T k t₁ t₂).Mech) (p : (seamCircuit b m T k t₁ t₂).Branch E) :
     (seamCircuit b m T k t₁ t₂).noisyKraus E p * Pauli.toMatrix (startOp b.other
         (seamStartParity b k t₁ t₂ b.other (vertexFun (seamPast k t₁)))) =
-      sgn (seamMask b m T k t₁ t₂ b.other (vertexFun (seamPast k t₁)) ⬝ᵥ
+      F2.sign ℂ (seamMask b m T k t₁ t₂ b.other (vertexFun (seamPast k t₁)) ⬝ᵥ
         (seamCircuit b m T k t₁ t₂).outcomes E p +
           ((windowProblem b.other b m T k t₁ t₂).L *ᵥ F2.indicator E) 2) •
         (seamCircuit b m T k t₁ t₂).noisyKraus E p := by
   have h1 := seam_heisenberg ht ht₂ (isSeamFun_past (b := b) hk ht) E p
   rw [seamEndOp_past ht ht₂, map_one, Matrix.one_mul] at h1
-  exact eq_sgn_smul (h1.trans (congrArg (fun x => sgn (_ + x) • _)
+  exact eq_sgn_smul (h1.trans (congrArg (fun x => F2.sign ℂ (_ + x) • _)
     (sum_endSum (windowProblem b.other b m T k t₁ t₂).L 2 (fun μ => rfl) E)))
 
 /-- **For all faults, the joint measurement in one circuit is the ideal measurement of `Z₁ Z₂`
@@ -295,13 +295,14 @@ theorem seamGadget_comp_encoder (hk : k < m) (ht : t₁ < t₂) (ht₂ : t₂ �
         (seamRest dec dec' E 3) ∘ₗ measureZZ := by
   have hab : b.other ≠ b := by cases b <;> decide
   have h₁ := fun p => (seam_move_read ht ht₂ 0 (isSeamFun_boundaryA _ (Or.inl hab)) E p).trans
-    (congrArg (fun x => sgn x • _)
+    (congrArg (fun x => F2.sign ℂ x • _)
       (sum_endSum (windowProblem b.other b m T k t₁ t₂).L 0 (fun μ => rfl) E))
   have h₂ := fun p => (seam_move_read ht ht₂ 1 (isSeamFun_boundaryB hk) E p).trans
-    (congrArg (fun x => sgn x • _)
+    (congrArg (fun x => F2.sign ℂ x • _)
       (sum_endSum (windowProblem b.other b m T k t₁ t₂).L 1 (fun μ => rfl) E))
   have h₃ := fun p => (seam_move_read ht ht₂ 0 (isSeamFun_boundaryA _ (Or.inr rfl)) E p).trans
-    (congrArg (fun x => sgn x • _) (sum_endSum (seamProblem b m T k t₁ t₂).L 0 (fun μ => rfl) E))
+    (congrArg (fun x => F2.sign ℂ x • _) (sum_endSum (seamProblem b m T k t₁ t₂).L 0 (fun μ => rfl)
+      E))
   have key := JointGadget.decode_comp_encoder (G := seamGadget dec dec') (E := E)
     (r := ![((windowProblem b.other b m T k t₁ t₂).L *ᵥ F2.indicator E) 0,
         ((windowProblem b.other b m T k t₁ t₂).L *ᵥ F2.indicator E) 1,

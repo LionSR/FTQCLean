@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.FT.ConcatenatedBellDistillation
 import FTQCLean.Quantum.EntanglementDistillation
+import FTQCLean.FT.Noise.LocalStochastic
 
 /-!
 # Quantum Bell-pair error-detecting distillation protocol and stochastic dominance
@@ -63,22 +64,14 @@ section SubsetStochDom
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Product Bernoulli distribution on subsets of `ι` with site rates `r : ι → ℝ`. -/
-def prodBern (r : ι → ℝ) (S : Finset ι) : ℝ :=
-  (∏ i ∈ S, r i) * (∏ i ∈ Sᶜ, (1 - r i))
-
-theorem prodBern_nonneg {r : ι → ℝ} (hr0 : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1) (S : Finset ι) :
-    0 ≤ prodBern r S :=
-  mul_nonneg (prod_nonneg fun i _ => hr0 i) (prod_nonneg fun i _ => sub_nonneg.2 (hr1 i))
-
 theorem prodBern_const (p : ℝ) (n : ℕ) (S : Finset (Fin n)) :
-    prodBern (fun _ => p) S = errProb p n S := by
-  simp only [prodBern, errProb, prod_const, card_compl, Fintype.card_fin]
+    faultWeight (fun _ => p) S = errProb p n S := by
+  simp only [faultWeight, errProb, prod_const, card_compl, Fintype.card_fin]
 
 private theorem sum_prodBern_update_le {r : ι → ℝ} (hr0 : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
     (j : ι) {q : ℝ} (hjq : r j ≤ q) {f : Finset ι → ℝ} (hf : Monotone f) :
-    ∑ S : Finset ι, f S * prodBern r S ≤
-      ∑ S : Finset ι, f S * prodBern (Function.update r j q) S := by
+    ∑ S : Finset ι, f S * faultWeight r S ≤
+      ∑ S : Finset ι, f S * faultWeight (Function.update r j q) S := by
   let rest (S : Finset ι) : ℝ :=
     (∏ i ∈ S.erase j, r i) * (∏ i ∈ Sᶜ.erase j, (1 - r i))
   have hrest_nn : ∀ S : Finset ι, 0 ≤ rest S := fun S =>
@@ -86,7 +79,7 @@ private theorem sum_prodBern_update_le {r : ι → ℝ} (hr0 : ∀ i, 0 ≤ r i)
   let Fout : Finset (Finset ι) := univ.filter fun S => j ∉ S
   let Fin_ : Finset (Finset ι) := univ.filter fun S => j ∈ S
   have hsplit : ∀ (p : ℝ),
-      ∑ S : Finset ι, f S * prodBern (Function.update r j p) S =
+      ∑ S : Finset ι, f S * faultWeight (Function.update r j p) S =
         ∑ S ∈ Fout, ((1 - p) * f S + p * f (insert j S)) * rest S := by
     intro p
     have hpart : (univ : Finset (Finset ι)) = Fout ∪ Fin_ := by
@@ -95,13 +88,13 @@ private theorem sum_prodBern_update_le {r : ι → ℝ} (hr0 : ∀ i, 0 ≤ r i)
       tauto
     have hdisj : Disjoint Fout Fin_ := by
       rw [disjoint_filter]; intro S _ h1 h2; exact h1 h2
-    calc ∑ S : Finset ι, f S * prodBern (Function.update r j p) S
-        = (∑ S ∈ Fout, f S * prodBern (Function.update r j p) S) +
-            ∑ S ∈ Fin_, f S * prodBern (Function.update r j p) S := by
+    calc ∑ S : Finset ι, f S * faultWeight (Function.update r j p) S
+        = (∑ S ∈ Fout, f S * faultWeight (Function.update r j p) S) +
+            ∑ S ∈ Fin_, f S * faultWeight (Function.update r j p) S := by
           conv_lhs => rw [hpart]
           exact sum_union hdisj
-      _ = (∑ S ∈ Fout, f S * prodBern (Function.update r j p) S) +
-            ∑ S ∈ Fout, f (insert j S) * prodBern (Function.update r j p) (insert j S) := by
+      _ = (∑ S ∈ Fout, f S * faultWeight (Function.update r j p) S) +
+            ∑ S ∈ Fout, f (insert j S) * faultWeight (Function.update r j p) (insert j S) := by
           congr 1
           refine sum_nbij (fun S => S.erase j) ?_ ?_ ?_ ?_
           · intro S _; simp [Fout]
@@ -120,8 +113,8 @@ private theorem sum_prodBern_update_le {r : ι → ℝ} (hr0 : ∀ i, 0 ≤ r i)
           refine sum_congr rfl fun S hS => ?_
           have hj : j ∉ S := (mem_filter.1 hS).2
           have hjc : j ∈ Sᶜ := mem_compl.2 hj
-          have hprod_out : prodBern (Function.update r j p) S = (1 - p) * rest S := by
-            unfold prodBern rest
+          have hprod_out : faultWeight (Function.update r j p) S = (1 - p) * rest S := by
+            unfold faultWeight rest
             have h1 : ∏ i ∈ S, Function.update r j p i = ∏ i ∈ S.erase j, r i := by
               rw [erase_eq_of_notMem hj]
               exact prod_congr rfl fun i hi =>
@@ -133,8 +126,8 @@ private theorem sum_prodBern_update_le {r : ι → ℝ} (hr0 : ∀ i, 0 ≤ r i)
               exact prod_congr rfl fun i hi => by
                 rw [Function.update_of_ne (ne_of_mem_erase hi)]
             rw [h1, h2]; ring
-          have hprod_in : prodBern (Function.update r j p) (insert j S) = p * rest S := by
-            unfold prodBern rest
+          have hprod_in : faultWeight (Function.update r j p) (insert j S) = p * rest S := by
+            unfold faultWeight rest
             have h1 : ∏ i ∈ insert j S, Function.update r j p i = p * ∏ i ∈ S.erase j, r i := by
               rw [prod_insert hj, Function.update_self, erase_eq_of_notMem hj]
               congr 1
@@ -150,7 +143,7 @@ private theorem sum_prodBern_update_le {r : ι → ℝ} (hr0 : ∀ i, 0 ≤ r i)
             rw [h1, h2]; ring
           rw [hprod_out, hprod_in]; ring
   have h0 : Function.update r j (r j) = r := Function.update_eq_self j r
-  have hlhs : ∑ S : Finset ι, f S * prodBern r S =
+  have hlhs : ∑ S : Finset ι, f S * faultWeight r S =
       ∑ S ∈ Fout, ((1 - r j) * f S + r j * f (insert j S)) * rest S := by
     have h := hsplit (r j)
     rwa [h0] at h
@@ -168,11 +161,11 @@ arXiv:2408.15936): raising site probabilities coordinatewise increases the expec
 monotone subset functional. -/
 theorem prodBern_stochDom_of_le {r₁ r₂ : ι → ℝ} (hr₁ : ∀ i, 0 ≤ r₁ i) (hr₂ : ∀ i, r₂ i ≤ 1)
     (hle : ∀ i, r₁ i ≤ r₂ i) {f : Finset ι → ℝ} (hf : Monotone f) :
-    ∑ S : Finset ι, f S * prodBern r₁ S ≤ ∑ S : Finset ι, f S * prodBern r₂ S := by
+    ∑ S : Finset ι, f S * faultWeight r₁ S ≤ ∑ S : Finset ι, f S * faultWeight r₂ S := by
   classical
   have hmix : ∀ s : Finset ι,
-      ∑ S : Finset ι, f S * prodBern r₁ S ≤
-        ∑ S : Finset ι, f S * prodBern (fun i => if i ∈ s then r₂ i else r₁ i) S := by
+      ∑ S : Finset ι, f S * faultWeight r₁ S ≤
+        ∑ S : Finset ι, f S * faultWeight (fun i => if i ∈ s then r₂ i else r₁ i) S := by
     intro s
     induction s using Finset.induction_on with
     | empty => simp
@@ -237,11 +230,11 @@ Bernoulli distribution with site error rates `1 - q i (0, 0)`. -/
 theorem sum_pauliProdDist_errorSupp {q : ι → F2 × F2 → ℝ}
     (hsum : ∀ i, ∑ e : F2 × F2, q i e = 1) (f : Finset ι → ℝ) :
     ∑ v : Symp ι F2, f (errorSupp v) * pauliProdDist q v =
-      ∑ S : Finset ι, f S * prodBern (fun i => 1 - q i (0, 0)) S := by
+      ∑ S : Finset ι, f S * faultWeight (fun i => 1 - q i (0, 0)) S := by
   classical
   have hfib : ∀ S : Finset ι,
       ∑ v ∈ univ.filter (fun v : Symp ι F2 => errorSupp v = S), pauliProdDist q v =
-        prodBern (fun i => 1 - q i (0, 0)) S := by
+        faultWeight (fun i => 1 - q i (0, 0)) S := by
     intro S
     let w : ι → F2 × F2 → ℝ := fun i e =>
       if i ∈ S then (if e ≠ (0, 0) then q i e else 0)
@@ -249,8 +242,8 @@ theorem sum_pauliProdDist_errorSupp {q : ι → F2 × F2 → ℝ}
     have hprod_sum : ∏ i : ι, ∑ e : F2 × F2, w i e =
         ∑ g : ι → F2 × F2, ∏ i, w i (g i) :=
       Fintype.prod_sum w
-    have hlhs : ∏ i : ι, ∑ e : F2 × F2, w i e = prodBern (fun i => 1 - q i (0, 0)) S := by
-      unfold prodBern
+    have hlhs : ∏ i : ι, ∑ e : F2 × F2, w i e = faultWeight (fun i => 1 - q i (0, 0)) S := by
+      unfold faultWeight
       rw [← prod_mul_prod_compl S (fun i => ∑ e : F2 × F2, w i e)]
       congr 1
       · refine prod_congr rfl fun i hi => ?_
@@ -334,7 +327,7 @@ theorem sum_pauliProdDist {q : ι → F2 × F2 → ℝ} (hsum : ∀ i, ∑ e : F
   simp only [sub_add_cancel, prod_const_one] at hpa
   conv_rhs => rw [hpa]
   refine sum_congr rfl fun S _ => ?_
-  unfold prodBern
+  unfold faultWeight
   congr 1
   exact prod_congr rfl fun i _ => sub_sub_cancel 1 (q i (0, 0))
 
@@ -1312,7 +1305,7 @@ theorem unencodeMat_kronecker_bellDiag (m : ℕ) (hm : 1 ≤ m) (c : Symp (Fin (
     rw [hmul, star_smul]
     ext i j
     simp only [vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
-    have hI := BellPair.star_I_pow_mul_self k
+    have hI := Complex.star_I_pow_mul_self k
     linear_combination (BellPair.pauliBell (unencodeSymp m hm v) i *
       star (BellPair.pauliBell (unencodeSymp m hm v) j)) * hI
   simp only [BellPair.pauliBell] at hvec
@@ -1994,7 +1987,7 @@ theorem concat_blockErr_le {q₀ : F2 × F2 → ℝ} (hq_nn : ∀ e, 0 ≤ q₀ 
               · exact le_rfl
             have hdom := prodBern_stochDom_of_le (r₁ := fun _ : Fin n => a)
               (r₂ := fun _ : Fin n => b) (fun _ => ha) (fun _ => hb1.le) (fun _ => hab) hf
-            have hrw : ∀ x : ℝ, ∑ S : Finset (Fin n), f S * prodBern (fun _ => x) S =
+            have hrw : ∀ x : ℝ, ∑ S : Finset (Fin n), f S * faultWeight (fun _ => x) S =
                 probAtLeastTwo x n := fun x => by
               unfold probAtLeastTwo
               rw [Finset.sum_filter]

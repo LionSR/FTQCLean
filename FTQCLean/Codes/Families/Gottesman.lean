@@ -203,9 +203,6 @@ theorem mem_dual_hat_iff (F : (Fin r → F2) →ₗ[F2] (Fin r → F2)) (hr : 3 
     | add x y _ _ hx hy => rw [map_add, LinearMap.add_apply, hx, hy, add_zero]
     | smul c x _ hx => rw [map_smul, LinearMap.smul_apply, hx, smul_zero]
 
-private theorem eq_of_add_eq_zero {a b : F2} (h : a + b = 0) : a = b := by
-  revert a b; decide
-
 /-- The pairing of a generator with a vector whose `X` and `Z` parts vanish outside `{p, q}`. -/
 private theorem form_gen_of_support (F : (Fin r → F2) →ₗ[F2] (Fin r → F2)) {p q : Fin r → F2}
     (hpq : p ≠ q) (v : Symp (Fin r → F2) F2)
@@ -270,8 +267,8 @@ theorem eq_zero_of_mem_dual_of_weight_le_two {F : (Fin r → F2) →ₗ[F2] (Fin
   rw [form_gen_of_support F hpq v hout] at hX hZ
   have hX' : v (Sum.inl p) + v (Sum.inl q) = 0 := by simpa [xConst, zConst, xLin, zLin] using hX
   have hZ' : v (Sum.inr q) + v (Sum.inr p) = 0 := by simpa [xConst, zConst, xLin, zLin] using hZ
-  have hα := eq_of_add_eq_zero hX'
-  have hβ : v (Sum.inr p) = v (Sum.inr q) := (eq_of_add_eq_zero hZ').symm
+  have hα := CharTwo.add_eq_zero.1 hX'
+  have hβ : v (Sum.inr p) = v (Sum.inr q) := (CharTwo.add_eq_zero.1 hZ').symm
   have hlin : ∀ i, v (Sum.inl p) * (p + q) i = v (Sum.inr p) * (F (p + q)) i := by
     intro i
     have h := hv (Sum.inr i)
@@ -289,7 +286,7 @@ theorem eq_zero_of_mem_dual_of_weight_le_two {F : (Fin r → F2) →ₗ[F2] (Fin
     generalize F q i = b'
     revert α β a b a' b'
     decide
-  have hne : p + q ≠ 0 := fun h => hpq (funext fun i => eq_of_add_eq_zero (congrFun h i))
+  have hne : p + q ≠ 0 := fun h => hpq (funext fun i => CharTwo.add_eq_zero.1 (congrFun h i))
   -- the four cases for the common values `α`, `β`
   have hab : v (Sum.inl p) = 0 ∧ v (Sum.inr p) = 0 := by
     generalize hA : v (Sum.inl p) = α at hlin

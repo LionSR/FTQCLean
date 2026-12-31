@@ -159,7 +159,7 @@ theorem dist_pt {x y : ℕ} (hxy : x ≤ y) (hy : 2 * y ≤ L) :
   have h2 : cyc (((y - x : ℕ) : ZMod L)) = y - x := cyc_natCast (by omega)
   change cubeDist (cube (pt x)) (cube (pt y)) = y - x
   refine le_antisymm (cubeDist_le.2 fun i => ?_) ?_
-  · rcases fin_two_cases i with rfl | rfl
+  · rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
     · simp only [cube_zero, pt]
       rw [h1, cyc_neg, h2]
     · simp [cube_one, pt, cyc_zero]
@@ -228,7 +228,7 @@ theorem neutral_pair {x y : ℕ} (hxy : x < y) (hlt : y - x ≤ L / 3) (hy : 2 *
     intro b ℓ hℓ hbox j
     have hb : ∀ w ∈ ({pt x, pt y} : Finset (Vert L)), ∀ i, ∃ n ≤ ℓ i, cube w i = b i + n :=
       fun w hw i => hbox (cube w) ⟨w, by simpa using hw, rfl⟩ i
-    rcases fin_two_cases j with rfl | rfl
+    rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
     · change ∃ n ≤ ℓ 0 + 1, (pt x : Vert L).1 + (k : ZMod L) = b 0 + n
       refine arc hL2 (hℓ 0) (a := (x : ZMod L)) (w := (x : ZMod L)) (v := (y : ZMod L)) ?_ ?_ ?_
         (by simpa [pt] using hb (pt x) (by simp) 0) (by simpa [pt] using hb (pt y) (by simp) 0)

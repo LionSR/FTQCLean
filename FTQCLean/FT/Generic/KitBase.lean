@@ -68,13 +68,6 @@ theorem nonempty_of_norm {Y : Type} [Fintype Y] {ψ : Y → ℂ} (h : star ψ �
   rw [not_nonempty_iff] at hY
   simp [dotProduct] at h
 
-/-- A register with a density matrix has a configuration. -/
-theorem nonempty_of_trace_eq_one {R : Type} [Fintype R] {ρ : Matrix R R ℂ}
-    (h : ρ.trace = 1) : Nonempty R := by
-  by_contra hR
-  rw [not_nonempty_iff] at hR
-  simp [Matrix.trace] at h
-
 section LiftSkel
 
 variable {α β X : Type} [Fintype α] [Fintype β] [DecidableEq β] [DecidableEq X]
@@ -584,6 +577,34 @@ def cfb (l : K.CLoc C) : Finset B :=
   match l with
   | .inl ⟨j, i⟩ => (univ.map (K.gpos (C.prog.sh j) i)).image fun p => C.prog.pos j p.1
   | .inr (k, _) => {k.val.2}
+
+/-- A location of the compiled circuit belongs to the EC gadget of `k` exactly when it is a
+location of this EC gadget. -/
+theorem isEC_ce_iff (x : Fin (K.nc C + 2)) (k : Layout.ULink C.blk) :
+    Compile.IsEC (K.ce C) x k ↔ ∃ a, K.locE C x = .inr (k, a) := by
+  constructor
+  · rintro ⟨a, h⟩
+    change K.csite C (K.locE C x) = _ at h
+    rcases hl : K.locE C x with ⟨j, i⟩ | ⟨k', i⟩ <;> rw [hl] at h
+    · exact absurd h.symm (DagExRec.Site.ec_ne_gad _ _ _ _)
+    · obtain ⟨rfl, rfl⟩ := DagExRec.Site.ec_injective2 h
+      exact ⟨i, rfl⟩
+  · rintro ⟨a, h⟩
+    exact ⟨a, by change K.csite C (K.locE C x) = _; rw [h]; rfl⟩
+
+/-- A location of the compiled circuit belongs to the gadget of `j` exactly when it is a
+location of this gadget. -/
+theorem isGad_ce_iff (x : Fin (K.nc C + 2)) (j : Fin (n + 2)) :
+    Compile.IsGad (K.ce C) x j ↔ ∃ i, K.locE C x = .inl ⟨j, i⟩ := by
+  constructor
+  · rintro ⟨a, h⟩
+    change K.csite C (K.locE C x) = _ at h
+    rcases hl : K.locE C x with ⟨j', i⟩ | ⟨k, i⟩ <;> rw [hl] at h
+    · obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.1 (Sum.inr_injective h)
+      exact ⟨i, rfl⟩
+    · exact absurd h (DagExRec.Site.ec_ne_gad _ _ _ _)
+  · rintro ⟨i, h⟩
+    exact ⟨_, by change K.csite C (K.locE C x) = _; rw [h]; rfl⟩
 
 end Compile
 

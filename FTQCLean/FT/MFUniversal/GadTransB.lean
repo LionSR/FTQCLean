@@ -370,12 +370,12 @@ theorem gadOK_bgate {bit : W → Bool} (S : Finset W) (g : Equiv.Perm (Lab S))
 /-! ### The bitwise controlled Pauli gate -/
 
 /-- The Pauli gate `X^a Z^b` of a wire is the Pauli matrix of the memory. -/
-theorem pauli1_eq_pauliM (a b : F2) : pauli1 a b = MemEC.pauliM a b := by
+theorem pauli1_eq_pauliM (a b : F2) : pauli1 a b = xzMat a b := by
   ext x y
   have hc : ∀ c : F2, c = 0 ∨ c = 1 := by decide
   have h01 : (0 : F2) ≠ 1 := by decide
   have h1 : (1 : F2).val = 1 := rfl
-  simp only [pauli1, MemEC.pauliM, of_apply]
+  simp only [pauli1, xzMat, of_apply]
   rcases hc b with rfl | rfl <;> rcases hc y with rfl | rfl <;> simp [h01, h1]
 
 /-- **The bitwise controlled Pauli gate is correct with at most one fault** (Gottesman,
@@ -391,7 +391,7 @@ theorem gadOK_cpauli {bit : W → Bool} (S : Finset W) (q : W) (a b : Lab S → 
   · simp only [pauli1_eq_pauliM]
     exact MemTower.hU_pauliM _ _
   · rw [pauli1_eq_pauliM, MemTower.pauliL_submatrix_eF]
-  · simp [pauli1_eq_pauliM, MemEC.pauliM]
+  · simp [pauli1_eq_pauliM, xzMat]
   · exact congrArg (fun l => pauli1 (a l) (b l)) (labPull_labOf_map (col i) S σ)
 
 end MFGad

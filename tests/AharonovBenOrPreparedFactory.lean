@@ -20,7 +20,7 @@ open FTQCLean.AharonovBenOr.PreparedFactory
 local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 private abbrev Site := Fin 4
-private abbrev W := FactoryProbes.Word Site 7
+private abbrev W := DitWord Site 7
 private abbrev Gate := FeedbackGate Site 7
 
 private def α : W := fun i => ((i.val + 1 : ℕ) : ZMod 7)

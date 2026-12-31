@@ -112,7 +112,7 @@ theorem cxMap_add (s t : Fin 2 × ι → F2) : cxMap (s + t) = cxMap s + cxMap t
 
 theorem cxMap_cxMap (t : Fin 2 × ι → F2) : cxMap (cxMap t) = t := by
   funext q
-  by_cases hq : q.1 = 1 <;> simp [cxMap, hq, add_assoc, f2_add_self]
+  by_cases hq : q.1 = 1 <;> simp [cxMap, hq, add_assoc, ZModModule.add_self]
 
 /-- Two-block dot products split over the blocks. -/
 theorem dotProduct_two [Fintype ι] (z u : Fin 2 × ι → F2) :
@@ -213,7 +213,7 @@ theorem sgn_sum (s : Finset ι) (f : ι → F2) : sgn (∑ i ∈ s, f i) = ∏ i
 theorem sdagPhase_shift (t x : F2) :
     sdagPhase t = sdagPhase x * sgn (x * (t + x)) * sdagPhase (t + x) := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
-    simp [sdagPhase, sgn_one, f2_add_self]
+    simp [sdagPhase, sgn_one, ZModModule.add_self]
 
 /-- **Pauli operators through the transversal `S†`**: up to a phase, `X^x Z^z ↦ X^x Z^{z + x}`. -/
 theorem sdagMat_mulVec_toMatrix (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
@@ -694,7 +694,7 @@ theorem cxMat_unitary :
     · simp [h, this.2 h]
     · simp [h, show ¬ cxMap t = s from fun h' => h (this.1 h')]
   rw [hsymm]
-  refine matrix_eq_of_forall_mulVec fun f => ?_
+  refine Matrix.mulVec_injective <| funext <| fun f => ?_
   rw [← Matrix.mulVec_mulVec, cxMat_mulVec, cxMat_mulVec, Matrix.one_mulVec]
   funext t
   simp [cxMap_cxMap]
@@ -770,13 +770,13 @@ theorem RealizesGatePauli.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {
     rw [Matrix.mulVec_mulVec, hU, ← Matrix.mulVec_mulVec]
   have hcode' : ∀ v, Ubar *ᵥ (F.encoderMatrix z *ᵥ v) ∈ S.codeSpace := fun v => by
     rw [hcode]
-    exact encoderMatrix_mulVec_mem_codeSpace F z _
+    exact F.encoderMatrix_mulVec_mem_codeSpace z _
   refine ⟨fun r hrs ψ hψ => ?_, fun r hrs => ?_⟩
   · rw [Gadget.eq_sum_dec_mulVec F z ψ, Matrix.mulVec_sum]
     refine Submodule.sum_mem _ fun t' _ => ?_
     by_cases ht' : (F.dec t').weight ≤ r
     · obtain ⟨E', hE', c, hc⟩ := h (F.dec t') (by omega)
-      rw [hc _ (encoderMatrix_mulVec_mem_codeSpace F z _)]
+      rw [hc _ (F.encoderMatrix_mulVec_mem_codeSpace z _)]
       exact Submodule.smul_mem _ c
         (StabCode.toMatrix_mulVec_mem_errorSpace (by omega) (hcode' _))
     · rw [Gadget.decodeKraus_mulVec_eq_zero_of_mem F z hMin hψ ht', Matrix.mulVec_zero,
@@ -786,7 +786,7 @@ theorem RealizesGatePauli.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {
     obtain ⟨E', hE', c, hc⟩ := h (F.dec t') (by omega)
     refine Gadget.exists_decodeKraus_mul_eq_smul F z hMin hd (E := E') (by omega) (a := c)
       (fun v => ?_) s_out
-    rw [← Matrix.mulVec_mulVec, hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), hcode]
+    rw [← Matrix.mulVec_mulVec, hc _ (F.encoderMatrix_mulVec_mem_codeSpace z v), hcode]
 
 /-- **Hilbert GPP and GCP under arbitrary faults** (Corollary 10.2): if the Pauli branches of a
 gate gadget circuit on the fault path `Ψ` realize `Ubar` up to Pauli errors with `#Ψ` faults, every
@@ -832,7 +832,7 @@ theorem decodeBit_add {m a : Fin 7 → F2} (hm : checkMatrix *ᵥ m = 0) (ha : h
   have hp : parity (m + a) = parity m + parity a := by
     simp only [parity, Pi.add_apply, Finset.sum_add_distrib]
   rw [decodeBit, Matrix.mulVec_add, hm, zero_add, hp, parity_eq_of_hammingNorm_le_one a ha,
-    add_assoc, f2_add_self, add_zero]
+    add_assoc, ZModModule.add_self, add_zero]
 
 /-- **Codewords of the Steane code are supported on the Hamming code**: the `Z` stabilizers given
 by the rows of the check matrix vanish the other amplitudes. -/
@@ -930,7 +930,7 @@ theorem sdag_tau {d : Fin 7 → F2} (hd : checkMatrix *ᵥ d = 0) :
   rcases hamming_weight_mod_four d hd with ⟨hp, hw⟩ | ⟨hp, hw⟩
   · rw [hp, add_zero, ← Nat.div_add_mod (hammingNorm d) 4, hw, add_zero, pow_mul, hI4, one_pow,
       one_mul, tau_one_eq]
-  · rw [hp, f2_add_self, ← Nat.div_add_mod (hammingNorm d) 4, hw, pow_add, pow_mul, hI4,
+  · rw [hp, ZModModule.add_self, ← Nat.div_add_mod (hammingNorm d) 4, hw, pow_add, pow_mul, hI4,
       one_pow, one_mul, ← I_mul_tau_zero]
     congr 1
     rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ, neg_sq, Complex.I_sq]
@@ -958,7 +958,7 @@ theorem corrMat_dmul_eq (m a : Fin 7 → F2) (ha : hammingNorm a ≤ 1) :
       corrMat (decodeBit m) *ᵥ dmul (m + a) magicA χ = κ • (Ubar *ᵥ χ) := by
   by_cases hm : checkMatrix *ᵥ (m + a) = 0
   · have hbit : decodeBit m = parity (m + a) := by
-      have : m = (m + a) + a := by rw [add_assoc, f2_add_self, add_zero]
+      have : m = (m + a) + a := by rw [add_assoc, ZModModule.add_self, add_zero]
       conv_lhs => rw [this]
       exact decodeBit_add hm ha
     -- on a Hamming word `d`, the ancilla phase is that of `parity (m + a) + parity d`
@@ -1026,7 +1026,7 @@ theorem steaneT_realizesGatePauli (m : Fin 7 → F2) {Ψ : Finset (TLoc (Fin 7) 
 theorem tGate_eq : Clifford.tGate (0 : Fin 1) =
     (tau 0 / 2) • (1 + Pauli.toMatrix (Pauli.Z (0 : Fin 1))) +
       (tau 1 / 2) • (1 - Pauli.toMatrix (Pauli.Z (0 : Fin 1))) := by
-  refine matrix_eq_of_forall_mulVec fun v => ?_
+  refine Matrix.mulVec_injective <| funext <| fun v => ?_
   funext t
   have ht : ∀ s : Fin 1 → F2, s = t ↔ s 0 = t 0 := fun s =>
     ⟨fun h => h ▸ rfl, fun h => funext fun i => by rw [Fin.fin_one_eq_zero i]; exact h⟩
@@ -1049,7 +1049,7 @@ theorem tGate_eq : Clifford.tGate (0 : Fin 1) =
 /-- The encoded `T` through the logical `Z̄ = Z^⊗7`. -/
 theorem Ubar_eq : Ubar = (tau 0 / 2) • (1 + Pauli.toMatrix logicalZ) +
     (tau 1 / 2) • (1 - Pauli.toMatrix logicalZ) := by
-  refine matrix_eq_of_forall_mulVec fun v => ?_
+  refine Matrix.mulVec_injective <| funext <| fun v => ?_
   funext t
   rw [Ubar_mulVec_apply, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
     Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec]

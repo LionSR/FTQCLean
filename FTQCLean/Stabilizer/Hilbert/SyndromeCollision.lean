@@ -32,7 +32,7 @@ noncomputable def disturbingInputs (hu : U ∈ unitaryGroup (ι → F2) ℂ) (P 
 
 theorem measProj_mul_of_ne {P : Pauli ι} (hP : P.IsHermitian) {b c : F2}
     (hbc : b ≠ c) : measProj P b * measProj P c = 0 := by
-  have h := eq_sub_of_add_eq' (AncillaMeas.measProj_zero_add_measProj_one P)
+  have h := eq_sub_of_add_eq' (Pauli.measProj_zero_add_measProj_one P)
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl
   · exact (hbc rfl).elim
@@ -81,7 +81,7 @@ theorem IsGeneratedBy.syndrome_collision_of_logicalDimensionGE (hG : S.IsGenerat
       Commute (measProj (G j) b) ((QCode.inputTests h.unitary y).joint {i}) := by
     rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · exact he y
-    · rw [eq_sub_of_add_eq' (AncillaMeas.measProj_zero_add_measProj_one _)]
+    · rw [eq_sub_of_add_eq' (Pauli.measProj_zero_add_measProj_one _)]
       exact (Commute.one_left _).sub_left (he y)
   refine ⟨hb, ?_⟩
   have ht := h.sector_collision (C := fun j => measProj (G j))

@@ -283,7 +283,7 @@ theorem star_lift_monoChar {w : FreeMonoid (Letter L T)} (hw : IsCanon w)
     (D : Finset (Fin T × Slot L)) :
     star (FreeMonoid.lift (monoChar D) w) = FreeMonoid.lift (monoChar D) w := by
   rw [lift_monoChar (canon_distinct hw), star_prod]
-  exact prod_congr rfl fun l _ => by cases bitsOf w l <;> simp [SignExpansion.sgn]
+  exact prod_congr rfl fun l _ => by cases bitsOf w l <;> simp [F2.boolSign]
 
 theorem red_sum_smul {N ι : Type} (s : Finset ι) (c : ι → ℂ)
     (X : ι → Matrix (N × Unit) (N × Unit) ℂ) :
@@ -295,7 +295,7 @@ theorem monoChar_real (C : Finset (Fin T × Slot L)) (a : Letter L T) :
     star (monoChar C a) = monoChar C a ∧ monoChar C a * monoChar C a = 1 := by
   refine ⟨?_, monoChar_mul_self C a⟩
   rw [monoChar, star_prod]
-  exact prod_congr rfl fun s _ => by cases a.2.2 s <;> simp [SignExpansion.sgn]
+  exact prod_congr rfl fun s _ => by cases a.2.2 s <;> simp [F2.boolSign]
 
 variable [NeZero L]
 

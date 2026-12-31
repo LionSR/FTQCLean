@@ -67,8 +67,8 @@ theorem port (r : Tape P X Z)
   · simp [t, t', y0]
   · simp [sc, a, t']
   · simp [a, t', y0]
-  · rw [corrected, sc, add_assoc, twice, add_zero, y0]
-  · rw [handoff B.x.H b, sc, add_assoc, twice, add_zero, y0]
+  · rw [corrected, sc, add_assoc, F2.vec_add_self, add_zero, y0]
+  · rw [handoff B.x.H b, sc, add_assoc, F2.vec_add_self, add_zero, y0]
 
 end Spike
 

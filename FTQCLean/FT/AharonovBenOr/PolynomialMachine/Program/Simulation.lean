@@ -28,26 +28,6 @@ noncomputable section
 
 variable {Q A B : Ports} {G : Alphabet Q} {I J X Y Z : Type}
 
-namespace Program
-
-variable {L : Layout Q X} {M : Layout Q Y}
-
-/-- The channel of a program without faults, on the letters of its registers. -/
-def ideal (P : Program G L M) : KrausFamily X Y := P.net.ideal.reindex L.unpack.symm M.unpack.symm
-
-theorem ideal_act (P : Program G L M) (i : P.ideal.Index) : P.act 0 (P.ideal.op i) := by
-  have hv {A B : Ports} (v : Script G A B) : v.forget = v := by
-    induction v <;> simp_all only [Net.forget, Net.index]
-  have h := P.net.run_branch (fun _ => false) (G.intact Unit) i
-  rw [hv, Net.fired_false] at h
-  exact ⟨_, h, rfl⟩
-
-theorem ideal_tp [Finite X] [DecidableEq X] [Fintype Y] (P : Program G L M) : P.ideal.IsTP := by
-  let := Fintype.ofFinite X
-  exact P.net.ideal_tp.reindex _ _
-
-end Program
-
 /-- A channel whose operators send `U` to multiples of `V` sends the state `U ρ Uᴴ` to `V ρ Vᴴ`. -/
 theorem channel_map [Fintype X] [Fintype Y] [DecidableEq X] [Fintype J]
     [DecidableEq J] {K : KrausFamily X Y} (hK : K.IsTP) {U : Matrix X J ℂ} {V : Matrix Y J ℂ}
@@ -91,7 +71,7 @@ program sends `U ρ Uᴴ` to `V D(ρ) Vᴴ`. With one arbitrary fault, the error
 combinations of operators on at most `ℓ` columns, that is on at most `ℓ` letters of every block. -/
 structure FaultTolerant (P : Program G (L.many I) (M.many I)) (ℓ : ℕ)
     (U : Matrix (I → X) J ℂ) (V : Matrix (I → Y) K ℂ) (D : KrausFamily J K) : Prop where
-  clean : ∀ ρ : Matrix J J ℂ, P.ideal.map (U * ρ * Uᴴ) = V * D.map ρ * Vᴴ
+  clean : ∀ ρ : Matrix J J ℂ, P.channel.map (U * ρ * Uᴴ) = V * D.map ρ * Vᴴ
   spread : ∀ T, P.act 1 T → ∃ s : Finset I, s.card ≤ ℓ ∧ T * U ∈ ⨆ i, Window s (V * D.op i)
 
 theorem Moves.faultTolerant {P : Program G (L.many I) (M.many I)}
@@ -101,7 +81,7 @@ theorem Moves.faultTolerant {P : Program G (L.many I) (M.many I)}
   clean ρ := by
     have hh : (V * W)ᴴ * (V * W) = 1 := by
       rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Vᴴ, hV, Matrix.one_mul, hW]
-    rw [channel_map P.ideal_tp hU hh (fun i => h.line (P.ideal_act i)), KrausFamily.map_single,
+    rw [channel_map P.channel_tp hU hh (fun i => h.line (P.channel_act i)), KrausFamily.map_single,
       Matrix.conjTranspose_mul]
     simp only [Matrix.mul_assoc]
   spread T ht := by
@@ -138,8 +118,8 @@ theorem FaultTolerant.of_unique [Unique Y] [Unique K] (P : Program G (L.many I) 
       rw [Matrix.mul_apply, Fintype.sum_unique, Matrix.one_apply_eq] at h₁
       rw [mul_comm]
       exact h₁
-    have ht : (P.ideal.map (U * ρ * Uᴴ)).trace = (V * D.map ρ * Vᴴ).trace := by
-      rw [KrausFamily.trace_map P.ideal_tp, Matrix.trace_mul_comm, ← Matrix.mul_assoc, hU,
+    have ht : (P.channel.map (U * ρ * Uᴴ)).trace = (V * D.map ρ * Vᴴ).trace := by
+      rw [KrausFamily.trace_map P.channel_tp, Matrix.trace_mul_comm, ← Matrix.mul_assoc, hU,
         Matrix.one_mul, Matrix.trace_mul_comm, ← Matrix.mul_assoc, hV, Matrix.one_mul,
         KrausFamily.trace_map hD]
     ext x y
@@ -188,7 +168,7 @@ theorem blanks_source (L : Layout (fieldPorts p) X) [Occupied L] [Nonempty I] (k
       freshState fun _ : I => origin L := by
     ext x i
     rw [Matrix.mul_apply, Fintype.sum_unique]
-    exact (mul_one _).trans (delta_product x _)
+    exact (mul_one _).trans (Fintype.prod_ite_apply_eq x _)
   rw [h₁] at h
   refine (congrArg (· ∈ Window s (freshState fun _ : I => origin L)) ?_).mpr h
   ext x i
@@ -309,7 +289,7 @@ theorem cleanBank_gram {A S Q : Ports} {E : Mat (words S Q) Q} (hE : Eᴴ * E = 
     _ = ∏ c, ∑ x : S → Q, star (E x (a c)) * E x (b c) :=
       (Fintype.prod_sum fun (c : A) (x : S → Q) => star (E x (a c)) * E x (b c)).symm
     _ = ∏ c, if a c = b c then 1 else 0 := prod_congr rfl fun c _ => hh c
-    _ = _ := by rw [delta_product, Matrix.one_apply]
+    _ = _ := by rw [Fintype.prod_ite_apply_eq, Matrix.one_apply]
 
 omit [DecidableEq Y] in
 /-- Encoding every register in its own block is an isometry. -/

@@ -106,10 +106,6 @@ theorem isEroding_toomRule : IsEroding (toomRule (d := d) (L := L)) where
 
 /-! ### Chains -/
 
-theorem F2.add_self (x : F2) : x + x = 0 := by revert x; decide
-
-theorem F2.eq_of_add {x y : F2} (h : x + y = 0) : x = y := by revert x y; decide
-
 theorem boundary_add (E E' : Cell d L → F2) :
     boundary (E + E') = boundary E + boundary E' := by
   funext c

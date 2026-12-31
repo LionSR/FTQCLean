@@ -52,8 +52,8 @@ private theorem line_of_first_conflict
     (hy : Y ⊆ univ.map (Function.Embedding.inl : (I × J) ↪ _))
     (hc : (hgp H K).toStabCode.Conflict bitFlip X Y) :
     LineIn H K (Equiv.refl _) (X ∪ Y) := by
-  let A := Matrix.of fun i j => (bits Y - bits X) (.inl (i, j))
-  have hv : bits Y - bits X = hgpBlockWord A (0 : Matrix R S F2) := by
+  let A := Matrix.of fun i j => (F2.indicator Y - F2.indicator X) (.inl (i, j))
+  have hv : F2.indicator Y - F2.indicator X = hgpBlockWord A (0 : Matrix R S F2) := by
     funext q
     rcases q with q | q
     · rfl
@@ -61,7 +61,7 @@ private theorem line_of_first_conflict
       simp [Function.Embedding.inl]
     have hx' : Sum.inr q ∉ X := fun h => hn (hx h)
     have hy' : Sum.inr q ∉ Y := fun h => hn (hy h)
-    simp [bits, hx', hy', hgpBlockWord]
+    simp [F2.indicator, hx', hy', hgpBlockWord]
   rw [bitFlip_conflict_iff, hv, logicalX_first_iff] at hc
   obtain ⟨hr, u, hu, hn⟩ := hc
   obtain ⟨i, hi, ha⟩ := exists_row_of_vecMul_ne_zero hn
@@ -70,7 +70,7 @@ private theorem line_of_first_conflict
   by_contra hm
   have hx' : Sum.inl (i, j) ∉ X := fun h => hm (mem_union_left _ h)
   have hy' : Sum.inl (i, j) ∉ Y := fun h => hm (mem_union_right _ h)
-  exact hj (by simp [A, bits, hx', hy'])
+  exact hj (by simp [A, F2.indicator, hx', hy'])
 
 /-- For X faults on the first block only, the syndrome deficit gives
 the entire leading term, even at odd distance. -/

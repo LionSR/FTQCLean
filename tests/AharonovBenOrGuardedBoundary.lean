@@ -19,7 +19,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Q" => ZMod p
 local notation "Pair" => WordPair I p
 local notation "Log" => (ZMod p × ZMod p)
@@ -52,8 +52,6 @@ example (h : (hits c F).card ≤ 1) (l : (f.protectedSUM hp c F d e).Index)
   f.keep_target (f.protectedSUM_handoff hp c F d e hk h l) he
 
 open Thirteen
-
-attribute [local instance] Thirteen.prime
 
 example (n : ℕ) : ¬ frame.Handoff n (1 : Matrix (Fin 13 → ZMod 17) (Fin 13 → ZMod 17) ℂ) :=
   frame.uncorrected_identity (by simp) n

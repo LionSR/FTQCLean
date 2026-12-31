@@ -125,8 +125,8 @@ theorem beforeGrid_isometry (α : W) (ha : Function.Injective α) (h₀ : ∀ i,
     {d : ℕ} (e : Fin d ↪ I) :
     (beforeGrid (R := R) p α ha h₀ e)ᴴ * beforeGrid (R := R) p α ha h₀ e = 1 := by
   dsimp only [beforeGrid]
-  apply isometry_mul
-  · apply isometry_mul
+  apply CircuitGram.isometry_mul
+  · apply CircuitGram.isometry_mul
     · exact Matrix.basisInclusion_isIsometry _
     · rw [PairedReplacement.prepare_eq]
       exact Matrix.basisInclusion_isIsometry _
@@ -299,7 +299,7 @@ theorem swapColumns_isometry :
     (ElementaryReplacement.swapColumns (I := I) p TRef)ᴴ *
       ElementaryReplacement.swapColumns (I := I) p TRef = 1 := by
   rw [FinalFactoryFault.swapColumns_factor]
-  exact isometry_mul (selection_isometry (R := R) (I := I) p)
+  exact CircuitGram.isometry_mul (selection_isometry (R := R) (I := I) p)
     (Matrix.basisInclusion_isIsometry _)
 
 /-- The deterministic suffix runs on the actual initialized quantum
@@ -514,8 +514,8 @@ theorem beforeWorkspace_isometry (α : W) (ha : Function.Injective α)
       beforeWorkspace (R := R) p α ha h₀ e = 1 := by
   dsimp only [beforeWorkspace]
   let q := PairedReplacement.allocateBank (R := TRef) (I := I) p
-  apply isometry_mul (Matrix.basisInclusion_isIsometry q)
-  apply isometry_mul
+  apply CircuitGram.isometry_mul (Matrix.basisInclusion_isIsometry q)
+  apply CircuitGram.isometry_mul
   · rw [PairedReplacement.copyColumns_eq]
     exact Matrix.basisInclusion_isIsometry _
   rw [gram_reindex_rows]
@@ -564,7 +564,7 @@ theorem workspacePrefix_isTP (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S)
     {K : KrausFamily PUnit D} (hK : K.IsTP) :
     (workspacePrefix (R := R) p α ha h₀ e lane s K).IsTP := by
-  have h := isometry_mul (swapColumns_isometry (R := R) (I := I) p)
+  have h := CircuitGram.isometry_mul (swapColumns_isometry (R := R) (I := I) p)
     (bankIsometry_gram (R := R) p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d)))
   rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ h]
   apply KrausFamily.isTP_iff_effect_eq_one.mp
@@ -809,8 +809,8 @@ noncomputable abbrev afterCopies (C D' : Set W) : Matrix Work (In × Raw) ℂ :=
 theorem afterCopies_isometry (C D' : Set W) :
     (afterCopies (R := R) p C D')ᴴ * afterCopies (R := R) p C D' = 1 := by
   dsimp only [afterCopies]
-  apply isometry_mul (swapColumns_isometry (R := R) (I := I) p)
-  apply isometry_mul (bankIsometry_gram (R := R) p C D')
+  apply CircuitGram.isometry_mul (swapColumns_isometry (R := R) (I := I) p)
+  apply CircuitGram.isometry_mul (bankIsometry_gram (R := R) p C D')
   exact Matrix.basisInclusion_isIsometry _
 
 noncomputable abbrev copyPrefix (α : W) (ha : Function.Injective α)

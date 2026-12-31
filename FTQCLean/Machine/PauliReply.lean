@@ -67,7 +67,7 @@ theorem pulseReply_eq (hc : cfg.pairs = alignedPairs ι) (v : Symp ι F2)
     simp only [bellPulse_apply hc]
   rw [hp, branch_eq, branch_eq, hermBasis_op, toMatrix_herm, phaseChar_apply,
     Capacity.toMatrix_ofSymp_eq_piKron, conjTranspose_smul, Matrix.smul_mul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm, star_I_pow_mul_self, one_smul]
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm, Complex.star_I_pow_mul_self, one_smul]
   rfl
 
 /-- A complete measurement on the controller register with one

@@ -315,7 +315,7 @@ theorem teleBil_one_blockPauli (mx mz : ι → F2) (B : Matrix (ι → F2) (ι �
     teleBil mx mz (fun _ => 1) (vecState B) (Pauli.toMatrix (blockPauli 2 v)) =
       (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι) • (Pauli.toMatrix (GenPauli.ofSymp v) * B *
         Pauli.toMatrix (GenPauli.ofSymp (Symp.mk mx mz))) := by
-  refine matrix_eq_of_forall_mulVec fun ψ => ?_
+  refine Matrix.mulVec_injective <| funext <| fun ψ => ?_
   rw [teleBil_apply, bodyOp_one, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     embedLin, attach_mulVec, ← Matrix.mulVec_mulVec, contract_mulVec_toMatrix]
   have hx : ∀ b : Fin 3, b ≠ 2 → (fun i => (blockPauli 2 v).x (b, i)) = 0 := fun b hb => by
@@ -392,7 +392,7 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
   set m : Symp ι F2 := Symp.mk mx mz
   set r : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι
   have hE : Eᴴ * E = 1 := F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z
-  have hcode : ∀ x, E *ᵥ x ∈ S.codeSpace := encoderMatrix_mulVec_mem_codeSpace F z
+  have hcode : ∀ x, E *ᵥ x ∈ S.codeSpace := F.encoderMatrix_mulVec_mem_codeSpace z
   have hPu : ∀ v : Symp ι F2, (Pauli.toMatrix (GenPauli.ofSymp v))ᴴ *
       Pauli.toMatrix (GenPauli.ofSymp v) = 1 := fun v =>
     Matrix.mem_unitaryGroup_iff'.1 (Pauli.toMatrix_mem_unitaryGroup _)
@@ -411,7 +411,7 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
     rfl
   by_cases hm : m ∉ Symp.dual S.hat
   · have h0 : S.projector * (Pauli.toMatrix (GenPauli.ofSymp m) * E) = 0 :=
-      matrix_eq_of_forall_mulVec fun x => by
+      Matrix.mulVec_injective <| funext <| fun x => by
         rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
           projector_mulVec_toMatrix_of_notMem S (hcode x) hm, Matrix.zero_mulVec]
     refine ⟨1, norm_one, 0, fun a => ?_⟩
@@ -420,31 +420,31 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
   have hsyn : syn M m = 0 := syn_eq_zero_of_mem_dual (generators_mem hM) hm
   have hPE : S.projector * (Pauli.toMatrix (GenPauli.ofSymp m) * E) =
       Pauli.toMatrix (GenPauli.ofSymp m) * E :=
-    matrix_eq_of_forall_mulVec fun x => by
+    Matrix.mulVec_injective <| funext <| fun x => by
       rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
         projector_mulVec_toMatrix_of_mem S (hcode x) hm]
   have hstab : ∀ {d : Symp ι F2}, d ∈ S.hat → ∃ μ : ℂ, ‖μ‖ = 1 ∧
       Pauli.toMatrix (GenPauli.ofSymp d) * E = μ • E := fun hd => by
     obtain ⟨μ, hμ, h⟩ := exists_toMatrix_ofSymp_mulVec_eq_smul hd
-    exact ⟨μ, hμ, matrix_eq_of_forall_mulVec fun x => by
+    exact ⟨μ, hμ, Matrix.mulVec_injective <| funext <| fun x => by
       rw [← Matrix.mulVec_mulVec, h _ (hcode x), Matrix.smul_mulVec]⟩
   -- the identity
   obtain ⟨c₁, hc₁, h₁⟩ := exists_toMatrix_eq_smul_of_toSymp_eq
     (P := GenPauli.ofSymp (m + δ 0) * GenPauli.ofSymp m) (P' := GenPauli.ofSymp (δ 0))
     (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
-      GenPauli.toSymp_ofSymp, add_comm m, add_assoc, f2_add_self, add_zero])
+      GenPauli.toSymp_ofSymp, add_comm m, add_assoc, ZModModule.add_self, add_zero])
   obtain ⟨μ₀, hμ₀, hμ₀E⟩ := hstab hδ0
   -- the gate
   obtain ⟨cρ, hcρ⟩ := hU.conj m hm
   obtain ⟨c₂, hc₂, h₂⟩ := exists_toMatrix_eq_smul_of_toSymp_eq
     (P := GenPauli.ofSymp (w (m + δ 0)) * GenPauli.ofSymp (w m)) (P' := GenPauli.ofSymp (w (δ 0)))
     (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
-      GenPauli.toSymp_ofSymp, map_add, add_comm (w m), add_assoc, f2_add_self, add_zero])
+      GenPauli.toSymp_ofSymp, map_add, add_comm (w m), add_assoc, ZModModule.add_self, add_zero])
   obtain ⟨μ₁, hμ₁, hμ₁E⟩ := hstab (hw.map_mem _ hδ0)
   have hρ : Ubar * (Pauli.toMatrix (GenPauli.ofSymp m) * E) =
       cρ • (Pauli.toMatrix (GenPauli.ofSymp (w m)) * (E * U_L)) := by
     rw [← hUL]
-    exact matrix_eq_of_forall_mulVec fun x => by
+    exact Matrix.mulVec_injective <| funext <| fun x => by
       simp only [← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
       exact hcρ _ (hcode x)
   have hUU' : U_Lᴴ * U_L = 1 := Matrix.mem_unitaryGroup_iff'.1 hUU

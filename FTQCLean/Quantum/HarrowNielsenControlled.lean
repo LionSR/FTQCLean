@@ -54,13 +54,14 @@ robustness `R_g(C-V)` of any qubit-controlled unitary `C-V = |0⟩⟨0| ⊗ I + 
 -/
 
 open Matrix Finset VidalTarrach
+open GateRobustness (IsDensity)
 open scoped Kronecker ComplexOrder
 
 namespace HarrowNielsen
 
 section CompressionHelpers
 
-private theorem trace_posSemidef_eq_ofReal_re {n : Type*} [Fintype n]
+theorem trace_posSemidef_eq_ofReal_re {n : Type*} [Fintype n]
     {M : Matrix n n ℂ} (hM : M.PosSemidef) :
     0 ≤ M.trace.re ∧ M.trace = (M.trace.re : ℂ) := by
   obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hM
@@ -877,7 +878,7 @@ private theorem exists_unitary_diag_two {V : Matrix (Fin 2) (Fin 2) ℂ}
       set r : ℝ := (star u₀ ⬝ᵥ u₀).re
       have hr_pos : 0 < r := by
         have hsum : r = ‖u₀ 0‖ ^ 2 + ‖u₀ 1‖ ^ 2 := by
-          simp only [r, star_dot_self_eq_sum_normSq, Fin.sum_univ_two]
+          simp only [r, Matrix.dotProduct_star_self_re, Fin.sum_univ_two]
         have hne : u₀ 0 ≠ 0 ∨ u₀ 1 ≠ 0 := by
           by_contra h; push Not at h
           exact hu₀ (by ext i; fin_cases i <;> [exact h.1; exact h.2])

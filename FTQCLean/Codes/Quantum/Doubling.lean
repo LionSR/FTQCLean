@@ -32,16 +32,11 @@ open Finset Matrix
 
 namespace Doubling
 
-open TransversalCliffordLength (vadd_self mem_sup_one_iff)
+open TransversalCliffordLength (mem_sup_one_iff)
 
 section Basic
 
 variable {ι : Type*} [Fintype ι]
-
-theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
 
 theorem hammingNorm_add_mod_two (x y : ι → F2) :
     hammingNorm (x + y) % 2 = (hammingNorm x + hammingNorm y) % 2 := by
@@ -59,10 +54,6 @@ theorem one_dotProduct_eq_zero_iff (x : ι → F2) :
     (1 : ι → F2) ⬝ᵥ x = 0 ↔ hammingNorm x % 2 = 0 := by
   rw [one_dotProduct, ← Nat.cast_zero, ZMod.natCast_eq_natCast_iff']
 
-theorem hammingNorm_one_add (x : ι → F2) :
-    hammingNorm (1 + x) + hammingNorm x = Fintype.card ι :=
-  hammingNorm_one_add_add_hammingNorm x
-
 /-- The dual of `S ⊕ ⟨1⟩`: the even-weight vectors of `S^⊥`. -/
 theorem mem_dual_sup_one_iff {S : LinearCode F2 ι} {z : ι → F2} :
     z ∈ (S ⊔ Submodule.span F2 {(1 : ι → F2)}).dual ↔
@@ -76,7 +67,7 @@ theorem mem_dual_sup_one_iff {S : LinearCode F2 ι} {z : ι → F2} :
     rcases mem_sup_one_iff.1 hx with hx | hx
     · exact h x hx
     · have hx' : x = (1 + x) + 1 := by
-        rw [add_comm (1 : ι → F2) x, add_assoc, vadd_self, add_zero]
+        rw [add_comm (1 : ι → F2) x, add_assoc, F2.vec_add_self, add_zero]
       rw [hx', add_dotProduct, h _ hx, h1, add_zero]
 
 end Basic
@@ -131,7 +122,7 @@ theorem hammingNorm_split [Fintype α] [Fintype β] (v : α ⊕ (α ⊕ β) → 
     funext i
     rcases i with a | a | b <;> rfl
   conv_lhs => rw [hv]
-  rw [hammingNorm_sumElim, hammingNorm_sumElim, add_assoc]
+  rw [F2.hammingNorm_sumElim, F2.hammingNorm_sumElim, add_assoc]
 
 theorem dotProduct_split [Fintype α] [Fintype β] (v z : α ⊕ (α ⊕ β) → F2) :
     v ⬝ᵥ z = pA v ⬝ᵥ pA z + pB v ⬝ᵥ pB z + pC v ⬝ᵥ pC z := by
@@ -213,8 +204,8 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
     · rw [one_smul] at hB hCm
       rw [add_comm (pC v)] at hCm
       have h8 := hS.eight_dvd _ hCm
-      have h1 := hammingNorm_one_add (pA v)
-      have h2 := hammingNorm_one_add (pC v)
+      have h1 := hammingNorm_one_add_add_hammingNorm (pA v)
+      have h2 := hammingNorm_one_add_add_hammingNorm (pC v)
       rw [hB, add_comm (pA v)]
       omega
   one_notMem h := hC.one_notMem h.1
@@ -223,8 +214,8 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
     rw [pA_add, pA_one] at hA
     have hdA := hC.dist _ hA
     have hall : ds ≤ Fintype.card α := by
-      have h1 := hC.dist 1 (by rw [vadd_self]; exact C.zero_mem)
-      have h0 := hammingNorm_one_add (0 : α → F2)
+      have h1 := hC.dist 1 (by rw [F2.vec_add_self]; exact C.zero_mem)
+      have h0 := hammingNorm_one_add_add_hammingNorm (0 : α → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
     rw [hammingNorm_split]
@@ -232,7 +223,7 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
     · omega
     · rw [pB_add, pA_add, pB_one, pA_one] at hB
       have hB' := add_one_eq _ _ hB
-      have h1 := hammingNorm_one_add (pA v)
+      have h1 := hammingNorm_one_add_add_hammingNorm (pA v)
       rw [hB']
       omega
   zdist := by
@@ -261,7 +252,7 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
         refine ⟨C.zero_mem, 1, by funext a; simp [pA, pB], ?_⟩
         rw [one_smul]
         change (1 : β → F2) + 1 ∈ S
-        rw [vadd_self]
+        rw [F2.vec_add_self]
         exact S.zero_mem
       have h := hz _ hmem
       rw [dotProduct_split] at h
@@ -314,7 +305,7 @@ theorem isSD_of_css {α : Type*} [Fintype α] (Q : CSSCode α)
   rw [hk, hZ] at hadd
   change 1 + Module.finrank F2 C + Module.finrank F2 C = _ at hadd
   have hw1 : hammingNorm (1 : α → F2) = Fintype.card α := by
-    have h0 := hammingNorm_one_add (0 : α → F2)
+    have h0 := hammingNorm_one_add_add_hammingNorm (0 : α → F2)
     rwa [add_zero, hammingNorm_zero, add_zero] at h0
   have h1mem : (1 : α → F2) ∈ C.dual := by
     rw [LinearCode.mem_dual]
@@ -350,14 +341,14 @@ theorem isSD_of_css {α : Type*} [Fintype α] (Q : CSSCode α)
   have hmem : v ∈ Q.C_Z.dual := by
     rw [hZ, hdual]
     have hv' : v = (1 + v) + 1 := by
-      rw [add_comm (1 : α → F2) v, add_assoc, vadd_self, add_zero]
+      rw [add_comm (1 : α → F2) v, add_assoc, F2.vec_add_self, add_zero]
     rw [hv']
     exact Submodule.add_mem _ (Submodule.mem_sup_left hv)
       (Submodule.mem_sup_right (Submodule.subset_span rfl))
   have hnot : v ∉ Q.C_X := by
     intro h
     apply h1not
-    have : (1 : α → F2) = (1 + v) + v := by rw [add_assoc, vadd_self, add_zero]
+    have : (1 : α → F2) = (1 + v) + v := by rw [add_assoc, F2.vec_add_self, add_zero]
     rw [this]
     exact C.add_mem hv h
   by_contra hlt
@@ -437,8 +428,8 @@ theorem hammingNorm_add_mod_eight (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) {u s :
     omega
   · have h1 := h8 _ (S.add_mem hu hs)
     have h2 := h8 _ hu
-    have e1 := hammingNorm_one_add (u + s)
-    have e2 := hammingNorm_one_add u
+    have e1 := hammingNorm_one_add_add_hammingNorm (u + s)
+    have e2 := hammingNorm_one_add_add_hammingNorm u
     rw [← add_assoc] at e1
     omega
 
@@ -446,18 +437,8 @@ theorem hammingNorm_add_mod_eight (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) {u s :
 theorem hammingNorm_mod_eight_of_one_add (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) {u : β → F2}
     (hu : 1 + u ∈ S) : hammingNorm u % 8 = Fintype.card β % 8 := by
   have := h8 _ hu
-  have := hammingNorm_one_add u
+  have := hammingNorm_one_add_add_hammingNorm u
   omega
-
-theorem exp_pi_div_four_eq {m n : ℕ} (h : m % 8 = n % 8) :
-    Complex.exp ((m : ℂ) * (Real.pi / 4) * Complex.I) =
-      Complex.exp ((n : ℂ) * (Real.pi / 4) * Complex.I) := by
-  wlog hmn : n ≤ m generalizing m n
-  · exact (this h.symm (by omega)).symm
-  obtain ⟨k, rfl⟩ : ∃ k, m = n + 8 * k := ⟨(m - n) / 8, by omega⟩
-  rw [show ((n + 8 * k : ℕ) : ℂ) * (Real.pi / 4) * Complex.I =
-      (n : ℂ) * (Real.pi / 4) * Complex.I + k * (2 * Real.pi * Complex.I) by push_cast; ring,
-    Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
 
 theorem one_mem_dual_C_Z : (1 : β → F2) ∈ (toCSS S).C_Z.dual :=
   mem_dual_C_Z_toCSS.2 (Submodule.mem_sup_right (Submodule.subset_span rfl))
@@ -480,7 +461,7 @@ theorem transversalT_mulVec_cosetState (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) {
   split_ifs with ht
   · have hmod := hammingNorm_add_mod_eight h8 hu' ht
     rw [show u + (t - u) = t by abel] at hmod
-    rw [exp_pi_div_four_eq hmod]
+    rw [Complex.exp_pi_div_four_eq hmod]
   · simp
 
 /-- **Transversal `T` preserves the code space.** -/
@@ -512,10 +493,10 @@ theorem transversalT_logical (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) (hn : Finty
       Nat.cast_zero, zero_mul, zero_mul, Complex.exp_zero, mul_one]
   · rw [transversalT_mulVec_cosetState h8 one_mem_dual_C_Z]
     have hw : hammingNorm (1 : β → F2) % 8 = (1 : ℕ) % 8 := by
-      have h0 := hammingNorm_one_add (0 : β → F2)
+      have h0 := hammingNorm_one_add_add_hammingNorm (0 : β → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
-    rw [exp_pi_div_four_eq hw, Nat.cast_one, one_mul]
+    rw [Complex.exp_pi_div_four_eq hw, Nat.cast_one, one_mul]
 
 end ToCSS
 

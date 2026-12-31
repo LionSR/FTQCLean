@@ -286,7 +286,7 @@ theorem perm_tensor (e : I → Equiv.Perm X) :
   ext x y
   rw [Matrix.piKron_apply, fwd]
   simp only [fwd]
-  exact delta_product x (fun i => e i (y i))
+  exact Fintype.prod_ite_apply_eq x (fun i => e i (y i))
 
 theorem perm_pull (e : I → Equiv.Perm X) (T : Matrix (I → X) J ℂ)
     (x : I → X) (j : J) :

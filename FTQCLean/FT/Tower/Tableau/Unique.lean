@@ -122,17 +122,9 @@ end StabData
 
 /-! ### Constraints from signed Pauli operators -/
 
-theorem F2.add_add_cancel {Q : Type} (a b : Q → F2) : a + b + b = a := by
-  funext q
-  simp only [Pi.add_apply]
-  generalize a q = u
-  generalize b q = w
-  revert u w
-  decide
-
-theorem sgnC_inj {a b : F2} (h : sgnC a = sgnC b) : a = b := by
+theorem sgnC_inj {a b : F2} (h : F2.sign ℂ a = F2.sign ℂ b) : a = b := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  all_goals first | rfl | (norm_num [sgnC] at h)
+  all_goals first | rfl | (norm_num [F2.sign_eq_ite] at h)
 
 namespace SPauli
 
@@ -140,27 +132,28 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- The factor of the translation of a signed Pauli operator. -/
 noncomputable def factor (e : SPauli Q) (τ : ℕ → F2) (u : Q → F2) : ℂ :=
-  sgnC (sgnBit e.r τ) * Complex.I ^ e.p.phase.val * sgnC (e.p.z ⬝ᵥ u)
+  F2.sign ℂ (sgnBit e.r τ) * Complex.I ^ e.p.phase.val * F2.sign ℂ (e.p.z ⬝ᵥ u)
 
 theorem toMatrix_mulVec_apply (p : Pauli Q) (ψ : (Q → F2) → ℂ) (u : Q → F2) :
     (Pauli.toMatrix p *ᵥ ψ) u =
-      Complex.I ^ p.phase.val * sgnC (p.z ⬝ᵥ (u + p.x)) * ψ (u + p.x) := by
+      Complex.I ^ p.phase.val * F2.sign ℂ (p.z ⬝ᵥ (u + p.x)) * ψ (u + p.x) := by
   rw [mulVec, dotProduct, Finset.sum_eq_single (u + p.x)]
-  · rw [Pauli.toMatrix_apply, ite_eq_left (F2.add_add_cancel u p.x).symm, neg_one_pow_val]
+  · rw [Pauli.toMatrix_apply, ite_eq_left (F2.vec_add_add_cancel u p.x).symm,
+      F2.neg_one_pow_val_eq_sign]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right, zero_mul]
     rintro rfl
-    exact hs (F2.add_add_cancel s p.x).symm
+    exact hs (F2.vec_add_add_cancel s p.x).symm
   · simp
 
 /-- **The translation of a fixing operator**: `ψ (u + x) = factor u · ψ u`. -/
 theorem Fixes.translate {e : SPauli Q} {τ : ℕ → F2} {ψ : (Q → F2) → ℂ} (he : e.Fixes τ ψ)
     (u : Q → F2) : ψ (u + e.p.x) = e.factor τ u * ψ u := by
   have h := congrFun he (u + e.p.x)
-  rw [toMatrix_mulVec_apply, F2.add_add_cancel, Pi.smul_apply, smul_eq_mul] at h
-  have hσ := sgnC_mul_self (sgnBit e.r τ)
+  rw [toMatrix_mulVec_apply, F2.vec_add_add_cancel, Pi.smul_apply, smul_eq_mul] at h
+  have hσ := F2.sign_mul_self (R := ℂ) (sgnBit e.r τ)
   unfold factor
-  linear_combination (-sgnC (sgnBit e.r τ)) * h - ψ (u + e.p.x) * hσ
+  linear_combination (-F2.sign ℂ (sgnBit e.r τ)) * h - ψ (u + e.p.x) * hσ
 
 /-- **The diagonal constraint of a fixing operator without `X` part and with phase `i^{2a}`**:
 `ψ u ≠ 0 → z ⬝ u = a + r ⬝ τ`. -/
@@ -169,15 +162,15 @@ theorem Fixes.diag {e : SPauli Q} {τ : ℕ → F2} {ψ : (Q → F2) → ℂ} (h
     (hu : ψ u ≠ 0) : e.p.z ⬝ᵥ u = a + sgnBit e.r τ := by
   have h := congrFun he u
   rw [toMatrix_mulVec_apply, hx, add_zero, Pi.smul_apply, smul_eq_mul] at h
-  have h' : Complex.I ^ e.p.phase.val * sgnC (e.p.z ⬝ᵥ u) = sgnC (sgnBit e.r τ) :=
+  have h' : Complex.I ^ e.p.phase.val * F2.sign ℂ (e.p.z ⬝ᵥ u) = F2.sign ℂ (sgnBit e.r τ) :=
     mul_right_cancel₀ hu h
-  have hI : Complex.I ^ e.p.phase.val = sgnC a := by
+  have hI : Complex.I ^ e.p.phase.val = F2.sign ℂ a := by
     rw [ha]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · simp
     · rw [show (2 * ((1 : F2).val : ZMod 4)) = 2 from rfl]
       simp [show (2 : ZMod 4).val = 2 from rfl]
-  rw [hI, ← sgnC_add] at h'
+  rw [hI, ← F2.sign_add] at h'
   have h2 := sgnC_inj h'
   rw [← h2, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
 

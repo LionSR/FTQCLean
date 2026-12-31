@@ -37,13 +37,10 @@ namespace FTQCLean.Tower.Hamming.Q15
 
 open BinaryHamming FTQCLean.Tower.CSS Matrix
 
-/-- Bit `i` of a natural number as an element of `F₂`. -/
-def bit (m i : ℕ) : F2 := if m.testBit i then 1 else 0
-
 /-- The column `j + 1` of the binary Hamming matrix with four rows, a nonzero vector of `F₂^4`
 (Yamasaki–Koashi, arXiv:2207.08826v3, the qubits of `Q_4`). -/
 def col (j : Fin 15) : Qubit 4 :=
-  ⟨fun i => bit (j.val + 1) i.val, by revert j; decide⟩
+  ⟨fun i => F2.ofNatBit (j.val + 1) i.val, by revert j; decide⟩
 
 theorem col_bijective : Function.Bijective col := by
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
@@ -63,7 +60,7 @@ noncomputable def code : CSSCode (Fin 15) :=
   (css 4 (by norm_num)).reindex equiv.symm
 
 /-- The binary Hamming matrix with four rows, its columns numbered as the qubits of `Q15.code`. -/
-def hmat : Matrix (Fin 4) (Fin 15) F2 := Matrix.of fun i j => bit (j.val + 1) i.val
+def hmat : Matrix (Fin 4) (Fin 15) F2 := Matrix.of fun i j => F2.ofNatBit (j.val + 1) i.val
 
 /-- The `X`-type (equally `Z`-type) stabilizer vectors of `Q_4` are the combinations of the rows
 of the Hamming matrix (Yamasaki–Koashi, arXiv:2207.08826v3, the code `C_r^⊥`). -/
@@ -86,16 +83,16 @@ theorem distance_code : code.toStabCode.distance = 3 := by
 def lg : Fin 7 → ℕ := ![428, 689, 794, 2198, 2339, 2573, 3008]
 
 /-- The logical vectors `L_a` of `Q_4`: `X̄_a = X^{L_a}`, `Z̄_a = Z^{L_a}`. -/
-def lvec (a : Fin 7) (j : Fin 15) : F2 := bit (lg a) j.val
+def lvec (a : Fin 7) (j : Fin 15) : F2 := F2.ofNatBit (lg a) j.val
 
 /-- The vectors `h_i` of the dual basis: `H h_i = e_i` and `L h_i = 0`. -/
 def hh : Matrix (Fin 15) (Fin 4) F2 :=
-  Matrix.of fun j i => bit (![414, 685, 2227, 203] i) j.val
+  Matrix.of fun j i => F2.ofNatBit (![414, 685, 2227, 203] i) j.val
 
 /-- The functionals `φ_k` of the dual basis: `φ_k · H_l = δ_{kl}`, `φ_k · L_a = 0`,
 `φ_k · h_i = 0`. -/
 def phi : Matrix (Fin 4) (Fin 15) F2 :=
-  Matrix.of fun k j => bit (![24576, 20480, 17408, 13312] k) j.val
+  Matrix.of fun k j => F2.ofNatBit (![24576, 20480, 17408, 13312] k) j.val
 
 theorem hmat_mul_transpose : hmat * hmatᵀ = 0 := by
   ext i k

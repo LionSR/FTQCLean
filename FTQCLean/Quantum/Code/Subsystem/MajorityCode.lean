@@ -81,7 +81,7 @@ theorem overlap_other (g h : Gauge ι r) (hne : g ≠ h) (hr : 2 * r ≤ Fintype
   obtain ⟨j, hj⟩ : ∃ j, g.2.1.val j ≠ h.2.1.val j := by
     by_contra! hcon
     exact hb (Subtype.ext (funext hcon))
-  have hs : sgn (g.2.1.val j) * sgn (h.2.1.val j) = -1 := by
+  have hs : F2.sign ℂ (g.2.1.val j) * F2.sign ℂ (h.2.1.val j) = -1 := by
     rcases F2.eq_zero_or_eq_one (g.2.1.val j) with hg | hg <;>
       rcases F2.eq_zero_or_eq_one (h.2.1.val j) with hh | hh <;> simp_all
   have htw := entry_flip 1 0 g 0 h j (by simp)

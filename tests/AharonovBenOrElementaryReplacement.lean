@@ -53,7 +53,7 @@ example :
       2 := by decide
 
 private abbrev I := Fin 2
-private abbrev W := PairedReplacement.Word I 3
+private abbrev W := DitWord I 3
 private abbrev In := PairedReplacement.Input Bool I 3
 
 private def C : Set W := {0}

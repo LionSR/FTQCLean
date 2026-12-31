@@ -77,7 +77,7 @@ abbrev junctionFrag : Frag (Fin 2) where
 theorem junction_act_zero (v : Symp (Fin 2) F2) : (junctionOp 0).act v = hAct 0 v := rfl
 
 /-- The controlled-NOT of the junction. -/
-theorem junction_act_one (v : Symp (Fin 2) F2) : (junctionOp 1).act v = cnotAct 0 1 v := rfl
+theorem junction_act_one (v : Symp (Fin 2) F2) : (junctionOp 1).act v = Symp.cnotAct 0 1 v := rfl
 
 /-- The measurement of `X` does not change the error. -/
 theorem junction_act_two (v : Symp (Fin 2) F2) : (junctionOp 2).act v = v := rfl
@@ -98,7 +98,7 @@ theorem junction_flipIn_two (u : Symp (Fin 2) F2) (h0 : u (.inl 0) = 0) :
   rw [Frag.flipIn_eq]
   simp only [Frag.errBefore, hw, List.foldl_cons, List.foldl_nil, errStep, Pi.zero_apply,
     add_zero, junction_act_zero, junction_act_one, junction_bit_two]
-  simp [cnotAct, hAct, h0]
+  simp [Symp.cnotAct, hAct, h0]
 
 /-- **The flip of the measurement of `Z` by an input error**: for an input error without `Z`
 part on the raw qubit, it is the `X` part on the qubit `1`. -/
@@ -109,7 +109,7 @@ theorem junction_flipIn_three (u : Symp (Fin 2) F2) (h0 : u (.inr 0) = 0) :
   rw [Frag.flipIn_eq]
   simp only [Frag.errBefore, hw, List.foldl_cons, List.foldl_nil, errStep, Pi.zero_apply,
     add_zero, junction_act_zero, junction_act_one, junction_act_two, junction_bit_three]
-  simp [cnotAct, hAct, h0]
+  simp [Symp.cnotAct, hAct, h0]
 
 /-! ### A fragment followed by the junction -/
 

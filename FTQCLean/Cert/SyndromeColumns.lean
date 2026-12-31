@@ -145,20 +145,21 @@ theorem separate_of_scan (h : scan r 0 L = true) : Separate (matrix r L) := by
   rw [columns_matrix, columns_matrix] at he
   exact h2 (vecOfMask_inj (h1 p).1.1 (h1 q).1.1 he)
 
-private theorem gate (a b i j : ℕ) :
-    bitAt (if a.testBit i then b else 0) j = bitAt a i * bitAt b j := by
-  by_cases h : a.testBit i = true <;> simp [bitAt, h]
+/-- A bit of `b`, or of zero, selected by bit `i` of `a`. -/
+theorem bitAt_ite_testBit (a b i j : ℕ) :
+    F2.ofNatBit (if a.testBit i then b else 0) j = F2.ofNatBit a i * F2.ofNatBit b j := by
+  by_cases h : a.testBit i = true <;> simp [F2.ofNatBit, h]
 
 /-- A bit of the packed Gram row is precisely the commutator of
 two check rows. -/
 theorem gram_bit (L : List Pair) (i j : Fin r) :
-    bitAt (gram i.val L) j.val = Symp.form (matrix r L i) (matrix r L j) := by
+    F2.ofNatBit (gram i.val L) j.val = Symp.form (matrix r L i) (matrix r L j) := by
   rw [Symp.form_eq_add, dotProduct, dotProduct, ← sum_add_distrib]
   simp only [matrix, rows, Symp.x_mk, Symp.z_mk, vecOfMask]
   induction L with
   | nil => simp [gram]
   | cons p L ih =>
-    rw [gram, bitAt_xor, bitAt_xor, gate, gate, ih]
+    rw [gram, F2.ofNatBit_xor, F2.ofNatBit_xor, bitAt_ite_testBit, bitAt_ite_testBit, ih]
     erw [Fin.sum_univ_succ]
     simp [mul_comm]
 
@@ -183,7 +184,7 @@ theorem check_sound (h : check r L = true) :
   refine ⟨separate_of_scan h1, ?_⟩
   intro i j
   have he := beq_iff_eq.mp (List.all_eq_true.mp h2 i.val (List.mem_range.mpr i.isLt))
-  rw [← gram_bit, he, bitAt_zero]
+  rw [← gram_bit, he, F2.ofNatBit_zero]
 
 /-- The check rows realize the presented binary matrix. -/
 theorem exists_matrix_code (h : check r L = true) :

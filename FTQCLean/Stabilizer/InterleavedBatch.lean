@@ -31,7 +31,7 @@ theorem XDistGE.copies (h : C.XDistGE d) (κ : Type*) [Fintype κ] :
   apply h
   · apply LinearCode.mem_dual.mpr
     intro z hz
-    have h0 := LinearCode.mem_dual.mp hx (place k z) (place_mem_colCode hz)
+    have h0 := LinearCode.mem_dual.mp hx (placeColumn k z) (place_mem_colCode hz)
     rw [dotProduct_comm, dotProduct_place, dotProduct_comm] at h0
     exact h0
   · exact lt_of_le_of_lt (hammingNorm_comp_embedding_le

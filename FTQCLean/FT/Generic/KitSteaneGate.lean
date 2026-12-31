@@ -53,16 +53,17 @@ section Slices
 variable {a : ℕ} {R : Type}
 
 /-- **The configuration of the blocks** with the data `d` and the workspaces `w`. -/
-def cfgK (d : Fin a → Fin 7 → F2) (w : Fin a → WS) : Fin a × MQ → F2 :=
+def cfgK (d : Fin a → Fin 7 → F2) (w : Fin a → MemTower.QSpec.WSM) : Fin a × MQ → F2 :=
   fun x => eqW.symm (d x.1, w x.1) x.2
 
 /-- On the data qubits a configuration of the blocks is given by the data. -/
-theorem cfgK_dq (d : Fin a → Fin 7 → F2) (w : Fin a → WS) (c : Fin a) (k : Fin 7) :
+theorem cfgK_dq (d : Fin a → Fin 7 → F2) (w : Fin a → MemTower.QSpec.WSM) (c : Fin a) (k : Fin 7) :
     cfgK d w (c, dq k) = d c k :=
   rfl
 
 /-- Off the data qubits a configuration of the blocks is given by the workspaces. -/
-theorem cfgK_nondata (d d' : Fin a → Fin 7 → F2) (w : Fin a → WS) (c : Fin a) {z : MQ}
+theorem cfgK_nondata (d d' : Fin a → Fin 7 → F2) (w : Fin a → MemTower.QSpec.WSM) (c : Fin a) {z :
+  MQ}
     (hz : ∀ k, z ≠ dq k) : cfgK d w (c, z) = cfgK d' w (c, z) := by
   change glM (d c) (w c).1 (w c).2.1 (w c).2.2 z = glM (d' c) (w c).1 (w c).2.1 (w c).2.2 z
   rcases z with ⟨k, i⟩ | p
@@ -72,7 +73,7 @@ theorem cfgK_nondata (d d' : Fin a → Fin 7 → F2) (w : Fin a → WS) (c : Fin
 
 /-- **Two configurations of the blocks have the same workspaces** exactly when they agree off
 the data qubits. -/
-theorem ws_eq_iff (d d' : Fin a → Fin 7 → F2) (w w' : Fin a → WS) :
+theorem ws_eq_iff (d d' : Fin a → Fin 7 → F2) (w w' : Fin a → MemTower.QSpec.WSM) :
     w = w' ↔ ∀ c z, (∀ k, z ≠ dq k) → cfgK d w (c, z) = cfgK d' w' (c, z) := by
   refine ⟨fun h c z hz => h ▸ cfgK_nondata d d' w c hz, fun h => funext fun c => ?_⟩
   have e : eqW.symm (d' c, w c) = eqW.symm (d' c, w' c) := funext fun z => by
@@ -86,7 +87,7 @@ theorem ws_eq_iff (d d' : Fin a → Fin 7 → F2) (w w' : Fin a → WS) :
 variable (a R) in
 /-- The register of the blocks and the environment as the data qubits, the workspaces and the
 environment. -/
-def kE : (Fin a → Fin 7 → F2) × ((Fin a → WS) × R) ≃ (Fin a × MQ → F2) × R where
+def kE : (Fin a → Fin 7 → F2) × ((Fin a → MemTower.QSpec.WSM) × R) ≃ (Fin a × MQ → F2) × R where
   toFun p := (cfgK p.1 p.2.1, p.2.2)
   invFun q := (fun c => (eqW fun z => q.1 (c, z)).1, fun c => (eqW fun z => q.1 (c, z)).2, q.2)
   left_inv p := by
@@ -100,14 +101,14 @@ def kE : (Fin a → Fin 7 → F2) × ((Fin a → WS) × R) ≃ (Fin a × MQ → 
 
 /-- **The slice of an operator on the blocks and an environment** between the workspaces and
 states of the environment `x` and `y`: an operator on the data qubits. -/
-def kSl (x y : (Fin a → WS) × R)
+def kSl (x y : (Fin a → MemTower.QSpec.WSM) × R)
     (X : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → F2) × R) ℂ) :
     Matrix (Fin a → Fin 7 → F2) (Fin a → Fin 7 → F2) ℂ :=
   Matrix.of fun d d' => X (cfgK d x.1, x.2) (cfgK d' y.1, y.2)
 
 /-- The slices of an operator read through the workspaces of the blocks, as in the GPP and GCP
 of the code of the blocks, are the slices `kSl`. -/
-theorem of_esl_eq_kSl (w w' : Fin a → WS) (e e' : R)
+theorem of_esl_eq_kSl (w w' : Fin a → MemTower.QSpec.WSM) (e e' : R)
     (X : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → F2) × R) ℂ) :
     (Matrix.of fun d d' : Fin a → Fin 7 → F2 =>
       ((esl e e' X).submatrix (Equiv.curry (Fin a) MQ F2).symm
@@ -117,7 +118,7 @@ theorem of_esl_eq_kSl (w w' : Fin a → WS) (e e' : R)
 
 /-- **The slice of a product** is the sum over the intermediate workspaces and states of the
 environment of the products of the slices. -/
-theorem kSl_mul [Fintype R] (x y : (Fin a → WS) × R)
+theorem kSl_mul [Fintype R] (x y : (Fin a → MemTower.QSpec.WSM) × R)
     (X Y : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → F2) × R) ℂ) :
     kSl x y (X * Y) = ∑ z, kSl x z X * kSl z y Y := by
   ext d d'
@@ -126,7 +127,7 @@ theorem kSl_mul [Fintype R] (x y : (Fin a → WS) × R)
   rfl
 
 /-- The slices of the identity. -/
-theorem kSl_one [DecidableEq R] (x y : (Fin a → WS) × R) :
+theorem kSl_one [DecidableEq R] (x y : (Fin a → MemTower.QSpec.WSM) × R) :
     kSl x y (1 : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → F2) × R) ℂ) =
       (if x = y then (1 : ℂ) else 0) • 1 := by
   ext d d'
@@ -137,7 +138,7 @@ theorem kSl_one [DecidableEq R] (x y : (Fin a → WS) × R) :
 
 /-- **The column operator of a slice**: the entries between data supported on the column `i`
 of the blocks of `S`. -/
-def kCol (x y : (Fin a → WS) × R)
+def kCol (x y : (Fin a → MemTower.QSpec.WSM) × R)
     (X : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → F2) × R) ℂ) (S : Finset (Fin a))
     (i : Fin 7) : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ :=
   Matrix.of fun z z' => kSl x y X (CompiledEC.extC S i z) (CompiledEC.extC S i z')
@@ -147,7 +148,7 @@ operator with the single nontrivial column `i`. -/
 theorem kSl_eq_column {X : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → F2) × R) ℂ}
     {S : Finset (Fin a)} {i : Fin 7}
     (hX : ∀ e e' : R, Matrix.IsSupportedOn (X := fun _ : Fin a × MQ => F2) (esl e e' X)
-      (S ×ˢ {dq i})) (x y : (Fin a → WS) × R) :
+      (S ×ˢ {dq i})) (x y : (Fin a → MemTower.QSpec.WSM) × R) :
     kSl x y X = placeOn (X := fun _ => Fin 7 → F2) S
       (QCode.transversalOp (X := fun _ : Fin 7 => F2)
         (Function.update (fun _ => 1) i (kCol x y X S i))) := by
@@ -163,7 +164,7 @@ theorem kSl_eq_column {X : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → 
     have hext : ∀ (z : Fin a → Fin 7 → F2) c k, ¬(c ∈ S ∧ k = i) →
         CompiledEC.extC S i (fun a : {c // c ∈ S} => z a i) c k = 0 := fun z c k h => by
       simp [CompiledEC.extC, h]
-    have hon : ∀ (z : Fin a → Fin 7 → F2) (w : Fin a → WS) v, v ∈ S ×ˢ {dq i} →
+    have hon : ∀ (z : Fin a → Fin 7 → F2) (w : Fin a → MemTower.QSpec.WSM) v, v ∈ S ×ˢ {dq i} →
         cfgK z w v = cfgK (CompiledEC.extC S i fun a : {c // c ∈ S} => z a i) w v := by
       rintro z w ⟨c, q⟩ hv
       simp only [mem_product, mem_singleton] at hv
@@ -200,10 +201,10 @@ theorem kSl_eq_column {X : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → 
 
 /-- **The column operator of an ideal location of a column**: the column gate, times an entry
 of the environment operator, between equal workspaces. -/
-theorem kCol_ideal (x y : (Fin a → WS) × R) (S : Finset (Fin a)) (i : Fin 7)
+theorem kCol_ideal (x y : (Fin a → MemTower.QSpec.WSM) × R) (S : Finset (Fin a)) (i : Fin 7)
     (G : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (A : Matrix R R ℂ) :
     kCol x y (liftI (colιM S i) G ⊗ₖ A) S i = (if x.1 = y.1 then A x.2 y.2 else 0) • G := by
-  have hcomp : ∀ (z : {c // c ∈ S} → F2) (w : Fin a → WS),
+  have hcomp : ∀ (z : {c // c ∈ S} → F2) (w : Fin a → MemTower.QSpec.WSM),
       cfgK (CompiledEC.extC S i z) w ∘ colιM S i = z := by
     intro z w
     funext c
@@ -236,13 +237,14 @@ theorem kSl_mem_colG (S : Finset (Fin a))
     (i : Fin 7) {X : Matrix ((Fin a × MQ → F2) × R) ((Fin a × MQ → F2) × R) ℂ}
     (hX : ∀ e e' : R, Matrix.IsSupportedOn (X := fun _ : Fin a × MQ => F2) (esl e e' X)
       (S ×ˢ {dq i}))
-    (hid : i ∉ Fs → ∃ A, X = liftI (colιM S i) (V i) ⊗ₖ A) (x y : (Fin a → WS) × R) :
+    (hid : i ∉ Fs → ∃ A, X = liftI (colιM S i) (V i) ⊗ₖ A) (x y : (Fin a → MemTower.QSpec.WSM) × R)
+      :
     kSl x y X ∈ Submodule.span ℂ (colG S V Fs i) := by
   rw [kSl_eq_column hX]
   by_cases hi : i ∈ Fs
   · exact Submodule.subset_span ⟨_, Or.inl hi, rfl⟩
   · obtain ⟨A, rfl⟩ := hid hi
-    rw [kCol_ideal, placeOn_update_smulM]
+    rw [kCol_ideal, CompiledEC.placeOn_update_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, Or.inr rfl, rfl⟩)
 
 /-- **The transversal gadgets on the columns of a list**: the column gate `V i` on the good
@@ -289,9 +291,10 @@ theorem kSl_pOp_mem [Fintype R] [DecidableEq R] (S : Finset (Fin a))
     (hloc : ∀ (i : Fin 7) m k (e e' : R), Matrix.IsSupportedOn (X := fun _ : Fin a × MQ => F2)
       (esl e e' (r.op i (C.gate i m) k)) (S ×ˢ {dq i}))
     (hgate : ∀ (i : Fin 7) m o, C.gate i m o = liftI (colιM S i) (V i))
-    (s : Mm) (p : r.PIdx (List.finRange 7)) (x y : (Fin a → WS) × R) :
+    (s : Mm) (p : r.PIdx (List.finRange 7)) (x y : (Fin a → MemTower.QSpec.WSM) × R) :
     kSl x y (r.pOp (List.finRange 7) s p) ∈ Submodule.span ℂ (partG S V F 7) := by
-  have key : ∀ l : List (Fin 7), l.Nodup → ∀ (m : Mm) (q : r.PIdx l) (x y : (Fin a → WS) × R),
+  have key : ∀ l : List (Fin 7), l.Nodup → ∀ (m : Mm) (q : r.PIdx l) (x y : (Fin a →
+    MemTower.QSpec.WSM) × R),
       kSl x y (r.pOp l m q) ∈ Submodule.span ℂ (lstG S V F l) := by
     intro l
     induction l with
@@ -367,7 +370,7 @@ theorem steane_cx (p : (alphabet u).P (SSh.cx : SSh u)) :
   set b : {c // c ∈ Stab.pairBlocks (0 : Fin 2) 1} := ⟨1, Stab.mem_pairBlocks_right 0 1⟩
   have hab : a ≠ b := fun h => absurd (congrArg Subtype.val h) (by decide)
   have key := isGaMB_sCodeF (isGaMB_of_mem_span_partG (Stab.pairBlocks (0 : Fin 2) 1)
-    (fun _ => Stab.blkCX a b F2) (fun _ => Stab.blkCX_unitary PauliFrame.f2_add_self hab)
+    (fun _ => Stab.blkCX a b F2) (fun _ => Stab.blkCX_unitary ZModModule.add_self hab)
     (Stab.blkCX_mul_encoder DepthOne.sFrame DepthOne.sFrame_zbar DepthOne.sFrame_xbar
       DepthOne.sZero hab) F
     (kSl_pOp_mem (a := 2) _ _ r (fun i m k e e' => (hloc i m k e e').mono ?_)
@@ -407,7 +410,7 @@ theorem steane_pauli (p : (alphabet u).P (SSh.pauli : SSh u)) :
   have h7 : ∀ i : Fin 7, fin7 i.val = i := fun i => Fin.ext (fin7_val_of_lt i.isLt)
   set c0 : {c // c ∈ ({0} : Finset (Fin 1))} := ⟨0, Finset.mem_singleton_self 0⟩
   have key := isGaMB_sCodeF (isGaMB_of_mem_span_partG ({0} : Finset (Fin 1))
-    (fun _ => place1 c0 (pauliM px pz)) (fun _ => unitary_place1 c0 (pauliM_unitary px pz))
+    (fun _ => place1 c0 (xzMat px pz)) (fun _ => unitary_place1 c0 (pauliM_unitary px pz))
     (hU_single 0 _ _ (hU_pauliM px pz)) F
     (kSl_pOp_mem (a := 1) {0} _ r (fun i m k e e' => (hloc i m k e e').mono ?_)
       (fun i m o => ?_) s pth (w, e) (w', e')))
@@ -421,8 +424,8 @@ theorem steane_pauli (p : (alphabet u).P (SSh.pauli : SSh u)) :
     exact mem_product.2 ⟨mem_singleton_self _, mem_singleton_self _⟩
   · refine (lift_gate_shOf (u := u) (gq SSh.pauli i.val) (injOK_gq _ _) (cxNe_gq _ _)
       ((px, pz), unc m) o).trans (Eq.trans ?_ (liftI_place1 (colιM_injective _ i) c0 _).symm)
-    change place1 ((0 : Fin 1), dq (fin7 i.val)) (pauliM px pz) =
-      place1 ((0 : Fin 1), dq i) (pauliM px pz)
+    change place1 ((0 : Fin 1), dq (fin7 i.val)) (xzMat px pz) =
+      place1 ((0 : Fin 1), dq i) (xzMat px pz)
     rw [h7]
 
 /-- **The gadget of a phase is fault tolerant.** -/

@@ -125,7 +125,8 @@ theorem fourier_recDistI (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L �
 
 /-- The real part of `tr (ρ (c • M))` for a sign `c`. -/
 theorem re_trace_sg_smul (ρ M : Matrix (C.Q → F2) (C.Q → F2) ℂ) (b : Bool) :
-    (trace (ρ * (sg (bf b) • M))).re = (if b then -1 else 1) * (trace (ρ * M)).re := by
+    (trace (ρ * (F2.sign ℂ (F2.ofBool b) • M))).re = (if b then -1 else 1) * (trace (ρ * M)).re :=
+      by
   rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
   cases b <;> simp
 
@@ -146,7 +147,7 @@ theorem recDistI_shift (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → 
   have hp : spair (frun C.basis C.had C.ph F C.prog 0) ((0, 0, 0) : PV C.Q) = false := by
     simp [spair]
     rfl
-  rw [hp, bool_add_false, re_trace_sg_smul, chiR_eq_ite, STower.Circuit.frec]
+  rw [hp, Bool.add_false, re_trace_sg_smul, chiR_eq_ite, STower.Circuit.frec]
 
 /-- **Trivial faults change no probability, on any input.** -/
 theorem recDistI_gauge (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fault)
@@ -347,7 +348,7 @@ theorem sum_adaptive_recDistI {Out' : Type} (ρ : Matrix (C.Q → F2) (C.Q → F
     rw [ite_eq_left_iff.mpr fun h => absurd rfl h]
   simp only [e]
   have h := chain_takeI C had ph ρ F rk hc C.prog.length le_rfl
-  rw [List.take_length, length_prog_eq_card] at h
+  rw [List.take_length, CSSTower.Circuit.length_prog] at h
   have hp : (2 : ℂ) ^ Fintype.card C.L ≠ 0 := pow_ne_zero _ two_ne_zero
   have h' : ∑ m, trace (skprod C.basis (had (C.qrecord F m)) (ph (C.qrecord F m)) C.dg F C.prog m
       * ρ * (skprod C.basis (had (C.qrecord F m)) (ph (C.qrecord F m)) C.dg F C.prog m)ᴴ) =

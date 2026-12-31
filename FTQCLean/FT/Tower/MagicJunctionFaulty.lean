@@ -137,22 +137,22 @@ theorem mul_cnot_apply_cmap (c t : Q) (N : Matrix (Q → F2) (Q → F2) ℂ) (u 
 /-- Commuting a `Z` operator on one qubit past a Pauli operator gives the sign of its `X` bit
 there. -/
 theorem pmatZ_mul_pmat (q : Q) (a c : Q → F2) :
-    pmat 0 (Pi.single q 1) * pmat a c = sg (a q) • (pmat a c * pmat 0 (Pi.single q 1)) := by
+    pmat 0 (Pi.single q 1) * pmat a c = F2.sign ℂ (a q) • (pmat a c * pmat 0 (Pi.single q 1)) := by
   ext u v
   rw [Matrix.smul_apply, pmat_mul_apply, mul_pmat_apply, add_zero, add_zero, pmat_apply,
     single_dotProduct, single_dotProduct, one_mul, one_mul, smul_eq_mul]
   split_ifs with h
-  · rw [h, Pi.add_apply, sg_add]
+  · rw [h, Pi.add_apply, F2.sign_add]
     ring
   · simp
 
 /-- Commuting an `X` operator on one qubit past a Pauli operator gives the sign of its `Z` bit
 there. -/
 theorem pmatX_mul_pmat (q : Q) (a c : Q → F2) :
-    pmat (Pi.single q 1) 0 * pmat a c = sg (c q) • (pmat a c * pmat (Pi.single q 1) 0) := by
+    pmat (Pi.single q 1) 0 * pmat a c = F2.sign ℂ (c q) • (pmat a c * pmat (Pi.single q 1) 0) := by
   ext u v
   rw [Matrix.smul_apply, pmat_mul_apply, mul_pmat_apply, zero_dotProduct, zero_dotProduct,
-    sg_zero, one_mul, mul_one, pmat_apply, pmat_apply, smul_eq_mul]
+    F2.sign_zero, one_mul, mul_one, pmat_apply, pmat_apply, smul_eq_mul]
   have hiff : u + Pi.single q 1 = v + a ↔ u = v + Pi.single q 1 + a := by
     constructor <;> intro h <;> funext i <;> have hi := congrFun h i <;>
       simp only [Pi.add_apply] at hi ⊢
@@ -160,8 +160,8 @@ theorem pmatX_mul_pmat (q : Q) (a c : Q → F2) :
     · linear_combination hi + (Pi.single q 1 : Q → F2) i * F2.add_self 1
   rw [if_congr hiff rfl rfl]
   split_ifs
-  · rw [dotProduct_add, dotProduct_single, mul_one, sg_add]
-    linear_combination (-sg (c ⬝ᵥ v)) * sg_mul_self (c q)
+  · rw [dotProduct_add, dotProduct_single, mul_one, F2.sign_add]
+    linear_combination (-F2.sign ℂ (c ⬝ᵥ v)) * F2.sign_mul_self (R := ℂ) (c q)
   · simp
 
 /-- Moving a Pauli operator to the left of the projection of a measurement of `Z`: the outcome
@@ -169,7 +169,7 @@ is shifted by the `X` bit of the Pauli operator at the measured qubit. -/
 theorem measProj_Z_mul_pmat (q : Q) (b : F2) (a c : Q → F2) :
     Pauli.measProj (Pauli.Z q) b * pmat a c = pmat a c * Pauli.measProj (Pauli.Z q) (b + a q) := by
   rw [measProj_Z, measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    pmatZ_mul_pmat, smul_smul, ← sg_add, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
+    pmatZ_mul_pmat, smul_smul, ← F2.sign_add, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     Matrix.mul_smul]
 
 /-- Moving a Pauli operator to the left of the projection of a measurement of `X`: the outcome
@@ -177,7 +177,7 @@ is shifted by the `Z` bit of the Pauli operator at the measured qubit. -/
 theorem measProj_X_mul_pmat (q : Q) (b : F2) (a c : Q → F2) :
     Pauli.measProj (Pauli.X q) b * pmat a c = pmat a c * Pauli.measProj (Pauli.X q) (b + c q) := by
   rw [measProj_X, measProj_X, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    pmatX_mul_pmat, smul_smul, ← sg_add, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
+    pmatX_mul_pmat, smul_smul, ← F2.sign_add, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     Matrix.mul_smul]
 
 /-- Moving a Pauli operator to the left of a controlled-NOT: its `X` part is carried from the
@@ -219,7 +219,7 @@ theorem junction_flip_two (E : Fin 4 → Symp (Fin 2) F2) :
   rw [← Frag.flipIn_zero, Frag.flipIn_eq]
   simp only [Frag.errBefore, hw, List.foldl_cons, List.foldl_nil, errStep, junction_act_zero,
     junction_act_one, junction_bit_two]
-  simp [cnotAct, hAct]
+  simp [Symp.cnotAct, hAct]
 
 /-- **The flip of the measurement of `Z` on the qubit `1`** caused by faults `E` at the four
 junction locations: the `X` bits on the qubit `1` of `E 1`, `E 2`, `E 3` and of `E 0` carried
@@ -232,7 +232,7 @@ theorem junction_flip_three (E : Fin 4 → Symp (Fin 2) F2) :
   rw [← Frag.flipIn_zero, Frag.flipIn_eq]
   simp only [Frag.errBefore, hw, List.foldl_cons, List.foldl_nil, errStep, junction_act_zero,
     junction_act_one, junction_act_two, junction_bit_three]
-  simp [cnotAct, hAct]
+  simp [Symp.cnotAct, hAct]
 
 /-- Moving a Pauli operator to the left of the two junction measurements. -/
 theorem measProj_ZX_mul_pmat (t s : F2) (a c : Fin 2 → F2)
@@ -254,7 +254,7 @@ theorem junctionKraus_eq (E : Fin 4 → Symp (Fin 2) F2) (t s : F2) :
         (Function.update (Symp.z (E 0)) 0 (Symp.z (E 0) 0 + Symp.z (E 0) 1)) *
           junctionKraus 0 (t + junctionFrag.flip E 3) (s + junctionFrag.flip E 2)))) := by
   have h01 : (0 : Fin 2) ≠ 1 := by decide
-  simp only [junctionKraus, toMatrix_ofSymp, Pi.zero_apply, map_zero, QCoh.pmat_zero_zero,
+  simp only [junctionKraus, toMatrix_ofSymp, Pi.zero_apply, map_zero, CSSTower.pmat_zero_zero,
     Matrix.mul_one, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc (Pauli.measProj _ t), measProj_Z_mul_pmat, Matrix.mul_assoc,
     measProj_ZX_mul_pmat, measProj_ZX_mul_pmat, cnot_mul_pmat h01, measProj_ZX_mul_pmat,
@@ -281,9 +281,10 @@ theorem sum_fin_two_arrow {M : Type} [AddCommMonoid M] (f : (Fin 2 → F2) → M
 /-- The entries of the product of the two measurement projections of the junction. -/
 theorem measProj_Z_mul_measProj_X_apply (t s : F2) (p q : Fin 2 → F2) :
     (Pauli.measProj (Pauli.Z (1 : Fin 2)) t * Pauli.measProj (Pauli.X (0 : Fin 2)) s) p q =
-      if p 1 = t ∧ q 1 = t then 2⁻¹ * sg (s * (p 0 + q 0)) else 0 := by
+      if p 1 = t ∧ q 1 = t then 2⁻¹ * F2.sign ℂ (s * (p 0 + q 0)) else 0 := by
   rw [GateTeleportation.measProj_Z_eq_diagonal, diagonal_mul, measProj_X, Matrix.smul_apply,
-    Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, pmat_apply, zero_dotProduct, sg_zero,
+    Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, pmat_apply, zero_dotProduct,
+      F2.sign_zero,
     smul_eq_mul, smul_eq_mul]
   obtain ⟨a, b, rfl⟩ : ∃ a b, p = ![a, b] := ⟨p 0, p 1, by ext i; fin_cases i <;> rfl⟩
   obtain ⟨c, d, rfl⟩ : ∃ c d, q = ![c, d] := ⟨q 0, q 1, by ext i; fin_cases i <;> rfl⟩
@@ -300,30 +301,31 @@ theorem measProj_Z_mul_measProj_X_apply (t s : F2) (p q : Fin 2 → F2) :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
-    simp [sg, h11]
+    simp [F2.sign, h11]
 
 /-- The fault-free junction: the controlled-NOT followed by the two measurement projections. -/
 theorem junctionKraus_zero (t s : F2) :
     junctionKraus 0 t s = Pauli.measProj (Pauli.Z (1 : Fin 2)) t *
       Pauli.measProj (Pauli.X (0 : Fin 2)) s * Clifford.cnot 0 1 := by
-  simp only [junctionKraus, Pi.zero_apply, toMatrix_ofSymp, map_zero, QCoh.pmat_zero_zero,
+  simp only [junctionKraus, Pi.zero_apply, toMatrix_ofSymp, map_zero, CSSTower.pmat_zero_zero,
     Matrix.mul_one]
 
 /-- The entries of `K† K` for the fault-free junction `K`. -/
 theorem junctionKraus_zero_gram_apply (t s : F2) (r'' r' : Fin 2 → F2) :
     ((junctionKraus 0 t s)ᴴ * junctionKraus 0 t s) r'' r' =
-      if r'' 1 + r'' 0 = t ∧ r' 1 + r' 0 = t then 2⁻¹ * sg (s * (r'' 0 + r' 0)) else 0 := by
+      if r'' 1 + r'' 0 = t ∧ r' 1 + r' 0 = t then 2⁻¹ * F2.sign ℂ (s * (r'' 0 + r' 0)) else 0 := by
   rw [junctionKraus_zero, Matrix.mul_apply]
   simp only [conjTranspose_apply, mul_cnot_apply_cmap, measProj_Z_mul_measProj_X_apply]
   rw [sum_fin_two_arrow]
   simp only [cmap, Function.update_self, Function.update_of_ne (show (0 : Fin 2) ≠ 1 by decide),
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, apply_ite star,
-    star_zero, star_mul', star_sg, ite_mul, mul_ite, mul_zero, zero_mul]
+    star_zero, star_mul', F2.star_sign, ite_mul, mul_ite, mul_zero, zero_mul]
   split_ifs with h
   · simp only [h.1, h.2, and_true, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     rw [F2.sum_eq]
-    simp only [zero_add, mul_add, mul_one, sg_add, star_inv₀, star_ofNat]
-    linear_combination (2⁻¹ * 2⁻¹ * sg (s * r'' 0) * sg (s * r' 0) : ℂ) * sg_mul_self s
+    simp only [zero_add, mul_add, mul_one, F2.sign_add, star_inv₀, star_ofNat]
+    linear_combination (2⁻¹ * 2⁻¹ * F2.sign ℂ (s * r'' 0) * F2.sign ℂ (s * r' 0) : ℂ) *
+      F2.sign_mul_self (R := ℂ) s
   · refine Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun y _ => ?_
     split_ifs with h1 h2
     · exact absurd ⟨h2.2, h1.2⟩ h
@@ -415,9 +417,6 @@ end Model
 
 section Embedding
 
-private theorem fin_two_cases (j : Fin 2) : j = 0 ∨ j = 1 := by
-  fin_cases j <;> simp
-
 open Noiseless
 
 variable {Q O : Type} [Fintype Q] [DecidableEq Q] [Fintype O] [DecidableEq O]
@@ -468,7 +467,7 @@ noncomputable def outRestJunction (out : O ⊕ Unit ↪ Q) :
         rcases i with o | j
         · rw [junctionEmb_inl] at hi
           exact hq _ (Sum.inl_injective hi)
-        · rcases fin_two_cases j with rfl | rfl
+        · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
           · rw [junctionEmb_zero] at hi
             exact Sum.inr_ne_inl hi
           · rw [junctionEmb_one] at hi
@@ -477,7 +476,7 @@ noncomputable def outRestJunction (out : O ⊕ Unit ↪ Q) :
         rcases i with o | j
         · rw [junctionEmb_inl] at hi
           exact Sum.inl_ne_inr hi
-        · rcases fin_two_cases j with rfl | rfl
+        · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
           · rw [junctionEmb_zero] at hi
             exact absurd (Sum.inr_injective hi) (by decide)
           · rw [junctionEmb_one] at hi
@@ -485,7 +484,7 @@ noncomputable def outRestJunction (out : O ⊕ Unit ↪ Q) :
   left_inv q := by
     rcases q with ⟨q | j, h⟩
     · rfl
-    · rcases fin_two_cases j with rfl | rfl
+    · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
       · exact absurd (junctionEmb_zero out) (h (Sum.inr 0))
       · rfl
   right_inv r := by
@@ -527,7 +526,7 @@ theorem outJoin_junctionEmb (out : O ⊕ Unit ↪ Q) (x : O ⊕ Fin 2 → F2)
       rw [Equiv.apply_symm_apply] at h1
       rw [Sum.elim_inl, outJoin_rest (out := out) _ _ ⟨q, h'⟩]
       exact h1
-  · rcases fin_two_cases j with rfl | rfl
+  · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
     · have h1 := outJoin_out (out := junctionEmb out) x (fun q => c (outRestJunction out q))
         (Sum.inr 0)
       rw [junctionEmb_zero] at h1
@@ -632,10 +631,6 @@ open Noiseless
 
 variable {Out O : Type} [Fintype O] (X' : OutCirc Out (O ⊕ Unit))
 
-private theorem mul_mul_conjTranspose_mul {n : Type} [Fintype n] (A B M : Matrix n n ℂ) :
-    A * B * M * (A * B)ᴴ = A * (B * M * Bᴴ) * Aᴴ := by
-  simp only [conjTranspose_mul, Matrix.mul_assoc]
-
 /-- The fault-free junction composite at a record, stated on the glued fragment. -/
 theorem outTrace_recState_glue_junction
     (s : (X'.circ.frag.glue junctionFrag (choiIn X') junctionIn).Loc → F2) :
@@ -656,7 +651,7 @@ theorem outTrace_recState_glue_junction
   by_cases h0 : s (Sum.inr 0) = 0
   · by_cases h1 : s (Sum.inr 1) = 0
     · simp only [h0, h1, and_self, ↓reduceIte]
-      rw [← junctionKraus_zero, ManyBody.placeAlong_mul, mul_mul_conjTranspose_mul,
+      rw [← junctionKraus_zero, ManyBody.placeAlong_mul, CSSTower.conj_mul,
         placeAlong_hadamard_junctionInput]
       exact junctionFaulty_zero _ _ _ _
     · simp only [h1, and_false, ↓reduceIte]

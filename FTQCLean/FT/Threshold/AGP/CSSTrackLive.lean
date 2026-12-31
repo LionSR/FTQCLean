@@ -83,18 +83,6 @@ theorem trEcs_est_of_notMem (l : L) (rr : Site P → Bool) (tr : CSSTower.TrSt Q
       exact Function.update_of_ne hq.1 _ _
     · exact ih _ hq.2
 
-/-- The EC gadgets of a location keep the decoded records. -/
-theorem trEcs_reg (l : L) (rr : Site P → Bool) (tr : CSSTower.TrSt Q L) (qs : List Q) :
-    (trEcs P p l rr tr qs).reg = tr.reg := by
-  induction qs generalizing tr with
-  | nil => rfl
-  | cons a qs ih =>
-    simp only [trEcs, List.foldl_cons] at ih ⊢
-    split_ifs
-    · rw [ih]
-      rfl
-    · exact ih _
-
 /-- **The EC gadgets of a location keep the relation** when the records added have zero syndrome
 on them. -/
 theorem liveRel_trEcs (dead : Q → Bool) (l : L) (qs : List Q)
@@ -310,7 +298,7 @@ theorem firstPrep_of_isMeasDestructive (hC : C.IsMeasDestructive) {pre rest : Li
     rw [h]
     simp
   have hout : q ∈ BitTower.outs (skel C.prog) x.1 := by
-    rw [BitTower.outs_eq_of_mem C.nodup_skel (mem_skel hx), Op.hasSupp_toBit]
+    rw [BitTower.outs_eq_of_mem C.nodup_skel (mem_skel hx), Op.supp_toBit]
     exact hq
   let k : C.Link := ⟨(x.1, q), hout, by simp [hnext]⟩
   have hk : k.cons = y.1 :=

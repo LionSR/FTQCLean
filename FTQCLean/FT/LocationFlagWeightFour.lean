@@ -53,8 +53,8 @@ variable {w : ℕ}
 part of the fault on the ancilla is `b`. -/
 def locMask : FLoc w → F2 → Fin w → F2
   | .prepA, b => fun _ => b
-  | .gate j, b => b • sufN j.val
-  | .cnot i, b => b • sufN (cnotAfter w i)
+  | .gate j, b => b • tailPat _ j.val
+  | .cnot i, b => b • tailPat _ (cnotAfter w i)
   | _, _ => 0
 
 /-- The gate qubits on which a fault at a location leaves a single-qubit error. -/
@@ -180,12 +180,12 @@ theorem dataEff_eq (L : FLoc w) (v : LocFault) :
     change v 0 • C.pauli = push C.pos (mask (fun _ => v 0) C.ctrl + 0)
     rw [mask_const, add_zero, map_smul, pauli]
   | gate j =>
-    change v 0 • push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j (v 2) (v 3)) =
-      push C.pos (mask (v 0 • sufN j.val) C.ctrl + single1 j (v 2) (v 3))
+    change v 0 • push C.pos (mask (tailPat _ j.val) C.ctrl) + push C.pos (single1 j (v 2) (v 3)) =
+      push C.pos (mask (v 0 • tailPat _ j.val) C.ctrl + single1 j (v 2) (v 3))
     rw [mask_smul_left, map_add, map_smul]
   | cnot i =>
-    change v 0 • push C.pos (mask (sufN (cnotAfter w i)) C.ctrl) =
-      push C.pos (mask (v 0 • sufN (cnotAfter w i)) C.ctrl + 0)
+    change v 0 • push C.pos (mask (tailPat _ (cnotAfter w i)) C.ctrl) =
+      push C.pos (mask (v 0 • tailPat _ (cnotAfter w i)) C.ctrl + 0)
     rw [mask_smul_left, add_zero, map_smul]
   | prepF =>
     change (0 : Symp ι F2) = push C.pos (mask 0 C.ctrl + 0)

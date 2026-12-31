@@ -68,22 +68,6 @@ end WRun
 
 open WRun
 
-/-- The outcomes after a location are those before it, except that of the location. -/
-theorem MStep.eq_of_ne {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] {p : A → C}
-    {θ : Bc → F2} {l : ℕ}
-    {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2} {B : Matrix (A → F2) (A → F2) ℂ}
-    (h : MStep p θ l k s r r' B) {i : ℕ} (hi : i ≠ l) : r' i = r i := by
-  cases h with
-  | ok h =>
-    cases k <;> first
-      | rw [h.1]
-      | obtain ⟨b, rfl, -⟩ := h
-        exact Function.update_of_ne hi _ _
-  | fault _ hr =>
-    rcases hr with rfl | ⟨-, b, rfl⟩
-    · rfl
-    · exact Function.update_of_ne hi _ _
-
 namespace Prog
 
 variable {A Bc O V : Type} {L : ℕ} (w : GWire A Bc O L ↪ V) [Fintype O]

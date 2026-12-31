@@ -39,7 +39,7 @@ Section 13.4, Section 15.2.2.
 -/
 
 open Finset Matrix
-open CSSTower (Op Fault pmat sg toF bf)
+open CSSTower (Op Fault pmat  toF)
 open CSSInput (recDistI rebase)
 open BS5Compile (CTGate word)
 open BS5Tower (UCirc)
@@ -89,7 +89,8 @@ theorem badR_empty : ∀ (r : ℕ) (F : FCirc Out), badR r F ∅ = ∅
 theorem sum_norm_inVec_w0_sq (F : FCirc Out) : ∑ σ, ‖F.inVec F.w0 σ‖ ^ 2 = 1 := by
   rw [sum_norm_inVec_sq]
   refine prod_eq_one fun s _ => ?_
-  simp only [w0, magZ, bf, Bool.false_eq_true, ↓reduceIte, zero_mul, CSSTower.sg_zero, one_mul]
+  simp only [w0, magZ, F2.ofBool, Bool.false_eq_true, ↓reduceIte, zero_mul, F2.sign_zero,
+    one_mul]
   split_ifs
   · exact MagicRealize.sum_norm_magA_sq
   · exact BS5Compile.sum_norm_magY_sq
@@ -105,7 +106,8 @@ noncomputable def offSlots (F : FCirc Out) (x : F.Q → Bool) (q : F.Q) : Bool :
 /-- **The slot vectors acted on by the Pauli operator `X^x Z^z`** of the qubits of the slots. -/
 noncomputable def pauliW (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 → ℂ) (s : F.S)
     (u : F2) : ℂ :=
-  sg (bf (z (F.sq s)) * (u + bf (x (F.sq s)))) * w s (u + bf (x (F.sq s)))
+  F2.sign ℂ (F2.ofBool (z (F.sq s)) * (u + F2.ofBool (x (F.sq s)))) * w s (u + F2.ofBool (x (F.sq
+    s)))
 
 @[simp]
 theorem offSlots_sq (F : FCirc Out) (x : F.Q → Bool) (s : F.S) : F.offSlots x (F.sq s) = false :=
@@ -130,14 +132,6 @@ theorem sum_eq_sum_sq_add {M : Type*} [AddCommMonoid M] (F : FCirc Out) (f : F.Q
   refine sum_congr (Finset.ext fun q => ?_) fun _ _ => rfl
   simp
 
-/-- The sign of a sum is the product of the signs. -/
-theorem sg_finset_sum {α : Type} (s : Finset α) (f : α → F2) :
-    sg (∑ a ∈ s, f a) = ∏ a ∈ s, sg (f a) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, CSSTower.sg_add, ih]
-
 /-- **A Pauli operator on the input of a circuit with slots** acts on the slots through their
 vectors: `X^x Z^z` on the input with the slot vectors `w` is `X^x Z^z` off the slots on the
 input with the slot vectors `pauliW x z w`. -/
@@ -145,7 +139,8 @@ theorem pmat_mulVec_inVec (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 �
     pmat (toF x) (toF z) *ᵥ F.inVec w =
       pmat (toF (F.offSlots x)) (toF (F.offSlots z)) *ᵥ F.inVec (F.pauliW x z w) := by
   funext t
-  have hd : toF z ⬝ᵥ (t + toF x) = ∑ s, bf (z (F.sq s)) * (t (F.sq s) + bf (x (F.sq s))) +
+  have hd : toF z ⬝ᵥ (t + toF x) = ∑ s, F2.ofBool (z (F.sq s)) * (t (F.sq s) + F2.ofBool (x (F.sq
+    s))) +
       toF (F.offSlots z) ⬝ᵥ (t + toF (F.offSlots x)) := by
     rw [dotProduct, F.sum_eq_sum_sq_add, dotProduct]
     congr 1
@@ -157,19 +152,19 @@ theorem pmat_mulVec_inVec (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 �
       ∀ q, q ∉ Set.range F.sq → (t + toF x) q = 0 :=
     forall_congr' fun q => imp_congr_right fun hq => by
       simp only [Pi.add_apply, CSSTower.toF_apply, offSlots_of_notMem _ _ hq]
-  rw [DistillTower.pmat_mulVec_apply, DistillTower.pmat_mulVec_apply, hd, CSSTower.sg_add,
-    sg_finset_sum]
+  rw [CSSTower.pmat_mulVec_apply, CSSTower.pmat_mulVec_apply, hd, F2.sign_add,
+    F2.sign_sum]
   unfold inVec
   simp only [hc]
-  simp only [pauliW, Pi.add_apply, CSSTower.toF_apply, offSlots_sq, CSSTower.bf_false, add_zero,
+  simp only [pauliW, Pi.add_apply, CSSTower.toF_apply, offSlots_sq, F2.ofBool_false, add_zero,
     prod_mul_distrib]
   ring
 
 /-- The Pauli operators keep the squared norms of the slot vectors. -/
 theorem sum_norm_pauliW_sq (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 → ℂ) (s : F.S) :
     ∑ u, ‖F.pauliW x z w s u‖ ^ 2 = ∑ u, ‖w s u‖ ^ 2 := by
-  simp only [pauliW, norm_mul, BS5Compile.norm_sg, one_mul]
-  exact Fintype.sum_equiv (Equiv.addRight (bf (x (F.sq s)))) _ _ fun u => rfl
+  simp only [pauliW, norm_mul, CSSTower.norm_sg, one_mul]
+  exact Fintype.sum_equiv (Equiv.addRight (F2.ofBool (x (F.sq s)))) _ _ fun u => rfl
 
 /-- A slot whose qubit carries no Pauli operator keeps its vector. -/
 theorem pauliW_of_eq_false (F : FCirc Out) {x z : F.Q → Bool} (w : F.S → F2 → ℂ) {s : F.S}

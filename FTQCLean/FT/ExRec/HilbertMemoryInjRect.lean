@@ -183,7 +183,7 @@ theorem piKron_injFac_injPre (x w v : Fin 7 → F2) :
 seven qubits. -/
 theorem injGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ)
     (hY : ∀ t < 21, ∃ o, Y t = ((injOp t : QOp (Fin 7) R)).gate (rs t) o) :
-    ∃ x : Fin 7 → F2, prodUpTo Y 21 = encK • ketBra magV x := by
+    ∃ x : Fin 7 → F2, prodUpTo Y 21 = encK • SteaneCh.colOp magV x := by
   obtain ⟨o0, h0⟩ := hY 0 (by norm_num)
   obtain ⟨o1, h1⟩ := hY 1 (by norm_num)
   obtain ⟨o2, h2⟩ := hY 2 (by norm_num)
@@ -261,7 +261,7 @@ theorem injGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   rw [Matrix.mul_apply, Finset.sum_eq_single (encInv w) (fun u _ hu => by
     rw [DepthOne.permM_apply, ite_eq_right fun h => hu (by rw [h, encInv_encMap]), zero_mul])
     (fun h => absurd (mem_univ _) h), DepthOne.permM_apply, ite_eq_left (encMap_encInv w).symm,
-    one_mul, injRest_apply, Matrix.smul_apply, ketBra, Matrix.of_apply, smul_eq_mul]
+    one_mul, injRest_apply, Matrix.smul_apply, SteaneCh.colOp, Matrix.of_apply, smul_eq_mul]
   exact congrArg (encK * ·) (piKron_injFac_injPre x w v)
 
 
@@ -329,7 +329,8 @@ theorem projA_mulVec :
   have he : ∀ a : F2, eF.symm (eF a) = a := eF.symm_apply_apply
   have he0 : ∀ a : F2, eF a 0 = a := fun a => he a
   simp only [submatrix_apply, he, he0, projA_apply]
-  rw [Fintype.sum_eq_add (0 : F2) 1 (by decide) (fun c hc => absurd (f2_cases c) (by tauto))]
+  rw [Fintype.sum_eq_add (0 : F2) 1 (by decide) (fun c hc => absurd (F2.eq_zero_or_eq_one c) (by
+    tauto))]
   have hx : eF.symm x = x 0 := rfl
   rw [hx]
   linear_combination (magicAmp (x 0)) * magicAmp_norm
@@ -454,10 +455,10 @@ end RawD
 
 /-- A multiple of `|Ā⟩⟨x|` has its columns in the span of `|Ā⟩`. -/
 theorem smul_ketBra_mem_colSub (c : ℂ) (x : Fin 7 → F2) :
-    c • ketBra magV x ∈ colSub (Submodule.span ℂ {magV}) := by
+    c • SteaneCh.colOp magV x ∈ colSub (Submodule.span ℂ {magV}) := by
   intro d'
   refine Submodule.mem_span_singleton.2 ⟨if d' = x then c else 0, funext fun d => ?_⟩
-  by_cases h : d' = x <;> simp [ketBra, h]
+  by_cases h : d' = x <;> simp [SteaneCh.colOp, h]
 
 /-- The slices of a Kraus operator of a placed gadget lie in the span of the paths of the gadget
 through its fault-free and faulty locations. -/
@@ -555,7 +556,7 @@ theorem inj_decoded (r : A.compile.circuit.ViewLocalRealization A.compile.blk Eb
         (Wd Q e₀ * A.compile.pathOp r.toViewRealization L m p * (Wd Q e₀)ᴴ) =
       Wd Q e₀ * A.compile.pathOp r.toViewRealization L m p * (Wd Q e₀)ᴴ := by
   have hbd : A.off j + 21 ≤ A.nc + 2 := by
-    have := A.off_add_len_le' j
+    have := A.off_add_len_le_nc j
     rw [hk] at this
     simp only [QK.len] at this
     omega
@@ -712,7 +713,7 @@ theorem readCols_inj (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A.k
           (Wd Q e₀)ᴴ * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s)) *
           (place1 q (hZ x) ⊗ₖ (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hs' : s + (A.colF F' j).card ≤ 1 := by rw [A.card_colF]; exact hs
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   refine Exists.elim (A.dsl_readPrep r (A.off j) q 1 (A.colF F' j)
     (fun y k => outBit (A.compile.kind y) (r.outc y ((A.compile.kind y).op.gate 0) k))
     (fun i y hy m' k => ?_) 7 le_rfl (by omega) _ rfl p) fun w hw => ⟨decodeBit w, fun m => ?_⟩

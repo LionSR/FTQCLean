@@ -451,7 +451,7 @@ theorem outA_of_only (hc : c.IsCSS) (hcomp : c.Completes) (j₀ : M) {u₀ : VUn
     have hout : φ.outA = φ.cnA := by
       simp only [outA, e0, e1, cnotFrame_eq, map_zero, add_zero, zero_add]
     refine ⟨φ.cnA, hcn, ?_⟩
-    rw [hout, f2_add_self]
+    rw [hout, ZModModule.add_self]
     exact TopCode.trivP_zero
 
 /-- **The block `B` after its check, with one failed unit**: up to a frame trivial on `|0̄0̄⟩`, it
@@ -496,7 +496,7 @@ theorem outB_of_only (hc : c.IsCSS) (hcomp : c.Completes) (j₀ : M) {u₀ : VUn
     have hout : φ.outB = φ.cnB := by
       simp only [outB, e0, e1, cnotFrame_eq, map_zero, add_zero, zero_add]
     refine ⟨φ.cnB, hcn, ?_⟩
-    rw [hout, f2_add_self]
+    rw [hout, ZModModule.add_self]
     exact TopCode.triv0_zero
 
 /-- **The verified preparation is fault tolerant at the level of sub-blocks.** If at most the

@@ -18,29 +18,19 @@ open Finset
 
 namespace RingParity
 
-/-- The sign `(-1)^a`. -/
-def sgn (a : F2) : ℝ := if a = 0 then 1 else -1
-
-theorem sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
-  have h : ∀ a b : F2, (a + b = 0 ↔ (a = 0 ↔ b = 0)) := by decide
-  unfold sgn
-  by_cases ha : a = 0 <;> by_cases hb : b = 0 <;> simp [h, ha, hb]
-
-theorem abs_sgn (a : F2) : |sgn a| = 1 := by unfold sgn; split_ifs <;> simp
-
 theorem sgn_sum {ι : Type*} (s : Finset ι) (g : ι → F2) :
-    sgn (∑ i ∈ s, g i) = ∏ i ∈ s, sgn (g i) := by
+    F2.sign ℝ (∑ i ∈ s, g i) = ∏ i ∈ s, F2.sign ℝ (g i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [sgn]
-  | insert i s hi ih => rw [sum_insert hi, prod_insert hi, sgn_add, ih]
+  | empty => simp [F2.sign_eq_ite]
+  | insert i s hi ih => rw [sum_insert hi, prod_insert hi, F2.sign_add, ih]
 
 variable {P : Type*} [Fintype P] [DecidableEq P] {m : ℕ} [NeZero m] {blk : P → ZMod (3 * m)}
 
 /-- The correlation on one ring, with the logical bit summed over. -/
 theorem abs_ring_le {F : (P → F2) → F2} (hF : IsLocalSum blk F) {p : ℝ} (hp0 : 0 < p)
     (hp : p ≤ 1 / 2) {B : ℕ} (hB : ∀ j, #(univ.filter fun x => blk x = j) ≤ B) :
-    |∑ a : F2 × (P → F2), weight p a.2 * sgn (F (fun x => a.2 x + a.1) + a.1)| ≤
+    |∑ a : F2 × (P → F2), weight p a.2 * F2.sign ℝ (F (fun x => a.2 x + a.1) + a.1)| ≤
       2 * (1 - (p / (1 - p) / 2) ^ (2 * B) / 4) := by
   classical
   set η := (p / (1 - p) / 2) ^ (2 * B) / 4
@@ -59,7 +49,7 @@ theorem abs_ring_le {F : (P → F2) → F2} (hF : IsLocalSum blk F) {p : ℝ} (h
   have hA : A 0 + A 1 = 2 := by
     rw [← sum_add_distrib, sum_congr rfl fun s _ => (hsplit s).symm]
     simp [sum_weight, F2, ZMod.card]
-  have hT : ∑ a : F2 × (P → F2), weight p a.2 * sgn (F (fun x => a.2 x + a.1) + a.1) =
+  have hT : ∑ a : F2 × (P → F2), weight p a.2 * F2.sign ℝ (F (fun x => a.2 x + a.1) + a.1) =
       A 0 - A 1 := by
     rw [Fintype.sum_prod_type, ← sum_sub_distrib]
     refine sum_congr rfl fun s _ => ?_
@@ -67,11 +57,11 @@ theorem abs_ring_le {F : (P → F2) → F2} (hF : IsLocalSum blk F) {p : ℝ} (h
       sub_eq_add_neg, ← sum_neg_distrib]
     congr 1
     · refine sum_congr rfl fun y hy => ?_
-      rw [(mem_filter.1 hy).2]; simp [sgn]
+      rw [(mem_filter.1 hy).2]; simp [F2.sign_eq_ite]
     · refine sum_congr (filter_congr fun y _ => ?_) fun y hy => ?_
       · generalize F (fun x => y x + s) + s = b
         revert b; decide
-      · rw [(mem_filter.1 hy).2]; simp [sgn]
+      · rw [(mem_filter.1 hy).2]; simp [F2.sign_eq_ite]
   rw [hT, abs_le]
   constructor <;> linarith
 
@@ -82,13 +72,13 @@ theorem abs_correlation_le {F : (ρ → F2) → κ → (P → F2) → F2}
     (hF : ∀ r k, IsLocalSum blk (F r k)) {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 1 / 2) {B : ℕ}
     (hB : ∀ j, #(univ.filter fun x => blk x = j) ≤ B) :
     |∑ S : κ → F2, ∑ Y : κ → P → F2, ∑ r : ρ → F2, (∏ k, weight p (Y k)) * weight p r *
-        sgn (∑ k, F r k (fun x => Y k x + S k) + ∑ k, S k)| ≤
+        F2.sign ℝ (∑ k, F r k (fun x => Y k x + S k) + ∑ k, S k)| ≤
       (2 * (1 - (p / (1 - p) / 2) ^ (2 * B) / 4)) ^ Fintype.card κ := by
   set β := 2 * (1 - (p / (1 - p) / 2) ^ (2 * B) / 4)
   set t : (ρ → F2) → κ → ℝ := fun r k =>
-    ∑ a : F2 × (P → F2), weight p a.2 * sgn (F r k (fun x => a.2 x + a.1) + a.1) with ht
+    ∑ a : F2 × (P → F2), weight p a.2 * F2.sign ℝ (F r k (fun x => a.2 x + a.1) + a.1) with ht
   have hprod : ∀ r, ∏ k, t r k = ∑ S : κ → F2, ∑ Y : κ → P → F2,
-      (∏ k, weight p (Y k)) * sgn (∑ k, F r k (fun x => Y k x + S k) + ∑ k, S k) := by
+      (∏ k, weight p (Y k)) * F2.sign ℝ (∑ k, F r k (fun x => Y k x + S k) + ∑ k, S k) := by
     intro r
     simp only [ht]
     rw [Fintype.prod_sum, ← Fintype.sum_prod_type',
@@ -98,7 +88,8 @@ theorem abs_correlation_le {F : (ρ → F2) → κ → (P → F2) → F2}
     rfl
   have hsum : ∑ S : κ → F2, ∑ Y : κ → P → F2, ∑ r : ρ → F2,
       (∏ k, weight p (Y k)) * weight p r *
-        sgn (∑ k, F r k (fun x => Y k x + S k) + ∑ k, S k) = ∑ r, weight p r * ∏ k, t r k := by
+        F2.sign ℝ (∑ k, F r k (fun x => Y k x + S k) + ∑ k, S k) = ∑ r, weight p r * ∏ k, t r k :=
+          by
     rw [sum_congr rfl fun S _ => sum_comm, sum_comm]
     refine sum_congr rfl fun r _ => ?_
     rw [hprod, mul_sum]

@@ -162,8 +162,8 @@ theorem ctrl_withFinal_congr {b b' : Fin B → Bool} {rec rec' : E.Lab → Bool}
     · subst ht
       have hj : j = m.val.2 := hm' rfl
       subst hj
-      exact congrArg bf (hr' q)
-    · refine congrArg bf (hr _ fun i q' h => ht ?_)
+      exact congrArg F2.ofBool (hr' q)
+    · refine congrArg F2.ofBool (hr _ fun i q' h => ht ?_)
       simp only [lR, Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
       exact h.1
   have hmeas : ∀ k : Fin Nt, E.chain.measTime k ≠ Fin.last T := fun k h => by

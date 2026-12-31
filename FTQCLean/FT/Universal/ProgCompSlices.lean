@@ -137,7 +137,8 @@ theorem skprod_mulVec_eq_zero {L : Type} (β had ph dg : L → Bool) (m : L → 
     have hz := zeroAt_mulVec hS hq (hw q rfl)
     have e : skraus false (had l) (ph l) (dg l) (.prep q) 0 true =
         baseKraus false (.prep q) true := by
-      simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, QCoh.pmat_zero_zero, one_mul,
+      simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, CSSTower.pmat_zero_zero,
+          one_mul,
         baseH]
     rw [e, baseKraus_prep_mulVec]
     funext s
@@ -151,7 +152,7 @@ theorem skprod_mulVec_eq_zero {L : Type} (β had ph dg : L → Bool) (m : L → 
     simp [skraus, hkraus, baseH, baseKraus]
   | meas q => exact absurd hxm (by simp [isMeas])
   | wait q =>
-    simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, QCoh.pmat_zero_zero, one_mul,
+    simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, CSSTower.pmat_zero_zero, one_mul,
       baseH, baseKraus]
     split_ifs <;> simp
 
@@ -365,13 +366,13 @@ theorem any_filter_inr (p : (Rm × F.L) ⊕ A.C.L → Bool) (l : A.C.L) :
   constructor
   · rintro ⟨op, hop, hm⟩
     obtain ⟨hop, hp⟩ := List.mem_filter.1 hop
-    rcases mem_compProg hop with ⟨r, y, -, he⟩ | ⟨y, hy, he⟩
+    rcases DistillTower.mem_compProg hop with ⟨r, y, -, he⟩ | ⟨y, hy, he⟩
     · simp at he
     · simp only [Prod.mk.injEq, Sum.inr.injEq] at he
       obtain ⟨rfl, rfl⟩ := he
-      exact ⟨hp, y.2, hy, by rwa [isMeas_map] at hm⟩
+      exact ⟨hp, y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
   · rintro ⟨hp, op, hop, hm⟩
-    exact ⟨_, List.mem_filter.2 ⟨mem_consBlk A M F hop, hp⟩, by rwa [isMeas_map]⟩
+    exact ⟨_, List.mem_filter.2 ⟨mem_consBlk A M F hop, hp⟩, by rwa [HTower.isMeas_map]⟩
 
 /-- The measurements of a factory that has run in a sublist of the program of the composite. -/
 theorem any_filter_inl (p : (Rm × F.L) ⊕ A.C.L → Bool) (r : Rm) (l : F.L)
@@ -382,13 +383,13 @@ theorem any_filter_inl (p : (Rm × F.L) ⊕ A.C.L → Bool) (r : Rm) (l : F.L)
   rw [Bool.eq_iff_iff, any_meas_iff, any_meas_iff]
   constructor
   · rintro ⟨op, hop, hm⟩
-    rcases mem_compProg (List.mem_filter.1 hop).1 with ⟨r', y, hy, he⟩ | ⟨y, -, he⟩
+    rcases DistillTower.mem_compProg (List.mem_filter.1 hop).1 with ⟨r', y, hy, he⟩ | ⟨y, -, he⟩
     · simp only [Prod.mk.injEq, Sum.inl.injEq] at he
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := he
-      exact ⟨y.2, hy, by rwa [isMeas_map] at hm⟩
+      exact ⟨y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
     · simp at he
   · rintro ⟨op, hop, hm⟩
-    exact ⟨_, List.mem_filter.2 ⟨mem_facBlk A M F hop, hp l⟩, by rwa [isMeas_map]⟩
+    exact ⟨_, List.mem_filter.2 ⟨mem_facBlk A M F hop, hp l⟩, by rwa [HTower.isMeas_map]⟩
 
 /-! ### The consumer at a cut -/
 
@@ -515,9 +516,9 @@ theorem mulVec_mem_sliceSub_prefix (hP : Plain (comp A M F)) (J : Finset (comp A
     rw [Bool.and_eq_true, decide_eq_true_eq, any_meas_iff] at hl
     obtain ⟨hθ, op, hop, hmeas⟩ := hl
     have h1 := hm.2 _ (List.mem_filter.2 ⟨mem_consBlk A M F hop, by simpa using hθ⟩)
-      (by rwa [isMeas_map])
+      (by rwa [HTower.isMeas_map])
     rw [← h1]
-    cases m (.inr l) <;> simp [bf]
+    cases m (.inr l) <;> simp [F2.ofBool]
   have hRv : R ∘ Sum.inr = v := by
     funext l
     rw [Function.comp_apply, hR, compR, qrec_zero _ _ hndP', any_filter_inr, hv, consV]

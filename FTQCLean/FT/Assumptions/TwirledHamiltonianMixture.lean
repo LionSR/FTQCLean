@@ -987,9 +987,6 @@ theorem sharedBath_twirled_faultProb {ι : Type} [Fintype ι] (t : ℝ) (lam : �
       Real.sin (t * ∑ y, lam y) ^ 2 :=
   Counterexample.normSq_rotX_one_zero (t * ∑ y, lam y)
 
-/-- Sign `±1` of a bit in `F2`: `0 ↦ 1`, `1 ↦ -1`. -/
-def sgnF2 (b : F2) : ℝ := if b = 0 then 1 else -1
-
 private theorem neg_one_pow_val_sum {α : Type*} (s : Finset α) (f : α → F2) :
     (-1 : ℂ) ^ (∑ i ∈ s, f i).val = (-1 : ℂ) ^ (∑ i ∈ s, (f i).val) := by
   classical
@@ -1004,15 +1001,15 @@ private theorem walsh_product_sin (k : ℕ) (φ : ℝ) (v : Fin k → F2) :
     ((2 : ℂ) ^ k)⁻¹ *
         ∑ a : Fin k → F2,
           ((-1 : ℂ) ^ (∑ x, (v x * a x).val)) *
-            Complex.exp (-Complex.I * (φ * ∑ x, sgnF2 (a x))) =
+            Complex.exp (-Complex.I * (φ * ∑ x, F2.sign ℝ (a x))) =
       ∏ x : Fin k,
         if v x = 0 then (Real.cos φ : ℂ) else -Complex.I * (Real.sin φ : ℂ) := by
   have hterm : ∀ a : Fin k → F2,
       ((-1 : ℂ) ^ (∑ x, (v x * a x).val)) *
-          Complex.exp (-Complex.I * (φ * ∑ x, sgnF2 (a x))) =
+          Complex.exp (-Complex.I * (φ * ∑ x, F2.sign ℝ (a x))) =
         ∏ x : Fin k,
           ((-1 : ℂ) ^ (v x * a x).val) *
-            Complex.exp (-Complex.I * ((φ : ℂ) * (sgnF2 (a x) : ℂ))) := fun a => by
+            Complex.exp (-Complex.I * ((φ : ℂ) * (F2.sign ℝ (a x) : ℂ))) := fun a => by
     rw [Finset.prod_mul_distrib, ← Complex.exp_sum, ← Finset.prod_pow_eq_pow_sum]
     congr 2
     push_cast
@@ -1021,14 +1018,14 @@ private theorem walsh_product_sin (k : ℕ) (φ : ℝ) (v : Fin k → F2) :
   have h2k : ((2 : ℂ) ^ k)⁻¹ = ∏ _x : Fin k, (2 : ℂ)⁻¹ := by simp
   rw [← Fintype.prod_sum (fun (x : Fin k) (b : F2) =>
       ((-1 : ℂ) ^ (v x * b).val) *
-        Complex.exp (-Complex.I * ((φ : ℂ) * (sgnF2 b : ℂ)))),
+        Complex.exp (-Complex.I * ((φ : ℂ) * (F2.sign ℝ b : ℂ)))),
     h2k, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun x _ => ?_
   have hf2 : (Finset.univ : Finset F2) = {0, 1} := by decide
   rw [hf2, Finset.sum_pair (by decide : (0 : F2) ≠ 1)]
   rcases F2.eq_zero_or_eq_one (v x) with hv | hv
   · rw [hv, ite_eq_left rfl]
-    simp only [zero_mul, ZMod.val_zero, pow_zero, one_mul, sgnF2, ↓reduceIte,
+    simp only [zero_mul, ZMod.val_zero, pow_zero, one_mul, F2.sign_eq_ite, ↓reduceIte,
       (by decide : (1 : F2) ≠ 0), Complex.ofReal_one, mul_one, Complex.ofReal_neg, mul_neg]
     rw [Complex.ofReal_cos, Complex.cos]
     have h1 : Complex.exp (-Complex.I * ↑φ) = Complex.exp (-↑φ * Complex.I) := by ring_nf
@@ -1037,7 +1034,7 @@ private theorem walsh_product_sin (k : ℕ) (φ : ℝ) (v : Fin k → F2) :
     ring
   · rw [hv, ite_eq_right (by decide : (1 : F2) ≠ 0)]
     simp only [one_mul, ZMod.val_zero, pow_zero, one_mul, (show (1 : F2).val = 1 from rfl),
-      pow_one, sgnF2, ↓reduceIte, (by decide : (1 : F2) ≠ 0), Complex.ofReal_one, mul_one,
+      pow_one, F2.sign_eq_ite, ↓reduceIte, (by decide : (1 : F2) ≠ 0), Complex.ofReal_one, mul_one,
       Complex.ofReal_neg, mul_neg]
     rw [Complex.ofReal_sin, Complex.sin]
     have h1 : Complex.exp (-Complex.I * ↑φ) = Complex.exp (-↑φ * Complex.I) := by ring_nf
@@ -1145,7 +1142,7 @@ noncomputable def commonModeUnitary (k m : ℕ) (θ : ℝ) :
     Matrix (Fin k ⊕ Fin m → F2) (Fin k ⊕ Fin m → F2) ℂ :=
   Matrix.diagonal fun z =>
     Complex.exp (-Complex.I *
-      (θ * (∑ x : Fin k, sgnF2 (z (Sum.inl x))) * (∑ y : Fin m, sgnF2 (z (Sum.inr y)))))
+      (θ * (∑ x : Fin k, F2.sign ℝ (z (Sum.inl x))) * (∑ y : Fin m, F2.sign ℝ (z (Sum.inr y)))))
 
 /-- **Theorem `thm:star` (exact Walsh–Hadamard formula for the common-mode counterexample):**
 for `U = exp(-i θ ∑ Z_x Z_y)`, the Pauli-twirled probability that every qubit in `X = Fin k` is
@@ -1156,8 +1153,8 @@ theorem commonMode_twirled_prob_eq (k m : ℕ) (θ : ℝ) :
         ‖(Pauli.hermBasis (Fin k ⊕ Fin m)).coeff (commonModeUnitary k m θ)
           (Symp.mk 0 (Sum.elim (fun _ => 1) w))‖ ^ 2 =
       ((2 : ℝ) ^ m)⁻¹ *
-        ∑ b : Fin m → F2, Real.sin (θ * ∑ y : Fin m, sgnF2 (b y)) ^ (2 * k) := by
-  let S : (Fin m → F2) → ℝ := fun b => θ * ∑ y : Fin m, sgnF2 (b y)
+        ∑ b : Fin m → F2, Real.sin (θ * ∑ y : Fin m, F2.sign ℝ (b y)) ^ (2 * k) := by
+  let S : (Fin m → F2) → ℝ := fun b => θ * ∑ y : Fin m, F2.sign ℝ (b y)
   let g : (Fin m → F2) → ℂ := fun b => (-Complex.I * (Real.sin (S b) : ℂ)) ^ k
   have hcoeff : ∀ w : Fin m → F2,
       (Pauli.hermBasis (Fin k ⊕ Fin m)).coeff (commonModeUnitary k m θ)
@@ -1179,8 +1176,8 @@ theorem commonMode_twirled_prob_eq (k m : ℕ) (θ : ℝ) :
           ((-1 : ℂ) ^
             (∑ x : Fin k, (z (Sum.inl x)).val + ∑ y : Fin m, (w y * z (Sum.inr y)).val)) *
           Complex.exp (-Complex.I *
-            (θ * (∑ x : Fin k, sgnF2 (z (Sum.inl x))) *
-              (∑ y : Fin m, sgnF2 (z (Sum.inr y))))) := by
+            (θ * (∑ x : Fin k, F2.sign ℝ (z (Sum.inl x))) *
+              (∑ y : Fin m, F2.sign ℝ (z (Sum.inr y))))) := by
       simp only [Matrix.trace, Matrix.diag_apply, commonModeUnitary, Matrix.mul_diagonal]
       refine sum_congr rfl fun z _ => ?_
       congr 1
@@ -1199,15 +1196,15 @@ theorem commonMode_twirled_prob_eq (k m : ℕ) (θ : ℝ) :
           ∑ a : Fin k → F2,
             ((-1 : ℂ) ^ (∑ x : Fin k, (a x).val + ∑ y : Fin m, (w y * b y).val)) *
             Complex.exp (-Complex.I *
-              (θ * (∑ x : Fin k, sgnF2 (a x)) * (∑ y : Fin m, sgnF2 (b y)))) =
+              (θ * (∑ x : Fin k, F2.sign ℝ (a x)) * (∑ y : Fin m, F2.sign ℝ (b y)))) =
         ((-1 : ℂ) ^ (∑ y : Fin m, (w y * b y).val)) * g b := by
       have hfac : ∀ a : Fin k → F2,
           ((-1 : ℂ) ^ (∑ x : Fin k, (a x).val + ∑ y : Fin m, (w y * b y).val)) *
             Complex.exp (-Complex.I *
-              (θ * (∑ x : Fin k, sgnF2 (a x)) * (∑ y : Fin m, sgnF2 (b y)))) =
+              (θ * (∑ x : Fin k, F2.sign ℝ (a x)) * (∑ y : Fin m, F2.sign ℝ (b y)))) =
           ((-1 : ℂ) ^ (∑ y : Fin m, (w y * b y).val)) *
             (((-1 : ℂ) ^ (∑ x : Fin k, ((1 : F2) * a x).val)) *
-              Complex.exp (-Complex.I * (S b * ∑ x : Fin k, sgnF2 (a x)))) := fun a => by
+              Complex.exp (-Complex.I * (S b * ∑ x : Fin k, F2.sign ℝ (a x)))) := fun a => by
         rw [pow_add]
         simp only [one_mul, S, Complex.ofReal_mul]
         ring_nf
@@ -1237,17 +1234,18 @@ theorem commonMode_twirled_prob_ge {m : ℕ} (hm : 1 ≤ m) (k : ℕ) :
     have := congrFun h ⟨0, hm⟩
     exact (by decide : (0 : F2) ≠ 1) this
   let Fterm : (Fin m → F2) → ℝ :=
-    fun b => Real.sin (Real.pi / (2 * m) * ∑ y : Fin m, sgnF2 (b y)) ^ (2 * k)
+    fun b => Real.sin (Real.pi / (2 * m) * ∑ y : Fin m, F2.sign ℝ (b y)) ^ (2 * k)
   have hpair : Fterm (fun _ => 0) + Fterm (fun _ => 1) ≤ ∑ b : Fin m → F2, Fterm b := by
     rw [← Finset.sum_pair h01]
     exact Finset.sum_le_sum_of_subset_of_nonneg (subset_univ _) fun b _ _ => by
       simp only [Fterm]; rw [pow_mul]; exact pow_nonneg (sq_nonneg _) k
   have hmne : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hsum0 : Real.pi / (2 * m) * ∑ _y : Fin m, sgnF2 0 = Real.pi / 2 := by
-    simp only [sgnF2, ↓reduceIte, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
+  have hsum0 : Real.pi / (2 * m) * ∑ _y : Fin m, F2.sign ℝ 0 = Real.pi / 2 := by
+    simp only [F2.sign_eq_ite, ↓reduceIte, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
     field_simp [hmne]
-  have hsum1 : Real.pi / (2 * m) * ∑ _y : Fin m, sgnF2 1 = -(Real.pi / 2) := by
-    simp only [sgnF2, (by decide : (1 : F2) ≠ 0), ↓reduceIte, Finset.sum_const, Finset.card_fin,
+  have hsum1 : Real.pi / (2 * m) * ∑ _y : Fin m, F2.sign ℝ 1 = -(Real.pi / 2) := by
+    simp only [F2.sign_eq_ite, (by decide : (1 : F2) ≠ 0), ↓reduceIte, Finset.sum_const,
+      Finset.card_fin,
       nsmul_eq_mul, mul_neg, mul_one]
     field_simp [hmne]
   have hf0 : Fterm (fun _ => 0) = 1 := by
@@ -1264,45 +1262,46 @@ theorem commonMode_twirled_prob_ge {m : ℕ} (hm : 1 ≤ m) (k : ℕ) :
 /-- **Theorem `thm:star` (small single-qubit marginals):** for `k = 1`, the single-qubit fault
 probability in the common-mode unitary is at most `m θ²`. -/
 theorem commonMode_marginal_le (m : ℕ) (θ : ℝ) :
-    ((2 : ℝ) ^ m)⁻¹ * ∑ b : Fin m → F2, Real.sin (θ * ∑ y : Fin m, sgnF2 (b y)) ^ 2 ≤
+    ((2 : ℝ) ^ m)⁻¹ * ∑ b : Fin m → F2, Real.sin (θ * ∑ y : Fin m, F2.sign ℝ (b y)) ^ 2 ≤
       (m : ℝ) * θ ^ 2 := by
   have hsin : ∀ b : Fin m → F2,
-      Real.sin (θ * ∑ y : Fin m, sgnF2 (b y)) ^ 2 ≤ (θ * ∑ y : Fin m, sgnF2 (b y)) ^ 2 :=
+      Real.sin (θ * ∑ y : Fin m, F2.sign ℝ (b y)) ^ 2 ≤ (θ * ∑ y : Fin m, F2.sign ℝ (b y)) ^ 2 :=
     fun b => sq_le_sq.mpr Real.abs_sin_le_abs
-  have hmean : ∑ b : Fin m → F2, (∑ y : Fin m, sgnF2 (b y)) ^ 2 = (2 : ℝ) ^ m * m := by
+  have hmean : ∑ b : Fin m → F2, (∑ y : Fin m, F2.sign ℝ (b y)) ^ 2 = (2 : ℝ) ^ m * m := by
     simp_rw [sq, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     have hdiag : ∀ y : Fin m,
-        ∑ b : Fin m → F2, ∑ y' : Fin m, sgnF2 (b y) * sgnF2 (b y') =
+        ∑ b : Fin m → F2, ∑ y' : Fin m, F2.sign ℝ (b y) * F2.sign ℝ (b y') =
           (2 : ℝ) ^ m := fun y => by
       rw [Finset.sum_comm]
       rw [Finset.sum_eq_single y]
-      · have hsq : ∀ b : Fin m → F2, sgnF2 (b y) * sgnF2 (b y) = 1 := fun b => by
-          rcases F2.eq_zero_or_eq_one (b y) with h | h <;> simp [sgnF2, h]
+      · have hsq : ∀ b : Fin m → F2, F2.sign ℝ (b y) * F2.sign ℝ (b y) = 1 := fun b => by
+          rcases F2.eq_zero_or_eq_one (b y) with h | h <;> simp [F2.sign_eq_ite, h]
         simp [hsq, ZMod.card]
       · intro y' _ hy'
         let flip : (Fin m → F2) ≃ (Fin m → F2) :=
           Equiv.piCongrRight fun j => if j = y then Equiv.addRight (1 : F2) else Equiv.refl F2
         have hneg : ∀ b : Fin m → F2,
-            sgnF2 (flip b y) * sgnF2 (flip b y') = -(sgnF2 (b y) * sgnF2 (b y')) := fun b => by
+            F2.sign ℝ (flip b y) * F2.sign ℝ (flip b y') = -(F2.sign ℝ (b y) * F2.sign ℝ (b y')) :=
+              fun b => by
           have h1 : flip b y = b y + 1 := by simp [flip]
           have h2 : flip b y' = b y' := by simp [flip, hy']
           rw [h1, h2]
           rcases F2.eq_zero_or_eq_one (b y) with h | h <;>
             rcases F2.eq_zero_or_eq_one (b y') with h' | h' <;>
-            simp [sgnF2, h, h', show (1 : F2) + 1 = 0 from by decide]
-        have hsum : ∑ b : Fin m → F2, sgnF2 (b y) * sgnF2 (b y') =
-            -(∑ b : Fin m → F2, sgnF2 (b y) * sgnF2 (b y')) := by
+            simp [F2.sign_eq_ite, h, h', show (1 : F2) + 1 = 0 from by decide]
+        have hsum : ∑ b : Fin m → F2, F2.sign ℝ (b y) * F2.sign ℝ (b y') =
+            -(∑ b : Fin m → F2, F2.sign ℝ (b y) * F2.sign ℝ (b y')) := by
           conv_lhs => rw [← Equiv.sum_comp flip]
           simp_rw [hneg, Finset.sum_neg_distrib]
         linarith
       · simp
     simp_rw [hdiag, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_comm]
-  calc ((2 : ℝ) ^ m)⁻¹ * ∑ b : Fin m → F2, Real.sin (θ * ∑ y : Fin m, sgnF2 (b y)) ^ 2
-      ≤ ((2 : ℝ) ^ m)⁻¹ * ∑ b : Fin m → F2, (θ * ∑ y : Fin m, sgnF2 (b y)) ^ 2 :=
+  calc ((2 : ℝ) ^ m)⁻¹ * ∑ b : Fin m → F2, Real.sin (θ * ∑ y : Fin m, F2.sign ℝ (b y)) ^ 2
+      ≤ ((2 : ℝ) ^ m)⁻¹ * ∑ b : Fin m → F2, (θ * ∑ y : Fin m, F2.sign ℝ (b y)) ^ 2 :=
         mul_le_mul_of_nonneg_left (sum_le_sum fun b _ => hsin b) (by positivity)
     _ = ((2 : ℝ) ^ m)⁻¹ *
-          (θ ^ 2 * ∑ b : Fin m → F2, (∑ y : Fin m, sgnF2 (b y)) ^ 2) := by
+          (θ ^ 2 * ∑ b : Fin m → F2, (∑ y : Fin m, F2.sign ℝ (b y)) ^ 2) := by
         simp_rw [mul_pow, ← Finset.mul_sum]
     _ = (m : ℝ) * θ ^ 2 := by
         rw [hmean]

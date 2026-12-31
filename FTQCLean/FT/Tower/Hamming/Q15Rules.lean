@@ -61,7 +61,7 @@ def clsRow : Fin 11 → ℕ :=
 
 /-- The class matrix of `Q_4`: the Hamming matrix stacked on the logical masks (Gottesman,
 Section 5.2: the syndrome and the logical value of a string). -/
-def clsMat : Matrix (Fin 11) (Fin 15) F2 := Matrix.of fun i j => bit (clsRow i) j.val
+def clsMat : Matrix (Fin 11) (Fin 15) F2 := Matrix.of fun i j => F2.ofNatBit (clsRow i) j.val
 
 /-- **The class of a string of outcomes**: its Hamming syndrome and its seven logical
 parities. -/

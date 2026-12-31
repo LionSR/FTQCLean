@@ -27,8 +27,6 @@ variable {A B C D E F Q X Y Z : Ports}
 open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame PhysicalClock
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen PolynomialMachine
 
-attribute [local instance] Thirteen.prime
-
 local notation "G₁" => polynomialAlphabet 17
 local notation "Sites" => positionsOf (Fin 13)
 local notation "Wd" => Fin 13 → ZMod 17

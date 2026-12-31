@@ -86,8 +86,8 @@ def initial (t b : ℕ) : State t b := (0,word b 0)
 /-- Process a new index, in increasing order, saturating at the cap. -/
 def update (n : ℕ) (s : State t b) (i : ℕ) : State t b :=
   if h : s.1.val < t then
-    (⟨s.1.val + 1, Nat.succ_lt_succ h⟩,word b (s.2.val + binom n s.1.val +
-      binom i (s.1.val + 1))) else s
+    (⟨s.1.val + 1, Nat.succ_lt_succ h⟩,word b (s.2.val + Nat.chooseFast n s.1.val +
+      Nat.chooseFast i (s.1.val + 1))) else s
 
 /-- The count and the entire message after any prefix within budget.
 The list `xs` is in decreasing order, so `xs.reverse` arrives in increasing order. -/
@@ -104,7 +104,8 @@ theorem streaming {xs : List ℕ} (hs : xs.Pairwise (· > ·)) (hn : ∀ i ∈ x
     dsimp only at *
     rw [update,dite_eq_left (by rw [hh.1]; exact hl)]
     simp only [hh.1,hh.2,List.length_cons,true_and]
-    rw [show pack n xs + binom n xs.length + binom i (xs.length + 1) = pack n (i::xs) by
+    rw [show pack n xs + Nat.chooseFast n xs.length + Nat.chooseFast i (xs.length + 1) =
+        pack n (i::xs) by
       rw [pack,pack,rank,List.length_cons,offset_succ]; omega]
     exact word_pack hs hn ht hb
 
@@ -119,7 +120,7 @@ theorem stream_send (e : X ≃ Fin n) (S : Finset X) (ht : S.card ≤ t) (hb : b
 /-- Save the counter between events by recovering it on demand. -/
 def updateWord (n t : ℕ) (s : Fin (2 ^ b)) (i : ℕ) : Fin (2 ^ b) :=
   let k := locate (offset n) s.val (t + 1)
-  if k < t then word b (s.val + binom n k + binom i (k + 1)) else s
+  if k < t then word b (s.val + Nat.chooseFast n k + Nat.chooseFast i (k + 1)) else s
 
 /-- A `b`-bit rolling word alone suffices for an ordered stream. -/
 theorem streaming_word {xs : List ℕ} (hs : xs.Pairwise (· > ·)) (hn : ∀ i ∈ xs, i < n)
@@ -137,7 +138,8 @@ theorem streaming_word {xs : List ℕ} (hs : xs.Pairwise (· > ·)) (hn : ∀ i 
         (by rw [offset_volume]; exact pack_bound ha h₀ le_rfl) (Nat.lt_succ_of_le hl.le)
     simp only [List.reverse_cons,List.foldl_append,List.foldl_cons,List.foldl_nil,updateWord,
       hh,he,ite_eq_left hl]
-    rw [show pack n xs + binom n xs.length + binom i (xs.length + 1) = pack n (i::xs) by
+    rw [show pack n xs + Nat.chooseFast n xs.length + Nat.chooseFast i (xs.length + 1) =
+        pack n (i::xs) by
       rw [pack,pack,rank,List.length_cons,offset_succ]; omega]
     exact word_pack hs hn ht hb
 

@@ -37,10 +37,10 @@ theorem bpow_comm {A X : Matrix n n ℂ} (h : A * X = X * A) (x : F2) :
   · exact h
   · rw [Matrix.one_mul, Matrix.mul_one]
 
-theorem mul_bpow_of_anti {A X : Matrix n n ℂ} (h : A * X = sgn 1 • (X * A)) (x : F2) :
-    A * bpow X x = sgn x • (bpow X x * A) := by
+theorem mul_bpow_of_anti {A X : Matrix n n ℂ} (h : A * X = F2.sign ℂ 1 • (X * A)) (x : F2) :
+    A * bpow X x = F2.sign ℂ x • (bpow X x * A) := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl
-  · rw [bpow, ite_eq_right (by decide), Matrix.mul_one, Matrix.one_mul, sgn_zero, one_smul]
+  · rw [bpow, ite_eq_right (by decide), Matrix.mul_one, Matrix.one_mul, F2.sign_zero, one_smul]
   · rw [bpow, ite_eq_left rfl, h]
 
 omit [DecidableEq n] in
@@ -58,19 +58,20 @@ theorem exists_smul_unit {v : n → ℂ} (hv : v ≠ 0) : ∃ s : ℂ, star (s �
 
 /-- Eigenvectors with different signs are orthogonal. -/
 theorem inner_eq_zero_of_eigen {A : Matrix n n ℂ} (hA : IsSign A) {u v : n → ℂ} {a c : F2}
-    (hu : A *ᵥ u = sgn a • u) (hv : A *ᵥ v = sgn c • v) (h : a ≠ c) : star u ⬝ᵥ v = 0 := by
+    (hu : A *ᵥ u = F2.sign ℂ a • u) (hv : A *ᵥ v = F2.sign ℂ c • v) (h : a ≠ c) : star u ⬝ᵥ v = 0 :=
+      by
   have h1 := hA.bpow_norm 1 u v
   rw [bpow, ite_eq_left rfl, hu, hv, star_smul, smul_dotProduct, dotProduct_smul, smul_smul,
-    star_sgn, ← sgn_add] at h1
+    F2.star_sign, ← F2.sign_add] at h1
   have h2 : ∀ a c : F2, a ≠ c → a + c = 1 := by decide
-  rw [h2 _ _ h, sgn_one, neg_one_smul] at h1
+  rw [h2 _ _ h, F2.sign_one, neg_one_smul] at h1
   exact self_eq_neg.1 h1.symm
 
 /-- **An encoder from one state and the logical operators.** The operators in `S` commute with the
 logical operators and fix the state `ψ`. Then they fix all encoded states. -/
 theorem exists_logicalBasis (hA₁ : IsSign A₁) (hA₂ : IsSign A₂) (hX₁ : IsSign X₁) (hX₂ : IsSign X₂)
-    (hA : A₁ * A₂ = A₂ * A₁) (hX : X₁ * X₂ = X₂ * X₁) (h₁₁ : A₁ * X₁ = sgn 1 • (X₁ * A₁))
-    (h₁₂ : A₁ * X₂ = X₂ * A₁) (h₂₁ : A₂ * X₁ = X₁ * A₂) (h₂₂ : A₂ * X₂ = sgn 1 • (X₂ * A₂))
+    (hA : A₁ * A₂ = A₂ * A₁) (hX : X₁ * X₂ = X₂ * X₁) (h₁₁ : A₁ * X₁ = F2.sign ℂ 1 • (X₁ * A₁))
+    (h₁₂ : A₁ * X₂ = X₂ * A₁) (h₂₁ : A₂ * X₁ = X₁ * A₂) (h₂₂ : A₂ * X₂ = F2.sign ℂ 1 • (X₂ * A₂))
     {S : Set (Matrix n n ℂ)} (hS : ∀ P ∈ S, P * A₁ = A₁ * P ∧ P * A₂ = A₂ * P ∧ P * X₁ = X₁ * P ∧
       P * X₂ = X₂ * P) {ψ : n → ℂ} (hψ : ψ ≠ 0) (hfix : ∀ P ∈ S, P *ᵥ ψ = ψ) :
     ∃ V : Matrix n (F2 × F2) ℂ, IsLogicalBasis A₁ A₂ (X₁ * X₂) V ∧
@@ -91,13 +92,13 @@ theorem exists_logicalBasis (hA₁ : IsSign A₁) (hA₂ : IsSign A₂) (hX₁ :
     intro z u v
     simp only [hF, ← mulVec_mulVec]
     rw [hX₁.bpow_norm, hX₂.bpow_norm]
-  have hAF₁ : ∀ z, A₁ * F z = sgn z.1 • (F z * A₁) := by
+  have hAF₁ : ∀ z, A₁ * F z = F2.sign ℂ z.1 • (F z * A₁) := by
     intro z
     rw [hF]
     simp only
     rw [← Matrix.mul_assoc, mul_bpow_of_anti h₁₁, Matrix.smul_mul, Matrix.mul_assoc,
       bpow_comm h₁₂, Matrix.mul_assoc]
-  have hAF₂ : ∀ z, A₂ * F z = sgn z.2 • (F z * A₂) := by
+  have hAF₂ : ∀ z, A₂ * F z = F2.sign ℂ z.2 • (F z * A₂) := by
     intro z
     rw [hF]
     simp only
@@ -113,30 +114,31 @@ theorem exists_logicalBasis (hA₁ : IsSign A₁) (hA₂ : IsSign A₂) (hX₁ :
         add_zero]
     rw [← one_mulVec ψ, ← proj_add_proj A₂, add_mulVec, h1, h1, add_zero]
   set v := proj A₁ x.1 *ᵥ (proj A₂ x.2 *ᵥ ψ) with hv
-  have heig : ∀ {A : Matrix n n ℂ}, IsSign A → ∀ z, A * proj A z = sgn z • proj A z := by
+  have heig : ∀ {A : Matrix n n ℂ}, IsSign A → ∀ z, A * proj A z = F2.sign ℂ z • proj A z := by
     intro A hA z
     rw [proj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, hA.sq,
-      smul_comm (sgn z), smul_add (sgn z), smul_smul (sgn z) (sgn z), sgn_mul_self, one_smul,
+      smul_comm (F2.sign ℂ z), smul_add (F2.sign ℂ z), smul_smul (F2.sign ℂ z) (F2.sign ℂ z),
+        F2.sign_mul_self, one_smul,
       add_comm]
-  have hv₁ : A₁ *ᵥ v = sgn x.1 • v := by
+  have hv₁ : A₁ *ᵥ v = F2.sign ℂ x.1 • v := by
     rw [hv, mulVec_mulVec, heig hA₁, smul_mulVec]
-  have hv₂ : A₂ *ᵥ v = sgn x.2 • v := by
+  have hv₂ : A₂ *ᵥ v = F2.sign ℂ x.2 • v := by
     rw [hv, mulVec_mulVec, mul_proj_comm (A := A₂) hA.symm, ← mulVec_mulVec, mulVec_mulVec _ A₂,
       heig hA₂, smul_mulVec, mulVec_smul]
   obtain ⟨s, hs⟩ := exists_smul_unit hx
   -- the encoded basis states
   set w : F2 × F2 → n → ℂ := fun z => F (z + x) *ᵥ (s • v) with hw
-  have hw₁ : ∀ z, A₁ *ᵥ w z = sgn z.1 • w z := by
+  have hw₁ : ∀ z, A₁ *ᵥ w z = F2.sign ℂ z.1 • w z := by
     intro z
     simp only [hw]
     rw [mulVec_mulVec, hAF₁, smul_mulVec, ← mulVec_mulVec, mulVec_smul, hv₁, smul_comm s,
-      mulVec_smul, smul_smul, ← sgn_add, Prod.fst_add, add_assoc, CharTwo.add_self_eq_zero,
+      mulVec_smul, smul_smul, ← F2.sign_add, Prod.fst_add, add_assoc, CharTwo.add_self_eq_zero,
       add_zero]
-  have hw₂ : ∀ z, A₂ *ᵥ w z = sgn z.2 • w z := by
+  have hw₂ : ∀ z, A₂ *ᵥ w z = F2.sign ℂ z.2 • w z := by
     intro z
     simp only [hw]
     rw [mulVec_mulVec, hAF₂, smul_mulVec, ← mulVec_mulVec, mulVec_smul, hv₂, smul_comm s,
-      mulVec_smul, smul_smul, ← sgn_add, Prod.snd_add, add_assoc, CharTwo.add_self_eq_zero,
+      mulVec_smul, smul_smul, ← F2.sign_add, Prod.snd_add, add_assoc, CharTwo.add_self_eq_zero,
       add_zero]
   have hwx : ∀ z, (X₁ * X₂) *ᵥ w z = w (z + (1, 1)) := by
     intro z
@@ -355,7 +357,8 @@ theorem exists_isEncoder_seam (b : CheckBasis) (T : ℕ) (hk : k < m) :
     fun j _ _ _ => by fin_cases j <;> rfl
   -- the relation of a logical operator of `b.other` with one of `b`
   have hrel : ∀ j j' : Fin 2, Pauli.toMatrix (startOp b.other (surgeryParity k j'.castSucc)) *
-      Pauli.toMatrix (startOp b (halfParity k j : Qubit m T → F2)) = sgn (if j = j' then 1 else 0) •
+      Pauli.toMatrix (startOp b (halfParity k j : Qubit m T →
+        F2)) = F2.sign ℂ (if j = j' then 1 else 0) •
         (Pauli.toMatrix (startOp b (halfParity k j)) *
           Pauli.toMatrix (startOp b.other (surgeryParity k j'.castSucc))) := by
     intro j j'

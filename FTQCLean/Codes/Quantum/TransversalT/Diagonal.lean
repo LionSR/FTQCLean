@@ -21,15 +21,6 @@ namespace TransversalT
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-private theorem eq_projMatrix_of_isHermitian' {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ}
-    (hH : P.IsHermitian) (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- **Projector criterion.** A diagonal unitary `diag(d)` maps `V` into itself iff the orthogonal
 projector onto `V` vanishes at every `(s, t)` with `d s ≠ d t`. -/
 theorem diagonal_mem_iff_projMatrix (V : Submodule ℂ (n → ℂ)) (d : n → ℂ)
@@ -60,7 +51,7 @@ theorem diagonal_mem_iff_projMatrix (V : Submodule ℂ (n → ℂ)) (d : n → �
       obtain ⟨φ, hφ, rfl⟩ := hψ
       simpa [Matrix.mulVec_mulVec, hDsD] using hφ
     have hM : D * V.projMatrix * Ds = V.projMatrix := by
-      refine eq_projMatrix_of_isHermitian' ?_ (fun ψ => ?_) (fun ψ hψ => ?_)
+      refine Submodule.eq_projMatrix_of_isHermitian ?_ (fun ψ => ?_) (fun ψ hψ => ?_)
       · rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
           V.conjTranspose_projMatrix, Matrix.diagonal_conjTranspose,
           Matrix.diagonal_conjTranspose, Matrix.mul_assoc]
@@ -95,21 +86,6 @@ section T
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem exp_eq_of_mod_eight {m m' : ℕ} (h : m % 8 = m' % 8) :
-    Complex.exp ((m : ℂ) * (Real.pi / 4) * Complex.I) =
-      Complex.exp ((m' : ℂ) * (Real.pi / 4) * Complex.I) := by
-  rw [Complex.exp_eq_exp_iff_exists_int]
-  refine ⟨((m : ℤ) - m') / 8, ?_⟩
-  have h8 : (8 : ℤ) ∣ (m : ℤ) - m' := by omega
-  obtain ⟨k, hk⟩ := h8
-  rw [hk, Int.mul_ediv_cancel_left _ (by norm_num)]
-  have : (m : ℂ) = m' + 8 * k := by
-    have : (m : ℤ) = m' + 8 * k := by linarith
-    exact_mod_cast this
-  rw [this]
-  ring
-
 omit [DecidableEq ι] in
 theorem star_mul_self_tEntry (s : ι → F2) :
     star (tPhase ι * Complex.exp ((hammingNorm s : ℂ) * (Real.pi / 4) * Complex.I)) *
@@ -138,7 +114,7 @@ theorem transversalT_mem_iff_projMatrix (V : Submodule ℂ ((ι → F2) → ℂ)
   refine forall₂_congr fun s t => imp_congr_right fun _ => ⟨fun h => ?_, fun h => ?_⟩
   · exact mod_eight_of_exp_eq (mul_left_cancel₀ (tPhase_ne_zero (ι := ι)) h)
   · change tPhase ι * _ = tPhase ι * _
-    rw [exp_eq_of_mod_eight h]
+    rw [Complex.exp_pi_div_four_eq h]
 
 end T
 

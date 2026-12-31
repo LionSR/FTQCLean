@@ -398,10 +398,6 @@ theorem exists_toMatrix_herm_mul_herm (w v : Symp ι F2) : ∃ k : ZMod 4,
     _ = _ := by
         rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, hP]
 
-theorem star_I_pow_mul_self (k : ℕ) : star (Complex.I ^ k) * Complex.I ^ k = 1 := by
-  rw [star_pow, ← mul_pow, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I, neg_neg,
-    one_pow]
-
 /-- **Pauli correction of a Bell pair.** If Bob applies `σ_w` to the Bell state of label `v`, he
 obtains, up to a phase, the Bell state of label `w + v`. -/
 theorem exists_one_kronecker_mulVec_pauliBell (w v : Symp ι F2) : ∃ k : ℕ,
@@ -427,7 +423,7 @@ theorem one_kronecker_mul_bellDiag_mul (w : Symp ι F2) (c : Symp ι F2 → ℂ)
     rw [hk, star_smul]
     ext i j
     simp only [vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
-    have := star_I_pow_mul_self k
+    have := Complex.star_I_pow_mul_self k
     linear_combination (pauliBell (w + v) i * star (pauliBell (w + v) j)) * this
   simp only [pauliBell] at h
   simp only [h]
@@ -651,7 +647,7 @@ random stabilizer code, one-way communication of Alice's outcomes and Bob's Paul
 a maximum-likelihood decoding table; the fidelity is the weight of the output on the Bell states
 whose labels lie in `Ŝ`. -/
 theorem hashing_distillation {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ a, q a = 1)
-    {R : ℝ} (hR0 : 0 ≤ R) (hR : R * Real.log 2 + IIDProb.entropy q < Real.log 2) {ε : ℝ}
+    {R : ℝ} (hR0 : 0 ≤ R) (hR : R * Real.log 2 + DiscreteEntropy.H q < Real.log 2) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∃ S : StabCode (Fin n), R * n ≤ S.numLogical ∧
       ∃ (r : ℕ) (M : Fin r → Pauli (Fin n)) (Q : (Fin r → F2) → Symp (Fin n) F2),
@@ -678,85 +674,66 @@ open HermitianErrorBasis
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 omit [Fintype ι] in
-/-- The action of the controlled-NOT with control `c` and target `t` on Pauli classes: `x_c` is
-added to `x_t` and `z_t` to `z_c` (Gottesman, eq. (6.12)). -/
-def cnotSymp (c t : ι) (v : Symp ι F2) : Symp ι F2 :=
-  Symp.mk (Function.update (Symp.x v) t (Symp.x v t + Symp.x v c))
-    (Function.update (Symp.z v) c (Symp.z v c + Symp.z v t))
-
-omit [Fintype ι] in
 theorem toSymp_cnotFun (c t : ι) (P : Pauli ι) :
-    (Pauli.cnotFun c t P).toSymp = cnotSymp c t P.toSymp := by
-  simp [Pauli.cnotFun, GenPauli.toSymp, cnotSymp]
+    (Pauli.cnotFun c t P).toSymp = Symp.cnotAct c t P.toSymp := by
+  simp [Pauli.cnotFun, GenPauli.toSymp, Symp.cnotAct]
 
 omit [Fintype ι] in
 theorem cnotSymp_cnotSymp {c t : ι} (h : c ≠ t) (v : Symp ι F2) :
-    cnotSymp c t (cnotSymp c t v) = v := by
+    Symp.cnotAct c t (Symp.cnotAct c t v) = v := by
   refine Symp.ext_xz ?_ ?_ <;> funext i <;> by_cases hi : i = t <;> by_cases hc : i = c <;>
-    simp [cnotSymp, hi, hc, h, Ne.symm h, add_assoc, F2.add_self]
-
-/-- The controlled-NOT matrix is symmetric. -/
-theorem transpose_cnot {c t : ι} (h : c ≠ t) : (Clifford.cnot c t)ᵀ = Clifford.cnot c t := by
-  ext s' s
-  simp only [transpose_apply, Clifford.cnot, of_apply]
-  have hiff : s = Function.update s' t (s' t + s' c) ↔ s' = Function.update s t (s t + s c) := by
-    constructor <;> rintro rfl <;> funext i <;> by_cases hi : i = t <;>
-      simp [hi, h, add_assoc, F2.add_self]
-  simp only [hiff]
+    simp [Symp.cnotAct, hi, hc, h, Ne.symm h, add_assoc, F2.add_self]
 
 /-- **The bilateral CNOT on Bell pairs** (Bennett-Brassard-Popescu-Schumacher-Smolin-Wootters
 1996; Deutsch et al. 1996): applying the controlled-NOT from pair `c` to pair `t` on both sides
-maps the Bell state of label `v` to the Bell state of label `cnotSymp c t v` (up to a phase): the
-bit-flip bit of the source is added to the target, the phase bit of the target to the source. -/
+maps the Bell state of label `v` to the Bell state of label `Symp.cnotAct c t v` (up to a phase):
+the bit-flip bit of the source is added to the target, the phase bit of the target to the source. -/
 theorem exists_cnot_kronecker_mulVec_pauliBell {c t : ι} (h : c ≠ t) (v : Symp ι F2) :
     ∃ k : ℕ, (Clifford.cnot c t ⊗ₖ Clifford.cnot c t) *ᵥ pauliBell v =
-      Complex.I ^ k • pauliBell (cnotSymp c t v) := by
+      Complex.I ^ k • pauliBell (Symp.cnotAct c t v) := by
   set P := Pauli.cnotFun c t (Pauli.herm v)
   refine ⟨(P.phase - (Pauli.numY P.toSymp : ZMod 4)).val, ?_⟩
   have hP : Pauli.toMatrix P = Complex.I ^ (P.phase - (Pauli.numY P.toSymp : ZMod 4)).val •
-      Pauli.toMatrix (Pauli.herm (cnotSymp c t v)) := by
+      Pauli.toMatrix (Pauli.herm (Symp.cnotAct c t v)) := by
     conv_lhs => rw [Pauli.eq_scalar_mul_herm P]
     rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, toSymp_cnotFun,
       Pauli.toSymp_herm]
-  rw [pauliBell, bellVec, kronecker_mulVec_bellOf, transpose_cnot h, Pauli.hermBasis_op,
+  rw [pauliBell, bellVec, kronecker_mulVec_bellOf, Clifford.transpose_cnot h, Pauli.hermBasis_op,
     Clifford.cnot_mul_toMatrix c t h, PauliAut.cnot_apply, Matrix.mul_assoc,
     Clifford.cnot_mul_cnot h, Matrix.mul_one, hP, bellOf_smul, pauliBell, bellVec,
     Pauli.hermBasis_op]
 
-/-- The class of `Z` on qubit `t`. -/
-def zClass (t : ι) : Symp ι F2 :=
-  Symp.mk 0 (Pi.single t 1)
-
 /-- The symplectic product with `Z_t` reads off the bit-flip bit at `t`. -/
-theorem form_zClass (t : ι) (v : Symp ι F2) : Symp.form (zClass t) v = Symp.x v t := by
-  simp [zClass, Symp.form, LinearMap.mk₂_apply]
+theorem form_zClass (t : ι) (v : Symp ι F2) : Symp.form (Symp.eZ t) v = Symp.x v t := by
+  simp [Symp.eZ, Symp.form, LinearMap.mk₂_apply]
 
 /-- **The parity check of the recurrence protocol.** Alice and Bob measure pair `t` in the
 standard basis and keep the pair when their outcomes agree: on Bell states, this keeps exactly
 the labels with no bit flip on pair `t`. -/
 theorem bitProj_zClass_mulVec_pauliBell (t : ι) (v : Symp ι F2) :
-    bitProj (zClass t) 0 *ᵥ pauliBell v = if Symp.x v t = 0 then pauliBell v else 0 := by
+    bitProj (Symp.eZ t) 0 *ᵥ pauliBell v = if Symp.x v t = 0 then pauliBell v else 0 := by
   rw [bitProj_mulVec_pauliBell, form_zClass]
 
 /-- One step of the recurrence protocol on the pairs `c` (kept) and `t` (measured): the bilateral
 CNOT followed by the parity check of pair `t`. -/
 noncomputable def recurrenceOp (c t : ι) :
     Matrix ((ι → F2) × (ι → F2)) ((ι → F2) × (ι → F2)) ℂ :=
-  bitProj (zClass t) 0 * (Clifford.cnot c t ⊗ₖ Clifford.cnot c t)
+  bitProj (Symp.eZ t) 0 * (Clifford.cnot c t ⊗ₖ Clifford.cnot c t)
 
 /-- **The recurrence step on Bell-diagonal states**: the (unnormalized) post-selected state is
-Bell-diagonal, the label `w` carrying the weight of `cnotSymp c t w` when `w` has no bit flip on
+Bell-diagonal, the label `w` carrying the weight of `Symp.cnotAct c t w` when `w` has no bit flip on
 pair `t`, and nothing otherwise. -/
 theorem recurrenceOp_mul_bellDiag_mul {c t : ι} (h : c ≠ t) (p : Symp ι F2 → ℂ) :
     recurrenceOp c t * (Pauli.hermBasis ι).bellDiag p * (recurrenceOp c t)ᴴ =
       (Pauli.hermBasis ι).bellDiag fun w =>
-        if Symp.x w t = 0 then p (cnotSymp c t w) else 0 := by
+        if Symp.x w t = 0 then p (Symp.cnotAct c t w) else 0 := by
   simp only [bellDiag, Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
     mul_vecMulVec_star_mul]
   have hv : ∀ v, vecMulVec (recurrenceOp c t *ᵥ pauliBell v)
       (star (recurrenceOp c t *ᵥ pauliBell v)) =
-        if Symp.x (cnotSymp c t v) t = 0 then
-          vecMulVec (pauliBell (cnotSymp c t v)) (star (pauliBell (cnotSymp c t v))) else 0 := by
+        if Symp.x (Symp.cnotAct c t v) t = 0 then
+          vecMulVec (pauliBell (Symp.cnotAct c t v)) (star (pauliBell (Symp.cnotAct c t v))) else 0
+              := by
     intro v
     obtain ⟨k, hk⟩ := exists_cnot_kronecker_mulVec_pauliBell h v
     rw [recurrenceOp, ← mulVec_mulVec, hk, mulVec_smul, bitProj_zClass_mulVec_pauliBell]
@@ -764,14 +741,14 @@ theorem recurrenceOp_mul_bellDiag_mul {c t : ι} (h : c ≠ t) (p : Symp ι F2 �
     · rw [star_smul]
       ext i j
       simp only [vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
-      have := star_I_pow_mul_self k
-      linear_combination (pauliBell (cnotSymp c t v) i *
-        star (pauliBell (cnotSymp c t v) j)) * this
+      have := Complex.star_I_pow_mul_self k
+      linear_combination (pauliBell (Symp.cnotAct c t v) i *
+        star (pauliBell (Symp.cnotAct c t v) j)) * this
     · simp
   simp only [pauliBell] at hv
   simp only [hv, smul_ite, smul_zero]
   let e : Symp ι F2 ≃ Symp ι F2 :=
-    ⟨cnotSymp c t, cnotSymp c t, cnotSymp_cnotSymp h, cnotSymp_cnotSymp h⟩
+    ⟨Symp.cnotAct c t, Symp.cnotAct c t, cnotSymp_cnotSymp h, cnotSymp_cnotSymp h⟩
   refine Fintype.sum_equiv e _ _ fun v => ?_
   simp only [e, Equiv.coe_fn_mk, cnotSymp_cnotSymp h, ite_smul, zero_smul]
 
@@ -790,13 +767,13 @@ becomes `(x₁, z₁ + z₂)`, the target `(x₁ + x₂, z₂)`. -/
 def cnotLabel (l₁ l₂ : F2 × F2) : (F2 × F2) × (F2 × F2) :=
   ((l₁.1, l₁.2 + l₂.2), (l₁.1 + l₂.1, l₂.2))
 
-/-- On two pairs, `cnotSymp 0 1` acts on the labels of the individual pairs by `cnotLabel`. -/
+/-- On two pairs, `Symp.cnotAct 0 1` acts on the labels of the individual pairs by `cnotLabel`. -/
 theorem sympEquivPi_cnotSymp (v : Symp (Fin 2) F2) :
-    sympEquivPi (BellPair.cnotSymp 0 1 v) 0 =
+    sympEquivPi (Symp.cnotAct 0 1 v) 0 =
         (cnotLabel (sympEquivPi v 0) (sympEquivPi v 1)).1 ∧
-      sympEquivPi (BellPair.cnotSymp 0 1 v) 1 =
+      sympEquivPi (Symp.cnotAct 0 1 v) 1 =
         (cnotLabel (sympEquivPi v 0) (sympEquivPi v 1)).2 := by
-  refine ⟨?_, ?_⟩ <;> simp [BellPair.cnotSymp, cnotLabel, add_comm]
+  refine ⟨?_, ?_⟩ <;> simp [Symp.cnotAct, cnotLabel, add_comm]
 
 /-- The unnormalized label distribution of the kept pair after one round of the recurrence
 protocol on two independent Bell-diagonal pairs with label distributions `p₁` (source) and `p₂`
@@ -997,21 +974,21 @@ theorem recurrenceOut_self (p : F2 × F2 → ℝ) :
     ring
 
 /-- The label marginal behind the recurrence step on two pairs: reindexing by the involution
-`cnotSymp 0 1` and splitting a two-pair label into the labels of the pairs turns the post-selected
-two-pair weights into `recurrenceOut`. -/
+`Symp.cnotAct 0 1` and splitting a two-pair label into the labels of the pairs turns the
+post-selected two-pair weights into `recurrenceOut`. -/
 theorem sum_marginal_cnotSymp (p₁ p₂ : F2 × F2 → ℝ) (a : F2 × F2) :
     ∑ w : Symp (Fin 2) F2, (if Symp.x w 1 = 0 ∧ sympEquivPi w 0 = a then
-        p₁ (sympEquivPi (BellPair.cnotSymp 0 1 w) 0) *
-          p₂ (sympEquivPi (BellPair.cnotSymp 0 1 w) 1) else 0) =
+        p₁ (sympEquivPi (Symp.cnotAct 0 1 w) 0) *
+          p₂ (sympEquivPi (Symp.cnotAct 0 1 w) 1) else 0) =
       recurrenceOut p₁ p₂ a := by
   let e : Symp (Fin 2) F2 ≃ Symp (Fin 2) F2 :=
-    ⟨BellPair.cnotSymp 0 1, BellPair.cnotSymp 0 1, BellPair.cnotSymp_cnotSymp (by decide),
+    ⟨Symp.cnotAct 0 1, Symp.cnotAct 0 1, BellPair.cnotSymp_cnotSymp (by decide),
       BellPair.cnotSymp_cnotSymp (by decide)⟩
   rw [← Equiv.sum_comp e]
-  have he : ∀ v, e v = BellPair.cnotSymp 0 1 v := fun v => rfl
+  have he : ∀ v, e v = Symp.cnotAct 0 1 v := fun v => rfl
   simp only [he]
-  have hx : ∀ v : Symp (Fin 2) F2, Symp.x (BellPair.cnotSymp 0 1 v) 1 =
-      (sympEquivPi (BellPair.cnotSymp 0 1 v) 1).1 := fun v => rfl
+  have hx : ∀ v : Symp (Fin 2) F2, Symp.x (Symp.cnotAct 0 1 v) 1 =
+      (sympEquivPi (Symp.cnotAct 0 1 v) 1).1 := fun v => rfl
   simp only [hx, (sympEquivPi_cnotSymp _).1, (sympEquivPi_cnotSymp _).2]
   rw [← sum_cnotLabel_eq_recurrenceOut, ← Equiv.sum_comp sympEquivPi.symm,
     ← Equiv.sum_comp (piFinTwoEquiv fun _ => F2 × F2).symm, Fintype.sum_prod_type]
@@ -1114,8 +1091,8 @@ theorem exists_swapContract_pauliBell (u v w : Symp ι F2) : ∃ e : ℂ, star e
   obtain ⟨k₁, hk₁⟩ := exists_toMatrix_herm_mul_herm v w
   obtain ⟨k₂, hk₂⟩ := exists_toMatrix_herm_mul_herm (v + w) u
   refine ⟨e₁ * Complex.I ^ k₁.val * Complex.I ^ k₂.val, ?_, ?_⟩
-  · have h1 := star_I_pow_mul_self k₁.val
-    have h2 := star_I_pow_mul_self k₂.val
+  · have h1 := Complex.star_I_pow_mul_self k₁.val
+    have h2 := Complex.star_I_pow_mul_self k₂.val
     simp only [star_mul']
     linear_combination (star (Complex.I ^ k₁.val) * Complex.I ^ k₁.val) *
       (star (Complex.I ^ k₂.val) * Complex.I ^ k₂.val) * he₁ +

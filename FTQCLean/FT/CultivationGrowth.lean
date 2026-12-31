@@ -213,7 +213,7 @@ the other qubits prepared in `|0⟩` and `|+⟩`, is stabilized by all initial g
 theorem grownInput_inStage (hψ : ψ ∈ tri7.toStabCode.codeSpace) :
     InStage (stage0.toStage 17) (fun _ _ => 0) (grownInput ψ) := by
   intro τ j hj
-  rw [sgn_zero, one_smul]
+  rw [F2.sign_zero, one_smul]
   obtain ⟨m, hm, hmv⟩ := List.mem_map.1 (List.getElem_mem hj)
   rw [← hmv]
   cases τ
@@ -266,7 +266,7 @@ theorem growth_stage (σ : Bool → ℕ → F2) (o : ℕ → ℕ → F2) :
       InStage (stage0.toStage 17) σ Ψ →
         InStage ((mFinal stage0 rounds).toStage 17) σ' (growBranch o *ᵥ Ψ) ∧
         ∀ τ, op τ (vecOfMask 17 (if τ then xBar else zBar)) *ᵥ (growBranch o *ᵥ Ψ) =
-          sgn (ε τ) • (growBranch o *ᵥ (op τ (vecOfMask 17 corner) *ᵥ Ψ)) := by
+          F2.sign ℂ (ε τ) • (growBranch o *ᵥ (op τ (vecOfMask 17 corner) *ᵥ Ψ)) := by
   obtain ⟨σ', ε, h⟩ := protocol_sound _ _ (checkProtocol_sound 17 stage0 rounds rounds_check)
     σ o
   rw [finalStage_toProtocol] at h
@@ -284,9 +284,9 @@ theorem growth (o : ℕ → ℕ → F2) :
     ∃ (σ' : Bool → ℕ → F2) (ε : Bool → F2), ∀ ψ ∈ tri7.toStabCode.codeSpace,
       InStage ((mFinal stage0 rounds).toStage 17) σ' (growBranch o *ᵥ grownInput ψ) ∧
       op true (vecOfMask 17 xBar) *ᵥ (growBranch o *ᵥ grownInput ψ) =
-        sgn (ε true) • (growBranch o *ᵥ grownInput (Pauli.toMatrix (Pauli.ofX 1) *ᵥ ψ)) ∧
+        F2.sign ℂ (ε true) • (growBranch o *ᵥ grownInput (Pauli.toMatrix (Pauli.ofX 1) *ᵥ ψ)) ∧
       op false (vecOfMask 17 zBar) *ᵥ (growBranch o *ᵥ grownInput ψ) =
-        sgn (ε false) • (growBranch o *ᵥ grownInput (Pauli.toMatrix (Pauli.ofZ 1) *ᵥ ψ)) := by
+        F2.sign ℂ (ε false) • (growBranch o *ᵥ grownInput (Pauli.toMatrix (Pauli.ofZ 1) *ᵥ ψ)) := by
   obtain ⟨σ', ε, h⟩ := growth_stage (fun _ _ => 0) o
   refine ⟨σ', ε, fun ψ hψ => ?_⟩
   obtain ⟨h1, h2⟩ := h _ (grownInput_inStage hψ)

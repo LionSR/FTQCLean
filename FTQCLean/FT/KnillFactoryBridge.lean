@@ -109,7 +109,7 @@ theorem outA_of_onPos (hc : c.IsCSS) (hcomp : c.Completes) {X : Option (Fin 4)} 
     refine ⟨φ.outA, ?_, ?_⟩
     · rw [outA_eq]
       exact (he0.add he1.px).add hcA
-    · rw [f2_add_self]
+    · rw [ZModModule.add_self]
       exact TopCode.trivP_zero
 
 /-- **The block `B` after its check, with errors at one position and one arbitrary encoder**: up
@@ -144,7 +144,7 @@ theorem outB_of_onPos (hc : c.IsCSS) (hcomp : c.Completes) {X : Option (Fin 4)} 
     refine ⟨φ.outB, ?_, ?_⟩
     · rw [outB_eq]
       exact (he2.add he3.pz).add hcB
-    · rw [f2_add_self]
+    · rw [ZModModule.add_self]
       exact TopCode.triv0_zero
 
 /-- **The verified preparation with errors at one position and one arbitrary encoder**: if the
@@ -303,7 +303,7 @@ theorem tpOut_bellStab (hrep : IsRep rep) (D : Symp (Pos n) F2 → Option (Symp 
       tpOut rep D C ρ₀ (ρ₀ + l + s₁ + g) (s₂ + a₂) =
         tpOut rep D C (ρ₀ + s₁) ((ρ₀ + s₁) + l + g) a₂ + h := by
   refine ⟨s₂ + rep (C (L n s₁)), ⟨(N n).add_mem hs₂ (hrep _).1, ?_⟩, ?_⟩
-  · rw [map_add, (hrep _).2, hL, f2_add_self]
+  · rw [map_add, (hrep _).2, hL, ZModModule.add_self]
   · have hR : ρ₀ + l + s₁ + g = (ρ₀ + s₁) + l + g := by abel
     simp only [tpOut, hR, map_add]
     f2_abel
@@ -320,7 +320,7 @@ theorem tpOut_decF_of_eq_zero (hrep : IsRep rep) (E : Finset (Node n))
       tpOut rep (decF knillCorr n E) C ρ₀ (ρ₀ + l + s₁ + g) (s₂ + a₂) =
         rep (C (L n l)) + a₂ + h := by
   refine ⟨s₂ + rep (C (L n s₁)), ⟨(N n).add_mem hs₂ (hrep _).1, ?_⟩, ?_⟩
-  · rw [map_add, (hrep _).2, hL, f2_add_self]
+  · rw [map_add, (hrep _).2, hL, ZModModule.add_self]
   · have hdec : decF knillCorr n E (ρ₀ + l + s₁ + g) = some (L n (ρ₀ + l + s₁)) := by
       rw [decF_add knillCorr n E ((N n).add_mem ((N n).add_mem hρ hl) hs₁), hg]
       simp

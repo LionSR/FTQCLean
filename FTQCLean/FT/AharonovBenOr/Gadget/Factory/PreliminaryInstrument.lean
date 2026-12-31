@@ -95,9 +95,9 @@ theorem nativeHead_isometry (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :
     (nativeHead p R α ha h₀ e 0)ᴴ * nativeHead p R α ha h₀ e 0 = 1 := by
   unfold nativeHead
-  apply isometry_mul (rotate13_isometry p _)
-  apply isometry_mul (sum34_isometry p)
-  apply isometry_mul (sum12_isometry p)
+  apply CircuitGram.isometry_mul (rotate13_isometry p _)
+  apply CircuitGram.isometry_mul (sum34_isometry p)
+  apply CircuitGram.isometry_mul (sum12_isometry p)
   exact attachHead_zero_isometry p α ha h₀ e
 
 /-- Keep the full preliminary bank until the original final report.
@@ -115,7 +115,7 @@ theorem predicateBank_isometry (C : Set W) :
 theorem bankProgram_isometry (C : Set W) :
     (bankProgram (R := R) p C)ᴴ * bankProgram (R := R) p C = 1 := by
   dsimp only [bankProgram]
-  apply isometry_mul _ (Matrix.basisInclusion_isIsometry
+  apply CircuitGram.isometry_mul _ (Matrix.basisInclusion_isIsometry
     (PrivateRejectionFlags.allocateBank (R := Live) p))
   have h : (1 : Matrix H H ℂ)ᴴ * 1 = 1 := by
     rw [Matrix.conjTranspose_one, Matrix.one_mul]
@@ -129,7 +129,7 @@ noncomputable abbrev control (α : W) (ha : Function.Injective α)
 theorem control_isometry (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) :
     (control (R := R) p α ha h₀)ᴴ * control p α ha h₀ = 1 := by
   dsimp only [control]
-  apply isometry_mul (undoFirst_isometry p _)
+  apply CircuitGram.isometry_mul (undoFirst_isometry p _)
   rw [PrivateRejectionFlags.nativeControl_eq]
   exact Matrix.mem_unitaryGroup_iff'.mp (Qudit.permMatrix_mem_unitaryGroup _)
 
@@ -263,7 +263,7 @@ theorem blank_allocate (lane : I) (s : S) :
   intro y x
   let z := PrivateRejectionFlags.allocateBank (R := Live) p x
   have hz : z.2 lane s.val = 0 := workspace_blank p s (x.2 lane)
-  let P := ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
+  let P := ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val
     (blankProjector (0 : D))
   have he : P (y.2 lane) (z.2 lane) = (1 : Matrix Lane Lane ℂ) (y.2 lane) (z.2 lane) :=
     placeAt_blank_column s.val 0 _ _ hz
@@ -271,9 +271,9 @@ theorem blank_allocate (lane : I) (s : S) :
   rw [← (workspaceHom (R := R) p lane s).map_one]
   change ((1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt lane P) y z =
     ((1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
+      (ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val
         (1 : Matrix D D ℂ))) y z
-  rw [ManyBody.placeAt_one (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D),
+  rw [ManyBody.placeAt_one (X := fun _ : CompilerSite I p => D),
     Matrix.kronecker_apply, Matrix.kronecker_apply, ManyBody.placeAt_apply,
     ManyBody.placeAt_apply, he]
 
@@ -304,9 +304,9 @@ theorem beforeWorkspace_isometry (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :
     (beforeWorkspace (R := R) p α ha h₀ e)ᴴ * beforeWorkspace (R := R) p α ha h₀ e = 1 := by
   dsimp only [beforeWorkspace]
-  apply isometry_mul (Matrix.basisInclusion_isIsometry
+  apply CircuitGram.isometry_mul (Matrix.basisInclusion_isIsometry
     (PrivateRejectionFlags.allocateBank (R := Live) p))
-  apply isometry_mul _ (nativeHead_isometry p α ha h₀ e)
+  apply CircuitGram.isometry_mul _ (nativeHead_isometry p α ha h₀ e)
   rw [PrivateRejectionFlags.copyColumns_eq]
   exact Matrix.basisInclusion_isIsometry _
 
@@ -326,12 +326,12 @@ theorem onWorkspace_op (lane : I) (s : S) (K : KrausFamily PUnit D) (t : K.Index
       (1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
         (FactoryInitialization.inputOp p s.val (fun a => K.op t a PUnit.unit)) := by
   change (1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
+      (ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val
         ((blankFamily K 0).op t)) = _
   unfold FactoryInitialization.inputOp
   apply congrArg (fun M => (1 : Matrix H H ℂ) ⊗ₖ
     ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val M))
+      (ManyBody.placeAt (X := fun _ : CompilerSite I p => D) s.val M))
   ext x y
   exact blankFamily_entry K 0 t x y
 

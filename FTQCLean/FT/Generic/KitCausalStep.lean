@@ -355,11 +355,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 /-- **Vectors whose signed sums are all short are short in mean square.** -/
 theorem sum_norm_sq_le_of_sgn {W : Type*} [Fintype W] (y : W → E) {β : ℝ}
-    (h : ∀ ε : W → Bool, ‖∑ w, sgn (ε w) • y w‖ ≤ β) : ∑ w, ‖y w‖ ^ 2 ≤ β ^ 2 := by
+    (h : ∀ ε : W → Bool, ‖∑ w, F2.boolSpin ℂ (ε w) • y w‖ ≤ β) : ∑ w, ‖y w‖ ^ 2 ≤ β ^ 2 := by
   classical
   have h0 : 0 ≤ β := (norm_nonneg _).trans (h fun _ => true)
   have h1 := sum_norm_sq_sgn y
-  have h2 : ∑ ε : W → Bool, ‖∑ w, sgn (ε w) • y w‖ ^ 2 ≤ ∑ _ε : W → Bool, β ^ 2 :=
+  have h2 : ∑ ε : W → Bool, ‖∑ w, F2.boolSpin ℂ (ε w) • y w‖ ^ 2 ≤ ∑ _ε : W → Bool, β ^ 2 :=
     sum_le_sum fun ε _ => pow_le_pow_left₀ (norm_nonneg _) (h ε) 2
   rw [h1, sum_const, card_univ, Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul] at h2
   push_cast at h2
@@ -437,8 +437,8 @@ end Signs
 
 /-! ### The projections of a block at the cut -/
 
-theorem star_sgn (b : Bool) : star (sgn b) = sgn b := by
-  cases b <;> simp [sgn]
+theorem star_sgn (b : Bool) : star (F2.boolSpin ℂ b) = F2.boolSpin ℂ b := by
+  cases b <;> simp [F2.boolSpin]
 
 /-- **A sum over classes against a sum over pairs.** -/
 theorem sum_le_sum_sum_of_tr {R R' : Type*} [Fintype R] [Fintype R'] (tr : R' → R) (f : R' → ℝ)
@@ -601,16 +601,19 @@ theorem sum_abs_step_le [Finite R] {D : (Rp × Sp → ℂ) →ₗ[ℂ] ((Rd × S
     rw [← h]
     exact ctrlOp_one _
   have hVs : ∀ ε : R' → Bool,
-      (∑ r', sgn (ε r') • Vr r')ᴴ * (∑ r', sgn (ε r') • Vr r') = 1 := fun ε => by
+      (∑ r', F2.boolSpin ℂ (ε r') • Vr r')ᴴ * (∑ r', F2.boolSpin ℂ (ε r') • Vr r') = 1 :=
+        fun ε => by
     simp only [hVr]
     rw [← ctrlOp_sum_smul]
     refine ctrlOp_unitary _ _ fun v => ?_
-    have hU : (∑ r', sgn (ε r') • E v r')ᴴ * (∑ r', sgn (ε r') • E v r') = 1 := by
+    have hU : (∑ r', F2.boolSpin ℂ (ε r') • E v r')ᴴ * (∑ r', F2.boolSpin ℂ (ε r') • E v r') = 1 :=
+      by
       rw [conjTranspose_sum, sum_mul_sum]
       simp only [conjTranspose_smul, star_sgn, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hEm,
         smul_ite, smul_zero, sum_ite_eq, mem_univ, ite_true, sgn_mul_self, one_smul]
       exact hE1 v
-    have e1 : ∑ r', sgn (ε r') • Lg (E v r') = Lg (∑ r', sgn (ε r') • E v r') := by
+    have e1 : ∑ r', F2.boolSpin ℂ (ε r') • Lg (E v r') = Lg (∑ r', F2.boolSpin ℂ (ε r') • E v r') :=
+      by
       rw [map_sum]
       simp only [map_smul]
     rw [e1]
@@ -636,15 +639,16 @@ theorem sum_abs_step_le [Finite R] {D : (Rp × Sp → ℂ) →ₗ[ℂ] ((Rd × S
     exact (sum_filter_add_sum_filter_not _ _ _).symm
   have hB2 : ∑ r', ‖F (univ.filter fun Φ => ¬ good Φ) (Vr r')‖ ^ 2 ≤ e ^ 2 :=
     sum_norm_sq_le_of_sgn _ fun ε => by
-      have h : ∑ w, sgn (ε w) • F (univ.filter fun Φ => ¬ good Φ) (Vr w) =
-          F (univ.filter fun Φ => ¬ good Φ) (∑ w, sgn (ε w) • Vr w) := by
+      have h : ∑ w, F2.boolSpin ℂ (ε w) • F (univ.filter fun Φ => ¬ good Φ) (Vr w) =
+          F (univ.filter fun Φ => ¬ good Φ) (∑ w, F2.boolSpin ℂ (ε w) • Vr w) := by
         rw [map_sum]
         simp only [map_smul]
       rw [h, hF]
       exact hbad _ (hVs ε)
   have hn : ∑ r', ‖F univ (Vr r')‖ ^ 2 ≤ 1 ^ 2 :=
     sum_norm_sq_le_of_sgn _ fun ε => by
-      have h : ∑ w, sgn (ε w) • F univ (Vr w) = F univ (∑ w, sgn (ε w) • Vr w) := by
+      have h : ∑ w, F2.boolSpin ℂ (ε w) • F univ (Vr w) = F univ (∑ w,
+        F2.boolSpin ℂ (ε w) • Vr w) := by
         rw [map_sum]
         simp only [map_smul]
       rw [h, hF]

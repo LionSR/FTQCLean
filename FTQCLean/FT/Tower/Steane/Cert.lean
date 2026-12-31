@@ -47,7 +47,7 @@ def stLg : List (Fin 7) := [0, 1, 2, 3, 4, 5, 6]
 
 theorem enc_checks (y : Fin 7 → F2) (w : F2) : y + w • ones ∈ Steane713.css.C_X ↔
     (∀ ch ∈ stChecks, (ch.map y).sum = 0) ∧ (stLg.map y).sum + w = 0 := by
-  rw [C_X_eq, mem_C3_iff]
+  rw [Steane713.css_C_X, mem_C3_iff]
   revert y w
   decide +kernel
 
@@ -132,7 +132,7 @@ def dECS : List (List ℕ) :=
     [53, 143].flatMap fun s => [0, 1, 2].map (rowPos s)
 
 theorem clsVec_strG (k : Kind) (t : (numFrag k).Loc → F2) (s : ℕ) (i : Fin 4) :
-    clsVec (strG k t s) i = sgnBit (rowPos s i) (posRec (numFrag k) t) := by
+    clsVec (strG k t s) i = sgnBit (rowPos s i) (Frag.posOfLoc (numFrag k) t) := by
   rw [clsVec_apply, sgnBit, rowPos, List.map_map]
   congr 1
   refine List.map_congr_left fun b _ => ?_
@@ -140,14 +140,14 @@ theorem clsVec_strG (k : Kind) (t : (numFrag k).Loc → F2) (s : ℕ) (i : Fin 4
 
 set_option maxRecDepth 4000 in
 theorem clsVec_strV (t : ecFrag.Loc → F2) (s : ℕ) (i : Fin 4) :
-    clsVec (strV t s) i = sgnBit (rowPos s i) (posRec ecFrag t) := by
+    clsVec (strV t s) i = sgnBit (rowPos s i) (Frag.posOfLoc ecFrag t) := by
   rw [clsVec_apply, sgnBit, rowPos, List.map_map]
   congr 1
   refine List.map_congr_left fun b _ => ?_
   exact (posRec_frag numE ecOps valid_ecOps t (s + b.val)).symm
 
 theorem gateRule_syn (k : Kind) (t : (numFrag k).Loc → F2)
-    (h : ∀ d ∈ dPrepS, sgnBit d (posRec (numFrag k) t) = 0) : (gateRule k).syn t = 0 := by
+    (h : ∀ d ∈ dPrepS, sgnBit d (Frag.posOfLoc (numFrag k) t) = 0) : (gateRule k).syn t = 0 := by
   change (clsVec (strG k t 55), clsVec (strG k t 69)) = 0
   have h' : ∀ s ∈ [55, 69], ∀ i, clsVec (strG k t s) i = 0 := fun s hs i => by
     rw [clsVec_strG]
@@ -155,7 +155,7 @@ theorem gateRule_syn (k : Kind) (t : (numFrag k).Loc → F2)
   exact Prod.ext (funext (h' 55 (by simp))) (funext (h' 69 (by simp)))
 
 set_option maxRecDepth 4000 in
-theorem ecRule_syn (t : ecFrag.Loc → F2) (h : ∀ d ∈ dECS, sgnBit d (posRec ecFrag t) = 0) :
+theorem ecRule_syn (t : ecFrag.Loc → F2) (h : ∀ d ∈ dECS, sgnBit d (Frag.posOfLoc ecFrag t) = 0) :
     ecRule.syn t = 0 := by
   have h4 : ∀ s ∈ [39, 99, 129], ∀ i, clsVec (strV t s) i = 0 := fun s hs i => by
     rw [clsVec_strV]

@@ -93,13 +93,6 @@ section Count
 
 variable {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
 
-omit [Fintype Q] in
-/-- A location acts on at most two qubits. -/
-theorem card_opSupp_le (op : Op Q) : #(opSupp op) ≤ 2 := by
-  cases op with
-  | cnot a c _ => exact (card_insert_le _ _).trans (by simp)
-  | _ => simp [opSupp]
-
 omit [Fintype L] [Fintype Q] in
 /-- Aliveness of a qubit depends on the locations of a program, not on their order. -/
 theorem alive_of_perm {P P' : List (L × Op Q)} (hp : P'.Perm P) {τ : L → ℕ} {j : ℕ} {q : Q}
@@ -126,7 +119,7 @@ theorem exists_alive_cover (P : List (L × Op Q)) (τ : L → ℕ) :
       exact mem_union_right _ (mem_image.mpr ⟨⟨(⟨j, hj⟩, q), h, hb⟩, mem_univ _, rfl⟩)
   · refine (card_union_le _ _).trans (Nat.add_le_add ?_ (card_image_le.trans_eq card_univ))
     refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ 2 fun x _ =>
-      card_image_le.trans (card_opSupp_le x.2)).trans ?_)
+      card_image_le.trans (QHam.card_opSupp_le_two x.2)).trans ?_)
     rw [smul_eq_mul, mul_comm]
     exact Nat.mul_le_mul_left 2 (List.toFinset_card_le P)
 
@@ -202,7 +195,8 @@ noncomputable def facQ (F : Fac) : Finset F.Q :=
 theorem card_facQ_le (F : Fac) : #(facQ F) ≤ 2 * Fintype.card F.L + Fintype.card F.Lv := by
   classical
   refine (card_union_le _ _).trans (Nat.add_le_add ?_ (card_image_le.trans_eq card_univ))
-  refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ 2 fun e _ => card_opSupp_le e.2).trans ?_)
+  refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ 2 fun e _ => QHam.card_opSupp_le_two
+    e.2).trans ?_)
   rw [smul_eq_mul, mul_comm, ← length_eq_card F.nodup F.complete]
   exact Nat.mul_le_mul_left 2 (List.toFinset_card_le _)
 
@@ -260,25 +254,11 @@ theorem time_wl_le (S : Sched A) {r : Rm} {e : A.C.L × Op A.C.Q} (he : e ∈ A.
   unfold IsSched at hs
   rw [hP] at he hs
   rcases List.mem_append.mp he with he | he
-  · exact absurd ((mem_opSupp_iff_mem_supp _ _).mp hq) (h1 e he)
+  · exact absurd ((mem_opSupp_iff _ _).mp hq) (h1 e he)
   · rcases List.mem_cons.mp he with rfl | he
     · exact le_rfl
     · have h2 := List.pairwise_cons.mp (List.pairwise_append.mp hs).2.1
       exact (h2.1 e he (Finset.not_disjoint_iff.mpr ⟨M.ι r, Finset.mem_singleton_self _, hq⟩)).le
-
-omit [DecidableEq Rm] in
-/-- The locations of the composite program: a location of the factory of a magic qubit, or a
-location of the consumer. -/
-theorem mem_compProg {x : ((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))}
-    (hx : x ∈ compProg A M F) :
-    (∃ r, ∃ e ∈ F.prog, x = (.inl (r, e.1), e.2.map (gr A M F r) (gr_injective A M F r))) ∨
-      ∃ e ∈ A.C.prog, x = (.inr e.1, e.2.map Sum.inl Sum.inl_injective) := by
-  rcases List.mem_append.mp hx with hx | hx
-  · obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
-    exact Or.inl ⟨_, e, he, rfl⟩
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
-    exact Or.inr ⟨e, he, rfl⟩
 
 /-- **A factory precedes the locations of the consumer on its output.** -/
 theorem compTime_fac_lt_cons (S : Sched A) {r : Rm} {e : F.L × Op F.Q}
@@ -347,7 +327,7 @@ theorem isSched_compTime (S : Sched A) :
     obtain ⟨x, hx', rfl⟩ := List.mem_map.mp hz
     obtain ⟨q', h1, h2⟩ := Finset.not_disjoint_iff.mp hd
     rw [Finset.mem_singleton.mp h1] at h2
-    rcases mem_compProg A M F hx' with ⟨r, e, he, rfl⟩ | ⟨e', he', rfl⟩
+    rcases DistillTower.mem_compProg hx' with ⟨r, e, he, rfl⟩ | ⟨e', he', rfl⟩
     · obtain ⟨q, -, e2⟩ := exists_of_mem_opSupp_map (gr_injective A M F r) h2
       obtain rfl := gr_eq_imp A M F e2
       change (F.prog.length + 2) * S.t (M.wl y.1) <
@@ -409,7 +389,7 @@ theorem mem_compW_prog
     obtain ⟨y, -, rfl⟩ := List.mem_map.mp hw
     exact Or.inl ⟨y, rfl⟩
   · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hx
-    rcases mem_compProg A M F hz with ⟨r, e, he, rfl⟩ | ⟨e, he, rfl⟩
+    rcases DistillTower.mem_compProg hz with ⟨r, e, he, rfl⟩ | ⟨e, he, rfl⟩
     · exact Or.inr (Or.inl ⟨r, e, he, rfl⟩)
     · exact Or.inr (Or.inr ⟨e, he, rfl⟩)
 
@@ -745,7 +725,7 @@ omit [Fintype ι] in
 /-- A location of the gadget of the gate `i'` on the ancilla `i` is one of the gate `i`. -/
 theorem eq_of_inr_mem_ops {i i' : Fin k} {jj : Fin 3} (h : Sum.inr i ∈ opSupp ((g i').ops i' jj)) :
     i = i' :=
-  HilbertMB.MemTower.FProg.inr_mem_ops ((mem_opSupp_iff_mem_supp _ _).mp h)
+  HilbertMB.MemTower.FProg.inr_mem_ops ((mem_opSupp_iff _ _).mp h)
 
 /-- **The window of an ancilla in the circuit of a word**: the locations on the ancilla of the
 gate `i` are at the steps `4 i + 1`, …, `4 i + 3`. -/

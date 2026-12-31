@@ -67,7 +67,7 @@ theorem hold_out (T : OutCircuit Out I) (u : ℕ) (F : T.C.L ⊕ (I × Fin u) �
       ∀ (g : (T.C.L → Bool) → ℂ) (a a' : I → Bool),
         ∑ r : T.C.L ⊕ (I × Fin u) → Bool,
             g (r ∘ Sum.inl) * (T.hold u).outVal F (opI T.o a a') r =
-          sg (bf (sgnI f a a')) *
+          F2.sign ℂ (F2.ofBool (sgnI f a a')) *
             ∑ ρ, g ρ * T.C.outVal (F ∘ Sum.inl) (opI T.o a a') ρ := by
   let E := waitPre T.o u
   let D := frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog 0
@@ -90,7 +90,7 @@ theorem hold_out (T : OutCircuit Out I) (u : ℕ) (F : T.C.L ⊕ (I × Fin u) �
       change D.1.v ⬝ᵥ _ + D.2.v ⬝ᵥ _ = _
       rw [opI, dot_extend T.inj, dot_extend T.inj]
       rfl
-    exact (congrArg (fun b => g ρ * (sg (bf b) * _)) h2).trans (mul_left_comm _ _ _)
+    exact (congrArg (fun b => g ρ * (F2.sign ℂ (F2.ofBool b) * _)) h2).trans (mul_left_comm _ _ _)
 
 theorem times_waitPre {Q : Type} [DecidableEq Q] {o : I → Q} (ho : Function.Injective o)
     (u : ℕ) (τ : I × Fin u → ℕ) (i : I) :

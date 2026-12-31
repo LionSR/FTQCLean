@@ -106,7 +106,7 @@ theorem exists_norm_sum_jpushW_malSet_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b �
             (Fintype.card (comp A M (Fac.depth r)).C.L) (Fintype.card Rm) r n x := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_rates_jpushW.{u}
   refine ⟨a, b, ha, hb, fun {Out Rm _ _ A M r Λ 𝓜 _ S} hS n E _ _ Wt x hx hx1 hax hN hW => ?_⟩
-  have hP := hab S n Wt hx hx hx1 hax hN (isLocallyBounded_of_le hW (fun _ => hx) fun l => by
+  have hP := hab S n Wt hx hx hx1 hax hN (IsLocallyBounded.mono_rate hW (fun _ => hx) fun l => by
     unfold rate2
     split_ifs <;> exact le_rfl)
   have hc : 0 ≤ (Fintype.card (jlevelW S 0).B.L : ℝ) * (a * x) ^ 2 ^ n := by positivity

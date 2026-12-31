@@ -32,17 +32,13 @@ namespace AGP
 
 open CSSTower
 
-/-- The exchange of the `X` and `Z` parts of a fault. -/
-def swF (a : Fault) : Fault :=
-  (a.2, a.1)
-
-theorem fpic_swF (p : Bool) (a : Fault) : fpic p (swF a) = fpic (!p) a := by
+theorem fpic_swF (p : Bool) (a : Fault) : fpic p (swp a) = fpic (!p) a := by
   cases p <;> rfl
 
 /-- The faults in one error correction of the rectangle of the figure, as faults of the error
 correction with `|0̄⟩` first. -/
 def rgO (f : UL → Fault) (r : Rg) : UE → Fault := fun u =>
-  if r.2 then swF (f (.inl (r, u))) else f (.inl (r, u))
+  if r.2 then swp (f (.inl (r, u))) else f (.inl (r, u))
 
 /-- The error of the block `j` between the gate and the measurement of the syndrome. -/
 def midO (p j : Bool) (f : UL → Fault) : W7 :=
@@ -97,7 +93,7 @@ theorem chk_sigO {p j : Bool} {f : UL → Fault} (ha : AccO f) (hb : exO p j f =
     decide
 
 theorem rgO_single (r r' : Rg) (u : UE) (a : Fault) : rgO (Pi.single (.inl (r', u)) a) r =
-    if r' = r then Pi.single u (if r.2 then swF a else a) else 0 := by
+    if r' = r then Pi.single u (if r.2 then swp a else a) else 0 := by
   have h := rgF_single r r' u a
   funext v
   have hv := congrFun h v
@@ -108,18 +104,18 @@ theorem rgO_single (r r' : Rg) (u : UE) (a : Fault) : rgO (Pi.single (.inl (r', 
     by_cases e : v = u
     · subst e
       simp
-    · simp [e, swF]
+    · simp [e, swp]
   · rw [ite_eq_right hr, ite_eq_right hr]
     exact ite_self _
 
 theorem rgO_single_inr (r : Rg) (i : Fin 7) (a : Fault) : rgO (Pi.single (.inr i) a) r = 0 := by
   funext v
-  simp [rgO, swF]
+  simp [rgO, swp]
 
 theorem sigO_single_inl (p : Bool) (r : Rg) (u : UE) (a : Fault) :
     sigO p (Pi.single (.inl (r, u)) a) =
-      regV p r (sigE (p ^^ r.2) (Pi.single u (if r.2 then swF a else a))) := by
-  set w := (Pi.single u (if r.2 then swF a else a) : UE → Fault) with hw
+      regV p r (sigE (p ^^ r.2) (Pi.single u (if r.2 then swp a else a))) := by
+  set w := (Pi.single u (if r.2 then swp a else a) : UE → Fault) with hw
   have h1 : ∀ p, sigE p w % 16 = cl (eres p w) := fun _ => packL_mod _ _
   have h2 : ∀ p, sigE p w / 16 % 16 = cl (einn p w) := fun p => by
     rw [sigE, packL_div]
@@ -177,7 +173,7 @@ theorem lists_listFig : Lists sigO listFig := by
             ⟨n, by simp [tabE]; omega, by rw [List.getElem_zip, hu]; rfl⟩) a
       have h6 : regV p r 0 = 0 := by
         cases p <;> simp [regV]
-      rcases List.mem_cons.mp (h5 (p ^^ r.2) (if r.2 then swF a else a)) with h | h
+      rcases List.mem_cons.mp (h5 (p ^^ r.2) (if r.2 then swp a else a)) with h | h
       · rw [h, h6]
         exact List.mem_cons_self
       · refine List.mem_cons_of_mem _ ?_

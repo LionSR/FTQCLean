@@ -159,11 +159,6 @@ theorem outside_fixed {N L : Device Q A B} (hn : N.IsTP) (hl : L.IsTP) {t : Fins
 
 namespace TwoBits
 
-local instance noStartSites : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
-/-- Bits. -/
-abbrev bit : Ports := .of Bool
-
 /-- Two wires. -/
 abbrev two : Ports := side one one
 

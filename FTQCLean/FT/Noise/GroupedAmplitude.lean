@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Noise.AmplitudeChoice
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Grouping coherent fault locations without an independence assumption
@@ -267,12 +268,6 @@ open scoped ComplexOrder
 
 variable {N R : Type} [Fintype N] [Fintype R]
 
-private theorem dot_norm {M : Type} [Fintype M] (v : M → ℂ) :
-    star v ⬝ᵥ v = ((‖WithLp.toLp 2 v‖ ^ 2 : ℝ) : ℂ) := by
-  rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, inner_self_eq_norm_sq_to_K]
-  push_cast
-  rfl
-
 /-- Stack the amplitudes of all the outputs of an instrument. -/
 private def stack (v : N → ℂ) :
     (R → Matrix N N ℂ) →ₗ[ℂ] EuclideanSpace ℂ (R × N) where
@@ -292,7 +287,8 @@ private theorem stack_le (A : R → Matrix N N ℂ) (v : N → ℂ) :
   have he : mass (fun y => A y *ᵥ v) = star u ⬝ᵥ u := by
     simp only [mass, dotProduct, Fintype.sum_prod_type]
     rfl
-  rw [he, dot_norm, dot_norm, Complex.real_le_real]
+  rw [he, Matrix.star_dotProduct_self_eq_norm_sq, Matrix.star_dotProduct_self_eq_norm_sq,
+      Complex.real_le_real]
   exact sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)
 
 /-- Grouping interleaved pulse faults preserves the bound on the *sum*

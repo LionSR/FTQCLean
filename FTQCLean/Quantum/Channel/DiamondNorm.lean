@@ -67,6 +67,10 @@ M. Vyalyi, *Classical and Quantum Computation*, Section 11.
 open Matrix
 open scoped Kronecker Matrix.Norms.L2Operator
 
+/-- The maximally entangled vector `M^{-1/2} ∑_x |x⟩|x⟩` of a system and a copy of it. -/
+noncomputable def Capacity.maxEntVec (k : Type) [Fintype k] [DecidableEq k] (p : k × k) : ℂ :=
+  if p.1 = p.2 then ((√(Fintype.card k : ℝ))⁻¹ : ℝ) else 0
+
 namespace IndependentNoise
 
 /-! ### `Φ ⊗ id_R` as a linear map -/
@@ -427,8 +431,8 @@ theorem rectangularTraceNorm_blockExt_le (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix
           (euclideanOuterProduct u' v') * ((1 : Matrix l l ℂ) ⊗ₖ W')ᴴ)
       ≤ rectangularTraceNorm (blockExt Φ k (euclideanOuterProduct u' v')) :=
         rectangularTraceNorm_mul_conjTranspose_le _ _ _
-          ((Matrix.l2_opNorm_one_kronecker_le W).trans hW)
-          ((Matrix.l2_opNorm_one_kronecker_le W').trans hW')
+          ((Matrix.l2_opNorm_one_kronecker_le W).trans hW) ((Matrix.l2_opNorm_one_kronecker_le
+            W').trans hW')
     _ ≤ diamondNorm Φ * rectangularTraceNorm (euclideanOuterProduct u' v') :=
         rectangularTraceNorm_blockExt_self_le Φ _
     _ ≤ diamondNorm Φ * (‖u'‖ * ‖v'‖) :=

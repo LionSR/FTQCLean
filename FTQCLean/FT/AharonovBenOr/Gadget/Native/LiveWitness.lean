@@ -78,7 +78,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] [Fint
 
 variable {S T : Type} [AddCommGroup S] [AddCommGroup T]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "V" => U × (R × U)
 local notation "Q" => ZMod p × ZMod p
@@ -472,7 +472,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] [Fint
 
 variable {S T : Type} [AddCommGroup S] [AddCommGroup T]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => ZMod p × ZMod p
 
@@ -484,14 +484,13 @@ variable {A Ω H T₀ J B F : Type} [DecidableEq A] [Fintype A]
 local notation "Env" => OtherPorts I p
 local notation "Label" => (H × T₀) × (J × B) × (Raw I p × Raw I p)
 
-noncomputable local instance liveWitnessEnv : Fintype Env := inferInstance
+attribute [local instance] decodedEnv
 
-noncomputable local instance liveWitnessEnvPair : Fintype (Env × Env) := inferInstance
+attribute [local instance] decodedEnvPair
 
-noncomputable local instance liveWitnessLabel : Fintype Label := inferInstance
+attribute [local instance] decodedLabel
 
-local instance liveWitnessWordHist : Fintype (WordHist I p) :=
-  instFintypeProd (α := ((HalfHist I p × Unit) × HalfHist I p)) (β := Unit)
+attribute [local instance] decodedWordHist
 
 set_option maxHeartbeats 700000 in
 -- The dependent physical histories must align with the fixed two-block observation.

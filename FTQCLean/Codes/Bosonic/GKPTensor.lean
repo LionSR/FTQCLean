@@ -153,13 +153,11 @@ noncomputable def L₂ : Submodule ℤ (Fin 9 → ℝ) where
       simpa [Finset.mul_sum, mul_left_comm] using this
     · funext j; simp [mul_div_assoc]
 
-theorem sqrt_two_mul_self : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-
 /-- The dot product of two scaled integer vectors. -/
 theorem dot_scaled (u v : Fin 9 → ℤ) :
     (fun j => (u j : ℝ) / Real.sqrt 2) ⬝ᵥ (fun j => (v j : ℝ) / Real.sqrt 2) =
       ((∑ j, u j * v j : ℤ) : ℝ) / 2 := by
-  simp only [dotProduct, div_mul_div_comm, sqrt_two_mul_self]
+  simp only [dotProduct, div_mul_div_comm, Real.mul_self_sqrt zero_le_two]
   push_cast
   rw [Finset.sum_div]
 
@@ -204,7 +202,7 @@ theorem three_halves_le {y : Fin 9 → ℝ} (hy : y ∈ euclideanDual L₂) (hyL
       (fun h => absurd (Finset.mem_univ j) h), Pi.single_eq_same] at hk
     rw [← hk, eq_div_iff hs]
     push_cast
-    rw [div_mul_eq_mul_div, eq_div_iff hs, mul_assoc, sqrt_two_mul_self]
+    rw [div_mul_eq_mul_div, eq_div_iff hs, mul_assoc, Real.mul_self_sqrt zero_le_two]
     ring
   choose k hk using hk
   obtain rfl : y = fun j => (k j : ℝ) / Real.sqrt 2 := funext hk
@@ -285,7 +283,7 @@ theorem tensor_lower_bound_false :
   refine ⟨_, hdual (Sum.inl ()), fun hmem => ?_, fun y hy hyL => ?_⟩
   · obtain ⟨m, hm⟩ := exists_form_eq hmem (hdual (Sum.inr ()))
     rw [form_tensor, hww, mul_one, form_single_inl, Pi.single_eq_same, Nat.cast_ofNat,
-      div_mul_div_comm, sqrt_two_mul_self] at hm
+      div_mul_div_comm, Real.mul_self_sqrt zero_le_two] at hm
     have h2 : (2 * m : ℤ) = -1 := by
       have : (2 * m : ℝ) = -1 := by rw [← hm]; norm_num
       exact_mod_cast this

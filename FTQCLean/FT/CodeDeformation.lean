@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Cert.Checker
 import FTQCLean.FT.HierarchyTeleportation
+import FTQCLean.Binary.ExtendZero
 
 /-!
 # Code deformation by rounds of Pauli measurements, with Pauli-frame tracking
@@ -69,25 +70,6 @@ namespace CodeDeformation
 
 /-! ### Signs, typed Pauli operators and single projectors -/
 
-/-- The sign `(-1)^a` of a bit. -/
-def sgn (a : F2) : ℂ := (-1) ^ a.val
-
-@[simp] theorem sgn_zero : sgn 0 = 1 := by simp [sgn]
-
-@[simp] theorem sgn_one : sgn 1 = -1 := by
-  simp [sgn, show (1 : F2).val = 1 from rfl]
-
-theorem sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 + 1 : F2) = 0 from rfl]
-
-theorem sgn_mul_self (a : F2) : sgn a * sgn a = 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
-theorem star_sgn (a : F2) : star (sgn a) = sgn a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
 variable {n : ℕ}
 
 /-- The `X`-type (`true`) or `Z`-type (`false`) Pauli operator with support vector `v`. -/
@@ -140,14 +122,15 @@ theorem commute_op {t s : Bool} {u v : Fin n → F2} (h : t = s ∨ u ⬝ᵥ v =
 /-- The projector of the outcome `a` of the measurement of `op t v`. -/
 noncomputable def proj (t : Bool) (v : Fin n → F2) (a : F2) :
     Matrix (Fin n → F2) (Fin n → F2) ℂ :=
-  (2 : ℂ)⁻¹ • (1 + sgn a • op t v)
+  (2 : ℂ)⁻¹ • (1 + F2.sign ℂ a • op t v)
 
 theorem op_mul_proj (t : Bool) (v : Fin n → F2) (a : F2) :
-    op t v * proj t v a = sgn a • proj t v a := by
-  have hs := sgn_mul_self a
+    op t v * proj t v a = F2.sign ℂ a • proj t v a := by
+  have hs := F2.sign_mul_self (R := ℂ) a
   simp only [proj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, op_mul_self, smul_add,
     smul_smul]
-  rw [show sgn a * ((2 : ℂ)⁻¹ * sgn a) = (2 : ℂ)⁻¹ by rw [mul_left_comm, hs, mul_one], add_comm,
+  rw [show F2.sign ℂ a * ((2 : ℂ)⁻¹ * F2.sign ℂ a) = (2 : ℂ)⁻¹ by rw [mul_left_comm, hs, mul_one],
+    add_comm,
     mul_comm]
 
 theorem commute_proj {U : Matrix (Fin n → F2) (Fin n → F2) ℂ} {t : Bool} {v : Fin n → F2}
@@ -156,14 +139,14 @@ theorem commute_proj {U : Matrix (Fin n → F2) (Fin n → F2) ℂ} {t : Bool} {
 
 theorem conjTranspose_proj (t : Bool) (v : Fin n → F2) (a : F2) :
     (proj t v a)ᴴ = proj t v a := by
-  simp [proj, Matrix.conjTranspose_smul, Matrix.conjTranspose_add, conjTranspose_op, star_sgn]
+  simp [proj, Matrix.conjTranspose_smul, Matrix.conjTranspose_add, conjTranspose_op, F2.star_sign]
 
 theorem proj_mul_self (t : Bool) (v : Fin n → F2) (a : F2) :
     proj t v a * proj t v a = proj t v a := by
   have h := op_mul_proj t v a
-  have hs := sgn_mul_self a
+  have hs := F2.sign_mul_self (R := ℂ) a
   calc proj t v a * proj t v a
-      = (2 : ℂ)⁻¹ • (proj t v a + sgn a • (op t v * proj t v a)) := by
+      = (2 : ℂ)⁻¹ • (proj t v a + F2.sign ℂ a • (op t v * proj t v a)) := by
         rw [proj, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul]
     _ = proj t v a := by
         rw [h, smul_smul, hs, one_smul, ← two_smul ℂ (proj t v a), smul_smul]
@@ -171,7 +154,7 @@ theorem proj_mul_self (t : Bool) (v : Fin n → F2) (a : F2) :
 
 theorem proj_zero_add_one (t : Bool) (v : Fin n → F2) :
     proj t v 0 + proj t v 1 = 1 := by
-  rw [proj, proj, sgn_one, sgn_zero, one_smul, neg_one_smul, ← smul_add]
+  rw [proj, proj, F2.sign_one, F2.sign_zero, one_smul, neg_one_smul, ← smul_add]
   rw [show (1 + op t v + (1 + -op t v) : Matrix (Fin n → F2) (Fin n → F2) ℂ) = 2 • 1 by
     rw [two_smul]; abel]
   rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
@@ -206,11 +189,11 @@ def selOut : ℕ → (ℕ → F2) → ℕ → F2
   | k + 1, o, c => (if c % 2 = 1 then o 0 else 0) + selOut k (fun j => o (j + 1)) (c / 2)
 
 theorem op_selVec_mul_branch (t : Bool) (M : List (Fin n → F2)) (o : ℕ → F2) (c : ℕ) :
-    op t (selVec M c) * branch t M o = sgn (selOut M.length o c) • branch t M o := by
+    op t (selVec M c) * branch t M o = F2.sign ℂ (selOut M.length o c) • branch t M o := by
   induction M generalizing o c with
   | nil => simp [selVec, branch, selOut]
   | cons v vs ih =>
-    simp only [selVec, branch, List.length_cons, selOut, op_add, sgn_add]
+    simp only [selVec, branch, List.length_cons, selOut, op_add, F2.sign_add]
     have hcomm : Commute (op t (if c % 2 = 1 then v else 0)) (branch t vs fun j => o (j + 1)) :=
       commute_branch (fun w _ => commute_op (Or.inl rfl)) _
     calc op t (if c % 2 = 1 then v else 0) * op t (selVec vs (c / 2)) *
@@ -218,7 +201,7 @@ theorem op_selVec_mul_branch (t : Bool) (M : List (Fin n → F2)) (o : ℕ → F
         = op t (if c % 2 = 1 then v else 0) *
             ((op t (selVec vs (c / 2)) * branch t vs fun j => o (j + 1)) * proj t v (o 0)) := by
           simp only [Matrix.mul_assoc]
-      _ = sgn (selOut vs.length (fun j => o (j + 1)) (c / 2)) •
+      _ = F2.sign ℂ (selOut vs.length (fun j => o (j + 1)) (c / 2)) •
             ((branch t vs fun j => o (j + 1)) *
               (op t (if c % 2 = 1 then v else 0) * proj t v (o 0))) := by
           rw [ih, Matrix.smul_mul, Matrix.mul_smul, ← Matrix.mul_assoc, hcomm.eq,
@@ -226,13 +209,13 @@ theorem op_selVec_mul_branch (t : Bool) (M : List (Fin n → F2)) (o : ℕ → F
       _ = _ := by
           split_ifs
           · rw [op_mul_proj, Matrix.mul_smul, smul_smul, mul_comm]
-          · rw [op_zero, Matrix.one_mul, sgn_zero, one_mul]
+          · rw [op_zero, Matrix.one_mul, F2.sign_zero, one_mul]
 
 /-! ### Stages and signed stabilizer conditions -/
 
 /-- A state on which every generator `G[j]` of type `t` acts as the sign `(-1)^{σ j}`. -/
 def Stab (t : Bool) (G : List (Fin n → F2)) (σ : ℕ → F2) (ψ : (Fin n → F2) → ℂ) : Prop :=
-  ∀ j (h : j < G.length), op t G[j] *ᵥ ψ = sgn (σ j) • ψ
+  ∀ j (h : j < G.length), op t G[j] *ᵥ ψ = F2.sign ℂ (σ j) • ψ
 
 theorem Stab.tail {t : Bool} {v : Fin n → F2} {G : List (Fin n → F2)} {σ : ℕ → F2}
     {ψ : (Fin n → F2) → ℂ} (h : Stab t (v :: G) σ ψ) : Stab t G (fun j => σ (j + 1)) ψ :=
@@ -240,14 +223,14 @@ theorem Stab.tail {t : Bool} {v : Fin n → F2} {G : List (Fin n → F2)} {σ : 
 
 theorem Stab.selVec {t : Bool} {G : List (Fin n → F2)} {σ : ℕ → F2} {ψ : (Fin n → F2) → ℂ}
     (h : Stab t G σ ψ) (c : ℕ) :
-    op t (CodeDeformation.selVec G c) *ᵥ ψ = sgn (selOut G.length σ c) • ψ := by
+    op t (CodeDeformation.selVec G c) *ᵥ ψ = F2.sign ℂ (selOut G.length σ c) • ψ := by
   induction G generalizing σ c with
   | nil => simp [CodeDeformation.selVec, selOut]
   | cons v vs ih =>
-    simp only [CodeDeformation.selVec, List.length_cons, selOut, op_add, sgn_add,
+    simp only [CodeDeformation.selVec, List.length_cons, selOut, op_add, F2.sign_add,
       ← Matrix.mulVec_mulVec, ih h.tail, Matrix.mulVec_smul]
     split_ifs
-    · rw [show op t v *ᵥ ψ = sgn (σ 0) • ψ from h 0 (by simp), smul_smul, mul_comm]
+    · rw [show op t v *ᵥ ψ = F2.sign ℂ (σ 0) • ψ from h 0 (by simp), smul_smul, mul_comm]
     · simp
 
 /-! ### Transport through one round -/
@@ -261,18 +244,18 @@ measured operators of the same type, it acts after the measurement as the old on
 up to the sign of the generators (frame) and of the selected outcomes. -/
 theorem transport_same (hψ : Stab t G σ ψ) (x : Fin n → F2) (a c : ℕ) :
     op t (x + selVec G a + selVec M c) *ᵥ (branch t M o *ᵥ ψ) =
-      sgn (selOut G.length σ a + selOut M.length o c) • (branch t M o *ᵥ (op t x *ᵥ ψ)) := by
+      F2.sign ℂ (selOut G.length σ a + selOut M.length o c) • (branch t M o *ᵥ (op t x *ᵥ ψ)) := by
   have hga : Commute (op t (selVec G a)) (branch t M o) :=
     commute_branch (fun _ _ => commute_op (Or.inl rfl)) o
   have hx : Commute (op t x) (branch t M o) :=
     commute_branch (fun _ _ => commute_op (Or.inl rfl)) o
   have key : op t (x + selVec G a + selVec M c) * branch t M o =
-      sgn (selOut M.length o c) • (branch t M o * op t x * op t (selVec G a)) := by
+      F2.sign ℂ (selOut M.length o c) • (branch t M o * op t x * op t (selVec G a)) := by
     rw [op_add, op_add, Matrix.mul_assoc, op_selVec_mul_branch, Matrix.mul_smul,
       Matrix.mul_assoc, hga.eq, ← Matrix.mul_assoc, hx.eq]
   rw [Matrix.mulVec_mulVec, key, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
     ← Matrix.mulVec_mulVec, hψ.selVec, Matrix.mulVec_smul, Matrix.mulVec_smul, smul_smul,
-    sgn_add, mul_comm]
+    F2.sign_add, mul_comm]
 
 /-- **Transport, other type.** If the new operator commutes with every measured operator and
 differs from the old one by old generators, it acts after the measurement as the old one
@@ -280,7 +263,7 @@ before it, up to the frame sign of those generators. -/
 theorem transport_cross (hψ : Stab τ G σ ψ) (x : Fin n → F2) (a : ℕ)
     (hy : ∀ m ∈ M, (x + selVec G a) ⬝ᵥ m = 0) :
     op τ (x + selVec G a) *ᵥ (branch t M o *ᵥ ψ) =
-      sgn (selOut G.length σ a) • (branch t M o *ᵥ (op τ x *ᵥ ψ)) := by
+      F2.sign ℂ (selOut G.length σ a) • (branch t M o *ᵥ (op τ x *ᵥ ψ)) := by
   have hc : Commute (op τ (x + selVec G a)) (branch t M o) :=
     commute_branch (fun m hm => commute_op (Or.inr (hy m hm))) o
   rw [Matrix.mulVec_mulVec, hc.eq, ← Matrix.mulVec_mulVec, op_add, ← Matrix.mulVec_mulVec,
@@ -349,7 +332,7 @@ theorem Expresses.transport {r : Round n} {s : Stage n} {τ : Bool} {x y : Fin n
     {a c : ℕ} (hE : Expresses r s τ x y a c) {σ : Bool → ℕ → F2} {ψ : (Fin n → F2) → ℂ}
     (hψ : Stab τ (s.gens τ) (σ τ) ψ) (o : ℕ → F2) :
     op τ y *ᵥ (r.branch o *ᵥ ψ) =
-      sgn (frameSign r s τ σ o (a, c)) • (r.branch o *ᵥ (op τ x *ᵥ ψ)) := by
+      F2.sign ℂ (frameSign r s τ σ o (a, c)) • (r.branch o *ᵥ (op τ x *ᵥ ψ)) := by
   by_cases hτ : τ = r.typ
   · subst hτ
     rw [hE.1, frameSign]
@@ -369,7 +352,7 @@ theorem step_sound {r : Round n} {s s' : Stage n} {k : StepCert} (hok : StepOK r
     {σ : Bool → ℕ → F2} {ψ : (Fin n → F2) → ℂ} (hψ : InStage s σ ψ) (o : ℕ → F2) :
     InStage s' (newSigns r s k σ o) (r.branch o *ᵥ ψ) ∧
       ∀ τ, op τ (s'.logical τ) *ᵥ (r.branch o *ᵥ ψ) =
-        sgn (frameSign r s τ σ o (k.log τ)) • (r.branch o *ᵥ (op τ (s.logical τ) *ᵥ ψ)) := by
+        F2.sign ℂ (frameSign r s τ σ o (k.log τ)) • (r.branch o *ᵥ (op τ (s.logical τ) *ᵥ ψ)) := by
   refine ⟨fun τ i hi => ?_, fun τ => (hok τ).2.transport (hψ τ) o⟩
   have h := ((hok τ).1 i hi).transport (hψ τ) o
   rw [op_zero, Matrix.one_mulVec] at h
@@ -407,7 +390,7 @@ theorem protocol_sound : ∀ (s : Stage n) (P : Protocol n), ProtocolOK s P →
       ∀ ψ : (Fin n → F2) → ℂ, InStage s σ ψ →
         InStage (finalStage s P) σ' (protoBranch P o *ᵥ ψ) ∧
         ∀ τ, op τ ((finalStage s P).logical τ) *ᵥ (protoBranch P o *ᵥ ψ) =
-          sgn (ε τ) • (protoBranch P o *ᵥ (op τ (s.logical τ) *ᵥ ψ))
+          F2.sign ℂ (ε τ) • (protoBranch P o *ᵥ (op τ (s.logical τ) *ᵥ ψ))
   | s, [], _, σ, o => ⟨σ, fun _ => 0, fun ψ hψ => by
       refine ⟨by simpa [protoBranch, finalStage] using hψ, fun τ => ?_⟩
       simp [protoBranch, finalStage]⟩
@@ -422,7 +405,7 @@ theorem protocol_sound : ∀ (s : Stage n) (P : Protocol n), ProtocolOK s P →
       refine ⟨by rw [hB, ← Matrix.mulVec_mulVec]; exact h3, fun τ => ?_⟩
       rw [show finalStage s ((r, s', k) :: rest) = finalStage s' rest from rfl, hB,
         ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, h4 τ, h2 τ, Matrix.mulVec_smul,
-        smul_smul, sgn_add]
+        smul_smul, F2.sign_add]
 
 /-! ### Completeness: every round is a projective measurement -/
 
@@ -439,29 +422,26 @@ theorem mass_proj_add (t : Bool) (v : Fin n → F2) (ψ : (Fin n → F2) → ℂ
   rw [mass_mulVec_proj, mass_mulVec_proj, ← dotProduct_add, ← Matrix.add_mulVec,
     proj_zero_add_one, Matrix.one_mulVec, mass]
 
-/-- An outcome word on `Fin k`, extended by zero. -/
-def extend {k : ℕ} (o : Fin k → F2) (j : ℕ) : F2 := if h : j < k then o ⟨j, h⟩ else 0
-
 /-- **Completeness of a round.** The outcome probabilities `‖P_o ψ‖²` sum to `‖ψ‖²`. -/
 theorem sum_mass_branch (t : Bool) (M : List (Fin n → F2)) (ψ : (Fin n → F2) → ℂ) :
-    ∑ o : Fin M.length → F2, mass (branch t M (extend o) *ᵥ ψ) = mass ψ := by
+    ∑ o : Fin M.length → F2, mass (branch t M (F2.ext0 o) *ᵥ ψ) = mass ψ := by
   induction M generalizing ψ with
   | nil => simp [branch]
   | cons v vs ih =>
     change ∑ o : Fin (vs.length + 1) → F2, _ = _
     rw [← (Fin.consEquiv fun _ : Fin (vs.length + 1) => F2).sum_comp, Fintype.sum_prod_type]
     have hext (a : F2) (f : Fin vs.length → F2) :
-        (fun j => extend (Fin.consEquiv (fun _ : Fin (vs.length + 1) => F2) (a, f)) (j + 1)) =
-          extend f := by
+        (fun j => F2.ext0 (Fin.consEquiv (fun _ : Fin (vs.length + 1) => F2) (a, f)) (j + 1)) =
+          F2.ext0 f := by
       funext j
-      simp only [extend, Fin.consEquiv_apply]
+      simp only [F2.ext0, Fin.consEquiv_apply]
       by_cases hj : j < vs.length
       · simp only [show j + 1 < vs.length + 1 by omega, hj, ↓reduceDIte]
         exact Fin.cons_succ (α := fun _ => F2) a f ⟨j, hj⟩
       · simp only [show ¬ j + 1 < vs.length + 1 by omega, hj, ↓reduceDIte]
     have h0 (a : F2) (f : Fin vs.length → F2) :
-        extend (Fin.consEquiv (fun _ : Fin (vs.length + 1) => F2) (a, f)) 0 = a := by
-      simp [extend, Fin.consEquiv_apply]
+        F2.ext0 (Fin.consEquiv (fun _ : Fin (vs.length + 1) => F2) (a, f)) 0 = a := by
+      simp [F2.ext0, Fin.consEquiv_apply]
     simp only [branch, hext, h0, ← Matrix.mulVec_mulVec, ih]
     rw [Fintype.sum_eq_add (0 : F2) 1 (by decide) (fun x hx => absurd
       (F2.eq_zero_or_eq_one x) (by tauto)), mass_proj_add]
@@ -471,7 +451,7 @@ theorem mass_eq_zero_iff (ψ : (Fin n → F2) → ℂ) : mass ψ = 0 ↔ ψ = 0 
 
 /-- Some branch of a round survives on every nonzero input. -/
 theorem exists_branch_ne_zero (t : Bool) (M : List (Fin n → F2)) {ψ : (Fin n → F2) → ℂ}
-    (hψ : ψ ≠ 0) : ∃ o : Fin M.length → F2, branch t M (extend o) *ᵥ ψ ≠ 0 := by
+    (hψ : ψ ≠ 0) : ∃ o : Fin M.length → F2, branch t M (F2.ext0 o) *ᵥ ψ ≠ 0 := by
   by_contra! h
   apply hψ
   rw [← mass_eq_zero_iff, ← sum_mass_branch t M ψ]
@@ -485,8 +465,8 @@ theorem exists_protoBranch_ne_zero : ∀ (P : Protocol n) {ψ : (Fin n → F2) �
   | (r, _, _) :: rest, ψ, hψ => by
       obtain ⟨o₀, h₀⟩ := exists_branch_ne_zero r.typ r.meas hψ
       obtain ⟨o', h'⟩ := exists_protoBranch_ne_zero rest h₀
-      refine ⟨fun i => Nat.casesOn i (extend o₀) o', ?_⟩
-      change (protoBranch rest o' * branch r.typ r.meas (extend o₀)) *ᵥ ψ ≠ 0
+      refine ⟨fun i => Nat.casesOn i (F2.ext0 o₀) o', ?_⟩
+      change (protoBranch rest o' * branch r.typ r.meas (F2.ext0 o₀)) *ᵥ ψ ≠ 0
       rwa [← Matrix.mulVec_mulVec]
 
 /-! ### Executable certificates on bit masks -/
@@ -665,7 +645,7 @@ theorem checkStep_sound {n : ℕ} {r : MRound} {s s' : MStage} (h : checkStep n 
   have h1 := checkTarget_sound (n := n) (hτ.1 _ hmem)
   have hget : (s'.toStage n).gens τ = (s'.gens τ).map (vecOfMask n) := rfl
   simp only [hget, List.getElem_map]
-  have h0 : vecOfMask n 0 = 0 := funext fun j => bitAt_zero _
+  have h0 : vecOfMask n 0 = 0 := funext fun j => F2.ofNatBit_zero _
   rw [h0] at h1
   have hd : (s'.gens τ).getD i 0 = (s'.gens τ)[i] := List.getD_eq_getElem _ _ hi'
   simp only [certOf, hd]
@@ -694,16 +674,16 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 omit [DecidableEq ι] in
 theorem hadamardAll_apply (x y : ι → F2) :
     (hadamardAll : Matrix (ι → F2) (ι → F2) ℂ) x y =
-      ((Real.sqrt ((2 : ℝ) ^ Fintype.card ι) : ℝ) : ℂ)⁻¹ * sgn (x ⬝ᵥ y) := by
-  simp [hadamardAll, sgn]
+      ((Real.sqrt ((2 : ℝ) ^ Fintype.card ι) : ℝ) : ℂ)⁻¹ * F2.sign ℂ (x ⬝ᵥ y) := by
+  simp [hadamardAll, F2.sign]
 
 theorem toMatrix_ofX_apply (v x y : ι → F2) :
     Pauli.toMatrix (Pauli.ofX v) x y = if x = y + v then 1 else 0 := by
   simp [Pauli.toMatrix_apply]
 
 theorem toMatrix_ofZ_apply (v x y : ι → F2) :
-    Pauli.toMatrix (Pauli.ofZ v) x y = if x = y then sgn (v ⬝ᵥ y) else 0 := by
-  simp [Pauli.toMatrix_apply, sgn]
+    Pauli.toMatrix (Pauli.ofZ v) x y = if x = y then F2.sign ℂ (v ⬝ᵥ y) else 0 := by
+  simp [Pauli.toMatrix_apply, F2.sign]
 
 /-- **Transversal Hadamard exchanges `X` and `Z`:** `H X^v = Z^v H`. -/
 theorem hadamardAll_mul_ofX (v : ι → F2) :
@@ -712,7 +692,7 @@ theorem hadamardAll_mul_ofX (v : ι → F2) :
   simp only [Matrix.mul_apply, toMatrix_ofX_apply, toMatrix_ofZ_apply, mul_ite, mul_zero,
     ite_mul, zero_mul, mul_one, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [Finset.sum_eq_single (y + v)]
-  · rw [ite_eq_left rfl, hadamardAll_apply, hadamardAll_apply, dotProduct_add, sgn_add,
+  · rw [ite_eq_left rfl, hadamardAll_apply, hadamardAll_apply, dotProduct_add, F2.sign_add,
       dotProduct_comm v x]
     ring
   · intro u _ hu
@@ -727,7 +707,7 @@ theorem hadamardAll_mul_ofZ (v : ι → F2) :
     ite_mul, zero_mul, one_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   rw [Finset.sum_eq_single (x + v)]
   · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero]), hadamardAll_apply,
-      hadamardAll_apply, add_dotProduct, sgn_add]
+      hadamardAll_apply, add_dotProduct, F2.sign_add]
     ring
   · intro u _ hu
     rw [ite_eq_right (fun h => hu (by rw [h, add_assoc, F2.vec_add_self, add_zero]))]
@@ -743,12 +723,13 @@ theorem hadamardAll_mul_self :
     rw [inv_pow, ← Complex.ofReal_pow, Real.sq_sqrt (by positivity)]
     push_cast
     exact inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero)
-  have hs : ∀ y : ι → F2, sgn (x ⬝ᵥ y) * sgn (y ⬝ᵥ z) = (-1 : ℂ) ^ (y ⬝ᵥ (x + z)).val := by
+  have hs : ∀ y : ι → F2, F2.sign ℂ (x ⬝ᵥ y) * F2.sign ℂ (y ⬝ᵥ z) = (-1 : ℂ) ^ (y ⬝ᵥ (x + z)).val :=
+    by
     intro y
-    rw [← sgn_add, dotProduct_comm x y, ← dotProduct_add]
+    rw [← F2.sign_add, dotProduct_comm x y, ← dotProduct_add]
     rfl
-  calc ∑ y, ((Real.sqrt ((2 : ℝ) ^ Fintype.card ι) : ℝ) : ℂ)⁻¹ * sgn (x ⬝ᵥ y) *
-        (((Real.sqrt ((2 : ℝ) ^ Fintype.card ι) : ℝ) : ℂ)⁻¹ * sgn (y ⬝ᵥ z))
+  calc ∑ y, ((Real.sqrt ((2 : ℝ) ^ Fintype.card ι) : ℝ) : ℂ)⁻¹ * F2.sign ℂ (x ⬝ᵥ y) *
+        (((Real.sqrt ((2 : ℝ) ^ Fintype.card ι) : ℝ) : ℂ)⁻¹ * F2.sign ℂ (y ⬝ᵥ z))
       = (((Real.sqrt ((2 : ℝ) ^ Fintype.card ι) : ℝ) : ℂ)⁻¹) ^ 2 *
           ∑ y : ι → F2, (-1 : ℂ) ^ (y ⬝ᵥ (x + z)).val := by
         rw [Finset.mul_sum]
@@ -767,7 +748,7 @@ omit [DecidableEq ι] in
 theorem conjTranspose_hadamardAll :
     (hadamardAll : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = hadamardAll := by
   ext x y
-  rw [Matrix.conjTranspose_apply, hadamardAll_apply, hadamardAll_apply, star_mul', star_sgn,
+  rw [Matrix.conjTranspose_apply, hadamardAll_apply, hadamardAll_apply, star_mul', F2.star_sign,
     dotProduct_comm]
   congr 1
   simp

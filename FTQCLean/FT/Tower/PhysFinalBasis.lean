@@ -63,8 +63,10 @@ theorem isSupportedOn_kraus_meas (β : Bool) (q : Q) (f : Fault) (m : Bool) :
     simp [faultX, faultZ, h, toF] at hi
   have hM : Matrix.IsSupportedOn (baseKraus β (.meas q) m) {q} := by
     cases β
-    · simpa [baseKraus, GenPauli.support_Z] using Pauli.isSupportedOn_measProj (Pauli.Z q) (bf m)
-    · simpa [baseKraus, GenPauli.support_X] using Pauli.isSupportedOn_measProj (Pauli.X q) (bf m)
+    · simpa [baseKraus, GenPauli.support_Z] using Pauli.isSupportedOn_measProj (Pauli.Z q)
+        (F2.ofBool m)
+    · simpa [baseKraus, GenPauli.support_X] using Pauli.isSupportedOn_measProj (Pauli.X q)
+        (F2.ofBool m)
   exact hP.mul hM
 
 /-- **Measurements of distinct qubits commute**, whatever their bases, faults and outcomes. -/

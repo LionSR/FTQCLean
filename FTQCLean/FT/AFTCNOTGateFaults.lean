@@ -103,8 +103,8 @@ theorem card_zPat_gateFaults_le (g : C.GateMech) :
 theorem eq_of_mem_pair (L : TransversalCSSLayer B) {t₁ t₂ c₁ c₂ b : Fin B}
     (h₁ : L.gate t₁ = .cnotTgt c₁) (h₂ : L.gate t₂ = .cnotTgt c₂)
     (hb₁ : b = t₁ ∨ b = L.partner t₁) (hb₂ : b = t₂ ∨ b = L.partner t₂) : t₁ = t₂ := by
-  rw [TransversalCSSLayer.partner_of_tgt L h₁] at hb₁
-  rw [TransversalCSSLayer.partner_of_tgt L h₂] at hb₂
+  rw [TransversalCSSLayer.partner_of_cnotTgt L h₁] at hb₁
+  rw [TransversalCSSLayer.partner_of_cnotTgt L h₂] at hb₂
   have hc₁ := (L.tgt_pair _ _ h₁).2
   have hc₂ := (L.tgt_pair _ _ h₂).2
   rcases hb₁ with e₁ | e₁ <;> rcases hb₂ with e₂ | e₂

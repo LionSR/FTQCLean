@@ -348,6 +348,10 @@ def depth (k v : ℕ) (ε : ℝ) : ℕ := targetLevel k (logTarget v ε)
 
 theorem logTarget_ge (v : ℕ) (ε : ℝ) : 1 ≤ logTarget v ε := le_max_left _ _
 
+/-- The union-bound allowance for a circuit of `u` gates at `b` units of a resource per gate. -/
+def _root_.FTQCLean.AharonovBenOr.Network.allowance (k v : ℕ) (ε : ℝ) (u b : ℕ) : ℝ :=
+  u * ((b : ℝ) ^ 2 * logTarget v ε ^ Real.logb (k + 1 : ℝ) b)
+
 /-- Choose enough levels for a factor-one-half recurrence. This also
 supports signed expansions with a different prefactor. -/
 theorem geometric_at_depth (v : ℕ) {k : ℕ} (hk : 0 < k) {ε : ℝ} (hε : 0 < ε) :

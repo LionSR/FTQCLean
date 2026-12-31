@@ -283,13 +283,11 @@ instance instDecEqOv : ∀ σ : SSh u, DecidableEq σ.Ov
 
 end SSh
 
-/-- The basis state of one qubit found by a preparation. -/
-def bitEquiv : F2 ≃ (Fin 1 → F2) := (Equiv.funUnique (Fin 1) F2).symm
-
 /-- A preparation of the state `ψ` of a qubit as an operator on the systems of its location. -/
 theorem place1_prep (ψ : F2 → ℂ) (x : F2) :
     place1 (0 : Fin 1) (Matrix.of fun a b => if b = x then ψ a else 0) =
-      Matrix.of fun (y y' : Fin 1 → F2) => if y' = bitEquiv x then ψ (y 0) else 0 := by
+      Matrix.of fun (y y' : Fin 1 → F2) => if y' = (Equiv.funUnique (Fin 1) F2).symm x then ψ (y 0)
+        else 0 := by
   ext y y'
   rw [CompiledEC.place1_apply, ite_eq_left fun c hc => absurd (Subsingleton.elim c 0) hc]
   refine if_congr ⟨fun h => funext fun i => ?_, fun h => h ▸ rfl⟩ rfl rfl
@@ -338,10 +336,12 @@ theorem exists_recorded (σ : SSh u) (p : σ.P)
           ∑ a, outcomeOp R a v * X * (outcomeOp R a v)ᴴ := by
     intro ψ J R hψ hJ hR h
     obtain rfl : J = fun x => Matrix.of fun (y y' : Fin 1 → F2) =>
-        if y' = bitEquiv x then ψ (y 0) else 0 := funext fun x => (hJ x).trans (place1_prep ψ x)
-    obtain ⟨T, h3, h4, h5⟩ := exists_recorded_of_prep (Ov := Unit) bitEquiv
+        if y' = (Equiv.funUnique (Fin 1) F2).symm x then ψ (y 0) else 0 := funext fun x => (hJ
+          x).trans (place1_prep ψ x)
+    obtain ⟨T, h3, h4, h5⟩ := exists_recorded_of_prep (Ov := Unit) (Equiv.funUnique (Fin 1) F2).symm
       (ψ := fun y : Fin 1 → F2 => ψ (y 0))
-      ((Fintype.sum_equiv bitEquiv.symm _ _ fun _ => rfl).trans hψ) hR le_rfl h
+      ((Fintype.sum_equiv (Equiv.funUnique (Fin 1) F2).symm.symm _ _ fun _ => rfl).trans hψ) hR
+        le_rfl h
     refine ⟨T, h3, h4, fun v X => ?_⟩
     rw [filter_true_of_mem fun _ _ => rfl]
     exact h5 X

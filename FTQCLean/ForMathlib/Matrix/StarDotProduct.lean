@@ -8,6 +8,7 @@ import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import QICLean.Algebra.Matrix.MatrixAux
 
 /-!
 # The inner product of complex vectors in matrix style
@@ -53,6 +54,13 @@ theorem star_dotProduct_self_nonneg [Fintype n] (ψ : n → ℂ) :
 theorem star_dotProduct_self_eq_zero [Fintype n] {ψ : n → ℂ} : star ψ ⬝ᵥ ψ = 0 ↔ ψ = 0 :=
   open ComplexOrder in dotProduct_star_self_eq_zero
 
+/-- The squared length of a complex vector is the sum of the squared moduli of its entries. -/
+theorem star_dotProduct_self_eq_sum [Fintype n] (v : n → ℂ) :
+    star v ⬝ᵥ v = ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
+  rw [Complex.ofReal_sum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Pi.star_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
+
 /-- Two vectors of a subspace with the same inner products against every vector of the
 subspace are equal. -/
 theorem eq_of_forall_star_dotProduct_eq [Fintype n] {Q : Submodule ℂ (n → ℂ)} {x y : n → ℂ}
@@ -72,11 +80,12 @@ theorem star_dotProduct_conjTranspose_mulVec [Fintype m] [Fintype n] (A : Matrix
     (ψ : n → ℂ) (φ : m → ℂ) : star ψ ⬝ᵥ (Aᴴ *ᵥ φ) = star (A *ᵥ ψ) ⬝ᵥ φ := by
   rw [star_mulVec, dotProduct_mulVec]
 
-/-- `⟨ψ, A φ⟩ = ⟨Aᴴ ψ, φ⟩`. -/
-theorem star_dotProduct_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)
-    (ψ : m → ℂ) (φ : n → ℂ) : star ψ ⬝ᵥ (A *ᵥ φ) = star (Aᴴ *ᵥ ψ) ⬝ᵥ φ := by
-  rw [star_mulVec, conjTranspose_conjTranspose, dotProduct_mulVec]
 
+
+/-- A Hermitian matrix moves to the other side of the inner product. -/
+theorem star_mulVec_dotProduct_of_conjTranspose_eq [Fintype n] {M : Matrix n n ℂ} (hM : Mᴴ = M)
+    (v w : n → ℂ) : star (M *ᵥ v) ⬝ᵥ w = star v ⬝ᵥ (M *ᵥ w) := by
+  rw [star_mulVec, hM, dotProduct_mulVec]
 /-- Conjugate symmetry: the conjugate of `⟨ψ, A φ⟩` is `⟨φ, Aᴴ ψ⟩`. -/
 theorem star_star_dotProduct_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)
     (ψ : m → ℂ) (φ : n → ℂ) : star (star ψ ⬝ᵥ (A *ᵥ φ)) = star φ ⬝ᵥ (Aᴴ *ᵥ ψ) := by
@@ -147,5 +156,28 @@ open scoped ComplexOrder in
 theorem trace_eq_re_of_posSemidef [Fintype n] {A : Matrix n n ℂ} (hA : A.PosSemidef) :
     A.trace = (A.trace.re : ℂ) :=
   Complex.ext rfl (by simp [← (Complex.nonneg_iff.1 hA.trace_nonneg).2])
+
+/-- A unitary matrix preserves the squared norm `∑ i, |v i|²` of a vector. -/
+theorem sum_normSq_mulVec_of_unitary [Fintype n] [DecidableEq n] {U : Matrix n n ℂ}
+    (hU : Uᴴ * U = 1) (v : n → ℂ) :
+    ∑ i, Complex.normSq ((U *ᵥ v) i) = ∑ i, Complex.normSq (v i) := by
+  have key : ∀ w : n → ℂ, ((∑ i, Complex.normSq (w i) : ℝ) : ℂ) = star w ⬝ᵥ w := by
+    intro w
+    simp [dotProduct, Complex.normSq_eq_conj_mul_self]
+  apply Complex.ofReal_injective
+  rw [key, key, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hU,
+    Matrix.one_mulVec]
+
+/-- The real part of `v ⬝ᵥ star v` is the sum of the squares `‖v i‖²`. -/
+theorem re_dotProduct_star [Fintype n] (v : n → ℂ) : (v ⬝ᵥ star v).re = ∑ i, ‖v i‖ ^ 2 := by
+  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
+
+/-- The trace of `K |v⟩⟨v| Kᴴ` is `‖K v‖²`: the Born probability of the branch `K` on the pure
+input `v`. -/
+theorem re_trace_mul_vecMulVec_mul_conjTranspose [Fintype n] (K : Matrix n n ℂ) (v : n → ℂ) :
+    (trace (K * vecMulVec v (star v) * Kᴴ)).re = ∑ i, ‖(K *ᵥ v) i‖ ^ 2 := by
+  rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec, trace_vecMulVec, re_dotProduct_star]
 
 end Matrix

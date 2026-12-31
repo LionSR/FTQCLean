@@ -162,11 +162,11 @@ theorem eq_of_trace_pmat {A B : Matrix (I → F2) (I → F2) ℂ}
 theorem exists_corrected (e : (I → Bool) × (I → Bool)) {A : Matrix (I → F2) (I → F2) ℂ}
     (hA : A.PosSemidef) : ∃ B : Matrix (I → F2) (I → F2) ℂ, B.PosSemidef ∧
       ∀ a a' : I → Bool, trace (B * pmat (toF a) (toF a')) =
-        sg (bf (sgnI e a a')) * trace (A * pmat (toF a) (toF a')) := by
+        F2.sign ℂ (F2.ofBool (sgnI e a a')) * trace (A * pmat (toF a) (toF a')) := by
   refine ⟨pmat (toF e.1) (toF e.2) * A * (pmat (toF e.1) (toF e.2))ᴴ,
     hA.mul_mul_conjTranspose_same _, fun a a' => ?_⟩
   have h1 := pmat_conj (toF e.1) (toF e.2) (toF a) (toF a') 0
-  rw [sg_zero, one_smul, zero_add] at h1
+  rw [F2.sign_zero, one_smul, zero_add] at h1
   rw [Matrix.mul_assoc, Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc, h1, Matrix.mul_smul,
     trace_smul, smul_eq_mul, sgnI, bf_add, bf_dot, bf_dot, add_comm, dotProduct_comm (toF a')]
 
@@ -181,27 +181,29 @@ error `e₀`, then so is every term, with a nonnegative factor. -/
 theorem branch_of_sum {κ : Type} {s : Finset κ} {A : κ → Matrix (I → F2) (I → F2) ℂ}
     (hA : ∀ j, (A j).PosSemidef) (e : κ → (I → Bool) × (I → Bool)) (e₀ : (I → Bool) × (I → Bool))
     {φ : (I → F2) → ℂ} (hφ : star φ ⬝ᵥ φ = 1) {c : ℂ}
-    (h : ∀ a a' : I → Bool, ∑ j ∈ s, sg (bf (sgnI (e j) a a')) *
+    (h : ∀ a a' : I → Bool, ∑ j ∈ s, F2.sign ℂ (F2.ofBool (sgnI (e j) a a')) *
       trace (A j * pmat (toF a) (toF a')) =
-        c * (sg (bf (sgnI e₀ a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))))
+        c * (F2.sign ℂ (F2.ofBool (sgnI e₀ a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))))
     {j : κ} (hj : j ∈ s) : ∃ w : ℝ, 0 ≤ w ∧ ∀ a a' : I → Bool,
-      sg (bf (sgnI (e j) a a')) * trace (A j * pmat (toF a) (toF a')) =
-        w * (sg (bf (sgnI e₀ a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))) := by
+      F2.sign ℂ (F2.ofBool (sgnI (e j) a a')) * trace (A j * pmat (toF a) (toF a')) =
+        w * (F2.sign ℂ (F2.ofBool (sgnI e₀ a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))) := by
   choose B h1 h2 using fun j => exists_corrected (e₀ + e j) (hA j)
   have hs : ∀ (e₁ : (I → Bool) × (I → Bool)) (a a' : I → Bool),
-      sg (bf (sgnI (e₀ + e₁) a a')) = sg (bf (sgnI e₀ a a')) * sg (bf (sgnI e₁ a a')) :=
-    fun e₁ a a' => by rw [sgnI_add, bf_add, sg_add]
+      F2.sign ℂ (F2.ofBool (sgnI (e₀ + e₁) a a')) = F2.sign ℂ (F2.ofBool (sgnI e₀ a a')) * F2.sign ℂ
+        (F2.ofBool (sgnI e₁ a a')) :=
+    fun e₁ a a' => by rw [sgnI_add, bf_add, F2.sign_add]
   have h3 : ∑ j ∈ s, B j = c • vecMulVec φ (star φ) := eq_of_trace_pmat fun a a' => by
     rw [Matrix.sum_mul, trace_sum, Matrix.smul_mul, trace_smul, trace_pure_pmat, smul_eq_mul]
     simp only [h2, hs, mul_assoc]
-    rw [← mul_sum, h, mul_left_comm, ← mul_assoc (sg _) (sg _), sg_mul_self, one_mul]
+    rw [← mul_sum, h, mul_left_comm, ← mul_assoc (F2.sign ℂ _) (F2.sign ℂ _), F2.sign_mul_self,
+      one_mul]
   have h4 := eq_smul_of_sum_eq (fun j _ => h1 j) hφ h3 hj
   have h5 := Complex.nonneg_iff.1 (h1 j).trace_nonneg
   have h6 : trace (B j) = ((trace (B j)).re : ℂ) := Complex.ext rfl h5.2.symm
   refine ⟨(trace (B j)).re, h5.1, fun a a' => ?_⟩
   have h7 := h2 j a a'
   rw [h4, Matrix.smul_mul, trace_smul, trace_pure_pmat, smul_eq_mul, hs, mul_assoc, h6] at h7
-  rw [mul_left_comm, h7, ← mul_assoc, sg_mul_self, one_mul]
+  rw [mul_left_comm, h7, ← mul_assoc, F2.sign_mul_self, one_mul]
 
 end Words
 

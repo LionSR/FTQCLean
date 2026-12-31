@@ -102,7 +102,8 @@ example :
     isLocalStochastic_faultWeight (fun _ => le_rfl) (fun _ => zero_le_one)
   have b := (physical_bound le_rfl Raw.threshold_pos noise norm).2.2
   apply le_antisymm _ (statDist_nonneg ..)
-  simpa [cost, uniformBound, ComposableFT.clusterBound, effectiveRate, injWeight, factoryBound] using b
+  simpa [cost, uniformBound, ComposableFT.clusterBound, effectiveRate, injWeight, factoryBound]
+    using b
 
 -- The same program with two pairs of memory rounds per instruction.
 -- The three-patch register pairs 0 with 1, then 2 with 0.
@@ -297,7 +298,8 @@ example : Raw.Idle.run (Idle.pattern path faults () (Function.Embedding.refl _))
       earlier 0 (by decide), Idle.layer]
     simp_rw [mask]
     change (W (Pi.single nw 1) 0 *ᵥ Raw.run 0) 0 = 0
-    rw [W, ZFrame.zph_zero, Matrix.mul_one, Code.shift_mulVec_apply, zero_add, Raw.run_apply]
+    rw [W, ZFrame.zph_zero, Matrix.mul_one, LatticeSurgery.Seam.Time.shift_apply, zero_add,
+      Raw.run_apply]
     simp [ketZero, nw, ne, sw, se, mid]
   · rw [Raw.run_apply]
     simp [ketZero, magicStateT_apply, invRoot_ne]

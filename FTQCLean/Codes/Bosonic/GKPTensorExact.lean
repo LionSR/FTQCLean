@@ -149,19 +149,10 @@ noncomputable def hexRep (x z : F2) : Symp Unit ℝ :=
 private theorem hexScale_sq_mul_sqrt_three : hexScale ^ 2 * Real.sqrt 3 = 4 := by
   rw [hexScale_sq]; field_simp [sqrt_three_pos.ne']
 
-private theorem f2_eq_zero_or_one (x : F2) : x = 0 ∨ x = 1 := by
-  by_cases h : x = 0
-  · exact Or.inl h
-  · right
-    have hv := ZMod.val_lt x
-    have hne : x.val ≠ 0 := fun h0 => h ((ZMod.val_eq_zero x).1 h0)
-    have hv1 : x.val = 1 := by omega
-    rw [← ZMod.natCast_zmod_val x, hv1]; simp
-
 theorem hexRep_mem_symplecticDual (x z : F2) :
     hexRep x z ∈ symplecticDual hexCode.carrier := by
   have hcs := hexScale_sq_mul_sqrt_three
-  rcases f2_eq_zero_or_one x with rfl | rfl <;> rcases f2_eq_zero_or_one z with rfl | rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
   · simp [hexRep]
   · rw [Code.carrier, Lattice.mem_symplecticDual_carrier]
     rintro (⟨⟩ | ⟨⟩)
@@ -204,7 +195,7 @@ theorem hexRep_syn (x z : F2) :
     ((hexCode.syn (Sum.inr ()) (hexRep x z) : ℤ) : F2) = x ∧
       ((-hexCode.syn (Sum.inl ()) (hexRep x z) : ℤ) : F2) = z := by
   have hcs := hexScale_sq_mul_sqrt_three
-  rcases f2_eq_zero_or_one x with rfl | rfl <;> rcases f2_eq_zero_or_one z with rfl | rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
   · have h0 : hexRep 0 0 = 0 := by simp [hexRep]
     simp [h0, Code.syn_zero]
   · have h1 : hexCode.syn (Sum.inl ()) (hexRep 0 1) = -1 := by
@@ -239,7 +230,7 @@ theorem pnorm_hexRep_sq (x z : F2) :
     pnorm (hexRep x z) ^ 2 = if x ≠ 0 ∨ z ≠ 0 then (Real.sqrt 3)⁻¹ else 0 := by
   have hs := sqrt_three_pos
   have hs2 := sq_sqrt_three
-  rcases f2_eq_zero_or_one x with rfl | rfl <;> rcases f2_eq_zero_or_one z with rfl | rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
   · simp [hexRep, pnorm_sq]
   · simp only [hexRep, ↓reduceIte, one_ne_zero, ne_eq, not_true_eq_false, not_false_eq_true,
       or_true, pnorm_sq_mode]

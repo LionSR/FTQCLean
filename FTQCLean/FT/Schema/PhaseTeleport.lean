@@ -170,7 +170,7 @@ theorem ppCoef_sumTensor (σ : Matrix (ι → F2) (ι → F2) ℂ) (τ : Matrix 
   unfold ppCoef sumTensor
   rw [Fintype.card_sum, pow_add, mul_inv, sum_sumArrow, mul_mul_mul_comm, Finset.sum_mul_sum]
   simp only [of_apply, toF_elim, Sum.elim_inl, Sum.elim_inr, ← Sum.elim_add_add,
-    sumElim_dotProduct_sumElim, sg_add]
+    sumElim_dotProduct_sumElim, F2.sign_add]
   congr 1
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   ring
@@ -184,7 +184,7 @@ theorem ppoB_elim (x₁ z₁ : ι → Bool) (x₂ z₂ : κ → Bool) :
   obtain ⟨a, b, rfl⟩ : ∃ a b, u = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr u).symm⟩
   obtain ⟨a', b', rfl⟩ : ∃ a b, v = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr v).symm⟩
   simp only [ppoB, ppo_apply, sumTensor, of_apply, toF_elim, Sum.elim_inl, Sum.elim_inr,
-    ← Sum.elim_add_add, sumElim_dotProduct_sumElim, sg_add, Sum.elim_eq_iff]
+    ← Sum.elim_add_add, sumElim_dotProduct_sumElim, F2.sign_add, Sum.elim_eq_iff]
   by_cases h₁ : a' = toF x₁ <;> by_cases h₂ : b' = toF x₂ <;>
     simp only [h₁, h₂, ↓reduceIte, and_self, and_false, false_and, mul_zero, zero_mul]
 
@@ -264,7 +264,7 @@ theorem ppCoef_teleState (U : Matrix (ι → F2) (ι → F2) ℂ) (x₁ z₁ x�
   unfold ppCoef teleState
   rw [Fintype.card_sum, sum_sumArrow]
   simp only [of_apply, toF_elim, Sum.elim_inl, Sum.elim_inr]
-  simp only [← Sum.elim_add_add, sumElim_dotProduct_sumElim, sg_add, Matrix.mul_apply, ppoB,
+  simp only [← Sum.elim_add_add, sumElim_dotProduct_sumElim, F2.sign_add, Matrix.mul_apply, ppoB,
     ppo_apply, conjTranspose_apply, mul_ite, mul_zero, Finset.sum_ite_irrel,
     Finset.sum_const_zero, ite_mul, zero_mul, Finset.sum_ite_eq']
   rw [Finset.sum_comm, pow_add]
@@ -329,16 +329,16 @@ theorem bellGate_eq_smul_of_normalizer {U : Matrix (ι → F2) (ι → F2) ℂ}
       c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U)) (m : Symp ι F2) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ bellGate U Γ m = c • U := by
   obtain ⟨c, hc, h⟩ := hU m
-  have hsq : ∀ a b : ι → F2, pmat a b * pmat a b = sg (a ⬝ᵥ b) • 1 := by
+  have hsq : ∀ a b : ι → F2, pmat a b * pmat a b = F2.sign ℂ (a ⬝ᵥ b) • 1 := by
     intro a b
     have h1 := pmat_conjTranspose_mul_self a b
     rw [pmat_conjTranspose, Matrix.smul_mul] at h1
-    rw [← h1, smul_smul, sg_mul_self, one_smul]
-  have hs : ∀ t : F2, ‖sg t‖ = 1 := by
+    rw [← h1, smul_smul, F2.sign_mul_self, one_smul]
+  have hs : ∀ t : F2, ‖F2.sign ℂ t‖ = 1 := by
     intro t
-    have h2 : ‖sg t‖ * ‖sg t‖ = 1 := by rw [← norm_mul, sg_mul_self, norm_one]
-    nlinarith [norm_nonneg (sg t)]
-  refine ⟨c * sg (Symp.x (Γ m) ⬝ᵥ Symp.z (Γ m)), by rw [norm_mul, hc, hs, one_mul], ?_⟩
+    have h2 : ‖F2.sign ℂ t‖ * ‖F2.sign ℂ t‖ = 1 := by rw [← norm_mul, F2.sign_mul_self, norm_one]
+    nlinarith [norm_nonneg (F2.sign ℂ t)]
+  refine ⟨c * F2.sign ℂ (Symp.x (Γ m) ⬝ᵥ Symp.z (Γ m)), by rw [norm_mul, hc, hs, one_mul], ?_⟩
   rw [bellGate, Matrix.mul_assoc, h, Matrix.mul_smul, ← Matrix.mul_assoc, hsq, Matrix.smul_mul,
     Matrix.one_mul, smul_smul]
 
@@ -406,7 +406,7 @@ theorem permMat_conj_ppoB_zero (M : (ι → F2) ≃ₗ[F2] (ι → F2)) :
     permMat M * ppoB 0 0 * (permMat M)ᴴ = ppoB 0 0 := by
   ext u v
   simp only [permMat, Matrix.mul_apply, of_apply, ppo_apply, toF_zero, add_zero,
-    zero_dotProduct, sg_zero, mul_ite, mul_one, mul_zero, sum_ite_irrel, sum_boole,
+    zero_dotProduct, F2.sign_zero, mul_ite, mul_one, mul_zero, sum_ite_irrel, sum_boole,
     sum_const_zero, conjTranspose_apply, RCLike.star_def, MonoidWithZeroHom.map_ite_one_zero]
   rw [Finset.sum_eq_single 0 (fun x _ hx => by simp [hx]) (by simp)]
   have hcard : (Finset.univ.filter fun x => u = M x).card = 1 := by

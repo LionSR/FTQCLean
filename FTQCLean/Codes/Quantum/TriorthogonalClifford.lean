@@ -223,10 +223,6 @@ theorem exists_gates_of_mem {Q : (ι → F2) → ZMod 8} (hQ : Q ∈ sczPhases �
 
 /-! #### Two closure facts -/
 
-private theorem cast_val_mul (a b : F2) :
-    (((a * b).val : ℕ) : ZMod 8) = ((a.val : ℕ) : ZMod 8) * ((b.val : ℕ) : ZMod 8) := by
-  revert a b; decide
-
 private theorem cast_val_sq (a : F2) :
     ((a.val : ℕ) : ZMod 8) * ((a.val : ℕ) : ZMod 8) = ((a.val : ℕ) : ZMod 8) := by
   revert a; decide
@@ -283,7 +279,7 @@ theorem two_mul_val_dotProduct_mem (B : ι → F2) :
     rw [dotProduct, two_mul_val_sum]
     congr 1
     refine Finset.sum_congr rfl fun p _ => ?_
-    rw [cast_val_mul]; ring
+    rw [F2.val_mul, Nat.cast_mul]; ring
   rw [hfun]
   refine AddSubgroup.sub_mem _ (sum_mem_sczPhases _ fun p _ =>
     smul_mem_sczPhases (two_mul_mem_sczPhases p) _) (sum_mem_sczPhases _ fun P hP => ?_)
@@ -292,7 +288,8 @@ theorem two_mul_val_dotProduct_mem (B : ι → F2) :
       ZMod 8)) = fun s => (((B p * B q).val : ℕ) : ZMod 8) *
         (4 * (((s p).val : ℕ) : ZMod 8) * (((s q).val : ℕ) : ZMod 8)) := by
     funext s
-    rw [Finset.prod_pair hpq, cast_val_mul, cast_val_mul, cast_val_mul, cast_val_mul]
+    rw [Finset.prod_pair hpq, F2.val_mul, Nat.cast_mul, F2.val_mul, Nat.cast_mul, F2.val_mul,
+      Nat.cast_mul, F2.val_mul, Nat.cast_mul]
     ring
   rw [hfun']
   exact smul_mem_sczPhases (four_mul_mem_sczPhases hpq) _
@@ -310,12 +307,13 @@ theorem four_mul_val_mul_dotProduct_mem (B B' : ι → F2) :
       ∑ p : ι, ∑ q : ι, (((B p * B' q).val : ℕ) : ZMod 8) *
         (4 * (((s p).val : ℕ) : ZMod 8) * (((s q).val : ℕ) : ZMod 8)) := by
     funext s
-    rw [mul_assoc, ← cast_val_mul, dotProduct, dotProduct, Finset.sum_mul_sum, four_mul_val_sum]
+    rw [mul_assoc, ← Nat.cast_mul, ← F2.val_mul, dotProduct, dotProduct, Finset.sum_mul_sum,
+      four_mul_val_sum]
     refine Finset.sum_congr rfl fun p _ => ?_
     rw [four_mul_val_sum]
     refine Finset.sum_congr rfl fun q _ => ?_
     rw [show B p * s p * (B' q * s q) = (B p * B' q) * (s p * s q) by ring]
-    simp only [cast_val_mul]
+    simp only [F2.val_mul, Nat.cast_mul]
     ring
   rw [hfun]
   refine sum_mem_sczPhases _ fun p _ => sum_mem_sczPhases _ fun q _ => ?_
@@ -358,10 +356,6 @@ theorem exists_coeff (T : TriorthogonalMatrix κ σ ι) :
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [Pi.smul_apply, smul_eq_mul, mul_comm]
 
-omit [Fintype κ] [Fintype σ] in
-private theorem val_mul_nat (a b : F2) : (a * b).val = a.val * b.val := by
-  revert a b; decide
-
 /-- The vector `x G` is the sum of the rows `x_u g^u`. -/
 theorem vecMul_fullMatrix_eq_sum (T : TriorthogonalMatrix κ σ ι) (x : κ ⊕ σ → F2) :
     x ᵥ* T.fullMatrix = ∑ u, x u • T.fullMatrix.row u := by
@@ -380,10 +374,10 @@ theorem signedWeight_vecMul_fullMatrix (T : TriorthogonalMatrix κ σ ι) (sgn :
             (((∏ u ∈ P, x u).val : ℕ) : ZMod 8) := by
   classical
   have hsmul : ∀ (c : F2) (r : ι → F2),
-      weightedSum (fun q => signOfBool (sgn q)) (c • r) =
-        (c.val : ℤ) * weightedSum (fun q => signOfBool (sgn q)) r := by
+      weightedSum (fun q => F2.boolSpin ℤ (sgn q)) (c • r) =
+        (c.val : ℤ) * weightedSum (fun q => F2.boolSpin ℤ (sgn q)) r := by
     intro c r
-    simp only [weightedSum, Finset.mul_sum, Pi.smul_apply, smul_eq_mul, val_mul_nat]
+    simp only [weightedSum, Finset.mul_sum, Pi.smul_apply, smul_eq_mul, F2.val_mul]
     refine Finset.sum_congr rfl fun q _ => ?_
     push_cast; ring
   have hprod : ∀ P : Finset (κ ⊕ σ), (fun q => ∏ u ∈ P, (x u • T.fullMatrix.row u) q) =
@@ -392,7 +386,7 @@ theorem signedWeight_vecMul_fullMatrix (T : TriorthogonalMatrix κ σ ι) (sgn :
     simp only [Pi.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
   rw [vecMul_fullMatrix_eq_sum, signedWeight, weightedSum_sum_zmod8]
   have htriple : (4 : ZMod 8) * ∑ t ∈ (univ : Finset (κ ⊕ σ)).powersetCard 3,
-      (weightedSum (fun q => signOfBool (sgn q))
+      (weightedSum (fun q => F2.boolSpin ℤ (sgn q))
         (fun q => ∏ u ∈ t, (x u • T.fullMatrix.row u) q) : ZMod 8) = 0 := by
     rw [Finset.mul_sum]
     refine Finset.sum_eq_zero fun t ht => ?_
@@ -503,7 +497,7 @@ theorem correctionPhase_mem_sczPhases (T : TriorthogonalMatrix κ σ ι) (sgn : 
           (((∏ w ∈ ({u, v} : Finset (κ ⊕ σ)), B w ⬝ᵥ s).val : ℕ) : ZMod 8)) =
         fun s => c * (4 * (((B u ⬝ᵥ s).val : ℕ) : ZMod 8) * (((B v ⬝ᵥ s).val : ℕ) : ZMod 8)) := by
       funext s
-      rw [hc, Finset.prod_pair huv, val_mul_nat]
+      rw [hc, Finset.prod_pair huv, F2.val_mul]
       push_cast; ring
     rw [this]
     exact smul_mem_sczPhases (four_mul_val_mul_dotProduct_mem (B u) (B v)) c

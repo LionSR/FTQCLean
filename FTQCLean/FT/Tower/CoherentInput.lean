@@ -129,7 +129,7 @@ theorem sum_norm_encVI (C : STower.Circuit Out) {ψ : (C.Q → F2) → ℂ}
   have h := (isDensity_inputI C (isDensity_pure hψ) L).trace_eq
   rw [inputI_pure, Matrix.trace_vecMulVec] at h
   have h' := congrArg Complex.re h
-  rwa [re_dotProduct_star', Complex.one_re] at h'
+  rwa [Matrix.re_dotProduct_star, Complex.one_re] at h'
 
 variable [Nontrivial H]
 
@@ -295,19 +295,19 @@ theorem sum_norm_psiX : ∑ y, ‖psiX y‖ ^ 2 = 1 := by
 theorem qrecord_cX (m : cX.L → Bool) : cX.qrecord 0 m = m := by
   funext u
   change Function.update (0 : Unit → Bool) () (m () + flipOf true (0 : Fault)) u = m u
-  rw [flipOf_zero, QCoh.bool_add_false]
+  rw [CSSTower.flipOf_zero, Bool.add_false]
   cases u
   exact Function.update_self _ _ _
 
 theorem krausOf_cX (m : cX.L → Bool) :
-    cX.krausOf 0 m = prj (pmat (Pi.single () 1) 0) (bf (m ())) := by
+    cX.krausOf 0 m = prj (pmat (Pi.single () 1) 0) (F2.ofBool (m ())) := by
   change skraus true false false false (.meas ()) 0 (m ()) * 1 = _
   rw [Matrix.mul_one]
   exact congrFun (skraus_meas true false false false ()) (m ())
 
 theorem recDistI_cX (v : (cX.Q → F2) → ℂ) (r : cX.L → Bool) :
     recDistI cX (vecMulVec v (star v)) 0 r =
-      ∑ s, ‖(prj (pmat (Pi.single () 1) 0) (bf (r ())) *ᵥ v) s‖ ^ 2 := by
+      ∑ s, ‖(prj (pmat (Pi.single () 1) 0) (F2.ofBool (r ())) *ᵥ v) s‖ ^ 2 := by
   rw [recDistI_pure, Finset.sum_eq_single r]
   · rw [qrecord_cX, ite_eq_left rfl, krausOf_cX]
   · intro m _ hm
@@ -323,14 +323,14 @@ theorem bornLawI_cX : bornLawI cX (vecMulVec psiX (star psiX)) 0 false = (2 + Re
   rw [sum_unit_fun, Fintype.sum_bool]
   simp only [Bool.true_eq_false, ↓reduceIte, zero_add]
   rw [recDistI_cX]
-  simp only [bf_false]
+  simp only [F2.ofBool_false]
   rw [sum_unit_fun, F2.sum_eq]
   have hX : ∀ x : Unit → F2, (prj (pmat (Pi.single () 1) 0) 0 *ᵥ psiX) x =
       (1 / 2 : ℂ) * (psiX x + psiX (x + Pi.single () 1)) := by
     intro x
-    simp only [prj, sg_zero, one_smul, Matrix.smul_mulVec, Matrix.add_mulVec,
+    simp only [prj, F2.sign_zero, one_smul, Matrix.smul_mulVec, Matrix.add_mulVec,
       Matrix.one_mulVec, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-    rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+    rw [pmat_mulVec_apply, zero_dotProduct, F2.sign_zero, one_mul]
   rw [hX, hX]
   have h01 : ((fun _ : Unit => (0 : F2)) + Pi.single () 1) = fun _ => 1 := by
     funext u; cases u; rfl

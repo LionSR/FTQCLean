@@ -44,8 +44,6 @@ variable (h : Definition20 (alphabet W) W S q ℓ)
 theorem admission (hq : 2 * ℓ ≤ q) (hc : n = 0 ∨ k = 1) :
     n = 0 ∨ (k + 1) * ℓ ≤ q := hc.imp_right (fun e => by rw [e]; exact hq)
 
-local instance oneRow : Nonempty one.Carrier := ⟨()⟩
-
 def waiting (hl : 1 < ℓ) (hq : 2 * ℓ ≤ q) :
     Station (alphabet W).clocked h.code ℓ
       (Submodule.span ℂ (Set.range (Alphabet.idle Q).op)) := by
@@ -81,7 +79,7 @@ theorem station_tail (hl : 1 < ℓ) (hq : 2 * ℓ ≤ q) (t : ℕ) :
 
 def prepared (hf : W.letters.Finite) (hl : 1 < ℓ) (hq : 2 * ℓ ≤ q) :
     Prepared W h.code 0 ℓ :=
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   Recipes.prepare (W := W) (fun g => (stations h hl hq g).toTile) (station_tail h hl hq)
 
 end

@@ -114,6 +114,14 @@ theorem sum_synProj_eq_measProj {r : ℕ} (M : Fin r → Pauli ι) (b : F2) :
       Finset.sum_pair (by decide), add_zero, List.ofFn_succ, List.prod_cons]
     exact measProj_zero_mul_add_measProj_one_mul _ _ b
 
+/-- The syndrome projectors of all outcome vectors sum to the identity. -/
+theorem _root_.AncillaMeas.sum_synProj {r : ℕ} (M : Fin r → Pauli ι) :
+    ∑ s, AncillaMeas.synProj M s = 1 := by
+  rw [← Finset.sum_fiberwise Finset.univ (fun s : Fin r → F2 => ∑ j, s j),
+    show (Finset.univ : Finset F2) = {0, 1} from rfl, Finset.sum_pair (by decide)]
+  simp only [sum_synProj_eq_measProj]
+  exact Pauli.measProj_zero_add_measProj_one _
+
 /-! ### Merging through an ancilla region -/
 
 variable {α : Type*} [Fintype α] [DecidableEq α]

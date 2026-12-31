@@ -43,23 +43,7 @@ abbrev Op (ι : Type*) := Matrix (ι → F2) (ι → F2) ℂ
 
 section Signs
 
-/-- The sign `(-1)^(a + b)` of a sum of bits is the product of the signs. -/
-theorem neg_one_pow_val_add (a b : F2) :
-    ((-1 : ℂ) ^ (a + b).val) = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]
 
-/-- The square of a sign is one. -/
-theorem neg_one_pow_val_mul_self (a : F2) : ((-1 : ℂ) ^ a.val) * (-1) ^ a.val = 1 := by
-  rw [← pow_add, ← two_mul, pow_mul]; simp
-
-/-- In characteristic two, adding a bit string twice does nothing. -/
-theorem add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
-  funext i
-  simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-
-theorem eq_add_comm {ι : Type*} (t s x : ι → F2) : t = s + x ↔ s = t + x := by
-  constructor <;> rintro rfl <;> rw [add_add_cancel]
 
 end Signs
 
@@ -90,17 +74,17 @@ noncomputable def theta (v : Symp ι F2) : ℂ := (-1) ^ (Symp.z v ⬝ᵥ Symp.x
 
 omit [DecidableEq ι] in
 theorem theta_mul_self (v : Symp ι F2) : theta v * theta v = 1 :=
-  neg_one_pow_val_mul_self _
+  F2.neg_one_pow_val_mul_self _
 
 /-- Transposing a Pauli matrix multiplies it by the sign of its number of `Y` factors:
 `P_a^T = θ_a P_a` (arXiv:2611.34872, Preliminaries). -/
 theorem transpose_pauli (v : Symp ι F2) : (pauli v)ᵀ = theta v • pauli v := by
   ext t s
   rw [transpose_apply, Matrix.smul_apply, pauli_apply, pauli_apply]
-  simp only [← eq_add_comm t s]
+  simp only [← F2.vec_eq_add_comm t s]
   split_ifs with h
   · subst h
-    rw [dotProduct_add, neg_one_pow_val_add, theta, smul_eq_mul]
+    rw [dotProduct_add, F2.neg_one_pow_val_add, theta, smul_eq_mul]
     ring
   · simp
 

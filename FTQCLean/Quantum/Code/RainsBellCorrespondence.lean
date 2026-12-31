@@ -69,10 +69,6 @@ section Split
 
 variable {ι : Type*}
 
-private theorem sum_f2 {M : Type*} [AddCommMonoid M] (f : F2 → M) :
-    ∑ b : F2, f b = f 0 + f 1 := by
-  rw [show (Finset.univ : Finset F2) = {0, 1} by decide, Finset.sum_pair (by decide)]
-
 /-- Split a bit string on `Option ι` into its `none` bit and its `some` part. -/
 def splitCfg : (Option ι → F2) ≃ F2 × (ι → F2) where
   toFun s := (s none, fun i => s (some i))
@@ -145,11 +141,6 @@ theorem form_splitSymp_symm [Fintype ι] (p q : F2 × F2) (u v : Symp ι F2) :
     splitSymp_symm_z_none, splitSymp_symm_x_some, splitSymp_symm_z_some, sub_eq_add_neg, hneg]
   ring
 
-theorem I_pow_zmod4_val (k : ℕ) : Complex.I ^ (k : ZMod 4).val = Complex.I ^ k := by
-  rw [ZMod.val_natCast]
-  conv_rhs => rw [← Nat.div_add_mod k 4]
-  rw [pow_add, pow_mul, Complex.I_pow_four, one_pow, one_mul]
-
 /-- Action of `Pauli.sigma (splitSymp.symm (p, v))` on a state on `Option ι`. -/
 theorem sigma_splitSymp_mulVec [Fintype ι] [DecidableEq ι] (p : F2 × F2) (v : Symp ι F2)
     (ψ : (Option ι → F2) → ℂ) (b : F2) (t : ι → F2) :
@@ -157,7 +148,8 @@ theorem sigma_splitSymp_mulVec [Fintype ι] [DecidableEq ι] (p : F2 × F2) (v :
       Complex.I ^ (if p = (1, 1) then 1 else 0) * (-1 : ℂ) ^ (p.2 * (b + p.1)).val *
         (Pauli.sigma v *ᵥ (fun t' => ψ (Option.elim' (b + p.1) t'))) t := by
   rw [Pauli.sigma, Pauli.toMatrix_mulVec_apply, Pauli.sigma, Pauli.toMatrix_mulVec_apply]
-  simp only [Pauli.herm_x, Pauli.herm_z, Pauli.herm_phase, I_pow_zmod4_val, numY_splitSymp_symm,
+  simp only [Pauli.herm_x, Pauli.herm_z, Pauli.herm_phase, ZMod.val_natCast,
+    ← Complex.I_pow_eq_pow_mod, numY_splitSymp_symm,
     pow_add]
   have harg : Option.elim' b t + Symp.x (splitSymp.symm (p, v)) =
       Option.elim' (b + p.1) (t + Symp.x v) := by
@@ -326,19 +318,19 @@ theorem trace_sigma_mul_projMatrix_bellCode_cases {V : Matrix (ι → F2) F2 ℂ
   have hv0 : (0 : F2).val = 0 := rfl
   have hv1 : (1 : F2).val = 1 := rfl
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [trace_sigma_mul_projMatrix_bellCode hV, sum_f2]
+  · rw [trace_sigma_mul_projMatrix_bellCode hV, F2.sum_eq]
     simp only [show ((0 : F2), (0 : F2)) ≠ (1, 1) by decide, ite_false, pow_zero, mul_one,
       zero_mul, add_zero, hv0, one_mul]
     rfl
-  · rw [trace_sigma_mul_projMatrix_bellCode hV, sum_f2]
+  · rw [trace_sigma_mul_projMatrix_bellCode hV, F2.sum_eq]
     simp only [show ((0 : F2), (1 : F2)) ≠ (1, 1) by decide, ite_false, pow_zero, mul_one,
       one_mul, add_zero, hv0, hv1, pow_one, neg_one_mul, sub_eq_add_neg]
     rfl
-  · rw [trace_sigma_mul_projMatrix_bellCode hV, sum_f2]
+  · rw [trace_sigma_mul_projMatrix_bellCode hV, F2.sum_eq]
     simp only [show ((1 : F2), (0 : F2)) ≠ (1, 1) by decide, ite_false, pow_zero, mul_one,
       zero_mul, zero_add, h11, hv0, one_mul]
     rfl
-  · rw [trace_sigma_mul_projMatrix_bellCode hV, sum_f2]
+  · rw [trace_sigma_mul_projMatrix_bellCode hV, F2.sum_eq]
     simp only [ite_true, pow_one, one_mul, zero_add, h11, hv0, hv1, pow_zero, neg_one_mul]
     ring
 
@@ -365,7 +357,7 @@ theorem weightCoeff_bellCode_succ {Q : QCode (ι → F2)} {V : Matrix (ι → F2
   have htraceQ : ∀ v : Symp ι F2,
       (sigma v * Q.projMatrix).trace =
         (Vᴴ * sigma v * V) 0 0 + (Vᴴ * sigma v * V) 1 1 := fun v => by
-    rw [hprojQ, ← Matrix.mul_assoc, Matrix.trace_mul_comm, Matrix.trace, sum_f2]
+    rw [hprojQ, ← Matrix.mul_assoc, Matrix.trace_mul_comm, Matrix.trace, F2.sum_eq]
     simp only [Matrix.diag_apply, Matrix.mul_assoc]
   have hdualQ : ∀ v : Symp ι F2,
       (sigma v * Q.projMatrix * (sigma v)ᴴ * Q.projMatrix).trace.re =
@@ -382,8 +374,8 @@ theorem weightCoeff_bellCode_succ {Q : QCode (ι → F2)} {V : Matrix (ι → F2
           (sigma v * V * (Vᴴ * sigma v * V)) * Vᴴ := by simp only [Matrix.mul_assoc]
       rw [h1, Matrix.trace_mul_comm]
       simp only [M, Matrix.mul_assoc]
-    rw [htr, Matrix.trace, sum_f2]
-    simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, sum_f2,
+    rw [htr, Matrix.trace, F2.sum_eq]
+    simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, F2.sum_eq,
       Complex.add_re]
     have hnorm : ∀ z : ℂ, (star z * z).re = Complex.normSq z := fun z => by
       rw [Complex.star_def, ← Complex.normSq_eq_conj_mul_self, Complex.ofReal_re]
@@ -404,7 +396,7 @@ theorem weightCoeff_bellCode_succ {Q : QCode (ι → F2)} {V : Matrix (ι → F2
     rw [Finset.sum_filter, ← Equiv.sum_comp splitSymp.symm, Fintype.sum_prod_type]
     have hsumP : ∀ f : F2 × F2 → ℝ,
         ∑ p : F2 × F2, f p = f (0, 0) + (f (0, 1) + f (1, 0) + f (1, 1)) := fun f => by
-      rw [Fintype.sum_prod_type, sum_f2, sum_f2, sum_f2]
+      rw [Fintype.sum_prod_type, F2.sum_eq, F2.sum_eq, F2.sum_eq]
       ring
     rw [hsumP]
     simp only [weight_splitSymp_symm, ite_true, zero_add,
@@ -590,25 +582,25 @@ theorem exists_isometry_bellCode_eq_of_isPure_two {Q' : QCode (Option ι → F2)
       have hh0 : herm (0 : Symp (Option ι) F2) = 1 := by ext <;> simp [herm, numY]
       rw [hw0, sigma, hh0, map_one, Matrix.one_mul, trace_projMatrix_eq, hK, Nat.cast_one]
     have h := htr0 (0, 0)
-    rw [htr1, sum_f2] at h
+    rw [htr1, F2.sum_eq] at h
     simp only [show ((0 : F2), (0 : F2)) ≠ (1, 1) by decide, ite_false, pow_zero, mul_one,
       zero_mul, add_zero, hv0, one_mul] at h
     linear_combination -2 * h
   have h01 : (Vᴴ * V) 0 0 - (Vᴴ * V) 1 1 = 0 := by
     have h := htr0 (0, 1)
-    rw [hzero (0, 1) (by decide), sum_f2] at h
+    rw [hzero (0, 1) (by decide), F2.sum_eq] at h
     simp only [show ((0 : F2), (1 : F2)) ≠ (1, 1) by decide, ite_false, pow_zero, mul_one,
       one_mul, add_zero, hv0, hv1, pow_one, neg_one_mul] at h
     linear_combination -2 * h
   have h10 : (Vᴴ * V) 0 1 + (Vᴴ * V) 1 0 = 0 := by
     have h := htr0 (1, 0)
-    rw [hzero (1, 0) (by decide), sum_f2] at h
+    rw [hzero (1, 0) (by decide), F2.sum_eq] at h
     simp only [show ((1 : F2), (0 : F2)) ≠ (1, 1) by decide, ite_false, pow_zero, mul_one,
       zero_mul, zero_add, h11f2, hv0, one_mul] at h
     linear_combination -2 * h
   have h11 : -(Vᴴ * V) 0 1 + (Vᴴ * V) 1 0 = 0 := by
     have h := htr0 (1, 1)
-    rw [hzero (1, 1) (by decide), sum_f2] at h
+    rw [hzero (1, 1) (by decide), F2.sum_eq] at h
     simp only [ite_true, pow_one, one_mul, zero_add, h11f2, hv0, hv1, pow_zero, neg_one_mul] at h
     have h2 : Complex.I * (-(Vᴴ * V) 0 1 + (Vᴴ * V) 1 0) = 0 := by linear_combination -2 * h
     exact (mul_eq_zero.1 h2).resolve_left Complex.I_ne_zero

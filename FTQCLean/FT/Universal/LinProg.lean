@@ -111,12 +111,6 @@ section Reset
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 omit [Fintype Q] in
-/-- The reset of `u` acts on `u` only. -/
-theorem supp_resetK (J : Finset Q) (u : Q) : (resetK J u).supp = {u} := by
-  unfold resetK
-  split_ifs <;> rfl
-
-omit [Fintype Q] in
 /-- The reset of `u` writes no memory slot. -/
 theorem wr_resetK (J : Finset Q) (u : Q) : (resetK J u).wr = ∅ := by
   unfold resetK

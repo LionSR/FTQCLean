@@ -149,7 +149,7 @@ theorem fails_restSpec (p : Pic) (s : ℕ) : restSpec.Fails p s ↔
 the change of parity from the input to the measured word and the syndromes of both relative to the
 EC gadget sum to `1`. -/
 theorem fails_measSpec (x : Bool) (p : Pic) (s : ℕ) : (measSpec x).Fails p s ↔
-    p = ownPic x ∧ (CSSTower.par (wd s 0 + wd s 126) + nzW (wd s 0 + wd s (ancBase p 0)) +
+    p = readPic x ∧ (CSSTower.par (wd s 0 + wd s 126) + nzW (wd s 0 + wd s (ancBase p 0)) +
       nzW (wd s 126 + wd s (ancBase p 0))) = true := by
   simp only [Spec.Fails, measSpec, List.map_cons, List.map_nil, List.getD_cons_succ,
     List.getD_cons_zero, Bool.and_eq_true, decide_eq_true_eq]
@@ -160,13 +160,14 @@ theorem fails_measSpec (x : Bool) (p : Pic) (s : ℕ) : (measSpec x).Fails p s �
 the parity of the output and the syndromes of the EC gadget and of the output relative to it sum
 to `1`. -/
 theorem fails_prepSpec (plus : Bool) (p : Pic) (s : ℕ) : (prepSpec plus).Fails p s ↔
-    p = ownPic plus ∧ (CSSTower.par (wd s 0) + nzW (wd s (ancBase p 0)) +
+    p = readPic plus ∧ (CSSTower.par (wd s 0) + nzW (wd s (ancBase p 0)) +
       nzW (wd s 0 + wd s (ancBase p 0))) = true := by
-  by_cases hp : p = ownPic plus
+  by_cases hp : p = readPic plus
   · simp only [Spec.Fails, prepSpec, hp, ↓reduceIte, List.map_cons, List.map_nil,
       List.getD_cons_succ, List.getD_cons_zero, decide_true, Bool.true_and, true_and]
-    rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, Bool.toNat_bne_zero,
-      xw_one, xw_one, xw_two]
+    rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, Bool.toNat_bne_zero, xw_one,
+      xw_one,
+      xw_two]
   · simp only [Spec.Fails, prepSpec, hp, decide_false, Bool.false_and,
       Bool.false_eq_true, false_and]
 
@@ -190,7 +191,8 @@ theorem fails_cnotASpec (p : Pic) (s : ℕ) : cnotASpec.Fails p s ↔
   rw [fval_par, fval_par, nz_fval_syn, nz_fval_syn, nz_fval_syn, nz_fval_syn, nz_fval_syn,
     nz_fval_syn, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor,
     Bool.toNat_bne_zero, Bool.toNat_bne_zero, xw_two, xw_two, xw_two, xw_two, xw_three, xw_three,
-    xw_two, xw_two]
+      xw_two,
+    xw_two]
 
 /-! ### Acceptance from the verifier words -/
 
@@ -216,11 +218,11 @@ theorem accepts_measSpec {x : Bool} {p : Pic} {s : ℕ} (h0 : accW (wd s (AGP.ve
 /-- **The preparation exRec accepts** when the verifier word of its EC gadget is accepted and, in
 the picture of the preparation, the verifier word of the preparation gadget. -/
 theorem accepts_prepSpec {plus : Bool} {p : Pic} {s : ℕ}
-    (hg : p = ownPic plus → accW (wd s 7) = true) (h0 : accW (wd s (AGP.verBase p 0)) = true) :
+    (hg : p = readPic plus → accW (wd s 7) = true) (h0 : accW (wd s (AGP.verBase p 0)) = true) :
     (prepSpec plus).Accepts p s := by
   intro i hi
   rw [valAt_fsig]
-  by_cases hp : p = ownPic plus
+  by_cases hp : p = readPic plus
   · simp only [prepSpec, hp, ↓reduceIte] at hi ⊢
     interval_cases i
     · exact (fval_vf_eq_zero_iff _ s).mpr (by rw [xw_one]; exact hg hp)
@@ -262,16 +264,10 @@ theorem dec_eq_par_add (v : W7) : CSSTower.dec v = CSSTower.par v + nzW v := by
 theorem nzW_congr {v w : W7} (h : CSSTower.syn v = CSSTower.syn w) : nzW v = nzW w := by
   simp only [nzW, h]
 
-/-- A syndrome added to itself vanishes. -/
-theorem syn_add_self (σ : Fin 3 → Bool) : σ + σ = 0 := by
-  funext k
-  simp only [Pi.add_apply, Bool.add_eq_xor, Bool.xor_self]
-  rfl
-
 /-- **After an EC gadget the frame has the syndrome of the measured word.** -/
 theorem syn_ecUpd (w E : W7) : CSSTower.syn (ecUpd w E) = CSSTower.syn w := by
   rw [ecUpd, CSSTower.syn_add, CSSTower.syn_corr, CSSTower.syn_add, add_left_comm,
-    syn_add_self, add_zero]
+    Bool.pi_add_self, add_zero]
 
 /-- The parity of the frame after an EC gadget. -/
 theorem par_ecUpd (w E : W7) : CSSTower.par (ecUpd w E) = CSSTower.par E + nzW (w + E) := by

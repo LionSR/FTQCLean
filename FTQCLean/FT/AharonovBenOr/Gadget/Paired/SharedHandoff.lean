@@ -353,7 +353,7 @@ section Physical
 open RepeatedExtraction AddressedFaultSupport QuantumCircuit
 open RecoveryLaneFault JointExtractionFault
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Env" => OtherPorts I p
 

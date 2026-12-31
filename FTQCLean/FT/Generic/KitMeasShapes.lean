@@ -308,7 +308,7 @@ theorem shQ_sim (H : ProgSim Cq p' pass c π t prog out) (σ : SSh u) (e : Fin �
     rintro _ ⟨r₁, ⟨b, hb, rfl⟩, hb'⟩
     obtain rfl : b = _ := (by rw [hb, Function.update_self] : r₁ 0 = b).symm.trans (hb' rfl)
     refine ⟨1, ?_⟩
-    rw [one_smul, ← hZ_eq]
+    rw [one_smul, ← MemTower.hZ_eq_single]
     exact (lift_place1_zero e _).symm
   | measX =>
     refine outs_image_le ?_ (H.seq _ (h1 e he) (by trivial) (by trivial)

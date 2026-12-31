@@ -20,7 +20,7 @@ a charged failure.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -59,7 +59,7 @@ theorem clean_law (r : Tape m T) :
     ∃ c : ℂ, ∀ ψ ∈ (incoming m).codeSpace, circuit 0 r *ᵥ ψ = c • ψ := by
   obtain ⟨e, h⟩ := represents (0 : MemoryDraw m T)
   obtain ⟨a, g⟩ := (induced (0 : MemoryDraw m T)).step.law r (clean_good m T) trivial
-  refine ⟨bitSign e * a, fun ψ enc => ?_⟩
+  refine ⟨F2.sign ℂ e * a, fun ψ enc => ?_⟩
   have k := g ψ enc
   change _ = a • ((1 : Matrix (Early.Word m) (Early.Word m) ℂ) *ᵥ ψ) at k
   rw [h, Matrix.smul_mulVec, k, Matrix.one_mulVec, smul_smul]
@@ -89,7 +89,8 @@ theorem shift_outside {e : Early.Word m} (detected : Early.oldWord e ≠ 0)
     rw [← zero_syndrome k, synProj_shift enc, ite_eq_right detected]
   apply live
   have hz := congrArg (fun v => shift e *ᵥ v) z
-  simpa only [Matrix.mulVec_mulVec, shift_mul_shift, F2.vec_add_self, shift_zero',
+  simpa only [Matrix.mulVec_mulVec, LatticeSurgery.Seam.Time.shift_mul_shift, F2.vec_add_self,
+      shift_zero',
     Matrix.one_mulVec, Matrix.mulVec_zero] using hz
 
 theorem final_X_outside (a : ℕ) {ψ : Early.Word (a + 1) → ℂ}

@@ -475,11 +475,6 @@ theorem bathS_orth {K : Type} [DecidableEq K] (k k' : K) (hk : k ≠ k') (u u' :
     ⟪bathS k u, bathS k' u'⟫_ℂ = 0 := by
   rw [inner_bathS, ite_eq_right hk]
 
-/-- Every label is the label of a location of the program. -/
-theorem exists_mem_prog (D : STower.Circuit Out) (l : D.L) : ∃ x ∈ D.prog, x.1 = l := by
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (D.complete l)
-  exact ⟨x, hx, rfl⟩
-
 namespace QNoise
 
 variable {D : STower.Circuit Out} {K : Type} [Fintype K] {q : ℝ}
@@ -527,7 +522,7 @@ noncomputable def ofKraus (hq : 0 ≤ q) (M : D.L → K → Bool → Matrix (D.Q
     rw [slotSum_sub_slotOp, opOf_eq D hx, slotSum]
     exact (e.sum_comp fun k => slotOp x.1 _ fun _ => (S k).toContinuousLinearMap).symm
   norm_sub_le l := by
-    obtain ⟨x, hx, rfl⟩ := exists_mem_prog D l
+    obtain ⟨x, hx, rfl⟩ := D.exists_mem_prog l
     rw [slotSum_sub_slotOp, opOf_eq D hx]
     have h := norm_slotSum_le x.1 horth (sq_nonneg q) (hclose x hx)
     rwa [Real.sqrt_sq hq] at h
@@ -590,7 +585,7 @@ theorem norm_sq_ofKraus_evolution_apply (φ : (D.Q → F2) → ℂ) {h₀ : H} (
   rw [inner_prod_bath _ hE κ κ' h₀ D.prog]
   have hiff : (∀ x ∈ D.prog, κ x.1 = κ' x.1) ↔ κ = κ' :=
     ⟨fun h => funext fun l => by
-      obtain ⟨x, hx, rfl⟩ := exists_mem_prog D l
+      obtain ⟨x, hx, rfl⟩ := D.exists_mem_prog l
       exact h x hx, fun h _ _ => h ▸ rfl⟩
   by_cases h : κ = κ'
   · rw [ite_eq_left (hiff.mpr h), ite_eq_left h, inner_self_eq_norm_sq_to_K, hn]

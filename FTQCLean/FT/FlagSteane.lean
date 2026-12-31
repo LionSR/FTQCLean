@@ -61,12 +61,6 @@ theorem row_mem_dual (r : Fin 3) : Hamming743.checkMatrix.row r ∈ Hamming743.c
   rw [Hamming743.dual_code]
   exact LinearCode.row_mem_ofGenerator _ r
 
-theorem C_X_eq : Steane713.css.C_X = Hamming743.code.dual := by
-  simp [Steane713.css]
-
-theorem C_Z_eq : Steane713.css.C_Z = Hamming743.code.dual := by
-  simp [Steane713.css]
-
 theorem sum_row_eq (c : Fin 3 → F2) :
     c ᵥ* Hamming743.checkMatrix = ∑ i, c i • Hamming743.checkMatrix.row i := by
   funext k
@@ -80,12 +74,12 @@ theorem span_pauli :
   · rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
     change gen j ∈ Steane713.css.toStabCode.hat
-    rw [CSSCode.mem_hat_toStabCode, C_X_eq, C_Z_eq]
+    rw [CSSCode.mem_hat_toStabCode, Steane713.css_C_X, Steane713.css_C_Z]
     unfold gen
     split_ifs <;> simp [row_mem_dual]
   · intro v hv
     change v ∈ Steane713.css.toStabCode.hat at hv
-    rw [CSSCode.mem_hat_toStabCode, C_X_eq, C_Z_eq, Hamming743.dual_code,
+    rw [CSSCode.mem_hat_toStabCode, Steane713.css_C_X, Steane713.css_C_Z, Hamming743.dual_code,
       LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator] at hv
     obtain ⟨⟨c, hc⟩, ⟨d, hd⟩⟩ := hv
     have hv : v = ∑ i : Fin 3, c i • gen ⟨i, by omega⟩ +

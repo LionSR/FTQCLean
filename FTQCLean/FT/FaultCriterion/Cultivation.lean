@@ -265,7 +265,7 @@ theorem ofX_mulVec (a : κ → F2) (ψ : (κ → F2) → ℂ) (y : κ → F2) :
 theorem measure_ofX_mulVec {ν : Type*} (w : ν → F2 → ℂ) (a : κ → F2) (ψ : (κ → F2) → ℂ)
     (y : κ → F2) : ((Op.measure (Pauli.ofX a) (isHermitian_ofX a) : Op κ ν).toMatrix w 0 *ᵥ ψ) y =
       2⁻¹ * (ψ y + ψ (y + a)) := by
-  rw [Op.toMatrix, sgn_zero, one_smul, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
+  rw [Op.toMatrix, F2.sign_zero, one_smul, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
     Pi.smul_apply, Pi.add_apply, ofX_mulVec, smul_eq_mul]
 
 variable (H : Matrix Φ κ F2) (D : Finset κ)
@@ -455,14 +455,14 @@ theorem round_magic (h : H * Hᵀ = 0) (hD : IsPattern H D) (hn : Odd (Fintype.c
       simp only [hinv]
     · funext y
       rw [zs_eq, colorIndicator_faceSupp]
-      have e : (Pauli.toMatrix (Pauli.ofZ (H.row f)) *ᵥ φ) y = sgn (H.row f ⬝ᵥ y) * φ y := by
-        simp [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply, sgn]
+      have e : (Pauli.toMatrix (Pauli.ofZ (H.row f)) *ᵥ φ) y = F2.sign ℂ (H.row f ⬝ᵥ y) * φ y := by
+        simp [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply, F2.sign]
       rw [e]
       by_cases hy : r y = 0
       · simp [hφ, hy]
       · have h1 : H.row f ⬝ᵥ y = 0 := LinearCode.mem_dual.1
           ((CSSCode.ofCheck H H h).orth (hsupp y hy)) _ (Submodule.subset_span ⟨f, rfl⟩)
-        rw [h1, sgn_zero, one_mul]
+        rw [h1, F2.sign_zero, one_mul]
   have hτ : output (tEntries (roundDagger D)) (roundOps H) (CSSCode.ofCheck H H h).toStabCode 0 =
       (2⁻¹ : ℂ) • (φ + patM D *ᵥ φ) := by
     rw [output, roundOps, run_append_zero, hr, run_check, StabCode.projector_eq_projMatrix]

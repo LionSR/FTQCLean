@@ -25,6 +25,12 @@ def prefixParity (t : Fin m → F2) (r : Row m) : F2 := ∑ i with i.val < r.val
 
 @[simp] theorem prefix_zero (t : Fin m → F2) : prefixParity t 0 = 0 := by simp [prefixParity]
 
+/-- The prefix parity is additive. -/
+theorem prefixParity_add (t u : Fin m → F2) :
+    prefixParity (t + u) = prefixParity t + prefixParity u := by
+  funext r
+  simp [prefixParity, sum_add_distrib]
+
 theorem prefix_step (t : Fin m → F2) (i : Fin m) :
     prefixParity t i.succ = prefixParity t i.castSucc + t i := by
   have h : univ.filter (fun j : Fin m => j.val < i.succ.val) =
@@ -56,6 +62,13 @@ theorem frame_geometry (t : Fin m → F2) : frameMask t =
   funext q
   rcases q with (⟨r,c⟩|u)|(⟨r,c⟩|u) <;>
     simp [frameMask,weighted,surfaceMergeHZ,ite_and,mul_ite]
+
+/-- The frame mask of the split is additive in the bridge word (DKLP §6.3). -/
+theorem frameMask_add (t u : Fin m → F2) : frameMask (t + u) = frameMask t + frameMask u := by
+  rw [frame_geometry, frame_geometry, frame_geometry]
+  funext q
+  rcases q with (q | q) | (q | q) <;> simp [prefixParity, Finset.sum_add_distrib] <;>
+    split_ifs <;> simp
 
 private theorem weighted_cols (t : Fin m → F2) :
     weighted t = Sum.elim (frameMask t) t := by

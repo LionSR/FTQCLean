@@ -205,12 +205,12 @@ theorem flagTraj_clean (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagSte
   induction k with
   | zero =>
     intro h0 _ _
-    rw [Nat.le_zero.1 h0, f2_add_self]
+    rw [Nat.le_zero.1 h0, ZModModule.add_self]
     exact V.zero_mem
   | succ k ih =>
     intro hk hkm hz
     rcases Nat.lt_or_ge k k₀ with hlt | hge
-    · rw [show k₀ = k + 1 by omega, f2_add_self]
+    · rw [show k₀ = k + 1 by omega, ZModModule.add_self]
       exact V.zero_mem
     · have ih' := ih hge (by omega) fun j hj1 hj2 => hz j hj1 (by omega)
       obtain ⟨⟨a, ha⟩, -, -⟩ :=
@@ -418,7 +418,7 @@ theorem locationFlagEC_isECRP_zero (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M 
                 (locationFlagTraj G e φ.flagged (j + 1) + e) := by f2_abel
       rw [this]
       exact V.add_mem ht hx
-    rw [hc, syn_add, syn_eq_of_add_mem hV hMV hre, hδ, f2_add_self]
+    rw [hc, syn_add, syn_eq_of_add_mem hV hMV hre, hδ, ZModModule.add_self]
 
 end FlagEC
 

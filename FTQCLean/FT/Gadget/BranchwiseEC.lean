@@ -42,16 +42,6 @@ namespace FT
 variable {ι lam κ B : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   [Fintype κ] [DecidableEq κ] [Fintype B] {S : StabCode ι}
 
-/-- Conjugating `u v†` by `A` gives `(A u) (A v)†`. -/
-theorem mul_vecMulVec_mul_conjTranspose {X Y : Type*} [Fintype X] (A : Matrix Y X ℂ)
-    (u v : X → ℂ) :
-    A * vecMulVec u (star v) * Aᴴ = vecMulVec (A *ᵥ u) (star (A *ᵥ v)) := by
-  ext a b
-  simp only [Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply, mulVec, dotProduct,
-    Pi.star_apply, star_sum, star_mul', Finset.sum_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-  ring
-
 /-- **The decoded output as a partial trace.** For a Kraus family `W` on one block of a
 stabilizer code, the decoded output on `u v†` is the partial trace over the syndrome register of
 the \*-decoded output `(F.embed z)† W_c ℓ ρ ℓ† W_c† (F.embed z)`, for any `ℓ` and `ρ` with

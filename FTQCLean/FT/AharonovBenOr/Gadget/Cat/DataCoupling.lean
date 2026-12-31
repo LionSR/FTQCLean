@@ -212,7 +212,7 @@ def pairing (x y : Word I p) : ZMod p := ∑ i, x i * y i
 theorem fourier_residualCat (u : Word I p) (z : ZMod p) (y : Word I p) :
     ((parityFourier p).op *ᵥ residualCat p u z) y =
       QuditPauli.phaseChar p (pairing p y u) *
-        (if parity p y = -z then amplitude p ^ Fintype.card I else 0) := by
+        (if parity p y = -z then quditAmplitude p ^ Fintype.card I else 0) := by
   rw [← fourier_shiftedCat p none z y]
   change (∑ x : Word I p, (parityFourier p).op y x * residualCat p u z x) =
     QuditPauli.phaseChar p (pairing p y u) *
@@ -297,7 +297,7 @@ theorem residual_branch (word : A → Word I p) (u : Word I p) (z : ZMod p) (r :
       simp only [pairing, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
       rw [sub_eq_add_neg]
     have ht (y : Word I p) : syndromeTarget (parityCode p) y =
-        if parity p y = 0 then amplitude p ^ Fintype.card I else 0 := by
+        if parity p y = 0 then quditAmplitude p ^ Fintype.card I else 0 := by
       rw [← fourier_catKet, ← shiftedCat_zero p (none : Site I), fourier_shiftedCat, neg_zero]
     rw [ite_eq_left hab, ite_eq_left hab, hc, ht, mul_assoc]
     by_cases h : parity p (r - word a) = -z
@@ -370,9 +370,7 @@ abbrev DataOp (n : ℕ) := Matrix (Bits n) (Bits n) ℂ
 
 abbrev JointOp (n : ℕ) (R : Type) := Matrix (Joint n R) (Joint n R) ℂ
 
-def digit (b : Bool) : ZMod 2 := if b then 1 else 0
-
-def bits (x : Paper.Site n → Bool) : Bits n := fun i => digit (x ((finSuccEquiv n).symm i))
+def bits (x : Paper.Site n → Bool) : Bits n := fun i => F2.ofBool (x ((finSuccEquiv n).symm i))
 
 variable (R : Type) [Fintype R] [DecidableEq R]
 
@@ -393,7 +391,7 @@ def SectorLocal (D : Finset (Index n)) (s : ZMod 2) (B : JointOp n R) : Prop :=
 
 theorem masked_apply (w v r : Bits n) (a b : Joint n R) :
     masked R w v r a b =
-      if a = b then amplitude 2 ^ (Fintype.card (Fin n) + 1) *
+      if a = b then quditAmplitude 2 ^ (Fintype.card (Fin n) + 1) *
         QuditPauli.phaseChar 2 (pairing 2 (r - weightedSyndromeWord 2 w a.2) v)
       else 0 := by
   rw [masked, weightedSyndromeSumWithReference_eq]
@@ -403,12 +401,12 @@ theorem masked_apply (w v r : Bits n) (a b : Joint n R) :
   simp only [Function.comp_apply, Matrix.col_apply, parityFourier_entry, pairing]
 
 def factor (w v r : Bits n) (s t : ZMod 2) (x : Bits n) : ℂ :=
-  amplitude 2 ^ (Fintype.card (Fin n) + 1) *
+  quditAmplitude 2 ^ (Fintype.card (Fin n) + 1) *
     QuditPauli.phaseChar 2 (pairing 2 r v - s * t - pairing 2 x (fun i => w i * v i - t))
 
 theorem factor_eq (w v r x : Bits n) (t : ZMod 2) :
     factor w v r (parity 2 x) t x =
-      amplitude 2 ^ (Fintype.card (Fin n) + 1) *
+      quditAmplitude 2 ^ (Fintype.card (Fin n) + 1) *
         QuditPauli.phaseChar 2 (pairing 2 (r - weightedSyndromeWord 2 w x) v) := by
   unfold factor
   congr 2
@@ -522,16 +520,16 @@ theorem term_support (d : Device n m) (b : Bool) (q : Pick m) (r : Bits n)
     (z : Bool) (h : ∀ i ∉ D, effective d b q ((finSuccEquiv n).symm i) = z ∧
       endGate d ((finSuccEquiv n).symm i) = zero) :
     SectorLocal R D s (term R d b q r) := by
-  refine SectorLocal.post (masked_local R D _ _ _ s (digit z) ?_) _ ?_
+  refine SectorLocal.post (masked_local R D _ _ _ s (F2.ofBool z) ?_) _ ?_
   · intro i hi
     rw [← (h i hi).1]
     simp only [bits, effective]
     cases cat d b ((finSuccEquiv n).symm i) <;>
-      cases vote d b q ((finSuccEquiv n).symm i) <;> simp [digit]
+      cases vote d b q ((finSuccEquiv n).symm i) <;> simp [F2.ofBool]
   · have hs : (dataFault d).support ⊆ D := by
       intro i hi
       by_contra hn
-      simp [GenPauli.mem_support, dataFault, bits, (h i hn).2, zero, digit] at hi
+      simp [GenPauli.mem_support, dataFault, bits, (h i hn).2, zero, F2.ofBool] at hi
     exact (GenPauli.isSupportedOn_toMatrix (QuditPauli.phaseChar 2) (dataFault d)).mono hs
 
 /-- Linear extension permits interference of the two cat terms, phase

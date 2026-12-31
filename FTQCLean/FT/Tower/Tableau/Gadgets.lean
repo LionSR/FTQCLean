@@ -87,7 +87,7 @@ theorem locMat_zero_isometry {k : Kind} (hk : ¬k.IsMeas) :
     ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0)ᴴ *
       (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 = 1 := by
   have h := Op.sum_instrMat (⟨k, .refl _⟩ : Op (Fin k.arity))
-  rw [F2.sum_univ_eq] at h
+  rw [F2.sum_eq] at h
   have h1 : instrMat (⟨k, .refl _⟩ : Op (Fin k.arity)).instr 1 = 0 :=
     Op.locMat_one_of_not_isMeas hk _
   rw [h1, conjTranspose_zero, Matrix.zero_mul, add_zero] at h
@@ -124,7 +124,7 @@ theorem exists_locMat_eigen {k : Kind} (hk : k.IsMeas) (b : F2) :
   have hsum : Pauli.measProj P b + Pauli.measProj P (b + 1) = 1 := by
     have h := measProj_sum_eq_one hP
     simp only [(Pauli.measProj_isHermitian hP _).eq, Pauli.measProj_mul_self hP,
-      F2.sum_univ_eq] at h
+      F2.sum_eq] at h
     rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · simpa using h
     · rw [show (1 : F2) + 1 = 0 from rfl, add_comm]; exact h
@@ -254,10 +254,10 @@ theorem toMatrix_ofSymp_mul_ofSymp {Q : Type} [Fintype Q] [DecidableEq Q] (v w :
 theorem ofSymp_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (v : Symp Q F2)
     (χ : (Q → F2) → ℂ) (y : Q → F2) :
     (Pauli.toMatrix (GenPauli.ofSymp v) *ᵥ χ) y =
-      sgnC (Symp.z v ⬝ᵥ (y + Symp.x v)) * χ (y + Symp.x v) := by
+      F2.sign ℂ (Symp.z v ⬝ᵥ (y + Symp.x v)) * χ (y + Symp.x v) := by
   rw [mulVec, dotProduct, Finset.sum_eq_single (y + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
-    simp [F2.add_add_cancel, neg_one_pow_val]
+    simp [F2.vec_add_add_cancel, F2.neg_one_pow_val_eq_sign]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
     simp
@@ -272,8 +272,9 @@ theorem ofSymp_mul_junkMat_refl {T X : Type} [Fintype T] [DecidableEq T] (v : Sy
   ext y x
   rw [ofSymp_mul_apply]
   simp only [junkMat, ofSymp_mulVec_apply]
-  have hz : ∀ u : T → F2, zeroOn (univ.map (Function.Embedding.refl T)) u = 0 := fun u =>
-    funext fun t => by simp [zeroOn]
+  have hz : ∀ u : T → F2, Finset.piecewise (univ.map (Function.Embedding.refl T))
+      (0 : T → F2) u = 0 :=
+    fun u => funext fun t => by simp [Finset.piecewise]
   rw [hz, hz, ← mul_assoc]
   rfl
 
@@ -290,19 +291,20 @@ theorem ofSymp_mul_junkMat_inr {S A X : Type} [Fintype S] [DecidableEq S] [Finty
   simp only [junkMat, ofSymp_mulVec_apply, ofSymp_mul_apply]
   have h1 : (y + Symp.x v) ∘ Function.Embedding.inr =
       y ∘ Function.Embedding.inr + Symp.x (Symp.comap Sum.inr v) := rfl
-  have h2 : zeroOn (univ.map (Function.Embedding.inr : A ↪ S ⊕ A)) (y + Symp.x v) =
-      zeroOn (univ.map Function.Embedding.inr) y +
+  have h2 : Finset.piecewise (univ.map (Function.Embedding.inr : A ↪ S ⊕ A)) (0 : S ⊕ A → F2)
+        (y + Symp.x v) =
+      Finset.piecewise (univ.map Function.Embedding.inr) (0 : S ⊕ A → F2) y +
         Symp.x (extendInl (X := A) (restrictInl v)) := by
     funext t
-    rcases t with s | a <;> simp [zeroOn, extendInl, restrictInl]
+    rcases t with s | a <;> simp [Finset.piecewise, extendInl, restrictInl]
   have h3 : Symp.z v ⬝ᵥ (y + Symp.x v) =
       Symp.z (Symp.comap Sum.inr v) ⬝ᵥ
         (y ∘ Function.Embedding.inr + Symp.x (Symp.comap Sum.inr v)) +
       Symp.z (extendInl (X := A) (restrictInl v)) ⬝ᵥ
-        (zeroOn (univ.map Function.Embedding.inr) y +
+        (Finset.piecewise (univ.map Function.Embedding.inr) (0 : S ⊕ A → F2) y +
           Symp.x (extendInl (X := A) (restrictInl v))) := by
-    simp [dotProduct, Fintype.sum_sum_type, zeroOn, extendInl, restrictInl, add_comm]
-  rw [h1, h2, h3, sgnC_add]
+    simp [dotProduct, Fintype.sum_sum_type, Finset.piecewise, extendInl, restrictInl, add_comm]
+  rw [h1, h2, h3, F2.sign_add]
   ring
 
 theorem smul_junkMat {T J X : Type} [DecidableEq T] [Fintype J] [DecidableEq J] (a : J ↪ T)

@@ -14,7 +14,7 @@ open FTQCLean.AharonovBenOr.RecoveryFaultSets
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 variable {R S T : Type}
-local notation "U" => Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 
 example (M : Matrix (S × U) U ℂ) (N : Matrix (T × U) U ℂ)

@@ -305,13 +305,6 @@ theorem qupd_congr (l : L) (op : Op Q) {c c' : Bool} (h : isMeas op = true → c
   | meas q => rw [h rfl]
   | _ => rfl
 
-theorem bool_add_false (b : Bool) : b + false = b := by
-  cases b <;> rfl
-
-omit [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q] in
-theorem flipOf_zero (b : Bool) : flipOf b (0 : Fault) = false := by
-  cases b <;> rfl
-
 variable (φ₀ : (Q → F2) → ℂ)
 
 /-- The image `K_{F, m} φ₀` of the input under the Kraus operator of a branch. -/
@@ -374,8 +367,9 @@ theorem ideal_step {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
   · have hne : l ≠ x.1 := fun h => hl (by simp [h])
     rw [Function.update_of_ne hne]
     exact hs l fun h => hl (by simp [h])
-  · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0, flipOf_zero,
-      bool_add_false, qrec_update _ _ hx, regRec_update hx, hrec]
+  · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0,
+      CSSTower.flipOf_zero,
+      Bool.add_false, qrec_update _ _ hx, regRec_update hx, hrec]
   · congr 1
     have h := kvec_snoc β had ph dg φ₀ F x hx m 0 b
     rw [← hF0, Function.update_eq_self] at h

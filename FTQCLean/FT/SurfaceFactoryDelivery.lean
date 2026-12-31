@@ -142,12 +142,14 @@ theorem ket0_xL : (rect m m).ket0 (xL m m) = 0 := by
   exact ite_eq_right fun h => one_ne_zero ((this : zL m m ⬝ᵥ xL m m = 1).symm.trans h.2)
 
 theorem enc_apply_zero (v : F2 → ℂ) : enc m v 0 = v 0 * (rect m m).ket0 0 := by
-  simp only [enc, Code.magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Code.shift_mulVec_apply,
+  simp only [enc, Code.magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    LatticeSurgery.Seam.Time.shift_apply,
     zero_add]
   rw [show (rect m m).xL = xL m m from rfl, ket0_xL, mul_zero, add_zero]
 
 theorem enc_apply_xL (v : F2 → ℂ) : enc m v (xL m m) = v 1 * (rect m m).ket0 0 := by
-  simp only [enc, Code.magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Code.shift_mulVec_apply]
+  simp only [enc, Code.magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    LatticeSurgery.Seam.Time.shift_apply]
   rw [show (rect m m).xL = xL m m from rfl, ket0_xL, F2.vec_add_self, mul_zero, zero_add]
 
 /-- **Exact logical readouts exist**: evaluation at `0` and at `X̄`, normalized. -/
@@ -319,7 +321,7 @@ theorem junk_eq_zero {nodeFail : Ω → Prop} {child : Q15 → Ω → (RQ m m �
     have hz0 : Pauli.toMatrix (Pauli.ofZ (0 : Q15 → F2)) *ᵥ (encoder *ᵥ magicStateT) =
         encoder *ᵥ magicStateT := by
       funext x
-      rw [SurfaceUniversal.toMatrix_ofZ_mulVec_apply, zero_dotProduct, CodeDeformation.sgn_zero,
+      rw [SurfaceUniversal.toMatrix_ofZ_mulVec_apply, zero_dotProduct, F2.sign_zero,
         one_mul]
     rwa [hz0] at h
   have hz : R.rej ω *ᵥ (encoder *ᵥ magicStateT) = 0 := by
@@ -629,65 +631,6 @@ end Slots
 /-! ### Choosing the distance and the number of levels -/
 
 section Choice
-
-/-- `exists_distance_le_log` with `d ≥ 2` (so that a grown patch of size `d - 1 ≥ 1` exists). -/
-theorem exists_distance_le_log_two {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
-    (hη : 0 < η) :
-    ∃ d : ℕ, 2 ≤ d ∧ c * (d : ℝ) ^ 3 * ρ ^ d ≤ η ∧
-      (d : ℝ) ≤ max 2 (2 / Real.log ρ⁻¹ * Real.log (48 * c / (Real.log ρ⁻¹ ^ 3 * η)) + 1) := by
-  set s := Real.log ρ⁻¹ with hs
-  have hs0 : 0 < s := Real.log_pos ((one_lt_inv₀ hρ0).mpr hρ1)
-  set K := 48 * c / (s ^ 3 * η) with hK
-  set x := 2 / s * Real.log K with hx
-  refine ⟨max 2 ⌈x⌉₊, le_max_left _ _, ?_, ?_⟩
-  · set d := max 2 ⌈x⌉₊
-    have hd : x ≤ d := (Nat.le_ceil x).trans (by exact_mod_cast le_max_right _ _)
-    have hcube : (d : ℝ) ^ 3 ≤ 48 / s ^ 3 * Real.exp (s * d / 2) := by
-      have h := Real.pow_div_factorial_le_exp (x := s * d / 2) (by positivity) 3
-      have hf : ((3 : ℕ).factorial : ℝ) = 6 := by norm_num [Nat.factorial]
-      rw [hf, div_le_iff₀ (by norm_num)] at h
-      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-      nlinarith [h]
-    have hρd : ρ ^ d = Real.exp (-(s * d)) := by
-      have hsl : s = -Real.log ρ := by rw [hs, Real.log_inv]
-      rw [hsl, show -(-Real.log ρ * d) = d * Real.log ρ by ring, Real.exp_natCast_mul,
-        Real.exp_log hρ0]
-    have hexp : Real.exp (s * d / 2) * Real.exp (-(s * d)) = Real.exp (-(s * d / 2)) := by
-      rw [← Real.exp_add]; ring_nf
-    have hmain : c * (d : ℝ) ^ 3 * ρ ^ d ≤ c * (48 / s ^ 3) * Real.exp (-(s * d / 2)) := by
-      rw [hρd, ← hexp]
-      have := mul_le_mul_of_nonneg_left hcube hc
-      have h2 : 0 ≤ Real.exp (-(s * d)) := (Real.exp_pos _).le
-      calc c * (d : ℝ) ^ 3 * Real.exp (-(s * d))
-          ≤ c * (48 / s ^ 3 * Real.exp (s * d / 2)) * Real.exp (-(s * d)) :=
-            mul_le_mul_of_nonneg_right this h2
-        _ = _ := by ring
-    refine hmain.trans ?_
-    rcases hc.eq_or_lt with hc0 | hc0
-    · rw [← hc0]; simp [hη.le]
-    · have hK0 : 0 < K := by positivity
-      have hKe : c * (48 / s ^ 3) = K * η := by
-        rw [hK]; field_simp
-      rw [hKe]
-      have hlog : Real.log K ≤ s * d / 2 := by
-        have : Real.log K = s * x / 2 := by rw [hx]; field_simp
-        rw [this]
-        have := mul_le_mul_of_nonneg_left hd hs0.le
-        linarith
-      have : K * Real.exp (-(s * d / 2)) ≤ 1 := by
-        rw [Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos _)]
-        calc K = Real.exp (Real.log K) := (Real.exp_log hK0).symm
-          _ ≤ Real.exp (s * d / 2) := Real.exp_le_exp.mpr hlog
-          _ = 1 * Real.exp (s * d / 2) := (one_mul _).symm
-      calc K * η * Real.exp (-(s * ↑d / 2)) = η * (K * Real.exp (-(s * d / 2))) := by ring
-        _ ≤ η * 1 := mul_le_mul_of_nonneg_left this hη.le
-        _ = η := mul_one η
-  · push_cast
-    refine max_le (le_max_left _ _) ?_
-    rcases le_or_gt x 0 with hx0 | hx0
-    · rw [Nat.ceil_eq_zero.mpr hx0]
-      simp
-    · exact le_max_of_le_right (Nat.ceil_lt_add_one hx0.le).le
 
 /-- **The choice of `d` and `r` of `surface_threshold`, as a numerical statement**, with
 `d ≥ 2`: for gadget weights `uniformBound c Δ p d` and level-`r` factories with injection weight

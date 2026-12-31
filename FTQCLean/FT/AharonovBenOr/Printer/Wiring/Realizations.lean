@@ -365,7 +365,7 @@ theorem indices_fast : Fast unary (lists unary) List.range := by
   let f (_ : ℕ) (p : ℕ × List ℕ) := p.2 ++ [p.1]
   have hf : Fast₂ unary (both unary (lists unary)) (lists unary) f :=
     Fast₂.append.comp (Fast.snd.comp Fast.snd)
-      (single_fast (Fast.fst.comp Fast.snd))
+      (Fast.singleton (Fast.fst.comp Fast.snd))
   have h := (Fast.identity unary).unary_bound
   refine Fast.recurse (s := fun _ i => List.range i) (Fast.identity unary)
     (Fast.const []) hf (fun _ _ _ => List.range_succ.symm)

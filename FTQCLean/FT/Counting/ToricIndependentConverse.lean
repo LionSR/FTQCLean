@@ -58,27 +58,20 @@ theorem Windows.of_cut (hL : 2 ≤ L) (hT : 1 ≤ T) (hp : 0 ≤ p) (hp' : p ≤
   ⟨hT,hp,hp',hq,hq',hfull,cutWrapBound_nonneg _ (by positivity) hr,fun o _ hj =>
     prob_dual_plane hL hp hp' hq hq' hj hu hv hu0 hv0 hr o⟩
 
-private def character (x : F2) : ℝ := if x = 0 then 1 else -1
-
-private theorem character_add (x y : F2) :
-    character (x + y) = character x * character y := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [character,F2.add_self]
-
-private theorem character_sq (x : F2) : character x ^ 2 = 1 := by
-  unfold character
+private theorem character_sq (x : F2) : F2.sign ℝ x ^ 2 = 1 := by
+  simp only [F2.sign_eq_ite]
   split <;> norm_num
 
 private theorem compatible (hL : 2 ≤ L) (cut : Site L) (c : F2 × F2) :
     Compatible (fun S : Finset (Location L T) => chainBoundary (ofSet S))
-      (fun S => character (project (ofSet S) ⬝ᵥ dualLoops cut c)) where
+      (fun S => F2.sign ℝ (project (ofSet S) ⬝ᵥ dualLoops cut c)) where
   add := boundary_symmDiff hL
-  mul A B := by rw [project_symmDiff, add_dotProduct, character_add]
+  mul A B := by rw [project_symmDiff, add_dotProduct, F2.sign_add]
   unit _ := character_sq _
 
 /-- The mean residual sign is the prediction advantage for a winding parity. -/
 noncomputable def bias (cut : Site L) (d : Vote.Recovery L T) (p q : ℝ) (c : F2 × F2) : ℝ :=
-  ∑ S : Finset (Location L T), character ((project (ofSet S) + d (record (ofSet S))) ⬝ᵥ
+  ∑ S : Finset (Location L T), F2.sign ℝ ((project (ofSet S) + d (record (ofSet S))) ⬝ᵥ
     dualLoops cut c) * faultWeight (iidRate p q) S
 
 /-- **All nonzero logical parities become unpredictable.** The square of
@@ -94,16 +87,16 @@ theorem Windows.bias_sq_le (h : Windows L T B M p q r) (hL : 2 ≤ L)
     exact ⟨true,h1⟩
   have witness (E : Finset (Location L T)) (he : ¬ obstructed B M o E) :
       ∃ A ⊆ E, chainBoundary (ofSet A) = 0 ∧
-        character (project (ofSet A) ⬝ᵥ dualLoops cut c) = -1 := by
+        F2.sign ℝ (project (ofSet A) ⬝ᵥ dualLoops cut c) = -1 := by
     unfold obstructed at he
     push Not at he
     obtain ⟨j,-,hj⟩ := he
     obtain ⟨A,hA,hb,hc'⟩ := logical_of_no_dual hL h.time cut c ho hj
-    exact ⟨A,hA,hb, by simp [hc',character]⟩
+    exact ⟨A,hA,hb, by simp [hc',F2.sign_eq_ite]⟩
   have key := (compatible (T := T) hL cut c).advantage_le
     (iidRate_nonneg h.data h.meas) (iidRate_le_one h.data' h.meas')
     (fun E => ¬ obstructed B M o E) witness
-    (fun δ => character (d (Fin.partialSum δ) ⬝ᵥ dualLoops cut c)) (fun _ => character_sq _)
+    (fun δ => F2.sign ℝ (d (Fin.partialSum δ) ⬝ᵥ dualLoops cut c)) (fun _ => character_sq _)
   have prob := prob_obstructed_le h.data h.data' h.meas h.meas' h.full
     h.nonneg o (h.single o)
   simp only [integrate_detectors, not_not] at key
@@ -111,15 +104,15 @@ theorem Windows.bias_sq_le (h : Windows L T B M p q r) (hL : 2 ≤ L)
   refine le_trans (le_of_eq ?_) (key.trans prob)
   unfold bias
   congr 1
-  exact sum_congr rfl fun S _ => by rw [add_comm (project _), add_dotProduct, character_add]
+  exact sum_congr rfl fun S _ => by rw [add_comm (project _), add_dotProduct, F2.sign_add]
 
 private theorem fourier (cut : Site L) (e : Edge L → F2) :
-    1 + character (e ⬝ᵥ dualLoops cut (1,0)) + character (e ⬝ᵥ dualLoops cut (0,1)) +
-      character (e ⬝ᵥ dualLoops cut (1,1)) = if winding cut e = 0 then 4 else 0 := by
+    1 + F2.sign ℝ (e ⬝ᵥ dualLoops cut (1,0)) + F2.sign ℝ (e ⬝ᵥ dualLoops cut (0,1)) +
+      F2.sign ℝ (e ⬝ᵥ dualLoops cut (1,1)) = if winding cut e = 0 then 4 else 0 := by
   obtain ⟨x,y,hxy⟩ : ∃ x y, winding cut e = (x,y) := ⟨_,_,rfl⟩
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-      norm_num [dotProduct_dualLoops,hxy,character,F2.add_self,Prod.ext_iff]
+      norm_num [dotProduct_dualLoops,hxy,F2.sign_eq_ite,F2.add_self,Prod.ext_iff]
 
 /-- **Independent-noise converse, one CSS sector.** If the obstruction
 probability tends to zero the failure probability is at least `3/4 - o(1)`.

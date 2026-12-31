@@ -74,7 +74,7 @@ end Blocks
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => (ZMod p × ZMod p)
 local notation "X" => (fun _ : Wire I => ZMod p)
@@ -157,12 +157,6 @@ noncomputable local instance cqRight : Fintype (Label × (Env × Env) × (Env ×
   inferInstance
 
 noncomputable local instance cqRec : Fintype Rec := inferInstance
-
-/-- Pull a ket back along logical SUM. The decoded classical label is
-the output label, so both normalization and ideal blocks use this
-same inverse permutation. -/
-def logicalSUMInput (ψ : R × Q → ℂ) (a : R × Q) : ℂ :=
-  ψ (a.1, (a.2.1, a.2.2 - a.2.1))
 
 local notation "Draw" => (Finset A × Ω)
 

@@ -19,7 +19,7 @@ namespace LatticeSurgery.Seam.Parallel.Initialization
 
 open Pauli (phaseChar)
 open Bell (pa Single)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open Register.Factory
 
 open SurfaceUniversal SurfaceDual PatchRegister FoldTransversal
@@ -41,11 +41,8 @@ theorem entry (v : PatchWord m → ℂ) (x : PatchWord m) :
     | insert i S hi ih => rw [prod_insert hi, sum_insert hi, ih, AddChar.map_add_eq_mul]
   rw [layer, Matrix.mulVec_diagonal, h, sum_eq]
 
-theorem norm (a : ZMod 4) : Complex.normSq (phaseChar a) = 1 := by
-  rw [Pauli.phaseChar_apply, map_pow, Complex.normSq_I, one_pow]
-
 theorem mass_layer (v : PatchWord m → ℂ) : mass (layer m *ᵥ v) = mass v := by
-  simp only [mass, entry, map_mul, norm, one_mul]
+  simp only [mass, entry, map_mul, Pauli.normSq_phaseChar, one_mul]
 
 theorem coset (x : PatchWord m) (a : F2)
     (h : x - a • surfaceXLog m ∈ (surfaceCode m).C_X) :
@@ -87,11 +84,11 @@ theorem push (e : Single m) (v : PatchWord m → ℂ) :
   funext x
   have h := foldPhase_add (twice (m := m)) (minus m) e.1 (x + e.1)
   rw [add_left_comm, F2.vec_add_self, add_zero] at h
-  simp only [entry, pa, CodeGrowth.W, ← Matrix.mulVec_mulVec, CodeGrowth.Code.shift_mulVec_apply,
+  simp only [entry, pa, CodeGrowth.W, ← Matrix.mulVec_mulVec, LatticeSurgery.Seam.Time.shift_apply,
     CodeGrowth.Code.zph_mulVec_apply, Pi.smul_apply, smul_eq_mul, move, add_dotProduct, sign_add]
   unfold q
   rw [h, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, Pauli.phaseChar_toPhase]
-  unfold bitSign
+  unfold F2.sign
   ring
 
 end Fold

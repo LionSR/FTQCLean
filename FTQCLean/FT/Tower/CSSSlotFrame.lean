@@ -50,21 +50,8 @@ namespace FTQCLean.Tower
 private theorem pmat_conj_entry {Q : Type} [Fintype Q] [DecidableEq Q] (a b : Q → F2)
     (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
     (pmat a b * N * (pmat a b)ᴴ) u v =
-      sg (b ⬝ᵥ (u + a)) * N (u + a) (v + a) * sg (b ⬝ᵥ (v + a)) := by
+      F2.sign ℂ (b ⬝ᵥ (u + a)) * N (u + a) (v + a) * F2.sign ℂ (b ⬝ᵥ (v + a)) := by
   rw [mul_pmat_conjTranspose_apply, pmat_mul_apply]
-
-/-- Two Pauli conjugations compose to the conjugation by the product, whose sign cancels. -/
-private theorem pmat_conj_pmat_conj {Q : Type} [Fintype Q] [DecidableEq Q] (a b a' b' : Q → F2)
-    (N : Matrix (Q → F2) (Q → F2) ℂ) :
-    pmat a b * (pmat a' b' * N * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
-      pmat (a + a') (b + b') * N * (pmat (a + a') (b + b'))ᴴ := by
-  refine Matrix.ext fun u v => ?_
-  rw [pmat_conj_entry, pmat_conj_entry, pmat_conj_entry, add_assoc u, add_assoc v]
-  have hs := sg_mul_self (b ⬝ᵥ a')
-  simp only [dotProduct_add, add_dotProduct, sg_add]
-  linear_combination (-sg (b ⬝ᵥ u) * sg (b' ⬝ᵥ u) * sg (b' ⬝ᵥ a) * sg (b' ⬝ᵥ a') *
-    N (u + (a + a')) (v + (a + a')) * sg (b ⬝ᵥ v) * sg (b' ⬝ᵥ v) * sg (b' ⬝ᵥ a) *
-    sg (b' ⬝ᵥ a') * sg (b ⬝ᵥ a) * sg (b ⬝ᵥ a)) * hs
 
 namespace SlotCode
 
@@ -74,7 +61,7 @@ variable {S : Type} [Fintype S] [DecidableEq S]
 `φ_i = φ` on the slots with `g i = 0` and `φ_i = φ⁻¹` on those with `g i = 1`, the amplitude of
 the measurement of `D_g† X D_g` on every slot, `D_g = ⊗_i diag(1, φ_i)`. -/
 noncomputable def slotAmpFr (A : SlotCode S) (g σ c : S → F2) : ℂ :=
-  sg (σ ⬝ᵥ c) * ∏ i, (if g i = 0 then A.slotPhase else A.slotPhase⁻¹) ^ (c i).val
+  F2.sign ℂ (σ ⬝ᵥ c) * ∏ i, (if g i = 0 then A.slotPhase else A.slotPhase⁻¹) ^ (c i).val
 
 /-- **The state left on `R` by the slot measurement adapted to a known `X` frame** (Gottesman
 `arXiv:1310.2984v3`: a one-qubit measurement from a finite universal set, l.95, in the basis
@@ -104,7 +91,7 @@ omit [DecidableEq S] in
 since `|c + g| = |g| + ∑_{g_i = 0} c_i - ∑_{g_i = 1} c_i`. -/
 theorem slotAmpFr_eq (A : SlotCode S) (g σ c : S → F2) :
     A.slotAmpFr g σ c =
-      (sg (σ ⬝ᵥ g) * A.slotPhase⁻¹ ^ hammingNorm g) * A.slotAmp σ (c + g) := by
+      (F2.sign ℂ (σ ⬝ᵥ g) * A.slotPhase⁻¹ ^ hammingNorm g) * A.slotAmp σ (c + g) := by
   have hφ := A.slotPhase_ne_zero
   have hnorm : ∀ v : S → F2, hammingNorm v = ∑ i, (v i).val := fun v => by
     rw [hammingNorm, card_filter]
@@ -118,9 +105,9 @@ theorem slotAmpFr_eq (A : SlotCode S) (g σ c : S → F2) :
     rcases F2.eq_zero_or_eq_one (g i) with hg | hg <;>
       rcases F2.eq_zero_or_eq_one (c i) with hc | hc <;>
       simp [hg, hc, hφ, show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 from rfl]
-  rw [slotAmpFr, slotAmp, hprod, dotProduct_add, sg_add]
-  have hs := sg_mul_self (σ ⬝ᵥ g)
-  linear_combination (-sg (σ ⬝ᵥ c) * A.slotPhase⁻¹ ^ hammingNorm g *
+  rw [slotAmpFr, slotAmp, hprod, dotProduct_add, F2.sign_add]
+  have hs := F2.sign_mul_self (R := ℂ) (σ ⬝ᵥ g)
+  linear_combination (-F2.sign ℂ (σ ⬝ᵥ c) * A.slotPhase⁻¹ ^ hammingNorm g *
     A.slotPhase ^ hammingNorm (c + g)) * hs
 
 /-- **The frame-adapted measurement is the plain measurement with the frame removed**: measuring
@@ -133,15 +120,15 @@ theorem slotProjFr_eq_slotProj_pmat_conj {R : Type} [Fintype R] [DecidableEq R] 
   refine Matrix.ext fun u v => ?_
   rw [slotProj_apply, slotProjFr, Matrix.of_apply]
   refine congrArg (((2 : ℂ) ^ Fintype.card S)⁻¹ * ·) ?_
-  have hκ : (sg (σ ⬝ᵥ g) * A.slotPhase⁻¹ ^ hammingNorm g) *
-      star (sg (σ ⬝ᵥ g) * A.slotPhase⁻¹ ^ hammingNorm g) = 1 := by
+  have hκ : (F2.sign ℂ (σ ⬝ᵥ g) * A.slotPhase⁻¹ ^ hammingNorm g) *
+      star (F2.sign ℂ (σ ⬝ᵥ g) * A.slotPhase⁻¹ ^ hammingNorm g) = 1 := by
     have hz : A.slotPhase⁻¹ ^ hammingNorm g * star (A.slotPhase⁻¹ ^ hammingNorm g) = 1 := by
       have h := Complex.mul_conj' (A.slotPhase⁻¹ ^ hammingNorm g)
       rw [norm_pow, norm_inv, norm_slotPhase, inv_one, one_pow] at h
       exact h.trans (by norm_num)
-    have hs := sg_mul_self (σ ⬝ᵥ g)
-    rw [star_mul', star_sg]
-    linear_combination (sg (σ ⬝ᵥ g) * sg (σ ⬝ᵥ g)) * hz + hs
+    have hs := F2.sign_mul_self (R := ℂ) (σ ⬝ᵥ g)
+    rw [star_mul', F2.star_sign]
+    linear_combination (F2.sign ℂ (σ ⬝ᵥ g) * F2.sign ℂ (σ ⬝ᵥ g)) * hz + hs
   rw [← Equiv.sum_comp (Equiv.addRight g)]
   refine sum_congr rfl fun c _ => ?_
   rw [← Equiv.sum_comp (Equiv.addRight g)]
@@ -153,7 +140,7 @@ theorem slotProjFr_eq_slotProj_pmat_conj {R : Type} [Fintype R] [DecidableEq R] 
       Sum.elim w d + Sum.elim (0 : R → F2) g = Sum.elim w (d + g) := fun w d => by
     funext x
     rcases x with r | s <;> simp
-  rw [pmat_conj_entry, zero_dotProduct, zero_dotProduct, sg_zero, one_mul, mul_one, hel, hel,
+  rw [pmat_conj_entry, zero_dotProduct, zero_dotProduct, F2.sign_zero, one_mul, mul_one, hel, hel,
     slotAmpFr_eq, slotAmpFr_eq, hcg, hcg, star_mul']
   linear_combination (A.slotAmp σ c * ρ (Sum.elim u (c + g)) (Sum.elim v (c' + g)) *
     star (A.slotAmp σ c')) * hκ
@@ -163,7 +150,7 @@ theorem slotProjFr_zero {R : Type} (A : SlotCode S) (σ : S → F2)
     (ρ : Matrix (R ⊕ S → F2) (R ⊕ S → F2) ℂ) :
     A.slotProjFr 0 σ ρ = A.slotProj σ ρ := by
   have hamp : ∀ c, A.slotAmpFr 0 σ c = A.slotAmp σ c := fun c => by
-    rw [slotAmpFr_eq, dotProduct_zero, sg_zero, hammingNorm_zero, pow_zero, mul_one, one_mul,
+    rw [slotAmpFr_eq, dotProduct_zero, F2.sign_zero, hammingNorm_zero, pow_zero, mul_one, one_mul,
       add_zero]
   refine Matrix.ext fun u v => ?_
   simp only [slotProjFr, slotProj_apply, Matrix.of_apply, hamp]
@@ -222,7 +209,7 @@ theorem sum_trace_slotProjFr {R : Type} [Fintype R] [DecidableEq R] (A : SlotCod
     ∑ σ, (A.slotProjFr g σ ρ).trace = ρ.trace := by
   simp only [slotProjFr_eq_slotProj_pmat_conj]
   rw [← trace_sum]
-  simp only [trace, diag_apply, sum_slotProj_apply, pmat_conj_entry, zero_dotProduct, sg_zero,
+  simp only [trace, diag_apply, sum_slotProj_apply, pmat_conj_entry, zero_dotProduct, F2.sign_zero,
     one_mul, mul_one]
   rw [← Equiv.sum_comp (Equiv.addRight (Sum.elim (0 : R → F2) g)) fun x => ρ x x,
     ← Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow R S F2).symm _ _ fun _ => rfl,
@@ -288,7 +275,8 @@ theorem sum_slotProjFr_frame_magicPair (C : CSSCode Q) (q : cssLogPiv C) (A : Sl
     rw [SlotCode.slotProjFr_eq_slotProj_pmat_conj,
       show Pauli.toMatrix (GenPauli.ofSymp (f + e) : Pauli ((Q ⊕ Q) ⊕ S)) =
         pmat (Symp.x (f + e)) (Symp.z (f + e)) from rfl,
-      pmat_conj_pmat_conj, hx, hz, ← pmat_conj_pmat_conj, SlotCode.slotProj_pmat_conj_zero]
+      CSSTower.pmat_conj_pmat_conj, hx, hz, ← CSSTower.pmat_conj_pmat_conj,
+        SlotCode.slotProj_pmat_conj_zero]
   rw [sum_congr rfl fun σ _ => hsplit σ]
   refine (Finset.sum_equiv (Equiv.addRight zS) (t := univ.filter fun σ => A.dec σ = j)
     (g := fun σ => A.slotProj σ (pmat (Sum.elim eR eS) (Sum.elim fR fS) *

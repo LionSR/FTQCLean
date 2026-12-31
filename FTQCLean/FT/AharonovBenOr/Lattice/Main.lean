@@ -29,7 +29,7 @@ open Target Program Entrance ComputationCode
 variable {Q T : Ports} {W : SetUp Q} {d n M : ℕ}
 
 /-- Every circuit that fits in the cell of a gate can be routed in it. -/
-theorem cell_routing (hW : W.Valid) (hM : spread W ≤ M) (hn : 0 < n) (μ : Fin (d + 1)) :
+theorem cell_routing (hW : W.Valid) (hM : reach W ≤ M) (hn : 0 < n) (μ : Fin (d + 1)) :
     CellRouting W d n M μ := by
   let : Nonempty Q := ⟨W.blank⟩
   let : Nonempty W.arity := hW.fan_in.to_nonempty
@@ -81,11 +81,11 @@ theorem Simulates.statDist_correlatedNoise {X A B A' B' : Ports} {J I : Type} [D
     statDist ν.out (expected u x f) ≤ (2 * c + 1) * ε :=
   (h.robust x O f).1.statDist_correlatedNoise (expected_dist u x f) ν h₀ h₁ hr
 
-/-- The gates of the lattice have at most `spread V` output sites. -/
+/-- The gates of the lattice have at most `reach V` output sites. -/
 theorem output_card_le_spread (V : SetUp T) (d : ℕ) (g : (latticeAlphabet V d).Symbol) :
-    Fintype.card ((latticeAlphabet V d).output g) ≤ spread V := by
-  have h₁ : Fintype.card one ≤ spread V := one_le_two.trans (le_max_right _ _)
-  have h₀ : Fintype.card start ≤ spread V := Nat.zero_le _
+    Fintype.card ((latticeAlphabet V d).output g) ≤ reach V := by
+  have h₁ : Fintype.card one ≤ reach V := one_le_two.trans (le_max_right _ _)
+  have h₀ : Fintype.card start ≤ reach V := Nat.zero_le _
   rcases g with ⟨(_ | _ | _ | _ | _) | _, _⟩
   · exact h₁
   · exact le_max_left _ _
@@ -96,7 +96,7 @@ theorem output_card_le_spread (V : SetUp T) (d : ℕ) (g : (latticeAlphabet V d)
 
 /-- The simulations of Theorem 15 tolerate independent noise on the sites: after every gate, SWAP
 and wait an arbitrary channel acts on every output site, and all these channels are at diamond
-distance at most `δ` from the identity, with `spread V * δ < η`. The distance for the usual channels
+distance at most `δ` from the identity, with `reach V * δ < η`. The distance for the usual channels
 is in `FTQCLean/Quantum/Channel/NearIdentity.lean`. -/
 theorem Simulates.statDist_onWires {X A B A' B' : Ports} {J I : Type} [DecidableEq I]
     {K : Alphabet X} {u : Net K J A B} {R : Set (Lattice d)} {p : A → Lattice d}
@@ -106,7 +106,7 @@ theorem Simulates.statDist_onWires {X A B A' B' : Ports} {J I : Type} [Decidable
     (h : Simulates u R p q z N p' q' load read η ε) (x : Wire A X) {O : Type} [Fintype O]
     [DecidableEq O] (f : Wire B X → O)
     {E : I → ∀ g : (latticeAlphabet V d).Symbol, (latticeAlphabet V d).output g → KrausFamily T T}
-    (hE : ∀ j g b, (E j g b).IsTP) {δ : ℝ} (h₀ : 0 ≤ δ) (hδ : spread V * δ < η)
+    (hE : ∀ j g b, (E j g b).IsTP) {δ : ℝ} (h₀ : 0 ≤ δ) (hδ : reach V * δ < η)
     (hd : ∀ j g b, IndependentNoise.diamondNorm ((E j g b).map - LinearMap.id) ≤ δ) :
     let out := z.net.noisy (PostGate.onWires E hE).after (density (load x)) (f ∘ read)
     IsProbDist out ∧ statDist out (expected u x f) ≤ ε :=
@@ -130,10 +130,9 @@ theorem theorem15 (V : SetUp T) (hV : V.Valid) (d : ℕ) :
         (q' : B' → Lattice d) (load : Wire A X → Wire A' T) (read : Wire B' T → Wire B X),
         Simulates u R p q z N p' q' load read η (ε / 2) ∧ (∃ r, O.Reads r read) ∧
         0 < N ∧ (N : ℝ) ≤ σ.cost u.events.length ε ∧ C.Holds u z.net u.space ε := by
-  let _ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
   have hW := PolynomialBase.primeSetUp_valid (p := 17) (by norm_num)
   obtain ⟨S, c, hc⟩ :=
-    PolynomialBase.Thirteen.exists_library (spread (PolynomialBase.primeSetUp 17))
+    PolynomialBase.Thirteen.exists_library (reach (PolynomialBase.primeSetUp 17))
   exact threshold_of_code hW PolynomialBase.letters_finite hV
     (fun _ hM _ hn μ => cell_routing hW hM hn μ) (fun _ hM _ hn μ => cell_routing hV hM hn μ) hc
 

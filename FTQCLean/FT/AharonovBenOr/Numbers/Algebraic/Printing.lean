@@ -227,7 +227,7 @@ theorem clock_mono {w' d' : ℕ} (hw : w ≤ w') (hd : d ≤ d') (k : ℕ) :
   Nat.mul_le_mul hw (Nat.pow_le_pow_right (by omega) hd)
 
 theorem clock_fast (w d : ℕ) : Fast unary unary (clock w d) :=
-  Fast₂.mul.comp (Fast.const w) (Fast.succ.power_unary d)
+  Fast₂.mul.comp (Fast.const w) (Fast.succ.power_const d)
 
 theorem overhead (h : n ≤ m * (t + 1 + 1) ^ d) :
     w * (n + 1) ≤ clock (w * (m * 2 ^ d + 1)) d t := by

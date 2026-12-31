@@ -27,6 +27,15 @@ abbrev Site (L : ℕ) := Fin L × Fin L
 /-- Horizontal and vertical edges in the order used by the hypergraph product. -/
 abbrev Edge (L : ℕ) := Site L ⊕ Site L
 
+/-- The `L × L` torus has `L²` sites. -/
+theorem card_site (L : ℕ) : Fintype.card (Site L) = L * L := by
+  simp [Site]
+
+/-- The `L × L` torus has `2 L²` edges. -/
+theorem card_edge (L : ℕ) : Fintype.card (Edge L) = 2 * L ^ 2 := by
+  simp only [Edge, Site, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  ring
+
 variable {L : ℕ}
 
 /-- Parity of the four incident edges at each vertex. -/

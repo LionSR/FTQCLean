@@ -171,13 +171,6 @@ code space), transversal `T` and its adjoint. -/
 noncomputable def physGates : Set (Matrix (Q15 → F2) (Q15 → F2) ℂ) :=
   {(8 : ℂ) • hadamardSwitch, Clifford.transversalT Q15, (Clifford.transversalT Q15)ᴴ}
 
-theorem hadamard_conjTranspose : (Qubit.hadamard)ᴴ = Qubit.hadamard := by
-  ext a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Qubit.hadamard, Matrix.conjTranspose_apply, show (0 : F2).val = 0 from rfl,
-      show (1 : F2).val = 1 from rfl]
-
 /-- Every letter of Clifford + T is implemented on the code by an operation of `physGates`, up
 to a global phase. -/
 theorem exists_physGate (g : SU[F2]) (hg : g ∈ cliffordTGateSet) :
@@ -198,16 +191,16 @@ theorem exists_physGate (g : SU[F2]) (hg : g ∈ cliffordTGateSet) :
   · refine ⟨_, Or.inl rfl, -(8 * α * Complex.I), ?_, ?_⟩
     · rw [norm_neg, norm_mul, norm_mul, hα, Complex.norm_I]
       norm_num
-    · rw [h8, coe_inv_specialUnitary]
+    · rw [h8, Matrix.specialUnitaryGroup.coe_inv]
       change _ = _ • (encoder * star ((-Complex.I) • Qubit.hadamard))
-      rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, hadamard_conjTranspose,
+      rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, Qubit.hadamard_conjTranspose,
         Matrix.mul_smul, smul_smul, star_neg, Complex.star_def,
         Complex.conj_I, neg_neg, neg_mul, mul_assoc, Complex.I_mul_I, mul_neg, mul_one, neg_neg]
   · refine ⟨_, Or.inr (Or.inr rfl), 1, norm_one, ?_⟩
     rw [one_smul, conjTranspose_transversalT_mul_encoder]
     rfl
   · refine ⟨_, Or.inr (Or.inl rfl), 1, norm_one, ?_⟩
-    rw [one_smul, transversalT_mul_encoder, coe_inv_specialUnitary]
+    rw [one_smul, transversalT_mul_encoder, Matrix.specialUnitaryGroup.coe_inv]
     change _ = encoder * star (Qubit.rot (Real.pi / 8))
     rw [Matrix.star_eq_conjTranspose, rot_conjTranspose]
 
@@ -267,12 +260,6 @@ theorem encoded_universal :
 
 /-! ### All branches of the switched Hadamard -/
 
-theorem hadamard_conjTranspose_mul : (Qubit.hadamard)ᴴ * Qubit.hadamard = 1 := by
-  have h := (Matrix.mem_specialUnitaryGroup_iff.1 su2H_mem_specialUnitaryGroup).1
-  have hc : star (-Complex.I) * -Complex.I = 1 := by simp
-  rwa [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, su2H, conjTranspose_smul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc, one_smul] at h
-
 /-- The switched Hadamard in the branch with the outcomes `s` of the three `X`-gauges and `s'` of
 the three `Z`-gauges, each outcome `-1` followed by its gauge correction. -/
 noncomputable def hadamardBranch (s s' : List Bool) : Matrix (Q15 → F2) (Q15 → F2) ℂ :=
@@ -305,7 +292,8 @@ theorem sum_hadamardBranch_kraus :
     rw [hadamardBranch_mul_encoder List.length_ofFn List.length_ofFn, hH, Matrix.mul_smul,
       conjTranspose_smul, conjTranspose_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       Matrix.mul_assoc, ← Matrix.mul_assoc encoderᴴ, ← decoder, decoder_mul_encoder,
-      Matrix.one_mul, hadamard_conjTranspose_mul, Complex.star_def, Complex.conj_mul', hα]
+      Matrix.one_mul, Clifford.qubit_hadamard_conjTranspose_mul_self, Complex.star_def,
+        Complex.conj_mul', hα]
     norm_num
   rw [Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun s' _ => hterm s s']
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_pi, Fintype.card_bool,

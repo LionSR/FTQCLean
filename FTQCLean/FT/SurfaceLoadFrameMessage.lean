@@ -192,7 +192,7 @@ theorem formula (y : PatchWord m) : parity j y = ∑ i, y (.inl (i,j)) := by
 
 theorem clean (y : PatchWord m) (h : (square m).goal false y ≠ 0) : parity j y = 0 := by
   obtain ⟨hy,r⟩ := Read.goal_zero y h
-  have t : HZ m m *ᵥ y = 0 := (mem_dual_iff_hgpHZ y).mp hy
+  have t : HZ m m *ᵥ y = 0 := (mem_surfaceCode_C_Z_dual_iff y).mp hy
   let D := univ.filter (fun c : RZ m m => j.val ≤ c.2.val)
   have e (q : RQ m m) :
       zCol j q + zCol (Fin.last m) q = ∑ c ∈ D, HZ m m c q :=
@@ -440,8 +440,6 @@ noncomputable def select (i : Fin k) (z : F2) : ℝ :=
   | .inl j => sense (middle m (b i)) (u i) (z + a j)
   | .inr _ => 1 / 2
 
-theorem sum_two (f : F2 → ℝ) : ∑ i, f i = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem select_prob (i : Fin k) : IsProbDist (select b e a u i) := by
   unfold select
   cases h : e.symm i with
@@ -449,7 +447,7 @@ theorem select_prob (i : Fin k) : IsProbDist (select b e a u i) := by
     have t := normalized (middle m (b i)) (u i)
     exact ⟨fun _ => t.nonneg _,(Equiv.sum_comp (Equiv.addRight (a j)) _).trans t.sum_eq_one⟩
   | inr j =>
-    exact ⟨fun _ => by norm_num,by rw [sum_two];norm_num⟩
+    exact ⟨fun _ => by norm_num,by rw [F2.sum_eq];norm_num⟩
 
 noncomputable def guess (m : ℕ) : Receiver (fun _ : Fin k => m) where
   answer v y := ∏ i, select b e a v i (y i)

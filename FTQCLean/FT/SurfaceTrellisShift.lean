@@ -33,13 +33,13 @@ theorem invariant {v : Word Q} (k : known = true → v = 0) (h : ∀ i, r i = q 
     have e : r 0 + offset known (r 0) = q 0 + offset known (q 0) := by
       cases known with
       | true => simp [h, k rfl]
-      | false => simp [offset, twice]
+      | false => simp [offset, F2.vec_add_self]
     simp only [run_zero, boot, openCost, e, and_self]
   | succ i ih =>
     have e : corrected (run A known r i.castSucc) (r i.succ) =
         corrected (run A known q i.castSucc) (q i.succ) := by
       rw [corrected, corrected, (fits A known r i.castSucc).1, (fits A known q i.castSucc).1,
-        ih.1, h, h, add_add_add_comm (q i.succ), twice, add_zero]
+        ih.1, h, h, add_add_add_comm (q i.succ), F2.vec_add_self, add_zero]
     simp only [run_succ, step, emit, localCost, e, ih.2, and_self]
 
 theorem gauge_shift {v : Word Q} (k : known = true → v = 0) (h : ∀ i, r i = q i + v) :
@@ -59,7 +59,7 @@ theorem gauge_shift {v : Word Q} (k : known = true → v = 0) (h : ∀ i, r i = 
       Prod.mk.injEq, and_true]
     change A.H *ᵥ (run A false r i).frame + v = A.H *ᵥ (run A false q i).frame
     apply add_right_cancel (b := (run A false q i).carry)
-    rw [add_right_comm, a, b, add_assoc, twice, add_zero]
+    rw [add_right_comm, a, b, add_assoc, F2.vec_add_self, add_zero]
 
 theorem causal (i : Fin (T + 1)) (h : ∀ j ≤ i, r j = q j) :
     run A known r i = run A known q i := by

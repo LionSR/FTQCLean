@@ -188,10 +188,8 @@ theorem Site.card {n : ℕ} [Fintype I] :
 
 abbrev Gates (I : Type) (p n : ℕ) := List (FeedbackGate (Site I n) p)
 
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
-
 /-- Basis embedding for clean allocated workspace. -/
-def clean {n : ℕ} (data raw : Word I p) : Site I n → ZMod p
+def clean {n : ℕ} (data raw : DitWord I p) : Site I n → ZMod p
   | .data i => data i
   | .raw i => raw i
   | .product _ | .factor | .coefficient => 0
@@ -201,7 +199,7 @@ open FeedbackGate
 
 variable {n : ℕ}
 
-private def comparisonFactor (key raw : Word I p) (ij : I × ZMod p) : ZMod p :=
+private def comparisonFactor (key raw : DitWord I p) (ij : I × ZMod p) : ZMod p :=
   if ij.2 = key ij.1 then 1 else raw ij.1 - ij.2
 
 private def factorPreparation (ij : I × ZMod p) : Gates I p n :=
@@ -217,7 +215,7 @@ private theorem product_sites_ne (j : Fin n) :
 
 /-- Multiply the jth prefix into a fresh site. When the factor is one,
 a SUM into the new prefix site suffices. -/
-private def prefixStep (key : Word I p) (ij : I × ZMod p) (j : Fin n) : Gates I p n :=
+private def prefixStep (key : DitWord I p) (ij : I × ZMod p) (j : Fin n) : Gates I p n :=
   let distinct : (Site.product j.castSucc : Site I n) ≠ Site.product j.succ := product_sites_ne j
   if ij.2 = key ij.1 then
     [.sum (.product j.castSucc) (.product j.succ) distinct]
@@ -231,7 +229,7 @@ private theorem factorPreparation_apply (ij : I × ZMod p) (x : Site I n → ZMo
       Function.update x .factor (x .factor + x (.raw ij.1) - ij.2) := by
   simp [factorPreparation, target, offset, sub_eq_add_neg]
 
-private theorem prefixStep_apply (key raw : Word I p) (ij : I × ZMod p)
+private theorem prefixStep_apply (key raw : DitWord I p) (ij : I × ZMod p)
     (j : Fin n) (x : Site I n → ZMod p)
     (hraw : x (.raw ij.1) = raw ij.1) (hf : x .factor = 0) (hj : x (.product j.succ) = 0) :
     schedulePerm (prefixStep key ij j) x =
@@ -257,27 +255,27 @@ private theorem prefixStep_apply (key raw : Word I p) (ij : I × ZMod p)
 
 /-- First j stages of the comparison product. The product at address zero
 starts at one. All later products initially occupy zero qudits. -/
-private def prefixSchedule (coords : Fin n → I × ZMod p) (key : Word I p) :
+private def prefixSchedule (coords : Fin n → I × ZMod p) (key : DitWord I p) :
     (j : ℕ) → j ≤ n → Gates I p n
   | 0, _ => [.shift (.product 0) 1]
   | j + 1, hj => prefixSchedule coords key j (by omega) ++
       prefixStep key (coords ⟨j, hj⟩) ⟨j, hj⟩
 
-private def prefixValue (coords : Fin n → I × ZMod p) (key raw : Word I p) :
+private def prefixValue (coords : Fin n → I × ZMod p) (key raw : DitWord I p) :
     (j : ℕ) → j ≤ n → ZMod p
   | 0, _ => 1
   | j + 1, hj => prefixValue coords key raw j (by omega) *
       comparisonFactor key raw (coords ⟨j, hj⟩)
 
 /-- Expected state after the first j comparison factors. -/
-private def prefixState (coords : Fin n → I × ZMod p) (key data raw : Word I p)
+private def prefixState (coords : Fin n → I × ZMod p) (key data raw : DitWord I p)
     (j : ℕ) (hj : j ≤ n) : Site I n → ZMod p
   | .data i => data i
   | .raw i => raw i
   | .product k => if hk : k.val ≤ j then prefixValue coords key raw k (hk.trans hj) else 0
   | .factor | .coefficient => 0
 
-private theorem prefixSchedule_apply (coords : Fin n → I × ZMod p) (key data raw : Word I p)
+private theorem prefixSchedule_apply (coords : Fin n → I × ZMod p) (key data raw : DitWord I p)
     (j : ℕ) (hj : j ≤ n) :
     schedulePerm (prefixSchedule coords key j hj) (clean data raw) =
       prefixState coords key data raw j hj := by
@@ -315,7 +313,7 @@ private theorem prefixSchedule_apply (coords : Fin n → I × ZMod p) (key data 
 
 omit [DecidableEq I] in
 private theorem prefixValue_eq_product (coords : Fin n → I × ZMod p)
-    (key raw : Word I p) (j : ℕ) (hj : j ≤ n) :
+    (key raw : DitWord I p) (j : ℕ) (hj : j ≤ n) :
     prefixValue coords key raw j hj =
       ∏ t : Fin j, comparisonFactor key raw (coords (t.castLE hj)) := by
   induction j with
@@ -325,7 +323,7 @@ private theorem prefixValue_eq_product (coords : Fin n → I × ZMod p)
     rfl
 
 
-private def addData (x : Site I n → ZMod p) (δ : Word I p) : Site I n → ZMod p
+private def addData (x : Site I n → ZMod p) (δ : DitWord I p) : Site I n → ZMod p
   | .data i => x (.data i) + δ i
   | .raw i => x (.raw i)
   | .product j => x (.product j)
@@ -338,7 +336,7 @@ private theorem addData_zero (x : Site I n → ZMod p) : addData x 0 = x := by
   cases s <;> simp [addData]
 
 omit [DecidableEq I] in
-private theorem addData_add (x : Site I n → ZMod p) (δ ε : Word I p) :
+private theorem addData_add (x : Site I n → ZMod p) (δ ε : DitWord I p) :
     addData (addData x δ) ε = addData x (δ + ε) := by
   funext s
   cases s <;> simp [addData, add_assoc]
@@ -365,7 +363,7 @@ private theorem updateCoordinate_apply (x : Site I n → ZMod p) (i : I) (a : ZM
     · have hh : Site.data k ≠ (Site.data i : Site I n) := fun h => hk (Site.data.inj h)
       simp [hc, hh, hk, addData]
 
-private theorem updates_apply (x : Site I n → ZMod p) (ys : List I) (a : Word I p)
+private theorem updates_apply (x : Site I n → ZMod p) (ys : List I) (a : DitWord I p)
     (hc : x .coefficient = 0) :
     schedulePerm (ys.flatMap fun i => updateCoordinate i (a i)) x =
       addData x ((ys.map fun i => Pi.single i (x (.product (Fin.last n)) * a i)).sum) := by
@@ -385,11 +383,11 @@ private noncomputable def factorOrder : Fin (factorCount I p) ≃ I × ZMod p :=
   (Fintype.equivFin _).symm
 
 /-- Its value on the matching record, used to normalize the selector. -/
-noncomputable def selectorScale (key : Word I p) : ZMod p :=
+noncomputable def selectorScale (key : DitWord I p) : ZMod p :=
   ∏ ij : I × ZMod p, comparisonFactor key key ij
 
 omit [DecidableEq I] in
-private theorem selectorScale_ne_zero (key : Word I p) : selectorScale key ≠ 0 := by
+private theorem selectorScale_ne_zero (key : DitWord I p) : selectorScale key ≠ 0 := by
   apply Finset.prod_ne_zero_iff.mpr
   intro ij _
   unfold comparisonFactor
@@ -398,7 +396,7 @@ private theorem selectorScale_ne_zero (key : Word I p) : selectorScale key ≠ 0
   · exact sub_ne_zero.mpr (Ne.symm h)
 
 omit [DecidableEq I] in
-private theorem prefixValue_full (key raw : Word I p) :
+private theorem prefixValue_full (key raw : DitWord I p) :
     prefixValue factorOrder key raw (factorCount I p) (le_refl _) =
       if raw = key then selectorScale key else 0 := by
   rw [prefixValue_eq_product]
@@ -414,14 +412,15 @@ private theorem prefixValue_full (key raw : Word I p) :
     apply Finset.prod_eq_zero (Finset.mem_univ (i, raw i))
     simp [comparisonFactor, hi]
 
-private noncomputable def compareSchedule (key : Word I p) : Gates I p (factorCount I p) :=
+private noncomputable def compareSchedule (key : DitWord I p) : Gates I p (factorCount I p) :=
   prefixSchedule factorOrder key (factorCount I p) (le_refl _)
 
-private noncomputable def dataUpdates (key offsetWord : Word I p) : Gates I p (factorCount I p) :=
+private noncomputable def dataUpdates (key offsetWord : DitWord I p) : Gates I p (factorCount I p)
+    :=
   (Finset.univ : Finset I).toList.flatMap fun i =>
     updateCoordinate i (offsetWord i / selectorScale key)
 
-private theorem dataUpdates_apply (key offsetWord : Word I p)
+private theorem dataUpdates_apply (key offsetWord : DitWord I p)
     (x : Site I (factorCount I p) → ZMod p) (hc : x .coefficient = 0) :
     schedulePerm (dataUpdates key offsetWord) x =
       addData x (fun i => x (.product (Fin.last (factorCount I p))) *
@@ -437,17 +436,17 @@ private theorem dataUpdates_apply (key offsetWord : Word I p)
 
 /-- The explicitly addressed one-dit wait after the comparison can be
 replaced by a local shift. Zero gives the ideal schedule. -/
-noncomputable def rowWithSelectorShift (key offsetWord : Word I p) (a : ZMod p) :
+noncomputable def rowWithSelectorShift (key offsetWord : DitWord I p) (a : ZMod p) :
     Gates I p (factorCount I p) :=
   let compute := compareSchedule key
   compute ++ [.shift (.product (Fin.last (factorCount I p))) a] ++
     dataUpdates key offsetWord ++ undoSchedule compute
 
 /-- Select one raw record and add its prescribed offset, then uncompute. -/
-noncomputable def rowSchedule (key offsetWord : Word I p) : Gates I p (factorCount I p) :=
+noncomputable def rowSchedule (key offsetWord : DitWord I p) : Gates I p (factorCount I p) :=
   rowWithSelectorShift key offsetWord 0
 
-private theorem compareSchedule_result (key data raw : Word I p) :
+private theorem compareSchedule_result (key data raw : DitWord I p) :
     schedulePerm (compareSchedule key) (clean data raw)
       (.product (Fin.last (factorCount I p))) =
       if raw = key then selectorScale key else 0 := by
@@ -461,7 +460,7 @@ private theorem rowShift_zero_apply (x : Site I n → ZMod p) (t : Site I n) :
 
 /-- One row is coherent, changes data only on a matching record, and
 restores every work qudit. No assumption is made about the input data. -/
-theorem rowSchedule_apply (key offsetWord data raw : Word I p) :
+theorem rowSchedule_apply (key offsetWord data raw : DitWord I p) :
     schedulePerm (rowSchedule key offsetWord) (clean data raw) =
       clean (data + if raw = key then offsetWord else 0) raw := by
   rw [rowSchedule, rowWithSelectorShift, schedulePerm_append, schedulePerm_undoSchedule,
@@ -487,7 +486,7 @@ private theorem adjoint_preserves {S : Type} (e : Equiv.Perm (S → ZMod p))
   simpa using (h (e.symm x)).symm
 
 omit [Fintype I] in
-private theorem prefixStep_preserves_data (key : Word I p) (ij : I × ZMod p) (j : Fin n)
+private theorem prefixStep_preserves_data (key : DitWord I p) (ij : I × ZMod p) (j : Fin n)
     (i : I) (x : Site I n → ZMod p) :
     schedulePerm (prefixStep key ij j) x (.data i) = x (.data i) := by
   have hf : ∀ x : Site I n → ZMod p, schedulePerm (factorPreparation ij) x (.data i) =
@@ -498,7 +497,7 @@ private theorem prefixStep_preserves_data (key : Word I p) (ij : I × ZMod p) (j
   · simp [schedulePerm_append, schedulePerm_undoSchedule, adjoint_preserves _ _ hf, target, hf]
 
 omit [Fintype I] in
-private theorem prefixSchedule_preserves_data (coords : Fin n → I × ZMod p) (key : Word I p)
+private theorem prefixSchedule_preserves_data (coords : Fin n → I × ZMod p) (key : DitWord I p)
     (j : ℕ) (hj : j ≤ n) (i : I) (x : Site I n → ZMod p) :
     schedulePerm (prefixSchedule coords key j hj) x (.data i) = x (.data i) := by
   induction j with
@@ -509,7 +508,7 @@ private theorem prefixSchedule_preserves_data (coords : Fin n → I × ZMod p) (
 /-- Replacing the one-dit selector wait by this shift triggers the full
 row on a nonmatching raw word. Later uncomputation does not undo the data
 update. The statement intentionally makes no workspace claim after a fault. -/
-theorem rowSelectorFault_data (key offsetWord data raw : Word I p) (hne : raw ≠ key)
+theorem rowSelectorFault_data (key offsetWord data raw : DitWord I p) (hne : raw ≠ key)
     (i : I) :
     schedulePerm (rowWithSelectorShift key offsetWord (selectorScale key))
       (clean data raw) (.data i) = data i + offsetWord i := by
@@ -535,14 +534,14 @@ theorem rowSelectorFault_data (key offsetWord data raw : Word I p) (hne : raw �
 
 /-- Serialize the finite offsets, with only one comparison workspace
 resident at any time. Rows are compile-time data. -/
-noncomputable def tableSchedule (offsetWord : Word I p → Word I p) :
+noncomputable def tableSchedule (offsetWord : DitWord I p → DitWord I p) :
     Gates I p (factorCount I p) :=
-  (Finset.univ : Finset (Word I p)).toList.flatMap fun key =>
+  (Finset.univ : Finset (DitWord I p)).toList.flatMap fun key =>
     rowSchedule key (offsetWord key)
 
 
 omit [Fintype I] [DecidableEq I] in
-private theorem prefix_initial_mem (coords : Fin n → I × ZMod p) (key : Word I p)
+private theorem prefix_initial_mem (coords : Fin n → I × ZMod p) (key : DitWord I p)
     (k : ℕ) (hk : k ≤ n) :
     (.shift (.product 0) 1 : FeedbackGate (Site I n) p) ∈ prefixSchedule coords key k hk := by
   induction k with
@@ -552,7 +551,7 @@ private theorem prefix_initial_mem (coords : Fin n → I × ZMod p) (key : Word 
     exact List.mem_append_left _ (ih (by omega))
 
 omit [Fintype I] [DecidableEq I] in
-private theorem prefix_step_mem (coords : Fin n → I × ZMod p) (key : Word I p)
+private theorem prefix_step_mem (coords : Fin n → I × ZMod p) (key : DitWord I p)
     (j : Fin n) (k : ℕ) (hk : k ≤ n) (hj : j.val < k)
     {g : FeedbackGate (Site I n) p} (hg : g ∈ prefixStep key (coords j) j) :
     g ∈ prefixSchedule coords key k hk := by
@@ -566,14 +565,14 @@ private theorem prefix_step_mem (coords : Fin n → I × ZMod p) (key : Word I p
     · exact List.mem_append_left _ (ih (by omega) (by omega))
 
 omit [DecidableEq I] in
-private theorem row_contains_comparison (key offsetWord : Word I p) {g : FeedbackGate
+private theorem row_contains_comparison (key offsetWord : DitWord I p) {g : FeedbackGate
     (Site I (factorCount I p)) p} (hg : g ∈ compareSchedule key) :
     g ∈ rowSchedule key offsetWord := by
   simp only [rowSchedule, rowWithSelectorShift]
   simp [hg]
 
 omit [DecidableEq I] in
-private theorem row_contains_update (key offsetWord : Word I p) {g : FeedbackGate
+private theorem row_contains_update (key offsetWord : DitWord I p) {g : FeedbackGate
     (Site I (factorCount I p)) p} (i : I)
     (hg : g ∈ updateCoordinate i (offsetWord i / selectorScale key)) :
     g ∈ rowSchedule key offsetWord := by
@@ -585,10 +584,10 @@ private theorem row_contains_update (key offsetWord : Word I p) {g : FeedbackGat
 /-- Every allocated compiler dit has an actual addressed occurrence.
 This uses the literal, unoptimized list, including zero shifts and
 the updates whose table offsets are zero. -/
-theorem tableSchedule_touches [Nonempty I] (offsetWord : Word I p → Word I p)
+theorem tableSchedule_touches [Nonempty I] (offsetWord : DitWord I p → DitWord I p)
     (s : Site I (factorCount I p)) : ∃ g ∈ tableSchedule offsetWord, s ∈ g.ports := by
   classical
-  let key : Word I p := 0
+  let key : DitWord I p := 0
   suffices ∃ g ∈ rowSchedule key (offsetWord key), s ∈ g.ports by
     obtain ⟨g, hg, hs⟩ := this
     exact ⟨g, List.mem_flatMap.mpr ⟨key, by simp, hg⟩, hs⟩
@@ -647,8 +646,8 @@ theorem tableSchedule_touches [Nonempty I] (offsetWord : Word I p → Word I p)
       (prefix_step_mem factorOrder key j _ (le_refl _) j.isLt hg), by
       simp [g, FeedbackGate.ports]⟩
 
-private theorem rowSchedules_apply (offsetWord : Word I p → Word I p)
-    (keys : List (Word I p)) (data raw : Word I p) :
+private theorem rowSchedules_apply (offsetWord : DitWord I p → DitWord I p)
+    (keys : List (DitWord I p)) (data raw : DitWord I p) :
     schedulePerm (keys.flatMap fun key => rowSchedule key (offsetWord key)) (clean data raw) =
       clean (data + (keys.map fun key => if raw = key then offsetWord key else 0).sum) raw := by
   classical
@@ -658,7 +657,7 @@ private theorem rowSchedules_apply (offsetWord : Word I p → Word I p)
     rw [List.flatMap_cons, schedulePerm_append, rowSchedule_apply, ih, List.map_cons,
       List.sum_cons, add_assoc]
 
-theorem tableSchedule_apply (offsetWord : Word I p → Word I p) (data raw : Word I p) :
+theorem tableSchedule_apply (offsetWord : DitWord I p → DitWord I p) (data raw : DitWord I p) :
     schedulePerm (tableSchedule offsetWord) (clean data raw) =
       clean (data + offsetWord raw) raw := by
   classical
@@ -680,7 +679,7 @@ choices on records outside the guaranteed radius. -/
 noncomputable def correctionSchedule (C : LinearCode (ZMod p) I) : Gates I p (factorCount I p) :=
   tableSchedule fun raw => -correctionLeader C raw
 
-abbrev FeedbackBasis (R I : Type) (p : ℕ) := (R × Word I p) × Word I p
+abbrev FeedbackBasis (R I : Type) (p : ℕ) := (R × DitWord I p) × DitWord I p
 
 private def withWorkspace {R : Type} (z : FeedbackBasis R I p) :
     R × (Site I (factorCount I p) → ZMod p) :=
@@ -691,7 +690,7 @@ def allocateWorkspace {R : Type} [DecidableEq R] :
     Matrix (R × (Site I (factorCount I p) → ZMod p)) (FeedbackBasis R I p) ℂ :=
   Matrix.of fun x y => if x = withWorkspace y then 1 else 0
 
-theorem correctionSchedule_apply (C : LinearCode (ZMod p) I) (data raw : Word I p) :
+theorem correctionSchedule_apply (C : LinearCode (ZMod p) I) (data raw : DitWord I p) :
     schedulePerm (correctionSchedule C) (clean data raw) =
       clean (data - correctionLeader C raw) raw := by
   rw [correctionSchedule, tableSchedule_apply, sub_eq_add_neg]
@@ -814,4 +813,8 @@ theorem scheduledFeedbackChannel_eq {R : Type} [Fintype R] [DecidableEq R]
   exact KrausFamily.map_traceRight_map_attach hw _
 
 end FeedbackCircuit
+/-- The sites of the feedback compiler for one extra ancilla beside the data sites. -/
+abbrev CompilerSite (I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
+  FeedbackCircuit.Site (Option I) (FeedbackCircuit.factorCount (Option I) p)
+
 end FTQCLean.AharonovBenOr

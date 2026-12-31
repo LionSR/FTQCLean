@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.BoundMagicQudit.Example
 import FTQCLean.Quantum.BoundMagicQudit.Pure
 import FTQCLean.Quantum.BoundMagicQudit.Reach
+import FTQCLean.Clifford.Matrix.Gates
 
 /-!
 # A Wigner-negative state from which no pure magic state can be distilled exactly
@@ -87,10 +88,6 @@ theorem plus01_k (x : ZMod d) :
     plus01 (k x) = if x = 0 ∨ x = 1 then (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) else 0 := by
   simp [plus01]
 
-theorem sq_plus01 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem unit_plus01 (h1 : (1 : ZMod d) ≠ 0) :
     star plus01 ⬝ᵥ (plus01 : (Unit → ZMod d) → ℂ) = 1 := by
   have e : ∀ x : ZMod d, star (plus01 (k x)) * plus01 (k x) =
@@ -98,9 +95,9 @@ theorem unit_plus01 (h1 : (1 : ZMod d) ≠ 0) :
     intro x
     rw [plus01_k]
     by_cases h0 : x = 0
-    · subst h0; simp [Ne.symm h1, Complex.conj_ofReal, sq_plus01]
+    · subst h0; simp [Ne.symm h1, Complex.conj_ofReal, Clifford.inv_sqrt_two_mul_self]
     by_cases h1' : x = 1
-    · subst h1'; simp [h1, Complex.conj_ofReal, sq_plus01]
+    · subst h1'; simp [h1, Complex.conj_ofReal, Clifford.inv_sqrt_two_mul_self]
     · simp [h0, h1']
   rw [dotProduct, sum_k]
   simp only [Pi.star_apply, e, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ,
@@ -162,12 +159,6 @@ theorem plus01_not_eigen (h2 : (2 : ZMod d) ≠ 0) (u : Lab d Unit) (hu : u ≠ 
     simp only [hm, or_true, ite_true, ite_false, mul_zero] at this
     exact mul_ne_zero (chi_ne_zero _) hr this
 
-omit [NeZero d] in
-theorem natCast_ne_zero_of_lt {m : ℕ} (hm : 0 < m) (hmd : m < d) : ((m : ℕ) : ZMod d) ≠ 0 := by
-  rw [Ne, ZMod.natCast_eq_zero_iff]
-  intro h
-  exact absurd (Nat.le_of_dvd hm h) (by omega)
-
 /-- **A counterexample to the converse of Veitch–Ferrie–Gross–Emerson, for exact distillation**
 (arXiv:2611.41046, Section 4 and Lemma 2): for every odd `d ≥ 5` there is a single-qudit state
 `σ` whose discrete Wigner function is negative, `W_σ(0) = -1/(4d)`, such that no stabilizer
@@ -182,7 +173,7 @@ theorem wigner_negative_not_distillable (hodd : Odd d) (h5 : 5 ≤ d) :
           ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
   obtain ⟨σ, hσB, hσ, hW⟩ := exists_wigner_neg_mem_boundSet hodd h5
   have h1 : (1 : ZMod d) ≠ 0 := by
-    simpa using natCast_ne_zero_of_lt (d := d) (m := 1) one_pos (by omega)
+    simpa using ZMod.natCast_ne_zero_of_lt (N := d) (n := 1) one_pos (by omega)
   refine ⟨σ, hσ, hW, fun κ _ _ _ X hX ψ hψ hmagic c hc => ?_⟩
   exact hX.ne_smul_proj hσB h1 hψ hmagic hc
 
@@ -194,9 +185,9 @@ theorem wigner_negative_not_distillable_plus01 (hodd : Odd d) (h5 : 5 ≤ d) :
       ∀ X : Op d Unit, Reach σ Unit X → ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj plus01 := by
   obtain ⟨σ, hσ, hW, h⟩ := wigner_negative_not_distillable hodd h5
   have h1 : (1 : ZMod d) ≠ 0 := by
-    simpa using natCast_ne_zero_of_lt (d := d) (m := 1) one_pos (by omega)
+    simpa using ZMod.natCast_ne_zero_of_lt (N := d) (n := 1) one_pos (by omega)
   have h2 : (2 : ZMod d) ≠ 0 := by
-    simpa using natCast_ne_zero_of_lt (d := d) (m := 2) two_pos (by omega)
+    simpa using ZMod.natCast_ne_zero_of_lt (N := d) (n := 2) two_pos (by omega)
   exact ⟨σ, hσ, hW, fun X hX c hc =>
     h Unit X hX plus01 (unit_plus01 h1) (plus01_not_eigen h2) c hc⟩
 

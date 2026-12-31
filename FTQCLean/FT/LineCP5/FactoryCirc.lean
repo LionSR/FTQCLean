@@ -42,7 +42,7 @@ Section 13.4.
 -/
 
 open Finset Matrix
-open CSSTower (Op Fault kprod qrec bf)
+open CSSTower (Op Fault kprod qrec)
 open BS5Tower (UCirc cellBad)
 
 set_option synthInstance.maxSize 1024
@@ -67,12 +67,6 @@ theorem kprod_eq_skprod (β : L → Bool) (F : L → Fault) (P : List (L × Op Q
   congr 1
   funext M x
   rw [kraus_eq_skraus]
-
-/-- **The Kraus operator of a concatenation**: the second program after the first. -/
-theorem kprod_append (β : L → Bool) (F : L → Fault) (P P' : List (L × Op Q)) (m : L → Bool) :
-    kprod β F (P ++ P') m = kprod β F P' m * kprod β F P m := by
-  unfold kprod
-  rw [List.foldl_append, DistillCircuit.foldl_kmul]
 
 /-- Relabelling the locations of a program. -/
 theorem kprod_mapL {L' : Type} (lab : L → L') (β : L' → Bool) (F : L' → Fault)
@@ -101,7 +95,7 @@ theorem liftM_mulVec_prod {Q' : Type} [Fintype Q'] [DecidableEq Q'] {g : Q → Q
     (h : (Q' → F2) → ℂ) (hh : ∀ u σ, h (Function.extend g u σ) = h σ) (σ : Q' → F2) :
     (DistillTower.liftM g K *ᵥ fun τ => a (τ ∘ g) * h τ) σ = (K *ᵥ a) (σ ∘ g) * h σ := by
   rw [DistillTower.liftM_mulVec hg]
-  simp only [DistillTower.extend_comp hg, hh, mulVec, dotProduct, Finset.sum_mul, mul_assoc]
+  simp only [Function.extend_comp hg, hh, mulVec, dotProduct, Finset.sum_mul, mul_assoc]
 
 /-- The squared norm of a vector as a dot product. -/
 theorem sum_norm_sq_eq_re {ι : Type} [Fintype ι] (v : ι → ℂ) :
@@ -118,12 +112,6 @@ theorem sum_norm_kraus_mulVec (b : Bool) (op : Op Q) (f : Fault) (u : (Q → F2)
       Matrix.mulVec_mulVec]
   simp only [e, ← Complex.re_sum, ← dotProduct_sum, ← Matrix.sum_mulVec,
     CSSTower.sum_kraus_conjTranspose_mul, Matrix.one_mulVec, sum_norm_sq_eq_re]
-
-/-- The Kraus operator of a branch depends on the bases of the locations of the program only. -/
-theorem kprod_congr_bas {β β' : L → Bool} (F : L → Fault) {P : List (L × Op Q)}
-    (h : ∀ x ∈ P, β x.1 = β' x.1) (m : L → Bool) : kprod β F P m = kprod β' F P m := by
-  unfold kprod
-  exact CSSTower.foldl_congr_mem (fun x hx M => by rw [h x hx]) 1
 
 /-- Averaging out a fresh bit, for real weights. -/
 theorem sum_flip_real [Fintype L] [DecidableEq L] (l : L) (G : (L → Bool) → Bool → ℝ)
@@ -161,7 +149,7 @@ theorem sum_norm_kprod_mulVec [Fintype L] [DecidableEq L] (rk : L → ℕ)
     have hK : ∀ μ c, kprod (β (Function.update μ x.1 c)) 0 P (Function.update μ x.1 c) =
         kprod (β μ) 0 P μ := fun μ c => by
       rw [CSSTower.kprod_update _ _ hx]
-      exact kprod_congr_bas _ (fun y hy => hβ _ _ _ fun j hj => Function.update_of_ne
+      exact CSSTower.kprod_congr_bas _ (fun y hy => hβ _ _ _ fun j hj => Function.update_of_ne
         (by rintro rfl; have := hle y hy; omega) _ _) _
     have hG : ∀ μ c b, G (Function.update μ x.1 c) b = G μ b := fun μ c b => by
       simp only [G, hβx, hK]
@@ -188,13 +176,6 @@ theorem sum_norm_kprod_mulVec_of_complete [Fintype L] [DecidableEq L] (rk : L �
     exact Finset.eq_univ_iff_forall.mpr fun l => List.mem_toFinset.mpr (hc l)
   rw [hl] at h
   exact mul_left_cancel₀ (pow_ne_zero _ two_ne_zero) h
-
-omit [Fintype Q] [DecidableEq Q] in
-/-- A location moved along an injective map of qubits is a measurement exactly when the
-original one is. -/
-theorem isMeas_map {Q' : Type} (g : Q → Q') (hg : Function.Injective g)
-    (op : Op Q) : HTower.isMeas (op.map g hg) = HTower.isMeas op := by
-  cases op <;> rfl
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- **Records of fault-free branches** agree at two labels with the same outcome when both
@@ -467,7 +448,7 @@ theorem isDensity_rho0 (F : FCirc Out) :
     MTower.IsDensity (vecMulVec (F.inVec F.w0) (star (F.inVec F.w0))) := by
   refine ⟨posSemidef_vecMulVec_self_star _, ?_⟩
   have h1 : ∀ s : F.S, ∑ a, ‖F.w0 s a‖ ^ 2 = 1 := fun s => by
-    simp only [w0, magZ, bf, Bool.false_eq_true, ↓reduceIte, zero_mul, CSSTower.sg_zero,
+    simp only [w0, magZ, F2.ofBool, Bool.false_eq_true, ↓reduceIte, zero_mul, F2.sign_zero,
       one_mul]
     split_ifs
     · exact MagicRealize.sum_norm_magA_sq
@@ -888,7 +869,7 @@ theorem qrec_dprog_inl (m : F.DL → Bool) (l : F.L) :
   refine qrec_zero_eq F.nodup_dprog F.nodup _ _ rfl ((?_ : _ ↔ _).trans
     (exists_meas_map (lab := (Sum.inl : F.L → F.DL)) (Q' := F.DQ)
       (φ := fun op => op.map Sum.inl Sum.inl_injective) Sum.inl_injective
-      (isMeas_map _ _) F.prog l))
+      (HTower.isMeas_map _ _) F.prog l))
   rw [dprog_eq]
   simp only [List.mem_append, or_and_right, exists_or]
   refine or_iff_right ?_
@@ -916,7 +897,7 @@ theorem qrec_rprog_y (μ : F.RL → Bool) (y : F.Y) (l : YLoc) :
     rfl]
   exact exists_meas_map (lab := fun l => (.inl (y, l) : F.RL))
     (φ := fun op => op.map (F.yEmb y) (F.yEmb_injective y)) (fun l l' h => by simpa using h)
-    (isMeas_map _ _) yProg l
+    (HTower.isMeas_map _ _) yProg l
 
 /-- The record of the rounds at a round `|A⟩` is the record of that round. -/
 theorem qrec_rprog_a (μ : F.RL → Bool) (a : F.A) (l : ALoc) :
@@ -928,7 +909,7 @@ theorem qrec_rprog_a (μ : F.RL → Bool) (a : F.A) (l : ALoc) :
     rfl]
   exact exists_meas_map (lab := fun l => (.inr (a, l) : F.RL))
     (φ := fun op => op.map (F.aEmb a) (F.aEmb_injective a)) (fun l l' h => by simpa using h)
-    (isMeas_map _ _) aProg l
+    (HTower.isMeas_map _ _) aProg l
 
 /-- The frame bits of the old slots on a fault-free branch. -/
 theorem dfr_qrec (f : F.DY ⊕ F.DA → Bool) (m : F.DL → Bool) :
@@ -943,7 +924,7 @@ theorem kprod_dprog (f : F.DY ⊕ F.DA → Bool) (m : F.DL → Bool) :
       DistillTower.liftM Sum.inl (kprod (F.bas (F.rfr f fun r => m (.inr r))
         (qrec (fun _ => false) 0 F.prog fun l => m (.inl l))) 0 F.prog fun l => m (.inl l)) *
       kprod (F.rbas fun r => m (.inr r)) 0 F.rprog fun r => m (.inr r) := by
-  have e := kprod_append (F.dbas f (qrec (fun _ => false) 0 F.dprog m)) 0
+  have e := ARound.kprod_append (F.dbas f (qrec (fun _ => false) 0 F.dprog m)) 0
     (F.rprog.map fun x => (.inr x.1, x.2))
     (F.prog.map fun x => (.inl x.1, x.2.map Sum.inl Sum.inl_injective)) m
   rw [← dprog_eq] at e
@@ -1076,7 +1057,7 @@ theorem kprod_flatMap_mulVec : ∀ (bs : List F.S) (T : Finset F.S), bs.Nodup �
   | [], T, _, _ => by simp [kprod]
   | s :: bs, T, hn, hT => by
     rw [List.nodup_cons] at hn
-    rw [List.flatMap_cons, kprod_append, ← Matrix.mulVec_mulVec,
+    rw [List.flatMap_cons, ARound.kprod_append, ← Matrix.mulVec_mulVec,
       F.kprod_bprog_mulVec w μ T s (hT s List.mem_cons_self),
       kprod_flatMap_mulVec bs (insert s T) hn.2 fun t ht => by
         rw [mem_insert, not_or]

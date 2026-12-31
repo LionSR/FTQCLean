@@ -78,14 +78,6 @@ theorem flipIn_extendInl_add (f f' : Symp G.B F2) :
       U.frag.flipIn (extendInl f) 0 + U.frag.flipIn (extendInl f') 0 := by
   rw [extendInl_add, ← U.frag.flipIn_add, add_zero]
 
-private theorem f2_eq_of_add_eq_zero' {a b : F2} (h : a + b = 0) : a = b := by
-  revert a b
-  decide
-
-private theorem f2_eq_zero_of_eq_add_self {a : F2} (h : a = a + a) : a = 0 := by
-  revert a
-  decide
-
 /-- **One correction clause from the logical operators and the small errors**: let `o` be an
 additive output coordinate, `tr` a rule additive at `RU`, and `lg` a coordinate vanishing on the
 isotropic subspace `V`. If on every logical operator `m ∈ dual V` the flip lies in `RU` and the
@@ -111,7 +103,7 @@ theorem correct_of_checks {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
   have hlm : lg (e + f) = lg l := by
     have h := hlg _ hn
     rw [map_add] at h
-    exact f2_eq_of_add_eq_zero' h
+    exact CharTwo.add_eq_zero.1 h
   obtain ⟨hR, hm'⟩ := hdual _ hm
   calc o e + tr (U.frag.flipIn (extendInl e) 0)
       = (o (e + f) + tr (U.frag.flipIn (extendInl (e + f)) 0)) +
@@ -139,10 +131,10 @@ theorem IsDecoding.of_checks {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
       U.outX g + trX (U.frag.flipIn (extendInl g) 0) = 0)
     (hsZ : ∀ g : Symp G.B F2, Symp.weight g ≤ t →
       U.outZ g + trZ (U.frag.flipIn (extendInl g) 0) = 0)
-    (ancX : ∀ a : U.UAnc, Symp.x (U.frag.outFrame (zAt (.inr a)) 0) (.inr U.out) +
-      trX (U.frag.flipIn (zAt (.inr a)) 0) = 0)
-    (ancZ : ∀ a : U.UAnc, Symp.z (U.frag.outFrame (zAt (.inr a)) 0) (.inr U.out) +
-      trZ (U.frag.flipIn (zAt (.inr a)) 0) = 0) :
+    (ancX : ∀ a : U.UAnc, Symp.x (U.frag.outFrame (Symp.eZ (.inr a)) 0) (.inr U.out) +
+      trX (U.frag.flipIn (Symp.eZ (.inr a)) 0) = 0)
+    (ancZ : ∀ a : U.UAnc, Symp.z (U.frag.outFrame (Symp.eZ (.inr a)) 0) (.inr U.out) +
+      trZ (U.frag.flipIn (Symp.eZ (.inr a)) 0) = 0) :
     U.IsDecoding V t lx lz trX trZ RU where
   correctX _ _ hl hdec := correct_of_checks U.outX U.outX_add lx trX trX_add hiso hlx
     (fun m hm => ⟨hflip m hm, hX m hm⟩) hsX hl hdec
@@ -171,11 +163,11 @@ theorem forall_mem_of_le_span {W : Submodule F2 (Symp G.B F2)} {gens : Set (Symp
   have ho0 : o 0 = 0 := by
     have h := ho 0 0
     rw [add_zero] at h
-    exact f2_eq_zero_of_eq_add_self h
+    exact left_eq_add.1 h
   have htr0 : tr 0 = 0 := by
     have h := htr 0 hRU0 0
     rw [add_zero] at h
-    exact f2_eq_zero_of_eq_add_self h
+    exact left_eq_add.1 h
   have hzero : U.frag.flipIn (extendInl (0 : Symp G.B F2)) 0 ∈ RU ∧
       o 0 + tr (U.frag.flipIn (extendInl (0 : Symp G.B F2)) 0) = lg 0 := by
     rw [hf0, ho0, htr0, map_zero, add_zero]
@@ -210,14 +202,14 @@ variable {Out O : Type} (X : OutCirc Out O)
 /-- **The hypothesis at level `0` from single-qubit `Z` errors** (Gottesman `1310.2984v3`,
 Section 6, lines 441–502): the final error of a `Z`-type input error is the sum of those of its
 single-qubit components, so the hypothesis `h0` of `Gadgets.Unenc.isSound_levW` holds for a
-subspace `Sp` of Pauli errors once it holds for every input error `zAt q`. -/
+subspace `Sp` of Pauli errors once it holds for every input error `Symp.eZ q`. -/
 theorem comap_outFrame_mem_of_zAt {Sp : Submodule F2 (Symp O F2)}
-    (h : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (zAt q) 0) ∈ Sp) :
+    (h : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (Symp.eZ q) 0) ∈ Sp) :
     ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
       Symp.comap X.out (X.circ.frag.outFrame v 0) ∈ Sp := by
   intro v hv
   suffices hs : ∀ s : Finset X.circ.Q,
-      Symp.comap X.out (X.circ.frag.outFrame (∑ q ∈ s, zAt q) 0) ∈ Sp by
+      Symp.comap X.out (X.circ.frag.outFrame (∑ q ∈ s, Symp.eZ q) 0) ∈ Sp by
     rw [eq_sum_zAt hv]
     exact hs _
   intro s

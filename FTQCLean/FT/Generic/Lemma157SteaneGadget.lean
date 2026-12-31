@@ -93,7 +93,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- The \*-decoder of a block of the Steane kit is that of the data qubits, the workspace
 unchanged. -/
-theorem steaneCode_D (l : F2) (s : κS → F2) (w : WS) (σ : MQ → F2) :
+theorem steaneCode_D (l : F2) (s : κS → F2) (w : MemTower.QSpec.WSM) (σ : MQ → F2) :
     steaneCode.D (l, (s, w)) σ = sCodeF.D (l, s) (eqW σ).1 * if w = (eqW σ).2 then 1 else 0 :=
   rfl
 
@@ -112,8 +112,8 @@ theorem wsZero_iff (σ : Q × MQ → F2) : WsZero σ ↔ ∀ q, (eqW fun x => σ
     · fin_cases c
       · exact absurd rfl (hx i)
       · exact congrFun (congrArg Prod.fst (h q)) i
-      · exact congrFun (congrArg (fun w : WS => w.2.1) (h q)) i
-    · exact congrFun (congrArg (fun w : WS => w.2.2) (h q)) p
+      · exact congrFun (congrArg (fun w : MemTower.QSpec.WSM => w.2.1) (h q)) i
+    · exact congrFun (congrArg (fun w : MemTower.QSpec.WSM => w.2.2) (h q)) p
 
 /-- **The encoded input of the Steane kit is that of the compilation of the qubit family.** -/
 theorem encIn_eq_encInput (ψ : (Q → F2) → ℂ) : (steaneKit u).encIn ψ = encInput ψ := by
@@ -121,10 +121,10 @@ theorem encIn_eq_encInput (ψ : (Q → F2) → ℂ) : (steaneKit u).encIn ψ = e
   have h1 : (steaneKit u).encIn ψ σ =
       ∑ l : Q → F2, star (∏ q, steaneCode.D (l q, (DepthOne.sCode.zero, 0)) fun x => σ (q, x)) *
         ψ l := by
-    change ∑ x : (Q → F2) × (Q → (κS → F2) × WS), _ = _
+    change ∑ x : (Q → F2) × (Q → (κS → F2) × MemTower.QSpec.WSM), _ = _
     rw [Fintype.sum_prod_type]
     refine sum_congr rfl fun l _ => ?_
-    rw [Finset.sum_eq_single fun _ => (DepthOne.sCode.zero, (0 : WS))]
+    rw [Finset.sum_eq_single fun _ => (DepthOne.sCode.zero, (0 : MemTower.QSpec.WSM))]
     · refine congrArg₂ (· * ·) rfl ?_
       exact (congrArg (ψ l * ·) (ite_eq_left rfl)).trans (mul_one _)
     · intro s _ hs

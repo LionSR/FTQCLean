@@ -242,10 +242,10 @@ theorem exists_of_touched {E : Errors L} {s : ℕ} {q : Qubit L} (h : ¬ Untouch
   rcases h with h | h
   · push Not at h
     obtain ⟨k, hk, h⟩ := h
-    exact Or.inl ⟨k, hk, F2_ne_zero.1 h⟩
+    exact Or.inl ⟨k, hk, F2.ne_zero_iff_eq_one.1 h⟩
   · push Not at h
     obtain ⟨k, y, hy, j, hj, h⟩ := h
-    exact Or.inr ⟨k, y, hy, j, hj, F2_ne_zero.1 h⟩
+    exact Or.inr ⟨k, y, hy, j, hj, F2.ne_zero_iff_eq_one.1 h⟩
 
 /-- **The causes of an equivalent data error.** -/
 theorem phen_data {E : Errors L} {q : Qubit L} {s : Fin (T + 1)}
@@ -268,7 +268,7 @@ theorem phen_outcome {E : Errors L} {x : Site 2 L} {s : Fin T}
   push Not at hno
   obtain ⟨h1, h2⟩ := hno
   change (after E s (start E s) 4).r x + E.star s x + relBd ends noOpen (start E s) x = 1 at h
-  rw [read_of_untouched h2, (F2_cases _).resolve_right h1, add_zero, F2.add_self] at h
+  rw [read_of_untouched h2, (F2.eq_zero_or_eq_one _).resolve_right h1, add_zero, F2.add_self] at h
   exact absurd h (by decide)
 
 end LocalDecoder.Sweep.Circuit

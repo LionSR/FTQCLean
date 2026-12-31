@@ -217,12 +217,12 @@ theorem multiPatch_measurement (σ : Bool → ℕ → F2) (o : ℕ → ℕ → F
       InStage ((stage0 3 3).toStage (N 3 3)) σ ψ →
         InStage ((stage2 3 3).toStage (N 3 3)) σ' (branch3 o *ᵥ ψ) ∧
         op false (vecOfMask (N 3 3) (gmask 3 3 (zProd 3 3))) *ᵥ (branch3 o *ᵥ ψ) =
-          sgn (σ' false 18) • (branch3 o *ᵥ ψ) ∧
+          F2.sign ℂ (σ' false 18) • (branch3 o *ᵥ ψ) ∧
         op true (vecOfMask (N 3 3) (gmask 3 3 (xBar 3 0 ++ xBar 3 1))) *ᵥ (branch3 o *ᵥ ψ) =
-          sgn (ε true) • (branch3 o *ᵥ
+          F2.sign ℂ (ε true) • (branch3 o *ᵥ
             (op true (vecOfMask (N 3 3) (gmask 3 3 (xBar 3 0 ++ xBar 3 1))) *ᵥ ψ)) ∧
         op false (vecOfMask (N 3 3) (gmask 3 3 (zBar 3 1))) *ᵥ (branch3 o *ᵥ ψ) =
-          sgn (ε false) • (branch3 o *ᵥ
+          F2.sign ℂ (ε false) • (branch3 o *ᵥ
             (op false (vecOfMask (N 3 3) (gmask 3 3 (zBar 3 1))) *ᵥ ψ)) := by
   obtain ⟨σ', ε, h⟩ := protocol_sound _ _
     (checkProtocol_sound (N 3 3) (stage0 3 3) (rounds 3 3) rounds_check) σ o

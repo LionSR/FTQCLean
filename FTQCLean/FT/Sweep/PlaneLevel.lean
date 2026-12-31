@@ -129,7 +129,7 @@ def gather (w N : ℕ) (hw : 1 ≤ w) : Stage L (7 * w + 3) where
       · exact hmov _ h1 1 le_rfl (by simp)
       · have h2 : (gcells w N I (t + 1) x y).q = 1 := by
           have h3 : _ + gmoves w N I t (x - 1) y = 1 := h
-          rwa [(F2_cases _).resolve_right h1, add_zero] at h3
+          rwa [(F2.eq_zero_or_eq_one _).resolve_right h1, add_zero] at h3
         obtain ⟨h3, t₀, h4, h5⟩ := (gcover N hw I (t + 1) x y).charge h2
         exact ⟨(t₀, x, y), h5, by simp only; omega, by simp only; omega, shift_zero _ _,
           shift_zero _ _⟩
@@ -301,7 +301,7 @@ theorem clear_box [NeZero L] (hw : 1 ≤ 2 * ρ) {S R : ℕ} (hS : u.1 + 12 * ρ
         have h5 : Nr₂ R u (t, x, y) := by
           by_contra h5; exact hne (Chain₂.inBox_of_not h5)
         have h6 : J t x y = 1 := by
-          rw [← F2_ne_zero]
+          rw [← F2.ne_zero_iff_eq_one]
           have := Chain₂.inBox_of (f := J) h5
           rwa [this] at hne
         obtain ⟨h7, ⟨l, hl, h8⟩, h9, h10⟩ := h4 (t, x, y) h6 (h5.mono hR')
@@ -323,7 +323,7 @@ theorem clear_box [NeZero L] (hw : 1 ≤ 2 * ρ) {S R : ℕ} (hS : u.1 + 12 * ρ
           simpa using this
   -- a charge handed on
   obtain ⟨t, x, y⟩ := p
-  refine (F2_cases _).resolve_right fun hone => ?_
+  refine (F2.eq_zero_or_eq_one _).resolve_right fun hone => ?_
   have hone' : handed (2 * ρ) N (fun t y => J t x y) t y = 1 := hone
   obtain ⟨t₀, n, h5, h6, h7, h8⟩ := near_handed N hw _ hone'
   have h9 : Nr₂ (10 * ρ + 1) (t, x, y) (t₀, x, y - (n : ZMod L)) :=

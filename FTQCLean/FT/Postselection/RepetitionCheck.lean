@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.RepetitionInstance
 import FTQCLean.FT.Postselection.SlicedBound
+import FTQCLean.Binary.F2
 
 /-!
 # An instance of the erasure bound: the repetition memory with a logical check
@@ -73,7 +74,7 @@ theorem sect_checkZ (f : (Fin (N + 1) → ZMod 2) → ℂ) :
     simp only [gam, Pi.add_apply, Pi.smul_apply, ones, smul_eq_mul, mul_one]
     rw [add_comm (rep s.val 0) b, add_assoc, zz, add_zero]
   simp only [sect, checkZ, proj0, PiLp.toLp_apply, sliceOp_apply, hl]
-  rcases z01 b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp
   · simp
 
@@ -96,7 +97,7 @@ theorem blocks_check (P : Params N) (h0 : alpha P ≠ 0) (w' w : Fin (N + 2)) :
   ext X b s
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, liftT_apply,
     proj0, sliceR, goodS, sliceOp_apply]
-  rcases z01 b with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
 
 /-- `n` checked rounds with parameters `Ps 0, …, Ps (n - 1)`. -/
 noncomputable def physC (Ps : ℕ → Params N) :

@@ -92,11 +92,11 @@ def dec1 (σ : Fin 4 → F2) : Symp (Fin 5) F2 :=
 
 /-- The flagged error of generator `j` after gate `k` with the error `X^u Z^v` on its qubit. -/
 def hk (j : ℕ) (k : Fin 4) (u v : F2) : Symp (Fin 5) F2 :=
-  push (circ j).pos (mask (sufN k.val) (circ j).ctrl) + push (circ j).pos (single1 k u v)
+  push (circ j).pos (mask (tailPat _ k.val) (circ j).ctrl) + push (circ j).pos (single1 k u v)
 
 /-- The flagged errors of generator `j`, as a list. -/
 def hookList (j : ℕ) : List (Symp (Fin 5) F2) :=
-  [0, push (circ j).pos (mask (sufN 0) (circ j).ctrl), hk j 1 0 0, hk j 1 0 1, hk j 1 1 0,
+  [0, push (circ j).pos (mask (tailPat _ 0) (circ j).ctrl), hk j 1 0 0, hk j 1 0 1, hk j 1 1 0,
     hk j 1 1 1, hk j 2 0 0, hk j 2 0 1, hk j 2 1 0, hk j 2 1 1]
 
 /-- **The decoder**: without a flag, the single-qubit error with the given syndrome; after a flag

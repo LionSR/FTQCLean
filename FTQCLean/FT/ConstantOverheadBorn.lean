@@ -115,8 +115,8 @@ noncomputable def roundOp (pt : β → Fin D) (ctrl : ℕ → Fin a) (e : RegLoc
           (fun n => blkPauli Subtype.val 0 ((noisyFaults Pp τp Pb τb (roundOnly e t)).val.1 t n))
           (fun n => blkPauli Subtype.val 0 ((noisyFaults Pp τp Pb τb (roundOnly e t)).val.2 t n))
           (onBlk Subtype.val (y.2 t).1.1) (onBlk Subtype.val (y.2 t).1.2)) *
-        pmat (fun x => if pt x.1 = t then bf ((facCor G k y.1 (.inr x.1)).1 x.2) else 0)
-          fun x => if pt x.1 = t then bf ((facCor G k y.1 (.inr x.1)).2 x.2) else 0)
+        pmat (fun x => if pt x.1 = t then F2.ofBool ((facCor G k y.1 (.inr x.1)).1 x.2) else 0)
+          fun x => if pt x.1 = t then F2.ofBool ((facCor G k y.1 (.inr x.1)).2 x.2) else 0)
   else 0
 
 /-- **The operator of the teleportation of the step `t`** on the active blocks (`0`) and the two
@@ -137,8 +137,8 @@ noncomputable def teleOp (ctrl : ℕ → Fin a) (e : RegLoc β Q Cp Cb S D → P
   let e₂ : ActReg act Q t → F2 × F2 := fun q => (e (.inr (.inl (q.1, t, q.2)))).1
   let P : Fin 3 × ActReg act Q t → F2 × F2 := fun w => match w.1 with
     | 0 => 0
-    | 1 => (bf (c.1 (0, w.2)), bf (c.2 (0, w.2))) + e₁ w.2
-    | 2 => (bf (c.1 (1, w.2)), bf (c.2 (1, w.2)))
+    | 1 => (F2.ofBool (c.1 (0, w.2)), F2.ofBool (c.2 (0, w.2))) + e₁ w.2
+    | 2 => (F2.ofBool (c.1 (1, w.2)), F2.ofBool (c.2 (1, w.2)))
   let K : Matrix (ActReg act Q t → F2) (Fin 3 × ActReg act Q t → F2) ℂ :=
     pmat (fun q => (e₂ q).1) (fun q => (e₂ q).2) *
       (contract (knillEquiv _) (y.2 t).2.2 (y.2 t).2.1 *

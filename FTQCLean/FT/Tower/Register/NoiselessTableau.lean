@@ -217,7 +217,7 @@ theorem ofSymp_extendInl_mul_regEncG (v : Symp (Fin n × B) F2)
   ext y x
   rw [ofSymp_mul_apply]
   simp only [regEncLoc]
-  rw [dotProduct_sum_elim _ _ (fun a => rfl), sgnC_sum, mul_left_comm]
+  rw [dotProduct_sum_elim _ _ (fun a => rfl), F2.sign_sum, mul_left_comm]
   congr 1
   · congr 1
     apply propext

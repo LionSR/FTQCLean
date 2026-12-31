@@ -87,16 +87,16 @@ theorem tGate_mul_conjTranspose_phaseGate (q : Q) :
 diagonal matrix with entries `g (s q)` into `± ` the one with entries `g (s q + a q)`. -/
 theorem pmat_mul_diagonal_mul_pmat (g : F2 → ℂ) (q : Q) (a b : Q → F2) :
     pmat a b * diagonal (fun s : Q → F2 => g (s q)) * pmat a b =
-      sg (b ⬝ᵥ a) • diagonal fun s : Q → F2 => g (s q + a q) := by
+      F2.sign ℂ (b ⬝ᵥ a) • diagonal fun s : Q → F2 => g (s q + a q) := by
   ext t s
   rw [Matrix.mul_apply, Matrix.smul_apply, diagonal_apply, Finset.sum_eq_single (s + a)]
   · rw [mul_diagonal, pmat_apply, pmat_apply, ite_eq_left (rfl : s + a = s + a), add_assoc,
       F2.vec_add_self, add_zero, Pi.add_apply]
     by_cases hts : t = s
     · subst t
-      rw [ite_eq_left rfl, ite_eq_left rfl, smul_eq_mul, dotProduct_add, sg_add]
-      have := sg_mul_self (b ⬝ᵥ s)
-      linear_combination (sg (b ⬝ᵥ a) * g (s q + a q)) * this
+      rw [ite_eq_left rfl, ite_eq_left rfl, smul_eq_mul, dotProduct_add, F2.sign_add]
+      have := F2.sign_mul_self (R := ℂ) (b ⬝ᵥ s)
+      linear_combination (F2.sign ℂ (b ⬝ᵥ a) * g (s q + a q)) * this
     · rw [ite_eq_right hts, ite_eq_right hts, zero_mul, zero_mul, smul_zero]
   · intro u _ hu
     rw [pmat_apply, ite_eq_right hu, mul_zero]
@@ -106,7 +106,7 @@ theorem pmat_mul_diagonal_mul_pmat (g : F2 → ℂ) (q : Q) (a b : Q → F2) :
 `X^a Z^b T_q X^a Z^b = ± T_q (S_q†)^{a_q}`, the sign `(-1)^{b·a}`. -/
 theorem pmat_mul_tGate_mul_pmat (q : Q) (a b : Q → F2) :
     pmat a b * Clifford.tGate q * pmat a b =
-      sg (b ⬝ᵥ a) • (Clifford.tGate q * if a q = 1 then (Clifford.phaseGate q)ᴴ else 1) := by
+      F2.sign ℂ (b ⬝ᵥ a) • (Clifford.tGate q * if a q = 1 then (Clifford.phaseGate q)ᴴ else 1) := by
   rw [tGate_eq_diagonal, pmat_mul_diagonal_mul_pmat]
   rcases F2.eq_zero_or_eq_one (a q) with e | e
   · simp only [e, add_zero, ite_eq_right (zero_ne_one : (0 : F2) ≠ 1), Matrix.mul_one]
@@ -531,7 +531,7 @@ theorem bellGate_ttMat (c : ℕ → Bool) (Ct : List (CTStep Bd K)) (k : ℕ) (m
   split_ifs with hk
   · rcases hs : ttSlot Ct 0 (k / 2) with g | ⟨i, q⟩ | ⟨i, q⟩
     · exact hcl g
-    · refine ⟨sg (Symp.z m ⬝ᵥ Symp.x m), by simp [sg], ?_⟩
+    · refine ⟨F2.sign ℂ (Symp.z m ⬝ᵥ Symp.x m), by simp [F2.sign], ?_⟩
       rw [slotMat, slotCirc, slotNorm, hc hk i q hs, bellGate, CliffordCircuit.frameLin_nil,
         pmat_mul_tGate_mul_pmat]
       simp only [decide_eq_true_eq]
@@ -562,9 +562,9 @@ theorem re_sum_readOut_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep Bd 
       ∑ u : Fin (2 * (ttPairs hBd Ct).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ k : Fin (2 * (ttPairs hBd Ct).length), ppCoef (teleState (ttMat c Ct k))
           (u k).1 (u k).2) *
-        if C.bellRun linkSymp (fun k => ttFrame c Ct k) (blkOf (bpt x z)) u =
+        if C.bellRun linkSymp (fun k => ttFrame c Ct k) (FTQCLean.Tower.blockFrame (bpt x z)) u =
               (fun k => bpt (h k).1 (h k).2) ∧
-            readOut bas (C.blockRun linkSymp (blkOf (bpt x z)) (fun k F =>
+            readOut bas (C.blockRun linkSymp (FTQCLean.Tower.blockFrame (bpt x z)) (fun k F =>
               pairPt (ttFrame c Ct k) (u k) + ttFrame c Ct k (F (C.gate k).data))
                 (2 * (ttPairs hBd Ct).length)) = y
         then 1 else 0).re =
@@ -574,7 +574,8 @@ theorem re_sum_readOut_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep Bd 
         else 0 := by
   intro c
   have hlk : ∀ k e, C.link k = some e → ∀ p,
-      blkOf (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) = linkSymp e (blkOf p) :=
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) =
+        linkSymp e (FTQCLean.Tower.blockFrame p) :=
     fun k e he p => blkOf_permFrame_linkEquiv (C.link_ne k e he) p
   have key := C.sum_ppCoef_bellState (U := fun k => ttMat c Ct k)
     (Γ := fun k => ttFrame c Ct k) (fun k p q => map_add _ p q) hlk (regTensor σ τ)
@@ -584,8 +585,10 @@ theorem re_sum_readOut_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep Bd 
       Matrix (Fin (Bd + 2) × K → F2) (Fin (Bd + 2) × K → F2) ℂ,
       ∑ h' : Fin (2 * (ttPairs hBd Ct).length) → (K → Bool) × (K → Bool), ∑ x, ∑ z,
         ppCoef (ρ h') x z * (if (fun k => bpt (h' k).1 (h' k).2) =
-          (fun k => bpt (h k).1 (h k).2) ∧ readOut bas (blkOf (bpt x z)) = y then 1 else 0) =
-      ∑ x, ∑ z, ppCoef (ρ h) x z * if readOut bas (blkOf (bpt x z)) = y then 1 else 0 := by
+          (fun k => bpt (h k).1 (h k).2) ∧ readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) =
+            y then 1 else 0) =
+      ∑ x, ∑ z, ppCoef (ρ h) x z * if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) =
+          y then 1 else 0 := by
     intro ρ
     rw [Finset.sum_eq_single h]
     · simp only [true_and]
@@ -634,8 +637,8 @@ theorem sum_re_sum_readOut_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep
               (u k).1 (u k).2) *
           if C.bellRun linkSymp
                 (fun k => ttFrame (ttRule hBd Ct fun k => bpt (h k).1 (h k).2) Ct k)
-                (blkOf (bpt x z)) u = (fun k => bpt (h k).1 (h k).2) ∧
-              readOut bas (C.blockRun linkSymp (blkOf (bpt x z)) (fun k F =>
+                (FTQCLean.Tower.blockFrame (bpt x z)) u = (fun k => bpt (h k).1 (h k).2) ∧
+              readOut bas (C.blockRun linkSymp (FTQCLean.Tower.blockFrame (bpt x z)) (fun k F =>
                 pairPt (ttFrame (ttRule hBd Ct fun k => bpt (h k).1 (h k).2) Ct k) (u k) +
                   ttFrame (ttRule hBd Ct fun k => bpt (h k).1 (h k).2) Ct k (F (C.gate k).data))
                   (2 * (ttPairs hBd Ct).length)) = y

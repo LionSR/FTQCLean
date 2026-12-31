@@ -92,7 +92,7 @@ theorem column_map (X Y : Type*) (j : W) (D : Finset V) :
 
 /-- Syndrome simulation for a single column, reindexing the checks
 through `e`. The map `e` need not be surjective or injective. -/
-def simulate (e : X → R) (j : W) (σ : R → F2) := lift j (σ ∘ e)
+def simulate (e : X → R) (j : W) (σ : R → F2) := CSSCode.placeColumn j (σ ∘ e)
 
 /-- The source probes needed by a given column. -/
 def requested (e : X → R) (Q : Finset (X × W)) (j : W) : Finset R :=
@@ -104,8 +104,8 @@ theorem simulation {e : X → R} {Q : Finset (X × W)} {j : W} {σ σ' : R → F
     simulate e j σ x = simulate e j σ' x := by
   by_cases h : x.2 = j
   · have hg := he (e x.1) (mem_image.mpr ⟨x, mem_filter.mpr ⟨hx, h⟩, rfl⟩)
-    simp [simulate, lift, h, hg]
-  · simp [simulate, lift, h]
+    simp [simulate, CSSCode.placeColumn, h, hg]
+  · simp [simulate, CSSCode.placeColumn, h]
 
 omit [Fintype R] [Fintype X] [DecidableEq X] in
 theorem requested_le (e : X → R) (Q : Finset (X × W)) :
@@ -186,7 +186,7 @@ theorem quiet_lower {H : Matrix R V F2} {A : Matrix X V F2}
     intro F _ hF
     have hzero (x) (hx : x ∈ Q) : simulate e j (H *ᵥ F2.indicator F) x = 0 := by
       rw [simulation (σ' := 0) (fun _ hi => hF.2 _ hi) x hx]
-      simp [simulate, lift]
+      simp [simulate, CSSCode.placeColumn]
     rw [Function.comp_apply, hz _ hzero, hδ, F2.indicator_apply, ite_eq_left hF.1]
     exact zero_ne_one
   · rw [ite_eq_left hδ]

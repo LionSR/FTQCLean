@@ -205,8 +205,6 @@ end
 
 section
 
-local instance emptyLabelStart : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
-
 namespace Code
 
 variable (c : Code Q S) {a b : Q} {z z' : ℂ}

@@ -123,11 +123,6 @@ theorem conj_mem_boundSet {U : Op d ι} (hU : IsClifford U) {ρ : Op d ι}
 
 /-! ### The fully dephasing channel and the all-zero state -/
 
-theorem IsKraus.of_fintype {α β R : Type*} [Fintype α] [Fintype β] [Fintype R]
-    {f : Matrix α α ℂ → Matrix β β ℂ} (K : R → Matrix β α ℂ)
-    (h : ∀ X, f X = ∑ r, K r * X * (K r)ᴴ) : BoundMagic.IsKraus f :=
-  BoundMagic.IsKraus.of_fintype K h
-
 variable (d ι) in
 /-- The error rates of the fully dephasing channel: uniform on the `Z`-type Weyl operators. -/
 noncomputable def dephasing (v : Lab d ι) : ℝ :=
@@ -162,7 +157,8 @@ theorem isPPTWeyl_dephasing : IsPPTWeyl (dephasing d ι) where
     · intro a _ ha; simp [dephasing, ha]
     · simp
   ppt := by
-    refine IsKraus.of_fintype (fun s : ι → ZMod d => Matrix.single s s (1 : ℂ)) fun X => ?_
+    refine BoundMagic.IsKraus.of_fintype (fun s : ι → ZMod d => Matrix.single s s (1 : ℂ)) fun X =>
+        ?_
     rw [weylChannel_dephasing, diagonal_transpose]
     simp only [conjTranspose_single, star_one, single_mul_mul_single, one_mul, mul_one]
     ext t u

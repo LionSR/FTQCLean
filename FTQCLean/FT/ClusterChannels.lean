@@ -55,9 +55,6 @@ def op (v : F2 × F2 → ℂ) : Matrix F2 F2 ℂ := ∑ q, v q • pauli q
 /-- The coefficients of an operator. -/
 noncomputable def coef (K : Matrix F2 F2 ℂ) (q : F2 × F2) : ℂ := ((pauli q)ᴴ * K).trace / 2
 
-theorem sum_f2 {E : Type*} [AddCommMonoid E] (f : F2 → E) : ∑ a, f a = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 theorem op_coef (K : Matrix F2 F2 ℂ) : op (coef K) = K := by
   have h10 : ¬ (1 : F2) = 0 := by decide
   have h01 : ¬ (0 : F2) = 1 := by decide
@@ -65,7 +62,7 @@ theorem op_coef (K : Matrix F2 F2 ℂ) : op (coef K) = K := by
   have v1 : (1 : F2).val = 1 := rfl
   have v0 : (0 : F2).val = 0 := rfl
   ext t s
-  simp only [op, coef, Matrix.sum_apply, Matrix.smul_apply, Fintype.sum_prod_type, sum_f2,
+  simp only [op, coef, Matrix.sum_apply, Matrix.smul_apply, Fintype.sum_prod_type, F2.sum_eq,
     Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, pauli, Matrix.of_apply,
     smul_eq_mul]
   rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
@@ -79,7 +76,7 @@ theorem conjTranspose_pauli_mul (q : F2 × F2) : (pauli q)ᴴ * pauli q = 1 := b
   have v0 : (0 : F2).val = 0 := rfl
   obtain ⟨a, b⟩ := q
   ext t s
-  simp only [Matrix.mul_apply, sum_f2, conjTranspose_apply, pauli, Matrix.of_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, conjTranspose_apply, pauli, Matrix.of_apply,
     Matrix.one_apply]
   rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
@@ -155,19 +152,11 @@ theorem star_act_dotProduct (O : Matrix (ι → F2) (ι → F2) ℂ) (φ : (ι �
 
 /-! ### Syndromes -/
 
-open scoped ComplexOrder in
-/-- The projection of a vector orthogonal to the subspace. -/
-theorem projMatrix_mulVec_of_orthogonal {n : Type} [Fintype n] [DecidableEq n]
-    (Q : Submodule ℂ (n → ℂ)) {φ : n → ℂ} (h : ∀ u ∈ Q, star u ⬝ᵥ φ = 0) :
-    Q.projMatrix *ᵥ φ = 0 := by
-  have h1 := Q.projMatrix_mulVec_mem φ
-  exact dotProduct_star_self_eq_zero.1 ((Q.star_dotProduct_projMatrix_mulVec h1 φ).trans (h _ h1))
-
 omit [Fintype κ] [DecidableEq κ] in
 theorem projMatrix_mulVec_eq_zero {M : κ → Pauli ι} (hH : ∀ k, (M k).IsHermitian) {s r : κ → F2}
     (h : s ≠ r) {φ : (ι → F2) → ℂ} (hφ : φ ∈ Pauli.syndromeSpace M r) :
     (Pauli.syndromeSpace M s).projMatrix *ᵥ φ = 0 :=
-  projMatrix_mulVec_of_orthogonal _ fun _ hu =>
+  QAuth.projMatrix_mulVec_eq_zero _ fun _ hu =>
     Pauli.star_dotProduct_eq_zero_of_mem_syndromeSpace hH h hu hφ
 
 /-- The projections onto the syndrome spaces are a complete measurement. -/

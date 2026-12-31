@@ -287,7 +287,7 @@ theorem exists_ame_of_primePow_ge {n p e : ℕ} (hp : p.Prime) (he : 0 < e)
     have hpne : polyOf u ≠ polyOf v := fun h => hne (by simp [enc, h])
     exact card_agree_extRSEncode_lt hn2 hk1 α (hpoly_mem u) (hpoly_mem v) hpne
 
-private theorem exists_ame_cast {n d₁ d₂ : ℕ} [NeZero d₁] [NeZero d₂] (h : d₁ = d₂)
+theorem exists_ame_cast {n d₁ d₂ : ℕ} [NeZero d₁] [NeZero d₂] (h : d₁ = d₂)
     (hQ : ∃ Q : QCode (Fin n → ZMod d₁), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1)) :
     ∃ Q : QCode (Fin n → ZMod d₂), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1) := by
   subst h; exact hQ
@@ -301,10 +301,15 @@ private theorem exists_ame_dim_one (n : ℕ) :
   rw [mem_singleton.1 hc, mem_singleton.1 hc'] at hne
   exact absurd rfl hne
 
-private theorem exists_ame_of_primePow_factors_ge_aux (n d : ℕ) :
-    ∀ [NeZero d],
-      (∀ p : ℕ, p.Prime → p ∣ d → n ≤ p ^ (d.factorization p) + 1) →
-      ∃ Q : QCode (Fin n → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1) := by
+/-- **MacNeish-type universal `AME(n, d)` existence for composite local dimensions:**
+for every `n : ℕ` and every `d ≥ 1` whose prime-power factors `p ^ e ∥ d` all satisfy
+`n ≤ p ^ e + 1` (i.e., `p ^ e ≥ n - 1`), an `AME(n, d)` state (`((n, 1, n / 2 + 1))_d`) exists,
+combining extended Reed–Solomon `AME(n, q)` with general tensor-product closure
+(`QCode.exists_isQuditPure_mul`). -/
+theorem exists_ame_of_primePow_factors_ge {n d : ℕ} [hd : NeZero d]
+    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → n ≤ p ^ (d.factorization p) + 1) :
+    ∃ Q : QCode (Fin n → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1) := by
+  revert hd hfac
   induction d using Nat.recOnPrimeCoprime with
   | zero =>
     intro h0 _
@@ -339,16 +344,6 @@ private theorem exists_ame_of_primePow_factors_ge_aux (n d : ℕ) :
       rw [Nat.factorization_mul ha0 hb0, Finsupp.add_apply, hfa0, zero_add] at h
       exact h
     exact exists_isQuditPure_mul (iha hfa) (ihb hfb)
-
-/-- **MacNeish-type universal `AME(n, d)` existence for composite local dimensions:**
-for every `n : ℕ` and every `d ≥ 1` whose prime-power factors `p ^ e ∥ d` all satisfy
-`n ≤ p ^ e + 1` (i.e., `p ^ e ≥ n - 1`), an `AME(n, d)` state (`((n, 1, n / 2 + 1))_d`) exists,
-combining extended Reed–Solomon `AME(n, q)` with general tensor-product closure
-(`QCode.exists_isQuditPure_mul`). -/
-theorem exists_ame_of_primePow_factors_ge {n d : ℕ} [NeZero d]
-    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → n ≤ p ^ (d.factorization p) + 1) :
-    ∃ Q : QCode (Fin n → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1) :=
-  exists_ame_of_primePow_factors_ge_aux n d hfac
 
 /-- **`AME(n, d)` exists for every `(n - 1)`-rough local dimension `d ≥ 1`:**
 if every prime factor `p` of `d` satisfies `n ≤ p + 1`, then `AME(n, d)` exists. -/

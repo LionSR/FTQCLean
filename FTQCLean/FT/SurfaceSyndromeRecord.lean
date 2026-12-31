@@ -17,7 +17,7 @@ branch matrix is a signed noisy projector, also for impossible records.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -75,7 +75,7 @@ noncomputable def record (s : C → F2) : Matrix (P → F2) (P → F2) ℂ :=
   S.finish s * (Frame.noise (S.hit f last) * S.circuit f order)
 
 theorem record_eq (s : C → F2) :
-    S.record f s = bitSign (S.frame f).phase •
+    S.record f s = F2.sign ℂ (S.frame f).phase •
       (project S.check (s + (S.frame f).flip) * (zph (S.frame f).z * shift (S.frame f).x)) := by
   have p := S.prefix_sound f order
   rw [partial_all] at p
@@ -85,7 +85,7 @@ theorem record_eq (s : C → F2) :
   rw [record, Matrix.mul_apply]
   simp only [finish_apply, ite_mul, one_mul, zero_mul, sum_ite_eq, mem_univ, ite_true]
   rw [h, Frame.pos, Matrix.smul_apply, project, Matrix.diagonal_mul, zph_eq,
-    Matrix.diagonal_mul, Frame.shift_entry, smul_eq_mul]
+    Matrix.diagonal_mul, LatticeSurgery.Seam.Persistent.shift_apply, smul_eq_mul]
   simp only [packed]
   by_cases e : y = b + (S.frame f).x
   · subst y
@@ -96,8 +96,8 @@ theorem record_eq (s : C → F2) :
 /-- Clean scan as an exact operator on the full data space. -/
 theorem clean (s : C → F2) : S.record 0 s = project S.check s := by
   rw [record_eq, frame_zero]
-  change bitSign 0 • (project S.check (s + 0) * (zph 0 * shift 0)) = _
-  simp [bitSign]
+  change F2.sign ℂ 0 • (project S.check (s + 0) * (zph 0 * shift 0)) = _
+  simp [F2.sign]
 
 end Scan
 

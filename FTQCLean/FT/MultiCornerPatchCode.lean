@@ -284,19 +284,6 @@ theorem sum_openRepCheck_col (c : Fin (m + 1)) :
   simp only [Fin.ext_iff, Fin.val_zero, Fin.val_last]
   split_ifs <;> first | rfl | omega
 
-/-- The row sums of the open repetition check: every check has two bits. -/
-theorem sum_openRepCheck_row (i : Fin m) : ∑ r : Fin (m + 1), openRepCheck m i r = 0 := by
-  have hsplit : ∀ r : Fin (m + 1), openRepCheck m i r =
-      (if (r : ℕ) = i then 1 else 0) + if (r : ℕ) = (i : ℕ) + 1 then 1 else 0 := by
-    intro r
-    simp only [openRepCheck, Matrix.of_apply]
-    split_ifs <;> first | rfl | omega
-  simp only [hsplit, Finset.sum_add_distrib]
-  rw [sum_fin_ite_val_eq (m + 1) i fun _ => 1, sum_fin_ite_val_eq (m + 1) ((i : ℕ) + 1) fun _ => 1]
-  have := i.isLt
-  rw [ite_eq_left (by omega), ite_eq_left (by omega)]
-  decide
-
 /-- The `Z` checks of `surfaceCode m` multiply to the product of its two `Z̄` columns. -/
 theorem sum_hgpHZ_row :
     ∑ y, (fun q => hgpHZ (openRepCheck m) (openRepCheck m) y q) =
@@ -314,7 +301,7 @@ theorem sum_hgpHZ_row :
       surfaceZLogLeft, surfaceZLogRight, Sum.elim_inr, add_zero]
     rw [Finset.sum_comm, Finset.sum_eq_single j']
     · simp only [ite_true]
-      exact sum_openRepCheck_row i
+      exact sum_openRepCheck_row _ i
     · intro b _ hb; simp [hb]
     · simp
 

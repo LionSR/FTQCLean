@@ -54,11 +54,6 @@ theorem sing_false (i : Fin 7) : sing i false = 0 := by
   simp only [sing]
   split_ifs <;> rfl
 
-theorem syn_add_self (σ : Fin 3 → Bool) : σ + σ = 0 := by
-  funext k
-  simp only [Pi.add_apply, Pi.zero_apply]
-  cases σ k <;> rfl
-
 theorem js_of_sing {σ τ : Fin 3 → Bool} {i : Fin 7} {a b : Bool}
     (hx : σ = 0 ∨ σ = syn (sing i a)) (hz : τ = syn (sing i b)) : σ = 0 ∨ τ = 0 ∨ σ = τ := by
   rcases hx with hx | hx
@@ -85,15 +80,11 @@ theorem near_add_jn {x z : W7} {a b : Bool} (h : JN x z) (hx : Near x a) (hz : N
   rcases h with h | h | h
   · rw [Near, dec_add_of_syn h, ← dec_of_syn h, hx, hz]
   · rw [Near, add_comm x z, dec_add_of_syn h, ← dec_of_syn h, hz, hx, add_comm]
-  · have hs : syn (x + z) = 0 := by rw [syn_add, h, syn_add_self]
+  · have hs : syn (x + z) = 0 := by rw [syn_add, h, Bool.pi_add_self]
     rw [Near, dec_of_syn hs, ← hx, ← hz]
     unfold dec
     rw [h, par_add, par_add, par_add]
     cases par x <;> cases par z <;> cases par (corr (syn z)) <;> rfl
-
-theorem exact_add_jn {x z : W7} {a b : Bool} (hx : Exact x a) (hz : Exact z b) :
-    Exact (x + z) (a + b) :=
-  hx.add hz
 
 end JN
 
@@ -116,7 +107,7 @@ theorem xs_enc {aA aB aC : W7}
     · have hB : Exact aB 0 := by
         have := hs.add hC
         rwa [show aB + aA + (aC + aA) + aC = aB + (aA + aA) by
-          funext j; simp only [Pi.add_apply]; grind, add_self_w7, add_zero, add_zero] at this
+          funext j; simp only [Pi.add_apply]; grind, Bool.pi_add_self, add_zero, add_zero] at this
       rw [ldr_of_exact (by simpa using hB.add hA), add_zero]
       exact hA.1
     · rw [add_zero]
@@ -137,7 +128,7 @@ theorem xs_c0 {aA aB aC : W7} (hA : Exact aA 0) (hB : Exact aB 0) (hC : Exact aC
       have := (hB.add hC).add hs
       rwa [show aB + aC + (aB + aA + sing i y + (aC + aA + sing i x)) =
         sing i y + sing i x + (aA + aA) by funext j; simp only [Pi.add_apply]; grind,
-        add_self_w7, add_zero, add_zero] at this
+        Bool.pi_add_self, add_zero, add_zero] at this
     have hyx : y = x := by
       have := (exact_sing_iff i _).mp hxy
       grind
@@ -161,7 +152,7 @@ theorem xs_m0 {aA aB aC : W7} (hA : Exact aA 0) (hC : Exact aC 0) (i : Fin 7) (z
         funext j
         simp only [Pi.add_apply]
         grind
-      rwa [he, add_self_w7, add_zero, add_zero] at this
+      rwa [he, Bool.pi_add_self, add_zero, add_zero] at this
     rw [ldr_of_exact h1, add_zero]
     exact hA.1
   · rw [add_zero]

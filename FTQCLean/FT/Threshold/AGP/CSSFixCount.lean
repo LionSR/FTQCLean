@@ -109,9 +109,10 @@ theorem enumerator_le_of {α : Type*} (A : Finset α) {S R q : ℝ} {m N : ℕ} 
   have hprod : ∏ _x ∈ A, ∑ i ∈ range N, (((50 : ℕ) : ℝ) * q) ^ i ≤
       (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ m := by
     refine (prod_le_prod₀ (fun _ _ => sum_nonneg fun _ _ => pow_nonneg hQ _)
-      fun _ _ => PostSelect.geom_sum_le_inv hQ hCq N).trans ?_
+      fun _ _ => by
+        simpa using geom_sum_Ico_le_of_lt_one (m := 0) (n := N) hQ hCq).trans ?_
     rw [prod_const]
-    exact pow_le_pow_right₀ hge1 hm
+    simpa only [Nat.cast_ofNat, one_div] using pow_le_pow_right₀ hge1 hm
   have hA : S * ∏ _x ∈ A, ∑ i ∈ range N, (((50 : ℕ) : ℝ) * q) ^ i ≤ R / (1 - 50 * q) ^ m := by
     calc _ ≤ S * (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ m := mul_le_mul_of_nonneg_left hprod hS0
       _ ≤ R * (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ m :=
@@ -282,7 +283,7 @@ theorem enumerator_malU_le (hCN : D.ChoicesN 2) {M : ℕ} (hM : 2 ≤ M) {q : �
         exact mem_biUnion.mpr ⟨c g, mem_univ _, hc⟩
       have hsum : ∑ M ∈ malU hS hG hU hPO hMP hML j, q ^ #M ≤ 3 * specRate restSpec q := by
         refine (sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hq0 _).trans
-          ((PSWiring.sum_biUnion_le fun _ => pow_nonneg hq0 _).trans ?_)
+          ((Finset.sum_biUnion_le_sum_of_nonneg _ _ _ fun _ => pow_nonneg hq0 _).trans ?_)
         refine (sum_le_sum fun i _ => sum_pullFam_le hS hG hU hPO hMP hML _ hj hw hq0).trans
           (le_of_eq ?_)
         rw [sum_const, card_univ, Fintype.card_fin, hN, nsmul_eq_mul]

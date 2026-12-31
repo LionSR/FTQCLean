@@ -178,14 +178,6 @@ theorem measProj_mul_toMatrix (P E : Pauli Q) (b : F2) :
     simp only [Pauli.measProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
       Matrix.one_mul, Matrix.mul_one, hmat]
 
-/-- Right-multiplying `measProj P b` by `P` pulls out the eigenvalue `(-1)^b`. -/
-theorem measProj_mul_toMatrix_self {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
-    Pauli.measProj P b * Pauli.toMatrix P = (-1 : ℂ) ^ b.val • Pauli.measProj P b := by
-  have hP' : Pauli.toMatrix P = (-1 : ℂ) ^ b.val • Pauli.toMatrix (Pauli.signed b P) := by
-    rw [Pauli.toMatrix_signed, smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
-  conv_lhs => rw [hP']
-  rw [Matrix.mul_smul, measProj_mul_toMatrix_signed hP b]
-
 end PauliProjHelpers
 
 section TraceAndOutcomeHelpers
@@ -1225,11 +1217,6 @@ private theorem cliffordPrefix_cons_succ (instr : CircuitInstr Q) (c : FlatCircu
     cliffordPrefix (instr :: c) (t + 1) = cliffordPrefix c t * instr.toPauliAut := by
   simp [FlatCircuit.cliffordPrefix, List.take_succ_cons]
 
-private theorem cliffordBetween_cons_succ (instr : CircuitInstr Q) (c : FlatCircuit Q)
-    (t₁ t₂ : ℕ) :
-    cliffordBetween (instr :: c) (t₁ + 1) (t₂ + 1) = cliffordBetween c t₁ t₂ := by
-  simp [FlatCircuit.cliffordBetween, cliffordPrefix_cons_succ, mul_assoc]
-
 /-- The symplectic vector of `backPropPauli c w` equals `backPropSymp c w`. -/
 theorem toSymp_backPropPauli (c : FlatCircuit Q) (w : Fin (numMeas c) → F2) :
     (backPropPauli c w).toSymp = backPropSymp c w := by
@@ -1448,7 +1435,7 @@ theorem branchOp_mul_toMatrix_backPropPauli (c : FlatCircuit Q) (hc : MeasHermit
         rcases F2.eq_zero_or_eq_one (w z0) with h0 | h1
         · simp [h0]
         · simp only [h1, ↓reduceIte, one_mul]
-          exact measProj_mul_toMatrix_self hc.1 (r z0)
+          exact Pauli.measProj_mul_toMatrix_self hc.1 (r z0)
       have hdot : w ⬝ᵥ r = w z0 * r z0 + w' ⬝ᵥ r' := Fin.sum_univ_succ _
       calc branchOp (CircuitInstr.mpp P :: c) r *
               Pauli.toMatrix (backPropPauli (CircuitInstr.mpp P :: c) w)

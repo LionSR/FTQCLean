@@ -106,13 +106,14 @@ theorem skraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (d : Bool) {q 
     {v : (Q → F2) → ℂ} (hv : DistillTower.ZeroAt v q) :
     skraus false false false d (.prep q) 0 a *ᵥ v = (if a then (0 : ℂ) else 1) • v := by
   have h : skraus false false false d (.prep q) 0 a =
-      pmat (toF (Pi.single q a)) 0 * Pauli.measProj (Pauli.Z q) (bf a) := by
-    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
-  have h0 : Pauli.measProj (Pauli.Z q) (bf a) *ᵥ v = fun s => if s q = bf a then v s else 0 :=
-    funext (measZ_mulVec q (bf a) v)
+      pmat (toF (Pi.single q a)) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool a) := by
+    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
+  have h0 : Pauli.measProj (Pauli.Z q) (F2.ofBool a) *ᵥ v = fun s => if s q =
+    F2.ofBool a then v s else 0 :=
+    funext (measZ_mulVec q (F2.ofBool a) v)
   rw [h, ← Matrix.mulVec_mulVec, h0]
   cases a
-  · have h1 : (fun s => if s q = bf false then v s else 0) = v := funext fun s => by
+  · have h1 : (fun s => if s q = F2.ofBool false then v s else 0) = v := funext fun s => by
       split_ifs with hs
       · rfl
       · exact (hv s hs).symm
@@ -122,9 +123,9 @@ theorem skraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (d : Bool) {q 
       · subst hx
         simp [toF_apply]
       · simp [toF_apply, hx]
-    rw [h1, h2, pmat_zero_zero']
+    rw [h1, h2, pmat_zero_zero]
     simp
-  · have h1 : (fun s => if s q = bf true then v s else 0) = 0 := funext fun s => by
+  · have h1 : (fun s => if s q = F2.ofBool true then v s else 0) = 0 := funext fun s => by
       split_ifs with hs
       · exact hv s (by rw [hs]; decide)
       · rfl
@@ -413,7 +414,7 @@ theorem word_out (F : Fac) (n : ℕ) {Φ : Finset (((wordConsumer g).distilled F
         (e x).1 q = false ∧ (e x).2 q = false) ∧
       ∀ a a' : ι → Bool,
         ∑ r, (((wordConsumer g).distilled F).tower n).physVal sigmaT E a a' r =
-          (∑ x, (c x : ℂ) * sg (bf (sgnI (e x) a a'))) *
+          (∑ x, (c x : ℂ) * F2.sign ℂ (F2.ofBool (sgnI (e x) a a'))) *
             (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g)) := by
   obtain ⟨c, e, h1, h2, h3, h4⟩ := (wordConsumer g).distilled_out F n hF hm
   refine ⟨fun x => c x.1 * recWeight g x.2, fun x => e x.1 x.2,

@@ -194,7 +194,7 @@ theorem region_card (i : Fin n) (cut : Bool) :
     (region (E := E) (G := G) i cut).card =
       Fintype.card E + Fintype.card G + (if cut then 0 else Fintype.card E) := by
   have d : Disjoint (ec (E := E) (G := G) i.castSucc) (gate i) :=
-    disjoint_map_inl_map_inr _ _
+    Finset.disjoint_map_inl_map_inr _ _
   have e : Disjoint (ec (E := E) (G := G) i.castSucc ∪ gate i) (ec i.succ) := by
     rw [disjoint_left]
     rintro (⟨k, x⟩ | ⟨k, g⟩) hx hy <;> simp_all [ec, gate, Fin.ext_iff]

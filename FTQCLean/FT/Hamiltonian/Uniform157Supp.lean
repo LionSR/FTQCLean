@@ -305,7 +305,7 @@ theorem xfr_zPauli (D : STower.Circuit Out) {A B : List (D.L × Op D.Q)} {lz : D
 theorem runC_prep_zPauli (D : STower.Circuit Out) {A B : List (D.L × Op D.Q)} {lz : D.L} {z : D.Q}
     (hP : D.prog = A ++ (lz, .prep z) :: B) (hA : ∀ y ∈ A, z ∉ y.2.supp) (m : D.L → Bool)
     (y : D.Q → F2) :
-    runC D.prog (idealM D) (m, y) = sg (bf (!D.basis lz && m lz)) *
+    runC D.prog (idealM D) (m, y) = F2.sign ℂ (F2.ofBool (!D.basis lz && m lz)) *
       runC D.prog (idealM D) (m + Function.update (0 : D.L → Bool) lz (D.basis lz), y) := by
   rw [runC_xfr D (fun _ => false) (Pi.single z 1), xfr_zPauli D hP hA]
   congr 1
@@ -328,7 +328,7 @@ theorem cell_eq_false_of_runC_ne_zero (D : STower.Circuit Out) {A B : List (D.L 
   have e := runC_prep_zPauli D hP hA m y
   have hk : Function.update (0 : D.L → Bool) lz false = 0 := Function.update_eq_self_iff.mpr rfl
   rw [hb, hk, add_zero, hm] at e
-  simp only [Bool.not_false, Bool.and_self, bf_true, sg_one] at e
+  simp only [Bool.not_false, Bool.and_self, F2.ofBool_true, F2.sign_one] at e
   exact h (by linear_combination e / 2)
 
 /-- **A preparation in the basis `X` of a qubit untouched before**: the ideal run does not

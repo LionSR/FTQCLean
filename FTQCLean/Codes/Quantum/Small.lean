@@ -106,6 +106,11 @@ private theorem weight_swap {ι : Type*} [Fintype ι] [DecidableEq ι] (a b : ι
 
 /-! ### The `[[4, 2, 2]]` error-detecting CSS code -/
 
+/-- The bit string on two blocks with `u` on the control block `false` and `v` on the target
+block `true`. -/
+def CSSCode.pair {ι : Type*} (u v : ι → F2) : Bool × ι → F2 :=
+  fun p => if p.1 then v p.2 else u p.2
+
 namespace Code422
 
 /-- The single check row `1111` generating both `C_X` and `C_Z` of the `[[4, 2, 2]]` code. -/
@@ -330,6 +335,12 @@ theorem isWeaklySelfDual_dual : Hamming743.code.dual.IsWeaklySelfDual :=
 def css : CSSCode (Fin 7) :=
   CSSCode.ofWeaklySelfDual Hamming743.code.dual isWeaklySelfDual_dual
 
+/-- The `X` checks of the Steane code are the dual of the Hamming code. -/
+theorem css_C_X : css.C_X = Hamming743.code.dual := CSSCode.ofWeaklySelfDual_C_X _ _
+
+/-- The `Z` checks of the Steane code are the dual of the Hamming code. -/
+theorem css_C_Z : css.C_Z = Hamming743.code.dual := CSSCode.ofWeaklySelfDual_C_Z _ _
+
 /-- The stabilizer of the Steane `[[7, 1, 3]]` code.
 
 Error Correction Zoo: <https://errorcorrectionzoo.org/c/steane> -/
@@ -547,6 +558,14 @@ by the rows of the Hamming check matrix. -/
 theorem mem_C_Z_iff (x : Fin 7 → F2) :
     x ∈ css.C_Z ↔ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x := by
   rw [css, CSSCode.ofWeaklySelfDual_C_Z, Hamming743.dual_code, LinearCode.mem_ofGenerator]
+
+/-- In the Steane code, a Pauli operator lies in the normalizer exactly when both of its parts are
+words of the Hamming code. -/
+theorem mem_normalizer_iff {P : Pauli (Fin 7)} :
+    P ∈ code.normalizer ↔
+      Hamming743.checkMatrix *ᵥ P.x = 0 ∧ Hamming743.checkMatrix *ᵥ P.z = 0 := by
+  rw [code, CSSCode.mem_normalizer_toStabCode]
+  simp [css, Hamming743.code, LinearCode.mem_ofCheck]
 
 end Steane713
 

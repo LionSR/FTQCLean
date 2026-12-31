@@ -590,16 +590,6 @@ end SectorCircuit
 
 namespace FoldCode
 
-private theorem surfaceCodeZLog_linearIndependent' (m : ℕ) :
-    LinearIndependent F2 fun (_ : Unit) => surfaceCodeZLog m := by
-  rw [Fintype.linearIndependent_iff]
-  intro g hg u
-  rw [Fintype.sum_unique] at hg
-  cases u
-  rcases smul_eq_zero.1 hg with h0 | h0
-  · exact h0
-  · exact absurd h0 (surfaceCodeZLog_ne_zero m)
-
 /-- **Cain et al., arXiv:2505.13587v2, Theorem *single product* on surface-code transversal
 Clifford circuits**: for `C = (surfaceFoldCode m).circuit ls pb xb` built from any list `ls` of
 transversal CNOT, fold-`H`, and fold-`S` layers, and any reliable logical product `c`, the
@@ -626,7 +616,7 @@ theorem surface_singleProduct_blossom_le {m B : ℕ} (ls : List (JLayer B))
     (circuit_rowWeightLe (Q := surfaceFoldCode m) (pb := pb) (xb := xb))
     (circuit_colWeightLe (Q := surfaceFoldCode m) (pb := pb) (xb := xb))
     (fun x hx _ hl => surfaceCode_xDistance_of_zLog_dotProduct_ne_zero m hx hl)
-    (S.backProp_zero_of_reliable (surfaceCodeZLog_linearIndependent' m) c ()) () hw hp0 hp
+    (S.backProp_zero_of_reliable (surfaceCodeZLog_linearIndependent m) c ()) () hw hp0 hp
 
 /-- **Cain et al., arXiv:2505.13587v2, complete-basis subgraph Edmonds' blossom TVD bound on
 surface-code transversal Clifford circuits**: for `C = (surfaceFoldCode m).circuit ls pb xb`
@@ -654,7 +644,7 @@ theorem surface_exists_blossomSubgraph_tvDist_le {m B : ℕ} (ls : List (JLayer 
     (circuit_rowWeightLe (Q := surfaceFoldCode m) (pb := pb) (xb := xb))
     (circuit_colWeightLe (Q := surfaceFoldCode m) (pb := pb) (xb := xb))
     (fun x hx _ hl => surfaceCode_xDistance_of_zLog_dotProduct_ne_zero m hx hl)
-    (surfaceCodeZLog_linearIndependent' m)
+    (surfaceCodeZLog_linearIndependent m)
   refine ⟨dec, fun {w p} hw0 hw1 hls hp0 hp => (hdec hw0 hw1 hls hp0 hp).trans_eq ?_⟩
   have hcard : (Fintype.card (Fin B × Bool) : ℝ) = 2 * B := by
     simp [Fintype.card_prod]; ring

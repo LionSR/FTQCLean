@@ -16,7 +16,7 @@ identity, including on the first random values of the new checks.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -39,7 +39,7 @@ noncomputable def growthSign (i : Fin (T + 1)) : F2 :=
 
 theorem growth_record (hz : R.sz.check = G.HZ) (hx : R.sx.check = G.HX)
     (i : Fin (T + 1)) (r : Expansion.Reports X Z T) :
-    R.record (atRound f i) (r i).1 (r i).2 = bitSign (R.growthSign f i) •
+    R.record (atRound f i) (r i).1 (r i).2 = F2.sign ℂ (R.growthSign f i) •
       G.round (R.xHistory f) (R.zHistory f) (fun j => (r j).1) (fun j => (r j).2) i := by
   rw [record_eq, hz, hx, CodeGrowth.zph_mul_shift, Matrix.mul_smul, Matrix.mul_smul, smul_smul,
     ← sign_add, Growth.round, x_data, z_data, z_report, x_report, M, zMeas_mul_xMeas G.orth,
@@ -48,7 +48,7 @@ theorem growth_record (hz : R.sz.check = G.HZ) (hx : R.sx.check = G.HX)
 
 theorem growth_through (hz : R.sz.check = G.HZ) (hx : R.sx.check = G.HX)
     (i : Fin (T + 1)) (r : Expansion.Reports X Z T) :
-    R.run f r i = bitSign (totalPhase (R.growthSign f) i) •
+    R.run f r i = F2.sign ℂ (totalPhase (R.growthSign f) i) •
       G.rounds (R.xHistory f) (R.zHistory f) (fun j => (r j).1) (fun j => (r j).2) i := by
   induction i using Fin.induction with
   | zero =>

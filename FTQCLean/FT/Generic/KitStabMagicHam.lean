@@ -306,7 +306,7 @@ theorem blk_magicSpec (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r
       split_ifs <;> rfl
     | _ => rfl
   rw [h1, magicWire, progWire_eq gl r hl]
-  exact (h3 _ _).trans ((congrArg QK.supp h2).trans (FProg.supp_resetK _ _))
+  exact (h3 _ _).trans ((congrArg QK.supp h2).trans (MemTower.supp_resetK _ _))
 
 /-- The preparations of the raw magic states are at the beginning of the program. -/
 theorem lt_card_of_isInj (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r).n + 2)}

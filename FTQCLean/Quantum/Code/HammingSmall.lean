@@ -395,9 +395,6 @@ open QHBGen
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QCode (ι → F2))
 
-/-- The volume `V_t(n) = ∑_{i ≤ t} 3^i (n choose i)`. -/
-def volume (t n : ℕ) : ℕ := ∑ i ∈ range (t + 1), 3 ^ i * n.choose i
-
 /-- The Lloyd polynomial `L_t(s) = ∑_{k ≤ t} K_k(s)`, as a real number. -/
 noncomputable def lloyd (t n s : ℕ) : ℝ := ((∑ k ∈ range (t + 1), krawtchouk 3 n k s : ℤ) : ℝ)
 

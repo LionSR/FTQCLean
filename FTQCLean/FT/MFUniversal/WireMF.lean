@@ -175,8 +175,8 @@ def vcorrK (i : Fin 7) : WLoc ECQ :=
 /-! ### The Kraus operators of the kinds -/
 
 /-- The Hadamard gate on a qubit is the single-qubit operator on its wire. -/
-theorem hadS_eq_on1 (s : Fin 3 × Fin 7) : hadS s = on1 (Sum.inl s) hadM := by
-  rw [hadS, onQ, kr_piKron_one, ← piKron_update_one]
+theorem hAt_eq_on1 (s : Fin 3 × Fin 7) : hAt s = on1 (Sum.inl s) hadM := by
+  rw [hAt, onQ, kr_piKron_one, ← piKron_update_one]
   congr 1
   funext w
   rcases w with q | q
@@ -452,8 +452,8 @@ theorem refines_cxK {c g : Fin 3} (h : c ≠ g) (k : Fin 7) :
 
 /-- **A Hadamard gate refines the corresponding location.** -/
 theorem refines_hadK (s : Fin 3 × Fin 7) :
-    Refines ecBit (KFam.unitFam (hadS s), ({s} : Finset (Fin 3 × Fin 7)).disjSum ∅) (hadK s) :=
-  ⟨rfl, by simp [hadK, WLoc.supp], by rw [hadS_eq_on1]; exact spanLE_unitFam_labFam _ _⟩
+    Refines ecBit (KFam.unitFam (hAt s), ({s} : Finset (Fin 3 × Fin 7)).disjSum ∅) (hadK s) :=
+  ⟨rfl, by simp [hadK, WLoc.supp], by rw [hAt_eq_on1]; exact spanLE_unitFam_labFam _ _⟩
 
 /-- **A reset of a record bit refines the corresponding location.** -/
 theorem refines_resetK (q : RIdx) :

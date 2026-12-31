@@ -156,7 +156,7 @@ theorem signEvolution_dataCoupling {lam α : ℝ} {k : ℕ} (hk : k < 6) (O : Pa
     (ε : Slot L × Slot L → Bool) :
     signEvolution wirePauli O.label (dataCoupling lam α) k ε = 1 := by
   rw [signEvolution, timeOrderedExp_const _ zero_le_one, stepExp]
-  have h : ∑ p ∈ stepPairs L k, (sgn (ε p) * (dataCoupling lam α p.1 p.2 : ℂ)) •
+  have h : ∑ p ∈ stepPairs L k, (F2.boolSign ℂ (ε p) * (dataCoupling lam α p.1 p.2 : ℂ)) •
       onSystem Unit (pairPauli wirePauli O.label p) = 0 :=
     sum_eq_zero fun p hp => by
       have h6 : ¬ (stepOf p.1 = 6 ∧ stepOf p.2 = 6) := fun h => by
@@ -224,14 +224,14 @@ theorem complete_periodMemory {E : Type} [Fintype E] [DecidableEq E] :
       (∀ t, ∀ k < 6, U t k = 1) → (∀ t, (D t)ᴴ * D t = 1) →
       ∑ rs : Fin (T + 1) → Anc L → F2, (periodMemory U D rs)ᴴ * periodMemory U D rs = 1
   | 0, U, D, _, _ => by
-    rw [sum_fin_succ]
+    rw [Fin.sum_univ_fun_cons]
     simp only [Fintype.sum_unique, periodMemory, Fin.cons_zero, onSystem_conjTranspose_mul]
     rw [sum_onSystem, complete_dataOperator]
     exact one_kronecker_one
   | T + 1, U, D, hU, hD => by
     have ih := complete_periodMemory (T := T) (U := fun t => U t.succ) (D := fun t => D t.succ)
       (fun t => hU t.succ) (fun t => hD t.succ)
-    rw [sum_fin_succ]
+    rw [Fin.sum_univ_fun_cons]
     have h1 : ∀ (r : Anc L → F2) (rs : Fin (T + 1) → Anc L → F2),
         periodMemory U D (Fin.cons r rs : Fin (T + 2) → Anc L → F2) =
           periodMemory (fun t => U t.succ) (fun t => D t.succ) rs *
@@ -359,7 +359,7 @@ theorem sum_signs_succ {X P : Type} [AddCommMonoid X] [Fintype P] [DecidableEq P
     (F : (Fin (T + 1) × P → Bool) → X) :
     ∑ ε, F ε = ∑ ε₀ : P → Bool, ∑ ε : Fin T × P → Bool,
       F fun q => (Fin.cons ε₀ (fun t p => ε (t, p)) : Fin (T + 1) → P → Bool) q.1 q.2 := by
-  rw [← (Equiv.curry (Fin (T + 1)) P Bool).symm.sum_comp F, sum_fin_succ]
+  rw [← (Equiv.curry (Fin (T + 1)) P Bool).symm.sum_comp F, Fin.sum_univ_fun_cons]
   refine sum_congr rfl fun ε₀ _ => ?_
   rw [← (Equiv.curry (Fin T) P Bool).sum_comp]
   rfl
@@ -430,7 +430,7 @@ theorem randomSignState_dataCoupling {B : Type} (M : InvariantMachine 2 B) (ℓ 
         vecMulVec (firstVec (dataCoupling lam α) ψ ε₀) (star (firstVec (dataCoupling lam α) ψ ε₀)) *
         (restKraus M ℓ T (dataCoupling lam α) ε rs)ᴴ := by
     intro ε₀ ε
-    rw [periodState, Fintype.sum_prod_type, sum_fin_succ]
+    rw [periodState, Fintype.sum_prod_type, Fin.sum_univ_fun_cons]
     simp only [Fintype.sum_unique, periodKraus_first M ℓ T lam α hL hψ ε₀ ε]
     rw [sum_eq_single (0 : Anc L → F2) (fun r _ hr => sum_eq_zero fun rs _ => by simp [hr]; rfl)
       (by simp)]

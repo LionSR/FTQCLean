@@ -43,16 +43,8 @@ open scoped Matrix
 
 namespace SingleShotBlocks.Phys
 
-/-- Every vector over `F2` is its own negative. -/
-theorem self_add_self_F2 {ι : Type} (b : ι → F2) : b + b = 0 := by
-  funext q
-  exact CharTwo.add_self_eq_zero (b q)
-
-theorem add_add_self_F2 {ι : Type} (a e : ι → F2) : a + e + a = e := by
-  rw [add_comm a e, add_assoc, self_add_self_F2, add_zero]
-
 theorem eq_add_add_F2 {ι : Type} (a b : ι → F2) : a = b + (a + b) := by
-  rw [add_comm a b, ← add_assoc, self_add_self_F2, zero_add]
+  rw [add_comm a b, ← add_assoc, F2.vec_add_self, zero_add]
 
 /-- The bookkeeping of one round of the state invariant in one picture: the old difference
 `a + b`, the contributions `f k + g k` of the transversal `CNOT`s of the gates, `f' k e + g' k e`
@@ -92,7 +84,7 @@ theorem add_sum_ite_mem {ι κ κ' τ : Type} [Fintype κ] [Fintype κ'] [Fintyp
 
 theorem add_add_mem_of_eq {ι : Type} {S : Submodule F2 (ι → F2)} {a b e : ι → F2} (hab : a = b)
     (he : e ∈ S) : a + e + b ∈ S := by
-  rw [hab, add_add_self_F2]
+  rw [hab, F2.vec_add_add_cancel_left]
   exact he
 
 theorem ite_mem_of {M : Type} [AddCommMonoid M] [Module F2 M] {S : Submodule F2 M} {p : Prop}
@@ -134,7 +126,7 @@ theorem idealPt_succ_of_not_bornAt (ω : E.Lab → Bool) {t : ℕ} {i : Fin B}
 omit [Fintype CX] [Fintype CZ] in
 theorem blockBits_gateBody_x (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     {i : Fin B} (hl : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
-    blockBits (run E.basis (E.gateBody t) 0 ω s) i = blockBits s i +
+    blockBits (run E.basis (E.gateSeg t) 0 ω s) i = blockBits s i +
       (∑ k, if E.CnotAt t k ∧ (E.chain.gate k).anc₁ = i then
         blockBits s (E.chain.gate k).data else 0) +
       ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ e.2 = i then blockBits s e.1 else 0 :=
@@ -143,7 +135,7 @@ theorem blockBits_gateBody_x (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B
 omit [Fintype CX] [Fintype CZ] in
 theorem blockBits_gateBody_z (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     {i : Fin B} (hl : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
-    blockBits (run (fun l => !E.basis l) (E.gateBody t) 0 ω s) i = blockBits s i +
+    blockBits (run (fun l => !E.basis l) (E.gateSeg t) 0 ω s) i = blockBits s i +
       (∑ k, if E.CnotAt t k ∧ (E.chain.gate k).data = i then
         blockBits s (E.chain.gate k).anc₁ else 0) +
       ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ e.1 = i then blockBits s e.2 else 0 :=
@@ -152,14 +144,14 @@ theorem blockBits_gateBody_z (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B
 theorem blockBits_xSt_succ (ω : E.Lab → Bool) {t : ℕ} (ht : t < T) {i : Fin B}
     (hl : E.liveN t i = true) :
     blockBits (E.xSt ω (t + 1)) i =
-      blockBits (run E.basis (E.gateBody ⟨t, ht⟩) 0 ω (E.xSt ω t)) i + E.extX ω ⟨t, ht⟩ i := by
+      blockBits (run E.basis (E.gateSeg ⟨t, ht⟩) 0 ω (E.xSt ω t)) i + E.extX ω ⟨t, ht⟩ i := by
   rw [xSt, E.run_initSeg_roundsUpTo_succ _ _ ht, run_roundProg]
   exact E.blockBits_extSeg_x ω _ _ hl
 
 theorem blockBits_zSt_succ (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool)
     {t : ℕ} (ht : t < T) {i : Fin B} (hl : E.liveN t i = true) :
     blockBits (E.zSt ω (t + 1)) i =
-      blockBits (run (fun l => !E.basis l) (E.gateBody ⟨t, ht⟩) 0 ω (E.zSt ω t)) i +
+      blockBits (run (fun l => !E.basis l) (E.gateSeg ⟨t, ht⟩) 0 ω (E.zSt ω t)) i +
         E.extZ ω ⟨t, ht⟩ i := by
   rw [zSt, E.run_initSeg_roundsUpTo_succ _ _ ht, run_roundProg]
   exact E.blockBits_extSeg_z hcomm ω _ _ hl
@@ -183,18 +175,18 @@ theorem blockBits_xSt_add_mem (ω : E.Lab → Bool) :
     by_cases hb : E.BornAt (t + 1) i
     · rw [E.blockBits_xSt_succ ω ht hl, E.blockBits_gateBody_bornAt_x ω _ _ hb]
       exact add_add_mem_of_eq (by rw [E.idealPt_of_bornAt ω hb]) (E.extX_mem ω _ i)
-    obtain ⟨t', he, hlt, -⟩ := E.liveN_pred_of_not_bornAt hl hb
+    obtain ⟨t', he, hlt, -⟩ := E.liveN_pred hl hb
     obtain rfl : t = t' := by omega
     rw [E.blockBits_xSt_succ ω ht hl, E.blockBits_gateBody_x ω ⟨t + 1, ht⟩ _ hl hb,
       E.idealPt_succ_of_not_bornAt ω hb, map_add, x_cnotAdd]
     refine add_sum_ite_mem _ _ (ih (by omega) i hlt) (fun k hk => ?_) (fun k e hk => ?_)
       (E.extX_mem ω _ i)
     · obtain ⟨t'', he', hlt', -⟩ :=
-        E.liveN_pred_of_not_bornAt hk.1.2.1 (E.not_bornAt_of_cnotAt hk.1 _)
+        E.liveN_pred hk.1.2.1 (E.not_bornAt_of_cnotAt hk.1 _)
       obtain rfl : t = t'' := by simp only at he'; omega
       exact ih (by omega) _ hlt'
     · obtain ⟨t'', he', hlt', -⟩ :=
-        E.liveN_pred_of_not_bornAt hk.1.2.2.1 (E.not_bornAt_of_linkAt hk.1 _)
+        E.liveN_pred hk.1.2.2.1 (E.not_bornAt_of_linkAt hk.1 _)
       obtain rfl : t = t'' := by simp only at he'; omega
       exact ih (by omega) _ hlt'
 
@@ -217,18 +209,18 @@ theorem blockBits_zSt_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0
     by_cases hb : E.BornAt (t + 1) i
     · rw [E.blockBits_zSt_succ hcomm ω ht hl, E.blockBits_gateBody_bornAt_z ω _ _ hb]
       exact add_add_mem_of_eq (by rw [E.idealPt_of_bornAt ω hb]) (E.extZ_mem ω _ i)
-    obtain ⟨t', he, hlt, -⟩ := E.liveN_pred_of_not_bornAt hl hb
+    obtain ⟨t', he, hlt, -⟩ := E.liveN_pred hl hb
     obtain rfl : t = t' := by omega
     rw [E.blockBits_zSt_succ hcomm ω ht hl, E.blockBits_gateBody_z ω ⟨t + 1, ht⟩ _ hl hb,
       E.idealPt_succ_of_not_bornAt ω hb, map_add, z_cnotAdd]
     refine add_sum_ite_mem _ _ (ih (by omega) i hlt) (fun k hk => ?_) (fun k e hk => ?_)
       (E.extZ_mem ω _ i)
     · obtain ⟨t'', he', hlt', -⟩ :=
-        E.liveN_pred_of_not_bornAt hk.1.2.2 (E.not_bornAt_of_cnotAt hk.1 _)
+        E.liveN_pred hk.1.2.2 (E.not_bornAt_of_cnotAt hk.1 _)
       obtain rfl : t = t'' := by simp only at he'; omega
       exact ih (by omega) _ hlt'
     · obtain ⟨t'', he', hlt', -⟩ :=
-        E.liveN_pred_of_not_bornAt hk.1.2.2.2 (E.not_bornAt_of_linkAt hk.1 _)
+        E.liveN_pred hk.1.2.2.2 (E.not_bornAt_of_linkAt hk.1 _)
       obtain rfl : t = t'' := by simp only at he'; omega
       exact ih (by omega) _ hlt'
 
@@ -266,13 +258,15 @@ def PairSynFree : Prop :=
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
 theorem halfL_pairPt_mem (hc : E.PairSynFree) (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) :
     halfL (E.pairPt ω c) ∈ E.synFree := by
-  have h := BlockCSS.mem_cssPhase.1 (BlockCSS.encPoint_mem (E.enc c) fun o => bf (ω (E.lEP c o)))
+  have h := BlockCSS.mem_cssPhase.1 (BlockCSS.encPoint_mem (E.enc c) fun o => F2.ofBool (ω (E.lEP c
+    o)))
   exact E.mem_synFree.2 ⟨((hc c).1 _ h.1).1, ((hc c).2 _ h.2).1⟩
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
 theorem halfR_pairPt_mem (hc : E.PairSynFree) (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) :
     halfR (E.pairPt ω c) ∈ E.synFree := by
-  have h := BlockCSS.mem_cssPhase.1 (BlockCSS.encPoint_mem (E.enc c) fun o => bf (ω (E.lEP c o)))
+  have h := BlockCSS.mem_cssPhase.1 (BlockCSS.encPoint_mem (E.enc c) fun o => F2.ofBool (ω (E.lEP c
+    o)))
   exact E.mem_synFree.2 ⟨((hc c).1 _ h.1).2, ((hc c).2 _ h.2).2⟩
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
@@ -327,7 +321,7 @@ theorem mulVec_HZ_eq_zero (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) {y
 theorem mulVec_blockBits_gateBody_x (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) (ω : E.Lab → Bool) {t : ℕ} (ht : t < T) {i : Fin B}
     (hl : E.liveN t i = true) :
-    E.HX *ᵥ blockBits (run E.basis (E.gateBody ⟨t, ht⟩) 0 ω (E.xSt ω t)) i = 0 := by
+    E.HX *ᵥ blockBits (run E.basis (E.gateSeg ⟨t, ht⟩) 0 ω (E.xSt ω t)) i = 0 := by
   rw [eq_add_add_add_F2 (E.blockBits_xSt_succ ω ht hl) (Symp.x (E.idealPt ω t i)),
     Matrix.mulVec_add, Matrix.mulVec_add,
     E.mulVec_HX_eq_zero hcomm
@@ -339,7 +333,7 @@ theorem mulVec_blockBits_gateBody_x (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c'
 theorem mulVec_blockBits_gateBody_z (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) (ω : E.Lab → Bool) {t : ℕ} (ht : t < T) {i : Fin B}
     (hl : E.liveN t i = true) :
-    E.HZ *ᵥ blockBits (run (fun l => !E.basis l) (E.gateBody ⟨t, ht⟩) 0 ω (E.zSt ω t)) i = 0 := by
+    E.HZ *ᵥ blockBits (run (fun l => !E.basis l) (E.gateSeg ⟨t, ht⟩) 0 ω (E.zSt ω t)) i = 0 := by
   rw [eq_add_add_add_F2 (E.blockBits_zSt_succ hcomm ω ht hl) (Symp.z (E.idealPt ω t i)),
     Matrix.mulVec_add, Matrix.mulVec_add,
     E.mulVec_HZ_eq_zero hcomm
@@ -403,7 +397,7 @@ theorem mem_roundsUpTo_of_mem_extBlk {t : Fin T} {i : Fin B} (hl : E.live t i = 
   rw [extSeg, List.map_flatMap]
   exact List.mem_flatMap.2 ⟨i, List.mem_finRange i, by rw [ite_eq_left hl]; exact h⟩
 
-theorem eq_false_of_bf_eq_zero {b : Bool} (h : bf b = 0) : b = false := by
+theorem eq_false_of_bf_eq_zero {b : Bool} (h : F2.ofBool b = 0) : b = false := by
   cases b
   · rfl
   · exact absurd h (by decide)

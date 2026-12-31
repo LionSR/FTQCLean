@@ -70,7 +70,7 @@ theorem le_of_firstOn {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : Is
     τ s ≤ τ x.1 := by
   obtain ⟨P1, P2, rfl, hP1⟩ := h
   rcases List.mem_append.mp hx with hx | hx
-  · exact absurd ((mem_opSupp_iff_mem_supp _ _).mp hq) (hP1 x hx)
+  · exact absurd ((mem_opSupp_iff _ _).mp hq) (hP1 x hx)
   · rcases List.mem_cons.mp hx with rfl | hx
     · exact le_rfl
     · have h2 := (List.pairwise_append.mp hτ).2.1
@@ -158,9 +158,9 @@ theorem firstOn_wprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : Is
   rw [IsSched, hW] at hs
   have h1 : wtime P τ e.1 < wtime P τ (Sum.inl s) := (List.pairwise_append.mp hs).2.2 e he _
     List.mem_cons_self
-    (Finset.not_disjoint_iff.mpr ⟨q, (mem_opSupp_iff_mem_supp _ _).mpr hq, by simp [opSupp]⟩)
+    (Finset.not_disjoint_iff.mpr ⟨q, (mem_opSupp_iff _ _).mpr hq, by simp [opSupp]⟩)
   exact absurd h1 (not_lt.mpr
-    (hle e (hW ▸ List.mem_append_left _ he) ((mem_opSupp_iff_mem_supp _ _).mpr hq)))
+    (hle e (hW ▸ List.mem_append_left _ he) ((mem_opSupp_iff _ _).mpr hq)))
 
 /-- **No location has many waits attributed to it** if no qubit waits long: if a qubit of a
 location acted on later is acted on within `G` steps, at most `2 G + 1` locations of the filled
@@ -258,7 +258,7 @@ theorem card_wfill_seqTime_le {Out' : Type} (D : STower.Circuit Out') :
       (fun c _ c' _ h => ?_)
     · obtain ⟨⟨x, hx, hq, -⟩, -⟩ := c.property.1
       exact mem_product.mpr ⟨mem_range.mpr c.val.1.isLt, List.mem_toFinset.mpr
-        (List.mem_flatMap.mpr ⟨x, hx, (mem_opSupp_iff_mem_supp _ _).mp hq⟩)⟩
+        (List.mem_flatMap.mpr ⟨x, hx, (mem_opSupp_iff _ _).mp hq⟩)⟩
     · simp only [Prod.mk.injEq] at h
       exact Subtype.ext (Prod.ext (Fin.ext h.1) h.2)
   rw [Fintype.card_sum]

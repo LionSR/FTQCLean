@@ -153,8 +153,6 @@ local notation "Residue" => (W × W) × W
 local notation "OnHold" => (W × W) × Held
 local notation "Complement" => W × OnHold
 
-abbrev Tick (I : Type) [Fintype I] := Fin (ElementaryReplacement.coordinates I).length
-
 local instance : Fintype (PreBank I p) := inferInstance
 local instance : Fintype Ref := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
@@ -239,12 +237,12 @@ theorem selectedOp_mul (A B : Matrix W W ℂ) :
 /-- At the exact serial tick, the untouched quantum factors carry the
 same operator before or after rotating the selected word. -/
 noncomputable def run (dir : FourierDirection) (w : I → (ZMod p)ˣ)
-    (j : Tick I) (E : Matrix OnHold OnHold ℂ) : Matrix Out Out ℂ :=
+    (j : FactorySelectionCoverage.ScratchTick I) (E : Matrix OnHold OnHold ℂ) : Matrix Out Out ℂ :=
   selectedOp p (RecoveryTargetFourierWait.after p dir w j) * heldOp p E *
     selectedOp p (RecoveryTargetFourierWait.before p dir w j)
 
 theorem run_eq (dir : FourierDirection) (w : I → (ZMod p)ˣ)
-    (j : Tick I) (E : Matrix OnHold OnHold ℂ) :
+    (j : FactorySelectionCoverage.ScratchTick I) (E : Matrix OnHold OnHold ℂ) :
     run p dir w j E = selectedOp p (fourierLayer dir w) * heldOp p E := by
   unfold run
   rw [Matrix.mul_assoc, (selected_held_commute p _ E).eq.symm, ← Matrix.mul_assoc,
@@ -293,7 +291,8 @@ variable [DecidableEq R]
 Fourier cut change only the coefficient of each output target slice. -/
 theorem dit_held_scalar {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
     (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin (2 * d) ↪ I)
-    (j : Tick I) (E : Matrix OnHold OnHold ℂ) (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
+    (j : FactorySelectionCoverage.ScratchTick I) (E : Matrix OnHold OnHold ℂ) (ψ : R → ℂ) (t :
+        FactoryOutputRecord R I p) :
     ∃ c : ℂ, branchSlice p (fun f => run p .forward (polynomialFourierWeights p α ha h₀) j E *
       RecoveryComplementaryFactory.cleanBranch (R := R) p α ha h₀ e f) ψ t =
         c • syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup := by
@@ -342,9 +341,9 @@ noncomputable def HeldWire.op (a : HeldWire p I) (K : DitOp) : Matrix OnHold OnH
 not change even if the operator is transported to its boundary cut. -/
 inductive Wait (I : Type) [Fintype I] where
   | selected (s : RecoveryTargetFourierWait.Slot I)
-  | held (j : Tick I) (w : HeldWire p I)
+  | held (j : FactorySelectionCoverage.ScratchTick I) (w : HeldWire p I)
 
-def Wait.tick : Wait p I → Tick I
+def Wait.tick : Wait p I → FactorySelectionCoverage.ScratchTick I
   | .selected s => s.tick
   | .held j _ => j
 
@@ -355,7 +354,8 @@ def Wait.wire : Wait p I → Wire p I
 /-- The appended clock preserves the factory's live set: each onsite
 Fourier allocates and measures nothing. The tick's own selected wire
 is active, not a simultaneous quantum wait. -/
-def IsWaitAt (xs : List (Schedule.Step I p)) (j : Tick I) (w : Wire p I) : Prop :=
+def IsWaitAt (xs : List (Schedule.Step I p)) (j : FactorySelectionCoverage.ScratchTick I) (w : Wire
+    p I) : Prop :=
   w ∈ live p xs ∧ w ≠ .word 0 (coordinates I)[j.val]
 
 private theorem flag_retired {xs : List (Schedule.Step I p)}
@@ -371,7 +371,7 @@ private theorem flag_retired {xs : List (Schedule.Step I p)}
 /-- Every valid physical wait is either an unrotated site or a
 different selected site; retired flags have no wait descriptor. -/
 theorem wait_at_tick {xs : List (Schedule.Step I p)} (z : FactoryWireCoverage.TerminalPrefix p xs)
-    (j : Tick I) (w : Wire p I) (hw : IsWaitAt p xs j w) :
+    (j : FactorySelectionCoverage.ScratchTick I) (w : Wire p I) (hw : IsWaitAt p xs j w) :
     ∃ a : Wait p I, a.tick p = j ∧ a.wire p = w := by
   have he := FactoryWireCoverage.terminalWire_address p w
   cases h : FactoryWireCoverage.terminalAddress p w with
@@ -410,7 +410,7 @@ noncomputable def ditBranch {d : ℕ}
 single-fault descriptor that works for all reference and raw outputs. -/
 theorem dit_wait_complete {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
     (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin (2 * d) ↪ I)
-    (j : Tick I) (w : Wire p I)
+    (j : FactorySelectionCoverage.ScratchTick I) (w : Wire p I)
     (hw : IsWaitAt p ((RecoveryComplementaryFactory.nativeSegments p α ha h₀ e).steps p) j w)
     (K : DitOp) :
     ∃ q : Wait p I, q.tick p = j ∧ q.wire p = w ∧

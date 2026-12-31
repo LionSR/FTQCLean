@@ -234,7 +234,7 @@ theorem exists_consK_unprep_comp {reg : κ → A.C.Q} (hreg : ∀ r i, M.ι r �
     fun q hq => foldl_zeroAt _ (fun k => gr_injective A M F _) _ _
       (fun k _ a => gr_ne_inl A M F hq) ψ (hz q hq)
   have hP : (∏ _r : Rm, GateTeleportation.magicStateT 0) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun _ _ => Distillation.magicStateT_apply_ne_zero 0
+    Finset.prod_ne_zero_iff.mpr fun _ _ => GateTeleportation.magicStateT_ne_zero 0
   refine ⟨fun y => v (Sum.elim (0 : A.C.Q → F2) y) / ∏ _r : Rm, GateTeleportation.magicStateT 0,
     hbr.trans (funext fun τ => ?_)⟩
   rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]
@@ -242,7 +242,7 @@ theorem exists_consK_unprep_comp {reg : κ → A.C.Q} (hreg : ∀ r i, M.ι r �
   set σ := Function.extend Sum.inl u τ with hσ
   have h1 := prod_form A M v hT h0 (clr reg' σ)
   have h2 : clr reg' σ ∘ Sum.inl = clr reg u := by
-    have h3 : σ ∘ Sum.inl = u := extend_comp Sum.inl_injective u τ
+    have h3 : σ ∘ Sum.inl = u := Function.extend_comp Sum.inl_injective u τ
     rw [← h3]
     funext q
     simp [clr, hreg']
@@ -251,7 +251,7 @@ theorem exists_consK_unprep_comp {reg : κ → A.C.Q} (hreg : ∀ r i, M.ι r �
     funext q
     simp [clr, hreg', ← hσ]
   have h5 : σ ∘ reg' = u ∘ reg := by
-    rw [← extend_comp Sum.inl_injective u τ]
+    rw [← Function.extend_comp Sum.inl_injective u τ]
     rfl
   rw [h2, h4] at h1
   rw [regM_mulVec, regM_mulVec, h5, eq_div_of_mul_eq hP h1]
@@ -365,9 +365,9 @@ theorem consK_unprep_ccirc_eq_zero {k : ℕ} (g : Fin k → RGate ι) {φ : (ι 
   have hr2 : ∀ q : ι, qrec (ccirc g).C.basis 0 (ccirc g).C.prog m
       (.inr (.inr (.inr q))) = m (.inr (.inr (.inr q))) := fun q =>
     qrec_ccirc g m (q := .inl q) (List.mem_append_right _ (List.mem_map.2 ⟨q, by simp, rfl⟩))
-  have hm' : (fun q : ι => bf (m (.inr (.inr (.inr q))))) ≠ o := fun e => hm (by
+  have hm' : (fun q : ι => F2.ofBool (m (.inr (.inr (.inr q))))) ≠ o := fun e => hm (by
     rw [← e]
-    exact funext fun q => congrArg bf (hr2 q))
+    exact funext fun q => congrArg F2.ofBool (hr2 q))
   refine (congrArg _ (regM_mulVec_phiT g φ)).trans ((mulVec_smul _ _ _).trans
     (smul_eq_zero_of_right _ ?_))
   set R : Finset (ι ⊕ Fin k) := univ.image Sum.inl with hR

@@ -95,10 +95,10 @@ def liftW (k : ZMod 4) : HW Q → PW Q :=
 theorem sgn4_add (a b : Bool) : sgn4 (a + b) = sgn4 a + sgn4 b := by
   cases a <;> cases b <;> decide
 
-theorem phaseChar_sgn4 (s : Bool) : Pauli.phaseChar (sgn4 s) = sg (bf s) := by
+theorem phaseChar_sgn4 (s : Bool) : Pauli.phaseChar (sgn4 s) = F2.sign ℂ (F2.ofBool s) := by
   cases s
-  · simp [sgn4, sg]
-  · simp only [sgn4, ↓reduceIte, Pauli.phaseChar_apply, bf_true, sg]
+  · simp [sgn4, F2.sign]
+  · simp only [sgn4, ↓reduceIte, Pauli.phaseChar_apply, F2.ofBool_true, F2.sign]
     rw [show (2 : ZMod 4).val = 2 from rfl, show (1 : F2).val = 1 from rfl, Complex.I_sq]
     norm_num
 
@@ -109,7 +109,7 @@ omit [Fintype Q] [DecidableEq Q] in
 @[simp] theorem liftW_some (k : ZMod 4) (w : HV Q) :
     liftW k (some w) = some (k + sgn4 w.1, w.2.1, w.2.2) := rfl
 
-theorem hmat_eq (w : HV Q) : hmat w = sg (bf w.1) • hmat (false, w.2.1, w.2.2) := by
+theorem hmat_eq (w : HV Q) : hmat w = F2.sign ℂ (F2.ofBool w.1) • hmat (false, w.2.1, w.2.2) := by
   obtain ⟨s, u, v⟩ := w
   have := hmat_sign false s u v
   rwa [show false + s = s by cases s <;> rfl] at this
@@ -328,6 +328,14 @@ theorem sback_cons (β had ph dg a : L → Bool) (F : L → Fault) (x : L × Op 
       (sback β had ph dg a F P W).bind
         (sstep (β x.1) (had x.1) (ph x.1) (dg x.1) (a x.1) x.2 (F x.1)) := rfl
 
+theorem sback_map_fst {L' : Type} (f : L → L') (β had ph dg a : L' → Bool) (F : L' → Fault)
+    (P : List (L × Op Q)) (W : PW Q) :
+    sback β had ph dg a F (P.map fun x => (f x.1, x.2)) W =
+      sback (β ∘ f) (had ∘ f) (ph ∘ f) (dg ∘ f) (a ∘ f) (F ∘ f) P W := by
+  unfold sback
+  rw [List.foldr_map]
+  rfl
+
 theorem sback_append (β had ph dg a : L → Bool) (F : L → Fault) (P P' : List (L × Op Q))
     (W : PW Q) : sback β had ph dg a F (P ++ P') W =
       sback β had ph dg a F P (sback β had ph dg a F P' W) := by
@@ -456,7 +464,7 @@ theorem pmatO_apply_zero (W : PW C.Q) :
   rcases W with _ | ⟨k, u, v⟩
   · simp [pmatO]
   · simp only [pmatO, pmat4, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add,
-      dotProduct_zero, sg_zero]
+      dotProduct_zero, F2.sign_zero]
     by_cases hu : u = 0
     · subst hu; simp
     · have h0 : ¬ (0 : C.Q → F2) = toF u := fun h => hu (toF_injective (by rw [← h, toF_zero]))
@@ -804,7 +812,7 @@ theorem recDist_shift (F : C.L → Fault) :
   have hp : spair (frun C.basis C.had C.ph F C.prog 0) ((0, 0, 0) : PV C.Q) = false := by
     simp [spair]
     rfl
-  rw [hp, bool_add_false]
+  rw [hp, Bool.add_false]
   simp only [Matrix.smul_apply, smul_eq_mul]
   rfl
 

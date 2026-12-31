@@ -731,15 +731,6 @@ theorem sback_front (had dg a : L → Bool) (G : L → Fault) :
         ite_eq_right (fun h => hall fun l' hl' => h l' (List.mem_cons_of_mem _ hl'))]
       rfl
 
-omit [Fintype L] [DecidableEq L] in
-theorem sback_map_fst {L' : Type} (e : L → L') (β had ph dg a : L' → Bool) (F : L' → Fault)
-    (P : List (L × Op Q)) (W : PW Q) :
-    sback β had ph dg a F (P.map fun y => (e y.1, y.2)) W =
-      sback (β ∘ e) (had ∘ e) (ph ∘ e) (dg ∘ e) (a ∘ e) (F ∘ e) P W := by
-  induction P with
-  | nil => rfl
-  | cons y P ih => rw [List.map_cons, sback_cons, sback_cons, ih]; rfl
-
 /-- **After the preparations at the start the relation is equality**: if the operator before the
 relabelled program is related to that of the program (from the initial wires, every stored wire
 of `Ls` closed or never used), then the preparations of all stored wires turn it into the
@@ -792,7 +783,7 @@ theorem pmatO_some_apply_zero {Q' : Type} [Fintype Q'] [DecidableEq Q'] (w : PV 
     pmatO (some w) (0 : Q' → F2) 0 = if w.2.1 = 0 then Pauli.phaseChar w.1 else 0 := by
   obtain ⟨k, u, v⟩ := w
   simp only [pmatO, pmat4, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add,
-    dotProduct_zero, sg_zero]
+    dotProduct_zero, F2.sign_zero]
   by_cases hu : u = 0
   · subst hu; simp
   · have h0 : ¬ (0 : Q' → F2) = toF u := fun h => hu (toF_injective (by rw [← h, toF_zero]))

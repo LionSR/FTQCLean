@@ -95,7 +95,7 @@ theorem prodL_expand (T : L → (Q → Bool) → H →ₗ[ℂ] H) (zc : L → Pa
   | [], _, x => by
     have hS : suppL ([] : List L) = {fun _ => 0} := by
       ext ρ; simp [suppL, funext_iff]
-    simp [hS, prodL, zl, bl, chi, sgn]
+    simp [hS, prodL, zl, bl, chi, F2.boolSign]
   | l :: ls, hnd, x => by
     have hl : l ∉ ls := (List.nodup_cons.mp hnd).1
     have hS : suppL (l :: ls) = (univ ×ˢ suppL ls).image fun pr => Function.update pr.2 l pr.1 := by

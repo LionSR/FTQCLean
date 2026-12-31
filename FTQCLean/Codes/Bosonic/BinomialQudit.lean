@@ -102,7 +102,7 @@ theorem heralds_loss_of_two_mul_lt {D : ℕ} (hD : dim N S + N ≤ D) (hS : 2 * 
       obtain ⟨c, hc⟩ := kl_loss_loss N S hD0 (ℓ := 0) (ℓ' := k) (d := 0) (d' := 0)
         (Nat.zero_le S) (by omega) (fun h => by omega)
       refine ⟨c, fun i j => ?_⟩
-      simpa [lossErr, lossOp_zero] using hc i j
+      simpa [lossDephOp, lossOp_zero] using hc i j
     · intro ℓ hℓ i j
       have hne : k ≠ ℓ := by omega
       have hmul : ∀ m : ℕ, lossVec N S i k 0 m * lossVec N S j ℓ 0 m = 0 := by
@@ -113,16 +113,16 @@ theorem heralds_loss_of_two_mul_lt {D : ℕ} (hD : dim N S + N ≤ D) (hS : 2 * 
               Real.sqrt ((m + ℓ).descFactorial ℓ) *
               (amp N S i (m + k) * amp N S j (m + ℓ)) := by ring
           _ = 0 := by rw [ha, mul_zero]
-      have hdot : star (lossErr D k 0 *ᵥ wordIn N S D i) ⬝ᵥ
-          (lossErr D ℓ 0 *ᵥ wordIn N S D j) = 0 := by
+      have hdot : star (lossDephOp D k 0 *ᵥ wordIn N S D i) ⬝ᵥ
+          (lossDephOp D ℓ 0 *ᵥ wordIn N S D j) = 0 := by
         rw [lossErr_mulVec N S hD0, lossErr_mulVec N S hD0,
           star_ofReal_dotProduct (lossVec N S i k 0) (lossVec N S j ℓ 0)]
         simp [hmul]
-      simpa [lossErr] using hdot
+      simpa [lossDephOp] using hdot
     · intro g hg i j
       have hdot := (kl_loss_gain N S hD0 (ℓ := k) (d := 0) (g := g) (d' := 0)
         (by omega) (by omega) i j).1
-      simpa [lossErr, gainErr] using hdot
+      simpa [lossDephOp, gainErr] using hdot
 
 /-! ## Part 2: Dual basis words `|W_±⟩` (Appendix B, eq. (B5)) and logical `X` (eq. (38)) -/
 

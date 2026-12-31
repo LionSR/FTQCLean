@@ -244,25 +244,23 @@ theorem discardPrep_isTP {ψ : l → ℂ} (hψ : ∑ y, ψ y * star (ψ y) = 1) 
     Matrix.one_apply]
   exact if_congr eq_comm rfl rfl
 
-/-- The basis state `a` of a qubit. -/
-def ketBit (a : ZMod 2) : ZMod 2 → ℂ := fun b => if b = a then 1 else 0
-
-theorem sum_ketBit (a : ZMod 2) : ∑ y, ketBit a y * star (ketBit a y) = 1 := by
-  simp [ketBit]
+theorem sum_ketBit (a : ZMod 2) : ∑ y, qubitKet a y * star (qubitKet a y) = 1 := by
+  simp [qubitKet]
 
 /-- **Preparing a diagonal state of bias `b` is a preparation of `|0⟩` up to `1 - b`.** -/
 theorem diamondNorm_biasState_sub_le {b : ℝ} (hb : b ≤ 1) {Φ : Matrix α α ℂ →ₗ[ℂ] M2}
     (hΦ : ∀ X, Φ X = X.trace • biasState b) :
-    diamondNorm (Φ - (discardPrep α (ketBit 0)).map) ≤ 1 - b := by
-  have h : Φ - (discardPrep α (ketBit 0)).map = (((1 - b) / 2 : ℝ) : ℂ) •
-      ((discardPrep α (ketBit 1)).map - (discardPrep α (ketBit 0)).map) := by
+    diamondNorm (Φ - (discardPrep α (qubitKet 0)).map) ≤ 1 - b := by
+  have h : Φ - (discardPrep α (qubitKet 0)).map = (((1 - b) / 2 : ℝ) : ℂ) •
+      ((discardPrep α (qubitKet 1)).map - (discardPrep α (qubitKet 0)).map) := by
     refine LinearMap.ext fun X => ?_
     rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.sub_apply, hΦ, map_discardPrep,
       map_discardPrep, ← smul_sub, ← smul_sub, smul_comm]
     refine congrArg (X.trace • ·) ?_
     ext y y'
-    rcases zmod_two_cases y with rfl | rfl <;> rcases zmod_two_cases y' with rfl | rfl <;>
-      simp [biasState, pr, vecMulVec_apply, ketBit]; ring
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y' with rfl | rfl
+      <;>
+      simp [biasState, pr, vecMulVec_apply, qubitKet]; ring
   rw [h, diamondNorm_smul, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
   have h1 := diamondNorm_map_sub_map_le_two (discardPrep_isTP (α := α) (sum_ketBit 1))
     (discardPrep_isTP (α := α) (sum_ketBit 0))
@@ -295,7 +293,8 @@ theorem runOp_gates : ∀ G : List (Gate L),
 
 theorem gateU_isometry {g : Gate L} (hg : g ∈ gates L) : (gateU g)ᴴ * gateU g = 1 := by
   ext x x'
-  simp only [gateU, Matrix.mul_apply, conjTranspose_apply, of_apply, star_ite_one_zero, ite_mul,
+  simp only [gateU, Matrix.mul_apply, conjTranspose_apply, of_apply, KrausFamily.star_ite_one_zero,
+      ite_mul,
     one_mul, zero_mul, Matrix.one_apply, sum_ite_eq, mem_univ, ite_true]
   exact if_congr ⟨fun h => (gateFun_injective (gates_distinct L g hg) 0 h).symm, fun h => h ▸ rfl⟩
     rfl rfl
@@ -445,7 +444,7 @@ theorem diamondNorm_coolPrep_sub_le (hK : ∀ i, (K i).IsTP) {δ μ : ℝ}
     (hρK : ∀ i, (K i).map (ρ i) = ρ i) (hW : ∀ i, (W i)ᴴ * W i = 1) {b : CIdx L → ℝ}
     (hb0 : ∀ i, 0 ≤ b i) (hb1 : ∀ i, b i ≤ 1) (hb : ∀ i, W i * ρ i * (W i)ᴴ = biasState (b i))
     (hIn : In.IsTP) (k : ℕ) :
-    diamondNorm ((coolPrep K W k In).map - (discardPrep α (ketBit 0)).map) ≤
+    diamondNorm ((coolPrep K W k In).map - (discardPrep α (qubitKet 0)).map) ≤
       ((gates L).length + 1) * (3 ^ L * δ) + 3 ^ L * (32 * √μ ^ k) + (1 - treeBias 0 b) := by
   set R := (rootFam L).map with hR
   set C := (noisyRun K (List.replicate k 1 ++ coolSteps W)).map with hC
@@ -457,15 +456,15 @@ theorem diamondNorm_coolPrep_sub_le (hK : ∀ i, (K i).IsTP) {δ μ : ℝ}
     ((diamondNorm_comp_le _ _).trans ((mul_le_of_le_one_left (diamondNorm_nonneg _) hR1).trans
       ((diamondNorm_comp_le _ _).trans (mul_le_of_le_one_right (diamondNorm_nonneg _) hI1)))).trans
         (diamondNorm_wait_cool_sub_le hK hδ hμ hμ1 hρ hρ1 hρK hW k)
-  have h3 : diamondNorm (R ∘ₗ C₀ ∘ₗ In.map - (discardPrep α (ketBit 0)).map) ≤
+  have h3 : diamondNorm (R ∘ₗ C₀ ∘ₗ In.map - (discardPrep α (qubitKet 0)).map) ≤
       1 - treeBias 0 b := by
     refine diamondNorm_biasState_sub_le (coolBias_iterate_le_treeBias le_rfl hb0 hb1).2.2
       fun X => ?_
     rw [LinearMap.comp_apply, LinearMap.comp_apply, hC₀, LinearMap.comp_apply,
       map_cool_prepMap hb, KrausFamily.isTP_iff_forall_trace_map.1 hIn, map_smul, hR,
       map_rootFam, margRoot_cool]
-  have h4 : (coolPrep K W k In).map - (discardPrep α (ketBit 0)).map =
-      R ∘ₗ (C - C₀) ∘ₗ In.map + (R ∘ₗ C₀ ∘ₗ In.map - (discardPrep α (ketBit 0)).map) := by
+  have h4 : (coolPrep K W k In).map - (discardPrep α (qubitKet 0)).map =
+      R ∘ₗ (C - C₀) ∘ₗ In.map + (R ∘ₗ C₀ ∘ₗ In.map - (discardPrep α (qubitKet 0)).map) := by
     refine LinearMap.ext fun X => ?_
     simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, map_sub]
     rw [coolPrep, KrausFamily.map_comp, KrausFamily.map_comp]
@@ -502,7 +501,7 @@ theorem exists_conj_eq_biasState {ρ : M2} (hρ : ρ.PosSemidef) (hρ1 : ρ.trac
       exact h'
   have hsum : d 0 + d 1 = 1 := by
     have h := trace_unitary_conj hVV ρ
-    rw [hD, hρ1, trace_diagonal, sum_zmod2] at h
+    rw [hD, hρ1, trace_diagonal, F2.sum_eq] at h
     exact_mod_cast h
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   -- the larger eigenvalue first
@@ -511,7 +510,7 @@ theorem exists_conj_eq_biasState {ρ : M2} (hρ : ρ.PosSemidef) (hρ1 : ρ.trac
     · exact ⟨0, by rwa [zero_add]⟩
     · exact ⟨1, by rwa [h11]⟩
   have hsum' : d a + d (a + 1) = 1 := by
-    rcases zmod_two_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · rwa [zero_add]
     · rwa [h11, add_comm]
   set W : M2 := Matrix.of fun i j => V (a + i) j with hW
@@ -528,7 +527,7 @@ theorem exists_conj_eq_biasState {ρ : M2} (hρ : ρ.PosSemidef) (hρ1 : ρ.trac
     by_cases hij : i = j
     · subst hij
       rw [ite_eq_left rfl, ite_eq_left rfl]
-      rcases zmod_two_cases i with rfl | rfl
+      rcases F2.eq_zero_or_eq_one i with rfl | rfl
       · rw [add_zero, pr, ite_eq_left rfl]
         exact congrArg Complex.ofReal (by linarith)
       · rw [pr, ite_eq_right one_ne_zero]
@@ -619,7 +618,7 @@ theorem exists_coolPrep_close {r η : ℝ} (hr : 0 < r) (hη : 0 < η) :
         (∀ i, (K i).map (ρ i) = ρ i) → (∀ i, r ^ 2 ≤ 2 * hsNormSq (ρ i - half)) →
         ∃ W : CIdx L → M2, (∀ i, (W i)ᴴ * W i = 1) ∧ ∀ k ≥ k₀, ∀ (α : Type) [Fintype α]
           [DecidableEq α] (In : KrausFamily α (Bits L)), In.IsTP →
-          diamondNorm ((coolPrep K W k In).map - (discardPrep α (ketBit 0)).map) ≤ η := by
+          diamondNorm ((coolPrep K W k In).map - (discardPrep α (qubitKet 0)).map) ≤ η := by
   obtain ⟨L, δ₀, hδ₀, h⟩ := exists_cool_error_le hr hη
   refine ⟨L, δ₀, hδ₀, fun s hs => ?_⟩
   obtain ⟨k₀, μ, hμ1, h⟩ := h s hs

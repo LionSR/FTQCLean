@@ -36,7 +36,7 @@ theorem chi_comm (v a : Symp ι F2) : chi v a = chi a v := by
 
 omit [DecidableEq ι] in
 theorem chi_mul_chi (b a a' : Symp ι F2) : chi b a * chi b a' = chi b (a + a') := by
-  rw [chi, chi, chi, map_add, neg_one_pow_val_add]
+  rw [chi, chi, chi, map_add, F2.neg_one_pow_val_add]
 
 omit [DecidableEq ι] in
 theorem theta_eq_ofReal (v : Symp ι F2) :
@@ -107,7 +107,7 @@ theorem transpose_pauliChannel_eq (p : Symp ι F2 → ℝ) (X : Op ι) :
 omit [DecidableEq ι] in
 theorem theta_add (b v : Symp ι F2) : theta (b + v) = theta b * theta v * chi b v := by
   simp only [theta, chi, Symp.form_apply, map_add, add_dotProduct, dotProduct_add,
-    neg_one_pow_val_add, neg_one_pow_val_sub]
+    F2.neg_one_pow_val_add, neg_one_pow_val_sub]
   rw [dotProduct_comm (Symp.x b) (Symp.z v)]
   ring
 

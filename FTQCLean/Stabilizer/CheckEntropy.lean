@@ -28,7 +28,7 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] {g : κ → Symp ι F2}
 
 /-- The syndrome bias of an individual check. -/
 theorem Separate.sign_sum (h : Separate g) (j : κ) :
-    ∑ x ∈ syndromes g, F2.realSign (x j) =
+    ∑ x ∈ syndromes g, F2.sign ℝ (x j) =
       #(syndromes g) - 4 * (Symp.weight (g j) : ℝ) := by
   classical
   have he : combine g (Pi.single j 1) = g j := by
@@ -51,7 +51,7 @@ theorem Separate.deviation_sq (h : Separate g) :
   have hT : (syndromes g).Nonempty := ⟨0, zero_mem_syndromes _⟩
   have hA : 0 < A := by unfold A; exact_mod_cast card_pos.mpr hT
   let b (j : κ) := (A - 4 * Symp.weight (g j)) / A
-  have hb (j : κ) : ∑ x ∈ syndromes g, F2.realSign (id x j) = #(syndromes g) * b j :=
+  have hb (j : κ) : ∑ x ∈ syndromes g, F2.sign ℝ (id x j) = #(syndromes g) * b j :=
     (h.sign_sum j).trans (mul_div_cancel₀ _ hA.ne').symm
   have hi := F2.log_card_add_bias_sq hT (Set.injOn_id _) b hb
   have he : 3 * (Fintype.card ι : ℝ) + 1 = A := by simp [A, h.card]

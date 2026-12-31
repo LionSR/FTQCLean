@@ -67,6 +67,15 @@ open Finset Matrix
 
 namespace PauliFrame
 
+/-- The gates strictly after position `n`. -/
+def tailPat (w n : ℕ) : Fin w → F2 := fun j => if n < j.val then 1 else 0
+
+/-- After the last gate no gate follows. -/
+theorem tailPat_of_le {w n : ℕ} (h : w ≤ n + 1) : tailPat w n = 0 := by
+  funext j
+  simp only [tailPat, Pi.zero_apply]
+  exact ite_eq_right_iff.2 fun _ => by omega
+
 /-! ### One round of syndrome extraction -/
 
 section Round
@@ -101,7 +110,7 @@ theorem roundTraj_spec {M : ℕ → Symp ι F2} {m t : ℕ} (hMV : ∀ j < m, M 
   induction k with
   | zero =>
     intro _
-    exact ⟨0, by simp, by rw [roundTraj, f2_add_self, add_zero]; exact V.zero_mem⟩
+    exact ⟨0, by simp, by rw [roundTraj, ZModModule.add_self, add_zero]; exact V.zero_mem⟩
   | succ k ih =>
     intro hk
     obtain ⟨g, hg, hm⟩ := ih (by omega)
@@ -283,7 +292,7 @@ theorem shorTraj_spec (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsMeasStep
       shorTraj G m e ψ j + shorTraj G m e ψ i + g ∈ V := by
   intro j hij
   induction j, hij using Nat.le_induction with
-  | base => exact fun _ => ⟨0, by simp, by rw [f2_add_self, add_zero]; exact V.zero_mem⟩
+  | base => exact fun _ => ⟨0, by simp, by rw [ZModModule.add_self, add_zero]; exact V.zero_mem⟩
   | succ j hij ih =>
     intro hjN
     obtain ⟨g, hg, hm⟩ := ih (by omega)
@@ -601,9 +610,9 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
     set a := A0.out φ.anc0
     set b := Ap.out φ.ancP
     have hsx : δZ (HZ *ᵥ φ.recX a b e) + φ.recX a b e ∈ C.C_Z.dual := by
-      rw [← hHZ, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδZ.matching, f2_add_self]
+      rw [← hHZ, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδZ.matching, ZModModule.add_self]
     have hsz : δX (HX *ᵥ φ.recZ a e) + φ.recZ a e ∈ C.C_X.dual := by
-      rw [← hHX, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδX.matching, f2_add_self]
+      rw [← hHX, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδX.matching, ZModModule.add_self]
     generalize δZ (HZ *ᵥ φ.recX a b e) = sx at hsx ⊢
     generalize δX (HX *ᵥ φ.recZ a e) = sz at hsz ⊢
     rw [CSSCode.mem_dual_hat_toStabCode]
@@ -1068,10 +1077,10 @@ theorem TwoPrepGadget.idealWithError_isPPP (V : Submodule F2 (Symp ι F2)) (t : 
   intro φ _
   refine ⟨⟨φ.1, Nat.le_add_right _ _, ?_⟩, ⟨φ.2, Nat.le_add_left _ _, ?_⟩⟩
   · change φ.1 + φ.1 ∈ Symp.dual V
-    rw [f2_add_self]
+    rw [ZModModule.add_self]
     exact (Symp.dual V).zero_mem
   · change φ.2 + φ.2 ∈ Symp.dual V
-    rw [f2_add_self]
+    rw [ZModModule.add_self]
     exact (Symp.dual V).zero_mem
 
 omit [DecidableEq ι] in
@@ -1081,7 +1090,7 @@ theorem TwoPrepGadget.idealWithError_isPCP (V : Submodule F2 (Symp ι F2)) (t : 
   change Symp.weight φ.1 + Symp.weight φ.2 ≤ t at hφ
   refine ⟨φ.1, φ.2, by omega, by omega, ?_⟩
   change (φ.1 + φ.1, φ.2 + φ.2) ∈ bellHat V
-  rw [f2_add_self, f2_add_self]
+  rw [ZModModule.add_self, ZModModule.add_self]
   exact (bellHat V).zero_mem
 
 /-- **Theorem 12.3 for every stabilizer code.** For every stabilizer code of distance at least

@@ -40,7 +40,7 @@ theorem readsRecords_restSpec (p : Pic) : restSpec.ReadsRecords p := by
 does not read, they never decide that the rectangle is incorrect. -/
 theorem readsRecords_measSpec (x : Bool) (p : Pic) : (measSpec x).ReadsRecords p := by
   refine ⟨by cases x <;> cases p <;> decide +kernel, ?_⟩
-  by_cases hp : p = ownPic x
+  by_cases hp : p = AGP.Compile.readPic x
   · subst hp
     refine .inl (Spec.tapeInv_of_chunks 32 5 (by cases x <;> decide +kernel) fun a ha => ?_)
     cases x <;> interval_cases a <;> decide +kernel
@@ -48,7 +48,7 @@ theorem readsRecords_measSpec (x : Bool) (p : Pic) : (measSpec x).ReadsRecords p
       fun a ha => ?_, fun vs => by simp [measSpec, hp]⟩
     have hi : i = 0 := by simpa [measSpec] using hi
     subst hi
-    cases x <;> cases p <;> simp [ownPic] at hp <;> interval_cases a <;> decide +kernel
+    cases x <;> cases p <;> simp [AGP.Compile.readPic] at hp <;> interval_cases a <;> decide +kernel
 
 /-- The decoders of the preparation exRecs read the records. -/
 theorem readsRecords_prepSpec (plus : Bool) (p : Pic) : (prepSpec plus).ReadsRecords p := by

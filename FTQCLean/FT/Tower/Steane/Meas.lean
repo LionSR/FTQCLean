@@ -34,7 +34,7 @@ open Reflect
 /-! ### The logical value of a string -/
 
 /-- The logical value of a string from its class. -/
-def lvN (c : ℕ) : F2 := b2f ((c ^^^ clsOf (decN c).testBit).testBit 3)
+def lvN (c : ℕ) : F2 := F2.ofBool ((c ^^^ clsOf (decN c).testBit).testBit 3)
 
 theorem logicalValue_eq (w : Fin 7 → F2) : logicalValue w = lvN (cls w) := rfl
 
@@ -70,12 +70,6 @@ theorem small_of_hammingNorm_le_one :
     ∀ d : Fin 7 → F2, hammingNorm d ≤ 1 → Small (cls d) := by decide +kernel
 
 /-! ### The code -/
-
-theorem C_X_eq : Steane713.css.C_X = Hamming743.code.dual := by
-  rw [Steane713.css, CSSCode.ofWeaklySelfDual_C_X]
-
-theorem C_Z_eq : Steane713.css.C_Z = Hamming743.code.dual := by
-  rw [Steane713.css, CSSCode.ofWeaklySelfDual_C_Z]
 
 /-! ### The decoder identities -/
 

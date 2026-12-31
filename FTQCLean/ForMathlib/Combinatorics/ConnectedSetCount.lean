@@ -2007,4 +2007,10 @@ theorem card_connectedFinset_le_fglK (G : SimpleGraph V) [DecidableRel G.Adj]
 
 end TightCounting
 
+/-- Reachability in an induced subgraph persists in a larger induced subgraph. -/
+theorem Reachable.induce_mono {V : Type*} {G : SimpleGraph V} {A B : Set V} (hAB : A ⊆ B) {a b : V}
+    {ha : a ∈ A} {hb : b ∈ A} (h : (G.induce A).Reachable ⟨a, ha⟩ ⟨b, hb⟩) :
+    (G.induce B).Reachable ⟨a, hAB ha⟩ ⟨b, hAB hb⟩ :=
+  h.map (G.induceHomOfLE hAB).toHom
+
 end SimpleGraph

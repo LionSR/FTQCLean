@@ -128,7 +128,7 @@ theorem sum_recDistI_pure {Out' : Type} [DecidableEq Out'] (C : STower.Circuit O
     (fun κ m => (trace (skprod C.basis (h κ) (p κ) C.dg F C.prog m * vecMulVec ψ (star ψ) *
       (skprod C.basis (h κ) (p κ) C.dg F C.prog m)ᴴ)).re) x]
   refine Finset.sum_congr rfl fun m _ => ?_
-  rw [MagicRealize.re_trace_pure]
+  rw [Matrix.re_trace_mul_vecMulVec_mul_conjTranspose]
 
 theorem adaptLaw_eq_sum (A : FCircuit Out) [DecidableEq Out]
     (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) (x : Out) :
@@ -153,17 +153,6 @@ theorem sum_adaptLaw (A : FCircuit Out) [Fintype Out] [DecidableEq Out]
   simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   have := sum_adaptive_recDistI A.C (had := A.had) (ph := A.ph) ρ 0 A.rk A.causal A.C.readout
   rw [this, hρ.trace_eq, Complex.one_re]
-
-theorem isDensity_pure {n : Type} [Fintype n] (ψ : n → ℂ) (h : ∑ τ, ‖ψ τ‖ ^ 2 = 1) :
-    IsDensity (vecMulVec ψ (star ψ)) where
-  psd := Matrix.posSemidef_vecMulVec_self_star ψ
-  trace_eq := by
-    rw [Matrix.trace_vecMulVec]
-    have : ψ ⬝ᵥ star ψ = ((∑ τ, ‖ψ τ‖ ^ 2 : ℝ) : ℂ) := by
-      simp only [dotProduct, Pi.star_apply, Complex.ofReal_sum, Complex.ofReal_pow]
-      refine Finset.sum_congr rfl fun τ _ => ?_
-      rw [Complex.star_def, Complex.mul_conj']
-    rw [this, h, Complex.ofReal_one]
 
 end Pure
 
@@ -220,6 +209,19 @@ def consBlk : List (((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))) :=
 /-- **The program of the composite**: the factories one after the other, then the consumer. -/
 noncomputable def compProg : List (((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))) :=
   (List.finRange (Fintype.card Rm)).flatMap (facBlk A M F) ++ consBlk (Rm := Rm) A F
+
+variable {A M F} in
+/-- Every location of the composed program is one of a factory or one of the consumer. -/
+theorem mem_compProg {x : ((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))}
+    (hx : x ∈ compProg A M F) :
+    (∃ r, ∃ e ∈ F.prog, x = (.inl (r, e.1), e.2.map (gr A M F r) (gr_injective A M F r))) ∨
+      ∃ e ∈ A.C.prog, x = (.inr e.1, e.2.map Sum.inl Sum.inl_injective) := by
+  rcases List.mem_append.mp hx with hx | hx
+  · obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    exact Or.inl ⟨_, e, he, rfl⟩
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    exact Or.inr ⟨e, he, rfl⟩
 
 theorem mem_facBlk {r : Rm} {l : F.L} {op : Op F.Q} (h : (l, op) ∈ F.prog) :
     ((Sum.inl (r, l) : (Rm × F.L) ⊕ A.C.L), op.map (gr A M F r) (gr_injective A M F r)) ∈
@@ -421,10 +423,10 @@ theorem compRec_inl (m : (Rm × F.L) ⊕ A.C.L → Bool) (r : Rm) (l : F.L) :
         obtain ⟨k, -, y, hy, he⟩ := hop
         simp only [Prod.mk.injEq, Sum.inl.injEq] at he
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := he
-        exact ⟨y.2, hy, by rwa [isMeas_map] at hm⟩
+        exact ⟨y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
       · simp [consBlk] at hop
     · rintro ⟨op, hop, hm⟩
-      exact ⟨_, mem_facBlk A M F hop, by rwa [isMeas_map]⟩
+      exact ⟨_, mem_facBlk A M F hop, by rwa [HTower.isMeas_map]⟩
   by_cases h : ∃ op, (l, op) ∈ F.prog ∧ isMeas op = true
   · rw [ite_eq_left ((any_meas_iff _ _).mpr (this.mpr h)), ite_eq_left ((any_meas_iff _ _).mpr h)]
   · rw [ite_eq_right fun h' => h (this.mp ((any_meas_iff _ _).mp h')),
@@ -443,9 +445,9 @@ theorem compRec_inr (m : (Rm × F.L) ⊕ A.C.L → Bool) (l : A.C.L) :
       · simp [facBlk] at hop
       · simp only [consBlk, List.mem_map, Prod.mk.injEq, Sum.inr.injEq] at hop
         obtain ⟨y, hy, rfl, rfl⟩ := hop
-        exact ⟨y.2, hy, by rwa [isMeas_map] at hm⟩
+        exact ⟨y.2, hy, by rwa [HTower.isMeas_map] at hm⟩
     · rintro ⟨op, hop, hm⟩
-      exact ⟨_, mem_consBlk A M F hop, by rwa [isMeas_map]⟩
+      exact ⟨_, mem_consBlk A M F hop, by rwa [HTower.isMeas_map]⟩
   by_cases h : ∃ op, (l, op) ∈ A.C.prog ∧ isMeas op = true
   · rw [ite_eq_left ((any_meas_iff _ _).mpr (this.mpr h)), ite_eq_left ((any_meas_iff _ _).mpr h)]
     rfl
@@ -535,7 +537,7 @@ theorem sum_norm_tT : ∑ u, ‖tT (Rm := Rm) u‖ ^ 2 = 1 := by
   rw [← Fintype.prod_sum (fun (_ : Rm) (a : F2) => ‖magicStateT a‖ ^ 2)]
   simp [sum_norm_magicStateT]
 
-theorem isDensity_sigmaT : IsDensity (sigmaT (Rm := Rm)) := isDensity_pure _ sum_norm_tT
+theorem isDensity_sigmaT : IsDensity (sigmaT (Rm := Rm)) := MTower.isDensity_pure sum_norm_tT
 
 /-- **`|T⟩` on the qubits `ι`, `|0⟩` elsewhere.** -/
 noncomputable def phiT {Q : Type} [Fintype Q] [DecidableEq Q] (ι : Rm → Q) (u : Q → F2) : ℂ :=
@@ -587,20 +589,20 @@ theorem prod_form {Z : Type} [DecidableEq Z] (w : (A.C.Q ⊕ Z → F2) → ℂ)
       fun a b e => M.inj (Sum.inl_injective e)
     rw [Finset.prod_image fun a _ b _ e => hinj e, Finset.prod_image fun a _ b _ e => hinj e]
       at hS
-    have hr : reset ((Finset.univ : Finset Rm).image fun r =>
-        (Sum.inl (M.ι r) : A.C.Q ⊕ Z)) τ = Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr) := by
+    have hr : Finset.piecewise ((Finset.univ : Finset Rm).image fun r =>
+        (Sum.inl (M.ι r) : A.C.Q ⊕ Z)) 0 τ = Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr) := by
       funext s
       rcases s with q | z
       · by_cases hq : ∃ r, M.ι r = q
         · obtain ⟨r, rfl⟩ := hq
-          simp [reset]
+          simp [Finset.piecewise]
         · have hm : (Sum.inl q : A.C.Q ⊕ Z) ∉ (Finset.univ : Finset Rm).image
               fun r => (Sum.inl (M.ι r) : A.C.Q ⊕ Z) := by
             simp only [Finset.mem_image, Finset.mem_univ, true_and, Sum.inl.injEq]
             exact hq
-          simp only [reset, hm, ↓reduceIte, Sum.elim_inl]
+          simp only [Finset.piecewise, hm, ↓reduceIte, Sum.elim_inl]
           exact h q fun r e => hq ⟨r, e⟩
-      · simp [reset]
+      · simp [Finset.piecewise]
     rw [hr] at hS
     rw [hS, phiT]
     simp only [Function.comp_apply]
@@ -624,11 +626,11 @@ theorem branch_prod {Z : Type} [Fintype Z] [DecidableEq Z]
     (liftM Sum.inl K *ᵥ w) τ = (K *ᵥ phiT M.ι) (τ ∘ Sum.inl) *
       (w (Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr)) / ∏ _r : Rm, magicStateT 0) := by
   have hP : (∏ _r : Rm, magicStateT 0) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun _ _ => magicStateT_ne_zero 0
+    Finset.prod_ne_zero_iff.mpr fun _ _ => GateTeleportation.magicStateT_ne_zero 0
   rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u _ => ?_
   have h1 := prod_form A M w hT hz (Function.extend Sum.inl u τ)
-  rw [extend_comp Sum.inl_injective, extend_inl_comp] at h1
+  rw [Function.extend_comp Sum.inl_injective, extend_inl_comp] at h1
   rw [eq_div_of_mul_eq hP h1]
   ring
 
@@ -713,7 +715,7 @@ theorem comp_adaptLaw_of_facState [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → 
       ring
     · ring
   have := Fintype.ofFinite Out
-  have h1 := sum_adaptLaw (comp A M F) (isDensity_pure ψ hn)
+  have h1 := sum_adaptLaw (comp A M F) (MTower.isDensity_pure hn)
   have h2 := sum_adaptLaw A (MInj.isDensity_embed M.inj isDensity_sigmaT)
   have hc1 : c = 1 := by
     simp only [key, ← Finset.mul_sum, h2, mul_one] at h1
@@ -888,17 +890,7 @@ section Waits
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem pmat_mulVec_apply (a b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat a b *ᵥ v) σ = sg (b ⬝ᵥ (σ + a)) * v (σ + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (σ + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
 
-theorem norm_sg (a : F2) : ‖sg a‖ = 1 := by
-  rcases DistillCircuit.F2_cases a with rfl | rfl <;> simp [sg]
 
 theorem facT_pmat {a b : Q → F2} {q : Q} (ha : a q = 0) (hb : b q = 0) {v : (Q → F2) → ℂ}
     (hv : FacT v q) : FacT (pmat a b *ᵥ v) q := by
@@ -923,7 +915,7 @@ theorem zeroAt_pmat {a b : Q → F2} {q : Q} (ha : a q = 0) {v : (Q → F2) → 
 
 theorem norm_pmat (a b : Q → F2) (v : (Q → F2) → ℂ) :
     ∑ σ, ‖(pmat a b *ᵥ v) σ‖ ^ 2 = ∑ σ, ‖v σ‖ ^ 2 := by
-  simp only [pmat_mulVec_apply, norm_mul, norm_sg, one_mul]
+  simp only [pmat_mulVec_apply, norm_mul, CSSTower.norm_sg, one_mul]
   exact Equiv.sum_comp (Equiv.addRight a) fun σ => ‖v σ‖ ^ 2
 
 variable {Lw : Type}
@@ -1590,10 +1582,10 @@ theorem embed_tMag : MInj.embed tMag sigmaT = MTower.rhoA := by
         · exact h
         · exact absurd rfl (hq ())
     unfold phiT
-    rcases DistillCircuit.F2_cases (u 0) with h0 | h0
+    rcases F2.eq_zero_or_eq_one (u 0) with h0 | h0
     · rw [ite_eq_left (hc.mpr h0), Fintype.prod_unique]
       change magicStateT (u 1) = _
-      rcases DistillCircuit.F2_cases (u 1) with h1 | h1
+      rcases F2.eq_zero_or_eq_one (u 1) with h1 | h1
       · have : u = MTower.s00 := by rw [hu, h0, h1]; rfl
         rw [h1, magicStateT_zero, this, MTower.psiA, ite_eq_left rfl, invSqrt2]
         push_cast
@@ -1622,6 +1614,13 @@ theorem embed_tMag : MInj.embed tMag sigmaT = MTower.rhoA := by
   rw [hc]
   have := inv_mul_cancel₀ tPhase_ne_zero
   linear_combination (MTower.psiA i * star (MTower.psiA j)) * this
+
+/-- The law of the `T` injection on the distilled magic state. -/
+theorem tInj_waits_adaptLaw :
+    (MInj.withWaits MTower.tInj tMag).adaptLaw (MInj.embed tMagicD.ι sigmaT) =
+      fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4 :=
+  (MInj.adaptLaw_withWaits MTower.tInj tMag _).trans
+    ((congrArg MTower.tInj.adaptLaw embed_tMag).trans MTower.tInj_adaptLaw)
 
 /-- **The `T` gate with magic states distilled inside the tower, under causal level reduction**:
 the magic state of the `T` injection is produced by `r` rounds of 15-to-1 distillation from raw

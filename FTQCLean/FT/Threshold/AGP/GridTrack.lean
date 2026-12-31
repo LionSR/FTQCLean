@@ -183,18 +183,13 @@ open Classical in
 noncomputable def trail (p : Pic) (φ : Site P β g tw → CSSTower.PF) (l : L) (q : Q) : ℕ :=
   if h : BitTower.IsLink (CSSTower.skel P) (l, q) then ecVal p φ ⟨(l, q), h⟩ else 0
 
-omit [DecidableEq Q] [DecidableEq L] in
-theorem nodup_skel_fst (hP : (P.map Prod.fst).Nodup) :
-    ((CSSTower.skel P).map Prod.fst).Nodup := by
-  rwa [CSSTower.map_fst_skel]
-
 theorem lead_cons (hP : (P.map Prod.fst).Nodup) (p : Pic) (φ : Site P β g tw → CSSTower.PF)
     (k : CSSTower.Lnk P) : lead p φ (BitTower.Link.cons k) k.val.2 = ecVal p φ k := by
   have h : ∃ k' : CSSTower.Lnk P, BitTower.Link.cons k' = BitTower.Link.cons k ∧
       k'.val.2 = k.val.2 := ⟨k, rfl, rfl⟩
   rw [lead, dite_eq_left h]
   congr 1
-  exact BitTower.link_eq_of_cons_eq (nodup_skel_fst hP) h.choose_spec.2 h.choose_spec.1
+  exact BitTower.link_eq_of_cons_eq (CSSTower.nodup_skel_fst hP) h.choose_spec.2 h.choose_spec.1
 
 theorem trail_link (p : Pic) (φ : Site P β g tw → CSSTower.PF) {l : L} {q : Q}
     (hk : BitTower.IsLink (CSSTower.skel P) (l, q)) : trail p φ l q = ecVal p φ ⟨(l, q), hk⟩ :=
@@ -453,8 +448,8 @@ theorem inv_init (hP : (P.map Prod.fst).Nodup) (p : Pic) (φ : Site P β g tw �
     refine dite_eq_right fun h => ?_
     obtain ⟨k, hk, rfl⟩ := h
     have hn := BitTower.Link.nextUse_eq k
-    have h2 := BitTower.lpos_lt_of_nextUse (nodup_skel_fst hP) hn
-    have h3 := BitTower.lpos_firstUse_le (nodup_skel_fst hP) hj k.property.1
+    have h2 := BitTower.lpos_lt_of_nextUse (CSSTower.nodup_skel_fst hP) hn
+    have h3 := BitTower.lpos_firstUse_le (CSSTower.nodup_skel_fst hP) hj k.property.1
     rw [hk] at h2
     omega
   rw [h0, h1]

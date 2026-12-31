@@ -176,18 +176,18 @@ theorem Stage.exists_ne_zero_of_isCSS {s : Stage n} (hs : s.IsCSS) :
 /-- Operators of different types: `op s w * op t u` is `op t u * op s w` up to the sign of the
 overlap of `u` and `w`. -/
 theorem op_mul_op_of_ne {t s : Bool} (hts : t ≠ s) (u w : Fin n → F2) :
-    op s w * op t u = sgn (u ⬝ᵥ w) • (op t u * op s w) := by
+    op s w * op t u = F2.sign ℂ (u ⬝ᵥ w) • (op t u * op s w) := by
   cases t <;> cases s
   · exact absurd rfl hts
   · rw [op_true_mul_op_false, dotProduct_comm]
-  · rw [op_true_mul_op_false, smul_smul, sgn_mul_self, one_smul]
+  · rw [op_true_mul_op_false, smul_smul, F2.sign_mul_self, one_smul]
   · exact absurd rfl hts
 
 /-- A bit whose sign is `1` is `0`. -/
-theorem eq_zero_of_sgn_eq_one {a : F2} (h : sgn a = 1) : a = 0 := by
+theorem eq_zero_of_sgn_eq_one {a : F2} (h : F2.sign ℂ a = 1) : a = 0 := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · rfl
-  · rw [sgn_one] at h; norm_num at h
+  · rw [F2.sign_one] at h; norm_num at h
 
 /-- **Commutation from a common eigenvector.** If `χ ≠ 0` and `op t u χ` are eigenvectors of an
 operator `op s w` of the other type with the same eigenvalue, then `u` and `w` overlap evenly. -/
@@ -229,14 +229,14 @@ theorem isCSS_of_spanStep {r : Round n} {s s' : Stage n} (h : SpanStep r s s') (
     s'.IsCSS ∧ ∃ (σ' : Bool → ℕ → F2) (χ : (Fin n → F2) → ℂ), χ ≠ 0 ∧ InStage s' σ' χ := by
   obtain ⟨o₀, hχ⟩ := exists_branch_ne_zero r.typ r.meas hψ0
   have hk := stepOK_spanCert h
-  obtain ⟨h1, h2⟩ := step_sound hk hψ (extend o₀)
+  obtain ⟨h1, h2⟩ := step_sound hk hψ (F2.ext0 o₀)
   refine ⟨⟨fun g hg g' hg' => ?_, fun τ g hg => ?_⟩, _, _, hχ, h1⟩
   · obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hg
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hg'
     refine dotProduct_eq_zero_of_eigen (t := true) (s := false) (by decide) hχ (h1 false j hj) ?_
     rw [h1 true i hi, Matrix.mulVec_smul, h1 false j hj, smul_comm]
   · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hg
-    have hφ := (step_sound hk (hψ.op_logical hs τ) (extend o₀)).1
+    have hφ := (step_sound hk (hψ.op_logical hs τ) (F2.ext0 o₀)).1
     refine dotProduct_eq_zero_of_eigen (t := τ) (s := !τ) (by cases τ <;> decide) hχ
       (h1 (!τ) j hj) ?_
     rw [h2 τ, Matrix.mulVec_smul, hφ (!τ) j hj, smul_comm]
@@ -309,7 +309,8 @@ noncomputable def segsIdeal : List (Seg n) → Matrix (Fin n → F2) (Fin n → 
 /-- **An operator of one type through a Pauli error** `X^{fx} Z^{fz}`: the sign of the overlap
 with the part of the other type. -/
 theorem op_mul_pauliErr (τ : Bool) (v fx fz : Fin n → F2) :
-    op τ v * pauliErr fx fz = sgn ((if τ then fz else fx) ⬝ᵥ v) • (pauliErr fx fz * op τ v) := by
+    op τ v * pauliErr fx fz = F2.sign ℂ ((if τ then fz else fx) ⬝ᵥ v) • (pauliErr fx fz * op τ v) :=
+      by
   have hz : Commute (op false v) (op false fz) := commute_op (Or.inl rfl)
   have hx : Commute (op true v) (op true fx) := commute_op (Or.inl rfl)
   cases τ
@@ -323,7 +324,7 @@ theorem op_mul_pauliErr (τ : Bool) (v fx fz : Fin n → F2) :
 /-- `CodeDeformation.op_mul_pauliErr` on vectors. -/
 theorem op_mulVec_pauliErr (τ : Bool) (v fx fz : Fin n → F2) (w : (Fin n → F2) → ℂ) :
     op τ v *ᵥ (pauliErr fx fz *ᵥ w) =
-      sgn ((if τ then fz else fx) ⬝ᵥ v) • (pauliErr fx fz *ᵥ (op τ v *ᵥ w)) := by
+      F2.sign ℂ ((if τ then fz else fx) ⬝ᵥ v) • (pauliErr fx fz *ᵥ (op τ v *ᵥ w)) := by
   rw [Matrix.mulVec_mulVec, op_mul_pauliErr, Matrix.smul_mulVec, Matrix.mulVec_mulVec]
 
 /-- The branch of a concatenation of protocols: the first protocol, then the second with the
@@ -473,9 +474,9 @@ theorem rotationT_allL (hL : 2 ≤ L) (T : ℕ) (σ : Bool → ℕ → F2) (o : 
       InStage (stageD L) σ ψ →
         InStage (stageRot L) σ' (protoBranch (rotProtoT L T) o *ᵥ ψ) ∧
         op true (Xr L) *ᵥ (protoBranch (rotProtoT L T) o *ᵥ ψ) =
-          sgn (ε true) • (protoBranch (rotProtoT L T) o *ᵥ (op true (X0 L) *ᵥ ψ)) ∧
+          F2.sign ℂ (ε true) • (protoBranch (rotProtoT L T) o *ᵥ (op true (X0 L) *ᵥ ψ)) ∧
         op false (Zr L) *ᵥ (protoBranch (rotProtoT L T) o *ᵥ ψ) =
-          sgn (ε false) • (protoBranch (rotProtoT L T) o *ᵥ (op false (Z0 L) *ᵥ ψ)) := by
+          F2.sign ℂ (ε false) • (protoBranch (rotProtoT L T) o *ᵥ (op false (Z0 L) *ᵥ ψ)) := by
   obtain ⟨σ', ε, h⟩ := protocol_sound _ _
     (protocolOK_spanProtocol _ _ (spanOK_rotRoundsT hL T)) σ o
   rw [finalStage_spanProtocol, lastStage_rotRoundsT] at h
@@ -521,12 +522,14 @@ theorem rotation_segs_frame (hL : 2 ≤ L) (T : ℕ) {l : List (Seg (N L))}
       · exact hZ j hj
       · exact hX j hj
     rw [Matrix.mulVec_smul, op_mulVec_pauliErr, hin τ j hj, Matrix.mulVec_smul, hs,
-      smul_smul (sgn _), sgn_mul_self, one_smul, Pi.zero_apply, Pi.zero_apply, sgn_zero, one_smul]
+      smul_smul (F2.sign ℂ _), F2.sign_mul_self, one_smul, Pi.zero_apply, Pi.zero_apply,
+        F2.sign_zero,
+        one_smul]
   · have e : (if true = true then fz else fx) ⬝ᵥ Xr L = ε true := hXr
-    rw [Matrix.mulVec_smul, op_mulVec_pauliErr, hx, Matrix.mulVec_smul, e, smul_smul (sgn _),
-      sgn_mul_self, one_smul]
+    rw [Matrix.mulVec_smul, op_mulVec_pauliErr, hx, Matrix.mulVec_smul, e, smul_smul (F2.sign ℂ _),
+      F2.sign_mul_self, one_smul]
   · have e : (if false = true then fz else fx) ⬝ᵥ Zr L = ε false := hZr
-    rw [Matrix.mulVec_smul, op_mulVec_pauliErr, hz, Matrix.mulVec_smul, e, smul_smul (sgn _),
-      sgn_mul_self, one_smul]
+    rw [Matrix.mulVec_smul, op_mulVec_pauliErr, hz, Matrix.mulVec_smul, e, smul_smul (F2.sign ℂ _),
+      F2.sign_mul_self, one_smul]
 
 end PatchRotation

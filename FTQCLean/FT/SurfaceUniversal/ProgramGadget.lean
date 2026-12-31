@@ -87,7 +87,7 @@ theorem ProgRun.op_law {U : Matrix (κ → F2) (κ → F2) ℂ}
       ProgRun.op G x fr F r *ᵥ regEnc m φ = c • regEnc m (U *ᵥ φ) := by
   obtain ⟨c, hc⟩ := hfr (ProgRun.bits G F r)
   refine ⟨(∏ t, Run.c G t (ProgRun.coords G F r)) * c *
-    sgn ((fr (ProgRun.bits G F r)).1 * (fr (ProgRun.bits G F r)).2),
+    F2.sign ℂ ((fr (ProgRun.bits G F r)).1 * (fr (ProgRun.bits G F r)).2),
     fun φ => ?_⟩
   have hrun : runProd P.length (Run.A G) (ProgRun.coords G F r) *ᵥ
       ancEnc m (LogicalCompile.tens φ (Pi.single 0 1)) =

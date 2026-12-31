@@ -158,8 +158,9 @@ theorem stepRec_eq_iff {θ : (comp A M F).C.L → ℕ} {i : ℕ} {r' : A.C.L →
     (hb : IsBr A M F θ (i + 1) r') {X : Finset A.C.Q}
     (y : {u // u ∈ compX A M F X} → F2) :
     r' = stepRec A M F θ i X (fun l => r' l && decide (θ (.inr l) < i)) y ↔
-      ∀ x ∈ A.C.prog, θ (.inr x.1) = i → ∀ q, x.2 = .meas q → xval A M F y q = bf (r' x.1) := by
-  have hbf : ∀ (z : F2) (b : Bool), b = decide (z = 1) ↔ z = bf b := by decide
+      ∀ x ∈ A.C.prog, θ (.inr x.1) = i → ∀ q, x.2 = .meas q → xval A M F y q = F2.ofBool (r' x.1) :=
+        by
+  have hbf : ∀ (z : F2) (b : Bool), b = decide (z = 1) ↔ z = F2.ofBool b := by decide
   have hnm : ∀ x ∈ A.C.prog, isMeas x.2 = false → r' x.1 = false := fun x hx hm => by
     by_contra hr
     have := (hb x.1 (Bool.not_eq_false _ ▸ hr)).2

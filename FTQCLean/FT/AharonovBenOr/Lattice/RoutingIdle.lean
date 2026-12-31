@@ -55,9 +55,6 @@ theorem idle_top {k : ℕ} (h : Fintype.card A ≤ k) : (idle Q A).space k = ⊤
   rintro _ ⟨N, _, rfl⟩
   exact idle_mem univ h fun a ha => (ha (mem_univ a)).elim
 
-theorem beside_one : beside (1 : Act Q A A) (1 : Act Q B B) = 1 := by
-  rw [beside, Matrix.one_kronecker_one, Matrix.submatrix_one_equiv]
-
 theorem rename_one (i : C ≃ A) : rename i i (1 : Act Q A A) = 1 :=
   Matrix.submatrix_one_equiv _
 
@@ -164,7 +161,7 @@ theorem any_par : (any Q A B).par (any Q C D) ≤ any Q (side A C) (side B D) :=
   refine ⟨fun _ => le_top, ?_⟩
   rintro _ ⟨K, N, hk, hn, rfl⟩
   change pullPair K N 1 = 1
-  rw [← beside_one, pullPair_apply, hk, hn, beside_one]
+  rw [← Network.Net.beside_one Q, pullPair_apply, hk, hn, Network.Net.beside_one]
 
 theorem any_wires (i : C ≃ A) (o : D ≃ B) : (any Q A B).wires i o ≤ any Q C D := by
   refine ⟨fun _ => le_top, ?_⟩

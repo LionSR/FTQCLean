@@ -140,7 +140,7 @@ theorem cliffordHT_mulVec : cliffordHT *ᵥ magicKetH = magicStateT := by
     ring
   funext a
   rw [mulVec, dotProduct, Fin.sum_univ_two]
-  rcases F2_cases a with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · rw [magicStateT_zero, ht']
     simp only [cliffordHT, Matrix.of_apply, magicKetH, Matrix.cons_val_zero, Matrix.cons_val_one,
       ite_true, one_ne_zero, ite_false]

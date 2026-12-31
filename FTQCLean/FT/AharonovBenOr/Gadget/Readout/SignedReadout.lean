@@ -486,7 +486,7 @@ theorem quantum_le (T : (B × Address m r → Mode) → Matrix (Fin u) (Fin u) �
       (1 + rate m k (limit m) r) ^ Fintype.card B - 1 := by
   have hb (x) : (matrixGauge u).size (T x) ≤ 1 := by
     change traceNorm (T x) ≤ 1
-    rw [recoveryTraceNorm_of_posSemidef _ (hρ x), ht, Complex.one_re]
+    rw [KrausRecordTraceNorm.traceNorm_eq_re_trace_of_posSemidef _ (hρ x), ht, Complex.one_re]
   have hw := bounded_of_difference T (matrixGauge u) h hd (limit_pos m).le zero_le_one hδ
     matrix_le hb
   have he := error_expansion T (fun _ => .actual) (fun F => (classify k F).Nonempty)

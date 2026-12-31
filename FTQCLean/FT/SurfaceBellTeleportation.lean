@@ -15,7 +15,7 @@ then account for the Pauli byproduct and both correction masks.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Bell
 
@@ -35,7 +35,7 @@ theorem perm_left {A : Type} {p : Triple I → Triple I} (hp : Function.Involuti
     (perm p * M) y x = M (p y) x := by
   have h (i : Triple I) : y = p i ↔ i = p y := by
     constructor <;> rintro rfl <;> rw [hp]
-  simp [Matrix.mul_apply, perm, signed, bitSign, h, ite_mul]
+  simp [Matrix.mul_apply, perm, signed, F2.sign, h, ite_mul]
 
 noncomputable def kernel (u v : (I → F2) → ℂ) : Op I :=
   Matrix.of fun b a => u a * v (b + a)
@@ -90,7 +90,7 @@ theorem plus_apply (z : PatchWord m) :
   · rw [Readout.representative (Target.mem m .plus) hz, ite_eq_left hz]
     change (surfaceLogicalBlock m).ketX 0 _ = _
     rw [ketX_apply_smul, zero_mul, show (0 : F2).val = 0 from rfl, pow_zero, mul_one]
-  · rw [apply_eq_zero_of_not_mem (Target.mem m .plus) hz, ite_eq_right hz]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ (Target.mem m .plus) hz, ite_eq_right hz]
 
 open scoped Classical in
 theorem zero_apply (z : PatchWord m) :
@@ -102,7 +102,7 @@ theorem zero_apply (z : PatchWord m) :
 theorem cap_zero (x : Early.Word m) :
     capH m *ᵥ x = 0 ↔ x ∘ Sum.inl ∈ (surfaceCode m).C_Z.dual ∧
                         x ∘ Sum.inr ∈ (surfaceCode m).C_Z.dual := by
-  rw [capH_mulVec, Early.oldWord_blocks, mem_dual_iff_hgpHZ, mem_dual_iff_hgpHZ]
+  rw [capH_mulVec, Early.oldWord_blocks, mem_surfaceCode_C_Z_dual_iff, mem_surfaceCode_C_Z_dual_iff]
   constructor
   · intro h
     exact ⟨funext fun i => congrFun h (.inl i), funext fun i => congrFun h (.inr i)⟩
@@ -133,45 +133,10 @@ open Time SurfaceUniversal
 
 variable {m : ℕ}
 
-theorem rows_left (c : SurfaceMergeXCheck m → F2) :
-    ((mergePatchHX m)ᵀ *ᵥ c) ∘ Sum.inl =
-      (c ∘ Sum.inl) ᵥ* hgpHX (openRepCheck m) (openRepCheck m) := by
-  rw [Matrix.mulVec_transpose]
-  funext q
-  simp only [Function.comp_apply, Matrix.vecMul, dotProduct, Fintype.sum_sum_type,
-    ← Matrix.row_apply' (mergePatchHX m), mergePatchHX_row_inl, mergePatchHX_row_inr,
-    Sum.elim_inl, Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero]
-  rfl
-
-theorem rows_right (c : SurfaceMergeXCheck m → F2) :
-    ((mergePatchHX m)ᵀ *ᵥ c) ∘ Sum.inr =
-      (c ∘ Sum.inr) ᵥ* hgpHX (openRepCheck m) (openRepCheck m) := by
-  rw [Matrix.mulVec_transpose]
-  funext q
-  simp only [Function.comp_apply, Matrix.vecMul, dotProduct, Fintype.sum_sum_type,
-    ← Matrix.row_apply' (mergePatchHX m), mergePatchHX_row_inl, mergePatchHX_row_inr,
-    Sum.elim_inr, Pi.zero_apply, mul_zero, Finset.sum_const_zero, zero_add]
-  rfl
-
-theorem rows_iff (x : Early.Word m) :
-    (∃ g, (mergePatchHX m)ᵀ *ᵥ g = x) ↔
-      x ∘ Sum.inl ∈ (surfaceCode m).C_X ∧ x ∘ Sum.inr ∈ (surfaceCode m).C_X := by
-  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X,
-    LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator]
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨⟨_, (rows_left g).symm⟩, ⟨_, (rows_right g).symm⟩⟩
-  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
-    refine ⟨Sum.elim a b, ?_⟩
-    funext q
-    cases q with
-    | inl i => exact congrFun ((rows_left (Sum.elim a b)).trans ha) i
-    | inr i => exact congrFun ((rows_right (Sum.elim a b)).trans hb) i
-
 open scoped Classical in
 theorem pair_zero (x : Early.Word m) :
     pairKet m .zero x = if ∃ g, (mergePatchHX m)ᵀ *ᵥ g = x then ((nX m)⁻¹) ^ 2 else 0 := by
-  simp only [pairKet, zero_apply, rows_iff, pow_two]
+  simp only [pairKet, zero_apply, SurfaceComputation.exists_mergePatchHX_iff, pow_two]
   split_ifs <;> simp_all
 
 end Rows
@@ -204,7 +169,8 @@ theorem xzero (H : Matrix J I F2) (b a : I → F2) :
   have h (g : J → F2) : b = a + Hᵀ *ᵥ g ↔ Hᵀ *ᵥ g = b + a := by
     rw [add_comm a, Memory.Extraction.move_flip]
   simp only [xMeas, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, zero_dotProduct,
-    bitSign, show (0 : F2).val = 0 from rfl, pow_zero, one_mul, CodeGrowth.shift_apply', h]
+    F2.sign, show (0 : F2).val = 0 from rfl, pow_zero, one_mul,
+      LatticeSurgery.Seam.Persistent.shift_apply, h]
   split
   · next hex =>
     obtain ⟨g, hg⟩ := hex
@@ -229,7 +195,7 @@ introduces precisely the two syndromes computed from the words.
 section Syndromes
 
 open Time Time.Detector SurfaceUniversal
-open CodeGrowth (zMeas zMeas_mul_shift zMeas_mul_zph xMeas_mul_shift xMeas_mul_zph)
+open CodeGrowth (zMeas zMeas_mul_shift zMeas_mul_zph xMeas_mul_zph)
 
 abbrev Sheet (m : ℕ) := Mask (Patches m)
 
@@ -258,7 +224,7 @@ theorem byproduct (r : Sheet m) : joint 0 * pa r = pa r * joint r := by
   unfold joint pa CodeGrowth.W sx sz
   simp only [Prod.fst_zero, Prod.snd_zero, Matrix.mulVec_zero]
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc (zMeas _ _), zMeas_mul_shift, zero_add,
-    Matrix.mul_assoc (shift _), zMeas_mul_zph, ← Matrix.mul_assoc, xMeas_mul_shift,
+    Matrix.mul_assoc (shift _), zMeas_mul_zph, ← Matrix.mul_assoc, ZFrame.xMeas_mul_shift,
     Matrix.mul_assoc, ← Matrix.mul_assoc (xMeas _ _), xMeas_mul_zph, zero_add]
   simp only [Matrix.mul_assoc]
 
@@ -287,8 +253,8 @@ noncomputable def kick (a : Mask I) := zph a.2 * shift a.1
 theorem pa_kick (a : Mask I) : Scales (pa a) (kick a) := ⟨_, shift_mul_zph ..⟩
 
 theorem kick_pa (a : Mask I) : Scales (kick a) (pa a) :=
-  ⟨bitSign (a.2 ⬝ᵥ a.1), by
-    rw [pa, CodeGrowth.W, shift_mul_zph, smul_smul, sign_sq, one_smul]
+  ⟨F2.sign ℂ (a.2 ⬝ᵥ a.1), by
+    rw [pa, CodeGrowth.W, shift_mul_zph, smul_smul, F2.sign_mul_self, one_smul]
     rfl⟩
 
 theorem pa_group {A : Type} (a b : Mask I) (M : Matrix (I → F2) A ℂ) :
@@ -308,7 +274,7 @@ noncomputable def virtual (c r : Sheet m) :=
 
 theorem virtual_eq (c r : Sheet m) : kick c * joint r = virtual c r := by
   rw [kick, joint_eq, virtual, Matrix.mul_assoc, ← Matrix.mul_assoc (shift _),
-    xSynProj, ← CodeGrowth.xMeas_mul_shift]
+    xSynProj, ← ZFrame.xMeas_mul_shift]
   simp only [Matrix.mul_assoc]
 
 theorem move_words (r a : Sheet m) :

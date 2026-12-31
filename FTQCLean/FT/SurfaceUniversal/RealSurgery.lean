@@ -148,18 +148,10 @@ theorem sum_conjTranspose_mul_diagonal {β V : Type} [Fintype β] [DecidableEq �
     simp
   · simp [hxy]
 
-/-- An `X`-type Pauli operator is Hermitian. -/
-theorem conjTranspose_shift {ι : Type} [Fintype ι] [DecidableEq ι] (u : ι → F2) :
-    (Persistent.shift u)ᴴ = Persistent.shift u := by
-  ext x y
-  have h : y = x + u ↔ x = y + u := ⟨fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero],
-    fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero]⟩
-  simp [Pauli.toMatrix_apply, h]
-
 /-- The projectors of the measurement of commuting `X` checks are Hermitian. -/
 theorem conjTranspose_xMeas {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι] [DecidableEq ι]
     (H : Matrix κ ι F2) (r : κ → F2) : (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, conjTranspose_sum, conjTranspose_shift, Toric.Extraction.bitSign]
+  simp [xMeas, conjTranspose_sum, LatticeSurgery.Seam.Persistent.conjTranspose_shift, F2.sign]
 
 /-- The measurement of commuting `X` checks, with its outcomes translated by `c`, is
 complete. -/
@@ -170,28 +162,7 @@ theorem sum_xMeas_conjTranspose_mul {κ ι : Type} [Fintype κ] [DecidableEq κ]
   simp only [conjTranspose_xMeas, CodeGrowth.xMeas_mul_xMeas, ite_true]
   exact sum_xMeas H
 
-/-- The squared modulus of the amplitude `2^{-m/2}` of `|+⟩^{⊗ m}`. -/
-theorem plusAmp_norm (m : ℕ) : star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
-  simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
-    ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
-  norm_num
 
-/-- Attaching the bridge qubits in `|+⟩` is an isometry. -/
-theorem attach_isometry (m : ℕ) : (Seam.attach m)ᴴ * Seam.attach m = 1 := by
-  ext x x'
-  rw [Matrix.mul_apply, ← (Equiv.sumArrowEquivProdArrow _ _ _).symm.sum_comp,
-    Fintype.sum_prod_type]
-  have hs : ∀ (p : Patches m → F2) (b : Fin m → F2),
-      (Equiv.sumArrowEquivProdArrow _ _ F2).symm (p, b) ∘ Sum.inl = p := fun _ _ => rfl
-  rw [Finset.sum_eq_single x (fun p _ hp => Finset.sum_eq_zero fun b _ => by
-    simp [Seam.attach, hs, hp]) (by simp)]
-  simp only [Seam.attach, hs, conjTranspose_apply, ite_true]
-  by_cases hx : x = x'
-  · subst hx
-    simp only [Matrix.one_apply_eq, ite_true, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      Fintype.card_fun, ZMod.card, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
-    rw [plusAmp_norm, ← mul_pow, mul_inv_cancel₀ two_ne_zero, one_pow]
-  · simp [hx]
 
 /-- A scan of inherited `Z` checks is the diagonal projector onto the reported values. -/
 theorem scanRows_eq_diagonal {m : ℕ} (js : List (OldZ m)) (w : Early.OldWord m) :
@@ -226,14 +197,13 @@ theorem observe_eq_diagonal {m : ℕ} (z : Rec m) :
       · exact congrFun h2 k
   simp only [h, ite_zero_mul_ite_zero, mul_one]
 
-open Toric.Extraction (bitSign) in
 /-- The entries of the destructive `X` readout of the bridge. -/
 theorem bridgeRead_apply {m : ℕ} (t : Fin m → F2) (x : Patches m → F2) (y : Data m → F2) :
     Noise.bridgeRead t x y =
-      if x = y ∘ Sum.inl then plusAmp ^ m * bitSign (t ⬝ᵥ (y ∘ Sum.inr)) else 0 :=
+      if x = y ∘ Sum.inl then plusAmp ^ m * F2.sign ℂ (t ⬝ᵥ (y ∘ Sum.inr)) else 0 :=
   Split.readOp_apply _ x y
 
-open Toric.Extraction (bitSign sign_add) in
+open Toric.Extraction (sign_add) in
 /-- The destructive `X` readout of the bridge is complete. -/
 theorem sum_bridgeRead (m : ℕ) :
     ∑ t : Fin m → F2, (Noise.bridgeRead t)ᴴ * Noise.bridgeRead t = 1 := by
@@ -242,20 +212,20 @@ theorem sum_bridgeRead (m : ℕ) :
   simp only [Matrix.mul_apply, conjTranspose_apply]
   have hx : ∀ t : Fin m → F2, ∑ x, star (Noise.bridgeRead t x y) * Noise.bridgeRead t x y' =
       if y ∘ Sum.inl = y' ∘ Sum.inl then star (plusAmp ^ m) * plusAmp ^ m *
-        bitSign ((y ∘ Sum.inr + y' ∘ Sum.inr) ⬝ᵥ t) else 0 := by
+        F2.sign ℂ ((y ∘ Sum.inr + y' ∘ Sum.inr) ⬝ᵥ t) else 0 := by
     intro t
     rw [Finset.sum_eq_single (y ∘ Sum.inl) (fun x _ hx => by simp [bridgeRead_apply, hx])
       (by simp)]
     simp only [bridgeRead_apply, ite_true]
     split_ifs
     · rw [add_dotProduct, sign_add, dotProduct_comm, dotProduct_comm (y' ∘ Sum.inr)]
-      simp only [star_mul', bitSign, star_pow, star_neg, star_one]
+      simp only [star_mul', F2.sign, star_pow, star_neg, star_one]
       ring
     · simp
   simp only [hx]
   by_cases hl : y ∘ Sum.inl = y' ∘ Sum.inl
   · simp only [hl, ite_true]
-    rw [← Finset.mul_sum, ZFrame.sum_bitSign_dot, plusAmp_norm]
+    rw [← Finset.mul_sum, F2.sum_sign_dotProduct, plusAmp_norm]
     by_cases hr : y ∘ Sum.inr = y' ∘ Sum.inr
     · have hy : y = y' := by
         funext k
@@ -270,17 +240,6 @@ theorem sum_bridgeRead (m : ℕ) :
       simp [hne, hy]
   · have hy : y ≠ y' := fun h => hl (h ▸ rfl)
     simp [hl, hy]
-
-/-- A Pauli operator is unitary. -/
-theorem pauli_conjTranspose_mul_self {ι : Type} [Fintype ι] [DecidableEq ι] (P : Pauli ι) :
-    (Pauli.toMatrix P)ᴴ * Pauli.toMatrix P = 1 :=
-  (Matrix.mem_unitaryGroup_iff').mp (Pauli.toMatrix_mem_unitaryGroup P)
-
-/-- A product of isometries is an isometry. -/
-theorem conjTranspose_mul_self_mul {U V W : Type} [Fintype U] [Fintype V] [DecidableEq V]
-    [DecidableEq W] {M : Matrix U V ℂ} {A : Matrix V W ℂ} (hM : Mᴴ * M = 1)
-    (hA : Aᴴ * A = 1) : (M * A)ᴴ * (M * A) = 1 := by
-  rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Mᴴ, hM, Matrix.one_mul, hA]
 
 /-- Summing over all values of one coordinate of every function counts every function
 `|β|` times. -/
@@ -352,8 +311,10 @@ theorem sum_vecNormSq_throughZ (h : History m T) (z : SplitSlot m T → F2) (i :
   induction i using Fin.induction with
   | zero =>
     set W := zph (FrameDem.data z 0) * (Persistent.shift (h.data 0) * Seam.attach m)
-    have hW : Wᴴ * W = 1 := conjTranspose_mul_self_mul (pauli_conjTranspose_mul_self _)
-      (conjTranspose_mul_self_mul (pauli_conjTranspose_mul_self _) (attach_isometry m))
+    have hW : Wᴴ * W = 1 := Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _)))
+      (Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+        (Pauli.toMatrix_mem_unitaryGroup _))) (LatticeSurgery.Seam.attach_isometry m))
     have key := card_mul_sum_vecNormSq_update (0 : Fin (T + 1)) (fun _ => W) (fun _ _ => rfl)
       _ (sum_round_conjTranspose_mul (h.flip 0) (FrameDem.flip z 0)) ψ
     simp only [vecNormSq_mulVec_of_conjTranspose_mul_self W hW, Finset.sum_const,
@@ -368,8 +329,9 @@ theorem sum_vecNormSq_throughZ (h : History m T) (z : SplitSlot m T → F2) (i :
     rw [pow_succ', mul_assoc]
   | succ j ih =>
     set M := zph (FrameDem.data z j.succ.castSucc) * Persistent.shift (h.data j.succ)
-    have hM : Mᴴ * M = 1 := conjTranspose_mul_self_mul (pauli_conjTranspose_mul_self _)
-      (pauli_conjTranspose_mul_self _)
+    have hM : Mᴴ * M = 1 := Matrix.isometry_mul ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _)))
+      ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
     have key := card_mul_sum_vecNormSq_update j.succ
       (fun τ : Fin (T + 1) → Rec m × (SurfaceMergeXCheck m → F2) =>
         throughZ h z (fun j => (τ j).1) (fun j => (τ j).2) j.castSucc)
@@ -411,17 +373,19 @@ theorem sum_vecNormSq_mergeSplit (dec : Decoder (outProblem m m))
   have hX : ∀ xo : Fin (m + 1) → SurfaceMergeXCheck m → F2,
       ∑ wx, (zFrameKraus decZ xo wx)ᴴ * zFrameKraus decZ xo wx = 1 := fun xo =>
     sum_conjTranspose_mul_unitary_left (fun wx => xSynProj wx) hS
-      (fun wx => zph (zCorrection decZ xo wx)) fun _ => pauli_conjTranspose_mul_self _
+      (fun wx => zph (zCorrection decZ xo wx)) fun _ =>
+        (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   have hW : ∀ o : Tape m m, ∑ w, (frameKraus dec o w)ᴴ * frameKraus dec o w = 1 := fun o =>
     sum_conjTranspose_mul_unitary_left _ (sum_conjTranspose_mul_diagonal Early.oldWord) _
-      fun _ => pauli_conjTranspose_mul_self _
+      fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   have hT : ∑ t : Fin m → F2, (Persistent.shift h.terminal *
       (Pauli.toMatrix (Split.frame t) * Noise.bridgeRead t))ᴴ *
         (Persistent.shift h.terminal * (Pauli.toMatrix (Split.frame t) * Noise.bridgeRead t)) =
       1 :=
     sum_conjTranspose_mul_unitary_left _ (sum_conjTranspose_mul_unitary_left _
-      (sum_bridgeRead m) _ fun _ => pauli_conjTranspose_mul_self _) _
-      fun _ => pauli_conjTranspose_mul_self _
+      (sum_bridgeRead m) _ fun _ =>
+        (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))) _
+      fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   simp only [Fintype.sum_prod_type]
   simp only [sum_vecNormSq_mul_mulVec _ (hX _), sum_vecNormSq_mul_mulVec _ (hW _)]
   have e : ∀ (o : Tape m m) xo t, finishedZ h z o xo t =
@@ -431,7 +395,8 @@ theorem sum_vecNormSq_mergeSplit (dec : Decoder (outProblem m m))
     simp only [finishedZ, Matrix.mul_assoc]
   simp only [e, sum_vecNormSq_mul_mulVec _ hT]
   simp only [← Matrix.mulVec_mulVec,
-    vecNormSq_mulVec_of_conjTranspose_mul_self _ (pauli_conjTranspose_mul_self _)]
+    vecNormSq_mulVec_of_conjTranspose_mul_self _ ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _)))]
   rw [sum_vecNormSq_throughZ, Fin.val_last, Nat.sub_self, pow_zero, one_mul]
 
 /-- The Hadamard transform of all qubits is Hermitian. -/
@@ -439,7 +404,7 @@ theorem conjTranspose_hadamardAll {ι : Type} [Fintype ι] :
     (HierarchyTeleportation.hadamardAll : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
       HierarchyTeleportation.hadamardAll := by
   ext x y
-  simp [conjTranspose_apply, CodeDeformation.hadamardAll_apply, CodeDeformation.sgn,
+  simp [conjTranspose_apply, CodeDeformation.hadamardAll_apply, F2.sign,
     dotProduct_comm]
 
 /-- The dual operator of two patches preserves the squared norm. -/
@@ -639,12 +604,12 @@ theorem mulVec_regEnc {m : ℕ} {M : Matrix (SurfReg (nPatch κ) m) (SurfReg (nP
 /-- The coefficient of the outcome `s` of the measurement of a product of signs
 `(-1)^a (-1)^b`: the average of `1` and `(-1)^(s + a + b)` is the indicator of `a + b = s`. -/
 theorem half_sgn_mul (a b s : F2) (z : ℂ) :
-    1 / 2 * (z + CodeDeformation.sgn s * ((-1) ^ a.val * ((-1) ^ b.val * z))) =
+    1 / 2 * (z + F2.sign ℂ s * ((-1) ^ a.val * ((-1) ^ b.val * z))) =
       if a + b = s then z else 0 := by
   have h1 : (1 : F2).val = 1 := rfl
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
-    simp [CodeDeformation.sgn, h1, show (1 : F2) + 1 = 0 from rfl] <;> ring
+    simp [F2.sign, h1, show (1 : F2) + 1 = 0 from rfl] <;> ring
 
 /-- The `Z` parity of two qubits `x`, `y` in the basis state `u`. -/
 theorem sum_single_add_single_mul (x y : κ) (u : κ → F2) :

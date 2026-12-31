@@ -70,7 +70,7 @@ theorem cnotFin1_eq_blkCX :
     HilbertMB.Stab.blkCX, HilbertMB.Stab.blkCXBits, Matrix.of_apply]
   refine if_congr ?_ rfl rfl
   simp only [funext_iff, Fin.forall_fin_two, Fin.forall_fin_one, Function.update_apply,
-    Equiv.piCongrRight_symm_apply, Pi.map_apply, fin1Equiv, Equiv.symm_symm,
+    Equiv.piCongrRight_symm_apply, Pi.map_apply, Equiv.symm_symm,
     Equiv.funUnique_apply]
   simp
 
@@ -328,7 +328,7 @@ noncomputable def protocol : FTProtocol Steane713.code.codeSpace 1 (Fin 1 → F2
   gate_ft _ b := by
     rw [cnotFin1_eq_blkCX]
     exact (F.toIdealDecoder z hMin steane_distGE).transversal_isFTBlockGate
-      (fun _ => HilbertMB.Stab.blkCX_unitary PauliFrame.f2_add_self (by decide))
+      (fun _ => HilbertMB.Stab.blkCX_unitary ZModModule.add_self (by decide))
       (HilbertMB.Stab.blkCX_mul_encoder F hZ hX z (by decide)) b.hΦ b.hF
   universal := isUniversal_hadamard_tGate_cnot_fin1
   storage := ⟨ErrBranch, fun b => b.E * FT.transversal1 (fun _ => 1), ErrBranch.s⟩

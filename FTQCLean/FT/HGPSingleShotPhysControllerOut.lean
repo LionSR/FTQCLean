@@ -140,14 +140,6 @@ theorem basis_cellA_inr_last (t : Fin T) (i : Fin B) (c : CZ) :
   simp only [basis, cellA, ancBasis, Sum.isLeft_inr, Bool.false_eq_true, ite_false]
   exact decide_eq_true (Or.inr (by rw [lastStep_val]; omega))
 
-omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-theorem period_mul_add_two_lt (k : Fin Nt) : E.chain.start + E.chain.period * k + 2 < T := by
-  have h1 := E.chain.three_le_period
-  have h2 := E.chain.start_add_le
-  have h3 := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
-  rw [mul_add, mul_one] at h3
-  omega
-
 /-- The round of the Bell measurement of gate `k`. -/
 def bellT (k : Fin Nt) : Fin T :=
   ⟨E.chain.start + E.chain.period * k + 2, E.period_mul_add_two_lt k⟩
@@ -197,24 +189,27 @@ theorem ext_record (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool)
     rfl
 
 theorem bf_ext_record (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool) (l : E.Lab) :
-    bf (CSSLine.ext ((E.circ rdo).record F ω) l) =
-      bf (CSSLine.ext ((E.circ rdo).record 0 ω) l) +
-        bf ((run (E.pbas (E.basis l)) E.prog (E.pfl (E.basis l) (CSSLine.ext F)) 0 0).r l) := by
+    F2.ofBool (CSSLine.ext ((E.circ rdo).record F ω) l) =
+      F2.ofBool (CSSLine.ext ((E.circ rdo).record 0 ω) l) +
+        F2.ofBool ((run (E.pbas (E.basis l)) E.prog (E.pfl (E.basis l) (CSSLine.ext F)) 0 0).r l) :=
+          by
   rw [E.ext_record rdo F ω l, bf_add]
 
 /-! ### The controller -/
 
 /-- **The measured `X`-sector syndromes of a record**, set to `0` on blocks that are not live. -/
 def synX (rec : E.Lab → Bool) (t : Fin T) (ic : Fin B × CX) : F2 :=
-  if E.live t ic.1 then bf (rec (E.cellA t ic.1 (.inl ic.2) (lastStep E.evenOrder.two_le))) else 0
+  if E.live t ic.1 then F2.ofBool (rec (E.cellA t ic.1 (.inl ic.2) (lastStep E.evenOrder.two_le)))
+    else 0
 
 /-- **The measured `Z`-sector syndromes of a record**, set to `0` on blocks that are not live. -/
 def synZ (rec : E.Lab → Bool) (t : Fin T) (ic : Fin B × CZ) : F2 :=
-  if E.live t ic.1 then bf (rec (E.cellA t ic.1 (.inr ic.2) (lastStep E.evenOrder.two_le))) else 0
+  if E.live t ic.1 then F2.ofBool (rec (E.cellA t ic.1 (.inr ic.2) (lastStep E.evenOrder.two_le)))
+    else 0
 
 /-- The read-out bits of block `m.2` at the round boundary `m.1` in a record. -/
 def rawR (rec : E.Lab → Bool) (m : Fin (T + 1) × Fin B) (q : Q) : F2 :=
-  bf (rec (E.lR m.1 m.2 q))
+  F2.ofBool (rec (E.lR m.1 m.2 q))
 
 /-- The decoded `X`-sector outcome of a read-out block of a record. -/
 def decX (decS : (Fin B × CX → F2) → (Fin B × CX → F2) × (Fin B × Q → F2))
@@ -300,7 +295,7 @@ theorem synX_record (hF : E.EncFree (CSSLine.ext F)) (hL : E.LinkLive)
   obtain ⟨i, c⟩ := ic
   unfold synX
   split_ifs with hl
-  · rw [E.bf_ext_record rdo F ω, h0.syn t i _ hl, E.basis_cellA_inl_last, bf_false, zero_add]
+  · rw [E.bf_ext_record rdo F ω, h0.syn t i _ hl, E.basis_cellA_inl_last, F2.ofBool_false, zero_add]
     exact E.phys_measuredX (CSSLine.ext F) hF hL t hl c
   · exact (E.measuredG_errX_dead hL _ (Bool.eq_false_iff.2 hl) c).symm
 
@@ -315,7 +310,7 @@ theorem synZ_record (hd : E.DataLive) (hF : E.EncFree (CSSLine.ext F)) (hL : E.L
   obtain ⟨i, c⟩ := ic
   unfold synZ
   split_ifs with hl
-  · rw [E.bf_ext_record rdo F ω, h0.syn t i _ hl, E.basis_cellA_inr_last, bf_false, zero_add]
+  · rw [E.bf_ext_record rdo F ω, h0.syn t i _ hl, E.basis_cellA_inr_last, F2.ofBool_false, zero_add]
     have h := E.phys_measuredZ (CSSLine.ext F) hF hL t hl c
     simp only [TeleChain.mat_transpose] at h
     exact h

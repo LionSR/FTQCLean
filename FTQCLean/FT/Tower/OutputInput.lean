@@ -82,18 +82,21 @@ theorem fourier_outValI (F : C.L → Fault) (w : PV C.Q) (a : C.L → Bool) :
 /-- **The frame lemma for the output, on an input.** -/
 theorem outValI_shift (F : C.L → Fault) (w : PV C.Q) :
     C.outValI ρ F w =
-      fun r => sg (bf (errSign (C.endFrame F) w)) * C.outValI ρ 0 w (r + C.frec F) := by
+      fun r => F2.sign ℂ (F2.ofBool (errSign (C.endFrame F) w)) * C.outValI ρ 0 w (r + C.frec F) :=
+        by
   refine eq_of_sum_chiR_eq fun a => ?_
   rw [C.fourier_outValI, sback_frame _ _ _ _ _ _ _ C.nodup, pmatO_addPh, phaseChar_sgn4, bf_add,
-    sg_add, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, ← C.fourier_outValI ρ 0 w a, mul_sum]
+    F2.sign_add, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, ← C.fourier_outValI ρ 0 w a,
+      mul_sum]
   refine (Fintype.sum_equiv (Equiv.addRight (C.frec F)) _ _ fun r => ?_).symm
   have h2 : (chiR a (C.frec F) : ℂ) * chiR a (C.frec F) = 1 := by
     exact_mod_cast chiR_mul_self a (C.frec F)
   simp only [Equiv.coe_addRight, chiR_add, Complex.ofReal_mul, ← chiR_eq_sg]
-  change (chiR a r : ℂ) * (sg (bf (errSign (C.endFrame F) w)) * C.outValI ρ 0 w (r + C.frec F)) =
-    (chiR a (C.frec F) : ℂ) * sg (bf (errSign (C.endFrame F) w)) *
+  change (chiR a r : ℂ) * (F2.sign ℂ (F2.ofBool (errSign (C.endFrame F) w)) * C.outValI ρ 0 w (r +
+    C.frec F)) =
+    (chiR a (C.frec F) : ℂ) * F2.sign ℂ (F2.ofBool (errSign (C.endFrame F) w)) *
       (chiR a r * chiR a (C.frec F) * C.outValI ρ 0 w (r + C.frec F))
-  linear_combination (-((chiR a r : ℂ) * sg (bf (errSign (C.endFrame F) w)) *
+  linear_combination (-((chiR a r : ℂ) * F2.sign ℂ (F2.ofBool (errSign (C.endFrame F) w)) *
     C.outValI ρ 0 w (r + C.frec F))) * h2
 
 variable {ρ}
@@ -163,10 +166,12 @@ theorem sback_postCat (F : (postCat S E).L → Fault) (w : PV S.Q) (a : (postCat
 theorem sum_outValI_postCat (ρ : Matrix (S.Q → F2) (S.Q → F2) ℂ) (F : (postCat S E).L → Fault)
     {w w' : PV S.Q} (hw : E.back 0 (some w) = some w') (g : (S.L → Bool) → ℂ) :
     ∑ r, g (r ∘ Sum.inl) * (postCat S E).outValI ρ F w r = ∑ s, g s *
-      (sg (bf (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog 0) w)) *
+      (F2.sign ℂ (F2.ofBool (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr)
+        E.prog 0) w)) *
         S.outValI ρ (F ∘ Sum.inl) w' s) := by
   have h : (postCat S E).outValI ρ F w = fun r => if r ∘ Sum.inr = 0 then
-      sg (bf (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog 0) w)) *
+      F2.sign ℂ (F2.ofBool (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr)
+        E.prog 0) w)) *
         S.outValI ρ (F ∘ Sum.inl) w' (r ∘ Sum.inl) else 0 := by
     refine eq_of_sum_chiR_eq fun a => ?_
     rw [(postCat S E).fourier_outValI]
@@ -194,7 +199,8 @@ theorem sum_outValI_postCat (ρ : Matrix (S.Q → F2) (S.Q → F2) ℂ) (F : (po
     · simp
   rw [h]
   exact sum_sum_records g fun s =>
-    sg (bf (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog 0) w)) *
+    F2.sign ℂ (F2.ofBool (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog
+      0) w)) *
       S.outValI ρ (F ∘ Sum.inl) w' s
 
 /-- **Sums over the records of a measurement-free program followed by a circuit**: if the
@@ -318,9 +324,10 @@ theorem level_outI [Fintype I] [DecidableEq I] (hs : SimIn C ω ρ) (hω : IsDen
       (∀ i, CleanOut C o Φ F i → e.1 (o i) = false ∧ e.2 (o i) = false) ∧
       ∀ A A' : C.Q → Bool, (∀ q, (∀ i, o i ≠ q) → A q = false ∧ A' q = false) → ∀ s,
         ∑ r : (dft C o).L → Bool, (if decS C (r ∘ Sum.inl) = s then
-          sg (bf (Circuit.errSign (outCor C (r ∘ Sum.inl)) ((0, A, A') : PV C.Q))) else 0) *
+          F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C (r ∘ Sum.inl)) ((0, A,
+            A') : PV C.Q))) else 0) *
             (dft C o).outValI ω F (outOp C A A') r =
-          sg (bf (Circuit.errSign e ((0, A, A') : PV C.Q))) *
+          F2.sign ℂ (F2.ofBool (Circuit.errSign e ((0, A, A') : PV C.Q))) *
             C.outValI ρ (fun l => if l ∈ badX C.nodup Φ then
               CFrame.simG C.nodup C.basis C.had C.ph Φ (F ∘ Sum.inl) l else 0) (0, A, A') s := by
   obtain ⟨hG, hfr, hr⟩ := CFrame.frame_simG_inv C (F := F ∘ Sum.inl) hF
@@ -367,12 +374,12 @@ theorem level_outI [Fintype I] [DecidableEq I] (hs : SimIn C ω ρ) (hω : IsDen
         · rfl
     have hz : ∀ q, (∀ y ∈ C.prog, q ∉ y.2.supp) → A q = false ∧ A' q = false := fun q hq =>
       hA q fun i h => let ⟨y, hy, hs⟩ := hO i; hq y hy (h ▸ hs)
-    set u : ℂ := sg (bf (Circuit.errSign (outCor C φ) ((0, A, A') : PV C.Q)))
-    set v : ℂ := sg (bf (spair D (outOp C A A')))
-    set w : ℂ := sg (bf (Circuit.errSign E x₀))
+    set u : ℂ := F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C φ) ((0, A, A') : PV C.Q)))
+    set v : ℂ := F2.sign ℂ (F2.ofBool (spair D (outOp C A A')))
+    set w : ℂ := F2.sign ℂ (F2.ofBool (Circuit.errSign E x₀))
     refine (sum_outValI_postCat (sft C) (decPost (outB C o)) ω F hback fun r =>
       if decS C r = s then
-        sg (bf (Circuit.errSign (outCor C r) ((0, A, A') : PV C.Q))) else 0).trans ?_
+        F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C r) ((0, A, A') : PV C.Q))) else 0).trans ?_
     rw [(sft C).outValI_shift ω]
     refine (Equiv.sum_comp (Equiv.addRight φ) _).symm.trans ?_
     have hbb : ∀ {T : Type} (x y : T → Bool), x + y + y = x := fun x y => by
@@ -381,7 +388,8 @@ theorem level_outI [Fintype I] [DecidableEq I] (hs : SimIn C ω ρ) (hω : IsDen
       exact this _ _
     have h2 : ∀ r : (sft C).L → Bool,
         (if decS C (Equiv.addRight φ r) = s then
-          (sg (bf (Circuit.errSign (outCor C (Equiv.addRight φ r)) ((0, A, A') : PV C.Q))) : ℂ)
+          (F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C (Equiv.addRight φ r)) ((0, A,
+            A') : PV C.Q))) : ℂ)
             else 0) * (v * (w * (sft C).outValI ω 0 x₀ (Equiv.addRight φ r + φ))) =
         u * v * w * (if decS C r = s + C.frec G then (sft C).outValI ω 0 x₀ r else 0) := by
       intro r
@@ -431,9 +439,10 @@ theorem level_outI [Fintype I] [DecidableEq I] (hs : SimIn C ω ρ) (hω : IsDen
       simp only [Circuit.errSign, s3]
       abel
     rw [h4]
-    simp only [bf_add, sg_add]
+    simp only [bf_add, F2.sign_add]
     linear_combination (-(u * v * w * C.outValI ρ 0 (0, A, A') (s + C.frec G))) *
-      sg_mul_self (bf (Circuit.errSign (C.endFrame G) ((0, A, A') : PV C.Q)))
+      F2.sign_mul_self (R := ℂ) (F2.ofBool (Circuit.errSign (C.endFrame G) ((0, A,
+        A') : PV C.Q)))
 
 end Level
 
@@ -490,9 +499,10 @@ theorem level_out_inj {ι : R → C.Q} (hι : Function.Injective ι)
         e.1 (o i) = false ∧ e.2 (o i) = false) ∧
       ∀ A A' : C.Q → Bool, (∀ q, (∀ i, o i ≠ q) → A q = false ∧ A' q = false) → ∀ s,
         ∑ r : (ift C ι o).L → Bool, (if decS C (r ∘ Sum.inr ∘ Sum.inl) = s then
-          sg (bf (Circuit.errSign (outCor C (r ∘ Sum.inr ∘ Sum.inl)) ((0, A, A') : PV C.Q)))
+          F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C (r ∘ Sum.inr ∘ Sum.inl)) ((0, A,
+            A') : PV C.Q)))
             else 0) * (ift C ι o).outValI (embed (injQ C ι) σ) F (outOp C A A') r =
-          sg (bf (Circuit.errSign e ((0, A, A') : PV C.Q))) *
+          F2.sign ℂ (F2.ofBool (Circuit.errSign e ((0, A, A') : PV C.Q))) *
             C.outValI (embed ι σ) (CFrame.injG C ι wl Φ (Sum.elim (F ∘ Sum.inl)
               fun s => F (Sum.inr (Sum.inl s)))) (0, A, A') s := by
   obtain ⟨e, h2, h3⟩ := level_outI (simIn_inj hι hS σ)
@@ -503,7 +513,7 @@ theorem level_out_inj {ι : R → C.Q} (hι : Function.Injective ι)
   refine Eq.trans ?_ (h3 A A' hA s)
   refine sum_outValI_preCat (dft C o) (injPre C ι) (embed (injQ C ι) σ) _ F (injF3 C ι o wl F)
     (outOp C A A') (fun a => ?_) fun r => if decS C (r ∘ Sum.inl) = s then
-      sg (bf (Circuit.errSign (outCor C (r ∘ Sum.inl)) ((0, A, A') : PV C.Q))) else 0
+      F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C (r ∘ Sum.inl)) ((0, A, A') : PV C.Q))) else 0
   have h4 := fun G => sback_postCat (sft C) (decPost (outB C o)) G (outOp C A A') a
   refine (congrArg (fun W => trace (embed (injQ C ι) σ *
     pmatO ((injPre C ι).back (F ∘ Sum.inl) W))) (h4 (F ∘ Sum.inr))).trans (Eq.trans ?_

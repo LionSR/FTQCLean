@@ -135,15 +135,6 @@ theorem toDetector_ofDetector (h : Seam.Time.History m T) :
   simp only [toDetector, flip_ofDetector]
   rfl
 
-/-- The detector check values are the seam readout check words (DKLP §5.2; Gottesman §17.3.3). -/
-theorem expected_eq (s : Rows m) (v : DataBits m) (c : SurfaceMergeZCheck m) :
-    Seam.Time.expected s v c = Sum.elim (fun _ => 0) s c + (surfaceMergeHZ m *ᵥ v) c := by
-  cases c with
-  | inl j =>
-    simp only [Seam.Time.expected, Sum.elim_inl, zero_add]
-    exact (Seam.Early.bulk_dot j v).symm
-  | inr r => rfl
-
 /-- The seam part of a detector check is read through `checkEquiv` (Horsman et al. §3). -/
 theorem sum_elim_checkEquiv (c : SurfaceMergeZCheck m) (s : Fin (m + 1) → F2) :
     Sum.elim (fun _ => 0) s c = Sum.elim (fun _ => (0 : F2)) s (checkEquiv m c) := by
@@ -166,7 +157,7 @@ theorem tape_toDetector (h : SHist m T) (s : Fin (m + 1) → F2) :
   change Seam.Time.expected s (h.acc i) c + h.flip i (checkEquiv m c) =
     Sum.elim (SeamReadout.tape (model m) h s i).1 (SeamReadout.tape (model m) h s i).2
       (checkEquiv m c)
-  rw [expected_eq, sum_elim_checkEquiv, ← hw]
+  rw [Seam.Time.Detector.expected_eq, sum_elim_checkEquiv, ← hw]
   simp only [SeamReadout.tape, SeamReadout.History.flip]
   generalize checkEquiv m c = x
   rcases x with a | r
@@ -188,12 +179,6 @@ theorem hammingNorm_comp_equiv {α β : Type*} [Fintype α] [Fintype β] (f : β
   simp only [hammingNorm, card_filter, Function.comp_apply]
   exact e.sum_comp fun b => if f b ≠ 0 then 1 else 0
 
-/-- The weight of a pair of vectors is the sum of the weights (DKLP §5.2). -/
-theorem hammingNorm_sum_elim {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 /-- **Costs are preserved** (DKLP §5.2): the transported history has the cost of the original. -/
 theorem cost_toDetector (h : SHist m T) : (toDetector h).cost = h.cost := by
   simp only [Seam.Time.History.cost, SeamReadout.History.cost, SeamReadout.History.slice,
@@ -201,7 +186,7 @@ theorem cost_toDetector (h : SHist m T) : (toDetector h).cost = h.cost := by
   have : ∀ i, hammingNorm (fun c => h.flip i (checkEquiv m c)) =
       hammingNorm (h.flipOld i) + hammingNorm (h.flipSeam i) := fun i => by
     rw [show (fun c => h.flip i (checkEquiv m c)) = h.flip i ∘ checkEquiv m from rfl,
-      hammingNorm_comp_equiv, SeamReadout.History.flip, hammingNorm_sum_elim]
+      hammingNorm_comp_equiv, SeamReadout.History.flip, F2.hammingNorm_sumElim]
   simp only [this, sum_add_distrib, hammingNorm_zero]
   ring
 

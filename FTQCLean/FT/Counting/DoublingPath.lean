@@ -267,7 +267,7 @@ theorem exists_forest_path (hO : ∀ v, ¬ O v) {F : Finset E}
       obtain ⟨e, b⟩ := g
       cases b
       · rfl
-      · exact congrFun (mark_comm _ _) w
+      · exact congrFun (EndpointPairing.mark_comm _ _) w
     refine ⟨a, hact, q₁ + Pi.single g.1 1 + p, ?_, ?_, ?_⟩
     · refine Submodule.add_mem _ (Submodule.add_mem _ ?_ (single_mem_supp heF 1))
         (supp_mono hsub hp)

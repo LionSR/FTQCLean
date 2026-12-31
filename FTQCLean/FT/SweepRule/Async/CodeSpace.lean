@@ -225,10 +225,10 @@ theorem exists_codeState : ∃ ρ : Op (Face L), ρ.PosSemidef ∧ ρ.trace = 1 
         if s = t + Symp.x (check (b, c)) then pauli (check (b, c)) t s * ψ s else 0 := fun s => by
       rw [pauli_apply]
       by_cases h : t = s + Symp.x (check (b, c))
-      · rw [ite_eq_left h, ite_eq_left ((BoundMagic.eq_add_comm _ _ _).1 h)]
+      · rw [ite_eq_left h, ite_eq_left ((F2.vec_eq_add_comm _ _ _).1 h)]
       · rw [ite_eq_right h, zero_mul, ite_self]
     rw [Matrix.mulVec, dotProduct, sum_congr rfl fun s _ => h1 s, sum_ite_eq',
-      ite_eq_left (mem_univ _), pauli_apply, ite_eq_left ((BoundMagic.eq_add_comm _ _ _).2 rfl)]
+      ite_eq_left (mem_univ _), pauli_apply, ite_eq_left ((F2.vec_eq_add_comm _ _ _).2 rfl)]
     have hY : Pauli.numY (check (b, c)) = 0 := by cases b <;> simp [Pauli.numY, check]
     rw [hY]
     cases b

@@ -39,7 +39,7 @@ structure Stencil (M : Type) [Fintype M] (n k : ℕ) where
   inside : ∀ i b, seat i b < width
   unique : ∀ i j b c, seat i b = seat j c → i = j ∧ b = c
   balanced : ∀ (p : ℝ[X]), p.degree < k → ∀ (x δ : ℝ) (i : Fin n),
-    p.eval x + ∑ b, Collective.spin (word b) * p.eval (x + δ * seat i b) = 0
+    p.eval x + ∑ b, F2.sign ℝ (word b) * p.eval (x + δ * seat i b) = 0
 
 def Moment.stencil (k n : ℕ) : Stencil (Branch k) n k where
   word := initial
@@ -93,18 +93,18 @@ private theorem equal_signed (ha : a ∈ u) (hd : Disjoint u v)
     (hf : ∀ x ∈ u ∪ v, a ≤ x) (he : SeparatedMoments.Equal k u v)
     (p : ℝ[X]) (hp : p.degree < k) (z δ : ℝ) (m : ℕ) :
     p.eval z + ∑ b : ↥((u ∪ v).erase a),
-      Collective.spin (if b.val ∈ u then 0 else 1) *
+      F2.sign ℝ (if b.val ∈ u then 0 else 1) *
         p.eval (z + δ * ((m * (b.val - a) : ℕ) : ℝ)) = 0 := by
   let w (x : ℕ) : F2 := if x ∈ u then 0 else 1
   let f (x : ℕ) := p.eval ((z - δ * m * a) + δ * m * x)
-  have hg : (∑ x ∈ u ∪ v, Collective.spin (w x) * f x) = 0 := by
+  have hg : (∑ x ∈ u ∪ v, F2.sign ℝ (w x) * f x) = 0 := by
     rw [sum_union hd]
-    have hu : (∑ x ∈ u, Collective.spin (w x) * f x) = ∑ x ∈ u, f x :=
-      sum_congr rfl fun x hx => by simp [w, hx, Collective.spin]
-    have hv : (∑ x ∈ v, Collective.spin (w x) * f x) = ∑ x ∈ v, -f x :=
+    have hu : (∑ x ∈ u, F2.sign ℝ (w x) * f x) = ∑ x ∈ u, f x :=
+      sum_congr rfl fun x hx => by simp [w, hx, F2.sign_eq_ite]
+    have hv : (∑ x ∈ v, F2.sign ℝ (w x) * f x) = ∑ x ∈ v, -f x :=
       sum_congr rfl fun x hx => by
         have hh : x ∉ u := fun g => disjoint_left.mp hd g hx
-        simp [w, hh, Collective.spin]
+        simp [w, hh, F2.sign_eq_ite]
     rw [hu, hv, sum_neg_distrib]
     have hh : ∑ i ∈ u, f i = ∑ i ∈ v, f i := he.affine p hp (z - δ * m * a) (δ * m)
     rw [hh, add_neg_cancel]
@@ -112,10 +112,10 @@ private theorem equal_signed (ha : a ∈ u) (hd : Disjoint u v)
   rw [← add_sum_erase _ _ hm, ← sum_attach] at hg
   refine Eq.trans ?_ hg
   refine congrArg₂ (· + ·) ?_ (sum_congr rfl fun b _ => ?_)
-  · simp [f, w, ha, Collective.spin]
+  · simp [f, w, ha, F2.sign_eq_ite]
   · have hx := hf _ (mem_of_mem_erase b.property)
     rw [Nat.cast_mul, Nat.cast_sub hx]
-    exact congrArg (Collective.spin (w b.val) * ·) (congrArg p.eval (by ring))
+    exact congrArg (F2.sign ℝ (w b.val) * ·) (congrArg p.eval (by ring))
 
 /-- Pack the positive differences from a common origin. Dilating
 a finite set by m preserves its moment equations, and the sphere
@@ -241,7 +241,7 @@ def sample (p : R → Point) (f : ℤ → ℝ → ℝ) : R → ℝ :=
 /-- The unprotected part of a general angle profile. Every
 secondary angle, even on dormant partners, is absorbed exactly. -/
 def defect (i : Fin (s + 3)) (θ : R → ℝ) : A → ℝ :=
-  fun a => θ (.inl a) + ∑ b, Collective.spin (S.word b) * θ (.inr (b, allocate i a))
+  fun a => θ (.inl a) + ∑ b, F2.sign ℝ (S.word b) * θ (.inr (b, allocate i a))
 
 omit [DecidableEq Q] [DecidableEq U] [DecidableEq M] [Fintype Q] [Fintype U] in
 theorem split (i : Fin (s + 3)) (θ : R → ℝ) :
@@ -254,7 +254,7 @@ theorem evaluate {p : R → Point} (hp : S.Aligned p)
     (i : Fin (s + 3)) (f : ℤ → ℝ → ℝ) (a : A) :
     let x := p (.inl a)
     S.defect i (sample p f) a = f x.2 x.1 +
-      ∑ b, Collective.spin (S.word b) *
+      ∑ b, F2.sign ℝ (S.word b) *
         f x.2 (x.1 + 3 * (S.seat (level (allocate i a)) b : ℝ)) := by
   dsimp only [defect, sample]
   refine congrArg (_ + ·) (sum_congr rfl fun b _ => ?_)

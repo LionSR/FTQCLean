@@ -29,7 +29,8 @@ theorem encoded_ext {χ φ : PatchWord m → ℂ} (hχ : χ ∈ (surfaceCode m).
   funext z
   by_cases hz : z ∈ (surfaceCode m).C_Z.dual
   · rw [Readout.representative hχ hz, Readout.representative hφ hz, h]
-  · rw [apply_eq_zero_of_not_mem hχ hz, apply_eq_zero_of_not_mem hφ hz]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ hz, CSSCode.apply_eq_zero_of_mem_codeSpace _ hφ
+      hz]
 
 private theorem xL_eq (m : ℕ) : xL m m = surfaceXLog m := by
   funext x
@@ -64,10 +65,10 @@ theorem delivered_ketT (m : ℕ) :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [↓reduceIte, one_ne_zero, mul_zero, add_zero]
     change _ = _ / r * (r * _)
-    field_simp [SurfaceComputation.nX_ne_zero m]
+    field_simp [SurfaceUniversal.nX_ne_zero m]
   · simp only [↓reduceIte, zero_ne_one, zero_add, relative_phase]
     change _ = _ / r * (r * _)
-    field_simp [SurfaceComputation.nX_ne_zero m]
+    field_simp [SurfaceUniversal.nX_ne_zero m]
 
 /-- Targets for destructive measurement followed by a reset. The
 zero, plus and Y states are perfect stabilizer preparations. -/

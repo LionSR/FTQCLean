@@ -36,8 +36,6 @@ theorem rate_pos : 0 < rate := by
   rw [rate_eq]
   exact Prepared.rate_pos
 
-theorem previous_le : Prepared.rate ≤ 1 := Prepared.rate_le_one
-
 private theorem small_enough :
     Sweep.Latency.Concurrent.Live.rate ≤ Buffer.t ^ 3 := by
   norm_num [Sweep.Latency.Concurrent.Live.rate, Sweep.Latency.Concurrent.Live.q, Buffer.t]

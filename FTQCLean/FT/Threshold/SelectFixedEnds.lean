@@ -77,14 +77,6 @@ theorem mem_tail_of_eq_append_cons {α : Type*} {b y z : α} {B B₁ B₂ : List
     obtain ⟨-, rfl⟩ := List.cons.inj h
     exact List.mem_append_right _ (List.mem_cons_of_mem _ hz)
 
-theorem Op.isMeas_map {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
-    (op.map ι hι).isMeas = op.isMeas := by
-  cases op <;> rfl
-
-theorem Op.isPrep_map {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
-    (op.map ι hι).isPrep = op.isPrep := by
-  cases op <;> rfl
-
 namespace SelectCircuit
 
 variable {Out : Type} {C : SelectCircuit Out} (c : Choice C.Q C.L)
@@ -141,7 +133,7 @@ theorem prod_ne_of_isPlaceholder (hS : C.IsSwitched) {j : C.L} (hj : C.isPlaceho
   intro e
   obtain ⟨a, h1, h2⟩ := exists_wait_of_isPlaceholder hS hj
   obtain ⟨h3, h4⟩ := k.property
-  rw [e, outs_eq_of_mem C.toCircuit.nodup_skel (Circuit.mem_skel h1), Op.hasSupp_toBit] at h3
+  rw [e, outs_eq_of_mem C.toCircuit.nodup_skel (Circuit.mem_skel h1), Op.supp_toBit] at h3
   have h5 : k.val.2 = a := List.mem_singleton.mp h3
   rw [e, h5, h2] at h4
   simp only [Option.isSome_none, Bool.false_eq_true] at h4

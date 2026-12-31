@@ -23,6 +23,7 @@ namespace Matrix.specialUnitaryGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+@[simp]
 theorem coe_inv (A : specialUnitaryGroup n ℂ) :
     ((A⁻¹ : specialUnitaryGroup n ℂ) : Matrix n n ℂ) = star (A : Matrix n n ℂ) := by
   rw [← star_eq_inv]

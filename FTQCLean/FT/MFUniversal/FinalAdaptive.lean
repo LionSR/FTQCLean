@@ -123,7 +123,7 @@ noncomputable def xorSet (f : (R → F2) → Bool) : Finset (AW Q R) :=
 bit. -/
 noncomputable def xorFun (f : (R → F2) → Bool) (s : Lab (xorSet (Q := Q) f)) :
     Lab (xorSet (Q := Q) f) :=
-  ⟨fun w => if w = scrBit then s.val scrBit + bf (f fun r => s.val (recBit r)) else s.val w,
+  ⟨fun w => if w = scrBit then s.val scrBit + F2.ofBool (f fun r => s.val (recBit r)) else s.val w,
     fun w hw => by
       have hne : w ≠ scrBit := fun h => hw (h ▸ mem_insert_self _ _)
       exact (ite_eq_right hne).trans (s.property w hw)⟩
@@ -131,7 +131,7 @@ noncomputable def xorFun (f : (R → F2) → Bool) (s : Lab (xorSet (Q := Q) f))
 /-- The value of a bit after the gate of `f`. -/
 theorem xorFun_val (f : (R → F2) → Bool) (s : Lab (xorSet (Q := Q) f)) (w : AW Q R) :
     (xorFun f s).val w =
-      if w = scrBit then s.val scrBit + bf (f fun r => s.val (recBit r)) else s.val w :=
+      if w = scrBit then s.val scrBit + F2.ofBool (f fun r => s.val (recBit r)) else s.val w :=
   rfl
 
 /-- Adding `f` of the records to the scratch bit twice changes nothing. -/
@@ -400,14 +400,6 @@ theorem app_labFam_mixOf {I : Type} [Fintype I] (U : Matrix (W → F2) (W → F2
     · exact absurd h' hb
     · exact mulVec_zero _
 
-/-- The basis-state matrix of an involution acts on vectors by the involution. -/
-theorem permM_mulVec_of_involutive {α : Type} [Fintype α] [DecidableEq α] {f : α → α}
-    (hf : Function.Involutive f) (v : α → ℂ) (x : α) :
-    (DepthOne.permM f *ᵥ v) x = v (f x) := by
-  simp only [mulVec, dotProduct, DepthOne.permM_apply, ite_mul, one_mul, zero_mul]
-  rw [sum_eq_single (f x) (fun y _ hy => ite_eq_right fun h => hy (by rw [h, hf])) (by simp),
-    ite_eq_left (hf x).symm]
-
 /-- A controlled diagonal operator on the wire `q` multiplies every entry of a vector. -/
 theorem ctl1_mulVec_of_diag {S : Finset W} {q : W} {P : Lab S → Matrix F2 F2 ℂ}
     (hP : ∀ s a b, a ≠ b → P s a b = 0) (v : (W → F2) → ℂ) (σ : W → F2) :
@@ -567,7 +559,7 @@ omit [Fintype Q] in
 /-- **The gate of `f` adds `f` of the records to the scratch bit.** -/
 theorem bgMap_xorPerm (f : (R → F2) → Bool) (σ : AW Q R → F2) :
     bgMap (xorSet f) (xorPerm f) σ =
-      Function.update σ scrBit (σ scrBit + bf (f fun r => σ (recBit r))) := by
+      Function.update σ scrBit (σ scrBit + F2.ofBool (f fun r => σ (recBit r))) := by
   funext w
   have hscr : (scrBit : AW Q R) ∈ xorSet f := mem_insert_self _ _
   by_cases hw : w ∈ xorSet (Q := Q) f
@@ -590,7 +582,7 @@ omit [Fintype Q] in
 theorem bgMap_xorPerm_involutive (f : (R → F2) → Bool) :
     Function.Involutive (bgMap (xorSet (Q := Q) f) (xorPerm f)) := by
   intro σ
-  have hr : (fun r => Function.update σ scrBit (σ scrBit + bf (f fun r => σ (recBit r)))
+  have hr : (fun r => Function.update σ scrBit (σ scrBit + F2.ofBool (f fun r => σ (recBit r)))
       (recBit r)) = fun r => σ (recBit r) :=
     funext fun r => Function.update_of_ne (by simp [recBit, scrBit]) _ _
   rw [bgMap_xorPerm, bgMap_xorPerm, hr, Function.update_self, Function.update_idem, add_assoc,
@@ -600,19 +592,19 @@ theorem bgMap_xorPerm_involutive (f : (R → F2) → Bool) :
 theorem bgate_mulVec_awLift (f : (R → F2) → Bool) (ρ : R → F2) (b : F2)
     (ψ : (Q → F2) → ℂ) :
     DepthOne.permM (bgMap (xorSet f) (xorPerm f)) *ᵥ awLift ρ b ψ =
-      awLift ρ (b + bf (f ρ)) ψ := by
+      awLift ρ (b + F2.ofBool (f ρ)) ψ := by
   funext σ
-  rw [permM_mulVec_of_involutive (bgMap_xorPerm_involutive f), bgMap_xorPerm]
-  have hr : (fun r => Function.update σ scrBit (σ scrBit + bf (f fun r => σ (recBit r)))
+  rw [MemTower.permM_mulVec_apply (bgMap_xorPerm_involutive f), bgMap_xorPerm]
+  have hr : (fun r => Function.update σ scrBit (σ scrBit + F2.ofBool (f fun r => σ (recBit r)))
       (recBit r)) = fun r => σ (recBit r) :=
     funext fun r => Function.update_of_ne (by simp [recBit, scrBit]) _ _
-  have hq : (fun q => Function.update σ scrBit (σ scrBit + bf (f fun r => σ (recBit r)))
+  have hq : (fun q => Function.update σ scrBit (σ scrBit + F2.ofBool (f fun r => σ (recBit r)))
       (Sum.inl q)) = fun q => σ (Sum.inl q) :=
     funext fun q => Function.update_of_ne (by simp [scrBit]) _ _
   simp only [awLift, hr, hq, Function.update_self]
   by_cases hρ : (fun r => σ (recBit r)) = ρ
   · rw [hρ]
-    have e : σ scrBit + bf (f ρ) = b ↔ σ scrBit = b + bf (f ρ) := by
+    have e : σ scrBit + F2.ofBool (f ρ) = b ↔ σ scrBit = b + F2.ofBool (f ρ) := by
       constructor
       · intro h
         rw [← h, add_assoc, CharTwo.add_self_eq_zero, add_zero]
@@ -693,7 +685,7 @@ theorem copy_mulVec_awLift (q : Q) (s : R) (Φ : (R → F2) → (Q → F2) → �
   have hne : (Sum.inl q : AW Q R) ≠ recBit s := by simp [recBit]
   have hF : ∀ x z : F2, x + z = 0 ↔ x = z := by decide
   funext σ
-  rw [← mulVec_mulVec, permM_mulVec_of_involutive (cnotMap_involutive hne), projOn,
+  rw [← mulVec_mulVec, MemTower.permM_mulVec_apply (cnotMap_involutive hne), projOn,
     mulVec_diagonal]
   have hrec : (fun r => cnotMap (Sum.inl q) (recBit s) σ (recBit r)) =
       Function.update (fun r => σ (recBit r)) s (σ (recBit s) + σ (Sum.inl q)) := by
@@ -838,8 +830,8 @@ theorem foldl_alLocs_awLift (a : ALetter Q R) (Φ : (R → F2) → (Q → F2) �
     funext ρ
     rw [← awLift_smul]
     cases hf : f ρ
-    · simp [bf, ALetter.toB, bStep, hf]
-    · simp only [bf, ↓reduceIte, ALetter.toB, bStep, hf]
+    · simp [F2.ofBool, ALetter.toB, bStep, hf]
+    · simp only [F2.ofBool, ↓reduceIte, ALetter.toB, bStep, hf]
       have h2 : (0 + 1 + 1 : F2) = 0 := by decide
       have h1 : (0 + 1 : F2) = 1 := by decide
       rw [h2, ← phase_eq_smul_sgate]
@@ -869,7 +861,7 @@ theorem foldl_take_awLift (g : Fin k → ALetter Q R) (hg : SlotsInj g) :
       by_contra hn
       apply hρ
       rw [← hr]
-      simp [recAllU, hn, bf]
+      simp [recAllU, hn, F2.ofBool]
     obtain rfl := hg j ⟨i, hik⟩ s hjs (by rw [hgi]; rfl)
     rw [hu _ (Or.inl le_rfl)] at hju
     exact Bool.false_ne_true hju

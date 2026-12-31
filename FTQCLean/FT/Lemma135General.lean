@@ -316,12 +316,9 @@ open PauliFrame PauliFrame.ECCircuit HilbertStrip.CodeSim SteaneMagicT VerifiedC
 open SteaneFTProtocol
 open PauliFrame.TInjection (omega8)
 
-/-- The one-qubit `X`. -/
-def xOne : Matrix F2 F2 ℂ := Matrix.of fun a b => if a = b + 1 then 1 else 0
-
 /-- **The transversal factor `W = e^{iπ/4} S† X`**: `W² = 1`, and `W^{⊗7}` is the logical
 `T̄ X̄ T̄† = e^{-iπ/4} S̄ X̄` of the Steane code (`hU_wOne`). -/
-noncomputable def wOne : Matrix F2 F2 ℂ := omega8 • (phOne (-Complex.I) * xOne)
+noncomputable def wOne : Matrix F2 F2 ℂ := omega8 • (phOne (-Complex.I) * Universality.pauliX)
 
 theorem wOne_mul_self : wOne * wOne = 1 := by
   have h2 := omega8_sq
@@ -330,16 +327,16 @@ theorem wOne_mul_self : wOne * wOne = 1 := by
   rw [Matrix.mul_apply, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [wOne, xOne, phOne, Matrix.mul_apply, Matrix.diagonal_apply, h11] <;>
+    simp [wOne, Universality.pauliX, phOne, Matrix.mul_apply, Matrix.diagonal_apply, h11] <;>
     linear_combination (-Complex.I) * h2 - Complex.I_sq
 
-theorem hadOne_zOne_hadOne : hadOne * zOne * hadOne = xOne := by
+theorem hadOne_zOne_hadOne : hadOne * zOne * hadOne = Universality.pauliX := by
   have h := qinv_mul_self
   have h11 : (1 : F2) + 1 = 0 := rfl
   have h1 : (1 : F2) * 1 = 1 := rfl
   ext a b
   rw [Matrix.mul_apply, F2.sum_eq]
-  simp only [zOne, phOne, Matrix.mul_diagonal, hadOne, hAmp, Matrix.of_apply, xOne]
+  simp only [zOne, phOne, Matrix.mul_diagonal, hadOne, hAmp, Matrix.of_apply, Universality.pauliX]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [h11, h1, sgn_one] <;>
@@ -415,12 +412,12 @@ variable (hZ : F.zbar 0 = Steane713.logicalZ) (hX : F.xbar 0 = Steane713.logical
 omit [Fintype κ] [DecidableEq κ] in
 include hZ hX in
 /-- The transversal `X^⊗7` is the logical `X̄` of the Steane code. -/
-theorem hU_xOne : Matrix.piKron (fun _ : Fin 7 => xOne) * F.encoderMatrix z =
+theorem hU_xOne : Matrix.piKron (fun _ : Fin 7 => Universality.pauliX) * F.encoderMatrix z =
     F.encoderMatrix z * xL := by
   have hh := hU_hadOne (z := z) hZ hX
   have hz := hU_zOne (z := z) hZ hX
   rw [FT.transversal1] at hh
-  have hsplit : Matrix.piKron (fun _ : Fin 7 => xOne) =
+  have hsplit : Matrix.piKron (fun _ : Fin 7 => Universality.pauliX) =
       Matrix.piKron (fun _ : Fin 7 => hadOne) * Matrix.piKron (fun _ : Fin 7 => zOne) *
         Matrix.piKron (fun _ : Fin 7 => hadOne) := by
     simp only [Matrix.piKron_mul, hadOne_zOne_hadOne]
@@ -442,7 +439,7 @@ theorem hU_wOne : Matrix.piKron (fun _ : Fin 7 => wOne) * F.encoderMatrix z =
   have hx := hU_xOne (z := z) hZ hX
   have hsplit : Matrix.piKron (fun _ : Fin 7 => wOne) = omega8 ^ 7 •
       (Matrix.piKron (fun _ : Fin 7 => phOne (-Complex.I)) *
-        Matrix.piKron (fun _ : Fin 7 => xOne)) := by
+        Matrix.piKron (fun _ : Fin 7 => Universality.pauliX)) := by
     rw [Matrix.piKron_mul]
     ext a b
     simp [wOne, Matrix.piKron_apply, Finset.prod_mul_distrib]

@@ -387,7 +387,7 @@ theorem prepInitOrSlot_ftN (hD : D.PrepInitOrSlot) : (ftN D zf M).PrepInitOrSlot
   · left
     rcases use_attQ hy hq with ⟨s, hs, hqs, rfl⟩ | ⟨i, rfl, rfl⟩
     · rcases attempt_prep hs hqs with h | ⟨s', hs', hq', hlt⟩
-      · exact (isPrep_map_op (attQ x a) (attQ_injective x a) _).trans h
+      · exact (CSSTower.Op.isPrep_map (attQ x a) (attQ_injective x a) _).trans h
       · exact absurd (hmin _ (mem_copy hs' a) (mem_supp_attQ.mpr hq'))
           (not_le.mpr (time_lt_of_site (siteTime_lt_of_inst hs' hs hlt) _ _))
     · obtain ⟨s, hs, hqs⟩ := attempt_uses (β := D.basis) (zf := zf) x i
@@ -404,7 +404,7 @@ theorem measFinalOrPlaceholder_ftN (hS : D.IsSwitched) (hD : D.MeasFinalOrPlaceh
     rcases plain_last hS hD hs hqs (fun s' hs' hq' =>
       site_le_of_time (hmax _ (mem_plain hs') (mem_supp_inl.mpr hq'))) with
       h | ⟨x, hx, g, hg, a, ha, i, rfl, -⟩
-    · exact Or.inl ((isMeas_map_op Sum.inl Sum.inl_injective _).trans h)
+    · exact Or.inl ((CSSTower.Op.isMeas_map Sum.inl Sum.inl_injective _).trans h)
     · right
       obtain ⟨s₀, h₀, -⟩ := exists_last (zf := zf) hx
       have hl : IsLast zf x s₀ := ⟨hx, h₀⟩
@@ -413,7 +413,7 @@ theorem measFinalOrPlaceholder_ftN (hS : D.IsSwitched) (hD : D.MeasFinalOrPlaceh
         hy hq hmax
   · rcases use_attQ hy hq with ⟨s, hs, hqs, rfl⟩ | ⟨i, rfl, rfl⟩
     · rcases attempt_last hs hqs with h | ⟨i, rfl⟩ | ⟨s', hs', hq', hlt⟩
-      · exact Or.inl ((isMeas_map_op (attQ x a) (attQ_injective x a) _).trans h)
+      · exact Or.inl ((CSSTower.Op.isMeas_map (attQ x a) (attQ_injective x a) _).trans h)
       · exact absurd (hmax _ (mem_placeholder x a i) (List.mem_singleton_self _))
           (not_le.mpr (time_lt_placeholder _ _ _))
       · exact absurd (hmax _ (mem_copy hs' a) (mem_supp_attQ.mpr hq'))
@@ -429,11 +429,11 @@ theorem measLast_ftN (hD : D.MeasLast) : (ftN D zf M).MeasLast := by
   rintro y hy hm (q | ⟨x, a, q⟩) hq z hz hqz
   · obtain ⟨s, hs, hqs, rfl⟩ := use_inl hy hq
     obtain ⟨s', hs', hqs', rfl⟩ := use_inl hz hqz
-    replace hm := (isMeas_map_op Sum.inl Sum.inl_injective _).symm.trans hm
+    replace hm := (CSSTower.Op.isMeas_map Sum.inl Sum.inl_injective _).symm.trans hm
     exact time_le_of_site (plain_measLast hD hs hm hqs hs' hqs') 0
   · rcases use_attQ hy hq with ⟨s, hs, hqs, rfl⟩ | ⟨i, rfl, rfl⟩
     · obtain ⟨h1, h2⟩ := attempt_meas hs hqs
-        ((isMeas_map_op (attQ x a) (attQ_injective x a) _).symm.trans hm)
+        ((CSSTower.Op.isMeas_map (attQ x a) (attQ_injective x a) _).symm.trans hm)
       rcases use_attQ hz hqz with ⟨s', hs', hqs', rfl⟩ | ⟨i, rfl, rfl⟩
       · exact time_le_of_site (siteTime_le_of_inst hs' hs (h2 s' hs' hqs')) a
       · exact absurd rfl (h1 i)

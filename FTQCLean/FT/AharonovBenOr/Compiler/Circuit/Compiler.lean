@@ -102,6 +102,19 @@ def arity (A B : Ports) := max (Fintype.card A) (Fintype.card B)
 def Alphabet.Bounded (G : Alphabet Q) (b : ℕ) :=
   ∀ g : G.Symbol, 0 < arity (G.input g) (G.output g) ∧ arity (G.input g) (G.output g) ≤ b
 
+/-- A circuit of gates of arity at most `k` occupies at most `k` wires for each gate. -/
+theorem Net.space_le_mul_length {k : ℕ} {J : Type} (hg : G.Bounded k) (u : Net G J A B) :
+    u.space ≤ k * u.events.length := by
+  induction u with
+  | gate _ g => rw [Net.space, Net.events, List.length_singleton, mul_one]; exact (hg g).2
+  | thenDo _ _ h l =>
+    rw [Net.space, Net.events, List.length_append, Nat.mul_add]
+    exact max_le (h.trans (Nat.le_add_right _ _)) (l.trans (Nat.le_add_left _ _))
+  | both _ _ h l =>
+    rw [Net.space, Net.events, List.length_append, Nat.mul_add]
+    exact Nat.add_le_add h l
+  | wires _ _ _ h => exact h
+
 namespace Script
 
 open Program

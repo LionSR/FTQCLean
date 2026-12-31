@@ -244,16 +244,18 @@ noncomputable def clearState (τ : Matrix (Fin B × K → F2) (Fin B × K → F2
 
 omit [Fintype K] [DecidableEq K] in
 theorem blkOf_bpt_clearBits (x z : Fin B × K → Bool) :
-    blkOf (bpt (clearBits sp x) (clearBits sp z)) = clearPt sp (blkOf (bpt x z)) := by
+    FTQCLean.Tower.blockFrame (bpt (clearBits sp x) (clearBits sp z)) =
+      clearPt sp (FTQCLean.Tower.blockFrame (bpt x z)) := by
   funext i o
-  rcases o with q | q <;> by_cases h : sp i <;> simp [blkOf, bpt, clearBits, clearPt, h]
+  rcases o with q | q <;> by_cases h : sp i <;> simp [FTQCLean.Tower.blockFrame, bpt, clearBits,
+      clearPt, h]
 
 /-- **Clearing blocks clears the points**: the coefficients of the cleared state, weighted by `G`
 at the points of the blocks, are those of `τ` weighted by `G` at the cleared points. -/
 theorem sum_ppCoef_clearState_mul (τ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
     (G : (Fin B → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (clearState sp τ) x z * G (blkOf (bpt x z)) =
-      ∑ x, ∑ z, ppCoef τ x z * G (clearPt sp (blkOf (bpt x z))) := by
+    ∑ x, ∑ z, ppCoef (clearState sp τ) x z * G (FTQCLean.Tower.blockFrame (bpt x z)) =
+      ∑ x, ∑ z, ppCoef τ x z * G (clearPt sp (FTQCLean.Tower.blockFrame (bpt x z))) := by
   have h4 : ∀ f : (Fin B × K → Bool) → (Fin B × K → Bool) → (Fin B × K → Bool) →
       (Fin B × K → Bool) → ℂ, ∑ a, ∑ b, ∑ c, ∑ e, f a b c e = ∑ c, ∑ e, ∑ a, ∑ b, f a b c e := by
     intro f
@@ -272,33 +274,37 @@ theorem sum_ppCoef_clearState_mul (τ : Matrix (Fin B × K → F2) (Fin B × K �
 omit [Fintype K] [DecidableEq K] in
 /-- The points of the blocks determine the bits. -/
 theorem blkOf_bpt_injective {x z x' z' : Fin B × K → Bool}
-    (h : blkOf (bpt x z) = blkOf (bpt x' z')) : x = x' ∧ z = z' := by
+    (h : FTQCLean.Tower.blockFrame (bpt x z) = FTQCLean.Tower.blockFrame (bpt x' z')) : x = x' ∧ z =
+      z' := by
   have hx : ∀ p : Fin B × K, x p = x' p := fun p => by
     have := congrArg (fun F => F p.1 (Sum.inl p.2)) h
-    exact bf_injective (by simpa [blkOf, bpt] using this)
+    exact F2.ofBool_injective (by simpa [FTQCLean.Tower.blockFrame, bpt] using this)
   have hz : ∀ p : Fin B × K, z p = z' p := fun p => by
     have := congrArg (fun F => F p.1 (Sum.inr p.2)) h
-    exact bf_injective (by simpa [blkOf, bpt] using this)
+    exact F2.ofBool_injective (by simpa [FTQCLean.Tower.blockFrame, bpt] using this)
   exact ⟨funext hx, funext hz⟩
 
 omit sp in
 /-- **Two matrices on the blocks are equal** once their coefficients have the same weighted sums
 for every weight of the points of the blocks. -/
 theorem eq_of_sum_ppCoef_mul {σ τ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ}
-    (h : ∀ G : (Fin B → Symp K F2) → ℂ, ∑ x, ∑ z, ppCoef σ x z * G (blkOf (bpt x z)) =
-      ∑ x, ∑ z, ppCoef τ x z * G (blkOf (bpt x z))) : σ = τ := by
+    (h : ∀ G : (Fin B → Symp K F2) → ℂ, ∑ x, ∑ z, ppCoef σ x z * G
+      (FTQCLean.Tower.blockFrame (bpt x z)) =
+      ∑ x, ∑ z, ppCoef τ x z * G (FTQCLean.Tower.blockFrame (bpt x z))) : σ = τ := by
   have hc : ∀ x z, ppCoef σ x z = ppCoef τ x z := by
     intro x z
     have hG : ∀ ρ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ, ∑ x', ∑ z', ppCoef ρ x' z' *
-        (if blkOf (bpt x' z') = blkOf (bpt x z) then 1 else 0) = ppCoef ρ x z := by
+        (if FTQCLean.Tower.blockFrame (bpt x' z') = FTQCLean.Tower.blockFrame (bpt x z) then 1 else
+          0) = ppCoef ρ x z := by
       intro ρ
-      have he : ∀ x' z' : Fin B × K → Bool, (blkOf (bpt x' z') = blkOf (bpt x z)) ↔
+      have he : ∀ x' z' : Fin B × K → Bool, (FTQCLean.Tower.blockFrame (bpt x' z') =
+          FTQCLean.Tower.blockFrame (bpt x z)) ↔
           (x' = x ∧ z' = z) := fun x' z' =>
         ⟨blkOf_bpt_injective, fun h => by rw [h.1, h.2]⟩
       simp only [he, mul_ite, mul_one, mul_zero, ite_and]
       simp
     rw [← hG σ, ← hG τ]
-    exact h fun F => if F = blkOf (bpt x z) then 1 else 0
+    exact h fun F => if F = FTQCLean.Tower.blockFrame (bpt x z) then 1 else 0
   rw [← sum_ppCoef_smul σ, ← sum_ppCoef_smul τ]
   simp only [hc]
 
@@ -368,7 +374,8 @@ theorem clearState_blockGate_conj {d : Fin B} (hd : ¬ sp d) (U : Matrix (K → 
     clearState sp (blockGate d U * σ * (blockGate d U)ᴴ) =
       blockGate d U * clearState sp σ * (blockGate d U)ᴴ := by
   have hb : ∀ x z : Fin B × K → Bool, ppoB (fun q => x (d, q)) (fun q => z (d, q)) =
-      ppoB (ofF (Symp.x (blkOf (bpt x z) d))) (ofF (Symp.z (blkOf (bpt x z) d))) :=
+      ppoB (ofF (Symp.x (FTQCLean.Tower.blockFrame (bpt x z) d)))
+        (ofF (Symp.z (FTQCLean.Tower.blockFrame (bpt x z) d))) :=
     fun x z => by rw [blkOf_bpt_apply, bpt, Symp.x_mk, Symp.z_mk, ofF_toF, ofF_toF]
   refine eq_of_sum_ppCoef_mul fun G => ?_
   rw [sum_ppCoef_clearState_mul sp _ G,
@@ -429,7 +436,7 @@ theorem mixedBorn_clearState (ρ : Matrix (Fin B × K → F2) (Fin B × K → F2
       ∑ y', if (fun i => if sp i then 0 else y' i) = y then mixedBorn ρ bas y' else 0 := by
   have hpush : ∀ ρ' : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ,
       ∀ y', mixedBorn ρ' bas y' = (∑ x, ∑ z, ppCoef ρ' x z *
-        (if readOut bas (blkOf (bpt x z)) = y' then 1 else 0)).re := by
+        (if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) = y' then 1 else 0)).re := by
     intro ρ' y'
     rw [← ppPush_readOut]
     unfold ppPush
@@ -447,8 +454,10 @@ theorem mixedBorn_clearState (ρ : Matrix (Fin B × K → F2) (Fin B × K → F2
   have hre : ∀ (P : Prop) [Decidable P] (a : ℂ),
       (if P then a.re else 0) = (if P then a else 0).re := fun P _ a => by split_ifs <;> rfl
   have hR : ∀ y' : Fin B → (K → F2) × (K → F2), (if (fun i => if sp i then 0 else y' i) = y then
-      ∑ x, ∑ z, ppCoef ρ x z * (if readOut bas (blkOf (bpt x z)) = y' then 1 else 0) else 0) =
-      ∑ x, ∑ z, ppCoef ρ x z * ((if readOut bas (blkOf (bpt x z)) = y' then 1 else 0) *
+      ∑ x, ∑ z, ppCoef ρ x z * (if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) =
+        y' then 1 else 0) else 0) =
+      ∑ x, ∑ z, ppCoef ρ x z * ((if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) =
+          y' then 1 else 0) *
         (if (fun i => if sp i then 0 else y' i) = y then 1 else 0)) := by
     intro y'
     split_ifs with h <;> simp
@@ -487,7 +496,8 @@ theorem clearState_linkState (sp : Fin B → Prop) [DecidablePred sp]
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2} {k : Fin Nt}
     (hlk : ∀ e, C.link k = some e → ∀ p,
-      blkOf (LogicalTeleport.permFrame (Lm e) p) = lk e (blkOf p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     (hcl : ∀ e, C.link k = some e → ∀ F, lk e (clearPt sp F) = clearPt sp (lk e F))
     (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) :
     clearState sp (C.linkState Lm k σ) = C.linkState Lm k (clearState sp σ) := by
@@ -496,8 +506,8 @@ theorem clearState_linkState (sp : Fin B → Prop) [DecidablePred sp]
   · simp only [linkState, h, Option.elim_some]
     refine eq_of_sum_ppCoef_mul fun G => ?_
     rw [sum_ppCoef_clearState_mul sp _ G,
-      sum_ppCoef_permMat_conj_mul (Lm e) σ fun p => G (clearPt sp (blkOf p)),
-      sum_ppCoef_permMat_conj_mul (Lm e) (clearState sp σ) fun p => G (blkOf p)]
+      sum_ppCoef_permMat_conj_mul (Lm e) σ fun p => G (clearPt sp (FTQCLean.Tower.blockFrame p)),
+      sum_ppCoef_permMat_conj_mul (Lm e) (clearState sp σ) fun p => G (FTQCLean.Tower.blockFrame p)]
     simp only [hlk e h]
     rw [sum_ppCoef_clearState_mul sp σ fun F => G (lk e F)]
     simp only [hcl e h]
@@ -562,7 +572,8 @@ theorem idealState_outBack {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ}
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
-      blkOf (LogicalTeleport.permFrame (Lm e) p) = lk e (blkOf p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     {s₁ s₂ : Fin B} (hob : OutBack C U s₁ s₂)
     (hcl : ∀ k e, C.link k = some e → ∀ F,
       lk e (clearPt (fun i => i = s₁ ∨ i = s₂) F) = clearPt (fun i => i = s₁ ∨ i = s₂) (lk e F))
@@ -613,7 +624,8 @@ theorem mixedBorn_idealState_outBack {U : Fin Nt → Matrix (K → F2) (K → F2
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
-      blkOf (LogicalTeleport.permFrame (Lm e) p) = lk e (blkOf p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     {s₁ s₂ : Fin B} (hob : OutBack C U s₁ s₂)
     (hcl : ∀ k e, C.link k = some e → ∀ F,
       lk e (clearPt (fun i => i = s₁ ∨ i = s₂) F) = clearPt (fun i => i = s₁ ∨ i = s₂) (lk e F))

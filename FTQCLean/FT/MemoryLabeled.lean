@@ -78,8 +78,6 @@ theorem answerRank_labels (hp : 0 ≤ p) (hδ : 0 ≤ δ) (he : δ < 1) (hn : n 
     (fun _ hu => (mem_supportBall.mp (mem_filter.mp hu).1).2) (hd.mono (filter_subset _ _))
     (Nat.le_of_add_le_add_right (hv.trans hl)) hc
 
-private theorem v_one (n : ℕ) : volume 1 n = 1 + 3 * n := by simp [volume, sum_range_succ]
-
 private theorem v_two (n : ℕ) : volume 2 n = 1 + 3 * n + 9 * n.choose 2 := by
   norm_num [volume, sum_range_succ]
 
@@ -92,7 +90,7 @@ theorem answerRank_dense (hp : 0 ≤ p) (hδ : 0 ≤ δ) (he : δ < 1) (hn : n *
   apply answerRank_labels (t := 1) (L := 5) (a := n.choose 2 - b) hp hδ he hn
   · rw [Nat.cast_sub hb, show (1 : ℕ) + 1 = 2 by rfl]; linarith
   · rw [v_two]; omega
-  rw [v_one]
+  rw [QCode.volume_one]
   norm_num
   omega
 
@@ -110,14 +108,14 @@ theorem answerRank_pivot {k : ℕ} (hp : 0 ≤ p) (hδ : 0 ≤ δ) (he : δ < 1)
   have h₂ := hc.label_loss hp he (by simpa) hw
   have h₁ := hc.label_loss hp he (by simpa) (t := 1) (a := a) (by simpa)
   rw [Fintype.card_fin, v_two] at h₂
-  rw [Fintype.card_fin, v_one] at h₁
+  rw [Fintype.card_fin, QCode.volume_one] at h₁
   have hd : IncidenceLE ((univ : Finset (Fin n)).supportBall 1) 3 := by
     simpa [volume] using incidence_ball (univ : Finset (Fin n)) 0
   have hh := (h.safe_ball 2).separates.pivot_alternative (k := k) (h.safe_ball 1).separates
     (fun _ hv => (mem_supportBall.mp (mem_filter.mp hv).1).2)
     (fun _ hv => (mem_supportBall.mp (mem_filter.mp hv).1).2)
     (hd.mono (filter_subset _ _)) (by omega)
-  rw [Fintype.card_fin, v_one] at hh
+  rw [Fintype.card_fin, QCode.volume_one] at hh
   rw [← hs, rank]
   rcases hh with hx | hx
   · exact .inl (by omega)

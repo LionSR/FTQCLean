@@ -35,23 +35,25 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The supports of the codewords of weight `w`. -/
 noncomputable def blocks (C : LinearCode (ZMod 2) ι) (w : ℕ) : Finset (Finset ι) :=
-  ((words C).filter fun c => hammingNorm c = w).image supp
+  ((words C).filter fun c => hammingNorm c = w).image F2.support
 
-theorem card_blocks (C : LinearCode (ZMod 2) ι) (w : ℕ) : #(blocks C w) = A C w := by
-  rw [blocks, A]
-  exact card_image_of_injective _ supp_injective
+theorem card_blocks (C : LinearCode (ZMod 2) ι) (w : ℕ) : #(blocks C w) =
+    weightDistribution C w := by
+  rw [blocks, weightDistribution]
+  exact card_image_of_injective _ F2.support_injective
 
 theorem card_of_mem_blocks {C : LinearCode (ZMod 2) ι} {w : ℕ} {b : Finset ι}
     (hb : b ∈ blocks C w) : #b = w := by
   simp only [blocks, mem_image, mem_filter, mem_words] at hb
   obtain ⟨c, ⟨_, hw⟩, rfl⟩ := hb
-  rw [card_supp, hw]
+  rw [F2.card_support, hw]
 
 /-- **The supports of the weight-`w` codewords form a Steiner system `S(t, w, n)`** when
 `2 (w - t) < d` and `A_w C(w, t) ≥ C(n, t)`. -/
 theorem steiner_blocks {C : LinearCode (ZMod 2) ι} {d w t : ℕ}
     (hd : ∀ x ∈ C, x ≠ 0 → d ≤ hammingNorm x) (hlt : 2 * (w - t) < d)
-    (hcount : (Fintype.card ι).choose t ≤ A C w * w.choose t) (T : Finset ι) (hT : #T = t) :
+    (hcount : (Fintype.card ι).choose t ≤ weightDistribution C w * w.choose t)
+    (T : Finset ι) (hT : #T = t) :
     ∃! b ∈ blocks C w, T ⊆ b := by
   refine steiner_of_count _ (fun b hb => card_of_mem_blocks hb)
     (fun b hb b' hb' S hS hSb hSb' => ?_) (by rwa [card_blocks]) T hT
@@ -88,18 +90,18 @@ theorem weight_mem {x : (Fin 3 → ZMod 2) → ZMod 2} (hx : x ∈ reedMuller 1 
   omega
 
 /-- **The extended Hamming code has `14` words of weight `4`.** -/
-theorem A_four : A (reedMuller 1 3) 4 = 14 := by
+theorem A_four : weightDistribution (reedMuller 1 3) 4 = 14 := by
   have hW := card_words (reedMuller 1 3)
   rw [finrank_reedMuller_one] at hW
   have hsplit := card_eq_sum_card_fiberwise (f := hammingNorm) (t := ({0, 4, 8} : Finset ℕ))
     fun c hc => weight_mem (mem_words.1 hc)
   rw [sum_insert (by decide), sum_insert (by decide), sum_singleton] at hsplit
-  have h0 : A (reedMuller 1 3) 0 = 1 := A_zero
+  have h0 : weightDistribution (reedMuller 1 3) 0 = 1 := A_zero
   have h8 := A_card isSelfDual
   rw [card_index] at h8
-  simp only [A] at h0 h8
+  simp only [weightDistribution] at h0 h8
   rw [hW] at hsplit
-  unfold A
+  unfold weightDistribution
   omega
 
 /-- **The weight-`4` words of the extended Hamming code form a Steiner system `S(3, 4, 8)`.** -/

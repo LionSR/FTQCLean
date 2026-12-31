@@ -192,11 +192,6 @@ private theorem measCell_inj (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' :
   obtain ⟨rfl, -⟩ := gs_inj (Sum.inl.inj h)
   exact ⟨rfl, measCell_injective E σ l h⟩
 
-/-- A cell of a preparation is no cell of the measurement of a gadget. -/
-private theorem prepCell_ne_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L)
-    (i i' : Fin 7) : prepCell E σ l i ≠ measCell E σ l' i' := fun h => by
-  simpa using (gs_inj (Sum.inl.inj h)).2
-
 /-- The flips at the cells of the preparations of a data block are the first readings. -/
 private theorem prepWord_clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fixC.prog → Fault)
     (ε : Site E.fixC.prog → Bool × Bool) (l : E.L) :
@@ -272,7 +267,7 @@ theorem read_clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fixC.pr
         dec (CSSTower.bw (clSft E F E.fixC.prog).1 q + (trkC E F E.fixC.prog).1.est q) ∧
       Sread E σ (clB E σ F ε) (.inr q) =
         dec (CSSTower.bw (clSft E F E.fixC.prog).2 q + (trkC E F E.fixC.prog).2.est q) := by
-  have hbf : ∀ b : Bool, boolOf (bf b) = b := by decide
+  have hbf : ∀ b : Bool, boolOf (F2.ofBool b) = b := by decide
   refine ⟨fun l h q hl => ?_, fun l h q hl => ?_, fun q => ?_⟩
   · have hop : opOf E.fixC l = Op.prep q := opOf_eq' E.fixC hl
     constructor

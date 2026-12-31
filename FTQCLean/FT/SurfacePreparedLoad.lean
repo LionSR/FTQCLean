@@ -23,7 +23,7 @@ open Relay.Ledger (restrict)
 open Bell (Mask pa)
 
 open Bell (Marks Triple faults loadPair pairing signed)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open Scanned (Phase)
 
 namespace Input
@@ -35,7 +35,7 @@ def incoming (a b : Bell.Mask P) : Marks P := ((0, a.1, b.1), 0, a.2, b.2)
 theorem combined (e f : Marks P) :
     Scanned.Phase (faults e * faults f) (faults (e + f)) := by
   obtain ⟨c, hc⟩ := Bell.faults_add e f
-  have iso := Bell.iso_mul (Bell.faults_iso e) (Bell.faults_iso f)
+  have iso := Matrix.isometry_mul (Bell.faults_iso e) (Bell.faults_iso f)
   rw [hc, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
     Bell.faults_iso, smul_smul] at iso
   have h := congrArg (fun M => M 0 0) iso
@@ -44,7 +44,7 @@ theorem combined (e f : Marks P) :
     rw [Complex.ofReal_one, Complex.normSq_eq_conj_mul_self]; exact eq), hc⟩
 
 theorem one (a : Bell.Mask P) (u : (P → F2) → ℂ) (y : P → F2) :
-    (pa a *ᵥ u) y = bitSign (a.2 ⬝ᵥ (y + a.1)) * u (y + a.1) := by
+    (pa a *ᵥ u) y = F2.sign ℂ (a.2 ⬝ᵥ (y + a.1)) * u (y + a.1) := by
   simp [Matrix.mulVec, dotProduct, Bell.pa_apply, Memory.Extraction.move_flip y, ite_mul]
 
 theorem stage (a b : Bell.Mask P) (u v : (P → F2) → ℂ) :

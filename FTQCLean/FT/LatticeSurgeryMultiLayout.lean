@@ -379,14 +379,14 @@ theorem stripProtocol_measurement {j j' : Fin (R + 1)} (hj : j < j') (k₀ : Fin
         InStage (stripStage0 j j' k₀) σ ψ →
           InStage (stripStage2 j j' k₀) σ' (stripBranch j j' k₀ o *ᵥ ψ) ∧
           op false (tv (Sum.elim (stackZProd R m) 0)) *ᵥ (stripBranch j j' k₀ o *ᵥ ψ) =
-            sgn (σ' false (Fintype.card (Fin (R + 1) × (Fin (m + 1) × Fin m)))) •
+            F2.sign ℂ (σ' false (Fintype.card (Fin (R + 1) × (Fin (m + 1) × Fin m)))) •
               (stripBranch j j' k₀ o *ᵥ ψ) ∧
           op true (tv (Sum.elim (stackXL m j j') 0)) *ᵥ (stripBranch j j' k₀ o *ᵥ ψ) =
-            sgn (ε true) • (stripBranch j j' k₀ o *ᵥ
+            F2.sign ℂ (ε true) • (stripBranch j j' k₀ o *ᵥ
               (op true (tv (Sum.elim (stackXL m j j') 0)) *ᵥ ψ)) ∧
           op false (tv (Sum.elim (onPatch k₀ (surfaceZLogRight m)) 0)) *ᵥ
               (stripBranch j j' k₀ o *ᵥ ψ) =
-            sgn (ε false) • (stripBranch j j' k₀ o *ᵥ
+            F2.sign ℂ (ε false) • (stripBranch j j' k₀ o *ᵥ
               (op false (tv (Sum.elim (onPatch k₀ (surfaceZLogRight m)) 0)) *ᵥ ψ)) := by
   obtain ⟨σ', ε, h⟩ := mProtocol_measurement _ _ _ _ _ _ _ _ _ stack_hxz stack_hxs
     (stack_hlz j j') (stack_hls j j' hj) stack_hsa stack_hsz σ o

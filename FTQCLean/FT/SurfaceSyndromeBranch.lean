@@ -17,7 +17,7 @@ a relation between matrix representatives. It is never a control input.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -26,34 +26,31 @@ open scoped Kronecker
 variable {I A B J : Type}
 
 /-- One sign works for all recorded tapes of this fixed draw. -/
-def Represents (K L : I → Matrix B A ℂ) : Prop := ∃ e : F2, ∀ i, K i = bitSign e • L i
+def Represents (K L : I → Matrix B A ℂ) : Prop := ∃ e : F2, ∀ i, K i = F2.sign ℂ e • L i
 
 namespace Represents
 
 variable {K L : I → Matrix B A ℂ}
 
-theorem calibrated (h : Represents K L) : ∃ e : F2, ∀ i, bitSign e • K i = L i := by
+theorem calibrated (h : Represents K L) : ∃ e : F2, ∀ i, F2.sign ℂ e • K i = L i := by
   obtain ⟨e, k⟩ := h
-  exact ⟨e, fun i => by rw [k, smul_smul, sign_sq, one_smul]⟩
-
-private theorem sign_real (e : F2) : star (bitSign e) = bitSign e := by
-  simp [bitSign]
+  exact ⟨e, fun i => by rw [k, smul_smul, F2.sign_mul_self, one_smul]⟩
 
 theorem reference [Fintype A] [Fintype J] [DecidableEq J] (h : Represents K L) (i : I)
     (ρ : Matrix (A × J) (A × J) ℂ) :
     (K i ⊗ₖ (1 : Matrix J J ℂ)) * ρ * (K i ⊗ₖ (1 : Matrix J J ℂ))ᴴ =
       (L i ⊗ₖ (1 : Matrix J J ℂ)) * ρ * (L i ⊗ₖ (1 : Matrix J J ℂ))ᴴ := by
   obtain ⟨e, k⟩ := h
-  rw [k, smul_kronecker, Matrix.conjTranspose_smul, sign_real, Matrix.smul_mul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, sign_sq, one_smul]
+  rw [k, smul_kronecker, Matrix.conjTranspose_smul, F2.star_sign, Matrix.smul_mul,
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, F2.sign_mul_self, one_smul]
 
 theorem tp [Fintype I] [Fintype B] [DecidableEq A] (h : Represents K L)
     (t : Kraus.IsTP L) : Kraus.IsTP K := by
   obtain ⟨e, k⟩ := h
   unfold Kraus.IsTP at *
   refine Eq.trans (sum_congr rfl fun i _ => ?_) t
-  rw [k, Matrix.conjTranspose_smul, sign_real, Matrix.smul_mul, Matrix.mul_smul,
-    smul_smul, sign_sq, one_smul]
+  rw [k, Matrix.conjTranspose_smul, F2.star_sign, Matrix.smul_mul, Matrix.mul_smul,
+    smul_smul, F2.sign_mul_self, one_smul]
 
 theorem comp {C : Type} [Fintype B] {M N : J → Matrix C B ℂ}
     (a : Represents K L) (b : Represents M N) :
@@ -79,7 +76,7 @@ theorem resolves [Fintype I] [Fintype A] [DecidableEq A] [Fintype J] [DecidableE
   branch i := by
     obtain ⟨e, k⟩ := h
     obtain ⟨a, l⟩ := r.branch i
-    exact ⟨bitSign e * a, fun ψ hψ => by rw [k, Matrix.smul_mulVec, l ψ hψ, smul_smul]⟩
+    exact ⟨F2.sign ℂ e * a, fun ψ hψ => by rw [k, Matrix.smul_mulVec, l ψ hψ, smul_smul]⟩
 
 end Represents
 

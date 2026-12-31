@@ -8,6 +8,7 @@ import Mathlib.Analysis.CStarAlgebra.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import FTQCLean.Binary.F2
 
 /-!
 # Hamiltonian biased noise at a single location
@@ -162,24 +163,22 @@ theorem isBlockDiag_exp [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq 
   rw [eq_blockDiagonal h, exp_blockDiagonal]
   exact isBlockDiag_blockDiagonal _
 
-/-- The sign of `Z` on a basis state of a qubit. -/
-def zsgn (i : Bool) : ℂ := if i then -1 else 1
-
 /-- The projector `|+⟩⟨+| ⊗ 1` on (bath) `⊗` (qubit). -/
 noncomputable def plusProj [DecidableEq β] : Matrix (β × Bool) (β × Bool) ℂ :=
   fun x y => if x.1 = y.1 then 1 / 2 else 0
 
 /-- The dephasing-type operator `1 ⊗ A + Z ⊗ B`. -/
 def dephOp [DecidableEq β] (A B : Matrix β β ℂ) : Matrix (β × Bool) (β × Bool) ℂ :=
-  blockDiagonal fun i => A + zsgn i • B
+  blockDiagonal fun i => A + F2.boolSign ℂ i • B
 
 theorem dephOp_isBlockDiag [DecidableEq β] (A B : Matrix β β ℂ) : IsBlockDiag (dephOp A B) :=
   isBlockDiag_blockDiagonal _
 
-theorem exists_comb (C : Bool → Matrix β β ℂ) : ∃ A B : Matrix β β ℂ, ∀ i, A + zsgn i • B = C i :=
+theorem exists_comb (C : Bool → Matrix β β ℂ) : ∃ A B : Matrix β β ℂ, ∀ i,
+  A + F2.boolSign ℂ i • B = C i :=
   ⟨(1 / 2 : ℂ) • (C false + C true), (1 / 2 : ℂ) • (C false - C true), fun i => by
     ext b b'
-    cases i <;> simp [zsgn] <;> ring⟩
+    cases i <;> simp [F2.boolSign] <;> ring⟩
 
 /-- **Faults at a preparation of `|+⟩` are of dephasing type.** Every operator `M` on a qubit and
 a bath acts on `|+⟩ ⊗ h` as `(1 ⊗ A + Z ⊗ B) (|+⟩ ⊗ h)` for some bath operators `A`, `B`. -/

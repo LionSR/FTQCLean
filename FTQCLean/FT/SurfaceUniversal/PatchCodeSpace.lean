@@ -197,16 +197,14 @@ section CodeSpace
 
 open ZFrame
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign)
-
 variable {m T : ℕ}
 
 /-- A product of the `X` checks of the two patches has no inherited syndrome. -/
 theorem oldWord_mergePatchHX_transpose (g : SurfaceMergeXCheck m → F2) :
     Early.oldWord ((mergePatchHX m)ᵀ *ᵥ g) = 0 := by
   obtain ⟨h1, h2⟩ := (exists_mergePatchHX_iff _).1 ⟨g, rfl⟩
-  rw [Early.oldWord_blocks, (SurfaceUniversal.mem_dual_iff_hgpHZ _).1 ((surfaceCode m).orth h1),
-    (SurfaceUniversal.mem_dual_iff_hgpHZ _).1 ((surfaceCode m).orth h2)]
+  rw [Early.oldWord_blocks, (mem_surfaceCode_C_Z_dual_iff _).1 ((surfaceCode m).orth h1),
+    (mem_surfaceCode_C_Z_dual_iff _).1 ((surfaceCode m).orth h2)]
   funext j
   rcases j with j | j <;> rfl
 
@@ -233,15 +231,15 @@ theorem zph_mulVec_of_oldWord {z : Early.Word m} (h1 : z ∘ Sum.inl ∈ (surfac
   · have hb := Early.oldWord_blocks x
     rw [hx] at hb
     have hL : x ∘ Sum.inl ∈ (surfaceCode m).C_Z.dual :=
-      (SurfaceUniversal.mem_dual_iff_hgpHZ _).2 (by simpa using (congrArg (· ∘ Sum.inl) hb).symm)
+      (mem_surfaceCode_C_Z_dual_iff _).2 (by simpa using (congrArg (· ∘ Sum.inl) hb).symm)
     have hR : x ∘ Sum.inr ∈ (surfaceCode m).C_Z.dual :=
-      (SurfaceUniversal.mem_dual_iff_hgpHZ _).2 (by simpa using (congrArg (· ∘ Sum.inr) hb).symm)
+      (mem_surfaceCode_C_Z_dual_iff _).2 (by simpa using (congrArg (· ∘ Sum.inr) hb).symm)
     have h0 : z ⬝ᵥ x = 0 := by
       have e : z ⬝ᵥ x = (z ∘ Sum.inl) ⬝ᵥ (x ∘ Sum.inl) + (z ∘ Sum.inr) ⬝ᵥ (x ∘ Sum.inr) := by
         simp [dotProduct, Fintype.sum_sum_type]
       rw [e, LinearCode.mem_dual.mp hL _ h1, LinearCode.mem_dual.mp hR _ h2, add_zero]
     rw [h0]
-    simp [bitSign]
+    simp [F2.sign]
   · rw [hφ x hx, mul_zero]
 
 /-- The projection onto an inherited syndrome that no word has vanishes. -/
@@ -258,9 +256,9 @@ theorem xSynProj_eq_zero {wx : SurfaceMergeXCheck m → F2}
     (h : ¬ ∃ b, mergePatchHX m *ᵥ b = wx) : xSynProj wx = 0 := by
   obtain ⟨g₀, h0, h1⟩ := exists_of_not_syndrome (mergePatchHX m) (w := wx)
     fun ⟨a, ha⟩ => h ⟨a, ha.symm⟩
-  have e := CodeGrowth.shift_row_mul_xMeas (mergePatchHX m) wx g₀
+  have e := ZFrame.shift_row_mul_xMeas (mergePatchHX m) wx g₀
   rw [h0, h1] at e
-  have hs : bitSign (1 : F2) = -1 := by simp [bitSign, show (1 : F2).val = 1 from rfl]
+  have hs : F2.sign ℂ (1 : F2) = -1 := by simp [F2.sign, show (1 : F2).val = 1 from rfl]
   have h1' : shift (0 : Patches m → F2) = 1 := by simp [shift]
   rw [h1', Matrix.one_mul, hs, neg_one_smul] at e
   have h2 : (2 : ℂ) • xMeas (mergePatchHX m) wx = 0 := by
@@ -315,9 +313,9 @@ theorem zph_xSynProj_shift_synProj_mem (v : Early.Word m → ℂ) {a : Early.Wor
   rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ _ hph, ← Matrix.mulVec_mulVec]
   change shift _ *ᵥ (zph _ *ᵥ _) = _
   rw [zph_mulVec_of_oldWord (by simpa using h1.2.1) (by simpa using h2.2.1) hφ, ← hg,
-    shift_zph_mulVec, Matrix.mulVec_mulVec (M := shift _), xSynProj, CodeGrowth.shift_row_mul_xMeas,
+    shift_zph_mulVec, Matrix.mulVec_mulVec (M := shift _), xSynProj, ZFrame.shift_row_mul_xMeas,
     Matrix.smul_mulVec, Matrix.mulVec_smul, smul_smul, Matrix.dotProduct_mulVec,
-    Matrix.vecMul_transpose, hb', sign_sq, one_smul]
+    Matrix.vecMul_transpose, hb', F2.sign_mul_self, one_smul]
 
 /-- **The frame correction of a consistent decoder has the measured syndrome**, when it is a
 syndrome. -/

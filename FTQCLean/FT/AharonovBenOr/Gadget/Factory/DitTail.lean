@@ -38,7 +38,7 @@ open FTQCLean.CircuitGram FTQCLean.ReversibleArithmetic
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "Dit" => ZMod p
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
@@ -80,7 +80,7 @@ open QuantumCircuit AddressedFaultSupport FTQCLean.ReversibleArithmetic
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "Dit" => ZMod p
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "In" => Input I p
 local notation "Out" => Output I p
 local notation "Env" => OtherPorts I p

@@ -145,7 +145,7 @@ theorem of_embK_ne_zero {h : PrepFirstS (Set.range ι) E.prog} {σ : (refC E ι)
 theorem decQ_copy (h : PrepFirstS (Set.range ι) E.prog) {σ : (refC E ι).L → ℕ} {x : R → Bool}
     {ξ : Cfg (sft E).L (sft E).Q → ℂ} {p : Cfg (ftW (refC E ι) σ).L (ftW (refC E ι) σ).Q}
     (hp : embK h σ x ξ p ≠ 0) (r : R) :
-    decQ (refC E ι) σ p (Sum.inr r) = bf (x r) := by
+    decQ (refC E ι) σ p (Sum.inr r) = F2.ofBool (x r) := by
   obtain ⟨h1, h2, -⟩ := of_embK_ne_zero hp
   have e : dec (dataWord (refC E ι) σ (Sum.inr r) p +
       (trkEnd (refC E ι) σ p).1.est (Sum.inr r)) = x r := by

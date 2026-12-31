@@ -171,13 +171,6 @@ theorem embB_conj_apply (b : L → Bool) (M : Matrix (Q ⊕ L → F2) (Q ⊕ L �
   · simp
 
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
-theorem sg_sum (f : L → F2) : sg (∑ l, f l) = ∏ l, sg (f l) := by
-  classical
-  induction (Finset.univ : Finset L) using Finset.induction_on with
-  | empty => simp
-  | insert l s hl ih => rw [Finset.sum_insert hl, Finset.prod_insert hl, sg_add, ih]
-
-omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
 theorem phaseChar_sum' (f : L → ZMod 4) :
     Pauli.phaseChar (∑ l, f l) = ∏ l, Pauli.phaseChar (f l) := by
   classical
@@ -189,12 +182,12 @@ theorem phaseChar_sum' (f : L → ZMod 4) :
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
 theorem phaseChar_offs {cl b : L → Bool} {v : Q ⊕ L → Bool}
     (hv : ∀ l, v (.inr l) = true → cl l = true) :
-    Pauli.phaseChar (offs b cl v) = sg (toF (v ∘ Sum.inr) ⬝ᵥ toF b) := by
+    Pauli.phaseChar (offs b cl v) = F2.sign ℂ (toF (v ∘ Sum.inr) ⬝ᵥ toF b) := by
   rw [offs, phaseChar_sum', dotProduct, sg_sum]
   refine Finset.prod_congr rfl fun l _ => ?_
   rw [phaseChar_sgn4]
   congr 1
-  simp only [toF_apply, Function.comp_apply, ← bf_and]
+  simp only [toF_apply, Function.comp_apply, ← F2.ofBool_and]
   congr 1
   cases h : v (.inr l)
   · simp
@@ -239,7 +232,7 @@ theorem pmatO_rel {cl b : L → Bool} {W : PW Q} {W' : PW (Q ⊕ L)}
         Sum.elim (d + toF (u ∘ Sum.inl)) (toF b) := by
       funext x
       rcases x with q | l <;> simp
-    simp only [e, sumElim_inj, toF_sumElim v, sumElim_dotProduct_sumElim, sg_add,
+    simp only [e, sumElim_inj, toF_sumElim v, sumElim_dotProduct_sumElim, F2.sign_add,
       AddChar.map_add_eq_mul, phaseChar_offs hv, smul_eq_mul]
     split_ifs <;> ring
 
@@ -294,10 +287,6 @@ theorem inB_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (b : L → Bool) (x y 
       rw [Finset.sum_eq_zero fun c _ => by simp [hx'], zero_mul]
     · simp [hy]
 
-omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
-theorem toF_injective' : Function.Injective (toF : (L → Bool) → L → F2) := fun _ _ h =>
-  funext fun l => bf_injective (congrFun h l)
-
 /-- **The cooled input is the product state** `ρ ⊗ ⊗_l diag(1 - e l, e l)`: its matrix elements
 are those of `ρ` on the qubits `Q` times, on every stored qubit, those of the diagonal state with
 excited population `e l` (the thermal state `NonUnital.thermal (1 - e l)` of ground population
@@ -308,7 +297,7 @@ theorem coolIn_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (e : L → ℝ) (x 
   simp only [coolIn, Matrix.sum_apply, Matrix.smul_apply, inB_apply, smul_eq_mul]
   have hb : ∀ l, toF (fun l => decide (x (.inr l) = 1)) l = x (.inr l) := by
     intro l
-    rcases F2.eq_zero_or_eq_one (x (.inr l)) with h | h <;> simp [h, bf]
+    rcases F2.eq_zero_or_eq_one (x (.inr l)) with h | h <;> simp [h, F2.ofBool]
   set b₀ : L → Bool := fun l => decide (x (.inr l) = 1)
   have hb₀ : toF b₀ = x ∘ Sum.inr := funext hb
   rw [Finset.sum_eq_single b₀]
@@ -332,7 +321,7 @@ theorem coolIn_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (e : L → ℝ) (x 
   · intro b _ hb
     rw [ite_eq_right, mul_zero]
     rintro ⟨h1, -⟩
-    exact hb (toF_injective' (h1.symm.trans hb₀.symm).symm |>.symm)
+    exact hb (CSSTower.toF_injective (h1.symm.trans hb₀.symm).symm |>.symm)
   · simp
 
 end Input

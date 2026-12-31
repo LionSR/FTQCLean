@@ -110,14 +110,11 @@ def Gate.fsupp (full : Bool) : Gate Q → Finset Q
 /-- A Pauli fault: the `X` part and the `Z` part. -/
 abbrev Flt (Q : Type) : Type := (Q → F2) × (Q → F2)
 
-/-- The restriction of a vector of bits to the set `T` of qubits. -/
-def maskTo (T : Finset Q) (a : Q → F2) : Q → F2 := fun q => if q ∈ T then a q else 0
-
 /-- **A location with its fault**: the gate, followed by the Pauli operator of the fault
 restricted to the qubits on which a fault of this location acts. -/
 noncomputable def Gate.kraus (full : Bool) (g : Gate Q) (f : Flt Q) :
     Matrix (Q → F2) (Q → F2) ℂ :=
-  pmat (maskTo (g.fsupp full) f.1) (maskTo (g.fsupp full) f.2) * g.mat
+  pmat (F2.restrict (g.fsupp full) f.1) (F2.restrict (g.fsupp full) f.2) * g.mat
 
 /-- **The evolution of a program** with the Pauli faults `F`, one after every gate. -/
 noncomputable def evol {L : Type} (full : Bool) (F : L → Flt Q) (P : List (L × Gate Q)) :
@@ -212,16 +209,6 @@ theorem conjTranspose_evol_mul_evol {L : Type} (full : Bool) (F : L → Flt Q)
       ← Matrix.mul_assoc _ (Gate.kraus _ _ _), Gate.conjTranspose_kraus_mul_kraus, Matrix.one_mul,
       ih]
 
-/-- A unitary matrix preserves the squared norm `∑ u, |v u|²` of a vector. -/
-theorem sum_normSq_mulVec_of_unitary {U : Matrix (Q → F2) (Q → F2) ℂ} (hU : Uᴴ * U = 1)
-    (v : (Q → F2) → ℂ) : ∑ u, Complex.normSq ((U *ᵥ v) u) = ∑ u, Complex.normSq (v u) := by
-  have key : ∀ w : (Q → F2) → ℂ, ((∑ u, Complex.normSq (w u) : ℝ) : ℂ) = star w ⬝ᵥ w := by
-    intro w
-    simp [dotProduct, Complex.normSq_eq_conj_mul_self]
-  apply Complex.ofReal_injective
-  rw [key, key, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hU,
-    Matrix.one_mulVec]
-
 end Gates
 
 /-- **A measurement-free circuit** with outcomes in `Out`: qubits `Q`, a program of gates
@@ -291,7 +278,7 @@ theorem isProbDist_lawFrom (full : Bool) {v : (C.Q → F2) → ℂ}
     simp only [lawFrom]
     rw [Finset.sum_comm]
     simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    rw [← hv, sum_normSq_mulVec_of_unitary (conjTranspose_evol_mul_evol full F C.prog)]
+    rw [← hv, Matrix.sum_normSq_mulVec_of_unitary (conjTranspose_evol_mul_evol full F C.prog)]
 
 /-- **The outcome distribution is a probability distribution.** -/
 theorem isProbDist_law (full : Bool) (F : C.L → Flt C.Q) : IsProbDist (C.law full F) :=

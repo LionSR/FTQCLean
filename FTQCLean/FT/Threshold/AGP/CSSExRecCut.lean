@@ -302,7 +302,8 @@ theorem sum_malOf_le {q : ℝ} (hq : 0 ≤ q) :
         x.1 < x.2 ∧ (exSpec (C.basis j) op).IsMalignant {x.1, x.2}) : ℝ) * q ^ 2 +
         ((exSpec (C.basis j) op).n.choose 3 : ℝ) * q ^ 3 := by
   have hinj := injOn_exLab hPI hMF hj
-  refine (PSWiring.sum_union_le fun _ => pow_nonneg hq _).trans (add_le_add ?_ ?_)
+  refine (FTQCLean.Tower.Post.sum_union_le_of_nonneg _ _ fun _ => pow_nonneg hq _).trans (add_le_add
+      ?_ ?_)
   · refine (sum_image_le_of_nonneg fun _ _ => pow_nonneg hq _).trans (le_of_eq ?_)
     rw [sum_congr rfl fun x hx => ?_, sum_const, nsmul_eq_mul]
     obtain ⟨hx1, hx2⟩ := mem_product.mp (mem_filter.mp hx).1

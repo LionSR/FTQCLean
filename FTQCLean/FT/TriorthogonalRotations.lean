@@ -226,4 +226,9 @@ theorem m15_rotation_form :
         rot (Real.pi / 8) (toMatrix (GenPauli.ofZ (fun a ↦ m15 a j) : Pauli (Fin 5)))).prod :=
   prod_rot_Z_mul_encodeMat m15 (fun _ ↦ Real.pi / 8) _
 
+theorem toMatrix_ofZ_mul_self (c : ρ → F2) :
+    toMatrix (GenPauli.ofZ c : Pauli ρ) * toMatrix (GenPauli.ofZ c : Pauli ρ) = 1 := by
+  rw [← map_mul, ← GenPauli.ofZ_add, show c + c = 0 by funext i; exact CharTwo.add_self_eq_zero _]
+  exact map_one _
+
 end TriorthogonalRotations

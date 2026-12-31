@@ -164,7 +164,7 @@ cell of the location, for the selected instrument `g`: for a measurement the uni
 `∑ b, g b ⊗ X^b` writing the outcome into the cell; otherwise `g` beside the untouched cell. -/
 noncomputable def mfOp (a : QK Q) (g : a.op.O → Matrix (Q → F2) (Q → F2) ℂ) (i : a.MI) :
     Matrix ((Q → F2) × F2) ((Q → F2) × F2) ℂ :=
-  if a.isMeas then ∑ b : F2, g (a.outOf i b) ⊗ₖ pauliM b 0 else g (a.outOf i 0) ⊗ₖ 1
+  if a.isMeas then ∑ b : F2, g (a.outOf i b) ⊗ₖ xzMat b 0 else g (a.outOf i 0) ⊗ₖ 1
 
 end QK
 
@@ -181,15 +181,17 @@ omit [Fintype Q] [DecidableEq Q] in
 theorem hZ_conjTranspose_mul_of_ne {b b' : F2} (h : b ≠ b') :
     (SteaneCh.hZ b)ᴴ * SteaneCh.hZ b' = 0 := by
   ext a c
-  rcases SteaneCh.f2_cases a with rfl | rfl <;> rcases SteaneCh.f2_cases c with rfl | rfl <;>
-    rcases SteaneCh.f2_cases b with rfl | rfl <;> rcases SteaneCh.f2_cases b' with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b' with rfl | rfl
+      <;>
     simp_all [Matrix.mul_apply, conjTranspose_apply, SteaneCh.hZ]
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- The `X`-measurement operators of two different outcomes have orthogonal ranges. -/
 theorem hX_conjTranspose_mul_of_ne {b b' : F2} (h : b ≠ b') :
     (SteaneCh.hX b)ᴴ * SteaneCh.hX b' = 0 := by
-  rw [hX_eq, hX_eq, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (SteaneCh.hZ b)ᴴ,
+  rw [SteaneCh.hX_eq, SteaneCh.hX_eq, conjTranspose_mul, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (SteaneCh.hZ b)ᴴ,
     hZ_conjTranspose_mul_of_ne h, Matrix.zero_mul, Matrix.mul_zero]
 
 /-- An operator on one qubit with orthogonal ranges placed on a register keeps them. -/
@@ -204,7 +206,7 @@ orthogonal ranges and `∑ b, g b† g b = 1`, the operator `∑ b, g b ⊗ X^b`
 theorem conjTranspose_mul_sum_kronecker_pauliM {X : Type} [Fintype X] [DecidableEq X]
     (g : F2 → Matrix X X ℂ) (htp : ∑ b, (g b)ᴴ * g b = 1)
     (horth : ∀ b b', b ≠ b' → (g b)ᴴ * g b' = 0) :
-    (∑ b, g b ⊗ₖ pauliM b 0)ᴴ * ∑ b, g b ⊗ₖ pauliM b 0 = 1 := by
+    (∑ b, g b ⊗ₖ xzMat b 0)ᴴ * ∑ b, g b ⊗ₖ xzMat b 0 = 1 := by
   rw [conjTranspose_sum, Finset.sum_mul]
   simp_rw [Finset.mul_sum, conjTranspose_kronecker, ← mul_kronecker_mul]
   rw [Finset.sum_congr rfl fun b _ => Finset.sum_eq_single b (fun b' _ hb' => by
@@ -254,8 +256,8 @@ theorem isSupportedOn_mfOp_block (a : QK Q) {g : a.op.O → Matrix (Q → F2) (Q
       ((a.mfOp g i).submatrix (fun x => (x, b)) (fun x => (x, b'))) S := by
   unfold QK.mfOp
   split_ifs
-  · have h : (∑ c : F2, g (a.outOf i c) ⊗ₖ pauliM c 0).submatrix (fun x => (x, b))
-        (fun x => (x, b')) = ∑ c : F2, pauliM c 0 b b' • g (a.outOf i c) := by
+  · have h : (∑ c : F2, g (a.outOf i c) ⊗ₖ xzMat c 0).submatrix (fun x => (x, b))
+        (fun x => (x, b')) = ∑ c : F2, xzMat c 0 b b' • g (a.outOf i c) := by
       ext x x'
       simp [Matrix.sum_apply, mul_comm]
     rw [h]

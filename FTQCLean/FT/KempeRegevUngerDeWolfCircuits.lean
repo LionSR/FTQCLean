@@ -142,24 +142,18 @@ theorem flipAt_comm (i j : ι) (x : ι → ZMod 2) :
     flipAt_apply_of_ne hki]
 
 theorem zmod2_add_one_ne (a : ZMod 2) : a + 1 ≠ a := by
-  rcases Matrix.zmod_two_cases a with h | h <;> rw [h] <;> decide
+  rcases F2.eq_zero_or_eq_one a with h | h <;> rw [h] <;> decide
 
 theorem zmod2_eq_add_one_of_ne {a b : ZMod 2} (h : a ≠ b) : b = a + 1 := by
   revert a b
   decide
 
-/-- The sign `(-1) ^ c` of a bit. -/
-def bitSign (c : ZMod 2) : ℂ := if c = 0 then 1 else -1
-
-theorem bitSign_add_one (c : ZMod 2) : bitSign (c + 1) = -bitSign c := by
-  rcases Matrix.zmod_two_cases c with h | h <;> rw [h]
-  · change bitSign 1 = -bitSign 0
-    simp [bitSign]
-  · change bitSign 0 = -bitSign 1
-    simp [bitSign]
-
-theorem norm_bitSign (c : ZMod 2) : ‖bitSign c‖ = 1 := by
-  unfold bitSign; split_ifs <;> simp
+theorem bitSign_add_one (c : ZMod 2) : F2.sign ℂ (c + 1) = -F2.sign ℂ c := by
+  rcases F2.eq_zero_or_eq_one c with h | h <;> rw [h]
+  · change F2.sign ℂ 1 = -F2.sign ℂ 0
+    simp [F2.sign_eq_ite]
+  · change F2.sign ℂ 0 = -F2.sign ℂ 1
+    simp [F2.sign_eq_ite]
 
 end Flip
 
@@ -389,7 +383,7 @@ coefficients of `X` and `Y`. -/
 noncomputable def rswCore (i : ι) (l₁ l₂ t : ℝ) : Op ι →ₗ[ℂ] Op ι where
   toFun Y := Matrix.of fun x y =>
     if x i = y i then symPart i Y x y + ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
-        (t : ℂ) * bitSign (x i) * symPart i Y x y
+        (t : ℂ) * F2.sign ℂ (x i) * symPart i Y x y
     else (l₁ : ℂ) * symPart i Y x y + (l₂ : ℂ) * antiPart i Y x y
   map_add' Y Z := by
     ext x y
@@ -405,7 +399,7 @@ omit [Fintype ι] in
 theorem rswCore_apply (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → ZMod 2) :
     rswCore i l₁ l₂ t Y x y =
       if x i = y i then symPart i Y x y + ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
-        (t : ℂ) * bitSign (x i) * symPart i Y x y
+        (t : ℂ) * F2.sign ℂ (x i) * symPart i Y x y
       else (l₁ : ℂ) * symPart i Y x y + (l₂ : ℂ) * antiPart i Y x y := rfl
 
 omit [Fintype ι] in
@@ -425,7 +419,7 @@ omit [Fintype ι] in
 theorem antiPart_rswCore (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → ZMod 2) :
     antiPart i (rswCore i l₁ l₂ t Y) x y =
       if x i = y i then ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
-        (t : ℂ) * bitSign (x i) * symPart i Y x y
+        (t : ℂ) * F2.sign ℂ (x i) * symPart i Y x y
       else (l₂ : ℂ) * antiPart i Y x y := by
   change (rswCore i l₁ l₂ t Y x y - rswCore i l₁ l₂ t Y (flipAt i x) (flipAt i y)) / 2 = _
   rw [rswCore_apply, rswCore_apply]
@@ -526,8 +520,8 @@ theorem isQubitMap_rswCore (i : ι) {l₁ l₂ t : ℝ} (hl₁ : |l₁| ≤ 1) (
     have hs := Complex.normSq_nonneg (symPart i X x y)
     have ha := Complex.normSq_nonneg (antiPart i X x y)
     split_ifs with h
-    · have := normSq_add_le_aux hl₁ hl₂ ht (bitSign (x i)) (symPart i X x y)
-        (antiPart i X x y) (norm_bitSign _)
+    · have := normSq_add_le_aux hl₁ hl₂ ht (F2.sign ℂ (x i)) (symPart i X x y)
+        (antiPart i X x y) (F2.norm_sign _)
       nlinarith
     · rw [Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_ofReal, Complex.normSq_ofReal]
       have h1 : l₁ * l₁ ≤ β := by rw [← sq]; exact le_max_left _ _
@@ -541,12 +535,12 @@ theorem rswCore_reset_apply (i : ι) (Y : Op ι) : rswCore i 0 0 1 Y = cut i (tw
   ext x y
   rw [rswCore_apply, cut_apply, twirl_apply_eq_symPart]
   by_cases h : x i = y i
-  · rcases Matrix.zmod_two_cases (x i) with hx | hx
+  · rcases F2.eq_zero_or_eq_one (x i) with hx | hx
     · have hy : y i = 0 := h ▸ hx
-      simp [hx, hy, bitSign]
+      simp [hx, hy, F2.sign_eq_ite]
       ring
     · have hy : y i = 1 := h ▸ hx
-      simp [hx, hy, bitSign]
+      simp [hx, hy, F2.sign_eq_ite]
   · simp [h]
 
 theorem isQubitMap_reset (i : ι) : IsQubitMap i 0 (rswCore i 0 0 1) := by

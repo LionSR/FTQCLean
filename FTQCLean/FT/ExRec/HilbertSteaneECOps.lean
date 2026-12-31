@@ -435,39 +435,22 @@ theorem lift0_mul_lift0_toMatrix (P P' : Pauli (Fin 7)) :
 /-- The amplitude `⟨m| H |a⟩ = 2^{-1/2} (-1)^{m a}`. -/
 noncomputable def hb (m a : F2) : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (m * a)
 
-theorem sgn_sum {ι : Type*} (s : Finset ι) (f : ι → F2) :
-    sgn (∑ i ∈ s, f i) = ∏ i ∈ s, sgn (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, sgn_add, ih]
-
 theorem hadRow_eq_prod (m a : Fin 7 → F2) : hadRow m a = ∏ i, hb (m i) (a i) := by
   simp only [hadRow, hb, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-    dotProduct, sgn_sum]
+    dotProduct, PauliFrame.TInjection.sgn_sum]
 
-theorem sum_F2 (g : F2 → ℂ) : ∑ v, g v = g 0 + g 1 := F2.sum_eq g
 
-theorem sqrt2_inv_mul_self : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
-theorem f2_cases (y : F2) : y = 0 ∨ y = 1 := by
-  revert y
-  decide
-
-theorem f2_zero_ne_one : (0 : F2) ≠ 1 := by decide
 
 theorem sum_hb_mul_hb (y y' : F2) : ∑ v, hb v y * hb v y' = if y = y' then 1 else 0 := by
-  have h2 := sqrt2_inv_mul_self
+  have h2 := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   rw [F2.sum_eq]
   simp only [hb, zero_mul, sgn_zero, one_mul, mul_one]
-  rcases f2_cases y with rfl | rfl <;> rcases f2_cases y' with rfl | rfl
+  rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y' with rfl | rfl
   · simp only [sgn_zero, mul_one, ite_true]
     linear_combination 2 * h2
-  · simp only [sgn_zero, mul_one, sgn_one, f2_zero_ne_one, ite_false]
+  · simp only [sgn_zero, mul_one, sgn_one, zero_ne_one, ite_false]
     ring
-  · simp only [sgn_zero, mul_one, sgn_one, f2_zero_ne_one.symm, ite_false]
+  · simp only [sgn_zero, mul_one, sgn_one, one_ne_zero, ite_false]
     ring
   · simp only [sgn_one, ite_true]
     linear_combination 2 * h2
@@ -739,6 +722,13 @@ noncomputable def prodUpTo (Y : ℕ → Matrix X X ℂ) : ℕ → Matrix X X ℂ
 
 theorem prodUpTo_zero (Y : ℕ → Matrix X X ℂ) : prodUpTo Y 0 = 1 := rfl
 
+/-- A product of operators supported on `T` is supported on `T`. -/
+theorem isSupportedOn_prodUpTo {ι : Type} [Fintype ι] [DecidableEq ι] {T : Finset ι}
+    {Y : ℕ → Matrix (ι → F2) (ι → F2) ℂ} :
+    ∀ {n : ℕ}, (∀ t < n, (Y t).IsSupportedOn T) → (prodUpTo Y n).IsSupportedOn T
+  | 0, _ => Matrix.isSupportedOn_one T
+  | n + 1, h => (h n (by omega)).mul (isSupportedOn_prodUpTo fun t ht => h t (by omega))
+
 theorem prodUpTo_succ (Y : ℕ → Matrix X X ℂ) (n : ℕ) :
     prodUpTo Y (n + 1) = Y n * prodUpTo Y n := rfl
 
@@ -917,7 +907,7 @@ theorem cx1_mul_self {c g : Fin 3} (h : c ≠ g) (k : Fin 7) : cx1 c g k * cx1 c
   by_cases hq : q = (g, k)
   · subst hq
     have : ((c, k) : Fin 3 × Fin 7) ≠ (g, k) := by simp [h]
-    simp [this, add_assoc, PauliFrame.f2_add_self]
+    simp [this, add_assoc, ZModModule.add_self]
   · simp [hq]
 
 theorem cnot1Map_cnot1Map {c g : Fin 3} (h : c ≠ g) (k : Fin 7) (v : V) :
@@ -927,7 +917,7 @@ theorem cnot1Map_cnot1Map {c g : Fin 3} (h : c ≠ g) (k : Fin 7) (v : V) :
   by_cases hq : q = (g, k)
   · subst hq
     have : ((c, k) : Fin 3 × Fin 7) ≠ (g, k) := by simp [h]
-    simp [this, add_assoc, PauliFrame.f2_add_self]
+    simp [this, add_assoc, ZModModule.add_self]
   · simp [hq]
 
 theorem cx1_conjTranspose {c g : Fin 3} (h : c ≠ g) (k : Fin 7) : (cx1 c g k)ᴴ = cx1 c g k := by

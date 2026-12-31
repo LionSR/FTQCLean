@@ -981,9 +981,9 @@ theorem invariantBy {Φ : Finset (Sites op Le Lp Lm Lg₁ Lg₂)} {br : P.Branch
       logical Bad Φ br (Sum.inl b) else 0) + tauBy Bad Φ br b ∈ V
     unfold tauBy
     split_ifs
-    · rw [f2_add_self, add_zero]
+    · rw [ZModModule.add_self, add_zero]
       exact V.zero_mem
-    · rw [add_zero, f2_add_self]
+    · rw [add_zero, ZModModule.add_self]
       exact V.zero_mem
   | succ r ih =>
     intro hr b
@@ -1176,7 +1176,7 @@ theorem goodCorrect_count (hb : br.Confined Φ) : GoodCorrect (Wiring.countBad t
       (br.ec (lastLink op b n))) (br.meas b) = Symp.form (P.base (br.ρ b) +
         vDec V (P.ec.out (br.inFrame (lastLink op b n)) (br.ec (lastLink op b n)))) P.measOp
       from hmeas]
-    rw [map_add, LinearMap.add_apply, add_comm, ← add_assoc, f2_add_self, zero_add]
+    rw [map_add, LinearMap.add_apply, add_comm, ← add_assoc, ZModModule.add_self, zero_add]
     rfl
 
 /-- **Lemma 14.5** (Gottesman, p. 266) for multi-block circuits in the Pauli-frame model, with the
@@ -1507,12 +1507,12 @@ theorem idealPair_isFTGate (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
   · change Symp.weight φ.1 ≤ r₁ + r₂ + (Symp.weight φ.1 + Symp.weight φ.2)
     omega
   · change (w (vDec V e.1, vDec V e.2) + φ).1 + φ.1 ∈ Symp.dual V
-    rw [Prod.fst_add, add_assoc, f2_add_self, add_zero]
+    rw [Prod.fst_add, add_assoc, ZModModule.add_self, add_zero]
     exact (hw.map_dual (vDec V e.1, vDec V e.2) (vDec_mem_dual V _) (vDec_mem_dual V _)).1
   · change Symp.weight φ.2 ≤ r₁ + r₂ + (Symp.weight φ.1 + Symp.weight φ.2)
     omega
   · change (w (vDec V e.1, vDec V e.2) + φ).2 + φ.2 ∈ Symp.dual V
-    rw [Prod.snd_add, add_assoc, f2_add_self, add_zero]
+    rw [Prod.snd_add, add_assoc, ZModModule.add_self, add_zero]
     exact (hw.map_dual (vDec V e.1, vDec V e.2) (vDec_mem_dual V _) (vDec_mem_dual V _)).2
   · change r₁ + r₂ + (Symp.weight φ.1 + Symp.weight φ.2) ≤ t at hrs
     have d₁ := idealDec_add_mem hV (span_range_subtype_val V) hd
@@ -1522,10 +1522,10 @@ theorem idealPair_isFTGate (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
     obtain ⟨c₁, c₂⟩ := hw.add_mem (a := (vDec V e.1, vDec V e.2)) (b := l) d₁ d₂
     refine ⟨⟨φ.1, by omega, ?_⟩, ⟨φ.2, by omega, ?_⟩⟩
     · change (w (vDec V e.1, vDec V e.2) + φ).1 + φ.1 + (w l).1 ∈ V
-      rw [Prod.fst_add, add_assoc _ φ.1 φ.1, f2_add_self, add_zero]
+      rw [Prod.fst_add, add_assoc _ φ.1 φ.1, ZModModule.add_self, add_zero]
       exact c₁
     · change (w (vDec V e.1, vDec V e.2) + φ).2 + φ.2 + (w l).2 ∈ V
-      rw [Prod.snd_add, add_assoc _ φ.2 φ.2, f2_add_self, add_zero]
+      rw [Prod.snd_add, add_assoc _ φ.2 φ.2, ZModModule.add_self, add_zero]
       exact c₂
 
 /-- **A located multi-block protocol for every stabilizer code** of distance at least `2 t + 1`,

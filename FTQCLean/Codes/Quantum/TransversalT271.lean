@@ -51,7 +51,7 @@ theorem distance : css.toStabCode.distance = 11 := by
   have hx : (11 : ℕ∞) ≤ css.xDistance := CSSCode.le_xDistance_iff.2 (xDistGE_toCSS te271)
   have hz : (11 : ℕ∞) ≤ css.zDistance := CSSCode.le_zDistance_iff.2 (zDistGE_toCSS te271)
   have hwt : hammingNorm (Sum.elim QR47.logicalX 0 : Q271 → F2) = 11 := by
-    rw [hammingNorm_sumElim, hammingNorm_zero, add_zero, QR47.hammingNorm_logicalX]
+    rw [F2.hammingNorm_sumElim, hammingNorm_zero, add_zero, QR47.hammingNorm_logicalX]
   have hle := zDistance_toCSS_le (S := S271) (sumElim_mem_dual_double QR47.logicalX_mem_dual)
     (by rw [hwt])
   rw [hwt] at hle
@@ -78,10 +78,10 @@ theorem code271 :
   · rw [show css = toCSS S271 from rfl,
       transversalT_mulVec_cosetState te271.eight_dvd one_mem_dual_C_Z]
     have hw : hammingNorm (1 : Q271 → F2) % 8 = 7 % 8 := by
-      have h0 := hammingNorm_one_add (0 : Q271 → F2)
+      have h0 := hammingNorm_one_add_add_hammingNorm (0 : Q271 → F2)
       rw [add_zero, hammingNorm_zero, add_zero, card271] at h0
       omega
-    rw [exp_pi_div_four_eq hw]
+    rw [Complex.exp_pi_div_four_eq hw]
     push_cast
     rfl
 

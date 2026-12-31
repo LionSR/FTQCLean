@@ -117,7 +117,7 @@ theorem foldl_cnot {d a : R} (h : d ≠ a) (b : ι → Bool) (v : (R × ι → F
       mul_comm]
     congr 1
     funext s
-    rw [cnot_mulVec (ne_pair h i)]
+    rw [Clifford.cnot_mulVec_apply (ne_pair h i)]
     congr 1
     funext q
     obtain ⟨r, j⟩ := q
@@ -135,14 +135,14 @@ theorem foldl_cnot {d a : R} (h : d ≠ a) (b : ι → Bool) (v : (R × ι → F
 theorem foldl_measZ (a : R) (b : ι → Bool) :
     ∀ (l : List ι) (v : (R × ι → F2) → ℂ),
       l.foldl (fun v i => kraus false (.meas (a, i)) 0 (b i) *ᵥ v) v =
-        fun s => if ∀ i ∈ l, s (a, i) = bf (b i) then v s else 0
+        fun s => if ∀ i ∈ l, s (a, i) = F2.ofBool (b i) then v s else 0
   | [], v => by simp
   | i :: l, v => by
     rw [List.foldl_cons, foldl_measZ a b l]
     funext s
     simp only [k_measZ, measZ_mulVec, List.forall_mem_cons]
-    by_cases h1 : s (a, i) = bf (b i) <;>
-      by_cases h2 : ∀ i' ∈ l, s (a, i') = bf (b i') <;> simp [h1, h2]
+    by_cases h1 : s (a, i) = F2.ofBool (b i) <;>
+      by_cases h2 : ∀ i' ∈ l, s (a, i') = F2.ofBool (b i') <;> simp [h1, h2]
 
 /-- **The transversal `X` measurement** of the register `d` with the outcomes `b`, on the qubits of
 a list without repetition: the average over the words `u` of the register that agree with `s` off
@@ -152,7 +152,7 @@ theorem foldl_measX (d : R) (b : ι → Bool) (v : (R × ι → F2) → ℂ) :
       l.foldl (fun v i => kraus true (.meas (d, i)) 0 (b i) *ᵥ v) v =
         fun s => (1 / 2 : ℂ) ^ l.length * ∑ u : ι → F2,
           if ∀ i, i ∉ l → u i = s (d, i) then
-            sg ((fun i => bf (b i)) ⬝ᵥ (u + reg s d)) * v (setReg s d u) else 0 := by
+            F2.sign ℂ ((fun i => F2.ofBool (b i)) ⬝ᵥ (u + reg s d)) * v (setReg s d u) else 0 := by
   intro l
   induction l using List.reverseRecOn with
   | nil =>
@@ -174,7 +174,7 @@ theorem foldl_measX (d : R) (b : ι → Bool) (v : (R × ι → F2) → ℂ) :
     rw [List.foldl_append, ih hl.1, List.foldl_cons, List.foldl_nil, k_measX]
     funext s
     rw [measX_mulVec]
-    set bv : ι → F2 := fun i => bf (b i)
+    set bv : ι → F2 := fun i => F2.ofBool (b i)
     set s' := Function.update s (d, i) (s (d, i) + 1)
     have hs' : ∀ j, s' (d, j) = s (d, j) + (Pi.single i (1 : F2) : ι → F2) j := by
       intro j
@@ -192,17 +192,18 @@ theorem foldl_measX (d : R) (b : ι → Bool) (v : (R × ι → F2) → ℂ) :
     have hF : ∀ x y : F2, x ≠ y → x = y + 1 := by decide
     have key : ∀ u : ι → F2,
         (if ∀ j, j ∉ l → u j = s (d, j) then
-          sg (bv ⬝ᵥ (u + reg s d)) * v (setReg s d u) else 0) +
-        sg (bv i) * (if ∀ j, j ∉ l → u j = s' (d, j) then
-          sg (bv ⬝ᵥ (u + reg s' d)) * v (setReg s' d u) else 0) =
+          F2.sign ℂ (bv ⬝ᵥ (u + reg s d)) * v (setReg s d u) else 0) +
+        F2.sign ℂ (bv i) * (if ∀ j, j ∉ l → u j = s' (d, j) then
+          F2.sign ℂ (bv ⬝ᵥ (u + reg s' d)) * v (setReg s' d u) else 0) =
         if ∀ j, j ∉ l ++ [i] → u j = s (d, j) then
-          sg (bv ⬝ᵥ (u + reg s d)) * v (setReg s d u) else 0 := by
+          F2.sign ℂ (bv ⬝ᵥ (u + reg s d)) * v (setReg s d u) else 0 := by
       intro u
-      have hsg : sg (bv i) * (sg (bv ⬝ᵥ (u + reg s' d)) * v (setReg s' d u)) =
-          sg (bv ⬝ᵥ (u + reg s d)) * v (setReg s d u) := by
-        rw [h1, h2, ← add_assoc, dotProduct_add, sg_add, dotProduct_single, mul_one,
-          ← mul_assoc, ← mul_assoc, mul_comm (sg (bv i)), mul_assoc (sg _) (sg (bv i)),
-          sg_mul_self, mul_one]
+      have hsg : F2.sign ℂ (bv i) * (F2.sign ℂ (bv ⬝ᵥ (u + reg s' d)) * v (setReg s' d u)) =
+          F2.sign ℂ (bv ⬝ᵥ (u + reg s d)) * v (setReg s d u) := by
+        rw [h1, h2, ← add_assoc, dotProduct_add, F2.sign_add, dotProduct_single, mul_one,
+          ← mul_assoc, ← mul_assoc, mul_comm (F2.sign ℂ (bv i)),
+            mul_assoc (F2.sign ℂ _) (F2.sign ℂ (bv i)),
+          F2.sign_mul_self, mul_one]
       by_cases hu : u i = s (d, i)
       · have c2 : ¬ ∀ j, j ∉ l → u j = s' (d, j) := fun h => by
           have := h i hi
@@ -261,9 +262,10 @@ theorem teleStep_apply {d a b : R} (hda : d ≠ a) (hdb : d ≠ b) (hab : a ≠ 
         ((elems ι).foldl (fun v i => kraus false (.cnot (d, i) (a, i) (ne_pair hda i)) 0 (c i) *ᵥ v)
           fun s => Θ s * χ (reg s d) * M (reg s b) (reg s a))) =
       (∏ i, bz (c i)) • fun s =>
-        (if reg s a = (fun i => bf (x i)) then
-          (1 / 2 : ℂ) ^ Fintype.card ι * sg ((fun i => bf (z i)) ⬝ᵥ reg s d) else 0) * Θ s *
-          (M *ᵥ (pmat (fun i => bf (x i)) (fun i => bf (z i)) *ᵥ χ)) (reg s b) := by
+        (if reg s a = (fun i => F2.ofBool (x i)) then
+          (1 / 2 : ℂ) ^ Fintype.card ι * F2.sign ℂ ((fun i => F2.ofBool (z i)) ⬝ᵥ reg s d) else 0) *
+            Θ s *
+          (M *ᵥ (pmat (fun i => F2.ofBool (x i)) (fun i => F2.ofBool (z i)) *ᵥ χ)) (reg s b) := by
   rw [foldl_cnot hda c _ _ nodup_elems, foldl_measZ, foldl_measX _ _ _ _ nodup_elems]
   funext s
   simp only [Finset.mem_toList, Finset.mem_univ, not_true_eq_false, IsEmpty.forall_iff,
@@ -271,7 +273,8 @@ theorem teleStep_apply {d a b : R} (hda : d ≠ a) (hdb : d ≠ b) (hab : a ≠ 
     smul_eq_mul, implies_true, Finset.prod_map_toList]
   have e1 : ∀ u : ι → F2, (fun i => setReg s d u (d, i)) = u := fun u => reg_setReg_self s d u
   have e2 : ∀ u : ι → F2, reg (setReg s d u) a = reg s a := fun u => reg_setReg_of_ne s hda.symm u
-  have e3 : ∀ u : ι → F2, (∀ i, setReg s d u (a, i) = bf (x i)) ↔ reg s a = fun i => bf (x i) :=
+  have e3 : ∀ u : ι → F2, (∀ i, setReg s d u (a, i) = F2.ofBool (x i)) ↔
+    reg s a = fun i => F2.ofBool (x i) :=
     fun u => by rw [← e2 u, funext_iff]; rfl
   have hΘ : ∀ u : ι → F2, Θ (setReg (setReg s d u) a (reg s a + u)) = Θ s := fun u => by
     rw [hΘa, hΘd]
@@ -282,16 +285,17 @@ theorem teleStep_apply {d a b : R} (hda : d ≠ a) (hdb : d ≠ b) (hab : a ≠ 
   have ra : ∀ u : ι → F2, reg (setReg (setReg s d u) a (reg s a + u)) a = reg s a + u :=
     fun u => reg_setReg_self _ _ _
   simp only [e1, e2, e3, hΘ, rd, rb, ra]
-  by_cases hx : reg s a = fun i => bf (x i)
+  by_cases hx : reg s a = fun i => F2.ofBool (x i)
   · simp only [hx, ↓reduceIte]
-    have hR : (M *ᵥ (pmat (fun i => bf (x i)) (fun i => bf (z i)) *ᵥ χ)) (reg s b) =
-        ∑ u, M (reg s b) (u + fun i => bf (x i)) * (sg ((fun i => bf (z i)) ⬝ᵥ u) * χ u) := by
-      rw [Matrix.mulVec, dotProduct, ← Equiv.sum_comp (Equiv.addRight (fun i => bf (x i)))]
-      simp only [Equiv.coe_addRight, DistillTower.pmat_mulVec_apply, add_assoc, F2.vec_add_self,
+    have hR : (M *ᵥ (pmat (fun i => F2.ofBool (x i)) (fun i => F2.ofBool (z i)) *ᵥ χ)) (reg s b) =
+        ∑ u, M (reg s b) (u + fun i => F2.ofBool (x i)) * (F2.sign ℂ ((fun i => F2.ofBool (z i)) ⬝ᵥ
+          u) * χ u) := by
+      rw [Matrix.mulVec, dotProduct, ← Equiv.sum_comp (Equiv.addRight (fun i => F2.ofBool (x i)))]
+      simp only [Equiv.coe_addRight, CSSTower.pmat_mulVec_apply, add_assoc, F2.vec_add_self,
         add_zero]
     rw [hR, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun u _ => ?_
-    rw [dotProduct_add, sg_add, add_comm (fun i => bf (x i)) u]
+    rw [dotProduct_add, F2.sign_add, add_comm (fun i => F2.ofBool (x i)) u]
     ring
   · simp [hx]
 
@@ -328,10 +332,10 @@ def basisC (xb : Bool) : Lab N ι → Bool
   | .inr _ => xb
 
 /-- The `Z` outcomes of the step `k` (the measurement of `A_k`). -/
-def bellX (r : Lab N ι → Bool) (k : Fin N) : ι → F2 := fun i => bf (r (.inl (k, 1, i)))
+def bellX (r : Lab N ι → Bool) (k : Fin N) : ι → F2 := fun i => F2.ofBool (r (.inl (k, 1, i)))
 
 /-- The `X` outcomes of the step `k` (the measurement of `W_k`). -/
-def bellZ (r : Lab N ι → Bool) (k : Fin N) : ι → F2 := fun i => bf (r (.inl (k, 2, i)))
+def bellZ (r : Lab N ι → Bool) (k : Fin N) : ι → F2 := fun i => F2.ofBool (r (.inl (k, 2, i)))
 
 /-- **The register after the steps `ks`** on the branch `m`:
 `U_k X^{x_k} Z^{z_k} ⋯ U_0 X^{x_0} Z^{z_0} ψ`. -/
@@ -346,7 +350,7 @@ noncomputable def chainF (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (m :
   if (k : ℕ) < n then
     (if reg s (.inr k) = bellX m k then
       is2 ^ Fintype.card ι * (1 / 2 : ℂ) ^ Fintype.card ι *
-        sg (bellZ m k ⬝ᵥ reg s (.inl k.castSucc)) else 0)
+        F2.sign ℂ (bellZ m k ⬝ᵥ reg s (.inl k.castSucc)) else 0)
   else is2 ^ Fintype.card ι * U k (reg s (.inl k.succ)) (reg s (.inr k))
 
 /-- **The input of the chain**: `ψ` on `W_0` and the normalized vectorized operator
@@ -430,8 +434,8 @@ theorem foldl_steps (xb : Bool) (U : Fin N → Matrix (ι → F2) (ι → F2) �
     rw [Fin.val_succ, take_finRange_succ k.isLt, Fin.eta, List.foldl_append, ih, List.foldl_cons,
       List.foldl_nil, foldl_stepProg, QDistill.foldl_mulVec_smul, QDistill.foldl_mulVec_smul,
       QDistill.foldl_mulVec_smul, hW, teleStep_apply hda hdb hab _ _ _ Θ hΘd hΘa, smul_smul]
-    have hx : (fun i => bf (m (.inl (k, 1, i)))) = bellX m k := rfl
-    have hz : (fun i => bf (m (.inl (k, 2, i)))) = bellZ m k := rfl
+    have hx : (fun i => F2.ofBool (m (.inl (k, 1, i)))) = bellX m k := rfl
+    have hz : (fun i => F2.ofBool (m (.inl (k, 2, i)))) = bellZ m k := rfl
     have hlt : ∀ j : Fin N, j ∈ ({k}ᶜ : Finset (Fin N)) → ((j : ℕ) < k + 1 ↔ (j : ℕ) < k) := by
       intro j hj
       have : (j : ℕ) ≠ k := fun e => (Finset.mem_compl.mp hj) (Finset.mem_singleton.mpr (Fin.ext e))
@@ -508,7 +512,7 @@ def frameOf (Γ : Fin N → Symp ι F2 → Symp ι F2) (r : Lab N ι → Bool) (
 /-- **The read-out**: the final outcomes corrected by the `X` part of the frame (final `Z`
 measurement) or by its `Z` part (final `X` measurement). -/
 def teleRead (Γ : Fin N → Symp ι F2 → Symp ι F2) (xb : Bool) (r : Lab N ι → Bool) : ι → F2 :=
-  fun i => bf (r (.inr i)) +
+  fun i => F2.ofBool (r (.inr i)) +
     (if xb then Symp.z (frameOf Γ r (List.finRange N))
       else Symp.x (frameOf Γ r (List.finRange N))) i
 
@@ -542,7 +546,7 @@ theorem kprod_stepsProg_mulVec (xb : Bool) (U : Fin N → Matrix (ι → F2) (ι
       (∏ k : Fin N, ∏ i, bz (m (.inl (k, 0, i)))) • fun s =>
         (∏ k : Fin N, if reg s (.inr k) = bellX m k then
           is2 ^ Fintype.card ι * (1 / 2 : ℂ) ^ Fintype.card ι *
-            sg (bellZ m k ⬝ᵥ reg s (.inl k.castSucc)) else 0) *
+            F2.sign ℂ (bellZ m k ⬝ᵥ reg s (.inl k.castSucc)) else 0) *
         chiL U ψ m (List.finRange N) (reg s (.inl (Fin.last N))) := by
   rw [kprod, foldl_mul_mulVec, Matrix.one_mulVec, stepsProg, List.foldl_flatMap]
   have h := foldl_steps xb U ψ m (Fin.last N)
@@ -563,13 +567,15 @@ with unimodular signs on the consumed data registers and the amplitude `F` on th
 register, the sum of the squared amplitudes factorizes over the registers. -/
 theorem sum_norm_sq_chain (B κ : ℂ) (xv zv : Fin N → ι → F2) (F : (ι → F2) → ℂ) :
     ∑ s : Rg N × ι → F2, ‖B * ((∏ k : Fin N, if reg s (.inr k) = xv k then
-        κ * sg (zv k ⬝ᵥ reg s (.inl k.castSucc)) else 0) * F (reg s (.inl (Fin.last N))))‖ ^ 2 =
+        κ * F2.sign ℂ (zv k ⬝ᵥ reg s (.inl k.castSucc)) else 0) * F (reg s (.inl (Fin.last N))))‖ ^
+          2 =
       ‖B‖ ^ 2 * (2 ^ Fintype.card ι * ‖κ‖ ^ 2) ^ N * ∑ u, ‖F u‖ ^ 2 := by
   set g : Rg N → (ι → F2) → ℝ := fun r u => match r with
     | .inl j => if j = Fin.last N then ‖F u‖ ^ 2 else 1
     | .inr k => if u = xv k then ‖κ‖ ^ 2 else 0 with hg
   have hs : ∀ s : Rg N × ι → F2, ‖B * ((∏ k : Fin N, if reg s (.inr k) = xv k then
-      κ * sg (zv k ⬝ᵥ reg s (.inl k.castSucc)) else 0) * F (reg s (.inl (Fin.last N))))‖ ^ 2 =
+      κ * F2.sign ℂ (zv k ⬝ᵥ reg s (.inl k.castSucc)) else 0) * F (reg s (.inl (Fin.last N))))‖ ^ 2
+        =
       ‖B‖ ^ 2 * ∏ r, g r (reg s r) := by
     intro s
     rw [Fintype.prod_sum_type, Fin.prod_univ_castSucc]
@@ -579,7 +585,7 @@ theorem sum_norm_sq_chain (B κ : ℂ) (xv zv : Fin N → ι → F2) (F : (ι �
     rw [mul_comm, ← Finset.prod_pow]
     congr 1
     refine Finset.prod_congr rfl fun k _ => ?_
-    split_ifs <;> simp [norm_sg]
+    split_ifs <;> simp [CSSTower.norm_sg]
   rw [Finset.sum_congr rfl fun s _ => hs s, ← Finset.mul_sum,
     ← Fintype.sum_equiv (Equiv.curry (Rg N) ι F2).symm (fun S => ∏ r, g r (S r))
       (fun s => ∏ r, g r (reg s r)) (fun S => rfl), ← Fintype.prod_sum,
@@ -642,7 +648,7 @@ noncomputable def wordL (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (ψ :
 
 /-- The Hadamard transform `H^{⊗n} w` of a register amplitude. -/
 noncomputable def hadV (w : (ι → F2) → ℂ) (y : ι → F2) : ℂ :=
-  is2 ^ Fintype.card ι * ∑ t, sg (y ⬝ᵥ t) * w t
+  is2 ^ Fintype.card ι * ∑ t, F2.sign ℂ (y ⬝ᵥ t) * w t
 
 /-- The amplitudes read by the final measurement: `w` for the `Z` basis, `H^{⊗n} w` for the `X`
 basis. -/
@@ -662,12 +668,12 @@ theorem chiL_eq_frame (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (Γ : F
   induction ks using List.reverseRecOn with
   | nil =>
     refine ⟨1, norm_one, ?_⟩
-    simp [chiL, frameOf, wordL, pmat_zero_zero']
+    simp [chiL, frameOf, wordL, pmat_zero_zero]
   | append_singleton ks k ih =>
     obtain ⟨c, hc, h⟩ := ih
     obtain ⟨c', hc', h'⟩ := hU k (Symp.mk (bellX m k) (bellZ m k) + frameOf Γ m ks)
-    refine ⟨c * sg (bellZ m k ⬝ᵥ Symp.x (frameOf Γ m ks)) * c', by
-      rw [norm_mul, norm_mul, hc, hc', norm_sg, one_mul, one_mul], ?_⟩
+    refine ⟨c * F2.sign ℂ (bellZ m k ⬝ᵥ Symp.x (frameOf Γ m ks)) * c', by
+      rw [norm_mul, norm_mul, hc, hc', CSSTower.norm_sg, one_mul, one_mul], ?_⟩
     have e1 : chiL U ψ m (ks ++ [k]) =
         U k *ᵥ (pmat (bellX m k) (bellZ m k) *ᵥ chiL U ψ m ks) := by
       simp only [chiL, List.foldl_append, List.foldl_cons, List.foldl_nil]
@@ -682,10 +688,10 @@ theorem chiL_eq_frame (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (Γ : F
       simp only [map_add, Symp.x_mk, Symp.z_mk]
     have key : U k * pmat (bellX m k) (bellZ m k) *
         pmat (Symp.x (frameOf Γ m ks)) (Symp.z (frameOf Γ m ks)) =
-        (sg (bellZ m k ⬝ᵥ Symp.x (frameOf Γ m ks)) * c') •
+        (F2.sign ℂ (bellZ m k ⬝ᵥ Symp.x (frameOf Γ m ks)) * c') •
           (pmat (Symp.x (Γ k (Symp.mk (bellX m k) (bellZ m k) + frameOf Γ m ks)))
             (Symp.z (Γ k (Symp.mk (bellX m k) (bellZ m k) + frameOf Γ m ks))) * U k) := by
-      rw [Matrix.mul_assoc, QCoh.pmat_mul_pmat, ← e4, Matrix.mul_smul, h', smul_smul]
+      rw [Matrix.mul_assoc, CSSTower.pmat_mul_pmat, ← e4, Matrix.mul_smul, h', smul_smul]
     rw [e1, e2, e3, h]
     simp only [Matrix.mulVec_smul, Matrix.mulVec_mulVec, ← Matrix.mul_assoc]
     rw [key, Matrix.smul_mulVec, smul_smul, ← mul_assoc]
@@ -693,7 +699,7 @@ theorem chiL_eq_frame (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (Γ : F
 /-- The amplitude of the output register after its final measurement with the outcomes `y`:
 `|y⟩⟨y| χ` for the `Z` basis, `2^{-n} ∑_t (-1)^{y · (t + u)} χ(t)` for the `X` basis. -/
 noncomputable def finV (xb : Bool) (χ : (ι → F2) → ℂ) (y : ι → F2) (u : ι → F2) : ℂ :=
-  if xb then (1 / 2 : ℂ) ^ Fintype.card ι * ∑ t, sg (y ⬝ᵥ (t + u)) * χ t
+  if xb then (1 / 2 : ℂ) ^ Fintype.card ι * ∑ t, F2.sign ℂ (y ⬝ᵥ (t + u)) * χ t
   else if u = y then χ u else 0
 
 theorem sum_norm_finV (xb : Bool) (χ : (ι → F2) → ℂ) (y : ι → F2) :
@@ -703,17 +709,18 @@ theorem sum_norm_finV (xb : Bool) (χ : (ι → F2) → ℂ) (y : ι → F2) :
     rw [Finset.sum_eq_single y (fun u _ hu => by simp [hu]) (by simp)]
     simp
   · simp only [finV, ↓reduceIte, outV, hadV]
-    have e : ∀ u : ι → F2, ∑ t, sg (y ⬝ᵥ (t + u)) * χ t = sg (y ⬝ᵥ u) * ∑ t, sg (y ⬝ᵥ t) * χ t := by
+    have e : ∀ u : ι → F2, ∑ t, F2.sign ℂ (y ⬝ᵥ (t + u)) * χ t = F2.sign ℂ (y ⬝ᵥ u) * ∑ t,
+      F2.sign ℂ (y ⬝ᵥ t) * χ t := by
       intro u
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun t _ => ?_
-      rw [dotProduct_add, sg_add]
+      rw [dotProduct_add, F2.sign_add]
       ring
     have h1 : ∀ u : ι → F2, ‖(1 / 2 : ℂ) ^ Fintype.card ι *
-        (sg (y ⬝ᵥ u) * ∑ t, sg (y ⬝ᵥ t) * χ t)‖ ^ 2 =
-        (1 / 4) ^ Fintype.card ι * ‖∑ t, sg (y ⬝ᵥ t) * χ t‖ ^ 2 := by
+        (F2.sign ℂ (y ⬝ᵥ u) * ∑ t, F2.sign ℂ (y ⬝ᵥ t) * χ t)‖ ^ 2 =
+        (1 / 4) ^ Fintype.card ι * ‖∑ t, F2.sign ℂ (y ⬝ᵥ t) * χ t‖ ^ 2 := by
       intro u
-      rw [norm_mul, norm_mul, norm_sg, one_mul, mul_pow, norm_pow, ← pow_mul,
+      rw [norm_mul, norm_mul, CSSTower.norm_sg, one_mul, mul_pow, norm_pow, ← pow_mul,
         mul_comm _ 2, pow_mul]
       norm_num
     simp only [e]
@@ -731,16 +738,18 @@ theorem norm_outV_frame (xb : Bool) {c : ℂ} (hc : ‖c‖ = 1) (a b : ι → F
     (y : ι → F2) :
     ‖outV xb (c • (pmat a b *ᵥ w)) y‖ = ‖outV xb w (y + if xb then b else a)‖ := by
   cases xb
-  · simp [outV, DistillTower.pmat_mulVec_apply, norm_sg, hc]
-  · simp only [outV, ↓reduceIte, hadV, Pi.smul_apply, DistillTower.pmat_mulVec_apply,
+  · simp [outV, CSSTower.pmat_mulVec_apply, CSSTower.norm_sg, hc]
+  · simp only [outV, ↓reduceIte, hadV, Pi.smul_apply, CSSTower.pmat_mulVec_apply,
       smul_eq_mul]
     rw [← Equiv.sum_comp (Equiv.addRight a)]
-    have e : ∀ t : ι → F2, sg (y ⬝ᵥ (t + a)) * (c * (sg (b ⬝ᵥ (t + a + a)) * w (t + a + a))) =
-        (c * sg (y ⬝ᵥ a)) * (sg ((y + b) ⬝ᵥ t) * w t) := by
+    have e : ∀ t : ι → F2, F2.sign ℂ (y ⬝ᵥ (t + a)) * (c * (F2.sign ℂ (b ⬝ᵥ (t + a + a)) * w (t + a
+      + a))) =
+        (c * F2.sign ℂ (y ⬝ᵥ a)) * (F2.sign ℂ ((y + b) ⬝ᵥ t) * w t) := by
       intro t
-      rw [add_assoc, F2.vec_add_self, add_zero, dotProduct_add, sg_add, add_dotProduct, sg_add]
+      rw [add_assoc, F2.vec_add_self, add_zero, dotProduct_add, F2.sign_add, add_dotProduct,
+        F2.sign_add]
       ring
-    simp only [Equiv.coe_addRight, e, ← Finset.mul_sum, norm_mul, hc, norm_sg, one_mul]
+    simp only [Equiv.coe_addRight, e, ← Finset.mul_sum, norm_mul, hc, CSSTower.norm_sg, one_mul]
 
 /-- **A branch of the chain**: its Kraus operator maps the input to the consumed registers in
 `|x_k⟩ ⊗ (-1)^{z_k · s}` and the output register in the measured amplitude `finV` of
@@ -751,8 +760,8 @@ theorem kprod_prog_mulVec (xb : Bool) (U : Fin N → Matrix (ι → F2) (ι → 
       (∏ k : Fin N, ∏ i, bz (m (.inl (k, 0, i)))) • fun s =>
         (∏ k : Fin N, if reg s (.inr k) = bellX m k then
           is2 ^ Fintype.card ι * (1 / 2 : ℂ) ^ Fintype.card ι *
-            sg (bellZ m k ⬝ᵥ reg s (.inl k.castSucc)) else 0) *
-        finV xb (chiL U ψ m (List.finRange N)) (fun i => bf (m (.inr i)))
+            F2.sign ℂ (bellZ m k ⬝ᵥ reg s (.inl k.castSucc)) else 0) *
+        finV xb (chiL U ψ m (List.finRange N)) (fun i => F2.ofBool (m (.inr i)))
           (reg s (.inl (Fin.last N))) := by
   have hS : (stepsProg N ι).foldl (fun v x => kraus (basisC xb x.1) x.2
       ((0 : Lab N ι → Fault) x.1) (m x.1) *ᵥ v) (chainIn U ψ) =
@@ -770,8 +779,8 @@ theorem kprod_prog_mulVec (xb : Bool) (U : Fin N → Matrix (ι → F2) (ι → 
     funext s
     simp only [Finset.mem_toList, Finset.mem_univ, forall_const, finV, Bool.false_eq_true,
       ↓reduceIte]
-    have hiff : (∀ i, s (Sum.inl (Fin.last N), i) = bf (m (Sum.inr i))) ↔
-        reg s (Sum.inl (Fin.last N)) = fun i => bf (m (Sum.inr i)) := funext_iff.symm
+    have hiff : (∀ i, s (Sum.inl (Fin.last N), i) = F2.ofBool (m (Sum.inr i))) ↔
+        reg s (Sum.inl (Fin.last N)) = fun i => F2.ofBool (m (Sum.inr i)) := funext_iff.symm
     rw [if_congr hiff rfl rfl]
     split_ifs <;> simp
   · rw [foldl_measX _ _ _ _ nodup_elems]
@@ -816,19 +825,19 @@ theorem sum_chainWeights (xb : Bool) (Γ : Fin N → Symp ι F2 → Symp ι F2) 
     set X : ι → F2 := fun i => (if xb then Symp.z (frameOf Γ (Sum.elim u fun _ => false)
       (List.finRange N)) else Symp.x (frameOf Γ (Sum.elim u fun _ => false)
         (List.finRange N))) i
-    have hX : ∀ v : ι → Bool, teleRead Γ xb (Sum.elim u v) = (fun i => bf (v i)) + X :=
+    have hX : ∀ v : ι → Bool, teleRead Γ xb (Sum.elim u v) = (fun i => F2.ofBool (v i)) + X :=
       fun v => rfl
     simp only [Sum.elim_inl, hX]
-    have h : ∀ v : ι → Bool, (if (fun i => bf (v i)) + X = y then
+    have h : ∀ v : ι → Bool, (if (fun i => F2.ofBool (v i)) + X = y then
         ∏ p : Fin N × Fin 3 × ι, nrmT p (u p) else 0) =
         (∏ p : Fin N × Fin 3 × ι, nrmT p (u p)) *
-          (if (fun i => bf (v i)) = y + X then 1 else 0) := by
+          (if (fun i => F2.ofBool (v i)) = y + X then 1 else 0) := by
       intro v
-      have hiff : (fun i => bf (v i)) + X = y ↔ (fun i => bf (v i)) = y + X := by
+      have hiff : (fun i => F2.ofBool (v i)) + X = y ↔ (fun i => F2.ofBool (v i)) = y + X := by
         constructor
         · intro h; rw [← h, add_assoc, F2.vec_add_self, add_zero]
         · intro h; rw [h, add_assoc, F2.vec_add_self, add_zero]
-      by_cases hv : (fun i => bf (v i)) = y + X
+      by_cases hv : (fun i => F2.ofBool (v i)) = y + X
       · rw [ite_eq_left (hiff.mpr hv), ite_eq_left hv, mul_one]
       · rw [ite_eq_right fun h => hv (hiff.mp h), ite_eq_right hv, mul_zero]
     rw [Finset.sum_congr rfl fun v _ => h v, ← Finset.mul_sum, sum_bf_eq, mul_one]

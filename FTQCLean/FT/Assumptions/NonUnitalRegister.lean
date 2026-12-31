@@ -54,7 +54,8 @@ theorem resetRoot_isTP : (resetRoot L).IsTP := by
   have h : ∀ a : ZMod 2, (((resetRoot L).op a)ᴴ * (resetRoot L).op a) x x' =
       if x (root L) = a then (if x = x' then 1 else 0) else 0 := by
     intro a
-    simp only [resetRoot, Matrix.mul_apply, conjTranspose_apply, of_apply, star_ite_one_zero]
+    simp only [resetRoot, Matrix.mul_apply, conjTranspose_apply, of_apply,
+        KrausFamily.star_ite_one_zero]
     by_cases hx : x (root L) = a
     · rw [ite_eq_left hx, sum_eq_single (Function.update x (root L) 0)
         (fun y _ hy => by rw [ite_eq_right fun h => hy h.1, zero_mul])
@@ -85,7 +86,7 @@ theorem map_resetRoot_single (z : Bits L) : (resetRoot L).map (single z z 1) =
         rw [Matrix.mul_single_apply_of_ne _ _ _ _ _ hx, zero_mul]) fun h => absurd (mem_univ _) h,
         Matrix.mul_single_apply_same, mul_one, conjTranspose_apply]
     rw [h1]
-    simp only [resetRoot, of_apply, star_ite_one_zero]
+    simp only [resetRoot, of_apply, KrausFamily.star_ite_one_zero]
     by_cases hz : z (root L) = a
     · simp only [hz, and_true, ite_true, single_apply, mul_ite, mul_one, mul_zero]
       by_cases hp : p = Function.update z (root L) 0 <;>
@@ -170,7 +171,7 @@ theorem diamondNorm_cooled_sub_reset_le {b : CIdx L → ℝ} (hb0 : ∀ i, 0 ≤
   · rw [ite_eq_left hz, diamondNorm_smul, Complex.norm_real, Real.norm_of_nonneg (hq0 z),
       mul_comm 2]
     exact mul_le_mul_of_nonneg_left (diamondNorm_map_sub_map_le_two (hTP _) (hTP _)) (hq0 z)
-  · have hz0 : z (root L) = 0 := (zmod_two_cases (z (root L))).resolve_right hz
+  · have hz0 : z (root L) = 0 := (F2.eq_zero_or_eq_one (z (root L))).resolve_right hz
     rw [ite_eq_right hz, mul_zero, ← hz0, Function.update_eq_self, sub_self, smul_zero,
       diamondNorm_zero]
 

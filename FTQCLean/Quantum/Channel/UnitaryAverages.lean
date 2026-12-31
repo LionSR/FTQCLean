@@ -74,11 +74,6 @@ theorem Qubit.rot_apply_zero_zero_eq_exp (θ : ℝ) :
   rw [Qubit.rot, diagonal_apply_eq, show (0 : F2).val + 1 = 1 from rfl, pow_one]
   ring_nf
 
-theorem Qubit.rot_apply_one_one_eq_exp (θ : ℝ) :
-    Qubit.rot θ 1 1 = Complex.exp (θ * Complex.I) := by
-  rw [Qubit.rot, diagonal_apply_eq, show (1 : F2).val + 1 = 2 from rfl]
-  ring_nf
-
 private theorem star_exp_real_mul_I (x : ℝ) :
     star (Complex.exp (x * Complex.I)) = Complex.exp (-(x * Complex.I)) := by
   rw [Complex.star_def, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]
@@ -134,7 +129,7 @@ survive, the off-diagonal entries average to zero. -/
 theorem integral_rot_conj_apply (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) (a b : ZMod 2) :
     ∫ θ in (0 : ℝ)..Real.pi, (Qubit.rot θ * ρ * (Qubit.rot θ)ᴴ) a b =
       if a = b then (Real.pi : ℂ) * ρ a b else 0 := by
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp_rw [fun θ => (rot_conj_apply_eq θ ρ).1]
     simp [intervalIntegral.integral_const, Complex.real_smul]
   · simp_rw [fun θ => (rot_conj_apply_eq θ ρ).2.1]
@@ -295,7 +290,7 @@ private theorem integral_moment_of_ne (c d : ZMod 2) :
     funext U
     obtain ⟨h0, h1⟩ := suIZ_mul_apply U c
     obtain ⟨h0', h1'⟩ := suIZ_mul_apply U d
-    rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · exact absurd rfl hab
     · simp only [moment, h0, h1']
       simp only [star_mul', star_neg, Complex.star_def, Complex.conj_I]
@@ -369,11 +364,11 @@ theorem integral_entry_mul_star_entry (a b c d : ZMod 2) :
       rw [← h1] at h2
       split_ifs at h2 ⊢ <;> linear_combination h2 / 2
     intro a
-    rcases zmod_two_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · exact h0
     · rw [← h1, h0]
   obtain ⟨h01, h10⟩ := integral_moment_of_ne μ c d
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [hdiag]; simp
   · rw [h01]; simp
   · rw [h10]; simp
@@ -413,7 +408,7 @@ theorem unitaryAverage_eq (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
   simp_rw [integral_entry_mul_star_entry]
   rw [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, trace, sum_zmod_two, sum_zmod_two,
     sum_zmod_two]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [sum_zmod_two] <;> ring
 
 /-- **The depolarizing channel as a Haar average** (Gottesman, eq. (1.23), p. 15), with the Haar

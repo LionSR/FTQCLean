@@ -183,16 +183,7 @@ theorem prepFirst_waitProg (S : Set R) (lab : α → L) (e : α → R) (l : List
 /-- `PrepFirst` of a concatenation of programs each of which prepares before use from `S`. -/
 theorem prepFirst_append' {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S P)
     (hP' : PrepFirst S P') : PrepFirst S (P ++ P') :=
-  prepFirst_append hP (prepFirst_mono Set.subset_union_left hP')
-
-theorem prepFirst_flatMap {S : Set R} {l : List α} {f : α → List (L × Op R)}
-    (h : ∀ a ∈ l, PrepFirst S (f a)) : PrepFirst S (l.flatMap f) := by
-  induction l with
-  | nil => trivial
-  | cons a l ih =>
-    rw [List.flatMap_cons]
-    exact prepFirst_append' (h a List.mem_cons_self)
-      (ih fun b hb => h b (List.mem_cons_of_mem _ hb))
+  prepFirst_append hP (PrepFirst.mono Set.subset_union_left hP')
 
 theorem prepFirst_ite {S : Set R} {p : Prop} [Decidable p] {P : List (L × Op R)}
     (h : p → PrepFirst S P) : PrepFirst S (if p then P else []) := by
@@ -444,6 +435,14 @@ def pairEmb (c : Fin (Nt + Ni)) : Q ⊕ Q ↪ Qubit B T Q CX CZ :=
 /-- Block `i` receives a pair in round `t`. -/
 def BornAt (t : ℕ) (i : Fin B) : Prop :=
   ∃ c, E.pairRound c = t ∧ (E.pairFst c = i ∨ E.pairSnd c = i)
+
+/-- The second round after a teleported gate starts still lies inside the circuit. -/
+theorem period_mul_add_two_lt (k : Fin Nt) : E.chain.start + E.chain.period * k + 2 < T := by
+  have h1 := E.chain.three_le_period
+  have h2 := E.chain.start_add_le
+  have h3 := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
+  rw [mul_add, mul_one] at h3
+  omega
 
 /-- Block `i` is measured transversally at the round boundary `t`. -/
 def KillAt (t : ℕ) (i : Fin B) : Prop :=
@@ -808,6 +807,34 @@ omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem linkSeg_eq_nil {t : Fin T} (h : ∀ k e, ¬ E.LinkAt t k e) : E.linkSeg t = [] :=
   List.flatMap_eq_nil_iff.2 fun k _ => List.flatMap_eq_nil_iff.2 fun e _ => dite_eq_right (h k e)
 
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- At most one transversal `CNOT` acts in a round. -/
+theorem cnotAt_unique {t : ℕ} {k k' : Fin Nt} (h : E.CnotAt t k) (h' : E.CnotAt t k') : k = k' :=
+  Fin.ext (Nat.eq_of_mul_eq_mul_left E.chain.period_pos (by have := h.1.trans h'.1.symm; omega))
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **A live block that is not injected was live in the round before** and is not measured. -/
+theorem liveN_pred {t : ℕ} {i : Fin B} (h : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
+    ∃ m, t = m + 1 ∧ E.liveN m i = true ∧ ¬ E.KillAt t i := by
+  cases t with
+  | zero => simp [liveN, hb] at h
+  | succ m =>
+    simp only [liveN, hb, decide_false, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true',
+      decide_eq_false_iff_not] at h
+    exact ⟨m, rfl, h.1, h.2⟩
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- The transversal `CNOT` of round `t` is that of the unique gate acting in it. -/
+theorem cnotSeg_eq {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) :
+    E.cnotSeg t = cnotProg (fun q => E.cellD t (E.chain.gate k).data q E.gateJ)
+      (fun q => .inl ((E.chain.gate k).data, q)) (fun q => .inl ((E.chain.gate k).anc₁, q))
+      (fun _ h => (E.chain.gate k).data_ne_anc₁ (Prod.mk.inj (Sum.inl.inj h)).1)
+      (univ : Finset Q).toList := by
+  unfold cnotSeg
+  rw [flatMap_eq_of_unique (List.nodup_finRange Nt) (List.mem_finRange k)
+    fun k' _ hk' => ite_eq_right_iff.2 fun h => absurd (E.cnotAt_unique h hk) hk']
+  exact ite_eq_left_iff.2 fun h => absurd hk h
+
 /-- **The waits of the gate step of round `t`** on the live blocks outside the transversal
 `CNOT`s. -/
 noncomputable def gwaitSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
@@ -815,6 +842,11 @@ noncomputable def gwaitSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) 
     if E.live t i = true ∧ ¬ E.InCnot t i ∧ ¬ E.InLink t i then
       waitProg (fun q => E.cellD t i q E.gateJ) (fun q => .inl (i, q)) (univ : Finset Q).toList
     else []
+
+/-- **The gate step of round `t`**: the read-outs, the injections, the transversal `CNOT`s of the
+gate and of the link, and the waits. -/
+noncomputable def gateSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
+  E.readSeg t ++ E.injSeg t ++ E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t
 
 /-- The waits of the data qubits of block `i` at the extraction step `J` of round `t`. -/
 noncomputable def idleStep (t : Fin T) (i : Fin B) (J : ℕ) :

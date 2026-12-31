@@ -18,13 +18,13 @@ open Matrix ManyBody
 
 namespace FTQCLean.AharonovBenOr.PreparedFactory
 
-open FactoryProbes (Word shifted)
+open FactoryProbes (shifted)
 open FinalFactoryFault (outputSlice)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 
 local instance branchDecEqBank : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance branchDecEqReference : DecidableEq (TailReference R I p) := inferInstance
@@ -669,12 +669,12 @@ theorem locatedFault_selectedSupport [Nonempty I] (α : W) (ha : Function.Inject
 record coordinates. This type includes both accepting and fallback
 outputs as well as impossible records, whose amplitudes are zero. -/
 structure FactoryOutputRecord (R I : Type) [Fintype I] (p : ℕ) [Fact p.Prime] where
-  report : Word I p
+  report : DitWord I p
   reference : TailReference R I p
-  other : Word I p
+  other : DitWord I p
   probes : PairedReplacement.Probe I p
   bank : PairedReplacement.Bank I p
-  scratch : Word I p
+  scratch : DitWord I p
 
 /-- The corrected selected output of any covered single fault is the
 encoded logical-zero ket tensored with joint junk. The record index

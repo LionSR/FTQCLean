@@ -97,8 +97,7 @@ pp. 237–244); S. Bravyi and A. Kitaev, PRA 71, 022316 (2005), `quant-ph/040302
 
 open Finset Matrix
 
-attribute [local simp] MagicTwirl.F2_one_add_one MagicTwirl.F2_val_one MagicTwirl.F2_one_ne_zero
-  MagicTwirl.F2_zero_ne_one
+attribute [local simp] F2.add_self ZMod.val_one
 
 namespace QRM15
 
@@ -215,7 +214,8 @@ theorem acceptProb_eq (ε : ℝ) : QRM15.acceptProb ε = (1 + 15 * (1 - 2 * ε) 
   classical
   have h := sum_accepted_pow ε (1 - ε)
   rw [acceptProb]
-  simp_rw [faultWeight_const]
+  simp_rw [faultWeight_eq_pow,
+    show Fintype.card {x : Fin 4 → ZMod 2 // x ≠ 0} = 15 by decide +kernel]
   rw [h]
   ring
 
@@ -270,12 +270,18 @@ theorem logicalZErrProb_eq (ε : ℝ) :
   rw [hsplit, hodd, heven] at hsgn
   rw [hsplit] at hacc
   rw [logicalZErrProb]
-  simp_rw [faultWeight_const]
+  simp_rw [faultWeight_eq_pow,
+    show Fintype.card {x : Fin 4 → ZMod 2 // x ≠ 0} = 15 by decide +kernel]
   linear_combination (hacc - hsgn) / 2
 
 end QRM15
 
 namespace Distillation
+
+/-- `√(2 ^ n) = √2 ^ n`. -/
+theorem sqrt_two_pow (n : ℕ) : Real.sqrt ((2 : ℝ) ^ n) = Real.sqrt 2 ^ n := by
+  rw [← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg 2) n), ← pow_mul, mul_comm, pow_mul,
+    Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
 /-- The denominator `1 + 15 (1 - 2ε)^8` of the 15-to-1 output error. -/
 theorem qrm15_den_pos (ε : ℝ) : 0 < 1 + 15 * (1 - 2 * ε) ^ 8 := by positivity
@@ -540,7 +546,8 @@ theorem trace_faceState_mul_xzMat (c : ℂ) (x z : F2) :
   simp only [faceState, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.trace, Matrix.diag_apply,
     Matrix.mul_apply, F2.sum_eq, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, xzMat_apply,
     smul_eq_mul, faceFactor]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;> simp <;> ring
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
+    simp <;> ring
 
 /-- The number of `Y` factors of a Pauli operator. -/
 def numY (P : Pauli ι) : ℕ := #{j | P.x j = 1 ∧ P.z j = 1}
@@ -558,7 +565,8 @@ theorem prod_faceFactor (c : ι → ℂ) (P : Pauli ι) :
       (if P.x j = 1 ∧ P.z j = 1 then -Complex.I else 1) *
         (if j ∈ GenPauli.support P then c j else 1) := by
     intro j
-    rcases F2_cases (P.x j) with h1 | h1 <;> rcases F2_cases (P.z j) with h2 | h2 <;>
+    rcases F2.eq_zero_or_eq_one (P.x j) with h1 | h1 <;>
+      rcases F2.eq_zero_or_eq_one (P.z j) with h2 | h2 <;>
       simp [faceFactor, GenPauli.mem_support, h1, h2]
   rw [Finset.prod_congr rfl fun j _ => h j, Finset.prod_mul_distrib, Finset.prod_ite,
     Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, Finset.prod_const_one, mul_one,
@@ -810,32 +818,30 @@ theorem trace_toMatrix_mul_decode (ρ : Matrix (κ → F2) (κ → F2) ℂ) (P :
 
 end Decode
 
-/-- Identification of the one-qubit logical register `Fin 1 → F2` with `F2`. -/
-def logicalEquiv : (Fin 1 → F2) ≃ F2 := Equiv.funUnique (Fin 1) F2
-
 /-- A logical operator as a single-qubit matrix. -/
 def toQubit (M : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) : Matrix F2 F2 ℂ :=
-  M.submatrix logicalEquiv.symm logicalEquiv.symm
+  M.submatrix (Equiv.funUnique (Fin 1) F2).symm (Equiv.funUnique (Fin 1) F2).symm
 
 theorem trace_toQubit (M : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
     (toQubit M).trace = M.trace := by
   simp only [toQubit, Matrix.trace, Matrix.diag_apply, Matrix.submatrix_apply]
-  exact Equiv.sum_comp logicalEquiv.symm (fun x => M x x)
+  exact Equiv.sum_comp (Equiv.funUnique (Fin 1) F2).symm (fun x => M x x)
 
 theorem toQubit_mul (M N : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
     toQubit (M * N) = toQubit M * toQubit N := by
   rw [toQubit, toQubit, toQubit, Matrix.submatrix_mul_equiv]
 
 private theorem logicalEquiv_symm_add_single (a b : F2) :
-    logicalEquiv.symm a = logicalEquiv.symm b + Pi.single 0 1 ↔ a = b + 1 := by
+    (Equiv.funUnique (Fin 1) F2).symm a = (Equiv.funUnique (Fin 1) F2).symm b + Pi.single 0 1 ↔ a =
+      b + 1 := by
   constructor
   · intro h
     have := congrFun h 0
-    simpa [logicalEquiv] using this
+    simpa using this
   · intro h
     funext i
     fin_cases i
-    simp [logicalEquiv, h]
+    simp [h]
 
 theorem toQubit_X : toQubit (toMatrix (Pauli.X (0 : Fin 1))) = sigmaX := by
   ext a b
@@ -846,14 +852,15 @@ theorem toQubit_X : toQubit (toMatrix (Pauli.X (0 : Fin 1))) = sigmaX := by
 theorem toQubit_Z : toQubit (toMatrix (Pauli.Z (0 : Fin 1))) = sigmaZ := by
   ext a b
   simp only [toQubit, Matrix.submatrix_apply, toMatrix_Z_apply, sigmaZ, xzMat_apply, add_zero,
-    logicalEquiv.symm.injective.eq_iff]
-  simp [logicalEquiv]
+    (Equiv.funUnique (Fin 1) F2).symm.injective.eq_iff]
+  simp
 
 theorem toQubit_Y : toQubit (toMatrix (Pauli.Y (0 : Fin 1))) = sigmaY := by
   ext a b
   simp only [toQubit, Matrix.submatrix_apply, toMatrix_Y_apply, logicalEquiv_symm_add_single,
     sigmaY, xzMat_apply, Matrix.smul_apply, smul_eq_mul]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp [logicalEquiv]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp
 
 /-- A single-qubit operator is determined by its Pauli expectation values:
 `M = ½ (tr M · 1 + tr (X M) X + tr (Y M) Y + tr (Z M) Z)`. -/
@@ -863,7 +870,8 @@ theorem eq_pauli_expansion (M : Matrix F2 F2 ℂ) :
   ext a b
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, F2.sum_eq, sigmaX, sigmaY, sigmaZ,
     xzMat_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, smul_eq_mul]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp <;> ring_nf <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp <;> ring_nf <;>
     simp only [Complex.I_sq] <;> ring
 
 /-- The correction `Y H` of Protocol 13.5, step 5. -/
@@ -878,7 +886,7 @@ theorem corrYH_mul_conjTranspose : corrYH * corrYHᴴ = 1 := by
   ext a b
   simp only [Matrix.mul_apply, F2.sum_eq, Matrix.conjTranspose_apply, Matrix.smul_apply,
     Matrix.of_apply, sigmaY, xzMat_apply, smul_eq_mul, Matrix.one_apply]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [star_invSqrt2] <;> ring_nf <;> simp [invSqrt2_sq, Complex.I_sq]
 
 /-- `Y H` reverses the face axis: `(Y H)(X + Y + Z)(Y H)† = -(X + Y + Z)`, so it exchanges
@@ -889,7 +897,7 @@ theorem corrYH_conj_sigmaSum : corrYH * sigmaSum * corrYHᴴ = -sigmaSum := by
   simp only [Matrix.mul_apply, F2.sum_eq, Matrix.conjTranspose_apply, Matrix.smul_apply,
     Matrix.of_apply, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.add_apply, xzMat_apply,
     smul_eq_mul, Matrix.neg_apply]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [star_invSqrt2] <;> ring_nf <;> simp [invSqrt2_sq, Complex.I_sq]
   ring
 

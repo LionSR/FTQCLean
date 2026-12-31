@@ -171,19 +171,16 @@ theorem IsCSS.run {S : Submodule F2 (Symp lam F2)} (hS : IsCSS S) (L : List (Gad
 
 variable [DecidableEq lam]
 
-/-- The logical `X_i`. -/
-def logX (i : lam) : Symp lam F2 := Symp.mk (Pi.single i 1) 0
-
 /-- The logical `Y_j` (up to phase). -/
 def logY (j : lam) : Symp lam F2 := Symp.mk (Pi.single j 1) (Pi.single j 1)
 
 /-- The stabilizer subspace of `|+⟩^{⊗k}`: all `X_i`. -/
 def plusState : Submodule F2 (Symp lam F2) :=
-  Submodule.span F2 (Set.range logX)
+  Submodule.span F2 (Set.range Symp.eX)
 
 /-- The stabilizer subspace of `S_j |+⟩^{⊗k}`: `Y_j` and `X_i` for `i ≠ j`. -/
 def phasePlus (j : lam) : Submodule F2 (Symp lam F2) :=
-  Submodule.span F2 (insert (logY j) (logX '' {i | i ≠ j}))
+  Submodule.span F2 (insert (logY j) (Symp.eX '' {i | i ≠ j}))
 
 omit [Fintype lam] in
 /-- `|+⟩^{⊗k}` is a CSS state. -/
@@ -210,7 +207,7 @@ theorem not_isCSS_phasePlus (j : lam) : ¬ IsCSS (phasePlus j) := by
     | mem v hv =>
       rcases hv with rfl | ⟨i, hi, rfl⟩
       · rfl
-      · simp [logX, Symp.mk, Ne.symm (show i ≠ j from hi)]
+      · simp [Symp.eX, Symp.mk, Ne.symm (show i ≠ j from hi)]
     | zero => rfl
     | add v w _ _ hv hw => simp only [Pi.add_apply, hv, hw]
     | smul c v _ hv => simp only [Pi.smul_apply, hv]

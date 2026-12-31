@@ -316,9 +316,10 @@ theorem enumerator_psftOn_le {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) 
       ∑ i ∈ range (M + 1), (((50 : ℕ) : ℝ) * q) ^ i ≤
         (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ mInst op := by
     refine (prod_le_prod₀ (fun _ _ => sum_nonneg fun _ _ => pow_nonneg hQ _)
-      fun _ _ => PostSelect.geom_sum_le_inv hQ hCq (M + 1)).trans ?_
+      fun _ _ => by
+        simpa using geom_sum_Ico_le_of_lt_one (m := 0) (n := M + 1) hQ hCq).trans ?_
     rw [prod_const]
-    exact pow_le_pow_right₀ hge1 hm
+    simpa only [Nat.cast_ofNat, one_div] using pow_le_pow_right₀ hge1 hm
   have hS0 : 0 ≤ ∑ M ∈ malOf hPIj hMFj hx, q ^ #M := sum_nonneg fun _ _ => pow_nonneg hq0 _
   have hA : (∑ M ∈ malOf hPIj hMFj hx, q ^ #M) * ∏ _x ∈ (PSWiring.instFull C.wiring j :
       Finset (AInst C.prog)), ∑ i ∈ range (M + 1), (((50 : ℕ) : ℝ) * q) ^ i ≤

@@ -27,7 +27,7 @@ noncomputable def firstMap (m : ℕ) : RQ m m ↪ Site m :=
   ⟨startAt (square m) 0, fun _ _ h => eq_of_heq (Sigma.mk.inj (Sum.inl.inj h)).2⟩
 
 noncomputable def finalMap (m : ℕ) : RQ m m ↪ Site m :=
-  ⟨finishAt (square m), fun _ _ h => Sum.inr.inj h⟩
+  ⟨Patch.last (square m), fun _ _ h => Sum.inr.inj h⟩
 
 noncomputable def pins (m b n : ℕ) : Finset (Site m) :=
   (F2.support (path m b 0)).map (firstMap m) ∪

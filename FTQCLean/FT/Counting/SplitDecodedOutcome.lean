@@ -33,25 +33,13 @@ Note `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Split
 
 variable {m : ℕ}
 
-/-- The prefix parity of the bridge word is additive (DKLP §6.3, the split's Pauli frame). -/
-theorem prefixParity_add (t δ : Fin m → F2) :
-    prefixParity (t + δ) = prefixParity t + prefixParity δ := by
-  funext r
-  simp only [prefixParity, Pi.add_apply, sum_add_distrib]
 
-/-- The frame mask of the split is additive in the bridge word (DKLP §6.3). -/
-theorem frameMask_add (t δ : Fin m → F2) :
-    frameMask (t + δ) = frameMask t + frameMask δ := by
-  rw [frame_geometry, frame_geometry, frame_geometry, prefixParity_add]
-  funext q
-  rcases q with (⟨r, c⟩ | u) | (⟨r, c⟩ | u) <;> simp only [Sum.elim_inl, Sum.elim_inr,
-    Pi.add_apply, add_zero] <;> split_ifs <;> simp
 
 /-- The split frames compose: the frame of `t + δ` is the frame of `t` followed by the frame of
 `δ` (DKLP §6.3). -/
@@ -60,7 +48,7 @@ theorem frame_toMatrix_add (t δ : Fin m → F2) :
   rw [frame_diagonal, frame_diagonal, frame_diagonal, diagonal_mul_diagonal]
   congr 1
   funext x
-  rw [frameMask_add, add_dotProduct, sign_add, mul_comm]
+  rw [Split.frameMask_add, add_dotProduct, sign_add, mul_comm]
 
 /-- **Decoded outcome of the split** (DKLP §6.3): correcting the physical split with the
 decoded bridge word `t + δ`, where `t` is the read word, gives the actual corrected branch
@@ -86,7 +74,7 @@ theorem decoded_X (j : (protocol m).Index) (δ : Fin m → F2) (r : SurfaceMerge
     {ψ : (Patches m → F2) → ℂ} (enc : ψ ∈ (incoming m).codeSpace) :
     Pauli.toMatrix (Pauli.ofX ((surfaceMergeHX m).row r ∘ Sum.inl)) *ᵥ
       (Pauli.toMatrix (frame δ) *ᵥ (protocolBranch j *ᵥ ψ)) =
-      bitSign (xSign δ r) • (Pauli.toMatrix (frame δ) *ᵥ (protocolBranch j *ᵥ ψ)) := by
+      F2.sign ℂ (xSign δ r) • (Pauli.toMatrix (frame δ) *ᵥ (protocolBranch j *ᵥ ψ)) := by
   let u := (surfaceMergeHX m).row r ∘ Sum.inl
   let φ := protocolBranch j *ᵥ ψ
   have fixed : Pauli.toMatrix (Pauli.ofX u) *ᵥ φ = φ :=

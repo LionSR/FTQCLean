@@ -73,6 +73,18 @@ def size (P : Program G L M) : ℕ := P.net.events.length
 
 def space (P : Program G L M) : ℕ := P.net.space
 
+/-- The channel of a program without faults, on the letters of its registers. -/
+def channel (P : Program G L M) : KrausFamily X Y :=
+  P.net.ideal.reindex L.unpack.symm M.unpack.symm
+
+theorem channel_act (P : Program G L M) (i : P.channel.Index) : P.act 0 (P.channel.op i) := by
+  have h := P.net.run_branch (fun _ => false) (G.intact Unit) i
+  rw [Script.forget_eq_self, Net.fired_false] at h
+  exact ⟨_, h, rfl⟩
+
+theorem channel_tp [DecidableEq X] [Fintype Y] (P : Program G L M) : P.channel.IsTP :=
+  P.net.ideal_tp.reindex _ _
+
 def Exact (P : Program G L M) (V : Matrix Y X ℂ) : Prop :=
   ∀ T, P.act 0 T → T = V
 

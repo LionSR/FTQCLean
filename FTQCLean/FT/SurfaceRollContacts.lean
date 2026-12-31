@@ -27,8 +27,6 @@ variable {P X Z : Type} [Fintype P] [DecidableEq P] [Fintype X] [DecidableEq X]
 def startAt (i : Fin (Fintype.card P + 1)) (q : P) : B.Location :=
   .inl ⟨(i, single), q⟩
 
-def finishAt (q : P) : B.Location := .inr q
-
 def readAt (i : Fin (Fintype.card P + 1)) (c : Z) : B.Location :=
   .inl ⟨(i, zBeat last), Sum.inl c⟩
 
@@ -38,7 +36,7 @@ theorem distinct (c : Z) : Function.Injective (fun i => readAt B i c) := by
 
 def Ends : Prop :=
   (∀ q, M.entry q ≠ 0 → startAt B 0 q ∈ S) ∧
-  (∀ q, M.exit q ≠ 0 → finishAt B q ∈ S)
+  (∀ q, M.exit q ≠ 0 → Patch.last B q ∈ S)
 
 def reported (i : Fin (Fintype.card P + 1)) (c : Z) := readAt B i c ∈ S
 
@@ -68,14 +66,14 @@ theorem at_entry (ends : Ends B M S) :
 
 theorem at_exit (ends : Ends B M S) (q : P) :
     (finalMark (physical B M S) q).1 = M.exit q := by
-  change (physical B M S (B.table.place (finishAt B q)).1
-    (B.table.place (finishAt B q)).2).1.1 = _
+  change (physical B M S (B.table.place (Patch.last B q)).1
+    (B.table.place (Patch.last B q)).2).1.1 = _
   rw [located]
-  have e : label B M (finishAt B q) =
+  have e : label B M (Patch.last B q) =
       stamp (if Fin.last (Fintype.card P + 1) = 0 then M.entry q
         else if Fin.last (Fintype.card P + 1) = Fin.last _ then M.exit q else 0) := rfl
   rw [e]
-  by_cases a : finishAt B q ∈ S
+  by_cases a : Patch.last B q ∈ S
   · simp [a, stamp]
   simp [a, mt (ends.2 q) a |> not_ne_iff.mp]
 

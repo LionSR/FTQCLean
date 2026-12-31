@@ -1227,8 +1227,6 @@ def cOf (a : L → Bool) : Site P → Bool
 theorem hRec_cOf (a : L → Bool) (l : L) :
     hRec (gs P l) (cOf P a) = fun _ => a l && isMeasAt P l := rfl
 
-theorem syn_const (b : Bool) : syn (fun _ => b) = 0 := by cases b <;> decide
-
 theorem adm_cOf (a : L → Bool) :
     Adm P (cOf P a) ∧ aOf P (cOf P a) = fun l => a l && isMeasAt P l := by
   refine ⟨⟨fun l => ⟨by rw [hRec_cOf]; exact syn_const _, fun j => ?_⟩, fun k => ⟨?_, ?_, ?_⟩⟩,

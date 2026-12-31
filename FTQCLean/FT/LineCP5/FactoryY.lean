@@ -42,7 +42,7 @@ Section 13.4 (magic state distillation; the 7-qubit code for `|Y⟩`, the 15-qub
 -/
 
 open Finset Matrix
-open CSSTower (Op Fault kprod qrec bf sg)
+open CSSTower (Op Fault kprod qrec)
 open BS5Compile (magY pmY dlt)
 open MagicRealize (magA)
 
@@ -74,7 +74,7 @@ theorem card_gen_coset_y (b : Bool) (t : Fin 3 → Bool) :
 /-- **The magic state with a frame bit**: `Z^f |Y⟩` (`kind = false`) or `Z^f |A⟩`
 (`kind = true`). -/
 noncomputable def magZ (kind f : Bool) (a : F2) : ℂ :=
-  sg (bf f * a) * if kind then magA a else magY a
+  F2.sign ℂ (F2.ofBool f * a) * if kind then magA a else magY a
 
 /-- The parity of a word of bits. -/
 def par {n : ℕ} (μ : Fin n → Bool) : Bool := decide (Odd #{i | μ i = true})
@@ -156,7 +156,8 @@ noncomputable def yIn (w : Fin 7 → F2 → ℂ) (σ : YQ → F2) : ℂ :=
 /-- The state after a `|Y⟩` round with the record `r`: `ν` on the output, `|±⟩` on the code
 qubits and `|0/1⟩` on the inputs. -/
 noncomputable def yOut (ν : F2 → ℂ) (r : YLoc → Bool) (σ : YQ → F2) : ℂ :=
-  ν (σ none) * (∏ i, pmY (bf (r (.mC i))) (σ (YQ.c i))) * ∏ i, dlt (bf (r (.mY i))) (σ (YQ.y i))
+  ν (σ none) * (∏ i, pmY (F2.ofBool (r (.mC i))) (σ (YQ.c i))) * ∏ i,
+    dlt (F2.ofBool (r (.mY i))) (σ (YQ.y i))
 
 /-! ### The computation of a round -/
 
@@ -190,7 +191,7 @@ theorem ps_apply_update (a : Q → F2 → ℂ) (q : Q) (z : F2) (σ : Q → F2) 
 theorem cnot_ps {x c : Q} (hxc : x ≠ c) {a : Q → F2 → ℂ} {e : F2} (ha : a x = dlt e) :
     Clifford.cnot x c *ᵥ ps a = ps (Function.update a c fun d => a c (d + e)) := by
   funext σ
-  rw [MagicRealize.cnot_mulVec hxc, ps_apply_update, ps_update]
+  rw [Clifford.cnot_mulVec_apply hxc, ps_apply_update, ps_update]
   by_cases hx : σ x = e
   · rw [hx]
   · have h0 : ∏ q' ∈ {c}ᶜ, a q' (σ q') = 0 :=
@@ -212,20 +213,20 @@ theorem measX_ps (q : Q) (y : F2) (a : Q → F2 → ℂ) :
   funext σ
   rw [measX_mulVec, ps_apply_update, ps_update, ps_eq a q, Pi.smul_apply, smul_eq_mul]
   have h := hatW_spec (a q) y (σ q) 0
-  simp only [add_zero, mul_zero, sg_zero, mul_one] at h
+  simp only [add_zero, mul_zero, F2.sign_zero, mul_one] at h
   rw [pmY]
   linear_combination (∏ q' ∈ {q}ᶜ, a q' (σ q')) * h
 
 /-- The vector left on one qubit by a preparation of `|+⟩` with outcome `m`. -/
 noncomputable def prepXf (m : Bool) (f : F2 → ℂ) (d : F2) : ℂ :=
-  sg (bf m * d) * ((1 / 2 : ℂ) * (f d + sg (bf m) * f (d + 1)))
+  F2.sign ℂ (F2.ofBool m * d) * ((1 / 2 : ℂ) * (f d + F2.sign ℂ (F2.ofBool m) * f (d + 1)))
 
 /-- The vector left on one qubit by a preparation of `|0⟩` with outcome `m`. -/
-def prepZf (m : Bool) (f : F2 → ℂ) (d : F2) : ℂ := dlt 0 d * f (d + bf m)
+def prepZf (m : Bool) (f : F2 → ℂ) (d : F2) : ℂ := dlt 0 d * f (d + F2.ofBool m)
 
 /-- The action of the `Z`-type Pauli operator `Z^b` on a vector. -/
 theorem pmatZ_mulVec (b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat 0 b *ᵥ v) σ = sg (b ⬝ᵥ σ) * v σ := by
+    (pmat 0 b *ᵥ v) σ = F2.sign ℂ (b ⬝ᵥ σ) * v σ := by
   simp only [mulVec, dotProduct, pmat_apply, add_zero, ite_mul, zero_mul]
   rw [Finset.sum_eq_single σ (fun t _ ht => ite_eq_right_iff.mpr fun h => absurd h.symm ht)
     (by simp)]
@@ -245,16 +246,17 @@ theorem prepZ_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
     baseKraus false (.prep q) m *ᵥ ps a = ps (Function.update a q (prepZf m (a q))) := by
   funext σ
   simp only [baseKraus, Bool.false_eq_true, ↓reduceIte]
-  have hs : σ + toF (Pi.single q m) = Function.update σ q (σ q + bf m) := by
+  have hs : σ + toF (Pi.single q m) = Function.update σ q (σ q + F2.ofBool m) := by
     funext q'
     by_cases h : q' = q
     · subst h; simp
     · simp [h]
-  rw [← Matrix.mulVec_mulVec, pmatX_mulVec, MagicRealize.measZ_mulVec, hs, ps_apply_update,
+  rw [← Matrix.mulVec_mulVec, pmat_zero_mulVec_apply, MagicRealize.measZ_mulVec, hs,
+      ps_apply_update,
     ps_update, prepZf, Function.update_self]
   by_cases h : σ q = 0
   · simp [h, dlt]
-  · have h1 : σ q + bf m ≠ bf m := fun e => h (by simpa using e)
+  · have h1 : σ q + F2.ofBool m ≠ F2.ofBool m := fun e => h (by simpa using e)
     simp [h, h1, dlt]
 
 /-- The vector left on one qubit by a preparation with basis `β` and outcome `m`. -/
@@ -270,7 +272,7 @@ theorem prep_ps (β : Bool) (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
 /-- The Kraus operator of a location without fault is its ideal Kraus operator. -/
 theorem kraus_zero (β : Bool) (op : Op Q) (m : Bool) :
     kraus β op (0 : Fault) m = baseKraus β op m := by
-  rw [kraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, MagicRealize.pmat_zero_zero',
+  rw [kraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, pmat_zero_zero,
     Matrix.one_mul]
 
 section Prog
@@ -440,12 +442,13 @@ def encStep (p : Fin 3 × Fin 7) (x : Fin 7 → F2) : Fin 7 → F2 :=
   if gen p.1 p.2 = true ∧ p.2 ≠ pvY p.1 then Function.update x p.2 (x p.2 + x (pvY p.1)) else x
 
 /-- The code word on the pivots before the encoder. -/
-def x0 (t : Fin 3 → Bool) : Fin 7 → F2 := ![bf (t 0), bf (t 1), 0, bf (t 2), 0, 0, 0]
+def x0 (t : Fin 3 → Bool) : Fin 7 → F2 := ![F2.ofBool (t 0), F2.ofBool (t 1), 0, F2.ofBool (t 2), 0,
+  0, 0]
 
 /-- The encoder writes the word `t` of the simplex code from its pivots. -/
 theorem foldl_encStep (t : Fin 3 → Bool) :
     (List.finRange 3 ×ˢ List.finRange 7).foldl (fun x p => encStep p x) (x0 t) =
-      fun i => bf (cw false t i) := by
+      fun i => F2.ofBool (cw false t i) := by
   revert t
   decide
 
@@ -513,32 +516,36 @@ theorem kprod_gY (m : YLoc → Bool) (n : F2 → ℂ) (x : Fin 7 → F2) (v : Fi
 /-- The `Z` measurements of the inputs. -/
 theorem kprod_mY (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
     kprod yBas 0 yMY m *ᵥ ps (yco n u v) =
-      ps (yco n u fun i d => dlt (bf (m (.mY i))) d * v i d) := by
+      ps (yco n u fun i d => dlt (F2.ofBool (m (.mY i))) d * v i d) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.mY i, Op.meas (YQ.y i)))
     (fun v => ps (yco n u v))
-    (fun i v => Function.update v i fun d => dlt (bf (m (.mY i))) d * v i d)
+    (fun i v => Function.update v i fun d => dlt (F2.ofBool (m (.mY i))) d * v i d)
     (fun _ => 1) (fun i v => ?_) (List.finRange 7) v).trans ?_
   · rw [Pi.zero_apply, kraus_zero, one_smul]
     simp only [yBas, baseKraus, Bool.false_eq_true, ↓reduceIte]
     rw [measZ_ps, update_yco_y]
     rfl
-  · rw [foldl_update_finRange (fun (i : Fin 7) (f : F2 → ℂ) d => dlt (bf (m (.mY i))) d * f d)]
+  · rw [foldl_update_finRange (fun (i : Fin 7) (f : F2 →
+      ℂ) d => dlt (F2.ofBool (m (.mY i))) d * f d)]
     simp
 
 /-- The `X` measurements of the code qubits. -/
 theorem kprod_mC (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
     kprod yBas 0 yMC m *ᵥ ps (yco n u v) =
-      ps (yco n (fun i => (is2 * hatW (u i) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))) v) := by
+      ps (yco n (fun i => (is2 * hatW (u i) (F2.ofBool (m (.mC i)))) • pmY (F2.ofBool (m (.mC i))))
+        v) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.mC i, Op.meas (YQ.c i)))
     (fun u => ps (yco n u v))
-    (fun i u => Function.update u i ((is2 * hatW (u i) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))))
+    (fun i u => Function.update u i ((is2 * hatW (u i) (F2.ofBool (m (.mC i)))) • pmY (F2.ofBool (m
+      (.mC i)))))
     (fun _ => 1) (fun i u => ?_) (List.finRange 7) u).trans ?_
   · rw [Pi.zero_apply, kraus_zero, one_smul]
     simp only [yBas, baseKraus, ↓reduceIte]
     rw [measX_ps, update_yco_c]
     rfl
   · rw [foldl_update_finRange
-      (fun (i : Fin 7) (f : F2 → ℂ) => (is2 * hatW f (bf (m (.mC i)))) • pmY (bf (m (.mC i))))]
+      (fun (i : Fin 7) (f : F2 → ℂ) => (is2 * hatW f (F2.ofBool (m (.mC i)))) • pmY (F2.ofBool (m
+        (.mC i))))]
     simp
 
 /-! ### After the preparations -/
@@ -546,32 +553,32 @@ theorem kprod_mC (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → �
 /-- The preparation of `|+⟩` on `|0⟩` leaves `|+⟩`, unnormalised, on both outcomes. -/
 theorem prepXf_dlt (m : Bool) : prepXf m (dlt 0) = fun _ => 1 / 2 := by
   funext d
-  rcases DistillCircuit.F2_cases d with rfl | rfl <;> cases m <;>
+  rcases F2.eq_zero_or_eq_one d with rfl | rfl <;> cases m <;>
     simp [prepXf, dlt, show (1 : F2) + 1 = 0 from rfl]
 
 /-- The preparation of `|0⟩` on `|0⟩` leaves `|0⟩` on the outcome `0`, else `0`. -/
 theorem prepZf_dlt (m : Bool) : prepZf m (dlt 0) = bz m • dlt 0 := by
   funext d
-  rcases DistillCircuit.F2_cases d with rfl | rfl <;> cases m <;> simp [prepZf, dlt, bz]
+  rcases F2.eq_zero_or_eq_one d with rfl | rfl <;> cases m <;> simp [prepZf, dlt, bz]
 
 /-- The basis vectors sum to the constant `1`. -/
-theorem sum_dlt_bf (s : F2) : ∑ x : Bool, dlt (bf x) s = 1 := by
+theorem sum_dlt_bf (s : F2) : ∑ x : Bool, dlt (F2.ofBool x) s = 1 := by
   rw [Fintype.sum_bool]
-  rcases DistillCircuit.F2_cases s with rfl | rfl <;> simp [dlt, show (0 : F2) ≠ 1 by decide]
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> simp [dlt, show (0 : F2) ≠ 1 by decide]
 
 /-- Summed over the pivot bits, the code words on the pivots give the uniform vector. -/
 theorem sum_prod_dlt_x0 (s : Fin 7 → F2) :
     ∑ t : Fin 3 → Bool, ∏ i, dlt (x0 t i) (s i) =
       dlt 0 (s 2) * dlt 0 (s 4) * dlt 0 (s 5) * dlt 0 (s 6) := by
   have h : ∀ t : Fin 3 → Bool, ∏ i, dlt (x0 t i) (s i) =
-      (∏ j, dlt (bf (t j)) (s (pvY j))) * (dlt 0 (s 2) * dlt 0 (s 4) * dlt 0 (s 5) *
+      (∏ j, dlt (F2.ofBool (t j)) (s (pvY j))) * (dlt 0 (s 2) * dlt 0 (s 4) * dlt 0 (s 5) *
         dlt 0 (s 6)) := by
     intro t
     simp only [Fin.prod_univ_seven, Fin.prod_univ_three, x0, pvY]
     simp
     ring
   rw [Finset.sum_congr rfl fun t _ => h t, ← Finset.sum_mul,
-    ← Fintype.prod_sum (fun j x => dlt (bf x) (s (pvY j)))]
+    ← Fintype.prod_sum (fun j x => dlt (F2.ofBool x) (s (pvY j)))]
   simp only [sum_dlt_bf, Finset.prod_const_one, one_mul]
 
 /-- **The state after the preparations**, as a sum over the output bit `b` and the pivot bits
@@ -579,11 +586,11 @@ theorem sum_prod_dlt_x0 (s : Fin 7 → F2) :
 theorem ps_prep_expand (m : YLoc → Bool) (v : Fin 7 → F2 → ℂ) :
     ps (yco (fun _ => 1 / 2) (fun i => prepF (yBas (.pC i)) (m (.pC i)) (dlt 0)) v) =
       ((1 / 16 : ℂ) * bz (m (.pC 2)) * bz (m (.pC 4)) * bz (m (.pC 5)) * bz (m (.pC 6))) •
-        ∑ b : Bool, ∑ t : Fin 3 → Bool, ps (yco (dlt (bf b)) (fun i => dlt (x0 t i)) v) := by
+        ∑ b : Bool, ∑ t : Fin 3 → Bool, ps (yco (dlt (F2.ofBool b)) (fun i => dlt (x0 t i)) v) := by
   funext σ
   simp only [Pi.smul_apply, Finset.sum_apply, ps_yco, smul_eq_mul]
-  have e : ∀ b t, dlt (bf b) (σ none) * (∏ i, dlt (x0 t i) (σ (YQ.c i))) *
-      ∏ i, v i (σ (YQ.y i)) = dlt (bf b) (σ none) * ((∏ i, dlt (x0 t i) (σ (YQ.c i))) *
+  have e : ∀ b t, dlt (F2.ofBool b) (σ none) * (∏ i, dlt (x0 t i) (σ (YQ.c i))) *
+      ∏ i, v i (σ (YQ.y i)) = dlt (F2.ofBool b) (σ none) * ((∏ i, dlt (x0 t i) (σ (YQ.c i))) *
       ∏ i, v i (σ (YQ.y i))) := fun _ _ => mul_assoc _ _ _
   simp only [e, ← Finset.mul_sum, ← Finset.sum_mul, sum_dlt_bf, one_mul,
     sum_prod_dlt_x0 (fun i => σ (YQ.c i))]
@@ -602,32 +609,32 @@ theorem ps_prep_expand (m : YLoc → Bool) (v : Fin 7 → F2 → ℂ) :
 
 /-- The coset `b` of the simplex code is the code shifted by `b` on every position. -/
 theorem bf_cw (b : Bool) (t : Fin 3 → Bool) (i : Fin 7) :
-    bf (cw b t i) = bf (cw false t i) + bf b := by
+    F2.ofBool (cw b t i) = F2.ofBool (cw false t i) + F2.ofBool b := by
   unfold cw
   generalize decide (Odd #{j : Fin 3 | t j = true ∧ gen j i = true}) = c
   cases b <;> cases c <;> rfl
 
 /-- The code qubit `i` after the round, in the branch `(b, t)`. -/
 noncomputable def uFin (m : YLoc → Bool) (b : Bool) (t : Fin 3 → Bool) (i : Fin 7) : F2 → ℂ :=
-  (is2 * hatW (dlt (bf (cw b t i))) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))
+  (is2 * hatW (dlt (F2.ofBool (cw b t i))) (F2.ofBool (m (.mC i)))) • pmY (F2.ofBool (m (.mC i)))
 
 /-- The input `i` after the round, in the branch `(b, t)`. -/
 noncomputable def vFin (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (b : Bool) (t : Fin 3 → Bool)
     (i : Fin 7) (d : F2) : ℂ :=
-  dlt (bf (m (.mY i))) d * w i (d + bf (cw b t i))
+  dlt (F2.ofBool (m (.mY i))) d * w i (d + F2.ofBool (cw b t i))
 
 /-- **The round after the preparations, on one branch `(b, t)` of the sum**: the encoder, the
 gadgets and the measurements leave a product vector. -/
 theorem kprod_layers (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
     ∃ κ : ℂ, ∀ b t, kprod yBas 0 yMC m *ᵥ (kprod yBas 0 yMY m *ᵥ (kprod yBas 0 yGY m *ᵥ
       (kprod yBas 0 yEO m *ᵥ (kprod yBas 0 yEnc m *ᵥ
-        ps (yco (dlt (bf b)) (fun i => dlt (x0 t i)) w))))) =
-      κ • ps (yco (dlt (bf b)) (uFin m b t) (vFin m w b t)) := by
+        ps (yco (dlt (F2.ofBool b)) (fun i => dlt (x0 t i)) w))))) =
+      κ • ps (yco (dlt (F2.ofBool b)) (uFin m b t) (vFin m w b t)) := by
   refine ⟨((List.finRange 3 ×ˢ List.finRange 7).map fun p => bz (m (.en p.1 p.2))).prod *
     ((List.finRange 7).map fun i => bz (m (.eO i))).prod *
       ((List.finRange 7).map fun i => bz (m (.gY i))).prod, fun b t => ?_⟩
-  have hu : (fun (i : Fin 7) d => dlt (bf (cw false t i)) (d + bf b)) =
-      fun i => dlt (bf (cw b t i)) := by
+  have hu : (fun (i : Fin 7) d => dlt (F2.ofBool (cw false t i)) (d + F2.ofBool b)) =
+      fun i => dlt (F2.ofBool (cw b t i)) := by
     funext i d
     rw [dlt_add, ← bf_cw]
   rw [kprod_en, foldl_encStep, Matrix.mulVec_smul, kprod_eO, hu]
@@ -640,7 +647,8 @@ theorem kprod_layers (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
 /-- **The state after a round**, as a sum of product vectors over `b` and `t`. -/
 theorem kprod_yIn (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
     ∃ κ : ℂ, kprod yBas 0 yProg m *ᵥ yIn w =
-      κ • ∑ b : Bool, ∑ t : Fin 3 → Bool, ps (yco (dlt (bf b)) (uFin m b t) (vFin m w b t)) := by
+      κ • ∑ b : Bool, ∑ t : Fin 3 → Bool, ps (yco (dlt (F2.ofBool b)) (uFin m b t) (vFin m w b t))
+        := by
   obtain ⟨κ, hκ⟩ := kprod_layers m w
   refine ⟨((1 / 16 : ℂ) * bz (m (.pC 2)) * bz (m (.pC 4)) * bz (m (.pC 5)) * bz (m (.pC 6))) * κ,
     ?_⟩
@@ -651,7 +659,7 @@ theorem kprod_yIn (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
 
 /-- The amplitude contributed by the code qubit `i` and its input, on the code bit `c`. -/
 noncomputable def coefY (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (i : Fin 7) (c : Bool) : ℂ :=
-  is2 * hatW (dlt (bf c)) (bf (m (.mC i))) * w i (bf (m (.mY i)) + bf c)
+  is2 * hatW (dlt (F2.ofBool c)) (F2.ofBool (m (.mC i))) * w i (F2.ofBool (m (.mY i)) + F2.ofBool c)
 
 /-- A function multiplied by a basis vector is evaluated at its basis word. -/
 theorem dlt_mul (y d : F2) (f : F2 → ℂ) : dlt y d * f d = dlt y d * f y := by
@@ -662,13 +670,15 @@ theorem dlt_mul (y d : F2) (f : F2 → ℂ) : dlt y d * f d = dlt y d * f y := b
 /-- The amplitudes of the product vector of one branch after a round. -/
 theorem ps_fin (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (b : Bool) (t : Fin 3 → Bool)
     (σ : YQ → F2) :
-    ps (yco (dlt (bf b)) (uFin m b t) (vFin m w b t)) σ =
-      dlt (bf b) (σ none) * (∏ i, coefY m w i (cw b t i)) *
-        ((∏ i, pmY (bf (m (.mC i))) (σ (YQ.c i))) * ∏ i, dlt (bf (m (.mY i))) (σ (YQ.y i))) := by
+    ps (yco (dlt (F2.ofBool b)) (uFin m b t) (vFin m w b t)) σ =
+      dlt (F2.ofBool b) (σ none) * (∏ i, coefY m w i (cw b t i)) *
+        ((∏ i, pmY (F2.ofBool (m (.mC i))) (σ (YQ.c i))) * ∏ i,
+          dlt (F2.ofBool (m (.mY i))) (σ (YQ.y i))) := by
   rw [ps_yco]
   have hv : ∀ i, vFin m w b t i (σ (YQ.y i)) =
-      dlt (bf (m (.mY i))) (σ (YQ.y i)) * w i (bf (m (.mY i)) + bf (cw b t i)) := fun i =>
-    dlt_mul _ _ (fun d => w i (d + bf (cw b t i)))
+      dlt (F2.ofBool (m (.mY i))) (σ (YQ.y i)) * w i (F2.ofBool (m (.mY i)) + F2.ofBool (cw b t i))
+        := fun i =>
+    dlt_mul _ _ (fun d => w i (d + F2.ofBool (cw b t i)))
   simp only [uFin, Pi.smul_apply, smul_eq_mul, hv, coefY, Finset.prod_mul_distrib]
   ring
 
@@ -702,7 +712,7 @@ theorem qrec_mY (m : YLoc → Bool) (i : Fin 7) : qrec yBas 0 yProg m (.mY i) = 
 
 /-- The output vector of a branch of the round. -/
 noncomputable def yNu (κ : ℂ) (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (s : F2) : ℂ :=
-  κ * ∑ b : Bool, ∑ t : Fin 3 → Bool, dlt (bf b) s * ∏ i, coefY m w i (cw b t i)
+  κ * ∑ b : Bool, ∑ t : Fin 3 → Bool, dlt (F2.ofBool b) s * ∏ i, coefY m w i (cw b t i)
 
 /-- **Every branch of a round leaves a product state**, with the output `yNu`. -/
 theorem kprod_yIn_eq (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
@@ -719,21 +729,21 @@ theorem kprod_yIn_eq (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
 
 /-- The parity of the size of a set, as a sum over `F2`. -/
 theorem bf_decide_odd {α : Type} [Fintype α] (p : α → Prop) [DecidablePred p] :
-    bf (decide (Odd #{a | p a})) = ∑ a, if p a then 1 else 0 := by
+    F2.ofBool (decide (Odd #{a | p a})) = ∑ a, if p a then 1 else 0 := by
   rw [← Finset.natCast_card_filter]
   generalize #{a | p a} = n
   by_cases h : Odd n
-  · simp [bf, h, ZMod.natCast_eq_one_iff_odd.mpr h]
+  · simp [F2.ofBool, h, ZMod.natCast_eq_one_iff_odd.mpr h]
   · rw [Nat.not_odd_iff_even] at h
-    simp [bf, Nat.not_odd_iff_even.mpr h, (ZMod.natCast_eq_zero_iff_even).mpr h]
+    simp [F2.ofBool, Nat.not_odd_iff_even.mpr h, (ZMod.natCast_eq_zero_iff_even).mpr h]
 
 /-- The parity of a word of bits, as a sum over `F2`. -/
-theorem bf_par {n : ℕ} (μ : Fin n → Bool) : bf (par μ) = ∑ i, bf (μ i) :=
+theorem bf_par {n : ℕ} (μ : Fin n → Bool) : F2.ofBool (par μ) = ∑ i, F2.ofBool (μ i) :=
   bf_decide_odd _
 
 /-- The bits of the coset words, as sums over `F2`. -/
 theorem bf_cw_sum (b : Bool) (t : Fin 3 → Bool) (i : Fin 7) :
-    bf (cw b t i) = bf b + ∑ j, bf (t j) * bf (gen j i) := by
+    F2.ofBool (cw b t i) = F2.ofBool b + ∑ j, F2.ofBool (t j) * F2.ofBool (gen j i) := by
   rw [bf_cw, add_comm, cw]
   congr 1
   simp only [Bool.false_bne]
@@ -744,9 +754,10 @@ theorem bf_cw_sum (b : Bool) (t : Fin 3 → Bool) (i : Fin 7) :
 /-- The inner product of a coset word with `e`: `b |e|` plus the syndrome of `e` weighted by
 `t`. -/
 theorem sum_bf_cw_and (b : Bool) (t : Fin 3 → Bool) (e : Fin 7 → Bool) :
-    ∑ i, bf (cw b t i && e i) =
-      bf b * bf (par e) + ∑ j, bf (t j) * bf (par fun i => gen j i && e i) := by
-  simp only [HTower.bf_and, bf_cw_sum, bf_par, add_mul, Finset.sum_add_distrib, Finset.mul_sum,
+    ∑ i, F2.ofBool (cw b t i && e i) =
+      F2.ofBool b * F2.ofBool (par e) + ∑ j, F2.ofBool (t j) * F2.ofBool (par fun i => gen j i && e
+        i) := by
+  simp only [F2.ofBool_and, bf_cw_sum, bf_par, add_mul, Finset.sum_add_distrib, Finset.mul_sum,
     Finset.sum_mul]
   rw [Finset.sum_comm]
   congr 1
@@ -756,19 +767,22 @@ theorem sum_bf_cw_and (b : Bool) (t : Fin 3 → Bool) (e : Fin 7 → Bool) :
 /-! ### The phases of the code words -/
 
 /-- A product of signs is the sign of the sum. -/
-theorem prod_sg {ι : Type} (s : Finset ι) (x : ι → F2) : ∏ i ∈ s, sg (x i) = sg (∑ i ∈ s, x i) := by
+theorem prod_sg {ι : Type} (s : Finset ι) (x : ι → F2) : ∏ i ∈ s,
+  F2.sign ℂ (x i) = F2.sign ℂ (∑ i ∈ s, x i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, sg_add]
+  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, F2.sign_add]
 
 /-- The phase `i (-1)^e` of a code bit `1`, `1` on a code bit `0`. -/
-noncomputable def phc (e c : Bool) : ℂ := if c then Complex.I * sg (bf e) else 1
+noncomputable def phc (e c : Bool) : ℂ := if c then Complex.I * F2.sign ℂ (F2.ofBool e) else 1
 
 /-- The product of the phases of a word: `i` to its weight times a sign. -/
 theorem prod_phc (e c : Fin 7 → Bool) :
-    ∏ i, phc (e i) (c i) = Complex.I ^ #{i | c i = true} * sg (∑ i, bf (c i && e i)) := by
-  have h : ∀ i, phc (e i) (c i) = (if c i = true then Complex.I else 1) * sg (bf (c i && e i)) := by
+    ∏ i, phc (e i) (c i) = Complex.I ^ #{i | c i = true} * F2.sign ℂ (∑ i,
+      F2.ofBool (c i && e i)) := by
+  have h : ∀ i, phc (e i) (c i) = (if c i = true then Complex.I else 1) * F2.sign ℂ (F2.ofBool (c i
+    && e i)) := by
     intro i
     cases c i <;> simp [phc]
   simp only [h, Finset.prod_mul_distrib, prod_sg, Finset.prod_ite, Finset.prod_const, one_pow,
@@ -784,44 +798,50 @@ theorem I_pow_card_cw (b : Bool) (t : Fin 3 → Bool) :
   · simp [pow_succ]
 
 /-- The character sum of one bit. -/
-theorem sum_sg_bf_mul (s : F2) : ∑ x : Bool, sg (bf x * s) = if s = 0 then 2 else 0 := by
-  rw [Fintype.sum_bool, bf_true, bf_false, one_mul, zero_mul, sg_zero, add_comm, one_add_sg]
+theorem sum_sg_bf_mul (s : F2) : ∑ x : Bool, F2.sign ℂ (F2.ofBool x * s) = if s = 0 then 2 else 0 :=
+  by
+  rw [Fintype.sum_bool, F2.ofBool_true, F2.ofBool_false, one_mul, zero_mul, F2.sign_zero, add_comm,
+      one_add_sg]
 
 /-- The character sum over three bits of an affine function. -/
 theorem sum_sg_lin (A : F2) (s : Fin 3 → F2) :
-    ∑ t : Fin 3 → Bool, sg (A + ∑ j, bf (t j) * s j) = sg A * if ∀ j, s j = 0 then 8 else 0 := by
-  simp only [sg_add, ← prod_sg, ← Finset.mul_sum]
-  rw [← Fintype.prod_sum (fun j x => sg (bf x * s j))]
+    ∑ t : Fin 3 → Bool, F2.sign ℂ (A + ∑ j, F2.ofBool (t j) * s j) = F2.sign ℂ A * if ∀ j,
+      s j = 0 then 8 else 0 := by
+  simp only [F2.sign_add, ← prod_sg, ← Finset.mul_sum]
+  rw [← Fintype.prod_sum (fun j x => F2.sign ℂ (F2.ofBool x * s j))]
   simp only [sum_sg_bf_mul, Fintype.prod_ite_zero, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin]
   norm_num
 
 /-- The amplitudes of `Z^f |Y⟩`. -/
 theorem magZ_bf (f b : Bool) :
-    16 * is2 * magZ false f (bf b) = 8 * if b then Complex.I * sg (bf f) else 1 := by
+    16 * is2 * magZ false f (F2.ofBool b) = 8 * if b then Complex.I * F2.sign ℂ (F2.ofBool f) else 1
+      := by
   simp only [magZ, magY, Bool.false_eq_true, ↓reduceIte]
-  rw [show (16 : ℂ) * is2 * (sg (bf f * bf b) * (is2 * (if bf b = 0 then 1 else Complex.I))) =
-    16 * (is2 * is2) * (sg (bf f * bf b) * (if bf b = 0 then 1 else Complex.I)) by ring, is2_sq]
+  rw [show (16 : ℂ) * is2 * (F2.sign ℂ (F2.ofBool f * F2.ofBool b) * (is2 * (if F2.ofBool b =
+    0 then 1 else Complex.I))) =
+    16 * (is2 * is2) * (F2.sign ℂ (F2.ofBool f * F2.ofBool b) * (if F2.ofBool b =
+      0 then 1 else Complex.I)) by ring, is2_sq]
   cases b <;> cases f <;> simp <;> ring
 
 /-- A bit is `0` in `F2` exactly when it is `false`. -/
-theorem bf_eq_zero_iff (a : Bool) : bf a = 0 ↔ a = false := by
+theorem bf_eq_zero_iff (a : Bool) : F2.ofBool a = 0 ↔ a = false := by
   cases a <;> simp
 
 /-- **The code sum**: summed over the simplex code, the phases of the coset `b` vanish unless
 the syndrome of `e` is zero, and are then `Z^{1 + |e|} |Y⟩` up to a factor. -/
 theorem sum_prod_phc (e : Fin 7 → Bool) (b : Bool) :
     ∑ t : Fin 3 → Bool, ∏ i, phc (e i) (cw b t i) =
-      if syn 3 e then 0 else 16 * is2 * magZ false (!par e) (bf b) := by
+      if syn 3 e then 0 else 16 * is2 * magZ false (!par e) (F2.ofBool b) := by
   simp only [prod_phc, I_pow_card_cw, sum_bf_cw_and]
   rw [← Finset.mul_sum, sum_sg_lin, magZ_bf]
-  have hs : (∀ j : Fin 3, bf (par fun i => gen j i && e i) = 0) ↔ syn 3 e = false := by
+  have hs : (∀ j : Fin 3, F2.ofBool (par fun i => gen j i && e i) = 0) ↔ syn 3 e = false := by
     simp [syn, bf_eq_zero_iff]
   by_cases h : syn 3 e = true
-  · have h' : ¬ ∀ j : Fin 3, bf (par fun i => gen j i && e i) = 0 := by
+  · have h' : ¬ ∀ j : Fin 3, F2.ofBool (par fun i => gen j i && e i) = 0 := by
       rw [hs, h]; simp
     simp [h, h']
-  · have h' : ∀ j : Fin 3, bf (par fun i => gen j i && e i) = 0 := by
+  · have h' : ∀ j : Fin 3, F2.ofBool (par fun i => gen j i && e i) = 0 := by
       rw [hs]; simpa using h
     simp only [h', h]
     cases b <;> cases par e <;> simp <;> ring
@@ -831,8 +851,8 @@ theorem sum_prod_phc (e : Fin 7 → Bool) (b : Bool) :
 /-- **One gadget on its magic state**: the amplitude of the code bit `c` is the phase `phc`
 of the corrected outcome, up to a factor independent of `c`. -/
 theorem coef_magZ (μ y f c : Bool) :
-    is2 * hatW (dlt (bf c)) (bf μ) * magZ false f (bf y + bf c) =
-      is2 * magZ false f (bf y) * phc (xor (xor μ y) f) c := by
+    is2 * hatW (dlt (F2.ofBool c)) (F2.ofBool μ) * magZ false f (F2.ofBool y + F2.ofBool c) =
+      is2 * magZ false f (F2.ofBool y) * phc (xor (xor μ y) f) c := by
   cases c
   · simp [hatW, dlt, phc]
   · cases μ <;> cases y <;> cases f <;>
@@ -841,20 +861,21 @@ theorem coef_magZ (μ y f c : Bool) :
 /-- Every function of one bit is a combination of the two phases `phc e` and `phc (!e)`. -/
 theorem coef_split (g : Bool → ℂ) (e : Bool) :
     ∃ α β : ℂ, ∀ c, g c = α * phc e c + β * phc (!e) c := by
-  refine ⟨(g false - Complex.I * sg (bf e) * g true) / 2,
-    (g false + Complex.I * sg (bf e) * g true) / 2, fun c => ?_⟩
-  have hs : sg (bf e) * sg (bf e) = 1 := sg_mul_self _
+  refine ⟨(g false - Complex.I * F2.sign ℂ (F2.ofBool e) * g true) / 2,
+    (g false + Complex.I * F2.sign ℂ (F2.ofBool e) * g true) / 2, fun c => ?_⟩
+  have hs : F2.sign ℂ (F2.ofBool e) * F2.sign ℂ (F2.ofBool e) = 1 := F2.sign_mul_self (R := ℂ)  _
   cases c
   · simp [phc]; ring
-  · have hn : sg (bf (!e)) = -sg (bf e) := by cases e <;> simp
+  · have hn : F2.sign ℂ (F2.ofBool (!e)) = -F2.sign ℂ (F2.ofBool e) := by cases e <;> simp
     simp only [phc, ↓reduceIte, hn]
     linear_combination (Complex.I * Complex.I * g true) * hs + g true * Complex.I_mul_I
 
 /-- Flipping one bit flips the parity. -/
 theorem par_flip {n : ℕ} (μ : Fin n → Bool) (i : Fin n) :
     par (Function.update μ i (!μ i)) = !par μ := by
-  apply bf_injective
-  have h : ∀ k, bf (Function.update μ i (!μ i) k) = bf (μ k) + if k = i then 1 else 0 := by
+  apply F2.ofBool_injective
+  have h : ∀ k, F2.ofBool (Function.update μ i (!μ i) k) = F2.ofBool (μ k) + if k =
+    i then 1 else 0 := by
     intro k
     by_cases hk : k = i
     · subst hk
@@ -882,9 +903,10 @@ theorem syn_flip (e : Fin 7 → Bool) (i₀ : Fin 7) (h : syn 3 e = false) :
   exact ⟨j, by rw [h', par_flip, h j]; rfl⟩
 
 /-- Summing a function against the basis vectors evaluates it. -/
-theorem sum_dlt_bf_mul (s : F2) (g : F2 → ℂ) : ∑ b : Bool, dlt (bf b) s * g (bf b) = g s := by
+theorem sum_dlt_bf_mul (s : F2) (g : F2 → ℂ) : ∑ b : Bool,
+  dlt (F2.ofBool b) s * g (F2.ofBool b) = g s := by
   rw [Fintype.sum_bool]
-  rcases DistillCircuit.F2_cases s with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
     simp [dlt, show (0 : F2) ≠ 1 by decide]
 
 /-- **The frame of one round**: if all inputs but `i₀` are `Z^{f i} |Y⟩`, the amplitudes of the
@@ -892,13 +914,13 @@ two cosets are those of `Z^F |Y⟩`, `F` the frame bit of the record. -/
 theorem sum_coefY_frame (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (f : Fin 7 → Bool) (i₀ : Fin 7)
     (hw : ∀ i, i ≠ i₀ → w i = magZ false (f i)) :
     ∃ c : ℂ, ∀ b, ∑ t : Fin 3 → Bool, ∏ i, coefY m w i (cw b t i) =
-      c * magZ false (yFrame f (qrec yBas 0 yProg m)) (bf b) := by
+      c * magZ false (yFrame f (qrec yBas 0 yProg m)) (F2.ofBool b) := by
   set e : Fin 7 → Bool := fun i => xor (xor (m (.mC i)) (m (.mY i))) (f i) with he
   have hF : yFrame f (qrec yBas 0 yProg m) = !(xor (par e) (syn 3 e)) := by
     simp only [yFrame, qrec_mC, qrec_mY, he]
   obtain ⟨α, β, hαβ⟩ := coef_split (coefY m w i₀) (e i₀)
   set e' := Function.update e i₀ (!e i₀) with he'
-  set P := ∏ i ∈ {i₀}ᶜ, is2 * magZ false (f i) (bf (m (.mY i)))
+  set P := ∏ i ∈ {i₀}ᶜ, is2 * magZ false (f i) (F2.ofBool (m (.mY i)))
   have hprod : ∀ c : Fin 7 → Bool, ∏ i, coefY m w i (c i) =
       P * (α * ∏ i, phc (e i) (c i) + β * ∏ i, phc (e' i) (c i)) := by
     intro c
@@ -944,7 +966,7 @@ theorem yblock_spec (w : Fin 7 → F2 → ℂ) (f : Fin 7 → Bool) (m : YLoc �
   obtain ⟨c, hc⟩ := YRound.sum_coefY_frame m w f i₀ hw
   refine ⟨κ * c, funext fun s => ?_⟩
   simp only [YRound.yNu, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, hc]
-  rw [Finset.sum_congr rfl fun b _ => (mul_left_comm (dlt (bf b) s) c _), ← Finset.mul_sum,
+  rw [Finset.sum_congr rfl fun b _ => (mul_left_comm (dlt (F2.ofBool b) s) c _), ← Finset.mul_sum,
     YRound.sum_dlt_bf_mul]
   ring
 

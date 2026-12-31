@@ -252,15 +252,9 @@ theorem sum_stars_eq_zero_of_mem_sector (hL : 2 ≤ L) {s : Site L ⊕ Site L �
   rw [sum_rows_xChecks, GenPauli.ofX_zero, map_one, one_mulVec] at h
   exact eq_zero_of_sign_smul h0 h
 
-private theorem natCast_hammingNorm {α : Type*} [Fintype α] (x : α → F2) :
-    ((hammingNorm x : ℕ) : F2) = ∑ i, x i := by
-  rw [hammingNorm, Finset.card_filter, Nat.cast_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (x i) with h | h <;> simp [h]
-
 private theorem even_hammingNorm {α : Type*} [Fintype α] (x : α → F2) (h : ∑ i, x i = 0) :
     Even (hammingNorm x) := by
-  rw [← ZMod.natCast_eq_zero_iff_even, natCast_hammingNorm, h]
+  rw [← ZMod.natCast_eq_zero_iff_even, F2.natCast_hammingNorm, h]
 
 private theorem hammingNorm_sum_type (s : Site L ⊕ Site L → F2) :
     hammingNorm s = hammingNorm (fun v => s (.inl v)) + hammingNorm (fun f => s (.inr f)) := by
@@ -501,6 +495,16 @@ the random sign `J_q = (-1)^{e_q}`. -/
 noncomputable def rbimPartition (β : ℝ) (e : Edge L → F2) : ℝ :=
   ∑ σ : Site L → F2,
     Real.exp (β * ∑ q, (-1 : ℝ) ^ (e q + σ (edgeFaces q).1 + σ (edgeFaces q).2).val)
+
+/-- The partition function of the random-bond Ising model is positive. -/
+theorem rbimPartition_pos (β : ℝ) (e : Edge L → F2) : 0 < rbimPartition β e :=
+  sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
+
+/-- The constant relating class probabilities and partition functions is positive. -/
+theorem rbim_const_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
+    0 < Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) / 2 := by
+  have : 0 < p * (1 - p) := mul_pos hp0 (by linarith)
+  positivity
 
 theorem exp_neg_two_mul_nishimoriBeta {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     Real.exp (-2 * nishimoriBeta p) = p / (1 - p) := by

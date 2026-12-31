@@ -149,8 +149,6 @@ def decodeOut (decB : ∀ T, Decoder (spacetime Pb T)) (act : ℕ → β → Pro
     (detOf (measured Pb.H τb (finalWin Pp τp Pb τb act e x.1))
       (Pb.H *ᵥ fun q => y (x.1, q)))) x.2
 
-private theorem f2_cases : ∀ a : F2, a = 0 ∨ a = 1 := by decide
-
 omit [Fintype Cb] [DecidableEq Cb] in
 /-- A state of the code space has amplitude only on strings with trivial `Z` syndromes. -/
 theorem mulVec_eq_zero_of_mem_codeSpace {C : CSSCode Q} {H : Matrix Cb Q F2}
@@ -172,7 +170,7 @@ theorem mulVec_eq_zero_of_mem_codeSpace {C : CSSCode Q} {H : Matrix Cb Q F2}
   simp only [GenPauli.ofSymp_x, GenPauli.ofSymp_z, GenPauli.ofSymp_phase, Symp.x_mk, Symp.z_mk,
     add_zero, h2, AddChar.map_zero_eq_one, one_mul] at h1
   have h3 : sgn ((H *ᵥ fun q => y (b, q)) j) = 1 := mul_right_cancel₀ hy (h1.trans (one_mul _).symm)
-  rcases f2_cases ((H *ᵥ fun q => y (b, q)) j) with h0 | h0
+  rcases F2.eq_zero_or_eq_one ((H *ᵥ fun q => y (b, q)) j) with h0 | h0
   · exact h0
   · rw [h0, sgn_one] at h3
     norm_num at h3
@@ -219,7 +217,7 @@ theorem decodeOut_eq {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
 
 omit [DecidableEq β] [DecidableEq Q] in
 theorem norm_sgn (a : F2) : ‖sgn a‖ = 1 := by
-  rcases f2_cases a with h | h <;> simp [h, sgn_one]
+  rcases F2.eq_zero_or_eq_one a with h | h <;> simp [h, sgn_one]
 
 /-- **The corrected outcomes have the ideal distribution**: for a logical function `g` of the
 outcomes (constant on the cosets of the `X` stabilizers), the final measurement of the state

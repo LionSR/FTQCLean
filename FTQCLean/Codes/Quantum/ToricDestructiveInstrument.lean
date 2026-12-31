@@ -68,11 +68,11 @@ noncomputable def terminalBra (s : Sector) (v : Edge L → F2) : Matrix Unit (Ed
   rw [piKronecker_apply, Fintype.prod_sum_type]
   change (∏ _ : Anc L, (1 : ℂ)) * _ = _
   simp only [prod_const_one, one_mul]
-  exact prod_delta x v
+  exact (Fintype.prod_boole (p := fun i => x i = v i)).trans (if_congr funext_iff.symm rfl rfl)
 
 theorem terminalBra_x_apply (v x : Edge L → F2) (i : Unit) :
     terminalBra .z v i x = (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card (Edge L)) *
-      bitSign (v ⬝ᵥ x) := by
+      F2.sign ℂ (v ⬝ᵥ x) := by
   unfold terminalBra
   rw [Matrix.submatrix_apply]
   erw [Layer.kraus_ofOnsite (Γ := geometry L) (G := KrausGate) KrausGate.ev
@@ -82,12 +82,12 @@ theorem terminalBra_x_apply (v x : Edge L → F2) (i : Unit) :
   simp [Qubit.hadamard, prod_mul_distrib, prod_character]
 
 noncomputable def terminalPhase (s : Sector) (v : Edge L → F2) (E : Pauli (Edge L)) : ℂ :=
-  Complex.I ^ E.phase.val * bitSign (match s with
+  Complex.I ^ E.phase.val * F2.sign ℂ (match s with
     | .x => E.z ⬝ᵥ (v + E.x)
     | .z => v ⬝ᵥ E.x)
 
 private theorem norm_terminalPhase (s : Sector) (v : Edge L → F2) (E : Pauli (Edge L)) :
-    ‖terminalPhase s v E‖ = 1 := by simp [terminalPhase, bitSign]
+    ‖terminalPhase s v E‖ = 1 := by simp [terminalPhase, F2.sign]
 
 /-- Pauli covariance of the physical bra in both measurement bases. -/
 theorem terminalBra_pauli (s : Sector) (v : Edge L → F2) (E : Pauli (Edge L)) :

@@ -24,8 +24,6 @@ open Finset Filter Topology
 
 namespace SweepRule.SmallSteps
 
-open Dim (faultWeight_eq_prod_ite)
-
 /-! ### Powers of a small step -/
 
 theorem tendsto_pow_exp {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
@@ -146,7 +144,7 @@ theorem hasDerivAt_stepOp {step : Finset J → S → S} (h : step ∅ = id) (r :
       · exact h3
       · simpa using h3.const_sub 1
     have h4 := HasDerivAt.fun_finsetProd h2
-    simp only [faultWeight_eq_prod_ite]
+    simp only [faultWeight_eq_prod]
     refine h4.congr_deriv (sum_congr rfl fun j _ => ?_)
     rw [smul_eq_mul]
     congr 1
@@ -234,7 +232,7 @@ theorem sum_path (step : Finset J → S → S) (R : ℕ → J → ℝ) (x : S) (
             simp [e, slice, ht, Nat.lt_succ_of_lt ht]
         rw [run, h1]
         congr 1
-        simp only [faultWeight_eq_prod_ite, Fintype.prod_prod_type]
+        simp only [faultWeight_eq_prod, Fintype.prod_prod_type]
         rw [Fin.prod_univ_castSucc]
         simp [e, slice, Fin.last]
     rw [hsum, Fintype.sum_prod_type_right]

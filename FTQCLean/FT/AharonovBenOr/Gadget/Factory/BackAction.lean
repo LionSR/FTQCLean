@@ -273,8 +273,8 @@ variable {I : Type} [Fintype I] [DecidableEq I]
 
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-private theorem simultaneousProbeSlice_opposite (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1) (u a : Word I p) :
+private theorem simultaneousProbeSlice_opposite (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1) (u a : DitWord I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
     simultaneousProbeSlice p C (polynomialFourierWeights p α ha h₀)
@@ -286,12 +286,12 @@ private theorem simultaneousProbeSlice_opposite (α : Word I p) (ha : Function.I
   let c := polynomialFourierWeights p α ha h₀
   have hU : (weightedFourierCircuit p c).op *ᵥ syndromeTarget C = syndromeTarget D := by
     simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
-  have haccept := PrivateRejectionFlags.reject_of_near p (C : Set (Word I p))
-    (0 : Word I p) 0 C.zero_mem (by simp)
+  have haccept := PrivateRejectionFlags.reject_of_near p (C : Set (DitWord I p))
+    (0 : DitWord I p) 0 C.zero_mem (by simp)
   change (∑ z, shifted p C u z * shifted p C (-u) (0 - z) *
     firstAfterProbes p C 0 z a * probeColumn p c z 0) = _
   have hsum :
-      (∑ z, shifted p C u z * shifted p C (-u) ((0 : Word I p) - z) *
+      (∑ z, shifted p C u z * shifted p C (-u) ((0 : DitWord I p) - z) *
         firstAfterProbes p C 0 z a * probeColumn p c z 0) =
       (shifted p C (-u) a * syndromeTarget C 0) *
         (((weightedFourierCircuit p c).op *ᵥ shifted p C u) 0) := by
@@ -300,8 +300,8 @@ private theorem simultaneousProbeSlice_opposite (α : Word I p) (ha : Function.I
     intro z _
     by_cases hz : z - u ∈ C
     · have hneg : -(z - u) ∈ C := C.neg_mem hz
-      have hγ : shifted p C (-u) ((0 : Word I p) - z) = syndromeTarget C 0 := by
-        rw [shifted, show (0 : Word I p) - z - (-u) = -(z - u) by abel,
+      have hγ : shifted p C (-u) ((0 : DitWord I p) - z) = syndromeTarget C 0 := by
+        rw [shifted, show (0 : DitWord I p) - z - (-u) = -(z - u) by abel,
           syndromeTarget, ite_eq_left hneg, show syndromeTarget C 0 = syndromeAmplitude C from
             ite_eq_left C.zero_mem]
       have hshift : shifted p C (-z) a = shifted p C (-u) a := by
@@ -327,27 +327,28 @@ private theorem simultaneousProbeSlice_opposite (α : Word I p) (ha : Function.I
 /-- The all-zero raw probes and fourth word give a nonzero amplitude
 with retained first word equal to the negative third displacement.
 The point is on the actual recorded image of both predicates. -/
-theorem oppositeShifts_accepted_word (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1) (u : Word I p) :
+theorem oppositeShifts_accepted_word (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1) (u : DitWord I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ o : TailOutput Unit I p, o.1.1.1.1.2 = -u ∧
       factoryWithProbes p Unit α ha h₀ e (shifted p C u) (shifted p C (-u)) 0 o () ≠ 0 := by
   dsimp only
   let C := zeroLabelCode α h₀ d
   let D := reedSolomon α (2 * d + 1)
-  let bank := fun _ : I => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) 0
+  let bank := fun _ : I => PrivateRejectionFlags.finishedLane p (C : Set (DitWord I p)) 0
   let x : TailInput Unit I p := ((((((), 0), bank), -u), 0), PairedReplacement.packProbe p 0 0)
-  let J := coherentImage (R := Unit) p (C : Set (Word I p)) (D : Set (Word I p))
-  have hf : PairedReplacement.reject p (C : Set (Word I p)) (D : Set (Word I p))
+  let J := coherentImage (R := Unit) p (C : Set (DitWord I p)) (D : Set (DitWord I p))
+  have hf : PairedReplacement.reject p (C : Set (DitWord I p)) (D : Set (DitWord I p))
       (PairedReplacement.packProbe p 0 0) = 0 := by
-    apply (PairedReplacement.reject_pack p (C : Set (Word I p)) (D : Set (Word I p)) 0 0).mpr
-    refine ⟨PairedProbe.zip (0 : Word I p) 0, ?_, by simp⟩
+    apply (PairedReplacement.reject_pack p (C : Set (DitWord I p)) (D : Set (DitWord I p)) 0 0).mpr
+    refine ⟨PairedProbe.zip (0 : DitWord I p) 0, ?_, by simp⟩
     exact ⟨C.zero_mem, D.zero_mem⟩
   have hflags : (fun _ : I => PairedReplacement.reject p C D x.2) = 0 := by
     funext i
     exact hf
   let : Nonempty I := Fintype.card_pos_iff.mp (by omega)
-  have hkeep := FifthAcceptance.replaced_accept p (C : Set (Word I p)) (D : Set (Word I p)) x hflags
+  have hkeep := FifthAcceptance.replaced_accept p (C : Set (DitWord I p)) (D : Set (DitWord I p)) x
+      hflags
   have hfirst := congrArg
     (fun a : PairedReplacement.Output (TailReference Unit I p) I p => a.1.1.1.2) hkeep
   refine ⟨J x, hfirst, ?_⟩
@@ -363,7 +364,7 @@ theorem oppositeShifts_accepted_word (α : Word I p) (ha : Function.Injective α
   change (1 : ℂ) * syndromeTarget C.toAddSubgroup 0 *
     simultaneousProbeSlice p C.toAddSubgroup (polynomialFourierWeights p α ha h₀)
       (shifted p C.toAddSubgroup u) (shifted p C.toAddSubgroup (-u)) 0 0 (-u) *
-    recordedFourth p (C : Set (Word I p)) (fun _ => 1) 0 bank *
+    recordedFourth p (C : Set (DitWord I p)) (fun _ => 1) 0 bank *
     syndromeTarget C.toAddSubgroup 0 ≠ 0
   rw [simultaneousProbeSlice_opposite p α ha h₀ hm, shifted, sub_self,
     recordedFourth, ite_eq_left rfl]
@@ -373,8 +374,8 @@ theorem oppositeShifts_accepted_word (α : Word I p) (ha : Function.Injective α
       target_zero_ne D.toAddSubgroup⟩⟩, target_zero_ne C.toAddSubgroup⟩
 
 omit [DecidableEq I] in
-theorem zeroLabel_nonzero_weight (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {z : Word I p} (hz : z ∈ zeroLabelCode α h₀ d) (hn : z ≠ 0) :
+theorem zeroLabel_nonzero_weight (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {z : DitWord I p} (hz : z ∈ zeroLabelCode α h₀ d) (hn : z ≠ 0) :
     Fintype.card I < hammingNorm z + d := by
   obtain ⟨v, hv, rfl⟩ := hz
   have hvn : v ≠ 0 := fun h => hn (by rw [h, map_zero])
@@ -390,11 +391,11 @@ theorem zeroLabel_nonzero_weight (α : Word I p) (ha : Function.Injective α)
 /-- Opposite supported displacements at the same native cut in
 both preparations. The actual suffix transports the two displacements
 with opposite signs before the physical factory runs. -/
-theorem oppositeFill_accepted_word (α : Word I p) (ha : Function.Injective α)
+theorem oppositeFill_accepted_word (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (before after : List (FeedbackGate I p)) (g : FeedbackGate I p)
     (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ g :: after)
-    (u : Word I p) (hport : ∀ i ∉ g.ports, u i = 0) :
+    (u : DitWord I p) (hport : ∀ i ∉ g.ports, u i = 0) :
     let loc : NativePreparationLocation p α ha h₀ e := .fill before after g cut
     ∃ (K₃ K₄ : Matrix (loc.Local p) (loc.Local p) ℂ) (o : TailOutput Unit I p),
       o.1.1.1.1.2 = -FeedbackGate.schedulePerm after u ∧
@@ -417,9 +418,9 @@ theorem oppositeFill_accepted_word (α : Word I p) (ha : Function.Injective α)
 omit [DecidableEq I] in
 /-- A shift of weight at most half the zero-label distance has that
 exact distance from the code. -/
-theorem oppositeWord_exact_distance (α : Word I p) (ha : Function.Injective α)
+theorem oppositeWord_exact_distance (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (u : Word I p) (hsmall : 2 * hammingNorm u ≤ 2 * d + 2) :
+    (u : DitWord I p) (hsmall : 2 * hammingNorm u ≤ 2 * d + 2) :
     (∀ c ∈ zeroLabelCode α h₀ d, hammingNorm u ≤ hammingDist (-u) c) ∧
     (∃ c ∈ zeroLabelCode α h₀ d, hammingDist (-u) c = hammingNorm u) := by
   classical
@@ -485,7 +486,7 @@ private theorem cut_filter_tail_length {A : Type} (P : A → Bool) (l : List A)
       · simp [List.filter_append, ha, hn]
 
 omit [DecidableEq I] in
-private theorem coeff_nonzero_outside (α : Word I p) (ha : Function.Injective α)
+private theorem coeff_nonzero_outside (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : Fin d) (t : Outside e) :
     coeff (encode α ha h₀ e) j t.val ≠ 0 := by
   classical
@@ -527,10 +528,10 @@ private theorem coeff_nonzero_outside (α : Word I p) (ha : Function.Injective �
 one seed. The only remaining coefficient block from that seed
 writes to another target, regardless of the order of the other
 seeds' coefficient blocks. -/
-theorem nativeFill_three_word (α : Word I p) (ha : Function.Injective α)
+theorem nativeFill_three_word (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : Fin d)
     (hm : Fintype.card I = 3 * d + 1) :
-    ∃ (before after : List (FeedbackGate I p)) (g : FeedbackGate I p) (u : Word I p),
+    ∃ (before after : List (FeedbackGate I p)) (g : FeedbackGate I p) (u : DitWord I p),
       ZeroLabelEncoder.schedule e (encode α ha h₀ e) = before ++ g :: after ∧
       (∀ i ∉ g.ports, u i = 0) ∧ hammingNorm (FeedbackGate.schedulePerm after u) = 3 := by
   classical
@@ -574,7 +575,7 @@ theorem nativeFill_three_word (α : Word I p) (ha : Function.Injective α)
   let g : FeedbackGate I p := .sum (e a.1) a.2.val (fun h => a.2.property ⟨a.1, h⟩)
   let before := fillSchedule e L pre ++ List.replicate ((coeff L a.1 a.2.val).val - 1) g
   let after := fillSchedule e L rest
-  let u : Word I p := Pi.single (e j) 1 + Pi.single a.2.val 1
+  let u : DitWord I p := Pi.single (e j) 1 + Pi.single a.2.val 1
   have hcut : ZeroLabelEncoder.schedule e L = before ++ g :: after := by
     have hk : (coeff L a.1 a.2.val).val ≠ 0 := by
       intro h
@@ -612,7 +613,7 @@ theorem nativeFill_three_word (α : Word I p) (ha : Function.Injective α)
     simp [f, hsource, hbj, Pi.single_apply]
   refine ⟨before, after, g, u, hcut, hport, ?_⟩
   rw [hs]
-  let v : Word I p := u + Pi.single b.2.val (coeff L b.1 b.2.val)
+  let v : DitWord I p := u + Pi.single b.2.val (coeff L b.1 b.2.val)
   have hsa : e j ≠ a.2.val := fun h => a.2.property ⟨j, h⟩
   have hsb : e j ≠ b.2.val := fun h => b.2.property ⟨j, h⟩
   have hv : Finset.univ.filter (fun i => v i ≠ 0) = {e j, a.2.val, b.2.val} := by
@@ -632,7 +633,7 @@ theorem nativeFill_three_word (α : Word I p) (ha : Function.Injective α)
 can pass both predicates and leave the retained block at distance
 three. This rules out a uniform radius-two budget, even with all
 later operations fault free. -/
-theorem simultaneousPreparation_distance_three (α : Word I p) (ha : Function.Injective α)
+theorem simultaneousPreparation_distance_three (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 2 ≤ d)
     (hm : Fintype.card I = 3 * d + 1) :
     ∃ (loc : NativePreparationLocation p α ha h₀ e)

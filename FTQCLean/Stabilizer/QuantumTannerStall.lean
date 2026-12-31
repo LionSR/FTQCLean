@@ -37,6 +37,8 @@ open Finset LinearCode
 
 namespace QuantumTanner
 
+open SingleShot (ov)
+
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 
@@ -162,21 +164,6 @@ theorem ov_rowPart_le (r c : ι₁ × ι₂ → F2) (a : ι₁) : ov (rowPart r 
     exact hp.2 (by simpa [col] using congrFun h0 p.1)
   · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp hp'
     exact Prod.ext ((rowPart_ne hp.1).1.trans (rowPart_ne hp'.1).1.symm) h
-
-theorem ov_add_le_right (x y z : ι → F2) : ov x (y + z) ≤ ov x y + ov x z := by
-  classical
-  unfold ov
-  refine (Finset.card_le_card fun p hp => ?_).trans (Finset.card_union_le _ _)
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
-    Pi.add_apply] at hp ⊢
-  by_contra h
-  push Not at h
-  have hy := h.1 hp.1
-  have hz := h.2 hp.1
-  exact hp.2 (by rw [hy, hz, add_zero])
-
-theorem ov_le_right (x y : ι → F2) : ov x y ≤ hammingNorm y := by
-  rw [ov_comm]; exact ov_le_left y x
 
 omit [DecidableEq ι₁] in
 /-- A column meets `n` only inside the column `b` of `n`. -/
@@ -375,8 +362,8 @@ theorem stall_ov (hs : Stalled CA CB (W + N) ε) {τ : Bool × Bool} {v : G} {x 
       abel
   rw [hc] at h1
   have h2 := ov_add_self x (r + (D.oth τ v + vw τ v N))
-  have h3 := ov_add_le_right x r (D.oth τ v + vw τ v N)
-  have h4 := ov_add_le_right x (D.oth τ v) (vw τ v N)
+  have h3 := SingleShot.ov_add_le x r (D.oth τ v + vw τ v N)
+  have h4 := SingleShot.ov_add_le x (D.oth τ v) (vw τ v N)
   have h2' : (hammingNorm x : ℝ) ≤ ov (x + (r + (D.oth τ v + vw τ v N))) x + (ov x r +
       ov x (D.oth τ v) + ov x (vw τ v N)) := by
     exact_mod_cast (show hammingNorm x ≤ _ by omega)
@@ -394,9 +381,10 @@ theorem lnorm_lt_of_light (hD : D.IsLocMin) (hs : Stalled CA CB (W + N) ε) (hε
   have hh' : (ov (D.own σ h) (D.oth σ h) : ℝ) < w := by simpa [heavy] using hh
   have hn' : (hammingNorm (vw σ h N) : ℝ) ≤ w' := by simpa [noisyV] using hn
   have hov : (ov (D.own σ h) (vw σ h N) : ℝ) ≤ hammingNorm (vw σ h N) := by
-    exact_mod_cast ov_le_right _ _
+    exact_mod_cast SingleShot.ov_le_hammingNorm_right _ _
   have h1 := D.stall_ov (r := 0) hs (D.own_mem σ h) h0 fun p _ => by rw [add_zero]
-  have hr : ov (D.own σ h) 0 = 0 := Nat.le_zero.1 ((ov_le_right _ _).trans_eq hammingNorm_zero)
+  have hr : ov (D.own σ h) 0 = 0 := Nat.le_zero.1 ((SingleShot.ov_le_hammingNorm_right _ _).trans_eq
+      hammingNorm_zero)
   rw [hr, Nat.cast_zero, zero_add] at h1
   have h2 := D.mul_lnorm_le hD hρ.le hpe hA hB σ h
   have h3 : ε * hammingNorm (D.own σ h) < ε * (ρ * Δ * (α * Δ)) := by linarith
@@ -407,8 +395,8 @@ theorem lnorm_lt_of_light (hD : D.IsLocMin) (hs : Stalled CA CB (W + N) ε) (hε
 theorem ov_le_ind (σ : Bool × Bool) (h : G) :
     ov (D.own σ h) (D.oth σ h) ≤
       hammingNorm (vw σ h (ind (A := A) (B := B) (diag σ) (D.act (diag σ)))) := by
-  rw [ov_comm]
-  refine (ov_le_left _ _).trans (hammingNorm_le_of_imp fun p hp => ?_)
+  rw [SingleShot.ov_comm]
+  refine (SingleShot.ov_le_hammingNorm_left _ _).trans (hammingNorm_le_of_imp fun p hp => ?_)
   rw [D.oth_eq_own_diag] at hp
   have hm : lab A B (diag σ) (chart σ h p) ∈ D.act (diag σ) :=
     Finset.mem_filter.2 ⟨Finset.mem_univ _, fun h0 => hp (by simp [h0])⟩

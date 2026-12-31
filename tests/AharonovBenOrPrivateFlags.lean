@@ -21,7 +21,7 @@ open PrivateRejectionFlags
 local instance : Fact (Nat.Prime 3) := ⟨by decide⟩
 
 private abbrev J := Fin 2
-private abbrev W := PrivateRejectionFlags.Word J 3
+private abbrev W := DitWord J 3
 
 private def C : Set W := {0}
 private def nearWord : W := ![1, 0]

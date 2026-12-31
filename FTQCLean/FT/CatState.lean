@@ -55,12 +55,6 @@ theorem toMatrix_X_mulVec_apply (j : ι) (v : (ι → F2) → ℂ) (t : ι → F
   rw [toMatrix_mulVec_apply]
   simp
 
-/-- `Z` at qubit `j` acts on a vector by the sign of the bit `j`. -/
-theorem toMatrix_Z_mulVec_apply (j : ι) (v : (ι → F2) → ℂ) (t : ι → F2) :
-    (toMatrix (Z j) *ᵥ v) t = (-1) ^ (t j).val * v t := by
-  rw [toMatrix_mulVec_apply]
-  simp [single_dotProduct]
-
 /-- `Y = i X Z` on vectors. -/
 theorem toMatrix_Y_mulVec (j : ι) (v : (ι → F2) → ℂ) :
     toMatrix (Y j) *ᵥ v = Complex.I • (toMatrix (X j) *ᵥ (toMatrix (Z j) *ᵥ v)) := by
@@ -83,16 +77,6 @@ noncomputable def catState (s : F2) : (ι → F2) → ℂ := fun t =>
 
 variable {ι}
 
-private theorem neg_one_pow_val_add_one (s : F2) :
-    (-1 : ℂ) ^ (s + 1).val = -(-1) ^ s.val := by
-  rcases F2.eq_zero_or_eq_one s with rfl | rfl
-  · simp [show (0 + 1 : F2) = 1 from rfl, show (1 : F2).val = 1 from rfl]
-  · simp [show (1 + 1 : F2) = 0 from rfl, show (1 : F2).val = 1 from rfl]
-
-private theorem neg_one_pow_val_mul_self (s : F2) :
-    (-1 : ℂ) ^ s.val * (-1) ^ s.val = 1 := by
-  rw [← mul_pow]; norm_num
-
 omit [DecidableEq ι] in
 /-- The value of the cat state at `0⋯0`. -/
 theorem catState_apply_zero [Nonempty ι] (s : F2) :
@@ -111,9 +95,6 @@ theorem catState_apply_of_ne {s : F2} {t : ι → F2} (h0 : t ≠ 0) (h1 : t ≠
     catState ι s t = 0 := by
   simp [catState, h0, h1]
 
-private theorem sqrt_two_ne_zero : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by
-  exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
-
 /-- The cat state is normalized (Trivedi, NAT3045 (2026), Part 3, §2.2). -/
 theorem star_catState_dotProduct [Nonempty ι] (s : F2) :
     star (catState ι s) ⬝ᵥ catState ι s = 1 := by
@@ -124,7 +105,7 @@ theorem star_catState_dotProduct [Nonempty ι] (s : F2) :
     rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
   have hs : star ((-1 : ℂ) ^ s.val) = (-1) ^ s.val := by simp
   rw [Pi.star_apply, Pi.star_apply, catState_apply_zero, catState_apply_one, star_mul', hc, hs]
-  have h := neg_one_pow_val_mul_self s
+  have h := F2.neg_one_pow_val_mul_self (R := ℂ) s
   have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ :=
     Complex.invSqrtTwo_mul_self
   calc ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ +
@@ -154,7 +135,7 @@ theorem toMatrix_ofX_one_mulVec_catState [Nonempty ι] (s : F2) :
   · rw [ht0, zero_add, catState_apply_one, catState_apply_zero]; ring
   · by_cases ht1 : t = 1
     · rw [ht1, F2.vec_add_self, catState_apply_one, catState_apply_zero]
-      linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * neg_one_pow_val_mul_self s
+      linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * F2.neg_one_pow_val_mul_self (R := ℂ) s
     · rw [catState_apply_of_ne ht0 ht1, catState_apply_of_ne
         (fun h => ht1 ((vec_add_one_eq_zero_iff t).1 h))
         (fun h => ht0 ((vec_add_one_eq_one_iff t).1 h)), mul_zero]
@@ -169,7 +150,7 @@ theorem toMatrix_Z_mulVec_catState (j : ι) (s : F2) :
   by_cases ht0 : t = 0
   · rw [ht0, catState_apply_zero, catState_apply_zero]; simp
   · by_cases ht1 : t = 1
-    · rw [ht1, catState_apply_one, catState_apply_one, neg_one_pow_val_add_one]
+    · rw [ht1, catState_apply_one, catState_apply_one, F2.neg_one_pow_val_add_one]
       simp [show (1 : F2).val = 1 from rfl]
     · rw [catState_apply_of_ne ht0 ht1, catState_apply_of_ne ht0 ht1, mul_zero]
 
@@ -227,10 +208,10 @@ theorem eq_smul_catState_of_forall [Nonempty ι] {v : (ι → F2) → ℂ}
   refine ⟨((Real.sqrt 2 : ℝ) : ℂ) * v 0, funext fun t => ?_⟩
   rw [Pi.smul_apply, smul_eq_mul]
   by_cases ht0 : t = 0
-  · rw [ht0, catState_apply_zero]; field_simp [sqrt_two_ne_zero]
+  · rw [ht0, catState_apply_zero]; field_simp [Complex.ofReal_sqrt_two_ne_zero]
   · by_cases ht1 : t = 1
     · rw [ht1, catState_apply_one, h10, show (0 : F2).val = 0 from rfl, pow_zero, mul_one]
-      field_simp [sqrt_two_ne_zero]
+      field_simp [Complex.ofReal_sqrt_two_ne_zero]
     · rw [catState_apply_of_ne ht0 ht1, hsupp t ht0 ht1, mul_zero]
 
 end FT

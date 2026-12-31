@@ -24,7 +24,7 @@ the operator of the existing split decoder up to that scalar.
 -/
 
 open Finset Matrix SurfaceComputation ZFrame
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Noise (DataBits bridgeRead)
 open LatticeSurgery.Seam.Persistent (shift)
 
@@ -39,7 +39,7 @@ theorem measured_factor (fs : List (Mark m)) :
       measured fs s = c • (Time.observe (s + (curSum fs + surfaceMergeHZ m *ᵥ dataSum fs)) *
         (zph (phaseMask fs) * shift (dataSum fs))) := by
   obtain ⟨c, hc, h⟩ := measured_entry fs
-  refine ⟨c * bitSign (phaseMask fs ⬝ᵥ dataSum fs), by simp [bitSign, hc], fun s => ?_⟩
+  refine ⟨c * F2.sign ℂ (phaseMask fs ⬝ᵥ dataSum fs), by simp [F2.sign, hc], fun s => ?_⟩
   have eq : measured fs s =
       c • (Time.observe (s + (curSum fs + surfaceMergeHZ m *ᵥ dataSum fs)) *
         (shift (dataSum fs) * zph (phaseMask fs))) := by

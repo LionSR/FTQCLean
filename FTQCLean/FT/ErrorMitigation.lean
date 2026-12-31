@@ -447,25 +447,16 @@ theorem pauliMap_eq_sum_single (q : V → ℂ) (ρ : Matrix n n ℂ) :
     pauliMap F q ρ = ∑ v, q v • (KrausFamily.single (F.op v)).map ρ := by
   simp only [pauliMap_apply, KrausFamily.map_single, F.conjTranspose_op]
 
-/-- The sign of conjugating the identity element of the basis is `1`. -/
-private theorem sign_eq_one [Nonempty n] {v₀ : V} (h₀ : F.op v₀ = 1) (u : V) :
-    F.sign u v₀ = 1 := by
-  have h := F.op_mul_op_mul_op u v₀
-  rw [h₀, Matrix.mul_one, F.op_mul_self] at h
-  obtain ⟨i⟩ := ‹Nonempty n›
-  have := congr_fun (congr_fun h i) i
-  simpa using this.symm
-
 /-- **The cost of inverting a Pauli channel is at least `1`**: the inverse coefficients of a
 Pauli channel with a probability distribution sum to `1`, so `∑_v |q_v| ≥ 1`, with equality
 only for a quasi-probability that is a true probability. -/
 theorem sum_invCoeff [Nonempty n] {v₀ : V} (h₀ : F.op v₀ = 1) {p : V → ℝ}
     (hsum : ∑ v, p v = 1) : ∑ v, invCoeff F (F.eigenvalue p) v = 1 := by
   have h1 : F.eigenvalue p v₀ = 1 := by
-    simp only [HermitianErrorBasis.eigenvalue, sign_eq_one F h₀, mul_one]
+    simp only [HermitianErrorBasis.eigenvalue, F.sign_eq_one_of_op_eq_one h₀, mul_one]
     exact_mod_cast hsum
   have h2 := pauliEigen_invCoeff F (F.eigenvalue p) v₀
-  simp only [pauliEigen, sign_eq_one F h₀, mul_one, h1, inv_one] at h2
+  simp only [pauliEigen, F.sign_eq_one_of_op_eq_one h₀, mul_one, h1, inv_one] at h2
   exact h2
 
 theorem one_le_gamma_invCoeff [Nonempty n] {v₀ : V} (h₀ : F.op v₀ = 1) {p : V → ℝ}

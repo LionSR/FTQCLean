@@ -117,10 +117,6 @@ theorem exists_patchSite (hL : 1 ≤ L) {x y : ℕ} (h : patchD L x y = true)
     simp only [patchSite, Prod.mk.injEq]
     omega
 
-/-- The data patch lies in the merged region of the rotation. -/
-theorem merged4_of_patchD {x y : ℕ} (h : patchD L x y = true) : merged4 L x y = true := by
-  region_omega
-
 /-- The rotated patch lies in the merged region of the rotation. -/
 theorem merged4_of_patchDRot {x y : ℕ} (h : patchDRot L x y = true) : merged4 L x y = true := by
   region_omega
@@ -130,7 +126,7 @@ rotation. -/
 theorem patchSite_mem_gq (hL : 1 ≤ L) (q : SurfaceQubit (L - 1)) :
     patchSite L q ∈ gq L ∧ rotSite L q ∈ gq L := by
   obtain ⟨⟨h1, h2⟩, h3, h4⟩ := patchSite_mem hL q
-  exact ⟨mem_gq_of_merged4 L (merged4_of_patchD h1) h2,
+  exact ⟨mem_gq_of_merged4 L (PatchRotation.merged4_of_patchD _ h1) h2,
     mem_gq_of_merged4 L (merged4_of_patchDRot h3) h4⟩
 
 /-- The `X`-check sites of the data patch are the sites `xSite L c`. -/
@@ -192,7 +188,7 @@ theorem exists_rotSite (hL : 1 ≤ L) {x y : ℕ} (h : patchDRot L x y = true)
 /-- A padded vector is the vector of a region `P` of qubit sites of the data patch, once its
 value at every qubit is the indicator of `P` at the site of that qubit. -/
 theorem padD_eq_vec (hL : 1 ≤ L) {u : SurfaceQubit (L - 1) → F2} {P : Region}
-    (hu : ∀ q, u q = ind (P (patchSite L q).1 (patchSite L q).2))
+    (hu : ∀ q, u q = F2.ofBool (P (patchSite L q).1 (patchSite L q).2))
     (hP : ∀ x y, P x y = true → patchD L x y = true ∧ isQ x y = true) :
     padD L u = vec L P := by
   funext i
@@ -213,7 +209,7 @@ theorem padD_eq_vec (hL : 1 ≤ L) {u : SurfaceQubit (L - 1) → F2} {P : Region
 rotated patch, once its value at every qubit is the indicator of `P` at the translated site of
 that qubit. -/
 theorem padR_eq_vec (hL : 1 ≤ L) {u : SurfaceQubit (L - 1) → F2} {P : Region}
-    (hu : ∀ q, u q = ind (P (rotSite L q).1 (rotSite L q).2))
+    (hu : ∀ q, u q = F2.ofBool (P (rotSite L q).1 (rotSite L q).2))
     (hP : ∀ x y, P x y = true → patchDRot L x y = true ∧ isQ x y = true) :
     padR L u = vec L P := by
   funext i
@@ -242,10 +238,11 @@ theorem adj_sub_one {x y u v : ℕ} (hx : 1 ≤ x) (hy : 1 ≤ y) (hu : 1 ≤ u)
 sites of the qubits and of the `X` checks. -/
 theorem hgpHX_eq_adj (c : Fin (L - 1) × Fin (L - 1 + 1)) (q : SurfaceQubit (L - 1)) :
     hgpHX (openRepCheck (L - 1)) (openRepCheck (L - 1)) c q =
-      ind (adj (patchSite L q) (xSite L c)) := by
+      F2.ofBool (adj (patchSite L q) (xSite L c)) := by
   obtain ⟨i, j⟩ := c
   rcases q with ⟨r, s⟩ | ⟨r, s⟩ <;>
-  · simp only [hgpHX_apply_inl, hgpHX_apply_inr, openRepCheck, of_apply, patchSite, xSite, ind,
+  · simp only [hgpHX_apply_inl, hgpHX_apply_inr, openRepCheck, of_apply, patchSite, xSite,
+      F2.ofBool,
       adj, a_def, b_def, Fin.ext_iff, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq]
     split_ifs <;> first | rfl | (exfalso; omega)
 
@@ -253,10 +250,11 @@ theorem hgpHX_eq_adj (c : Fin (L - 1) × Fin (L - 1 + 1)) (q : SurfaceQubit (L -
 sites of the qubits and of the `Z` checks. -/
 theorem hgpHZ_eq_adj (c : Fin (L - 1 + 1) × Fin (L - 1)) (q : SurfaceQubit (L - 1)) :
     hgpHZ (openRepCheck (L - 1)) (openRepCheck (L - 1)) c q =
-      ind (adj (patchSite L q) (zSite L c)) := by
+      F2.ofBool (adj (patchSite L q) (zSite L c)) := by
   obtain ⟨i, j⟩ := c
   rcases q with ⟨r, s⟩ | ⟨r, s⟩ <;>
-  · simp only [hgpHZ_apply_inl, hgpHZ_apply_inr, openRepCheck, of_apply, patchSite, zSite, ind,
+  · simp only [hgpHZ_apply_inl, hgpHZ_apply_inr, openRepCheck, of_apply, patchSite, zSite,
+      F2.ofBool,
       adj, a_def, b_def, Fin.ext_iff, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq]
     split_ifs <;> first | rfl | (exfalso; omega)
 

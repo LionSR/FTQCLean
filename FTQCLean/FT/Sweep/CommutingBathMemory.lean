@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Sweep.KickMemoryScale
 import FTQCLean.FT.Sweep.SymbolicCircuit
 import FTQCLean.FT.WeylClassical
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The memory for a commuting Gaussian bosonic bath
@@ -40,8 +41,9 @@ noncomputable def scaleWeight (K : ScaleWeights L T J) (lam δ : ℝ) (l : Fin T
   | .inr c => lam * ((128 : ℝ) ^ (-δ)) ^ (c.1 : ℕ) * K.w c.1 l c.2
 
 theorem field_scaleWeight (K : ScaleWeights L T J) (lam δ : ℝ) (x : Var L T J → ℝ)
-    (l : Fin T × Slot L) : WeylDephasing.field (scaleWeight K lam δ) x l = K.field lam δ l x := by
-  simp only [WeylDephasing.field, ScaleWeights.field, ScaleWeights.part, Fintype.sum_sum_type,
+    (l : Fin T × Slot L) : WeylDephasing.kickField (scaleWeight K lam δ) x l = K.field lam δ l x :=
+      by
+  simp only [WeylDephasing.kickField, ScaleWeights.field, ScaleWeights.part, Fintype.sum_sum_type,
     scaleWeight, zero_mul, sum_const_zero, zero_add, Fintype.sum_prod_type, mul_sum]
   exact sum_congr rfl fun i _ => sum_congr rfl fun c _ => sum_congr rfl fun y _ => by ring
 
@@ -75,11 +77,6 @@ noncomputable def commutingBathState {𝒜 H : Type*} [Ring 𝒜] [Algebra ℂ �
     reducedState Q f hf (symKraus M ℓ Us Ds rs)
       (vecMulVec (withBath ψ fun _ => 1) (star (withBath ψ fun _ => 1))) (y, ()) (y', ())
 
-/-- The entries of `K ρ K^*` for a pure state `ρ`. -/
-theorem mul_vecMulVec_mul {n : Type*} [Fintype n] (K : Matrix n n ℂ) (v : n → ℂ) :
-    K * vecMulVec v (star v) * Kᴴ = vecMulVec (K *ᵥ v) (star (K *ᵥ v)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
-
 /-- The state of the circuit with the noise evaluated by `φ`, as a sum over the records. -/
 theorem periodState_map_eq_sum {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ)
     {R : Type*} [CommRing R] [Algebra ℂ R]
@@ -93,7 +90,7 @@ theorem periodState_map_eq_sum {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ)
           ((symKraus M ℓ Us Ds rs).map φ)ᴴ :
             Matrix ((Toric.Edge L → F2) × Unit) ((Toric.Edge L → F2) × Unit) ℂ)
           (y, ()) (y', ()) := by
-  simp only [map_symKraus, mul_vecMulVec_mul]
+  simp only [map_symKraus, Matrix.mul_vecMulVec_star_mul_conjTranspose]
   rw [periodState, Fintype.sum_prod_type]
   refine sum_congr rfl fun rs _ => ?_
   ext y y'

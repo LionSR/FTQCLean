@@ -181,11 +181,11 @@ omit [Fintype Q] [DecidableEq Q] in
 theorem toF_ofF (v : Q → F2) : toF (ofF v) = v := by
   funext q
   simp only [toF, ofF]
-  rcases F2.eq_zero_or_eq_one (v q) with h | h <;> simp [h, bf]
+  rcases F2.eq_zero_or_eq_one (v q) with h | h <;> simp [h, F2.ofBool]
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem ofF_toF (x : Q → Bool) : ofF (toF x) = x := by
-  have key : ∀ b : Bool, decide (bf b = 1) = b := fun b => by cases b <;> rfl
+  have key : ∀ b : Bool, decide (F2.ofBool b = 1) = b := fun b => by cases b <;> rfl
   funext q
   exact key (x q)
 
@@ -197,18 +197,9 @@ def eqvF (Q : Type) : (Q → Bool) ≃ (Q → F2) where
   left_inv := ofF_toF
   right_inv := toF_ofF
 
-omit [Fintype Q] [DecidableEq Q] in
-/-- `bf` of a sum of bits is the sum of the `bf`s. -/
-theorem bf_sum {ι : Type} (s : Finset ι) (b : ι → Bool) :
-    bf (∑ i ∈ s, b i) = ∑ i ∈ s, bf (b i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rfl
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, bf_add, ih]
-
 /-- **The coefficient of `A(x, z)`** in the phase-point expansion of `ρ`. -/
 noncomputable def ppCoef (ρ : Matrix (Q → F2) (Q → F2) ℂ) (x z : Q → Bool) : ℂ :=
-  ((2 : ℂ) ^ Fintype.card Q)⁻¹ * ∑ u, ρ u (toF x) * sg (toF z ⬝ᵥ (u + toF x))
+  ((2 : ℂ) ^ Fintype.card Q)⁻¹ * ∑ u, ρ u (toF x) * F2.sign ℂ (toF z ⬝ᵥ (u + toF x))
 
 /-- **The phase-point operators span all operators**: `ρ = ∑ c_ρ(x, z) A(x, z)`. -/
 theorem sum_ppCoef_smul (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
@@ -219,13 +210,13 @@ theorem sum_ppCoef_smul (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
   rw [Finset.sum_eq_single (ofF v) (fun x _ hx => ?_) (by simp)]
   · simp only [toF_ofF, ↓reduceIte, ppCoef]
     have hz : ∀ z : Q → Bool, ((2 : ℂ) ^ Fintype.card Q)⁻¹ *
-        (∑ u', ρ u' v * sg (toF z ⬝ᵥ (u' + v))) * sg (toF z ⬝ᵥ (u + v)) =
-        ((2 : ℂ) ^ Fintype.card Q)⁻¹ * ∑ u', ρ u' v * sg (toF z ⬝ᵥ (u' + u)) := by
+        (∑ u', ρ u' v * F2.sign ℂ (toF z ⬝ᵥ (u' + v))) * F2.sign ℂ (toF z ⬝ᵥ (u + v)) =
+        ((2 : ℂ) ^ Fintype.card Q)⁻¹ * ∑ u', ρ u' v * F2.sign ℂ (toF z ⬝ᵥ (u' + u)) := by
       intro z
       rw [mul_assoc, Finset.sum_mul]
       congr 1
       refine Finset.sum_congr rfl fun u' _ => ?_
-      rw [mul_assoc, ← sg_add, ← dotProduct_add]
+      rw [mul_assoc, ← F2.sign_add, ← dotProduct_add]
       congr 3
       rw [show u' + v + (u + v) = u' + u + (v + v) by abel, F2.vec_add_self, add_zero]
     simp only [hz]
@@ -239,7 +230,7 @@ theorem sum_ppCoef_smul (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
         simpa [add_assoc, F2.vec_add_self] using this)
       simp [this]
   · have : v ≠ toF x := fun h => hx (by
-      have key : ∀ b : Bool, b = decide (bf b = 1) := fun b => by cases b <;> rfl
+      have key : ∀ b : Bool, b = decide (F2.ofBool b = 1) := fun b => by cases b <;> rfl
       rw [h]; funext q; exact key (x q))
     simp [this]
 

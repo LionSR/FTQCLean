@@ -75,7 +75,6 @@ end Step
 
 open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise LatticeSurgery.Seam.Time
   LatticeSurgery.Seam.Time.Detector ZFrame SurfaceUniversal PatchRegister
-open Toric.Extraction (bitSign)
 open LatticeSurgery.Seam.Persistent (shift)
 
 variable {m T : ℕ} {Ω : Type*}
@@ -94,7 +93,7 @@ theorem shift_mulVec_single_zero (u y : ι → F2) :
 character sum over the products of checks equal to the given word. -/
 theorem xMeas_single_zero_apply (H : Matrix κ ι F2) (r : κ → F2) (y : ι → F2) :
     (xMeas H r *ᵥ (Pi.single 0 1 : (ι → F2) → ℂ)) y = (2 : ℂ)⁻¹ ^ Fintype.card κ *
-      ∑ g : κ → F2, if Hᵀ *ᵥ g = y then bitSign (r ⬝ᵥ g) else 0 := by
+      ∑ g : κ → F2, if Hᵀ *ᵥ g = y then F2.sign ℂ (r ⬝ᵥ g) else 0 := by
   simp only [xMeas, Matrix.smul_mulVec, Matrix.sum_mulVec, Pi.smul_apply, Finset.sum_apply,
     smul_eq_mul, shift_mulVec_single_zero, mul_ite, mul_one, mul_zero]
 
@@ -110,7 +109,7 @@ theorem xMeas_syndrome_single_zero (H : Matrix κ ι F2) (a : ι → F2) :
   split_ifs with h
   · subst h
     rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, zero_dotProduct]
-    simp [bitSign, mul_comm]
+    simp [F2.sign, mul_comm]
   · simp
 
 /-- The projection of the zero word onto an outcome `r` that is not a syndrome vanishes: a
@@ -119,10 +118,10 @@ theorem xMeas_single_zero_eq_zero (H : Matrix κ ι F2) {r g₀ : κ → F2} (h0
     (h1 : r ⬝ᵥ g₀ = 1) : xMeas H r *ᵥ (Pi.single 0 1 : (ι → F2) → ℂ) = 0 := by
   funext y
   rw [xMeas_single_zero_apply, Pi.zero_apply]
-  set f : (κ → F2) → ℂ := fun g => if Hᵀ *ᵥ g = y then bitSign (r ⬝ᵥ g) else 0
+  set f : (κ → F2) → ℂ := fun g => if Hᵀ *ᵥ g = y then F2.sign ℂ (r ⬝ᵥ g) else 0
   have hf (g : κ → F2) : f (g + g₀) = -f g := by
     simp only [f, Matrix.mulVec_add, h0, add_zero, dotProduct_add, h1, Toric.Extraction.sign_add]
-    split_ifs <;> simp [bitSign, show (1 : F2).val = 1 from rfl]
+    split_ifs <;> simp [F2.sign, show (1 : F2).val = 1 from rfl]
   have hs : ∑ g, f g = -∑ g, f g :=
     calc ∑ g, f g = ∑ g, f (g + g₀) := (Equiv.sum_comp (Equiv.addRight g₀) f).symm
       _ = -∑ g, f g := by rw [← Finset.sum_neg_distrib]; exact sum_congr rfl fun g _ => hf g
@@ -186,11 +185,6 @@ theorem mergePatchHX_transpose_mulVec (g : SurfaceMergeXCheck m → F2) :
   rcases q with q | q <;>
     simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, hl, hr, Matrix.transpose_apply]
 
-/-- The normalization `nX m` of the logical basis states is nonzero. -/
-theorem nX_ne_zero (m : ℕ) : nX m ≠ 0 := by
-  rw [nX, Complex.ofReal_ne_zero, Real.sqrt_ne_zero']
-  exact_mod_cast Nat.card_pos
-
 /-- The encoded state `|0̄ 0̄⟩` of two patches (not normalized). -/
 noncomputable def zeroPair (m : ℕ) : Early.Word m → ℂ :=
   tensorSum ((surfaceLogicalBlock m).ket 0) ((surfaceLogicalBlock m).ket 0)
@@ -240,7 +234,7 @@ theorem xSynProj_single_zero (w : SurfaceMergeXCheck m → F2) :
     rw [xSynProj, xMeas_syndrome_single_zero, ← Matrix.mulVec_smul]
     congr 1
     funext y
-    have hn := nX_ne_zero m
+    have hn := SurfaceUniversal.nX_ne_zero m
     rw [xMeas_zero_single_zero_apply, Pi.smul_apply, zeroPair_apply]
     split_ifs with h₁ h₂ h₂
     · rw [smul_eq_mul]
@@ -264,7 +258,7 @@ theorem zph_zeroPair {c : Early.Word m} (hc : mergePatchHX m *ᵥ c = 0) :
         simp [dotProduct, Fintype.sum_sum_type, mul_comm]
       rw [e, LinearCode.mem_dual.mp hL _ hy.1, LinearCode.mem_dual.mp hR _ hy.2, add_zero]
     rw [h0]
-    simp [bitSign]
+    simp [F2.sign]
   · rw [zeroPair_apply, ite_eq_right hy, mul_zero]
 
 /-- The `Z` fault history consisting of the data error `a` before the first round. -/
@@ -295,7 +289,7 @@ theorem memRoundsXZ_mul_zph (f : MemSlot m T → F2) (z : MemZSlot m T → F2)
     (o : Fin (T + 1) → Early.OldWord m) (xo : Fin (T + 1) → SurfaceMergeXCheck m → F2)
     (a : Early.Word m) (i : Fin (T + 1)) :
     memRoundsXZ f z o xo i * zph a =
-      bitSign (a ⬝ᵥ FrameDem.data f 0) • memRoundsXZ f (z + zFirst a) o xo i := by
+      F2.sign ℂ (a ⬝ᵥ FrameDem.data f 0) • memRoundsXZ f (z + zFirst a) o xo i := by
   induction i using Fin.induction with
   | zero =>
     simp only [memRoundsXZ, Fin.induction_zero, Matrix.mul_assoc, shift_mul_zph,
@@ -341,8 +335,8 @@ theorem memoryXZ_apply (dec : Decoder (memProblem m T)) {decZ : Decoder (memZPro
     rw [← FrameDem.acc_last, FrameDem.acc_pred z (Fin.last (T + 1)) (by simp)]
     congr 2
   set e := decZ.decode ((memZProblem m T).H *ᵥ z)
-  refine ⟨c * bitSign (FrameDem.final z ⬝ᵥ FrameDem.data f (Fin.last (T + 1))) *
-    bitSign (FrameDem.final z ⬝ᵥ
+  refine ⟨c * F2.sign ℂ (FrameDem.final z ⬝ᵥ FrameDem.data f (Fin.last (T + 1))) *
+    F2.sign ℂ (FrameDem.final z ⬝ᵥ
       FrameDem.final (dec.decode (FrameDem.detect T (memRecord (o ω) (w ω))))) * κX *
     (if wx = mergePatchHX m *ᵥ FrameDem.final z then (1 : ℂ) else 0),
     FrameDem.final (z + e), FrameDem.syndrome_residual hdecZ z, ?_⟩
@@ -378,7 +372,7 @@ theorem memoryStepXZ_op_zph (dec : Decoder (memProblem m T)) {decZ : Decoder (me
       (memoryStepXZ dec decZ loc zloc o xo w wx).op ω *ᵥ (zph a *ᵥ ψ) = κ • (zph c *ᵥ ψ) := by
   obtain ⟨κ, c, hc, h⟩ := memoryXZ_apply dec hdecZ loc (F2.indicator (zloc ω) + zFirst a) o
     (xo ω) w (wx ω) ω hf hψ
-  refine ⟨bitSign (a ⬝ᵥ FrameDem.data (F2.indicator (loc ω)) 0) * κ, c, hc, ?_⟩
+  refine ⟨F2.sign ℂ (a ⬝ᵥ FrameDem.data (F2.indicator (loc ω)) 0) * κ, c, hc, ?_⟩
   have hl : (Fin.last (T + 1)) ≠ 0 := by simp [Fin.ext_iff]
   rw [Matrix.mulVec_mulVec, ← smul_smul, ← h]
   simp only [memoryStepXZ, Matrix.mul_assoc, memRoundsXZ_mul_zph, Matrix.mul_smul,

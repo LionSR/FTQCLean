@@ -208,7 +208,7 @@ the input with qubit `q` prepared in `|0⟩` (`inp q = false`) or in `|+⟩` (`i
 noncomputable def qubitVec (bas : Q → Bool) (x : Q → F2) : (Q → F2) → ℂ :=
   fun u => if ∀ q, bas q = false → u q = x q then
     (((Real.sqrt ((2 : ℝ) ^ #(univ.filter fun q => bas q = true)))⁻¹ : ℝ) : ℂ) *
-      sg ((fun q => if bas q then x q else 0) ⬝ᵥ u)
+      F2.sign ℂ ((fun q => if bas q then x q else 0) ⬝ᵥ u)
     else 0
 
 /-- **The Born law of a matrix with per-qubit preparations and read-outs** (Gottesman
@@ -236,16 +236,10 @@ theorem qubitLaw_false (U : Matrix (Q → F2) (Q → F2) ℂ) :
 
 /-- The entries of the Hadamard matrix: `H a b = (-1)^(a b) / √2`. -/
 theorem hadamard_apply_eq (a b : F2) :
-    Qubit.hadamard a b = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sg (b * a) := by
+    Qubit.hadamard a b = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * F2.sign ℂ (b * a) := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Qubit.hadamard, show (1 : F2).val = 1 from rfl]
-
-/-- The Hadamard matrix is Hermitian. -/
-theorem hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  ext a b
-  rw [conjTranspose_apply, hadamard_apply_eq, hadamard_apply_eq, mul_comm b a]
-  rcases F2.eq_zero_or_eq_one (a * b) with h | h <;> simp [h, ← Complex.ofReal_inv]
 
 omit [DecidableEq Q] in
 /-- **The columns of the Hadamard gates on the qubits of `s`**: the entry at `(u, x)` of the
@@ -254,7 +248,7 @@ amplitude at `u` of the basis vector `qubitVec s x`. -/
 theorem prod_hadamard_ite (s : Q → Bool) (x u : Q → F2) :
     ∏ q, (if s q then Qubit.hadamard else 1 : Matrix F2 F2 ℂ) (u q) (x q) = qubitVec s x u := by
   have h1 : ∀ q, (if s q then Qubit.hadamard else 1 : Matrix F2 F2 ℂ) (u q) (x q) =
-      if s q = true then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sg (x q * u q)
+      if s q = true then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * F2.sign ℂ (x q * u q)
       else if u q = x q then 1 else 0 := by
     intro q
     cases s q <;> simp [hadamard_apply_eq, Matrix.one_apply]
@@ -267,7 +261,8 @@ theorem prod_hadamard_ite (s : Q → Bool) (x u : Q → F2) :
     rw [← Complex.ofReal_inv, ← Complex.ofReal_pow, inv_pow,
       ← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg 2) _), ← pow_mul, mul_comm, pow_mul,
       Real.sq_sqrt (by norm_num)]
-  rw [prod_congr rfl fun q _ => h1 q, prod_ite, prod_mul_distrib, prod_const, ← sg_sum,
+  rw [prod_congr rfl fun q _ => h1 q, prod_ite, prod_mul_distrib, prod_const,
+    ← F2.sign_sum,
     prod_boole, qubitVec, h2, h3]
   simp only [mem_filter, mem_univ, true_and, Bool.not_eq_true]
   split_ifs <;> ring
@@ -395,7 +390,7 @@ theorem conjTranspose_cliffWord_hadSteps (s : Fin Bd × K → Bool) :
   rw [hadSteps, cliffWord_map_had (nodup_toList _), conjTranspose_piKronecker]
   congr 1
   funext q
-  split_ifs <;> simp [hadamard_conjTranspose]
+  split_ifs <;> simp [Qubit.hadamard_conjTranspose]
 
 /-- **The Hadamard gates on the qubits of `s` map the computational basis vector of `x` to the
 basis vector of `x` in the bases `s`.** -/

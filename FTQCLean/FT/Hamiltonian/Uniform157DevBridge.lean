@@ -173,7 +173,7 @@ theorem isolated_ecProg (k : Lnk P) : (ecProg P k).Pairwise fun x y =>
   obtain ⟨g, -, rfl⟩ := List.mem_map.mp hx
   obtain ⟨g', -, rfl⟩ := List.mem_map.mp hy
   obtain ⟨c, i, rfl⟩ := exists_of_ecOp_eq_meas hu
-  rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', h⟩ | ⟨c', i', h⟩ <;> simp [eb] at h
+  rcases CSSTower.supp_ecOp _ _ _ g' hu' with ⟨i', h⟩ | ⟨c', i', h⟩ <;> simp [eb] at h
 
 /-- In the EC gadgets of the outgoing links of `l` a measured qubit is not used afterwards. -/
 theorem isolated_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
@@ -186,7 +186,7 @@ theorem isolated_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
   · obtain ⟨k, h, g, hk, rfl⟩ := exists_of_mem_ecLink P hx
     obtain ⟨k', h', g', hk', rfl⟩ := exists_of_mem_ecLink P hy
     obtain ⟨c, i, rfl⟩ := exists_of_ecOp_eq_meas hu
-    rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩
+    rcases CSSTower.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩
     · simp [eb] at e
     · simp only [eb, Prod.mk.injEq, Sum.inr.injEq] at e
       have e' := congrArg (fun k : Lnk P => k.val.2) e.1.1
@@ -215,7 +215,7 @@ theorem isolated_blockProg (x : L × Op Q) : (blockProg P x).Pairwise fun y z =>
   obtain ⟨q, -, hz⟩ := List.mem_flatMap.mp hz
   obtain ⟨k, h, g', -, rfl⟩ := exists_of_mem_ecLink P hz
   obtain ⟨c, i, rfl⟩ := exists_of_gadOp_eq_meas hu
-  rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩ <;> simp [gb, eb] at e
+  rcases CSSTower.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩ <;> simp [gb, eb] at e
 
 /-- **In `FT(C)` a measured qubit is not used afterwards.** -/
 theorem isolated_ftProg (hP : (P.map Prod.fst).Nodup) : (CSSTower.ftProg P).Pairwise
@@ -290,7 +290,7 @@ def SuppOn (op : Op Q) (g : GFault Q) : Prop :=
 
 /-- **The bits of a qubit in the binary frame are its bits in the two pictures.** -/
 def Agree (w : (Q → F2) × (Q → F2)) (s : PSt Q L × PSt Q L) (u : Q) : Prop :=
-  w.1 u = bf (s.1.v u) ∧ w.2 u = bf (s.2.v u)
+  w.1 u = F2.ofBool (s.1.v u) ∧ w.2 u = F2.ofBool (s.2.v u)
 
 variable [DecidableEq L]
 
@@ -342,17 +342,17 @@ theorem Agree.step {β h ph : Bool} {l : L} {op : Op Q} {g : GFault Q} (hg : Sup
           hu2]
 
 /-- The bit of a sum. -/
-theorem boolOf_bf_add : ∀ (b : Bool) (x : F2), boolOf (bf b + x) = b + boolOf x := by
+theorem boolOf_bf_add : ∀ (b : Bool) (x : F2), boolOf (F2.ofBool b + x) = b + boolOf x := by
   decide
 
 /-- Adding a flip to the bit of a sum. -/
 theorem xor_boolOf_bf_add : ∀ (b : Bool) (x : F2) (c : Bool),
-    (boolOf (bf b + x) ^^ c) = b + (boolOf x ^^ c) := by
+    (boolOf (F2.ofBool b + x) ^^ c) = b + (boolOf x ^^ c) := by
   decide
 
 /-- Adding a bit to the bit of a sum. -/
 theorem xor_boolOf_bf_add_boolOf : ∀ (b : Bool) (x y : F2),
-    (boolOf (bf b + x) ^^ boolOf y) = b + boolOf (x + y) := by
+    (boolOf (F2.ofBool b + x) ^^ boolOf y) = b + boolOf (x + y) := by
   decide
 
 /-- **The cell of a measurement is its record in the classical frame.** -/

@@ -608,7 +608,7 @@ noncomputable def unflagChannel : KrausFamily (Option (ZMod 2)) (ZMod 2) :=
 theorem unflagChannel_op_none_mul_someIncl :
     unflagChannel.op none * someIncl (ZMod 2) = 1 := by
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [unflagChannel, someIncl, Matrix.mul_apply]
 
 theorem unflagChannel_op_some_mul_someIncl (b : ZMod 2) :

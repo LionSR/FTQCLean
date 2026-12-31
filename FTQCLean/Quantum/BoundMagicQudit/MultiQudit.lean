@@ -59,13 +59,6 @@ variable {d : ℕ} [NeZero d]
 
 section RectHelpers
 
-theorem fidelity_conj_isometry {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β]
-    {A : Matrix β α ℂ} (hA : Aᴴ * A = 1) (X : Matrix α α ℂ) (v : α → ℂ) :
-    star (A *ᵥ v) ⬝ᵥ (A * X * Aᴴ) *ᵥ (A *ᵥ v) = star v ⬝ᵥ X *ᵥ v := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
-  simp only [← Matrix.mul_assoc]
-  rw [hA, Matrix.one_mul, Matrix.mul_assoc X, hA, Matrix.mul_one]
-
 theorem proj_mulVec_rect {α β : Type*} [Fintype α] (A : Matrix β α ℂ) (v : α → ℂ) :
     proj (A *ᵥ v) = A * proj v * Aᴴ := by
   rw [proj, proj, star_mulVec, mul_vecMulVec, vecMulVec_mul]
@@ -836,7 +829,7 @@ theorem wigner_negative_not_distillable_prime_all (hp : d.Prime) (h5 : 5 ≤ d) 
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   have hodd : Odd d := hp.odd_of_ne_two (by omega)
   have h2 : (2 : ZMod d) ≠ 0 := by
-    simpa using natCast_ne_zero_of_lt (d := d) (m := 2) two_pos (by omega)
+    simpa using ZMod.natCast_ne_zero_of_lt (N := d) (n := 2) two_pos (by omega)
   obtain ⟨σ, hσB, hσ, hW⟩ := exists_wigner_neg_mem_boundSet hodd h5
   exact ⟨σ, hσ, hW, fun κ _ _ ψ hψ hns =>
     Reach.exists_fidelity_gap_of_not_pureStab hp h2 hσB hψ hns⟩

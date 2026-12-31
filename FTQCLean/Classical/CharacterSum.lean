@@ -54,6 +54,13 @@ theorem sum_neg_one_pow_dotProduct {ι : Type*} [Fintype ι] [DecidableEq ι] (v
   simp only [hφ, Fintype.card_fun, ZMod.card, Nat.cast_pow, Nat.cast_ofNat] at h
   exact h
 
+/-- The signs `(-1)^{w · g}` over all words `g` add up to `2^n` if `w = 0` and to `0`
+otherwise. -/
+theorem sum_sign_dotProduct {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → F2) :
+    ∑ g : ι → F2, sign R (w ⬝ᵥ g) = if w = 0 then (2 : R) ^ Fintype.card ι else 0 := by
+  simp_rw [dotProduct_comm w]
+  exact sum_neg_one_pow_dotProduct w
+
 end F2
 
 /-- **The character sum over a linear code** (Gottesman, eq. (5.11)): `∑_{v ∈ D} (-1)^{v · w}` is

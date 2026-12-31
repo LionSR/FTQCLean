@@ -695,17 +695,6 @@ noncomputable def convMap : Matrix (F2 × F2) (F2 × F2) ℂ →ₗ[ℂ] Matrix 
 noncomputable def resource (σ : Matrix F2 F2 ℂ) : Matrix F2 F2 ℂ :=
   (convMap (σ ⊗ₖ σ)).trace⁻¹ • convMap (σ ⊗ₖ σ)
 
-theorem conj_ketBra {m n : Type} [Fintype n] (A : Matrix m n ℂ) (v : n → ℂ) :
-    A * MagicTwirl.ketBra v * Aᴴ = MagicTwirl.ketBra (A *ᵥ v) := by
-  rw [MagicTwirl.ketBra, MagicTwirl.ketBra, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
-    ← Matrix.star_mulVec]
-
-theorem ketBra_smul {n : Type} (c : ℂ) (v : n → ℂ) :
-    MagicTwirl.ketBra (c • v) = (c * star c) • MagicTwirl.ketBra v := by
-  ext x y
-  simp [MagicTwirl.ketBra, Matrix.vecMulVec_apply]
-  ring
-
 theorem kronecker_ketBra (u v : F2 → ℂ) :
     MagicTwirl.ketBra u ⊗ₖ MagicTwirl.ketBra v = MagicTwirl.ketBra (OperatorQEC.tensorVec u v) := by
   ext x y
@@ -800,8 +789,10 @@ theorem convMap_ideal : ∃ c : ℂ, c ≠ 0 ∧
       mul_ne_zero (mul_ne_zero h1 (Complex.exp_ne_zero _)) (inv_ne_zero h2)
     exact mul_ne_zero hk (star_ne_zero.2 hk)
   · simp only [convMap, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [kronecker_ketBra, conj_ketBra, xorMat_zzProj_mulVec, xor_zzPlus_tKet, trSnd_ketBra,
-      conj_ketBra, hadamard_gammaKet, ketBra_smul]
+    rw [kronecker_ketBra, DistillationHilbert.mul_ketBra_mul_conjTranspose, xorMat_zzProj_mulVec,
+        xor_zzPlus_tKet, trSnd_ketBra,
+      DistillationHilbert.mul_ketBra_mul_conjTranspose, hadamard_gammaKet,
+          DistillationHilbert.ketBra_smul]
     rfl
 
 theorem trace_ketBra_aSt : (MagicTwirl.ketBra (aSt ω12)).trace = 2 := by

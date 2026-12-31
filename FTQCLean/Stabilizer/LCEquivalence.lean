@@ -368,7 +368,7 @@ theorem lcEquiv_iff_exists_hat {S T : StabCode ι} :
     obtain ⟨E, hE⟩ := exists_conj_eq_of_hat_eq h
     refine ⟨PauliAut.inner E * φ,
       PauliAut.isLocalClifford_mul (PauliAut.inner_mem_localClifford E) hφ, ?_⟩
-    rw [← mapAut_mul, ← conj_eq_mapAut_inner, hE]
+    rw [mapAut_mul, ← conj_eq_mapAut_inner, hE]
 
 /-- **The symplectic criterion for local Clifford equivalence** (Van den Nest, Dehaene and
 De Moor 2004, Section II): two stabilizers are locally Clifford equivalent exactly when a binary
@@ -568,7 +568,7 @@ private theorem step_target {G H : SimpleGraph ι} [DecidableRel G.Adj] [Decidab
       badSet φ' ⊆ (badSet φ).erase k := by
   refine ⟨PauliAut.lcGate H k * φ,
     (PauliAut.IsLocalClifford.isLocal (PauliAut.lcGate_mem_localClifford H k)).mul hφ, ?_, ?_⟩
-  · rw [← mapAut_mul, hat_mapAut_congr _ h, hat_mapAut_lcGate]
+  · rw [mapAut_mul, hat_mapAut_congr _ h, hat_mapAut_lcGate]
   · refine badSet_subset_erase (fun i hik => ?_) ?_
     · rw [PauliAut.mul_apply, (PauliAut.lcGate_x_z H k _ i).1]
       simp [hik]
@@ -621,7 +621,7 @@ private theorem step_source {G H : SimpleGraph ι} [DecidableRel G.Adj] [Decidab
     rw [hb, hd] at hdet
     simpa using hdet
   refine ⟨φ * L⁻¹, hφ.mul hL.inv, ?_, fun i hik => ?_, ?_, ?_⟩
-  · rw [hat_mapAut_congr _ (hat_mapAut_lcGate G k).symm, mapAut_mul, inv_mul_cancel_right, h]
+  · rw [hat_mapAut_congr _ (hat_mapAut_lcGate G k).symm, ← mapAut_mul, inv_mul_cancel_right, h]
   · have h1 := (φ * L⁻¹).toSymp_apply_congr (toSymp_lcGate_Z G hik).symm
     rw [hback] at h1
     rw [← GenPauli.x_toSymp, h1, GenPauli.x_toSymp]

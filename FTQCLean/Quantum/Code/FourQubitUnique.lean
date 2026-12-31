@@ -31,7 +31,6 @@ This is what makes the one-qubit frames of the slices of a `((5, 2, 3))` code ri
 ## Main definitions
 
 * `Code442.bell`: the four Bell vectors `|00⟩ ± |11⟩`, `|01⟩ ± |10⟩` (not normalized).
-* `Code442.pauliMat`: the Pauli matrices `X`, `Y`, `Z` indexed by `Fin 3`.
 * `Code442.IsReflection M`: `M` is a Hermitian `2 × 2` matrix of trace zero and square one.
 
 ## Main statements
@@ -44,11 +43,12 @@ This is what makes the one-qubit frames of the slices of a `((5, 2, 3))` code ri
 -/
 
 open Matrix Module MagicTwirl SteaneTransversal
+open MagicPolytope (sigma)
 open scoped ComplexOrder
 
 namespace Code442
 
-attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
+attribute [local simp] F2.add_self ZMod.val_one
 
 /-- **The four Bell vectors** `|00⟩ + |11⟩`, `|00⟩ - |11⟩`, `|01⟩ + |10⟩`, `|01⟩ - |10⟩`,
 not normalized. -/
@@ -57,10 +57,6 @@ def bell : Fin 4 → (Fin 2 → F2) → ℂ
   | 1 => fun x => if x 0 = x 1 then (-1) ^ (x 0).val else 0
   | 2 => fun x => if x 0 = x 1 then 0 else 1
   | 3 => fun x => if x 0 = x 1 then 0 else (-1) ^ (x 0).val
-
-/-- The Pauli matrices `X`, `Y`, `Z`, in this order. -/
-noncomputable def pauliMat : Fin 3 → Matrix F2 F2 ℂ :=
-  ![sigmaX, sigmaY, sigmaZ]
 
 /-- **A one-qubit reflection**: a Hermitian matrix of trace zero and square one, that is,
 `n_x X + n_y Y + n_z Z` for a real unit vector `n`. -/
@@ -104,7 +100,7 @@ theorem mul_add_mul_of_trace_eq_zero {A B : Matrix F2 F2 ℂ} (hA : A.trace = 0)
   have hA' : A 1 1 = -A 0 0 := by linear_combination hA
   have hB' : B 1 1 = -B 0 0 := by linear_combination hB
   ext i j
-  rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     simp [Matrix.mul_apply, F2.sum_eq, hA', hB'] <;> ring
 
 /-- A traceless unitary `2 × 2` matrix squares to a nonzero scalar `κ`, and its adjoint is
@@ -234,15 +230,18 @@ theorem exists_frame {P₁ P₂ : Matrix F2 F2 ℂ} (hu₁ : P₁ᴴ * P₁ = 1)
     rw [Matrix.mul_one] at h
     rw [h]
     ext i j
-    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+      <;>
       simp [he₀, o01, o10, o11]
   · rw [frameMat_mul_mul]
     ext i j
-    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+      <;>
       simp [hP₁e₀, hP₁e₁, he₀, o01, o10, o11, xzMat_apply]
   · rw [frameMat_mul_mul]
     ext i j
-    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+      <;>
       simp [hP₂e₀, hP₂e₁, he₀, o01, o10, o11, xzMat_apply]
 
 /-- A unitary `2 × 2` matrix trace-orthogonal to `1`, `Z` and `X` is a nonzero multiple of
@@ -253,7 +252,8 @@ theorem exists_eq_smul_xzMat_one_one {Q : Matrix F2 F2 ℂ} (hu : Qᴴ * Q = 1)
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
     xzMat_apply] at ht hz hx
   simp only [RCLike.star_def, add_zero, ↓reduceIte, mul_zero, ZMod.val_zero, pow_zero, mul_one,
-    one_ne_zero, zero_ne_one, F2_val_one, pow_one, mul_neg, zero_add, F2_one_add_one] at hz hx
+    one_ne_zero, zero_ne_one, (ZMod.val_one 2), pow_one, mul_neg, zero_add,
+      (F2.add_self 1)] at hz hx
   have hz' : Q 0 0 - Q 1 1 = 0 := by
     have := congrArg (starRingEnd ℂ) hz; simp at this; linear_combination this
   have hx' : Q 1 0 + Q 0 1 = 0 := by
@@ -262,7 +262,8 @@ theorem exists_eq_smul_xzMat_one_one {Q : Matrix F2 F2 ℂ} (hu : Qᴴ * Q = 1)
   have h11 : Q 1 1 = 0 := by linear_combination (ht - hz') / 2
   have heq : Q = (-Q 0 1) • xzMat 1 1 := by
     ext i j
-    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+      <;>
       simp [xzMat_apply, h00, h11]
     linear_combination hx'
   refine ⟨-Q 0 1, fun h => ?_, heq⟩
@@ -309,7 +310,8 @@ theorem coeffMatrix_bell :
       coeffMatrix (bell 2) = xzMat 1 0 ∧ coeffMatrix (bell 3) = -xzMat 1 1 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
   · ext a c
-    rcases F2_cases a with rfl | rfl <;> rcases F2_cases c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl
+      <;>
       simp [coeffMatrix, bell, xzMat_apply]
 
 /-- Conjugation by a unitary preserves the trace pairing. -/
@@ -476,7 +478,7 @@ theorem mem_span_one {x : Fin 4 → F2} :
   rw [Submodule.mem_span_singleton]
   constructor
   · rintro ⟨a, rfl⟩
-    rcases F2_cases a with rfl | rfl <;> simp
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
   · rintro (rfl | rfl)
     · exact ⟨0, zero_smul _ _⟩
     · exact ⟨1, one_smul _ _⟩
@@ -505,7 +507,7 @@ theorem toMatrix_uniformPauli (x z : F2) :
 /-- Each `uniformPauli x z` lies in the stabilizer of the `[[4, 2, 2]]` code. -/
 theorem uniformPauli_mem (x z : F2) : uniformPauli x z ∈ Code422.code := by
   have h : ∀ a : F2, (fun _ : Fin 4 => a) = 0 ∨ (fun _ : Fin 4 => a) = 1 := fun a => by
-    rcases F2_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     exacts [Or.inl rfl, Or.inr rfl]
   exact mem_code422.2 ⟨h x, h z, rfl⟩
 
@@ -521,7 +523,8 @@ theorem stabFinset_code422 : stabFinset Code422.code =
     obtain ⟨b, hb⟩ := exists_eq_const hz
     have hP' : P = uniformPauli a b := GenPauli.ext ha hb hph
     subst hP'
-    rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
+      <;> simp
   · intro hP
     simp only [Finset.mem_insert, Finset.mem_singleton] at hP
     rcases hP with rfl | rfl | rfl | rfl <;> exact uniformPauli_mem _ _
@@ -597,20 +600,20 @@ theorem exists_localUnitary_eq_code422 (C : QCode (Fin 4 → F2))
 
 /-- The fourth tensor powers of `X`, `Y`, `Z` are the matrices of elements of the stabilizer of
 the `[[4, 2, 2]]` code. -/
-theorem piKron_pauliMat_eq (i : Fin 3) : piKron (fun _ : Fin 4 => pauliMat i) =
+theorem piKron_pauliMat_eq (i : Fin 3) : piKron (fun _ : Fin 4 => sigma i) =
     Pauli.toMatrix (uniformPauli (if i = 2 then 0 else 1) (if i = 0 then 0 else 1)) := by
   rw [toMatrix_uniformPauli]
   fin_cases i
   · rfl
   · change piKron (fun _ => Complex.I • xzMat 1 1) = piKron fun _ => xzMat 1 1
-    rw [SteaneTransversal.piKron_smul (fun _ => Complex.I)]
+    rw [Matrix.piKron_smul (fun _ => Complex.I)]
     simp
   · rfl
 
 /-- Each of `X⊗X⊗X⊗X`, `Y⊗Y⊗Y⊗Y`, `Z⊗Z⊗Z⊗Z` fixes the code space of the `[[4, 2, 2]]`
 code. -/
 theorem piKron_pauliMat_mulVec_of_mem_code422 (i : Fin 3) {ψ : (Fin 4 → F2) → ℂ}
-    (hψ : ψ ∈ Code422.code.codeSpace) : piKron (fun _ : Fin 4 => pauliMat i) *ᵥ ψ = ψ := by
+    (hψ : ψ ∈ Code422.code.codeSpace) : piKron (fun _ : Fin 4 => sigma i) *ᵥ ψ = ψ := by
   rw [piKron_pauliMat_eq]
   exact StabCode.mem_codeSpace.1 hψ _ (uniformPauli_mem _ _)
 
@@ -619,9 +622,9 @@ matrix. -/
 theorem eq_pauliMat_of_bloch_ne_zero {ρ : Matrix F2 F2 ℂ} (hρ : IsReflection ρ)
     (hxy : blochX ρ ^ 2 * blochY ρ ^ 2 = 0) (hyz : blochY ρ ^ 2 * blochZ ρ ^ 2 = 0)
     (hxz : blochX ρ ^ 2 * blochZ ρ ^ 2 = 0) :
-    (blochX ρ ≠ 0 → ρ = pauliMat 0 ∨ ρ = -pauliMat 0) ∧
-      (blochY ρ ≠ 0 → ρ = pauliMat 1 ∨ ρ = -pauliMat 1) ∧
-      (blochZ ρ ≠ 0 → ρ = pauliMat 2 ∨ ρ = -pauliMat 2) := by
+    (blochX ρ ≠ 0 → ρ = sigma 0 ∨ ρ = -sigma 0) ∧
+      (blochY ρ ≠ 0 → ρ = sigma 1 ∨ ρ = -sigma 1) ∧
+      (blochZ ρ ≠ 0 → ρ = sigma 2 ∨ ρ = -sigma 2) := by
   obtain ⟨hH, htr, hsq⟩ := hρ
   have hn := bloch_norm hH htr hsq
   have he := eq_bloch hH htr
@@ -638,27 +641,27 @@ theorem eq_pauliMat_of_bloch_ne_zero {ρ : Matrix F2 F2 ℂ} (hρ : IsReflection
     have hc : c = 0 := sq0 _ ((mul_eq_zero.1 hxz).resolve_left (pow_ne_zero 2 ha))
     rw [hb, hc] at he
     rcases pm a (by rw [hb, hc] at hn; linarith) with h | h <;> rw [h] at he
-    · left; rw [he]; simp [pauliMat, sigmaX]
-    · right; rw [he]; simp [pauliMat, sigmaX]
+    · left; rw [he]; simp [sigma, sigmaX]
+    · right; rw [he]; simp [sigma, sigmaX]
   · have ha : a = 0 := sq0 _ ((mul_eq_zero.1 hxy).resolve_right (pow_ne_zero 2 hb))
     have hc : c = 0 := sq0 _ ((mul_eq_zero.1 hyz).resolve_left (pow_ne_zero 2 hb))
     rw [ha, hc] at he
     rcases pm b (by rw [ha, hc] at hn; linarith) with h | h <;> rw [h] at he
-    · right; rw [he]; simp [pauliMat, sigmaY]
-    · left; rw [he]; simp [pauliMat, sigmaY]
+    · right; rw [he]; simp [sigma, sigmaY]
+    · left; rw [he]; simp [sigma, sigmaY]
   · have ha : a = 0 := sq0 _ ((mul_eq_zero.1 hxz).resolve_right (pow_ne_zero 2 hc))
     have hb : b = 0 := sq0 _ ((mul_eq_zero.1 hyz).resolve_right (pow_ne_zero 2 hc))
     rw [ha, hb] at he
     rcases pm c (by rw [ha, hb] at hn; linarith) with h | h <;> rw [h] at he
-    · left; rw [he]; simp [pauliMat, sigmaZ]
-    · right; rw [he]; simp [pauliMat, sigmaZ]
+    · left; rw [he]; simp [sigma, sigmaZ]
+    · right; rw [he]; simp [sigma, sigmaZ]
 
 /-- **The product reflections that fix the `[[4, 2, 2]]` code.** If a product of four one-qubit
 reflections fixes every vector of the code space, then all four are, up to signs, the same
 Pauli matrix. -/
 theorem eq_pauliMat_of_fix_code422 (r : Fin 4 → Matrix F2 F2 ℂ) (hr : ∀ q, IsReflection (r q))
     (hfix : ∀ ψ ∈ Code422.code.codeSpace, piKron r *ᵥ ψ = ψ) :
-    ∃ i : Fin 3, ∀ q, r q = pauliMat i ∨ r q = -pauliMat i := by
+    ∃ i : Fin 3, ∀ q, r q = sigma i ∨ r q = -sigma i := by
   set Pr := Code422.code.codeSpace.projMatrix
   have hHPr : piKron r * Pr = Pr := by
     refine Matrix.mulVecLin_injective (LinearMap.ext fun ψ => ?_)

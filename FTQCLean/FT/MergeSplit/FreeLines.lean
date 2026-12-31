@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Injection.LocalDistance
+import FTQCLean.ForMathlib.Probability.UnionBound
 
 /-!
 # Path counting with free lines
@@ -20,19 +21,6 @@ with `n` other lines grows at most by a factor `2 ^ n`.
 -/
 
 open Finset Matrix
-
-/-- A sum of nonnegative terms over a union is at most the sum over the parts. -/
-theorem Finset.sum_biUnion_le_of_nonneg {α β : Type*} [DecidableEq β] (s : Finset α)
-    (t : α → Finset β) {f : β → ℝ} (hf : ∀ b, 0 ≤ f b) :
-    ∑ b ∈ s.biUnion t, f b ≤ ∑ a ∈ s, ∑ b ∈ t a, f b := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [biUnion_insert, sum_insert ha]
-    have h1 := sum_union_inter (s₁ := t a) (s₂ := s.biUnion t) (f := f)
-    have h2 : 0 ≤ ∑ b ∈ t a ∩ s.biUnion t, f b := sum_nonneg fun b _ => hf b
-    linarith
 
 namespace MatchingGraph
 
@@ -99,8 +87,9 @@ theorem sum_freeWords_le {steps : Finset V} {s : ℝ}
       rw [← sum_union_inter]
       exact le_add_of_nonneg_right (sum_nonneg fun l _ => hnn u l)
     refine (hunion _ _).trans ?_
-    have hA := (sum_biUnion_le_of_nonneg (steps.filter fun x => ¬ J s(u, u + x)) (fun x =>
-        (freeWords J σ steps n (u + x)).image (x :: ·)) (hnn u)).trans_eq
+    have hA := (Finset.sum_biUnion_le_sum_of_nonneg (steps.filter fun x => ¬ J s(u,
+        u + x)) (fun x =>
+        (freeWords J σ steps n (u + x)).image (x :: ·)) _ (hnn u)).trans_eq
       (sum_congr rfl fun x _ => by
         rw [sum_image fun _ _ _ _ h => (List.cons.inj h).2, mul_sum]
         exact sum_congr rfl fun l _ => by rw [stepEdges_cons, List.map_cons, List.prod_cons])
@@ -108,7 +97,8 @@ theorem sum_freeWords_le {steps : Finset V} {s : ℝ}
     have hB : ∑ l ∈ (steps.filter fun x => ¬ J s(u + σ u, u + σ u + x)).biUnion (fun x =>
         (freeWords J σ steps n (u + σ u + x)).image (σ u :: x :: ·)),
           ((stepEdges u l).map (freeWeight J ε)).prod ≤ s * (2 * s) ^ n := by
-      refine (sum_biUnion_le_of_nonneg _ _ (hnn u)).trans ((sum_le_sum fun x _ => ?_).trans
+      refine (Finset.sum_biUnion_le_sum_of_nonneg _ _ _ (hnn u)).trans ((sum_le_sum fun x _ =>
+          ?_).trans
         (hone (u + σ u)))
       rw [sum_image fun _ _ _ _ h => (List.cons.inj (List.cons.inj h).2).2, mul_sum]
       refine sum_le_sum fun l _ => ?_

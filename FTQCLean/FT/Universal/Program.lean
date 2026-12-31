@@ -104,6 +104,12 @@ others. -/
 def resetK (J : Finset Q) (q : Q) : QK Q :=
   if q ∈ J then .inj q else .prep q
 
+omit [Fintype Q] in
+/-- The reset of `u` acts on `u` only. -/
+theorem supp_resetK (J : Finset Q) (u : Q) : (resetK J u).supp = {u} := by
+  unfold resetK
+  split_ifs <;> rfl
+
 /-- **The resets**: one for every qubit. -/
 noncomputable def resetKs (J : Finset Q) : List (QK Q) :=
   (Finset.univ : Finset Q).toList.map (resetK J)

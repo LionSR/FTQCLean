@@ -61,10 +61,6 @@ def compl : Protocol ι α n → Protocol ι α n
 variable {η : ℝ} {k : ℕ}
 
 omit [DecidableEq n] in
-theorem trace_re_nonneg {ρ : Matrix n n ℂ} (hρ : ρ.PosSemidef) : 0 ≤ ρ.trace.re :=
-  (Complex.nonneg_iff.1 hρ.trace_nonneg).1
-
-omit [DecidableEq n] in
 theorem sum_trace_re {j : ℕ} {Φ : Fin j → Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ}
     (h : ∀ ρ, ∑ c, (Φ c ρ).trace = ρ.trace) (ρ : Matrix n n ℂ) :
     ∑ c, (Φ c ρ).trace.re = ρ.trace.re := by rw [← h ρ, Complex.re_sum]
@@ -132,7 +128,8 @@ theorem hits_nonneg {w : Finset ι → ℝ} (hw : ∀ I, 0 ≤ w I) {P : Protoco
   | done E => exact le_rfl
   | free Φ next ih => exact sum_nonneg fun c _ => ih c (hP.2.2 c) (hP.1 c ρ hρ)
   | read I G next ih =>
-    exact add_nonneg (mul_nonneg (hw I) (trace_re_nonneg hρ)) (ih hP.2.2 (hP.1.pos x ρ hρ))
+    exact add_nonneg (mul_nonneg (hw I) ((Complex.nonneg_iff.1 hρ.trace_nonneg).1)) (ih hP.2.2
+      (hP.1.pos x ρ hρ))
 
 omit [DecidableEq n] [DecidableEq ι] in
 theorem hits_sum {ξ : Type*} (s : Finset ξ) (w : ξ → Finset ι → ℝ) (P : Protocol ι α n)
@@ -157,14 +154,14 @@ theorem hits_le_mul {w v : Finset ι → ℝ} {r : ℝ} (hwv : ∀ I, #I ≤ k �
     simp only [hits, mul_add]
     refine add_le_add ?_ (ih hP.2.2 (hP.1.pos x ρ hρ))
     rw [← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (hwv I hP.2.1) (trace_re_nonneg hρ)
+    exact mul_le_mul_of_nonneg_right (hwv I hP.2.1) ((Complex.nonneg_iff.1 hρ.trace_nonneg).1)
 
 omit [DecidableEq ι] in
 theorem hits_one_le {P : Protocol ι α n} (hP : P.IsValid η k) {N : ℕ} (hN : P.ReadsLe N)
     (x : ι → α) {ρ : Matrix n n ℂ} (hρ : ρ.PosSemidef) :
     P.hits (fun _ => 1) x ρ ≤ N * ρ.trace.re := by
   induction P generalizing ρ N with
-  | done E => exact mul_nonneg (Nat.cast_nonneg _) (trace_re_nonneg hρ)
+  | done E => exact mul_nonneg (Nat.cast_nonneg _) ((Complex.nonneg_iff.1 hρ.trace_nonneg).1)
   | free Φ next ih =>
     simp only [hits]
     rw [← sum_trace_re hP.2.1, mul_sum]
@@ -182,7 +179,7 @@ theorem accept_sub_le_val {z : ℝ} (hz : -1 ≤ z) (B : Finset ι) {P : Protoco
     P.accept x ρ - ρ.trace.re ≤ P.val z x B m ρ := by
   induction P generalizing ρ m with
   | done E =>
-    have := trace_re_nonneg hρ
+    have := (Complex.nonneg_iff.1 hρ.trace_nonneg).1
     simp only [accept, val]
     nlinarith
   | free Φ next ih =>

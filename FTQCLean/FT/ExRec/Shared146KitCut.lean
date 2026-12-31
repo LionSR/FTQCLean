@@ -822,7 +822,7 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
           (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) (ψ o)) =
         A'.vis (C.prog.sh j) (K.dlab C j ((K.compile C).cm.opathOfEnv _ o)) := by
   have : Nonempty (Fin (A'.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
-  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.toViewRealization.env_trace
+  obtain ⟨e⟩ := Matrix.nonempty_of_trace_eq_one _ r.toViewRealization.env_trace
   let D : CopyE ((K.compile C).cm.addEnv Y φ hφ) _ blk₁
       (K.gadAt (C.prog.sh j) (C.prog.sel j m.1)).blk {y // y ∈ S} :=
     { (K.copyGad C j m.1 m.2).addEnv φ hφ with
@@ -840,7 +840,7 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
       (((K.compile C).cm.addEnv Y φ hφ).gate (D.g i) (D.ext s)) k) (univ.map D.κ) :=
     fun i s k => regOff_mono (r.reg_off _ _ k) ((univ_map_idleEmb S).le.trans hS)
   have hm : D.ext (fun c => m.2 (C.prog.pos j c)) = m :=
-    Prod.ext rfl (extend_comp_self (C.prog.pos j).injective m.2)
+    Prod.ext rfl ((C.prog.pos j).injective.extend_comp_self m.2)
   have hl := List.pairwise_lt_finRange (K.ng (C.prog.sh j) + 2)
   let e₀ : (Fin (A'.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb) :=
     (fun c => e (D.ι c), fun z => e (D.κ z))
@@ -857,7 +857,7 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
     rwa [hm] at h
   · have h0 : ((C.m0, fun _ => K.s0) : M × (B → Sc)) =
         (C.m0, Function.extend (C.prog.pos j) (fun _ => K.s0) fun _ => K.s0) :=
-      Prod.ext rfl (extend_comp_self (C.prog.pos j).injective _).symm
+      Prod.ext rfl ((C.prog.pos j).injective.extend_comp_self _).symm
     rw [h0, K.runMem_gad C j]
     refine (congrArg (fun x => K.fin _ (CMCircuit.runMem _ _ _ x))
       ((K.copyGad C j m.1 m.2).addEnv_opathEquiv _ o)).trans ?_
@@ -880,7 +880,7 @@ theorem exists_alone_ec_env
         place (ecEmb (Y := Y) C k)
           (rs.pOp (List.finRange (K.ne + 2)) (m.2 k.val.2) (f pth)) := by
   have : Nonempty Sc := ⟨K.s0⟩
-  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
+  obtain ⟨e⟩ := Matrix.nonempty_of_trace_eq_one _ r.env_trace
   let D : CopyE ((K.compile C).cm.addEnv Y φ hφ) _ blk₁ K.ec.blk Empty :=
     { (K.copyEC C k m.1 m.2).addEnv φ hφ with
       κ := Function.Embedding.ofIsEmpty

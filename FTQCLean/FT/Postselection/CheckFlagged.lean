@@ -83,9 +83,9 @@ theorem toMatrix_mulVec_lift (P : Pauli (Fin 15)) (hz : P.z ∘ pq = 0) (hx : P.
   funext y
   have hf : (y + P.x) ∘ fq = y ∘ fq := by
     rw [show (y + P.x) ∘ fq = y ∘ fq + P.x ∘ fq from rfl, hx, add_zero]
-  rw [CheckGSJ.toMatrix_mulVec_apply, lift, lift, hf]
+  rw [Pauli.toMatrix_mulVec_apply, lift, lift, hf]
   split_ifs with h
-  · rw [CheckGSJ.toMatrix_mulVec_apply, dot_split, hz, hf, h]
+  · rw [Pauli.toMatrix_mulVec_apply, dot_split, hz, hf, h]
     simp [restr, zero_dotProduct, dotProduct_zero, show (y + P.x) ∘ dq = y ∘ dq + P.x ∘ dq from rfl]
   · simp
 
@@ -96,7 +96,7 @@ theorem readout_kill_z (P : Pauli (Fin 15)) {i₀ : Fin 6} (h : P.z (pq i₀) = 
   set e : Fin 6 → F2 := Pi.single i₀ 1
   have hflip : ∀ p, (toMatrix P *ᵥ lift w) (join x (p + e) 0) =
       -(toMatrix P *ᵥ lift w) (join x p 0) := fun p => by
-    rw [CheckGSJ.toMatrix_mulVec_apply, CheckGSJ.toMatrix_mulVec_apply]
+    rw [Pauli.toMatrix_mulVec_apply, Pauli.toMatrix_mulVec_apply]
     have hl : lift w (join x (p + e) 0 + P.x) = lift w (join x p 0 + P.x) := by
       simp only [lift, show ∀ q, (join x q 0 + P.x) ∘ fq = join x q 0 ∘ fq + P.x ∘ fq from
         fun q => rfl, show ∀ q, (join x q 0 + P.x) ∘ dq = join x q 0 ∘ dq + P.x ∘ dq from
@@ -109,7 +109,7 @@ theorem readout_kill_z (P : Pauli (Fin 15)) {i₀ : Fin 6} (h : P.z (pq i₀) = 
         (join_comp _ _ _).1, (join_comp _ _ _).2.1, (join_comp _ _ _).2.2, add_right_comm p e,
         dotProduct_add (P.z ∘ pq) (p + P.x ∘ pq) e]
       simp [e, dotProduct_single, h, add_assoc, add_comm, add_left_comm]
-    rw [hl, h2, CheckGSJ.neg_one_pow_add_one]
+    rw [hl, h2, F2.neg_one_pow_val_add_one]
     ring
   have hs := Equiv.sum_comp (Equiv.addRight e) fun p => (toMatrix P *ᵥ lift w) (join x p 0)
   simp only [Equiv.coe_addRight, hflip, sum_neg_distrib] at hs
@@ -124,7 +124,7 @@ theorem readout_kill_x (P : Pauli (Fin 15)) (h : P.x ∘ fq ≠ 0) (w : (Fin 7 �
   have hf : (join x p 0 + P.x) ∘ fq ≠ 0 := by
     rwa [show (join x p 0 + P.x) ∘ fq = join x p 0 ∘ fq + P.x ∘ fq from rfl,
       (join_comp _ _ _).2.2, zero_add]
-  rw [CheckGSJ.toMatrix_mulVec_apply, lift]
+  rw [Pauli.toMatrix_mulVec_apply, lift]
   simp [hf]
 
 /-! ### The circuit -/
@@ -135,7 +135,7 @@ theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 
     obtain ⟨⟨c, t⟩, _, rfl⟩ := List.mem_map.1 hg
     unfold gate
     split_ifs with h
-    · exact CheckGSJ.cnot_conjTranspose _ _ h
+    · exact Clifford.conjTranspose_cnot h
     · simp [CliffordGate.toMatrix]
 
 /-- `X` on the root. -/
@@ -243,15 +243,15 @@ theorem testBit_lt15 {m j : ℕ} (hm : m < 2 ^ 15) (h : m.testBit j = true) : j 
   exact Bool.false_ne_true h
 
 theorem vec_pq_of (z : ℕ) (h : z &&& 18598 ≠ 0) :
-    ∃ i : Fin 6, (vec z : Fin 15 → F2) (pq i) = 1 := by
+    ∃ i : Fin 6, (maskVec z : Fin 15 → F2) (pq i) = 1 := by
   obtain ⟨j, hj⟩ := Nat.exists_testBit_of_ne_zero h
   rw [Nat.testBit_and, Bool.and_eq_true] at hj
   have key : ∀ j < 15, Nat.testBit 18598 j = true → ∃ i : Fin 6, ((pq i : Fin 15) : ℕ) = j := by
     decide
   obtain ⟨i, hi⟩ := key j (testBit_lt15 (by norm_num) hj.2) hj.2
-  exact ⟨i, by simp [vec, hi, hj.1]⟩
+  exact ⟨i, by simp [maskVec, hi, hj.1]⟩
 
-theorem vec_fq_of (x : ℕ) (h : x &&& 528 ≠ 0) : (vec x : Fin 15 → F2) ∘ fq ≠ 0 := by
+theorem vec_fq_of (x : ℕ) (h : x &&& 528 ≠ 0) : (maskVec x : Fin 15 → F2) ∘ fq ≠ 0 := by
   obtain ⟨j, hj⟩ := Nat.exists_testBit_of_ne_zero h
   rw [Nat.testBit_and, Bool.and_eq_true] at hj
   have key : ∀ j < 15, Nat.testBit 528 j = true → ∃ i : Fin 2, ((fq i : Fin 15) : ℕ) = j := by
@@ -259,7 +259,7 @@ theorem vec_fq_of (x : ℕ) (h : x &&& 528 ≠ 0) : (vec x : Fin 15 → F2) ∘ 
   obtain ⟨i, hi⟩ := key j (testBit_lt15 (by norm_num) hj.2) hj.2
   intro h0
   have := congrFun h0 i
-  simp [vec, hi, hj.1] at this
+  simp [maskVec, hi, hj.1] at this
 
 theorem gat_lt (m : ℕ) : gat m < 128 := by
   have : ∀ l : List Bool, bits l < 2 ^ l.length := fun l => by
@@ -274,7 +274,7 @@ the root syndrome) has the masks `r`, `x`, `z`, and `accept r x z`, the accepted
 `T · readout (toMatrix P · lift (T† m̄))` has no component along a code vector orthogonal to the
 magic state. -/
 theorem wrong_eq_zero_accept {r : Bool} {x z : ℕ} (ha : accept r x z = true)
-    {P : Pauli (Fin 15)} (hx : P.x = vec x) (hz : P.z = vec z) (hr : r = false)
+    {P : Pauli (Fin 15)} (hx : P.x = maskVec x) (hz : P.z = maskVec z) (hr : r = false)
     {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     star φ ⬝ᵥ (tN *ᵥ readout (toMatrix P *ᵥ lift (tNᴴ *ᵥ mag))) = 0 := by
   simp only [accept, hr, Bool.false_or, Bool.or_eq_true, bne_iff_ne, ne_eq] at ha
@@ -286,17 +286,17 @@ theorem wrong_eq_zero_accept {r : Bool} {x z : ℕ} (ha : accept r x z = true)
   · by_cases hxf : P.x ∘ fq = 0
     · rw [toMatrix_mulVec_lift P hzp hxf, readout_lift, mulVec_smul, dotProduct_smul]
       have hf := goodD_fine _ (gat_lt x) _ (gat_lt z) h
-      have hr : restr P = ⟨vec (gat x), vec (gat z), P.phase⟩ := by
+      have hr : restr P = ⟨maskVec (gat x), maskVec (gat z), P.phase⟩ := by
         simp only [restr, hx, hz, vec_gat]
       refine (smul_eq_zero.2 (Or.inr (wrong_eq_zero_fine ?_ hφ hφm)))
       rw [hr]
       rcases Bool.or_eq_true _ _ ▸ hf with h1 | h1
       · exact Or.inl (fineOK_of_fineM (gat_lt x) (gat_lt z) h1 _)
       · right
-        have h127 : (vec 127 : Fin 7 → F2) = 1 := by decide
-        set Fd : Pauli (Fin 7) := ⟨vec (gat x), vec (gat z), P.phase⟩
+        have h127 : (maskVec 127 : Fin 7 → F2) = 1 := by decide
+        set Fd : Pauli (Fin 7) := ⟨maskVec (gat x), maskVec (gat z), P.phase⟩
         have : Fd * CheckCircuit.xAll =
-            ⟨vec (gat x ^^^ 127), vec (gat z), (Fd * CheckCircuit.xAll).phase⟩ := by
+            ⟨maskVec (gat x ^^^ 127), maskVec (gat z), (Fd * CheckCircuit.xAll).phase⟩ := by
           ext i <;> simp [Fd, CheckCircuit.xAll, vec_xor, h127]
         rw [this]
         exact fineOK_of_fineM (Nat.xor_lt_two_pow (n := 7) (gat_lt x) (by norm_num))

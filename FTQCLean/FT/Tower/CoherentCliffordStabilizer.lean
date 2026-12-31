@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentCliffordPush
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # The stabilizer formalism at level `0`: every period of a Clifford circuit is a stabilizer flip
@@ -71,7 +72,7 @@ variable {n : Type} [Fintype n] [DecidableEq n]
 
 /-- The projection `(1 + (-1)^c G) / 2`. -/
 noncomputable def prj (G : Matrix n n ℂ) (c : F2) : Matrix n n ℂ :=
-  (1 / 2 : ℂ) • (1 + sg c • G)
+  (1 / 2 : ℂ) • (1 + F2.sign ℂ c • G)
 
 /-- `F^b` for a bit `b`. -/
 noncomputable def mpow (F : Matrix n n ℂ) (b : Bool) : Matrix n n ℂ :=
@@ -79,13 +80,10 @@ noncomputable def mpow (F : Matrix n n ℂ) (b : Bool) : Matrix n n ℂ :=
 
 /-- The Kraus operator `F^b (1 + (-1)^b G) / 2` of a preparation: measure `G` and flip back. -/
 noncomputable def pkr (F G : Matrix n n ℂ) (b : Bool) : Matrix n n ℂ :=
-  mpow F b * prj G (bf b)
+  mpow F b * prj G (F2.ofBool b)
 
-theorem sg_add_one (c : F2) : sg (c + 1) = -sg c := by
-  rw [sg_add, sg_one, mul_neg_one]
-
-theorem bf_not (b : Bool) : bf (!b) = bf b + 1 := by
-  cases b <;> decide
+theorem sg_add_one (c : F2) : F2.sign ℂ (c + 1) = -F2.sign ℂ c := by
+  rw [F2.sign_add, F2.sign_one, mul_neg_one]
 
 variable {F G : Matrix n n ℂ}
 
@@ -96,22 +94,22 @@ theorem prj_mul_anti (hFG : F * G = -(G * F)) (c : F2) : prj G c * F = F * prj G
   simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul,
     Matrix.mul_one, hGF, smul_neg, neg_smul, Matrix.mul_neg]
 
-theorem prj_mul_self (hG : G * G = 1) (c : F2) : prj G c * G = sg c • prj G c := by
+theorem prj_mul_self (hG : G * G = 1) (c : F2) : prj G c * G = F2.sign ℂ c • prj G c := by
   unfold prj
   simp only [Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, hG, smul_add, smul_smul]
   rcases F2.eq_zero_or_eq_one c with rfl | rfl
-  · simp only [sg_zero]
+  · simp only [F2.sign_zero]
     module
-  · simp only [sg_one]
+  · simp only [F2.sign_one]
     module
 
-theorem mul_prj_self (hG : G * G = 1) (c : F2) : G * prj G c = sg c • prj G c := by
+theorem mul_prj_self (hG : G * G = 1) (c : F2) : G * prj G c = F2.sign ℂ c • prj G c := by
   unfold prj
   simp only [Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, hG, smul_add, smul_smul]
   rcases F2.eq_zero_or_eq_one c with rfl | rfl
-  · simp only [sg_zero]
+  · simp only [F2.sign_zero]
     module
-  · simp only [sg_one]
+  · simp only [F2.sign_one]
     module
 
 theorem mpow_mul_self (hF : F * F = 1) (b : Bool) : mpow F b * F = mpow F (!b) := by
@@ -125,7 +123,8 @@ theorem pkr_mul_flip (hF : F * F = 1) (hFG : F * G = -(G * F)) (b : Bool) :
   cases b <;> rfl
 
 /-- **The measured operator on a preparation**: `K_b G = (-1)^b K_b`. -/
-theorem pkr_mul_meas (hG : G * G = 1) (b : Bool) : pkr F G b * G = sg (bf b) • pkr F G b := by
+theorem pkr_mul_meas (hG : G * G = 1) (b : Bool) : pkr F G b * G =
+  F2.sign ℂ (F2.ofBool b) • pkr F G b := by
   unfold pkr
   rw [Matrix.mul_assoc, prj_mul_self hG, Matrix.mul_smul]
 
@@ -134,11 +133,11 @@ theorem meas_mul_pkr (hG : G * G = 1) (hFG : F * G = -(G * F)) (b : Bool) :
     G * pkr F G b = pkr F G b := by
   unfold pkr
   cases b
-  · simp only [mpow, Bool.false_eq_true, ↓reduceIte, Matrix.one_mul, bf_false]
-    rw [mul_prj_self hG, sg_zero, one_smul]
-  · simp only [mpow, ↓reduceIte, bf_true]
+  · simp only [mpow, Bool.false_eq_true, ↓reduceIte, Matrix.one_mul, F2.ofBool_false]
+    rw [mul_prj_self hG, F2.sign_zero, one_smul]
+  · simp only [mpow, ↓reduceIte, F2.ofBool_true]
     rw [← Matrix.mul_assoc, show G * F = -(F * G) by rw [hFG, neg_neg], Matrix.neg_mul,
-      Matrix.mul_assoc, mul_prj_self hG, sg_one, Matrix.mul_smul, neg_smul, one_smul, neg_neg]
+      Matrix.mul_assoc, mul_prj_self hG, F2.sign_one, Matrix.mul_smul, neg_smul, one_smul, neg_neg]
 
 theorem pkr_mul_mpow_flip (hF : F * F = 1) (hFG : F * G = -(G * F)) (b α : Bool) :
     pkr F G b * mpow F α = pkr F G (b + α) := by
@@ -148,18 +147,18 @@ theorem pkr_mul_mpow_flip (hF : F * F = 1) (hFG : F * G = -(G * F)) (b α : Bool
     exact pkr_mul_flip hF hFG b
 
 theorem pkr_mul_mpow_meas (hG : G * G = 1) (b γ : Bool) :
-    pkr F G b * mpow G γ = sg (bf (γ && b)) • pkr F G b := by
+    pkr F G b * mpow G γ = F2.sign ℂ (F2.ofBool (γ && b)) • pkr F G b := by
   cases γ
   · simp [mpow]
   · simp only [mpow, ↓reduceIte, Bool.true_and]
     exact pkr_mul_meas hG b
 
 /-- A measurement projection commutes with an operator up to the flip of the outcome. -/
-theorem prj_mul_of_comm {P : Matrix n n ℂ} {e : F2} (h : G * P = sg e • (P * G)) (c : F2) :
+theorem prj_mul_of_comm {P : Matrix n n ℂ} {e : F2} (h : G * P = F2.sign ℂ e • (P * G)) (c : F2) :
     prj G c * P = P * prj G (c + e) := by
   unfold prj
   simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul,
-    Matrix.mul_one, h, smul_smul, sg_add]
+    Matrix.mul_one, h, smul_smul, F2.sign_add]
 
 end Proj
 
@@ -177,8 +176,8 @@ noncomputable abbrev zq (q : Q) : Matrix (Q → F2) (Q → F2) ℂ := pmat 0 (Pi
 
 theorem xq_mul_zq (q : Q) : xq q * zq q = -(zq q * xq q) := by
   have h := pmat_conj (Pi.single q 1) 0 0 (Pi.single q 1) 0
-  rw [pmat_single_conjTranspose, sg_zero, one_smul, zero_add, dotProduct_zero, zero_add,
-    single_dotProduct, Pi.single_eq_same, one_mul, sg_one, neg_one_smul] at h
+  rw [pmat_single_conjTranspose, F2.sign_zero, one_smul, zero_add, dotProduct_zero, zero_add,
+    single_dotProduct, Pi.single_eq_same, one_mul, F2.sign_one, neg_one_smul] at h
   calc xq q * zq q = xq q * zq q * (xq q * xq q) := by rw [pmatX_mul_self, Matrix.mul_one]
     _ = (xq q * zq q * xq q) * xq q := by simp only [Matrix.mul_assoc]
     _ = -(zq q * xq q) := by rw [h, Matrix.neg_mul]
@@ -187,34 +186,30 @@ theorem xq_mul_zq (q : Q) : xq q * zq q = -(zq q * xq q) := by
 theorem toMatrix_eq_pmat (π : Pauli Q) :
     Pauli.toMatrix π = (Complex.I ^ π.phase.val) • pmat π.x π.z := by
   ext t s
-  rw [Pauli.toMatrix_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul, sg]
+  rw [Pauli.toMatrix_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul, F2.sign]
   split_ifs <;> simp
 
 theorem toMatrix_mul_conjTranspose (π : Pauli Q) :
     Pauli.toMatrix π * (Pauli.toMatrix π)ᴴ = 1 :=
   Matrix.mem_unitaryGroup_iff.mp (Pauli.toMatrix_mem_unitaryGroup π)
 
-theorem conjTranspose_toMatrix_mul (π : Pauli Q) :
-    (Pauli.toMatrix π)ᴴ * Pauli.toMatrix π = 1 :=
-  Matrix.mem_unitaryGroup_iff'.mp (Pauli.toMatrix_mem_unitaryGroup π)
-
 /-- Conjugating by a Pauli operator ignores its phase. -/
 theorem conj_toMatrix (π : Pauli Q) (G : Matrix (Q → F2) (Q → F2) ℂ) :
     (Pauli.toMatrix π)ᴴ * G * Pauli.toMatrix π = (pmat π.x π.z)ᴴ * G * pmat π.x π.z := by
   rw [toMatrix_eq_pmat, conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
-    smul_smul, PFrame.star_mul_self_I_pow, one_smul]
+    smul_smul, Complex.star_I_pow_mul_self, one_smul]
 
 theorem conj_zq (π : Pauli Q) (q : Q) :
-    (Pauli.toMatrix π)ᴴ * zq q * Pauli.toMatrix π = sg (π.x q) • zq q := by
+    (Pauli.toMatrix π)ᴴ * zq q * Pauli.toMatrix π = F2.sign ℂ (π.x q) • zq q := by
   rw [conj_toMatrix]
   have h := pmat_conj π.x π.z 0 (Pi.single q 1) 0
-  rwa [sg_zero, one_smul, zero_add, dotProduct_zero, zero_add, single_dotProduct, one_mul] at h
+  rwa [F2.sign_zero, one_smul, zero_add, dotProduct_zero, zero_add, single_dotProduct, one_mul] at h
 
 theorem conj_xq (π : Pauli Q) (q : Q) :
-    (Pauli.toMatrix π)ᴴ * xq q * Pauli.toMatrix π = sg (π.z q) • xq q := by
+    (Pauli.toMatrix π)ᴴ * xq q * Pauli.toMatrix π = F2.sign ℂ (π.z q) • xq q := by
   rw [conj_toMatrix]
   have h := pmat_conj π.x π.z (Pi.single q 1) 0 0
-  rwa [sg_zero, one_smul, zero_add, zero_dotProduct, add_zero, dotProduct_single, mul_one] at h
+  rwa [F2.sign_zero, one_smul, zero_add, zero_dotProduct, add_zero, dotProduct_single, mul_one] at h
 
 /-- From a conjugation to a commutation. -/
 theorem mul_toMatrix_of_conj {π : Pauli Q} {G : Matrix (Q → F2) (Q → F2) ℂ} {ε : ℂ}
@@ -273,8 +268,8 @@ theorem canPush_sgate (d : Bool) (q : Q) : CanPush fun b => if b then 0 else sga
 /-- **A measurement**: the Pauli operator passes, the outcome is flipped if it anticommutes with
 the measured operator. -/
 theorem canPush_prj {G : Matrix (Q → F2) (Q → F2) ℂ} (e : Pauli Q → F2)
-    (hG : ∀ π, (Pauli.toMatrix π)ᴴ * G * Pauli.toMatrix π = sg (e π) • G) :
-    CanPush fun b => prj G (bf b) := by
+    (hG : ∀ π, (Pauli.toMatrix π)ᴴ * G * Pauli.toMatrix π = F2.sign ℂ (e π) • G) :
+    CanPush fun b => prj G (F2.ofBool b) := by
   intro π
   refine ⟨boolOf (e π), fun _ => 1, π, fun _ => by simp, fun b => ?_⟩
   dsimp only
@@ -282,19 +277,19 @@ theorem canPush_prj {G : Matrix (Q → F2) (Q → F2) ℂ} (e : Pauli Q → F2)
 
 theorem pmat_x_mul_pmat_z (a b : Q → F2) : pmat a 0 * pmat 0 b = pmat a b := by
   ext t s
-  rw [pmat_mul_apply, zero_dotProduct, sg_zero, one_mul, pmat_apply, pmat_apply, add_zero]
+  rw [pmat_mul_apply, zero_dotProduct, F2.sign_zero, one_mul, pmat_apply, pmat_apply, add_zero]
   have e : t + a = s ↔ t = s + a := by
     constructor
     · rintro rfl
-      rw [vec_add_add_self]
+      rw [F2.vec_add_add_cancel]
     · rintro rfl
-      rw [vec_add_add_self]
+      rw [F2.vec_add_add_cancel]
   simp only [e]
 
-theorem mpow_xq (q : Q) (α : Bool) : mpow (xq q) α = pmat (Pi.single q (bf α)) 0 := by
+theorem mpow_xq (q : Q) (α : Bool) : mpow (xq q) α = pmat (Pi.single q (F2.ofBool α)) 0 := by
   cases α <;> simp [mpow, pmat_zero_zero]
 
-theorem mpow_zq (q : Q) (γ : Bool) : mpow (zq q) γ = pmat 0 (Pi.single q (bf γ)) := by
+theorem mpow_zq (q : Q) (γ : Bool) : mpow (zq q) γ = pmat 0 (Pi.single q (F2.ofBool γ)) := by
   cases γ <;> simp [mpow, pmat_zero_zero]
 
 /-- The `X^α Z^γ` part of a Pauli operator on the qubit `q`, split off. -/
@@ -302,7 +297,7 @@ theorem exists_split (π : Pauli Q) (q : Q) : ∃ (π' : Pauli Q) (α γ : Bool)
     Pauli.toMatrix π = Pauli.toMatrix π' * (mpow (xq q) α * mpow (zq q) γ) := by
   set α := boolOf (π.x q)
   set γ := boolOf (π.z q)
-  set σ : Pauli Q := ⟨Pi.single q (bf α), Pi.single q (bf γ), 0⟩ with hσ
+  set σ : Pauli Q := ⟨Pi.single q (F2.ofBool α), Pi.single q (F2.ofBool γ), 0⟩ with hσ
   refine ⟨π * σ⁻¹, α, γ, fun q' hq' => ?_, ?_⟩
   · rw [mem_singleton] at hq'
     subst hq'
@@ -313,7 +308,7 @@ theorem exists_split (π : Pauli Q) (q : Q) : ∃ (π' : Pauli Q) (α γ : Bool)
       rw [← map_mul, inv_mul_cancel_right]
     rw [e1]
     congr 1
-    change pmat (Pi.single q (bf α)) (Pi.single q (bf γ)) = _
+    change pmat (Pi.single q (F2.ofBool α)) (Pi.single q (F2.ofBool γ)) = _
     rw [mpow_xq, mpow_zq, pmat_x_mul_pmat_z]
 
 theorem zq_mul_xq (q : Q) : zq q * xq q = -(xq q * zq q) := by
@@ -326,15 +321,17 @@ theorem measProj_X_eq_prj (q : Q) (c : F2) : Pauli.measProj (Pauli.X q) c = prj 
   measProj_X q c
 
 theorem pkr_xz_eq (q : Q) (b : Bool) :
-    pkr (xq q) (zq q) b = pmat (toF (Pi.single q b)) 0 * Pauli.measProj (Pauli.Z q) (bf b) := by
+    pkr (xq q) (zq q) b = pmat (toF (Pi.single q b)) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool b) :=
+      by
   rw [pkr, mpow_xq, measProj_Z_eq_prj, toF_single]
 
 theorem pkr_zx_eq (q : Q) (b : Bool) :
-    pkr (zq q) (xq q) b = pmat 0 (toF (Pi.single q b)) * Pauli.measProj (Pauli.X q) (bf b) := by
+    pkr (zq q) (xq q) b = pmat 0 (toF (Pi.single q b)) * Pauli.measProj (Pauli.X q) (F2.ofBool b) :=
+      by
   rw [pkr, mpow_zq, measProj_X_eq_prj, toF_single]
 
-theorem star_mul_self_sg (c : F2) : star (sg c) * sg c = 1 := by
-  rw [star_sg, sg_mul_self]
+theorem star_mul_self_sg (c : F2) : star (F2.sign ℂ c) * F2.sign ℂ c = 1 := by
+  rw [F2.star_sign, F2.sign_mul_self]
 
 /-- **A preparation of `|0⟩`**: the `X` part on its qubit flips its cell, the `Z` part becomes
 the sign of the cell, the rest passes. -/
@@ -345,7 +342,8 @@ theorem canPush_pkr_xz (q : Q) : CanPush (pkr (xq q) (zq q)) := by
     rw [pkr_xz_eq]
     exact (isLocalMat_pmat (by rw [toF_single]; exact single_mem_supF q _ (mem_singleton_self q))
       (zero_mem_supF _)).mul (isLocalMat_measProjZ q _)
-  refine ⟨α, fun b => sg (bf (γ && (b + α))), π', fun _ => star_mul_self_sg _, fun b => ?_⟩
+  refine ⟨α, fun b => F2.sign ℂ (F2.ofBool (γ && (b + α))), π', fun _ => star_mul_self_sg _,
+    fun b => ?_⟩
   rw [hπ, ← Matrix.mul_assoc, isLocalMat_mul_toMatrix (hloc b) htr, Matrix.mul_assoc,
     ← Matrix.mul_assoc (pkr _ _ b), pkr_mul_mpow_flip (pmatX_mul_self q) (xq_mul_zq q),
     pkr_mul_mpow_meas (pmatZ_mul_self q), Matrix.mul_smul]
@@ -361,7 +359,7 @@ theorem canPush_pkr_zx (q : Q) : CanPush (pkr (zq q) (xq q)) := by
       rw [toF_single]
       exact single_mem_supF q _ (mem_singleton_self q)
     exact (isLocalMat_pmat (zero_mem_supF _) hz).mul (isLocalMat_measProjX q _)
-  refine ⟨γ, fun b => sg (bf (α && b)), π', fun _ => star_mul_self_sg _, fun b => ?_⟩
+  refine ⟨γ, fun b => F2.sign ℂ (F2.ofBool (α && b)), π', fun _ => star_mul_self_sg _, fun b => ?_⟩
   rw [hπ, ← Matrix.mul_assoc, isLocalMat_mul_toMatrix (hloc b) htr, Matrix.mul_assoc,
     ← Matrix.mul_assoc (pkr _ _ b), pkr_mul_mpow_meas (pmatX_mul_self q), Matrix.smul_mul,
     pkr_mul_mpow_flip (pmatZ_mul_self q) (zq_mul_xq q), Matrix.mul_smul]
@@ -401,13 +399,13 @@ theorem canPush_skraus (β h p d : Bool) (op : Op Q) :
       exact canPush_cnot (Ne.symm hac)
   | meas q =>
     cases β
-    · have e : (fun b => skraus false h p d (.meas q) 0 b) = fun b => prj (zq q) (bf b) := by
+    · have e : (fun b => skraus false h p d (.meas q) 0 b) = fun b => prj (zq q) (F2.ofBool b) := by
         funext b
         rw [← measProj_Z_eq_prj]
         simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero, baseH, baseKraus]
       rw [e]
       exact canPush_prj (fun π => π.x q) fun π => conj_zq π q
-    · have e : (fun b => skraus true h p d (.meas q) 0 b) = fun b => prj (xq q) (bf b) := by
+    · have e : (fun b => skraus true h p d (.meas q) 0 b) = fun b => prj (xq q) (F2.ofBool b) := by
         funext b
         rw [← measProj_X_eq_prj]
         simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero, baseH, baseKraus]
@@ -621,10 +619,10 @@ theorem chain_pairing (D : STower.Circuit Out) (a : D.L → Bool) :
       chain_pairing D a P _ V (fun y hy => hsub y (List.mem_cons_of_mem _ hy)) hnd.2 hP W ε hW
     have hheis := skraus_heisO (D.basis x.1) (D.had x.1) (D.ph x.1) (D.dg x.1) (a x.1) x.2 0
       (sback D.basis D.had D.ph D.dg a 0 P W)
-    rw [flipOf_zero] at hheis
+    rw [CSSTower.flipOf_zero] at hheis
     have hcs : ∀ m : Bool, (((if a x.1 && isMeas x.2 && (m + false) then -1 else 1 : ℝ)) : ℂ) =
         csg (a x.1 && isMeas x.2) m := fun m => by
-      rw [bool_add_false]
+      rw [Bool.add_false]
       rfl
     simp only [hcs] at hheis
     rw [sback_cons, Pi.zero_apply, ← hheis, conj_heis_step _ _ hν hK, ih]
@@ -666,15 +664,15 @@ theorem sstep_eq_none {β h p d c : Bool} {op : Op Q} {w : PV Q}
 symplectic product. -/
 theorem conj_pmat4 (π : Pauli Q) (w : PV Q) :
     (Pauli.toMatrix π)ᴴ * pmat4 w * Pauli.toMatrix π =
-      sg (π.z ⬝ᵥ toF w.2.1 + toF w.2.2 ⬝ᵥ π.x) • pmat4 w := by
+      F2.sign ℂ (π.z ⬝ᵥ toF w.2.1 + toF w.2.2 ⬝ᵥ π.x) • pmat4 w := by
   rw [conj_toMatrix, pmat4, Matrix.mul_smul, Matrix.smul_mul, smul_comm]
   have h := pmat_conj π.x π.z (toF w.2.1) (toF w.2.2) 0
-  rw [sg_zero, one_smul, zero_add] at h
+  rw [F2.sign_zero, one_smul, zero_add] at h
   rw [h]
 
 theorem conj_Z_pmat4 (q : Q) (w : PV Q) :
     (Pauli.toMatrix (Pauli.Z q : Pauli Q))ᴴ * pmat4 w * Pauli.toMatrix (Pauli.Z q) =
-      sg (bf (w.2.1 q)) • pmat4 w := by
+      F2.sign ℂ (F2.ofBool (w.2.1 q)) • pmat4 w := by
   rw [conj_pmat4]
   congr 2
   change Pi.single q 1 ⬝ᵥ toF w.2.1 + toF w.2.2 ⬝ᵥ 0 = _
@@ -682,7 +680,7 @@ theorem conj_Z_pmat4 (q : Q) (w : PV Q) :
 
 theorem conj_X_pmat4 (q : Q) (w : PV Q) :
     (Pauli.toMatrix (Pauli.X q : Pauli Q))ᴴ * pmat4 w * Pauli.toMatrix (Pauli.X q) =
-      sg (bf (w.2.2 q)) • pmat4 w := by
+      F2.sign ℂ (F2.ofBool (w.2.2 q)) • pmat4 w := by
   rw [conj_pmat4]
   congr 2
   change (0 : Q → F2) ⬝ᵥ toF w.2.1 + toF w.2.2 ⬝ᵥ Pi.single q 1 = _
@@ -694,7 +692,7 @@ theorem pmat4_ne_zero (w : PV Q) : pmat4 w ≠ 0 := by
   have e : pmat4 w = Pauli.toMatrix (⟨toF w.2.1, toF w.2.2, w.1⟩ : Pauli Q) := by
     rw [toMatrix_eq_pmat, pmat4, Pauli.phaseChar_apply]
   simp only [Matrix.mul_zero] at h2
-  rw [e, conjTranspose_toMatrix_mul] at h2
+  rw [e, (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))] at h2
   exact one_ne_zero h2
 
 omit [Fintype Q] [DecidableEq Q] in
@@ -717,7 +715,7 @@ theorem insert_step (β h p d : Bool) {op : Op Q} {q : Q} (hop : op = .prep q �
         ν b • (Pauli.toMatrix (if β then Pauli.X q else Pauli.Z q) *
           skraus β h p d op 0 (b + false)) := by
   rw [map_one]
-  simp only [Matrix.mul_one, bool_add_false]
+  simp only [Matrix.mul_one, Bool.add_false]
   rcases hop with rfl | rfl
   · refine ⟨fun _ => 1, fun _ => by simp, fun b => ?_⟩
     rw [one_smul]
@@ -732,20 +730,20 @@ theorem insert_step (β h p d : Bool) {op : Op Q} {q : Q} (hop : op = .prep q �
         simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero, baseH, baseKraus]
       rw [e]
       exact (meas_mul_pkr (pmatX_mul_self q) (zq_mul_xq q) b).symm
-  · refine ⟨fun b => sg (bf b), fun _ => star_mul_self_sg _, fun b => ?_⟩
+  · refine ⟨fun b => F2.sign ℂ (F2.ofBool b), fun _ => star_mul_self_sg _, fun b => ?_⟩
     cases β
-    · have e : skraus false h p d (.meas q) 0 b = prj (zq q) (bf b) := by
+    · have e : skraus false h p d (.meas q) 0 b = prj (zq q) (F2.ofBool b) := by
         rw [← measProj_Z_eq_prj]
         simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero, baseH, baseKraus]
       rw [e]
       change _ = _ • (zq q * _)
-      rw [mul_prj_self (pmatZ_mul_self q), smul_smul, sg_mul_self, one_smul]
-    · have e : skraus true h p d (.meas q) 0 b = prj (xq q) (bf b) := by
+      rw [mul_prj_self (pmatZ_mul_self q), smul_smul, F2.sign_mul_self, one_smul]
+    · have e : skraus true h p d (.meas q) 0 b = prj (xq q) (F2.ofBool b) := by
         rw [← measProj_X_eq_prj]
         simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero, baseH, baseKraus]
       rw [e]
       change _ = _ • (xq q * _)
-      rw [mul_prj_self (pmatX_mul_self q), smul_smul, sg_mul_self, one_smul]
+      rw [mul_prj_self (pmatX_mul_self q), smul_smul, F2.sign_mul_self, one_smul]
 
 end Kill
 
@@ -836,7 +834,7 @@ theorem chain_idF (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) :
   | x :: P => by
     refine ⟨idF, ⟨false, fun _ => 1, 1, ⟨rfl, rfl⟩, fun _ => by simp, fun b => ?_, ?_⟩,
       chain_idF M P⟩
-    · rw [one_smul, bool_add_false]
+    · rw [one_smul, Bool.add_false]
       change M x.1 b * Pauli.toMatrix (1 : Pauli Q) = Pauli.toMatrix (1 : Pauli Q) * M x.1 b
       rw [map_one, Matrix.mul_one, Matrix.one_mul]
     · simp only [idF, next]
@@ -977,7 +975,8 @@ theorem pmatO_some_zero {Q : Type} [Fintype Q] [DecidableEq Q] :
 theorem conj_end {Q : Type} [Fintype Q] [DecidableEq Q] (π : Pauli Q) :
     (Pauli.toMatrix π)ᴴ * pmatO (some ((0 : ZMod 4), (0 : Q → Bool), (0 : Q → Bool))) *
       Pauli.toMatrix π = (1 : ℂ) • pmatO (some ((0 : ZMod 4), (0 : Q → Bool), (0 : Q → Bool))) := by
-  rw [pmatO_some_zero, Matrix.mul_one, conjTranspose_toMatrix_mul, one_smul]
+  rw [pmatO_some_zero, Matrix.mul_one, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
+    (Pauli.toMatrix_mem_unitaryGroup _)), one_smul]
 
 theorem act_Z_cfg0 {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
     (q : Q) : (⟨0, fun _ _ => 1, Pauli.Z q⟩ : PFrame L Q).act cfg0 = cfg0 := by
@@ -1036,10 +1035,10 @@ theorem exists_chain_of_heis_eq_none (C : STower.Circuit Out) (a : C.L → Bool)
     cases hb : C.basis x.1
     · simp only [hb, Bool.false_eq_true, ↓reduceIte] at hbit
       simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [conj_Z_pmat4, hbit, bf_true, sg_one, neg_one_smul]
+      rw [conj_Z_pmat4, hbit, F2.ofBool_true, F2.sign_one, neg_one_smul]
     · simp only [hb, ↓reduceIte] at hbit
       simp only [↓reduceIte]
-      rw [conj_X_pmat4, hbit, bf_true, sg_one, neg_one_smul]
+      rw [conj_X_pmat4, hbit, F2.ofBool_true, F2.sign_one, neg_one_smul]
   rw [hconj, one_mul] at hpair
   have h2 := eq_neg_one_of_smul (pmat4_ne_zero w) (chiR_pm a _) hpair
   have hzero : ∀ y ∈ P₁ ++ [x], V.flip y.1 = false := by
@@ -1094,7 +1093,7 @@ theorem exists_stab_of_fhat_eq_zero (C : STower.Circuit Out) (a : C.L → Bool)
         -pmatO (some w) := by
       change (Pauli.toMatrix (Pauli.Z q : Pauli C.Q))ᴴ * pmat4 w * Pauli.toMatrix (Pauli.Z q) =
         -pmat4 w
-      rw [conj_Z_pmat4, hq, bf_true, sg_one, neg_one_smul]
+      rw [conj_Z_pmat4, hq, F2.ofBool_true, F2.sign_one, neg_one_smul]
     rw [hconj, one_mul] at hpair
     exact eq_neg_one_of_smul (pmat4_ne_zero w) (chiR_pm a _) hpair
 

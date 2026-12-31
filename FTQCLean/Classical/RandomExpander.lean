@@ -141,7 +141,7 @@ theorem card_smallConfig_le (hcard : Fintype.card α * c = Fintype.card β * r) 
   have h1 := card_config_mul_choose hcard S (fun T => #(T.image Prod.fst) ≤ k)
   have h2 := card_smallImage_le (r := r) (L := L) hk
   have hle : k * r ≤ B * r := Nat.mul_le_mul_right _ hk
-  have h3 := choose_mul_pow_le hle L
+  have h3 := Nat.choose_mul_pow_le_choose_mul_pow_of_le hle L
   have hC : (0 : ℝ) < (B * r).choose L := by exact_mod_cast Nat.choose_pos hL
   set E := #{σ : α × Fin c ≃ β × Fin r |
     #(((S ×ˢ (univ : Finset (Fin c))).map σ.toEmbedding).image Prod.fst) ≤ k}

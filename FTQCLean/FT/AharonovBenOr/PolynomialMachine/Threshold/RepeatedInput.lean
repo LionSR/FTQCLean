@@ -95,8 +95,6 @@ from the operations at their respective parent.
 
 section
 
-local instance in29Inst1 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
-
 local notation "D₁" => jointScripts f hp hk hb
 local notation "P₁" => jointRecipes f hp hk hb
 
@@ -196,7 +194,6 @@ open SignedClock
 
 namespace Thirteen
 
-attribute [local instance] prime
 attribute [local irreducible] SignedClock.limit
 
 /-!
@@ -316,8 +313,6 @@ local notation "Γi" => positionsOf I
 local notation "Ωb" => words Γi Σp
 local notation "Pc" => polynomialCoding f hp hk
 
-local instance in31Inst1 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
-
 local notation "D₁" => jointScripts f hp hk hb
 local notation "P₁" => jointRecipes f hp hk hb
 local notation "n₁" => boundarySlots f hp hk hb
@@ -361,8 +356,6 @@ end
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## Polynomial stochastic threshold with repeated external input
 
@@ -372,9 +365,6 @@ or noise-independence hypothesis is requested of the source.
 -/
 
 section
-
-local instance in34Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 variable {A B : Ports} [Nonempty A] [Nonempty B]
 
@@ -484,8 +474,6 @@ local notation "Γi" => positionsOf I
 local notation "Ωb" => words Γi Σp
 local notation "Pc" => polynomialCoding f hp hk
 
-local instance in32Inst1 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
-
 local notation "D₁" => jointScripts f hp hk hb
 local notation "P₁" => jointRecipes f hp hk hb
 local notation "n₁" => boundarySlots f hp hk hb
@@ -528,11 +516,6 @@ devices. Both conclusions use the same explicitly charged circuit.
 -/
 
 namespace Thirteen
-
-attribute [local instance] prime
-
-local instance in35Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 variable {A B : Ports} [Nonempty A] [Nonempty B]
 
@@ -731,16 +714,6 @@ words. An isometric quantum encoder would preserve them.
 -/
 
 section
-
-private theorem forget_unit {Q A B : Ports} {G : Alphabet Q} (u : Script G A B) :
-    u.forget = u := by
-  induction u <;> simp_all only [Net.forget, Net.index]
-
-private theorem ideal_branch {Q A B : Ports} {G : Alphabet Q} (u : Script G A B)
-    (i : u.ideal.Index) : Branch u 0 (u.ideal.op i) := by
-  have he := u.run_branch (fun _ => false) (G.intact Unit) i
-  rw [forget_unit, Net.fired_false] at he
-  exact he
 
 variable [Nonempty I]
 

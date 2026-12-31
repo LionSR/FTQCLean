@@ -329,7 +329,7 @@ noncomputable def zmodPhaseChar (d : ℕ) [NeZero d] : RingPhaseChar (ZMod d) wh
             QuditPauli.phaseChar d (-x) := by
           rw [mul_assoc]
       _ = QuditPauli.phaseChar d (-x) := by rw [hmul, one_mul]
-  sum_mul_eq_zero a ha := sum_phaseChar_mul_eq_zero' ha
+  sum_mul_eq_zero a ha := sum_phaseChar_mul_eq_zero ha
 
 end RingGraphState
 

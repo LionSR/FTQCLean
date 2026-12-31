@@ -125,30 +125,16 @@ theorem card_filter_mul_choose {X : Type*} [Fintype X] [DecidableEq X] (B : Fins
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The support of a binary word. -/
-def supp (c : ι → ZMod 2) : Finset ι := univ.filter fun i => c i ≠ 0
-
-/-- The indicator word of a set. -/
-def ind (T : Finset ι) : ι → ZMod 2 := fun i => if i ∈ T then 1 else 0
-
-omit [DecidableEq ι] in
-theorem card_supp (c : ι → ZMod 2) : #(supp c) = hammingNorm c := rfl
-
 /-- The distance from an indicator is the size of the symmetric difference. -/
 theorem hammingDist_ind (T : Finset ι) (c : ι → ZMod 2) :
-    hammingDist (ind T) c = #(T \ supp c) + #(supp c \ T) := by
+    hammingDist (F2.indicator T) c = #(T \ F2.support c) + #(F2.support c \ T) := by
   rw [← card_union_of_disjoint (disjoint_sdiff_sdiff)]
   unfold hammingDist
   congr 1
   ext i
   rw [mem_filter, mem_union, mem_sdiff, mem_sdiff]
-  simp only [mem_univ, true_and, supp, mem_filter, ind]
+  simp only [mem_univ, true_and, F2.support, mem_filter, F2.indicator]
   by_cases hi : i ∈ T <;> by_cases hc : c i = 0 <;> simp [hi, hc, F2.eq_one_of_ne_zero]
-
-theorem hammingNorm_ind (T : Finset ι) : hammingNorm (ind T) = #T := by
-  rw [← hammingDist_zero_right, hammingDist_ind]
-  have : supp (0 : ι → ZMod 2) = ∅ := by simp [supp]
-  simp [this]
 
 /-! ### The Steiner system of a perfect code -/
 
@@ -159,20 +145,22 @@ support contains the set. -/
 theorem weight_and_subset (h0 : (0 : ι → ZMod 2) ∈ C)
     (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
     {T : Finset ι} (hT : #T = e + 1) {c : ι → ZMod 2} (hc : c ∈ C)
-    (hdist : hammingDist (ind T) c ≤ e) : hammingNorm c = 2 * e + 1 ∧ T ⊆ supp c := by
+    (hdist : hammingDist (F2.indicator T) c ≤ e) : hammingNorm c = 2 * e + 1 ∧
+      T ⊆ F2.support c := by
   have hne : c ≠ 0 := by
     rintro rfl
-    rw [hammingDist_zero_right, hammingNorm_ind] at hdist
+    rw [hammingDist_zero_right, F2.hammingNorm_indicator] at hdist
     omega
   have hlow : 2 * e + 1 ≤ hammingNorm c := by
     have := hd c hc 0 h0 hne
     rwa [hammingDist_zero_right] at this
   rw [hammingDist_ind] at hdist
-  have hsplit : #(supp c \ T) + #(supp c ∩ T) = #(supp c) := card_sdiff_add_card_inter _ _
-  have hsplit' : #(T \ supp c) + #(T ∩ supp c) = #T := card_sdiff_add_card_inter _ _
+  have hsplit : #(F2.support c \ T) + #(F2.support c ∩ T) = #(F2.support c) :=
+    card_sdiff_add_card_inter _ _
+  have hsplit' : #(T \ F2.support c) + #(T ∩ F2.support c) = #T := card_sdiff_add_card_inter _ _
   rw [inter_comm] at hsplit'
-  rw [card_supp] at hsplit
-  have hempty : #(T \ supp c) = 0 := by omega
+  rw [F2.card_support] at hsplit
+  have hempty : #(T \ F2.support c) = 0 := by omega
   refine ⟨by omega, ?_⟩
   rw [card_eq_zero, sdiff_eq_empty_iff_subset] at hempty
   exact hempty
@@ -180,38 +168,38 @@ theorem weight_and_subset (h0 : (0 : ι → ZMod 2) ∈ C)
 /-- The supports of the codewords of weight `2e + 1`. -/
 noncomputable def blocks (C : ClassicalCode (ZMod 2) ι) (e : ℕ) : Finset (Finset ι) := by
   classical
-  exact (univ.filter fun c => c ∈ C ∧ hammingNorm c = 2 * e + 1).image supp
+  exact (univ.filter fun c => c ∈ C ∧ hammingNorm c = 2 * e + 1).image F2.support
 
 theorem mem_blocks {b : Finset ι} :
-    b ∈ blocks C e ↔ ∃ c ∈ C, hammingNorm c = 2 * e + 1 ∧ supp c = b := by
+    b ∈ blocks C e ↔ ∃ c ∈ C, hammingNorm c = 2 * e + 1 ∧ F2.support c = b := by
   classical
   simp only [blocks, mem_image, mem_filter, mem_univ, true_and, and_assoc]
 
 theorem card_of_mem_blocks {b : Finset ι} (hb : b ∈ blocks C e) : #b = 2 * e + 1 := by
   obtain ⟨c, _, hw, rfl⟩ := mem_blocks.1 hb
-  rw [card_supp, hw]
+  rw [F2.card_support, hw]
 
 /-- **The weight-`(2e + 1)` words of a perfect `e`-error-correcting code containing `0` form a
 Steiner system `S(e + 1, 2e + 1, n)`.** -/
 theorem steiner (h0 : (0 : ι → ZMod 2) ∈ C)
     (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y) (hcov : Covers C e)
     (T : Finset ι) (hT : #T = e + 1) : ∃! b ∈ blocks C e, T ⊆ b := by
-  obtain ⟨c, hc, hdist⟩ := hcov (ind T)
+  obtain ⟨c, hc, hdist⟩ := hcov (F2.indicator T)
   obtain ⟨hw, hsub⟩ := weight_and_subset h0 hd hT hc hdist
-  refine ⟨supp c, ⟨mem_blocks.2 ⟨c, hc, hw, rfl⟩, hsub⟩, ?_⟩
+  refine ⟨F2.support c, ⟨mem_blocks.2 ⟨c, hc, hw, rfl⟩, hsub⟩, ?_⟩
   rintro b ⟨hb, hTb⟩
   obtain ⟨c', hc', hw', rfl⟩ := mem_blocks.1 hb
-  have hdist' : ∀ {x : ι → ZMod 2}, hammingNorm x = 2 * e + 1 → T ⊆ supp x →
-      hammingDist (ind T) x = e := by
+  have hdist' : ∀ {x : ι → ZMod 2}, hammingNorm x = 2 * e + 1 → T ⊆ F2.support x →
+      hammingDist (F2.indicator T) x = e := by
     intro x hx hTx
     rw [hammingDist_ind, sdiff_eq_empty_iff_subset.2 hTx, card_empty, zero_add,
-      card_sdiff_of_subset hTx, card_supp, hx, hT]
+      card_sdiff_of_subset hTx, F2.card_support, hx, hT]
     omega
   by_contra hne
   have hcc : c' ≠ c := fun h => hne (by rw [h])
   have h1 := hd c' hc' c hc hcc
-  have h2 := hammingDist_triangle c' (ind T) c
-  rw [hammingDist_comm c' (ind T), hdist' hw' hTb, hdist' hw hsub] at h2
+  have h2 := hammingDist_triangle c' (F2.indicator T) c
+  rw [hammingDist_comm c' (F2.indicator T), hdist' hw' hTb, hdist' hw hsub] at h2
   omega
 
 omit [DecidableEq ι] in
@@ -274,20 +262,6 @@ theorem choose_dvd_choose (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 
   rw [hS] at this
   exact ⟨_, by rw [← this, mul_comm]⟩
 
-omit [DecidableEq ι] in
-/-- Binary words are determined by their supports. -/
-theorem supp_injective : Function.Injective (supp : (ι → ZMod 2) → Finset ι) := by
-  intro c c' h
-  funext i
-  have hi : (c i ≠ 0) ↔ (c' i ≠ 0) := by
-    have := congrArg (i ∈ ·) h
-    simpa [supp] using this
-  by_cases hc : c i = 0
-  · rw [hc, eq_comm]
-    by_contra h'
-    exact hi.2 h' hc
-  · rw [F2.eq_one_of_ne_zero hc, F2.eq_one_of_ne_zero (hi.1 hc)]
-
 /-- **The number of minimum-weight words of a perfect code.** A perfect `e`-error-correcting
 binary code containing `0` has exactly `C(n, e + 1) / C(2e + 1, e + 1)` words of weight
 `2e + 1`. -/
@@ -301,7 +275,7 @@ theorem card_weight_mul (h0 : (0 : ι → ZMod 2) ∈ C)
 theorem card_blocks [DecidablePred (· ∈ C)] :
     #(blocks C e) = #(univ.filter fun c => c ∈ C ∧ hammingNorm c = 2 * e + 1) := by
   classical
-  rw [blocks, card_image_of_injective _ supp_injective]
+  rw [blocks, card_image_of_injective _ F2.support_injective]
   congr 1
   ext c
   simp

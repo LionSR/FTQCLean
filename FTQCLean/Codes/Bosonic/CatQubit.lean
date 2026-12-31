@@ -173,21 +173,17 @@ theorem rot_add (s t : ℝ) (x : ZMod 2) : rot (s + t) x = rot s x * rot t x := 
   push_cast
   ring
 
-/-- The sign `(-1)^y` of the amplitude of the basis state `|y⟩` of the target. -/
-def sgn (y : ZMod 2) : ℂ := (-1) ^ y.val
-
-theorem norm_sgn (y : ZMod 2) : ‖sgn y‖ = 1 := by simp [sgn]
-
-theorem rot_one_mul_sgn (x y : ZMod 2) : rot 1 x * sgn y = sgn (y + x) := by
-  have h : rot 1 x = sgn x := by
+theorem rot_one_mul_sgn (x y : ZMod 2) : rot 1 x * F2.sign ℂ y = F2.sign ℂ (y + x) := by
+  have h : rot 1 x = F2.sign ℂ x := by
     rcases F2.eq_zero_or_eq_one x with rfl | rfl
-    · simp [rot, sgn]
-    · rw [rot, sgn, show (1 : ZMod 2).val = 1 from rfl, Nat.cast_one, mul_one, mul_one, mul_comm,
+    · simp [rot, F2.sign]
+    · rw [rot, F2.sign, show (1 : ZMod 2).val = 1 from rfl, Nat.cast_one, mul_one, mul_one,
+        mul_comm,
         Complex.exp_pi_mul_I, pow_one]
   rw [h]
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-    simp [sgn, show (1 : ZMod 2).val = 1 from rfl, show (1 : ZMod 2) + 1 = 0 from rfl]
+    simp [F2.sign, show (1 : ZMod 2).val = 1 from rfl, show (1 : ZMod 2) + 1 = 0 from rfl]
 
 /-- The evolution for time `t` under the Hamiltonian `-π |1⟩⟨1| ⊗ N`, on states of the control qubit
 and the mode: `|x⟩|n⟩ ↦ e^{iπ t x n} |x⟩|n⟩`. -/
@@ -215,12 +211,12 @@ theorem continuous_gate_apply (Ψ : ZMod 2 × ℕ → ℂ) (p : ZMod 2 × ℕ) :
 /-- The state of the control qubit and the mode at time `t` of the rotation, for the amplitude `β`:
 the target state `|y⟩` is the coherent state `|e^{iπ t x} (-1)^y β⟩` when the control is `x`. -/
 noncomputable def encodeAt (t : ℝ) (β : ℂ) (ψ : ZMod 2 × ZMod 2 → ℂ) : ZMod 2 × ℕ → ℂ :=
-  fun p => ∑ y, ψ (p.1, y) * coherent (rot t p.1 * sgn y * β) p.2
+  fun p => ∑ y, ψ (p.1, y) * coherent (rot t p.1 * F2.sign ℂ y * β) p.2
 
 /-- **The encoding**: the control qubit is not encoded, the target state `|y⟩` is the coherent state
 `|(-1)^y α⟩`. -/
 noncomputable def encode (α : ℂ) (ψ : ZMod 2 × ZMod 2 → ℂ) : ZMod 2 × ℕ → ℂ :=
-  fun p => ∑ y, ψ (p.1, y) * coherent (sgn y * α) p.2
+  fun p => ∑ y, ψ (p.1, y) * coherent (F2.sign ℂ y * α) p.2
 
 theorem encodeAt_zero (α : ℂ) (ψ : ZMod 2 × ZMod 2 → ℂ) : encodeAt 0 α ψ = encode α ψ := by
   funext p
@@ -270,10 +266,10 @@ def damp (r : ℝ) (Ψ : ZMod 2 × ℕ → ℂ) : ZMod 2 × ℕ → ℂ := fun p
 def controlPhase (d : ZMod 2 → ℂ) (Ψ : ZMod 2 × ℕ → ℂ) : ZMod 2 × ℕ → ℂ := fun p => d p.1 * Ψ p
 
 theorem loss_encodeAt (t : ℝ) (β : ℂ) (ψ : ZMod 2 × ZMod 2 → ℂ) :
-    loss (encodeAt t β ψ) = encodeAt t β fun q => rot t q.1 * sgn q.2 * β * ψ q := by
+    loss (encodeAt t β ψ) = encodeAt t β fun q => rot t q.1 * F2.sign ℂ q.2 * β * ψ q := by
   funext ⟨x, n⟩
   have h : (fun n => encodeAt t β ψ (x, n)) =
-      ∑ y, ψ (x, y) • coherent (rot t x * sgn y * β) := by
+      ∑ y, ψ (x, y) • coherent (rot t x * F2.sign ℂ y * β) := by
     funext n
     simp only [encodeAt, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   rw [loss, h, map_sum, Finset.sum_apply, encodeAt]
@@ -299,7 +295,7 @@ theorem damp_encodeAt (r t : ℝ) (β : ℂ) (ψ : ZMod 2 × ZMod 2 → ℂ) :
   funext p
   rw [damp, encodeAt, encodeAt, Finset.mul_sum]
   refine Finset.sum_congr rfl fun y _ => ?_
-  rw [mul_left_comm, pow_mul_coherent, norm_mul, norm_mul, norm_rot, norm_sgn, one_mul, one_mul,
+  rw [mul_left_comm, pow_mul_coherent, norm_mul, norm_mul, norm_rot, F2.norm_sign, one_mul, one_mul,
     mul_left_comm (r : ℂ)]
   ring
 
@@ -314,7 +310,7 @@ followed by the phase error `α (-1)^{x + y} e^{iπ t x}` on the basis states `|
 and `t = 1` this is `α (Z ⊗ Z)` and `α (I ⊗ Z)`. -/
 theorem gate_loss_gate_encode (α : ℂ) (t : ℝ) (ψ : ZMod 2 × ZMod 2 → ℂ) :
     gate (1 - t) (loss (gate t (encode α ψ))) =
-      encode α (diagonal (fun q => α * sgn (q.1 + q.2) * rot t q.1) *ᵥ
+      encode α (diagonal (fun q => α * F2.sign ℂ (q.1 + q.2) * rot t q.1) *ᵥ
         (BiasedNoise.cnot *ᵥ ψ)) := by
   rw [← encodeAt_zero, gate_encodeAt, loss_encodeAt, gate_encodeAt, zero_add, add_sub_cancel,
     encodeAt_one]
@@ -405,7 +401,7 @@ noncomputable def catMix (s : ℝ) : Matrix (ZMod 2) (ZMod 2) ℝ :=
 
 /-- The orthonormal basis states of the cat qubit. -/
 noncomputable def catKet (α : ℂ) (y : ZMod 2) : ℕ → ℂ :=
-  fun n => ∑ z, (catMix (Real.exp (-(2 * ‖α‖ ^ 2))) y z : ℂ) * coherent (sgn z * α) n
+  fun n => ∑ z, (catMix (Real.exp (-(2 * ‖α‖ ^ 2))) y z : ℂ) * coherent (F2.sign ℂ z * α) n
 
 /-- **The basis `catKet` is orthonormal.** -/
 theorem hasSum_star_catKet_mul {α : ℂ} (hα : α ≠ 0) (y y' : ZMod 2) :
@@ -417,19 +413,20 @@ theorem hasSum_star_catKet_mul {α : ℂ} (hα : α ≠ 0) (y y' : ZMod 2) :
     nlinarith [sq_pos_of_pos this]
   have hs0 : 0 < s := Real.exp_pos _
   have hov : ∀ z z' : ZMod 2, HasSum
-      (fun n => star (coherent (sgn z * α) n) * coherent (sgn z' * α) n)
+      (fun n => star (coherent (F2.sign ℂ z * α) n) * coherent (F2.sign ℂ z' * α) n)
       ((if z = z' then 1 else s : ℝ) : ℂ) := by
     intro z z'
-    have h1 : sgn (0 : ZMod 2) * α = α := by simp [sgn]
-    have h2 : sgn (1 : ZMod 2) * α = -α := by simp [sgn, show (1 : ZMod 2).val = 1 from rfl]
+    have h1 : F2.sign ℂ (0 : ZMod 2) * α = α := by simp [F2.sign]
+    have h2 : F2.sign ℂ (1 : ZMod 2) * α = -α := by simp [F2.sign,
+      show (1 : ZMod 2).val = 1 from rfl]
     rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one z' with rfl | rfl
-    · simpa using hasSum_star_coherent_mul_self (sgn (0 : ZMod 2) * α)
+    · simpa using hasSum_star_coherent_mul_self (F2.sign ℂ (0 : ZMod 2) * α)
     · rw [h1, h2, ite_eq_right (by decide)]
       exact hasSum_star_coherent_mul_neg α
     · rw [h1, h2, ite_eq_right (by decide)]
       simpa [hs] using hasSum_star_coherent_mul_neg (-α)
-    · simpa using hasSum_star_coherent_mul_self (sgn (1 : ZMod 2) * α)
+    · simpa using hasSum_star_coherent_mul_self (F2.sign ℂ (1 : ZMod 2) * α)
   have key : HasSum (fun n => star (catKet α y n) * catKet α y' n)
       (∑ z, ∑ z', (catMix s y z : ℂ) * (catMix s y' z' : ℂ) *
         ((if z = z' then 1 else s : ℝ) : ℂ)) := by

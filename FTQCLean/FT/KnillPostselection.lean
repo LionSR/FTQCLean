@@ -130,7 +130,7 @@ theorem TwoPrepGadget.idealWithError_isBellBounded (V : Submodule F2 (Symp ι F2
   intro φ _
   refine ⟨φ.1, φ.2, Nat.le_add_right _ _, Nat.le_add_left _ _, ?_⟩
   change (φ.1 + φ.1, φ.2 + φ.2) ∈ bellHat V
-  rw [f2_add_self, f2_add_self]
+  rw [ZModModule.add_self, ZModModule.add_self]
   exact (bellHat V).zero_mem
 
 /-- A fault-free branch of a Bell-bounded preparation is the exact encoded Bell pair. -/

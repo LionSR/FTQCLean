@@ -134,18 +134,18 @@ theorem Net.Hit.spot {u : Script G A B} {L : Pull Q A B} (h : Net.Hit u L) :
     rcases h with ⟨M, hm, rfl⟩ | ⟨M, hm, rfl⟩
     · obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm
       exact ⟨_, _, .inl ⟨S, hs, rfl⟩, v.ideal_tp.comp hn, (LinearMap.ext (pull_comp _ _)).symm,
-        fun i => ⟨_, hi i.2, _, ComputationCode.ideal_branch v i.1, rfl⟩⟩
+        fun i => ⟨_, hi i.2, _, ideal_branch v i.1, rfl⟩⟩
     obtain ⟨S, N, hs, hn, rfl, hi⟩ := hv hm
     exact ⟨_, _, .inr ⟨S, hs, rfl⟩, hn.comp u.ideal_tp, (LinearMap.ext (pull_comp _ _)).symm,
-      fun i => ⟨_, hi i.1, _, ComputationCode.ideal_branch u i.2, rfl⟩⟩
+      fun i => ⟨_, hi i.1, _, ideal_branch u i.2, rfl⟩⟩
   | both u v hu hv =>
     rcases h with ⟨M, hm, rfl⟩ | ⟨M, hm, rfl⟩
     · obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm
       exact ⟨_, _, .inl ⟨S, hs, rfl⟩, (hn.prod v.ideal_tp).reindex _ _, pullPair_pull _ _,
-        fun i => ⟨_, hi i.1, _, ComputationCode.ideal_branch v i.2, rfl⟩⟩
+        fun i => ⟨_, hi i.1, _, ideal_branch v i.2, rfl⟩⟩
     obtain ⟨S, N, hs, hn, rfl, hi⟩ := hv hm
     exact ⟨_, _, .inr ⟨S, hs, rfl⟩, (u.ideal_tp.prod hn).reindex _ _, pullPair_pull _ _,
-      fun i => ⟨_, hi i.2, _, ComputationCode.ideal_branch u i.1, rfl⟩⟩
+      fun i => ⟨_, hi i.2, _, ideal_branch u i.1, rfl⟩⟩
   | wires u i o hu =>
     obtain ⟨M, hm, rfl⟩ := h
     obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm
@@ -186,15 +186,12 @@ theorem jointLift_rename {s : B → Bool} {t : D → Bool} (o : D ≃ B) (ht : �
   change x (o.symm (o d.val)) = y (o.symm (o d.val)) at this
   rwa [Equiv.symm_apply_apply] at this
 
-/-- Marks on two groups of wires. -/
-def bothMarks (s : B → Bool) (t : D → Bool) : side B D → Bool := Sum.elim s t
-
 theorem jointLift_left {s : B → Bool} {t : D → Bool} (ht : ∀ d, t d = false)
-    (N : Device Q (active (bothMarks s t)) (active (bothMarks s t))) (hn : N.IsTP) :
+    (N : Device Q (active (Switch.stripe s t)) (active (Switch.stripe s t))) (hn : N.IsTP) :
     ∃ N' : Device Q (active s) (active s), N'.IsTP ∧
-      (jointLift (bothMarks s t) N).adjoint.map =
+      (jointLift (Switch.stripe s t) N).adjoint.map =
         pullPair (jointLift s N').adjoint.map LinearMap.id := by
-  let e : active s ≃ active (bothMarks s t) :=
+  let e : active s ≃ active (Switch.stripe s t) :=
     ⟨fun b => ⟨.inl b.val, b.property⟩,
       fun d => match d with
         | ⟨.inl b, h⟩ => ⟨b, h⟩
@@ -213,14 +210,14 @@ theorem jointLift_left {s : B → Bool} {t : D → Bool} (ht : ∀ d, t d = fals
   rw [h₁, pullPair_pull, pull_sum, pull_sum]
   refine Fintype.sum_equiv ⟨fun i => (i, ()), Prod.fst, fun _ => rfl, fun _ => rfl⟩ _ _
     fun i => ?_
-  suffices h : (jointLift (bothMarks s t) N).op i =
+  suffices h : (jointLift (Switch.stripe s t) N).op i =
       (tensorDevice (jointLift s (N.reindex (move Q e) (move Q e)))
         (KrausFamily.single (1 : Act Q D D))).op (i, ()) by
     exact congrArg₂ sandwich h h
   ext x y
   change N.op i.1 _ _ * (1 : Act Q (inactive _) (inactive _)) _ _ =
     (N.op i.1 _ _ * (1 : Act Q (inactive s) (inactive s)) _ _) * (1 : Act Q D D) _ _
-  have hz (z : Wire (side B D) Q) : (parts (bothMarks s t) Q z).1 =
+  have hz (z : Wire (side B D) Q) : (parts (Switch.stripe s t) Q z).1 =
       move Q e (parts s Q (split B D Q z).1).1 := by
     funext ⟨d, h⟩
     rcases d with b | d
@@ -288,13 +285,13 @@ theorem tick_hit {h : J → Bool} (u : Net G J A B) (ht : u.ticks = 1) (hu : u.f
     rcases Nat.eq_zero_or_pos (v.fired h) with hz | hp
     · obtain ⟨N', hn', he⟩ := jointLift_left (v.struck_quiet hz) N hn
       refine .inl ⟨_, hu' (by omega) (by omega) N' hn', ?_⟩
-      change _ ∘ₗ (jointLift (bothMarks (u.struck h) (v.struck h)) N).adjoint.map
+      change _ ∘ₗ (jointLift (Switch.stripe (u.struck h) (v.struck h)) N).adjoint.map
         = _
       rw [he, ideal_par, ← pullPair_comp, LinearMap.comp_id]
     have hz : u.fired h = 0 := by omega
     let o : side B D ≃ side D B := Equiv.sumComm _ _
     obtain ⟨N₁, hn₁, he₁⟩ := jointLift_rename
-      (s := bothMarks (v.struck h) (u.struck h)) o
+      (s := Switch.stripe (v.struck h) (u.struck h)) o
       (by rintro (b | b) <;> rfl) N hn
     obtain ⟨N', hn', he⟩ := jointLift_left (u.struck_quiet hz) N₁ hn₁
     refine .inr ⟨_, hv (by omega) (by omega) N' hn', ?_⟩

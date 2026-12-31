@@ -117,8 +117,8 @@ theorem map_initQ (j : Fin (3 * Fintype.card B)) :
 /-- The Pauli location with the operator `1`. -/
 theorem gate_pauli_one (o) : (alph u rdL).gate SSh.pauli ((0 : F2), (0 : F2)) o =
     (1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) := by
-  change BlockCode.place1 (0 : Fin 1) (pauliM 0 0) = _
-  rw [pauliM_zero, BlockCode.place1_one]
+  change BlockCode.place1 (0 : Fin 1) (xzMat 0 0) = _
+  rw [MagicTwirl.xzMat_zero_zero, BlockCode.place1_one]
 
 /-- **A Pauli location that applies the identity does nothing.** -/
 theorem locSp_pauli_le_one [DecidableEq B] (b : B) (w) :

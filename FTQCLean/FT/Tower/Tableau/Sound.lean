@@ -71,10 +71,10 @@ theorem measStep_sound (M : Pauli Q) (hM : M.IsHermitian) (l : ℕ) (τ : ℕ �
   have hnew : SPauli.Fixes ⟨M, [l]⟩ τ (Pm *ᵥ ψ) := by
     have h1 := measProj_mul_toMatrix M M (τ l)
     rw [Symp.form_self, add_zero] at h1
-    have h2 := measProj_mul_toMatrix_self hM (τ l)
+    have h2 := Pauli.measProj_mul_toMatrix_self hM (τ l)
     unfold SPauli.Fixes
     simp only [sgnBit_singleton]
-    rw [mulVec_mulVec, ← h1, h2, Matrix.smul_mulVec, neg_one_pow_val]
+    rw [mulVec_mulVec, ← h1, h2, Matrix.smul_mulVec, F2.neg_one_pow_val_eq_sign]
   have hprod : ∀ e ∈ S, ∀ g ∈ S, anti M e.p = true → anti M g.p = true →
       (e.mul g).Fixes τ (Pm *ᵥ ψ) := by
     intro e he g hg hae hag
@@ -82,7 +82,7 @@ theorem measStep_sound (M : Pauli Q) (hM : M.IsHermitian) (l : ℕ) (τ : ℕ �
     have h1 := measProj_mul_toMatrix M e.p (τ l)
     have h2 := measProj_mul_toMatrix M g.p (τ l + 1)
     rw [form_eq_one_of_anti hae] at h1
-    rw [form_eq_one_of_anti hag, add_assoc, F2.one_add_one, add_zero] at h2
+    rw [form_eq_one_of_anti hag, add_assoc, (F2.add_self 1), add_zero] at h2
     have h3 : Pm * Pauli.toMatrix (e.mul g).p = Pauli.toMatrix (e.mul g).p * Pm := by
       simp only [SPauli.mul, map_mul]
       rw [← Matrix.mul_assoc, h1, Matrix.mul_assoc, h2, Matrix.mul_assoc]
@@ -177,10 +177,6 @@ operations in time order. -/
 def fragCirc (P : Frag Q) (R : Type) [DecidableEq R] : FlatCircuit (Q ⊕ R) :=
   P.order.map fun l => ((P.op l).map Function.Embedding.inl).instr
 
-/-- The record of a fragment read by positions. -/
-def posRec (P : Frag Q) (τ : P.Loc → F2) : ℕ → F2 :=
-  fun n => if h : n < P.order.length then τ P.order[n] else 0
-
 theorem hermInstr_op {Q' : Type} [Fintype Q'] [DecidableEq Q'] (o : Op Q') :
     HermInstr (Q := Q') o.instr := by
   rcases o with ⟨k, q⟩
@@ -190,9 +186,9 @@ theorem hermInstr_op {Q' : Type} [Fintype Q'] [DecidableEq Q'] (o : Op Q') :
 circuit. -/
 theorem placeAlong_locOp (P : Frag Q) (τ : P.Loc → F2) :
     ManyBody.placeAlong (X := fun _ : Q ⊕ R => F2) Function.Embedding.inl (P.locOp τ) =
-      posOp (fragCirc P R) (posRec P τ) := by
+      posOp (fragCirc P R) (Frag.posOfLoc P τ) := by
   rw [Frag.locOp, placeAlong_list_prod]
-  rw [fragCirc, show posRec P τ = fun n => if h : n < P.order.length then τ P.order[n] else 0
+  rw [fragCirc, show Frag.posOfLoc P τ = fun n => if h : n < P.order.length then τ P.order[n] else 0
     from rfl, Frag.posOp_map]
   congr 2
   refine List.map_congr_left fun l _ => ?_
@@ -201,12 +197,12 @@ theorem placeAlong_locOp (P : Frag Q) (τ : P.Loc → F2) :
 /-- **Soundness of the tableau run of a fragment, in the Choi picture**: a corollary of
 `Tableau.run_sound` for the flat circuit of the fragment. -/
 theorem frag_sound (P : Frag Q) (τ : P.Loc → F2) (S : List (SPauli (Q ⊕ R)))
-    (A : Matrix (Q → F2) (R → F2) ℂ) (hA : ∀ e ∈ S, e.Fixes (posRec P τ) (vec A)) :
-    ∀ e ∈ run (fragCirc P R) 0 S, e.Fixes (posRec P τ) (vec (P.locOp τ * A)) := by
+    (A : Matrix (Q → F2) (R → F2) ℂ) (hA : ∀ e ∈ S, e.Fixes (Frag.posOfLoc P τ) (vec A)) :
+    ∀ e ∈ run (fragCirc P R) 0 S, e.Fixes (Frag.posOfLoc P τ) (vec (P.locOp τ * A)) := by
   rw [vec_mul, placeAlong_locOp]
   have h := run_sound (fragCirc P R) (fun i h => by
     obtain ⟨l, -, rfl⟩ := List.mem_map.1 h
-    exact hermInstr_op _) 0 (posRec P τ) S _ hA
+    exact hermInstr_op _) 0 (Frag.posOfLoc P τ) S _ hA
   simpa using h
 
 end FTQCLean.Tower.Tableau

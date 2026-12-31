@@ -198,7 +198,8 @@ disjunction `a₀ ∨ a₁ ∨ a₂`. -/
 def uniformTdagParity (a : Fin 3 → F2) : F2 :=
   a 0 * a 1 * a 2 + a 0 * a 1 + a 0 * a 2 + a 1 * a 2 + a 0 + a 1 + a 2
 
-private theorem uniformTdag_weights : ∀ a : Fin 3 → F2,
+/-- The weights of the words of the cube code and of their complements under uniform `T†`. -/
+theorem uniformTdag_weights : ∀ a : Fin 3 → F2,
     patternWeight uniformTdag (linWord a) ≡ 4 * (uniformTdagParity a).val [ZMOD 8] ∧
       patternWeight uniformTdag (1 + linWord a) ≡ 4 * (uniformTdagParity a).val [ZMOD 8] := by
   unfold Int.ModEq

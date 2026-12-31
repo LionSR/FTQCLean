@@ -51,10 +51,6 @@ namespace FaceDistillation
 `XZ ↦ -i X`. -/
 def rPhase (x z : F2) : ZMod 4 := if z = 1 then (if x = 1 then 3 else 1) else 0
 
-/-- `R` is unitary: `R R† = 1`. -/
-theorem rGate_mul_conjTranspose : rGate * rGateᴴ = 1 :=
-  mul_eq_one_comm.1 rGate_conjTranspose_mul_self
-
 /-- Conjugation by `R` on a single qubit: `R X^x Z^z R† = i^{rPhase x z} X^z Z^{x + z}`. -/
 theorem rGate_mul_xzMat_mul_conjTranspose (x z : F2) :
     rGate * xzMat x z * rGateᴴ = phaseChar (rPhase x z) • xzMat z (x + z) := by
@@ -64,7 +60,7 @@ theorem rGate_mul_xzMat_mul_conjTranspose (x z : F2) :
   have h11 : xzMat 1 1 = (-Complex.I) • sigmaY := by
     rw [sigmaY, smul_smul]
     simp
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
   · simp [rPhase, h00, rGate_mul_conjTranspose]
   · have h : rGate * xzMat 0 1 * rGateᴴ = Complex.I • xzMat 1 1 := rGate_conj_sigmaZ
     simpa [rPhase] using h
@@ -97,7 +93,7 @@ theorem toMatrix_rConj {ι : Type} [Fintype ι] [DecidableEq ι] (P : Pauli ι) 
   rw [toMatrix_eq_smul_piKron, toMatrix_eq_smul_piKron, piKron_conjTranspose, Matrix.mul_smul,
     Matrix.smul_mul, piKron_mul, piKron_mul]
   simp_rw [rGate_mul_xzMat_mul_conjTranspose]
-  rw [piKron_smul, smul_smul]
+  rw [Matrix.piKron_smul, smul_smul]
   congr 1
   simp only [rConj, AddChar.map_add_eq_mul, phaseChar_sum]
 
@@ -216,7 +212,7 @@ theorem piKron_rGate_mul_projector_mul_projRPlus :
       zeta6bar • (cyclic.projector * piKron (fun _ : Fin 5 => projRPlus)) := by
   rw [piKron_rGate_mul_projector_mul_piKron]
   simp_rw [rGate_mul_projRPlus]
-  rw [piKron_smul, Matrix.mul_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+  rw [Matrix.piKron_smul, Matrix.mul_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
     zeta6_pow_five]
 
 /-- **Eqs. (13.38)–(13.40) for `|R-⟩`** (Gottesman, Section 13.5.3): with `φ = 0`,
@@ -226,7 +222,7 @@ theorem piKron_rGate_mul_projector_mul_projRMinus :
       zeta6 • (cyclic.projector * piKron (fun _ : Fin 5 => projRMinus)) := by
   rw [piKron_rGate_mul_projector_mul_piKron]
   simp_rw [rGate_mul_projRMinus]
-  rw [piKron_smul, Matrix.mul_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+  rw [Matrix.piKron_smul, Matrix.mul_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
     zeta6bar_pow_five]
 
 /-- **One wrong input** (Gottesman, Section 13.5.3, before eq. (13.42)): for four inputs `|R+⟩`
@@ -244,7 +240,7 @@ theorem piKron_rGate_mul_projector_mul_oneError (k : Fin 5) :
     · exact rGate_mul_projRPlus
   rw [piKron_rGate_mul_projector_mul_piKron]
   simp_rw [h]
-  rw [piKron_smul, Matrix.mul_smul]
+  rw [Matrix.piKron_smul, Matrix.mul_smul]
   congr 1
   fin_cases k <;> simp [Fin.prod_univ_five] <;> linear_combination zeta6_pow_four_mul_zeta6bar
 

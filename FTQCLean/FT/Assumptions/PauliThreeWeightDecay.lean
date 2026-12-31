@@ -1081,15 +1081,6 @@ def peelEquiv (r n : ℕ) : Fin 2 × (Fin r × Fin (2 ^ n)) ≃ Fin r × Fin (2 
     left_inv := fun ⟨a, ⟨ref, rest⟩⟩ => by simp
     right_inv := fun ⟨ref, x⟩ => by simp }
 
-private theorem partialTraceLeft_idTensorMap_gen {α β : Type*} [Fintype α]
-    (T : Matrix β β ℂ →ₗ[ℂ] Matrix β β ℂ) (X : Matrix (α × β) (α × β) ℂ) :
-    partialTraceLeft (idTensorMap T X) = T (partialTraceLeft X) := by
-  have hsum : partialTraceLeft X = ∑ k : α, bipartiteBlock X k k := by
-    ext i j; simp [Matrix.sum_apply, bipartiteBlock_apply, partialTraceLeft_apply]
-  rw [hsum, map_sum]
-  ext i j
-  simp [Matrix.sum_apply, partialTraceLeft_apply, idTensorMap_apply]
-
 private theorem partialTraceRight_partialTraceLeft_peelEquiv (r n : ℕ)
     (ρ : Matrix (Fin r × Fin (2 ^ (n + 1))) (Fin r × Fin (2 ^ (n + 1))) ℂ) :
     partialTraceRight (partialTraceLeft (ρ.submatrix (peelEquiv r n) (peelEquiv r n))) =
@@ -1190,7 +1181,7 @@ theorem entropy_pauliAll_ge_of_rate {w0 wX wY wZ c : ℝ}
     rw [hptR] at hih
     have hptT : partialTraceLeft (idTensorMap (idTensorMapLM (pauliAll w0 wX wY wZ n)) σ) =
         idTensorMap (pauliAll w0 wX wY wZ n) (partialTraceLeft ρ') := by
-      rw [partialTraceLeft_idTensorMap_gen, hσB]; rfl
+      rw [_root_.partialTraceLeft_idTensorMap, hσB]; rfl
     have hTσH : (idTensorMap (pauliAll w0 wX wY wZ (n + 1)) ρ).IsHermitian :=
       ((idTensorMapLM_isKrausCPTP (isKrausCPTP_pauliAll h0 hX hY hZ hsum (n + 1))).map_posSemidef
         hρ).isHermitian

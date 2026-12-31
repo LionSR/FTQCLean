@@ -46,7 +46,7 @@ Theorem 14.1 for the six gadgets of the compiler).
   passes, on every block `b` of `j`, the filter of the number of faults of the leading EC gadget
   of `b` (the trailing EC gadget of the last earlier location acting on `b`; the encoded input
   with zero syndromes if there is none), from the ECRP of `QSpec.ec_isECb` (Theorem 12.5 in
-  situ) and the block-locality of the decoded rectangles (`commute_of_isBlockLocal`).
+  situ) and the block-locality of the decoded rectangles (`AdaptiveCM.isBlockLocal_commute`).
 * `QSpec.exists_sim` (**Lemma 14.5 for the compiler**): with `RectsOK`, every realization of the
   compiled circuit has the outcome distribution of a realization of `A` with block-local faults
   seeing the selected gate, confined to the bad locations of Procedure 14.1.
@@ -1060,16 +1060,6 @@ theorem mul_listComp_of_commute {X M : Type} [Fintype X] [Fintype M] [DecidableE
     exact mul_listComp_of_commute f l (fun v' hv' => h v' (List.mem_cons_of_mem _ hv')) _
       (CKFam.mul_step_of_commute _ (h v List.mem_cons_self) hY) m
 
-/-- **Operators acting on disjoint sets of blocks commute.** -/
-theorem commute_of_isBlockLocal {B Lb E : Type} [Fintype B] [DecidableEq B] [Fintype Lb]
-    [Fintype E] {M N : Matrix ((B → Lb) × (B → E)) ((B → Lb) × (B → E)) ℂ} {S T : Finset B}
-    (hM : IsBlockLocal M S) (hN : IsBlockLocal N T) (hST : Disjoint S T) : M * N = N * M := by
-  have h := hM.commute_of_disjoint hN hST
-  rw [← regroupOp_mul, ← regroupOp_mul] at h
-  have h2 := congrArg (fun Z => Z.submatrix (BlockCode.pairEquiv B Lb E).symm
-    (BlockCode.pairEquiv B Lb E).symm) h
-  simpa [regroupOp, submatrix_submatrix] using h2
-
 omit [DecidableEq Eb] in
 set_option synthInstance.maxSize 256 in
 /-- **The raw filter of `b` commutes with an operator acting away from the block `b`.** -/
@@ -1085,7 +1075,7 @@ theorem rawFilt_commute (e₀ : EM Eb) (s : ℕ) {b : Q}
     Matrix.IsSupportedOn.mono hN fun x hx =>
       mem_filter.2 ⟨mem_univ _, mem_erase.2 ⟨hT x hx, mem_univ _⟩⟩
   have hc : P * (W * N * Wᴴ) = (W * N * Wᴴ) * P :=
-    commute_of_isBlockLocal (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
+    AdaptiveCM.isBlockLocal_commute (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
       (isSupportedOn_place1 b _)) (isBlockLocal_Wd_conj e₀ hN')
       (Finset.disjoint_singleton_left.2 (Finset.notMem_erase b univ))
   have hWW : Wᴴ * W = 1 := Wd_isometry Q e₀
@@ -1296,7 +1286,7 @@ theorem leadInv : A.LeadInv := by
     isBlockLocal_kronecker (Matrix.isSupportedOn_one _) (isSupportedOn_place1 b _)
   have hcomm : ∀ t, (∀ ht : t < n + 2, b ∉ A.blk ⟨t, ht⟩) → ∀ (h : t < n + 2) m p,
       P * R.op ⟨t, h⟩ m p = R.op ⟨t, h⟩ m p * P := fun t ht h m p =>
-    commute_of_isBlockLocal hPl (R.loc_local ⟨t, h⟩ m p)
+    AdaptiveCM.isBlockLocal_commute hPl (R.loc_local ⟨t, h⟩ m p)
       (Finset.disjoint_singleton_left.2 (ht h))
   by_cases hne : (A.before j b).Nonempty
   · set u := (A.before j b).max' hne
@@ -1378,7 +1368,7 @@ theorem eccp_decoded (e₀ : EM Eb) (rl : A.compile.circuit.LocalRealization A.c
   by_cases hc : c = b
   · subst hc
     exact decoded_commute_log e₀ c rin _ hraw L
-  · exact commute_of_isBlockLocal hM (isBlockLocal_kronecker (isSupportedOn_place1 c L)
+  · exact AdaptiveCM.isBlockLocal_commute hM (isBlockLocal_kronecker (isSupportedOn_place1 c L)
       (Matrix.isSupportedOn_one _)) (Finset.disjoint_singleton.2 (Ne.symm hc))
 
 set_option synthInstance.maxSize 256 in
@@ -1444,7 +1434,7 @@ noncomputable def cmLevelV [Nonempty Q] [Fintype Out] [DecidableEq Out] (hR : A.
     CMLevelV A.compile.circuit A.compile.blk A.circuit A.layout 1 (Fin 226) (Fin 459) where
   e := A.siteE
   sim {F'} (r : A.compile.circuit.AnyViewRealization A.compile.blk F') := by
-    obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace
+    obtain ⟨f⟩ := Matrix.nonempty_of_trace_eq_one _ r.real.toViewRealization.env_trace
     obtain ⟨q₀⟩ := ‹Nonempty Q›
     let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
     obtain ⟨r0, h0⟩ := A.exists_sim hR e₀ r.real

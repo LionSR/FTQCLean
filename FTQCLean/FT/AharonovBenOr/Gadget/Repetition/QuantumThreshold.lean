@@ -157,10 +157,10 @@ theorem accuracy (hm : 4 * k < m) {p : Program n m t} (hp : Reversible p)
 structure Budget (k : ℕ) (ε : ℝ) (r : ℕ) (p : Program n m t) : Prop where
   implementation : ∀ F d, Cost m (execute (r := r) p F d).channel
     (t * n * width m ^ r) (t * 3 ^ r) (n * (m * m) ^ r)
-  volume : (Fintype.card (Sites n m t r) : ℝ) ≤ budget k (t * n) ε (t * n) (width m)
-  time : ((t * 3 ^ r : ℕ) : ℝ) ≤ budget k (t * n) ε t 3
-  parallelism : ((n * (m * m) ^ r : ℕ) : ℝ) ≤ budget k (t * n) ε n (m * m)
-  storage : ((n * m * m ^ r : ℕ) : ℝ) ≤ budget k (t * n) ε (n * m) m
+  volume : (Fintype.card (Sites n m t r) : ℝ) ≤ Network.allowance k (t * n) ε (t * n) (width m)
+  time : ((t * 3 ^ r : ℕ) : ℝ) ≤ Network.allowance k (t * n) ε t 3
+  parallelism : ((n * (m * m) ^ r : ℕ) : ℝ) ≤ Network.allowance k (t * n) ε n (m * m)
+  storage : ((n * m * m ^ r : ℕ) : ℝ) ≤ Network.allowance k (t * n) ε (n * m) m
 
 theorem resources (hk : 0 < k) (hm : 1 ≤ m) (p : Program n m t) (ε : ℝ) :
     Budget k ε (depth k (t * n) ε) p where
@@ -464,13 +464,11 @@ noncomputable section
 
 variable {n m r : ℕ}
 
-def sign (x : Bool) : ℂ := if x then -1 else 1
-
 def logicalZ (i : Port n m) : Matrix (Data n m) (Data n m) ℂ :=
-  diagonal (fun x => sign (x i))
+  diagonal (fun x => F2.boolSign ℂ (x i))
 
 def physicalZ (i : Port n m) (a : Address m r) : KrausFamily (State n m r) (State n m r) :=
-  KrausFamily.single (diagonal (fun x => sign (Address.get (x i) a)))
+  KrausFamily.single (diagonal (fun x => F2.boolSign ℂ (Address.get (x i) a)))
 
 theorem get_encoded (a : Address m r) (b : Bool) :
     Address.get (Labels.constant b r) a = b := by
@@ -494,7 +492,7 @@ theorem phase_op (hm : 0 < m) (i : Port n m) (a : Address m r) (z : State n m r)
   have hd : decode (encode r x) = x :=
     Labels.majority_array (k := 0) (by omega) _ _ (encode_near x)
   change (if y = decode (slide y z) then
-    (diagonal (fun v : State n m r => sign (Address.get (v i) a))) (slide y z) (encode r x)
+    (diagonal (fun v : State n m r => F2.boolSign ℂ (Address.get (v i) a))) (slide y z) (encode r x)
     else 0) = _
   by_cases hz : z = blank n m r
   · subst z
@@ -539,7 +537,7 @@ theorem phase_changes_output (hm : 0 < m) (i : Port n m) (a : Address m r) :
   have he := h (single x y 1)
   rw [phase_logical] at he
   have hh := congrArg (fun M => M x y) he
-  simp [logicalZ, diagonal_conjTranspose, mul_diagonal, x, y, sign] at hh
+  simp [logicalZ, diagonal_conjTranspose, mul_diagonal, x, y, F2.boolSign] at hh
   norm_num at hh
 
 end

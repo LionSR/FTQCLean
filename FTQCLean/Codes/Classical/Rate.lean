@@ -57,12 +57,6 @@ theorem tendsto_rate_repetitionCode :
   tendsto_one_div_atTop_nhds_zero_nat.congr'
     (eventually_atTop.2 ⟨1, fun _ hn ↦ (rate_repetitionCode K hn).symm⟩)
 
-/-- The binary Hamming code with `r` checks has length `2^r - 1`. -/
-theorem card_binaryHammingCode_index (r : ℕ) :
-    Fintype.card {v : Fin r → ZMod 2 // v ≠ 0} + 1 = 2 ^ r := by
-  have h := (isHammingMatrix_binaryHammingMatrix (Fin r)).card
-  simpa using h
-
 /-- The binary Hamming code with `r ≥ 1` checks has rate `k / n = 1 - r / (2^r - 1)`
 (Trivedi, NAT3045 (2026), Part 1, the remark after Proposition 3.9). -/
 theorem rate_binaryHammingCode {r : ℕ} (hr : 1 ≤ r) :

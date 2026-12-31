@@ -74,15 +74,17 @@ theorem ColGate.map_star {v : Matrix F2 F2 ℂ} (h : ColGate v) : ColGate (v.map
 /-- **The column condition from an encoder identity with the logical qubit as `Fin 1 → F2`.** -/
 theorem encInt_of_submatrix {w v : Matrix F2 F2 ℂ} {V : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
     (h : piKron (fun _ : Fin 7 => w) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
-      DepthOne.sFrame.encoderMatrix DepthOne.sZero * V) (hV : V.submatrix eF eF = v) :
+      DepthOne.sFrame.encoderMatrix DepthOne.sZero * V) (hV : V.submatrix (Equiv.funUnique (Fin 1)
+        F2).symm (Equiv.funUnique (Fin 1) F2).symm = v) :
     EncInt w v := by
-  rw [EncInt, ← hV, submatrix_submatrix, show ⇑eF ∘ ⇑(Equiv.funUnique (Fin 1) F2) = id from
+  rw [EncInt, ← hV, submatrix_submatrix, show ⇑(Equiv.funUnique (Fin 1) F2).symm ∘
+    ⇑(Equiv.funUnique (Fin 1) F2) = id from
     (Equiv.funUnique (Fin 1) F2).symm_comp_self, submatrix_id_id]
   exact h
 
 theorem map_star_hadM : hadM.map star = hadM := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [hadM, hb, PauliFrame.ECCircuit.sgn_one]
 
 /-- **The Hadamard is a gate of the family**: transversal `H` implements the logical `H`. -/
@@ -90,15 +92,15 @@ theorem colGate_hadM : ColGate hadM := by
   have h : EncInt hadM hadM := encInt_of_submatrix hU_hadM hadamard_submatrix_eF
   exact ⟨hadM_unitary, by rwa [map_star_hadM], by rwa [map_star_hadM]⟩
 
-theorem map_star_pauliM (x z : F2) : (pauliM x z).map star = pauliM x z := by
+theorem map_star_pauliM (x z : F2) : (xzMat x z).map star = xzMat x z := by
   ext t s
-  simp only [map_apply, pauliM, of_apply]
+  simp only [map_apply, xzMat, of_apply]
   split_ifs <;> simp
 
 /-- **The Paulis are gates of the family**: transversal `X^a Z^b` implements the logical
 `X̄^a Z̄^b`. -/
-theorem colGate_pauliM (x z : F2) : ColGate (pauliM x z) := by
-  have h : EncInt (pauliM x z) (pauliM x z) :=
+theorem colGate_pauliM (x z : F2) : ColGate (xzMat x z) := by
+  have h : EncInt (xzMat x z) (xzMat x z) :=
     encInt_of_submatrix (hU_pauliM x z) (pauliL_submatrix_eF x z)
   exact ⟨pauliM_unitary x z, by rwa [map_star_pauliM], by rwa [map_star_pauliM]⟩
 
@@ -117,7 +119,7 @@ theorem encInt_phOne {c : ℂ} (hc : c ^ 4 = 1) : EncInt (phOne c) (phOne (c ^ 3
 
 theorem map_star_phOne (c : ℂ) : (phOne c).map star = phOne (star c) := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [phOne]
 
 theorem phOne_conjTranspose_mul {c : ℂ} (hc : star c * c = 1) : (phOne c)ᴴ * phOne c = 1 := by

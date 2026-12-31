@@ -636,7 +636,7 @@ omit [DecidableEq Out] in
 theorem regRec_eq_qrec_zero (D : STower.Circuit Out) (P : List (D.L × Op D.Q)) (s : D.L → Bool) :
     regRec P s = qrec D.basis 0 P s :=
   foldl_congr_mem (fun x _ r => by
-    simp only [Pi.zero_apply, flipOf_zero, bool_add_false]) 0
+    simp only [Pi.zero_apply, CSSTower.flipOf_zero, Bool.add_false]) 0
 
 omit [DecidableEq Out] in
 /-- **The ideal run is the ideal Kraus column**: after the prefix `P` the ideal fault run has the

@@ -372,10 +372,10 @@ theorem toMatrix_ofSymp_apply_eq_prod {O : Type} [Fintype O] [DecidableEq O] (v 
         (fun _ => Symp.z v o)) : Pauli Unit) (fun _ => a o) (fun _ => x o) := by
   have h : ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (w : Symp ι F2) (a x : ι → F2),
       Pauli.toMatrix (GenPauli.ofSymp w : Pauli ι) a x =
-        Tableau.sgnC (Symp.z w ⬝ᵥ (a + Symp.x w)) * if a + Symp.x w = x then 1 else 0 := by
+        F2.sign ℂ (Symp.z w ⬝ᵥ (a + Symp.x w)) * if a + Symp.x w = x then 1 else 0 := by
     intro ι _ _ w a x
     rw [← Matrix.mul_one (Pauli.toMatrix _), Tableau.ofSymp_mul_apply, Matrix.one_apply]
-  simp only [h, prod_mul_distrib, ← Tableau.sgnC_sum, prod_boole, mem_univ, true_implies]
+  simp only [h, prod_mul_distrib, ← F2.sign_sum, prod_boole, mem_univ, true_implies]
   congr 1
   · simp [dotProduct]
   · refine if_congr ⟨fun h o => ?_, fun h => funext fun o => ?_⟩ rfl rfl
@@ -558,12 +558,13 @@ theorem junkMat_outEnc_mul_apply (χ : (U.JunkQ → F2) → ℂ) {γ : Type}
   simp only [junkMat]
   congr 1
   rw [Matrix.mul_apply, Finset.sum_eq_single (fun _ => z (.inr U.out))]
-  · rw [outEnc, ite_eq_left_iff.2 fun h => absurd ⟨fun q hq => by simp [zeroOn, (hmem q).2 hq],
-      by simp [zeroOn, hmem]⟩ h, one_mul]
+  · rw [outEnc, ite_eq_left_iff.2 fun h => absurd ⟨fun q hq => by simp [Finset.piecewise,
+      (hmem q).2 hq],
+      by simp [Finset.piecewise, hmem]⟩ h, one_mul]
   · intro w' _ hw'
     rw [outEnc, ite_eq_right_iff.2 fun h => absurd (funext fun _ => ?_) hw', zero_mul]
     rw [← h.2]
-    simp [zeroOn, hmem]
+    simp [Finset.piecewise, hmem]
   · exact fun h => absurd (mem_univ _) h
 
 /-- **Fresh ancillas give the encoded input** of the decoding gadget. -/

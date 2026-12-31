@@ -18,7 +18,7 @@ flips the computational bit. This choice gives q = p exactly.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -37,14 +37,14 @@ theorem valid : IsProbDist uniform := by
   · intro s
     unfold uniform
     split <;> norm_num
-  simp only [Fintype.sum_prod_type, sum_bits]
+  simp only [Fintype.sum_prod_type, F2.sum_eq]
   norm_num [uniform, Prod.ext_iff]
 
 theorem single_error (x : F2 × F2) :
     (∑ s with compress s = x, uniform s) = if x = 0 then 0 else 1 / 3 := by
   rcases x with ⟨x, y⟩
   rw [sum_filter]
-  simp only [Fintype.sum_prod_type, sum_bits]
+  simp only [Fintype.sum_prod_type, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one x with rfl|rfl <;>
     rcases F2.eq_zero_or_eq_one y with rfl|rfl <;>
     norm_num [uniform, compress, Prod.ext_iff]

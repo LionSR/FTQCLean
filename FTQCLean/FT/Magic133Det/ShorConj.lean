@@ -35,16 +35,6 @@ namespace PauliFrame.AncCircuit
 
 open PauliFrame.ECCircuit
 
-/-- **Two Pauli matrices commute up to the sign of their symplectic form.** -/
-theorem toMatrix_mul_toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (P R : Pauli ι) :
-    Pauli.toMatrix P * Pauli.toMatrix R =
-      sgn (Symp.form P.toSymp R.toSymp) • (Pauli.toMatrix R * Pauli.toMatrix P) := by
-  rcases F2.eq_zero_or_eq_one (Symp.form P.toSymp R.toSymp) with h | h
-  · rw [h, sgn_zero, one_smul]
-    exact Pauli.toMatrix_mul_eq_iff.2 h
-  · rw [h, sgn_one, neg_one_smul]
-    exact Pauli.toMatrix_mul_eq_neg_iff.2 h
-
 end PauliFrame.AncCircuit
 
 namespace Pauli
@@ -71,7 +61,7 @@ theorem toMatrix_starMulEquiv_mul [DecidableEq ι] {P R : Pauli ι}
     (h : Symp.form P.toSymp R.toSymp = P.conjSign) :
     toMatrix (starMulEquiv P) * toMatrix R = toMatrix R * toMatrix P := by
   rw [starMulEquiv_eq, map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul,
-    PauliFrame.AncCircuit.toMatrix_mul_toMatrix P R, h, smul_smul]
+    PauliFrame.ECCircuit.toMatrix_mul_toMatrix_comm P R, h, smul_smul]
   exact (congrArg (· • _) (PauliFrame.ECCircuit.sgn_mul_self P.conjSign)).trans (one_smul _ _)
 
 end Pauli
@@ -189,13 +179,13 @@ theorem exists_pauli_conj_encoderMatrix (L : S.LogicalFrame lam) (z : L.ZeroStat
     rw [← Matrix.mul_assoc, hmove P hP, Matrix.mul_assoc, h1, Matrix.mul_assoc]
   -- the columns lie in the code space
   have hcode : E * (Eᴴ * (toMatrix R⁻¹ * E')) = toMatrix R⁻¹ * E' := by
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+    refine Matrix.mulVec_injective <| funext <| fun x => ?_
     rw [← Matrix.mul_assoc, ← Matrix.mulVec_mulVec]
     refine L.encoderMatrix_mul_conjTranspose_mulVec z ?_
     refine hM.isGeneratedBy.mem_codeSpace_iff.2 fun i => ?_
     have hEi : toMatrix (M i) * E = E * toMatrix 1 := by
       rw [map_one, Matrix.mul_one]
-      refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+      refine Matrix.mulVec_injective <| funext <| fun x => ?_
       rw [← Matrix.mulVec_mulVec]
       exact StabCode.mem_codeSpace.1 (L.range_encoderMatrix z ▸
         LinearMap.mem_range_self (L.encoderMatrix z).mulVecLin x) _ (hM.isGeneratedBy.mem i)
@@ -252,7 +242,7 @@ theorem toMatrix_mulVec_mem_nearSpace_mulVec {Q : Type*} [Fintype Q] [DecidableE
   induction hψ using Submodule.span_induction with
   | mem φ hφ =>
     obtain ⟨E, hE, rfl⟩ := hφ
-    rw [Matrix.mulVec_mulVec, AncCircuit.toMatrix_mul_toMatrix P E, Matrix.smul_mulVec,
+    rw [Matrix.mulVec_mulVec, ECCircuit.toMatrix_mul_toMatrix_comm P E, Matrix.smul_mulVec,
       ← Matrix.mulVec_mulVec]
     exact Submodule.smul_mem _ _ (toMatrix_mulVec_mem_nearSpace hE _)
   | zero => rw [Matrix.mulVec_zero]; exact zero_mem _
@@ -300,9 +290,9 @@ theorem exists_pauli_cliffordAncState {κ : Type*} (F : S.Frame lam κ)
       rw [map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
     rw [h1, smul_smul, inv_mul_cancel₀ (GenPauli.addChar_ne_zero _ _), one_smul]
   have hpr : Eᴴ * S.projector = Eᴴ := by
-    have h1 : S.projector * E = E := matrix_eq_of_forall_mulVec fun v => by
+    have h1 : S.projector * E = E := Matrix.mulVec_injective <| funext <| fun v => by
       rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
-      exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+      exact Submodule.projMatrix_mulVec_of_mem _ (F.encoderMatrix_mulVec_mem_codeSpace z v)
     have h2 := congrArg Matrix.conjTranspose h1
     rwa [Matrix.conjTranspose_mul, StabCode.projector_eq_projMatrix,
       (Submodule.projMatrix_isHermitian _).eq, ← StabCode.projector_eq_projMatrix] at h2

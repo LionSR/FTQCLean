@@ -36,65 +36,47 @@ section Code
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- `(-1)^b`. -/
-def sgn (b : F2) : ℂ := if b = 0 then 1 else -1
-
-theorem sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl]
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem sgn_sum (s : Finset ι) (f : ι → F2) : sgn (∑ i ∈ s, f i) = ∏ i ∈ s, sgn (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [sgn]
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, sgn_add, ih]
-
-/-- The indicator vector of a set. -/
-def ind (s : Finset ι) : ι → F2 := fun i => if i ∈ s then 1 else 0
-
 open scoped Classical in
 /-- Characters outside the dual code sum to zero. -/
-theorem sum_code_sgn (C : LinearCode F2 ι) {t : Finset ι} (ht : ind t ∉ C.dual) :
-    ∑ σ : ι → F2, (if σ ∈ C then sgn (∑ i ∈ t, σ i) else 0) = 0 := by
+theorem sum_code_sgn (C : LinearCode F2 ι) {t : Finset ι} (ht : F2.indicator t ∉ C.dual) :
+    ∑ σ : ι → F2, (if σ ∈ C then F2.sign ℂ (∑ i ∈ t, σ i) else 0) = 0 := by
   obtain ⟨c, hc, hct⟩ : ∃ c ∈ C, ∑ i ∈ t, c i = 1 := by
     by_contra h
     push Not at h
     refine ht (LinearCode.mem_dual.2 fun c hc => ?_)
     have h1 := (F2.eq_zero_or_eq_one _).resolve_right (h c hc)
-    simpa [dotProduct, ind] using h1
-  have h2 : ∑ σ : ι → F2, (if σ ∈ C then sgn (∑ i ∈ t, σ i) else 0) =
-      -∑ σ : ι → F2, (if σ ∈ C then sgn (∑ i ∈ t, σ i) else 0) := by
+    simpa [dotProduct, F2.indicator_apply] using h1
+  have h2 : ∑ σ : ι → F2, (if σ ∈ C then F2.sign ℂ (∑ i ∈ t, σ i) else 0) =
+      -∑ σ : ι → F2, (if σ ∈ C then F2.sign ℂ (∑ i ∈ t, σ i) else 0) := by
     conv_lhs => rw [← Equiv.sum_comp (Equiv.addRight c)]
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun σ _ => ?_
     have h3 : σ + c ∈ C ↔ σ ∈ C :=
       ⟨fun h => by simpa using C.sub_mem h hc, fun h => C.add_mem h hc⟩
-    simp only [Equiv.coe_addRight, h3, Pi.add_apply, Finset.sum_add_distrib, hct, sgn_add]
-    split_ifs <;> simp [sgn]
+    simp only [Equiv.coe_addRight, h3, Pi.add_apply, Finset.sum_add_distrib, hct, F2.sign_add]
+    split_ifs <;> simp [F2.sign_eq_ite]
   linear_combination h2 / 2
 
 open scoped Classical in
 /-- **A sum over a code of a product of functions of the positions in `P`**, when no nonzero vector
 supported on `P` is in the dual code: the positions in `P` are independent and uniform. -/
 theorem sum_code_prod (C : LinearCode F2 ι) {P : Finset ι}
-    (hP : ∀ t ⊆ P, ind t ∈ C.dual → t = ∅) (a b : ℂ) :
-    ∑ σ : ι → F2, (if σ ∈ C then ∏ i ∈ P, (b * sgn (σ i) + a) else 0) =
+    (hP : ∀ t ⊆ P, F2.indicator t ∈ C.dual → t = ∅) (a b : ℂ) :
+    ∑ σ : ι → F2, (if σ ∈ C then ∏ i ∈ P, (b * F2.sign ℂ (σ i) + a) else 0) =
       a ^ P.card * ∑ σ : ι → F2, (if σ ∈ C then (1 : ℂ) else 0) := by
-  have h1 : ∀ σ : ι → F2, (if σ ∈ C then ∏ i ∈ P, (b * sgn (σ i) + a) else 0) =
+  have h1 : ∀ σ : ι → F2, (if σ ∈ C then ∏ i ∈ P, (b * F2.sign ℂ (σ i) + a) else 0) =
       ∑ t ∈ P.powerset, b ^ t.card * a ^ (P \ t).card *
-        (if σ ∈ C then sgn (∑ i ∈ t, σ i) else 0) := by
+        (if σ ∈ C then F2.sign ℂ (∑ i ∈ t, σ i) else 0) := by
     intro σ
     by_cases h : σ ∈ C
     · simp only [h, ↓reduceIte, Finset.prod_add, Finset.prod_mul_distrib, Finset.prod_const,
-        sgn_sum]
+        F2.sign_sum]
       exact Finset.sum_congr rfl fun t _ => by ring
     · simp [h]
   simp only [h1]
   rw [Finset.sum_comm, Finset.sum_eq_single ∅]
   · rw [← Finset.mul_sum]
-    simp [sgn]
+    simp [F2.sign_eq_ite]
   · intro t ht hne
     rw [← Finset.mul_sum, sum_code_sgn C fun h => hne (hP t (Finset.mem_powerset.1 ht) h), mul_zero]
   · simp
@@ -107,48 +89,51 @@ noncomputable def completion (P L : Finset ι) : Matrix (ι → F2) (ι → F2) 
 
 theorem completion_mulVec {P L : Finset ι} (hPL : P ⊆ L) (v : (ι → F2) → ℂ) (σ : ι → F2) :
     (completion P L *ᵥ v) σ = omega⁻¹ ^ P.card *
-      (∏ i ∈ P, ((1 - Complex.I) / 2 * sgn (σ i) + (1 + Complex.I) / 2)) * v (σ + ind L) := by
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (σ + ind L)]
+      (∏ i ∈ P, ((1 - Complex.I) / 2 * F2.sign ℂ (σ i) + (1 + Complex.I) / 2)) * v (σ + F2.indicator
+        L) := by
+  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (σ + F2.indicator L)]
   · congr 1
     rw [completion, piKron_apply, ← Finset.prod_const, ← Finset.prod_mul_distrib,
       ← Finset.prod_subset (Finset.subset_univ P)]
     · refine Finset.prod_congr rfl fun q hq => ?_
-      rw [ite_eq_left hq, Pi.add_apply, ind, ite_eq_left (hPL hq), hxy_apply_add_one]
+      rw [ite_eq_left hq, Pi.add_apply, F2.indicator_apply, ite_eq_left (hPL hq), hxy_apply_add_one]
       congr 1
-      rcases F2.eq_zero_or_eq_one (σ q) with h | h <;> simp [h, sgn] <;> ring
+      rcases F2.eq_zero_or_eq_one (σ q) with h | h <;> simp [h, F2.sign_eq_ite] <;> ring
     · intro q _ hq
       by_cases hqL : q ∈ L
-      · simp [hq, hqL, ind, xpow]
-      · rw [ite_eq_right hq, ite_eq_right hqL, Pi.add_apply, ind, ite_eq_right hqL, add_zero,
+      · simp [hq, hqL, F2.indicator_apply, xpow]
+      · rw [ite_eq_right hq, ite_eq_right hqL, Pi.add_apply, F2.indicator_apply, ite_eq_right hqL,
+          add_zero,
           Matrix.one_apply_eq]
   · intro τ _ hτ
-    obtain ⟨q, hq⟩ : ∃ q, τ q ≠ σ q + ind L q := by
+    obtain ⟨q, hq⟩ : ∃ q, τ q ≠ σ q + F2.indicator L q := by
       by_contra h
       push Not at h
       exact hτ (funext h)
     rw [completion, piKron_apply, Finset.prod_eq_zero (Finset.mem_univ q), zero_mul]
     by_cases hqP : q ∈ P
-    · have hq' : τ q ≠ σ q + 1 := by simpa [ind, hPL hqP] using hq
+    · have hq' : τ q ≠ σ q + 1 := by simpa [F2.indicator_apply, hPL hqP] using hq
       simp [hqP, hxy, hq']
     · by_cases hqL : q ∈ L
-      · have hq' : τ q ≠ σ q + 1 := by simpa [ind, hqL] using hq
+      · have hq' : τ q ≠ σ q + 1 := by simpa [F2.indicator_apply, hqL] using hq
         simp [hqP, hqL, xpow, hq']
-      · have hq' : σ q ≠ τ q := by simpa [ind, hqL, eq_comm] using hq
+      · have hq' : σ q ≠ τ q := by simpa [F2.indicator_apply, hqL, eq_comm] using hq
         simp [hqP, hqL, hq']
   · exact fun h => absurd (Finset.mem_univ _) h
 
-theorem hammingNorm_ind (s : Finset ι) : hammingNorm (ind s) = s.card := by
+theorem hammingNorm_ind (s : Finset ι) : hammingNorm (F2.indicator s) = s.card := by
   rw [hammingNorm]
   congr 1
   ext i
-  simp [ind]
+  simp [F2.indicator_apply]
 
 omit [Fintype ι] in
-theorem ind_sub {t L : Finset ι} (h : t ⊆ L) : ind L - ind t = ind (L \ t) := by
+theorem ind_sub {t L : Finset ι} (h : t ⊆ L) : F2.indicator L - F2.indicator t =
+    F2.indicator (L \ t) := by
   funext i
   by_cases h1 : i ∈ t
-  · simp [ind, h1, h h1]
-  · by_cases h2 : i ∈ L <;> simp [ind, h1, h2]
+  · simp [F2.indicator_apply, h1, h h1]
+  · by_cases h2 : i ∈ L <;> simp [F2.indicator_apply, h1, h2]
 
 variable (C : CSSCode ι)
 
@@ -156,8 +141,8 @@ variable (C : CSSCode ι)
 self-dual doubly even code with one logical qubit on an odd number of qubits, `L` the support of a
 logical operator of least weight, and `P` a proper subset of `L`. -/
 theorem not_proportional (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven) (hn : Odd (Fintype.card ι))
-    (hk : C.toStabCode.numLogical = 1) {P L : Finset ι} (hL : ind L ∈ C.C_Z.dual)
-    (hLC : ind L ∉ C.C_X) (hd : C.XDistGE L.card) (hPL : P ⊂ L) {b : ℂ} (hb : b ≠ 0) :
+    (hk : C.toStabCode.numLogical = 1) {P L : Finset ι} (hL : F2.indicator L ∈ C.C_Z.dual)
+    (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (hPL : P ⊂ L) {b : ℂ} (hb : b ≠ 0) :
     ¬ ∃ z : ℂ, ∀ φ ∈ C.toStabCode.codeSpace,
       star φ ⬝ᵥ (b • (completion P L *ᵥ magic C)) = z * (star φ ⬝ᵥ magic C) := by
   classical
@@ -166,19 +151,20 @@ theorem not_proportional (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven) (hn : Odd (
   have hone' := one_notMem_C_X C hDE hn
   have hdual : C.C_X.dual = C.C_Z.dual := congrArg LinearCode.dual hSD
   have h11 : (1 : ι → F2) + 1 = 0 := funext fun _ => rfl
-  have hL1 : ind L + 1 ∈ C.C_X := (mem_C_X_or_of_mem_dual C hSD hDE hn hk hL).resolve_left hLC
+  have hL1 : F2.indicator L + 1 ∈ C.C_X := (mem_C_X_or_of_mem_dual C hSD hDE hn hk hL).resolve_left
+      hLC
   have hPc : P.card < L.card := Finset.card_lt_card hPL
   -- the positions of `P` are independent
-  have hP : ∀ t ⊆ P, ind t ∈ C.C_X.dual → t = ∅ := by
+  have hP : ∀ t ⊆ P, F2.indicator t ∈ C.C_X.dual → t = ∅ := by
     intro t ht htC
     rw [hdual] at htC
-    have h1 : ind t ∈ C.C_X := hd _ htC (by
+    have h1 : F2.indicator t ∈ C.C_X := hd _ htC (by
       rw [hammingNorm_ind]
       exact (Finset.card_le_card ht).trans_lt hPc)
     by_contra hne
     have htL := ht.trans hPL.subset
     refine hLC ?_
-    have h2 : ind (L \ t) ∈ C.C_X := by
+    have h2 : F2.indicator (L \ t) ∈ C.C_X := by
       refine hd _ ?_ ?_
       · rw [← ind_sub htL]
         exact Submodule.sub_mem _ hL htC
@@ -200,10 +186,10 @@ theorem not_proportional (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven) (hn : Odd (
   have hmag1 : ∀ σ, σ + 1 ∈ C.C_X → magic C σ = omega ^ Fintype.card ι := fun σ h => by
     simp [hmag, h, hmem1 σ h]
   -- shifts by `L`
-  have hs0 : ∀ σ ∈ C.C_X, σ + ind L + 1 ∈ C.C_X := fun σ h => by
+  have hs0 : ∀ σ ∈ C.C_X, σ + F2.indicator L + 1 ∈ C.C_X := fun σ h => by
     rw [add_assoc]
     exact C.C_X.add_mem h hL1
-  have hs1 : ∀ σ, σ ∈ C.C_X → σ + 1 + ind L ∈ C.C_X := fun σ h => by
+  have hs1 : ∀ σ, σ ∈ C.C_X → σ + 1 + F2.indicator L ∈ C.C_X := fun σ h => by
     rw [add_assoc, add_comm 1]
     exact C.C_X.add_mem h hL1
   set N : ℂ := ∑ σ : ι → F2, (if σ ∈ C.C_X then (1 : ℂ) else 0) with hN
@@ -252,9 +238,9 @@ theorem not_proportional (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven) (hn : Odd (
     refine Finset.sum_congr rfl fun σ _ => ?_
     rw [completion_mulVec hPL.subset]
     by_cases h : σ ∈ C.C_X
-    · have h2 : ∀ i, sgn ((σ + 1) i) = -sgn (σ i) := fun i => by
-        rw [Pi.add_apply, Pi.one_apply, sgn_add]
-        simp [sgn]
+    · have h2 : ∀ i, F2.sign ℂ ((σ + 1) i) = -F2.sign ℂ (σ i) := fun i => by
+        rw [Pi.add_apply, Pi.one_apply, F2.sign_add]
+        simp [F2.sign_eq_ite]
       simp only [CSSCode.cosetState, add_sub_cancel_right, h, ↓reduceIte, hmag0 _ (hs1 σ h), h2,
         mul_neg, neg_mul]
       ring
@@ -422,7 +408,7 @@ theorem growth_values {r q₀ : ι} {l₁ l₂ : List ι} (hr₁ : r ∉ l₁) (
 /-- The factors of the data operator when the cat has the value `β` off `P` and `β + 1` on `P`. -/
 theorem prod_eq_completion {P L : Finset ι} (β : F2) :
     prodOn Finset.univ (fun q => (if q ∈ L \ P then xpow 1 else 1) *
-      (tGate * xpow (β + ind P q) * tGateᴴ)) =
+      (tGate * xpow (β + F2.indicator P q) * tGateᴴ)) =
         if β = 0 then completion P L else completion P L * hxyN ι := by
   have h11 : (1 : F2) + 1 = 0 := rfl
   have h0 : tGate * xpow 0 * tGateᴴ = 1 := by rw [xpow_zero, Matrix.mul_one, tGate_unitary]
@@ -432,10 +418,10 @@ theorem prod_eq_completion {P L : Finset ι} (β : F2) :
     funext q
     rw [ite_eq_left (Finset.mem_univ q)]
     by_cases hq : q ∈ P
-    · have hi : ind P q = 1 := ite_eq_left hq
+    · have hi : F2.indicator P q = 1 := ite_eq_left hq
       rw [hi, zero_add, tGate_conj]
       simp [hq]
-    · have hi : ind P q = 0 := ite_eq_right hq
+    · have hi : F2.indicator P q = 0 := ite_eq_right hq
       rw [hi, zero_add, h0]
       simp [hq]
   · rw [ite_eq_right one_ne_zero, prodOn, completion, hxyN, piKron_mul]
@@ -443,10 +429,10 @@ theorem prod_eq_completion {P L : Finset ι} (β : F2) :
     funext q
     rw [ite_eq_left (Finset.mem_univ q)]
     by_cases hq : q ∈ P
-    · have hi : ind P q = 1 := ite_eq_left hq
+    · have hi : F2.indicator P q = 1 := ite_eq_left hq
       rw [hi, h11, h0]
       simp [hq, hxy_mul_self]
-    · have hi : ind P q = 0 := ite_eq_right hq
+    · have hi : F2.indicator P q = 0 := ite_eq_right hq
       rw [hi, add_zero, tGate_conj]
       simp [hq]
 
@@ -528,7 +514,7 @@ operator of least weight. Then `1 + |L \ P|` faults let a wrong state pass the i
 theorem unverified_harmful (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {r q₀ : ι} {l₁ l₂ : List ι}
     (hl : (r :: (l₁ ++ q₀ :: l₂)).Nodup) (hall : ∀ q, q ∈ r :: (l₁ ++ q₀ :: l₂)) {L : Finset ι}
-    (hL : ind L ∈ C.C_Z.dual) (hLC : ind L ∉ C.C_X) (hd : C.XDistGE L.card)
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card)
     (hPL : insert r l₂.toFinset ⊂ L) :
     ∃ K m, (unverified r _ hl hall).Run (unverified r _ hl hall).circuit
         (1 + (L \ insert r l₂.toFinset).card) K ∧
@@ -593,7 +579,7 @@ theorem unverified_harmful (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoub
   · rw [← hcount]
     exact run_seqOp c (attacked q₀ B) (attack_eq_op c q₀ B) (attack_supported c q₀ B) _
   -- the values of the cat qubits after the growth
-  let x : F2 → ι → F2 := fun β q => β + ind P q
+  let x : F2 → ι → F2 := fun β q => β + F2.indicator P q
   have hroot := c.root_ket r (magic C)
   have hgrow : ∀ β, seqOp (attack c q₀ B) ((l₁ ++ q₀ :: l₂).map (.grow r)) *ᵥ
       ket (Sum.elim (Function.update 0 r β) 0) (magic C) = ket (Sum.elim (x β) 0) (magic C) := by
@@ -635,7 +621,7 @@ theorem unverified_harmful (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoub
     congr 1
     have h := prod_eq_completion (P := P) (L := L) β
     change prodOn Finset.univ (fun q => (if q ∈ L \ P then xpow 1 else 1) *
-      (tGate * xpow (β + ind P q) * tGateᴴ)) *ᵥ magic C = _
+      (tGate * xpow (β + F2.indicator P q) * tGateᴴ)) *ᵥ magic C = _
     rw [h]
     split_ifs
     · rfl
@@ -686,7 +672,8 @@ verification of the pairs in common generators the same code needs `d` faults
 (`VerifiedCat.full_distance`). -/
 theorem unverified_two_faults (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : ind L ∈ C.C_Z.dual) (hLC : ind L ∉ C.C_X) (hd : C.XDistGE L.card) (h2 : 2 ≤ L.card) :
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (h2
+        : 2 ≤ L.card) :
     ∃ (r : ι) (l : List ι) (hl : (r :: l).Nodup) (hall : ∀ q, q ∈ r :: l), ∃ K m,
       (unverified r l hl hall).Run (unverified r l hl hall).circuit 2 K ∧
       ¬ ∃ z : ℂ, ∀ φ ∈ C.toStabCode.codeSpace,

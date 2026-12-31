@@ -26,7 +26,7 @@ open Finset Matrix Doubling
 
 namespace TransversalT.DoublingExact
 
-open TransversalCliffordLength (vadd_self mem_sup_one_iff)
+open TransversalCliffordLength (mem_sup_one_iff)
 
 /-- No word of weight 2 in `S^⊥`: the columns of a generator matrix of `S + ⟨1⟩` are distinct. -/
 def NoWeightTwo {β : Type*} [Fintype β] (S : LinearCode F2 β) : Prop :=
@@ -74,7 +74,7 @@ theorem noWeightTwo_double {α β : Type*} [Fintype α] [Fintype β] {C : Linear
   have h3 : (hammingNorm (pB z) + hammingNorm (pC z)) % 2 = 0 := by
     have hv : (Sum.elim 0 (Sum.elim 1 1) : α ⊕ (α ⊕ β) → F2) ∈ double C S :=
       ⟨by rw [pA_elim]; exact C.zero_mem, 1, by rw [pB_elim, pA_elim, zero_add, one_smul],
-        by rw [pC_elim, one_smul, vadd_self]; exact S.zero_mem⟩
+        by rw [pC_elim, one_smul, F2.vec_add_self]; exact S.zero_mem⟩
     have := LinearCode.mem_dual.1 hz _ hv
     rw [dotProduct_split] at this
     simp only [pA_elim, pB_elim, pC_elim, zero_dotProduct, zero_add] at this
@@ -87,7 +87,7 @@ theorem noWeightTwo_double {α β : Type*} [Fintype α] [Fintype β] {C : Linear
     by_cases hw0 : pA z + pB z = 0
     · have hAB : pA z = pB z := by
         have := congrArg (· + pB z) hw0
-        simpa [add_assoc, vadd_self] using this
+        simpa [add_assoc, F2.vec_add_self] using this
       rw [hAB] at hsplit
       omega
     · have hpos := hammingNorm_pos_iff.2 hw0
@@ -108,11 +108,11 @@ theorem isTransversalTCode_of_isTE (h : IsTE S d) (hn : Fintype.card β % 8 = r)
     (hr : r % 2 = 1) : IsTransversalTCode S 1 r d where
   weight_D := fun a ha => Nat.mod_eq_zero_of_dvd (h.eight_dvd a ha)
   weight_coset := fun a ha => by
-    have h1 := hammingNorm_one_add a
+    have h1 := hammingNorm_one_add_add_hammingNorm a
     obtain ⟨k, hk⟩ := h.eight_dvd a ha
     omega
   odd := hr
-  xDist := fun a ha => h.xdist (1 + a) (by rwa [← add_assoc, vadd_self, zero_add])
+  xDist := fun a ha => h.xdist (1 + a) (by rwa [← add_assoc, F2.vec_add_self, zero_add])
   zDist := fun u hu hxu => by
     rw [Ne, Doubling.one_dotProduct_eq_zero_iff] at hxu
     exact h.zdist u hu (by omega)

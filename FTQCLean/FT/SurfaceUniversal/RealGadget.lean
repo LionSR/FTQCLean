@@ -358,7 +358,7 @@ def seq (g : Gadget enc K p β) (w : Gadget enc (LInstr.skip : LInstr κ).kraus 
     have h₂ := w.witnessed.comap Function.Embedding.inr
       (fun θ : Finset (g.Slot ⊕ w.Slot) × (g.Rec × w.Rec) => θ.1) (fun θ => θ.2.2)
       (R := univ.map .inr) fun s => mem_map_of_mem _ (mem_univ s)
-    exact (h₁.or_of_disjoint (disjoint_map_inl_map_inr _ _) h₂).mono (subset_univ _)
+    exact (h₁.or_of_disjoint (Finset.disjoint_map_inl_map_inr _ _) h₂).mono (subset_univ _)
       (fun _ h => h) le_rfl
   law F r h := by
     obtain ⟨h₁, h₂⟩ := not_or.mp h

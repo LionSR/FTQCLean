@@ -78,7 +78,7 @@ private theorem eq_of_mem_codeSpace {ψ : (SurfaceQubit m → F2) → ℂ}
       ψ (surfaceXLog m) • (Pauli.toMatrix (Pauli.ofX (surfaceXLog m)) *ᵥ stabInd m) := by
   classical
   funext x
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, toMatrix_ofX_mulVec_apply,
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pauli.toMatrix_ofX_mulVec_apply,
     stabInd_apply]
   have hsub : x - surfaceXLog m = x + surfaceXLog m := by
     funext q
@@ -92,15 +92,15 @@ private theorem eq_of_mem_codeSpace {ψ : (SurfaceQubit m → F2) → ℂ}
   by_cases h1 : x ∈ (surfaceCode m).C_X
   · have h2 : x + surfaceXLog m ∉ (surfaceCode m).C_X := fun h => not_mem_of_add_surfaceXLog h h1
     simp only [h1, h2, ↓reduceIte, mul_one, mul_zero, add_zero]
-    simpa using apply_add_of_mem hψ 0 h1
+    simpa using Gadget.apply_add_of_mem_codeSpace hψ 0 h1
   · by_cases h2 : x + surfaceXLog m ∈ (surfaceCode m).C_X
     · simp only [h1, h2, ↓reduceIte, mul_one, mul_zero, zero_add]
       have e : surfaceXLog m + (x + surfaceXLog m) = x := by
         rw [add_comm x, ← add_assoc, F2.vec_add_self, zero_add]
-      rw [← apply_add_of_mem hψ (surfaceXLog m) h2, e]
+      rw [← Gadget.apply_add_of_mem_codeSpace hψ (surfaceXLog m) h2, e]
     · simp only [h1, h2, ↓reduceIte, add_zero] at hc ⊢
       have h3 : x ∉ (surfaceCode m).C_Z.dual := fun h => by simp [h] at hc
-      simp [apply_eq_zero_of_not_mem hψ h3]
+      simp [CSSCode.apply_eq_zero_of_mem_codeSpace _ hψ h3]
 
 /-- The indicator of `C_X` is fixed by `Z̄`. -/
 private theorem logZ_mulVec_stabInd :
@@ -110,7 +110,7 @@ private theorem logZ_mulVec_stabInd :
   rw [toMatrix_ofZ_mulVec_apply, stabInd_apply]
   split_ifs with h
   · rw [dotProduct_comm, LinearCode.mem_dual.1 (surfaceZLogRight_mem_dual_C_X m) x h,
-      CodeDeformation.sgn_zero, mul_one]
+      F2.sign_zero, mul_one]
   · rw [mul_zero]
 
 /-- A code state fixed by `Z̄` is a multiple of the indicator of `C_X`. -/
@@ -120,7 +120,7 @@ private theorem eq_smul_stabInd {f : (SurfaceQubit m → F2) → ℂ}
   have h1 : f (surfaceXLog m) = 0 := by
     have h := congrFun hz (surfaceXLog m)
     rw [toMatrix_ofZ_mulVec_apply, dotProduct_comm, surfaceXLog_dotProduct_surfaceZLogRight,
-      CodeDeformation.sgn_one, neg_one_mul] at h
+      F2.sign_one, neg_one_mul] at h
     exact CharZero.neg_eq_self_iff.1 h
   conv_lhs => rw [eq_of_mem_codeSpace hf, h1, zero_smul, add_zero]
 

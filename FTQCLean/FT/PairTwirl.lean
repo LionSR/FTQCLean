@@ -54,18 +54,13 @@ theorem flips_conj (η : ι → F2) (g : (ι → F2) → ℂ) :
 
 theorem toMatrix_phaseErrors (E : Finset ι) :
     Pauli.toMatrix (phaseErrors E) = diagonal fun z => (ch E z : ℂ) := by
-  have h1 : ∀ x : F2, ((-1 : ℂ) ^ x.val) = (sg x : ℂ) := by
-    intro x
-    fin_cases x
-    · change ((-1 : ℂ) ^ 0) = ((if (0 : F2) = 0 then 1 else -1 : ℝ) : ℂ)
-      rw [ite_eq_left rfl]; norm_num
-    · change ((-1 : ℂ) ^ 1) = ((if (1 : F2) = 0 then 1 else -1 : ℝ) : ℂ)
-      rw [ite_eq_right (by decide)]; norm_num
-  have h2 : ∀ z : ι → F2, sg (∑ a ∈ E, z a) = ch E z := fun z => by
+  have h1 : ∀ x : F2, ((-1 : ℂ) ^ x.val) = (F2.sign ℝ x : ℂ) := fun x => by
+    simp [F2.sign]
+  have h2 : ∀ z : ι → F2, F2.sign ℝ (∑ a ∈ E, z a) = ch E z := fun z => by
     unfold ch
     induction E using Finset.induction_on with
-    | empty => simp [sg]
-    | insert a E ha ih => rw [sum_insert ha, prod_insert ha, sg_add, ih]
+    | empty => simp [F2.sign_eq_ite]
+    | insert a E ha ih => rw [sum_insert ha, prod_insert ha, F2.sign_add, ih]
   ext t s
   rw [Pauli.toMatrix_apply, diagonal_apply]
   have h3 : (phaseErrors E).z ⬝ᵥ s = ∑ a ∈ E, s a := by
@@ -77,7 +72,7 @@ theorem toMatrix_phaseErrors (E : Finset ι) :
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem ch_add (E : Finset ι) (z η : ι → F2) : ch E (z + η) = ch E z * ch E η := by
-  simp only [ch, Pi.add_apply, sg_add, prod_mul_distrib]
+  simp only [ch, Pi.add_apply, F2.sign_add, prod_mul_distrib]
 
 /-- **Pair phases between random bit flips are a Pauli channel.** -/
 theorem twirl_pairUnitary (J : ι × ι → ℝ) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
@@ -94,7 +89,7 @@ theorem twirl_pairUnitary (J : ι × ι → ℝ) (ρ : Matrix (ι → F2) (ι �
     refine Fintype.expect_equiv (Equiv.addLeft z) _ _ fun η => ?_
     have h2 : (ch E z : ℂ) * ch E z = 1 := by
       have : ch E z * ch E z = 1 := by
-        simp only [ch, ← prod_mul_distrib, sg_mul_self, prod_const_one]
+        simp only [ch, ← prod_mul_distrib, F2.sign_mul_self, prod_const_one]
       exact_mod_cast this
     simp only [Equiv.coe_addLeft, ch_add]
     push_cast

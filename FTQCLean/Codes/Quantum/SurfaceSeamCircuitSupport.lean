@@ -16,7 +16,6 @@ rows see that data displacement and the preceding rows did not see it.
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign)
 open LatticeSurgery.Seam.Noise
 
 namespace LatticeSurgery.Seam.Bulk
@@ -35,7 +34,7 @@ private theorem outside (f : Fault u) (v : Q) (away : some v ≠ f.owner) :
     ∀ q, (f.after q).x (some v) = 0 := by
   cases f with
   | prep w P | read w P =>
-    simp_all [Fault.owner,Fault.prepared,Fault.atRead,Fault.after,site]
+    simp_all [Fault.owner,Fault.prepared,Fault.atRead,Fault.after,Pauli.atSite]
   | report => simp [Fault.prepared,Fault.atRead,Fault.after]
   | gate w P =>
     obtain ⟨w,hw⟩ := w
@@ -47,7 +46,7 @@ private theorem outside (f : Fault u) (v : Q) (away : some v ≠ f.owner) :
     · simp [Fault.after,eq]
   | wait w z ne P =>
     refine ⟨rfl,rfl,fun q => ?_⟩
-    by_cases eq : w.val = q <;> simp_all [Fault.after,Fault.owner,site]
+    by_cases eq : w.val = q <;> simp_all [Fault.after,Fault.owner,Pauli.atSite]
 
 /-- No data X spreads through a later CNOT. This tracks the actual surviving
 Pauli even when its Z support has grown. -/
@@ -155,10 +154,10 @@ theorem one_row_scan (f : RowFault j) (pre post : List (OldZ m)) (s : Rows m)
     simp only [w,during,Function.comp_apply,Sum.elim_inl,ite_true,rowFlip]
     abel_nf
     simp [two_smul,CharTwo.add_self_eq_zero]
-  change Early.scanRows post w *ᵥ (bitSign ((rowFrame f).z none * _) •
+  change Early.scanRows post w *ᵥ (F2.sign ℂ ((rowFrame f).z none * _) •
     (Pauli.toMatrix (Bulk.dataPart (rowFrame f)) *ᵥ (Bulk.read (oldMask j) _ *ᵥ _))) = _
   unfold rowFrame at clean
-  rw [clean,mul_zero,show bitSign 0 = 1 by rfl,one_smul,
+  rw [clean,mul_zero,show F2.sign ℂ 0 = 1 by rfl,one_smul,
     zero_read j s enc]
   exact ideal_rows post w s _ enc postOK
 

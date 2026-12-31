@@ -406,6 +406,83 @@ copies of `(k, h)`. -/
 def ecOp (q : Q) (k : Lk) (h : Bool) : HLoc → Op (BN Q L Lk × Fin 7) :=
   hOp (Sum.inl q) (eb k h) (eb_injective k h) (fun c he => by simp [eb] at he)
 
+/-- The qubits of a preparation gadget lie in its three blocks. -/
+theorem supp_pOp {B : Type} {blk : Fin 3 → B} {hblk : Function.Injective blk} (p : PLoc)
+    {z : B × Fin 7} (hz : z ∈ (pOp blk hblk p).supp) : ∃ c i, z = (blk c, i) := by
+  rcases p with ⟨c, i | j⟩ | ⟨j, b, i⟩
+  · simp only [pOp, Op.supp, List.mem_singleton] at hz
+    exact ⟨c, i, hz⟩
+  · simp only [pOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
+    rcases hz with rfl | rfl
+    · exact ⟨c, _, rfl⟩
+    · exact ⟨c, _, rfl⟩
+  · cases b
+    · simp only [pOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
+      rcases hz with rfl | rfl
+      · exact ⟨0, i, rfl⟩
+      · exact ⟨j.succ, i, rfl⟩
+    · simp only [pOp, Op.supp, List.mem_singleton] at hz
+      exact ⟨j.succ, i, hz⟩
+
+/-- The qubits of a coupling gadget lie in the data block and the three ancilla blocks. -/
+theorem supp_hOp {B : Type} {d : B} {blk : Fin 3 → B} {hblk : Function.Injective blk}
+    {hd : ∀ c, d ≠ blk c} (g : HLoc) {z : B × Fin 7} (hz : z ∈ (hOp d blk hblk hd g).supp) :
+    (∃ i, z = (d, i)) ∨ ∃ c i, z = (blk c, i) := by
+  rcases g with p | ⟨b, i⟩
+  · exact Or.inr (supp_pOp (hblk := hblk) p hz)
+  · cases b
+    · simp only [hOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
+      rcases hz with rfl | rfl
+      · exact Or.inl ⟨i, rfl⟩
+      · exact Or.inr ⟨0, i, rfl⟩
+    · simp only [hOp, Op.supp, List.mem_singleton] at hz
+      exact Or.inr ⟨0, i, hz⟩
+
+/-- The qubits of the gadget of a location: those of the data blocks of its qubits, and its
+ancilla copies. -/
+theorem supp_gadOp (l : L) (op : Op Q) (g : HLoc) {z : BN Q L Lk × Fin 7}
+    (hz : z ∈ (gadOp l op g).supp) :
+    (∃ q ∈ op.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (gb l c, i) := by
+  have hidle : z ∈ (Op.wait (idle (Q := Q) (Lk := Lk) l)).supp →
+      (∃ q ∈ op.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (gb l c, i) := fun h => by
+    simp only [Op.supp, List.mem_singleton] at h
+    exact Or.inr ⟨0, 0, h⟩
+  cases op with
+  | prep q =>
+    rcases g with p | ⟨b, i⟩
+    · obtain ⟨c, i, rfl⟩ := supp_pOp (hblk := prepBlk_injective q l) p hz
+      fin_cases c
+      · exact Or.inl ⟨q, by simp [Op.supp], i, rfl⟩
+      · exact Or.inr ⟨1, i, rfl⟩
+      · exact Or.inr ⟨2, i, rfl⟩
+    · exact hidle hz
+  | cnot a b h =>
+    rcases g with p | ⟨bb, i⟩
+    · exact hidle hz
+    · cases bb
+      · simp only [gadOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
+        rcases hz with rfl | rfl
+        · exact Or.inl ⟨a, by simp [Op.supp], i, rfl⟩
+        · exact Or.inl ⟨b, by simp [Op.supp], i, rfl⟩
+      · exact hidle hz
+  | meas q =>
+    rcases supp_hOp (hblk := gb_injective l) (hd := fun c h => by simp [gb] at h) g hz with
+      ⟨i, rfl⟩ | ⟨c, i, rfl⟩
+    · exact Or.inl ⟨q, by simp [Op.supp], i, rfl⟩
+    · exact Or.inr ⟨c, i, rfl⟩
+  | wait q =>
+    rcases g with p | ⟨bb, i⟩
+    · exact hidle hz
+    · cases bb
+      · simp only [gadOp, Op.supp, List.mem_singleton] at hz
+        exact Or.inl ⟨q, by simp [Op.supp], i, hz⟩
+      · exact hidle hz
+
+/-- The qubits of a half EC gadget: the data block and its ancilla copies. -/
+theorem supp_ecOp (q : Q) (k : Lk) (h : Bool) (g : HLoc) {z : BN Q L Lk × Fin 7}
+    (hz : z ∈ (ecOp q k h g).supp) : (∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (eb k h c, i) :=
+  supp_hOp (hblk := eb_injective k h) (hd := fun c he => by simp [eb] at he) g hz
+
 /-! ### `FT(C)` -/
 
 section FT
@@ -612,6 +689,19 @@ def trEC (o : Bool) (k : Lnk P) (r : Site P → Bool) (tr : TrSt Q L) : TrSt Q L
 def trEcs (o : Bool) (l : L) (r : Site P → Bool) (tr : TrSt Q L) (qs : List Q) : TrSt Q L :=
   qs.foldl (fun tr q => if h : BitTower.IsLink (skel P) (l, q) then trEC P o ⟨(l, q), h⟩ r tr
     else tr) tr
+
+/-- The tracker of the EC gadgets does not change the decoded record. -/
+theorem trEcs_reg (o : Bool) (l : L) (r : Site P → Bool) :
+    ∀ (qs : List Q) (tr : TrSt Q L), (trEcs P o l r tr qs).reg = tr.reg
+  | [], _ => rfl
+  | q :: qs, tr => by
+    unfold trEcs
+    simp only [List.foldl_cons]
+    refine (trEcs_reg o l r qs _).trans ?_
+    split_ifs
+    · simp only [trEC, trHalf]
+      split_ifs <;> rfl
+    · rfl
 
 /-- The tracker through the block of a location. -/
 def trStep (β : L → Bool) (o : Bool) (r : Site P → Bool) (tr : TrSt Q L) (x : L × Op Q) :

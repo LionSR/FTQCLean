@@ -27,8 +27,6 @@ open PhysicalClock Entrance Target TwoBlockSumBoundary TwoBlockSumBoundary.Polyn
 
 namespace InputTest
 
-attribute [local instance] Thirteen.prime
-
 local notation "Σ₁₇" => fieldPorts 17
 local notation "Δ" => PrimeInput.code Thirteen.frame Thirteen.positive
 local notation "M" => PrimeInput.printedSum 17

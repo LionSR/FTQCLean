@@ -188,7 +188,7 @@ theorem exists_golay :
   obtain ⟨α, hα⟩ := QuditQR.exists_primitive_root (ℓ := 2) (p := 23) (by norm_num)
   have h2 : IsSquare (2 : ZMod 23) :=
     (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
-  obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one (by norm_num) h2
+  obtain ⟨g, hg⟩ := QuditQR.exists_lift hα.pow_eq_one (by norm_num) h2
   have hdim : finrank F2 (gen 23 g) = 12 := by
     rw [QuditQR.finrank_gen hα hg]
     have := two_mul_card_Q (p := 23) (by norm_num)
@@ -328,7 +328,7 @@ theorem exists_extendedGolay :
   obtain ⟨α, hα⟩ := QuditQR.exists_primitive_root (ℓ := 2) (p := 23) (by norm_num)
   have h2 : IsSquare (2 : ZMod 23) :=
     (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
-  obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one (by norm_num) h2
+  obtain ⟨g, hg⟩ := QuditQR.exists_lift hα.pow_eq_one (by norm_num) h2
   exact ⟨extCode 23 g, extendedGolay_spec hα hg⟩
 
 end CyclicCode.QR

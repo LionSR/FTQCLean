@@ -70,8 +70,8 @@ theorem conjTranspose_pauliAt (i : ι) (j : Fin 4) : (pauliAt i j)ᴴ = pauliAt 
     generalize x i = a
     generalize y i = b
     have h11 : (1 : ZMod 2) + 1 = 0 := rfl
-    fin_cases j <;> rcases zmod_two_cases a with rfl | rfl <;>
-      rcases zmod_two_cases b with rfl | rfl <;>
+    fin_cases j <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two, h11]
   · simp [h, Ne.symm h]
 
@@ -86,7 +86,7 @@ theorem twirl_eq_sum_pauliAt (i : ι) (A : Op ι) :
   have h11 : (1 : ZMod 2) + 1 = 0 := rfl
   generalize x i = a
   generalize y i = b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two, h11] <;> ring_nf
 
 theorem pauliAt_mul_self (i : ι) (j : Fin 4) : pauliAt i j * pauliAt i j = 1 := by
@@ -118,8 +118,8 @@ theorem pauliAt_mul_self (i : ι) (j : Fin 4) : pauliAt i j * pauliAt i j = 1 :=
   simp_rw [hu]
   generalize x i = a
   generalize y i = b
-  fin_cases j <;> rcases zmod_two_cases a with rfl | rfl <;>
-    rcases zmod_two_cases b with rfl | rfl <;>
+  fin_cases j <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two, h11]
 
 theorem isLocal_siteOp (i : ι) (K : Matrix (ZMod 2) (ZMod 2) ℂ) : IsLocal {i} (siteOp i K) := by
@@ -146,30 +146,6 @@ theorem pauliAt_commute {i : ι} {V : Op ι} (hV : twirl i V = V) (j : Fin 4) :
     subst hk'
     exact hV
   exact (isLocal_siteOp i _).commute_of_disjoint hloc (by simp)
-
-/-- An operator fixed by the twirl of the qubit `i` factors out of the twirl. -/
-theorem twirl_mul_left {i : ι} {V : Op ι} (hV : twirl i V = V) (A : Op ι) :
-    twirl i (V * A) = V * twirl i A := by
-  have hc := pauliAt_commute hV
-  rw [twirl_eq_sum_pauliAt, twirl_eq_sum_pauliAt, Matrix.mul_smul, Matrix.mul_sum]
-  refine congrArg _ (sum_congr rfl fun j _ => ?_)
-  rw [← Matrix.mul_assoc, hc]
-  simp only [Matrix.mul_assoc]
-
-/-- An operator fixed by the twirl of the qubit `i` factors out of the twirl. -/
-theorem twirl_mul_right {i : ι} {V : Op ι} (hV : twirl i V = V) (A : Op ι) :
-    twirl i (A * V) = twirl i A * V := by
-  have h (j : Fin 4) : pauliAt i j * (A * V) * pauliAt i j =
-      pauliAt i j * A * pauliAt i j * V := by
-    have hc := pauliAt_commute hV j
-    generalize pauliAt i j = P at hc ⊢
-    calc P * (A * V) * P = P * A * (V * P) := by simp only [Matrix.mul_assoc]
-      _ = P * A * P * V := by rw [← hc, ← Matrix.mul_assoc]
-  have h2 : ∑ j, pauliAt i j * (A * V) * pauliAt i j =
-      (∑ j, pauliAt i j * A * pauliAt i j) * V := by
-    rw [Matrix.sum_mul]
-    exact sum_congr rfl fun j _ => h j
-  rw [twirl_eq_sum_pauliAt, twirl_eq_sum_pauliAt, h2, Matrix.smul_mul]
 
 end Pauli
 

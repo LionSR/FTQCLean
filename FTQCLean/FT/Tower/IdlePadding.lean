@@ -51,17 +51,17 @@ theorem fsgn_add_qFault (β c : Bool) (op : Op Q) (f : Fault) (X Z : Q → Bool)
   rw [fsgn_add]
   congr 1
   have h : measFlip β op (qFault X Z op) = false := by cases op <;> cases β <;> rfl
-  rw [fsgn, h, Bool.and_false, bool_add_false]
+  rw [fsgn, h, Bool.and_false, Bool.add_false]
   cases op with
   | cnot a b h =>
     simp only [faultX, faultZ, qFault, qSign, Op.supp, add_dotProduct, dotProduct_add,
       single_dotProduct, dotProduct_single, List.map_cons, List.map_nil, List.sum_cons,
       List.sum_nil, Bool.mul_eq_and]
-    exact (add_add_add_comm _ _ _ _).trans (congrArg _ (bool_add_false _).symm)
+    exact (add_add_add_comm _ _ _ _).trans (congrArg _ (Bool.add_false _).symm)
   | _ =>
     simp only [faultX, faultZ, qFault, qSign, Op.supp, single_dotProduct, dotProduct_single,
       List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Bool.mul_eq_and]
-    exact (bool_add_false _).symm
+    exact (Bool.add_false _).symm
 
 theorem sstep_add_qFault (β h p d c : Bool) (op : Op Q) (f : Fault) (X Z : Q → Bool) (w : PV Q) :
     sstep β h p d c op (f + qFault X Z op) w =
@@ -95,7 +95,7 @@ theorem sback_waits {K : Type} (β had ph dg a : L → Bool) (F : L → Fault) (
     rw [h0, addPh_addPh, ← sgn4_add]
     congr 2
     simp only [fsgn, faultX, faultZ, single_dotProduct, dotProduct_single, List.map_cons,
-      List.sum_cons, qSign, Bool.false_and, bool_add_false, Bool.mul_eq_and]
+      List.sum_cons, qSign, Bool.false_and, Bool.add_false, Bool.mul_eq_and]
     generalize (is.map fun i => (F (g i)).1.1.1).sum = A
     generalize (is.map fun i => (F (g i)).2.1.1).sum = B
     revert A B

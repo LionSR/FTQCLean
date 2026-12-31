@@ -24,9 +24,6 @@ open Logical
 namespace Raw
 
 open SurfaceGrowth SurfaceDelivery CodeGrowth GateTeleportation
-
-open Toric.Extraction (bitSign)
-
 abbrev Wire := RQ 1 1
 abbrev Bits5 := Wire → F2
 
@@ -52,10 +49,11 @@ theorem ket0_zero : (rect 1 1).ket0 0 = 1 / 4 := by
   rw [ZFrame.xMeas, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul, Matrix.sum_mulVec,
     Finset.sum_apply]
   have e (g : RX 1 1 → F2) :
-      ((bitSign ((0 : RX 1 1 → F2) ⬝ᵥ g) • Persistent.shift ((HX 1 1)ᵀ *ᵥ g)) *ᵥ
+      ((F2.sign ℂ ((0 : RX 1 1 → F2) ⬝ᵥ g) • Persistent.shift ((HX 1 1)ᵀ *ᵥ g)) *ᵥ
         (Pi.single 0 1 : Bits5 → ℂ)) 0 = if g = 0 then 1 else 0 := by
-    rw [Matrix.smul_mulVec, Pi.smul_apply, Code.shift_mulVec_apply, zero_dotProduct, zero_add]
-    simp [bitSign, Pi.single_apply, independent]
+    rw [Matrix.smul_mulVec, Pi.smul_apply, LatticeSurgery.Seam.Time.shift_apply, zero_dotProduct,
+      zero_add]
+    simp [F2.sign, Pi.single_apply, independent]
   simp only [rect_HX, e, sum_ite_eq', mem_univ, ↓reduceIte, mul_one]
   norm_num [RX]
 
@@ -86,7 +84,7 @@ theorem enc_apply (v : F2 → ℂ) (x : Bits5) :
   have a := C.apply_eq_of_mem C.ket0_mem C.zph_zL_ket0
   have h : zL 1 1 ⬝ᵥ xL 1 1 = 1 := by rw [dotProduct_comm, xL_zL]
   rw [SurfaceDelivery.enc, Code.magic, Pi.add_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
-    smul_eq_mul, Code.shift_mulVec_apply, rect_xL, a x, a (x + xL 1 1)]
+    smul_eq_mul, LatticeSurgery.Seam.Time.shift_apply, rect_xL, a x, a (x + xL 1 1)]
   simp only [C, rect_zL, rect_HZ, Matrix.mulVec_add, HZ_xL, add_zero, dotProduct_add, h,
     logical, ket0_zero]
   rcases F2.eq_zero_or_eq_one (x nw + x sw) with e | e <;>

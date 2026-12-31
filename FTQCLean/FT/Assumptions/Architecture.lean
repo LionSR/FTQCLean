@@ -748,6 +748,11 @@ def LineAdj (u v : ℕ) : Prop := u + 1 = v ∨ v + 1 = u
 def GridAdj (p q : ℕ × ℕ) : Prop :=
   (p.1 = q.1 ∧ (p.2 + 1 = q.2 ∨ q.2 + 1 = p.2)) ∨ (p.2 = q.2 ∧ (p.1 + 1 = q.1 ∨ q.1 + 1 = p.1))
 
+/-- Neighbours in the grid are neighbours in both orders. -/
+theorem GridAdj.symm {p q : ℕ × ℕ} (h : GridAdj p q) : GridAdj q p := by
+  simp only [GridAdj] at *
+  omega
+
 /-- Nearest neighbours on two parallel lines offset by half a site, numbered alternately
 (`2 k` on the bottom line, `2 k + 1` on the top line): each qubit is a neighbour of the qubits at
 distance one and two in this numbering, so that the geometry is a strip of triangles. -/

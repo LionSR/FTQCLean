@@ -349,27 +349,21 @@ section Helpers
 
 variable {ι κ : Type*}
 
-/-- Extend a function on the complement of `T` by zero on `T`. -/
-def extendZero [DecidableEq ι] (T : Finset ι) (c : {i // i ∉ T} → F2) : ι → F2 :=
-  fun i => if h : i ∈ T then 0 else c ⟨i, h⟩
-
-theorem extendZero_of_mem [DecidableEq ι] {T : Finset ι} (c : {i // i ∉ T} → F2) {i : ι}
-    (hi : i ∈ T) : extendZero T c i = 0 := dite_eq_left_iff.2 fun h => absurd hi h
-
 theorem extendZero_val [DecidableEq ι] {T : Finset ι} (c : {i // i ∉ T} → F2)
-    (i : {i // i ∉ T}) : extendZero T c i.val = c i := by
-  simp [extendZero, i.property]
+    (i : {i // i ∉ T}) : LinearCode.extendZero c i.val = c i := by
+  simp [LinearCode.extendZero, i.property]
 
 /-- Combining the rows of `M` outside `T` is combining all rows with coefficients vanishing
 on `T`. -/
 theorem vecMul_submatrix_val [Fintype ι] [DecidableEq ι] (T : Finset ι) (M : Matrix ι κ F2) (c :
     {i // i ∉ T} → F2) :
-    c ᵥ* M.submatrix Subtype.val id = extendZero T c ᵥ* M := by
+    c ᵥ* M.submatrix Subtype.val id = LinearCode.extendZero c ᵥ* M := by
   funext k
   simp only [vecMul, dotProduct, submatrix_apply, id]
   rw [← Fintype.sum_subtype_add_sum_subtype (fun i => i ∉ T)]
-  have h0 : ∑ i : {i // ¬i ∉ T}, extendZero T c i.val * M i.val k = 0 :=
-    Finset.sum_eq_zero fun i _ => by rw [extendZero_of_mem c (not_not.1 i.property), zero_mul]
+  have h0 : ∑ i : {i // ¬i ∉ T}, LinearCode.extendZero c i.val * M i.val k = 0 :=
+    Finset.sum_eq_zero fun i _ => by
+      rw [LinearCode.extendZero_of_mem c (not_not.1 i.property), zero_mul]
   rw [h0, add_zero]
   exact Finset.sum_congr rfl fun i _ => by rw [extendZero_val]
 
@@ -383,14 +377,15 @@ theorem mem_ofGenerator_submatrix_iff [Fintype ι] (T : Finset ι) (M : Matrix �
   rw [LinearCode.mem_ofGenerator]
   constructor
   · rintro ⟨c, rfl⟩
-    exact ⟨extendZero T c, fun i hi => extendZero_of_mem c hi, (vecMul_submatrix_val T M c).symm⟩
+    exact ⟨LinearCode.extendZero c, fun i hi => LinearCode.extendZero_of_mem c hi,
+        (vecMul_submatrix_val T M c).symm⟩
   · rintro ⟨a, ha, rfl⟩
     refine ⟨fun i => a i.val, ?_⟩
     rw [vecMul_submatrix_val]
     congr 1
     funext i
     by_cases hi : i ∈ T
-    · rw [extendZero_of_mem _ hi, ha i hi]
+    · rw [LinearCode.extendZero_of_mem _ hi, ha i hi]
     · exact extendZero_val (T := T) (fun i => a i.val) ⟨i, hi⟩
 
 /-- Deleting no row does not change the row space. -/
@@ -421,14 +416,14 @@ theorem rank_submatrix_compl [Fintype ι] [Finite κ] [Nonempty ι] (M : Matrix 
     have h' : ∀ c : {i // i ∉ (∅ : Finset ι)} → F2, c ᵥ* M' = 0 ↔ c = 0 ∨ c = 1 := by
       intro c
       rw [vecMul_submatrix_val, h]
-      have e0 : extendZero ∅ c = 0 ↔ c = 0 := by
+      have e0 : LinearCode.extendZero c = 0 ↔ c = 0 := by
         constructor
         · intro hc; funext i; rw [← extendZero_val c i, hc]; rfl
-        · rintro rfl; funext i; simp [extendZero]
-      have e1 : extendZero ∅ c = 1 ↔ c = 1 := by
+        · rintro rfl; funext i; simp [LinearCode.extendZero]
+      have e1 : LinearCode.extendZero c = 1 ↔ c = 1 := by
         constructor
         · intro hc; funext i; rw [← extendZero_val c i, hc]; rfl
-        · rintro rfl; funext i; simp [extendZero]
+        · rintro rfl; funext i; simp [LinearCode.extendZero]
       rw [e0, e1]
     have := SurfaceCode.rank_eq_card_sub_one M' h'
     have hpos : 0 < Fintype.card ι := Fintype.card_pos
@@ -444,7 +439,7 @@ theorem rank_submatrix_compl [Fintype ι] [Finite κ] [Nonempty ι] (M : Matrix 
         rw [← extendZero_val c i, hc]
         rfl
       · have := congrFun hc t
-        rw [extendZero_of_mem c ht] at this
+        rw [LinearCode.extendZero_of_mem c ht] at this
         exact absurd this zero_ne_one
     have := Matrix.finrank_ker_mulVecLin_add_rank M'ᵀ
     rw [hker, finrank_bot, Matrix.rank_transpose, zero_add] at this

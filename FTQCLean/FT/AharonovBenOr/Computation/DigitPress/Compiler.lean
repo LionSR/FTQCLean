@@ -100,7 +100,7 @@ theorem Issued.receipt [Fintype J] (hi : Issued D a L k j u z)
   exact hi
 
 def bill (D : Transit.Backend Z g Y) (X : Ports) (k w d : ℕ) :=
-  prices (factor w d) (k * Fintype.card X)
+  prices (CircuitCode.workInstallation w d) (k * Fintype.card X)
     (Transit.bill D X (k * Fintype.card X) (work w d) d)
 
 theorem Installed.certified (hi : Installed D a L k j u z)
@@ -214,11 +214,12 @@ theorem laid_out {U : Net (Target.alphabet W).clocked I start (grid Q (grid A X)
 
 def emit (D : Transit.Backend Z g Y) (a : Adapter T (words X Q))
     (L : Synthesis W (a.gates V) w d) (k : ℕ) (u : Request V.Symbol) :=
-  printed W.blank g a L Z.code.book Z.code.reader D.compiler k Z.code.period (factor w d) u
+  printed W.blank g a L Z.code.book Z.code.reader D.compiler k Z.code.period
+    (CircuitCode.workInstallation w d) u
 
 def pins (Z : Installation W S H) (X E : Ports) (w d k : ℕ) (u : Request V.Symbol) :=
   Fintype.card E * repetitions (G := V) S w d (k * Fintype.card X) Z.code.period
-    (factor w d) u * Fintype.card X
+    (CircuitCode.workInstallation w d) u * Fintype.card X
 
 theorem deployed {P : Implementation (Launch.symbols (a.gates V) W.blank)
       (Target.alphabet W).clocked s}
@@ -474,12 +475,12 @@ theorem compilation [Finite V.Symbol] {h : Definition20 (Target.alphabet W) W S 
     (hz : Z.Ready h) (hf : W.letters.Finite) (hp : FinitePrecision.PolySet W.letters)
     (hd : Vacant D.compiler) (a : Adapter T (words X Q)) (hv : PolySource V) :
     Compiles D a V := by
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   let _ : Finite (a.gates V).Symbol := inferInstanceAs (Finite V.Symbol)
   obtain ⟨k, hk⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.finite_ports hv
   obtain ⟨w, d, _, ⟨L⟩⟩ := synthesis (hv.gates a) h.universal hp
   obtain ⟨M, hm⟩ := machine W.blank g a L Z.code.book Z.code.reader D.compiler k
-    (factor w d) Z.code.goodPeriod
+    (CircuitCode.workInstallation w d) Z.code.goodPeriod
   obtain ⟨P, R, he⟩ := terminals D a M w d k
   obtain ⟨b, hb⟩ := running_time M P R hk
   refine ⟨k, w, d, L, M, P, R, b, hk, ?_⟩

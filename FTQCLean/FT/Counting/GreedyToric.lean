@@ -95,14 +95,6 @@ theorem card_ball_le (u : Site L) {r : ℕ} (hr : 1 ≤ r) :
   have h2 : (2 * r + 1) * (2 * r + 1) ≤ 9 * r ^ 2 := by nlinarith
   exact_mod_cast h1.trans h2
 
-theorem toric_mem_of_card_lt (hL : 2 ≤ L) (w : Edge L → F2)
-    (hw : relBd toricEnds (fun _ => False) w = 0) (h : #(univ.filter (w · ≠ 0)) < L) :
-    w ∈ (toricCode L hL).C_Z := by
-  have hd : (toricCode L hL).ZDistGE L :=
-    CSSCode.le_zDistance_iff.mp (by rw [zDistance_toricCode])
-  rw [relBd_toricEnds] at hw
-  exact hd w ((mem_dual_xStabilizers_iff hL w).2 hw) h
-
 /-- A shortest nontrivial cycle of the toric code. -/
 theorem exists_logical (hL : 2 ≤ L) : ∃ w : Edge L → F2,
     relBd toricEnds (fun _ => False) w = 0 ∧ #(univ.filter (w · ≠ 0)) = L ∧
@@ -116,7 +108,7 @@ theorem exists_logical (hL : 2 ≤ L) : ∃ w : Edge L → F2,
     rw [relBd_toricEnds]
     exact (mem_dual_xStabilizers_iff hL w).1 hw
   exact ⟨w, hw0, le_antisymm (Nat.lt_succ_iff.1 hwL)
-    (not_lt.1 fun h => hwS (toric_mem_of_card_lt hL w hw0 h)), hwS⟩
+    (not_lt.1 fun h => hwS (mem_C_Z_of_relBd hL w hw0 h)), hwS⟩
 
 /-- **The greedy decoder of the toric code has effective distance `Θ(L ^ log_3 2)`**: the least
 weight of a `Z` error on which it can fail lies between `(L/2) ^ log_3 2` and
@@ -127,7 +119,7 @@ theorem toric_greedyRadius_bounds (hL : 2 ≤ L) :
       (greedyRadius toricEnds (fun _ => False) (toricCode L hL).C_Z : ℝ) ≤
         3 * ((L : ℝ) / 2) ^ Real.logb 3 2 := by
   obtain ⟨w, hw0, hcard, hwS⟩ := exists_logical hL
-  obtain ⟨-, h1, h2⟩ := greedyRadius_bounds (toric_mem_of_card_lt hL) hw0 hcard hwS
+  obtain ⟨-, h1, h2⟩ := greedyRadius_bounds (mem_C_Z_of_relBd hL) hw0 hcard hwS
     (Or.inl fun _ h => h)
   exact ⟨h1 fun _ h => h, h2⟩
 
@@ -140,7 +132,7 @@ theorem toric_prob_greedy_fail_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {
       (L : ℝ) ^ 2 * (36864 * p) ^ (((L : ℝ) / 2) ^ Real.logb 3 2) / (1 - 36864 * p) := by
   have hK : rateConst 9 2 4 = 36864 := by norm_num [rateConst]
   have := prob_greedy_fail_le_closed (Λ := 9) (D := 2) (Δ := 4) (fun _ h => h) hL
-    (toric_mem_of_card_lt hL) (by norm_num) card_edgesAt_le
+    (mem_C_Z_of_relBd hL) (by norm_num) card_edgesAt_le
     (fun u r hr => card_ball_le u hr) h hp0 (by rwa [hK])
   rw [hK] at this
   simpa [sq] using this
@@ -153,6 +145,6 @@ theorem toric_prob_greedy_fail_ge (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp1 : 
       ∑ Φ with Fails toricEnds (fun _ => False) (toricCode L hL).C_Z Φ,
         faultWeight (fun _ => p) Φ := by
   obtain ⟨w, hw0, hcard, hwS⟩ := exists_logical hL
-  exact prob_greedy_fail_ge (toric_mem_of_card_lt hL) hw0 hcard hwS (Or.inl fun _ h => h) hp0 hp1
+  exact prob_greedy_fail_ge (mem_C_Z_of_relBd hL) hw0 hcard hwS (Or.inl fun _ h => h) hp0 hp1
 
 end Toric

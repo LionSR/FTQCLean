@@ -283,41 +283,32 @@ theorem contractTwo_blkCX_injectTwo {A : Type} [AddCommGroup A] [Module F2 A] [F
   simp only [HilbertMB.Stab.mul_blkCX_apply, contractTwo, injectTwo, Matrix.of_apply,
     HilbertMB.Stab.blkCXBits, Function.update_apply, Matrix.diagonal_apply]
   rw [Finset.sum_eq_single x, Finset.sum_eq_single (l + x)]
-  · have hl : l + x + x = l := by rw [add_assoc, f2_add_self, add_zero]
+  · have hl : l + x + x = l := by rw [add_assoc, ZModModule.add_self, add_zero]
     by_cases hxy : x = y
     · subst hxy
       simp [hl]
     · simp [hxy]
   · intro b _ hb
-    have : ¬ b + x = l := fun h => hb (by rw [← h, add_assoc, f2_add_self, add_zero])
+    have : ¬ b + x = l := fun h => hb (by rw [← h, add_assoc, ZModModule.add_self, add_zero])
     simp [this]
   · simp
   · intro a _ ha
     exact Finset.sum_eq_zero fun b _ => by simp [ha]
   · simp
 
-/-- The phase of the transversal correction: `S†` on every qubit (the logical `S`) after the
-outcome `1`, nothing after the outcome `0`. -/
-noncomputable def corrPhase (o : F2) : ℂ := if o = 0 then 1 else -Complex.I
-
-theorem corrPhase_pow_four (o : F2) : corrPhase o ^ 4 = 1 := by
-  unfold corrPhase
+theorem corrPhase_pow_four (o : F2) : PauliFrame.TInjection.sdagPhase o ^ 4 = 1 := by
+  unfold PauliFrame.TInjection.sdagPhase
   split_ifs
   · simp
   · rw [neg_pow, Complex.I_pow_four]
     norm_num
 
-theorem star_corrPhase_mul (o : F2) : star (corrPhase o) * corrPhase o = 1 := by
-  unfold corrPhase
-  split_ifs
-  · simp
-  · simp
-
 /-- **The one-bit teleportation of `T` with the corrected outcome**: for both outcomes `o`, the
 logical correction `diag(1, c_o³)` after the logical circuit with the ancilla `magicT` is a
 multiple of the logical `T`. -/
 theorem corr_teleport_eq (o : F2) :
-    ∃ c : ℂ, phL (corrPhase o ^ 3) * contractTwo (Pi.single (fun _ : Fin 1 => o) (1 : ℂ)) *
+    ∃ c : ℂ, phL (PauliFrame.TInjection.sdagPhase o ^ 3) * contractTwo (Pi.single (fun _ : Fin 1 =>
+        o) (1 : ℂ)) *
       HilbertMB.Stab.blkCX (0 : Fin 2) 1 (Fin 1 → F2) * injectTwo magicT =
         c • Clifford.tGate (0 : Fin 1) := by
   have hm := magicT_one
@@ -328,7 +319,7 @@ theorem corr_teleport_eq (o : F2) :
     simp
   have h11 : (fun _ : Fin 1 => (1 : F2)) + (fun _ => 1) = fun _ => 0 := by
     funext i
-    exact f2_add_self (1 : F2)
+    exact ZModModule.add_self (1 : F2)
   have h00 : (fun _ : Fin 1 => (0 : F2)) + (fun _ => 0) = fun _ => 0 := by
     funext i
     simp
@@ -340,7 +331,8 @@ theorem corr_teleport_eq (o : F2) :
   rcases F2.eq_zero_or_eq_one o with rfl | rfl
   · refine ⟨magicT (fun _ => 0) / tau 0, ?_⟩
     rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc (contractTwo _),
-      contractTwo_blkCX_injectTwo, corrPhase, ite_eq_left rfl, one_pow, phL_one, Matrix.one_mul,
+      contractTwo_blkCX_injectTwo, PauliFrame.TInjection.sdagPhase, ite_eq_left rfl, one_pow,
+          phL_one, Matrix.one_mul,
       tGate_fin1]
     ext x y
     simp only [Matrix.diagonal_apply, Matrix.smul_apply, smul_eq_mul]
@@ -367,7 +359,7 @@ theorem corr_teleport_eq (o : F2) :
         simp only [↓reduceIte]
         field_simp
       · rw [h11, show tau 1 = omega8 * tau 0 from hτ]
-        simp only [↓reduceIte, show (1 : F2) ≠ 0 by decide, corrPhase]
+        simp only [↓reduceIte, show (1 : F2) ≠ 0 by decide, PauliFrame.TInjection.sdagPhase]
         have hI3 : (-Complex.I) ^ 3 = Complex.I := by
           rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ, neg_sq, Complex.I_sq]
           ring
@@ -417,7 +409,7 @@ noncomputable def TMagicBranch.ancilla (b : TMagicBranch) : (Fin 7 → F2) → �
 `CNOT`, the noisy measurement of `Z̄` on block `1` (discarding its residual state with the label
 `ρ`), and the noisy transversal correction `(S†)^⊗7` or `1` on block `0`. -/
 noncomputable def TMagicBranch.op (b : TMagicBranch) : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ :=
-  b.corr.E * FT.transversal1 (fun _ => phOne (corrPhase b.meas.outcome)) *
+  b.corr.E * FT.transversal1 (fun _ => phOne (PauliFrame.TInjection.sdagPhase b.meas.outcome)) *
     contractTwo (zMeasOp b.meas b.ρ) * b.cx.op * injectTwo b.ancilla
 
 /-- The number of faults of a `T` branch. -/
@@ -479,11 +471,11 @@ theorem TMagicBranch.isFTGate (b : TMagicBranch) :
       b.faults := by
   obtain ⟨c, hc⟩ := corr_teleport_eq b.meas.outcome
   have hG := (F.toIdealDecoder z hMin steane_distGE).transversal_isFTBlockGate
-    (fun _ => HilbertMB.Stab.blkCX_unitary PauliFrame.f2_add_self
+    (fun _ => HilbertMB.Stab.blkCX_unitary ZModModule.add_self
       (by decide : (0 : Fin 2) ≠ 1))
     (HilbertMB.Stab.blkCX_mul_encoder F hZ hX z (by decide : (0 : Fin 2) ≠ 1)) b.cx.hΦ b.cx.hF
   have hC := F.transversal1_isFTGate z hMin steane_distGE
-    (fun _ => phOne_unitary (star_corrPhase_mul b.meas.outcome))
+    (fun _ => phOne_unitary (PauliFrame.TInjection.sdagPhase_norm b.meas.outcome))
     (transversal1_phOne_mul_encoderMatrix hZ hX (corrPhase_pow_four b.meas.outcome)) b.corr.hE
   exact (F.toIdealDecoder z hMin steane_distGE).oneBitTeleport_isFTGate
     (b.isFTPrep_ancilla hZ hX) hG (isFTMeas_zMeasOp hZ hX b.meas) b.ρ hC hc

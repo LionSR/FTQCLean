@@ -24,8 +24,6 @@ noncomputable section
 
 open ComputationCode Target
 
-attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
-
 variable {T : Ports}
 
 namespace ComputationCode.PolynomialBase

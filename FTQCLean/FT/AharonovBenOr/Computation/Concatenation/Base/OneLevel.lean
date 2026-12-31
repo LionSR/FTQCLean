@@ -163,8 +163,6 @@ namespace Thirteen
 
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-attribute [local instance] prime
-
 theorem setUp_valid : (primeSetUp 17).Valid := primeSetUp_valid (by decide)
 
 /-- The one-level data on blocks of thirteen sites over the field of 17 elements. -/

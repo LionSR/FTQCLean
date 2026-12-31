@@ -250,15 +250,15 @@ theorem mx_record (ρ : Loc t → Pat) {ψ : Vec Q} {x : Bool}
     (hanc₁ : ∀ k, Fresh (M.E₁.anc k) ψ) (hancX : ∀ k, Fresh (M.ancX k) ψ)
     (hanc₂ : ∀ k, Fresh (M.E₂.anc k) ψ) (m : ℕ → Bool) (hm : prob M.steps (M.Z ρ) m ψ ≠ 0) :
     ∃ m₀ : ℕ → Bool, evolve M.steps (fun _ _ => false) m₀ ψ ≠ 0 ∧
-      (∀ k : Fin (2 * t + 1), toF2 (m (ridx t k)) =
-        measOut (ecRounds fun l => ρ (.inl l)) (toF2 (m₀ (ridx t 0))) k) ∧
-      (∀ k : Fin (2 * t + 1), toF2 (m (M.E₁.steps.length + ridxX t k)) =
-        measOut (fun l => ρ (.inr (.inl l))) (toF2 x + toF2 (m₀ (ridx t 0))) k) ∧
-      (∀ k : Fin (2 * t + 1), toF2 (m (M.E₁.steps.length + (nX t + ridx t k))) =
+      (∀ k : Fin (2 * t + 1), F2.ofBool (m (ridx t k)) =
+        measOut (ecRounds fun l => ρ (.inl l)) (F2.ofBool (m₀ (ridx t 0))) k) ∧
+      (∀ k : Fin (2 * t + 1), F2.ofBool (m (M.E₁.steps.length + ridxX t k)) =
+        measOut (fun l => ρ (.inr (.inl l))) (F2.ofBool x + F2.ofBool (m₀ (ridx t 0))) k) ∧
+      (∀ k : Fin (2 * t + 1), F2.ofBool (m (M.E₁.steps.length + (nX t + ridx t k))) =
         measOut (ecRounds fun l => ρ (.inr (.inr l)))
-          (toF2 (m₀ (M.E₁.steps.length + (nX t + ridx t 0)))) k) ∧
-      ∀ i : Fin (2 * t + 1), toF2 (m (M.E₁.steps.length + (nX t + (ECQ.nR t + i)))) =
-        toF2 (m₀ (M.E₁.steps.length + (nX t + ECQ.nR t))) +
+          (F2.ofBool (m₀ (M.E₁.steps.length + (nX t + ridx t 0)))) k) ∧
+      ∀ i : Fin (2 * t + 1), F2.ofBool (m (M.E₁.steps.length + (nX t + (ECQ.nR t + i)))) =
+        F2.ofBool (m₀ (M.E₁.steps.length + (nX t + ECQ.nR t))) +
           (((ecOut fun l => ρ (.inl l)) + measData (fun l => ρ (.inr (.inl l))) 0) i +
             ecDataFlip (fun l => ρ (.inr (.inr l))) i) := by
   rw [prob_faulty] at hm
@@ -335,8 +335,8 @@ theorem mx_record (ρ : Loc t → Pat) {ψ : Vec Q} {x : Bool}
   have hZ2 : (fun j => M.Z ρ (M.E₁.steps.length + (nX t + j))) =
       M.E₂.Z (fun l => ρ (.inr (.inr l))) 0 := by
     funext j; simp [Z]
-  have hsum₁ : ∀ q, ∑ j ∈ range M.E₁.steps.length, toF2 (M.Z ρ j q) =
-      ∑ j ∈ range M.E₁.steps.length, toF2 (M.E₁.Z (fun l => ρ (.inl l)) 0 j q) :=
+  have hsum₁ : ∀ q, ∑ j ∈ range M.E₁.steps.length, F2.ofBool (M.Z ρ j q) =
+      ∑ j ∈ range M.E₁.steps.length, F2.ofBool (M.E₁.Z (fun l => ρ (.inl l)) 0 j q) :=
     fun q => sum_congr rfl fun j hj => by rw [hZ1 j (mem_range.mp hj)]
   set acc₁ := accEnd M.E₁.steps (fun _ => false) (M.Z ρ) with hacc₁
   have hsplit₁ : ∀ j, fl (M.E₁.steps.length + j) =
@@ -348,28 +348,28 @@ theorem mx_record (ρ : Loc t → Pat) {ψ : Vec Q} {x : Bool}
     fun j => by
       rw [hsplit₁, ← hZ2, ← M.length_repsX]
       exact flips_append _ _ _ _ _
-  have haccX : ∀ k, toF2 (acc₁ (M.ancX k)) = 0 := fun k => by
+  have haccX : ∀ k, F2.ofBool (acc₁ (M.ancX k)) = 0 := fun k => by
     rw [hacc₁, toF2_accEnd, hsum₁, sum_eq_zero fun j _ => by
       rw [M.E₁.Z_eq_false _ _ (fun i => (M.hXD₁ k i).symm) (fun i => (M.hXA₁ k i).symm)
         (fun k' => (M.hXanc₁ k k').symm)]
       rfl]
-    simp [toF2]
-  have hacc2 : ∀ k, toF2 (acc₁ (M.E₂.anc k)) = 0 := fun k => by
+    simp [F2.ofBool]
+  have hacc2 : ∀ k, F2.ofBool (acc₁ (M.E₂.anc k)) = 0 := fun k => by
     rw [hacc₁, toF2_accEnd, hsum₁, sum_eq_zero fun j _ => by
       rw [M.E₁.Z_eq_false _ _ (fun j => (M.hancD k j).symm)
         (fun i => by have := M.E₂.hDanc i k; rwa [M.hlink] at this)
         (fun k' => (M.hancanc k k').symm)]
       rfl]
-    simp [toF2]
+    simp [F2.ofBool]
   have hRX0 : ∀ k, ∑ j ∈ range (reps M.dqX M.ancX (2 * t + 1)).length,
-      toF2 (M.Z ρ (M.E₁.steps.length + j) (M.E₂.anc k)) = 0 := fun k => by
+      F2.ofBool (M.Z ρ (M.E₁.steps.length + j) (M.E₂.anc k)) = 0 := fun k => by
     rw [M.length_repsX]
     refine sum_eq_zero fun j hj => ?_
     rw [hZX j (mem_range.mp hj), repZ,
       roundZ_eq_false _ (fun h => M.hXanc₂ _ k h.symm) (fun p h => hA₂ k p h.symm)]
     rfl
   have hRXA : ∀ i, ∑ j ∈ range (reps M.dqX M.ancX (2 * t + 1)).length,
-      toF2 (M.Z ρ (M.E₁.steps.length + j) (M.E₁.A i)) =
+      F2.ofBool (M.Z ρ (M.E₁.steps.length + j) (M.E₁.A i)) =
         measData (fun l => ρ (.inr (.inl l))) 0 i := fun i => by
     rw [M.length_repsX]
     rw [sum_congr rfl fun j hj => by rw [hZX j (mem_range.mp hj)]]
@@ -380,7 +380,7 @@ theorem mx_record (ρ : Loc t → Pat) {ψ : Vec Q} {x : Bool}
     refine sum_congr rfl fun k _ => ?_
     simp [k.isLt]
   -- the flips
-  have hf₁ : ∀ k (hk : k < 2 * t + 1), toF2 (fl (ridx t k)) =
+  have hf₁ : ∀ k (hk : k < 2 * t + 1), F2.ofBool (fl (ridx t k)) =
       roundFlip (ECQ.rnd (fun l => ρ (.inl l)) k) := by
     intro k hk
     have hlt : ridx t k < M.E₁.steps.length := by
@@ -391,7 +391,7 @@ theorem mx_record (ρ : Loc t → Pat) {ψ : Vec Q} {x : Bool}
       M.E₁.toF2_flips_round _ 0 hk]
     intro j hj
     exact congrFun (hZ1 j (lt_of_le_of_lt hj hlt)) _
-  have hfX : ∀ k (hk : k < 2 * t + 1), toF2 (fl (M.E₁.steps.length + ridxX t k)) =
+  have hfX : ∀ k (hk : k < 2 * t + 1), F2.ofBool (fl (M.E₁.steps.length + ridxX t k)) =
       roundFlip (rndX (fun l => ρ (.inr (.inl l))) k) := by
     intro k hk
     have hlt' : ridxX t k < nX t :=
@@ -408,38 +408,38 @@ theorem mx_record (ρ : Loc t → Pat) {ψ : Vec Q} {x : Bool}
       toF2_flips_reps M.dqX M.ancX M.dqX_ne M.hancX _ hk]
     intro j hj
     exact congrFun (hZX j (lt_of_le_of_lt hj hlt')) _
-  have hf₂ : ∀ k (hk : k < 2 * t + 1), toF2 (fl (M.E₁.steps.length + (nX t + ridx t k))) =
+  have hf₂ : ∀ k (hk : k < 2 * t + 1), F2.ofBool (fl (M.E₁.steps.length + (nX t + ridx t k))) =
       roundFlip (ECQ.rnd (fun l => ρ (.inr (.inr l))) k) := by
     intro k hk
     rw [hsplit₂, toF2_flips_acc (M.E₂.getElem?_steps_round hk), M.E₂.toF2_flips_round _ 0 hk,
       toF2_accEnd, hRX0, hacc2]
     simp
-  have hfd : ∀ i : Fin (2 * t + 1), toF2 (fl (M.E₁.steps.length + (nX t + (ECQ.nR t + i)))) =
+  have hfd : ∀ i : Fin (2 * t + 1), F2.ofBool (fl (M.E₁.steps.length + (nX t + (ECQ.nR t + i)))) =
       ((ecOut fun l => ρ (.inl l)) + measData (fun l => ρ (.inr (.inl l))) 0) i +
         ecDataFlip (fun l => ρ (.inr (.inr l))) i := by
     intro i
     rw [hsplit₂, toF2_flips_acc (M.E₂.getElem?_steps_data i), M.E₂.toF2_flips_data _ 0 i,
       toF2_accEnd, congrFun M.hlink i, hRXA, hacc₁, toF2_accEnd, hsum₁, M.E₁.sum_Z_A]
-    simp only [toF2, Bool.false_eq_true, ↓reduceIte, zero_add, Pi.add_apply, Pi.zero_apply]
+    simp only [F2.ofBool, Bool.false_eq_true, ↓reduceIte, zero_add, Pi.add_apply, Pi.zero_apply]
   refine ⟨fun k => ?_, fun k => ?_, fun k => ?_, fun i => ?_⟩
-  · rw [hm', toF2_xor, hr₁ k k.isLt, hf₁ k k.isLt, measOut]
+  · rw [hm', F2.ofBool_xor, hr₁ k k.isLt, hf₁ k k.isLt, measOut]
     congr 2
     funext l
     simp [ECQ.rnd, ecRounds, k.isLt]
-  · rw [hm', toF2_xor, hrX k k.isLt, toF2_xor, hfX k k.isLt, measOut]
+  · rw [hm', F2.ofBool_xor, hrX k k.isLt, F2.ofBool_xor, hfX k k.isLt, measOut]
     congr 2
     funext l
     simp [rndX, k.isLt]
   · have h : m₀ (M.E₁.steps.length + (nX t + ridx t k)) =
         m₀ (M.E₁.steps.length + (nX t + ridx t 0)) :=
       (hr₂ k k.isLt).trans (hr₂ 0 (by omega)).symm
-    rw [hm', toF2_xor, h, hf₂ k k.isLt, measOut]
+    rw [hm', F2.ofBool_xor, h, hf₂ k k.isLt, measOut]
     congr 2
     funext l
     simp [ECQ.rnd, ecRounds, k.isLt]
   · have h : m₀ (M.E₁.steps.length + (nX t + (ECQ.nR t + i))) =
         m₀ (M.E₁.steps.length + (nX t + ECQ.nR t)) := hd₂ i
-    rw [hm', toF2_xor, h, hfd i]
+    rw [hm', F2.ofBool_xor, h, hfd i]
 
 /-- **The decoded outcome of the logical `X̄` measurement is `x` plus the decoded outcome of the
 leading error correction** (the support form of Aliferis–Preskill, Lemma 2, for the records of
@@ -454,23 +454,23 @@ theorem mx_decode (ρ : Loc t → Pat) (h : count ρ ≤ t) {ψ : Vec Q} {x : Bo
     (hanc₁ : ∀ k, Fresh (M.E₁.anc k) ψ) (hancX : ∀ k, Fresh (M.ancX k) ψ)
     (hanc₂ : ∀ k, Fresh (M.E₂.anc k) ψ) (m : ℕ → Bool) (hm : prob M.steps (M.Z ρ) m ψ ≠ 0) :
     ∃ m₀ : ℕ → Bool, evolve M.steps (fun _ _ => false) m₀ ψ ≠ 0 ∧
-      majority t (fun k : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + ridxX t k))) =
-        toF2 x + majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k))) ∧
-      majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k))) = toF2 (m₀ (ridx t 0)) ∧
+      majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + ridxX t k))) =
+        F2.ofBool x + majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k))) ∧
+      majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k))) = F2.ofBool (m₀ (ridx t 0)) ∧
       majority t (fun k : Fin (2 * t + 1) =>
-        toF2 (m (M.E₁.steps.length + (nX t + ridx t k)))) =
-          toF2 (m₀ (M.E₁.steps.length + (nX t + ridx t 0))) ∧
+        F2.ofBool (m (M.E₁.steps.length + (nX t + ridx t k)))) =
+          F2.ofBool (m₀ (M.E₁.steps.length + (nX t + ridx t 0))) ∧
       majority t (fun i : Fin (2 * t + 1) =>
-        toF2 (m (M.E₁.steps.length + (nX t + (ECQ.nR t + i))))) =
-          toF2 (m₀ (M.E₁.steps.length + (nX t + ECQ.nR t))) := by
+        F2.ofBool (m (M.E₁.steps.length + (nX t + (ECQ.nR t + i))))) =
+          F2.ofBool (m₀ (M.E₁.steps.length + (nX t + ECQ.nR t))) := by
   obtain ⟨m₀, hne, h1, h2, h3, h4⟩ := M.mx_record ρ hx hA₁ hanc₁ hancX hanc₂ m hm
   have hg := measXGood_of ρ h
   have hc : count (ecRounds fun l => ρ (.inl l)) ≤ t := by
     have := count_ecLoc fun l => ρ (.inl l)
     rw [count_sum] at h
     omega
-  have hd1 : majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k))) =
-      toF2 (m₀ (ridx t 0)) := by
+  have hd1 : majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k))) =
+      F2.ofBool (m₀ (ridx t 0)) := by
     rw [funext h1]
     exact measDecode_eq hc _
   refine ⟨m₀, hne, ?_, hd1, ?_, ?_⟩

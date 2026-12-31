@@ -66,7 +66,8 @@ theorem conjSigma_eq_conjSigma_zero {ι : Type} [Fintype ι] {B : ι → Type} [
     [∀ i, DecidableEq (B i)] (v : ∀ i, Symp (B i) F2) (ρ : ∀ i, Matrix (B i → F2) (B i → F2) ℂ) :
     conjSigma v ρ = conjSigma 0 fun i => pmat (Symp.x (v i)) (Symp.z (v i)) * ρ i *
       (pmat (Symp.x (v i)) (Symp.z (v i)))ᴴ := by
-  simp only [conjSigma, Pi.zero_apply, map_zero, QCoh.pmat_zero_zero, conjTranspose_one, one_mul,
+  simp only [conjSigma, Pi.zero_apply, map_zero, CSSTower.pmat_zero_zero, conjTranspose_one,
+      one_mul,
     mul_one]
 
 end CSSInput

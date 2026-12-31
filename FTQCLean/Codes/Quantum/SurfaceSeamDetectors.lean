@@ -37,11 +37,6 @@ def history (f : Slot m T → F2) : History m T :=
 
 @[simp] theorem history_pack (h : History m T) : history (pack h) = h := rfl
 
-private theorem norm_sum {α β : Type*} [Fintype α] [Fintype β] (f : α → F2) (g : β → F2) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm,card_filter,Fintype.sum_sum_type,Sum.elim_inl,Sum.elim_inr]
-  rfl
-
 private theorem norm_prod {α β : Type*} [Fintype α] [Fintype β] (f : α → β → F2) :
     hammingNorm (Function.uncurry f) = ∑ i, hammingNorm (f i) := by
   unfold hammingNorm
@@ -51,7 +46,7 @@ private theorem norm_prod {α β : Type*} [Fintype α] [Fintype β] (f : α → 
 
 theorem norm_pack (h : History m T) : hammingNorm (pack h) = h.cost := by
   unfold pack History.cost
-  rw [norm_sum,norm_sum,norm_prod,norm_prod]
+  rw [F2.hammingNorm_sumElim,F2.hammingNorm_sumElim,norm_prod,norm_prod]
 
 /-- The current report and data contributions to a raw difference. -/
 def fresh (p : Point m T) : Slot m T → F2 :=
@@ -92,7 +87,8 @@ def differences (o : Tape m T) : Point m T → F2 := fun p =>
   Fin.cases (Sum.elim (fun j => o 0 (.inl j)) (fun _ => 0))
     (fun i c => o i.succ c + o i.castSucc c) p.1 p.2
 
-private theorem expected_eq (s : Rows m) (v : DataBits m) (c : SurfaceMergeZCheck m) :
+/-- The detector check values are the seam readout check words (DKLP §5.2; Gottesman §17.3.3). -/
+theorem expected_eq (s : Rows m) (v : DataBits m) (c : SurfaceMergeZCheck m) :
     expected s v c = Sum.elim (fun _ => 0) s c + (surfaceMergeHZ m *ᵥ v) c := by
   cases c with
   | inl j =>
@@ -167,23 +163,13 @@ theorem fits_iff (h : History m T) (o : Tape m T) :
 
 def problem (m T : ℕ) : DistProblem (Point m T) Unit (Slot m T) := ⟨H m T,L m T⟩
 
-private theorem norm_slice {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
-    (i : α) (f : β → F2) :
-    hammingNorm (fun p : α × β => if p.1 = i then f p.2 else 0) = hammingNorm f := by
-  simp only [hammingNorm,card_filter,Fintype.sum_prod_type]
-  rw [sum_eq_single i]
-  · simp
-  · intro j _ ne
-    simp [ne]
-  · simp
-
 private theorem norm_spike {α : Type*} [Fintype α] [DecidableEq α] (p : α) :
     hammingNorm (fun q : α => if q = p then (1 : F2) else 0) = 1 := by
   simp [hammingNorm,card_filter]
 
 private theorem fresh_weight (p : Point m T) : hammingNorm (fresh p) ≤ 5 := by
   unfold fresh
-  rw [norm_sum,norm_sum,norm_spike,norm_slice]
+  rw [F2.hammingNorm_sumElim,F2.hammingNorm_sumElim,norm_spike,hammingNorm_ite_fst]
   have b := surfaceMerge_rowWeightLe_Z m p.2
   change hammingNorm ((surfaceMergeHZ m).row p.2) + 1 + hammingNorm (0 : Patches m → F2) ≤ 5
   rw [hammingNorm_zero]
@@ -191,7 +177,7 @@ private theorem fresh_weight (p : Point m T) : hammingNorm (fresh p) ≤ 5 := by
 
 private theorem report_weight (p : Point m T) : hammingNorm (report p) = 1 := by
   unfold report
-  rw [norm_sum,norm_sum,norm_spike]
+  rw [F2.hammingNorm_sumElim,F2.hammingNorm_sumElim,norm_spike]
   change hammingNorm (0 : Fin (T + 1) × Data m → F2) + 1 + hammingNorm (0 : Patches m → F2) = 1
   simp
 

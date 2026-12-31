@@ -94,7 +94,7 @@ theorem entropy_price (hp : 0 ≤ p) (hp' : 2 * p ≤ 1)
     (hP : FrameLaw P) (hL : 0 ≤ L) {d : ℝ} (hd : 0 ≤ d)
     (hc : ∀ r : ℕ, d ≤ 2 * p * r * log 2 + (2 * p) ^ r * L) :
     let Q := runSteps p T M P
-    (D.card * d + L) * tv t Q ≤ shannonEntropy Q + L := by
+    (D.card * d + L) * tv t Q ≤ DiscreteEntropy.H Q + L := by
   let w := fun i => if i ∈ D then d else 0
   have hw : ∀ i, 0 ≤ w i := fun i => ite_nonneg hd le_rfl
   have hm : ∀ i, 0 < w i → ∃ a : Fin n → F2, ∑ j, a j • M i j = t := by

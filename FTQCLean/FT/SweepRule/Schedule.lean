@@ -66,8 +66,9 @@ theorem exists_perm (o o' : Fin 3 → Bool) (u : Option (Fin 3) → Fin 3 → �
   refine ⟨σ, (mem_filter.1 hσ).2, ?_⟩
   generalize ∑ k, height o k (u (σ k)) = ε at hmax ⊢
   have key : ∀ a b c d : Option (Fin 3), (∀ k, k = a ∨ k = b ∨ k = c ∨ k = d) →
-      -(sg (o 0) * u a 0 + sg (o 1) * u a 1 + sg (o 2) * u a 2) + (sg (o 0) * u b 0 +
-        sg (o 1) * u c 1 + sg (o 2) * u d 2) ≤ ε := by
+      -(F2.boolSpin ℤ (o 0) * u a 0 + F2.boolSpin ℤ (o 1) * u a 1 + F2.boolSpin ℤ (o 2) * u a 2) +
+        (F2.boolSpin ℤ (o 0) * u b 0 +
+        F2.boolSpin ℤ (o 1) * u c 1 + F2.boolSpin ℤ (o 2) * u d 2) ≤ ε := by
     intro a b c d h
     have := hmax (fun k => k.elim a ![b, c, d]) (mem_filter.2 ⟨mem_univ _, fun k => by
       rcases h k with rfl | rfl | rfl | rfl
@@ -89,7 +90,8 @@ theorem exists_perm (o o' : Fin 3 → Bool) (u : Option (Fin 3) → Fin 3 → �
   clear key hmax hσ
   rw [Fintype.sum_option, Fin.sum_univ_three]
   simp only [height, Fin.sum_univ_three]
-  have hs : ∀ b b' : Bool, sg b' = sg b ∨ sg b' = -sg b := by decide
+  have hs : ∀ b b' : Bool, F2.boolSpin ℤ b' = F2.boolSpin ℤ b ∨ F2.boolSpin ℤ b' =
+    -F2.boolSpin ℤ b := by decide
   rcases hs (o 0) (o' 0) with h0 | h0 <;> rcases hs (o 1) (o' 1) with h1 | h1 <;>
     rcases hs (o 2) (o' 2) with h2 | h2 <;> rw [h0, h1, h2, abs_le] <;> constructor <;> linarith
 

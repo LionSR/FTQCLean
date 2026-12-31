@@ -50,11 +50,9 @@ noncomputable def bitDist (p : ℝ) (b : F2) : ℝ :=
 noncomputable def xzDist (p : ℝ) (a : F2 × F2) : ℝ :=
   bitDist p a.1 * bitDist p a.2
 
-private theorem one_ne_zero_F2 : (1 : F2) ≠ 0 := by decide
-
 /-- The law `xzDist p` sums to one (DKLP §4.6). -/
 theorem sum_xzDist (p : ℝ) : ∑ a, xzDist p a = 1 := by
-  simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero_F2,
+  simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
     ↓reduceIte]
   ring
 
@@ -65,9 +63,9 @@ theorem xzDist_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a : F2 × F2) :
 
 /-- **The entropy of independent `X` and `Z` flips is `2 h(p)`** (DKLP §4.6, the `2 H₂(p)` of
 the rate, in natural units). -/
-theorem entropy_xzDist (p : ℝ) : IIDProb.entropy (xzDist p) = 2 * Real.binEntropy p := by
-  simp only [IIDProb.entropy, xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq,
-    one_ne_zero_F2, ↓reduceIte, Real.negMulLog_mul]
+theorem entropy_xzDist (p : ℝ) : DiscreteEntropy.H (xzDist p) = 2 * Real.binEntropy p := by
+  simp only [DiscreteEntropy.H, xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq,
+    one_ne_zero, ↓reduceIte, Real.negMulLog_mul]
   rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   ring
 
@@ -125,14 +123,14 @@ theorem sum_not_isTypical_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {t : ℕ}
     ∑ v : Symp G F2, (if BB84.IsTypical t v then 0 else StabCode.iidPauli (xzDist p) v) ≤
       2 * (Fintype.card G * (p * (1 - p)) / (t + 1 - p * Fintype.card G) ^ 2) := by
   have hX := sum_weight_gt_le (G := G) Prod.fst hp0 hp1
-    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero_F2,
+    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
       ↓reduceIte, ZMod.val_zero, ZMod.val_one]; push_cast; ring)
-    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero_F2,
+    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
       ↓reduceIte, ZMod.val_zero, ZMod.val_one]; push_cast; ring) ht
   have hZ := sum_weight_gt_le (G := G) Prod.snd hp0 hp1
-    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero_F2,
+    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
       ↓reduceIte, ZMod.val_zero, ZMod.val_one]; push_cast; ring)
-    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero_F2,
+    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
       ↓reduceIte, ZMod.val_zero, ZMod.val_one]; push_cast; ring) ht
   rw [← Equiv.sum_comp StabCode.sympEquivPi.symm] at ⊢
   rw [two_mul]

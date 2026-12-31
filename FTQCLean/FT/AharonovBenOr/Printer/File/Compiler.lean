@@ -74,16 +74,11 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## The computer selects the very depth of both physical noise proofs
 -/
 
 section
-
-local instance jrjoint1751Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -96,22 +91,22 @@ local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchr
 
 open Turing CircuitCode
 
-attribute [local instance] jrjoint34one jrjoint34five
-
 local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
 
 variable {K W : Alphabet bit} {w d k : ℕ} {A B : Ports} [Nonempty A] [Nonempty B]
     (R : Bank (liftBit.gates K) G₁ w d)
 
-def offset (w d : ℕ) := installation (work w d) d
+/-- The installation overhead for circuits of `w` wires at depth `d`. -/
+def _root_.FTQCLean.AharonovBenOr.Network.CircuitCode.workInstallation (w d : ℕ) :=
+  installation (work w d) d
 
 theorem compiled_simulation (u : Net K J A B) (ht : u.Timed) (k : ℕ) :
-    let c := offset w d
+    let c := workInstallation w d
     Entrance.Simulation sourceBook sourceLoader sourceDecoder (liftBit.expand u)
       (translated liftBit R c u k) (work w d) d frame.machineTime synchronized.capacity
       (rounds c k u.events.length) sourceRate sourceLimit (reserve c k u.events.length) := by
-  let c := offset w d
+  let c := workInstallation w d
   let e := reserve c k u.events.length
   let v := translated liftBit R c u k
   have he : 0 < e := reserve_pos _ _ _
@@ -142,9 +137,6 @@ end
 
 section
 
-local instance jrjoint2088Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -155,8 +147,6 @@ local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.m
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
 open Turing CircuitCode
-
-attribute [local instance] jrjoint34one jrjoint34five
 
 local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
@@ -177,7 +167,7 @@ def deploymentPorts {I : Type} {inst : DecidableEq I} [Fintype I] {C D : Ports}
   @Ports.of I _ inst
 
 theorem deployed_file (Y : JointBackend H W Count) (u : Net K J A B) (ht : u.Timed) (k : ℕ) :
-    let c := offset w d
+    let c := workInstallation w d
     let r := rounds c k u.events.length
     let ε := reserve c k u.events.length
     ∃ (I : Ports) (z : Rows W I (bundle r A) (bundle r B)),
@@ -186,7 +176,7 @@ theorem deployed_file (Y : JointBackend H W Count) (u : Net K J A B) (ht : u.Tim
           (query u k)) ∧
       Entrance.JointCompiled u z (supply r) (tallyBits r B) (work w d) d 13 Count
         Period Storage 5 Y.slots Y.ticks (5 * Y.width) Y.threshold ε := by
-  let c := offset w d
+  let c := workInstallation w d
   have hv := compiled_simulation R u ht k
   let p := panel.expand (protectedNet liftBit R sourceBook sourceLoader sourceDecoder c u k)
   let e := Y.clock p ((panel.timed _).mpr hv.clock) (by rw [panel.events]; exact hv.packed.once)
@@ -209,9 +199,6 @@ end
 -/
 
 section
-
-local instance jrjoint938Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -249,9 +236,6 @@ end
 
 section
 
-local instance jrjoint2321Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -262,8 +246,6 @@ local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.m
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
 open Turing CircuitCode
-
-attribute [local instance] jrjoint34one jrjoint34five
 
 local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
@@ -297,7 +279,7 @@ theorem polytime_entries (W : Alphabet bit) (hw : Script.Complete W) :
   intro K _ hk
   let : Finite (liftBit.gates K).Symbol := inferInstanceAs (Finite K.Symbol)
   obtain ⟨w, d, _, ⟨R⟩⟩ := installed_poly_bank (hk.gates liftBit)
-  let c := offset w d
+  let c := workInstallation w d
   obtain ⟨M, hm⟩ := hardware_machine liftBit panel R sourceBook sourceLoader sourceDecoder
     Y.compiler c
   let C := Entrance.charges (work w d) d Storage Period Count (5 * Y.width) Y.ticks Y.slots
@@ -331,9 +313,6 @@ end
 
 section
 
-local instance jrjoint1767Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -344,8 +323,6 @@ local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.m
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
 open Turing CircuitCode
-
-attribute [local instance] jrjoint34one jrjoint34five
 
 local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
@@ -394,9 +371,6 @@ end
 
 section
 
-local instance jrjoint2149Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -407,8 +381,6 @@ local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.m
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
 open Turing CircuitCode
-
-attribute [local instance] jrjoint34one jrjoint34five
 
 local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
@@ -515,11 +487,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
-local instance jrjoint2435Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -530,8 +497,6 @@ local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.m
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
 open Turing CircuitCode
-
-attribute [local instance] jrjoint34one jrjoint34five
 
 local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)

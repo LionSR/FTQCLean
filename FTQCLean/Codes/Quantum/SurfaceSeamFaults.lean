@@ -14,7 +14,7 @@ final bridge X readout and its classical feedback are ideal.
 -/
 
 open Finset Matrix QuantumCircuit
-open Toric.Extraction (bitSign sign_add mul_pauli pauli_mul)
+open Toric.Extraction (sign_add mul_pauli pauli_mul)
 open LatticeSurgery.Seam.Split (frame parityProj)
 
 namespace LatticeSurgery.Seam.Noise
@@ -30,9 +30,6 @@ inductive Fault (m : ℕ) where
   | report (r : Row m)
   | waitRead (q : Data m) (P : Pauli Unit)
 
-private def atSite {ι : Type} [DecidableEq ι] (i : ι) (P : Pauli Unit) : Pauli ι :=
-  ⟨Pi.single i (P.x ()),Pi.single i (P.z ()),P.phase⟩
-
 /-- In the two-output label, false denotes the check target and true the data control. -/
 def atGate (b : Link m) (P : Pauli Bool) : Pauli (Wire m) :=
   let embed (v : Bool → F2) : Bits m :=
@@ -40,18 +37,18 @@ def atGate (b : Link m) (P : Pauli Bool) : Pauli (Wire m) :=
   ⟨embed P.x,embed P.z,P.phase⟩
 
 private def Fault.prep : Fault m → Pauli (Wire m)
-  | .prepareTarget r P => atSite (.inl r) P
-  | .prepareBridge i P => atSite (.inr (.inr i)) P
-  | .waitPatch q P => atSite (.inr (.inl q)) P
+  | .prepareTarget r P => Pauli.atSite (.inl r) P
+  | .prepareBridge i P => Pauli.atSite (.inr (.inr i)) P
+  | .waitPatch q P => Pauli.atSite (.inr (.inl q)) P
   | _ => 1
 
 private def Fault.after (d : Phase) : Fault m → Pauli (Wire m)
   | .gate b P => if phase b = d then atGate b P else 1
-  | .waitGate e w P => if e = d then atSite w.val P else 1
+  | .waitGate e w P => if e = d then Pauli.atSite w.val P else 1
   | _ => 1
 
 private def Fault.data : Fault m → Pauli (Data m)
-  | .waitRead q P => atSite q P
+  | .waitRead q P => Pauli.atSite q P
   | _ => 1
 
 private def Fault.reportMask : Fault m → Rows m
@@ -99,7 +96,7 @@ def Insertions.flip (h : Insertions m) := h.readError + h.finalFrame.x ∘ Sum.i
 def Insertions.outputPauli (h : Insertions m) := h.dataIdle * remaining h.finalFrame
 
 def Insertions.readSign (h : Insertions m) (s : Rows m) :=
-  bitSign ((h.finalFrame.z ∘ Sum.inl) ⬝ᵥ (s + h.flip))
+  F2.sign ℂ ((h.finalFrame.z ∘ Sum.inl) ⬝ᵥ (s + h.flip))
 
 noncomputable def faulty (h : Insertions m) (s : Rows m) :=
   Pauli.toMatrix h.dataIdle * (readK (s+h.readError) *
@@ -124,7 +121,7 @@ def patchPauli (P : Pauli (Data m)) : Pauli (Patches m) := ⟨P.x ∘ Sum.inl,P.
 
 /-- Contract the surviving data Pauli with the actual bridge X bras. -/
 theorem bridgeRead_pauli (t : Fin m → F2) (P : Pauli (Data m)) :
-    bridgeRead t * Pauli.toMatrix P = bitSign (t ⬝ᵥ (P.x ∘ Sum.inr)) •
+    bridgeRead t * Pauli.toMatrix P = F2.sign ℂ (t ⬝ᵥ (P.x ∘ Sum.inr)) •
       (Pauli.toMatrix (patchPauli P) * bridgeRead (t + P.z ∘ Sum.inr)) := by
   ext y u
   rw [mul_pauli,Matrix.smul_apply,pauli_mul]
@@ -139,10 +136,10 @@ theorem bridgeRead_pauli (t : Fin m → F2) (P : Pauli (Data m)) :
     constructor <;> intro h
     · rw [h,add_assoc,F2.vec_add_self,add_zero]
     · rw [← h,add_assoc,F2.vec_add_self,add_zero]
-  change (if y=x+a then plusAmp ^ m * bitSign (t ⬝ᵥ (g + P.x ∘ Sum.inr)) else 0) *
-    (Complex.I ^ P.phase.val * bitSign (P.z ⬝ᵥ u)) = _ *
-    ((Complex.I ^ P.phase.val * bitSign ((P.z ∘ Sum.inl) ⬝ᵥ (y+a))) *
-    (if y+a=x then plusAmp ^ m * bitSign ((t + P.z ∘ Sum.inr) ⬝ᵥ g) else 0))
+  change (if y=x+a then plusAmp ^ m * F2.sign ℂ (t ⬝ᵥ (g + P.x ∘ Sum.inr)) else 0) *
+    (Complex.I ^ P.phase.val * F2.sign ℂ (P.z ⬝ᵥ u)) = _ *
+    ((Complex.I ^ P.phase.val * F2.sign ℂ ((P.z ∘ Sum.inl) ⬝ᵥ (y+a))) *
+    (if y+a=x then plusAmp ^ m * F2.sign ℂ ((t + P.z ∘ Sum.inr) ⬝ᵥ g) else 0))
   simp only [copy,dot]
   by_cases h : y+a=x <;> simp only [h,ite_true,ite_false,mul_zero,zero_mul]
   rw [dotProduct_add,add_dotProduct,sign_add,sign_add,sign_add]
@@ -158,7 +155,7 @@ theorem finished_eq (h : Insertions m) (s : Rows m) (t : Fin m → F2) :
     let s' := s + h.flip
     let t' := t + D.z ∘ Sum.inr
     finished h s t =
-      (h.readSign s * bitSign (t ⬝ᵥ (D.x ∘ Sum.inr)) * Split.scalar s' t') •
+      (h.readSign s * F2.sign ℂ (t ⬝ᵥ (D.x ∘ Sum.inr)) * Split.scalar s' t') •
         (Pauli.toMatrix (frame t * patchPauli D * frame t') * parityProj m (∑ r, s' r)) := by
   dsimp only
   rw [finished,faulty_eq,Matrix.mul_smul,← Matrix.mul_assoc (bridgeRead t),bridgeRead_pauli,

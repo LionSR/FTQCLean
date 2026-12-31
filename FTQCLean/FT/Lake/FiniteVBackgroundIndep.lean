@@ -35,13 +35,6 @@ theorem run_eq_runFrom (v : ℕ) (E : Finset ℤ) (t : ℕ) :
   unfold run runFrom; rfl
 
 
-/-- The union bound, with the decidability instances unified from the goal, not synthesized. -/
-theorem sum_filter_exists_le' {α β : Type*} [Fintype β] (w : β → ℝ) (hw : ∀ b, 0 ≤ w b)
-    (s : Finset α) (A : α → β → Prop) {_ : ∀ a, DecidablePred (A a)}
-    {_ : DecidablePred fun b => ∃ a ∈ s, A a b} :
-    ∑ b with (∃ a ∈ s, A a b), w b ≤ ∑ a ∈ s, ∑ b with A a b, w b :=
-  sum_filter_exists_le w hw s A
-
 /-- The union bound over witness sets, for any event forcing a survivor at level `K + 1`. -/
 theorem sum_bad_le (f : Loc ↪ ℤ) {Q μ : ℕ} (hQ2 : 2 * μ + 3 ≤ Q) {q : Loc → ℝ} {p : ℝ}
     (hq0 : ∀ l, 0 ≤ q l) (hqp : ∀ l, q l ≤ p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (K : ℕ)
@@ -60,10 +53,10 @@ theorem sum_bad_le (f : Loc ↪ ℤ) {Q μ : ℕ} (hQ2 : 2 * μ + 3 ≤ Q) {q : 
           (fun Φ _ _ => hw Φ)
     _ ≤ ∑ l ∈ (univ : Finset Loc), ∑ Φ with (∃ S ∈ GacsM.Trees Q μ (K + 1) (f l),
           S ⊆ Φ.map f), faultWeight q Φ :=
-          sum_filter_exists_le' _ hw _ _
+          by convert LakeInf.sum_filter_exists_le _ hw _ _
     _ ≤ ∑ l ∈ (univ : Finset Loc), ∑ S ∈ GacsM.Trees Q μ (K + 1) (f l),
           ∑ Φ with S ⊆ Φ.map f, faultWeight q Φ :=
-        sum_le_sum fun l _ => sum_filter_exists_le' _ hw _ _
+        sum_le_sum fun l _ => by convert LakeInf.sum_filter_exists_le _ hw _ _
     _ ≤ ∑ l ∈ (univ : Finset Loc), ∑ _S ∈ GacsM.Trees Q μ (K + 1) (f l), p ^ (2 ^ (K + 1)) := by
         refine sum_le_sum fun l _ => sum_le_sum fun S hS => ?_
         rw [← (GacsM.tree_props hQ2 hS).2]

@@ -335,17 +335,17 @@ variable {Wb Hb : ℕ}
 /-- The checks of type `t` at the check sites of `S`, each acting on its neighbours in `R`, as
 operators on the qubits of the universe `U`. -/
 def hmS (U S R : Region) (t : Bool) : Matrix (cs Wb Hb S t) (qs Wb Hb U) F2 :=
-  fun c q => if R q.val.1 q.val.2 = true then ind (adj q.val c.val) else 0
+  fun c q => if R q.val.1 q.val.2 = true then F2.ofBool (adj q.val c.val) else 0
 
 /-- The observable of a string `P` on the qubits of the universe `U`. -/
-def strRow (U P : Region) : Matrix Unit (qs Wb Hb U) F2 := fun _ q => ind (P q.val.1 q.val.2)
+def strRow (U P : Region) : Matrix Unit (qs Wb Hb U) F2 := fun _ q => F2.ofBool (P q.val.1 q.val.2)
 
 private theorem hmS_ne_zero {U S R : Region} {t : Bool} {c : cs Wb Hb S t} {q : qs Wb Hb U}
     (h : hmS U S R t c q ≠ 0) : adj q.val c.val = true := by
   by_contra hn
   apply h
   simp only [Bool.not_eq_true] at hn
-  simp [hmS, hn, ind]
+  simp [hmS, hn, F2.ofBool]
 
 theorem hmS_rowWeightLe (U S R : Region) (t : Bool) :
     (hmS (Wb := Wb) (Hb := Hb) U S R t).RowWeightLe 4 := by
@@ -437,7 +437,7 @@ theorem protectsE (hRU : ∀ x y, R x y = true → U x y = true) (hR : Inside Wb
         simp only [Bool.not_eq_false] at hP
         rw [hPR _ _ hP] at hq
         exact absurd hq (by decide)
-      simp [this, ind])]
+      simp [this, F2.ofBool])]
     rfl
   rw [hobs]
   funext u
@@ -493,14 +493,14 @@ theorem trProblem_distGE {S R0 R P : Region} {t : Bool} {old : Site → Bool} {d
     by_cases hadj : adj (u, v) (x, y) = true
     · rw [hnb u v (mem_qs.1 hq).2.2.2 hadj]
     · simp only [Bool.not_eq_true] at hadj
-      simp [hadj, ind]
+      simp [hadj, F2.ofBool]
   · rintro c ⟨⟨u, v⟩, hq⟩ hc
     simp only [hmS]
     rw [h1 u v (mem_qs.1 hq).2.2.2 hc]
   · rintro c ⟨⟨u, v⟩, hq⟩ hc
     simp [hmS, h2 u v hc]
   · rintro o ⟨⟨u, v⟩, hq⟩ hc
-    simp [strRow, h3 u v hc, ind]
+    simp [strRow, h3 u v hc, F2.ofBool]
 
 /-- **Degree of a transition.** -/
 theorem trProblem_degree_le (S R0 : Region) (t : Bool) (old : Site → Bool) (P : Region)
@@ -678,9 +678,6 @@ theorem xRot_sub (u v : ℕ) (h : xRot L u v = true) : patchDRot L u v = true :=
   simp only [xRot] at h; box_pick
 
 
-theorem patchD_le (x y : ℕ) (h : patchD L x y = true) : merged4 L x y = true := by
-  simp [merged4, merged3, merged2, merged1, uni, h]
-
 theorem merged1_le (x y : ℕ) (h : merged1 L x y = true) : merged4 L x y = true :=
   merged2_le x y (by simp [merged2, uni, h])
 
@@ -723,7 +720,8 @@ theorem rotMerge1_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge1 L T t).DistGE L 
   cases t
   · exact trProblem_distGE_same merged1_le (merged1_encodesOne hL) zM1_sub zM1_par
       fun x y h _ => ⟨h, rfl, fun _ _ _ _ => rfl⟩
-  · refine trProblem_distGE_same patchD_le (patchD_encodesOne hL) xD_sub xD_par
+  · refine trProblem_distGE_same (fun x y h => PatchRotation.merged4_of_patchD L h)
+      (patchD_encodesOne hL) xD_sub xD_par
       fun x y h hc => ⟨by simp [merged1, uni, h], ?_, fun u v hq ha => ?_⟩
     · simp only [Bool.not_true, Bool.false_or]
       reg_simp; omega
@@ -771,10 +769,6 @@ theorem D2_split (hL : 2 ≤ L) {x y : ℕ} (h : D2 L x y = true) : split2 L x y
 
 theorem D3_split (hL : 2 ≤ L) {x y : ℕ} (h : D3 L x y = true) : split3 L x y = true := by
   rw [← data3_eq hL] at h; simp only [data3, Bool.and_eq_true] at h; exact h.1.1.1
-
-theorem rot_split (hL : 2 ≤ L) {x y : ℕ} (h : patchDRot L x y = true) :
-    split4 L x y = true := by
-  rw [← data4_eq_allL hL] at h; simp only [data4, Bool.and_eq_true] at h; exact h.1.1.1.1
 
 theorem split1_eq (hL : 2 ≤ L) {u v : ℕ} (hT : remT L u v = false) :
     split1 L u v = D1 L u v := by
@@ -882,8 +876,10 @@ theorem rotSplit4_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit4 L T t).DistGE L 
         split3_eq hL (by rem_omega) (by rem_omega) (by rem_omega)⟩) (fun u v h => ?_)
     · rw [contains_cutL]; rem_omega
     · rw [contains_cutL] at h; rem_omega
-  · exact trProblem_distGE_same (fun _ _ h => split3_le (cut_le (rot_split hL h)))
-      (patchDRot_encodesOne hL) xRot_sub xRot_par fun x y h hc => ⟨rot_split hL h, rfl,
+  · exact trProblem_distGE_same (fun _ _ h =>
+      split3_le (cut_le (PatchRotation.RegionCode.split4_of_patchDRot hL h)))
+      (patchDRot_encodesOne hL) xRot_sub xRot_par fun x y h hc =>
+        ⟨PatchRotation.RegionCode.split4_of_patchDRot hL h, rfl,
         fun u v hq ha => split4_eq hL (by rem_omega) (by rem_omega) (by rem_omega)
           (by rem_omega)⟩
 

@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.Star.Unitary
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
+import FTQCLean.Quantum.Register.MatrixIdentities
 import QICLean.Analysis.Isometry.UnitPhaseScalar
 
 /-!
@@ -92,14 +93,6 @@ open scoped Matrix
 namespace EastinKnill
 
 /-! ### Private algebraic helpers -/
-
-private theorem unitary_conjTranspose_mul {n : Type*} [Fintype n] [DecidableEq n]
-    {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) : Uᴴ * U = 1 :=
-  Unitary.star_mul_self_of_mem hU
-
-private theorem unitary_mul_conjTranspose {n : Type*} [Fintype n] [DecidableEq n]
-    {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) : U * Uᴴ = 1 :=
-  Unitary.mul_star_self_of_mem hU
 
 private theorem norm_eq_one_of_star_mul_self {c : ℂ} (hc : star c * c = 1) : ‖c‖ = 1 := by
   have hsq : ‖c‖ ^ 2 = 1 := by
@@ -207,8 +200,8 @@ theorem PreservesCode.conjTranspose {Q : QCode α} {U : Matrix α α ℂ}
 theorem preservesCode_iff_map_eq {Q : QCode α} {U : Matrix α α ℂ}
     (hU : U ∈ Matrix.unitaryGroup α ℂ) :
     PreservesCode Q U ↔ Q.map U.mulVecLin = Q := by
-  have hU_mul : U * Uᴴ = 1 := unitary_mul_conjTranspose hU
-  have hU_mul' : Uᴴ * U = 1 := unitary_conjTranspose_mul hU
+  have hU_mul : U * Uᴴ = 1 := Matrix.mul_conjTranspose_of_mem_unitaryGroup hU
+  have hU_mul' : Uᴴ * U = 1 := Matrix.conjTranspose_mul_of_mem_unitaryGroup hU
   constructor
   · intro hP
     have hP' : PreservesCode Q Uᴴ := hP.conjTranspose
@@ -315,7 +308,7 @@ theorem logicalUnitaryMatrix_mem_unitaryGroup {Q : QCode α} {κ : Type*} [Finty
     logicalUnitaryMatrix V U ∈ Matrix.unitaryGroup κ ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
     logicalUnitaryMatrix_conjTranspose, ← logicalUnitaryMatrix_mul V hP,
-    unitary_conjTranspose_mul hU, logicalUnitaryMatrix_one]
+    Matrix.conjTranspose_mul_of_mem_unitaryGroup hU, logicalUnitaryMatrix_one]
 
 /-- An operator `U` acts as a global phase (unit-modulus scalar) on the code space `Q`. -/
 def ActsAsScalarOn (Q : QCode α) (U : Matrix α α ℂ) : Prop :=
@@ -345,7 +338,8 @@ theorem actsAsScalarOn_iff_exists_projMatrix {Q : QCode α} {U : Matrix α α �
         _ = (Q.projMatrix * Q.projMatrix) * (Uᴴ * U) * Q.projMatrix := by
               simp only [Matrix.mul_assoc]
         _ = Q.projMatrix := by
-              rw [Submodule.projMatrix_mul_self, unitary_conjTranspose_mul hU, Matrix.mul_one,
+              rw [Submodule.projMatrix_mul_self, Matrix.conjTranspose_mul_of_mem_unitaryGroup hU,
+                Matrix.mul_one,
                 Submodule.projMatrix_mul_self]
     rw [hc, Matrix.conjTranspose_smul, Submodule.conjTranspose_projMatrix, Matrix.smul_mul,
       Matrix.mul_smul, smul_smul, Submodule.projMatrix_mul_self] at hmul
@@ -500,7 +494,8 @@ instance scalarKernel_normal (Q : QCode (∀ i, X i)) : (ScalarKernel Q).Normal 
             rw [LocalUnitary.toMatrix_inv]; simp only [Matrix.mul_assoc]
       _ = Q.projMatrix := by
             rw [Submodule.projMatrix_mul_self,
-              unitary_mul_conjTranspose g.val.toMatrix_mem_unitaryGroup, Matrix.mul_one,
+              Matrix.mul_conjTranspose_of_mem_unitaryGroup g.val.toMatrix_mem_unitaryGroup,
+                Matrix.mul_one,
               Submodule.projMatrix_mul_self]
 
 /-- Two transversal gates represent the same element of `TransversalGroup Q ⧸ ScalarKernel Q`
@@ -521,10 +516,10 @@ theorem quotient_eq_iff_logicalUnitary_smul {Q : QCode (∀ i, X i)} {κ : Type*
   rw [hmul]
   have hLu1 :
       (logicalUnitary V u : Matrix κ κ ℂ) * (logicalUnitary V u : Matrix κ κ ℂ)ᴴ = 1 :=
-    unitary_mul_conjTranspose (logicalUnitary V u).property
+    Matrix.mul_conjTranspose_of_mem_unitaryGroup (logicalUnitary V u).property
   have hLu2 :
       (logicalUnitary V u : Matrix κ κ ℂ)ᴴ * (logicalUnitary V u : Matrix κ κ ℂ) = 1 :=
-    unitary_conjTranspose_mul (logicalUnitary V u).property
+    Matrix.conjTranspose_mul_of_mem_unitaryGroup (logicalUnitary V u).property
   constructor
   · rintro ⟨c, hc1, hc⟩
     refine ⟨star c, by simp [hc1], ?_⟩
@@ -677,7 +672,7 @@ theorem onSite_zero (i : ι) : onSite (X := X) i 0 = 0 := by
 theorem onSite_one (i : ι) : onSite (X := X) i 1 = 1 := by
   simp [onSite, Function.update_eq_self, Matrix.piKron_one]
 
-theorem onSite_add (i : ι) (M N : Matrix (X i) (X i) ℂ) :
+theorem Qubit.onSite_add (i : ι) (M N : Matrix (X i) (X i) ℂ) :
     onSite (X := X) i (M + N) = onSite i M + onSite i N :=
   Matrix.piKron_update_add _ i M N
 
@@ -739,7 +734,7 @@ def onSiteRingHom (i : ι) :
   map_one' := onSite_one i
   map_mul' := onSite_mul i
   map_zero' := onSite_zero i
-  map_add' := onSite_add i
+  map_add' := Qubit.onSite_add i
 
 /-- `onSite i` commutes with the matrix exponential. -/
 theorem onSite_exp (i : ι) (M : Matrix (X i) (X i) ℂ) :

@@ -260,17 +260,6 @@ theorem extR_sum {ι β : Type} (s : Finset ι)
   ext ⟨r, a⟩ ⟨r', b⟩
   simp [extR_apply, LinearMap.sum_apply, Matrix.sum_apply]
 
-/-- Finite sums of positive semidefinite matrices are positive semidefinite. -/
-theorem posSemidef_finset_sum {α ι : Type*}
-    {s : Finset ι} {M : ι → Matrix α α ℂ} (hM : ∀ i ∈ s, (M i).PosSemidef) :
-    (∑ i ∈ s, M i).PosSemidef := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using Matrix.PosSemidef.zero
-  | insert a s ha ih =>
-      rw [Finset.sum_insert ha]
-      exact (hM a (mem_insert_self a s)).add (ih fun i hi => hM i (mem_insert_of_mem hi))
-
 variable [Fintype Q] [DecidableEq Q]
 
 /-- Lift an operator `K` acting on a subset `S ⊆ Q` of qubits to `QMat Q`. -/
@@ -699,7 +688,7 @@ theorem isSplitPSD_extR_gateMapQ {A S : Finset Q}
           K.op k (fun q => p.2 ⟨q.val, hsub q.property⟩) (fun q => p'.2 ⟨q.val, hsub q.property⟩)
         else 0
     refine ⟨∑ k : K.Index, liftL k * ωL * (liftL k)ᴴ, ωR,
-      posSemidef_finset_sum fun k _ => hL.mul_mul_conjTranspose_same (liftL k), hR,
+      Matrix.posSemidef_sum _ fun k _ => hL.mul_mul_conjTranspose_same (liftL k), hR,
       fun r x r' x' => ?_⟩
     simp only [extR_apply, gateMapQ, LinearMap.coe_mk, AddHom.coe_mk, Matrix.sum_apply,
       Finset.sum_mul]
@@ -793,7 +782,7 @@ theorem isSplitPSD_extR_gateMapQ {A S : Finset Q}
             (fun q => y' ⟨q.val, hsubC q.val q.property⟩)
         else 0
     refine ⟨ωL, ∑ k : K.Index, liftR k * ωR * (liftR k)ᴴ, hL,
-      posSemidef_finset_sum fun k _ => hR.mul_mul_conjTranspose_same (liftR k),
+      Matrix.posSemidef_sum _ fun k _ => hR.mul_mul_conjTranspose_same (liftR k),
       fun r x r' x' => ?_⟩
     simp only [extR_apply, gateMapQ, LinearMap.coe_mk, AddHom.coe_mk, Matrix.sum_apply,
       Finset.mul_sum]
@@ -951,7 +940,7 @@ private theorem posSemidef_contractF {α : Type*} [Finite α]
     have hFba := congrFun (congrFun hSS b) a
     simpa [Matrix.mul_apply, Matrix.conjTranspose_apply] using hFba.symm
   rw [hEq]
-  exact posSemidef_finset_sum fun c _ => hω.mul_mul_conjTranspose_same (L c)
+  exact Matrix.posSemidef_sum _ fun c _ => hω.mul_mul_conjTranspose_same (L c)
 
 omit [Fintype Q] in
 /-- **Cut wire invariance:** applying a 1-qubit measure-and-prepare branch `(F, σ)` on qubit `q`
@@ -1077,7 +1066,7 @@ theorem extR_decoder_of_isSplitPSD_empty (D : KrausFamily (Q → Fin 2) (Fin 2))
   let Wout : M2 := D.map WQ
   have hWout : Wout.PosSemidef := by
     rw [show Wout = ∑ k : D.Index, D.op k * WQ * (D.op k)ᴴ from rfl]
-    exact posSemidef_finset_sum fun k _ => hWQ.mul_mul_conjTranspose_same (D.op k)
+    exact Matrix.posSemidef_sum _ fun k _ => hWQ.mul_mul_conjTranspose_same (D.op k)
   refine ⟨WR, Wout, hWR, hWout, ?_⟩
   ext ⟨r, a⟩ ⟨r', b⟩
   simp only [extR_apply, kroneckerMap_apply, WR, Wout, WQ, KrausFamily.map_apply, Matrix.sum_apply,
@@ -2063,7 +2052,7 @@ private theorem posSemidef_extR_decoder (D : KrausFamily (Q → Fin 2) (Fin 2))
       refine Finset.sum_eq_zero fun y _ => by simp [Ne.symm hr₀]
     · intro h; exact (h (mem_univ _)).elim
   rw [hEq]
-  exact posSemidef_finset_sum fun k _ => hρ.mul_mul_conjTranspose_same (liftD k)
+  exact Matrix.posSemidef_sum _ fun k _ => hρ.mul_mul_conjTranspose_same (liftD k)
 
 /-- Complete positivity of `extR (evolveFromGiven Φ rem t ht hist)` on `IsSplitPSD univ` states. -/
 theorem posSemidef_extR_evolveFromGiven (Φ : Finset (Fin T × Q)) :
@@ -2072,7 +2061,7 @@ theorem posSemidef_extR_evolveFromGiven (Φ : Finset (Fin T × Q)) :
       (extR (C.evolveFromGiven Φ rem t ht hist) ρ).PosSemidef
   | 0, t, _, hist, ρ, hρ => by
       rw [evolveFromGiven, extR_sum]
-      refine posSemidef_finset_sum fun y _ => ?_
+      refine Matrix.posSemidef_sum _ fun y _ => ?_
       rw [extR_comp]
       have hgate : IsSplitPSD univ (extR (C.gateLayerMap t hist y) ρ) :=
         C.isSplitPSD_extR_applyGatesPrefix t hist (fun g => Or.inl (subset_univ _))
@@ -2081,7 +2070,7 @@ theorem posSemidef_extR_evolveFromGiven (Φ : Finset (Fin T × Q)) :
   | rem + 1, t, ht, hist, ρ, hρ => by
       let t' : Fin T := ⟨t.val, by omega⟩
       rw [evolveFromGiven, extR_sum]
-      refine posSemidef_finset_sum fun y _ => ?_
+      refine Matrix.posSemidef_sum _ fun y _ => ?_
       rw [extR_comp, extR_comp]
       have hgate : IsSplitPSD univ (extR (C.gateLayerMap t hist y) ρ) :=
         C.isSplitPSD_extR_applyGatesPrefix t hist (fun g => Or.inl (subset_univ _))
@@ -2089,7 +2078,7 @@ theorem posSemidef_extR_evolveFromGiven (Φ : Finset (Fin T × Q)) :
       obtain ⟨β, _, M, hM, hEq⟩ :=
         C.extR_noiseLayerGiven_isSumSplit Φ t' univ univ (fun _ _ => Iff.rfl) hgate
       rw [hEq, map_sum]
-      exact posSemidef_finset_sum fun b _ =>
+      exact Matrix.posSemidef_sum _ fun b _ =>
         posSemidef_extR_evolveFromGiven Φ rem t'.succ (by simp [t']; omega)
           (hist ++ List.ofFn y) (hM b)
 
@@ -2179,7 +2168,7 @@ theorem storageChannel_coupling :
       rw [choiM_apply, hEq]
       simp [Matrix.sum_apply, kroneckerMap_apply, trace_mul_single]
     rw [hch]
-    exact posSemidef_finset_sum fun j _ => (hF j).transpose.kronecker (hσ j).1
+    exact Matrix.posSemidef_sum _ fun j _ => (hF j).transpose.kronecker (hσ j).1
   have hid_tp : ∀ ρ : M2, ((LinearMap.id : M2 →ₗ[ℂ] M2) ρ).trace = ρ.trace := fun _ => rfl
   have hid_cp : (choiM (LinearMap.id : M2 →ₗ[ℂ] M2)).PosSemidef := by
     have hch : choiM (LinearMap.id : M2 →ₗ[ℂ] M2) = Matrix.vecMulVec bellVec (star bellVec) := by
@@ -2224,7 +2213,7 @@ theorem storageChannel_coupling :
         ext p q
         simp [choiM_apply, storageChannelGiven]
       rw [hch]
-      exact (posSemidef_finset_sum fun Φ _ =>
+      exact (Matrix.posSemidef_sum _ fun Φ _ =>
         (C.choiM_storageChannelGiven_posSemidef Φ).smul
           (Complex.zero_le_real.mpr (hw.nonneg Φ))).smul
         (Complex.zero_le_real.mpr (inv_nonneg.mpr (le_of_lt hpos)))
@@ -2249,7 +2238,7 @@ theorem storageChannel_coupling :
         ext p q
         simp [choiM_apply, storageChannelGiven]
       rw [hch]
-      exact (posSemidef_finset_sum fun Φ _ =>
+      exact (Matrix.posSemidef_sum _ fun Φ _ =>
         (C.choiM_storageChannelGiven_posSemidef Φ).smul
           (Complex.zero_le_real.mpr (hw.nonneg Φ))).smul
         (Complex.zero_le_real.mpr (inv_nonneg.mpr (le_of_lt hpos)))

@@ -153,14 +153,13 @@ theorem zeroKet_norm : star zeroKet ⬝ᵥ zeroKet = 1 := by
     ← mul_pow, ← mul_inv, hsq]
   norm_num
 
-private def sgn (b : F2) : ℤ := if b = 0 then 1 else -1
-
-private theorem sgn_cast (b : F2) : (sgn b : ℂ) = (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> norm_num [sgn, show (1 : F2).val = 1 from rfl]
+private theorem sgn_cast (b : F2) : (F2.sign ℤ b : ℂ) = (-1 : ℂ) ^ b.val := by
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> norm_num [F2.sign_eq_ite,
+    show (1 : F2).val = 1 from rfl]
 
 private theorem character_sum {x y : Word} (hx : x ∈ S) (hy : y ∈ S) :
-    (1 : ℂ) + ∑ j, (sgn (x j) : ℂ) * (sgn (y j) : ℂ) = if y = x then 8 else 0 := by
-  have h : (1 : ℤ) + ∑ j, sgn (x j) * sgn (y j) = if y = x then 8 else 0 := by
+    (1 : ℂ) + ∑ j, (F2.sign ℤ (x j) : ℂ) * (F2.sign ℤ (y j) : ℂ) = if y = x then 8 else 0 := by
+  have h : (1 : ℤ) + ∑ j, F2.sign ℤ (x j) * F2.sign ℤ (y j) = if y = x then 8 else 0 := by
     rw [S, Hamming743.dual_code, LinearCode.mem_ofGenerator] at hx hy
     obtain ⟨a, rfl⟩ := hx
     obtain ⟨b, rfl⟩ := hy
@@ -169,14 +168,14 @@ private theorem character_sum {x y : Word} (hx : x ∈ S) (hy : y ∈ S) :
   split_ifs at h ⊢ <;> exact_mod_cast h
 
 private theorem z_apply (j : Wire) (y : Word) :
-    (Pauli.toMatrix (Pauli.Z j) *ᵥ zeroKet) y = (sgn (y j) : ℂ) * zeroKet y := by
+    (Pauli.toMatrix (Pauli.Z j) *ᵥ zeroKet) y = (F2.sign ℤ (y j) : ℂ) * zeroKet y := by
   simp [Matrix.mulVec, dotProduct, Pauli.toMatrix_Z_apply, ite_mul, sgn_cast]
 
 /-- Fourier inversion on the eight dual-code words puts each computational ket in the
 one-error span of the known ancilla. -/
 theorem single_mem {x : Word} (hx : x ∈ S) : Pi.single x (1 : ℂ) ∈ oneError := by
   let v : Ket := zeroKet + ∑ j : Wire,
-    (sgn (x j) : ℂ) • (Pauli.toMatrix (Pauli.Z j) *ᵥ zeroKet)
+    (F2.sign ℤ (x j) : ℂ) • (Pauli.toMatrix (Pauli.Z j) *ᵥ zeroKet)
   have hv : v ∈ oneError := oneError.add_mem zeroKet_mem (oneError.sum_mem fun j _ =>
     oneError.smul_mem _ (pauli_mem (P := Pauli.Z j) (GenPauli.weight_Z j).le))
   have heq : v = (8 * scale) • Pi.single x (1 : ℂ) := by

@@ -62,25 +62,6 @@ section Star
 
 variable (E : STower.Circuit Out) (σ : E.L → ℕ)
 
-/-- Two registers that agree off the cells of the preparations have the same record. -/
-theorem recS_eq_of_prepCells {p p' : Cfg (ftW E σ).L (ftW E σ).Q}
-    (h : ∀ l, l ∉ prepCells E σ → p'.1 l = p.1 l) : recS E σ p' = recS E σ p := by
-  funext s
-  refine congrFun (regRec_congr_of_meas (ftW E σ).prog fun x hx q hq => h x.1 fun hmem => ?_) _
-  simp only [prepCells, mem_filter, mem_univ, true_and] at hmem
-  obtain ⟨y, hy, ⟨q', hq'⟩, i, -, hxi⟩ := hmem
-  rcases mem_wprog.mp hx with ⟨z, hz, rfl⟩ | ⟨c, rfl⟩
-  · have hmem : (gs E.fixC.prog y.1 (Sum.inl (Sum.inl (0, Sum.inl i))),
-        gadOp y.1 y.2 (Sum.inl (Sum.inl (0, Sum.inl i)))) ∈ CSSTower.ftProg E.fixC.prog :=
-      List.mem_flatMap.mpr ⟨y, hy, List.mem_append_left _
-        (List.mem_map.mpr ⟨_, mem_hLabels _, rfl⟩)⟩
-    have hz' := List.inj_on_of_nodup_map (CSSTower.nodup_ftProg E.fixC.nodup) hz hmem
-      (Sum.inl_injective hxi)
-    subst hz'
-    simp only [hq'] at hq
-    cases hq
-  · exact Sum.inr_ne_inl hxi
-
 /-- The tracked frames depend on the record only. -/
 theorem trkEnd_congr {p p' : Cfg (ftW E σ).L (ftW E σ).Q} (h : recS E σ p' = recS E σ p) :
     trkEnd E σ p' = trkEnd E σ p := by
@@ -104,7 +85,7 @@ theorem isWeight_rec (S : Site E.fixC.prog → Prop)
     IsWeight E σ fun p => if ∀ s, S s → recS E σ p s = false then 1 else 0 := by
   classical
   refine ⟨fun p p' _ h => ?_, fun p => rfl, fun i u p => ?_⟩
-  · simp only [recS_eq_of_prepCells E σ h]
+  · simp only [recS_congr_of_prepCells E σ h]
   · refine if_congr (forall_congr' fun s => forall_congr' fun hs => ?_) rfl rfl
     rcases i with l | q
     · refine iff_of_eq (congrArg (· = false) ?_)
@@ -113,7 +94,7 @@ theorem isWeight_rec (S : Site E.fixC.prog → Prop)
         refine (recS_flCells E σ _ u p s).trans ?_
         cases h : regRec (ftProg E.fixC.prog)
           (fun s' => cellWord (liveCell E σ l.val) u (Sum.inl s')) s
-        · exact HTower.bool_add_false _
+        · exact Bool.add_false _
         · exfalso
           obtain ⟨⟨y, hy, hys, q', hq'⟩, hw⟩ := regRec_eq_true h
           obtain ⟨i, hci, -⟩ := cellWord_eq_true hw
@@ -238,7 +219,7 @@ theorem exists_starDec (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFir
       · rw [h0, zero_mul]
       · rw [hc p' h0, mul_zero]
     obtain ⟨p, hp, hp1, hp2⟩ := exists_of_decB_ne_zero (E := E) (σ := σ) hp'
-    have hrec : recS E σ p' = recS E σ p := recS_eq_of_prepCells E σ hp1
+    have hrec : recS E σ p' = recS E σ p := recS_congr_of_prepCells E σ hp1
     have hy : q.1 = (starFam E σ).dCfg (IsLive E) p' := hsup p' q hq
     refine ⟨p, hp, ?_, ?_⟩
     · rw [hy]
@@ -314,7 +295,7 @@ theorem exists_starDec (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFir
       · obtain ⟨p', hp', hp1, -⟩ := exists_of_decB_ne_zero (E := E) (σ := σ) hp
         have he : (starFam E σ).e (Sum.inr q) p = 0 := by
           change (trkEnd E σ p).2.est q = 0
-          rw [trkEnd_congr E σ (recS_eq_of_prepCells E σ hp1)]
+          rw [trkEnd_congr E σ (recS_congr_of_prepCells E σ hp1)]
           exact h0 p' hp'
         simp only [hB, he, ← sum_mul, sum_shiftCoef_zero, one_mul]
     exact (congrArg (fun η => Dec η (y, j)) key).symm.trans (hsh _ hT _ y j)

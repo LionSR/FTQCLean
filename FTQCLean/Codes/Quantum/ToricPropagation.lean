@@ -98,46 +98,39 @@ private theorem dot_pack (u : Bits L) (a b : Site L → F2) (c : Edge L → F2) 
   simp only [dotProduct, Fintype.sum_sum_type]
   rfl
 
-def bitSign (a : F2) : ℂ := (-1 : ℂ) ^ a.val
-
-theorem sign_add (a b : F2) : bitSign (a+b) = bitSign a * bitSign b := by
-  simp only [bitSign, ← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
+theorem sign_add (a b : F2) : F2.sign ℂ (a+b) = F2.sign ℂ a * F2.sign ℂ b := by
+  simp only [F2.sign, ← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
 
 theorem prod_character {ι : Type} [Fintype ι] (r a : ι → F2) :
-    (∏ v, (-1 : ℂ) ^ ((r v).val * (a v).val)) = bitSign (r ⬝ᵥ a) := by
+    (∏ v, (-1 : ℂ) ^ ((r v).val * (a v).val)) = F2.sign ℂ (r ⬝ᵥ a) := by
   classical
   have h (s : Finset ι) : (∏ v ∈ s, (-1 : ℂ) ^ ((r v).val * (a v).val)) =
-      bitSign (∑ v ∈ s, r v * a v) := by
+      F2.sign ℂ (∑ v ∈ s, r v * a v) := by
     induction s using Finset.induction_on with
-    | empty => simp [bitSign]
+    | empty => simp [F2.sign]
     | @insert v s hv ih =>
       rw [prod_insert hv, sum_insert hv, sign_add, ih]
       congr 1
-      rcases F2.eq_zero_or_eq_one (r v) with h | h <;> simp [h, bitSign,
+      rcases F2.eq_zero_or_eq_one (r v) with h | h <;> simp [h, F2.sign,
         show (1 : F2).val = 1 from rfl]
   exact h univ
 
-private theorem character_eq (r a : Site L → F2) : character r a = bitSign (r ⬝ᵥ a) :=
+private theorem character_eq (r a : Site L → F2) : character r a = F2.sign ℂ (r ⬝ᵥ a) :=
   prod_character r a
-
-private theorem add_eq_iff {ι : Type*} (u v w : ι → F2) : u + v = w ↔ u = w + v := by
-  constructor <;> intro h
-  · rw [← h, add_assoc, F2.vec_add_self, add_zero]
-  · rw [h, add_assoc, F2.vec_add_self, add_zero]
 
 theorem mul_pauli {ι κ : Type} [Fintype ι] [DecidableEq ι]
     (A : Matrix κ (ι → F2) ℂ) (P : Pauli ι) (y : κ) (x : ι → F2) :
     (A * Pauli.toMatrix P) y x =
-      A y (x + P.x) * (Complex.I ^ P.phase.val * bitSign (P.z ⬝ᵥ x)) := by
-  simp [Matrix.mul_apply, Pauli.toMatrix_apply, mul_ite, bitSign]
+      A y (x + P.x) * (Complex.I ^ P.phase.val * F2.sign ℂ (P.z ⬝ᵥ x)) := by
+  simp [Matrix.mul_apply, Pauli.toMatrix_apply, mul_ite, F2.sign]
 
 theorem pauli_mul {ι κ : Type} [Fintype ι] [DecidableEq ι]
     (P : Pauli ι) (A : Matrix (ι → F2) κ ℂ) (y : ι → F2) (x : κ) :
     (Pauli.toMatrix P * A) y x =
-      (Complex.I ^ P.phase.val * bitSign (P.z ⬝ᵥ (y + P.x))) * A (y + P.x) x := by
+      (Complex.I ^ P.phase.val * F2.sign ℂ (P.z ⬝ᵥ (y + P.x))) * A (y + P.x) x := by
   have eq_shift (u : ι → F2) : y = u + P.x ↔ u = y + P.x :=
-    eq_comm.trans (add_eq_iff _ _ _)
-  simp [Matrix.mul_apply, Pauli.toMatrix_apply, eq_shift, ite_mul, bitSign]
+    eq_comm.trans (F2.vec_add_eq_iff _ _ _)
+  simp [Matrix.mul_apply, Pauli.toMatrix_apply, eq_shift, ite_mul, F2.sign]
 
 /-- The Pauli on surviving data. Its phase includes the incoming Pauli's global phase. -/
 def dataPauli (P : Pauli (Wire L)) : Pauli (Edge L) := ⟨data P.x, data P.z, P.phase⟩
@@ -147,10 +140,10 @@ def readFlip (P : Pauli (Wire L)) : Anc L → F2 := Sum.elim (stars P.z) (faces 
 
 /-- Scalar from contracting the Pauli on the destructively measured ancillas. -/
 def readPhase (r : Anc L → F2) (P : Pauli (Wire L)) : ℂ :=
-  bitSign (((r ∘ Sum.inl) ⬝ᵥ stars P.x) + (faces P.z ⬝ᵥ ((r ∘ Sum.inr) + faces P.x)))
+  F2.sign ℂ (((r ∘ Sum.inl) ⬝ᵥ stars P.x) + (faces P.z ⬝ᵥ ((r ∘ Sum.inr) + faces P.x)))
 
 theorem norm_readPhase (r : Anc L → F2) (P : Pauli (Wire L)) : ‖readPhase r P‖ = 1 := by
-  simp [readPhase, bitSign]
+  simp [readPhase, F2.sign]
 
 /-- Exact readout branch identity, including its scalar. Readout flips and data Paulis
 are different outputs even when the fault arose at a single two-qubit location. -/
@@ -161,10 +154,10 @@ theorem readK_pauli (r : Anc L → F2) (P : Pauli (Wire L)) :
   obtain ⟨s,f,d,hw⟩ : ∃ s f d, pack s f d = w := ⟨_, _, _, pack_eta w⟩
   subst w
   rw [mul_pauli, Matrix.smul_apply, pauli_mul, pack_add, readK_apply, readK_apply, dot_pack]
-  change _ = readPhase r P * ((Complex.I ^ P.phase.val * bitSign (data P.z ⬝ᵥ (y + data P.x))) *
+  change _ = readPhase r P * ((Complex.I ^ P.phase.val * F2.sign ℂ (data P.z ⬝ᵥ (y + data P.x))) *
     ((_ * character ((r ∘ Sum.inl) + stars P.z) s) *
       (if f = (r ∘ Sum.inr) + faces P.x then 1 else 0) * (if y + data P.x = d then 1 else 0)))
-  simp only [add_eq_iff f (faces P.x) (r ∘ Sum.inr), add_eq_iff y (data P.x) d]
+  simp only [F2.vec_add_eq_iff f (faces P.x) (r ∘ Sum.inr), F2.vec_add_eq_iff y (data P.x) d]
   by_cases hf : f = (r ∘ Sum.inr) + faces P.x <;> by_cases hy : y = d + data P.x <;>
     simp only [hf, hy, ite_true, ite_false, mul_one, mul_zero, zero_mul]
   subst f

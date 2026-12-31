@@ -313,15 +313,6 @@ section OfList
 
 variable {X : Type} [Fintype X] [DecidableEq X]
 
-/-- **Properties of the Kraus operators of a composition**: a property of matrices holding for
-`1`, closed under products and holding for the Kraus operators of every member of the list. -/
-theorem ofList_op_induction (P : Matrix X X ℂ → Prop) (h1 : P 1)
-    (hmul : ∀ M N, P M → P N → P (M * N)) :
-    ∀ {l : List (KFam X)}, (∀ F ∈ l, ∀ k, P (F.op k)) → ∀ p, P ((KFam.ofList l).op p)
-  | [], _, _ => h1
-  | F :: _, h, p => hmul _ _ (ofList_op_induction P h1 hmul
-      (fun G hG => h G (List.mem_cons_of_mem F hG)) p.2) (h F List.mem_cons_self p.1)
-
 /-- **A Kraus operator of the composition of two lists** is a Kraus operator of the second times
 one of the first. -/
 theorem ofList_append_op : ∀ (l₁ l₂ : List (KFam X)) (p : (KFam.ofList (l₁ ++ l₂)).idx),
@@ -396,7 +387,7 @@ theorem walk_ops {a b : Q} {P U L : List (QK (LQ Q R))} (hL : L = P ++ U)
   obtain ⟨p₁, p₂, hp⟩ := ofList_op_of_eq_append hsplit p
   have h1 : ∃ B, lreg ((KFam.ofList (((List.finRange (P ++ U).length).take P.length).map F)).op
       p₁) = 1 ⊗ₖ B := by
-    refine ofList_op_induction (fun M => ∃ B, lreg M = 1 ⊗ₖ B)
+    refine KFam.ofList_op_of (P := fun M => ∃ B, lreg M = 1 ⊗ₖ B)
       ⟨1, by rw [map_one, Matrix.one_kronecker_one]⟩
       (fun M N ⟨B, hB⟩ ⟨B', hB'⟩ => ⟨B * B', by
         rw [map_mul, hB, hB', ← Matrix.mul_kronecker_mul, Matrix.mul_one]⟩)

@@ -185,16 +185,6 @@ theorem permM_mul_apply {α : Type} [Fintype α] [DecidableEq α] {f : α → α
     rw [DepthOne.permM_apply, ite_eq_right fun h => hτ (by rw [h, hf]), zero_mul]
   · exact fun h => absurd (mem_univ _) h
 
-omit [Fintype V] in
-/-- A `CNOT` is an involution. -/
-theorem cnotMap_involutive {a b : V} (hab : a ≠ b) : Function.Involutive (cnotMap a b) := by
-  intro σ
-  funext w
-  by_cases hw : w = b
-  · rw [hw, cnotMap, Function.update_self, cnotMap, Function.update_self,
-      Function.update_of_ne hab, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-  · rw [cnotMap, Function.update_of_ne hw, cnotMap, Function.update_of_ne hw]
-
 omit [Fintype D] [DecidableEq D] in
 /-- **A `CNOT` between two ancillas.** -/
 theorem cnot_mul_ket_off {a b : V} (hab : a ≠ b) (ha : a ∉ Set.range d) (hb : b ∉ Set.range d)
@@ -231,22 +221,16 @@ theorem cnot_mul_ket_off {a b : V} (hab : a ≠ b) (ha : a ∉ Set.range d) (hb 
   rw [h2]
   exact ite_congr (propext h1) (fun _ => rfl) fun _ => rfl
 
-omit [Fintype D] [DecidableEq D] in
-/-- Adding a configuration twice changes nothing. -/
-theorem add_add_self (σ x : D → F2) : σ + x + x = σ := by
-  funext i
-  rw [Pi.add_apply, Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-
 /-- The entries of a Pauli operator times a matrix. -/
 theorem toMatrix_mul_apply (P : Pauli D) (T : Matrix (D → F2) J ℂ) (σ : D → F2) (j : J) :
     (toMatrix P * T) σ j =
       Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (σ + P.x)).val * T (σ + P.x) j := by
   rw [Matrix.mul_apply, sum_eq_single (σ + P.x)]
-  · rw [Pauli.toMatrix_apply, add_add_self, ite_eq_left rfl]
+  · rw [Pauli.toMatrix_apply, F2.vec_add_add_cancel, ite_eq_left rfl]
   · intro τ _ hτ
     rw [Pauli.toMatrix_apply, ite_eq_right, zero_mul]
     intro h
-    exact hτ (by rw [h, add_add_self])
+    exact hτ (by rw [h, F2.vec_add_add_cancel])
   · exact fun h => absurd (mem_univ _) h
 
 /-- **A `CNOT` from an ancilla to a data qubit** applies `X` if the ancilla is in the state

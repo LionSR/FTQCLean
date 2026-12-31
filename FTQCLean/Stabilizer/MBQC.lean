@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.Notation
+import FTQCLean.Binary.F2
 
 /-!
 # Measurement-based quantum computation on a one-dimensional cluster state
@@ -100,9 +101,6 @@ def xPow (s : Bool) : Matrix (Fin 2) (Fin 2) ℂ := if s then pauliX else 1
 /-- `Z ^ s`. -/
 def zPow (s : Bool) : Matrix (Fin 2) (Fin 2) ℂ := if s then pauliZ else 1
 
-/-- `(-1) ^ s` as a real number. -/
-def sgn (s : Bool) : ℝ := if s then -1 else 1
-
 theorem hadamard_mul_pauliX : hadamard * pauliX = pauliZ * hadamard := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [hadamard, pauliX, pauliZ]
 
@@ -138,12 +136,12 @@ theorem rz_mul_zPow (θ : ℝ) (b : Bool) : rz θ * zPow b = zPow b * rz θ := b
   · simpa [zPow] using rz_mul_pauliZ θ
 
 theorem rz_mul_xPow (θ : ℝ) (a : Bool) :
-    ∃ c : ℂ, ‖c‖ = 1 ∧ rz θ * xPow a = c • (xPow a * rz (sgn a * θ)) := by
+    ∃ c : ℂ, ‖c‖ = 1 ∧ rz θ * xPow a = c • (xPow a * rz (F2.boolSign ℝ a * θ)) := by
   cases a
-  · exact ⟨1, by simp, by simp [xPow, sgn]⟩
+  · exact ⟨1, by simp, by simp [xPow, F2.boolSign]⟩
   · refine ⟨Complex.exp (-(θ * I)), ?_, ?_⟩
     · rw [Complex.norm_exp]; simp
-    · simpa [xPow, sgn] using rz_mul_pauliX θ
+    · simpa [xPow, F2.boolSign] using rz_mul_pauliX θ
 
 theorem zPow_mul_xPow (a b : Bool) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ zPow a * xPow b = c • (xPow b * zPow a) := by
@@ -158,8 +156,8 @@ theorem xPow_mul_xPow (a b : Bool) : xPow a * xPow b = xPow (xor a b) := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [pauliX]
   cases a <;> cases b <;> simp [xPow, hXX]
 
-theorem rz_sgn_sgn (a : Bool) (θ : ℝ) : rz (sgn a * (sgn a * θ)) = rz θ := by
-  cases a <;> simp [sgn]
+theorem rz_sgn_sgn (a : Bool) (θ : ℝ) : rz (F2.boolSign ℝ a * (F2.boolSign ℝ a * θ)) = rz θ := by
+  cases a <;> simp [F2.boolSign]
 
 /-! ## One-bit teleportation -/
 
@@ -176,7 +174,7 @@ def cz (Ψ : Fin 2 × Fin 2 → ℂ) : Fin 2 × Fin 2 → ℂ :=
 /-- The measurement basis `(|0⟩ ± e^{iθ} |1⟩) / √2` in the `X`-`Y` plane of the Bloch sphere;
 the outcome `s` selects the sign `(-1) ^ s`. -/
 noncomputable def measVec (θ : ℝ) (s : Bool) : Fin 2 → ℂ :=
-  ![s2, (sgn s : ℂ) * s2 * Complex.exp (θ * I)]
+  ![s2, (F2.boolSign ℝ s : ℂ) * s2 * Complex.exp (θ * I)]
 
 /-- The (unnormalized) state of the second qubit after the first qubit of `Ψ` is measured with
 outcome `m`: `(⟨m| ⊗ I) Ψ`. -/
@@ -185,7 +183,7 @@ def measureFirst (m : Fin 2 → ℂ) (Ψ : Fin 2 × Fin 2 → ℂ) : Fin 2 → �
 
 /-- The bra `⟨measVec θ s|`, in coordinates. -/
 noncomputable def measCovec (θ : ℝ) (s : Bool) : Fin 2 → ℂ :=
-  ![s2, (sgn s : ℂ) * s2 * Complex.exp (-(θ * I))]
+  ![s2, (F2.boolSign ℝ s : ℂ) * s2 * Complex.exp (-(θ * I))]
 
 theorem star_measVec (θ : ℝ) (s : Bool) (a : Fin 2) : star (measVec θ s a) = measCovec θ s a := by
   have hc : star (Complex.exp (θ * I)) = Complex.exp (-(θ * I)) := by
@@ -214,7 +212,7 @@ theorem teleStep_eq (θ : ℝ) (s : Bool) (ψ : Fin 2 → ℂ) :
   funext b
   rw [teleStep_apply]
   fin_cases b <;> cases s <;>
-    simp [measCovec, cz, prodState, plus, Fin.sum_univ_two, xPow, hadamard, rz, pauliX, sgn,
+    simp [measCovec, cz, prodState, plus, Fin.sum_univ_two, xPow, hadamard, rz, pauliX, F2.boolSign,
       dotProduct] <;> ring
 
 /-- The norm of a state, squared. -/
@@ -275,14 +273,14 @@ theorem normSq2_teleChain : ∀ (l : List (ℝ × Bool)) (ψ : Fin 2 → ℂ),
 /-- One step with a Pauli byproduct `X^a Z^b` in front of the computation `W`: measuring at the
 adapted angle `(-1)^a θ` gives the step `H R_z(θ)` with the new byproduct `X^{s ⊕ b} Z^a`. -/
 theorem step_byproduct (θ : ℝ) (s a b : Bool) (W : Matrix (Fin 2) (Fin 2) ℂ) :
-    ∃ c : ℂ, ‖c‖ = 1 ∧ xPow s * hadamard * rz (sgn a * θ) * (xPow a * zPow b * W) =
+    ∃ c : ℂ, ‖c‖ = 1 ∧ xPow s * hadamard * rz (F2.boolSign ℝ a * θ) * (xPow a * zPow b * W) =
       c • (xPow (xor s b) * zPow a * (hadamard * rz θ * W)) := by
-  obtain ⟨c₁, hc₁, h₁⟩ := rz_mul_xPow (sgn a * θ) a
+  obtain ⟨c₁, hc₁, h₁⟩ := rz_mul_xPow (F2.boolSign ℝ a * θ) a
   obtain ⟨c₂, hc₂, h₂⟩ := zPow_mul_xPow a b
   refine ⟨c₁ * c₂, by rw [norm_mul, hc₁, hc₂, one_mul], ?_⟩
   rw [rz_sgn_sgn] at h₁
-  calc xPow s * hadamard * rz (sgn a * θ) * (xPow a * zPow b * W)
-      = xPow s * hadamard * (rz (sgn a * θ) * xPow a) * zPow b * W := by
+  calc xPow s * hadamard * rz (F2.boolSign ℝ a * θ) * (xPow a * zPow b * W)
+      = xPow s * hadamard * (rz (F2.boolSign ℝ a * θ) * xPow a) * zPow b * W := by
         simp only [Matrix.mul_assoc]
     _ = c₁ • (xPow s * (hadamard * xPow a) * (rz θ * zPow b) * W) := by
         rw [h₁]; simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
@@ -298,7 +296,7 @@ theorem step_byproduct (θ : ℝ) (s a b : Bool) (W : Matrix (Fin 2) (Fin 2) ℂ
 /-- The actual measurement angles of the adaptive protocol: the desired angle `θ` is measured at
 `(-1)^a θ`, where `X^a Z^b` is the byproduct accumulated so far. -/
 noncomputable def adaptiveAngles : List ℝ → List Bool → Bool × Bool → List (ℝ × Bool)
-  | θ :: θs, s :: ss, (a, b) => (sgn a * θ, s) :: adaptiveAngles θs ss (xor s b, a)
+  | θ :: θs, s :: ss, (a, b) => (F2.boolSign ℝ a * θ, s) :: adaptiveAngles θs ss (xor s b, a)
   | _, _, _ => []
 
 /-- The Pauli byproduct `X^a Z^b` at the end of the adaptive protocol, a function of the

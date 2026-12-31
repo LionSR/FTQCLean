@@ -37,7 +37,6 @@ Section 10.1.2, eq. (10.1), p. 162.
 -/
 
 open Matrix
-open QuditShadow (swapMatrix)
 open scoped Kronecker ComplexOrder
 
 namespace GateSpread
@@ -71,15 +70,17 @@ theorem isProductState_of_det {ψ : ZMod 2 × ZMod 2 → ℂ}
   by_cases h0 : ψ (0, 0) = 0
   · by_cases h1 : ψ (0, 1) = 0
     · refine ⟨fun i ↦ if i = 0 then 0 else 1, fun j ↦ ψ (1, j), fun i j ↦ ?_⟩
-      rcases zmod_two_cases i with rfl | rfl <;> rcases zmod_two_cases j with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+        <;>
         simp [h0, h1]
     · refine ⟨fun i ↦ ψ (i, 1) / ψ (0, 1), fun j ↦ ψ (0, j), fun i j ↦ ?_⟩
       rw [h0, zero_mul] at h
       have h2 : ψ (1, 0) = 0 := (mul_eq_zero.mp h.symm).resolve_left h1
-      rcases zmod_two_cases i with rfl | rfl <;> rcases zmod_two_cases j with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+        <;>
         simp [h0, h1, h2]
   · refine ⟨fun i ↦ ψ (i, 0) / ψ (0, 0), fun j ↦ ψ (0, j), fun i j ↦ ?_⟩
-    rcases zmod_two_cases i with rfl | rfl <;> rcases zmod_two_cases j with rfl | rfl
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
     · field_simp
     · field_simp
     · field_simp
@@ -306,26 +307,26 @@ theorem isEntangling_cnot : IsEntangling BiasedNoise.cnot := by
 /-! ### The swap gate -/
 
 theorem swapMatrix_mulVec (ψ : ZMod 2 × ZMod 2 → ℂ) :
-    swapMatrix (ZMod 2) *ᵥ ψ = fun p ↦ ψ p.swap := by
+    Matrix.swapOp (ZMod 2) *ᵥ ψ = fun p ↦ ψ p.swap := by
   funext p
   rw [mulVec, dotProduct, Finset.sum_eq_single p.swap]
-  · simp [swapMatrix]
+  · simp [Matrix.swapOp]
   · intro q _ hq
     have : p ≠ q.swap := fun h ↦ hq (by rw [h, Prod.swap_swap])
-    simp [swapMatrix, this]
+    simp [Matrix.swapOp, this]
   · simp
 
 /-- **The swap gate moves the errors of the two qubits without spreading them** (Gottesman,
 Section 10.1.2, p. 162): `SWAP (A ⊗ B) SWAP† = B ⊗ A`. -/
 theorem swapMatrix_mul_kronecker_mul_swapMatrix (A B : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    swapMatrix (ZMod 2) * (A ⊗ₖ B) * (swapMatrix (ZMod 2))ᴴ = B ⊗ₖ A := by
-  have h : swapMatrix (ZMod 2) * (A ⊗ₖ B) = (B ⊗ₖ A) * swapMatrix (ZMod 2) :=
+    Matrix.swapOp (ZMod 2) * (A ⊗ₖ B) * (Matrix.swapOp (ZMod 2))ᴴ = B ⊗ₖ A := by
+  have h : Matrix.swapOp (ZMod 2) * (A ⊗ₖ B) = (B ⊗ₖ A) * Matrix.swapOp (ZMod 2) :=
     swapOp_mul_kronecker A B
   rw [h, Matrix.mul_assoc, QuditShadow.conjTranspose_swapMatrix, QuditShadow.swapMatrix_mul_self,
     Matrix.mul_one]
 
 /-- **The swap gate is not entangling** (Gottesman, Section 10.1.2, p. 162). -/
-theorem not_isEntangling_swapMatrix : ¬ IsEntangling (swapMatrix (ZMod 2)) := by
+theorem not_isEntangling_swapMatrix : ¬ IsEntangling (Matrix.swapOp (ZMod 2)) := by
   rintro ⟨a, b, h⟩
   refine h ⟨b, a, fun i j ↦ ?_⟩
   rw [swapMatrix_mulVec]

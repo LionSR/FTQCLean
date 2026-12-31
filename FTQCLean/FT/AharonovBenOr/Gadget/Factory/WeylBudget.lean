@@ -477,7 +477,7 @@ open ManyBody
 
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "P" => QuditPauli p I
 local notation "Small" => {U : P // GenPauli.weight U ≤ 1}
 local notation "Banks" => OtherPorts I p × OtherPorts I p
@@ -492,17 +492,13 @@ def bankKet (η : Out) (u : Banks) : Joint :=
 def ditLabel (j k : I) (a b : ZMod p) : W :=
   Pi.single k a + Pi.single j b
 
-/-- A one-dit phase profile costs at most one phase error. -/
-theorem phaseLabel_weight (k : I) (z : ZMod p) :
-    hammingNorm (Pi.single k z : W) ≤ 1 := by
-  by_cases h : z = 0 <;> simp [h, hammingNorm_single]
-
 /-- The two shifts may collide, but the cost never exceeds two. -/
 theorem ditLabel_weight (j k : I) (a b : ZMod p) :
     hammingNorm (ditLabel j k a b) ≤ 2 := by
   unfold ditLabel
   exact (hammingNorm_add_le _ _).trans
-    (Nat.add_le_add (phaseLabel_weight k a) (phaseLabel_weight j b))
+    (Nat.add_le_add (CompiledRecoveryAttachment.hammingNorm_single_le_one p k a)
+        (CompiledRecoveryAttachment.hammingNorm_single_le_one p j b))
 
 variable [Fintype R]
 
@@ -587,7 +583,7 @@ theorem polynomial_radii (α : W) (ha : Function.Injective α) {d : ℕ}
     ((2 * hammingNorm (Pi.single l z : W) + 1 : ℕ) : ℕ∞) ≤
       ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set W) := by
   have he := ditLabel_weight j l a b
-  have hz := phaseLabel_weight l z
+  have hz := CompiledRecoveryAttachment.hammingNorm_single_le_one p l z
   exact ⟨radius_le_minDist α ha (k := d + 1) (q := hammingNorm (ditLabel j l a b))
       (by omega) (by omega),
     radius_le_minDist α ha (k := 2 * d + 1) (q := hammingNorm (Pi.single l z : W))

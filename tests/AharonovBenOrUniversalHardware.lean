@@ -56,7 +56,6 @@ example (L : Alphabet Bits) (hl : L.Bounded 2) :
 
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
 attribute [local irreducible] SignedClock.limit
 
 local notation "Q₁" => fieldPorts 17

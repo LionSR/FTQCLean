@@ -37,16 +37,16 @@ open Noiseless
 variable {Q X : Type} [Fintype Q] [DecidableEq Q]
 
 theorem F2.eq_add_iff (y s v : Q → F2) : y = s + v ↔ s = y + v := by
-  constructor <;> rintro rfl <;> exact (F2.add_add_cancel _ _).symm
+  constructor <;> rintro rfl <;> exact (F2.vec_add_add_cancel _ _).symm
 
 /-- **The entries of a Pauli operator times a matrix**: `(P_v A) y x = (-1)^{v_z ⬝ (y + v_x)}
 A (y + v_x) x`. -/
 theorem ofSymp_mul_apply (v : Symp Q F2) (A : Matrix (Q → F2) X ℂ) (y : Q → F2) (x : X) :
     (Pauli.toMatrix (GenPauli.ofSymp v) * A) y x =
-      sgnC (Symp.z v ⬝ᵥ (y + Symp.x v)) * A (y + Symp.x v) x := by
+      F2.sign ℂ (Symp.z v ⬝ᵥ (y + Symp.x v)) * A (y + Symp.x v) x := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (y + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
-    simp [F2.add_add_cancel, neg_one_pow_val]
+    simp [F2.vec_add_add_cancel, F2.neg_one_pow_val_eq_sign]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
     simp
@@ -72,7 +72,7 @@ theorem ofSymp_extendInl_mul_encG (v : Symp (Fin n × B) F2) (ω : Fin n → Mat
   ext y x
   rw [ofSymp_mul_apply]
   simp only [encLoc]
-  rw [dotProduct_sum_elim _ _ (fun a => rfl), sgnC_sum, mul_left_comm]
+  rw [dotProduct_sum_elim _ _ (fun a => rfl), F2.sign_sum, mul_left_comm]
   congr 1
   · congr 1
     apply propext
@@ -125,9 +125,10 @@ theorem junkMat_inr_delta (ω : Fin n → Matrix (B → F2) F2 ℂ) (c : ℂ) :
   simp only [junkMat, encLoc, Pi.smul_apply, smul_eq_mul, delta0, Matrix.smul_apply]
   by_cases h : ∀ a, y (.inr a) = 0
   · have h' : y ∘ Function.Embedding.inr = 0 := funext h
-    rw [ite_eq_left h', ite_eq_left (fun a => by simp [zeroOn]), ite_eq_left h]
-    have hz : ∀ j b, zeroOn (univ.map (Function.Embedding.inr : Anc ↪ Fin n × B ⊕ Anc)) y
-        (.inl (j, b)) = y (.inl (j, b)) := fun j b => by simp [zeroOn]
+    rw [ite_eq_left h', ite_eq_left (fun a => by simp [Finset.piecewise]), ite_eq_left h]
+    have hz : ∀ j b, Finset.piecewise (univ.map (Function.Embedding.inr
+        : Anc ↪ Fin n × B ⊕ Anc)) 0 y
+        (.inl (j, b)) = y (.inl (j, b)) := fun j b => by simp [Finset.piecewise]
     simp only [hz, mul_one]
   · have h' : y ∘ Function.Embedding.inr ≠ 0 := fun e => h fun a => congrFun e a
     rw [ite_eq_right h', ite_eq_right h]

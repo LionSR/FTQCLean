@@ -164,10 +164,6 @@ theorem IsGateProduct.mem {m : ℕ} {L : Matrix (ι ⊕ ι) (ι ⊕ ι) F2} (h :
   obtain ⟨φ, -, rfl⟩ := h.exists_mem_closure
   exact PauliAut.symplecticMatrix_mem _
 
-private def eX (j : ι) : Symp ι F2 := Symp.mk (Pi.single j 1) 0
-
-private def eZ (j : ι) : Symp ι F2 := Symp.mk 0 (Pi.single j 1)
-
 private theorem form_eZ_left (j : ι) (v : Symp ι F2) : Symp.form (eZ j) v = Symp.x v j := by
   simp [eZ, Symp.form_apply]
 

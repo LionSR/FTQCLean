@@ -60,7 +60,7 @@ theorem observe_weight (T : PauliPath δ A) [Fintype ↥(Symp.dual T.live)]
     change Symp.form u.val v = 0
     rw [Symp.form_comm]
     exact Symp.mem_dual.mp u.property v hv
-  simp [he, hammingNorm_sum_elim]
+  simp [he, F2.hammingNorm_sumElim]
 
 /-- Apply the inverse Heisenberg change of basis supplied by a gate. -/
 def rotate (T : PauliPath δ A) (φ : PauliAut A) : PauliPath δ A where

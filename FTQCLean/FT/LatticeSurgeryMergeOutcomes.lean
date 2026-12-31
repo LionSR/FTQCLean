@@ -151,8 +151,8 @@ theorem roughMergeProb_add_flip (t : Fin (m + 1) → F2) (c₀ : Fin (m + 1))
     rw [h, one_mulVec]
   intro b
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [zero_add, AncillaMeas.measProj_zero_add_measProj_one]
-  · rw [show (1 : F2) + 1 = 0 from rfl, add_comm, AncillaMeas.measProj_zero_add_measProj_one]
+  · rw [zero_add, Pauli.measProj_zero_add_measProj_one]
+  · rw [show (1 : F2) + 1 = 0 from rfl, add_comm, Pauli.measProj_zero_add_measProj_one]
 
 /-- **The outcomes at all but one vertex are independent and uniformly random.** For any set `A` of
 new vertices other than the set of all of them, and any prescribed values `u` on `A`, the outcomes

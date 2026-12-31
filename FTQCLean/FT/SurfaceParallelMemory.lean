@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceParallelReset
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Normalization of the register memory step
@@ -68,9 +69,10 @@ private theorem tp_round (i : Fin (T + 1)) : Kraus.IsTP (f.oneRound i) := by
   have h : (f.data i)ᴴ * f.data i = 1 := by
     unfold data
     rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (zph _)ᴴ]
-    have hz : ∀ e : Early.Word m, (zph e)ᴴ * zph e = 1 := fun _ => pauli_isometry _
+    have hz : ∀ e : Early.Word m, (zph e)ᴴ * zph e = 1 := fun _ =>
+      (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
     rw [hz, Matrix.one_mul]
-    exact pauli_isometry _
+    exact (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   have x := tp_relabel (tp_diagonal (@Early.oldWord m))
     (Equiv.addRight (FrameDem.flip (F2.indicator f.x) i))
   have z := tp_relabel (tp_xMeas (mergePatchHX m))
@@ -97,19 +99,19 @@ theorem tp : Kraus.IsTP f.step.op := by
     simp_rw [rounds_eq]
     exact tp_runPrefix 1 (by simp) f.oneRound f.tp_round
   have b := tp_correct a (A := fun _ => zph (FrameDem.data (F2.indicator f.z) (Fin.last (T + 1))))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have c := tp_correct b (A := fun _ => shift (FrameDem.data (F2.indicator f.x) (Fin.last (T + 1))))
-    (fun _ => pauli_isometry _)
+    (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   let dx := (Frontier.memX m T).decoder
   let dz := (Frontier.memZ m T).decoder
   have x (o : Fin (T + 1) → Early.OldWord m) : Kraus.IsTP (memKraus dx o) :=
     tp_correct (tp_diagonal Early.oldWord)
       (A := fun w => shift (FrameDem.final (dx.decode (FrameDem.detect T (memRecord o w)))))
-      (fun _ => pauli_isometry _)
+      (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have z (o : Fin (T + 1) → SurfaceMergeXCheck m → F2) : Kraus.IsTP (zMemKraus dz o) :=
     tp_correct (tp_xMeas (mergePatchHX m))
       (A := fun w => zph (FrameDem.final (dz.decode (zDetect o w))))
-      (fun _ => pauli_isometry _)
+      (fun _ => (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
   have d := tp_pair c (L := fun r => memKraus dx (fun i => (r i).1)) (fun _ => x _)
   exact tp_pair d (L := fun r => zMemKraus dz (fun i => (r.1 i).2)) (fun _ => z _)
 
@@ -151,8 +153,8 @@ theorem isometry (g : Gate) (i : Fin n) (m : ℕ) : (g.ideal i m)ᴴ * g.ideal i
     cases g
     · simp [matrix]
     · exact hadT_isometry m
-    · exact pauli_isometry _
-    · exact pauli_isometry _
+    · exact (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
+    · exact (Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))
   rw [ideal, onPatch_adjoint, onPatch_mul, h, onPatch_one]
 
 theorem maps (g : Gate) (i : Fin n) {ψ : SurfReg n m → ℂ} (enc : ψ ∈ surfRegCode n m) :

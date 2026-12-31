@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.RepetitionInstance
+import FTQCLean.Binary.F2
 
 /-!
 # The repetition-code round at gate level
@@ -229,7 +230,7 @@ theorem sum_chi (P : Params N) (σ1 : Fin (N + 1) → Fin 3) (s : Fin N → ZMod
       (if s j = 0 then P.c j else P.m j))).symm).trans ?_
   · refine prod_congr rfl fun j _ => ?_
     rw [Fin.sum_univ_two]
-    rcases z01 (s j) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (s j) with h | h <;> simp [h]
 
 theorem ind_eq_prod (z s : Fin N → ZMod 2) :
     (if z + s = 0 then (1 : ℂ) else 0) = ∏ j, if z j = s j then 1 else 0 := by
@@ -240,7 +241,8 @@ theorem ind_eq_prod (z s : Fin N → ZMod 2) :
   · intro h j _
     have := congrFun h j
     simp only [Pi.add_apply, Pi.zero_apply] at this
-    rcases z01 (z j) with h1 | h1 <;> rcases z01 (s j) with h2 | h2 <;> rw [h1, h2] at this ⊢ <;>
+    rcases F2.eq_zero_or_eq_one (z j) with h1 | h1 <;> rcases F2.eq_zero_or_eq_one (s j) with h2 |
+      h2 <;> rw [h1, h2] at this ⊢ <;>
       revert this <;> decide
   · intro h; funext j; rw [Pi.add_apply, h j (mem_univ j)]; exact zz _
 
@@ -260,7 +262,7 @@ theorem sum_anc (P : Params N) (s : Fin N → ZMod 2) :
     ![1 + P.c j, P.m j] t * if (if t = 1 then (1 : ZMod 2) else 0) = s j then (1 : ℂ) else 0)).symm
     ).trans (prod_congr rfl fun j _ => ?_)
   rw [Fin.sum_univ_two]
-  rcases z01 (s j) with h | h <;> simp [h]
+  rcases F2.eq_zero_or_eq_one (s j) with h | h <;> simp [h]
 
 /-- **The gate-level round is the configuration expansion.** -/
 theorem roundCircuit_eq (P : Params N) : roundCircuit (N := N) P = round P := by

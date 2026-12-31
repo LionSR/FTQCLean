@@ -37,6 +37,7 @@ other than `a`, and by `Code442.eq_pauliMat_of_fix_code422` by no other such pro
 -/
 
 open Matrix Module MagicTwirl
+open MagicPolytope (sigma)
 open scoped ComplexOrder
 
 namespace FiveQubit513
@@ -55,7 +56,7 @@ def sliceCode (a : Fin 5) (Q : QCode (Fin 5 → F2)) : QCode (Fin 4 → F2) :=
 qubit `q` other than `a`, and of the identity at `a`. -/
 noncomputable def frameOp (a : Fin 5) (V : Fin 5 → Matrix F2 F2 ℂ) (i : Fin 3) :
     Fin 5 → Matrix F2 F2 ℂ :=
-  fun q => if q = a then 1 else (V q)ᴴ * Code442.pauliMat i * V q
+  fun q => if q = a then 1 else (V q)ᴴ * sigma i * V q
 
 /-- **A frame of the code `Q` at the qubit `a`**: unitaries `V q` such that the three products
 `⨂_{q ≠ a} (V q)ᴴ σ_i (V q)` fix `Q`, and such that every product of one-qubit reflections on
@@ -197,7 +198,7 @@ theorem eq_of_xzMat_sum (G : F2 → F2 → ℂ)
   have h10 := h 1 0 (by decide)
   have h01 := h 0 1 (by decide)
   have h11 := h 1 1 (by decide)
-  simp [xzMat_apply, F2.sum_eq, F2_one_add_one, hv] at h10 h01 h11
+  simp [xzMat_apply, F2.sum_eq, (F2.add_self 1), hv] at h10 h01 h11
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one t with rfl | rfl
   · rw [ite_eq_left rfl]; linear_combination h01 / 2
   · rw [ite_eq_right (by decide)]; linear_combination (h10 - h11) / 2
@@ -387,7 +388,7 @@ theorem exists_isFrameAt (Q : QCode (Fin 5 → F2))
     rw [← piKron_mul, ← piKron_mul, ← mulVec_mulVec, ← mulVec_mulVec, hR _ (hmem χ hχ),
       mulVec_mulVec, hP, one_mulVec]
   have hframe : ∀ i j, frameOp a (Fin.insertNth a 1 W) i (a.succAbove j) =
-      (W j)ᴴ * Code442.pauliMat i * W j := fun i j => by
+      (W j)ᴴ * sigma i * W j := fun i j => by
     simp [frameOp, Fin.succAbove_ne]
   refine ⟨Fin.insertNth a 1 W, ⟨fun q => ?_, fun i ψ hψ => ?_, fun r hra hr hfix => ?_⟩⟩
   · rcases Fin.eq_self_or_eq_succAbove a q with rfl | ⟨j, rfl⟩

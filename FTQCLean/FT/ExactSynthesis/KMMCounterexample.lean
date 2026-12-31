@@ -1722,7 +1722,7 @@ theorem kmm_column_reduce (n : ℕ) : ∀ (k : ℕ) (u v : ZOmega), 2 * k + (par
     -- Now original exponent is `k + 2`, so `2 * (k + 2) ≤ n + 1`, hence `3 ≤ n`
     have hn3 : 3 ≤ n := by omega
     have hpar := omega8_pow_mul_conj
-    rcases zmod_two_cases (parity u) with hpu | hpu
+    rcases F2.eq_zero_or_eq_one (parity u) with hpu | hpu
     · obtain ⟨j, hj, y, y', hy, hy'⟩ := exists_step_even h hdiv hpu
       have hn := normSq_add_normSq_sub (hpar j) u v
       rw [hy, hy', mul_assoc, mul_assoc, normSq_s2_mul, normSq_s2_mul, normSq_s2_mul,
@@ -1966,7 +1966,7 @@ theorem minHCount_eq_of_unitary {U : Matrix (Fin 2) (Fin 2) ℂ}
       have hsq : ∀ x : ZMod 2, x ^ 2 = x := by decide
       push_cast; simp only [hsq]
     have hrel : normSde (U 0 0) ≥ 2 ∧ 2 * (k' + 1) + (parity u).val = normSde (U 0 0) + 1 := by
-      rcases zmod_two_cases (parity u) with hpu | hpu
+      rcases F2.eq_zero_or_eq_one (parity u) with hpu | hpu
       · have hua : (normSq u).a % 2 = 0 := by
           have h2 : (2 : ℤ) ∣ (normSq u).a := by
             have := (ZMod.intCast_zmod_eq_zero_iff_dvd (normSq u).a 2).1 (by rw [hpar_mod, hpu])

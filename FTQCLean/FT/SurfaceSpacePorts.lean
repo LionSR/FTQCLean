@@ -69,9 +69,9 @@ theorem input (x : PatchWire.Port K r n k × Bool) (s : Bool) (q : Q K) :
     (a := (PatchWire.newInput s (side x.2 q), false)) (Row.input K _ _ _)
 
 theorem ancilla (a : PatchWire.Port K r n k) (q : Patches (K + 1)) (p : Bool) :
-    (base mode).source (rowPin a (Row.contact K q (Terminal.prep p))) :=
+    (base mode).source (rowPin a (Row.contact K q (Route.basis p))) :=
   Part.source _ (separate mode) (i := .inl a)
-    (a := Row.contact K q (Terminal.prep p)) (Row.supply K _ _ _)
+    (a := Row.contact K q (Route.basis p)) (Row.supply K _ _ _)
 
 theorem strip (s : Seeds r k) (x : Seed.Output K) (p : Bool) :
     (base mode).source (seedPin n s (Growing.contact x p)) :=

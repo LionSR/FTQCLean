@@ -51,13 +51,13 @@ namespace HarrowNielsen
 
 section Helpers
 
-private theorem sum_kronecker_eq {ι A B : Type*} (s : Finset ι)
+theorem sum_kronecker_eq {ι A B : Type*} (s : Finset ι)
     (f : ι → Matrix A A ℂ) (M : Matrix B B ℂ) :
     (∑ i ∈ s, f i) ⊗ₖ M = ∑ i ∈ s, (f i ⊗ₖ M) := by
   ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
   simp [Finset.sum_mul]
 
-private theorem kronecker_sum_eq {ι A B : Type*} (s : Finset ι)
+theorem kronecker_sum_eq {ι A B : Type*} (s : Finset ι)
     (M : Matrix A A ℂ) (f : ι → Matrix B B ℂ) :
     M ⊗ₖ (∑ i ∈ s, f i) = ∑ i ∈ s, (M ⊗ₖ f i) := by
   ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
@@ -72,10 +72,10 @@ private theorem isSepCP_of_fintype {A B ι : Type*} [Fintype A] [Fintype B] [Fin
   rw [hE X]
   exact (Fintype.sum_equiv e _ _ (fun _ => rfl)).symm
 
-private def swapMat {A B : Type*} (X : Matrix (A × B) (A × B) ℂ) : Matrix (B × A) (B × A) ℂ :=
+def swapMat {A B : Type*} (X : Matrix (A × B) (A × B) ℂ) : Matrix (B × A) (B × A) ℂ :=
   Matrix.of fun p q => X (p.2, p.1) (q.2, q.1)
 
-private theorem swapMat_kronecker_conj {A B : Type*} [Fintype A] [Fintype B]
+theorem swapMat_kronecker_conj {A B : Type*} [Fintype A] [Fintype B]
     (MA : Matrix A A ℂ) (MB : Matrix B B ℂ) (X : Matrix (A × B) (A × B) ℂ) :
     (MA ⊗ₖ MB) * X * (MA ⊗ₖ MB)ᴴ = swapMat ((MB ⊗ₖ MA) * swapMat X * (MB ⊗ₖ MA)ᴴ) := by
   ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
@@ -88,7 +88,7 @@ private theorem swapMat_kronecker_conj {A B : Type*} [Fintype A] [Fintype B]
   simp only [Equiv.prodComm_apply, Prod.swap, star_mul']
   rw [hinner]; ring
 
-private theorem swapMat_conj {A B : Type*} [Fintype A] [Fintype B]
+theorem swapMat_conj {A B : Type*} [Fintype A] [Fintype B]
     (U : Matrix (A × B) (A × B) ℂ) (X : Matrix (A × B) (A × B) ℂ) :
     U * X * Uᴴ = swapMat (swapMat U * swapMat X * (swapMat U)ᴴ) := by
   ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
@@ -97,7 +97,7 @@ private theorem swapMat_conj {A B : Type*} [Fintype A] [Fintype B]
   congr 1
   exact Fintype.sum_equiv (Equiv.prodComm A B) _ _ fun _ => rfl
 
-private theorem trace_swapMat {A B : Type*} [Fintype A] [Fintype B]
+theorem trace_swapMat {A B : Type*} [Fintype A] [Fintype B]
     (X : Matrix (A × B) (A × B) ℂ) : (swapMat X).trace = X.trace := by
   simp only [Matrix.trace, Matrix.diag, swapMat, Matrix.of_apply]
   exact Fintype.sum_equiv (Equiv.prodComm B A) _ _ (fun _ => rfl)

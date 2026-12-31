@@ -551,39 +551,6 @@ theorem dual_supported_eq (s : Set ι) :
   · intro w hw v hv
     exact Symp.form_eq_zero_of_disjoint disjoint_compl_right hv hw
 
-omit [Fintype ι] in
-/-- Linear isomorphism between vectors supported on a finite subset `S` and `Symp S F2`. -/
-def supportedEquiv [DecidableEq ι] (S : Finset ι) :
-    (Symp.supported (S : Set ι) : Submodule F2 (Symp ι F2)) ≃ₗ[F2] Symp {i // i ∈ S} F2 where
-  toFun v := Symp.comap Subtype.val v.val
-  invFun w :=
-    ⟨Symp.mk (fun i => if h : i ∈ S then Symp.x w ⟨i, h⟩ else 0)
-      (fun i => if h : i ∈ S then Symp.z w ⟨i, h⟩ else 0),
-      fun i hi => by
-        have hi' : i ∉ S := hi
-        simp [hi']⟩
-  map_add' _ _ := map_add _ _ _
-  map_smul' _ _ := map_smul _ _ _
-  left_inv v := by
-    apply Subtype.ext
-    funext j
-    rcases j with i | i <;> by_cases hi : i ∈ S
-    · simp [hi]
-    · simp [hi, (v.property i hi).1]
-    · simp [hi]
-    · simp [hi, (v.property i hi).2]
-  right_inv w := by
-    funext j
-    rcases j with ⟨i, hi⟩ | ⟨i, hi⟩ <;> simp [hi]
-
-omit [Fintype ι] in
-/-- The subspace of symplectic vectors supported on `S` has dimension `2 * S.card`. -/
-theorem finrank_supported (S : Finset ι) :
-    finrank F2 (Symp.supported (S : Set ι) : Submodule F2 (Symp ι F2)) = 2 * S.card := by
-  classical
-  rw [(supportedEquiv S).finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_sum,
-    Fintype.card_coe, two_mul]
-
 /-- Pure-symplectic erasure cleaning / Singleton lemma: if `H ≤ Symp ι F2` is an isotropic
 subspace and `A, B : Finset ι` are disjoint subsets such that every vector in `H^⊥` supported on
 `A` or on `B` lies in `H`, then `dim H^⊥ - dim H ≤ 2 * |(A ∪ B)ᶜ|`. -/

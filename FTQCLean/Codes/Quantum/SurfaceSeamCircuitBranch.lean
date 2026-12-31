@@ -15,7 +15,6 @@ physical frame selected by the reported word. No extra ideal syndrome is read.
 -/
 
 open Matrix Finset
-open Toric.Extraction (bitSign)
 open LatticeSurgery.Seam.Noise
 
 namespace LatticeSurgery.Seam.CircuitNoise
@@ -78,7 +77,7 @@ structure SplitFaults (m : ℕ) where
   terminal : List (Patches m × Pauli Unit)
 
 def sites {V : Type} [Fintype V] [DecidableEq V] (xs : List (V × Pauli Unit)) : Pauli V :=
-  (xs.map (fun z => Bulk.site z.1 z.2)).reverse.prod
+  (xs.map (fun z => Pauli.atSite z.1 z.2)).reverse.prod
 
 def SplitFaults.braWord (h : SplitFaults m) (t : Fin m → F2) :=
   t + (h.flipped.map (fun i => Pi.single i (1 : F2))).sum
@@ -93,7 +92,7 @@ def SplitFaults.output (h : SplitFaults m) (t : Fin m → F2) (F : Frame m) :=
     patchPauli (h.data F) * Split.frame (h.idealWord t F)
 
 noncomputable def SplitFaults.coeff (h : SplitFaults m) (s : Rows m) (t : Fin m → F2)
-    (F : Frame m) := F.factor * bitSign (h.braWord t ⬝ᵥ ((h.data F).x ∘ Sum.inr)) *
+    (F : Frame m) := F.factor * F2.sign ℂ (h.braWord t ⬝ᵥ ((h.data F).x ∘ Sum.inr)) *
       Split.scalar s (h.idealWord t F)
 
 noncomputable def splitOperator (h : SplitFaults m) (t : Fin m → F2) :=
@@ -102,7 +101,7 @@ noncomputable def splitOperator (h : SplitFaults m) (t : Fin m → F2) :=
 
 theorem split_matrix (h : SplitFaults m) (s : Rows m) (t : Fin m → F2) (F : Frame m) :
     splitOperator h t * (Pauli.toMatrix F.data * ideal s) =
-      (bitSign (h.braWord t ⬝ᵥ ((h.data F).x ∘ Sum.inr)) * Split.scalar s (h.idealWord t F)) •
+      (F2.sign ℂ (h.braWord t ⬝ᵥ ((h.data F).x ∘ Sum.inr)) * Split.scalar s (h.idealWord t F)) •
         (Pauli.toMatrix (h.output t F) * Split.parityProj m (Time.bit s)) := by
   have clean (r : Fin m → F2) : bridgeRead r * ideal s = Split.scalar s r •
       (Pauli.toMatrix (Split.frame r) * Split.parityProj m (Time.bit s)) := by
@@ -151,6 +150,6 @@ theorem finished_nonzero (first : Slice m) (rest : List (Slice m)) (h : SplitFau
     · rintro rfl
       exact Matrix.mulVec_zero _
   rw [finished_eq _ _ _ _ enc]
-  simp [SplitFaults.coeff,Split.scalar,Split.globalSign,bitSign,-Matrix.mulVec_mulVec,faithful]
+  simp [SplitFaults.coeff,Split.scalar,Split.globalSign,F2.sign,-Matrix.mulVec_mulVec,faithful]
 
 end LatticeSurgery.Seam.CircuitNoise

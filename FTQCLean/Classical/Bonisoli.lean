@@ -41,7 +41,7 @@ variable {κ ι : Type*} [Fintype κ] [Fintype ι]
 
 /-- The weight of a binary word as a sum of signs. -/
 theorem hammingNorm_eq_sum_sgn (v : ι → ZMod 2) :
-    (hammingNorm v : ℂ) = ∑ i, (1 - sgn (v i)) / 2 := by
+    (hammingNorm v : ℂ) = ∑ i, (1 - F2.sign ℂ (v i)) / 2 := by
   classical
   simp only [hammingNorm, card_filter, Nat.cast_sum]
   refine sum_congr rfl fun i _ => ?_
@@ -64,17 +64,17 @@ theorem two_pow_mul_card_col_eq (G : Matrix κ ι (ZMod 2)) {w : ℕ}
     rw [not_nonempty_iff] at h
     exact hy (Subsingleton.elim _ _)
   -- the weighted sum of the weights, computed from the columns
-  have hcols : ∑ u : κ → ZMod 2, sgn (u ⬝ᵥ y) * (hammingNorm (u ᵥ* G) : ℂ) =
+  have hcols : ∑ u : κ → ZMod 2, F2.sign ℂ (u ⬝ᵥ y) * (hammingNorm (u ᵥ* G) : ℂ) =
       -(2 ^ (Fintype.card κ - 1) * #(univ.filter fun i => G.col i = y) : ℂ) := by
     simp_rw [hammingNorm_eq_sum_sgn, vecMul_apply_eq, mul_sum]
     rw [sum_comm]
-    have hterm : ∀ i, ∑ u : κ → ZMod 2, sgn (u ⬝ᵥ y) * ((1 - sgn (u ⬝ᵥ G.col i)) / 2) =
+    have hterm : ∀ i, ∑ u : κ → ZMod 2, F2.sign ℂ (u ⬝ᵥ y) * ((1 - F2.sign ℂ (u ⬝ᵥ G.col i)) / 2) =
         -(2 ^ (Fintype.card κ - 1) : ℂ) * if G.col i = y then 1 else 0 := by
       intro i
-      have h1 : ∀ u : κ → ZMod 2, sgn (u ⬝ᵥ y) * ((1 - sgn (u ⬝ᵥ G.col i)) / 2) =
-          (sgn (u ⬝ᵥ y) - sgn (u ⬝ᵥ (y + G.col i))) / 2 := by
+      have h1 : ∀ u : κ → ZMod 2, F2.sign ℂ (u ⬝ᵥ y) * ((1 - F2.sign ℂ (u ⬝ᵥ G.col i)) / 2) =
+          (F2.sign ℂ (u ⬝ᵥ y) - F2.sign ℂ (u ⬝ᵥ (y + G.col i))) / 2 := by
         intro u
-        rw [dotProduct_add, sgn_add]
+        rw [dotProduct_add, F2.sign_add]
         ring
       rw [sum_congr rfl fun u _ => h1 u, ← sum_div, sum_sub_distrib, sum_sgn_univ, sum_sgn_univ]
       simp only [hy, ↓reduceIte]
@@ -88,9 +88,9 @@ theorem two_pow_mul_card_col_eq (G : Matrix κ ι (ZMod 2)) {w : ℕ}
     rw [sum_congr rfl fun i _ => hterm i, ← mul_sum, sum_boole]
     ring
   -- the same sum from the hypothesis
-  have hhyp : ∑ u : κ → ZMod 2, sgn (u ⬝ᵥ y) * (hammingNorm (u ᵥ* G) : ℂ) = -(w : ℂ) := by
-    have : ∀ u : κ → ZMod 2, sgn (u ⬝ᵥ y) * (hammingNorm (u ᵥ* G) : ℂ) =
-        sgn (u ⬝ᵥ y) * w - if u = 0 then (w : ℂ) else 0 := by
+  have hhyp : ∑ u : κ → ZMod 2, F2.sign ℂ (u ⬝ᵥ y) * (hammingNorm (u ᵥ* G) : ℂ) = -(w : ℂ) := by
+    have : ∀ u : κ → ZMod 2, F2.sign ℂ (u ⬝ᵥ y) * (hammingNorm (u ᵥ* G) : ℂ) =
+        F2.sign ℂ (u ⬝ᵥ y) * w - if u = 0 then (w : ℂ) else 0 := by
       intro u
       by_cases hu : u = 0 <;> simp [hu, hw]
     rw [sum_congr rfl fun u _ => this u, sum_sub_distrib, ← sum_mul,

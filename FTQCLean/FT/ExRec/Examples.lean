@@ -371,7 +371,7 @@ theorem fig_14_6 :
     ⟨iso, span_range_subtype_val V, dist, isSympDecoder_minWeightSympDecoder _ 1⟩
   have hdec : ∀ e : Symp (Fin 7) F2, Symp.weight e ≤ 1 → vDec V e ∈ V := fun e he => by
     have := hD.idealDec_add_mem le_rfl (Symp.dual V).zero_mem
-      (⟨e, he, by rw [f2_add_self, add_zero]; exact V.zero_mem⟩ : Decodes V 1 e 0)
+      (⟨e, he, by rw [ZModModule.add_self, add_zero]; exact V.zero_mem⟩ : Decodes V 1 e 0)
     rwa [add_zero] at this
   have hwx : Symp.weight (xAt 1) ≤ 1 := by decide
   have hwz : Symp.weight (zAt 4) ≤ 1 := by decide

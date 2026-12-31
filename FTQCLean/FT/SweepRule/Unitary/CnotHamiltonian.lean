@@ -23,7 +23,6 @@ interact with one environment that is never renewed.
 -/
 
 open Finset Matrix PersistentEnv
-open LinearCode (sgn sgn_add)
 open scoped Kronecker
 
 namespace SweepRule.Unitary
@@ -37,7 +36,7 @@ section Two
 variable {S D K A : Type*} [Fintype S] [Fintype D] [Fintype K] [Fintype A] (e : K ≃ S × S)
 
 omit [Fintype S] [Fintype D] [Fintype K] [Fintype A] in
-theorem mul_isometry {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n] [DecidableEq D]
+theorem Matrix.isometry_mul {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n] [DecidableEq D]
     {A : Matrix m n ℂ} {B : Matrix n D ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1) :
     (A * B)ᴴ * (A * B) = 1 := by
   rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, hA, Matrix.one_mul, hB]
@@ -138,8 +137,9 @@ theorem toMatrix_eq_kronecker (P : Pauli (Qub L ⊕ Qub L)) : Pauli.toMatrix P =
   change _ = Pauli.toMatrix (blockPauli P false) (t ∘ Sum.inl) (s ∘ Sum.inl) *
     Pauli.toMatrix (blockPauli P true) (t ∘ Sum.inr) (s ∘ Sum.inr)
   simp only [Pauli.toMatrix_apply, blockPauli, h1, sum_dotProduct_sum]
-  have h2 := sgn_add ((P.z ∘ Sum.inl) ⬝ᵥ (s ∘ Sum.inl)) ((P.z ∘ Sum.inr) ⬝ᵥ (s ∘ Sum.inr))
-  simp only [sgn] at h2
+  have h2 := F2.sign_add (R := ℂ) ((P.z ∘ Sum.inl) ⬝ᵥ (s ∘ Sum.inl)) ((P.z ∘ Sum.inr) ⬝ᵥ (s
+    ∘ Sum.inr))
+  simp only [F2.sign] at h2
   rw [h2, ite_and, ZMod.val_zero, pow_zero, one_mul]
   split_ifs <;> ring
 
@@ -156,11 +156,11 @@ noncomputable def out2Mat (k : (Anc L → F2) × (Anc L → F2)) :
 def cnotPerm : Option Bool → Equiv.Perm (Dat2 L)
   | none => Equiv.refl _
   | some false => ⟨fun y => (y.1, y.2 + y.1), fun y => (y.1, y.2 + y.1),
-      fun _ => Prod.ext rfl (vec_add_add_cancel _ _),
-      fun _ => Prod.ext rfl (vec_add_add_cancel _ _)⟩
+      fun _ => Prod.ext rfl (F2.vec_add_add_cancel _ _),
+      fun _ => Prod.ext rfl (F2.vec_add_add_cancel _ _)⟩
   | some true => ⟨fun y => (y.1 + y.2, y.2), fun y => (y.1 + y.2, y.2),
-      fun _ => Prod.ext (vec_add_add_cancel _ _) rfl,
-      fun _ => Prod.ext (vec_add_add_cancel _ _) rfl⟩
+      fun _ => Prod.ext (F2.vec_add_add_cancel _ _) rfl,
+      fun _ => Prod.ext (F2.vec_add_add_cancel _ _) rfl⟩
 
 /-- The matrix of the CNOT gate. -/
 noncomputable def cnotMatrix (g : Option Bool) : Matrix (Dat2 L) (Dat2 L) ℂ :=
@@ -196,11 +196,11 @@ theorem gateBefore_isometry (g : ℕ → Option Bool) (h : ℕ) :
 theorem idealMatrix_isometry (g : ℕ → Option Bool) :
     ∀ n, (idealMatrix (L := L) g n)ᴴ * idealMatrix g n = 1
   | 0 => by simp [idealMatrix]
-  | n + 1 => mul_isometry (cnotMatrix_isometry _) (idealMatrix_isometry g n)
+  | n + 1 => Matrix.isometry_mul (cnotMatrix_isometry _) (idealMatrix_isometry g n)
 
 theorem in2Mat_isometry (g : ℕ → Option Bool) (h : ℕ) :
     (in2Mat (L := L) g h)ᴴ * in2Mat (L := L) g h = 1 :=
-  mul_isometry (isometry_two (pairEquiv L) inj_isometry) (gateBefore_isometry g h)
+  Matrix.isometry_mul (isometry_two (pairEquiv L) inj_isometry) (gateBefore_isometry g h)
 
 theorem gate2Mat_isometry (m : ℕ) (hm : m < 11) :
     (gate2Mat (L := L) m)ᴴ * gate2Mat (L := L) m = 1 :=

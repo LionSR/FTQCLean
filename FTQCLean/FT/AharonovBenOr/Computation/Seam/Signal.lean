@@ -448,8 +448,6 @@ theorem dispose [Nonempty Q] (hk : ℓ ≤ q) (M : Act (words S Q) start A) :
   choose T' _ he' using fun i => ht i rfl
   exact ⟨L', T', D, hr, fun i => Empty.elim i, hd, by rw [funext he, funext he']⟩
 
-local instance solo : Nonempty one.Carrier := ⟨()⟩
-
 def disposal (hk : ℓ ≤ q) :
     Station (alphabet W).clocked h.code ℓ
       (Submodule.span ℂ (Set.range (traceWord Q one).op)) := by

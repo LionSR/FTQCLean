@@ -106,7 +106,7 @@ theorem pauliChannel_transpose_of_eigenvalue (p : Symp ι F2 → ℝ)
 theorem neg_one_pow_val_sub (a b : F2) :
     ((-1 : ℂ) ^ (a - b).val) = (-1) ^ a.val * (-1) ^ b.val := by
   have : a - b = a + b := by revert a b; decide
-  rw [this, neg_one_pow_val_add]
+  rw [this, F2.neg_one_pow_val_add]
 
 omit [DecidableEq ι] in
 theorem chi_mk (x z : ι → F2) (a : Symp ι F2) :
@@ -127,7 +127,7 @@ theorem sum_chi (a : Symp ι F2) :
   have := sum_chi_mul (g := fun _ => 1) a
   simp only [mul_one] at this
   rw [this]
-  simp only [← Finset.mul_sum, sum_neg_one_pow_dotProduct, ← Finset.sum_mul]
+  simp only [← Finset.mul_sum, F2.sum_neg_one_pow_dotProduct, ← Finset.sum_mul]
   by_cases hx : Symp.x a = 0 <;> by_cases hz : Symp.z a = 0
   · simp [Symp.eq_zero_iff.2 ⟨hx, hz⟩]
   · have : a ≠ 0 := fun h => hz (by rw [h]; rfl)
@@ -145,9 +145,9 @@ theorem sum_theta_chi (a : Symp ι F2) :
       (-1 : ℂ) ^ (z ⬝ᵥ Symp.x a).val * theta (Symp.mk x z : Symp ι F2) =
       if x + Symp.x a = 0 then (2 : ℂ) ^ Fintype.card ι else 0 := by
     intro x
-    rw [← sum_neg_one_pow_dotProduct (κ := ι) (x + Symp.x a)]
+    rw [← F2.sum_neg_one_pow_dotProduct (ι := ι) (x + Symp.x a)]
     refine Finset.sum_congr rfl fun z _ => ?_
-    rw [theta, Symp.x_mk, Symp.z_mk, ← neg_one_pow_val_add, dotProduct_add, add_comm]
+    rw [theta, Symp.x_mk, Symp.z_mk, ← F2.neg_one_pow_val_add, dotProduct_add, add_comm]
   simp only [← Finset.mul_sum, h, mul_ite, mul_zero]
   have hx : ∀ x : ι → F2, x + Symp.x a = 0 ↔ x = Symp.x a := by
     intro x; constructor
@@ -163,14 +163,14 @@ theorem sum_xType_chi (a : Symp ι F2) :
     ∑ x : ι → F2, chi (Symp.mk x 0) a =
       if Symp.z a = 0 then (2 : ℂ) ^ Fintype.card ι else 0 := by
   simp only [chi_mk, zero_dotProduct]
-  simp [sum_neg_one_pow_dotProduct]
+  simp [F2.sum_neg_one_pow_dotProduct]
 
 /-- `∑_{v of Z type} χ_a(v) = 2^n [x_a = 0]`. -/
 theorem sum_zType_chi (a : Symp ι F2) :
     ∑ z : ι → F2, chi (Symp.mk 0 z) a =
       if Symp.x a = 0 then (2 : ℂ) ^ Fintype.card ι else 0 := by
   simp only [chi_mk, zero_dotProduct]
-  simp [sum_neg_one_pow_dotProduct]
+  simp [F2.sum_neg_one_pow_dotProduct]
 
 /-! ### The flag channel -/
 

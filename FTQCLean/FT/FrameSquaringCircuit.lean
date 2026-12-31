@@ -164,13 +164,13 @@ theorem sysPauli_eq_pmat (x z : Q → F2) : sysPauli x z = pmat x z := by
   ext s t
   rw [sysPauli, pmat_apply]
   congr 1
-  unfold ph PairPhases.sg
+  simp only [ph, F2.sign_eq_ite]
   rcases F2.eq_zero_or_eq_one (z ⬝ᵥ t) with h | h <;> simp [h]
 
 /-- The bit of an element of `F2`. -/
 def bit (c : F2) : Bool := decide (c = 1)
 
-theorem bf_bit (c : F2) : bf (bit c) = c := by
+theorem bf_bit (c : F2) : F2.ofBool (bit c) = c := by
   rcases F2.eq_zero_or_eq_one c with h | h <;> simp [h, bit]
 
 /-- A Pauli label `e = (x, z)` is supported on the qubits of the location `op`. -/
@@ -377,9 +377,6 @@ theorem foldl_mul_eq_zero {L' n : Type*} [Fintype n] (c : L' → Matrix n n ℂ)
     · subst h; rw [h0, Matrix.zero_mul, foldl_mul_zero]
     · exact ih h _
 
-theorem norm_sg (a : F2) : ‖sg a‖ = 1 := by
-  rcases F2.eq_zero_or_eq_one a with h | h <;> simp [h]
-
 /-- On a history supported on the locations, the system operator is the Kraus operator of the
 branch with the faults of the history, up to a phase. -/
 theorem sysK_eq_smul {E : D.L → (D.Q → F2) × (D.Q → F2)} (hE : ∀ x ∈ D.prog, Supp x.2 (E x.1))
@@ -397,14 +394,14 @@ theorem sysK_eq_smul {E : D.L → (D.Q → F2) × (D.Q → F2)} (hE : ∀ x ∈ 
       have hx := hP x List.mem_cons_self
       simp only [List.foldl_cons]
       have h1 : (sysPauli (E x.1).1 (E x.1).2 * locK D x m) * (c • K) =
-          (c * sg (toF (faultZ x.2 (enc x.2 (E x.1))) ⬝ᵥ toF (faultX x.2 0))) •
+          (c * F2.sign ℂ (toF (faultZ x.2 (enc x.2 (E x.1))) ⬝ᵥ toF (faultX x.2 0))) •
             (skraus (D.basis x.1) (D.had x.1) (D.ph x.1) (D.dg x.1) x.2 (faults D E x.1)
               (m x.1) * K) := by
         rw [← pf_enc (hE x hx), locK, pf_mul_skraus, zero_add, faults, opOf_eq D hx,
           Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_comm]
       rw [h1]
       exact ih (fun y hy => hP y (List.mem_cons_of_mem _ hy)) _ _ (by
-        rw [norm_mul, hc, norm_sg, one_mul])
+        rw [norm_mul, hc, CSSTower.norm_sg, one_mul])
   obtain ⟨c, hc, h⟩ := key D.prog (fun x hx => hx) 1 1 norm_one
   rw [one_smul] at h
   exact ⟨c, hc, h⟩

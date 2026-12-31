@@ -64,14 +64,11 @@ theorem had_sum : ∀ w ∈ simplexWords, ∀ w' ∈ simplexWords,
     ((List.finRange 7).map fun j => if w j && w' j then (2 : ZMod 4) else 0).sum = 0 := by
   decide
 
-/-- The phase `i` to the power of a bit. -/
-def ph1 (b : Bool) : ZMod 4 := if b then 1 else 0
-
 -- The decision runs through the words of seven bits.
 set_option maxRecDepth 10000 in
 /-- The weight of a codeword of the logical value `0` is `0` modulo `4`. -/
 theorem ph_sum : ∀ (s : Bool) (w : W7), Exact w false →
-    ((List.finRange 7).map fun j => if s then -ph1 (w j) else ph1 (w j)).sum = 0 := by
+    ((List.finRange 7).map fun j => if s then -STower.bph (w j) else STower.bph (w j)).sum = 0 := by
   decide
 
 section Pas
@@ -130,27 +127,18 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- The operator `i^φ X^x Z^z` of the bit vectors `x` and `z`. -/
 def bp (x z : Q → Bool) (φ : ZMod 4) : Pauli Q :=
-  ⟨fun r => bf (x r), fun r => bf (z r), φ⟩
+  ⟨fun r => F2.ofBool (x r), fun r => F2.ofBool (z r), φ⟩
 
 omit [Fintype Q] in
 /-- The bits of an updated bit vector, in `F2`. -/
 theorem bf_update (x : Q → Bool) (r : Q) (c : Bool) :
-    (fun r' => bf (Function.update x r c r')) = Function.update (fun r' => bf (x r')) r (bf c) := by
+    (fun r' => F2.ofBool (Function.update x r c r')) = Function.update (fun r' => F2.ofBool (x r'))
+      r (F2.ofBool c) := by
   funext r'
   by_cases h : r' = r
   · subst h
     simp
   · simp [h]
-
-omit [Fintype Q] in
-/-- Adding a single entry to a vector updates it at that entry. -/
-theorem add_single_eq_update (f : Q → F2) (a : Q) (c : F2) :
-    f + Pi.single a c = Function.update f a (f a + c) := by
-  funext r
-  by_cases hr : r = a
-  · subst hr
-    simp
-  · simp [hr]
 
 /-- Removing the operator at a qubit where it acts trivially changes nothing. -/
 theorem offQ_bp (x z : Q → Bool) (φ : ZMod 4) (r : Q) (hx : x r = false) (hz : z r = false) :
@@ -178,14 +166,14 @@ theorem xStep_prep_bp (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : 
   · refine Prod.ext (GenPauli.ext ?_ ?_ ?_) rfl
     · simp [bp, sq_x, ex]
     · simp only [GenPauli.mul_z, sq_z, Bool.not_false, ↓reduceIte, bp, Bool.and_self]
-      rw [add_single_eq_update, bf_update, hz]
+      rw [F2.add_single_eq_update, bf_update, hz]
       rfl
     · simp [bp, QCoh.sq]
   · simp [ex, ez]
   · refine Prod.ext (GenPauli.ext ?_ ?_ ?_) rfl
     · simp only [GenPauli.mul_x, sq_x, Bool.not_true, Bool.false_eq_true, ↓reduceIte, bp,
         Bool.and_self]
-      rw [add_single_eq_update, bf_update, hx]
+      rw [F2.add_single_eq_update, bf_update, hx]
       rfl
     · simp [bp, sq_z, ez]
     · simp [bp, QCoh.sq, dotProduct_single, hz]
@@ -213,12 +201,13 @@ theorem xStep_meas_bp (β h p d : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : Q)
 inverse), the Hadamard gate exchanges the two bits with the sign of `Y`. -/
 theorem xStep_wait_bp (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : Q) :
     xStep β h p d g (.wait r) (bp x z φ) =
-      (if p then bp x (Function.update z r (z r + x r)) (if d then φ - ph1 (x r) else φ + ph1 (x r))
+      (if p then bp x (Function.update z r (z r + x r)) (if d then φ - STower.bph
+        (x r) else φ + STower.bph (x r))
         else if h then bp (Function.update x r (z r)) (Function.update z r (x r))
           (φ + if x r && z r then 2 else 0)
         else bp x z φ, false, false, false) := by
-  have e1 : ((bf (x r)).val : ZMod 4) = ph1 (x r) := by cases x r <;> rfl
-  have e2 : F2.toPhase (bf (x r) * bf (z r)) = if x r && z r then 2 else 0 := by
+  have e1 : ((F2.ofBool (x r)).val : ZMod 4) = STower.bph (x r) := by cases x r <;> rfl
+  have e2 : F2.toPhase (F2.ofBool (x r) * F2.ofBool (z r)) = if x r && z r then 2 else 0 := by
     cases x r <;> cases z r <;> rfl
   cases p <;> cases h <;> cases d <;>
     simp only [xStep, Bool.false_eq_true, ↓reduceIte] <;>
@@ -371,7 +360,7 @@ theorem xStep_wait_bw_triv (β h p d g : Bool) (x z : B → W7) (φ : ZMod 4) (b
     · simp only [Bool.false_eq_true, ↓reduceIte, hx, hz, Bool.and_false, add_zero]
       rw [ex, ez]
   · have e : (false + false : Bool) = false := rfl
-    cases d <;> simp only [Bool.false_eq_true, ↓reduceIte, hx, hz, e, ph1, sub_zero,
+    cases d <;> simp only [Bool.false_eq_true, ↓reduceIte, hx, hz, e, STower.bph, sub_zero,
       add_zero] <;> rw [ez]
 
 /-- **Waits on a qubit where the operator acts trivially** leave it unchanged. -/
@@ -388,7 +377,7 @@ theorem pas_twait_ph (lab : Fin 7 → L) (b : B) (dd : Bool) (hp : ∀ i, p (lab
     ∀ (is : List (Fin 7)), is.Nodup → ∀ (x z : B → W7) (φ : ZMod 4),
       Pas β h p d (is.map fun i => (lab i, .wait (b, i))) (bw x z φ)
         (bw x (Function.update z b fun j => if j ∈ is then z b j + x b j else z b j)
-          (φ + (is.map fun j => if dd then -ph1 (x b j) else ph1 (x b j)).sum))
+          (φ + (is.map fun j => if dd then -STower.bph (x b j) else STower.bph (x b j)).sum))
   | [], _, x, z, φ => by
     simp only [update_ite_nil, List.map_nil, List.sum_nil, add_zero]
     exact Pas.nil _
@@ -396,7 +385,7 @@ theorem pas_twait_ph (lab : Fin 7 → L) (b : B) (dd : Bool) (hp : ∀ i, p (lab
     rw [List.nodup_cons] at hnd
     have hs : xStep (β (lab i)) (h (lab i)) (p (lab i)) (d (lab i)) false (.wait (b, i))
         (bw x z φ) = (bw x (Function.update z b (Function.update (z b) i (z b i + x b i)))
-          (φ + if dd then -ph1 (x b i) else ph1 (x b i)), false, false, false) := by
+          (φ + if dd then -STower.bph (x b i) else STower.bph (x b i)), false, false, false) := by
       rw [bw, xStep_wait_bp, hp, hd]
       cases dd <;> simp only [↓reduceIte, uncurry_update, Bool.false_eq_true, sub_eq_add_neg] <;>
         rfl
@@ -404,11 +393,11 @@ theorem pas_twait_ph (lab : Fin 7 → L) (b : B) (dd : Bool) (hp : ∀ i, p (lab
     have hji : ∀ j ∈ is, j ≠ i := fun j hj e => hnd.1 (e ▸ hj)
     have key := pas_twait_ph lab b dd hp hd is hnd.2 x
       (Function.update z b (Function.update (z b) i (z b i + x b i)))
-      (φ + if dd then -ph1 (x b i) else ph1 (x b i))
+      (φ + if dd then -STower.bph (x b i) else STower.bph (x b i))
     simp only [Function.update_self] at key
     rwa [update_ite_cons z b (fun j => z b j + x b j) _ i is hnd.1
         (fun j hj => by rw [Function.update_of_ne (hji j hj)]), add_assoc, ← List.sum_cons,
-      ← List.map_cons (f := fun j => if dd then -ph1 (x b j) else ph1 (x b j))] at key
+      ← List.map_cons (f := fun j => if dd then -STower.bph (x b j) else STower.bph (x b j))] at key
 
 /-- **A transversal Hadamard gate** on the positions `is` of the block `b`. -/
 theorem pas_twait_had (lab : Fin 7 → L) (b : B) (hp : ∀ i, p (lab i) = false)
@@ -527,13 +516,7 @@ theorem pas_enc (le : EncLoc → L) (b : B) (pol : Bool) (hβ : ∀ e, β (le e)
   · simp only [Function.update_idem, Function.update_self, List.mem_finRange, ↓reduceIte, hβ]
     rw [encZ_mask pol az haz]
 
-/-- A bit added to itself vanishes. -/
-theorem add_self_bool (a : Bool) : a + a = false := by
-  cases a <;> rfl
 
-/-- Adding the bit `false` changes nothing. -/
-theorem add_false_bool (a : Bool) : a + false = a := by
-  cases a <;> rfl
 
 /-- **A comparison of `P0`**: the transversal `CNOT` from the block `u` to the block `v` with the
 basis `pol` and the measurement of `v` clear the block `v` when it carries the copy of the words
@@ -553,14 +536,14 @@ theorem pas_cmp (lc lm : Fin 7 → L) (u v : B) (hne : ∀ i, (u, i) ≠ (v, i))
         else x v j) = Function.update x v 0 := by
       congr 1
       funext j
-      simp only [List.mem_finRange, ↓reduceIte, hxv, add_self_bool]
+      simp only [List.mem_finRange, ↓reduceIte, hxv, CharTwo.add_self_eq_zero]
       rfl
     have e2 : (Function.update z u fun j => if j ∈ List.finRange 7 then z u j + z v j
         else z u j) = Function.update z v 0 := by
       have e : (fun j => if j ∈ List.finRange 7 then z u j + z v j else z u j) = z u := by
         funext j
         simp only [List.mem_finRange, ↓reduceIte, hzv]
-        exact add_false_bool _
+        exact Bool.add_false _
       rw [e, Function.update_eq_self, ← hzv, Function.update_eq_self]
     rw [e1, e2] at h1
     exact h1.append (pas_tmeas lm v false hm _ _ φ (by simp) _)
@@ -572,13 +555,13 @@ theorem pas_cmp (lc lm : Fin 7 → L) (u v : B) (hne : ∀ i, (u, i) ≠ (v, i))
       have e : (fun j => if j ∈ List.finRange 7 then x u j + x v j else x u j) = x u := by
         funext j
         simp only [List.mem_finRange, ↓reduceIte, hxv]
-        exact add_false_bool _
+        exact Bool.add_false _
       rw [e, Function.update_eq_self, ← hxv, Function.update_eq_self]
     have e2 : (Function.update z v fun j => if j ∈ List.finRange 7 then z v j + z u j
         else z v j) = Function.update z v 0 := by
       congr 1
       funext j
-      simp only [List.mem_finRange, ↓reduceIte, hzv, add_self_bool]
+      simp only [List.mem_finRange, ↓reduceIte, hzv, CharTwo.add_self_eq_zero]
       rfl
     rw [e1, e2] at h1
     exact h1.append (pas_tmeas lm v true hm _ _ φ (by simp) _)
@@ -1103,7 +1086,7 @@ theorem act_of_pas (D : STower.Circuit Out) (P₁ P₂ : List (D.L × Op D.Q))
 /-- The word `d` on the seven qubits of the block `Sum.inl q`, as words of the blocks. -/
 theorem qubWord_inl {Q' Lb : Type} [DecidableEq Q'] [DecidableEq Lb] (q : Q') (d : W7) :
     qubWord (fun i => ((Sum.inl q : Q' ⊕ Lb), i)) d =
-      fun r => bf (Function.update (0 : Q' ⊕ Lb → W7) (Sum.inl q) d r.1 r.2) := by
+      fun r => F2.ofBool (Function.update (0 : Q' ⊕ Lb → W7) (Sum.inl q) d r.1 r.2) := by
   funext ⟨b, j⟩
   simp only [qubWord]
   by_cases hb : b = Sum.inl q

@@ -100,18 +100,20 @@ def errSign {Q : Type} [Fintype Q] (e : (Q → Bool) × (Q → Bool)) (w : PV Q)
 /-- **The frame lemma for the output**: with the Pauli faults `F`, the output on the record `r` is
 the ideal output on the record `r + C.frec F` with the Pauli error `C.endFrame F`. -/
 theorem outVal_shift (F : C.L → Fault) (w : PV C.Q) :
-    C.outVal F w = fun r => sg (bf (errSign (C.endFrame F) w)) * C.outVal 0 w (r + C.frec F) := by
+    C.outVal F w = fun r => F2.sign ℂ (F2.ofBool (errSign (C.endFrame F) w)) * C.outVal 0 w (r +
+      C.frec F) := by
   refine eq_of_sum_chiR_eq fun a => ?_
   rw [C.fourier_outVal, sback_frame _ _ _ _ _ _ _ C.nodup, pmatO_addPh, phaseChar_sgn4, bf_add,
-    sg_add, Matrix.smul_apply, smul_eq_mul, ← C.fourier_outVal 0 w a, mul_sum]
+    F2.sign_add, Matrix.smul_apply, smul_eq_mul, ← C.fourier_outVal 0 w a, mul_sum]
   refine (Fintype.sum_equiv (Equiv.addRight (C.frec F)) _ _ fun r => ?_).symm
   have h2 : (chiR a (C.frec F) : ℂ) * chiR a (C.frec F) = 1 := by
     exact_mod_cast chiR_mul_self a (C.frec F)
   simp only [Equiv.coe_addRight, chiR_add, Complex.ofReal_mul, ← chiR_eq_sg]
-  change (chiR a r : ℂ) * (sg (bf (errSign (C.endFrame F) w)) * C.outVal 0 w (r + C.frec F)) =
-    (chiR a (C.frec F) : ℂ) * sg (bf (errSign (C.endFrame F) w)) *
+  change (chiR a r : ℂ) * (F2.sign ℂ (F2.ofBool (errSign (C.endFrame F) w)) * C.outVal 0 w (r +
+    C.frec F)) =
+    (chiR a (C.frec F) : ℂ) * F2.sign ℂ (F2.ofBool (errSign (C.endFrame F) w)) *
       (chiR a r * chiR a (C.frec F) * C.outVal 0 w (r + C.frec F))
-  linear_combination (-((chiR a r : ℂ) * sg (bf (errSign (C.endFrame F) w)) *
+  linear_combination (-((chiR a r : ℂ) * F2.sign ℂ (F2.ofBool (errSign (C.endFrame F) w)) *
     C.outVal 0 w (r + C.frec F))) * h2
 
 end Circuit

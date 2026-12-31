@@ -102,10 +102,11 @@ theorem mul_skprod_of_notMem (β had ph dg : L → Bool) (F : L → Fault) (m : 
   | [], _ => by simp [skprod]
   | x :: P, h => by
     have hd : Disjoint {q} (opSupp x.2) := disjoint_singleton_left.mpr fun h' =>
-      h x List.mem_cons_self ((mem_opSupp_iff_mem_supp _ _).mp h')
+      h x List.mem_cons_self ((mem_opSupp_iff _ _).mp h')
     rw [DistillCircuit.skprod_cons, ← Matrix.mul_assoc,
       mul_skprod_of_notMem β had ph dg F m hN P fun y hy => h y (List.mem_cons_of_mem _ hy),
-      Matrix.mul_assoc, hN.commute (isLocalMat_skraus_fault _ _ _ _ _ _ _) hd, Matrix.mul_assoc]
+      Matrix.mul_assoc, hN.commute (QCoh.isLocalMat_skraus_fault _ _ _ _ _ _ _) hd,
+        Matrix.mul_assoc]
 
 variable [DecidableEq L]
 
@@ -164,9 +165,9 @@ theorem exists_skprod_firstOn {K : Type} {P : List (L × Op Q)}
         simp [hl]
     rw [skprod_firstOn hn (hf k) β had ph dg (hfl k).1 (hfl k).2
       (fun l => if l ∈ S.image site then 0 else F l), hF, ite_eq_right hkS, Matrix.mul_assoc,
-      pmat_mul_pmat, Matrix.mul_smul, smul_smul] at h
+      CSSTower.pmat_mul_pmat, Matrix.mul_smul, smul_smul] at h
     rw [sum_insert hk, sum_insert hk]
-    exact ⟨_, mul_ne_zero hc (left_ne_zero_of_mul_eq_one (sg_mul_self _)), h⟩
+    exact ⟨_, mul_ne_zero hc (left_ne_zero_of_mul_eq_one (F2.sign_mul_self (R := ℂ) _)), h⟩
 
 end FirstWaits
 
@@ -183,8 +184,8 @@ theorem exists_krausOf_lv0 (κ' : A.C.L → Bool) {E : (jlev0 M).B.L → Fault}
     (hE : ∀ l ∉ leaves M, E l = 0) (m : (jlev0 M).B.L → Bool) : ∃ c : ℂ, c ≠ 0 ∧
       ∀ v : (R → F2) → ℂ, ((lv0 M).slice κ').krausOf E m *ᵥ (isoM (jlev0 M).ι *ᵥ v) =
         c • (((lv0 M).slice κ').krausOf 0 m *ᵥ (isoM (jlev0 M).ι *ᵥ
-          (pmat (fun r => bf (E ((jlev0 M).wl r)).1.1.1)
-            (fun r => bf (E ((jlev0 M).wl r)).2.1.1) *ᵥ v))) := by
+          (pmat (fun r => F2.ofBool (E ((jlev0 M).wl r)).1.1.1)
+            (fun r => F2.ofBool (E ((jlev0 M).wl r)).2.1.1) *ᵥ v))) := by
   classical
   have hg := jgood_lev0 M
   set C := (lv0 M).slice κ'
@@ -195,23 +196,23 @@ theorem exists_krausOf_lv0 (κ' : A.C.L → Bool) {E : (jlev0 M).B.L → Fault}
     split_ifs with hl
     · rfl
     · exact hE l hl
-  have key : ∀ t : R → Bool, ∑ r, Pi.single ((jlev0 M).ι r) (bf (t r)) =
-      ext (jlev0 M).ι (fun r => bf (t r)) := fun t => by
+  have key : ∀ t : R → Bool, ∑ r, Pi.single ((jlev0 M).ι r) (F2.ofBool (t r)) =
+      ext (jlev0 M).ι (fun r => F2.ofBool (t r)) := fun t => by
     funext z
     rw [Finset.sum_apply]
     by_cases hz : z ∈ Set.range (jlev0 M).ι
     · obtain ⟨r₀, rfl⟩ := hz
       rw [sum_eq_single r₀ (fun r _ hr => Pi.single_eq_of_ne (hg.inj.ne hr.symm) _)
         (fun h => absurd (mem_univ _) h), Pi.single_eq_same]
-      exact (congrFun (ext_comp hg.inj fun r => bf (t r)) r₀).symm
+      exact (congrFun (ext_comp hg.inj fun r => F2.ofBool (t r)) r₀).symm
     · rw [ext_off _ hz]
       exact sum_eq_zero fun r _ => Pi.single_eq_of_ne (fun h => hz ⟨r, h.symm⟩) _
   have e1 : ∑ r, toF (faultX (.wait ((jlev0 M).ι r)) (E ((jlev0 M).wl r))) =
-      ext (jlev0 M).ι (fun r => bf (E ((jlev0 M).wl r)).1.1.1) := by
+      ext (jlev0 M).ι (fun r => F2.ofBool (E ((jlev0 M).wl r)).1.1.1) := by
     rw [← key]
     exact sum_congr rfl fun r _ => CSSTower.toF_single _ _
   have e2 : ∑ r, toF (faultZ (.wait ((jlev0 M).ι r)) (E ((jlev0 M).wl r))) =
-      ext (jlev0 M).ι (fun r => bf (E ((jlev0 M).wl r)).2.1.1) := by
+      ext (jlev0 M).ι (fun r => F2.ofBool (E ((jlev0 M).wl r)).2.1.1) := by
     rw [← key]
     exact sum_congr rfl fun r _ => CSSTower.toF_single _ _
   refine ⟨c, hc, fun v => ?_⟩
@@ -283,7 +284,8 @@ theorem exists_leaf_of_runW_ne_zero (κ' : A.C.L → Bool) (n : ℕ)
     fun h => hk0 (by rw [hw, mulVec_smul, mulVec_smul]; exact smul_eq_zero_of_right c h)
   have hG0r : ∀ l ∉ leaves M, G0 l = 0 := fun l hl => hG0 l fun h => hl (hΦ h)
   obtain ⟨a, -, hu⟩ := exists_krausOf_lv0 M κ' hG0r m0
-  refine ⟨(fun r => bf (G0 ((jlev0 M).wl r)).1.1.1, fun r => bf (G0 ((jlev0 M).wl r)).2.1.1),
+  refine ⟨(fun r => F2.ofBool (G0 ((jlev0 M).wl r)).1.1.1,
+    fun r => F2.ofBool (G0 ((jlev0 M).wl r)).2.1.1),
     fun r hr => ?_, m0, (qrecord_lv0 M κ' hG0r m0).symm.trans hm0, fun h => hk0 ?_⟩
   · have h0 : G0 ((jlev0 M).wl r) = 0 := hG0 _ fun h => hr (mem_filter.mpr ⟨mem_univ _, h⟩)
     simp [h0]

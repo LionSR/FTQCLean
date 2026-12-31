@@ -50,7 +50,7 @@ theorem twirl_kUnitary (J : Finset ι → ℝ) (ρ : Matrix (ι → F2) (ι → 
     refine Fintype.expect_equiv (Equiv.addLeft z) _ _ fun η => ?_
     have h2 : (ch E z : ℂ) * ch E z = 1 := by
       have : ch E z * ch E z = 1 := by
-        simp only [ch, ← prod_mul_distrib, sg_mul_self, prod_const_one]
+        simp only [ch, ← prod_mul_distrib, F2.sign_mul_self, prod_const_one]
       exact_mod_cast this
     simp only [Equiv.coe_addLeft, ch_add]
     push_cast

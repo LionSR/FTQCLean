@@ -47,7 +47,7 @@ open CSSTower HTower STower
 /-! ### Lines as words -/
 
 /-- The line `k` of the Fano plane as a word with bits in `F2`. -/
-def lw (k : Fin 7) : V7 := fun i => bf (line k i)
+def lw (k : Fin 7) : V7 := fun i => F2.ofBool (line k i)
 
 /-- The multiple `x · v` of a word. -/
 def sc (x : F2) (v : V7) : V7 := fun i => x * v i
@@ -73,8 +73,6 @@ theorem sc_apply_zero {x : F2} {v : V7} {i : Fin 7} (h : v i = 0) : sc x v i = 0
   simp [sc, h]
 
 theorem exact_wb_zero : Exact (wb 0) false := by decide
-
-theorem f2_add_self_one : ∀ a : F2, a + a = 0 := by decide
 
 /-! ### The circuit and its simulation -/
 
@@ -146,8 +144,8 @@ theorem ec_step (k : Lnk P) (W : Fr (FQ P)) (x z : F2) (kL kL' : Fin 7)
           exact_sc_lw_add x kL kL', exact_sc_lw_add z kL kL', fun i => ?_, fun i => ?_,
           fun q hq => absurd ⟨false, q, hq⟩ hb, fun q hq => absurd ⟨true, q, hq⟩ hb,
           fun h b i hi => ?_⟩
-        · simp only [sc, Pi.add_apply]; rw [← add_assoc, f2_add_self_one, zero_add]
-        · simp only [sc, Pi.add_apply]; rw [← add_assoc, f2_add_self_one, zero_add]
+        · simp only [sc, Pi.add_apply]; rw [← add_assoc, F2.add_self, zero_add]
+        · simp only [sc, Pi.add_apply]; rw [← add_assoc, F2.add_self, zero_add]
         · obtain ⟨a1, a2⟩ := hp h b i hi
           simp [sc, lw_eq_zero a1, lw_eq_zero a2]
   have hd0 : ∀ c, d ≠ eb k false c := fun c he => by simp [d, eb] at he
@@ -670,10 +668,6 @@ theorem ecs_step (l : L) (x z : Q → F2) (kL : Fin 7) (tgt : Q → Fin 7) :
             rw [← hk', ← hq']; exact k'.property) hk
         · exact hok₂ k' hk' hq'
 
-theorem mem_opSupp_iff {X : Type} [DecidableEq X] (op : Op X) (q : X) :
-    q ∈ opSupp op ↔ q ∈ op.supp := by
-  cases op <;> simp [opSupp, Op.supp]
-
 theorem mem_supp_of_link (hnd : (P.map Prod.fst).Nodup) {l : L} {op : Op Q} (hm : (l, op) ∈ P)
     (k : Lnk P) (hk : k.val.1 = l) : k.val.2 ∈ op.supp := by
   obtain ⟨ins, h1, h2⟩ := BitTower.exists_of_mem_outs k.property.1
@@ -682,7 +676,7 @@ theorem mem_supp_of_link (hnd : (P.map Prod.fst).Nodup) {l : L} {op : Op Q} (hm 
   obtain ⟨e1, rfl⟩ := he
   have : (l', op') = (l, op) := List.inj_on_of_nodup_map hnd hm' hm (e1.trans hk)
   simp only [Prod.mk.injEq] at this
-  rw [← this.2, ← Op.hasSupp_toBit]
+  rw [← this.2, ← Op.supp_toBit]
   exact h2
 
 theorem gadRes_congr {l : L} {qs : List Q} {opP : Op Q} {x z x' z' : Q → F2} {kL : Fin 7}
@@ -906,7 +900,7 @@ theorem spath_zero_of_firstUse {β h p : L → Bool} {Ψ : Finset L} :
         w.1 q = 0 ∧ w.2 q = 0
   | [], _, _, _, _, _, _, h, _ => by simp [BitTower.firstUse] at h
   | y :: R, w, wf, F, q, l, hp, hf, hl => by
-    rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit] at hf
+    rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit] at hf
     unfold SPath at hp
     by_cases hq : q ∈ y.2.supp
     · simp only [hq, ↓reduceIte] at hf
@@ -1029,7 +1023,7 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
         skel_fixP]
     have houts : BitTower.outs (skel P) l = opD.supp := by
       rw [hpre, skel_append, skel_cons, BitTower.outs_append _ (by rwa [map_fst_skel]),
-        Op.hasSupp_toBit, hsupp]
+        Op.supp_toBit, hsupp]
     -- the target lines of the outgoing links
     let tgt : Q → Fin 7 := fun q =>
       if h : BitTower.IsLink (skel P) (l, q) then ln (BitTower.Link.cons (⟨(l, q), h⟩ : Lnk P))
@@ -1043,7 +1037,7 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
     -- the block of `l`
     have hg := gad_step P β had ph A hnd l opD opP hm S S' hrel w w' (F l) hst (ln l) W
       (fun q hq i => by
-        rw [← hcur q l (by simp only [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit, hq,
+        rw [← hcur q l (by simp only [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq,
           ↓reduceIte])]
         exact henc q i)
       (hfr.1 l List.mem_cons_self)
@@ -1112,7 +1106,7 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
           exact (Option.some_inj.mp this).symm
         · simp only [cur', hqs, ↓reduceIte]
           exact hcur q l' (by
-            simp only [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit, hqs, ↓reduceIte]
+            simp only [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hqs, ↓reduceIte]
             exact hq))
       ⟨fun l' hl' c i => by
           have hne : l' ≠ l := fun e => hlR (e ▸ hl')

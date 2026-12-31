@@ -41,45 +41,6 @@ namespace LakeInf
 
 /-! ### Partners from decoding: a light-cone argument -/
 
-theorem exists_anyon_near_of_mem_anyons_step {E : Finset ℤ} {y : ℤ} (hy : y ∈ anyons (step E)) :
-    ∃ x ∈ anyons E, |x - y| ≤ 1 := by
-  by_contra h
-  push Not at h
-  have hno : ∀ x, y - 1 ≤ x → x ≤ y + 1 → x ∉ anyons E := fun x h1 h2 hx => by
-    have := h x hx
-    rw [lt_abs] at this
-    omega
-  have hf : ∀ e, y - 1 ≤ e → e ≤ y → e ∉ flips E := fun e h1 h2 he => by
-    rcases mem_flips.1 he with ⟨hx, -⟩ | ⟨hx, -⟩
-    · exact hno e (by omega) (by omega) hx
-    · exact hno (e + 1) (by omega) (by omega) hx
-  have h1 : (y - 1 ∈ step E ↔ y - 1 ∈ E) := by
-    rw [mem_step]; have := hf (y - 1) (by omega) (by omega); tauto
-  have h2 : (y ∈ step E ↔ y ∈ E) := by
-    rw [mem_step]; have := hf y (by omega) (by omega); tauto
-  have hyE : y ∉ anyons E := hno y (by omega) (by omega)
-  rw [mem_anyons] at hy hyE
-  apply hy
-  simp only [decide_eq_decide, h1, h2]
-  by_contra h3
-  exact hyE (by simpa [decide_eq_decide] using h3)
-
-/-- Without anyons at the sites `a + 1, …, b`, the edges `a` and `b` agree. -/
-theorem mem_iff_of_no_anyons {E : Finset ℤ} {a b : ℤ} (hab : a ≤ b)
-    (h : ∀ y, a + 1 ≤ y → y ≤ b → y ∉ anyons E) : (a ∈ E ↔ b ∈ E) := by
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, b = a + n := ⟨(b - a).toNat, by omega⟩
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h1 := ih (by omega) fun y h1 h2 => h y h1 (by push_cast; omega)
-    have h2 := h (a + n + 1) (by omega) (by push_cast; omega)
-    rw [mem_anyons] at h2
-    push_cast
-    rw [h1, ← add_assoc]
-    have : a + n + 1 - 1 = a + n := by ring
-    rw [this] at h2
-    simpa [decide_eq_decide] using h2
-
 /-- **An isolated anyon survives.** If the anyon `x` of `E` has no other anyon within distance
 `2 u + 1`, then after `u` steps some anyon remains. -/
 theorem anyons_iterate_nonempty {E : Finset ℤ} {x : ℤ} (hx : x ∈ anyons E) (u : ℕ)
@@ -119,7 +80,7 @@ theorem anyons_iterate_nonempty {E : Finset ℤ} {x : ℤ} (hx : x ∈ anyons E)
           rcases hp with rfl | rfl <;> omega
       rw [Function.iterate_succ_apply']
       refine ⟨fun y hy h1 h2 => ?_, ?_, ?_⟩
-      · obtain ⟨y', hy', hyy⟩ := exists_anyon_near_of_mem_anyons_step hy
+      · obtain ⟨y', hy', hyy⟩ := exists_near_of_mem_anyons_step hy
         rw [abs_le] at hyy
         push_cast at h1 h2 ⊢
         have := i1 y' hy' (by omega) (by omega)

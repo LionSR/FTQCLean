@@ -100,7 +100,7 @@ theorem indep_wordSpec {i j : Fin ((wordSpec gl r).n + 2)} (hij : i < j)
     · exact h' ▸ QK.readsOn_prep _ _
     · exact h' ▸ QK.readsOn_inj _ _
   have hd : Disjoint ((uProg gl r).kind i).supp ((uProg gl r).kind j).supp := by
-    rw [h1, h1', FProg.supp_resetK, FProg.supp_resetK, disjoint_singleton]
+    rw [h1, h1', MemTower.supp_resetK, MemTower.supp_resetK, disjoint_singleton]
     rintro rfl
     exact absurd (h2.trans h2'.symm) (ne_of_lt hij)
   refine ⟨by rw [hb, hb]; exact hd, fun m v => ?_, fun m w => ?_, fun m v w => ?_⟩

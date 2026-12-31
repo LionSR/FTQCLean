@@ -32,17 +32,9 @@ open CSSTower HTower STower ATower
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
   {β : L → Bool} {F : L → Fault} {um : (L → Bool) → AStep Q L → Matrix (Q → F2) (Q → F2) ℂ}
 
-/-- A unitary matrix preserves the norm of a vector. -/
-theorem sum_normSq_unitary (U : Matrix (Q → F2) (Q → F2) ℂ) (hU : Uᴴ * U = 1)
-    (v : (Q → F2) → ℂ) : ∑ u, Complex.normSq ((U *ᵥ v) u) = ∑ u, Complex.normSq (v u) := by
-  apply Complex.ofReal_injective
-  have h := sum_normSq_mulVec (1 : Matrix (Q → F2) (Q → F2) ℂ) v
-  simp only [Matrix.one_mulVec, conjTranspose_one, Matrix.mul_one] at h
-  rw [h, sum_normSq_mulVec, hU, Matrix.one_mulVec]
-
 theorem sum_normSq_mul_col (U A : Matrix (Q → F2) (Q → F2) ℂ) (hU : Uᴴ * U = 1) :
     ∑ u, Complex.normSq ((U * A) u 0) = ∑ u, Complex.normSq (A u 0) := by
-  have := sum_normSq_unitary U hU fun u => A u 0
+  have := Matrix.sum_normSq_mulVec_of_unitary hU fun u => A u 0
   simpa only [Matrix.mulVec, dotProduct, Matrix.mul_apply] using this
 
 variable [Fintype L]

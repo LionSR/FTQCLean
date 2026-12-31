@@ -26,7 +26,7 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : Po
 
 section
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 
 section
 
@@ -53,6 +53,10 @@ including for coherent sums of errors on different sets of sites.
 abbrev fieldPorts (p : ℕ) [Fact p.Prime] : Ports := Ports.of (ZMod p)
 
 abbrev positionsOf (I : Type) [Fintype I] [DecidableEq I] : Ports := Ports.of I
+
+scoped instance positionsOf_nonempty (I : Type) [Fintype I] [DecidableEq I] [Nonempty I] :
+    Nonempty (positionsOf I).Carrier :=
+  inferInstanceAs (Nonempty I)
 
 def nativeBoundary : Boundary (fieldPorts p) (words (positionsOf I) (fieldPorts p)) where
   read := f.Reads

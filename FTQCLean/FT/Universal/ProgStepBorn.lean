@@ -230,7 +230,7 @@ theorem sum_norm_sq_skprod_step (β had ph dg : L → Bool) (m : L → Bool) :
       (∀ x ∈ W, isMeas x.2 = false → m x.1 = false) → ∀ ξ : (Q → F2) → ℂ,
       (∀ x ∈ W, ∀ q, x.2 = .prep q → ZeroAt ξ q) →
       ∑ f, ‖(skprod β had ph dg 0 W m *ᵥ ξ) f‖ ^ 2 =
-        ∑ f, if ∀ x ∈ W, ∀ q, x.2 = .meas q → f q = bf (m x.1) then ‖ξ f‖ ^ 2 else 0 := by
+        ∑ f, if ∀ x ∈ W, ∀ q, x.2 = .meas q → f q = F2.ofBool (m x.1) then ‖ξ f‖ ^ 2 else 0 := by
   intro W
   induction W using List.reverseRecOn with
   | nil => intro _ _ _ ξ _; simp [skprod]
@@ -242,9 +242,9 @@ theorem sum_norm_sq_skprod_step (β had ph dg : L → Bool) (m : L → Bool) :
       (hW.2.2 y hy x List.mem_cons_self).symm
     have ih' := ih (fun y hy => hβ y (List.mem_append_left _ hy)) hW.1
       (fun y hy => hm y (List.mem_append_left _ hy))
-    have hcond : ∀ f : Q → F2, (∀ y ∈ W ++ [x], ∀ q, y.2 = .meas q → f q = bf (m y.1)) ↔
-        (∀ y ∈ W, ∀ q, y.2 = .meas q → f q = bf (m y.1)) ∧
-          ∀ q, x.2 = .meas q → f q = bf (m x.1) := fun f => by
+    have hcond : ∀ f : Q → F2, (∀ y ∈ W ++ [x], ∀ q, y.2 = .meas q → f q = F2.ofBool (m y.1)) ↔
+        (∀ y ∈ W, ∀ q, y.2 = .meas q → f q = F2.ofBool (m y.1)) ∧
+          ∀ q, x.2 = .meas q → f q = F2.ofBool (m x.1) := fun f => by
       constructor
       · exact fun h => ⟨fun y hy => h y (List.mem_append_left _ hy), h x hx⟩
       · rintro ⟨h1, h2⟩ y hy
@@ -264,7 +264,7 @@ theorem sum_norm_sq_skprod_step (β had ph dg : L → Bool) (m : L → Bool) :
         sum_norm_sq_skraus_of_isMeas_eq_false _ _ _ hmx fun q hq =>
           zeroAt_mulVec hS (hnot q (by rw [hq]; exact List.mem_singleton_self q)) (hξ x hx q hq),
         ih' ξ fun y hy => hξ y (List.mem_append_left _ hy)]
-      have hv : ∀ (f : Q → F2) q, x.2 = .meas q → f q = bf (m x.1) := fun f q hq => by
+      have hv : ∀ (f : Q → F2) q, x.2 = .meas q → f q = F2.ofBool (m x.1) := fun f q hq => by
         rw [hq] at hmx
         exact absurd hmx (by simp [isMeas])
       refine Finset.sum_congr rfl fun f _ => ?_
@@ -277,19 +277,19 @@ theorem sum_norm_sq_skprod_step (β had ph dg : L → Bool) (m : L → Bool) :
         rw [skprod_snoc, hc.eq, ← Matrix.mulVec_mulVec]
         dsimp only [Pi.zero_apply]
         have hK : skraus (β l) (had l) (ph l) (dg l) (.meas q) 0 (m l) *ᵥ ξ =
-            Pauli.measProj (Pauli.Z q) (bf (m l)) *ᵥ ξ := by
+            Pauli.measProj (Pauli.Z q) (F2.ofBool (m l)) *ᵥ ξ := by
           rw [hβ _ hx]
-          simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, QCoh.pmat_zero_zero,
+          simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, CSSTower.pmat_zero_zero,
             one_mul, baseH, baseKraus, Bool.false_eq_true, ↓reduceIte]
         rw [hK, ih' _ fun y hy q' hq' τ hτ => by
           rw [MagicRealize.measZ_mulVec, hξ y (List.mem_append_left _ hy) q' hq' τ hτ, ite_self]]
         refine Finset.sum_congr rfl fun f _ => ?_
         rw [MagicRealize.measZ_mulVec]
         have hC := (hcond f).trans (and_congr_right' (b := ∀ q₁, Op.meas q = Op.meas q₁ →
-          f q₁ = bf (m l)) ⟨fun h => h q rfl, fun h q₁ e => Op.meas.inj e ▸ h⟩)
+          f q₁ = F2.ofBool (m l)) ⟨fun h => h q rfl, fun h q₁ e => Op.meas.inj e ▸ h⟩)
         rw [if_congr hC rfl rfl]
-        by_cases h1 : ∀ y ∈ W, ∀ q, y.2 = .meas q → f q = bf (m y.1)
-        · by_cases h2 : f q = bf (m l)
+        by_cases h1 : ∀ y ∈ W, ∀ q, y.2 = .meas q → f q = F2.ofBool (m y.1)
+        · by_cases h2 : f q = F2.ofBool (m l)
           · rw [ite_eq_left_of_eq_true _ _ (eq_true h1), ite_eq_left_of_eq_true _ _ (eq_true h2),
               ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, h2⟩)]
           · rw [ite_eq_left_of_eq_true _ _ (eq_true h1), ite_eq_right_of_eq_false _ _ (eq_false h2),

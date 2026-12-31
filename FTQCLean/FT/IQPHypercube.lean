@@ -152,13 +152,6 @@ theorem circuitPhase_topBottomGates : circuitPhase topBottomGates = topBottomTPa
   simp [circuitPhase, topBottomGates, Gate.phase, Gate.bitMap, topBottomTParity]
   ring
 
-/-- The weights of uniform `T†` (as in `Cube832Gates`, checked by `decide`). -/
-private theorem uniformTdag_weights' : ∀ a : Fin 3 → F2,
-    patternWeight uniformTdag (linWord a) ≡ 4 * (uniformTdagParity a).val [ZMOD 8] ∧
-      patternWeight uniformTdag (1 + linWord a) ≡ 4 * (uniformTdagParity a).val [ZMOD 8] := by
-  unfold Int.ModEq
-  decide
-
 /-- The weights of `T` top / `T†` bottom (as in `Cube832Gates`, checked by `decide`). -/
 private theorem topBottomT_weights' : ∀ a : Fin 3 → F2,
     patternWeight topBottomT (linWord a) ≡ 4 * (topBottomTParity a).val [ZMOD 8] ∧
@@ -236,7 +229,7 @@ noncomputable def Layer.logical : Layer D → List (Gate ((Fin D → F2) × Fin 
 theorem Layer.phys_mul_enc (L : Layer D) : L.phys * enc = enc * circuitMatrix L.logical := by
   rcases L with (_ | _) | k
   · rw [Layer.phys, Layer.logical, circuitMatrix_perBlock (by simp [tdagGates, Gate.IsDiag]),
-      physPattern_mul_enc _ (fun _ => uniformTdagParity) fun _ => uniformTdag_weights']
+      physPattern_mul_enc _ (fun _ => uniformTdagParity) fun _ => uniformTdag_weights]
     congr 2
     funext a
     rw [Finset.sum_map_toList, circuitPhase_tdagGates]

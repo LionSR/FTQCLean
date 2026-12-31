@@ -209,7 +209,7 @@ noncomputable section
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
   {v : OwnedRecovery.NativeSchedule I p}
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
@@ -374,7 +374,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] {R : Type}
 
-local notation "U" => JointExtractionFault.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => (ZMod p × ZMod p)
 local notation "Op" => Matrix U U ℂ
@@ -382,7 +382,7 @@ local notation "Env" => OtherPorts I p
 
 attribute [-instance] CompiledRecoveryAttachment.otherPortsFintype
 
-noncomputable local instance tierEnv : Fintype Env := inferInstance
+attribute [local instance] recoverEnv
 
 /-- Weight bound for an amplitude, distinct from a single known set. -/
 def tier (n : ℕ) (ψ : R × W → ℂ) : Submodule ℂ (R × W → ℂ) :=

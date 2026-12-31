@@ -76,21 +76,23 @@ abbrev HW (Q : Type) : Type := Option (HV Q)
 
 /-- The matrix of a signed Pauli operator. -/
 noncomputable def hmat (w : HV Q) : Matrix (Q → F2) (Q → F2) ℂ :=
-  sg (bf w.1) • pmat (toF w.2.1) (toF w.2.2)
+  F2.sign ℂ (F2.ofBool w.1) • pmat (toF w.2.1) (toF w.2.2)
 
 /-- The matrix of a signed Pauli operator or of zero. -/
 noncomputable def hmatO : HW Q → Matrix (Q → F2) (Q → F2) ℂ
   | none => 0
   | some w => hmat w
 
-theorem sg_mul_sg (a b : F2) : sg a * sg b = sg (a + b) := (sg_add a b).symm
+theorem sg_mul_sg (a b : F2) : F2.sign ℂ a * F2.sign ℂ b = F2.sign ℂ (a + b) :=
+  (F2.sign_add (R := ℂ) a b).symm
 
 /-- **Pauli conjugation**: `(X^a Z^b)† X^x Z^z X^a Z^b` is `X^x Z^z` up to the sign of the
 symplectic product. -/
 theorem pmat_conj (a b x z : Q → F2) (c : F2) :
-    (pmat a b)ᴴ * (sg c • pmat x z) * pmat a b = sg (c + b ⬝ᵥ x + z ⬝ᵥ a) • pmat x z := by
-  have hL : (pmat a b)ᴴ * (sg c • pmat x z) * pmat a b =
-      (sg (a ⬝ᵥ b) * sg c) • (pmat a b * pmat x z * pmat a b) := by
+    (pmat a b)ᴴ * (F2.sign ℂ c • pmat x z) * pmat a b = F2.sign ℂ (c + b ⬝ᵥ x + z ⬝ᵥ a) • pmat x z
+      := by
+  have hL : (pmat a b)ᴴ * (F2.sign ℂ c • pmat x z) * pmat a b =
+      (F2.sign ℂ (a ⬝ᵥ b) * F2.sign ℂ c) • (pmat a b * pmat x z * pmat a b) := by
     rw [pmat_conjTranspose, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_mul,
       smul_smul]
   rw [hL]
@@ -113,16 +115,13 @@ theorem pmat_conj (a b x z : Q → F2) (c : F2) :
     rw [ite_eq_right h', ite_eq_right h]
     simp
 
-theorem bf_and (a b : Bool) : bf (a && b) = bf a * bf b := by
-  cases a <;> cases b <;> rfl
-
 /-- The library Pauli operator of a signed Pauli operator. -/
 def toP (w : HV Q) : Pauli Q :=
-  ⟨toF w.2.1, toF w.2.2, F2.toPhase (bf w.1)⟩
+  ⟨toF w.2.1, toF w.2.2, F2.toPhase (F2.ofBool w.1)⟩
 
 theorem toMatrix_toP (w : HV Q) : Pauli.toMatrix (toP w) = hmat w := by
   have h : toP w =
-      GenPauli.scalar (F2.toPhase (bf w.1)) * (⟨toF w.2.1, toF w.2.2, 0⟩ : Pauli Q) := by
+      GenPauli.scalar (F2.toPhase (F2.ofBool w.1)) * (⟨toF w.2.1, toF w.2.2, 0⟩ : Pauli Q) := by
     ext1
     · simp [toP]
     · simp [toP]
@@ -130,20 +129,20 @@ theorem toMatrix_toP (w : HV Q) : Pauli.toMatrix (toP w) = hmat w := by
   rw [h, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, hmat, pmat]
   congr 1
   rcases w with ⟨_ | _, u, v⟩
-  · simp [sg]
-  · simp [sg, show (2 : ZMod 4).val = 2 from rfl, show (1 : ZMod 2).val = 1 from rfl]
+  · simp [F2.sign]
+  · simp [F2.sign, show (2 : ZMod 4).val = 2 from rfl, show (1 : ZMod 2).val = 1 from rfl]
 
-/-- The bit `bf` as an additive map. -/
+/-- The bit `F2.ofBool` as an additive map. -/
 def bfHom : Bool →+ F2 where
-  toFun := bf
+  toFun := F2.ofBool
   map_zero' := rfl
   map_add' := bf_add
 
 omit [DecidableEq Q] in
-theorem bf_dot (x y : Q → Bool) : bf (x ⬝ᵥ y) = toF x ⬝ᵥ toF y := by
+theorem bf_dot (x y : Q → Bool) : F2.ofBool (x ⬝ᵥ y) = toF x ⬝ᵥ toF y := by
   change bfHom (∑ i, x i * y i) = _
   rw [map_sum]
-  exact Finset.sum_congr rfl fun i _ => bf_and _ _
+  exact Finset.sum_congr rfl fun i _ => F2.ofBool_and _ _
 
 /-- **The `CNOT` in the Heisenberg picture** (control `c`, target `t`). -/
 theorem cnot_heis {c t : Q} (h : c ≠ t) (w : HV Q) :
@@ -173,7 +172,7 @@ theorem hadamard_heis (q : Q) (w : HV Q) :
   rw [← toMatrix_toP, Matrix.mul_assoc, ← key, ← Matrix.mul_assoc, hu, Matrix.one_mul,
     ← toMatrix_toP]
   congr 1
-  simp only [Pauli.hadamardFun, toP, toF_update, bf_add, bf_and, map_add, toF_apply]
+  simp only [Pauli.hadamardFun, toP, toF_update, bf_add, F2.ofBool_and, map_add, toF_apply]
 
 /-- **A Pauli fault in the Heisenberg picture** only changes the sign. -/
 theorem pmat_heis (a b : Q → Bool) (w : HV Q) :
@@ -183,8 +182,8 @@ theorem pmat_heis (a b : Q → Bool) (w : HV Q) :
   rw [bf_dot, bf_dot, add_assoc]
 
 theorem hmat_sign (s c : Bool) (u v : Q → Bool) :
-    hmat (s + c, u, v) = sg (bf c) • hmat (s, u, v) := by
-  rw [hmat, hmat, bf_add, sg_add, smul_smul, mul_comm]
+    hmat (s + c, u, v) = F2.sign ℂ (F2.ofBool c) • hmat (s, u, v) := by
+  rw [hmat, hmat, bf_add, F2.sign_add, smul_smul, mul_comm]
 
 /-- Multiplying a signed Pauli operator by `X^a Z^b` on the right. -/
 theorem hmat_mul_pmat (w : HV Q) (a b : Q → Bool) :
@@ -200,16 +199,17 @@ theorem hmat_mul_pmat (w : HV Q) (a b : Q → Bool) :
 squares to one and `Z M Z = ε M` with `ε = ±1`, then `∑_b (-1)^(c b) Π_b M Π_b` is `M Z^c` when
 `ε = 1` and `0` when `ε = -1`. -/
 theorem proj_heis {n : Type} [Fintype n] [DecidableEq n] (Z M : Matrix n n ℂ) (hZZ : Z * Z = 1)
-    (e : Bool) (hε : Z * M * Z = sg (bf e) • M) (c : Bool) :
+    (e : Bool) (hε : Z * M * Z = F2.sign ℂ (F2.ofBool e) • M) (c : Bool) :
     ∑ b : Bool, (if c && b then -1 else 1 : ℂ) •
-        (((1 / 2 : ℂ) • (1 + sg (bf b) • Z)) * M * ((1 / 2 : ℂ) • (1 + sg (bf b) • Z))) =
+        (((1 / 2 : ℂ) • (1 + F2.sign ℂ (F2.ofBool b) • Z)) * M * ((1 / 2 : ℂ) • (1 + F2.sign ℂ
+          (F2.ofBool b) • Z))) =
       if e then 0 else if c then M * Z else M := by
-  have hZM : Z * M = sg (bf e) • (M * Z) := by
+  have hZM : Z * M = F2.sign ℂ (F2.ofBool e) • (M * Z) := by
     calc Z * M = Z * M * (Z * Z) := by rw [hZZ, Matrix.mul_one]
       _ = (Z * M * Z) * Z := by simp only [Matrix.mul_assoc]
-      _ = sg (bf e) • (M * Z) := by rw [hε, Matrix.smul_mul]
+      _ = F2.sign ℂ (F2.ofBool e) • (M * Z) := by rw [hε, Matrix.smul_mul]
   have hexp : ∀ σ : ℂ, σ * σ = 1 → (1 + σ • Z) * M * (1 + σ • Z) =
-      (1 + sg (bf e)) • M + (σ * (1 + sg (bf e))) • (M * Z) := by
+      (1 + F2.sign ℂ (F2.ofBool e)) • M + (σ * (1 + F2.sign ℂ (F2.ofBool e))) • (M * Z) := by
     intro σ hσ
     have e1 : (1 + σ • Z) * M * (1 + σ • Z) = M + σ • (Z * M) + σ • (M * Z) +
         (σ * σ) • (Z * M * Z) := by
@@ -220,10 +220,13 @@ theorem proj_heis {n : Type} [Fintype n] [DecidableEq n] (Z M : Matrix n n ℂ) 
     module
   rw [Fintype.sum_bool]
   simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-  rw [hexp _ (by simp [bf_true, sg_one]), hexp _ (by simp [bf_false, sg_zero])]
-  cases e <;> cases c <;> simp only [bf_true, bf_false, sg_zero, sg_one] <;> simp <;> module
+  rw [hexp _ (by simp [F2.ofBool_true, F2.sign_one]), hexp _ (by simp [F2.ofBool_false,
+      F2.sign_zero])]
+  cases e <;> cases c <;> simp only [F2.ofBool_true, F2.ofBool_false, F2.sign_zero,
+      F2.sign_one] <;> simp <;>
+    module
 
-theorem sg_bf (b : Bool) : sg (bf b) = if b then -1 else 1 := by
+theorem sg_bf (b : Bool) : F2.sign ℂ (F2.ofBool b) = if b then -1 else 1 := by
   cases b <;> simp
 
 omit [Fintype Q] in
@@ -238,9 +241,7 @@ theorem update_eq_add_single (x : Q → Bool) (q : Q) (c : Bool) :
 
 @[simp] theorem bool_mul_false (b : Bool) : b * false = false := by cases b <;> rfl
 
-@[simp] theorem bool_add_false (b : Bool) : b + false = b := by cases b <;> rfl
 
-@[simp] theorem bool_false_add' (b : Bool) : false + b = b := by cases b <;> rfl
 
 theorem bool_false_eq_zero : false = (0 : Bool) := rfl
 
@@ -252,11 +253,12 @@ theorem heis_mul (P A M : Matrix (Q → F2) (Q → F2) ℂ) :
 
 omit [Fintype Q] in
 theorem toF_single_true (q : Q) : toF (Pi.single q true) = Pi.single q 1 := by
-  rw [toF_single, bf_true]
+  rw [toF_single, F2.ofBool_true]
 
 /-- `Z_q M Z_q` for a signed Pauli operator `M`. -/
 theorem Z_conj (q : Q) (w : HV Q) :
-    pmat 0 (Pi.single q 1) * hmat w * pmat 0 (Pi.single q 1) = sg (bf (w.2.1 q)) • hmat w := by
+    pmat 0 (Pi.single q 1) * hmat w * pmat 0 (Pi.single q 1) =
+      F2.sign ℂ (F2.ofBool (w.2.1 q)) • hmat w := by
   have h := pmat_heis 0 (Pi.single q true) w
   rw [toF_zero, toF_single_true, pmat_single_conjTranspose'] at h
   rw [h, single_dotProduct, dotProduct_zero, add_zero, bool_true_mul]
@@ -264,7 +266,8 @@ theorem Z_conj (q : Q) (w : HV Q) :
 
 /-- `X_q M X_q` for a signed Pauli operator `M`. -/
 theorem X_conj (q : Q) (w : HV Q) :
-    pmat (Pi.single q 1) 0 * hmat w * pmat (Pi.single q 1) 0 = sg (bf (w.2.2 q)) • hmat w := by
+    pmat (Pi.single q 1) 0 * hmat w * pmat (Pi.single q 1) 0 =
+      F2.sign ℂ (F2.ofBool (w.2.2 q)) • hmat w := by
   have h := pmat_heis (Pi.single q true) 0 w
   rw [toF_zero, toF_single_true, pmat_single_conjTranspose] at h
   rw [h, zero_dotProduct, dotProduct_single, bool_mul_true, zero_add]
@@ -326,6 +329,12 @@ def isMeas : Op Q → Bool
   | .meas _ => true
   | _ => false
 
+omit [Fintype Q] [DecidableEq Q] in
+/-- Moving a location along an injective map of qubits keeps whether it is a measurement. -/
+theorem isMeas_map {Q' : Type} (g : Q → Q') (hg : Function.Injective g) (op : Op Q) :
+    isMeas (op.map g hg) = isMeas op := by
+  cases op <;> rfl
+
 /-- **A location in the Heisenberg picture**, without its fault, with the character `c` of its
 record (see the module docstring). -/
 def hbase (β h c : Bool) : Op Q → HV Q → HW Q
@@ -363,8 +372,9 @@ theorem baseH_heis (β h c : Bool) (op : Op Q) (w : HV Q) :
     cases β
     · have hK : ∀ m : Bool, (baseH false h (.prep q) m)ᴴ * hmat (s, u, v) * baseH false h
           (.prep q) m = (if v q && m then -1 else 1 : ℂ) •
-            (((1 / 2 : ℂ) • (1 + sg (bf m) • pmat 0 (Pi.single q 1))) * hmat (s, u, v) *
-              ((1 / 2 : ℂ) • (1 + sg (bf m) • pmat 0 (Pi.single q 1)))) := by
+            (((1 / 2 : ℂ) • (1 + F2.sign ℂ (F2.ofBool m) • pmat 0 (Pi.single q 1))) * hmat (s, u,
+              v) *
+              ((1 / 2 : ℂ) • (1 + F2.sign ℂ (F2.ofBool m) • pmat 0 (Pi.single q 1)))) := by
         intro m
         have hp := pmat_heis (Pi.single q m) 0 (s, u, v)
         rw [toF_zero] at hp
@@ -384,8 +394,9 @@ theorem baseH_heis (β h c : Bool) (op : Op Q) (w : HV Q) :
       · simp [hmatO]
     · have hK : ∀ m : Bool, (baseH true h (.prep q) m)ᴴ * hmat (s, u, v) * baseH true h
           (.prep q) m = (if u q && m then -1 else 1 : ℂ) •
-            (((1 / 2 : ℂ) • (1 + sg (bf m) • pmat (Pi.single q 1) 0)) * hmat (s, u, v) *
-              ((1 / 2 : ℂ) • (1 + sg (bf m) • pmat (Pi.single q 1) 0))) := by
+            (((1 / 2 : ℂ) • (1 + F2.sign ℂ (F2.ofBool m) • pmat (Pi.single q 1) 0)) * hmat (s, u,
+              v) *
+              ((1 / 2 : ℂ) • (1 + F2.sign ℂ (F2.ofBool m) • pmat (Pi.single q 1) 0))) := by
         intro m
         have hp := pmat_heis 0 (Pi.single q m) (s, u, v)
         rw [toF_zero] at hp
@@ -436,7 +447,7 @@ theorem baseH_heis (β h c : Bool) (op : Op Q) (w : HV Q) :
       cases hv : v q
       · cases c
         · simp [hmatO]
-        · simp only [↓reduceIte, Bool.false_eq_true, hmatO, hmat_mulX, hv, bool_add_false]
+        · simp only [↓reduceIte, Bool.false_eq_true, hmatO, hmat_mulX, hv, Bool.add_false]
           congr 3
       · simp [hmatO]
   | wait q =>
@@ -455,7 +466,7 @@ theorem hkraus_heis (β h c : Bool) (op : Op Q) (f : Fault) (w : HV Q) :
       ((hkraus β h op f m)ᴴ * hmat w * hkraus β h op f m) = hmatO (hstep β h c op f w) := by
   obtain ⟨s, u, v⟩ := w
   have hsplit : ∀ m : Bool, (if c && isMeas op && (m + measFlip β op f) then -1 else 1 : ℂ) =
-      sg (bf (c && measFlip β op f)) * (if c && isMeas op && m then -1 else 1) := by
+      F2.sign ℂ (F2.ofBool (c && measFlip β op f)) * (if c && isMeas op && m then -1 else 1) := by
     intro m
     cases op <;> cases c <;> cases m <;> cases hf : flipOf β f <;>
       simp [isMeas, measFlip, hf, show (0 : Bool) = false from rfl]
@@ -886,7 +897,7 @@ theorem fsgn_add (β c : Bool) (op : Op Q) (f g : Fault) (w : HV Q) :
     fsgn β c op (f + g) w = fsgn β c op f w + fsgn β c op g w := by
   simp only [fsgn, faultX_add, faultZ_add, measFlip_add, add_dotProduct, dotProduct_add]
   cases c
-  · simp only [Bool.false_and, bool_add_false]
+  · simp only [Bool.false_and, Bool.add_false]
     grind
   · simp only [Bool.true_and]
     grind
@@ -944,13 +955,14 @@ section CircLemmas
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
 
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
-theorem chiR_eq_sg [Fintype L] (a d : L → Bool) : (chiR a d : ℂ) = sg (bf (a ⬝ᵥ d)) := by
+theorem chiR_eq_sg [Fintype L] (a d : L → Bool) : (chiR a d : ℂ) = F2.sign ℂ (F2.ofBool (a ⬝ᵥ d)) :=
+  by
   classical
   unfold chiR dotProduct
   induction (univ : Finset L) using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.sum_insert hi, Complex.ofReal_mul, ih, bf_add, sg_add,
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, Complex.ofReal_mul, ih, bf_add, F2.sign_add,
       sg_bf]
     congr 1
     cases a i <;> cases d i <;> simp
@@ -985,6 +997,19 @@ theorem PrepFirstH.prepFirst {had : L → Bool} {S : Set Q} {P : List (L × Op Q
     | cnot a b _ => exact ⟨h.1, h.2.1, ih h.2.2⟩
     | meas q => exact ⟨h.1, ih h.2⟩
     | wait q => exact ih h.2
+
+theorem prepFirstH_univ (had : L → Bool) :
+    ∀ P : List (L × Op Q), PrepFirstH had Set.univ P
+  | [] => trivial
+  | (l, op) :: P => by
+    cases op with
+    | prep q =>
+      change PrepFirstH had (insert q Set.univ) P
+      rw [Set.insert_eq_of_mem (Set.mem_univ q)]
+      exact prepFirstH_univ had P
+    | cnot a b h => exact ⟨Set.mem_univ _, Set.mem_univ _, prepFirstH_univ had P⟩
+    | meas q => exact ⟨Set.mem_univ _, prepFirstH_univ had P⟩
+    | wait q => exact ⟨fun _ => Set.mem_univ _, prepFirstH_univ had P⟩
 
 variable [Fintype Q] [DecidableEq Q]
 

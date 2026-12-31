@@ -34,7 +34,7 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Physical" => (R × Env) × Out
@@ -349,7 +349,7 @@ open QuantumCircuit FTQCLean.ReversibleArithmetic
 
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Physical" => (R × Env) × Out
@@ -366,7 +366,8 @@ theorem idealDit_sum_dot [Fintype R] (C : LinearCode Dit I) (v w : R × W → �
     simp only [forwardMatrix, Matrix.conjTranspose_permMatrix, ← Matrix.permMatrix_mul,
       mul_inv_cancel, Matrix.permMatrix_one]
   have hV : Vᴴ * V = 1 :=
-    isometry_mul hp (coherentSyndromeOp_isometry (Prod.snd : Unit × W → W) C.toAddSubgroup)
+    CircuitGram.isometry_mul hp
+      (coherentSyndromeOp_isometry (Prod.snd : Unit × W → W) C.toAddSubgroup)
   let f (z : W × R × W) := star (idealDitBranch C z.1 v z.2) * idealDitBranch C z.1 w z.2
   change (∑ x : W, ∑ y : R × W, f (x, y)) = _
   calc

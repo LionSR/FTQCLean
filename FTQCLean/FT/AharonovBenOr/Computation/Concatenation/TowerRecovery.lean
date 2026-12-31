@@ -26,12 +26,6 @@ noncomputable section
 
 variable {Q A B C D F S X Y Z : Ports} {G H K : Alphabet Q} {J O : Type} {m k q ρ n r t : ℕ}
 
-instance oneNonempty : Nonempty one := ⟨()⟩
-
-theorem region_nonempty [Nonempty S] [Nonempty A] (r : ℕ) : Nonempty (region S r A) := by
-  rw [← Fintype.card_pos_iff, ComputationCode.region_card]
-  exact Nat.mul_pos Fintype.card_pos (pow_pos Fintype.card_pos r)
-
 instance blockNonempty [Nonempty S] (r : ℕ) : Nonempty (ComputationCode.block S r) :=
   region_nonempty (A := one) (r + 1)
 
@@ -71,31 +65,6 @@ theorem near_none {p : F → B} {T : Act Q F X} {M : Act Q F X} (hm : M ∈ near
   obtain ⟨s, rfl⟩ := hurt_none (fun y => @decide_eq_false _ (_) (notMem_empty (p y))) hn
   rw [Matrix.smul_mul, Matrix.one_mul]
   exact Submodule.smul_mem _ s (Submodule.mem_span_singleton_self _)
-
-/-- The channel has its range in the code if all its operators do. -/
-theorem range_of_ops {d : Code Q S} {w : Script G S S}
-    (h : ∀ i, ∃ L : Act Q one S, w.ideal.op i = d.embed * L) : RecoveryRange d w := by
-  intro ρ hρ ht
-  let σ := d.embedᴴ * w.ideal.map ρ * d.embed
-  have hfix (i) : d.embed * d.embedᴴ * w.ideal.op i = w.ideal.op i := by
-    obtain ⟨L, hl⟩ := h i
-    rw [hl, Matrix.mul_assoc, ← Matrix.mul_assoc _ d.embed, d.gram, Matrix.one_mul]
-  have he : w.ideal.map ρ = d.embed * σ * d.embedᴴ := by
-    have h₁ : d.embed * d.embedᴴ * w.ideal.map ρ * (d.embed * d.embedᴴ)ᴴ = w.ideal.map ρ := by
-      rw [KrausFamily.map_apply, Matrix.mul_sum, Matrix.sum_mul]
-      refine sum_congr rfl fun i _ => ?_
-      calc _ = d.embed * d.embedᴴ * w.ideal.op i * ρ *
-            (d.embed * d.embedᴴ * w.ideal.op i)ᴴ := by
-            rw [Matrix.conjTranspose_mul (d.embed * d.embedᴴ)]
-            simp only [Matrix.mul_assoc]
-        _ = _ := by rw [hfix]
-    rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose] at h₁
-    rw [← h₁]
-    simp only [σ, Matrix.mul_assoc]
-  refine ⟨σ, (w.ideal.map_posSemidef hρ).conjTranspose_mul_mul_same _, ?_, he⟩
-  have h₂ := KrausFamily.trace_map w.ideal_tp ρ
-  rw [he, Matrix.trace_mul_comm, ← Matrix.mul_assoc, d.gram, Matrix.one_mul, ht] at h₂
-  exact h₂
 
 theorem span_factor {W : Act Q F B} {I : Type} {R : I → Act Q B A} {M : Act Q F A}
     (hm : M ∈ Submodule.span ℂ {T | ∃ i, T = W * R i}) : ∃ L, M = W * L := by

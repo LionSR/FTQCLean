@@ -317,7 +317,7 @@ theorem Describes.distinct {u : Net H I A B} {j : X}
   · rw [Multiset.map_map, sum_singleton]
     exact hi
   intro f hf t a
-  rw [CircuitCode.indexed, sum_singleton]
+  rw [Network.Net.index_twice, sum_singleton]
   exact hu (f ∘ tag) (hf.rename _ _) t (Wiring.shift (z j * Fintype.card A) a)
 
 variable {v : Net H J C D}
@@ -517,7 +517,7 @@ theorem Describes.renamed {u : Net G I A B} {x y p} (h : Describes u x y p) (e :
   · rw [Multiset.map_map]
     exact hi
   intro f hf t a
-  rw [CircuitCode.indexed]
+  rw [Network.Net.index_twice]
   exact hu (f ∘ e) (hf.rename _ _) t a
 
 end

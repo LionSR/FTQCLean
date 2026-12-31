@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentDistillTower
 import FTQCLean.FT.Tower.CoherentChannelNoise
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Independent coherent noise on the feed-forward tower
@@ -311,13 +312,6 @@ noncomputable def UNoise.rot (hg : IGood A lv) {θ₀ : ℝ} (hθ0 : 0 ≤ θ₀
         exact pow_le_pow_left₀ (abs_nonneg _) (hθ l) 2
       exact_mod_cast sub_nonneg.mpr (h1.trans h2)
 
-/-- The squared Euclidean norm of a complex vector: `v* v = ‖v‖²`. -/
-theorem star_dotProduct_self_eq_norm_sq {n : Type} [Fintype n] (v : n → ℂ) :
-    star v ⬝ᵥ v = ((‖WithLp.toLp 2 v‖ ^ 2 : ℝ) : ℂ) := by
-  rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, inner_self_eq_norm_sq_to_K]
-  push_cast
-  rfl
-
 open scoped Matrix.Norms.L2Operator in
 /-- **Eq. (15.33) in operator norm**: `‖X‖ ≤ q` (the operator norm on `ℓ²`) gives
 `Xᴴ X ≤ q² 1`. -/
@@ -328,8 +322,8 @@ theorem posSemidef_of_l2_opNorm_le {n : Type} [Fintype n] [DecidableEq n] {X : M
   have e : star v ⬝ᵥ ((((q ^ 2 : ℝ) : ℂ) • (1 : Matrix n n ℂ) - Xᴴ * X) *ᵥ v) =
       ((q ^ 2 * ‖WithLp.toLp 2 v‖ ^ 2 - ‖WithLp.toLp 2 (X *ᵥ v)‖ ^ 2 : ℝ) : ℂ) := by
     rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, ← mulVec_mulVec,
-      dotProduct_mulVec, ← star_mulVec, star_dotProduct_self_eq_norm_sq,
-      star_dotProduct_self_eq_norm_sq]
+      dotProduct_mulVec, ← star_mulVec, Matrix.star_dotProduct_self_eq_norm_sq,
+      Matrix.star_dotProduct_self_eq_norm_sq]
     push_cast
     rfl
   rw [e, Complex.zero_le_real, sub_nonneg, ← mul_pow]
@@ -369,13 +363,6 @@ theorem isLocalMat_exp {Q : Type} [Fintype Q] [DecidableEq Q] {S : Finset Q}
   · rw [tsum_eq_zero_of_not_summable hs]
     exact isLocalMat_zero S
 
-/-- `e^a - 1 ≤ a e^a`. -/
-theorem exp_sub_one_le_mul_exp (a : ℝ) : Real.exp a - 1 ≤ a * Real.exp a := by
-  have h1 := Real.add_one_le_exp (-a)
-  have h2 : Real.exp (-a) * Real.exp a = 1 := by
-    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  nlinarith [Real.exp_pos a]
-
 open scoped Matrix.Norms.L2Operator in
 /-- **An over-rotation is close to the identity**: for Hermitian `h`, `exp (-i δ h)` is unitary
 and within `|δ| ‖h‖ e^{|δ| ‖h‖}` of `1` in operator norm. -/
@@ -402,7 +389,7 @@ theorem exp_rot_close {n : Type} [Fintype n] [DecidableEq n] {h : Matrix n n ℂ
           Complex.norm_real, Real.norm_eq_abs]
       refine (FaultPathExpansion.norm_exp_sub_one_le x).trans ?_
       rw [e]
-      exact exp_sub_one_le_mul_exp _
+      exact FaultPathExpansion.exp_sub_one_le_mul_exp
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Systematic over- and under-rotations** (Section 15.8.2: the gate `e^{-i t H}` performed as

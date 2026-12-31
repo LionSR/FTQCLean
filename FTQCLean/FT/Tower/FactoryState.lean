@@ -43,7 +43,7 @@ theorem trace_recState_mul_liftM (ho : Function.Injective o)
     {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ} (hρ : ρ.PosSemidef) (F : C.L → Fault) (r : C.L → Bool)
     {w : ℂ} (e : (I → Bool) × (I → Bool)) (φ : (I → F2) → ℂ)
     (h : ∀ a a' : I → Bool, C.outValI ρ F (opI o a a') r =
-      w * (sg (bf (sgnI e a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))))
+      w * (F2.sign ℂ (F2.ofBool (sgnI e a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))))
     (M : Matrix (I → F2) (I → F2) ℂ) :
     trace (recState C ρ F r * DistillTower.liftM o M) =
       w * (star (pmat (toF e.1) (toF e.2) *ᵥ φ) ⬝ᵥ (M *ᵥ (pmat (toF e.1) (toF e.2) *ᵥ φ))) := by
@@ -54,7 +54,7 @@ theorem trace_recState_mul_liftM (ho : Function.Injective o)
   obtain ⟨A, -, hA⟩ := exists_reduced ho (recState_posSemidef C hρ F r)
   have h1 : A = w • vecMulVec (P *ᵥ φ) (star (P *ᵥ φ)) := eq_of_trace_pmat fun a a' => by
     have h2 := pmat_conj (toF e.1) (toF e.2) (toF a) (toF a') 0
-    rw [sg_zero, one_smul, zero_add] at h2
+    rw [F2.sign_zero, one_smul, zero_add] at h2
     rw [← hA, ← outValI_eq_trace_recState C ho, h, Matrix.smul_mul, trace_smul, trace_pure_pmat,
       smul_eq_mul, h0, h2, smul_mulVec, dotProduct_smul, smul_eq_mul, sgnI, bf_add, bf_dot, bf_dot,
       add_comm, dotProduct_comm (toF a')]
@@ -144,18 +144,18 @@ value of `w |ψ⟩⟨ψ|`, where `ψ` is `φ` with the error `e` and the known c
 theorem trace_physState_mul_liftM (hσ : (embed X.ι σ).PosSemidef) (F : X.C.L → Fault)
     (s : X.C.L → Bool) {w : ℂ} (e : (I → Bool) × (I → Bool)) (φ : (I → F2) → ℂ)
     (h : ∀ a a' : I → Bool, X.physVal σ F a a' s =
-      w * (sg (bf (sgnI e a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))))
+      w * (F2.sign ℂ (F2.ofBool (sgnI e a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))))
     (M : Matrix (I → F2) (I → F2) ℂ) (E : (I → Bool) × (I → Bool))
     (hE : E = X.cor (X.dec s) s + e) :
     trace (X.physState σ F s * DistillTower.liftM X.o M) =
       w * (star (pmat (toF E.1) (toF E.2) *ᵥ φ) ⬝ᵥ (M *ᵥ (pmat (toF E.1) (toF E.2) *ᵥ φ))) := by
   refine trace_recState_mul_liftM (X.slice (X.dec s)) (o := X.o) X.oinj (ρ := embed X.ι σ) hσ F s
     (w := w) E φ (fun a a' => ?_) M
-  have h1 : sg (bf (sgnI (X.cor (X.dec s) s) a a')) *
+  have h1 : F2.sign ℂ (F2.ofBool (sgnI (X.cor (X.dec s) s) a a')) *
       (X.slice (X.dec s)).outValI (embed X.ι σ) F (opI X.o a a') s = _ := h a a'
-  have h2 := congrArg (sg (bf (sgnI (X.cor (X.dec s) s) a a')) * ·) h1
-  simp only [← mul_assoc, sg_mul_self, one_mul] at h2
-  rw [hE, sgnI_add, bf_add, sg_add]
+  have h2 := congrArg (F2.sign ℂ (F2.ofBool (sgnI (X.cor (X.dec s) s) a a')) * ·) h1
+  simp only [← mul_assoc, F2.sign_mul_self, one_mul] at h2
+  rw [hE, sgnI_add, bf_add, F2.sign_add]
   refine h2.trans ?_
   ring
 
@@ -212,8 +212,9 @@ theorem Branch.trace_physState_mul (B : Branch g r n Φ) (hm : ¬ Fails g r n Φ
   have h1 : pmat (toF (0 : ι → Bool)) (toF 0) = 1 := by
     ext s t
     simp [pmat_apply, Matrix.one_apply]
-  rw [h1, sg_zero, one_smul, zero_add, Matrix.mul_one, toF_zero, dotProduct_zero, zero_dotProduct,
-    add_zero, sg_zero, one_smul] at h
+  rw [h1, F2.sign_zero, one_smul, zero_add, Matrix.mul_one, toF_zero, dotProduct_zero,
+    zero_dotProduct,
+    add_zero, F2.sign_zero, one_smul] at h
   rw [h, one_mulVec, star_wordState_dotProduct hm]
 
 end CDist

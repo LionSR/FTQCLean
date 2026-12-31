@@ -61,11 +61,11 @@ theorem two_pow_mul_sum_choose_words {D : LinearCode (ZMod 2) ι} {j : ℕ}
 /-- Sums over the codewords grouped by weight. -/
 theorem sum_eq_sum_A (C : LinearCode (ZMod 2) ι) {S : Finset ℕ}
     (hS : ∀ x ∈ C, hammingNorm x ∈ S) (f : ℕ → ℕ) :
-    ∑ u ∈ words C, f (hammingNorm u) = ∑ w ∈ S, A C w * f w := by
+    ∑ u ∈ words C, f (hammingNorm u) = ∑ w ∈ S, weightDistribution C w * f w := by
   rw [← sum_fiberwise_of_maps_to (g := hammingNorm) (t := S)
     fun u hu => hS u (mem_words.1 hu)]
   refine sum_congr rfl fun w _ => ?_
-  rw [A, ← smul_eq_mul, ← sum_const]
+  rw [weightDistribution, ← smul_eq_mul, ← sum_const]
   exact sum_congr rfl fun u hu => by rw [(mem_filter.1 hu).2]
 
 variable {C : LinearCode (ZMod 2) ι}
@@ -74,7 +74,7 @@ variable {C : LinearCode (ZMod 2) ι}
 theorem moment {m d : ℕ} (hk : finrank (ZMod 2) C = m) (hsd : C.IsSelfDual)
     (hd : ∀ x ∈ C, x ≠ 0 → d ≤ hammingNorm x) {S : Finset ℕ}
     (hS : ∀ x ∈ C, hammingNorm x ∈ S) {j : ℕ} (hj : j < d) :
-    2 ^ j * ∑ w ∈ S, A C w * w.choose j = (Fintype.card ι).choose j * 2 ^ m := by
+    2 ^ j * ∑ w ∈ S, weightDistribution C w * w.choose j = (Fintype.card ι).choose j * 2 ^ m := by
   have h := two_pow_mul_sum_choose_words (D := C) (j := j) fun x hx hne => by
     rw [hsd] at hx
     have := hd x hx hne
@@ -117,8 +117,8 @@ theorem not_exists_32_12 (h32 : Fintype.card ι = 32) (hk : finrank (ZMod 2) C =
     rw [h32] at h
     simp only [mem_insert, mem_singleton]
     omega
-  have hA0 : A C 0 = 1 := A_zero
-  have hA32 : A C 32 = 1 := h32 ▸ BinaryDesign.A_card hsd
+  have hA0 : weightDistribution C 0 = 1 := A_zero
+  have hA32 : weightDistribution C 32 = 1 := h32 ▸ BinaryDesign.A_card hsd
   have e0 := moment hk hsd h12 hS (j := 0) (by norm_num)
   have e1 := moment hk hsd h12 hS (j := 1) (by norm_num)
   have e2 := moment hk hsd h12 hS (j := 2) (by norm_num)
@@ -130,8 +130,10 @@ theorem not_exists_32_12 (h32 : Fintype.card ι = 32) (hk : finrank (ZMod 2) C =
 theorem weights_48 (h48 : Fintype.card ι = 48) (hk : finrank (ZMod 2) C = 24)
     (hsd : C.IsSelfDual) (h4 : ∀ x ∈ C, 4 ∣ hammingNorm x)
     (h12 : ∀ x ∈ C, x ≠ 0 → 12 ≤ hammingNorm x) :
-    A C 12 = 17296 ∧ A C 16 = 535095 ∧ A C 20 = 3995376 ∧ A C 24 = 7681680 ∧
-      A C 28 = 3995376 ∧ A C 32 = 535095 ∧ A C 36 = 17296 := by
+    weightDistribution C 12 = 17296 ∧ weightDistribution C 16 = 535095 ∧
+      weightDistribution C 20 = 3995376 ∧ weightDistribution C 24 = 7681680 ∧
+      weightDistribution C 28 = 3995376 ∧ weightDistribution C 32 = 535095 ∧
+      weightDistribution C 36 = 17296 := by
   have hS : ∀ x ∈ C, hammingNorm x ∈
       ({0, 12, 16, 20, 24, 28, 32, 36, 48} : Finset ℕ) := by
     intro x hx
@@ -140,8 +142,8 @@ theorem weights_48 (h48 : Fintype.card ι = 48) (hk : finrank (ZMod 2) C = 24)
     rw [h48] at h
     simp only [mem_insert, mem_singleton]
     omega
-  have hA0 : A C 0 = 1 := A_zero
-  have hA48 : A C 48 = 1 := h48 ▸ BinaryDesign.A_card hsd
+  have hA0 : weightDistribution C 0 = 1 := A_zero
+  have hA48 : weightDistribution C 48 = 1 := h48 ▸ BinaryDesign.A_card hsd
   have e0 := moment hk hsd h12 hS (j := 0) (by norm_num)
   have e1 := moment hk hsd h12 hS (j := 1) (by norm_num)
   have e2 := moment hk hsd h12 hS (j := 2) (by norm_num)

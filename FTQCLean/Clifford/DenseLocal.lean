@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.FT.UniversalityToffoli
 import FTQCLean.FT.UniversalityInfinite
 import FTQCLean.Clifford.DenseQuadratic
@@ -147,14 +148,6 @@ private theorem forall_of_add_single {κ : Type*} [Finite κ] [DecidableEq κ]
       · exact fun y hy ↦ hstep y i hy
   simpa [← add_assoc, F2.vec_add_self] using key (y₀ + y) y₀ h0
 
-/-- An element of `Fin 2` is `0` or `1`. -/
-private theorem fin2_cases (j : Fin 2) : j = 0 ∨ j = 1 := by
-  fin_cases j <;> simp
-
-/-- An element of `Fin 3` is `0`, `1` or `2`. -/
-private theorem fin3_cases (j : Fin 3) : j = 0 ∨ j = 1 ∨ j = 2 := by
-  fin_cases j <;> simp
-
 end BitStrings
 
 section TwoQubits
@@ -165,7 +158,7 @@ private theorem sq_add_single_iff (g : (Fin 2 → F2) → ℂ) (y : Fin 2 → F2
         (g (y + Pi.single j 1 + Pi.single 0 1) * g (y + Pi.single j 1 + Pi.single 1 1)) ^ 2 ↔
       (g y * g (y + Pi.single 0 1 + Pi.single 1 1)) ^ 2 =
         (g (y + Pi.single 0 1) * g (y + Pi.single 1 1)) ^ 2 := by
-  rcases fin2_cases j with rfl | rfl <;>
+  rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;>
   simp only [add_comm, add_left_comm, F2.vec_add_self, add_zero] <;>
   constructor <;> intro h <;> linear_combination -h
 
@@ -278,12 +271,14 @@ theorem sq_eq_of_finiteModPhases_two {H : Subgroup (Matrix.unitaryGroup (Fin 2 �
       one_pow, one_pow, mul_one]
   have hDq : IsQuadraticPhase f := by
     refine ⟨fun y j ↦ by rw [hf4, hf4], fun y j k hjk ↦ ?_, fun y j k l hjk hjl hkl ↦ ?_⟩
-    · rcases fin2_cases j with rfl | rfl <;> rcases fin2_cases k with rfl | rfl <;>
+    · rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> rcases (show k = 0 ∨ k = 1 by omega)
+        with rfl | rfl <;>
         simp only [ne_eq, not_true_eq_false] at hjk <;>
         simp [hf] <;> ring
     · exfalso
-      rcases fin2_cases j with rfl | rfl <;> rcases fin2_cases k with rfl | rfl <;>
-        rcases fin2_cases l with rfl | rfl <;> simp_all
+      rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> rcases (show k = 0 ∨ k = 1 by omega)
+        with rfl | rfl <;>
+        rcases (show l = 0 ∨ l = 1 by omega) with rfl | rfl <;> simp_all
   let D : Matrix.unitaryGroup (Fin 2 → F2) ℂ :=
     ⟨Matrix.diagonal f, diagonal_mem_unitaryGroup_of_star_mul_self hfu⟩
   have hDC : D ∈ Clifford (Fin 2) := mem_clifford_of_isQuadraticPhase rfl hDq
@@ -348,14 +343,14 @@ private def cubeR (g : (Fin 3 → F2) → ℂ) (y : Fin 3 → F2) : ℂ :=
 private theorem cubeL_add_single (g : (Fin 3 → F2) → ℂ) (y : Fin 3 → F2) (j : Fin 3) :
     cubeL g (y + Pi.single j 1) = cubeR g y := by
   unfold cubeL cubeR
-  rcases fin3_cases j with rfl | rfl | rfl <;>
+  rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl <;>
   simp only [add_comm, add_left_comm, F2.vec_add_self, add_zero] <;> ring
 
 /-- Flipping one bit turns the odd points of the cube into the even points. -/
 private theorem cubeR_add_single (g : (Fin 3 → F2) → ℂ) (y : Fin 3 → F2) (j : Fin 3) :
     cubeR g (y + Pi.single j 1) = cubeL g y := by
   unfold cubeL cubeR
-  rcases fin3_cases j with rfl | rfl | rfl <;>
+  rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl <;>
   simp only [add_comm, add_left_comm, F2.vec_add_self, add_zero] <;> ring
 
 /-- On three qubits the cube condition for distinct qubits `j`, `k`, `l` is the cube condition
@@ -367,8 +362,9 @@ private theorem cube_iff (g : (Fin 3 → F2) → ℂ) (x : Fin 3 → F2) {j k l 
       g (x + Pi.single j 1) * g (x + Pi.single k 1) * g (x + Pi.single l 1) *
         g (x + Pi.single j 1 + Pi.single k 1 + Pi.single l 1) ↔ cubeL g x = cubeR g x := by
   unfold cubeL cubeR
-  rcases fin3_cases j with rfl | rfl | rfl <;> rcases fin3_cases k with rfl | rfl | rfl <;>
-    rcases fin3_cases l with rfl | rfl | rfl <;>
+  rcases Fin.eq_zero_or_one_or_two j with rfl | rfl | rfl <;> rcases Fin.eq_zero_or_one_or_two k
+      with rfl | rfl | rfl <;>
+    rcases Fin.eq_zero_or_one_or_two l with rfl | rfl | rfl <;>
     simp only [ne_eq, not_true_eq_false] at hjk hjl hkl <;>
     simp only [add_comm, add_left_comm] <;>
     constructor <;> intro h <;> linear_combination h

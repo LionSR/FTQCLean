@@ -93,7 +93,7 @@ theorem keeps_g1 (g : G1) {q w : Q} (hw : w ≠ q) : Keeps (g.mat q) w := by
 /-- A location with its fault leaves every qubit outside its fault support unchanged. -/
 theorem keeps_kraus (g : Gate Q) (f : Flt Q) {w : Q} (hw : w ∉ g.fsupp false) :
     Keeps (g.kraus false f) w := by
-  refine (keeps_pmat _ (by simp [maskTo, hw])).mul ?_
+  refine (keeps_pmat _ (by simp [F2.restrict, hw])).mul ?_
   cases g with
   | cx c t _ => exact keeps_cnot fun h => hw (by simp [Gate.fsupp, h])
   | mux S sel t _ _ =>
@@ -348,7 +348,7 @@ theorem cqOf_evol_prefix (hg : IGood A lv) (ψ : (lv.B.Q → F2) → ℂ)
       List.not_mem_nil, not_false_eq_true, forall_const]
     rw [Finset.sum_eq_single 0]
     · by_cases hr : r = 0
-      · subst hr; simp [qrec, skprod, bool_zero_eq]
+      · subst hr; simp [qrec, skprod, Bool.zero_eq_false]
       · simpa [Ne.symm hr, qrec] using fun h => absurd h hr
     · intro m _ hm
       rw [ite_eq_right_iff]

@@ -335,6 +335,16 @@ theorem cliffordBetween_succ_right (c : FlatCircuit ι) (t : ℕ) {k : ℕ} (hk 
     cliffordBetween (l.map CircuitInstr.mpp) t₁ t₂ = 1 := by
   simp [cliffordBetween]
 
+/-- Dropping the first instruction shifts both indices of `cliffordBetween`. -/
+theorem cliffordBetween_cons_succ (i : CircuitInstr ι) (c : FlatCircuit ι) (a b : ℕ) :
+    cliffordBetween (i :: c) (a + 1) (b + 1) = c.cliffordBetween a b := by
+  simp [cliffordBetween, cliffordPrefix, List.take_succ_cons, mul_assoc]
+
+/-- From the start, the first instruction acts before the rest of the circuit. -/
+theorem cliffordBetween_cons_zero (i : CircuitInstr ι) (c : FlatCircuit ι) (b : ℕ) :
+    cliffordBetween (i :: c) 0 (b + 1) = c.cliffordBetween 0 b * i.toPauliAut := by
+  simp [cliffordPrefix, List.take_succ_cons]
+
 /-! ### Spacetime Pauli fault propagation and cumulative fault record -/
 
 /-- The measurement-outcome flip vector produced by a single spacetime Pauli fault `E` injected

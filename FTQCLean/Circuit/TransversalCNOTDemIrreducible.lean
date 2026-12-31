@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.Circuit.TransversalCNOTDem
 
 /-!
@@ -59,8 +60,6 @@ theorem col_eq_one_iff (μ : Mech HX HZ) (d : CheckIdx rX rZ ⊕ CheckIdx rX rZ)
   rw [DistProblem.mem_hyperedge, col]
 
 /-! ### Complete classification of readout and data-error hyperedges -/
-
-private theorem fin3_eq (t : Fin 3) : t = 0 ∨ t = 1 ∨ t = 2 := by omega
 
 theorem exists_meas_eq (m : Fin (circuit HX HZ).numMeas) :
     ∃ (t : Fin 3) (q : CheckIdx rX rZ), meas HX HZ t q = m := by
@@ -299,7 +298,7 @@ private theorem no_mech_eq_pair_control_Z {j : Fin rZ}
   have h2 : col HX HZ obs μ (.inr (true, .inr j)) = 1 := by simp [heq]
   rcases μ with m | ⟨t, ⟨b, k⟩, P⟩
   · obtain ⟨t, q, rfl⟩ := exists_meas_eq HX HZ m
-    rcases fin3_eq t with rfl | rfl | rfl
+    rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
     · rw [col_readout_zero] at h1; simp at h1
     · have h0 : col HX HZ obs (Sum.inl (meas HX HZ 1 q)) (.inl q) = 0 := by simp [heq]
       rw [col_readout_one_inl] at h0; simp at h0
@@ -309,7 +308,7 @@ private theorem no_mech_eq_pair_control_Z {j : Fin rZ}
       · exact zero_ne_one h2
       · exact zero_ne_one h1
       · exact zero_ne_one h1
-  · rcases fin3_eq t with rfl | rfl | rfl
+  · rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
     · rw [col_slice_zero_inr] at h1; exact zero_ne_one h1
     · rw [col_slice_one_inr, symp_cnot_singlePauli_checkOp] at h1 h2
       simp only [Bool.false_eq_true, or_false] at h1
@@ -353,7 +352,7 @@ theorem not_eq_add_of_order_le_two_control_Z {j : Fin rZ}
       rcases q with ⟨bl, i | j'⟩ <;> cases bl <;> simp [cnotPre, eq_comm]
     rcases a with m | ⟨t, ⟨bl, k⟩, P⟩
     · obtain ⟨t, q, rfl⟩ := exists_meas_eq HX HZ m
-      rcases fin3_eq t with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
       · rw [col_readout_zero] at ha_flip
         split_ifs at ha_flip with hq
         · cases hq
@@ -373,7 +372,7 @@ theorem not_eq_add_of_order_le_two_control_Z {j : Fin rZ}
           rw [order_readout_control_Z] at ha; omega
         · exact zero_ne_one ha_flip
       · rw [col_readout_two] at ha_flip; simp at ha_flip
-    · rcases fin3_eq t with rfl | rfl | rfl
+    · rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
       · rw [col_slice_zero_inl, symp_singlePauli_checkOp] at ha_flip
         dsimp only at ha_flip
         split_ifs at ha_flip with hc
@@ -424,7 +423,7 @@ private theorem no_mech_eq_pair_target_X {i : Fin rX}
   have h2 : col HX HZ obs μ (.inr (false, .inl i)) = 1 := by simp [heq]
   rcases μ with m | ⟨t, ⟨b, k⟩, P⟩
   · obtain ⟨t, q, rfl⟩ := exists_meas_eq HX HZ m
-    rcases fin3_eq t with rfl | rfl | rfl
+    rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
     · rw [col_readout_zero] at h1; simp at h1
     · have h0 : col HX HZ obs (Sum.inl (meas HX HZ 1 q)) (.inl q) = 0 := by simp [heq]
       rw [col_readout_one_inl] at h0; simp at h0
@@ -434,7 +433,7 @@ private theorem no_mech_eq_pair_target_X {i : Fin rX}
       · exact zero_ne_one h2
       · exact zero_ne_one h1
       · exact zero_ne_one h1
-  · rcases fin3_eq t with rfl | rfl | rfl
+  · rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
     · rw [col_slice_zero_inr] at h1; exact zero_ne_one h1
     · rw [col_slice_one_inr, symp_cnot_singlePauli_checkOp] at h1 h2
       simp only [Bool.true_eq_false, or_false] at h1
@@ -476,7 +475,7 @@ theorem not_eq_add_of_order_le_two_target_X {i : Fin rX}
       rcases q with ⟨bl, i' | j⟩ <;> cases bl <;> simp [cnotPre, eq_comm]
     rcases a with m | ⟨t, ⟨bl, k⟩, P⟩
     · obtain ⟨t, q, rfl⟩ := exists_meas_eq HX HZ m
-      rcases fin3_eq t with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
       · rw [col_readout_zero] at ha_flip
         split_ifs at ha_flip with hq
         · cases hq
@@ -496,7 +495,7 @@ theorem not_eq_add_of_order_le_two_target_X {i : Fin rX}
           rw [order_readout_target_X] at ha; omega
         · exact zero_ne_one ha_flip
       · rw [col_readout_two] at ha_flip; simp at ha_flip
-    · rcases fin3_eq t with rfl | rfl | rfl
+    · rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
       · rw [col_slice_zero_inl, symp_singlePauli_checkOp] at ha_flip
         dsimp only at ha_flip
         split_ifs at ha_flip with hc
@@ -682,7 +681,7 @@ theorem not_mem_span_interior_order_le_two_control_Z (heven : ∀ k : ι, ∑ j'
     obtain ⟨hint, hord⟩ := hS μ hμ
     rcases μ with m | ⟨t, ⟨b, k⟩, P⟩
     · obtain ⟨t, q, rfl⟩ := exists_meas_eq HX HZ m
-      rcases fin3_eq t with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
       · exact False.elim ((hint q).1 rfl)
       · refine sum_eq_zero fun j' _ => ?_
         rw [col_readout_one_inl]
@@ -691,7 +690,7 @@ theorem not_mem_span_interior_order_le_two_control_Z (heven : ∀ k : ι, ∑ j'
           rw [order_readout_control_Z] at hord; omega
         · simp [hq]
       · exact False.elim ((hint q).2 rfl)
-    · rcases fin3_eq t with rfl | rfl | rfl
+    · rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
       · simp only [col_slice_zero_inl, symp_singlePauli_checkOp]
         split_ifs
         · exact heven k
@@ -727,7 +726,7 @@ theorem not_mem_span_interior_order_le_two_target_X (heven : ∀ k : ι, ∑ i' 
     obtain ⟨hint, hord⟩ := hS μ hμ
     rcases μ with m | ⟨t, ⟨b, k⟩, P⟩
     · obtain ⟨t, q, rfl⟩ := exists_meas_eq HX HZ m
-      rcases fin3_eq t with rfl | rfl | rfl
+      rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
       · exact False.elim ((hint q).1 rfl)
       · refine sum_eq_zero fun i' _ => ?_
         rw [col_readout_one_inl]
@@ -736,7 +735,7 @@ theorem not_mem_span_interior_order_le_two_target_X (heven : ∀ k : ι, ∑ i' 
           rw [order_readout_target_X] at hord; omega
         · simp [hq]
       · exact False.elim ((hint q).2 rfl)
-    · rcases fin3_eq t with rfl | rfl | rfl
+    · rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
       · simp only [col_slice_zero_inl, symp_singlePauli_checkOp]
         split_ifs
         · exact heven k

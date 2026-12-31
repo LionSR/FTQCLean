@@ -118,22 +118,22 @@ structure ChecksCoreW (D : Data) (C : CSSCode D.B) where
   /-- The parities of the record of error correction that its rule reads. -/
   dEC : List (List ℕ)
   /-- The syndrome of the preparation of `|0̄⟩` vanishes when the parities `dZero` do. -/
-  zero_syn : ∀ t, (∀ d ∈ dZero, Tableau.sgnBit d (Tableau.posRec D.prepZero t) = 0) →
+  zero_syn : ∀ t, (∀ d ∈ dZero, Tableau.sgnBit d (Frag.posOfLoc D.prepZero t) = 0) →
     ruleZero.syn t = 0
   /-- The additive part of the rule of `|0̄⟩` vanishes when the parities `dZero` do. -/
-  zero_lin : ∀ t, (∀ d ∈ dZero, Tableau.sgnBit d (Tableau.posRec D.prepZero t) = 0) →
+  zero_lin : ∀ t, (∀ d ∈ dZero, Tableau.sgnBit d (Frag.posOfLoc D.prepZero t) = 0) →
     ruleZero.lin t = 0
   /-- The syndrome of the preparation of `|+̄⟩` vanishes when the parities `dPlus` do. -/
-  plus_syn : ∀ t, (∀ d ∈ dPlus, Tableau.sgnBit d (Tableau.posRec D.prepPlus t) = 0) →
+  plus_syn : ∀ t, (∀ d ∈ dPlus, Tableau.sgnBit d (Frag.posOfLoc D.prepPlus t) = 0) →
     rulePlus.syn t = 0
   /-- The additive part of the rule of `|+̄⟩` vanishes when the parities `dPlus` do. -/
-  plus_lin : ∀ t, (∀ d ∈ dPlus, Tableau.sgnBit d (Tableau.posRec D.prepPlus t) = 0) →
+  plus_lin : ∀ t, (∀ d ∈ dPlus, Tableau.sgnBit d (Frag.posOfLoc D.prepPlus t) = 0) →
     rulePlus.lin t = 0
   /-- The syndrome of error correction vanishes when the parities `dEC` do. -/
-  ec_syn : ∀ t, (∀ d ∈ dEC, Tableau.sgnBit d (Tableau.posRec D.ec t) = 0) →
+  ec_syn : ∀ t, (∀ d ∈ dEC, Tableau.sgnBit d (Frag.posOfLoc D.ec t) = 0) →
     ruleEC.syn t = 0
   /-- The additive part of the rule of error correction vanishes when the parities `dEC` do. -/
-  ec_lin : ∀ t, (∀ d ∈ dEC, Tableau.sgnBit d (Tableau.posRec D.ec t) = 0) →
+  ec_lin : ∀ t, (∀ d ∈ dEC, Tableau.sgnBit d (Frag.posOfLoc D.ec t) = 0) →
     ruleEC.lin t = 0
   /-- The syndrome of the decoder of `Z` vanishes on a word passing the parity checks. -/
   decZ_syn : ∀ u, (∀ ch ∈ checks, (ch.map u).sum = 0) → ruleDecZ.syn u = 0
@@ -224,7 +224,7 @@ theorem L_notMem : X.L ∉ C.C_X := notMem_of_dotProduct X.L_mem X.L_dot
 /-- The tracked frame of a preparation is `0` at a record whose listed parities vanish. -/
 theorem trackPrep_zero (k : Kind) (hk : k.IsPrep) (t : (D.gate k).Loc → F2)
     (h : ∀ d ∈ Numbering.dPrep X.dZero X.dPlus k,
-      Tableau.sgnBit d (Tableau.posRec (D.gate k) t) = 0) :
+      Tableau.sgnBit d (Frag.posOfLoc (D.gate k) t) = 0) :
     (gadgets D).track k 0 t = 0 := by
   cases k <;> try exact absurd hk id
   · refine (X.trackZero_eq 0 t).trans ?_
@@ -240,7 +240,7 @@ theorem trackPrep_zero (k : Kind) (hk : k.IsPrep) (t : (D.gate k).Loc → F2)
 
 /-- The tracked frame of error correction is `0` at a record whose listed parities vanish. -/
 theorem ecTrack_zero (t : D.ec.Loc → F2)
-    (h : ∀ d ∈ X.dEC, Tableau.sgnBit d (Tableau.posRec D.ec t) = 0) : D.ecTrack 0 t = 0 := by
+    (h : ∀ d ∈ X.dEC, Tableau.sgnBit d (Frag.posOfLoc D.ec t) = 0) : D.ecTrack 0 t = 0 := by
   rw [X.ecTrack_eq, extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
     restrictInl_zero, add_zero, zero_add]
   exact ChecksCore.eval_eq_zero _ (X.ec_syn t h) (X.ec_lin t h)

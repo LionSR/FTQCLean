@@ -13,8 +13,6 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 open NativeSource Thirteen
 
-attribute [local instance] Thirteen.prime
-
 example (t : ℕ) :
     Fintype.card (AllLocations t) =
       t * (Fintype.card (frame.Clock (withTurns waits)) +

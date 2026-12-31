@@ -75,9 +75,9 @@ open CSSTower HTower STower ATower
 /-- The bit of an element of `F2`. -/
 def tb (x : F2) : Bool := decide (x = 1)
 
-@[simp] theorem tb_bf (b : Bool) : tb (bf b) = b := by cases b <;> decide
+@[simp] theorem tb_bf (b : Bool) : tb (F2.ofBool b) = b := by cases b <;> decide
 
-@[simp] theorem bf_tb (x : F2) : bf (tb x) = x := by revert x; decide
+@[simp] theorem bf_tb (x : F2) : F2.ofBool (tb x) = x := by revert x; decide
 
 theorem tb_add (x y : F2) : tb (x + y) = (tb x + tb y) := by revert x y; decide
 
@@ -107,7 +107,7 @@ theorem dot_eq_of_syn {v y : W7} (hv : syn v = 0) (hy : syn y = 0) :
 
 /-- **Eight Hamming codewords of each parity.** -/
 theorem card_codewords (b : F2) :
-    Fintype.card {w : W7 // syn w = 0 ∧ bf (par w) = b} = 8 := by
+    Fintype.card {w : W7 // syn w = 0 ∧ F2.ofBool (par w) = b} = 8 := by
   revert b; decide
 
 /-! ### The encoder -/
@@ -128,7 +128,7 @@ def Valid (y : FQ P → F2) : Prop :=
 instance (y : FQ P → F2) : Decidable (Valid y) := inferInstanceAs (Decidable (_ ∧ _))
 
 /-- **The logical value of a basis state**: the parities of its data blocks. -/
-def lval (y : FQ P → F2) : Q → F2 := fun q => bf (par (blk y q))
+def lval (y : FQ P → F2) : Q → F2 := fun q => F2.ofBool (par (blk y q))
 
 /-- The normalization `8 ^ (-|Q| / 2)` of the encoder. -/
 noncomputable def nrm (Q : Type) [Fintype Q] : ℝ := (Real.sqrt 8)⁻¹ ^ Fintype.card Q
@@ -169,14 +169,17 @@ theorem encode_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (y y' : FQ P → F2
 
 /-- The valid basis states of a given logical value, block by block. -/
 def fibEquiv (z : Q → F2) :
-    {y : FQ P → F2 // Valid y ∧ lval y = z} ≃ ∀ q, {w : W7 // syn w = 0 ∧ bf (par w) = z q} where
+    {y : FQ P → F2 // Valid y ∧ lval y = z} ≃ ∀ q, {w : W7 // syn w = 0 ∧ F2.ofBool (par w) =
+      z q} where
   toFun y q := ⟨blk y.val q, y.property.1.2 q, congrFun y.property.2 q⟩
-  invFun f := ⟨fun p => Sum.elim (fun q => bf ((f q).val p.2)) (fun _ => 0) p.1,
+  invFun f := ⟨fun p => Sum.elim (fun q => F2.ofBool ((f q).val p.2)) (fun _ => 0) p.1,
     ⟨fun _ _ => rfl, fun q => by
-      have e : blk (P := P) (fun p => Sum.elim (fun q => bf ((f q).val p.2)) (fun _ => 0) p.1) q =
+      have e : blk (P := P) (fun p => Sum.elim (fun q => F2.ofBool ((f q).val p.2)) (fun _ => 0)
+        p.1) q =
           (f q).val := funext fun i => tb_bf _
       rw [e]; exact (f q).property.1⟩, funext fun q => by
-      have e : blk (P := P) (fun p => Sum.elim (fun q => bf ((f q).val p.2)) (fun _ => 0) p.1) q =
+      have e : blk (P := P) (fun p => Sum.elim (fun q => F2.ofBool ((f q).val p.2)) (fun _ => 0)
+        p.1) q =
           (f q).val := funext fun i => tb_bf _
       rw [lval, e]; exact (f q).property.2⟩
   left_inv y := Subtype.ext (funext fun p => by
@@ -219,7 +222,7 @@ theorem nrm_sq_mul : ((nrm Q ^ 2 : ℝ) : ℂ) * 8 ^ Fintype.card Q = 1 := by
 
 /-- **The trace against a Pauli operator** `X^a Z^b`. -/
 theorem trace_mul_pmat {n : Type} [Fintype n] [DecidableEq n] (M : Matrix (n → F2) (n → F2) ℂ)
-    (a b : n → F2) : trace (M * pmat a b) = ∑ s, M s (s + a) * sg (b ⬝ᵥ s) := by
+    (a b : n → F2) : trace (M * pmat a b) = ∑ s, M s (s + a) * F2.sign ℂ (b ⬝ᵥ s) := by
   rw [Matrix.trace]
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [Matrix.diag_apply, Matrix.mul_apply,
@@ -260,7 +263,7 @@ theorem dot_lval (hL : LiftS (P := P) (false, u, v) (false, U, V)) {y : FQ P →
     have e : ∑ i : Fin 7, toF V (Sum.inl q, i) * y (Sum.inl q, i) =
         toF (getV ((false, U, V) : HV (FQ P)) (Sum.inl q)) ⬝ᵥ toF (blk y q) := by
       simp only [dotProduct, toF_apply, blk, bf_tb, getV]
-    rw [e, ← bf_dot, dot_eq_of_syn (hL.2.1 q).2.2.1 (hy.2 q), (hL.2.1 q).2.2.2, bf_and]
+    rw [e, ← bf_dot, dot_eq_of_syn (hL.2.1 q).2.2.1 (hy.2 q), (hL.2.1 q).2.2.2, F2.ofBool_and]
     rfl
   rw [dotProduct, Fintype.sum_prod_type, Fintype.sum_sum_type]
   have h0 : ∑ b, ∑ i : Fin 7, toF V (Sum.inr b, i) * y (Sum.inr b, i) = 0 :=
@@ -276,9 +279,9 @@ theorem trace_encode_pmat (ρ : Matrix (Q → F2) (Q → F2) ℂ)
     (hL : LiftS (P := P) (false, u, v) (false, U, V)) :
     trace (encode P ρ * pmat (toF U) (toF V)) = trace (ρ * pmat (toF u) (toF v)) := by
   rw [trace_mul_pmat, trace_mul_pmat]
-  have e : ∀ y : FQ P → F2, encode P ρ y (y + toF U) * sg (toF V ⬝ᵥ y) =
+  have e : ∀ y : FQ P → F2, encode P ρ y (y + toF U) * F2.sign ℂ (toF V ⬝ᵥ y) =
       if Valid y then ((nrm Q ^ 2 : ℝ) : ℂ) *
-        (ρ (lval y) (lval y + toF u) * sg (toF v ⬝ᵥ lval y)) else 0 := by
+        (ρ (lval y) (lval y + toF u) * F2.sign ℂ (toF v ⬝ᵥ lval y)) else 0 := by
     intro y
     rw [encode_apply]
     by_cases hy : Valid y
@@ -286,7 +289,7 @@ theorem trace_encode_pmat (ρ : Matrix (Q → F2) (Q → F2) ℂ)
       simp only [hy, hy', and_self, ↓reduceIte, lval_add hL, dot_lval hL hy, mul_assoc]
     · simp [hy]
   simp only [e]
-  rw [sum_valid (fun z => ((nrm Q ^ 2 : ℝ) : ℂ) * (ρ z (z + toF u) * sg (toF v ⬝ᵥ z))),
+  rw [sum_valid (fun z => ((nrm Q ^ 2 : ℝ) : ℂ) * (ρ z (z + toF u) * F2.sign ℂ (toF v ⬝ᵥ z))),
     ← Finset.mul_sum, ← mul_assoc, mul_comm (8 ^ Fintype.card Q : ℂ), nrm_sq_mul, one_mul]
 
 end Lift
@@ -295,7 +298,7 @@ end Lift
 `STower.Lift4`). -/
 theorem trace_encode_pmat4 (ρ : Matrix (Q → F2) (Q → F2) ℂ) {w : PV Q} {x : PV (FQ P)}
     (h : Lift4 (P := P) w x) : trace (encode P ρ * pmat4 x) = trace (ρ * pmat4 w) := by
-  rw [pmat4_eq, pmat4_eq, h.1, hmat, hmat, bf_false, sg_zero, one_smul, one_smul,
+  rw [pmat4_eq, pmat4_eq, h.1, hmat, hmat, F2.ofBool_false, F2.sign_zero, one_smul, one_smul,
     Matrix.mul_smul, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul,
     trace_encode_pmat ρ h.2]
 

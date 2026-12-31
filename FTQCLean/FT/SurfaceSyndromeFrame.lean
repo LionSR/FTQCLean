@@ -17,7 +17,7 @@ on these same ports. The sign tracked below is independent of the input.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -103,14 +103,10 @@ theorem exponent_update (b : P → F2) :
 variable [DecidableEq P] [DecidableEq C]
 
 def Sound (M : Matrix (C ⊕ P → F2) (P → F2) ℂ) : Prop :=
-  ∀ w b, M w b = if w = F.pos A b then bitSign (F.exponent b) else 0
+  ∀ w b, M w b = if w = F.pos A b then F2.sign ℂ (F.exponent b) else 0
 
 noncomputable def noise (d : Hit P C) : Matrix (C ⊕ P → F2) (C ⊕ P → F2) ℂ :=
   zph (Sum.elim d.az d.dz) * shift (Sum.elim d.ax d.dx)
-
-theorem shift_entry {ι : Type} [Fintype ι] [DecidableEq ι] (a v u : ι → F2) :
-    shift a v u = if v = u + a then 1 else 0 := by
-  simp [shift, Pauli.toMatrix_apply]
 
 variable {F A} {M : Matrix (C ⊕ P → F2) (P → F2) ℂ}
 
@@ -120,7 +116,7 @@ theorem Sound.fault (h : F.Sound A M) : (F.update A d).Sound A (noise d * M) := 
   unfold Sound at h
   simp only [h, mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true]
   simp only [noise, zph_eq,
-    Matrix.diagonal_mul, shift_entry]
+    Matrix.diagonal_mul, LatticeSurgery.Seam.Persistent.shift_apply]
   by_cases hw : w = (F.update A d).pos A b
   · rw [ite_eq_left hw, hw, ite_eq_left (F.pos_update A d b), mul_one, exponent_update, sign_add]
   · rw [ite_eq_right hw, ← pos_update, ite_eq_right hw, mul_zero, zero_mul]
@@ -129,8 +125,8 @@ theorem sound_start (S : Scan P C) : (0 : Frame P C).Sound 0 S.start := by
   intro w b
   rw [S.start_apply]
   change _ = if w = Sum.elim ((0 : Matrix C P F2) *ᵥ (b + 0) + 0) (b + 0)
-    then bitSign (0 + (0 : P → F2) ⬝ᵥ (b + 0)) else 0
-  simp [bitSign]
+    then F2.sign ℂ (0 + (0 : P → F2) ⬝ᵥ (b + 0)) else 0
+  simp [F2.sign]
 
 theorem Sound.cnot (h : F.Sound A M) (S : Scan P C) (t : Color) :
     F.Sound (S.mask t + A) (S.couple t * M) := by

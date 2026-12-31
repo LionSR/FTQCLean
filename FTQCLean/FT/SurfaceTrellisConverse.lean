@@ -17,7 +17,7 @@ at the end is outside this class.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -61,7 +61,7 @@ theorem point {Y : Type} [Fintype Y] {d v : Y → ℝ} (hd : IsProbDist d) (hv :
 theorem one_of (hp : 0 < p) (hu : p ≤ 1 / 2) (D : Decision m T w)
     {z : ℝ} (h : ∑ b, bitLaw D p b b ≤ 2 * z) :
     ∃ b, 1 - z ≤ statDist (bitLaw D p b) (expected m b) := by
-  rw [sum_bits] at h
+  rw [F2.sum_eq] at h
   have c : ∃ b, bitLaw D p b b ≤ z := by
     by_contra! h'
     linarith [h' 0, h' 1]

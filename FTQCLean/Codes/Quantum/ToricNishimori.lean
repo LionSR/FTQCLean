@@ -119,15 +119,6 @@ theorem errorProb_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (e : Edge L → F2) 
     0 < errorProb p e :=
   prod_pos fun q _ => by split_ifs <;> linarith
 
-theorem rbimPartition_pos (β : ℝ) (e : Edge L → F2) : 0 < rbimPartition β e :=
-  sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-
-/-- The constant relating class probabilities and partition functions. -/
-private theorem const_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    0 < Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) / 2 := by
-  have : 0 < p * (1 - p) := mul_pos hp0 (by linarith)
-  positivity
-
 /-! ### The domain-wall identity -/
 
 /-- **The domain-wall identity on the Nishimori line.** For every shift `λ` of the couplings,
@@ -141,7 +132,7 @@ theorem sum_errorProb_mul_rbimPartition_div (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < 
     (S := (toricCode L hL).C_Z.toAddSubgroup) (errorProb_pos hp0 hp1) l]
   refine sum_congr rfl fun e _ => ?_
   rw [cosetProb_eq_rbimPartition hL hp0 hp1, cosetProb_eq_rbimPartition hL hp0 hp1,
-    mul_div_mul_left _ _ (const_pos hp0 hp1).ne']
+    mul_div_mul_left _ _ (rbim_const_pos hp0 hp1).ne']
 
 /-- **The mean domain-wall free energy is nonnegative**: `E_e [log (Z(e + λ) / Z(e))] ≤ 0`. -/
 theorem sum_errorProb_mul_log_le (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
@@ -212,7 +203,7 @@ theorem one_sub_succProb_eq (hL : 2 ≤ L) (base : Site L) {p : ℝ} (hp0 : 0 < 
   classical
   set S := (toricCode L hL).C_Z.toAddSubgroup
   set c := Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) / 2
-  have hc := const_pos (L := L) hp0 hp1
+  have hc := rbim_const_pos (L := L) hp0 hp1
   have hσ := boundary_eq_iff hL
   have hSN : S ≤ (toricCode L hL).C_X.dual.toAddSubgroup := (toricCode L hL).C_Z_le_C_X_dual
   -- Each ratio of partition functions is a ratio of class probabilities.
@@ -298,31 +289,16 @@ theorem succProb_le_of_isRBIMMax (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp1 : p
 
 /-! ### Nishimori's inequality -/
 
-/-- The sign `(-1)^x`. -/
-noncomputable def sgn (x : F2) : ℝ := (-1 : ℝ) ^ x.val
-
-theorem sgn_add (x y : F2) : sgn (x + y) = sgn x * sgn y := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-    simp [sgn, ZMod.val_one, show (1 : F2) + 1 = 0 from by decide]
-
-theorem sgn_mul_self (x : F2) : sgn x * sgn x = 1 := by
-  rw [← sgn_add, CharTwo.add_self_eq_zero]
-  simp [sgn]
-
-theorem abs_sgn (x : F2) : |sgn x| = 1 := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp [sgn, ZMod.val_one]
-
 /-- The random-bond Ising energy of the face spins `σ` with couplings `(-1)^{e_q}`. -/
 noncomputable def rbimEnergy (e : Edge L → F2) (σ : Site L → F2) : ℝ :=
-  ∑ q, sgn (e q + σ (edgeFaces q).1 + σ (edgeFaces q).2)
+  ∑ q, F2.sign ℝ (e q + σ (edgeFaces q).1 + σ (edgeFaces q).2)
 
 theorem rbimPartition_eq (β : ℝ) (e : Edge L → F2) :
     rbimPartition β e = ∑ σ, Real.exp (β * rbimEnergy e σ) := rfl
 
 /-- The unnormalized two-point function `∑_σ σ_f σ_g e^{β H}`. -/
 noncomputable def corrNum (β : ℝ) (e : Edge L → F2) (f g : Site L) : ℝ :=
-  ∑ σ, sgn (σ f + σ g) * Real.exp (β * rbimEnergy e σ)
+  ∑ σ, F2.sign ℝ (σ f + σ g) * Real.exp (β * rbimEnergy e σ)
 
 /-- The thermal two-point function `⟨σ_f σ_g⟩_{β, e}` of the random-bond Ising model. -/
 noncomputable def corr (β : ℝ) (e : Edge L → F2) (f g : Site L) : ℝ :=
@@ -349,22 +325,22 @@ theorem rbimPartition_gauge (β : ℝ) (e : Edge L → F2) (τ : Site L → F2) 
   simp [rbimEnergy_gauge]
 
 theorem corrNum_gauge (β : ℝ) (e : Edge L → F2) (τ : Site L → F2) (f g : Site L) :
-    corrNum β (e + faceBoundary τ) f g = sgn (τ f + τ g) * corrNum β e f g := by
+    corrNum β (e + faceBoundary τ) f g = F2.sign ℝ (τ f + τ g) * corrNum β e f g := by
   rw [corrNum, corrNum, ← Equiv.sum_comp (Equiv.addRight τ), mul_sum]
   refine sum_congr rfl fun σ _ => ?_
   simp only [Equiv.coe_addRight, rbimEnergy_gauge, Pi.add_apply]
-  rw [show σ f + τ f + (σ g + τ g) = (σ f + σ g) + (τ f + τ g) by ring, sgn_add]
+  rw [show σ f + τ f + (σ g + τ g) = (σ f + σ g) + (τ f + τ g) by ring, F2.sign_add]
   ring
 
 theorem corr_gauge (β : ℝ) (e : Edge L → F2) (τ : Site L → F2) (f g : Site L) :
-    corr β (e + faceBoundary τ) f g = sgn (τ f + τ g) * corr β e f g := by
+    corr β (e + faceBoundary τ) f g = F2.sign ℝ (τ f + τ g) * corr β e f g := by
   rw [corr, corr, corrNum_gauge, rbimPartition_gauge, mul_div_assoc]
 
 theorem abs_corr_le (β : ℝ) (e : Edge L → F2) (f g : Site L) : |corr β e f g| ≤ 1 := by
   rw [corr, abs_div, abs_of_pos (rbimPartition_pos β e), div_le_one (rbimPartition_pos β e),
     corrNum, rbimPartition_eq]
   refine (abs_sum_le_sum_abs _ _).trans (le_of_eq (sum_congr rfl fun σ _ => ?_))
-  rw [abs_mul, abs_sgn, one_mul, abs_of_pos (Real.exp_pos _)]
+  rw [abs_mul, F2.abs_sign, one_mul, abs_of_pos (Real.exp_pos _)]
 
 /-- On the Nishimori line, the weight of the gauge-transformed error `e + ∂τ` is the Boltzmann
 weight of the spins `τ` with couplings `e`. -/
@@ -418,7 +394,7 @@ theorem nishimori_corr_eq {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (K : ℝ) (f g :
         rw [rbimPartition_eq, mul_sum, mul_sum]
         refine sum_congr rfl fun τ _ => ?_
         rw [errorProb_gauge hp0 hp1, corr_gauge, corr_gauge]
-        have := sgn_mul_self (τ f + τ g)
+        have := F2.sign_mul_self (R := ℝ) (τ f + τ g)
         linear_combination (-c * Real.exp (nishimoriBeta p * rbimEnergy e τ) *
           corr (nishimoriBeta p) e f g * corr K e f g) * this
 

@@ -132,7 +132,7 @@ theorem firstPrep_map {Q' L' : Type} [DecidableEq Q'] (f : L → L') (ι : Q →
   induction P with
   | nil => trivial
   | cons x P ih =>
-    simp only [List.map_cons, FirstPrep, supp_map_eq] at h ⊢
+    simp only [List.map_cons, FirstPrep, CSSTower.Op.supp_map] at h ⊢
     by_cases hq : q ∈ x.2.supp
     · have hq' : ι q ∈ x.2.supp.map ι := List.mem_map_of_mem hq
       rw [ite_eq_left hq] at h
@@ -152,7 +152,7 @@ theorem firstPrep_map_notMem {Q' L' : Type} [DecidableEq Q'] (f : L → L') (ι 
     FirstPrep (P.map fun x => (f x.1, x.2.map ι hι)) b := by
   refine firstPrep_of_notMem fun x hx hm => ?_
   obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-  rw [supp_map_eq] at hm
+  rw [CSSTower.Op.supp_map] at hm
   obtain ⟨a, -, he⟩ := List.mem_map.mp hm
   exact hb a he
 
@@ -191,7 +191,7 @@ section FreshFT
 theorem firstPrep_chkProg (c c' : Chk) : FirstPrep (chkProg c) (.inr c' : EQ) := by
   by_cases h : c' = c
   · subst h
-    rw [BS5Line.chkProg_eq]
+    rw [BS5Tower.chkProg_eq]
     simp [FirstPrep, chkOp, Op.supp]
   · refine firstPrep_of_notMem fun x hx hm => ?_
     simp only [chkProg, List.mem_map] at hx
@@ -247,7 +247,7 @@ theorem encR_supp (r : RQ C R) :
     ∀ x ∈ encR C R r, ∀ b ∈ x.2.supp, ∃ p, b = .inl (r.val, p) := by
   intro x hx b hb
   obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-  rw [supp_map_eq] at hb
+  rw [CSSTower.Op.supp_map] at hb
   obtain ⟨p, -, rfl⟩ := List.mem_map.mp hb
   exact ⟨p, rfl⟩
 
@@ -339,7 +339,7 @@ theorem injOK_next {wl : C.Q → C.L} (hok : InjOK C R wl) :
               List.mem_flatMap.mpr ⟨⟨c, hc⟩, Finset.mem_toList.mpr (Finset.mem_attach _ _),
                 List.mem_map.mpr ⟨(.inl p, st1 p), List.mem_append_left _
                   (List.mem_map.mpr ⟨p, mem_posList p, rfl⟩), rfl⟩⟩, rfl⟩, ?_⟩
-          rw [supp_map_eq]
+          rw [CSSTower.Op.supp_map]
           unfold st1
           split_ifs <;> simp [Op.supp, blk]
       · refine firstPrep_append_of_notMem (fun x hx hm => ?_) ?_
@@ -862,7 +862,7 @@ theorem exU_qrecord (m : Fin 2 → Bool) :
 
 theorem exU_krausOf (m : Fin 2 → Bool) :
     (rebase exC fun _ => true).krausOf 0 m =
-      if m 0 then 0 else Pauli.measProj (Pauli.X (1 : Fin 2)) (bf (m 1)) := by
+      if m 0 then 0 else Pauli.measProj (Pauli.X (1 : Fin 2)) (F2.ofBool (m 1)) := by
   have h0 : toF (Pi.single (1 : Fin 2) false) = (0 : Fin 2 → F2) := by decide
   have hp : pmat (0 : Fin 2 → F2) 0 = 1 := map_one _
   simp only [Circuit.krausOf, kprod, kraus, baseKraus, faultX, faultZ, List.foldl_cons,
@@ -891,7 +891,7 @@ theorem exU_bornLaw (x : Bool) :
         measProjX_mul_self, Matrix.trace_mul_comm, measProj_X, Matrix.mul_smul,
         Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_add,
         Matrix.trace_smul, trace_rhoA_X, MTower.isDensity_rhoA.trace_eq]
-      cases x <;> simp [sg, show (1 : ZMod 2).val = 1 from rfl, hs] <;> ring
+      cases x <;> simp [F2.sign, show (1 : ZMod 2).val = 1 from rfl, hs] <;> ring
     · split_ifs with h
       · have h1 : m 1 = x := by simpa using congrFun h 1
         have h0 : m 0 = true := by

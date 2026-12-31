@@ -35,27 +35,16 @@ open Finset Module
 
 namespace ReedMuller.Bent
 
-/-- The sign `(-1)^t` of `t ∈ 𝔽₂`, as an integer. -/
-def χ (t : ZMod 2) : ℤ := if t = 0 then 1 else -1
-
-@[simp] theorem χ_zero : χ 0 = 1 := rfl
-
-@[simp] theorem χ_one : χ 1 = -1 := rfl
-
-theorem χ_add (s t : ZMod 2) : χ (s + t) = χ s * χ t := by
-  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rfl
-
-theorem abs_χ (t : ZMod 2) : |χ t| = 1 := by
+theorem abs_χ (t : ZMod 2) : |F2.sign ℤ t| = 1 := by
   rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rfl
 
 variable {X : Type*} [Fintype X]
 
 /-- Signs count disagreements: `∑_x (-1)^{f(x) + g(x)} = |X| - 2 d(f, g)`. -/
 theorem sum_χ_add (f g : X → ZMod 2) :
-    ∑ x, χ (f x + g x) = Fintype.card X - 2 * hammingDist f g := by
+    ∑ x, F2.sign ℤ (f x + g x) = Fintype.card X - 2 * hammingDist f g := by
   classical
-  have h : ∀ x, χ (f x + g x) = 1 - 2 * (if f x ≠ g x then 1 else 0) := by
+  have h : ∀ x, F2.sign ℤ (f x + g x) = 1 - 2 * (if f x ≠ g x then 1 else 0) := by
     intro x
     rcases F2.eq_zero_or_eq_one (f x) with h1 | h1 <;>
       rcases F2.eq_zero_or_eq_one (g x) with h2 | h2 <;>
@@ -69,7 +58,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Character sums over `𝔽₂^n`.** `∑_a (-1)^{a · z}` is `2^n` if `z = 0` and `0` otherwise. -/
 theorem sum_χ_dotProduct (z : ι → ZMod 2) :
-    ∑ a : ι → ZMod 2, χ (a ⬝ᵥ z) = if z = 0 then (2 : ℤ) ^ Fintype.card ι else 0 := by
+    ∑ a : ι → ZMod 2, F2.sign ℤ (a ⬝ᵥ z) = if z = 0 then (2 : ℤ) ^ Fintype.card ι else 0 := by
   split_ifs with hz
   · subst hz
     simp
@@ -78,12 +67,12 @@ theorem sum_χ_dotProduct (z : ι → ZMod 2) :
       push Not at h
       exact hz (funext h)
     have hi1 := F2.eq_one_of_ne_zero hi
-    set S := ∑ a : ι → ZMod 2, χ (a ⬝ᵥ z)
-    have hS : S = ∑ a : ι → ZMod 2, χ ((a + Pi.single i 1) ⬝ᵥ z) :=
+    set S := ∑ a : ι → ZMod 2, F2.sign ℤ (a ⬝ᵥ z)
+    have hS : S = ∑ a : ι → ZMod 2, F2.sign ℤ ((a + Pi.single i 1) ⬝ᵥ z) :=
       (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun a => rfl).symm
     have hneg : S = -S := by
       conv_lhs => rw [hS]
-      simp only [add_dotProduct, χ_add, single_dotProduct, hi1, χ_one, mul_neg,
+      simp only [add_dotProduct, F2.sign_add, single_dotProduct, hi1, F2.sign_one, mul_neg,
         mul_one, sum_neg_distrib]
       rfl
     omega
@@ -127,17 +116,17 @@ variable {m : ℕ}
 
 /-- The Walsh transform `W_f(a) = ∑_x (-1)^{f(x) + a · x}`. -/
 def walsh (f : (Fin m → ZMod 2) → ZMod 2) (a : Fin m → ZMod 2) : ℤ :=
-  ∑ x, χ (f x + a ⬝ᵥ x)
+  ∑ x, F2.sign ℤ (f x + a ⬝ᵥ x)
 
 /-- **Distance to an affine function**: `2 d(f, a · x + b) = 2^m - (-1)^b W_f(a)`. -/
 theorem two_mul_hammingDist (f : (Fin m → ZMod 2) → ZMod 2) (a : Fin m → ZMod 2)
     (b : ZMod 2) :
-    2 * (hammingDist f (fun x => a ⬝ᵥ x + b) : ℤ) = 2 ^ m - χ b * walsh f a := by
+    2 * (hammingDist f (fun x => a ⬝ᵥ x + b) : ℤ) = 2 ^ m - F2.sign ℤ b * walsh f a := by
   have h := sum_χ_add f fun x => a ⬝ᵥ x + b
-  have h2 : ∑ x, χ (f x + (a ⬝ᵥ x + b)) = χ b * walsh f a := by
+  have h2 : ∑ x, F2.sign ℤ (f x + (a ⬝ᵥ x + b)) = F2.sign ℤ b * walsh f a := by
     rw [walsh, mul_sum]
     refine sum_congr rfl fun x _ => ?_
-    rw [← add_assoc, χ_add, mul_comm]
+    rw [← add_assoc, F2.sign_add, mul_comm]
   rw [h2, Fintype.card_fun, ZMod.card, Fintype.card_fin] at h
   push_cast at h
   linear_combination h
@@ -145,22 +134,22 @@ theorem two_mul_hammingDist (f : (Fin m → ZMod 2) → ZMod 2) (a : Fin m → Z
 /-- **Parseval's identity**: `∑_a W_f(a)² = 2^{2m}`. -/
 theorem sum_walsh_sq (f : (Fin m → ZMod 2) → ZMod 2) :
     ∑ a, walsh f a ^ 2 = 2 ^ m * 2 ^ m := by
-  have hsq : ∀ a, walsh f a ^ 2 = ∑ x, ∑ y, χ (f x + f y) * χ (a ⬝ᵥ (x + y)) := by
+  have hsq : ∀ a, walsh f a ^ 2 = ∑ x, ∑ y, F2.sign ℤ (f x + f y) * F2.sign ℤ (a ⬝ᵥ (x + y)) := by
     intro a
     rw [walsh, sq, sum_mul_sum]
     refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
-    rw [dotProduct_add, χ_add, χ_add, χ_add, χ_add]
+    rw [dotProduct_add, F2.sign_add, F2.sign_add, F2.sign_add, F2.sign_add]
     ring
   simp only [hsq]
   rw [sum_comm]
   rw [sum_congr rfl fun x _ => sum_comm]
   simp only [← mul_sum, sum_χ_dotProduct, Fintype.card_fin]
-  have : ∀ x : Fin m → ZMod 2, ∑ y, χ (f x + f y) * (if x + y = 0 then (2 : ℤ) ^ m else 0) =
+  have : ∀ x : Fin m → ZMod 2, ∑ y, F2.sign ℤ (f x + f y) * (if x + y = 0 then (2 : ℤ) ^ m else 0) =
       2 ^ m := by
     intro x
     rw [sum_eq_single x]
     · rw [ite_eq_left (F2.vec_add_add_cancel 0 x ▸ by rw [zero_add]), ← two_mul,
-        show (2 : ZMod 2) = 0 from rfl, zero_mul, χ_zero, one_mul]
+        show (2 : ZMod 2) = 0 from rfl, zero_mul, F2.sign_zero, one_mul]
     · intro y _ hyx
       rw [ite_eq_right, mul_zero]
       intro h
@@ -193,10 +182,10 @@ theorem exists_affine_le (k : ℕ) (hk : 1 ≤ k) (f : (Fin (k + k) → ZMod 2) 
     have : ((2 : ℤ) ^ k) ^ 2 ≤ walsh f a ^ 2 := by rw [← pow_mul, mul_two]; exact ha
     have h := sq_le_sq.1 this
     rwa [abs_of_nonneg (by positivity)] at h
-  obtain ⟨b, hb⟩ : ∃ b : ZMod 2, χ b * walsh f a = |walsh f a| := by
+  obtain ⟨b, hb⟩ : ∃ b : ZMod 2, F2.sign ℤ b * walsh f a = |walsh f a| := by
     rcases le_or_gt 0 (walsh f a) with h | h
-    · exact ⟨0, by rw [χ_zero, one_mul, abs_of_nonneg h]⟩
-    · exact ⟨1, by rw [χ_one, abs_of_neg h]; ring⟩
+    · exact ⟨0, by rw [F2.sign_zero, one_mul, abs_of_nonneg h]⟩
+    · exact ⟨1, by rw [F2.sign_one, abs_of_neg h]; ring⟩
   refine ⟨fun x => a ⬝ᵥ x + b, mem_reedMuller_one_iff.2 ⟨a, b, rfl⟩, ?_⟩
   have h := two_mul_hammingDist f a b
   rw [hb] at h
@@ -232,20 +221,20 @@ theorem dotProduct_append {k : ℕ} (a : Fin (k + k) → ZMod 2) (u v : Fin k �
 /-- **The Walsh transform of the bent function** has absolute value `2^k` everywhere. -/
 theorem walsh_bent (k : ℕ) (a : Fin (k + k) → ZMod 2) :
     walsh (bent k) a =
-      χ ((fun i => a (Fin.castAdd k i)) ⬝ᵥ (fun i => a (Fin.natAdd k i))) * 2 ^ k := by
+      F2.sign ℤ ((fun i => a (Fin.castAdd k i)) ⬝ᵥ (fun i => a (Fin.natAdd k i))) * 2 ^ k := by
   set a₁ : Fin k → ZMod 2 := fun i => a (Fin.castAdd k i)
   set a₂ : Fin k → ZMod 2 := fun i => a (Fin.natAdd k i)
   rw [walsh, ← Equiv.sum_comp (split k).symm, Fintype.sum_prod_type]
   have hterm : ∀ u v : Fin k → ZMod 2,
-      χ (bent k ((split k).symm (u, v)) + a ⬝ᵥ (split k).symm (u, v)) =
-        χ (a₁ ⬝ᵥ u) * χ (v ⬝ᵥ (u + a₂)) := by
+      F2.sign ℤ (bent k ((split k).symm (u, v)) + a ⬝ᵥ (split k).symm (u, v)) =
+        F2.sign ℤ (a₁ ⬝ᵥ u) * F2.sign ℤ (v ⬝ᵥ (u + a₂)) := by
     intro u v
-    change χ (bent k (Fin.append u v) + a ⬝ᵥ Fin.append u v) = _
+    change F2.sign ℤ (bent k (Fin.append u v) + a ⬝ᵥ Fin.append u v) = _
     have hb : bent k (Fin.append u v) = u ⬝ᵥ v := by
       simp only [bent, dotProduct, Fin.append_left, Fin.append_right]
     rw [hb, dotProduct_append]
-    change χ (u ⬝ᵥ v + (a₁ ⬝ᵥ u + a₂ ⬝ᵥ v)) = _
-    rw [← χ_add]
+    change F2.sign ℤ (u ⬝ᵥ v + (a₁ ⬝ᵥ u + a₂ ⬝ᵥ v)) = _
+    rw [← F2.sign_add]
     congr 1
     rw [dotProduct_add, dotProduct_comm v u, dotProduct_comm v a₂]
     ring
@@ -266,8 +255,8 @@ theorem le_hammingDist_bent (k : ℕ) (hk : 1 ≤ k) {c : (Fin (k + k) → ZMod 
     (hc : c ∈ reedMuller 1 (k + k)) : 2 ^ (2 * k - 1) - 2 ^ (k - 1) ≤ hammingDist (bent k) c := by
   obtain ⟨a, b, rfl⟩ := mem_reedMuller_one_iff.1 hc
   have h := two_mul_hammingDist (bent k) a b
-  have hW : χ b * walsh (bent k) a ≤ 2 ^ k := by
-    calc χ b * walsh (bent k) a ≤ |χ b * walsh (bent k) a| := le_abs_self _
+  have hW : F2.sign ℤ b * walsh (bent k) a ≤ 2 ^ k := by
+    calc F2.sign ℤ b * walsh (bent k) a ≤ |F2.sign ℤ b * walsh (bent k) a| := le_abs_self _
       _ = 2 ^ k := by rw [abs_mul, abs_χ, one_mul, abs_walsh_bent]
   have := two_mul_radius hk
   zify

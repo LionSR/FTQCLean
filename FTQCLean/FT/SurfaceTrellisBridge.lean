@@ -17,7 +17,7 @@ is charged as an additional physical error.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -73,10 +73,10 @@ theorem hits : (checks m).sz.check *ᵥ raised a = unitRow a := by
 theorem lift_line : attach m * shift (line m) = shift (raised a) * attach m := by
   ext y x
   rw [pauli_mul, mul_pauli]
-  simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, zero_dotProduct, bitSign,
+  simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, zero_dotProduct, F2.sign,
     ZMod.val_zero, pow_zero, one_mul, mul_one, attach]
   change (if y ∘ Sum.inl = x + line m then _ else _) =
     (if y ∘ Sum.inl + line m = x then _ else _)
-  exact if_ctx_congr (Time.xor_iff ..).symm (fun _ => rfl) (fun _ => rfl)
+  exact if_ctx_congr (F2.vec_add_eq_iff ..).symm (fun _ => rfl) (fun _ => rfl)
 
 end LatticeSurgery.Seam.Parallel.Merged.Deadline

@@ -300,10 +300,6 @@ private theorem star_ofReal_sqrt_mul_self {r : ℝ} (hr : 0 ≤ r) :
     star ((Real.sqrt r : ℝ) : ℂ) * ((Real.sqrt r : ℝ) : ℂ) = (r : ℂ) := by
   rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt hr]
 
-private theorem ofReal_sqrt_mul_self {r : ℝ} (hr : 0 ≤ r) :
-    ((Real.sqrt r : ℝ) : ℂ) * ((Real.sqrt r : ℝ) : ℂ) = (r : ℂ) := by
-  rw [← Complex.ofReal_mul, Real.mul_self_sqrt hr]
-
 /-- The single-site atom-loss Kraus family `siteLossKraus p` is trace-preserving
 for `0 ≤ p ≤ 1`. -/
 theorem isTP_siteLossKraus {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -321,8 +317,8 @@ theorem isTP_siteLossKraus {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Fin.reduceEq, ↓reduceIte,
       Pi.star_apply, RCLike.star_def, Complex.conj_ofReal, and_self, and_false, false_and,
       zero_ne_one, one_ne_zero, add_zero, zero_add, mul_one, star_one]
-  · rw [ofReal_sqrt_mul_self h1p, ofReal_sqrt_mul_self hp0]; push_cast; ring
-  · rw [ofReal_sqrt_mul_self h1p, ofReal_sqrt_mul_self hp0]; push_cast; ring
+  · rw [KrausFamily.ofReal_sqrt_mul_self h1p, KrausFamily.ofReal_sqrt_mul_self hp0]; push_cast; ring
+  · rw [KrausFamily.ofReal_sqrt_mul_self h1p, KrausFamily.ofReal_sqrt_mul_self hp0]; push_cast; ring
 
 /-- `siteLossKraus p` defines a CPTP quantum channel on `Fin 3` for `0 ≤ p ≤ 1`. -/
 theorem isKrausCPTP_siteLossKraus {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -350,14 +346,14 @@ theorem siteLossKraus_map_apply {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Fin.reduceEq, ne_eq,
       not_false_eq_true, not_true_eq_false, and_self, and_false, false_and, ↓reduceIte,
       Complex.conj_ofReal, map_one, add_zero, zero_add, mul_zero, zero_mul, one_mul, mul_one]
-  · rw [mul_right_comm, ofReal_sqrt_mul_self h1p]
-  · rw [mul_right_comm, ofReal_sqrt_mul_self h1p]
-  · rw [mul_right_comm, ofReal_sqrt_mul_self h1p]
-  · rw [mul_right_comm, ofReal_sqrt_mul_self h1p]
+  · rw [mul_right_comm, KrausFamily.ofReal_sqrt_mul_self h1p]
+  · rw [mul_right_comm, KrausFamily.ofReal_sqrt_mul_self h1p]
+  · rw [mul_right_comm, KrausFamily.ofReal_sqrt_mul_self h1p]
+  · rw [mul_right_comm, KrausFamily.ofReal_sqrt_mul_self h1p]
   · rw [mul_comm]
   · rw [mul_comm]
-  · rw [mul_right_comm _ (ρ 0 0), ofReal_sqrt_mul_self hp0, mul_right_comm _ (ρ 1 1),
-      ofReal_sqrt_mul_self hp0]
+  · rw [mul_right_comm _ (ρ 0 0), KrausFamily.ofReal_sqrt_mul_self hp0, mul_right_comm _ (ρ 1 1),
+      KrausFamily.ofReal_sqrt_mul_self hp0]
     ring
 
 /-- On any 3-level state supported on `{0, 1}`, `siteLossKraus p` acts as the exact convex

@@ -37,7 +37,7 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 variable {R : Type}
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Raw" => JointExtractionFault.Raw I p
 local notation "In" => Input I p
 local notation "Out" => Output I p
@@ -398,7 +398,8 @@ theorem halfMatrix_gram (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (
   let T : Matrix Out Out ℂ := eval (tailGates C q s.order)
   have hA : Aᴴ * A = 1 := Matrix.mem_unitaryGroup_iff'.mp (eval_unitary _)
   have hT : Tᴴ * T = 1 := Matrix.mem_unitaryGroup_iff'.mp (eval_unitary _)
-  exact isometry_mul (gram_submatrix_columns T (attachTail b) (attachTail_injective p b) hT) hA
+  exact Matrix.isometry_mul
+    (gram_submatrix_columns T (attachTail b) (attachTail_injective p b) hT) hA
 
 /-- One compiled half without projection is a Gram isometry even on a
 non-code input. The reserve birth uses the real named output ports. -/

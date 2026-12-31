@@ -36,7 +36,7 @@ theorem reserved {j : Basis.Slot K r n k} {t : ℕ} (h : active j t)
   change live K r (owner (.inr (.inr ⟨j, p.1⟩))) t
   rw [owner, at_job]
   refine ⟨(Nat.le_add_right _ _).trans h.1, h.2.trans_le ?_⟩
-  exact Nat.add_le_add_left (Timed.Calendar.in_time one _).2 _
+  exact Nat.add_le_add_left (Timed.Calendar.in_time Nat.one_pos _).2 _
 
 noncomputable def address (j : Basis.Slot K r n k) (q : Job.Shape j) :=
   place (jobPin j (Preparation.output j q))

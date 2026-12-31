@@ -62,7 +62,7 @@ theorem n3_eq_bitsOf (u : Fin 3 → F2) :
     n3 u = bitsOf ((List.finRange 3).map fun i => decide (u i = 1)) := by
   revert u; decide
 
-theorem decV_zero' : (fun q : Fin 7 ⊕ Fin 35 => b2f ((0 : ℕ).testBit (numE.ι q))) = 0 := by
+theorem decV_zero' : (fun q : Fin 7 ⊕ Fin 35 => F2.ofBool ((0 : ℕ).testBit (numE.ι q))) = 0 := by
   funext q; simp
 
 theorem pairA_zero (v : Symp (Fin 7 ⊕ Fin 35) F2) : numE.pairA (0, 0) v = 0 := by

@@ -63,11 +63,6 @@ namespace OneBlock
 
 /-! ### The exRecs -/
 
-/-- The picture in which a one-block gadget is checked: `X` for `|0̄⟩` and `Z` measurements,
-`Z` for `|+̄⟩` and `X` measurements. -/
-def ownPic (plus : Bool) : Pic :=
-  if plus then .Z else .X
-
 /-- **The rest exRec**: leading EC (ancillas `k = 0`), seven rests, trailing EC (ancillas
 `k = 1`). In the picture `p`, the features are the two verifier fields, the change of parity
 from the input to the output of the rectangle, the change of syndrome between the two EC
@@ -93,7 +88,7 @@ def measSpec (x : Bool) : Spec where
   feats p := [(.vf, [verBase p 0]), (.par, [0, 126]), (.syn, [0, ancBase p 0]),
     (.syn, [126, ancBase p 0])]
   nacc _ := 1
-  fl p vs := decide (p = ownPic x) &&
+  fl p vs := decide (p = AGP.Compile.readPic x) &&
     (vs.getD 1 0 ^^^ nz (vs.getD 2 0) ^^^ nz (vs.getD 3 0)) != 0
 
 /-- The preparation gadget: the encoder of Fig. 12 on the block `0, …, 6` and on the verifier
@@ -112,12 +107,12 @@ def prepSpec (plus : Bool) : Spec where
   w := 7
   pre := prepGadget plus
   post := ec 0 0 true
-  feats p := if p = ownPic plus then
+  feats p := if p = AGP.Compile.readPic plus then
       [(.vf, [7]), (.vf, [verBase p 0]), (.par, [0]), (.syn, [ancBase p 0]),
         (.syn, [0, ancBase p 0])]
     else [(.vf, [verBase p 0])]
-  nacc p := if p = ownPic plus then 2 else 1
-  fl p vs := decide (p = ownPic plus) &&
+  nacc p := if p = AGP.Compile.readPic plus then 2 else 1
+  fl p vs := decide (p = AGP.Compile.readPic plus) &&
     (vs.getD 2 0 ^^^ nz (vs.getD 3 0) ^^^ nz (vs.getD 4 0)) != 0
 
 /-- The rest exRec has `291` locations. -/
@@ -169,7 +164,7 @@ the decoded measured word differs from the decoded input, both relative to the f
 leading EC. -/
 theorem meas_fails_iff (x : Bool) (p : Pic) (s : ℕ) :
     (measSpec x).Fails p s ↔
-      p = ownPic x ∧
+      p = AGP.Compile.readPic x ∧
         dec (blk s 0 ^^^ corr (sigma p s 0)) ≠ dec (blk s 126 ^^^ corr (sigma p s 0)) := by
   rw [dec_xor_corr (blk_lt _ _) (sigma_lt _ _ _), dec_xor_corr (blk_lt _ _) (sigma_lt _ _ _)]
   simp only [Spec.Fails, measSpec, fval, xblk, FKind.eval, List.map_cons, List.map_nil,
@@ -183,9 +178,10 @@ theorem meas_fails_iff (x : Bool) (p : Pic) (s : ℕ) :
 the decoded output, corrected by the trailing EC, is not the logical `0` (of `Z` for `|0̄⟩`, of `X`
 for `|+̄⟩`). -/
 theorem prep_fails_iff (plus : Bool) (p : Pic) (s : ℕ) :
-    (prepSpec plus).Fails p s ↔ p = ownPic plus ∧ dec (blk s 0 ^^^ corr (sigma p s 0)) ≠ 0 := by
+    (prepSpec plus).Fails p s ↔ p = AGP.Compile.readPic plus ∧ dec (blk s 0 ^^^ corr
+      (sigma p s 0)) ≠ 0 := by
   rw [dec_xor_corr (blk_lt _ _) (sigma_lt _ _ _)]
-  by_cases hp : p = ownPic plus
+  by_cases hp : p = AGP.Compile.readPic plus
   · simp only [Spec.Fails, prepSpec, hp, ↓reduceIte, fval, xblk, FKind.eval, List.map_cons,
       List.map_nil, List.getD_cons_succ, List.getD_cons_zero, Nat.xor_zero, syn_xor, bne_iff_ne,
       Bool.and_eq_true, decide_true, true_and, sigma]
@@ -217,9 +213,9 @@ verifier word of the EC lies in the simplex code and, in the picture of the prep
 verifier word of the prepared block too. -/
 theorem prep_accepts_iff (plus : Bool) (p : Pic) (s : ℕ) :
     (prepSpec plus).Accepts p s ↔
-      (p = ownPic plus → IsSimplex (blk s 7)) ∧ IsSimplex (blk s (verBase p 0)) := by
+      (p = AGP.Compile.readPic plus → IsSimplex (blk s 7)) ∧ IsSimplex (blk s (verBase p 0)) := by
   rw [accepts_iff, ← fval_vf_single, ← fval_vf_single]
-  by_cases hp : p = ownPic plus
+  by_cases hp : p = AGP.Compile.readPic plus
   · simp only [prepSpec, hp, ↓reduceIte, forall_lt_two, forall_const]
     rfl
   · simp only [prepSpec, hp, ↓reduceIte, IsEmpty.forall_iff, true_and]

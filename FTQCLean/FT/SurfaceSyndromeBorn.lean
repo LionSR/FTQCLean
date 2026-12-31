@@ -17,7 +17,7 @@ neither probabilities nor decisions.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Physical
 
@@ -35,13 +35,13 @@ abbrev Tested (P : Batch X m) := (P.bind (fun _ => test m)).Tape
 noncomputable def prob (r : Tested P) := mass (testOp m r.2 *ᵥ F.run ψ r.1)
 
 noncomputable def result (r : Tested P) :=
-  if P.value r.1 && r.2 then some (passed (bitSign (F.phase r.1) • F.run ψ r.1))
+  if P.value r.1 && r.2 then some (passed (F2.sign ℂ (F.phase r.1) • F.run ψ r.1))
   else none
 
 theorem prob_eq (r : Tested P) :
     F.prob ψ r = mass ((P.bind (fun _ => test m)).run ψ r) := by
   rw [prob, run_eq, Matrix.mulVec_smul, mass_smul, Process.run_bind]
-  rw [show Complex.normSq (bitSign (F.phase r.1)) = 1 by simp [bitSign], one_mul]
+  rw [show Complex.normSq (F2.sign ℂ (F.phase r.1)) = 1 by simp [F2.sign], one_mul]
   rfl
 
 theorem total (unit : mass ψ = 1) : ∑ r, F.prob ψ r = 1 := by

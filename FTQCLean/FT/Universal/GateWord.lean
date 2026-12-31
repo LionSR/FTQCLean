@@ -187,20 +187,20 @@ theorem exists_skprod_smul {Q L : Type} [Fintype Q] [DecidableEq Q] {β had ph d
           simp only [Pi.zero_apply, skraus, hkraus_zero, HTower.baseH]
         change ∃ a : ℂ, skraus false false false (dg l) (.prep q) ((0 : L → Fault) l) (m l) *ᵥ φ = _
         rw [e, baseKraus_prep_mulVec]
-        have hv : ∀ b : Bool, ∀ τ, (place1 q (ket0bra (bf b)) *ᵥ φ) τ =
-            if τ q = 0 then φ (Function.update τ q (bf b)) else 0 := by
+        have hv : ∀ b : Bool, ∀ τ, (place1 q (ket0bra (F2.ofBool b)) *ᵥ φ) τ =
+            if τ q = 0 then φ (Function.update τ q (F2.ofBool b)) else 0 := by
           intro b τ
-          rw [place1_mulVec_apply, Finset.sum_eq_single (bf b) (fun z _ hz => by
+          rw [place1_mulVec_apply, Finset.sum_eq_single (F2.ofBool b) (fun z _ hz => by
             simp [ket0bra, hz]) fun h => absurd (mem_univ _) h]
           simp [ket0bra]
         cases m l
         · refine ⟨1, funext fun τ => ?_⟩
           rw [hv, one_smul]
           split_ifs with h0
-          · rw [show bf false = τ q from h0.symm, Function.update_eq_self]
+          · rw [show F2.ofBool false = τ q from h0.symm, Function.update_eq_self]
           · exact (hq τ h0).symm
         · refine ⟨0, funext fun τ => ?_⟩
-          rw [hv, zero_smul, hq _ (by simp [bf]), ite_self]
+          rw [hv, zero_smul, hq _ (by simp [F2.ofBool]), ite_self]
           rfl
     obtain ⟨a, ha⟩ := hx
     rw [List.foldl_cons, mulVec_smul, ha, smul_smul]
@@ -328,13 +328,13 @@ theorem exists_consK_comp {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCi
     fun q hq => foldl_zeroAt _ (fun k => gr_injective A M F _) _ _
       (fun k _ a => gr_ne_inl A M F hq) ψ (hz q hq)
   have hP : (∏ _r : Rm, GateTeleportation.magicStateT 0) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun _ _ => Distillation.magicStateT_apply_ne_zero 0
+    Finset.prod_ne_zero_iff.mpr fun _ _ => GateTeleportation.magicStateT_ne_zero 0
   refine ⟨fun y => facState A M F (fun rl => m (.inl rl)) ψ (Sum.elim (0 : A.C.Q → F2) y) /
     ∏ _r : Rm, GateTeleportation.magicStateT 0, (comp_branch A M F m ψ).trans (funext fun τ => ?_)⟩
   rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u _ => ?_
   have h1 := prod_form A M _ hT h0 (Function.extend Sum.inl u τ)
-  rw [extend_comp Sum.inl_injective, extend_inl_comp] at h1
+  rw [Function.extend_comp Sum.inl_injective, extend_inl_comp] at h1
   rw [eq_div_of_mul_eq hP h1]
   ring
 

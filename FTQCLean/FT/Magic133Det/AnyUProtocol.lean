@@ -141,7 +141,7 @@ noncomputable def protocolGate (𝔈 : ECFamily t) (m : ℕ) {f : Fin k → F2}
   measProj_isHermitian o := by
     rw [Matrix.IsHermitian, Matrix.conjTranspose_single, star_one]
   measProj_mul_self o := by rw [Matrix.single_mul_single_same, mul_one]
-  sum_measProj := QCode.sum_single_self
+  sum_measProj := Matrix.sum_single_one
   Residual := ι → F2
   meas := ⟨ECMeasBranch 𝔈 S, ECMeasBranch.outcome f, ECMeasBranch.op k (zWs F),
     ECMeasBranch.faults k⟩

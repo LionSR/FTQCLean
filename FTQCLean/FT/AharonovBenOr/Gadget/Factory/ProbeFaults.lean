@@ -36,11 +36,11 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-local notation "CodeWord" => FactoryProbes.Word I p
+local notation "CodeWord" => DitWord I p
 local notation "WireWords" => (CodeWord × CodeWord) × CodeWord
 local notation "CellSpectator" => Spectator (Spectators R I p) I p
 
-local instance couplingDecEqWord : DecidableEq CodeWord := inferInstance
+attribute [local instance] PreparedFactory.laterFaultDecEqWord
 local instance couplingDecEqSpectators : DecidableEq (Spectators R I p) := inferInstance
 local instance couplingDecEqPreBank : DecidableEq (PreBank I p) := inferInstance
 local instance couplingDecEqWithPreBank : DecidableEq (WithPreBank R I p) := inferInstance
@@ -458,15 +458,11 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-local instance : DecidableEq (Word I p) := inferInstance
-local instance : DecidableEq (PreBank I p) := inferInstance
-local instance probeReferenceEq : DecidableEq (TailReference R I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
+attribute [local instance] PreparedFactory.laterFaultDecEqWord couplingDecEqPreBank
+  couplingDecEqTailReference
+  couplingDecEqProbe couplingDecEqPairedLive couplingDecEqPairedBank
 local instance probeInputEq : DecidableEq (TailInput R I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
-local instance : DecidableEq (TailOutput R I p) := inferInstance
+attribute [local instance] couplingDecEqPairedOutput couplingDecEqTailOutput
 local instance probeRefFin : Fintype (TailReference R I p) := inferInstance
 
 local instance probeLiveFin : Fintype (PairedReplacement.Live (TailReference R I p) I p) :=
@@ -475,10 +471,10 @@ local instance probeLiveFin : Fintype (PairedReplacement.Live (TailReference R I
 local instance probeInputFin : Fintype (TailInput R I p) := inferInstance
 
 /-- An actual oriented Fourier column for one third input word. -/
-noncomputable def probeColumn (c : I → (ZMod p)ˣ) (z : Word I p) : Word I p → ℂ :=
+noncomputable def probeColumn (c : I → (ZMod p)ˣ) (z : DitWord I p) : DitWord I p → ℂ :=
   (weightedFourierCircuit p c).op *ᵥ Pi.single z 1
 
-private theorem probeColumn_eigen (c : I → (ZMod p)ˣ) (z y t : Word I p) :
+private theorem probeColumn_eigen (c : I → (ZMod p)ˣ) (z y t : DitWord I p) :
     probeColumn p c z (y - t) = factoryClock p c (-z) t * probeColumn p c z y := by
   rw [probeColumn, Matrix.mulVec_single_one]
   change (weightedFourierCircuit p c).op (y - t) z =
@@ -497,20 +493,20 @@ private theorem probeColumn_eigen (c : I → (ZMod p)ˣ) (z y t : Word I p) :
 /-- The fourth record decides whether the addition runs. In a basis
 component of the third input the induced dit translation is negative
 that input word. -/
-noncomputable def firstAfterProbes (C : AddSubgroup (Word I p)) (w z : Word I p) :
-    Word I p → ℂ :=
-  if PrivateRejectionFlags.reject p (C : Set (Word I p)) w = 0
+noncomputable def firstAfterProbes (C : AddSubgroup (DitWord I p)) (w z : DitWord I p) :
+    DitWord I p → ℂ :=
+  if PrivateRejectionFlags.reject p (C : Set (DitWord I p)) w = 0
   then shifted p C (-z) else syndromeTarget C
 
 /-- Physical input attachment with two supplied probe resources. -/
-noncomputable def attachHeadWithProbes (R : Type) [DecidableEq R] (α : Word I p)
+noncomputable def attachHeadWithProbes (R : Type) [DecidableEq R] (α : DitWord I p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (β γ : Word I p → ℂ) : Matrix (Head R I p) R ℂ :=
-  let a : Word I p → ℂ := fun x => FifthPreparation.preparationOp p α ha h₀ e x 0
+    (β γ : DitWord I p → ℂ) : Matrix (Head R I p) R ℂ :=
+  let a : DitWord I p → ℂ := fun x => FifthPreparation.preparationOp p α ha h₀ e x 0
   fun t r => headTensor p (fun s => if s = r then 1 else 0) a a β γ a t
 
-private theorem attachHeadWithProbes_mulVec (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β γ : Word I p → ℂ) (ψ : R → ℂ) :
+private theorem attachHeadWithProbes_mulVec (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (β γ : DitWord I p → ℂ) (ψ : R → ℂ) :
     attachHeadWithProbes p R α ha h₀ e β γ *ᵥ ψ =
       let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
       headTensor p ψ S S β γ S := by
@@ -525,9 +521,9 @@ private theorem attachHeadWithProbes_mulVec (α : Word I p) (ha : Function.Injec
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   ring
 
-private theorem sum34_basis_slices (ψ : R → ℂ) (a b β γ e : Word I p → ℂ) :
+private theorem sum34_basis_slices (ψ : R → ℂ) (a b β γ e : DitWord I p → ℂ) :
     sum34 p *ᵥ headTensor p ψ a b β γ e =
-      ∑ w : Word I p, ∑ z : Word I p, (β z * γ (w - z)) •
+      ∑ w : DitWord I p, ∑ z : DitWord I p, (β z * γ (w - z)) •
         headTensor p ψ a b (Pi.single z 1) (Pi.single w 1) e := by
   rw [sum34_tensor_slices]
   apply Finset.sum_congr rfl
@@ -542,13 +538,13 @@ private theorem sum34_basis_slices (ψ : R → ℂ) (a b β γ e : Word I p → 
 
 /-- Joint first and third amplitude on a fixed fourth word. The sum
 over third computational components is coherent. -/
-noncomputable def simultaneousProbeSlice (C : AddSubgroup (Word I p))
-    (c : I → (ZMod p)ˣ) (β γ : Word I p → ℂ) (w y a : Word I p) : ℂ :=
+noncomputable def simultaneousProbeSlice (C : AddSubgroup (DitWord I p))
+    (c : I → (ZMod p)ˣ) (β γ : DitWord I p → ℂ) (w y a : DitWord I p) : ℂ :=
   ∑ z, β z * γ (w - z) * firstAfterProbes p C w z a * probeColumn p c z y
 
 /-- Amplitude before the final predicate, in the actual layout. -/
-noncomputable def simultaneousTailKet (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β γ : Word I p → ℂ)
+noncomputable def simultaneousTailKet (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β γ : DitWord I p → ℂ)
     (ψ : R → ℂ) (x : TailInput R I p) : ℂ :=
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let S := syndromeTarget C
@@ -556,13 +552,13 @@ noncomputable def simultaneousTailKet (α : Word I p) (ha : Function.Injective �
   ψ r.1.1 * S (fun i => x.2 (false, i)) *
     simultaneousProbeSlice p C (polynomialFourierWeights p α ha h₀) β γ
       r.1.2 (fun i => x.2 (true, i)) x.1.1.2 *
-    recordedFourth p (C : Set (Word I p)) (fun _ => 1) r.1.2 r.2 * S x.1.2
+    recordedFourth p (C : Set (DitWord I p)) (fun _ => 1) r.1.2 r.2 * S x.1.2
 
 /-- The exact simultaneous amplitude through the native SUMs,
 Fouriers, compiled preliminary bank, and controlled interaction. -/
-theorem beforeTail_simultaneous_mulVec (α : Word I p) (ha : Function.Injective α)
+theorem beforeTail_simultaneous_mulVec (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β γ : Word I p → ℂ) (ψ : R → ℂ) :
+    (β γ : DitWord I p → ℂ) (ψ : R → ℂ) :
     beforeTail p α ha h₀ d (attachHeadWithProbes p R α ha h₀ e β γ) *ᵥ ψ =
       simultaneousTailKet p α ha h₀ d β γ ψ ∘ tailLayout p := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -576,50 +572,50 @@ theorem beforeTail_simultaneous_mulVec (α : Word I p) (ha : Function.Injective 
   have hu : U.adjoint.op * U.op = 1 := by
     rw [QuantumCircuit.UnitaryCircuit.op_adjoint]
     exact Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
-  have hInv (w z : Word I p) : U.adjoint.op *ᵥ
-      (fun x => if PrivateRejectionFlags.reject p (C : Set (Word I p)) w = 0 then
+  have hInv (w z : DitWord I p) : U.adjoint.op *ᵥ
+      (fun x => if PrivateRejectionFlags.reject p (C : Set (DitWord I p)) w = 0 then
         factoryClock p c (-z) x * T x else T x) = firstAfterProbes p C w z := by
-    by_cases h : PrivateRejectionFlags.reject p (C : Set (Word I p)) w = 0
+    by_cases h : PrivateRejectionFlags.reject p (C : Set (DitWord I p)) w = 0
     · simp only [h, ite_true, firstAfterProbes]
       rw [← hU, ← Fourier_shift_apply, Matrix.mulVec_mulVec, hu, Matrix.one_mulVec]
       rfl
     · simp only [h, ite_false, firstAfterProbes]
       rw [← hU, Matrix.mulVec_mulVec, hu, Matrix.one_mulVec]
-  have hsupport (x : Word I p) (hx : x ∉ C) : S x = 0 := ite_eq_right hx
+  have hsupport (x : DitWord I p) (hx : x ∉ C) : S x = 0 := ite_eq_right hx
   rw [beforeTail]
   simp only [← Matrix.mulVec_mulVec, attachHeadWithProbes_mulVec]
   change undoFirst p c *ᵥ (_ *ᵥ (rotate13 p c *ᵥ
     (sum34 p *ᵥ (sum12 p *ᵥ headTensor p ψ S S β γ S)))) = _
   rw [sum12_tensor p C ψ S β γ S hsupport, sum34_basis_slices]
   simp only [Matrix.mulVec_sum, Matrix.mulVec_smul]
-  have hslice (w z : Word I p) :
+  have hslice (w z : DitWord I p) :
       undoFirst p c *ᵥ
-        (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
+        (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
           (rotate13 p c *ᵥ headTensor p ψ S S (Pi.single z 1) (Pi.single w 1) S)) =
       liveTensor p ψ (firstAfterProbes p C w z) S (probeColumn p c z)
-        (recordedFourth p (C : Set (Word I p)) (Pi.single w 1)) S := by
+        (recordedFourth p (C : Set (DitWord I p)) (Pi.single w 1)) S := by
     rw [rotate13_tensor, hU]
     change undoFirst p c *ᵥ (_ *ᵥ headTensor p ψ T S
       (probeColumn p c z) (Pi.single w 1) S) = _
     rw [preparedControl_eigen_slice p _ D ψ S _ S w _
       (fun y t _ => probeColumn_eigen p c z y t), undoFirst_tensor, hInv]
-  change (∑ w : Word I p, ∑ z : Word I p, (β z * γ (w - z)) •
+  change (∑ w : DitWord I p, ∑ z : DitWord I p, (β z * γ (w - z)) •
     (undoFirst p c *ᵥ
-      (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
+      (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
         (rotate13 p c *ᵥ headTensor p ψ S S (Pi.single z 1) (Pi.single w 1) S)))) = _
   simp only [hslice]
   funext ⟨⟨⟨⟨⟨⟨r, b⟩, e'⟩, a⟩, y⟩, w⟩, bank⟩
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  change (∑ j : Word I p, ∑ z : Word I p, β z * γ (j - z) *
+  change (∑ j : DitWord I p, ∑ z : DitWord I p, β z * γ (j - z) *
     (ψ r * firstAfterProbes p C j z a * S b * probeColumn p c z y *
-      recordedFourth p (C : Set (Word I p)) (Pi.single j 1) w bank * S e')) = _
+      recordedFourth p (C : Set (DitWord I p)) (Pi.single j 1) w bank * S e')) = _
   rw [Finset.sum_eq_single w]
-  · have he : recordedFourth p (C : Set (Word I p)) (Pi.single w 1) w bank =
-        recordedFourth p (C : Set (Word I p)) (fun _ => 1) w bank := by
+  · have he : recordedFourth p (C : Set (DitWord I p)) (Pi.single w 1) w bank =
+        recordedFourth p (C : Set (DitWord I p)) (fun _ => 1) w bank := by
       simp [recordedFourth]
     rw [he]
     change _ = ψ r * S b * (∑ z, β z * γ (w - z) * firstAfterProbes p C w z a *
-      probeColumn p c z y) * recordedFourth p (C : Set (Word I p)) (fun _ => 1) w bank * S e'
+      probeColumn p c z y) * recordedFourth p (C : Set (DitWord I p)) (fun _ => 1) w bank * S e'
     simp only [Finset.mul_sum, Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro z _
@@ -630,17 +626,17 @@ theorem beforeTail_simultaneous_mulVec (α : Word I p) (ha : Function.Injective 
 
 /-- The full factory with both independently supplied resources. -/
 noncomputable def factoryWithProbes (R : Type) [Fintype R] [DecidableEq R]
-    (α : Word I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (β γ : Word I p → ℂ) (f : Word I p) : Matrix (TailOutput R I p) R ℂ :=
+    (α : DitWord I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (β γ : DitWord I p → ℂ) (f : DitWord I p) : Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (beforeTail p α ha h₀ d (attachHeadWithProbes p R α ha h₀ e β γ))
 
 /-- Apply the actual paired hardware predicate and elementary
 replacement to the simultaneous amplitude. -/
-theorem factoryWithProbes_mulVec (α : Word I p) (ha : Function.Injective α)
+theorem factoryWithProbes_mulVec (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β γ : Word I p → ℂ) (ψ : R → ℂ) (f : Word I p) :
-    let C : Set (Word I p) := zeroLabelCode α h₀ d
-    let D : Set (Word I p) := reedSolomon α (2 * d + 1)
+    (β γ : DitWord I p → ℂ) (ψ : R → ℂ) (f : DitWord I p) :
+    let C : Set (DitWord I p) := zeroLabelCode α h₀ d
+    let D : Set (DitWord I p) := reedSolomon α (2 * d + 1)
     factoryWithProbes p R α ha h₀ e β γ f *ᵥ ψ =
       Matrix.basisInclusion (coherentImage p C D) *ᵥ fun x =>
         if (fun _ : I => PairedReplacement.reject p C D x.2) = f
@@ -649,23 +645,23 @@ theorem factoryWithProbes_mulVec (α : Word I p) (ha : Function.Injective α)
 
 /-- The factor at a fixed recorded row when the reference amplitude
 there is one. -/
-noncomputable def simultaneousOutputCoefficient (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β γ : Word I p → ℂ) (f : Word I p)
+noncomputable def simultaneousOutputCoefficient (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β γ : DitWord I p → ℂ) (f : DitWord I p)
     (x : TailInput R I p) : ℂ :=
   if (fun _ : I => PairedReplacement.reject p (zeroLabelCode α h₀ d)
     (reedSolomon α (2 * d + 1)) x.2) = f
   then simultaneousTailKet p α ha h₀ d β γ (fun _ => 1) x else 0
 
-theorem factoryWithProbes_on_image (α : Word I p) (ha : Function.Injective α)
+theorem factoryWithProbes_on_image (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β γ : Word I p → ℂ) (ψ : R → ℂ) (f : Word I p) (x : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
+    (β γ : DitWord I p → ℂ) (ψ : R → ℂ) (f : DitWord I p) (x : TailInput R I p) :
+    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+      (reedSolomon α (2 * d + 1) : Set (DitWord I p))
     (factoryWithProbes p R α ha h₀ e β γ f *ᵥ ψ) (J x) =
       ψ x.1.1.1.1.1 * simultaneousOutputCoefficient p α ha h₀ d β γ f x := by
   dsimp only
-  let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-    (reedSolomon α (2 * d + 1) : Set (Word I p))
+  let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+    (reedSolomon α (2 * d + 1) : Set (DitWord I p))
   rw [factoryWithProbes_mulVec p α ha h₀ e hm, Matrix.mulVec, dotProduct,
     Finset.sum_eq_single x]
   · change Matrix.basisInclusion J (J x) x * _ = _
@@ -684,17 +680,17 @@ theorem factoryWithProbes_on_image (α : Word I p) (ha : Function.Injective α)
 
 /-- The full unnormalized density entry, with reference coherences
 and the two independent coherent probe changes. -/
-theorem factoryWithProbes_map_on_image (α : Word I p) (ha : Function.Injective α)
+theorem factoryWithProbes_map_on_image (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β γ : Word I p → ℂ) (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
+    (β γ : DitWord I p → ℂ) (ρ : Matrix R R ℂ) (f : DitWord I p) (x y : TailInput R I p) :
+    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+      (reedSolomon α (2 * d + 1) : Set (DitWord I p))
     let A := simultaneousOutputCoefficient p α ha h₀ d β γ f
     (KrausFamily.single (factoryWithProbes p R α ha h₀ e β γ f)).map ρ (J x) (J y) =
       A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) := by
   dsimp only
-  let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-    (reedSolomon α (2 * d + 1) : Set (Word I p))
+  let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+    (reedSolomon α (2 * d + 1) : Set (DitWord I p))
   let A := simultaneousOutputCoefficient (R := R) p α ha h₀ d β γ f
   let B := factoryWithProbes p R α ha h₀ e β γ f
   have hB (z : TailInput R I p) (r : R) : B (J z) r =
@@ -731,29 +727,19 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-local instance : DecidableEq (Word I p) := inferInstance
-local instance : DecidableEq (PreBank I p) := inferInstance
-local instance supportReferenceEq : DecidableEq (TailReference R I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
-local instance supportInputEq : DecidableEq (TailInput R I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
-local instance : DecidableEq (TailOutput R I p) := inferInstance
-local instance supportRefFin : Fintype (TailReference R I p) := inferInstance
-
-local instance supportLiveFin : Fintype (PairedReplacement.Live (TailReference R I p) I p) :=
-  inferInstance
-
-local instance supportInputFin : Fintype (TailInput R I p) := inferInstance
+attribute [local instance] PreparedFactory.laterFaultDecEqWord couplingDecEqPreBank
+  couplingDecEqTailReference
+  couplingDecEqProbe couplingDecEqPairedLive couplingDecEqPairedBank probeInputEq
+  couplingDecEqPairedOutput couplingDecEqTailOutput probeRefFin
+  probeLiveFin probeInputFin
 
 /-- A basis word agrees with a member of the code off the allowed
 region. The region may be larger than a single gate's ports. -/
-def NearRegion (C : AddSubgroup (Word I p)) (S : Finset I) (z : Word I p) : Prop :=
+def NearRegion (C : AddSubgroup (DitWord I p)) (S : Finset I) (z : DitWord I p) : Prop :=
   ∃ c ∈ C, ∀ i ∉ S, z i = c i
 
-private theorem firstAfterProbes_zero_off_region (C : AddSubgroup (Word I p))
-    (S : Finset I) (w z a : Word I p) (hz : NearRegion p C S z)
+private theorem firstAfterProbes_zero_off_region (C : AddSubgroup (DitWord I p))
+    (S : Finset I) (w z a : DitWord I p) (hz : NearRegion p C S z)
     (ha : ¬ NearRegion p C S a) : firstAfterProbes p C w z a = 0 := by
   rw [firstAfterProbes]
   split_ifs
@@ -770,10 +756,10 @@ private theorem firstAfterProbes_zero_off_region (C : AddSubgroup (Word I p))
 
 /-- The coherent sum may mix dit frames, but every summand vanishes
 on a first word outside the same region-supported union of cosets. -/
-theorem simultaneousProbeSlice_zero_off_region (C : AddSubgroup (Word I p))
-    (S : Finset I) (c : I → (ZMod p)ˣ) (β γ : Word I p → ℂ)
+theorem simultaneousProbeSlice_zero_off_region (C : AddSubgroup (DitWord I p))
+    (S : Finset I) (c : I → (ZMod p)ˣ) (β γ : DitWord I p → ℂ)
     (hβ : ∀ z, β z ≠ 0 → NearRegion p C S z)
-    (w y a : Word I p) (ha : ¬ NearRegion p C S a) :
+    (w y a : DitWord I p) (ha : ¬ NearRegion p C S a) :
     simultaneousProbeSlice p C c β γ w y a = 0 := by
   apply Finset.sum_eq_zero
   intro z _
@@ -784,16 +770,16 @@ theorem simultaneousProbeSlice_zero_off_region (C : AddSubgroup (Word I p))
 /-- For the all-zero final flag, the physically retained block is
 the first block of the input row. Outside the region-supported
 cosets the exact branch amplitude vanishes. -/
-theorem factoryWithProbes_accepted_zero_off_region (α : Word I p) (ha : Function.Injective α)
+theorem factoryWithProbes_accepted_zero_off_region (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β γ : Word I p → ℂ) (ψ : R → ℂ) (S : Finset I)
+    (β γ : DitWord I p → ℂ) (ψ : R → ℂ) (S : Finset I)
     (hβ : ∀ z, β z ≠ 0 → NearRegion p (zeroLabelCode α h₀ d).toAddSubgroup S z)
     (o : TailOutput R I p)
     (ho : ¬ NearRegion p (zeroLabelCode α h₀ d).toAddSubgroup S o.1.1.1.1.2) :
     (factoryWithProbes p R α ha h₀ e β γ 0 *ᵥ ψ) o = 0 := by
   let C := zeroLabelCode α h₀ d
   let D := reedSolomon α (2 * d + 1)
-  let J := coherentImage (R := R) p (C : Set (Word I p)) (D : Set (Word I p))
+  let J := coherentImage (R := R) p (C : Set (DitWord I p)) (D : Set (DitWord I p))
   let : Nonempty I := Fintype.card_pos_iff.mp (by omega)
   rw [factoryWithProbes_mulVec p α ha h₀ e hm, Matrix.mulVec, dotProduct]
   apply Finset.sum_eq_zero
@@ -802,7 +788,8 @@ theorem factoryWithProbes_accepted_zero_off_region (α : Word I p) (ha : Functio
     (if (fun _ : I => PairedReplacement.reject p C D x.2) = 0 then
       simultaneousTailKet p α ha h₀ d β γ ψ x else 0) = 0
   split_ifs with hJ hf
-  · have hk := FifthAcceptance.replaced_accept p (C : Set (Word I p)) (D : Set (Word I p)) x hf
+  · have hk := FifthAcceptance.replaced_accept p (C : Set (DitWord I p)) (D : Set (DitWord I p)) x
+      hf
     have hfirst : (J x).1.1.1.1.2 = x.1.1.2 :=
       congrArg (fun a : PairedReplacement.Output (TailReference R I p) I p => a.1.1.1.2) hk
     have hx : ¬ NearRegion p C.toAddSubgroup S x.1.1.2 := by rwa [hJ, hfirst] at ho
@@ -820,9 +807,9 @@ def PreparationLocation.outputRegion {gs : List (FeedbackGate I p)}
   | .seed _ => ∅
   | .fill _ after g _ => forward (after.map FeedbackGate.addressed) g.ports
 
-theorem locatedPreparation_nearRegion (α : Word I p) (ha : Function.Injective α)
+theorem locatedPreparation_nearRegion (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (loc : NativePreparationLocation p α ha h₀ e)
-    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (z : Word I p)
+    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (z : DitWord I p)
     (hz : locatedPreparation p α ha h₀ e loc K z ≠ 0) :
     NearRegion p (zeroLabelCode α h₀ d).toAddSubgroup (loc.outputRegion p) z := by
   classical
@@ -842,7 +829,7 @@ theorem locatedPreparation_nearRegion (α : Word I p) (ha : Function.Injective �
       rw [FifthPreparation.preparationOp_zero]
       exact congrFun (labelZero_eq p α h₀ d) x
     rw [hprep, Matrix.mulVec, dotProduct] at hz
-    have hterm : ∃ x : Word I p, E z x * syndromeTarget C x ≠ 0 := by
+    have hterm : ∃ x : DitWord I p, E z x * syndromeTarget C x ≠ 0 := by
       by_contra hn
       push Not at hn
       exact hz (Finset.sum_eq_zero fun x _ => hn x)
@@ -857,17 +844,17 @@ theorem locatedPreparation_nearRegion (α : Word I p) (ha : Function.Injective �
 /-- Two separate physical preparation locations, each with its own
 Kraus operator. There is no shared ancillary input in this model. -/
 noncomputable def simultaneousPreparationBranch (R : Type) [Fintype R] [DecidableEq R]
-    (α : Word I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (α : DitWord I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (loc₃ loc₄ : NativePreparationLocation p α ha h₀ e)
     (K₃ : Matrix (loc₃.Local p) (loc₃.Local p) ℂ) (K₄ : Matrix (loc₄.Local p) (loc₄.Local p) ℂ)
-    (f : Word I p) : Matrix (TailOutput R I p) R ℂ :=
+    (f : DitWord I p) : Matrix (TailOutput R I p) R ℂ :=
   factoryWithProbes p R α ha h₀ e (locatedPreparation p α ha h₀ e loc₃ K₃)
     (locatedPreparation p α ha h₀ e loc₄ K₄) f
 
 /-- On any all-accept record the retained first block has no
 amplitude outside the third location's forward region modulo the
 zero-label code. -/
-theorem simultaneousPreparation_accepted_zero_off_region (α : Word I p)
+theorem simultaneousPreparation_accepted_zero_off_region (α : DitWord I p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1)
     (loc₃ loc₄ : NativePreparationLocation p α ha h₀ e)
@@ -881,13 +868,13 @@ theorem simultaneousPreparation_accepted_zero_off_region (α : Word I p)
 
 /-- The exact paired fixed-record density entry for the two physical
 local replacements, before discarding any output or reference. -/
-theorem simultaneousPreparation_map_on_image (α : Word I p) (ha : Function.Injective α)
+theorem simultaneousPreparation_map_on_image (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (loc₃ loc₄ : NativePreparationLocation p α ha h₀ e)
     (K₃ : Matrix (loc₃.Local p) (loc₃.Local p) ℂ) (K₄ : Matrix (loc₄.Local p) (loc₄.Local p) ℂ)
-    (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
+    (ρ : Matrix R R ℂ) (f : DitWord I p) (x y : TailInput R I p) :
+    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+      (reedSolomon α (2 * d + 1) : Set (DitWord I p))
     let A := simultaneousOutputCoefficient p α ha h₀ d
       (locatedPreparation p α ha h₀ e loc₃ K₃) (locatedPreparation p α ha h₀ e loc₄ K₄) f
     (KrausFamily.single (simultaneousPreparationBranch p R α ha h₀ e loc₃ loc₄ K₃ K₄ f)).map ρ
@@ -897,9 +884,9 @@ theorem simultaneousPreparation_map_on_image (α : Word I p) (ha : Function.Inje
 /-- Contribution of one third computational word at a fixed record.
 The fourth-resource amplitude is evaluated at the matching input
 word. -/
-noncomputable def simultaneousComponent (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β γ : Word I p → ℂ) (f : Word I p)
-    (x : TailInput R I p) (z : Word I p) : ℂ :=
+noncomputable def simultaneousComponent (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β γ : DitWord I p → ℂ) (f : DitWord I p)
+    (x : TailInput R I p) (z : DitWord I p) : ℂ :=
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let D := reedSolomon α (2 * d + 1)
   let S := syndromeTarget C
@@ -909,12 +896,12 @@ noncomputable def simultaneousComponent (α : Word I p) (ha : Function.Injective
     S (fun i => x.2 (false, i)) *
       (β z * γ (w - z) * firstAfterProbes p C w z x.1.1.2 *
         probeColumn p (polynomialFourierWeights p α ha h₀) z (fun i => x.2 (true, i))) *
-      recordedFourth p (C : Set (Word I p)) (fun _ => 1) w bank * S x.1.2
+      recordedFourth p (C : Set (DitWord I p)) (fun _ => 1) w bank * S x.1.2
   else 0
 
 omit [Fintype R] [DecidableEq R] in
-theorem simultaneousOutputCoefficient_sum (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β γ : Word I p → ℂ) (f : Word I p) (x : TailInput R I p) :
+theorem simultaneousOutputCoefficient_sum (α : DitWord I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (β γ : DitWord I p → ℂ) (f : DitWord I p) (x : TailInput R I p) :
     simultaneousOutputCoefficient p α ha h₀ d β γ f x =
       ∑ z, simultaneousComponent p α ha h₀ d β γ f x z := by
   unfold simultaneousOutputCoefficient simultaneousComponent
@@ -928,13 +915,13 @@ theorem simultaneousOutputCoefficient_sum (α : Word I p) (ha : Function.Injecti
 density matrix, including the off-diagonal cross terms. Each
 contribution contains the complex amplitudes of both actual
 local replacements. -/
-theorem simultaneousPreparation_crossTerms (α : Word I p) (ha : Function.Injective α)
+theorem simultaneousPreparation_crossTerms (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (loc₃ loc₄ : NativePreparationLocation p α ha h₀ e)
     (K₃ : Matrix (loc₃.Local p) (loc₃.Local p) ℂ) (K₄ : Matrix (loc₄.Local p) (loc₄.Local p) ℂ)
-    (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
+    (ρ : Matrix R R ℂ) (f : DitWord I p) (x y : TailInput R I p) :
+    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+      (reedSolomon α (2 * d + 1) : Set (DitWord I p))
     let A := simultaneousComponent p α ha h₀ d
       (locatedPreparation p α ha h₀ e loc₃ K₃) (locatedPreparation p α ha h₀ e loc₄ K₄) f
     (KrausFamily.single (simultaneousPreparationBranch p R α ha h₀ e loc₃ loc₄ K₃ K₄ f)).map ρ

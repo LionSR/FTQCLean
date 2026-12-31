@@ -331,8 +331,6 @@ namespace Control
 
 variable {D : Control G} {a o : Q}
 
-local instance emptyLoaderDomain : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
-
 def entry (S : Ports) : S ≃ side S start where
   toFun := Sum.inl
   invFun := Sum.elim id Empty.elim
@@ -430,8 +428,6 @@ namespace Definition20
 
 variable (h : Definition20 (alphabet W) W S q ℓ)
     (D : Control (alphabet W).clocked) [Nonempty S]
-
-local instance emptyLoaderDomain : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
 
 theorem loader_mixed (hd : D.Acts h.code W.blank) (hq : k ≤ q)
     {s : Finset S} (hk : s.card + n * ℓ ≤ k)
@@ -559,8 +555,6 @@ open Entrance
 
 variable {P : Book G S m} {c : Code Q S} {v : Script H S S}
     {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
-
-local instance emptyLoaderBundle : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
 
 theorem blank_column {a : Q} {M : Act Q S S} {y : Wire S Q}
     (h : M * loadWord y ∈ blanks c a k) :

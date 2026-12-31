@@ -14,7 +14,7 @@ The register instruments are complete on the full Hilbert space.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Bell
 
@@ -156,23 +156,23 @@ variable {n m : ℕ}
 def observed (e : PatchWord m) (a : Single m) := e + a.1
 
 noncomputable def readPhase (e y : PatchWord m) (a : Single m) :=
-  bitSign (a.2 ⬝ᵥ (y + observed e a))
+  F2.sign ℂ (a.2 ⬝ᵥ (y + observed e a))
 
 theorem phase_unit (e y : PatchWord m) (a : Single m) :
     Complex.normSq (readPhase e y a) = 1 := by
-  simp [readPhase, bitSign]
+  simp [readPhase, F2.sign]
 
 theorem read_entry (out : PatchWord m → ℂ) (e y : PatchWord m) (a : Single m) :
     (Readout.replace out y * shift e) * pa a =
       readPhase e y a • (pa (0 : Single m) * (Readout.replace out y * shift (observed e a))) := by
   rw [pa_zero, Matrix.one_mul, pa, CodeGrowth.W, ← Matrix.mul_assoc,
     Matrix.mul_assoc (Readout.replace out y) (shift e) (shift a.1),
-    CodeGrowth.shift_mul_shift, ← show observed e a = e + a.1 from rfl]
+    LatticeSurgery.Seam.Time.shift_mul_shift, ← show observed e a = e + a.1 from rfl]
   ext w x
   rw [zph_eq, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul]
   have h (z : PatchWord m) :
       (Readout.replace out y * shift z) w x = if x = y + z then out w else 0 := by
-    simp [Matrix.mul_apply, Readout.replace, CodeGrowth.shift_apply',
+    simp [Matrix.mul_apply, Readout.replace, LatticeSurgery.Seam.Persistent.shift_apply,
       vecMulVec_apply, Pi.single_apply, mul_ite,
       show x + z = y ↔ x = y + z from eq_comm.trans (Memory.Extraction.move_flip y x z)]
   rw [h]

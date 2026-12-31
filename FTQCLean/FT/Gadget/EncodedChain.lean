@@ -323,11 +323,6 @@ theorem effect_comp (L : KrausFamily Y Z) (K : KrausFamily X Y) :
   rw [KrausFamily.effect, Matrix.mul_sum, Matrix.sum_mul]
   simp only [conjTranspose_mul, Matrix.mul_assoc]
 
-omit [Fintype Y] [DecidableEq X] in
-private theorem mul_vecMulVec_mul_conjTranspose (A : Matrix Y X ℂ) (a b : X → ℂ) :
-    A * vecMulVec a (star b) * Aᴴ = vecMulVec (A *ᵥ a) (star (A *ᵥ b)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec]
-
 omit [DecidableEq X] in
 /-- The decoded output of a Kraus family depends only on its map. -/
 theorem decodeOut_eq_map {Λ' K' : Type} [Finite Λ'] [Fintype K'] (D : K' → Matrix Λ' Y ℂ)
@@ -377,13 +372,6 @@ theorem kronecker_sum_left {m n p q ι : Type*} [Fintype ι] (A : ι → Matrix 
     (B : Matrix p q ℂ) : (∑ c, A c) ⊗ₖ B = ∑ c, A c ⊗ₖ B := by
   ext ⟨x, k⟩ ⟨y, k'⟩
   simp [Matrix.sum_apply, Finset.sum_mul]
-
-theorem sum_single_self {Λ : Type} [Fintype Λ] [DecidableEq Λ] :
-    ∑ m : Λ, Matrix.single m m (1 : ℂ) = 1 := by
-  ext a b
-  rw [Matrix.sum_apply, Finset.sum_eq_single a (fun x _ hx ↦ by simp [hx])
-    (by simp), Matrix.single_apply, Matrix.one_apply]
-  by_cases h : a = b <;> simp [h]
 
 end Families
 
@@ -691,7 +679,7 @@ noncomputable def toEff : C.EffReal K (EncodedChain.bad own C.n t Φ) where
         _ = 1 := by
           rw [r.sum_effect_measRect, Matrix.mul_one, conjTranspose_conjTranspose,
             R.ud_mul_conjTranspose]
-    · simp_rw [effect_stdMeas, ← kronecker_sum_left, sum_single_self, one_kronecker_one]
+    · simp_rw [effect_stdMeas, ← kronecker_sum_left, Matrix.sum_single_one, one_kronecker_one]
   init_good h := by
     obtain ⟨a, ha⟩ := R.exists_mul_eq_replicateCol C.norm_ψ r.prepRect (r.decodeOut_prepRect h)
     exact ⟨a, ha⟩

@@ -22,7 +22,7 @@ arXiv:1111.4022, §3–§4).
 * `RectSpacetime.card_le_of_crossing_bdT`: if every time-like boundary vertex lies at column
   `≥ k` (`k ≤ L`), a relatively closed set crossing the first column an odd number of times has
   at least `k` links; `RectSpacetime.card_le_of_crossing` is the case of no time-like boundary
-  (`card_le_of_crossing_of_bot`).
+  (`card_le_of_crossing`).
 * `RectSpacetime.exists_short_crossing_last`: with the whole last layer a time-like boundary (a
   noisy last round, DKLP §6.1) there is a relatively closed set of **two** links with odd
   crossing: the crossing observable has no distance. This is why the memory of a merged patch
@@ -141,14 +141,6 @@ theorem card_le_of_crossing_bdT {first last : Fin (L + 1) × Fin W → Prop} {k 
     · omega
     · have := hf _ hb; omega
     · have := hl _ hb; omega) closed odd
-
-/-- `RectSpacetime.card_le_of_crossing` as the case of no time-like boundary of
-`card_le_of_crossing_bdT` (DKLP §3.2, §5.3). -/
-theorem card_le_of_crossing_of_bot {S : Finset (Loc L W T)} (closed : IsRelClosed ends bd S)
-    (odd : crossing ends col 0 S ≠ 0) : L ≤ S.card :=
-  card_le_of_crossing_bdT (first := fun _ => False) (last := fun _ => False) le_rfl
-    (fun _ h => h.elim) (fun _ h => h.elim)
-    (fun v hv => closed v fun h => hv ((bdT_bot v).mpr h)) odd
 
 /-- **No distance with a noisy last round** (DKLP §6.1). If the whole last layer is a time-like
 boundary, the horizontal link of the first column in the last noisy round together with the

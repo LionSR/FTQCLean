@@ -437,7 +437,7 @@ theorem filter_mul_starDecode_of_forall_mem {Z : Type*} [Fintype Z] {s : ℕ}
     ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen s) *
         ((F.embed z)ᴴ * lead) = (F.embed z)ᴴ * lead := by
   have hPi : (S.errorSpace s).projMatrix * lead = lead :=
-    PauliFrame.matrix_eq_of_forall_mulVec fun v => by
+    Matrix.mulVec_injective <| funext <| fun v => by
       rw [← Matrix.mulVec_mulVec, (S.errorSpace s).projMatrix_mulVec_of_mem (h v)]
   calc ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen s) *
         ((F.embed z)ᴴ * lead)
@@ -679,13 +679,13 @@ theorem RealizesGate.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : G
     rw [Matrix.mulVec_mulVec, hU, ← Matrix.mulVec_mulVec]
   have hcode' : ∀ v, Ubar *ᵥ (F.encoderMatrix z *ᵥ v) ∈ S.codeSpace := fun v => by
     rw [hcode]
-    exact encoderMatrix_mulVec_mem_codeSpace F z _
+    exact F.encoderMatrix_mulVec_mem_codeSpace z _
   refine ⟨fun r hrs ψ hψ => ?_, fun r hrs => ?_⟩
   · rw [Gadget.eq_sum_dec_mulVec F z ψ, Matrix.mulVec_sum]
     refine Submodule.sum_mem _ fun t' _ => ?_
     by_cases ht' : (F.dec t').weight ≤ r
     · obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
-      rw [hc _ (encoderMatrix_mulVec_mem_codeSpace F z _)]
+      rw [hc _ (F.encoderMatrix_mulVec_mem_codeSpace z _)]
       refine Submodule.smul_mem _ c (S.errorSpace_mono (show r + G.faults φ ≤ r + s by omega) ?_)
       have hP := hG.gpp r (F.dec t').toSymp φ
         ((decodes_of_weight_le ht').passesFilter S.hat_le_dual (Symp.dual S.hat).zero_mem)
@@ -704,7 +704,7 @@ theorem RealizesGate.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : G
     rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hdec
     obtain ⟨E, c', hE, hPE⟩ := exists_toMatrix_mulVec_eq_of_decodes hdec
     refine Gadget.exists_decodeKraus_mul_eq_smul F z hMin hd hE (a := c * c') (fun v => ?_) s_out
-    rw [← Matrix.mulVec_mulVec, hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState,
+    rw [← Matrix.mulVec_mulVec, hc _ (F.encoderMatrix_mulVec_mem_codeSpace z v), frameState,
       hPE _ (hcode' v), hcode, smul_smul]
 
 end PauliFrame

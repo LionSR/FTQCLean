@@ -265,9 +265,6 @@ def isTgt : Fin 4 → Bool
   | 2 => false
   | _ => true
 
-/-- The component of a pair: `false` the first, `true` the second. -/
-def pick {α : Type*} (b : Bool) (p : α × α) : α := if b then p.2 else p.1
-
 /-- The `CNOT` slot of the check of block `X` at `j`. -/
 def chkSlot {M : Type} {n : ℕ} (a : Fin 2) (X : Fin 4) (j : M) : CS M n :=
   if (X : ℕ) < 2 then .chkA a j else .chkB a j
@@ -316,11 +313,12 @@ def recU (sl : Fin 2) : Rec σ m → Symp (Pos m) F2
   | .tp (.enc a X s j) => layer (σ.ec m X s) (prevE m S a X s) j +
       inj (σ.ec m X s) (cframe m εp (.enc a X s)) j + (S (.enc a X s j)).dA +
       mframe m εp (.tp (.enc a X s j))
-  | .tp (.chk a X j) => pick (isTgt X) (cnotFrame (S (.enc a (chkCtl X) lastS j)).dB
-        (S (.enc a (chkTgt X) lastS j)).dB) + pick (isTgt X) (cframe m εp (chkSlot a X j)) +
+  | .tp (.chk a X j) => RecLayout.famPick (isTgt X) (cnotFrame (S (.enc a (chkCtl X) lastS j)).dB
+        (S (.enc a (chkTgt X) lastS j)).dB) + RecLayout.famPick (isTgt X) (cframe m εp (chkSlot a X
+          j)) +
       (S (.chk a X j)).dA + mframe m εp (.tp (.chk a X j))
-  | .tp (.fin b j) => pick b (cnotFrame (S (.chk sl 0 j)).dB (S (.chk sl 2 j)).dB) +
-      pick b (cframe m εp (.fin j)) + (S (.fin b j)).dA + mframe m εp (.tp (.fin b j))
+  | .tp (.fin b j) => RecLayout.famPick b (cnotFrame (S (.chk sl 0 j)).dB (S (.chk sl 2 j)).dB) +
+      RecLayout.famPick b (cframe m εp (.fin j)) + (S (.fin b j)).dA + mframe m εp (.tp (.fin b j))
   | .rd a Y j => (S (.chk a (if Y then 3 else 1) j)).dB + mframe m εp (.rd a Y j)
 
 /-- **The feeding factories of a record** and the block of each that enters its record: its own
@@ -531,7 +529,7 @@ theorem cov_cnotFrame {n : ℕ} {D : Finset (Node n)} {u v : Symp (Pos n) F2} (h
   exact ⟨cov_add' hu (cov_pz hv), cov_add' hv (cov_px hu)⟩
 
 theorem cov_pick {n : ℕ} {D : Finset (Node n)} {u v : Symp (Pos n) F2} (hu : Cov n D u)
-    (hv : Cov n D v) (b : Bool) : Cov n D (pick b (u, v)) := by
+    (hv : Cov n D v) (b : Bool) : Cov n D (RecLayout.famPick b (u, v)) := by
   cases b
   · exact hu
   · exact hv
@@ -806,7 +804,8 @@ theorem build_fD (b : Bool) :
 
 theorem build_fr (b : Bool) :
     (build m rep εp byp core S).fr b =
-      glue fun j => rep (blockOf (pick b (vrep m εp byp core S)) j) + (S (.fin b j)).dB := by
+      glue fun j => rep (blockOf (RecLayout.famPick b (vrep m εp byp core S)) j) + (S (.fin b
+        j)).dB := by
   cases b <;> rfl
 
 /-- **The delivery of a factory is covered** by its flagged and damaged nodes, when the

@@ -43,7 +43,7 @@ private theorem end_wait_data (j : OldZ m) (r : Row m) :
     Bulk.evolve (Bulk.collect [f]) _ (Bulk.collect [f]).prepared)).x = _
   rw [prep,pass,mul_one,Persistent.dataBit_single]
   funext v
-  simp [f,facingWait,Bulk.collect,Bulk.Fault.atRead,Bulk.dataPart,Bulk.site,Pi.single_apply]
+  simp [f,facingWait,Bulk.collect,Bulk.Fault.atRead,Bulk.dataPart,Pauli.atSite,Pi.single_apply]
 
 /-- The next seam detector is shared by every such physically distinct
 wait, even if a different inherited row saw the data change earlier. -/

@@ -250,11 +250,12 @@ theorem exists_transpose_toMatrix_ofSymp (v : Symp ι F2) :
   simp only [GenPauli.ofSymp_x, GenPauli.ofSymp_z, GenPauli.ofSymp_phase, ZMod.val_zero,
     pow_zero, one_mul, smul_eq_mul]
   by_cases hts : t = s + Symp.x v
-  · have hst : s = t + Symp.x v := by rw [hts, add_assoc, f2_add_self, add_zero]
+  · have hst : s = t + Symp.x v := by rw [hts, add_assoc, ZModModule.add_self, add_zero]
     rw [ite_eq_left hst, ite_eq_left hts, hst, dotProduct_add, F2.neg_one_pow_val_add]
     rcases F2.eq_zero_or_eq_one (Symp.z v ⬝ᵥ Symp.x v) with h | h <;> rw [h] <;>
       simp [show (1 : ZMod 2).val = 1 from rfl]
-  · have hst : s ≠ t + Symp.x v := fun h => hts (by rw [h, add_assoc, f2_add_self, add_zero])
+  · have hst : s ≠ t + Symp.x v := fun h => hts (by rw [h, add_assoc, ZModModule.add_self,
+      add_zero])
     rw [ite_eq_right hst, ite_eq_right hts, mul_zero]
 
 /-- The projector onto the code space commutes with the Pauli operator of every element of the
@@ -287,7 +288,7 @@ theorem exists_mul_mul_transpose_eq_smul {S : StabCode ι} {Ubar : Matrix (ι �
     exact Submodule.projMatrix_mulVec_mem _ x
   have k1 : Ubar * (Pauli.toMatrix (GenPauli.ofSymp p) * S.projector) =
       c₁ • (Pauli.toMatrix (GenPauli.ofSymp (w p)) * (Ubar * S.projector)) :=
-    matrix_eq_of_forall_mulVec fun x => by
+    Matrix.mulVec_injective <| funext <| fun x => by
       simp only [← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
       exact h₁ _ (hPx x)
   obtain ⟨a, ha⟩ := StabCode.toSymp_mem_hat_iff.1
@@ -296,7 +297,7 @@ theorem exists_mul_mul_transpose_eq_smul {S : StabCode ι} {Ubar : Matrix (ι �
   have hI : (Complex.I ^ a.val) ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
   have k3 : Pauli.toMatrix (GenPauli.ofSymp (q + w p)) * (Ubar * S.projector) =
       (Complex.I ^ a.val)⁻¹ • (Ubar * S.projector) :=
-    matrix_eq_of_forall_mulVec fun x => by
+    Matrix.mulVec_injective <| funext <| fun x => by
       have hy := StabCode.mem_codeSpace.1 (hU.mapsTo _ (hPx x)) _ ha
       rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul,
         Matrix.smul_mulVec] at hy
@@ -319,9 +320,9 @@ theorem cliffordAncState_encodedGate_ne_zero {S : StabCode ι} (F : S.Frame lam 
   have h0 : encodedGate F z U * S.projector = 0 :=
     vecState_injective (h.trans (by funext u; simp [vecState]))
   have hP : S.projector * F.encoderMatrix z = F.encoderMatrix z :=
-    matrix_eq_of_forall_mulVec fun v => by
+    Matrix.mulVec_injective <| funext <| fun v => by
       rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
-      exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+      exact Submodule.projMatrix_mulVec_of_mem _ (F.encoderMatrix_mulVec_mem_codeSpace z v)
   have hU0 : U = 0 := by
     have h1 := congrArg (fun M => (F.encoderMatrix z)ᴴ * (M * F.encoderMatrix z)) h0
     simp only [Matrix.zero_mul, Matrix.mul_zero, Matrix.mul_assoc, hP] at h1

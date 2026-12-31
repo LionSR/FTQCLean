@@ -53,7 +53,7 @@ theorem sum_bitProb_mul (v : ZMod 2) (e : ℝ) (g : ZMod 2 → ℝ) :
     ∑ c, bitProb v e c * g c = (1 - e) * g v + e * g (v + 1) := by
   have h (f : ZMod 2 → ℝ) : ∑ c, f c = f 0 + f 1 := Fin.sum_univ_two f
   rw [h]
-  rcases zmod_two_cases v with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
     simp [bitProb, show (1 : ZMod 2) + 1 = 0 from rfl, add_comm]
 
 theorem sum_bitProb (v : ZMod 2) (e : ℝ) : ∑ c, bitProb v e c = 1 := by
@@ -230,10 +230,10 @@ theorem card_le_of_maj_ne {v : ZMod 2} {B : Finset ι} {y : ι → ZMod 2} (h : 
     B.card ≤ 2 * wrong v B y := by
   have hcard := card_filter_add_card_filter_not (s := B) (fun i => y i = 1)
   have hne (i : ι) : y i ≠ 0 ↔ y i = 1 := by
-    rcases zmod_two_cases (y i) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (y i) with h | h <;> simp [h]
   unfold maj at h
   unfold wrong
-  rcases zmod_two_cases v with rfl | rfl
+  rcases F2.eq_zero_or_eq_one v with rfl | rfl
   · simp only [hne]
     by_contra hc
     exact h (by rw [ite_eq_right (by omega)])
@@ -366,8 +366,9 @@ theorem expect_maj_eq (v : ZMod 2) (e : ι → ℝ) (B : Finset ι) (c : ZMod 2)
   · rw [bitProb, ite_eq_right hc, majError]
     refine sum_congr rfl fun x _ => ?_
     have : maj B x = c ↔ maj B x ≠ v := by
-      rcases zmod_two_cases c with rfl | rfl <;> rcases zmod_two_cases v with rfl | rfl <;>
-        rcases zmod_two_cases (maj B x) with h | h <;> simp_all
+      rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> rcases F2.eq_zero_or_eq_one v with rfl | rfl
+        <;>
+        rcases F2.eq_zero_or_eq_one (maj B x) with h | h <;> simp_all
     simp only [this]
 
 /-- The error probabilities after a majority gate. -/
@@ -436,18 +437,18 @@ theorem gate_map_bitState (v : ZMod 2) (e : ι → ℝ) {B : Finset ι} {b : ι}
     by_cases hiB : i ∈ B
     · have hxi : x i = 0 := hx i hiB hib
       simp only [hiB, ite_true, mul_one, sum_bitProb, newError, hib, ite_false, hxi]
-      rcases zmod_two_cases v with rfl | rfl <;> simp [bitProb]
+      rcases F2.eq_zero_or_eq_one v with rfl | rfl <;> simp [bitProb]
     · simp [hiB, newError]
   · push Not at hx
     obtain ⟨i, hi, hib, hxi⟩ := hx
-    have hxi1 : x i = 1 := (zmod_two_cases (x i)).resolve_left hxi
+    have hxi1 : x i = 1 := (F2.eq_zero_or_eq_one (x i)).resolve_left hxi
     rw [prob, prod_eq_zero (mem_univ i), sum_eq_zero]
     · intro y _
       refine ite_eq_right fun h => hxi ?_
       rw [h]
       simp [out, hi, hib]
     · simp only [newError, hi, hib, ite_true, ite_false, hxi1]
-      rcases zmod_two_cases v with rfl | rfl <;> simp [bitProb]
+      rcases F2.eq_zero_or_eq_one v with rfl | rfl <;> simp [bitProb]
 
 theorem majError_le {v : ZMod 2} {e : ι → ℝ} (h0 : ∀ i, 0 ≤ e i) (h1 : ∀ i, e i ≤ 1)
     {B : Finset ι} {l : ℝ} (hl : 0 < l) (he : ∀ i ∈ B, e i ≤ 1 / 2 - l / 4)
@@ -710,7 +711,7 @@ theorem trace_zero_mul_bitState (v : ZMod 2) (e : ι → ℝ) (i : ι) :
     refine sum_congr rfl fun x _ => ?_
     by_cases hx : x i = 0 <;> simp [hx]
   rw [h, expect_single v e i fun c => if c = 0 then 1 else 0]
-  rcases zmod_two_cases v with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
     simp [bitProb, show (1 : ZMod 2) + 1 = 0 from rfl]
 
 omit [DecidableEq ι] in

@@ -17,7 +17,8 @@ Section 4, Theorem 30) at the paper's exact parameters `δ < 1/16`, `0 < β < 1 
 For each connected component `C` of the run's support `X = supp Φ Ls.flatten` in the parallel
 cluster graph `Γ = parClusterGraph (hgpHX H H) (gen H) N`, if `NoFracPar` holds then `#C < t`
 and `#C ≤ (1 + mFlip cA β * cB) * #(C ∩ Φ)`. Passing to a `stab H`-reduced representative
-`R_C = res C.toLeft (errQ Φ) + (Ls.flatten.filter (PY C)).sum + y_C` (`y_C ∈ stab H`), we prove
+`R_C = F2.restrict C.toLeft (errQ Φ) + (Ls.flatten.filter (PY C)).sum + y_C` (`y_C ∈ stab H`), we
+prove
 the **connectivity lemma** `HGPSSF.FGL.isConnectedFinset_union_qfs`: every `clusterGraph`-component
 of `supp R_C` meets or has a shared-check edge to `C`, since otherwise its restriction would be a
 nonzero small `Red (stab H)` vector in `ker (hgpHX H H)`, contradicting `HGPSSF.FGL.lemma15`.
@@ -494,7 +495,7 @@ theorem isConnectedFinset_union_qfs {W : ℕ} {N : ι × κ → Finset (κ × ι
   have hreach_u₀ : ∀ v (hv : v ∈ U), (Γ.induce (U : Set _)).Reachable ⟨u₀, hu₀U⟩ ⟨v, hv⟩ := by
     intro v hv
     by_cases hvC : v ∈ C
-    · exact reachable_induce_mono (coe_subset.2 subset_union_left)
+    · exact SimpleGraph.Reachable.induce_mono (coe_subset.2 subset_union_left)
         (hCconn.preconnected ⟨u₀, hu₀C⟩ ⟨v, hvC⟩)
     · have hvX : v ∈ X := (mem_union.1 hv).resolve_left hvC
       set A := componentOf Γ₀ X v
@@ -508,17 +509,17 @@ theorem isConnectedFinset_union_qfs {W : ℕ} {N : ι × κ → Finset (κ × ι
           q = q' ∨ ∃ k, hgpHX H H k q ≠ 0 ∧ hgpHX H H k q' ≠ 0 := by
         by_contra hno
         push Not at hno
-        have hmul0 : hgpHX H H *ᵥ res A.toLeft R = 0 := by
+        have hmul0 : hgpHX H H *ᵥ F2.restrict A.toLeft R = 0 := by
           funext k
           by_cases hkA : ∃ q ∈ A.toLeft, hgpHX H H k q ≠ 0
           · obtain ⟨q, hqA, hkq⟩ := hkA
-            have hcompl0 : (hgpHX H H *ᵥ res A.toLeftᶜ R) k = 0 := by
+            have hcompl0 : (hgpHX H H *ᵥ F2.restrict A.toLeftᶜ R) k = 0 := by
               rw [mulVec, dotProduct]
               refine Finset.sum_eq_zero fun q' _ => ?_
               by_cases hq'A : q' ∈ A.toLeft
-              · simp [res, hq'A]
+              · simp [F2.restrict, hq'A]
               · by_cases hRq' : R q' = 0
-                · simp [res, hRq']
+                · simp [F2.restrict, hRq']
                 · have hkq' : hgpHX H H k q' = 0 := by
                     by_contra hkq'ne
                     have hqq' : q ≠ q' := fun h => hq'A (h ▸ hqA)
@@ -541,7 +542,8 @@ theorem isConnectedFinset_union_qfs {W : ℕ} {N : ι × κ → Finset (κ × ι
               rw [mulVec_add, hgpHX_mulVec_of_mem_stab hy, add_zero]
               exact hx0
             have hsplit : (hgpHX H H *ᵥ R) k =
-                (hgpHX H H *ᵥ res A.toLeft R) k + (hgpHX H H *ᵥ res A.toLeftᶜ R) k := by
+                (hgpHX H H *ᵥ F2.restrict A.toLeft R) k + (hgpHX H H *ᵥ F2.restrict A.toLeftᶜ R) k
+                  := by
               rw [← Pi.add_apply, ← mulVec_add, res_add_res_compl]
             rw [hR0, hcompl0, add_zero] at hsplit
             exact hsplit.symm
@@ -550,8 +552,8 @@ theorem isConnectedFinset_union_qfs {W : ℕ} {N : ι × κ → Finset (κ × ι
             refine Finset.sum_eq_zero fun q _ => ?_
             by_cases hqA : q ∈ A.toLeft
             · rw [hkA q hqA, zero_mul]
-            · simp [res, hqA]
-        have hsizeA : cB * hammingNorm (res A.toLeft R) < cA * W :=
+            · simp [F2.restrict, hqA]
+        have hsizeA : cB * hammingNorm (F2.restrict A.toLeft R) < cA * W :=
           lt_of_le_of_lt (Nat.mul_le_mul_left cB (hammingNorm_res_le _ _)) hsize
         have hrob := lemma15 hdegA hdegB hcA hcAB hδ0 hδ8 hA hB (red_res hred A.toLeft) hsizeA
         rw [hmul0, hammingNorm_zero, Nat.cast_zero] at hrob
@@ -559,22 +561,22 @@ theorem isConnectedFinset_union_qfs {W : ℕ} {N : ι × κ → Finset (κ × ι
           have : (0 : ℝ) < 1 - 8 * δ := by linarith
           have : (0 : ℝ) < cA := by exact_mod_cast hcA
           positivity
-        have hnorm0 : hammingNorm (res A.toLeft R) = 0 := by
-          have hle0 : (hammingNorm (res A.toLeft R) : ℝ) ≤ 0 := by nlinarith
+        have hnorm0 : hammingNorm (F2.restrict A.toLeft R) = 0 := by
+          have hle0 : (hammingNorm (F2.restrict A.toLeft R) : ℝ) ≤ 0 := by nlinarith
           exact Nat.eq_zero_of_le_zero (by exact_mod_cast hle0)
         rcases v with q₀ | k₀
         · have hRq₀ : R q₀ ≠ 0 := by simpa [X, qfs] using hvX
           have hq₀A : q₀ ∈ A.toLeft := mem_toLeft.2 hvA
-          have hpos : 0 < hammingNorm (res A.toLeft R) :=
+          have hpos : 0 < hammingNorm (F2.restrict A.toLeft R) :=
             Finset.card_pos.2 ⟨q₀, mem_filter.2 ⟨mem_univ _,
-              by rw [res, ite_eq_left hq₀A]; exact hRq₀⟩⟩
+              by rw [F2.restrict, ite_eq_left hq₀A]; exact hRq₀⟩⟩
           omega
         · simp [X, qfs] at hvX
       obtain ⟨q, hqA, q', hq'C, hqq'⟩ := htouch
       have hqU : (.inl q : Qb κ ι ⊕ (κ × ι)) ∈ U := hAU (mem_toLeft.1 hqA)
       have hq'U : (.inl q' : Qb κ ι ⊕ (κ × ι)) ∈ U := mem_union_left _ (mem_toLeft.1 hq'C)
       have h1 : (Γ.induce (U : Set _)).Reachable ⟨u₀, hu₀U⟩ ⟨.inl q', hq'U⟩ :=
-        reachable_induce_mono (coe_subset.2 subset_union_left)
+        SimpleGraph.Reachable.induce_mono (coe_subset.2 subset_union_left)
           (hCconn.preconnected ⟨u₀, hu₀C⟩ ⟨.inl q', mem_toLeft.1 hq'C⟩)
       have h2 : (Γ.induce (U : Set _)).Reachable ⟨.inl q', hq'U⟩ ⟨.inl q, hqU⟩ := by
         rcases hqq' with rfl | ⟨k, hkq, hkq'⟩
@@ -599,18 +601,20 @@ private theorem exists_mem_of_components_par {N : ι × κ → Finset (κ × ι)
     (hadd : ∀ A B x y, Disjoint A B → R A x → R B y → R (A ∪ B) (x + y))
     (hcomp : ∀ v ∈ supp Φ L, ∃ y ∈ stab H,
       R (componentOf (parClusterGraph (hgpHX H H) (gen H) N) (supp Φ L) v)
-        (res (componentOf (parClusterGraph (hgpHX H H) (gen H) N) (supp Φ L) v).toLeft (errQ Φ) +
+        (F2.restrict (componentOf (parClusterGraph (hgpHX H H) (gen H) N) (supp Φ L) v).toLeft
+          (errQ Φ) +
           (L.filter (PY (componentOf (parClusterGraph (hgpHX H H) (gen H) N)
             (supp Φ L) v))).sum + y))
     (Y : Finset (Qb κ ι ⊕ (κ × ι)))
     (hY : Sep (parClusterGraph (hgpHX H H) (gen H) N) (supp Φ L) Y) :
-    ∃ y ∈ stab H, R Y (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
+    ∃ y ∈ stab H, R Y (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
   set Γ := parClusterGraph (hgpHX H H) (gen H) N
   induction Y using Finset.strongInduction with
   | H Y ih =>
   rcases Y.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
   · refine ⟨0, (stab H).zero_mem, ?_⟩
-    have h1 : res (∅ : Finset (Qb κ ι ⊕ (κ × ι))).toLeft (errQ Φ) = 0 := res_eq_zero (by simp)
+    have h1 : F2.restrict (∅ : Finset (Qb κ ι ⊕ (κ × ι))).toLeft (errQ Φ) = 0 := res_eq_zero (by
+      simp)
     have h2 : L.filter (PY (∅ : Finset (Qb κ ι ⊕ (κ × ι)))) = [] :=
       List.filter_eq_nil_iff.2 fun F _ => by simp [PY]
     rw [h1, h2]
@@ -634,9 +638,9 @@ private theorem exists_mem_of_components_par {N : ι × κ → Finset (κ × ι)
   have hsplit : (L.filter (PY Y)).sum = (L.filter (PY C)).sum + (L.filter (PY (Y \ C))).sum :=
     sum_filter_PY_union hdisj hYL.symm hCcl hrun.small hLX
   refine ⟨y₁ + y₂, (stab H).add_mem hy₁ hy₂, ?_⟩
-  have heq : res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (y₁ + y₂) =
-      (res C.toLeft (errQ Φ) + (L.filter (PY C)).sum + y₁) +
-        (res (Y \ C).toLeft (errQ Φ) + (L.filter (PY (Y \ C))).sum + y₂) := by
+  have heq : F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (y₁ + y₂) =
+      (F2.restrict C.toLeft (errQ Φ) + (L.filter (PY C)).sum + y₁) +
+        (F2.restrict (Y \ C).toLeft (errQ Φ) + (L.filter (PY (Y \ C))).sum + y₂) := by
     rw [hsplit, hYL, res_union hL]
     abel
   rw [heq]
@@ -680,7 +684,7 @@ theorem witnessed_parallel_of_noFracCluster [Fintype γ] {W b t : ℕ}
   have hδ8 : δ < 1 / 8 := by linarith
   have hcomp : ∀ v ∈ X, ∃ y ∈ stab H,
       WitnessedPar (hgpHX H H) (gen H) N (mParRes cA cB δ β c_th) Φ (componentOf Γ X v)
-        (res (componentOf Γ X v).toLeft (errQ Φ) +
+        (F2.restrict (componentOf Γ X v).toLeft (errQ Φ) +
           (L.filter (PY (componentOf Γ X v))).sum + y) := by
     intro v hv
     set C := componentOf Γ X v
@@ -694,25 +698,26 @@ theorem witnessed_parallel_of_noFracCluster [Fintype γ] {W b t : ℕ}
       by_contra hge
       exact absurd (hno C (by omega) hCconn) (not_lt.2 hCfrac)
     have hCL : FGLMaxRun H cA β colour
-        (res (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ))
+        (F2.restrict (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ))
         (List.replicate n cyc).flatten (Ls.map fun R => R.filter (PY C)) :=
       hrun.restrict_parClusterGraph hc hcA hβ0 hCsep hLX (hP hCcl hseq.small) (hnP hCcl)
-    have h0C : res (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ) =
-        hgpHX H H *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ) := by
+    have h0C : F2.restrict (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ) =
+        hgpHX H H *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight (errC Φ) := by
       conv_lhs => rw [← res_add_res_compl C.toLeft (errQ Φ)]
       rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hCcl), add_zero,
         res_nbhd_errC hCcl]
     rw [h0C] at hCL
     have hsmallC := component_small_of_lt hdegA hdegB hcA hcAB ht (Φ := Φ) hClt
-    have hle_sig : hammingNorm (hgpHX H H *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ)) ≤
+    have hle_sig : hammingNorm (hgpHX H H *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight
+      (errC Φ)) ≤
         hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ) := by
       rw [← h0C]; exact hammingNorm_res_le _ _
     have hnC := logb_inv_le_of_le hη0 hη1 hle_sig hn
     have hE := (hCL.round_of_expansion hc hb hb0 hχ hdegA hdegB hcA hcAB hδ0 hβ0 hβ hA hB
       hc_th hη hη0 hη1 hcyc hsmallC hnC).1
     rw [flatten_map_filter, hammingNorm_res_errC] at hE
-    set eC := res C.toLeft (errQ Φ)
-    set DC := res C.toRight (errC Φ)
+    set eC := F2.restrict C.toLeft (errQ Φ)
+    set DC := F2.restrict C.toRight (errC Φ)
     set LC := L.filter (PY C)
     obtain ⟨yC, hyCS, hredC, hleC⟩ := exists_red (stab H) (eC + LC.sum)
     have hsumLC : (LC.map hammingNorm).sum ≤ mFlip cA β * hammingNorm (hgpHX H H *ᵥ eC + DC) := by
@@ -754,7 +759,7 @@ theorem witnessed_parallel_of_noFracCluster [Fintype γ] {W b t : ℕ}
     have hsupp_x : ∀ q, (eC + LC.sum) q ≠ 0 → q ∈ C.toLeft := by
       intro q hq
       by_contra hqC
-      have heCq : eC q = 0 := by simp [eC, res, hqC]
+      have heCq : eC q = 0 := by simp [eC, hqC]
       have hLCq : LC.sum q = 0 := by
         have aux : ∀ M : List (Qb κ ι → F2), (∀ F ∈ M, F q = 0) → M.sum q = 0 := by
           intro M hM
@@ -805,7 +810,7 @@ theorem witnessed_parallel_of_noFracCluster [Fintype γ] {W b t : ℕ}
   obtain ⟨y, hyS, hw⟩ := exists_mem_of_components_par
     (R := fun Y x => WitnessedPar (hgpHX H H) (gen H) N (mParRes cA cB δ β c_th) Φ Y x)
     hseq (witnessedPar_zero Φ ∅) (fun A B x y hAB hx hy => hx.add hy hAB) hcomp X (sep_self _)
-  have h1 : res X.toLeft (errQ Φ) = errQ Φ :=
+  have h1 : F2.restrict X.toLeft (errQ Φ) = errQ Φ :=
     res_eq_self fun q hq => mem_toLeft.2 ((subset_supp Φ L) (errQ_ne_zero.1 hq))
   have h3 : L.filter (PY X) = L := by
     refine List.filter_eq_self.2 fun F hFL => ?_
@@ -1181,7 +1186,7 @@ theorem witnessed_parallel_synd_of_noFracCluster [Fintype γ] {W b t : ℕ}
   have hcomp : ∀ v ∈ X, ∃ y ∈ stab H,
       WitnessedParSynd (hgpHX H H) (gen H) N (mParRes cA cB δ β c_th) (cParRes cA δ c_th)
         Φ (componentOf Γ X v)
-        (res (componentOf Γ X v).toLeft (errQ Φ) +
+        (F2.restrict (componentOf Γ X v).toLeft (errQ Φ) +
           (L.filter (PY (componentOf Γ X v))).sum + y) := by
     intro v hv
     set C := componentOf Γ X v
@@ -1195,25 +1200,26 @@ theorem witnessed_parallel_synd_of_noFracCluster [Fintype γ] {W b t : ℕ}
       by_contra hge
       exact absurd (hno C (by omega) hCconn) (not_lt.2 hCfrac)
     have hCL : FGLMaxRun H cA β colour
-        (res (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ))
+        (F2.restrict (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ))
         (List.replicate n cyc).flatten (Ls.map fun R => R.filter (PY C)) :=
       hrun.restrict_parClusterGraph hc hcA hβ0 hCsep hLX (hP hCcl hseq.small) (hnP hCcl)
-    have h0C : res (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ) =
-        hgpHX H H *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ) := by
+    have h0C : F2.restrict (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ) =
+        hgpHX H H *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight (errC Φ) := by
       conv_lhs => rw [← res_add_res_compl C.toLeft (errQ Φ)]
       rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hCcl), add_zero,
         res_nbhd_errC hCcl]
     rw [h0C] at hCL
     have hsmallC := component_small_of_lt hdegA hdegB hcA hcAB ht (Φ := Φ) hClt
-    have hle_sig : hammingNorm (hgpHX H H *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ)) ≤
+    have hle_sig : hammingNorm (hgpHX H H *ᵥ F2.restrict C.toLeft (errQ Φ) + F2.restrict C.toRight
+      (errC Φ)) ≤
         hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ) := by
       rw [← h0C]; exact hammingNorm_res_le _ _
     have hnC := logb_inv_le_of_le hη0 hη1 hle_sig hn
     have hE := (hCL.round_of_expansion hc hb hb0 hχ hdegA hdegB hcA hcAB hδ0 hβ0 hβ hA hB
       hc_th hη hη0 hη1 hcyc hsmallC hnC).1
     rw [flatten_map_filter, hammingNorm_res_errC] at hE
-    set eC := res C.toLeft (errQ Φ)
-    set DC := res C.toRight (errC Φ)
+    set eC := F2.restrict C.toLeft (errQ Φ)
+    set DC := F2.restrict C.toRight (errC Φ)
     set LC := L.filter (PY C)
     obtain ⟨yC, hyCS, hredC, hleC⟩ := exists_red (stab H) (eC + LC.sum)
     have hsumLC : (LC.map hammingNorm).sum ≤ mFlip cA β * hammingNorm (hgpHX H H *ᵥ eC + DC) := by
@@ -1254,7 +1260,7 @@ theorem witnessed_parallel_synd_of_noFracCluster [Fintype γ] {W b t : ℕ}
     have hsupp_x : ∀ q, (eC + LC.sum) q ≠ 0 → q ∈ C.toLeft := by
       intro q hq
       by_contra hqC
-      have heCq : eC q = 0 := by simp [eC, res, hqC]
+      have heCq : eC q = 0 := by simp [eC, hqC]
       have hLCq : LC.sum q = 0 := by
         have aux : ∀ M : List (Qb κ ι → F2), (∀ F ∈ M, F q = 0) → M.sum q = 0 := by
           intro M hM
@@ -1311,7 +1317,7 @@ theorem witnessed_parallel_synd_of_noFracCluster [Fintype γ] {W b t : ℕ}
     (R := fun Y x => WitnessedParSynd (hgpHX H H) (gen H) N
       (mParRes cA cB δ β c_th) (cParRes cA δ c_th) Φ Y x)
     hseq (witnessedParSynd_zero Φ ∅) (fun A B x y hAB hx hy => hx.add hy hAB) hcomp X (sep_self _)
-  have h1 : res X.toLeft (errQ Φ) = errQ Φ :=
+  have h1 : F2.restrict X.toLeft (errQ Φ) = errQ Φ :=
     res_eq_self fun q hq => mem_toLeft.2 ((subset_supp Φ L) (errQ_ne_zero.1 hq))
   have h3 : L.filter (PY X) = L := by
     refine List.filter_eq_self.2 fun F hFL => ?_

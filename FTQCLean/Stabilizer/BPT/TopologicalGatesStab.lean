@@ -53,18 +53,6 @@ open Pauli
 variable {ι lam : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   {S : StabCode ι}
 
-/-- An element of the stabilizer fixes the encoder of a logical frame: `N J = J`
-(Gottesman, Section 3.4.2; used in Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
-theorem LogicalFrame.toMatrix_mul_encoderMatrix_of_mem (L : S.LogicalFrame lam)
-    (z : L.ZeroState) {N : Pauli ι} (hN : N ∈ S) :
-    toMatrix N * L.encoderMatrix z = L.encoderMatrix z := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun ψ => ?_
-  simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
-  have hmem : L.encoderMatrix z *ᵥ ψ ∈ S.codeSpace :=
-    L.range_encoderMatrix z ▸ LinearMap.mem_range_self (L.encoderMatrix z).mulVecLin ψ
-  exact hmem N hN
-
 /-- **Cleaning off a correctable region, for the encoder** (Bravyi–Terhal, Lemma 1;
 Bravyi–König, arXiv:1206.1609, proof of Theorem 1). If `M` is correctable, every logical Pauli
 operator `q` is implemented on the code by a Pauli operator acting trivially on `M`:

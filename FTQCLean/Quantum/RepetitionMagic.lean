@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib
+import FTQCLean.Binary.F2
 
 /-!
 # Repetition codes do not distil `T`-type states below `√3 (√2 − 1)`
@@ -255,21 +256,18 @@ section Round
 
 open Complex
 
-/-- `1` or `−1`. -/
-def sgn (e : Bool) : ℂ := if e then -1 else 1
-
 /-- **The input in the eigenbasis of the measured operator** (`false` for `|+⟩`, `true` for
 `|−⟩`): `(1 ± a)/2` on the diagonal and `a (1 ± i)/2` off it, the sign of `i` given by `e`. -/
 noncomputable def ent (a : ℝ) (e : Bool) (x y : Bool) : ℂ :=
   if x = y then (if x then (1 - a) / 2 else (1 + a) / 2)
-  else if x then a * (1 - sgn e * I) / 2 else a * (1 + sgn e * I) / 2
+  else if x then a * (1 - F2.boolSign ℂ e * I) / 2 else a * (1 + F2.boolSign ℂ e * I) / 2
 
 /-- The state with Bloch vector `(a, ±a, a)` in the computational basis (`false` for `|0⟩`); for
 `e = false` it is the `T`-type state of radius `√3 a`, for `e = true` its image `H ρ H` under the
 Hadamard gate, of Bloch vector `(a, −a, a)`, another `T`-type axis. -/
 noncomputable def rhoAxis (a : ℝ) (e : Bool) : Matrix Bool Bool ℂ := Matrix.of fun x y =>
   if x = y then (if x then (1 - a) / 2 else (1 + a) / 2)
-  else if x then (a + sgn e * a * I) / 2 else (a - sgn e * a * I) / 2
+  else if x then (a + F2.boolSign ℂ e * a * I) / 2 else (a - F2.boolSign ℂ e * a * I) / 2
 
 /-- The Hadamard gate. -/
 noncomputable def had : Matrix Bool Bool ℂ := Matrix.of fun x y =>
@@ -360,7 +358,7 @@ theorem norm_out_ft (a : ℝ) (ha : 0 ≤ a) (e s : Fin n → Bool) :
         congr 1
         rcases hc with rfl | rfl <;> simp <;> norm_num
       rw [this]; field_simp; nlinarith
-    cases hsi : s i <;> cases e i <;> simp only [ent, sgn, Bool.not_false, Bool.not_true,
+    cases hsi : s i <;> cases e i <;> simp only [ent, F2.boolSign, Bool.not_false, Bool.not_true,
       Bool.false_eq_true, ↓reduceIte, Bool.true_eq_false]
     · exact_mod_cast hn 1 (Or.inl rfl)
     · simpa using hn (-1) (Or.inr rfl)
@@ -534,7 +532,8 @@ theorem edge_sharp (m : ℕ) (hm : 1 ≤ m) {a : ℝ} (ha : √2 - 1 < a) (h1 : 
   have hnorm := norm_out_eq a h0 f f
   -- the off-diagonal entry is `c i^m` with `c` real
   have ho : out a f f false true = (((a / 2) ^ (2 * m) * 2 ^ m : ℝ) : ℂ) * I ^ m := by
-    simp only [out, rho, f, Bool.false_xor, ent, sgn, Bool.false_eq_true, ↓reduceIte, one_mul,
+    simp only [out, rho, f, Bool.false_xor, ent, F2.boolSign, Bool.false_eq_true, ↓reduceIte,
+      one_mul,
       Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     rw [show (a : ℂ) * (1 + I) / 2 = (a / 2 : ℂ) * (1 + I) by ring, mul_pow, pow_mul (1 + I),
       show (1 + I) ^ 2 = 2 * I by ring_nf; rw [I_sq]; ring, mul_pow]

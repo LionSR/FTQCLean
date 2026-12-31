@@ -322,12 +322,6 @@ def gadget : Gadget ℕ Unit (ι → F2) (ShorEC.Record κ') :=
     W = fun c => W' c * Matrix.of fun x (_ : Unit) => v x}
 
 omit [DecidableEq lam'] [DecidableEq κ'] in
-/-- More errors give a larger space (Trivedi, NAT3045 (2026), Part 3, §1.2). -/
-theorem errorSpace_mono_left {S : StabCode ι} {r r' : ℕ} (h : r ≤ r') :
-    S.errorSpace r ≤ S.errorSpace r' :=
-  Submodule.span_mono fun _ ⟨E, hE, ψ, hψ, hφ⟩ => ⟨E, hE.trans h, ψ, hψ, hφ⟩
-
-omit [DecidableEq lam'] [DecidableEq κ'] in
 /-- A larger stabilizer has smaller spaces of states with at most `r` errors. -/
 theorem errorSpace_anti {S S' : StabCode ι} (h : S ≤ S') (r : ℕ) :
     S'.errorSpace r ≤ S.errorSpace r :=
@@ -414,7 +408,7 @@ theorem decodeOut_eq_smul (hmin : F.IsMinWeight) (hd : S.DistGE 3)
   refine Finset.sum_congr rfl fun c _ => ?_
   obtain ⟨W', hW', v, -, rfl⟩ := hW
   have hw : W' c *ᵥ v ∈ S'.errorSpace 1 :=
-    (errorSpace_mono_left hs) (ShorEC.ecA F' (σ := fun _ => s) hs hW' c v)
+    (StabCode.errorSpace_mono _ hs) (ShorEC.ecA F' (σ := fun _ => s) hs hW' c v)
   have hα := fun k => exists_decodeKraus_mulVec_eq_smul F z hmin hd h0 hw k
   choose α hα using hα
   simp only [of_mulVec_one]

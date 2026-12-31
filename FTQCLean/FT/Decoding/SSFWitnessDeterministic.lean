@@ -47,7 +47,7 @@ For quantum expander codes `a = min(Δ₁, Δ₂)`, `b = max(Δ₁, Δ₂)`, `M 
 
 * `SmallSetFlip.exists_min_syndrome`: an error of minimal weighted weight in a syndrome class.
 * `SmallSetFlip.wNorm_restrict_le_of_min`: minimality on a closed set.
-* `SmallSetFlip.mul_card_compIn_le_of_min`: the density of the components of `U`.
+* `SmallSetFlip.mul_card_componentOf_le_of_min`: the density of the components of `U`.
 * `SmallSetFlip.mem_of_small_components`: a vector of zero syndrome whose support has only small
   components is a stabilizer.
 * `SmallSetFlip.hasWitnessedRounds_of_stop`: FGL Lemma 19 for a sector with the stopped-syndrome
@@ -86,24 +86,24 @@ theorem wNorm_restrict_le_of_min {H : Matrix ρ ι F2} {wt : ι → ℕ} {Z K : 
     (hK : IsCheckClosed H Z K) {E r : ι → F2} (hE : ∀ q, E q ≠ 0 → q ∈ Z)
     (hr : ∀ q, r q ≠ 0 → q ∈ Z) (hsyn : H *ᵥ E = H *ᵥ r)
     (hmin : ∀ x, H *ᵥ x = 0 → wNorm wt E ≤ wNorm wt (E + x)) :
-    wNorm wt (restrict K E) ≤ wNorm wt (restrict K r) := by
+    wNorm wt (F2.restrict K E) ≤ wNorm wt (F2.restrict K r) := by
   have hEr : ∀ q, (E + r) q ≠ 0 → q ∈ Z := by
     intro q hq
     by_cases hEq : E q = 0
     · rw [Pi.add_apply, hEq, zero_add] at hq
       exact hr q hq
     · exact hE q hEq
-  have hx0 : H *ᵥ restrict K (E + r) = 0 :=
+  have hx0 : H *ᵥ F2.restrict K (E + r) = 0 :=
     mulVec_restrict_eq_zero hK hEr (by rw [mulVec_add, hsyn, F2.vec_add_self])
   have h1 := hmin _ hx0
-  have h2 : wNorm wt E + wNorm wt (restrict K r) =
-      wNorm wt (E + restrict K (E + r)) + wNorm wt (restrict K E) := by
+  have h2 : wNorm wt E + wNorm wt (F2.restrict K r) =
+      wNorm wt (E + F2.restrict K (E + r)) + wNorm wt (F2.restrict K E) := by
     simp only [wNorm, ← sum_add_distrib]
     refine sum_congr rfl fun q _ ↦ ?_
     by_cases hq : q ∈ K
-    · simp only [restrict, hq, ↓reduceIte, Pi.add_apply]
+    · simp only [F2.restrict, hq, ↓reduceIte, Pi.add_apply]
       rw [← add_assoc, F2.add_self, zero_add, add_comm]
-    · simp only [restrict, hq, ↓reduceIte, Pi.add_apply, add_zero]
+    · simp only [F2.restrict, hq, ↓reduceIte, Pi.add_apply, add_zero]
   omega
 
 omit [DecidableEq ρ] in
@@ -115,7 +115,7 @@ qubit of a check with a syndrome error in `Φ`; let `E` have minimal weighted we
 between `a` and `b`) in the syndrome class of the residual `r = X + D(H X + u)`, and let `U`
 be the union of `Φ`, the supports of the applied flips and the support of `E`. Then every
 connected component `K` of `U` satisfies `a |K| ≤ (a + b)(1 + M Δ) |K ∩ Φ|`. -/
-theorem mul_card_compIn_le_of_min (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F2)) (G : SimpleGraph ι)
+theorem mul_card_componentOf_le_of_min (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F2)) (G : SimpleGraph ι)
     {wt : ι → ℕ} {a b M Δ : ℕ} (hlo : ∀ q, a ≤ wt q) (hhi : ∀ q, wt q ≤ b)
     (hcheck : ∀ i q q', q ≠ q' → H i q ≠ 0 → H i q' ≠ 0 → G.Adj q q')
     (hflip : ∀ F ∈ 𝓕, ∀ q q', q ≠ q' → F q ≠ 0 → F q' ≠ 0 → G.Adj q q')
@@ -126,18 +126,18 @@ theorem mul_card_compIn_le_of_min (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
     (hmin : ∀ x, H *ᵥ x = 0 → wNorm wt E ≤ wNorm wt (E + x)) (U : Finset ι) (hΦU : Φ ⊆ U)
     (hlU : ∀ F ∈ run H 𝓕 (H *ᵥ X + u), ∀ q, F q ≠ 0 → q ∈ U) (hEU : ∀ q, E q ≠ 0 → q ∈ U)
     (hUsub : ∀ q ∈ U, q ∈ Φ ∨ (∃ F ∈ run H 𝓕 (H *ᵥ X + u), F q ≠ 0) ∨ E q ≠ 0) (q₀ : ι) :
-    a * (G.compIn U q₀).card ≤ (a + b) * (1 + M * Δ) * (G.compIn U q₀ ∩ Φ).card := by
+    a * (G.componentOf U q₀).card ≤ (a + b) * (1 + M * Δ) * (G.componentOf U q₀ ∩ Φ).card := by
   set σ := H *ᵥ X + u with hσ
   set l := run H 𝓕 σ with hl
   have hlmem : ∀ F ∈ l, F ∈ 𝓕 ∧ F ≠ 0 := mem_and_ne_zero_of_mem_run H 𝓕 σ
-  set K := G.compIn U q₀ with hK
-  have hKcl : IsCheckClosed H U K := isCheckClosed_compIn H G hcheck U q₀
+  set K := G.componentOf U q₀ with hK
+  have hKcl : IsCheckClosed H U K := isCheckClosed_componentOf H G hcheck U q₀
   -- a flip meeting `K` lies in `K`
   have hin : ∀ F ∈ l, ∀ q ∈ K, F q ≠ 0 → ∀ q', F q' ≠ 0 → q' ∈ K := by
     intro F hF q hq hFq q' hFq'
     by_cases hqq : q = q'
     · exact hqq ▸ hq
-    · exact SimpleGraph.compIn_isolated hq (hlU F hF q' hFq')
+    · exact SimpleGraph.mem_componentOf_of_adj hq (hlU F hF q' hFq')
         (hflip F (hlmem F hF).1 q q' hqq hFq hFq')
   have hsep : ∀ F ∈ l, (∀ q, F q ≠ 0 → q ∈ K) ∨
       ∀ i, (∃ q ∈ K, H i q ≠ 0) → (H *ᵥ F) i = 0 := by
@@ -168,7 +168,7 @@ theorem mul_card_compIn_le_of_min (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
           at hHX
         obtain ⟨q', hq'K, hiq'⟩ := near_of_mulVec_ne_zero H (K := K ∩ Φ)
           (fun q' hq' ↦ by
-            simp only [restrict] at hq'
+            simp only [F2.restrict] at hq'
             by_cases hqK : q' ∈ K
             · rw [ite_eq_left hqK] at hq'
               exact mem_inter.2 ⟨hqK, hX q' hq'⟩
@@ -190,11 +190,11 @@ theorem mul_card_compIn_le_of_min (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
       obtain ⟨F, hF, hFq⟩ := exists_mem_of_sum_apply_ne_zero _ q hq
       exact hlU F hF q hFq
     · exact hΦU (hX q hXq)
-  have hrK : hammingNorm (restrict K r) ≤ (K ∩ Φ).card + fl.card := by
+  have hrK : hammingNorm (F2.restrict K r) ≤ (K ∩ Φ).card + fl.card := by
     rw [← F2.card_support]
     refine (card_le_card fun q hq ↦ ?_).trans (card_union_le _ _)
     have hq' := F2.mem_support.1 hq
-    simp only [restrict] at hq'
+    simp only [F2.restrict] at hq'
     by_cases hqK : q ∈ K
     · rw [ite_eq_left hqK] at hq'
       by_cases hXq : X q = 0
@@ -204,25 +204,25 @@ theorem mul_card_compIn_le_of_min (H : Matrix ρ ι F2) (𝓕 : Finset (ι → F
       · exact mem_union_left _ (mem_inter.2 ⟨hqK, hX q hXq⟩)
     · exact absurd (ite_eq_right hqK) hq'
   -- the size of `K`
-  have hKc : K.card ≤ (K ∩ Φ).card + fl.card + hammingNorm (restrict K E) := by
-    rw [← F2.card_support (restrict K E)]
+  have hKc : K.card ≤ (K ∩ Φ).card + fl.card + hammingNorm (F2.restrict K E) := by
+    rw [← F2.card_support (F2.restrict K E)]
     refine (card_le_card fun q hq ↦ ?_).trans ((card_union_le _ _).trans
       (Nat.add_le_add_right (card_union_le _ _) _))
     rcases hUsub q (hKcl.1 hq) with hΦq | ⟨F, hF, hFq⟩ | hEq
     · exact mem_union_left _ (mem_union_left _ (mem_inter.2 ⟨hq, hΦq⟩))
     · exact mem_union_left _ (mem_union_right _ (hflK q hq F hF hFq))
     · refine mem_union_right _ (F2.mem_support.2 ?_)
-      simp only [restrict]
+      simp only [F2.restrict]
       rwa [ite_eq_left hq]
   have hmK := wNorm_restrict_le_of_min hKcl hEU hrU hsyn hmin
-  have he : a * hammingNorm (restrict K E) ≤ b * ((K ∩ Φ).card + fl.card) :=
+  have he : a * hammingNorm (F2.restrict K E) ≤ b * ((K ∩ Φ).card + fl.card) :=
     (mul_hammingNorm_le_wNorm hlo _).trans (hmK.trans
       ((wNorm_le_mul_hammingNorm hhi _).trans (Nat.mul_le_mul_left b hrK)))
   have hf : fl.card ≤ M * (Δ * (K ∩ Φ).card) :=
     hflc.trans (hacc.trans (Nat.mul_le_mul_left M hnear))
-  calc a * K.card ≤ a * ((K ∩ Φ).card + fl.card + hammingNorm (restrict K E)) :=
+  calc a * K.card ≤ a * ((K ∩ Φ).card + fl.card + hammingNorm (F2.restrict K E)) :=
         Nat.mul_le_mul_left a hKc
-    _ = a * ((K ∩ Φ).card + fl.card) + a * hammingNorm (restrict K E) := by ring
+    _ = a * ((K ∩ Φ).card + fl.card) + a * hammingNorm (F2.restrict K E) := by ring
     _ ≤ a * ((K ∩ Φ).card + fl.card) + b * ((K ∩ Φ).card + fl.card) :=
         Nat.add_le_add_left he _
     _ = (a + b) * ((K ∩ Φ).card + fl.card) := by ring
@@ -241,21 +241,21 @@ theorem mem_of_small_components (H : Matrix ρ ι F2) (S : Submodule F2 (ι → 
     (G : SimpleGraph ι) {W : ℕ}
     (hcheck : ∀ i q q', q ≠ q' → H i q ≠ 0 → H i q' ≠ 0 → G.Adj q q')
     (hdist : ∀ ε : ι → F2, hammingNorm ε ≤ W → H *ᵥ ε = 0 → ε ∈ S) (Z : Finset ι)
-    (hZ : ∀ q ∈ Z, (G.compIn Z q).card ≤ W) {z : ι → F2} (hz : ∀ q, z q ≠ 0 → q ∈ Z)
+    (hZ : ∀ q ∈ Z, (G.componentOf Z q).card ≤ W) {z : ι → F2} (hz : ∀ q, z q ≠ 0 → q ∈ Z)
     (h0 : H *ᵥ z = 0) : z ∈ S := by
   classical
-  set 𝓚 := Z.image (G.compIn Z) with h𝓚
-  have hsum : z = ∑ K ∈ 𝓚, restrict K z := by
+  set 𝓚 := Z.image (G.componentOf Z) with h𝓚
+  have hsum : z = ∑ K ∈ 𝓚, F2.restrict K z := by
     funext q
     rw [Finset.sum_apply]
     by_cases hqZ : q ∈ Z
-    · rw [sum_eq_single (G.compIn Z q)]
-      · simp only [restrict]
-        rw [ite_eq_left (SimpleGraph.self_mem_compIn hqZ)]
+    · rw [sum_eq_single (G.componentOf Z q)]
+      · simp only [F2.restrict]
+        rw [ite_eq_left (SimpleGraph.self_mem_componentOf hqZ)]
       · intro K hK hne
         obtain ⟨q₀, -, rfl⟩ := mem_image.1 hK
-        simp only [restrict]
-        exact ite_eq_right fun hq ↦ hne (SimpleGraph.compIn_eq_of_mem hq).symm
+        simp only [F2.restrict]
+        exact ite_eq_right fun hq ↦ hne (SimpleGraph.componentOf_eq_of_mem hq).symm
       · intro h
         exact absurd (mem_image_of_mem _ hqZ) h
     · have hz0 : z q = 0 := by
@@ -263,12 +263,12 @@ theorem mem_of_small_components (H : Matrix ρ ι F2) (S : Submodule F2 (ι → 
         exact hqZ (hz q h)
       rw [hz0]
       refine (sum_eq_zero fun K _ ↦ ?_).symm
-      simp only [restrict, hz0, ite_self]
+      simp only [F2.restrict, hz0, ite_self]
   rw [hsum]
   refine Submodule.sum_mem S fun K hK ↦ ?_
   obtain ⟨q₀, hq₀, rfl⟩ := mem_image.1 hK
   exact hdist _ ((hammingNorm_restrict_le_card _ z).trans (hZ q₀ hq₀))
-    (mulVec_restrict_eq_zero (isCheckClosed_compIn H G hcheck Z q₀) hz h0)
+    (mulVec_restrict_eq_zero (isCheckClosed_componentOf H G hcheck Z q₀) hz h0)
 
 /-- **The deterministic witness property of one round** (FGL, arXiv:1808.03821v1, Lemma 19
 (`lem:technical lemma noisy synd`), lines 906–926). A small-set-flip sector
@@ -309,18 +309,18 @@ theorem hasWitnessedRounds_of_stop {H : Matrix ρ ι F2} {𝓕 : Finset (ι → 
       exact hlU F hF q hFq
     · exact hΦU (hX q hXq)
   -- every component of `U` is small (FGL, Proposition 15 and Lemma 14)
-  have hsmall : ∀ q₀ ∈ U, (G.compIn U q₀).card < d := by
+  have hsmall : ∀ q₀ ∈ U, (G.componentOf U q₀).card < d := by
     intro q₀ hq₀
-    have h1 := mul_card_compIn_le_of_min H 𝓕 G hst.lo hst.hi hH.check hH.flip hH.flip_le
+    have h1 := mul_card_componentOf_le_of_min H 𝓕 G hst.lo hst.hi hH.check hH.flip hH.flip_le
       hH.col Φ X u hX hu E hsyn hmin U hΦU hlU hEU hUsub q₀
-    have hdense : (G.compIn U q₀).card ≤ k * (G.compIn U q₀ ∩ Φ).card := by
+    have hdense : (G.componentOf U q₀).card ≤ k * (G.componentOf U q₀ ∩ Φ).card := by
       refine Nat.le_of_mul_le_mul_left ?_ hst.pos
-      calc a * (G.compIn U q₀).card
-          ≤ (a + b) * (1 + M * Δ) * (G.compIn U q₀ ∩ Φ).card := h1
-        _ ≤ a * k * (G.compIn U q₀ ∩ Φ).card := Nat.mul_le_mul_right _ hk
-        _ = a * (k * (G.compIn U q₀ ∩ Φ).card) := by ring
+      calc a * (G.componentOf U q₀).card
+          ≤ (a + b) * (1 + M * Δ) * (G.componentOf U q₀ ∩ Φ).card := h1
+        _ ≤ a * k * (G.componentOf U q₀ ∩ Φ).card := Nat.mul_le_mul_right _ hk
+        _ = a * (k * (G.componentOf U q₀ ∩ Φ).card) := by ring
     by_contra hge
-    exact hΦ ⟨_, not_lt.1 hge, SimpleGraph.isConnectedFinset_compIn hq₀, hdense⟩
+    exact hΦ ⟨_, not_lt.1 hge, SimpleGraph.isConnectedFinset_componentOf hq₀, hdense⟩
   -- the final syndrome `H E + u` is stopped
   have hstop : ∀ F ∈ 𝓕, hammingNorm (H *ᵥ E + u) ≤ hammingNorm (H *ᵥ E + u + H *ᵥ F) := by
     have h := le_hammingNorm_add_decoder H 𝓕 σ
@@ -345,10 +345,10 @@ theorem hasWitnessedRounds_of_stop {H : Matrix ρ ι F2} {𝓕 : Finset (ι → 
     rw [hrE]
     intro A hA
     refine exists_isWitness_of_stopped hst hc G hH.check (fun q hq ↦ ?_) hmin u hstop hA
-    have hsub : G.compIn (F2.support E) q ⊆ G.compIn U q :=
-      SimpleGraph.subset_compIn_of_isConnectedFinset
-        ((SimpleGraph.compIn_subset _ _ q).trans fun q' hq' ↦ hEU q' (F2.mem_support.1 hq'))
-        (SimpleGraph.isConnectedFinset_compIn hq) (SimpleGraph.self_mem_compIn hq)
+    have hsub : G.componentOf (F2.support E) q ⊆ G.componentOf U q :=
+      SimpleGraph.subset_componentOf_of_isConnectedFinset
+        ((SimpleGraph.componentOf_subset _ _ q).trans fun q' hq' ↦ hEU q' (F2.mem_support.1 hq'))
+        (SimpleGraph.isConnectedFinset_componentOf hq) (SimpleGraph.self_mem_componentOf hq)
     have := (card_le_card hsub).trans_lt (hsmall q (hEU q (F2.mem_support.1 hq)))
     omega
 

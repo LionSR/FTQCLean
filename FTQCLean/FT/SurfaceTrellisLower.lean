@@ -36,12 +36,12 @@ theorem recover_offset [DecidableEq Q]
       funext c
       have eq := congrFun h (0, c)
       simpa [Detector.row, changes, use, detect, pad] using eq
-    rw [e, twice]
+    rw [e, F2.vec_add_self]
   intro i
   induction i using Fin.induction with
   | zero =>
     change r 0 = FrameDem.record A.H g 0 + _
-    rw [add_comm (FrameDem.record A.H g 0), add_assoc, twice, add_zero]
+    rw [add_comm (FrameDem.record A.H g 0), add_assoc, F2.vec_add_self, add_zero]
   | succ i ih =>
     have e : FrameDem.record A.H g i.succ.castSucc + FrameDem.record A.H g i.castSucc.castSucc =
         r i.succ + r i.castSucc := by
@@ -52,7 +52,7 @@ theorem recover_offset [DecidableEq Q]
       rw [← pad_eq i.succ, ← pad_eq i.castSucc]
       exact eq
     rw [ih, ← add_assoc, add_right_comm (r i.succ)] at e
-    rw [add_right_cancel e, add_assoc, twice, add_zero]
+    rw [add_right_cancel e, add_assoc, F2.vec_add_self, add_zero]
 
 theorem normalize {v : Word Q} (h : Matches A.H known g v r) (i : Fin (T + 1)) :
     raw known r i = FrameDem.record A.H g i.castSucc + offset known (FrameDem.record A.H g 0) := by
@@ -63,7 +63,7 @@ theorem normalize {v : Word Q} (h : Matches A.H known g v r) (i : Fin (T + 1)) :
     simp [z, offset]
   | false =>
     simp only [offset, Bool.false_eq_true, ↓reduceIte]
-    rw [add_add_add_comm, twice, add_zero]
+    rw [add_add_add_comm, F2.vec_add_self, add_zero]
 
 def track (i : Fin (T + 1)) : Word P :=
   acc g i.castSucc + A.gauge known (FrameDem.record A.H g 0)
@@ -73,13 +73,13 @@ theorem jump_track (i : Fin (T + 1)) :
   cases i using Fin.cases with
   | zero => cases known <;> simp [track, jump, Checks.gauge, acc_zero]
   | succ i =>
-    simp only [jump, Fin.cases_succ, track, acc_succ]
-    rw [add_add_add_comm, twice, add_zero, add_assoc, twice, add_zero]
+    simp only [jump, Fin.cases_succ, track, FrameDem.acc_succ]
+    rw [add_add_add_comm, F2.vec_add_self, add_zero, add_assoc, F2.vec_add_self, add_zero]
 
 theorem discrepancy_track {v : Word Q} (h : Matches A.H known g v r) (i : Fin (T + 1)) :
     discrepancy A known r (track A known g) i = flip g i := by
   rw [discrepancy, normalize A known r g h, track, Matrix.mulVec_add, gauge_eq, record_eq,
-    add_add_add_comm, twice, add_zero, add_comm, ← add_assoc, twice, zero_add]
+    add_add_add_comm, F2.vec_add_self, add_zero, add_comm, ← add_assoc, F2.vec_add_self, zero_add]
 
 theorem track_cost {v : Word Q} (h : Matches A.H known g v r) :
     prefixCost A known r (track A known g) (Fin.last _) ≤ hammingNorm g := by

@@ -98,26 +98,26 @@ theorem toSymp_cliffordBetween_length (l : List (MInstr n)) (t : ℕ) (ht : t �
         rw [propMask, ← h]
         change ((FlatCircuit.cliffordBetween (.gate g :: toFlat l) 0
           ((toFlat l).length + 1)) E).toSymp = _
-        rw [cliffordBetween_cons_zero]
+        rw [FlatCircuit.cliffordBetween_cons_zero]
         rfl
       | succ t =>
         rw [propMask, ← ih t (by simpa using ht) E s hE]
         change ((FlatCircuit.cliffordBetween (.gate g :: toFlat l) (t + 1)
           ((toFlat l).length + 1)) E).toSymp = _
-        rw [cliffordBetween_cons_succ]
+        rw [FlatCircuit.cliffordBetween_cons_succ]
     | mpp mx mz =>
       cases t with
       | zero =>
         rw [propMask, ← ih 0 (Nat.zero_le _) E s hE]
         change ((FlatCircuit.cliffordBetween (.mpp (maskPauli n mx mz) :: toFlat l) 0
           ((toFlat l).length + 1)) E).toSymp = _
-        rw [cliffordBetween_cons_zero]
+        rw [FlatCircuit.cliffordBetween_cons_zero]
         simp only [CircuitInstr.toPauliAut_mpp, mul_one]
       | succ t =>
         rw [propMask, ← ih t (by simpa using ht) E s hE]
         change ((FlatCircuit.cliffordBetween (.mpp (maskPauli n mx mz) :: toFlat l) (t + 1)
           ((toFlat l).length + 1)) E).toSymp = _
-        rw [cliffordBetween_cons_succ]
+        rw [FlatCircuit.cliffordBetween_cons_succ]
 
 end MaskFlip
 
@@ -496,7 +496,7 @@ theorem tCheck_single_fault (ω : ℂ) (hu : conj ω * ω = 1) (μ : CoreMech) :
   have hP := toSymp_cumErr μ
   have hx : P.x = vecOfMask 13 (propMask core μ.stepN μ.masks).1 := congrArg Symp.x hP
   have hz : P.z = vecOfMask 13 (propMask core μ.stepN μ.masks).2 := congrArg Symp.z hP
-  have hs : s = fun m => bitAt (flips core μ.stepN μ.masks) m.val := by
+  have hs : s = fun m => F2.ofNatBit (flips core μ.stepN μ.masks) m.val := by
     funext m
     change cc.recordShift (cc.singleFault μ.step μ.pauli) 0 m = _
     rw [FlatCircuit.recordShift_singleFault]

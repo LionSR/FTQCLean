@@ -195,7 +195,7 @@ theorem mulVec_of_product_of {M : Matrix (D × E) (D × E) ℂ} {V : Matrix D D 
   exact sum_congr rfl fun _ _ => mul_comm _ _
 
 omit [NeZero L] in
-theorem linkedBound_nonneg_of {η : ℝ} (h : 0 ≤ η) : 0 ≤ linkedBound T L η := by
+theorem linkedBound_nonneg {η : ℝ} (h : 0 ≤ η) : 0 ≤ linkedBound T L η := by
   have h1 : 0 < linkedRate := linkThreshold_pos (by norm_num)
   unfold linkedBound
   exact sub_nonneg.2 (Real.one_le_exp (by positivity))
@@ -335,7 +335,7 @@ theorem threshold {η : ℝ} (hη : η ≤ linkedRate)
         (star fun p => C.ideal Ψ ((p.1, e), p.2)))
       (∑ q, vecMulVec (C.outVec U Ψ q) (star (C.outVec U Ψ q))) ≤ 4 * linkedBound T L η := by
   obtain ⟨W, hW⟩ := C.exists_parts hη hη0 hU
-  have hB := linkedBound_nonneg_of (T := T) (L := L) hη0
+  have hB := linkedBound_nonneg (T := T) (L := L) hη0
   refine le_of_forall_pos_le_add fun d hd => ?_
   set ε := linkedBound T L η + d / 4 with hε
   have hε0 : 0 < ε := by linarith
@@ -435,9 +435,6 @@ theorem output_eq_sum (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc 
   refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
   simp only [envCirc_eq, h4]
   rfl
-
-omit [NeZero L] in
-theorem linkedBound_nonneg {η : ℝ} (h : 0 ≤ η) : 0 ≤ linkedBound T L η := linkedBound_nonneg_of h
 
 omit [DecidableEq E] in
 /-- The lower bound for the `W k` of `exists_parts`, from product states. -/

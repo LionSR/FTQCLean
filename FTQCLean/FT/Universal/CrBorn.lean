@@ -65,7 +65,7 @@ measurement: a gate acts by its matrix; a measurement projects on the outcome `b
 controlled phase gate is `S` when `f ρ` is true. -/
 noncomputable def act (ρ : R → F2) (b : Bool) : ALetter ι R → ((ι → F2) → ℂ) → (ι → F2) → ℂ
   | gate a, φ => a.mat *ᵥ φ
-  | meas q _, φ => fun x => if x q = bf b then φ x else 0
+  | meas q _, φ => fun x => if x q = F2.ofBool b then φ x else 0
   | sc q f, φ => (if f ρ then STower.sgate false q else 1) *ᵥ φ
 
 /-- The amplitude factor of the location `j` of the gadget of a letter with the outcome bit `a`:
@@ -156,7 +156,7 @@ theorem foldl_progMA (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι �
     (v : (ι ⊕ Fin k → F2) → ℂ) :
     (progM (k := k)).foldl (fun v x => skraus ((fun _ => false) x.1) (hadA g x.1)
       (phA g r x.1) (dgA g x.1) x.2 ((0 : Fin k × Fin 3 ⊕ ι → Fault) x.1) (m x.1) *ᵥ v) v =
-      fun s => if ∀ q, s (.inl q) = bf (m (.inr q)) then v s else 0 := by
+      fun s => if ∀ q, s (.inl q) = F2.ofBool (m (.inr q)) then v s else 0 := by
   have h := foldl_progM (sh g) r m (Finset.univ : Finset ι).toList v
   simp only [Finset.mem_toList, Finset.mem_univ, forall_const] at h
   rw [← h]
@@ -208,7 +208,7 @@ outcomes of its measurement letters, the ancillas in product states. -/
 theorem KA_mulVec_psi0 (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι → Bool)
     (hr : ∀ i, ((sh g i).isT = true → r (.inl (i, 1)) = m (.inl (i, 1))) ∧
       ((g i).isMeas = true → r (.inl (i, 0)) = m (.inl (i, 0)))) :
-    KA g r m *ᵥ psi0 (sh g) ket0 = fun s => if ∀ q, s (.inl q) = bf (m (.inr q)) then
+    KA g r m *ᵥ psi0 (sh g) ket0 = fun s => if ∀ q, s (.inl q) = F2.ofBool (m (.inr q)) then
       ((∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))) •
         pst (wvec g (fun i => m (.inl (i, 0))) ket0)
           ((List.finRange k).foldl (fun ν i => (sh g i).upd i (m (.inl (i, 1))) ν)
@@ -250,7 +250,7 @@ omit [Fintype ι] [DecidableEq ι] in
 outcome of the letter writing `s` changes the final records at `s` only. -/
 theorem recAllU_update (g : Fin k → ALetter ι R) (hg : SlotsInj g) {i : Fin k} {s : R}
     (hs : (g i).slot = some s) (u : Fin k → Bool) (b : Bool) :
-    recAllU g (Function.update u i b) = Function.update (recAllU g u) s (bf b) := by
+    recAllU g (Function.update u i b) = Function.update (recAllU g u) s (F2.ofBool b) := by
   funext s'
   by_cases hs' : s' = s
   · subst hs'
@@ -321,7 +321,7 @@ theorem brRun_take (g : Fin k → ALetter ι R) (hg : SlotsInj g) :
     rw [Finset.sum_eq_single (fun _ => false)]
     · have h0 : recAllU g (fun _ => false) = 0 := by
         funext s
-        simp [recAllU, bf]
+        simp [recAllU, F2.ofBool]
       funext x
       simp only [List.take_zero, List.map_nil, List.foldl_nil, h0]
       by_cases hρ : ρ = 0
@@ -429,7 +429,7 @@ theorem brRun_take (g : Fin k → ALetter ι R) (hg : SlotsInj g) :
       simp only [eq_true hCn, true_and]
       generalize ((List.finRange k).take n).foldl
         (fun φ i => (g i).act (recU g i u) (u i) φ) ket0 = w
-      simp only [show bf true = 1 from rfl, show bf false = 0 from rfl]
+      simp only [show F2.ofBool true = 1 from rfl, show F2.ofBool false = 0 from rfl]
       rcases F2.eq_zero_or_eq_one (ρ s) with hρs | hρs
       · have e1 : Function.update ρ s 0 = ρ := by
           rw [← hρs]
@@ -528,7 +528,7 @@ omit [Fintype ι] [DecidableEq ι] in
 /-- **The final records at a slot** are the outcome of the letter writing it, when every slot
 is written once. -/
 theorem recAllU_of_slot (g : Fin k → ALetter ι R) (hg : SlotsInj g) {i : Fin k} {s : R}
-    (hs : (g i).slot = some s) (u : Fin k → Bool) : recAllU g u s = bf (u i) := by
+    (hs : (g i).slot = some s) (u : Fin k → Bool) : recAllU g u s = F2.ofBool (u i) := by
   have h := congrFun (recAllU_update g hg hs u (u i)) s
   rwa [Function.update_eq_self, Function.update_self] at h
 
@@ -560,7 +560,7 @@ theorem eq_of_recAllU_eq (g : Fin k → ALetter ι R) (hg : SlotsInj g) {u u' : 
     have hs : (g j).slot = some s := by rw [hgs]; rfl
     have := congrFun h s
     rw [recAllU_of_slot g hg hs, recAllU_of_slot g hg hs] at this
-    exact bf_injective this
+    exact F2.ofBool_injective this
 
 omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
 /-- **The squared norm of a sum with at most one nonzero term** is the sum of the squared
@@ -579,9 +579,9 @@ theorem norm_sum_ite_sq {α : Type} [Fintype α] (P : α → Prop) [DecidablePre
 omit [DecidableEq R] in
 /-- **A sum over Boolean configurations read as bits** is the sum over the bit strings. -/
 theorem sum_bf_comp {M : Type} [AddCommMonoid M] (H : (ι → F2) → M) :
-    ∑ v : ι → Bool, H (fun q => bf (v q)) = ∑ x, H x := by
-  refine Fintype.sum_bijective (fun v q => bf (v q)) ⟨fun v w h => funext fun q =>
-    bf_injective (congrFun h q), fun x => ⟨fun q => decide (x q = 1), funext fun q => ?_⟩⟩
+    ∑ v : ι → Bool, H (fun q => F2.ofBool (v q)) = ∑ x, H x := by
+  refine Fintype.sum_bijective (fun v q => F2.ofBool (v q)) ⟨fun v w h => funext fun q =>
+    F2.ofBool_injective (congrFun h q), fun x => ⟨fun q => decide (x q = 1), funext fun q => ?_⟩⟩
     _ _ fun v => rfl
   rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [h]
 
@@ -617,19 +617,20 @@ theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
       if (∀ j, (g j).isMeas = false → u j = false) then
         ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u ket0 x‖ ^ 2 else 0) else 0 := by
     have e : (acircR g rd).adaptLaw (inp (sh g) ket0) o = ∑ r,
-        if rd (fun q => bf (r (.inr q))) (recAllU g fun j => r (.inl (j, 0))) = o then
+        if rd (fun q => F2.ofBool (r (.inr q))) (recAllU g fun j => r (.inl (j, 0))) = o then
           ∑ m, (if qrec (fun _ => false) 0 (progA g ++ progM) m = r then
             (trace (KA g r m * inp (sh g) ket0 * (KA g r m)ᴴ)).re else 0) else 0 := rfl
     rw [e, sum_record_swap]
     have e2 : ∀ m : Fin k × Fin 3 ⊕ ι → Bool,
-        (if rd (fun q => bf (qrec (fun _ => false) 0 (progA g ++ progM) m (.inr q)))
+        (if rd (fun q => F2.ofBool (qrec (fun _ => false) 0 (progA g ++ progM) m (.inr q)))
             (recAllU g fun j => qrec (fun _ => false) 0 (progA g ++ progM) m (.inl (j, 0))) = o
           then (trace (KA g (qrec (fun _ => false) 0 (progA g ++ progM) m) m *
             inp (sh g) ket0 * (KA g (qrec (fun _ => false) 0 (progA g ++ progM) m) m)ᴴ)).re
           else 0) =
         ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))‖ ^ 2 *
-          (if rd (fun q => bf (m (.inr q))) (recAllU g fun j => m (.inl (j, 0))) = o then
-            ‖wvec g (fun i => m (.inl (i, 0))) ket0 (fun q => bf (m (.inr q)))‖ ^ 2 else 0) := by
+          (if rd (fun q => F2.ofBool (m (.inr q))) (recAllU g fun j => m (.inl (j, 0))) = o then
+            ‖wvec g (fun i => m (.inl (i, 0))) ket0 (fun q => F2.ofBool (m (.inr q)))‖ ^ 2 else 0)
+              := by
       intro m
       set r := qrec (fun _ => false) 0 (progA g ++ progM) m
       have hinr : ∀ q, r (.inr q) = m (.inr q) := fun q =>
@@ -660,7 +661,8 @@ theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
         recAllU_congr g hr0
       simp only [hinr, hrec]
       split_ifs with hx
-      · rw [inp, re_trace_pure, KA_mulVec_psi0 g r m (fun i => ⟨hr1 i, hr0 i⟩),
+      · rw [inp, Matrix.re_trace_mul_vecMulVec_mul_conjTranspose,
+          KA_mulVec_psi0 g r m (fun i => ⟨hr1 i, hr0 i⟩),
           sum_norm_proj_pst, Finset.prod_eq_one fun i _ => foldl_upd_norm (sh g) m _ _
             (norm_nu0 (sh g)) i, mul_one]
       · rw [mul_zero]
@@ -668,8 +670,8 @@ theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
     simp only [Sum.elim_inl, Sum.elim_inr]
     have e3 : ∀ U : Fin k × Fin 3 → Bool, ∑ v : ι → Bool,
         ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (U p)‖ ^ 2 *
-          (if rd (fun q => bf (v q)) (recAllU g fun j => U (j, 0)) = o then
-            ‖wvec g (fun i => U (i, 0)) ket0 (fun q => bf (v q))‖ ^ 2 else 0) =
+          (if rd (fun q => F2.ofBool (v q)) (recAllU g fun j => U (j, 0)) = o then
+            ‖wvec g (fun i => U (i, 0)) ket0 (fun q => F2.ofBool (v q))‖ ^ 2 else 0) =
         ∑ u, ((∏ p : Fin k × Fin 3, ‖(g p.1).cf p.2 (U p)‖ ^ 2) *
           (if (fun i => U (i, 0)) = u then 1 else 0)) *
           ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u ket0 x‖ ^ 2 else 0) := by

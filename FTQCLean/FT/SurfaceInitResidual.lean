@@ -82,7 +82,7 @@ theorem correct_of {g f : Site P Q → F2} {u : Q → F2} {r : Reports P Q} {x :
   | false =>
     simp only [state, signal, AddMonoidHom.coe_mk, ZeroHom.coe_mk, lineAt, gauge, v,
       Bool.false_eq_true, ↓reduceIte, Matrix.mulVec_add, A.onto, final_add, report_add]
-    have t := twice u
+    have t := F2.vec_add_self u
     congr 1
     linear_combination (norm := abel) t
 
@@ -96,7 +96,7 @@ theorem correct {g : Site P Q → F2} {u : Q → F2} {r : Reports P Q}
   · rw [← e]
     let D := Detector.dem A.H known (Fintype.card P)
     change D.H *ᵥ (g + D.minWeightDecoder.decode (D.H *ᵥ g)) = 0
-    rw [Matrix.mulVec_add, D.isMinWeight_minWeightDecoder.1, twice]
+    rw [Matrix.mulVec_add, D.isMinWeight_minWeightDecoder.1, F2.vec_add_self]
   rw [← e]
   exact (A.covered known g).choose_spec.1
 

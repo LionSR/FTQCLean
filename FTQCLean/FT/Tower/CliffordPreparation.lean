@@ -108,19 +108,18 @@ noncomputable def prepareC (W : List (Gate Q)) : Circuit Unit where
 noncomputable def gatesMat (W : List (Gate Q)) : Matrix (Q → F2) (Q → F2) ℂ :=
   CliffordCircuit.toMatrix (W.map Subtype.val)
 
-theorem pmat_zero : pmat (0 : Q → F2) 0 = 1 := map_one _
-
 theorem skraus_gate (g : Gate Q) (m : Bool) :
     skraus false (gateHad g) (gatePh g) false (gateOp g) 0 m =
       if m then 0 else g.val.toMatrix := by
   obtain ⟨g, hg⟩ := g
   cases g with
   | H j => cases m <;> simp [skraus, hkraus, baseH, gateHad, gatePh, gateOp, faultX_zero,
-      faultZ_zero, pmat_zero, CliffordGate.toMatrix]
-  | S j => cases m <;> simp [skraus, gatePh, gateOp, faultX_zero, faultZ_zero, pmat_zero, sgate,
+      faultZ_zero, pmat_zero_zero, CliffordGate.toMatrix]
+  | S j => cases m <;> simp [skraus, gatePh, gateOp, faultX_zero, faultZ_zero, pmat_zero_zero,
+      sgate,
       CliffordGate.toMatrix]
   | CNOT c t h => cases m <;> simp [skraus, hkraus, baseH, baseKraus, gateOp, faultX_zero,
-      faultZ_zero, pmat_zero, CliffordGate.toMatrix]
+      faultZ_zero, pmat_zero_zero, CliffordGate.toMatrix]
   | CZ a b h => exact hg.elim
   | pauli P => exact hg.elim
 
@@ -157,7 +156,8 @@ theorem sstep_wait_zero (q : Q) (W : PW Q) :
 theorem pmat4_zero_zero (w : PV Q) :
     pmat4 w 0 0 = if w.2.1 = 0 then Pauli.phaseChar w.1 else 0 := by
   obtain ⟨k, u, v⟩ := w
-  simp only [pmat4, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add, dotProduct_zero, sg_zero]
+  simp only [pmat4, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add, dotProduct_zero,
+    F2.sign_zero]
   have h : (0 : Q → F2) = toF u ↔ u = 0 :=
     ⟨fun h => toF_injective h.symm, fun h => by rw [h, toF_zero]⟩
   simp [h]
@@ -224,26 +224,6 @@ theorem card_prepareC (W : List (Gate Q)) :
 
 /-! ### The outputs -/
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem prepFirstH_preps {L : Type} (had : L → Bool) (f : Q → L) (l : List Q) :
-    ∀ S : Set Q, PrepFirstH had S (l.map fun q => (f q, .prep q)) := by
-  induction l with
-  | nil => exact fun _ => trivial
-  | cons q l ih => exact fun S => ih (insert q S)
-
-omit [Fintype Q] [DecidableEq Q] in
-theorem prepFirstH_univ {L : Type} (had : L → Bool) (P : List (L × Op Q)) :
-    PrepFirstH had Set.univ P := by
-  induction P with
-  | nil => trivial
-  | cons x P ih =>
-    obtain ⟨l, op⟩ := x
-    cases op with
-    | prep q => exact ih.mono (Set.subset_univ _ |>.trans (by simp))
-    | cnot a b h => exact ⟨trivial, trivial, ih⟩
-    | meas q => exact ⟨trivial, ih⟩
-    | wait q => exact ⟨fun _ => trivial, ih⟩
-
 /-- The time steps of `prepareC`: all preparations, the gates one after another, the last waits. -/
 def prepareTime {W : List (Gate Q)} : PLab W → ℕ :=
   Sum.elim (fun _ => 0) (Sum.elim (fun j => j + 1) fun _ => W.length + 1)
@@ -264,7 +244,7 @@ noncomputable def prepareOut (W : List (Gate Q)) : OutCircuit Unit Q where
     (fun q => ⟨Sum.inl q, List.mem_append_left _
       (List.mem_map.2 ⟨q, mem_toList.2 (mem_univ q), rfl⟩)⟩) fun _ => ⟨rfl, rfl⟩
   pf := by
-    refine PrepFirstH.append (prepFirstH_preps _ _ _ _) ((prepFirstH_univ _ _).mono fun q _ =>
+    refine PrepFirstH.append (QLocal.prepFirstH_preps _ _) ((prepFirstH_univ _ _).mono fun q _ =>
       Or.inr ⟨Sum.inl q, List.mem_map.2 ⟨q, Finset.mem_toList.2 (Finset.mem_univ q), rfl⟩⟩)
   tm := (prepareTime : PLab W → ℕ)
   tE := W.length + 1
@@ -369,9 +349,9 @@ theorem factory_out (idle : Bool) (w : ℕ) (W : List (Gate Q)) (k : ℕ)
       (∀ q, (∀ M ∈ (factory idle W).wit w q k, ¬ M ⊆ Φ) → e.1 q = false ∧ e.2 q = false) ∧
       ∀ a a' : Q → Bool,
         ∑ r : ((factory idle W).tower w k).C.L → Bool,
-          sg (bf (sgnI ((factory idle W).corT w k r) a a')) *
+          F2.sign ℂ (F2.ofBool (sgnI ((factory idle W).corT w k r) a a')) *
             ((factory idle W).tower w k).C.outVal F (opI ((factory idle W).tower w k).o a a') r =
-        sg (bf (sgnI e a a')) *
+        F2.sign ℂ (F2.ofBool (sgnI e a a')) *
           ((gatesMat W)ᴴ * pmat (toF a) (toF a') * gatesMat W) 0 0 := by
   obtain ⟨G, e, h1, h2, h3⟩ := (factory idle W).tower_out w k hF
   refine ⟨e, h2, fun a a' => ?_⟩

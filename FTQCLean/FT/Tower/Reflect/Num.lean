@@ -55,16 +55,6 @@ namespace FTQCLean.Tower.Reflect
 
 /-! ### Bit masks -/
 
-/-- A bit as an element of `F2`. -/
-def b2f (b : Bool) : F2 := if b then 1 else 0
-
-@[simp] theorem b2f_false : b2f false = 0 := rfl
-
-@[simp] theorem b2f_true : b2f true = 1 := rfl
-
-@[simp] theorem b2f_xor (a b : Bool) : b2f (a ^^ b) = b2f a + b2f b := by
-  cases a <;> cases b <;> decide
-
 /-- The mask `n` with its bit `i` set to `b`. -/
 def setBit (n i : ℕ) (b : Bool) : ℕ := if n.testBit i = b then n else n ^^^ 2 ^ i
 
@@ -251,11 +241,13 @@ theorem eq_dq_iff {n : ℕ} (hn : N.ι (N.dq n) = n) (q : Q) : q = N.dq n ↔ N.
 
 /-- The symplectic vector of a pair of masks. -/
 def dec (s : ℕ × ℕ) : Symp Q F2 :=
-  Symp.mk (fun q => b2f (s.1.testBit (N.ι q))) (fun q => b2f (s.2.testBit (N.ι q)))
+  Symp.mk (fun q => F2.ofBool (s.1.testBit (N.ι q))) (fun q => F2.ofBool (s.2.testBit (N.ι q)))
 
-@[simp] theorem dec_inl (s : ℕ × ℕ) (q : Q) : N.dec s (.inl q) = b2f (s.1.testBit (N.ι q)) := rfl
+@[simp] theorem dec_inl (s : ℕ × ℕ) (q : Q) : N.dec s (.inl q) = F2.ofBool (s.1.testBit (N.ι q)) :=
+  rfl
 
-@[simp] theorem dec_inr (s : ℕ × ℕ) (q : Q) : N.dec s (.inr q) = b2f (s.2.testBit (N.ι q)) := rfl
+@[simp] theorem dec_inr (s : ℕ × ℕ) (q : Q) : N.dec s (.inr q) = F2.ofBool (s.2.testBit (N.ι q)) :=
+  rfl
 
 theorem dec_xor2 (s t : ℕ × ℕ) : N.dec (xor2 s t) = N.dec s + N.dec t := by
   funext i
@@ -301,7 +293,7 @@ def toOp (o : RawOp) (h : N.Valid o) : Op Q := ⟨o.kind, N.emb o h⟩
     N.emb o h i = N.dq (if i.val = 0 then o.q0 else o.q1) := rfl
 
 theorem bit_dec (o : RawOp) (h : N.Valid o) (s : ℕ × ℕ) :
-    (N.toOp o h).bit (N.dec s) = b2f (natBit o s) := by
+    (N.toOp o h).bit (N.dec s) = F2.ofBool (natBit o s) := by
   rcases o with ⟨k, q0, q1⟩
   have h0 : N.ι (N.dq q0) = q0 := h.1
   cases k <;> simp [toOp, Op.bit, natBit, emb, h0]
@@ -319,7 +311,7 @@ theorem act_dec (o : RawOp) (h : N.Valid o) (s : ℕ × ℕ) :
   all_goals
     funext i
     rcases i with q | q <;>
-      simp only [hAct, sAct, cnotAct, Symp.mk_inl, Symp.mk_inr, Symp.x_apply, Symp.z_apply,
+      simp only [hAct, sAct, Symp.cnotAct, Symp.mk_inl, Symp.mk_inr, Symp.x_apply, Symp.z_apply,
         dec_inl, dec_inr, Function.update_apply, testBit_setBit, emb,
         Function.Embedding.coeFn_mk, ↓reduceIte, h0, e0] <;>
       split_ifs <;> simp_all
@@ -378,7 +370,7 @@ theorem outFrame_frag (fn : ℕ → ℕ × ℕ) (F : (N.frag L h).Loc → Symp Q
 theorem flipIn_frag (fn : ℕ → ℕ × ℕ) (F : (N.frag L h).Loc → Symp Q F2)
     (hF : ∀ i : Fin L.length, F i = N.dec (fn i)) (s : ℕ × ℕ) (m : (N.frag L h).Loc) :
     (N.frag L h).flipIn (N.dec s) F m =
-      b2f ((run (pairs L fn) s).2.reverse.getD (m : Fin L.length).val false) := by
+      F2.ofBool ((run (pairs L fn) s).2.reverse.getD (m : Fin L.length).val false) := by
   have hm : (m : Fin L.length).val < (pairs L fn).length := by
     simpa using (m : Fin L.length).isLt
   rw [Frag.flipIn_eq, Frag.errBefore, getD_reverse_run _ _ _ hm]
@@ -421,7 +413,7 @@ theorem exists_faultMask (o : RawOp) (ho : N.Valid o) (p : Symp Q F2)
   obtain ⟨h0, h1, -, h3⟩ := ho
   have e0 := N.eq_dq_iff h0
   have e1 := N.eq_dq_iff h1
-  have hb : ∀ x : F2, x = b2f (decide (x = 1)) := by decide
+  have hb : ∀ x : F2, x = F2.ofBool (decide (x = 1)) := by decide
   refine ⟨decide (p (.inl (N.dq o.q0)) = 1), decide (p (.inr (N.dq o.q0)) = 1),
     decide (p (.inl (N.dq o.q1)) = 1), decide (p (.inr (N.dq o.q1)) = 1), fun hk => ?_, ?_⟩
   · rw [h3 hk]; exact ⟨rfl, rfl⟩
@@ -432,13 +424,13 @@ theorem exists_faultMask (o : RawOp) (ho : N.Valid o) (p : Symp Q F2)
       · rw [ite_eq_left hq1, ← hb, ← (e1 q).2 hq1]
       · by_cases hq0 : N.ι q = o.q0
         · rw [ite_eq_right hq1, ite_eq_left hq0, ← hb, ← (e0 q).2 hq0]
-        · rw [ite_eq_right hq1, ite_eq_right hq0, b2f_false]
+        · rw [ite_eq_right hq1, ite_eq_right hq0, F2.ofBool_false]
           exact (hsupp q (fun e => hq0 ((e0 q).1 e)) (fun e => hq1 ((e1 q).1 e))).1
     · by_cases hq1 : N.ι q = o.q1
       · rw [ite_eq_left hq1, ← hb, ← (e1 q).2 hq1]
       · by_cases hq0 : N.ι q = o.q0
         · rw [ite_eq_right hq1, ite_eq_left hq0, ← hb, ← (e0 q).2 hq0]
-        · rw [ite_eq_right hq1, ite_eq_right hq0, b2f_false]
+        · rw [ite_eq_right hq1, ite_eq_right hq0, F2.ofBool_false]
           exact (hsupp q (fun e => hq0 ((e0 q).1 e)) (fun e => hq1 ((e1 q).1 e))).2
 
 /-- The single fault at the position `l` with mask `p`. -/
@@ -492,7 +484,7 @@ theorem exists_mask_of_weight_le_one [Nonempty Q] (f : Symp Q F2) (hf : Symp.wei
   obtain ⟨i, hi⟩ : ∃ i : Q, Symp.support f ⊆ {i} := by
     rcases Finset.card_le_one_iff_subset_singleton.mp hf with ⟨i, hi⟩
     exact ⟨i, hi⟩
-  have hb : ∀ x : F2, x = b2f (decide (x = 1)) := by decide
+  have hb : ∀ x : F2, x = F2.ofBool (decide (x = 1)) := by decide
   refine ⟨i, decide (f (.inl i) = 1), decide (f (.inr i) = 1), ?_⟩
   have hz : ∀ j, j ≠ i → f (.inl j) = 0 ∧ f (.inr j) = 0 := by
     intro j hj
@@ -507,7 +499,7 @@ theorem exists_mask_of_weight_le_one [Nonempty Q] (f : Symp Q F2) (hf : Symp.wei
       simp only [↓reduceIte]
       exact hb _
     · have hj' : ¬ (N.ι j = N.ι i) := fun e => hj (N.ι_injective e)
-      rw [ite_eq_right hj', b2f_false]
+      rw [ite_eq_right hj', F2.ofBool_false]
       first | exact (hz j hj).1 | exact (hz j hj).2
 
 end Num

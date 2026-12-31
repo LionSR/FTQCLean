@@ -22,10 +22,6 @@ namespace SweepRule
 
 variable {L : ℕ}
 
-theorem F2.add_self (x : F2) : x + x = 0 := by revert x; decide
-
-theorem F2.eq_of_add (x y : F2) (h : x + y = 0) : x = y := by revert x y; decide
-
 /-! ### Sums along a line -/
 
 /-- The sum of the values above `a`, on a cyclic line that is cut at `m`. -/
@@ -232,7 +228,7 @@ theorem exists_push (hL : 2 ≤ L) {m : Vertex L} {b : ℕ} {s : Cell L → F2} 
           · rw [hi]; simp
           · simp [hi]
         rw [h7] at h5
-        exact F2.eq_of_add _ _ h5
+        exact CharTwo.add_eq_zero.1 h5
     simpa [g] using hg (v a)
   refine ⟨D, fun c hcD => ?_, fun c hcs => ?_, hsa, fun j h0 v => ?_⟩
   · simp only [D] at hcD
@@ -278,7 +274,7 @@ theorem exists_filling (hL : 2 ≤ L) {m : Vertex L} {b : ℕ} {s : Cell L → F
         · rw [hi]; simp
         · simp [hi]
       rw [h7] at h6
-      exact F2.eq_of_add _ _ (by simpa using h6)
+      exact CharTwo.add_eq_zero.1 (by simpa using h6)
     simpa using hg (v 2)
   refine ⟨D + D', fun c hcD => ?_, ?_⟩
   · by_cases h : D c = 0
@@ -289,7 +285,7 @@ theorem exists_filling (hL : 2 ≤ L) {m : Vertex L} {b : ℕ} {s : Cell L → F
     have h6 : s' (v, j) = 0 := by
       fin_cases j
       exacts [h0 v, h3' v, h5 v]
-    refine (F2.eq_of_add _ _ ?_).symm
+    refine (CharTwo.add_eq_zero.1 ?_).symm
     rw [← h6, hs']
     simp only [Pi.add_apply]
     ring
@@ -337,7 +333,7 @@ theorem exists_cubes (hL : 2 ≤ L) {m : Vertex L} {b : ℕ} {E : Cell L → F2}
           Equiv.sum_comp (Equiv.subRight (1 : ZMod L))
             fun u => E (Function.update (Function.update v 1 x) 0 u, 1)
         rw [h3, add_assoc, F2.add_self, add_zero] at h1
-        exact F2.eq_of_add _ _ h1
+        exact CharTwo.add_eq_zero.1 h1
     simpa using hg (v 1)
   let C : Vertex L → F2 := raise m E 0 0
   have hC0 : ∀ v : Vertex L, v 0 = m 0 → C v = 0 := fun v hv => by
@@ -363,13 +359,13 @@ theorem exists_cubes (hL : 2 ≤ L) {m : Vertex L} {b : ℕ} {E : Cell L → F2}
     have := hsyn (v, 2)
     simp only [syndrome, show (2 : Fin 3) + 1 = 0 from rfl, show (2 : Fin 3) + 2 = 1 from rfl,
       e0, zero_add] at this
-    exact F2.eq_of_add _ _ this
+    exact CharTwo.add_eq_zero.1 this
   have e2 := key 2 (by decide) fun v => by
     have := hsyn (v, 1)
     simp only [syndrome, show (1 : Fin 3) + 1 = 2 from rfl, show (1 : Fin 3) + 2 = 0 from rfl,
       e0, add_zero] at this
-    exact F2.eq_of_add _ _ this
-  refine ⟨C, funext fun ⟨v, j⟩ => F2.eq_of_add _ _ ?_⟩
+    exact CharTwo.add_eq_zero.1 this
+  refine ⟨C, funext fun ⟨v, j⟩ => CharTwo.add_eq_zero.1 ?_⟩
   change E' (v, j) = 0
   fin_cases j
   exacts [e0 v, e1 v, e2 v]

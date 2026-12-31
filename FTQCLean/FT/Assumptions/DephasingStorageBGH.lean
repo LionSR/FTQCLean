@@ -294,27 +294,17 @@ section Register
 
 variable {ι R : Type} [Fintype ι] [DecidableEq ι] [Fintype R] [DecidableEq R]
 
-/-- The sign `±1` by which the phase flip `Z` multiplies a basis state of one qubit. -/
-def zsign (a : ZMod 2) : ℂ := if a = 0 then 1 else -1
-
-theorem zsign_mul_self (a : ZMod 2) : zsign a * zsign a = 1 := by
-  unfold zsign
-  split_ifs <;> norm_num
-
-theorem star_zsign (a : ZMod 2) : star (zsign a) = zsign a := by
-  unfold zsign
-  split_ifs <;> simp
-
-theorem zsign_mul_zsign_of_ne {a b : ZMod 2} (h : a ≠ b) : zsign a * zsign b = -1 := by
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp_all [zsign]
+theorem zsign_mul_zsign_of_ne {a b : ZMod 2} (h : a ≠ b) : F2.sign ℂ a * F2.sign ℂ b = -1 := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp_all [F2.sign_eq_ite]
 
 /-- The factor by which dephasing with flip probability `q` multiplies the matrix entry
 between the basis values `a` and `b` of one qubit: `1` if `a = b`, `1 - 2 q` otherwise. -/
-def dephFactor (q : ℝ) (a b : ZMod 2) : ℂ := ((1 - q : ℝ) : ℂ) + (q : ℂ) * (zsign a * zsign b)
+def dephFactor (q : ℝ) (a b : ZMod 2) : ℂ := ((1 - q : ℝ) : ℂ) + (q : ℂ) * (F2.sign ℂ a * F2.sign ℂ
+  b)
 
 theorem dephFactor_self (q : ℝ) (a : ZMod 2) : dephFactor q a a = 1 := by
-  rw [dephFactor, zsign_mul_self]
+  rw [dephFactor, F2.sign_mul_self]
   push_cast
   ring
 
@@ -324,7 +314,7 @@ theorem dephFactor_half_of_ne {a b : ZMod 2} (h : a ≠ b) : dephFactor (1 / 2) 
   ring
 
 theorem dephFactor_comm (q : ℝ) (a b : ZMod 2) : dephFactor q a b = dephFactor q b a := by
-  rw [dephFactor, dephFactor, mul_comm (zsign a)]
+  rw [dephFactor, dephFactor, mul_comm (F2.sign ℂ a)]
 
 /-- Dephasing of the qubits in `S` with flip probability `q`, on the register `ι → ZMod 2`
 together with a reference system `R` that is not touched: the Schur multiplier by the product
@@ -341,19 +331,19 @@ omit [Fintype ι] [DecidableEq ι] [Fintype R] [DecidableEq R] in
 
 /-- The phase flip of qubit `i`, on the register together with the reference system. -/
 def zAt (i : ι) : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ :=
-  diagonal fun x ↦ zsign (x.1 i)
+  diagonal fun x ↦ F2.sign ℂ (x.1 i)
 
 theorem zAt_conjTranspose_mul_self (i : ι) : (zAt (R := R) i)ᴴ * zAt i = 1 := by
   rw [zAt, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
   congr 1
   funext x
-  simp [star_zsign, zsign_mul_self]
+  simp [F2.sign_mul_self]
 
 theorem zAt_mul_mul_conjTranspose_apply (i : ι)
     (ρ : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ) (x y : (ι → ZMod 2) × R) :
     (zAt i * ρ * (zAt i)ᴴ : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ) x y =
-      zsign (x.1 i) * ρ x y * zsign (y.1 i) := by
-  simp only [zAt, diagonal_conjTranspose, mul_diagonal, diagonal_mul, Pi.star_apply, star_zsign]
+      F2.sign ℂ (x.1 i) * ρ x y * F2.sign ℂ (y.1 i) := by
+  simp only [zAt, diagonal_conjTranspose, mul_diagonal, diagonal_mul, Pi.star_apply, F2.star_sign]
 
 /-- Dephasing one qubit is the mixture `(1 - q) ρ + q Z ρ Z` (Gottesman, Definition 1.2). -/
 theorem deph_singleton (i : ι) (q : ℝ) (ρ : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ) :
@@ -535,9 +525,10 @@ theorem map_tensorRight_single {α : Type} [Fintype α] (V : Matrix α α ℂ)
 
 private theorem dephasingChannel_op_eq_diagonal (p : ℝ) (c : Fin 2) :
     (dephasingChannel p).op c =
-      diagonal fun a ↦ ((√(![1 - p, p] c) : ℝ) : ℂ) * (if c = 0 then 1 else zsign a) := by
+      diagonal fun a ↦ ((√(![1 - p, p] c) : ℝ) : ℂ) * (if c = 0 then 1 else F2.sign ℂ a) := by
   fin_cases c <;> ext a b <;>
-    simp [dephasingChannel, KrausFamily.mixture_op, pauliZ, zsign, diagonal_apply, Matrix.one_apply]
+    simp [dephasingChannel, KrausFamily.mixture_op, pauliZ, F2.sign_eq_ite, diagonal_apply,
+      Matrix.one_apply]
 
 /-- **Dephasing of every qubit is a Schur multiplier.** The shared single-qubit dephasing
 channel applied to every qubit of the register, next to an untouched reference system,
@@ -547,7 +538,7 @@ theorem map_tensorRight_pi_dephasingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p �
     ((KrausFamily.pi fun _ : ι ↦ dephasingChannel p).tensorRight R).map ρ =
       deph Finset.univ p ρ := by
   obtain ⟨g, hg⟩ : ∃ g : Fin 2 → ZMod 2 → ℂ,
-      g = fun c a ↦ ((√(![1 - p, p] c) : ℝ) : ℂ) * (if c = 0 then 1 else zsign a) := ⟨_, rfl⟩
+      g = fun c a ↦ ((√(![1 - p, p] c) : ℝ) : ℂ) * (if c = 0 then 1 else F2.sign ℂ a) := ⟨_, rfl⟩
   have hop : ∀ j : ι → Fin 2,
       piKron (fun i ↦ (dephasingChannel p).op (j i)) ⊗ₖ (1 : Matrix R R ℂ) =
         diagonal fun x ↦ ∏ i, g (j i) (x.1 i) := by
@@ -565,10 +556,10 @@ theorem map_tensorRight_pi_dephasingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p �
     have h2 : ((√p : ℝ) : ℂ) * ((√p : ℝ) : ℂ) = (p : ℂ) := by
       rw [← Complex.ofReal_mul, Real.mul_self_sqrt hp0]
     have e0 : ∀ a, g 0 a = ((√(1 - p) : ℝ) : ℂ) := fun a ↦ by simp [hg]
-    have e1 : ∀ a, g 1 a = ((√p : ℝ) : ℂ) * zsign a := fun a ↦ by simp [hg]
+    have e1 : ∀ a, g 1 a = ((√p : ℝ) : ℂ) * F2.sign ℂ a := fun a ↦ by simp [hg]
     have hs : ∀ r : ℝ, star (r : ℂ) = r := Complex.conj_ofReal
-    rw [Fin.sum_univ_two, e0, e0, e1, e1, star_mul', star_zsign, hs, hs, dephFactor]
-    linear_combination h1 + zsign a * zsign b * h2
+    rw [Fin.sum_univ_two, e0, e0, e1, e1, star_mul', F2.star_sign, hs, hs, dephFactor]
+    linear_combination h1 + F2.sign ℂ a * F2.sign ℂ b * h2
   ext x y
   rw [KrausFamily.map_apply]
   change (∑ c : (ι → Fin 2) × Unit,

@@ -107,7 +107,7 @@ theorem xcnot_add (s t : ι ⊕ (ι ⊕ ι₂) → F2) : xcnot (s + t) = xcnot s
 
 theorem xcnot_xcnot (t : ι ⊕ (ι ⊕ ι₂) → F2) : xcnot (xcnot t) = t := by
   funext q
-  rcases q with i | i | j <;> simp [xcnot, add_assoc, f2_add_self]
+  rcases q with i | i | j <;> simp [xcnot, add_assoc, ZModModule.add_self]
 
 theorem zcnot_dotProduct [Fintype ι] [Fintype ι₂] (z u : ι ⊕ (ι ⊕ ι₂) → F2) :
     zcnot z ⬝ᵥ u = z ⬝ᵥ xcnot u := by
@@ -218,7 +218,7 @@ theorem contr_mulVec_toMatrix (mX mZ : ι → F2) (P : Pauli (ι ⊕ (ι ⊕ ι�
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [Equiv.coe_addRight, GenPauli.ofSymp_phase, GenPauli.ofSymp_x, GenPauli.ofSymp_z,
     AddChar.map_zero_eq_one, one_mul]
-  rw [hx, hz, hsum, hdot, add_assoc a xD xD, f2_add_self, add_zero, sgn_add, sgn_add,
+  rw [hx, hz, hsum, hdot, add_assoc a xD xD, ZModModule.add_self, add_zero, sgn_add, sgn_add,
     hadRow_add_right, hadRow_add_left]
   have e1 : Symp.x (outSymp P) = x2 := rfl
   have e2 : Symp.z (outSymp P) = z2 := rfl
@@ -254,7 +254,7 @@ theorem conv_contract_ideal (A : Matrix (ι₂ → F2) (ι → F2) ℂ) (mz mx :
   rw [cnotM_mulVec, Function.comp_apply, toMatrix_mulVec_apply]
   simp only [tensor, switchState, xcnot, Equiv.refl_apply, Sum.elim_inl, Sum.elim_inr, hadRow,
     Equiv.coe_addRight, GenPauli.ofSymp_phase, GenPauli.ofSymp_x, GenPauli.ofSymp_z, Symp.x_mk,
-    Symp.z_mk, AddChar.map_zero_eq_one, one_mul, add_assoc, f2_add_self, add_zero]
+    Symp.z_mk, AddChar.map_zero_eq_one, one_mul, add_assoc, ZModModule.add_self, add_zero]
   have e : (fun i => mx i + d i) = d + mx := by
     funext i
     simp [add_comm]
@@ -696,12 +696,12 @@ theorem RealizesConv.isFTConv {S : StabCode ι} {S₂ : StabCode ι₂} {Φ : Ty
     rw [← StabCode.errorSpace_eq_filterSpace]
     refine Gadget.forall_mulVec_mem_of_blocks F z (fun t' v => ?_) ψ
     obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
-    rw [hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), hcode]
+    rw [hc _ (F.encoderMatrix_mulVec_mem_codeSpace z v), hcode]
     have hP := hG.ecrp (F.dec t').toSymp φ (hφ.trans hs)
     rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hP
     exact Submodule.smul_mem _ c (S₂.errorSpace_mono hφ
       (passesFilter_toMatrix_mulVec_mem_errorSpace hP
-        (encoderMatrix_mulVec_mem_codeSpace F₂ z₂ v)))
+        (F₂.encoderMatrix_mulVec_mem_codeSpace z₂ v)))
   · refine decodeCorrectWith_of_blocks F z hMin hd (Dout := (F₂.toIdealDecoder z₂ hMin₂ hd₂).dec)
       fun t' ht' k => ?_
     obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
@@ -712,8 +712,8 @@ theorem RealizesConv.isFTConv {S : StabCode ι} {S₂ : StabCode ι₂} {Φ : Ty
     rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hdec
     obtain ⟨E, c', hE, hPE⟩ := exists_toMatrix_mulVec_eq_of_decodes hdec
     refine Gadget.exists_decodeKraus_mul_eq_smul F₂ z₂ hMin₂ hd₂ hE (a := c * c') (fun v => ?_) k
-    rw [← Matrix.mulVec_mulVec, hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState,
-      hcode, hPE _ (encoderMatrix_mulVec_mem_codeSpace F₂ z₂ v), smul_smul, Matrix.one_mulVec]
+    rw [← Matrix.mulVec_mulVec, hc _ (F.encoderMatrix_mulVec_mem_codeSpace z v), frameState,
+      hcode, hPE _ (F₂.encoderMatrix_mulVec_mem_codeSpace z₂ v), smul_smul, Matrix.one_mulVec]
 
 end Lift
 
@@ -802,9 +802,9 @@ theorem switchOp_mul_projector (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroSt
     (F₂ : S₂.Frame lam κ₂) (z₂ : F₂.toLogicalFrame.ZeroState) :
     switchOp F z F₂ z₂ * S.projector = switchOp F z F₂ z₂ := by
   have hPE : S.projector * F.encoderMatrix z = F.encoderMatrix z := by
-    refine matrix_eq_of_forall_mulVec fun v => ?_
+    refine Matrix.mulVec_injective <| funext <| fun v => ?_
     rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
-    exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+    exact Submodule.projMatrix_mulVec_of_mem _ (F.encoderMatrix_mulVec_mem_codeSpace z v)
   have hH : S.projectorᴴ = S.projector := by
     rw [StabCode.projector_eq_projMatrix]
     exact (Submodule.projMatrix_isHermitian _).eq
@@ -819,7 +819,7 @@ theorem implementsMap_switchOp (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroSt
       (frameLogicalMap F.toLogicalFrame F₂.toLogicalFrame).toLin := by
   refine ⟨fun χ _ => ?_, fun v hv => ?_⟩
   · rw [switchOp, ← Matrix.mulVec_mulVec]
-    exact encoderMatrix_mulVec_mem_codeSpace F₂ z₂ _
+    exact F₂.encoderMatrix_mulVec_mem_codeSpace z₂ _
   · have hN : (GenPauli.ofSymp v : Pauli ι) ∈ S.normalizer := by
       rw [StabCode.mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp]
       exact hv

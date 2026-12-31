@@ -471,7 +471,7 @@ namespace FTQCLean.AharonovBenOr.FactoryCopyAllocationClock
 
 open AddressedFaultSupport (eval)
 open FactoryInitialization (copyGate copyGate_touches FirstTouch)
-open RepeatedExtraction (Word Site Basis wordBasis addressedExtraction faultColumns)
+open RepeatedExtraction (Site Basis wordBasis addressedExtraction faultColumns)
 open PreparedFactory
 
 variable {I J R : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
@@ -488,11 +488,11 @@ def targets (visits : List (J × I)) : List (Site I J) :=
 abbrev Slot (visits : List (J × I)) := BankAllocationClock.Slot sources (targets visits)
 
 /-- Only source coordinates carry amplitudes at the start of this allocation. -/
-def sourceEmbedding : Word I p ↪ Basis I J p :=
+def sourceEmbedding : DitWord I p ↪ Basis I J p :=
   (⟨fun x => (x, 0), fun _ _ h => congrArg Prod.fst h⟩ :
-    Word I p ↪ Word I p × (J → Word I p)).trans wordBasis.symm.toEmbedding
+    DitWord I p ↪ DitWord I p × (J → DitWord I p)).trans wordBasis.symm.toEmbedding
 
-private theorem source_zero_off (visits : List (J × I)) (n : ℕ) (x : Word I p) (s : Site I J)
+private theorem source_zero_off (visits : List (J × I)) (n : ℕ) (x : DitWord I p) (s : Site I J)
     (h : s ∉ BankAllocationClock.live sources (targets visits) n) :
     sourceEmbedding p x s = 0 := by
   rcases s with ⟨_ | j, i⟩
@@ -503,7 +503,7 @@ private theorem source_zero_off (visits : List (J × I)) (n : ℕ) (x : Word I p
 noncomputable def heldColumns {H Y : Type} [Fintype H] [DecidableEq H]
     (visits : List (J × I)) (t : Fin (targets visits).length)
     (M : Matrix Y (Basis I J p) ℂ) (E : Matrix H H ℂ) :
-    Matrix (Y × H) (Word I p × H) ℂ :=
+    Matrix (Y × H) (DitWord I p × H) ℂ :=
   let l := BankAllocationClock.live sources (targets visits) (t.val + 1)
   BankAllocationClock.untouchedColumns l
     (sourceEmbedding p) (source_zero_off p visits (t.val + 1)) M E
@@ -517,7 +517,7 @@ theorem heldColumns_split {H Y : Type} [Fintype H] [DecidableEq H]
 /-- Run the original copy SUM list from the true partial raw-bank cut.
 Every original source and raw register remains in the output. -/
 noncomputable def Slot.columns {visits : List (J × I)} (s : Slot visits)
-    (K : Matrix (ZMod p) (ZMod p) ℂ) : Matrix (Word I p × (J → Word I p)) (Word I p) ℂ :=
+    (K : Matrix (ZMod p) (ZMod p) ℂ) : Matrix (DitWord I p × (J → DitWord I p)) (DitWord I p) ℂ :=
   let l := BankAllocationClock.live sources (targets visits) (s.tick.val + 1)
   let M := (eval (addressedExtraction (p := p) visits)).submatrix wordBasis.symm id
   BankAllocationClock.columns l (sourceEmbedding p) (source_zero_off p visits (s.tick.val + 1))
@@ -561,7 +561,7 @@ abbrev Final (I : Type) [Fintype I] [DecidableEq I] := Slot (PairedReplacement.v
 
 variable [Fintype R] [DecidableEq R]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Held" => PrivateRejectionFlags.LiveData (Spectators R I p) I p
 local notation "Copied" => Head R I p × PrivateRejectionFlags.Raw I p
 local notation "TRef" => TailReference R I p

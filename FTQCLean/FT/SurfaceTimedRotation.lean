@@ -28,7 +28,7 @@ namespace Timed
 open Bell (Single Sheet MemTape MergeTape)
 open Bell.Native (atom)
 open SurfaceDual
-open Toric.Extraction (bitSign prod_character)
+open Toric.Extraction (prod_character)
 open ManyBody QuantumCircuit
 
 namespace PulseGate

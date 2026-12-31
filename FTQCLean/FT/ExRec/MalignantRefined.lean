@@ -103,7 +103,7 @@ theorem hasIdealFaultFreeEC_of_passesFilter (hcov : ∀ e : Symp ι F2, PassesFi
     omega
   obtain ⟨f, hfw, hfD⟩ := hcov e
   have hdec : Decodes V t e (e + f) :=
-    ⟨f, hfw, by rw [f2_add_self]; exact V.zero_mem⟩
+    ⟨f, hfw, by rw [ZModModule.add_self]; exact V.zero_mem⟩
   have hout := P.ec_ftec.eccp t e (e + f) φ₀ hfD hdec (by omega)
   exact add_mem_of_add_mem_of_add_mem (P.decoderSpec.idealDec_add_mem le_rfl hfD hout)
     (P.decoderSpec.idealDec_add_mem le_rfl hfD hdec)
@@ -123,7 +123,7 @@ theorem Mal.untruncate (h : P.HasIdealFaultFreeEC) {j : Fin (n + 2)}
     unfold PrepOK at hok' ⊢
     simp only [Bool.false_eq_true, ↓reduceIte] at hok' ⊢
     have := P.prepTarget.add_mem hok' (P.hat_le_prepTarget (hid (P.prep.out φp)))
-    rwa [← add_assoc, f2_add_self, zero_add] at this
+    rwa [← add_assoc, ZModModule.add_self, zero_add] at this
   · exact hS
   · obtain ⟨φ₁, ψ, φ₂, h1, h2, _, hok⟩ := hS
     refine ⟨φ₁, ψ, φ₀, h1, h2, fun _ a ha => by simp [h₀] at ha, fun hok' => hok fun e => ?_⟩
@@ -191,7 +191,7 @@ theorem twistedEC_isFTEC (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1)) {L
   classical
   refine ⟨fun e φ _ => ⟨φ, le_rfl, ?_⟩, fun r e l φ hl h hrs => ?_⟩
   · change vDec V e + φ + (if PassesFilter V t e then 0 else L) + φ ∈ Symp.dual V
-    rw [add_right_comm, add_assoc (vDec V e), f2_add_self, add_zero]
+    rw [add_right_comm, add_assoc (vDec V e), ZModModule.add_self, add_zero]
     split_ifs
     · rw [add_zero]
       exact vDec_mem_dual V e
@@ -201,10 +201,10 @@ theorem twistedEC_isFTEC (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1)) {L
       obtain ⟨f, hf, hm⟩ := h
       refine ⟨f, by omega, ?_⟩
       have := (Symp.dual V).add_mem (hV hm) hl
-      rwa [add_assoc (e + f), f2_add_self, add_zero] at this
+      rwa [add_assoc (e + f), ZModModule.add_self, add_zero] at this
     refine ⟨φ, by omega, ?_⟩
     change vDec V e + φ + (if PassesFilter V t e then 0 else L) + φ + l ∈ V
-    rw [ite_eq_left hpass, add_zero, add_assoc (vDec V e), f2_add_self, add_zero]
+    rw [ite_eq_left hpass, add_zero, add_assoc (vDec V e), ZModModule.add_self, add_zero]
     exact idealDec_add_mem hV (span_range_subtype_val V) hd
       (isSympDecoder_minWeightSympDecoder _ t) (by omega) hl h
 
@@ -252,7 +252,7 @@ theorem vDec_add_self_mem (hd : DistGE V (2 * t + 1)) {y : Symp ι F2} (hy : y �
   have h0 := (isSympDecoder_minWeightSympDecoder (Subtype.val : V → Symp ι F2) t).zero_mem
     (span_range_subtype_val V) hd
   change y + minWeightSympDecoder _ (syn _ y) + y ∈ V
-  rw [hsyn, add_comm y, add_assoc, f2_add_self, add_zero]
+  rw [hsyn, add_comm y, add_assoc, ZModModule.add_self, add_zero]
   exact h0
 
 /-- **Eq. (14.15) holds for `idealProtocol`**, whose EC gadget is the ideal decoder followed by a
@@ -566,7 +566,7 @@ theorem goodCorrect_mal {Φ : Finset 𝕊} {br : P.Branches op} (hb : br.Confine
     change P.meas.outcome (br.ρ b) (P.ec.out (br.inFrame (lastLink op b n))
       (br.ec (lastLink op b n))) (br.meas b) + _ = _
     rw [hok (br.ρ b) (br.inFrame (lastLink op b n)), map_add, LinearMap.add_apply, add_comm,
-      ← add_assoc, f2_add_self, zero_add]
+      ← add_assoc, ZModModule.add_self, zero_add]
     rfl
 
 /-! #### Eq. (14.15) for multi-block circuits -/
@@ -586,7 +586,7 @@ theorem Mal.untruncate (h : P.HasIdealFaultFreeEC) {j : MBLoc m n} {c : Link op 
       rw [hc]
       simp only [ECGadget.optOut, Bool.false_eq_true, ↓reduceIte] at hok ⊢
       have := P.prepTarget.add_mem hok (P.hat_le_prepTarget (hid (P.prep.out φp)))
-      rwa [← add_assoc, f2_add_self, zero_add] at this
+      rwa [← add_assoc, ZModModule.add_self, zero_add] at this
     · simp only [Bool.not_eq_true] at hc
       exact ⟨φp, φe, h1, fun _ => h2 hc, by rwa [hc] at h3⟩
   · obtain ⟨ε, φ, h1, h2, h3, h4⟩ := hS

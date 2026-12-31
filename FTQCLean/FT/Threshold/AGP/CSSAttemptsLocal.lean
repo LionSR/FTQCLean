@@ -220,11 +220,6 @@ theorem isMeasuredLast_prepSegA (b : Bool) : IsMeasuredLast (prepSegA b) := by
 
 /-! ### The verifiers read a code word from the tape -/
 
-/-- The picture in which the verifier of an ancilla of the EC gadget is read: `X` for the `|0̄⟩`
-ancilla, whose verifier is measured in the `Z` basis, `Z` for the `|+̄⟩` ancilla. -/
-def ancPic (h : Bool) : Pic :=
-  if h then .Z else .X
-
 /-- The first local qubit of the verifier of an ancilla of the EC gadget. -/
 def verBase (h : Bool) : ℕ :=
   if h then 35 else 21
@@ -236,12 +231,12 @@ def verLoc (h : Bool) : ℕ :=
 
 /-- The measurement of the verifier of an ancilla of the EC gadget, read in its picture. -/
 theorem measuredIn_ecSegA (z h : Bool) : ∀ i < 7,
-    ((ecSegA z).getD (verLoc h + i) (.restG 0)).measuredIn (ancPic h) = some (verBase h + i) := by
+    ((ecSegA z).getD (verLoc h + i) (.restG 0)).measuredIn (readPic h) = some (verBase h + i) := by
   cases z <;> cases h <;> decide +kernel
 
 /-- The measurement of the verifier of the preparation gadget, read in its picture. -/
 theorem measuredIn_prepSegA (b : Bool) : ∀ i < 7,
-    ((prepSegA b).getD (43 + i) (.restG 0)).measuredIn (ancPic b) = some (7 + i) := by
+    ((prepSegA b).getD (43 + i) (.restG 0)).measuredIn (readPic b) = some (7 + i) := by
   cases b <;> decide +kernel
 
 /-- **The check that the tape adds a word of even parity of the simplex code at `b`**: every
@@ -271,12 +266,12 @@ theorem verTape_codeword {os : List Op} {p : Pic} {b : ℕ} (h : verCheck os p b
 /-- **The verifier of an ancilla of the EC gadget reads a word of even parity of the simplex code
 from the tape** (AGP §8.1: the encoded `|0̄⟩` and `|+̄⟩` and their verifiers carry random code
 words). -/
-theorem ecSegA_ver (z h : Bool) : verCheck (ecSegA z) (ancPic h) (verBase h) = true := by
+theorem ecSegA_ver (z h : Bool) : verCheck (ecSegA z) (readPic h) (verBase h) = true := by
   cases z <;> cases h <;> decide +kernel
 
 /-- **The verifier of the preparation gadget reads a word of even parity of the simplex code from
 the tape.** -/
-theorem prepSegA_ver (b : Bool) : verCheck (prepSegA b) (ancPic b) 7 = true := by
+theorem prepSegA_ver (b : Bool) : verCheck (prepSegA b) (readPic b) 7 = true := by
   cases b <;> decide +kernel
 
 end Compile

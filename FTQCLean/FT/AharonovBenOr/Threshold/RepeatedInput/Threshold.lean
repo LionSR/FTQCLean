@@ -40,8 +40,6 @@ section
 
 open SupportedChannel
 
-local instance rcEmpty2 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 variable [Nonempty S] [Nonempty A] {D : Companion G} {o : B → C}
     {P : Book G S m} {c : Coding Q S} {e : A ↪ J} {L : Reader G S m}
     {u : Net G J A B} {v : Net G J A C} {p : J → Labels m r}
@@ -492,8 +490,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## Using literal copies over arbitrary finite target alphabets
 
@@ -503,9 +499,6 @@ and the choice of input.
 -/
 
 section
-
-local instance rcqudit2130Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -583,9 +576,6 @@ source computation. Space scales from the source peak.
 
 section
 
-local instance rcqudit1716Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -655,9 +645,6 @@ letters, including when the local dimension exceeds seventeen.
 
 section
 
-local instance rcqudit2316Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -725,9 +712,6 @@ inverse words without treating the constituent locations as clean.
 
 section
 
-local instance btcss1835Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -782,9 +766,6 @@ The same timed circuit covers both.
 -/
 
 section
-
-local instance primefield2011Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -847,9 +828,6 @@ All remaining charges include the physical synthesis work.
 -/
 
 section
-
-local instance primefield1898Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 

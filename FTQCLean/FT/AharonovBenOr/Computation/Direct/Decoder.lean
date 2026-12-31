@@ -193,7 +193,7 @@ theorem decoder_clean (hd : ∀ x a, E x a ≠ 0 → d x = a)
     have : (Matrix.piKron fun _ : I => columnsOf fun x => ((0 : κ), identical I x)) =
         columnsOf fun (x : Wd) k => ((0 : κ), identical I (x k)) := by
       ext u x
-      exact delta_product u fun k => ((0 : κ), identical I (x k))
+      exact Fintype.prod_ite_apply_eq u fun k => ((0 : κ), identical I (x k))
     rw [show C = (Matrix.piKron B).submatrix id handed * _ from
       congrArg ((Matrix.piKron B).submatrix id handed * ·) this, post_map]
     rfl

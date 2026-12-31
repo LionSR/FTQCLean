@@ -239,7 +239,7 @@ theorem toMatrix_mulVec_apply_ne_zero {P : Pauli ι} {χ : (ι → F2) → ℂ} 
     by_contra hne
     exact hy (by simp [Pauli.toMatrix_apply, hne])
   have hy' : m + P.x = y := by
-    rw [hxy, add_assoc, f2_add_self, add_zero]
+    rw [hxy, add_assoc, ZModModule.add_self, add_zero]
   rw [hy']
   exact right_ne_zero_of_mul hy
 
@@ -575,7 +575,7 @@ theorem toSymp_add_dec_mem_dual (F : S.Frame lam κ) (E : Pauli ι) :
     E.toSymp + (F.dec (F.syndrome E)).toSymp ∈ Symp.dual S.hat := by
   have hN : (F.dec (F.syndrome E))⁻¹ * E ∈ S.normalizer := by
     rw [← F.isBasis.isGeneratedBy.syndrome_eq_zero_iff, Pauli.syndrome_mul, Pauli.syndrome_inv,
-      F.syndrome_dec, f2_add_self]
+      F.syndrome_dec, ZModModule.add_self]
   have h := StabCode.mem_normalizer_iff_toSymp.1 hN
   rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, f2_neg, add_comm] at h
 
@@ -594,7 +594,7 @@ theorem idealSyndromeEC_isFTEC {F : S.Frame lam κ} (hMin : F.IsMinWeight) {t : 
   · have h := toSymp_add_dec_mem_dual F (GenPauli.ofSymp e)
     rw [GenPauli.toSymp_ofSymp] at h
     change e + (F.dec (F.syndrome (GenPauli.ofSymp e))).toSymp + φ + φ ∈ _
-    rwa [add_assoc _ φ φ, f2_add_self, add_zero]
+    rwa [add_assoc _ φ φ, ZModModule.add_self, add_zero]
   · obtain ⟨f, hf, hm⟩ := hdec
     change r + Symp.weight φ ≤ t at hrs
     have hef : e + f ∈ Symp.dual S.hat := by
@@ -629,6 +629,23 @@ theorem idealSyndromeEC_isFTEC {F : S.Frame lam κ} (hMin : F.IsMinWeight) {t : 
     exact S.hat.add_mem hm hfd
 
 variable [DecidableEq ι] [DecidableEq lam]
+
+/-- The operator of a sum of frames is a phase times the product of their operators. -/
+theorem exists_toMatrix_ofSymp_add (u v : Symp ι F2) :
+    ∃ c : ℂ, Pauli.toMatrix (GenPauli.ofSymp (u + v) : Pauli ι) =
+      c • (Pauli.toMatrix (GenPauli.ofSymp u) * Pauli.toMatrix (GenPauli.ofSymp v)) := by
+  obtain ⟨a, ha⟩ := exists_eq_scalar_mul_of_toSymp_eq
+    (P := GenPauli.ofSymp (u + v)) (P' := GenPauli.ofSymp u * GenPauli.ofSymp v)
+    (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
+      GenPauli.toSymp_ofSymp])
+  refine ⟨Complex.I ^ a.val, ?_⟩
+  rw [ha, map_mul, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+
+omit [DecidableEq ι] [DecidableEq lam] [Fintype lam] in
+/-- The dot product with a word on a disjoint union splits into the two parts. -/
+theorem dotProduct_sumElim [Fintype κ] (u : ι ⊕ κ → F2) (a : ι → F2) (b : κ → F2) :
+    u ⬝ᵥ Sum.elim a b = (fun i => u (Sum.inl i)) ⬝ᵥ a + (fun k => u (Sum.inr k)) ⬝ᵥ b := by
+  simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
 
 /-- **The ideal-syndrome EC gadget in Hilbert space**, for the measured syndrome `σ`: the ideal
 recovery branch `encoder * decodeKraus σ` (`Gadget.idealECBranch`), followed by one location on

@@ -284,7 +284,7 @@ omit [∀ k, Nonempty (κ k)] [∀ k, Fintype (A k)] [∀ k, DecidableEq (A k)] 
 /-- **An ideal adaptive circuit run one instruction at a time**, in the order of its steps. -/
 def ACircuit.serial (c : ACircuit κ A ι R) : ACircuit κ A ι R where
   layers := c.layers.flatten.map fun a => [a]
-  nodup := by rw [flatten_singletons]; exact c.nodup
+  nodup := by rw [← List.flatMap_def, List.flatMap_singleton']; exact c.nodup
   disj := layersDisj_singletons _ _
 
 /-- The qubits of a register on a line. -/
@@ -301,7 +301,7 @@ theorem aLaw_serial [Fintype R] [DecidableEq R] [∀ k, DecidableEq (κ k)]
     (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) (c : ACircuit κ A ι R) :
     aLaw V c.serial = aLaw V c := by
   unfold aLaw ACircuit.serial
-  rw [flatten_singletons]
+  rw [← List.flatMap_def, List.flatMap_singleton']
 
 theorem ACircuit.lineLocal_serial (c : ACircuit κ A ι R) :
     c.serial.LineLocal (linePos ι) (Fintype.card ι - 1) :=

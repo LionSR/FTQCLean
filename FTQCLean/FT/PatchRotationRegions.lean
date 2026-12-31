@@ -114,7 +114,7 @@ def cs (R : Region) (t : Bool) : Finset Site :=
 
 /-- The check matrix of type `t` of a region: each check acts on its neighbours in the region. -/
 def hm (R : Region) (t : Bool) : Matrix (cs Wb Hb R t) (qs Wb Hb R) F2 :=
-  fun c q => ind (adj q.val c.val)
+  fun c q => F2.ofBool (adj q.val c.val)
 
 /-- **The patch of a region encodes one qubit with distance at least `d`**: its `X` and `Z`
 checks commute, it has exactly one logical qubit, and both distances are at least `d`. -/
@@ -129,7 +129,7 @@ def EncodesNoneIn (R : Region) : Prop :=
     (CSSCode.ofCheck _ _ hc).toStabCode.numLogical = 0
 
 /-- The vector of a string `P` on the qubits of `R`. -/
-def sv (R P : Region) : qs Wb Hb R → F2 := fun q => ind (P q.val.1 q.val.2)
+def sv (R P : Region) : qs Wb Hb R → F2 := fun q => F2.ofBool (P q.val.1 q.val.2)
 
 /-- A region inside the box and away from the two axes. -/
 def Inside (R : Region) : Prop := ∀ x y, R x y = true → 1 ≤ x ∧ 1 ≤ y ∧ x < Wb ∧ y < Hb
@@ -199,8 +199,8 @@ theorem isQ_nb {t : Bool} {x y : ℕ} (h : isCheck t x y = true) (hx : 1 ≤ x) 
 /-- The parity of the overlap of a string with a check: the number of its four neighbours in
 the region and in the string. -/
 def nbPar (R P : Region) (x y : ℕ) : F2 :=
-  ind (R (x + 1) y && P (x + 1) y) + ind (R (x - 1) y && P (x - 1) y) +
-    ind (R x (y + 1) && P x (y + 1)) + ind (R x (y - 1) && P x (y - 1))
+  F2.ofBool (R (x + 1) y && P (x + 1) y) + F2.ofBool (R (x - 1) y && P (x - 1) y) +
+    F2.ofBool (R x (y + 1) && P x (y + 1)) + F2.ofBool (R x (y - 1) && P x (y - 1))
 
 /-- **A string commuting with the checks of type `t`**: if every check of type `t` of the region
 has an even number of neighbours in the string, the string vector is in the kernel of the
@@ -214,10 +214,10 @@ theorem mulVec_sv_eq_zero {R P : Region} {t : Bool} (hR : Inside Wb Hb R)
   obtain ⟨q1, q2, q3, q4⟩ := isQ_nb hct hx hy
   simp only [mulVec, dotProduct, hm, sv, Pi.zero_apply]
   rw [Finset.sum_coe_sort (qs Wb Hb R)
-    (fun p => ind (adj p (x, y)) * ind (P p.1 p.2))]
+    (fun p => F2.ofBool (adj p (x, y)) * F2.ofBool (P p.1 p.2))]
   rw [← h x y hRc hct, nbPar]
-  have key : ∀ p ∈ qs Wb Hb R, ind (adj p (x, y)) * ind (P p.1 p.2) =
-      ind (R p.1 p.2 && isQ p.1 p.2 && adj p (x, y) && P p.1 p.2) := by
+  have key : ∀ p ∈ qs Wb Hb R, F2.ofBool (adj p (x, y)) * F2.ofBool (P p.1 p.2) =
+      F2.ofBool (R p.1 p.2 && isQ p.1 p.2 && adj p (x, y) && P p.1 p.2) := by
     intro p hp
     obtain ⟨-, -, h1, h2⟩ := mem_qs.1 hp
     rw [h1, h2, ind_and]
@@ -228,7 +228,7 @@ theorem mulVec_sv_eq_zero {R P : Region} {t : Bool} (hR : Inside Wb Hb R)
     by_contra hn
     apply hp
     cases h1 : R p.1 p.2 <;> cases h2 : isQ p.1 p.2 <;> cases h3 : adj p (x, y) <;>
-      simp_all [ind]
+      simp_all [F2.ofBool]
 
 /-- The overlap of two strings meeting in exactly one qubit of the region. -/
 theorem sv_dot_sv_eq_one {R P Q : Region} (hR : Inside Wb Hb R) {x y : ℕ} (h : R x y = true)
@@ -237,12 +237,12 @@ theorem sv_dot_sv_eq_one {R P Q : Region} (hR : Inside Wb Hb R) {x y : ℕ} (h :
       u = x ∧ v = y) :
     sv Wb Hb R P ⬝ᵥ sv Wb Hb R Q = 1 := by
   simp only [dotProduct, sv]
-  rw [Finset.sum_coe_sort (qs Wb Hb R) (fun p => ind (P p.1 p.2) * ind (Q p.1 p.2)),
+  rw [Finset.sum_coe_sort (qs Wb Hb R) (fun p => F2.ofBool (P p.1 p.2) * F2.ofBool (Q p.1 p.2)),
     Finset.sum_eq_single (x, y)]
-  · simp [hP, hQ, ind]
+  · simp [hP, hQ, F2.ofBool]
   · rintro ⟨u, v⟩ hp hne
     obtain ⟨-, -, h1, h2⟩ := mem_qs.1 hp
-    cases hPu : P u v <;> cases hQu : Q u v <;> simp only [ind, Bool.false_eq_true,
+    cases hPu : P u v <;> cases hQu : Q u v <;> simp only [F2.ofBool, Bool.false_eq_true,
       ↓reduceIte, mul_zero, zero_mul]
     obtain ⟨rfl, rfl⟩ := huniq u v h1 h2 hPu hQu
     exact absurd rfl hne
@@ -251,7 +251,7 @@ theorem sv_dot_sv_eq_one {R P Q : Region} (hR : Inside Wb Hb R) {x y : ℕ} (h :
 
 theorem sv_disj {R P Q : Region} (h : ∀ u v, P u v = true → Q u v = true → False)
     (q : qs Wb Hb R) : sv Wb Hb R P q = 0 ∨ sv Wb Hb R Q q = 0 := by
-  simp only [sv, ind]
+  simp only [sv, F2.ofBool]
   cases hP : P q.val.1 q.val.2
   · simp
   · cases hQ : Q q.val.1 q.val.2
@@ -269,7 +269,7 @@ theorem hm_mul_transpose {R : Region} (hR : Inside Wb Hb R) (hd : DiagClosed R) 
   simp only [isCheck, ↓reduceIte, Bool.false_eq_true, Bool.and_eq_true, beq_iff_eq] at hvt hff
   simp only [Matrix.mul_apply, transpose_apply, hm, Matrix.zero_apply]
   rw [Finset.sum_coe_sort (qs Wb Hb R)
-    (fun p => ind (adj p (x, y)) * ind (adj p (u, w)))]
+    (fun p => F2.ofBool (adj p (x, y)) * F2.ofBool (adj p (u, w)))]
   have hadj : ∀ p : Site, adj p (x, y) = true → adj p (u, w) = true →
       (x = u + 1 ∨ u = x + 1) ∧ (y = w + 1 ∨ w = y + 1) ∧ (p = (u, y) ∨ p = (x, w)) := by
     rintro ⟨p1, p2⟩ h1 h2
@@ -295,17 +295,17 @@ theorem hm_mul_transpose {R : Region} (hR : Inside Wb Hb R) (hd : DiagClosed R) 
       decide
     · intro p _ hp
       cases h1 : adj p (x, y)
-      · simp [ind]
+      · simp [F2.ofBool]
       · cases h2 : adj p (u, w)
-        · simp [ind]
+        · simp [F2.ofBool]
         · exact absurd ((hadj p h1 h2).2.2) (by tauto)
     · exact fun hn => absurd (mem_qs_of hR h1 hq1) hn
     · exact fun hn => absurd (mem_qs_of hR h2 hq2) hn
   · refine Finset.sum_eq_zero fun p _ => ?_
     cases h1 : adj p (x, y)
-    · simp [ind]
+    · simp [F2.ofBool]
     · cases h2 : adj p (u, w)
-      · simp [ind]
+      · simp [F2.ofBool]
       · exact absurd ⟨(hadj p h1 h2).1, (hadj p h1 h2).2.1⟩ hdiag
 
 /-! ### Independent checks -/
@@ -362,14 +362,14 @@ theorem linearIndependent_hm {R : Region} {t : Bool} (hR : Inside Wb Hb R) (sx s
       Pi.zero_apply] at this
     rw [Finset.sum_eq_single ⟨(x, y), hc⟩] at this
     · rw [hadj] at this
-      simp only [ind, ↓reduceIte, mul_one] at this
+      simp only [F2.ofBool, ↓reduceIte, mul_one] at this
       exact hgc this
     · intro c' _ hne
       by_cases hg0 : g c' = 0
       · rw [hg0, zero_mul]
       · have hle := hmax c' (Finset.mem_filter.2 ⟨Finset.mem_univ _, hg0⟩)
         cases hadj' : adj n c'.val
-        · simp [ind]
+        · simp [F2.ofBool]
         · exact absurd (hfar n hadj hn c' hne hadj') (not_lt.2 hle)
     · exact fun h => absurd (Finset.mem_univ _) h
   rcases h x y hRc hct with h1 | h1
@@ -467,7 +467,8 @@ theorem numLogical_eq_zero {R : Region} (hc : hm Wb Hb R true * (hm Wb Hb R fals
 /-- The overlap parity of a string with the check at `(x, y)`, for a string inside the
 region. -/
 def nbP (P : Region) (x y : ℕ) : F2 :=
-  ind (P (x + 1) y) + ind (P (x - 1) y) + ind (P x (y + 1)) + ind (P x (y - 1))
+  F2.ofBool (P (x + 1) y) + F2.ofBool (P (x - 1) y) + F2.ofBool (P x (y + 1)) + F2.ofBool (P x (y -
+    1))
 
 theorem nbPar_eq_nbP {R P : Region} (h : ∀ u v, P u v = true → R u v = true) (x y : ℕ) :
     nbPar R P x y = nbP P x y := by
@@ -551,7 +552,7 @@ def vrun (x0 y0 y1 : ℕ) : Region := fun x y => decide (x = x0 ∧ y0 ≤ y ∧
 /-- The overlap parity is additive over disjoint strings. -/
 theorem nbP_uni {P Q : Region} (hd : ∀ u v, P u v = true → Q u v = true → False) (x y : ℕ) :
     nbP (uni P Q) x y = nbP P x y + nbP Q x y := by
-  have key : ∀ u v, ind (uni P Q u v) = ind (P u v) + ind (Q u v) := by
+  have key : ∀ u v, F2.ofBool (uni P Q u v) = F2.ofBool (P u v) + F2.ofBool (Q u v) := by
     intro u v
     simp only [uni]
     cases hP : P u v <;> cases hQ : Q u v
@@ -566,7 +567,7 @@ theorem nbP_uni {P Q : Region} (hd : ∀ u v, P u v = true → Q u v = true → 
 theorem nbP_hrun {x0 x1 y0 x y : ℕ} (hx : x % 2 ≠ x0 % 2) (hy : y % 2 = y0 % 2)
     (h01 : x0 ≤ x1 + 2) (hp : x1 % 2 = x0 % 2) (hx0 : 1 ≤ x0) :
     nbP (hrun x0 x1 y0) x y =
-      ind (decide (y = y0 ∧ x + 1 = x0)) + ind (decide (y = y0 ∧ x = x1 + 1)) := by
+      F2.ofBool (decide (y = y0 ∧ x + 1 = x0)) + F2.ofBool (decide (y = y0 ∧ x = x1 + 1)) := by
   simp only [nbP, hrun, ind_decide]
   split_ifs <;> first | decide | (exfalso; omega)
 
@@ -574,7 +575,7 @@ theorem nbP_hrun {x0 x1 y0 x y : ℕ} (hx : x % 2 ≠ x0 % 2) (hy : y % 2 = y0 %
 theorem nbP_vrun {x0 y0 y1 x y : ℕ} (hx : x % 2 = x0 % 2) (hy : y % 2 ≠ y0 % 2)
     (h01 : y0 ≤ y1 + 2) (hp : y1 % 2 = y0 % 2) (hy0 : 1 ≤ y0) :
     nbP (vrun x0 y0 y1) x y =
-      ind (decide (x = x0 ∧ y + 1 = y0)) + ind (decide (x = x0 ∧ y = y1 + 1)) := by
+      F2.ofBool (decide (x = x0 ∧ y + 1 = y0)) + F2.ofBool (decide (x = x0 ∧ y = y1 + 1)) := by
   simp only [nbP, vrun, ind_decide]
   split_ifs <;> first | decide | (exfalso; omega)
 
@@ -848,6 +849,13 @@ theorem data4_eq_allL (hL : 2 ≤ L) : data4 L = patchDRot L := by
   simp only [D3]
   cut_simp
   region_iff
+
+/-- The rotated patch lies in the region after the four splits. -/
+theorem split4_of_patchDRot (hL : 2 ≤ L) {x y : ℕ} (h : patchDRot L x y = true) :
+    split4 L x y = true := by
+  rw [← data4_eq_allL hL] at h
+  simp only [data4, Bool.and_eq_true] at h
+  exact h.1.1.1.1
 
 /-! ### Euler characteristics of the pieces -/
 

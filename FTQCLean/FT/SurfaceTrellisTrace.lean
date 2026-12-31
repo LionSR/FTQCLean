@@ -47,21 +47,16 @@ theorem cost_fit :
     ← sum_add_distrib, cost_last]
   exact sum_congr rfl fun i _ => by rw [bill, data_fit, flip_fit]
 
-omit [Fintype P] [Fintype Q] in
-theorem acc_succ (g : Fault P Q T → F2) (i : Fin T) :
-    acc g i.succ.castSucc = data g i.succ.castSucc + acc g i.castSucc.castSucc := by
-  rw [acc_pred g _ (by simp)]
-  rfl
-
 theorem acc_fit (i : Fin (T + 1)) :
     acc (fitted A known r u) i.castSucc = u i + offset known (u 0) := by
   induction i using Fin.induction with
   | zero =>
     rw [Fin.castSucc_zero, acc_zero, ← Fin.castSucc_zero, data_fit]
-    cases known <;> simp [offset, jump, twice]
+    cases known <;> simp [offset, jump, F2.vec_add_self]
   | succ i ih =>
-    rw [acc_succ, data_fit, ih]
-    simp only [jump, Fin.cases_succ, add_assoc, ← add_assoc (u i.castSucc), twice, zero_add]
+    rw [FrameDem.acc_succ, data_fit, ih]
+    simp only [jump, Fin.cases_succ, add_assoc, ← add_assoc (u i.castSucc), F2.vec_add_self,
+      zero_add]
 
 omit [Fintype P] [Fintype Q] in
 theorem acc_terminal (g : Fault P Q T → F2) :
@@ -81,7 +76,7 @@ theorem record_fit (i : Fin (T + 1)) :
     FrameDem.record A.H (fitted A known r u) i.castSucc =
       raw known r i + A.H *ᵥ offset known (u 0) := by
   rw [record_eq, acc_fit, flip_fit, discrepancy, Matrix.mulVec_add]
-  rw [add_comm (raw known r i), add_add_add_comm, twice, zero_add, add_comm]
+  rw [add_comm (raw known r i), add_add_add_comm, F2.vec_add_self, zero_add, add_comm]
 
 theorem matches_fit :
     Detector.Matches A.H known (fitted A known r u)
@@ -90,7 +85,7 @@ theorem matches_fit :
   · intro h
     simp [h, offset]
   intro i
-  rw [record_fit, raw, add_assoc (r i) (offset known (r 0)), add_assoc, twice, add_zero]
+  rw [record_fit, raw, add_assoc (r i) (offset known (r 0)), add_assoc, F2.vec_add_self, add_zero]
 
 end Trellis
 

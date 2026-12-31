@@ -80,7 +80,7 @@ theorem nu_prepX {Q : Type} [Fintype Q] [DecidableEq Q] {h p d : Bool} {q : Q}
     {π π' : Pauli Q} {a : Bool} {ν : Bool → ℂ}
     (hK : ∀ b, skraus true h p d (.prep q) 0 b * Pauli.toMatrix π =
       ν b • (Pauli.toMatrix π' * skraus true h p d (.prep q) 0 (b + a))) (b : Bool) :
-    ν b = sg (π.x q) * ν (b + true) := by
+    ν b = F2.sign ℂ (π.x q) * ν (b + true) := by
   have e := congrFun (skraus_prep true h p d q)
   simp only [Bool.not_true] at e
   have hW : ∀ b, skraus true h p d (.prep q) 0 b * Pauli.toMatrix (sq true q) =
@@ -94,7 +94,7 @@ theorem nu_prepX {Q : Type} [Fintype Q] [DecidableEq Q] {h p d : Bool} {q : Q}
   have key := push_comm hK hK hW (b := c₀ + a + true)
     (by rwa [(show ∀ x y : Bool, x + y + true + y + true = x by decide) c₀ a])
   simp only [GenPauli.one_x, GenPauli.one_z, dotProduct_zero, zero_dotProduct, sq_x, sq_z,
-    ite_true, zero_add, mul_one, one_mul, single_dotProduct, sg_zero] at key
+    ite_true, zero_add, mul_one, one_mul, single_dotProduct, F2.sign_zero] at key
   by_cases hb : b = c₀ + a + true
   · rw [hb]
     exact key
@@ -103,7 +103,7 @@ theorem nu_prepX {Q : Type} [Fintype Q] [DecidableEq Q] {h p d : Bool} {q : Q}
       exact (show ∀ x y z : Bool, ¬ x = y + z + true → x + true = y + z + true by decide) b c₀ a
     have hb'' : b = c₀ + a + true + true := by
       rw [← hb', (show ∀ x : Bool, x + true + true = x by decide)]
-    rw [hb', key, ← mul_assoc, sg_mul_self, one_mul]
+    rw [hb', key, ← mul_assoc, F2.sign_mul_self, one_mul]
     exact congrArg ν hb''
 
 /-- A preparation in the basis `X` with no `X` before it on its qubit has one phase at the two
@@ -115,7 +115,7 @@ theorem nu_const_of_prepX {Q : Type} [Fintype Q] [DecidableEq Q] {h p d : Bool} 
     ν c = ν false := by
   cases c
   · rfl
-  · rw [nu_prepX hK false, hx, sg_zero, one_mul]
+  · rw [nu_prepX hK false, hx, F2.sign_zero, one_mul]
     rfl
 
 /-- **The first location acting on a qubit, a preparation in the basis `X`**: `l` prepares a

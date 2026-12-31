@@ -41,12 +41,12 @@ variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
 /-- The flip of the wait of the idle data qubit `q` of block `i` at the extraction step `J` of
 round `t`. -/
 noncomputable def idleFlip (t : Fin T) (i : Fin B) (q : Q) (J : ℕ) : F2 :=
-  if h : J < E.s * E.S₀ then bf (E.pfl sec F (E.cellD t i q ⟨J, by omega⟩)).1.1 else 0
+  if h : J < E.s * E.S₀ then F2.ofBool (E.pfl sec F (E.cellD t i q ⟨J, by omega⟩)).1.1 else 0
 
 theorem bf_run_idleStep (t : Fin T) (i : Fin B) (J : ℕ) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.idleStep t i J) (E.pfl sec F) 0 s).v (.inl (i, q))) =
-      bf (s.v (.inl (i, q))) + E.idleFlip sec F t i q J := by
+    F2.ofBool ((run (E.pbas sec) (E.idleStep t i J) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      F2.ofBool (s.v (.inl (i, q))) + E.idleFlip sec F t i q J := by
   unfold idleStep idleFlip
   split_ifs with h
   · exact bf_run_waitProg (fun a b h => (Prod.mk.inj (Sum.inl.inj h)).2) (nodup_toList _) s
@@ -55,9 +55,10 @@ theorem bf_run_idleStep (t : Fin T) (i : Fin B) (J : ℕ) (q : Q)
 
 theorem bf_run_idle (t : Fin T) (i : Fin B) (q : Q) (f : ℕ → ℕ) (n : ℕ)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) ((List.range n).flatMap fun J => E.idleStep t i (f J)) (E.pfl sec F)
+    F2.ofBool ((run (E.pbas sec) ((List.range n).flatMap fun J => E.idleStep t i (f J)) (E.pfl sec
+      F)
       0 s).v (.inl (i, q))) =
-      bf (s.v (.inl (i, q))) + ∑ J ∈ range n, E.idleFlip sec F t i q (f J) := by
+      F2.ofBool (s.v (.inl (i, q))) + ∑ J ∈ range n, E.idleFlip sec F t i q (f J) := by
   induction n generalizing s with
   | zero => exact (add_zero _).symm
   | succ n ih =>
@@ -105,8 +106,8 @@ theorem sum_stepFlip (t : Fin T) (i : Fin B) (q : Q) :
 /-- **The extraction of block `i`** on its data: the flips of all its steps (Gottesman
 `arXiv:1310.2984v3`, §5). -/
 theorem bf_run_extBlk_dat (t : Fin T) (i : Fin B) (q : Q) (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.extBlk t i) (E.pfl sec F) 0 s).v (.inl (i, q))) =
-      bf (s.v (.inl (i, q))) + ∑ J ∈ range (E.s * E.S₀), E.stepFlip sec F t i q J := by
+    F2.ofBool ((run (E.pbas sec) (E.extBlk t i) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      F2.ofBool (s.v (.inl (i, q))) + ∑ J ∈ range (E.s * E.S₀), E.stepFlip sec F t i q J := by
   unfold extBlk
   rw [run_append, run_append, E.bf_run_idle sec F t i q, E.sum_stepFlip sec F t i q]
   have h := toF_run_slotProg_dat (H := cssH E.HX E.HZ) (τ := cssτ E.τX E.τZ)
@@ -115,7 +116,7 @@ theorem bf_run_extBlk_dat (t : Fin T) (i : Fin B) (q : Q) (s : PSt (Qubit B T Q 
       (E.pfl sec F) 0 s) E.evenOrder.sched (E.slotLab_injective t i) (E.pbas_slotLab sec t i) q
   simp only [toF_apply] at h
   have h' := E.bf_run_idle sec F t i q (fun J => J) (E.slot i * E.S₀) s
-  change bf (_ : Bool) = _ at h
+  change F2.ofBool (_ : Bool) = _ at h
   erw [h, h']
   ring
 
@@ -157,8 +158,8 @@ theorem supp_extBlk (t : Fin T) (i : Fin B) :
 /-- **The extraction of round `t`** on the data of a live block: the flips of all its steps. -/
 theorem bf_run_extSeg_dat (t : Fin T) {i : Fin B} (hi : E.live t i = true) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.extSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
-      bf (s.v (.inl (i, q))) + ∑ J ∈ range (E.s * E.S₀), E.stepFlip sec F t i q J := by
+    F2.ofBool ((run (E.pbas sec) (E.extSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      F2.ofBool (s.v (.inl (i, q))) + ∑ J ∈ range (E.s * E.S₀), E.stepFlip sec F t i q J := by
   unfold extSeg
   rw [run_flatMap_v_local (E.supp_extBlk t) (blockQ_disj t) (List.nodup_finRange B) s
     (List.mem_finRange i) _ (Or.inl ⟨q, rfl⟩), ite_eq_left hi]
@@ -169,15 +170,15 @@ theorem bf_run_extSeg_dat (t : Fin T) {i : Fin B} (hi : E.live t i = true) (q : 
 and the flips of the slot before its `CNOT`, plus the faults on the ancilla. -/
 theorem bf_run_extSeg_rec (t : Fin T) {i : Fin B} (hi : E.live t i = true) {a : CX ⊕ CZ}
     (ha : rdS sec a = true) (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.extSeg t) (E.pfl sec F) 0 s).r
+    F2.ofBool ((run (E.pbas sec) (E.extSeg t) (E.pfl sec F) 0 s).r
       (E.cellA t i a (lastStep E.evenOrder.two_le))) =
-      (∑ q, cssH E.HX E.HZ a q * (bf (s.v (.inl (i, q))) +
+      (∑ q, cssH E.HX E.HZ a q * (F2.ofBool (s.v (.inl (i, q))) +
           ∑ J ∈ range (E.slot i * E.S₀), E.idleFlip sec F t i q J +
           ∑ j : Fin E.S₀ with j.val < (cssτ E.τX E.τZ a q).val,
             dataFlip (cssH E.HX E.HZ) (cssτ E.τX E.τZ) (E.slotLab t i) (rdS sec)
               (E.pfl sec F) 0 j q)) +
-        (∑ j : Fin E.S₀ with j.val < E.S₀ - 1, bf (E.pfl sec F (E.cellA t i a j)).1.1) +
-        bf (E.pfl sec F (E.cellA t i a (lastStep E.evenOrder.two_le))).2 := by
+        (∑ j : Fin E.S₀ with j.val < E.S₀ - 1, F2.ofBool (E.pfl sec F (E.cellA t i a j)).1.1) +
+        F2.ofBool (E.pfl sec F (E.cellA t i a (lastStep E.evenOrder.two_le))).2 := by
   unfold extSeg
   rw [run_flatMap_r_local (E.supp_extBlk t) (blockQ_disj t) ?_ (List.nodup_finRange B) s
     (List.mem_finRange i), ite_eq_left hi]
@@ -270,7 +271,7 @@ engine at the last index of round `n - 1`), is `SingleShotCirc.dataG` of the eng
 theorem bf_pst_dat (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) :
     ∀ n m (i : Fin B) (q : Q), n = m + 1 → m < T → E.liveN m i = true →
-      bf ((E.pst sec F n).v (.inl (i, q))) + E.bwFlipN sec F n i q =
+      F2.ofBool ((E.pst sec F n).v (.inl (i, q))) + E.bwFlipN sec F n i q =
         dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) n (i, q) := by
   intro n
   induction n with

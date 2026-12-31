@@ -53,7 +53,7 @@ theorem parallel_transfer (v : Banks) (r : Readings) (E : Frames) (z : Ket) :
   rw [← frames_matrix,← frames_matrix]
   simp only [rows,frameMatrix,Nested.inner,mulVec_mulVec,piKron_mul]
   simp_rw [← Matrix.mul_assoc,encoded_row]
-  rw [piKron_smul,Matrix.smul_mulVec]
+  rw [Matrix.piKron_smul,Matrix.smul_mulVec]
   rfl
 
 theorem target_transfer (v : Banks) (r : Readings) (E : Frames) (a : Axis) :

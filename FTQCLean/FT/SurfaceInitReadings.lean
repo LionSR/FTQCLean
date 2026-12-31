@@ -31,7 +31,7 @@ theorem compatible {P Q : Type} [Fintype P] [Fintype Q] (A : Checks P Q) (known 
   have eq : flipE g i.castSucc = flip g i := by
     simp only [flipE, Fin.val_castSucc, Fin.is_lt, ↓reduceDIte]
   rw [FrameDem.record, eq, ← e i, add_assoc (r i), add_comm (flip g i),
-    add_left_comm, twice, add_zero]
+    add_left_comm, F2.vec_add_self, add_zero]
 
 namespace Patch
 
@@ -75,7 +75,7 @@ theorem branchWith (u : Mask P) :
   obtain ⟨b, h⟩ := B.combineWith f u
   have step : W (acc (B.R.xHistory f) (Fin.last _).castSucc)
       (acc (B.R.zHistory f) (Fin.last _).castSucc) = pa (B.before f) := rfl
-  let k := Toric.Extraction.bitSign
+  let k := F2.sign ℂ
     (totalPhase (B.R.growthSign f) (Fin.last (Fintype.card P)))
   refine ⟨B.G.sZ0 (B.R.xHistory f) (fun i => (r i).1),
     B.G.sX0 (B.R.zHistory f) (fun i => (r i).2), k * a * b, ?_, fun hn i => ?_⟩

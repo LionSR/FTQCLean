@@ -80,7 +80,7 @@ theorem exists_connected_part {S : Submodule F2 (F → F2)} {y : F → F2} (hy :
   refine ⟨Y.piecewise y 0, funext fun c => ?_,
     fun h => hne ((Submodule.Quotient.mk_eq_zero S).2 h), hsupp.symm ▸ hconn, fun f hf => ?_⟩
   · rw [Pi.zero_apply]
-    by_cases hc : ∃ f ∈ Y, c ∈ checks H f
+    by_cases hc : ∃ f ∈ Y, c ∈ FlipDecoder.nbr H f
     · obtain ⟨f, hf, hcf⟩ := hc
       rw [mulVec_congr (y := y), hy, Pi.zero_apply]
       intro g hg
@@ -107,7 +107,7 @@ variable [DecidableEq C] [DecidableEq F] [DecidableRel (faultGraph H).Adj] {w Δ
 of the kernel of diameter at most `k ≥ 1` are harmless, the decoder fails with probability at most
 `|F| / (e Δ) · r ^ k / (1 - r)`. -/
 theorem prob_fail_le_of_narrow {S : Submodule F2 (F → F2)} {k : ℕ} (hS : NarrowTrivial H S k)
-    (hw : ∀ f, #(checks H f) ≤ w)
+    (hw : ∀ f, #(FlipDecoder.nbr H f) ≤ w)
     (hΔ : ∀ f, #((faultGraph H).neighborFinset f) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     (h : IsLocalStochastic W (fun _ => p)) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     (hpq : p ≤ q ^ (12 * w + 1)) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) (hk : 1 ≤ k) :
@@ -130,19 +130,19 @@ theorem prob_fail_le_of_narrow {S : Submodule F2 (F → F2)} {k : ℕ} (hS : Nar
 omit [DecidableEq C] [DecidableEq F] in
 /-- With checks of weight at most `ρ` and at most `w` checks per fault, a fault shares a check with
 at most `w ρ` others. -/
-theorem card_neighbor_le {ρ : ℕ} (hw : ∀ f, #(checks H f) ≤ w)
+theorem card_neighbor_le {ρ : ℕ} (hw : ∀ f, #(FlipDecoder.nbr H f) ≤ w)
     (hρ : ∀ c, #(univ.filter fun f => H c f ≠ 0) ≤ ρ) (f : F) :
     #((faultGraph H).neighborFinset f) ≤ w * ρ := by
   classical
   have h : (faultGraph H).neighborFinset f ⊆
-      (checks H f).biUnion fun c => univ.filter fun g => H c g ≠ 0 := by
+      (FlipDecoder.nbr H f).biUnion fun c => univ.filter fun g => H c g ≠ 0 := by
     intro g hg
     obtain ⟨-, c, h1, h2⟩ := (SimpleGraph.mem_neighborFinset _ _ _).1 hg
     exact mem_biUnion.2 ⟨c, h1, mem_filter.2 ⟨mem_univ _, mem_checks.1 h2⟩⟩
-  calc _ ≤ ∑ c ∈ checks H f, #(univ.filter fun g => H c g ≠ 0) :=
+  calc _ ≤ ∑ c ∈ FlipDecoder.nbr H f, #(univ.filter fun g => H c g ≠ 0) :=
         (card_le_card h).trans card_biUnion_le
-    _ ≤ ∑ _c ∈ checks H f, ρ := sum_le_sum fun c _ => hρ c
-    _ = #(checks H f) * ρ := by rw [sum_const, smul_eq_mul]
+    _ ≤ ∑ _c ∈ FlipDecoder.nbr H f, ρ := sum_le_sum fun c _ => hρ c
+    _ = #(FlipDecoder.nbr H f) * ρ := by rw [sum_const, smul_eq_mul]
     _ ≤ w * ρ := Nat.mul_le_mul_right _ (hw f)
 
 end General
@@ -214,7 +214,7 @@ def coord : (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m) → ℕ
 theorem coord_le {q q' : (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)}
     (h : (faultGraph (surfaceHX m)).Adj q q') : coord q' ≤ coord q + 2 := by
   obtain ⟨-, ⟨c, g⟩, h1, h2⟩ := h
-  have key : ∀ q, (c, g) ∈ checks (surfaceHX m) q → 2 * c.val ≤ coord q ∧
+  have key : ∀ q, (c, g) ∈ FlipDecoder.nbr (surfaceHX m) q → 2 * c.val ≤ coord q ∧
       coord q ≤ 2 * c.val + 2 := by
     rintro (⟨f, g'⟩ | ⟨c₁, c₂⟩) hq
     · rw [mem_checks, surfaceHX, hgpHX_apply_inl] at hq
@@ -295,7 +295,7 @@ theorem narrowTrivial_surface {k : ℕ} (hk : k < m) :
   omega
 
 theorem card_checks_surface (f : (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) :
-    #(checks (surfaceHX m) f) ≤ 2 := colWeightLe_hgpHX_openRepCheck m f
+    #(FlipDecoder.nbr (surfaceHX m) f) ≤ 2 := colWeightLe_hgpHX_openRepCheck m f
 
 /-- **Union-find decoding of the surface code with a linear exponent**, as an instance of the
 theorem for general cluster decoders: for the code of distance `d = m + 1 ≥ 3` and `Z`-errors of

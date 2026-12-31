@@ -63,11 +63,8 @@ theorem exists_logical_card_eq (hd : P.DistGE d) (hd' : ¬ P.DistGE (d + 1)) :
   refine ⟨F2.support x, by rwa [F2.indicator_support], ?_⟩
   have h1 := hd x hx
   have h2 : #(F2.support x) = hammingNorm x := by
-    rw [← hammingNorm_indicator_eq, F2.indicator_support]
+    rw [← F2.hammingNorm_indicator, F2.indicator_support]
   omega
-
-theorem eq_of_add_eq_zero_F2 {κ : Type*} {a b : κ → F2} (h : a + b = 0) : a = b := by
-  rw [← add_zero a, ← F2.vec_add_self b, ← add_assoc, h, zero_add]
 
 /-- **A half-filled logical operator is rejected.** Let `ℓ` be the support of a logical operator of
 the least weight `d`, and `E ⊆ ℓ` a set of faults with `d - γ ≤ 2 |E| ≤ d`. The gap of the syndrome
@@ -87,14 +84,14 @@ theorem smallGap_of_subset (hd : P.DistGE d) {ℓ E : Finset ι}
   have hH : P.H *ᵥ n = P.H *ᵥ e := by
     have h := hℓ.1
     rw [hsplit, mulVec_add] at h
-    exact (eq_of_add_eq_zero_F2 h).symm
+    exact (F2.vec_add_eq_zero_iff.1 h).symm
   have hL : P.L *ᵥ n ≠ P.L *ᵥ e := by
     intro h
     refine hℓ.2 ?_
     rw [hsplit, mulVec_add, h, F2.vec_add_self]
-  have hne : hammingNorm e = #E := hammingNorm_indicator_eq E
+  have hne : hammingNorm e = #E := F2.hammingNorm_indicator E
   have hnn : hammingNorm n + #E = d := by
-    rw [hammingNorm_indicator_eq, card_sdiff_add_card_eq_card hE, hcard]
+    rw [F2.hammingNorm_indicator, card_sdiff_add_card_eq_card hE, hcard]
   -- two corrections in different classes have total weight at least `d`
   have key : ∀ a b, P.H *ᵥ a = P.H *ᵥ e → P.H *ᵥ b = P.H *ᵥ e → P.L *ᵥ a ≠ P.L *ᵥ b →
       d ≤ hammingNorm a + hammingNorm b := by
@@ -102,7 +99,7 @@ theorem smallGap_of_subset (hd : P.DistGE d) {ℓ E : Finset ι}
     refine (hd (a + b) ⟨by rw [mulVec_add, ha, hb, F2.vec_add_self], fun h => hab ?_⟩).trans
       (hammingNorm_add_le _ _)
     rw [mulVec_add] at h
-    exact eq_of_add_eq_zero_F2 h
+    exact F2.vec_add_eq_zero_iff.1 h
   obtain ⟨m, hm, hmin⟩ : ∃ m, P.H *ᵥ m = P.H *ᵥ e ∧
       ∀ x, P.H *ᵥ x = P.H *ᵥ e → hammingNorm m ≤ hammingNorm x := by
     obtain ⟨m, hm, hmin⟩ := exists_min_image (univ.filter fun x => P.H *ᵥ x = P.H *ᵥ e)
@@ -145,7 +142,7 @@ theorem accepted_fail_bounds (hd : P.DistGE d) (hd' : ¬ P.DistGE (d + 1)) (hγ 
     exact le_eventProb_of_mem hp0 hp1 ⟨h1, h2 dec hdec⟩
   · refine (eventProb_mono hw.nonneg fun Φ hΦ => ?_).trans (prob_card_ge_le hw _)
     have h := lt_two_mul_card_of_accepted_fail hd hdec hΦ.1 hΦ.2
-    rw [hammingNorm_indicator_eq] at h
+    rw [F2.hammingNorm_indicator] at h
     omega
 
 /-- **The order of a rejected run is exactly `⌈(d - γ) / 2⌉`**, for independent faults of rate `p`
@@ -167,7 +164,7 @@ theorem rejected_bounds (hd : P.DistGE d) (hd' : ¬ P.DistGE (d + 1)) (hγ1 : 1 
     exact le_eventProb_of_mem hp0 hp1 (smallGap_of_subset hd hℓ hcard hE (by omega) (by omega))
   · refine (eventProb_mono hw.nonneg fun Φ hΦ => ?_).trans (prob_card_ge_le hw _)
     have h := le_two_mul_card_of_smallGap hd hΦ
-    rw [hammingNorm_indicator_eq] at h
+    rw [F2.hammingNorm_indicator] at h
     omega
 
 end DistProblem
@@ -175,11 +172,6 @@ end DistProblem
 namespace Toric
 
 variable {L γ : ℕ}
-
-/-- The number of edges of the `L × L` torus. -/
-theorem card_edge_eq (L : ℕ) : Fintype.card (Edge L) = 2 * L ^ 2 := by
-  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  ring
 
 theorem zProblem_not_distGE (hL : 2 ≤ L) : ¬ (zProblem hL).DistGE (L + 1) := by
   intro h
@@ -203,7 +195,7 @@ theorem accepted_fail_bounds (hL : 2 ≤ L) (hγ : γ < L) {dec : Decoder (zProb
       (2 * L ^ 2).choose ((L + γ) / 2 + 1) * p ^ ((L + γ) / 2 + 1) := by
   have h := DistProblem.accepted_fail_bounds (zProblem_distGE hL) (zProblem_not_distGE hL) hγ hdec
     hp0 hp1
-  rwa [card_edge_eq] at h
+  rwa [Toric.card_edge] at h
 
 /-- **The exact order of a rejected run for the toric code**: `⌈(L - γ) / 2⌉`. -/
 theorem rejected_bounds (hL : 2 ≤ L) (hγ1 : 1 ≤ γ) (hγ : γ < L) {p : ℝ} (hp0 : 0 ≤ p)
@@ -216,6 +208,6 @@ theorem rejected_bounds (hL : 2 ≤ L) (hγ1 : 1 ≤ γ) (hγ : γ < L) {p : ℝ
       (2 * L ^ 2).choose ((L - γ + 1) / 2) * p ^ ((L - γ + 1) / 2) := by
   have h := DistProblem.rejected_bounds (zProblem_distGE hL) (zProblem_not_distGE hL) hγ1 hγ
     hp0 hp1
-  rwa [card_edge_eq] at h
+  rwa [Toric.card_edge] at h
 
 end Toric

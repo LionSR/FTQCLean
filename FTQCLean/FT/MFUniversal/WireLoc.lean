@@ -316,19 +316,6 @@ theorem conjTranspose_permM_mul_self {α : Type} [Fintype α] [DecidableEq α] {
   simp only [Matrix.mul_apply, conjTranspose_apply, DepthOne.permM_apply, Matrix.one_apply]
   simp [hf.eq_iff, eq_comm]
 
-/-- A sum over the configurations agreeing with `τ` outside the wire `q` is a sum over the value
-of the wire `q`. -/
-theorem sum_agreeOff_one (q : W) (τ : W → F2) (f : (W → F2) → ℂ) :
-    ∑ σ, (if ∀ w, w ≠ q → σ w = τ w then f σ else 0) = ∑ x, f (Function.update τ q x) := by
-  rw [← Finset.sum_filter]
-  have hu : ∀ σ ∈ univ.filter fun σ : W → F2 => ∀ w, w ≠ q → σ w = τ w,
-      Function.update τ q (σ q) = σ := fun σ hσ =>
-    (Function.eq_update_iff.2 ⟨rfl, (mem_filter.1 hσ).2⟩).symm
-  refine Finset.sum_nbij' (fun σ => σ q) (Function.update τ q) (by simp) (fun x _ => ?_) hu
-    (fun x _ => Function.update_self ..) fun σ hσ => by rw [hu σ hσ]
-  simp only [mem_filter, mem_univ, true_and]
-  exact fun w hw => Function.update_of_ne hw _ _
-
 /-- **Products of controlled single-wire operators**: `(P_s)† Q_s` on the wire `q`, for the
 value `s` of the wires of `S` not containing `q`. -/
 theorem conjTranspose_ctl1_mul {S : Finset W} {q : W} (hq : q ∉ S)
@@ -337,7 +324,7 @@ theorem conjTranspose_ctl1_mul {S : Finset W} {q : W} (hq : q ∉ S)
   ext τ τ'
   simp only [Matrix.mul_apply, conjTranspose_apply, ctl1, of_apply]
   rw [Finset.sum_congr rfl fun σ _ => by rw [apply_ite star, star_zero, ite_mul, zero_mul],
-    sum_agreeOff_one]
+    F2.sum_ite_agree]
   by_cases h : ∀ w, w ≠ q → τ w = τ' w
   · have hl : labOf S τ = labOf S τ' :=
       labOf_eq_labOf_iff.2 fun w hw => h w fun e => hq (e ▸ hw)
@@ -378,8 +365,9 @@ theorem conjTranspose_ctl1_mul_self {S : Finset W} {q : W} (hq : q ∉ S)
 /-- The Pauli matrices are unitary. -/
 theorem conjTranspose_pauli1_mul_self (a b : F2) : (pauli1 a b)ᴴ * pauli1 a b = 1 := by
   ext x y
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl
+      <;>
     simp [pauli1, Matrix.mul_apply]
 
 /-- The powers of the phase gate are unitary. -/
@@ -396,7 +384,7 @@ theorem conjTranspose_phaseM_mul_self (j : ZMod 4) : (phaseM j)ᴴ * phaseM j = 
 /-- The square of the phase gate is the Pauli matrix `Z`. -/
 theorem phaseM_two : phaseM 2 = pauli1 0 1 := by
   ext x y
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
     simp [phaseM, pauli1, show (2 : ZMod 4).val = 2 from rfl]
 
 /-- The state `|0⟩` of a bit is normalized. -/

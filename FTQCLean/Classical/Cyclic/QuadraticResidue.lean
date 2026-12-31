@@ -34,11 +34,6 @@ namespace CyclicCode.QR
 
 variable {p : ℕ} [Fact p.Prime] {L : Type*} [Field L] {α : L} [Algebra F2 L] {g : F2[X]}
 
-/-- `∏_{r ∈ Q} (X - α^r)` has coefficients in `𝔽₂`. -/
-theorem exists_lift [CharP L 2] (hα : α ^ p = 1) (hp2 : p ≠ 2) (h2 : IsSquare (2 : ZMod p)) :
-    ∃ g : F2[X], g.map (algebraMap F2 L) = qrPoly p α :=
-  QuditQR.exists_lift hα hp2.symm (by exact_mod_cast h2)
-
 /-- A binary word with nonzero coordinate sum has odd weight. -/
 theorem odd_of_sum_ne_zero {ι : Type*} [Fintype ι] {c : ι → F2} (h : ∑ i, c i ≠ 0) :
     Odd (hammingNorm c) :=
@@ -95,7 +90,7 @@ theorem exists_quantumQR (hp8 : p % 8 = 7) :
   have hp2 : p ≠ 2 := by omega
   obtain ⟨α, hα⟩ := QuditQR.exists_primitive_root hp2.symm
   have h2 : IsSquare (2 : ZMod p) := (ZMod.exists_sq_eq_two_iff hp2).2 (Or.inr hp8)
-  obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one hp2 h2
+  obtain ⟨g, hg⟩ := QuditQR.exists_lift hα.pow_eq_one hp2.symm (by exact_mod_cast h2)
   exact exists_quantum hα hg hp8
 
 end CyclicCode.QR

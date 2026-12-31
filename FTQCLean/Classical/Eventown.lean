@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.F2
 import FTQCLean.Classical.Dual
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Data.ZMod.Basic
@@ -36,28 +37,26 @@ namespace Eventown
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The indicator vector of a set, over `𝔽₂`. -/
-def ind (A : Finset ι) : ι → ZMod 2 := fun i => if i ∈ A then 1 else 0
-
-theorem ind_dotProduct (A B : Finset ι) : ind A ⬝ᵥ ind B = (#(A ∩ B) : ZMod 2) := by
-  simp only [dotProduct, ind, ite_zero_mul_ite_zero, mul_one]
+theorem ind_dotProduct (A B : Finset ι) : F2.indicator A ⬝ᵥ F2.indicator B =
+    (#(A ∩ B) : ZMod 2) := by
+  simp only [dotProduct, F2.indicator, ite_zero_mul_ite_zero, mul_one]
   rw [sum_boole]
   congr 2
   ext i
   simp
 
 omit [Fintype ι] in
-theorem ind_injective : Function.Injective (ind (ι := ι)) := by
+theorem ind_injective : Function.Injective (F2.indicator (ι := ι)) := by
   intro A B h
   ext i
   have := congrFun h i
-  simp only [ind] at this
+  simp only [F2.indicator] at this
   split_ifs at this with hA hB hB <;> simp_all
 
 /-- **Eventown.** -/
 theorem card_le (F : Finset (Finset ι)) (h : ∀ A ∈ F, ∀ B ∈ F, Even #(A ∩ B)) :
     #F ≤ 2 ^ (Fintype.card ι / 2) := by
-  set W : LinearCode (ZMod 2) ι := Submodule.span (ZMod 2) (ind '' (F : Set (Finset ι)))
+  set W : LinearCode (ZMod 2) ι := Submodule.span (ZMod 2) (F2.indicator '' (F : Set (Finset ι)))
   have hW : W ≤ W.dual := by
     refine LinearCode.span_le_dual_iff.2 ?_
     rintro _ ⟨B, hB, rfl⟩ _ ⟨A, hA, rfl⟩
@@ -68,8 +67,8 @@ theorem card_le (F : Finset (Finset ι)) (h : ∀ A ∈ F, ∀ B ∈ F, Even #(A
     have h2 := Submodule.finrank_mono hW
     omega
   classical
-  calc #F = #(F.image ind) := (card_image_of_injective _ ind_injective).symm
-    _ = Fintype.card (F.image ind) := (Fintype.card_coe _).symm
+  calc #F = #(F.image F2.indicator) := (card_image_of_injective _ ind_injective).symm
+    _ = Fintype.card (F.image F2.indicator) := (Fintype.card_coe _).symm
     _ ≤ Fintype.card W := Fintype.card_le_of_injective
         (fun x => ⟨x.val, Submodule.subset_span (by
           obtain ⟨A, hA, hx⟩ := mem_image.mp x.property

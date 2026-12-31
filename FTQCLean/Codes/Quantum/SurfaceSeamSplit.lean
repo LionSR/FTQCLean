@@ -15,7 +15,7 @@ onsite layer uses that record to apply the Z frame to the two patches.
 -/
 
 open Finset Matrix ManyBody QuantumCircuit
-open Toric.Extraction (bitSign sign_add prod_character)
+open Toric.Extraction (sign_add prod_character)
 
 namespace LatticeSurgery.Seam.Split
 
@@ -55,7 +55,7 @@ noncomputable def readOp (p : (measure m).Index) : Matrix (Patches m → F2) (Da
   ((measure m).kraus KrausGate.ev p).submatrix input output
 
 theorem readOp_apply (p : (measure m).Index) (x : Patches m → F2) (y : Data m → F2) :
-    readOp p x y = if x = y ∘ Sum.inl then plusAmp ^ m * bitSign (word p ⬝ᵥ (y ∘ Sum.inr))
+    readOp p x y = if x = y ∘ Sum.inl then plusAmp ^ m * F2.sign ℂ (word p ⬝ᵥ (y ∘ Sum.inr))
       else 0 := by
   unfold readOp
   rw [Matrix.submatrix_apply]
@@ -78,9 +78,9 @@ noncomputable def frameLayer (t : Fin m → F2) :
     Layer (geometry m) KrausGate (InSystem m) (InSystem m) := .ofOnsite (frameSite t)
 
 theorem frame_diagonal (t : Fin m → F2) :
-    Pauli.toMatrix (frame t) = diagonal (fun x => bitSign (frameMask t ⬝ᵥ x)) := by
+    Pauli.toMatrix (frame t) = diagonal (fun x => F2.sign ℂ (frameMask t ⬝ᵥ x)) := by
   ext x y
-  by_cases h : x=y <;> simp [frame,Pauli.toMatrix_apply,bitSign,h]
+  by_cases h : x=y <;> simp [frame,Pauli.toMatrix_apply,F2.sign,h]
 
 theorem frameLayer_kraus (t : Fin m → F2) (k : (frameLayer t).Index) :
     ((frameLayer t).kraus KrausGate.ev k).submatrix input input = Pauli.toMatrix (frame t) := by

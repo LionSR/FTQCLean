@@ -594,7 +594,7 @@ theorem map_depolarizingChannel_eq {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
   simp_rw [Finset.sum_comm (s := Finset.univ (α := (depolarizingChannel p).Index)),
     ← Finset.sum_mul, FreshAncilla.depolarizing_op_mul_star_sum hp0 hp1]
   rw [Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply]
-  simp only [FreshAncilla.sum_zmod2, trace, Matrix.diag]
+  simp only [F2.sum_eq, trace, Matrix.diag]
   have h01 : ∀ w : ZMod 2, w = 0 ∨ w = 1 := by decide
   have hne : (0 : ZMod 2) ≠ 1 := by decide
   rcases h01 u with rfl | rfl <;> rcases h01 v with rfl | rfl <;>

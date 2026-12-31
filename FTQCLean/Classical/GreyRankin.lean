@@ -51,15 +51,9 @@ namespace GreyRankin
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The sign `(-1)^b` of a bit. -/
-def sgn (b : F2) : ℝ := if b = 0 then 1 else -1
-
-theorem sgn_mul_self (b : F2) : sgn b * sgn b = 1 := by
-  unfold sgn; split_ifs <;> norm_num
-
-theorem sgn_mul (a b : F2) : sgn a * sgn b = if a = b then 1 else -1 := by
+theorem sgn_mul (a b : F2) : F2.sign ℝ a * F2.sign ℝ b = if a = b then 1 else -1 := by
   have key : ∀ a b : F2, a ≠ 0 → b ≠ 0 → a = b := by decide
-  unfold sgn
+  simp only [F2.sign_eq_ite]
   by_cases ha : a = 0 <;> by_cases hb : b = 0
   · subst ha; subst hb; simp
   · subst ha; simp [hb, Ne.symm hb]
@@ -67,7 +61,7 @@ theorem sgn_mul (a b : F2) : sgn a * sgn b = if a = b then 1 else -1 := by
   · rw [key a b ha hb]; simp [hb]
 
 /-- The inner product of sign vectors. -/
-def inner (x y : ι → F2) : ℝ := ∑ i, sgn (x i) * sgn (y i)
+def inner (x y : ι → F2) : ℝ := ∑ i, F2.sign ℝ (x i) * F2.sign ℝ (y i)
 
 theorem inner_eq (x y : ι → F2) :
     inner x y = Fintype.card ι - 2 * hammingDist x y := by
@@ -104,14 +98,14 @@ theorem hammingDist_add_one_left (x y : ι → F2) :
 theorem sum_sq_inner_ge (C : Finset (ι → F2)) :
     (Fintype.card ι : ℝ) * #C ^ 2 ≤ ∑ x ∈ C, ∑ y ∈ C, inner x y ^ 2 := by
   set T : (ι → F2) → (ι → F2) → ι → ι → ℝ :=
-    fun x y i j => sgn (x i) * sgn (x j) * (sgn (y i) * sgn (y j)) with hT
+    fun x y i j => F2.sign ℝ (x i) * F2.sign ℝ (x j) * (F2.sign ℝ (y i) * F2.sign ℝ (y j)) with hT
   have h1 : ∀ x y, inner x y ^ 2 = ∑ i, ∑ j, T x y i j := fun x y => by
     rw [inner, sq, sum_mul_sum]
     exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by rw [hT]; ring
-  have h2 : ∀ i j, (∑ x ∈ C, sgn (x i) * sgn (x j)) ^ 2 = ∑ x ∈ C, ∑ y ∈ C, T x y i j :=
+  have h2 : ∀ i j, (∑ x ∈ C, F2.sign ℝ (x i) * F2.sign ℝ (x j)) ^ 2 = ∑ x ∈ C, ∑ y ∈ C, T x y i j :=
     fun i j => by rw [sq, sum_mul_sum]
   have hexp : ∑ x ∈ C, ∑ y ∈ C, inner x y ^ 2 =
-      ∑ i, ∑ j, (∑ x ∈ C, sgn (x i) * sgn (x j)) ^ 2 := by
+      ∑ i, ∑ j, (∑ x ∈ C, F2.sign ℝ (x i) * F2.sign ℝ (x j)) ^ 2 := by
     simp only [h1, h2]
     calc ∑ x ∈ C, ∑ y ∈ C, ∑ i, ∑ j, T x y i j
         = ∑ x ∈ C, ∑ i, ∑ y ∈ C, ∑ j, T x y i j :=
@@ -122,10 +116,11 @@ theorem sum_sq_inner_ge (C : Finset (ι → F2)) :
       _ = ∑ i, ∑ j, ∑ x ∈ C, ∑ y ∈ C, T x y i j :=
           sum_congr rfl fun i _ => sum_comm
   rw [hexp]
-  calc (Fintype.card ι : ℝ) * #C ^ 2 = ∑ i : ι, (∑ x ∈ C, sgn (x i) * sgn (x i)) ^ 2 := by
-        simp [sgn_mul_self]
+  calc (Fintype.card ι : ℝ) * #C ^ 2 = ∑ i : ι, (∑ x ∈ C, F2.sign ℝ (x i) * F2.sign ℝ (x i)) ^ 2 :=
+    by
+        simp [F2.sign_mul_self]
     _ ≤ _ := sum_le_sum fun i _ =>
-        single_le_sum (f := fun j => (∑ x ∈ C, sgn (x i) * sgn (x j)) ^ 2)
+        single_le_sum (f := fun j => (∑ x ∈ C, F2.sign ℝ (x i) * F2.sign ℝ (x j)) ^ 2)
           (fun j _ => sq_nonneg _) (mem_univ i)
 
 /-- **The Grey–Rankin bound.** A self-complementary binary code of length `n` and minimum

@@ -45,28 +45,7 @@ theorem placeAt_transpose {V : Type} [Fintype V] [DecidableEq V] (v : V) (K : Ma
   rw [transpose_apply, ManyBody.placeAt_apply, ManyBody.placeAt_apply, transpose_apply]
   exact if_congr ⟨fun h u hu => (h u hu).symm, fun h u hu => (h u hu).symm⟩ rfl rfl
 
-theorem transpose_qubit_hadamard : Qubit.hadamardᵀ = Qubit.hadamard := by
-  ext a b
-  simp [Qubit.hadamard, mul_comm]
 
-theorem transpose_qubit_rot (θ : ℝ) : (Qubit.rot θ)ᵀ = Qubit.rot θ :=
-  diagonal_transpose _
-
-theorem transpose_cnot {V : Type} [Fintype V] [DecidableEq V] {c t : V} (h : c ≠ t) :
-    (Clifford.cnot c t)ᵀ = Clifford.cnot c t := by
-  have key : ∀ s s' : V → F2, s' = Function.update s t (s t + s c) →
-      s = Function.update s' t (s' t + s' c) := by
-    intro s s' hs
-    subst hs
-    funext u
-    by_cases hu : u = t
-    · subst hu
-      simp only [Function.update_self, Function.update_of_ne h]
-      rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-    · simp [Function.update_of_ne hu]
-  ext s' s
-  simp only [transpose_apply, Clifford.cnot, of_apply]
-  exact if_congr ⟨key s' s, key s s'⟩ rfl rfl
 
 theorem transpose_toMatrix_Z {V : Type} [Fintype V] [DecidableEq V] (q : V) :
     (Pauli.toMatrix (Pauli.Z q))ᵀ = Pauli.toMatrix (Pauli.Z q) := by
@@ -99,7 +78,7 @@ theorem measProj_Z_zero {V : Type} [Fintype V] [DecidableEq V] (q : V) :
     rcases F2.eq_zero_or_eq_one (s q) with h0 | h1
     · simp [h0, freshProj]
       norm_num
-    · simp [h1, freshProj, Tableau.F2.val_one']
+    · simp [h1, freshProj, (ZMod.val_one 2)]
   · rw [ite_eq_right h, ite_eq_right h, zero_add, smul_zero]
     by_cases h' : ∀ u, u ≠ q → s u = t u
     · rw [ite_eq_left h']
@@ -136,19 +115,14 @@ namespace Op
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-private theorem onSite_eq_placeAt (j : Q) (K : Matrix F2 F2 ℂ) :
-    Qubit.onSite j K = ManyBody.placeAt (X := fun _ : Q => F2) j K := by
-  ext σ τ
-  rw [Qubit.onSite_apply, ManyBody.placeAt_apply]
-
 /-- **The matrix of an operation at outcome `0` is symmetric.** -/
 theorem transpose_locMat_zero (o : Op Q) : (o.locMat 0)ᵀ = o.locMat 0 := by
   rcases o with ⟨k, q⟩
   cases k <;>
     simp only [locMat, instrMat, instr, ↓reduceIte, CliffordGate.toMatrix, map_one,
       transpose_one, Clifford.hadamard, Clifford.phaseGate, Clifford.rot, onSite_eq_placeAt,
-      placeAt_transpose, transpose_qubit_hadamard, transpose_qubit_rot]
-  · exact transpose_cnot (qubit_zero_ne_one q)
+      placeAt_transpose, Qubit.transpose_hadamard, Qubit.transpose_rot]
+  · exact Clifford.transpose_cnot (qubit_zero_ne_one q)
   · rw [Pauli.measProj, Pauli.signed_zero, transpose_smul, transpose_add, transpose_one,
       transpose_toMatrix_Z]
   · rw [Pauli.measProj, Pauli.signed_zero, transpose_smul, transpose_add, transpose_one,

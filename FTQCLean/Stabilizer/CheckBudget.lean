@@ -84,6 +84,10 @@ theorem Separate.incidence_ne_succ (h : Separate g) (ho : ∀ j k, form (g j) (g
   have hh := weight_ne_succ (h.gram ho) (zero_mem_syndromes g) hs
   rwa [h.card, h.weight] at hh
 
+/-- Contribution of a single site to the commutator. -/
+def Corners.cross (g : κ → Symp ι F2) (i : ι) (j k : κ) : F2 :=
+  g j (.inl i) * g k (.inr i) + g k (.inl i) * g j (.inr i)
+
 end Symp.Checks
 
 namespace StabCode

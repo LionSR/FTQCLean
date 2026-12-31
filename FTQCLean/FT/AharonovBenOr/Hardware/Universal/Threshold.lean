@@ -55,11 +55,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
-local instance ug27Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -100,8 +95,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## Aharonov–Ben-Or compilation between finite local dimensions
 
@@ -111,9 +104,6 @@ source gates, circuit, accuracy and all local replacement channels.
 -/
 
 section
-
-local instance dx1952Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -167,9 +157,6 @@ given separately for qubits.
 -/
 
 section
-
-local instance dx2095Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -230,8 +217,6 @@ end
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## A 17-symbol register on five qubits
 
@@ -239,10 +224,6 @@ Field elements 0 and 1 use constant bit strings. This makes the basis
 input literal repetition of each bit, including the dimension change.
 All other field elements use their ordinary five low-order bits.
 -/
-
-abbrev bit : Ports := Ports.of Bool
-
-abbrev five : Ports := Ports.of (Fin 5)
 
 def digit (x : Bool) : ZMod 17 := if x then 1 else 0
 
@@ -355,8 +336,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## Universal compilation from mixed qubit gates to noisy qubit hardware
 
@@ -367,9 +346,6 @@ alphabet, including its arity bound.
 
 section
 
-local instance dx1222Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -378,11 +354,6 @@ local notation "Sites" => positionsOf (Fin 13)
 local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.machineTime
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
-
-local instance dx26one : Nonempty Network.one.Carrier :=
-  inferInstanceAs (Nonempty Unit)
-
-local instance dx26five : Nonempty five.Carrier := inferInstanceAs (Nonempty (Fin 5))
 
 theorem universal_qubits (W : Target.SetUp bit) (h : W.Valid) :
     ∃ Y : Backend (panel.gates G₁) (Target.alphabet W) sourceLimit, 0 < Y.threshold ∧
@@ -418,9 +389,6 @@ The last bound uses the unhalved distance of footnote 3 on page 1223.
 -/
 
 section
-
-local instance dx2173Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 

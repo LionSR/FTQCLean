@@ -275,11 +275,6 @@ section Projectors
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem add_add_self_F2 (a x : ι → F2) : a + x + x = a := by
-  funext i
-  exact (by decide : ∀ u v : F2, u + v + v = u) (a i) (x i)
-
 theorem eq_add_of_toMatrix_ne_zero {P : Pauli ι} {t s : ι → F2} (h : Pauli.toMatrix P t s ≠ 0) :
     t = s + P.x := by
   rw [Pauli.toMatrix_apply] at h
@@ -304,7 +299,7 @@ theorem commute_diagonal_bilateralOp (u : Symp ι F2) {g : (ι → F2) × (ι �
   rw [Pauli.herm_x] at e1 e2
   have hp : p = (q.1 + Symp.x u, q.2 + Symp.x u) := by
     ext1
-    · rw [e1, add_add_self_F2]
+    · rw [e1, F2.vec_add_add_cancel]
     · exact e2
   have hgpq : g p = g q := by rw [hp, hg]
   rw [hgpq]
@@ -380,9 +375,11 @@ theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
             (-1) ^ (z ⬝ᵥ a').val else 0) * amp (ι → F2)) =
           amp (ι → F2) * amp (ι → F2) * (-1) ^ (z ⬝ᵥ (a + a')).val := by
         intro z
+        have hneg (n : ℕ) : star ((-1 : ℂ) ^ n) = (-1) ^ n := by
+          rw [star_pow, star_neg, star_one]
         rw [ite_eq_left hb, ite_eq_left hb', dotProduct_add, F2.neg_one_pow_val_add, star_mul',
-          star_mul', star_amp, HierarchyTeleportation.star_neg_one_pow_val]
-        have h := star_I_pow_mul_self (Pauli.numY (Symp.mk x z))
+          star_mul', star_amp, hneg]
+        have h := Complex.star_I_pow_mul_self (Pauli.numY (Symp.mk x z))
         linear_combination (amp (ι → F2) * amp (ι → F2) * (-1) ^ (z ⬝ᵥ a).val *
           (-1) ^ (z ⬝ᵥ a').val) * h
       simp only [hterm, ← Finset.mul_sum]
@@ -417,8 +414,10 @@ theorem conjTranspose_corr_mul_diagonal_mul_corr (q : Symp ι F2)
   set c : (ι → F2) → ℂ := fun s =>
     Complex.I ^ (Pauli.herm q).phase.val * (-1) ^ ((Pauli.herm q).z ⬝ᵥ s).val
   have hc : ∀ s, star (c s) * c s = 1 := fun s => by
-    simp only [c, star_mul', HierarchyTeleportation.star_neg_one_pow_val]
-    have h := star_I_pow_mul_self (Pauli.herm q).phase.val
+    have hneg (n : ℕ) : star ((-1 : ℂ) ^ n) = (-1) ^ n := by
+      rw [star_pow, star_neg, star_one]
+    simp only [c, star_mul', hneg]
+    have h := Complex.star_I_pow_mul_self (Pauli.herm q).phase.val
     have h2 : ((-1 : ℂ) ^ ((Pauli.herm q).z ⬝ᵥ s).val) *
         (-1) ^ ((Pauli.herm q).z ⬝ᵥ s).val = 1 := by
       rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]

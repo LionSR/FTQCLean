@@ -422,7 +422,8 @@ plus the `X` faults of its injection waits (Gottesman `arXiv:1310.2984v3`, §7: 
 with the residual errors of their towers). -/
 theorem bf_pairX {F : E.Lab → Fault} (hF : E.EncFree F) (ω : E.Lab → Bool)
     (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
-    bf (E.pairX F ω (E.pairName c o)) = Symp.x (E.pairPt ω c) o + bf (F (E.lI c o)).1.1.1 := by
+    F2.ofBool (E.pairX F ω (E.pairName c o)) = Symp.x (E.pairPt ω c) o + F2.ofBool (F (E.lI c
+      o)).1.1.1 := by
   rw [pairX, E.run_pairProg_v, pairSegJ, run_append,
     bf_run_waitProg (E.pairName c).injective (nodup_toList _) _ (mem_toList.2 (mem_univ o)),
     run_congr (F' := 0) (ω' := ω) (fun x hx => ⟨rfl, ?_, rfl⟩)]
@@ -439,7 +440,8 @@ omit [Fintype CX] [Fintype CZ] in
 plus the `Z` faults of its injection waits. -/
 theorem bf_pairZ {F : E.Lab → Fault} (hF : E.EncFree F) (ω : E.Lab → Bool)
     (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
-    bf (E.pairZ F ω (E.pairName c o)) = Symp.z (E.pairPt ω c) o + bf (F (E.lI c o)).2.1.1 := by
+    F2.ofBool (E.pairZ F ω (E.pairName c o)) = Symp.z (E.pairPt ω c) o + F2.ofBool (F (E.lI c
+      o)).2.1.1 := by
   rw [pairZ, E.run_pairProg_v, pairSegJ, run_append,
     bf_run_waitProg (E.pairName c).injective (nodup_toList _) _ (mem_toList.2 (mem_univ o)),
     run_congr (F' := 0) (ω' := ω) (fun x hx => ⟨rfl, ?_, rfl⟩)]

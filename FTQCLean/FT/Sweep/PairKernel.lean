@@ -102,7 +102,7 @@ theorem vacKernel_restrict (f : Fin T × Slot L → H) (Q : Finset (Fin T × Slo
   split_ifs <;> simp
 
 theorem abs_sval_le (l : Fin T × Slot L) (b : Bool) : |sval l b| ≤ 1 := by
-  unfold sval rsgn
+  unfold sval F2.boolSign
   split_ifs <;> norm_num
 
 /-- **The exponent at an ordered pair is at most `5/2 |⟨f_l, f_m⟩|`.** -/

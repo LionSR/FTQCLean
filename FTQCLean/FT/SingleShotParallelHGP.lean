@@ -74,14 +74,6 @@ theorem ov_mulVec_list_sum_le (s : κ → F2) (L : List (Q → F2)) :
     rw [List.sum_cons, mulVec_add, List.map_cons, List.sum_cons]
     exact (ov_add_le s (HX *ᵥ F) (HX *ᵥ L.sum)).trans (Nat.add_le_add_left ih _)
 
-/-- Overlap is always bounded by the weight of the right argument. -/
-theorem ov_le_hammingNorm_right {α : Type*} [Fintype α] (s d : α → F2) :
-    ov s d ≤ hammingNorm d := by
-  unfold ov hammingNorm
-  refine card_le_card fun k hk => ?_
-  simp only [mem_filter, mem_univ, true_and] at hk ⊢
-  exact hk.2
-
 /-- Decomposing a reduced vector `x` of weight `< W` into pairwise disjoint good flips via `Key`. -/
 theorem exists_decomp_of_key {S : Submodule F2 (Q → F2)} {W : ℕ}
     (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S)

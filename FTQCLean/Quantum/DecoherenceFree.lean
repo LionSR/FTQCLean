@@ -356,7 +356,7 @@ theorem prod_eq_pow_bitWeight (d : ZMod 2 → ℂ) (x : ι → ZMod 2) :
   have h0 : ∏ i ∈ Finset.univ.filter (fun i ↦ ¬x i = 1), d (x i) =
       d 0 ^ (Fintype.card ι - bitWeight x) := by
     rw [Finset.prod_congr rfl fun i hi ↦ by
-      rw [(Matrix.zmod_two_cases (x i)).resolve_right (Finset.mem_filter.mp hi).2],
+      rw [(F2.eq_zero_or_eq_one (x i)).resolve_right (Finset.mem_filter.mp hi).2],
       Finset.prod_const]
     congr 1
     have := Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun i ↦ x i = 1)
@@ -434,7 +434,7 @@ theorem collectiveZ_eq :
     funext x
     rw [Finset.prod_eq_single j (fun i _ hij ↦ by simp [Function.update_of_ne hij])
       (by simp), Function.update_self]
-    rcases Matrix.zmod_two_cases (x j) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (x j) with h | h <;> simp [h]
   rw [collectiveZ, Finset.sum_congr rfl fun j _ ↦ hZ j]
   ext x y
   rw [Matrix.sum_apply]
@@ -460,7 +460,7 @@ def bitWeightEquiv (w : ℕ) :
     rw [bitWeight, this, S.property]⟩
   left_inv x := by
     refine Subtype.ext (funext fun i ↦ ?_)
-    rcases Matrix.zmod_two_cases (x.val i) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (x.val i) with h | h <;> simp [h]
   right_inv S := by
     refine Subtype.ext (Finset.ext fun i ↦ ?_)
     by_cases hi : i ∈ S.val <;> simp [hi]
@@ -531,25 +531,22 @@ end CollectiveDephasing
 
 section Singlet
 
-/-- The computational basis vector `|c⟩` of one qubit, as a function. -/
-def ket (c : ZMod 2) : ZMod 2 → ℂ :=
-  fun x ↦ if x = c then 1 else 0
-
 /-- The amplitudes `⟨x y | s⟩` of the (unnormalized) singlet `|s⟩ = |01⟩ - |10⟩`. -/
-def singlet (x y : ZMod 2) : ℂ :=
-  ket 0 x * ket 1 y - ket 1 x * ket 0 y
+noncomputable def singlet (x y : ZMod 2) : ℂ :=
+  qubitKet 0 x * qubitKet 1 y - qubitKet 1 x * qubitKet 0 y
 
 /-- `U ⊗ U` multiplies the singlet by `det U`: `U_{x0} U_{y1} - U_{x1} U_{y0} = det U ⟨xy|s⟩`. -/
 theorem singlet_det (U : Matrix (ZMod 2) (ZMod 2) ℂ) (x y : ZMod 2) :
     U x 0 * U y 1 - U x 1 * U y 0 = U.det * singlet x y := by
   have hdet : U.det = U 0 0 * U 1 1 - U 0 1 * U 1 0 := Matrix.det_fin_two U
   rw [hdet]
-  rcases Matrix.zmod_two_cases x with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases y with rfl | rfl <;> simp [singlet, ket] <;> ring
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [singlet, qubitKet] <;> ring
 
-theorem mulVec_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (c : ZMod 2) : U *ᵥ ket c = fun x ↦ U x c := by
+theorem mulVec_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (c : ZMod 2) : U *ᵥ qubitKet c =
+    fun x ↦ U x c := by
   funext x
-  simp [mulVec, dotProduct, ket]
+  simp [mulVec, dotProduct, qubitKet]
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
@@ -580,16 +577,18 @@ theorem piKron_const_mulVec_perm (σ : Equiv.Perm ι) (U : Matrix (ZMod 2) (ZMod
   exact (Equiv.prod_comp σ fun i ↦ U (y i) (x i)).symm
 
 /-- The four-qubit state `|s⟩_{12} |s⟩_{34}`: singlets on the pairs `(1, 2)` and `(3, 4)`. -/
-def singletPairs : (Fin 4 → ZMod 2) → ℂ :=
+noncomputable def singletPairs : (Fin 4 → ZMod 2) → ℂ :=
   fun x ↦ singlet (x 0) (x 1) * singlet (x 2) (x 3)
 
 /-- The four-qubit state `|s⟩_{13} |s⟩_{24}`: singlets on the pairs `(1, 3)` and `(2, 4)`. -/
-def singletPairs' : (Fin 4 → ZMod 2) → ℂ :=
+noncomputable def singletPairs' : (Fin 4 → ZMod 2) → ℂ :=
   fun x ↦ singlet (x 0) (x 2) * singlet (x 1) (x 3)
 
 theorem singletPairs_eq :
-    singletPairs = prodVec ![ket 0, ket 1, ket 0, ket 1] - prodVec ![ket 0, ket 1, ket 1, ket 0] -
-      prodVec ![ket 1, ket 0, ket 0, ket 1] + prodVec ![ket 1, ket 0, ket 1, ket 0] := by
+    singletPairs = prodVec ![qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1] - prodVec ![qubitKet 0,
+        qubitKet 1, qubitKet 1, qubitKet 0] -
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1] + prodVec ![qubitKet 1, qubitKet 0,
+          qubitKet 1, qubitKet 0] := by
   funext x
   simp only [singletPairs, singlet, prodVec, Fin.prod_univ_four, Pi.add_apply, Pi.sub_apply]
   simp
@@ -626,7 +625,7 @@ def collectiveOps : Set (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) :=
   Set.range fun U : Matrix (ZMod 2) (ZMod 2) ℂ ↦ Matrix.piKron fun _ : ι ↦ U
 
 /-- The span of the two four-qubit singlet-pair states. -/
-def singletSpace : QCode (Fin 4 → ZMod 2) :=
+noncomputable def singletSpace : QCode (Fin 4 → ZMod 2) :=
   Submodule.span ℂ {singletPairs, singletPairs'}
 
 /-- **A four-qubit DFS against arbitrary collective noise** (Zanardi–Rasetti, Lidar–Chuang–
@@ -647,9 +646,9 @@ theorem finrank_singletSpace : Module.finrank ℂ singletSpace = 2 := by
   have hli : LinearIndependent ℂ ![singletPairs, singletPairs'] := by
     refine LinearIndependent.pair_iff.mpr fun s t h ↦ ?_
     have h1 : s = 0 := by
-      simpa [singletPairs, singletPairs', singlet, ket] using congr_fun h ![0, 1, 0, 1]
+      simpa [singletPairs, singletPairs', singlet, qubitKet] using congr_fun h ![0, 1, 0, 1]
     have h2 : t = 0 := by
-      simpa [singletPairs, singletPairs', singlet, ket] using congr_fun h ![0, 0, 1, 1]
+      simpa [singletPairs, singletPairs', singlet, qubitKet] using congr_fun h ![0, 0, 1, 1]
     exact ⟨h1, h2⟩
   have := finrank_span_eq_card hli
   rw [Matrix.range_cons_cons_empty] at this

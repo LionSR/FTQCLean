@@ -184,7 +184,7 @@ theorem signEvolution_zErrors (g : Slot L → Slot L → ℝ) (ε : Slot L × Sl
   push_cast
   simp only [Finset.mul_sum, Finset.sum_mul, neg_mul, ← sum_neg_distrib]
   refine sum_congr rfl fun p _ => ?_
-  cases ε p <;> simp [sgn] <;> ring
+  cases ε p <;> simp [F2.boolSign] <;> ring
 
 /-- **The state after one data period, averaged over the signs**, for the input `χ` of the data
 qubits. The evolution is that of the last period of `randomSignState`. -/
@@ -286,17 +286,9 @@ theorem traceDistance_le_sum_norm {n : Type} [Fintype n] [DecidableEq n] {ρ σ 
 
 /-! ### The entries of the difference -/
 
-theorem neg_one_pow_val_add (x y : F2) :
-    (-1 : ℝ) ^ (x + y).val = (-1) ^ x.val * (-1) ^ y.val := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl
-  · simp
-  · simp
-  · simp
-  · rw [show (1 + 1 : F2) = 0 from rfl, show (1 : F2).val = 1 from rfl]; norm_num
-
 theorem pairSign_add (p : Slot L × Slot L) (a u : Toric.Edge L → F2) :
     pairSign p (a + u) = pairSign p a * (-1) ^ (pairZ p ⬝ᵥ u).val := by
-  rw [pairSign, pairSign, dotProduct_add, neg_one_pow_val_add]
+  rw [pairSign, pairSign, dotProduct_add, F2.neg_one_pow_val_add]
 
 /-- The factor of the cuts of `u`. -/
 noncomputable def cutFactor (g : Slot L → Slot L → ℝ) (u : Toric.Edge L → F2) : ℝ :=
@@ -423,7 +415,7 @@ theorem traceDistance_periodAverage_le (g : Slot L → Slot L → ℝ) {ψ : (To
     have hc : |c| = cutFactor g u := by
       rw [abs_prod]; exact prod_congr rfl fun p _ => abs_cos_pairSign g p a u
     have hs : (-1 : ℝ) ^ (z ⬝ᵥ a).val * (-1) ^ (z ⬝ᵥ (a + u)).val = (-1) ^ (z ⬝ᵥ u).val := by
-      rw [dotProduct_add, neg_one_pow_val_add, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg,
+      rw [dotProduct_add, F2.neg_one_pow_val_add, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg,
         one_pow, one_mul]
     have hd : (c : ℂ) * (ψ a * star (ψ (a + u))) -
         (c : ℂ) * ((((-1 : ℝ) ^ (z ⬝ᵥ a).val : ℝ) : ℂ) * ψ a *
@@ -479,9 +471,6 @@ theorem sum_pow_card_filter (q : ℝ) (P : F2 → Prop) [DecidablePred P] :
   rw [← Fintype.piFinset_univ, ← prod_univ_sum (fun _ => (univ : Finset F2))
     (fun _ b => if P b then q else 1), prod_const, card_univ]
 
-theorem sum_F2 (h : F2 → ℝ) : ∑ b : F2, h b = h 0 + h 1 := by
-  rw [show (univ : Finset F2) = {0, 1} by decide, sum_pair (by decide)]
-
 /-- **The sum over the cuts.** -/
 theorem sum_cut_le {c₀ : ℝ} (h0 : 0 ≤ c₀) {z : Toric.Edge L → F2} (hz : ∑ e, z e = 0) :
     (∑ u : Toric.Edge L → F2, if z ⬝ᵥ u = 1 then
@@ -494,11 +483,11 @@ theorem sum_cut_le {c₀ : ℝ} (h0 : 0 ≤ c₀) {z : Toric.Edge L → F2} (hz 
   set B : (Toric.Edge L → F2) → ℝ := fun u => q ^ #(offSupp u)
   have hA : ∑ u, A u = (1 + q) ^ m := by
     simp only [A, onSupp]
-    rw [sum_pow_card_filter q (fun b => b = 1), sum_F2]
+    rw [sum_pow_card_filter q (fun b => b = 1), F2.sum_eq]
     congr 1
   have hB : ∑ u, B u = (1 + q) ^ m := by
     simp only [B, offSupp]
-    rw [sum_pow_card_filter q (fun b => b ≠ 1), sum_F2]
+    rw [sum_pow_card_filter q (fun b => b ≠ 1), F2.sum_eq]
     congr 1; simp [add_comm]
   have hA0 : A 0 = 1 := by simp [A, onSupp]
   have hB1 : B (fun _ => 1) = 1 := by simp [B, offSupp]
@@ -700,10 +689,6 @@ theorem failCoupling_bounds {lam α : ℝ} (hlam : 0 < lam) (s s' : Slot L) :
     (by linarith [Real.two_le_pi])) (Real.sin_le_sin_of_le_of_le_pi_div_two
       (by linarith [Real.two_le_pi]) (by linarith [Real.two_le_pi]) hlow) 2⟩
 
-omit [NeZero L] in
-theorem card_edge : Fintype.card (Toric.Edge L) = 2 * L ^ 2 := by
-  simp [Toric.Edge, Toric.Site]; ring
-
 /-- **The trace distance of the two average states is at most `η`.** -/
 theorem traceDistance_failCoupling_le {lam α : ℝ} (hlam : 0 < lam) {ψ : (Toric.Edge L → F2) → ℂ}
     (hψ : star ψ ⬝ᵥ ψ = 1) {z : Toric.Edge L → F2} (hz : ∑ e, z e = 0) :
@@ -718,7 +703,7 @@ theorem traceDistance_failCoupling_le {lam α : ℝ} (hlam : 0 < lam) {ψ : (Tor
         (fun p _ => ⟨(failCoupling_bounds hlam p.1 p.2).1,
           (failCoupling_bounds hlam p.1 p.2).2.1⟩) u
     · exact le_rfl
-  · rw [eta, card_edge]
+  · rw [eta, Toric.card_edge]
 
 end Couplings
 

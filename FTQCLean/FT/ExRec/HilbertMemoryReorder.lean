@@ -318,6 +318,17 @@ theorem ReadsOn.mono {a : QK Q} {S S' : Set Q} (h : a.ReadsOn S) (hS : S ⊆ S')
     a.ReadsOn S' :=
   fun m m' hm => h m m' fun x hx => hm x (hS hx)
 
+/-- **A location that reads the memory on two sets of slots** reads it on their intersection. -/
+theorem ReadsOn.inter {a : QK Q} {S S' : Set Q} (h : a.ReadsOn S) (h' : a.ReadsOn S') :
+    a.ReadsOn (S ∩ S') := by
+  classical
+  intro m m' hm
+  refine (h m (fun x => if x ∈ S then m x else m' x) fun x hx => (ite_eq_left hx).symm).trans
+    (h' _ m' fun x hx => ?_)
+  by_cases hs : x ∈ S
+  · exact (ite_eq_left hs).trans (hm x ⟨hs, hx⟩)
+  · exact ite_eq_right hs
+
 theorem readsOn_prep (q : Q) (S : Set Q) : (prep q).ReadsOn S := fun _ _ _ => rfl
 
 theorem readsOn_had (q : Q) (S : Set Q) : (had q).ReadsOn S := fun _ _ _ => rfl
@@ -332,7 +343,7 @@ theorem readsOn_pauli (q : Q) {f : (Q → F2) → F2 × F2} {S : Set Q}
     (hf : ∀ m m' : Q → F2, (∀ x ∈ S, m x = m' x) → f m = f m') : (pauli q f).ReadsOn S :=
   fun m m' hm => by
     funext o
-    change place1 q (pauliM (f m).1 (f m).2) = place1 q (pauliM (f m').1 (f m').2)
+    change place1 q (xzMat (f m).1 (f m).2) = place1 q (xzMat (f m').1 (f m').2)
     rw [hf m m' hm]
 
 /-- A classically controlled phase gate whose control depends only on the memory slots of `S`

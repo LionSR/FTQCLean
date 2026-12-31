@@ -385,7 +385,7 @@ theorem pairwise_block (x : L × Op Q) (z : FQ P) :
         split_ifs at hy with h
         · rcases List.mem_append.1 hy with hy | hy <;>
           · obtain ⟨g, -, rfl⟩ := List.mem_map.1 hy
-            rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i, hi⟩ | ⟨c, i, hi⟩
+            rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i, hi⟩ | ⟨c, i, hi⟩
             · exact Or.inl ⟨i, hi⟩
             · exact Or.inr ⟨⟨(x.1, q), h⟩, _, c, i, rfl, hi⟩
         · exact absurd hy List.not_mem_nil
@@ -488,10 +488,10 @@ theorem gaps_dprog [Fintype I] {P : List (L × Op Q)} {τ : L → ℕ} {E : ℕ}
           obtain ⟨s, hs⟩ := hne _ hx
           obtain ⟨y, hy, hz, -⟩ := mem_times hs
           rcases mem_blockProg hy with ⟨g, rfl⟩ | ⟨k, h, g, -, h2, rfl⟩
-          · rcases QLocal.supp_gadOp _ _ _ hz with ⟨q', hq, i, he⟩ | ⟨c, i, he⟩
+          · rcases CSSTower.supp_gadOp _ _ _ hz with ⟨q', hq, i, he⟩ | ⟨c, i, he⟩
             · exact Sum.inl_injective (congrArg Prod.fst he) ▸ hq
             · simp [gb] at he
-          · rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i, he⟩ | ⟨c, i, he⟩
+          · rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i, he⟩ | ⟨c, i, he⟩
             · exact Sum.inl_injective (congrArg Prod.fst he) ▸ h2
             · simp [eb] at he
         · intro hq h0
@@ -527,17 +527,17 @@ theorem gaps_dprog [Fintype I] {P : List (L × Op Q)} {τ : L → ℕ} {E : ℕ}
       obtain ⟨s, hs⟩ := hne (Sum.inl x) (by simpa using hx)
       obtain ⟨y, hy, hz, -⟩ := mem_times hs
       rcases mem_blockProg hy with ⟨g, rfl⟩ | ⟨k, h, g, -, h2, rfl⟩
-      · rcases QLocal.supp_gadOp _ _ _ hz with ⟨q', hq, i, he⟩ | ⟨c, i, he⟩
+      · rcases CSSTower.supp_gadOp _ _ _ hz with ⟨q', hq, i, he⟩ | ⟨c, i, he⟩
         · simp at he
         · simp only [gb, Prod.mk.injEq, Sum.inr.injEq, Sum.inl.injEq] at he
           exact he.1.1.symm
-      · rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i, he⟩ | ⟨c, i, he⟩ <;> simp [eb] at he
+      · rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i, he⟩ | ⟨c, i, he⟩ <;> simp [eb] at he
     · refine isChain_map_filter (f := Prod.fst) (y := k.val.1) hP _ _ fun x _ hx => ?_
       obtain ⟨s, hs⟩ := hne (Sum.inl x) (by simpa using hx)
       obtain ⟨y, hy, hz, -⟩ := mem_times hs
       rcases mem_blockProg hy with ⟨g, rfl⟩ | ⟨k', h, g, h3, h2, rfl⟩
-      · rcases QLocal.supp_gadOp _ _ _ hz with ⟨q', hq, i, he⟩ | ⟨c, i, he⟩ <;> simp [gb] at he
-      · rcases QLocal.supp_ecOp _ _ _ _ hz with ⟨i, he⟩ | ⟨c, i, he⟩
+      · rcases CSSTower.supp_gadOp _ _ _ hz with ⟨q', hq, i, he⟩ | ⟨c, i, he⟩ <;> simp [gb] at he
+      · rcases CSSTower.supp_ecOp _ _ _ _ hz with ⟨i, he⟩ | ⟨c, i, he⟩
         · simp at he
         · simp only [eb, Prod.mk.injEq, Sum.inr.injEq] at he
           rw [he.1.1, h3]

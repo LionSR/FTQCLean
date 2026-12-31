@@ -98,7 +98,7 @@ structure WNumbering (D : Data) extends Numbering D
 namespace WNumbering
 
 open Numbering (indOK synPos readPos dPrep gIn0 gFr eIn0 measTm measCm measLast gateTm prepTm
-  prepL mOut_apply not_isPrep_of_isMeas valid_prepL prod_toOps_prepL mem_dual_of_checks
+  prepL mOut_apply valid_prepL prod_toOps_prepL mem_dual_of_checks
   readout_zero)
 
 variable {D : Data} (N : WNumbering D) (checks : List (List D.B)) (lg : List D.B)
@@ -160,7 +160,7 @@ variable
 theorem sgnBit_eq_zero_of_detOK (k : Kind) (ds : List (List ℕ))
     (h : N.detOK checks lg k ds = true) {t : (D.gate k).Loc → F2}
     (ht : t ∈ detRecords (D.gate k) (Fin k.arity) ((N.S0 checks lg k).map (decP (N.NG k)))) :
-    ∀ d ∈ ds, sgnBit d (posRec (D.gate k) t) = 0 := by
+    ∀ d ∈ ds, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0 := by
   intro d hd
   have ht' := ((N.isoG k).mem_detRecords_iff _ _ t).1 ht
   rw [(N.isoG k).posRec_eq]
@@ -171,7 +171,7 @@ theorem sgnBit_eq_zero_of_detOK (k : Kind) (ds : List (List ℕ))
 theorem sgnBit_eq_zero_of_ecDetOK (ds : List (List ℕ)) (h : N.ecDetOK checks lg ds = true)
     {t : D.ec.Loc → F2}
     (ht : t ∈ detRecords D.ec Unit ((N.ecS0m checks lg).map (decP N.NE))) :
-    ∀ d ∈ ds, sgnBit d (posRec D.ec t) = 0 := by
+    ∀ d ∈ ds, sgnBit d (Frag.posOfLoc D.ec t) = 0 := by
   intro d hd
   have ht' := (N.isoE.mem_detRecords_iff _ _ t).1 ht
   rw [N.isoE.posRec_eq]
@@ -258,7 +258,7 @@ theorem gate_cert (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas)
   rw [(N.isoG k).locOp_eq t]
   set t' := t ∘ (N.isoG k).e
   have hT := fixes_runM_ref (Num.ref k (N.gBase k)) (N.NG k) (N.enum_NG k) (fun _ => rfl)
-    [refOp k (N.gBase k)] (valid_refOp k (N.gBase k)) (N.len k) (posRec (N.nf k) t')
+    [refOp k (N.gBase k)] (valid_refOp k (N.gBase k)) (N.len k) (Frag.posOfLoc (N.nf k) t')
     (N.posRec_nf_eq_zero k t') (N.S0 checks lg k) (gIn0 C L k) (fun e he => hS e he _)
   simp only [Num.toOps, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
     toOp_refOp k (N.gBase k)] at hT
@@ -274,7 +274,7 @@ omit hL1 in
 listed parities determine the rule. -/
 theorem prep_track (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dPlus k = true)
     (htr : ∀ t : (D.gate k).Loc → F2,
-      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (posRec (D.gate k) t) = 0) →
+      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0) →
         (gadgets D).track k 0 t = 0)
     {t : (D.gate k).Loc → F2}
     (ht : t ∈ detRecords (D.gate k) (Fin k.arity) ((N.S0 checks lg k).map (decP (N.NG k)))) :
@@ -285,7 +285,7 @@ theorem prep_track (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dP
 logical preparation, up to a junk state on the ancillas. -/
 theorem prep_cert (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dPlus k = true)
     (htr : ∀ t : (D.gate k).Loc → F2,
-      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (posRec (D.gate k) t) = 0) →
+      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0) →
         (gadgets D).track k 0 t = 0)
     (t : (D.gate k).Loc → F2) (hE : (D.gate k).locOp t * gFr (D := D) k ≠ 0) :
     ∃ χ, (D.gate k).locOp t * gFr (D := D) k = junkMat Function.Embedding.inr χ
@@ -312,7 +312,8 @@ theorem prep_cert (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dPl
   set t' := t ∘ (N.isoG k).e
   have hT := fixes_runM_ref (Num.ref k (N.gBase k)) (N.NG k) (N.enum_NG k) (fun _ => rfl)
     [refOp k (N.gBase k), ⟨.measZ, N.gBase k, N.gBase k⟩] (valid_prepL k hk (N.gBase k))
-    (N.len k) (posRec (N.nf k) t') (N.posRec_nf_eq_zero k t') (N.S0m checks lg k) (gIn0 C L k)
+    (N.len k) (Frag.posOfLoc (N.nf k) t') (N.posRec_nf_eq_zero k t') (N.S0m checks lg k)
+        (gIn0 C L k)
     (fun e he => N.fixes_S0m checks lg hc k hin e he _)
   rw [prod_toOps_prepL k hk] at hT
   have hnz := N.vec_gIn0_mul_ne_zero hc hL1 k
@@ -336,7 +337,7 @@ theorem meas_cert (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L
       (encLoc (fun j (b : D.B) => (.inl (j, b) : Fin k.arity × D.B ⊕ D.GAnc)) Sum.inr
         (fun _ => measEnc D.B k ((gadgets D).readout k 0 t)) *
         (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat ((gadgets D).readout k 0 t)) := by
-  have hp := not_isPrep_of_isMeas hk
+  have hp := Kind.not_isPrep_of_isMeas hk
   have hin := N.kindOK_in hok
   rw [N.HIn_of_not_prep hp] at hin
   have hS : ∀ e ∈ (N.S0 checks lg k).map (decP (N.NG k)), ∀ τ,
@@ -349,7 +350,7 @@ theorem meas_cert (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L
   have hch := N.checks_str checks lg k hk hdet hR
   obtain ⟨hmem, hlg⟩ := mem_dual_of_checks hC hLd hLL hc _ hch
   have hrd : (gadgets D).readout k 0 t =
-      sgnBit (readPos lg) (posRec (N.nf k) (t ∘ (N.isoG k).e)) := by
+      sgnBit (readPos lg) (Frag.posOfLoc (N.nf k) (t ∘ (N.isoG k).e)) := by
     rw [readout_zero, hdec k hk _ hmem, ← hlg, ← (N.isoG k).posRec_eq, readPos, sgnBit,
       List.map_map]
     congr 1
@@ -394,14 +395,14 @@ theorem meas_cert (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L
         · exact absurd (ite_eq_right fun h' => absurd h' h) hu
       · refine fixes_xM (N.NG _) (N.ι_dq_gBase _) _ _ _ fun u => ?_
         rw [hdq, ← hrd]
-        refine (hW _).trans (Eq.trans ?_ (congrArg (sgnC m * ·) (hW u)).symm)
+        refine (hW _).trans (Eq.trans ?_ (congrArg (F2.sign ℂ m * ·) (hW u)).symm)
         simp only [Pi.add_apply, Pi.single_apply, reduceCtorEq, ↓reduceIte, add_zero]
         split_ifs
-        · simp only [measPsi, star_mul', star_c2, star_sgnC]
+        · simp only [measPsi, star_mul', star_c2, F2.star_sign]
           generalize u (Sum.inr ⟨0, Kind.measX.arity_pos⟩) = w
           rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
             rcases F2.eq_zero_or_eq_one w with rfl | rfl <;> norm_num
-          rw [show (2 : F2) = 0 by decide, sgnC_zero, mul_one]
+          rw [show (2 : F2) = 0 by decide, F2.sign_zero, mul_one]
         · simp
   · refine (hW _).trans_ne ?_
     cases k <;> try exact absurd hk id
@@ -426,7 +427,8 @@ omit hL1 in
 /-- **The factorization of error correction**: its output is its input, up to a junk state on the
 ancillas, at a record where the tracked frame is `0`. -/
 theorem ec_cert {dEC : List (List ℕ)} (hok : N.ecOK checks lg dEC = true)
-    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) → D.ecTrack 0 t = 0)
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) → D.ecTrack 0 t =
+      0)
     (t : D.ec.Loc → F2) (hE : D.ec.locOp t * eIn0 C L ≠ 0) :
     ∃ χ, D.ec.locOp t * eIn0 C L = junkMat Function.Embedding.inr χ
       (encLoc (fun (_ : Unit) (b : D.B) => (.inl b : D.B ⊕ D.EAnc)) Sum.inr
@@ -459,10 +461,10 @@ noncomputable def tableauCert0 (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL
     (hdec : ∀ k, k.IsMeas → ∀ u ∈ C.C_X.dual, D.dec k u = dotL L u)
     (hok : ∀ k, N.kindOK checks lg dZero dPlus k = true)
     (htr : ∀ k, k.IsPrep → ∀ t : (D.gate k).Loc → F2,
-      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (posRec (D.gate k) t) = 0) →
+      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0) →
         (gadgets D).track k 0 t = 0)
     {dEC : List (List ℕ)} (hecok : N.ecOK checks lg dEC = true)
-    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) →
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) →
       D.ecTrack 0 t = 0) :
     (gadgets D).TableauCert0 where
   enc := CSS.enc C L

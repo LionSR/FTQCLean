@@ -51,6 +51,7 @@ presence of noise*, Phys. Rev. A 68, 012308 (2003), `arXiv:quant-ph/0301108`, §
 -/
 
 open Matrix Finset VidalTarrach
+open GateRobustness (IsDensity)
 open scoped Kronecker ComplexOrder
 
 universe u v
@@ -110,18 +111,6 @@ private theorem posSemidef_sum {n ι : Type*} [Finite n] (s : Finset ι)
     exact (hf a (Finset.mem_insert_self a s)).add
       (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 
-private theorem sum_kronecker_mat {ι X Y : Type*} (s : Finset ι)
-    (f : ι → Matrix X X ℂ) (B : Matrix Y Y ℂ) :
-    (∑ i ∈ s, f i) ⊗ₖ B = ∑ i ∈ s, (f i ⊗ₖ B) := by
-  ext ⟨x₁, y₁⟩ ⟨x₂, y₂⟩
-  simp [kroneckerMap_apply, Matrix.sum_apply, Finset.sum_mul]
-
-private theorem kronecker_sum_mat {ι X Y : Type*} (s : Finset ι)
-    (A : Matrix X X ℂ) (f : ι → Matrix Y Y ℂ) :
-    A ⊗ₖ (∑ i ∈ s, f i) = ∑ i ∈ s, (A ⊗ₖ f i) := by
-  ext ⟨x₁, y₁⟩ ⟨x₂, y₂⟩
-  simp [kroneckerMap_apply, Matrix.sum_apply, Finset.mul_sum]
-
 /-- The transpose of a complex positive semidefinite matrix is positive semidefinite. -/
 private theorem posSemidef_transpose {n : Type*} [Finite n] {M : Matrix n n ℂ}
     (hM : M.PosSemidef) : Mᵀ.PosSemidef := by
@@ -140,47 +129,6 @@ private theorem posSemidef_transpose {n : Type*} [Finite n] {M : Matrix n n ℂ}
       refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
     rw [heq]
     exact hx
-
-/-- Positive semidefiniteness of the Kronecker product of two positive semidefinite matrices. -/
-private theorem posSemidef_kronecker [Finite A] [Finite B] {α : Matrix A A ℂ} {β : Matrix B B ℂ}
-    (hα : α.PosSemidef) (hβ : β.PosSemidef) : (α ⊗ₖ β).PosSemidef := by
-  let _ : Fintype A := Fintype.ofFinite A
-  let _ : Fintype B := Fintype.ofFinite B
-  classical
-  have hα_exp : α = ∑ i : A, ((hα.isHermitian.eigenvalues i : ℝ) : ℂ) •
-      pureMat (fun a => (hα.isHermitian.eigenvectorUnitary : Matrix A A ℂ) a i) := by
-    have hspec := hα.isHermitian.spectral_theorem
-    rw [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] at hspec
-    ext a₁ a₂
-    conv_lhs => rw [hspec]
-    simp only [Matrix.mul_apply, Matrix.diagonal_apply, Matrix.sum_apply, Matrix.smul_apply,
-      pureMat, vecMulVec_apply, Pi.star_apply, Matrix.conjTranspose_apply, smul_eq_mul,
-      mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
-      Function.comp_def, RCLike.ofReal_eq_complex_ofReal]
-    refine Finset.sum_congr rfl fun i _ => by ring
-  have hβ_exp : β = ∑ j : B, ((hβ.isHermitian.eigenvalues j : ℝ) : ℂ) •
-      pureMat (fun b => (hβ.isHermitian.eigenvectorUnitary : Matrix B B ℂ) b j) := by
-    have hspec := hβ.isHermitian.spectral_theorem
-    rw [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] at hspec
-    ext b₁ b₂
-    conv_lhs => rw [hspec]
-    simp only [Matrix.mul_apply, Matrix.diagonal_apply, Matrix.sum_apply, Matrix.smul_apply,
-      pureMat, vecMulVec_apply, Pi.star_apply, Matrix.conjTranspose_apply, smul_eq_mul,
-      mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
-      Function.comp_def, RCLike.ofReal_eq_complex_ofReal]
-    refine Finset.sum_congr rfl fun j _ => by ring
-  rw [hα_exp, hβ_exp, sum_kronecker_mat]
-  refine posSemidef_sum _ _ fun i _ => ?_
-  rw [kronecker_sum_mat]
-  refine posSemidef_sum _ _ fun j _ => ?_
-  rw [Matrix.smul_kronecker, Matrix.kronecker_smul, smul_smul, ← pureMat_tvec]
-  have hnn : 0 ≤ hα.isHermitian.eigenvalues i * hβ.isHermitian.eigenvalues j :=
-    mul_nonneg (hα.eigenvalues_nonneg i) (hβ.eigenvalues_nonneg j)
-  have hcast : ((hα.isHermitian.eigenvalues i : ℝ) : ℂ) *
-      ((hβ.isHermitian.eigenvalues j : ℝ) : ℂ) =
-      ((hα.isHermitian.eigenvalues i * hβ.isHermitian.eigenvalues j : ℝ) : ℂ) := by push_cast; rfl
-  rw [hcast, ← real_smul_mat]
-  exact (pureMat_posSemidef _).smul hnn
 
 end PartialTranspose
 
@@ -214,7 +162,7 @@ theorem partialTransposeB_posSemidef_of_mem_sep {σ : Matrix (A × B) (A × B) �
     rintro ρ ⟨α, β, hα, hβ, rfl⟩
     change (partialTransposeB (α ⊗ₖ β)).PosSemidef
     rw [partialTransposeB_kronecker]
-    exact posSemidef_kronecker hα.1 (posSemidef_transpose hβ.1)
+    exact Matrix.PosSemidef.kronecker hα.1 (posSemidef_transpose hβ.1)
   exact convexHull_min hsub hconv hσ
 
 /-- The maximally mixed state `I_{AB} / (|A||B|)` is separable. -/
@@ -555,9 +503,9 @@ theorem mix_pureMat_maxMixed_mem_sep [Nonempty A] [Nonempty B] [DecidableEq A] [
     abel
   have hPAPB : PA ⊗ₖ PB = ∑ j : κ, ∑ k : κ, pureMat (tvec (e j) (f k)) := by
     dsimp only [PA, PB]
-    rw [sum_kronecker_mat]
+    rw [sum_kronecker_eq]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [kronecker_sum_mat]
+    rw [kronecker_sum_eq]
     exact Finset.sum_congr rfl fun k _ => (pureMat_tvec (e j) (f k)).symm
   have hcore_eq : pureMat ψ + m • (PA ⊗ₖ PB) =
       (pureMat ψ + ∑ j : κ, ∑ k ∈ Finset.univ.erase j, (s j * s k) • pureMat (tvec (e j) (f k))) +
@@ -1382,7 +1330,7 @@ theorem opRandomRob_cGate_eq [Nonempty B] {V : Matrix B B ℂ} (hV : V ∈ Matri
   · have hf'_zero : f' = 0 := by
       have h0 : star f' ⬝ᵥ f' = 0 := by rw [hf'_norm, hc1]; norm_num
       have hre : (star f' ⬝ᵥ f').re = 0 := by rw [h0]; rfl
-      rw [star_dot_self_eq_sum_normSq] at hre
+      rw [Matrix.dotProduct_star_self_re] at hre
       ext p
       have hp := (Finset.sum_eq_zero_iff_of_nonneg fun x _ => sq_nonneg ‖f' x‖).1 hre p
         (Finset.mem_univ p)

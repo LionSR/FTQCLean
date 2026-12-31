@@ -51,7 +51,7 @@ theorem restrM_liftM (he : Function.Injective e) (B : Matrix (Q → F2) (Q → F
   funext y y'
   refine (liftM_apply_of_agree B fun z hz => ?_).trans ?_
   · rw [extend_off _ _ hz, extend_off _ _ hz]
-  · rw [extend_comp he, extend_comp he]
+  · rw [Function.extend_comp he, Function.extend_comp he]
 
 /-- **A local operator on moved qubits is a moved operator.** -/
 theorem liftM_restrM [DecidableEq Q'] (he : Function.Injective e) {S : Finset Q}
@@ -224,7 +224,7 @@ theorem regL_mem (hι : Function.Injective ι) (φ : (R → F2) → ℂ) (c : R 
         (eq_iff_agree (e := Sum.inl) _ _).mpr ⟨fun q hq => (extend_off _ _ hq).trans (by
           rcases q with q | r
           · exact absurd ⟨q, rfl⟩ hq
-          · rfl), extend_comp Sum.inl_injective _ _⟩
+          · rfl), Function.extend_comp Sum.inl_injective _ _⟩
       have e2 := nprod_map Sum.inl N (bellPre ι).prog (Sum.elim c y.1)
       refine (congrArg₂ (fun K v => (K *ᵥ Pi.single 0 1) v) e2 e1).trans ?_
       refine (ha (Sum.elim z t)).trans ?_

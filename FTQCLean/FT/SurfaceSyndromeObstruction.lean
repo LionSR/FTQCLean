@@ -18,7 +18,7 @@ out keeping the present exact good-step law unchanged at that boundary.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -55,7 +55,7 @@ theorem slip (s : Early.OldWord m) {ψ : Early.Word m → ℂ} (enc : ψ ∈ (in
   change (xSynProj 0 * (shift _ * (synProj (s + s) *
     beforeTerminal (0 : MemoryDraw m T) 0))) *ᵥ ψ = _
   rw [F2.vec_add_self, ← Matrix.mul_assoc (xSynProj _) (shift _), xSynProj,
-    CodeGrowth.xMeas_mul_shift]
+    ZFrame.xMeas_mul_shift]
   simp only [← Matrix.mulVec_mulVec, clean_before enc, zero_syndrome enc]
   rw [show xMeas (mergePatchHX m) 0 *ᵥ ψ = ψ from x_zero enc]
 
@@ -68,7 +68,8 @@ theorem read_obstruction (a : ℕ) {ψ : Early.Word (a + 1) → ℂ}
   dsimp only [out, s]
   rw [slip T _ enc]
   constructor
-  · rw [shift, Register.mass_isometry (pauli_isometry _), unit]
+  · rw [shift, Register.mass_isometry ((Matrix.conjTranspose_mul_of_mem_unitaryGroup
+      (Pauli.toMatrix_mem_unitaryGroup _))), unit]
   · apply shift_outside _ enc
     · intro h
       rw [h, mass_zero] at unit

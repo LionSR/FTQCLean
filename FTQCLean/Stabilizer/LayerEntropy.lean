@@ -27,8 +27,8 @@ theorem Separate.frequency_eq (h : Separate g) (j : κ) :
     F2.frequency (syndromes g) j =
       2 * (Symp.weight (g j) : ℝ) / (3 * Fintype.card ι + 1) := by
   let T := syndromes g
-  have hv (x : κ → F2) : F2.realSign (x j) = 1 - 2 * (if x j ≠ 0 then 1 else 0 : ℝ) := by
-    rcases F2.eq_zero_or_eq_one (x j) with hx | hx <;> norm_num [hx, F2.realSign, F2, ZMod.val_one]
+  have hv (x : κ → F2) : F2.sign ℝ (x j) = 1 - 2 * (if x j ≠ 0 then 1 else 0 : ℝ) := by
+    rcases F2.eq_zero_or_eq_one (x j) with hx | hx <;> norm_num [hx, F2.sign, F2, ZMod.val_one]
   have hi := h.sign_sum j
   rw [sum_congr rfl fun x _ => hv x, sum_sub_distrib, ← mul_sum, ← sum_filter,
     sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul, mul_one, mul_one] at hi

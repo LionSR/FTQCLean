@@ -88,16 +88,14 @@ private theorem isotropic (S : StabCode ι) : Symp.IsIsotropic (space e S.hat) :
 
 variable [DecidableEq ν]
 
-private def checkZ (j : ν) : Symp ν F2 := Symp.mk 0 (Pi.single j 1)
-
 private theorem form_checkZ (j : ν) (v : Symp ν F2) :
-    Symp.form (checkZ j) v = v (.inl j) := by
-  simp [checkZ, Symp.form_apply, single_dotProduct]
+    Symp.form (Symp.eZ j) v = v (.inl j) := by
+  simp [Symp.eZ, Symp.form_apply, single_dotProduct]
 
 omit [Fintype ι] [Fintype ν] in
 private theorem checkZ_mem (V : Submodule F2 (Symp ι F2)) {j : ν} (hj : j ∉ Set.range e) :
-    checkZ j ∈ space e V := by
-  have h : cut e (checkZ j) = 0 := by
+    Symp.eZ j ∈ space e V := by
+  have h : cut e (Symp.eZ j) = 0 := by
     funext s
     cases s with
     | inl => rfl
@@ -180,12 +178,12 @@ private theorem support_put (v : Symp ι F2) :
   simp [hn, ht.1, ht.2]
 
 omit [DecidableEq ι] [Fintype ι] in
-private theorem support_checkZ (j : ν) : (checkZ j).support = {j} := by
+private theorem support_checkZ (j : ν) : (Symp.eZ j : Symp ν F2).support = {j} := by
   ext i
   by_cases hij : i = j
   · subst i
-    simp [checkZ]
-  simp [checkZ, hij]
+    simp [Symp.eZ]
+  simp [Symp.eZ, hij]
 
 private theorem boundedChecks {w l : ℕ} (h : T.hat = space e S.hat)
     (hs : S.HasBoundedChecks w l) :
@@ -196,7 +194,7 @@ private theorem boundedChecks {w l : ℕ} (h : T.hat = space e S.hat)
   choose f hf hf' using fun i => mem_hat.mp (show put e (g i).toSymp ∈ T.hat by
     rw [h]
     exact put_mem e (toSymp_mem_hat (hg.mem i)))
-  choose z hz hz' using fun j : J => mem_hat.mp (show checkZ j.val ∈ T.hat by
+  choose z hz hz' using fun j : J => mem_hat.mp (show Symp.eZ j.val ∈ T.hat by
     rw [h]
     exact checkZ_mem e S.hat j.property)
   have hF (i : α) : (f i).support = (g i).support.map e := by

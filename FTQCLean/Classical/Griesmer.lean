@@ -269,9 +269,6 @@ omit [Fintype ι] in
 theorem mask_apply [DecidableEq ι] (D : Finset ι) (x : ι → F2) (i : ι) :
     mask D x i = if i ∈ D then 0 else x i := rfl
 
-omit [Fintype ι] in
-theorem ne_zero_iff_eq_one (u : F2) : u ≠ 0 ↔ u = 1 := by revert u; decide
-
 /-- Split the weight into the part inside `D` and the part outside. -/
 theorem hammingNorm_split [DecidableEq ι] (D : Finset ι) (z : ι → F2) :
     hammingNorm z = #{i ∈ D | z i ≠ 0} + #{i | i ∉ D ∧ z i ≠ 0} := by
@@ -314,13 +311,13 @@ theorem le_two_mul_hammingNorm_mask [DecidableEq ι] {c x : ι → F2} {w : ℕ}
     · rintro ⟨hi, h⟩
       refine ⟨hi, ?_⟩
       have hi := (hDc i).1 hi
-      rw [ne_zero_iff_eq_one] at hi
+      rw [F2.ne_zero_iff_eq_one] at hi
       rw [hi] at h
       revert h; generalize x i = u; revert u; decide
     · rintro ⟨hi, h⟩
       refine ⟨hi, ?_⟩
       have hi := (hDc i).1 hi
-      rw [ne_zero_iff_eq_one] at hi
+      rw [F2.ne_zero_iff_eq_one] at hi
       rw [hi, h]; decide
   omega
 

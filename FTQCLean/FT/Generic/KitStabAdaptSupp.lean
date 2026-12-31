@@ -20,7 +20,7 @@ measurement, only wait locations without faults act on these qubits.
 ## Main statements
 
 * `MemTower.condSub`: the vectors that vanish where a condition on the basis states fails.
-* `Kit.LocData.act_ops_le_of_forall`: a subspace kept by every location is kept by the runs.
+* `LocData.act_ops_le`: a subspace kept by every location is kept by the runs.
 * `Kit.ACircuit.cutV_eq`: the runs with an operator at the cut, as the runs after the cut of the
   operator applied to the runs before the cut.
 * `StabKit.act_ops_adaptD_eq_bot`: the runs through a `CNOT` onto a record qubit and the
@@ -281,18 +281,6 @@ namespace Kit
 
 variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb}
 
-/-- **A subspace kept by every location of a list is kept by the runs through it.** -/
-theorem LocData.act_ops_le_of_forall {V Mm I : Type} [Fintype V] [DecidableEq V]
-    (D : LocData A V Mm I) (F : I → Prop) (v : ∀ i, A.Ov (D.sh i))
-    {W : Submodule ℂ ((V → Lb) → ℂ)} : ∀ (l : List I) (m : Mm),
-      (∀ i ∈ l, ∀ m, act ((locSp (D.sh i) (F i) (D.sel i m) (v i)).map
-        (liftA (D.pos i)).toLinearMap) W ≤ W) → act (D.ops F v l m) W ≤ W
-  | [], _, _ => (act_one W).le
-  | i :: l, m, h => by
-    rw [LocData.ops_cons, ← act_act]
-    exact (act_mono le_rfl (h i List.mem_cons_self m)).trans
-      (act_ops_le_of_forall D F v l _ fun j hj => h j (List.mem_cons_of_mem _ hj))
-
 namespace ACircuit
 
 variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
@@ -524,7 +512,7 @@ theorem act_ops_adaptD_eq_bot (r L : ℕ) (j₀ : Lam N L)
       act ((adaptD g rd σ r L j₀).ops F v l m) (sliceSub (splitRegs (AWQ g rd r) F2 j₀)
         (condSub P)) ≤ sliceSub (splitRegs (AWQ g rd r) F2 j₀) (condSub P) := by
     intro P l m hl
-    refine (adaptD g rd σ r L j₀).act_ops_le_of_forall F v l m fun x hx m' => ?_
+    refine (adaptD g rd σ r L j₀).act_ops_le l m fun x hx m' => ?_
     rcases hl x hx with ⟨y, rfl, hF⟩ | hP
     · exact act_locSp_wait_le _ j₀ y hF m' _ _
     · exact act_map_liftA_condSub_le j₀ ((adaptD g rd σ r L j₀).pos x) _ hP
@@ -944,7 +932,7 @@ theorem cutV_adaptStretch_eq_bot (hσ : AWSched g σ) (r L : ℕ) (j₀ : Lam N 
     obtain ⟨x, hx, hxi, hqx⟩ := mem_usedX.1 hqX
     have hf := firstT_lt_of_mem (awLabTime g rd σ r) (awCirc g rd r).C.prog (.inl q)
       (mem_consBlk (accirc g rd) (amag g rd) (Fac.depth r) hx)
-      (by rw [FProg.supp_map]; exact List.mem_map_of_mem hqx) hxi
+      (by rw [CSSTower.Op.supp_map]; exact List.mem_map_of_mem hqx) hxi
     change 2 * (2 * firstT _ _ _ + 1) + 1 < _
     omega
   obtain ⟨m, hm⟩ := cutV_adaptStretch_le rd r L j₀ _ (2 * (2 * i + 2)) Φ o

@@ -395,7 +395,7 @@ theorem mulVec_eq_dotProduct {ρ : Type*} [Fintype ρ] [DecidableEq ρ]
 theorem combine_single_top (i : Fin m) (c : Fin (m + 1)) :
     combine m (Pi.single (i, c) 1) 0 0 = Pi.single (⟨i.val, by omega⟩, c) 1 := by
   funext ⟨k, c'⟩
-  simp only [combine, combineRow, ext0, Pi.zero_apply, Pi.single_apply, Prod.mk.injEq]
+  simp only [combine, combineRow, F2.ext0, Pi.zero_apply, Pi.single_apply, Prod.mk.injEq]
   by_cases hk : k.val < m
   · simp only [hk, dite_true, ite_true, Fin.ext_iff]
   · have hk' : k.val ≠ i.val := by omega
@@ -404,7 +404,7 @@ theorem combine_single_top (i : Fin m) (c : Fin (m + 1)) :
 theorem combine_single_bot (i : Fin m) (c : Fin (m + 1)) :
     combine m 0 (Pi.single (i, c) 1) 0 = Pi.single (⟨i.val + (m + 1), by omega⟩, c) 1 := by
   funext ⟨k, c'⟩
-  simp only [combine, combineRow, ext0, Pi.zero_apply, Pi.single_apply, Prod.mk.injEq]
+  simp only [combine, combineRow, F2.ext0, Pi.zero_apply, Pi.single_apply, Prod.mk.injEq]
   by_cases hk : k.val < m
   · have hk' : k.val ≠ i.val + (m + 1) := by omega
     simp [hk, Fin.ext_iff, hk']
@@ -494,17 +494,6 @@ theorem protects : (model m).Protects (m + 1) := by
 /-- The logical `Z̄` string of the top patch, as a `Z` error on the merged patch. -/
 def topZLog : RoughQubit m → F2 := glue m (surfaceZLogRight m) 0 0
 
-theorem xRow_dot_zLogRight (r : Fin (m + 1)) : xRow m r ⬝ᵥ surfaceZLogRight m = 1 := by
-  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRow, surfaceZLogRight,
-    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
-  rw [Finset.sum_eq_single r]
-  · rw [Finset.sum_eq_single (Fin.last m)]
-    · simp
-    · intro c _ hc; simp [hc]
-    · simp
-  · intro r' _ hr'; exact Finset.sum_eq_zero fun c _ => by simp [hr']
-  · simp
-
 theorem hammingNorm_zLogRight : hammingNorm (surfaceZLogRight m) = m + 1 := by
   unfold hammingNorm
   rw [Finset.card_filter]
@@ -527,7 +516,8 @@ theorem old_topZLog : (model m).old (topZLog m) = 0 := by
 
 theorem mask_topZLog : (model m).mask (topZLog m) = 1 := by
   change mask m (topZLog m) = 1
-  rw [mask, topZLog, top_glue, bot_glue, xRow_dot_zLogRight, dotProduct_zero, add_zero]
+  rw [mask, topZLog, top_glue, bot_glue, xRow_dotProduct_surfaceZLogRight, dotProduct_zero,
+      add_zero]
 
 theorem hammingNorm_topZLog : hammingNorm (topZLog m) = m + 1 := by
   rw [hammingNorm_split, topZLog, top_glue, bot_glue, seamPart_glue, hammingNorm_zLogRight]

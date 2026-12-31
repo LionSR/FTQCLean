@@ -20,7 +20,7 @@ open PairedReplacement
 local instance : Fact (Nat.Prime 11) := ⟨by decide⟩
 
 private abbrev I := Fin 7
-private abbrev W := PairedReplacement.Word I 11
+private abbrev W := DitWord I 11
 
 private def α : I → ZMod 11 := fun i => ((i.val + 1 : ℕ) : ZMod 11)
 private theorem hα : Function.Injective α := by decide

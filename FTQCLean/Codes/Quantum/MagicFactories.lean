@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.Codes.Quantum.TransversalRotation
 import FTQCLean.ForMathlib.Probability.RateRecursion
@@ -77,7 +78,7 @@ N. Harle, A. Keesling, A. Lukin, S. Ma, N. Maskara, M. Miranda, D. Bluvstein, an
 
 ## Main definitions
 
-* `signOfBool`, `weightedSum`, `signedWeight`, `phase8`: signed Hamming weight algebra and
+* `F2.boolSpin`, `weightedSum`, `signedWeight`, `phase8`: signed Hamming weight algebra and
   eighth-root-of-unity phase character on `ZMod 8`.
 * `Clifford.transversalSignedT`, `Clifford.signedTGlobalAngle`: single-block transversal signed
   `T / T†` diagonal unitary.
@@ -137,62 +138,37 @@ open Finset Matrix Module
 
 section SignedWeightAlgebra
 
-/-- The integer sign `±1` associated to a Boolean (`true ↦ 1`, `false ↦ -1`). -/
-def signOfBool (b : Bool) : ℤ :=
-  if b then 1 else -1
-
-@[simp] theorem signOfBool_true : signOfBool true = 1 := rfl
-
-@[simp] theorem signOfBool_false : signOfBool false = -1 := rfl
-
 /-- The `s`-weighted integer sum `∑ q, s q * (x q).val` of a binary vector `x : ι → F2`. -/
 def weightedSum {ι : Type*} [Fintype ι] (s : ι → ℤ) (x : ι → F2) : ℤ :=
   ∑ q : ι, s q * ((x q).val : ℤ)
 
 /-- The signed Hamming weight of `x : ι → F2` with respect to per-qubit signs `sgn : ι → Bool`. -/
 def signedWeight {ι : Type*} [Fintype ι] (sgn : ι → Bool) (x : ι → F2) : ℤ :=
-  weightedSum (fun q => signOfBool (sgn q)) x
-
-private theorem hammingNorm_eq_sum_val' {ι : Type*} [Fintype ι] (x : ι → F2) :
-    hammingNorm x = ∑ q : ι, (x q).val := by
-  simp only [hammingNorm, Finset.card_filter]
-  refine Finset.sum_congr rfl fun q _ => ?_
-  rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
+  weightedSum (fun q => F2.boolSpin ℤ (sgn q)) x
 
 /-- For the all-`true` sign assignment, `signedWeight` is the ordinary Hamming weight. -/
 theorem signedWeight_true {ι : Type*} [Fintype ι] (x : ι → F2) :
     signedWeight (fun _ => true) x = (hammingNorm x : ℤ) := by
-  simp only [signedWeight, weightedSum, signOfBool_true, one_mul, hammingNorm_eq_sum_val',
+  simp only [signedWeight, weightedSum, F2.boolSpin_true, one_mul, F2.hammingNorm_eq_sum_val,
     Nat.cast_sum]
 
 /-- For the all-`false` sign assignment, `signedWeight` is the negated Hamming weight. -/
 theorem signedWeight_false {ι : Type*} [Fintype ι] (x : ι → F2) :
     signedWeight (fun _ => false) x = -(hammingNorm x : ℤ) := by
-  simp only [signedWeight, weightedSum, signOfBool_false, neg_one_mul, Finset.sum_neg_distrib,
-    hammingNorm_eq_sum_val', Nat.cast_sum]
+  simp only [signedWeight, weightedSum, F2.boolSpin_false, neg_one_mul, Finset.sum_neg_distrib,
+    F2.hammingNorm_eq_sum_val, Nat.cast_sum]
 
 /-- Modulo `2`, `signedWeight sgn x` agrees with `hammingNorm x`, so multiplying by `4` in `ZMod 8`
 ignores the signs `sgn`. -/
 theorem four_mul_signedWeight_zmod8 {ι : Type*} [Fintype ι] (sgn : ι → Bool) (x : ι → F2) :
     (4 : ZMod 8) * (signedWeight sgn x : ZMod 8) = 4 * (hammingNorm x : ZMod 8) := by
-  simp only [signedWeight, weightedSum, hammingNorm_eq_sum_val', Int.cast_sum, Int.cast_mul,
+  simp only [signedWeight, weightedSum, F2.hammingNorm_eq_sum_val, Int.cast_sum, Int.cast_mul,
     Int.cast_natCast, Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [← mul_assoc]
   cases sgn q
-  · rw [signOfBool_false, Int.cast_neg, Int.cast_one, show (4 : ZMod 8) * -1 = 4 by decide]
-  · rw [signOfBool_true, Int.cast_one, mul_one]
-
-private theorem two_mul_choose_two (c : ℕ) : 2 * c.choose 2 = c * (c - 1) := by
-  induction c with
-  | zero => simp
-  | succ c ih =>
-    rw [Nat.choose_succ_succ, Nat.choose_one_right, mul_add, ih]
-    cases c with
-    | zero => simp
-    | succ c =>
-      simp only [Nat.add_sub_cancel]
-      ring
+  · rw [F2.boolSpin_false, Int.cast_neg, Int.cast_one, show (4 : ZMod 8) * -1 = 4 by decide]
+  · rw [F2.boolSpin_true, Int.cast_one, mul_one]
 
 private theorem mod_two_eq_choose_zmod8 (c : ℕ) :
     ((c % 2 : ℕ) : ZMod 8) =
@@ -205,7 +181,8 @@ private theorem mod_two_eq_choose_zmod8 (c : ℕ) :
           1 - 2 * (c : ZMod 8) + 4 * (c.choose 2 : ZMod 8) := by
       have h4 : (4 : ZMod 8) * c.choose 2 = 2 * (c * (c + 1) - 2 * c) := by
         have hnat : 4 * c.choose 2 + 4 * c = 2 * (c * (c + 1)) := by
-          have h2 := two_mul_choose_two c
+          have h2 : 2 * c.choose 2 = c * (c - 1) := by
+            rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self c).two_dvd]
           rcases c with _ | c
           · rfl
           · rw [Nat.add_sub_cancel] at h2
@@ -416,11 +393,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 (`R_{π/8}`) where `sgn q = true` and `T†` (`R_{-π/8}`) where `sgn q = false`. -/
 noncomputable def transversalSignedT (sgn : ι → Bool) :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun q => Qubit.rot ((signOfBool (sgn q) : ℝ) * (Real.pi / 8))
+  Matrix.piKron fun q => Qubit.rot ((F2.boolSpin ℤ (sgn q) : ℝ) * (Real.pi / 8))
 
 /-- Global phase angle `-(∑ q, ±1) * (π / 8)` of `Clifford.transversalSignedT sgn`. -/
 noncomputable def signedTGlobalAngle (sgn : ι → Bool) : ℝ :=
-  -(∑ q : ι, (signOfBool (sgn q) : ℝ)) * (Real.pi / 8)
+  -(∑ q : ι, (F2.boolSpin ℤ (sgn q) : ℝ)) * (Real.pi / 8)
 
 /-- For the all-`true` sign assignment, `transversalSignedT` is the uniform `transversalT`. -/
 theorem transversalSignedT_true :
@@ -430,7 +407,7 @@ theorem transversalSignedT_true :
 /-- `Clifford.transversalSignedT sgn` is unitary. -/
 theorem transversalSignedT_mem_unitaryGroup (sgn : ι → Bool) :
     transversalSignedT sgn ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
-  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitaryGroup _
+  FT.transversal1_mem_unitaryGroup fun _ => Qubit.rot_mem_unitaryGroup _
 
 /-- `Clifford.transversalSignedT sgn` is a single-block transversal unitary and therefore preserves
 the operator weight of every error operator exactly (`0` error spread). -/
@@ -438,7 +415,7 @@ theorem opWeight_conj_transversalSignedT (sgn : ι → Bool)
     (E : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix.opWeight (transversalSignedT sgn * E * (transversalSignedT sgn)ᴴ) =
       Matrix.opWeight E :=
-  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitaryGroup _) E
+  FT.opWeight_conj_transversal1 (fun _ => Qubit.rot_mem_unitaryGroup _) E
 
 omit [DecidableEq ι] in
 /-- Explicit diagonal form of `Clifford.transversalSignedT sgn`: on computational basis state
@@ -447,13 +424,13 @@ theorem transversalSignedT_eq_diagonal (sgn : ι → Bool) :
     transversalSignedT sgn = Matrix.diagonal fun s =>
       Complex.exp ((signedTGlobalAngle sgn : ℂ) * Complex.I) *
         phase8 (signedWeight sgn s : ZMod 8) := by
-  have h1 : -(∑ q, (((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) =
+  have h1 : -(∑ q, (((F2.boolSpin ℤ (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) =
       (signedTGlobalAngle sgn : ℂ) := by
     simp only [signedTGlobalAngle]
     push_cast
     rw [neg_mul, Finset.sum_mul]
   have h2 : ∀ s : ι → F2,
-      ∑ q, 2 * ((((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) * ((s q).val : ℂ) =
+      ∑ q, 2 * ((((F2.boolSpin ℤ (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) * ((s q).val : ℂ) =
         (signedWeight sgn s : ℂ) * (Real.pi / 4) := fun s => by
     simp only [signedWeight, weightedSum]
     push_cast
@@ -572,7 +549,7 @@ theorem mul_mem_C_Z (T : TriorthogonalMatrix κ σ ι) {a b : κ ⊕ σ} (hab : 
   simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
   change ∑ q : ι, T.fullMatrix.row c q * (T.fullMatrix.row a q * T.fullMatrix.row b q) = 0
   have hsum_norm : ∀ w : ι → F2, (∑ q : ι, w q) = (hammingNorm w : F2) := fun w => by
-    have h := hammingNorm_eq_sum_val' w
+    have h := F2.hammingNorm_eq_sum_val w
     rw [h, Nat.cast_sum]
     refine Finset.sum_congr rfl fun q _ => ?_
     exact (ZMod.natCast_zmod_val (w q)).symm
@@ -1063,18 +1040,14 @@ private theorem hammingNorm_bh (m : ℕ) (v : BHQubit m → F2) :
     hammingNorm v =
       (∑ j : Fin (2 * m), ∑ t : Fin 3, (v (Sum.inl (j, t))).val) +
       ∑ d : Fin 8, (v (Sum.inr d)).val := by
-  rw [hammingNorm_eq_sum_val', Fintype.sum_sum_type, Fintype.sum_prod_type]
+  rw [F2.hammingNorm_eq_sum_val, Fintype.sum_sum_type, Fintype.sum_prod_type]
 
 private theorem signedWeight_bh (m : ℕ) (v : BHQubit m → F2) :
     signedWeight (bhSign m) v =
       (∑ j : Fin (2 * m), ∑ t : Fin 3,
-        signOfBool (bhSign m (Sum.inl (j, t))) * ((v (Sum.inl (j, t))).val : ℤ)) +
-      ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) * ((v (Sum.inr d)).val : ℤ) := by
+        F2.boolSpin ℤ (bhSign m (Sum.inl (j, t))) * ((v (Sum.inl (j, t))).val : ℤ)) +
+      ∑ d : Fin 8, F2.boolSpin ℤ (bhSign m (Sum.inr d)) * ((v (Sum.inr d)).val : ℤ) := by
   rw [signedWeight, weightedSum, Fintype.sum_sum_type, Fintype.sum_prod_type]
-
-private theorem fin3_cases (r : Fin 3) : r = 0 ∨ r = 1 ∨ r = 2 := by
-  revert r
-  decide
 
 private theorem bh_linearIndependent (m : ℕ) :
     LinearIndependent F2 (Sum.elim (bhG₁ m).row (bhG₀ m).row) := by
@@ -1106,7 +1079,7 @@ private theorem bh_linearIndependent (m : ℕ) :
   intro u
   cases u with
   | inr r =>
-    rcases fin3_cases r with rfl | rfl | rfl
+    rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
     · exact hb0
     · exact hb1
     · exact hb2
@@ -1335,7 +1308,7 @@ theorem bravyiHaah_zDistGE_two (m : ℕ) : (bravyiHaah m).ZDistGE 2 := by
       cases q with
       | inl p =>
         obtain ⟨j, t⟩ := p
-        rcases fin3_cases t with rfl | rfl | rfl
+        rcases Fin.eq_zero_or_one_or_two t with rfl | rfl | rfl
         · exact one_ne_zero (hdot 0)
         · exact one_ne_zero (hdot 0)
         · exact one_ne_zero (hdot 1)
@@ -1353,7 +1326,7 @@ theorem bravyiHaah_zDistance (m : ℕ) (hm : 1 ≤ m) : (bravyiHaah m).zDistance
     simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, z₀, Pi.add_apply, mul_add,
       Finset.sum_add_distrib, Pi.single_apply, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-    rcases fin3_cases r with rfl | rfl | rfl <;>
+    rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;>
       simp only [bravyiHaahTriorthogonal_G₀, bhG₀_zero_inr, bhG₀_one_inr, bhG₀_two_inr] <;>
       decide
   have hz₀_not : z₀ ∉ (bravyiHaah m).C_Z := by
@@ -1435,7 +1408,7 @@ theorem bravyiHaah_xDistance_ge_four (m : ℕ) : (4 : ℕ∞) ≤ (bravyiHaah m)
       rw [hvec, Finset.sum_mul]
       simp only [bhG₁_inr, bhG₀_zero_inr, bhG₀_one_inr, bhG₀_two_inr]
       ring
-    rw [← hcore_eq, hammingNorm_eq_sum_val'] at h4
+    rw [← hcore_eq, F2.hammingNorm_eq_sum_val] at h4
     omega
   · push Not at hcore
     obtain ⟨hsum_a, hb0, hb1, hb2⟩ := hcore
@@ -1499,10 +1472,10 @@ private theorem mul_signedWeight_bh_eq_zero {m : ℕ} {v : BHQubit m → F2} (c 
     rw [signedWeight_bh]
     push_cast
     congr 1
-    · simp [hu, bhSign, signOfBool]
+    · simp [hu, bhSign, F2.boolSpin]
     · refine Finset.sum_congr rfl fun d _ => ?_
       rw [hw, bhSign]
-      split_ifs <;> simp [signOfBool]
+      split_ifs <;> simp [F2.boolSpin]
   rw [hs]
   rcases Nat.even_or_odd' m with ⟨q, rfl | rfl⟩
   · simp only [Nat.mul_mod_right, true_and]
@@ -1616,7 +1589,7 @@ theorem bravyiHaah_uniform_transversalT_logical_of_odd {m : ℕ} (hm : m % 2 = 1
   rw [Clifford.transversalSignedT_true] at h
   have hang : (Clifford.signedTGlobalAngle (fun _ : BHQubit m => true) : ℂ) * Complex.I =
       -(6 * m + 8 : ℂ) * (Real.pi / 8) * Complex.I := by
-    simp only [Clifford.signedTGlobalAngle, signOfBool_true, Int.cast_one, Finset.sum_const,
+    simp only [Clifford.signedTGlobalAngle, F2.boolSpin_true, Int.cast_one, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul, mul_one, bravyiHaah_card]
     push_cast
     ring
@@ -1730,7 +1703,7 @@ theorem postSelectedErr_le_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d)
       _ = 1 / 2 := by field_simp
   have hacc : (1 / 2 : ℝ) ≤ C.acceptProb p :=
     calc (1 / 2 : ℝ) ≤ 1 - (Fintype.card ι : ℝ) * p := by linarith
-      _ ≤ (1 - p) ^ Fintype.card ι := one_sub_mul_le_one_sub_pow hp1 (Fintype.card ι)
+      _ ≤ (1 - p) ^ Fintype.card ι := Reliability.Retention.bernoulli hp1 (Fintype.card ι)
       _ ≤ C.acceptProb p := C.acceptProb_ge hp0 hp1
   have hacc_pos : 0 < C.acceptProb p := by linarith
   have hnum := C.logicalZErrProb_le_choose_of_zDistGE hd1 hd hp0 hp1
@@ -1756,7 +1729,8 @@ theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
     C.logicalZErrProb p / C.acceptProb p ≤
       (Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2 := by
   refine (C.postSelectedErr_le_of_zDistGE one_le_two hd hne hp0 hp).trans_eq ?_
-  rw [← Nat.cast_mul, ← two_mul_choose_two]
+  rw [← Nat.cast_mul, show Fintype.card ι * (Fintype.card ι - 1) = 2 * (Fintype.card ι).choose 2 by
+    rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self _).two_dvd]]
   push_cast
   ring
 
@@ -1786,7 +1760,7 @@ private theorem qrm15_acceptProb_ge_17_div_20 {p : ℝ} (hp0 : 0 ≤ p) (hp : p 
     (17 : ℝ) / 20 ≤ QRM15.acceptProb p := by
   have hp1 : p ≤ 1 := by linarith
   have hbern : 1 - 15 * p ≤ (1 - p) ^ 15 := by
-    simpa using CSSCode.one_sub_mul_le_one_sub_pow hp1 15
+    simpa using Reliability.Retention.bernoulli hp1 15
   calc (17 : ℝ) / 20 ≤ 1 - 15 * p := by linarith
     _ ≤ (1 - p) ^ 15 := hbern
     _ ≤ QRM15.acceptProb p := QRM15.acceptProb_ge hp0 hp1
@@ -2035,7 +2009,7 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
         have hcard : Fintype.card (BHQubit m) = 6 * m + 8 := bravyiHaah_card m
         have hbern : 1 - (Fintype.card (BHQubit m) : ℝ) * q ≤
             (1 - q) ^ Fintype.card (BHQubit m) :=
-          CSSCode.one_sub_mul_le_one_sub_pow hq1 _
+          Reliability.Retention.bernoulli hq1 _
         have hge := (bravyiHaah m).acceptProb_ge hq0 hq1
         rw [hcard] at hbern hge
         push_cast at hbern

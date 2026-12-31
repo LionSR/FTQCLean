@@ -17,7 +17,7 @@ density with a reference are independent of this convention.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged
 
@@ -73,15 +73,16 @@ theorem record (s : Reading m) :
   rfl
 
 noncomputable def phase :=
-  gain (pulse f i) * bitSign ((checks m).phase (atRound f i))
+  gain (pulse f i) * F2.sign ℂ ((checks m).phase (atRound f i))
 
-theorem phase_unit : ‖phase f i‖ = 1 := by simp [phase, gain_unit, bitSign]
+theorem phase_unit : ‖phase f i‖ = 1 := by simp [phase, gain_unit, F2.sign]
 
 /-- The measured records are unchanged. The scalar is independent
 of the input and of both records. -/
 theorem round_eq (s : Reading m) :
     phase f i • (checks m).native (atRound f i) s.1 s.2 = Bell.mergedRound (history f) i s := by
-  rw [Round.native_eq, Round.record_eq, record, smul_smul, phase, mul_assoc, sign_sq, mul_one]
+  rw [Round.native_eq, Round.record_eq, record, smul_smul, phase, mul_assoc, F2.sign_mul_self,
+    mul_one]
   rfl
 
 theorem round_tp : Kraus.IsTP (fun s : Reading m =>

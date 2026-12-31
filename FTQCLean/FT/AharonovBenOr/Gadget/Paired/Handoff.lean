@@ -30,7 +30,7 @@ open RepeatedExtraction AddressedFaultSupport QuantumCircuit RecoveryFaultSets
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 
 noncomputable section
@@ -298,9 +298,9 @@ variable {A Ω H T₀ J V R F : Type}
 local notation "Label" => (H × T₀) × (J × V) × (Raw I p × Raw I p)
 local notation "Env" => OtherPorts I p
 
-noncomputable local instance nativePairEnvFintype : Fintype Env := inferInstance
+attribute [local instance] noisyPairEnvFintype
 
-noncomputable local instance nativePairDoubleEnvFintype : Fintype (Env × Env) := inferInstance
+attribute [local instance] noisyPairDoubleEnvFintype
 
 /-- The outgoing family really uses four native stages and the two final
 raw reports. Incoming faults already reside in the physical ket, so it
@@ -355,7 +355,7 @@ open RecoveryLaneFault JointExtractionFault JointPhaseExtractionFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 
 namespace RecoveryFaultSets.RecoveryMasks
 
@@ -394,9 +394,9 @@ noncomputable section
 local notation "W" => WordPair I p
 local notation "Env" => OtherPorts I p
 
-noncomputable local instance fittedPairEnvFintype : Fintype Env := inferInstance
+attribute [local instance] noisyPairEnvFintype
 
-noncomputable local instance fittedPairDoubleEnvFintype : Fintype (Env × Env) := inferInstance
+attribute [local instance] noisyPairDoubleEnvFintype
 
 variable {A Ω H T J V R F : Type}
   [Fintype H] [Fintype T] [Fintype J] [Fintype V]

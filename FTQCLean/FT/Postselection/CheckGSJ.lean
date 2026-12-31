@@ -72,23 +72,6 @@ theorem readout_lift (w : (Fin 7 → F2) → ℂ) : readout (lift w) = (64 : ℂ
     ZMod.card, Pi.smul_apply, nsmul_eq_mul, smul_eq_mul]
   norm_num
 
-/-- The action of a Pauli matrix on a vector. -/
-theorem toMatrix_mulVec_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (P : Pauli ι)
-    (v : (ι → F2) → ℂ) (t : ι → F2) :
-    (toMatrix P *ᵥ v) t = Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (t + P.x)).val *
-      v (t + P.x) := by
-  rw [mulVec, dotProduct, sum_eq_single (t + P.x)]
-  · rw [toMatrix_apply]
-    split_ifs with h
-    · rfl
-    · exact absurd (StabilizerSectors.add_add_cancel t P.x).symm h
-  · intro s _ hs
-    rw [toMatrix_apply]
-    split_ifs with h
-    · exact absurd (by rw [h, StabilizerSectors.add_add_cancel]) hs
-    · rw [zero_mul]
-  · simp
-
 theorem dot_split (z t : Fin 13 → F2) :
     z ⬝ᵥ t = (z ∘ dq) ⬝ᵥ (t ∘ dq) + (z ∘ pq) ⬝ᵥ (t ∘ pq) := by
   simp only [dotProduct, Fin.sum_univ_succ, Fin.sum_univ_zero, Function.comp_apply]
@@ -99,13 +82,9 @@ theorem dot_split (z t : Fin 13 → F2) :
 theorem toMatrix_mulVec_lift (P : Pauli (Fin 13)) (hP : P.z ∘ pq = 0)
     (w : (Fin 7 → F2) → ℂ) : toMatrix P *ᵥ lift w = lift (toMatrix (restr P) *ᵥ w) := by
   funext y
-  rw [toMatrix_mulVec_apply, lift, lift, toMatrix_mulVec_apply, dot_split, hP]
+  rw [Pauli.toMatrix_mulVec_apply, lift, lift, Pauli.toMatrix_mulVec_apply, dot_split, hP]
   have : (y + P.x) ∘ dq = y ∘ dq + P.x ∘ dq := rfl
   simp [restr, zero_dotProduct, this, dotProduct_add]
-
-theorem neg_one_pow_add_one (a : F2) : (-1 : ℂ) ^ (a + 1).val = -(-1) ^ a.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]
 
 /-- **A frame with a `Z` on a partner is rejected by the readout.** -/
 theorem readout_kill (P : Pauli (Fin 13)) {i₀ : Fin 6} (h : P.z (pq i₀) = 1)
@@ -114,7 +93,7 @@ theorem readout_kill (P : Pauli (Fin 13)) {i₀ : Fin 6} (h : P.z (pq i₀) = 1)
   set e : Fin 6 → F2 := Pi.single i₀ 1
   have hflip : ∀ p, (toMatrix P *ᵥ lift w) (join x (p + e)) =
       -(toMatrix P *ᵥ lift w) (join x p) := fun p => by
-    rw [toMatrix_mulVec_apply, toMatrix_mulVec_apply]
+    rw [Pauli.toMatrix_mulVec_apply, Pauli.toMatrix_mulVec_apply]
     have hc : ∀ q : Fin 6 → F2, (join x q + P.x) ∘ dq = x + P.x ∘ dq := fun q => by
       rw [show (join x q + P.x) ∘ dq = join x q ∘ dq + P.x ∘ dq from rfl, join_dq]
     have h2 : P.z ⬝ᵥ (join x (p + e) + P.x) = P.z ⬝ᵥ (join x p + P.x) + 1 := by
@@ -123,7 +102,7 @@ theorem readout_kill (P : Pauli (Fin 13)) {i₀ : Fin 6} (h : P.z (pq i₀) = 1)
         show (join x p + P.x) ∘ pq = join x p ∘ pq + P.x ∘ pq from rfl, join_pq, join_pq,
         add_right_comm p e, dotProduct_add (P.z ∘ pq) (p + P.x ∘ pq) e]
       simp [e, dotProduct_single, h, add_assoc]
-    rw [lift, lift, hc, hc, h2, neg_one_pow_add_one]
+    rw [lift, lift, hc, hc, h2, F2.neg_one_pow_val_add_one]
     ring
   have hs := Equiv.sum_comp (Equiv.addRight e) fun p => (toMatrix P *ᵥ lift w) (join x p)
   simp only [Equiv.coe_addRight, hflip, sum_neg_distrib] at hs
@@ -136,27 +115,6 @@ section General
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem toMatrix_append (C D : CliffordCircuit ι) : CliffordCircuit.toMatrix (C ++ D) =
-    CliffordCircuit.toMatrix D * CliffordCircuit.toMatrix C := by
-  induction C with
-  | nil => simp [CliffordCircuit.toMatrix]
-  | cons g C ih => simp [CliffordCircuit.toMatrix, ih, Matrix.mul_assoc]
-
-theorem cnot_conjTranspose (c t : ι) (h : c ≠ t) :
-    (Clifford.cnot c t)ᴴ = Clifford.cnot c t := by
-  have inv : ∀ a : ι → F2, Function.update (Function.update a t (a t + a c)) t
-      (Function.update a t (a t + a c) t + Function.update a t (a t + a c) c) = a := fun a => by
-    funext i
-    by_cases hi : i = t
-    · subst hi; simp [Function.update_of_ne h, add_assoc, CharTwo.add_self_eq_zero]
-    · simp [hi]
-  ext a b
-  simp only [conjTranspose_apply, Clifford.cnot, of_apply]
-  have : b = Function.update a t (a t + a c) ↔ a = Function.update b t (b t + b c) :=
-    ⟨fun h1 => by rw [h1, inv], fun h1 => by rw [h1, inv]⟩
-  simp only [this]
-  split_ifs <;> simp
-
 /-- **A circuit of self-adjoint gates is undone by its reverse.** -/
 theorem reverse_mul_self (C : CliffordCircuit ι) (hC : ∀ g ∈ C, g.toMatrixᴴ = g.toMatrix) :
     CliffordCircuit.toMatrix C.reverse * CliffordCircuit.toMatrix C = 1 := by
@@ -165,7 +123,8 @@ theorem reverse_mul_self (C : CliffordCircuit ι) (hC : ∀ g ∈ C, g.toMatrix�
     induction C with
     | nil => simp [CliffordCircuit.toMatrix]
     | cons g C ih =>
-      rw [List.reverse_cons, toMatrix_append, ih fun g' hg' => hC g' (List.mem_cons_of_mem _ hg'),
+      rw [List.reverse_cons, CliffordCircuit.toMatrix_append, ih fun g' hg' =>
+        hC g' (List.mem_cons_of_mem _ hg'),
         show CliffordCircuit.toMatrix [g] = g.toMatrix by simp [CliffordCircuit.toMatrix],
         show CliffordCircuit.toMatrix (g :: C) = CliffordCircuit.toMatrix C * g.toMatrix from rfl,
         conjTranspose_mul, hC g List.mem_cons_self]
@@ -180,7 +139,7 @@ theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 
     obtain ⟨⟨c, t⟩, _, rfl⟩ := List.mem_map.1 hg
     dsimp only
     split_ifs with h
-    · exact cnot_conjTranspose c t h
+    · exact Clifford.conjTranspose_cnot h
     · simp [CliffordGate.toMatrix]
 
 /-- The root postselected on the sign `s` of `X` (`s = 1`: outcome `+`, then reset to `|+⟩`). -/
@@ -266,10 +225,10 @@ theorem kOp_lift (k : Bool × ℕ) (E : Pauli (Fin 13)) :
       | some P => toMatrix P *ᵥ lift (tNᴴ *ᵥ mag) := by
   have hA : ∀ i, CliffordCircuit.toMatrix gA =
       CliffordCircuit.toMatrix (gA.drop i) * CliffordCircuit.toMatrix (gA.take i) := fun i => by
-    rw [← toMatrix_append, List.take_append_drop]
+    rw [← CliffordCircuit.toMatrix_append, List.take_append_drop]
   have hB : ∀ j, CliffordCircuit.toMatrix gB =
       CliffordCircuit.toMatrix (gB.drop j) * CliffordCircuit.toMatrix (gB.take j) := fun j => by
-    rw [← toMatrix_append, List.take_append_drop]
+    rw [← CliffordCircuit.toMatrix_append, List.take_append_drop]
   obtain ⟨b, i⟩ := k
   cases b with
   | true =>
@@ -338,7 +297,7 @@ theorem single_fault {f : (Bool × ℕ) × Pauli (Fin 13)} (hf : f ∈ faults)
         · exact h
         · exact absurd ⟨i, h⟩ hz
       rw [toMatrix_mulVec_lift P hz0, readout_lift, mulVec_smul, dotProduct_smul]
-      have hk : NoKernel (restr P) ∨ NoKernel (restr P * GSJCertificate.xAll) := by
+      have hk : NoKernel (restr P) ∨ NoKernel (restr P * CheckCircuit.xAll) := by
         rcases hP with ⟨p, hp', h1⟩ | h | h
         · exfalso; apply hz
           simp only [partners, List.mem_cons, List.not_mem_nil, or_false] at hp'

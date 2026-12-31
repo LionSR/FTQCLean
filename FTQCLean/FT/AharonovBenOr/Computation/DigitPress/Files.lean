@@ -645,7 +645,7 @@ theorem protected_script (hp : Numbering (A := A) p)
       Describes (Z.expand (Transit.schedule g a P u v x r d')) i
         (CircuitCode.blocksOf E (order S X r y)) b := by
   intro z t
-  let _ := occupied (A := grid A X) (S := S) r
+  let _ := region_nonempty (A := grid A X) (S := S) r
   have ha := internal_file P (hu.index (Sum.inl : J → J ⊕ grid B X)) r
   have hb := internal_file P (hv.index (Sum.inl : J → J ⊕ grid B X)) r
   have he := last_script P R hv.numbered.2 hd

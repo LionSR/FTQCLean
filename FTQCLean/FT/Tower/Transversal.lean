@@ -66,7 +66,7 @@ theorem act_eq_self_of_vanish (o : Op Q) (v : Symp Q F2)
   have h : ∀ i, v (.inl (e i)) = 0 ∧ v (.inr (e i)) = 0 := fun i => hv _ (by simp [Op.support])
   funext s
   cases k <;> rcases s with q | q <;>
-    simp only [Op.act, hAct, sAct, cnotAct, Symp.mk_inl, Symp.mk_inr, Function.update_apply,
+    simp only [Op.act, hAct, sAct, Symp.cnotAct, Symp.mk_inl, Symp.mk_inr, Function.update_apply,
       Symp.x_apply, Symp.z_apply] <;> split_ifs <;> subst_vars <;> simp [h]
 
 end Op

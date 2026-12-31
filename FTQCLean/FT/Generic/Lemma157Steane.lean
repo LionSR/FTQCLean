@@ -44,12 +44,6 @@ theorem range_add_mul (N w : ℕ) : ∀ r : ℕ, List.range (N + r * w) = List.r
       List.flatMap_map, List.append_assoc]
     simp [add_assoc]
 
-/-- A list over the numbers below `N`, indexed by them. -/
-theorem map_finRange_val {α : Type*} (N : ℕ) (g : ℕ → α) :
-    (List.finRange N).map (fun i => g i.val) = (List.range N).map g := by
-  rw [← List.map_coe_finRange_eq_range, List.map_map]
-  rfl
-
 namespace SteaneKit
 
 open MemEC MemTower PauliFrame.TInjection Kit.ACircuit CoherentTower NonMarkovianLevel
@@ -192,7 +186,7 @@ theorem rel_gad (j : Fin (n + 2)) :
         ((segOp (S.tfill.kind (y0 S j)) (gord (S.tfill.kind (y0 S j)) i)).op,
           S.segLoc j (gord (S.tfill.kind (y0 S j)) i) ∈ Φ,
           b (S.segLoc j (gord (S.tfill.kind (y0 S j)) i))) := by
-    rw [← map_finRange_val]
+    rw [← LineSpread.map_finRange_eq]
     refine List.map_congr_left fun i _ => ?_
     refine Prod.ext rfl (Prod.ext (propext ?_) ?_)
     · refine (iff_of_eq (congrArg (fun l => ∃ y ∈ l, y ∈ Φ) (cor_gad_zero S h j i))).trans ?_
@@ -210,7 +204,7 @@ theorem rel_gad (j : Fin (n + 2)) :
   refine ⟨?_, fun m => ⟨?_, ?_⟩⟩
   · have h1 : ((steaneKit u).gadL (tC S h) (y0 S j)).flatMap (cor S h) =
         ((List.range (gl S h j)).map (gord (S.tfill.kind (y0 S j)))).map (S.segLoc j) := by
-      rw [List.map_map, ← map_finRange_val]
+      rw [List.map_map, ← LineSpread.map_finRange_eq]
       unfold gadL
       rw [List.flatMap_map]
       refine (List.flatMap_congr fun i _ => cor_gad_zero S h j i).trans ?_
@@ -237,7 +231,7 @@ theorem rel_ec (j : Fin (n + 2)) (c : Fin ((alphabet u).ar ((tC S h).prog.sh (y0
         ((List.range 226).map fun i => S.segLoc j (gl S h j + (c.val * 226 + i))).map
           (st S Φ b) := by
     rw [List.map_map]
-    refine Eq.trans ?_ (map_finRange_val ((steaneKit u).ne + 2) _)
+    refine Eq.trans ?_ (LineSpread.map_finRange_eq ((steaneKit u).ne + 2) _)
     refine List.map_congr_left fun i _ => ?_
     refine Prod.ext ?_ (Prod.ext (propext ?_) ?_)
     · exact congrArg QK.op (kind_ec S h j c i.isLt).symm
@@ -249,7 +243,7 @@ theorem rel_ec (j : Fin (n + 2)) (c : Fin ((alphabet u).ar ((tC S h).prog.sh (y0
       exact List.sum_singleton
   refine ⟨?_, fun m => ⟨?_, ?_⟩⟩
   · refine List.Perm.of_eq ?_
-    refine Eq.trans ?_ (map_finRange_val ((steaneKit u).ne + 2) _)
+    refine Eq.trans ?_ (LineSpread.map_finRange_eq ((steaneKit u).ne + 2) _)
     unfold ecL
     rw [List.flatMap_map]
     refine (List.flatMap_congr fun i _ => cor_ec_zero S h j c hn i).trans ?_
@@ -315,7 +309,7 @@ theorem finRange_eq_segs : List.finRange (S.nc + 2) =
     (List.finRange (n + 2)).flatMap fun j => (List.range (S.kind j).len).map (S.segLoc j) := by
   refine (finRange_eq_flatMap S.locEq fun p p' => finSigmaFinEquiv_lt_iff).trans ?_
   refine List.flatMap_congr fun j _ => ?_
-  rw [← map_finRange_val]
+  rw [← LineSpread.map_finRange_eq]
   refine List.map_congr_left fun t _ => congrArg (fun t => S.locEq ⟨j, t⟩) (Fin.ext ?_)
   have := t.isLt
   simp only

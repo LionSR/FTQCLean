@@ -14,7 +14,7 @@ first left CNOT. All subsequent seam extractions and the split are ideal.
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign mul_pauli pauli_mul)
+open Toric.Extraction (mul_pauli pauli_mul)
 open LatticeSurgery.Seam.Noise
 
 namespace LatticeSurgery.Seam.Persistent
@@ -28,6 +28,20 @@ def dataBit (r : Row m) : DataBits m := Sum.elim (patchBit r) 0
 
 noncomputable abbrev shift {ι : Type} [Fintype ι] [DecidableEq ι] (u : ι → F2) :=
   Pauli.toMatrix (Pauli.ofX u)
+
+/-- The matrix entries of an `X` shift. -/
+theorem shift_apply {ι : Type} [Fintype ι] [DecidableEq ι] (u x y : ι → F2) :
+    shift u x y = if x = y + u then 1 else 0 := by
+  simp [shift, Pauli.toMatrix_apply]
+
+/-- An `X` shift is self-adjoint. -/
+theorem conjTranspose_shift {ι : Type} [Fintype ι] [DecidableEq ι] (u : ι → F2) :
+    (shift u)ᴴ = shift u := by
+  ext x y
+  have h : y = x + u ↔ x = y + u := ⟨fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero],
+    fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero]⟩
+  rw [conjTranspose_apply, shift_apply, shift_apply, apply_ite star, star_one, star_zero]
+  simp only [h]
 
 def location (r : Row m) : Fault m := .waitPatch (facing r) (Pauli.ofX 1)
 def noise (r : Row m) := collect [location r]
@@ -76,13 +90,8 @@ theorem first_output (r : Row m) (s : Rows m) :
     change (1*1) * Pauli.ofX (dataBit r) = _
     simp
   rw [faulty_eq,flip,out,Insertions.readSign,final_frame,flip]
-  change bitSign (0 ⬝ᵥ _) • _ = _
-  simp [bitSign]
-
-private theorem toggle {ι : Type} (a b c : ι → F2) : a+b=c ↔ a=c+b := by
-  constructor <;> intro h
-  · rw [← h,add_assoc,F2.vec_add_self,add_zero]
-  · rw [h,add_assoc,F2.vec_add_self,add_zero]
+  change F2.sign ℂ (0 ⬝ᵥ _) • _ = _
+  simp [F2.sign]
 
 theorem first_input (r : Row m) (s : Rows m) :
     faulty (noise r) s = ideal s * shift (patchBit r) := by
@@ -96,8 +105,8 @@ theorem first_input (r : Row m) (s : Rows m) :
   have equal (a b c : Rows m) : a+b=c+b ↔ a=c := add_left_inj _
   change _ * (if syndrome (y + dataBit r) = s + rowBit r ∧
     (y ∘ Sum.inl) + patchBit r = x then _ else _) = _
-  simp only [syn,equal,toggle (y ∘ Sum.inl) (patchBit r) x,GenPauli.ofX_z,GenPauli.ofX_x,
-    GenPauli.ofX_phase,zero_dotProduct,bitSign,ZMod.val_zero,pow_zero,mul_one,one_mul]
+  simp only [syn,equal,F2.vec_add_eq_iff (y ∘ Sum.inl) (patchBit r) x,GenPauli.ofX_z,GenPauli.ofX_x,
+    GenPauli.ofX_phase,zero_dotProduct,F2.sign,ZMod.val_zero,pow_zero,mul_one,one_mul]
   rfl
 
 noncomputable def beforeSplit (r : Row m) (obs : Fin (T + 1) → Rows m) :=
@@ -200,7 +209,7 @@ theorem shared_record (r : Row m) (s : Rows m) (odd : ∑ j, s j = 1) (t : Fin m
     rw [constant_ideal,odd,Matrix.smul_mulVec]
     simp only [Split.parityProj,basis,zzMerge_action_on_basis,add_zero,ite_true]
     apply smul_ne_zero
-    · simp [Split.scalar,Split.globalSign,bitSign]
+    · simp [Split.scalar,Split.globalSign,F2.sign]
     · intro h
       have n := basis_mass m 1 0
       change basis m 1 0 = 0 at h

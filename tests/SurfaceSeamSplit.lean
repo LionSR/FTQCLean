@@ -30,7 +30,7 @@ example : readOp ((wordEquiv 1).symm ![1]) 0 (Sum.elim 0 ![1]) = -plusAmp := by
   have ht : word ((wordEquiv 1).symm ![1]) ⬝ᵥ ((Sum.elim 0 ![1] : Data 1 → F2) ∘ Sum.inr) = 1 :=
     by decide
   rw [ht]
-  simp [Toric.Extraction.bitSign,show (1 : F2).val = 1 from rfl]
+  simp [F2.sign,show (1 : F2).val = 1 from rfl]
 
 /- The even seam word 11 and bridge outcome 1 produce a negative
 amplitude after feedback. -/
@@ -46,7 +46,7 @@ example :
   rw [protocol_branch,hs,ht]
   have a : prefixParity (![1] : Fin 1 → F2) ⬝ᵥ ![1,1] = 1 := by decide
   have b : ∑ r : Row 1, (![1,1] : Row 1 → F2) r = 0 := by decide
-  simp [Split.scalar,globalSign,a,b,Toric.Extraction.bitSign,show (1 : F2).val = 1 from rfl]
+  simp [Split.scalar,globalSign,a,b,F2.sign,show (1 : F2).val = 1 from rfl]
 
 /- The parity projector acts on the existing logical computational basis. -/
 example (m : ℕ) (j : (protocol m).Index) (a b : F2) :

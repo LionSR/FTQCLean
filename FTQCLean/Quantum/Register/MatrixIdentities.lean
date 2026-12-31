@@ -7,6 +7,7 @@ import FTQCLean.Quantum.Register.Basic
 import Mathlib.LinearAlgebra.UnitaryGroup
 import QICLean.Algebra.Matrix.MatrixAux
 import QICLean.Algebra.PartialTrace
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 
 /-!
 # Elementary identities of complex matrices
@@ -22,7 +23,8 @@ Source: Gottesman, Section 1.1 (states, unitary operators and density matrices).
 * `Matrix.mul_conjTranspose_of_mem_unitaryGroup`, `Matrix.conjTranspose_mul_of_mem_unitaryGroup`:
   `U U† = 1` and `U† U = 1`.
 * `Matrix.mul_vecMulVec_star_mul_conjTranspose`: `M |v⟩⟨v| M† = |M v⟩⟨M v|`.
-* `Matrix.star_dotProduct_self_eq_sum`: `⟨v, v⟩ = ∑ᵢ |vᵢ|²`.
+
+* `Matrix.isometry_mul`: a product of isometries is an isometry.
 -/
 
 open scoped Kronecker
@@ -47,13 +49,6 @@ theorem conjTranspose_mul_of_mem_unitaryGroup {U : Matrix n n ℂ}
 
 end Unitary
 
-/-- A matrix is determined by its action on vectors. -/
-theorem eq_of_forall_mulVec_eq [Fintype n] {A B : Matrix m n ℂ} (h : ∀ v, A *ᵥ v = B *ᵥ v) :
-    A = B := by
-  classical
-  exact Matrix.mulVecLin_injective (LinearMap.ext fun v => by
-    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, h v])
-
 /-- The Kronecker product is additive in its first factor. -/
 theorem sum_kronecker (s : Finset ι) (A : ι → Matrix m m ℂ) (B : Matrix n n ℂ) :
     (∑ i ∈ s, A i) ⊗ₖ B = ∑ i ∈ s, A i ⊗ₖ B := by
@@ -73,16 +68,12 @@ theorem sum_norm_sq_eq_re_dotProduct [Fintype n] (v : n → ℂ) :
   rw [Complex.sq_norm, Complex.normSq_apply]
   simp [Complex.mul_re]
 
-/-- The inner product `⟨v, v⟩` is the sum of the squares `|vᵢ|²`. -/
-theorem star_dotProduct_self_eq_sum [Fintype n] (v : n → ℂ) :
-    star v ⬝ᵥ v = ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
-  apply Complex.ext
-  · rw [Complex.ofReal_re, sum_norm_sq_eq_re_dotProduct]
-  · simp only [dotProduct, Pi.star_apply, Complex.im_sum, Complex.ofReal_im]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    simp [Complex.mul_im]
-    ring
 
+
+/-- The inner product `⟨v, v⟩` is the square of the Euclidean norm of `v`. -/
+theorem star_dotProduct_self_eq_norm_sq [Fintype n] (v : n → ℂ) :
+    star v ⬝ᵥ v = ((‖WithLp.toLp 2 v‖ ^ 2 : ℝ) : ℂ) := by
+  rw [star_dotProduct_self_eq_sum, EuclideanSpace.norm_sq_eq]
 /-- The product operator of diagonal matrices is the diagonal matrix of the products of their
 entries. -/
 theorem piKron_diagonal {α : Type*} [DecidableEq α] [Fintype ι] (d : ι → α → ℂ) :
@@ -96,19 +87,6 @@ theorem piKron_diagonal {α : Type*} [DecidableEq α] [Fintype ι] (d : ι → �
     rw [Matrix.diagonal_apply_ne _ h]
     exact Finset.prod_eq_zero (Finset.mem_univ i) (Matrix.diagonal_apply_ne _ hi)
 
-/-- `v ⬝ v* = ∑ ‖v s‖²`, as a real number. -/
-theorem re_dotProduct_star_self {n : Type*} [Fintype n] (v : n → ℂ) :
-    (v ⬝ᵥ star v).re = ∑ s, ‖v s‖ ^ 2 := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-
-/-- **The Born probability of a branch on a pure input** `|v⟩⟨v|`: `‖K v‖²`. -/
-theorem re_trace_mul_vecMulVec_star_mul_conjTranspose {n : Type*} [Fintype n] (K : Matrix n n ℂ)
-    (v : n → ℂ) : (trace (K * vecMulVec v (star v) * Kᴴ)).re = ∑ s, ‖(K *ᵥ v) s‖ ^ 2 := by
-  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, Matrix.trace_vecMulVec,
-    re_dotProduct_star_self]
-
 /-- The trace of a matrix on a qubit. -/
 theorem trace_zmod_two {R : Type*} [AddCommMonoid R] (M : Matrix (ZMod 2) (ZMod 2) R) :
     M.trace = M 0 0 + M 1 1 :=
@@ -118,5 +96,11 @@ theorem trace_zmod_two {R : Type*} [AddCommMonoid R] (M : Matrix (ZMod 2) (ZMod 
 theorem det_zmod_two {R : Type*} [CommRing R] (M : Matrix (ZMod 2) (ZMod 2) R) :
     M.det = M 0 0 * M 1 1 - M 0 1 * M 1 0 :=
   Matrix.det_fin_two M
+
+/-- A product of isometries is an isometry. -/
+theorem isometry_mul {A B C : Type*} [Fintype A] [Fintype B] [DecidableEq B] [DecidableEq C]
+    {M : Matrix A B ℂ} {N : Matrix B C ℂ} (hM : Mᴴ * M = 1) (hN : Nᴴ * N = 1) :
+    (M * N)ᴴ * (M * N) = 1 := by
+  rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Mᴴ, hM, Matrix.one_mul, hN]
 
 end Matrix

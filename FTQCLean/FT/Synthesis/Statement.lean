@@ -246,7 +246,7 @@ theorem count_wordInv (l : List SU[F2]) :
 theorem norm_coe_inv_sub_coe_inv (A B : SU[F2]) :
     ‖((A⁻¹ : SU[F2]) : Matrix F2 F2 ℂ) - ((B⁻¹ : SU[F2]) : Matrix F2 F2 ℂ)‖ =
       ‖(A : Matrix F2 F2 ℂ) - B‖ := by
-  rw [coe_inv_specialUnitary, coe_inv_specialUnitary, ← star_sub, norm_star]
+  rw [Matrix.specialUnitaryGroup.coe_inv, Matrix.specialUnitaryGroup.coe_inv, ← star_sub, norm_star]
 
 /-- `R_z(π/8) = R_{π/8}`. -/
 theorem rotAxisSU_ez_pi_div_eight : rotAxisSU ez normSq3_ez (Real.pi / 8) = su2TSU :=

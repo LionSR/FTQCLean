@@ -217,6 +217,11 @@ theorem range_encoderMatrix (z : L.ZeroState) :
   · rw [Matrix.finrank_range_mulVecLin_of_isometry (L.conjTranspose_encoderMatrix_mul_self z),
       Fintype.card_fun, ZMod.card, L.card_eq, S.finrank_codeSpace]
 
+/-- Encoded states are code states. -/
+theorem encoderMatrix_mulVec_mem_codeSpace (z : L.ZeroState) (v : (lam → F2) → ℂ) :
+    L.encoderMatrix z *ᵥ v ∈ S.codeSpace :=
+  L.range_encoderMatrix z ▸ LinearMap.mem_range_self (L.encoderMatrix z).mulVecLin _
+
 /-- The encoder of a logical frame and an encoded zero state, as an encoder of the code
 space. -/
 noncomputable def encoder (z : L.ZeroState) : Encoder S.codeSpace (lam → F2) :=
@@ -280,6 +285,18 @@ theorem toMatrix_mul_encoderMatrix (z : L.ZeroState) (N : S.normalizer) :
           rw [hQU]
     _ = L.encoderMatrix z * toMatrix (L.logicalHom N) :=
           L.toMatrix_toHom_mul_encoderMatrix z (L.logicalHom N)
+
+/-- An element of the stabilizer fixes the encoder of a logical frame: `N J = J`
+(Gottesman, Section 3.4.2; used in Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
+theorem toMatrix_mul_encoderMatrix_of_mem (L : S.LogicalFrame lam)
+    (z : L.ZeroState) {N : Pauli ι} (hN : N ∈ S) :
+    toMatrix N * L.encoderMatrix z = L.encoderMatrix z := by
+  apply Matrix.mulVecLin_injective
+  refine LinearMap.ext fun ψ => ?_
+  simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
+  have hmem : L.encoderMatrix z *ᵥ ψ ∈ S.codeSpace :=
+    L.range_encoderMatrix z ▸ LinearMap.mem_range_self (L.encoderMatrix z).mulVecLin ψ
+  exact hmem N hN
 
 end LogicalFrame
 

@@ -112,7 +112,7 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem exists_toMatrix_mul_self (P : Pauli lam) :
     ∃ c : ℂ, Pauli.toMatrix P * Pauli.toMatrix P = c • 1 := by
   have h : (P * P).toSymp = (1 : Pauli lam).toSymp := by
-    rw [GenPauli.toSymp_mul, f2_add_self, GenPauli.toSymp_one]
+    rw [GenPauli.toSymp_mul, ZModModule.add_self, GenPauli.toSymp_one]
   obtain ⟨a, ha⟩ := exists_eq_scalar_mul_of_toSymp_eq h
   refine ⟨Complex.I ^ a.val, ?_⟩
   rw [← map_mul, ha, mul_one, Pauli.toMatrix_scalar]
@@ -122,7 +122,7 @@ theorem encodedGate_mulVec_mem {κ : Type*} (F : S.Frame lam κ) (z : F.toLogica
     (C : Matrix (lam → F2) (lam → F2) ℂ) (χ : (ι → F2) → ℂ) :
     encodedGate F z C *ᵥ χ ∈ S.codeSpace := by
   rw [encodedGate, Matrix.mul_assoc, ← Matrix.mulVec_mulVec]
-  exact encoderMatrix_mulVec_mem_codeSpace F z _
+  exact F.encoderMatrix_mulVec_mem_codeSpace z _
 
 end Corr
 
@@ -306,7 +306,7 @@ theorem magicCircuit_realizesGatePauli {M : κ' → Symp ι F2} {t : ℕ}
       simp only [Matrix.mulVec_mulVec, ← Matrix.mul_assoc]
       rw [key1]
     have hmem : F.encoderMatrix z *ᵥ ((U : Matrix (lam → F2) (lam → F2) ℂ) *ᵥ
-        (Pauli.toMatrix ℓ *ᵥ y)) ∈ S.codeSpace := encoderMatrix_mulVec_mem_codeSpace F z _
+        (Pauli.toMatrix ℓ *ᵥ y)) ∈ S.codeSpace := F.encoderMatrix_mulVec_mem_codeSpace z _
     -- the correction undoes the logical Pauli operator
     have key2 : encodedGate F z ((magicCorr hU (recordPauli F.toLogicalFrame M δ mx mz) :
         Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ) *

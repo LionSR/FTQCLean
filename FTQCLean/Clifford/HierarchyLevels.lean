@@ -78,14 +78,6 @@ theorem toMatrix_X_eq_permMat (j : ι) :
   rw [toMatrix_X_apply]
   rfl
 
-theorem toMatrix_Z_eq_diagonal (j : ι) :
-    Pauli.toMatrix (Pauli.Z j) = Matrix.diagonal fun s : ι → F2 => (-1 : ℂ) ^ (s j).val := by
-  ext t s
-  rw [toMatrix_Z_apply, Matrix.diagonal_apply]
-  by_cases h : t = s
-  · subst h; simp
-  · simp [h]
-
 theorem cnot_eq_permMat (c t : ι) :
     cnot c t = permMat (fun s => Function.update s t (s t + s c)) :=
   rfl
@@ -170,21 +162,21 @@ private theorem tof_mul_diagonal_mul_tof_of_indep (hat : a ≠ t) (hbt : b ≠ t
 /-- **Eq. (13.7)**: `Tof Z_a Tof = Z_a`. -/
 theorem tof_mul_Z_left_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
     tof a b t * Pauli.toMatrix (Pauli.Z a) * tof a b t = Pauli.toMatrix (Pauli.Z a) := by
-  rw [toMatrix_Z_eq_diagonal]
+  rw [Pauli.toMatrix_Z_eq_diagonal]
   exact tof_mul_diagonal_mul_tof_of_indep hat hbt _ fun s x => by
     rw [Function.update_of_ne hat]
 
 /-- **Eq. (13.8)**: `Tof Z_b Tof = Z_b`. -/
 theorem tof_mul_Z_right_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
     tof a b t * Pauli.toMatrix (Pauli.Z b) * tof a b t = Pauli.toMatrix (Pauli.Z b) := by
-  rw [toMatrix_Z_eq_diagonal]
+  rw [Pauli.toMatrix_Z_eq_diagonal]
   exact tof_mul_diagonal_mul_tof_of_indep hat hbt _ fun s x => by
     rw [Function.update_of_ne hbt]
 
 /-- **Eq. (13.9)**: `Tof Z_t Tof = CZ_{a,b} Z_t`. -/
 theorem tof_mul_Z_target_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
     tof a b t * Pauli.toMatrix (Pauli.Z t) * tof a b t = cz a b * Pauli.toMatrix (Pauli.Z t) := by
-  rw [toMatrix_Z_eq_diagonal, cz, Matrix.diagonal_mul_diagonal, tof,
+  rw [Pauli.toMatrix_Z_eq_diagonal, cz, Matrix.diagonal_mul_diagonal, tof,
     permMat_mul_diagonal_of_involutive (tofMap_involutive hat hbt), Matrix.mul_assoc,
     permMat_mul_self_of_involutive (tofMap_involutive hat hbt), Matrix.mul_one]
   congr 1
@@ -205,11 +197,6 @@ theorem tof_mul_X_of_ne (hat : a ≠ t) (hbt : b ≠ t) {i : ι} (hia : i ≠ a)
   simp only [Function.comp_apply, Pi.add_apply, Function.update_apply, Pi.single_apply, hat, hbt,
     Ne.symm hia, Ne.symm hib, Ne.symm hit, ite_true, ite_false]
   split_ifs <;> subst_vars <;> ring_nf <;> simp_all [show (2 : F2) = 0 from rfl]
-
-private theorem cnot_mem_clifford' {c t : ι} (h : c ≠ t) :
-    (⟨cnot c t, cnot_mem_unitaryGroup h⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
-  (exists_conjAut_eq_of_forall_mul_eq (cnot_mem_unitaryGroup h) (PauliAut.cnot c t h)
-    (cnot_mul_toMatrix c t h)).1
 
 /-- The Toffoli gate as an element of the unitary group. -/
 noncomputable def tofU (hat : a ≠ t) (hbt : b ≠ t) : Matrix.unitaryGroup (ι → F2) ℂ :=
@@ -240,14 +227,14 @@ theorem tof_mem_hierarchy_three (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) 
           Pauli.toUnitary (Pauli.X i) * ⟨cnot b t, cnot_mem_unitaryGroup hbt⟩ :=
         Subtype.ext ((coe_tofU_conj hat hbt _).trans (tof_mul_X_left_mul_tof hab hat hbt))
       rw [this]
-      exact mul_mem (ofPauli _).property (cnot_mem_clifford' hbt)
+      exact mul_mem (ofPauli _).property (cnot_mem_clifford hbt)
     by_cases hib : i = b
     · subst hib
       have : tofU hat hbt * Pauli.toUnitary (Pauli.X i) * (tofU hat hbt)⁻¹ =
           ⟨cnot a t, cnot_mem_unitaryGroup hat⟩ * Pauli.toUnitary (Pauli.X i) :=
         Subtype.ext ((coe_tofU_conj hat hbt _).trans (tof_mul_X_right_mul_tof hab hat hbt))
       rw [this]
-      exact mul_mem (cnot_mem_clifford' hat) (ofPauli _).property
+      exact mul_mem (cnot_mem_clifford hat) (ofPauli _).property
     by_cases hit : i = t
     · subst hit
       exact hcomm _ (tof_mul_X_target_mul_tof hat hbt)
@@ -260,7 +247,7 @@ theorem tof_mem_hierarchy_three (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) 
       rw [this]
       exact mul_mem (cz_mem_clifford hab) (ofPauli _).property
     · refine hcomm _ ?_
-      rw [toMatrix_Z_eq_diagonal]
+      rw [Pauli.toMatrix_Z_eq_diagonal]
       exact tof_mul_diagonal_mul_tof_of_indep hat hbt _ fun s x => by
         rw [Function.update_of_ne hit]
 
@@ -283,18 +270,16 @@ theorem tof_notMem_clifford (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) :
 private def ctrlBoth (a b : ι) : Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.diagonal fun s => if s a = 1 ∧ s b = 1 then 1 else 0
 
-omit [DecidableEq ι] in
-private theorem F2_cases (x : F2) : x = 0 ∨ x = 1 := F2.eq_zero_or_eq_one x
-
 private theorem ccz_eq_ctrlBoth :
     ccz a b t = ctrlBoth a b * Pauli.toMatrix (Pauli.Z t) + (1 - ctrlBoth a b) := by
-  rw [ccz, ctrlBoth, toMatrix_Z_eq_diagonal, Matrix.diagonal_mul_diagonal]
+  rw [ccz, ctrlBoth, Pauli.toMatrix_Z_eq_diagonal, Matrix.diagonal_mul_diagonal]
   ext s' s
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, Matrix.diagonal_apply]
   by_cases h : s' = s
   · subst h
-    rcases F2_cases (s' t) with h1 | h1 <;> rcases F2_cases (s' a) with h2 | h2 <;>
-      rcases F2_cases (s' b) with h3 | h3 <;>
+    rcases F2.eq_zero_or_eq_one (s' t) with h1 | h1 <;> rcases F2.eq_zero_or_eq_one (s' a) with h2 |
+      h2 <;>
+      rcases F2.eq_zero_or_eq_one (s' b) with h3 | h3 <;>
       simp [h1, h2, h3, show (1 : F2).val = 1 from rfl]
   · simp [h]
 
@@ -327,7 +312,8 @@ private theorem tof_eq_ctrlBoth (hat : a ≠ t) (hbt : b ≠ t) :
       funext i
       by_cases hi : i = t
       · subst hi
-        rcases F2_cases (s a) with h2 | h2 <;> rcases F2_cases (s b) with h3 | h3 <;>
+        rcases F2.eq_zero_or_eq_one (s a) with h2 | h2 <;>
+          rcases F2.eq_zero_or_eq_one (s b) with h3 | h3 <;>
           simp_all
       · simp [Function.update_of_ne hi]
     simp only [hupd]
@@ -354,19 +340,6 @@ theorem diagonal_mul_onSite_of_indep {j : ι} (d : (ι → F2) → ℂ)
       · rw [Function.update_of_ne hi]; exact h i hi
     rw [hs, hd, Function.update_self, mul_comm]
   · simp
-
-private theorem qubit_hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  ext x y
-  rw [Matrix.conjTranspose_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.smul_apply,
-    Matrix.of_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul, star_mul', hstar, mul_comm y.val]
-  congr 1
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases y with rfl | rfl <;> simp
-
-/-- The Hadamard gate is self-adjoint. -/
-theorem hadamard_conjTranspose (j : ι) : (hadamard j)ᴴ = hadamard j := by
-  rw [hadamard, Qubit.onSite_conjTranspose, qubit_hadamard_conjTranspose]
 
 /-- The Hadamard gate is an involution. -/
 theorem hadamard_mul_self (j : ι) : hadamard j * hadamard j = 1 := by
@@ -422,7 +395,7 @@ private theorem rot_entry_mul_star (θ : ℝ) (v w : F2) :
       if w = v + 1 then Complex.exp ((-1 : ℂ) ^ (v.val + 1) * (2 * θ : ℝ) * Complex.I)
       else 1 := by
   rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  rcases F2_cases v with rfl | rfl <;> rcases F2_cases w with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one v with rfl | rfl <;> rcases F2.eq_zero_or_eq_one w with rfl | rfl <;>
     simp [show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 by decide, map_mul,
       Complex.conj_ofReal] <;> ring_nf
 
@@ -449,7 +422,7 @@ theorem rot_comm_toMatrix (θ : ℝ) (j : ι) (P : Pauli ι) :
     funext t
     simp only [Pi.star_apply]
     have hx0 : P.x j = 0 := by
-      rcases F2_cases (P.x j) with h | h
+      rcases F2.eq_zero_or_eq_one (P.x j) with h | h
       · exact h
       · exact absurd h hx
     rw [rot_entry_mul_star]
@@ -525,7 +498,7 @@ theorem rot_mem_hierarchy_zero_iff (θ : ℝ) (j : ι) :
     congr 1
     funext s
     simp only [Pi.smul_apply, smul_eq_mul, mul_one]
-    rcases F2_cases (s j) with h | h <;> rw [h]
+    rcases F2.eq_zero_or_eq_one (s j) with h | h <;> rw [h]
     · congr 1; simp [show (0 : F2).val = 0 from rfl]
     · rw [← key]; congr 1; simp [show (1 : F2).val = 1 from rfl]
 
@@ -736,7 +709,7 @@ theorem rot_conjTranspose (θ : ℝ) (j : ι) : (rot θ j)ᴴ = rot (-θ) j := b
   refine congrArg Matrix.diagonal (funext fun s => ?_)
   rw [Pi.star_apply, Complex.star_def, ← Complex.exp_conj]
   refine congrArg Complex.exp ?_
-  rcases F2_cases (s j) with h | h <;>
+  rcases F2.eq_zero_or_eq_one (s j) with h | h <;>
     simp [h, show (1 : F2).val = 1 from rfl, map_mul, Complex.conj_ofReal]
 
 private theorem mem_scalar_iff (U V : Matrix.unitaryGroup (ι → F2) ℂ) :

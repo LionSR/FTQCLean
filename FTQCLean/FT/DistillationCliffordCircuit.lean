@@ -883,9 +883,6 @@ theorem eval_tensorCircuit_flatPiKron {α β ν : Type} [Fintype α] [DecidableE
   simp only [tensorCircuit, eval, LinearMap.comp_apply]
   rw [h1, eval_iterTensor_flatPiKron, h2]
 
-/-- Single-qubit relabelling equivalence `(Fin 1 → F2) ≃ F2`. -/
-def fin1Equiv : (Fin 1 → F2) ≃ F2 := Equiv.funUnique (Fin 1) F2
-
 /-- Lift a `2 × 2` matrix on `F2` to `Fin 1 → F2`. -/
 def fromQubit (M : Matrix F2 F2 ℂ) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
   M.submatrix (fun v => v 0) (fun v => v 0)
@@ -903,7 +900,7 @@ theorem fromQubit_mul (M N : Matrix F2 F2 ℂ) :
     fromQubit (M * N) = fromQubit M * fromQubit N := by
   ext s t
   simp only [fromQubit, Matrix.submatrix_apply, Matrix.mul_apply]
-  rw [← Fintype.sum_equiv fin1Equiv (fun v => M (s 0) (v 0) * N (v 0) (t 0))
+  rw [← Fintype.sum_equiv (Equiv.funUnique (Fin 1) F2) (fun v => M (s 0) (v 0) * N (v 0) (t 0))
     (fun a => M (s 0) a * N a (t 0)) (fun _ => rfl)]
 
 theorem fromQubit_conjTranspose (M : Matrix F2 F2 ℂ) :
@@ -1113,18 +1110,11 @@ def repeatCircuit {α : Type} (C : CliffordCircuit α) : ℕ → CliffordCircuit
   | 0 => []
   | k + 1 => C ++ repeatCircuit C k
 
-theorem toMatrix_append {α : Type} [Fintype α] [DecidableEq α]
-    (C₁ C₂ : CliffordCircuit α) : (C₁ ++ C₂).toMatrix = C₂.toMatrix * C₁.toMatrix := by
-  induction C₁ with
-  | nil => simp [CliffordCircuit.toMatrix]
-  | cons g C₁ ih =>
-    simp [CliffordCircuit.toMatrix, ih, Matrix.mul_assoc]
-
 theorem toMatrix_repeatCircuit {α : Type} [Fintype α] [DecidableEq α]
     (C : CliffordCircuit α) (k : ℕ) : (repeatCircuit C k).toMatrix = C.toMatrix ^ k := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [repeatCircuit, toMatrix_append, ih, pow_succ]
+  | succ k ih => rw [repeatCircuit, CliffordCircuit.toMatrix_append, ih, pow_succ]
 
 /-- One-qubit Clifford twirl `ρ ↦ (1/m) ∑_{j < m} U^j ρ U^{j†}` as a gate-level randomized
 Clifford circuit. -/
@@ -1342,7 +1332,7 @@ private theorem qrm15Encoder1_exists_circuit :
       have heq : qrm15Encoder1 *ᵥ v = QRM15.encoder *ᵥ (fun a => v (fun _ => a)) := by
         funext y
         simp only [Matrix.mulVec, dotProduct, qrm15Encoder1, Matrix.submatrix_apply, id_eq]
-        rw [← Fintype.sum_equiv PostSelClifford.fin1Equiv.symm
+        rw [← Fintype.sum_equiv (Equiv.funUnique (Fin 1) F2).symm
           (fun a => QRM15.encoder y a * v (fun _ => a))
           (fun u => QRM15.encoder y (u 0) * v u)
           (fun _ => rfl)]
@@ -1681,7 +1671,7 @@ private theorem measKraus_eMeasGen {ι : Type} [Fintype ι] (b : ι → F2) :
     measKraus (eMeasGen ι) b = extractData b := by
   ext x s
   simp only [measKraus, extractData, Matrix.of_apply]
-  have hiff : Sum.elim b x ∘ (eMeasGen ι).symm = blockJoin x b := by
+  have hiff : Sum.elim b x ∘ (eMeasGen ι).symm = CSSCode.pair x b := by
     funext ⟨flag, i⟩; cases flag <;> rfl
   rw [hiff]
 
@@ -1692,27 +1682,27 @@ private theorem extractData_comm_onDataGen {ι : Type} [Fintype ι] [DecidableEq
   rw [ancProj_eq_diagonal, Matrix.mul_diagonal]
   simp only [Matrix.mul_apply, extractData, onData, Matrix.of_apply, mul_ite, mul_one,
     mul_zero, ite_mul, one_mul, zero_mul]
-  have hL : ∑ y : ι → F2, (if s = blockJoin y b then D x y else 0) =
+  have hL : ∑ y : ι → F2, (if s = CSSCode.pair y b then D x y else 0) =
       if (fun i => s (true, i)) = b then D x (fun i => s (false, i)) else 0 := by
     by_cases hb : (fun i => s (true, i)) = b
     · rw [ite_eq_left hb]
-      have hiff : ∀ y : ι → F2, s = blockJoin y b ↔ y = fun i => s (false, i) := fun y => by
+      have hiff : ∀ y : ι → F2, s = CSSCode.pair y b ↔ y = fun i => s (false, i) := fun y => by
         constructor
-        · intro h; funext i; simpa [blockJoin] using (congrFun h (false, i)).symm
+        · intro h; funext i; simpa [CSSCode.pair] using (congrFun h (false, i)).symm
         · rintro rfl; funext ⟨flag, i⟩; cases flag
           · rfl
-          · simpa [blockJoin] using congrFun hb i
+          · simpa [CSSCode.pair] using congrFun hb i
       simp only [hiff, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     · rw [ite_eq_right hb]
       refine Finset.sum_eq_zero fun y _ => ?_
-      have hne : s ≠ blockJoin y b := fun h => hb (funext fun i => congrFun h (true, i))
+      have hne : s ≠ CSSCode.pair y b := fun h => hb (funext fun i => congrFun h (true, i))
       simp [hne]
   rw [hL]
   by_cases hb : (fun i => s (true, i)) = b
   · rw [ite_eq_left hb, ite_eq_left hb]
     symm
-    rw [Finset.sum_eq_single (blockJoin x b)]
-    · simp [blockJoin, hb]
+    rw [Finset.sum_eq_single (CSSCode.pair x b)]
+    · simp [CSSCode.pair, hb]
     · intro j _ hj
       simp [hj]
     · intro h
@@ -1806,7 +1796,7 @@ private theorem roundHCircuitGen_prep_eq {ι : Type} [Fintype ι] [DecidableEq �
     refine congrArg (star c₁ • ·) ?_
     funext y
     simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, id_eq]
-    rw [← Fintype.sum_equiv PostSelClifford.fin1Equiv.symm
+    rw [← Fintype.sum_equiv (Equiv.funUnique (Fin 1) F2).symm
       (fun a => enc y a * ketPlus a)
       (fun v => enc y (v 0) * ketPlus (v 0)) (fun _ => rfl)]
   rw [mapCirc_embFalseGen_eq_onData, CliffordCircuit.toMatrix, CliffordGate.toMatrix]

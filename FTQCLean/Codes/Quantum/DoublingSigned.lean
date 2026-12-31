@@ -28,7 +28,7 @@ open Finset Matrix
 
 namespace Doubling
 
-open TransversalCliffordLength (vadd_self mem_sup_one_iff)
+open TransversalCliffordLength (mem_sup_one_iff)
 
 section Signed
 
@@ -38,7 +38,7 @@ theorem val_eq_ite (a : F2) : ((a.val : ℕ) : ℤ) = if a ≠ 0 then 1 else 0 :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rfl
 
 theorem signedWeight_const (b : Bool) (x : ι → F2) :
-    signedWeight (fun _ => b) x = signOfBool b * hammingNorm x := by
+    signedWeight (fun _ => b) x = F2.boolSpin ℤ b * hammingNorm x := by
   simp only [signedWeight, weightedSum, ← Finset.mul_sum, hammingNorm, Finset.card_filter,
     Nat.cast_sum, val_eq_ite]
   congr 1
@@ -89,8 +89,8 @@ section Double
 variable {α β : Type*} [Fintype α] [Fintype β]
 
 theorem signedWeight_split (a b : Bool) (sgn : β → Bool) (v : α ⊕ (α ⊕ β) → F2) :
-    signedWeight (dsgn a b sgn) v = signOfBool a * hammingNorm (pA v) +
-      signOfBool b * hammingNorm (pB v) + signedWeight sgn (pC v) := by
+    signedWeight (dsgn a b sgn) v = F2.boolSpin ℤ a * hammingNorm (pA v) +
+      F2.boolSpin ℤ b * hammingNorm (pB v) + signedWeight sgn (pC v) := by
   have hv : v = Sum.elim (pA v) (Sum.elim (pB v) (pC v)) := by
     funext i
     rcases i with x | x | x <;> rfl
@@ -104,7 +104,7 @@ when `8 ∣ (±1)_b n_sd + signedWeight sgn 1`, gives a signed triply-even input
 `min(d_sd, d_te + 2)`. -/
 theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β → Bool}
     {ds dt d : ℕ} (hC : IsSD C ds) (hS : IsSTE S dt sgn) (a b : Bool)
-    (hcond : (8 : ℤ) ∣ signOfBool b * Fintype.card α + signedWeight sgn 1)
+    (hcond : (8 : ℤ) ∣ F2.boolSpin ℤ b * Fintype.card α + signedWeight sgn 1)
     (hd1 : d ≤ ds) (hd2 : d ≤ dt + 2) :
     IsSTE (double C S) d (dsgn a b sgn) where
   eight_dvd := by
@@ -117,18 +117,19 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
       have h8 := hS.eight_dvd _ hCm
       obtain ⟨t, ht⟩ := h4
       rw [ht]
-      cases a <;> cases b <;> simp only [signOfBool_true, signOfBool_false] <;> push_cast <;> omega
+      cases a <;> cases b <;> simp only [F2.boolSpin_true, F2.boolSpin_false] <;> push_cast <;>
+        omega
     · rw [one_smul] at hB hCm
       rw [add_comm (pC v)] at hCm
       have h8 := hS.eight_dvd _ hCm
       have hc := signedWeight_one_add sgn (pC v)
-      have h1 := hammingNorm_one_add (pA v)
+      have h1 := hammingNorm_one_add_add_hammingNorm (pA v)
       rw [hB, add_comm (pA v)]
       have hB' : (hammingNorm (1 + pA v) : ℤ) = Fintype.card α - hammingNorm (pA v) := by omega
       rw [hB']
       obtain ⟨t, ht⟩ := h4
       rw [ht] at hB' ⊢
-      cases a <;> cases b <;> simp only [signOfBool_true, signOfBool_false] at hcond ⊢ <;>
+      cases a <;> cases b <;> simp only [F2.boolSpin_true, F2.boolSpin_false] at hcond ⊢ <;>
         push_cast at hcond hB' ⊢ <;> omega
   one_notMem h := hC.one_notMem h.1
   xdist := by
@@ -136,8 +137,8 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
     rw [pA_add, pA_one] at hA
     have hdA := hC.dist _ hA
     have hall : ds ≤ Fintype.card α := by
-      have h1 := hC.dist 1 (by rw [vadd_self]; exact C.zero_mem)
-      have h0 := hammingNorm_one_add (0 : α → F2)
+      have h1 := hC.dist 1 (by rw [F2.vec_add_self]; exact C.zero_mem)
+      have h0 := hammingNorm_one_add_add_hammingNorm (0 : α → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
     rw [hammingNorm_split]
@@ -145,7 +146,7 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
     · omega
     · rw [pB_add, pA_add, pB_one, pA_one] at hB
       have hB' := add_one_eq _ _ hB
-      have h1 := hammingNorm_one_add (pA v)
+      have h1 := hammingNorm_one_add_add_hammingNorm (pA v)
       rw [hB']
       omega
   zdist := by
@@ -174,7 +175,7 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
         refine ⟨C.zero_mem, 1, by funext a; simp [pA, pB], ?_⟩
         rw [one_smul]
         change (1 : β → F2) + 1 ∈ S
-        rw [vadd_self]
+        rw [F2.vec_add_self]
         exact S.zero_mem
       have h := hz _ hmem
       rw [dotProduct_split] at h

@@ -18,7 +18,6 @@ in Z. The raw branch accounts for phases on the removed wires.
 -/
 
 open Finset Matrix QuantumCircuit
-open Toric.Extraction (bitSign)
 open LatticeSurgery.Seam.Noise
 open LatticeSurgery.Seam.Persistent (zMask)
 
@@ -37,13 +36,13 @@ structure SeamShot (m : ℕ) where
 def SeamShot.insertions (h : SeamShot m) := Noise.collect h.locations
 
 def SeamShot.readFault (h : SeamShot m) : ReadFault m :=
-  ⟨(h.preRead.map (fun z => Bulk.site z.1 z.2)).reverse.prod,h.insertions.readError⟩
+  ⟨(h.preRead.map (fun z => Pauli.atSite z.1 z.2)).reverse.prod,h.insertions.readError⟩
 
 def SeamShot.clean (h : SeamShot m) (s : Rows m) :=
   s + h.readFault.flip + h.insertions.finalFrame.x ∘ Sum.inl
 
 def SeamShot.sign (h : SeamShot m) (s : Rows m) :=
-  h.readFault.amplitude s * bitSign ((h.insertions.finalFrame.z ∘ Sum.inl) ⬝ᵥ h.clean s)
+  h.readFault.amplitude s * F2.sign ℂ ((h.insertions.finalFrame.z ∘ Sum.inl) ⬝ᵥ h.clean s)
 
 noncomputable def seamRun {α : Type} (h : SeamShot m) (s : Rows m) (A : Matrix (Bits m) α ℂ) :
     Matrix (DataBits m) α ℂ :=
@@ -82,7 +81,7 @@ theorem reread_transport (s : Rows m) (P : Pauli (Data m)) :
   · subst y
     have lin : syndrome (x + P.x) = syndrome x + syndrome P.x :=
       funext fun _ => dotProduct_add ..
-    simp only [ite_true,lin,Time.xor_iff]
+    simp only [ite_true,lin,F2.vec_add_eq_iff]
     ring
   · simp [copy]
 
@@ -119,7 +118,7 @@ noncomputable def Event.advance (e : Event m) (s : Rows m) (F : Frame m) : Frame
     let P := Bulk.finalFrame (oldMask j) h
     let clean := b + h.report + P.x none
     ⟨Bulk.dataPart P * F.data, if clean + oldMask j ⬝ᵥ F.data.x = 0 then
-      bitSign (P.z none * clean) * F.factor else 0⟩
+      F2.sign ℂ (P.z none * clean) * F.factor else 0⟩
 
 theorem row_transport (u : DataBits m) (b : F2) (P : Pauli (Data m)) :
     Bulk.read u b * Pauli.toMatrix P = Pauli.toMatrix P * Bulk.read u (b + u ⬝ᵥ P.x) := by

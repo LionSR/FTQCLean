@@ -108,13 +108,7 @@ open Finset Function Matrix Module
 
 /-! ### Auxiliary lemmas -/
 
-private theorem hammingNorm_prod {α β γ : Type*} [Fintype α] [Fintype β]
-    [Zero γ] [DecidableEq γ] (f : α × β → γ) :
-    hammingNorm f = ∑ a : α, hammingNorm fun b : β => f (a, b) := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
 
-private theorem f2_natCast_eq_zero_iff (n : ℕ) : (n : F2) = 0 ↔ Even n := by
-  rw [ZMod.natCast_eq_zero_iff, even_iff_two_dvd]
 
 /-- Upper-bounding the `Z`-distance of `CSSCode.ofCheck HX HZ h` by exhibiting a `Z`-logical
 candidate `z ∈ ker HX` and an anticommuting `X`-logical candidate `x ∈ ker HZ` with
@@ -261,7 +255,7 @@ theorem hammingNorm_row_lpHX
       Sum.elim (fun p : nA × mB × G => if i₂ = p.2.1 then A i₁ p.1 g p.2.2 else 0)
         (fun p : mA × nB × G => if i₁ = p.1 then B i₂ p.2.1 g p.2.2 else 0) := by
     funext q; cases q <;> rfl
-  rw [hrow, hammingNorm_sum_elim]
+  rw [hrow, F2.hammingNorm_sumElim]
   congr 1
   · rw [hammingNorm_prod]
     refine Finset.sum_congr rfl fun j₁ _ => ?_
@@ -325,7 +319,7 @@ theorem hammingNorm_row_lpHZ
       Sum.elim (fun p : nA × mB × G => if j₁ = p.1 then B p.2.1 j₂ p.2.2 k else 0)
         (fun p : mA × nB × G => if j₂ = p.2.1 then A p.1 j₁ p.2.2 k else 0) := by
     funext q; cases q <;> rfl
-  rw [hrow, hammingNorm_sum_elim]
+  rw [hrow, F2.hammingNorm_sumElim]
   congr 1
   · rw [hammingNorm_prod, Finset.sum_eq_single j₁]
     · simp only [↓reduceIte, hammingNorm_prod]; rfl
@@ -975,11 +969,11 @@ theorem sum_toMatrix_mul_transpose_eq_zero_iff {κ : Type*} [Fintype κ] {L : �
   constructor
   · intro h x y
     have h0 := congrFun (congrFun h x) y
-    rw [hsum x y, Matrix.zero_apply, f2_natCast_eq_zero_iff] at h0
+    rw [hsum x y, Matrix.zero_apply, ZMod.natCast_eq_zero_iff_even] at h0
     exact h0
   · intro h
     ext x y
-    rw [hsum x y, Matrix.zero_apply, f2_natCast_eq_zero_iff]
+    rw [hsum x y, Matrix.zero_apply, ZMod.natCast_eq_zero_iff_even]
     exact h x y
 
 /-- **Pair-cancellation theorem for optional affine permutation matrices:**
@@ -1012,7 +1006,7 @@ theorem sum_optAffineMatrix_eq_zero_of_even_fiber {κ : Type*} [Fintype κ]
     rw [hconst]
     have hev : Even (Finset.univ.filter fun k => h k = some f).card := by
       simpa [hk₀] using heven k₀ (by simp [hk₀])
-    rw [(f2_natCast_eq_zero_iff _).2 hev, zero_smul]
+    rw [ZMod.natCast_eq_zero_iff_even.2 hev, zero_smul]
 
 /-- **Pair-cancellation sufficiency for block products of APMs:**
 if every affine permutation `g` appears as `P k * (Q k)⁻¹` an even number of times,
@@ -1072,7 +1066,7 @@ theorem sum_toMatrix_eq_zero_iff_of_eq_slope {κ : Type*} [Fintype κ]
         ext k
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, AffinePerm.ext_iff, hslope k, hga,
           true_and]
-      rw [hfilt, ← f2_natCast_eq_zero_iff, Finset.card_filter, Nat.cast_sum]
+      rw [hfilt, ← ZMod.natCast_eq_zero_iff_even, Finset.card_filter, Nat.cast_sum]
       simpa [Nat.cast_ite] using h0
     · have hempty : (Finset.univ.filter fun k : κ => f k = g) = ∅ := by
         ext k
@@ -1535,7 +1529,7 @@ theorem even_hammingNorm_of_allApm_mulVec_eq_zero [Fintype κ] (hJ : 0 < J)
     refine Finset.sum_congr rfl fun q _ => ?_
     generalize v q = a
     revert a; decide
-  rw [← f2_natCast_eq_zero_iff, hcast]
+  rw [← ZMod.natCast_eq_zero_iff_even, hcast]
   exact hsum0
 
 /-- Algebraic column-distinctness criterion for an all-APM block matrix with `0 < J`:
@@ -1631,24 +1625,17 @@ end AllApmStructure
 
 section SparseRankCertificate
 
-private def boolToF2 (b : Bool) : F2 :=
-  if b then 1 else 0
-
-private theorem boolToF2_xor (a b : Bool) :
-    boolToF2 (xor a b) = boolToF2 a + boolToF2 b := by
-  cases a <;> cases b <;> decide
-
 /-- Bitwise XOR of a list of natural-number bitmasks. -/
 def listXor : List ℕ → ℕ
   | [] => 0
   | m :: ms => m ^^^ listXor ms
 
 private theorem boolToF2_testBit_listXor (l : List ℕ) (k : ℕ) :
-    boolToF2 ((listXor l).testBit k) = (l.map fun m => boolToF2 (m.testBit k)).sum := by
+    F2.ofBool ((listXor l).testBit k) = (l.map fun m => F2.ofBool (m.testBit k)).sum := by
   induction l with
-  | nil => simp [listXor, boolToF2]
+  | nil => simp [listXor, F2.ofBool]
   | cons m ms ih =>
-    simp only [listXor, Nat.testBit_xor, boolToF2_xor, ih, List.map_cons, List.sum_cons]
+    simp only [listXor, Nat.testBit_xor, F2.ofBool_xor, ih, List.map_cons, List.sum_cons]
 
 /-- Soundness of a sparse bitmask right-inverse certificate for an all-APM block matrix `H`:
 selecting `r` rows `sel : Fin r → Fin J × ZMod P` and assigning a bitmask `rMask q` to each
@@ -1666,20 +1653,20 @@ theorem rank_allApm_ge_of_bitmask_rightInv {J P r : ℕ} [NeZero P] {κ : Type*}
   set H := blockMatrix fun i j => (A i j).toMatrix
   let Hsub : Matrix (Fin r) (κ × ZMod P) F2 := H.submatrix sel id
   let R : Matrix (κ × ZMod P) (Fin r) F2 :=
-    Matrix.of fun q k => boolToF2 ((rMask q).testBit k.val)
+    Matrix.of fun q k => F2.ofBool ((rMask q).testBit k.val)
   have hHR : Hsub * R = 1 := by
     ext t k
-    have hbit := congrArg (fun m => boolToF2 (m.testBit k.val)) (hrinv t)
+    have hbit := congrArg (fun m => F2.ofBool (m.testBit k.val)) (hrinv t)
     rw [Nat.testBit_two_pow, boolToF2_testBit_listXor, List.map_map] at hbit
-    have h1 : (1 : Matrix (Fin r) (Fin r) F2) t k = boolToF2 (decide (t.val = k.val)) := by
+    have h1 : (1 : Matrix (Fin r) (Fin r) F2) t k = F2.ofBool (decide (t.val = k.val)) := by
       by_cases htk : t = k
-      · subst htk; simp [boolToF2]
+      · subst htk; simp [F2.ofBool]
       · have hne : t.val ≠ k.val := fun h => htk (Fin.ext h)
-        simp [htk, hne, boolToF2]
+        simp [htk, hne, F2.ofBool]
     rw [h1, ← hbit]
-    have hlist : (cols.map ((fun m => boolToF2 (m.testBit k.val)) ∘
+    have hlist : (cols.map ((fun m => F2.ofBool (m.testBit k.val)) ∘
         fun j => rMask (j, (A (sel t).1 j).eval (sel t).2))).sum =
-        ∑ j : κ, boolToF2 ((rMask (j, (A (sel t).1 j).eval (sel t).2)).testBit k.val) := by
+        ∑ j : κ, F2.ofBool ((rMask (j, (A (sel t).1 j).eval (sel t).2)).testBit k.val) := by
       have htoFinset : cols.toFinset = Finset.univ := by
         ext j; simp [hmem j]
       rw [← htoFinset, ← List.sum_toFinset _ hnd]
@@ -1689,7 +1676,7 @@ theorem rank_allApm_ge_of_bitmask_rightInv {J P r : ℕ} [NeZero P] {κ : Type*}
       Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun j _ => ?_
     exact AffinePerm.toMatrix_mulVec_apply (A (sel t).1 j)
-      (fun y => boolToF2 ((rMask (j, y)).testBit k.val)) (sel t).2
+      (fun y => F2.ofBool ((rMask (j, y)).testBit k.val)) (sel t).2
   have hrank := Matrix.rank_eq_card_of_mul_eq_one hHR
   rw [Fintype.card_fin] at hrank
   rw [← hrank]
@@ -1698,6 +1685,22 @@ theorem rank_allApm_ge_of_bitmask_rightInv {J P r : ℕ} [NeZero P] {κ : Type*}
 end SparseRankCertificate
 
 /-! ### Certified instance 1: non-abelian `[[64, 34, 4]]` Kasai APM-LDPC code -/
+
+namespace AllApm
+
+variable {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
+
+/-- A check of the block matrix of affine permutations sums the word at the variable of each block
+column that lies in this check. -/
+theorem mulVec_apply (A : Fin J → κ → AffinePerm P) (v : κ × ZMod P → F2) (i : Fin J)
+    (x : ZMod P) :
+    (blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v) (i, x) = ∑ j, v (j, (A i j).eval x) := by
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix_apply]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have h := AffinePerm.toMatrix_mulVec_apply (A i j) (fun y => v (j, y)) x
+  simpa only [Matrix.mulVec, dotProduct] using h
+
+end AllApm
 
 namespace ApmSmall64
 
@@ -1864,19 +1867,11 @@ def logicalZ : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
 def anticommX : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
   finsetIndicator {(Sum.inl 0, 0), (Sum.inl 0, 4), (Sum.inl 1, 0), (Sum.inl 1, 4)}
 
-private theorem allApm_mulVec_apply {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
-    (A : Fin J → κ → AffinePerm P) (v : κ × ZMod P → F2) (i : Fin J) (x : ZMod P) :
-    (blockMatrix (fun i' j => (A i' j).toMatrix) *ᵥ v) (i, x) =
-      ∑ j : κ, v (j, (A i j).eval x) := by
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix_apply]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  exact AffinePerm.toMatrix_mulVec_apply (A i j) (fun y => v (j, y)) x
-
 private theorem allApm_mulVec_eq_zero {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
     {A : Fin J → κ → AffinePerm P} {v : κ × ZMod P → F2}
     (h : ∀ i x, ∑ j, v (j, (A i j).eval x) = 0) :
     blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v = 0 :=
-  funext fun ⟨i, x⟩ => (allApm_mulVec_apply A v i x).trans (h i x)
+  funext fun ⟨i, x⟩ => (AllApm.mulVec_apply A v i x).trans (h i x)
 
 private theorem logicalX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ logicalX = 0 :=
   allApm_mulVec_eq_zero (by decide)

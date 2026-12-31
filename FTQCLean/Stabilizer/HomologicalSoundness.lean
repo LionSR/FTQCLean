@@ -251,15 +251,6 @@ private theorem hammingNorm_eq_zero_iff {ι : Type*} [Fintype ι] {v : ι → F2
   simp only [hammingNorm, Finset.card_eq_zero, Finset.filter_eq_empty_iff, Finset.mem_univ,
     true_implies, not_not, funext_iff, Pi.zero_apply]
 
-private theorem hammingNorm_sum_le {γ ι : Type*} [Fintype ι] (S : Finset γ) (f : γ → ι → F2) :
-    hammingNorm (∑ i ∈ S, f i) ≤ ∑ i ∈ S, hammingNorm (f i) := by
-  classical
-  induction S using Finset.induction with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (hammingNorm_add_le (f a) (∑ i ∈ s, f i)).trans (Nat.add_le_add_left ih _)
-
 /-- Total Hamming weight of a binary matrix (number of nonzero entries). -/
 def matrixWeight (A : Matrix α β F2) : ℕ :=
   hammingNorm (fun p : α × β => A p.1 p.2)

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.PadWaits
 import FTQCLean.FT.Tower.CompileWellFormed
+import FTQCLean.ForMathlib.Combinatorics.ListReorder
 
 /-!
 # Schedules of fragments and their wait completion
@@ -61,7 +62,7 @@ Conventions, stated here once:
 
 ## Main statements
 
-* `List.pair_sublist_or_of_ne`: two distinct members of a list occur in it in one of the two
+* `List.pair_sublist_or`: two distinct members of a list occur in it in one of the two
   orders.
 * `FTQCLean.Tower.Frag.Sched.depth_seq_le`: the sequential schedule has depth at most the number
   of locations.
@@ -77,18 +78,6 @@ Conventions, stated here once:
 -/
 
 namespace List
-
-/-- Two distinct members of a list occur in it in one of the two orders. -/
-theorem pair_sublist_or_of_ne {α : Type*} {l : List α} {a b : α} (ha : a ∈ l) (hb : b ∈ l)
-    (hab : a ≠ b) : [a, b] <+ l ∨ [b, a] <+ l := by
-  induction l with
-  | nil => simp at ha
-  | cons c l ih =>
-    rcases mem_cons.1 ha with rfl | ha' <;> rcases mem_cons.1 hb with rfl | hb'
-    · exact absurd rfl hab
-    · exact .inl ((singleton_sublist.2 hb').cons_cons a)
-    · exact .inr ((singleton_sublist.2 ha').cons_cons b)
-    · exact (ih ha' hb').imp (·.cons c) (·.cons c)
 
 end List
 
@@ -232,7 +221,7 @@ theorem disjoint_of_time_eq {l l' : P.Loc} (hne : l ≠ l') (ht : σ.time l = σ
     Disjoint (P.op l).support (P.op l').support := by
   rw [Finset.disjoint_left]
   intro q hq hq'
-  rcases List.pair_sublist_or_of_ne (P.mem_order l) (P.mem_order l') hne with h | h
+  rcases List.pair_sublist_or (P.mem_order l) (P.mem_order l') hne with h | h
   · exact (List.pairwise_iff_forall_sublist.1 σ.compat h q hq hq').ne ht
   · exact (List.pairwise_iff_forall_sublist.1 σ.compat h q hq' hq).ne ht.symm
 
@@ -262,7 +251,7 @@ theorem mayPrecede_of_time_lt (hW : P.WellFormed) {q : Q} {l l' : P.Loc}
   have hne : l ≠ l' := by
     rintro rfl
     exact lt_irrefl _ h
-  rcases List.pair_sublist_or_of_ne (P.mem_order l) (P.mem_order l') hne with h' | h'
+  rcases List.pair_sublist_or (P.mem_order l) (P.mem_order l') hne with h' | h'
   · exact (List.pairwise_iff_forall_sublist.1 (σ.compat.and ((P.wellFormed_iff.1 hW q).2)) h').2
       hl hl'
   · exact absurd ((List.pairwise_iff_forall_sublist.1 σ.compat h') q hl' hl) (lt_asymm h)

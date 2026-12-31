@@ -697,7 +697,7 @@ theorem exists_selfDualSymp_of_hermitianUnitaryMDS {p : ℕ} [Fact p.Prime] {r :
 /-! ### Explicit Hermitian self-dual `[10, 5, 6]_9` MDS code for `AME(10, 3)` and `AME(9, 3)` -/
 
 /-- `2` is a non-square in `ZMod 3`, so `QuadExt 3 2 ≅ GF(9)`. -/
-private theorem zmod3_nonSquare_two : ∀ a : ZMod 3, a * a ≠ (2 : ZMod 3) := by decide
+theorem zmod3_nonSquare_two : ∀ a : ZMod 3, a * a ≠ (2 : ZMod 3) := by decide
 
 /-- First row of the circulant Hermitian-unitary `5 × 5` MDS matrix over `GF(9) = QuadExt 3 2`. -/
 private def row5GF9 : Fin 5 → QuadExt 3 2
@@ -867,10 +867,13 @@ private theorem exists_ame_eight_cast {d₁ d₂ : ℕ} [NeZero d₁] [NeZero d�
     ∃ Q : QCode (Fin 8 → ZMod d₂), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 := by
   subst h; exact hQ
 
-private theorem exists_ame_eight_of_primePow_factors_ge_five_aux (d : ℕ) :
-    ∀ [NeZero d],
-      (∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) →
-      ∃ Q : QCode (Fin 8 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 := by
+/-- **Composite existence of `AME(8, d)`**: an 8-qudit `AME(8, d)` state exists for every positive
+integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `5` (combining `AME(8, 5)`,
+extended Reed–Solomon `AME(8, q)` for prime powers `q ≥ 7`, and tensor closure). -/
+theorem exists_ame_eight_of_primePow_factors_ge_five {d : ℕ} [hd : NeZero d]
+    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) :
+    ∃ Q : QCode (Fin 8 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 := by
+  revert hd hfac
   induction d using Nat.recOnPrimeCoprime with
   | zero =>
     intro h0 _
@@ -920,14 +923,6 @@ private theorem exists_ame_eight_of_primePow_factors_ge_five_aux (d : ℕ) :
       exact h
     exact QCode.exists_isQuditPure_mul (iha hfa) (ihb hfb)
 
-/-- **Composite existence of `AME(8, d)`**: an 8-qudit `AME(8, d)` state exists for every positive
-integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `5` (combining `AME(8, 5)`,
-extended Reed–Solomon `AME(8, q)` for prime powers `q ≥ 7`, and tensor closure). -/
-theorem exists_ame_eight_of_primePow_factors_ge_five {d : ℕ} [NeZero d]
-    (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) :
-    ∃ Q : QCode (Fin 8 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 :=
-  exists_ame_eight_of_primePow_factors_ge_five_aux d hfac
-
 /-- **Existence of `AME(10, 5)` (`[[10, 0, 6]]_5`)**: constructed from a circulant Hermitian
 self-dual `[10, 5, 6]_{25}` MDS code over `GF(25)`. -/
 theorem exists_ame_ten_ququint :
@@ -974,11 +969,6 @@ theorem exists_ame_nine_qusept :
   exact QuditStabCode.exists_isQuditPure_of_selfDualSymp (by decide : Odd 7) W' hiso'
     (by simpa using hdim') hwt'
 
-private theorem exists_ame_n_cast {n d₁ d₂ : ℕ} [NeZero d₁] [NeZero d₂] (h : d₁ = d₂)
-    (hQ : ∃ Q : QCode (Fin n → ZMod d₁), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1)) :
-    ∃ Q : QCode (Fin n → ZMod d₂), finrank ℂ Q = 1 ∧ Q.IsQuditPure (n / 2 + 1) := by
-  subst h; exact hQ
-
 private theorem exists_ame_nine_of_not_two_four_aux (d : ℕ) :
     ∀ [NeZero d],
       (∀ p : ℕ, p.Prime → p ∣ d → p ^ (d.factorization p) ≠ 2 ∧ p ^ (d.factorization p) ≠ 4) →
@@ -990,7 +980,7 @@ private theorem exists_ame_nine_of_not_two_four_aux (d : ℕ) :
   | prime_pow p e hp =>
     intro hpe hfac
     rcases Nat.eq_zero_or_pos e with rfl | he
-    · exact exists_ame_n_cast (n := 9) (pow_zero p).symm
+    · exact exists_ame_cast (n := 9) (pow_zero p).symm
         (QCode.exists_ame_of_primePow_factors_ge (n := 9) (d := 1) fun q hq hq1 =>
           absurd hq1 hq.not_dvd_one)
     · have hdvd : p ∣ p ^ e := dvd_pow_self p he.ne'
@@ -1013,9 +1003,9 @@ private theorem exists_ame_nine_of_not_two_four_aux (d : ℕ) :
           omega
         have hcases : p ^ e = 3 ∨ p ^ e = 5 ∨ p ^ e = 7 := by omega
         rcases hcases with h3 | h5 | h7
-        · exact exists_ame_n_cast (n := 9) h3.symm exists_ame_nine_qutrit
-        · exact exists_ame_n_cast (n := 9) h5.symm exists_ame_nine_ququint
-        · exact exists_ame_n_cast (n := 9) h7.symm exists_ame_nine_qusept
+        · exact exists_ame_cast (n := 9) h3.symm exists_ame_nine_qutrit
+        · exact exists_ame_cast (n := 9) h5.symm exists_ame_nine_ququint
+        · exact exists_ame_cast (n := 9) h7.symm exists_ame_nine_qusept
   | coprime a b ha hb hab iha ihb =>
     intro _ hfac
     have ha0 : a ≠ 0 := by omega
@@ -1084,7 +1074,7 @@ private theorem exists_ame_ten_of_not_two_four_eight_aux (d : ℕ) :
   | prime_pow p e hp =>
     intro hpe hfac
     rcases Nat.eq_zero_or_pos e with rfl | he
-    · exact exists_ame_n_cast (n := 10) (pow_zero p).symm
+    · exact exists_ame_cast (n := 10) (pow_zero p).symm
         (QCode.exists_ame_of_primePow_factors_ge (n := 10) (d := 1) fun q hq hq1 =>
           absurd hq1 hq.not_dvd_one)
     · have hdvd : p ∣ p ^ e := dvd_pow_self p he.ne'
@@ -1107,9 +1097,9 @@ private theorem exists_ame_ten_of_not_two_four_eight_aux (d : ℕ) :
           omega
         have hcases : p ^ e = 3 ∨ p ^ e = 5 ∨ p ^ e = 7 := by omega
         rcases hcases with h3 | h5 | h7
-        · exact exists_ame_n_cast (n := 10) h3.symm exists_ame_ten_qutrit
-        · exact exists_ame_n_cast (n := 10) h5.symm exists_ame_ten_ququint
-        · exact exists_ame_n_cast (n := 10) h7.symm exists_ame_ten_qusept
+        · exact exists_ame_cast (n := 10) h3.symm exists_ame_ten_qutrit
+        · exact exists_ame_cast (n := 10) h5.symm exists_ame_ten_ququint
+        · exact exists_ame_cast (n := 10) h7.symm exists_ame_ten_qusept
   | coprime a b ha hb hab iha ihb =>
     intro _ hfac
     have ha0 : a ≠ 0 := by omega

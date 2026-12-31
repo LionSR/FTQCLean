@@ -165,15 +165,15 @@ theorem testBit_bits15 (f : Fin 15 → F2) (i : ℕ) :
   rw [bits15, testBit_bits, List.getD_eq_getElem?_getD, List.getElem?_map]
   by_cases hi : i < 15 <;> simp [hi]
 
-theorem vec_bits15 (f : Fin 15 → F2) : (vec (bits15 f) : Fin 15 → F2) = f := by
+theorem vec_bits15 (f : Fin 15 → F2) : (maskVec (bits15 f) : Fin 15 → F2) = f := by
   funext i
-  rw [vec, testBit_bits15, show Fin.ofNat 15 i.val = i from Fin.ext (Nat.mod_eq_of_lt i.isLt)]
+  rw [maskVec, testBit_bits15, show Fin.ofNat 15 i.val = i from Fin.ext (Nat.mod_eq_of_lt i.isLt)]
   rcases F2.eq_zero_or_eq_one (f i) with h | h <;> simp [h, i.isLt]
 
 theorem vec_inj {x x' : ℕ} (hx : x < 2 ^ 15) (hx' : x' < 2 ^ 15)
-    (h : (vec x : Fin 15 → F2) = vec x') : x = x' := Nat.eq_of_testBit_eq fun i => by
+    (h : (maskVec x : Fin 15 → F2) = maskVec x') : x = x' := Nat.eq_of_testBit_eq fun i => by
   by_cases hi : i < 15
-  · have := congrFun h ⟨i, hi⟩; simp only [vec] at this
+  · have := congrFun h ⟨i, hi⟩; simp only [maskVec] at this
     cases hb : x.testBit i <;> cases hb' : x'.testBit i <;> simp_all
   · rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le hx (Nat.pow_le_pow_right (by norm_num) (by omega))),
       Nat.testBit_lt_two_pow (lt_of_lt_of_le hx' (Nat.pow_le_pow_right (by norm_num) (by omega)))]
@@ -197,7 +197,7 @@ theorem exists_fault (ℓ : Fin Lp) {w : Symp (Fin 15) F2} (hw0 : w ≠ 0)
     simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, not_or, not_not] at hc
     apply hw0
     rw [← Symp.mk_x_z w, ← vec_bits15 (Symp.x w), ← vec_bits15 (Symp.z w), hc.1, hc.2]
-    funext t; rcases t with t | t <;> simp [vec, Symp.mk]
+    funext t; rcases t with t | t <;> simp [maskVec, Symp.mk]
   obtain ⟨hmem, hmask⟩ := cover ℓ _ hx _ hz hnz
   obtain ⟨n, hn, e⟩ := List.mem_iff_getElem.1 hmem
   refine ⟨⟨n, by rw [faults_length] at hn; exact hn⟩, mem_filter.2 ⟨mem_univ _, ?_⟩, ?_⟩

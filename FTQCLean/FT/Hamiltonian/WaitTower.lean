@@ -335,11 +335,6 @@ theorem mem_opSupp_hOp {d : B} {blk : Fin 3 → B} {hblk : Function.Injective bl
 
 end Qubits
 
-/-- The qubits of a location, as a finite set and as a list. -/
-theorem mem_opSupp_iff_mem_supp {X : Type} [DecidableEq X] (op : Op X) (q : X) :
-    q ∈ opSupp op ↔ q ∈ op.supp := by
-  cases op <;> simp [opSupp, Op.supp]
-
 section Block
 
 variable {L Q : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × CSSTower.Op Q)}
@@ -541,7 +536,7 @@ theorem isSched_sftTime (E : STower.Circuit Out) (τ : E.L → ℕ) (hτ : IsSch
     obtain ⟨a, ha, ha', -⟩ :=
       (blkQ_of_mem_blockProg hz hq).eq_inl hxy.2 (blkQ_of_mem_blockProg hz' hq')
     have h1 := hxy.1 (Finset.not_disjoint_iff.mpr
-      ⟨a, (mem_opSupp_iff_mem_supp _ _).mpr ha, (mem_opSupp_iff_mem_supp _ _).mpr ha'⟩)
+      ⟨a, (mem_opSupp_iff _ _).mpr ha, (mem_opSupp_iff _ _).mpr ha'⟩)
     have hs := List.mem_map_of_mem (f := Prod.fst) hz
     have hs' := List.mem_map_of_mem (f := Prod.fst) hz'
     have h2 := hlt x hx _ hs
@@ -611,18 +606,18 @@ theorem exists_next_lt (E : STower.Circuit Out) (τ : E.L → ℕ) (hτ : IsSche
         ¬ Disjoint (opSupp x.2) (opSupp y.2) → τ x.1 ≠ τ y.1 :=
       List.Pairwise.imp (fun h hd => (h hd).ne) hτ
     refine hsym.forall hx hx' (fun he => hxx (he ▸ rfl)) ?_
-    exact Finset.not_disjoint_iff.mpr ⟨a, (mem_opSupp_iff_mem_supp _ _).mpr ha,
-      (mem_opSupp_iff_mem_supp _ _).mpr ha'⟩
+    exact Finset.not_disjoint_iff.mpr ⟨a, (mem_opSupp_iff _ _).mpr ha,
+      (mem_opSupp_iff _ _).mpr ha'⟩
   have hlt' : τ x.1 < τ x'.1 := by
     by_contra h
     have : τ x'.1 < τ x.1 := by omega
     have : τ x'.1 * 450 + 450 ≤ τ x.1 * 450 := by nlinarith
     omega
   obtain ⟨w, hw₁, hwt, hwa⟩ := hfull (τ x.1 + 1) a
-    ⟨⟨x, hx, (mem_opSupp_iff_mem_supp _ _).mpr ha, by omega⟩,
-      ⟨x', hx', (mem_opSupp_iff_mem_supp _ _).mpr ha', by omega⟩⟩
+    ⟨⟨x, hx, (mem_opSupp_iff _ _).mpr ha, by omega⟩,
+      ⟨x', hx', (mem_opSupp_iff _ _).mpr ha', by omega⟩⟩
   obtain ⟨g, hg⟩ := exists_gadOp_inl (Lk := Lnk E.prog) w.1
-    ((mem_opSupp_iff_mem_supp _ _).mp hwa) qb.2
+    ((mem_opSupp_iff _ _).mp hwa) qb.2
   have hyw : (gs E.prog w.1 g, gadOp w.1 w.2 g) ∈ blockProg E.prog w :=
     List.mem_append_left _ (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
   have hw'' := sftTime_window E τ hw₁ hyw

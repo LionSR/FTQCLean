@@ -47,14 +47,10 @@ open Finset
 
 namespace BKRandomWalk
 
-/-- The step `±1` of the walk for the outcome `b` (Bravyi–Kitaev, quant-ph/0403025, §3: outcome
-`+1` applies `Λ(e^{iθ})`, outcome `-1` applies `Λ(e^{-iθ})`). -/
-def stepVal (b : Bool) : ℤ := if b then 1 else -1
-
 /-- The position `p_k = ∑_{i < k} (±1)` of the walk after `k` steps of the outcome sequence `s`
 (Bravyi–Kitaev, quant-ph/0403025, §3). -/
 def walk {N : ℕ} (s : Fin N → Bool) (k : ℕ) : ℤ :=
-  ∑ i : Fin N, if (i : ℕ) < k then stepVal (s i) else 0
+  ∑ i : Fin N, if (i : ℕ) < k then F2.boolSpin ℤ (s i) else 0
 
 @[simp] theorem walk_zero {N : ℕ} (s : Fin N → Bool) : walk s 0 = 0 := by
   simp [walk]
@@ -62,12 +58,12 @@ def walk {N : ℕ} (s : Fin N → Bool) (k : ℕ) : ℤ :=
 /-- Splitting off the first step: `p_{k+1}(b, s) = (±1) + p_k(s)` (Bravyi–Kitaev,
 quant-ph/0403025, §3). -/
 theorem walk_cons_succ {N : ℕ} (b : Bool) (s : Fin N → Bool) (k : ℕ) :
-    walk (Fin.cons b s : Fin (N + 1) → Bool) (k + 1) = stepVal b + walk s k := by
+    walk (Fin.cons b s : Fin (N + 1) → Bool) (k + 1) = F2.boolSpin ℤ b + walk s k := by
   simp [walk, Fin.sum_univ_succ]
 
 /-- After `N` steps of `s : Fin N → Bool`, `p_N = p_N(s)` is the sum of all the steps. -/
 theorem walk_cons_self {N : ℕ} (s : Fin (N + 1) → Bool) :
-    walk s (N + 1) = stepVal (s 0) + walk (Fin.tail s) N := by
+    walk s (N + 1) = F2.boolSpin ℤ (s 0) + walk (Fin.tail s) N := by
   conv_lhs => rw [← Fin.cons_self_tail s]
   exact walk_cons_succ _ _ _
 
@@ -88,7 +84,7 @@ open FT.Magic in
 transformations `Λ(e^{i p_1 θ}), Λ(e^{i p_2 θ}), …`"): the product of the gates `Λ(e^{±iθ})`
 applied for the outcomes `s` is `Λ(e^{i p_N θ})`. -/
 theorem prod_phaseRot_eq (θ : ℝ) : ∀ {N : ℕ} (s : Fin N → Bool),
-    (List.ofFn fun i => phaseRot (stepVal (s i) * θ)).prod = phaseRot (walk s N * θ)
+    (List.ofFn fun i => phaseRot (F2.boolSpin ℤ (s i) * θ)).prod = phaseRot (walk s N * θ)
   | 0, s => by
     rw [List.ofFn_zero, List.prod_nil, walk_zero]
     ext a b
@@ -148,7 +144,7 @@ theorem card_avoid_eq (t : G) : ∀ (N : ℕ) (x : G),
       Fintype.sum_prod_type, avoidCount]
     have hcond : ∀ (b : Bool) (s : Fin N → Bool),
         (∀ k ≤ N + 1, x + ((walk ((Fin.consEquiv fun _ : Fin (N + 1) => Bool) (b, s)) k : ℤ) : G)
-          ≠ t) ↔ x ≠ t ∧ ∀ k ≤ N, (x + ((stepVal b : ℤ) : G)) + ((walk s k : ℤ) : G) ≠ t := by
+          ≠ t) ↔ x ≠ t ∧ ∀ k ≤ N, (x + ((F2.boolSpin ℤ b : ℤ) : G)) + ((walk s k : ℤ) : G) ≠ t := by
       intro b s
       change (∀ k ≤ N + 1, x + ((walk (Fin.cons b s : Fin (N + 1) → Bool) k : ℤ) : G) ≠ t) ↔ _
       constructor
@@ -166,7 +162,7 @@ theorem card_avoid_eq (t : G) : ∀ (N : ℕ) (x : G),
     · simp [hx]
     · simp only [hx, ne_eq, not_false_eq_true, true_and, ite_false, Fintype.sum_bool]
       rw [← Finset.card_filter, ← Finset.card_filter, card_avoid_eq t N, card_avoid_eq t N]
-      simp [stepVal, sub_eq_add_neg]
+      simp [F2.boolSpin, sub_eq_add_neg]
 
 /-- The count is at most `2^N`; one more step at most doubles a uniform bound. -/
 theorem avoidCount_le_pow {t : G} {N B : ℕ} (hB : ∀ y, avoidCount t N y ≤ B) :

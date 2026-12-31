@@ -10,7 +10,7 @@ import FTQCLean.FT.Tower.Locality
 # A `Z` error on the input of a prepared qubit is a fault at its preparation
 
 In a well-formed fragment (`Frag.QubitWF`) the first location acting on a qubit `q` is a
-preparation. A `Z` error on the input of `q` (`zAt q`) passes unchanged through the locations
+preparation. A `Z` error on the input of `q` (`Symp.eZ q`) passes unchanged through the locations
 before it, which do not act on `q`, and the measurements among them do not see it; so in the frame
 semantics it is the same as one fault at that preparation, the image of `Z_q` under its symplectic
 action (`Frag.QubitWF.exists_prep_fault`): both give the same final error and the same flip of
@@ -20,10 +20,6 @@ the record. A qubit that no location acts on keeps its input error and flips not
 This is how the residual of a `Z`-type input error without faults is reduced to the residual of a
 single fault at a preparation in the soundness of unencoding (Gottesman, `arXiv:1310.2984v3`,
 Section 6, lines 449–502: every qubit of the circuit starts as a fresh `|0⟩` ancilla).
-
-## Main definitions
-
-* `FTQCLean.Tower.zAt`: the `Z` error on one qubit.
 
 ## Main statements
 
@@ -39,30 +35,27 @@ namespace FTQCLean.Tower
 
 variable {Q : Type} [DecidableEq Q]
 
-/-- **The `Z` error on the qubit `q`.** -/
-def zAt (q : Q) : Symp Q F2 := Symp.mk 0 (Pi.single q 1)
+@[simp] theorem x_zAt (q : Q) : Symp.x (Symp.eZ q : Symp Q F2) = 0 := rfl
 
-@[simp] theorem x_zAt (q : Q) : Symp.x (zAt q) = 0 := rfl
+theorem z_zAt (q : Q) : Symp.z (Symp.eZ q : Symp Q F2) = Pi.single q 1 := rfl
 
-theorem z_zAt (q : Q) : Symp.z (zAt q) = Pi.single q 1 := rfl
-
-/-- The restriction of `zAt (ι a)` along an embedding `ι` is `zAt a`. -/
+/-- The restriction of `Symp.eZ (ι a)` along an embedding `ι` is `Symp.eZ a`. -/
 theorem comap_zAt {A : Type} [DecidableEq A] (ι : A ↪ Q) (a : A) :
-    Symp.comap ι (zAt (ι a)) = zAt a := by
+    Symp.comap ι (Symp.eZ (ι a) : Symp Q F2) = Symp.eZ a := by
   refine Symp.ext_xz rfl ?_
   funext b
-  simp [zAt, Symp.z, Symp.comap, Pi.single_apply, ι.injective.eq_iff]
+  simp [Symp.eZ, Symp.z, Symp.comap, Pi.single_apply, ι.injective.eq_iff]
 
-/-- The restriction of `zAt q` to qubits other than `q` is zero. -/
+/-- The restriction of `Symp.eZ q` to qubits other than `q` is zero. -/
 theorem comap_zAt_of_ne {A : Type} (κ : A → Q) {q : Q} (h : ∀ a, κ a ≠ q) :
-    Symp.comap κ (zAt q) = 0 := by
+    Symp.comap κ (Symp.eZ q : Symp Q F2) = 0 := by
   refine Symp.ext_xz rfl ?_
   funext b
-  simp [zAt, Symp.z, Symp.comap, h b]
+  simp [Symp.eZ, Symp.z, Symp.comap, h b]
 
 /-- **An error of `Z` type is the sum of the `Z` errors on its support.** -/
 theorem eq_sum_zAt [Fintype Q] {v : Symp Q F2} (hv : Symp.x v = 0) :
-    v = ∑ q with Symp.z v q = 1, zAt q := by
+    v = ∑ q with Symp.z v q = 1, Symp.eZ q := by
   refine Symp.ext_xz ?_ ?_
   · rw [hv, map_sum]
     simp
@@ -74,28 +67,26 @@ theorem eq_sum_zAt [Fintype Q] {v : Symp Q F2} (hv : Symp.x v = 0) :
 
 namespace Op
 
-/-- An operation that does not act on `q` leaves `zAt q` unchanged. -/
-theorem act_zAt_of_notMem (o : Op Q) {q : Q} (hq : q ∉ o.support) : o.act (zAt q) = zAt q := by
+/-- An operation that does not act on `q` leaves `Symp.eZ q` unchanged. -/
+theorem act_zAt_of_notMem (o : Op Q) {q : Q} (hq : q ∉ o.support) :
+    o.act (Symp.eZ q) = Symp.eZ q := by
   have hne : ∀ i, o.qubit i ≠ q := fun i h => hq (by
     rw [support, Finset.mem_map]; exact ⟨i, Finset.mem_univ _, h⟩)
   rcases o with ⟨k, b⟩
   funext s
   cases k <;> rcases s with j | j <;>
-    simp_all [act, hAct, sAct, cnotAct, zAt, Function.update_apply, Pi.single_apply]
+    simp_all [act, hAct, sAct, Symp.cnotAct, Symp.eZ, Function.update_apply, Pi.single_apply]
 
 omit [DecidableEq Q] in
-/-- An operation that does not act on `q` records nothing of `zAt q`. -/
+/-- An operation that does not act on `q` records nothing of `Symp.eZ q`. -/
 theorem bit_zAt_of_notMem [DecidableEq Q] (o : Op Q) {q : Q} (hq : q ∉ o.support) :
-    o.bit (zAt q) = 0 := by
+    o.bit (Symp.eZ q) = 0 := by
   have hne : ∀ i, o.qubit i ≠ q := fun i h => hq (by
     rw [support, Finset.mem_map]; exact ⟨i, Finset.mem_univ _, h⟩)
   rcases o with ⟨k, b⟩
-  cases k <;> simp_all [bit, zAt, Symp.mk]
+  cases k <;> simp_all [bit, Symp.eZ, Symp.mk]
 
 end Op
-
-theorem _root_.FTQCLean.Tower.Kind.IsPrep.not_isMeas {k : Kind} (h : k.IsPrep) : ¬k.IsMeas := by
-  cases k <;> simp_all [Kind.IsPrep, Kind.IsMeas]
 
 /-! ### Folds of propagation steps -/
 
@@ -103,9 +94,10 @@ section Fold
 
 variable {α : Type*} (op : α → Op Q) (F : α → Symp Q F2)
 
-/-- Locations that do not act on `q` and carry no fault leave `zAt q` unchanged. -/
+/-- Locations that do not act on `q` and carry no fault leave `Symp.eZ q` unchanged. -/
 theorem foldl_errStep_zAt {q : Q} {l : List α}
-    (h : ∀ a ∈ l, q ∉ (op a).support ∧ F a = 0) : l.foldl (errStep op F) (zAt q) = zAt q := by
+    (h : ∀ a ∈ l, q ∉ (op a).support ∧ F a = 0) : l.foldl (errStep op F) (Symp.eZ q) = Symp.eZ q :=
+        by
   induction l with
   | nil => rfl
   | cons a l ih =>
@@ -133,10 +125,10 @@ theorem flipIn_eq_zero_of_not_isMeas (h : ∀ l, ¬ (P.op l).kind.IsMeas) (v : S
     (F : P.Loc → Symp Q F2) : P.flipIn v F = 0 :=
   funext fun l => by rw [flipIn_eq, Op.bit_of_not_isMeas (h l)]; rfl
 
-/-- **An untouched qubit**: if no location acts on `q`, the input error `zAt q` reaches the end
+/-- **An untouched qubit**: if no location acts on `q`, the input error `Symp.eZ q` reaches the end
 unchanged and flips no record. -/
 theorem outFrame_flipIn_of_untouched {q : Q} (h : ∀ l, q ∉ (P.op l).support) :
-    P.outFrame (zAt q) 0 = zAt q ∧ P.flipIn (zAt q) 0 = 0 := by
+    P.outFrame (Symp.eZ q) 0 = Symp.eZ q ∧ P.flipIn (Symp.eZ q) 0 = 0 := by
   refine ⟨?_, ?_⟩
   · rw [outFrame_eq]
     exact foldl_errStep_zAt P.op 0 fun a _ => ⟨h a, rfl⟩
@@ -149,11 +141,11 @@ theorem outFrame_flipIn_of_untouched {q : Q} (h : ∀ l, q ∉ (P.op l).support)
 `1310.2984v3`, Section 6, lines 449–502, every qubit starting as a fresh ancilla): if `q` is acted
 on, the first location `L` acting on it is a preparation, and the fault at `L` that is the image
 of `Z_q` under its symplectic action gives the same final error and the same flip as the input
-error `zAt q`. -/
+error `Symp.eZ q`. -/
 theorem QubitWF.exists_prep_fault {q : Q} (h : P.QubitWF q)
     (hq : ∃ l, q ∈ (P.op l).support) :
     ∃ L F, q ∈ (P.op L).support ∧ (P.op L).kind.IsPrep ∧ P.Adm {L} F ∧
-      P.outFrame (zAt q) 0 = P.outFrame 0 F ∧ P.flipIn (zAt q) 0 = P.flip F := by
+      P.outFrame (Symp.eZ q) 0 = P.outFrame 0 F ∧ P.flipIn (Symp.eZ q) 0 = P.flip F := by
   obtain ⟨L, hL⟩ : ∃ L, P.order.find? (fun l => q ∈ (P.op l).support) = some L := by
     obtain ⟨l, hl⟩ := hq
     exact Option.isSome_iff_exists.1 (List.find?_isSome.2 ⟨l, P.mem_order l, by simpa using hl⟩)
@@ -165,19 +157,19 @@ theorem QubitWF.exists_prep_fault {q : Q} (h : P.QubitWF q)
   rw [hord] at hnd
   have hLpre : L ∉ pre := fun hm => (List.nodup_append.1 hnd).2.2 _ hm _ List.mem_cons_self rfl
   have hLpost : L ∉ post := (List.nodup_cons.1 (List.nodup_append.1 hnd).2.1).1
-  set F : P.Loc → Symp Q F2 := Pi.single L ((P.op L).act (zAt q)) with hFdef
+  set F : P.Loc → Symp Q F2 := Pi.single L ((P.op L).act (Symp.eZ q)) with hFdef
   have hF0 : ∀ l, l ≠ L → F l = 0 := fun l hl => Pi.single_eq_of_ne hl _
   have hpre' : ∀ a ∈ pre, q ∉ (P.op a).support ∧ F a = 0 :=
     fun a ha => ⟨hpre a ha, hF0 a fun e => hLpre (e ▸ ha)⟩
   have hpost : ∀ a ∈ post, F a = 0 := fun a ha => hF0 a fun e => hLpost (e ▸ ha)
-  have hstep : errStep P.op F (zAt q) L = 0 := by
+  have hstep : errStep P.op F (Symp.eZ q) L = 0 := by
     rw [errStep, hFdef, Pi.single_eq_same]
     exact ZModModule.add_self _
   -- the input error and the fault cancel
-  have hout : P.outFrame (zAt q) F = 0 := by
+  have hout : P.outFrame (Symp.eZ q) F = 0 := by
     rw [outFrame_eq, hord, List.foldl_append, foldl_errStep_zAt _ _ hpre', List.foldl_cons,
       hstep, foldl_errStep_zero _ _ hpost]
-  have hflip : P.flipIn (zAt q) F = 0 := by
+  have hflip : P.flipIn (Symp.eZ q) F = 0 := by
     funext l
     rw [flipIn_eq, Pi.zero_apply]
     by_cases hl : l = L
@@ -214,19 +206,19 @@ theorem QubitWF.exists_prep_fault {q : Q} (h : P.QubitWF q)
       intro y hy
       rw [hFdef, Pi.single_eq_same] at hy
       by_contra hy'
-      obtain ⟨h1, h2⟩ := Op.act_apply_of_notMem _ hy' (zAt q)
+      obtain ⟨h1, h2⟩ := Op.act_apply_of_notMem _ hy' (Symp.eZ q)
       have hyq : y ≠ q := fun e => hy' (e ▸ hLq)
       refine Symp.notMem_support.2 ⟨?_, ?_⟩ hy
       · rw [h1]
         rfl
       · rw [h2]
-        simp [zAt, Symp.mk, hyq]
+        simp [Symp.eZ, Symp.mk, hyq]
     · rw [hF0 l hl, Symp.support_zero]
       exact empty_subset _
-  · have h2 := P.outFrame_add (zAt q) 0 0 F
+  · have h2 := P.outFrame_add (Symp.eZ q) 0 0 F
     rw [add_zero, zero_add, hout] at h2
     exact eq_of_sub_eq_zero (by rw [ZModModule.sub_eq_add]; exact h2.symm)
-  · have h2 := P.flipIn_add (zAt q) 0 0 F
+  · have h2 := P.flipIn_add (Symp.eZ q) 0 0 F
     rw [add_zero, zero_add, hflip, flipIn_zero] at h2
     exact eq_of_sub_eq_zero (by rw [ZModModule.sub_eq_add]; exact h2.symm)
 

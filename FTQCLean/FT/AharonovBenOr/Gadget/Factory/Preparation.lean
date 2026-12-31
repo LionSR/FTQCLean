@@ -41,7 +41,7 @@ abbrev PreBank (I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
 abbrev WithPreBank (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
   PrivateRejectionFlags.ControlOutput (Spectators R I p) I p
 
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Spectators R I p) := inferInstance
 
 local instance : DecidableEq (PrivateRejectionFlags.LiveData (Spectators R I p) I p) :=
@@ -51,8 +51,8 @@ local instance : DecidableEq (Head R I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (WithPreBank R I p) := inferInstance
 
-def liveTensor (ψ : R → ℂ) (a b c : Word I p → ℂ)
-    (φ : Word I p → PreBank I p → ℂ) (e : Word I p → ℂ) (t : WithPreBank R I p) : ℂ :=
+def liveTensor (ψ : R → ℂ) (a b c : DitWord I p → ℂ)
+    (φ : DitWord I p → PreBank I p → ℂ) (e : DitWord I p → ℂ) (t : WithPreBank R I p) : ℂ :=
   ψ t.1.1.1.1.1.1 * a t.1.1.1.2 * b t.1.1.1.1.1.2 * c t.1.1.2 *
     φ t.1.2 t.2 * e t.1.1.1.1.2
 
@@ -77,7 +77,7 @@ private theorem perm_mulVec {A : Type} [Fintype A] [DecidableEq A] (e : Equiv.Pe
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 omit [DecidableEq R] in
-private theorem control_pull (g : Word I p) (s : Spectators R I p) (x y w : Word I p)
+private theorem control_pull (g : DitWord I p) (s : Spectators R I p) (x y w : DitWord I p)
     (b : PreBank I p) :
     (PrivateRejectionFlags.controlPerm p g).symm
         ((((s, x), y), w), b) =
@@ -89,11 +89,11 @@ private theorem control_pull (g : Word I p) (s : Spectators R I p) (x y w : Word
 variable [Fintype R]
 
 /-- Keep the entire preliminary bank for the computed fourth word. -/
-noncomputable def recordedFourth (C : Set (Word I p)) (β : Word I p → ℂ)
-    (w : Word I p) (bank : PreBank I p) : ℂ :=
+noncomputable def recordedFourth (C : Set (DitWord I p)) (β : DitWord I p → ℂ)
+    (w : DitWord I p) (bank : PreBank I p) : ℂ :=
   if bank = (fun _ => PrivateRejectionFlags.finishedLane p C w) then β w else 0
 
-private theorem prep_tensor (C : Set (Word I p)) (ψ : R → ℂ) (a b c β e : Word I p → ℂ) :
+private theorem prep_tensor (C : Set (DitWord I p)) (ψ : R → ℂ) (a b c β e : DitWord I p → ℂ) :
     PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData (Spectators R I p) I p)
       C *ᵥ headTensor p ψ a b c β e =
         liveTensor p ψ a b c (recordedFourth p C β) e := by
@@ -102,21 +102,21 @@ private theorem prep_tensor (C : Set (Word I p)) (ψ : R → ℂ) (a b c β e : 
   let f : Head R I p → PreBank I p :=
     fun a => fun _ => PrivateRejectionFlags.finishedLane p C a.2
   have hg :
-      (Matrix.basisInclusion (PrivateRejectionFlags.prepared p (C : Set (Word I p))) *ᵥ
+      (Matrix.basisInclusion (PrivateRejectionFlags.prepared p (C : Set (DitWord I p))) *ᵥ
         headTensor p ψ a b c β e) (x, bank) =
       (if bank = f x then headTensor p ψ a b c β e x else 0) :=
     graph_mulVec f _ x bank
   rw [hg]
   dsimp only [f]
-  by_cases h : bank = fun _ => PrivateRejectionFlags.finishedLane p (C : Set (Word I p)) x.2
+  by_cases h : bank = fun _ => PrivateRejectionFlags.finishedLane p (C : Set (DitWord I p)) x.2
   · simp [h, headTensor, liveTensor, recordedFourth]
   · simp [h, liveTensor, recordedFourth]
 
 /-- For any fourth input, its compiled flags are uniform on a fixed
 fourth word. The resulting controlled addition preserves any third
 ket invariant under the rotated first-block code. -/
-theorem preparedControl_invariant (C : Set (Word I p)) (D : AddSubgroup (Word I p))
-    (ψ : R → ℂ) (b c β e : Word I p → ℂ)
+theorem preparedControl_invariant (C : Set (DitWord I p)) (D : AddSubgroup (DitWord I p))
+    (ψ : R → ℂ) (b c β e : DitWord I p → ℂ)
     (hc : ∀ y t, t ∈ D → c (y - t) = c y) :
     PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ
         headTensor p ψ (syndromeTarget D) b c β e =
@@ -151,8 +151,8 @@ theorem preparedControl_invariant (C : Set (Word I p)) (D : AddSubgroup (Word I 
 /-- The physical control acts trivially on the clean first and third
 blocks if the preliminary flag source feeds only all-accept flags.
 The fourth word and the full bank need not be ideal. -/
-theorem nativeControl_zeroFlags (D : AddSubgroup (Word I p)) (ψ : R → ℂ)
-    (b e : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ)
+theorem nativeControl_zeroFlags (D : AddSubgroup (DitWord I p)) (ψ : R → ℂ)
+    (b e : DitWord I p → ℂ) (φ : DitWord I p → PreBank I p → ℂ)
     (hφ : ∀ w bank, PrivateRejectionFlags.flags p bank ≠ 0 → φ w bank = 0) :
     PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 *ᵥ
         liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) φ e =
@@ -175,9 +175,9 @@ theorem nativeControl_zeroFlags (D : AddSubgroup (Word I p)) (ψ : R → ℂ)
 
 /-- The clean uniform third ket is the special case of a translated
 fourth resource whose third-to-fourth SUM has already factored. -/
-theorem preparedControl_tensor (C D : AddSubgroup (Word I p)) (u : Word I p)
-    (ψ : R → ℂ) (b e : Word I p → ℂ) :
-    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
+theorem preparedControl_tensor (C D : AddSubgroup (DitWord I p)) (u : DitWord I p)
+    (ψ : R → ℂ) (b e : DitWord I p → ℂ) :
+    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
         headTensor p ψ (syndromeTarget D) b (syndromeTarget D) (shifted p C u) e =
       liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) (probeProfile p C u) e := by
   apply preparedControl_invariant
@@ -186,8 +186,8 @@ theorem preparedControl_tensor (C D : AddSubgroup (Word I p)) (u : Word I p)
 /-- For a fixed fourth word, an eigenphase under accepted third-block
 translations appears on the first block. A rejecting flag disables
 the addition. The fourth word is still present in the output. -/
-theorem preparedControl_eigen_slice (C : Set (Word I p)) (D : AddSubgroup (Word I p))
-    (ψ : R → ℂ) (b γ e : Word I p → ℂ) (w : Word I p) (χ : Word I p → ℂ)
+theorem preparedControl_eigen_slice (C : Set (DitWord I p)) (D : AddSubgroup (DitWord I p))
+    (ψ : R → ℂ) (b γ e : DitWord I p → ℂ) (w : DitWord I p) (χ : DitWord I p → ℂ)
     (hγ : ∀ y t, t ∈ D → γ (y - t) = χ t * γ y) :
     PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ
       headTensor p ψ (syndromeTarget D) b γ (Pi.single w 1) e =
@@ -228,10 +228,10 @@ theorem preparedControl_eigen_slice (C : Set (Word I p)) (D : AddSubgroup (Word 
 /-- The live complement of the first data word at the inverse
 rotation. It includes the complete preliminary bank. -/
 abbrev FirstRest (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
-  (((Spectators R I p × Word I p) × Word I p) × PreBank I p)
+  (((Spectators R I p × DitWord I p) × DitWord I p) × PreBank I p)
 
 /-- Reindex the exact allocated layout to separate the first word. -/
-def focusFirst : WithPreBank R I p ≃ Word I p × FirstRest R I p where
+def focusFirst : WithPreBank R I p ≃ DitWord I p × FirstRest R I p where
   toFun
     | ((((s, x), y), w), b) => (x, (((s, y), w), b))
   invFun
@@ -241,7 +241,7 @@ def focusFirst : WithPreBank R I p ≃ Word I p × FirstRest R I p where
 
 /-- Fix all output words except the first block. -/
 def firstSlice (φ : WithPreBank R I p → ℂ) (s : Spectators R I p)
-    (y w : Word I p) (bank : PreBank I p) (x : Word I p) : ℂ :=
+    (y w : DitWord I p) (bank : PreBank I p) (x : DitWord I p) : ℂ :=
   φ ((((s, x), y), w), bank)
 
 /-- The literal adjoint of the onsite weighted rotation on the first
@@ -252,22 +252,22 @@ noncomputable def undoFirst (w : I → (ZMod p)ˣ) :
 
 /-- An addressed first-word operator in the live output layout. The
 reference and every probe and flag register remain spectators. -/
-noncomputable def firstBlockOp (A : Matrix (Word I p) (Word I p) ℂ) :
+noncomputable def firstBlockOp (A : Matrix (DitWord I p) (DitWord I p) ℂ) :
     Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
   lift A (focusFirst p) (focusFirst p)
 
-theorem firstBlockOp_mul (A B : Matrix (Word I p) (Word I p) ℂ) :
+theorem firstBlockOp_mul (A B : Matrix (DitWord I p) (DitWord I p) ℂ) :
     firstBlockOp p (R := R) (A * B) = firstBlockOp p A * firstBlockOp p B :=
   lift_mul A B (focusFirst p)
 
-theorem firstBlockOp_slice (A : Matrix (Word I p) (Word I p) ℂ) (φ : WithPreBank R I p → ℂ)
-    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) :
+theorem firstBlockOp_slice (A : Matrix (DitWord I p) (DitWord I p) ℂ) (φ : WithPreBank R I p → ℂ)
+    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) :
     firstSlice p (firstBlockOp p A *ᵥ φ) s y w bank = A *ᵥ firstSlice p φ s y w bank := by
   funext x
   exact lift_mulVec_fiber A (focusFirst p) (focusFirst p) φ ((((s, x), y), w), bank)
 
 theorem undoFirst_slice (w : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
-    (s : Spectators R I p) (y v : Word I p) (bank : PreBank I p) :
+    (s : Spectators R I p) (y v : DitWord I p) (bank : PreBank I p) :
     firstSlice p (undoFirst p w *ᵥ φ) s y v bank =
       (weightedFourierCircuit p w).adjoint.op *ᵥ firstSlice p φ s y v bank :=
   firstBlockOp_slice p _ φ s y v bank
@@ -275,7 +275,7 @@ theorem undoFirst_slice (w : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
 /-- A nonzero output of the inverse rotation has a nonzero input
 with the same fixed probe, bank, and spectator record. -/
 theorem undoFirst_exists_input (weights : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
-    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) (x : Word I p)
+    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) (x : DitWord I p)
     (ho : firstSlice p (undoFirst p weights *ᵥ φ) s y w bank x ≠ 0) :
     ∃ z, φ ((((s, z), y), w), bank) ≠ 0 := by
   by_contra! hz
@@ -283,9 +283,9 @@ theorem undoFirst_exists_input (weights : I → (ZMod p)ˣ) (φ : WithPreBank R 
   rw [undoFirst_slice, h, Matrix.mulVec_zero] at ho
   exact ho rfl
 
-theorem nativeControl_firstSlice (g : Word I p) (ψ : R → ℂ)
-    (a b c e : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ)
-    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) :
+theorem nativeControl_firstSlice (g : DitWord I p) (ψ : R → ℂ)
+    (a b c e : DitWord I p → ℂ) (φ : DitWord I p → PreBank I p → ℂ)
+    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) :
     firstSlice p (PrivateRejectionFlags.nativeControl p (Spectators R I p) g *ᵥ
         liveTensor p ψ a b c φ e) s y w bank =
       fun x => ψ s.1.1 * a x * b s.1.2 *
@@ -299,9 +299,9 @@ theorem nativeControl_firstSlice (g : Word I p) (ψ : R → ℂ)
 /-- On an arbitrary coherent head ket whose fourth words pass the
 preliminary check, the physical controlled addition pulls back along
 unconditional SUM on the active sector. All work registers are retained. -/
-theorem preparedControl_pass_slice (C : Set (Word I p)) (φ : Head R I p → ℂ)
+theorem preparedControl_pass_slice (C : Set (DitWord I p)) (φ : Head R I p → ℂ)
     (hφ : ∀ t, φ t ≠ 0 → PrivateRejectionFlags.reject p C t.2 = 0)
-    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) :
+    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) :
     firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ φ)
       s y w bank = fun x => if bank = (fun _ => PrivateRejectionFlags.finishedLane p C w)
         then φ (((s, x), y - x), w) else 0 := by
@@ -337,16 +337,16 @@ theorem preparedControl_pass_slice (C : Set (Word I p)) (φ : Head R I p → ℂ
 /-- A clean fourth resource enables the actual controlled SUM. At a
 fixed third record it multiplies the first ket by the corresponding
 coset mask, for any first and second amplitudes. -/
-theorem preparedControl_cleanFourth_firstSlice (C D : AddSubgroup (Word I p))
-    (ψ : R → ℂ) (a b e : Word I p → ℂ) (s : Spectators R I p)
-    (y w : Word I p) (bank : PreBank I p) :
+theorem preparedControl_cleanFourth_firstSlice (C D : AddSubgroup (DitWord I p))
+    (ψ : R → ℂ) (a b e : DitWord I p → ℂ) (s : Spectators R I p)
+    (y w : DitWord I p) (bank : PreBank I p) :
     firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
-      (C : Set (Word I p)) 1 *ᵥ headTensor p ψ a b (syndromeTarget D) (syndromeTarget C) e)
+      (C : Set (DitWord I p)) 1 *ᵥ headTensor p ψ a b (syndromeTarget D) (syndromeTarget C) e)
       s y w bank = fun x => ψ s.1.1 * a x * b s.1.2 * syndromeTarget D (y - x) *
         probeProfile p C 0 w bank * e s.2 := by
   rw [PrivateRejectionFlags.prepareAndControl, ← Matrix.mulVec_mulVec, prep_tensor,
     nativeControl_firstSlice]
-  have hprofile : recordedFourth p (C : Set (Word I p)) (syndromeTarget C) =
+  have hprofile : recordedFourth p (C : Set (DitWord I p)) (syndromeTarget C) =
       probeProfile p C 0 := by
     unfold recordedFourth probeProfile
     rw [shifted_zero]
@@ -354,10 +354,10 @@ theorem preparedControl_cleanFourth_firstSlice (C D : AddSubgroup (Word I p))
   by_cases h : probeProfile p C 0 w bank = 0
   · simp [h]
   · have hflag := profile_flags p C 0 w bank h
-    have hz := PrivateRejectionFlags.reject_of_near p (C : Set (Word I p)) 0 0 C.zero_mem
+    have hz := PrivateRejectionFlags.reject_of_near p (C : Set (DitWord I p)) 0 0 C.zero_mem
       (by simp)
     rw [hz] at hflag
-    have hoff (x : Word I p) :
+    have hoff (x : DitWord I p) :
         FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x = x := by
       funext i
       simp [FlaggedCoupling.offset, FlaggedCoupling.increment, hflag]
@@ -366,9 +366,9 @@ theorem preparedControl_cleanFourth_firstSlice (C D : AddSubgroup (Word I p))
 
 /-- With at most one possibly faulty lane, conditional coupling only
 multiplies a rotated first-block slice by a function of that lane's dit. -/
-theorem nativeControl_oneFlag_slice (D : AddSubgroup (Word I p)) (ψ : R → ℂ)
-    (b e : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ)
-    (s : Spectators R I p) (y w : Word I p) (bank : PreBank I p) (j : I)
+theorem nativeControl_oneFlag_slice (D : AddSubgroup (DitWord I p)) (ψ : R → ℂ)
+    (b e : DitWord I p → ℂ) (φ : DitWord I p → PreBank I p → ℂ)
+    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) (j : I)
     (hb : ∀ i ≠ j, PrivateRejectionFlags.flags p bank i = 0) :
     firstSlice p (PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 *ᵥ
         liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) φ e) s y w bank =
@@ -378,7 +378,7 @@ theorem nativeControl_oneFlag_slice (D : AddSubgroup (Word I p)) (ψ : R → ℂ
         φ w bank * e s.2) * syndromeTarget D x := by
   rw [nativeControl_firstSlice]
   funext x
-  let δ : Word I p := Pi.single j
+  let δ : DitWord I p := Pi.single j
     (FlaggedCoupling.increment p 1 (PrivateRejectionFlags.flags p bank j) (x j) - x j)
   have hoff : FlaggedCoupling.offset p 1 (PrivateRejectionFlags.flags p bank) x = x + δ := by
     funext i
@@ -397,7 +397,7 @@ theorem nativeControl_oneFlag_slice (D : AddSubgroup (Word I p)) (ψ : R → ℂ
     simp [hz]
 
 theorem undoFirst_tensor (w : I → (ZMod p)ˣ) (ψ : R → ℂ)
-    (a b c : Word I p → ℂ) (φ : Word I p → PreBank I p → ℂ) (e : Word I p → ℂ) :
+    (a b c : DitWord I p → ℂ) (φ : DitWord I p → PreBank I p → ℂ) (e : DitWord I p → ℂ) :
     undoFirst p w *ᵥ liveTensor p ψ a b c φ e =
       liveTensor p ψ ((weightedFourierCircuit p w).adjoint.op *ᵥ a) b c φ e := by
   have hProduct : liveTensor p ψ a b c φ e = fun t =>
@@ -437,7 +437,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
 abbrev TailReference (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
-  (R × Word I p) × PreBank I p
+  (R × DitWord I p) × PreBank I p
 
 abbrev TailInput (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
   PairedReplacement.Input (TailReference R I p) I p
@@ -445,7 +445,7 @@ abbrev TailInput (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
 abbrev TailOutput (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
   ElementaryReplacement.WithWork (TailReference R I p) I p
 
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (TailReference R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
@@ -479,33 +479,33 @@ def tailLayout : WithPreBank R I p ≃ TailInput R I p where
     cases j <;> rfl
 
 /-- The literal probe circuit on a prepared five-block input matrix. -/
-noncomputable def beforeTail (α : Word I p) (hα : Function.Injective α)
+noncomputable def beforeTail (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (A : Matrix (Head R I p) R ℂ) :
     Matrix (WithPreBank R I p) R ℂ :=
   let w := polynomialFourierWeights p α hα h₀
   undoFirst p w *
     (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
-      (zeroLabelCode α h₀ d : Set (Word I p)) 1 *
+      (zeroLabelCode α h₀ d : Set (DitWord I p)) 1 *
         (rotate13 p w * (sum34 p * (sum12 p * A))))
 
 /-- Physical sequence up to the input to the paired compiler. -/
 noncomputable def nativeBeforeTail (R : Type) [Fintype R] [DecidableEq R]
-    (α : Word I p) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (u : Word I p) : Matrix (WithPreBank R I p) R ℂ :=
+    (α : DitWord I p) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (u : DitWord I p) : Matrix (WithPreBank R I p) R ℂ :=
   beforeTail p α hα h₀ d (attachHead p R α hα h₀ e u)
 
 /-- Exact joint amplitudes in the physical layout at the final paired
 test. All preliminary flags, words, and the reference are retained. -/
-noncomputable def complementaryTailKet (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
-    (u : Word I p) (ψ : R → ℂ) : TailInput R I p → ℂ :=
+noncomputable def complementaryTailKet (α : DitWord I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (u : DitWord I p) (ψ : R → ℂ) : TailInput R I p → ℂ :=
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   liveTensor p ψ (syndromeTarget C) (syndromeTarget C) (syndromeTarget D)
       (probeProfile p C u) (syndromeTarget C) ∘ (tailLayout p).symm
 
-theorem nativeBeforeTail_mulVec_of_lt (α : Word I p) (hα : Function.Injective α)
+theorem nativeBeforeTail_mulVec_of_lt (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (u : Word I p) (ψ : R → ℂ) :
+    (u : DitWord I p) (ψ : R → ℂ) :
     nativeBeforeTail p R α hα h₀ e u *ᵥ ψ =
       complementaryTailKet p α h₀ d u ψ ∘ tailLayout p := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -520,10 +520,10 @@ theorem nativeBeforeTail_mulVec_of_lt (α : Word I p) (hα : Function.Injective 
     rw [hu, Matrix.one_mulVec]
   change (undoFirst p (polynomialFourierWeights p α hα h₀) *
     (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
-      (C : Set (Word I p)) 1 * nativeHead p R α hα h₀ e u)) *ᵥ ψ = _
+      (C : Set (DitWord I p)) 1 * nativeHead p R α hα h₀ e u)) *ᵥ ψ = _
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α hα h₀ e hd]
   change undoFirst p (polynomialFourierWeights p α hα h₀) *ᵥ
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
+    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
       headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
         (shifted p C u) (syndromeTarget C)) = _
   rw [preparedControl_tensor p C D u ψ (syndromeTarget C) (syndromeTarget C), undoFirst_tensor]
@@ -537,16 +537,16 @@ theorem nativeBeforeTail_mulVec_of_lt (α : Word I p) (hα : Function.Injective 
 
 /-- Exact joint amplitudes in the physical layout at the final paired
 test. All preliminary flags, words, and the reference are retained. -/
-noncomputable def tailKet (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
-    (u : Word I p) (ψ : R → ℂ) : TailInput R I p → ℂ :=
+noncomputable def tailKet (α : DitWord I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
+    (u : DitWord I p) (ψ : R → ℂ) : TailInput R I p → ℂ :=
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
   liveTensor p ψ (syndromeTarget C) (syndromeTarget C) (syndromeTarget D)
       (probeProfile p C u) (syndromeTarget C) ∘ (tailLayout p).symm
 
-theorem nativeBeforeTail_mulVec (α : Word I p) (hα : Function.Injective α)
+theorem nativeBeforeTail_mulVec (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (u : Word I p) (ψ : R → ℂ) :
+    (u : DitWord I p) (ψ : R → ℂ) :
     nativeBeforeTail p R α hα h₀ e u *ᵥ ψ =
       tailKet p α h₀ d u ψ ∘ tailLayout p := by
   rw [nativeBeforeTail_mulVec_of_lt p α hα h₀ e (by omega)]
@@ -554,15 +554,15 @@ theorem nativeBeforeTail_mulVec (α : Word I p) (hα : Function.Injective α)
 
 omit [Fintype R] [DecidableEq R] in
 /-- Every nonzero input to the final compiler has both probes in their codes. -/
-theorem tailKet_probeCodes (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word I p)
+theorem tailKet_probeCodes (α : DitWord I p) (h₀ : ∀ i, α i ≠ 0) (u : DitWord I p)
     (ψ : R → ℂ) (x : TailInput R I p) (h : tailKet p α h₀ d u ψ x ≠ 0) :
     (fun i => x.2 (false, i)) ∈ zeroLabelCode α h₀ d ∧
       (fun i => x.2 (true, i)) ∈ reedSolomon α (2 * d + 1) := by
   classical
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
   let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
-  let b : Word I p := fun i => x.2 (false, i)
-  let c : Word I p := fun i => x.2 (true, i)
+  let b : DitWord I p := fun i => x.2 (false, i)
+  let c : DitWord I p := fun i => x.2 (true, i)
   have hb : b ∈ C := by
     by_contra hn
     have hz : syndromeTarget C b = 0 := ite_eq_right hn
@@ -578,12 +578,12 @@ theorem tailKet_probeCodes (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word 
   exact ⟨hb, hc⟩
 
 omit [Fintype R] [DecidableEq R] in
-theorem tailKet_accepts (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word I p)
+theorem tailKet_accepts (α : DitWord I p) (h₀ : ∀ i, α i ≠ 0) (u : DitWord I p)
     (ψ : R → ℂ) (x : TailInput R I p) (h : tailKet p α h₀ d u ψ x ≠ 0) :
     PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) x.2 = 0 := by
   classical
-  let b : Word I p := fun i => x.2 (false, i)
-  let c : Word I p := fun i => x.2 (true, i)
+  let b : DitWord I p := fun i => x.2 (false, i)
+  let c : DitWord I p := fun i => x.2 (true, i)
   obtain ⟨hb, hc⟩ := tailKet_probeCodes p α h₀ u ψ x h
   have he : PairedReplacement.packProbe p b c = x.2 := by
     funext ⟨i, j⟩
@@ -594,11 +594,11 @@ theorem tailKet_accepts (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (u : Word I p
 
 /-- The output image when the original first block is retained. Both
 probe banks, the spare fifth block and all scratch are still present. -/
-noncomputable def keepEmbedding (C D : Set (Word I p)) : TailInput R I p ↪ TailOutput R I p :=
+noncomputable def keepEmbedding (C D : Set (DitWord I p)) : TailInput R I p ↪ TailOutput R I p :=
   (PairedReplacement.prepared p C D).trans (ElementaryReplacement.appendScratch p)
 
 open scoped Classical in
-private theorem final_on_supported [Nonempty I] (C D : Set (Word I p)) (f : Word I p)
+private theorem final_on_supported [Nonempty I] (C D : Set (DitWord I p)) (f : DitWord I p)
     (ψ : TailInput R I p → ℂ)
     (h : ∀ x, ψ x ≠ 0 → PairedReplacement.reject p C D x.2 = 0) :
     ElementaryReplacement.replacementBranch p (TailReference R I p) C D f *ᵥ ψ =
@@ -606,7 +606,7 @@ private theorem final_on_supported [Nonempty I] (C D : Set (Word I p)) (f : Word
   rw [ElementaryReplacement.replacementBranch_eq, PairedReplacement.replacementBranch_eq,
     ← Matrix.mul_assoc, Matrix.basisInclusion_mul_basisInclusion, ← Matrix.mulVec_mulVec]
   have hs (x : TailInput R I p) (hx : ψ x ≠ 0) :
-      (fun _ : I => PairedReplacement.reject p C D x.2) = (0 : Word I p) := by
+      (fun _ : I => PairedReplacement.reject p C D x.2) = (0 : DitWord I p) := by
     rw [h x hx]
     rfl
   let F := Matrix.diagonal (fun x : TailInput R I p =>
@@ -636,7 +636,7 @@ private theorem final_on_supported [Nonempty I] (C D : Set (Word I p)) (f : Word
 
 /-- Run the existing elementary replacement after the physical probe
 circuit. Both banks of private flags are retained. -/
-noncomputable def afterTail (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (f : Word I p)
+noncomputable def afterTail (α : DitWord I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (f : DitWord I p)
     (M : Matrix (WithPreBank R I p) R ℂ) : Matrix (TailOutput R I p) R ℂ :=
   ElementaryReplacement.publishedBranch p (TailReference R I p) α h₀ d f *
     M.submatrix (tailLayout p).symm id
@@ -644,14 +644,14 @@ noncomputable def afterTail (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
 /-- Actual factory branch. The optional X word is a physical late
 fourth-resource disturbance before the first probe interaction. -/
 noncomputable def nativeFactoryBranch (R : Type) [Fintype R] [DecidableEq R]
-    (α : Word I p) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (u f : Word I p) : Matrix (TailOutput R I p) R ℂ :=
+    (α : DitWord I p) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (u f : DitWord I p) : Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (nativeBeforeTail p R α hα h₀ e u)
 
 /-- Evaluate the earlier physical circuit in its final compiler layout. -/
-theorem nativeTailInput_mulVec_of_lt (α : Word I p) (hα : Function.Injective α)
+theorem nativeTailInput_mulVec_of_lt (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (u : Word I p) (ψ : R → ℂ) :
+    (u : DitWord I p) (ψ : R → ℂ) :
     ((nativeBeforeTail p R α hα h₀ e u).submatrix (tailLayout p).symm id) *ᵥ ψ =
       complementaryTailKet p α h₀ d u ψ := by
   rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
@@ -662,9 +662,9 @@ theorem nativeTailInput_mulVec_of_lt (α : Word I p) (hα : Function.Injective �
   rw [Equiv.apply_symm_apply]
 
 /-- Evaluate the earlier physical circuit in its final compiler layout. -/
-theorem nativeTailInput_mulVec (α : Word I p) (hα : Function.Injective α)
+theorem nativeTailInput_mulVec (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (u : Word I p) (ψ : R → ℂ) :
+    (u : DitWord I p) (ψ : R → ℂ) :
     ((nativeBeforeTail p R α hα h₀ e u).submatrix (tailLayout p).symm id) *ᵥ ψ =
       tailKet p α h₀ d u ψ := by
   rw [show (id : R → R) = Equiv.refl R from rfl, Matrix.submatrix_mulVec_equiv]
@@ -677,9 +677,9 @@ theorem nativeTailInput_mulVec (α : Word I p) (hα : Function.Injective α)
 /-- The fully wired factory on an arbitrary reference ket. Only the
 accepting final flag sector survives, even when the fourth resource has
 an arbitrary dit translation and its preliminary flags reject. -/
-theorem nativeFactoryBranch_mulVec (α : Word I p) (hα : Function.Injective α)
+theorem nativeFactoryBranch_mulVec (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (u f : Word I p) (ψ : R → ℂ) :
+    (u f : DitWord I p) (ψ : R → ℂ) :
     nativeFactoryBranch p R α hα h₀ e u f *ᵥ ψ =
       if f = 0 then Matrix.basisInclusion
         (keepEmbedding p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))) *ᵥ
@@ -692,17 +692,17 @@ theorem nativeFactoryBranch_mulVec (α : Word I p) (hα : Function.Injective α)
 
 /-- Explicit accepting operator on any reference input. -/
 noncomputable def keptAmplitude (R : Type) [Fintype R] [DecidableEq R]
-    (α : Word I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (u : Word I p) :
+    (α : DitWord I p) (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (u : DitWord I p) :
     Matrix (TailOutput R I p) R ℂ :=
   Matrix.basisInclusion
-    (keepEmbedding (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))) *
+    (keepEmbedding (R := R) p (zeroLabelCode α h₀ d : Set (DitWord I p))
+      (reedSolomon α (2 * d + 1) : Set (DitWord I p))) *
       (show Matrix (TailInput R I p) R ℂ from
         fun x r => tailKet p α h₀ d u (Pi.single r 1) x)
 
-theorem nativeFactoryBranch_eq (α : Word I p) (hα : Function.Injective α)
+theorem nativeFactoryBranch_eq (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (u f : Word I p) :
+    (u f : DitWord I p) :
     nativeFactoryBranch p R α hα h₀ e u f =
       if f = 0 then keptAmplitude p R α h₀ d u else 0 := by
   apply Matrix.ext_of_mulVec_single
@@ -716,9 +716,9 @@ theorem nativeFactoryBranch_eq (α : Word I p) (hα : Function.Injective α)
 
 /-- The full unnormalized branch on any reference matrix, with no
 assumption of a pure reference or conditioning on hidden records. -/
-theorem nativeFactoryBranch_map (α : Word I p) (hα : Function.Injective α)
+theorem nativeFactoryBranch_map (α : DitWord I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (u f : Word I p) (ρ : Matrix R R ℂ) :
+    (u f : DitWord I p) (ρ : Matrix R R ℂ) :
     (KrausFamily.single (nativeFactoryBranch p R α hα h₀ e u f)).map ρ =
       if f = 0 then (KrausFamily.single (keptAmplitude p R α h₀ d u)).map ρ else 0 := by
   rw [nativeFactoryBranch_eq p α hα h₀ e hm]

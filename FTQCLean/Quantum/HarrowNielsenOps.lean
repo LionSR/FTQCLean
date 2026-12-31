@@ -478,7 +478,7 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
         · have hv0 : opVec1 (KA r) = 0 := by
             ext x
             simp only [nA] at hA0
-            rw [star_dot_self_eq_sum_normSq] at hA0
+            rw [Matrix.dotProduct_star_self_re] at hA0
             have hx := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1
               hA0 x (Finset.mem_univ x)
             exact norm_eq_zero.1 (sq_eq_zero_iff.1 hx)
@@ -486,7 +486,7 @@ theorem isSepCP_iff_scale_mem_sep [Nonempty A] [Nonempty B] {E : OpMap A B} {c :
         · have hv0 : opVec1 (KB r) = 0 := by
             ext y
             simp only [nB] at hB0
-            rw [star_dot_self_eq_sum_normSq] at hB0
+            rw [Matrix.dotProduct_star_self_re] at hB0
             have hy := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1
               hB0 y (Finset.mem_univ y)
             exact norm_eq_zero.1 (sq_eq_zero_iff.1 hy)
@@ -1149,7 +1149,7 @@ theorem stateRob_choiState_cGate [Nonempty B] {V : Matrix B B ℂ}
   · have hf'0 : f' = 0 := by
       ext p
       have hre := congrArg Complex.re hf'_norm
-      rw [star_dot_self_eq_sum_normSq, hr1] at hre
+      rw [Matrix.dotProduct_star_self_re, hr1] at hre
       simp only [sub_self, mul_zero, Complex.ofReal_zero, Complex.zero_re] at hre
       have hp := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1
         hre p (Finset.mem_univ p)

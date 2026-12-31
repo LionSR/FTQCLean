@@ -62,21 +62,17 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem card_subtype_mem (W : Finset ι) : Fintype.card {i // i ∈ W} = #W :=
   Fintype.card_coe W
 
-theorem card_subtype_not_mem (W : Finset ι) :
-    Fintype.card {i // i ∉ W} = Fintype.card ι - #W := by
-  rw [Fintype.card_subtype_compl, card_subtype_mem]
-
 /-- **Split Krawtchouk identity.** -/
 theorem krawtchouk_split (W : Finset ι) (a : ι → ZMod 2) (s t : ℕ) :
     ((krawtchouk 1 #W s (wtIn W a) * krawtchouk 1 (Fintype.card ι - #W) t (wtOut W a) : ℤ) : ℂ) =
       ∑ b : ι → ZMod 2,
-        if wtIn W b = s ∧ wtOut W b = t then LinearCode.sgn (a ⬝ᵥ b) else 0 := by
+        if wtIn W b = s ∧ wtOut W b = t then F2.sign ℂ (a ⬝ᵥ b) else 0 := by
   classical
   set e := Equiv.piEquivPiSubtypeProd (fun i => i ∈ W) (fun _ => ZMod 2)
   have h1 := krawtchouk_eq_sum_sgn (fun i : {i // i ∈ W} => a i) s
   have h2 := krawtchouk_eq_sum_sgn (fun i : {i // i ∉ W} => a i) t
   rw [card_subtype_mem] at h1
-  rw [card_subtype_not_mem] at h2
+  rw [Fintype.card_subtype_compl, Fintype.card_coe] at h2
   simp only [hammingNorm_subtype, hammingNorm_finset] at h1 h2
   rw [Int.cast_mul, wtIn, wtOut, h1, h2, sum_filter, sum_filter, sum_mul_sum,
     ← Fintype.sum_prod_type']
@@ -93,7 +89,7 @@ theorem krawtchouk_split (W : Finset ι) (a : ι → ZMod 2) (s t : ℕ) :
     congr 1
     · exact sum_subtype _ (by simp) (fun i => a i * b i)
     · exact sum_subtype _ (by simp) (fun i => a i * b i)
-  rw [hin, hout, hdot, LinearCode.sgn_add]
+  rw [hin, hout, hdot, F2.sign_add]
   split_ifs <;> simp_all
 
 /-- **Split MacWilliams identity.** For a binary linear code `D` and a set `W` of `w`
@@ -112,7 +108,7 @@ theorem sum_split_krawtchouk (D : LinearCode (ZMod 2) ι) (W : Finset ι) (s t :
     simp only [krawtchouk_split]
     rw [sum_comm]
     have : ∀ b : ι → ZMod 2, ∑ a ∈ LinearCode.words D,
-        (if wtIn W b = s ∧ wtOut W b = t then LinearCode.sgn (a ⬝ᵥ b) else 0) =
+        (if wtIn W b = s ∧ wtOut W b = t then F2.sign ℂ (a ⬝ᵥ b) else 0) =
         if wtIn W b = s ∧ wtOut W b = t then
           (if b ∈ D.dual then (#(LinearCode.words D) : ℂ) else 0) else 0 := fun b => by
       by_cases hb : wtIn W b = s ∧ wtOut W b = t

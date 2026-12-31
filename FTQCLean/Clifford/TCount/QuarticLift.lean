@@ -49,9 +49,6 @@ def QuarticLiftable (T : D → D → D → ZMod 2) : Prop :=
   ∃ α : D → D → D → ZMod 2, (∀ a, α a a = Pi.single a 1) ∧ (∀ a b, α a b = α b a) ∧
     ∀ a b c g, liftForm T α a b c g = liftForm T α a c b g
 
-omit [Fintype D] [DecidableEq D] in
-lemma zmod2_sq (z : ZMod 2) : z * z = z := by revert z; decide
-
 section Structure
 
 variable (Y : J → D → ZMod 2) (T : D → D → D → ZMod 2)
@@ -104,7 +101,7 @@ lemma column_facts (hJ : Nonempty J) (hA : ∀ a b, ∑ j, Y j a * Y j b = 0)
     obtain ⟨d, hd⟩ := he
     exact ⟨d, hd⟩
   have hsumY : ∀ a, ∑ j, Y j a = 0 := by
-    intro a; rw [← hA a a]; exact Finset.sum_congr rfl fun j _ => (zmod2_sq _).symm
+    intro a; rw [← hA a a]; exact Finset.sum_congr rfl fun j _ => (F2.mul_self _).symm
   have hone_ker : Mᵀ *ᵥ (fun _ => (1 : ZMod 2)) = 0 := by
     funext a; rw [hMtv]; simpa using hsumY a
   have hone_nr : ∀ w, M *ᵥ w ≠ fun _ => 1 := by
@@ -358,7 +355,7 @@ lemma exists_isotropic_dual [Finite D] (M : Matrix J D (ZMod 2)) (hMtM : Mᵀ * 
     · simp only [lt_irrefl, ite_false, add_zero]
       have : d1 f ⬝ᵥ d1 f = d1 f ⬝ᵥ one := by
         simp only [dotProduct, hone, mul_one]
-        exact Finset.sum_congr rfl fun j _ => zmod2_sq _
+        exact Finset.sum_congr rfl fun j _ => F2.mul_self _
       rw [this, hd1s]
     · simp only [hfh, not_lt.mpr hfh.le, ite_true, ite_false, add_zero,
         dotProduct_comm (d1 h) (d1 f)]
@@ -456,12 +453,12 @@ theorem quarticLiftable_of_tight (Y : J → D → ZMod 2) (T : D → D → D →
     have hTaa : ∀ h, T a a h = 0 := by
       intro h
       rw [← hT, ← hA a h]
-      exact Finset.sum_congr rfl fun j _ => by rw [zmod2_sq]
+      exact Finset.sum_congr rfl fun j _ => by rw [F2.mul_self]
     have e : M *ᵥ α a a + ρ a a • one = M *ᵥ Pi.single a 1 + (0 : ZMod 2) • one := by
       rw [hα]
       simp only [hv, hTaa, zero_smul, Finset.sum_const_zero, sub_zero, add_zero]
       funext j
-      simp [hr, hMv, Pi.single_apply, zmod2_sq]
+      simp [hr, hMv, Pi.single_apply, F2.mul_self]
     exact (huniq _ _ _ _ e).1
   · intro a b
     have e : M *ᵥ α a b + ρ a b • one = M *ᵥ α b a + ρ b a • one := by

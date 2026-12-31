@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Code.QuantumMDSQubit
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.QuditEnumerator
 import FTQCLean.Quantum.Code.ImpureCodeQuditShadow
@@ -134,26 +135,6 @@ private theorem binomial_inversion {M : ℕ} {f g : ℕ → ℝ}
       simp [hrt, hne]
   rw [sum_congr rfl hinner, sum_ite_eq' (Ico t M) t (fun _ => f t),
     ite_eq_left (mem_Ico.2 ⟨le_rfl, ht⟩)]
-
-private theorem sum_eq_three_terms_gen {m e s : ℕ} {a : ℕ → ℝ}
-    (hz : ∀ j, 0 < j → j ≤ m → a j = 0) (hs : e ≤ s) :
-    ∑ j ∈ range (m + e + 2 + 1), a j * ((m + e + 2 - j).choose s : ℝ) =
-      a 0 * ((m + e + 2).choose s : ℝ) + a (m + 1) * ((e + 1).choose s : ℝ) +
-        a (m + 2) * (e.choose s : ℝ) := by
-  rw [← sum_subset (s₁ := {0, m + 1, m + 2})]
-  · rw [sum_insert (by simp), sum_pair (by omega), Nat.sub_zero,
-      show m + e + 2 - (m + 1) = e + 1 by omega, show m + e + 2 - (m + 2) = e by omega]
-    ring
-  · intro j hj
-    simp only [mem_insert, mem_singleton] at hj
-    simp only [mem_range]
-    omega
-  · intro j hjr hj
-    simp only [mem_insert, mem_singleton, not_or] at hj
-    simp only [mem_range] at hjr
-    rcases Nat.lt_or_ge m j with h | h
-    · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
-    · rw [hz j (by omega) h, zero_mul]
 
 /-! ### Qudit binomial moments and pure-state self-duality -/
 
@@ -477,8 +458,8 @@ private theorem le_sq_sub_one_of_moments {m e : ℕ} {a : ℕ → ℝ} (ha : ∀
     a (m + 1) = ((d : ℝ) ^ 2 - 1) * ((m + e + 2).choose (e + 1) : ℝ) ∧
       a (m + 2) = ((d : ℝ) ^ 2 - 1) * ((d : ℝ) ^ 2 - 1 - m) * ((m + e + 2).choose e : ℝ) ∧
       m ≤ d ^ 2 - 1 := by
-  rw [sum_eq_three_terms_gen hz (Nat.le_succ e)] at h1
-  rw [sum_eq_three_terms_gen hz le_rfl] at h2
+  rw [sum_eq_three_terms hz (Nat.le_succ e)] at h1
+  rw [sum_eq_three_terms hz le_rfl] at h2
   simp only [Nat.choose_self, Nat.choose_succ_self, Nat.choose_succ_self_right, h0,
     Nat.cast_one, Nat.cast_zero, mul_zero, add_zero, one_mul, mul_one] at h1 h2
   have hrel : ((m + e + 2).choose (e + 1) : ℝ) * (e + 1) = (m + e + 2).choose e * (m + 2) := by

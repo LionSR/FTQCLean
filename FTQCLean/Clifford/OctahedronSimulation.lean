@@ -95,13 +95,6 @@ negates `Y`; the phase gate sends `X ↦ Y ↦ -X` and fixes `Z`. -/
 def act (t : Bool) (v : Fin 3 × Bool) : Fin 3 × Bool :=
   (if t then ![2, 1, 0] v.1 else ![1, 0, 2] v.1, if v.1 = 1 then !v.2 else v.2)
 
-private theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
-  rw [tPhase, ← Complex.exp_natCast_mul,
-    show ((4 : ℕ) : ℂ) * (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) =
-      ((Real.pi / 2 : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.exp_mul_I]
-  rw [← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]
-  simp
-
 private theorem hadamard_apply (a b : F2) :
     Qubit.hadamard a b = invSqrt2 * (-1 : ℂ) ^ (a.val * b.val) := by
   simp [Qubit.hadamard, invSqrt2]
@@ -110,9 +103,9 @@ set_option hygiene false in
 /-- Two-by-two identities for the Hadamard and phase gates, by entries. -/
 local macro "gate2" : tactic => `(tactic| (
   ext a b
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
   simp [Matrix.mul_apply, F2.sum_eq, xzMat_apply, sigmaX, sigmaY, sigmaZ, Matrix.one_apply,
-    Matrix.conjTranspose_apply, F2_one_add_one, F2_val_one, F2_one_ne_zero, F2_zero_ne_one,
+    Matrix.conjTranspose_apply, (F2.add_self 1), (ZMod.val_one 2), one_ne_zero, zero_ne_one,
     hadamard_apply, rot_pi_div_four_apply, star_tPhase, star_invSqrt2, Matrix.neg_apply] <;>
   (try ring_nf) <;>
   (try simp [invSqrt2_sq, invSqrt2_mul_self, tPhase_ne_zero, tPhase_pow_four, Complex.I_sq]) <;>
@@ -168,8 +161,8 @@ theorem length_prepWord_le (v : Fin 3 × Bool) : (prepWord v).length ≤ 4 := by
 theorem eigenProj_two_true_apply (a b : F2) :
     eigenProj (2, true) a b = if a = 0 ∧ b = 0 then 1 else 0 := by
   rw [eigenProj_eq]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
-    simp [sigma, sigmaZ, xzMat_apply, F2_val_one]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [sigma, sigmaZ, xzMat_apply, (ZMod.val_one 2)]
   norm_num
 
 /-- **One qubit.** The word `prepWord v` prepares the eigenprojector `eigenProj v` from

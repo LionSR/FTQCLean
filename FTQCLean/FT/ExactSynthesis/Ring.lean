@@ -285,7 +285,7 @@ theorem toC_zsmul (n : ℤ) (x : ZOmega) : toC (n • x) = n • toC x := by
   push_cast
   ring
 
-theorem toC_npow (x : ZOmega) (n : ℕ) : toC (x ^ n) = toC x ^ n := by
+theorem toC_pow (x : ZOmega) (n : ℕ) : toC (x ^ n) = toC x ^ n := by
   induction n with
   | zero => exact toC_one
   | succ n ih =>
@@ -312,7 +312,7 @@ theorem toC_injective : Function.Injective toC := by
 `toC` into `ℂ`. -/
 noncomputable instance : CommRing ZOmega :=
   toC_injective.commRing toC toC_zero toC_one toC_add toC_mul toC_neg toC_sub toC_nsmul
-    toC_zsmul toC_npow toC_natCast toC_intCast
+    toC_zsmul toC_pow toC_natCast toC_intCast
 
 /-- The embedding `ℤ[ω] → ℂ` as a ring homomorphism. -/
 noncomputable def toCHom : ZOmega →+* ℂ where
@@ -323,8 +323,6 @@ noncomputable def toCHom : ZOmega →+* ℂ where
   map_add' := toC_add
 
 @[simp] theorem toCHom_apply (x : ZOmega) : toCHom x = toC x := rfl
-
-theorem toC_pow (x : ZOmega) (n : ℕ) : toC (x ^ n) = toC x ^ n := map_pow toCHom x n
 
 @[simp] theorem two_a : (2 : ZOmega).a = 2 := rfl
 @[simp] theorem two_b : (2 : ZOmega).b = 0 := rfl

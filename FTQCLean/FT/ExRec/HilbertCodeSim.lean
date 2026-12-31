@@ -489,7 +489,7 @@ theorem hadMat_mulVec_toMatrix (P : Pauli (Fin 7)) (ψ : (Fin 7 → F2) → ℂ)
   rw [hadMat_mulVec_apply, Pi.smul_apply, toMatrix_mulVec_apply, hadMat_mulVec_apply]
   simp only [toMatrix_mulVec_apply, hConj, smul_eq_mul]
   rw [← Equiv.sum_comp (Equiv.addRight P.x)]
-  simp only [Equiv.coe_addRight, add_assoc, f2_add_self, add_zero, hadRow_add_right]
+  simp only [Equiv.coe_addRight, add_assoc, ZModModule.add_self, add_zero, hadRow_add_right]
   simp only [Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [hadRow_add_left, dotProduct_add, sgn_add, dotProduct_comm d P.x]
@@ -537,10 +537,6 @@ theorem mem_C_X_iff (a : Fin 7 → F2) :
   revert a
   decide
 
-theorem mem_C_X_dual_iff (d : Fin 7 → F2) : d ∈ css.C_X.dual ↔ checkMatrix *ᵥ d = 0 := by
-  rw [css, CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual, Hamming743.code,
-    LinearCode.mem_ofCheck]
-
 set_option maxRecDepth 100000 in
 theorem card_C_X : (univ.filter fun a : Fin 7 → F2 => checkMatrix *ᵥ a = 0 ∧ parity a = 0).card =
     8 := by
@@ -557,7 +553,7 @@ theorem hadMat_zero_indicator (d : Fin 7 → F2) :
         if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ 7 else 0 := by
       intro a
       split_ifs with ha
-      · have hdual := (mem_C_X_dual_iff d).2 hd
+      · have hdual := (Steane713.mem_dual_C_X_iff d).2 hd
         rw [LinearCode.mem_dual] at hdual
         have := hdual a ((mem_C_X_iff a).2 ha)
         rw [hadRow, dotProduct_comm, this, sgn_zero, mul_one, Fintype.card_fin]
@@ -569,7 +565,7 @@ theorem hadMat_zero_indicator (d : Fin 7 → F2) :
     obtain ⟨c, hc, hdc⟩ : ∃ c ∈ css.C_X, c ⬝ᵥ d ≠ 0 := by
       by_contra h
       push Not at h
-      exact hd ((mem_C_X_dual_iff d).1 (LinearCode.mem_dual.2 h))
+      exact hd ((Steane713.mem_dual_C_X_iff d).1 (LinearCode.mem_dual.2 h))
     have hneg : ∑ a, hadRow d a * (if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then (1 : ℂ) else 0) =
         -∑ a, hadRow d a * (if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then (1 : ℂ) else 0) := by
       conv_lhs => rw [← Equiv.sum_comp (Equiv.addRight c)]
@@ -578,7 +574,7 @@ theorem hadMat_zero_indicator (d : Fin 7 → F2) :
       have hmem : (checkMatrix *ᵥ (a + c) = 0 ∧ parity (a + c) = 0) ↔
           (checkMatrix *ᵥ a = 0 ∧ parity a = 0) := by
         rw [← mem_C_X_iff, ← mem_C_X_iff]
-        exact ⟨fun h' => by simpa [add_assoc, f2_add_self] using css.C_X.add_mem h' hc,
+        exact ⟨fun h' => by simpa [add_assoc, ZModModule.add_self] using css.C_X.add_mem h' hc,
           fun h' => css.C_X.add_mem h' hc⟩
       simp only [Equiv.coe_addRight, hadRow_add_right, hmem, dotProduct_comm d c,
         F2.eq_one_of_ne_zero hdc, sgn_one]
@@ -622,7 +618,7 @@ theorem zeroState_apply {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
   by_cases hd : checkMatrix *ᵥ d = 0
   · by_cases hp : parity d = 0
     · rw [ite_eq_left ⟨hd, hp⟩, mul_one]
-      have := cssCodeword_add hcode ((mem_C_X_iff d).2 ⟨hd, hp⟩) 0
+      have := CSSCode.apply_add_of_mem_codeSpace _ hcode ((mem_C_X_iff d).2 ⟨hd, hp⟩) 0
       rwa [zero_add] at this
     · rw [ite_eq_right (fun h => hp h.2), mul_zero]
       have h : Pauli.toMatrix (F.zbar 0) *ᵥ z.vec = z.vec := z.zbar_mulVec 0
@@ -702,7 +698,7 @@ theorem hadMat_indicator (c : Fin 7 → F2) (b : F2) :
       · rintro ⟨h1, h2⟩
         refine ⟨h1, ?_⟩
         have := congrArg (· + 1) h2
-        simpa [add_assoc, f2_add_self] using this
+        simpa [add_assoc, ZModModule.add_self] using this
       · rintro ⟨h1, h2⟩
         exact ⟨h1, by rw [h2, zero_add]⟩
     calc ∑ a, hadRow c a * (if checkMatrix *ᵥ a = 0 ∧ parity a = 1 then (1 : ℂ) else 0)
@@ -790,10 +786,10 @@ theorem hadMat_unitary : hadMatᴴ * hadMat = 1 := by
   rw [← Finset.mul_sum, sum_sgn_dotProduct]
   by_cases h : d = d'
   · subst h
-    rw [ite_eq_left (f2_add_self d), ite_eq_left rfl, hκ]
+    rw [ite_eq_left (ZModModule.add_self d), ite_eq_left rfl, hκ]
   · have hne : d + d' ≠ 0 := fun h' => h (by
       have := congrArg (· + d') h'
-      simpa [add_assoc, f2_add_self] using this)
+      simpa [add_assoc, ZModModule.add_self] using this)
     rw [ite_eq_right hne, ite_eq_right h, mul_zero]
 
 /-- **Hilbert GPP and GCP of the transversal Hadamard gadget under arbitrary faults**, for the

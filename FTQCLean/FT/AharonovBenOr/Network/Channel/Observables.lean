@@ -275,7 +275,10 @@ open scoped ComplexOrder
 
 abbrev start : Ports := Ports.of Empty
 
-local instance startEmpty : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
+scoped instance startEmpty : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
+
+/-- The only labelling of the empty set of ports. -/
+def emptyMap : start → one := Empty.elim
 
 variable {S : Ports} {G : Alphabet Q} {m k r : ℕ} {J O : Type}
     {P : Book G S m} {c : Coding Q S}

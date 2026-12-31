@@ -269,6 +269,9 @@ def bitmask (r : ℕ) : SyndromePacking (ZMod 2) (Fin r) ℕ where
 
 end SyndromePacking
 
+/-- The binary word of the bits of a mask: the `i`-th entry is the `i`-th bit of `m`. -/
+def maskVec {n : ℕ} (m : ℕ) : Fin n → ZMod 2 := fun i => if m.testBit i then 1 else 0
+
 namespace LinearCode
 
 variable {K ι κ : Type*} [Field K]

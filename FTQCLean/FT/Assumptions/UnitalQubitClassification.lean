@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.TwoQubitCartan
 import FTQCLean.FT.Assumptions.DephasingStorageQudit
 import FTQCLean.FT.Assumptions.PauliThreeWeightDecay
 
@@ -84,29 +85,6 @@ end PauliBasis
 /-! ### Algebraic `SU(2) → SO(3)` lift via Euler rotations -/
 
 section SO3Lift
-
-/-- Algebraic half-angle: for `(c, s) ∈ S¹`, produces `(ch, sh) ∈ S¹` with `ch² - sh² = c` and
-`2 ch sh = s`. -/
-private theorem exists_half_angle {c s : ℝ} (hcs : c ^ 2 + s ^ 2 = 1) :
-    ∃ ch sh : ℝ, ch ^ 2 + sh ^ 2 = 1 ∧ ch ^ 2 - sh ^ 2 = c ∧ 2 * ch * sh = s := by
-  by_cases hc : c = -1
-  · have hs : s = 0 := by nlinarith
-    exact ⟨0, 1, by norm_num, by linarith, by linarith⟩
-  · have h1c : 0 < 1 + c := by
-      have hge : -1 ≤ c := by nlinarith
-      exact lt_of_le_of_ne (by linarith) (fun h => hc (by linarith))
-    set ch : ℝ := Real.sqrt ((1 + c) / 2)
-    have hch_pos : 0 < ch := Real.sqrt_pos.2 (by linarith)
-    have hch_sq : ch ^ 2 = (1 + c) / 2 := Real.sq_sqrt (by linarith)
-    set sh : ℝ := s / (2 * ch)
-    have h2ch : 2 * ch ≠ 0 := by linarith
-    have hsh_sq : sh ^ 2 = (1 - c) / 2 := by
-      have h1 : sh ^ 2 = s ^ 2 / (4 * ch ^ 2) := by
-        simp only [sh]; rw [div_pow, mul_pow]; norm_num
-      rw [h1, hch_sq, show s ^ 2 = 1 - c ^ 2 by linarith]
-      have hne : 4 * ((1 + c) / 2) ≠ 0 := by linarith
-      field_simp [hne]; ring
-    exact ⟨ch, sh, by linarith, by linarith, by simp only [sh]; field_simp⟩
 
 /-- `SO(3)` rotation about the `z`-axis with `(cos φ, sin φ) = (c, s)`. -/
 def rotZ (c s : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
@@ -321,9 +299,9 @@ theorem exists_unitary_adjoint_eq_so3 {O : Matrix (Fin 3) (Fin 3) ℝ}
       change rotZ c₁ s₁ * (rotZ c₁ (-s₁) * O) = O
       rw [← Matrix.mul_assoc, hZ1_inv, Matrix.one_mul]
     rw [← hO₂_eq, h1, h2]
-  obtain ⟨ch₁, sh₁, h1, hc1, hs1⟩ := exists_half_angle hcs₁
-  obtain ⟨chY, shY, hY1, hcY, hsY⟩ := exists_half_angle hrz
-  obtain ⟨ch₂, sh₂, h2, hc2, hs2⟩ := exists_half_angle hcs₂
+  obtain ⟨ch₁, sh₁, h1, hc1, hs1⟩ := HarrowNielsen.exists_half_angle hcs₁
+  obtain ⟨chY, shY, hY1, hcY, hsY⟩ := HarrowNielsen.exists_half_angle hrz
+  obtain ⟨ch₂, sh₂, h2, hc2, hs2⟩ := HarrowNielsen.exists_half_angle hcs₂
   let U : Matrix (Fin 2) (Fin 2) ℂ := uZ ch₁ sh₁ * (uY chY shY * uZ ch₂ sh₂)
   have hU_unit : Uᴴ * U = 1 := by
     simp only [U, Matrix.conjTranspose_mul, Matrix.mul_assoc]

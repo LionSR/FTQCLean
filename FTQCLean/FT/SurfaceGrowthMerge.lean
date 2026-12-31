@@ -61,7 +61,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Persistent (shift)
 open ZFrame (zph xMeas)
 
@@ -91,15 +91,6 @@ def xL (a b : ℕ) : RQ a b → F2 := Sum.elim (fun p => if p.1.val = 0 then 1 e
 
 /-- The logical `Z̄`: the column `j₂ = 0` (length `a + 1`). -/
 def zL (a b : ℕ) : RQ a b → F2 := Sum.elim (fun p => if p.2.val = 0 then 1 else 0) 0
-
-theorem openRepCheck_apply (m : ℕ) (i : Fin m) (j : Fin (m + 1)) :
-    openRepCheck m i j = if j.val = i.val ∨ j.val = i.val + 1 then 1 else 0 := rfl
-
-theorem sum_openRepCheck_row (m : ℕ) (i : Fin m) : ∑ j, openRepCheck m i j = 0 := by
-  have h := openRepCheck_mulVec_apply m (fun _ => 1) i
-  simp only [Matrix.mulVec, dotProduct, mul_one] at h
-  rw [h]
-  rfl
 
 theorem HZ_xL (a b : ℕ) : HZ a b *ᵥ xL a b = 0 := by
   funext ⟨j₁, i₂⟩

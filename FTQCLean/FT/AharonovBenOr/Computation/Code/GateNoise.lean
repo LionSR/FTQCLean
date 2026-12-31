@@ -26,10 +26,10 @@ variable {Q A B C D : Ports} {G : Alphabet Q} {J : Type}
 /-- Channels on the marked wires of two groups give a channel on the marked wires of both. -/
 theorem jointLift_both (s : B → Bool) (t : D → Bool) {K : Device Q (active s) (active s)}
     {L : Device Q (active t) (active t)} (hk : K.IsTP) (hl : L.IsTP) :
-    ∃ N : Device Q (active (bothMarks s t)) (active (bothMarks s t)), N.IsTP ∧
-      (jointLift (bothMarks s t) N).adjoint.map =
+    ∃ N : Device Q (active (Switch.stripe s t)) (active (Switch.stripe s t)), N.IsTP ∧
+      (jointLift (Switch.stripe s t) N).adjoint.map =
         pullPair (jointLift s K).adjoint.map (jointLift t L).adjoint.map := by
-  let e : Wire (active (bothMarks s t)) Q ≃ Wire (active s) Q × Wire (active t) Q :=
+  let e : Wire (active (Switch.stripe s t)) Q ≃ Wire (active s) Q × Wire (active t) Q :=
     { toFun x := (fun b => x ⟨.inl b.val, b.property⟩, fun d => x ⟨.inr d.val, d.property⟩)
       invFun y := fun
         | ⟨.inl b, h⟩ => y.1 ⟨b, h⟩
@@ -42,7 +42,7 @@ theorem jointLift_both (s : B → Bool) (t : D → Bool) {K : Device Q (active s
   rw [pullPair_pull, pull_sum, pull_sum]
   refine Fintype.sum_equiv ⟨fun i => ((i.1.1, ()), (i.1.2, ())), fun i => ((i.1.1, i.2.1), ()),
     fun _ => rfl, fun _ => rfl⟩ _ _ fun i => ?_
-  suffices h : (jointLift (bothMarks s t) ((K.prod L).reindex e e)).op i =
+  suffices h : (jointLift (Switch.stripe s t) ((K.prod L).reindex e e)).op i =
       (tensorDevice (jointLift s K) (jointLift t L)).op ((i.1.1, ()), (i.1.2, ())) by
     exact congrArg₂ sandwich h h
   ext x y
@@ -107,7 +107,7 @@ theorem Net.exists_tick (h : J → Bool) (d : PostGate G J) (u : Net G J A B) (h
     obtain ⟨L, hl, el⟩ := hv (by omega)
     obtain ⟨N, hn, en⟩ := jointLift_both (u.struck h) (v.struck h) hk hl
     refine ⟨N, hn, ?_⟩
-    change _ = _ ∘ₗ (jointLift (bothMarks (u.struck h) (v.struck h)) N).adjoint.map
+    change _ = _ ∘ₗ (jointLift (Switch.stripe (u.struck h) (v.struck h)) N).adjoint.map
     rw [en, ideal_par, ← pullPair_comp, ← ek, ← el, pullPair_pull]
     rfl
   | @wires A B C D u i o hu =>

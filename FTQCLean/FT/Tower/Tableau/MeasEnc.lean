@@ -49,14 +49,11 @@ theorem c2_mul_c2 : c2 * c2 = 1 / 2 := by
   rw [← mul_inv, ← Complex.ofReal_mul, hs]
   norm_num
 
-theorem star_sgnC (a : F2) : star (sgnC a) = sgnC a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
 /-- The eigenstate of the measured operator with outcome `m`: `|m⟩` for a measurement of `Z`,
 `(|0⟩ + (-1)^m |1⟩) / √2` for a measurement of `X`. -/
 noncomputable def measPsi (k : Kind) (m w : F2) : ℂ :=
   match k with
-  | .measX => c2 * sgnC (m * w)
+  | .measX => c2 * F2.sign ℂ (m * w)
   | _ => if w = m then 1 else 0
 
 variable (B : Type) [Fintype B] [DecidableEq B]
@@ -75,17 +72,13 @@ theorem measEnc_ne_zero {k : Kind} {m : F2} {z : B → F2} {w : F2} (h : measEnc
   by_contra hz
   exact h (by simp [measEnc, hz])
 
-private theorem univ_F2 : (Finset.univ : Finset F2) = {0, 1} := by decide
-
-private theorem sum_F2 (f : F2 → ℂ) : ∑ a, f a = f 0 + f 1 := by
-  rw [univ_F2, Finset.sum_pair (by decide)]
-
 theorem norm_measPsi (k : Kind) (m : F2) : ∑ a, star (measPsi k m a) * measPsi k m a = 1 := by
-  rw [sum_F2]
-  have hX : star (c2 * sgnC (m * 0)) * (c2 * sgnC (m * 0)) +
-      star (c2 * sgnC (m * 1)) * (c2 * sgnC (m * 1)) = 1 := by
-    rw [star_mul', star_mul', star_c2, star_sgnC, star_sgnC]
-    linear_combination (c2 * c2) * sgnC_mul_self (m * 0) + (c2 * c2) * sgnC_mul_self (m * 1) +
+  rw [F2.sum_eq]
+  have hX : star (c2 * F2.sign ℂ (m * 0)) * (c2 * F2.sign ℂ (m * 0)) +
+      star (c2 * F2.sign ℂ (m * 1)) * (c2 * F2.sign ℂ (m * 1)) = 1 := by
+    rw [star_mul', star_mul', star_c2, F2.star_sign, F2.star_sign]
+    linear_combination (c2 * c2) * F2.sign_mul_self (R :=
+      ℂ)  (m * 0) + (c2 * c2) * F2.sign_mul_self (R := ℂ) (m * 1) +
       2 * c2_mul_c2
   have hZ : star (if (0 : F2) = m then (1 : ℂ) else 0) * (if (0 : F2) = m then 1 else 0) +
       star (if (1 : F2) = m then (1 : ℂ) else 0) * (if (1 : F2) = m then 1 else 0) = 1 := by
@@ -134,7 +127,7 @@ theorem measProj_Z_fin1 (m : F2) :
   generalize s 0 = a
   generalize t 0 = b
   rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> norm_num [Tableau.F2.val_one', h2]
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> norm_num [(ZMod.val_one 2), h2]
 
 theorem measProj_X_fin1 (m : F2) :
     Pauli.measProj (Pauli.X (0 : Fin 1)) m =
@@ -144,12 +137,12 @@ theorem measProj_X_fin1 (m : F2) :
   rw [placeAt_fin1_apply, Pauli.measProj, Matrix.smul_apply, Matrix.add_apply,
     Matrix.one_apply, Pauli.toMatrix_apply]
   simp only [Pauli.signed, GenPauli.X, GenPauli.ofX, zero_dotProduct, fin1_eq_iff,
-    Pi.add_apply, Pi.single_eq_same, measP, measPsi, star_mul', star_c2, star_sgnC]
+    Pi.add_apply, Pi.single_eq_same, measP, measPsi, star_mul', star_c2, F2.star_sign]
   generalize s 0 = a
   generalize t 0 = b
   rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    norm_num [Tableau.F2.val_one', h2, c2_mul_c2] <;> decide
+    norm_num [(ZMod.val_one 2), h2, c2_mul_c2] <;> decide
 
 /-- **The projection of a measurement** of one qubit is `|ψ_m⟩⟨ψ_m|`. -/
 theorem locMat_meas (k : Kind) (hk : k.IsMeas) (m : F2) :

@@ -314,10 +314,10 @@ variable (C : LocationFlagCircuit ι w)
 `0 < k ≤ w - 2` the suffix after gate `k` with or without an `X` on the data qubit of gate
 `k`. -/
 def hookX : List (ι → F2) :=
-  0 :: Symp.x (push C.pos (mask (sufN 0) C.ctrl)) ::
+  0 :: Symp.x (push C.pos (mask (tailPat _ 0) C.ctrl)) ::
     ((List.finRange w).filter fun k => 0 < k.val ∧ k.val ≤ w - 2).flatMap fun k =>
-      [Symp.x (push C.pos (mask (sufN k.val) C.ctrl) + push C.pos (single1 k 0 0)),
-        Symp.x (push C.pos (mask (sufN k.val) C.ctrl) + push C.pos (single1 k 1 0))]
+      [Symp.x (push C.pos (mask (tailPat _ k.val) C.ctrl) + push C.pos (single1 k 0 0)),
+        Symp.x (push C.pos (mask (tailPat _ k.val) C.ctrl) + push C.pos (single1 k 1 0))]
 
 omit [Fintype ι] in
 theorem x_mem_hookX {g : Symp ι F2} (hg : g ∈ C.hookSet) : Symp.x g ∈ C.hookX := by
@@ -437,7 +437,7 @@ theorem flagSwitch_decodes {e e' : Symp Q15 F2} {ψ ψ' : ℕ → FLoc 4 → Loc
         Symp.z (switchTraj (fun j => (circ j).gadget) (fun j => Symp.mk 0 (gaugeB j))
           e' ψ' 3) ∈ faceCode.C_Z := by
   refine PauliFrame.flagSwitch_decodes (A := QRM15) (Ψ := fun _ => FLoc 4 → LocFault)
-    (range_map_gauge ▸ gaugeFixable) isFlagStep_circ zDistGE_QRM15 xDistGE_faceCode
+    (range_map_gauge ▸ gaugeFixable) isFlagStep_circ QRM15.zDistGE_three xDistGE_faceCode
     (fun j _ g hg => (circ j).hammingNorm_z_le_one_of_mem_hookSet (circ_ctrl j) hg)
     (fun j hj g hg g' hg' hsyn => ?_) hr hr' hflag hsynZ hsynX
   have hgen : ∀ S ∈ faceSets,

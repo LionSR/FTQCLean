@@ -109,11 +109,6 @@ private theorem loops_add_mem (hL : 2 ≤ L) (base : Site L) (w : F2 × F2) (s :
   rw [Submodule.mem_toAddSubgroup, LinearMap.mem_ker, map_add, boundary_loops,
     boundary_faceBoundary hL, add_zero]
 
-private theorem rbim_const_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    0 < Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) / 2 := by
-  have : 0 < p * (1 - p) := mul_pos hp0 (by linarith)
-  positivity
-
 /-- **Perfect syndrome measurements: the posterior probability of a homology class is a ratio of
 partition functions of the random-bond Ising model.** Let every edge of the `L × L` torus suffer a
 phase flip independently with rate `0 < p < 1`, and let `E` be a set of edges with the observed
@@ -132,9 +127,6 @@ theorem posterior_eq_rbimPartition_ratio (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) 
   CosetDecoding.posterior_eq_ratio boundary_eq_iff (fun _ hn => existsUnique_loops hL base hn)
     (loops_add_mem hL base) (rbim_const_pos hp0 hp1).ne' (cosetProb_eq_rbimPartition hL hp0 hp1) E w
 
-theorem gauge_rbimPartition_pos (β : ℝ) (e : Edge L → F2) : 0 < rbimPartition β e :=
-  sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-
 /-- **The probability of success of maximum-likelihood decoding is a disorder average.** It is the
 average over the error `E`, which gives the signs of the bonds, of the largest of the four ratios
 `Z(E + ℓ_w) / ∑ w', Z(E + ℓ_w')` of partition functions of the random-bond Ising model. -/
@@ -147,7 +139,7 @@ theorem succProb_eq_sum_rbimPartition (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp
         ∑ w, rbimPartition (nishimoriBeta p) (E + loops base w)) :=
   CosetDecoding.succProb_eq_sum_of_isMaxLikelihood boundary_eq_iff
     (fun _ hn => existsUnique_loops hL base hn) (loops_add_mem hL base) (rbim_const_pos hp0 hp1)
-    (cosetProb_eq_rbimPartition hL hp0 hp1) (gauge_rbimPartition_pos _) hQ
+    (cosetProb_eq_rbimPartition hL hp0 hp1) (rbimPartition_pos _) hQ
 
 /-! ### Differences in time -/
 
@@ -230,10 +222,8 @@ theorem exists_timeDiff_iff (x : Fin (T + 1) → M) :
 
 end TimeDiff
 
-private theorem f2_self {α : Type*} (x : α → F2) : x + x = 0 := F2.vec_add_self x
-
 private theorem f2_vec2_self {α β : Type*} (x : α → β → F2) : x + x = 0 :=
-  funext fun a => f2_self (x a)
+  funext fun a => F2.vec_add_self (x a)
 
 /-! ### Boundaries of sets of plaquettes of the three-dimensional lattice -/
 
@@ -320,10 +310,10 @@ theorem mem_range_plaquetteHom_iff (hL : 2 ≤ L) (e : Location L (T + 1) → F2
       cases t using Fin.lastCases with
       | last => simp
       | cast t =>
-        rw [Fin.snoc_castSucc, Fin.snoc_castSucc, add_assoc, f2_self, add_zero,
+        rw [Fin.snoc_castSucc, Fin.snoc_castSucc, add_assoc, F2.vec_add_self, add_zero,
           boundary_faceBoundary hL]
         rfl
-    · rw [project, sum_add_distrib, sum_timeDiff f2_self, add_zero]
+    · rw [project, sum_add_distrib, sum_timeDiff F2.vec_add_self, add_zero]
       exact (toricCode L hL).C_Z.sum_mem fun t _ => (mem_zStabilizers_iff hL _).2 ⟨_, rfl⟩
   · rintro ⟨hc, hp⟩
     obtain ⟨a₀, ha₀⟩ := (mem_zStabilizers_iff hL _).1 hp
@@ -332,15 +322,15 @@ theorem mem_range_plaquetteHom_iff (hL : 2 ≤ L) (e : Location L (T + 1) → F2
       rw [sum_eq_single 0 (fun t _ ht => ?_) fun h => absurd (mem_univ _) h]
       · simp [a]
       · simp [a, ht, faceBoundary_zero]
-    obtain ⟨b, hb⟩ := (exists_timeDiff_iff f2_self
+    obtain ⟨b, hb⟩ := (exists_timeDiff_iff F2.vec_add_self
       fun t => (ofWord e).data t + faceBoundary (a t)).2 <| by
         rw [sum_add_distrib, hsum, ha₀]
-        exact f2_self _
+        exact F2.vec_add_self _
     have hdata : ∀ t, faceBoundary (a t) + timeDiff b t = (ofWord e).data t := fun t => by
-      rw [hb, add_left_comm, f2_self, add_zero]
+      rw [hb, add_left_comm, F2.vec_add_self, add_zero]
     have hread : (fun s => boundary (Fin.snoc (α := fun _ => Edge L → F2) b 0 s)) =
         (ofWord e).readout := by
-      refine timeDiff_injective f2_self (funext fun t => ?_)
+      refine timeDiff_injective F2.vec_add_self (funext fun t => ?_)
       rw [timeDiff_boundary_snoc]
       have ht := congrFun hc t
       rw [chainBoundary_eq_timeDiff] at ht
@@ -355,7 +345,7 @@ theorem mem_range_plaquetteHom_iff (hL : 2 ≤ L) (e : Location L (T + 1) → F2
       calc _ = boundary (Fin.snoc (α := fun _ => Edge L → F2) (ofWord e).data 0 t) +
             (boundary (Fin.snoc (α := fun _ => Edge L → F2) (ofWord e).data 0 t) +
               timeDiff (ofWord e).readout t) := by rw [ht]; exact (add_zero _).symm
-        _ = _ := by rw [← add_assoc, f2_self, zero_add]
+        _ = _ := by rw [← add_assoc, F2.vec_add_self, zero_add]
     refine ⟨(a, b), funext fun x => ?_⟩
     rcases x with ⟨t, q⟩ | ⟨t, v⟩
     · exact congrFun (hdata t) q
@@ -604,7 +594,7 @@ theorem plaquetteHom_eq_zero_iff (hL : 2 ≤ L)
       have h2 : faceBoundary (g.1 t) + timeDiff g.2 t = 0 :=
         funext fun q => congrFun h (.inl (t, q))
       calc _ = faceBoundary (g.1 t) + timeDiff g.2 t + timeDiff g.2 t := by
-            rw [add_assoc, f2_self, add_zero]
+            rw [add_assoc, F2.vec_add_self, add_zero]
         _ = _ := by rw [h2, zero_add]
     have hhom : ∀ s : Finset (Fin (T + 1)), faceBoundary (∑ t ∈ s, g.1 t) =
         ∑ t ∈ s, faceBoundary (g.1 t) := fun s => by
@@ -614,18 +604,18 @@ theorem plaquetteHom_eq_zero_iff (hL : 2 ≤ L)
       | insert t s ht ih => rw [sum_insert ht, sum_insert ht, faceBoundary_add, ih]
     have hs : faceBoundary (∑ t, g.1 t) = 0 := by
       rw [hhom, sum_congr rfl fun t _ => h1 t]
-      exact sum_timeDiff f2_self g.2
+      exact sum_timeDiff F2.vec_add_self g.2
     obtain ⟨c, hc⟩ : ∃ c : F2, ∑ t, g.1 t = Function.const (Site L) c := by
       rcases (faceBoundary_eq_zero_iff _).1 hs with h0 | h0
       exacts [⟨0, h0⟩, ⟨1, h0⟩]
-    obtain ⟨k, hk⟩ := (exists_timeDiff_iff f2_self
+    obtain ⟨k, hk⟩ := (exists_timeDiff_iff F2.vec_add_self
       fun t => g.1 t + if t = 0 then Function.const (Site L) c else 0).2 <| by
         rw [sum_add_distrib, hc, sum_ite_eq' univ 0 fun _ => Function.const (Site L) c]
         simp only [mem_univ, ↓reduceIte]
-        exact f2_self _
+        exact F2.vec_add_self _
     refine ⟨k, c, funext fun t => ?_, ?_⟩
-    · rw [hk, add_assoc, f2_self, add_zero]
-    · refine timeDiff_injective f2_self (funext fun t => ?_)
+    · rw [hk, add_assoc, F2.vec_add_self, add_zero]
+    · refine timeDiff_injective F2.vec_add_self (funext fun t => ?_)
       rw [hdiff, hk, faceBoundary_add, ← h1]
       split_ifs
       · rw [hconst, add_zero]
@@ -643,7 +633,7 @@ theorem plaquetteHom_eq_zero_iff (hL : 2 ≤ L)
     funext x
     rcases x with ⟨t, q⟩ | ⟨t, v⟩
     · change (faceBoundary (g.1 t) + timeDiff g.2 t) q = 0
-      rw [h3, f2_self]
+      rw [h3, F2.vec_add_self]
       rfl
     · exact congrFun (h4 t) v
 
@@ -661,12 +651,12 @@ theorem card_ker_plaquetteHom (hL : 2 ≤ L) :
           fun t => timeDiff k' t + if t = 0 then Function.const (Site L) c' else 0 :=
         congrArg (fun z => z.val.1) h
       have h2 := congrArg (fun z : Fin (T + 1) → Site L → F2 => ∑ t, z t) h1
-      simp only [sum_add_distrib, sum_timeDiff f2_self, zero_add, sum_ite_eq', mem_univ,
+      simp only [sum_add_distrib, sum_timeDiff F2.vec_add_self, zero_add, sum_ite_eq', mem_univ,
         ↓reduceIte] at h2
       have hc : c = c' := congrFun h2 (⟨0, by omega⟩, ⟨0, by omega⟩)
       subst hc
       have h3 : timeDiff k = timeDiff k' := funext fun t => add_right_cancel (congrFun h1 t)
-      rw [timeDiff_injective f2_self h3]
+      rw [timeDiff_injective F2.vec_add_self h3]
     · rintro ⟨g, hg⟩
       obtain ⟨k, c, h1, h2⟩ := (plaquetteHom_eq_zero_iff hL g).1 hg
       exact ⟨(k, c), Subtype.ext (Prod.ext h1.symm h2.symm)⟩

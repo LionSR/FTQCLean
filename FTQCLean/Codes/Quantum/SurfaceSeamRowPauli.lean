@@ -17,7 +17,7 @@ after it. Data waits during read commute with the target bra.
 -/
 
 open Matrix Finset QuantumCircuit
-open Toric.Extraction (bitSign sign_add pauli_mul)
+open Toric.Extraction (sign_add pauli_mul)
 
 namespace LatticeSurgery.Seam.Bulk
 
@@ -36,9 +36,6 @@ theorem native_cnot (q : Q) : native q = Clifford.cnot (some q) none := by
   simp only [couplings,couplingIndex,Circuit.kraus,Matrix.one_mul,src,List.map_cons,List.map_nil,
     List.sum_cons,List.sum_nil,add_zero,Function.comp_apply,dst] at gate
   exact gate
-
-def site {V : Type} [DecidableEq V] (v : V) (P : Pauli Unit) : Pauli V :=
-  ⟨Pi.single v (P.x ()),Pi.single v (P.z ()),P.phase⟩
 
 omit [Fintype Q] in
 /-- The Bool slots denote the target (false) and the data control (true).
@@ -64,18 +61,18 @@ structure Insertions (Q : Type) where
 
 omit [Fintype Q] in
 def Fault.prepared {u : Q → F2} : Fault u → Pauli (Option Q)
-  | .prep w P => site w P
+  | .prep w P => Pauli.atSite w P
   | _ => 1
 
 omit [Fintype Q] in
 def Fault.after {u : Q → F2} (q : Q) : Fault u → Pauli (Option Q)
   | .gate v P => if v.val = q then cell q P else 1
-  | .wait v w _ P => if v.val = q then site (some w) P else 1
+  | .wait v w _ P => if v.val = q then Pauli.atSite (some w) P else 1
   | _ => 1
 
 omit [Fintype Q] in
 def Fault.atRead {u : Q → F2} : Fault u → Pauli (Option Q)
-  | .read w P => site w P
+  | .read w P => Pauli.atSite w P
   | _ => 1
 
 def Fault.reportBit {u : Q → F2} : Fault u → F2
@@ -115,7 +112,7 @@ def dataPart (P : Pauli (Option Q)) : Pauli Q := ⟨P.x ∘ some,P.z ∘ some,P.
 
 theorem capped_pauli (b : F2) (P : Pauli (Option Q))
     (K : Matrix (Option Q → F2) (Option Q → F2) ℂ) :
-    capped b (Pauli.toMatrix P * K) = bitSign (P.z none * (b + P.x none)) •
+    capped b (Pauli.toMatrix P * K) = F2.sign ℂ (P.z none * (b + P.x none)) •
       (Pauli.toMatrix (dataPart P) * capped (b + P.x none) K) := by
   ext y x
   rw [capped_eq,submatrix_apply,pauli_mul,Matrix.smul_apply,pauli_mul,capped_eq,submatrix_apply]
@@ -141,7 +138,7 @@ component supplies a branch-dependent sign. -/
 theorem faulty_eq (u : Q → F2) (h : Insertions Q) (b : F2) :
     let P := finalFrame u h
     let clean := b + h.report + P.x none
-    faulty u h b = bitSign (P.z none * clean) • (Pauli.toMatrix (dataPart P) * read u clean) := by
+    faulty u h b = F2.sign ℂ (P.z none * clean) • (Pauli.toMatrix (dataPart P) * read u clean) := by
   dsimp only
   rw [faulty,run_pauli,← Matrix.mul_assoc,← map_mul,capped_pauli,capped_eq]
   rfl

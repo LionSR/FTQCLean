@@ -84,12 +84,8 @@ section CharTwo
 
 variable {α : Type*} [AddCommGroup α] [Module F2 α]
 
-/-- Every element of an `F2`-module is its own negative's double: `v + v = 0`. -/
-theorem f2_add_self (v : α) : v + v = 0 := by
-  rw [← two_smul F2 v, show (2 : F2) = 0 from rfl, zero_smul]
-
 theorem f2_add_self_left (v w : α) : v + (v + w) = w := by
-  rw [← add_assoc, f2_add_self, zero_add]
+  rw [← add_assoc, ZModModule.add_self, zero_add]
 
 theorem f2_neg (v : α) : -v = v := by
   rw [← neg_one_smul F2 v, show (-1 : F2) = 1 from rfl, one_smul]
@@ -217,12 +213,12 @@ theorem decodes_zero_iff {e l : Symp ι F2} : Decodes V 0 e l ↔ e + l ∈ V :=
 
 /-- Every frame decodes to itself with no errors. -/
 theorem decodes_self (e : Symp ι F2) : Decodes V 0 e e :=
-  decodes_zero_iff.2 (by rw [f2_add_self]; exact V.zero_mem)
+  decodes_zero_iff.2 (by rw [ZModModule.add_self]; exact V.zero_mem)
 
 /-- A Pauli error of weight at most `r` on the ideal state decodes to the trivial frame. -/
 theorem decodes_of_weight_le {r : ℕ} {e : Symp ι F2} (he : Symp.weight e ≤ r) :
     Decodes V r e 0 :=
-  ⟨e, he, by rw [f2_add_self, add_zero]; exact V.zero_mem⟩
+  ⟨e, he, by rw [ZModModule.add_self, add_zero]; exact V.zero_mem⟩
 
 /-- A frame that decodes to a logical frame in the normalizer passes the filter. -/
 theorem Decodes.passesFilter (hV : V ≤ Symp.dual V) {r : ℕ} {e l : Symp ι F2}
@@ -238,7 +234,7 @@ normalizer. -/
 theorem PassesFilter.exists_decodes {r : ℕ} {e : Symp ι F2} (h : PassesFilter V r e) :
     ∃ l ∈ Symp.dual V, Decodes V r e l := by
   obtain ⟨f, hf, hm⟩ := h
-  exact ⟨e + f, hm, f, hf, by rw [f2_add_self]; exact V.zero_mem⟩
+  exact ⟨e + f, hm, f, hf, by rw [ZModModule.add_self]; exact V.zero_mem⟩
 
 theorem PassesFilter.mono {r r' : ℕ} {e : Symp ι F2} (h : PassesFilter V r e) (hr : r ≤ r') :
     PassesFilter V r' e := by
@@ -493,7 +489,7 @@ def PrepGadget.idealWithError (ι : Type*) [Fintype ι] : PrepGadget ι (Symp ι
 theorem PrepGadget.idealWithError_isPPP (t : ℕ) : (PrepGadget.idealWithError ι).IsPPP V t :=
   fun φ _ => ⟨φ, le_rfl, by
     change φ + φ ∈ Symp.dual V
-    rw [f2_add_self]
+    rw [ZModModule.add_self]
     exact (Symp.dual V).zero_mem⟩
 
 theorem PrepGadget.idealWithError_isPCP (T : Submodule F2 (Symp ι F2)) (t : ℕ) :
@@ -639,7 +635,7 @@ theorem syn_eq_syn_iff {M : κ → Symp ι F2} (hM : Submodule.span F2 (Set.rang
   constructor
   · intro h
     refine mem_dual_of_syn_eq_zero hM ?_
-    rw [syn_add, h, f2_add_self]
+    rw [syn_add, h, ZModModule.add_self]
   · intro h
     have h0 := syn_eq_zero_of_mem_dual (generators_mem hM) h
     rw [syn_add] at h0

@@ -511,7 +511,7 @@ theorem map_fst_blockProg_fix {pre rest : List (D.L × CSSTower.Op D.Q)}
   have hR := map_fst_blockProg (P := D.fixAux c D.prog) D.basis
     (zf ∘ (SelectCircuit.fixLink c hS hG).symm)
     (x.1, x.2.map (CSSTower.renSwaps (D.movesOf c (x :: rest))) (Equiv.injective _))
-  rw [CSSTower.supp_map] at hR
+  rw [CSSTower.Op.supp_map] at hR
   rw [map_fst_blockProg, List.map_append, hR]
   exact congrArg₂ (· ++ ·) hgad hec
 

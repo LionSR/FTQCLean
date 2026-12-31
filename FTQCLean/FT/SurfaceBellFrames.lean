@@ -14,7 +14,7 @@ commutes with the spectator factors, even on an entangled input.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Bell
 
@@ -46,7 +46,7 @@ noncomputable def op : RegOp n m := a.part univ
 theorem op_iso : a.opᴴ * a.op = 1 := by
   unfold op part
   apply Finset.noncommProd_induction _ _ _ (fun A => Aᴴ * A = 1)
-  · exact fun _ _ => iso_mul
+  · exact fun _ _ => Matrix.isometry_mul
   · simp
   · intro i _
     rw [onPatch_adjoint, onPatch_mul, pa_iso, onPatch_one]
@@ -113,7 +113,7 @@ def raw {I : Type} (a : Mask I) : Pauli I := ⟨a.1, a.2, 0⟩
 theorem pa_raw {I : Type} [Fintype I] [DecidableEq I] (a : Mask I) :
     pa a = Pauli.toMatrix (raw a) := by
   ext y x
-  simp [pa_apply, raw, Pauli.toMatrix_apply, bitSign]
+  simp [pa_apply, raw, Pauli.toMatrix_apply, F2.sign]
 
 theorem pair_op (h : i ≠ j) (a b : Single m) :
     onPatch i (pa a) * onPatch j (pa b) = lift i j (pa (packMask a b)) := by

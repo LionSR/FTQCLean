@@ -112,12 +112,12 @@ by the sign `(-1)^c`, the operator `P_{a,b} K(m)` on the bit `t` (and `0` on the
 `½ (P_{a,b} K(· + t + m)) + ½ (-1)^m (P_{a,b} K(· + t + m) P_{r,s})`. -/
 theorem single_mem_span_gSand {S : Finset Q} {K : Bool → Matrix (Q → F2) (Q → F2) ℂ}
     {r s : Q → F2} (hr : r ∈ supF S) (hs : s ∈ supF S)
-    (hR : ∀ c, K c * pmat r s = sg (bf c) • K c) {a b : Q → F2} (ha : a ∈ supF S)
+    (hR : ∀ c, K c * pmat r s = F2.sign ℂ (F2.ofBool c) • K c) {a b : Q → F2} (ha : a ∈ supF S)
     (hb : b ∈ supF S) (t m : Bool) :
     Pi.single t (pmat a b * K m) ∈ Submodule.span ℂ (gSand K '' gLocal S) := by
   have e : Pi.single t (pmat a b * K m) =
       (1 / 2 : ℂ) • gSand K ⟨0, 0, a, b, t + m⟩ +
-        (sg (bf m) / 2) • gSand K ⟨r, s, a, b, t + m⟩ := by
+        (F2.sign ℂ (F2.ofBool m) / 2) • gSand K ⟨r, s, a, b, t + m⟩ := by
     funext c
     simp only [gSand, Pi.add_apply, Pi.smul_apply, pmat_zero_zero, Matrix.mul_one,
       Matrix.mul_assoc, hR, Matrix.mul_smul]
@@ -134,7 +134,7 @@ instrument `K`, if `K` is local, complete, and multiplied on the right by a loca
 `P_{r,s}` with the sign `(-1)^c` of its bit `c`. -/
 theorem mem_span_gSand {S : Finset Q} {K : Bool → Matrix (Q → F2) (Q → F2) ℂ}
     (hK : ∀ c, IsLocalMat S (K c)) (hsum : ∑ c, (K c)ᴴ * K c = 1) {r s : Q → F2}
-    (hr : r ∈ supF S) (hs : s ∈ supF S) (hR : ∀ c, K c * pmat r s = sg (bf c) • K c)
+    (hr : r ∈ supF S) (hs : s ∈ supF S) (hR : ∀ c, K c * pmat r s = F2.sign ℂ (F2.ofBool c) • K c)
     {N : Bool → Matrix (Q → F2) (Q → F2) ℂ} (hN : ∀ b, IsLocalMat S (N b)) :
     N ∈ Submodule.span ℂ (gSand K '' gLocal S) := by
   rw [← Finset.univ_sum_single N]
@@ -158,18 +158,10 @@ theorem mem_span_gSand {S : Finset Q} {K : Bool → Matrix (Q → F2) (Q → F2)
 /-- The projection of the measurement of `X` absorbs `X` with its sign. -/
 theorem measProj_X_mul_pmat (q : Q) (b : F2) :
     Pauli.measProj (Pauli.X q) b * pmat (Pi.single q 1) 0 =
-      sg b • Pauli.measProj (Pauli.X q) b := by
+      F2.sign ℂ b • Pauli.measProj (Pauli.X q) b := by
   rw [measProj_X, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul, F2.vec_add_self, add_zero, pmat_zero_zero]
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp <;> module
-
-/-- The projection of the measurement of `Z` absorbs `Z` with its sign. -/
-theorem measProj_Z_mul_pmat (q : Q) (b : F2) :
-    Pauli.measProj (Pauli.Z q) b * pmat 0 (Pi.single q 1) =
-      sg b • Pauli.measProj (Pauli.Z q) b := by
-  rw [measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    pmat_mul_pmat, dotProduct_zero, sg_zero, one_smul, F2.vec_add_self, F2.vec_add_self,
-    pmat_zero_zero]
+    CSSTower.pmat_mul_pmat, zero_dotProduct, F2.sign_zero, one_smul, F2.vec_add_self, add_zero,
+      pmat_zero_zero]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp <;> module
 
 /-- **Every ideal instrument of a Clifford circuit has a sign Pauli**: a Pauli operator on the
@@ -177,7 +169,7 @@ qubits of the location that multiplies the ideal Kraus operator of the bit `c` o
 `(-1)^c` (`Z` or `X` at preparations and measurements, the identity at gates and waits). -/
 theorem exists_pmat_skraus (β h p d : Bool) (op : Op Q) :
     ∃ r s, r ∈ supF (opSupp op) ∧ s ∈ supF (opSupp op) ∧
-      ∀ c, skraus β h p d op 0 c * pmat r s = sg (bf c) • skraus β h p d op 0 c := by
+      ∀ c, skraus β h p d op 0 c * pmat r s = F2.sign ℂ (F2.ofBool c) • skraus β h p d op 0 c := by
   have hq : ∀ q : Q, (Pi.single q 1 : Q → F2) ∈ supF {q} := fun q =>
     single_mem_supF q 1 (Finset.mem_singleton_self q)
   cases op with
@@ -186,7 +178,7 @@ theorem exists_pmat_skraus (β h p d : Bool) (op : Op Q) :
     · refine ⟨0, Pi.single q 1, zero_mem_supF _, hq q, fun c => ?_⟩
       simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
         Matrix.one_mul, baseH, baseKraus, Bool.false_eq_true, ↓reduceIte]
-      rw [Matrix.mul_assoc, measProj_Z_mul_pmat, Matrix.mul_smul]
+      rw [Matrix.mul_assoc, measProjZ_mul_Z, Matrix.mul_smul]
     · refine ⟨Pi.single q 1, 0, hq q, zero_mem_supF _, fun c => ?_⟩
       simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
         Matrix.one_mul, baseH, baseKraus, ↓reduceIte]
@@ -196,7 +188,7 @@ theorem exists_pmat_skraus (β h p d : Bool) (op : Op Q) :
     · refine ⟨0, Pi.single q 1, zero_mem_supF _, hq q, fun c => ?_⟩
       simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
         Matrix.one_mul, baseH, baseKraus, Bool.false_eq_true, ↓reduceIte]
-      exact measProj_Z_mul_pmat q _
+      exact measProjZ_mul_Z q _
     · refine ⟨Pi.single q 1, 0, hq q, zero_mem_supF _, fun c => ?_⟩
       simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
         Matrix.one_mul, baseH, baseKraus, ↓reduceIte]
@@ -205,13 +197,13 @@ theorem exists_pmat_skraus (β h p d : Bool) (op : Op Q) :
     refine ⟨0, 0, zero_mem_supF _, zero_mem_supF _, fun m => ?_⟩
     rw [pmat_zero_zero, Matrix.mul_one]
     cases m
-    · rw [bf_false, sg_zero, one_smul]
+    · rw [F2.ofBool_false, F2.sign_zero, one_smul]
     · simp [skraus, hkraus, baseH, baseKraus]
   | wait q =>
     refine ⟨0, 0, zero_mem_supF _, zero_mem_supF _, fun m => ?_⟩
     rw [pmat_zero_zero, Matrix.mul_one]
     cases m
-    · rw [bf_false, sg_zero, one_smul]
+    · rw [F2.ofBool_false, F2.sign_zero, one_smul]
     · simp [skraus, hkraus, baseH, baseKraus]
 
 end Local
@@ -261,7 +253,7 @@ theorem mem_span_gSand_frames (D : STower.Circuit Out) {Φ : Finset D.L}
     have hsum : ∑ c, (idealM D x.1 c)ᴴ * idealM D x.1 c = 1 := by
       rw [idealM_eq D hx]
       exact ATower.sum_skraus_conj _ _ _ _ _ _
-    have hR' : ∀ c, idealM D x.1 c * pmat r s = sg (bf c) • idealM D x.1 c := by
+    have hR' : ∀ c, idealM D x.1 c * pmat r s = F2.sign ℂ (F2.ofBool c) • idealM D x.1 c := by
       rw [idealM_eq D hx]
       exact hR
     refine Submodule.span_mono ?_ (mem_span_gSand hK hsum hr hs hR' ((hM x hx).2 hxΦ))

@@ -155,14 +155,14 @@ theorem ppCoef_encRho_ppoB (V : LinearCode F2 Q) (I : Finset Q) (a b : I → Boo
           fun h => V.add_mem h hx⟩
       have e : ∀ u, (if u ∈ V ∧ toF x ∈ V then (2 : ℂ) ^ #I / Nat.card V *
           (if (fun p : I => toF x p) = toF a then
-            sg (toF b ⬝ᵥ ((fun p : I => u p) + toF a)) else 0) else 0) *
-          sg (toF z ⬝ᵥ (u + toF x)) = (2 : ℂ) ^ #I / Nat.card V *
-          (if u + toF x ∈ V then sg ((toF z + extIn I (toF b)) ⬝ᵥ (u + toF x)) else 0) := by
+            F2.sign ℂ (toF b ⬝ᵥ ((fun p : I => u p) + toF a)) else 0) else 0) *
+          F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) = (2 : ℂ) ^ #I / Nat.card V *
+          (if u + toF x ∈ V then F2.sign ℂ ((toF z + extIn I (toF b)) ⬝ᵥ (u + toF x)) else 0) := by
         intro u
         rw [hmem]
         simp only [hx, and_true, ha, ↓reduceIte]
         split_ifs
-        · rw [add_dotProduct, sg_add, extIn_dotProduct, ← ha]
+        · rw [add_dotProduct, F2.sign_add, extIn_dotProduct, ← ha]
           have : ((fun p : I => u p) + fun p : I => toF x p) = fun p : I => (u + toF x) p :=
             rfl
           rw [this]
@@ -170,8 +170,8 @@ theorem ppCoef_encRho_ppoB (V : LinearCode F2 Q) (I : Finset Q) (a b : I → Boo
         · simp
       simp only [e, ← Finset.mul_sum]
       rw [Fintype.sum_equiv (Equiv.addRight (toF x))
-        (fun u => if u + toF x ∈ V then sg ((toF z + extIn I (toF b)) ⬝ᵥ (u + toF x)) else 0)
-        (fun u => if u ∈ V then sg ((toF z + extIn I (toF b)) ⬝ᵥ u) else 0) fun _ => rfl,
+        (fun u => if u + toF x ∈ V then F2.sign ℂ ((toF z + extIn I (toF b)) ⬝ᵥ (u + toF x)) else 0)
+        (fun u => if u ∈ V then F2.sign ℂ ((toF z + extIn I (toF b)) ⬝ᵥ u) else 0) fun _ => rfl,
         sum_code_sg]
       simp only [hx, ha, true_and]
       split_ifs
@@ -250,12 +250,12 @@ theorem sel_encPointIn (a b : I → F2) (t : {q // q ∉ I} → Bool) :
       else ofF (Symp.z (encPointIn D I a b (toF t))) q) = t := by
   funext q
   split_ifs with hq
-  · have e : Symp.x (encPointIn D I a b (toF t)) q = bf (t q) := by
+  · have e : Symp.x (encPointIn D I a b (toF t)) q = F2.ofBool (t q) := by
       rw [x_encPointIn, encX_apply_of_mem D _ hq]
       simp [PivotBasis.pivIn, hq, q.property]
     simp only [ofF, e]
     cases t q <;> rfl
-  · have e : Symp.z (encPointIn D I a b (toF t)) q = bf (t q) := by
+  · have e : Symp.z (encPointIn D I a b (toF t)) q = F2.ofBool (t q) := by
       rw [z_encPointIn, Pi.add_apply, encZ_apply_of_notMem D _ hq]
       simp [PivotBasis.offIn, hq, q.property, extIn]
     simp only [ofF, e]
@@ -399,7 +399,7 @@ theorem pmat_mul_encIso (hI : I ⊆ D.piv) {x z : Q → F2} (hx : x ∈ V)
       encIso V I * pmat (fun p : I => x p) (fun p : I => z ⬝ᵥ D.vec p) := by
   classical
   ext u c
-  have hL : (pmat x z * encIso V I) u c = sg (z ⬝ᵥ (u + x)) * encIso V I (u + x) c := by
+  have hL : (pmat x z * encIso V I) u c = F2.sign ℂ (z ⬝ᵥ (u + x)) * encIso V I (u + x) c := by
     rw [Matrix.mul_apply, Finset.sum_eq_single (u + x)]
     · rw [pmat_apply, ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
     · intro k _ hk
@@ -409,7 +409,7 @@ theorem pmat_mul_encIso (hI : I ⊆ D.piv) {x z : Q → F2} (hx : x ∈ V)
     · intro h
       exact absurd (mem_univ _) h
   have hR : (encIso V I * pmat (fun p : I => x p) (fun p : I => z ⬝ᵥ D.vec p)) u c =
-      encIso V I u (c + fun p : I => x p) * sg ((fun p : I => z ⬝ᵥ D.vec p) ⬝ᵥ c) := by
+      encIso V I u (c + fun p : I => x p) * F2.sign ℂ ((fun p : I => z ⬝ᵥ D.vec p) ⬝ᵥ c) := by
     rw [Matrix.mul_apply, Finset.sum_eq_single (c + fun p : I => x p)]
     · rw [pmat_apply, ite_eq_left rfl]
     · intro k _ hk

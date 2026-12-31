@@ -282,7 +282,7 @@ theorem tapes_ext_labsJ {Out : Type} (rdo : (E.Lab → Bool) → Out) (ωJ : E.l
   have hp0 : ∀ c, E.pairPt (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.val) c = 0 := by
     intro c
     refine (E.pairPt_ext (CSSLine.ext ωJ) c).trans ?_
-    have e : (fun o => bf (CSSLine.ext ωJ (E.lEP c o))) = 0 := funext fun o => by
+    have e : (fun o => F2.ofBool (CSSLine.ext ωJ (E.lEP c o))) = 0 := funext fun o => by
       simp only [CSSLine.ext]
       split_ifs with h
       · exact absurd (E.isPair_of_mem_labsJ h) (by simp [lEP, isPair])
@@ -307,7 +307,7 @@ theorem ext_grecord_circJ_faultOf {Out : Type} (rdo : (E.Lab → Bool) → Out)
         fun l => CSSLine.ext ωJ l.val) := by
   set ωL : E.Lab → Bool := CSSLine.ext ωJ
   have hpt : ∀ c, E.pairPt ωL c = 0 := fun c => by
-    have e : (fun o => bf (ωL (E.lEP c o))) = 0 := funext fun o => by
+    have e : (fun o => F2.ofBool (ωL (E.lEP c o))) = 0 := funext fun o => by
       simp only [ωL, CSSLine.ext]
       split_ifs with h
       · exact absurd (E.isPair_of_mem_labsJ h) (by simp [lEP, isPair])

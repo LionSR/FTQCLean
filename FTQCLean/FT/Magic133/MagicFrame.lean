@@ -182,7 +182,7 @@ theorem magicStateT_smul_add_eq_smul_tGate (j : Fin k) :
         (Clifford.tGate j + Pauli.toMatrix (Pauli.Z j) * Clifford.tGate j) *
           Pauli.toMatrix (Pauli.X j : Pauli (Fin k))) =
       (2 * magicStateT 0) • Clifford.tGate j := by
-  rw [tGate_eq_diagonal_magicStateT, Clifford.toMatrix_Z_eq_diagonal,
+  rw [tGate_eq_diagonal_magicStateT, Pauli.toMatrix_Z_eq_diagonal,
     Matrix.diagonal_mul_diagonal, Matrix.diagonal_add, toMatrix_X_mul_diagonal_mul_toMatrix_X]
   ext t s
   simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.diagonal_apply, smul_eq_mul]

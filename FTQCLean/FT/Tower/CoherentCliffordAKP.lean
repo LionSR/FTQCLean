@@ -129,8 +129,9 @@ theorem ideal_stepP {Φ : Finset L} {Pd : Finset Q} {P : List (L × Op Q)} (x : 
   · have hne : l ≠ x.1 := fun h => hl (by simp [h])
     rw [Function.update_of_ne hne]
     exact hs l fun h => hl (by simp [h])
-  · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0, flipOf_zero,
-      QCoh.bool_add_false, qrec_update _ _ hx, regRec_update hx, hrec]
+  · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0,
+      CSSTower.flipOf_zero,
+      Bool.add_false, qrec_update _ _ hx, regRec_update hx, hrec]
   · congr 1
     have hcomm : skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 0 b * N =
         N * skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 0 b :=

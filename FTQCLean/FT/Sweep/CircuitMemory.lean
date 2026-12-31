@@ -435,7 +435,7 @@ theorem circuit_fails_le {B : Type} {M : InvariantMachine 2 B} {ℓ : ℕ} {p r 
   · have e : chi (univ.filter fun f => phen E T f = 1) = phen E T := by
       funext f
       unfold chi
-      rcases F2_cases (phen E T f) with h0 | h0
+      rcases F2.eq_zero_or_eq_one (phen E T f) with h0 | h0
       · rw [ite_eq_right (by simp [h0]), h0]
       · rw [ite_eq_left (by simp [h0]), h0]
     rw [e]

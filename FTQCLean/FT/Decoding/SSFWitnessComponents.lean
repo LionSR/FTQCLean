@@ -53,14 +53,10 @@ theorem mem_checksOn {H : Matrix ρ ι F2} {K : Finset ι} {i : ρ} :
   simp only [checksOn, mem_filter, mem_univ, true_and]
   exact filter_nonempty_iff H K i
 
-omit [Fintype ι] [DecidableEq ι] [DecidableEq ρ] in
-/-- A check has a syndrome error exactly when its bit of `u` is nonzero. -/
-theorem mem_errChecks {u : ρ → F2} {i : ρ} : i ∈ errChecks u ↔ u i ≠ 0 := by
-  simp [errChecks]
-
 /-- `K ⊆ Z` is **closed in `Z` under sharing a check**: a qubit of `Z` sharing a check of `H`
 with a qubit of `K` lies in `K`. A connected component of `Z` in a graph joining the qubits of
-each check is closed (`isCheckClosed_compIn`); this is the separation hypothesis of the locality
+each check is closed (`isCheckClosed_componentOf`); this is the separation hypothesis of the
+locality
 of small-set-flip (FGL, arXiv:1808.03821v1, Lemma 12 (`lem:local`), lines 806–809:
 `Γ(K) ∩ Γ(U \ K) = ∅`). -/
 def IsCheckClosed (H : Matrix ρ ι F2) (Z K : Finset ι) : Prop :=
@@ -69,22 +65,22 @@ def IsCheckClosed (H : Matrix ρ ι F2) (Z K : Finset ι) : Prop :=
 omit [Fintype ι] [Fintype ρ] [DecidableEq ι] [DecidableEq ρ] in
 /-- A connected component of `Z` is closed in `Z` under sharing a check, in a graph joining the
 qubits of each check. -/
-theorem isCheckClosed_compIn (H : Matrix ρ ι F2) (G : SimpleGraph ι)
+theorem isCheckClosed_componentOf (H : Matrix ρ ι F2) (G : SimpleGraph ι)
     (hcheck : ∀ i q q', q ≠ q' → H i q ≠ 0 → H i q' ≠ 0 → G.Adj q q') (Z : Finset ι) (q₀ : ι) :
-    IsCheckClosed H Z (G.compIn Z q₀) := by
-  refine ⟨G.compIn_subset Z q₀, fun i q hq q' hq' hi hi' ↦ ?_⟩
+    IsCheckClosed H Z (G.componentOf Z q₀) := by
+  refine ⟨G.componentOf_subset Z q₀, fun i q hq q' hq' hi hi' ↦ ?_⟩
   by_cases hqq : q = q'
   · exact hqq ▸ hq
-  · exact SimpleGraph.compIn_isolated hq hq' (hcheck i q q' hqq hi hi')
+  · exact SimpleGraph.mem_componentOf_of_adj hq hq' (hcheck i q q' hqq hi hi')
 
 omit [Fintype ρ] [DecidableEq ρ] in
 /-- On a check acting on a closed set `K`, the syndrome of the restriction to `K` of a vector
 supported in `Z` is the syndrome of the vector (FGL, arXiv:1808.03821v1, proof of Lemma 12). -/
 theorem mulVec_restrict_apply_of_exists {H : Matrix ρ ι F2} {Z K : Finset ι}
     (hK : IsCheckClosed H Z K) {x : ι → F2} (hx : ∀ q, x q ≠ 0 → q ∈ Z) {i : ρ}
-    (hi : ∃ q ∈ K, H i q ≠ 0) : (H *ᵥ restrict K x) i = (H *ᵥ x) i := by
+    (hi : ∃ q ∈ K, H i q ≠ 0) : (H *ᵥ F2.restrict K x) i = (H *ᵥ x) i := by
   obtain ⟨q, hq, hiq⟩ := hi
-  simp only [mulVec, dotProduct, restrict]
+  simp only [mulVec, dotProduct, F2.restrict]
   refine (sum_congr rfl fun q' _ ↦ ?_).symm
   by_cases hq' : q' ∈ K
   · rw [ite_eq_left hq']
@@ -95,8 +91,8 @@ theorem mulVec_restrict_apply_of_exists {H : Matrix ρ ι F2} {Z K : Finset ι}
 omit [Fintype ρ] [DecidableEq ρ] in
 /-- The syndrome of a restriction to `K` vanishes on the checks not acting on `K`. -/
 theorem mulVec_restrict_apply_of_not_exists (H : Matrix ρ ι F2) (K : Finset ι) (x : ι → F2)
-    {i : ρ} (hi : ¬ ∃ q ∈ K, H i q ≠ 0) : (H *ᵥ restrict K x) i = 0 := by
-  simp only [mulVec, dotProduct, restrict]
+    {i : ρ} (hi : ¬ ∃ q ∈ K, H i q ≠ 0) : (H *ᵥ F2.restrict K x) i = 0 := by
+  simp only [mulVec, dotProduct, F2.restrict]
   refine sum_eq_zero fun q _ ↦ ?_
   by_cases hq : q ∈ K
   · rw [ite_eq_left hq]
@@ -110,7 +106,7 @@ omit [Fintype ρ] [DecidableEq ρ] in
 /-- The restriction to a closed set `K` of a vector of zero syndrome supported in `Z` has zero
 syndrome. -/
 theorem mulVec_restrict_eq_zero {H : Matrix ρ ι F2} {Z K : Finset ι} (hK : IsCheckClosed H Z K)
-    {x : ι → F2} (hx : ∀ q, x q ≠ 0 → q ∈ Z) (h0 : H *ᵥ x = 0) : H *ᵥ restrict K x = 0 := by
+    {x : ι → F2} (hx : ∀ q, x q ≠ 0 → q ∈ Z) (h0 : H *ᵥ x = 0) : H *ᵥ F2.restrict K x = 0 := by
   funext i
   by_cases hi : ∃ q ∈ K, H i q ≠ 0
   · rw [mulVec_restrict_apply_of_exists hK hx hi, h0]
@@ -126,10 +122,10 @@ and no flip of `𝓕` lowers the weight of `H E + u`, then no flip lowers the we
 theorem stopped_restrict {H : Matrix ρ ι F2} {𝓕 : Finset (ι → F2)} {Z K : Finset ι}
     (hK : IsCheckClosed H Z K) {E : ι → F2} (hE : ∀ q, E q ≠ 0 → q ∈ Z) (u : ρ → F2)
     (hstop : ∀ F ∈ 𝓕, hammingNorm (H *ᵥ E + u) ≤ hammingNorm (H *ᵥ E + u + H *ᵥ F)) :
-    ∀ F ∈ 𝓕, hammingNorm (H *ᵥ restrict K E + F2.indicator (errChecks u ∩ checksOn H K)) ≤
-      hammingNorm (H *ᵥ restrict K E + F2.indicator (errChecks u ∩ checksOn H K) + H *ᵥ F) := by
+    ∀ F ∈ 𝓕, hammingNorm (H *ᵥ F2.restrict K E + F2.indicator (F2.support u ∩ checksOn H K)) ≤
+      hammingNorm (H *ᵥ F2.restrict K E + F2.indicator (F2.support u ∩ checksOn H K) + H *ᵥ F) := by
   intro F hF
-  set a := H *ᵥ restrict K E + F2.indicator (errChecks u ∩ checksOn H K) with ha
+  set a := H *ᵥ F2.restrict K E + F2.indicator (F2.support u ∩ checksOn H K) with ha
   set s := H *ᵥ E + u with hs
   have hab : ∀ i, a i ≠ 0 → (s - a) i = 0 := by
     intro i hi
@@ -140,11 +136,11 @@ theorem stopped_restrict {H : Matrix ρ ι F2} {𝓕 : Finset (ι → F2)} {Z K 
         F2.indicator_apply,
         ite_eq_right fun h ↦ hn (mem_inter.1 h).2, add_zero]
     have h1 := mulVec_restrict_apply_of_exists hK hE (mem_checksOn.1 hiK)
-    have h2 : F2.indicator (errChecks u ∩ checksOn H K) i = u i := by
+    have h2 : F2.indicator (F2.support u ∩ checksOn H K) i = u i := by
       rw [F2.indicator_apply]
       by_cases hu : u i = 0
-      · rw [hu, ite_eq_right fun h ↦ (mem_errChecks.1 (mem_inter.1 h).1) hu]
-      · rw [ite_eq_left (mem_inter.2 ⟨mem_errChecks.2 hu, hiK⟩), F2.eq_one_of_ne_zero hu]
+      · rw [hu, ite_eq_right fun h ↦ (F2.mem_support.1 (mem_inter.1 h).1) hu]
+      · rw [ite_eq_left (mem_inter.2 ⟨F2.mem_support.2 hu, hiK⟩), F2.eq_one_of_ne_zero hu]
     rw [Pi.sub_apply, ha, hs, Pi.add_apply, Pi.add_apply, h1, h2, sub_self]
   have key := hammingNorm_add_add_le a (s - a) (H *ᵥ F) hab
   rw [add_sub_cancel] at key
@@ -164,27 +160,27 @@ theorem card_le_of_stopped_component {H : Matrix ρ ι F2} {𝓕 : Finset (ι �
     (hC : IsCheckClosed H (F2.support E) C) (hCW : C.card ≤ W)
     (hred : ∀ x, H *ᵥ x = 0 → wNorm wt E ≤ wNorm wt (E + x)) (u : ρ → F2)
     (hstop : ∀ F ∈ 𝓕, hammingNorm (H *ᵥ E + u) ≤ hammingNorm (H *ᵥ E + u + H *ᵥ F)) :
-    a * C.card ≤ c₀ * (errChecks u ∩ checksOn H C).card := by
+    a * C.card ≤ c₀ * (F2.support u ∩ checksOn H C).card := by
   classical
-  have hsupp : F2.support (restrict C E) = C := by
+  have hsupp : F2.support (F2.restrict C E) = C := by
     ext q
     rw [F2.mem_support]
-    simp only [restrict]
+    simp only [F2.restrict]
     by_cases hq : q ∈ C
     · rw [ite_eq_left hq]
       exact iff_of_true (F2.mem_support.1 (hC.1 hq)) hq
     · rw [ite_eq_right hq]
       exact iff_of_false (fun h ↦ h rfl) hq
-  have hcard : hammingNorm (restrict C E) = C.card := by
+  have hcard : hammingNorm (F2.restrict C E) = C.card := by
     rw [← F2.card_support, hsupp]
-  have hsub : ∀ q, restrict C E q ≠ 0 → E q ≠ 0 := by
+  have hsub : ∀ q, F2.restrict C E q ≠ 0 → E q ≠ 0 := by
     intro q hq
-    simp only [restrict] at hq
+    simp only [F2.restrict] at hq
     by_cases hqC : q ∈ C
     · rwa [ite_eq_left hqC] at hq
     · exact absurd (ite_eq_right hqC) hq
-  have h1 := mul_hammingNorm_le_wNorm hst.lo (restrict C E)
-  have h2 := hst.stop (restrict C E) (F2.indicator (errChecks u ∩ checksOn H C))
+  have h1 := mul_hammingNorm_le_wNorm hst.lo (F2.restrict C E)
+  have h2 := hst.stop (F2.restrict C E) (F2.indicator (F2.support u ∩ checksOn H C))
     (hcard.le.trans hCW) (fun x hx ↦ wNorm_le_wNorm_add_of_subset hsub (hred x hx))
     (stopped_restrict hC (fun q hq ↦ F2.mem_support.2 hq) u hstop)
   rw [F2.hammingNorm_indicator] at h2
@@ -194,14 +190,14 @@ theorem card_le_of_stopped_component {H : Matrix ρ ι F2} {𝓕 : Finset (ι �
 omit [Fintype ι] [DecidableEq ι] [Fintype ρ] [DecidableEq ρ] in
 /-- The union of the components of `Z` meeting `A ⊆ Z` is in `𝓜(A)` (FGL, arXiv:1808.03821v1,
 Definition 16 (`def:M(S)`), lines 869–872, and the proof of Lemma 18, line 892). -/
-theorem isClusterCover_biUnion_compIn [DecidableEq ι] (G : SimpleGraph ι) {Z A : Finset ι}
-    (hA : A ⊆ Z) : G.IsClusterCover A (A.biUnion (G.compIn Z)) := by
-  refine ⟨fun q hq ↦ mem_biUnion.2 ⟨q, hq, SimpleGraph.self_mem_compIn (hA hq)⟩,
+theorem isClusterCover_biUnion_componentOf [DecidableEq ι] (G : SimpleGraph ι) {Z A : Finset ι}
+    (hA : A ⊆ Z) : G.IsClusterCover A (A.biUnion (G.componentOf Z)) := by
+  refine ⟨fun q hq ↦ mem_biUnion.2 ⟨q, hq, SimpleGraph.self_mem_componentOf (hA hq)⟩,
     fun v hv ↦ ?_⟩
   obtain ⟨q, hq, hvq⟩ := mem_biUnion.1 hv
-  have hconn := SimpleGraph.isConnectedFinset_compIn (G := G) (hA hq)
-  have hr := hconn.preconnected ⟨q, SimpleGraph.self_mem_compIn (hA hq)⟩ ⟨v, hvq⟩
-  have hsub : (G.compIn Z q : Set ι) ⊆ (A.biUnion (G.compIn Z) : Set ι) := fun x hx ↦
+  have hconn := SimpleGraph.isConnectedFinset_componentOf (G := G) (hA hq)
+  have hr := hconn.preconnected ⟨q, SimpleGraph.self_mem_componentOf (hA hq)⟩ ⟨v, hvq⟩
+  have hsub : (G.componentOf Z q : Set ι) ⊆ (A.biUnion (G.componentOf Z) : Set ι) := fun x hx ↦
     mem_biUnion.2 ⟨q, hq, hx⟩
   exact ⟨q, hq, hr.induce_mono hsub⟩
 
@@ -216,31 +212,31 @@ union of the components of the support of `E` that meet `A`. -/
 theorem exists_isWitness_of_stopped {H : Matrix ρ ι F2} {𝓕 : Finset (ι → F2)} {wt : ι → ℕ}
     {W a b c₀ c : ℕ} (hst : IsSSFStop H 𝓕 wt W a b c₀) (hc : c₀ ≤ a * c) (G : SimpleGraph ι)
     (hcheck : ∀ i q q', q ≠ q' → H i q ≠ 0 → H i q' ≠ 0 → G.Adj q q') {E : ι → F2}
-    (hsmall : ∀ q ∈ F2.support E, (G.compIn (F2.support E) q).card ≤ W)
+    (hsmall : ∀ q ∈ F2.support E, (G.componentOf (F2.support E) q).card ≤ W)
     (hred : ∀ x, H *ᵥ x = 0 → wNorm wt E ≤ wNorm wt (E + x)) (u : ρ → F2)
     (hstop : ∀ F ∈ 𝓕, hammingNorm (H *ᵥ E + u) ≤ hammingNorm (H *ᵥ E + u + H *ᵥ F))
     {A : Finset ι} (hA : A ⊆ F2.support E) :
-    ∃ Wt, IsWitness G (checksOn H) c (errChecks u) A Wt := by
+    ∃ Wt, IsWitness G (checksOn H) c (F2.support u) A Wt := by
   classical
   set Z := F2.support E with hZ
-  set 𝒞 := A.image (G.compIn Z) with h𝒞
+  set 𝒞 := A.image (G.componentOf Z) with h𝒞
   have hcl : ∀ C ∈ 𝒞, IsCheckClosed H Z C := by
     intro C hC
     obtain ⟨q, -, rfl⟩ := mem_image.1 hC
-    exact isCheckClosed_compIn H G hcheck Z q
+    exact isCheckClosed_componentOf H G hcheck Z q
   have hpd : (𝒞 : Set (Finset ι)).PairwiseDisjoint id := fun C₁ h₁ C₂ h₂ hne ↦ by
     obtain ⟨q₁, -, rfl⟩ := mem_image.1 h₁
     obtain ⟨q₂, -, rfl⟩ := mem_image.1 h₂
-    exact SimpleGraph.disjoint_compIn_of_ne hne
+    exact SimpleGraph.disjoint_componentOf_of_ne hne
   have hpdΓ : (𝒞 : Set (Finset ι)).PairwiseDisjoint
-      (fun C ↦ errChecks u ∩ checksOn H C) := by
+      (fun C ↦ F2.support u ∩ checksOn H C) := by
     intro C₁ h₁ C₂ h₂ hne
     refine Finset.disjoint_left.2 fun i hi1 hi2 ↦ ?_
     obtain ⟨q₁, hq₁, hiq₁⟩ := mem_checksOn.1 (mem_inter.1 hi1).2
     obtain ⟨q₂, hq₂, hiq₂⟩ := mem_checksOn.1 (mem_inter.1 hi2).2
     have hq₂₁ : q₂ ∈ C₁ := (hcl C₁ h₁).2 i q₁ hq₁ q₂ ((hcl C₂ h₂).1 hq₂) hiq₁ hiq₂
     exact Finset.disjoint_left.1 (hpd h₁ h₂ hne) hq₂₁ hq₂
-  have hWt : A.biUnion (G.compIn Z) = 𝒞.biUnion id := by
+  have hWt : A.biUnion (G.componentOf Z) = 𝒞.biUnion id := by
     ext q
     simp only [mem_biUnion, h𝒞, mem_image, id]
     constructor
@@ -248,24 +244,25 @@ theorem exists_isWitness_of_stopped {H : Matrix ρ ι F2} {𝓕 : Finset (ι →
       exact ⟨_, ⟨q₀, hq₀, rfl⟩, hq⟩
     · rintro ⟨_, ⟨q₀, hq₀, rfl⟩, hq⟩
       exact ⟨q₀, hq₀, hq⟩
-  have hcomp : ∀ C ∈ 𝒞, C.card ≤ c * (errChecks u ∩ checksOn H C).card := by
+  have hcomp : ∀ C ∈ 𝒞, C.card ≤ c * (F2.support u ∩ checksOn H C).card := by
     intro C hC
     obtain ⟨q, hq, rfl⟩ := mem_image.1 hC
     have h1 := card_le_of_stopped_component hst (hcl _ hC) (hsmall q (hA hq)) hred u hstop
-    have h2 : a * (G.compIn Z q).card ≤
-        a * (c * (errChecks u ∩ checksOn H (G.compIn Z q)).card) := by
-      calc a * (G.compIn Z q).card ≤ c₀ * (errChecks u ∩ checksOn H (G.compIn Z q)).card := h1
-        _ ≤ (a * c) * (errChecks u ∩ checksOn H (G.compIn Z q)).card :=
+    have h2 : a * (G.componentOf Z q).card ≤
+        a * (c * (F2.support u ∩ checksOn H (G.componentOf Z q)).card) := by
+      calc a * (G.componentOf Z q).card ≤ c₀ * (F2.support u ∩ checksOn H (G.componentOf Z q)).card
+        := h1
+        _ ≤ (a * c) * (F2.support u ∩ checksOn H (G.componentOf Z q)).card :=
           Nat.mul_le_mul_right _ hc
-        _ = a * (c * (errChecks u ∩ checksOn H (G.compIn Z q)).card) := by ring
+        _ = a * (c * (F2.support u ∩ checksOn H (G.componentOf Z q)).card) := by ring
     exact Nat.le_of_mul_le_mul_left h2 hst.pos
-  refine ⟨A.biUnion (G.compIn Z), isClusterCover_biUnion_compIn G hA, ?_⟩
+  refine ⟨A.biUnion (G.componentOf Z), isClusterCover_biUnion_componentOf G hA, ?_⟩
   rw [hWt, card_biUnion hpd]
-  calc ∑ C ∈ 𝒞, (id C).card ≤ ∑ C ∈ 𝒞, c * (errChecks u ∩ checksOn H C).card :=
+  calc ∑ C ∈ 𝒞, (id C).card ≤ ∑ C ∈ 𝒞, c * (F2.support u ∩ checksOn H C).card :=
         sum_le_sum hcomp
-    _ = c * (𝒞.biUnion fun C ↦ errChecks u ∩ checksOn H C).card := by
+    _ = c * (𝒞.biUnion fun C ↦ F2.support u ∩ checksOn H C).card := by
         rw [card_biUnion hpdΓ, mul_sum]
-    _ ≤ c * (errChecks u ∩ checksOn H (𝒞.biUnion id)).card := by
+    _ ≤ c * (F2.support u ∩ checksOn H (𝒞.biUnion id)).card := by
         refine Nat.mul_le_mul_left _ (card_le_card fun i hi ↦ ?_)
         obtain ⟨C, hC, hiC⟩ := mem_biUnion.1 hi
         obtain ⟨hiY, hiΓ⟩ := mem_inter.1 hiC

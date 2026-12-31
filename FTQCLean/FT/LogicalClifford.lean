@@ -76,22 +76,16 @@ variable {ι lam : Type*} [Fintype ι] [Fintype lam]
 
 /-! ### Clifford gadgets: Theorem 11.3 and Pauli gadgets -/
 
-/-- Composition of gadgets acts on stabilizers as the composition of the actions. -/
-private theorem mapAut_mul_aux (φ ψ : PauliAut ι) (S : StabCode ι) :
-    S.mapAut (φ * ψ) = (S.mapAut ψ).mapAut φ := by
-  ext P
-  simp [_root_.mul_inv_rev]
-
 /-- A product of two gadgets is a gadget (Gottesman, Proposition 11.2, for Clifford gadgets). -/
 theorem mapAut_mul_of_eq {S : StabCode ι} {φ ψ : PauliAut ι} (hφ : S.mapAut φ = S)
     (hψ : S.mapAut ψ = S) : S.mapAut (φ * ψ) = S := by
-  rw [mapAut_mul_aux, hψ, hφ]
+  rw [mapAut_mul, hψ, hφ]
 
 /-- The inverse of a gadget is a gadget. -/
 theorem mapAut_inv_of_eq {S : StabCode ι} {φ : PauliAut ι} (hφ : S.mapAut φ = S) :
     S.mapAut φ⁻¹ = S := by
   conv_lhs => rw [← hφ]
-  rw [← mapAut_mul_aux, inv_mul_cancel]
+  rw [← mapAut_mul, inv_mul_cancel]
   ext P
   simp
 
@@ -571,12 +565,6 @@ open scoped Kronecker
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-- The operator exchanging two registers of the same kind: `|a, b⟩ ↦ |b, a⟩`. For two blocks of
-a code it is the transversal SWAP, which swaps every qubit of the first block with the
-corresponding qubit of the second block. -/
-def swapOp (m : Type*) [DecidableEq m] : Matrix (m × m) (m × m) ℂ :=
-  Matrix.of fun a b => if a = b.swap then 1 else 0
-
 /-- The SWAP of two registers intertwines `A ⊗ B` with `B ⊗ A`. -/
 theorem swapOp_mul_kronecker (A B : Matrix m n ℂ) :
     swapOp m * (A ⊗ₖ B) = (B ⊗ₖ A) * swapOp n := by
@@ -766,25 +754,6 @@ theorem mapAut_transversalS_bitFlip2 :
 /-! #### The `R_{π/4}^⊗n Z`-type fix-up gadget for self-dual codes that are not doubly even -/
 
 omit [DecidableEq ι] in
-/-- The weight modulo `4` of a sum: `|x + y| ≡ |x| + |y| + 2 (x · y)`. -/
-theorem natCast_hammingNorm_add (x y : ι → F2) :
-    (hammingNorm (x + y) : ZMod 4) =
-      (hammingNorm x : ZMod 4) + (hammingNorm y : ZMod 4) + F2.toPhase (x ⬝ᵥ y) := by
-  have hsum : ∀ v : ι → F2, (hammingNorm v : ZMod 4) = ∑ i, ((v i).val : ZMod 4) := by
-    intro v
-    simp only [hammingNorm, Finset.card_filter, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rcases F2.eq_zero_or_eq_one (v i) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
-  simp only [hsum, dotProduct, map_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ((x i + y i).val : ZMod 4) =
-    ((x i).val : ZMod 4) + ((y i).val : ZMod 4) + F2.toPhase (x i * y i)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
-omit [DecidableEq ι] in
 /-- In a self-dual CSS code every `X`-stabilizer vector has even weight, so its weight modulo `4`
 is a sign. -/
 theorem IsSelfDual.natCast_hammingNorm_eq_toPhase {C : CSSCode ι} (h : C.IsSelfDual)
@@ -868,22 +837,6 @@ theorem prod_neg_one_pow_val (f : ι → F2) :
   | empty => simp
   | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, F2.neg_one_pow_val_add]
 
-/-- The entries of transversal Hadamard: `⟨s| H^⊗n |t⟩ = 2^{-n/2} (-1)^{s · t}` (Gottesman,
-eq. (5.9)). -/
-theorem _root_.Clifford.transversalH_apply' (s t : ι → F2) :
-    Clifford.transversalH ι s t =
-      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (s ⬝ᵥ t).val := by
-  classical
-  rw [Clifford.transversalH, Matrix.piKron_apply]
-  simp only [Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
-    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
-  congr 1
-  rw [dotProduct, ← prod_neg_one_pow_val]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (s i) with h | h <;>
-    rcases F2.eq_zero_or_eq_one (t i) with h' | h' <;>
-    simp [h, h', show (1 : ZMod 2).val = 1 from rfl]
-
 open scoped Classical in
 /-- **Hadamard transform of a CSS coset state** (Gottesman, eqs. (5.8)–(5.11)): transversal
 Hadamard maps the coset state `|u + C_X⟩ = ∑_{v ∈ C_X} |u + v⟩` to
@@ -895,7 +848,7 @@ theorem transversalH_mulVec_cosetState (C : CSSCode ι) (u : ι → F2) :
   funext w
   simp only [Matrix.mulVec, Pi.smul_apply, smul_eq_mul]
   rw [dotProduct]
-  simp only [Clifford.transversalH_apply', cosetState]
+  simp only [Clifford.transversalH_apply, cosetState]
   rw [← Equiv.sum_comp (Equiv.addRight u)]
   trans ∑ v : ι → F2, (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (u ⬝ᵥ w).val) *
     (if v ∈ C.C_X then (-1 : ℂ) ^ (v ⬝ᵥ w).val else 0)

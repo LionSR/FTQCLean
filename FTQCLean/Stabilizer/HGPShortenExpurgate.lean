@@ -65,15 +65,6 @@ theorem mulVec_eq_submatrix_mulVec {r : Type*} (H : Matrix r n F2) {S : Finset n
     Finset.sum_eq_zero fun j _ => by rw [hc j.val (not_not.1 j.property), mul_zero]
   rw [h0, add_zero]
 
-/-- The zero extension of a word on the remaining bits. -/
-def extendZero {S : Finset n} (y : {j // j ∉ S} → F2) : n → F2 :=
-  fun j => if h : j ∈ S then 0 else y ⟨j, h⟩
-
-omit [Fintype n] in
-theorem extendZero_vanish {S : Finset n} (y : {j // j ∉ S} → F2) :
-    ∀ j ∈ S, extendZero y j = 0 := fun j hj => by
-  simp [extendZero, hj]
-
 omit [Fintype n] in
 theorem extendZero_comp {S : Finset n} (y : {j // j ∉ S} → F2) :
     extendZero y ∘ Subtype.val = y := by
@@ -89,8 +80,9 @@ theorem ofCheck_puncture {r : Type*} (H : Matrix r n F2) (S : Finset n) :
   rw [mem_ofCheck, shorten, mem_restrict]
   constructor
   · intro hy
-    refine ⟨extendZero y, ⟨mem_ofCheck.2 ?_, extendZero_vanish y⟩, extendZero_comp y⟩
-    rw [mulVec_eq_submatrix_mulVec H (extendZero_vanish y), extendZero_comp, hy]
+    refine ⟨extendZero y, ⟨mem_ofCheck.2 ?_, fun _ => LinearCode.extendZero_of_mem y⟩,
+        extendZero_comp y⟩
+    rw [mulVec_eq_submatrix_mulVec H (fun _ => LinearCode.extendZero_of_mem y), extendZero_comp, hy]
   · rintro ⟨c, ⟨hcH, hcS⟩, rfl⟩
     rw [← mulVec_eq_submatrix_mulVec H hcS]
     exact mem_ofCheck.1 hcH

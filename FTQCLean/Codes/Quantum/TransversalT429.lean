@@ -75,7 +75,7 @@ theorem card429 : Fintype.card Q429 = 429 := by simp
 
 theorem hammingNorm_one {ι : Type*} [Fintype ι] :
     hammingNorm (1 : ι → F2) = Fintype.card ι := by
-  have h0 := hammingNorm_one_add (0 : ι → F2)
+  have h0 := hammingNorm_one_add_add_hammingNorm (0 : ι → F2)
   rwa [add_zero, hammingNorm_zero, add_zero] at h0
 
 theorem ste429 : IsSTE S429 13 sgn429 :=
@@ -100,13 +100,13 @@ theorem distance : css.toStabCode.distance = 13 := by
   have h271 : (Sum.elim QR47.logicalX 0 : Q271 → F2) ∈ S271.dual :=
     sumElim_mem_dual_double QR47.logicalX_mem_dual
   have hw271 : hammingNorm (Sum.elim QR47.logicalX 0 : Q271 → F2) = 11 := by
-    rw [hammingNorm_sumElim, hammingNorm_zero, add_zero, QR47.hammingNorm_logicalX]
+    rw [F2.hammingNorm_sumElim, hammingNorm_zero, add_zero, QR47.hammingNorm_logicalX]
   have hmem := mem_dual_double_single (C := QR79.css.C_X) (0 : Fin (40 + 39)) h271
     (by rw [hw271])
   have hwt : hammingNorm (Sum.elim (Pi.single (0 : Fin (40 + 39)) 1)
       (Sum.elim (Pi.single (0 : Fin (40 + 39)) 1) (Sum.elim QR47.logicalX 0)) : Q429 → F2) =
         13 := by
-    rw [hammingNorm_sumElim, hammingNorm_sumElim, hw271, hammingNorm_single]
+    rw [F2.hammingNorm_sumElim, F2.hammingNorm_sumElim, hw271, hammingNorm_single]
     exact one_ne_zero
   have hle := zDistance_toCSS_le (S := S429) hmem (by rw [hwt])
   rw [hwt] at hle
@@ -163,7 +163,7 @@ theorem distance587 : css587.toStabCode.distance = 15 := by
   have hz : (15 : ℕ∞) ≤ css587.zDistance :=
     CSSCode.le_zDistance_iff.2 (zDistGE_toCSS_of_isSTE ste587)
   have hwt : hammingNorm (Sum.elim QR79.logicalX 0 : Q587 → F2) = 15 := by
-    rw [hammingNorm_sumElim, hammingNorm_zero, add_zero, QR79.hammingNorm_logicalX]
+    rw [F2.hammingNorm_sumElim, hammingNorm_zero, add_zero, QR79.hammingNorm_logicalX]
   have hle := zDistance_toCSS_le (S := S587) (sumElim_mem_dual_double QR79.logicalX_mem_dual)
     (by rw [hwt])
   rw [hwt] at hle

@@ -148,33 +148,27 @@ def fourier (c : Fˣ) : U₂ :=
   ⟨(1 : Matrix F F ℂ) ⊗ₖ weightedFourier p c, Matrix.kronecker_mem_unitary
     (one_mem (Matrix.unitaryGroup F ℂ)) (weightedFourier_unitary _ _)⟩
 
-theorem weighted_adjoint (c : Fˣ) :
-    (weightedFourier p c)ᴴ = weightedFourier p (-c) := by
-  ext x y
-  rw [weightedFourier_adjoint_apply, weightedFourier_apply, Units.val_neg, neg_mul, mul_neg]
-
 theorem fourier_inverse (c : Fˣ) : (fourier c)⁻¹ = fourier (-c) := by
   apply Subtype.ext
   rw [coe_inv']
   change ((1 : Matrix F F ℂ) ⊗ₖ weightedFourier p c)ᴴ =
     (1 : Matrix F F ℂ) ⊗ₖ weightedFourier p (-c)
-  rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, weighted_adjoint]
+  rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, weightedFourier_conjTranspose]
 
-def amplitude (p : ℕ) : ℂ := ((Real.sqrt p : ℝ) : ℂ)⁻¹
-
-theorem amplitude_square : (p : ℂ) * (amplitude p * amplitude p) = 1 := by
+theorem amplitude_square : (p : ℂ) * (quditAmplitude p * quditAmplitude p) = 1 := by
   have hn : (p : ℂ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
   have h := Real.mul_self_sqrt (Nat.cast_nonneg p)
-  rw [amplitude, ← mul_inv, ← Complex.ofReal_mul, h, Complex.ofReal_natCast, mul_inv_cancel₀ hn]
+  rw [quditAmplitude, ← mul_inv, ← Complex.ofReal_mul, h, Complex.ofReal_natCast, mul_inv_cancel₀
+      hn]
 
 theorem entry (a b x : F) :
-    (fourier (1 : Fˣ)).val (a, 0) (b, x) = if a = b then amplitude p else 0 := by
+    (fourier (1 : Fˣ)).val (a, 0) (b, x) = if a = b then quditAmplitude p else 0 := by
   change ((1 : Matrix F F ℂ) ⊗ₖ weightedFourier p 1) _ _ = _
-  simp [Matrix.kroneckerMap_apply, Matrix.one_apply, weightedFourier_apply, amplitude,
+  simp [Matrix.kroneckerMap_apply, Matrix.one_apply, weightedFourier_apply, quditAmplitude,
     AddChar.map_zero_eq_one]
 
 theorem mixes : Mixes (fourier (1 : Fˣ)) := by
-  have hn : amplitude p ≠ 0 := fun h => by
+  have hn : quditAmplitude p ≠ 0 := fun h => by
     have hv := amplitude_square (p := p)
     simp [h] at hv
   refine ⟨(0, 0), (0, 0), (0, 1), by simp, ?_, ?_⟩ <;> simp [entry, hn]
@@ -207,7 +201,7 @@ local notation "U" => Subtype.val (fourier (1 : (ZMod p)ˣ))
 theorem fourier_trace :
     (p : ℂ) * (gap A B (U *ᵥ direction A B) * gap A B (Uᴴ *ᵥ direction A B) - 2) =
       traceNumerator p := by
-  have hc : star (amplitude p) = amplitude p := by simp [amplitude]
+  have hc : star (quditAmplitude p) = quditAmplitude p := by simp [quditAmplitude]
   simp only [gap_mul, Matrix.conjTranspose_apply, entry, zero_ne_one, one_ne_zero, ite_true,
     ite_false, hc, star_zero, traceNumerator]
   push_cast

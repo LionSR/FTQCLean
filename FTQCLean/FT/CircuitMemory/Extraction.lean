@@ -332,11 +332,6 @@ theorem Sched.card_sZ_le (S : Sched V)
   rw [h2] at hp
   exact Prod.ext (h _ _ _ _ hp hp') h2
 
-/-- Two exclusive indicators add up to the indicator of the disjunction. -/
-theorem f2_ite_add {P Q : Prop} [Decidable P] [Decidable Q] (h : ¬(P ∧ Q)) :
-    ((if P then 1 else 0) + (if Q then 1 else 0) : F2) = if P ∨ Q then 1 else 0 := by
-  by_cases hP : P <;> by_cases hQ : Q <;> simp_all
-
 /-- The schedule with the roles of the two check families exchanged. To run the `X`-memory
 experiment of the code with checks `S.hX`, `S.hZ`, apply the dual circuit to `S.swap`. -/
 def Sched.swap {V : Type} (S : Sched V) : Sched V := ⟨S.nZ, S.nX, S.W, S.sZ, S.sX⟩

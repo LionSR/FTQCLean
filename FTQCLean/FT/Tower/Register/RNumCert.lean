@@ -198,7 +198,7 @@ end Logical
 
 namespace WNumbering
 
-open Numbering (indOK synPos readPos dPrep zMq readout_zero not_isPrep_of_isMeas mem_gAncN
+open Numbering (indOK synPos readPos dPrep zMq readout_zero mem_gAncN
   exists_of_mem_gAncN posRec_nf_eq_zero)
 
 variable {D : Data} (N : WNumbering D) {K : ℕ} (hK : 0 < K) (checks : List (List D.B))
@@ -303,7 +303,7 @@ theorem sgnBit_eq_zero_of_detOKR (k : Kind) (ds : List (List ℕ))
     (h : N.detOKR hK checks lg k ds = true) {t : (D.gate k).Loc → F2}
     (ht : t ∈ detRecords (D.gate k) (Fin k.arity × Fin K)
       ((N.S0R hK checks lg k).map (decP (N.NGR hK k)))) :
-    ∀ d ∈ ds, sgnBit d (posRec (D.gate k) t) = 0 := by
+    ∀ d ∈ ds, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0 := by
   intro d hd
   have ht' := ((N.isoG k).mem_detRecords_iff _ _ t).1 ht
   rw [(N.isoG k).posRec_eq]
@@ -314,7 +314,7 @@ theorem sgnBit_eq_zero_of_detOKR (k : Kind) (ds : List (List ℕ))
 theorem sgnBit_eq_zero_of_ecDetOKR (ds : List (List ℕ)) (h : N.ecDetOKR hK checks lg ds = true)
     {t : D.ec.Loc → F2}
     (ht : t ∈ detRecords D.ec (Unit × Fin K) ((N.ecS0mR hK checks lg).map (decP (N.NER hK)))) :
-    ∀ d ∈ ds, sgnBit d (posRec D.ec t) = 0 := by
+    ∀ d ∈ ds, sgnBit d (Frag.posOfLoc D.ec t) = 0 := by
   intro d hd
   have ht' := (N.isoE.mem_detRecords_iff _ _ t).1 ht
   rw [N.isoE.posRec_eq]
@@ -527,7 +527,7 @@ omit N in
 outcome of `a` (Gottesman, Section 13.1: `X|±⟩ = ±|±⟩`). -/
 theorem prod_measPsi_X_flip (m v : Fin K → F2) (a : Fin K) :
     ∏ b, star (measPsi .measX (m b) ((v + Pi.single a 1 : Fin K → F2) b)) =
-      sgnC (m a) * ∏ b, star (measPsi .measX (m b) (v b)) := by
+      F2.sign ℂ (m a) * ∏ b, star (measPsi .measX (m b) (v b)) := by
   rw [← Finset.mul_prod_erase _ _ (mem_univ a), ← Finset.mul_prod_erase univ _ (mem_univ a),
     Finset.prod_congr rfl fun b hb => by
       rw [Pi.add_apply, Pi.single_apply, ite_eq_right (Finset.ne_of_mem_erase hb), add_zero],
@@ -538,7 +538,7 @@ theorem prod_measPsi_X_flip (m v : Fin K → F2) (a : Fin K) :
   generalize v a = w
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one w with rfl | rfl <;>
-    simp [measPsi, star_c2, F2.one_add_one]
+    simp [measPsi, star_c2, CharTwo.add_self_eq_zero]
 
 omit N in
 /-- The normalization `1/√2` is nonzero. -/
@@ -570,7 +570,7 @@ theorem gate_certR (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas)
     exact N.fixes_S0mR hK checks lg hc k hin
   set t' := t ∘ (N.isoG k).e
   have hT := fixes_runM_ref (N.refR hK k) (N.NGR hK k) (N.enum_NGR hK k) (N.NGR_inr hK k)
-    (N.laneOps hK k) (N.valid_laneOps hK k) (N.len k) (posRec (N.nf k) t')
+    (N.laneOps hK k) (N.valid_laneOps hK k) (N.len k) (Frag.posOfLoc (N.nf k) t')
     (N.posRec_nf_eq_zero k t') (N.S0R hK checks lg k) (colCurry (gIn0R C L k))
     (fun e he => hS e he _)
   rw [N.prod_toOps_laneOps hK k 0] at hT
@@ -593,7 +593,7 @@ fresh block prepared by the logical preparation on every lane, up to a junk stat
 ancillas, at a record where the listed parities determine the tracked frame. -/
 theorem prep_certR (k : Kind) (hk : k.IsPrep) (hok : N.kindOKR hK checks lg dZero dPlus k = true)
     (htr : ∀ t : (D.gate k).Loc → F2,
-      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (posRec (D.gate k) t) = 0) →
+      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0) →
         (gadgets D).track k 0 t = 0)
     (t : (D.gate k).Loc → F2) (hE : (D.gate k).locOp t * gFrR (D := D) K k ≠ 0) :
     ∃ χ, (D.gate k).locOp t * gFrR (D := D) K k = junkMat Function.Embedding.inr χ
@@ -621,7 +621,7 @@ theorem prep_certR (k : Kind) (hk : k.IsPrep) (hok : N.kindOKR hK checks lg dZer
   rw [h1]
   set t' := t ∘ (N.isoG k).e
   have hT := fixes_runM_ref (N.refR hK k) (N.NGR hK k) (N.enum_NGR hK k) (N.NGR_inr hK k)
-    (N.prepLR hK k) (N.valid_prepLR hK k) (N.len k) (posRec (N.nf k) t')
+    (N.prepLR hK k) (N.valid_prepLR hK k) (N.len k) (Frag.posOfLoc (N.nf k) t')
     (N.posRec_nf_eq_zero k t') (N.S0mR hK checks lg k) (colCurry (gIn0R C L k))
     (fun e he => N.fixes_S0mR hK checks lg hc k hin e he _)
   rw [N.prod_toOps_prepLR hK k] at hT
@@ -656,7 +656,7 @@ theorem meas_certR (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
       (regEncLoc (fun j (b : D.B) => (.inl (j, b) : Fin k.arity × D.B ⊕ D.GAnc)) Sum.inr
         (fun _ => LaneRef.measEncR D.B k ((rgadgets D decZ decX).lread k 0 t)) *
         k.laneMat ((rgadgets D decZ decX).lread k 0 t)) := by
-  have hp := not_isPrep_of_isMeas hk
+  have hp := Kind.not_isPrep_of_isMeas hk
   have hin := N.kindOKR_in hK hok
   rw [N.HInR_of_not_prep hK hp, N.S0R_of_not_prep hK hp] at hin
   have hS : ∀ e ∈ (N.S0R hK checks lg k).map (decP (N.NGR hK k)), ∀ τ,
@@ -672,7 +672,7 @@ theorem meas_certR (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
   obtain ⟨hmem, hlg⟩ := mem_dual_of_rchecks hC hLd hLL checks lg hc _ hch
   set t' := t ∘ (N.isoG k).e
   have hrd : ∀ a, (rgadgets D decZ decX).lread k 0 t a =
-      sgnBit (readPos (lg a)) (posRec (N.nf k) t') := by
+      sgnBit (readPos (lg a)) (Frag.posOfLoc (N.nf k) t') := by
     intro a
     change (D.withDec (decZ a) (decX a)).dec k (D.str k t + D.part k (blockFrame 0 _)) = _
     rw [blockFrame_zero, map_zero, add_zero, hdec a k hk _ hmem, ← hlg a, ← (N.isoG k).posRec_eq,
@@ -690,7 +690,7 @@ theorem meas_certR (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
     change N.gBase k + (0 * K + a.val) = _
     rw [zero_mul, zero_add]
   have hfix : ∀ g ∈ (N.measTmR hK lg k).map (decP (N.NGR hK k)),
-      g.Fixes (posRec (N.nf k) t') (Tableau.vec W) := by
+      g.Fixes (Frag.posOfLoc (N.nf k) t') (Tableau.vec W) := by
     intro g hg
     simp only [measTmR, List.map_append, List.mem_append, List.map_map, List.mem_map,
       Function.comp_apply] at hg
@@ -770,7 +770,8 @@ theorem meas_certR (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
 up to a junk state on the ancillas, at a record where the listed parities determine the tracked
 frame. -/
 theorem ec_certR {dEC : List (List ℕ)} (hok : N.ecOKR hK checks lg dEC = true)
-    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) → D.ecTrack 0 t = 0)
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) → D.ecTrack 0 t =
+      0)
     (t : D.ec.Loc → F2) (hE : D.ec.locOp t * eIn0R C L ≠ 0) :
     ∃ χ, D.ec.locOp t * eIn0R C L = junkMat Function.Embedding.inr χ
       (regEncLoc (fun (_ : Unit) (b : D.B) => (.inl b : D.B ⊕ D.EAnc)) Sum.inr
@@ -813,10 +814,10 @@ noncomputable def tableauCert0R (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.
       (D.withDec (decZ a) (decX a)).dec k u = dotL (L a) u)
     (hok : ∀ k, N.kindOKR hK checks lg dZero dPlus k = true)
     (htr : ∀ k, k.IsPrep → ∀ t : (D.gate k).Loc → F2,
-      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (posRec (D.gate k) t) = 0) →
+      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0) →
         (gadgets D).track k 0 t = 0)
     {dEC : List (List ℕ)} (hecok : N.ecOKR hK checks lg dEC = true)
-    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) →
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) →
       D.ecTrack 0 t = 0) :
     (rgadgets D decZ decX).RTableauCert0 where
   enc := renc C L
@@ -862,14 +863,14 @@ theorem tableauCert0R_R (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
       (D.withDec (decZ a) (decX a)).dec k u = dotL (L a) u)
     (hok : ∀ k, N.kindOKR hK checks lg dZero dPlus k = true)
     (htr : ∀ k, k.IsPrep → ∀ t : (D.gate k).Loc → F2,
-      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (posRec (D.gate k) t) = 0) →
+      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0) →
         (gadgets D).track k 0 t = 0)
     {dEC : List (List ℕ)} (hecok : N.ecOKR hK checks lg dEC = true)
-    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) →
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) →
       D.ecTrack 0 t = 0) (k : Kind) (ds : List (List ℕ))
     (h : N.detOKR hK checks lg k ds = true) :
     ∀ t ∈ (N.tableauCert0R hK hc hC hLd hLL decZ decX hdec hok htr hecok hecT).R k,
-      ∀ d ∈ ds, sgnBit d (posRec (D.gate k) t) = 0 :=
+      ∀ d ∈ ds, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0 :=
   fun _ ht => N.sgnBit_eq_zero_of_detOKR hK checks lg k ds h ht
 
 /-- **The listed parities of error correction vanish on the detector-consistent records of the
@@ -880,13 +881,13 @@ theorem tableauCert0R_Rec (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
       (D.withDec (decZ a) (decX a)).dec k u = dotL (L a) u)
     (hok : ∀ k, N.kindOKR hK checks lg dZero dPlus k = true)
     (htr : ∀ k, k.IsPrep → ∀ t : (D.gate k).Loc → F2,
-      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (posRec (D.gate k) t) = 0) →
+      (∀ d ∈ dPrep dZero dPlus k, sgnBit d (Frag.posOfLoc (D.gate k) t) = 0) →
         (gadgets D).track k 0 t = 0)
     {dEC : List (List ℕ)} (hecok : N.ecOKR hK checks lg dEC = true)
-    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (posRec D.ec t) = 0) →
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) →
       D.ecTrack 0 t = 0) (ds : List (List ℕ)) (h : N.ecDetOKR hK checks lg ds = true) :
     ∀ t ∈ (N.tableauCert0R hK hc hC hLd hLL decZ decX hdec hok htr hecok hecT).Rec,
-      ∀ d ∈ ds, sgnBit d (posRec D.ec t) = 0 :=
+      ∀ d ∈ ds, sgnBit d (Frag.posOfLoc D.ec t) = 0 :=
   fun _ ht => N.sgnBit_eq_zero_of_ecDetOKR hK checks lg ds h ht
 
 end WNumbering

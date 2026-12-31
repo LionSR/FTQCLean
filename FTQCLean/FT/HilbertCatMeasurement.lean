@@ -293,7 +293,7 @@ theorem form_tgtVec_tgtVec (j k : κ) : Symp.form (tgtVec C j) (tgtVec C k) = 0 
   by_cases h : j = k
   · subst h
     simp only [tgtVec, Symp.mk_inl, Symp.mk_inr, Pi.single_eq_same]
-    rw [mul_comm, f2_add_self]
+    rw [mul_comm, ZModModule.add_self]
   · have hp : C.pos k ≠ C.pos j := fun h' => h (C.pos_injective h').symm
     simp [tgtVec, hp]
 
@@ -374,7 +374,7 @@ theorem tgtD_commute (j k : κ) : Commute (tgtD C j) (tgtD C k) := by
   by_cases h : j = k
   · subst h
     simp only [↓reduceIte]
-    rw [mul_comm, f2_add_self]
+    rw [mul_comm, ZModModule.add_self]
   · have hp : C.pos k ≠ C.pos j := fun h' => h (C.pos_injective h').symm
     simp [hp, hp.symm]
 
@@ -563,9 +563,9 @@ theorem measX_mulVec_toMatrix (m : κ → F2) (P : Pauli (ι ⊕ κ)) (Ψ : (ι 
     Finset.mul_sum, Finset.mul_sum]
   rw [← Equiv.sum_comp (Equiv.addRight fun k => P.x (Sum.inr k))]
   refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_elim, sgn_add,
+  simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_sumElim, sgn_add,
     pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one, one_mul, Function.comp_def,
-    hadRow_add_right, hadRow_add_left, add_assoc, f2_add_self, add_zero]
+    hadRow_add_right, hadRow_add_left, add_assoc, ZModModule.add_self, add_zero]
   ring
 
 /-- **Equation (12.8) as an operator identity.** With an ideal cat state and no faults, the Kraus
@@ -575,7 +575,7 @@ ideal measurement of the measured operator onto the parity `∑ m` of the record
 theorem measX_catU_catVec (m : κ → F2) :
     measX m * catU C * attach (Equiv.refl _) (catVec κ) =
       (2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ) • catProj C (∑ k, m k) := by
-  refine matrix_eq_of_forall_mulVec fun χ => ?_
+  refine Matrix.mulVec_injective <| funext <| fun χ => ?_
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, attach_mulVec, catVec]
   have hlin : tensor (Equiv.refl (ι ⊕ κ)) χ
       (Pi.single (0 : κ → F2) (1 : ℂ) + Pi.single (1 : κ → F2) (1 : ℂ)) =
@@ -603,16 +603,6 @@ end Ideal
 section Restrict
 
 variable {Q Q₁ : Type*} [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁]
-
-omit [DecidableEq Q] [DecidableEq Q₁] in
-/-- The restriction of the identity to a sub-register is the identity. -/
-theorem restrictLin_one {e : Q₁ → Q} (he : Function.Injective e) :
-    restrictLin e (1 : Matrix (Q → F2) (Q → F2) ℂ) = 1 := by
-  classical
-  have := restrictLin_toMatrix_of_subset (P := (1 : Pauli Q)) he (T := ∅)
-    (fun q hq => by simp [GenPauli.mem_support] at hq)
-  rw [map_one] at this
-  rw [this, show (pullP e (1 : Pauli Q)) = 1 from rfl, map_one]
 
 end Restrict
 
@@ -1070,8 +1060,8 @@ theorem RealizesStep.decoheresCorrect {Ψ : Type*} [Fintype κ'] [DecidableEq κ
     obtain ⟨c₄, hc₄⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
       (Pauli.toMatrix_mem_siteErrors (P := (GenPauli.ofSymp f : Pauli ι))
         (by rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]; omega)) s_out
-    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => matrix_eq_of_forall_mulVec fun v => ?_⟩
-    have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
+    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => Matrix.mulVec_injective <| funext <| fun v => ?_⟩
+    have hχ := F.encoderMatrix_mulVec_mem_codeSpace z v
     have e1 : K *ᵥ (Pauli.toMatrix (F.dec t') *ᵥ (F.encoderMatrix z *ᵥ v)) =
         (c * c₁ * c₂ * c₃) • (Pauli.toMatrix (GenPauli.ofSymp f) *ᵥ
           (F.encoderMatrix z *ᵥ (Gadget.logicalOp F z (pauliProj g β) *ᵥ v))) := by
@@ -1103,7 +1093,7 @@ theorem RealizesStep.mapsErrorSpace {Ψ : Type*} [Finite κ'] {S : StabCode ι}
   refine Gadget.forall_mem_errorSpace_of_blocks F z hMin (fun t' ht' v => ?_) hψ
   obtain ⟨ψ', hψ', c, hK⟩ := h (F.dec t')
   have hχ := pauliProj_mulVec_mem_codeSpace (b := o + G.bit (F.dec t').toSymp ψ') hgN
-    (encoderMatrix_mulVec_mem_codeSpace F z v)
+    (F.encoderMatrix_mulVec_mem_codeSpace z v)
   obtain ⟨a, hdec⟩ := (hG (F.dec t').toSymp ψ' (by omega)).decodes
     (decodes_of_weight_le (V := S.hat) ht')
   have hP := (hdec.passesFilter S.hat_le_dual ((Symp.dual S.hat).add_mem
@@ -1268,7 +1258,7 @@ theorem pauliProj_mul_pauliProj {g : Pauli ι} (hg : g.IsHermitian) (b b' : F2) 
     smul_smul, ← sgn_add]
   split_ifs with h
   · subst h
-    rw [f2_add_self, sgn_zero, one_smul, ← two_smul ℂ, smul_smul]
+    rw [ZModModule.add_self, sgn_zero, one_smul, ← two_smul ℂ, smul_smul]
     norm_num
   · have h1 : b' + b = 1 := by
       rcases F2.eq_zero_or_eq_one b' with rfl | rfl <;>
@@ -1307,7 +1297,7 @@ theorem repProd_eq_sum {S : StabCode ι} [Nonempty Φ] {G : StepGadget ι Ψ} {E
         by_contra h
         exact hb (ite_eq_right_of_eq_false _ _ (eq_false h))
       change oA 0 = b + G.bit Ep.toSymp ψ0
-      rw [hb', add_assoc, f2_add_self, add_zero]
+      rw [hb', add_assoc, ZModModule.add_self, add_zero]
     · change A 0 *ᵥ _ = _
       rw [hc0 χ]
       simp only [ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -1360,7 +1350,7 @@ theorem repProd_eq_sum {S : StabCode ι} [Nonempty Φ] {G : StepGadget ι Ψ} {E
         exact hc b hcb i (by omega)
       · rw [show i = n + 1 by omega, hT', hψ'n, ← hβ]
         change oA (n + 1) = oA (n + 1) + G.bit T' ψn + G.bit T' ψn
-        rw [add_assoc, f2_add_self, add_zero]
+        rw [add_assoc, ZModModule.add_self, add_zero]
     · rw [show repProd A B (n + 1) = A (n + 1) * B n * repProd A B n from rfl,
         ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hval χ hχ, Matrix.mulVec_sum,
         Matrix.mulVec_sum, hT', hψ'n]

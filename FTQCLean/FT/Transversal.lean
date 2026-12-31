@@ -133,21 +133,12 @@ private theorem noncommProd_mul_toMatrix {κ : Type*} [Fintype κ] [DecidableEq 
       Matrix.mul_assoc, ih _ _ (fun i hi => h i (Finset.mem_insert_of_mem hi)),
       ← Matrix.mul_assoc, h a (Finset.mem_insert_self a s), Matrix.mul_assoc]
 
-/-- The Hamming weight of a binary vector is the sum of its `0`/`1` integer values. -/
-private theorem hammingNorm_eq_sum_val {κ : Type*} [Fintype κ] (x : κ → F2) :
-    hammingNorm x = ∑ i : κ, (x i).val := by
-  simp only [hammingNorm, Finset.card_filter]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (x i) with h | h
-  · simp [h]
-  · simp [h, show (1 : F2).val = 1 from rfl]
-
 /-- Addition law for Hamming weight modulo `4`:
 `|x + y| ≡ |x| + |y| + 2 (x · y) (mod 4)`. -/
-private theorem hammingNorm_add_zmod4 {κ : Type*} [Fintype κ] (x y : κ → F2) :
+theorem CSSCode.natCast_hammingNorm_add {κ : Type*} [Fintype κ] (x y : κ → F2) :
     (hammingNorm (x + y) : ZMod 4) =
       (hammingNorm x : ZMod 4) + (hammingNorm y : ZMod 4) + F2.toPhase (x ⬝ᵥ y) := by
-  simp only [hammingNorm_eq_sum_val, Nat.cast_sum, dotProduct, map_sum, ← Finset.sum_add_distrib]
+  simp only [F2.hammingNorm_eq_sum_val, Nat.cast_sum, dotProduct, map_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   change ((x i + y i).val : ZMod 4) =
     ((x i).val : ZMod 4) + ((y i).val : ZMod 4) + F2.toPhase (x i * y i)
@@ -507,6 +498,17 @@ theorem transversalCNOT_mem_clifford :
 
 end Clifford
 
+/-- `e^{imπ/4}` depends only on `m` modulo `8`. -/
+theorem Complex.exp_pi_div_four_eq {m n : ℕ} (h : m % 8 = n % 8) :
+    Complex.exp ((m : ℂ) * (Real.pi / 4) * Complex.I) =
+      Complex.exp ((n : ℂ) * (Real.pi / 4) * Complex.I) := by
+  wlog hmn : n ≤ m generalizing m n
+  · exact (this h.symm (by omega)).symm
+  obtain ⟨k, rfl⟩ : ∃ k, m = n + 8 * k := ⟨(m - n) / 8, by omega⟩
+  rw [show ((n + 8 * k : ℕ) : ℂ) * (Real.pi / 4) * Complex.I =
+      (n : ℂ) * (Real.pi / 4) * Complex.I + k * (2 * Real.pi * Complex.I) by push_cast; ring,
+    Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
+
 namespace FT
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -822,6 +824,29 @@ noncomputable def transversalH (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKron fun _ => Qubit.hadamard
 
+/-- The entries of transversal Hadamard: `⟨s| H^⊗n |t⟩ = 2^{-n/2} (-1)^{s · t}` (Gottesman,
+eq. (5.9)). -/
+theorem transversalH_apply (s t : ι → F2) :
+    transversalH ι s t =
+      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (s ⬝ᵥ t).val := by
+  classical
+  have hprod : ∀ u : Finset ι,
+      ∏ i ∈ u, (-1 : ℂ) ^ (s i * t i).val = (-1) ^ (∑ i ∈ u, s i * t i).val := by
+    intro u
+    induction u using Finset.induction_on with
+    | empty => simp
+    | insert a u ha ih =>
+      rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, F2.neg_one_pow_val_add]
+  rw [transversalH, Matrix.piKron_apply]
+  simp only [Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
+    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+  congr 1
+  rw [dotProduct, ← hprod]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rcases F2.eq_zero_or_eq_one (s i) with h | h <;>
+    rcases F2.eq_zero_or_eq_one (t i) with h' | h' <;>
+    simp [h, h', show (1 : ZMod 2).val = 1 from rfl]
+
 /-- Transversal Hadamard is unitary. -/
 theorem transversalH_mem_unitaryGroup :
     transversalH ι ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
@@ -924,7 +949,7 @@ theorem transversalSFun_mul (P Q : Pauli ι) :
   · change P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) + (hammingNorm (P.x + Q.x) : ZMod 4) =
       P.phase + (hammingNorm P.x : ZMod 4) + (Q.phase + (hammingNorm Q.x : ZMod 4)) +
         F2.toPhase ((P.z + P.x) ⬝ᵥ Q.x)
-    rw [hammingNorm_add_zmod4, add_dotProduct, map_add]
+    rw [CSSCode.natCast_hammingNorm_add, add_dotProduct, map_add]
     abel
 
 end Pauli
@@ -1043,7 +1068,7 @@ theorem transversalS_eq_noncommProd :
     ext1
     · rfl
     · rfl
-    · simp only [Y_phase, hammingNorm_eq_sum_val]
+    · simp only [Y_phase, F2.hammingNorm_eq_sum_val]
       rw [Finset.sum_eq_single j]
       · simp [show (1 : F2).val = 1 from rfl]
       · intro i _ hij
@@ -1176,7 +1201,7 @@ theorem transversalT_eq_diagonal :
     simp_rw [hfac, ← Complex.exp_sum, Finset.sum_add_distrib, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul, ← Finset.sum_mul, ← Complex.exp_add]
     congr 1
-    rw [hammingNorm_eq_sum_val, Nat.cast_sum]
+    rw [F2.hammingNorm_eq_sum_val, Nat.cast_sum]
     ring
   · simp only [hts, ↓reduceIte]
     have hex : ∃ i : ι, t i ≠ s i := by

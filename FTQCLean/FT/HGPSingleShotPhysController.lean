@@ -137,18 +137,14 @@ theorem encFree_faultOf (Fe : E.Cells → Fault) (a : Fin (Nt + Ni) → (Q ⊕ Q
     E.EncFree (E.faultOf Fe a) :=
   ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
-private theorem bf_decide_eq_one (v : F2) : bf (decide (v = 1)) = v := by
-  revert v
-  decide
-
 /-- The injected error of pair `c` in `faultOf` is `a c`. -/
 theorem injVec_faultOf (Fe : E.Cells → Fault) (a : Fin (Nt + Ni) → (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2)
     (c : Fin (Nt + Ni)) : E.injVec (E.faultOf Fe a) c = a c := by
   funext y
   obtain ⟨z, rfl⟩ := (Equiv.sumSumSumComm Q Q Q Q).surjective y
   rcases z with o | o
-  · exact (E.injVec_xCoord _ c o).trans (bf_decide_eq_one _)
-  · exact (E.injVec_zCoord _ c o).trans (bf_decide_eq_one _)
+  · exact (E.injVec_xCoord _ c o).trans (F2.ofBool_decide _)
+  · exact (E.injVec_zCoord _ c o).trans (F2.ofBool_decide _)
 
 /-! ### The transversal `CNOT`s -/
 

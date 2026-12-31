@@ -90,25 +90,6 @@ def IsUniformMarginal (ψ : (ι → ZMod d) → ℂ) (S : Finset ι) : Prop :=
     ∑ c : {i // i ∉ S} → ZMod d, ψ (mergeCfg S r c) * star (ψ (mergeCfg S r' c)) =
       if r = r' then ((d : ℂ) ^ S.card)⁻¹ else 0
 
-theorem sum_phaseChar_mul_eq_zero' {a : ZMod d} (ha : a ≠ 0) :
-    ∑ x : ZMod d, QuditPauli.phaseChar d (a * x) = 0 := by
-  have hne1 : QuditPauli.phaseChar d a ≠ 1 := by
-    intro h1
-    have h0 : QuditPauli.phaseChar d a = QuditPauli.phaseChar d 0 := by
-      rwa [AddChar.map_zero_eq_one]
-    exact ha (QuditPauli.phaseChar_injective d h0)
-  have hshift : QuditPauli.phaseChar d a * ∑ x : ZMod d, QuditPauli.phaseChar d (a * x) =
-      ∑ x : ZMod d, QuditPauli.phaseChar d (a * x) := by
-    rw [mul_sum]
-    refine Fintype.sum_equiv (Equiv.addRight (1 : ZMod d)) _ _ fun x => ?_
-    change QuditPauli.phaseChar d a * QuditPauli.phaseChar d (a * x) =
-      QuditPauli.phaseChar d (a * (x + 1))
-    rw [← AddChar.map_add_eq_mul, mul_add, mul_one, add_comm]
-  have hsub : (QuditPauli.phaseChar d a - 1) *
-      ∑ x : ZMod d, QuditPauli.phaseChar d (a * x) = 0 := by
-    linear_combination hshift
-  exact (mul_eq_zero.1 hsub).resolve_left (sub_ne_zero.2 hne1)
-
 private theorem sum_phaseChar_dotProduct_eq_zero {α : Type*} [Fintype α] [DecidableEq α]
     {z : α → ZMod d} (hz : z ≠ 0) :
     ∑ r : α → ZMod d, QuditPauli.phaseChar d (z ⬝ᵥ r) = 0 := by
@@ -145,7 +126,7 @@ private theorem sum_phaseChar_dotProduct_eq_zero {α : Type*} [Fintype α] [Deci
         (∑ g : {j : α // j ≠ i₀} → ZMod d,
           QuditPauli.phaseChar d (∑ j : {j : α // j ≠ i₀}, z j.val * g j)) := by
     rw [sum_mul]; refine sum_congr rfl fun a _ => (mul_sum ..).symm
-  rw [hfac, sum_phaseChar_mul_eq_zero' hi₀, zero_mul]
+  rw [hfac, sum_phaseChar_mul_eq_zero hi₀, zero_mul]
 
 private theorem sigma_braket_eq (ψ : (ι → ZMod d) → ℂ) (v : Symp ι (ZMod d)) :
     star ψ ⬝ᵥ (QuditPauli.sigma v *ᵥ ψ) =

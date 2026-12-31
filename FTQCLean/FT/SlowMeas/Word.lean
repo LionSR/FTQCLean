@@ -392,7 +392,7 @@ noncomputable def dcirc : FCircuit (ι → F2) where
       nodup := nodup_dprog g d
       complete := complete_dprog g d
       basis := Sum.elim (fun _ => false) fun _ => false
-      readout := fun r q => bf (r (.inl (.inr q)))
+      readout := fun r q => F2.ofBool (r (.inl (.inr q)))
       had := Sum.elim (hadL g) fun _ => false
       ph := Sum.elim (phL g 0) fun _ => false
       dg := Sum.elim (dgL g) fun _ => false }

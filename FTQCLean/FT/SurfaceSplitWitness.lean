@@ -308,12 +308,6 @@ theorem mem_nbrFinset_of_adj {p q : Site} (h : adj q p = true) : q ∈ nbrFinset
   simp only [nbrFinset, mem_insert, mem_singleton, Prod.mk.injEq]
   omega
 
-theorem adj_comm (p q : Site) : adj p q = adj q p := by
-  obtain ⟨p1, p2⟩ := p
-  obtain ⟨q1, q2⟩ := q
-  rw [Bool.eq_iff_iff, adj_iff, adj_iff]
-  omega
-
 /-- A site has at most four neighbours in any set of sites. -/
 theorem card_adj_le (S : Finset Site) (p : Site) :
     #(univ.filter fun q : S => adj q.val p = true) ≤ 4 := by
@@ -327,20 +321,18 @@ theorem card_adj_le (S : Finset Site) (p : Site) :
         exact mem_nbrFinset_of_adj (mem_filter.mp hq').2
     _ ≤ 4 := card_nbrFinset_le p
 
-theorem ind_ne_zero_iff (b : Bool) : ind b ≠ 0 ↔ b = true := by
-  cases b <;> decide
-
 /-- Every check of a region acts on at most four qubits. -/
 theorem hm_rowWeightLe (R : Region) (t : Bool) : (hm Wb Hb R t).RowWeightLe 4 := by
   intro c
   unfold hammingNorm
-  simpa [hm, Matrix.row, ind_ne_zero_iff] using card_adj_le (qs Wb Hb R) c.val
+  simpa [hm, Matrix.row, F2.ofBool_ne_zero_iff] using card_adj_le (qs Wb Hb R) c.val
 
 /-- Every qubit of a region lies in at most four checks of a type. -/
 theorem hm_colWeightLe (R : Region) (t : Bool) : (hm Wb Hb R t).ColWeightLe 4 := by
   intro q
   unfold hammingNorm
-  simpa [hm, Matrix.col, ind_ne_zero_iff, adj_comm q.val] using card_adj_le (cs Wb Hb R t) q.val
+  simpa [hm, Matrix.col, F2.ofBool_ne_zero_iff, adj_comm q.val] using card_adj_le (cs Wb Hb R t)
+      q.val
 
 /-- **The `X` frame of a stage**: the `Z` checks of the region measured in `T + 1` noisy rounds
 and then perfectly, with the `X`-type logical class of the region code as observable. -/

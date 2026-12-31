@@ -75,15 +75,6 @@ theorem encoder_fault_run (b : Bool) (l : EncoderLoc) (F : l.Error) :
     · simpa [v, vacuum, damagedEncoder, encoded, cnot_split] using drop (n.val + 1) (F.val *ᵥ v) v
     · simpa [v, vacuum, damagedEncoder, encoded, cnot_split] using drop (n.val + 1) v (F.val *ᵥ v)
 
-theorem delta_product {ι α : Type} [Fintype ι] [DecidableEq α]
-    (u v : ι → α) : (∏ j, if u j = v j then (1 : ℂ) else 0) = if u = v then 1 else 0 := by
-  classical
-  by_cases h : u = v
-  · simp [h]
-  · obtain ⟨j,hj⟩ := Function.ne_iff.mp h
-    rw [ite_eq_right h]
-    exact Finset.prod_eq_zero (Finset.mem_univ j) (ite_eq_right hj)
-
 /-- Both banks initialize their physical qubits in parallel from trivial input systems. -/
 noncomputable def init : Layer geometry KrausGate (fun _ => Unit) PairSystem :=
   Layer.ofOnsite (fun _ => KrausFamily.single
@@ -98,7 +89,7 @@ theorem init_ket (i : init.Index) :
   rw [Layer.kraus_ofOnsite]
   funext p
   change (∏ j, if p j = (0 : Joint) j then (1 : ℂ) else 0) = _
-  rw [delta_product]
+  rw [Fintype.prod_ite_apply_eq]
   have he : p = 0 ↔ (fun j => (p j).1) = (0 : Word) ∧ (fun j => (p j).2) = (0 : Word) := by
     constructor
     · rintro rfl; exact ⟨rfl, rfl⟩
@@ -138,7 +129,7 @@ theorem checkClock_run (i : Wire) (v : JointKet) (k : (checkClock i).layer.Index
   let dst : Joint := fun j => flipAt {i} j (p j)
   have entry (q : Joint) : (Matrix.piKron (fun j => if j = i then checkCX else 1)) p q =
       if q = dst then 1 else 0 := by
-    rw [← delta_product q dst, Matrix.piKron_apply]
+    rw [← Fintype.prod_ite_apply_eq q dst, Matrix.piKron_apply]
     apply Finset.prod_congr rfl
     intro j _
     by_cases h : j = i
@@ -242,7 +233,8 @@ theorem measure_run (k : measureLayer.Index) (v : JointKet) :
   rw [show measureLayer.kraus KrausGate.ev k = _ from hk]
   funext x
   change (∑ q : Joint, (∏ j, if q j = config x (raw k) j then (1 : ℂ) else 0) * v q) = _
-  simp only [delta_product, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', mem_univ, ↓reduceIte]
+  simp only [Fintype.prod_ite_apply_eq, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', mem_univ,
+    ↓reduceIte]
   rfl
 
 noncomputable def clocks : Attempt → List Clock

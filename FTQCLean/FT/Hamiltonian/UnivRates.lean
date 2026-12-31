@@ -41,12 +41,6 @@ section Mono
 
 variable {Loc : Type*} [Fintype Loc] [DecidableEq Loc] {E : Type*} [SeminormedAddCommGroup E]
 
-/-- **Local boundedness is monotone in nonnegative rates.** -/
-theorem _root_.IsLocallyBounded.mono_rate {W : Finset Loc → E} {p p' : Loc → ℝ}
-    (h : IsLocallyBounded W p) (hp : ∀ l, 0 ≤ p l) (hle : ∀ l, p l ≤ p' l) :
-    IsLocallyBounded W p' := fun S =>
-  (h S).trans (prod_le_prod₀ (fun l _ => hp l) fun l _ => hle l)
-
 end Mono
 
 section Image

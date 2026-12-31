@@ -52,15 +52,6 @@ namespace Symp
 
 variable {ι K : Type*} [Fintype ι] [Field K]
 
-/-- A vector is orthogonal to a spanned subspace exactly when it is orthogonal to the spanning
-family. -/
-theorem mem_dual_span_iff {s : Set (Symp ι K)} {w : Symp ι K} :
-    w ∈ dual (Submodule.span K s) ↔ ∀ v ∈ s, form v w = 0 := by
-  refine ⟨fun h v hv => mem_dual.1 h v (Submodule.subset_span hv), fun h => ?_⟩
-  have hle : Submodule.span K s ≤ LinearMap.ker (form.flip w) :=
-    Submodule.span_le.2 fun v hv => by simpa using h v hv
-  exact mem_dual.2 fun v hv => by simpa using hle hv
-
 omit [Fintype ι] in
 /-- Restricting a vector supported on the complement of `s` to `s` gives zero. -/
 theorem restrict_eq_zero_of_mem_supported_compl {s : Set ι} [DecidablePred (· ∈ s)]

@@ -598,29 +598,6 @@ namespace Toric
 
 variable {L : ℕ}
 
-private theorem finRotate_ne_self (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have := i.neZero
-  have h := congrArg Fin.val heq
-  rw [finRotate_apply] at h
-  simp only [Fin.val_add] at h
-  have h1 : ((1 : Fin L) : ℕ) = 1 := by
-    rw [Fin.val_one']
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [h1] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h; omega
-  · have : i.val + 1 = L := by omega
-    rw [this, Nat.mod_self] at h
-    omega
-
-private theorem finRotate_symm_ne_self (hL : 2 ≤ L) (i : Fin L) :
-    (finRotate L).symm i ≠ i := by
-  intro h
-  have := congrArg (finRotate L) h
-  rw [Equiv.apply_symm_apply] at this
-  exact finRotate_ne_self hL i this.symm
-
 private theorem finRotate_two_ne_self (hL : 3 ≤ L) (i : Fin L) :
     finRotate L (finRotate L i) ≠ i := by
   intro heq
@@ -662,12 +639,12 @@ theorem footprint_edgeEnds_injective (hL : 3 ≤ L) :
       exact absurd h1 (finRotate_symm_two_ne_self hL a')
   · simp only [LabelledCycles.footprint, edgeEnds, Sym2.eq_iff, Prod.mk.injEq] at h
     rcases h with ⟨⟨h1, _⟩, ⟨h3, _⟩⟩ | ⟨⟨_, h2⟩, ⟨_, h4⟩⟩
-    · rw [h3] at h1; exact absurd h1 (finRotate_symm_ne_self hL2 a')
-    · rw [h4] at h2; exact absurd h2.symm (finRotate_ne_self hL2 b')
+    · rw [h3] at h1; exact absurd h1 (rotate_symm_ne hL2 a')
+    · rw [h4] at h2; exact absurd h2.symm (rotate_ne hL2 b')
   · simp only [LabelledCycles.footprint, edgeEnds, Sym2.eq_iff, Prod.mk.injEq] at h
     rcases h with ⟨⟨h1, _⟩, ⟨h3, _⟩⟩ | ⟨⟨_, h2⟩, ⟨_, h4⟩⟩
-    · rw [h1] at h3; exact absurd h3 (finRotate_symm_ne_self hL2 a')
-    · rw [← h4] at h2; exact absurd h2.symm (finRotate_ne_self hL2 b)
+    · rw [h1] at h3; exact absurd h3 (rotate_symm_ne hL2 a')
+    · rw [← h4] at h2; exact absurd h2.symm (rotate_ne hL2 b)
   · simp only [LabelledCycles.footprint, edgeEnds, Sym2.eq_iff, Prod.mk.injEq] at h
     rcases h with ⟨⟨h1, h2⟩, _⟩ | ⟨⟨_, h2⟩, ⟨_, h4⟩⟩
     · subst h1; subst h2; rfl
@@ -718,7 +695,8 @@ private theorem step2_four (a b : Fin 4) (v₀ v₁ v₂ v₃ v₄ : Site L)
   subst w
   exact Option.some.inj (h4.symm.trans (step2_opp2 b v₀ v₃ hw2))
 
-private theorem step2_of_edge (e : Edge L) (u v : Site L)
+/-- Every lattice edge is one of the four steps. -/
+theorem step2_of_edge (e : Edge L) (u v : Site L)
     (h : LabelledCycles.footprint edgeEnds e = s(u, v)) :
     ∃ d : Fin 4, step2 d u = some v := by
   rcases e with ⟨i, j⟩ | ⟨i, j⟩
@@ -830,16 +808,16 @@ theorem footprint_linkEnds_injective (hL : 3 ≤ L) :
       exact absurd ha2 (finRotate_symm_two_ne_self hL a')
   · simp only [LabelledCycles.footprint, linkEnds, Sym2.eq_iff, Prod.mk.injEq] at h
     rcases h with ⟨⟨_, ha, _⟩, ⟨_, ha2, _⟩⟩ | ⟨⟨_, ha, _⟩, ⟨_, ha2, _⟩⟩
-    · rw [ha] at ha2; exact absurd ha2 (finRotate_symm_ne_self hL2 a')
-    · rw [ha] at ha2; exact absurd ha2 (finRotate_symm_ne_self hL2 a')
+    · rw [ha] at ha2; exact absurd ha2 (rotate_symm_ne hL2 a')
+    · rw [ha] at ha2; exact absurd ha2 (rotate_symm_ne hL2 a')
   · simp only [LabelledCycles.footprint, linkEnds, Sym2.eq_iff, Prod.mk.injEq] at h
     rcases h with ⟨⟨ht1, _, _⟩, ⟨ht2, _, _⟩⟩ | ⟨⟨ht1, _, _⟩, ⟨ht2, _, _⟩⟩
     · exact absurd (ht1.symm.trans ht2) (hcast_ne_succ t')
     · exact absurd (ht2.symm.trans ht1) (hcast_ne_succ t')
   · simp only [LabelledCycles.footprint, linkEnds, Sym2.eq_iff, Prod.mk.injEq] at h
     rcases h with ⟨⟨_, ha, _⟩, ⟨_, ha2, _⟩⟩ | ⟨⟨_, _, hb⟩, ⟨_, _, hb2⟩⟩
-    · rw [ha] at ha2; exact absurd ha2.symm (finRotate_symm_ne_self hL2 a')
-    · rw [hb] at hb2; exact absurd hb2 (finRotate_ne_self hL2 b')
+    · rw [ha] at ha2; exact absurd ha2.symm (rotate_symm_ne hL2 a')
+    · rw [hb] at hb2; exact absurd hb2 (rotate_ne hL2 b')
   · simp only [LabelledCycles.footprint, linkEnds, Sym2.eq_iff, Prod.mk.injEq] at h
     rcases h with ⟨⟨ht, ha, hb⟩, _⟩ | ⟨⟨_, _, hb⟩, ⟨_, _, hb2⟩⟩
     · have ht' : t = t' := Fin.castSucc_inj.1 ht
@@ -889,7 +867,8 @@ def step3 (d : Fin 6) (u : Fin (T + 1) × Site L) : Option (Fin (T + 1) × Site 
   | 4 => if h : u.1.val + 1 < T + 1 then some (⟨u.1.val + 1, h⟩, u.2) else none
   | _ => if h : 0 < u.1.val then some (⟨u.1.val - 1, by omega⟩, u.2) else none
 
-private theorem step3_four_apply (u : Fin (T + 1) × Site L) :
+/-- The fifth step of the spacetime walk moves one time step forward. -/
+theorem step3_four_apply (u : Fin (T + 1) × Site L) :
     step3 ⟨4, by decide⟩ u =
       if h : u.1.val + 1 < T + 1 then some (⟨u.1.val + 1, h⟩, u.2) else none := rfl
 
@@ -1001,7 +980,8 @@ private theorem step3_four (a b : Fin 6) (v₀ v₁ v₂ v₃ v₄ : Fin (T + 1)
   · rw [hx4, hx3, hx2, hx1, step3X_four]
   · rw [hy4, hy3, hy2, hy1, step3Y_four]
 
-private theorem step3_of_link (l : Location L T) (u v : Fin (T + 1) × Site L)
+/-- Every spacetime link is one of the six steps. -/
+theorem step3_of_link (l : Location L T) (u v : Fin (T + 1) × Site L)
     (h : LabelledCycles.footprint linkEnds l = s(u, v)) :
     ∃ d : Fin 6, step3 d u = some v := by
   rcases l with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩
@@ -1023,14 +1003,14 @@ private theorem step3_of_link (l : Location L T) (u v : Fin (T + 1) × Site L)
       simp [Fin.ext_iff]
 
 /-- The `T L²` starting vertices `(t.castSucc, w)` of spacetime links. -/
-private def startVerts (L T : ℕ) : Finset (Fin (T + 1) × Site L) :=
+def startVerts (L T : ℕ) : Finset (Fin (T + 1) × Site L) :=
   (univ : Finset (Fin T × Site L)).image fun p => (p.1.castSucc, p.2)
 
-private theorem mem_startVerts (l : Location L T) : (linkEnds l).1 ∈ startVerts L T := by
+theorem mem_startVerts (l : Location L T) : (linkEnds l).1 ∈ startVerts L T := by
   rcases l with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩ <;>
     exact mem_image.2 ⟨⟨t, _⟩, mem_univ _, rfl⟩
 
-private theorem card_startVerts : (startVerts L T).card = T * L ^ 2 := by
+theorem card_startVerts : (startVerts L T).card = T * L ^ 2 := by
   rw [startVerts, Finset.card_image_of_injective]
   · simp [Site, sq]
   · intro p₁ p₂ h

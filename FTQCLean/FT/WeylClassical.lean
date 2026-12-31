@@ -71,12 +71,9 @@ noncomputable def toBath (S : WeylSystem 𝒜 H) (f : Loc → H)
     (hf : ∀ l m, (⟪f l, f m⟫_ℂ).im = 0) : AddMonoidAlgebra ℂ (Loc → ℝ) →ₐ[ℂ] 𝒜 :=
   AddMonoidAlgebra.lift ℂ 𝒜 (Loc → ℝ) (weylHom S f hf)
 
-/-- The classical field `φ_l(x) = ∑_c w_{lc} x_c` at the location `l`. -/
-def field (w : Loc → κ → ℝ) (x : κ → ℝ) (l : Loc) : ℝ := ∑ c, w l c * x c
-
 /-- The character of the field `x`: `a ↦ exp(-i ∑ a_l φ_l(x))`. -/
 noncomputable def fieldChar (w : Loc → κ → ℝ) (x : κ → ℝ) : Multiplicative (Loc → ℝ) →* ℂ where
-  toFun a := cexp (-((∑ l, Multiplicative.toAdd a l * field w x l : ℝ) : ℂ) * I)
+  toFun a := cexp (-((∑ l, Multiplicative.toAdd a l * kickField w x l : ℝ) : ℂ) * I)
   map_one' := by simp
   map_mul' a b := by
     rw [← Complex.exp_add]
@@ -140,11 +137,11 @@ theorem omega_weyl {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Loc → H) (w 
     exact sum_congr rfl fun l _ => by ring
   have hchar : ∀ x : κ → ℝ, fieldChar w x (Multiplicative.ofAdd a) =
       cexp (((∑ c, (-∑ l, a l * w l c) * x c : ℝ) : ℂ) * I) := fun x => by
-    change cexp (-((∑ l, a l * field w x l : ℝ) : ℂ) * I) = _
+    change cexp (-((∑ l, a l * kickField w x l : ℝ) : ℂ) * I) = _
     congr 1
     rw [← Complex.ofReal_neg]
     congr 2
-    simp only [field, mul_sum, neg_mul, sum_neg_distrib, sum_mul, neg_inj]
+    simp only [kickField, mul_sum, neg_mul, sum_neg_distrib, sum_mul, neg_inj]
     rw [sum_comm]
     exact sum_congr rfl fun l _ => sum_congr rfl fun c _ => by ring
   simp only [hchar]
@@ -173,8 +170,8 @@ theorem fieldChar_neg_mul (w : Loc → κ → ℝ) (x : κ → ℝ) (a b : Loc �
       fieldChar w x (Multiplicative.ofAdd (-a + b)) := by
   rw [ofAdd_add, map_mul]
   congr 1
-  change starRingEnd ℂ (cexp (-((∑ l, a l * field w x l : ℝ) : ℂ) * I)) =
-    cexp (-((∑ l, (-a) l * field w x l : ℝ) : ℂ) * I)
+  change starRingEnd ℂ (cexp (-((∑ l, a l * kickField w x l : ℝ) : ℂ) * I)) =
+    cexp (-((∑ l, (-a) l * kickField w x l : ℝ) : ℂ) * I)
   rw [← Complex.exp_conj]
   congr 1
   simp only [map_mul, map_neg, Complex.conj_ofReal, Complex.conj_I, Pi.neg_apply, neg_mul,

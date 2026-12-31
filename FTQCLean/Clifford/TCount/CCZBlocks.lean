@@ -40,16 +40,16 @@ def blockForm (blocks : Finset (Finset D)) (a b c : D) : ZMod 2 :=
 
 omit [Fintype D] in
 lemma cczPhase_ind (blocks : Finset (Finset D)) (S : Finset D) :
-    cczPhase blocks (ind S) = ∑ B ∈ blocks, four (if B ⊆ S then 1 else 0) := by
+    cczPhase blocks (F2.indicator S) = ∑ B ∈ blocks, four (if B ⊆ S then 1 else 0) := by
   refine sum_congr rfl fun B _ => ?_
   congr 1
-  simp only [ind]
+  simp only [F2.indicator]
   rw [prod_boole]
   rfl
 
 omit [Fintype D] in
 lemma cczPhase_ind_small {blocks : Finset (Finset D)} (h3 : ∀ B ∈ blocks, B.card = 3)
-    {S : Finset D} (hS : S.card ≤ 2) : cczPhase blocks (ind S) = 0 := by
+    {S : Finset D} (hS : S.card ≤ 2) : cczPhase blocks (F2.indicator S) = 0 := by
   rw [cczPhase_ind]
   refine sum_eq_zero fun B hB => ?_
   have : ¬ B ⊆ S := fun h => by have := card_le_card h; rw [h3 B hB] at this; omega
@@ -71,7 +71,7 @@ lemma cczPhase_isPureCubic {blocks : Finset (Finset D)} (h3 : ∀ B ∈ blocks, 
     ring
   third a b c hab hac hbc := by
     have habc : ({a, b, c} : Finset D).card = 3 := card_eq_three.mpr ⟨a, b, c, hab, hac, hbc, rfl⟩
-    have htop : cczPhase blocks (ind {a, b, c}) = four (blockForm blocks a b c) := by
+    have htop : cczPhase blocks (F2.indicator {a, b, c}) = four (blockForm blocks a b c) := by
       rw [cczPhase_ind]
       have : ∀ B ∈ blocks, (B ⊆ {a, b, c} ↔ B = {a, b, c}) := by
         intro B hB

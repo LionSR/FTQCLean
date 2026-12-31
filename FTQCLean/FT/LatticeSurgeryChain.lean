@@ -84,12 +84,6 @@ theorem toMatrix_ofZ_sumElim_mulVec_tensorSum {κ₁ κ₂ : Type*} [Fintype κ�
       tensorSum (Pauli.toMatrix (Pauli.ofZ u) *ᵥ ψ) (Pauli.toMatrix (Pauli.ofZ v) *ᵥ φ) := by
   rw [← blockPauli_ofZ_ofZ, toMatrix_blockPauli_mulVec_tensorSum]
 
-private theorem neg_one_pow_val_add' (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 by decide, show (1 : F2).val = 1 from rfl]
-
 /-- The measurement of `P` on an eigenvector with eigenvalue `(-1)^e`: the outcome `e` keeps
 it, the other outcome has amplitude zero. -/
 theorem measProj_mulVec_of_eigenvector {κ : Type*} [Fintype κ] [DecidableEq κ] (P : Pauli κ)
@@ -186,7 +180,7 @@ theorem chainState_eq
           tensorSum (chainKet (fun _ => B) (chainCum τ) r a) (B.ket b) := by
       intro a b
       rw [toMatrix_ofZ_sumElim_mulVec_tensorSum, ofZ_chainLast_mulVec_chainKet B zR hR, hL,
-        tensorSum_smul_left, tensorSum_smul_right, smul_smul, ← neg_one_pow_val_add']
+        tensorSum_smul_left, tensorSum_smul_right, smul_smul, ← F2.neg_one_pow_val_add]
     have hK : ∀ a, chainKet (fun _ => B) (chainCum τ) (r + 1) a =
         tensorSum (chainKet (fun _ => B) (chainCum τ) r a)
           (B.ket (a + (chainPrev (chainCum τ) r + τ r))) := fun a => by
@@ -404,7 +398,7 @@ theorem roughChainState_eq {ι : Type} [Fintype ι] [DecidableEq ι] (B : Logica
           tensorSum (chainKetX (fun _ => B) (chainCum τ) r a) (B.ketX b) := by
       intro a b
       rw [toMatrix_ofX_sumElim_mulVec_tensorSum, ofX_chainLast_mulVec_chainKetX B xB hB, hT,
-        tensorSum_smul_left, tensorSum_smul_right, smul_smul, ← neg_one_pow_val_add']
+        tensorSum_smul_left, tensorSum_smul_right, smul_smul, ← F2.neg_one_pow_val_add]
     have hK : ∀ a, chainKetX (fun _ => B) (chainCum τ) (r + 1) a =
         tensorSum (chainKetX (fun _ => B) (chainCum τ) r a)
           (B.ketX (a + (chainPrev (chainCum τ) r + τ r))) := fun a => by

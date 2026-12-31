@@ -299,7 +299,7 @@ theorem exists_nearestNeighbour [∀ k, Nonempty (κ k)] (hκ : ∀ k, Fintype.c
       exact Nat.add_le_add ih (h3 a)
   let c' : ACircuit (SQ κ) (SA A) ι R :=
     { layers := (c.layers.flatten.flatMap F).map fun a => [a]
-      nodup := by rw [flatten_singletons, hslot]; exact c.nodup
+      nodup := by rw [← List.flatMap_def, List.flatMap_singleton', hslot]; exact c.nodup
       disj := layersDisj_singletons _ _ }
   refine ⟨c', fun L hL a ha => ?_, ?_, ?_⟩
   · obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hL
@@ -309,7 +309,7 @@ theorem exists_nearestNeighbour [∀ k, Nonempty (κ k)] (hκ : ∀ k, Fintype.c
   · have h := hrun c.layers.flatten []
     simp only [List.nil_append] at h
     unfold aLaw brLaw
-    simp only [c', flatten_singletons, h]
+    simp only [c', ← List.flatMap_def, List.flatMap_singleton', h]
   · have h5 : c'.size ≤ 2 * (Fintype.card ι * (c'.layers.length + 1)) :=
       sizeT_le c'.disj fun a => by
         cases a with

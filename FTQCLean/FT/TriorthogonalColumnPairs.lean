@@ -197,11 +197,6 @@ open Pauli PauliRotationCalculus TriorthogonalRotations
 
 variable {ρ ι : Type} [Fintype ρ] [DecidableEq ρ] [Fintype ι] [DecidableEq ι]
 
-theorem toMatrix_ofZ_mul_self (c : ρ → F2) :
-    toMatrix (GenPauli.ofZ c : Pauli ρ) * toMatrix (GenPauli.ofZ c : Pauli ρ) = 1 := by
-  rw [← map_mul, ← GenPauli.ofZ_add, show c + c = 0 by funext i; exact CharTwo.add_self_eq_zero _]
-  exact map_one _
-
 /-- **A column pair is a `Z`-type π/4 rotation** (Litinski, arXiv:1808.02892, §3.2: "since the
 additional columns come in pairs, this Clifford correction always consists of `Z`-type π/4
 rotations"). If the columns `j` and `j'` of `M` are equal to `c`, the two π/8 rotations on the

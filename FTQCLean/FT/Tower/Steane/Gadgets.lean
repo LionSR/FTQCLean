@@ -157,7 +157,7 @@ def gateTrack (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (ρ : (numFrag k).
 /-- **The decoder of the transversal measurements**: the parity of the string of outcomes
 corrected by the Hamming decoder. -/
 def logicalValue (w : Fin 7 → F2) : F2 :=
-  b2f ((cls w ^^^ clsOf (decN (cls w)).testBit).testBit 3)
+  F2.ofBool ((cls w ^^^ clsOf (decN (cls w)).testBit).testBit 3)
 
 /-! ### The gadgets -/
 

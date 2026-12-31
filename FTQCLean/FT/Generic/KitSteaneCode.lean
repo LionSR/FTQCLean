@@ -16,7 +16,7 @@ the workspace carried in the syndrome register; its filters do not constrain the
 
 ## Main definitions
 
-* `SteaneKit.WS`, `eqW`: the configurations of the workspace, and a block as its data qubits
+* `MemTower.QSpec.WSM`, `eqW`: the configurations of the workspace, and a block as its data qubits
   and its workspace.
 * `SteaneKit.steaneCode`: **the code of a block**.
 * `SteaneKit.rdW`: the logical bit read off a readout of the block (Hamming decoding of the
@@ -129,31 +129,27 @@ namespace SteaneKit
 
 open MemEC MemTower BlockCode EnvSlice PauliFrame.TInjection
 
-/-- **The configurations of the workspace of a block**: the two ancilla blocks and the four
-verification copies. -/
-abbrev WS : Type := (Fin 7 → F2) × (Fin 7 → F2) × (Fin 2 × Fin 2 × Fin 7 → F2)
-
-noncomputable instance : DecidableEq WS := Classical.decEq _
+noncomputable instance : DecidableEq MemTower.QSpec.WSM := Classical.decEq _
 
 /-- **A block as its data qubits and its workspace** (`MemEC.eqM`). -/
-def eqW : (MQ → F2) ≃ (Fin 7 → F2) × WS :=
+def eqW : (MQ → F2) ≃ (Fin 7 → F2) × MemTower.QSpec.WSM :=
   ((Equiv.prodPUnit (MQ → F2)).symm.trans (eqM PUnit).symm).trans
-    (Equiv.prodCongr (Equiv.refl _) (Equiv.prodPUnit WS))
+    (Equiv.prodCongr (Equiv.refl _) (Equiv.prodPUnit MemTower.QSpec.WSM))
 
 /-- **The code of a block of the Steane kit**: the Steane code on the data qubits with the
 \*-decoder of `MemTower.sCodeF`, the workspace in the syndrome register. -/
-noncomputable def steaneCode : BlockCode (MQ → F2) F2 ((κS → F2) × WS) :=
-  (sCodeF.envExt WS 0).reindexY eqW
+noncomputable def steaneCode : BlockCode (MQ → F2) F2 ((κS → F2) × MemTower.QSpec.WSM) :=
+  (sCodeF.envExt MemTower.QSpec.WSM 0).reindexY eqW
 
 /-- **The code of a block of the Steane kit is the block code of a stabilizer code** for the frame
 `DepthOne.sFrame` of the Steane code, with the workspace in the syndrome register. -/
 theorem steaneCode_eq :
     steaneCode = (((Stab.blockCode DepthOne.sFrame DepthOne.sZero).relabel (Equiv.refl _) eF
-      (Equiv.refl _)).envExt WS 0).reindexY eqW :=
+      (Equiv.refl _)).envExt MemTower.QSpec.WSM 0).reindexY eqW :=
   rfl
 
 theorem steaneCode_filt (r : ℕ) :
-    steaneCode.filt r = sCodeF.filt r ⊗ₖ (1 : Matrix WS WS ℂ) :=
+    steaneCode.filt r = sCodeF.filt r ⊗ₖ (1 : Matrix MemTower.QSpec.WSM MemTower.QSpec.WSM ℂ) :=
   rfl
 
 /-- **The logical bit read off a readout of a block**: the Hamming decoding of the data
@@ -171,10 +167,12 @@ state of the workspace. -/
 theorem rdW_dec (l : F2) :
     Matrix.diagonal (fun σ : MQ → F2 => if rdW σ = l then (1 : ℂ) else 0) =
       steaneCode.Dᴴ * (Matrix.diagonal (fun x : F2 => if x = l then (1 : ℂ) else 0) ⊗ₖ
-        (1 : Matrix ((κS → F2) × WS) ((κS → F2) × WS) ℂ)) * steaneCode.D := by
-  have hD : ∀ (x : F2) (ρ : κS → F2) (w : WS) (σ : MQ → F2), steaneCode.D (x, (ρ, w)) σ =
+        (1 : Matrix ((κS → F2) × MemTower.QSpec.WSM) ((κS → F2) × MemTower.QSpec.WSM) ℂ)) *
+          steaneCode.D := by
+  have hD : ∀ (x : F2) (ρ : κS → F2) (w : MemTower.QSpec.WSM) (σ : MQ → F2), steaneCode.D (x, (ρ,
+    w)) σ =
       star (DepthOne.sFrame.embed DepthOne.sZero (eqW σ).1 (eF x, ρ)) *
-        (1 : Matrix WS WS ℂ) w (eqW σ).2 :=
+        (1 : Matrix MemTower.QSpec.WSM MemTower.QSpec.WSM ℂ) w (eqW σ).2 :=
     fun _ _ _ _ => rfl
   rw [← diagonal_one, diagonal_kronecker_diagonal]
   ext σ σ'
@@ -199,7 +197,7 @@ theorem rdW_dec (l : F2) :
 
 /-- **A readout on which the \*-decoder has a nonzero amplitude for the logical bit `l` is read as
 `l`**. -/
-theorem rdW_of_ne_zero (l : F2) (s : (κS → F2) × WS) (σ : MQ → F2)
+theorem rdW_of_ne_zero (l : F2) (s : (κS → F2) × MemTower.QSpec.WSM) (σ : MQ → F2)
     (h : steaneCode.D (l, s) σ ≠ 0) : rdW σ = l := by
   have h1 := congrArg (steaneCode.D * ·) (rdW_dec l)
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, steaneCode.D_unitary, Matrix.one_mul] at h1
@@ -239,7 +237,7 @@ data qubits for every slice between configurations of the workspaces. -/
 theorem isGaMB_steaneCode {B : Type} [Fintype B] [DecidableEq B] {t s : ℕ} {S : Finset B}
     {U : Matrix (B → F2) (B → F2) ℂ} {N : Matrix (B → MQ → F2) (B → MQ → F2) ℂ}
     (hN : Matrix.IsSupportedOn (X := fun _ : B => MQ → F2) N S)
-    (h : ∀ w w' : B → WS, sCodeF.IsGaMB t S U
+    (h : ∀ w w' : B → MemTower.QSpec.WSM, sCodeF.IsGaMB t S U
       (Matrix.of fun d d' : B → Fin 7 → F2 =>
         N (fun b => eqW.symm (d b, w b)) (fun b => eqW.symm (d' b, w' b))) s) :
     steaneCode.IsGaMB t S U N s := by

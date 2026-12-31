@@ -193,7 +193,7 @@ theorem logicalState_mem_codeSpace (a : F2) : logicalState a ∈ code.codeSpace 
     rw [← mul_pow]
     simp
   rintro (i | j) <;> funext t
-  · rw [CSSCode.checkGenerators_inl, toMatrix_ofX_mulVec_apply]
+  · rw [CSSCode.checkGenerators_inl, Pauli.toMatrix_ofX_mulVec_apply]
     have hb : ∀ b : Fin 3, (fun k ↦ (t + HX.row i) (b, k)) =
         (fun k ↦ t (b, k)) + fun _ ↦ HX.row i (b, 0) := fun b ↦ by
       funext k

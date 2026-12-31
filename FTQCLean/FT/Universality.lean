@@ -129,17 +129,7 @@ private theorem vec3_0 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 0 = a := rfl
 private theorem vec3_1 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 1 = b := rfl
 private theorem vec3_2 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 2 = c := rfl
 
-/-- Single-qubit Pauli `X` matrix `[[0, 1], [1, 0]]`. -/
-def pauliX : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b : F2 => if a = b + 1 then 1 else 0
 
-/-- Single-qubit Pauli `Y` matrix `[[0, -i], [i, 0]]`. -/
-def pauliY : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b : F2 => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0
-
-/-- Single-qubit Pauli `Z` matrix `[[1, 0], [0, -1]]`. -/
-def pauliZ : Matrix F2 F2 ℂ :=
-  Matrix.diagonal fun a : F2 => (-1 : ℂ) ^ a.val
 
 /-- Determinant-one single-qubit Hadamard matrix `(-i) • H ∈ SU(2)`. -/
 noncomputable def su2H : Matrix F2 F2 ℂ :=
@@ -1602,29 +1592,15 @@ theorem su2CliffordT_dense :
     Dense (su2CliffordTSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) :=
   boykinSubgroup_dense.mono boykinSubgroup_le_su2CliffordTSubgroup
 
-theorem qubitHadamard_mem_unitaryGroup :
-    Qubit.hadamard ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : Qubit.hadamardᴴ = Qubit.hadamard := by
-    ext a b
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      simp [Qubit.hadamard, Matrix.conjTranspose_apply, show (1 : F2).val = 1 from rfl]
-  rw [hH]
-  have h2 := Unitary.star_mul_self_of_mem su2H_mem_specialUnitaryGroup.1
-  rw [su2H, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, hH,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul] at h2
-  simpa using h2
-
 /-- The closure of the raw single-qubit gate subgroup `⟨Qubit.hadamard, Qubit.rot (π/8)⟩` inside
 `Matrix.unitaryGroup F2 ℂ` contains all of `Matrix.specialUnitaryGroup F2 ℂ`. -/
 theorem su2_subset_closure_cliffordT :
     (Matrix.specialUnitaryGroup F2 ℂ : Set (Matrix F2 F2 ℂ)) ⊆
       closure (Subtype.val '' (Subgroup.closure
-        ({(⟨Qubit.hadamard, qubitHadamard_mem_unitaryGroup⟩ : Matrix.unitaryGroup F2 ℂ),
+        ({(⟨Qubit.hadamard, Qubit.hadamard_mem_unitaryGroup⟩ : Matrix.unitaryGroup F2 ℂ),
           ⟨Qubit.rot (Real.pi / 8), su2T_mem_specialUnitaryGroup.1⟩} :
           Set (Matrix.unitaryGroup F2 ℂ)) : Set (Matrix.unitaryGroup F2 ℂ))) := by
-  set H_u : Matrix.unitaryGroup F2 ℂ := ⟨Qubit.hadamard, qubitHadamard_mem_unitaryGroup⟩
+  set H_u : Matrix.unitaryGroup F2 ℂ := ⟨Qubit.hadamard, Qubit.hadamard_mem_unitaryGroup⟩
   set T_u : Matrix.unitaryGroup F2 ℂ := ⟨Qubit.rot (Real.pi / 8), su2T_mem_specialUnitaryGroup.1⟩
   set G : Subgroup (Matrix.unitaryGroup F2 ℂ) := Subgroup.closure {H_u, T_u}
   have hsub : Subtype.val '' (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) ⊆
@@ -3502,7 +3478,7 @@ noncomputable def toUnitaryCircuit {ι : Type} [Fintype ι] [DecidableEq ι] :
         (Qubit.hadamard.submatrix
           (ManyBody.siteEquiv (fun _ : ι => F2) j)
           (ManyBody.siteEquiv (fun _ : ι => F2) j))
-        (submatrix_equiv_mem_unitary.mpr qubitHadamard_mem_unitaryGroup)
+        (submatrix_equiv_mem_unitary.mpr Qubit.hadamard_mem_unitaryGroup)
   | T j =>
       QuantumCircuit.UnitaryCircuit.gate
         (Γ := QuantumCircuit.Geometry.sitesAndPairs ι 1 1) (X := fun _ => F2) (.inl j)
@@ -3616,7 +3592,7 @@ theorem exists_toUnitaryCircuit_eq {ι : Type} [Fintype ι] [DecidableEq ι]
         rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
           rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
           simp [Qubit.hadamard, Matrix.conjTranspose_apply, show (1 : F2).val = 1 from rfl]
-      have := Unitary.star_mul_self_of_mem qubitHadamard_mem_unitaryGroup
+      have := Unitary.star_mul_self_of_mem Qubit.hadamard_mem_unitaryGroup
       rwa [Matrix.star_eq_conjTranspose, hH] at this
     rw [Clifford.hadamard, Qubit.onSite_mul, h1, Qubit.onSite_one]
   have hT_order : ∀ j : ι, (Clifford.tGate j) ^ 16 = 1 := by

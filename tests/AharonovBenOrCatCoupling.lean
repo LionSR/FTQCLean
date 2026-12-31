@@ -71,15 +71,15 @@ private def badWord : W := fun s => if s = none then 2 else 0
 
 private theorem badWord_parity : Cat.parity 3 badWord = -(1 : ZMod 3) := by decide
 
-private theorem amp_ne_zero : Cat.amplitude 3 ≠ 0 := by
+private theorem amp_ne_zero : quditAmplitude 3 ≠ 0 := by
   apply inv_ne_zero
   have h : Real.sqrt (3 : ℝ) ≠ 0 := ne_of_gt (Real.sqrt_pos.2 (by norm_num))
   exact_mod_cast h
 
 -- Without the fault the same report has zero amplitude on the zero data word.
-example : nativeBranch 3 Bool passed badWord (false, 0) (false, 0) = Cat.amplitude 3 ∧
+example : nativeBranch 3 Bool passed badWord (false, 0) (false, 0) = quditAmplitude 3 ∧
     nativeBranch 3 Bool (Cat.catKet 3) badWord (false, 0) (false, 0) = 0 ∧
-    Cat.amplitude 3 ≠ 0 := by
+    quditAmplitude 3 ≠ 0 := by
   refine ⟨?_, ?_, amp_ne_zero⟩
   · rw [passed_eq, nativeBranch_eq, branch_apply, ite_eq_left rfl]
     change ((Cat.parityFourier 3).op *ᵥ residualCat 3 0 1) (badWord - 0) = _
@@ -136,7 +136,7 @@ private theorem witness_syndrome : Cat.parity 3 (0 - witnessData) = 0 := by deci
 -- A shift on the last candidate output can survive. It produces a
 -- nontrivial single-site data phase while leaving the syndrome at zero.
 example : nativeBranch 3 Bool passedShift 0 (false, witnessData) (false, witnessData) =
-    QuditPauli.phaseChar 3 (-1) * Cat.amplitude 3 := by
+    QuditPauli.phaseChar 3 (-1) * quditAmplitude 3 := by
   rw [passedShift_eq, nativeBranch_eq, branch_apply, ite_eq_left rfl]
   change ((Cat.parityFourier 3).op *ᵥ residualCat 3 (Cat.Equality.candidateX 3 terminalShift) 0)
       (0 - witnessData) = _

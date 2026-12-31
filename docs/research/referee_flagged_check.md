@@ -129,8 +129,8 @@ in `flagged_bound` cannot be improved, consistent with the paper's claim of faul
 ## (4) The shared-lemma edit `56f81279`
 
 The commit only generalizes types:
-- `cnot_conjTranspose`, `toMatrix_append`, `run`, `run_mem` and `run_single` go from `Fin 13`
-  to any `ι`;
+- `conjTranspose_cnot` (then named cnot_conjTranspose), `toMatrix_append`, `run`, `run_mem` and
+  `run_single` go from `Fin 13` to any `ι`;
 - `tail_sum` goes from fixed `606`, `k = 2` to general `M`, `k`;
 - it adds `reverse_mul_self` and `sq_proj_le`.
 

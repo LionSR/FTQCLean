@@ -79,22 +79,6 @@ theorem noisyChoiOf_smul {c : ℂ} (hc : star c * c = 1) (U : Matrix Q2 Q2 ℂ) 
 
 /-! ### Local unitary invariance of `depol`, `choiOf`, `noisyChoiOf`, and `BiEnt` -/
 
-theorem unitary_transpose {α : Type*} [Fintype α] [DecidableEq α] {A : Matrix α α ℂ}
-    (hA : A ∈ Matrix.unitaryGroup α ℂ) : Aᵀ ∈ Matrix.unitaryGroup α ℂ := by
-  have h1 : A * Aᴴ = 1 := (Matrix.mem_unitaryGroup_iff).mp hA
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hconj : (Aᵀ)ᴴ = (Aᴴ)ᵀ := rfl
-  rw [hconj, ← Matrix.transpose_mul, h1, Matrix.transpose_one]
-
-theorem piKron_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {K : ι → Matrix F2 F2 ℂ} (hK : ∀ i, K i ∈ Matrix.unitaryGroup F2 ℂ) :
-    Matrix.piKron K ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.piKron_conjTranspose,
-    Matrix.piKron_mul]
-  have h1 : (fun i => (K i)ᴴ * K i) = fun _ => (1 : Matrix F2 F2 ℂ) := by
-    funext i; exact (Matrix.mem_unitaryGroup_iff').mp (hK i)
-  rw [h1, Matrix.piKron_one]
-
 theorem onSite_conj_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι)
     (A : Matrix F2 F2 ℂ) (M : Matrix (ι → F2) (ι → F2) ℂ) (t s : ι → F2) :
     (Qubit.onSite j A * M * (Qubit.onSite j A)ᴴ) t s =
@@ -295,8 +279,8 @@ theorem noisyChoiOf_local {L₀ L₁ R₀ R₁ : Matrix F2 F2 ℂ}
   have hK : ∀ i : Fin 4, (![R₀ᵀ, R₁ᵀ, L₀, L₁] : Fin 4 → Matrix F2 F2 ℂ) i ∈
       Matrix.unitaryGroup F2 ℂ := fun i => by
     fin_cases i
-    · exact unitary_transpose hR₀
-    · exact unitary_transpose hR₁
+    · exact Matrix.transpose_mem_unitaryGroup_iff.mpr hR₀
+    · exact Matrix.transpose_mem_unitaryGroup_iff.mpr hR₁
     · exact hL₀
     · exact hL₁
   simp only [noisyChoiOf, choiOf_local, depol_conj_piKron _ hK,
@@ -414,8 +398,8 @@ theorem noisyChoiOf_local_mem_biEnt_iff {L₀ L₁ R₀ R₁ : Matrix F2 F2 ℂ}
   rw [noisyChoiOf_local hL₀ hL₁ hR₀ hR₁]
   refine conj_piKron_mem_biEnt_iff (fun i => ?_) _
   fin_cases i
-  · exact unitary_transpose hR₀
-  · exact unitary_transpose hR₁
+  · exact Matrix.transpose_mem_unitaryGroup_iff.mpr hR₀
+  · exact Matrix.transpose_mem_unitaryGroup_iff.mpr hR₁
   · exact hL₀
   · exact hL₁
 
@@ -1621,9 +1605,8 @@ theorem clifford_fin2_decomp (U : Clifford (Fin 2)) :
         Matrix.mul_smul, smul_smul, Pauli.conjTranspose_toMatrix, ← map_mul,
         inv_mul_cancel, map_one] at h1
       simpa using congrFun (congrFun h1 0) 0
-    have hI_unit : star (Complex.I ^ Q.phase.val) * (Complex.I ^ Q.phase.val) = 1 := by
-      rw [star_pow, Complex.star_def, Complex.conj_I, ← mul_pow, neg_mul, Complex.I_mul_I,
-        neg_neg, one_pow]
+    have hI_unit : star (Complex.I ^ Q.phase.val) * (Complex.I ^ Q.phase.val) = 1 :=
+      Complex.star_I_pow_mul_self _
     let α := c * Complex.I ^ Q.phase.val
     have hα : star α * α = 1 := by
       simp only [α, star_mul']

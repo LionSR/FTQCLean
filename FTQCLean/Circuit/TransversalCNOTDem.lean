@@ -373,18 +373,15 @@ noncomputable def detectors {O : Type*} [Fintype O]
     DetectorData (circuit HX HZ) (CheckIdx rX rZ ⊕ CheckIdx rX rZ) O :=
   ⟨Matrix.of (detRow HX HZ), obs⟩
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem add_self_symp {κ : Type*} (v : Symp κ F2) : v + v = 0 := by
-  rw [← two_smul F2, show (2 : F2) = 0 by decide, zero_smul]
-
 theorem backPropSymp_detRow (d : CheckIdx rX rZ ⊕ CheckIdx rX rZ) :
     (circuit HX HZ).backPropSymp (detRow HX HZ d) = 0 := by
   rcases d with q | q
-  · rw [detRow, backPropSymp_add, backPropSymp_meas_one, backPropSymp_meas_zero, add_self_symp]
+  · rw [detRow, backPropSymp_add, backPropSymp_meas_one, backPropSymp_meas_zero,
+      ZModModule.add_self]
   · rw [detRow, backPropSymp_add, backPropSymp_meas_two, backPropSymp_sum,
       toSymp_transversalCNOT_checkOp]
     simp only [backPropSymp_meas_one]
-    exact add_self_symp _
+    exact ZModModule.add_self _
 
 /-- **Determinism without faults.** Every detector back-propagates to the identity, so it is
 deterministic for every initial stabilizer state (arXiv:2403.03272v2, §III; arXiv:2406.17653v2,

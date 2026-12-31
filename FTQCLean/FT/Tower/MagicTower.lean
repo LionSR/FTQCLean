@@ -510,8 +510,8 @@ noncomputable def psiA (s : Fin 2 → F2) : ℂ :=
 noncomputable def rhoA : Matrix (Fin 2 → F2) (Fin 2 → F2) ℂ := vecMulVec psiA (star psiA)
 
 theorem trace_rhoA_pmat (a b : Fin 2 → F2) :
-    trace (rhoA * pmat a b) = psiA s00 * star (psiA (s00 + a)) * sg (b ⬝ᵥ s00) +
-      psiA s01 * star (psiA (s01 + a)) * sg (b ⬝ᵥ s01) := by
+    trace (rhoA * pmat a b) = psiA s00 * star (psiA (s00 + a)) * F2.sign ℂ (b ⬝ᵥ s00) +
+      psiA s01 * star (psiA (s01 + a)) * F2.sign ℂ (b ⬝ᵥ s01) := by
   rw [trace_mul_pmat, Finset.sum_eq_add s00 s01 (by decide)]
   · simp [rhoA, vecMulVec_apply]
   · intro c _ hc
@@ -520,9 +520,6 @@ theorem trace_rhoA_pmat (a b : Fin 2 → F2) :
   · simp
   · simp
 
-theorem sqrt2_sq : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-  exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
-
 /-- **The input is a density matrix.** -/
 theorem isDensity_rhoA : IsDensity rhoA where
   psd := posSemidef_vecMulVec_self_star psiA
@@ -530,13 +527,13 @@ theorem isDensity_rhoA : IsDensity rhoA where
     have h := trace_rhoA_pmat 0 0
     rw [show pmat (0 : Fin 2 → F2) 0 = 1 from map_one _, Matrix.mul_one] at h
     rw [h]
-    simp only [add_zero, zero_dotProduct, sg_zero, mul_one, psiA, s00, s01]
+    simp only [add_zero, zero_dotProduct, F2.sign_zero, mul_one, psiA, s00, s01]
     simp only [show (![0, 1] : Fin 2 → F2) ≠ ![0, 0] by decide, ↓reduceIte]
     push_cast
     simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, map_div₀, map_add, map_one,
       Complex.conj_I, map_ofNat]
     field_simp
-    rw [sqrt2_sq]
+    rw [Clifford.ofReal_sqrt_two_sq]
     ring_nf
     rw [Complex.I_sq]
     ring
@@ -550,7 +547,7 @@ theorem re_trace_rhoA (b a2 a5 : Bool) :
     rw [trace_rhoA_pmat]
     have e0 : s00 + toF e1 = s01 := by decide
     have e1' : s01 + toF e1 = s00 := by decide
-    simp only [e0, e1', zero_dotProduct, sg_zero, mul_one, psiA,
+    simp only [e0, e1', zero_dotProduct, F2.sign_zero, mul_one, psiA,
       show s01 ≠ s00 by decide, ↓reduceIte]
     push_cast
     simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, map_div₀, map_add, map_one,
@@ -562,7 +559,7 @@ theorem re_trace_rhoA (b a2 a5 : Bool) :
     have e1' : s01 + toF e1 = s00 := by decide
     have d0 : toF e1 ⬝ᵥ s00 = 0 := by decide
     have d1 : toF e1 ⬝ᵥ s01 = 1 := by decide
-    simp only [e0, e1', d0, d1, sg_zero, sg_one, mul_one, mul_neg, psiA,
+    simp only [e0, e1', d0, d1, F2.sign_zero, F2.sign_one, mul_one, mul_neg, psiA,
       show s01 ≠ s00 by decide, ↓reduceIte]
     push_cast
     simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, map_div₀, map_add, map_one,
@@ -582,23 +579,21 @@ theorem chiR_ch (a2 a5 : Bool) (r : Fin 6 → Bool) :
       (if (a5 && r 5) = true then -1 else 1) := by
   simp [chiR, Fin.prod_univ_succ, ch]
 
-/-- The sign of a bit. -/
-def sgnB (b : Bool) : ℝ := if b then -1 else 1
-
 /-- The probability of the outcomes `b` at `2` and `x` at `5`, in the Fourier transform. -/
 theorem sum_ind (μ : (Fin 6 → Bool) → ℝ) (b x : Bool) :
     ∑ r, (if r 2 = b ∧ r 5 = x then μ r else 0) =
-      (fhat μ (ch false false) + sgnB b * fhat μ (ch true false) +
-        sgnB x * fhat μ (ch false true) + sgnB b * sgnB x * fhat μ (ch true true)) / 4 := by
+      (fhat μ (ch false false) + F2.boolSign ℝ b * fhat μ (ch true false) +
+        F2.boolSign ℝ x * fhat μ (ch false true) + F2.boolSign ℝ b * F2.boolSign ℝ x * fhat μ (ch
+          true true)) / 4 := by
   have e : ∀ r, (if r 2 = b ∧ r 5 = x then μ r else 0) =
-      (μ r * chiR (ch false false) r + sgnB b * (μ r * chiR (ch true false) r) +
-        sgnB x * (μ r * chiR (ch false true) r) +
-          sgnB b * sgnB x * (μ r * chiR (ch true true) r)) / 4 := by
+      (μ r * chiR (ch false false) r + F2.boolSign ℝ b * (μ r * chiR (ch true false) r) +
+        F2.boolSign ℝ x * (μ r * chiR (ch false true) r) +
+          F2.boolSign ℝ b * F2.boolSign ℝ x * (μ r * chiR (ch true true) r)) / 4 := by
     intro r
     rw [chiR_ch, chiR_ch, chiR_ch, chiR_ch]
     generalize r 2 = u
     generalize r 5 = v
-    cases u <;> cases v <;> cases b <;> cases x <;> norm_num [sgnB] <;> ring
+    cases u <;> cases v <;> cases b <;> cases x <;> norm_num [F2.boolSign] <;> ring
   rw [Finset.sum_congr rfl fun r _ => e r]
   simp only [fhat, ← Finset.sum_div, Finset.sum_add_distrib, ← Finset.mul_sum]
 
@@ -628,7 +623,7 @@ theorem tInj_adaptLaw : tInj.adaptLaw rhoA = fun x =>
   have hs : (Real.sqrt 2)⁻¹ = Real.sqrt 2 / 2 := by
     field_simp
     rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  cases x <;> norm_num [sgnB, hs] <;> ring
+  cases x <;> norm_num [F2.boolSign, hs] <;> ring
 
 /-- **Without the feed-forward the outcome is uniform**: the circuit `tC false` on the same input
 gives the outcome `0` with probability `1 / 2`. The correction is what makes the `T` gate. -/
@@ -644,7 +639,7 @@ theorem tInj_noFF : bornLawI (tC false) rhoA 0 false = 1 / 2 := by
     cases u <;> simp
   rw [Finset.sum_congr rfl fun r _ => e r, Finset.sum_comm, Fintype.sum_bool, sum_ind, sum_ind]
   rw [fhat_tC, fhat_tC, fhat_tC, fhat_tC]
-  norm_num [sgnB]
+  norm_num [F2.boolSign]
   ring
 
 /-- **The threshold theorem for the `T` injection**: for `0 ≤ p ≤ p_th` and every Pauli noise of

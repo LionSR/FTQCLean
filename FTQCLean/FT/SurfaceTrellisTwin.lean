@@ -17,7 +17,7 @@ agree exactly. No assumption about the other faults enters.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -64,7 +64,7 @@ noncomputable scoped instance sheets : Fintype (Reports m T) := by
   infer_instance
 
 theorem complete (f : Ledger m T) : Kraus.IsTP (channel f) :=
-  tp_runPrefix _ (attach_isometry m) _ (round_tp f)
+  tp_runPrefix _ (LatticeSurgery.Seam.attach_isometry m) _ (round_tp f)
 
 variable {w : ℕ} {f g : Ledger m T}
 
@@ -73,9 +73,9 @@ def Paired (w : ℕ) (f g : Ledger m T) :=
 
 theorem move (h : Paired j₀ w f g) (o : Reports m T) (i : Fin (T + 1)) :
     ∃ b, shift (raised j₀) * runPrefix (attach m) (native f) o i =
-      bitSign b • (runPrefix (attach m) (native g) (relabel j₀ w o) i * shift (line m)) := by
+      F2.sign ℂ b • (runPrefix (attach m) (native g) (relabel j₀ w o) i * shift (line m)) := by
   have step (j) : ∃ b, shift (raised j₀) * native f j (o j) =
-      bitSign b • (native g j (relabel j₀ w o j) * shift (raised j₀)) := by
+      F2.sign ℂ b • (native g j (relabel j₀ w o j) * shift (raised j₀)) := by
     apply translate _ (h j)
     rw [hits]
     unfold early late
@@ -105,7 +105,7 @@ theorem same (h : Paired j₀ w f g) (o : Reports m T) :
   have iso : (shift (raised j₀))ᴴ * shift (raised j₀) = 1 := by
     simpa only [Bell.pa, CodeGrowth.W, zph_zero, Matrix.mul_one] using
       Bell.pa_iso (raised j₀, 0)
-  have t : (bitSign a).normSq = 1 := by simp [bitSign]
+  have t : (F2.sign ℂ a).normSq = 1 := by simp [F2.sign]
   unfold born channel
   conv_rhs =>
     rw [← Register.mass_isometry iso, Matrix.mulVec_mulVec, e, Matrix.smul_mulVec,

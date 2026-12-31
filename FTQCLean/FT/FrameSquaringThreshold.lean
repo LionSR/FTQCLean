@@ -99,7 +99,7 @@ theorem ph_emb_histOn {T : Finset D.L} {l : D.L} (hl : l ∉ T)
     ph (emb D l e).2 (histOn D T E).1 = 1 := by
   have h : (emb D l e).2 ⬝ᵥ (histOn D T E).1 = 0 := sum_eq_zero fun s _ => by
     by_cases hs : s.1 = l <;> simp [emb, histOn, histEquiv, hs, hl]
-  simp [ph, h, PairPhases.sg]
+  simp [ph, h, F2.sign_eq_ite]
 
 theorem foldl_histOn (N : D.L → Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ)
     (E : D.L → (D.Q → F2) × (D.Q → F2)) :

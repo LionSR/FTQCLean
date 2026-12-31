@@ -145,21 +145,6 @@ theorem move_eq_of_dom {fp fm ap am K : ℕ}
   simp only [MoveRF, MoveLF]
   omega
 
-theorem mem_flipsF_iff {A : Finset ℤ} {mp mm : ℤ → ℕ} {e : ℤ} :
-    e ∈ flipsF A mp mm ↔ (e ∈ A ∧ MoveRF mp mm e) ∨ (e + 1 ∈ A ∧ MoveLF mp mm (e + 1)) := by
-  unfold flipsF
-  rw [mem_union, mem_filter, mem_image]
-  constructor
-  · rintro (h | ⟨x, hx, rfl⟩)
-    · exact Or.inl h
-    · rw [mem_filter] at hx; exact Or.inr (by simpa using hx)
-  · rintro (h | h)
-    · exact Or.inl h
-    · exact Or.inr ⟨e + 1, mem_filter.2 h, by ring⟩
-
-theorem run_succ_eq (v : ℕ) (E : Finset ℤ) (t : ℕ) : run v E (t + 1) = stepF v (run v E t) := by
-  simp only [run]; rw [Function.iterate_succ_apply']
-
 /-! ### The zone lemma at finite speed -/
 
 /-- **Zone lemma at speed `v`, from trivial messages.** Let `S ⊆ [c, d)` (width `W = d - c`) and
@@ -179,7 +164,7 @@ theorem zone_iterate {v : ℕ} {E S : Finset ℤ} {c d l h : ℤ} {T : ℕ}
     (Confined.iterate (v := v) (s := ⟨S, fun _ => 0, fun _ => 0⟩) (c := c) (d := d)
       ⟨hS, fun _ _ => rfl, fun _ _ => rfl⟩ t).sub
   have hA : ∀ t, ∀ x ∈ anyons (run v S t).E, c ≤ x ∧ x ≤ d := fun t x hx =>
-    anyons_subset_Icc' (hconf t) hx
+    anyons_subset_Icc (hconf t) hx
   set W : ℤ := d - c with hW
   -- strengthened statement: agreement at all earlier times
   have main : ∀ t ≤ T + 1, ∀ s ≤ t, ∀ e, l + s ≤ e → e < h - s →
@@ -269,7 +254,7 @@ theorem zone_iterate {v : ℕ} {E S : Finset ℤ} {c d l h : ℤ} {T : ℕ}
         exact this
       -- one step
       have hE1 := ih' t le_rfl e (by omega) (by omega)
-      rw [run_succ_eq, run_succ_eq]
+      rw [run_succ, run_succ]
       simp only [stepF, mem_union, mem_sdiff]
       have hf : e ∈ flipsF (anyons (run v E t).E)
             ((substepP (anyons (run v E t).E))^[v] (run v E t).mp)
@@ -280,14 +265,14 @@ theorem zone_iterate {v : ℕ} {E S : Finset ℤ} {c d l h : ℤ} {T : ℕ}
         have q1 := hanyon t le_rfl e (by omega) (by omega)
         have q2 := hanyon t le_rfl (e + 1) (by omega) (by omega)
         have eE : (substepP (anyons (run v E t).E))^[v] (run v E t).mp = (run v E (t + 1)).mp := by
-          rw [run_succ_eq]; rfl
+          rw [run_succ]; rfl
         have eE' : (substepM (anyons (run v E t).E))^[v] (run v E t).mm = (run v E (t + 1)).mm := by
-          rw [run_succ_eq]; rfl
+          rw [run_succ]; rfl
         have eS : (substepP (anyons (run v S t).E))^[v] (run v S t).mp = (run v S (t + 1)).mp := by
-          rw [run_succ_eq]; rfl
+          rw [run_succ]; rfl
         have eS' : (substepM (anyons (run v S t).E))^[v] (run v S t).mm = (run v S (t + 1)).mm := by
-          rw [run_succ_eq]; rfl
-        rw [eE, eE', eS, eS', mem_flipsF_iff, mem_flipsF_iff, q1, q2]
+          rw [run_succ]; rfl
+        rw [eE, eE', eS, eS', mem_flipsF, mem_flipsF, q1, q2]
         constructor
         · rintro (⟨hx, hm⟩ | ⟨hx, hm⟩)
           · exact Or.inl ⟨hx, ((hmsg e hx).1).1 hm⟩

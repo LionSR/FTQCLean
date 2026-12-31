@@ -17,7 +17,7 @@ failure test is applied to the two induced histories of this one draw.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -46,7 +46,7 @@ noncomputable def signs (i : Fin (T + 1)) := (pairRound m).phase (atRound f i)
 
 private theorem single_eq (i : Fin (T + 1)) (r : Reports m T) :
     (pairRound m).record (atRound f i) (r i).1 (r i).2 =
-      bitSign (signs f i) •
+      F2.sign ℂ (signs f i) •
         (xSynProj ((r i).2 + FrameDem.flip ((pairRound m).zHistory f) i) *
           (synProj ((r i).1 + FrameDem.flip ((pairRound m).xHistory f) i) *
             (zph (FrameDem.data ((pairRound m).zHistory f) i.castSucc) *
@@ -56,7 +56,7 @@ private theorem single_eq (i : Fin (T + 1)) (r : Reports m T) :
 
 theorem through_eq (r : Reports m T) (i : Fin (T + 1)) :
     (pairRound m).run f r i =
-      bitSign (totalPhase (signs f) i) •
+      F2.sign ℂ (totalPhase (signs f) i) •
         memRoundsXZ ((pairRound m).xHistory f) ((pairRound m).zHistory f)
           (fun j => (r j).1) (fun j => (r j).2) i := by
   induction i using Fin.induction with

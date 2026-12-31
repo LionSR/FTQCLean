@@ -91,24 +91,11 @@ theorem offDiag_apply (α c : ℂ) (a b : F2) :
     simp [offDiag, show (1 + 1 : F2) = 0 from rfl, show (0 : F2) ≠ 1 by decide,
       show (1 : F2).val = 1 from rfl]
 
-private theorem omega_mul_omega' : omega * omega = Complex.I := by
-  rw [omega, ← Complex.exp_add]
-  convert Complex.exp_pi_div_two_mul_I using 2
-  ring
-
-private theorem omegaBar_mul_omega' : omegaBar * omega = 1 := by
-  rw [omega, omegaBar, ← Complex.exp_add]
-  convert Complex.exp_zero using 2
-  ring
-
-private theorem omegaBar_mul_I : omegaBar * Complex.I = omega := by
-  rw [← omega_mul_omega', ← mul_assoc, omegaBar_mul_omega', one_mul]
-
 private theorem omega_pow_eight : omega ^ 8 = 1 := by
-  rw [show omega ^ 8 = (omega * omega) ^ 4 by ring, omega_mul_omega', Complex.I_pow_four]
+  rw [show omega ^ 8 = (omega * omega) ^ 4 by ring, omega_mul_omega, Complex.I_pow_four]
 
 private theorem omegaBar_pow_eight : omegaBar ^ 8 = 1 := by
-  have h := congrArg (· ^ 8) omegaBar_mul_omega'
+  have h := congrArg (· ^ 8) omegaBar_mul_omega
   simp only [mul_pow, omega_pow_eight, mul_one, one_pow] at h
   exact h
 
@@ -145,15 +132,6 @@ private theorem sum_val_eq_hammingNorm (x : ι → F2) : ∑ i, (x i).val = hamm
   simp only [hammingNorm, Finset.card_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rcases F2.eq_zero_or_eq_one (x i) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
-
-omit [DecidableEq ι] in
-private theorem hammingNorm_one_add_add (x : ι → F2) :
-    hammingNorm (1 + x) + hammingNorm x = Fintype.card ι := by
-  rw [← sum_val_eq_hammingNorm, ← sum_val_eq_hammingNorm, ← Finset.sum_add_distrib,
-    Fintype.card_eq_sum_ones]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rcases F2.eq_zero_or_eq_one (x i) with h | h <;>
-    simp [h, show (1 + 1 : F2) = 0 from rfl, show (1 : F2).val = 1 from rfl]
 
 /-- **A transversal off-diagonal gate on a vector.** `(W^{⊗n} ψ)(s) = αⁿ c^{|s|} ψ(s + 1)` for
 `W = α|0⟩⟨1| + αc|1⟩⟨0|` (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
@@ -210,15 +188,15 @@ theorem transversal_offDiag_encodeOne (C : CSSCode ι)
     rw [zero_add, hammingNorm_zero, Nat.zero_mod]
     exact Nat.mod_eq_zero_of_dvd (hDE x hx)
   have h1 := piKron_offDiag_mulVec_cosetState C (α := α) hc (v := 1) fun x hx ↦ by
-    have h := hammingNorm_one_add_add x
+    have h := hammingNorm_one_add_add_hammingNorm x
     obtain ⟨k, hk⟩ := hDE x hx
-    have h' := hammingNorm_one_add_add (0 : ι → F2)
+    have h' := hammingNorm_one_add_add_hammingNorm (0 : ι → F2)
     rw [add_zero, hammingNorm_zero] at h'
     omega
   rw [zero_add] at h0
   rw [show (1 : ι → F2) + 1 = 0 from funext fun _ ↦ rfl] at h1
   have hn : hammingNorm (1 : ι → F2) = Fintype.card ι := by
-    have h' := hammingNorm_one_add_add (0 : ι → F2)
+    have h' := hammingNorm_one_add_add_hammingNorm (0 : ι → F2)
     rwa [add_zero, hammingNorm_zero, add_zero] at h'
   rw [hn, ← mul_pow] at h1
   rw [hammingNorm_zero, pow_zero, mul_one] at h0
@@ -257,10 +235,10 @@ theorem transversal_vGate_encodeOne_of_mod_eight_eq_seven (C : CSSCode ι)
   congr 3
   · rw [← Nat.div_add_mod (Fintype.card ι) 8, hn, pow_add, pow_mul, omegaBar_pow_eight, one_pow,
       one_mul]
-    have h := congrArg (· ^ 7) omegaBar_mul_omega'
+    have h := congrArg (· ^ 7) omegaBar_mul_omega
     simp only [mul_pow, one_pow] at h
     have h8 : omega ^ 7 * omega = 1 := by rw [← pow_succ, omega_pow_eight]
-    linear_combination omega * h - omegaBar ^ 7 * h8 + 0 * omegaBar_mul_omega'
+    linear_combination omega * h - omegaBar ^ 7 * h8 + 0 * omegaBar_mul_omega
   · rw [← Nat.div_add_mod (Fintype.card ι) 8, hn, pow_add, pow_mul,
       show Complex.I ^ 8 = 1 by rw [show (8 : ℕ) = 4 * 2 from rfl, pow_mul, Complex.I_pow_four,
         one_pow], one_pow, one_mul, show (7 : ℕ) = 4 + 3 from rfl, pow_add, Complex.I_pow_four,
@@ -279,7 +257,7 @@ theorem transversal_vBarGate_encodeOne_of_mod_eight_eq_seven (C : CSSCode ι)
   · rw [← Nat.div_add_mod (Fintype.card ι) 8, hn, pow_add, pow_mul, omega_pow_eight, one_pow,
       one_mul]
     have h8 : omega ^ 7 * omega = 1 := by rw [← pow_succ, omega_pow_eight]
-    linear_combination omegaBar * h8 - omega ^ 7 * omegaBar_mul_omega'
+    linear_combination omegaBar * h8 - omega ^ 7 * omegaBar_mul_omega
   · rw [← Nat.div_add_mod (Fintype.card ι) 8, hn, pow_add, pow_mul,
       show (-Complex.I) ^ 8 = 1 by rw [show (8 : ℕ) = 4 * 2 from rfl, pow_mul, hc, one_pow],
       one_pow, one_mul, show (7 : ℕ) = 4 + 3 from rfl, pow_add, hc, one_mul, pow_three]

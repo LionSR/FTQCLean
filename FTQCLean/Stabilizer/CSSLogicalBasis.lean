@@ -210,4 +210,8 @@ def toLogicalFrame : C.toStabCode.LogicalFrame κ where
 
 end IsLogicalBasis
 
+/-- The vector on `ι₁ × κ` equal to `v` on the column `k` and to zero elsewhere. -/
+def placeColumn {ι₁ κ : Type*} [DecidableEq κ] (k : κ) (v : ι₁ → F2) : ι₁ × κ → F2 :=
+  fun p => if p.2 = k then v p.1 else 0
+
 end CSSCode

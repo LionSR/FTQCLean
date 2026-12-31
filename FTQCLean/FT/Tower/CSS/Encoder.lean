@@ -185,7 +185,7 @@ theorem ofSymp_mul_encV (hL : L ∈ C.C_Z.dual) (v : Symp B F2) (hv : v ∈ C.to
       rw [hy, dotProduct_add, dotProduct_smul,
         C.dotProduct_eq_zero' h' hv.2, LinearCode.mem_dual.1 hL _ hv.2]
       simp
-    rw [hz, sgnC_zero, one_mul]
+    rw [hz, F2.sign_zero, one_mul]
   · have h' : y + Symp.x v + w • L ∉ C.C_X := fun h' => h (by
       have := C.C_X.add_mem h' hv.1
       have hxx : Symp.x v + Symp.x v = 0 := funext fun _ => CharTwo.add_self_eq_zero _
@@ -197,7 +197,7 @@ theorem ofSymp_xL_mul_encV_apply (y : B → F2) (w : F2) :
     (Pauli.toMatrix (GenPauli.ofSymp (Symp.mk L 0)) * encV C L) y w = encV C L y (w + 1) := by
   classical
   rw [ofSymp_mul_apply]
-  simp only [Symp.z_mk, Symp.x_mk, zero_dotProduct, sgnC_zero, one_mul]
+  simp only [Symp.z_mk, Symp.x_mk, zero_dotProduct, F2.sign_zero, one_mul]
   unfold encV
   refine if_congr ?_ rfl rfl
   rw [add_smul, one_smul, add_right_comm, add_assoc]
@@ -206,7 +206,8 @@ theorem ofSymp_xL_mul_encV_apply (y : B → F2) (w : F2) :
 `L ⬝ L = 1`. -/
 theorem ofSymp_zL_mul_encV_apply (hL : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L = 1) (y : B → F2)
     (w : F2) :
-    (Pauli.toMatrix (GenPauli.ofSymp (Symp.mk 0 L)) * encV C L) y w = sgnC w * encV C L y w := by
+    (Pauli.toMatrix (GenPauli.ofSymp (Symp.mk 0 L)) * encV C L) y w =
+      F2.sign ℂ w * encV C L y w := by
   classical
   rw [ofSymp_mul_apply]
   simp only [Symp.z_mk, Symp.x_mk, add_zero]

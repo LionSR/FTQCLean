@@ -64,8 +64,8 @@ theorem seqGadget_eval_congr {G G' : ℕ → LocGadget Q' L (Matrix (ι → F2) 
       (seqGadget G n).eval = (seqGadget G' n).eval
   | 0, _ => rfl
   | n + 1, h => by
-    change mlSumElim mulFlip (seqGadget G n).eval (G n).eval =
-      mlSumElim mulFlip (seqGadget G' n).eval (G' n).eval
+    change mlSumElim seqBilQ (seqGadget G n).eval (G n).eval =
+      mlSumElim seqBilQ (seqGadget G' n).eval (G' n).eval
     rw [seqGadget_eval_congr fun k hk => h k (Nat.lt_succ_of_lt hk), h n (Nat.lt_succ_self n)]
 
 /-- **Circuits in a row, linear in one of them.** If the circuits `G c k` depend on a vector `c`,

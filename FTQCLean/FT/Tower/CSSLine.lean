@@ -67,13 +67,7 @@ section StepFacts
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-attribute [simp] bool_zero_eq
-
-@[simp]
-theorem bool_add_false (x : Bool) : x + false = x := by cases x <;> rfl
-
-@[simp]
-theorem bool_false_add (x : Bool) : false + x = x := by cases x <;> rfl
+attribute [simp] Bool.zero_eq_false
 
 @[simp]
 theorem bool_add_self (x : Bool) : x + x = false := by cases x <;> rfl
@@ -183,20 +177,12 @@ omit [DecidableEq Q] [DecidableEq L] in
 theorem pst_zero_add (s : PSt Q L) : 0 + s = s := by
   ext <;> simp
 
-omit [DecidableEq Q] [DecidableEq L] in
-theorem pst_add_zero (s : PSt Q L) : s + 0 = s := by
-  ext <;> simp
-
 /-- The run without faults and tape is additive in the initial state. -/
 theorem run_add_state (β : L → Bool) (P : List (L × Op Q)) (s s' : PSt Q L) :
     run β P 0 0 (s + s') = run β P 0 0 s + run β P 0 0 s' := by
   have h := run_add β P 0 0 0 0 s s'
   rw [add_zero, add_zero] at h
   exact h
-
-theorem run_zero' (β : L → Bool) (P : List (L × Op Q)) {F : L → PF}
-    (hF : ∀ x ∈ P, F x.1 = 0) : run β P F 0 0 = 0 := by
-  rw [run_congr (F' := 0) (ω' := 0) (fun x hx => ⟨rfl, hF x hx, rfl⟩), run_zero]
 
 /-- **The record of a run without tape is additive in the faults.** -/
 theorem run_r_sum {ι : Type} (β : L → Bool) (P : List (L × Op Q)) (S : Finset ι)
@@ -733,10 +719,10 @@ theorem run_kills (β : L → Bool) {w : Q} (c : Bool) :
     · obtain ⟨l, op⟩ := y
       simp only at h
       subst h
-      simp only [Pi.zero_apply, bool_zero_eq]
+      simp only [Pi.zero_apply, Bool.zero_eq_false]
       rw [step_prep_single, run_zero]
       rfl
-    · simp only [Pi.zero_apply, bool_zero_eq]
+    · simp only [Pi.zero_apply, Bool.zero_eq_false]
       rw [step_single_of_notMem _ _ _ _ hw]
       exact run_kills β c P h
 
@@ -840,7 +826,7 @@ theorem run_single_at (β : L → Bool) {P pre post : List (L × Op Q)} {x : L �
   rw [h, List.map_append, List.map_cons, List.nodup_append] at hnd
   have hpre : x.1 ∉ pre.map Prod.fst := fun hm => hnd.2.2 _ hm _ List.mem_cons_self rfl
   have hpost : x.1 ∉ post.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
-  rw [h, run_append, run_cons, run_zero' β pre (fun z hz => Pi.single_eq_of_ne
+  rw [h, run_append, run_cons, CSSTower.run_faults_zero β (fun z hz => Pi.single_eq_of_ne
     (fun (he : z.1 = x.1) => hpre (he ▸ List.mem_map_of_mem (f := Prod.fst) hz)) _),
     Pi.single_eq_same]
   refine run_congr (fun z hz => ⟨rfl, Pi.single_eq_of_ne
@@ -921,7 +907,8 @@ theorem run_rawProg_single (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (c : 
   rw [hdec, List.map_append, List.map_cons, List.nodup_append] at hnd
   have hpre : x.1 ∉ pre.map Prod.fst := fun hm => hnd.2.2 _ hm _ List.mem_cons_self rfl
   have hpost : x.1 ∉ post.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
-  rw [hdec, rawProg_append, rawProg_cons, run_append, run_append, run_zero' _ (rawProg path pre)
+  rw [hdec, rawProg_append, rawProg_cons, run_append, run_append,
+    CSSTower.run_faults_zero _
     (fun z hz => Pi.single_eq_of_ne (fun (he : z.1 = y) => hpre (by
       rw [← hyl, ← he]; exact fst_mem_of_mem_rawProg hz)) _)]
   refine run_congr (fun z hz => ⟨rfl, Pi.single_eq_of_ne (fun (he : z.1 = y) => hpost (by
@@ -953,7 +940,7 @@ theorem exists_single_noncnot (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path
   · rw [run_rawProg_single hP β c hdec rfl f, run_single_at β hP hdec f]
     refine rec_rawProg hpath β c (fun z hz => by rw [hdec]; simp [hz]) ?_ l
     simp only [hb, labB_cons, labB_nil, Option.map_none, run_cons, run_nil, bas_none,
-      Pi.single_eq_same, Pi.zero_apply, bool_zero_eq]
+      Pi.single_eq_same, Pi.zero_apply, Bool.zero_eq_false]
     exact rel_step _ _ _ _ _ rel_zero
 
 theorem exists_single_cnot (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
@@ -1058,7 +1045,7 @@ theorem exists_single_cnot (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
           run_single_at β hP hdec₂ hh]
         congr 2
         rw [← hpost, run_append, run_single_of_notMem _ _ hmid, run_cons]
-        simp only [Pi.zero_apply, bool_zero_eq]
+        simp only [Pi.zero_apply, Bool.zero_eq_false]
         rw [hhh]
     · have hdec₂ : P = (pre₁ ++ y' :: mid) ++ x₁ :: post₁ := by
         rw [hdec₁]; simp
@@ -1071,7 +1058,7 @@ theorem exists_single_cnot (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
           run_single_at β hP hdec₁ hh]
         congr 2
         rw [run_append, hhh, run_single_of_notMem _ _ hmid, run_cons, h1, hpost]
-        simp only [Pi.zero_apply, bool_zero_eq]
+        simp only [Pi.zero_apply, Bool.zero_eq_false]
         rw [step_single_of_notMem _ _ _ _ hzx]
   · obtain ⟨pre₁, x₁, post₁, hx₁, hdec₁, hk⟩ := herase
     obtain ⟨-, -, hpost⟩ := eq_of_decomp hP hx₁ hdec₁ hdec
@@ -1096,7 +1083,7 @@ theorem exists_single (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
     | wait q => exact exists_single_noncnot hP hpath β c f hx rfl hy
     | cnot a b hab => exact exists_single_cnot hP hpath hatt β c f hx hy
   · refine ⟨0, fun l h => absurd rfl h, fun l => ?_⟩
-    rw [run_zero' _ _ (fun z hz => ?_), run_zero]
+    rw [CSSTower.run_faults_zero _ (fun z hz => ?_), run_zero]
     · rfl
     · obtain ⟨x, hx, hz'⟩ := mem_rawProg hz
       exact Pi.single_eq_of_ne (fun (he : z.1 = y) => hy ⟨x, hx, by

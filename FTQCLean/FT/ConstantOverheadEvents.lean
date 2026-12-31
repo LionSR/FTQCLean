@@ -146,7 +146,7 @@ theorem pmat_mul_reset {A : Type} [Fintype A] [DecidableEq A] (mX mZ x z : A →
         (fun w => if w.1 = 2 then z w.2 else 0) *
       resetM mX mZ K = resetM mX mZ (pmat x z * K) := by
   have h : ∀ {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] (a b : I → F2)
-      (N : Matrix (I → F2) J ℂ) u v, (pmat a b * N) u v = sg (b ⬝ᵥ (u + a)) * N (u + a) v :=
+      (N : Matrix (I → F2) J ℂ) u v, (pmat a b * N) u v = F2.sign ℂ (b ⬝ᵥ (u + a)) * N (u + a) v :=
     fun a b N u v => pmat_mulVec_apply a b (fun w => N w v) u
   funext u v
   rw [h, resetM, resetM, h]
@@ -176,7 +176,7 @@ theorem outOp_mul (ctrl : ℕ → Fin a) (e : RegLoc β Q Cp Cb S D → Pauli2)
   have h : teleK ctrl (noOut e) (corO G k y.1) y.2 t = contract (knillEquiv _) (y.2 t).2.2
       (y.2 t).2.1 * (cnotMat 0 1 * pmat (fun w => (telePre ctrl e (corO G k y.1) t w).1)
         fun w => (telePre ctrl e (corO G k y.1) t w).2) :=
-    (congrArg (· * _) (pmat_zero_zero' (Q := ActReg act Q t))).trans (Matrix.one_mul _)
+    (congrArg (· * _) (pmat_zero_zero (Q := ActReg act Q t))).trans (Matrix.one_mul _)
   rw [h]
   rfl
 

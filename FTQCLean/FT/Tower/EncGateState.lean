@@ -349,10 +349,10 @@ theorem cnot_mulVec_liftVec {P : Finset R} {c t : I} (ht : (t : R) ∈ P) (h : c
     (φ : (I → F2) → ℂ) :
     Clifford.cnot (c : R) t *ᵥ liftVec P I φ = liftVec P I (Clifford.cnot c t *ᵥ φ) := by
   funext y
-  rw [cnot_mulVec_apply (fun e => h (Subtype.ext e))]
+  rw [Clifford.cnot_mulVec_apply (fun e => h (Subtype.ext e))]
   simp only [liftVec, forall_update_iff ht, restrict_update]
   split_ifs
-  · rw [cnot_mulVec_apply h]
+  · rw [Clifford.cnot_mulVec_apply h]
   · rfl
 
 /-- **A gate acts on the logical coordinates by its logical matrix.** -/

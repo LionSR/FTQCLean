@@ -231,7 +231,7 @@ vanishing on `C_X^⊥` and `HZ` vanishing on `C_Z^⊥`. -/
 theorem OutCirc.h0_bellStab_of_zAt {Out Q : Type} [Fintype Q] (X : OutCirc Out (Q ⊕ Q))
     (C : CSSCode Q) {HX : Matrix CX Q F2} {HZ : Matrix CZ Q F2} [Fintype CX] [Fintype CZ]
     (hHX : ∀ z ∈ C.C_X.dual, HX *ᵥ z = 0) (hHZ : ∀ x ∈ C.C_Z.dual, HZ *ᵥ x = 0)
-    (hbell : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (zAt q) 0) ∈ C.bellStab) :
+    (hbell : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (Symp.eZ q) 0) ∈ C.bellStab) :
     ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈
         graphStab (CSSCode.sympCheck HX HZ) C.sympStab (cssFrame LinearMap.id LinearMap.id) :=

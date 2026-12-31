@@ -142,14 +142,7 @@ theorem rotEin_mulVec_padD (hL : 1 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) �
 theorem op_mulVec_of_stab {n : ℕ} {t : Bool} {G : List (Fin n → F2)} {φ : (Fin n → F2) → ℂ}
     (h : Stab t G 0 φ) {g : Fin n → F2} (hg : g ∈ G) : op t g *ᵥ φ = φ := by
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hg
-  rw [h j hj, Pi.zero_apply, sgn_zero, one_smul]
-
-/-- The rotated patch lies in the region after the four splits. -/
-theorem split4_of_patchDRot (hL : 2 ≤ L) {x y : ℕ} (h : patchDRot L x y = true) :
-    split4 L x y = true := by
-  rw [← RegionCode.data4_eq_allL hL] at h
-  simp only [data4, Bool.and_eq_true] at h
-  exact h.1.1.1.1
+  rw [h j hj, Pi.zero_apply, F2.sign_zero, one_smul]
 
 /-- A neighbour of a site of the rotated patch that lies in the region after the four splits
 lies in the rotated patch: the four split-off boxes are at distance two from it. -/
@@ -176,7 +169,8 @@ theorem vec_checkSupp_mem_stageRot (hL : 2 ≤ L) {t : Bool} {c : Site}
     simp only [W_def, H_def, a_def, b_def] at hc' ⊢
     omega
   rw [stageRot_gens, mem_gensOf]
-  refine ⟨c, hb.1, hb.2, split4_of_patchDRot hL hc, ht, vec_ext L fun x y _ _ _ _ => ?_⟩
+  refine ⟨c, hb.1, hb.2, PatchRotation.RegionCode.split4_of_patchDRot hL hc, ht,
+    vec_ext L fun x y _ _ _ _ => ?_⟩
   simp only [checkSupp]
   cases hadj : adj (x, y) c
   · simp
@@ -184,7 +178,8 @@ theorem vec_checkSupp_mem_stageRot (hL : 2 ≤ L) {t : Bool} {c : Site}
     · simp
     · simp only [Bool.and_true]
       rw [Bool.eq_iff_iff]
-      exact ⟨split4_of_patchDRot hL, fun h => patchDRot_of_split4_adj hL hc h hadj⟩
+      exact ⟨PatchRotation.RegionCode.split4_of_patchDRot hL, fun h =>
+        patchDRot_of_split4_adj hL hc h hadj⟩
 
 /-- A neighbour, in the initial region, of a site of the data patch lies in the data patch:
 the four ancilla patches are at distance two from it. -/
@@ -219,7 +214,7 @@ theorem resD_vec_checkSupp_start (hL : 1 ≤ L) {c : Site} (hc : patchD L c.1 c.
   obtain ⟨i, hi⟩ := exists_site_eq (patchSite_mem_gq hL q).1
   rw [resD, sum_ite_site_eq hi, vec_apply, hi, Pi.zero_apply]
   cases hadj : adj (patchSite L q) c
-  · simp [checkSupp, hadj, ind]
+  · simp [checkSupp, hadj, F2.ofBool]
   · have := patchD_of_adj_start (patchSite_mem hL q).1.1 (Or.inl hadj) hs
     rw [hc] at this
     exact absurd this Bool.false_ne_true
@@ -234,7 +229,7 @@ theorem op_true_rotEin (hL : 2 ≤ L) {ψ : (SurfaceQubit (L - 1) → F2) → �
   obtain ⟨c, -, -, hcs, hct, rfl⟩ := hg'
   funext y
   change (Pauli.toMatrix (Pauli.ofX _) *ᵥ _) y = _
-  rw [SurfaceUniversal.toMatrix_ofX_mulVec_apply, rotEin_mulVec_apply, rotEin_mulVec_apply]
+  rw [Pauli.toMatrix_ofX_mulVec_apply, rotEin_mulVec_apply, rotEin_mulVec_apply]
   cases hcD : patchD L c.1 c.2
   · have h0 := resD_vec_checkSupp_start h1 hcD hcs
     have hA : vec L (checkSupp (start L) c) ∈ ancSpan L := Submodule.subset_span ⟨hg, h0⟩
@@ -244,7 +239,7 @@ theorem op_true_rotEin (hL : 2 ≤ L) {ψ : (SurfaceQubit (L - 1) → F2) → �
         padD L (fun q => hgpHX (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q) := by
       rw [checkSupp_start_of_patchD hcD, padD_hgpHX h1 c0, hc0]
     rw [hv, resD_add, resD_padD h1, padD_add, add_add_add_self,
-      SurfaceUniversal.apply_add_of_mem hψ _
+      Gadget.apply_add_of_mem_codeSpace hψ _
         (x := fun q => hgpHX (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q)
         (LinearCode.row_mem_ofGenerator _ c0)]
 
@@ -273,7 +268,7 @@ theorem op_false_rotEin (hL : 2 ≤ L) {ψ : (SurfaceQubit (L - 1) → F2) → �
   rw [stageD_gens, mem_gensOf] at hg'
   obtain ⟨c, -, -, hcs, hct, rfl⟩ := hg'
   cases hcD : patchD L c.1 c.2
-  · rw [resD_vec_checkSupp_start h1 hcD hcs, dotProduct_zero, sgn_zero, one_mul]
+  · rw [resD_vec_checkSupp_start h1 hcD hcs, dotProduct_zero, F2.sign_zero, one_mul]
   · obtain ⟨c0, hc0⟩ := (zSite_iff h1 _ _).1 ⟨hcD, hct⟩
     have hv : vec L (checkSupp (start L) c) =
         padD L (fun q => hgpHZ (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q) := by
@@ -294,7 +289,7 @@ theorem rotEin_inStage (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → �
     (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) :
     InStage (stageD L) 0 (rotEin L *ᵥ ψ) := by
   intro τ j hj
-  rw [Pi.zero_apply, Pi.zero_apply, sgn_zero, one_smul]
+  rw [Pi.zero_apply, Pi.zero_apply, F2.sign_zero, one_smul]
   cases τ
   · exact op_false_rotEin hL hψ (List.getElem_mem hj)
   · exact op_true_rotEin hL hψ (List.getElem_mem hj)
@@ -306,7 +301,7 @@ theorem rotEin_X (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ) :
   have h1 : 1 ≤ L := by omega
   funext y
   change _ = (Pauli.toMatrix (Pauli.ofX (X0 L)) *ᵥ _) y
-  simp only [rotEin_mulVec_apply, SurfaceUniversal.toMatrix_ofX_mulVec_apply]
+  simp only [rotEin_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply]
   rw [← (padD_logical h1).1, resD_add, resD_padD h1, padD_add, add_add_add_self]
 
 /-- `Z̄` of the patch is `Z̄_D`. -/
@@ -344,8 +339,8 @@ theorem rotEout_mem (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ)
     funext x
     have hx := congrFun hfix (padR L x)
     change (Pauli.toMatrix (Pauli.ofX _) *ᵥ φ) _ = _ at hx
-    rw [SurfaceUniversal.toMatrix_ofX_mulVec_apply] at hx
-    rw [CSSCode.checkGenerators_inl, SurfaceUniversal.toMatrix_ofX_mulVec_apply,
+    rw [Pauli.toMatrix_ofX_mulVec_apply] at hx
+    rw [CSSCode.checkGenerators_inl, Pauli.toMatrix_ofX_mulVec_apply,
       rotEout_mulVec_apply, rotEout_mulVec_apply, padR_add]
     exact hx
   · obtain ⟨hchk, hvec⟩ := padR_hgpHZ h1 c
@@ -386,9 +381,9 @@ theorem rotEout_Z (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ) :
       Pauli.toMatrix (Pauli.ofX (surfaceXLog (L - 1))) *ᵥ (rotEout L *ᵥ φ) := by
   have h1 : 1 ≤ L := by omega
   funext x
-  rw [rotEout_mulVec_apply, SurfaceUniversal.toMatrix_ofX_mulVec_apply, rotEout_mulVec_apply,
+  rw [rotEout_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply, rotEout_mulVec_apply,
     padR_add, (padR_logical h1).2]
-  exact SurfaceUniversal.toMatrix_ofX_mulVec_apply _ _ _
+  exact Pauli.toMatrix_ofX_mulVec_apply _ _ _
 
 /-- **The patch inside the register of the rotation** (the instance of `RotationEmbedding`),
 for every `L ≥ 2`. -/

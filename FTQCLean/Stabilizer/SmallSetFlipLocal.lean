@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.SmallSetFlip
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import FTQCLean.Classical.ExpanderCodes
 
 /-!
 # Unique-neighbour expansion and the local step of the small-set-flip decoder
@@ -95,14 +96,10 @@ section Expansion
 
 variable {R N : Type*} [Fintype R] [Fintype N] [DecidableEq R] [DecidableEq N]
 
-/-- The number of neighbours of the row `i` in the set `S` of columns. -/
-def degIn (M : Matrix R N F2) (S : Finset N) (i : R) : ℕ :=
-  (S.filter fun j ↦ M i j ≠ 0).card
-
 /-- The rows adjacent to the column `j` whose only neighbour in `S` is `j`, when `j ∈ S`: the
 unique neighbours of `j` with respect to `S` (LTZ, arXiv:1504.00822, Appendix A, `Γ_u^S(a)`). -/
 def uniqueNbr (M : Matrix R N F2) (S : Finset N) (j : N) : Finset R :=
-  univ.filter fun i ↦ M i j ≠ 0 ∧ degIn M S i = 1
+  univ.filter fun i ↦ M i j ≠ 0 ∧ ExpanderCode.deg M S i = 1
 
 /-- **Vertex expansion** (LTZ, arXiv:1504.00822, §2: `(γ, δ)`-left expansion, with the size
 bound `m` in place of `γ n`): every set `S` of at most `m` columns of `M` has at least
@@ -132,8 +129,8 @@ theorem exists_card_uniqueNbr_ge {M : Matrix R N F2} {Δ m : ℕ} {δ : ℝ}
     {S : Finset N} (hS : S.Nonempty) (hSm : S.card ≤ m) :
     ∃ j ∈ S, (1 - 2 * δ) * Δ ≤ (uniqueNbr M S j).card := by
   -- double counting of the edges between `S` and the rows
-  have hsum : ∑ i, degIn M S i = Δ * S.card := by
-    simp only [degIn, card_filter]
+  have hsum : ∑ i, ExpanderCode.deg M S i = Δ * S.card := by
+    simp only [ExpanderCode.deg, card_filter]
     rw [sum_comm]
     have : ∀ j ∈ S, ∑ i : R, (if M i j ≠ 0 then 1 else 0) = Δ := by
       intro j _
@@ -141,34 +138,34 @@ theorem exists_card_uniqueNbr_ge {M : Matrix R N F2} {Δ m : ℕ} {δ : ℝ}
       rfl
     rw [sum_congr rfl this, sum_const, smul_eq_mul, mul_comm]
   have hnb : (S.biUnion fun j ↦ univ.filter fun i ↦ M i j ≠ 0) =
-      univ.filter fun i ↦ 0 < degIn M S i := by
+      univ.filter fun i ↦ 0 < ExpanderCode.deg M S i := by
     ext i
-    rw [mem_biUnion, mem_filter, degIn, card_pos, filter_nonempty_iff]
+    rw [mem_biUnion, mem_filter, ExpanderCode.deg, card_pos, filter_nonempty_iff]
     simp
   -- `2 |Γ(S)| ≤ Δ |S| + |Γ_u(S)|`
-  have hpt : ∀ i, 2 * (if 0 < degIn M S i then 1 else 0) ≤
-      degIn M S i + (if degIn M S i = 1 then 1 else 0) := by
+  have hpt : ∀ i, 2 * (if 0 < ExpanderCode.deg M S i then 1 else 0) ≤
+      ExpanderCode.deg M S i + (if ExpanderCode.deg M S i = 1 then 1 else 0) := by
     intro i
     split_ifs <;> omega
-  have hcount : 2 * ((univ : Finset R).filter fun i ↦ 0 < degIn M S i).card ≤
-      Δ * S.card + ((univ : Finset R).filter fun i ↦ degIn M S i = 1).card := by
+  have hcount : 2 * ((univ : Finset R).filter fun i ↦ 0 < ExpanderCode.deg M S i).card ≤
+      Δ * S.card + ((univ : Finset R).filter fun i ↦ ExpanderCode.deg M S i = 1).card := by
     rw [card_filter, card_filter, mul_sum, ← hsum, ← sum_add_distrib]
     exact sum_le_sum fun i _ ↦ hpt i
   -- the unique neighbours of the members of `S` are all the unique neighbours of `S`
   have huniq : ∑ j ∈ S, (uniqueNbr M S j).card =
-      ((univ : Finset R).filter fun i ↦ degIn M S i = 1).card := by
+      ((univ : Finset R).filter fun i ↦ ExpanderCode.deg M S i = 1).card := by
     simp only [uniqueNbr, card_filter]
     rw [sum_comm]
     refine sum_congr rfl fun i _ ↦ ?_
-    by_cases hi : degIn M S i = 1
+    by_cases hi : ExpanderCode.deg M S i = 1
     · simp only [hi, and_true]
       rw [← card_filter]
       exact hi
     · simp [hi]
   have hexpS := hexp S hSm
   rw [hnb] at hexpS
-  have hcount' : (2 : ℝ) * ((univ : Finset R).filter fun i ↦ 0 < degIn M S i).card ≤
-      Δ * S.card + ((univ : Finset R).filter fun i ↦ degIn M S i = 1).card := by
+  have hcount' : (2 : ℝ) * ((univ : Finset R).filter fun i ↦ 0 < ExpanderCode.deg M S i).card ≤
+      Δ * S.card + ((univ : Finset R).filter fun i ↦ ExpanderCode.deg M S i = 1).card := by
     exact_mod_cast hcount
   have hsumU : (1 - 2 * δ) * Δ * S.card ≤ ∑ j ∈ S, ((uniqueNbr M S j).card : ℝ) := by
     rw [← Nat.cast_sum, huniq]

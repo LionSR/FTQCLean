@@ -19,7 +19,7 @@ trailing EC gadgets (`AGP.Compile.exists_exLink_in`, `AGP.Compile.exists_exLink_
 passes its input, a `CNOT` copies in each picture the bit of the block whose logical error it
 copies there (`AGP.src`) onto the other block, a preparation puts the bit of the tape in the
 picture that does not see its basis, and a measurement records the bit of its input in the
-picture that reads its basis (`AGP.Compile.readPic`).
+picture that reads its basis (`readPic`).
 
 ## Main definitions
 

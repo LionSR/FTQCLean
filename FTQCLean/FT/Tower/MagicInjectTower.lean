@@ -797,19 +797,6 @@ end Waits
 
 section Example
 
-theorem prepFirstH_univ {Q L : Type} (had : L → Bool) :
-    ∀ P : List (L × Op Q), PrepFirstH had Set.univ P
-  | [] => trivial
-  | (l, op) :: P => by
-    cases op with
-    | prep q =>
-      change PrepFirstH had (insert q Set.univ) P
-      rw [Set.insert_eq_of_mem (Set.mem_univ q)]
-      exact prepFirstH_univ had P
-    | cnot a b h => exact ⟨Set.mem_univ _, Set.mem_univ _, prepFirstH_univ had P⟩
-    | meas q => exact ⟨Set.mem_univ _, prepFirstH_univ had P⟩
-    | wait q => exact ⟨fun _ => Set.mem_univ _, prepFirstH_univ had P⟩
-
 /-- **The register on all qubits is the input.** -/
 theorem embed_id {Q : Type} [Fintype Q] [DecidableEq Q] (σ : Matrix (Q → F2) (Q → F2) ℂ) :
     embed id σ = σ := by

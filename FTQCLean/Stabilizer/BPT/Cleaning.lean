@@ -184,7 +184,7 @@ theorem IsCorrectable.union {S : StabCode ι} {G : κ → Pauli ι} (hG : S.IsGe
   intro v hv hvM
   have hdiff : v - restrict M₁ v ∈ supported M₂ := sub_restrict_mem_supported hvM
   have hv₁ : restrict M₁ v ∈ dual S.hat := by
-    rw [hG.hat_eq, mem_dual_span_iff]
+    rw [hG.hat_eq, mem_dual_span]
     rintro _ ⟨a, rfl⟩
     by_cases ha : ∃ i ∈ (G a).support, i ∈ M₁
     · have e1 : form (G a).toSymp (v - restrict M₁ v) = 0 :=

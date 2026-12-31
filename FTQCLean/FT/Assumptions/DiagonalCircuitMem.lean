@@ -34,9 +34,10 @@ omit [DecidableEq Q] in
 accumulated fault on the measured qubit. -/
 theorem toF2_flips_acc {ss : List (Step Q)} {k : ℕ} {q : Q} (hk : ss[k]? = some (.measX q))
     (acc : Q → Bool) (f : ℕ → Q → Bool) :
-    toF2 (flips ss acc f k) = toF2 (acc q) + toF2 (flips ss (fun _ => false) f k) := by
+    F2.ofBool (flips ss acc f k) = F2.ofBool (acc q) + F2.ofBool (flips ss (fun _ => false) f k) :=
+      by
   rw [toF2_flips_measX _ _ _ _ _ hk, toF2_flips_measX _ _ _ _ _ hk]
-  simp [toF2]
+  simp [F2.ofBool]
 
 /-- **A block of fresh qubits is in the code space**: amplitudes not depending on the bits of the
 block at all depend on them only through their parity. -/
@@ -157,10 +158,10 @@ theorem Z_eq_false (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) {q : Q}
 /-- The phase faults of the rounds on a qubit of either block, over the rounds and any steps
 after them. -/
 theorem sum_repZ_block (ρ : ECLoc t → Pat) (b : Fin 2) (i : Fin (2 * t + 1)) (r : ℕ) :
-    ∑ j ∈ range (nR t + r), toF2 (repZ E.dq E.anc (rnd ρ) j (E.dq (b, i))) =
+    ∑ j ∈ range (nR t + r), F2.ofBool (repZ E.dq E.anc (rnd ρ) j (E.dq (b, i))) =
       measData (ecRounds ρ) b i := by
   rw [sum_range_add]
-  have hz : ∑ x ∈ range r, toF2 (repZ E.dq E.anc (rnd ρ) (nR t + x) (E.dq (b, i))) = 0 := by
+  have hz : ∑ x ∈ range r, F2.ofBool (repZ E.dq E.anc (rnd ρ) (nR t + x) (E.dq (b, i))) = 0 := by
     refine sum_eq_zero fun x _ => ?_
     have hk : 2 * t + 1 ≤ (nR t + x) / rlen (Fin 2) (2 * t + 1) :=
       (Nat.le_div_iff_mul_le (Nat.succ_pos _)).mpr (Nat.le_add_right _ _)
@@ -177,16 +178,16 @@ theorem sum_repZ_block (ρ : ECLoc t → Pat) (b : Fin 2) (i : Fin (2 * t + 1)) 
 /-- **The phase faults the gadget leaves on its output block** add up to `ecOut`: the faults of
 its preparation and the ancilla-block components of the `CZ` faults. -/
 theorem sum_Z_A (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i : Fin (2 * t + 1)) :
-    ∑ j ∈ range E.steps.length, toF2 (E.Z ρ e j (E.A i)) = ecOut ρ i := by
+    ∑ j ∈ range E.steps.length, F2.ofBool (E.Z ρ e j (E.A i)) = ecOut ρ i := by
   rw [E.length_steps]
-  simp only [Z, toF2_xor, sum_add_distrib]
+  simp only [Z, F2.ofBool_xor, sum_add_distrib]
   have hA : E.A i = E.dq (1, i) := by simp [dq]
-  have h1 : ∑ j ∈ range (nR t + (2 * t + 1)), toF2 (repZ E.dq E.anc (rnd ρ) j (E.A i)) =
+  have h1 : ∑ j ∈ range (nR t + (2 * t + 1)), F2.ofBool (repZ E.dq E.anc (rnd ρ) j (E.A i)) =
       measData (ecRounds ρ) 1 i := by
     rw [hA]; exact E.sum_repZ_block ρ 1 i _
-  have h2 : ∑ j ∈ range (nR t + (2 * t + 1)), toF2 (decide (j = 0 ∧ ∃ i', (E.A i = E.D i' ∧
+  have h2 : ∑ j ∈ range (nR t + (2 * t + 1)), F2.ofBool (decide (j = 0 ∧ ∃ i', (E.A i = E.D i' ∧
       e i' = 1) ∨ (E.A i = E.A i' ∧ (ρ (.inl i')).1 = 1))) = (ρ (.inl i)).1 := by
-    rw [sum_eq_single 0 (fun j _ hj => by simp [hj, toF2])
+    rw [sum_eq_single 0 (fun j _ hj => by simp [hj, F2.ofBool])
       (fun h => absurd (mem_range.mpr (by omega)) h)]
     have : (∃ i', (E.A i = E.D i' ∧ e i' = 1) ∨ (E.A i = E.A i' ∧ (ρ (.inl i')).1 = 1)) ↔
         (ρ (.inl i)).1 = 1 := by
@@ -195,15 +196,15 @@ theorem sum_Z_A (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i : Fin (2 
         · exact absurd h.symm (E.hDA _ _)
         · rwa [E.hA h]
       · exact fun h => ⟨i, Or.inr ⟨rfl, h⟩⟩
-    simp only [true_and, this, toF2_decide_eq_one]
-  have h3 : ∑ j ∈ range (nR t + (2 * t + 1)), toF2 (decide (∃ i' : Fin (2 * t + 1),
+    simp only [true_and, this, F2.ofBool_decide]
+  have h3 : ∑ j ∈ range (nR t + (2 * t + 1)), F2.ofBool (decide (∃ i' : Fin (2 * t + 1),
       j = nR t + i' ∧ E.A i = E.D i' ∧ (ρ (.inr (.inr i'))).1 = 1)) = 0 := by
     refine sum_eq_zero fun j _ => ?_
     have : ¬ ∃ i' : Fin (2 * t + 1), j = nR t + i' ∧ E.A i = E.D i' ∧
         (ρ (.inr (.inr i'))).1 = 1 := by
       rintro ⟨i', -, h, -⟩
       exact E.hDA _ _ h.symm
-    simp [this, toF2]
+    simp [this, F2.ofBool]
   rw [h1, h2, h3, ecOut]
   ring
 
@@ -252,12 +253,12 @@ theorem mem_record [Fintype Q] (ρ : ECLoc t ⊕ ECLoc t → Pat) {ψ : Vec Q}
     (hA₁ : ∀ i, Fresh (M.E₁.A i) ψ) (hanc₁ : ∀ k, Fresh (M.E₁.anc k) ψ)
     (hanc₂ : ∀ k, Fresh (M.E₂.anc k) ψ) (m : ℕ → Bool) (hm : prob M.steps (M.Z ρ) m ψ ≠ 0) :
     ∃ m₀ : ℕ → Bool, evolve M.steps (fun _ _ => false) m₀ ψ ≠ 0 ∧
-      (∀ k : Fin (2 * t + 1), toF2 (m (ridx t k)) =
-        measOut (ecRounds fun l => ρ (.inl l)) (toF2 (m₀ (ridx t 0))) k) ∧
-      (∀ k : Fin (2 * t + 1), toF2 (m (M.E₁.steps.length + ridx t k)) =
-        measOut (ecRounds fun l => ρ (.inr l)) (toF2 (m₀ (M.E₁.steps.length + ridx t 0))) k) ∧
-      ∀ i : Fin (2 * t + 1), toF2 (m (M.E₁.steps.length + (ECQ.nR t + i))) =
-        toF2 (m₀ (M.E₁.steps.length + ECQ.nR t)) +
+      (∀ k : Fin (2 * t + 1), F2.ofBool (m (ridx t k)) =
+        measOut (ecRounds fun l => ρ (.inl l)) (F2.ofBool (m₀ (ridx t 0))) k) ∧
+      (∀ k : Fin (2 * t + 1), F2.ofBool (m (M.E₁.steps.length + ridx t k)) =
+        measOut (ecRounds fun l => ρ (.inr l)) (F2.ofBool (m₀ (M.E₁.steps.length + ridx t 0))) k) ∧
+      ∀ i : Fin (2 * t + 1), F2.ofBool (m (M.E₁.steps.length + (ECQ.nR t + i))) =
+        F2.ofBool (m₀ (M.E₁.steps.length + ECQ.nR t)) +
           ((ecOut fun l => ρ (.inl l)) i + ecDataFlip (fun l => ρ (.inr l)) i) := by
   rw [prob_faulty] at hm
   set fl := flips M.steps (fun _ => false) (M.Z ρ)
@@ -307,13 +308,13 @@ theorem mem_record [Fintype Q] (ρ : ECLoc t ⊕ ECLoc t → Pat) {ψ : Vec Q}
   -- the flips
   have hZ₂ : (fun i => M.Z ρ (ℓ + i)) = M.E₂.Z (fun l => ρ (.inr l)) 0 := by
     funext i; simp [Z, ℓ]
-  have hsum : ∀ q, ∑ j ∈ range ℓ, toF2 (M.Z ρ j q) =
-      ∑ j ∈ range ℓ, toF2 (M.E₁.Z (fun l => ρ (.inl l)) 0 j q) :=
+  have hsum : ∀ q, ∑ j ∈ range ℓ, F2.ofBool (M.Z ρ j q) =
+      ∑ j ∈ range ℓ, F2.ofBool (M.E₁.Z (fun l => ρ (.inl l)) 0 j q) :=
     fun q => sum_congr rfl fun j hj => by simp [Z, mem_range.mp hj, ℓ]
   have hsplit : ∀ k, fl (ℓ + k) = flips M.E₂.steps (accEnd M.E₁.steps (fun _ => false) (M.Z ρ))
       (M.E₂.Z (fun l => ρ (.inr l)) 0) k := fun k => by
     rw [← hZ₂]; exact flips_append _ _ _ _ _
-  have hf₁ : ∀ k (hk : k < 2 * t + 1), toF2 (fl (ridx t k)) =
+  have hf₁ : ∀ k (hk : k < 2 * t + 1), F2.ofBool (fl (ridx t k)) =
       roundFlip (ECQ.rnd (fun l => ρ (.inl l)) k) := by
     intro k hk
     have hlt : ridx t k < ℓ := by
@@ -325,7 +326,7 @@ theorem mem_record [Fintype Q] (ρ : ECLoc t ⊕ ECLoc t → Pat) {ψ : Vec Q}
     intro j hj
     have hj' : j < M.E₁.steps.length := lt_of_le_of_lt hj hlt
     simp [Z, hj']
-  have hf₂ : ∀ k (hk : k < 2 * t + 1), toF2 (fl (ℓ + ridx t k)) =
+  have hf₂ : ∀ k (hk : k < 2 * t + 1), F2.ofBool (fl (ℓ + ridx t k)) =
       roundFlip (ECQ.rnd (fun l => ρ (.inr l)) k) := by
     intro k hk
     rw [hsplit, toF2_flips_acc (M.E₂.getElem?_steps_round hk), M.E₂.toF2_flips_round _ 0 hk,
@@ -334,26 +335,26 @@ theorem mem_record [Fintype Q] (ρ : ECLoc t ⊕ ECLoc t → Pat) {ψ : Vec Q}
           (fun i => by have := M.E₂.hDanc i k; rwa [M.hlink] at this)
           (fun k' => (M.hancanc k k').symm)]
         rfl]
-    simp [toF2]
-  have hfd : ∀ i : Fin (2 * t + 1), toF2 (fl (ℓ + (ECQ.nR t + i))) =
+    simp [F2.ofBool]
+  have hfd : ∀ i : Fin (2 * t + 1), F2.ofBool (fl (ℓ + (ECQ.nR t + i))) =
       (ecOut fun l => ρ (.inl l)) i + ecDataFlip (fun l => ρ (.inr l)) i := by
     intro i
     rw [hsplit, toF2_flips_acc (M.E₂.getElem?_steps_data i), M.E₂.toF2_flips_data _ 0 i,
       toF2_accEnd, hsum, congrFun M.hlink i, M.E₁.sum_Z_A]
-    simp [toF2]
+    simp [F2.ofBool]
   refine ⟨fun k => ?_, fun k => ?_, fun i => ?_⟩
-  · rw [hm', toF2_xor, hr₁ k k.isLt, hf₁ k k.isLt, measOut]
+  · rw [hm', F2.ofBool_xor, hr₁ k k.isLt, hf₁ k k.isLt, measOut]
     congr 2
     funext l
     simp [ECQ.rnd, ecRounds, k.isLt]
   · have h := hr₂ k k.isLt
     have h0 := hr₂ 0 (by omega)
-    rw [hm', toF2_xor, h, ← h0, hf₂ k k.isLt, measOut]
+    rw [hm', F2.ofBool_xor, h, ← h0, hf₂ k k.isLt, measOut]
     congr 2
     funext l
     simp [ECQ.rnd, ecRounds, k.isLt]
   · have h := hd₂ i
-    rw [hm', toF2_xor, h, hfd i]
+    rw [hm', F2.ofBool_xor, h, hfd i]
 
 /-- **The decoded outcomes of the memory extended rectangle are ideal** (the support form of
 Aliferis–Preskill, Lemma 2, for the records of `PhaseCodeThreshold.ExRec.mem` under phase
@@ -364,11 +365,11 @@ theorem mem_decode [Fintype Q] (ρ : ECLoc t ⊕ ECLoc t → Pat) (h : count ρ 
     (hA₁ : ∀ i, Fresh (M.E₁.A i) ψ) (hanc₁ : ∀ k, Fresh (M.E₁.anc k) ψ)
     (hanc₂ : ∀ k, Fresh (M.E₂.anc k) ψ) (m : ℕ → Bool) (hm : prob M.steps (M.Z ρ) m ψ ≠ 0) :
     ∃ m₀ : ℕ → Bool, evolve M.steps (fun _ _ => false) m₀ ψ ≠ 0 ∧
-      majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k))) = toF2 (m₀ (ridx t 0)) ∧
-      majority t (fun k : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + ridx t k))) =
-        toF2 (m₀ (M.E₁.steps.length + ridx t 0)) ∧
-      majority t (fun i : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + (ECQ.nR t + i)))) =
-        toF2 (m₀ (M.E₁.steps.length + ECQ.nR t)) := by
+      majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k))) = F2.ofBool (m₀ (ridx t 0)) ∧
+      majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + ridx t k))) =
+        F2.ofBool (m₀ (M.E₁.steps.length + ridx t 0)) ∧
+      majority t (fun i : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + (ECQ.nR t + i)))) =
+        F2.ofBool (m₀ (M.E₁.steps.length + ECQ.nR t)) := by
   obtain ⟨m₀, hne, h1, h2, h3⟩ := M.mem_record ρ hA₁ hanc₁ hanc₂ m hm
   have hg := memGood_of ρ h
   have hc : count (ecRounds fun l => ρ (.inl l)) ≤ t := by

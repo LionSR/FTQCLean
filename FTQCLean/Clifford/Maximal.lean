@@ -7,6 +7,7 @@ import FTQCLean.Clifford.DenseSU
 import FTQCLean.Clifford.MaximalReduction
 import FTQCLean.FT.UniversalityInfinite
 import Mathlib.GroupTheory.Nilpotent
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Theorem 6.9 on every register, and steps of a second proof of maximality
@@ -253,7 +254,7 @@ theorem exists_phase_mul_det_eq_one {n : Type*} [Fintype n] [DecidableEq n] [Non
   obtain ⟨hU, hdet⟩ := Matrix.mem_specialUnitaryGroup_iff.mp hsu
   refine ⟨μ⁻¹, ⟨_, hU⟩ * g⁻¹, ?_, ?_⟩
   · change (μ⁻¹ • g.val) * g.valᴴ = μ⁻¹ • 1
-    rw [Matrix.smul_mul, mul_conjTranspose_self' g.property]
+    rw [Matrix.smul_mul, Matrix.mul_conjTranspose_of_mem_unitaryGroup g.property]
   · rw [inv_mul_cancel_right]
     exact hdet
 

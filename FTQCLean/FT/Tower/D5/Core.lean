@@ -93,21 +93,21 @@ theorem order_getElem?_tl : ∀ i : Fin 17, ∀ k : Fin 4,
   decide +kernel
 
 theorem posRec_tl (t : ecFrag.Loc → F2) (i : Fin 17) (k : Fin 4) :
-    Tableau.posRec ecFrag t (612 + 4 * i.val + k.val) = t (tl i k) := by
+    Frag.posOfLoc ecFrag t (612 + 4 * i.val + k.val) = t (tl i k) := by
   obtain ⟨h, e⟩ := List.getElem?_eq_some_iff.1 (order_getElem?_tl i k)
-  simp only [Tableau.posRec, h, ↓reduceDIte, e]
+  simp only [Frag.posOfLoc, h, ↓reduceDIte, e]
 
 theorem posRec_strX (t : ecFrag.Loc → F2) (i : Fin 17) :
-    Tableau.posRec ecFrag t (612 + 4 * i.val + 1) = strX t i :=
+    Frag.posOfLoc ecFrag t (612 + 4 * i.val + 1) = strX t i :=
   posRec_tl t i 1
 
 theorem posRec_strZ (t : ecFrag.Loc → F2) (i : Fin 17) :
-    Tableau.posRec ecFrag t (612 + 4 * i.val + 3) = strZ t i :=
+    Frag.posOfLoc ecFrag t (612 + 4 * i.val + 3) = strZ t i :=
   posRec_tl t i 3
 
 /-- **The syndrome of the rule of error correction vanishes when the parities `D5.dEC` do.** -/
 theorem ec_syn (t : ecFrag.Loc → F2)
-    (h : ∀ d ∈ dEC, Tableau.sgnBit d (Tableau.posRec ecFrag t) = 0) : ruleEC.syn t = 0 := by
+    (h : ∀ d ∈ dEC, Tableau.sgnBit d (Frag.posOfLoc ecFrag t) = 0) : ruleEC.syn t = 0 := by
   have hX : ∀ f, (H *ᵥ strX t) f = 0 := fun f => by
     rw [mulVec_apply_eq,
       ← h (dX f) (List.mem_append_left _ (List.mem_map_of_mem (List.mem_finRange f)))]

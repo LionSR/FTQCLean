@@ -109,7 +109,7 @@ theorem phIndep_accirc {z l : (accirc g rd).C.L}
       have hrec : (recA g i fun l => κ (.inr (.inr l))) = recA g i fun l => κ' (.inr (.inr l)) := by
         funext s
         simp only [recA, recU]
-        refine congrArg bf (decide_eq_decide.mpr (exists_congr fun j' =>
+        refine congrArg F2.ofBool (decide_eq_decide.mpr (exists_congr fun j' =>
           and_congr_right fun hj' => and_congr_right fun hs => ?_))
         refine iff_of_eq (congrArg (· = true) (hκ _ fun e => ?_))
         have := (h i jj j' 0 e.symm rfl).2 hj' (isMeas_of_slot hs)

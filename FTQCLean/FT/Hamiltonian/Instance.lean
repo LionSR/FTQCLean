@@ -230,7 +230,7 @@ omit [DecidableEq Q] in
 theorem prj_conjTranspose {G : Matrix (Q → F2) (Q → F2) ℂ} (hGH : Gᴴ = G) (c : F2) :
     (prj G c)ᴴ = prj G c := by
   rw [prj, conjTranspose_smul, conjTranspose_add, conjTranspose_one, conjTranspose_smul, hGH,
-    star_sg]
+    F2.star_sign]
   norm_num
 
 /-- The two measurement projections of an involution are orthogonal. -/
@@ -255,7 +255,7 @@ end Proj
 cell, `V = [[P₀, P₁], [P₁, P₀]]`. -/
 theorem exists_generator_meas (S : Finset Q) {G : Matrix (Q → F2) (Q → F2) ℂ}
     (hG : G * G = 1) (hGH : Gᴴ = G) (hloc : IsLocalMat S G)
-    (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (hK : ∀ b, K b = prj G (bf b)) :
+    (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (hK : ∀ b, K b = prj G (F2.ofBool b)) :
     ∃ k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ, k.IsHermitian ∧
       (∀ b b', IsLocalMat S (cellBlock k b b')) ∧
       ∀ b x y, cellDyson (fun _ => k) (b, x) (false, y) = K b x y := by
@@ -264,7 +264,7 @@ theorem exists_generator_meas (S : Finset Q) {G : Matrix (Q → F2) (Q → F2) �
   have h01 := prj_zero_mul_prj_one hG
   have h10 := prj_one_mul_prj_zero hG
   have hs := prj_add_prj G
-  refine exists_generator_of_cellOf S (fun b b' => prj G (bf (b ^^ b'))) (fun b b'' => ?_)
+  refine exists_generator_of_cellOf S (fun b b' => prj G (F2.ofBool (b ^^ b'))) (fun b b'' => ?_)
     (fun b b' => ?_) (fun b b' => isLocalMat_prj hloc _) K (fun b => ?_)
   · cases b <;> cases b'' <;> simp [h00, h11, h01, h10, hs, add_comm]
   · rw [prj_conjTranspose hGH, Bool.xor_comm]
@@ -361,7 +361,7 @@ theorem rot_eq_exp_smul (θ : ℝ) (q : Q) :
   by_cases hxy : x = y
   · subst hxy
     rcases F2.eq_zero_or_eq_one (x q) with h | h <;>
-      simp [h, sg, single_dotProduct, show (1 : F2).val = 1 from rfl] <;> ring_nf
+      simp [h, F2.sign, single_dotProduct, show (1 : F2).val = 1 from rfl] <;> ring_nf
   · simp [hxy]
 
 /-- The controlled-NOT is Hermitian. -/

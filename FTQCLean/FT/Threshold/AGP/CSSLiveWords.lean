@@ -26,7 +26,7 @@ arXiv:quant-ph/0504218, §2), as in `AGP.Compile.liveRel_foldl_trStep`.
 
 ## Main definitions
 
-* `AGP.Compile.randPic`: the picture that does not see a basis.
+* `randPic`: the picture that does not see a basis.
 * `AGP.Compile.tapeC`: the tape of `C` decoded from the tape of `FT(C)`.
 * `AGP.Compile.LiveWords`: the live blocks hold codewords of the bits of the run of `C`.
 
@@ -46,17 +46,6 @@ namespace AGP
 namespace Compile
 
 open CSSTower (PSt)
-
-/-- **The picture that does not see the basis `b`**: the `X` picture for `b`, the `Z` picture
-otherwise. -/
-def randPic (b : Bool) : Pic :=
-  if b then .X else .Z
-
-theorem basis_randPic (b : Bool) : (randPic b).basis b = true := by
-  cases b <;> rfl
-
-theorem eq_randPic {p : Pic} {b : Bool} (h : p.basis b = true) : p = randPic b := by
-  cases p <;> cases b <;> simp_all [randPic, Pic.basis]
 
 variable {Out : Type} (C : CSSTower.Circuit Out)
 

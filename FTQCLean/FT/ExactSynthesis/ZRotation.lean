@@ -292,7 +292,7 @@ theorem rotAxisSU_ey_eq (β : ℝ) :
   rw [rotAxis_ey_eq, rotAxis_ez_eq, star_eq_conjTranspose, ← quatToMat_star, ← quatToMat_mul,
     ← quatToMat_mul]
   congr 1
-  have hs : Real.sqrt 2 * Real.sqrt 2 = 2 := sqrt_two_mul_self
+  have hs : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt zero_le_two
   have hs0 : Real.sqrt 2 ≠ 0 := by positivity
   ext <;> simp [wQuat, Real.cos_neg, Real.sin_neg] <;> field_simp <;>
     first
@@ -518,7 +518,7 @@ theorem normEquationHyp_at_zero (ε : ℝ) :
 an exact unitary. -/
 theorem candidate_with_unsolvable_normEquation :
     IsRzCandidate (rzPhase 0) (1 / 50) 15 181 ∧ ¬ ∃ t : ZOmega, normSq 181 + normSq t = 2 ^ 15 := by
-  have hs := sqrt_two_mul_self
+  have hs := Real.mul_self_sqrt zero_le_two
   have hs0 : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
   have hpow : Real.sqrt 2 ^ 15 = 128 * Real.sqrt 2 := by
     have : Real.sqrt 2 ^ 15 = (Real.sqrt 2 * Real.sqrt 2) ^ 7 * Real.sqrt 2 := by ring

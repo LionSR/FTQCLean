@@ -192,7 +192,7 @@ theorem le_card_of_mem_cycleFamily (hL : 2 ≤ L) {C : Finset (Edge L)} (hC : C 
   by_contra hlt
   push Not at hlt
   apply hv
-  refine toric_mem_of_card_lt hL _ ?_ ?_
+  refine mem_C_Z_of_relBd hL _ ?_ ?_
   · rw [relBd_toricEnds]; exact boundary_vec_edges h.2.1
   · rw [vec_eq_indicator h.2.2.2.1]
     refine lt_of_le_of_lt (card_le_card fun e he => ?_) hlt

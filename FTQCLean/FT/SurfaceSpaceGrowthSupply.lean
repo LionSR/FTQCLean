@@ -40,7 +40,7 @@ open Seed (firstScan secondScan)
 open Bell (Pulse)
 
 def contact (x : Seed.Output K) (p : Bool) : Pin (Seed.Sites K) :=
-  (.inr (x, Terminal.prep p), false)
+  (.inr (x, Route.basis p), false)
 
 def side : Seed.Output K → Bool
   | ⟨_, .inl _⟩ => false
@@ -49,10 +49,10 @@ def side : Seed.Output K → Bool
 theorem supply_base (x : Seed.Output K) (p : Bool) : (base K).source (contact x p) := by
   rcases x with ⟨i, q|q⟩
   · exact Part.source part (disjoint K) (i := some (i, false))
-      (a := Strip.contact (firstScan i) (i.val + 1) q (Terminal.prep p))
+      (a := Strip.contact (firstScan i) (i.val + 1) q (Route.basis p))
       (Strip.supply _ _ q p)
   exact Part.source part (disjoint K) (i := some (i, true))
-    (a := Strip.contact (secondScan i) (i.val + 1) q (Terminal.prep p))
+    (a := Strip.contact (secondScan i) (i.val + 1) q (Route.basis p))
     (Strip.supply _ _ q p)
 
 theorem supply (x : Seed.Output K) (p : Bool) : (edges K).source (contact x p) := by

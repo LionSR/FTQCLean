@@ -54,18 +54,6 @@ variable {ι V : Type*} [DecidableEq ι] [DecidableEq V]
 /-! ### The toggle form of the half-weight inequality -/
 
 omit [DecidableEq V] in
-private theorem cost_split (c : ι → ℕ) (A S : Finset ι) :
-    labelCost c (A \ S) + labelCost c (S ∩ A) = labelCost c A := by
-  have disj : Disjoint (A \ S) (S ∩ A) := disjoint_left.mpr fun _ hi hj =>
-    (mem_sdiff.mp hi).2 (mem_inter.mp hj).1
-  unfold labelCost
-  rw [← sum_union disj]
-  congr 1
-  ext
-  simp only [mem_union, mem_sdiff, mem_inter]
-  tauto
-
-omit [DecidableEq V] in
 /-- **Half-weight inequality, toggle form** (DKLP §5.2). If `S` lies in the residual `F ∆ C`
 and toggling `S` does not lower the cost of `C`, then `S` carries at least half of its cost on
 `F`. No hypothesis on the parities of `F` and `C` is needed: this is what survives when the
@@ -83,8 +71,8 @@ theorem half_weight_of_toggle (c : ι → ℕ) {F C S : Finset ι} (hS : S ⊆ F
   have toggle : labelCost c (C ∆ S) = labelCost c (C \ S) + labelCost c (S \ C) := by
     rw [symmDiff_def]
     exact sum_union disj
-  have inside := cost_split c C S
-  have whole := cost_split c S C
+  have inside := labelCost_sdiff_add_inter c C S
+  have whole := labelCost_sdiff_add_inter c S C
   rw [inter_comm C S] at whole
   rw [toggle] at hle
   rw [compl] at whole hle
@@ -208,14 +196,14 @@ theorem residual_inter_com (ends : ι → V × V) (W : WindowSchedule ι V n)
   simp only [j.isLt, ↓reduceIte]
 
 /-- Commits of windows after `j` that avoid the vertex `v` leave its parity unchanged. -/
-private theorem marks_committed_eq [Finite ι] (ends : ι → V × V) (W : WindowSchedule ι V n)
+theorem marks_committed_add_eq [Finite ι] (ends : ι → V × V) (W : WindowSchedule ι V n)
     (dec : Fin n → (V → F2) → Finset ι) (F : Finset ι) {v : V} (j : Fin n)
     (later : ∀ k : Fin n, j < k → ∀ i ∈ W.com k, ¬Incident ends i v) :
     ∀ m : ℕ, marks ends (F ∆ committed ends W dec F (j + 1 + m)) v =
       marks ends (F ∆ committed ends W dec F (j + 1)) v
   | 0 => rfl
   | m + 1 => by
-    rw [← marks_committed_eq ends W dec F j later m, show (j : ℕ) + 1 + (m + 1) =
+    rw [← marks_committed_add_eq ends W dec F j later m, show (j : ℕ) + 1 + (m + 1) =
       (j + 1 + m) + 1 by omega]
     by_cases hk : (j : ℕ) + 1 + m < n
     · rw [committed_succ ends W dec F ⟨_, hk⟩, ← symmDiff_assoc]
@@ -240,7 +228,7 @@ theorem isRelClosed_committed [Finite ι] (ends : ι → V × V) (bd : V → Pro
     IsRelClosed ends bd (F ∆ committed ends W dec F n) := by
   intro v hv
   obtain ⟨j, hint, hcom, later⟩ := cover v hv
-  have key := marks_committed_eq ends W dec F j later (n - (j + 1))
+  have key := marks_committed_add_eq ends W dec F j later (n - (j + 1))
   rw [show (j : ℕ) + 1 + (n - (j + 1)) = n by have := j.isLt; omega] at key
   rw [key, committed_succ ends W dec F j, ← symmDiff_assoc, marks_symmDiff, Pi.add_apply]
   have hout : marks ends (windowOutput ends W dec F j ∩ W.com j) v =

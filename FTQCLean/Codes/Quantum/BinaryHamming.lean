@@ -74,9 +74,6 @@ open Submodule
 variable {V : Type*} [AddCommGroup V] [Module F2 V] [FiniteDimensional F2 V]
   {B : LinearMap.BilinForm F2 V}
 
-private theorem F2.eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 := by
-  revert a h; decide
-
 /-- In dimension at least two, a nondegenerate symmetric form over `F₂` that is not alternating
 has a vector `v` with `B v v = 1` whose orthogonal complement is not alternating either. -/
 private theorem exists_pair_of_two_le (hs : B.IsSymm) (hn : B.Nondegenerate)
@@ -468,11 +465,6 @@ end BinaryHamming
 namespace CSSCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The bit string on two blocks with `u` on the control block `false` and `v` on the target
-block `true`. -/
-def pair (u v : ι → F2) : Bool × ι → F2 :=
-  fun p => if p.1 then v p.2 else u p.2
 
 /-- Transversal CNOT maps `X^u ⊗ X^v ↦ X^u ⊗ X^{u + v}`. -/
 theorem transversalCNOT_ofX_pair (u v : ι → F2) :

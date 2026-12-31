@@ -285,7 +285,7 @@ theorem over_boundary (D : Cell 4 L → F2) (x : Site L) : over (boundary D) x =
   have h : ∀ z, ∑ w, D (![x.1, x.2, z, w - 1], insert 3 {0, 1}) =
       ∑ w, D (![x.1, x.2, z, w], insert 3 {0, 1}) := fun z =>
     Equiv.sum_comp (Equiv.subRight (1 : ZMod L)) fun w => D (![x.1, x.2, z, w], insert 3 {0, 1})
-  simp only [h, h', Dim.F2.add_self, add_zero]
+  simp only [h, h', F2.add_self, add_zero]
 
 /-- For a cycle the parity is the same at all positions. -/
 theorem over_const {C : Cell 4 L → F2} (hC : boundary C = 0) (x y : Site L) :
@@ -308,15 +308,15 @@ theorem over_const {C : Cell 4 L → F2} (hC : boundary C = 0) (x y : Site L) :
   have k0 : ∀ a b, over C (a, b) = over C (a - 1, b) := fun a b => by
     have h : ∑ z, ∑ w, boundary C (![a, b, z, w], {1}) = 0 := by simp [hC]
     simp only [boundary, c1, sum_insert (by decide : (0 : Fin 4) ∉ ({2, 3} : Finset (Fin 4))),
-      sum_pair (by decide : (2 : Fin 4) ≠ 3), m, sum_add_distrib, s2, s3, Dim.F2.add_self,
+      sum_pair (by decide : (2 : Fin 4) ≠ 3), m, sum_add_distrib, s2, s3, F2.add_self,
       add_zero] at h
-    exact Dim.F2.eq_of_add h
+    exact CharTwo.add_eq_zero.1 h
   have k1 : ∀ a b, over C (a, b) = over C (a, b - 1) := fun a b => by
     have h : ∑ z, ∑ w, boundary C (![a, b, z, w], {0}) = 0 := by simp [hC]
     simp only [boundary, c0, sum_insert (by decide : (1 : Fin 4) ∉ ({2, 3} : Finset (Fin 4))),
-      sum_pair (by decide : (2 : Fin 4) ≠ 3), m, sum_add_distrib, s2, s3, Dim.F2.add_self,
+      sum_pair (by decide : (2 : Fin 4) ≠ 3), m, sum_add_distrib, s2, s3, F2.add_self,
       add_zero, h10] at h
-    exact Dim.F2.eq_of_add h
+    exact CharTwo.add_eq_zero.1 h
   have key : ∀ x : Site L, over C x = over C (0, 0) := by
     have n0 : ∀ (n : ℕ) b, over C ((n : ZMod L), b) = over C (0, b) := fun n b => by
       induction n with
@@ -354,7 +354,7 @@ theorem boundary_univ : boundary (chain (univ : Finset (Site L))) = 0 := by
           fin_cases k
           exacts [rfl, rfl, h.1.symm, h.2.symm]) rfl
     rw [h1, h1]
-    rcases hj with rfl | rfl <;> simp [e, Dim.F2.add_self]
+    rcases hj with rfl | rfl <;> simp [e, F2.add_self]
   funext ⟨v, S⟩
   by_cases hS : ∃ i, S = {i}
   · obtain ⟨i, rfl⟩ := hS
@@ -375,7 +375,7 @@ theorem fails_chain {A : Finset (Site L)} (hA : L ^ 2 < 2 * #A) : Fails (chain A
   · have hcyc : boundary (chain A + C) = 0 := by
       rw [boundary_add, hC.1.2]
       funext c
-      exact Dim.F2.add_self _
+      exact F2.add_self _
     have hcard : #A + #Aᶜ = L ^ 2 := by
       rw [card_add_card_compl, Fintype.card_prod, ZMod.card, sq]
     -- the complement in the plane has the same syndrome
@@ -391,7 +391,7 @@ theorem fails_chain {A : Finset (Site L)} (hA : L ^ 2 < 2 * #A) : Fails (chain A
       have h3 := boundary_add (chain A) (chain Aᶜ)
       rw [h1, boundary_univ] at h3
       funext c
-      exact (Dim.F2.eq_of_add (congrFun h3 c).symm).symm
+      exact (CharTwo.add_eq_zero.1 (congrFun h3 c).symm).symm
     have hw := hC.2 _ ⟨isChain_chain _, h2⟩
     rw [weight_chain] at hw
     -- a position with an error and without a face of the correction

@@ -98,6 +98,19 @@ def Pic.basis : Pic → Bool → Bool
   | .X, b => b
   | .Z, b => !b
 
+namespace Compile
+
+theorem basis_randPic (b : Bool) : (randPic b).basis b = true := by
+  cases b <;> rfl
+
+theorem eq_randPic {p : Pic} {b : Bool} (h : p.basis b = true) : p = randPic b := by
+  cases p <;> cases b <;> simp_all [randPic, Pic.basis]
+
+theorem basis_readPic (b : Bool) : (readPic b).basis b = false := by
+  cases b <;> rfl
+
+end Compile
+
 /-- **A location as a CSS location** on the qubits `Fin m` (faithful for `AGP.Op.IsCSSOn m`). -/
 def Op.toCSS (m : ℕ) [NeZero m] : Op → CSSTower.Op (Fin m)
   | prep0 q | prepP q => .prep (Fin.ofNat m q)

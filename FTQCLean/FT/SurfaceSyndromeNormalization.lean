@@ -16,7 +16,7 @@ the check instrument. No assumption on the fault distribution enters.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -32,8 +32,9 @@ theorem Scan.complete (S : Scan P C) (f : Draw P C) : Kraus.IsTP (S.record f) :=
   have h := tp_relabel a (Equiv.addRight (S.frame f).flip)
   have k : (zph (S.frame f).z * shift (S.frame f).x)ᴴ *
       (zph (S.frame f).z * shift (S.frame f).x) = 1 :=
-    iso (pauli_isometry _) (pauli_isometry _)
-  have n : ‖bitSign (S.frame f).phase‖ = 1 := by simp [bitSign]
+    iso ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+      ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+  have n : ‖F2.sign ℂ (S.frame f).phase‖ = 1 := by simp [F2.sign]
   change Kraus.IsTP (fun s => S.record f s)
   simp_rw [Scan.record_eq]
   exact tp_phase (tp_after h k) n
@@ -42,8 +43,9 @@ theorem Scan.completeX (S : Scan P C) (f : Draw P C) : Kraus.IsTP (S.recordX f) 
   have h := tp_relabel (tp_xMeas S.check) (Equiv.addRight (S.frame f).flip)
   have k : (shift (S.frame f).z * zph (S.frame f).x)ᴴ *
       (shift (S.frame f).z * zph (S.frame f).x) = 1 :=
-    iso (pauli_isometry _) (pauli_isometry _)
-  have n : ‖bitSign (S.frame f).phase‖ = 1 := by simp [bitSign]
+    iso ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+      ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+  have n : ‖F2.sign ℂ (S.frame f).phase‖ = 1 := by simp [F2.sign]
   change Kraus.IsTP (fun s => S.recordX f s)
   simp_rw [Scan.recordX_eq]
   exact tp_phase (tp_after h k) n
@@ -52,7 +54,8 @@ theorem Round.complete (R : Round P Z X) (f : Pattern P Z X) :
     Kraus.IsTP (fun r : (Z → F2) × (X → F2) => R.record f r.1 r.2) :=
   tp_after (tp_pair (R.sz.complete (zDraw f))
     (L := fun _ => R.sx.recordX (xDraw f)) (fun _ => R.sx.completeX _))
-    (iso (pauli_isometry _) (pauli_isometry _))
+    (iso ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _)))
+      ((Matrix.conjTranspose_mul_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _))))
 
 theorem Round.repeated {T : ℕ} (R : Round P Z X) (f : Ledger P Z X T) :
     Kraus.IsTP fun r => R.run f r (Fin.last T) := by

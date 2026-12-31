@@ -106,7 +106,7 @@ theorem exists_toH_measOp {S : StabCode ι} {g : Pauli ι} (hg : g ∈ S) (C : L
     rw [GenPauli.isHermitian_iff_mul_self, ← CtrlLayer.word_add]
     have : (fun _ : Fin w => (1 : F2)) + (fun _ => 1) = 0 := by
       funext k
-      exact f2_add_self 1
+      exact ZModModule.add_self 1
     rw [this, CtrlLayer.word_zero]
   rw [Pauli.isHermitian_iff_eq_herm, hWs] at hWh
   generalize g.toSymp = v at hgh hWh

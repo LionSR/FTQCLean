@@ -133,14 +133,6 @@ theorem extend_extend (x x' : Y → F2) (τ : Q → F2) :
       Function.extend_apply' _ _ _ hq]
 
 omit [Fintype Q] [DecidableEq Q] [Fintype Y] [DecidableEq Y] in
-theorem extend_self (τ : Q → F2) : Function.extend ℓ (τ ∘ ℓ) τ = τ := by
-  funext q
-  by_cases hq : ∃ y, ℓ y = q
-  · obtain ⟨y, rfl⟩ := hq
-    rw [hℓ.extend_apply, Function.comp_apply]
-  · rw [Function.extend_apply' _ _ _ hq]
-
-omit [Fintype Q] [DecidableEq Q] [Fintype Y] [DecidableEq Y] in
 theorem extend_apply_leaf (x : Y → F2) (τ : Q → F2) (y : Y) :
     Function.extend ℓ x τ (ℓ y) = x y :=
   hℓ.extend_apply _ _ _
@@ -178,7 +170,7 @@ theorem sum_piB (v : (Q → F2) → ℂ) : ∑ β, piB ℓ v β = v := by
     exact Finset.prod_congr rfl fun y _ => tBasis_complete_apply _ _
   simp only [e]
   rw [Finset.sum_eq_single (τ ∘ ℓ)]
-  · rw [Finset.prod_eq_one fun y _ => by simp, one_mul, extend_self hℓ]
+  · rw [Finset.prod_eq_one fun y _ => by simp, one_mul, hℓ.extend_comp_self]
   · intro x _ hx
     obtain ⟨y, hy⟩ : ∃ y, τ (ℓ y) ≠ x y := by
       by_contra h
@@ -202,13 +194,13 @@ theorem sum_split {M : Type*} [AddCommMonoid M] (f : (Q → F2) → M) :
     exact Function.extend_comp hℓ _ _
   · intro τ hτ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
-    rw [extend_extend hℓ, ← hτ, extend_self hℓ]
+    rw [extend_extend hℓ, ← hτ, hℓ.extend_comp_self]
   · intro σ hσ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
-    rw [extend_extend hℓ, ← hσ, extend_self hℓ]
+    rw [extend_extend hℓ, ← hσ, hℓ.extend_comp_self]
   · intro τ hτ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
-    rw [extend_extend hℓ, ← hτ, extend_self hℓ]
+    rw [extend_extend hℓ, ← hτ, hℓ.extend_comp_self]
 
 end Basis
 
@@ -334,20 +326,14 @@ theorem norm_toLp_sq {n : Type} [Fintype n] (v : n → ℂ) :
 
 variable {Out : Type} (A : FCircuit Out)
 
-/-- The Kraus operator of the branch `m` of a circuit with feed-forward, its gates chosen on the
-record of the branch. -/
-noncomputable def brK (m : A.C.L → Bool) : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ :=
-  skprod A.C.basis (A.had (qrec A.C.basis 0 A.C.prog m)) (A.ph (qrec A.C.basis 0 A.C.prog m))
-    A.C.dg 0 A.C.prog m
-
 theorem adaptLaw_brK [DecidableEq Out] (ψ : (A.C.Q → F2) → ℂ) (x : Out) :
     A.adaptLaw (vecMulVec ψ (star ψ)) x =
       ∑ m, if A.C.readout (qrec A.C.basis 0 A.C.prog m) = x then
-        ∑ τ, ‖(brK A m *ᵥ ψ) τ‖ ^ 2 else 0 :=
+        ∑ τ, ‖(consK A m *ᵥ ψ) τ‖ ^ 2 else 0 :=
   adaptLaw_pure A ψ x
 
 theorem sum_brK_of_unit [Finite Out] (ψ : (A.C.Q → F2) → ℂ) (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1) :
-    ∑ m, ∑ τ, ‖(brK A m *ᵥ ψ) τ‖ ^ 2 = 1 := by
+    ∑ m, ∑ τ, ‖(consK A m *ᵥ ψ) τ‖ ^ 2 = 1 := by
   classical
   have := Fintype.ofFinite Out
   have h := sum_adaptLaw A (isDensity_pure hn)
@@ -357,7 +343,7 @@ theorem sum_brK_of_unit [Finite Out] (ψ : (A.C.Q → F2) → ℂ) (hn : ∑ τ,
 
 /-- **The branches of a circuit with feed-forward form an isometry.** -/
 theorem sum_brK [Finite Out] (v : (A.C.Q → F2) → ℂ) :
-    ∑ m, ∑ τ, ‖(brK A m *ᵥ v) τ‖ ^ 2 = ∑ τ, ‖v τ‖ ^ 2 := by
+    ∑ m, ∑ τ, ‖(consK A m *ᵥ v) τ‖ ^ 2 = ∑ τ, ‖v τ‖ ^ 2 := by
   set s := ∑ τ, ‖v τ‖ ^ 2 with hs_def
   have hs0 : 0 ≤ s := Finset.sum_nonneg fun _ _ => by positivity
   rcases hs0.lt_or_eq with hs | hs
@@ -411,21 +397,21 @@ theorem sum_abs_adaptLaw_sub_le' [Fintype Out] (ψ φ : (A.C.Q → F2) → ℂ) 
     ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x| ≤
       vn (ψ - φ) * (vn ψ + vn φ) := by
   set a : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
+    ‖(WithLp.toLp 2 (consK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
   set b : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ φ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hb
+    ‖(WithLp.toLp 2 (consK A m *ᵥ φ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hb
   set d : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ (ψ - φ)) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hd
-  have ha2 : ∀ m, a m ^ 2 = ∑ τ, ‖(brK A m *ᵥ ψ) τ‖ ^ 2 := fun m => norm_toLp_sq _
-  have hb2 : ∀ m, b m ^ 2 = ∑ τ, ‖(brK A m *ᵥ φ) τ‖ ^ 2 := fun m => norm_toLp_sq _
-  have hd2 : ∀ m, d m ^ 2 = ∑ τ, ‖(brK A m *ᵥ (ψ - φ)) τ‖ ^ 2 := fun m => norm_toLp_sq _
+    ‖(WithLp.toLp 2 (consK A m *ᵥ (ψ - φ)) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hd
+  have ha2 : ∀ m, a m ^ 2 = ∑ τ, ‖(consK A m *ᵥ ψ) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hb2 : ∀ m, b m ^ 2 = ∑ τ, ‖(consK A m *ᵥ φ) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hd2 : ∀ m, d m ^ 2 = ∑ τ, ‖(consK A m *ᵥ (ψ - φ)) τ‖ ^ 2 := fun m => norm_toLp_sq _
   have hab : ∀ m, |a m ^ 2 - b m ^ 2| ≤ d m * a m + d m * b m := by
     intro m
-    have h1 : d m = ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2)) -
-        WithLp.toLp 2 (brK A m *ᵥ φ)‖ := by
+    have h1 : d m = ‖(WithLp.toLp 2 (consK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2)) -
+        WithLp.toLp 2 (consK A m *ᵥ φ)‖ := by
       simp only [hd, mulVec_sub, WithLp.toLp_sub]
-    have h2 := abs_norm_sub_norm_le (WithLp.toLp 2 (brK A m *ᵥ ψ) :
-      EuclideanSpace ℂ (A.C.Q → F2)) (WithLp.toLp 2 (brK A m *ᵥ φ))
+    have h2 := abs_norm_sub_norm_le (WithLp.toLp 2 (consK A m *ᵥ ψ) :
+      EuclideanSpace ℂ (A.C.Q → F2)) (WithLp.toLp 2 (consK A m *ᵥ φ))
     rw [← h1] at h2
     have ha0 : 0 ≤ a m := norm_nonneg _
     have hb0 : 0 ≤ b m := norm_nonneg _
@@ -531,7 +517,7 @@ theorem coef_prodIn (a : Y → F2 → ℂ) (β : Y → Bool) (τ : Q → F2) :
 
 theorem wgt_prodIn (a : Y → F2 → ℂ) (β : Y → Bool) :
     wgt ℓ (prodIn ℓ a) β = ∏ y, ‖amp (tBasis (β y)) (a y)‖ ^ 2 := by
-  have h00 : Function.extend ℓ (0 : Y → F2) (0 : Q → F2) = 0 := extend_self hℓ 0
+  have h00 : Function.extend ℓ (0 : Y → F2) (0 : Q → F2) = 0 := hℓ.extend_comp_self 0
   have hmem : (0 : Q → F2) ∈ Finset.univ.filter (fun σ : Q → F2 => σ ∘ ℓ = 0) :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
   unfold wgt
@@ -540,7 +526,7 @@ theorem wgt_prodIn (a : Y → F2 → ℂ) (β : Y → Bool) :
       Finset.prod_pow]
   · intro σ hσ h0
     have hσ' : σ ∘ ℓ = 0 := (Finset.mem_filter.mp hσ).2
-    have e : Function.extend ℓ 0 σ = σ := by rw [← hσ', extend_self hℓ]
+    have e : Function.extend ℓ 0 σ = σ := by rw [← hσ', hℓ.extend_comp_self]
     rw [coef_prodIn hℓ, e, ite_eq_right h0, mul_zero, norm_zero]
     norm_num
 
@@ -621,7 +607,7 @@ noncomputable def aRot (φ : ℝ) (b : F2) : ℂ :=
     magicStateT b
 
 theorem star_mul_magicStateT (b : F2) : star (magicStateT b) * magicStateT b = 2⁻¹ := by
-  rcases MagicTwirl.F2_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [magicStateT_zero, star_mul', RCLike.star_def, map_inv₀, star_tPhase,
       star_invSqrt2, inv_inv]
     field_simp [tPhase_ne_zero]

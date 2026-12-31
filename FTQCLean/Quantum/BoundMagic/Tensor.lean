@@ -210,7 +210,7 @@ theorem pauli_joinSymp (v : Symp ι F2) (w : Symp κ F2) :
     intro m n
     rw [← Pauli.phaseChar_apply, ← Pauli.phaseChar_apply, ← Pauli.phaseChar_apply, Nat.cast_add,
       AddChar.map_add_eq_mul]
-  simp only [hx, hz, neg_one_pow_val_add, hI]
+  simp only [hx, hz, F2.neg_one_pow_val_add, hI]
   split_ifs with h1 h2 h3 <;> first | ring1 | (exfalso; tauto)
 
 

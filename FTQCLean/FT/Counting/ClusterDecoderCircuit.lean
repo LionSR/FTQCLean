@@ -157,7 +157,7 @@ theorem prob_logicalFail_of_spread_le_cluster (P : DistProblem C O Q) (τ : C �
       rw [hSk, LinearMap.mem_ker, Matrix.mulVecLin_apply]
       exact h0)⟩
     exact absurd h1 (not_le.2 hlt)
-  have hwcol : ∀ b, #(checks (stH P.H T) b) ≤ max c 2 := fun b =>
+  have hwcol : ∀ b, #(FlipDecoder.nbr (stH P.H T) b) ≤ max c 2 := fun b =>
     hammingNorm_stH_col_le hcol T b
   have hΔ := card_neighbor_le (H := stH P.H T) hwcol fun x => hammingNorm_stH_row_le hrow T x
   have hΔ1 : 1 ≤ max c 2 * (r + 2) :=

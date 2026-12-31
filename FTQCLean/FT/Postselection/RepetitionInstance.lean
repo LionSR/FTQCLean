@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.RepetitionBlocks
 import Mathlib.Analysis.Complex.ExponentialBounds
+import FTQCLean.Binary.F2
 
 /-!
 # The repetition-code memory satisfies the hypotheses of `memoryless_bound`
@@ -219,7 +220,7 @@ theorem sect_zstate : sect (zstate (N := N)) = single psi0 := by
   funext w; ext b s
   by_cases hw : w = 0
   · subst hw; obtain rfl := sec_zero_eq s
-    rcases z01 b with rfl | rfl
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · simp only [sect, zstate, gam, Fin.coe_ofNat_eq_mod, Nat.zero_mod, zero_smul, add_zero, z0,
         rep_zero, ↓reduceIte, single, psi0, e₀, Pi.single_eq_same, PiLp.single_eq_same]
       exact (PiLp.single_eq_same (p := 2) (β := fun _ : Sec N 0 => ℂ) z0 1).symm

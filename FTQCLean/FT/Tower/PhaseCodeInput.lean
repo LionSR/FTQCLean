@@ -93,10 +93,10 @@ open CSSTower HTower PhaseTower
 /-! ### Bits of a block -/
 
 /-- The parity of a word of `F2`, as a bit. -/
-theorem sum_w3 (w : Fin 3 → F2) : ∑ i, w i = bf (par3 fun i => MTower.tb (w i)) := by
+theorem sum_w3 (w : Fin 3 → F2) : ∑ i, w i = F2.ofBool (par3 fun i => MTower.tb (w i)) := by
   revert w; decide
 
-theorem card_par3 (b : F2) : Fintype.card {w : W3 // bf (par3 w) = b} = 4 := by
+theorem card_par3 (b : F2) : Fintype.card {w : W3 // F2.ofBool (par3 w) = b} = 4 := by
   revert b; decide
 
 /-! ### The encoder of the phase code -/
@@ -115,7 +115,7 @@ def Valid (y : PQ P → F2) : Prop := ∀ b, y (Sum.inr b) = 0
 instance (y : PQ P → F2) : Decidable (Valid y) := inferInstanceAs (Decidable (∀ _, _))
 
 /-- **The logical value of a basis state**: the parities of its data blocks. -/
-def lval (y : PQ P → F2) : Q → F2 := fun q => bf (par3 (pblk y q))
+def lval (y : PQ P → F2) : Q → F2 := fun q => F2.ofBool (par3 (pblk y q))
 
 /-- The normalization `4 ^ (-|Q| / 2) = 2 ^ (-|Q|)` of the encoder. -/
 noncomputable def nrm (Q : Type) [Fintype Q] : ℝ := (2 : ℝ)⁻¹ ^ Fintype.card Q
@@ -158,11 +158,12 @@ theorem encode_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (y y' : PQ P → F2
 
 /-- The valid basis states of a given logical value, block by block. -/
 def fibEquiv (z : Q → F2) :
-    {y : PQ P → F2 // Valid y ∧ lval y = z} ≃ ∀ q, {w : W3 // bf (par3 w) = z q} where
+    {y : PQ P → F2 // Valid y ∧ lval y = z} ≃ ∀ q, {w : W3 // F2.ofBool (par3 w) = z q} where
   toFun y q := ⟨pblk y.val q, congrFun y.property.2 q⟩
-  invFun f := ⟨fun p => Sum.elim (fun x => bf ((f x.1).val x.2)) (fun _ => 0) p,
+  invFun f := ⟨fun p => Sum.elim (fun x => F2.ofBool ((f x.1).val x.2)) (fun _ => 0) p,
     ⟨fun _ => rfl, funext fun q => by
-      have e : pblk (P := P) (fun p => Sum.elim (fun x => bf ((f x.1).val x.2)) (fun _ => 0) p) q =
+      have e : pblk (P := P) (fun p => Sum.elim (fun x => F2.ofBool ((f x.1).val x.2)) (fun _ => 0)
+        p) q =
           (f q).val := funext fun i => MTower.tb_bf _
       rw [lval, e]; exact (f q).property⟩⟩
   left_inv y := Subtype.ext (funext fun p => by
@@ -170,7 +171,7 @@ def fibEquiv (z : Q → F2) :
     · exact MTower.bf_tb _
     · exact (y.property.1 b).symm)
   right_inv f := funext fun q => Subtype.ext (funext fun i => by
-    change MTower.tb (bf ((f q).val i)) = (f q).val i
+    change MTower.tb (F2.ofBool ((f q).val i)) = (f q).val i
     exact MTower.tb_bf _)
 
 /-- **`4 ^ |Q|` valid basis states of each logical value.** -/
@@ -275,9 +276,9 @@ theorem trace_encode_hmat (ρ : Matrix (Q → F2) (Q → F2) ℂ) {w : HV Q} {x 
   simp only [hmat, Matrix.mul_smul, Matrix.trace_smul]
   congr 1
   rw [MTower.trace_mul_pmat, MTower.trace_mul_pmat]
-  have e : ∀ y : PQ P → F2, encode P ρ y (y + toF U) * sg (toF V ⬝ᵥ y) =
+  have e : ∀ y : PQ P → F2, encode P ρ y (y + toF U) * F2.sign ℂ (toF V ⬝ᵥ y) =
       if Valid y then ((nrm Q ^ 2 : ℝ) : ℂ) *
-        (ρ (lval y) (lval y + toF u) * sg (toF v ⬝ᵥ lval y)) else 0 := by
+        (ρ (lval y) (lval y + toF u) * F2.sign ℂ (toF v ⬝ᵥ lval y)) else 0 := by
     intro y
     rw [encode_apply]
     by_cases hy : Valid y
@@ -285,7 +286,7 @@ theorem trace_encode_hmat (ρ : Matrix (Q → F2) (Q → F2) ℂ) {w : HV Q} {x 
       simp only [hy, hy', and_self, ↓reduceIte, lval_add hL, dot_lval hL y, mul_assoc]
     · simp [hy]
   simp only [e]
-  rw [sum_valid (fun z => ((nrm Q ^ 2 : ℝ) : ℂ) * (ρ z (z + toF u) * sg (toF v ⬝ᵥ z))),
+  rw [sum_valid (fun z => ((nrm Q ^ 2 : ℝ) : ℂ) * (ρ z (z + toF u) * F2.sign ℂ (toF v ⬝ᵥ z))),
     ← Finset.mul_sum, ← mul_assoc, mul_comm (4 ^ Fintype.card Q : ℂ), nrm_sq_mul, one_mul]
 
 theorem trace_encode_hmatO (ρ : Matrix (Q → F2) (Q → F2) ℂ) {W : HW Q} {X : HW (PQ P)}
@@ -1548,7 +1549,7 @@ theorem bornLawI_tCSS : MTower.bornLawI tCSS MTower.rhoA 0 = fun x =>
   have hs : (Real.sqrt 2)⁻¹ = Real.sqrt 2 / 2 := by
     field_simp
     rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  cases x <;> norm_num [MTower.sgnB, hs] <;> ring
+  cases x <;> norm_num [F2.boolSign, hs] <;> ring
 
 /-- **A magic state measured through the phase code and the Steane tower, under biased noise
 above the Steane threshold.** With phase rate `p_Z = 10⁻⁵ > p_th = 1 / 327645` and no other

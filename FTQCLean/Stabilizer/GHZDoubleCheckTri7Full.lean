@@ -95,18 +95,18 @@ abbrev ΛFull : FaultModel c where
   Mech := MechFull
   step μ := ⟨μ.stepN, μ.stepN_lt⟩
   pauli := MechFull.pauli
-  roFlip μ := fun m => bitAt μ.roMask m.val
+  roFlip μ := fun m => F2.ofNatBit μ.roMask m.val
 
 /-- The flip mask of a fault on the record. -/
 def MechFull.flipMask (μ : MechFull) : ℕ := flips circuit μ.stepN μ.masks ^^^ μ.roMask
 
 theorem flipVec_full_eq (μ : ΛFull.Mech) :
-    ΛFull.flipVec μ = fun m => bitAt (MechFull.flipMask μ) m.val := by
+    ΛFull.flipVec μ = fun m => F2.ofNatBit (MechFull.flipMask μ) m.val := by
   funext m
   change c.pauliFlipVec ⟨MechFull.stepN μ, MechFull.stepN_lt μ⟩ (MechFull.pauli μ) m +
-    bitAt (MechFull.roMask μ) m.val = _
+    F2.ofNatBit (MechFull.roMask μ) m.val = _
   rw [pauliFlipVec_eq_bitAt circuit _ _ (MechFull.masks μ) (MechFull.toSymp_pauli μ)]
-  simp only [MechFull.flipMask, bitAt_xor]
+  simp only [MechFull.flipMask, F2.ofNatBit_xor]
 
 /-- The single-qubit faults of the output readout that flip `Ȳ` and no detector, as
 `(step, qubit, Pauli)`; found by the enumeration of `undetected_harmful_check`. -/

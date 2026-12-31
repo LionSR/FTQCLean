@@ -58,7 +58,7 @@ namespace CSSCode
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-private theorem mem_dual_comap {e : ι ≃ κ} {D : LinearCode F2 ι} {y : κ → F2} :
+theorem mem_dual_comap {e : ι ≃ κ} {D : LinearCode F2 ι} {y : κ → F2} :
     y ∈ LinearCode.dual (D.comap (LinearEquiv.funCongrLeft F2 F2 e).toLinearMap) ↔
       y ∘ e ∈ D.dual := by
   rw [LinearCode.mem_dual, LinearCode.mem_dual]
@@ -94,7 +94,7 @@ theorem mem_reindex_C_Z {e : ι ≃ κ} {C : CSSCode ι} {y : κ → F2} :
   rfl
 
 omit [Fintype ι] [Fintype κ] in
-private theorem finrank_comap (e : ι ≃ κ) (D : LinearCode F2 ι) :
+theorem finrank_comap (e : ι ≃ κ) (D : LinearCode F2 ι) :
     Module.finrank F2 (D.comap (LinearEquiv.funCongrLeft F2 F2 e).toLinearMap) =
       Module.finrank F2 D := by
   rw [Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Stabilizer.ColorCode
+import FTQCLean.FT.Postselection.CheckCircuit
 
 /-!
 # The single-fault certificate of the GSJ `d = 3` check circuit
@@ -61,9 +62,6 @@ def prop : Bool × ℕ → Pauli (Fin 13) → Option (Pauli (Fin 13))
 /-- The data part of a frame. -/
 def restr (P : Pauli (Fin 13)) : Pauli (Fin 7) := ⟨P.x ∘ dq, P.z ∘ dq, P.phase⟩
 
-/-- `X` on every data qubit. -/
-def xAll : Pauli (Fin 7) := ⟨1, 0, 0⟩
-
 /-- No nonzero Hamming codeword is supported on the support of `F`. -/
 def NoKernel (F : Pauli (Fin 7)) : Prop :=
   ∀ x : Fin 7 → F2, (∀ i, F.x i = 0 → F.z i = 0 → x i = 0) → tri7.checkMatrix *ᵥ x = 0 → x = 0
@@ -72,7 +70,7 @@ instance (F : Pauli (Fin 7)) : Decidable (NoKernel F) := by unfold NoKernel; inf
 
 /-- A frame passes: rejected at the end, or its data part is harmless. -/
 def Passes (P : Pauli (Fin 13)) : Prop :=
-  (∃ p ∈ partners, P.z p = 1) ∨ NoKernel (restr P) ∨ NoKernel (restr P * xAll)
+  (∃ p ∈ partners, P.z p = 1) ∨ NoKernel (restr P) ∨ NoKernel (restr P * CheckCircuit.xAll)
 
 instance (P : Pauli (Fin 13)) : Decidable (Passes P) := by unfold Passes; infer_instance
 

@@ -43,7 +43,7 @@ theorem wtIn_le (W : Finset ι) (a : ι → ZMod 2) : wtIn W a ≤ #W := by
   exact hammingNorm_le_card_fintype
 
 theorem wtOut_le (W : Finset ι) (a : ι → ZMod 2) : wtOut W a ≤ Fintype.card ι - #W := by
-  rw [wtOut, ← hammingNorm_subtype, ← card_subtype_not_mem]
+  rw [wtOut, ← hammingNorm_subtype, ← Fintype.card_coe W, ← Fintype.card_subtype_compl]
   exact hammingNorm_le_card_fintype
 
 theorem sum_splitA (D : LinearCode (ZMod 2) ι) (W : Finset ι) (f : ℕ → ℕ → ℝ) :
@@ -197,7 +197,7 @@ theorem exists_splitData' (h : IsTransversalTCode D x r d) :
       have := h.zDist b hb hxb
       rw [← wtIn_add_wtOut W b] at this
       omega
-    S_pow := ⟨Module.finrank (ZMod 2) D, by rw [card_words_eq]; push_cast; rfl⟩ },
+    S_pow := ⟨Module.finrank (ZMod 2) D, by rw [LinearCode.card_words]; push_cast; rfl⟩ },
     fun hZS s t hs h1 h2 => ?_⟩
   change (#(LinearCode.words D) : ℝ) *
     #((LinearCode.words D.dual).filter fun b => wtIn W b = s ∧ wtOut W b = t) = 0

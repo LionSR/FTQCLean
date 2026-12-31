@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import FTQCLean.Binary.F2
 
 /-!
 # Functions of finitely many signs as sums of monomials
@@ -27,41 +28,37 @@ namespace SignExpansion
 
 variable {B : Type*} [Fintype B] [DecidableEq B]
 
-/-- The sign `±1` of a bit: `true` is `−1`. -/
-def sgn (b : Bool) : ℂ := if b then -1 else 1
-
 /-- The monomial of the signs in `C`. -/
-def chi (C : Finset B) (σ : B → Bool) : ℂ := ∏ v ∈ C, sgn (σ v)
+def chi (C : Finset B) (σ : B → Bool) : ℂ := ∏ v ∈ C, F2.boolSign ℂ (σ v)
 
 /-- The coefficient of the monomial of `C`. -/
 noncomputable def coef (E : (B → Bool) → ℂ) (C : Finset B) : ℂ :=
   ((2 : ℂ) ^ Fintype.card B)⁻¹ * ∑ τ, E τ * chi C τ
 
-theorem sgn_mul_self (b : Bool) : sgn b * sgn b = 1 := by cases b <;> simp [sgn]
-
 omit [Fintype B] [DecidableEq B] in
 theorem norm_chi (C : Finset B) (σ : B → Bool) : ‖chi C σ‖ = 1 := by
   rw [chi, norm_prod]
-  exact prod_eq_one fun v _ => by cases σ v <;> simp [sgn]
+  exact prod_eq_one fun v _ => by cases σ v <;> simp [F2.boolSign]
 
 omit [DecidableEq B] in
 /-- The indicator of `σ = τ` as a product over the signs. -/
 theorem prod_one_add_sgn (σ τ : B → Bool) :
-    ∏ v, (1 + sgn (τ v) * sgn (σ v)) = if σ = τ then (2 : ℂ) ^ Fintype.card B else 0 := by
+    ∏ v, (1 + F2.boolSign ℂ (τ v) * F2.boolSign ℂ (σ v)) = if σ =
+      τ then (2 : ℂ) ^ Fintype.card B else 0 := by
   split_ifs with h
   · subst h
-    rw [prod_congr rfl fun v _ => by rw [sgn_mul_self]]
+    rw [prod_congr rfl fun v _ => by rw [F2.boolSign_mul_self]]
     simp only [prod_const, card_univ]
     norm_num
   · obtain ⟨v, hv⟩ := Function.ne_iff.1 h
     refine prod_eq_zero (mem_univ v) ?_
-    cases hσ : σ v <;> cases hτ : τ v <;> simp_all [sgn]
+    cases hσ : σ v <;> cases hτ : τ v <;> simp_all [F2.boolSign]
 
 /-- **A function of signs is the sum of its monomials.** -/
 theorem expand (E : (B → Bool) → ℂ) (σ : B → Bool) :
     E σ = ∑ C : Finset B, coef E C * chi C σ := by
   have h1 : ∀ τ : B → Bool, ∑ C : Finset B, chi C τ * chi C σ =
-      ∏ v, (1 + sgn (τ v) * sgn (σ v)) := by
+      ∏ v, (1 + F2.boolSign ℂ (τ v) * F2.boolSign ℂ (σ v)) := by
     intro τ
     rw [prod_one_add, ← powerset_univ]
     refine sum_congr rfl fun C _ => ?_

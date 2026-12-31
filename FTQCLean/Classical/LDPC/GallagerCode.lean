@@ -37,9 +37,6 @@ def checkMatrix (σ : Fin c → Perm (Fin b × Fin r)) :
     Matrix (Fin c × Fin b) (Fin b × Fin r) F2 :=
   fun ij q => if (σ ij.1 q).1 = ij.2 then 1 else 0
 
-/-- The support of a binary vector. -/
-def supp {α : Type*} [Fintype α] (x : α → F2) : Finset α := univ.filter (x · ≠ 0)
-
 theorem sum_eq_card_supp {α : Type*} (A : Finset α) (x : α → F2) :
     ∑ q ∈ A, x q = (#(A.filter (x · ≠ 0)) : F2) := by
   have hx : ∀ q, x q = if x q ≠ 0 then 1 else 0 := fun q => by
@@ -55,10 +52,11 @@ theorem card_filter_map (σ : Perm (Fin b × Fin r)) (S : Finset (Fin b × Fin r
 
 theorem checkMatrix_mulVec_apply (σ : Fin c → Perm (Fin b × Fin r)) (x : Fin b × Fin r → F2)
     (i : Fin c) (j : Fin b) :
-    (checkMatrix σ *ᵥ x) (i, j) = (#(((supp x).map (σ i).toEmbedding).filter (·.1 = j)) : F2) := by
+    (checkMatrix σ *ᵥ x) (i, j) = (#(((F2.support x).map (σ i).toEmbedding).filter (·.1 = j)) : F2)
+      := by
   rw [card_filter_map]
   simp only [mulVec, dotProduct, checkMatrix, ite_mul, one_mul, zero_mul]
-  rw [← Finset.sum_filter, sum_eq_card_supp, supp, Finset.filter_filter, Finset.filter_filter]
+  rw [← Finset.sum_filter, sum_eq_card_supp, F2.support, Finset.filter_filter, Finset.filter_filter]
   congr 2
   ext q
   simp [and_comm]
@@ -67,7 +65,7 @@ theorem checkMatrix_mulVec_apply (σ : Fin c → Perm (Fin b × Fin r)) (x : Fin
 block-even set by every permutation. -/
 theorem checkMatrix_mulVec_eq_zero_iff (σ : Fin c → Perm (Fin b × Fin r))
     (x : Fin b × Fin r → F2) :
-    checkMatrix σ *ᵥ x = 0 ↔ ∀ i, BlockEven ((supp x).map (σ i).toEmbedding) := by
+    checkMatrix σ *ᵥ x = 0 ↔ ∀ i, BlockEven ((F2.support x).map (σ i).toEmbedding) := by
   constructor
   · intro h i j
     have := congrFun h (i, j)
@@ -126,10 +124,10 @@ theorem exists_ldpc_code {D : ℕ} (hr : 0 < r) (hc : 4 ≤ c) (hD : 16 * D ^ 7 
     fun x hx hHx => ?_⟩
   by_contra hle
   push Not at hle
-  have hne : (supp x).Nonempty := by
+  have hne : (F2.support x).Nonempty := by
     obtain ⟨q, hq⟩ := Function.ne_iff.1 hx
     exact ⟨q, mem_filter.2 ⟨mem_univ _, hq⟩⟩
-  obtain ⟨i, hi⟩ := hσ (supp x) hne hle
+  obtain ⟨i, hi⟩ := hσ (F2.support x) hne hle
   exact hi ((checkMatrix_mulVec_eq_zero_iff σ x).1 hHx i)
 
 end Gallager

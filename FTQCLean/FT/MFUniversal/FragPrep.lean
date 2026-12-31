@@ -53,6 +53,8 @@ open HilbertStrip SteaneCh Wire
 
 namespace MFGad
 
+open CompiledEC (WSb)
+
 section Encoder
 
 variable {X : Type}
@@ -90,7 +92,8 @@ theorem on1_ketAbra {W : Type} [Fintype W] [DecidableEq W] (c : W) (m : F2) :
     MFSteane.labOf_singleton_eq_iff, Finset.mem_singleton]
   have hl : (labOf {c} σ).val c = σ c := by simp [labOf]
   rw [hl]
-  rcases f2_cases (σ c) with h | h <;> rw [h] <;> split_ifs <;> simp_all [div_eq_inv_mul]
+  rcases F2.eq_zero_or_eq_one (σ c) with h | h <;> rw [h] <;> split_ifs <;>
+    simp_all [div_eq_inv_mul]
 
 /-- The location of the encoder with the magic state as input for a location of
 `MemEC.injOp`. -/
@@ -154,7 +157,7 @@ constant `MemEC.encK`, placed on the qubits `b`. -/
 theorem prodUpTo_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
     (hb : Function.Injective b) {Y : ℕ → Matrix (X → F2) (X → F2) ℂ}
     (hY : ∀ l < 21, Y l ∈ Set.range ((tPrepL b).getD l (WLoc.idle ∅)).fam.op) :
-    ∃ x, prodUpTo Y 21 = liftI b (MemEC.encK • MemEC.ketBra MemTower.magV x) := by
+    ∃ x, prodUpTo Y 21 = liftI b (MemEC.encK • SteaneCh.colOp MemTower.magV x) := by
   have h : ∀ n < 21, ∃ M, Y n = liftI b M ∧ ∃ o, M = (tOp n).gate () o := by
     intro n hn
     have hYn := hY n hn
@@ -201,11 +204,11 @@ theorem dW_injective : Function.Injective dW := fun i j h => by
 /-- **An operator on the data wires of a block with the identity on the workspace** is the
 operator placed on the data wires. -/
 theorem submatrix_wkEquiv_eq_liftI (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
-    (Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm = liftI dW Φ := by
+    (Φ ⊗ₖ (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm = liftI dW Φ := by
   ext σ τ
   obtain ⟨⟨d, w⟩, rfl⟩ := wkEquiv.surjective σ
   obtain ⟨⟨d', w'⟩, rfl⟩ := wkEquiv.surjective τ
-  have hd : ∀ (d : Fin 7 → F2) (w : Wk), wkEquiv (d, w) ∘ dW = d := fun _ _ => rfl
+  have hd : ∀ (d : Fin 7 → F2) (w : WSb), wkEquiv (d, w) ∘ dW = d := fun _ _ => rfl
   have hoff : OffImg dW (wkEquiv (d, w)) (wkEquiv (d', w')) ↔ w = w' := by
     constructor
     · intro h
@@ -259,7 +262,7 @@ its length, are multiples of `|Ā⟩⟨x|` placed on the qubits `b`. -/
 theorem mem_prodSet_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
     (hb : Function.Injective b) {n : ℕ} (hn : 21 ≤ n) {M : Matrix (X → F2) (X → F2) ℂ}
     (hM : M ∈ prodSet (fun l => Set.range ((tPrepL b).getD l (WLoc.idle ∅)).fam.op) n) :
-    ∃ x, M = liftI b (MemEC.encK • MemEC.ketBra MemTower.magV x) := by
+    ∃ x, M = liftI b (MemEC.encK • SteaneCh.colOp MemTower.magV x) := by
   obtain ⟨Y, hY, rfl⟩ := hM
   obtain ⟨x, hx⟩ := prodUpTo_tPrepL hb fun l hl => hY l (by omega)
   refine ⟨x, ?_⟩
@@ -268,9 +271,9 @@ theorem mem_prodSet_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 →
 
 /-- An operator times `|ζ⟩⟨x|` is `|Φ ζ⟩⟨x|`. -/
 theorem mul_ketBra (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) (ζ : (Fin 7 → F2) → ℂ)
-    (x : Fin 7 → F2) : Φ * MemEC.ketBra ζ x = MemEC.ketBra (Φ *ᵥ ζ) x := by
+    (x : Fin 7 → F2) : Φ * SteaneCh.colOp ζ x = SteaneCh.colOp (Φ *ᵥ ζ) x := by
   ext w v
-  by_cases h : v = x <;> simp [MemEC.ketBra, Matrix.mul_apply, mulVec, dotProduct, h]
+  by_cases h : v = x <;> simp [SteaneCh.colOp, Matrix.mul_apply, mulVec, dotProduct, h]
 
 /-- **The data wires of an operator whose environment slices are products of the encoder with
 the magic state as input are fixed by every operator of the data wires fixing `|Ā⟩`.** -/
@@ -279,7 +282,7 @@ theorem kron_mul_eq_of_esl_tPrepL {Eb : Type} [Fintype Eb] [DecidableEq Eb] {n :
     (hsl : ∀ e e', EnvSlice.esl e e' N0 ∈ Submodule.span ℂ
       (prodSet (fun l => Set.range ((tPrepL dW).getD l (WLoc.idle ∅)).fam.op) n))
     {Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} (hΦ : Φ *ᵥ MemTower.magV = MemTower.magV) :
-    ((Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
+    ((Φ ⊗ₖ (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
       (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ)) * N0 = N0 := by
   refine EnvSlice.esl_ext fun e e' => ?_
   rw [EnvSlice.esl_kron_one_mul, submatrix_wkEquiv_eq_liftI]
@@ -302,11 +305,11 @@ theorem mfCode_conj_logOp {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2
     ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).Dᴴ *
         (L ⊗ₖ (1 : Matrix (MRb × (ECQ2 → Eb)) (MRb × (ECQ2 → Eb)) ℂ)) *
         ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).D =
-      (MemTower.phiL (L.submatrix MemTower.eF.symm MemTower.eF.symm) ⊗ₖ
-        (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
+      (MemTower.phiL (L.submatrix (Equiv.funUnique (Fin 1) F2) (Equiv.funUnique (Fin 1) F2)) ⊗ₖ
+        (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
         (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_log,
-    show mfCodeOf false = (MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm from rfl,
+    show mfCodeOf false = (MemTower.sCodeF.envExt WSb wk0).reindexY wkEquiv.symm from rfl,
     BlockCode.reindexY_conj, MemTower.envExt_conj_log, MemTower.sCodeF_conj_log]
   rfl
 

@@ -250,13 +250,13 @@ theorem hnP (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
   have hqY : .inl q ∉ Y := fun h' => hPF ⟨q, mem_toLeft.2 h', hq⟩
   exact hkq (zero_of_sep hY (inl_mem_supp.2 (Or.inr ⟨F, hFL, hq⟩)) hqY hk)
 
-theorem heR : ∀ k, (HX *ᵥ res Y.toLeft (errQ Φ)) k ≠ 0 → k ∈ nbhd HX Y := by
+theorem heR : ∀ k, (HX *ᵥ F2.restrict Y.toLeft (errQ Φ)) k ≠ 0 → k ∈ nbhd HX Y := by
   intro k hk
   obtain ⟨q, hkq, hq⟩ := exists_of_mulVec_ne_zero hk
   exact mem_nbhd.2 (Or.inr ⟨q, mem_toLeft.1 (res_ne_zero hq).1, hkq⟩)
 
 theorem heRc (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
-    ∀ k ∈ nbhd HX Y, (HX *ᵥ res Y.toLeftᶜ (errQ Φ)) k = 0 := by
+    ∀ k ∈ nbhd HX Y, (HX *ᵥ F2.restrict Y.toLeftᶜ (errQ Φ)) k = 0 := by
   intro k hk
   by_contra h
   obtain ⟨q, hkq, hq⟩ := exists_of_mulVec_ne_zero h
@@ -265,7 +265,7 @@ theorem heRc (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
   exact hkq (zero_of_sep hY (inl_mem_supp.2 (Or.inl (errQ_ne_zero.1 hq'))) hqR hk)
 
 theorem res_nbhd_errC (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
-    res (nbhd HX Y) (errC Φ) = res Y.toRight (errC Φ) := by
+    F2.restrict (nbhd HX Y) (errC Φ) = F2.restrict Y.toRight (errC Φ) := by
   funext k
   by_cases hk : k ∈ Y.toRight
   · have : k ∈ nbhd HX Y := mem_nbhd.2 (Or.inl (mem_toRight.1 hk))
@@ -285,7 +285,7 @@ theorem res_nbhd_errC (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
 
 omit [Fintype κ] in
 theorem hammingNorm_res_errQ (Y : Finset (Q ⊕ κ)) :
-    hammingNorm (res Y.toLeft (errQ Φ)) = #(Y ∩ Φ).toLeft := by
+    hammingNorm (F2.restrict Y.toLeft (errQ Φ)) = #(Y ∩ Φ).toLeft := by
   unfold hammingNorm
   congr 1
   ext q
@@ -296,7 +296,7 @@ theorem hammingNorm_res_errQ (Y : Finset (Q ⊕ κ)) :
 
 omit [Fintype Q] in
 theorem hammingNorm_res_errC (Y : Finset (Q ⊕ κ)) :
-    hammingNorm (res Y.toRight (errC Φ)) = #(Y ∩ Φ).toRight := by
+    hammingNorm (F2.restrict Y.toRight (errC Φ)) = #(Y ∩ Φ).toRight := by
   unfold hammingNorm
   congr 1
   ext k
@@ -308,9 +308,10 @@ theorem hammingNorm_res_errC (Y : Finset (Q ⊕ κ)) :
 /-- The restricted run of a cluster. -/
 theorem run_res (hY : Sep (clusterGraph HX G) (supp Φ L) Y)
     (hrun : Run HX G K (HX *ᵥ errQ Φ + errC Φ) L) :
-    Run HX G K (HX *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ)) (L.filter (PY Y)) := by
-  have h0 : res (nbhd HX Y) (HX *ᵥ errQ Φ + errC Φ) =
-      HX *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ) := by
+    Run HX G K (HX *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC Φ)) (L.filter (PY
+      Y)) := by
+  have h0 : F2.restrict (nbhd HX Y) (HX *ᵥ errQ Φ + errC Φ) =
+      HX *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC Φ) := by
     conv_lhs => rw [← res_add_res_compl Y.toLeft (errQ Φ)]
     rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hY), add_zero,
       res_nbhd_errC hY]
@@ -327,7 +328,8 @@ theorem card_le_of_sep (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ)
   have hsum := (run_res hY hrun).sum_le
   set a := #(Y ∩ Φ).toLeft
   set b := #(Y ∩ Φ).toRight
-  have hs : hammingNorm (HX *ᵥ res Y.toLeft (errQ Φ) + res Y.toRight (errC Φ)) ≤ Δ * a + b := by
+  have hs : hammingNorm (HX *ᵥ F2.restrict Y.toLeft (errQ Φ) + F2.restrict Y.toRight (errC Φ)) ≤ Δ
+    * a + b := by
     refine (hammingNorm_add_le _ _).trans (Nat.add_le_add ?_ (hammingNorm_res_errC Y).le)
     exact (FlipDecoder.hammingNorm_mulVec_le hcol _).trans
       (Nat.mul_le_mul_left Δ (hammingNorm_res_errQ Y).le)
@@ -387,19 +389,20 @@ variable [Fintype κ] [Fintype Q] [DecidableEq κ] [DecidableEq Q]
 
 omit [Fintype κ] [Fintype Q] [DecidableEq κ] in
 theorem res_union {α : Type*} [DecidableEq α] {A B : Finset α} (h : Disjoint A B) (s : α → F2) :
-    res (A ∪ B) s = res A s + res B s := by
+    F2.restrict (A ∪ B) s = F2.restrict A s + F2.restrict B s := by
   funext k
   by_cases hA : k ∈ A
   · have hB : k ∉ B := disjoint_left.1 h hA
-    simp [res, hA, hB]
-  · by_cases hB : k ∈ B <;> simp [res, hA, hB]
+    simp [F2.restrict, hA, hB]
+  · by_cases hB : k ∈ B <;> simp [F2.restrict, hA, hB]
 
 omit [Fintype κ] [Fintype Q] [DecidableEq κ] [DecidableEq Q] in
 theorem hammingNorm_res_union {α : Type*} [Fintype α] [DecidableEq α] {A B : Finset α}
     (h : Disjoint A B) (s : α → F2) :
-    hammingNorm (res (A ∪ B) s) = hammingNorm (res A s) + hammingNorm (res B s) := by
-  have h1 := hammingNorm_add_add_two_mul_ov (res A s) (res B s)
-  have h0 : ov (res A s) (res B s) = 0 := by
+    hammingNorm (F2.restrict (A ∪ B) s) = hammingNorm (F2.restrict A s) + hammingNorm (F2.restrict
+      B s) := by
+  have h1 := hammingNorm_add_add_two_mul_ov (F2.restrict A s) (F2.restrict B s)
+  have h0 : ov (F2.restrict A s) (F2.restrict B s) = 0 := by
     unfold ov
     rw [card_eq_zero, filter_eq_empty_iff]
     rintro k - ⟨hA, hB⟩
@@ -416,15 +419,15 @@ theorem exists_mem_of_components {S : Submodule F2 (Q → F2)} {s : κ → F2}
     {R : Finset (Q ⊕ κ) → (Q → F2) → Prop} (hrun : Run HX G K s L) (h0 : R ∅ 0)
     (hadd : ∀ A B x y, Disjoint A B → R A x → R B y → R (A ∪ B) (x + y))
     (hcomp : ∀ v ∈ supp Φ L, ∃ y ∈ S, R (componentOf (clusterGraph HX G) (supp Φ L) v)
-      (res (componentOf (clusterGraph HX G) (supp Φ L) v).toLeft (errQ Φ) +
+      (F2.restrict (componentOf (clusterGraph HX G) (supp Φ L) v).toLeft (errQ Φ) +
         (L.filter (PY (componentOf (clusterGraph HX G) (supp Φ L) v))).sum + y))
     (Y : Finset (Q ⊕ κ)) (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
-    ∃ y ∈ S, R Y (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
+    ∃ y ∈ S, R Y (F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
   induction Y using Finset.strongInduction with
   | H Y ih =>
   rcases Y.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
   · refine ⟨0, S.zero_mem, ?_⟩
-    have h1 : res (∅ : Finset (Q ⊕ κ)).toLeft (errQ Φ) = 0 := res_eq_zero (by simp)
+    have h1 : F2.restrict (∅ : Finset (Q ⊕ κ)).toLeft (errQ Φ) = 0 := res_eq_zero (by simp)
     have h2 : L.filter (PY (∅ : Finset (Q ⊕ κ))) = [] :=
       List.filter_eq_nil_iff.2 fun F _ => by simp [PY]
     rw [h1, h2]
@@ -456,9 +459,9 @@ theorem exists_mem_of_components {S : Submodule F2 (Q → F2)} {s : κ → F2}
       have := mem_of_flip hC hFL (hrun.small F hFL) (mem_toLeft.1 hq) hFq hFq'
       exact Finset.disjoint_left.1 hdisj this (mem_toLeft.1 hq')
   refine ⟨y₁ + y₂, S.add_mem hy₁ hy₂, ?_⟩
-  have heq : res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (y₁ + y₂) =
-      (res C.toLeft (errQ Φ) + (L.filter (PY C)).sum + y₁) +
-        (res (Y \ C).toLeft (errQ Φ) + (L.filter (PY (Y \ C))).sum + y₂) := by
+  have heq : F2.restrict Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (y₁ + y₂) =
+      (F2.restrict C.toLeft (errQ Φ) + (L.filter (PY C)).sum + y₁) +
+        (F2.restrict (Y \ C).toLeft (errQ Φ) + (L.filter (PY (Y \ C))).sum + y₂) := by
     rw [hsplit, hYL, res_union hL]
     abel
   rw [heq]

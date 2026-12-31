@@ -936,20 +936,14 @@ theorem logT_mulVec_superpos (α β : ℂ) :
     B.logPhase_mulVec_ket]
   simp [smul_smul, mul_comm]
 
-private theorem measProj_zero_add_one (P : Pauli ι) :
-    Pauli.measProj P 0 + Pauli.measProj P 1 = 1 := by
-  simp only [Pauli.measProj, Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg, ← smul_add]
-  rw [add_add_add_comm, add_neg_cancel, add_zero, ← two_smul ℂ, smul_smul]
-  norm_num
-
 private theorem measProj_zero_mul_one {P : Pauli ι} (hP : P.IsHermitian) :
     Pauli.measProj P 0 * Pauli.measProj P 1 = 0 := by
-  rw [eq_sub_of_add_eq' (measProj_zero_add_one P), mul_sub, mul_one,
+  rw [eq_sub_of_add_eq' (Pauli.measProj_zero_add_measProj_one P), mul_sub, mul_one,
     Pauli.measProj_mul_self hP, sub_self]
 
 private theorem measProj_one_mul_zero {P : Pauli ι} (hP : P.IsHermitian) :
     Pauli.measProj P 1 * Pauli.measProj P 0 = 0 := by
-  rw [eq_sub_of_add_eq' (measProj_zero_add_one P), sub_mul, one_mul,
+  rw [eq_sub_of_add_eq' (Pauli.measProj_zero_add_measProj_one P), sub_mul, one_mul,
     Pauli.measProj_mul_self hP, sub_self]
 
 /-- For any unit-modulus `θ`, `logPhase θ` is unitary on the full physical Hilbert space. -/
@@ -964,7 +958,7 @@ theorem logPhase_mem_unitaryGroup {θ : ℂ} (hθ : star θ * θ = 1) :
     Pauli.measProj_mul_self B.isHermitian_logZ 0,
     Pauli.measProj_mul_self B.isHermitian_logZ 1,
     measProj_zero_mul_one B.isHermitian_logZ, measProj_one_mul_zero B.isHermitian_logZ,
-    smul_zero, smul_zero, add_zero, zero_add, hθ, one_smul, measProj_zero_add_one]
+    smul_zero, smul_zero, add_zero, zero_add, hθ, one_smul, Pauli.measProj_zero_add_measProj_one]
 
 /-- `logS` is unitary on the full physical Hilbert space. -/
 theorem logS_mem_unitaryGroup : B.logS ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
@@ -1735,15 +1729,6 @@ theorem latticeSurgeryPhase_prob (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
             (star α * α) + star β * β := by rw [star_mul']; ring
       _ = star α * α + star β * β := by rw [hphase, one_mul]
 
-private theorem exp_pi_div_four_mul_self :
-    Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) * Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) =
-      Complex.I := by
-  rw [← Complex.exp_add]
-  have harg : (Real.pi / 4 : ℝ) * Complex.I + (Real.pi / 4 : ℝ) * Complex.I =
-      (Real.pi / 2 : ℂ) * Complex.I := by
-    push_cast; ring
-  rw [harg, Complex.exp_pi_div_two_mul_I]
-
 /-- **Exact lattice-surgery `T`-gate magic-state injection** (Litinski 2019). Measuring
 `Z̄_D ⊗ Z̄_M` (outcome `m₁`) and `X̄_M` (outcome `m₂`) on `(α |0̄⟩_D + β |1̄⟩_D) ⊗ |T̄⟩_M`, followed
 by `tInjectCorr BD ιM m₁ m₂` (`Z̄_D^{m₂}` for `m₁ = 0`, Clifford `S̄_D Z̄_D^{m₂}` for `m₁ = 1`),
@@ -1787,7 +1772,7 @@ theorem latticeSurgeryT_exact (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
           = (1 / 2 : ℂ) * ((-1 : ℂ) ^ m₂.val *
               (Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) *
                 Complex.exp ((Real.pi / 4 : ℝ) * Complex.I)) * β) := by
-              rw [exp_pi_div_four_mul_self]; ring
+              rw [Complex.exp_pi_div_four_mul_I_mul_self]; ring
         _ = (1 / 2 : ℂ) * ((-1 : ℂ) ^ m₂.val * Complex.exp ((Real.pi / 4 : ℝ) * Complex.I)) *
               (Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) * β) := by ring
 

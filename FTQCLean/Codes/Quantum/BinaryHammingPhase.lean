@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.BinaryHamming
+import FTQCLean.Classical.CharacterSum
 
 /-!
 # Transversal phase gates on the binary quantum Hamming codes
@@ -71,59 +72,24 @@ section Weight
 
 variable {ι : Type*} [Fintype ι]
 
-private theorem F2.cases (a : F2) : a = 0 ∨ a = 1 := by
-  revert a; decide
 
-/-- Over `F₂`, the weight of a word is the sum of the values of its entries. -/
-theorem hammingNorm_eq_sum_val (x : ι → F2) : hammingNorm x = ∑ j, (x j).val := by
-  classical
-  rw [hammingNorm, card_filter]
-  refine sum_congr rfl fun j _ => ?_
-  rcases F2.cases (x j) with h | h <;> simp [h, ZMod.val_one]
 
 /-- `i ^ wt x` is the product over the coordinates of `i ^ x_j`. -/
 theorem I_pow_hammingNorm (x : ι → F2) : I ^ hammingNorm x = ∏ j, I ^ (x j).val := by
-  rw [hammingNorm_eq_sum_val, prod_pow_eq_pow_sum]
-
-omit [Fintype ι] in
-/-- The sign `(-1) ^ (∑ f j)` of a sum over `F₂` is the product of the signs. -/
-theorem neg_one_pow_val_sum (s : Finset ι) (f : ι → F2) :
-    (-1 : ℂ) ^ (∑ j ∈ s, f j).val = ∏ j ∈ s, (-1 : ℂ) ^ (f j).val := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, F2.neg_one_pow_val_add, ih]
-
-theorem neg_one_pow_dotProduct (x y : ι → F2) :
-    (-1 : ℂ) ^ (x ⬝ᵥ y).val = ∏ j, (-1 : ℂ) ^ (x j * y j).val :=
-  neg_one_pow_val_sum _ _
+  rw [F2.hammingNorm_eq_sum_val, prod_pow_eq_pow_sum]
 
 /-- **The weight modulo `4` refines the dot product**: `wt (x + y) ≡ wt x + wt y + 2 x ⬝ y`
 modulo `4`, in the form `i ^ wt (x + y) = i ^ wt x · i ^ wt y · (-1) ^ (x ⬝ y)`. -/
 theorem I_pow_hammingNorm_add (x y : ι → F2) :
     I ^ hammingNorm (x + y) =
       I ^ hammingNorm x * I ^ hammingNorm y * (-1) ^ (x ⬝ᵥ y).val := by
-  rw [I_pow_hammingNorm, I_pow_hammingNorm, I_pow_hammingNorm, neg_one_pow_dotProduct,
+  rw [I_pow_hammingNorm, I_pow_hammingNorm, I_pow_hammingNorm, F2.neg_one_pow_val_dotProduct,
     ← prod_mul_distrib, ← prod_mul_distrib]
   refine prod_congr rfl fun j _ => ?_
   rw [Pi.add_apply]
-  rcases F2.cases (x j) with h | h <;> rcases F2.cases (y j) with h' | h' <;>
+  rcases F2.eq_zero_or_eq_one (x j) with h | h <;> rcases F2.eq_zero_or_eq_one (y j) with h' | h'
+    <;>
     simp [h, h', show (1 + 1 : F2) = 0 from rfl, ZMod.val_one]
-
-/-- Orthogonality of the characters of `F₂^ι`: `∑_c (-1) ^ (c ⬝ s)` is `2 ^ |ι|` for `s = 0`
-and `0` otherwise. -/
-theorem sum_neg_one_pow_dotProduct [DecidableEq ι] (s : ι → F2) :
-    ∑ c : ι → F2, (-1 : ℂ) ^ (c ⬝ᵥ s).val = if s = 0 then 2 ^ Fintype.card ι else 0 := by
-  simp_rw [neg_one_pow_dotProduct]
-  rw [← Fintype.prod_sum (fun i (b : F2) => (-1 : ℂ) ^ (b * s i).val)]
-  have h (y : F2) : ∑ b : F2, (-1 : ℂ) ^ (b * y).val = if y = 0 then 2 else 0 := by
-    rw [show (univ : Finset F2) = {0, 1} from rfl, sum_pair (by decide)]
-    rcases F2.cases y with rfl | rfl <;> norm_num [ZMod.val_one]
-  simp_rw [h]
-  split_ifs with hs
-  · simp [hs, prod_const, card_univ]
-  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hs
-    exact prod_eq_zero (mem_univ i) (by simpa using hi)
 
 /-- `∏_j (1 + i (-1) ^ u_j) = (1 + i) ^ (|ι| - wt u) (1 - i) ^ wt u`. -/
 theorem prod_one_add_I_mul_neg_one_pow (u : ι → F2) :
@@ -132,7 +98,7 @@ theorem prod_one_add_I_mul_neg_one_pow (u : ι → F2) :
   classical
   have h : ∀ j, 1 + I * (-1 : ℂ) ^ (u j).val = if u j = 0 then 1 + I else 1 - I := by
     intro j
-    rcases F2.cases (u j) with h | h <;> simp [h, ZMod.val_one, sub_eq_add_neg]
+    rcases F2.eq_zero_or_eq_one (u j) with h | h <;> simp [h, ZMod.val_one, sub_eq_add_neg]
   simp_rw [h]
   rw [prod_ite, prod_const, prod_const, hammingNorm]
   congr 2
@@ -169,7 +135,7 @@ theorem I_pow_hammingNorm_sum {κ : Type*} [Fintype κ] (L : κ → ι → F2)
         rw [smul_dotProduct, dotProduct_smul, horth a b (fun h => ha (h ▸ hb))]
         simp
       rw [h0]
-      rcases F2.cases (t a) with h | h <;> simp [h, ZMod.val_one]
+      rcases F2.eq_zero_or_eq_one (t a) with h | h <;> simp [h, ZMod.val_one]
   exact key univ
 
 end Weight
@@ -197,14 +163,14 @@ theorem sum_I_pow_hammingNorm (hr : 3 ≤ r) [DecidablePred (· ∈ (simplex r).
   have hind : ∀ x : Qubit r → F2, (if x ∈ (simplex r).dual then (2 : ℂ) ^ r else 0) =
       ∑ c : Fin r → F2, (-1 : ℂ) ^ ((c ᵥ* H) ⬝ᵥ x).val := fun x => by
     simp_rw [← dotProduct_mulVec]
-    rw [sum_neg_one_pow_dotProduct, Fintype.card_fin]
+    rw [F2.sum_neg_one_pow_dotProduct, Fintype.card_fin]
     simp only [hmem]
   -- The inner sums factor over the coordinates.
   have hinner : ∀ c : Fin r → F2, ∑ x : Qubit r → F2,
       I ^ hammingNorm x * (-1 : ℂ) ^ ((c ᵥ* H) ⬝ᵥ x).val =
         (1 + I) ^ (hammingN r - hammingNorm (c ᵥ* H)) * (1 - I) ^ hammingNorm (c ᵥ* H) := by
     intro c
-    simp_rw [I_pow_hammingNorm, neg_one_pow_dotProduct, ← prod_mul_distrib]
+    simp_rw [I_pow_hammingNorm, F2.neg_one_pow_val_dotProduct, ← prod_mul_distrib]
     rw [← Fintype.prod_sum (fun j (b : F2) => I ^ b.val * (-1 : ℂ) ^ ((c ᵥ* H) j * b).val)]
     simp_rw [sum_I_pow_mul_neg_one_pow]
     rw [prod_one_add_I_mul_neg_one_pow, card_qubit]
@@ -258,7 +224,7 @@ theorem hammingNorm_mod_two_of_dotProduct_self {ι : Type*} [Fintype ι] {x : ι
     (h : x ⬝ᵥ x = 1) : hammingNorm x % 2 = 1 := by
   have hx : x ⬝ᵥ x = x ⬝ᵥ 1 := by
     refine sum_congr rfl fun j _ => ?_
-    rcases F2.cases (x j) with h' | h' <;> simp [h']
+    rcases F2.eq_zero_or_eq_one (x j) with h' | h' <;> simp [h']
   rw [hx, dotProduct_one_eq] at h
   exact Nat.odd_iff.1 ((ZMod.natCast_eq_one_iff_odd).1 h)
 
@@ -301,14 +267,14 @@ theorem exists_I_pow_hammingNorm_mul_neg_one_pow_eq :
     rw [dotProduct_sum]
     refine sum_congr rfl fun a _ => ?_
     rw [dotProduct_smul, hdotL, smul_eq_mul, mul_comm]
-  rw [hdot, neg_one_pow_val_sum, I_pow_hammingNorm_add_sum hr hL horth hs, ← prod_mul_distrib]
+  rw [hdot, F2.neg_one_pow_val_sum, I_pow_hammingNorm_add_sum hr hL horth hs, ← prod_mul_distrib]
   refine prod_congr rfl fun a _ => ?_
   have hodd := hammingNorm_mod_two_of_dotProduct_self (x := L a) (by simp [horth])
   have hmod : ∀ n : ℕ, I ^ (n * hammingNorm (L a)) = I ^ (n * (hammingNorm (L a) % 4)) :=
     fun n => I_pow_eq_I_pow_iff.2 (by
       rw [Nat.mul_mod, Nat.mul_mod n (hammingNorm (L a) % 4), Nat.mod_mod])
   rw [hmod]
-  rcases F2.cases (t a) with h | h <;>
+  rcases F2.eq_zero_or_eq_one (t a) with h | h <;>
   rcases (by omega : hammingNorm (L a) % 4 = 1 ∨ hammingNorm (L a) % 4 = 3) with h' | h' <;>
     simp [hδ, h, h', ZMod.val_one, pow_succ]
 

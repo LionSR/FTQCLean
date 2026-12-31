@@ -42,7 +42,7 @@ variable {s₀ s₁ : Bool → OwnedRecovery.NativeSchedule I p}
 
 variable {order₀ order₁ : List I}
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Q" => (ZMod p × ZMod p)
 

@@ -60,10 +60,6 @@ private theorem sum_ite_val_eq (k : ℕ) (hk : k < L) :
   · intro h
     exact absurd (Finset.mem_univ _) h
 
-private theorem openRepCheck_apply (x : Fin L) (a : Fin (L + 1)) :
-    openRepCheck L x a = if a.val = x.val ∨ a.val = x.val + 1 then 1 else 0 :=
-  rfl
-
 /-- A face strictly inside the grid in one direction meets two lines in that direction.
 Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 theorem sum_openRepCheck_eq_zero (a : Fin (L + 1)) (h0 : 0 < a.val) (hL : a.val < L) :

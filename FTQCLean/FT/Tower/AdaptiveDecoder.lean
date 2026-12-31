@@ -108,17 +108,6 @@ theorem trHalf_reg (t : Bool) (k : Lnk P) (h : Bool) (r : Site P → Bool) (tr :
   unfold trHalf
   split_ifs <;> rfl
 
-theorem trEcs_reg (o : Bool) (l : L) (r : Site P → Bool) (qs : List Q) (tr : TrSt Q L) :
-    (trEcs P o l r tr qs).reg = tr.reg := by
-  unfold trEcs
-  induction qs generalizing tr with
-  | nil => rfl
-  | cons q qs ih =>
-    rw [List.foldl_cons, ih]
-    by_cases hl : BitTower.IsLink (skel P) (l, q)
-    · simp only [hl, ↓reduceDIte, trEC, trHalf_reg]
-    · simp only [hl, ↓reduceDIte]
-
 theorem trGad_reg_of_ne (b : Bool) {l j : L} (hj : j ≠ l) (r : Site P → Bool) (tr : TrSt Q L)
     (op : Op Q) : (trGad P b l r tr op).reg j = tr.reg j := by
   cases op <;> simp only [trGad] <;> split_ifs <;> simp [Function.update_of_ne hj]
@@ -126,7 +115,7 @@ theorem trGad_reg_of_ne (b : Bool) {l j : L} (hj : j ≠ l) (r : Site P → Bool
 theorem trStep_reg_of_ne (β : L → Bool) (o : Bool) (r : Site P → Bool) (tr : TrSt Q L)
     (x : L × Op Q) {j : L} (hj : j ≠ x.1) : (trStep P β o r tr x).reg j = tr.reg j := by
   unfold trStep
-  rw [trEcs_reg, trGad_reg_of_ne _ hj]
+  rw [CSSTower.trEcs_reg, trGad_reg_of_ne _ hj]
 
 /-- **The decoder step through the block of `x` writes the decoded record at `x` only.** -/
 theorem trStepS_reg_of_ne (had ph β : L → Bool) (o : Bool) (rX rZ : Site P → Bool)
@@ -137,7 +126,7 @@ theorem trStepS_reg_of_ne (had ph β : L → Bool) (o : Bool) (rX rZ : Site P �
   cases op with
   | wait q =>
     simp only [trStepS, trStepH]
-    split_ifs <;> simp [trEcs_reg, trStep_reg_of_ne _ _ _ _ _ hj]
+    split_ifs <;> simp [CSSTower.trEcs_reg, trStep_reg_of_ne _ _ _ _ _ hj]
   | _ =>
     simp only [trStepS, trStepH]
     exact ⟨trStep_reg_of_ne _ _ _ _ _ hj, trStep_reg_of_ne _ _ _ _ _ hj⟩

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.NoisyGates.DepolarizingThreshold
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Exact adversarial and depolarizing Clifford-mixture thresholds for all `Z`-rotations
@@ -54,11 +55,11 @@ open Pauli
 
 /-! ### Clifford invariance of `admissible`, `pU`, `depolAdmissible`, and `pDep` -/
 
-private theorem unitary_mul_conjTranspose {U : Q1}
+private theorem Matrix.mul_conjTranspose_of_mem_unitaryGroup {U : Q1}
     (hU : U ∈ Matrix.unitaryGroup (Fin 1 → F2) ℂ) : U * Uᴴ = 1 := by
   rw [← Matrix.star_eq_conjTranspose]; exact Matrix.mem_unitaryGroup_iff.1 hU
 
-private theorem unitary_conjTranspose_mul {U : Q1}
+private theorem Matrix.conjTranspose_mul_of_mem_unitaryGroup {U : Q1}
     (hU : U ∈ Matrix.unitaryGroup (Fin 1 → F2) ℂ) : Uᴴ * U = 1 := by
   rw [← Matrix.star_eq_conjTranspose]; exact Matrix.mem_unitaryGroup_iff'.1 hU
 
@@ -90,7 +91,8 @@ private theorem isCPTP_comp_left {C : Matrix.unitaryGroup (Fin 1 → F2) ℂ} {E
   refine ⟨?_, fun ρ => ?_⟩
   · have h := hE.1.conj_comp (C : Q1) (1 : Q1)
     simpa [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] using h
-  · rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, unitary_conjTranspose_mul C.property,
+  · rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc,
+      Matrix.conjTranspose_mul_of_mem_unitaryGroup C.property,
       Matrix.one_mul, hE.2 ρ]
 
 private theorem isCPTP_comp_right {C : Matrix.unitaryGroup (Fin 1 → F2) ℂ} {E : Q1 → Q1}
@@ -98,7 +100,8 @@ private theorem isCPTP_comp_right {C : Matrix.unitaryGroup (Fin 1 → F2) ℂ} {
   refine ⟨?_, fun ρ => ?_⟩
   · have h := hE.1.conj_comp (1 : Q1) (C : Q1)
     simpa [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] using h
-  · rw [hE.2 _, Matrix.trace_mul_comm, ← Matrix.mul_assoc, unitary_conjTranspose_mul C.property,
+  · rw [hE.2 _, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
+      Matrix.conjTranspose_mul_of_mem_unitaryGroup C.property,
       Matrix.one_mul]
 
 /-- Left-multiplication by a Clifford unitary preserves `admissible`. -/
@@ -161,7 +164,7 @@ theorem depolAdmissible_clifford_left {C : Matrix.unitaryGroup (Fin 1 → F2) �
       funext ρ
       simp only [depolNoisy, depolOp, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
         Matrix.smul_mul, Matrix.conjTranspose_mul, Matrix.mul_one, Matrix.mul_assoc]
-      rw [unitary_mul_conjTranspose D.property]
+      rw [Matrix.mul_conjTranspose_of_mem_unitaryGroup D.property]
   refine Set.Subset.antisymm ?_ (hsub hC U)
   have hinv := hsub (Subgroup.inv_mem _ hC) ((C : Q1) * U)
   have hCU : ((C⁻¹ : Matrix.unitaryGroup (Fin 1 → F2) ℂ) : Q1) * ((C : Q1) * U) = U := by
@@ -369,7 +372,7 @@ private theorem normSq_trace_T_clifford_le {V : Matrix.unitaryGroup (Fin 1 → F
   let U := rzGate (Real.pi / 4)
   have hU_unit : U ∈ Matrix.unitaryGroup (Fin 1 → F2) ℂ :=
     (Matrix.mem_specialUnitaryGroup_iff.1 (rzGate_mem_specialUnitaryGroup _)).1
-  have hUU : Uᴴ * U = 1 := unitary_conjTranspose_mul hU_unit
+  have hUU : Uᴴ * U = 1 := Matrix.conjTranspose_mul_of_mem_unitaryGroup hU_unit
   have hB : ∀ i j : Fin 3, |blochEntry (fun ρ => U * ρ * Uᴴ) i j| ≤
       if i = 2 ∧ j = 2 then 1 else if i ≠ 2 ∧ j ≠ 2 then Real.sqrt 2 / 2 else 0 := by
     have h1 := Real.cos_two_mul (Real.pi / 4 / 2)
@@ -404,8 +407,8 @@ private theorem normSq_trace_T_clifford_le {V : Matrix.unitaryGroup (Fin 1 → F
       | (rw [hsin, abs_of_nonneg (by positivity)])
       | (rw [hcs, abs_one])
   choose b ε hε hb using exists_conj_sig hV
-  have hVV : (V : Q1) * (V : Q1)ᴴ = 1 := unitary_mul_conjTranspose V.property
-  have hVV' : (V : Q1)ᴴ * V = 1 := unitary_conjTranspose_mul V.property
+  have hVV : (V : Q1) * (V : Q1)ᴴ = 1 := Matrix.mul_conjTranspose_of_mem_unitaryGroup V.property
+  have hVV' : (V : Q1)ᴴ * V = 1 := Matrix.conjTranspose_mul_of_mem_unitaryGroup V.property
   have hbinj : Function.Injective b := by
     intro a a' h
     by_contra hne
@@ -536,12 +539,6 @@ theorem pU_rzGate_ge {θ : ℝ} (hcos : Real.cos (Real.pi / 8 - θ / 2) ≠ 0) :
   have hdiv : 1 - p ≤ Real.cos (Real.pi / 8) ^ 2 / Real.cos (Real.pi / 8 - θ / 2) ^ 2 := by
     rw [le_div_iff₀ hpos]; linarith
   linarith
-
-private theorem Φ_sum_fin {r : ℕ} (G : Fin r → Fin 4 → Fin 4 → ℝ) (ρ : Q1) :
-    ∑ k, Φ (G k) ρ = Φ (fun j l => ∑ k, G k j l) ρ := by
-  simp only [Φ, Complex.ofReal_sum, Finset.sum_smul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun j _ => Finset.sum_comm
 
 private theorem pU_rzGate_zero_admissible {θ : ℝ}
     (hsin_nn : 0 ≤ Real.sin (θ / 2)) (hcos_ge_sin : Real.sin (θ / 2) ≤ Real.cos (θ / 2))

@@ -168,7 +168,7 @@ theorem readQ_rd (p : Cfg (rdC n β m).L (rdC n β m).Q) :
 its block. -/
 theorem idealK_rd (l : RQ n m) (b : Bool) :
     idealK (rdC n β m) (l, .meas l) b =
-      if β l.1 then prj (xq l) (bf b) else prj (zq l) (bf b) := by
+      if β l.1 then prj (xq l) (F2.ofBool b) else prj (zq l) (F2.ofBool b) := by
   simp only [idealK, skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
     Matrix.one_mul, baseH, baseKraus]
   split_ifs
@@ -374,30 +374,31 @@ end Levels
 
 section Bits
 
-theorem boolOf_bf (b : Bool) : boolOf (bf b) = b := by cases b <;> rfl
+theorem boolOf_bf (b : Bool) : boolOf (F2.ofBool b) = b := by cases b <;> rfl
 
-theorem boolOf_add_bf (x : F2) (b : Bool) : boolOf (x + bf b) = boolOf x + b := by
+theorem boolOf_add_bf (x : F2) (b : Bool) : boolOf (x + F2.ofBool b) = boolOf x + b := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> cases b <;> rfl
 
-theorem bf_mul (a b : Bool) : bf (a * b) = bf a * bf b := by cases a <;> cases b <;> rfl
+theorem bf_mul (a b : Bool) : F2.ofBool (a * b) = F2.ofBool a * F2.ofBool b := by cases a <;>
+  cases b <;> rfl
 
 theorem bf_sum {ι : Type*} (s : Finset ι) (f : ι → Bool) :
-    bf (∑ i ∈ s, f i) = ∑ i ∈ s, bf (f i) := by
+    F2.ofBool (∑ i ∈ s, f i) = ∑ i ∈ s, F2.ofBool (f i) := by
   classical
   induction s using Finset.induction_on with
   | empty => rfl
   | insert i s hi ih => rw [sum_insert hi, sum_insert hi, bf_add, ih]
 
-theorem sg_bf_inj {a b : Bool} (h : sg (bf a) = sg (bf b)) : a = b := by
+theorem sg_bf_inj {a b : Bool} (h : F2.sign ℂ (F2.ofBool a) = F2.sign ℂ (F2.ofBool b)) : a = b := by
   rw [sg_bf, sg_bf] at h
   cases a <;> cases b <;> first | rfl | norm_num at h
 
 theorem prod_sg {ι : Type*} (s : Finset ι) (f : ι → F2) :
-    ∏ i ∈ s, sg (f i) = sg (∑ i ∈ s, f i) := by
+    ∏ i ∈ s, F2.sign ℂ (f i) = F2.sign ℂ (∑ i ∈ s, f i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert i s hi ih => rw [prod_insert hi, sum_insert hi, ih, sg_add]
+  | insert i s hi ih => rw [prod_insert hi, sum_insert hi, ih, F2.sign_add]
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
@@ -419,7 +420,7 @@ theorem pmat_z_split {v : Q → F2} {l : Q} (hv : v l = 1) :
   ext u w
   rw [mul_pmat_apply, pmat_apply, pmat_apply, add_zero, add_zero]
   split_ifs
-  · rw [← sg_add, ← add_dotProduct]
+  · rw [← F2.sign_add, ← add_dotProduct]
     congr 2
     funext q
     by_cases hq : q = l
@@ -456,20 +457,10 @@ basis state, weighted by `ψ`. -/
 noncomputable def encA (m : ℕ) (ψ : (Fin n → Bool) → ℂ) : (RQ n m → F2) → ℂ :=
   fun y => if AllCw y then (nrm n m : ℂ) * ψ (lgv y) else 0
 
-theorem pmat_mulVec_apply' {Q : Type} [Fintype Q] [DecidableEq Q] (a b : Q → F2)
-    (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat a b *ᵥ v) σ = sg (b ⬝ᵥ (σ + a)) * v (σ + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (σ + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 theorem lgv_eq (y : RQ n m → F2) : lgv y = fun j => lg m (blkQ y j) := rfl
 
 /-- The vector of the word `w` on the block `j`. -/
-def xv (j : Fin n) (w : Wd m) : RQ n m → F2 := fun q => if q.1 = j then bf (w q.2) else 0
+def xv (j : Fin n) (w : Wd m) : RQ n m → F2 := fun q => if q.1 = j then F2.ofBool (w q.2) else 0
 
 theorem badd_true (x : Bool) : x + true = !x := by cases x <;> rfl
 
@@ -533,7 +524,7 @@ theorem lgv_add_xv {j : Fin n} (w : Wd m) (y : RQ n m → F2) :
 theorem pmat_x_encA {j : Fin n} {w : Wd m} (hw : IsCw m w) (ψ : (Fin n → Bool) → ℂ) :
     pmat (xv j w) 0 *ᵥ encA m ψ = encA m (if lg m w then lX j ψ else ψ) := by
   funext y
-  rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+  rw [pmat_mulVec_apply, zero_dotProduct, F2.sign_zero, one_mul]
   by_cases h1 : AllCw y
   · have h1' : AllCw (y + xv j w) := (allCw_add_xv hw).mpr h1
     simp only [encA, h1, h1', ↓reduceIte, lgv_add_xv]
@@ -542,7 +533,7 @@ theorem pmat_x_encA {j : Fin n} {w : Wd m} (hw : IsCw m w) (ψ : (Fin n → Bool
     simp [encA, h1, h1']
 
 theorem xv_dot (j : Fin n) (w : Wd m) (y : RQ n m → F2) :
-    xv j w ⬝ᵥ y = bf (w ⬝ᵥ blkQ y j) := by
+    xv j w ⬝ᵥ y = F2.ofBool (w ⬝ᵥ blkQ y j) := by
   rw [dotProduct, dotProduct, bf_sum, Fintype.sum_prod_type, sum_eq_single j]
   · refine sum_congr rfl fun p _ => ?_
     simp only [xv, ite_true, blkQ, bf_mul, bf_boolOf]
@@ -554,7 +545,7 @@ theorem xv_dot (j : Fin n) (w : Wd m) (y : RQ n m → F2) :
 theorem pmat_z_encA {j : Fin n} {w : Wd m} (hw : IsCw m w) (ψ : (Fin n → Bool) → ℂ) :
     pmat 0 (xv j w) *ᵥ encA m ψ = encA m (if lg m w then lZ j ψ else ψ) := by
   funext y
-  rw [pmat_mulVec_apply', add_zero, xv_dot]
+  rw [pmat_mulVec_apply, add_zero, xv_dot]
   by_cases h1 : AllCw y
   · simp only [encA, h1, ↓reduceIte]
     rw [dot_eq_lg m hw (h1 j), sg_bf]
@@ -580,7 +571,7 @@ theorem encA_smul (c : ℂ) (ψ : (Fin n → Bool) → ℂ) : encA m (c • ψ) 
 /-- The blocks of a qubit configuration, as an equivalence. -/
 def blkEquiv (n m : ℕ) : (RQ n m → F2) ≃ (Fin n → Wd m) where
   toFun y j := blkQ y j
-  invFun w q := bf (w q.1 q.2)
+  invFun w q := F2.ofBool (w q.1 q.2)
   left_inv y := funext fun q => bf_boolOf (y q)
   right_inv w := funext fun j => funext fun p => boolOf_bf (w j p)
 
@@ -641,16 +632,12 @@ noncomputable def coef (β : Fin n → Bool) (ψ : (Fin n → Bool) → ℂ) (o 
 noncomputable def bornR (β : Fin n → Bool) (ψ : (Fin n → Bool) → ℂ) (o : Fin n → Bool) : ℝ :=
   Complex.normSq (coef β ψ o)
 
-theorem inv_sqrt_two_mul_self : (Real.sqrt 2 : ℂ)⁻¹ * (Real.sqrt 2 : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem star_inv_sqrt_two : star ((Real.sqrt 2 : ℂ)⁻¹) = (Real.sqrt 2 : ℂ)⁻¹ := by
   rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
 
 theorem sum_bb (β x y : Bool) :
     ∑ o, bb β o x * star (bb β o y) = if x = y then 1 else 0 := by
-  have h := inv_sqrt_two_mul_self
+  have h := (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
   rw [Fintype.sum_bool]
   cases β <;> cases x <;> cases y <;> simp [bb, h] <;> norm_num
 
@@ -875,7 +862,7 @@ theorem gF_mul_gD (l : RQ n m) : gF β l * gD β l = -(gD β l * gF β l) := by
 theorem frames_rd {Φ : Finset (RQ n m)} {M : RQ n m → Bool → Matrix (RQ n m → F2) (RQ n m → F2) ℂ}
     (hM : M ∈ Frames (rdC n β m) Φ) (l : RQ n m) :
     (∀ b, IsLocalMat ({l} : Finset (RQ n m)) (M l b)) ∧
-      (l ∉ Φ → ∀ b, M l b = prj (gD β l) (bf b)) := by
+      (l ∉ Φ → ∀ b, M l b = prj (gD β l) (F2.ofBool b)) := by
   have hx : ((l, Op.meas l) : RQ n m × Op (RQ n m)) ∈ (rdC n β m).prog := mem_rdProg.mpr rfl
   obtain ⟨h1, h2⟩ := hM _ hx
   refine ⟨fun b => ?_, fun hl b => ?_⟩
@@ -992,7 +979,8 @@ diagonal in the readout basis on the unprocessed part of `w`, and the phase `(-1
 processed cells of `w`. -/
 noncomputable def dFr (β : Fin n → Bool) (j : Fin n) (w : Wd m) (A : Finset (RQ n m)) :
     PFrame (RQ n m) (RQ n m) :=
-  ⟨0, fun l b => if l ∈ A ∧ l.1 = j ∧ w l.2 = true then sg (bf b) else 1, sP β j (xvA j w A)⟩
+  ⟨0, fun l b => if l ∈ A ∧ l.1 = j ∧ w l.2 = true then F2.sign ℂ (F2.ofBool b) else 1,
+    sP β j (xvA j w A)⟩
 
 /-- **The flip frame of a codeword `u` of the block `j`** after the locations `A`: the Pauli
 flipping the readout basis on `u`, and the flips of the processed cells of `u`. -/
@@ -1017,10 +1005,10 @@ theorem fstep_dFr {Φ : Finset (RQ n m)}
       by_cases hq : q = l
       · subst hq; simp [xvA]
       · simp [xvA, hq]
-    refine ⟨false, fun b => sg (bf b), sP β j (xvA j w (insert l A)), hclean,
+    refine ⟨false, fun b => F2.sign ℂ (F2.ofBool b), sP β j (xvA j w (insert l A)), hclean,
       fun b => star_mul_self_sg _, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (sP β j (xvA j w A)) = _
-      rw [toMatrix_sP_split hS.1 hv, hupd, QCoh.bool_add_false]
+      rw [toMatrix_sP_split hS.1 hv, hupd, Bool.add_false]
       refine absorb_step (hloc b) (pTriv_sP j (by simp [xvA])) ?_
       rw [hid hlΦ b]
       exact prj_mul_self (gD_mul_self l) _
@@ -1040,7 +1028,7 @@ theorem fstep_dFr {Φ : Finset (RQ n m)}
       · simp [xvA, hq]
     refine ⟨false, fun _ => 1, sP β j (xvA j w A), hclean, fun _ => by simp, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (sP β j (xvA j w A)) = _
-      rw [QCoh.bool_add_false, one_smul]
+      rw [Bool.add_false, one_smul]
       exact isLocalMat_mul_toMatrix (hloc b) (pTriv_sP j hv0)
     · simp only [dFr, PFrame.next, hsame]
       congr 1
@@ -1066,7 +1054,7 @@ theorem fstep_fFr {Φ : Finset (RQ n m)}
     · change M l b * Pauli.toMatrix (fPa β j (xv j u)) = _
       rw [one_smul, toMatrix_fPa_split hS.1 hv]
       refine pass_step (hloc b) (pTriv_fPa j (by simp)) ?_
-      rw [hid hlΦ b, hid hlΦ, bf_add, bf_true]
+      rw [hid hlΦ b, hid hlΦ, bf_add, F2.ofBool_true]
       exact prj_mul_anti (gF_mul_gD l) _
     · simp only [fFr, PFrame.next]
       congr 1
@@ -1080,7 +1068,7 @@ theorem fstep_fFr {Φ : Finset (RQ n m)}
         · simp [hq]
   · refine ⟨false, fun _ => 1, fPa β j (xv j u), hclean, fun _ => by simp, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (fPa β j (xv j u)) = _
-      rw [QCoh.bool_add_false, one_smul]
+      rw [Bool.add_false, one_smul]
       exact isLocalMat_mul_toMatrix (hloc b) (pTriv_fPa j (xv_apply_of_not hS))
     · simp only [fFr, PFrame.next]
       congr 1
@@ -1148,9 +1136,9 @@ theorem fFr_start {j : Fin n} {u : Wd m} (hu : IsCw m u) (hlg : lg m u = true)
   simp only [↓reduceIte, fL_bvec]
 
 theorem ph_dFr_univ (j : Fin n) (w : Wd m) (s : RQ n m → Bool) :
-    (dFr β j w univ).ph s = sg (bf (blkR s j ⬝ᵥ w)) := by
+    (dFr β j w univ).ph s = F2.sign ℂ (F2.ofBool (blkR s j ⬝ᵥ w)) := by
   have e : ∀ l : RQ n m, (dFr β j w univ).cph l (s l) =
-      if l.1 = j then sg (bf (s l * w l.2)) else 1 := fun l => by
+      if l.1 = j then F2.sign ℂ (F2.ofBool (s l * w l.2)) else 1 := fun l => by
     simp only [dFr, mem_univ, true_and]
     by_cases h : l.1 = j <;> cases w l.2 <;> simp [h]
   rw [PFrame.ph]
@@ -1164,7 +1152,7 @@ theorem ph_dFr_univ (j : Fin n) (w : Wd m) (s : RQ n m → Bool) :
 /-- The phase frame at the end: the phase `(-1) ^ (w · s)` of the record of the block. -/
 theorem act_dFr_univ (j : Fin n) (w : Wd m) (ξ : Cfg (RQ n m) (RQ n m) → ℂ)
     (p : Cfg (RQ n m) (RQ n m)) :
-    (dFr β j w univ).act ξ p = sg (bf (blkR p.1 j ⬝ᵥ w)) * ξ p := by
+    (dFr β j w univ).act ξ p = F2.sign ℂ (F2.ofBool (blkR p.1 j ⬝ᵥ w)) * ξ p := by
   have e : xvA j w univ = 0 := funext fun q => by simp [xvA]
   have hP : Pauli.toMatrix (sP β j (xvA j w univ)) = 1 := by
     rw [e, toMatrix_sP]
@@ -1208,7 +1196,7 @@ theorem readQ_of_run_ne_zero {Φ : Finset (RQ n m)} (hΦ : badTopB m Φ = ∅)
   have h1 := congrFun hpush p
   change runF (_ • _) _ M p = _ at h1
   rw [runF_smul, Pi.smul_apply, smul_eq_mul, act_dFr_univ] at h1
-  have h2 : (if (a j && lg m w) then -1 else 1 : ℂ) = sg (bf (blkR p.1 j ⬝ᵥ w)) :=
+  have h2 : (if (a j && lg m w) then -1 else 1 : ℂ) = F2.sign ℂ (F2.ofBool (blkR p.1 j ⬝ᵥ w)) :=
     mul_right_cancel₀ hp h1
   rw [← sg_bf] at h2
   exact (sg_bf_inj h2).symm
@@ -1500,7 +1488,7 @@ theorem bornR_magic : bornR (fun _ => true) psiA (fun _ => false) = (2 + Real.sq
     rw [coef, sum_fin_one]
     simp only [bvec, bb, psiA, Bool.false_and, Fin.prod_univ_one, ↓reduceIte, one_mul,
       Bool.false_eq_true, star_inv_sqrt_two]
-    rw [inv_sqrt_two_mul_self]
+    rw [(Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]
     apply Complex.ext
     · simp
       field_simp

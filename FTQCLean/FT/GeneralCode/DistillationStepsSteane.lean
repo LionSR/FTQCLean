@@ -130,11 +130,6 @@ macro "f2_ring" : tactic =>
   `(tactic| (ring_nf <;> simp only [PauliFrame.f2_two, PauliFrame.f2_three, PauliFrame.f2_five,
     PauliFrame.f2_six, mul_zero, mul_one, zero_add, add_zero, zero_mul]))
 
-/-- `𝔽₂` has characteristic two. -/
-theorem f2_add_eq_zero_iff {a b : F2} : a + b = 0 ↔ a = b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    decide
-
 /-- The logical bit `c` read from the information set. -/
 def cVal (u : Q15 → F2) : F2 := u pAll + ∑ i, u (pt i)
 
@@ -286,9 +281,9 @@ theorem qA_eq_zero_off_iff (v : Q15 → F2) :
     by_cases hx : x ∈ infoSet
     · exact (encW_eq_of_mem v hx).symm
     · have := h x hx
-      rwa [qA_eq_off v hx, f2_add_eq_zero_iff] at this
+      rwa [qA_eq_off v hx, CharTwo.add_eq_zero] at this
   · rintro ⟨c, a, rfl⟩ x hx
-    rw [qA_eq_off _ hx, encW_rmWord, f2_add_eq_zero_iff]
+    rw [qA_eq_off _ hx, encW_rmWord, CharTwo.add_eq_zero]
 
 /-- The decoding network `qC`: add the bits on `e₀, …, e₃` to the bit on `1111`. -/
 def qC : (Q15 → F2) →ₗ[F2] (Q15 → F2) where
@@ -539,23 +534,9 @@ theorem uPrep_mulVec :
       rw [ite_eq_right hn, ite_eq_right h0, ite_eq_right h1]
       ring
 
-/-- The decoder of the 15-qubit code ignores the projection onto the code space. -/
-theorem decoder_mul_projector : QRM15.decoder * QRM15.toStabCode.projector = QRM15.decoder := by
-  have h : QRM15.toStabCode.projector * QRM15.encoder = QRM15.encoder := by
-    ext y a
-    have := congrFun (Submodule.projMatrix_mulVec_of_mem _ (QRM15.logicalKet_mem_codeSpace a)) y
-    rw [StabCode.projector_eq_projMatrix]
-    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, QRM15.encoder] using this
-  calc QRM15.decoder * QRM15.toStabCode.projector
-      = (QRM15.toStabCode.projectorᴴ * QRM15.encoder)ᴴ := by
-        rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, QRM15.decoder]
-    _ = QRM15.decoder := by
-        rw [StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix,
-          ← StabCode.projector_eq_projMatrix, h, QRM15.decoder]
-
 theorem decL_apply (x : L1) (σ : Q15 → L1) :
     decL x σ = 4⁻¹ * if ∃ a, eQ σ = rmWord (x 0) a then 1 else 0 := by
-  rw [decL, Matrix.submatrix_apply, decoder_mul_projector, QRM15.decoder,
+  rw [decL, Matrix.submatrix_apply, QRM15.decoder_mul_projector, QRM15.decoder,
     Matrix.conjTranspose_apply]
   change star (QRM15.logicalKet (x 0) (eQ σ)) = _
   rw [logicalKet_apply]

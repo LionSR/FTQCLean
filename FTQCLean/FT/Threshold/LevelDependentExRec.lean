@@ -164,15 +164,6 @@ theorem choose_two_le_two_rpow_of_le_mul_two_rpow {A : ℕ} {a b : ℝ} (ha : 1 
 
 section GeneralOrder
 
-/-- `(2^a x)^n / 2^b ≤ (x / 2^{-a})^n 2^{-a}` when `a ≤ b` and `0 ≤ x`. -/
-private theorem div_two_rpow_le_of_le {x : ℝ} (hx : 0 ≤ x) {a b : ℝ} (n : ℕ) (hab : a ≤ b) :
-    ((2 : ℝ) ^ a * x) ^ n / (2 : ℝ) ^ b ≤ (x / (2 : ℝ) ^ (-a)) ^ n * (2 : ℝ) ^ (-a) := by
-  rw [Real.rpow_neg zero_le_two a, div_inv_eq_mul, mul_comm x, div_eq_mul_inv]
-  refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (mul_nonneg
-    (Real.rpow_nonneg zero_le_two _) hx) _)
-  exact inv_anti₀ (Real.rpow_pos_of_pos two_pos _)
-    (Real.rpow_le_rpow_of_exponent_le one_le_two hab)
-
 /-- **Doubly exponential suppression for general `r = t + 1 ≥ 2` with constants `c_l ≤ 2^{α l²}`**
 (generalizing Yamasaki–Koashi, eq. `poly_overhead_threshold`, from `r = 2` to all `r ≥ 2`).
 With `g(l) = α (l² / (r - 1) + 2 r l / (r - 1)² + r (r + 1) / (r - 1)³)`,
@@ -216,7 +207,7 @@ theorem le_threshold_of_rec_pow_le_two_rpow_sq {r : ℕ} (hr : 2 ≤ r) {q c : �
     have : (2 : ℝ) ≤ r := by exact_mod_cast hr
     linarith
   refine (le_div_two_rpow_of_rec_pow_le_two_rpow_sq hr L hq0 hrec hc).trans
-    (div_two_rpow_le_of_le (hq0 0 (Nat.zero_le _)) _ ?_)
+    (div_two_rpow_le (hq0 0 (Nat.zero_le _)) _ ?_)
   have h1 : 0 ≤ α * (((L : ℝ) ^ 2) / ((r : ℝ) - 1)) := by positivity
   have h2 : 0 ≤ α * ((2 * (r : ℝ) * (L : ℝ)) / ((r : ℝ) - 1) ^ 2) := by positivity
   have heq : α * (((L : ℝ) ^ 2) / ((r : ℝ) - 1) +

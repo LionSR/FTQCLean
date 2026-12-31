@@ -83,33 +83,10 @@ theorem exists_clifford_conjAut_Z (j : ι) {v : Symp ι F2} (hv : v ≠ 0) :
 
 /-! ### Pauli rotations -/
 
-/-- The single-qubit `Z` matrix `diag(1, -1)`. -/
-noncomputable def zMat : Matrix F2 F2 ℂ := diagonal fun b : F2 => (-1 : ℂ) ^ b.val
-
 /-- The single-qubit `X` matrix. -/
 noncomputable def xMat : Matrix F2 F2 ℂ := Matrix.of fun a b : F2 => if a = b then 0 else 1
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem eq_iff_forall_ne_and (j : ι) (t s : ι → F2) :
-    t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
-  constructor
-  · rintro rfl; exact ⟨fun _ _ => rfl, rfl⟩
-  · rintro ⟨h, hj⟩
-    funext i
-    by_cases hi : i = j
-    · subst hi; exact hj
-    · exact h i hi
 
-theorem toMatrix_Z_eq_onSite (j : ι) : toMatrix (Z j : Pauli ι) = Qubit.onSite j zMat := by
-  ext t s
-  rw [toMatrix_Z_apply, Qubit.onSite_apply]
-  by_cases hts : t = s
-  · subst hts
-    simp [zMat]
-  · by_cases h : ∀ i ≠ j, t i = s i
-    · have hj : t j ≠ s j := fun hj => hts ((eq_iff_forall_ne_and j t s).2 ⟨h, hj⟩)
-      rw [ite_eq_right hts, ite_eq_left h, zMat, diagonal_apply_ne _ hj]
-    · rw [ite_eq_right hts, ite_eq_right h]
 
 theorem toMatrix_X_eq_onSite (j : ι) : toMatrix (X j : Pauli ι) = Qubit.onSite j xMat := by
   ext t s
@@ -138,13 +115,6 @@ theorem toMatrix_X_eq_onSite (j : ι) : toMatrix (X j : Pauli ι) = Qubit.onSite
       rw [ite_eq_left this, ite_eq_left h, xMat, of_apply, ite_eq_right hj]
   · have : ¬ t = s + Pi.single j 1 := fun h' => h (hiff.mp h').1
     rw [ite_eq_right this, ite_eq_right h]
-
-theorem zMat_mul_self : zMat * zMat = 1 := by
-  rw [zMat, diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  funext b
-  rw [← pow_add, ← two_mul, pow_mul]
-  simp
 
 /-- Products of the form `(x + y A)(z + w A)` for an involution `A`. -/
 theorem smul_add_smul_mul {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
@@ -175,17 +145,11 @@ theorem rot_mem_unitary {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 
     show (Real.cos θ : ℂ) * -(Complex.I * Real.sin θ) + Complex.I * Real.sin θ * Real.cos θ = 0
       by ring, one_smul, zero_smul, add_zero]
 
-theorem zMat_conjTranspose : zMatᴴ = zMat := by
-  rw [zMat, diagonal_conjTranspose]
+theorem zMat_conjTranspose : Universality.pauliZᴴ = Universality.pauliZ := by
+  rw [Universality.pauliZ, diagonal_conjTranspose]
   congr 1
   funext b
   simp
-
-private theorem onSite_add' (j : ι) (A B : Matrix F2 F2 ℂ) :
-    Qubit.onSite j (A + B) = Qubit.onSite j A + Qubit.onSite j B := by
-  ext t s
-  rw [Matrix.add_apply, Qubit.onSite_apply, Qubit.onSite_apply, Qubit.onSite_apply]
-  split_ifs <;> simp
 
 /-- The Pauli rotation `exp(iθP) = cos θ + i sin θ P` for a Hermitian Pauli operator `P`. -/
 noncomputable def pauliRot (θ : ℝ) (P : Pauli ι) : Matrix (ι → F2) (ι → F2) ℂ :=
@@ -197,21 +161,22 @@ theorem pauliRot_mem_unitaryGroup {P : Pauli ι} (hP : P.IsHermitian) (θ : ℝ)
 
 /-- The single-qubit rotation `exp(iθZ) = cos θ + i sin θ Z`. -/
 noncomputable def rotZ (θ : ℝ) : Matrix F2 F2 ℂ :=
-  (Real.cos θ : ℂ) • 1 + (Complex.I * Real.sin θ) • zMat
+  (Real.cos θ : ℂ) • 1 + (Complex.I * Real.sin θ) • Universality.pauliZ
 
 theorem rotZ_mem_unitaryGroup (θ : ℝ) : rotZ θ ∈ Matrix.unitaryGroup F2 ℂ :=
-  rot_mem_unitary zMat_mul_self zMat_conjTranspose θ
+  rot_mem_unitary Universality.pauliZ_mul_pauliZ zMat_conjTranspose θ
 
 theorem onSite_rotZ (j : ι) (θ : ℝ) :
     Qubit.onSite j (rotZ θ) =
       (Real.cos θ : ℂ) • 1 + (Complex.I * Real.sin θ) • toMatrix (Z j : Pauli ι) := by
-  rw [rotZ, onSite_add', onSite_smul, onSite_smul, Qubit.onSite_one, toMatrix_Z_eq_onSite]
+  rw [rotZ, Qubit.onSite_add, onSite_smul, onSite_smul, Qubit.onSite_one,
+    Clifford.toMatrix_Z_eq_onSite]
 
 theorem rotZ_eq_diagonal (θ : ℝ) :
     rotZ θ = diagonal fun b : F2 =>
       (Real.cos θ : ℂ) + Complex.I * Real.sin θ * (-1 : ℂ) ^ b.val := by
   ext a b
-  rw [rotZ, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, zMat]
+  rw [rotZ, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, Universality.pauliZ]
   by_cases hab : a = b
   · subst hab
     simp

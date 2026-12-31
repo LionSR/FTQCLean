@@ -370,6 +370,16 @@ theorem encoder_mulVec_mem_codeSpace (v : F2 → ℂ) :
   exact Submodule.add_mem _ (Submodule.smul_mem _ _ (logicalKet_mem_codeSpace 0))
     (Submodule.smul_mem _ _ (logicalKet_mem_codeSpace 1))
 
+/-- The decoder of the 15-qubit code ignores the projection onto the code space. -/
+theorem decoder_mul_projector : QRM15.decoder * QRM15.toStabCode.projector = QRM15.decoder := by
+  apply Matrix.conjTranspose_injective
+  rw [Matrix.conjTranspose_mul, QRM15.decoder, Matrix.conjTranspose_conjTranspose,
+    StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix]
+  apply Matrix.ext_of_mulVec_single
+  intro z
+  rw [← Matrix.mulVec_mulVec]
+  exact Submodule.projMatrix_mulVec_of_mem _ (QRM15.encoder_mulVec_mem_codeSpace _)
+
 /-- `E† E = 1`: the encoder is an isometry. -/
 theorem decoder_mul_encoder : decoder * encoder = 1 := by
   ext a b
@@ -756,9 +766,6 @@ section Registers
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The basis state of the two-block register with data `x` and ancilla `b`. -/
-def blockJoin (x b : ι → F2) : Bool × ι → F2 := fun p => if p.1 then b p.2 else x p.2
-
 /-- Place the data state `ψ` next to the ancilla register: `φ ↦ ψ ⊗ φ`. -/
 def attachData (ψ : (ι → F2) → ℂ) : Matrix (Bool × ι → F2) (ι → F2) ℂ :=
   Matrix.of fun s y => ψ (fun i => s (false, i)) * if (fun i => s (true, i)) = y then 1 else 0
@@ -771,10 +778,10 @@ theorem attachData_mulVec (ψ φ : (ι → F2) → ℂ) : attachData ψ *ᵥ φ 
 /-- The data register after the ancilla is found in `|b⟩` (the partial inner product with
 `⟨b|` on the ancilla). -/
 def extractData (b : ι → F2) : Matrix (ι → F2) (Bool × ι → F2) ℂ :=
-  Matrix.of fun x s => if s = blockJoin x b then 1 else 0
+  Matrix.of fun x s => if s = CSSCode.pair x b then 1 else 0
 
 theorem extractData_mulVec (b : ι → F2) (v : (Bool × ι → F2) → ℂ) :
-    extractData b *ᵥ v = fun x => v (blockJoin x b) := by
+    extractData b *ᵥ v = fun x => v (CSSCode.pair x b) := by
   funext x
   simp only [extractData, Matrix.mulVec, dotProduct, Matrix.of_apply, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -783,8 +790,8 @@ theorem extractData_tensorBlock (b : ι → F2) (χ : (ι → F2) → ℂ) :
     extractData b *ᵥ tensorBlock χ (Pi.single b 1) = χ := by
   rw [extractData_mulVec]
   funext x
-  have h1 : (fun i => blockJoin x b (false, i)) = x := rfl
-  have h2 : (fun i => blockJoin x b (true, i)) = b := rfl
+  have h1 : (fun i => CSSCode.pair x b (false, i)) = x := rfl
+  have h2 : (fun i => CSSCode.pair x b (true, i)) = b := rfl
   rw [tensorBlock, h1, h2, Pi.single_eq_same, mul_one]
 
 /-- A diagonal unitary has unimodular entries. -/
@@ -971,10 +978,6 @@ theorem piKron_ketBra (v : F2 → ℂ) :
   rw [Matrix.piKron_apply]
   simp only [ketBra, Matrix.vecMulVec_apply, Pi.star_apply, Finset.prod_mul_distrib, star_prod]
 
-private theorem sqrt_two_pow (k : ℕ) : Real.sqrt ((2 : ℝ) ^ k) = Real.sqrt 2 ^ k := by
-  rw [← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg 2) k), ← pow_mul, mul_comm, pow_mul,
-    Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-
 /-- The magic state of transversal `T` is the product `|T⟩^{⊗ n}` of single-qubit magic
 states. -/
 theorem magicState_transversalT :
@@ -986,7 +989,7 @@ theorem magicState_transversalT :
     congr 1
     · refine Finset.prod_congr rfl fun j _ => ?_
       simp [Qubit.rot]
-    · rw [Finset.prod_const, Finset.card_univ, sqrt_two_pow]
+    · rw [Finset.prod_const, Finset.card_univ, Distillation.sqrt_two_pow]
       push_cast
       rw [inv_pow]
   · intro s _ hsy

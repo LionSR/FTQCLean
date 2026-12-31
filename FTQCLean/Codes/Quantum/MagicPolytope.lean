@@ -35,9 +35,6 @@ open Matrix Finset MagicTwirl
 
 namespace MagicPolytope
 
-/-- The Pauli matrices `X, Y, Z`, indexed by `Fin 3`. -/
-noncomputable def sigma : Fin 3 → Matrix F2 F2 ℂ := ![sigmaX, sigmaY, sigmaZ]
-
 /-- The one-qubit operator with Bloch vector `r`: `(1 + r_x X + r_y Y + r_z Z) / 2`. -/
 noncomputable def bloch (r : Fin 3 → ℝ) : Matrix F2 F2 ℂ :=
   (2 : ℂ)⁻¹ • (1 + ∑ i, r i • sigma i)
@@ -53,10 +50,10 @@ set_option hygiene false in
 /-- Two-by-two matrix identities over `F2`, by entries. -/
 macro "mat2" : tactic => `(tactic| (
   ext a b
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
   simp [Matrix.mul_apply, F2.sum_eq, xzMat_apply, Qudit.sGate, diagonal_apply, sigmaX, sigmaY,
     sigmaZ, Matrix.one_apply,
-    Matrix.conjTranspose_apply, F2_one_add_one, F2_val_one, F2_one_ne_zero, F2_zero_ne_one] <;>
+    Matrix.conjTranspose_apply, (F2.add_self 1), (ZMod.val_one 2), one_ne_zero, zero_ne_one] <;>
   (try ring_nf) <;> (try simp [Complex.I_sq]) <;> (try ring)))
 
 theorem eigenProj_eq (i : Fin 3) (b : Bool) :
@@ -279,9 +276,6 @@ private theorem rGate_conj (i : Fin 3) : rGate * sigma i * rGateᴴ = (1 : ℝ) 
   · exact rGate_conj_sigmaX
   · exact rGate_conj_sigmaY
   · exact rGate_conj_sigmaZ
-
-private theorem rGate_mul_conjTranspose : rGate * rGateᴴ = 1 :=
-  mul_eq_one_comm.mp rGate_conjTranspose_mul_self
 
 theorem isCliffordOne_rGate : IsCliffordOne rGate :=
   ⟨rGate_mul_conjTranspose, fun i ↦ ⟨_, 1, Or.inl rfl, rGate_conj i⟩⟩

@@ -237,7 +237,7 @@ def wire : Wait p I ⊕ HeldWait p I → Wire p I
   | .inr (.finalRecord _ (.preliminary j s)) => .preliminary j s
   | .inr (.finalProbe _ i) => pairedSource p i
 
-private abbrev preLane := PrivateRejectionFlags.CompilerSite I p
+private abbrev preLane := CompilerSite I p
 private abbrev finalLane := PairedReplacement.LaneSite I p
 
 private def rawPre (q : I × I) : Wire p I := .preliminary q.1 (.raw (some q.2))

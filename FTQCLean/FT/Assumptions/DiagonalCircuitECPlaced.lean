@@ -31,12 +31,6 @@ or on the qubit `q₁ l` alone. -/
 def zcOf {L : Type*} (q₁ q₂ : L → Q) (two : L → Bool) (l : L) (p : Pat) : Q → Bool :=
   if two l then zstr (q₁ l) (q₂ l) p else zstr (q₁ l) (q₁ l) (p.1, 0)
 
-theorem ite_t {α : Sort*} {p : Prop} [Decidable p] (h : p) {a b : α} :
-    (if p then a else b) = a := by simp [h]
-
-theorem ite_f {α : Sort*} {p : Prop} [Decidable p] (h : ¬ p) {a b : α} :
-    (if p then a else b) = b := by simp [h]
-
 /-- The offset of a location of a round from its first step. -/
 noncomputable def roff : RoundLoc β n → ℕ
   | .inl () => 0
@@ -72,12 +66,12 @@ theorem sum_idxOf {M : Type*} [AddCommMonoid M] (g : β × Fin n → M) (j : ℕ
     have hlt : (ords β n).idxOf p < (ords β n).length :=
       List.idxOf_lt_length_of_mem (by simp [ords])
     rw [List.getElem?_eq_none_iff] at h
-    rw [ite_f (by omega)]
+    rw [ite_eq_right (by omega)]
   · obtain ⟨hj, hp₀⟩ := List.getElem?_eq_some_iff.mp h
     simp only [Option.elim_some]
     rw [sum_eq_single p₀ (fun p _ hp => ?_) (fun h' => absurd (mem_univ _) h')]
-    · rw [ite_t (by rw [← hp₀]; exact (nodup_toList _).idxOf_getElem _ _)]
-    · rw [ite_f]
+    · rw [ite_eq_left (by rw [← hp₀]; exact (nodup_toList _).idxOf_getElem _ _)]
+    · rw [ite_eq_right]
       intro hidx
       apply hp
       rw [← hp₀]
@@ -87,34 +81,35 @@ theorem sum_idxOf {M : Type*} [AddCommMonoid M] (g : β × Fin n → M) (j : ℕ
 /-- **The phase faults of a round are the sums of the `Z` strings of its locations.** -/
 theorem toF2_roundZ_eq_sum (dq : β × Fin n → Q) (a : Q) (ρ : RoundLoc β n → Pat) (j : ℕ)
     (q : Q) :
-    toF2 (roundZ dq a (ords β n) ρ j q) = ∑ rl, if roff rl = j then
-      toF2 (zcOf (rq₁ dq a) (fun _ => a) rtwo rl (ρ rl) q) else 0 := by
+    F2.ofBool (roundZ dq a (ords β n) ρ j q) = ∑ rl, if roff rl = j then
+      F2.ofBool (zcOf (rq₁ dq a) (fun _ => a) rtwo rl (ρ rl) q) else 0 := by
   classical
   simp only [Fintype.sum_sum_type, Finset.univ_unique, sum_singleton]
-  simp only [roundZ, toF2_xor, roff, zcOf, rtwo, rq₁, zstr_single, Bool.false_eq_true,
+  simp only [roundZ, F2.ofBool_xor, roff, zcOf, rtwo, rq₁, zstr_single, Bool.false_eq_true,
     ↓reduceIte]
   have hd : (default : Unit) = () := rfl
   rcases j with _ | j
   · have h0 : ∑ x : β × Fin n, (if (ords β n).idxOf x + 1 = 0 then
-        toF2 (zstr (dq x) a (ρ (.inr (.inl x))) q) else 0) = 0 :=
-      sum_eq_zero fun _ _ => ite_f (by omega)
+        F2.ofBool (zstr (dq x) a (ρ (.inr (.inl x))) q) else 0) = 0 :=
+      sum_eq_zero fun _ _ => ite_eq_right (by omega)
     rw [h0]
     generalize (ords β n).length = N
-    rcases N with _ | N <;> simp [hd, toF2]
+    rcases N with _ | N <;> simp [hd, F2.ofBool]
   · have hcz : ∑ p : β × Fin n, (if (ords β n).idxOf p + 1 = j + 1 then
-        toF2 (zstr (dq p) a (ρ (.inr (.inl p))) q) else 0) =
-        toF2 (((ords β n)[j]?).elim false fun p => decide ((q = dq p ∧ (ρ (.inr (.inl p))).1 = 1)
+        F2.ofBool (zstr (dq p) a (ρ (.inr (.inl p))) q) else 0) =
+        F2.ofBool (((ords β n)[j]?).elim false fun p => decide ((q = dq p ∧ (ρ (.inr (.inl p))).1 =
+          1)
           ∨ (q = a ∧ (ρ (.inr (.inl p))).2 = 1))) := by
       simp only [add_left_inj]
-      rw [sum_idxOf (fun p => toF2 (zstr (dq p) a (ρ (.inr (.inl p))) q)) j]
+      rw [sum_idxOf (fun p => F2.ofBool (zstr (dq p) a (ρ (.inr (.inl p))) q)) j]
       rcases (ords β n)[j]? with _ | p
-      · simp [toF2]
+      · simp [F2.ofBool]
       · simp [zstr, Bool.decide_or]
     rw [hcz]
     generalize (ords β n).length = N
     by_cases hl : N = j + 1
     · subst hl; simp [hd]
-    · simp [hl, Ne.symm hl, toF2]
+    · simp [hl, Ne.symm hl, F2.ofBool]
 
 namespace ECQ
 
@@ -157,15 +152,15 @@ theorem lpos_lt (l : ECLoc t) : lpos l < E.steps.length := by
 /-- **The phase faults of the gadget are the sums of the `Z` strings of the locations placed
 before each step.** -/
 theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
-    toF2 (E.Z ρ 0 k q) = ∑ l, if lpos l = k then
-      toF2 (zcOf E.lq₁ E.lq₂ ltwo l (ρ l) q) else 0 := by
+    F2.ofBool (E.Z ρ 0 k q) = ∑ l, if lpos l = k then
+      F2.ofBool (zcOf E.lq₁ E.lq₂ ltwo l (ρ l) q) else 0 := by
   classical
   rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_prod_type]
-  simp only [Z, toF2_xor]
+  simp only [Z, F2.ofBool_xor]
   -- the rounds
-  have hR : toF2 (repZ E.dq E.anc (rnd ρ) k q) = ∑ r : Fin (2 * t + 1), ∑ rl,
+  have hR : F2.ofBool (repZ E.dq E.anc (rnd ρ) k q) = ∑ r : Fin (2 * t + 1), ∑ rl,
       if lpos (.inr (.inl (r, rl))) = k then
-        toF2 (zcOf E.lq₁ E.lq₂ ltwo (.inr (.inl (r, rl))) (ρ (.inr (.inl (r, rl)))) q)
+        F2.ofBool (zcOf E.lq₁ E.lq₂ ltwo (.inr (.inl (r, rl))) (ρ (.inr (.inl (r, rl)))) q)
       else 0 := by
     have hkey : ∀ (r : ℕ) (rl : RoundLoc (Fin 2) (2 * t + 1)),
         r * rlen (Fin 2) (2 * t + 1) + roff rl = k ↔
@@ -187,7 +182,7 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
     simp only [hzc, lpos]
     by_cases hk : k / rlen (Fin 2) (2 * t + 1) < 2 * t + 1
     · rw [sum_eq_single ⟨_, hk⟩ (fun r _ hr => sum_eq_zero fun rl _ => by
-          rw [ite_f fun h => hr (Fin.ext ((hkey r rl).mp h).1)])
+          rw [ite_eq_right fun h => hr (Fin.ext ((hkey r rl).mp h).1)])
           (fun h => absurd (mem_univ _) h)]
       rw [repZ, toF2_roundZ_eq_sum]
       refine sum_congr rfl fun rl _ => ?_
@@ -195,19 +190,19 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
           roff rl = k % rlen (Fin 2) (2 * t + 1) := by
         rw [hkey]; simp
       by_cases h : roff rl = k % rlen (Fin 2) (2 * t + 1)
-      · rw [ite_t h, ite_t (hc.mpr h)]
+      · rw [ite_eq_left h, ite_eq_left (hc.mpr h)]
         simp [rnd, hk]
-      · rw [ite_f h, ite_f fun h' => h (hc.mp h')]
+      · rw [ite_eq_right h, ite_eq_right fun h' => h (hc.mp h')]
     · have h0 : rnd ρ (k / rlen (Fin 2) (2 * t + 1)) = fun _ => 0 := by
         funext l; simp [rnd, hk]
       rw [repZ, h0, roundZ_zero_pat]
       symm
       refine sum_eq_zero fun r _ => sum_eq_zero fun rl _ => ?_
-      rw [ite_f fun h => hk (((hkey r rl).mp h).1 ▸ r.isLt)]
+      rw [ite_eq_right fun h => hk (((hkey r rl).mp h).1 ▸ r.isLt)]
   -- the preparations
-  have hP : toF2 (decide (k = 0 ∧ ∃ i, (q = E.D i ∧ (0 : Fin (2 * t + 1) → F2) i = 1) ∨
+  have hP : F2.ofBool (decide (k = 0 ∧ ∃ i, (q = E.D i ∧ (0 : Fin (2 * t + 1) → F2) i = 1) ∨
       (q = E.A i ∧ (ρ (.inl i)).1 = 1))) = ∑ i, if lpos (.inl i) = k then
-        toF2 (zcOf E.lq₁ E.lq₂ ltwo (.inl i) (ρ (.inl i)) q) else 0 := by
+        F2.ofBool (zcOf E.lq₁ E.lq₂ ltwo (.inl i) (ρ (.inl i)) q) else 0 := by
     simp only [lpos, zcOf, ltwo, lq₁, Bool.false_eq_true, ↓reduceIte, zstr_single, Pi.zero_apply,
       zero_ne_one, and_false, false_or]
     by_cases hk : k = 0
@@ -215,31 +210,31 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
       simp only [true_and, ↓reduceIte]
       by_cases hq : ∃ i, q = E.A i
       · obtain ⟨i, rfl⟩ := hq
-        rw [sum_eq_single i (fun j _ hj => by simp [E.hA.ne (Ne.symm hj)] ; rfl)
+        rw [sum_eq_single i (fun j _ hj => by simp [E.hA.ne (Ne.symm hj)])
           (fun h => absurd (mem_univ _) h)]
         congr 1
         exact decide_eq_decide.mpr ⟨fun ⟨j, hj, h⟩ => ⟨rfl, by rwa [E.hA hj]⟩, fun h => ⟨i, h⟩⟩
       · push Not at hq
-        rw [sum_eq_zero fun j _ => by simp [hq j]; rfl]
-        simp [hq, toF2]
-    · simp [hk, Ne.symm hk, toF2]
+        rw [sum_eq_zero fun j _ => by simp [hq j]]
+        simp [hq, F2.ofBool]
+    · simp [hk, Ne.symm hk, F2.ofBool]
   -- the measurements of the data block
-  have hM : toF2 (decide (∃ i : Fin (2 * t + 1), k = nR t + i ∧ q = E.D i ∧
+  have hM : F2.ofBool (decide (∃ i : Fin (2 * t + 1), k = nR t + i ∧ q = E.D i ∧
       (ρ (.inr (.inr i))).1 = 1)) = ∑ i, if lpos (.inr (.inr i)) = k then
-        toF2 (zcOf E.lq₁ E.lq₂ ltwo (.inr (.inr i)) (ρ (.inr (.inr i))) q) else 0 := by
+        F2.ofBool (zcOf E.lq₁ E.lq₂ ltwo (.inr (.inr i)) (ρ (.inr (.inr i))) q) else 0 := by
     simp only [lpos, zcOf, ltwo, lq₁, Bool.false_eq_true, ↓reduceIte, zstr_single]
     by_cases hk : ∃ i : Fin (2 * t + 1), nR t + i = k
     · obtain ⟨i, rfl⟩ := hk
       rw [sum_eq_single i (fun j _ hj => by
-          rw [ite_f fun h => hj (Fin.ext (by omega))]) (fun h => absurd (mem_univ _) h),
-        ite_t rfl]
+          rw [ite_eq_right fun h => hj (Fin.ext (by omega))]) (fun h => absurd (mem_univ _) h),
+        ite_eq_left rfl]
       congr 1
       refine decide_eq_decide.mpr ⟨fun ⟨j, hj, h⟩ => ?_, fun h => ⟨i, rfl, h⟩⟩
       rwa [show i = j from Fin.ext (by omega)]
     · push Not at hk
-      rw [sum_eq_zero fun j _ => ite_f (hk j)]
-      simp only [toF2, decide_eq_true_eq]
-      rw [ite_f]
+      rw [sum_eq_zero fun j _ => ite_eq_right (hk j)]
+      simp only [F2.ofBool, decide_eq_true_eq]
+      rw [ite_eq_right]
       rintro ⟨j, hj, -⟩
       exact hk j hj.symm
   rw [hR, hP, hM]

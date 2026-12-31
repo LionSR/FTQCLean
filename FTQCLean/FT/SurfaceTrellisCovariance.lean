@@ -17,7 +17,7 @@ circuit are unrestricted.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -34,7 +34,8 @@ variable {P Q : Type} [Fintype P] [DecidableEq P] [Fintype Q] [DecidableEq Q]
 omit [DecidableEq Q] in
 theorem project_shift : shift x * project H s = project H (s + H *ᵥ x) * shift x := by
   ext y a
-  rw [project, project, Matrix.mul_diagonal, Matrix.diagonal_mul, Frame.shift_entry]
+  rw [project, project, Matrix.mul_diagonal, Matrix.diagonal_mul,
+    LatticeSurgery.Seam.Persistent.shift_apply]
   by_cases e : y = a + x
   · simp [e, Matrix.mulVec_add]
   simp [e]
@@ -51,7 +52,7 @@ variable {U : Type} [Fintype U] [DecidableEq U]
 omit [DecidableEq Q] in
 theorem commute (A : Matrix U P F2) (t : U → F2) (z a : P → F2) :
     shift x * (xMeas A t * (project H s * (zph z * shift a))) =
-      bitSign (z ⬝ᵥ x) •
+      F2.sign ℂ (z ⬝ᵥ x) •
         ((xMeas A t * (project H (s + H *ᵥ x) * (zph z * shift a))) * shift x) := by
   rw [← Matrix.mul_assoc, measure_shift, Matrix.mul_assoc, ← Matrix.mul_assoc (shift x),
     project_shift, Matrix.mul_assoc (project _ _), ← Matrix.mul_assoc (shift x),
@@ -66,12 +67,13 @@ variable {P Z X : Type} [Fintype P] [DecidableEq P] [Fintype Z] [DecidableEq Z]
 
 theorem translate (h : Response R f g u) (x : P → F2) (s v : Z → F2) (t : X → F2)
     (align : v + u = R.sz.check *ᵥ x) :
-    ∃ b, shift x * R.native f s t = bitSign b • (R.native g (s + v) t * shift x) := by
+    ∃ b, shift x * R.native f s t = F2.sign ℂ b • (R.native g (s + v) t * shift x) := by
   have eq : s + v + R.zFlip g = s + R.zFlip f + R.sz.check *ᵥ x := by
     rw [h.fz, add_add_add_comm, align]
   refine ⟨R.phase f + (R.dataZ f ⬝ᵥ x) + R.phase g, ?_⟩
   rw [Round.native_eq, Round.native_eq, Round.record_eq, Round.record_eq, eq,
     h.dx, h.dz, h.fx, Matrix.mul_smul, commute, Matrix.smul_mul, smul_smul, smul_smul,
-    sign_add _ (R.phase g), mul_assoc _ (bitSign (R.phase g)), sign_sq, mul_one, sign_add]
+    sign_add _ (R.phase g), mul_assoc _ (F2.sign ℂ (R.phase g)), F2.sign_mul_self, mul_one,
+      sign_add]
 
 end LatticeSurgery.Seam.Parallel.Merged.Deadline

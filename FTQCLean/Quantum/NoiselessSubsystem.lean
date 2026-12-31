@@ -582,8 +582,8 @@ def ketZ (c x : ZMod 2) : ℤ := if x = c then 1 else 0
 /-- The integer amplitudes of the singlet `|01⟩ - |10⟩`. -/
 def singletZ (x y : ZMod 2) : ℤ := ketZ 0 x * ketZ 1 y - ketZ 1 x * ketZ 0 y
 
-theorem ketZ_cast (c x : ZMod 2) : (ketZ c x : ℂ) = ket c x := by
-  unfold ketZ ket
+theorem ketZ_cast (c x : ZMod 2) : (ketZ c x : ℂ) = qubitKet c x := by
+  unfold ketZ qubitKet
   split_ifs <;> simp
 
 theorem singletZ_cast (x y : ZMod 2) : (singletZ x y : ℂ) = singlet x y := by
@@ -654,25 +654,26 @@ def spinHalf (p : ZMod 2 × Fin 2) : (Fin 3 → ZMod 2) → ℂ :=
   fun x ↦ (spinHalfZ x p : ℂ)
 
 theorem spinHalf_zero (j : ZMod 2) :
-    spinHalf (j, 0) = fun x ↦ singlet (x 0) (x 1) * ket j (x 2) := by
+    spinHalf (j, 0) = fun x ↦ singlet (x 0) (x 1) * qubitKet j (x 2) := by
   funext x
   simp [spinHalf, spinHalfZ, singletZ_cast, ketZ_cast]
 
 theorem spinHalf_one (j : ZMod 2) :
     spinHalf (j, 1) =
-      fun x ↦ singlet (x 0) (x 2) * ket j (x 1) + singlet (x 1) (x 2) * ket j (x 0) := by
+      fun x ↦ singlet (x 0) (x 2) * qubitKet j (x 1) + singlet (x 1) (x 2) * qubitKet j (x 0) := by
   funext x
   simp [spinHalf, spinHalfZ, singletZ_cast, ketZ_cast]
 
-theorem sum_mul_ket (c : ZMod 2 → ℂ) (z : ZMod 2) : ∑ j, c j * ket j z = c z := by
-  simp [ket, Finset.sum_ite_eq]
+theorem sum_mul_ket (c : ZMod 2 → ℂ) (z : ZMod 2) : ∑ j, c j * qubitKet j z = c z := by
+  simp [qubitKet, Finset.sum_ite_eq]
 
 /-- `U^{⊗3} (|s⟩_{12} |j⟩_3) = det U |s⟩_{12} ⊗ U |j⟩`. -/
 theorem piKron_mulVec_singlet_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2) :
-    Matrix.piKron (fun _ : Fin 3 ↦ U) *ᵥ (fun x ↦ singlet (x 0) (x 1) * ket j (x 2)) =
+    Matrix.piKron (fun _ : Fin 3 ↦ U) *ᵥ (fun x ↦ singlet (x 0) (x 1) * qubitKet j (x 2)) =
       fun y ↦ U.det * (singlet (y 0) (y 1) * U (y 2) j) := by
-  have hv : (fun x : Fin 3 → ZMod 2 ↦ singlet (x 0) (x 1) * ket j (x 2)) =
-      prodVec ![ket 0, ket 1, ket j] - prodVec ![ket 1, ket 0, ket j] := by
+  have hv : (fun x : Fin 3 → ZMod 2 ↦ singlet (x 0) (x 1) * qubitKet j (x 2)) =
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet j] - prodVec ![qubitKet 1, qubitKet 0,
+          qubitKet j] := by
     funext x
     simp only [prodVec, Fin.prod_univ_three, Pi.sub_apply, singlet]
     simp
@@ -695,13 +696,13 @@ theorem piKron_mulVec_spinHalf (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2) (
     rw [← sum_mul_ket (fun j' ↦ U j' j) (y 2), Finset.mul_sum]
     exact Finset.sum_congr rfl fun j' _ ↦ by ring
   · simp only [Fin.mk_one, spinHalf_one]
-    set F : (Fin 3 → ZMod 2) → ℂ := fun x ↦ singlet (x 0) (x 1) * ket j (x 2)
+    set F : (Fin 3 → ZMod 2) → ℂ := fun x ↦ singlet (x 0) (x 1) * qubitKet j (x 2)
     set σ₁ : Equiv.Perm (Fin 3) := Equiv.swap 1 2
     set σ₂ : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 1 2
     have hσ₁ : σ₁ 0 = 0 ∧ σ₁ 1 = 2 ∧ σ₁ 2 = 1 := by decide
     have hσ₂ : σ₂ 0 = 1 ∧ σ₂ 1 = 2 ∧ σ₂ 2 = 0 := by decide
     have h1 : (fun x : Fin 3 → ZMod 2 ↦
-        singlet (x 0) (x 2) * ket j (x 1) + singlet (x 1) (x 2) * ket j (x 0)) =
+        singlet (x 0) (x 2) * qubitKet j (x 1) + singlet (x 1) (x 2) * qubitKet j (x 0)) =
         (fun x ↦ F (x ∘ σ₁)) + fun x ↦ F (x ∘ σ₂) := by
       funext x
       simp [F, hσ₁, hσ₂]
@@ -947,7 +948,7 @@ theorem dfs4Encoder_apply (x : Fin 4 → ZMod 2) (i : ZMod 2) :
   have h12 : Real.sqrt 12 = 2 * Real.sqrt 3 := by
     rw [show (12 : ℝ) = 2 ^ 2 * 3 by norm_num, Real.sqrt_mul (by norm_num),
       Real.sqrt_sq (by norm_num)]
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h4, div_eq_mul_inv]
   · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h12, sqrt3, div_eq_mul_inv]
 
@@ -970,7 +971,7 @@ theorem permOp_swap01_mul_dfs4Encoder :
   rw [permOp_mul_apply, Matrix.mul_neg, Matrix.neg_apply, logicalZ, mul_diagonal,
     dfs4Encoder_apply, dfs4Encoder_apply]
   obtain ⟨h0, h1⟩ := dfs4Z_swap01 x
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp only [↓reduceIte, h0, Int.cast_neg]
     ring
   · simp only [one_ne_zero, ↓reduceIte, h1]
@@ -991,7 +992,7 @@ theorem permOp_swap12_mul_dfs4Encoder :
     exact_mod_cast h1
   have hs := sqrt3_mul_self
   have hne := sqrt3_ne_zero
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp only [dfs4Encoder_apply, logicalZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
       diagonal_apply, Matrix.of_apply, smul_eq_mul]
     simp only [Fin.isValue, ↓reduceIte, h0']
@@ -1045,7 +1046,7 @@ theorem dfs4Encoder_col (i : ZMod 2) :
   have hne := sqrt3_ne_zero
   funext x
   rw [dfs4Encoder_apply]
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp [dfs4Z_zero_cast, div_eq_inv_mul]
   · simp only [one_ne_zero, ↓reduceIte, dfs4Z_one_cast, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul]
@@ -1115,10 +1116,10 @@ theorem permOp_swap_eq_heisenberg :
   simp only [permOp, Matrix.of_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply,
     Matrix.piKron_apply, Fin.prod_univ_two, hfun, Function.comp_apply, Equiv.swap_apply_left,
     Equiv.swap_apply_right, logicalX, pauliY, logicalZ, diagonal_apply, smul_eq_mul]
-  rcases Matrix.zmod_two_cases (x 0) with h₁ | h₁ <;>
-    rcases Matrix.zmod_two_cases (x 1) with h₂ | h₂ <;>
-    rcases Matrix.zmod_two_cases (y 0) with h₃ | h₃ <;>
-    rcases Matrix.zmod_two_cases (y 1) with h₄ | h₄ <;>
+  rcases F2.eq_zero_or_eq_one (x 0) with h₁ | h₁ <;>
+    rcases F2.eq_zero_or_eq_one (x 1) with h₂ | h₂ <;>
+    rcases F2.eq_zero_or_eq_one (y 0) with h₃ | h₃ <;>
+    rcases F2.eq_zero_or_eq_one (y 1) with h₄ | h₄ <;>
     simp [h₁, h₂, h₃, h₄] <;> ring_nf
 
 end FourQubits

@@ -32,7 +32,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 
 /-- The nonzero physical coordinates of a word. -/
 def wordSupport (x : W) : Finset I := Finset.univ.filter (x · ≠ 0)
@@ -219,7 +219,7 @@ open RecoveryFaultLocations
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Ports" => PrivateReports.Site I p
 local notation "TailGate" => Gate (fun _ : Ports => ZMod p)
 
@@ -331,7 +331,7 @@ open FTQCLean.CircuitGram
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "S" => PrivateReports.Site I p
 local notation "X" => (fun _ : S => ZMod p)
@@ -582,7 +582,7 @@ open RecoveryFaultLocations RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 
 /-- Number of coordinates a phase word can occupy after an arbitrary
 additive disturbance confined to `D`. Overlap with the incoming word
@@ -708,7 +708,7 @@ open RecoveryFaultLocations
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Ports" => PrivateReports.Site I p
 

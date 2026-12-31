@@ -455,11 +455,6 @@ def window (a : ℤ) (W : ℕ) : (ι → F2[ℤ]) →ₗ[F2] (Fin W × ι → F2
 @[simp] theorem window_apply (a : ℤ) (W : ℕ) (c : ι → F2[ℤ]) (p : Fin W × ι) :
     window a W c p = (c p.2).coeff (a + p.1) := rfl
 
-/-- The Hamming weight of a word on `κ × ι` is the sum of the weights of its rows. -/
-theorem hammingNorm_prod [Fintype κ] [Fintype ι] (x : κ × ι → F2) :
-    hammingNorm x = ∑ t, hammingNorm fun s => x (t, s) := by
-  simp only [hammingNorm, card_filter, Fintype.sum_prod_type]
-
 /-- The time window `[a, a + W)` as a finite set. -/
 theorem image_window_eq (a : ℤ) (W : ℕ) :
     (univ.image fun t : Fin W => a + (t : ℤ) : Finset ℤ) = Finset.Ico a (a + W) := by

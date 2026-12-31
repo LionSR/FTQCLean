@@ -97,7 +97,7 @@ theorem runR_wait_le {q : D.Q} {s : D.L} (hq : FirstOn q s D.prog) (hs : s ∈ �
     have e3 : Commute A (nprod M P1 p.1) := by
       refine commute_nprod (fun y hy t => ?_) _
       refine hA.commute (hloc y (hP ▸ List.mem_append_left _ hy) t) ?_
-      rw [disjoint_singleton_left, mem_opSupp_iff_mem_supp]
+      rw [disjoint_singleton_left, mem_opSupp_iff]
       exact hP1 y hy
     rw [hP, nprod_append, nprod_append, nprod_cons, nprod_cons, e1, e2, hM',
       Function.update_self, Matrix.mul_assoc, ← e3.eq]
@@ -138,13 +138,14 @@ theorem runR_local_le {S : Finset D.Q} (hS : ∀ q ∈ S, ∃ s ∈ Φ, FirstOn 
           · rw [Pi.add_apply, Pi.single_eq_of_ne hqq, Function.update_of_ne hqq, zero_add]
       obtain ⟨ha1, ha2⟩ := hsp a ha
       obtain ⟨hb1, hb2⟩ := hsp b hb
-      have h1 := pmat_mul_pmat (Pi.single q (a q)) (Pi.single q (b q)) (Function.update a q 0)
+      have h1 := CSSTower.pmat_mul_pmat (Pi.single q (a q)) (Pi.single q (b q))
+        (Function.update a q 0)
         (Function.update b q 0)
       rw [← ha2, ← hb2] at h1
-      have h2 : pmat a b = sg (Pi.single q (b q) ⬝ᵥ Function.update a q 0) •
+      have h2 : pmat a b = F2.sign ℂ (Pi.single q (b q) ⬝ᵥ Function.update a q 0) •
           (pmat (Pi.single q (a q)) (Pi.single q (b q)) *
             pmat (Function.update a q 0) (Function.update b q 0)) := by
-        rw [h1, smul_smul, sg_mul_self, one_smul]
+        rw [h1, smul_smul, F2.sign_mul_self, one_smul]
       rw [h2, smul_mulVec, ← mulVec_mulVec]
       refine (runR_smul_le _ _).trans ((runR_wait_le hsq hs ?_ _).trans
         (ih (fun q' hq' => h q' (mem_insert_of_mem hq')) _ ha1 _ hb1 x))
@@ -204,7 +205,7 @@ theorem liftM_mulVec_regSt (hι : Function.Injective ι) (r : R) (A : Matrix V7 
 
 /-- The encoded state of the register as a combination of product states. -/
 theorem encI_eq (φ : (R → F2) → ℂ) : encI E ι φ =
-    ∑ x : R → Bool, φ (fun r => bf (x r)) • regSt E ι fun r => indW (cwC (x r)) := by
+    ∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) • regSt E ι fun r => indW (cwC (x r)) := by
   classical
   funext y
   refine Eq.trans ?_ (sum_smul_apply _ _ y).symm
@@ -216,7 +217,7 @@ theorem encI_eq (φ : (R → F2) → ℂ) : encI E ι φ =
 
 /-- The state of the register at the inputs of the encoders as a combination of product states. -/
 theorem inpR_eq (hι : Function.Injective ι) (φ : (R → F2) → ℂ) : inpR (injQ E ι) φ =
-    ∑ x : R → Bool, φ (fun r => bf (x r)) • regSt E ι fun r => indW (inC (x r)) := by
+    ∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) • regSt E ι fun r => indW (inC (x r)) := by
   classical
   funext y
   refine Eq.trans ?_ (sum_smul_apply _ _ y).symm
@@ -236,11 +237,12 @@ theorem inpR_eq (hι : Function.Injective ι) (φ : (R → F2) → ℂ) : inpR (
     by_cases hi : i = 2
     · subst hi
       rw [Pi.single_eq_same]
-      exact congrFun (ext_comp hQ fun r => bf (x r)) r
+      exact congrFun (ext_comp hQ fun r => F2.ofBool (x r)) r
     · rw [Pi.single_eq_of_ne hi]
       exact ext_off _ fun ⟨r', hr'⟩ => hi (congrArg Prod.snd hr').symm
   · rintro ⟨h2, h3⟩
-    have h4 : ∀ r i, y (regD E ι r, i) = (Pi.single 2 (bf (x r)) : Fin 7 → F2) i := fun r i =>
+    have h4 : ∀ r i, y (regD E ι r, i) = (Pi.single 2 (F2.ofBool (x r)) : Fin 7 → F2) i :=
+      fun r i =>
       congrFun (of_decide_eq_true (h3 r)) i
     refine (eq_iff_agree (e := injQ E ι) _ _).mpr ⟨fun ⟨b, i⟩ hz => ?_, funext fun r => ?_⟩
     · refine Eq.trans ?_ (ext_off _ hz).symm
@@ -251,7 +253,7 @@ theorem inpR_eq (hι : Function.Injective ι) (φ : (R → F2) → ℂ) : inpR (
         exact hz ⟨r, rfl⟩
       · exact h2 b hb i
     · refine ((h4 r 2).trans (Pi.single_eq_same _ _)).trans ?_
-      exact (congrFun (ext_comp hQ fun r => bf (x r)) r).symm
+      exact (congrFun (ext_comp hQ fun r => F2.ofBool (x r)) r).symm
 
 /-- **The state after the encoders** can be replaced by the encoded state of the register: the
 operator of an encoder without faults is a scalar, and that of a faulty encoder acts on qubits
@@ -261,7 +263,7 @@ theorem runR_blockOps_le (hι : Function.Injective ι) {Φ : Finset (sft E).L}
     (hL : ∀ r, (∃ a : ℂ, L r = a • 1) ∨
       ∀ i, ∃ s ∈ Φ, FirstOn ((regD E ι r, i) : (sft E).Q) s (sft E).prog)
     (φ : (R → F2) → ℂ) : ∀ rs : List R, rs.Nodup →
-      runR (sft E) Φ (∑ x : R → Bool, φ (fun r => bf (x r)) • regSt E ι fun r =>
+      runR (sft E) Φ (∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) • regSt E ι fun r =>
         if r ∈ rs then L r *ᵥ indW (cwC (x r)) else indW (cwC (x r))) ≤
       runR (sft E) Φ (encI E ι φ) := by
   intro rs
@@ -274,10 +276,10 @@ theorem runR_blockOps_le (hι : Function.Injective ι) {Φ : Finset (sft E).L}
   | cons r rs ih =>
     intro hnd
     obtain ⟨hr, hnd⟩ := List.nodup_cons.mp hnd
-    have h1 : (∑ x : R → Bool, φ (fun r => bf (x r)) • regSt E ι fun r' =>
+    have h1 : (∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) • regSt E ι fun r' =>
         if r' ∈ r :: rs then L r' *ᵥ indW (cwC (x r')) else indW (cwC (x r'))) =
         liftM (posR E ι r) (L r) *ᵥ
-          ∑ x : R → Bool, φ (fun r => bf (x r)) • regSt E ι fun r' =>
+          ∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) • regSt E ι fun r' =>
             if r' ∈ rs then L r' *ᵥ indW (cwC (x r')) else indW (cwC (x r')) := by
       rw [mulVec_sum]
       refine sum_congr rfl fun x _ => ?_
@@ -326,7 +328,7 @@ theorem exists_blockOps (hι : Function.Injective ι) {wl : R → E.L}
       (∀ r, (∃ a : ℂ, L r = a • 1) ∨ ∀ i, ∃ s ∈ phiS E wl Φ,
         FirstOn ((regD E ι r, i) : (sft E).Q) s (sft E).prog) ∧
       ∀ φ, nprod (fun l => M (Sum.inl l)) (injPre E ι).prog c *ᵥ inpR (injQ E ι) φ =
-        ∑ x : R → Bool, φ (fun r => bf (x r)) • regSt E ι fun r =>
+        ∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) • regSt E ι fun r =>
           if r ∈ (univ : Finset R).toList then L r *ᵥ indW (cwC (x r))
           else indW (cwC (x r)) := by
   classical

@@ -21,7 +21,6 @@ over all states of the discarded ancillas, are the Kraus operators of a channel
 -/
 
 open Finset Matrix PersistentEnv
-open LinearCode (sgn)
 open scoped ComplexOrder Kronecker
 
 namespace SweepRule.Unitary
@@ -67,17 +66,14 @@ end Complete
 
 /-! ### The gates are isometries -/
 
-theorem star_sgn (a : F2) : star (sgn a) = sgn a := by
-  rcases isSign_sgn a with h | h <;> simp [h]
-
 /-- `dualize` preserves inner products. -/
 theorem dualize_dotProduct {D : Type} [Fintype D] [DecidableEq D] {δ : D → D}
     (hδ : Function.Involutive δ) (φ χ : Vec D) :
     star (dualize δ φ) ⬝ᵥ dualize δ χ = star φ ⬝ᵥ χ := by
   have h : ∀ φ χ : Vec D, star (dualize δ φ) ⬝ᵥ χ = star φ ⬝ᵥ dualize δ χ := fun φ χ => by
-    change ∑ y, star (_ * ∑ x, sgn (x ⬝ᵥ (y ∘ δ)) * φ x) * χ y =
-      ∑ x, star (φ x) * (_ * ∑ y, sgn (y ⬝ᵥ (x ∘ δ)) * χ y)
-    simp only [star_mul', star_sum, star_sgn, mul_sum, sum_mul]
+    change ∑ y, star (_ * ∑ x, F2.sign ℂ (x ⬝ᵥ (y ∘ δ)) * φ x) * χ y =
+      ∑ x, star (φ x) * (_ * ∑ y, F2.sign ℂ (y ⬝ᵥ (x ∘ δ)) * χ y)
+    simp only [star_mul', star_sum, F2.star_sign, mul_sum, sum_mul]
     rw [sum_comm]
     refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
     rw [show x ⬝ᵥ (y ∘ δ) = y ⬝ᵥ (x ∘ δ) by rw [← dotProduct_comp hδ, dotProduct_comm]]
@@ -105,7 +101,7 @@ theorem gate_dotProduct (σ : Step) (Φ Ψ : State (Dat L) (Anc L)) :
       dualize_dotProduct (δ := id) (fun _ => rfl) (Φ y) (Ψ y)
   | ccz m =>
     refine sum_congr rfl fun a _ => sum_congr rfl fun y _ => ?_
-    simp only [gate, cczL, star_mul', star_sgn]
+    simp only [gate, cczL, star_mul', F2.star_sign]
     rcases isSign_sgn (ctl m a ⬝ᵥ y) with h | h <;> simp [h]
 
 omit [NeZero L] in
@@ -124,7 +120,7 @@ theorem inj_isometry :
   isometry_of_dotProduct fun φ χ => by
     have h : (injLin φ, injLin χ) = (join (gate .had (zero φ)), join (gate .had (zero χ))) := by
       have h1 : ∀ φ : Vec (Dat L), join (gate .had (zero φ)) = injLin φ := fun φ =>
-        funext fun s => by simp [injLin, join, gate, hadL, zero, plus, LinearCode.sgn_zero]
+        funext fun s => by simp [injLin, join, gate, hadL, zero, plus, F2.sign_zero]
       rw [h1, h1]
     rw [(Prod.mk.inj h).1, (Prod.mk.inj h).2, gate_dotProduct, join_dotProduct]
     simp [zero, dotProduct, apply_ite]

@@ -111,6 +111,15 @@ theorem sqrt_inv_card_mul_self (V : Type) [Fintype V] :
 variable {V n : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n]
   (F : HermitianErrorBasis V n)
 
+/-- The sign of the identity operator is one. -/
+theorem sign_eq_one_of_op_eq_one [Nonempty n] {v₀ : V} (h₀ : F.op v₀ = 1) (u : V) :
+    F.sign u v₀ = 1 := by
+  have h := F.op_mul_op_mul_op u v₀
+  rw [h₀, Matrix.mul_one, F.op_mul_self] at h
+  obtain ⟨a⟩ := ‹Nonempty n›
+  have := congrFun (congrFun h a) a
+  simpa using this.symm
+
 section Expansion
 
 /-- Pairing a combination of the basis operators with one of them by the trace reads off its

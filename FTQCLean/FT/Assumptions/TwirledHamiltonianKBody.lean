@@ -56,13 +56,6 @@ namespace TwirledHamiltonian
 
 open NonMarkovianModel NonMarkovianLimit KBodyThreshold
 
-private theorem isStepwiseContinuous_one' {α : Type*} [CStarAlgebra α]
-    {f : ℝ → α} (hf : ContinuousOn f (Set.Icc 0 1)) :
-    IsStepwiseContinuous f 1 := fun j hj => by
-  have hj0 : j = 0 := by omega
-  subst hj0
-  exact ⟨f, hf, fun s _ => by simp⟩
-
 private theorem sum_range_one_prod_filter {ι : Type*} [Fintype ι]
     (P : ι → Prop) [DecidablePred P] (f : ι → ℝ) :
     ∑ p ∈ range 1 ×ˢ (univ : Finset ι) with P p.2, f p.2 =
@@ -106,8 +99,8 @@ theorem isLocallyBounded_collectiveExpansion_kbody_gen {K : Type} [Fintype K] [D
     exact prod_nonneg fun _ _ => hε.le
   have : Nontrivial (Matrix (n × B) (n × B) ℂ) := inferInstance
   refine isLocallyBounded_kbody_limitW_gen (HS := HS) (HB := HB) (h := h) (ev := fun _ => supp)
-    (D := 1) le_rfl hHS hHB hh (isStepwiseContinuous_one' hcS) (isStepwiseContinuous_one' hcB)
-    (fun a => isStepwiseContinuous_one' (hch a))
+    (D := 1) le_rfl hHS hHB hh (isStepwiseContinuous_one hcS) (isStepwiseContinuous_one hcB)
+    (fun a => isStepwiseContinuous_one (hch a))
     (str := fun _ => str)
     (fun j hj a x hx => by
       have hj0 : j = 0 := by omega

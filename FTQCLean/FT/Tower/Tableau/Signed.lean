@@ -28,7 +28,7 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 ## Main definitions
 
-* `FTQCLean.Tower.Tableau.sgnC`: the sign `(-1)^b`.
+* `F2.sign`: the sign `(-1)^b`.
 * `FTQCLean.Tower.Tableau.SPauli`, `FTQCLean.Tower.Tableau.SPauli.Fixes`.
 -/
 
@@ -38,41 +38,6 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower.Tableau
-
-/-! ### Signs -/
-
-/-- The sign `(-1)^b`. -/
-def sgnC (b : F2) : ℂ := if b = 0 then 1 else -1
-
-theorem F2.one_add_one : (1 : F2) + 1 = 0 := by decide
-
-theorem F2.val_one' : ZMod.val (1 : F2) = 1 := rfl
-
-@[simp] theorem sgnC_zero : sgnC 0 = 1 := by simp [sgnC]
-
-@[simp] theorem sgnC_one : sgnC 1 = -1 := by simp [sgnC]
-
-theorem neg_one_pow_val (a : F2) : (-1 : ℂ) ^ a.val = sgnC a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · simp [sgnC]
-  · simp [sgnC, F2.val_one']
-
-theorem sgnC_add (a b : F2) : sgnC (a + b) = sgnC a * sgnC b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [F2.one_add_one]
-
-theorem sgnC_mul_self (a : F2) : sgnC a * sgnC a = 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
-theorem sgnC_ne_zero (a : F2) : sgnC a ≠ 0 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
-theorem sgnC_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
-    sgnC (∑ i ∈ s, f i) = ∏ i ∈ s, sgnC (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, sgnC_add, ih]
 
 /-! ### Signed Pauli operators -/
 
@@ -157,7 +122,7 @@ def mul (e f : SPauli Q) : SPauli Q := ⟨e.p * f.p, e.r ++ f.r⟩
 
 /-- **A signed Pauli operator fixes `ψ` at the record `u`**: `P_p ψ = (-1)^{∑_{n ∈ r} u n} ψ`. -/
 def Fixes (e : SPauli Q) (u : ℕ → F2) (ψ : (Q → F2) → ℂ) : Prop :=
-  Pauli.toMatrix e.p *ᵥ ψ = sgnC (sgnBit e.r u) • ψ
+  Pauli.toMatrix e.p *ᵥ ψ = F2.sign ℂ (sgnBit e.r u) • ψ
 
 theorem fixes_zero (e : SPauli Q) (u : ℕ → F2) : e.Fixes u 0 := by
   simp [Fixes]
@@ -166,7 +131,7 @@ theorem Fixes.mul {e f : SPauli Q} {u : ℕ → F2} {ψ : (Q → F2) → ℂ} (h
     (hf : f.Fixes u ψ) : (e.mul f).Fixes u ψ := by
   unfold Fixes at *
   rw [SPauli.mul, map_mul, ← mulVec_mulVec, hf, mulVec_smul, he, smul_smul, sgnBit_append,
-    sgnC_add, mul_comm]
+    F2.sign_add, mul_comm]
 
 theorem Fixes.smul {e : SPauli Q} {u : ℕ → F2} {ψ : (Q → F2) → ℂ} (he : e.Fixes u ψ) (c : ℂ) :
     e.Fixes u (c • ψ) := by
@@ -206,7 +171,7 @@ theorem Fixes.of_sgnBit {e f : SPauli Q} {u : ℕ → F2} {ψ : (Q → F2) → �
 theorem Fixes.eq_zero_of_detector {e : SPauli Q} {u : ℕ → F2} {ψ : (Q → F2) → ℂ}
     (he : e.Fixes u ψ) (hp : e.p = 1) (hr : sgnBit e.r u = 1) : ψ = 0 := by
   unfold Fixes at he
-  rw [hp, map_one, one_mulVec, hr, sgnC_one, neg_one_smul] at he
+  rw [hp, map_one, one_mulVec, hr, F2.sign_one, neg_one_smul] at he
   funext q
   have := congrFun he q
   simp only [Pi.neg_apply] at this
@@ -217,7 +182,7 @@ is `1`. -/
 theorem Fixes.eq_zero_of_detector_neg {e : SPauli Q} {u : ℕ → F2} {ψ : (Q → F2) → ℂ}
     (he : e.Fixes u ψ) (hp : e.p = -1) (hr : sgnBit e.r u = 0) : ψ = 0 := by
   unfold Fixes at he
-  rw [hp, Pauli.toMatrix_neg, map_one, neg_mulVec, one_mulVec, hr, sgnC_zero, one_smul] at he
+  rw [hp, Pauli.toMatrix_neg, map_one, neg_mulVec, one_mulVec, hr, F2.sign_zero, one_smul] at he
   funext q
   have := congrFun he q
   simp only [Pi.neg_apply] at this

@@ -145,15 +145,6 @@ operators come from factoring the actual clean recovery on all inputs.
 
 section
 
-theorem ideal_branch (v : Script G A B) (i : v.ideal.Index) :
-    Branch v 0 (v.ideal.op i) := by
-  have hv : v.forget = v := by
-    clear i
-    induction v <;> simp_all only [Net.forget, Net.index]
-  have h := v.run_branch (fun _ => false) (G.intact Unit) i
-  rw [hv, Net.fired_false] at h
-  exact h
-
 def logical (c : Code Q S) (u : Script G S S) : Device Q S one where
   Index := u.ideal.Index
   op i := c.embedᴴ * u.ideal.op i

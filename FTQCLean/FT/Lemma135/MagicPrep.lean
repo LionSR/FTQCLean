@@ -125,7 +125,7 @@ theorem mul_encoderMatrix_of_mem {A : Matrix (Fin 2 × ι → F2) (Fin 2 × ι �
     (h₀ : A *ᵥ magicAnc F z j ∈ (magicCode F z j).codeSpace)
     (h₁ : A *ᵥ magicAnc₁ F z j ∈ (magicCode F z j).codeSpace) :
     A * F₁.encoderMatrix z₁ = F₁.encoderMatrix z₁ * logicalOf F₁ z₁ A := by
-  refine matrix_eq_of_forall_mulVec fun x => ?_
+  refine Matrix.mulVec_injective <| funext <| fun x => ?_
   have hx : F₁.encoderMatrix z₁ *ᵥ x ∈ Submodule.span ℂ {magicAnc F z j, magicAnc₁ F z j} := by
     rw [← codeSpace_magicCode, ← F₁.toLogicalFrame.range_encoderMatrix z₁]
     exact LinearMap.mem_range_self _ x
@@ -393,7 +393,7 @@ noncomputable def protocol [Finite κ'] (F : S.Frame (Fin k) κ) (z : F.toLogica
   measProj_isHermitian o := by
     rw [Matrix.IsHermitian, Matrix.conjTranspose_single, star_one]
   measProj_mul_self o := by rw [Matrix.single_mul_single_same, mul_one]
-  sum_measProj := QCode.sum_single_self
+  sum_measProj := Matrix.sum_single_one
   Residual := ι → F2
   meas := ⟨SeqBranch S, SeqBranch.outcome t f, SeqBranch.op k t (zWs F),
     SeqBranch.faults k t⟩

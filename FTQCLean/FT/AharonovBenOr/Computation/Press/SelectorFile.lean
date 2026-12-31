@@ -109,7 +109,7 @@ theorem positions_route {a b : A → ℕ} (h : Numbering (A := A) a) (f : ℕ �
 theorem permutation_fast {D E : Type} {a : D → Bits} (b : E → Bits)
     {p q : D → List ℕ} (hp : Fast a (lists unary) p) (hq : Fast a (lists unary) q) :
     Fast a (file b) (fun d => [permute (p d) (q d)]) :=
-  single_fast ((Fast.inr routeCode).comp ((Fast.const 2).pair (hp.pair hq)))
+  Fast.singleton ((Fast.inr routeCode).comp ((Fast.const 2).pair (hp.pair hq)))
 
 section
 
@@ -527,7 +527,7 @@ theorem protected_script (hp : Numbering (A := A) p)
       Spells (beforeGates P u v x r d) a (regionOrder S r y)
         (body P R x r (bankOut P r u B).ticks (Fintype.card A) (Fintype.card B) l k) := by
   intro z
-  let _ := occupied (A := A) (S := S) r
+  let _ := region_nonempty (A := A) (S := S) r
   have ha := internal_file P (hu.index (Sum.inl : J → J ⊕ B)) r
   have hb := internal_file P (hv.index (Sum.inl : J → J ⊕ B)) r
   have hc := last_script P R hv.numbered.2 hd

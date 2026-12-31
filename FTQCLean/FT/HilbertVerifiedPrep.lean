@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HilbertShorEC
 import FTQCLean.FT.VerifiedCSSPrep
+import FTQCLean.FT.CSSCodewordProjectors
 
 /-!
 # Verified CSS ancillas and the CSS Bell pair as Hilbert-space circuits
@@ -39,7 +40,7 @@ pair, Theorem 12.6 for Knill EC with this ancilla) under arbitrary CP faults.
 * **The CSS Bell pair** (`bellCircuit`): preparations of `|+̄⟩` and `|0̄⟩` on two blocks and a
   transversal `CNOT` with a fault location on each pair of qubits; the transversal `CNOT` maps
   `|+̄⟩ ⊗ |0̄⟩` to a multiple of the encoded Bell pair `bellState` (`bcnotMat_mulVec_plus_zero`,
-  from the code projector of a CSS code, `projector_mulVec_single`).
+  from the code projector of a CSS code, `CSSCode.projector_toStabCode_mulVec_single`).
 
 ## Main statements
 
@@ -91,7 +92,7 @@ theorem bcnotMap_add (s t : Fin 2 × ι → F2) : bcnotMap (s + t) = bcnotMap s 
 
 theorem bcnotMap_bcnotMap (t : Fin 2 × ι → F2) : bcnotMap (bcnotMap t) = t := by
   funext q
-  by_cases hq : q.1 = 1 <;> simp [bcnotMap, hq, add_assoc, f2_add_self]
+  by_cases hq : q.1 = 1 <;> simp [bcnotMap, hq, add_assoc, ZModModule.add_self]
 
 theorem bcnotAdj_dotProduct [Fintype ι] (z u : Fin 2 × ι → F2) :
     bcnotAdj z ⬝ᵥ u = z ⬝ᵥ bcnotMap u := by
@@ -135,39 +136,6 @@ section CSSProjector
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-open Classical in
-/-- **The code projector of a CSS code on a basis state**: `Π |a⟩ = |C_X|⁻¹ |a + C_X⟩` when
-`a ∈ C_Z^⊥`, and `0` otherwise. -/
-theorem projector_mulVec_single (C : CSSCode ι) (a : ι → F2) :
-    C.toStabCode.projector *ᵥ Pi.single a 1 =
-      if a ∈ C.C_Z.dual then ((Nat.card C.C_X : ℂ)⁻¹) • C.cosetState a else 0 := by
-  classical
-  rw [StabCode.projector_eq_projMatrix]
-  have hcard : (Nat.card C.C_X : ℂ) ≠ 0 := by
-    have : 0 < Nat.card C.C_X := Nat.card_pos
-    exact_mod_cast this.ne'
-  refine eq_of_forall_star_dotProduct_eq (Submodule.projMatrix_mulVec_mem _ _) ?_ fun χ hχ => ?_
-  · split_ifs with ha
-    · exact Submodule.smul_mem _ _ (CSSCode.cosetState_mem_codeSpace ha)
-    · exact Submodule.zero_mem _
-  · rw [Submodule.star_dotProduct_projMatrix_mulVec _ hχ, dotProduct_single, mul_one]
-    split_ifs with ha
-    · rw [dotProduct_smul, smul_eq_mul]
-      have hsum : star χ ⬝ᵥ C.cosetState a = (Nat.card C.C_X : ℂ) * star (χ a) := by
-        have h1 : star χ ⬝ᵥ C.cosetState a =
-            star (χ a) * (star (C.cosetState a) ⬝ᵥ C.cosetState a) := by
-          simp only [dotProduct, Pi.star_apply, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun y _ => ?_
-          by_cases hy : y - a ∈ C.C_X
-          · have : y = a + (y - a) := by abel
-            simp only [CSSCode.cosetState, hy, ↓reduceIte, star_one, mul_one]
-            rw [this, cssCodeword_add hχ hy]
-          · simp [CSSCode.cosetState, hy]
-        rw [h1, CSSCode.star_cosetState_dotProduct_self, mul_comm]
-      rw [hsum, ← mul_assoc, inv_mul_cancel₀ hcard, one_mul]
-      rfl
-    · rw [dotProduct_zero, Pi.star_apply, CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ ha, star_zero]
-
 end CSSProjector
 
 /-! ### The CSS Bell pair (Section 13.1.3) -/
@@ -193,7 +161,7 @@ theorem bcnotMat_mulVec_plus_zero (C : CSSCode ι) :
   have hP : C.toStabCode.projector c a = (C.toStabCode.projector *ᵥ Pi.single a 1) c := by
     rw [Matrix.mulVec_single_one]
     rfl
-  rw [hP, projector_mulVec_single]
+  rw [hP, CSSCode.projector_toStabCode_mulVec_single]
   have e1 : (fun i => bcnotMap u (pairEquiv ι (Sum.inl i))) = a := by
     funext i
     simp [bcnotMap, pairEquiv, a]
@@ -505,7 +473,7 @@ theorem cnotDA_cnotDA (t : ι ⊕ ι → F2) : cnotDA (cnotDA t) = t := by
   funext q
   rcases q with i | i
   · simp [cnotDA]
-  · simp [cnotDA, add_assoc, f2_add_self]
+  · simp [cnotDA, add_assoc, ZModModule.add_self]
 
 omit [DecidableEq ι] in
 theorem cnotDAAdj_dotProduct (z u : ι ⊕ ι → F2) : cnotDAAdj z ⬝ᵥ u = z ⬝ᵥ cnotDA u := by
@@ -555,7 +523,7 @@ theorem cnotDAMat_mulVec_tensor {A : Submodule F2 (ι → F2)} {χ : (ι → F2)
         have := A.add_mem h hd
         convert this using 1
         funext i
-        simp [add_assoc, f2_add_self]
+        simp [add_assoc, ZModModule.add_self]
       · intro h
         exact A.add_mem h hd
     simp only [subState, hmem]
@@ -824,7 +792,7 @@ theorem stateCode_support {A : Submodule F2 (ι → F2)} {χ : (ι → F2) → �
 /-- The codewords of the code of the state of `A` are invariant under the words of `A`. -/
 theorem stateCode_invariant {A : Submodule F2 (ι → F2)} {χ : (ι → F2) → ℂ}
     (hχ : χ ∈ (stateCode A).toStabCode.codeSpace) : ∀ c ∈ A, ∀ d, χ (d + c) = χ d :=
-  fun _ hc d => cssCodeword_add hχ hc d
+  fun _ hc d => CSSCode.apply_add_of_mem_codeSpace _ hχ hc d
 
 omit [DecidableEq ι] in
 /-- A CSS code lies below the code of its `|0̄⟩`. -/
@@ -896,7 +864,7 @@ theorem fig133Circuit_hilbert_isPrep [Finite κs] [Fintype Lk] [Finite La]
   · obtain rfl := Set.mem_singleton_iff.1 hw
     have hacc : bitRec (E.out φk) (E.out b.1) b.2 ∈ A := by
       have := A.add_mem hok hr
-      rwa [add_comm r, add_assoc, f2_add_self, add_zero] at this
+      rwa [add_comm r, add_assoc, ZModModule.add_self, add_zero] at this
     refine ⟨⟨⟨φk, b.1, b.2⟩, hacc⟩, ?_, rfl⟩
     have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
     change E.faults φk + E.faults b.1 + b.2.count ≤ _
@@ -1134,12 +1102,12 @@ theorem twoLevelCircuit_hilbert_isPrep [Finite κs] [Fintype Le] {A : Submodule 
     refine ⟨fun g hg i hi => ?_, fun g hg => ?_⟩
     · rcases g with _ | g
       · have := (LinearCode.dual A).add_mem (hok0' i hi) (hrph 0 (Nat.zero_le _) i hi)
-        rwa [add_comm (rph 0 i), add_assoc, f2_add_self, add_zero] at this
+        rwa [add_comm (rph 0 i), add_assoc, ZModModule.add_self, add_zero] at this
       · have := (LinearCode.dual A).add_mem ((hok g (by omega)).1 i hi) (hrph (g + 1) hg i hi)
-        rwa [add_comm (rph (g + 1) i), add_assoc, f2_add_self, add_zero] at this
+        rwa [add_comm (rph (g + 1) i), add_assoc, ZModModule.add_self, add_zero] at this
     · have h1 := (hok g hg).2
       have := A.add_mem h1 (hrbit g hg)
-      rw [add_comm (rbit g), add_assoc, f2_add_self, add_zero] at this
+      rw [add_comm (rbit g), add_assoc, ZModModule.add_self, add_zero] at this
       change bitRec (keepTraj (survivor E t φ 0) (fun g => survivor E t φ (g + 1)) φ.bit g)
         (survivor E t φ (g + 1)) (φ.bit g) ∈ A
       rw [hkeep, hsurv]

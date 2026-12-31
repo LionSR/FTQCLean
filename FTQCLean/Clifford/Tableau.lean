@@ -84,16 +84,6 @@ section Coordinates
 
 variable {ι : Type*} [DecidableEq ι]
 
-/-- The Pauli operator with trivial phase at the coordinate vector `Sum.inl j` is `X_j`. -/
-theorem ofSymp_single_inl (j : ι) :
-    (ofSymp (Pi.single (Sum.inl j) (1 : F2)) : Pauli ι) = X j := by
-  refine GenPauli.ext ?_ ?_ rfl <;> funext i <;> simp [Pi.single_apply]
-
-/-- The Pauli operator with trivial phase at the coordinate vector `Sum.inr j` is `Z_j`. -/
-theorem ofSymp_single_inr (j : ι) :
-    (ofSymp (Pi.single (Sum.inr j) (1 : F2)) : Pauli ι) = Z j := by
-  refine GenPauli.ext ?_ ?_ rfl <;> funext i <;> simp [Pi.single_apply]
-
 end Coordinates
 
 variable {ι : Type*} [Fintype ι]

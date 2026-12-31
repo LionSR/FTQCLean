@@ -66,7 +66,7 @@ theorem coef_rotation (θ : ℝ) (q : F2 × F2) : coef (rotation θ) q =
   have v1 : (1 : F2).val = 1 := rfl
   have v0 : (0 : F2).val = 0 := rfl
   obtain ⟨a, b⟩ := q
-  simp only [coef, rotation, Matrix.trace, Matrix.diag, Matrix.mul_apply, sum_f2,
+  simp only [coef, rotation, Matrix.trace, Matrix.diag, Matrix.mul_apply, F2.sum_eq,
     conjTranspose_apply, pauli, Matrix.of_apply, Matrix.sub_apply, Matrix.smul_apply,
     Matrix.one_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
@@ -92,7 +92,7 @@ theorem distToId_rotation_le (θ : ℝ) : distToId (fun _ : Unit => rotation θ)
       ‖(Real.cos θ : ℂ) * star (Real.cos θ : ℂ) - 1‖ + 2 * (|Real.cos θ| * |Real.sin θ|) +
         |Real.sin θ| * |Real.sin θ| := by
     unfold distToId gram idGram
-    simp only [univ_unique, sum_singleton, coef_rotation, Fintype.sum_prod_type, sum_f2,
+    simp only [univ_unique, sum_singleton, coef_rotation, Fintype.sum_prod_type, F2.sum_eq,
       Prod.mk.injEq, Prod.mk_eq_zero, h10, h01, and_true, and_false,
       ite_true, ite_false, star_zero, mul_zero, zero_mul, sub_zero, norm_zero, add_zero, norm_mul,
       norm_neg, norm_star, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]

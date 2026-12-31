@@ -118,26 +118,10 @@ theorem magicRho_apply_zeta8 (y y' : Unit → F2) :
   rw [magicRho_apply, ht, ht, star_mul]
   linear_combination (2⁻¹ * (zeta8 ^ (y ()).val * star (zeta8 ^ (y' ()).val))) * ht0
 
-/-- A sum over `F2` is the sum of its two terms. -/
-private theorem sum_F2_eq {M : Type} [AddCommMonoid M] (g : F2 → M) : ∑ j, g j = g 0 + g 1 := by
-  rw [show (univ : Finset F2) = {0, 1} by decide, sum_pair (by decide)]
-
-/-- Adding words on `R ⊕ S` blockwise. -/
-private theorem elim_add_elim_F2 {R S : Type} (u eR : R → F2) (c eS : S → F2) :
-    Sum.elim u c + Sum.elim eR eS = Sum.elim (u + eR) (c + eS) := by
-  funext x
-  rcases x with r | s <;> rfl
-
 /-- The dot product on `R ⊕ S` blockwise. -/
 private theorem elim_dotProduct_elim_F2 {R S : Type} [Fintype R] [Fintype S]
     (a b : R → F2) (c d : S → F2) : Sum.elim a c ⬝ᵥ Sum.elim b d = a ⬝ᵥ b + c ⬝ᵥ d := by
   simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-
-/-- `X^0 Z^0` is the identity. -/
-private theorem pmat_zero_zero {Q : Type} [Fintype Q] [DecidableEq Q] :
-    pmat (0 : Q → F2) 0 = 1 := by
-  ext t s
-  simp [pmat_apply, Matrix.one_apply]
 
 open scoped Classical in
 /-- **The entries of a Pauli conjugate of a CSS state**: `|K|⁻¹ ψ(x) conj ψ(y)` with
@@ -145,8 +129,8 @@ open scoped Classical in
 private theorem pmat_conj_cssRho_apply {Q : Type} [Fintype Q] [DecidableEq Q]
     (K : LinearCode F2 Q) (e f x y : Q → F2) :
     (pmat e f * cssRho K * (pmat e f)ᴴ) x y = (Nat.card K : ℂ)⁻¹ *
-      ((if x + e ∈ K then sg (f ⬝ᵥ (x + e)) else 0) *
-        star (if y + e ∈ K then sg (f ⬝ᵥ (y + e)) else 0)) := by
+      ((if x + e ∈ K then F2.sign ℂ (f ⬝ᵥ (x + e)) else 0) *
+        star (if y + e ∈ K then F2.sign ℂ (f ⬝ᵥ (y + e)) else 0)) := by
   rw [mul_pmat_conjTranspose_apply, pmat_mul_apply, cssRho_apply]
   by_cases hx : x + e ∈ K <;> by_cases hy : y + e ∈ K <;> simp [hx, hy]
   ring
@@ -157,8 +141,8 @@ open scoped Classical in
 theorem pmat_conj_cosetRho_apply {R : Type} [Fintype R] [DecidableEq R] (V : LinearCode F2 R)
     (w a b u v : R → F2) :
     (pmat a b * cosetRho V w magicRho * (pmat a b)ᴴ) u v = (Nat.card V : ℂ)⁻¹ *
-      ((if u + a ∈ V then sg (b ⬝ᵥ (u + a)) * zeta8 ^ (w ⬝ᵥ (u + a)).val else 0) *
-        star (if v + a ∈ V then sg (b ⬝ᵥ (v + a)) * zeta8 ^ (w ⬝ᵥ (v + a)).val else 0)) := by
+      ((if u + a ∈ V then F2.sign ℂ (b ⬝ᵥ (u + a)) * zeta8 ^ (w ⬝ᵥ (u + a)).val else 0) *
+        star (if v + a ∈ V then F2.sign ℂ (b ⬝ᵥ (v + a)) * zeta8 ^ (w ⬝ᵥ (v + a)).val else 0)) := by
   rw [mul_pmat_conjTranspose_apply, pmat_mul_apply, cosetRho_apply, magicRho_apply_zeta8]
   by_cases hx : u + a ∈ V <;> by_cases hy : v + a ∈ V <;> simp [hx, hy]
   ring
@@ -196,15 +180,6 @@ theorem slotPhase_pow_hammingNorm (A : SlotCode S) {c : S → F2} (hc : c ∈ A.
     ← ZMod.val_natCast (n := 8) (k * hammingNorm c), hk, ZMod.val_natCast,
     Nat.mod_eq_of_lt hlt]
 
-omit [DecidableEq S] in
-/-- The weight of a binary word as the sum of the values of its letters. -/
-private theorem hammingNorm_eq_sum_val (v : S → F2) : hammingNorm v = ∑ i, (v i).val := by
-  rw [hammingNorm, card_filter]
-  refine sum_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (v i) with h | h
-  · simp [h]
-  · simp [h, show (1 : F2).val = 1 from rfl]
-
 /-- **The codewords of class `0`** of a slot code. -/
 def classZeroCode (A : SlotCode S) : LinearCode F2 S where
   carrier := {c | c ∈ A.code ∧ A.cls ⬝ᵥ c = 0}
@@ -222,14 +197,14 @@ open scoped Classical in
 class `y` is `|C₀| (-1)^{y (one · v)}` if `v` is orthogonal to the codewords `C₀` of class `0`,
 and `0` otherwise. -/
 theorem sum_class_sg (A : SlotCode S) (y : F2) (v : S → F2) :
-    ∑ c : S → F2, (if c ∈ A.code ∧ A.cls ⬝ᵥ c = y then sg (v ⬝ᵥ c) else 0) =
-      if v ∈ A.classZeroCode.dual then (Nat.card A.classZeroCode : ℂ) * sg (y * (A.one ⬝ᵥ v))
+    ∑ c : S → F2, (if c ∈ A.code ∧ A.cls ⬝ᵥ c = y then F2.sign ℂ (v ⬝ᵥ c) else 0) =
+      if v ∈ A.classZeroCode.dual then (Nat.card A.classZeroCode : ℂ) * F2.sign ℂ (y * (A.one ⬝ᵥ v))
       else 0 := by
   rw [← Equiv.sum_comp (Equiv.addRight (y • A.one))]
   have hterm : ∀ c : S → F2,
       (if c + y • A.one ∈ A.code ∧ A.cls ⬝ᵥ (c + y • A.one) = y then
-        sg (v ⬝ᵥ (c + y • A.one)) else 0) =
-      (if c ∈ A.classZeroCode then sg (v ⬝ᵥ c) else 0) * sg (y * (A.one ⬝ᵥ v)) := by
+        F2.sign ℂ (v ⬝ᵥ (c + y • A.one)) else 0) =
+      (if c ∈ A.classZeroCode then F2.sign ℂ (v ⬝ᵥ c) else 0) * F2.sign ℂ (y * (A.one ⬝ᵥ v)) := by
     intro c
     have h1 : c + y • A.one ∈ A.code ↔ c ∈ A.code :=
       A.code.add_mem_iff_left (A.code.smul_mem _ A.one_mem)
@@ -237,7 +212,7 @@ theorem sum_class_sg (A : SlotCode S) (y : F2) (v : S → F2) :
       rw [dotProduct_add, dotProduct_smul, A.cls_one, smul_eq_mul, mul_one]
     by_cases hc : c ∈ A.classZeroCode
     · rw [ite_eq_left ⟨h1.2 hc.1, by rw [h2, hc.2, zero_add]⟩, ite_eq_left hc, dotProduct_add,
-        dotProduct_smul, smul_eq_mul, sg_add, dotProduct_comm v A.one]
+        dotProduct_smul, smul_eq_mul, F2.sign_add, dotProduct_comm v A.one]
     · rw [ite_eq_right fun h => hc (mem_classZeroCode.2 ⟨h1.1 h.1, by
           rw [h2] at h; exact add_eq_right.1 h.2⟩),
         ite_eq_right hc, zero_mul]
@@ -258,12 +233,12 @@ theorem natCard_slotChoiCode {R S : Type} [Fintype R] [Fintype S] (V : LinearCod
   by_cases hu : u ∈ V
   · rw [ite_eq_left hu, one_mul]
     have h := A.sum_class_sg (w ⬝ᵥ u) 0
-    rw [ite_eq_left (zero_mem _), dotProduct_zero, mul_zero, sg_zero, mul_one] at h
+    rw [ite_eq_left (zero_mem _), dotProduct_zero, mul_zero, F2.sign_zero, mul_one] at h
     rw [← h]
     refine Finset.sum_congr rfl fun c _ => ?_
     by_cases hc : c ∈ A.code ∧ A.cls ⬝ᵥ c = w ⬝ᵥ u
     · rw [ite_eq_left (mem_slotChoiCode.2 ⟨hu, hc.1, hc.2.symm⟩), ite_eq_left hc,
-        zero_dotProduct, sg_zero]
+        zero_dotProduct, F2.sign_zero]
     · rw [ite_eq_right fun h => hc ⟨(mem_slotChoiCode.1 h).2.1, (mem_slotChoiCode.1 h).2.2.symm⟩,
         ite_eq_right hc]
   · rw [ite_eq_right hu, zero_mul]
@@ -278,7 +253,7 @@ variable {S : Type} [Fintype S] [DecidableEq S]
 /-- **The amplitude of the slot measurement**: `⟨+|^S Z^σ D |c⟩ = 2^{-|S|/2} (-1)^{σ · c} φ^{|c|}`
 without the factor `2^{-|S|/2}`, with `D = diag(1, φ)` on every slot. -/
 noncomputable def slotAmp (A : SlotCode S) (σ c : S → F2) : ℂ :=
-  sg (σ ⬝ᵥ c) * A.slotPhase ^ hammingNorm c
+  F2.sign ℂ (σ ⬝ᵥ c) * A.slotPhase ^ hammingNorm c
 
 /-- **The state left on `R` by the measurement of the slots** (this library's preparation of the
 ancilla of Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449, by a one-qubit measurement
@@ -302,10 +277,10 @@ theorem slotProj_apply {R : Type} (A : SlotCode S) (σ : S → F2)
 /-- The orthogonality of the slot bases: `∑_σ (-1)^{σ · c} (-1)^{σ · c'}` is `2^{|S|}` for
 `c = c'` and `0` otherwise. -/
 private theorem sum_sg_mul_sg (c c' : S → F2) :
-    ∑ σ : S → F2, sg (σ ⬝ᵥ c) * sg (σ ⬝ᵥ c') =
+    ∑ σ : S → F2, F2.sign ℂ (σ ⬝ᵥ c) * F2.sign ℂ (σ ⬝ᵥ c') =
       if c = c' then (2 : ℂ) ^ Fintype.card S else 0 := by
-  simp_rw [← sg_add, ← dotProduct_add, dotProduct_comm _ (c + c')]
-  rw [sum_sg_dot_F2]
+  simp_rw [← F2.sign_add, ← dotProduct_add, dotProduct_comm _ (c + c')]
+  rw [F2.sum_sign_dotProduct]
   refine if_congr ⟨fun h => ?_, fun h => by rw [h, F2.vec_add_self]⟩ rfl rfl
   rw [← zero_add c', ← h, add_assoc, F2.vec_add_self, add_zero]
 
@@ -324,11 +299,11 @@ theorem sum_slotProj_apply {R : Type} (A : SlotCode S) (ρ : Matrix (R ⊕ S →
         ρ (Sum.elim u c) (Sum.elim v c) else 0 := by
     intro c c'
     have : ∀ σ : S → F2, A.slotAmp σ c * ρ (Sum.elim u c) (Sum.elim v c') *
-        star (A.slotAmp σ c') = (sg (σ ⬝ᵥ c) * sg (σ ⬝ᵥ c')) *
+        star (A.slotAmp σ c') = (F2.sign ℂ (σ ⬝ᵥ c) * F2.sign ℂ (σ ⬝ᵥ c')) *
           (ρ (Sum.elim u c) (Sum.elim v c') *
             (A.slotPhase ^ hammingNorm c * star (A.slotPhase ^ hammingNorm c'))) := by
       intro σ
-      rw [slotAmp, slotAmp, star_mul', star_sg]
+      rw [slotAmp, slotAmp, star_mul', F2.star_sign]
       ring
     rw [Finset.sum_congr rfl fun σ _ => this σ, ← sum_mul, sum_sg_mul_sg]
     split_ifs with h
@@ -353,7 +328,8 @@ theorem slotProj_pmat_conj_zero {R : Type} [Fintype R] [DecidableEq R] (A : Slot
   rw [mul_pmat_conjTranspose_apply, pmat_mul_apply, add_zero, add_zero, elim_dotProduct_elim_F2,
     elim_dotProduct_elim_F2, zero_dotProduct, zero_dotProduct, zero_add, zero_add, slotAmp,
     slotAmp, slotAmp, slotAmp, add_dotProduct, add_dotProduct, dotProduct_comm f c,
-    dotProduct_comm f c', sg_add, sg_add, star_mul', star_mul', star_mul', star_sg, star_sg]
+    dotProduct_comm f c', F2.sign_add, F2.sign_add, star_mul', star_mul', star_mul', F2.star_sign,
+      F2.star_sign]
   ring
 
 /-! ### The phase of an `X` error on the slots -/
@@ -363,22 +339,22 @@ theorem slotProj_pmat_conj_zero {R : Type} [Fintype R] [DecidableEq R] (A : Slot
 `h_b(x) = ∑_y ĥ_b(y) (-1)^{y x}`. For `b = 0` this is `1` at `y = 0` and `0` at `y = 1`;
 for `b = 1` it is `(φ ± φ⁻¹) / 2`. -/
 noncomputable def slotTwistCoef (A : SlotCode S) (b y : F2) : ℂ :=
-  2⁻¹ * (A.slotPhase ^ b.val + sg y * (A.slotPhase ^ (1 + b).val * A.slotPhase⁻¹))
+  2⁻¹ * (A.slotPhase ^ b.val + F2.sign ℂ y * (A.slotPhase ^ (1 + b).val * A.slotPhase⁻¹))
 
 omit [DecidableEq S] in
 theorem slotTwistCoef_zero (A : SlotCode S) (y : F2) :
     A.slotTwistCoef 0 y = if y = 0 then 1 else 0 := by
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
     simp only [slotTwistCoef, add_zero, ZMod.val_zero, pow_zero, show (1 : F2).val = 1 from rfl,
-      pow_one, mul_inv_cancel₀ A.slotPhase_ne_zero, sg_zero, sg_one] <;> norm_num
+      pow_one, mul_inv_cancel₀ A.slotPhase_ne_zero, F2.sign_zero, F2.sign_one] <;> norm_num
 
 omit [DecidableEq S] in
 /-- The one-slot identity `∑_y ĥ_b(y) (-1)^{y x} φ^x = φ^{x + b}`. -/
 private theorem sum_slotTwistCoef (A : SlotCode S) (b x : F2) :
-    (∑ y : F2, A.slotTwistCoef b y * sg (y * x)) * A.slotPhase ^ x.val =
+    (∑ y : F2, A.slotTwistCoef b y * F2.sign ℂ (y * x)) * A.slotPhase ^ x.val =
       A.slotPhase ^ (x + b).val := by
   have hφ := A.slotPhase_ne_zero
-  rw [sum_F2_eq]
+  rw [F2.sum_eq]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     simp [slotTwistCoef, show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 from rfl] <;>
     field_simp <;> ring
@@ -387,13 +363,13 @@ private theorem sum_slotTwistCoef (A : SlotCode S) (b x : F2) :
 `ĥ_e(u) = ∏_i ĥ_{e_i}(u_i)`, which vanishes unless the support of `u` lies in that of `e`. -/
 theorem slotPhase_pow_hammingNorm_add (A : SlotCode S) (c e : S → F2) :
     A.slotPhase ^ hammingNorm (c + e) = A.slotPhase ^ hammingNorm c *
-      ∑ u : S → F2, (∏ i, A.slotTwistCoef (e i) (u i)) * sg (u ⬝ᵥ c) := by
-  have hexp : ∑ u : S → F2, (∏ i, A.slotTwistCoef (e i) (u i)) * sg (u ⬝ᵥ c) =
-      ∏ i, ∑ y : F2, A.slotTwistCoef (e i) y * sg (y * c i) := by
+      ∑ u : S → F2, (∏ i, A.slotTwistCoef (e i) (u i)) * F2.sign ℂ (u ⬝ᵥ c) := by
+  have hexp : ∑ u : S → F2, (∏ i, A.slotTwistCoef (e i) (u i)) * F2.sign ℂ (u ⬝ᵥ c) =
+      ∏ i, ∑ y : F2, A.slotTwistCoef (e i) y * F2.sign ℂ (y * c i) := by
     rw [prod_univ_sum, Fintype.piFinset_univ]
     refine sum_congr rfl fun u _ => ?_
-    rw [dotProduct, sg_sum, ← prod_mul_distrib]
-  rw [hexp, hammingNorm_eq_sum_val, hammingNorm_eq_sum_val, ← prod_pow_eq_pow_sum,
+    rw [dotProduct, F2.sign_sum, ← prod_mul_distrib]
+  rw [hexp, F2.hammingNorm_eq_sum_val, F2.hammingNorm_eq_sum_val, ← prod_pow_eq_pow_sum,
     ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ => ?_
   rw [Pi.add_apply, mul_comm, sum_slotTwistCoef]
@@ -414,19 +390,19 @@ theorem sum_class_slotPhase (A : SlotCode S) (τ e : S → F2) (y d : F2)
     (hd : ∀ u : S → F2, ∏ i, A.slotTwistCoef (e i) (u i) ≠ 0 →
       τ + u ∈ A.classZeroCode.dual → A.one ⬝ᵥ (τ + u) = d) :
     ∑ c : S → F2, (if c ∈ A.code ∧ A.cls ⬝ᵥ c = y then
-        sg (τ ⬝ᵥ c) * A.slotPhase ^ hammingNorm (c + e) else 0) =
-      A.slotScale τ e * zeta8 ^ y.val * sg (y * d) := by
+        F2.sign ℂ (τ ⬝ᵥ c) * A.slotPhase ^ hammingNorm (c + e) else 0) =
+      A.slotScale τ e * zeta8 ^ y.val * F2.sign ℂ (y * d) := by
   have hterm : ∀ c : S → F2, (if c ∈ A.code ∧ A.cls ⬝ᵥ c = y then
-        sg (τ ⬝ᵥ c) * A.slotPhase ^ hammingNorm (c + e) else 0) =
+        F2.sign ℂ (τ ⬝ᵥ c) * A.slotPhase ^ hammingNorm (c + e) else 0) =
       zeta8 ^ y.val * ∑ u : S → F2, (∏ i, A.slotTwistCoef (e i) (u i)) *
-        (if c ∈ A.code ∧ A.cls ⬝ᵥ c = y then sg ((τ + u) ⬝ᵥ c) else 0) := by
+        (if c ∈ A.code ∧ A.cls ⬝ᵥ c = y then F2.sign ℂ ((τ + u) ⬝ᵥ c) else 0) := by
     intro c
     by_cases hc : c ∈ A.code ∧ A.cls ⬝ᵥ c = y
     · simp only [hc, and_self, ite_true]
       rw [slotPhase_pow_hammingNorm_add, A.slotPhase_pow_hammingNorm hc.1, hc.2, mul_sum,
         mul_sum, mul_sum]
       refine sum_congr rfl fun u _ => ?_
-      rw [add_dotProduct, sg_add]
+      rw [add_dotProduct, F2.sign_add]
       ring
     · simp [hc]
   rw [Finset.sum_congr rfl fun c _ => hterm c, ← mul_sum, sum_comm]
@@ -469,37 +445,37 @@ theorem slotProj_pauli_conj_cssRho_eq (V : LinearCode F2 R) (w : R → F2) (A : 
         (pmat eR (fR + d • w) * cosetRho V w magicRho * (pmat eR (fR + d • w))ᴴ) := by
   obtain ⟨ψ, hψ⟩ : ∃ ψ : (R ⊕ S → F2) → ℂ, ψ = fun x =>
       if x + Sum.elim eR eS ∈ slotChoiCode V w A then
-        sg (Sum.elim fR fS ⬝ᵥ (x + Sum.elim eR eS)) else 0 := ⟨_, rfl⟩
+        F2.sign ℂ (Sum.elim fR fS ⬝ᵥ (x + Sum.elim eR eS)) else 0 := ⟨_, rfl⟩
   obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : (R → F2) → ℂ, Ψ = fun x => if x + eR ∈ V then
-      sg ((fR + d • w) ⬝ᵥ (x + eR)) * zeta8 ^ (w ⬝ᵥ (x + eR)).val else 0 := ⟨_, rfl⟩
+      F2.sign ℂ ((fR + d • w) ⬝ᵥ (x + eR)) * zeta8 ^ (w ⬝ᵥ (x + eR)).val else 0 := ⟨_, rfl⟩
   -- the amplitude of the vector left on `R`
   have hΦ : ∀ x : R → F2, ∑ c : S → F2, A.slotAmp σ c * ψ (Sum.elim x c) =
-      sg (σ ⬝ᵥ eS) * A.slotScale (σ + fS) eS * Ψ x := by
+      F2.sign ℂ (σ ⬝ᵥ eS) * A.slotScale (σ + fS) eS * Ψ x := by
     intro x
     by_cases hx : x + eR ∈ V
     · rw [← Equiv.sum_comp (Equiv.addRight eS)]
       have hterm : ∀ c : S → F2,
           A.slotAmp σ ((Equiv.addRight eS) c) * ψ (Sum.elim x ((Equiv.addRight eS) c)) =
-            sg (σ ⬝ᵥ eS) * sg (fR ⬝ᵥ (x + eR)) *
+            F2.sign ℂ (σ ⬝ᵥ eS) * F2.sign ℂ (fR ⬝ᵥ (x + eR)) *
               (if c ∈ A.code ∧ A.cls ⬝ᵥ c = w ⬝ᵥ (x + eR) then
-                sg ((σ + fS) ⬝ᵥ c) * A.slotPhase ^ hammingNorm (c + eS) else 0) := by
+                F2.sign ℂ ((σ + fS) ⬝ᵥ c) * A.slotPhase ^ hammingNorm (c + eS) else 0) := by
         intro c
         have hc' : c + eS + eS = c := by rw [add_assoc, F2.vec_add_self, add_zero]
-        simp only [Equiv.coe_addRight, hψ, slotAmp, elim_add_elim_F2, hc',
+        simp only [Equiv.coe_addRight, hψ, slotAmp, ← Sum.elim_add_add, hc',
           elim_dotProduct_elim_F2]
         by_cases hc : c ∈ A.code ∧ A.cls ⬝ᵥ c = w ⬝ᵥ (x + eR)
         · rw [ite_eq_left (mem_slotChoiCode.2 ⟨hx, hc.1, hc.2.symm⟩), ite_eq_left hc,
-            dotProduct_add, add_dotProduct, sg_add, sg_add, sg_add]
+            dotProduct_add, add_dotProduct, F2.sign_add, F2.sign_add, F2.sign_add]
           ring
         · rw [ite_eq_right fun h => hc ⟨(mem_slotChoiCode.1 h).2.1,
             (mem_slotChoiCode.1 h).2.2.symm⟩, ite_eq_right hc, mul_zero, mul_zero]
       rw [Finset.sum_congr rfl fun c _ => hterm c, ← mul_sum,
         A.sum_class_slotPhase (σ + fS) eS (w ⬝ᵥ (x + eR)) d hd, hΨ]
       simp only [hx, ite_true]
-      rw [add_dotProduct, smul_dotProduct, smul_eq_mul, sg_add, mul_comm d]
+      rw [add_dotProduct, smul_dotProduct, smul_eq_mul, F2.sign_add, mul_comm d]
       ring
     · have h0 : ∀ c, ψ (Sum.elim x c) = 0 := fun c => by
-        simp only [hψ, elim_add_elim_F2]
+        simp only [hψ, ← Sum.elim_add_add]
         exact ite_eq_right fun h => hx (mem_slotChoiCode.1 h).1
       simp only [h0, mul_zero, sum_const_zero, hΨ, hx, ite_false]
   have hρ : ∀ x y, (pmat (Sum.elim eR eS) (Sum.elim fR fS) * cssRho (slotChoiCode V w A) *
@@ -527,11 +503,11 @@ theorem slotProj_pauli_conj_cssRho_eq (V : LinearCode F2 R) (w : R → F2) (A : 
     refine sum_congr rfl fun c' _ => ?_
     rw [star_mul']
     ring
-  rw [hsum, hΦ, hΦ, natCard_slotChoiCode, star_mul', star_mul', star_sg]
+  rw [hsum, hΦ, hΦ, natCard_slotChoiCode, star_mul', star_mul', F2.star_sign]
   have hk : (Complex.normSq (A.slotScale (σ + fS) eS) : ℂ) =
       A.slotScale (σ + fS) eS * star (A.slotScale (σ + fS) eS) :=
     (Complex.mul_conj _).symm
-  have hs := sg_mul_self (σ ⬝ᵥ eS)
+  have hs := F2.sign_mul_self (R := ℂ) (σ ⬝ᵥ eS)
   have hV := natCard_code_ne_zero V
   have hC := natCard_code_ne_zero A.classZeroCode
   push_cast
@@ -674,15 +650,15 @@ theorem sum_slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A :
     refine sum_congr rfl fun σ hσ => ?_
     rw [hρ, hc σ, (mem_filter.1 hσ).2, hT']
   have htot : ∑ σ, A.slotProj σ ρ = s 0 • T 0 + s 1 • T 1 := by
-    rw [← sum_fiberwise univ A.dec, sum_F2_eq, hcls, hcls]
+    rw [← sum_fiberwise univ A.dec, F2.sum_eq, hcls, hcls]
   have hV := natCard_code_ne_zero V
   have hC := natCard_code_ne_zero A.classZeroCode
   have hK := natCard_slotChoiCode V w A
   have hρe : ∀ x y, ρ x y = (Nat.card (slotChoiCode V w A) : ℂ)⁻¹ *
       ((if x + Sum.elim eR eS ∈ slotChoiCode V w A then
-          sg (Sum.elim fR fS ⬝ᵥ (x + Sum.elim eR eS)) else 0) *
+          F2.sign ℂ (Sum.elim fR fS ⬝ᵥ (x + Sum.elim eR eS)) else 0) *
         star (if y + Sum.elim eR eS ∈ slotChoiCode V w A then
-          sg (Sum.elim fR fS ⬝ᵥ (y + Sum.elim eR eS)) else 0)) :=
+          F2.sign ℂ (Sum.elim fR fS ⬝ᵥ (y + Sum.elim eR eS)) else 0)) :=
     fun x y => by rw [hρ, pmat_conj_cssRho_apply]
   have hℓ' : eR + ℓ + eR = ℓ := by rw [add_right_comm, F2.vec_add_self, zero_add]
   -- the diagonal entry at `eR`
@@ -690,20 +666,20 @@ theorem sum_slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A :
     rw [sum_slotProj_apply, ← Equiv.sum_comp (Equiv.addRight eS)]
     have hterm : ∀ c : S → F2, ρ (Sum.elim eR ((Equiv.addRight eS) c))
         (Sum.elim eR ((Equiv.addRight eS) c)) = (Nat.card (slotChoiCode V w A) : ℂ)⁻¹ *
-          (if c ∈ A.code ∧ A.cls ⬝ᵥ c = 0 then sg (0 ⬝ᵥ c) else 0) := by
+          (if c ∈ A.code ∧ A.cls ⬝ᵥ c = 0 then F2.sign ℂ (0 ⬝ᵥ c) else 0) := by
       intro c
       have hc' : c + eS + eS = c := by rw [add_assoc, F2.vec_add_self, add_zero]
       rw [hρe]
-      simp only [Equiv.coe_addRight, elim_add_elim_F2, hc', F2.vec_add_self]
+      simp only [Equiv.coe_addRight, ← Sum.elim_add_add, hc', F2.vec_add_self]
       by_cases hc : c ∈ A.code ∧ A.cls ⬝ᵥ c = 0
       · rw [ite_eq_left (mem_slotChoiCode.2 ⟨zero_mem V, hc.1,
           (dotProduct_zero w).trans hc.2.symm⟩),
-          ite_eq_left hc, star_sg, sg_mul_self, zero_dotProduct, sg_zero]
+          ite_eq_left hc, F2.star_sign, F2.sign_mul_self, zero_dotProduct, F2.sign_zero]
       · rw [ite_eq_right fun h => hc ⟨(mem_slotChoiCode.1 h).2.1,
           (mem_slotChoiCode.1 h).2.2.symm.trans (dotProduct_zero w)⟩, ite_eq_right hc,
           zero_mul, mul_zero]
     rw [Finset.sum_congr rfl fun c _ => hterm c, ← mul_sum, sum_class_sg, ite_eq_left (zero_mem _),
-      zero_mul, sg_zero, mul_one, hK]
+      zero_mul, F2.sign_zero, mul_one, hK]
     field_simp
   -- the entry at `(eR, eR + ℓ)`
   have e2 : (∑ σ, A.slotProj σ ρ) eR (eR + ℓ) = 0 := by
@@ -713,7 +689,7 @@ theorem sum_slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A :
     by_cases h1 : Sum.elim eR c + Sum.elim eR eS ∈ slotChoiCode V w A
     · have h2 : Sum.elim (eR + ℓ) c + Sum.elim eR eS ∉ slotChoiCode V w A := by
         intro h2
-        rw [elim_add_elim_F2] at h1 h2
+        rw [← Sum.elim_add_add] at h1 h2
         have a := (mem_slotChoiCode.1 h1).2.2
         have b := (mem_slotChoiCode.1 h2).2.2
         simp only [Sum.elim_inl, Sum.elim_inr] at a b
@@ -728,14 +704,14 @@ theorem sum_slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A :
     rw [hT]
     simp only
     rw [pmat_conj_cosetRho_apply, F2.vec_add_self, ite_eq_left (zero_mem _), dotProduct_zero,
-      dotProduct_zero, sg_zero, ZMod.val_zero, pow_zero, one_mul, star_one, mul_one, mul_one]
+      dotProduct_zero, F2.sign_zero, ZMod.val_zero, pow_zero, one_mul, star_one, mul_one, mul_one]
   have hT2 : ∀ j, T j eR (eR + ℓ) =
-      (Nat.card V : ℂ)⁻¹ * star (sg (fR ⬝ᵥ ℓ + j) * zeta8) := by
+      (Nat.card V : ℂ)⁻¹ * star (F2.sign ℂ (fR ⬝ᵥ ℓ + j) * zeta8) := by
     intro j
     rw [hT]
     simp only
     rw [pmat_conj_cosetRho_apply, F2.vec_add_self, hℓ', ite_eq_left (zero_mem _),
-      ite_eq_left hℓ, dotProduct_zero, dotProduct_zero, sg_zero, ZMod.val_zero, pow_zero,
+      ite_eq_left hℓ, dotProduct_zero, dotProduct_zero, F2.sign_zero, ZMod.val_zero, pow_zero,
       one_mul, one_mul, add_dotProduct, smul_dotProduct, hwℓ, smul_eq_mul, mul_one,
       show (1 : F2).val = 1 from rfl, pow_one]
   have E1 := congrArg (fun M => M eR eR) htot
@@ -745,12 +721,13 @@ theorem sum_slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A :
   have hsum : s 0 + s 1 = 1 := by
     field_simp at E1
     linear_combination -E1
-  have hne : (Nat.card V : ℂ)⁻¹ * star (sg (fR ⬝ᵥ ℓ) * zeta8) ≠ 0 :=
+  have hne : (Nat.card V : ℂ)⁻¹ * star (F2.sign ℂ (fR ⬝ᵥ ℓ) * zeta8) ≠ 0 :=
     mul_ne_zero (inv_ne_zero hV) (star_ne_zero.2 (mul_ne_zero
       (by rcases F2.eq_zero_or_eq_one (fR ⬝ᵥ ℓ) with h | h <;> simp [h]) hζ))
   have hdiff : s 0 = s 1 := by
-    rw [add_zero, sg_add, sg_one, star_mul', star_mul', star_mul', star_neg, star_one] at E2
-    have : (s 0 - s 1) * ((Nat.card V : ℂ)⁻¹ * star (sg (fR ⬝ᵥ ℓ) * zeta8)) = 0 := by
+    rw [add_zero, F2.sign_add, F2.sign_one, star_mul', star_mul', star_mul', star_neg,
+      star_one] at E2
+    have : (s 0 - s 1) * ((Nat.card V : ℂ)⁻¹ * star (F2.sign ℂ (fR ⬝ᵥ ℓ) * zeta8)) = 0 := by
       rw [star_mul']
       linear_combination -E2
     exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right hne)

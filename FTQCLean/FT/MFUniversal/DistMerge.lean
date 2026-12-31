@@ -395,7 +395,7 @@ theorem exists_cohReal_merge (C : ChCircuit n (W → F2) Out) (blk : Fin (n + 2)
       f (K * j.val + s) = R.loc (slotIx n K (j, ⟨s, hs⟩)) := locN_slotIx R
   -- the merged locations
   let loc0 : Fin (n + 2) → KFam ((W → F2) × (W → AncEnv a₀ Eb)) := fun j =>
-    DepthOne.kReindex (ancEquiv a₀ Eb).symm (KFam.chain f (K * j.val) K)
+    BlockCode.reindexFam (ancEquiv a₀ Eb).symm (KFam.chain f (K * j.val) K)
   have hloc_local : ∀ j k, IsBlockLocal ((loc0 j).op k) (blk j) := by
     intro j k
     refine isBlockLocal_submatrix_ancEquiv (T := univ.filter fun x : W × A => x.1 ∈ blk j) ?_
@@ -480,7 +480,7 @@ theorem exists_cohReal_merge (C : ChCircuit n (W → F2) Out) (blk : Fin (n + 2)
         rw [← hloc]
         exact StripCircuit.Realization.state_succ _ m
       rw [h1, ih (by omega)]
-      change (DepthOne.kReindex (ancEquiv a₀ Eb).symm (KFam.chain f (K * m) K)).app _ = _
+      change (BlockCode.reindexFam (ancEquiv a₀ Eb).symm (KFam.chain f (K * m) K)).app _ = _
       rw [DepthOne.app_kReindex, Nat.mul_succ]
       refine congrArg (fun M : Matrix ((W × A → F2) × (W × A → Eb))
         ((W × A → F2) × (W × A → Eb)) ℂ =>

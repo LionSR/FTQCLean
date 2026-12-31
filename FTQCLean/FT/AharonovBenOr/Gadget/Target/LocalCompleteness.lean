@@ -20,6 +20,65 @@ is fixed before choosing the local Kraus matrix. In particular a sum
 over environments keeps one prefix and one suffix.
 -/
 
+/-!
+## Finiteness and decidable equality of the factory spaces
+
+The completeness files select these instances with `attribute [local instance]`, so that
+instance search finds each space at once and all of them use one instance term.
+-/
+
+section
+
+namespace FTQCLean.AharonovBenOr.FactoryMass
+
+open PreparedFactory RecoveryFaultSets FactoryInstrumentBoundary FactoryDecodedInstrument
+
+variable {I : Type} [Fintype I] [DecidableEq I] (p : ℕ) [Fact p.Prime]
+
+local instance fintypePreBank : Fintype (PreBank I p) := inferInstance
+local instance fintypePairedProbe : Fintype (PairedReplacement.Probe I p) := inferInstance
+local instance fintypeBank : Fintype (PairedReplacement.Bank I p) := inferInstance
+local instance fintypeJunk : Fintype (Junk I p) := inferInstance
+local instance fintypeTailReference : Fintype (TailReference Unit I p) := inferInstance
+local instance fintypeLiveRef : Fintype (PairedReplacement.Live (TailReference Unit I p) I p) :=
+  inferInstance
+local instance fintypeOutputRef : Fintype (PairedReplacement.Output (TailReference Unit I p) I p) :=
+  inferInstance
+local instance fintypeTailOutput : Fintype (TailOutput Unit I p) := inferInstance
+local instance decEqTailOutput : DecidableEq (TailOutput Unit I p) :=
+  FinalFactoryFault.finalDecEqWork p
+local instance fintypeTailInput : Fintype (TailInput Unit I p) := inferInstance
+local instance fintypeLaneSite : Fintype (PairedReplacement.LaneSite I p) := inferInstance
+local instance fintypeLaneNonflag : Fintype {s : PairedReplacement.LaneSite I p //
+    s ≠ PrivateRejectionFlags.flagSite p} :=
+  inferInstance
+local instance fintypeSpareBank : Fintype (PairedReplacement.SpareBank I p) := inferInstance
+local instance fintypeHeld : Fintype (PairedReplacement.Spectator (TailReference Unit I p) I p) :=
+  inferInstance
+local instance decEqTailReference : DecidableEq (TailReference Unit I p) := inferInstance
+local instance decEqTailInput : DecidableEq (TailInput Unit I p) := inferInstance
+local instance decEqBank : DecidableEq (PairedReplacement.Bank I p) := inferInstance
+local instance decEqHeld : DecidableEq (PairedReplacement.Spectator (TailReference Unit I p) I p) :=
+  FinalFactoryFault.finalDecEqRest p
+local instance fintypeHead : Fintype (Head Unit I p) := inferInstance
+local instance fintypeLiveData :
+    Fintype (PrivateRejectionFlags.LiveData (Spectators Unit I p) I p) :=
+  inferInstance
+local instance fintypeWithPreBank : Fintype (WithPreBank Unit I p) := inferInstance
+local instance decEqWord : DecidableEq (I → ZMod p) := inferInstance
+local instance decEqSpectators : DecidableEq (Spectators Unit I p) := inferInstance
+local instance decEqLiveData :
+    DecidableEq (PrivateRejectionFlags.LiveData (Spectators Unit I p) I p) :=
+  inferInstance
+local instance decEqHead : DecidableEq (Head Unit I p) := inferInstance
+local instance decEqWithPreBank : DecidableEq (WithPreBank Unit I p) := inferInstance
+local instance decEqLiveRef : DecidableEq (PairedReplacement.Live (TailReference Unit I p) I p) :=
+  inferInstance
+
+end FTQCLean.AharonovBenOr.FactoryMass
+
+end
+
 section
 
 open Matrix
@@ -221,10 +280,8 @@ noncomputable section
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
   (b : Bool) [Nonempty I] (hp : 0 < f.degree)
 
-local instance recordPre : Fintype (PreBank I p) := inferInstance
-local instance recordProbe : Fintype (PairedReplacement.Probe I p) := inferInstance
-local instance recordBank : Fintype (PairedReplacement.Bank I p) := inferInstance
-local instance recordJunk : Fintype (Junk I p) := inferInstance
+attribute [local instance] FactoryMass.fintypePreBank FactoryMass.fintypePairedProbe
+  FactoryMass.fintypeBank FactoryMass.fintypeJunk
 local instance recordFinite : Fintype (Records I p) := inferInstance
 
 /-- A local list of faulty branches at *one* specified source
@@ -356,13 +413,9 @@ local notation "TRef" => TailReference Unit I p
 local notation "JunkI" => Junk I p
 local notation "Branches" => W → Matrix Work Unit ℂ
 
-local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
-local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
-local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
-local instance : Fintype Work := inferInstance
-local instance : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
-local instance : Fintype JunkI := inferInstance
+attribute [local instance] FactoryMass.fintypeTailReference FactoryMass.fintypeLiveRef
+  FactoryMass.fintypeBank FactoryMass.fintypeOutputRef FactoryMass.fintypeTailOutput
+  FactoryMass.decEqTailOutput FactoryMass.fintypeJunk
 
 variable {J : Type} [Fintype J]
 
@@ -653,22 +706,12 @@ local notation "Probe" => PairedReplacement.Probe I p
 local notation "Held" => PairedReplacement.Spectator TRef I p
 local notation "Bank" => PairedReplacement.Bank I p
 
-local instance terminalWaitMassInst1 : Fintype TRef := inferInstance
-local instance terminalWaitMassInst2 : Fintype In := inferInstance
-local instance terminalWaitMassInst3 : Fintype Bank := inferInstance
-local instance terminalWaitMassInst4 : Fintype (PairedReplacement.LaneSite I p) := inferInstance
-
-local instance terminalWaitMassInst5 : Fintype {s : PairedReplacement.LaneSite I p //
-    s ≠ PrivateRejectionFlags.flagSite p} := inferInstance
-
-local instance terminalWaitMassInst6 : Fintype (PairedReplacement.SpareBank I p) := inferInstance
-local instance terminalWaitMassInst7 : Fintype Held := inferInstance
-local instance terminalWaitMassInst8 : Fintype Work := inferInstance
-local instance terminalWaitMassInst9 : DecidableEq TRef := inferInstance
-local instance terminalWaitMassInst10 : DecidableEq In := inferInstance
-local instance terminalWaitMassInst11 : DecidableEq Bank := inferInstance
-local instance terminalWaitMassInst12 : DecidableEq Held := FinalFactoryFault.finalDecEqRest p
-local instance terminalWaitMassInst13 : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
+attribute [local instance] FactoryMass.fintypeTailReference FactoryMass.fintypeTailInput
+  FactoryMass.fintypeBank FactoryMass.fintypeHeld FactoryMass.fintypeTailOutput
+  FactoryMass.decEqTailReference FactoryMass.decEqTailInput FactoryMass.decEqBank
+  FactoryMass.decEqHeld FactoryMass.decEqTailOutput
+attribute [local instance] FactoryMass.fintypeLaneSite FactoryMass.fintypeLaneNonflag
+  FactoryMass.fintypeSpareBank
 
 variable (α : I → ZMod p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I)
 
@@ -776,13 +819,9 @@ and runs the same reversible conditional replacement circuit.
 
 section
 
-local instance preliminaryMassInst1 : Fintype TRef := inferInstance
-local instance preliminaryMassInst2 : Fintype (PairedReplacement.Live TRef I p) := inferInstance
-local instance preliminaryMassInst3 : Fintype (PairedReplacement.Bank I p) := inferInstance
-local instance preliminaryMassInst4 : Fintype (PairedReplacement.Output TRef I p) := inferInstance
-local instance preliminaryMassInst5 : Fintype Work := inferInstance
-local instance preliminaryMassInst6 : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
-local instance preliminaryMassInst7 : Fintype JunkI := inferInstance
+attribute [local instance] FactoryMass.fintypeTailReference FactoryMass.fintypeLiveRef
+  FactoryMass.fintypeBank FactoryMass.fintypeOutputRef FactoryMass.fintypeTailOutput
+  FactoryMass.decEqTailOutput FactoryMass.fintypeJunk
 
 variable {J : Type} [Fintype J]
 
@@ -800,17 +839,10 @@ local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p
 local notation "Lane" => PrivateRejectionFlags.Lane I p
 
-local instance preliminaryMassInst8 : Fintype H := inferInstance
-local instance preliminaryMassInst9 : Fintype Live := inferInstance
-local instance preliminaryMassInst10 : Fintype Pre := inferInstance
-local instance preliminaryMassInst11 : Fintype In := inferInstance
-local instance preliminaryMassInst12 : DecidableEq W := inferInstance
-local instance preliminaryMassInst13 : DecidableEq Spect := inferInstance
-local instance preliminaryMassInst14 : DecidableEq Live := inferInstance
-local instance preliminaryMassInst15 : DecidableEq H := inferInstance
-local instance preliminaryMassInst16 : DecidableEq Pre := inferInstance
-local instance preliminaryMassInst17 : DecidableEq TRef := inferInstance
-local instance preliminaryMassInst18 : DecidableEq In := inferInstance
+attribute [local instance] FactoryMass.fintypeHead FactoryMass.fintypeLiveData
+  FactoryMass.fintypeWithPreBank FactoryMass.fintypeTailInput FactoryMass.decEqWord
+  FactoryMass.decEqSpectators FactoryMass.decEqLiveData FactoryMass.decEqHead
+  FactoryMass.decEqWithPreBank FactoryMass.decEqTailReference FactoryMass.decEqTailInput
 
 variable (α : I → ZMod p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I)
 
@@ -877,13 +909,9 @@ keeps all uncharged gates, then restores the original coordinate order.
 
 section
 
-local instance headMassInst1 : Fintype TRef := inferInstance
-local instance headMassInst2 : Fintype (PairedReplacement.Live TRef I p) := inferInstance
-local instance headMassInst3 : Fintype (PairedReplacement.Bank I p) := inferInstance
-local instance headMassInst4 : Fintype (PairedReplacement.Output TRef I p) := inferInstance
-local instance headMassInst5 : Fintype Work := inferInstance
-local instance headMassInst6 : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
-local instance headMassInst7 : Fintype JunkI := inferInstance
+attribute [local instance] FactoryMass.fintypeTailReference FactoryMass.fintypeLiveRef
+  FactoryMass.fintypeBank FactoryMass.fintypeOutputRef FactoryMass.fintypeTailOutput
+  FactoryMass.decEqTailOutput FactoryMass.fintypeJunk
 
 variable {J : Type} [Fintype J]
 
@@ -901,17 +929,10 @@ local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p
 local notation "Lane" => PrivateRejectionFlags.Lane I p
 
-local instance headMassInst8 : Fintype H := inferInstance
-local instance headMassInst9 : Fintype Live := inferInstance
-local instance headMassInst10 : Fintype Pre := inferInstance
-local instance headMassInst11 : Fintype In := inferInstance
-local instance headMassInst12 : DecidableEq W := inferInstance
-local instance headMassInst13 : DecidableEq Spect := inferInstance
-local instance headMassInst14 : DecidableEq Live := inferInstance
-local instance headMassInst15 : DecidableEq H := inferInstance
-local instance headMassInst16 : DecidableEq Pre := inferInstance
-local instance headMassInst17 : DecidableEq TRef := inferInstance
-local instance headMassInst18 : DecidableEq In := inferInstance
+attribute [local instance] FactoryMass.fintypeHead FactoryMass.fintypeLiveData
+  FactoryMass.fintypeWithPreBank FactoryMass.fintypeTailInput FactoryMass.decEqWord
+  FactoryMass.decEqSpectators FactoryMass.decEqLiveData FactoryMass.decEqHead
+  FactoryMass.decEqWithPreBank FactoryMass.decEqTailReference FactoryMass.decEqTailInput
 
 variable (α : I → ZMod p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I)
 
@@ -950,27 +971,17 @@ theorem forward_cell (g : HeadGate) (M : J → Matrix (HeadInput p g) (HeadInput
     exact ((hm.left (ident_iso Pair)).start h₁).follow hr
   | firstFourier =>
     have hm : MatrixTP (X := D) (Y := D) M := h
-    exact ((hm.right (ident_iso D)).right hU).start (isometry_mul h₂ h₁)
+    exact ((hm.right (ident_iso D)).right hU).start (CircuitGram.isometry_mul h₂ h₁)
   | thirdFourier =>
     have hm : MatrixTP (X := D) (Y := D) M := h
-    exact ((hm.right (ident_iso D)).left hU).start (isometry_mul h₂ h₁)
-
-private theorem cell_unitary (c : Dˣ) :
-    idealHeadCell p c ∈ Matrix.unitaryGroup Cell ℂ := by
-  have h₁ := Matrix.kronecker_mem_unitary (ditSUM_unitary p)
-    (one_mem (Matrix.unitaryGroup Pair ℂ))
-  have h₂ := Matrix.kronecker_mem_unitary (one_mem (Matrix.unitaryGroup Pair ℂ))
-    (ditSUM_unitary p)
-  have hU := Matrix.kronecker_mem_unitary (weightedFourier_unitary p c)
-    (one_mem (Matrix.unitaryGroup D ℂ))
-  exact mul_mem (Matrix.kronecker_mem_unitary hU hU) (mul_mem h₂ h₁)
+    exact ((hm.right (ident_iso D)).left hU).start (CircuitGram.isometry_mul h₂ h₁)
 
 theorem forward_head_tp (i : I) (g : HeadGate)
     (M : J → Matrix (HeadInput p g) (HeadInput p g) ℂ) (h : ForwardTP p g M) :
     MatrixTP (fun j => nativeHeadWithFault p Unit α ha h₀ e i (headFault p g (M j))) := by
   let w := polynomialFourierWeights p α ha h₀
   have hv := (forward_cell p g M h (w i)).update i (fun l => idealHeadCell p (w l))
-    (fun l => cell_unitary p (w l))
+    (fun l => idealHeadCell_unitary p (w l))
   have hh := hv.lift (headByCoordinate (R := Unit) p) (headByCoordinate (R := Unit) p)
   refine (hh.start (attachHead_zero_isometry p α ha h₀ e)).congr ?_
   intro j
@@ -1003,7 +1014,7 @@ theorem inverse_tp (i : I) (M : J → Matrix D D ℂ) (h : MatrixTP M) :
   let d := FourierDirection.inverse
   have hp := h.update i (fun l => d.factor (w l)) (fun l => d.factor_unitary _)
   have ht := hp.lift (focusFirst (R := Unit) p) (focusFirst (R := Unit) p)
-  refine (ht.start (isometry_mul (prepare_control_iso p (zeroLabelCode α h₀ k) 1)
+  refine (ht.start (CircuitGram.isometry_mul (prepare_control_iso p (zeroLabelCode α h₀ k) 1)
     (nativeHead_isometry p α ha h₀ e))).congr ?_
   intro j
   rfl
@@ -1049,13 +1060,9 @@ local notation "TRef" => TailReference Unit I p
 local notation "JunkI" => Junk I p
 local notation "Branches" => W → Matrix Work Unit ℂ
 
-local instance earlyBirthMassInst1 : Fintype TRef := inferInstance
-local instance earlyBirthMassInst2 : Fintype (PairedReplacement.Live TRef I p) := inferInstance
-local instance earlyBirthMassInst3 : Fintype (PairedReplacement.Bank I p) := inferInstance
-local instance earlyBirthMassInst4 : Fintype (PairedReplacement.Output TRef I p) := inferInstance
-local instance earlyBirthMassInst5 : Fintype Work := inferInstance
-local instance earlyBirthMassInst6 : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
-local instance earlyBirthMassInst7 : Fintype JunkI := inferInstance
+attribute [local instance] FactoryMass.fintypeTailReference FactoryMass.fintypeLiveRef
+  FactoryMass.fintypeBank FactoryMass.fintypeOutputRef FactoryMass.fintypeTailOutput
+  FactoryMass.decEqTailOutput FactoryMass.fintypeJunk
 
 variable {J : Type} [Fintype J]
 

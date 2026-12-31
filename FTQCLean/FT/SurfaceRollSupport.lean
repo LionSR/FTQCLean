@@ -31,7 +31,7 @@ theorem target_zero : Class 0 (Target.ket m .zero) := by
   intro y hy
   constructor
   · by_contra hz
-    exact hy (apply_eq_zero_of_not_mem (Target.mem m .zero) hz)
+    exact hy (CSSCode.apply_eq_zero_of_mem_codeSpace _ (Target.mem m .zero) hz)
   by_contra hb
   exact hy (Register.Logical.ket_zero_of_ne 0 y (Ne.symm hb))
 

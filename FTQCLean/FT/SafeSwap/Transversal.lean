@@ -363,15 +363,12 @@ theorem IsSwapRule.transversal {Adj : ℕ × Bool → ℕ × Bool → Prop} {r :
 
 /-! ### The transversal `CNOT` of a CSS code -/
 
-/-- The `CNOT` gate as a two-qubit matrix. -/
-def cnot4 : Matrix (F2 × F2) (F2 × F2) ℂ :=
-  Matrix.of fun x y => if x = (y.1, y.2 + y.1) then 1 else 0
-
 /-- The `CNOT` between two qubits of a register of blocks is the two-qubit gate on them. -/
 theorem twoSite_cnot4 {b₁ b₂ : B} (hb : b₁ ≠ b₂) :
-    twoSite b₁ b₂ cnot4 = HilbertMB.Stab.blkCX b₁ b₂ F2 := by
+    twoSite b₁ b₂ Universality.CliffordTGate.cnotLocal = HilbertMB.Stab.blkCX b₁ b₂ F2 := by
   ext x y
-  rw [twoSite, HilbertMB.Stab.blkCX, of_apply, of_apply, cnot4, of_apply, ← ite_and]
+  rw [twoSite, HilbertMB.Stab.blkCX, of_apply, of_apply, Universality.CliffordTGate.cnotLocal,
+      of_apply, ← ite_and]
   refine if_congr ⟨fun ⟨h1, h2⟩ => ?_, fun h => ?_⟩ rfl rfl
   · rw [Prod.mk.injEq] at h2
     funext k
@@ -404,10 +401,11 @@ theorem IsSwapRule.transversalCX {Adj : ℕ × Bool → ℕ × Bool → Prop} {r
         Tolerates (onLines l (blocksIn col) (blocksOut col) φ χ)
           ((F.toIdealDecoder z hMin hd).ftBlockGateSpace B
             (HilbertMB.Stab.blkCX b₁ b₂ (lam → F2))) := by
-  refine hr.transversal hK (F.toIdealDecoder z hMin hd) col b₁ b₂ (M := fun _ => cnot4)
+  refine hr.transversal hK (F.toIdealDecoder z hMin hd) col b₁ b₂ (M := fun _
+      => Universality.CliffordTGate.cnotLocal)
     (fun _ => ?_) ?_
   · rw [twoSite_cnot4 hb]
-    exact HilbertMB.Stab.blkCX_unitary PauliFrame.f2_add_self hb
+    exact HilbertMB.Stab.blkCX_unitary ZModModule.add_self hb
   · rw [twoSite_cnot4 hb]
     exact CSSProtocol.transversalOp_blkCX_mul_encoder hu hv z hb
 

@@ -15,7 +15,7 @@ unchanged up to an outcome-dependent sign.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -40,7 +40,7 @@ theorem simple_round (f : Ledger P Z X T) (i : Fin (T + 1)) :
 variable [DecidableEq P] [DecidableEq Z] [DecidableEq X]
 
 theorem round_phase (R : Round P Z X) (f : Pattern P Z X) (s : Z → F2) (t : X → F2) :
-    ∃ a, R.native f s t = bitSign a • R.native (reduceZ f) s t := by
+    ∃ a, R.native f s t = F2.sign ℂ a • R.native (reduceZ f) s t := by
   have z : zDraw (reduceZ f) = Scan.trim (zDraw f) := by
     funext v b
     rcases v with c|q <;> rcases b with _|i|u <;> rfl

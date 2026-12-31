@@ -41,7 +41,7 @@ theorem OffCode.outside (h : OffCode v) (live : v ≠ 0) :
   funext y
   by_cases hy : y ∈ (surfaceCode m).C_Z.dual
   · exact h y hy
-  · exact apply_eq_zero_of_not_mem enc hy
+  · exact CSSCode.apply_eq_zero_of_mem_codeSpace _ enc hy
 
 theorem OffCode.pack (h : OffCode v) (live : v ≠ 0) : OffCode (Packet.pack v).ket := by
   intro y hy
@@ -57,10 +57,10 @@ theorem displaced (a : Single m) (seen : (readProblem m).H *ᵥ a.1 ≠ 0)
   · have hn : y ≠ x + a.1 := by
       intro eq
       apply seen
-      have hw := (mem_dual_iff_hgpHZ _).mp hy
-      rwa [eq, Matrix.mulVec_add, (mem_dual_iff_hgpHZ _).mp hx, zero_add] at hw
+      have hw := (mem_surfaceCode_C_Z_dual_iff _).mp hy
+      rwa [eq, Matrix.mulVec_add, (mem_surfaceCode_C_Z_dual_iff _).mp hx, zero_add] at hw
     rw [pa_apply, ite_eq_right hn, zero_mul]
-  · rw [apply_eq_zero_of_not_mem enc hx, mul_zero]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ enc hx, mul_zero]
 
 theorem marked_pair (u : Row m) (r : MemTape m m) (ψ : SurfReg 6 m → ℂ)
     (seen : (readProblem m).H *ᵥ (side u.last.release true).1 ≠ 0) :

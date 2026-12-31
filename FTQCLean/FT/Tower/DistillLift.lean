@@ -69,10 +69,6 @@ theorem off_extend (u : Q → F2) (σ : Q' → F2) : Off g σ (Function.extend g
   intro q' hq'
   rw [Function.extend_apply' _ _ _ fun ⟨q, h⟩ => hq' q h]
 
-theorem extend_comp (hg : Function.Injective g) (u : Q → F2) (σ : Q' → F2) :
-    Function.extend g u σ ∘ g = u :=
-  funext fun q => hg.extend_apply u σ q
-
 theorem eq_extend_of_off (hg : Function.Injective g) {σ τ : Q' → F2} (h : Off g σ τ) :
     τ = Function.extend g (τ ∘ g) σ := by
   funext q'
@@ -87,7 +83,7 @@ theorem extend_injective (hg : Function.Injective g) (σ : Q' → F2) :
     Function.Injective fun u : Q → F2 => Function.extend g u σ := by
   intro u u' h
   have := congrArg (· ∘ g) h
-  simpa only [extend_comp hg] using this
+  simpa only [Function.extend_comp hg] using this
 
 theorem off_trans {σ τ ρ : Q' → F2} (h1 : Off g σ τ) (h2 : Off g τ ρ) : Off g σ ρ :=
   fun q' hq => (h1 q' hq).trans (h2 q' hq)
@@ -162,7 +158,7 @@ theorem liftM_mulVec (K : Matrix (Q → F2) (Q → F2) ℂ) (v : (Q' → F2) →
   rw [← Finset.sum_subset (Finset.subset_univ _) fun τ _ h => hz τ h,
     Finset.sum_image fun u _ u' _ h => extend_injective hg σ h]
   refine Finset.sum_congr rfl fun u _ => ?_
-  rw [ite_eq_left (off_extend u σ), extend_comp hg]
+  rw [ite_eq_left (off_extend u σ), Function.extend_comp hg]
 
 include hg in
 theorem liftM_mul (K₁ K₂ : Matrix (Q → F2) (Q → F2) ℂ) :
@@ -175,7 +171,7 @@ theorem liftM_mul (K₁ K₂ : Matrix (Q → F2) (Q → F2) ℂ) :
   by_cases h : Off g σ τ
   · rw [ite_eq_left h]
     refine Finset.sum_congr rfl fun u _ => ?_
-    rw [ite_eq_left (off_trans (off_symm (off_extend u σ)) h), extend_comp hg]
+    rw [ite_eq_left (off_trans (off_symm (off_extend u σ)) h), Function.extend_comp hg]
   · rw [ite_eq_right h]
     refine (Finset.sum_eq_zero fun u _ => ?_).symm
     rw [ite_eq_right fun h' => h (off_trans (off_extend u σ) h')]
@@ -318,13 +314,6 @@ theorem liftM_cnot {a c : Q} (hac : a ≠ c) :
   · rw [ite_eq_right h]
     split_ifs with h1 h2 <;> first | rfl | exact absurd (key.mp ⟨h1, h2⟩) h
 
-omit [Fintype Q] in
-theorem toF_single (q : Q) (c : Bool) : toF (Pi.single q c) = Pi.single q (bf c) := by
-  funext i
-  by_cases hi : i = q
-  · subst hi; simp [toF]
-  · simp [toF, hi, bf]
-
 include hg in
 /-- **The fault-free Kraus operator of a moved location** is that of the location, tensored with
 the identity. -/
@@ -411,33 +400,25 @@ theorem facT_zero (q : Q) : FacT (0 : (Q → F2) → ℂ) q := fun _ => by simp
 omit [Fintype Q] in
 theorem FacT.gen {v : (Q → F2) → ℂ} {q : Q} (h : FacT v q) (τ : Q → F2) (a b : F2) :
     v (Function.update τ q a) * magicStateT b = v (Function.update τ q b) * magicStateT a := by
-  rcases DistillCircuit.F2_cases a with rfl | rfl <;>
-    rcases DistillCircuit.F2_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rfl
   · exact (h τ).symm
   · exact h τ
   · rfl
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem magicStateT_ne_zero (a : F2) : magicStateT a ≠ 0 := by
-  rw [DistillCircuit.magicStateT_apply, DistillCircuit.gT_eq]
-  exact mul_ne_zero (pow_ne_zero _ DistillCircuit.w8_ne_zero) (by simp)
-
 /-- **The state `|T⟩` on every qubit outside `E` is perfection off `E`**, the hypothesis on the
 inputs of a distillation protocol (`Distillation.Protocol.sound`). -/
 theorem forall_facT_iff_mem_perfectOff {v : (Q → F2) → ℂ} {E : Finset Q} :
     (∀ q, q ∉ E → FacT v q) ↔ v ∈ Distillation.perfectOff magicStateT E := by
-  have h0 : magicStateT ≠ 0 := Function.ne_iff.2 ⟨0, Distillation.magicStateT_apply_ne_zero 0⟩
+  have h0 : magicStateT ≠ 0 := Function.ne_iff.2 ⟨0, GateTeleportation.magicStateT_ne_zero 0⟩
   rw [Distillation.mem_perfectOff_iff h0]
   exact forall₂_congr fun q _ => ⟨fun h x a b => h.gen x a b, fun h τ => h τ 1 0⟩
-
-/-- Reset the qubits of `S` to `0`. -/
-def reset (S : Finset Q) (τ : Q → F2) : Q → F2 := fun q => if q ∈ S then 0 else τ q
 
 omit [Fintype Q] in
 /-- **`FacT` on a set of qubits is a product form.** -/
 theorem facT_prod {v : (Q → F2) → ℂ} (S : Finset Q) (h : ∀ q ∈ S, FacT v q) (τ : Q → F2) :
-    v τ * ∏ _q ∈ S, magicStateT 0 = (∏ q ∈ S, magicStateT (τ q)) * v (reset S τ) := by
+    v τ * ∏ _q ∈ S, magicStateT 0 = (∏ q ∈ S, magicStateT (τ q)) * v (Finset.piecewise S 0 τ) := by
   exact Distillation.mul_prod_eq_of_forall_update 0 S (fun q hq x a => (h q hq).gen x a 0) τ
 
 variable {Q₀ : Type} [Fintype Q₀] [DecidableEq Q₀] {g : Q₀ → Q} (hg : Function.Injective g)
@@ -539,9 +520,6 @@ section Rec
 
 variable {Q L : Type} [DecidableEq L]
 
-omit [DecidableEq L] in
-theorem flipOf_zero (b : Bool) : flipOf b (0 : Fault) = false := by cases b <;> rfl
-
 theorem foldl_qupd_zero (β m : L → Bool) :
     ∀ (P : List (L × Op Q)) (r : L → Bool), (P.map Prod.fst).Nodup → ∀ l,
       P.foldl (fun r x => qupd x.1 x.2 (m x.1 + flipOf (β x.1) ((0 : L → Fault) x.1)) r) r l =
@@ -558,7 +536,7 @@ theorem foldl_qupd_zero (β m : L → Bool) :
       by_cases hl : l' = l
       · subst hl
         have hn1 := hn.1
-        cases op <;> simp [qupd, isMeas, flipOf_zero]
+        cases op <;> simp [qupd, isMeas, CSSTower.flipOf_zero]
       · cases op <;> simp [qupd, isMeas, hl, Function.update_of_ne (Ne.symm hl)]
 
 /-- **The record of a fault-free branch** is its outcome on the measurements, `0` elsewhere. -/
@@ -606,20 +584,6 @@ theorem prepFirstH_mapQ (had : L → Bool) :
     | cnot a b _ => exact ⟨⟨a, h.1, rfl⟩, ⟨b, h.2.1, rfl⟩, prepFirstH_mapQ had h.2.2⟩
     | meas q => exact ⟨⟨q, h.1, rfl⟩, prepFirstH_mapQ had h.2⟩
     | wait q => exact ⟨fun hh => ⟨q, h.1 hh, rfl⟩, prepFirstH_mapQ had h.2⟩
-
-/-- A program whose locations act on qubits of `S` prepares before use. -/
-theorem prepFirstH_of_supp (had : L → Bool) {S : Set Q'} :
-    ∀ {P : List (L × Op Q')}, (∀ x ∈ P, ∀ q ∈ x.2.supp, q ∈ S) → PrepFirstH had S P
-  | [], _ => trivial
-  | (l, op) :: P, h => by
-    have h' : ∀ x ∈ P, ∀ q ∈ x.2.supp, q ∈ S := fun x hx => h x (List.mem_cons_of_mem _ hx)
-    have h0 := h (l, op) List.mem_cons_self
-    cases op with
-    | prep q => exact (prepFirstH_of_supp had h').mono (Set.subset_insert _ _)
-    | cnot a b _ => exact ⟨h0 a (by simp [Op.supp]), h0 b (by simp [Op.supp]),
-        prepFirstH_of_supp had h'⟩
-    | meas q => exact ⟨h0 q (by simp [Op.supp]), prepFirstH_of_supp had h'⟩
-    | wait q => exact ⟨fun _ => h0 q (by simp [Op.supp]), prepFirstH_of_supp had h'⟩
 
 end Prep
 

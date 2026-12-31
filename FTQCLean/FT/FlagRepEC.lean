@@ -186,7 +186,7 @@ theorem flagTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep
   | zero =>
     intro _ _
     refine ⟨0, ?_, ?_⟩
-    · rw [show locationFlagTraj G x ψ 0 = x from rfl, f2_add_self, add_zero]
+    · rw [show locationFlagTraj G x ψ 0 = x from rfl, ZModModule.add_self, add_zero]
       exact V.zero_mem
     · simpa [roundFlagList_zero] using h₀
   | succ n ih =>
@@ -342,7 +342,7 @@ theorem frTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep (
       frTraj G m e ρ (a + n) + frTraj G m e ρ a + g ∈ V ∧
       InFlagErr Hf (P ++ flagsFrom G m ρ a n)
         (k + ∑ i ∈ range n, flagFaults G m (ρ (a + i))) (g₀ + g)
-  | 0, _ => ⟨0, by rw [Nat.add_zero, f2_add_self, add_zero]; exact V.zero_mem,
+  | 0, _ => ⟨0, by rw [Nat.add_zero, ZModModule.add_self, add_zero]; exact V.zero_mem,
       by simpa [flagsFrom_zero] using h₀⟩
   | n + 1, hs => by
     rw [Finset.sum_range_succ] at hs ⊢
@@ -366,7 +366,7 @@ theorem frTraj_clean (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     (hG : ∀ j, (G j).IsTFlagStep (M j) (Hf j) t) (e : Symp ι F2) (ρ : ℕ → (j : ℕ) → Ψ j)
     {b : ℕ} : ∀ n, (∀ i, b ≤ i → i ≤ b + n → flagFaults G m (ρ i) = 0) →
       frTraj G m e ρ (b + n) + frTraj G m e ρ b ∈ V
-  | 0, _ => by rw [Nat.add_zero, f2_add_self]; exact V.zero_mem
+  | 0, _ => by rw [Nat.add_zero, ZModModule.add_self]; exact V.zero_mem
   | n + 1, h => by
     have ih := frTraj_clean hV hMV hG e ρ n fun i hi1 hi2 => h i hi1 (by omega)
     obtain ⟨-, hc, -⟩ := flagRound_clean' hV hMV hG (frTraj G m e ρ (b + n)) (ρ (b + n))
@@ -529,7 +529,7 @@ theorem flagRepEC_isECRP (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     rw [flagRepCore, hk]
     set y := frTraj G m e φ.rounds ρ₀
     have hD : y + δ (flagsFrom G m φ.rounds 0 (k + 1)) (frSyn G m e φ.rounds k) ∈
-        Symp.dual V := hspan _ (by rw [syn_add, hsyn, hδm, f2_add_self])
+        Symp.dual V := hspan _ (by rw [syn_add, hsyn, hδm, ZModModule.add_self])
     set D := δ (flagsFrom G m φ.rounds 0 (k + 1)) (frSyn G m e φ.rounds k)
     have : frTraj G m e φ.rounds (k + 1) + D + φ.corr + (u + φ.corr) =
         (frTraj G m e φ.rounds (k + 1) + y + u) + (y + D) := by f2_abel

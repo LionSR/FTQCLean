@@ -115,8 +115,8 @@ theorem rt_pos (a : ZMod 2) : 0 < rt a := by
 
 theorem codeNorm_cast (ab : Pair) : ((codeNorm ab : ℤ) : ℝ) = 8 * (rt ab.1 * rt ab.2) ^ 2 := by
   have h3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-  rcases Matrix.zmod_two_cases ab.1 with h1 | h1 <;>
-    rcases Matrix.zmod_two_cases ab.2 with h2 | h2 <;>
+  rcases F2.eq_zero_or_eq_one ab.1 with h1 | h1 <;>
+    rcases F2.eq_zero_or_eq_one ab.2 with h2 | h2 <;>
     simp [codeNorm, rt, h1, h2, h3] <;> norm_num
 
 theorem sqrt_codeNorm (ab : Pair) :
@@ -222,10 +222,10 @@ theorem permOp_firstSwap_mul_sixEncoder (b : Bool) :
     permOp (firstSwap b) * sixEncoder = sixEncoder * blockGate b (-logicalZ) := by
   refine mul_sixEncoder_of_frame (permOp_mul_frameC one_ne_zero (codeZ_firstSwap b)) ?_
   rintro ⟨a, b'⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b' with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b' with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     cases b <;>
     simp [kFirst, blockGate, logicalZ]
 
@@ -235,10 +235,10 @@ theorem permOp_secondSwap_mul_sixEncoder (b : Bool) :
   refine mul_sixEncoder_of_frame (permOp_mul_frameC two_ne_zero (codeZ_secondSwap b)) ?_
   have h3 : ((Real.sqrt 3 : ℝ) : ℂ) * ((Real.sqrt 3 : ℝ) : ℂ) = 3 := sqrt3_mul_self
   rintro ⟨a, b'⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b' with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b' with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     cases b <;>
     simp only [Complex.ofReal_ofNat, Complex.ofReal_one, Int.cast_neg, Int.cast_ofNat, Int.cast_one,
       Int.cast_zero, Int.reduceNeg, Matrix.add_apply, Matrix.smul_apply, Nat.ofNat_nonneg,
@@ -403,8 +403,8 @@ def frameK : Matrix Pair Pair ℂ := Matrix.of fun i j ↦
 theorem toC_rhsG : toC rhsG = frameC * frameK := by
   ext x ⟨a, b⟩
   rw [Matrix.mul_apply, Fintype.sum_prod_type, sum_zmod_two, sum_zmod_two, sum_zmod_two]
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [toC, rhsG, frameK, kB1, logicalZ, frameC, codeG, toComplex_iG, map_ofNat] <;> ring
 
 theorem conjSwap_mul_frameC : conjSwap * frameC = frameC * ((1 / 8 : ℂ) • frameK) := by
@@ -426,13 +426,9 @@ theorem conjSwap_mul_frameC : conjSwap * frameC = frameC * ((1 / 8 : ℂ) • fr
     2 : ℝ) : ℂ) * ((Real.sqrt 2 / 2 : ℝ) : ℂ) + 1 / 2 * ((Real.sqrt 2 / 2 : ℝ) : ℂ) *
     ((Real.sqrt 2 / 2 : ℝ) : ℂ) + 1 / 4) * ha
 
-/-- The logical Pauli `Y = [[0, -i], [i, 0]]`. -/
-def logicalY : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  Matrix.of fun i j ↦ if i = j then 0 else if i = 0 then -Complex.I else Complex.I
-
 /-- The action `Z/2 + (√3/2) Y` on the second qubit when the first is `|1⟩`. -/
 noncomputable def mGate : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  (1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalY
+  (1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • NoiselessSubsystem.pauliY
 
 /-- The controlled gate `|0⟩⟨0| ⊗ k 0 + |1⟩⟨1| ⊗ k 1`, controlled by the first encoded qubit. -/
 def ctrlGate (k : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) : Matrix Pair Pair ℂ :=
@@ -448,14 +444,15 @@ theorem conjSwap_mul_sixEncoder : conjSwap * sixEncoder = sixEncoder * entL := b
   refine mul_sixEncoder_of_frame conjSwap_mul_frameC ?_
   have h3 : ((Real.sqrt 3 : ℝ) : ℂ) * ((Real.sqrt 3 : ℝ) : ℂ) = 3 := sqrt3_mul_self
   rintro ⟨a, b⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp only [Complex.ofReal_ofNat, Complex.ofReal_one, Matrix.add_apply, Matrix.smul_apply,
       Nat.ofNat_nonneg, OfNat.ofNat_ne_zero, Pi.smul_apply, Real.mul_self_sqrt, add_zero, ctrlGate,
       diagonal_apply_eq, diagonal_apply_ne, diagonal_neg, entL, frameK, inv_mul_cancel₀, kB1,
-      logicalY, logicalZ, mGate, mul_neg, mul_one, mul_zero, ne_eq, neg_inj, neg_mul, neg_neg,
+      NoiselessSubsystem.pauliY, logicalZ, mGate, mul_neg, mul_one, mul_zero, ne_eq, neg_inj,
+      neg_mul, neg_neg,
       neg_zero, not_false_eq_true, of_apply, one_div, one_mul, one_ne_zero, rho, rt, smul_eq_mul,
       smul_of, sqrt3_eq, zero_add, zero_mul, zero_ne_one, ↓reduceIte] <;>
     first
@@ -502,7 +499,7 @@ theorem conjPulse_entangles {θ : ℝ} (hθ : Real.sin θ ≠ 0) :
         sqrt3 / 2 * Real.sin θ := by
       rw [show pulseL entL θ (1, 1) (0, 0) + pulseL entL θ (1, 1) (1, 0) =
           -(Complex.I * Real.sin θ * (sqrt3 / 2 * Complex.I)) by
-        simp [pulseL, entL, ctrlGate, mGate, logicalZ, logicalY]]
+        simp [pulseL, entL, ctrlGate, mGate, logicalZ, NoiselessSubsystem.pauliY]]
       linear_combination (-(sqrt3 / 2 * Real.sin θ)) * Complex.I_sq
     rw [e, e, e, e, h00, h01, h11, zero_mul]
     refine mul_ne_zero ?_ (mul_ne_zero (div_ne_zero sqrt3_ne_zero two_ne_zero) ?_)
@@ -519,8 +516,8 @@ theorem isProductState_plus_zero :
     IsProductState (Pi.single ((0, 0) : Pair) 1 + Pi.single (1, 0) 1) := by
   refine ⟨fun _ ↦ 1, Pi.single 0 1, ?_⟩
   intro i j
-  rcases Matrix.zmod_two_cases i with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases j with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     simp
 
 end Conjugated
@@ -533,19 +530,19 @@ open DecoherenceFree
 
 /-- The product `|s⟩_{v₀v₁} |s⟩_{v₂v₃} |s⟩_{v₄v₅}` of three singlets on the pairs of qubits
 `(v 0, v 1), (v 2, v 3), (v 4, v 5)`. -/
-def tripleSinglet (v : Fin 6 → Fin 6) : Six → ℂ :=
+noncomputable def tripleSinglet (v : Fin 6 → Fin 6) : Six → ℂ :=
   fun x ↦ singlet (x (v 0)) (x (v 1)) * singlet (x (v 2)) (x (v 3)) * singlet (x (v 4)) (x (v 5))
 
 theorem tripleSinglet_id_eq :
     tripleSinglet id =
-      prodVec ![ket 0, ket 1, ket 0, ket 1, ket 0, ket 1] -
-      prodVec ![ket 0, ket 1, ket 0, ket 1, ket 1, ket 0] -
-      prodVec ![ket 0, ket 1, ket 1, ket 0, ket 0, ket 1] +
-      prodVec ![ket 0, ket 1, ket 1, ket 0, ket 1, ket 0] -
-      prodVec ![ket 1, ket 0, ket 0, ket 1, ket 0, ket 1] +
-      prodVec ![ket 1, ket 0, ket 0, ket 1, ket 1, ket 0] +
-      prodVec ![ket 1, ket 0, ket 1, ket 0, ket 0, ket 1] -
-      prodVec ![ket 1, ket 0, ket 1, ket 0, ket 1, ket 0] := by
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1] -
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 1, qubitKet 0] -
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1] +
+      prodVec ![qubitKet 0, qubitKet 1, qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0] -
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1] +
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1, qubitKet 1, qubitKet 0] +
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 0, qubitKet 1] -
+      prodVec ![qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0, qubitKet 1, qubitKet 0] := by
   funext x
   simp only [tripleSinglet, singlet, prodVec, Fin.prod_univ_six, Pi.add_apply, Pi.sub_apply, id]
   simp only [Matrix.cons_val]
@@ -597,8 +594,8 @@ theorem tripleSinglet_mem {v : Fin 6 → Fin 6} (hv : Function.Bijective v) :
 /-- Every codeword lies in the span of the triple-singlet states. -/
 theorem frameC_col_mem (ab : Pair) : (fun x ↦ frameC x ab) ∈ tripleSpan := by
   have t := fun (v : Fin 6 → Fin 6) (hv : Function.Bijective v) ↦ tripleSinglet_mem hv
-  rcases Matrix.zmod_two_cases ab.1 with h1 | h1 <;>
-    rcases Matrix.zmod_two_cases ab.2 with h2 | h2
+  rcases F2.eq_zero_or_eq_one ab.1 with h1 | h1 <;>
+    rcases F2.eq_zero_or_eq_one ab.2 with h2 | h2
   · convert t ![0, 1, 3, 4, 2, 5] (by decide) using 1
     funext x
     simp [frameC, codeZ, h1, h2, singletZ_cast, tripleSinglet]

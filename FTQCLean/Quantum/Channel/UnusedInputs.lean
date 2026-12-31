@@ -27,7 +27,7 @@ theorem tensorPow_append (N : KrausFamily α β) (n m : ℕ) :
     ((N.tensorPow (n + m)).reindex (Fin.appendEquiv n m) (Fin.appendEquiv n m)).map =
       ((N.tensorPow n).prod (N.tensorPow m)).map := by
   symm
-  apply map_eq_of_index_equiv (Fin.appendEquiv n m)
+  apply KrausFamily.map_eq_of_equiv (Fin.appendEquiv n m)
   rintro ⟨i, j⟩
   ext ⟨y, y'⟩ ⟨x, x'⟩
   exact (tensorPow_op_append N i j y y' x x').symm

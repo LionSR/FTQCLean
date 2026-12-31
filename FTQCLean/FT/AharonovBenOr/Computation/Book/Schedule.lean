@@ -57,8 +57,6 @@ include h in
 theorem sites : Nonempty S := Fintype.card_pos_iff.mp
   (lt_of_le_of_lt (Nat.zero_le _) h.margin)
 
-local instance tileOne : Nonempty one.Carrier := ⟨()⟩
-
 def discardTile (hk : k ≤ q) :
     Tile (alphabet W).clocked h.code k (Submodule.span ℂ (Set.range (traceWord Q one).op)) := by
   let _ := h.sites
@@ -142,19 +140,6 @@ theorem single_op_mem (M : Act Q B A) :
     M ∈ Submodule.span ℂ (Set.range (KrausFamily.single M).op) :=
   Submodule.subset_span ⟨(), rfl⟩
 
-theorem clockedFinite {W : Target.SetUp Q} (h : W.letters.Finite) :
-    Finite (Target.alphabet W).clocked.Symbol := by
-  let _ := h.fintype
-  let f : Target.Instruction W → W.letters ⊕ Fin 3
-    | .apply u => .inl u
-    | .wait => .inr 0
-    | .fresh => .inr 1
-    | .discard => .inr 2
-  let _ : Finite (Target.Instruction W) := Finite.of_injective f (by
-    intro u v he
-    cases u <;> cases v <;> simp_all [f])
-  exact inferInstanceAs (Finite (Option (Target.Instruction W)))
-
 variable {W : Target.SetUp Q}
 
 open Target
@@ -162,8 +147,6 @@ open Target
 namespace Definition20
 
 variable (h : Definition20 (alphabet W) W S q 1)
-
-local instance instructionsOne : Nonempty one.Carrier := ⟨()⟩
 
 def reserve {Y : Space Q B A} (v : Tile G h.code k Y) : Tile G h.code k Y where
   duration := v.duration + 1
@@ -256,7 +239,7 @@ variable (h : Definition20 (alphabet W) W S q 1)
 
 def layout (hf : W.letters.Finite) (hq : 2 * k ≤ q) :
     Layout (alphabet W).clocked h.code k :=
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   Recipes.layout (h.tiles hq)
 
 end Definition20
@@ -281,8 +264,6 @@ open Target
 variable {W : SetUp Q}
 
 def releaseSymbol (W : SetUp Q) : (alphabet W).clocked.Symbol := some Instruction.discard
-
-def emptyMap : start → one := Empty.elim
 
 inductive ReleasePair (W : SetUp Q) :
     ∀ g e : (alphabet W).clocked.Symbol,
@@ -588,8 +569,6 @@ variable (h : Definition20 (alphabet W) W S q 1)
 
 variable (hf : W.letters.Finite) (hq : 2 * k ≤ q)
 
-local instance retainedOne : Nonempty one.Carrier := ⟨()⟩
-
 theorem wait_tail (t : ℕ) : WaitTail ((h.tiles hq none).make t) := by
   let _ := h.sites
   exact tail_parallel (tail_delay (alphabet W) S t) one
@@ -607,7 +586,7 @@ def Recipes.prepare [Finite (alphabet W).clocked.Symbol] {c : Code Q S}
 
 def Definition20.prepared (h : Definition20 (alphabet W) W S q 1)
     (hf : W.letters.Finite) (hq : 2 * k ≤ q) : Prepared W h.code k :=
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   Recipes.prepare (W := W) (c := h.code) (k := k) (h.tiles hq) (h.wait_tail hq)
 
 end

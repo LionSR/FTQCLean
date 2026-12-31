@@ -23,14 +23,16 @@ private theorem binom_two (z : ℝ) : binomialExcess 3 2 z = z ^ 3 ∧
   norm_num [binomialExcess.eq_sum, sum_range_succ, Nat.choose]
   constructor <;> ring
 
-private theorem fifth_values :
+/-- Exact values of the recovery slope and ceiling at `p = 1/5` for the weight-six pattern. -/
+theorem weightSix_fifth_values :
     recoverySlope (1 / 5) 6 2 3 = 67493617031686 / 95367431640625 ∧
     recoveryCeiling (1 / 5) 6 2 3 1 = 16311922465734 / 33746808515843 := by
   simp only [recoveryCeiling, recoverySlope, lineCeiling, lineSlope, binomialExcess.slope,
     (binom_two _).1, (binom_two _).2.1]
   norm_num [recoveryGain]
 
-private theorem third_values :
+/-- Exact values of the recovery slope and ceiling at `p = 1/3` for the weight-six pattern. -/
+theorem weightSix_third_values :
     recoverySlope (1 / 3) 6 2 4 = 88773333544 / 94143178827 ∧
     recoveryCeiling (1 / 3) 6 2 4 1 = 39917930225 / 133160000316 := by
   simp only [recoveryCeiling, recoverySlope, lineCeiling, lineSlope, binomialExcess.slope,
@@ -42,14 +44,14 @@ separate from the bounded-check Delfosse–Zémor ceiling. -/
 theorem weightSix_separation :
     recoveryCeiling (1 / 5) 6 2 3 1 < 4834 / 10000 ∧
       recoveryBase (1 / 5) 6 = 606 / 1231 ∧ 5021 / 10000 < delfosseZemor (1 / 5) 6 := by
-  rw [fifth_values.2]
+  rw [weightSix_fifth_values.2]
   norm_num [recoveryBase, delfosseZemor]
 
 /-- At p = 1/3 the fourth line needs both corrections to cross 3/10. -/
 theorem weightSix_third_separation :
     recoveryCeiling (1 / 3) 6 2 4 1 < 3 / 10 ∧
       3 / 10 < recoveryBase (1 / 3) 6 ∧ 3 / 10 < rateCeiling (1 / 3) 6 2 4 1 := by
-  rw [third_values.2]
+  rw [weightSix_third_values.2]
   simp only [rateCeiling, lineCeiling, lineSlope, binomialExcess.slope,
     (binom_two _).2.1, (binom_two _).2.2]
   norm_num [recoveryBase]
@@ -78,7 +80,7 @@ theorem entFidelity_iid_weightSix (hM : S.IsGeneratedBy M) (hw : ∀ i, (M i).we
   have hc : (Fintype.card ι : ℝ) ≤ 2 * S.numLogical := by exact_mod_cast hR
   refine weightSix_converse (t := 3) (R := 1 / 2) hM hw (by norm_num) (by norm_num)
     (by linarith only [hc]) (by linarith only [weightSix_separation.1]) ?_ U hD
-  rw [fifth_values.1, fifth_values.2]
+  rw [weightSix_fifth_values.1, weightSix_fifth_values.2]
   norm_num
 
 /-- Erasure probability 1/3, coding rate at least 3/10. -/
@@ -90,7 +92,7 @@ theorem entFidelity_iid_weightSix_third (hM : S.IsGeneratedBy M) (hw : ∀ i, (M
   have hc : 3 * (Fintype.card ι : ℝ) ≤ 10 * S.numLogical := by exact_mod_cast hR
   refine weightSix_converse hM hw (by norm_num) (by norm_num)
     (by linarith only [hc]) weightSix_third_separation.1 ?_ U hD
-  rw [third_values.1, third_values.2]
+  rw [weightSix_third_values.1, weightSix_third_values.2]
   norm_num
 
 /-- Exact algebraic form of the singleton-class improvement criterion over Delfosse–Zémor

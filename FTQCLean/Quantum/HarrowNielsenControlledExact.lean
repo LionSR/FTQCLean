@@ -55,6 +55,7 @@ inequalities (73)–(74) (arXiv:quant-ph/0301108, §V.B):
 -/
 
 open Matrix Finset VidalTarrach
+open GateRobustness (IsDensity)
 open scoped Kronecker ComplexOrder InnerProductSpace
 
 namespace HarrowNielsen
@@ -352,41 +353,6 @@ private theorem posSemidef_sum {ι n : Type*} (s : Finset ι) {f : ι → Matrix
     exact (hf a (Finset.mem_insert_self a s)).add
       (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 
-private theorem trace_posSemidef_re {n : Type*} [Fintype n]
-    {M : Matrix n n ℂ} (hM : M.PosSemidef) :
-    0 ≤ M.trace.re ∧ M.trace = (M.trace.re : ℂ) := by
-  obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hM
-  have htr : (∑ i : Fin m, vecMulVec (u i) (star (u i))).trace =
-      ((∑ i : Fin m, ∑ x : n, ‖u i x‖ ^ 2 : ℝ) : ℂ) := by
-    rw [trace_sum, Complex.ofReal_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    change (pureMat (u i)).trace = _
-    rw [trace_pureMat, Complex.ofReal_sum]
-    simp only [dotProduct, Pi.star_apply, Complex.star_def, Complex.conj_mul',
-      ← Complex.ofReal_pow]
-  refine ⟨?_, ?_⟩
-  · rw [htr, Complex.ofReal_re]
-    exact Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
-  · rw [htr, Complex.ofReal_re]
-
-private theorem posSemidef_kronecker {A B : Type*} [Finite A] [Finite B]
-    {α : Matrix A A ℂ} {β : Matrix B B ℂ} (hα : α.PosSemidef) (hβ : β.PosSemidef) :
-    (α ⊗ₖ β).PosSemidef := by
-  obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hα
-  obtain ⟨k, v, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hβ
-  have heq : (∑ i : Fin m, vecMulVec (u i) (star (u i))) ⊗ₖ
-      (∑ j : Fin k, vecMulVec (v j) (star (v j))) =
-      ∑ i : Fin m, ∑ j : Fin k,
-        vecMulVec (tvec (u i) (v j)) (star (tvec (u i) (v j))) := by
-    ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
-    simp only [kroneckerMap_apply, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply, tvec,
-      star_mul']
-    rw [Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  rw [heq]
-  exact posSemidef_sum _ fun i _ => posSemidef_sum _ fun j _ =>
-    Matrix.posSemidef_vecMulVec_self_star _
-
 /-- Applying a CPTP operation to a density matrix produces a density matrix. -/
 theorem isDensity_apply_of_isCPTP {A B : Type*} [Fintype A] [Fintype B]
     {E : OpMap A B} (hE : IsCPTP E) {ρ : Matrix (A × B) (A × B) ℂ} (hρ : IsDensity ρ) :
@@ -411,10 +377,10 @@ theorem mem_sep_apply_prod_of_isSepCP {A B : Type*} [Fintype A] [Fintype B]
   have hN_psd : ∀ r, (N r).PosSemidef := fun r => hβ.1.mul_mul_conjTranspose_same (KB r)
   let a : Fin m → ℝ := fun r => (M r).trace.re
   let b : Fin m → ℝ := fun r => (N r).trace.re
-  have ha_nn : ∀ r, 0 ≤ a r := fun r => (trace_posSemidef_re (hM_psd r)).1
-  have hb_nn : ∀ r, 0 ≤ b r := fun r => (trace_posSemidef_re (hN_psd r)).1
-  have ha_eq : ∀ r, (M r).trace = (a r : ℂ) := fun r => (trace_posSemidef_re (hM_psd r)).2
-  have hb_eq : ∀ r, (N r).trace = (b r : ℂ) := fun r => (trace_posSemidef_re (hN_psd r)).2
+  have ha_nn : ∀ r, 0 ≤ a r := fun r => (trace_posSemidef_eq_ofReal_re (hM_psd r)).1
+  have hb_nn : ∀ r, 0 ≤ b r := fun r => (trace_posSemidef_eq_ofReal_re (hN_psd r)).1
+  have ha_eq : ∀ r, (M r).trace = (a r : ℂ) := fun r => (trace_posSemidef_eq_ofReal_re (hM_psd r)).2
+  have hb_eq : ∀ r, (N r).trace = (b r : ℂ) := fun r => (trace_posSemidef_eq_ofReal_re (hN_psd r)).2
   have hE_eq : E (α ⊗ₖ β) = ∑ r : Fin m, M r ⊗ₖ N r := by
     rw [hK (α ⊗ₖ β)]
     refine Finset.sum_congr rfl fun r _ => ?_
@@ -475,7 +441,7 @@ theorem globalStateRob_apply_prod_le_opGlobalRob {A B : Type*} [Fintype A] [Fint
       IsCPTP F ∧ IsSepCP (E + (t : ℂ) • F)}.Nonempty) :
     globalStateRob (E (α ⊗ₖ β)) ≤ opGlobalRob E := by
   have hρ_dens : IsDensity (α ⊗ₖ β) :=
-    ⟨posSemidef_kronecker hα.1 hβ.1, by rw [Matrix.trace_kronecker, hα.2, hβ.2, mul_one]⟩
+    ⟨Matrix.PosSemidef.kronecker hα.1 hβ.1, by rw [Matrix.trace_kronecker, hα.2, hβ.2, mul_one]⟩
   refine le_csInf hne ?_
   rintro t ⟨ht, F, hF, hSep⟩
   have hF_dens : IsDensity (F (α ⊗ₖ β)) := isDensity_apply_of_isCPTP hF hρ_dens
@@ -508,7 +474,7 @@ theorem stateRob_apply_prod_le_opSepRob {A B : Type*} [Fintype A] [Fintype B]
       IsSepCPTP F ∧ IsSepCP (E + (t : ℂ) • F)}.Nonempty) :
     stateRob (E (α ⊗ₖ β)) ≤ opSepRob E := by
   have hρ_dens : IsDensity (α ⊗ₖ β) :=
-    ⟨posSemidef_kronecker hα.1 hβ.1, by rw [Matrix.trace_kronecker, hα.2, hβ.2, mul_one]⟩
+    ⟨Matrix.PosSemidef.kronecker hα.1 hβ.1, by rw [Matrix.trace_kronecker, hα.2, hβ.2, mul_one]⟩
   refine le_csInf hne ?_
   rintro t ⟨ht, F, hF, hSep⟩
   have hF_tr : (F (α ⊗ₖ β)).trace.re = 1 := by
@@ -640,7 +606,7 @@ private theorem pure_two_branch_schmidt {X Y : Type*} [Fintype X] [Fintype Y]
     simpa [hcomm] using this
   have hr_le : r ≤ 1 := by
     have hre := congrArg Complex.re hf'_norm
-    rw [star_dot_self_eq_sum_normSq] at hre
+    rw [Matrix.dotProduct_star_self_re] at hre
     have hnn : 0 ≤ ∑ p : Y, ‖f' p‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
     simp only [Complex.ofReal_re] at hre
     linarith
@@ -681,7 +647,7 @@ theorem globalStateRob_pure_two_branch {X Y : Type*} [Fintype X] [Fintype Y]
   · have hf'0 : f' = 0 := by
       ext p
       have hre := congrArg Complex.re hf'_norm
-      rw [star_dot_self_eq_sum_normSq, hr1] at hre
+      rw [Matrix.dotProduct_star_self_re, hr1] at hre
       simp only [sub_self, mul_zero, Complex.ofReal_zero, Complex.zero_re] at hre
       have hp := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1
         hre p (Finset.mem_univ p)
@@ -1407,7 +1373,7 @@ theorem exists_min_numRange_of_unitary {B : Type*} [Fintype B] [DecidableEq B] [
             vecMul_vecMul, hUU', Matrix.vecMul_one]
           exact hx
         have hre := congrArg Complex.re hdot
-        rw [star_dot_self_eq_sum_normSq, Complex.one_re] at hre
+        rw [Matrix.dotProduct_star_self_re, Complex.one_re] at hre
         exact hre
       have hexp : star x ⬝ᵥ (V *ᵥ x) = ∑ b : B, (‖y b‖ ^ 2) • lam b := by
         have h1 : star x ⬝ᵥ (V *ᵥ x) = star y ⬝ᵥ (Matrix.diagonal lam *ᵥ y) := by
@@ -1697,7 +1663,7 @@ theorem cGate_stateRob_eq_opGlobalRob_iff {B : Type*} [Fintype B] [DecidableEq B
               dotProduct_mulVec, vecMul_vecMul, hUU', Matrix.vecMul_one]
             exact hx_u
           have hre := congrArg Complex.re hdot
-          rw [star_dot_self_eq_sum_normSq, Complex.one_re] at hre
+          rw [Matrix.dotProduct_star_self_re, Complex.one_re] at hre
           exact hre
         have hexp : star x ⬝ᵥ (V *ᵥ x) = ∑ b : B, ((‖y b‖ ^ 2 : ℝ) : ℂ) * lam b := by
           have h1 : star x ⬝ᵥ (V *ᵥ x) = star y ⬝ᵥ (Matrix.diagonal lam *ᵥ y) := by
