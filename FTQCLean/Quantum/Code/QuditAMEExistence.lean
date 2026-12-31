@@ -4,15 +4,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.QubitAMEClassification
+import FTQCLean.Classical.BoseShrikhandeParker
 import Mathlib.FieldTheory.Finite.GaloisField
 
 /-!
-# Existence and Tensor Closure of Qudit AME States, Including `AME(4, 6)`
+# Existence, Tensor Closure, and Complete Classification of 4-Qudit `AME(4, d)` States
 
 This module establishes the general uniform-marginal characterization of pure 1-dimensional qudit
 quantum codes (`((n, 1, d'))_d`), general tensor-product closure of `AME(n, d)` states across
 arbitrary local dimensions `d₁, d₂`, explicit MDS `AME(4, q)` constructions for every prime power
-`q ≥ 3`, and a kernel-checked real `AME(4, 6)` state (solving Euler's thirty-six officers problem).
+`q ≥ 3`, a kernel-checked real `AME(4, 6)` state (solving Euler's thirty-six officers problem), and
+the complete classification of 4-qudit `AME(4, d)` states across **all** local dimensions `d ≥ 2`.
 
 ## Main results
 
@@ -34,10 +36,12 @@ arbitrary local dimensions `d₁, d₂`, explicit MDS `AME(4, q)` constructions 
   solved over `ℂ` by Rather–Burchardt–Bruzda–Rajchel-Mieldzioć–Lakshminarayan–Życzkowski,
   Phys. Rev. Lett. 128, 080507 (2022), arXiv:2104.05122), verified in exact `ℤ[√2]` arithmetic
   with `decide +kernel`.
-* `QCode.exists_ame_four_of_mod_four_ne_two`, `QCode.exists_ame_four_of_dvd_six`,
-  `QCode.exists_ame_four_of_mod_four_ne_two_or_dvd_three`, and
-  `QCode.exists_ame_four_iff_of_le_nine`: `AME(4, d)` exists for every `d ≥ 3` with
-  `d % 4 ≠ 2 ∨ 3 ∣ d` (in particular, for every `2 ≤ d ≤ 9`, `AME(4, d)` exists iff `3 ≤ d`).
+* `QCode.exists_ame_four_of_hasMOLS`: any pair of mutually orthogonal Latin squares of order `d`
+  (`LatinSquares.HasMOLS d 2`) yields an `AME(4, d)` state `|ψ⟩ = d⁻¹ ∑ |a, b, L₁(a,b), L₂(a,b)⟩`.
+* `QCode.exists_ame_four` and `QCode.exists_ame_four_iff`: **complete classification of `AME(4, d)`
+  for all local dimensions `d ≥ 2`** — combining the Bose–Shrikhande–Parker theorem (`d ≠ 2, 6`),
+  `exists_ame_four_six` (`d = 6`), and Higuchi–Sudbery (`three_le_dim_of_ame_four` at `d = 2`),
+  an `AME(4, d)` state (`((4, 1, 3))_d`) exists if and only if `3 ≤ d`.
 
 ## References
 
@@ -82,7 +86,7 @@ def IsUniformMarginal (ψ : (ι → ZMod d) → ℂ) (S : Finset ι) : Prop :=
     ∑ c : {i // i ∉ S} → ZMod d, ψ (mergeCfg S r c) * star (ψ (mergeCfg S r' c)) =
       if r = r' then ((d : ℂ) ^ S.card)⁻¹ else 0
 
-private theorem sum_phaseChar_mul_eq_zero' {a : ZMod d} (ha : a ≠ 0) :
+theorem sum_phaseChar_mul_eq_zero' {a : ZMod d} (ha : a ≠ 0) :
     ∑ x : ZMod d, QuditPauli.phaseChar d (a * x) = 0 := by
   have hne1 : QuditPauli.phaseChar d a ≠ 1 := by
     intro h1
@@ -600,7 +604,7 @@ private theorem isUniformMarginal_compl_of_card_eq {ι : Type*} [Fintype ι] [De
   simp only [hiff]
 
 /-- Uniformity of a marginal descends to any subset `S ⊆ T`. -/
-private theorem isUniformMarginal_of_subset {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem isUniformMarginal_of_subset {ι : Type*} [Fintype ι] [DecidableEq ι]
     {ψ : (ι → ZMod d) → ℂ} {S T : Finset ι} (hsub : S ⊆ T)
     (hT : IsUniformMarginal ψ T) : IsUniformMarginal ψ S := by
   have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
@@ -1221,18 +1225,119 @@ theorem exists_ame_four_of_mod_four_ne_two_or_dvd_three {d : ℕ} [NeZero d]
       exact exists_ame_four_of_dvd_six h6
     · exact exists_ame_four_of_mod_four_ne_two h3 hmod
 
-/-- **Complete classification of `AME(4, d)` for `2 ≤ d ≤ 9`**:
-for every local dimension `2 ≤ d ≤ 9`, an `AME(4, d)` state (`((4, 1, 3))_d`) exists if and only
-if `3 ≤ d` (combining `three_le_dim_of_ame_four` at `d = 2` with `exists_ame_four_six` at
-`d = 6` and the prime-power / odd MDS constructions at `d = 3, 4, 5, 7, 8, 9`). -/
-theorem exists_ame_four_iff_of_le_nine {d : ℕ} [NeZero d] (hd : 2 ≤ d) (hle : d ≤ 9) :
+/-- **From a pair of orthogonal Latin squares to an `AME(4, d)` state:**
+given `LatinSquares.HasMOLS d 2` (`L₁, L₂`), the uniform classical-support superposition
+`|ψ⟩ = d⁻¹ ∑_{a, b} |a, b, L₁(a, b), L₂(a, b)⟩` spans a pure `((4, 1, 3))_d` code (`AME(4, d)`).
+This is the classical-to-quantum bridge of Clarisse–Ghosh–Severini–Sudbery (2005) and
+Huber–Grassl (Quantum 4, 284 (2020), §3). -/
+theorem exists_ame_four_of_hasMOLS {d : ℕ} [NeZero d] (h : LatinSquares.HasMOLS d 2) :
+    ∃ Q : QCode (Fin 4 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 3 := by
+  classical
+  obtain ⟨α, iα, L, hα, hL, hLo⟩ := h
+  let e : ZMod d ≃ α := Fintype.equivOfCardEq (by rw [ZMod.card, hα])
+  let L₁ : ZMod d → ZMod d → ZMod d := fun a b => e.symm (L 0 (e a) (e b))
+  let L₂ : ZMod d → ZMod d → ZMod d := fun a b => e.symm (L 1 (e a) (e b))
+  have hL₁ : LatinSquares.IsLatin L₁ :=
+    ⟨fun a => e.symm.bijective.comp (((hL 0).1 (e a)).comp e.bijective),
+     fun b => e.symm.bijective.comp (((hL 0).2 (e b)).comp e.bijective)⟩
+  have hL₂ : LatinSquares.IsLatin L₂ :=
+    ⟨fun a => e.symm.bijective.comp (((hL 1).1 (e a)).comp e.bijective),
+     fun b => e.symm.bijective.comp (((hL 1).2 (e b)).comp e.bijective)⟩
+  have hO : LatinSquares.Orthogonal L₁ L₂ :=
+    (e.symm.bijective.prodMap e.symm.bijective).comp
+      ((hLo 0 1 (by decide)).comp (e.bijective.prodMap e.bijective))
+  let ψ : (Fin 4 → ZMod d) → ℂ := fun x =>
+    if x 2 = L₁ (x 0) (x 1) ∧ x 3 = L₂ (x 0) (x 1) then (d : ℂ)⁻¹ else 0
+  refine exists_ame_four_of_bipartitions ψ ?_ ?_ ?_
+  · intro a b a' b'
+    rw [sum_eq_single (L₁ a b)]
+    · rw [sum_eq_single (L₂ a b)]
+      · by_cases h : a = a' ∧ b = b'
+        · rcases h with ⟨rfl, rfl⟩
+          simp [ψ, sq]
+        · have hnot : ¬(L₁ a b = L₁ a' b' ∧ L₂ a b = L₂ a' b') := by
+            rintro ⟨h1, h2⟩
+            have hp := hO.1 (a₁ := (a, b)) (a₂ := (a', b')) (Prod.ext h1 h2)
+            exact h (Prod.mk.inj hp)
+          simp [ψ, h, hnot]
+      · intro u _ hu
+        simp [ψ, hu]
+      · simp
+    · intro c _ hc
+      refine sum_eq_zero fun u _ => ?_
+      simp [ψ, hc]
+    · simp
+  · intro a c a' c'
+    obtain ⟨b₀, hb₀⟩ := (hL₁.1 a).2 c
+    rw [sum_eq_single b₀]
+    · rw [sum_eq_single (L₂ a b₀)]
+      · by_cases h : a = a' ∧ c = c'
+        · rcases h with ⟨rfl, rfl⟩
+          simp [ψ, hb₀, sq]
+        · have hnot : ¬(c' = L₁ a' b₀ ∧ L₂ a b₀ = L₂ a' b₀) := by
+            rintro ⟨h1, h2⟩
+            have ha : a = a' := (hL₂.2 b₀).1 h2
+            subst ha
+            exact h ⟨rfl, hb₀.symm.trans h1.symm⟩
+          simp [ψ, hb₀, h, hnot]
+      · intro u _ hu
+        simp [ψ, hu]
+      · simp
+    · intro b _ hb
+      refine sum_eq_zero fun u _ => ?_
+      have hne : c ≠ L₁ a b := fun h => hb ((hL₁.1 a).1 (h.symm.trans hb₀.symm))
+      simp [ψ, hne]
+    · simp
+  · intro a u a' u'
+    obtain ⟨b₀, hb₀⟩ := (hL₂.1 a).2 u
+    rw [sum_eq_single b₀]
+    · rw [sum_eq_single (L₁ a b₀)]
+      · by_cases h : a = a' ∧ u = u'
+        · rcases h with ⟨rfl, rfl⟩
+          simp [ψ, hb₀, sq]
+        · have hnot : ¬(L₁ a b₀ = L₁ a' b₀ ∧ u' = L₂ a' b₀) := by
+            rintro ⟨h1, h2⟩
+            have ha : a = a' := (hL₁.2 b₀).1 h1
+            subst ha
+            exact h ⟨rfl, hb₀.symm.trans h2.symm⟩
+          simp [ψ, hb₀, h, hnot]
+      · intro c _ hc
+        simp [ψ, hc]
+      · simp
+    · intro b _ hb
+      refine sum_eq_zero fun c _ => ?_
+      have hne : u ≠ L₂ a b := fun h => hb ((hL₂.1 a).1 (h.symm.trans hb₀.symm))
+      simp [ψ, hne]
+    · simp
+
+/-- **Universal existence of `AME(4, d)` for every local dimension `d ≥ 3`**:
+combines the Bose–Shrikhande–Parker theorem (`LatinSquares.hasMOLS_two_of_ne_two_ne_six`) for all
+`d ≠ 6` with the kernel-checked real `AME(4, 6)` state (`exists_ame_four_six`) at `d = 6`. -/
+theorem exists_ame_four {d : ℕ} [NeZero d] (h3 : 3 ≤ d) :
+    ∃ Q : QCode (Fin 4 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 3 := by
+  by_cases h6 : d = 6
+  · subst h6
+    exact exists_ame_four_six
+  · exact exists_ame_four_of_hasMOLS
+      (LatinSquares.hasMOLS_two_of_ne_two_ne_six d (by omega) h6)
+
+/-- **Complete classification of 4-qudit `AME(4, d)` states across ALL local dimensions `d ≥ 2`**:
+an `AME(4, d)` state (`((4, 1, 3))_d`, pure 1-dimensional code of distance `3`) exists if and only
+if `3 ≤ d` (combining Higuchi–Sudbery's impossibility at `d = 2` via `three_le_dim_of_ame_four`,
+Rather–Burchardt–Bruzda–Rajchel-Mieldzioć–Lakshminarayan–Życzkowski / Pandya's `AME(4, 6)` at
+`d = 6`, and Bose–Shrikhande–Parker orthogonal Latin squares for all `d ≥ 3, d ≠ 6`). -/
+theorem exists_ame_four_iff {d : ℕ} [NeZero d] (hd : 2 ≤ d) :
     (∃ Q : QCode (Fin 4 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 3) ↔ 3 ≤ d := by
   constructor
   · rintro ⟨Q, hK, hP⟩
     exact three_le_dim_of_ame_four Q hd hK hP (by simp)
-  · intro h3
-    refine exists_ame_four_of_mod_four_ne_two_or_dvd_three h3 ?_
-    omega
+  · exact exists_ame_four
+
+/-- **Complete classification of `AME(4, d)` for `2 ≤ d ≤ 9`** (special case of
+`exists_ame_four_iff`). -/
+theorem exists_ame_four_iff_of_le_nine {d : ℕ} [NeZero d] (hd : 2 ≤ d) (_hle : d ≤ 9) :
+    (∃ Q : QCode (Fin 4 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 3) ↔ 3 ≤ d :=
+  exists_ame_four_iff hd
 
 end AMEFourFamilies
 

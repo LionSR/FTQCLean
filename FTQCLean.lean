@@ -211,6 +211,7 @@ import FTQCLean.Classical.DifferenceSets
 import FTQCLean.Classical.Hyperoval
 import FTQCLean.Classical.SteinerQuadruple
 import FTQCLean.Classical.MacNeish
+import FTQCLean.Classical.BoseShrikhandeParker
 import FTQCLean.Classical.SpectralExpansion
 import FTQCLean.Classical.Zarankiewicz
 import FTQCLean.Classical.ShannonCapacity
@@ -4154,6 +4155,10 @@ import FTQCLean.Quantum.Code.QuantumMDSQubit
 import FTQCLean.Quantum.Code.QuantumMDSQudit
 import FTQCLean.Quantum.Code.QubitAMEClassification
 import FTQCLean.Quantum.Code.QuditAMEExistence
+import FTQCLean.Quantum.Code.QuditGraphAME
+import FTQCLean.Quantum.Code.QuditMDSAME
+import FTQCLean.Quantum.Code.QuditAMEShadow
+import FTQCLean.Quantum.Code.QuditStabAME
 import FTQCLean.Quantum.Code.MaximalErrorSets
 import FTQCLean.Quantum.Code.SingletonEnumerator
 import FTQCLean.Quantum.TwoRegisterGate

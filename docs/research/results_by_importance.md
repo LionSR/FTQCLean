@@ -3186,6 +3186,42 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `spacing_small_limit`, `gain_small_limit`), periodic exact-storage finite tests and minimum-cycle-mean
     fresh-qubit rates (`Reliability.ExactMemory.protects_finite_test`, `optimal_period`, `rigidity`,
     `minimum_positive_iff`), and matching exponential amplitude-damping storage bounds
-    (`Reliability.Bath.damping_lifetime`, `damping_bit`, `damping_qubit`)).
+    (`Reliability.Bath.damping_lifetime`, `damping_bit`, `damping_qubit`);
+    and the Cycle 25 classical MOLS and qudit AME milestones across 5 new modules:
+    (1) the full Bose–Shrikhande–Parker theorem (1960) on mutually orthogonal Latin squares for
+    every `n ∉ {2, 6}` (`LatinSquares.HasMOLS.four_mul_add`,
+    `LatinSquares.hasMOLS_two_of_linearCyclicStarter`, `LatinSquares.hasMOLS_two_of_ne_two_ne_six`
+    in `Classical/BoseShrikhandeParker.lean`), completing the all-dimensions classification
+    `AME(4, d) ↔ 3 ≤ d` for every `d ≥ 2` with zero exceptions in `ℕ` (`QCode.exists_ame_four_of_hasMOLS`,
+    `QCode.exists_ame_four`, `QCode.exists_ame_four_iff` in `Quantum/Code/QuditAMEExistence.lean`);
+    (2) unified finite-ring graph-state purity, complete all-dimensions classification of
+    `AME(n, d)` for all `1 ≤ n ≤ 6` and `d ≥ 2`, and `AME(7, d)` for every `d ≥ 3` with
+    `d % 4 ≠ 2` (`QCode.exists_isQuditPure_of_ringGraphState`, `QCode.exists_ame_le_six_iff`,
+    `QCode.exists_ame_seven_of_mod_four_ne_two`,
+    `QCode.exists_ame_seven_iff_of_eq_two_or_mod_four_ne_two` in `Quantum/Code/QuditGraphAME.lean`);
+    (3) classical MDS → pure qudit state bridge, extended Reed–Solomon `AME(n, q)` for every
+    `n : ℕ` and prime power `q ≥ n - 1`, and MacNeish composite existence
+    (`QCode.exists_isQuditPure_of_classicalMDS`, `QCode.exists_ame_of_primePow_ge`,
+    `QCode.exists_ame_of_primePow_factors_ge`, `QCode.exists_ame_ge` in
+    `Quantum/Code/QuditMDSAME.lean`);
+    (4) exact closed-form first higher-weight shadow coefficient `Sh_1` for every odd-party
+    `AME(2δ + 1, d)` at arbitrary `d ≥ 2`, universal odd-length dimension lower bounds for
+    `n = 9, 13, 17, 21, 25, 29, 33, 37`, and full qutrit and ququart LP+shadow classifications
+    (`QCode.quditShadowCoeff_one_of_ame_odd`, `QCode.ame_odd_shadow_one_nonneg`,
+    `QCode.three_le_dim_of_ame_nine`, `QCode.four_le_dim_of_ame_thirteen`,
+    `QCode.qutrit_ame_card_bounds`, `QCode.ququart_ame_card_bounds` in
+    `Quantum/Code/QuditAMEShadow.lean`);
+    and (5) self-dual qudit stabilizer purity, stabilizer puncturing, quadratic-extension Hermitian
+    unitary MDS bridge, explicit `AME(10, 3)`, `AME(9, 3)`, `AME(8, 5)`, `AME(10, 5)`, `AME(9, 5)`,
+    `AME(10, 7)`, and `AME(9, 7)`, the complete `1 ≤ n ≤ 10` qutrit classification
+    `AME(n, 3) ↔ n ≠ 8`, `AME(8, d)` for every `d` with prime-power factors `≥ 5`, and
+    `AME(9, d)` and `AME(10, d)` for every odd `d ≥ 3` (`QuditStabCode.exists_isQuditPure_of_selfDualSymp`,
+    `QuditStabCode.exists_selfDualSymp_pred`, `QCode.exists_ame_ten_qutrit`,
+    `QCode.exists_ame_nine_qutrit`, `QCode.exists_ame_qutrit_le_ten_iff`,
+    `QCode.exists_ame_eight_ququint`, `QCode.exists_ame_eight_of_primePow_factors_ge_five`,
+    `QCode.exists_ame_nine_of_odd`, `QCode.exists_ame_ten_of_odd` in
+    `Quantum/Code/QuditStabAME.lean`)).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
-    laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`).
+    laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); classical Tarry
+    nonexistence of `MOLS(6, 2)`, `AME(7, d)` for `d ≡ 2 (mod 4)` (`d ≥ 6`), `AME(8, 4)`/`AME(8, 6)`,
+    and open non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.
