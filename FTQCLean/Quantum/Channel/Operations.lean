@@ -217,4 +217,9 @@ theorem map_posSemidef [Fintype α] [Finite β] (K : KrausFamily α β) {ρ : Ma
   rw [map_apply]
   exact posSemidef_sum _ fun i _ ↦ hρ.mul_mul_conjTranspose_same (K.op i)
 
+/-- The conjugate of a `0`/`1` indicator. -/
+theorem star_ite_one_zero (p : Prop) [Decidable p] :
+    star (if p then (1 : ℂ) else 0) = if p then 1 else 0 := by
+  split_ifs <;> simp
+
 end KrausFamily

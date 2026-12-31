@@ -122,7 +122,7 @@ theorem actual_eq (i : Fin n) (out : PatchWord m → ℂ) (e z : PatchWord m) :
   apply Matrix.mulVec_injective
   funext χ
   rw [← Matrix.mulVec_mulVec, replace, replace, vecMulVec_single_mulVec,
-    vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply, add_assoc, F2.vec_add_self, add_zero]
+    vecMulVec_single_mulVec, Pauli.toMatrix_ofX_mulVec_apply, add_assoc, F2.vec_add_self, add_zero]
 
 theorem ideal_apply (i : Fin n) (φ : PatchWord m → ℂ) (z : PatchWord m)
     (ψ : SurfReg n m → ℂ) (x : SurfReg n m) :

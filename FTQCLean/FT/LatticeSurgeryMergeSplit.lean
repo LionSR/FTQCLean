@@ -146,7 +146,7 @@ theorem rowVec_seamPrefix (r : Fin (m + 1)) (κ₀ : F2) (s : Fin m → F2) :
 /-- A coset state read at a translated argument is the translated coset state. -/
 theorem cosetState_apply_add {ι : Type*} [Fintype ι] [DecidableEq ι] (C : CSSCode ι)
     (a v y : ι → F2) : C.cosetState a (y + v) = C.cosetState (a + v) y := by
-  rw [← toMatrix_ofX_mulVec_apply' v (C.cosetState a) y, C.toMatrix_ofX_mulVec_cosetState]
+  rw [← Pauli.toMatrix_ofX_mulVec_apply v (C.cosetState a) y, C.toMatrix_ofX_mulVec_cosetState]
 
 /-- The projection onto the `(-1)^b` eigenspace of `X(x₁) ⊗ X(x₂)` of a product of coset states
 (Horsman et al., arXiv:1111.4022, §3, eq. stabrep). -/

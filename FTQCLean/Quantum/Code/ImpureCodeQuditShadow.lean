@@ -81,7 +81,7 @@ Theorem 7.9 (p. 121); E. M. Rains, *Quantum shadow enumerators*, IEEE Trans. Inf
 
 * `AncillaMeas.branchEquiv`: configurations of `ι ⊕ Unit` as pairs.
 * `ImpureCode.P0`, `ImpureCode.enc`, `ImpureCode.code`: the impure non-degenerate code.
-* `QuditShadow.swapMatrix`, `QuditShadow.antisym`: `SWAP` and `1 - SWAP` on two copies of a
+* `QuditShadow.antisym`: `SWAP` and `1 - SWAP` on two copies of a
   register.
 * `QuditShadow.kernel`: `W = (1 - SWAP)^{⊗n}` on two copies of `n` registers.
 * `QuditShadow.reduction`: the reduction map `R^{⊗n}`.
@@ -237,13 +237,6 @@ open AncillaMeas
 /-- `P₀ = X₀ Z₁` on the Steane qubits. -/
 def P0 : Pauli (Fin 7) := ⟨Pi.single 0 1, Pi.single 1 1, 0⟩
 
-/-- Normalizer membership for the Steane code is the vanishing of both Hamming syndromes. -/
-theorem mem_normalizer_steane_iff {F : Pauli (Fin 7)} :
-    F ∈ Steane713.code.normalizer ↔
-      Hamming743.checkMatrix *ᵥ F.x = 0 ∧ Hamming743.checkMatrix *ᵥ F.z = 0 := by
-  rw [Steane713.code, CSSCode.mem_normalizer_toStabCode]
-  simp [Steane713.css, Hamming743.code, LinearCode.mem_ofCheck]
-
 /-- A vector of weight at most one is supported on one site. -/
 theorem exists_single_of_weight_le_one {v : Symp (Fin 7) F2} (h : Symp.weight v ≤ 1) :
     ∃ k a b, Symp.x v = Pi.single k a ∧ Symp.z v = Pi.single k b := by
@@ -268,7 +261,7 @@ theorem mul_P0_notMem_normalizer {F : Pauli (Fin 7)} (hF : F.weight ≤ 1) :
   have key' : ∀ k : Fin 7, ∀ a b : F2,
       ¬ (Hamming743.checkMatrix *ᵥ (Pi.single k a + -Pi.single 0 1) = 0 ∧
         Hamming743.checkMatrix *ᵥ (Pi.single k b + -Pi.single 1 1) = 0) := by decide
-  rw [mem_normalizer_steane_iff, mem_normalizer_steane_iff]
+  rw [Steane713.mem_normalizer_iff, Steane713.mem_normalizer_iff]
   refine ⟨fun h => key k a b ?_, fun h => key' k a b ?_⟩
   · simpa [GenPauli.mul_x, GenPauli.mul_z, hx', hz', P0] using h
   · simpa [GenPauli.mul_x, GenPauli.mul_z, GenPauli.inv_x, GenPauli.inv_z, hx', hz', P0,
@@ -659,17 +652,13 @@ section Site
 
 variable (α : Type*) [DecidableEq α]
 
-/-- The swap of two copies of a register, `|a b⟩ ↦ |b a⟩`. -/
-def swapMatrix : Matrix (α × α) (α × α) ℂ :=
-  of fun p q => if p = q.swap then 1 else 0
-
 /-- `1 - SWAP`: twice the projector onto the antisymmetric subspace. -/
 def antisym : Matrix (α × α) (α × α) ℂ :=
-  1 - swapMatrix α
+  1 - Matrix.swapOp α
 
-theorem swapMatrix_mul_self [Fintype α] : swapMatrix α * swapMatrix α = 1 := by
+theorem swapMatrix_mul_self [Fintype α] : Matrix.swapOp α * Matrix.swapOp α = 1 := by
   ext p q
-  simp only [swapMatrix, Matrix.mul_apply, of_apply, Matrix.one_apply]
+  simp only [Matrix.swapOp, Matrix.mul_apply, of_apply, Matrix.one_apply]
   rw [Finset.sum_eq_single p.swap]
   · simp [Prod.swap_eq_iff_eq_swap]
   · intro r _ hr
@@ -677,9 +666,9 @@ theorem swapMatrix_mul_self [Fintype α] : swapMatrix α * swapMatrix α = 1 := 
     simp [this]
   · simp
 
-theorem conjTranspose_swapMatrix : (swapMatrix α)ᴴ = swapMatrix α := by
+theorem conjTranspose_swapMatrix : (Matrix.swapOp α)ᴴ = Matrix.swapOp α := by
   ext p q
-  simp only [swapMatrix, conjTranspose_apply, of_apply]
+  simp only [Matrix.swapOp, conjTranspose_apply, of_apply]
   by_cases h : p = q.swap
   · simp [h]
   · have h' : ¬ q = p.swap := fun h' => h (by rw [h', Prod.swap_swap])
@@ -696,7 +685,7 @@ theorem antisym_mul_self [Fintype α] : antisym α * antisym α = (2 : ℂ) • 
 theorem antisym_apply (a b a' b' : α) :
     antisym α (a, b) (a', b') =
       (if a = a' ∧ b = b' then 1 else 0) - (if a = b' ∧ b = a' then 1 else 0) := by
-  simp [antisym, swapMatrix, Matrix.one_apply, Prod.ext_iff]
+  simp [antisym, Matrix.swapOp, Matrix.one_apply, Prod.ext_iff]
 
 end Site
 

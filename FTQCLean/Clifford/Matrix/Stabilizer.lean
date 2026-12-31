@@ -45,6 +45,12 @@ Source: Gottesman, Sections 6.2.2 and 6.2.3.
 
 open Matrix
 
+/-- The operator exchanging two registers of the same kind: `|a, b⟩ ↦ |b, a⟩`. For two blocks of
+a code it is the transversal SWAP, which swaps every qubit of the first block with the
+corresponding qubit of the second block. -/
+def Matrix.swapOp (m : Type*) [DecidableEq m] : Matrix (m × m) (m × m) ℂ :=
+  Matrix.of fun a b => if a = b.swap then 1 else 0
+
 namespace Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]

@@ -944,17 +944,17 @@ variable {E : Type*} [Fintype E] [DecidableEq E]
 (eq. (15.35)). -/
 noncomputable def idealPart (Mq : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) :
     Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ :=
-  pauli4 0 ⊗ₖ pauliCoeff Mq 0
+  qubitPauli 0 ⊗ₖ pauliCoeff Mq 0
 
 /-- The non-identity Pauli part `X ⊗ A_X + Y ⊗ A_Y + Z ⊗ A_Z` (eq. (15.35)). -/
 noncomputable def faultPart (Mq : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) :
     Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ :=
-  ∑ k ∈ univ.erase (0 : Fin 4), pauli4 k ⊗ₖ pauliCoeff Mq k
+  ∑ k ∈ univ.erase (0 : Fin 4), qubitPauli k ⊗ₖ pauliCoeff Mq k
 
 theorem idealPart_add_faultPart (Mq : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) :
     idealPart Mq + faultPart Mq = Mq := by
   rw [idealPart, faultPart,
-    add_sum_erase univ (fun k => pauli4 k ⊗ₖ pauliCoeff Mq k) (mem_univ 0)]
+    add_sum_erase univ (fun k => qubitPauli k ⊗ₖ pauliCoeff Mq k) (mem_univ 0)]
   exact sum_pauli4_kronecker_pauliCoeff Mq
 
 /-- **Eq. (15.36)**: the faulty part of a near-identity operator is small,
@@ -963,12 +963,12 @@ theorem norm_faultPart_le (Mq : Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) :
     ‖faultPart Mq‖ ≤ 3 * ‖Mq - 1‖ := by
   unfold faultPart
   refine (norm_sum_le _ _).trans ?_
-  have hterm : ∀ k ∈ univ.erase (0 : Fin 4), ‖pauli4 k ⊗ₖ pauliCoeff Mq k‖ ≤ ‖Mq - 1‖ := by
+  have hterm : ∀ k ∈ univ.erase (0 : Fin 4), ‖qubitPauli k ⊗ₖ pauliCoeff Mq k‖ ≤ ‖Mq - 1‖ := by
     intro k hk
     rw [l2_opNorm_kronecker]
-    have h1 : ‖pauli4 k‖ ≤ 1 :=
+    have h1 : ‖qubitPauli k‖ ≤ 1 :=
       l2_opNorm_unitary_le_one (mem_unitaryGroup_iff'.mpr (pauli4_unitary k))
-    calc ‖pauli4 k‖ * ‖pauliCoeff Mq k‖ ≤ 1 * ‖Mq - 1‖ :=
+    calc ‖qubitPauli k‖ * ‖pauliCoeff Mq k‖ ≤ 1 * ‖Mq - 1‖ :=
           mul_le_mul h1 (norm_pauliCoeff_le_of_ne (ne_of_mem_erase hk) Mq) (norm_nonneg _)
             zero_le_one
       _ = ‖Mq - 1‖ := one_mul _

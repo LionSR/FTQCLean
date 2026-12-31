@@ -475,7 +475,7 @@ theorem not_posSemidef_partialTranspose_bell :
       if b.1 = a.2 ∧ a.1 = b.2 then 1 / 2 else 0 := by
     intro a b
     rw [partialTransposeFst_apply, IndependentNoise.maxEntProj, vecMulVec_apply, Pi.star_apply]
-    simp only [IndependentNoise.maxEntVec, ZMod.card, Nat.cast_ofNat, Complex.ofReal_inv]
+    simp only [Capacity.maxEntVec, ZMod.card, Nat.cast_ofNat, Complex.ofReal_inv]
     by_cases ha : b.1 = a.2 <;> by_cases hb : a.1 = b.2 <;> simp [ha, hb]
     simpa using hs
   simp only [dotProduct, mulVec, Fintype.sum_prod_type, sum_zmod_two, he, Pi.star_apply] at h1

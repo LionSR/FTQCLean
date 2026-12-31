@@ -189,7 +189,7 @@ theorem resetOp_complete (S : PatchSource m v p β) (x : κ) (F : Finset S.Reset
       Pauli.toMatrix (Pauli.ofX (F2.indicator (S.readFlips F)))) (fun φ => ?_) Ψ
   simp only [Fintype.sum_prod_type, ← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
     vecNormSq_smul, ← Finset.mul_sum, S.complete, mul_one,
-    SurfaceUniversal.toMatrix_ofX_mulVec_apply]
+    Pauli.toMatrix_ofX_mulVec_apply]
   exact Fintype.sum_equiv (Equiv.addRight _) _ _ fun _ => rfl
 
 /-- **The law of the reset from a source**: unless the reset fails, it acts on encoded states as
@@ -210,7 +210,7 @@ theorem resetOp_law (s : PrepState) (S : PatchSource m s.vec p β) (x : κ)
         (r.1 + F2.indicator (S.readFlips F)) = 0
     · refine ⟨κ₀ * (nX m)⁻¹, fun a => ?_⟩
       rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
-        SurfaceUniversal.toMatrix_ofX_mulVec_apply,
+        Pauli.toMatrix_ofX_mulVec_apply,
         read_apply (readProblem_minWeight_consistent m)
           ((surfaceLogicalBlock m).ket_mem_codeSpace a) r.1 _ (not_not.mp hgood) hs,
         ← hb, ket_apply_smul, hκ]
@@ -221,7 +221,7 @@ theorem resetOp_law (s : PrepState) (S : PatchSource m s.vec p β) (x : κ)
       · simp [ha, vecMulVec_apply]
     · refine ⟨0, fun a => ?_⟩
       rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
-        SurfaceUniversal.toMatrix_ofX_mulVec_apply,
+        Pauli.toMatrix_ofX_mulVec_apply,
         apply_eq_zero_of_not_mem ((surfaceLogicalBlock m).ket_mem_codeSpace a)
           fun hd => hs ((mem_dual_iff_hgpHZ _).1 hd), zero_smul, zero_smul]
   have hK : (LInstr.prep x s).kraus (S.resetBit r) =

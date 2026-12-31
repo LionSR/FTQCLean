@@ -782,12 +782,6 @@ def traceOut (S : Finset ι) : KrausFamily (∀ i, X i) (∀ i : {i // i ∉ S},
 instance (S : Finset ι) : DecidableEq (traceOut (X := X) S).Index :=
   inferInstanceAs (DecidableEq (∀ i : {i // i ∈ S}, X i))
 
-omit [Fintype ι] in
-/-- The conjugate of a `0`/`1` indicator. -/
-theorem star_ite_one_zero (p : Prop) [Decidable p] :
-    star (if p then (1 : ℂ) else 0) = if p then 1 else 0 := by
-  split_ifs <;> simp
-
 theorem traceOut_op_apply (S : Finset ι) (a : ∀ i : {i // i ∈ S}, X i)
     (y : ∀ i : {i // i ∉ S}, X i) (σ : ∀ i, X i) :
     (traceOut (X := X) S).op a y σ = if σ = (Register.cut X S).symm (a, y) then 1 else 0 :=
@@ -802,7 +796,7 @@ theorem traceOut_op_mul_mul_apply (S : Finset ι) (a b : ∀ i : {i // i ∈ S},
   simp only [Matrix.mul_apply, conjTranspose_apply]
   change ∑ j, (∑ j₁, (if j₁ = (Register.cut X S).symm (a, y) then (1 : ℂ) else 0) * ρ j₁ j) *
     star (if j = (Register.cut X S).symm (b, y') then (1 : ℂ) else 0) = _
-  simp only [star_ite_one_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+  simp only [KrausFamily.star_ite_one_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true, mul_ite, mul_one, mul_zero]
 
 /-- The erasure of `S` is the partial trace over `S`. -/
@@ -825,7 +819,7 @@ theorem isTP_traceOut (S : Finset ι) : (traceOut (X := X) S).IsTP := by
     star (if (Register.cut X S).symm (a₁, y₁) = (Register.cut X S).symm (a, y) then (1 : ℂ)
       else 0) *
     (if (Register.cut X S).symm (a₂, y₂) = (Register.cut X S).symm (a, y) then 1 else 0) = _
-  simp only [star_ite_one_zero, Equiv.apply_eq_iff_eq, Prod.mk.injEq, Matrix.one_apply]
+  simp only [KrausFamily.star_ite_one_zero, Equiv.apply_eq_iff_eq, Prod.mk.injEq, Matrix.one_apply]
   rw [Finset.sum_eq_single a₁ (fun a _ ha ↦ Finset.sum_eq_zero fun y _ ↦ by simp [Ne.symm ha])
     (by simp), Finset.sum_eq_single y₁ (fun y _ hy ↦ by simp [Ne.symm hy]) (by simp)]
   simp [eq_comm]

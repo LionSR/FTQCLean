@@ -60,6 +60,10 @@ theorem vec_add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
 theorem vec_sub_eq_add {ι : Type*} (a b : ι → F2) : a - b = a + b := by
   rw [sub_eq_add_neg, show -b = b from funext fun j => neg_eq (b j)]
 
+/-- Over `F2` the two summands of a vector equation can be exchanged. -/
+theorem vec_eq_add_comm {ι : Type*} (a b c : ι → F2) : a = b + c ↔ b = a + c := by
+  constructor <;> rintro rfl <;> rw [vec_add_add_cancel]
+
 /-- An element of `F2` is zero or one. -/
 theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
   revert a; decide

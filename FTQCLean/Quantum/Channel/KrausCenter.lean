@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.IndependentNoise
 import QICLean.Analysis.FunctionalCalculus.ShiftedDensityPowers
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Centering a Kraus family at a scalar vector
@@ -268,7 +269,7 @@ omit [DecidableEq k] in
 private theorem unit_of_dot {k : Type} [Fintype k] {x : k → ℂ}
     (hx : star x ⬝ᵥ x = 1) : ‖WithLp.toLp 2 x‖ = 1 := by
   have h : ‖WithLp.toLp 2 x‖ ^ 2 = 1 := by
-    rw [EuclideanSpace.norm_sq_eq, WithLp.ofLp_toLp, sum_norm_sq_eq_re_dotProduct,
+    rw [EuclideanSpace.norm_sq_eq, WithLp.ofLp_toLp, Matrix.sum_norm_sq_eq_re_dotProduct,
       hx, Complex.one_re]
   nlinarith [norm_nonneg (WithLp.toLp 2 x)]
 
@@ -373,7 +374,7 @@ theorem average_le (K : J → Matrix k k ℂ) (hρ : ρ.PosSemidef) (ht : ρ.tra
   have h := sum_norm_sq_mulVec_le_traceNorm (blockExt Φ k L) u
   have hv' : blockExt Φ k L *ᵥ u = (A ⊗ₖ (1 : Matrix k k ℂ)) *ᵥ v :=
     applied_dyad K _ hu (fun j => hc (K j)) v t
-  rw [hv', sum_norm_sq_eq_re_dotProduct, sum_norm_sq_eq_re_dotProduct, hu,
+  rw [hv', Matrix.sum_norm_sq_eq_re_dotProduct, Matrix.sum_norm_sq_eq_re_dotProduct, hu,
     Complex.one_re, mul_one, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec,
     conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.one_mul,
     htest] at h

@@ -54,7 +54,7 @@ theorem resetRoot_isTP : (resetRoot L).IsTP := by
   have h : ∀ a : ZMod 2, (((resetRoot L).op a)ᴴ * (resetRoot L).op a) x x' =
       if x (root L) = a then (if x = x' then 1 else 0) else 0 := by
     intro a
-    simp only [resetRoot, Matrix.mul_apply, conjTranspose_apply, of_apply, star_ite_one_zero]
+    simp only [resetRoot, Matrix.mul_apply, conjTranspose_apply, of_apply, KrausFamily.star_ite_one_zero]
     by_cases hx : x (root L) = a
     · rw [ite_eq_left hx, sum_eq_single (Function.update x (root L) 0)
         (fun y _ hy => by rw [ite_eq_right fun h => hy h.1, zero_mul])
@@ -85,7 +85,7 @@ theorem map_resetRoot_single (z : Bits L) : (resetRoot L).map (single z z 1) =
         rw [Matrix.mul_single_apply_of_ne _ _ _ _ _ hx, zero_mul]) fun h => absurd (mem_univ _) h,
         Matrix.mul_single_apply_same, mul_one, conjTranspose_apply]
     rw [h1]
-    simp only [resetRoot, of_apply, star_ite_one_zero]
+    simp only [resetRoot, of_apply, KrausFamily.star_ite_one_zero]
     by_cases hz : z (root L) = a
     · simp only [hz, and_true, ite_true, single_apply, mul_ite, mul_one, mul_zero]
       by_cases hp : p = Function.update z (root L) 0 <;>

@@ -944,7 +944,7 @@ def circU (L : ℕ) (e : Coins L) : Matrix (Bits L) (Bits L) ℂ :=
 /-- The circuit is unitary. -/
 theorem circU_conjTranspose_mul (L : ℕ) (e : Coins L) : (circU L e)ᴴ * circU L e = 1 := by
   ext x x'
-  simp only [circU, Matrix.mul_apply, conjTranspose_apply, of_apply, star_ite_one_zero, ite_mul,
+  simp only [circU, Matrix.mul_apply, conjTranspose_apply, of_apply, KrausFamily.star_ite_one_zero, ite_mul,
     one_mul, zero_mul, Matrix.one_apply]
   rw [Finset.sum_ite_eq]
   simp only [mem_univ, ite_true]
@@ -958,7 +958,7 @@ theorem circU_conj_diagonal_apply (L : ℕ) (e : Coins L) (d : Bits L → ℂ) (
     (circU L e * diagonal d * (circU L e)ᴴ) z z' =
       ∑ x, if runC (gates L) e x = z ∧ runC (gates L) e x = z' then d x else 0 := by
   simp only [circU, Matrix.mul_apply, diagonal_apply, conjTranspose_apply, of_apply,
-    star_ite_one_zero, mul_ite, ite_mul, mul_one, mul_zero, zero_mul, Finset.sum_ite_eq',
+    KrausFamily.star_ite_one_zero, mul_ite, ite_mul, mul_one, mul_zero, zero_mul, Finset.sum_ite_eq',
     mem_univ, ite_true]
   refine sum_congr rfl fun x _ => ?_
   by_cases h1 : runC (gates L) e x = z <;> by_cases h2 : runC (gates L) e x = z' <;>

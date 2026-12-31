@@ -8,6 +8,7 @@ import QICLean.Analysis.TraceNorm.OptimizedPureStateTraceError
 import QICLean.Analysis.TraceNorm.ColumnSelection
 import QICLean.Analysis.Exponential.HermitianDilation
 import QICLean.Analysis.Norm.PiKroneckerNorm
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Independent noise in the diamond norm: Theorem 1.1, Lemma 1.3 and Theorem 2.6
@@ -324,23 +325,6 @@ theorem sum_norm_sq_mulVec_le_traceNorm [DecidableEq n] (X : Matrix n n ℂ) (x 
   rw [Finset.sum_comm]
   exact Matrix.sum_norm_sq_le_rectangularTraceNorm_sq X
 
-/-- `∑ᵢ |vᵢ|² = Re (v† v)`. -/
-theorem sum_norm_sq_eq_re_dotProduct (v : n → ℂ) :
-    ∑ i, ‖v i‖ ^ 2 = (star v ⬝ᵥ v).re := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp [Complex.mul_re]
-
-theorem star_dotProduct_self_eq (v : n → ℂ) :
-    star v ⬝ᵥ v = ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
-  apply Complex.ext
-  · rw [Complex.ofReal_re, sum_norm_sq_eq_re_dotProduct]
-  · simp only [dotProduct, Pi.star_apply, Complex.im_sum, Complex.ofReal_im]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    simp [Complex.mul_im]
-    ring
-
 /-- Cauchy-Schwarz for `v† u`. -/
 theorem norm_star_dotProduct_le (v u : n → ℂ) :
     ‖star v ⬝ᵥ u‖ ^ 2 ≤ (∑ i, ‖v i‖ ^ 2) * ∑ i, ‖u i‖ ^ 2 := by
@@ -357,15 +341,10 @@ section Choi
 
 variable {k l : Type} [Fintype k] [DecidableEq k]
 
-/-- The normalized maximally entangled vector `|Φ⁺⟩ = D^{-1/2} ∑_a |a a⟩` of the system and a
-copy of it. -/
-noncomputable def maxEntVec (k : Type) [Fintype k] [DecidableEq k] : k × k → ℂ :=
-  fun p => if p.1 = p.2 then (((√(Fintype.card k : ℝ))⁻¹ : ℝ) : ℂ) else 0
-
 /-- The projector `|Φ⁺⟩⟨Φ⁺|`. -/
 noncomputable def maxEntProj (k : Type) [Fintype k] [DecidableEq k] :
     Matrix (k × k) (k × k) ℂ :=
-  vecMulVec (maxEntVec k) (star (maxEntVec k))
+  vecMulVec (Capacity.maxEntVec k) (star (Capacity.maxEntVec k))
 
 /-- The Choi state `(Φ ⊗ id)(|Φ⁺⟩⟨Φ⁺|)` of a map `Φ` (Gottesman, proof of Lemma 1.3; the map
 acts here on the first factor). -/
@@ -377,25 +356,25 @@ noncomputable def choiState (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) : M
 noncomputable def krausOfVec (v : l × k → ℂ) : Matrix l k ℂ :=
   Matrix.of fun c r => ((√(Fintype.card k : ℝ) : ℝ) : ℂ) * v (c, r)
 
-theorem sum_norm_sq_maxEntVec [Nonempty k] : ∑ p, ‖maxEntVec k p‖ ^ 2 = 1 := by
+theorem sum_norm_sq_maxEntVec [Nonempty k] : ∑ p, ‖Capacity.maxEntVec k p‖ ^ 2 = 1 := by
   have hD : (0 : ℝ) < Fintype.card k := Nat.cast_pos.mpr Fintype.card_pos
-  have h : ∀ a b : k, ‖maxEntVec k (a, b)‖ ^ 2 = if a = b then (Fintype.card k : ℝ)⁻¹ else 0 := by
+  have h : ∀ a b : k, ‖Capacity.maxEntVec k (a, b)‖ ^ 2 = if a = b then (Fintype.card k : ℝ)⁻¹ else 0 := by
     intro a b
     by_cases hab : a = b
-    · simp [maxEntVec, hab, inv_pow, Real.sq_sqrt hD.le]
-    · simp [maxEntVec, hab]
+    · simp [Capacity.maxEntVec, hab, inv_pow, Real.sq_sqrt hD.le]
+    · simp [Capacity.maxEntVec, hab]
   rw [Fintype.sum_prod_type]
   simp only [h, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.sum_const,
     Finset.card_univ, nsmul_eq_mul]
   field_simp
 
-theorem star_maxEntVec_dotProduct [Nonempty k] : star (maxEntVec k) ⬝ᵥ maxEntVec k = 1 := by
-  rw [star_dotProduct_self_eq, sum_norm_sq_maxEntVec, Complex.ofReal_one]
+theorem star_maxEntVec_dotProduct [Nonempty k] : star (Capacity.maxEntVec k) ⬝ᵥ Capacity.maxEntVec k = 1 := by
+  rw [Matrix.star_dotProduct_self_eq_sum, sum_norm_sq_maxEntVec, Complex.ofReal_one]
 
 theorem blk_maxEntProj (r r' : k) :
     blk (maxEntProj k) r r' = ((Fintype.card k : ℂ)⁻¹) • single r r' 1 := by
   ext a b
-  simp only [blk, maxEntProj, maxEntVec, Matrix.of_apply, vecMulVec_apply, Pi.star_apply,
+  simp only [blk, maxEntProj, Capacity.maxEntVec, Matrix.of_apply, vecMulVec_apply, Pi.star_apply,
     Matrix.smul_apply, single_apply, smul_eq_mul]
   by_cases ha : a = r
   · subst ha
@@ -450,10 +429,10 @@ theorem krausOfVec_smul (a : ℂ) (v : k × k → ℂ) : krausOfVec (a • v) = 
   simp [krausOfVec]
   ring
 
-theorem krausOfVec_maxEntVec [Nonempty k] : krausOfVec (maxEntVec k) = 1 := by
+theorem krausOfVec_maxEntVec [Nonempty k] : krausOfVec (Capacity.maxEntVec k) = 1 := by
   have hD : (0 : ℝ) < Fintype.card k := Nat.cast_pos.mpr Fintype.card_pos
   ext c r
-  simp only [krausOfVec, maxEntVec, Matrix.of_apply, Matrix.one_apply, mul_ite, mul_zero]
+  simp only [krausOfVec, Capacity.maxEntVec, Matrix.of_apply, Matrix.one_apply, mul_ite, mul_zero]
   split_ifs
   · rw [← Complex.ofReal_mul, mul_inv_cancel₀ (Real.sqrt_pos.mpr hD).ne', Complex.ofReal_one]
   · rfl
@@ -495,7 +474,7 @@ theorem exists_eq_rankOne_add_gram {C : Matrix n n ℂ} (hC : C.PosSemidef) (w :
     have h1 : star w ⬝ᵥ (C *ᵥ w) = star b ⬝ᵥ b := by
       rw [hB, hb, ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
     have h3 : star b ⬝ᵥ b = ((star b ⬝ᵥ b).re : ℂ) := by
-      rw [star_dotProduct_self_eq, Complex.ofReal_re]
+      rw [Matrix.star_dotProduct_self_eq_sum, Complex.ofReal_re]
     rw [hfdef, h1]
     exact h3
   have hu : C *ᵥ w = Bᴴ *ᵥ b := by rw [hB, hb, mulVec_mulVec]
@@ -543,7 +522,7 @@ theorem posSemidef_maxEntProj : (maxEntProj k).PosSemidef :=
 theorem isStarProjection_maxEntProj [Nonempty k] : IsStarProjection (maxEntProj k) :=
   ⟨maxEntProj_mul_self, posSemidef_maxEntProj.isHermitian⟩
 
-theorem maxEntProj_mulVec [Nonempty k] : maxEntProj k *ᵥ maxEntVec k = maxEntVec k := by
+theorem maxEntProj_mulVec [Nonempty k] : maxEntProj k *ᵥ Capacity.maxEntVec k = Capacity.maxEntVec k := by
   rw [maxEntProj, vecMulVec_mulVec, star_maxEntVec_dotProduct]
   simp
 
@@ -553,7 +532,7 @@ theorem rectangularTraceNorm_maxEntProj [Nonempty k] :
     Complex.one_re]
 
 theorem trace_maxEntProj_mul (C : Matrix (k × k) (k × k) ℂ) :
-    (maxEntProj k * C).trace = star (maxEntVec k) ⬝ᵥ (C *ᵥ maxEntVec k) := by
+    (maxEntProj k * C).trace = star (Capacity.maxEntVec k) ⬝ᵥ (C *ᵥ Capacity.maxEntVec k) := by
   rw [maxEntProj, vecMulVec_mul, trace_vecMulVec, dotProduct_comm, ← dotProduct_mulVec]
 
 theorem posSemidef_choiState {l : Type} [Finite l] (E : KrausFamily k l) :
@@ -580,7 +559,7 @@ theorem rectangularTraceNorm_choiState_sub_le [Nonempty k]
 /-- Gottesman, eq. (1.36): the fidelity of the Choi state with `|Φ⁺⟩` is at least
 `1 - ‖C_E - |Φ⁺⟩⟨Φ⁺|‖₁ / 2`. -/
 theorem one_sub_fidelity_le [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) :
-    1 - (star (maxEntVec k) ⬝ᵥ (choiState E.map *ᵥ maxEntVec k)).re ≤
+    1 - (star (Capacity.maxEntVec k) ⬝ᵥ (choiState E.map *ᵥ Capacity.maxEntVec k)).re ≤
       rectangularTraceNorm (choiState E.map - maxEntProj k) / 2 := by
   have hP := isStarProjection_maxEntProj (k := k)
   have h := re_trace_mul_sub_le_traceDistance (ρ := maxEntProj k) (σ := choiState E.map)
@@ -592,7 +571,7 @@ theorem one_sub_fidelity_le [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) :
 
 /-- The fidelity of the Choi state of a channel with `|Φ⁺⟩` is at most one. -/
 theorem fidelity_le_one [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) :
-    (star (maxEntVec k) ⬝ᵥ (choiState E.map *ᵥ maxEntVec k)).re ≤ 1 := by
+    (star (Capacity.maxEntVec k) ⬝ᵥ (choiState E.map *ᵥ Capacity.maxEntVec k)).re ≤ 1 := by
   have hP := isStarProjection_maxEntProj (k := k)
   have h1 : (1 - maxEntProj k).PosSemidef := nonneg_iff_posSemidef.mp hP.one_sub_nonneg
   have h2 := h1.re_trace_mul_nonneg (posSemidef_choiState E)
@@ -641,15 +620,15 @@ theorem exists_kraus_near_id [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) {�
   have hCpsd := posSemidef_choiState E
   have hCtr := trace_choiState hE
   have hmapC := map_eq_sum_of_choiState_eq E.map (J := Option (k × k))
-  have hw2 : ∑ p, ‖maxEntVec k p‖ ^ 2 = 1 := sum_norm_sq_maxEntVec
+  have hw2 : ∑ p, ‖Capacity.maxEntVec k p‖ ^ 2 = 1 := sum_norm_sq_maxEntVec
   have hPw := maxEntProj_mulVec (k := k)
   generalize choiState E.map = C at hCP hf1 hfle hCpsd hCtr hmapC
-  obtain ⟨f, hf⟩ : ∃ f, (star (maxEntVec k) ⬝ᵥ (C *ᵥ maxEntVec k)).re = f := ⟨_, rfl⟩
+  obtain ⟨f, hf⟩ : ∃ f, (star (Capacity.maxEntVec k) ⬝ᵥ (C *ᵥ Capacity.maxEntVec k)).re = f := ⟨_, rfl⟩
   rw [hf] at hf1 hfle
   have hf1' : 1 - ε / 2 ≤ f := by linarith
   have hfpos : 0 < f := by linarith
-  obtain ⟨G, hG⟩ := exists_eq_rankOne_add_gram hCpsd (maxEntVec k) (hf ▸ hfpos)
-  obtain ⟨u, hu⟩ : ∃ u, C *ᵥ maxEntVec k = u := ⟨_, rfl⟩
+  obtain ⟨G, hG⟩ := exists_eq_rankOne_add_gram hCpsd (Capacity.maxEntVec k) (hf ▸ hfpos)
+  obtain ⟨u, hu⟩ : ∃ u, C *ᵥ Capacity.maxEntVec k = u := ⟨_, rfl⟩
   rw [hf, hu] at hG
   rw [hu] at hf
   set c : ℝ := (√f)⁻¹ with hc
@@ -674,8 +653,8 @@ theorem exists_kraus_near_id [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) {�
   · have h := congrArg (fun L => L ρ) hmap
     simpa [Fintype.sum_option, LinearMap.sum_apply] using h
   · -- the operator `A₀` is close to the identity
-    set d := (C - maxEntProj k) *ᵥ maxEntVec k with hd
-    have hud : u = d + maxEntVec k := by
+    set d := (C - maxEntProj k) *ᵥ Capacity.maxEntVec k with hd
+    have hud : u = d + Capacity.maxEntVec k := by
       rw [hd, sub_mulVec, hPw, hu]
       abel
     have hA0 : krausOfVec v₀ - 1 =
@@ -685,7 +664,7 @@ theorem exists_kraus_near_id [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) {�
       abel
     have hd2 : ‖krausOfVec d‖ ≤ √(Fintype.card k : ℝ) * ε := by
       have h1 := sq_l2_opNorm_krausOfVec_le d
-      have h2 := sum_norm_sq_mulVec_le_traceNorm (C - maxEntProj k) (maxEntVec k)
+      have h2 := sum_norm_sq_mulVec_le_traceNorm (C - maxEntProj k) (Capacity.maxEntVec k)
       rw [hw2, mul_one, ← hd] at h2
       have h3 : rectangularTraceNorm (C - maxEntProj k) ^ 2 ≤ ε ^ 2 :=
         pow_le_pow_left₀ (rectangularTraceNorm_nonneg _) hCP 2
@@ -718,13 +697,13 @@ theorem exists_kraus_near_id [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) {�
     have htrG : (Gᴴ * G).trace.re = 1 - f⁻¹ * ∑ p, ‖u p‖ ^ 2 := by
       have h := congrArg (fun M => (Matrix.trace M).re) hG
       simp only [hCtr, trace_add, trace_smul, trace_vecMulVec, dotProduct_comm u,
-        star_dotProduct_self_eq, smul_eq_mul, Complex.add_re, Complex.one_re] at h
+        Matrix.star_dotProduct_self_eq_sum, smul_eq_mul, Complex.add_re, Complex.one_re] at h
       rw [← Complex.ofReal_inv, ← Complex.ofReal_mul, Complex.ofReal_re] at h
       linarith
     have hCS : f ^ 2 ≤ ∑ p, ‖u p‖ ^ 2 := by
-      have h := norm_star_dotProduct_le (maxEntVec k) u
+      have h := norm_star_dotProduct_le (Capacity.maxEntVec k) u
       rw [hw2, one_mul] at h
-      have h' : f ≤ ‖star (maxEntVec k) ⬝ᵥ u‖ := hf ▸ Complex.re_le_norm _
+      have h' : f ≤ ‖star (Capacity.maxEntVec k) ⬝ᵥ u‖ := hf ▸ Complex.re_le_norm _
       exact (pow_le_pow_left₀ hfpos.le h' 2).trans h
     have hfS : f ≤ f⁻¹ * ∑ p, ‖u p‖ ^ 2 := by
       rw [le_inv_mul_iff₀ hfpos]
@@ -768,12 +747,12 @@ theorem l2_opNorm_le_one_of_map_eq {E : KrausFamily k k} (hE : E.IsTP) {A₀ : M
       (B * vecMulVec x (star x) * Bᴴ).trace = ((∑ i, ‖(B *ᵥ x) i‖ ^ 2 : ℝ) : ℂ) := by
     intro B x
     rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec, trace_vecMulVec, dotProduct_comm,
-      star_dotProduct_self_eq]
+      Matrix.star_dotProduct_self_eq_sum]
   refine l2_opNorm_le_of_sum_norm_sq_le A₀ zero_le_one fun x => ?_
   have h := congrArg (fun M => (Matrix.trace M).re) (hmap (vecMulVec x (star x)))
   simp only [KrausFamily.trace_map hE, trace_add, trace_sum, htr, Complex.add_re,
     Complex.ofReal_re, Complex.re_sum] at h
-  rw [trace_vecMulVec, dotProduct_comm, star_dotProduct_self_eq, Complex.ofReal_re] at h
+  rw [trace_vecMulVec, dotProduct_comm, Matrix.star_dotProduct_self_eq_sum, Complex.ofReal_re] at h
   have hnn : 0 ≤ ∑ j, ∑ i, ‖(A j *ᵥ x) i‖ ^ 2 := by positivity
   rw [one_pow, one_mul]
   linarith

@@ -372,10 +372,6 @@ theorem rot_toMatrix_eq_pauliRot (φ : ℝ) (P : Pauli ι) :
     sub_eq_add_neg, Algebra.smul_def]
   simp [Algebra.algebraMap_eq_smul_one]
 
-/-- A Hermitian Pauli matrix is an involution. -/
-theorem toMatrix_mul_self {P : Pauli ι} (hP : P.IsHermitian) : toMatrix P * toMatrix P = 1 :=
-  toMatrix_mul_self_of_isHermitian hP
-
 /-- **π/4 rotations are Clifford gates** (Litinski, §2): `P_{π/4}` conjugates every Pauli
 operator to a Pauli operator, by `conj_pi_div_four_of_commute` and
 `conj_pi_div_four_of_anticommute`. -/
@@ -383,7 +379,7 @@ theorem rot_pi_div_four_mem_clifford {P : Pauli ι} (hP : P.IsHermitian) :
     (⟨rot (Real.pi / 4) (toMatrix P), by
         rw [rot_toMatrix_eq_pauliRot]; exact pauliRot_mem_unitaryGroup hP _⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι := by
-  have hP2 := toMatrix_mul_self hP
+  have hP2 := Pauli.toMatrix_mul_self_of_isHermitian hP
   have hstar : (rot (Real.pi / 4) (toMatrix P))ᴴ = rot (-(Real.pi / 4)) (toMatrix P) := by
     have hh : (toMatrix P)ᴴ = toMatrix P := (isHermitian_toMatrix_iff.mpr hP).eq
     simp [rot, conjTranspose_sub, conjTranspose_smul, hh, Real.sin_neg, Real.cos_neg]

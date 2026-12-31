@@ -58,6 +58,11 @@ p. 89). The phase gate is `R_{π/4}` and the `π/8` gate is `R_{π/8}`. -/
 noncomputable def rot (θ : ℝ) : Matrix F2 F2 ℂ :=
   Matrix.diagonal fun a : F2 => Complex.exp ((-1 : ℂ) ^ (a.val + 1) * θ * Complex.I)
 
+/-- The lower diagonal entry of `rot θ` is `exp(iθ)`. -/
+theorem rot_apply_one_one_eq_exp (θ : ℝ) : rot θ 1 1 = Complex.exp (θ * Complex.I) := by
+  rw [rot, Matrix.diagonal_apply_eq, show (1 : F2).val + 1 = 2 from rfl]
+  ring_nf
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The one-qubit matrix `K` acting on qubit `j` of the register `ι`, with the identity on the

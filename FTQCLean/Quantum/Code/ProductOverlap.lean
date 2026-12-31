@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.ForMathlib.Probability.HammingConcentration
+import QICLean.Channel.PartialTrace.PartialTraceDomination
 
 /-!
 # A sharp product-overlap constraint from correctable regions
@@ -31,12 +32,6 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-- The probability of passing the code test on a computational basis input. -/
 noncomputable def basisOverlap (Q : QCode n) (x : n) : ℝ := (Q.projMatrix x x).re
 
-omit [DecidableEq n] in
-private theorem self_form (v : n → ℂ) :
-    star v ⬝ᵥ v = ((∑ y, Complex.normSq (v y) : ℝ) : ℂ) := by
-  simp only [dotProduct, Pi.star_apply, Complex.star_def, Complex.ofReal_sum,
-    Complex.normSq_eq_conj_mul_self]
-
 theorem projMatrix_apply_self (Q : QCode n) (x : n) :
     Q.projMatrix x x = (Q.basisOverlap x : ℂ) := by
   have hh := congrFun (congrFun Q.conjTranspose_projMatrix x) x
@@ -51,7 +46,7 @@ theorem projMatrix_apply_self (Q : QCode n) (x : n) :
 theorem basisOverlap_eq_sum (Q : QCode n) (x : n) :
     Q.basisOverlap x = ∑ y, Complex.normSq (Q.projMatrix y x) := by
   apply Complex.ofReal_injective
-  rw [← projMatrix_apply_self, ← self_form (fun y => Q.projMatrix y x)]
+  rw [← projMatrix_apply_self, ← Matrix.dotProduct_self_eq_sum_normSq (fun y => Q.projMatrix y x)]
   change Q.projMatrix x x = (Q.projMatrixᴴ * Q.projMatrix) x x
   rw [Q.conjTranspose_projMatrix, Q.projMatrix_mul_self]
 
@@ -200,7 +195,7 @@ theorem Detects.basisOverlap_compl (h : Q.Detects (supportedOperators (fun _ => 
         (∑ y, Complex.normSq (z y)) * (ρ a a).re := by
     have hh := congrArg (fun M => (M a a).re) (hρ z hz z hz)
     simpa only [reducedOn_apply, vecMulVec_apply, Pi.star_apply, Complex.star_def,
-      Complex.mul_conj, Complex.re_sum, Complex.ofReal_re, self_form, Matrix.smul_apply,
+      Complex.mul_conj, Complex.re_sum, Complex.ofReal_re, Matrix.dotProduct_self_eq_sum_normSq, Matrix.smul_apply,
       smul_eq_mul, Complex.re_ofReal_mul] using hh
   rw [(agreement_cut μ x S).1, (agreement_cut μ x S).2, ← e.symm.sum_comp μ,
     Fintype.sum_prod_type]

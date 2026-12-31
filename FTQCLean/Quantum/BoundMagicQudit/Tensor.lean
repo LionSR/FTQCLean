@@ -237,7 +237,7 @@ theorem IsPPTWeyl.prod {p : Lab d ι → ℝ} {q : Lab d κ → ℝ} (hp : IsPPT
     obtain ⟨r, K, hK⟩ := hp.ppt
     obtain ⟨r', L, hL⟩ := hq.ppt
     let M : Fin r × Fin r' → Op d (ι ⊕ κ) := fun ij => tensorOp (K ij.1) (L ij.2)
-    refine IsKraus.of_fintype M fun X => ?_
+    refine BoundMagic.IsKraus.of_fintype M fun X => ?_
     have h := ext_tensorOp (F := pptLin (prodRates p q)) (G := krausLin M) fun A B => by
       simp only [pptLin, krausLin, LinearMap.coe_mk, AddHom.coe_mk, weylChannel_prodRates,
         transpose_tensorOp, hK, hL, tensorOp_sum_left, tensorOp_sum_right, M,

@@ -55,12 +55,6 @@ variable (n) in
 /-- The modulus `X^n - λ`. -/
 noncomputable abbrev modulus (lam : K) : K[X] := X ^ n - C lam
 
-private theorem ite_neg' {α : Type*} {c : Prop} [Decidable c] (h : ¬c) (a b : α) :
-    (if c then a else b) = b := by simp [h]
-
-private theorem ite_pos' {α : Type*} {c : Prop} [Decidable c] (h : c) (a b : α) :
-    (if c then a else b) = a := by simp [h]
-
 variable [NeZero n]
 
 theorem monic_modulus (lam : K) : (modulus n lam).Monic :=
@@ -99,7 +93,7 @@ theorem cfold_apply (lam : K) (f : K[X]) (i : ZMod n) :
 theorem degree_toPoly_lt (c : ZMod n → K) : (toPoly K c).degree < n := by
   rw [degree_lt_iff_coeff_zero]
   intro j hj
-  rw [coeff_toPoly, ite_neg' (by omega)]
+  rw [coeff_toPoly, if_neg (by omega)]
 
 /-- The polynomial of a fold is the remainder modulo `X^n - λ`. -/
 theorem toPoly_cfold (lam : K) (f : K[X]) : toPoly K (cfold n lam f) = f %ₘ modulus n lam := by
@@ -115,7 +109,7 @@ theorem toPoly_cfold (lam : K) (f : K[X]) : toPoly K (cfold n lam f) = f %ₘ mo
 theorem cfold_toPoly (lam : K) (c : ZMod n → K) : cfold n lam (toPoly K c) = c := by
   funext i
   rw [cfold_apply, (modByMonic_eq_self_iff (monic_modulus lam)).2
-    (by rw [degree_modulus]; exact degree_toPoly_lt c), coeff_toPoly, ite_pos' (ZMod.val_lt i),
+    (by rw [degree_modulus]; exact degree_toPoly_lt c), coeff_toPoly, if_pos (ZMod.val_lt i),
     ZMod.natCast_zmod_val]
 
 /-- Folding kills exactly the multiples of `X^n - λ`. -/
@@ -146,10 +140,10 @@ theorem cfold_X_mul (lam : K) (f : K[X]) : cfold n lam (X * f) = cshift lam (cfo
       have hn := NeZero.pos n
       obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
       rw [coeff_sub, coeff_X_mul, coeff_C_mul, coeff_sub, coeff_X_pow, coeff_C,
-        ite_neg' (Nat.succ_ne_zero j'), sub_zero]
+        if_neg (Nat.succ_ne_zero j'), sub_zero]
       rcases eq_or_lt_of_le hj with h | h
-      · rw [ite_pos' h.symm, mul_one, show j' = n - 1 by omega, sub_self]
-      · rw [ite_neg' (by omega), mul_zero, sub_zero]
+      · rw [if_pos h.symm, mul_one, show j' = n - 1 by omega, sub_self]
+      · rw [if_neg (by omega), mul_zero, sub_zero]
         exact coeff_eq_zero_of_degree_lt (hr.trans_le (by exact_mod_cast (by omega : n ≤ j')))
     · have : X * f - (X * r - C a * modulus n lam) =
           modulus n lam * (X * (f /ₘ modulus n lam) + C a) := by
@@ -162,15 +156,15 @@ theorem cfold_X_mul (lam : K) (f : K[X]) : cfold n lam (X * f) = cshift lam (cfo
   rw [cfold_apply, key, cshift]
   simp only [cfold_apply]
   rcases hk : i.val with _ | k
-  · rw [ite_pos' rfl, coeff_sub, coeff_X_mul_zero, coeff_C_mul, coeff_sub, coeff_X_pow, coeff_C,
-      ite_neg' (NeZero.ne n).symm, ite_pos' rfl]
+  · rw [if_pos rfl, coeff_sub, coeff_X_mul_zero, coeff_C_mul, coeff_sub, coeff_X_pow, coeff_C,
+      if_neg (NeZero.ne n).symm, if_pos rfl]
     have hi : i = 0 := (ZMod.val_eq_zero i).1 hk
     have hi1 : i - 1 = ((n - 1 : ℕ) : ZMod n) := by
       rw [hi, zero_sub, Nat.cast_sub hn, ZMod.natCast_self, Nat.cast_one, zero_sub]
     rw [hi1, ZMod.val_cast_of_lt (by omega)]
     ring
-  · rw [ite_neg' (Nat.succ_ne_zero k), coeff_sub, coeff_X_mul, coeff_C_mul, coeff_sub, coeff_X_pow,
-      coeff_C, ite_neg' (by have := ZMod.val_lt i; omega), ite_neg' (Nat.succ_ne_zero k)]
+  · rw [if_neg (Nat.succ_ne_zero k), coeff_sub, coeff_X_mul, coeff_C_mul, coeff_sub, coeff_X_pow,
+      coeff_C, if_neg (by have := ZMod.val_lt i; omega), if_neg (Nat.succ_ne_zero k)]
     have hi : i - 1 = ((k : ℕ) : ZMod n) := by
       rw [← ZMod.natCast_zmod_val i, hk]
       push_cast

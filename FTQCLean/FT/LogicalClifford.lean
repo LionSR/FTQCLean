@@ -571,12 +571,6 @@ open scoped Kronecker
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-- The operator exchanging two registers of the same kind: `|a, b⟩ ↦ |b, a⟩`. For two blocks of
-a code it is the transversal SWAP, which swaps every qubit of the first block with the
-corresponding qubit of the second block. -/
-def swapOp (m : Type*) [DecidableEq m] : Matrix (m × m) (m × m) ℂ :=
-  Matrix.of fun a b => if a = b.swap then 1 else 0
-
 /-- The SWAP of two registers intertwines `A ⊗ B` with `B ⊗ A`. -/
 theorem swapOp_mul_kronecker (A B : Matrix m n ℂ) :
     swapOp m * (A ⊗ₖ B) = (B ⊗ₖ A) * swapOp n := by

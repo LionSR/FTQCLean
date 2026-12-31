@@ -74,11 +74,6 @@ theorem Qubit.rot_apply_zero_zero_eq_exp (θ : ℝ) :
   rw [Qubit.rot, diagonal_apply_eq, show (0 : F2).val + 1 = 1 from rfl, pow_one]
   ring_nf
 
-theorem Qubit.rot_apply_one_one_eq_exp (θ : ℝ) :
-    Qubit.rot θ 1 1 = Complex.exp (θ * Complex.I) := by
-  rw [Qubit.rot, diagonal_apply_eq, show (1 : F2).val + 1 = 2 from rfl]
-  ring_nf
-
 private theorem star_exp_real_mul_I (x : ℝ) :
     star (Complex.exp (x * Complex.I)) = Complex.exp (-(x * Complex.I)) := by
   rw [Complex.star_def, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]

@@ -115,14 +115,6 @@ theorem w_sub_le (N t : ℕ) (htN : t ≤ N) (h : ℕ) (hh : h ≤ t) :
           gcongr
       _ = _ := by ring
 
-/-- The geometric tail. For `x ∈ [0, 1)`, `∑_{i < m} x^i ≤ 1/(1 - x)`. -/
-theorem geom_le (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x < 1) (m : ℕ) :
-    ∑ i ∈ range m, x ^ i ≤ 1 / (1 - x) := by
-  rw [geom_sum_eq hx1.ne, le_div_iff₀ (by linarith)]
-  have : 0 ≤ x ^ m := pow_nonneg hx0 m
-  rw [div_mul_eq_mul_div, div_le_one_of_neg (by linarith)]
-  nlinarith
-
 /-- **The tail of the volume.** With `R = 3 (N - t + 1) > t`:
 `∑_{j + k ≤ t} w_j(N) ≤ w_t(N) F(k) R/(R - t)`. -/
 theorem tail_le (N t k : ℕ) (htN : t ≤ N) (hρ : (t : ℝ) < 3 * (N - t + 1 : ℕ)) :
@@ -168,7 +160,8 @@ theorem tail_le (N t k : ℕ) (htN : t ≤ N) (hρ : (t : ℝ) < 3 * (N - t + 1 
     exact sum_congr rfl fun i _ => by rw [Nat.add_sub_cancel]
   rw [hfilt, ← mul_sum, hrefl]
   refine mul_le_mul_of_nonneg_left ?_ hwF
-  refine (geom_le x hx0 hx1 _).trans (le_of_eq ?_)
+  refine (show ∑ i ∈ range _, x ^ i ≤ 1 / (1 - x) by
+    simpa using geom_sum_Ico_le_of_lt_one (m := 0) hx0 hx1).trans (le_of_eq ?_)
   rw [hx]; field_simp
 
 /-- The parity sum `P(s, q) = ∑_{r ≤ s} (s choose r) q^{⌈(s+r)/2⌉ - ⌈s/2⌉}`. For even

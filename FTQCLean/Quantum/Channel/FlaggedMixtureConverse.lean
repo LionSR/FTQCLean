@@ -120,15 +120,16 @@ def margFirst (ω : Matrix ((Y₁ × Y₂) × X) ((Y₁ × Y₂) × X) ℂ) : Ma
 def margSecond (ω : Matrix ((Y₁ × Y₂) × X) ((Y₁ × Y₂) × X) ℂ) : Matrix (Y₂ × X) (Y₂ × X) ℂ :=
   Matrix.of fun a b ↦ ∑ y, ω ((y, a.1), a.2) ((y, b.1), b.2)
 
-/-- The regrouping `(Y₁ × Y₂) × X ≃ Y₂ × (Y₁ × X)`. -/
-def firstEquiv (Y₁ Y₂ X : Type) : (Y₁ × Y₂) × X ≃ Y₂ × (Y₁ × X) where
+/-- The regrouping `(b × c) × R ≃ c × (b × R)` that moves the first factor into the
+reference. -/
+def prodRefEquiv (b c R : Type) : (b × c) × R ≃ c × (b × R) where
   toFun a := (a.1.2, (a.1.1, a.2))
   invFun a := ((a.2.1, a.1), a.2.2)
   left_inv _ := rfl
   right_inv _ := rfl
 
 theorem margFirst_eq (ω : Matrix ((Y₁ × Y₂) × X) ((Y₁ × Y₂) × X) ℂ) :
-    margFirst ω = ptrL (reindexHom (firstEquiv Y₁ Y₂ X) ω) := by
+    margFirst ω = ptrL (reindexHom (prodRefEquiv Y₁ Y₂ X) ω) := by
   ext a b
   rfl
 
@@ -210,14 +211,6 @@ theorem weak_monotonicity [Nonempty Y₁] [Nonempty Y₂] [Nonempty X]
   linarith
 
 end WeakMonotonicity
-
-/-- The regrouping `(b × c) × R ≃ c × (b × R)` that moves the first factor into the
-reference. -/
-def prodRefEquiv (b c R : Type) : (b × c) × R ≃ c × (b × R) where
-  toFun a := (a.1.2, (a.1.1, a.2))
-  invFun a := ((a.2.1, a.1), a.2.2)
-  left_inv _ := rfl
-  right_inv _ := rfl
 
 /-! ### Channels with a symmetric extension have nonpositive coherent information -/
 

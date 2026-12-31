@@ -125,7 +125,7 @@ theorem toMatrix_ofZ_mulVec_logicalState {z : Fin 3 × Fin 3 → F2}
 theorem toMatrix_ofX_mulVec_logicalState {c : Fin 3 → F2} (hc : ∑ b, c b = 1) (a : F2) :
     toMatrix (ofX fun p ↦ c p.1) *ᵥ logicalState a = (-1 : ℂ) ^ a.val • logicalState a := by
   funext t
-  rw [toMatrix_ofX_mulVec_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Pauli.toMatrix_ofX_mulVec_apply, Pi.smul_apply, smul_eq_mul]
   have hb : ∀ b : Fin 3, (fun k ↦ (t + fun p : Fin 3 × Fin 3 ↦ c p.1) (b, k)) =
       (fun k ↦ t (b, k)) + fun _ ↦ c b := fun _ ↦ rfl
   have hsign : ∏ b, (-1 : ℂ) ^ (a.val * (c b).val) = (-1) ^ a.val := by

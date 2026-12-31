@@ -107,13 +107,6 @@ theorem hamLeader_zero : hamLeader 0 = 0 := by
 
 /-! ### The CSS frame -/
 
-/-- In the Steane code, a Pauli operator lies in the normalizer exactly when both of its parts are
-words of the Hamming code. -/
-theorem mem_normalizer_iff_check {P : Pauli (Fin 7)} :
-    P ∈ Steane713.code.normalizer ↔ checkMatrix *ᵥ P.x = 0 ∧ checkMatrix *ᵥ P.z = 0 := by
-  rw [Steane713.code, CSSCode.mem_normalizer_toStabCode, ← ofCheck_checkMatrix_eq_C_Z,
-    ← ofCheck_checkMatrix_eq_C_X, LinearCode.mem_ofCheck, LinearCode.mem_ofCheck]
-
 theorem f2_vec_add_eq_zero_iff {α : Type*} {u v : α → F2} : u + v = 0 ↔ u = v := by
   constructor
   · intro h
@@ -134,7 +127,7 @@ theorem syndrome_eq_iff (F : Steane713.code.Frame (Fin 1) κ) {P P' : Pauli (Fin
     rw [Pauli.syndrome_mul, f2_vec_add_eq_zero_iff]
   change Pauli.syndrome F.gen P = Pauli.syndrome F.gen P' ↔ _
   rw [h, F.isBasis.isGeneratedBy.syndrome_eq_zero_iff,
-    mem_normalizer_iff_check, GenPauli.mul_x, GenPauli.mul_z, mulVec_add, mulVec_add,
+    Steane713.mem_normalizer_iff, GenPauli.mul_x, GenPauli.mul_z, mulVec_add, mulVec_add,
     f2_vec_add_eq_zero_iff, f2_vec_add_eq_zero_iff]
 
 /-- **The CSS correction table**: for the syndrome `s`, the operator `X^{a} Z^{b}` whose parts are
