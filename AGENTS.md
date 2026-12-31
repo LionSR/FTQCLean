@@ -14,6 +14,7 @@ FTQCLean is a Lean 4 library on quantum error correction and fault-tolerant quan
 - If the source is wrong or unclear, write a short note in `docs/paper-gaps/`. State its kind and status in a line `\gapnote{kind}{status}` after `\maketitle`, and run `tools/gaps.py --write`.
 - If a theorem needs a fact that is not proved, make it an explicit hypothesis, say so in the docstring, and add it to `docs/assumptions.md`.
 - Use what the library and Mathlib already have. Put lemmas that other papers need where others will find them.
+- After a build, `lake env lean --run ../QICLean/scripts/redundant.lean FTQCLean` (with QICLean checked out next to this repository, about 14 GB of memory) lists the statements that are proved more than once and those that QICLean already proves. Keep one proof where others will find it, and delete the copies.
 - Get the prebuilt Mathlib with `lake exe cache get`. Never build Mathlib from source.
 - Add a new module to `FTQCLean.lean`, commit its file, and run `tools/check_modules.py`.
 - Build the modules you changed. Warnings are errors, and `sorry` is allowed only in `skeleton/`.
