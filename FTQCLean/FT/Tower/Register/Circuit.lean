@@ -81,11 +81,6 @@ theorem Frag.sum_recLaw {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q) :
   rw [sum_comm] at h
   simpa [C, Frag.flip_zero, mul_ite, mul_one, mul_zero] using h
 
-theorem Frag.recLaw_nonneg {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q) (s : P.Loc → F2) :
-    0 ≤ P.recLaw s := by
-  rw [P.recLaw_eq_nsq]
-  exact Noiseless.nsq_nonneg _
-
 /-- **A register circuit with lanes `κ`** (Yamasaki–Koashi, arXiv:2207.08826v3, registers of
 eq. `k_Q_l`): locations in time order acting on the registers `Q`, each applying its operation
 to every lane, and a classical output computed from the records of all lanes. -/

@@ -85,20 +85,25 @@ noncomputable def omegaBar : ℂ := Complex.exp (-(Real.pi / 4) * Complex.I)
 
 @[simp] theorem star_omegaBar : star omegaBar = omega := conj_omegaBar
 
-private theorem omega_mul_omega : omega * omega = Complex.I := by
+/-- `ω² = i`. -/
+theorem omega_mul_omega : omega * omega = Complex.I := by
   rw [omega, ← Complex.exp_add]
   convert Complex.exp_pi_div_two_mul_I using 2
   ring
 
-@[simp] private theorem omegaBar_mul_omega : omegaBar * omega = 1 := by
+/-- `ω̄ ω = 1`. -/
+theorem omegaBar_mul_omega : omegaBar * omega = 1 := by
   rw [omega, omegaBar, ← Complex.exp_add]
   convert Complex.exp_zero using 2
   ring
 
+attribute [local simp] omegaBar_mul_omega
+
 @[simp] private theorem omega_mul_omegaBar : omega * omegaBar = 1 := by
   rw [mul_comm, omegaBar_mul_omega]
 
-private theorem omegaBar_mul_I : omegaBar * Complex.I = omega := by
+/-- `ω̄ i = ω`. -/
+theorem omegaBar_mul_I : omegaBar * Complex.I = omega := by
   rw [← omega_mul_omega, ← mul_assoc, omegaBar_mul_omega, one_mul]
 
 private theorem omega_eq : omega = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (1 + Complex.I) := by

@@ -126,7 +126,7 @@ theorem idealPt_succ_of_not_bornAt (ω : E.Lab → Bool) {t : ℕ} {i : Fin B}
 omit [Fintype CX] [Fintype CZ] in
 theorem blockBits_gateBody_x (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     {i : Fin B} (hl : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
-    blockBits (run E.basis (E.gateBody t) 0 ω s) i = blockBits s i +
+    blockBits (run E.basis (E.gateSeg t) 0 ω s) i = blockBits s i +
       (∑ k, if E.CnotAt t k ∧ (E.chain.gate k).anc₁ = i then
         blockBits s (E.chain.gate k).data else 0) +
       ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ e.2 = i then blockBits s e.1 else 0 :=
@@ -135,7 +135,7 @@ theorem blockBits_gateBody_x (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B
 omit [Fintype CX] [Fintype CZ] in
 theorem blockBits_gateBody_z (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     {i : Fin B} (hl : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
-    blockBits (run (fun l => !E.basis l) (E.gateBody t) 0 ω s) i = blockBits s i +
+    blockBits (run (fun l => !E.basis l) (E.gateSeg t) 0 ω s) i = blockBits s i +
       (∑ k, if E.CnotAt t k ∧ (E.chain.gate k).data = i then
         blockBits s (E.chain.gate k).anc₁ else 0) +
       ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ e.1 = i then blockBits s e.2 else 0 :=
@@ -144,14 +144,14 @@ theorem blockBits_gateBody_z (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B
 theorem blockBits_xSt_succ (ω : E.Lab → Bool) {t : ℕ} (ht : t < T) {i : Fin B}
     (hl : E.liveN t i = true) :
     blockBits (E.xSt ω (t + 1)) i =
-      blockBits (run E.basis (E.gateBody ⟨t, ht⟩) 0 ω (E.xSt ω t)) i + E.extX ω ⟨t, ht⟩ i := by
+      blockBits (run E.basis (E.gateSeg ⟨t, ht⟩) 0 ω (E.xSt ω t)) i + E.extX ω ⟨t, ht⟩ i := by
   rw [xSt, E.run_initSeg_roundsUpTo_succ _ _ ht, run_roundProg]
   exact E.blockBits_extSeg_x ω _ _ hl
 
 theorem blockBits_zSt_succ (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool)
     {t : ℕ} (ht : t < T) {i : Fin B} (hl : E.liveN t i = true) :
     blockBits (E.zSt ω (t + 1)) i =
-      blockBits (run (fun l => !E.basis l) (E.gateBody ⟨t, ht⟩) 0 ω (E.zSt ω t)) i +
+      blockBits (run (fun l => !E.basis l) (E.gateSeg ⟨t, ht⟩) 0 ω (E.zSt ω t)) i +
         E.extZ ω ⟨t, ht⟩ i := by
   rw [zSt, E.run_initSeg_roundsUpTo_succ _ _ ht, run_roundProg]
   exact E.blockBits_extSeg_z hcomm ω _ _ hl
@@ -175,18 +175,18 @@ theorem blockBits_xSt_add_mem (ω : E.Lab → Bool) :
     by_cases hb : E.BornAt (t + 1) i
     · rw [E.blockBits_xSt_succ ω ht hl, E.blockBits_gateBody_bornAt_x ω _ _ hb]
       exact add_add_mem_of_eq (by rw [E.idealPt_of_bornAt ω hb]) (E.extX_mem ω _ i)
-    obtain ⟨t', he, hlt, -⟩ := E.liveN_pred_of_not_bornAt hl hb
+    obtain ⟨t', he, hlt, -⟩ := E.liveN_pred hl hb
     obtain rfl : t = t' := by omega
     rw [E.blockBits_xSt_succ ω ht hl, E.blockBits_gateBody_x ω ⟨t + 1, ht⟩ _ hl hb,
       E.idealPt_succ_of_not_bornAt ω hb, map_add, x_cnotAdd]
     refine add_sum_ite_mem _ _ (ih (by omega) i hlt) (fun k hk => ?_) (fun k e hk => ?_)
       (E.extX_mem ω _ i)
     · obtain ⟨t'', he', hlt', -⟩ :=
-        E.liveN_pred_of_not_bornAt hk.1.2.1 (E.not_bornAt_of_cnotAt hk.1 _)
+        E.liveN_pred hk.1.2.1 (E.not_bornAt_of_cnotAt hk.1 _)
       obtain rfl : t = t'' := by simp only at he'; omega
       exact ih (by omega) _ hlt'
     · obtain ⟨t'', he', hlt', -⟩ :=
-        E.liveN_pred_of_not_bornAt hk.1.2.2.1 (E.not_bornAt_of_linkAt hk.1 _)
+        E.liveN_pred hk.1.2.2.1 (E.not_bornAt_of_linkAt hk.1 _)
       obtain rfl : t = t'' := by simp only at he'; omega
       exact ih (by omega) _ hlt'
 
@@ -209,18 +209,18 @@ theorem blockBits_zSt_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0
     by_cases hb : E.BornAt (t + 1) i
     · rw [E.blockBits_zSt_succ hcomm ω ht hl, E.blockBits_gateBody_bornAt_z ω _ _ hb]
       exact add_add_mem_of_eq (by rw [E.idealPt_of_bornAt ω hb]) (E.extZ_mem ω _ i)
-    obtain ⟨t', he, hlt, -⟩ := E.liveN_pred_of_not_bornAt hl hb
+    obtain ⟨t', he, hlt, -⟩ := E.liveN_pred hl hb
     obtain rfl : t = t' := by omega
     rw [E.blockBits_zSt_succ hcomm ω ht hl, E.blockBits_gateBody_z ω ⟨t + 1, ht⟩ _ hl hb,
       E.idealPt_succ_of_not_bornAt ω hb, map_add, z_cnotAdd]
     refine add_sum_ite_mem _ _ (ih (by omega) i hlt) (fun k hk => ?_) (fun k e hk => ?_)
       (E.extZ_mem ω _ i)
     · obtain ⟨t'', he', hlt', -⟩ :=
-        E.liveN_pred_of_not_bornAt hk.1.2.2 (E.not_bornAt_of_cnotAt hk.1 _)
+        E.liveN_pred hk.1.2.2 (E.not_bornAt_of_cnotAt hk.1 _)
       obtain rfl : t = t'' := by simp only at he'; omega
       exact ih (by omega) _ hlt'
     · obtain ⟨t'', he', hlt', -⟩ :=
-        E.liveN_pred_of_not_bornAt hk.1.2.2.2 (E.not_bornAt_of_linkAt hk.1 _)
+        E.liveN_pred hk.1.2.2.2 (E.not_bornAt_of_linkAt hk.1 _)
       obtain rfl : t = t'' := by simp only at he'; omega
       exact ih (by omega) _ hlt'
 
@@ -321,7 +321,7 @@ theorem mulVec_HZ_eq_zero (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) {y
 theorem mulVec_blockBits_gateBody_x (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) (ω : E.Lab → Bool) {t : ℕ} (ht : t < T) {i : Fin B}
     (hl : E.liveN t i = true) :
-    E.HX *ᵥ blockBits (run E.basis (E.gateBody ⟨t, ht⟩) 0 ω (E.xSt ω t)) i = 0 := by
+    E.HX *ᵥ blockBits (run E.basis (E.gateSeg ⟨t, ht⟩) 0 ω (E.xSt ω t)) i = 0 := by
   rw [eq_add_add_add_F2 (E.blockBits_xSt_succ ω ht hl) (Symp.x (E.idealPt ω t i)),
     Matrix.mulVec_add, Matrix.mulVec_add,
     E.mulVec_HX_eq_zero hcomm
@@ -333,7 +333,7 @@ theorem mulVec_blockBits_gateBody_x (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c'
 theorem mulVec_blockBits_gateBody_z (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) (ω : E.Lab → Bool) {t : ℕ} (ht : t < T) {i : Fin B}
     (hl : E.liveN t i = true) :
-    E.HZ *ᵥ blockBits (run (fun l => !E.basis l) (E.gateBody ⟨t, ht⟩) 0 ω (E.zSt ω t)) i = 0 := by
+    E.HZ *ᵥ blockBits (run (fun l => !E.basis l) (E.gateSeg ⟨t, ht⟩) 0 ω (E.zSt ω t)) i = 0 := by
   rw [eq_add_add_add_F2 (E.blockBits_zSt_succ hcomm ω ht hl) (Symp.z (E.idealPt ω t i)),
     Matrix.mulVec_add, Matrix.mulVec_add,
     E.mulVec_HZ_eq_zero hcomm

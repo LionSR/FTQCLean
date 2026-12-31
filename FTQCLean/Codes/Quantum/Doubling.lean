@@ -54,10 +54,6 @@ theorem one_dotProduct_eq_zero_iff (x : ι → F2) :
     (1 : ι → F2) ⬝ᵥ x = 0 ↔ hammingNorm x % 2 = 0 := by
   rw [one_dotProduct, ← Nat.cast_zero, ZMod.natCast_eq_natCast_iff']
 
-theorem hammingNorm_one_add (x : ι → F2) :
-    hammingNorm (1 + x) + hammingNorm x = Fintype.card ι :=
-  hammingNorm_one_add_add_hammingNorm x
-
 /-- The dual of `S ⊕ ⟨1⟩`: the even-weight vectors of `S^⊥`. -/
 theorem mem_dual_sup_one_iff {S : LinearCode F2 ι} {z : ι → F2} :
     z ∈ (S ⊔ Submodule.span F2 {(1 : ι → F2)}).dual ↔
@@ -208,8 +204,8 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
     · rw [one_smul] at hB hCm
       rw [add_comm (pC v)] at hCm
       have h8 := hS.eight_dvd _ hCm
-      have h1 := hammingNorm_one_add (pA v)
-      have h2 := hammingNorm_one_add (pC v)
+      have h1 := hammingNorm_one_add_add_hammingNorm (pA v)
+      have h2 := hammingNorm_one_add_add_hammingNorm (pC v)
       rw [hB, add_comm (pA v)]
       omega
   one_notMem h := hC.one_notMem h.1
@@ -219,7 +215,7 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
     have hdA := hC.dist _ hA
     have hall : ds ≤ Fintype.card α := by
       have h1 := hC.dist 1 (by rw [F2.vec_add_self]; exact C.zero_mem)
-      have h0 := hammingNorm_one_add (0 : α → F2)
+      have h0 := hammingNorm_one_add_add_hammingNorm (0 : α → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
     rw [hammingNorm_split]
@@ -227,7 +223,7 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
     · omega
     · rw [pB_add, pA_add, pB_one, pA_one] at hB
       have hB' := add_one_eq _ _ hB
-      have h1 := hammingNorm_one_add (pA v)
+      have h1 := hammingNorm_one_add_add_hammingNorm (pA v)
       rw [hB']
       omega
   zdist := by
@@ -309,7 +305,7 @@ theorem isSD_of_css {α : Type*} [Fintype α] (Q : CSSCode α)
   rw [hk, hZ] at hadd
   change 1 + Module.finrank F2 C + Module.finrank F2 C = _ at hadd
   have hw1 : hammingNorm (1 : α → F2) = Fintype.card α := by
-    have h0 := hammingNorm_one_add (0 : α → F2)
+    have h0 := hammingNorm_one_add_add_hammingNorm (0 : α → F2)
     rwa [add_zero, hammingNorm_zero, add_zero] at h0
   have h1mem : (1 : α → F2) ∈ C.dual := by
     rw [LinearCode.mem_dual]
@@ -432,8 +428,8 @@ theorem hammingNorm_add_mod_eight (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) {u s :
     omega
   · have h1 := h8 _ (S.add_mem hu hs)
     have h2 := h8 _ hu
-    have e1 := hammingNorm_one_add (u + s)
-    have e2 := hammingNorm_one_add u
+    have e1 := hammingNorm_one_add_add_hammingNorm (u + s)
+    have e2 := hammingNorm_one_add_add_hammingNorm u
     rw [← add_assoc] at e1
     omega
 
@@ -441,7 +437,7 @@ theorem hammingNorm_add_mod_eight (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) {u s :
 theorem hammingNorm_mod_eight_of_one_add (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) {u : β → F2}
     (hu : 1 + u ∈ S) : hammingNorm u % 8 = Fintype.card β % 8 := by
   have := h8 _ hu
-  have := hammingNorm_one_add u
+  have := hammingNorm_one_add_add_hammingNorm u
   omega
 
 theorem one_mem_dual_C_Z : (1 : β → F2) ∈ (toCSS S).C_Z.dual :=
@@ -497,7 +493,7 @@ theorem transversalT_logical (h8 : ∀ s ∈ S, 8 ∣ hammingNorm s) (hn : Finty
       Nat.cast_zero, zero_mul, zero_mul, Complex.exp_zero, mul_one]
   · rw [transversalT_mulVec_cosetState h8 one_mem_dual_C_Z]
     have hw : hammingNorm (1 : β → F2) % 8 = (1 : ℕ) % 8 := by
-      have h0 := hammingNorm_one_add (0 : β → F2)
+      have h0 := hammingNorm_one_add_add_hammingNorm (0 : β → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
     rw [Complex.exp_pi_div_four_eq hw, Nat.cast_one, one_mul]

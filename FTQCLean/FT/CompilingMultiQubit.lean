@@ -244,12 +244,6 @@ open scoped Matrix.Norms.L2Operator
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem onSite_add (j : ι) (A B : Matrix F2 F2 ℂ) :
-    Qubit.onSite j (A + B) = Qubit.onSite j A + Qubit.onSite j B := by
-  ext t s
-  rw [Matrix.add_apply, Qubit.onSite_apply, Qubit.onSite_apply, Qubit.onSite_apply]
-  split_ifs <;> simp
-
 /-- `Qubit.onSite j` as a star algebra homomorphism `M₂(ℂ) → M_{2^n}(ℂ)`. -/
 noncomputable def onSiteStarAlgHom (j : ι) :
     Matrix F2 F2 ℂ →⋆ₙₐ[ℂ] Matrix (ι → F2) (ι → F2) ℂ where
@@ -258,7 +252,7 @@ noncomputable def onSiteStarAlgHom (j : ι) :
   map_zero' := by
     have h := onSite_smul j 0 (1 : Matrix F2 F2 ℂ)
     rwa [zero_smul, zero_smul] at h
-  map_add' := onSite_add j
+  map_add' := Qubit.onSite_add j
   map_mul' A B := (Qubit.onSite_mul j A B).symm
   map_star' A := (Qubit.onSite_conjTranspose j A).symm
 

@@ -195,16 +195,18 @@ theorem mem_sliceSub_zt (T : Finset V) {w : (V → F2) → ℂ}
   · have hp := facT_prod S (fun q hq => by
       rw [hS, Finset.mem_filter] at hq
       exact hT q hq.1 hq.2) ((splitX X).symm (x, z))
-    have hr : reset S ((splitX X).symm (x, z)) = (splitX X).symm (0, z) := by
+    have hr : Finset.piecewise S 0 ((splitX X).symm (x, z)) = (splitX X).symm (0, z) := by
       funext v
       by_cases hv : v ∈ X
       · rw [splitX_symm_of_mem X _ _ hv]
         by_cases hvT : v ∈ T
-        · simp [reset, hS, hv, hvT]
-        · simp only [reset, hS, Finset.mem_filter, hv, hvT, and_false, ↓reduceIte]
+        · simp [Finset.piecewise, hS, hv, hvT]
+        · simp only [Finset.piecewise, Pi.zero_apply, hS, Finset.mem_filter, hv, hvT, and_false,
+            ↓reduceIte]
           rw [splitX_symm_of_mem X _ _ hv]
           exact hx ⟨v, hv⟩ hvT
-      · simp only [reset, hS, Finset.mem_filter, hv, false_and, ↓reduceIte]
+      · simp only [Finset.piecewise, Pi.zero_apply, hS, Finset.mem_filter, hv, false_and,
+          ↓reduceIte]
         rw [splitX_symm_of_not_mem X _ _ hv, splitX_symm_of_not_mem X _ _ hv]
     have hz : zt X T x = ∏ q ∈ S, magicStateT ((splitX X).symm (x, z) q) := by
       rw [zt, hS, Finset.prod_filter, ← Finset.prod_coe_sort X]

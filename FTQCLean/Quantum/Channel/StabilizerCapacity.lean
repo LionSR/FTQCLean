@@ -87,7 +87,7 @@ theorem sum_pauliDist (p : Fin 4 → ℝ) : ∑ a, pauliDist p a = ∑ i, p i :=
 
 /-- The entropy of the Pauli class is the entropy of the distribution `p`. -/
 theorem entropy_pauliDist (p : Fin 4 → ℝ) :
-    IIDProb.entropy (pauliDist p) = ∑ i, Real.negMulLog (p i) :=
+    DiscreteEntropy.H (pauliDist p) = ∑ i, Real.negMulLog (p i) :=
   Equiv.sum_comp pauliIndex (fun i ↦ Real.negMulLog (p i))
 
 /-- The depolarizing channel has the depolarizing distribution of Pauli classes. -/

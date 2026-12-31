@@ -129,10 +129,6 @@ theorem rep_smul_left (q : Q) (c : ℂ) (σ : Matrix F2 F2 ℂ) (S : RM Q) :
   simp only [rep_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc]
 
 omit [Fintype Q] in
-theorem update_add_single (x : Q → F2) (q : Q) (a e : F2) :
-    Function.update (x + Pi.single q a) q e = Function.update x q e := by
-  rw [F2.add_single_eq_update, Function.update_idem]
-
 /-- **A Pauli operator, by conjugation, in entries**. -/
 theorem pmat_conj_apply (a b : Q → F2) (S : RM Q) (x y : Q → F2) :
     (pmat a b * S * (pmat a b)ᴴ) x y = F2.sign ℂ (b ⬝ᵥ (x + a)) * S (x + a) (y + a) * F2.sign ℂ (b
@@ -453,8 +449,7 @@ open QCoh
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem bf_add (a b : Bool) : F2.ofBool (a + b) = F2.ofBool a + F2.ofBool b := by
-  cases a <;> cases b <;> rfl
+
 
 /-- The ideal Kraus operator of the outcome `c` of a preparation of `q` with basis `β`: measure
 (`Z` for `|0⟩`, `X` for `|+⟩`) and flip back. -/

@@ -341,16 +341,17 @@ variable {B : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 omit [Fintype K] [DecidableEq K] in
 /-- The read-out of the blocks is additive in the point. -/
 theorem readOut_blkOf_add (bas : Fin B → Bool) (p p' : Symp (Fin B × K) F2) :
-    readOut bas (blkOf (p + p')) = readOut bas (blkOf p) + readOut bas (blkOf p') := by
+    readOut bas (FTQCLean.Tower.blockFrame (p + p')) = readOut bas (FTQCLean.Tower.blockFrame p)
+      + readOut bas (FTQCLean.Tower.blockFrame p') := by
   funext i
-  by_cases h : bas i <;> ext k <;> simp [readOut, LogicalCSS.selPair, blkOf, h]
+  by_cases h : bas i <;> ext k <;> simp [readOut, LogicalCSS.selPair, FTQCLean.Tower.blockFrame, h]
 
 /-- **A Pauli frame shifts the outcome by its read-out**: the Born law of `P σ P†`,
 `P = X^a Z^b`, at `y` is the Born law of `σ` at `y` plus the read-out of the point `(a | b)`. -/
 theorem mixedBorn_pmat_conj (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
     (bas : Fin B → Bool) (f : Symp (Fin B × K) F2) (y : Fin B → (K → F2) × (K → F2)) :
     mixedBorn (pmat (Symp.x f) (Symp.z f) * σ * (pmat (Symp.x f) (Symp.z f))ᴴ) bas y =
-      mixedBorn σ bas (y + readOut bas (blkOf f)) := by
+      mixedBorn σ bas (y + readOut bas (FTQCLean.Tower.blockFrame f)) := by
   rw [← ppPush_readOut, ← ppPush_readOut]
   unfold ppPush
   congr 1
@@ -358,8 +359,8 @@ theorem mixedBorn_pmat_conj (σ : Matrix (Fin B × K → F2) (Fin B × K → F2)
   have hz : Symp.z (bpt (ofF (Symp.x f)) (ofF (Symp.z f))) = toF (ofF (Symp.z f)) := rfl
   rw [← bpt_ofF f, hx, hz]
   simp only [ppCoef_pmat_conj]
-  rw [← sum_add_right (fun x z => if readOut bas (blkOf (bpt x z)) =
-    y + readOut bas (blkOf (bpt (ofF (Symp.x f)) (ofF (Symp.z f)))) then
+  rw [← sum_add_right (fun x z => if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) =
+    y + readOut bas (FTQCLean.Tower.blockFrame (bpt (ofF (Symp.x f)) (ofF (Symp.z f)))) then
       ppCoef σ x z else 0) (ofF (Symp.x f)) (ofF (Symp.z f))]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => ?_
   simp only [bpt_add, readOut_blkOf_add, add_left_inj]

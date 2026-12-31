@@ -148,6 +148,19 @@ def PrepFirst (S : Set Q) : List (L × Op Q) → Prop
     | .meas q => q ∈ S ∧ PrepFirst S P
     | .wait _ => PrepFirst S P
 
+/-- `PrepFirst` is monotone in the set of qubits that already hold a state. -/
+theorem PrepFirst.mono {S S' : Set Q} (h : S ⊆ S') {P : List (L × Op Q)} (hP : PrepFirst S P) :
+    PrepFirst S' P := by
+  induction P generalizing S S' with
+  | nil => trivial
+  | cons x P ih =>
+    obtain ⟨l, op⟩ := x
+    cases op with
+    | prep q => exact ih (Set.insert_subset_insert h) hP
+    | cnot a b _ => exact ⟨h hP.1, h hP.2.1, ih h hP.2.2⟩
+    | meas q => exact ⟨h hP.1, ih h hP.2⟩
+    | wait q => exact ih h hP
+
 variable [DecidableEq Q] [DecidableEq L]
 
 /-- **An initial frame on unprepared qubits is never seen**: without faults and tape, a run of a

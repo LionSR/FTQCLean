@@ -102,10 +102,11 @@ theorem ofSymp_mul_junkMat_outEnc (v : Symp (G.B ⊕ U.UAnc) F2) (χ : (U.JunkQ 
   have hmem : ∀ q : G.B ⊕ U.UAnc, q ∈ univ.map U.junkEmb ↔ q ≠ o := fun q => by
     simp only [mem_map, mem_univ, true_and]
     exact ⟨fun ⟨j, hj⟩ => hj ▸ j.property, fun hq => ⟨⟨q, hq⟩, rfl⟩⟩
-  have hzo : ∀ u : G.B ⊕ U.UAnc → F2, zeroOn (univ.map U.junkEmb) u o = u o := fun u => by
-    simp [zeroOn, hmem]
-  have hzj : ∀ (u : G.B ⊕ U.UAnc → F2) q, q ≠ o → zeroOn (univ.map U.junkEmb) u q = 0 :=
-    fun u q hq => by simp [zeroOn, (hmem q).2 hq]
+  have hzo : ∀ u : G.B ⊕ U.UAnc → F2, Finset.piecewise (univ.map U.junkEmb) 0 u o = u o := fun u
+      => by
+    simp [Finset.piecewise, hmem]
+  have hzj : ∀ (u : G.B ⊕ U.UAnc → F2) q, q ≠ o → Finset.piecewise (univ.map U.junkEmb) 0 u q = 0 :=
+    fun u q hq => by simp [Finset.piecewise, (hmem q).2 hq]
   have hdot : Symp.z v ⬝ᵥ (y + Symp.x v) =
       Symp.z (Symp.comap U.junkEmb v) ⬝ᵥ (y ∘ U.junkEmb + Symp.x (Symp.comap U.junkEmb v)) +
         Symp.z e ⬝ᵥ (fun _ => (y + Symp.x v) o) := by
@@ -118,8 +119,8 @@ theorem ofSymp_mul_junkMat_outEnc (v : Symp (G.B ⊕ U.UAnc) F2) (χ : (U.JunkQ 
     rw [dotProduct, hsplit]
     simp only [dotProduct, Fintype.sum_unique]
     rfl
-  have hout : (U.outEnc (zeroOn (univ.map U.junkEmb) (y + Symp.x v)) x : ℂ) =
-      U.outEnc (zeroOn (univ.map U.junkEmb) y) (x + Symp.x e) := by
+  have hout : (U.outEnc (Finset.piecewise (univ.map U.junkEmb) 0 (y + Symp.x v)) x : ℂ) =
+      U.outEnc (Finset.piecewise (univ.map U.junkEmb) 0 y) (x + Symp.x e) := by
     simp only [outEnc]
     refine if_congr ⟨fun ⟨_, h⟩ => ⟨fun q hq => hzj y q hq, ?_⟩,
       fun ⟨_, h⟩ => ⟨fun q hq => hzj _ q hq, ?_⟩⟩ rfl rfl
@@ -131,10 +132,11 @@ theorem ofSymp_mul_junkMat_outEnc (v : Symp (G.B ⊕ U.UAnc) F2) (χ : (U.JunkQ 
       rw [Pi.add_apply, h]
       change _ + v (Sum.inl o) + v (Sum.inl o) = _
       rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-  have hsgn : U.outEnc (zeroOn (univ.map U.junkEmb) y) (x + Symp.x e) *
+  have hsgn : U.outEnc (Finset.piecewise (univ.map U.junkEmb) 0 y) (x + Symp.x e) *
       F2.sign ℂ (Symp.z e ⬝ᵥ (fun _ => (y + Symp.x v) o)) =
-      U.outEnc (zeroOn (univ.map U.junkEmb) y) (x + Symp.x e) * F2.sign ℂ (Symp.z e ⬝ᵥ x) := by
-    by_cases h : U.outEnc (zeroOn (univ.map U.junkEmb) y) (x + Symp.x e) = 0
+      U.outEnc (Finset.piecewise (univ.map U.junkEmb) 0 y) (x + Symp.x e) * F2.sign ℂ (Symp.z e ⬝ᵥ
+        x) := by
+    by_cases h : U.outEnc (Finset.piecewise (univ.map U.junkEmb) 0 y) (x + Symp.x e) = 0
     · rw [h, zero_mul, zero_mul]
     · have h' : y o = (x + Symp.x e) () := by
         by_contra hc

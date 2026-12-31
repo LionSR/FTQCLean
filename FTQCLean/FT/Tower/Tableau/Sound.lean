@@ -177,10 +177,6 @@ operations in time order. -/
 def fragCirc (P : Frag Q) (R : Type) [DecidableEq R] : FlatCircuit (Q ⊕ R) :=
   P.order.map fun l => ((P.op l).map Function.Embedding.inl).instr
 
-/-- The record of a fragment read by positions. -/
-def posRec (P : Frag Q) (τ : P.Loc → F2) : ℕ → F2 :=
-  fun n => if h : n < P.order.length then τ P.order[n] else 0
-
 theorem hermInstr_op {Q' : Type} [Fintype Q'] [DecidableEq Q'] (o : Op Q') :
     HermInstr (Q := Q') o.instr := by
   rcases o with ⟨k, q⟩
@@ -190,9 +186,9 @@ theorem hermInstr_op {Q' : Type} [Fintype Q'] [DecidableEq Q'] (o : Op Q') :
 circuit. -/
 theorem placeAlong_locOp (P : Frag Q) (τ : P.Loc → F2) :
     ManyBody.placeAlong (X := fun _ : Q ⊕ R => F2) Function.Embedding.inl (P.locOp τ) =
-      posOp (fragCirc P R) (posRec P τ) := by
+      posOp (fragCirc P R) (Frag.posOfLoc P τ) := by
   rw [Frag.locOp, placeAlong_list_prod]
-  rw [fragCirc, show posRec P τ = fun n => if h : n < P.order.length then τ P.order[n] else 0
+  rw [fragCirc, show Frag.posOfLoc P τ = fun n => if h : n < P.order.length then τ P.order[n] else 0
     from rfl, Frag.posOp_map]
   congr 2
   refine List.map_congr_left fun l _ => ?_
@@ -201,12 +197,12 @@ theorem placeAlong_locOp (P : Frag Q) (τ : P.Loc → F2) :
 /-- **Soundness of the tableau run of a fragment, in the Choi picture**: a corollary of
 `Tableau.run_sound` for the flat circuit of the fragment. -/
 theorem frag_sound (P : Frag Q) (τ : P.Loc → F2) (S : List (SPauli (Q ⊕ R)))
-    (A : Matrix (Q → F2) (R → F2) ℂ) (hA : ∀ e ∈ S, e.Fixes (posRec P τ) (vec A)) :
-    ∀ e ∈ run (fragCirc P R) 0 S, e.Fixes (posRec P τ) (vec (P.locOp τ * A)) := by
+    (A : Matrix (Q → F2) (R → F2) ℂ) (hA : ∀ e ∈ S, e.Fixes (Frag.posOfLoc P τ) (vec A)) :
+    ∀ e ∈ run (fragCirc P R) 0 S, e.Fixes (Frag.posOfLoc P τ) (vec (P.locOp τ * A)) := by
   rw [vec_mul, placeAlong_locOp]
   have h := run_sound (fragCirc P R) (fun i h => by
     obtain ⟨l, -, rfl⟩ := List.mem_map.1 h
-    exact hermInstr_op _) 0 (posRec P τ) S _ hA
+    exact hermInstr_op _) 0 (Frag.posOfLoc P τ) S _ hA
   simpa using h
 
 end FTQCLean.Tower.Tableau

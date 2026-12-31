@@ -300,7 +300,7 @@ theorem sgnBit_eq_zero_of_detCheck (L : List RawOp) (hL : ∀ o ∈ L, N₀.Vali
     {t : (N₀.frag L hL).Loc → F2}
     (ht : t ∈ detRecords (N₀.frag L hL) R (S₀m.map (decP N))) (D idx : List ℕ)
     (h : detCheck pos (runM pos L 0 S₀m) D idx = true) :
-    sgnBit D (posRec (N₀.frag L hL) t) = 0 := by
+    sgnBit D (Frag.posOfLoc (N₀.frag L hL) t) = 0 := by
   simp only [detCheck, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   obtain ⟨hidx, ⟨⟨⟨hx, hz⟩, hph⟩, hev⟩⟩ := h
   set runL := runM pos L 0 S₀m
@@ -547,8 +547,8 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
     (anc : List ℕ) (hanc₁ : ∀ j, N.ι (.inl (a j)) ∈ anc)
     (hanc₂ : ∀ n ∈ anc, ∃ j, N.ι (.inl (a j)) = n) (S₀m Tm : List MP)
     (E W : Matrix (Q → F2) (R → F2) ℂ) (t : (N₀.frag L hL).Loc → F2)
-    (hE : ∀ e ∈ S₀m.map (decP N), e.Fixes (posRec (N₀.frag L hL) t) (vec E))
-    (hT : ∀ g ∈ Tm.map (decP N), g.Fixes (posRec (N₀.frag L hL) t) (vec W))
+    (hE : ∀ e ∈ S₀m.map (decP N), e.Fixes (Frag.posOfLoc (N₀.frag L hL) t) (vec E))
+    (hT : ∀ g ∈ Tm.map (decP N), g.Fixes (Frag.posOfLoc (N₀.frag L hL) t) (vec W))
     (cm : ℕ) (hc : vec W (decV N cm) ≠ 0) (D : CertData)
     (hD : checkCert pos anc (runM pos L 0 S₀m) Tm cm D = true) :
     Nonempty (FactorCert a ((N₀.frag L hL).locOp t * E) W) := by
@@ -565,7 +565,8 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
   have htrT : ∀ j, getM trM j = prodIdx pos Tm (D.tr.getD j []) := fun j => by
     rw [getM, htrM, List.getD_eq_getElem?_getD, List.getElem?_map, List.getD_eq_getElem?_getD]
     cases D.tr[j]? <;> rfl
-  have hfixW : ∀ idx, (decP N (prodIdx pos Tm idx)).Fixes (posRec (N₀.frag L hL) t) (vec W) :=
+  have hfixW : ∀ idx, (decP N (prodIdx pos Tm idx)).Fixes (Frag.posOfLoc (N₀.frag L hL) t) (vec W)
+      :=
     fixes_prodIdx N₀ N hpos hN Tm _ _ hT
   refine factorCert_of_target (N₀.frag L hL) a (S₀m.map (decP N)) E W t hE
     (r := dgM.length) (s := trM.length)
@@ -808,8 +809,8 @@ end Enc
 /-- The record of the fragment of an instruction list read by positions. -/
 theorem posRec_frag {Q : Type} [Fintype Q] [DecidableEq Q] (N : Num Q) (L : List RawOp)
     (hL : ∀ o ∈ L, N.Valid o) (t : (N.frag L hL).Loc → F2) (n : ℕ) :
-    posRec (N.frag L hL) t n = if h : n < L.length then t ⟨n, h⟩ else 0 := by
-  unfold posRec
+    Frag.posOfLoc (N.frag L hL) t n = if h : n < L.length then t ⟨n, h⟩ else 0 := by
+  unfold Frag.posOfLoc
   simp only [Num.frag, List.length_finRange, List.getElem_finRange]
   rfl
 

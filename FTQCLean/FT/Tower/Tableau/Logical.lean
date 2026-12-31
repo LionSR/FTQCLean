@@ -198,10 +198,10 @@ theorem eq_junkMat_of_fixes {r s : ℕ} (D : StabData (Q ⊕ R → F2) r s) (hD 
   ext y x
   set b := a.trans (Function.Embedding.inl : Q ↪ Q ⊕ R)
   have key := congrFun (D.eq_smul hD (hM (y ∘ a)) hE c hcz hcc hEc)
-    (Sum.elim (zeroOn (univ.map a) y) x)
-  have hz : ∀ j, Sum.elim (zeroOn (univ.map a) y) x (b j) = 0 := fun j => by
-    simp [b, zeroOn]
-  have hsum : Sum.elim (zeroOn (univ.map a) y) x + Function.extend b (y ∘ a) 0 =
+    (Sum.elim (Finset.piecewise (univ.map a) 0 y) x)
+  have hz : ∀ j, Sum.elim (Finset.piecewise (univ.map a) 0 y) x (b j) = 0 := fun j => by
+    simp [b, Finset.piecewise]
+  have hsum : Sum.elim (Finset.piecewise (univ.map a) 0 y) x + Function.extend b (y ∘ a) 0 =
       Sum.elim y x := by
     funext t
     rcases t with q | q
@@ -209,10 +209,10 @@ theorem eq_junkMat_of_fixes {r s : ℕ} (D : StabData (Q ⊕ R → F2) r s) (hD 
       · obtain ⟨j, rfl⟩ := h
         have : b j = Sum.inl (a j) := rfl
         rw [Pi.add_apply, ← this, b.injective.extend_apply]
-        simp [b, zeroOn]
+        simp [b, Finset.piecewise]
       · have h' : ¬∃ j, b j = Sum.inl q := fun ⟨j, hj⟩ => h ⟨j, Sum.inl_injective hj⟩
         rw [Pi.add_apply, Function.extend_apply' _ _ _ h']
-        simp only [Sum.elim_inl, Pi.zero_apply, add_zero, zeroOn]
+        simp only [Sum.elim_inl, Pi.zero_apply, add_zero, Finset.piecewise]
         rw [ite_eq_right_iff.2 fun hq => absurd (by simpa using hq) h]
     · have h' : ¬∃ j, b j = Sum.inr q := fun ⟨j, hj⟩ => Sum.inl_ne_inr hj
       rw [Pi.add_apply, Function.extend_apply' _ _ _ h']
@@ -283,8 +283,9 @@ def Usable (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R))) (e : SPauli 
 
 theorem Usable.fixes_slice {P : Frag Q} {a : J ↪ Q} {S : List (SPauli (Q ⊕ R))}
     {e : SPauli (Q ⊕ R)} (he : Usable P a S e) (t : P.Loc → F2) (E : Matrix (Q → F2) (R → F2) ℂ)
-    (hE : ∀ e ∈ S, e.Fixes (posRec P t) (vec E)) (α : J → F2) :
-    e.Fixes (posRec P t) (slice (a.trans Function.Embedding.inl) α (vec (P.locOp t * E))) := by
+    (hE : ∀ e ∈ S, e.Fixes (Frag.posOfLoc P t) (vec E)) (α : J → F2) :
+    e.Fixes (Frag.posOfLoc P t) (slice (a.trans Function.Embedding.inl) α (vec (P.locOp t * E))) :=
+        by
   rcases he with ⟨⟨l, hl, hp, hr⟩, hx, hz⟩ | ⟨hx, hph, hr, hz⟩
   · have h := SPauli.fixes_prod fun f hf => frag_sound P t S E hE f (hl f hf)
     exact (h.of_sgnBit hp (hr _)).slice _ hx hz α
@@ -297,7 +298,7 @@ vanish. Every hypothesis but `hW` and `hc` is about the Pauli parts of the final
 check on the mirrored run (`Reflect.decP_runM`). -/
 theorem factorCert_of_run {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R)))
     (E W : Matrix (Q → F2) (R → F2) ℂ) (t : P.Loc → F2)
-    (hE : ∀ e ∈ S, e.Fixes (posRec P t) (vec E))
+    (hE : ∀ e ∈ S, e.Fixes (Frag.posOfLoc P t) (vec E))
     (dg : Fin r → SPauli (Q ⊕ R)) (av : Fin r → F2) (tr : Fin s → SPauli (Q ⊕ R))
     (rd : Fin s → Q ⊕ R → F2)
     (hdu : ∀ i, Usable P a S (dg i)) (htu : ∀ j, Usable P a S (tr j))
@@ -307,13 +308,14 @@ theorem factorCert_of_run {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (SPau
     (α : Q ⊕ R → Fin r → F2) (β : Q ⊕ R → Fin s → F2)
     (hspan : ∀ q q', (∑ i, α q i * (dg i).p.z q') + ∑ j, β q j * rd j q' =
       if q' = q then 1 else 0)
-    (hW : (∀ i, (dg i).Fixes (posRec P t) (vec W)) ∧ ∀ j, (tr j).Fixes (posRec P t) (vec W))
-    (c : Q ⊕ R → F2) (hc : (∀ i, (dg i).p.z ⬝ᵥ c = av i + sgnBit (dg i).r (posRec P t)) ∧
+    (hW : (∀ i, (dg i).Fixes (Frag.posOfLoc P t) (vec W)) ∧ ∀ j, (tr j).Fixes (Frag.posOfLoc P t)
+        (vec W))
+    (c : Q ⊕ R → F2) (hc : (∀ i, (dg i).p.z ⬝ᵥ c = av i + sgnBit (dg i).r (Frag.posOfLoc P t)) ∧
       (∀ j, rd j ⬝ᵥ c = 0) ∧ vec W c ≠ 0) :
     Nonempty (FactorCert a (P.locOp t * E) W) :=
   ⟨{ r := r
      s := s
-     D := SPauli.stabData dg av tr rd (posRec P t)
+     D := SPauli.stabData dg av tr rd (Frag.posOfLoc P t)
      c := c
      isEchelon := SPauli.isEchelon_stabData dg av tr rd _ hcx hzx α β hspan
      fixes_W := SPauli.fixes_stabData dg av tr rd hdx hda hW.1 hW.2
@@ -329,7 +331,7 @@ themselves, and the diagonal constraints at the base configuration read off from
 (`Tableau.SPauli.Fixes.diag`). -/
 theorem factorCert_of_target {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R)))
     (E W : Matrix (Q → F2) (R → F2) ℂ) (t : P.Loc → F2)
-    (hE : ∀ e ∈ S, e.Fixes (posRec P t) (vec E))
+    (hE : ∀ e ∈ S, e.Fixes (Frag.posOfLoc P t) (vec E))
     (dg : Fin r → SPauli (Q ⊕ R)) (av : Fin r → F2) (tr : Fin s → SPauli (Q ⊕ R))
     (rd : Fin s → Q ⊕ R → F2)
     (hdu : ∀ i, Usable P a S (dg i)) (htu : ∀ j, Usable P a S (tr j))
@@ -339,7 +341,8 @@ theorem factorCert_of_target {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (S
     (α : Q ⊕ R → Fin r → F2) (β : Q ⊕ R → Fin s → F2)
     (hspan : ∀ q q', (∑ i, α q i * (dg i).p.z q') + ∑ j, β q j * rd j q' =
       if q' = q then 1 else 0)
-    (hdW : ∀ i, (dg i).Fixes (posRec P t) (vec W)) (htW : ∀ j, (tr j).Fixes (posRec P t) (vec W))
+    (hdW : ∀ i, (dg i).Fixes (Frag.posOfLoc P t) (vec W)) (htW : ∀ j,
+        (tr j).Fixes (Frag.posOfLoc P t) (vec W))
     (c : Q ⊕ R → F2) (hrc : ∀ j, rd j ⬝ᵥ c = 0) (hc : vec W c ≠ 0) :
     Nonempty (FactorCert a (P.locOp t * E) W) :=
   factorCert_of_run P a S E W t hE dg av tr rd hdu htu hdx hda hcx hzx α β hspan ⟨hdW, htW⟩ c
@@ -410,22 +413,22 @@ at which every product of elements of the tableau run of the flat circuit of `P`
 def detRecords (P : Frag Q) (R : Type) [Fintype R] [DecidableEq R] (S : List (SPauli (Q ⊕ R))) :
     Set (P.Loc → F2) :=
   {t | ∀ l : List (SPauli (Q ⊕ R)), (∀ f ∈ l, f ∈ run (fragCirc P R) 0 S) →
-    ((SPauli.prod l).p = 1 → sgnBit (SPauli.prod l).r (posRec P t) = 0) ∧
-    ((SPauli.prod l).p = -1 → sgnBit (SPauli.prod l).r (posRec P t) = 1)}
+    ((SPauli.prod l).p = 1 → sgnBit (SPauli.prod l).r (Frag.posOfLoc P t) = 0) ∧
+    ((SPauli.prod l).p = -1 → sgnBit (SPauli.prod l).r (Frag.posOfLoc P t) = 1)}
 
 /-- **A detector vanishes on the detector-consistent records**: a product of elements of the
 tableau run with Pauli part `1` has sign bit `0`. -/
 theorem sgnBit_eq_zero_of_mem_detRecords {P : Frag Q} {S : List (SPauli (Q ⊕ R))}
     {t : P.Loc → F2} (ht : t ∈ detRecords P R S) (l : List (SPauli (Q ⊕ R)))
     (hl : ∀ f ∈ l, f ∈ run (fragCirc P R) 0 S) (hp : (SPauli.prod l).p = 1) :
-    sgnBit (SPauli.prod l).r (posRec P t) = 0 :=
+    sgnBit (SPauli.prod l).r (Frag.posOfLoc P t) = 0 :=
   (ht l hl).1 hp
 
 /-- **A record at which the branch operator does not annihilate the input is
 detector-consistent.** -/
 theorem mem_detRecords_of_ne_zero (P : Frag Q) (S : List (SPauli (Q ⊕ R)))
     (A : Matrix (Q → F2) (R → F2) ℂ) (t : P.Loc → F2)
-    (hA : ∀ e ∈ S, e.Fixes (posRec P t) (vec A)) (h : P.locOp t * A ≠ 0) :
+    (hA : ∀ e ∈ S, e.Fixes (Frag.posOfLoc P t) (vec A)) (h : P.locOp t * A ≠ 0) :
     t ∈ detRecords P R S := by
   have hv : vec (P.locOp t * A) ≠ 0 := by
     intro h0
@@ -435,10 +438,10 @@ theorem mem_detRecords_of_ne_zero (P : Frag Q) (S : List (SPauli (Q ⊕ R)))
   intro l hl
   have hf := SPauli.fixes_prod fun f hf => frag_sound P t S A hA f (hl f hf)
   refine ⟨fun hp => ?_, fun hp => ?_⟩
-  · rcases F2.eq_zero_or_eq_one (sgnBit (SPauli.prod l).r (posRec P t)) with h0 | h1
+  · rcases F2.eq_zero_or_eq_one (sgnBit (SPauli.prod l).r (Frag.posOfLoc P t)) with h0 | h1
     · exact h0
     · exact absurd (hf.eq_zero_of_detector hp h1) hv
-  · rcases F2.eq_zero_or_eq_one (sgnBit (SPauli.prod l).r (posRec P t)) with h0 | h1
+  · rcases F2.eq_zero_or_eq_one (sgnBit (SPauli.prod l).r (Frag.posOfLoc P t)) with h0 | h1
     · exact absurd (hf.eq_zero_of_detector_neg hp h0) hv
     · exact h1
 

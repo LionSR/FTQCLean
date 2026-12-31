@@ -26,23 +26,6 @@ Source: Gottesman, Section 7.4, equations (7.59), (7.79) and (7.80).
 
 open Finset Polynomial
 
-/-- The coefficients of `(C x + C a * X) ^ k` are `a ^ i * x ^ (k - i) * (k choose i)`. -/
-private theorem coeff_C_add_C_mul_X_pow {R : Type*} [CommRing R] (x a : R) (k i : ℕ) :
-    ((C x + C a * X) ^ k).coeff i = a ^ i * x ^ (k - i) * (k.choose i : R) := by
-  rw [add_comm, add_pow]
-  have hterm : ∀ m ∈ range (k + 1),
-      (C a * X) ^ m * C x ^ (k - m) * (k.choose m : R[X]) =
-        C (a ^ m * x ^ (k - m) * (k.choose m : R)) * X ^ m := fun m _ => by
-    simp only [mul_pow, ← C_pow, ← C_eq_natCast, C_mul]
-    ring
-  rw [sum_congr rfl hterm, finsetSum_coeff]
-  simp_rw [coeff_C_mul_X_pow]
-  rw [sum_ite_eq]
-  split_ifs with h
-  · rfl
-  · simp only [mem_range, not_lt] at h
-    simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_succ_le h)]
-
 /-- Homogeneity of a degree-`n` enumerator. -/
 theorem enumerator_smul {R : Type*} [CommRing R] (a : ℕ → R) (n : ℕ) (c x y : R) :
     ∑ j ∈ range (n + 1), a j * (c * x) ^ (n - j) * (c * y) ^ j =

@@ -232,8 +232,8 @@ theorem onSite_fr (q : ι) (K G : Matrix F2 F2 ℂ) (c : ℂ) (dx dz : F2) (x z 
     Qubit.onSite q K *ᵥ fr x z φ =
       c • fr (x + Pi.single q dx) (z + Pi.single q dz) (Qubit.onSite q G *ᵥ φ) := by
   funext t
-  rw [DistillCircuit.onSite_mulVec_apply, Pi.smul_apply, smul_eq_mul, fr,
-    DistillCircuit.onSite_mulVec_apply]
+  rw [Qubit.onSite_mulVec, Pi.smul_apply, smul_eq_mul, fr,
+    Qubit.onSite_mulVec]
   have hre : ∑ a : F2, K (t q) a * fr x z φ (Function.update t q a) =
       ∑ a : F2, K (t q) (a + x q) * fr x z φ (Function.update t q (a + x q)) :=
     (Fintype.sum_equiv (Equiv.addRight (x q)) _ _ fun a => rfl).symm
@@ -255,7 +255,7 @@ theorem fr_onSite (q : ι) (K G : Matrix F2 F2 ℂ) (c : ℂ) (dx dz : F2) (x z 
       c • fr (x + Pi.single q dx) (z + Pi.single q dz) (Qubit.onSite q G *ᵥ ψ) := by
   funext t
   rw [Pi.smul_apply, smul_eq_mul]
-  simp only [fr, DistillCircuit.onSite_mulVec_apply, Finset.mul_sum]
+  simp only [fr, Qubit.onSite_mulVec, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [dot_single_add, single_add_apply, update_single, F2.sign_add, hK]
   have e : (t + x) q = t q + x q := rfl
@@ -335,22 +335,12 @@ theorem prod_update_inl (ν : α → F2 → ℂ) (s : ι ⊕ α → F2) (q : ι)
     ∏ i', ν i' (Function.update s (.inl q) z (.inr i')) = ∏ i', ν i' (s (.inr i')) :=
   Finset.prod_congr rfl fun _ _ => by rw [Function.update_of_ne Sum.inr_ne_inl]
 
-theorem pmatX_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (a : Q → F2) (v : (Q → F2) → ℂ)
-    (s : Q → F2) : (pmat a 0 *ᵥ v) s = v (s + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (s + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-    simp
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 theorem measX_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (y : F2)
     (v : (Q → F2) → ℂ) (s : Q → F2) :
     (Pauli.measProj (Pauli.X q) y *ᵥ v) s =
       (1 / 2 : ℂ) * (v s + F2.sign ℂ y * v (Function.update s q (s q + 1))) := by
   rw [measProj_X, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec]
-  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, pmatX_mulVec]
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, pmat_zero_mulVec_apply]
   congr 3
   congr 1
   funext i
@@ -441,7 +431,7 @@ theorem vx_pst (q : ι) (i : α) (y : F2) (φ : (ι → F2) → ℂ) (ν : α �
   funext s
   rw [measX_mulVec, cnot_mulVec Sum.inr_ne_inl, cnot_mulVec Sum.inr_ne_inl]
   simp only [pst_apply]
-  rw [DistillCircuit.onSite_mulVec_apply, prod_update_fun, F2.sum_eq, rg_update_inl, rg_update_inl,
+  rw [Qubit.onSite_mulVec, prod_update_fun, F2.sum_eq, rg_update_inl, rg_update_inl,
     rg_update_inr, prod_update_inl, prod_update_inl, prod_update_inr,
     Fintype.prod_eq_mul_prod_compl i]
   simp only [Function.update_self, Function.update_of_ne (Sum.inl_ne_inr (a := q) (b := i))]
@@ -649,19 +639,19 @@ theorem norm_bz_sq (b : Bool) : ‖bz b‖ ^ 2 = if b then 0 else 1 := by
 
 theorem k_cnot {a c : Q} (h : a ≠ c) (m : Bool) (v : (Q → F2) → ℂ) :
     kraus false (.cnot a c h) 0 m *ᵥ v = bz m • (Clifford.cnot a c *ᵥ v) := by
-  cases m <;> simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero', bz]
+  cases m <;> simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero, bz]
 
 theorem k_wait (β : Bool) (q : Q) (m : Bool) (v : (Q → F2) → ℂ) :
     kraus β (.wait q) 0 m *ᵥ v = bz m • v := by
-  cases m <;> simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero', bz]
+  cases m <;> simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero, bz]
 
 theorem k_measZ (q : Q) (m : Bool) (v : (Q → F2) → ℂ) :
     kraus false (.meas q) 0 m *ᵥ v = Pauli.measProj (Pauli.Z q) (F2.ofBool m) *ᵥ v := by
-  simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero']
+  simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero]
 
 theorem k_measX (q : Q) (m : Bool) (v : (Q → F2) → ℂ) :
     kraus true (.meas q) 0 m *ᵥ v = Pauli.measProj (Pauli.X q) (F2.ofBool m) *ᵥ v := by
-  simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero']
+  simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero]
 
 end Kraus
 
@@ -1250,7 +1240,7 @@ theorem recDistI_pure {Out : Type} (C : Circuit Out) (v : (C.Q → F2) → ℂ) 
   rw [recDistI, Matrix.trace_sum, Complex.re_sum]
   refine Finset.sum_congr rfl fun m _ => ?_
   split_ifs
-  · exact re_trace_pure _ _
+  · exact Matrix.re_trace_mul_vecMulVec_mul_conjTranspose _ _
   · simp
 
 /-- The weights of the branches sum to one over the outcomes, the register outcomes being
@@ -1382,9 +1372,6 @@ section Example
 /-- The word `H, T, S, H` on one qubit (`H` first). -/
 def exW : Fin 4 → CTGate (Fin 1) := ![.had 0, .tg 0, .ph 0, .had 0]
 
-/-- The basis state `|0⟩` of one qubit. -/
-def e0 : (Fin 1 → F2) → ℂ := fun s => if s = 0 then 1 else 0
-
 theorem e0_norm : ∑ u, ‖e0 u‖ ^ 2 = 1 := by
   rw [Finset.sum_eq_single 0]
   · simp [e0]
@@ -1394,7 +1381,7 @@ theorem e0_norm : ∑ u, ‖e0 u‖ ^ 2 = 1 := by
 
 theorem onSite1_mulVec (K : Matrix F2 F2 ℂ) (v : (Fin 1 → F2) → ℂ) (s : Fin 1 → F2) :
     (Qubit.onSite (0 : Fin 1) K *ᵥ v) s = K (s 0) 0 * v 0 + K (s 0) 1 * v (fun _ => 1) := by
-  rw [DistillCircuit.onSite_mulVec_apply, F2.sum_eq]
+  rw [Qubit.onSite_mulVec, F2.sum_eq]
   have h0 : Function.update s 0 (0 : F2) = 0 := funext fun i => by fin_cases i; simp
   have h1 : Function.update s 0 (1 : F2) = fun _ => 1 := funext fun i => by fin_cases i; simp
   rw [h0, h1]

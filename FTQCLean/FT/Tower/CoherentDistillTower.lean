@@ -166,12 +166,6 @@ noncomputable def tRaw (r : ℕ) (φ : ℝ) :
 theorem sum_norm_tRaw (r : ℕ) (φ : ℝ) : ∑ τ, ‖tRaw r φ τ‖ ^ 2 = 1 :=
   sum_norm_prodIn (leafQ_injective _ _ _) fun _ => sum_norm_aRot φ
 
-theorem tInj_law :
-    (MInj.withWaits MTower.tInj tMag).adaptLaw (MInj.embed tMagicD.ι sigmaT) =
-      fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4 :=
-  (MInj.adaptLaw_withWaits MTower.tInj tMag _).trans
-    ((congrArg MTower.tInj.adaptLaw embed_tMag).trans MTower.tInj_adaptLaw)
-
 /-- **The `T` gate under coherent noise, its magic state distilled from over-rotated raw
 states** (concrete instance): the `T` injection `MTower.tInj` fed by an `r`-round factory whose
 `15 ^ r` raw states are `exp(-i φ Z) |T⟩` with `105 sin² φ < 1`, run on the level `L` of the
@@ -207,7 +201,7 @@ theorem exists_tInj_distill_rot {θ : ℝ} (hθ : |θ| < 1 / 10484640) {φ : ℝ
   have h1 := h L hL (tRaw r φ) (sum_norm_tRaw r φ) hz hLs
     (rotFF _ (igood_level (MTower.isDensity_pure (sum_norm_tRaw r φ)) L) H θ)
     (fun _ => rotNoise_isIsometric _ θ) (fun _ => rotNoise_bathIndep _ θ) h₀ hn₀
-  rwa [tInj_law] at h1
+  rwa [DistillTower.tInj_waits_adaptLaw] at h1
 
 end TInj
 

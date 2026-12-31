@@ -122,12 +122,6 @@ private theorem elim_dotProduct_elim_F2 {R S : Type} [Fintype R] [Fintype S]
     (a b : R → F2) (c d : S → F2) : Sum.elim a c ⬝ᵥ Sum.elim b d = a ⬝ᵥ b + c ⬝ᵥ d := by
   simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
 
-/-- `X^0 Z^0` is the identity. -/
-private theorem pmat_zero_zero {Q : Type} [Fintype Q] [DecidableEq Q] :
-    pmat (0 : Q → F2) 0 = 1 := by
-  ext t s
-  simp [pmat_apply, Matrix.one_apply]
-
 open scoped Classical in
 /-- **The entries of a Pauli conjugate of a CSS state**: `|K|⁻¹ ψ(x) conj ψ(y)` with
 `ψ(x) = (-1)^{f · (x + e)}` for `x + e ∈ K` and `0` otherwise. -/

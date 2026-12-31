@@ -74,8 +74,8 @@ theorem run_congr_off {Q L : Type} [DecidableEq Q] [DecidableEq L] (β : L → B
         funext l
         by_cases hl : l = x.1
         · subst hl
-          exact step_r_congr_of_supp _ _ _ _ _ (fun q hq => hv q (hN q hq)) (congrFun hr _)
-        · rw [BlockProg.step_r_of_ne _ _ _ _ _ _ hl, BlockProg.step_r_of_ne _ _ _ _ _ _ hl]
+          exact step_r_congr (fun q hq => hv q (hN q hq)) (congrFun hr _)
+        · rw [step_r_of_ne hl, step_r_of_ne hl]
           exact congrFun hr l
       · obtain ⟨l, op⟩ := x
         simp only at hq
@@ -85,15 +85,15 @@ theorem run_congr_off {Q L : Type} [DecidableEq Q] [DecidableEq L] (β : L → B
       rcases hP x List.mem_cons_self with ⟨hF, hN⟩ | ⟨p, hp, hpx⟩
       · rw [hF]
         by_cases hm : q ∈ x.2.supp
-        · exact step_v_congr_of_supp _ _ _ _ _ (fun q hq => hv q (hN q hq)) hm
-        · rw [BlockProg.step_v_of_notMem _ _ _ _ _ _ hm, BlockProg.step_v_of_notMem _ _ _ _ _ _ hm]
+        · exact step_v_congr (fun q hq => hv q (hN q hq)) hm
+        · rw [step_v_of_notMem hm, step_v_of_notMem hm]
           exact hv q hq
       · have hm : q ∉ x.2.supp := by
           rw [hpx]
           simp only [Op.supp, List.mem_singleton]
           rintro rfl
           exact hq hp
-        rw [BlockProg.step_v_of_notMem _ _ _ _ _ _ hm, BlockProg.step_v_of_notMem _ _ _ _ _ _ hm]
+        rw [step_v_of_notMem hm, step_v_of_notMem hm]
         exact hv q hq
 
 end CSSTower

@@ -88,9 +88,6 @@ theorem bit_zAt_of_notMem [DecidableEq Q] (o : Op Q) {q : Q} (hq : q ∉ o.suppo
 
 end Op
 
-theorem _root_.FTQCLean.Tower.Kind.IsPrep.not_isMeas {k : Kind} (h : k.IsPrep) : ¬k.IsMeas := by
-  cases k <;> simp_all [Kind.IsPrep, Kind.IsMeas]
-
 /-! ### Folds of propagation steps -/
 
 section Fold

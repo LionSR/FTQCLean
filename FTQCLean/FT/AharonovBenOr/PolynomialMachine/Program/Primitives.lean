@@ -498,8 +498,6 @@ The remaining ports are controlled or explicitly delayed.
 
 section
 
-def pin (i : I) : Unit ↪ I := ⟨fun _ => i, fun _ _ _ => rfl⟩
-
 def pinTwo (i j : I) (h : i ≠ j) : Option Unit ↪ I where
   toFun := doublet i j
   inj' a b := by cases a <;> cases b <;> simp [doublet, h, h.symm]
@@ -523,7 +521,7 @@ theorem untouched (e : L.ports ↪ I) (g : FeedbackGate I p) (ht : g.target ∈ 
 
 def tick (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) : Program G₁ (Wₚ I) (Wₚ I) :=
   match g with
-  | .shift t a => addressed (single (.shift a)) rfl (pin t) (by
+  | .shift t a => addressed (single (.shift a)) rfl (Function.Embedding.punit t) (by
       exact lt_of_lt_of_le (show Fintype.card Unit < 4 by decide) h)
   | .sum c t d => addressed (double .plus) rfl (pinTwo c t d) (by
       exact lt_of_lt_of_le (show Fintype.card (Option Unit) < 4 by decide) h)

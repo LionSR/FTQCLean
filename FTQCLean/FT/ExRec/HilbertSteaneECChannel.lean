@@ -1141,7 +1141,7 @@ theorem isSupportedOn_single_pauli (x z : Fin 7 → F2) (k0 : Fin 7) (hx : ∀ k
   have h' : k ≠ k0 := by simpa using h
   simp [hx k h', hz k h'] at hk
 
-theorem update_add_single (m : Fin 7 → F2) (j : Fin 7) (w : F2) :
+theorem F2.update_add_single (m : Fin 7 → F2) (j : Fin 7) (w : F2) :
     Function.update m j (w + 1) + Pi.single j 1 = Function.update m j w := by
   funext i
   by_cases hi : i = j
@@ -1193,7 +1193,7 @@ theorem measA_term (r : Rg) (m m' : Fin 7 → F2) (j : Fin 7) (w : F2)
     simp only [Matrix.mul_one, Matrix.one_mul, Matrix.mul_assoc]
   · have e : (fun k => D (Function.update m j (r (0, j, k))) k) = D (Function.update m j (w + 1)) :=
       funext hB
-    rw [e, ← update_add_single m j w, ← contract_mul_zOp]
+    rw [e, ← F2.update_add_single m j w, ← contract_mul_zOp]
     have := pc_mul_contract (Function.update m j (w + 1)) m' 1 _ (lift0_steane _ _ _ _ rfl rfl)
       1 1 (zOp j) 1
     rw [lift0_one] at this
@@ -1246,7 +1246,7 @@ theorem measB_term (r : Rg) (m m' : Fin 7 → F2) (j : Fin 7) (w : F2)
     simp only [Matrix.mul_one, Matrix.one_mul, Matrix.mul_assoc]
   · have e : (fun k => D (Function.update m' j (r (1, j, k))) k) =
         D (Function.update m' j (w + 1)) := funext hB
-    rw [e, ← update_add_single m' j w, ← contract_mul_xOp]
+    rw [e, ← F2.update_add_single m' j w, ← contract_mul_xOp]
     have := pc_mul_contract m (Function.update m' j (w + 1)) 1 _ (lift0_steane _ _ _ _ rfl rfl)
       (xOp j) 1 1 1
     rw [lift0_one] at this

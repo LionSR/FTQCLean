@@ -15,7 +15,7 @@ fragment of the same instruction list numbered by positions (`Reflect.Num.frag`)
 operations and the time order. Everything defined from the operations in time order is then
 transported along it, proved once here: the propagation of errors (`Frag.outFrame`,
 `Frag.flipIn`), the branch operators (`Frag.locOp`), the record read by positions
-(`Tableau.posRec`), the flat circuit (`Tableau.fragCirc`) and the detector-consistent records
+(`Frag.posOfLoc`), the flat circuit (`Tableau.fragCirc`) and the detector-consistent records
 (`Tableau.detRecords`). An isomorphism exists as soon as the lists of operations agree, which is
 a finite check (`Frag.Iso.ofCodes`, through the decidable code `Op.code` of an operation).
 
@@ -122,9 +122,9 @@ theorem locOp_eq [Fintype Q] [DecidableEq Q] (t : P'.Loc → F2) :
   simp only [Function.comp_apply, I.op_e]
 
 /-- **The record read by positions is transported.** -/
-theorem posRec_eq (t : P'.Loc → F2) : Tableau.posRec P' t = Tableau.posRec P (t ∘ I.e) := by
+theorem posRec_eq (t : P'.Loc → F2) : Frag.posOfLoc P' t = Frag.posOfLoc P (t ∘ I.e) := by
   funext n
-  unfold Tableau.posRec
+  unfold Frag.posOfLoc
   by_cases h : n < P.order.length
   · have h' : n < P'.order.length := I.length_order ▸ h
     simp only [h, h', ↓reduceDIte, I.getElem_order n h, Function.comp_apply]

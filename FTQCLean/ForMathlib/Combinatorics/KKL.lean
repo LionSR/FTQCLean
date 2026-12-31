@@ -517,11 +517,6 @@ theorem totalInf_ge {f : (Fin n → Bool) → ℝ} (hf : IsBool f) {δ : ℝ} (h
   rw [div_mul_eq_mul_div, le_div_iff₀ hL] at this
   linarith
 
-theorem log_le_two_sqrt {x : ℝ} (hx : 0 < x) : log x ≤ 2 * √x := by
-  have h := log_le_sub_one_of_pos (sqrt_pos.2 hx)
-  rw [log_sqrt hx.le] at h
-  linarith
-
 /-- **The Kahn–Kalai–Linial theorem**: every `±1`-valued function on `{0,1}ⁿ` has a coordinate
 with influence at least `Var f · log n / (16 n)`. -/
 theorem exists_inf_ge {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (hn : 0 < n) :
@@ -548,7 +543,10 @@ theorem exists_inf_ge {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (hn : 0 < n
   · have hs : 0 < √(n : ℝ) := sqrt_pos.2 hn'
     have h1 : var f * log n ≤ 2 * √n := by
       calc var f * log n ≤ 1 * log n := mul_le_mul_of_nonneg_right hv1 hlogn
-        _ ≤ 2 * √n := by rw [one_mul]; exact log_le_two_sqrt hn'
+        _ ≤ 2 * √n := by rw [one_mul]; have h := log_le_rpow_div hn'.le (by norm_num
+          : (0 : ℝ) < 1 / 2)
+        rw [← sqrt_eq_rpow] at h
+        linarith
     have h2 : 2 * √(n : ℝ) ≤ 16 * n * δ := by
       have : 16 * n * (1 / √(n : ℝ)) = 16 * √n := by
         field_simp

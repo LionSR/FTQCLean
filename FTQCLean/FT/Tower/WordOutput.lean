@@ -107,7 +107,7 @@ theorem skraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (d : Bool) {q 
     skraus false false false d (.prep q) 0 a *ᵥ v = (if a then (0 : ℂ) else 1) • v := by
   have h : skraus false false false d (.prep q) 0 a =
       pmat (toF (Pi.single q a)) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool a) := by
-    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
   have h0 : Pauli.measProj (Pauli.Z q) (F2.ofBool a) *ᵥ v = fun s => if s q =
     F2.ofBool a then v s else 0 :=
     funext (measZ_mulVec q (F2.ofBool a) v)
@@ -123,7 +123,7 @@ theorem skraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (d : Bool) {q 
       · subst hx
         simp [toF_apply]
       · simp [toF_apply, hx]
-    rw [h1, h2, pmat_zero_zero']
+    rw [h1, h2, pmat_zero_zero]
     simp
   · have h1 : (fun s => if s q = F2.ofBool true then v s else 0) = 0 := funext fun s => by
       split_ifs with hs

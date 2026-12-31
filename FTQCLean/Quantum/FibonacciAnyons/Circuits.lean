@@ -334,8 +334,9 @@ theorem swap4_mem_unitaryGroup : swap4 ∈ unitaryGroup (F2 × F2) ℂ := by
     rfl
   exact h ▸ mapMat_mem_unitaryGroup Prod.swap_injective
 
-theorem cnot4_mem_unitaryGroup : SafeSwap.cnot4 ∈ unitaryGroup (F2 × F2) ℂ := by
-  have h : SafeSwap.cnot4 = mapMat fun y : F2 × F2 => (y.1, y.2 + y.1) := by
+theorem cnot4_mem_unitaryGroup : Universality.CliffordTGate.cnotLocal ∈ unitaryGroup (F2 × F2) ℂ :=
+    by
+  have h : Universality.CliffordTGate.cnotLocal = mapMat fun y : F2 × F2 => (y.1, y.2 + y.1) := by
     ext x y
     rw [mapMat_apply]
     rfl
@@ -417,7 +418,7 @@ theorem exists_localGates {n : ℕ} (g : RGate (Fin n)) :
   | t j => exact one (rot _)
   | tdg j => exact one (rot _)
   | cx c t h =>
-    set g : Gate2 (Fin n) := ⟨c, t, SafeSwap.cnot4⟩ with hg
+    set g : Gate2 (Fin n) := ⟨c, t, Universality.CliffordTGate.cnotLocal⟩ with hg
     have hu : ∀ g' ∈ compileGate g, g'.G ∈ unitaryGroup (F2 × F2) ℂ := by
       intro g' hg'
       unfold compileGate at hg'
@@ -439,8 +440,9 @@ theorem exists_localGates {n : ℕ} (g : RGate (Fin n)) :
           twoSite_comm _ _ _⟩
     · rw [← circuitMatrix_eq_prod, compileGate_matrix]
       ext x y
-      change twoSite c t SafeSwap.cnot4 x y = Clifford.cnot c t x y
-      rw [twoSite, Clifford.cnot, of_apply, of_apply, SafeSwap.cnot4, of_apply, ← ite_and]
+      change twoSite c t Universality.CliffordTGate.cnotLocal x y = Clifford.cnot c t x y
+      rw [twoSite, Clifford.cnot, of_apply, of_apply, Universality.CliffordTGate.cnotLocal,
+          of_apply, ← ite_and]
       refine ite_congr (propext ⟨fun ⟨h₁, h₂⟩ => ?_, ?_⟩) (fun _ => rfl) fun _ => rfl
       · obtain ⟨h₂, h₃⟩ := Prod.mk.inj h₂
         funext k

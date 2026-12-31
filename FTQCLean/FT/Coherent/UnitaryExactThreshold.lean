@@ -1009,7 +1009,7 @@ theorem exists_tInj_distill_rot_refined {θ : ℝ} (hθ : |θ| ≤ 1 / 300000) {
   have h1 := h L hL (tRaw r φ) (sum_norm_tRaw r φ) hz hLs
     (rotFF _ (igood_level (MTower.isDensity_pure (sum_norm_tRaw r φ)) L) H θ)
     (fun _ => rotNoise_isIsometric _ θ) (fun _ => rotNoise_bathIndep _ θ) h₀ hn₀
-  rwa [tInj_law] at h1
+  rwa [DistillTower.tInj_waits_adaptLaw] at h1
 
 end Refined
 
@@ -1075,7 +1075,7 @@ theorem threshold_word_rot_encRaw_refined {ι : Type} [Fintype ι] [DecidableEq 
       ∀ hθ : (∀ l, |θ l| ≤ θ₀), ∀ h₀ : H, ‖h₀‖ = 1 →
         statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
             (wRaw gl r fun _ => aRot φ) L
-            (UNoise.rot H (igood_level (DistillTower.isDensity_pure _
+            (UNoise.rot H (igood_level (MTower.isDensity_pure
               (sum_norm_wRaw gl r fun _ => sum_norm_aRot φ)) L) hθ0 θ hθ).val h₀)
           (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨r, L₀, h⟩ := threshold_word_encRaw_refined (H := H) hθ0 hθ₀ (sq_nonneg (Real.sin φ))

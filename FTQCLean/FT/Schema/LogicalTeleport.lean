@@ -291,7 +291,7 @@ theorem teleStep_apply {d a b : R} (hda : d ≠ a) (hdb : d ≠ b) (hab : a ≠ 
         ∑ u, M (reg s b) (u + fun i => F2.ofBool (x i)) * (F2.sign ℂ ((fun i => F2.ofBool (z i)) ⬝ᵥ
           u) * χ u) := by
       rw [Matrix.mulVec, dotProduct, ← Equiv.sum_comp (Equiv.addRight (fun i => F2.ofBool (x i)))]
-      simp only [Equiv.coe_addRight, DistillTower.pmat_mulVec_apply, add_assoc, F2.vec_add_self,
+      simp only [Equiv.coe_addRight, CSSTower.pmat_mulVec_apply, add_assoc, F2.vec_add_self,
         add_zero]
     rw [hR, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun u _ => ?_
@@ -668,7 +668,7 @@ theorem chiL_eq_frame (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (Γ : F
   induction ks using List.reverseRecOn with
   | nil =>
     refine ⟨1, norm_one, ?_⟩
-    simp [chiL, frameOf, wordL, pmat_zero_zero']
+    simp [chiL, frameOf, wordL, pmat_zero_zero]
   | append_singleton ks k ih =>
     obtain ⟨c, hc, h⟩ := ih
     obtain ⟨c', hc', h'⟩ := hU k (Symp.mk (bellX m k) (bellZ m k) + frameOf Γ m ks)
@@ -738,8 +738,8 @@ theorem norm_outV_frame (xb : Bool) {c : ℂ} (hc : ‖c‖ = 1) (a b : ι → F
     (y : ι → F2) :
     ‖outV xb (c • (pmat a b *ᵥ w)) y‖ = ‖outV xb w (y + if xb then b else a)‖ := by
   cases xb
-  · simp [outV, DistillTower.pmat_mulVec_apply, CSSTower.norm_sg, hc]
-  · simp only [outV, ↓reduceIte, hadV, Pi.smul_apply, DistillTower.pmat_mulVec_apply,
+  · simp [outV, CSSTower.pmat_mulVec_apply, CSSTower.norm_sg, hc]
+  · simp only [outV, ↓reduceIte, hadV, Pi.smul_apply, CSSTower.pmat_mulVec_apply,
       smul_eq_mul]
     rw [← Equiv.sum_comp (Equiv.addRight a)]
     have e : ∀ t : ι → F2, F2.sign ℂ (y ⬝ᵥ (t + a)) * (c * (F2.sign ℂ (b ⬝ᵥ (t + a + a)) * w (t + a

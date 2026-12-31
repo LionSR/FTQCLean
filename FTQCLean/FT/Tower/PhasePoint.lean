@@ -115,6 +115,14 @@ end ToF
 
 /-! ### Signs -/
 
+/-- The sign of a sum of bits is the product of their signs. -/
+theorem sg_sum {ι : Type*} [Fintype ι] (f : ι → F2) :
+    F2.sign ℂ (∑ i, f i) = ∏ i, F2.sign ℂ (f i) := by
+  classical
+  induction (Finset.univ : Finset ι) using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, F2.sign_add, ih]
+
 /-- The sign `(-1)^a` has norm one. -/
 theorem norm_sg (a : F2) : ‖F2.sign ℂ a‖ = 1 := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
@@ -204,6 +212,26 @@ theorem pmat_apply (a b t s : Q → F2) :
     pmat a b t s = if t = s + a then F2.sign ℂ (b ⬝ᵥ s) else 0 := by
   rw [pmat, Pauli.toMatrix_apply]
   simp [F2.sign]
+
+/-- `X^0 Z^0` is the identity. -/
+theorem pmat_zero_zero : pmat (0 : Q → F2) 0 = 1 := by
+  rw [pmat]
+  exact map_one _
+
+/-- The Pauli operator `X^a Z^b` applied to a vector: a shift by `a` and the sign of `b`. -/
+theorem pmat_mulVec_apply (a b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
+    (pmat a b *ᵥ v) σ = F2.sign ℂ (b ⬝ᵥ (σ + a)) * v (σ + a) := by
+  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
+  rw [Finset.sum_eq_single (σ + a)]
+  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
+  · intro t _ ht
+    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
+  · simp
+
+/-- The Pauli operator `X^a` applied to a vector is a shift by `a`. -/
+theorem pmat_zero_mulVec_apply (a : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
+    (pmat a 0 *ᵥ v) σ = v (σ + a) := by
+  rw [pmat_mulVec_apply, zero_dotProduct, F2.sign_zero, one_mul]
 
 theorem pmat_mul_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
     (pmat a b * N) u v = F2.sign ℂ (b ⬝ᵥ (u + a)) * N (u + a) v := by

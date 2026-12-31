@@ -209,8 +209,9 @@ theorem measurable_gammaForm {α X : Type*} [MeasurableSpace X]
 
 theorem continuous_fieldChar {κ Loc : Type*} [Fintype κ] [Fintype Loc] (wt : Loc → κ → ℝ)
     (a : Multiplicative (Loc → ℝ)) : Continuous fun x : κ → ℝ => fieldChar wt x a := by
-  change Continuous fun x => cexp (-((∑ l, Multiplicative.toAdd a l * field wt x l : ℝ) : ℂ) * I)
-  unfold field
+  change Continuous fun x => cexp (-((∑ l, Multiplicative.toAdd a l * kickField wt x l : ℝ) : ℂ) *
+    I)
+  unfold kickField
   fun_prop
 
 theorem measurable_pairHist {α X : Type*} [MeasurableSpace X] {K' N' M' : Type*} [Fintype K']

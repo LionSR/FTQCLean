@@ -287,12 +287,6 @@ theorem chain_take (F : C.L → Fault) (rk : C.L → ℕ) (hc : Causal C had ph 
     rw [← ih, h2, pow_succ]
     ring
 
-theorem length_prog_eq_card (C : STower.Circuit Out) : C.prog.length = Fintype.card C.L := by
-  rw [← List.length_map (f := Prod.fst), ← List.toFinset_card_of_nodup C.nodup]
-  congr 1
-  ext l
-  simpa using C.complete l
-
 variable {Out' : Type}
 
 /-- **The Born rule of a circuit with causal feed-forward is a probability distribution**: if the
@@ -312,7 +306,7 @@ theorem sum_adaptive_recDist (F : C.L → Fault) (rk : C.L → ℕ) (hc : Causal
     simp
   simp only [e]
   have h := chain_take C had ph F rk hc C.prog.length le_rfl
-  rw [List.take_length, length_prog_eq_card] at h
+  rw [List.take_length, CSSTower.Circuit.length_prog] at h
   have hp : (0 : ℝ) < 2 ^ Fintype.card C.L := by positivity
   exact (mul_eq_right₀ hp.ne').mp h
 

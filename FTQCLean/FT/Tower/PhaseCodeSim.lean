@@ -58,12 +58,12 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 /-- **Good exRecs in a picture with phase faults** (`BitTower.GoodOne`): the exRec of a location
 outside `B`, truncated at the links into `B`, has at most one location with a nonzero fault. -/
 abbrev GoodZ (B : Finset L) (F : PSite P → PF) : Prop :=
-  BitTower.GoodOne (nodup_skel' hP) B F
+  BitTower.GoodOne (CSSTower.nodup_skel_fst hP) B F
 
 /-- **Good exRecs in the picture of non-phase faults**: the exRec of a location outside `B`,
 truncated at the links into `B`, has no nonzero fault. -/
 def GoodX (B : Finset L) (F : PSite P → PF) : Prop :=
-  ∀ j, j ∉ B → ∀ s, BitTower.InTrunc (nodup_skel' hP) B j s → F s = 0
+  ∀ j, j ∉ B → ∀ s, BitTower.InTrunc (CSSTower.nodup_skel_fst hP) B j s → F s = 0
 
 variable {hP} {B : Finset L}
 
@@ -308,7 +308,7 @@ theorem finish_good_z (hG : GoodZ hP B F) {l : L} {op : Op Q} (hl : l ∉ B) {sC
       exact ⟨by rw [hx, maj3_cst3], fun _ => hx⟩
     · obtain ⟨hgc, hlc'⟩ := hG.trail_faulty hl rfl hjg hec
       exact ⟨c2 (hG.trail_single hl rfl hjg) _ (n2 hgc hlc'),
-        fun h => absurd ((BitTower.leadClean_iff (nodup_skel' hP)).mp h) hec⟩
+        fun h => absurd ((BitTower.leadClean_iff (CSSTower.nodup_skel_fst hP)).mp h) hec⟩
   · have h := n2 (fun g => by simp [hF]) fun q' k _ _ e => by simp [hF]
     rw [hg.2 hB hF q hq, add_zero] at h
     exact (c1 fun e => by simp [hF]).2 (hg.2 hB hF q hq) ⟨_, h⟩
@@ -353,9 +353,6 @@ theorem word_err (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) {x : W3} {u : Bool}
     · exact ht.1
     · exact ht.2.1
     · exact ht.2.2
-
-theorem add_add_cancel (a b : Bool) : b + (a + b) = a := by
-  cases a <;> cases b <;> rfl
 
 theorem good_prep_z (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) (q : Q) (sC : PSt Q L)
     (sF : PSt (PQ P) (PSite P)) (tr : TrZ Q L) (r' : PSite P → Bool) :
@@ -549,7 +546,7 @@ theorem good_meas_z (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) (q : Q) {sC : PSt
       fun h => by simp [hb] at h, fun hB hF => ⟨?_, fun h => by simp [hb] at h⟩⟩
     · simp only [Op.supp, List.mem_singleton] at hq'
       subst hq'
-      rw [htr, hv, add_add_cancel]
+      rw [htr, hv, add_left_comm, BooleanRing.add_self, add_zero]
       refine ⟨rfl, fun hc hlc => ?_⟩
       have e : bw sG q' + tr.est q' = cst3 (sC.v q' + ω (pg P l 2)) := by
         rw [H.2 hb hc, cst3_add, ← hx.2 hlc]
@@ -621,7 +618,7 @@ theorem inv_step_z (hG : GoodZ hP B F) {pre rest : List (L × Op Q)} {l : L} {op
   · refine ⟨⟨phT P β ω l, fun hI => absurd hl (by simp [hI.1]), fun hB => absurd hl (by simp [hB])⟩,
       fun q => maj3 (bw (run (βZ P β) (ecsOf P l op.supp) F ω sG) q +
         (trEcsZ P l r' trG op.supp).est q), fun q hq hk _ => ⟨rfl, fun hlc => ?_⟩⟩
-    have hx := ((E4 q hq hk).1 ((BitTower.leadClean_iff (nodup_skel' hP)).mp hlc)).1
+    have hx := ((E4 q hq hk).1 ((BitTower.leadClean_iff (CSSTower.nodup_skel_fst hP)).mp hlc)).1
     beta_reduce
     rw [hx, maj3_cst3]
   · suffices h : ∃ w, GadGoodZ B F l op (step (!β l) l op 0 w sC) sG trG ∧

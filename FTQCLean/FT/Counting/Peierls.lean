@@ -126,16 +126,6 @@ theorem hammingNorm_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
     hammingNorm (indicator S) = S.card := by
   rw [← card_support, support_indicator]
 
-/-- Restriction of a binary vector `f : ι → F2` to a finset `C : Finset ι`, zeroing coordinates
-outside `C`. -/
-def restrict [DecidableEq ι] (C : Finset ι) (f : ι → F2) : ι → F2 :=
-  fun i => if i ∈ C then f i else 0
-
-@[simp]
-theorem restrict_apply [DecidableEq ι] (C : Finset ι) (f : ι → F2) (i : ι) :
-    restrict C f i = if i ∈ C then f i else 0 :=
-  rfl
-
 theorem restrict_eq_indicator_of_subset [Fintype ι] [DecidableEq ι] {C : Finset ι} {f : ι → F2}
     (hC : C ⊆ support f) : restrict C f = indicator C := by
   funext i

@@ -86,10 +86,6 @@ theorem near_add_jn {x z : W7} {a b : Bool} (h : JN x z) (hx : Near x a) (hz : N
     rw [h, par_add, par_add, par_add]
     cases par x <;> cases par z <;> cases par (corr (syn z)) <;> rfl
 
-theorem exact_add_jn {x z : W7} {a b : Bool} (hx : Exact x a) (hz : Exact z b) :
-    Exact (x + z) (a + b) :=
-  hx.add hz
-
 end JN
 
 /-! ### The `X` error left by `P0` -/

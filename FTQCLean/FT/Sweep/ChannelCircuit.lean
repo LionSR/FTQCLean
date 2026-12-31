@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Batteries.Tactic.OpenPrivate
 import FTQCLean.FT.LocalFamilies
 import FTQCLean.FT.Sweep.PauliChannelMemory
+import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 
 /-!
 # The syndrome extraction of the toric code with channels at all locations
@@ -559,11 +560,7 @@ theorem noisyRound_basis (ω : Slot L → Label) (r : Anc L → F2) :
 
 /-! ### All rounds -/
 
-omit [Fintype J] in
-theorem sum_fin_succ {X M : Type*} [Fintype X] [AddCommMonoid M] {n : ℕ}
-    (F : (Fin (n + 1) → X) → M) : ∑ f, F f = ∑ x, ∑ f : Fin n → X, F (Fin.cons x f) := by
-  rw [← (Fin.consEquiv fun _ => X).sum_comp F, Fintype.sum_prod_type]
-  rfl
+
 
 /-- **The expansion of the noisy circuit** in the physical circuits with Pauli errors at the
 locations. -/
@@ -581,7 +578,8 @@ theorem noisyMemory_expand : ∀ {T : ℕ} (v : Fin T → Slot L → Coef) (rs :
   | T + 1, v, r :: rs => by
     rw [List.ofFn_succ]
     change noisyMemory (List.ofFn fun t : Fin T => v t.succ) rs * noisyRound (v 0) r = _
-    rw [noisyMemory_expand (fun t => v t.succ) rs, sum_fin_succ, (expansion_noisyRound r).eq_sum,
+    rw [noisyMemory_expand (fun t => v t.succ) rs, Fin.sum_univ_fun_cons,
+        (expansion_noisyRound r).eq_sum,
       choices_univ, Matrix.mul_sum]
     refine sum_congr rfl fun ω _ => ?_
     rw [Matrix.sum_mul]
@@ -620,12 +618,12 @@ theorem complete_noisyMemory [Nonempty J] : ∀ {T : ℕ} {a : Fin T → Slot L 
       (noisyMemory (List.ofFn fun t s => a t s (j t s)) (List.ofFn rs))ᴴ *
         noisyMemory (List.ofFn fun t s => a t s (j t s)) (List.ofFn rs) = 1
   | 0, a, _ => by
-    rw [Fintype.sum_unique, sum_fin_succ]
+    rw [Fintype.sum_unique, Fin.sum_univ_fun_cons]
     simp only [Fintype.sum_unique, List.ofFn_cons, List.ofFn_zero]
     exact complete_dataOperator
   | T + 1, a, ha => by
     have ih := complete_noisyMemory (T := T) (a := fun t => a t.succ) fun t s => ha t.succ s
-    rw [sum_fin_succ]
+    rw [Fin.sum_univ_fun_cons]
     have h1 : ∀ (j : Slot L → J) (j' : Fin T → Slot L → J),
         (List.ofFn fun (t : Fin (T + 1)) s => a t s ((Fin.cons j j' : Fin (T + 1) → _) t s)) =
           (fun s => a 0 s (j s)) :: List.ofFn fun (t : Fin T) s => a t.succ s (j' t s) := by
@@ -633,7 +631,7 @@ theorem complete_noisyMemory [Nonempty J] : ∀ {T : ℕ} {a : Fin T → Slot L 
       rw [List.ofFn_succ]
       simp only [Fin.cons_zero, Fin.cons_succ]
     simp only [h1]
-    simp only [sum_fin_succ (n := T + 1), List.ofFn_cons, noisyMemory]
+    simp only [Fin.sum_univ_fun_cons (n := T + 1), List.ofFn_cons, noisyMemory]
     have h2 : ∀ (j : Slot L → J) (r : Anc L → F2),
         ∑ j' : Fin T → Slot L → J, ∑ rs : Fin (T + 1) → Anc L → F2,
           (noisyMemory (List.ofFn fun (t : Fin T) s => a t.succ s (j' t s)) (List.ofFn rs) *

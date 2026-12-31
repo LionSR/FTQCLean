@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Coding.ChannelCoding
+import FTQCLean.ForMathlib.Coding.DataProcessing
 
 /-!
 # Typical sets, fixed-length source coding and Stein's lemma
@@ -139,23 +140,19 @@ section Stein
 variable {Q : α → ℝ}
 
 variable (P Q) in
-/-- The relative entropy `D(P ‖ Q) = ∑ P log (P / Q)`. -/
-noncomputable def relEnt : ℝ := ∑ a, P a * (log (P a) - log (Q a))
-
-variable (P Q) in
 /-- The variance of the log-likelihood ratio under `P`. -/
-noncomputable def varLLR : ℝ := ∑ a, P a * (log (P a) - log (Q a) - relEnt P Q) ^ 2
+noncomputable def varLLR : ℝ := ∑ a, P a * (log (P a) - log (Q a) - kl P Q) ^ 2
 
 /-- **Stein's lemma, achievability.** The test `Pⁿ(x) ≥ e^{n(D - δ)} Qⁿ(x)` has
 `Qⁿ`-probability at most `e^{-n(D - δ)}` and misses `Pⁿ`-probability at most `V / (n δ²)`. -/
 theorem stein_achievability (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hQ : ∀ a, 0 < Q a)
     {δ : ℝ} (hδ : 0 < δ) (hn : 0 < Fintype.card ι) :
     ∃ A : Finset (ι → α),
-      ∑ x ∈ A, iid Q x ≤ exp (-(Fintype.card ι * (relEnt P Q - δ))) ∧
+      ∑ x ∈ A, iid Q x ≤ exp (-(Fintype.card ι * (kl P Q - δ))) ∧
       1 - varLLR P Q / (Fintype.card ι * δ ^ 2) ≤ ∑ x ∈ A, iid P x := by
   classical
   set n : ℝ := (Fintype.card ι : ℝ)
-  set κ := exp (n * (relEnt P Q - δ))
+  set κ := exp (n * (kl P Q - δ))
   refine ⟨univ.filter fun x : ι → α => κ * iid Q x ≤ iid P x, ?_, ?_⟩
   · rw [exp_neg, ← one_div, le_div_iff₀' (exp_pos _), mul_sum]
     calc ∑ x ∈ univ.filter (fun x : ι → α => κ * iid Q x ≤ iid P x), κ * iid Q x
@@ -170,10 +167,10 @@ theorem stein_achievability (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hQ 
     rw [hvar] at htail
     have hcompl : ∑ x ∈ univ.filter (fun x : ι → α => ¬κ * iid Q x ≤ iid P x), iid P x ≤
         ∑ c : ι → α, iid P c * (if ∑ j, (log (P (c j)) - log (Q (c j))) ≤
-          n * relEnt P Q - n * δ then 1 else 0) := by
+          n * kl P Q - n * δ then 1 else 0) := by
       rw [sum_filter]
       refine sum_le_sum fun x _ => ?_
-      have hI : 0 ≤ (if ∑ j, (log (P (x j)) - log (Q (x j))) ≤ n * relEnt P Q - n * δ
+      have hI : 0 ≤ (if ∑ j, (log (P (x j)) - log (Q (x j))) ≤ n * kl P Q - n * δ
           then (1 : ℝ) else 0) := by split_ifs <;> norm_num
       by_cases h1 : κ * iid Q x ≤ iid P x
       · simp only [h1, not_true_eq_false, ↓reduceIte]
@@ -187,14 +184,14 @@ theorem stein_achievability (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hQ 
           have := log_lt_log h0 h1
           rw [log_mul (exp_pos _).ne' hq.ne', log_exp, hlog, iid,
             log_prod (fun i _ => (hQ _).ne')] at this
-          have h2 : ∑ j, (log (P (x j)) - log (Q (x j))) ≤ n * relEnt P Q - n * δ := by
+          have h2 : ∑ j, (log (P (x j)) - log (Q (x j))) ≤ n * kl P Q - n * δ := by
             rw [sum_sub_distrib]
             linarith
           simp only [h2, ↓reduceIte, mul_one, le_refl]
     have hsplit := sum_filter_add_sum_filter_not univ (fun x : ι → α => κ * iid Q x ≤ iid P x)
       (fun x => iid P x)
     rw [sum_iid hP1] at hsplit
-    have : ∑ a, P a * (log (P a) - log (Q a)) = relEnt P Q := rfl
+    have : ∑ a, P a * (log (P a) - log (Q a)) = kl P Q := rfl
     rw [this] at htail
     linarith
 
@@ -202,29 +199,29 @@ theorem stein_achievability (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hQ 
 `Qⁿ(A) ≥ e^{-n(D + δ)} (Pⁿ(A) - V / (n δ²))`. -/
 theorem stein_converse (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hQ : ∀ a, 0 < Q a)
     {δ : ℝ} (hδ : 0 < δ) (hn : 0 < Fintype.card ι) (A : Finset (ι → α)) :
-    exp (-(Fintype.card ι * (relEnt P Q + δ))) *
+    exp (-(Fintype.card ι * (kl P Q + δ))) *
         (∑ x ∈ A, iid P x - varLLR P Q / (Fintype.card ι * δ ^ 2)) ≤ ∑ x ∈ A, iid Q x := by
   classical
   set n : ℝ := (Fintype.card ι : ℝ)
-  set κ := exp (n * (relEnt P Q + δ))
+  set κ := exp (n * (kl P Q + δ))
   have htail := iid_tail (ι := ι) hP0 hP1 (fun a => -(log (P a) - log (Q a))) hδ hn
-  have hmean : ∑ a, P a * -(log (P a) - log (Q a)) = -relEnt P Q := by
-    simp only [relEnt, mul_neg, sum_neg_distrib]
+  have hmean : ∑ a, P a * -(log (P a) - log (Q a)) = -kl P Q := by
+    simp only [kl, mul_neg, sum_neg_distrib]
   have hvar : ∑ a, P a * (-(log (P a) - log (Q a)) - ∑ a, P a * -(log (P a) - log (Q a))) ^ 2 =
       varLLR P Q := by
     rw [hmean, varLLR]
     exact sum_congr rfl fun a _ => by ring
   rw [hvar, hmean] at htail
   have h1 : ∑ x ∈ A, iid P x ≤ κ * ∑ x ∈ A, iid Q x + ∑ c : ι → α, iid P c *
-      (if ∑ j, -(log (P (c j)) - log (Q (c j))) ≤ n * -relEnt P Q - n * δ then 1 else 0) := by
+      (if ∑ j, -(log (P (c j)) - log (Q (c j))) ≤ n * -kl P Q - n * δ then 1 else 0) := by
     calc ∑ x ∈ A, iid P x
         ≤ ∑ x ∈ A, (κ * iid Q x + iid P x * (if ∑ j, -(log (P (x j)) - log (Q (x j))) ≤
-            n * -relEnt P Q - n * δ then 1 else 0)) := by
+            n * -kl P Q - n * δ then 1 else 0)) := by
           refine sum_le_sum fun x _ => ?_
           have hq : 0 < iid Q x := prod_pos fun i _ => hQ _
           by_cases hx : iid P x ≤ κ * iid Q x
           · have : 0 ≤ iid P x * (if ∑ j, -(log (P (x j)) - log (Q (x j))) ≤
-                n * -relEnt P Q - n * δ then 1 else 0) :=
+                n * -kl P Q - n * δ then 1 else 0) :=
               mul_nonneg (iid_nonneg hP0 x) (by split_ifs <;> norm_num)
             linarith
           · push Not at hx
@@ -233,21 +230,21 @@ theorem stein_converse (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hQ : ∀
             have := log_lt_log (mul_pos (exp_pos _) hq) hx
             rw [log_mul (exp_pos _).ne' hq.ne', log_exp, hlog, iid,
               log_prod (fun i _ => (hQ _).ne')] at this
-            have hle : ∑ j, -(log (P (x j)) - log (Q (x j))) ≤ n * -relEnt P Q - n * δ := by
+            have hle : ∑ j, -(log (P (x j)) - log (Q (x j))) ≤ n * -kl P Q - n * δ := by
               rw [sum_neg_distrib, sum_sub_distrib]
               linarith
             simp only [hle, ↓reduceIte, mul_one]
-            linarith [mul_pos (exp_pos (n * (relEnt P Q + δ))) hq]
+            linarith [mul_pos (exp_pos (n * (kl P Q + δ))) hq]
       _ ≤ κ * ∑ x ∈ A, iid Q x + ∑ c : ι → α, iid P c *
-            (if ∑ j, -(log (P (c j)) - log (Q (c j))) ≤ n * -relEnt P Q - n * δ then 1 else 0) := by
+            (if ∑ j, -(log (P (c j)) - log (Q (c j))) ≤ n * -kl P Q - n * δ then 1 else 0) := by
           rw [sum_add_distrib, mul_sum]
           refine add_le_add le_rfl (sum_le_sum_of_subset_of_nonneg (subset_univ _) ?_)
           exact fun x _ _ => mul_nonneg (iid_nonneg hP0 x) (by split_ifs <;> norm_num)
-  have hκ : exp (-(n * (relEnt P Q + δ))) * κ = 1 := by
+  have hκ : exp (-(n * (kl P Q + δ))) * κ = 1 := by
     rw [← exp_add, neg_add_cancel, exp_zero]
   have hle : ∑ x ∈ A, iid P x - varLLR P Q / (n * δ ^ 2) ≤ κ * ∑ x ∈ A, iid Q x := by linarith
-  calc exp (-(n * (relEnt P Q + δ))) * (∑ x ∈ A, iid P x - varLLR P Q / (n * δ ^ 2))
-      ≤ exp (-(n * (relEnt P Q + δ))) * (κ * ∑ x ∈ A, iid Q x) :=
+  calc exp (-(n * (kl P Q + δ))) * (∑ x ∈ A, iid P x - varLLR P Q / (n * δ ^ 2))
+      ≤ exp (-(n * (kl P Q + δ))) * (κ * ∑ x ∈ A, iid Q x) :=
         mul_le_mul_of_nonneg_left hle (exp_pos _).le
     _ = ∑ x ∈ A, iid Q x := by rw [← mul_assoc, hκ, one_mul]
 
@@ -259,7 +256,7 @@ theorem pr_le_of_card_le (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) {δ : �
     (hS : (S.card : ℝ) ≤ exp (Fintype.card ι * (H P - 2 * δ))) :
     ∑ x ∈ S, iid P x ≤ varLog P / (Fintype.card ι * δ ^ 2) + exp (-(Fintype.card ι * δ)) := by
   have h := stein_converse (Q := fun _ => 1) hP0 hP1 (fun _ => one_pos) hδ hn S
-  have hD : relEnt P (fun _ => 1) = -H P := by simp [relEnt, H, Real.negMulLog]
+  have hD : kl P (fun _ => 1) = -H P := by simp [kl, H, Real.negMulLog]
   have hV : varLLR P (fun _ => 1) = varLog P := by
     rw [varLLR, hD, varLog]
     exact sum_congr rfl fun a _ => by rw [log_one]; ring

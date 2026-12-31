@@ -103,15 +103,6 @@ theorem sum_single_add_single_mul (i j : A) (u : A → F2) :
   simp [add_mul, Finset.sum_add_distrib, Pi.single_apply]
 
 omit [Fintype A] in
-/-- Setting a coordinate forgets a shift of that coordinate. -/
-theorem update_add_single_self (u : A → F2) (i : A) (a b : F2) :
-    Function.update (u + Pi.single i a) i b = Function.update u i b := by
-  funext k
-  by_cases hk : k = i
-  · subst hk; simp
-  · simp [hk]
-
-omit [Fintype A] in
 /-- Setting a coordinate commutes with a shift of another coordinate. -/
 theorem update_add_single_of_ne {i j : A} (hij : i ≠ j) (u : A → F2) (b c : F2) :
     Function.update (u + Pi.single j b) i c = Function.update u i c + Pi.single j b := by
@@ -125,7 +116,7 @@ omit [Fintype A] in
 theorem update_add_single_add_single {i j : A} (hij : i ≠ j) (u : A → F2) (a b c : F2) :
     Function.update (u + (Pi.single i a + Pi.single j b)) i c =
       Function.update u i c + Pi.single j b := by
-  rw [← add_assoc, update_add_single_of_ne hij, update_add_single_self]
+  rw [← add_assoc, update_add_single_of_ne hij, F2.update_add_single]
 
 open LogicalCompile in
 /-- **The CNOT by lattice surgery, with its frame and scalar**: the frame is `X_t^{b₁ + b₃}
@@ -145,7 +136,7 @@ theorem cnot_by_merges_eq (c a t : A) (hca : c ≠ a) (hat : a ≠ t) (hct : c �
     update_add_single_of_ne hat, Function.update_idem, Function.update_self, Pi.add_apply,
     Pi.single_eq_same, Pi.single_eq_of_ne hca, Pi.single_eq_of_ne hct, Pi.single_eq_of_ne hat,
     Function.update_of_ne hca, Function.update_of_ne hat.symm, Pi.single_zero, add_zero,
-    update_add_single_self, zero_mul, F2.sign_zero, one_mul]
+    F2.update_add_single, zero_mul, F2.sign_zero, one_mul]
   rw [update_eq_add_single (Function.update u a 0) t, Function.update_of_ne hat.symm, h3,
     neg_one_pow_val]
   generalize u a = α
@@ -179,7 +170,7 @@ theorem teleport_diag (q i : A) (hqi : q ≠ i) (w : F2 → ℂ) (b₁ b₂ : F2
   funext u
   simp only [LInstr.kraus, xProj_mulVec, zProj_mulVec, sum_single_add_single_mul]
   simp only [attach, Pi.smul_apply, smul_eq_mul, pauliAt_mulVec, diagAt_mulVec, xKet,
-    update_add_single_self, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hqi,
+    F2.update_add_single, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hqi,
     Pi.single_zero, add_zero, Function.update_of_ne hqi, neg_one_pow_val, neg_one_pow_val_mul]
   generalize u i = x
   generalize u q = y
@@ -357,7 +348,7 @@ theorem gadget_condState (i : M) {a p : P} (hap : a ≠ p) (b₀ b₁ b₂ b₃ 
     mulVec_smul, mulVec_smul, cnot_by_merges_eq _ _ _ hia hap' hip, smul_smul]
   congr 1
   funext u
-  simp only [attach, pauliAt_mulVec, cnotOp_mulVec hip, update_add_single_self, condState,
+  simp only [attach, pauliAt_mulVec, cnotOp_mulVec hip, F2.update_add_single, condState,
     Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hip, zero_mul, F2.sign_zero, one_mul,
     Pi.single_zero, add_zero, Function.update_of_ne hap'.symm, update_inr_inl, single_inr_inl]
   rw [Fintype.prod_eq_mul_prod_compl a, Fintype.prod_eq_mul_prod_compl a

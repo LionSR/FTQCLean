@@ -108,14 +108,11 @@ theorem pos_and_pos_of_mul {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (h : 0 < x 
     0 < x ∧ 0 < y :=
   ⟨lt_of_le_of_ne hx (by rintro rfl; simp at h), lt_of_le_of_ne hy (by rintro rfl; simp at h)⟩
 
-/-- The push-forward of `p` through the channel `K`. -/
-def push (K : α → β → ℝ) (p : α → ℝ) (b : β) : ℝ := ∑ a, p a * K a b
-
 /-- **Data processing for relative entropy**: `D(p K ‖ q K) ≤ D(p ‖ q)`. -/
 theorem kl_push_le {K : α → β → ℝ} (hK0 : ∀ a b, 0 ≤ K a b) (hK1 : ∀ a, ∑ b, K a b = 1)
     {p q : α → ℝ} (hp0 : ∀ a, 0 ≤ p a) (hq0 : ∀ a, 0 ≤ q a) (hpq : ∀ a, 0 < p a → 0 < q a) :
-    kl (push K p) (push K q) ≤ kl p q := by
-  have hb : ∀ b, push K p b * (log (push K p b) - log (push K q b)) ≤
+    kl (out K p) (out K q) ≤ kl p q := by
+  have hb : ∀ b, out K p b * (log (out K p b) - log (out K q b)) ≤
       ∑ a, p a * K a b * (log (p a) - log (q a)) := by
     intro b
     have h := log_sum univ (a := fun a => p a * K a b) (b := fun a => q a * K a b)
@@ -129,7 +126,7 @@ theorem kl_push_le {K : α → β → ℝ} (hK0 : ∀ a b, 0 ≤ K a b) (hK1 : �
     · rcases pos_and_pos_of_mul (hp0 a) (hK0 a b) h0 with ⟨h1, h2⟩
       rw [log_mul h1.ne' h2.ne', log_mul (hpq a h1).ne' h2.ne']
       ring
-  calc kl (push K p) (push K q) ≤ ∑ b, ∑ a, p a * K a b * (log (p a) - log (q a)) :=
+  calc kl (out K p) (out K q) ≤ ∑ b, ∑ a, p a * K a b * (log (p a) - log (q a)) :=
         sum_le_sum fun b _ => hb b
     _ = kl p q := by
         rw [sum_comm]
@@ -156,9 +153,9 @@ def compCh (W₁ : α → β → ℝ) (W₂ : β → γ → ℝ) (a : α) (c : �
 
 omit [Fintype γ] in
 theorem out_compCh (W₁ : α → β → ℝ) (W₂ : β → γ → ℝ) (P : α → ℝ) :
-    out (compCh W₁ W₂) P = push W₂ (out W₁ P) := by
+    out (compCh W₁ W₂) P = out W₂ (out W₁ P) := by
   funext c
-  simp only [out, compCh, push, mul_sum, sum_mul]
+  simp only [out, compCh, mul_sum, sum_mul]
   rw [sum_comm]
   exact sum_congr rfl fun b _ => sum_congr rfl fun a _ => by ring
 
@@ -171,7 +168,7 @@ theorem info_comp_le {W₁ : α → β → ℝ} {W₂ : β → γ → ℝ} (hW�
   rcases (hP0 a).eq_or_lt with h0 | h0
   · rw [← h0, zero_mul, zero_mul]
   refine mul_le_mul_of_nonneg_left ?_ h0.le
-  have hcomp : compCh W₁ W₂ a = push W₂ (W₁ a) := by
+  have hcomp : compCh W₁ W₂ a = out W₂ (W₁ a) := by
     funext c
     rfl
   rw [hcomp]

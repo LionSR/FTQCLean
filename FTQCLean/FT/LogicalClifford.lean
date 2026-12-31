@@ -754,25 +754,6 @@ theorem mapAut_transversalS_bitFlip2 :
 /-! #### The `R_{π/4}^⊗n Z`-type fix-up gadget for self-dual codes that are not doubly even -/
 
 omit [DecidableEq ι] in
-/-- The weight modulo `4` of a sum: `|x + y| ≡ |x| + |y| + 2 (x · y)`. -/
-theorem natCast_hammingNorm_add (x y : ι → F2) :
-    (hammingNorm (x + y) : ZMod 4) =
-      (hammingNorm x : ZMod 4) + (hammingNorm y : ZMod 4) + F2.toPhase (x ⬝ᵥ y) := by
-  have hsum : ∀ v : ι → F2, (hammingNorm v : ZMod 4) = ∑ i, ((v i).val : ZMod 4) := by
-    intro v
-    simp only [hammingNorm, Finset.card_filter, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rcases F2.eq_zero_or_eq_one (v i) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
-  simp only [hsum, dotProduct, map_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ((x i + y i).val : ZMod 4) =
-    ((x i).val : ZMod 4) + ((y i).val : ZMod 4) + F2.toPhase (x i * y i)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
-omit [DecidableEq ι] in
 /-- In a self-dual CSS code every `X`-stabilizer vector has even weight, so its weight modulo `4`
 is a sign. -/
 theorem IsSelfDual.natCast_hammingNorm_eq_toPhase {C : CSSCode ι} (h : C.IsSelfDual)

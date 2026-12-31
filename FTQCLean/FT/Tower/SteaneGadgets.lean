@@ -296,8 +296,6 @@ theorem run_relab (lab : L₁ → L₂) (hlab : Function.Injective lab) (β : L�
 
 end Relabel
 
-theorem false_add_bool (x : Bool) : false + x = x := by cases x <;> rfl
-
 theorem true_add_bool (x : Bool) : true + x = !x := by cases x <;> rfl
 
 section Enc
@@ -320,7 +318,7 @@ theorem run_encProgL (pol : Bool) (ω : EncLoc → Bool) (s : PSt (Fin 7) EncLoc
       encOut pol (fun i => ω (Sum.inl i)) i := by
   cases pol <;>
     simp only [encProgL, encLabels_eq, List.map_cons, List.map_nil, run_cons, run_nil, encOpL,
-      src, tgt, encBasis, step, Pi.zero_apply, false_add_bool, true_add_bool] <;>
+      src, tgt, encBasis, step, Pi.zero_apply, bool_false_add, true_add_bool] <;>
     fin_cases i <;> simp [encOut]
 
 /-- The program of the encoder of the copy `c` of `P0`. -/

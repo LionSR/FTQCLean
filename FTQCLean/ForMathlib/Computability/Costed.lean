@@ -309,9 +309,6 @@ def sdiff [DecidableEq ι] (s t : Finset ι) : Costed (Finset ι) := ⟨s \ t, t
 
 /-! ### Finite sets built in a pass over a list -/
 
-theorem toFinset_range (n : ℕ) : (List.range n).toFinset = Finset.range n := by
-  ext; simp
-
 theorem foldl_union_eq [DecidableEq ι] [DecidableEq α] (g : ι → Finset α) :
     ∀ (l : List ι) (s : Finset α), l.foldl (fun s a => s ∪ g a) s = s ∪ l.toFinset.biUnion g
   | [], s => by simp

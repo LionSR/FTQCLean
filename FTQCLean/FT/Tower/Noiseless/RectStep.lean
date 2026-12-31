@@ -51,9 +51,6 @@ theorem ecQubit_injective (L : C.Loc) : Function.Injective (ecQubit C L) := fun 
   Fin.castLE_inj.1 ((C.frag.op L).qubit.injective h)
 
 
-theorem _root_.FTQCLean.Tower.Kind.not_isPrep_of_isMeas {k : Kind} (h : k.IsMeas) : ¬k.IsPrep := by
-  cases k <;> simp_all [Kind.IsMeas, Kind.IsPrep]
-
 theorem _root_.FTQCLean.Tower.Kind.outArity_of_isMeas {k : Kind} (h : k.IsMeas) :
     k.outArity = 0 := by
   simp [Kind.outArity, h]

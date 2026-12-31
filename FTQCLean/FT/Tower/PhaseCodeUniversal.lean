@@ -316,20 +316,21 @@ the phase code below the level `l` of the `[[25, 1, 5]]` tower with phase faults
 (above the threshold of the `[[25, 1, 5]]` tower alone) and no other fault, gives `0` with
 probability within `25 p_th (p_b / p_th) ^ (3 ^ l)` of `(2 - √2) / 4` (`25` locations). -/
 theorem exW_statDist_le (l : ℕ)
-    (ν : AdvNoise ((bot (ulevel (ucirc exW e0 e0_norm) l)).pnoisy
-      (ucirc exW e0 e0_norm).C.readout (bgood l)) I)
+    (ν : AdvNoise ((bot (ulevel (ucirc exW MagicRealize.e0 e0_norm) l)).pnoisy
+      (ucirc exW MagicRealize.e0 e0_norm).C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
     |ν.out 0 - (2 - Real.sqrt 2) / 4| ≤ 25 * (BS5Tower.towerThreshold *
         (failBound 51 1 (1 / 100000) 0 / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
-  have h := statDist_le (A := ucirc exW e0 e0_norm) (by norm_num) le_rfl rate_above.2.le l ν hν
-  have hL : Fintype.card (ucirc exW e0 e0_norm).C.L = 25 := by
+  have h := statDist_le (A := ucirc exW MagicRealize.e0 e0_norm) (by norm_num) le_rfl
+    rate_above.2.le l ν hν
+  have hL : Fintype.card (ucirc exW MagicRealize.e0 e0_norm).C.L = 25 := by
     change Fintype.card (Fin 4 × Fin 6 ⊕ Fin 1) = 25
     simp
   rw [hL, Nat.cast_ofNat] at h
-  have hP : IsProbDist (ucirc exW e0 e0_norm).bornLaw := by
+  have hP : IsProbDist (ucirc exW MagicRealize.e0 e0_norm).bornLaw := by
     rw [← unoisy_level_zero_ideal]
     exact NoisyCircuit.isProbDist_ideal _
-  have hs : ∑ x, ν.out x = ∑ x, (ucirc exW e0 e0_norm).bornLaw x := by
+  have hs : ∑ x, ν.out x = ∑ x, (ucirc exW MagicRealize.e0 e0_norm).bornLaw x := by
     rw [ν.isProbDist_out.sum_eq_one, hP.sum_eq_one]
   have h1 := abs_sum_sub_le_statDist hs {0}
   simp only [Finset.sum_singleton] at h1

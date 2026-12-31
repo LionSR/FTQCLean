@@ -30,6 +30,8 @@ Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binar
 * `F2.boolSign`, `F2.boolSpin`: the two signs of a Boolean.
 * `F2.ofBool`: a Boolean as a bit.
 
+* `F2.indicator`, `F2.restrict`: indicator and restriction of binary vectors.
+
 ## Main statements
 
 * `F2.toPhase_injective`: the sign `(-1) ^ a` determines the bit `a`.
@@ -290,6 +292,24 @@ theorem natCast_hammingNorm {ι : Type*} [Fintype ι] (x : ι → F2) :
     (hammingNorm x : F2) = ∑ i, x i := by
   rw [hammingNorm_eq_sum_val, Nat.cast_sum]
   exact Finset.sum_congr rfl fun i _ => ZMod.natCast_zmod_val (x i)
+
+/-- Restriction of a binary vector `f : ι → F2` to a finset `C : Finset ι`, zeroing coordinates
+outside `C`. -/
+def restrict [DecidableEq ι] (C : Finset ι) (f : ι → F2) : ι → F2 :=
+  fun i => if i ∈ C then f i else 0
+
+@[simp]
+theorem restrict_apply [DecidableEq ι] (C : Finset ι) (f : ι → F2) (i : ι) :
+    restrict C f i = if i ∈ C then f i else 0 :=
+  rfl
+
+/-- Setting a coordinate forgets a shift of that coordinate. -/
+theorem update_add_single [DecidableEq ι] (u : ι → F2) (i : ι) (a b : F2) :
+    Function.update (u + Pi.single i a) i b = Function.update u i b := by
+  funext k
+  by_cases hk : k = i
+  · subst hk; simp
+  · simp [hk]
 
 end F2
 

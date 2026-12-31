@@ -129,7 +129,7 @@ theorem sum_norm_encVI (C : STower.Circuit Out) {ψ : (C.Q → F2) → ℂ}
   have h := (isDensity_inputI C (isDensity_pure hψ) L).trace_eq
   rw [inputI_pure, Matrix.trace_vecMulVec] at h
   have h' := congrArg Complex.re h
-  rwa [re_dotProduct_star', Complex.one_re] at h'
+  rwa [Matrix.re_dotProduct_star, Complex.one_re] at h'
 
 variable [Nontrivial H]
 
@@ -330,7 +330,7 @@ theorem bornLawI_cX : bornLawI cX (vecMulVec psiX (star psiX)) 0 false = (2 + Re
     intro x
     simp only [prj, F2.sign_zero, one_smul, Matrix.smul_mulVec, Matrix.add_mulVec,
       Matrix.one_mulVec, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-    rw [pmat_mulVec_apply', zero_dotProduct, F2.sign_zero, one_mul]
+    rw [pmat_mulVec_apply, zero_dotProduct, F2.sign_zero, one_mul]
   rw [hX, hX]
   have h01 : ((fun _ : Unit => (0 : F2)) + Pi.single () 1) = fun _ => 1 := by
     funext u; cases u; rfl

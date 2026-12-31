@@ -27,9 +27,9 @@ theorem FrameLaw.tv_le_one (hP : FrameLaw P) (t : V) : tv t P ≤ 1 := by
   linarith
 
 private theorem split_entropy (hp : 0 ≤ p) (hp' : 2 * p ≤ 1) (hP : FrameLaw P) (c : V) :
-    (1 - 2 * p) * shannonEntropy P + 2 * p * shannonEntropy (colNoise (1 / 2) c P) ≤
-      shannonEntropy (colNoise p c P) := by
-  simp only [shannonEntropy, Finset.mul_sum, ← sum_add_distrib]
+    (1 - 2 * p) * DiscreteEntropy.H P + 2 * p * DiscreteEntropy.H (colNoise (1 / 2) c P) ≤
+      DiscreteEntropy.H (colNoise p c P) := by
+  simp only [DiscreteEntropy.H, Finset.mul_sum, ← sum_add_distrib]
   refine sum_le_sum fun x _ => ?_
   have hu := concaveOn_negMulLog.2 (hP.nonneg x)
     ((hP.column (p := 1 / 2) (by norm_num) (by norm_num) c).nonneg x)
@@ -70,7 +70,7 @@ theorem run_list (p : ℝ) (M : Fin T → Fin n → V) (cs : List V) (P : V → 
 
 /-- Concave test of the frame law at the end of a schedule. -/
 noncomputable def reward (t : V) (L a : ℝ) (P : V → ℝ) : ℝ :=
-  shannonEntropy P + L - a * tv t P
+  DiscreteEntropy.H P + L - a * tv t P
 
 theorem reward_split (t : V) (L : ℝ) (ha : 0 ≤ a) (hp : 0 ≤ p) (hp' : 2 * p ≤ 1)
     (M : Fin T → Fin n → V) (P : V → ℝ) (hP : FrameLaw P) (c : V) :

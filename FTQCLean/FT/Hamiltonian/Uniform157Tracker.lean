@@ -304,7 +304,7 @@ theorem trackS_reg_meas (had ph β : L → Bool) (o : Bool) (r : Site P → Bool
       obtain ⟨e1, e2⟩ := ATower.trackS_reg_of_notMem had ph β o r r xs
         (trStepS P had ph β o r r t (l, .meas q)) hnd.1
       rw [trackS_cons, e1, e2, List.takeWhile_cons_of_neg (by simp)]
-      cases hb : β l <;> simp [trStepS, trStepH, trStep, QCoh.trEcs_reg, trGad, hb, trackS]
+      cases hb : β l <;> simp [trStepS, trStepH, trStep, CSSTower.trEcs_reg, trGad, hb, trackS]
     · have hmem : (l, Op.meas q) ∈ xs := by
         rcases List.mem_cons.mp h with h | h
         · exact absurd (congrArg Prod.fst h).symm hx

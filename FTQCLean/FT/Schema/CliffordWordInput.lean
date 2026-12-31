@@ -340,7 +340,7 @@ omit [Fintype K] [DecidableEq K] in
 /-- The blocks of the register at the point assembled from the points of the pairs, `0` on the
 spare blocks, are the initial blocks `pairInit`. -/
 theorem blkOf_bpt_pairInit (a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bool)) :
-    blkOf (bpt (Sum.elim (pairData fun j => (a j).1) 0 ∘ spareSplit (2 * Np) K)
+    FTQCLean.Tower.blockFrame (bpt (Sum.elim (pairData fun j => (a j).1) 0 ∘ spareSplit (2 * Np) K)
       (Sum.elim (pairData fun j => (a j).2) 0 ∘ spareSplit (2 * Np) K)) = pairInit a := by
   have hinj : Function.Injective (Sum.elim (fun j : Fin Np => Fin.castAdd 2 (pairBlockL j))
       (fun j => Fin.castAdd 2 (pairBlockR j))) := by
@@ -353,14 +353,14 @@ theorem blkOf_bpt_pairInit (a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bo
     · rw [pairInit, SingleShotBlocks.initBlock_left hinj]
       funext o
       rcases o with q | q <;>
-        simp [blkOf, bpt, Symp.x, Symp.z, pairData_pairBlockL]
+        simp [FTQCLean.Tower.blockFrame, bpt, Symp.x, Symp.z, pairData_pairBlockL]
     · rw [pairInit, SingleShotBlocks.initBlock_right hinj]
       funext o
       rcases o with q | q <;>
-        simp [blkOf, bpt, Symp.x, Symp.z, pairData_pairBlockR]
+        simp [FTQCLean.Tower.blockFrame, bpt, Symp.x, Symp.z, pairData_pairBlockR]
   · rw [pairInit, SingleShotBlocks.initBlock_of_forall_ne]
     · funext o
-      rcases o with q | q <;> simp [blkOf, bpt, Symp.x, Symp.z]
+      rcases o with q | q <;> simp [FTQCLean.Tower.blockFrame, bpt, Symp.x, Symp.z]
     · intro j
       refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := congrArg Fin.val h <;>
         simp [pairBlockL, pairBlockR] at this <;> omega
@@ -389,10 +389,11 @@ weighted by the products of the coefficients of the states `σin j`, the blocks 
 `pairInit a`. -/
 theorem sum_ppCoef_pairTensor_mul (σin : Fin Np → Matrix (K ⊕ K → F2) (K ⊕ K → F2) ℂ)
     (G : (Fin (2 * Np + 2) → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (regTensor (pairTensor σin) (ppoB 0 0)) x z * G (blkOf (bpt x z)) =
+    ∑ x, ∑ z, ppCoef (regTensor (pairTensor σin) (ppoB 0 0)) x z * G
+        (FTQCLean.Tower.blockFrame (bpt x z)) =
       ∑ a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ j, ppCoef (σin j) (a j).1 (a j).2) * G (pairInit a) := by
-  rw [sum_ppCoef_regTensor_ppoB_mul _ fun x z => G (blkOf (bpt x z))]
+  rw [sum_ppCoef_regTensor_ppoB_mul _ fun x z => G (FTQCLean.Tower.blockFrame (bpt x z))]
   symm
   refine (Fintype.sum_equiv (Equiv.arrowProdEquivProdArrow _ _ _) _
     (fun p => (∏ j, ppCoef (σin j) (p.1 j) (p.2 j)) *

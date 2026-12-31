@@ -100,7 +100,7 @@ private theorem eq_of_mem_codeSpace {ψ : (SurfaceQubit m → F2) → ℂ}
       rw [← Gadget.apply_add_of_mem_codeSpace hψ (surfaceXLog m) h2, e]
     · simp only [h1, h2, ↓reduceIte, add_zero] at hc ⊢
       have h3 : x ∉ (surfaceCode m).C_Z.dual := fun h => by simp [h] at hc
-      simp [apply_eq_zero_of_not_mem hψ h3]
+      simp [CSSCode.apply_eq_zero_of_mem_codeSpace _ hψ h3]
 
 /-- The indicator of `C_X` is fixed by `Z̄`. -/
 private theorem logZ_mulVec_stabInd :

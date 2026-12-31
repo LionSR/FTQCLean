@@ -272,8 +272,9 @@ theorem ofSymp_mul_junkMat_refl {T X : Type} [Fintype T] [DecidableEq T] (v : Sy
   ext y x
   rw [ofSymp_mul_apply]
   simp only [junkMat, ofSymp_mulVec_apply]
-  have hz : ∀ u : T → F2, zeroOn (univ.map (Function.Embedding.refl T)) u = 0 := fun u =>
-    funext fun t => by simp [zeroOn]
+  have hz : ∀ u : T → F2, Finset.piecewise (univ.map (Function.Embedding.refl T)) 0 u = 0 := fun u
+      =>
+    funext fun t => by simp [Finset.piecewise]
   rw [hz, hz, ← mul_assoc]
   rfl
 
@@ -290,18 +291,18 @@ theorem ofSymp_mul_junkMat_inr {S A X : Type} [Fintype S] [DecidableEq S] [Finty
   simp only [junkMat, ofSymp_mulVec_apply, ofSymp_mul_apply]
   have h1 : (y + Symp.x v) ∘ Function.Embedding.inr =
       y ∘ Function.Embedding.inr + Symp.x (Symp.comap Sum.inr v) := rfl
-  have h2 : zeroOn (univ.map (Function.Embedding.inr : A ↪ S ⊕ A)) (y + Symp.x v) =
-      zeroOn (univ.map Function.Embedding.inr) y +
+  have h2 : Finset.piecewise (univ.map (Function.Embedding.inr : A ↪ S ⊕ A)) 0 (y + Symp.x v) =
+      Finset.piecewise (univ.map Function.Embedding.inr) 0 y +
         Symp.x (extendInl (X := A) (restrictInl v)) := by
     funext t
-    rcases t with s | a <;> simp [zeroOn, extendInl, restrictInl]
+    rcases t with s | a <;> simp [Finset.piecewise, extendInl, restrictInl]
   have h3 : Symp.z v ⬝ᵥ (y + Symp.x v) =
       Symp.z (Symp.comap Sum.inr v) ⬝ᵥ
         (y ∘ Function.Embedding.inr + Symp.x (Symp.comap Sum.inr v)) +
       Symp.z (extendInl (X := A) (restrictInl v)) ⬝ᵥ
-        (zeroOn (univ.map Function.Embedding.inr) y +
+        (Finset.piecewise (univ.map Function.Embedding.inr) 0 y +
           Symp.x (extendInl (X := A) (restrictInl v))) := by
-    simp [dotProduct, Fintype.sum_sum_type, zeroOn, extendInl, restrictInl, add_comm]
+    simp [dotProduct, Fintype.sum_sum_type, Finset.piecewise, extendInl, restrictInl, add_comm]
   rw [h1, h2, h3, F2.sign_add]
   ring
 

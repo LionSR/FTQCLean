@@ -176,7 +176,7 @@ theorem outOp_mul (ctrl : ℕ → Fin a) (e : RegLoc β Q Cp Cb S D → Pauli2)
   have h : teleK ctrl (noOut e) (corO G k y.1) y.2 t = contract (knillEquiv _) (y.2 t).2.2
       (y.2 t).2.1 * (cnotMat 0 1 * pmat (fun w => (telePre ctrl e (corO G k y.1) t w).1)
         fun w => (telePre ctrl e (corO G k y.1) t w).2) :=
-    (congrArg (· * _) (pmat_zero_zero' (Q := ActReg act Q t))).trans (Matrix.one_mul _)
+    (congrArg (· * _) (pmat_zero_zero (Q := ActReg act Q t))).trans (Matrix.one_mul _)
   rw [h]
   rfl
 

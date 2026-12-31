@@ -75,7 +75,7 @@ theorem card429 : Fintype.card Q429 = 429 := by simp
 
 theorem hammingNorm_one {ι : Type*} [Fintype ι] :
     hammingNorm (1 : ι → F2) = Fintype.card ι := by
-  have h0 := hammingNorm_one_add (0 : ι → F2)
+  have h0 := hammingNorm_one_add_add_hammingNorm (0 : ι → F2)
   rwa [add_zero, hammingNorm_zero, add_zero] at h0
 
 theorem ste429 : IsSTE S429 13 sgn429 :=

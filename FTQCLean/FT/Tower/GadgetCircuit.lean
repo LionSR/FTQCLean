@@ -130,6 +130,13 @@ def IsPrep : Kind → Prop
 
 instance : DecidablePred IsPrep := fun k => by cases k <;> unfold IsPrep <;> infer_instance
 
+/-- A preparation is not a measurement. -/
+theorem IsPrep.not_isMeas {k : Kind} (h : k.IsPrep) : ¬k.IsMeas := by
+  cases k <;> simp_all [Kind.IsPrep, Kind.IsMeas]
+
+/-- A measurement is not a preparation. -/
+theorem not_isPrep_of_isMeas {k : Kind} (h : k.IsMeas) : ¬k.IsPrep := fun hp => hp.not_isMeas h
+
 /-- The number of code blocks an operation of a kind leaves: none for a measurement, otherwise
 all the blocks it acts on. -/
 def outArity (k : Kind) : ℕ := if k.IsMeas then 0 else k.arity

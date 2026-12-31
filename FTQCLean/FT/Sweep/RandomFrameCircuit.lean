@@ -248,7 +248,7 @@ theorem sum_endMemory_frames (J : Toric.Edge L × Toric.Edge L → ℝ) :
           ∑ E, (errorProb J E : ℂ) • (Z E * (F * ρ * Fᴴ) * (Z E)ᴴ) := twirl_pairUnitary J _
       calc _ = n • ∑ η₀, n ^ T • ∑ η : Fin T → Toric.Edge L → F2,
             K (fun t => A (η t)) * (A η₀ * (F * ρ * Fᴴ) * (A η₀)ᴴ) * (K fun t => A (η t))ᴴ := by
-            rw [sum_fin_succ, pow_succ', mul_smul, smul_sum (r := n ^ T)]
+            rw [Fin.sum_univ_fun_cons, pow_succ', mul_smul, smul_sum (r := n ^ T)]
             exact congrArg _ (sum_congr rfl fun η₀ _ => congrArg _ (sum_congr rfl fun η _ =>
               hK _ _))
         _ = n • ∑ η₀, ∑ E : Fin T → Finset (Toric.Edge L), ((∏ t, errorProb J (E t) : ℝ) : ℂ) •
@@ -262,7 +262,7 @@ theorem sum_endMemory_frames (J : Toric.Edge L × Toric.Edge L → ℝ) :
             rw [← smul_sum, smul_comm, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum,
               Matrix.sum_mul]
         _ = _ := by
-            rw [sum_fin_succ, sum_comm]
+            rw [Fin.sum_univ_fun_cons, sum_comm]
             refine sum_congr rfl fun E _ => ?_
             rw [htw, Matrix.mul_sum, Matrix.sum_mul, smul_sum]
             refine sum_congr rfl fun E₀ _ => ?_

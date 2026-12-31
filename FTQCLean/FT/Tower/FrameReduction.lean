@@ -417,9 +417,6 @@ theorem effOut_eq_ecGadget (hF : ∀ x, Symp.support (F₁ x) ⊆ (G.encOp C x).
   · rfl
   · exact absurd j.isLt h
 
-theorem _root_.FTQCLean.Tower.Kind.not_isMeas_of_isPrep {k : Kind} (h : k.IsPrep) : ¬k.IsMeas := by
-  cases k <;> simp_all [Kind.IsPrep, Kind.IsMeas]
-
 theorem preLoc_eq_take (L : C.Loc) : preLoc L = C.frag.order.take (C.frag.order.idxOf L) :=
   List.takeWhile_ne_eq_take_idxOf (C.frag.mem_order L)
 
@@ -671,7 +668,7 @@ theorem corrU_eq_zeroP (hFT : G.IsFTPost t V w T ideal acc) (hd : DistGE V (2 * 
       (mem_filter.2 ⟨mem_univ j, hj⟩)
   by_cases hp : (C.frag.op L).kind.IsPrep
   · -- a preparation
-    have hm := Kind.not_isMeas_of_isPrep hp
+    have hm := Kind.IsPrep.not_isMeas hp
     have hzero : ∀ i, lam V t lx lz F₁ Bad v (preLoc L) (.inl ((C.frag.op L).qubit i)) =
           v (.inl ((C.frag.op L).qubit i)) ∧
         lam V t lx lz F₁ Bad v (preLoc L) (.inr ((C.frag.op L).qubit i)) =

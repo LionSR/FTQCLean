@@ -150,7 +150,7 @@ outcome of the data blocks corrected by the read-out of the final frame. -/
 def ctPost (q₀ : K) (bas : Fin Bd → Bool) : (C : List (CTStep Bd K)) →
     Symp (Fin Bd × K) F2 → (Fin (Bd + 2 * tCount C) → (K → F2) × (K → F2)) →
       Fin Bd → (K → F2) × (K → F2)
-  | [], f, y => fun i => y i + readOut bas (blkOf f) i
+  | [], f, y => fun i => y i + readOut bas (FTQCLean.Tower.blockFrame f) i
   | .cliff s :: C, f, y => ctPost q₀ bas C (CliffordCircuit.frameLin [s.gate] f) y
   | .t q :: C, f, y => ctPost q₀ bas C (tFrame q₀ q f fun j => y (Fin.natAdd (Bd + 2 * tCount C) j))
       fun i => y (Fin.castAdd 2 i)
@@ -285,16 +285,16 @@ frame `f` turns the Born law of `P σ P†`, `P = X^a Z^b` for the frame `f = (a
 Born law of `σ`. -/
 theorem pushforward_frame (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
     (bas : Fin Bd → Bool) (f : Symp (Fin Bd × K) F2) (yd : Fin Bd → (K → F2) × (K → F2)) :
-    ComposableFT.pushforward (fun y => y + readOut bas (blkOf f))
+    ComposableFT.pushforward (fun y => y + readOut bas (FTQCLean.Tower.blockFrame f))
       (adaptBorn (cliffWord ([] : List (CliffStep Bd K)) *
         (pmat (Symp.x f) (Symp.z f) * σ * (pmat (Symp.x f) (Symp.z f))ᴴ) *
           (cliffWord ([] : List (CliffStep Bd K)))ᴴ) fun _ => bas) yd =
       mixedBorn (1 * σ * 1ᴴ) bas yd := by
   have h1 : cliffWord ([] : List (CliffStep Bd K)) = 1 := rfl
-  have hR := outcome_add_self (readOut bas (blkOf f))
+  have hR := outcome_add_self (readOut bas (FTQCLean.Tower.blockFrame f))
   unfold ComposableFT.pushforward
   rw [h1, conjTranspose_one, Matrix.one_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one,
-    Finset.sum_eq_single_of_mem (yd + readOut bas (blkOf f))]
+    Finset.sum_eq_single_of_mem (yd + readOut bas (FTQCLean.Tower.blockFrame f))]
   · rw [adaptBorn_const, mixedBorn_pmat_conj, add_assoc, hR, add_zero]
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     rw [add_assoc, hR, add_zero]
@@ -467,7 +467,8 @@ theorem pushforward_ctCompile (q₀ : K) (inp : Fin Bd → K → Bool) (bas : Fi
           (cliffWord (ctCliff q₀ Ct))ᴴ) (ctBas q₀ bas Ct 0)) = ctLaw inp bas Ct := by
   funext yd
   have h := pushforward_ctPost q₀ bas Ct 0 (vecMulVec (inputVec inp) (star (inputVec inp))) yd
-  simp only [map_zero, QCoh.pmat_zero_zero, conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
+  simp only [map_zero, CSSTower.pmat_zero_zero, conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
+      at h
   exact h
 
 end Compile

@@ -122,7 +122,7 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
       rw [add_comm (pC v)] at hCm
       have h8 := hS.eight_dvd _ hCm
       have hc := signedWeight_one_add sgn (pC v)
-      have h1 := hammingNorm_one_add (pA v)
+      have h1 := hammingNorm_one_add_add_hammingNorm (pA v)
       rw [hB, add_comm (pA v)]
       have hB' : (hammingNorm (1 + pA v) : ℤ) = Fintype.card α - hammingNorm (pA v) := by omega
       rw [hB']
@@ -137,7 +137,7 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
     have hdA := hC.dist _ hA
     have hall : ds ≤ Fintype.card α := by
       have h1 := hC.dist 1 (by rw [F2.vec_add_self]; exact C.zero_mem)
-      have h0 := hammingNorm_one_add (0 : α → F2)
+      have h0 := hammingNorm_one_add_add_hammingNorm (0 : α → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
     rw [hammingNorm_split]
@@ -145,7 +145,7 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
     · omega
     · rw [pB_add, pA_add, pB_one, pA_one] at hB
       have hB' := add_one_eq _ _ hB
-      have h1 := hammingNorm_one_add (pA v)
+      have h1 := hammingNorm_one_add_add_hammingNorm (pA v)
       rw [hB']
       omega
   zdist := by

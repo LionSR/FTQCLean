@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.BornBridge
 import FTQCLean.FT.Tower.CSSLine
+import FTQCLean.FT.Tower.PauliLocality
 
 /-!
 # Unfolding the lifetimes of the qubits of a CSS program
@@ -392,13 +393,6 @@ section Hoist
 
 variable {R L : Type} [DecidableEq R] [DecidableEq L]
 
-/-- A location reads the bits of its own qubits only. -/
-theorem step_v_local (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) {s t : PSt R L}
-    (hv : ∀ q ∈ op.supp, s.v q = t.v q) :
-    ∀ z ∈ op.supp, (step b l op f w s).v z = (step b l op f w t).v z := by
-  cases op <;> cases b <;> simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq] at hv ⊢ <;> simp [step, Function.update_apply, hv]
-
 /-- A location writes its record from the bits of its own qubits only. -/
 theorem step_r_local (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) {s t : PSt R L}
     (hv : ∀ q ∈ op.supp, s.v q = t.v q) (hr : s.r = t.r) :
@@ -417,11 +411,11 @@ theorem step_comm_of_noMeas (b b' : Bool) (l l' : L) {op op' : Op R} (h : NoMeas
     step_v_of_notMem (List.disjoint_right.1 hd hq)
   ext z
   · by_cases hz : z ∈ op.supp
-    · rw [step_v_local b l op f w hA z hz,
+    · rw [step_v_congr hA hz,
         step_v_of_notMem (List.disjoint_left.1 hd hz)]
     · rw [step_v_of_notMem hz]
       by_cases hz' : z ∈ op'.supp
-      · rw [step_v_local b' l' op' f' w' hA' z hz']
+      · rw [step_v_congr hA' hz']
       · rw [step_v_of_notMem hz', step_v_of_notMem hz',
           step_v_of_notMem hz]
   · rw [step_r_of_noMeas b l h, step_r_local b' l' op' f' w' hA' (step_r_of_noMeas b l h f w s)]

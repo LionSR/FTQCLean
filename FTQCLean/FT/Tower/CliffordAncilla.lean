@@ -59,7 +59,7 @@ theorem update_block (b b' : Fin 2) (u : Fin 2 × ι → F2) (j : ι) (c : F2) :
 
 theorem onSite_mul_apply (j : ι) (K : Matrix F2 F2 ℂ) (A : Matrix (ι → F2) (ι → F2) ℂ)
     (t s : ι → F2) : (Qubit.onSite j K * A) t s = ∑ c, K (t j) c * A (Function.update t j c) s :=
-  onSite_mulVec_apply j K (fun t => A t s) t
+  Qubit.onSite_mulVec j K (fun t => A t s) t
 
 theorem onSite_transpose (j : ι) (K : Matrix F2 F2 ℂ) :
     (Qubit.onSite j K)ᵀ = Qubit.onSite j Kᵀ := by
@@ -77,7 +77,7 @@ theorem onSite_mulVec_vecState_one (j : ι) (K : Matrix F2 F2 ℂ)
     (A : Matrix (ι → F2) (ι → F2) ℂ) :
     Qubit.onSite ((1 : Fin 2), j) K *ᵥ vecState A = vecState (Qubit.onSite j K * A) := by
   funext u
-  rw [onSite_mulVec_apply]
+  rw [Qubit.onSite_mulVec]
   simp only [vecState, onSite_mul_apply, update_block]
   simp
 
@@ -86,16 +86,9 @@ theorem onSite_mulVec_vecState_zero (j : ι) {K : Matrix F2 F2 ℂ} (hK : Kᵀ =
     Qubit.onSite ((0 : Fin 2), j) K *ᵥ vecState A = vecState (A * Qubit.onSite j K) := by
   funext u
   have h : ∀ a b, K a b = K b a := fun a b => congrFun (congrFun hK b) a
-  rw [onSite_mulVec_apply]
+  rw [Qubit.onSite_mulVec]
   simp only [vecState, mul_onSite_apply, update_block, h (u (0, j))]
   simp
-
-theorem hadamard_transpose : (Qubit.hadamard)ᵀ = Qubit.hadamard := by
-  ext a b
-  simp [Qubit.hadamard, mul_comm]
-
-theorem rot_transpose (θ : ℝ) : (Qubit.rot θ)ᵀ = Qubit.rot θ := by
-  simp [Qubit.rot]
 
 /-- **A gate on the block `1`** multiplies a vectorized operator from the left. -/
 theorem blockGate_one (g : Gate ι) (A : Matrix (ι → F2) (ι → F2) ℂ) :
@@ -119,8 +112,8 @@ theorem blockGate_zero (g : Gate ι) (A : Matrix (ι → F2) (ι → F2) ℂ) :
     (blockGate 0 g).val.toMatrix *ᵥ vecState A = vecState (A * g.val.toMatrix) := by
   obtain ⟨g, hg⟩ := g
   cases g with
-  | H j => exact onSite_mulVec_vecState_zero j hadamard_transpose A
-  | S j => exact onSite_mulVec_vecState_zero j (rot_transpose _) A
+  | H j => exact onSite_mulVec_vecState_zero j Qubit.transpose_hadamard A
+  | S j => exact onSite_mulVec_vecState_zero j (Qubit.transpose_rot _) A
   | CNOT c t h =>
     funext u
     have h' : ((0 : Fin 2), c) ≠ (0, t) := fun e => h (congrArg Prod.snd e)
@@ -195,7 +188,7 @@ theorem bell_step {J : Finset ι} {j : ι} (hj : j ∉ J) :
   have e : gatesMat (bellGates j) = Clifford.cnot ((0 : Fin 2), j) (1, j) *
       Qubit.onSite ((0 : Fin 2), j) Qubit.hadamard := congrArg (· * _) (Matrix.one_mul _)
   funext u
-  rw [e, ← Matrix.mulVec_mulVec, MagicRealize.cnot_mulVec hne, onSite_mulVec_apply]
+  rw [e, ← Matrix.mulVec_mulVec, MagicRealize.cnot_mulVec hne, Qubit.onSite_mulVec]
   simp only [vecState, zeroOff, Matrix.of_apply, update_block, Pi.smul_apply, smul_eq_mul]
   simp only [Fin.isValue, zero_ne_one, one_ne_zero, ↓reduceIte, ne_eq, hne, not_false_eq_true,
     Function.update_of_ne]

@@ -161,7 +161,7 @@ theorem firstUse_eq_none {B : List (L × Op Q)} {q : Q} (h : ∀ y ∈ B, q ∉ 
   induction B with
   | nil => rfl
   | cons y B ih =>
-    rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit,
+    rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit,
       ite_eq_right (h y List.mem_cons_self), ih fun y' hy' => h y' (List.mem_cons_of_mem _ hy')]
 
 /-- **After the last location on `q`**, a plain wait without a fault, the frame of the data block of

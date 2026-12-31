@@ -30,7 +30,7 @@ theorem ket_zero_of_ne (a : F2) (z : PatchWord m) (h : a ≠ Readout.rawBit z) :
   have enc := (surfaceLogicalBlock m).ket_mem_codeSpace a
   by_cases hz : z ∈ (surfaceCode m).C_Z.dual
   · rw [Readout.representative enc hz, ket_apply_smul, ite_eq_right h]
-  · exact apply_eq_zero_of_not_mem enc hz
+  · exact CSSCode.apply_eq_zero_of_mem_codeSpace _ enc hz
 
 theorem ket_fiber (m : ℕ) (b : F2) :
     ∑ z with Readout.rawBit z = b, Complex.normSq ((surfaceLogicalBlock m).ket b z) = 1 := by

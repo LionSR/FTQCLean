@@ -322,20 +322,6 @@ theorem exists_branch_of_mem_spanI {Φ : Finset L} {P : List (L × Op Q)}
     rw [PiLp.smul_apply] at hp
     exact hv (right_ne_zero_of_smul hp)
 
-/-- The product of locations with idle bath maps `ξ₀ ⊗ h` to the fault run tensored with `h`. -/
-theorem prod_slotOp_tensVF (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) (h : H)
-    (ξ₀ : Cfg L Q → ℂ) :
-    ∀ P : List (L × Op Q),
-      (P.map fun x => (slotOp x.1 (M x.1) (fun _ => ContinuousLinearMap.id ℂ H) :
-        CoherentTower.Op (Cfg L Q) H)).reverse.prod (tensV ξ₀ h) = tensV (runF ξ₀ P M) h := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil => simp [runF]
-  | append_singleton P x ih =>
-    rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
-      List.singleton_append, List.prod_cons, mul_apply_eq_comp, ih,
-      slotOp_tensV_const, ContinuousLinearMap.id_apply, runF_snoc]
-
 end Branches
 
 end QIn

@@ -340,7 +340,7 @@ theorem corrU_eq_zeroPE (hFT : G.IsFTPostE t V w T ideal acc accE)
       (mem_filter.2 ⟨mem_univ j, hj⟩)
   by_cases hp : (C.frag.op L).kind.IsPrep
   · -- a preparation
-    have hm := Kind.not_isMeas_of_isPrep hp
+    have hm := Kind.IsPrep.not_isMeas hp
     have hzero : ∀ i, lam V t lx lz F₁ Bad v (preLoc L) (.inl ((C.frag.op L).qubit i)) =
           v (.inl ((C.frag.op L).qubit i)) ∧
         lam V t lx lz F₁ Bad v (preLoc L) (.inr ((C.frag.op L).qubit i)) =

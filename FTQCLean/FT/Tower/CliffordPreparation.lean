@@ -108,19 +108,18 @@ noncomputable def prepareC (W : List (Gate Q)) : Circuit Unit where
 noncomputable def gatesMat (W : List (Gate Q)) : Matrix (Q → F2) (Q → F2) ℂ :=
   CliffordCircuit.toMatrix (W.map Subtype.val)
 
-theorem pmat_zero : pmat (0 : Q → F2) 0 = 1 := map_one _
-
 theorem skraus_gate (g : Gate Q) (m : Bool) :
     skraus false (gateHad g) (gatePh g) false (gateOp g) 0 m =
       if m then 0 else g.val.toMatrix := by
   obtain ⟨g, hg⟩ := g
   cases g with
   | H j => cases m <;> simp [skraus, hkraus, baseH, gateHad, gatePh, gateOp, faultX_zero,
-      faultZ_zero, pmat_zero, CliffordGate.toMatrix]
-  | S j => cases m <;> simp [skraus, gatePh, gateOp, faultX_zero, faultZ_zero, pmat_zero, sgate,
+      faultZ_zero, pmat_zero_zero, CliffordGate.toMatrix]
+  | S j => cases m <;> simp [skraus, gatePh, gateOp, faultX_zero, faultZ_zero, pmat_zero_zero,
+      sgate,
       CliffordGate.toMatrix]
   | CNOT c t h => cases m <;> simp [skraus, hkraus, baseH, baseKraus, gateOp, faultX_zero,
-      faultZ_zero, pmat_zero, CliffordGate.toMatrix]
+      faultZ_zero, pmat_zero_zero, CliffordGate.toMatrix]
   | CZ a b h => exact hg.elim
   | pauli P => exact hg.elim
 
@@ -226,13 +225,6 @@ theorem card_prepareC (W : List (Gate Q)) :
 /-! ### The outputs -/
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem prepFirstH_preps {L : Type} (had : L → Bool) (f : Q → L) (l : List Q) :
-    ∀ S : Set Q, PrepFirstH had S (l.map fun q => (f q, .prep q)) := by
-  induction l with
-  | nil => exact fun _ => trivial
-  | cons q l ih => exact fun S => ih (insert q S)
-
-omit [Fintype Q] [DecidableEq Q] in
 theorem prepFirstH_univ {L : Type} (had : L → Bool) (P : List (L × Op Q)) :
     PrepFirstH had Set.univ P := by
   induction P with
@@ -265,7 +257,7 @@ noncomputable def prepareOut (W : List (Gate Q)) : OutCircuit Unit Q where
     (fun q => ⟨Sum.inl q, List.mem_append_left _
       (List.mem_map.2 ⟨q, mem_toList.2 (mem_univ q), rfl⟩)⟩) fun _ => ⟨rfl, rfl⟩
   pf := by
-    refine PrepFirstH.append (prepFirstH_preps _ _ _ _) ((prepFirstH_univ _ _).mono fun q _ =>
+    refine PrepFirstH.append (QLocal.prepFirstH_preps _ _) ((prepFirstH_univ _ _).mono fun q _ =>
       Or.inr ⟨Sum.inl q, List.mem_map.2 ⟨q, Finset.mem_toList.2 (Finset.mem_univ q), rfl⟩⟩)
   tm := (prepareTime : PLab W → ℕ)
   tE := W.length + 1

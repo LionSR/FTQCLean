@@ -353,7 +353,7 @@ theorem encZ_basis : ∀ e : Pos ⊕ EL,
     lp true (run (fun l => !encB l) encL 0 (wb e) ⟨vb e, 0⟩).v = cst5 (vb e (0, 0)) := by
   decide
 
-theorem cst5_add (a b : Bool) : cst5 (a + b) = cst5 a + cst5 b := rfl
+
 
 theorem enc_lp_of (β : EL → Bool) (o : Bool)
     (hb : ∀ e : Pos ⊕ EL, lp o (run β encL 0 (wb e) ⟨vb e, 0⟩).v = cst5 (vb e (0, 0)))

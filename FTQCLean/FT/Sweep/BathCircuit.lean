@@ -170,7 +170,7 @@ theorem exists_order (L T : ℕ) (E : Type) [Fintype E] [DecidableEq E] :
             F fun l => (Fin.cons ω₀ fun t s => ω₁ (t, s) : Fin (T + 1) → Slot L → Label)
               l.1 l.2 := by
         intro F
-        rw [← (Equiv.curry (Fin (T + 1)) (Slot L) Label).symm.sum_comp, sum_fin_succ]
+        rw [← (Equiv.curry (Fin (T + 1)) (Slot L) Label).symm.sum_comp, Fin.sum_univ_fun_cons]
         refine sum_congr rfl fun ω₀ _ => ?_
         rw [← (Equiv.curry (Fin T) (Slot L) Label).sum_comp]
         rfl

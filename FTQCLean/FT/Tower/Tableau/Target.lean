@@ -45,12 +45,7 @@ theorem placeAt_transpose {V : Type} [Fintype V] [DecidableEq V] (v : V) (K : Ma
   rw [transpose_apply, ManyBody.placeAt_apply, ManyBody.placeAt_apply, transpose_apply]
   exact if_congr ⟨fun h u hu => (h u hu).symm, fun h u hu => (h u hu).symm⟩ rfl rfl
 
-theorem transpose_qubit_hadamard : Qubit.hadamardᵀ = Qubit.hadamard := by
-  ext a b
-  simp [Qubit.hadamard, mul_comm]
 
-theorem transpose_qubit_rot (θ : ℝ) : (Qubit.rot θ)ᵀ = Qubit.rot θ :=
-  diagonal_transpose _
 
 theorem transpose_toMatrix_Z {V : Type} [Fintype V] [DecidableEq V] (q : V) :
     (Pauli.toMatrix (Pauli.Z q))ᵀ = Pauli.toMatrix (Pauli.Z q) := by
@@ -120,18 +115,13 @@ namespace Op
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-private theorem onSite_eq_placeAt (j : Q) (K : Matrix F2 F2 ℂ) :
-    Qubit.onSite j K = ManyBody.placeAt (X := fun _ : Q => F2) j K := by
-  ext σ τ
-  rw [Qubit.onSite_apply, ManyBody.placeAt_apply]
-
 /-- **The matrix of an operation at outcome `0` is symmetric.** -/
 theorem transpose_locMat_zero (o : Op Q) : (o.locMat 0)ᵀ = o.locMat 0 := by
   rcases o with ⟨k, q⟩
   cases k <;>
     simp only [locMat, instrMat, instr, ↓reduceIte, CliffordGate.toMatrix, map_one,
       transpose_one, Clifford.hadamard, Clifford.phaseGate, Clifford.rot, onSite_eq_placeAt,
-      placeAt_transpose, transpose_qubit_hadamard, transpose_qubit_rot]
+      placeAt_transpose, Qubit.transpose_hadamard, Qubit.transpose_rot]
   · exact Clifford.transpose_cnot (qubit_zero_ne_one q)
   · rw [Pauli.measProj, Pauli.signed_zero, transpose_smul, transpose_add, transpose_one,
       transpose_toMatrix_Z]

@@ -55,9 +55,9 @@ theorem trStepS_reg_of_notMeas (had ph β : L → Bool) (o : Bool) (rX rZ : Site
   | meas q => exact absurd rfl (hx q)
   | wait q =>
     simp only [trStepS, trStepH]
-    split_ifs <;> simp [ATower.trEcs_reg, trStep, trGad]
+    split_ifs <;> simp [CSSTower.trEcs_reg, trStep, trGad]
   | _ =>
-    simp only [trStepS, trStepH, trStep, ATower.trEcs_reg, trGad]
+    simp only [trStepS, trStepH, trStep, CSSTower.trEcs_reg, trGad]
     constructor <;> split_ifs <;> rfl
 
 /-- The decoder writes the record of the measurements only. -/

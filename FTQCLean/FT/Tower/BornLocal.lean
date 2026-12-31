@@ -231,9 +231,6 @@ theorem bvec_upd (x : Q → Bool) (q : Q) (c : Bool) [DecidableEq Q] :
 theorem bool_add_add_self (a b : Bool) : a + (a + b) = b := by
   cases a <;> cases b <;> rfl
 
-theorem bool_false_add (b : Bool) : false + b = b := by
-  cases b <;> rfl
-
 theorem bool_add_add_self' (a b c : Bool) : a + (a + b + c) = b + c := by
   cases a <;> cases b <;> cases c <;> rfl
 

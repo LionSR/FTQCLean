@@ -153,7 +153,7 @@ theorem WIns.qrec_foldl {P : List (L × Op Q)} {P' : List ((L ⊕ J) × Op Q)} (
 variable [Fintype Q] [DecidableEq Q]
 
 theorem skraus_pad (q : Q) : skraus false false false false (.wait q) 0 false = 1 := by
-  simp [skraus, hkraus, faultX_zero, faultZ_zero, MagicRealize.pmat_zero_zero', baseH, baseKraus]
+  simp [skraus, hkraus, faultX_zero, faultZ_zero, pmat_zero_zero, baseH, baseKraus]
 
 omit [DecidableEq L] [DecidableEq J] in
 /-- **The Kraus operator of a branch with waits inserted**: on a branch without a record at the

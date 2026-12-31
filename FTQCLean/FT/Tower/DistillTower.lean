@@ -128,7 +128,7 @@ theorem sum_recDistI_pure {Out' : Type} [DecidableEq Out'] (C : STower.Circuit O
     (fun κ m => (trace (skprod C.basis (h κ) (p κ) C.dg F C.prog m * vecMulVec ψ (star ψ) *
       (skprod C.basis (h κ) (p κ) C.dg F C.prog m)ᴴ)).re) x]
   refine Finset.sum_congr rfl fun m _ => ?_
-  rw [MagicRealize.re_trace_pure]
+  rw [Matrix.re_trace_mul_vecMulVec_mul_conjTranspose]
 
 theorem adaptLaw_eq_sum (A : FCircuit Out) [DecidableEq Out]
     (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) (x : Out) :
@@ -153,17 +153,6 @@ theorem sum_adaptLaw (A : FCircuit Out) [Fintype Out] [DecidableEq Out]
   simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   have := sum_adaptive_recDistI A.C (had := A.had) (ph := A.ph) ρ 0 A.rk A.causal A.C.readout
   rw [this, hρ.trace_eq, Complex.one_re]
-
-theorem isDensity_pure {n : Type} [Fintype n] (ψ : n → ℂ) (h : ∑ τ, ‖ψ τ‖ ^ 2 = 1) :
-    IsDensity (vecMulVec ψ (star ψ)) where
-  psd := Matrix.posSemidef_vecMulVec_self_star ψ
-  trace_eq := by
-    rw [Matrix.trace_vecMulVec]
-    have : ψ ⬝ᵥ star ψ = ((∑ τ, ‖ψ τ‖ ^ 2 : ℝ) : ℂ) := by
-      simp only [dotProduct, Pi.star_apply, Complex.ofReal_sum, Complex.ofReal_pow]
-      refine Finset.sum_congr rfl fun τ _ => ?_
-      rw [Complex.star_def, Complex.mul_conj']
-    rw [this, h, Complex.ofReal_one]
 
 end Pure
 
@@ -535,7 +524,7 @@ theorem sum_norm_tT : ∑ u, ‖tT (Rm := Rm) u‖ ^ 2 = 1 := by
   rw [← Fintype.prod_sum (fun (_ : Rm) (a : F2) => ‖magicStateT a‖ ^ 2)]
   simp [sum_norm_magicStateT]
 
-theorem isDensity_sigmaT : IsDensity (sigmaT (Rm := Rm)) := isDensity_pure _ sum_norm_tT
+theorem isDensity_sigmaT : IsDensity (sigmaT (Rm := Rm)) := MTower.isDensity_pure sum_norm_tT
 
 /-- **`|T⟩` on the qubits `ι`, `|0⟩` elsewhere.** -/
 noncomputable def phiT {Q : Type} [Fintype Q] [DecidableEq Q] (ι : Rm → Q) (u : Q → F2) : ℂ :=
@@ -587,20 +576,20 @@ theorem prod_form {Z : Type} [DecidableEq Z] (w : (A.C.Q ⊕ Z → F2) → ℂ)
       fun a b e => M.inj (Sum.inl_injective e)
     rw [Finset.prod_image fun a _ b _ e => hinj e, Finset.prod_image fun a _ b _ e => hinj e]
       at hS
-    have hr : reset ((Finset.univ : Finset Rm).image fun r =>
-        (Sum.inl (M.ι r) : A.C.Q ⊕ Z)) τ = Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr) := by
+    have hr : Finset.piecewise ((Finset.univ : Finset Rm).image fun r =>
+        (Sum.inl (M.ι r) : A.C.Q ⊕ Z)) 0 τ = Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr) := by
       funext s
       rcases s with q | z
       · by_cases hq : ∃ r, M.ι r = q
         · obtain ⟨r, rfl⟩ := hq
-          simp [reset]
+          simp [Finset.piecewise]
         · have hm : (Sum.inl q : A.C.Q ⊕ Z) ∉ (Finset.univ : Finset Rm).image
               fun r => (Sum.inl (M.ι r) : A.C.Q ⊕ Z) := by
             simp only [Finset.mem_image, Finset.mem_univ, true_and, Sum.inl.injEq]
             exact hq
-          simp only [reset, hm, ↓reduceIte, Sum.elim_inl]
+          simp only [Finset.piecewise, hm, ↓reduceIte, Sum.elim_inl]
           exact h q fun r e => hq ⟨r, e⟩
-      · simp [reset]
+      · simp [Finset.piecewise]
     rw [hr] at hS
     rw [hS, phiT]
     simp only [Function.comp_apply]
@@ -713,7 +702,7 @@ theorem comp_adaptLaw_of_facState [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → 
       ring
     · ring
   have := Fintype.ofFinite Out
-  have h1 := sum_adaptLaw (comp A M F) (isDensity_pure ψ hn)
+  have h1 := sum_adaptLaw (comp A M F) (MTower.isDensity_pure hn)
   have h2 := sum_adaptLaw A (MInj.isDensity_embed M.inj isDensity_sigmaT)
   have hc1 : c = 1 := by
     simp only [key, ← Finset.mul_sum, h2, mul_one] at h1
@@ -888,14 +877,7 @@ section Waits
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem pmat_mulVec_apply (a b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat a b *ᵥ v) σ = F2.sign ℂ (b ⬝ᵥ (σ + a)) * v (σ + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (σ + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
+
 
 theorem facT_pmat {a b : Q → F2} {q : Q} (ha : a q = 0) (hb : b q = 0) {v : (Q → F2) → ℂ}
     (hv : FacT v q) : FacT (pmat a b *ᵥ v) q := by
@@ -1619,6 +1601,13 @@ theorem embed_tMag : MInj.embed tMag sigmaT = MTower.rhoA := by
   rw [hc]
   have := inv_mul_cancel₀ tPhase_ne_zero
   linear_combination (MTower.psiA i * star (MTower.psiA j)) * this
+
+/-- The law of the `T` injection on the distilled magic state. -/
+theorem tInj_waits_adaptLaw :
+    (MInj.withWaits MTower.tInj tMag).adaptLaw (MInj.embed tMagicD.ι sigmaT) =
+      fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4 :=
+  (MInj.adaptLaw_withWaits MTower.tInj tMag _).trans
+    ((congrArg MTower.tInj.adaptLaw embed_tMag).trans MTower.tInj_adaptLaw)
 
 /-- **The `T` gate with magic states distilled inside the tower, under causal level reduction**:
 the magic state of the `T` injection is produced by `r` rounds of 15-to-1 distillation from raw

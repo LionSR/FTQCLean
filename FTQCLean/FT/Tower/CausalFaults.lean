@@ -181,7 +181,7 @@ theorem sum_causal_recDistI {Out' : Type} (hc : Causal C had ph rk) (hE : Causal
   simp only [sum_ite_eq', mem_univ, ite_true]
   have h := chain_takeE C had ph hc hE ρ C.prog.length le_rfl
   simp only [cKraus, List.take_length] at h
-  rw [length_prog_eq_card] at h
+  rw [CSSTower.Circuit.length_prog] at h
   have hp : (2 : ℂ) ^ Fintype.card C.L ≠ 0 := pow_ne_zero _ two_ne_zero
   rw [mul_comm] at h
   rw [← Complex.re_sum, mul_left_cancel₀ hp h]

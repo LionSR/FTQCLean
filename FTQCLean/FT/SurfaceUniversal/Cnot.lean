@@ -137,7 +137,7 @@ theorem apply_eq_sum_ket {χ : (SurfaceQubit m → F2) → ℂ}
     sub_zero, one_smul, coset_ind_add]
   split_ifs with hv
   · rw [one_mul]
-  · rw [zero_mul, apply_eq_zero_of_not_mem hχ hv]
+  · rw [zero_mul, CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ hv]
 
 /-- **A code state of two patches in the encoded product basis.** -/
 theorem eq_sum_tensorSum {ψ : Early.Word m → ℂ} (hψ : ψ ∈ (incoming m).codeSpace) :

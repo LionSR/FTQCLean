@@ -250,12 +250,6 @@ theorem outDistQ_comp {X O O' : Type} [Fintype X] [Fintype O] [DecidableEq O] [D
 
 variable {Out : Type}
 
-/-- The adaptive Born law of a circuit with feed-forward is a probability distribution. -/
-theorem isProbDist_adaptLaw [Fintype Out] [DecidableEq Out] (A : FCircuit Out)
-    {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (hρ : IsDensity ρ) : IsProbDist (A.adaptLaw ρ) := by
-  rw [← anoisyI_level_zero_ideal hρ]
-  exact (anoisyI _ _).isProbDist_ideal
-
 /-- The level `0` of the feed-forward tower on the logical record `κ` has the Born rule of the
 circuit with the gates chosen on `κ`. -/
 theorem recDistI_slice (A : FCircuit Out) (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ)
@@ -269,7 +263,7 @@ theorem sum_recDistI_slice [Finite Out] (A : FCircuit Out) {ρ : Matrix (A.C.Q �
     (hρ : IsDensity ρ) : ∑ r, recDistI (base A r) ρ 0 r = 1 := by
   classical
   have := Fintype.ofFinite Out
-  have h := (isProbDist_adaptLaw A hρ).sum_eq_one
+  have h := (MTower.isProbDist_adaptLaw A hρ).sum_eq_one
   unfold FCircuit.adaptLaw at h
   rw [sum_comm] at h
   simp only [sum_ite_eq, mem_univ, ite_true] at h

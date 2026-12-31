@@ -185,7 +185,8 @@ theorem readOut_clearPt_spare_eq_iff (bas : Fin (Bd + 2) → Bool) (F : Fin (Bd 
 omit [Fintype K] [DecidableEq K] in
 /-- The points of the data blocks of a point of the register. -/
 theorem blkOf_bpt_castAdd (x z : Fin (Bd + 2) × K → Bool) (i : Fin Bd) :
-    blkOf (bpt x z) (Fin.castAdd 2 i) = blkOf (bpt (fun p => x (Fin.castAdd 2 p.1, p.2))
+    FTQCLean.Tower.blockFrame (bpt x z) (Fin.castAdd 2 i) = FTQCLean.Tower.blockFrame (bpt (fun p
+      => x (Fin.castAdd 2 p.1, p.2))
       (fun p => z (Fin.castAdd 2 p.1, p.2))) i :=
   rfl
 
@@ -194,7 +195,7 @@ part of the total coefficient of the points whose read-out is `y`. -/
 theorem mixedBorn_eq_re_sum {B : ℕ} (ρ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
     (bas : Fin B → Bool) (y : Fin B → (K → F2) × (K → F2)) :
     mixedBorn ρ bas y = (∑ x, ∑ z, ppCoef ρ x z *
-      (if readOut bas (blkOf (bpt x z)) = y then 1 else 0)).re := by
+      (if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) = y then 1 else 0)).re := by
   rw [← ppPush_readOut]
   unfold ppPush
   simp only [mul_ite, mul_one, mul_zero]
@@ -218,7 +219,8 @@ theorem mixedBorn_clearState_regTensor (σ : Matrix (Fin Bd × K → F2) (Fin Bd
   by_cases hy : ∀ j : Fin 2, y (Fin.natAdd Bd j) = 0
   · simp only [hy, implies_true, true_and, ite_true]
     rw [sum_ppCoef_regTensor_mul σ τ fun x z => if readOut (fun i => bas (Fin.castAdd 2 i))
-      (blkOf (bpt x z)) = fun i => y (Fin.castAdd 2 i) then 1 else 0, hτ, mul_one,
+      (FTQCLean.Tower.blockFrame (bpt x z)) = fun i => y (Fin.castAdd 2 i) then 1 else 0, hτ,
+        mul_one,
       mixedBorn_eq_re_sum]
   · simp [hy]
 
@@ -737,7 +739,8 @@ theorem mixedBorn_idealState_outPairs {T : ℕ} (P : List (OutPair Bd K)) (hP : 
           (fun i => y (Fin.castAdd 2 i))
       else 0 := by
   have hlk : ∀ k e, C.link k = some e → ∀ p,
-      blkOf (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) = linkSymp e (blkOf p) :=
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) =
+        linkSymp e (FTQCLean.Tower.blockFrame p) :=
     fun k e he p => blkOf_permFrame_linkEquiv (C.link_ne k e he) p
   have hcl : ∀ k e, C.link k = some e → ∀ F : Fin (Bd + 2) → Symp K F2,
       linkSymp e (clearPt (fun i => i = Fin.natAdd Bd 0 ∨ i = Fin.natAdd Bd 1) F) =
@@ -774,7 +777,7 @@ theorem re_sum_readOut_outPairs {T : ℕ} (P : List (OutPair Bd K)) (hP : P ≠ 
     (∑ x, ∑ z, ppCoef (regTensor σ τ) x z *
       ∑ u : Fin (2 * P.length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ k, ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate P k))) (u k).1 (u k).2) *
-        if readOut bas (C.blockRun linkSymp (blkOf (bpt x z)) (fun k F =>
+        if readOut bas (C.blockRun linkSymp (FTQCLean.Tower.blockFrame (bpt x z)) (fun k F =>
           pairPt (CliffordCircuit.frameLin (outPairGate P k)) (u k) +
             CliffordCircuit.frameLin (outPairGate P k) (F (C.gate k).data)) (2 * P.length)) = y
         then 1 else 0).re =
@@ -811,7 +814,7 @@ theorem re_sum_readOut_compile {T : ℕ} (hBd : 0 < Bd) (Cl : List (CliffStep Bd
       ∑ u : Fin (2 * (compileCliff hBd Cl).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ k, ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate (compileCliff hBd Cl) k)))
           (u k).1 (u k).2) *
-        if readOut bas (C.blockRun linkSymp (blkOf (bpt x z)) (fun k F =>
+        if readOut bas (C.blockRun linkSymp (FTQCLean.Tower.blockFrame (bpt x z)) (fun k F =>
           pairPt (CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)) (u k) +
             CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k) (F (C.gate k).data))
           (2 * (compileCliff hBd Cl).length)) = y then 1 else 0).re =

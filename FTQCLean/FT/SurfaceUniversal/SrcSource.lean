@@ -222,7 +222,7 @@ theorem resetOp_law (s : PrepState) (S : PatchSource m s.vec p β) (x : κ)
     · refine ⟨0, fun a => ?_⟩
       rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
         Pauli.toMatrix_ofX_mulVec_apply,
-        apply_eq_zero_of_not_mem ((surfaceLogicalBlock m).ket_mem_codeSpace a)
+        CSSCode.apply_eq_zero_of_mem_codeSpace _ ((surfaceLogicalBlock m).ket_mem_codeSpace a)
           fun hd => hs ((mem_surfaceCode_C_Z_dual_iff _).1 hd), zero_smul, zero_smul]
   have hK : (LInstr.prep x s).kraus (S.resetBit r) =
       Qubit.onSite x (vecMulVec s.vec (Pi.single (S.resetBit r) 1)) := by

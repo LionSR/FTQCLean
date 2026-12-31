@@ -678,12 +678,12 @@ theorem kraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (b : Bo
     by_cases h : σ q = 0
     · cases b <;> simp [h]
     · cases b <;> simp [h, hv σ h]
-  simp only [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, pmat_zero_zero',
+  simp only [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, pmat_zero_zero,
     Matrix.one_mul, Bool.false_eq_true, ite_false]
   rw [← Matrix.mulVec_mulVec, hP]
   cases b
   · simp only [Bool.false_eq_true, ite_false]
-    rw [toF_single, bf_false, Pi.single_zero, pmat_zero_zero', Matrix.one_mulVec]
+    rw [toF_single, bf_false, Pi.single_zero, pmat_zero_zero, Matrix.one_mulVec]
   · simp
 
 omit [Fintype ι] [DecidableEq ι] in

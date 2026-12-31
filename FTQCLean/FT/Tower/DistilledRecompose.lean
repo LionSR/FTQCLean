@@ -532,12 +532,6 @@ theorem tInjD_waits_adaptLaw :
   (MInj.adaptLaw_withWaits tInjD tMag _).trans
     ((congrArg tInjD.adaptLaw embed_tMag).trans tInjD_adaptLaw)
 
-theorem tInj_waits_adaptLaw :
-    (MInj.withWaits MTower.tInj tMag).adaptLaw (MInj.embed tMagicD.ι sigmaT) =
-      fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4 :=
-  (MInj.adaptLaw_withWaits MTower.tInj tMag _).trans
-    ((congrArg MTower.tInj.adaptLaw embed_tMag).trans MTower.tInj_adaptLaw)
-
 theorem fLatent_tInjD_waits : FLatent (MInj.withWaits tInjD tMag) 2 :=
   fLatent_withWaits tInjD_latent tMag
 

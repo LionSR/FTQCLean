@@ -7,6 +7,7 @@ import FTQCLean.FT.AharonovBenOr.BitMachine.Compiler
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Algebraic.Integral
+import FTQCLean.ForMathlib.Computability.PolyTimeMachine
 
 /-!
 # Digits of algebraic numbers
@@ -115,17 +116,9 @@ theorem Fast.values {v : ℕ → α} (hv : Fast unary a v) :
   apply monotone_eval
   simpa [length] using (j.isLt.le.trans hi)
 
-theorem Fast.power_unary {k : α → ℕ} (h : Fast a unary k) (j : ℕ) :
-    Fast a unary fun t => k t ^ j := by
-  induction j with
-  | zero => simpa using (Fast.const (a := a) (b := unary) 1)
-  | succ j ih =>
-    simp_rw [pow_succ]
-    exact Fast₂.mul.comp ih h
-
 theorem cutoff_fast (q : Data (Fin m) d) : Fast unary unary q.cutoff := by
   have h := Fast.identity unary
-  have hp := Fast₂.mul.comp (Fast.const q.baseline) (Fast.succ.power_unary (3 * q.fan))
+  have hp := Fast₂.mul.comp (Fast.const q.baseline) (Fast.succ.power_const (3 * q.fan))
   exact Fast₂.add.comp (Fast₂.add.comp h (Fast.const (3 * q.b)))
     (Fast₂.mul.comp (Fast.const 2) (Fast₂.mul.comp Fast.succ hp))
 

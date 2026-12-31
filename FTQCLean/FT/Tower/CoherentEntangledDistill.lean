@@ -284,7 +284,7 @@ theorem exists_tInj_distill_ent {θ : ℝ} (hθ : |θ| < 1 / 10484640) {φ : ℝ
               (comp (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r))
               (tEnt r φ) (sum_norm_tEnt r φ)) L) H θ)
     (fun _ => rotNoise_isIsometric _ θ) (fun _ => rotNoise_bathIndep _ θ)
-  rwa [tInj_law] at h1
+  rwa [DistillTower.tInj_waits_adaptLaw] at h1
 
 /-- **The hypotheses of `QEnt.exists_tInj_distill_ent` are satisfiable**: a qubit bath has two
 orthonormal vectors. -/

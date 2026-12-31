@@ -123,7 +123,7 @@ theorem pmat_mulVec_update {φ : (Q → F2) → ℂ} {q : Q} (hφ : ZeroAt φ q)
     (hu : u q = false) (v : Q → Bool) :
     pmat (toF u) (toF (Function.update v q false)) *ᵥ φ = pmat (toF u) (toF v) *ᵥ φ := by
   funext σ
-  rw [DistillTower.pmat_mulVec_apply, DistillTower.pmat_mulVec_apply]
+  rw [CSSTower.pmat_mulVec_apply, CSSTower.pmat_mulVec_apply]
   by_cases h : (σ + toF u) q = 0
   · congr 2
     simp only [dotProduct]
@@ -137,7 +137,7 @@ theorem pmat_mulVec_update {φ : (Q → F2) → ℂ} {q : Q} (hφ : ZeroAt φ q)
 theorem dot_pmat_mulVec_eq_zero {φ : (Q → F2) → ℂ} {q : Q} (hφ : ZeroAt φ q) {u : Q → Bool}
     (hu : u q = true) (v : Q → Bool) : star φ ⬝ᵥ (pmat (toF u) (toF v) *ᵥ φ) = 0 := by
   refine Finset.sum_eq_zero fun σ _ => ?_
-  rw [DistillTower.pmat_mulVec_apply]
+  rw [CSSTower.pmat_mulVec_apply]
   by_cases hσ : σ q = 0
   · have h : (σ + toF u) q ≠ 0 := by
       simp only [Pi.add_apply, toF_apply, hσ, hu, bf_true, zero_add]

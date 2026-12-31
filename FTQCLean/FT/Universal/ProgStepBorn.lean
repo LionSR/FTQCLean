@@ -279,7 +279,7 @@ theorem sum_norm_sq_skprod_step (β had ph dg : L → Bool) (m : L → Bool) :
         have hK : skraus (β l) (had l) (ph l) (dg l) (.meas q) 0 (m l) *ᵥ ξ =
             Pauli.measProj (Pauli.Z q) (F2.ofBool (m l)) *ᵥ ξ := by
           rw [hβ _ hx]
-          simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, QCoh.pmat_zero_zero,
+          simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, CSSTower.pmat_zero_zero,
             one_mul, baseH, baseKraus, Bool.false_eq_true, ↓reduceIte]
         rw [hK, ih' _ fun y hy q' hq' τ hτ => by
           rw [MagicRealize.measZ_mulVec, hξ y (List.mem_append_left _ hy) q' hq' τ hτ, ite_self]]

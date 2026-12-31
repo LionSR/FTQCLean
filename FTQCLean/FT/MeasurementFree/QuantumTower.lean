@@ -643,7 +643,7 @@ theorem mem_ftProgM (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s 
     obtain ⟨⟨l'', op'⟩, hmem'', he'⟩ := List.mem_map.mp hmem'
     simp only [Prod.mk.injEq] at he'
     obtain ⟨rfl, rfl⟩ := he'
-    rw [Op.hasSupp_toBit, MOp.supp_skelOp] at hq
+    rw [Op.supp_toBit, MOp.supp_skelOp] at hq
     refine ⟨(k.val.1, op'), hmem'', ?_⟩
     rw [blockM_fst, List.mem_append]
     exact Or.inr (mem_ecsOfM_of rfl hq e)
@@ -706,7 +706,7 @@ theorem card_exRecM_le (C : Circuit Out) (j : C.L) (cut : MLnk C.prog → Bool) 
     ((wir (nodup_sk C.nodup)).exRec (Le := ELm) (Lg := fun _ => CGL) j cut).card ≤ 813 := by
   refine ((wir (nodup_sk C.nodup)).card_exRec_le j cut).trans ?_
   have : (wir (nodup_sk C.nodup)).deg j ≤ 4 :=
-    BitTower.deg_wiring_le (nodup_skel' (nodup_sk C.nodup)) j
+    BitTower.deg_wiring_le (CSSTower.nodup_skel_fst (nodup_sk C.nodup)) j
   rw [card_ELm, card_CGL]
   omega
 

@@ -418,23 +418,19 @@ section Kraus
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem pmat_zero_zero' : pmat (0 : Q → F2) 0 = 1 := by
-  rw [pmat]
-  exact map_one _
-
 theorem skraus_wait (h p d : Bool) (q : Q) (a : Bool) :
     skraus false h p d (.wait q) 0 a =
       if a then 0 else if p then sgate d q else if h then Clifford.hadamard q else 1 := by
   cases a <;> cases p <;> cases h <;>
-    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem skraus_cnot (h p d : Bool) {a c : Q} (hac : a ≠ c) (m : Bool) :
     skraus false h p d (.cnot a c hac) 0 m = if m then 0 else Clifford.cnot a c := by
-  cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+  cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem skraus_meas (h p d : Bool) (q : Q) (m : Bool) :
     skraus false h p d (.meas q) 0 m = Pauli.measProj (Pauli.Z q) (F2.ofBool m) := by
-  simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+  simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem sgate_eq (d : Bool) (q : Q) :
     sgate d q =
@@ -562,18 +558,6 @@ theorem qrec_meas (l : L) (q : Q) : ∀ (P : List (L × Op Q)) (r : L → Bool),
       have h0 : flipOf (β l) (0 : Fault) = 0 := by cases β l <;> rfl
       rw [h0, add_zero]
     · exact qrec_meas l q P _ hn.2 h
-
-theorem re_dotProduct_star {n : Type} [Fintype n] (v : n → ℂ) :
-    (v ⬝ᵥ star v).re = ∑ s, ‖v s‖ ^ 2 := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-
-/-- **The Born probability of a branch on a pure input** `|Ψ⟩⟨Ψ|`: `‖K Ψ‖²`. -/
-theorem re_trace_pure {n : Type} [Fintype n] (K : Matrix n n ℂ) (v : n → ℂ) :
-    (trace (K * vecMulVec v (star v) * Kᴴ)).re = ∑ s, ‖(K *ᵥ v) s‖ ^ 2 := by
-  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, Matrix.trace_vecMulVec,
-    re_dotProduct_star]
 
 end Tools
 
@@ -931,7 +915,8 @@ theorem adaptLaw_circ (ψ : (ι → F2) → ℂ) :
     intro m
     simp only [qL_inr]
     split_ifs with hx
-    · rw [inp, re_trace_pure, KL_mulVec_psi0 g _ m (fun i hi => qL_inl g m i hi),
+    · rw [inp, Matrix.re_trace_mul_vecMulVec_mul_conjTranspose, KL_mulVec_psi0 g _ m (fun i hi
+        => qL_inl g m i hi),
         sum_norm_proj_pst, hx, Finset.prod_eq_one fun i _ => foldl_upd_norm g m _ _
           (norm_nu0 g) i, mul_one]
     · rw [zero_mul]
@@ -1017,14 +1002,14 @@ theorem exists_rgate {M : Matrix (ι → F2) (ι → F2) ℂ}
       rw [Universality.su2H, Universality.onSite_smul]
       rfl
     · refine ⟨.had j, Complex.I, by simp, ?_⟩
-      rw [SolovayKitaev.coe_inv_specialUnitary]
+      rw [Matrix.specialUnitaryGroup.coe_inv]
       change Qubit.onSite j (star Universality.su2H) = _
       rw [Universality.su2H, star_smul, Matrix.star_eq_conjTranspose, hadamard_conjTranspose,
         Universality.onSite_smul]
       simp [RGate.mat, Clifford.hadamard]
     · exact ⟨.t j, 1, by simp, by rw [one_smul]; rfl⟩
     · refine ⟨.tdg j, 1, by simp, ?_⟩
-      rw [SolovayKitaev.coe_inv_specialUnitary, one_smul]
+      rw [Matrix.specialUnitaryGroup.coe_inv, one_smul]
       change Qubit.onSite j (star (Qubit.rot (Real.pi / 8))) = _
       rw [star_rot]
       rfl

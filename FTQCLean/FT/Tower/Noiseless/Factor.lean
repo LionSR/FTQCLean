@@ -103,21 +103,18 @@ theorem mul_placeAlong_apply_of_factor {Y Y' : Type*} (ι : S ↪ T)
 
 /-! ### Discarded registers -/
 
-/-- The configuration `y` with the qubits of `R` set to `0`. -/
-def zeroOn (R : Finset T) (y : T → F2) : T → F2 := fun t => if t ∈ R then 0 else y t
-
 /-- The vector `χ` on the qubits of `a`, tensored with the vector `v` whose qubits of `a` are
 `0`: the state after the qubits of `a` are discarded in the state `χ`. -/
 noncomputable def junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J → F2) → ℂ)
     (v : (T → F2) → ℂ) :
     (T → F2) → ℂ :=
-  fun y => χ (y ∘ a) * v (zeroOn (univ.map a) y)
+  fun y => χ (y ∘ a) * v (Finset.piecewise (univ.map a) 0 y)
 
 /-- The same for the columns of a matrix. -/
 noncomputable def junkMat {J X : Type} [Fintype J] [DecidableEq J] (a : J ↪ T)
     (χ : (J → F2) → ℂ) (M : Matrix (T → F2) X ℂ) :
     Matrix (T → F2) X ℂ :=
-  fun y x => χ (y ∘ a) * M (zeroOn (univ.map a) y) x
+  fun y x => χ (y ∘ a) * M (Finset.piecewise (univ.map a) 0 y) x
 
 omit [Fintype T] in
 theorem junkMat_mulVec {J X : Type} [Fintype J] [DecidableEq J] [Fintype X] (a : J ↪ T)
@@ -137,23 +134,24 @@ theorem nsq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J �
   set R := univ.map a
   have hnot : ∀ t, t ∉ R → ¬∃ j, a j = t := fun t ht ⟨j, hj⟩ => ht (by simp [R, ← hj])
   let e : (T → F2) ≃ (J → F2) × {y : T → F2 // ∀ t ∈ R, y t = 0} :=
-    { toFun := fun y => (y ∘ a, ⟨zeroOn R y, fun t ht => by simp [zeroOn, ht]⟩)
+    { toFun := fun y => (y ∘ a, ⟨Finset.piecewise R 0 y, fun t ht
+      => by simp [Finset.piecewise, ht]⟩)
       invFun := fun p => Function.extend a p.1 p.2.val
       left_inv := fun y => by
         funext t
-        change Function.extend a (y ∘ a) (zeroOn R y) t = y t
+        change Function.extend a (y ∘ a) (Finset.piecewise R 0 y) t = y t
         by_cases ht : t ∈ R
         · obtain ⟨j, -, rfl⟩ := mem_map.1 ht
           exact a.injective.extend_apply _ _ _
         · rw [Function.extend_apply' _ _ _ (hnot t ht)]
-          simp [zeroOn, ht]
+          simp [Finset.piecewise, ht]
       right_inv := fun p => by
         refine Prod.ext ?_ (Subtype.ext ?_)
         · funext j
           exact a.injective.extend_apply _ _ _
         · funext t
-          change zeroOn R (Function.extend a p.1 p.2.val) t = p.2.val t
-          simp only [zeroOn]
+          change Finset.piecewise R 0 (Function.extend a p.1 p.2.val) t = p.2.val t
+          simp only [Finset.piecewise]
           split_ifs with ht
           · exact (p.2.property t ht).symm
           · rw [Function.extend_apply' _ _ _ (hnot t ht)] }

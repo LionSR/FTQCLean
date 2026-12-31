@@ -58,8 +58,7 @@ read. -/
 theorem measOps_basis (b : Bool) : ∀ n < 4, ((measOps b).getD n (.restG 0)).basis = b := by
   cases b <;> decide +kernel
 
-theorem bool_false_add (x : Bool) : false + x = x := by
-  cases x <;> rfl
+
 
 theorem gadBlk_cnot_apply (j : L) (b : Bool) {a c : Q} (hac : a ≠ c) (i : ℕ) :
     gadBlk P j b (.cnot a c hac) i = Sum.inl (j, cq b a c i) :=

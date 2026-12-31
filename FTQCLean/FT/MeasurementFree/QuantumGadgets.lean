@@ -569,7 +569,7 @@ theorem roundM_gen (o : Bool) (r : Fin 2) (F : ELm → PF) (ω : ELm → Bool) (
 
 theorem eRdM_zero {o : Bool} {r : Fin 2} {F : ELm → PF}
     (h : ∀ c i, c.1 = r → F (.inl (c, i)) = 0) : eRdM o r F = 0 := by
-  rw [eRdM, run_faults_zero _ fun x hx => by
+  rw [eRdM, CSSTower.run_faults_zero _ fun x hx => by
     obtain ⟨c, i, hc, rfl⟩ := lab_of_mem_roundM hx
     exact h c i hc]
   exact lp_zero o
@@ -580,7 +580,7 @@ theorem eRdM_single {o : Bool} {r : Fin 2} {F : ELm → PF} {e₀ : ELm}
   by_cases he : ∃ c i, c.1 = r ∧ e₀ = .inl (c, i)
   · obtain ⟨c, i, -, rfl⟩ := he
     exact roundM_single o r c i (F (.inl (c, i)))
-  · rw [run_faults_zero _ fun x hx => ?_]
+  · rw [CSSTower.run_faults_zero _ fun x hx => ?_]
     · rw [show dwm (0 : PSt EQm ELm).v = 0 from rfl, lp_zero]
       rfl
     obtain ⟨c, i, hc, rfl⟩ := lab_of_mem_roundM hx

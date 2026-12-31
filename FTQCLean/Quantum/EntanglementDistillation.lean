@@ -647,7 +647,7 @@ random stabilizer code, one-way communication of Alice's outcomes and Bob's Paul
 a maximum-likelihood decoding table; the fidelity is the weight of the output on the Bell states
 whose labels lie in `Ŝ`. -/
 theorem hashing_distillation {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ a, q a = 1)
-    {R : ℝ} (hR0 : 0 ≤ R) (hR : R * Real.log 2 + IIDProb.entropy q < Real.log 2) {ε : ℝ}
+    {R : ℝ} (hR0 : 0 ≤ R) (hR : R * Real.log 2 + DiscreteEntropy.H q < Real.log 2) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∃ S : StabCode (Fin n), R * n ≤ S.numLogical ∧
       ∃ (r : ℕ) (M : Fin r → Pauli (Fin n)) (Q : (Fin r → F2) → Symp (Fin n) F2),
