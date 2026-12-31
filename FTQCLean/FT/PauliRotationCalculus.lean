@@ -191,8 +191,7 @@ arXiv:1808.02892v3, §2 Fig. 1 and §6.1). -/
 noncomputable def multiControlled (P : κ → A) : A :=
   1 - (2 : ℂ) • ∏ j, ((1 / 2 : ℂ) • (1 - P j))
 
-private theorem sgn_mul_self (b : Bool) : F2.boolSpin ℂ b * F2.boolSpin ℂ b = 1 := by
-  cases b <;> simp [F2.boolSpin]
+
 
 /-- The joint eigenprojector `∏_j (1 + ε_j P_j)/2`. -/
 private noncomputable def eproj (P : κ → A) (ε : κ → Bool) : A :=

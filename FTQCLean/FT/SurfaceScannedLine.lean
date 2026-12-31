@@ -42,7 +42,7 @@ structure Matches {m : ℕ} (s : Line m) (r : Relay.Row m) : Prop where
 
 namespace Wiring
 
-attribute [local instance] eqInstruction
+attribute [local instance] Relay.Ledger.Port.eqInstruction
 
 variable {Ω A B : Type} {K : ℕ} (path : Ω → Finset (All K A B)) (L : Marks Ω K A B)
 

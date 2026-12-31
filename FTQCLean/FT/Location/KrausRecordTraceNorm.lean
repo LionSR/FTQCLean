@@ -23,7 +23,8 @@ namespace FTQCLean.KrausRecordTraceNorm
 
 variable {O : Type} [Fintype O] {m n : ℕ}
 
-private theorem traceNorm_eq_trace_of_psd {d : ℕ} (X : Matrix (Fin d) (Fin d) ℂ)
+/-- The trace norm of a positive semidefinite matrix is its trace. -/
+theorem traceNorm_eq_re_trace_of_posSemidef {d : ℕ} (X : Matrix (Fin d) (Fin d) ℂ)
     (hX : X.PosSemidef) : traceNorm X = X.trace.re := by
   rw [traceNorm_eq_re_trace_abs, CFC.abs_of_nonneg _ (nonneg_iff_posSemidef.mpr hX)]
 
@@ -45,7 +46,7 @@ theorem sum_outcome_traceNorm_of_psd (K : O → Matrix (Fin m) (Fin n) ℂ)
     (hK : ∑ o, (K o)ᴴ * K o = 1) (X : Matrix (Fin n) (Fin n) ℂ) (hX : X.PosSemidef) :
     ∑ o, traceNorm (K o * X * (K o)ᴴ) = X.trace.re := by
   have he (o : O) : traceNorm (K o * X * (K o)ᴴ) = (K o * X * (K o)ᴴ).trace.re :=
-    traceNorm_eq_trace_of_psd _ (hX.mul_mul_conjTranspose_same _)
+    traceNorm_eq_re_trace_of_posSemidef _ (hX.mul_mul_conjTranspose_same _)
   simp_rw [he]
   rw [← Complex.re_sum, sum_outcome_trace K hK]
 

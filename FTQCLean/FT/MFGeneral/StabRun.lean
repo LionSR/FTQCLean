@@ -28,23 +28,6 @@ namespace HilbertMB
 
 variable {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] {p : A → C} {θ : Bc → F2}
 
-/-- A step changes the outcome of its own location only. -/
-theorem MStep.agree {l : ℕ} {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2}
-    {B : Matrix (A → F2) (A → F2) ℂ} (h : MStep p θ l k s r r' B) {i : ℕ} (hi : i ≠ l) :
-    r' i = r i := by
-  have h1 : ∀ b, Function.update r l b i = r i := fun b => Function.update_of_ne hi _ _
-  cases h with
-  | ok h =>
-    cases k <;> simp only [MLoc.Ideal] at h
-    case meas a =>
-      obtain ⟨b, rfl, -⟩ := h
-      exact h1 b
-    all_goals rw [h.1]
-  | fault _ hr =>
-    rcases hr with rfl | ⟨-, b, rfl⟩
-    · rfl
-    · exact h1 b
-
 /-- **A run changes the outcomes of its own locations only.** -/
 theorem MRun.agree {l : ℕ} {P : List (MLoc A Bc)} {s : ℕ} {r r' : ℕ → F2}
     {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ l P s r r' M) {i : ℕ}

@@ -43,10 +43,7 @@ abbrev Op (ι : Type*) := Matrix (ι → F2) (ι → F2) ℂ
 
 section Signs
 
-/-- In characteristic two, adding a bit string twice does nothing. -/
-theorem add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
-  funext i
-  simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+
 
 end Signs
 

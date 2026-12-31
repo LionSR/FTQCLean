@@ -131,6 +131,20 @@ theorem glue_smul (m : ℕ) (κ : F2) (u₁ u₂ : SurfaceQubit m → F2) (s : F
 def xRow (m : ℕ) (r : Fin (m + 1)) : SurfaceQubit m → F2 :=
   Sum.elim (fun p => if p.1 = r then 1 else 0) 0
 
+/-- The logical `X` string along the last row of `surfaceCode m` has overlap one with the logical
+`Z` string along the right column. -/
+theorem xRow_dotProduct_surfaceZLogRight (m : ℕ) (r : Fin (m + 1)) :
+    xRow m r ⬝ᵥ surfaceZLogRight m = 1 := by
+  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRow, surfaceZLogRight,
+    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
+  rw [Finset.sum_eq_single r]
+  · rw [Finset.sum_eq_single (Fin.last m)]
+    · simp
+    · intro c _ hc; simp [hc]
+    · simp
+  · intro r' _ hr'; exact Finset.sum_eq_zero fun c _ => by simp [hr']
+  · simp
+
 /-- The coefficients of a combination of `X` checks of the merged patch, assembled from
 coefficients `w₁` on the top patch, `w₂` on the bottom patch, and `κ` on every seam vertex,
 as a function of the row index. -/

@@ -301,20 +301,6 @@ end Grown
 
 /-! ### The split on the physical qubits -/
 
-/-- The logical `X` string along the last row of `surfaceCode m` has overlap one with the logical
-`Z` string along the right column. -/
-theorem xRow_dotProduct_surfaceZLogRight (r : Fin (m + 1)) :
-    xRow m r ⬝ᵥ surfaceZLogRight m = 1 := by
-  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRow, surfaceZLogRight,
-    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
-  rw [Finset.sum_eq_single r]
-  · rw [Finset.sum_eq_single (Fin.last m)]
-    · simp
-    · intro c _ hc; simp [hc]
-    · simp
-  · intro r' _ hr'; exact Finset.sum_eq_zero fun c _ => by simp [hr']
-  · simp
-
 /-- The top patch of the rough merge as a logical block: `surfaceCode m` with logical `X` the
 string along its bottom row `r = m` (next to the seam) and logical `Z` the right column
 (Horsman et al., arXiv:1111.4022, Fig. 6). -/

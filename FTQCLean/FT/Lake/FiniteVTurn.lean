@@ -349,7 +349,7 @@ theorem Mm_le_of_leak_bound (hv : 1 ≤ v) {t Q : ℕ} (hQt : Q + 1 ≤ t) {X Y 
       push_cast; rw [h2, h1]; ring
     rw [hsite] at hcont
     obtain ⟨hF0, hF1⟩ := hF q hq h2
-    rw [hcont, LakeInf.iteF (by omega)]
+    rw [hcont, ite_eq_right (by omega)]
     refine ⟨by omega, ?_⟩
     have hb := hL.bound (b := 0) (q + 1) (Nat.zero_le _) (by omega)
     rw [Nat.sub_zero, abs_le] at hb
@@ -442,7 +442,7 @@ theorem Mp_le_of_leak_bound (hv : 1 ≤ v) {t Q : ℕ} (hQt : Q + 1 ≤ t) {X Y 
       push_cast; rw [h2, h1]; ring
     rw [hsite] at hcont
     obtain ⟨hF0, hF1⟩ := hF q hq h2
-    rw [hcont, LakeInf.iteF (by omega)]
+    rw [hcont, ite_eq_right (by omega)]
     refine ⟨by omega, ?_⟩
     have hb := hL.bound (b := 0) (q + 1) (Nat.zero_le _) (by omega)
     rw [Nat.sub_zero, abs_le] at hb

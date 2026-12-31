@@ -410,7 +410,7 @@ theorem witnessedQ_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB 
   have hcomp : componentOf Γ X (.inl t) ⊆ A := fun u hu =>
     mem_filter.2 ⟨componentOf_subset Γ X _ hu, t, ht, hu⟩
   have hconn := isConnectedFinset_componentOf (G := Γ) (hTX t ht)
-  have hreach := reachable_induce_mono (coe_subset.2 hcomp)
+  have hreach := SimpleGraph.Reachable.induce_mono (coe_subset.2 hcomp)
     (hconn.preconnected ⟨.inl t, self_mem_componentOf (hTX t ht)⟩ ⟨.inl q, hqt⟩)
   exact ⟨t, ht, reachable_qubitGraph_of_clusterGraph hAr hreach⟩
 

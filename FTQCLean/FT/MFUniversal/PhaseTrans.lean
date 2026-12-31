@@ -26,11 +26,10 @@ controlled bitwise by a block of bits, which is correct with at most one fault
 ## Main statements
 
 * `MFGad.gadL_cphase`, `MFGad.mfGad_gad_cphase`: the locations of the gadget.
-* `MFGad.gadOK_cphase_ctl`: the gadget of a power of the phase gate, controlled by at most one
+* `MFGad.gadOK_cphase`: the gadget of a power of the phase gate, controlled by at most one
   bit, is correct with at most one fault.
 * `MFGad.gadOK_phase`: the transversal phase gate is correct with at most one fault.
 * `MFGad.gadOK_cphaseBit`: so is the phase gate controlled bitwise by a block of bits.
-* `MFGad.gadOK_cphase`: both cases.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–290), Section 13.1, Definitions 10.10, 10.11, 10.17,
@@ -93,7 +92,7 @@ theorem mfGad_gad_cphase_pad (c : Option W) (q : W) (j : ZMod 4) {l : ℕ}
 fault** (Gottesman, Sections 13.1 and 15.3.1): the copy `i` of the control, if any, controls the
 power `S^{-j}` on the qubit `i` of the block of the target, and these powers implement the
 logical `S^j`. -/
-theorem gadOK_cphase_ctl {bit : W → Bool} (c : Option W) (q : W) (j : ZMod 4)
+theorem gadOK_cphase {bit : W → Bool} (c : Option W) (q : W) (j : ZMod 4)
     (h : (WLoc.cphase c q j).Ok bit) : GadOK bit (WLoc.cphase c q j) := by
   have hT : ∀ i : Fin 7, (c.map (col i)).toFinset = c.toFinset.map (col i) := fun i =>
     toFinset_optionMap (col i) c
@@ -131,22 +130,14 @@ end Phase
 the power `S^{-j}` on the seven qubits of the block is the logical power `S^j`. -/
 theorem gadOK_phase {bit : W → Bool} (q : W) (j : ZMod 4)
     (h : (WLoc.cphase none q j).Ok bit) : GadOK bit (WLoc.cphase none q j) :=
-  gadOK_cphase_ctl none q j h
+  gadOK_cphase none q j h
 
 /-- **The phase gate controlled bitwise by a block of bits is correct with at most one fault**
 (Gottesman, Section 15.3.1, pp. 288–289): the copy `i` of the bit controls the power `S^{-j}`
 on the qubit `i`; a wrong copy leaves an error on one qubit. -/
 theorem gadOK_cphaseBit {bit : W → Bool} (c q : W) (j : ZMod 4)
     (h : (WLoc.cphase (some c) q j).Ok bit) : GadOK bit (WLoc.cphase (some c) q j) :=
-  gadOK_cphase_ctl (some c) q j h
-
-/-- **The gadget of a power of the phase gate, controlled by at most one bit, is correct with
-at most one fault.** -/
-theorem gadOK_cphase {bit : W → Bool} (c : Option W) (q : W) (j : ZMod 4)
-    (h : (WLoc.cphase c q j).Ok bit) : GadOK bit (WLoc.cphase c q j) := by
-  cases c with
-  | none => exact gadOK_phase q j h
-  | some c => exact gadOK_cphaseBit c q j h
+  gadOK_cphase (some c) q j h
 
 end MFGad
 

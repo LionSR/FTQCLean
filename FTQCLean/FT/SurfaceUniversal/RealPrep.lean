@@ -89,9 +89,7 @@ theorem sum_vecNormSq_of_proj {V R : Type*} [Fintype V] [DecidableEq V] [Fintype
   simp only [vecNormSq_eq_dotProduct, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, hH, hP]
   rw [← dotProduct_sum, ← Matrix.sum_mulVec, hs, one_mulVec]
 
-/-- The product of two `X` shifts is the shift by the sum. -/
-theorem shift_mul_shift' (a b : ι → F2) : shift a * shift b = shift (a + b) := by
-  rw [← map_mul, ← GenPauli.ofX_add]
+
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 

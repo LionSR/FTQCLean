@@ -46,11 +46,7 @@ open Pauli StabCode
 
 /-! ### Characteristic two -/
 
-@[simp] theorem add_add_cancel {κ : Type*} (a b : κ → F2) : a + b + b = a := by
-  funext i; simp only [Pi.add_apply]
-  rw [add_assoc]
-  have : ∀ x : F2, x + x = 0 := by decide
-  rw [this, add_zero]
+
 
 /-! ### The grading -/
 
@@ -126,12 +122,12 @@ theorem decodedMatrix_mulVec (E : Pauli ι) (v : (lam → F2) × (κ → F2) →
       split_ifs with h
       · exact absurd ((F2.vec_eq_add_comm _ _ _).1 h) hs
       · exact zero_mul _]
-  simp only [add_add_cancel, ↓reduceIte]
+  simp only [F2.vec_add_add_cancel, ↓reduceIte]
   change ∑ x, toMatrix (la F E s') x' x * v (x, s' + F.syndrome E) = _
   rw [Fintype.sum_eq_single (x' + (la F E s').x) fun x hx => by
     rw [toMatrix_apply]
     split_ifs with h
-    · exact absurd (by rw [h, add_add_cancel]) hx
+    · exact absurd (by rw [h, F2.vec_add_add_cancel]) hx
     · exact zero_mul _]
   rfl
 
@@ -269,7 +265,7 @@ theorem jw_dist_le (hF : F.IsMinWeight) (E : Pauli ι) (s : κ → F2) :
   have h2 : jw F s ≤ E.weight + jw F (s + F.syndrome E) := by
     have := hF (E⁻¹ * F.dec (s + F.syndrome E))
     rw [StabCode.Frame.syndrome, syndrome_mul, F.syndrome_dec, syndrome_inv, add_comm,
-      ← StabCode.Frame.syndrome, add_add_cancel] at this
+      ← StabCode.Frame.syndrome, F2.vec_add_add_cancel] at this
     exact this.trans ((GenPauli.weight_mul_le _ _).trans_eq (by rw [GenPauli.weight_inv]; rfl))
   unfold Nat.dist; omega
 
@@ -307,7 +303,7 @@ theorem pmap_eq_zero (hF : F.IsMinWeight) (χ : (κ → F2) → ℂ) (E : Pauli 
   split_ifs with hs
   · exfalso
     have := jw_dist_le F hF E (s'.val + F.syndrome E)
-    rw [add_add_cancel, hs, s'.property, Nat.dist_comm] at this
+    rw [F2.vec_add_add_cancel, hs, s'.property, Nat.dist_comm] at this
     omega
   · rfl
 

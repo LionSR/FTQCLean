@@ -313,10 +313,10 @@ theorem ApproxBy.prod {n : ℕ} {δ L : ℝ} : ∀ {l : List (Matrix (Fin n → 
           l.length * δ := by
         rw [norm_smul, hz₁, one_mul]
         refine (l2_opNorm_mul _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) ?_).trans h₂)
-        exact norm_le_one_of_mem_unitary U₁.property
+        exact CStarRing.norm_le_one_of_mem_unitary U₁.property
       have e₂ : ‖(z₁ • (U₁.val * encMat n) - encMat n * M) * l.prod‖ ≤ δ :=
         (l2_opNorm_mul _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
-          (norm_le_one_of_mem_unitary hl)).trans h₁)
+          (CStarRing.norm_le_one_of_mem_unitary hl)).trans h₁)
       linarith [norm_add_le (z₁ • (U₁.val * (z₂ • (U₂.val * encMat n) - encMat n * l.prod)))
         ((z₁ • (U₁.val * encMat n) - encMat n * M) * l.prod)]
     · rw [List.length_append, List.length_cons]

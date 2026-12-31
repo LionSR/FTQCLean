@@ -80,6 +80,11 @@ theorem vec_sub_eq_add {ι : Type*} (a b : ι → F2) : a - b = a + b := by
 theorem vec_eq_add_comm {ι : Type*} (a b c : ι → F2) : a = b + c ↔ b = a + c := by
   constructor <;> rintro rfl <;> rw [vec_add_add_cancel]
 
+/-- A coordinate of a sum of two bit vectors is nonzero only if one of the summands is. -/
+theorem ne_zero_or_ne_zero_of_add_apply {ι : Type*} {a b : ι → F2} {i : ι} (h : (a + b) i ≠ 0) :
+    a i ≠ 0 ∨ b i ≠ 0 :=
+  ne_zero_or_ne_zero_of_add (by rwa [Pi.add_apply] at h)
+
 /-- An element of `F2` is zero or one. -/
 theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
   revert a; decide

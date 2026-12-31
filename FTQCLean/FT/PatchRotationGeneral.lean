@@ -622,9 +622,6 @@ theorem meas_le_combSpan (r : Round (N L)) (s : Stage (N L)) :
     Submodule.span F2 {w | w ∈ r.meas} ≤ combSpan r s r.typ :=
   Submodule.span_mono fun _ hw => List.mem_append_right _ (by simpa using hw)
 
-theorem bool_cases_ne {τ t : Bool} (h : τ ≠ t) : τ = !t := by
-  cases τ <;> cases t <;> simp_all
-
 /-- **Preparing qubits.** Measuring the qubits of `B` (outside the region) in the basis of type
 `t` adds them as single-qubit generators; nothing else changes. -/
 theorem spanStep_prep {t : Bool} {R B : Region} {lg : Bool → Fin (N L) → F2}
@@ -652,7 +649,7 @@ theorem spanStep_prep {t : Bool} {R B : Region} {lg : Bool → Fin (N L) → F2}
   · intro hτ m hm
     obtain ⟨i, hi, rfl⟩ := mem_singlesOf.1 hm
     change lg τ ⬝ᵥ Pi.single i 1 = 0
-    rw [bool_cases_ne hτ]
+    rw [Bool.eq_not_of_ne hτ]
     simpa [measSingles] using hl i hi
 
 theorem checkSupp_uni_of_left {M O : Region} {c : Site} (hsep : Separated M O)
@@ -704,7 +701,7 @@ theorem spanStep_merge {t : Bool} {R B M O : Region} {lg lg' : Bool → Fin (N L
       rw [he]
       exact gens_le_combSpan _ _ _ _ _
         (Submodule.subset_span (mem_gensOf.2 ⟨c, hW, hH, hOR _ _ hOc, hct, rfl⟩))
-  · obtain rfl := bool_cases_ne hτ
+  · obtain rfl := Bool.eq_not_of_ne hτ
     refine ⟨fun g hg => ?_, hlo, fun _ m hm => ?_⟩
     · have hg' : g ∈ gensOf L (uni M O) (!t) := by simpa [stg] using hg
       obtain ⟨f, hW, hH, hf, hft, rfl⟩ := mem_gensOf.1 hg'
@@ -782,7 +779,7 @@ theorem spanStep_split {t : Bool} {R : Region} {Q : List Site} {lg lg' : Bool �
     exact vec_mem_span_singlesOf fun x y _ _ h => by
       simp only [Bool.and_eq_true] at h
       exact h.2
-  · obtain rfl := bool_cases_ne hτ
+  · obtain rfl := Bool.eq_not_of_ne hτ
     refine ⟨fun g hg => ?_, hlo, fun _ m hm => ?_⟩
     · have hg' : g ∈ gensOf L (cut R Q t) (!t) := by simpa [stg] using hg
       obtain ⟨f, hW, hH, hf, hft, rfl⟩ := mem_gensOf.1 hg'

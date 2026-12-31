@@ -48,17 +48,6 @@ theorem recoveryReduced_trace {X E : Type*} [Fintype X] [Fintype E] (v : X → E
   simp only [Matrix.trace, Matrix.diag_apply, recoveryReduced_apply]
   exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_comm _ _
 
-/-- Summing quantum outputs for a classical event retains positivity
-while retaining the off-diagonal entries inside each branch. -/
-theorem recoveryEvent_posSemidef {X P : Type*}
-    (a : Finset P) (F : P → Matrix X X ℂ) (hF : ∀ t ∈ a, (F t).PosSemidef) :
-    (∑ t ∈ a, F t).PosSemidef :=
-  Matrix.posSemidef_sum a hF
-
-theorem recoveryTraceNorm_of_posSemidef {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ)
-    (hA : A.PosSemidef) : traceNorm A = A.trace.re := by
-  rw [traceNorm_eq_re_trace_abs, CFC.abs_of_nonneg A (nonneg_iff_posSemidef.mpr hA)]
-
 /-- A trace-one ideal output plus a positive residual of mass `β` has
 trace distance at most `β`, i.e. trace norm error at most `2 * β`. -/
 theorem recoveryTraceNorm_of_bad {d : ℕ} (ρ B : Matrix (Fin d) (Fin d) ℂ)
@@ -66,7 +55,7 @@ theorem recoveryTraceNorm_of_bad {d : ℕ} (ρ B : Matrix (Fin d) (Fin d) ℂ)
     (β : ℝ) (hβ : B.trace.re = β) :
     traceNorm (((1 - (β : ℂ)) • ρ + B) - ρ) ≤ 2 * β := by
   have hn : 0 ≤ β := by
-    rw [← hβ, ← recoveryTraceNorm_of_posSemidef B hB]
+    rw [← hβ, ← KrausRecordTraceNorm.traceNorm_eq_re_trace_of_posSemidef B hB]
     exact traceNorm_nonneg _
   have hid : ((1 - (β : ℂ)) • ρ + B) - ρ = (-(β : ℂ)) • ρ + B := by
     simp only [sub_smul, one_smul, neg_smul]
@@ -75,8 +64,9 @@ theorem recoveryTraceNorm_of_bad {d : ℕ} (ρ B : Matrix (Fin d) (Fin d) ℂ)
   calc
     _ ≤ traceNorm ((-(β : ℂ)) • ρ) + traceNorm B := traceNorm_add_le _ _
     _ = _ := by
-      rw [traceNorm_smul, recoveryTraceNorm_of_posSemidef ρ hρ,
-        recoveryTraceNorm_of_posSemidef B hB, hρtr, hβ, norm_neg, Complex.norm_real,
+      rw [traceNorm_smul, KrausRecordTraceNorm.traceNorm_eq_re_trace_of_posSemidef ρ hρ,
+        KrausRecordTraceNorm.traceNorm_eq_re_trace_of_posSemidef B hB, hρtr, hβ, norm_neg,
+            Complex.norm_real,
         Real.norm_of_nonneg hn, Complex.one_re, mul_one, two_mul]
 
 /-- Convert a certified good-event weight into a bound for the full
@@ -91,7 +81,7 @@ theorem recoveryTraceNorm_of_goodEvent {d : ℕ} {P : Type*}
   classical
   let B := ∑ t ∈ a \ good, F t
   have hB : B.PosSemidef :=
-    recoveryEvent_posSemidef _ F fun t ht => hF t (Finset.mem_sdiff.mp ht).1
+    Matrix.posSemidef_sum _ fun t ht => hF t (Finset.mem_sdiff.mp ht).1
   have hs : B + ∑ t ∈ good, F t = ∑ t ∈ a, F t := Finset.sum_sdiff hg
   rw [hgood] at hs
   have hBt : B.trace.re = 1 - g := by

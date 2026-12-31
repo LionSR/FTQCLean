@@ -37,18 +37,6 @@ namespace SteaneKit
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- A location that reads neither the slots outside `s` nor those outside `s'` reads only the slots
-of both. -/
-theorem readsOn_inter {a : QK Q} {s s' : Set Q} (h : a.ReadsOn s) (h' : a.ReadsOn s') :
-    a.ReadsOn (s ∩ s') := by
-  classical
-  intro m m' hm
-  refine (h m (fun x => if x ∈ s then m x else m' x) fun x hx => (ite_eq_left hx).symm).trans
-    (h' _ m' fun x hx => ?_)
-  by_cases hs : x ∈ s
-  · exact (ite_eq_left hs).trans (hm x ⟨hs, hx⟩)
-  · exact ite_eq_right hs
-
 /-- A location that reads none of the sets `w j` reads only the slots outside all of them. -/
 theorem readsOn_forall {a : QK Q} {J : Type} (w : J → Finset Q) (s : Finset J)
     (h : ∀ j ∈ s, a.ReadsOn {x | x ∉ w j}) : a.ReadsOn {x | ∀ j ∈ s, x ∉ w j} := by
@@ -57,7 +45,7 @@ theorem readsOn_forall {a : QK Q} {J : Type} (w : J → Finset Q) (s : Finset J)
   | empty =>
     exact fun m m' hm => congrArg _ (funext fun x => hm x fun j hj => absurd hj (notMem_empty j))
   | insert j s _ ih =>
-    refine (readsOn_inter (h j (mem_insert_self j s))
+    refine ((h j (mem_insert_self j s)).inter
       (ih fun j' hj' => h j' (mem_insert_of_mem hj'))).mono fun x hx j' hj' => ?_
     rcases mem_insert.1 hj' with rfl | hj'
     · exact hx.1

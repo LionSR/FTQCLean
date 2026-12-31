@@ -488,7 +488,7 @@ theorem witnessed_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB :
     have hcomp : componentOf Γ X (.inl t) ⊆ A ∪ B := fun u hu =>
       mem_union_left _ (mem_filter.2 ⟨componentOf_subset Γ X _ hu, t, ht, hu⟩)
     have hconn := isConnectedFinset_componentOf (G := Γ) (hTX t ht)
-    exact ⟨t, ht, reachable_induce_mono (coe_subset.2 hcomp)
+    exact ⟨t, ht, SimpleGraph.Reachable.induce_mono (coe_subset.2 hcomp)
       (hconn.preconnected ⟨.inl t, self_mem_componentOf (hTX t ht)⟩ ⟨v, hvt⟩)⟩
   refine ⟨A ∪ B, ⟨fun v hv => ?_, fun v hv => ?_⟩, ?_, ?_⟩
   · rcases v with t | k

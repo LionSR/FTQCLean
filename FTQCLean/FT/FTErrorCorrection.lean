@@ -67,6 +67,15 @@ open Finset Matrix
 
 namespace PauliFrame
 
+/-- The gates strictly after position `n`. -/
+def tailPat (w n : ℕ) : Fin w → F2 := fun j => if n < j.val then 1 else 0
+
+/-- After the last gate no gate follows. -/
+theorem tailPat_of_le {w n : ℕ} (h : w ≤ n + 1) : tailPat w n = 0 := by
+  funext j
+  simp only [tailPat, Pi.zero_apply]
+  exact ite_eq_right_iff.2 fun _ => by omega
+
 /-! ### One round of syndrome extraction -/
 
 section Round

@@ -51,18 +51,14 @@ variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq
 /-! ### The tail of the configurations -/
 
 omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
-theorem pow_card_filter {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p] (x : ℝ) :
-    x ^ (univ.filter p).card = ∏ i, if p i then x else 1 := by
-  rw [prod_ite, prod_const_one, mul_one, prod_const]
-
 /-- The generating function of the fault count. -/
 theorem sum_pow_nf (r : ℝ) :
     ∑ σ : Cfg ι κ, r ^ nf σ = (1 + 4 * r) ^ Fintype.card ι * (1 + r) ^ Fintype.card κ := by
   classical
   rw [Fintype.sum_prod_type]
-  simp only [nf, pow_add, ← mul_sum, ← sum_mul, pow_card_filter]
+  simp only [nf, pow_add, ← mul_sum, ← sum_mul, MemorylessPostselection.pow_card_filter]
   rw [← Fintype.prod_sum (fun _ => (fun o : Option (F2 × F2) => if o ≠ none then r else 1)),
-      ← Fintype.prod_sum (fun _ => (fun c : Fin 2 => if c ≠ 0 then r else 1)),
+    ← Fintype.prod_sum (fun _ => (fun c : Fin 2 => if c ≠ 0 then r else 1)),
     Finset.prod_const, Finset.prod_const, Finset.card_univ, Finset.card_univ]
   simp only [Fintype.sum_option, ne_eq, reduceCtorEq, not_false_eq_true, ite_true,
     not_true_eq_false, ite_false, sum_const, card_univ, Fintype.card_prod, ZMod.card,
@@ -134,7 +130,7 @@ theorem nf_eq (σ : Cfg ι κ) : nf σ = nd σ + nm σ := rfl
 omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem norm_amp_le (P : Params ι κ) {q : ℝ} (hP : P.Bounded q) (σ : Cfg ι κ) :
     ‖amp P σ‖ ≤ q ^ nd σ := by
-  rw [nd, pow_card_filter, amp, norm_prod]
+  rw [nd, MemorylessPostselection.pow_card_filter, amp, norm_prod]
   refine prod_le_prod₀ (fun _ _ => norm_nonneg _) fun i _ => ?_
   rcases σ.1 i with _ | ab
   · simp
@@ -143,7 +139,7 @@ theorem norm_amp_le (P : Params ι κ) {q : ℝ} (hP : P.Bounded q) (σ : Cfg ι
 omit [Fintype ι] [DecidableEq ι] [DecidableEq κ] in
 theorem norm_chi_le (P : Params ι κ) {q : ℝ} (hP : P.Bounded q)
     (σ : Cfg ι κ) (s : κ → F2) : ‖chi P σ s‖ ≤ q ^ nm σ := by
-  rw [nm, pow_card_filter, chi, norm_prod]
+  rw [nm, MemorylessPostselection.pow_card_filter, chi, norm_prod]
   refine prod_le_prod₀ (fun _ _ => norm_nonneg _) fun j _ => ?_
   generalize σ.2 j = c
   fin_cases c <;> split_ifs <;> simp_all [hP.2.1 j, hP.2.2 j]
@@ -215,7 +211,7 @@ theorem good_hg (hF : F.IsMinWeight) (hd : S.DistGE 3) {w : Wt ι} {σ : Cfg ι 
   rw [jw_zero, zero_add, hs] at h1
   refine logicalAction_toSymp_eq_zero_of_lt F hd _ _ ?_
   have h3 : F.syndrome (epauli σ) + F.syndrome (epauli σ) = 0 := by
-    simpa using add_add_cancel 0 (F.syndrome (epauli σ))
+    simpa using F2.vec_add_add_cancel 0 (F.syndrome (epauli σ))
   rw [zero_add, hs, h3, jw_zero]
   simp only [IsGd, Eb, lt_max_iff, nf_eq, Nat.dist] at hg
   simp only [Nat.dist] at h1
@@ -320,7 +316,7 @@ theorem norm_lph_eq_one (E : Pauli ι) (s' : κ → F2) (x' : lam → F2) : ‖l
   split_ifs with h
   · rw [norm_mul, norm_pow, norm_pow, Complex.norm_I, norm_neg, norm_one, one_pow, one_pow,
       mul_one]
-  · exact absurd (add_add_cancel x' (la F E s').x).symm h
+  · exact absurd (F2.vec_add_add_cancel x' (la F E s').x).symm h
 
 omit [DecidableEq ι] in
 include hF in

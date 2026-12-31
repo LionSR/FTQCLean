@@ -265,6 +265,7 @@ theorem syndrome_mergeHX (g : SurfaceMergeXCheck m → F2) :
 theorem patch_mergeHX (g : SurfaceMergeXCheck m → F2) :
     patch ((surfaceMergeHX m)ᵀ *ᵥ g) = (mergePatchHX m)ᵀ *ᵥ g := rfl
 
+/-- The product of two `X` shifts is the shift by the sum. -/
 theorem shift_mul_shift {ι : Type} [Fintype ι] [DecidableEq ι] (a b : ι → F2) :
     shift a * shift b = shift (a + b) := by
   rw [shift, shift, shift, ← map_mul, ← GenPauli.ofX_add]
@@ -430,13 +431,7 @@ theorem throughZ_apply (h : History m T) (z : SplitSlot m T → F2) (o : Tape m 
 
 /-! ### The bridge readout and the recorded frame with `Z` faults -/
 
-/-- The recorded frame is linear in the bridge outcomes. -/
-theorem frameMask_add (t u : Fin m → F2) :
-    Split.frameMask (t + u) = Split.frameMask t + Split.frameMask u := by
-  rw [Split.frame_geometry, Split.frame_geometry, Split.frame_geometry, Split.prefixParity_add]
-  funext q
-  rcases q with (q | q) | (q | q) <;> simp only [Sum.elim_inl, Sum.elim_inr, Pi.add_apply] <;>
-    (try split_ifs) <;> simp
+
 
 theorem frame_toMatrix (t : Fin m → F2) :
     Pauli.toMatrix (Split.frame t) = zph (Split.frameMask t) := rfl
@@ -497,7 +492,7 @@ theorem finishedZ_apply (h : History m T) (z : SplitSlot m T → F2) (o : Tape m
       zph F := by rw [← zph_add, ← acc_last_eq]
   have hframe : zph (Split.frameMask t) * zph (F ∘ Sum.inl) =
       zph R * zph (Split.frameMask (t + F ∘ Sum.inr)) := by
-    rw [← zph_add, ← zph_add, frameMask_add]
+    rw [← zph_add, ← zph_add, Split.frameMask_add]
     congr 1
     change _ = (F ∘ Sum.inl + Split.frameMask (F ∘ Sum.inr)) + _
     funext q
@@ -672,7 +667,7 @@ theorem zDetect_eq {z : SplitSlot m T → F2} {xo : Fin (T + 1) → SurfaceMerge
 theorem splitResidual_add (g g' : SurfaceMergeQubit m → F2) :
     splitResidual (g + g') = splitResidual g + splitResidual g' := by
   unfold splitResidual
-  rw [show (g + g') ∘ Sum.inr = g ∘ Sum.inr + g' ∘ Sum.inr from rfl, frameMask_add]
+  rw [show (g + g') ∘ Sum.inr = g ∘ Sum.inr + g' ∘ Sum.inr from rfl, Split.frameMask_add]
   funext q
   simp only [Pi.add_apply, Function.comp_apply]
   ring

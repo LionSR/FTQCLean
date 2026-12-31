@@ -136,7 +136,7 @@ theorem firstOn_sortT {L Q : Type} [DecidableEq Q] {t : L → ℕ} {P : List (L 
   · rcases List.mem_cons.mp h' with rfl | h'
     · exact hn'.2.2 _ (List.mem_map_of_mem hx) _ List.mem_cons_self rfl
     · have := (List.pairwise_cons.mp (List.pairwise_append.mp h).2.1).1 x h'
-        (Finset.not_disjoint_iff.mpr ⟨q, by simp [opSupp], (mem_opSupp_iff_mem_supp _ _).mpr hq⟩)
+        (Finset.not_disjoint_iff.mpr ⟨q, by simp [opSupp], (mem_opSupp_iff _ _).mpr hq⟩)
       exact absurd hxs (not_le.mpr this)
 
 /-- **A schedule of a circuit with feed-forward**: a time step for every location; two

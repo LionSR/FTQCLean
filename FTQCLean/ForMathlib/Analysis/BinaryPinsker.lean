@@ -16,6 +16,11 @@ The constant two follows from `x(1-x) ≤ 1/4`.
 
 open Real Set
 
+/-- Binary relative entropy (KL divergence in nats):
+`D(α ‖ p) = α log (α / p) + (1 - α) log ((1 - α) / (1 - p))`. -/
+noncomputable def binKL (α p : ℝ) : ℝ :=
+  α * Real.log (α / p) + (1 - α) * Real.log ((1 - α) / (1 - p))
+
 namespace BernoulliShift
 
 variable {p q : ℝ}

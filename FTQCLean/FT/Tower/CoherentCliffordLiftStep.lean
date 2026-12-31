@@ -818,6 +818,30 @@ def SPath (β h p : L → Bool) (A : Finset L) :
       SPath β h p A P w w' F
     else ∃ w₁, SStep (β y.1) (h y.1) (p y.1) y.2 w w₁ (F y.1) ∧ SPath β h p A P w₁ w' F
 
+omit [Fintype Q] in
+/-- **Paths split** along concatenated programs. -/
+theorem spath_split {β h p : L → Bool} {A : Finset L} {F : L → Bool} :
+    ∀ (P P' : List (L × Op Q)) (w w'' : (Q → F2) × (Q → F2)), SPath β h p A (P ++ P') w w'' F →
+      ∃ w', SPath β h p A P w w' F ∧ SPath β h p A P' w' w'' F
+  | [], _, w, _, hP => ⟨w, rfl, hP⟩
+  | y :: P, P', w, w'', hP => by
+    rw [List.cons_append] at hP
+    unfold SPath at hP
+    by_cases hy : y.1 ∈ A
+    · simp only [hy, ↓reduceIte] at hP
+      obtain ⟨w', h1, h2⟩ := spath_split P P' w w'' hP.2.2
+      refine ⟨w', ?_, h2⟩
+      unfold SPath
+      simp only [hy, ↓reduceIte]
+      exact ⟨hP.1, hP.2.1, h1⟩
+    · simp only [hy, ↓reduceIte] at hP
+      obtain ⟨w₁, hs, hP⟩ := hP
+      obtain ⟨w', h1, h2⟩ := spath_split P P' w₁ w'' hP
+      refine ⟨w', ?_, h2⟩
+      unfold SPath
+      simp only [hy, ↓reduceIte]
+      exact ⟨w₁, hs, h1⟩
+
 omit [Fintype Q] [DecidableEq Q] in
 theorem next_flip_ne (U : PFrame L Q) {l l' : L} (h : l' ≠ l) (a : Bool) (ν : Bool → ℂ)
     (π : Pauli Q) : (U.next l a ν π).flip l' = U.flip l' := by

@@ -19,6 +19,12 @@ namespace LatticeSurgery.Seam
 
 variable {m : ℕ}
 
+/-- The squared modulus of the amplitude `2^{-m/2}` of `|+⟩^{⊗ m}`. -/
+theorem plusAmp_norm (m : ℕ) : star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
+  simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
+    ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
+  norm_num
+
 theorem zproj {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2) (s : F2) :
     Pauli.measProj (Pauli.ofZ u) s =
       diagonal (fun x => if u ⬝ᵥ x = s then (1 : ℂ) else 0) := by
@@ -153,11 +159,6 @@ theorem unique_bridge (x : Patches m → F2) (s : Row m → F2)
       rw [LinearCode.mem_ofCheck,mulVec_transpose,sub_vecMul,htg,sub_self]
     rwa [ofCheck_openRepCheck_transpose_eq_bot,Submodule.mem_bot,sub_eq_zero] at hz
 
-private theorem amp_norm : star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
-  simp only [plusAmp,map_pow,map_inv₀,Complex.star_def,Complex.conj_ofReal,← mul_pow,
-    ← mul_inv,← Complex.ofReal_mul,Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
-  norm_num
-
 /-- The physical effect for one detailed outcome equals a constant times
 the exact two-block logical parity projector. The quantum output still
 resolves the individual seam eigenvalues, as in `branch_projectors`. -/
@@ -179,7 +180,7 @@ theorem branch_effect (p : (round m).Index) :
       let y := Sum.elim x g
       have val : branch p y x = plusAmp ^ m := (branch_apply ..).trans (ite_eq_left ⟨hg,rfl⟩)
       rw [sum_eq_single y,val]
-      · exact amp_norm
+      · exact plusAmp_norm m
       · intro z _ ne
         have bad : ¬(syndrome z = record p ∧ z ∘ Sum.inl = x) := by
           rintro ⟨fit,patch⟩

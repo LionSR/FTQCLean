@@ -150,8 +150,7 @@ theorem zph_row_mul_zMeas (H : Matrix κ P F2) (r g : κ → F2) :
   · rw [mul_one, mul_one, dotProduct_comm, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, h]
   · simp
 
-theorem shift_mul_shift (a b : P → F2) : shift a * shift b = shift (a + b) := by
-  rw [← map_mul, ← GenPauli.ofX_add]
+
 
 /-- Translating the products of checks in the character sum of an `X`-check measurement. -/
 theorem sum_shift_translate (H : Matrix κ P F2) (r g : κ → F2) :
@@ -208,7 +207,8 @@ theorem W_mul_W (a b a' b' : P → F2) :
     W a b * W a' b' = F2.sign ℂ (b ⬝ᵥ a') • W (a + a') (b + b') := by
   rw [W, W, W, mul_assoc, ← mul_assoc (zph b), zph_mul_shift, smul_mul_assoc, Matrix.mul_smul]
   refine congrArg _ ?_
-  rw [← mul_assoc, ← mul_assoc, shift_mul_shift, mul_assoc, ← ZFrame.zph_add]
+  rw [← mul_assoc, ← mul_assoc, LatticeSurgery.Seam.Time.shift_mul_shift, mul_assoc,
+      ← ZFrame.zph_add]
 
 @[simp] theorem W_zero : W (0 : P → F2) 0 = 1 := by
   rw [W, ZFrame.shift_zero', ZFrame.zph_zero, one_mul]

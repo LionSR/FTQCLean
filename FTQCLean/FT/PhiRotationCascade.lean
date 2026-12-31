@@ -50,18 +50,7 @@ arXiv:1808.02892v3, §5); `magicKet` is the case `φ = π/8`. -/
 noncomputable def phiKet (φ : ℝ) : F2 → ℂ :=
   fun c ↦ ((√2 / 2 : ℝ) : ℂ) * Complex.exp (((2 * φ : ℝ) : ℂ) * Complex.I) ^ c.val
 
-private theorem ofReal_cos_eq' (x : ℝ) :
-    ((Real.cos x : ℝ) : ℂ) =
-      (Complex.exp ((x : ℂ) * Complex.I) + (Complex.exp ((x : ℂ) * Complex.I))⁻¹) / 2 := by
-  rw [Complex.ofReal_cos, Complex.cos, ← Complex.exp_neg, neg_mul]
 
-private theorem I_mul_ofReal_sin_eq' (x : ℝ) :
-    Complex.I * ((Real.sin x : ℝ) : ℂ) =
-      (Complex.exp ((x : ℂ) * Complex.I) - (Complex.exp ((x : ℂ) * Complex.I))⁻¹) / 2 := by
-  rw [Complex.ofReal_sin, Complex.sin, ← Complex.exp_neg, neg_mul]
-  ring_nf
-  rw [Complex.I_sq]
-  ring
 
 /-- **Consumption of `|φ⟩` for a Pauli product rotation** (Litinski, arXiv:1808.02892v3, §5,
 with the measurement pattern of §2, Fig. 3). For an involution `P`, measuring `P ⊗ Z` on
@@ -81,10 +70,10 @@ theorem phi_injection (φ : ℝ) (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n �
     intro θ i
     simp only [rot, sub_mulVec, smul_mulVec, one_mulVec, mulVec_sub, mulVec_smul, hPP,
       Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-  have hcos := ofReal_cos_eq' φ
-  have hsin := I_mul_ofReal_sin_eq' φ
-  have hcosn := ofReal_cos_eq' (-φ)
-  have hsinn := I_mul_ofReal_sin_eq' (-φ)
+  have hcos := ofReal_cos_eq φ
+  have hsin := I_mul_ofReal_sin_eq φ
+  have hcosn := ofReal_cos_eq (-φ)
+  have hsinn := I_mul_ofReal_sin_eq (-φ)
   have hneg : Complex.exp (((-φ : ℝ) : ℂ) * Complex.I) = ζ⁻¹ := by
     rw [hζ, ← Complex.exp_neg]; congr 1; push_cast; ring
   have h2 : Complex.exp (((2 * φ : ℝ) : ℂ) * Complex.I) = ζ ^ 2 := by

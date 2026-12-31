@@ -102,7 +102,8 @@ example :
     isLocalStochastic_faultWeight (fun _ => le_rfl) (fun _ => zero_le_one)
   have b := (physical_bound le_rfl Raw.threshold_pos noise norm).2.2
   apply le_antisymm _ (statDist_nonneg ..)
-  simpa [cost, uniformBound, ComposableFT.clusterBound, effectiveRate, injWeight, factoryBound] using b
+  simpa [cost, uniformBound, ComposableFT.clusterBound, effectiveRate, injWeight, factoryBound]
+    using b
 
 -- The same program with two pairs of memory rounds per instruction.
 -- The three-patch register pairs 0 with 1, then 2 with 0.

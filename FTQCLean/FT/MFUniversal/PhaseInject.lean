@@ -211,15 +211,6 @@ theorem tPhase_mul_phaseM {ω : ℂ} (hω : ω * ω = Complex.I) (m u : F2) :
   rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one u with rfl | rfl <;>
     simp [phaseM, hω, show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 4).val = 1 from rfl]
 
-/-- The square of `e^{iπ/4}` is `i`. -/
-theorem exp_pi_div_four_mul_I_mul_self :
-    Complex.exp (↑(Real.pi / 4) * Complex.I) * Complex.exp (↑(Real.pi / 4) * Complex.I) =
-      Complex.I := by
-  rw [← Complex.exp_add]
-  convert Complex.exp_pi_div_two_mul_I using 2
-  push_cast
-  ring
-
 /-- The gates of the injection after the preparation of the magic state, on a basis state. -/
 theorem injGates_mulVec_single {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac : a ≠ c)
     (s₁ : Lab ({c} : Finset W)) (s₂ : Lab (∅ : Finset W)) (s₃ : Lab ({a, c} : Finset W))
@@ -332,7 +323,7 @@ theorem exists_injT_eq {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac : a ≠ 
   simp only [κ, hm, ite_eq_left hκ, smul_smul]
   congr 1
   rw [tState, show (labOf {a} (Function.update τ a (s₃.val a + τ q))).val a = s₃.val a + τ q by
-    simp [labOf], div_mul_eq_mul_div, tPhase_mul_phaseM exp_pi_div_four_mul_I_mul_self]
+    simp [labOf], div_mul_eq_mul_div, tPhase_mul_phaseM Complex.exp_pi_div_four_mul_I_mul_self]
   ring
 
 /-- A trace-preserving family applied after `M`: `∑ (K M)† (K M) = M† M`. -/

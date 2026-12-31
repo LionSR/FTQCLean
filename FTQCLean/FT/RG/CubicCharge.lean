@@ -265,8 +265,6 @@ noncomputable def gA : Fin 3 → A :=
 noncomputable def gB : Fin 3 → B :=
   ![1 + MvPolynomial.X 1 + MvPolynomial.X 2, MvPolynomial.X 1, MvPolynomial.X 2]
 
-theorem two_B' : (2 : B) = 0 := CharTwo.two_eq_zero
-
 theorem f3_dvd_sub (s : B) : f3 ∣ s - MvPolynomial.aeval gB s := by
   induction s using MvPolynomial.induction_on with
   | C a => simp
@@ -282,7 +280,8 @@ theorem f3_dvd_sub (s : B) : f3 ∣ s - MvPolynomial.aeval gB s := by
     fin_cases i
     · refine ⟨1, ?_⟩
       simp only [gB, f3, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
-      linear_combination (-1 - MvPolynomial.X 1 - MvPolynomial.X 2 : B) * two_B'
+      linear_combination (-1 - MvPolynomial.X 1 - MvPolynomial.X 2 : B) * (CharTwo.two_eq_zero : (2
+          : B) = 0)
     · simp [gB]
     · simp [gB]
 
@@ -310,7 +309,7 @@ theorem rename_hA :
   simp only [hA, pa, pb, pc, map_add, map_mul, map_one, MvPolynomial.rename_X, g3, f3]
   simp only [Fin.isValue, Fin.succ_zero_eq_one, Fin.succ_one_eq_two]
   linear_combination (-(MvPolynomial.X 0 * MvPolynomial.X 1) -
-    MvPolynomial.X 0 * MvPolynomial.X 2 : B) * two_B'
+    MvPolynomial.X 0 * MvPolynomial.X 2 : B) * (CharTwo.two_eq_zero : (2 : B) = 0)
 
 theorem psi_hA : psi hA = 0 := by
   rw [← phi_rename_succ, rename_hA, map_add, map_mul, phi_f3, phi_g3, zero_mul, add_zero]

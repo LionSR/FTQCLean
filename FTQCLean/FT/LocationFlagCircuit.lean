@@ -88,9 +88,6 @@ abbrev LocFault := Fin 4 → F2
 /-- The flag gate `i` comes right after controlled gate `cnotAfter w i`. -/
 def cnotAfter (w : ℕ) : Fin 2 → ℕ := ![0, w - 2]
 
-/-- The controlled gates after gate `n`: the indicator of `{k | n < k}`. -/
-def sufN (n : ℕ) : Fin w → F2 := fun k => if n < k.val then 1 else 0
-
 /-- The single-qubit Pauli `X^u Z^v` on gate qubit `j`. -/
 def single1 (j : Fin w) (u v : F2) : Symp (Fin w) F2 := Symp.mk (Pi.single j u) (Pi.single j v)
 
@@ -137,8 +134,8 @@ def pauli : Symp ι F2 := push C.pos C.ctrl
 def dataEff : FLoc w → LocFault → Symp ι F2
   | .prepA, v => v 0 • C.pauli
   | .gate j, v =>
-      v 0 • push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j (v 2) (v 3))
-  | .cnot i, v => v 0 • push C.pos (mask (sufN (cnotAfter w i)) C.ctrl)
+      v 0 • push C.pos (mask (tailPat _ j.val) C.ctrl) + push C.pos (single1 j (v 2) (v 3))
+  | .cnot i, v => v 0 • push C.pos (mask (tailPat _ (cnotAfter w i)) C.ctrl)
   | _, _ => 0
 
 /-- The flagged circuit as a flagged measurement gadget: a branch assigns a local fault to every
@@ -153,9 +150,9 @@ def gadget : LocationFlagGadget ι (FLoc w → LocFault) where
 the first flag gate); or, for `0 < j ≤ w - 2`, the suffix `P_{j+1} ⋯ P_{w-1}` together with a
 single-qubit error on the data qubit `pos j` (a fault on gate `j` whose ancilla part spreads). -/
 def hookSet : Set (Symp ι F2) :=
-  {g | g = 0 ∨ g = push C.pos (mask (sufN 0) C.ctrl) ∨
+  {g | g = 0 ∨ g = push C.pos (mask (tailPat _ 0) C.ctrl) ∨
     ∃ (j : Fin w) (u v : F2), 0 < j.val ∧ j.val ≤ w - 2 ∧
-      g = push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j u v)}
+      g = push C.pos (mask (tailPat _ j.val) C.ctrl) + push C.pos (single1 j u v)}
 
 omit [Fintype ι] in
 theorem dataEff_zero (L : FLoc w) : C.dataEff L 0 = 0 := by
@@ -214,27 +211,21 @@ theorem weight_push_le_one {s : Symp (Fin w) F2} (j : Fin w)
 
 omit [Fintype ι] in
 /-- The suffix after gate `0` is `M` times the gate-`0` part. -/
-theorem push_mask_sufN_zero (hw : 0 < w) :
-    push C.pos (mask (sufN 0) C.ctrl) =
+theorem push_mask_tailPat_zero (hw : 0 < w) :
+    push C.pos (mask (tailPat _ 0) C.ctrl) =
       C.pauli + push C.pos (mask (Pi.single (⟨0, hw⟩ : Fin w) 1) C.ctrl) := by
-  have h : sufN (w := w) 0 = (fun _ => 1) + Pi.single (⟨0, hw⟩ : Fin w) 1 := by
+  have h : tailPat w 0 = (fun _ => 1) + Pi.single (⟨0, hw⟩ : Fin w) 1 := by
     funext k
     by_cases hk : k = ⟨0, hw⟩
     · subst hk
-      simp [sufN]
+      simp [tailPat]
       rfl
     · have hk' : 0 < k.val := by
         rcases Nat.eq_zero_or_pos k.val with h0 | h0
         · exact absurd (Fin.ext h0) hk
         · exact h0
-      simp [sufN, hk', hk]
+      simp [tailPat, hk', hk]
   rw [h, mask_add_left, mask_const, one_smul, map_add, pauli]
-
-/-- After the last gate no gate follows. -/
-theorem sufN_last {n : ℕ} (hn : w ≤ n + 1) : sufN (w := w) n = 0 := by
-  funext k
-  have : ¬ n < k.val := by omega
-  simp [sufN, this]
 
 theorem single1_supp (j : Fin w) (u v : F2) :
     ∀ k, k ≠ j → Symp.x (single1 j u v) k = 0 ∧ Symp.z (single1 j u v) k = 0 := by
@@ -254,7 +245,7 @@ omit [Fintype ι] in
 before the suffix. -/
 theorem exists_of_mem_hookSet (hw : 0 < w) {g : Symp ι F2} (hg : g ∈ C.hookSet) :
     ∃ (j : Fin w) (c u v : F2),
-      g = c • push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j u v) := by
+      g = c • push C.pos (mask (tailPat _ j.val) C.ctrl) + push C.pos (single1 j u v) := by
   rcases hg with rfl | rfl | ⟨j, u, v, -, -, rfl⟩
   · exact ⟨⟨0, hw⟩, 0, 0, 0, by rw [zero_smul, push_single1_zero, add_zero]⟩
   · exact ⟨⟨0, hw⟩, 1, 0, 0, by rw [one_smul, push_single1_zero, add_zero]⟩
@@ -313,11 +304,11 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
             fun hf => Or.inr (Or.inr ⟨j, v 2, v 3, hc.1, hc.2, ?_⟩)⟩
           swap
           · rw [hfj] at hf
-            change v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
+            change v 0 • push C.pos (mask (tailPat _ j.val) C.ctrl) +
               push C.pos (single1 j (v 2) (v 3)) = _
             rw [F2.eq_one_of_ne_zero hf, one_smul]
           rw [hfj] at hf
-          change Symp.weight (v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
+          change Symp.weight (v 0 • push C.pos (mask (tailPat _ j.val) C.ctrl) +
             push C.pos (single1 j (v 2) (v 3))) ≤ 1
           rw [hf, zero_smul, zero_add]
           exact C.weight_push_le_one j (single1_supp j _ _)
@@ -329,9 +320,9 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
             subst hj
             refine ⟨v 0, push C.pos (v 0 • mask (Pi.single (⟨0, hw0⟩ : Fin w) 1) C.ctrl +
               single1 ⟨0, hw0⟩ (v 2) (v 3)), ?_, ?_⟩
-            · change e + (v 0 • push C.pos (mask (sufN 0) C.ctrl) +
+            · change e + (v 0 • push C.pos (mask (tailPat _ 0) C.ctrl) +
                 push C.pos (single1 ⟨0, hw0⟩ (v 2) (v 3))) = _
-              rw [C.push_mask_sufN_zero hw0, map_add, map_smul, smul_add]
+              rw [C.push_mask_tailPat_zero hw0, map_add, map_smul, smul_add]
               abel
             · refine C.weight_push_le_one ⟨0, hw0⟩ fun k hk => ?_
               have h1 := single1_supp (⟨0, hw0⟩ : Fin w) (v 2) (v 3) k hk
@@ -341,9 +332,9 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
           · have hlast : w ≤ j.val + 1 := by omega
             refine ⟨0, push C.pos (single1 j (v 2) (v 3)), ?_,
               C.weight_push_le_one j (single1_supp j _ _)⟩
-            change e + (v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
+            change e + (v 0 • push C.pos (mask (tailPat _ j.val) C.ctrl) +
               push C.pos (single1 j (v 2) (v 3))) = _
-            rw [sufN_last hlast]
+            rw [tailPat_of_le hlast]
             simp [mask]
       | cnot i =>
         have hw1 : w - 2 < w := by omega
@@ -352,14 +343,14 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
             fun a ⟨g, hg, hw'⟩ => ⟨a, g, hg, fun _ => hw', fun hf => absurd hfi hf⟩
           fin_cases i
           · refine ⟨v 0, v 0 • push C.pos (mask (Pi.single (⟨0, hw0⟩ : Fin w) 1) C.ctrl), ?_, ?_⟩
-            · change e + v 0 • push C.pos (mask (sufN (cnotAfter w 0)) C.ctrl) = _
-              rw [show cnotAfter w 0 = 0 from rfl, C.push_mask_sufN_zero hw0, smul_add]
+            · change e + v 0 • push C.pos (mask (tailPat _ (cnotAfter w 0)) C.ctrl) = _
+              rw [show cnotAfter w 0 = 0 from rfl, C.push_mask_tailPat_zero hw0, smul_add]
               f2_abel
             · rw [← map_smul]
               refine C.weight_push_le_one ⟨0, hw0⟩ fun k hk => ?_
               simp [mask_inl, mask_inr, hk]
-          · refine ⟨0, v 0 • push C.pos (mask (sufN (w - 2)) C.ctrl), ?_, ?_⟩
-            · change e + v 0 • push C.pos (mask (sufN (cnotAfter w 1)) C.ctrl) = _
+          · refine ⟨0, v 0 • push C.pos (mask (tailPat _ (w - 2)) C.ctrl), ?_, ?_⟩
+            · change e + v 0 • push C.pos (mask (tailPat _ (cnotAfter w 1)) C.ctrl) = _
               rw [zero_smul, add_zero]
               rfl
             · rw [← map_smul]
@@ -367,8 +358,8 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
               have hk' : ¬ w - 2 < k.val := by
                 intro hlt
                 exact hk (Fin.ext (by have := k.isLt; simp; omega))
-              simp [mask_inl, mask_inr, sufN, hk']
-        · refine ⟨0, v 0 • push C.pos (mask (sufN (cnotAfter w i)) C.ctrl), by
+              simp [mask_inl, mask_inr, tailPat, hk']
+        · refine ⟨0, v 0 • push C.pos (mask (tailPat _ (cnotAfter w i)) C.ctrl), by
             rw [zero_smul, add_zero]; rfl, fun hf => absurd hf hfi, fun _ => ?_⟩
           by_cases hv : v 0 = 0
           · exact Or.inl (by rw [hv, zero_smul])

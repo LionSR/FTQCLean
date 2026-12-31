@@ -123,12 +123,12 @@ theorem range_resetK_subset (q : RIdx) :
 
 /-- The Kraus operator of a Hadamard gate with classical wires is the Hadamard gate. -/
 theorem range_hadK_subset (s : Fin 3 × Fin 7) :
-    Set.range (hadK s).fam.op ⊆ Set.range (KFam.unitFam (hadS s)).op := by
+    Set.range (hadK s).fam.op ⊆ Set.range (KFam.unitFam (hAt s)).op := by
   rintro _ ⟨x, rfl⟩
   change Lab (∅ : Finset ECQ) at x
   refine ⟨(), ?_⟩
-  change hadS s = on1 (Sum.inl s) hadM * projOn ∅ x
-  rw [projOn_empty, Matrix.mul_one, hadS_eq_on1]
+  change hAt s = on1 (Sum.inl s) hadM * projOn ∅ x
+  rw [projOn_empty, Matrix.mul_one, hAt_eq_on1]
 
 /-- **The copies of a qubit onto distinct record bits, each reading the two bits it acts on**,
 compose to the copies after a diagonal operator depending only on the qubit and the record
@@ -266,7 +266,7 @@ theorem prodUpTo_measK_mem (xb : Bool) {t : ℕ} (ht : t < 14) {Z : ℕ → Matr
     refine listProds_mono ?_ hR
     rw [List.map_map, List.map_map, List.forall₂_map_left_iff, List.forall₂_map_right_iff]
     exact List.forall₂_same.2 fun i _ => range_resetK_subset (regOf t i)
-  have hMH : MH = if xb then hadS (sV t) else 1 := by
+  have hMH : MH = if xb then hAt (sV t) else 1 := by
     cases xb
     · exact hH
     · obtain ⟨k, M', hM', rfl⟩ := hH
@@ -293,7 +293,7 @@ theorem prodUpTo_measK_mem (xb : Bool) {t : ℕ} (ht : t < 14) {Z : ℕ → Matr
   cases xb
   · rw [ite_eq_right Bool.false_ne_true, ite_eq_right Bool.false_ne_true, Matrix.mul_one]
     rfl
-  · rw [ite_eq_left rfl, ite_eq_left rfl, hadS, kr_mul, Matrix.mul_one, onQ_mul_onQ, ← hX_eq]
+  · rw [ite_eq_left rfl, ite_eq_left rfl, hAt, kr_mul, Matrix.mul_one, onQ_mul_onQ, ← hX_eq]
     rfl
 
 /-! ### The groups of an encoder -/
@@ -878,7 +878,7 @@ theorem ftK_mem_idealSet {l : ℕ} (hl : l < 118) (hm : ¬IsMeasLoc l)
       (by rw [ftK, ite_eq_right h0, ite_eq_right h1, ite_eq_left h2])
       (by rw [ftGate, ite_eq_right h0, ite_eq_right h1, ite_eq_left h2]; rfl) ?_ hM
     refine ⟨hOp (fin7 (l - 76)), ∅, fun a => ⟨a, ?_⟩, ⟨(), rfl⟩, by simp⟩
-    rw [show hOp (fin7 (l - 76)) = hadS (2, fin7 (l - 76)) from rfl, hadS_eq_on1]
+    rw [show hOp (fin7 (l - 76)) = hAt (2, fin7 (l - 76)) from rfl, hAt_eq_on1]
     rfl
   · refine mem_idealSet_of_map (G := ecGate (l - 81))
       (by rw [ftK, ite_eq_right h0, ite_eq_right h1, ite_eq_right h2])
@@ -1058,10 +1058,6 @@ theorem length_ecQ : ecQ.length = qStart 118 := by
   rw [ecQ, List.length_flatMap]
   rfl
 
-/-- The EC gadget of a bit has `224` locations. -/
-theorem length_ecB : ecB.length = 224 := by
-  simp [ecB, ecB1]
-
 /-- Every location of the Steane EC gadget with verified ancillas is replaced by at least as many
 locations in the EC gadget of a qubit as in the measurement-free gadget. -/
 theorem mlen_le_qlen (l : ℕ) : mlen l ≤ qlen l := by
@@ -1078,7 +1074,7 @@ theorem mlen_le_qlen (l : ℕ) : mlen l ≤ qlen l := by
 /-- **The EC gadget of a qubit is longer than the EC gadget of a bit.** -/
 theorem length_ecB_le_length_ecQ : ecB.length ≤ ecQ.length := by
   have h : mfStart 118 ≤ qStart 118 := List.sum_le_sum fun l _ => mlen_le_qlen l
-  rw [mfStart_eq_mfN, mfN_eq] at h
+  rw [mfStart_118, mfN_eq] at h
   rw [length_ecB, length_ecQ]
   omega
 
@@ -1098,7 +1094,7 @@ theorem prodUpTo_ecqGroup_mem (F : Finset ℕ) {l : ℕ} (hl : l < 118)
     fun i hi => getD_flatMap_range_sum kSubE qlen (fun _ => rfl) _ 118 l hl i hi
   by_cases hlF : l ∈ F.image qGrp
   · rw [grpSet, ite_eq_left hlF, faultSet2, ← supportedOperators_eq_span_piKron]
-    refine isSupportedOn_prodUpTo fun i hi => ?_
+    refine SteaneCh.isSupportedOn_prodUpTo fun i hi => ?_
     have hsub := supp_kSubE_subset hl hi
     have hYi := hY i hi
     by_cases hiF : qStart l + i ∈ F

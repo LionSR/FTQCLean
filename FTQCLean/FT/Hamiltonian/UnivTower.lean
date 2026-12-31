@@ -355,7 +355,7 @@ theorem injTime_enc_lt (hg : LateMagic.JGood A lv) (hτ : IsSched lv.B.prog τ)
     (hq : qb ∈ opSupp a.2) (hq' : qb ∈ opSupp z.2) :
     lv.injTime τ (Sum.inl a.1) < lv.injTime τ (Sum.inr z.1) := by
   obtain ⟨r, x, -, rfl⟩ := mem_epre_prog ha
-  have hb := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq)
+  have hb := supp_mapOp7 _ _ ((mem_opSupp_iff _ _).mp hq)
   obtain ⟨y, hy, hzy⟩ := List.mem_flatMap.mp hz
   have hB := blkQ_of_mem_blockProg hzy hq'
   rw [hb] at hB
@@ -364,7 +364,7 @@ theorem injTime_enc_lt (hg : LateMagic.JGood A lv) (hτ : IsSched lv.B.prog τ)
     · have he' : lv.ι r = a := Sum.inl_injective he
       subst he'
       exact le_of_firstOn (isSched_fixP lv.regT hτ)
-        (firstOn_fixP (lv.mem_regT r) (hg.first r)) hy ((mem_opSupp_iff_mem_supp _ _).mpr ha)
+        (firstOn_fixP (lv.mem_regT r) (hg.first r)) hy ((mem_opSupp_iff _ _).mpr ha)
     · simp [gb] at he
     · simp [eb] at he
   have hw := sftTime_window (fixT lv.B lv.regT) τ hy hzy
@@ -394,8 +394,8 @@ theorem isSched_next (hg : LateMagic.JGood A lv) (hτ : IsSched lv.B.prog τ) :
       obtain ⟨qb, hq, hq'⟩ := Finset.not_disjoint_iff.mp hd
       obtain ⟨x, -, rfl⟩ := mem_eblock ha
       obtain ⟨y, -, rfl⟩ := mem_eblock hb
-      have h1 := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq)
-      have h2 := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq')
+      have h1 := supp_mapOp7 _ _ ((mem_opSupp_iff _ _).mp hq)
+      have h2 := supp_mapOp7 _ _ ((mem_opSupp_iff _ _).mp hq')
       exact hne (hg.inj (Sum.inl_injective (h1.symm.trans h2)))
   · exact List.pairwise_map.mpr (hS.imp fun h hd => injTime_inr_lt_inr.mpr (h hd))
   · intro a ha b hb hd
@@ -416,7 +416,7 @@ theorem exists_next_lt_injTime (hg : LateMagic.JGood A lv) (hτ : IsSched lv.B.p
   rcases List.mem_append.mp hz with hz | hz
   · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hz
     obtain ⟨r, x, -, rfl⟩ := mem_epre_prog ha
-    have hb := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq)
+    have hb := supp_mapOp7 _ _ ((mem_opSupp_iff _ _).mp hq)
     have hy0 : (lv.wl r, CSSTower.Op.wait (lv.ι r)) ∈ lv.fP := by
       have hf : FirstOn (lv.ι r) (lv.wl r) lv.fP := firstOn_fixP (lv.mem_regT r) (hg.first r)
       obtain ⟨P1, P2, he, -⟩ := hf

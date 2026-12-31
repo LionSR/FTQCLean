@@ -73,7 +73,8 @@ abbrev PauliFails (hL : 2 ≤ L) : Finset (Edge L) → Prop :=
 local stochastic Pauli errors and erasures of rate `p ≤ (ρ / 33) ^ 6` with `ρ < 1`. The probability
 that the residual error after union-find decoding is not a stabilizer is at most `L² ρ ^ L / (4 (1 -
 ρ))`.
--/ theorem toric_unionFind_fail_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {p ρ : ℝ}
+-/
+theorem toric_unionFind_fail_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {p ρ : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     (hp : p ≤ (ρ / 33) ^ 6) :
     eventProb w (PauliFails hL) ≤ (L : ℝ) ^ 2 / 4 * ρ ^ L / (1 - ρ) := by

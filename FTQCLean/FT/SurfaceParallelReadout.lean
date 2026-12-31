@@ -140,11 +140,7 @@ theorem tp_measured (fs : List (Mark m)) : Kraus.IsTP (measured fs) := by
         Matrix.one_mul, shift, (Matrix.conjTranspose_mul_of_mem_unitaryGroup
         (Pauli.toMatrix_mem_unitaryGroup _))]
 
-private theorem amp_pair (m : ℕ) :
-    star (plusAmp ^ m) * plusAmp ^ m = ((2 : ℂ)⁻¹) ^ m := by
-  simp only [plusAmp, map_pow, map_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_pow,
-    ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
-  norm_num
+
 
 private theorem bridge_entry (t : Fin m → F2) (x y : DataBits m) :
     ((bridgeRead t)ᴴ * bridgeRead t) x y =
@@ -159,7 +155,7 @@ private theorem bridge_entry (t : Fin m → F2) (x y : DataBits m) :
   split_ifs
   · rw [add_dotProduct, dotProduct_comm _ t, dotProduct_comm _ t, sign_add]
     have realSign (b : F2) : star (F2.sign ℂ b) = F2.sign ℂ b := by simp [F2.sign]
-    rw [star_mul', realSign, ← amp_pair]
+    rw [star_mul', realSign, ← plusAmp_norm]
     ring
   · rfl
 

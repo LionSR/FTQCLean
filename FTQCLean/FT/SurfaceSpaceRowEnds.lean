@@ -46,7 +46,7 @@ theorem input (K : ℕ) (s a : Bool) (q : Patches (K + 1)) :
   (timed K s).first (PatchWire.new_time a q)
 
 theorem supply (K : ℕ) (s : Bool) (q : Patches (K + 1)) (p : Bool) :
-    (edges K s).source (contact K q (Terminal.prep p)) := by
+    (edges K s).source (contact K q (Route.basis p)) := by
   refine Matching.source.add ?_ (Matching.pair_in ?_) (available K s)
   · exact right_in _ (right_in _ (Terminal.supply q p))
   intro i e

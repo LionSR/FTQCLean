@@ -38,19 +38,17 @@ open Bell.Native (owner)
 
 variable {Q : Type}
 
-def prep (p : Bool) : Pulse := if p then .plus else .zero
+theorem prep_stage : ∀ p, stage (Route.basis p) = .load := by decide
 
-theorem prep_stage : ∀ p, stage (prep p) = .load := by decide
+theorem prep_injective : Function.Injective Route.basis := by
+  rintro (_|_) (_|_) h <;> simp_all [Route.basis]
 
-theorem prep_injective : Function.Injective prep := by
-  rintro (_|_) (_|_) h <;> simp_all [prep]
-
-theorem prep_ne : ∀ p, prep p ≠ .waitInput := by decide
+theorem prep_ne : ∀ p, Route.basis p ≠ .waitInput := by decide
 
 theorem data (q : Q) : (edges Q).source ((q, .waitInput), false) :=
   Part.source piece (apart Q) (i := (q, .data)) (a := (0 : Fin 4)) (chain.first 3)
 
-theorem supply (q : Q) (p : Bool) : (edges Q).source ((q, prep p), false) := by
+theorem supply (q : Q) (p : Bool) : (edges Q).source ((q, Route.basis p), false) := by
   cases p
   · exact Part.source piece (apart Q) (i := (q, .output)) (a := (0 : Fin 5)) (chain.first 4)
   exact Part.source piece (apart Q) (i := (q, .plus)) (a := (0 : Fin 4)) (chain.first 3)

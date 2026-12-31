@@ -496,14 +496,6 @@ private theorem exists_crossing_of_mem_compProj (hL : 2 ≤ L) {dec₀ : Decoder
     exact hro (by simp [ofSet, F2.indicator, hnot])
   exact ⟨q', hq'M, v, hmemC, ⟨v, rfl, hHq'⟩⟩
 
-private theorem reachable_induce_mono {V : Type*} {G : SimpleGraph V} {A B : Finset V}
-    (hAB : A ⊆ B) {u v : V} (hu : u ∈ A) (hv : v ∈ A)
-    (h : (G.induce (A : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩) :
-    (G.induce (B : Set V)).Reachable ⟨u, hAB hu⟩ ⟨v, hAB hv⟩ := by
-  let f : G.induce (A : Set V) →g G.induce (B : Set V) :=
-    ⟨fun x => ⟨x.val, hAB x.property⟩, fun hadj => hadj⟩
-  exact h.map f
-
 open Classical in
 /-- For any connected closed spacetime component `C`, the union
 `C.map inl ∪ (F2.support (compProj hL dec₀ t₀ C)).map inr` is connected in `cnotJoinGraph`. -/
@@ -700,7 +692,8 @@ theorem toricCNOT_propagatedSupp_isLocalStochastic (hL : 2 ≤ L) (cut : Site L)
     have hsubK : Kof C ⊆ K := subset_biUnion_of_mem Kof hCA
     have hrC : Sum.inr q ∈ Kof C := mem_union_right _ (mem_map_of_mem _ hqC)
     exact ⟨Sum.inr q, mem_map_of_mem _ hqA,
-      reachable_induce_mono hsubK hrC hvC (hKconn.preconnected ⟨Sum.inr q, hrC⟩ ⟨v, hvC⟩)⟩
+      SimpleGraph.Reachable.induce_mono (Finset.coe_subset.2 hsubK)
+        (hKconn.preconnected ⟨Sum.inr q, hrC⟩ ⟨v, hvC⟩)⟩
   have hKcard : 2 * #K ≤ 3 * #(AFT.OneCNOT.firstPart K) := by
     have hcard_first : #(AFT.OneCNOT.firstPart K) = ∑ C ∈ 𝒞A, #C := by
       rw [hfirst, card_biUnion hdisjA]

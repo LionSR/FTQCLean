@@ -453,13 +453,13 @@ theorem posSemidef_gateMapQ [Fintype Q] (S : Finset Q)
     (K : KrausFamily ({q // q ∈ S} → Fin 2) ({q // q ∈ S} → Fin 2))
     {ρ : QMat Q} (hρ : ρ.PosSemidef) : (gateMapQ S K ρ).PosSemidef := by
   change (∑ k : K.Index, liftQ S (K.op k) * ρ * (liftQ S (K.op k))ᴴ).PosSemidef
-  exact posSemidef_finset_sum fun k _ => hρ.mul_mul_conjTranspose_same (liftQ S (K.op k))
+  exact Matrix.posSemidef_sum _ fun k _ => hρ.mul_mul_conjTranspose_same (liftQ S (K.op k))
 
 /-- Positivity of `kraus1MapQ q K` on positive semidefinite states. -/
 theorem posSemidef_kraus1MapQ [Fintype Q] (q : Q) (K : KrausFamily (Fin 2) (Fin 2))
     {ρ : QMat Q} (hρ : ρ.PosSemidef) : (kraus1MapQ q K ρ).PosSemidef := by
   change (∑ k : K.Index, lift1Q q (K.op k) * ρ * (lift1Q q (K.op k))ᴴ).PosSemidef
-  exact posSemidef_finset_sum fun k _ => hρ.mul_mul_conjTranspose_same (lift1Q q (K.op k))
+  exact Matrix.posSemidef_sum _ fun k _ => hρ.mul_mul_conjTranspose_same (lift1Q q (K.op k))
 
 /-- Positivity of `mp1MapQ q F σ` when `F` and `σ` are positive semidefinite. -/
 theorem posSemidef_mp1MapQ [Finite Q] (q : Q) {F σ : M2} (hF : F.PosSemidef) (hσ : σ.PosSemidef)
@@ -980,7 +980,7 @@ theorem posSemidef_stateOfRecordGiven (Φ : Finset (Fin T × Q)) (r : C.Rec)
         split_ifs
         · exact posSemidef_kraus1MapQ q _ (ih hρ)
         · rw [eb1MapQ, LinearMap.sum_apply]
-          exact posSemidef_finset_sum fun j _ =>
+          exact Matrix.posSemidef_sum _ fun j _ =>
             posSemidef_mp1MapQ q (C.hebF_psd t q j) (C.hebSigma_state t q j).1 (ih hρ)
   have hpref : ∀ (k : ℕ) (hk : k ≤ T) {ρ : QMat Q},
       ρ.PosSemidef → (C.statePrefixMapGiven Φ r k hk ρ).PosSemidef := by

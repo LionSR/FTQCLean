@@ -254,7 +254,7 @@ theorem time_wl_le (S : Sched A) {r : Rm} {e : A.C.L × Op A.C.Q} (he : e ∈ A.
   unfold IsSched at hs
   rw [hP] at he hs
   rcases List.mem_append.mp he with he | he
-  · exact absurd ((mem_opSupp_iff_mem_supp _ _).mp hq) (h1 e he)
+  · exact absurd ((mem_opSupp_iff _ _).mp hq) (h1 e he)
   · rcases List.mem_cons.mp he with rfl | he
     · exact le_rfl
     · have h2 := List.pairwise_cons.mp (List.pairwise_append.mp hs).2.1
@@ -739,7 +739,7 @@ omit [Fintype ι] in
 /-- A location of the gadget of the gate `i'` on the ancilla `i` is one of the gate `i`. -/
 theorem eq_of_inr_mem_ops {i i' : Fin k} {jj : Fin 3} (h : Sum.inr i ∈ opSupp ((g i').ops i' jj)) :
     i = i' :=
-  HilbertMB.MemTower.FProg.inr_mem_ops ((mem_opSupp_iff_mem_supp _ _).mp h)
+  HilbertMB.MemTower.FProg.inr_mem_ops ((mem_opSupp_iff _ _).mp h)
 
 /-- **The window of an ancilla in the circuit of a word**: the locations on the ancilla of the
 gate `i` are at the steps `4 i + 1`, …, `4 i + 3`. -/

@@ -40,12 +40,6 @@ variable {V : Type*}
 
 /-! ### Components inside a finite set -/
 
-/-- Reachability in an induced subgraph persists in a larger induced subgraph. -/
-theorem Reachable.induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A ⊆ B) {a b : V}
-    {ha : a ∈ A} {hb : b ∈ A} (h : (G.induce A).Reachable ⟨a, ha⟩ ⟨b, hb⟩) :
-    (G.induce B).Reachable ⟨a, hAB ha⟩ ⟨b, hAB hb⟩ :=
-  h.map (G.induceHomOfLE hAB).toHom
-
 /-- A vertex of `S` adjacent to a vertex of a component belongs to the component. -/
 theorem mem_componentOf_of_adj {G : SimpleGraph V} {S : Finset V} {u x y : V}
     (hx : x ∈ G.componentOf S u) (hy : y ∈ S) (hadj : G.Adj x y) : y ∈ G.componentOf S u := by

@@ -123,6 +123,7 @@ theorem _root_.Bool.pi_add_self {ι : Type*} (x : ι → Bool) : x + x = 0 :=
 /-- Adding `false` to a bit, with `xor` as addition, does nothing. -/
 @[simp]
 theorem _root_.Bool.add_false (b : Bool) : b + false = b := add_zero b
+
 /-- `false` is the zero of the Boolean ring `Bool`. -/
 @[simp] theorem bool_false_add (b : Bool) : false + b = b := by
   cases b <;> rfl

@@ -534,23 +534,9 @@ theorem uPrep_mulVec :
       rw [ite_eq_right hn, ite_eq_right h0, ite_eq_right h1]
       ring
 
-/-- The decoder of the 15-qubit code ignores the projection onto the code space. -/
-theorem decoder_mul_projector : QRM15.decoder * QRM15.toStabCode.projector = QRM15.decoder := by
-  have h : QRM15.toStabCode.projector * QRM15.encoder = QRM15.encoder := by
-    ext y a
-    have := congrFun (Submodule.projMatrix_mulVec_of_mem _ (QRM15.logicalKet_mem_codeSpace a)) y
-    rw [StabCode.projector_eq_projMatrix]
-    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, QRM15.encoder] using this
-  calc QRM15.decoder * QRM15.toStabCode.projector
-      = (QRM15.toStabCode.projectorᴴ * QRM15.encoder)ᴴ := by
-        rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, QRM15.decoder]
-    _ = QRM15.decoder := by
-        rw [StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix,
-          ← StabCode.projector_eq_projMatrix, h, QRM15.decoder]
-
 theorem decL_apply (x : L1) (σ : Q15 → L1) :
     decL x σ = 4⁻¹ * if ∃ a, eQ σ = rmWord (x 0) a then 1 else 0 := by
-  rw [decL, Matrix.submatrix_apply, decoder_mul_projector, QRM15.decoder,
+  rw [decL, Matrix.submatrix_apply, QRM15.decoder_mul_projector, QRM15.decoder,
     Matrix.conjTranspose_apply]
   change star (QRM15.logicalKet (x 0) (eQ σ)) = _
   rw [logicalKet_apply]

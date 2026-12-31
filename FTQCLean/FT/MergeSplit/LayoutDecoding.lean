@@ -227,8 +227,8 @@ theorem linkRate_le {p : ℝ} (hp : 0 ≤ p) (e : Sym2 (ℤ × ℤ × ℤ)) :
     refine (sum_bij' (fun op _ => rebase a op) (fun op _ => rebase .Z op) ?_ ?_ ?_ ?_ ?_).symm
     · exact fun op h => FowlerCircuit.mem_ops.2 ((FowlerCircuit.mem_ops.1 h).rebase a)
     · exact fun op h => FowlerCircuit.mem_ops.2 ((FowlerCircuit.mem_ops.1 h).rebase .Z)
-    · exact fun op h => Strip.rebase_rebase (FowlerCircuit.mem_ops.1 h)
-    · exact fun op h => Strip.rebase_rebase (FowlerCircuit.mem_ops.1 h)
+    · exact fun op h => FowlerCircuit.rebase_rebase (FowlerCircuit.mem_ops.1 h)
+    · exact fun op h => FowlerCircuit.rebase_rebase (FowlerCircuit.mem_ops.1 h)
     · exact fun _ _ => rfl
   rw [h3, hs, mul_sum]
   refine (le_of_eq h1).trans (sum_le_sum fun n _ => ?_)

@@ -145,8 +145,8 @@ theorem separate_of_scan (h : scan r 0 L = true) : Separate (matrix r L) := by
   rw [columns_matrix, columns_matrix] at he
   exact h2 (vecOfMask_inj (h1 p).1.1 (h1 q).1.1 he)
 
-/-- A bit of `b`, or of zero, selected by bit `i` of `a`. -/ theorem bitAt_ite_testBit (a b i j : ℕ)
-:
+/-- A bit of `b`, or of zero, selected by bit `i` of `a`. -/
+theorem bitAt_ite_testBit (a b i j : ℕ) :
     F2.ofNatBit (if a.testBit i then b else 0) j = F2.ofNatBit a i * F2.ofNatBit b j := by
   by_cases h : a.testBit i = true <;> simp [F2.ofNatBit, h]
 

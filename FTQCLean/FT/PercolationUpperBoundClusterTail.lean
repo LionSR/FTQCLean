@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.PercolationUpperBoundPaths
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import FTQCLean.ForMathlib.Analysis.BinaryPinsker
 
 /-!
 # Exponential cluster-size tail in subcritical percolated multigraphs
@@ -26,7 +27,6 @@ martingale bound for `faultWeight`. Taking a union bound over all `N = |V|` vert
 
 * `PercolationUpperBound.Explore`: finite adaptive edge-query decision trees.
 * `PercolationUpperBound.MultiGraph.openCluster`: the open cluster `C_Φ(v)` of a vertex `v`.
-* `PercolationUpperBound.binKL`: binary Kullback–Leibler divergence `KL(q ‖ a)`.
 * `PercolationUpperBound.clusterTailConst`: explicit graph-independent prefactor `C(D, a, θ)`.
 
 ## Main statements
@@ -761,11 +761,6 @@ end BFS
 end MultiGraph
 
 /-! ### Part 3: Binary relative entropy and cluster-size exponential tail -/
-
-/-- Binary Kullback–Leibler divergence `KL(q ‖ a) = q log(q/a) + (1 - q) log((1 - q)/(1 - a))`,
-with Lean's convention `0 * Real.log 0 = 0` giving `binKL 1 a = Real.log (1 / a)`. -/
-noncomputable def binKL (q a : ℝ) : ℝ :=
-  q * Real.log (q / a) + (1 - q) * Real.log ((1 - q) / (1 - a))
 
 theorem binKL_one (a : ℝ) : binKL 1 a = Real.log (1 / a) := by
   simp [binKL]

@@ -37,30 +37,30 @@ theorem data (hk : 0 < k) (i : Fin n) :
     due (Basis.site (Basis.atData K r hk i)) = start K r := by
   unfold due Basis.site Job.extra
   rw [job_port, port_row, row_data, first_origin, zero_add]
-  exact Calendar.data_due one i
+  exact Calendar.data_due Nat.one_pos i
 
 theorem work (K r n : ℕ) (hk : 0 < k) :
     due (Route.workJob (.inl (Basis.first K r n hk))) = start K r := by
   unfold due Route.workJob Job.extra
   rw [job_port, port_row, row_work, first_origin, zero_add]
-  exact Calendar.work_due one K r n
+  exact Calendar.work_due Nat.one_pos K r n
 
 theorem bell (a : PortIndex K r n k) (p b : Bool) :
     due (Job.ancilla a p b) = begins a + scan (K + 1) := by
   unfold due begins Job.ancilla
   rw [job_port, add_assoc]
-  exact congrArg (_ + ·) (Calendar.ancilla_time one _ p b)
+  exact congrArg (_ + ·) (Calendar.ancilla_time Nat.one_pos _ p b)
 
 theorem reset (a : PortIndex K r n k) (b : Kind) :
     due (Job.extra a (.inr (.inl b))) = begins a + span (K + 1) := by
   unfold due begins Job.extra
   rw [job_port, add_assoc]
-  exact congrArg (_ + ·) (Calendar.replace_time one _ b)
+  exact congrArg (_ + ·) (Calendar.replace_time Nat.one_pos _ b)
 
 theorem step (K r n : ℕ) (j : Fin (8 * k)) (i : Fin (n / 2 + 2)) :
     begins (.inl (reserve K r n k (j, i))) = boundary K r j := by
   rw [begins, port_row, row_used]
-  change origin K (split k j).1 + Calendar.begins one
+  change origin K (split k j).1 + Calendar.begins Nat.one_pos
     (.inl (reserve K r n 1 ((split k j).2, i))) = _
   rw [Calendar.row_begins, boundary_eq]
 

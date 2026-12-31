@@ -190,7 +190,8 @@ omit [Fintype Q] [DecidableEq Q] in
 /-- The `X`-measurement operators of two different outcomes have orthogonal ranges. -/
 theorem hX_conjTranspose_mul_of_ne {b b' : F2} (h : b ≠ b') :
     (SteaneCh.hX b)ᴴ * SteaneCh.hX b' = 0 := by
-  rw [SteaneCh.hX_eq, SteaneCh.hX_eq, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (SteaneCh.hZ b)ᴴ,
+  rw [SteaneCh.hX_eq, SteaneCh.hX_eq, conjTranspose_mul, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (SteaneCh.hZ b)ᴴ,
     hZ_conjTranspose_mul_of_ne h, Matrix.zero_mul, Matrix.mul_zero]
 
 /-- An operator on one qubit with orthogonal ranges placed on a register keeps them. -/

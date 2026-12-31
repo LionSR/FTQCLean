@@ -133,12 +133,7 @@ target to control). -/
 def cnotDualReg (J : Finset (Q ⊕ Q)) : Finset (Q ⊕ Q) :=
   J ∪ (J.toRight).map Function.Embedding.inl
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem ne_zero_or_ne_zero_of_add {a b : Q → F2} {q : Q} (h : (a + b) q ≠ 0) :
-    a q ≠ 0 ∨ b q ≠ 0 := by
-  by_contra hn
-  push Not at hn
-  exact h (by rw [Pi.add_apply, hn.1, hn.2, add_zero])
+
 
 omit [Fintype Q] in
 /-- **Supports through the transversal CNOT, deterministically.** If the bit flips `a` of the
@@ -149,7 +144,7 @@ theorem transversalCNOT_supported {J : Finset (Q ⊕ Q)} {a b : Q → F2}
     (∀ q, (transversalCNOT (a, b)).1 q ≠ 0 → Sum.inl q ∈ cnotReg J) ∧
       (∀ q, (transversalCNOT (a, b)).2 q ≠ 0 → Sum.inr q ∈ cnotReg J) := by
   refine ⟨fun q hq ↦ mem_union_left _ (ha q hq), fun q hq ↦ ?_⟩
-  rcases ne_zero_or_ne_zero_of_add hq with h | h
+  rcases F2.ne_zero_or_ne_zero_of_add_apply hq with h | h
   · exact mem_union_right _ (mem_map_of_mem _ (mem_toLeft.2 (ha q h)))
   · exact mem_union_left _ (hb q h)
 
@@ -160,7 +155,7 @@ theorem transversalCNOTDual_supported {J : Finset (Q ⊕ Q)} {a b : Q → F2}
     (∀ q, (transversalCNOTDual (a, b)).1 q ≠ 0 → Sum.inl q ∈ cnotDualReg J) ∧
       (∀ q, (transversalCNOTDual (a, b)).2 q ≠ 0 → Sum.inr q ∈ cnotDualReg J) := by
   refine ⟨fun q hq ↦ ?_, fun q hq ↦ mem_union_left _ (hb q hq)⟩
-  rcases ne_zero_or_ne_zero_of_add hq with h | h
+  rcases F2.ne_zero_or_ne_zero_of_add_apply hq with h | h
   · exact mem_union_left _ (ha q h)
   · exact mem_union_right _ (mem_map_of_mem _ (mem_toRight.2 (hb q h)))
 

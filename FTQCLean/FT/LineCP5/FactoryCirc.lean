@@ -68,12 +68,6 @@ theorem kprod_eq_skprod (β : L → Bool) (F : L → Fault) (P : List (L × Op Q
   funext M x
   rw [kraus_eq_skraus]
 
-/-- **The Kraus operator of a concatenation**: the second program after the first. -/
-theorem kprod_append (β : L → Bool) (F : L → Fault) (P P' : List (L × Op Q)) (m : L → Bool) :
-    kprod β F (P ++ P') m = kprod β F P' m * kprod β F P m := by
-  unfold kprod
-  rw [List.foldl_append, DistillCircuit.foldl_kmul]
-
 /-- Relabelling the locations of a program. -/
 theorem kprod_mapL {L' : Type} (lab : L → L') (β : L' → Bool) (F : L' → Fault)
     (P : List (L × Op Q)) (m : L' → Bool) :
@@ -930,7 +924,7 @@ theorem kprod_dprog (f : F.DY ⊕ F.DA → Bool) (m : F.DL → Bool) :
       DistillTower.liftM Sum.inl (kprod (F.bas (F.rfr f fun r => m (.inr r))
         (qrec (fun _ => false) 0 F.prog fun l => m (.inl l))) 0 F.prog fun l => m (.inl l)) *
       kprod (F.rbas fun r => m (.inr r)) 0 F.rprog fun r => m (.inr r) := by
-  have e := kprod_append (F.dbas f (qrec (fun _ => false) 0 F.dprog m)) 0
+  have e := ARound.kprod_append (F.dbas f (qrec (fun _ => false) 0 F.dprog m)) 0
     (F.rprog.map fun x => (.inr x.1, x.2))
     (F.prog.map fun x => (.inl x.1, x.2.map Sum.inl Sum.inl_injective)) m
   rw [← dprog_eq] at e
@@ -1063,7 +1057,7 @@ theorem kprod_flatMap_mulVec : ∀ (bs : List F.S) (T : Finset F.S), bs.Nodup �
   | [], T, _, _ => by simp [kprod]
   | s :: bs, T, hn, hT => by
     rw [List.nodup_cons] at hn
-    rw [List.flatMap_cons, kprod_append, ← Matrix.mulVec_mulVec,
+    rw [List.flatMap_cons, ARound.kprod_append, ← Matrix.mulVec_mulVec,
       F.kprod_bprog_mulVec w μ T s (hT s List.mem_cons_self),
       kprod_flatMap_mulVec bs (insert s T) hn.2 fun t ht => by
         rw [mem_insert, not_or]

@@ -1729,15 +1729,6 @@ theorem latticeSurgeryPhase_prob (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
             (star α * α) + star β * β := by rw [star_mul']; ring
       _ = star α * α + star β * β := by rw [hphase, one_mul]
 
-private theorem exp_pi_div_four_mul_self :
-    Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) * Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) =
-      Complex.I := by
-  rw [← Complex.exp_add]
-  have harg : (Real.pi / 4 : ℝ) * Complex.I + (Real.pi / 4 : ℝ) * Complex.I =
-      (Real.pi / 2 : ℂ) * Complex.I := by
-    push_cast; ring
-  rw [harg, Complex.exp_pi_div_two_mul_I]
-
 /-- **Exact lattice-surgery `T`-gate magic-state injection** (Litinski 2019). Measuring
 `Z̄_D ⊗ Z̄_M` (outcome `m₁`) and `X̄_M` (outcome `m₂`) on `(α |0̄⟩_D + β |1̄⟩_D) ⊗ |T̄⟩_M`, followed
 by `tInjectCorr BD ιM m₁ m₂` (`Z̄_D^{m₂}` for `m₁ = 0`, Clifford `S̄_D Z̄_D^{m₂}` for `m₁ = 1`),
@@ -1781,7 +1772,7 @@ theorem latticeSurgeryT_exact (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
           = (1 / 2 : ℂ) * ((-1 : ℂ) ^ m₂.val *
               (Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) *
                 Complex.exp ((Real.pi / 4 : ℝ) * Complex.I)) * β) := by
-              rw [exp_pi_div_four_mul_self]; ring
+              rw [Complex.exp_pi_div_four_mul_I_mul_self]; ring
         _ = (1 / 2 : ℂ) * ((-1 : ℂ) ^ m₂.val * Complex.exp ((Real.pi / 4 : ℝ) * Complex.I)) *
               (Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) * β) := by ring
 

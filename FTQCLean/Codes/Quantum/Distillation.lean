@@ -214,7 +214,8 @@ theorem acceptProb_eq (ε : ℝ) : QRM15.acceptProb ε = (1 + 15 * (1 - 2 * ε) 
   classical
   have h := sum_accepted_pow ε (1 - ε)
   rw [acceptProb]
-  simp_rw [faultWeight_const]
+  simp_rw [faultWeight_eq_pow,
+    show Fintype.card {x : Fin 4 → ZMod 2 // x ≠ 0} = 15 by decide +kernel]
   rw [h]
   ring
 
@@ -269,12 +270,18 @@ theorem logicalZErrProb_eq (ε : ℝ) :
   rw [hsplit, hodd, heven] at hsgn
   rw [hsplit] at hacc
   rw [logicalZErrProb]
-  simp_rw [faultWeight_const]
+  simp_rw [faultWeight_eq_pow,
+    show Fintype.card {x : Fin 4 → ZMod 2 // x ≠ 0} = 15 by decide +kernel]
   linear_combination (hacc - hsgn) / 2
 
 end QRM15
 
 namespace Distillation
+
+/-- `√(2 ^ n) = √2 ^ n`. -/
+theorem sqrt_two_pow (n : ℕ) : Real.sqrt ((2 : ℝ) ^ n) = Real.sqrt 2 ^ n := by
+  rw [← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg 2) n), ← pow_mul, mul_comm, pow_mul,
+    Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
 /-- The denominator `1 + 15 (1 - 2ε)^8` of the 15-to-1 output error. -/
 theorem qrm15_den_pos (ε : ℝ) : 0 < 1 + 15 * (1 - 2 * ε) ^ 8 := by positivity

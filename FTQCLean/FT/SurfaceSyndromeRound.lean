@@ -123,7 +123,8 @@ theorem record_eq (s : Z → F2) (t : X → F2) :
   rw [record, scans_eq, Matrix.smul_mul, Matrix.mul_assoc, Matrix.mul_assoc (project _ _),
     Matrix.mul_assoc (zph _), ← Matrix.mul_assoc (shift _), shift_mul_zph, Matrix.smul_mul,
     Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_smul, smul_smul, ← sign_add,
-    Matrix.mul_assoc (zph (beforeZ f)), shift_mul_shift, ← Matrix.mul_assoc (zph _), ← zph_add]
+    Matrix.mul_assoc (zph (beforeZ f)), Seam.Time.shift_mul_shift, ← Matrix.mul_assoc (zph _),
+        ← zph_add]
   rfl
 
 theorem clean (s : Z → F2) (t : X → F2) :

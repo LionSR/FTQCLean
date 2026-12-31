@@ -171,13 +171,6 @@ code space), transversal `T` and its adjoint. -/
 noncomputable def physGates : Set (Matrix (Q15 → F2) (Q15 → F2) ℂ) :=
   {(8 : ℂ) • hadamardSwitch, Clifford.transversalT Q15, (Clifford.transversalT Q15)ᴴ}
 
-theorem hadamard_conjTranspose : (Qubit.hadamard)ᴴ = Qubit.hadamard := by
-  ext a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Qubit.hadamard, Matrix.conjTranspose_apply, show (0 : F2).val = 0 from rfl,
-      show (1 : F2).val = 1 from rfl]
-
 /-- Every letter of Clifford + T is implemented on the code by an operation of `physGates`, up
 to a global phase. -/
 theorem exists_physGate (g : SU[F2]) (hg : g ∈ cliffordTGateSet) :
@@ -200,7 +193,7 @@ theorem exists_physGate (g : SU[F2]) (hg : g ∈ cliffordTGateSet) :
       norm_num
     · rw [h8, Matrix.specialUnitaryGroup.coe_inv]
       change _ = _ • (encoder * star ((-Complex.I) • Qubit.hadamard))
-      rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, hadamard_conjTranspose,
+      rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, Qubit.hadamard_conjTranspose,
         Matrix.mul_smul, smul_smul, star_neg, Complex.star_def,
         Complex.conj_I, neg_neg, neg_mul, mul_assoc, Complex.I_mul_I, mul_neg, mul_one, neg_neg]
   · refine ⟨_, Or.inr (Or.inr rfl), 1, norm_one, ?_⟩

@@ -39,12 +39,6 @@ open Finset
 
 namespace LakeInf
 
-theorem iteT {α : Type*} {c : Prop} [Decidable c] {a b : α} (h : c) :
-    (if c then a else b) = a := by simp [h]
-
-theorem iteF {α : Type*} {c : Prop} [Decidable c] {a b : α} (h : ¬c) :
-    (if c then a else b) = b := by simp [h]
-
 /-! ### The parameters of the recursion -/
 
 /-- The offsets `(a_k, c_k)` of Lake's recursion: `a_{k+1} = a_k + τ_k`,
@@ -173,7 +167,7 @@ theorem gap_phase (hn : 5 ≤ n) {k s m : ℕ} :
     have h3 : m % (n - 1) ≠ n - 2 := by
       have := Nat.mod_lt (m + 1) (show 0 < n - 1 by omega); omega
     unfold slo shi
-    rw [h1, iteF hm, iteF h3]
+    rw [h1, ite_eq_right hm, ite_eq_right h3]
     push_cast
     ring
   · intro hm
@@ -183,7 +177,7 @@ theorem gap_phase (hn : 5 ≤ n) {k s m : ℕ} :
     have h4 : (n : ℤ) ^ k * spread n m + 2 * (n : ℤ) ^ k ≤ (n : ℤ) ^ k * spread n (m + 1) := by
       nlinarith
     unfold slo shi
-    rw [iteT hm, iteT h2]
+    rw [ite_eq_left hm, ite_eq_left h2]
     linarith
 
 theorem len_phase {k s : ℕ} (m : ℕ) :
@@ -214,18 +208,18 @@ theorem dlo_phase (hn : 5 ≤ n) {k s : ℕ} (hk : 1 ≤ k) (hs : s < tau n k) (
   unfold dlo
   rcases m with _ | m
   · simp
-  rw [iteF (Nat.succ_ne_zero m), Nat.add_sub_cancel]
+  rw [ite_eq_right (Nat.succ_ne_zero m), Nat.add_sub_cancel]
   have hlen := len_phase (n := n) (k := k) (s := s) (m + 1)
   have h02 : ¬ (0 = n - 2) := by omega
   by_cases hm : (m + 1) % (n - 1) = 0
   · have hg := (gap_phase hn (k := k) (s := s) (m := m)).2 hm
-    rw [iteT hm, hm, iteF h02] at hlen
-    rw [iteT hm, iteT (by linarith)]
+    rw [ite_eq_left hm, hm, ite_eq_right h02] at hlen
+    rw [ite_eq_left hm, ite_eq_left (by linarith)]
   · have hg := (gap_phase hn (k := k) (s := s) (m := m)).1 hm
-    rw [iteF hm] at hlen
+    rw [ite_eq_right hm] at hlen
     have hrun : (n : ℤ) ^ k - A n k - C n k ≤ shi n k s (m + 1) - slo n k s (m + 1) := by
       split_ifs at hlen <;> linarith
-    rw [iteF hm, iteF (by linarith), iteT (by linarith)]
+    rw [ite_eq_right hm, ite_eq_right (by linarith), ite_eq_left (by linarith)]
 
 theorem dhi_phase (hn : 5 ≤ n) {k s l : ℕ} (hk : 1 ≤ k) (hkl : k < l) (hs : s < tau n k) (m : ℕ) :
     dhi ((n - 1) ^ (l - k)) (slo n k s) (shi n k s) m = if m % (n - 1) = n - 2 then -1 else 1 := by
@@ -238,22 +232,22 @@ theorem dhi_phase (hn : 5 ≤ n) {k s l : ℕ} (hk : 1 ≤ k) (hkl : k < l) (hs 
   · have hj : m % (n - 1) = n - 2 := by
       have := pow_sub_one_mod (show 3 ≤ n by omega) (t := l - k) (by omega)
       rwa [show (n - 1) ^ (l - k) - 1 = m by omega] at this
-    rw [iteT hN, iteT hj]
-  rw [iteF hN]
+    rw [ite_eq_left hN, ite_eq_left hj]
+  rw [ite_eq_right hN]
   by_cases hm1 : (m + 1) % (n - 1) = 0
   · have hj := mod_of_succ_eq_zero (show 3 ≤ n by omega) hm1
     have hg := (gap_phase hn (k := k) (s := s) (m := m)).2 hm1
-    rw [iteT hj, hj, iteF h02] at hlen
-    rw [iteT hj, iteF (by linarith), iteT (by linarith)]
+    rw [ite_eq_left hj, hj, ite_eq_right h02] at hlen
+    rw [ite_eq_left hj, ite_eq_right (by linarith), ite_eq_left (by linarith)]
   · have hj : m % (n - 1) ≠ n - 2 := by
       have := mod_succ_of_ne (show 3 ≤ n by omega) hm1
       have := Nat.mod_lt (m + 1) (show 0 < n - 1 by omega)
       omega
     have hg := (gap_phase hn (k := k) (s := s) (m := m)).1 hm1
-    rw [iteF hj] at hlen
+    rw [ite_eq_right hj] at hlen
     have hrun : (n : ℤ) ^ k - A n k - C n k ≤ shi n k s m - slo n k s m := by
       split_ifs at hlen <;> linarith
-    rw [iteF hj, iteT (by linarith)]
+    rw [ite_eq_right hj, ite_eq_left (by linarith)]
 
 /-- **One step inside phase `k`**: the ends of the inner gaps move into the gaps, the outer ends of
 each block move inwards. -/
@@ -369,17 +363,17 @@ theorem merge_phase (hn : 5 ≤ n) {k l : ℕ} (hk : 1 ≤ k) (hkl : k < l) :
       (fun j => shi n k (tau n k) (M * (n - 1) + j)) (e := e) (n - 2)
       (by
         rw [hlo0]
-        simp only [Nat.cast_zero, zero_mul, add_zero, iteT]
+        simp only [Nat.cast_zero, zero_mul, add_zero, ite_eq_left]
         linarith)
       (by
-        rw [hhiJ, iteT rfl, hn2]
+        rw [hhiJ, ite_eq_left rfl, hn2]
         have : ((n : ℤ) - 2) * (n : ℤ) ^ k + (n : ℤ) ^ k = ((n : ℤ) - 1) * (n : ℤ) ^ k := by ring
         linarith)
       (by
         intro j hj
         rw [(ends_block hn (k := k) (M := M) (j := j + 1) (by omega)).1,
           (ends_block hn (k := k) (M := M) (j := j) (by omega)).2,
-          iteF (show j + 1 ≠ 0 by omega), iteF (show j ≠ n - 2 by omega)]
+          ite_eq_right (show j + 1 ≠ 0 by omega), ite_eq_right (show j ≠ n - 2 by omega)]
         push_cast
         linarith)
     refine ⟨M * (n - 1) + j, ?_, hje⟩
@@ -398,10 +392,10 @@ theorem pat_eq (hn : 5 ≤ n) : ∀ l, pat n (l + 1) = runsSet ((n - 1) ^ l) (sl
       mem_image, mem_singleton]
     unfold slo shi
     rw [A_one, C_one, spread_zero]
-    simp only [Nat.zero_mod, iteT, mul_zero, zero_add, pow_one, add_zero,
+    simp only [Nat.zero_mod, ite_eq_left, mul_zero, zero_add, pow_one, add_zero,
       CharP.cast_eq_zero, neg_zero]
     have h02 : ¬ (0 = n - 2) := by omega
-    rw [iteF h02]
+    rw [ite_eq_right h02]
     constructor
     · rintro ⟨j, hj, rfl⟩
       have : (j : ℤ) < ((n - 1 : ℕ) : ℤ) := by exact_mod_cast hj

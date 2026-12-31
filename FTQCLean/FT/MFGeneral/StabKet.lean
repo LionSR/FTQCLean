@@ -185,16 +185,6 @@ theorem permM_mul_apply {α : Type} [Fintype α] [DecidableEq α] {f : α → α
     rw [DepthOne.permM_apply, ite_eq_right fun h => hτ (by rw [h, hf]), zero_mul]
   · exact fun h => absurd (mem_univ _) h
 
-omit [Fintype V] in
-/-- A `CNOT` is an involution. -/
-theorem cnotMap_involutive {a b : V} (hab : a ≠ b) : Function.Involutive (cnotMap a b) := by
-  intro σ
-  funext w
-  by_cases hw : w = b
-  · rw [hw, cnotMap, Function.update_self, cnotMap, Function.update_self,
-      Function.update_of_ne hab, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-  · rw [cnotMap, Function.update_of_ne hw, cnotMap, Function.update_of_ne hw]
-
 omit [Fintype D] [DecidableEq D] in
 /-- **A `CNOT` between two ancillas.** -/
 theorem cnot_mul_ket_off {a b : V} (hab : a ≠ b) (ha : a ∉ Set.range d) (hb : b ∉ Set.range d)

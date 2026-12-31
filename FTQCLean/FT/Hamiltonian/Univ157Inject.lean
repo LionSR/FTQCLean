@@ -97,7 +97,7 @@ theorem runR_wait_le {q : D.Q} {s : D.L} (hq : FirstOn q s D.prog) (hs : s ∈ �
     have e3 : Commute A (nprod M P1 p.1) := by
       refine commute_nprod (fun y hy t => ?_) _
       refine hA.commute (hloc y (hP ▸ List.mem_append_left _ hy) t) ?_
-      rw [disjoint_singleton_left, mem_opSupp_iff_mem_supp]
+      rw [disjoint_singleton_left, mem_opSupp_iff]
       exact hP1 y hy
     rw [hP, nprod_append, nprod_append, nprod_cons, nprod_cons, e1, e2, hM',
       Function.update_self, Matrix.mul_assoc, ← e3.eq]

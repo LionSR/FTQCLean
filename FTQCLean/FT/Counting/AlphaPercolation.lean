@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.Peierls
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import FTQCLean.ForMathlib.Analysis.BinaryPinsker
 
 /-!
 # α-percolation under local stochastic noise
@@ -478,11 +479,6 @@ theorem prob_maxConnAlpha_ge_le_fglThreshold (G : SimpleGraph V) [DecidableRel G
 end SimpleGraph
 
 /-! ### Exact FGL17 Theorem 12 independent-noise bound (`eq:probiid`) -/
-
-/-- Binary relative entropy (KL divergence in nats):
-`D(α ‖ p) = α log (α / p) + (1 - α) log ((1 - α) / (1 - p))`. -/
-noncomputable def binKL (α p : ℝ) : ℝ :=
-  α * Real.log (α / p) + (1 - α) * Real.log ((1 - α) / (1 - p))
 
 /-- The exact Chernoff–Hoeffding per-vertex rate `exp(h(α)) p^α (1 - p)^{1 - α}` for i.i.d.
 `α`-subsets, equal to `exp(-D(α ‖ p)) = 2^{-D₂(α ‖ p)}` for `0 < p < 1`, `0 < α < 1`, to `p` at

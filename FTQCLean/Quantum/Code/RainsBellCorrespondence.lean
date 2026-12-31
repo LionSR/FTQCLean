@@ -141,11 +141,6 @@ theorem form_splitSymp_symm [Fintype ι] (p q : F2 × F2) (u v : Symp ι F2) :
     splitSymp_symm_z_none, splitSymp_symm_x_some, splitSymp_symm_z_some, sub_eq_add_neg, hneg]
   ring
 
-theorem I_pow_zmod4_val (k : ℕ) : Complex.I ^ (k : ZMod 4).val = Complex.I ^ k := by
-  rw [ZMod.val_natCast]
-  conv_rhs => rw [← Nat.div_add_mod k 4]
-  rw [pow_add, pow_mul, Complex.I_pow_four, one_pow, one_mul]
-
 /-- Action of `Pauli.sigma (splitSymp.symm (p, v))` on a state on `Option ι`. -/
 theorem sigma_splitSymp_mulVec [Fintype ι] [DecidableEq ι] (p : F2 × F2) (v : Symp ι F2)
     (ψ : (Option ι → F2) → ℂ) (b : F2) (t : ι → F2) :
@@ -153,7 +148,8 @@ theorem sigma_splitSymp_mulVec [Fintype ι] [DecidableEq ι] (p : F2 × F2) (v :
       Complex.I ^ (if p = (1, 1) then 1 else 0) * (-1 : ℂ) ^ (p.2 * (b + p.1)).val *
         (Pauli.sigma v *ᵥ (fun t' => ψ (Option.elim' (b + p.1) t'))) t := by
   rw [Pauli.sigma, Pauli.toMatrix_mulVec_apply, Pauli.sigma, Pauli.toMatrix_mulVec_apply]
-  simp only [Pauli.herm_x, Pauli.herm_z, Pauli.herm_phase, I_pow_zmod4_val, numY_splitSymp_symm,
+  simp only [Pauli.herm_x, Pauli.herm_z, Pauli.herm_phase, ZMod.val_natCast,
+    ← Complex.I_pow_eq_pow_mod, numY_splitSymp_symm,
     pow_add]
   have harg : Option.elim' b t + Symp.x (splitSymp.symm (p, v)) =
       Option.elim' (b + p.1) (t + Symp.x v) := by

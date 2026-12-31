@@ -1143,9 +1143,9 @@ private theorem pauli_mulVec_apply_of_eq {v : Symp κ F2} {w : (κ → F2) → �
   · rw [pauli_apply]
     split_ifs with h
     · simp [phaseY]
-    · exact absurd (add_add_cancel c _).symm h
+    · exact absurd (F2.vec_add_add_cancel c _).symm h
   · intro s _ hs
-    have hne : c ≠ s + Symp.x v := fun h => hs (by rw [h, add_add_cancel])
+    have hne : c ≠ s + Symp.x v := fun h => hs (by rw [h, F2.vec_add_add_cancel])
     simp [pauli_apply, hne]
   · simp
 

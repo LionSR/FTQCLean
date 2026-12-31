@@ -28,7 +28,7 @@ namespace Wiring
 
 variable {Ω A B : Type} {K : ℕ}
 
-attribute [local instance] eqInstruction
+attribute [local instance] Relay.Ledger.Port.eqInstruction
 
 noncomputable instance allFinite (K : ℕ) (A B : Type) [Fintype A] [Fintype B] :
     Fintype (All K A B) := by

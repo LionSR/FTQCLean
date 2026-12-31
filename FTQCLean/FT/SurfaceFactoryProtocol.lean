@@ -110,7 +110,7 @@ theorem normalized_sector (f : Factors) (b : Word15) (y : Four) :
 theorem accepted_protocol (f : Factors) (b : Word15) :
     result (post (translated f b)) 0 =
       ratio • (protocol132Kraus (1 + b) *ᵥ prodVec (fun i => vector (f i))) := by
-  rw [normalized_sector, sector_zero, protocol132Kraus_eq, decoder_projector,
+  rw [normalized_sector, sector_zero, protocol132Kraus_eq, QRM15.decoder_mul_projector,
     Matrix.mulVec_mulVec]
 
 end Protocol

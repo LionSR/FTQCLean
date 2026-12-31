@@ -41,7 +41,8 @@ theorem accepted (h : o.Clear) (ha : o.answer.isSome = true) :
     rw [o.answer_eq h, ite_eq_right ne] at ha
     contradiction
   have hp : o.projected = protocol132Kraus (1 + o.parity) *ᵥ o.input := by
-    rw [projected, hs, sector_zero, protocol132Kraus_eq, decoder_projector, Matrix.mulVec_mulVec]
+    rw [projected, hs, sector_zero, protocol132Kraus_eq, QRM15.decoder_mul_projector,
+        Matrix.mulVec_mulVec]
   obtain ⟨c, hc⟩ := o.run_eq h
   refine ⟨((Real.sqrt (mass o.vec) : ℂ)⁻¹) * c, ?_⟩
   rw [replacement, o.answer_eq h, ite_eq_left hs]

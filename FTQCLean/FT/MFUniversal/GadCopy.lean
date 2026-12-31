@@ -47,6 +47,8 @@ open HilbertStrip SteaneCh Wire
 
 namespace MFGad
 
+open CompiledEC (WSb)
+
 open PauliFrame.TInjection Hamming743
 
 section Steane
@@ -455,19 +457,14 @@ theorem add_const_mem_codeSpace {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ Stea
     show P.z ⬝ᵥ (t + (fun _ => l) + P.x) = P.z ⬝ᵥ (t + P.x) + P.z ⬝ᵥ (fun _ => l) by
       rw [add_right_comm, dotProduct_add], hz, add_zero]
 
-/-- A repeated bit is a Hamming codeword. -/
-theorem check_const (l : F2) : checkMatrix *ᵥ (fun _ : Fin 7 => l) = 0 := by
-  have h : (fun _ : Fin 7 => l) = l • fun _ => (1 : F2) := by
-    funext i
-    simp
-  rw [h, Matrix.mulVec_smul, check_one, smul_zero]
+
 
 /-- A Hamming codeword of parity `l` plus the repeated bit `l` is a codeword of the dual Hamming
 code. -/
 theorem isSx_iff_add_const {d : Fin 7 → F2} {l : F2} (hc : checkMatrix *ᵥ d = 0)
     (hp : parity d = l) : IsSx (d + fun _ => l) := by
   refine isSx_of_check_parity _ ?_ ?_
-  · rw [Matrix.mulVec_add, hc, check_const, add_zero]
+  · rw [Matrix.mulVec_add, hc, Stab.checkMatrix_mulVec_const, add_zero]
   · have : parity (d + fun _ => l) = parity d + parity (fun _ : Fin 7 => l) := by
       simp only [parity, Pi.add_apply, Finset.sum_add_distrib]
     rw [this, hp, HilbertMB.Stab.parity_const, CharTwo.add_self_eq_zero]
@@ -736,7 +733,7 @@ theorem decodeBit_of_isSx_add_const {d : Fin 7 → F2} {l : F2} (h : IsSx (d + f
   have hd : d = (d + fun _ => l) + fun _ => l := by
     rw [add_assoc, F2.vec_add_self, add_zero]
   have hc : checkMatrix *ᵥ d = 0 := by
-    rw [hd, Matrix.mulVec_add, h1, check_const, add_zero]
+    rw [hd, Matrix.mulVec_add, h1, Stab.checkMatrix_mulVec_const, add_zero]
   refine ⟨hc, ?_⟩
   have hp : parity d = parity (d + fun _ => l) + parity (fun _ : Fin 7 => l) := by
     conv_lhs => rw [hd]
@@ -1831,7 +1828,7 @@ theorem cstage_supp {q c : W} {F : Finset ℕ} {Y : ℕ → Matrix (W × ECQ2 �
     (hY : ∀ t < 7, Y (vList.length + t) ∈ aSet (WLoc.copy q c) F (vList.length + t)) :
     Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2)
       (prodUpTo (fun t => Y (vList.length + t)) 7) (blk q) :=
-  MFSteane.isSupportedOn_prodUpTo fun t ht => by
+  SteaneCh.isSupportedOn_prodUpTo fun t ht => by
     obtain ⟨h1, h2⟩ := aSet_mem (hY t ht)
     rw [gad_copy_C q c ht] at h1 h2
     have hsub : (WLoc.cnot (q, dW ⟨t, ht⟩) (q, aW ⟨t, ht⟩)).supp ⊆ blk q := by
@@ -2050,7 +2047,7 @@ theorem prodUpTo_copy_mulVec_mem {q c : W} (hqc : q ≠ c) {F : Finset ℕ} {lq 
   have hYT : ∀ t < 106, Y (V + 7 + t) ∈ aSet (WLoc.copy q c) F (V + 7 + t) :=
     fun t ht => hY _ (by omega)
   refine ⟨?_, tstage hF hYT (rc := rc) (w := rq + rc + F.card) (by omega) fun x hx => ?_⟩
-  · refine mulVec_mem_cyl_of_supp0 (T := nq q) (MFSteane.isSupportedOn_prodUpTo fun t ht => ?_)
+  · refine mulVec_mem_cyl_of_supp0 (T := nq q) (SteaneCh.isSupportedOn_prodUpTo fun t ht => ?_)
       (fun i h => (Finset.mem_filter.1 h).2 i rfl) hv2q
     have h := aSet_supp (hYT t ht)
     rw [← tL_getElem q c (by rw [length_tL]; exact ht)] at h
@@ -2258,15 +2255,8 @@ theorem dRow_ne_zero {bit : W → Bool} {u : DU W Eb} {y : W × ECQ2 → F2}
   have h1 := Finset.prod_ne_zero_iff.1 h b (Finset.mem_univ b)
   have e : (mfCodeOf (bit b)).D (u.1 b, (u.2 b).1) (fun x => y (b, x)) =
       (if bit b then repCode else MemTower.sCodeF).D (u.1 b, (u.2 b).1.1) (datW b y) *
-        (1 : Matrix Wk Wk ℂ) (u.2 b).1.2 (wkEquiv.symm fun x => y (b, x)).2 := rfl
+        (1 : Matrix WSb WSb ℂ) (u.2 b).1.2 (wkEquiv.symm fun x => y (b, x)).2 := rfl
   exact left_ne_zero_of_mul (e ▸ h1)
-
-/-- The decoder of the repetition code relabels the words. -/
-theorem repCode_D_eq_ite (x : F2 × (MemTower.κS → F2)) (d : Fin 7 → F2) :
-    repCode.D x d = if d = repEq.symm x then 1 else 0 := by
-  change (1 : Matrix (F2 × (MemTower.κS → F2)) (F2 × (MemTower.κS → F2)) ℂ) x (repEq d) = _
-  rw [Matrix.one_apply]
-  exact if_congr (by rw [Equiv.eq_symm_apply]; exact eq_comm) rfl rfl
 
 omit [DecidableEq W] [Fintype Eb] [DecidableEq Eb] in
 /-- A nonzero row of the decoder decodes a block of a bit into the majority and the syndrome of
@@ -2275,7 +2265,7 @@ theorem rep_of_dRow {bit : W → Bool} {c : W} (hc : bit c = true) {u : DU W Eb}
     {y : W × ECQ2 → F2} (h : dRow bit u y ≠ 0) :
     u.1 c = maj7 (datW c y) ∧ synE.symm (u.2 c).1.1 = syn7 (datW c y) := by
   have h1 := dRow_ne_zero h c
-  simp only [hc, ↓reduceIte, repCode_D_eq_ite] at h1
+  simp only [hc, ↓reduceIte, repCode_D_apply] at h1
   have hd : datW c y = repEq.symm (u.1 c, (u.2 c).1.1) := by
     by_contra hne
     exact h1 (ite_eq_right hne)
@@ -2301,7 +2291,7 @@ decoder of the Steane code times a scalar. -/
 theorem dRow_setD {bit : W → Bool} {q : W} (hq : bit q = false) (u : DU W Eb)
     (x : W × ECQ2 → F2) : ∃ K : ℂ, ∀ d,
       dRow bit u (setD q d x) = MemTower.sCodeF.D (u.1 q, (u.2 q).1.1) d * K := by
-  refine ⟨(1 : Matrix Wk Wk ℂ) (u.2 q).1.2 (wkEquiv.symm fun x' => x (q, x')).2 *
+  refine ⟨(1 : Matrix WSb WSb ℂ) (u.2 q).1.2 (wkEquiv.symm fun x' => x (q, x')).2 *
     ∏ b ∈ {q}ᶜ, (mfCodeOf (bit b)).D (u.1 b, (u.2 b).1) fun x' => x (b, x'), fun d => ?_⟩
   rw [dRow, Fintype.prod_eq_mul_prod_compl q, ← mul_assoc]
   have hrest : ∀ b ∈ ({q}ᶜ : Finset W),
@@ -2315,7 +2305,7 @@ theorem dRow_setD {bit : W → Bool} {q : W} (hq : bit q = false) (u : DU W Eb)
   rw [Finset.prod_congr rfl hrest]
   have hq' : (mfCodeOf (bit q)).D (u.1 q, (u.2 q).1) (fun x' => setD q d x (q, x')) =
       MemTower.sCodeF.D (u.1 q, (u.2 q).1.1) (fun i => setD q d x (q, dW i)) *
-        (1 : Matrix Wk Wk ℂ) (u.2 q).1.2 (wkEquiv.symm fun x' => setD q d x (q, x')).2 := by
+        (1 : Matrix WSb WSb ℂ) (u.2 q).1.2 (wkEquiv.symm fun x' => setD q d x (q, x')).2 := by
     rw [hq]
     rfl
   have hd : (fun i => setD q d x (q, dW i)) = d := funext (setD_dW q d x)

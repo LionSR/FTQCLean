@@ -68,7 +68,7 @@ theorem spath_of_firstOn {β h p : L → Bool}
       rcases hq.cases with he | ⟨hqy, hq⟩
       · rw [Prod.mk.injEq] at he
         exact absurd (he.1 ▸ hlP) hn.1
-      · have := sstep_frame hst q fun h' => hqy ((mem_opSupp_iff_mem_supp _ _).mp h')
+      · have := sstep_frame hst q fun h' => hqy ((mem_opSupp_iff _ _).mp h')
         exact ⟨hh, hp, q, hq, this.1.trans hw1, this.2.trans hw2⟩
     have hP' := spath_of_firstOn P w₁ w' Fl hn.2 ih hP
     split_ifs with hy

@@ -39,6 +39,8 @@ open HilbertStrip SteaneCh Wire MFSteane
 
 namespace MFGad
 
+open CompiledEC (WSb)
+
 /-! ### The groups of the verified preparation, on its own wires -/
 
 /-- **The last group of the verified preparation acting on a wire**: the correction reading a
@@ -367,7 +369,7 @@ theorem prodUpTo_vGroup_mem (F : Finset ℕ) {l : ℕ} (hl : l < 38)
     fun i hi => getD_flatMap_range_sum vSubE vlen (fun _ => rfl) _ 38 l hl i hi
   by_cases hlF : l ∈ F.image vGrp
   · rw [vGrpSet, ite_eq_left hlF, faultSet, ← supportedOperators_eq_span_piKron]
-    refine isSupportedOn_prodUpTo fun i hi => ?_
+    refine SteaneCh.isSupportedOn_prodUpTo fun i hi => ?_
     have hsub := supp_vSubE_subset hl hi
     have hYi := hY i hi
     by_cases hiF : vStart l + i ∈ F
@@ -497,30 +499,18 @@ theorem mem_prodSet_pSet {F : Finset ℕ} {n : ℕ} (hn : vList.length ≤ n)
 
 /-! ### The decoded data wires -/
 
-/-- The projector of a qubit on `0`, read on the logical qubit of the Steane code. -/
-theorem hZ_zero_submatrix_eF :
-    (hZ 0).submatrix MemTower.eF.symm MemTower.eF.symm = AdaptiveCM.projL 0 := by
-  ext x x'
-  have hx : x = x' ↔ x 0 = x' 0 := ⟨fun h => h ▸ rfl, fun h => funext fun i => by
-    rw [Fin.fin_one_eq_zero i, h]⟩
-  rw [AdaptiveCM.projL_apply, submatrix_apply, hZ, of_apply]
-  change (if x 0 = x' 0 ∧ x' 0 = 0 then (1 : ℂ) else 0) = if x = x' ∧ x 0 = 0 then 1 else 0
-  by_cases h : x 0 = x' 0
-  · simp [hx.2 h]
-  · simp [h, mt hx.1 h]
-
 /-- **The logical projector on `|0⟩` of the code of a qubit with the environments, pulled
 back**, is the logical projector of the Steane code on the data wires. -/
 theorem mfCode_conj_log {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2 → Eb) :
     ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).Dᴴ *
         (hZ 0 ⊗ₖ (1 : Matrix (MRb × (ECQ2 → Eb)) (MRb × (ECQ2 → Eb)) ℂ)) *
         ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).D =
-      (MemTower.phiL (AdaptiveCM.projL 0) ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm
+      (MemTower.phiL (AdaptiveCM.projL 0) ⊗ₖ (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm
         wkEquiv.symm ⊗ₖ (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_log,
-    show mfCodeOf false = (MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm from rfl,
+    show mfCodeOf false = (MemTower.sCodeF.envExt WSb wk0).reindexY wkEquiv.symm from rfl,
     BlockCode.reindexY_conj, MemTower.envExt_conj_log, MemTower.sCodeF_conj_log,
-    hZ_zero_submatrix_eF]
+    MemTower.hZ_zero_submatrix_eF]
   rfl
 
 /-- **The filter of the code of a qubit with the environments, pulled back**, is the filter of
@@ -529,18 +519,18 @@ theorem mfCode_conj_filt {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2 
     ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).Dᴴ *
         ((1 : Matrix F2 F2 ℂ) ⊗ₖ ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).filt s) *
         ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).D =
-      (MemTower.phiF s ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
+      (MemTower.phiF s ⊗ₖ (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
         (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_filt]
   congr 1
-  change ((MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm).Dᴴ *
-      ((1 : Matrix F2 F2 ℂ) ⊗ₖ (MemTower.sCodeF.envExt Wk wk0).filt s) *
-      ((MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm).D = _
+  change ((MemTower.sCodeF.envExt WSb wk0).reindexY wkEquiv.symm).Dᴴ *
+      ((1 : Matrix F2 F2 ℂ) ⊗ₖ (MemTower.sCodeF.envExt WSb wk0).filt s) *
+      ((MemTower.sCodeF.envExt WSb wk0).reindexY wkEquiv.symm).D = _
   rw [BlockCode.reindexY_conj, MemTower.envExt_conj_filt, MemTower.sCodeF_conj_filt]
 
 /-- The wires of the verified preparation placed on the wires of a block, read from the data
 wires and the workspace. -/
-theorem wkEquiv_comp_ιP (d : Fin 7 → F2) (w : Wk) :
+theorem wkEquiv_comp_ιP (d : Fin 7 → F2) (w : WSb) :
     wkEquiv (d, w) ∘ ιP = Sum.elim (gl d (fun i => w.2.2.2 (0, Sum.inl (1, i)))
       (fun i => w.2.2.2 (0, Sum.inl (2, i)))) fun q => w.2.2.2 (0, Sum.inr q) := by
   funext x
@@ -550,7 +540,7 @@ theorem wkEquiv_comp_ιP (d : Fin 7 → F2) (w : Wk) :
 
 /-- The wires of a block outside the placed verified preparation do not depend on the data
 wires. -/
-theorem wkEquiv_apply_of_offImg (d d' : Fin 7 → F2) (w : Wk) {b : ECQ2}
+theorem wkEquiv_apply_of_offImg (d d' : Fin 7 → F2) (w : WSb) {b : ECQ2}
     (hb : ∀ a, ιP a ≠ b) : wkEquiv (d, w) b = wkEquiv (d', w) b := by
   rcases b with (⟨c, i⟩ | ρ) | x
   · have hc : c ≠ 0 := fun h => hb (Sum.inl (c, i)) (by simp [ιP, h])
@@ -562,7 +552,7 @@ theorem wkEquiv_apply_of_offImg (d d' : Fin 7 → F2) (w : Wk) {b : ECQ2}
 /-- **The slices between configurations of the workspace of a placed operator of the verified
 preparation** are multiples of its slices between configurations of the ancilla blocks and the
 record bits. -/
-theorem of_liftI_wkEquiv (M : Matrix Reg Reg ℂ) (w w' : Wk) :
+theorem of_liftI_wkEquiv (M : Matrix Reg Reg ℂ) (w w' : WSb) :
     (Matrix.of fun d d' => liftI ιP M (wkEquiv (d, w)) (wkEquiv (d', w'))) =
       (if OffImg ιP (wkEquiv (0, w)) (wkEquiv (0, w')) then (1 : ℂ) else 0) •
         vsl (fun i => w.2.2.2 (0, Sum.inl (1, i))) (fun i => w.2.2.2 (0, Sum.inl (2, i)))
@@ -584,9 +574,9 @@ theorem of_liftI_wkEquiv (M : Matrix Reg Reg ℂ) (w w' : Wk) :
 workspace whose slices between configurations of the workspace have their columns in `P0`. -/
 theorem kron_one_mul_eq_of_colSub {Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
     {P0 : Submodule ℂ ((Fin 7 → F2) → ℂ)} (hΦ : ∀ v ∈ P0, Φ *ᵥ v = v)
-    {X : Matrix ((Fin 7 → F2) × Wk) ((Fin 7 → F2) × Wk) ℂ}
+    {X : Matrix ((Fin 7 → F2) × WSb) ((Fin 7 → F2) × WSb) ℂ}
     (hX : ∀ w w', (Matrix.of fun d d' => X (d, w) (d', w')) ∈ colSub P0) :
-    (Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)) * X = X := by
+    (Φ ⊗ₖ (1 : Matrix WSb WSb ℂ)) * X = X := by
   ext ⟨d, w⟩ ⟨d', w'⟩
   have h := congrFun (congrFun (MemTower.mul_eq_of_mem_colSub hΦ (hX w w')) d) d'
   rw [Matrix.mul_apply] at h
@@ -598,7 +588,7 @@ preparation whose slices have their columns in `P0`.** -/
 theorem wk_mul_liftI {Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
     {P0 : Submodule ℂ ((Fin 7 → F2) → ℂ)} (hΦ : ∀ v ∈ P0, Φ *ᵥ v = v) {M : Matrix Reg Reg ℂ}
     (hM : M ∈ slSub P0) :
-    (Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm * liftI ιP M =
+    (Φ ⊗ₖ (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm * liftI ιP M =
       liftI ιP M := by
   have h := kron_one_mul_eq_of_colSub hΦ (X := (liftI ιP M).submatrix wkEquiv wkEquiv)
     fun w w' => by
@@ -619,7 +609,7 @@ theorem kron_mul_eq_of_esl {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F : Finset
     {Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {P0 : Submodule ℂ ((Fin 7 → F2) → ℂ)}
     (hΦ : ∀ v ∈ P0, Φ *ᵥ v = v)
     (hP0 : ∀ M ∈ Submodule.span ℂ (prodSet (vpSet F) vList.length), M ∈ slSub P0) :
-    ((Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
+    ((Φ ⊗ₖ (1 : Matrix WSb WSb ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
       (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ)) * N0 = N0 := by
   refine EnvSlice.esl_ext fun e e' => ?_
   rw [EnvSlice.esl_kron_one_mul]

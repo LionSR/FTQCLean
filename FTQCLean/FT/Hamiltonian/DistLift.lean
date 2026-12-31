@@ -82,7 +82,7 @@ theorem spath_zero_of_firstOn {β h p : L → Bool} {Ψ : Finset L} {Fl : L → 
   obtain ⟨w₂, hy, -⟩ := h2
   simp only [LStep, hs, ↓reduceIte] at hy
   obtain ⟨e1, e2⟩ := spath_frame_of_forall z P1 w w₁ h1 fun x hx hz =>
-    hP1 x hx ((mem_opSupp_iff_mem_supp _ _).mp hz)
+    hP1 x hx ((mem_opSupp_iff _ _).mp hz)
   obtain ⟨z1, z2⟩ := hy.2.1 z (by simp [opSupp])
   rw [← e1, ← e2]
   exact ⟨z1, z2⟩
@@ -468,7 +468,7 @@ theorem spath_epre {ι : R → B} (hι : Function.Injective ι) (A : Finset (R �
       rw [e]
       refine spath_of_zero _ _ _ _ _ _ _ (fun y hy q hq => ?_) fun _ _ => rfl
       obtain ⟨x', -, rfl⟩ := mem_eblock hy
-      have hq' : q.1 = ι r := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq)
+      have hq' : q.1 = ι r := supp_mapOp7 _ _ ((mem_opSupp_iff _ _).mp hq)
       obtain ⟨qb, i⟩ := q
       change qb = ι r at hq'
       subst hq'

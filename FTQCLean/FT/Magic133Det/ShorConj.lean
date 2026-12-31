@@ -35,16 +35,6 @@ namespace PauliFrame.AncCircuit
 
 open PauliFrame.ECCircuit
 
-/-- **Two Pauli matrices commute up to the sign of their symplectic form.** -/
-theorem toMatrix_mul_toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (P R : Pauli ι) :
-    Pauli.toMatrix P * Pauli.toMatrix R =
-      sgn (Symp.form P.toSymp R.toSymp) • (Pauli.toMatrix R * Pauli.toMatrix P) := by
-  rcases F2.eq_zero_or_eq_one (Symp.form P.toSymp R.toSymp) with h | h
-  · rw [h, sgn_zero, one_smul]
-    exact Pauli.toMatrix_mul_eq_iff.2 h
-  · rw [h, sgn_one, neg_one_smul]
-    exact Pauli.toMatrix_mul_eq_neg_iff.2 h
-
 end PauliFrame.AncCircuit
 
 namespace Pauli
@@ -71,7 +61,7 @@ theorem toMatrix_starMulEquiv_mul [DecidableEq ι] {P R : Pauli ι}
     (h : Symp.form P.toSymp R.toSymp = P.conjSign) :
     toMatrix (starMulEquiv P) * toMatrix R = toMatrix R * toMatrix P := by
   rw [starMulEquiv_eq, map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul,
-    PauliFrame.AncCircuit.toMatrix_mul_toMatrix P R, h, smul_smul]
+    ECCircuit.toMatrix_mul_toMatrix_comm P R, h, smul_smul]
   exact (congrArg (· • _) (PauliFrame.ECCircuit.sgn_mul_self P.conjSign)).trans (one_smul _ _)
 
 end Pauli
@@ -252,7 +242,7 @@ theorem toMatrix_mulVec_mem_nearSpace_mulVec {Q : Type*} [Fintype Q] [DecidableE
   induction hψ using Submodule.span_induction with
   | mem φ hφ =>
     obtain ⟨E, hE, rfl⟩ := hφ
-    rw [Matrix.mulVec_mulVec, AncCircuit.toMatrix_mul_toMatrix P E, Matrix.smul_mulVec,
+    rw [Matrix.mulVec_mulVec, ECCircuit.toMatrix_mul_toMatrix_comm P E, Matrix.smul_mulVec,
       ← Matrix.mulVec_mulVec]
     exact Submodule.smul_mem _ _ (toMatrix_mulVec_mem_nearSpace hE _)
   | zero => rw [Matrix.mulVec_zero]; exact zero_mem _

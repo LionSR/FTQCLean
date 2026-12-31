@@ -974,14 +974,6 @@ section Words
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-theorem hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  ext a b
-  rw [Qubit.hadamard, Matrix.conjTranspose_smul, hstar, Matrix.smul_apply, Matrix.smul_apply,
-    Matrix.conjTranspose_apply, Matrix.of_apply, Matrix.of_apply, mul_comm a.val]
-  simp
-
 theorem star_rot (θ : ℝ) : star (Qubit.rot θ) = Qubit.rot (-θ) := by
   rw [rot_eq_diagonal, rot_eq_diagonal, Matrix.star_eq_conjTranspose,
     Matrix.diagonal_conjTranspose]
@@ -1004,7 +996,7 @@ theorem exists_rgate {M : Matrix (ι → F2) (ι → F2) ℂ}
     · refine ⟨.had j, Complex.I, by simp, ?_⟩
       rw [Matrix.specialUnitaryGroup.coe_inv]
       change Qubit.onSite j (star Universality.su2H) = _
-      rw [Universality.su2H, star_smul, Matrix.star_eq_conjTranspose, hadamard_conjTranspose,
+      rw [Universality.su2H, star_smul, Matrix.star_eq_conjTranspose, Qubit.hadamard_conjTranspose,
         Universality.onSite_smul]
       simp [RGate.mat, Clifford.hadamard]
     · exact ⟨.t j, 1, by simp, by rw [one_smul]; rfl⟩

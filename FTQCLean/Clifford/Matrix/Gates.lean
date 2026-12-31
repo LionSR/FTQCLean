@@ -213,6 +213,14 @@ theorem hadamard_mem_unitaryGroup : Qubit.hadamard ∈ Matrix.unitaryGroup F2 �
     simp [conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
     norm_num
 
+/-- The Hadamard matrix is Hermitian. -/
+theorem hadamard_conjTranspose : hadamardᴴ = hadamard := by
+  ext a b
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [hadamard, Matrix.conjTranspose_apply, show (0 : F2).val = 0 from rfl,
+      show (1 : F2).val = 1 from rfl]
+
 end Qubit
 
 namespace Clifford

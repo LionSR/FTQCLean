@@ -341,6 +341,11 @@ def opSupp : Op Q → Finset Q
   | .meas q => {q}
   | .wait q => {q}
 
+/-- The qubits of a location, as a finite set and as a list. -/
+theorem mem_opSupp_iff {X : Type} [DecidableEq X] (op : Op X) (q : X) :
+    q ∈ opSupp op ↔ q ∈ op.supp := by
+  cases op <;> simp [opSupp, Op.supp]
+
 theorem single_mem_supF (q : Q) (c : F2) {S : Finset Q} (hq : q ∈ S) :
     (Pi.single q c : Q → F2) ∈ supF S :=
   mem_supF.mpr fun q' hq' => by

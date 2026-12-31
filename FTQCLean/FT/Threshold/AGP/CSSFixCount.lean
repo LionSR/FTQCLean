@@ -283,7 +283,7 @@ theorem enumerator_malU_le (hCN : D.ChoicesN 2) {M : ℕ} (hM : 2 ≤ M) {q : �
         exact mem_biUnion.mpr ⟨c g, mem_univ _, hc⟩
       have hsum : ∑ M ∈ malU hS hG hU hPO hMP hML j, q ^ #M ≤ 3 * specRate restSpec q := by
         refine (sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hq0 _).trans
-          ((PSWiring.sum_biUnion_le fun _ => pow_nonneg hq0 _).trans ?_)
+          ((Finset.sum_biUnion_le_sum_of_nonneg _ _ _ fun _ => pow_nonneg hq0 _).trans ?_)
         refine (sum_le_sum fun i _ => sum_pullFam_le hS hG hU hPO hMP hML _ hj hw hq0).trans
           (le_of_eq ?_)
         rw [sum_const, card_univ, Fintype.card_fin, hN, nsmul_eq_mul]

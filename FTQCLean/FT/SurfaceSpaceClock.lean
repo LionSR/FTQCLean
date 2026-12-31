@@ -36,23 +36,21 @@ namespace Epoch
 
 open Calendar (Key)
 
-theorem one : 0 < (1 : ℕ) := by decide
-
 noncomputable def begins (a : PortIndex K r n k) :=
-  origin K (port K r n k a).1 + Calendar.begins one (port K r n k a).2
+  origin K (port K r n k a).1 + Calendar.begins Nat.one_pos (port K r n k a).2
 
 noncomputable def beginAt (j : Basis.Slot K r n k) :=
-  origin K (job K r n k j).1 + Calendar.beginAt one (job K r n k j).2
+  origin K (job K r n k j).1 + Calendar.beginAt Nat.one_pos (job K r n k j).2
 
 noncomputable def due (j : Basis.Slot K r n k) :=
-  origin K (job K r n k j).1 + Calendar.due one (job K r n k j).2
+  origin K (job K r n k j).1 + Calendar.due Nat.one_pos (job K r n k j).2
 
 noncomputable def time (x : Key K r n k) :=
-  origin K (owner x) + Calendar.instant one (key K r n k x).2
+  origin K (owner x) + Calendar.instant Nat.one_pos (key K r n k x).2
 
 theorem interval (x : Key K r n k) :
     origin K (owner x) ≤ time x ∧ time x < origin K (owner x) + depth K r 1 :=
-  ⟨Nat.le_add_right _ _, Nat.add_lt_add_left (Calendar.strict one _) _⟩
+  ⟨Nat.le_add_right _ _, Nat.add_lt_add_left (Calendar.strict Nat.one_pos _) _⟩
 
 theorem before (x : Key K r n k) : time x < depth K r k :=
   (interval x).2.trans_le (deadline _ _ _)
@@ -60,7 +58,7 @@ theorem before (x : Key K r n k) : time x < depth K r k :=
 theorem ready (j : Basis.Slot K r n k) :
     beginAt j + Calendar.cost j = due j ∧ due j ≤ depth K r k := by
   rw [beginAt, due, add_assoc, ← same_cost j, Calendar.just_in_time]
-  exact ⟨rfl, (Nat.add_le_add_left (Calendar.in_time one _).2 _).trans (deadline ..)⟩
+  exact ⟨rfl, (Nat.add_le_add_left (Calendar.in_time Nat.one_pos _).2 _).trans (deadline ..)⟩
 
 theorem port_time (a : PortIndex K r n k) (e : Local K) :
     time (.inl (a, e)) = begins a + (Calendar.localTime e).val := by

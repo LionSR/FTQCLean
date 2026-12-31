@@ -83,9 +83,9 @@ theorem toMatrix_mulVec_lift (P : Pauli (Fin 15)) (hz : P.z ∘ pq = 0) (hx : P.
   funext y
   have hf : (y + P.x) ∘ fq = y ∘ fq := by
     rw [show (y + P.x) ∘ fq = y ∘ fq + P.x ∘ fq from rfl, hx, add_zero]
-  rw [CheckGSJ.toMatrix_mulVec_apply, lift, lift, hf]
+  rw [Pauli.toMatrix_mulVec_apply, lift, lift, hf]
   split_ifs with h
-  · rw [CheckGSJ.toMatrix_mulVec_apply, dot_split, hz, hf, h]
+  · rw [Pauli.toMatrix_mulVec_apply, dot_split, hz, hf, h]
     simp [restr, zero_dotProduct, dotProduct_zero, show (y + P.x) ∘ dq = y ∘ dq + P.x ∘ dq from rfl]
   · simp
 
@@ -96,7 +96,7 @@ theorem readout_kill_z (P : Pauli (Fin 15)) {i₀ : Fin 6} (h : P.z (pq i₀) = 
   set e : Fin 6 → F2 := Pi.single i₀ 1
   have hflip : ∀ p, (toMatrix P *ᵥ lift w) (join x (p + e) 0) =
       -(toMatrix P *ᵥ lift w) (join x p 0) := fun p => by
-    rw [CheckGSJ.toMatrix_mulVec_apply, CheckGSJ.toMatrix_mulVec_apply]
+    rw [Pauli.toMatrix_mulVec_apply, Pauli.toMatrix_mulVec_apply]
     have hl : lift w (join x (p + e) 0 + P.x) = lift w (join x p 0 + P.x) := by
       simp only [lift, show ∀ q, (join x q 0 + P.x) ∘ fq = join x q 0 ∘ fq + P.x ∘ fq from
         fun q => rfl, show ∀ q, (join x q 0 + P.x) ∘ dq = join x q 0 ∘ dq + P.x ∘ dq from
@@ -124,7 +124,7 @@ theorem readout_kill_x (P : Pauli (Fin 15)) (h : P.x ∘ fq ≠ 0) (w : (Fin 7 �
   have hf : (join x p 0 + P.x) ∘ fq ≠ 0 := by
     rwa [show (join x p 0 + P.x) ∘ fq = join x p 0 ∘ fq + P.x ∘ fq from rfl,
       (join_comp _ _ _).2.2, zero_add]
-  rw [CheckGSJ.toMatrix_mulVec_apply, lift]
+  rw [Pauli.toMatrix_mulVec_apply, lift]
   simp [hf]
 
 /-! ### The circuit -/
@@ -135,7 +135,7 @@ theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 
     obtain ⟨⟨c, t⟩, _, rfl⟩ := List.mem_map.1 hg
     unfold gate
     split_ifs with h
-    · exact CheckGSJ.cnot_conjTranspose _ _ h
+    · exact Clifford.conjTranspose_cnot h
     · simp [CliffordGate.toMatrix]
 
 /-- `X` on the root. -/

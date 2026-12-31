@@ -101,8 +101,8 @@ theorem mem_flagList {ι : Type*} [Fintype ι] [DecidableEq ι] (C : FlagCircuit
   · subst v0
     rw [map_zero, add_zero]
     have h3 : ∀ n, 3 ≤ n → C.tail n = C.tail 3 := fun n hn => by
-      rw [FlagCircuit.tail, FlagCircuit.tail, FlagCircuit.tailPat_of_le (by omega),
-        FlagCircuit.tailPat_of_le (by omega)]
+      rw [FlagCircuit.tail, FlagCircuit.tail, tailPat_of_le (by omega),
+        tailPat_of_le (by omega)]
     rcases Nat.lt_or_ge n 3 with hlt | hge
     · interval_cases n <;> simp [flagList]
     · rw [h3 n hge]; simp [flagList]

@@ -20,7 +20,8 @@ codeword.
 
 ## Main definitions
 
-* `MFGad.dW`, `MFGad.Wk`, `MFGad.MRb`, `MFGad.wkEquiv`: data wires, workspace, syndrome register.
+* `MFGad.dW`, `CompiledEC.WSb`, `MFGad.MRb`, `MFGad.wkEquiv`: data wires, workspace,
+syndrome register.
 * `MFGad.maj7`, `MFGad.repMap`, `MFGad.repCode`: the repetition code of seven bits.
 * `MFGad.mfCodeOf`, `MFGad.mfRd`, `MFGad.mfCode`: the codes of a qubit and of a bit.
 
@@ -41,21 +42,19 @@ open HilbertStrip SteaneCh Wire MemTower PauliFrame.TInjection
 
 namespace MFGad
 
+open CompiledEC (WSb)
+
 /-- **The data wire `i` of a block.** -/
 def dW (i : Fin 7) : ECQ2 := Sum.inl (Sum.inl (0, i))
 
-/-- **The workspace of a block**: the two ancilla blocks, the record bits, and the wires of the
-verifications. -/
-abbrev Wk : Type := (Fin 7 → F2) × (Fin 7 → F2) × Rg × (XQ → F2)
-
 /-- **The syndrome register of a block**: the syndrome of the code and the workspace. -/
-abbrev MRb : Type := (κS → F2) × Wk
+abbrev MRb : Type := (κS → F2) × WSb
 
 /-- The trivial state of the workspace. -/
-def wk0 : Wk := (0, 0, 0, 0)
+def wk0 : WSb := (0, 0, 0, 0)
 
 /-- The register of a block as its data wires and its workspace. -/
-def wkEquiv : (Fin 7 → F2) × Wk ≃ Reg2 where
+def wkEquiv : (Fin 7 → F2) × WSb ≃ Reg2 where
   toFun p := Sum.elim (Sum.elim (gl p.1 p.2.1 p.2.2.1) p.2.2.2.1) p.2.2.2.2
   invFun σ := (b0 (σ ∘ Sum.inl ∘ Sum.inl), b1 (σ ∘ Sum.inl ∘ Sum.inl),
     b2 (σ ∘ Sum.inl ∘ Sum.inl), σ ∘ Sum.inl ∘ Sum.inr, σ ∘ Sum.inr)
@@ -140,7 +139,7 @@ noncomputable def repCode : BlockCode (Fin 7 → F2) F2 (κS → F2) :=
 code)** on the wires of a block: the code on the seven data wires, the workspace in the
 syndrome register. -/
 noncomputable def mfCodeOf (b : Bool) : BlockCode Reg2 F2 MRb :=
-  ((if b then repCode else sCodeF).envExt Wk wk0).reindexY wkEquiv.symm
+  ((if b then repCode else sCodeF).envExt WSb wk0).reindexY wkEquiv.symm
 
 /-- **The classical decoding of the readout of a block**: the majority of the data wires of a
 block of a bit, the Hamming decoding of the data wires of a block of a qubit. -/
@@ -154,7 +153,7 @@ theorem mfRd_of_ne_zero (b : Bool) (l : F2) (r : MRb) (y : Reg2)
   obtain ⟨s, w⟩ := r
   have e : (mfCodeOf b).D (l, (s, w)) y =
       (if b then repCode else sCodeF).D (l, s) (fun i => y (dW i)) *
-        (1 : Matrix Wk Wk ℂ) w (wkEquiv.symm y).2 := rfl
+        (1 : Matrix WSb WSb ℂ) w (wkEquiv.symm y).2 := rfl
   have hz := left_ne_zero_of_mul (e ▸ h)
   by_contra hne
   apply hz

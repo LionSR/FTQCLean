@@ -25,8 +25,6 @@ namespace SparseReports
 variable {X : Type*} [Fintype X] [DecidableEq X]
   {n t k b : ℕ} {q ε : ℝ}
 
-private theorem log_two : 0 < log 2 := log_pos (by norm_num)
-
 /-- The cost of covering every subset of size at most `t` is at most
 this expression for any choice of positive parameter `x ≤ 1`. -/
 theorem bits_upper {x : ℝ} (hx : 0 < x) (hx' : x ≤ 1) (n t : ℕ) :
@@ -46,7 +44,7 @@ theorem bits_upper {x : ℝ} (hx : 0 < x) (hx' : x ≤ 1) (n t : ℕ) :
   have h₄ : (bits n t : ℝ) ≤ (Nat.log 2 V : ℝ) + 1 := by
     exact_mod_cast Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self (by decide : 1 < 2) V).le
   refine h₄.trans (add_le_add_left ?_ _)
-  rw [BinaryRate.bits, log_inv, ← mul_div_assoc, ← add_div, le_div_iff₀ log_two]
+  rw [BinaryRate.bits, log_inv, ← mul_div_assoc, ← add_div, le_div_iff₀ (Real.log_pos one_lt_two)]
   linarith only [h₂,h₃]
 
 /-- Lower bound on a shell, in bits. `x` may exceed the shell density. -/
@@ -62,7 +60,7 @@ theorem shell_lower {x : ℝ} (hx : 0 < x) (hx' : x ≤ 1)
     ((IndependentNoise.pow_div_le_choose htn).trans hb)
   have hl := log_le_log (by positivity) he
   rw [log_pow,log_pow] at hl
-  rw [BinaryRate.bits, ← mul_div_assoc, div_le_iff₀ log_two]
+  rw [BinaryRate.bits, ← mul_div_assoc, div_le_iff₀ (Real.log_pos one_lt_two)]
   exact hl
 
 theorem bits_lower {x : ℝ} (hx : 0 < x) (hx' : x ≤ 1) (ht : 1 ≤ t)

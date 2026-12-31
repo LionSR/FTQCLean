@@ -265,12 +265,6 @@ theorem encOp_supp_sub (c : Fin 3) (i : ℕ) :
   obtain ⟨i', -, rfl⟩ := Finset.mem_map.1 hq
   simp [blkSet, blkQ]
 
-theorem isSupportedOn_prodUpTo_of {X : Type} [Fintype X] [DecidableEq X] {S : Finset X}
-    (Y : ℕ → Matrix (X → F2) (X → F2) ℂ) :
-    ∀ n, (∀ i < n, (Y i).IsSupportedOn S) → (prodUpTo Y n).IsSupportedOn S
-  | 0, _ => Matrix.isSupportedOn_one S
-  | n + 1, h => (h n (by omega)).mul (isSupportedOn_prodUpTo_of Y n fun i hi => h i (by omega))
-
 /-- **An encoder stretch of the memory gadget**: the records do not change, and the product of its
 `19` locations is the slice of an operator allowed at the preparation location of the channel
 gadget. -/
@@ -302,7 +296,7 @@ theorem encGroup_key {F F' : Finset ℕ} (l : ℕ) (hl : l < 3)
   by_cases hlF : l ∈ F'
   · refine ⟨kr (prodUpTo (fun i => Y (19 * l + i)) 19) 1, ?_, fun c => rslR_kr_one _ _ _⟩
     rw [vLocSet, ite_eq_left hlF, show l = c0.val from rfl, vSupp_prep c0]
-    exact kr_mem_span_faultSet (isSupportedOn_prodUpTo_of _ 19 hsupp)
+    exact kr_mem_span_faultSet (SteaneCh.isSupportedOn_prodUpTo hsupp)
       (Matrix.isSupportedOn_one (∅ : Finset RIdx)) (fun a ha => by simpa using ha)
       (fun b hb => absurd hb (Finset.notMem_empty b))
   · have hgood : ∀ i < 19, ∃ W, Y (19 * l + i) = liftI (blkQ c0) W ∧
