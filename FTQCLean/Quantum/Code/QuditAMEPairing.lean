@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.Code.QuditStabAMEHigher
 import FTQCLean.Quantum.Code.RainsEvenSubcode
 import FTQCLean.Codes.Zoo.Distance5
+import FTQCLean.Stabilizer.PropagationRules
 
 /-!
 # Universal AME-to-MDS puncturing, pure-code pairing, and nested RS quantum MDS codes
@@ -41,14 +42,19 @@ nonadditive) and applies it to construct new families of quantum MDS codes and c
   code `C₁` on `d₁`-level qudits whose weight enumerator vanishes on `1 ≤ j ≤ δ`
   (`C₁.quditWeightCoeff j = 0`) with any pure `((n, K', δ + 1))_{d₂}` code `C₂` (`K ≤ K'`) via
   `|Ψ⟩ = K^{-1/2} ∑_a |e_a⟩_{C₁} ⊗ |f_a⟩_{C₂}` to produce an `AME(n, d₁ d₂)` state.
-* **Application to `AME(11, 2q)` (`d ≡ 2 mod 4`)**: pairing the extremal `[[11, 1, 5]]₂` dodecacode
-  (`Zoo.Dodecacode1115.code`, whose `A₁ = … = A₅ = 0` follows from Rains's Theorem 15 in
-  `RainsEvenSubcode.lean`) with the punctured `((11, q, 6))_q` quantum MDS code gives
-  `QCode.exists_ame_eleven_two_mul_of_primePow_factors_ge_five` (`AME(11, 2q)` for every `q` with
-  prime-power factors `≥ 5`, including `AME(11, 10)`, `AME(11, 14)`, `AME(11, 18)`, `AME(11, 22)`)
-  and `QCode.exists_ame_eleven_of_odd_primePow_factors_ge_five` (`AME(11, d)` for every `d ≥ 4`
-  whose odd prime-power factors are all `≥ 5`, covering all three residue classes `d % 4 ≠ 2` and
-  `d % 4 = 2`).
+* **Application to `AME(9, d)` (`d ≠ 2, 6`) and `AME(11, 2q)` (`d ≡ 2 mod 4`)**:
+  * Pairing the extremal `[[11, 1, 5]]₂` dodecacode (`Zoo.Dodecacode1115.code`, whose
+    `A₁ = … = A₅ = 0` follows from Rains's Theorem 15 in `RainsEvenSubcode.lean`) with the
+    punctured `((11, q, 6))_q` quantum MDS code gives
+    `QCode.exists_ame_eleven_two_mul_of_primePow_factors_ge_five` (`AME(11, 2q)` for every `q` with
+    prime-power factors `≥ 5`) and `QCode.exists_ame_eleven_of_odd_primePow_factors_ge_five`
+    (`AME(11, d)` for every `d ≥ 4` whose odd prime-power factors are all `≥ 5`).
+  * Pairing a 7-generator cyclic `[[9, 2]]₂` stabilizer code (`K = 4`, weight distribution
+    `{5: 18, 6: 36, 7: 36, 8: 27, 9: 10}`, hence `A₁ = … = A₄ = 0`) with the punctured
+    `((9, q, 5))_q` quantum MDS code gives `QCode.exists_ame_nine_two_mul` (`AME(9, 2q)` for every
+    `q ≥ 4` with `q % 4 ≠ 2`, covering `AME(9, 10)`, `AME(9, 14)`, `AME(9, 18)`, ...) and
+    `QCode.exists_ame_nine_of_ne_two_ne_six` (**`AME(9, d)` exists for every positive integer
+    `d ≠ 2, 6`**).
 -/
 
 open Finset Function Matrix Module Polynomial
@@ -976,11 +982,13 @@ private theorem exists_pure_quantumMDS_cast {n δ d₁ d₂ : ℕ} [NeZero d₁]
       finrank ℂ Q = d₂ ^ (n - 2 * δ) ∧ Q.IsQuditPure (δ + 1) := by
   subst h; exact hQ
 
-private theorem exists_pure_quantumMDS_of_primePow_factors_ge_aux (n δ : ℕ) (h2δ : 2 * δ ≤ n)
-    (d : ℕ) :
-    ∀ [NeZero d],
-      (∀ p : ℕ, p.Prime → p ∣ d → n ≤ p ^ (d.factorization p)) →
-      ∃ Q : QCode (Fin n → ZMod d), finrank ℂ Q = d ^ (n - 2 * δ) ∧ Q.IsQuditPure (δ + 1) := by
+/-- **Composite quantum MDS existence**: for every `n, δ` with `2 * δ ≤ n` and every `d ≥ 1` whose
+prime-power factors `p ^ e ∥ d` are all at least `n`, there exists a pure
+`((n, d^{n - 2δ}, δ + 1))_d` quantum MDS code. -/
+theorem exists_pure_quantumMDS_of_primePow_factors_ge {n δ d : ℕ} [NeZero d]
+    (h2δ : 2 * δ ≤ n) (hfac : ∀ p : ℕ, p.Prime → p ∣ d → n ≤ p ^ (d.factorization p)) :
+    ∃ Q : QCode (Fin n → ZMod d), finrank ℂ Q = d ^ (n - 2 * δ) ∧ Q.IsQuditPure (δ + 1) := by
+  revert hfac ‹NeZero d›
   induction d using Nat.strong_induction_on with
   | ind d ih =>
     intro _ hfac
@@ -1035,14 +1043,6 @@ private theorem exists_pure_quantumMDS_of_primePow_factors_ge_aux (n δ : ℕ) (
           obtain ⟨Q, hK, hP⟩ := exists_isQuditPure_mul_general hQa hQb
           exact ⟨Q, by rw [hK, ← mul_pow], hP⟩
         exact exists_pure_quantumMDS_cast hab_eq.symm hQab
-
-/-- **Composite quantum MDS existence**: for every `n, δ` with `2 * δ ≤ n` and every `d ≥ 1` whose
-prime-power factors `p ^ e ∥ d` are all at least `n`, there exists a pure
-`((n, d^{n - 2δ}, δ + 1))_d` quantum MDS code. -/
-theorem exists_pure_quantumMDS_of_primePow_factors_ge {n δ d : ℕ} [NeZero d]
-    (h2δ : 2 * δ ≤ n) (hfac : ∀ p : ℕ, p.Prime → p ∣ d → n ≤ p ^ (d.factorization p)) :
-    ∃ Q : QCode (Fin n → ZMod d), finrank ℂ Q = d ^ (n - 2 * δ) ∧ Q.IsQuditPure (δ + 1) :=
-  exists_pure_quantumMDS_of_primePow_factors_ge_aux n δ h2δ d hfac
 
 end NestedRSQuantumMDS
 
@@ -1461,11 +1461,6 @@ theorem exists_ame_eleven_two_mul_of_primePow_factors_ge_five {q : ℕ} [NeZero 
   exact exists_ame_mul_of_weightCoeff_zero_and_pure (d₁ := 2) (d₂ := q) (K := 2) (δ := 5)
     (by omega) hK₁ hA₁ (by omega) hP₂
 
-private theorem exists_ame_eleven_cast {d₁ d₂ : ℕ} [NeZero d₁] [NeZero d₂] (h : d₁ = d₂)
-    (hQ : ∃ Q : QCode (Fin 11 → ZMod d₁), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6) :
-    ∃ Q : QCode (Fin 11 → ZMod d₂), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 := by
-  subst h; exact hQ
-
 /-- **`AME(11, d)` for every `d ≥ 4` whose odd prime-power factors are all at least `5`**:
 unifies `exists_ame_eleven_of_primePow_factors_ge_four` (covering all odd `d` and all `4 ∣ d`) with
 `exists_ame_eleven_two_mul_of_primePow_factors_ge_five` (covering `d ≡ 2 (mod 4)` via
@@ -1491,7 +1486,7 @@ theorem exists_ame_eleven_of_odd_primePow_factors_ge_five {d : ℕ} [NeZero d] (
         (fun h2 => hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 h2))
       rw [hd_eq, Nat.factorization_mul (by decide) hq_ne, Finsupp.add_apply, h20, zero_add] at h
       exact h
-    exact exists_ame_eleven_cast hd_eq.symm
+    exact exists_ame_cast (n := 11) hd_eq.symm
       (exists_ame_eleven_two_mul_of_primePow_factors_ge_five hq_ge2 hqfac)
   · refine exists_ame_eleven_of_primePow_factors_ge_four fun p hp hpd => ?_
     by_cases hp2 : p = 2
@@ -1506,5 +1501,213 @@ theorem exists_ame_eleven_of_odd_primePow_factors_ge_five {d : ℕ} [NeZero d] (
     · exact le_trans (by omega) (hfac p hp hp2 hpd)
 
 end AMEElevenPairing
+
+/-! ### Application: `AME(9, d)` for every `d ≠ 2, 6` via cyclic `[[9, 2]]₂` pairing -/
+
+section AMENinePairing
+
+/-- Boolean base `X`-vector of the 7-generator cyclic `[[9, 2]]₂` stabilizer code
+`[Y, Z, I, I, Z, Y, Z, X, Z]` (`A₁ = A₂ = A₃ = A₄ = 0`, weight distribution
+`{5: 18, 6: 36, 7: 36, 8: 27, 9: 10}`). -/
+private def gx9b : Fin 9 → Bool := ![true, false, false, false, false, true, false, true, false]
+
+/-- Boolean base `Z`-vector of the 7-generator cyclic `[[9, 2]]₂` stabilizer code. -/
+private def gz9b : Fin 9 → Bool := ![true, true, false, false, true, true, true, false, true]
+
+/-- Boolean `F2`-combination of the 7 cyclic shifts of `g` at coordinate `i`. -/
+private def comb9b (b0 b1 b2 b3 b4 b5 b6 : Bool) (g : Fin 9 → Bool) (i : Fin 9) : Bool :=
+  xor (b0 && g i) (xor (b1 && g (i + 1)) (xor (b2 && g (i + 2))
+    (xor (b3 && g (i + 3)) (xor (b4 && g (i + 4))
+      (xor (b5 && g (i + 5)) (b6 && g (i + 6)))))))
+
+private theorem comb9b_minWeight : ∀ b0 b1 b2 b3 b4 b5 b6 : Bool,
+    (b0 || b1 || b2 || b3 || b4 || b5 || b6) = true →
+    5 ≤ ((List.finRange 9).countP fun i =>
+      comb9b b0 b1 b2 b3 b4 b5 b6 gx9b i || comb9b b0 b1 b2 b3 b4 b5 b6 gz9b i) := by
+  decide
+
+/-- The 7 cyclic shifts generating the isotropic `7`-dimensional subspace of `Symp (Fin 9) F2`. -/
+private def gen9 (k : Fin 7) : Symp (Fin 9) F2 :=
+  Symp.mk
+    (fun i => F2.ofBool (gx9b (i + Fin.castLE (by omega) k)))
+    (fun i => F2.ofBool (gz9b (i + Fin.castLE (by omega) k)))
+
+/-- Linear encoding `(Fin 7 → F2) →ₗ[F2] Symp (Fin 9) F2` of the 7 cyclic generators. -/
+private def genMap9 : (Fin 7 → F2) →ₗ[F2] Symp (Fin 9) F2 where
+  toFun c := ∑ k : Fin 7, c k • gen9 k
+  map_add' c₁ c₂ := by simp [add_smul, sum_add_distrib]
+  map_smul' r c := by simp [smul_sum, mul_smul]
+
+private theorem gen9_isotropic : ∀ a b : Fin 7, Symp.form (gen9 a) (gen9 b) = 0 := by decide
+
+private theorem ofBool_xor_eq_add (a b : Bool) :
+    F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
+  cases a <;> cases b <;> decide
+
+private theorem ofBool_and_eq_mul (a b : Bool) :
+    F2.ofBool (a && b) = F2.ofBool a * F2.ofBool b := by
+  cases a <;> cases b <;> decide
+
+private theorem f2_eq_ofBool (x : F2) : x = F2.ofBool (decide (x = 1)) := by
+  fin_cases x <;> rfl
+
+private theorem f2_eq_zero_or_one : ∀ x : F2, x = 0 ∨ x = 1 := by decide
+
+private theorem genMap9_minWeight (c : Fin 7 → F2) (hc : c ≠ 0) :
+    5 ≤ Symp.weight (genMap9 c) := by
+  let b0 := decide (c 0 = 1)
+  let b1 := decide (c 1 = 1)
+  let b2 := decide (c 2 = 1)
+  let b3 := decide (c 3 = 1)
+  let b4 := decide (c 4 = 1)
+  let b5 := decide (c 5 = 1)
+  let b6 := decide (c 6 = 1)
+  have hnz : (b0 || b1 || b2 || b3 || b4 || b5 || b6) = true := by
+    obtain ⟨k, hk⟩ := Function.ne_iff.1 hc
+    have hk1 : c k = 1 := (f2_eq_zero_or_one (c k)).resolve_left hk
+    fin_cases k
+    · simp [b0, show c 0 = 1 from hk1]
+    · simp [b1, show c 1 = 1 from hk1]
+    · simp [b2, show c 2 = 1 from hk1]
+    · simp [b3, show c 3 = 1 from hk1]
+    · simp [b4, show c 4 = 1 from hk1]
+    · simp [b5, show c 5 = 1 from hk1]
+    · simp [b6, show c 6 = 1 from hk1]
+  have hx : ∀ i : Fin 9,
+      genMap9 c (Sum.inl i) = F2.ofBool (comb9b b0 b1 b2 b3 b4 b5 b6 gx9b i) := fun i => by
+    simp only [comb9b, ofBool_xor_eq_add, ofBool_and_eq_mul, genMap9, LinearMap.coe_mk,
+      AddHom.coe_mk, Fin.sum_univ_seven, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      gen9, Symp.mk, Sum.elim_inl]
+    simp only [b0, b1, b2, b3, b4, b5, b6, ← f2_eq_ofBool]
+    have h0 : (i + Fin.castLE (by omega) (0 : Fin 7) : Fin 9) = i := by simp
+    have h1 : (i + Fin.castLE (by omega) (1 : Fin 7) : Fin 9) = i + 1 := rfl
+    have h2 : (i + Fin.castLE (by omega) (2 : Fin 7) : Fin 9) = i + 2 := rfl
+    have h3 : (i + Fin.castLE (by omega) (3 : Fin 7) : Fin 9) = i + 3 := rfl
+    have h4 : (i + Fin.castLE (by omega) (4 : Fin 7) : Fin 9) = i + 4 := rfl
+    have h5 : (i + Fin.castLE (by omega) (5 : Fin 7) : Fin 9) = i + 5 := rfl
+    have h6 : (i + Fin.castLE (by omega) (6 : Fin 7) : Fin 9) = i + 6 := rfl
+    rw [h0, h1, h2, h3, h4, h5, h6]
+    ring
+  have hz : ∀ i : Fin 9,
+      genMap9 c (Sum.inr i) = F2.ofBool (comb9b b0 b1 b2 b3 b4 b5 b6 gz9b i) := fun i => by
+    simp only [comb9b, ofBool_xor_eq_add, ofBool_and_eq_mul, genMap9, LinearMap.coe_mk,
+      AddHom.coe_mk, Fin.sum_univ_seven, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      gen9, Symp.mk, Sum.elim_inr]
+    simp only [b0, b1, b2, b3, b4, b5, b6, ← f2_eq_ofBool]
+    have h0 : (i + Fin.castLE (by omega) (0 : Fin 7) : Fin 9) = i := by simp
+    have h1 : (i + Fin.castLE (by omega) (1 : Fin 7) : Fin 9) = i + 1 := rfl
+    have h2 : (i + Fin.castLE (by omega) (2 : Fin 7) : Fin 9) = i + 2 := rfl
+    have h3 : (i + Fin.castLE (by omega) (3 : Fin 7) : Fin 9) = i + 3 := rfl
+    have h4 : (i + Fin.castLE (by omega) (4 : Fin 7) : Fin 9) = i + 4 := rfl
+    have h5 : (i + Fin.castLE (by omega) (5 : Fin 7) : Fin 9) = i + 5 := rfl
+    have h6 : (i + Fin.castLE (by omega) (6 : Fin 7) : Fin 9) = i + 6 := rfl
+    rw [h0, h1, h2, h3, h4, h5, h6]
+    ring
+  have hwt_eq : Symp.weight (genMap9 c) =
+      (List.finRange 9).countP (fun i =>
+        comb9b b0 b1 b2 b3 b4 b5 b6 gx9b i || comb9b b0 b1 b2 b3 b4 b5 b6 gz9b i) := by
+    rw [Symp.weight, List.countP_eq_length_filter]
+    have hcard : (Symp.support (genMap9 c)).card =
+        (univ.filter fun i : Fin 9 =>
+          (comb9b b0 b1 b2 b3 b4 b5 b6 gx9b i ||
+            comb9b b0 b1 b2 b3 b4 b5 b6 gz9b i) = true).card := by
+      congr 1
+      ext i
+      rw [Symp.mem_support, mem_filter]
+      simp only [mem_univ, true_and, hx i, hz i, Bool.or_eq_true]
+      cases comb9b b0 b1 b2 b3 b4 b5 b6 gx9b i <;>
+        cases comb9b b0 b1 b2 b3 b4 b5 b6 gz9b i <;> decide
+    rw [hcard]
+    have hnd : (List.finRange 9).Nodup := List.nodup_finRange 9
+    have hfilt : (univ.filter fun i : Fin 9 =>
+        (comb9b b0 b1 b2 b3 b4 b5 b6 gx9b i || comb9b b0 b1 b2 b3 b4 b5 b6 gz9b i) = true) =
+        ((List.finRange 9).filter fun i =>
+          comb9b b0 b1 b2 b3 b4 b5 b6 gx9b i || comb9b b0 b1 b2 b3 b4 b5 b6 gz9b i).toFinset := by
+      ext i
+      simp
+    rw [hfilt, List.toFinset_card_of_nodup (hnd.filter _)]
+  rw [hwt_eq]
+  exact comb9b_minWeight b0 b1 b2 b3 b4 b5 b6 hnz
+
+/-- **`AME(9, 2q)` for every `q ≥ 4` with `q % 4 ≠ 2`** (Huber–Grassl 2020, Proposition 21):
+pairs the 7-generator cyclic `[[9, 2]]₂` stabilizer code (`K = 4`, `A₁ = A₂ = A₃ = A₄ = 0`) with
+the punctured `((9, q, 5))_q` quantum MDS code (`exists_pure_quantumMDS_nine`). In particular,
+this yields `AME(9, 10)`, `AME(9, 14)`, `AME(9, 18)`, `AME(9, 22)`, `AME(9, 26)`, `AME(9, 30)`,
+and every `AME(9, d)` with `d ≡ 2 (mod 4)` and `d ≥ 10`. -/
+theorem exists_ame_nine_two_mul {q : ℕ} [NeZero q] (h4 : 4 ≤ q) (hmod : q % 4 ≠ 2) :
+    haveI : NeZero (2 * q) := ⟨mul_ne_zero (by decide) (NeZero.ne q)⟩
+    ∃ Q : QCode (Fin 9 → ZMod (2 * q)), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 := by
+  have : NeZero (2 * q) := ⟨mul_ne_zero (by decide) (NeZero.ne q)⟩
+  let V : Submodule F2 (Symp (Fin 9) F2) := LinearMap.range genMap9
+  have hiso : Symp.IsIsotropic V := by
+    rintro _ ⟨c₁, rfl⟩ _ ⟨c₂, rfl⟩
+    change Symp.form (∑ a : Fin 7, c₂ a • gen9 a) (∑ b : Fin 7, c₁ b • gen9 b) = 0
+    rw [map_sum]
+    refine sum_eq_zero fun b _ => ?_
+    rw [map_smul, smul_eq_mul]
+    refine mul_eq_zero_of_right _ ?_
+    rw [map_sum, LinearMap.sum_apply]
+    refine sum_eq_zero fun a _ => ?_
+    rw [map_smul, LinearMap.smul_apply, smul_eq_mul, gen9_isotropic a b, mul_zero]
+  have hinj : Function.Injective genMap9 := by
+    rw [injective_iff_map_eq_zero]
+    intro c hc
+    by_contra hc0
+    have hw := genMap9_minWeight c hc0
+    rw [hc, Symp.weight_zero] at hw
+    omega
+  have hdimV : finrank F2 V = 7 := by
+    rw [LinearMap.finrank_range_of_inj hinj, Module.finrank_pi, Fintype.card_fin]
+  let S : StabCode (Fin 9) := StabCode.ofHat V hiso
+  have hnum : S.numLogical = 2 := by
+    have h : S.numLogical + finrank F2 V = Fintype.card (Fin 9) :=
+      StabCode.numLogical_ofHat V hiso
+    rw [hdimV, Fintype.card_fin] at h
+    omega
+  have hK₁ : finrank ℂ S.codeSpace = 4 := by
+    rw [S.finrank_codeSpace, hnum]
+    norm_num
+  have hA₁ : ∀ j : ℕ, 1 ≤ j → j ≤ 4 → S.codeSpace.quditWeightCoeff j = 0 := by
+    intro j hj1 hj4
+    rw [quditWeightCoeff_eq_weightCoeff, S.weightCoeff_codeSpace]
+    have hempty : {v : Symp (Fin 9) F2 | v ∈ S.hat ∧ Symp.weight v = j} = ∅ := by
+      ext v
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
+      intro hv hw
+      rw [StabCode.hat_ofHat] at hv
+      obtain ⟨c, rfl⟩ := hv
+      have hc0 : c ≠ 0 := by
+        rintro rfl
+        simp [map_zero] at hw
+        omega
+      have h5 := genMap9_minWeight c hc0
+      omega
+    rw [StabCode.weightCount, hempty, Set.ncard_empty, Nat.cast_zero]
+  obtain ⟨C₂, hK₂, hP₂⟩ := exists_pure_quantumMDS_nine (d := q) (by omega) hmod
+  exact exists_ame_mul_of_weightCoeff_zero_and_pure (d₁ := 2) (d₂ := q) (K := 4) (δ := 4)
+    (by omega) hK₁ hA₁ (by omega) hP₂
+
+/-- **Nearly complete all-`d` existence of `AME(9, d)`**: a 9-qudit `AME(9, d)` state exists for
+**every** positive integer `d` except `d = 2` (impossible by `QCode.not_ame_nine_qubit`) and the
+single remaining case `d = 6`. -/
+theorem exists_ame_nine_of_ne_two_ne_six {d : ℕ} [NeZero d] (h2 : d ≠ 2) (h6 : d ≠ 6) :
+    ∃ Q : QCode (Fin 9 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 5 := by
+  by_cases hd1 : d = 1
+  · subst hd1
+    exact exists_ame_of_primePow_factors_ge (n := 9) (d := 1) fun p hp hpd =>
+      absurd hpd hp.not_dvd_one
+  · have h3 : 3 ≤ d := by have := Nat.pos_of_ne_zero (NeZero.ne d); omega
+    by_cases hmod : d % 4 = 2
+    · set q := d / 2
+      have hd_eq : d = 2 * q := by omega
+      have hq4 : 4 ≤ q := by omega
+      have hqmod : q % 4 ≠ 2 := by omega
+      have hq_ne : q ≠ 0 := by omega
+      have : NeZero q := ⟨hq_ne⟩
+      have : NeZero (2 * q) := ⟨mul_ne_zero (by decide) hq_ne⟩
+      exact exists_ame_cast (n := 9) hd_eq.symm (exists_ame_nine_two_mul hq4 hqmod)
+    · exact exists_ame_nine_of_mod_four_ne_two h3 hmod
+
+end AMENinePairing
 
 end QCode

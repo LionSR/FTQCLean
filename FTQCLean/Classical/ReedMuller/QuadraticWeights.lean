@@ -194,7 +194,7 @@ theorem walsh_sq_eq {f : (Fin m → ZMod 2) → ZMod 2} (hf : f ∈ reedMuller 2
           rw [sum_comm]]
     refine sum_congr rfl fun x _ => ?_
     rw [← Fintype.sum_equiv (Equiv.addLeft x) (fun b => F2.sign ℤ (f x + a ⬝ᵥ x) *
-      F2.sign ℤ (f (x + b) + a ⬝ᵥ (x + b))) 
+      F2.sign ℤ (f (x + b) + a ⬝ᵥ (x + b)))
       (fun y => F2.sign ℤ (f x + a ⬝ᵥ x) * F2.sign ℤ (f y + a ⬝ᵥ y))
       fun b => rfl]
     refine sum_congr rfl fun b _ => ?_

@@ -1030,11 +1030,8 @@ positive integer `d` whose prime-power factors `p ^ e ∥ d` are all at least `5
 theorem exists_ame_fourteen_of_primePow_factors_ge_five {d : ℕ} [NeZero d]
     (hfac : ∀ p : ℕ, p.Prime → p ∣ d → 5 ≤ p ^ (d.factorization p)) :
     ∃ Q : QCode (Fin 14 → ZMod d), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 := by
-  suffices h : ∀ (m : ℕ) [NeZero m], (∀ p : ℕ, p.Prime → p ∣ m → 5 ≤ p ^ (m.factorization p)) →
-      ∃ Q : QCode (Fin 14 → ZMod m), finrank ℂ Q = 1 ∧ Q.IsQuditPure 8 from h d hfac
-  clear hfac
-  intro m
-  induction m using Nat.strong_induction_on with
+  revert hfac ‹NeZero d›
+  induction d using Nat.strong_induction_on with
   | ind d ih =>
     intro _ hfac
     by_cases hd1 : d = 1

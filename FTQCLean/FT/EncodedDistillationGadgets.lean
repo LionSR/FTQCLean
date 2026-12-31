@@ -451,7 +451,7 @@ variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {t m : ℕ}
 
 /-- The frame of the logical pattern `P^{b}` on `m` blocks: `b j • P` on block `j`. With `P = Z̄`
 it is `Z̄^{b}` and with `P = X̄` it is `X̄^{b}`. -/
-def logicalPattern (P : Symp ι F2) (b : Fin m → F2) : Symp (Fin m × ι) F2 := 
+def logicalPattern (P : Symp ι F2) (b : Fin m → F2) : Symp (Fin m × ι) F2 :=
   blkGlue fun j => b j • P
 
 omit [Fintype ι] in

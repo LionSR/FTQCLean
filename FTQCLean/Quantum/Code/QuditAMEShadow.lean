@@ -437,6 +437,145 @@ theorem ququart_ame_card_bounds (Q : QCode (ι → ZMod 4)) (hK : finrank ℂ Q 
       refine ⟨by omega, ?_⟩
       simp only [mem_insert, mem_singleton]; omega
 
+/-- Unified **Scott local-dimension upper bound** for every even-party `AME(2δ, d)` state
+(Scott, arXiv:quant-ph/0310137, eq. (35)): for every `d ≥ 2` and every even `n = Fintype.card ι`,
+`n ≤ 2 * (d ^ 2 - 1)`. -/
+theorem ame_even_card_le_of_dim (hd2 : 2 ≤ d) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure (Fintype.card ι / 2 + 1)) (heven : Even (Fintype.card ι)) :
+    Fintype.card ι ≤ 2 * (d ^ 2 - 1) := by
+  obtain ⟨δ, hδ_eq⟩ := heven
+  have hn : Fintype.card ι = 2 * δ := by omega
+  have hdiv : Fintype.card ι / 2 = δ := by omega
+  rw [hdiv] at hp
+  rcases Nat.lt_or_ge δ 2 with hlt | hge
+  · have : 4 ≤ d ^ 2 := by nlinarith
+    omega
+  · exact (Q.ame_even_bounds hd2 hK hge hp hn).2.2.2
+
+/-- Unified **Scott local-dimension upper bound** for every `AME(n, d)` state (even or odd,
+Scott, arXiv:quant-ph/0310137, eqs. (35)–(36)): for every `d ≥ 2`,
+`Fintype.card ι ≤ 2 * d * (d + 1) - 1`. -/
+theorem ame_card_le_of_dim (hd2 : 2 ≤ d) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure (Fintype.card ι / 2 + 1)) :
+    Fintype.card ι ≤ 2 * d * (d + 1) - 1 := by
+  have hd_sq : 2 * d ^ 2 + 2 * d = 2 * d * (d + 1) := by ring
+  have hd2_ge : 4 ≤ d ^ 2 := by nlinarith
+  rcases Nat.even_or_odd' (Fintype.card ι) with ⟨δ, heven | hodd⟩
+  · have hle := Q.ame_even_card_le_of_dim hd2 hK hp ⟨δ, by omega⟩
+    omega
+  · have hdiv : Fintype.card ι / 2 = δ := by omega
+    rw [hdiv] at hp
+    rcases Nat.lt_or_ge δ 1 with hlt | hge
+    · omega
+    · have hle := (Q.ame_odd_bounds hd2 hK hge hp hodd).2.2.2
+      have : 2 * (d ^ 2 + d) = 2 * d * (d + 1) := by rw [mul_add, hd_sq]
+      omega
+
+/-- Integer form of `ame_even_shadow_nonneg` for fast kernel decision on higher even lengths. -/
+private theorem ame_even_shadow_int_nonneg {δ : ℕ} (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure (δ + 1)) (hn : Fintype.card ι = 2 * δ) :
+    (0 : ℤ) ≤ (-1 : ℤ) ^ δ * ((2 * δ).choose δ : ℤ) * (d : ℤ) ^ δ +
+      2 * ∑ s ∈ range δ, (-1 : ℤ) ^ s * ((2 * δ).choose s : ℤ) * (d : ℤ) ^ (2 * δ - s) := by
+  have h := Q.ame_even_shadow_nonneg hK hp hn
+  exact_mod_cast h
+
+/-- **`AME(28, d) ⇒ 6 ≤ d`** (`Sh_0 < 0` at `d = 4, 5`; `n > 2(d² - 1)` for `d = 2, 3`). -/
+theorem six_le_dim_of_ame_twentyEight (hd2 : 2 ≤ d) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure 15) (hn : Fintype.card ι = 28) : 6 ≤ d := by
+  by_contra hlt
+  have hcases : d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 5 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl
+  · have := (Q.ame_even_bounds (δ := 14) (by decide) hK (by omega) hp hn).2.2.2; omega
+  · have := (Q.ame_even_bounds (δ := 14) (by decide) hK (by omega) hp hn).2.2.2; omega
+  · exact absurd (Q.ame_even_shadow_int_nonneg (δ := 14) hK hp hn) (by decide)
+  · exact absurd (Q.ame_even_shadow_int_nonneg (δ := 14) hK hp hn) (by decide)
+
+/-- **`AME(32, d) ⇒ 6 ≤ d`** (`Sh_0 < 0` at `d = 5`; `n > 2(d² - 1)` for `d = 2, 3, 4`). -/
+theorem six_le_dim_of_ame_thirtyTwo (hd2 : 2 ≤ d) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure 17) (hn : Fintype.card ι = 32) : 6 ≤ d := by
+  by_contra hlt
+  have hle5 : d ≤ 5 := by omega
+  rcases lt_or_eq_of_le hle5 with hlt5 | rfl
+  · have := (Q.ame_even_bounds (δ := 16) hd2 hK (by omega) hp hn).2.2.2
+    have : d ^ 2 ≤ 16 := by nlinarith
+    omega
+  · exact absurd (Q.ame_even_shadow_int_nonneg (δ := 16) hK hp hn) (by decide)
+
+/-- **`AME(36, d) ⇒ 6 ≤ d`** (`Sh_0 < 0` at `d = 5`; `n > 2(d² - 1)` for `d = 2, 3, 4`). -/
+theorem six_le_dim_of_ame_thirtySix (hd2 : 2 ≤ d) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure 19) (hn : Fintype.card ι = 36) : 6 ≤ d := by
+  by_contra hlt
+  have hle5 : d ≤ 5 := by omega
+  rcases lt_or_eq_of_le hle5 with hlt5 | rfl
+  · have := (Q.ame_even_bounds (δ := 18) hd2 hK (by omega) hp hn).2.2.2
+    have : d ^ 2 ≤ 16 := by nlinarith
+    omega
+  · exact absurd (Q.ame_even_shadow_int_nonneg (δ := 18) hK hp hn) (by decide)
+
+/-- **`AME(40, d) ⇒ 6 ≤ d`** (`Sh_0 < 0` at `d = 5`; `n > 2(d² - 1)` for `d = 2, 3, 4`). -/
+theorem six_le_dim_of_ame_forty (hd2 : 2 ≤ d) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure 21) (hn : Fintype.card ι = 40) : 6 ≤ d := by
+  by_contra hlt
+  have hle5 : d ≤ 5 := by omega
+  rcases lt_or_eq_of_le hle5 with hlt5 | rfl
+  · have := (Q.ame_even_bounds (δ := 20) hd2 hK (by omega) hp hn).2.2.2
+    have : d ^ 2 ≤ 16 := by nlinarith
+    omega
+  · exact absurd (Q.ame_even_shadow_int_nonneg (δ := 20) hK hp hn) (by decide)
+
+/-- **`AME(44, d) ⇒ 6 ≤ d`** (`Sh_0 < 0` at `d = 5`; `n > 2(d² - 1)` for `d = 2, 3, 4`). -/
+theorem six_le_dim_of_ame_fortyFour (hd2 : 2 ≤ d) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure 23) (hn : Fintype.card ι = 44) : 6 ≤ d := by
+  by_contra hlt
+  have hle5 : d ≤ 5 := by omega
+  rcases lt_or_eq_of_le hle5 with hlt5 | rfl
+  · have := (Q.ame_even_bounds (δ := 22) hd2 hK (by omega) hp hn).2.2.2
+    have : d ^ 2 ≤ 16 := by nlinarith
+    omega
+  · exact absurd (Q.ame_even_shadow_int_nonneg (δ := 22) hK hp hn) (by decide)
+
+/-- **`AME(48, d) ⇒ 6 ≤ d`** (`Sh_0 < 0` at `d = 5`; `n > 2(d² - 1)` for `d = 2, 3, 4`). -/
+theorem six_le_dim_of_ame_fortyEight (hd2 : 2 ≤ d) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure 25) (hn : Fintype.card ι = 48) : 6 ≤ d := by
+  by_contra hlt
+  have hle5 : d ≤ 5 := by omega
+  rcases lt_or_eq_of_le hle5 with hlt5 | rfl
+  · have := (Q.ame_even_bounds (δ := 24) hd2 hK (by omega) hp hn).2.2.2
+    have : d ^ 2 ≤ 16 := by nlinarith
+    omega
+  · exact absurd (Q.ame_even_shadow_int_nonneg (δ := 24) hK hp hn) (by decide)
+
+/-- **Complete LP+shadow classification of ALL ququint `AME(n, 5)` states (even and odd)**
+(Huber–Eltschka–Siewert–Gühne, arXiv:1708.06298, Theorem 10 & Table 2):
+every pure state on `n` ququints pure to distance `⌊n / 2⌋ + 1` satisfies `n ≤ 59` and
+`n ∉ {28, 32, 36, 40, 44, 48, 50, 52, 54, 56, 58}` (ruling out even `28, 32, 36, 40, 44, 48` via
+`Sh_0 < 0`, and all other even `n ≥ 50` and odd `n ≥ 61` via `A_{⌊n/2⌋ + 2} < 0`). -/
+theorem ququint_ame_card_bounds (Q : QCode (ι → ZMod 5)) (hK : finrank ℂ Q = 1)
+    (hp : Q.IsQuditPure (Fintype.card ι / 2 + 1)) :
+    Fintype.card ι ≤ 59 ∧
+      Fintype.card ι ∉ ({28, 32, 36, 40, 44, 48, 50, 52, 54, 56, 58} : Finset ℕ) := by
+  rcases Nat.even_or_odd' (Fintype.card ι) with ⟨δ, heven | hodd⟩
+  · have hle := Q.ame_even_card_le_of_dim (by decide) hK hp ⟨δ, by omega⟩
+    have hdiv : Fintype.card ι / 2 = δ := by omega
+    rw [hdiv] at hp
+    have hne28 : δ ≠ 14 := fun h => by
+      subst h; have := Q.six_le_dim_of_ame_twentyEight (by decide) hK hp heven; omega
+    have hne32 : δ ≠ 16 := fun h => by
+      subst h; have := Q.six_le_dim_of_ame_thirtyTwo (by decide) hK hp heven; omega
+    have hne36 : δ ≠ 18 := fun h => by
+      subst h; have := Q.six_le_dim_of_ame_thirtySix (by decide) hK hp heven; omega
+    have hne40 : δ ≠ 20 := fun h => by
+      subst h; have := Q.six_le_dim_of_ame_forty (by decide) hK hp heven; omega
+    have hne44 : δ ≠ 22 := fun h => by
+      subst h; have := Q.six_le_dim_of_ame_fortyFour (by decide) hK hp heven; omega
+    have hne48 : δ ≠ 24 := fun h => by
+      subst h; have := Q.six_le_dim_of_ame_fortyEight (by decide) hK hp heven; omega
+    refine ⟨by omega, ?_⟩
+    simp only [mem_insert, mem_singleton]; omega
+  · have hle := Q.ame_card_le_of_dim (by decide) hK hp
+    refine ⟨by omega, ?_⟩
+    simp only [mem_insert, mem_singleton]; omega
+
 end OddShadowOne
 
 end QCode
