@@ -250,7 +250,7 @@ theorem prepZ_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
     by_cases h : q' = q
     · subst h; simp
     · simp [h]
-  rw [← Matrix.mulVec_mulVec, pmatX_mulVec, MagicRealize.measZ_mulVec, hs, ps_apply_update,
+  rw [← Matrix.mulVec_mulVec, pmat_zero_mulVec_apply, MagicRealize.measZ_mulVec, hs, ps_apply_update,
     ps_update, prepZf, Function.update_self]
   by_cases h : σ q = 0
   · simp [h, dlt]
@@ -270,7 +270,7 @@ theorem prep_ps (β : Bool) (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
 /-- The Kraus operator of a location without fault is its ideal Kraus operator. -/
 theorem kraus_zero (β : Bool) (op : Op Q) (m : Bool) :
     kraus β op (0 : Fault) m = baseKraus β op m := by
-  rw [kraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, MagicRealize.pmat_zero_zero',
+  rw [kraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, pmat_zero_zero,
     Matrix.one_mul]
 
 section Prog

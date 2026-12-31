@@ -73,18 +73,6 @@ theorem liftF_mulVec (M : (L → F2) → Matrix (Q → F2) (Q → F2) ℂ) (Ψ :
   simp only [mulVec, dotProduct, sum_sumElim, liftF_apply, ite_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
-/-- A Pauli operator `X^a Z^b` applied to a vector: a shift by `a` and the sign of `b`. -/
-theorem mulVec_pmat (a b : Q → F2) (φ : (Q → F2) → ℂ) (u : Q → F2) :
-    (pmat a b *ᵥ φ) u = sg (b ⬝ᵥ (u + a)) * φ (u + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (u + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro v _ hv
-    rw [ite_eq_right]
-    intro h
-    exact hv (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 /-- A `CNOT` applied to a vector permutes its arguments by the bit map of the `CNOT`. -/
 theorem mulVec_cnot {c t : Q} (h : c ≠ t) (φ : (Q → F2) → ℂ) (u : Q → F2) :
     (Clifford.cnot c t *ᵥ φ) u = φ (cmap c t u) := by
@@ -222,7 +210,7 @@ theorem cnot_mulVec_pmat {V : Type} [Fintype V] [DecidableEq V] {c t : V} (h : c
     Clifford.cnot c t *ᵥ (pmat x z *ᵥ φ) =
       pmat (cmap c t x) (Function.update z c (z c + z t)) *ᵥ (Clifford.cnot c t *ᵥ φ) := by
   funext u
-  rw [mulVec_cnot h, mulVec_pmat, mulVec_pmat, mulVec_cnot h, ← dot_cmap, cmap_add, cmap_cmap h]
+  rw [mulVec_cnot h, pmat_mulVec_apply, pmat_mulVec_apply, mulVec_cnot h, ← dot_cmap, cmap_add, cmap_cmap h]
 
 end Gen
 
@@ -248,11 +236,6 @@ theorem pmat_mul_pmat (a b a' b' : Q → F2) :
       rw [h', add_comm a a', ← add_assoc, add_assoc (v + a'), F2.vec_add_self, add_zero])
     rw [ite_eq_right h, ite_eq_right h']
     simp
-
-/-- The Pauli operator with no flips is the identity. -/
-theorem pmat_zero_zero' : pmat (0 : Q → F2) 0 = 1 := by
-  rw [pmat]
-  exact map_one _
 
 /-- A `Z` on the qubit `q` is absorbed by a projection onto an eigenspace of `Z` on `q`, with
 its eigenvalue. -/
@@ -385,7 +368,7 @@ theorem Z_mul_reset (q : Q) (z t : F2) :
     pmat 0 (Pi.single q z) * (pmat (Pi.single q t) 0 * Pauli.measProj (Pauli.Z q) t) =
       pmat (Pi.single q t) 0 * Pauli.measProj (Pauli.Z q) t := by
   rcases F2.eq_zero_or_eq_one z with rfl | rfl
-  · rw [Pi.single_zero, pmat_zero_zero', Matrix.one_mul]
+  · rw [Pi.single_zero, pmat_zero_zero, Matrix.one_mul]
   · have hc : pmat 0 (Pi.single q 1) * pmat (Pi.single q t) 0 =
         sg t • (pmat (Pi.single q t) 0 * pmat 0 (Pi.single q 1)) := by
       rw [pmat_mul_pmat, pmat_mul_pmat, zero_add, add_zero, zero_add, add_zero,
@@ -689,7 +672,7 @@ theorem cqOf_pmat (x z : lv.B.Q ⊕ lv.B.L → F2) (Ψ : (lv.B.Q ⊕ lv.B.L → 
       sg (zL ⬝ᵥ (c + xL)) • (pmat xQ zQ *ᵥ memb lv Ψ (c + xL)) := by
     intro c
     funext a
-    simp only [memb, Pi.smul_apply, smul_eq_mul, mulVec_pmat]
+    simp only [memb, Pi.smul_apply, smul_eq_mul, pmat_mulVec_apply]
     rw [hx, elim_add, dot_elim, sg_add]
     ring
   rw [cqOf_eq_sum, cqOf_eq_sum, Finset.mul_sum, Finset.sum_mul]
@@ -849,7 +832,7 @@ theorem cqOf_cnot_prep {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = false)
     intro x φ a
     have hx : bf (decide (x = 1)) = x := by
       rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
-    simp only [hB, baseKraus, Bool.false_eq_true, ite_false, ← mulVec_mulVec, mulVec_pmat,
+    simp only [hB, baseKraus, Bool.false_eq_true, ite_false, ← mulVec_mulVec, pmat_mulVec_apply,
       MagicRealize.measZ_mulVec, toF_single, hx, zero_dotProduct, sg_zero, one_mul, Pi.add_apply,
       Pi.single_eq_same]
     by_cases ha : a q = 0

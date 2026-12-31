@@ -330,7 +330,7 @@ theorem bornLawI_cX : bornLawI cX (vecMulVec psiX (star psiX)) 0 false = (2 + Re
     intro x
     simp only [prj, sg_zero, one_smul, Matrix.smul_mulVec, Matrix.add_mulVec,
       Matrix.one_mulVec, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-    rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+    rw [pmat_mulVec_apply, zero_dotProduct, sg_zero, one_mul]
   rw [hX, hX]
   have h01 : ((fun _ : Unit => (0 : F2)) + Pi.single () 1) = fun _ => 1 := by
     funext u; cases u; rfl

@@ -303,7 +303,7 @@ theorem junction_mulVec_apply (ψ : (X'.circ.Q → F2) → ℂ) (t s : F2) (τ :
     intro v σ
     rw [measProj_X, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
       Matrix.smul_mulVec, Pi.smul_apply, Pi.add_apply, Pi.smul_apply,
-      DistillTower.pmat_mulVec_apply, zero_dotProduct, sg_zero, one_mul, smul_eq_mul,
+      CSSTower.pmat_mulVec_apply, zero_dotProduct, sg_zero, one_mul, smul_eq_mul,
       smul_eq_mul]
     ring
   rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec,

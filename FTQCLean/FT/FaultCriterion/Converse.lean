@@ -205,9 +205,6 @@ theorem rounds_collapse {C : StabCode ι} {χ : (ι → F2) → ℂ} {d : ℕ} {
 
 /-! ### A verified cat for every Pauli operator -/
 
-/-- `Z` on one qubit. -/
-def zGate : Matrix F2 F2 ℂ := Matrix.of fun i j => if i = j then (-1 : ℂ) ^ i.val else 0
-
 /-- The phase gate `diag (1, i)`. -/
 noncomputable def sGate : Matrix F2 F2 ℂ :=
   Matrix.of fun i j => if i = j then Complex.I ^ i.val else 0
@@ -215,17 +212,17 @@ noncomputable def sGate : Matrix F2 F2 ℂ :=
 /-- The Clifford gate that turns `X` into the letter with the bits `x`, `z`, with the sign `s`: a
 product of `H`, the phase gate, `X` and `Z`. -/
 noncomputable def letterGate (x z s : F2) : Matrix F2 F2 ℂ :=
-  (if s = 1 then (if x = 1 then zGate else xpow 1) else 1) *
+  (if s = 1 then (if x = 1 then Universality.pauliZ else xpow 1) else 1) *
     if x = 1 then (if z = 1 then sGate else 1) else hadamard
 
 /-- The Hermitian letter with the bits `x`, `z`, with the sign `s`. -/
 noncomputable def letter (x z s : F2) : Matrix F2 F2 ℂ :=
   Matrix.of fun i j => if i = j + x then sgn s * Complex.I ^ (x.val * z.val) * sgn (z * j) else 0
 
-theorem zGate_unitary : zGate * zGateᴴ = 1 := by
+theorem zGate_unitary : Universality.pauliZ * Universality.pauliZᴴ = 1 := by
   ext i j
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [zGate, Matrix.mul_apply, conjTranspose_apply, ZMod.val_one]
+    simp [Universality.pauliZ, Matrix.diagonal_apply, Matrix.mul_apply, ZMod.val_one]
 
 theorem sGate_unitary : sGate * sGateᴴ = 1 := by
   ext i j
@@ -275,12 +272,12 @@ theorem letterGate_conj {x z : F2} (h : ¬(x = 0 ∧ z = 0)) (s : F2) :
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
       simp [letter, xpow, h2, Matrix.mul_apply, conjTranspose_apply]
-  have hsZ : ∀ z : F2, zGate * letter 1 z 0 * zGateᴴ = letter 1 z 1 := by
+  have hsZ : ∀ z : F2, Universality.pauliZ * letter 1 z 0 * Universality.pauliZᴴ = letter 1 z 1 := by
     intro z
     ext i j
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-      simp [letter, zGate, h2, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
+      simp [letter, Universality.pauliZ, Matrix.diagonal_apply, h2, Matrix.mul_apply,
         ZMod.val_one]
   rw [letterGate, h0]
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>

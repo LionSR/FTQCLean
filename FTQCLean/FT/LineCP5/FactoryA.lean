@@ -158,7 +158,7 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q]
 theorem kraus_zero (β : Bool) (op : Op Q) (c : Bool) :
     CSSTower.kraus β op 0 c = CSSTower.baseKraus β op c := by
   rw [CSSTower.kraus, STower.faultX_zero, STower.faultZ_zero, CSSTower.toF_zero,
-    MagicRealize.pmat_zero_zero', Matrix.one_mul]
+    pmat_zero_zero, Matrix.one_mul]
 
 /-- The Kraus operator of a concatenation of programs: the second after the first. -/
 theorem kprod_append (β : L → Bool) (F : L → Fault) (P P' : List (L × Op Q)) (m : L → Bool) :

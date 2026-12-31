@@ -254,7 +254,7 @@ theorem junctionKraus_eq (E : Fin 4 → Symp (Fin 2) F2) (t s : F2) :
         (Function.update (Symp.z (E 0)) 0 (Symp.z (E 0) 0 + Symp.z (E 0) 1)) *
           junctionKraus 0 (t + junctionFrag.flip E 3) (s + junctionFrag.flip E 2)))) := by
   have h01 : (0 : Fin 2) ≠ 1 := by decide
-  simp only [junctionKraus, toMatrix_ofSymp, Pi.zero_apply, map_zero, QCoh.pmat_zero_zero,
+  simp only [junctionKraus, toMatrix_ofSymp, Pi.zero_apply, map_zero, CSSTower.pmat_zero_zero,
     Matrix.mul_one, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc (Pauli.measProj _ t), measProj_Z_mul_pmat, Matrix.mul_assoc,
     measProj_ZX_mul_pmat, measProj_ZX_mul_pmat, cnot_mul_pmat h01, measProj_ZX_mul_pmat,
@@ -306,7 +306,7 @@ theorem measProj_Z_mul_measProj_X_apply (t s : F2) (p q : Fin 2 → F2) :
 theorem junctionKraus_zero (t s : F2) :
     junctionKraus 0 t s = Pauli.measProj (Pauli.Z (1 : Fin 2)) t *
       Pauli.measProj (Pauli.X (0 : Fin 2)) s * Clifford.cnot 0 1 := by
-  simp only [junctionKraus, Pi.zero_apply, toMatrix_ofSymp, map_zero, QCoh.pmat_zero_zero,
+  simp only [junctionKraus, Pi.zero_apply, toMatrix_ofSymp, map_zero, CSSTower.pmat_zero_zero,
     Matrix.mul_one]
 
 /-- The entries of `K† K` for the fault-free junction `K`. -/

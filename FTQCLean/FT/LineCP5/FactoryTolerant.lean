@@ -157,7 +157,7 @@ theorem pmat_mulVec_inVec (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 �
       ∀ q, q ∉ Set.range F.sq → (t + toF x) q = 0 :=
     forall_congr' fun q => imp_congr_right fun hq => by
       simp only [Pi.add_apply, CSSTower.toF_apply, offSlots_of_notMem _ _ hq]
-  rw [DistillTower.pmat_mulVec_apply, DistillTower.pmat_mulVec_apply, hd, CSSTower.sg_add,
+  rw [CSSTower.pmat_mulVec_apply, CSSTower.pmat_mulVec_apply, hd, CSSTower.sg_add,
     sg_finset_sum]
   unfold inVec
   simp only [hc]

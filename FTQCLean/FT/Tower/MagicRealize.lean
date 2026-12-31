@@ -417,23 +417,19 @@ section Kraus
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem pmat_zero_zero' : pmat (0 : Q → F2) 0 = 1 := by
-  rw [pmat]
-  exact map_one _
-
 theorem skraus_wait (h p d : Bool) (q : Q) (a : Bool) :
     skraus false h p d (.wait q) 0 a =
       if a then 0 else if p then sgate d q else if h then Clifford.hadamard q else 1 := by
   cases a <;> cases p <;> cases h <;>
-    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem skraus_cnot (h p d : Bool) {a c : Q} (hac : a ≠ c) (m : Bool) :
     skraus false h p d (.cnot a c hac) 0 m = if m then 0 else Clifford.cnot a c := by
-  cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+  cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem skraus_meas (h p d : Bool) (q : Q) (m : Bool) :
     skraus false h p d (.meas q) 0 m = Pauli.measProj (Pauli.Z q) (bf m) := by
-  simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+  simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero]
 
 theorem sgate_eq (d : Bool) (q : Q) :
     sgate d q =

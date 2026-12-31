@@ -525,7 +525,7 @@ theorem pmat_elim_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2)
     (pmat (Sum.elim x xr) (Sum.elim z zr) *ᵥ Φ) (Sum.elim a c) =
       if c = ρ (a + x) + xr then (sg (zr ⬝ᵥ ρ (a + x)) * σ (a + x)) * (pmat x z *ᵥ φ) a
       else 0 := by
-  rw [mulVec_pmat, mulVec_pmat, elim_add, hΦ, dot_elim]
+  rw [pmat_mulVec_apply, pmat_mulVec_apply, elim_add, hΦ, dot_elim]
   have hiff : c + xr = ρ (a + x) ↔ c = ρ (a + x) + xr := by
     constructor <;> intro h
     · rw [← h, add_assoc, F2.vec_add_self, add_zero]
@@ -626,7 +626,7 @@ theorem evol_eq_foldl {Λ : Type} (full : Bool) (F : Λ → Flt Q) (P : List (Λ
     have hm : ∀ T : Finset Q, maskTo T (0 : Q → F2) = 0 := fun T => funext fun q => by
       simp [maskTo]
     simp only [List.map_cons, List.map_nil, List.foldl_cons, List.foldl_nil]
-    rw [Gate.kraus, hP y (by simp), Prod.fst_zero, Prod.snd_zero, hm, pmat_zero_zero',
+    rw [Gate.kraus, hP y (by simp), Prod.fst_zero, Prod.snd_zero, hm, pmat_zero_zero,
       one_mul]
 
 end Sector

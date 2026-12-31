@@ -75,9 +75,6 @@ theorem patM_mul_self (D : Finset κ) : patM D * patM D = 1 := by
   rw [patM, piKron_mul, funext fun q => patFactor_mul_self D q]
   exact piKron_one
 
-/-- `Z` on one qubit. -/
-def zMat : Matrix F2 F2 ℂ := Matrix.of fun i j => if i = j then (-1 : ℂ) ^ i.val else 0
-
 theorem sqrt_two_facts : omega * omega = Complex.I ∧ omega⁻¹ * omega⁻¹ = -Complex.I := by
   have h : omega * omega = Complex.I := by rw [← pow_two, omega_sq]
   refine ⟨h, ?_⟩
@@ -102,7 +99,7 @@ theorem patFactor_eq (D : Finset κ) (q : κ) : patFactor D q = Matrix.of fun i 
 omit [Fintype κ] in
 /-- `M X M = ± i X Z` on one qubit. -/
 theorem patFactor_X (D : Finset κ) (q : κ) : patFactor D q * xpow 1 * patFactor D q =
-    ((if q ∈ D then -1 else 1) * Complex.I) • (xpow 1 * zMat) := by
+    ((if q ∈ D then -1 else 1) * Complex.I) • (xpow 1 * Universality.pauliZ) := by
   obtain ⟨h, h'⟩ := sqrt_two_facts
   have h2 : (1 : F2) + 1 = 0 := rfl
   have x00 : xpow 1 0 0 = 0 := by simp [xpow]
@@ -115,12 +112,12 @@ theorem patFactor_X (D : Finset κ) (q : κ) : patFactor D q * xpow 1 * patFacto
     F2.sum_eq, Matrix.smul_apply, Matrix.mul_apply, F2.sum_eq]
   by_cases hq : q ∈ D <;> rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [hq, zMat, x00, x01, x10, x11, h2, h, h', ZMod.val_one]
+    simp [hq, Universality.pauliZ, x00, x01, x10, x11, h2, h, h', ZMod.val_one]
 
 omit [Fintype κ] in
 /-- `M Z M = - Z` on one qubit. -/
 theorem patFactor_Z (D : Finset κ) (q : κ) :
-    patFactor D q * zMat * patFactor D q = (-1 : ℂ) • zMat := by
+    patFactor D q * Universality.pauliZ * patFactor D q = (-1 : ℂ) • Universality.pauliZ := by
   have h2 : (1 : F2) + 1 = 0 := rfl
   rw [patFactor_eq]
   ext i j
@@ -128,11 +125,11 @@ theorem patFactor_Z (D : Finset κ) (q : κ) :
     F2.sum_eq, Matrix.smul_apply]
   by_cases hq : q ∈ D <;> rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [hq, zMat, h2, ZMod.val_one, omega_ne_zero]
+    simp [hq, Universality.pauliZ, h2, ZMod.val_one, omega_ne_zero]
 
 /-- The product of `Z` over a set. -/
 noncomputable def zs (A : Finset κ) : Matrix (κ → F2) (κ → F2) ℂ :=
-  piKron fun q => if q ∈ A then zMat else 1
+  piKron fun q => if q ∈ A then Universality.pauliZ else 1
 
 /-- The product of `X` over a set. -/
 noncomputable def xProd (A : Finset κ) : Matrix (κ → F2) (κ → F2) ℂ :=
@@ -156,8 +153,8 @@ theorem patM_X (D S : Finset κ) : patM D * xProd S * patM D =
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_ite, Finset.prod_const,
       Finset.prod_const_one, mul_one, Finset.filter_mem_eq_inter, mul_comm]
   rw [← h, xProd, zs, piKron_mul, patM, piKron_mul, piKron_mul]
-  have h1 : (fun q => (if q ∈ S then xpow 1 else 1) * if q ∈ S then zMat else 1) =
-      fun q => if q ∈ S then xpow 1 * zMat else 1 := by
+  have h1 : (fun q => (if q ∈ S then xpow 1 else 1) * if q ∈ S then Universality.pauliZ else 1) =
+      fun q => if q ∈ S then xpow 1 * Universality.pauliZ else 1 := by
     funext q
     by_cases hq : q ∈ S <;> simp [hq]
   rw [h1, ← piKron_smul_ite]
@@ -323,11 +320,11 @@ theorem exists_magic (hD : IsPattern H D) (hn : Odd (Fintype.card κ))
     rw [Matrix.mulVec_mulVec, h2, Matrix.neg_mulVec, Matrix.mulVec_mulVec]
   have hZZ : ∀ v : (κ → F2) → ℂ, zs Finset.univ *ᵥ (zs Finset.univ *ᵥ v) = v := by
     intro v
-    have h1 : zMat * zMat = 1 := by
+    have h1 : Universality.pauliZ * Universality.pauliZ = 1 := by
       ext i j
       rw [Matrix.mul_apply, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
-        rcases F2.eq_zero_or_eq_one j with rfl | rfl <;> simp [zMat, ZMod.val_one]
+        rcases F2.eq_zero_or_eq_one j with rfl | rfl <;> simp [Universality.pauliZ, ZMod.val_one]
     have h2 : zs (Finset.univ : Finset κ) * zs Finset.univ = 1 := by
       rw [zs, piKron_mul]
       simp only [Finset.mem_univ, ↓reduceIte, h1]

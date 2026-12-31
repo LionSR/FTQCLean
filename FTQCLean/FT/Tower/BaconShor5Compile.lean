@@ -339,22 +339,12 @@ theorem prod_update_inl (ν : α → F2 → ℂ) (s : ι ⊕ α → F2) (q : ι)
     ∏ i', ν i' (Function.update s (.inl q) z (.inr i')) = ∏ i', ν i' (s (.inr i')) :=
   Finset.prod_congr rfl fun _ _ => by rw [Function.update_of_ne Sum.inr_ne_inl]
 
-theorem pmatX_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (a : Q → F2) (v : (Q → F2) → ℂ)
-    (s : Q → F2) : (pmat a 0 *ᵥ v) s = v (s + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (s + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-    simp
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 theorem measX_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (y : F2)
     (v : (Q → F2) → ℂ) (s : Q → F2) :
     (Pauli.measProj (Pauli.X q) y *ᵥ v) s =
       (1 / 2 : ℂ) * (v s + sg y * v (Function.update s q (s q + 1))) := by
   rw [measProj_X, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec]
-  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, pmatX_mulVec]
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, pmat_zero_mulVec_apply]
   congr 3
   congr 1
   funext i
@@ -654,19 +644,19 @@ theorem norm_bz_sq (b : Bool) : ‖bz b‖ ^ 2 = if b then 0 else 1 := by
 
 theorem k_cnot {a c : Q} (h : a ≠ c) (m : Bool) (v : (Q → F2) → ℂ) :
     kraus false (.cnot a c h) 0 m *ᵥ v = bz m • (Clifford.cnot a c *ᵥ v) := by
-  cases m <;> simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero', bz]
+  cases m <;> simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero, bz]
 
 theorem k_wait (β : Bool) (q : Q) (m : Bool) (v : (Q → F2) → ℂ) :
     kraus β (.wait q) 0 m *ᵥ v = bz m • v := by
-  cases m <;> simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero', bz]
+  cases m <;> simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero, bz]
 
 theorem k_measZ (q : Q) (m : Bool) (v : (Q → F2) → ℂ) :
     kraus false (.meas q) 0 m *ᵥ v = Pauli.measProj (Pauli.Z q) (bf m) *ᵥ v := by
-  simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero']
+  simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero]
 
 theorem k_measX (q : Q) (m : Bool) (v : (Q → F2) → ℂ) :
     kraus true (.meas q) 0 m *ᵥ v = Pauli.measProj (Pauli.X q) (bf m) *ᵥ v := by
-  simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero']
+  simp [kraus, baseKraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero]
 
 end Kraus
 

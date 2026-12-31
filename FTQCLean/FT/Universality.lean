@@ -133,14 +133,6 @@ private theorem vec3_2 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 2 = c := rfl
 def pauliX : Matrix F2 F2 ℂ :=
   Matrix.of fun a b : F2 => if a = b + 1 then 1 else 0
 
-/-- Single-qubit Pauli `Y` matrix `[[0, -i], [i, 0]]`. -/
-def pauliY : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b : F2 => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0
-
-/-- Single-qubit Pauli `Z` matrix `[[1, 0], [0, -1]]`. -/
-def pauliZ : Matrix F2 F2 ℂ :=
-  Matrix.diagonal fun a : F2 => (-1 : ℂ) ^ a.val
-
 /-- Determinant-one single-qubit Hadamard matrix `(-i) • H ∈ SU(2)`. -/
 noncomputable def su2H : Matrix F2 F2 ℂ :=
   (-Complex.I) • Qubit.hadamard

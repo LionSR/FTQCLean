@@ -300,7 +300,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 theorem pmat_x_bv (a y : Q → F2) : pmat a 0 *ᵥ bv y = bv (y + a) := by
   funext σ
-  rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+  rw [pmat_mulVec_apply, zero_dotProduct, sg_zero, one_mul]
   simp only [bv]
   by_cases h : σ = y + a
   · rw [ite_eq_left h, ite_eq_left (by rw [h, add_assoc, F2.vec_add_self, add_zero])]
@@ -309,7 +309,7 @@ theorem pmat_x_bv (a y : Q → F2) : pmat a 0 *ᵥ bv y = bv (y + a) := by
 
 theorem pmat_z_bv (b y : Q → F2) : pmat 0 b *ᵥ bv y = sg (b ⬝ᵥ y) • bv y := by
   funext σ
-  rw [pmat_mulVec_apply', add_zero, Pi.smul_apply, smul_eq_mul]
+  rw [pmat_mulVec_apply, add_zero, Pi.smul_apply, smul_eq_mul]
   simp only [bv]
   by_cases h : σ = y
   · subst h

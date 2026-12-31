@@ -108,19 +108,17 @@ noncomputable def prepareC (W : List (Gate Q)) : Circuit Unit where
 noncomputable def gatesMat (W : List (Gate Q)) : Matrix (Q → F2) (Q → F2) ℂ :=
   CliffordCircuit.toMatrix (W.map Subtype.val)
 
-theorem pmat_zero : pmat (0 : Q → F2) 0 = 1 := map_one _
-
 theorem skraus_gate (g : Gate Q) (m : Bool) :
     skraus false (gateHad g) (gatePh g) false (gateOp g) 0 m =
       if m then 0 else g.val.toMatrix := by
   obtain ⟨g, hg⟩ := g
   cases g with
   | H j => cases m <;> simp [skraus, hkraus, baseH, gateHad, gatePh, gateOp, faultX_zero,
-      faultZ_zero, pmat_zero, CliffordGate.toMatrix]
-  | S j => cases m <;> simp [skraus, gatePh, gateOp, faultX_zero, faultZ_zero, pmat_zero, sgate,
+      faultZ_zero, pmat_zero_zero, CliffordGate.toMatrix]
+  | S j => cases m <;> simp [skraus, gatePh, gateOp, faultX_zero, faultZ_zero, pmat_zero_zero, sgate,
       CliffordGate.toMatrix]
   | CNOT c t h => cases m <;> simp [skraus, hkraus, baseH, baseKraus, gateOp, faultX_zero,
-      faultZ_zero, pmat_zero, CliffordGate.toMatrix]
+      faultZ_zero, pmat_zero_zero, CliffordGate.toMatrix]
   | CZ a b h => exact hg.elim
   | pauli P => exact hg.elim
 

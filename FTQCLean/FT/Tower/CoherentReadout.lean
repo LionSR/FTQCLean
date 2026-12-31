@@ -456,16 +456,6 @@ basis state, weighted by `ψ`. -/
 noncomputable def encA (m : ℕ) (ψ : (Fin n → Bool) → ℂ) : (RQ n m → F2) → ℂ :=
   fun y => if AllCw y then (nrm n m : ℂ) * ψ (lgv y) else 0
 
-theorem pmat_mulVec_apply' {Q : Type} [Fintype Q] [DecidableEq Q] (a b : Q → F2)
-    (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat a b *ᵥ v) σ = sg (b ⬝ᵥ (σ + a)) * v (σ + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (σ + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 theorem lgv_eq (y : RQ n m → F2) : lgv y = fun j => lg m (blkQ y j) := rfl
 
 /-- The vector of the word `w` on the block `j`. -/
@@ -533,7 +523,7 @@ theorem lgv_add_xv {j : Fin n} (w : Wd m) (y : RQ n m → F2) :
 theorem pmat_x_encA {j : Fin n} {w : Wd m} (hw : IsCw m w) (ψ : (Fin n → Bool) → ℂ) :
     pmat (xv j w) 0 *ᵥ encA m ψ = encA m (if lg m w then lX j ψ else ψ) := by
   funext y
-  rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+  rw [pmat_mulVec_apply, zero_dotProduct, sg_zero, one_mul]
   by_cases h1 : AllCw y
   · have h1' : AllCw (y + xv j w) := (allCw_add_xv hw).mpr h1
     simp only [encA, h1, h1', ↓reduceIte, lgv_add_xv]
@@ -554,7 +544,7 @@ theorem xv_dot (j : Fin n) (w : Wd m) (y : RQ n m → F2) :
 theorem pmat_z_encA {j : Fin n} {w : Wd m} (hw : IsCw m w) (ψ : (Fin n → Bool) → ℂ) :
     pmat 0 (xv j w) *ᵥ encA m ψ = encA m (if lg m w then lZ j ψ else ψ) := by
   funext y
-  rw [pmat_mulVec_apply', add_zero, xv_dot]
+  rw [pmat_mulVec_apply, add_zero, xv_dot]
   by_cases h1 : AllCw y
   · simp only [encA, h1, ↓reduceIte]
     rw [dot_eq_lg m hw (h1 j), sg_bf]

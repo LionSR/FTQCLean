@@ -877,15 +877,6 @@ section Waits
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem pmat_mulVec_apply (a b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat a b *ᵥ v) σ = sg (b ⬝ᵥ (σ + a)) * v (σ + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (σ + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 theorem norm_sg (a : F2) : ‖sg a‖ = 1 := by
   rcases DistillCircuit.F2_cases a with rfl | rfl <;> simp [sg]
 

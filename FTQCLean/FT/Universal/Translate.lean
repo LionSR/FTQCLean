@@ -191,22 +191,6 @@ theorem phaseM_one_conjTranspose : (phaseM 1)ᴴ = phaseM 3 := by
     rw [Complex.star_def, Complex.conj_I, pow_three, Complex.I_mul_I]
     ring
 
-/-- A Pauli `X^a` applied to a vector. -/
-theorem pmat_zero_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (a : Q → F2)
-    (v : (Q → F2) → ℂ) (t : Q → F2) : (CSSTower.pmat a 0 *ᵥ v) t = v (t + a) := by
-  have haa : ∀ u : Q → F2, u + a + a = u := fun u => by
-    funext i
-    simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-  simp only [mulVec, dotProduct, CSSTower.pmat_apply, Pi.zero_apply, zero_mul,
-    Finset.sum_const_zero, CSSTower.sg_zero, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (t + a)]
-  · rw [ite_eq_left (haa t).symm]
-  · intro s _ hs
-    rw [ite_eq_right]
-    rintro rfl
-    exact hs (haa s).symm
-  · simp
-
 /-- The Kraus operator of the preparation of `|0⟩` with outcome `b` is `|0⟩⟨b|` on `q`. -/
 theorem baseKraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (b : Bool)
     (ψ : (Q → F2) → ℂ) :
@@ -259,7 +243,7 @@ theorem qrec_append_of_notMem {Q L : Type} [DecidableEq L] (β : L → Bool) (F 
 theorem hkraus_zero {Q : Type} [Fintype Q] [DecidableEq Q] (β h : Bool) (op : Op Q) (b : Bool) :
     HTower.hkraus β h op 0 b = HTower.baseH β h op b := by
   rw [HTower.hkraus, STower.faultX_zero, STower.faultZ_zero, toF_zero,
-    MagicRealize.pmat_zero_zero', Matrix.one_mul]
+    pmat_zero_zero, Matrix.one_mul]
 
 end Records
 
@@ -658,7 +642,7 @@ theorem runK_trOp_brTerm (hA : Plain A) (hprog : A.C.prog = P ++ (l, op) :: R)
       rw [runK_trOp_wait_ph A l q _ _ _ hh', Fintype.sum_bool, recOf_memOf]
       by_cases hp : A.ph (qrec A.C.basis 0 P m) l <;>
         simp [hp, hh', baseKraus, pureM_liftR_zero, STower.faultX_zero, STower.faultZ_zero,
-          MagicRealize.pmat_zero_zero']
+          pmat_zero_zero]
 
 end Step
 

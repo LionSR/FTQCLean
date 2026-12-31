@@ -373,10 +373,6 @@ theorem isLocalMat_sgate (d : Bool) (q : Q) : IsLocalMat {q} (sgate d q) := by
   · exact h.conjTranspose
   · exact h
 
-theorem pmat_zero_zero : pmat (0 : Q → F2) 0 = 1 := by
-  rw [pmat]
-  exact map_one _
-
 /-- **The ideal Kraus operators of a location act only on its qubits.** -/
 theorem isLocalMat_skraus (β h p d : Bool) (op : Op Q) (m : Bool) :
     IsLocalMat (opSupp op) (skraus β h p d op 0 m) := by

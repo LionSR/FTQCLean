@@ -352,7 +352,7 @@ theorem sum_adaptLawG_normOut
       (hpick h h' k hk))
     (fun h h' j => congrArg (fun t => (Z t).normOut (outs t) (towerFault Ψ tc t) (s' t))
       (hpick0 h h' j)) 0 hF
-  simp only [conjSigma, Pi.zero_apply, map_zero, QCoh.pmat_zero_zero, conjTranspose_one, one_mul,
+  simp only [conjSigma, Pi.zero_apply, map_zero, CSSTower.pmat_zero_zero, conjTranspose_one, one_mul,
     mul_one] at key
   exact key
 

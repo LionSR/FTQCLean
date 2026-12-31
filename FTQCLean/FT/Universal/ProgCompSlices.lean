@@ -137,7 +137,7 @@ theorem skprod_mulVec_eq_zero {L : Type} (β had ph dg : L → Bool) (m : L → 
     have hz := zeroAt_mulVec hS hq (hw q rfl)
     have e : skraus false (had l) (ph l) (dg l) (.prep q) 0 true =
         baseKraus false (.prep q) true := by
-      simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, QCoh.pmat_zero_zero, one_mul,
+      simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, CSSTower.pmat_zero_zero, one_mul,
         baseH]
     rw [e, baseKraus_prep_mulVec]
     funext s
@@ -151,7 +151,7 @@ theorem skprod_mulVec_eq_zero {L : Type} (β had ph dg : L → Bool) (m : L → 
     simp [skraus, hkraus, baseH, baseKraus]
   | meas q => exact absurd hxm (by simp [isMeas])
   | wait q =>
-    simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, QCoh.pmat_zero_zero, one_mul,
+    simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, CSSTower.pmat_zero_zero, one_mul,
       baseH, baseKraus]
     split_ifs <;> simp
 
