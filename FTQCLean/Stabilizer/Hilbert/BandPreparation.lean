@@ -43,8 +43,8 @@ theorem IsGeneratedBy.syndrome_checkBand (hG : S.IsGeneratedBy G)
     rcases F2.eq_zero_or_eq_one (z i) with hz | hz <;>
       rcases F2.eq_zero_or_eq_one (y i) with hy | hy <;> rw [hz, hy] at he ⊢
     · exact (he rfl).elim
-    · exact AncillaMeas.measProj_zero_add_measProj_one _
-    · exact (add_comm _ _).trans (AncillaMeas.measProj_zero_add_measProj_one _)
+    · exact Pauli.measProj_zero_add_measProj_one _
+    · exact (add_comm _ _).trans (Pauli.measProj_zero_add_measProj_one _)
     · exact (he rfl).elim
   simp only [QCode.failures, mem_filter, mem_univ, true_and, ite_eq_left he,
     eq_sub_of_add_eq hsum, sub_mulVec, one_mulVec, sub_eq_zero, eq_comm]

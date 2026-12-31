@@ -93,12 +93,6 @@ variable {ι ι' : Type*} [Fintype ι] [Fintype ι']
 private theorem symp_add_self {κ : Type*} (v : Symp κ F2) : v + v = 0 := by
   funext i; exact CharTwo.add_self_eq_zero (v i)
 
-/-- A `Z`-type Pauli operator is Hermitian. -/
-theorem isHermitian_ofZ {κ : Type*} [Fintype κ] (z : κ → F2) : (ofZ z : Pauli κ).IsHermitian := by
-  rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofZ_add]
-  have : z + z = 0 := by funext i; exact CharTwo.add_self_eq_zero (z i)
-  rw [this, GenPauli.ofZ_zero]
-
 /-- The `Z`-type class `Z^{u} ⊗ 1` on the control block is the sum of the class of the target
 operator `1 ⊗ Z^z` and of its image `Z^{γ z} ⊗ Z^z` under the homomorphic CNOT. -/
 private theorem toSymp_ofZ_inr_eq (γ : Matrix ι ι' F2) (z : ι' → F2) :
@@ -138,9 +132,9 @@ outcomes. -/
 theorem hat_measure_mapAut_homCNOT_ofZ_inr (S : StabCode (ι ⊕ ι')) (γ : Matrix ι ι' F2)
     {z : ι' → F2} {u : ι → F2} (hu : γ *ᵥ z = u) (hz : ofZ (Sum.elim 0 z) ∈ S)
     (h : ∃ M ∈ S, ¬ Commute M (ofZ (Sum.elim u 0))) (b b' : F2) :
-    ((S.mapAut (PauliAut.homCNOT γ)).measure (ofZ (Sum.elim 0 z)) (isHermitian_ofZ _)
+    ((S.mapAut (PauliAut.homCNOT γ)).measure (ofZ (Sum.elim 0 z)) (Pauli.isHermitian_ofZ _)
         (exists_not_commute_homCNOT_ofZ_inr S γ hu hz h) b).hat =
-      ((S.measure (ofZ (Sum.elim u 0)) (isHermitian_ofZ _) h b').mapAut
+      ((S.measure (ofZ (Sum.elim u 0)) (Pauli.isHermitian_ofZ _) h b').mapAut
         (PauliAut.homCNOT γ)).hat := by
   rw [hat_mapAut_measure, hat_measure, CSSCode.homCNOT_ofZ_inl, toSymp_ofZ_inr_eq γ z, hu]
   refine measureHat_add_of_mem (S.mapAut _).hat_le_dual
@@ -370,10 +364,10 @@ theorem hat_measure_ancillaZ
     (t : τ) (b : IB) (hz : ofZ (Sum.elim 0 (𝓔.ancillaZ hA t b)) ∈ S)
     (h : ∃ M ∈ S, ¬ Commute M (ofZ (Sum.elim (𝓔.rowProductZ hA B hB t b) 0))) (o o' : F2) :
     ((S.mapAut (PauliAut.homCNOT 𝓔.ppmMap)).measure (ofZ (Sum.elim 0 (𝓔.ancillaZ hA t b)))
-        (StabCode.isHermitian_ofZ _)
+        (Pauli.isHermitian_ofZ _)
         (StabCode.exists_not_commute_homCNOT_ofZ_inr S _
           (𝓔.ppmMap_mulVec_ancillaZ_eq hA B hB t b) hz h) o).hat =
-      ((S.measure (ofZ (Sum.elim (𝓔.rowProductZ hA B hB t b) 0)) (StabCode.isHermitian_ofZ _)
+      ((S.measure (ofZ (Sum.elim (𝓔.rowProductZ hA B hB t b) 0)) (Pauli.isHermitian_ofZ _)
         h o').mapAut (PauliAut.homCNOT 𝓔.ppmMap)).hat :=
   StabCode.hat_measure_mapAut_homCNOT_ofZ_inr S _ (𝓔.ppmMap_mulVec_ancillaZ_eq hA B hB t b) hz h
     o o'
@@ -436,10 +430,10 @@ theorem hat_measure_gridAncillaZ
     (t : τ) (s : σ) (hz : ofZ (Sum.elim 0 (𝓔.gridAncillaZ hA F IB t s)) ∈ S)
     (h : ∃ M ∈ S, ¬ Commute M (ofZ (Sum.elim (𝓔.gridZ hA B hB F t s) 0))) (o o' : F2) :
     ((S.mapAut (PauliAut.homCNOT 𝓔.ppmMap)).measure
-        (ofZ (Sum.elim 0 (𝓔.gridAncillaZ hA F IB t s))) (StabCode.isHermitian_ofZ _)
+        (ofZ (Sum.elim 0 (𝓔.gridAncillaZ hA F IB t s))) (Pauli.isHermitian_ofZ _)
         (StabCode.exists_not_commute_homCNOT_ofZ_inr S _
           (𝓔.ppmMap_mulVec_gridAncillaZ hA B hB F t s) hz h) o).hat =
-      ((S.measure (ofZ (Sum.elim (𝓔.gridZ hA B hB F t s) 0)) (StabCode.isHermitian_ofZ _)
+      ((S.measure (ofZ (Sum.elim (𝓔.gridZ hA B hB F t s) 0)) (Pauli.isHermitian_ofZ _)
         h o').mapAut (PauliAut.homCNOT 𝓔.ppmMap)).hat :=
   StabCode.hat_measure_mapAut_homCNOT_ofZ_inr S _ (𝓔.ppmMap_mulVec_gridAncillaZ hA B hB F t s)
     hz h o o'

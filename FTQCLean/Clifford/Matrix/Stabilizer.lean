@@ -109,6 +109,14 @@ theorem map_codeSpace (U : Clifford ι) (S : StabCode ι) :
 
 end Clifford
 
+/-- Two words are equal exactly when they agree away from the letter `j` and at `j`. -/
+theorem Function.eq_iff_forall_ne_and {α β : Type*} (j : α) (t s : α → β) :
+    t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
+  refine ⟨fun h => h ▸ ⟨fun _ _ => rfl, rfl⟩, fun ⟨h, hj⟩ => funext fun i => ?_⟩
+  by_cases hi : i = j
+  · exact hi ▸ hj
+  · exact h i hi
+
 /-! ### Measurement of a Pauli operator -/
 
 namespace Pauli
@@ -132,6 +140,38 @@ theorem toMatrix_signed_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2
     toMatrix (signed b P) * measProj P b = measProj P b := by
   rw [measProj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
+
+/-- The spectral projections of two commuting Pauli checks commute for
+every pair of outcomes. -/
+theorem commute_measProj {P Q : Pauli ι} (h : Commute P Q) (a b : F2) :
+    Commute (measProj P a) (measProj Q b) := by
+  have hc : Commute (signed a P) (signed b Q) :=
+    (GenPauli.commute_congr (toSymp_signed a P) (toSymp_signed b Q)).2 h
+  have hm : Commute (1 + toMatrix (signed a P)) (1 + toMatrix (signed b Q)) :=
+    (Commute.one_left _).add_left ((Commute.one_right _).add_right
+      (GenPauli.toMatrix_commute phaseChar hc))
+  change measProj P a * measProj Q b = measProj Q b * measProj P a
+  simp only [measProj, Matrix.mul_smul, Matrix.smul_mul, hm.eq]
+
+/-- Right-multiplying `measProj P b` by `P` pulls out the eigenvalue `(-1)^b`. -/
+theorem measProj_mul_toMatrix_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+    measProj P b * toMatrix P = (-1 : ℂ) ^ b.val • measProj P b := by
+  have hsign : (-1 : ℂ) ^ b.val * (-1 : ℂ) ^ b.val = 1 := by
+    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  have hP' : toMatrix P = (-1 : ℂ) ^ b.val • toMatrix (signed b P) := by
+    rw [toMatrix_signed, smul_smul, hsign, one_smul]
+  have h : measProj P b * toMatrix (signed b P) = measProj P b := by
+    rw [measProj, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul,
+      toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
+  conv_lhs => rw [hP']
+  rw [Matrix.mul_smul, h]
+
+/-- The two projections of the measurement of `P` add up to the identity. -/
+theorem measProj_zero_add_measProj_one (P : Pauli ι) : measProj P 0 + measProj P 1 = 1 := by
+  rw [measProj, measProj, toMatrix_signed, toMatrix_signed, ZMod.val_zero, pow_zero, one_smul,
+    show (1 : F2).val = 1 from rfl, pow_one, neg_one_smul, ← smul_add, add_add_add_comm,
+    add_neg_cancel, add_zero, ← two_smul ℂ, smul_smul]
+  norm_num
 
 /-- The projection of a measurement is idempotent. -/
 theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :

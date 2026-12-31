@@ -708,10 +708,6 @@ theorem mapAut_mul (φ ψ : PauliAut ι) (S : StabCode ι) :
   ext P
   simp [mem_mapAut]
 
-@[simp] theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) :
-    (S.mapAut φ).rank = S.rank :=
-  rank_map _ _ S
-
 @[simp] theorem numLogical_mapAut (φ : PauliAut ι) (S : StabCode ι) :
     (S.mapAut φ).numLogical = S.numLogical := by
   rw [numLogical, rank_mapAut, numLogical]

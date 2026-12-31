@@ -279,3 +279,48 @@ def Nat.chooseFast (n k : ℕ) : ℕ := n.descFactorial k / k.factorial
 
 theorem Nat.chooseFast_eq (n k : ℕ) : Nat.chooseFast n k = n.choose k :=
   (Nat.choose_eq_descFactorial_div_factorial n k).symm
+
+/-- The Hamming weight of a word on a product is the sum of the weights of its rows. -/
+theorem hammingNorm_prod {α β γ : Type*} [Fintype α] [Fintype β] [Zero γ] [DecidableEq γ]
+    (f : α × β → γ) : hammingNorm f = ∑ a, hammingNorm fun b => f (a, b) := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
+
+/-- A word copied into the row `a₀` of a product, and zero elsewhere, keeps its weight. -/
+theorem hammingNorm_prod_ite_left {α β γ : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    [Zero γ] [DecidableEq γ] (a₀ : α) (g : β → γ) :
+    hammingNorm (fun p : α × β => if a₀ = p.1 then g p.2 else 0) = hammingNorm g := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single a₀]
+  · simp
+  · intro a _ ha
+    simp [Ne.symm ha]
+  · intro h; exact absurd (Finset.mem_univ a₀) h
+
+/-- A word copied into the column `b₀` of a product, and zero elsewhere, keeps its weight. -/
+theorem hammingNorm_prod_ite_right {α β γ : Type*} [Fintype α] [Fintype β] [DecidableEq β]
+    [Zero γ] [DecidableEq γ] (b₀ : β) (f : α → γ) :
+    hammingNorm (fun p : α × β => if b₀ = p.2 then f p.1 else 0) = hammingNorm f := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type_right]
+  rw [Finset.sum_eq_single b₀]
+  · simp
+  · intro b _ hb
+    simp [Ne.symm hb]
+  · intro h; exact absurd (Finset.mem_univ b₀) h
+
+/-- The weight of a sum of words is at most the sum of their weights. -/
+theorem hammingNorm_sum_le {ι κ G : Type*} [Fintype ι] [AddCommGroup G] [DecidableEq G]
+    (s : Finset κ) (f : κ → ι → G) :
+    hammingNorm (∑ i ∈ s, f i) ≤ ∑ i ∈ s, hammingNorm (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (hammingNorm_add_le _ _).trans (Nat.add_le_add_left ih _)
+
+/-- A word copied into the row `a₀` of a product, and zero elsewhere, keeps its weight (the row
+condition written `p.1 = a₀`). -/
+theorem hammingNorm_ite_fst {α β γ : Type*} [Fintype α] [Fintype β] [DecidableEq α] [Zero γ]
+    [DecidableEq γ] (a₀ : α) (f : β → γ) :
+    hammingNorm (fun p : α × β => if p.1 = a₀ then f p.2 else 0) = hammingNorm f := by
+  simp only [eq_comm (b := a₀), hammingNorm_prod_ite_left]

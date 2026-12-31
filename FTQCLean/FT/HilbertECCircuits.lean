@@ -824,11 +824,6 @@ noncomputable def plusState (C : CSSCode ι) : (ι → F2) → ℂ :=
 /-- The amplitude of the outcome `m` of the transversal `X` measurement of a state `ζ`. -/
 noncomputable def ampX (m : ι → F2) (ζ : (ι → F2) → ℂ) : ℂ := ∑ a, hadRow m a * ζ a
 
-/-- A codeword of a CSS code is invariant under the `X` stabilizers. -/
-theorem cssCodeword_add {C : CSSCode ι} {χ : (ι → F2) → ℂ}
-    (hχ : χ ∈ C.toStabCode.codeSpace) {a : ι → F2} (ha : a ∈ C.C_X) (d : ι → F2) :
-    χ (d + a) = χ d :=
-  C.apply_add_of_mem_codeSpace hχ ha d
 /-- **The transversal `X` measurement of `|0̄⟩` only gives words of `C_X^⊥`**: the amplitude of
 the outcome `m` vanishes unless `m ∈ C_X^⊥`. -/
 theorem mem_dual_of_ampX_zeroState_ne_zero {C : CSSCode ι} {m : ι → F2}
@@ -882,7 +877,7 @@ theorem steane_cnots_ideal (C : CSSCode ι) {χ : (ι → F2) → ℂ}
   have f3 : (fun i => s (dataAncEquiv ι (Sum.inr (pairEquiv ι (Sum.inr i))))) = b := rfl
   rw [e1, e2, e3, f1, f2, f3]
   by_cases ha : a ∈ C.C_X
-  · rw [cssCodeword_add hχ ha]
+  · rw [CSSCode.apply_add_of_mem_codeSpace _ hχ ha]
     by_cases hd : d ∈ C.C_Z.dual
     · have hb : b + d ∈ C.C_Z.dual ↔ b ∈ C.C_Z.dual :=
         ⟨fun h' => by simpa [add_assoc, f2_add_self] using C.C_Z.dual.add_mem h' hd,

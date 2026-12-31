@@ -640,7 +640,8 @@ theorem toMatrix_ofSymp_zParityProj {C : CSSCode ι} {w : Symp ι F2} (hw : w �
     funext zb
     rw [zParities, zParities, dotProduct_add, hx0, add_zero]
   have hpar' : zParities C (t + (GenPauli.ofSymp w : Pauli ι).x) = zParities C t := hpar
-  have hχ' : χ (t + (GenPauli.ofSymp w : Pauli ι).x) = χ t := cssCodeword_add hχ hw.1 t
+  have hχ' : χ (t + (GenPauli.ofSymp w : Pauli ι).x) = χ t :=
+      CSSCode.apply_add_of_mem_codeSpace _ hχ hw.1 t
   rw [toMatrix_mulVec_apply, Pi.smul_apply, zParityProj, Matrix.mulVec_diagonal,
     Matrix.mulVec_diagonal, hχ']
   by_cases h : zParities C t = ω

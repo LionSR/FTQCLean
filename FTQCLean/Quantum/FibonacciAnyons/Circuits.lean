@@ -420,7 +420,7 @@ theorem exists_localGates {n : ℕ} (g : RGate (Fin n)) :
     exact (mem_specialUnitaryGroup_iff.1
       (Universality.rotAxis_mem_specialUnitaryGroup Universality.normSq3_ez θ)).1
   cases g with
-  | had j => exact one Universality.qubitHadamard_mem_unitaryGroup
+  | had j => exact one Qubit.hadamard_mem_unitaryGroup
   | t j => exact one (rot _)
   | tdg j => exact one (rot _)
   | cx c t h =>

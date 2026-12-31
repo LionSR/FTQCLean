@@ -255,7 +255,7 @@ theorem goodOp_tail (h : Fin N → F2) (D : ℕ) :
         split_ifs at hop
         · obtain ⟨a, -, rfl | rfl⟩ := LOp.mem_trips hop
           · trivial
-          · exact P.goodOp_meas (LOp.isHermitian_ofZ _) a.1 (fun p hp => ⟨rfl, hblk _ _ p hp⟩)
+          · exact P.goodOp_meas (LOp.Pauli.isHermitian_ofZ _) a.1 (fun p hp => ⟨rfl, hblk _ _ p hp⟩)
               fun hℓ => hℓ.elim
         · simp at hop
       · unfold JointCircuit.xRound at hop
@@ -281,7 +281,7 @@ theorem goodOp_tail (h : Fin N → F2) (D : ℕ) :
         Pauli (Fin B × SurfaceQubit m)).IsHermitian := by
       split_ifs
       · exact LOp.isHermitian_ofX _
-      · exact LOp.isHermitian_ofZ _
+      · exact LOp.Pauli.isHermitian_ofZ _
     refine P.goodOp_meas hH p.1 (fun p' hp' => ?_) fun hℓ => hℓ
     have hne : p' ≠ p := fun e => hp' (e ▸ rfl)
     split_ifs <;> simp [hne]

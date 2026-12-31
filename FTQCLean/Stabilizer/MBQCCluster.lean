@@ -384,7 +384,7 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
       refine ⟨?_, Subgroup.subset_closure (Or.inl (Or.inr ⟨j, -2 * φ, rfl⟩))⟩
       rw [toF2_hadamard_mul_rz]
       exact Matrix.smul_mem_unitaryGroup (Complex.norm_exp_ofReal_mul_I φ)
-        (mul_mem Universality.qubitHadamard_mem_unitaryGroup (rot_mem_unitaryGroup φ))
+        (mul_mem Qubit.hadamard_mem_unitaryGroup (rot_mem_unitaryGroup φ))
     refine hcongr ?_ (hmul (hphase j (Complex.norm_exp_ofReal_mul_I (-φ))) hgen)
     rw [toF2_hadamard_mul_rz, Matrix.smul_mul, Matrix.one_mul, smul_smul, ← Complex.exp_add]
     simp
@@ -394,7 +394,7 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
         simp [Qubit.hadamard, Matrix.star_apply, show (1 : F2).val = 1 from rfl]
-    have := Unitary.star_mul_self_of_mem Universality.qubitHadamard_mem_unitaryGroup
+    have := Unitary.star_mul_self_of_mem Qubit.hadamard_mem_unitaryGroup
     rwa [hH] at this
   have hrot0 : Qubit.rot 0 = 1 := by
     rw [Universality.rot_eq_rotAxis_ez, Universality.rotAxis_zero]

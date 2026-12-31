@@ -510,7 +510,7 @@ theorem measHerm_circ (ops : List (LOp ι Mech Lbl))
     | fault μ E => exact ih h'
     | meas ℓ P => exact ⟨h ℓ P (by simp), ih h'⟩
 
-theorem isHermitian_ofZ (w : ι → F2) : (GenPauli.ofZ w : Pauli ι).IsHermitian := by
+theorem Pauli.isHermitian_ofZ (w : ι → F2) : (GenPauli.ofZ w : Pauli ι).IsHermitian := by
   rw [isHermitian_iff_phase]
   simp
 

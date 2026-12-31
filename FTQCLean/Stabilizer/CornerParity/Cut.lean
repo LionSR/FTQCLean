@@ -62,7 +62,7 @@ private theorem bridge {a b : κ} {t : Fin 3} (h : cross g p a b ≠ 0)
     simp [cross, hx, hz] at h
   by_cases he : columns g (p, t) a = 0
   · have hh : columns g (p, t) b ≠ 0 := fun hh => hne (he.trans hh.symm)
-    rw [pair_flip]
+    rw [Finset.pair_comm]
     exact mem_image.mpr ⟨(b, a), mem_product.mpr ⟨mem_filter.mpr ⟨mem_univ _, hh⟩,
       mem_sdiff.mpr ⟨ha, fun h => (mem_filter.mp h).2 he⟩⟩, rfl⟩
   have hh : columns g (p, t) b = 0 := by

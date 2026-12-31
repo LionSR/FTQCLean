@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.SmallSetFlipLocal
 import FTQCLean.Stabilizer.HGPDecoder
+import FTQCLean.Stabilizer.HGPSmallSetFlip
 
 /-!
 # The small-set-flip decoder of quantum expander codes
@@ -93,12 +94,6 @@ structure IsLTZExpanding (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F
   /-- Every bit of `H₂` is involved in a check. -/
   col_ne₂ : ∀ j, ∃ i, H₂ i j ≠ 0
 
-/-- The `C`-lines of the generator `(j₁, ·)`: the checks of `H₁` on the bit `j₁`. -/
-def lineC (H₁ : Matrix r₁ n₁ F2) (j₁ : n₁) : Finset r₁ := univ.filter fun i ↦ H₁ i j₁ ≠ 0
-
-/-- The `V`-lines of the generator `(·, i₂)`: the bits of the check `i₂` of `H₂`. -/
-def lineV (H₂ : Matrix r₂ n₂ F2) (i₂ : r₂) : Finset n₂ := univ.filter fun j ↦ H₂ i₂ j ≠ 0
-
 /-- The vector supported on the `V`-qubits `(j₁, j₂)`, `j₂ ∈ A`, and the `C`-qubits `(i₁, i₂)`,
 `i₁ ∈ B`, of the generator `(j₁, i₂)` (LTZ, arXiv:1504.00822, §3: a candidate flip `e₁`). -/
 def lineVec (j₁ : n₁) (i₂ : r₂) (A : Finset n₂) (B : Finset r₁) :
@@ -146,7 +141,7 @@ theorem hgpHX_mulVec_apply (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂
 Appendix B). -/
 theorem hgpHX_mulVec_lineVec (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (j₁ : n₁) (i₂ : r₂)
     (A : Finset n₂) (B : Finset r₁) :
-    hgpHX H₁ H₂ *ᵥ lineVec j₁ i₂ A B = flipSyn (lineC H₁ j₁) (lineV H₂ i₂) B A := by
+    hgpHX H₁ H₂ *ᵥ lineVec j₁ i₂ A B = flipSyn (HGPSSF.cn H₁ j₁) (HGPSSF.rn H₂ i₂) B A := by
   funext ⟨i₁, j₂⟩
   rw [hgpHX_mulVec_apply]
   have h1 : ∑ j, H₁ i₁ j * lineVec j₁ i₂ A B (Sum.inl (j, j₂)) =
@@ -158,23 +153,23 @@ theorem hgpHX_mulVec_lineVec (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n�
     rw [sum_eq_single i₂ (fun i _ hi ↦ by simp [lineVec, hi]) (by simp)]
     simp [lineVec]
   rw [h1, h2]
-  simp only [flipSyn, lineC, lineV, mem_filter, mem_univ, true_and]
+  simp only [flipSyn, HGPSSF.cn, HGPSSF.rn, mem_filter, mem_univ, true_and]
   rcases F2.eq_zero_or_eq_one (H₁ i₁ j₁) with h | h <;>
     rcases F2.eq_zero_or_eq_one (H₂ i₂ j₂) with h' | h' <;> simp [h, h']
 
 omit [Fintype n₁] [Fintype r₂] in
 /-- The `Z`-generator `(j₁, i₂)` is the vector of all its lines. -/
 theorem hgpHZ_row_eq_lineVec (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (j₁ : n₁)
-    (i₂ : r₂) : (hgpHZ H₁ H₂).row (j₁, i₂) = lineVec j₁ i₂ (lineV H₂ i₂) (lineC H₁ j₁) := by
+    (i₂ : r₂) : (hgpHZ H₁ H₂).row (j₁, i₂) = lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (HGPSSF.cn H₁ j₁) := by
   funext q
   rcases q with ⟨j₁', j₂⟩ | ⟨i₁, i₂'⟩
-  · simp only [Matrix.row_apply, hgpHZ_apply_inl, lineVec, Sum.elim_inl, lineV, mem_filter,
+  · simp only [Matrix.row_apply, hgpHZ_apply_inl, lineVec, Sum.elim_inl, HGPSSF.rn, mem_filter,
       mem_univ, true_and]
     by_cases hj : j₁' = j₁
     · subst hj
       rcases F2.eq_zero_or_eq_one (H₂ i₂ j₂) with h | h <;> simp [h]
     · simp [hj, Ne.symm hj]
-  · simp only [Matrix.row_apply, hgpHZ_apply_inr, lineVec, Sum.elim_inr, lineC, mem_filter,
+  · simp only [Matrix.row_apply, hgpHZ_apply_inr, lineVec, Sum.elim_inr, HGPSSF.cn, mem_filter,
       mem_univ, true_and]
     by_cases hi : i₂' = i₂
     · subst hi
@@ -235,8 +230,8 @@ theorem exists_critical_left {H₁ : Matrix r₁ n₁ F2} {Δ₁ m₁ : ℕ} {δ
     (hdeg : ∀ j, hammingNorm (H₁.col j) = Δ₁) (hΔ : 0 < Δ₁)
     (hexp : IsVertexExpanding H₁ Δ₁ m₁ δ₁) (hδ : δ₁ < 1 / 6) (hrow : ∀ i, ∃ j, H₁ i j ≠ 0)
     {e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (he : e ≠ 0) (hem : hammingNorm e ≤ m₁) :
-    ∃ j₁ : n₁, ∃ GC : Finset r₁, GC ⊆ lineC H₁ j₁ ∧
-      3 * (lineC H₁ j₁ \ GC).card < (lineC H₁ j₁).card ∧
+    ∃ j₁ : n₁, ∃ GC : Finset r₁, GC ⊆ HGPSSF.cn H₁ j₁ ∧
+      3 * (HGPSSF.cn H₁ j₁ \ GC).card < (HGPSSF.cn H₁ j₁).card ∧
       (∀ i₁ ∈ GC, ∀ j₁', j₁' ≠ j₁ → H₁ i₁ j₁' ≠ 0 → ∀ j₂, e (Sum.inl (j₁', j₂)) = 0) ∧
       ((∃ j₂, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, ∃ i₂, e (Sum.inr (i₁, i₂)) ≠ 0) := by
   classical
@@ -258,8 +253,8 @@ theorem exists_critical_left {H₁ : Matrix r₁ n₁ F2} {Δ₁ m₁ : ℕ} {δ
     rcases q with p | ⟨i₁, i₂⟩
     · exact absurd (hV p) hq
     obtain ⟨j₁, hj₁⟩ := hrow i₁
-    have hi₁ : i₁ ∈ lineC H₁ j₁ := mem_filter.2 ⟨mem_univ _, hj₁⟩
-    refine ⟨j₁, lineC H₁ j₁, subset_rfl, ?_, fun _ _ _ _ _ j₂ ↦ hV _, ?_⟩
+    have hi₁ : i₁ ∈ HGPSSF.cn H₁ j₁ := mem_filter.2 ⟨mem_univ _, hj₁⟩
+    refine ⟨j₁, HGPSSF.cn H₁ j₁, subset_rfl, ?_, fun _ _ _ _ _ j₂ ↦ hV _, ?_⟩
     · rw [sdiff_self, bot_eq_empty, card_empty, mul_zero]
       exact card_pos.2 ⟨i₁, hi₁⟩
     · exact Or.inr ⟨i₁, hi₁, i₂, hq⟩
@@ -280,8 +275,8 @@ theorem exists_critical_right {H₂ : Matrix r₂ n₂ F2} {Δ₂ m₂ : ℕ} {�
     (hexp : IsVertexExpanding H₂ᵀ Δ₂ m₂ δ₂) (hδ : δ₂ < 1 / 6) (hcol : ∀ j, ∃ i, H₂ i j ≠ 0)
     {e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (hem : hammingNorm e ≤ m₂) (j₁ : n₁) (GC : Finset r₁)
     (hne : (∃ j₂, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, ∃ i₂, e (Sum.inr (i₁, i₂)) ≠ 0) :
-    ∃ i₂ : r₂, ∃ GV : Finset n₂, GV ⊆ lineV H₂ i₂ ∧
-      3 * (lineV H₂ i₂ \ GV).card < (lineV H₂ i₂).card ∧
+    ∃ i₂ : r₂, ∃ GV : Finset n₂, GV ⊆ HGPSSF.rn H₂ i₂ ∧
+      3 * (HGPSSF.rn H₂ i₂ \ GV).card < (HGPSSF.rn H₂ i₂).card ∧
       (∀ j₂ ∈ GV, ∀ i₂', i₂' ≠ i₂ → H₂ i₂' j₂ ≠ 0 → ∀ i₁ ∈ GC, e (Sum.inr (i₁, i₂')) = 0) ∧
       ((∃ j₂ ∈ GV, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, e (Sum.inr (i₁, i₂)) ≠ 0) := by
   classical
@@ -304,8 +299,8 @@ theorem exists_critical_right {H₂ : Matrix r₂ n₂ F2} {Δ₂ m₂ : ℕ} {�
       · exact h
       · exact absurd (hC i₁ hi₁ i₂) h
     obtain ⟨i₂, hi₂⟩ := hcol j₂
-    have hj₂L : j₂ ∈ lineV H₂ i₂ := mem_filter.2 ⟨mem_univ _, hi₂⟩
-    refine ⟨i₂, lineV H₂ i₂, subset_rfl, ?_, fun _ _ i₂' _ _ i₁ hi₁ ↦ hC i₁ hi₁ i₂',
+    have hj₂L : j₂ ∈ HGPSSF.rn H₂ i₂ := mem_filter.2 ⟨mem_univ _, hi₂⟩
+    refine ⟨i₂, HGPSSF.rn H₂ i₂, subset_rfl, ?_, fun _ _ i₂' _ _ i₁ hi₁ ↦ hC i₁ hi₁ i₂',
       Or.inl ⟨j₂, hj₂L, hj₂⟩⟩
     rw [sdiff_self, bot_eq_empty, card_empty, mul_zero]
     exact card_pos.2 ⟨j₂, hj₂L⟩
@@ -338,7 +333,7 @@ noncomputable def hgpFlips (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂
 
 /-- A set of lines of the generator `(j₁, i₂)` is a candidate flip. -/
 theorem lineVec_mem_hgpFlips {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {j₁ : n₁} {i₂ : r₂}
-    {A : Finset n₂} {B : Finset r₁} (hA : A ⊆ lineV H₂ i₂) (hB : B ⊆ lineC H₁ j₁) :
+    {A : Finset n₂} {B : Finset r₁} (hA : A ⊆ HGPSSF.rn H₂ i₂) (hB : B ⊆ HGPSSF.cn H₁ j₁) :
     lineVec j₁ i₂ A B ∈ hgpFlips H₁ H₂ := by
   classical
   simp only [hgpFlips, mem_filter, mem_univ, true_and]
@@ -404,16 +399,16 @@ theorem exists_flip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2
       omega
   -- the error covers at most half of the generator
   have hred : 2 * ((GC.filter (u · ≠ 0)).card + (GV.filter (w · ≠ 0)).card) ≤
-      (lineC H₁ j₁).card + (lineV H₂ i₂).card := by
+      (HGPSSF.cn H₁ j₁).card + (HGPSSF.rn H₂ i₂).card := by
     have hg := hmin (j₁, i₂)
     rw [hgpHZ_row_eq_lineVec] at hg
     have hid := SmallSetFlip.hammingNorm_add_add_two_mul e'
-      (lineVec j₁ i₂ (lineV H₂ i₂) (lineC H₁ j₁))
+      (lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (HGPSSF.cn H₁ j₁))
     rw [hammingNorm_lineVec] at hid
     have hsub := card_le_card (s := univ.filter fun q ↦
         lineVec j₁ i₂ (GV.filter (w · ≠ 0)) (GC.filter (u · ≠ 0)) q ≠ 0)
       (t := univ.filter fun q ↦ e' q ≠ 0 ∧
-        lineVec j₁ i₂ (lineV H₂ i₂) (lineC H₁ j₁) q ≠ 0) (by
+        lineVec j₁ i₂ (HGPSSF.rn H₂ i₂) (HGPSSF.cn H₁ j₁) q ≠ 0) (by
       intro q hq
       have hq' := (mem_filter.1 hq).2
       refine mem_filter.2 ⟨mem_univ _, ?_⟩

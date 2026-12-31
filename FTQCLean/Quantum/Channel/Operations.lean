@@ -182,7 +182,7 @@ theorem mixture_op (p : κ → ℝ) (U : κ → Matrix β α ℂ) (i : κ) :
     (mixture p U).op i = ((√(p i) : ℝ) : ℂ) • U i :=
   rfl
 
-private theorem ofReal_sqrt_mul_self {x : ℝ} (hx : 0 ≤ x) :
+theorem ofReal_sqrt_mul_self {x : ℝ} (hx : 0 ≤ x) :
     ((√x : ℝ) : ℂ) * ((√x : ℝ) : ℂ) = (x : ℂ) := by
   rw [← Complex.ofReal_mul, Real.mul_self_sqrt hx]
 

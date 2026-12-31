@@ -134,23 +134,6 @@ theorem _root_.CliffordCircuit.toMatrix_reverse_mul (C : CliffordCircuit ι)
 
 end FlatCircuit
 
-theorem Clifford.cnot_mul_self' {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {s t : ι} (hst : s ≠ t) : Clifford.cnot s t * Clifford.cnot s t = 1 := by
-  have hC := Clifford.cnot_mem_unitaryGroup hst
-  have hCH : (Clifford.cnot s t)ᴴ = Clifford.cnot s t := by
-    ext x y
-    rw [Matrix.conjTranspose_apply, Clifford.cnot, Matrix.of_apply, Matrix.of_apply]
-    have hiff : y = Function.update x t (x t + x s) ↔
-        x = Function.update y t (y t + y s) := by
-      constructor <;> intro h <;> funext i <;> by_cases hi : i = t
-      · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
-      · simp [h, hi]
-      · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
-      · simp [h, hi]
-    simp only [hiff]; split_ifs <;> simp
-  have := Unitary.star_mul_self_of_mem hC
-  rwa [Matrix.star_eq_conjTranspose, hCH] at this
-
 namespace GHZDoubleCheckT
 
 open GHZDoubleCheck
@@ -169,7 +152,7 @@ theorem cxGate_toMatrix_mul_self (c t : Fin 13) :
   split
   · change Pauli.toMatrix 1 * Pauli.toMatrix 1 = 1
     rw [map_one, Matrix.one_mul]
-  · exact Clifford.cnot_mul_self' ‹_›
+  · exact Clifford.cnot_mul_cnot ‹_›
 
 /-- The folding gates as a circuit of Clifford gates. -/
 def foldCirc : CliffordCircuit (Fin 13) := foldPairs.map fun p => cxGate p.1 p.2

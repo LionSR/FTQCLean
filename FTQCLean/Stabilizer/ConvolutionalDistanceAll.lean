@@ -8,6 +8,7 @@ import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.Stabilizer.PrimePowerCodes
 import QICLean.Algebra.Unitary.MatrixGramUnitary
+import QICLean.Analysis.TraceNorm.SubmatrixTraceNorm
 
 /-!
 # Proposition 9.3 for every code `Q_j` with `j ≥ 2`, and its failure for `Q_1`
@@ -240,13 +241,6 @@ theorem distance_code_lt_of_pos {j : ℕ} (hj : 1 ≤ j) :
 
 end Encoder
 
-/-- A matrix whose columns are distinct standard basis vectors is an isometry. -/
-theorem conjTranspose_submatrix_one_mul {m n : Type*} [Fintype m] [DecidableEq m]
-    [DecidableEq n] {f : n → m} (hf : Function.Injective f) :
-    ((1 : Matrix m m ℂ).submatrix id f)ᴴ * (1 : Matrix m m ℂ).submatrix id f = 1 := by
-  ext x y
-  simp [Matrix.mul_apply, Matrix.one_apply, hf.eq_iff]
-
 /-- **`Q_1` is an arbitrary block code** (Gottesman, Definition 9.3, p. 146): every code on the
 `n_1 = a + (t - r)` qubits of dimension `2 ^ k` is the first code of some quantum convolutional
 code with parameters `s ≤ r ≤ t`. -/
@@ -278,11 +272,11 @@ theorem exists_encoder_code_zero_eq {r s t a k : ℕ} (hs : 0 < s) (hsr : s ≤ 
     Fintype.card_eq.1 (by simp [Fintype.card_prod, ← pow_add, Nat.add_sub_cancel' hk])
   set P : Matrix (Qb a × Qb (t - r)) (Qb k × Qb (a + (t - r) - k)) ℂ :=
     (1 : Matrix _ _ ℂ).submatrix id φ with hP_def
-  have hP : Pᴴ * P = 1 := conjTranspose_submatrix_one_mul φ.injective
+  have hP : Pᴴ * P = 1 := Matrix.submatrix_one_adjoint_mul_of_injective _ φ.injective
   set J : Matrix (Qb a × Qb (t - r)) (Qb k) ℂ :=
     (1 : Matrix _ _ ℂ).submatrix id (fun x => φ (x, 0)) with hJ_def
   have hJ : Jᴴ * J = 1 :=
-    conjTranspose_submatrix_one_mul fun x x' h => congrArg Prod.fst (φ.injective h)
+    Matrix.submatrix_one_adjoint_mul_of_injective _ fun x x' h => congrArg Prod.fst (φ.injective h)
   obtain ⟨U, hU⟩ := Matrix.exists_unitary_mul_eq_of_conjTranspose_mul_eq V' J (hV'.trans hJ.symm)
   set Um : Matrix (Qb a × Qb (t - r)) (Qb a × Qb (t - r)) ℂ := U.val
   have hUU : Umᴴ * Um = 1 := Matrix.mem_unitaryGroup_iff'.1 U.property
@@ -291,7 +285,8 @@ theorem exists_encoder_code_zero_eq {r s t a k : ℕ} (hs : 0 < s) (hsr : s ≤ 
       simp only [Fintype.card_prod, Fintype.card_fun, ZMod.card, Fintype.card_fin, ← pow_add]
       congr 1; omega)
   refine ⟨⟨hs, hsr, hrt, hk, Um * P, fun _ => (1 : Matrix _ _ ℂ).submatrix id ψ,
-    fun _ => 1, ?_, fun _ => conjTranspose_submatrix_one_mul ψ.injective, fun _ => by simp⟩, ?_⟩
+    fun _ => 1, ?_, fun _ => Matrix.submatrix_one_adjoint_mul_of_injective _ ψ.injective,
+        fun _ => by simp⟩, ?_⟩
   · rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Umᴴ, hUU, Matrix.one_mul, hP]
   · have hcol : ∀ (x : Qb k) (σ : Site a r (t - r) 0 → ZMod 2),
         (Um * P) (pa σ, pm σ) (x, 0) = V σ x := fun x σ => by

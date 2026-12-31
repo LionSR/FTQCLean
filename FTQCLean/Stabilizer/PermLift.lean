@@ -108,11 +108,6 @@ open Finset Function Matrix Module
 
 /-! ### Auxiliary lemmas -/
 
-private theorem hammingNorm_prod {α β γ : Type*} [Fintype α] [Fintype β]
-    [Zero γ] [DecidableEq γ] (f : α × β → γ) :
-    hammingNorm f = ∑ a : α, hammingNorm fun b : β => f (a, b) := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
-
 private theorem f2_natCast_eq_zero_iff (n : ℕ) : (n : F2) = 0 ↔ Even n := by
   rw [ZMod.natCast_eq_zero_iff, even_iff_two_dvd]
 

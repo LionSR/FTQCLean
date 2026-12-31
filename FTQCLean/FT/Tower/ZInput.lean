@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Propagation
+import FTQCLean.Semantics.CheckRegion
 
 /-!
 # Errors of `Z` type on the input do not change the record law
@@ -42,22 +43,10 @@ open _root_.FlatCircuit
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem pauliFlipVec_cons_gate (g : CliffordGate Q) (c : _root_.FlatCircuit Q) (E : Pauli Q)
-    (m : Fin (numMeas c)) :
-    pauliFlipVec (CircuitInstr.gate g :: c) 0 E m = pauliFlipVec c 0 (g.toPauliAut E) m := by
-  simp only [pauliFlipVec, Fin.val_zero, zero_le, ite_true, cliffordBetween_zero]
-  erw [measStep_cons_gate, measPauli_cons_gate]
-  simp [cliffordPrefix, List.take_succ_cons]
-
 theorem pauliFlipVec_cons_mpp_zero (P : Pauli Q) (c : _root_.FlatCircuit Q) (E : Pauli Q) :
     pauliFlipVec (CircuitInstr.mpp P :: c) 0 E (0 : Fin (numMeas c + 1)) =
       Symp.form E.toSymp P.toSymp := by
   simp [pauliFlipVec]
-
-theorem pauliFlipVec_cons_mpp_succ (P : Pauli Q) (c : _root_.FlatCircuit Q) (E : Pauli Q)
-    (m : Fin (numMeas c)) :
-    pauliFlipVec (CircuitInstr.mpp P :: c) 0 E m.succ = pauliFlipVec c 0 E m := by
-  simp [pauliFlipVec, cliffordPrefix]
 
 private theorem branchOp_mul_toMatrix_gate (g : CliffordGate Q) (c : _root_.FlatCircuit Q)
     (ih : ∀ (r : Fin (numMeas c) → F2) (E : Pauli Q), branchOp c r * Pauli.toMatrix E =
@@ -68,7 +57,7 @@ private theorem branchOp_mul_toMatrix_gate (g : CliffordGate Q) (c : _root_.Flat
         branchOp (CircuitInstr.gate g :: c)
           (fun m => r m + pauliFlipVec (CircuitInstr.gate g :: c) 0 E m) := by
   have hfv : pauliFlipVec (CircuitInstr.gate g :: c) 0 E = pauliFlipVec c 0 (g.toPauliAut E) :=
-    funext fun m => pauliFlipVec_cons_gate g c E m
+    funext fun m => pauliFlipVec_cons_gate_zero g c E m
   calc branchOp (CircuitInstr.gate g :: c) r * Pauli.toMatrix E
       = branchOp c r * (g.toMatrix * Pauli.toMatrix E) := Matrix.mul_assoc _ _ _
     _ = branchOp c r * Pauli.toMatrix (g.toPauliAut E) * g.toMatrix := by

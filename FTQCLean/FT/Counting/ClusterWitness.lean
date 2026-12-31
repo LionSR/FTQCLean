@@ -55,7 +55,8 @@ theorem region_subset_last (s : ℕ) : region H σ s ⊆ region H σ (lastRound 
 open Classical in
 /-- The pairs in the region of round `s` and the pairs that touch an unsolvable cluster. -/
 noncomputable def halfPairs (s : ℕ) : Finset (F × C × C) :=
-  pairs H (region H σ s) ∪ univ.filter fun e => e.2.1 ∈ checks H e.1 ∧ e.2.2 ∈ checks H e.1 ∧
+  pairs H (region H σ s) ∪ univ.filter fun e => e.2.1 ∈ FlipDecoder.nbr H e.1 ∧ e.2.2 ∈
+      FlipDecoder.nbr H e.1 ∧
     ((e.2.1 ∈ region H σ s ∧ ¬ Solvable H σ (clAt H σ s e.2.1)) ∨
       (e.2.2 ∈ region H σ s ∧ ¬ Solvable H σ (clAt H σ s e.2.2)))
 
@@ -132,7 +133,7 @@ theorem tick_subset_last (τ : ℕ) : tick H σ τ ⊆ tick H σ (lastTick C) :=
   exact pairs_mono (region_subset_last H σ τ)
 
 theorem mem_checks_of_tick {τ : ℕ} {e : F × C × C} (he : e ∈ tick H σ τ) :
-    e.2.1 ∈ checks H e.1 ∧ e.2.2 ∈ checks H e.1 := by
+    e.2.1 ∈ FlipDecoder.nbr H e.1 ∧ e.2.2 ∈ FlipDecoder.nbr H e.1 := by
   have h := tick_subset_last τ he
   rw [tick_odd] at h
   exact ⟨(mem_filter.1 h).2.1, (mem_filter.1 h).2.2.1⟩
@@ -221,7 +222,7 @@ noncomputable def process (H : Matrix C F F2) (σ : C → F2) (Seg : C → C →
 
 /-- Two faults are adjacent if they share a check. -/
 def faultGraph (H : Matrix C F F2) : SimpleGraph F where
-  Adj f g := f ≠ g ∧ ∃ c, c ∈ checks H f ∧ c ∈ checks H g
+  Adj f g := f ≠ g ∧ ∃ c, c ∈ FlipDecoder.nbr H f ∧ c ∈ FlipDecoder.nbr H g
   symm := ⟨fun _ _ ⟨h, c, h1, h2⟩ => ⟨h.symm, c, h2, h1⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
@@ -229,7 +230,7 @@ omit [Fintype C] [DecidableEq C] [Fintype F] [DecidableEq F] in
 /-- The connected component of `f₀` among the faults satisfying `Q`. -/
 theorem exists_faultComponent [Fintype C] [Finite F] {Q : F → Prop} {f₀ : F} (h₀ : Q f₀) :
     ∃ T : Finset F, (faultGraph H).IsConnectedFinset T ∧ f₀ ∈ T ∧ (∀ f ∈ T, Q f) ∧
-      ∀ f ∈ T, ∀ g, Q g → ∀ c ∈ checks H f, c ∈ checks H g → g ∈ T := by
+      ∀ f ∈ T, ∀ g, Q g → ∀ c ∈ FlipDecoder.nbr H f, c ∈ FlipDecoder.nbr H g → g ∈ T := by
   classical
   have := Fintype.ofFinite F
   obtain ⟨T, hTQ, hconn, hiso, hne⟩ :=
@@ -297,20 +298,20 @@ each. Let `c₀` be a check of a fault of `z` or the start of a segment. A conne
 the faults of `z` and the linked faults contains a fault with the check `c₀` and satisfies
 `|T| ≤ (12 w + 1) |T ∩ z|`. It contains, with one end of a segment, a path to the other end, and it
 bounds the number of rounds in which the clusters that it touches grow. -/
-theorem exists_dense {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w) (hz : H *ᵥ z = σ)
+theorem exists_dense {z : F → F2} {w : ℕ} (hw : ∀ f, #(FlipDecoder.nbr H f) ≤ w) (hz : H *ᵥ z = σ)
     (Seg : C → C → Prop) (hSeg : ∀ {x y}, Seg x y → y ∈ clAt H σ (lastRound C) x)
     (huniq : ∀ {x y x' y'}, Seg x y → Seg x' y' → x' ∈ clAt H σ (lastRound C) x →
       x = x' ∧ y = y') {c₀ : C}
-    (hc₀ : (∃ f, z f ≠ 0 ∧ c₀ ∈ checks H f) ∨ ∃ y, Seg c₀ y ∧ c₀ ≠ y) :
-    ∃ T : Finset F, (faultGraph H).IsConnectedFinset T ∧ (∃ f ∈ T, c₀ ∈ checks H f) ∧
-      (∀ f ∈ T, ∀ g, z g ≠ 0 → ∀ c ∈ checks H f, c ∈ checks H g → g ∈ T) ∧
-      (∀ x y, Seg x y → (∃ f ∈ T, x ∈ checks H f) → ∃ f ∈ T, y ∈ checks H f) ∧
+    (hc₀ : (∃ f, z f ≠ 0 ∧ c₀ ∈ FlipDecoder.nbr H f) ∨ ∃ y, Seg c₀ y ∧ c₀ ≠ y) :
+    ∃ T : Finset F, (faultGraph H).IsConnectedFinset T ∧ (∃ f ∈ T, c₀ ∈ FlipDecoder.nbr H f) ∧
+      (∀ f ∈ T, ∀ g, z g ≠ 0 → ∀ c ∈ FlipDecoder.nbr H f, c ∈ FlipDecoder.nbr H g → g ∈ T) ∧
+      (∀ x y, Seg x y → (∃ f ∈ T, x ∈ FlipDecoder.nbr H f) → ∃ f ∈ T, y ∈ FlipDecoder.nbr H f) ∧
       #T ≤ (12 * w + 1) * #(T.filter (z · ≠ 0)) ∧
-      ∀ s c, PreCore H σ (s + 1) c → (∃ f ∈ T, c ∈ checks H f) →
+      ∀ s c, PreCore H σ (s + 1) c → (∃ f ∈ T, c ∈ FlipDecoder.nbr H f) →
         s + 1 ≤ w * #(T.filter (z · ≠ 0)) := by
   classical
   let P := process H σ Seg hSeg huniq
-  obtain ⟨f₀, hf₀, hcf₀⟩ : ∃ f, (z f ≠ 0 ∨ ∃ a b, P.Link (f, a, b)) ∧ c₀ ∈ checks H f := by
+  obtain ⟨f₀, hf₀, hcf₀⟩ : ∃ f, (z f ≠ 0 ∨ ∃ a b, P.Link (f, a, b)) ∧ c₀ ∈ FlipDecoder.nbr H f := by
     rcases hc₀ with ⟨f, hf, hcf⟩ | ⟨y, hs, hne⟩
     · exact ⟨f, Or.inl hf, hcf⟩
     · obtain ⟨q, hq⟩ := Process.exists_isPath (P.seg_mem hs)
@@ -322,16 +323,16 @@ theorem exists_dense {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w) 
       · exact h ▸ h1.2
   obtain ⟨T, hconn, hf₀T, hTQ, hTcl⟩ := exists_faultComponent (H := H)
     (Q := fun f => z f ≠ 0 ∨ ∃ a b, P.Link (f, a, b)) hf₀
-  let t : C → Prop := fun c => ∃ f ∈ T, c ∈ checks H f
+  let t : C → Prop := fun c => ∃ f ∈ T, c ∈ FlipDecoder.nbr H f
   set D := T.filter (z · ≠ 0) with hD
   let Z : Finset (F × C × C) := univ.filter fun e => P.Link e ∧ e.1 ∈ T
-  have hLK : ∀ {e}, P.Link e → e.2.1 ∈ checks H e.1 ∧ e.2.2 ∈ checks H e.1 := by
+  have hLK : ∀ {e}, P.Link e → e.2.1 ∈ FlipDecoder.nbr H e.1 ∧ e.2.2 ∈ FlipDecoder.nbr H e.1 := by
     intro e he
     cases he with
     | group _ _ _ hq hqe => exact mem_checks_of_tick (hq.mem hqe).2
     | attach _ _ _ _ _ hq hqe => exact mem_checks_of_tick (hq.mem hqe).2
     | seg _ hq hqe => exact mem_checks_of_tick (hq.mem hqe).2
-  have hinc : ∀ {e x}, P.Link e → Inc ends e x → x ∈ checks H e.1 := by
+  have hinc : ∀ {e x}, P.Link e → Inc ends e x → x ∈ FlipDecoder.nbr H e.1 := by
     rintro e x he (rfl | rfl)
     · exact (hLK he).1
     · exact (hLK he).2
@@ -340,7 +341,7 @@ theorem exists_dense {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w) 
       touch := fun e he x hx => ⟨e.1, (mem_filter.1 he).2.2, hinc (mem_filter.1 he).2.1 hx⟩
       mem := fun e he x hx ⟨f, hf, hxf⟩ => mem_filter.2 ⟨mem_univ _, he,
         hTcl f hf e.1 (Or.inr ⟨e.2.1, e.2.2, he⟩) x hxf (hinc he hx)⟩ }
-  have htz : ∀ f, z f ≠ 0 → ∀ c ∈ checks H f, t c → f ∈ T := fun f hf c hc ⟨g, hg, hcg⟩ =>
+  have htz : ∀ f, z f ≠ 0 → ∀ c ∈ FlipDecoder.nbr H f, t c → f ∈ T := fun f hf c hc ⟨g, hg, hcg⟩ =>
     hTcl g hg f (Or.inl hf) c hcg hc
   -- `t` is closed under merges of cores
   have hgroup : ∀ {τ u v}, P.core τ u → P.core τ v → v ∈ P.cl (τ + 1) u → t u → t v := by
@@ -364,20 +365,20 @@ theorem exists_dense {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w) 
     rw [tick_even]
     exact cluster_mono (pairs_subset_half s) u hvu
   -- incidences of faults of `z` in `T` with their checks
-  let J : Finset (Σ _ : F, C) := D.sigma fun f => checks H f
+  let J : Finset (Σ _ : F, C) := D.sigma fun f => FlipDecoder.nbr H f
   have hJ : #J ≤ w * #D := by
     rw [card_sigma, mul_comm, ← smul_eq_mul, ← sum_const]
     exact sum_le_sum fun f _ => hw f
   -- every active cluster with a touched core is left by a fault of `z` in `T`
   have hcross : ∀ {s u}, PreCore H σ (s + 1) u → t u → ∃ j ∈ J, j.2 ∈ clAt H σ s u ∧
-      ¬ checks H j.1 ⊆ clAt H σ s u := by
+      ¬ FlipDecoder.nbr H j.1 ⊆ clAt H σ s u := by
     intro s u hu htu
     obtain ⟨f, hf, c, hc, htc, hcN, hsub⟩ := exists_crossing hz hclosed
       (fun f hf c hc d hd htc => ⟨f, htz f hf c hc htc, hd⟩) hu
       fun v hv hvu => hmerge hu hv hvu htu
     exact ⟨⟨f, c⟩, mem_sigma.2 ⟨mem_filter.2 ⟨htz f hf c hc htc, hf⟩, hc⟩, hcN, hsub⟩
   have hinj : ∀ {s s' u u' : _} {j : Σ _ : F, C}, PreCore H σ (s + 1) u →
-      j ∈ J → j.2 ∈ clAt H σ s u → j.2 ∈ clAt H σ s' u' → ¬ checks H j.1 ⊆ clAt H σ s' u' →
+      j ∈ J → j.2 ∈ clAt H σ s u → j.2 ∈ clAt H σ s' u' → ¬ FlipDecoder.nbr H j.1 ⊆ clAt H σ s' u' →
       ¬ s < s' := by
     intro s s' u u' j hu hj hju hju' hsub hlt
     refine hsub ?_
@@ -394,7 +395,7 @@ theorem exists_dense {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w) 
     have h : ∀ N ∈ P.activeCores t 0, ∃ j ∈ J, N = P.cl 0 j.2 := by
       intro N hN
       obtain ⟨⟨v, rfl⟩, -, u, huN, hcore, htu⟩ := Process.mem_activeCores.1 hN
-      obtain ⟨f, hf, huf⟩ : ∃ f, z f ≠ 0 ∧ u ∈ checks H f := by
+      obtain ⟨f, hf, huf⟩ : ∃ f, z f ≠ 0 ∧ u ∈ FlipDecoder.nbr H f := by
         by_contra hno
         push Not at hno
         refine hcore.1 ?_
@@ -414,7 +415,7 @@ theorem exists_dense {z : F → F2} {w : ℕ} (hw : ∀ f, #(checks H f) ≤ w) 
     refine le_trans ?_ hJ
     rw [← card_sigma (range n) fun s => P.activeCores t (2 * s + 1)]
     have h : ∀ a ∈ (range n).sigma fun s => P.activeCores t (2 * s + 1), ∃ j ∈ J,
-        j.2 ∈ a.2 ∧ ¬ checks H j.1 ⊆ a.2 := by
+        j.2 ∈ a.2 ∧ ¬ FlipDecoder.nbr H j.1 ⊆ a.2 := by
       rintro ⟨s, N⟩ ha
       obtain ⟨u, hu, htu, hN⟩ := hodd (mem_sigma.1 ha).2
       simp only at hN ⊢

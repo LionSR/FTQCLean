@@ -161,7 +161,7 @@ theorem projector_mulVec_single (C : CSSCode ι) (a : ι → F2) :
           by_cases hy : y - a ∈ C.C_X
           · have : y = a + (y - a) := by abel
             simp only [CSSCode.cosetState, hy, ↓reduceIte, star_one, mul_one]
-            rw [this, cssCodeword_add hχ hy]
+            rw [this, CSSCode.apply_add_of_mem_codeSpace _ hχ hy]
           · simp [CSSCode.cosetState, hy]
         rw [h1, CSSCode.star_cosetState_dotProduct_self, mul_comm]
       rw [hsum, ← mul_assoc, inv_mul_cancel₀ hcard, one_mul]
@@ -824,7 +824,7 @@ theorem stateCode_support {A : Submodule F2 (ι → F2)} {χ : (ι → F2) → �
 /-- The codewords of the code of the state of `A` are invariant under the words of `A`. -/
 theorem stateCode_invariant {A : Submodule F2 (ι → F2)} {χ : (ι → F2) → ℂ}
     (hχ : χ ∈ (stateCode A).toStabCode.codeSpace) : ∀ c ∈ A, ∀ d, χ (d + c) = χ d :=
-  fun _ hc d => cssCodeword_add hχ hc d
+  fun _ hc d => CSSCode.apply_add_of_mem_codeSpace _ hχ hc d
 
 omit [DecidableEq ι] in
 /-- A CSS code lies below the code of its `|0̄⟩`. -/

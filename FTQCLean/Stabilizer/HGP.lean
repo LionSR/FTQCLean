@@ -97,26 +97,6 @@ end Matrix
 
 /-! ### Helper lemmas for `F2` and Hamming weights -/
 
-private theorem hammingNorm_prod_ite_left {α β γ : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] [Zero γ] [DecidableEq γ] (a₀ : α) (g : β → γ) :
-    hammingNorm (fun p : α × β => if a₀ = p.1 then g p.2 else 0) = hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single a₀]
-  · simp
-  · intro a _ ha
-    simp [Ne.symm ha]
-  · intro h; exact absurd (Finset.mem_univ a₀) h
-
-private theorem hammingNorm_prod_ite_right {α β γ : Type*} [Fintype α] [Fintype β]
-    [DecidableEq β] [Zero γ] [DecidableEq γ] (b₀ : β) (f : α → γ) :
-    hammingNorm (fun p : α × β => if b₀ = p.2 then f p.1 else 0) = hammingNorm f := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type_right]
-  rw [Finset.sum_eq_single b₀]
-  · simp
-  · intro b _ hb
-    simp [Ne.symm hb]
-  · intro h; exact absurd (Finset.mem_univ b₀) h
-
 /-! ### Hypergraph product check matrices and CSS orthogonality -/
 
 /-- The `X`-check matrix `[ H₁ ⊗ I_{n₂} | I_{r₁} ⊗ H₂ᵀ ]` of the hypergraph product of `H₁` and

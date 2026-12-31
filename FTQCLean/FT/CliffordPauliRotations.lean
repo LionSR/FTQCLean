@@ -102,13 +102,6 @@ private theorem eq_add_single_iff' (j : ι) (t s : ι → F2) :
     · subst hi; simpa using hj
     · simp [Pi.single_eq_of_ne hi, hne i hi]
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem eq_iff' (j : ι) (t s : ι → F2) :
-    t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
-  constructor
-  · intro ht; exact ⟨fun i _ ↦ congrFun ht i, congrFun ht j⟩
-  · rintro ⟨hne, hj⟩; ext i; by_cases hi : i = j <;> simp_all
-
 private theorem inv_sqrt_two : ((√2 : ℝ) : ℂ)⁻¹ = ((√2 / 2 : ℝ) : ℂ) := by
   have h : ((√2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 := by
     push_cast
@@ -125,7 +118,7 @@ theorem hadamard_eq (j : ι) :
   ext t s
   rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply,
     toMatrix_X_apply, toMatrix_Z_apply]
-  simp only [eq_add_single_iff' j, eq_iff' j, _root_.Qubit.hadamard,
+  simp only [eq_add_single_iff' j, Function.eq_iff_forall_ne_and j, _root_.Qubit.hadamard,
     Matrix.smul_apply, Matrix.of_apply, inv_sqrt_two]
   by_cases hoff : ∀ i ≠ j, t i = s i
   · simp only [iff_true_intro hoff, true_and, ↓reduceIte]

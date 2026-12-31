@@ -47,10 +47,6 @@ theorem mem_sources {U : Finset ι} {i : ι} {A B : Finset κ} {j k : κ}
     exact (he hi (by rw [← he₁, ← he₂, singleton_union])).elim
   exact mem_image.mpr ⟨(j, k), mem_product.mpr ⟨hj, hk⟩, rfl⟩
 
-theorem pair_flip {j k : κ} : ({j, k} : Finset κ) = {k, j} := by
-  ext
-  simp only [mem_insert, mem_singleton, or_comm]
-
 variable [Fintype κ] {g : κ → Symp ι F2} {U : Finset ι} {i : ι}
 
 def supply (g : κ → Symp ι F2) (U : Finset ι) (i : ι) :=
@@ -70,17 +66,17 @@ private theorem kinds {j k : κ} (hc : cross g i j k ≠ 0) :
 
 theorem supplied {j k : κ} (hc : cross g i j k ≠ 0)
     (he : i ∈ U → ∀ t, {j, k} ≠ labels g (i, t)) : {j, k} ∈ supply g U i := by
-  have ha (hi : i ∈ U) (t) : {k, j} ≠ labels g (i, t) := by rw [pair_flip]; exact he hi t
+  have ha (hi : i ∈ U) (t) : {k, j} ≠ labels g (i, t) := by rw [Finset.pair_comm]; exact he hi t
   simp only [supply, mem_union]
   rcases kinds hc with h | h | h | h | h | h
   · exact Or.inl (Or.inl (mem_sources h.1 h.2 (fun hi => by rw [← x_label]; exact he hi 0)))
-  · rw [pair_flip]
+  · rw [Finset.pair_comm]
     exact Or.inl (Or.inl (mem_sources h.1 h.2 (fun hi => by rw [← x_label]; exact ha hi 0)))
   · exact Or.inl (Or.inr (mem_sources h.1 h.2 (fun hi => by rw [← z_label]; exact he hi 1)))
-  · rw [pair_flip]
+  · rw [Finset.pair_comm]
     exact Or.inl (Or.inr (mem_sources h.1 h.2 (fun hi => by rw [← z_label]; exact ha hi 1)))
   · exact Or.inr (mem_sources h.1 h.2 (fun hi => by rw [← y_label]; exact he hi 2))
-  rw [pair_flip]
+  rw [Finset.pair_comm]
   exact Or.inr (mem_sources h.1 h.2 (fun hi => by rw [← y_label]; exact ha hi 2))
 
 variable [Fintype ι]

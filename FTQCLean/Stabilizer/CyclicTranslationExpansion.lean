@@ -131,14 +131,6 @@ theorem hammingNorm_eq_sum {α : Type*} [Fintype α] (f : α → F2) :
   exact Equiv.sum_comp (Equiv.prodCongr (Equiv.refl ι) (Equiv.mulRight t))
     (fun p => if f p ≠ 0 then 1 else 0)
 
-omit [Group G] in
-/-- The Hamming weight of a vector on `ι × G` is the sum of the weights of its rows (review §4.3,
-L557–558; arXiv:2012.04068v2, §V: `|a| = Σ_i |a_i|`). -/
-theorem hammingNorm_eq_sum_row [Fintype ι] [Fintype G] (f : ι × G → F2) :
-    hammingNorm f = ∑ j, hammingNorm (fun g => f (j, g)) := by
-  rw [hammingNorm_eq_sum, Fintype.sum_prod_type]
-  exact sum_congr rfl fun j _ => (hammingNorm_eq_sum _).symm
-
 /-- A binary matrix on `κ × G` and `ι × G` commutes with the right translations of `G`: the block
 matrix `B(A)` of a matrix over `𝔽₂[G]` (Panteleev–Kalachev, arXiv:2012.04068v2, §III; review
 §4.3, L557–558). -/
@@ -231,8 +223,8 @@ theorem exists_le_hammingNorm_add_rt [Fintype G] [Fintype ι] [Nonempty G] (f : 
   have hlt : ∑ t : G, hammingNorm (f + rt t f) < ∑ _t : G, hammingNorm f :=
     sum_lt_sum_of_nonempty univ_nonempty fun t _ => hcon t
   have hle : Fintype.card G * hammingNorm f ≤ ∑ t, hammingNorm (f + rt t f) := by
-    rw [hammingNorm_eq_sum_row, mul_sum]
-    simp_rw [hammingNorm_eq_sum_row (f + rt _ f)]
+    rw [hammingNorm_prod, mul_sum]
+    simp_rw [hammingNorm_prod (f + rt _ f)]
     rw [sum_comm]
     exact sum_le_sum fun j _ => card_mul_le_sum_row _ (hf j)
   rw [sum_const, card_univ, smul_eq_mul] at hlt
@@ -455,7 +447,7 @@ theorem caseTwo {M : Matrix (κ × G) (ι × G) F2} (hM : IsRtInvariant M) {s : 
       (congrFun h0 x)
   obtain ⟨⟨i₀, g₀⟩, hi₀⟩ := Function.ne_iff.1 hy0
   have hyℓ : Fintype.card G ≤ hammingNorm y := by
-    rw [hammingNorm_eq_sum_row]
+    rw [hammingNorm_prod]
     refine le_trans ?_ (single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i₀))
     rw [hammingNorm, ← card_univ]
     refine le_of_eq (congrArg _ ?_)

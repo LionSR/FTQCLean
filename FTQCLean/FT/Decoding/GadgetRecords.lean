@@ -116,7 +116,7 @@ theorem distance_on {d : ℕ} (hd : P.DistGE d) (x y : ∀ i, A i) (S : Finset I
       simp_rw [hH, ← map_sum, he, map_zero]
     · rw [Matrix.mulVec_sum]
       simpa only [hL] using hl
-  exact (hd _ h).trans ((QuantumTanner.hammingNorm_sum_le S e).trans
+  exact (hd _ h).trans ((hammingNorm_sum_le S e).trans
     (sum_le_sum fun i _ => hw i))
 
 /-- Cost comparison on an isolated set, by splicing the actual histories back

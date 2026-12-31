@@ -309,8 +309,8 @@ theorem exists_critical_left_sharp {H₁ : Matrix r₁ n₁ F2} {Δ₁ m₁ : �
     (hdeg : ∀ j, hammingNorm (H₁.col j) = Δ₁) (hδ0 : 0 ≤ δ₁)
     (hexp : IsVertexExpanding H₁ Δ₁ m₁ δ₁) (hrow : ∀ i, ∃ j, H₁ i j ≠ 0)
     {e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (he : e ≠ 0) (hem : hammingNorm e ≤ m₁) :
-    ∃ j₁ : n₁, ∃ GC : Finset r₁, GC ⊆ lineC H₁ j₁ ∧
-      ((lineC H₁ j₁ \ GC).card : ℝ) ≤ 2 * δ₁ * Δ₁ ∧
+    ∃ j₁ : n₁, ∃ GC : Finset r₁, GC ⊆ HGPSSF.cn H₁ j₁ ∧
+      ((HGPSSF.cn H₁ j₁ \ GC).card : ℝ) ≤ 2 * δ₁ * Δ₁ ∧
       (∀ i₁ ∈ GC, ∀ j₁', j₁' ≠ j₁ → H₁ i₁ j₁' ≠ 0 → ∀ j₂, e (Sum.inl (j₁', j₂)) = 0) ∧
       ((∃ j₂, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, ∃ i₂, e (Sum.inr (i₁, i₂)) ≠ 0) := by
   classical
@@ -331,8 +331,8 @@ theorem exists_critical_left_sharp {H₁ : Matrix r₁ n₁ F2} {Δ₁ m₁ : �
     rcases q with p | ⟨i₁, i₂⟩
     · exact absurd (hV p) hq
     obtain ⟨j₁, hj₁⟩ := hrow i₁
-    have hi₁ : i₁ ∈ lineC H₁ j₁ := mem_filter.2 ⟨mem_univ _, hj₁⟩
-    refine ⟨j₁, lineC H₁ j₁, subset_rfl, ?_, fun _ _ _ _ _ j₂ ↦ hV _, ?_⟩
+    have hi₁ : i₁ ∈ HGPSSF.cn H₁ j₁ := mem_filter.2 ⟨mem_univ _, hj₁⟩
+    refine ⟨j₁, HGPSSF.cn H₁ j₁, subset_rfl, ?_, fun _ _ _ _ _ j₂ ↦ hV _, ?_⟩
     · rw [sdiff_self, bot_eq_empty, card_empty, Nat.cast_zero]
       positivity
     · exact Or.inr ⟨i₁, hi₁, i₂, hq⟩
@@ -352,8 +352,8 @@ theorem exists_critical_right_sharp {H₂ : Matrix r₂ n₂ F2} {Δ₂ m₂ : �
     (hexp : IsVertexExpanding H₂ᵀ Δ₂ m₂ δ₂) (hcol : ∀ j, ∃ i, H₂ i j ≠ 0)
     {e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2} (hem : hammingNorm e ≤ m₂) (j₁ : n₁) (GC : Finset r₁)
     (hne : (∃ j₂, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, ∃ i₂, e (Sum.inr (i₁, i₂)) ≠ 0) :
-    ∃ i₂ : r₂, ∃ GV : Finset n₂, GV ⊆ lineV H₂ i₂ ∧
-      ((lineV H₂ i₂ \ GV).card : ℝ) ≤ 2 * δ₂ * Δ₂ ∧
+    ∃ i₂ : r₂, ∃ GV : Finset n₂, GV ⊆ HGPSSF.rn H₂ i₂ ∧
+      ((HGPSSF.rn H₂ i₂ \ GV).card : ℝ) ≤ 2 * δ₂ * Δ₂ ∧
       (∀ j₂ ∈ GV, ∀ i₂', i₂' ≠ i₂ → H₂ i₂' j₂ ≠ 0 → ∀ i₁ ∈ GC, e (Sum.inr (i₁, i₂')) = 0) ∧
       ((∃ j₂ ∈ GV, e (Sum.inl (j₁, j₂)) ≠ 0) ∨ ∃ i₁ ∈ GC, e (Sum.inr (i₁, i₂)) ≠ 0) := by
   classical
@@ -376,8 +376,8 @@ theorem exists_critical_right_sharp {H₂ : Matrix r₂ n₂ F2} {Δ₂ m₂ : �
       · exact h
       · exact absurd (hC i₁ hi₁ i₂) h
     obtain ⟨i₂, hi₂⟩ := hcol j₂
-    have hj₂L : j₂ ∈ lineV H₂ i₂ := mem_filter.2 ⟨mem_univ _, hi₂⟩
-    refine ⟨i₂, lineV H₂ i₂, subset_rfl, ?_, fun _ _ i₂' _ _ i₁ hi₁ ↦ hC i₁ hi₁ i₂',
+    have hj₂L : j₂ ∈ HGPSSF.rn H₂ i₂ := mem_filter.2 ⟨mem_univ _, hi₂⟩
+    refine ⟨i₂, HGPSSF.rn H₂ i₂, subset_rfl, ?_, fun _ _ i₂' _ _ i₁ hi₁ ↦ hC i₁ hi₁ i₂',
       Or.inl ⟨j₂, hj₂L, hj₂⟩⟩
     rw [sdiff_self, bot_eq_empty, card_empty, Nat.cast_zero]
     positivity
@@ -472,8 +472,8 @@ theorem hammingNorm_le_of_mem_hgpFlips {H₁ : Matrix r₁ n₁ F2} {H₂ : Matr
   have hle : hammingNorm F ≤ hammingNorm ((hgpHZ H₁ H₂).row (j₁, i₂)) :=
     card_le_card fun q hq ↦ mem_filter.2 ⟨mem_univ _, hg q (mem_filter.1 hq).2⟩
   rw [hrow, hammingNorm_lineVec] at hle
-  have h1 : (lineV H₂ i₂).card = Δ₂ := hr i₂
-  have h2 : (lineC H₁ j₁).card = Δ₁ := hc j₁
+  have h1 : (HGPSSF.rn H₂ i₂).card = Δ₂ := hr i₂
+  have h2 : (HGPSSF.cn H₁ j₁).card = Δ₁ := hc j₁
   omega
 
 /-- The arithmetic of FGL (i) (arXiv:1808.03821, §3.2, function analysis of
@@ -575,10 +575,10 @@ theorem exists_subflip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
   set YC := GC.filter (fun i ↦ ¬ u i ≠ 0)
   set XV := GV.filter (w · ≠ 0)
   set YV := GV.filter (fun j ↦ ¬ w j ≠ 0)
-  have hXC : XC ⊆ lineC H₁ j₁ := (filter_subset _ _).trans hGC
-  have hYC : YC ⊆ lineC H₁ j₁ := (filter_subset _ _).trans hGC
-  have hXV : XV ⊆ lineV H₂ i₂ := (filter_subset _ _).trans hGV
-  have hYV : YV ⊆ lineV H₂ i₂ := (filter_subset _ _).trans hGV
+  have hXC : XC ⊆ HGPSSF.cn H₁ j₁ := (filter_subset _ _).trans hGC
+  have hYC : YC ⊆ HGPSSF.cn H₁ j₁ := (filter_subset _ _).trans hGC
+  have hXV : XV ⊆ HGPSSF.rn H₂ i₂ := (filter_subset _ _).trans hGV
+  have hYV : YV ⊆ HGPSSF.rn H₂ i₂ := (filter_subset _ _).trans hGV
   have hdC : Disjoint XC YC := disjoint_filter_filter_not _ _ _
   have hdV : Disjoint XV YV := disjoint_filter_filter_not _ _ _
   have hUC : XC ∪ YC = GC := filter_union_filter_not_eq _ _
@@ -587,8 +587,8 @@ theorem exists_subflip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
   have hcV : XV.card + YV.card = GV.card := card_filter_add_card_filter_not _
   have hLC := card_sdiff_add_card_eq_card hGC
   have hLV := card_sdiff_add_card_eq_card hGV
-  have hLCc : (lineC H₁ j₁).card = Δ₁ := hL.col_weight₁ j₁
-  have hLVc : (lineV H₂ i₂).card = Δ₂ := hL.row_weight₂ i₂
+  have hLCc : (HGPSSF.cn H₁ j₁).card = Δ₁ := hL.col_weight₁ j₁
+  have hLVc : (HGPSSF.rn H₂ i₂).card = Δ₂ := hL.row_weight₂ i₂
   have hXCs := card_sdiff_add_card_eq_card hXC
   have hXVs := card_sdiff_add_card_eq_card hXV
   have one_of {a : F2} (h : a ≠ 0) : a = 1 := F2.eq_one_of_ne_zero h
@@ -646,10 +646,10 @@ theorem exists_subflip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
     rw [hwF] at h2
     rw [hwg, mul_comm Δ₂ Δ₁] at h1
     omega
-  have htF : hgpHX H₁ H₂ *ᵥ F = flipSyn (lineC H₁ j₁) (lineV H₂ i₂) XC XV :=
+  have htF : hgpHX H₁ H₂ *ᵥ F = flipSyn (HGPSSF.cn H₁ j₁) (HGPSSF.rn H₂ i₂) XC XV :=
     hgpHX_mulVec_lineVec H₁ H₂ j₁ i₂ XV XC
   have hHF : hammingNorm (hgpHX H₁ H₂ *ᵥ F) =
-      XC.card * (lineV H₂ i₂ \ XV).card + (lineC H₁ j₁ \ XC).card * XV.card := by
+      XC.card * (HGPSSF.rn H₂ i₂ \ XV).card + (HGPSSF.cn H₁ j₁ \ XC).card * XV.card := by
     rw [htF, hammingNorm_flipSyn hXC hXV]
   have hpos₁ := hL.pos₁
   have hpos₂ := hL.pos₂
@@ -666,9 +666,9 @@ theorem exists_subflip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂
     exact two_bound (hXVs.trans hLVc) (hXCs.trans hLCc) hlines hpos₁ hpos₂
   · rw [hwF, hHF, mulVec_add, htF]
     have d₁' : ((XC.card : ℝ) * YV.card + YC.card * XV.card) -
-        (XC.card * (lineV H₂ i₂ \ GV).card + (lineC H₁ j₁ \ GC).card * XV.card) ≤
+        (XC.card * (HGPSSF.rn H₂ i₂ \ GV).card + (HGPSSF.cn H₁ j₁ \ GC).card * XV.card) ≤
         (hammingNorm (hgpHX H₁ H₂ *ᵥ e) : ℝ) -
-          hammingNorm (hgpHX H₁ H₂ *ᵥ e + flipSyn (lineC H₁ j₁) (lineV H₂ i₂) XC XV) := by
+          hammingNorm (hgpHX H₁ H₂ *ᵥ e + flipSyn (HGPSSF.cn H₁ j₁) (HGPSSF.rn H₂ i₂) XC XV) := by
       have := d₁
       push_cast at this
       exact_mod_cast this

@@ -840,7 +840,7 @@ theorem measHerm_ops : FOp.MeasHerm (LOp.circ (C.ops π)) := by
     · unfold zRound at h; split_ifs at h
       · obtain ⟨a, -, ha | ha⟩ := LOp.mem_trips h
         · cases ha
-        · cases ha; exact LOp.isHermitian_ofZ _
+        · cases ha; exact LOp.Pauli.isHermitian_ofZ _
       · simp at h
     · unfold xRound at h; split_ifs at h
       · obtain ⟨a, -, ha | ha⟩ := LOp.mem_trips h
@@ -858,7 +858,7 @@ theorem measHerm_ops : FOp.MeasHerm (LOp.circ (C.ops π)) := by
     cases hp
     split_ifs
     · exact LOp.isHermitian_ofX _
-    · exact LOp.isHermitian_ofZ _
+    · exact LOp.Pauli.isHermitian_ofZ _
 
 
 /-! ### Frame variables -/

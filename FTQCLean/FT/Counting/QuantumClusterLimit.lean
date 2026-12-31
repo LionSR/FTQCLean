@@ -60,11 +60,12 @@ section General
 variable {C F : Type*} [Fintype C] [DecidableEq C] [Fintype F]
 
 theorem mem_pairs {H : Matrix C F F2} {U : Finset C} {e : F × C × C} : e ∈ pairs H U ↔
-    e.2.1 ∈ checks H e.1 ∧ e.2.2 ∈ checks H e.1 ∧ e.2.1 ∈ U ∧ e.2.2 ∈ U := by
+    e.2.1 ∈ FlipDecoder.nbr H e.1 ∧ e.2.2 ∈ FlipDecoder.nbr H e.1 ∧ e.2.1 ∈ U ∧ e.2.2 ∈ U := by
   simp [pairs]
 
 theorem mem_grow {H : Matrix C F F2} {σ : C → F2} {U : Finset C} {c : C} : c ∈ grow H σ U ↔
-    c ∈ U ∨ ∃ f, c ∈ checks H f ∧ ∃ d ∈ checks H f, d ∈ U ∧ ¬ Solvable H σ (cl H U d) := by
+    c ∈ U ∨ ∃ f, c ∈ FlipDecoder.nbr H f ∧ ∃ d ∈ FlipDecoder.nbr H f,
+        d ∈ U ∧ ¬ Solvable H σ (cl H U d) := by
   classical
   unfold grow
   rw [mem_union, mem_filter]
@@ -73,14 +74,15 @@ theorem mem_grow {H : Matrix C F F2} {σ : C → F2} {U : Finset C} {c : C} : c 
 open Classical in
 /-- All clusters absorb the checks that share a fault with them. -/
 noncomputable def growAll (H : Matrix C F F2) (U : Finset C) : Finset C :=
-  U ∪ univ.filter fun c => ∃ f, c ∈ checks H f ∧ ∃ d ∈ checks H f, d ∈ U
+  U ∪ univ.filter fun c => ∃ f, c ∈ FlipDecoder.nbr H f ∧ ∃ d ∈ FlipDecoder.nbr H f, d ∈ U
 
 /-- The checks at distance at most `r` from the violated checks. -/
 noncomputable def ball (H : Matrix C F F2) (σ : C → F2) (r : ℕ) : Finset C :=
   (growAll H)^[r] (univ.filter fun c => σ c ≠ 0)
 
 theorem mem_ball_succ {H : Matrix C F F2} {σ : C → F2} {r : ℕ} {c : C} :
-    c ∈ ball H σ (r + 1) ↔ c ∈ ball H σ r ∨ ∃ f, c ∈ checks H f ∧ ∃ d ∈ checks H f,
+    c ∈ ball H σ (r + 1) ↔ c ∈ ball H σ r ∨ ∃ f, c ∈ FlipDecoder.nbr H f ∧ ∃ d ∈ FlipDecoder.nbr H
+        f,
       d ∈ ball H σ r := by
   classical
   unfold ball

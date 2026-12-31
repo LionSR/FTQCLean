@@ -41,7 +41,7 @@ private theorem total_ideal_column (s : Sector) (ψ : (Edge L → F2) → ℂ) :
       sum_congr rfl fun x _ => congrArg (· * ψ x) (entry v x)
     simp only [applyH]
     have iso : Qubit.hadamardᴴ * Qubit.hadamard = 1 :=
-      Unitary.star_mul_self_of_mem Universality.qubitHadamard_mem_unitaryGroup
+      Unitary.star_mul_self_of_mem Qubit.hadamard_mem_unitaryGroup
     have castSum (f : (Edge L → F2) → ℂ) : ((∑ x, ‖f x‖ ^ 2 : ℝ) : ℂ) =
         ∑ x, star (f x) * f x := by
       push_cast

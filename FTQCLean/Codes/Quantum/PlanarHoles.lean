@@ -86,25 +86,11 @@ abbrev faceCheck (m n : ℕ) : Matrix (Fin m × Fin (n + 1))
     ((Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))) F2 :=
   hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ
 
-/-- `(openRepCheck k *ᵥ x) i = x i + x (i + 1)`. Used for Trivedi, NAT3045 (2026), Part 2,
-§5. -/
-theorem openRepCheck_mulVec_apply' (k : ℕ) (x : Fin (k + 1) → F2) (i : Fin k) :
-    (openRepCheck k *ᵥ x) i = x i.castSucc + x i.succ := by
-  simp only [Matrix.mulVec, dotProduct, openRepCheck, Matrix.of_apply]
-  have hne : i.castSucc ≠ i.succ := fun h ↦ by simpa using congrArg Fin.val h
-  rw [← Finset.sum_subset (Finset.subset_univ {i.castSucc, i.succ}) (fun j _ hj ↦ ?_),
-    Finset.sum_pair hne]
-  · simp
-  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hj
-    have h1 : j.val ≠ i.val := fun h ↦ hj.1 (Fin.ext h)
-    have h2 : j.val ≠ i.val + 1 := fun h ↦ hj.2 (Fin.ext h)
-    simp [h1, h2]
-
 /-- Every row of `openRepCheck k` has two entries `1`, so `openRepCheck k` kills the all-ones
 vector. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem openRepCheck_mulVec_one (k : ℕ) : openRepCheck k *ᵥ (fun _ ↦ (1 : F2)) = 0 := by
   funext i
-  rw [openRepCheck_mulVec_apply']
+  rw [openRepCheck_mulVec_apply]
   rfl
 
 /-- The entries of `(openRepCheck k)ᵀ *ᵥ g` add up to `0`.
@@ -230,7 +216,7 @@ Part 2, §5.4). -/
 theorem faceCheck_mulVec_leftString (a : Fin m) (b : Fin (n + 1)) :
     faceCheck m n *ᵥ leftString a b = Pi.single (a, b) 1 := by
   funext ⟨a', b'⟩
-  rw [faceCheck_mulVec_apply, openRepCheck_mulVec_apply']
+  rw [faceCheck_mulVec_apply, openRepCheck_mulVec_apply]
   simp only [leftString, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, Fin.val_castSucc,
     Fin.val_succ]
   rw [show (fun _ : Fin n ↦ (0 : F2)) = 0 from rfl, mulVec_zero, Pi.zero_apply, zero_add]
@@ -242,7 +228,7 @@ Part 2, §5.4). -/
 theorem faceCheck_mulVec_rightString (a : Fin m) (b : Fin (n + 1)) :
     faceCheck m n *ᵥ rightString a b = Pi.single (a, b) 1 := by
   funext ⟨a', b'⟩
-  rw [faceCheck_mulVec_apply, openRepCheck_mulVec_apply']
+  rw [faceCheck_mulVec_apply, openRepCheck_mulVec_apply]
   simp only [rightString, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, Fin.val_castSucc,
     Fin.val_succ]
   rw [show (fun _ : Fin n ↦ (0 : F2)) = 0 from rfl, mulVec_zero, Pi.zero_apply, zero_add]
@@ -394,7 +380,7 @@ theorem min_le_hammingNorm_of_mem_planarHoleCode {a : Fin m} {b : Fin (n + 1)}
       · subst ha; simp [Pi.single_apply]
       · simp [ha]
     simp only [faceCheck_mulVec_apply, Finset.sum_add_distrib,
-      sum_openRepCheck_transpose_mulVec, zero_add, openRepCheck_mulVec_apply'] at hsum
+      sum_openRepCheck_transpose_mulVec, zero_add, openRepCheck_mulVec_apply] at hsum
     exact hsum
 
 /-- **The `X`-distance of a code with one removed face.** Removing the face `(a, b)` of the
@@ -514,7 +500,7 @@ theorem two_add_card_le_hammingNorm_vecMul {a : Fin m} {b : Fin (n + 1)}
   have hz_inl : ∀ j ∈ faceNeighbors b, z (Sum.inl (a, j)) = 1 + c (a, otherRow b j) := by
     intro j hj
     simp only [faceNeighbors, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    rw [hz, vecMul_faceCheck_inl, openRepCheck_mulVec_apply', otherRow]
+    rw [hz, vecMul_faceCheck_inl, openRepCheck_mulVec_apply, otherRow]
     split_ifs with h
     · rw [h, hc]
     · have : j.succ = b := Fin.ext (by simp [Fin.ext_iff] at h; simp; omega)
@@ -767,7 +753,7 @@ def zLoopFull : (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1)) → F2 :=
 (2026), Part 2, §5.4). -/
 theorem zLoopFull_eq_zero {q} (hq : H.IsQubit q) : H.zLoopFull q = 0 := by
   rcases q with ⟨a, j⟩ | ⟨i, b⟩
-  · rw [zLoopFull, vecMul_faceCheck_inl, openRepCheck_mulVec_apply']
+  · rw [zLoopFull, vecMul_faceCheck_inl, openRepCheck_mulVec_apply]
     simp only [IsQubit] at hq
     simp only [faceInd, IsFace, Fin.val_castSucc, Fin.val_succ]
     rw [ite_eq_left (by omega), ite_eq_left (by omega)]
@@ -935,7 +921,7 @@ theorem hammingNorm_zLoopFull_le :
   · rcases q with ⟨a, j⟩ | ⟨i, b⟩
     · simp only [Finset.inl_mem_disjSum, Finset.mem_product, Finset.mem_filter,
         Finset.mem_univ, true_and, SA, SJ] at hq
-      rw [zLoopFull, vecMul_faceCheck_inl, openRepCheck_mulVec_apply']
+      rw [zLoopFull, vecMul_faceCheck_inl, openRepCheck_mulVec_apply]
       simp only [faceInd, IsFace, Fin.val_castSucc, Fin.val_succ]
       split_ifs <;> first | rfl | omega
     · simp only [Finset.inr_mem_disjSum, Finset.mem_product, Finset.mem_filter,
@@ -1522,7 +1508,7 @@ theorem min_le_hammingNorm_of_mem_C_Z_dual {x : {q // ¬ H.IsQubit q} → F2}
       Finset.sum_eq_zero fun b' _ ↦ H.faceCheck_mulVec_ext hx fun hf ↦ by
         simp only [IsFace] at hf; omega
     simp only [faceCheck_mulVec_apply, Finset.sum_add_distrib,
-      sum_openRepCheck_transpose_mulVec, zero_add, openRepCheck_mulVec_apply'] at hsum
+      sum_openRepCheck_transpose_mulVec, zero_add, openRepCheck_mulVec_apply] at hsum
     exact hsum
   have hnorm : hammingNorm y ≤ hammingNorm x :=
     (hammingNorm_rowSum_le (H.ext x)).trans (H.hammingNorm_ext x).le
@@ -1590,7 +1576,7 @@ theorem zLoopMin_le_hammingNorm_vecMul {c : Fin m × Fin (n + 1) → F2}
   have hcol : ∀ (a : Fin m) (t : ℕ) (ht : t + 1 < n + 1),
       z (Sum.inl (a, ⟨t, by omega⟩)) = c (a, ⟨t, by omega⟩) + c (a, ⟨t + 1, ht⟩) := by
     intro a t ht
-    rw [hz, vecMul_faceCheck_inl, openRepCheck_mulVec_apply']
+    rw [hz, vecMul_faceCheck_inl, openRepCheck_mulVec_apply]
     rfl
   have hHa := H.ha
   have hHb := H.hb
@@ -1747,7 +1733,7 @@ theorem min_le_hammingNorm_of_mem_C_X_dual {z : {q // ¬ H.IsQubit q} → F2}
     fun a ha1 ha2 b h1 h2 ↦ by
       refine (eq_of_forall_add_eq_zero (fun b' ↦ c (a, b')) h1 b.isLt fun t ht ht1 ht2 ↦ ?_).symm
       have h := hrem (Sum.inl (a, ⟨t, by omega⟩)) (by simp only [IsQubit]; omega)
-      rw [vecMul_faceCheck_inl, openRepCheck_mulVec_apply'] at h
+      rw [vecMul_faceCheck_inl, openRepCheck_mulVec_apply] at h
       exact h
   have hc1 : c H.corner = 1 := by
     rcases hcorner with h | h
@@ -1797,7 +1783,7 @@ Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem boxInd_vecMul_eq_zero {lo hi : ℕ} (hlo : lo ≤ H.b₀) (hhi : H.b₀ + H.ay ≤ hi) {q}
     (hq : H.IsQubit q) : (H.boxInd lo hi ᵥ* faceCheck m n) q = 0 := by
   rcases q with ⟨a, j⟩ | ⟨i, b⟩
-  · rw [vecMul_faceCheck_inl, openRepCheck_mulVec_apply']
+  · rw [vecMul_faceCheck_inl, openRepCheck_mulVec_apply]
     simp only [IsQubit] at hq
     simp only [boxInd, Fin.val_castSucc, Fin.val_succ]
     rw [ite_eq_left (by omega), ite_eq_left (by omega)]
@@ -1843,7 +1829,7 @@ theorem hammingNorm_boxInd_vecMul_le {lo hi : ℕ} (hlo : lo ≤ H.b₀) (hhi : 
   · rcases q with ⟨a, j⟩ | ⟨i, b⟩
     · simp only [Finset.inl_mem_disjSum, Finset.mem_product, Finset.mem_filter,
         Finset.mem_univ, true_and, SA, SJ] at hq
-      rw [vecMul_faceCheck_inl, openRepCheck_mulVec_apply']
+      rw [vecMul_faceCheck_inl, openRepCheck_mulVec_apply]
       simp only [boxInd, Fin.val_castSucc, Fin.val_succ]
       split_ifs <;> first | rfl | omega
     · simp only [Finset.inr_mem_disjSum, Finset.mem_product, Finset.mem_filter,

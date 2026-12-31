@@ -622,7 +622,7 @@ theorem zeroState_apply {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
   by_cases hd : checkMatrix *ᵥ d = 0
   · by_cases hp : parity d = 0
     · rw [ite_eq_left ⟨hd, hp⟩, mul_one]
-      have := cssCodeword_add hcode ((mem_C_X_iff d).2 ⟨hd, hp⟩) 0
+      have := CSSCode.apply_add_of_mem_codeSpace _ hcode ((mem_C_X_iff d).2 ⟨hd, hp⟩) 0
       rwa [zero_add] at this
     · rw [ite_eq_right (fun h => hp h.2), mul_zero]
       have h : Pauli.toMatrix (F.zbar 0) *ᵥ z.vec = z.vec := z.zbar_mulVec 0
