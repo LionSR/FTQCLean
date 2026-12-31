@@ -1707,7 +1707,8 @@ theorem perStep_lam_conjecture_false {c C : ℝ} (hc : 0 < c) (hC : 0 ≤ C) :
     ∃ (p : ℝ) (P : (Fin 4 → ZMod 2) → ℝ),
       0 < p ∧ p < 1 / 2 ∧ (∀ y, 0 ≤ P y) ∧ (∑ y, P y = 1) ∧
       lam mixShift (stepNoise p mixBlock P) - lam mixShift P <
-        c * p * Real.exp (-(C * (DiscreteEntropy.H (stepNoise p mixBlock P) - DiscreteEntropy.H P) / p)) *
+        c * p * Real.exp (-(C * (DiscreteEntropy.H (stepNoise p mixBlock P) - DiscreteEntropy.H P) /
+          p)) *
           (1 - 2 * lam mixShift P) := by
   let p' : ℝ := min (1 / 4) (c / 7)
   have hp'0 : 0 < p' := lt_min (by norm_num) (by positivity)
@@ -2125,7 +2126,8 @@ theorem shannonEntropy_le_log_card {V : Type*} [Fintype V] [Nonempty V]
   have hN : 0 < N := Nat.cast_pos.mpr Fintype.card_pos
   have hinv : 0 < N⁻¹ := inv_pos.mpr hN
   calc DiscreteEntropy.H P
-      = ∑ y : V, -(P y * log (P y)) := by unfold DiscreteEntropy.H; simp only [Real.negMulLog, neg_mul]
+      = ∑ y : V, -(P y * log (P y)) := by unfold DiscreteEntropy.H; simp only [Real.negMulLog,
+        neg_mul]
     _ ≤ ∑ y : V, (-(P y * log N⁻¹) + N⁻¹ - P y) :=
         Finset.sum_le_sum fun y _ => neg_mul_log_le_tangent (hP0 y) hinv
     _ = (∑ y : V, P y) * log N + N * N⁻¹ - ∑ y : V, P y := by

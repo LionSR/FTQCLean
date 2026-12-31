@@ -367,7 +367,8 @@ theorem IsSwapRule.transversal {Adj : ℕ × Bool → ℕ × Bool → Prop} {r :
 theorem twoSite_cnot4 {b₁ b₂ : B} (hb : b₁ ≠ b₂) :
     twoSite b₁ b₂ Universality.CliffordTGate.cnotLocal = HilbertMB.Stab.blkCX b₁ b₂ F2 := by
   ext x y
-  rw [twoSite, HilbertMB.Stab.blkCX, of_apply, of_apply, Universality.CliffordTGate.cnotLocal, of_apply, ← ite_and]
+  rw [twoSite, HilbertMB.Stab.blkCX, of_apply, of_apply, Universality.CliffordTGate.cnotLocal,
+      of_apply, ← ite_and]
   refine if_congr ⟨fun ⟨h1, h2⟩ => ?_, fun h => ?_⟩ rfl rfl
   · rw [Prod.mk.injEq] at h2
     funext k
@@ -400,7 +401,8 @@ theorem IsSwapRule.transversalCX {Adj : ℕ × Bool → ℕ × Bool → Prop} {r
         Tolerates (onLines l (blocksIn col) (blocksOut col) φ χ)
           ((F.toIdealDecoder z hMin hd).ftBlockGateSpace B
             (HilbertMB.Stab.blkCX b₁ b₂ (lam → F2))) := by
-  refine hr.transversal hK (F.toIdealDecoder z hMin hd) col b₁ b₂ (M := fun _ => Universality.CliffordTGate.cnotLocal)
+  refine hr.transversal hK (F.toIdealDecoder z hMin hd) col b₁ b₂ (M := fun _
+      => Universality.CliffordTGate.cnotLocal)
     (fun _ => ?_) ?_
   · rw [twoSite_cnot4 hb]
     exact HilbertMB.Stab.blkCX_unitary PauliFrame.f2_add_self hb

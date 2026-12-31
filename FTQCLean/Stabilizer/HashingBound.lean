@@ -166,7 +166,8 @@ theorem surprisalVar_nonneg {q : α → ℝ} (hq : ∀ a, 0 ≤ q a) : 0 ≤ sur
 
 /-- The surprisal has mean zero. -/
 theorem sum_mul_surprisal {q : α → ℝ} (hq1 : ∑ a, q a = 1) : ∑ a, q a * surprisal q a = 0 := by
-  simp only [surprisal, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hq1, one_mul, DiscreteEntropy.H,
+  simp only [surprisal, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hq1, one_mul,
+    DiscreteEntropy.H,
     Real.negMulLog]
   simp
 
@@ -710,7 +711,8 @@ theorem one_sub_entropy_div_le_stabilizerCapacity {q : F2 × F2 → ℝ} (hq : �
     intro R hR0 hR ε hε
     refine hashing_bound hq hq1 hR0 ?_ hε
     have h1 : R + DiscreteEntropy.H q / Real.log 2 < 1 := by linarith
-    have h2 : (R + DiscreteEntropy.H q / Real.log 2) * Real.log 2 = R * Real.log 2 + DiscreteEntropy.H q := by
+    have h2 : (R + DiscreteEntropy.H q / Real.log 2) * Real.log 2 = R * Real.log 2
+        + DiscreteEntropy.H q := by
       field_simp
     nlinarith
   have hbdd : BddAbove {R | 0 ≤ R ∧ IsAchievableRate q R} :=

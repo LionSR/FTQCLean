@@ -564,7 +564,8 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
   have htrT : ∀ j, getM trM j = prodIdx pos Tm (D.tr.getD j []) := fun j => by
     rw [getM, htrM, List.getD_eq_getElem?_getD, List.getElem?_map, List.getD_eq_getElem?_getD]
     cases D.tr[j]? <;> rfl
-  have hfixW : ∀ idx, (decP N (prodIdx pos Tm idx)).Fixes (Frag.posOfLoc (N₀.frag L hL) t) (vec W) :=
+  have hfixW : ∀ idx, (decP N (prodIdx pos Tm idx)).Fixes (Frag.posOfLoc (N₀.frag L hL) t) (vec W)
+      :=
     fixes_prodIdx N₀ N hpos hN Tm _ _ hT
   refine factorCert_of_target (N₀.frag L hL) a (S₀m.map (decP N)) E W t hE
     (r := dgM.length) (s := trM.length)

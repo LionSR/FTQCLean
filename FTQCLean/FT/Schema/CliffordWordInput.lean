@@ -389,7 +389,8 @@ weighted by the products of the coefficients of the states `σin j`, the blocks 
 `pairInit a`. -/
 theorem sum_ppCoef_pairTensor_mul (σin : Fin Np → Matrix (K ⊕ K → F2) (K ⊕ K → F2) ℂ)
     (G : (Fin (2 * Np + 2) → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (regTensor (pairTensor σin) (ppoB 0 0)) x z * G (FTQCLean.Tower.blockFrame (bpt x z)) =
+    ∑ x, ∑ z, ppCoef (regTensor (pairTensor σin) (ppoB 0 0)) x z * G
+        (FTQCLean.Tower.blockFrame (bpt x z)) =
       ∑ a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ j, ppCoef (σin j) (a j).1 (a j).2) * G (pairInit a) := by
   rw [sum_ppCoef_regTensor_ppoB_mul _ fun x z => G (FTQCLean.Tower.blockFrame (bpt x z))]

@@ -134,7 +134,8 @@ theorem nsq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J �
   set R := univ.map a
   have hnot : ∀ t, t ∉ R → ¬∃ j, a j = t := fun t ht ⟨j, hj⟩ => ht (by simp [R, ← hj])
   let e : (T → F2) ≃ (J → F2) × {y : T → F2 // ∀ t ∈ R, y t = 0} :=
-    { toFun := fun y => (y ∘ a, ⟨Finset.piecewise R 0 y, fun t ht => by simp [Finset.piecewise, ht]⟩)
+    { toFun := fun y => (y ∘ a, ⟨Finset.piecewise R 0 y, fun t ht
+      => by simp [Finset.piecewise, ht]⟩)
       invFun := fun p => Function.extend a p.1 p.2.val
       left_inv := fun y => by
         funext t

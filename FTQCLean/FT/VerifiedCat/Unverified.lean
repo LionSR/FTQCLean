@@ -104,7 +104,8 @@ noncomputable def completion (P L : Finset ι) : Matrix (ι → F2) (ι → F2) 
 
 theorem completion_mulVec {P L : Finset ι} (hPL : P ⊆ L) (v : (ι → F2) → ℂ) (σ : ι → F2) :
     (completion P L *ᵥ v) σ = omega⁻¹ ^ P.card *
-      (∏ i ∈ P, ((1 - Complex.I) / 2 * sgn (σ i) + (1 + Complex.I) / 2)) * v (σ + F2.indicator L) := by
+      (∏ i ∈ P, ((1 - Complex.I) / 2 * sgn (σ i) + (1 + Complex.I) / 2)) * v (σ + F2.indicator L) :=
+        by
   rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (σ + F2.indicator L)]
   · congr 1
     rw [completion, piKron_apply, ← Finset.prod_const, ← Finset.prod_mul_distrib,
@@ -116,7 +117,8 @@ theorem completion_mulVec {P L : Finset ι} (hPL : P ⊆ L) (v : (ι → F2) →
     · intro q _ hq
       by_cases hqL : q ∈ L
       · simp [hq, hqL, F2.indicator_apply, xpow]
-      · rw [ite_eq_right hq, ite_eq_right hqL, Pi.add_apply, F2.indicator_apply, ite_eq_right hqL, add_zero,
+      · rw [ite_eq_right hq, ite_eq_right hqL, Pi.add_apply, F2.indicator_apply, ite_eq_right hqL,
+          add_zero,
           Matrix.one_apply_eq]
   · intro τ _ hτ
     obtain ⟨q, hq⟩ : ∃ q, τ q ≠ σ q + F2.indicator L q := by
@@ -141,7 +143,8 @@ theorem hammingNorm_ind (s : Finset ι) : hammingNorm (F2.indicator s) = s.card 
   simp [F2.indicator_apply]
 
 omit [Fintype ι] in
-theorem ind_sub {t L : Finset ι} (h : t ⊆ L) : F2.indicator L - F2.indicator t = F2.indicator (L \ t) := by
+theorem ind_sub {t L : Finset ι} (h : t ⊆ L) : F2.indicator L - F2.indicator t =
+    F2.indicator (L \ t) := by
   funext i
   by_cases h1 : i ∈ t
   · simp [F2.indicator_apply, h1, h h1]
@@ -163,7 +166,8 @@ theorem not_proportional (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven) (hn : Odd (
   have hone' := one_notMem_C_X C hDE hn
   have hdual : C.C_X.dual = C.C_Z.dual := congrArg LinearCode.dual hSD
   have h11 : (1 : ι → F2) + 1 = 0 := funext fun _ => rfl
-  have hL1 : F2.indicator L + 1 ∈ C.C_X := (mem_C_X_or_of_mem_dual C hSD hDE hn hk hL).resolve_left hLC
+  have hL1 : F2.indicator L + 1 ∈ C.C_X := (mem_C_X_or_of_mem_dual C hSD hDE hn hk hL).resolve_left
+      hLC
   have hPc : P.card < L.card := Finset.card_lt_card hPL
   -- the positions of `P` are independent
   have hP : ∀ t ⊆ P, F2.indicator t ∈ C.C_X.dual → t = ∅ := by
@@ -683,7 +687,8 @@ verification of the pairs in common generators the same code needs `d` faults
 (`VerifiedCat.full_distance`). -/
 theorem unverified_two_faults (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (h2 : 2 ≤ L.card) :
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (h2
+        : 2 ≤ L.card) :
     ∃ (r : ι) (l : List ι) (hl : (r :: l).Nodup) (hall : ∀ q, q ∈ r :: l), ∃ K m,
       (unverified r l hl hall).Run (unverified r l hl hall).circuit 2 K ∧
       ¬ ∃ z : ℂ, ∀ φ ∈ C.toStabCode.codeSpace,

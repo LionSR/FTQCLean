@@ -515,7 +515,8 @@ contains the `k` terminal pairs `bad` of the fold and one more qubit. Then `|L| 
 wrong state pass the ideal decoder, with real `T` gates. The input is the encoded magic state. -/
 theorem harmful (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) {r : ι}
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) {r
+        : ι}
     {es : List (ι × ι)} (htree : IsTree {r} es Finset.univ) {qs : List ι} (hqs : qs.Nodup)
     (hall : ∀ q, q ∈ qs) {bad : ι × ι → Bool} (hbad : Terminal bad es)
     (hPL : pairs bad es ⊂ L) :
@@ -538,7 +539,8 @@ all qubits but one of a logical operator of least weight `2 k + 1`, then `k + 1`
 harmful. -/
 theorem half_distance (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) {r : ι}
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) {r
+        : ι}
     {es : List (ι × ι)} (htree : IsTree {r} es Finset.univ) {qs : List ι} (hqs : qs.Nodup)
     (hall : ∀ q, q ∈ qs) {bad : ι × ι → Bool} (hbad : Terminal bad es)
     (hPL : pairs bad es ⊆ L) (hcard : L.card = 2 * es.countP bad + 1) :
@@ -554,7 +556,8 @@ theorem half_distance (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEve
 operator of least weight at least three: `|L| - 1` faults are harmful. -/
 theorem harmful_last (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (h3 : 3 ≤ L.card)
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (h3
+        : 3 ≤ L.card)
     {r : ι} {es : List (ι × ι)} {e : ι × ι} (htree : IsTree {r} (es ++ [e]) Finset.univ)
     {qs : List ι} (hqs : qs.Nodup) (hall : ∀ q, q ∈ qs) (h1 : e.1 ∈ L) (h2 : e.2 ∈ L) :
     ∃ K, Run (circuit r (es ++ [e]) qs) (L.card - 1) K ∧
@@ -670,7 +673,8 @@ some fold check with real `T` gates lets a wrong state pass after `(|L| + 1) / 2
 verification of a cat, the same code needs `|L|` faults (`VerifiedCat.exists_check`). -/
 theorem exists_half_distance (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven)
     (hn : Odd (Fintype.card ι)) (hk : C.toStabCode.numLogical = 1) {L : Finset ι}
-    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (hodd : Odd L.card) :
+    (hL : F2.indicator L ∈ C.C_Z.dual) (hLC : F2.indicator L ∉ C.C_X) (hd : C.XDistGE L.card) (hodd
+        : Odd L.card) :
     ∃ (r : ι) (es : List (ι × ι)), IsTree {r} es Finset.univ ∧
       ∃ K, Run (circuit r es Finset.univ.toList) ((L.card + 1) / 2) K ∧
         ¬ ∃ z : ℂ, ∀ φ ∈ C.toStabCode.codeSpace,

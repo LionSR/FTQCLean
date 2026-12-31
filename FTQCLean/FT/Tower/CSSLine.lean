@@ -909,7 +909,8 @@ theorem run_rawProg_single (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (c : 
   rw [hdec, List.map_append, List.map_cons, List.nodup_append] at hnd
   have hpre : x.1 ∉ pre.map Prod.fst := fun hm => hnd.2.2 _ hm _ List.mem_cons_self rfl
   have hpost : x.1 ∉ post.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
-  rw [hdec, rawProg_append, rawProg_cons, run_append, run_append, CSSTower.run_faults_zero _ (rawProg path pre)
+  rw [hdec, rawProg_append, rawProg_cons, run_append, run_append,
+      CSSTower.run_faults_zero _ (rawProg path pre)
     (fun z hz => Pi.single_eq_of_ne (fun (he : z.1 = y) => hpre (by
       rw [← hyl, ← he]; exact fst_mem_of_mem_rawProg hz)) _)]
   refine run_congr (fun z hz => ⟨rfl, Pi.single_eq_of_ne (fun (he : z.1 = y) => hpost (by

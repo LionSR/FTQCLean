@@ -425,7 +425,8 @@ theorem prep_cert (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dPl
   set t' := t ∘ (N.isoG k).e
   have hT := fixes_runM_ref (Num.ref k (N.gBase k)) (N.NG k) (N.enum_NG k) (fun _ => rfl)
     [refOp k (N.gBase k), ⟨.measZ, N.gBase k, N.gBase k⟩] (valid_prepL k hk (N.gBase k))
-    (N.len k) (Frag.posOfLoc (N.nf k) t') (N.posRec_nf_eq_zero k t') (N.S0m checks lg k) (gIn0 C L k)
+    (N.len k) (Frag.posOfLoc (N.nf k) t') (N.posRec_nf_eq_zero k t') (N.S0m checks lg k)
+        (gIn0 C L k)
     (fun e he => N.fixes_S0m checks lg hc k hin e he _)
   rw [prod_toOps_prepL k hk] at hT
   have hnz := N.vec_gIn0_mul_ne_zero hc hL1 k
@@ -539,7 +540,8 @@ omit hL1 in
 /-- **The factorization of error correction**: its output is its input, up to a junk state on the
 ancillas, at a record where the tracked frame is `0`. -/
 theorem ec_cert {dEC : List (List ℕ)} (hok : N.ecOK checks lg dEC = true)
-    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) → D.ecTrack 0 t = 0)
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) → D.ecTrack 0 t =
+      0)
     (t : D.ec.Loc → F2) (hE : D.ec.locOp t * eIn0 C L ≠ 0) :
     ∃ χ, D.ec.locOp t * eIn0 C L = junkMat Function.Embedding.inr χ
       (encLoc (fun (_ : Unit) (b : D.B) => (.inl b : D.B ⊕ D.EAnc)) Sum.inr

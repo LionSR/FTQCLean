@@ -250,7 +250,8 @@ theorem prepZ_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
     by_cases h : q' = q
     · subst h; simp
     · simp [h]
-  rw [← Matrix.mulVec_mulVec, pmat_zero_mulVec_apply, MagicRealize.measZ_mulVec, hs, ps_apply_update,
+  rw [← Matrix.mulVec_mulVec, pmat_zero_mulVec_apply, MagicRealize.measZ_mulVec, hs,
+      ps_apply_update,
     ps_update, prepZf, Function.update_self]
   by_cases h : σ q = 0
   · simp [h, dlt]

@@ -460,7 +460,8 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
       rw [PauliAut.phaseGate_Z, rot, toMatrix_Z_eq_onSite,
         Qubit.onSite_mul, Qubit.onSite_mul]
       congr 1
-      rw [Qubit.rot, Universality.pauliZ, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
+      rw [Qubit.rot, Universality.pauliZ, Matrix.diagonal_mul_diagonal,
+          Matrix.diagonal_mul_diagonal]
       congr 1
       funext a
       exact mul_comm _ _

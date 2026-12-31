@@ -631,7 +631,8 @@ theorem goodX (hF : ∀ s, s ∉ Φ → F s = 0) :
 /-- **A good exRec has at most one faulty location.** -/
 theorem one_fault (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badX hP Φ) {s₁ s₂ : Site P}
     (h₁ : BitTower.InTrunc (CSSTower.nodup_skel_fst hP) (badX hP Φ) l s₁)
-    (h₂ : BitTower.InTrunc (CSSTower.nodup_skel_fst hP) (badX hP Φ) l s₂) (f₁ : F s₁ ≠ 0) (f₂ : F s₂ ≠ 0) :
+    (h₂ : BitTower.InTrunc (CSSTower.nodup_skel_fst hP) (badX hP Φ) l s₂) (f₁ : F s₁ ≠ 0) (f₂
+        : F s₂ ≠ 0) :
     s₁ = s₂ :=
   goodX hF l hl s₁ s₂ h₁ h₂ f₁ f₂
 

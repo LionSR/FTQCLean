@@ -210,7 +210,8 @@ theorem cnot_mulVec_pmat {V : Type} [Fintype V] [DecidableEq V] {c t : V} (h : c
     Clifford.cnot c t *ᵥ (pmat x z *ᵥ φ) =
       pmat (cmap c t x) (Function.update z c (z c + z t)) *ᵥ (Clifford.cnot c t *ᵥ φ) := by
   funext u
-  rw [mulVec_cnot h, pmat_mulVec_apply, pmat_mulVec_apply, mulVec_cnot h, ← dot_cmap, cmap_add, cmap_cmap h]
+  rw [mulVec_cnot h, pmat_mulVec_apply, pmat_mulVec_apply, mulVec_cnot h, ← dot_cmap, cmap_add,
+      cmap_cmap h]
 
 end Gen
 

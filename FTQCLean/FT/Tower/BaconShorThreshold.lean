@@ -817,7 +817,8 @@ theorem trGad_rel (b : Bool) (l : L) (op : Op Q) (φ ρ : Site P → Bool)
   | wait q => cases b <;> exact ⟨h1, h2, h3⟩
 
 theorem trEC_rel (k : Lnk P) (φ ρ : Site P → Bool) (hv : ValidEC o k ρ) {A B C : TrZ Q L}
-    (hr : PhaseTower.TrRelZ A B C) : PhaseTower.TrRelZ (trEC P o k (φ + ρ) A) (trEC P o k φ B) (trEC P o k ρ C) := by
+    (hr : PhaseTower.TrRelZ A B C) : PhaseTower.TrRelZ (trEC P o k (φ
+      + ρ) A) (trEC P o k φ B) (trEC P o k ρ C) := by
   obtain ⟨h1, h2, h3⟩ := hr
   obtain ⟨v0, v1⟩ := hv
   have e0 : eSyn P o k 0 (φ + ρ) = eSyn P o k 0 φ := by rw [eSyn_add, v0, add_zero]
@@ -833,7 +834,8 @@ theorem trEC_rel (k : Lnk P) (φ ρ : Site P → Bool) (hv : ValidEC o k ρ) {A 
 
 theorem trEcs_rel (l : L) (φ ρ : Site P → Bool) :
     ∀ (qs : List Q), (∀ q ∈ qs, ∀ hk, ValidEC o ⟨(l, q), hk⟩ ρ) → ∀ {A B C : TrZ Q L},
-      PhaseTower.TrRelZ A B C → PhaseTower.TrRelZ (trEcs P o l (φ + ρ) A qs) (trEcs P o l φ B qs) (trEcs P o l ρ C qs)
+      PhaseTower.TrRelZ A B C → PhaseTower.TrRelZ (trEcs P o l (φ
+        + ρ) A qs) (trEcs P o l φ B qs) (trEcs P o l ρ C qs)
   | [], _, _, _, _, hr => hr
   | q :: qs, hv, A, B, C, hr => by
     refine trEcs_rel l φ ρ qs (fun q' hq' hk => hv q' (List.mem_cons_of_mem _ hq') hk) ?_

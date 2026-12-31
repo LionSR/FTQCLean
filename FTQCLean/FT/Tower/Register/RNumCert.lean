@@ -770,7 +770,8 @@ theorem meas_certR (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
 up to a junk state on the ancillas, at a record where the listed parities determine the tracked
 frame. -/
 theorem ec_certR {dEC : List (List ℕ)} (hok : N.ecOKR hK checks lg dEC = true)
-    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) → D.ecTrack 0 t = 0)
+    (hecT : ∀ t : D.ec.Loc → F2, (∀ d ∈ dEC, sgnBit d (Frag.posOfLoc D.ec t) = 0) → D.ecTrack 0 t =
+      0)
     (t : D.ec.Loc → F2) (hE : D.ec.locOp t * eIn0R C L ≠ 0) :
     ∃ χ, D.ec.locOp t * eIn0R C L = junkMat Function.Embedding.inr χ
       (regEncLoc (fun (_ : Unit) (b : D.B) => (.inl b : D.B ⊕ D.EAnc)) Sum.inr

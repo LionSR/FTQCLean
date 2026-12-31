@@ -181,7 +181,8 @@ theorem kronecker_submatrix_swapOn {S V : Finset Q} (hSV : Disjoint S V)
   · obtain ⟨v, hv, hne⟩ := hx
     have hvS : v ∉ S := fun h => hS v h hv
     rw [hK.apply_eq_zero' hvS (Or.inl hne),
-      hZ.apply_eq_zero (σ := Finset.piecewise V x c) (τ := Finset.piecewise V x' c') hvS (by simpa [Finset.piecewise, hv] using hne),
+      hZ.apply_eq_zero (σ := Finset.piecewise V x c) (τ := Finset.piecewise V x' c') hvS
+        (by simpa [Finset.piecewise, hv] using hne),
       zero_mul, mul_zero]
   push Not at hc hx
   congr 1

@@ -284,7 +284,8 @@ def Usable (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R))) (e : SPauli 
 theorem Usable.fixes_slice {P : Frag Q} {a : J ↪ Q} {S : List (SPauli (Q ⊕ R))}
     {e : SPauli (Q ⊕ R)} (he : Usable P a S e) (t : P.Loc → F2) (E : Matrix (Q → F2) (R → F2) ℂ)
     (hE : ∀ e ∈ S, e.Fixes (Frag.posOfLoc P t) (vec E)) (α : J → F2) :
-    e.Fixes (Frag.posOfLoc P t) (slice (a.trans Function.Embedding.inl) α (vec (P.locOp t * E))) := by
+    e.Fixes (Frag.posOfLoc P t) (slice (a.trans Function.Embedding.inl) α (vec (P.locOp t * E))) :=
+        by
   rcases he with ⟨⟨l, hl, hp, hr⟩, hx, hz⟩ | ⟨hx, hph, hr, hz⟩
   · have h := SPauli.fixes_prod fun f hf => frag_sound P t S E hE f (hl f hf)
     exact (h.of_sgnBit hp (hr _)).slice _ hx hz α
@@ -307,7 +308,8 @@ theorem factorCert_of_run {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (SPau
     (α : Q ⊕ R → Fin r → F2) (β : Q ⊕ R → Fin s → F2)
     (hspan : ∀ q q', (∑ i, α q i * (dg i).p.z q') + ∑ j, β q j * rd j q' =
       if q' = q then 1 else 0)
-    (hW : (∀ i, (dg i).Fixes (Frag.posOfLoc P t) (vec W)) ∧ ∀ j, (tr j).Fixes (Frag.posOfLoc P t) (vec W))
+    (hW : (∀ i, (dg i).Fixes (Frag.posOfLoc P t) (vec W)) ∧ ∀ j, (tr j).Fixes (Frag.posOfLoc P t)
+        (vec W))
     (c : Q ⊕ R → F2) (hc : (∀ i, (dg i).p.z ⬝ᵥ c = av i + sgnBit (dg i).r (Frag.posOfLoc P t)) ∧
       (∀ j, rd j ⬝ᵥ c = 0) ∧ vec W c ≠ 0) :
     Nonempty (FactorCert a (P.locOp t * E) W) :=
@@ -339,7 +341,8 @@ theorem factorCert_of_target {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (S
     (α : Q ⊕ R → Fin r → F2) (β : Q ⊕ R → Fin s → F2)
     (hspan : ∀ q q', (∑ i, α q i * (dg i).p.z q') + ∑ j, β q j * rd j q' =
       if q' = q then 1 else 0)
-    (hdW : ∀ i, (dg i).Fixes (Frag.posOfLoc P t) (vec W)) (htW : ∀ j, (tr j).Fixes (Frag.posOfLoc P t) (vec W))
+    (hdW : ∀ i, (dg i).Fixes (Frag.posOfLoc P t) (vec W)) (htW : ∀ j,
+        (tr j).Fixes (Frag.posOfLoc P t) (vec W))
     (c : Q ⊕ R → F2) (hrc : ∀ j, rd j ⬝ᵥ c = 0) (hc : vec W c ≠ 0) :
     Nonempty (FactorCert a (P.locOp t * E) W) :=
   factorCert_of_run P a S E W t hE dg av tr rd hdu htu hdx hda hcx hzx α β hspan ⟨hdW, htW⟩ c

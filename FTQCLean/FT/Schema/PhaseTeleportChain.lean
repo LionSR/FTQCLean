@@ -151,7 +151,8 @@ coefficients of `V A(P_d) V†`, weighted by `G` at `P` with the point of block 
 other blocks are spectators. -/
 theorem sum_ppCoef_blockGate_conj_mul_eq (d : Fin B) (V : Matrix (K → F2) (K → F2) ℂ)
     (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (G : (Fin B → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (blockGate d V * σ * (blockGate d V)ᴴ) x z * G (FTQCLean.Tower.blockFrame (bpt x z)) =
+    ∑ x, ∑ z, ppCoef (blockGate d V * σ * (blockGate d V)ᴴ) x z * G
+        (FTQCLean.Tower.blockFrame (bpt x z)) =
       ∑ x, ∑ z, ppCoef σ x z * ∑ x', ∑ z',
         ppCoef (V * ppoB (fun q => x (d, q)) (fun q => z (d, q)) * Vᴴ) x' z' *
           G (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (bpt x' z')) := by
@@ -202,14 +203,17 @@ theorem sum_ppCoef_blockGate_bell_mul (U : Matrix (K → F2) (K → F2) ℂ)
     ∑ x, ∑ z, ppCoef σ x z * ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
         ppCoef (teleState U) a.1 a.2 *
           G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + FTQCLean.Tower.blockFrame (bpt x z) d)
-            (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (pairPt Γ a + Γ (FTQCLean.Tower.blockFrame (bpt x z) d))) =
+            (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (pairPt Γ a
+              + Γ (FTQCLean.Tower.blockFrame (bpt x z) d))) =
       ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * ∑ m : (K → Bool) × (K → Bool), ∑ x, ∑ z,
         ppCoef (blockGate d (bellGate U Γ (bpt m.1 m.2)) * σ *
-          (blockGate d (bellGate U Γ (bpt m.1 m.2)))ᴴ) x z * G (bpt m.1 m.2) (FTQCLean.Tower.blockFrame (bpt x z)) := by
+          (blockGate d (bellGate U Γ (bpt m.1 m.2)))ᴴ) x z * G (bpt m.1 m.2)
+            (FTQCLean.Tower.blockFrame (bpt x z)) := by
   have key : ∀ x z : Fin B × K → Bool, ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
       ppCoef (teleState U) a.1 a.2 *
         G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + FTQCLean.Tower.blockFrame (bpt x z) d)
-          (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (pairPt Γ a + Γ (FTQCLean.Tower.blockFrame (bpt x z) d))) =
+          (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (pairPt Γ a
+            + Γ (FTQCLean.Tower.blockFrame (bpt x z) d))) =
       ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * ∑ a, ∑ b, ∑ x', ∑ z',
         ppCoef (bellGate U Γ (bpt a b) * ppoB (fun q => x (d, q)) (fun q => z (d, q)) *
           (bellGate U Γ (bpt a b))ᴴ) x' z' *
@@ -233,7 +237,8 @@ theorem sum_ppCoef_blockGate_bell_mul (U : Matrix (K → F2) (K → F2) ℂ)
     _ = ∑ a, ∑ x, ∑ z, ∑ b, ∑ x', ∑ z', ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * (ppCoef σ x z *
         (ppCoef (bellGate U Γ (bpt a b) * ppoB (fun q => x (d, q)) (fun q => z (d, q)) *
           (bellGate U Γ (bpt a b))ᴴ) x' z' *
-          G (bpt a b) (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (bpt x' z')))) := Finset.sum_comm
+          G (bpt a b) (Function.update (FTQCLean.Tower.blockFrame (bpt x z)) d (bpt x' z')))) :=
+              Finset.sum_comm
     _ = _ := by
         exact Finset.sum_congr rfl fun a _ =>
           (Finset.sum_congr rfl fun x _ => Finset.sum_comm).trans Finset.sum_comm
@@ -263,7 +268,8 @@ noncomputable def moveState (d a₁ a₂ : Fin B) (τ : Matrix (Fin B × K → F
 omit [Fintype K] [DecidableEq K] in
 theorem blkOf_bpt_moveBits (d a₁ a₂ : Fin B) (x z : Fin B × K → Bool) :
     FTQCLean.Tower.blockFrame (bpt (moveBits d a₁ a₂ x) (moveBits d a₁ a₂ z)) = fun i =>
-      if i = a₂ then FTQCLean.Tower.blockFrame (bpt x z) d else if i = d ∨ i = a₁ then 0 else FTQCLean.Tower.blockFrame (bpt x z) i := by
+      if i = a₂ then FTQCLean.Tower.blockFrame (bpt x z) d else if i = d ∨ i =
+        a₁ then 0 else FTQCLean.Tower.blockFrame (bpt x z) i := by
   funext i o
   rcases o with q | q <;> by_cases h₂ : i = a₂ <;> by_cases h : i = d ∨ i = a₁ <;>
     simp [FTQCLean.Tower.blockFrame, bpt, moveBits, h₂, h]

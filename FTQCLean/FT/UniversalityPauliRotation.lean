@@ -97,7 +97,8 @@ private theorem eq_iff_forall_ne_and (j : ι) (t s : ι → F2) :
     · subst hi; exact hj
     · exact h i hi
 
-theorem toMatrix_Z_eq_onSite (j : ι) : toMatrix (Z j : Pauli ι) = Qubit.onSite j Universality.pauliZ := by
+theorem toMatrix_Z_eq_onSite (j : ι) : toMatrix (Z j : Pauli ι) = Qubit.onSite j Universality.pauliZ
+    := by
   ext t s
   rw [toMatrix_Z_apply, Qubit.onSite_apply]
   by_cases hts : t = s

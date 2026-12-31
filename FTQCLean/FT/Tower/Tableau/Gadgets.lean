@@ -272,7 +272,8 @@ theorem ofSymp_mul_junkMat_refl {T X : Type} [Fintype T] [DecidableEq T] (v : Sy
   ext y x
   rw [ofSymp_mul_apply]
   simp only [junkMat, ofSymp_mulVec_apply]
-  have hz : ∀ u : T → F2, Finset.piecewise (univ.map (Function.Embedding.refl T)) 0 u = 0 := fun u =>
+  have hz : ∀ u : T → F2, Finset.piecewise (univ.map (Function.Embedding.refl T)) 0 u = 0 := fun u
+      =>
     funext fun t => by simp [Finset.piecewise]
   rw [hz, hz, ← mul_assoc]
   rfl

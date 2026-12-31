@@ -115,7 +115,8 @@ theorem skraus_gate (g : Gate Q) (m : Bool) :
   cases g with
   | H j => cases m <;> simp [skraus, hkraus, baseH, gateHad, gatePh, gateOp, faultX_zero,
       faultZ_zero, pmat_zero_zero, CliffordGate.toMatrix]
-  | S j => cases m <;> simp [skraus, gatePh, gateOp, faultX_zero, faultZ_zero, pmat_zero_zero, sgate,
+  | S j => cases m <;> simp [skraus, gatePh, gateOp, faultX_zero, faultZ_zero, pmat_zero_zero,
+      sgate,
       CliffordGate.toMatrix]
   | CNOT c t h => cases m <;> simp [skraus, hkraus, baseH, baseKraus, gateOp, faultX_zero,
       faultZ_zero, pmat_zero_zero, CliffordGate.toMatrix]

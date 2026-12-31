@@ -144,7 +144,8 @@ theorem prepSyn_eq_zero {Q : Type} [Finite Q] (N : Num Q) (L : List RawOp)
 /-- The rule of the preparation of `|0̄…0̄⟩` tracks the frame `0` at every record on which the
 parities `Q15.dZero` vanish. -/
 theorem trackZero_zero (t : (prepZeroFrag 4 hn).Loc → F2)
-    (h : ∀ d ∈ dZero, sgnBit d (Frag.posOfLoc (prepZeroFrag 4 hn) t) = 0) : rules.trackZero 0 t = 0 := by
+    (h : ∀ d ∈ dZero, sgnBit d (Frag.posOfLoc (prepZeroFrag 4 hn) t) = 0) : rules.trackZero 0 t = 0
+      := by
   change restrictInl ((prepZeroFrag 4 hn).outFrame (extendInl 0) 0) +
     ruleZero.eval (t + (prepZeroFrag 4 hn).flipIn (extendInl 0) 0) = 0
   simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
@@ -157,7 +158,8 @@ theorem trackZero_zero (t : (prepZeroFrag 4 hn).Loc → F2)
 /-- The rule of the preparation of `|+̄…+̄⟩` tracks the frame `0` at every record on which the
 parities `Q15.dZero` vanish. -/
 theorem trackPlus_zero (t : (prepPlusFrag 4 hn).Loc → F2)
-    (h : ∀ d ∈ dZero, sgnBit d (Frag.posOfLoc (prepPlusFrag 4 hn) t) = 0) : rules.trackPlus 0 t = 0 := by
+    (h : ∀ d ∈ dZero, sgnBit d (Frag.posOfLoc (prepPlusFrag 4 hn) t) = 0) : rules.trackPlus 0 t = 0
+      := by
   change restrictInl ((prepPlusFrag 4 hn).outFrame (extendInl 0) 0) +
     rulePlus.eval (t + (prepPlusFrag 4 hn).flipIn (extendInl 0) 0) = 0
   simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,

@@ -317,7 +317,8 @@ theorem step_measY (βm c : Bool) (l : L) (f : Fault) (k : ZMod 4) (u v : Q → 
   cases βm <;>
     simp only [hstep, fsgn, faultX, faultZ, measFlip, flipOf, single_dotProduct,
       dotProduct_single, Sum.elim_inr, hu, hv, hbase, Bool.false_eq_true, ↓reduceIte,
-      bool_false_add, bool_mul_false, bool_false_mul, bool_add_false, Sum.update_elim_inr, liftW_some]
+      bool_false_add, bool_mul_false, bool_false_mul, bool_add_false, Sum.update_elim_inr,
+          liftW_some]
 
 /-- **The `CNOT` from a data qubit into an ancilla** in the Heisenberg picture. -/
 theorem step_cnotY (c : Bool) (q : Q) (l : L) (f : Fault) (k : ZMod 4) (u v : Q → Bool)
@@ -330,7 +331,8 @@ theorem step_cnotY (c : Bool) (q : Q) (l : L) (f : Fault) (k : ZMod 4) (u v : Q 
   rw [sstepC]
   simp only [hstep, fsgn, faultX, faultZ, measFlip, single_dotProduct, dotProduct_single,
     add_dotProduct, dotProduct_add, Sum.elim_inr, Sum.elim_inl, hbase, Bool.false_eq_true,
-    ↓reduceIte, bool_false_add, bool_add_false, Sum.update_elim_inr, Sum.update_elim_inl, liftW_some,
+    ↓reduceIte, bool_false_add, bool_add_false, Sum.update_elim_inr, Sum.update_elim_inl,
+        liftW_some,
     Bool.and_false]
 
 /-- **A wait on a data qubit** in the Heisenberg picture. -/
@@ -351,7 +353,8 @@ theorem step_waitY (β c : Bool) (l : L) (f : Fault) (k : ZMod 4) (u v : Q → B
       (k, Sum.elim u αu, Sum.elim v αv) = some (k, Sum.elim u αu, Sum.elim v αv) := by
   rw [sstepC]
   simp only [hstep, fsgn, faultX, faultZ, measFlip, single_dotProduct, dotProduct_single,
-    Sum.elim_inr, hu, hv, hbase, Bool.false_eq_true, ↓reduceIte, bool_mul_false, bool_false_mul, bool_add_false,
+    Sum.elim_inr, hu, hv, hbase, Bool.false_eq_true, ↓reduceIte, bool_mul_false, bool_false_mul,
+      bool_add_false,
     liftW_some, Bool.and_false, sgn4, add_zero]
 
 omit [Fintype Q] [Fintype L] in
@@ -453,7 +456,8 @@ theorem stepD_wait (β c d : Bool) (q : Q) (f : Fault) (k : ZMod 4) (u v : Q →
       some (k + sgn4 (f.2.1.1 * u q + v q * f.1.1.1), u, v) := by
   rw [sstep_of_not _ _ _ _ _ _ _ _ (Or.inl rfl)]
   simp only [hstep, fsgn, faultX, faultZ, measFlip, single_dotProduct, dotProduct_single,
-    hbase, Bool.false_eq_true, ↓reduceIte, bool_false_add, bool_add_false, liftW_some, Bool.and_false]
+    hbase, Bool.false_eq_true, ↓reduceIte, bool_false_add, bool_add_false, liftW_some,
+      Bool.and_false]
 
 /-- **A phase gate `S` of `D`** in the Heisenberg picture. -/
 theorem stepD_S (β c : Bool) (q : Q) (f : Fault) (k : ZMod 4) (u v : Q → Bool) :

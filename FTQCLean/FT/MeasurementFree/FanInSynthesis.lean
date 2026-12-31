@@ -574,7 +574,8 @@ omit [Fintype Q] [Fintype L] in
 /-- The restriction of a bit string on `Q ⊕ L` to a set whose qubits of `Q` form `T`. -/
 theorem maskTo_elim {T' : Finset (Q ⊕ L)} {T : Finset Q} (hT : ∀ q, Sum.inl q ∈ T' ↔ q ∈ T)
     (v : Q ⊕ L → F2) :
-    F2.restrict T' v = Sum.elim (F2.restrict T fun q => v (.inl q)) fun r => F2.restrict T' v (.inr r) := by
+    F2.restrict T' v = Sum.elim (F2.restrict T fun q => v (.inl q)) fun r
+        => F2.restrict T' v (.inr r) := by
   funext y
   rcases y with q | r
   · simp [F2.restrict, hT]

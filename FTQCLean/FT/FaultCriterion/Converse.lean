@@ -272,7 +272,8 @@ theorem letterGate_conj {x z : F2} (h : ¬(x = 0 ∧ z = 0)) (s : F2) :
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
       simp [letter, xpow, h2, Matrix.mul_apply, conjTranspose_apply]
-  have hsZ : ∀ z : F2, Universality.pauliZ * letter 1 z 0 * Universality.pauliZᴴ = letter 1 z 1 := by
+  have hsZ : ∀ z : F2, Universality.pauliZ * letter 1 z 0 * Universality.pauliZᴴ =
+      letter 1 z 1 := by
     intro z
     ext i j
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>

@@ -467,7 +467,8 @@ theorem pushforward_ctCompile (q₀ : K) (inp : Fin Bd → K → Bool) (bas : Fi
           (cliffWord (ctCliff q₀ Ct))ᴴ) (ctBas q₀ bas Ct 0)) = ctLaw inp bas Ct := by
   funext yd
   have h := pushforward_ctPost q₀ bas Ct 0 (vecMulVec (inputVec inp) (star (inputVec inp))) yd
-  simp only [map_zero, CSSTower.pmat_zero_zero, conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
+  simp only [map_zero, CSSTower.pmat_zero_zero, conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
+      at h
   exact h
 
 end Compile

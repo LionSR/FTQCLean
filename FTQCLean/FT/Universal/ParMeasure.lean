@@ -229,7 +229,8 @@ omit [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Fintype (lam g)
   [∀ g, DecidableEq (lam g)] in
 /-- **The entries of the `CNOT` of a deferred measurement**: one nonzero entry in every row. -/
 theorem embMat_cnot_apply (q : ι) (s : R) (y y' : ι ⊕ R → F2) :
-    CompilingEmbedded.embMat ((Function.Embedding.punit q).sumMap (Function.Embedding.punit s)) cnotU.val y y' =
+    CompilingEmbedded.embMat ((Function.Embedding.punit q).sumMap (Function.Embedding.punit s))
+      cnotU.val y y' =
       if y' = Function.update y (.inr s) (y (.inr s) + y (.inl q)) then 1 else 0 := by
   rw [CompilingEmbedded.embMat_apply]
   change (if _ then DepthOne.permM _ _ _ else 0) = _
@@ -240,7 +241,8 @@ theorem embMat_cnot_apply (q : ι) (s : R) (y y' : ι ⊕ R → F2) :
     have hC : ∀ i, (∀ k, (Function.Embedding.punit q).sumMap (Function.Embedding.punit s) k ≠ i) →
         y i = Function.update y (.inr s) (y (.inr s) + y (.inl q)) i := fun i hi =>
       (Function.update_of_ne (fun h => hi (.inr ()) h.symm) _ _).symm
-    have hP : y ∘ (Function.Embedding.punit q).sumMap (Function.Embedding.punit s) = cxMap (.inl ()) (.inr ())
+    have hP : y ∘ (Function.Embedding.punit q).sumMap (Function.Embedding.punit s) =
+        cxMap (.inl ()) (.inr ())
         (Function.update y (.inr s) (y (.inr s) + y (.inl q)) ∘
           (Function.Embedding.punit q).sumMap (Function.Embedding.punit s)) := by
       funext k
@@ -273,7 +275,8 @@ omit [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Fintype (lam g)
 /-- **The `CNOT` of a deferred measurement** adds the measured qubit to the qubit of the
 slot. -/
 theorem embMat_cnot_mulVec (q : ι) (s : R) (Φ : (ι ⊕ R → F2) → ℂ) (y : ι ⊕ R → F2) :
-    (CompilingEmbedded.embMat ((Function.Embedding.punit q).sumMap (Function.Embedding.punit s)) cnotU.val *ᵥ Φ) y =
+    (CompilingEmbedded.embMat ((Function.Embedding.punit q).sumMap (Function.Embedding.punit s))
+      cnotU.val *ᵥ Φ) y =
       Φ (Function.update y (.inr s) (y (.inr s) + y (.inl q))) := by
   simp only [mulVec, dotProduct, embMat_cnot_apply, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
@@ -349,7 +352,8 @@ theorem gateSetMat_defer_mulVec (V : ∀ g, (lam g → F2) → Matrix.unitaryGro
       funext x
       exact ih _
     | meas q s =>
-      change (CompilingEmbedded.embMat ((Function.Embedding.punit q).sumMap (Function.Embedding.punit s)) cnotU.val *ᵥ _) y = _
+      change (CompilingEmbedded.embMat ((Function.Embedding.punit q).sumMap
+        (Function.Embedding.punit s)) cnotU.val *ᵥ _) y = _
       rw [embMat_cnot_mulVec, ih]
       have hs : s ∉ c.filterMap MInstr.slot := fun h =>
         List.disjoint_of_nodup_append hc h (by simp [MInstr.slot])

@@ -20,7 +20,7 @@ program starts from physical preparations.
 ## Main statements
 
 * `QSpec.resetFirst_ofList_resetKs`, `FProg.resetFirst_prog`: programs reset first.
-* `segOp_supp_fst`, `segOp_first_reset`: the segments of the compiler.
+* `segOp_supp`, `segOp_first_reset`: the segments of the compiler.
 * `QSpec.ResetFirst.compile`, `resetFirst_towerSpec`: closure under compilation.
 -/
 

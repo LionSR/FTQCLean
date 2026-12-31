@@ -41,18 +41,21 @@ namespace VerifiedCat
 /-! ### Signs of `Z` against conjugated `X` -/
 
 /-- `Z X^c = (-1)^c X^c Z` on one qubit. -/
-theorem zMat_mul_xpow (c : F2) : Universality.pauliZ * xpow c = ((-1 : ℂ) ^ c.val) • (xpow c * Universality.pauliZ) := by
+theorem zMat_mul_xpow (c : F2) : Universality.pauliZ * xpow c = ((-1
+    : ℂ) ^ c.val) • (xpow c * Universality.pauliZ) := by
   have h2 : (1 : F2) + 1 = 0 := rfl
   ext i j
   rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [Universality.pauliZ, Matrix.diagonal_apply, xpow, Matrix.mul_apply, F2.sum_eq, h2, ZMod.val_one]
+    simp [Universality.pauliZ, Matrix.diagonal_apply, xpow, Matrix.mul_apply, F2.sum_eq, h2,
+        ZMod.val_one]
 
 /-- `Z (W X^c W†) = (-1)^c (W X^c W†) Z` when `W` and `W†` commute with `Z`. -/
 theorem zMat_conj (W : Matrix F2 F2 ℂ) (hW : W * Universality.pauliZ = Universality.pauliZ * W)
     (hW' : Wᴴ * Universality.pauliZ = Universality.pauliZ * Wᴴ) (c : F2) :
-    Universality.pauliZ * (W * xpow c * Wᴴ) = ((-1 : ℂ) ^ c.val) • (W * xpow c * Wᴴ * Universality.pauliZ) := by
+    Universality.pauliZ * (W * xpow c * Wᴴ) = ((-1 : ℂ) ^ c.val) •
+        (W * xpow c * Wᴴ * Universality.pauliZ) := by
   calc Universality.pauliZ * (W * xpow c * Wᴴ) = W * (Universality.pauliZ * xpow c) * Wᴴ := by
         rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← hW, Matrix.mul_assoc W]
     _ = W * (((-1 : ℂ) ^ c.val) • (xpow c * Universality.pauliZ)) * Wᴴ := by rw [zMat_mul_xpow]
@@ -66,14 +69,17 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 then
 `Z^A ∏_{q ∈ C} W_q X^{c q} W_q† = (-1)^{Σ_{q ∈ A ∩ C} c q} (∏_{q ∈ C} W_q X^{c q} W_q†) Z^A`. -/
 theorem zs_mul_prodOn (A C : Finset ι) (W : ι → Matrix F2 F2 ℂ)
-    (hW : ∀ q, W q * Universality.pauliZ = Universality.pauliZ * W q) (hW' : ∀ q, (W q)ᴴ * Universality.pauliZ = Universality.pauliZ * (W q)ᴴ)
+    (hW : ∀ q, W q * Universality.pauliZ = Universality.pauliZ * W q) (hW' : ∀ q,
+      (W q)ᴴ * Universality.pauliZ = Universality.pauliZ * (W q)ᴴ)
     (c : ι → F2) :
     zs A * prodOn C (fun q => W q * xpow (c q) * (W q)ᴴ) =
       (∏ q ∈ A ∩ C, (-1 : ℂ) ^ (c q).val) •
         (prodOn C (fun q => W q * xpow (c q) * (W q)ᴴ) * zs A) := by
-  have h : ∀ q, (if q ∈ A then Universality.pauliZ else 1) * (if q ∈ C then W q * xpow (c q) * (W q)ᴴ else 1) =
+  have h : ∀ q, (if q ∈ A then Universality.pauliZ else 1) *
+      (if q ∈ C then W q * xpow (c q) * (W q)ᴴ else 1) =
       (if q ∈ A ∩ C then (-1 : ℂ) ^ (c q).val else 1) •
-        ((if q ∈ C then W q * xpow (c q) * (W q)ᴴ else 1) * (if q ∈ A then Universality.pauliZ else 1)) := by
+        ((if q ∈ C then W q * xpow (c q) * (W q)ᴴ else 1) * (if q ∈ A then Universality.pauliZ else
+          1)) := by
     intro q
     by_cases hA : q ∈ A <;> by_cases hC : q ∈ C <;>
       simp [hA, hC, zMat_conj _ (hW q) (hW' q)]
@@ -94,7 +100,8 @@ theorem patGate_zMat {κ : Type} [DecidableEq κ] (D : Finset κ) (q : κ) :
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     by_cases hq : q ∈ D <;>
-    simp [patGate, tGate, Universality.pauliZ, Matrix.diagonal_apply, Matrix.mul_apply, conjTranspose_apply, hq, mul_comm]
+    simp [patGate, tGate, Universality.pauliZ, Matrix.diagonal_apply, Matrix.mul_apply,
+        conjTranspose_apply, hq, mul_comm]
 
 /-! ### The square `(1, 0)` -/
 
@@ -137,7 +144,8 @@ theorem cutInd_corner (hk : 1 ≤ k) (m n : Bool) :
 variable (D : Finset (Qubit k))
 
 theorem combW_zMat (q : Qubit k ⊕ Fin (octNB k)) :
-    Sum.elim (patGate D) (fun _ => 1) q * Universality.pauliZ = Universality.pauliZ * Sum.elim (patGate D) (fun _ => 1) q ∧
+    Sum.elim (patGate D) (fun _ => 1) q * Universality.pauliZ = Universality.pauliZ * Sum.elim
+      (patGate D) (fun _ => 1) q ∧
       (Sum.elim (patGate D) (fun _ => 1) q)ᴴ * Universality.pauliZ =
         Universality.pauliZ * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ := by
   rcases q with q | e

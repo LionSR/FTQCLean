@@ -53,7 +53,8 @@ theorem map_dephasingSym (w : Fin T × Slot L → Var L T J → ℝ) (x : Var L 
   rw [← Complex.exp_add]
   congr 1
   have e : ∑ l, dephasingCoeff t k q.1 l * WeylDephasing.kickField w x l =
-      ∑ s ∈ stepSet L k, (if k < 6 then WeylDephasing.kickField w x (t, s) else 0) * zsign s q.1 := by
+      ∑ s ∈ stepSet L k, (if k < 6 then WeylDephasing.kickField w x (t, s) else 0) * zsign s q.1 :=
+        by
     rw [Fintype.sum_prod_type, sum_eq_single t (fun t' _ ht' => sum_eq_zero fun s _ => by
       simp [dephasingCoeff, ht']) (by simp)]
     rw [stepSet, slots_toFinset, sum_filter]

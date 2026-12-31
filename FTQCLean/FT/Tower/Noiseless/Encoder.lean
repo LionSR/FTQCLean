@@ -76,7 +76,8 @@ theorem zeroOn_trans_comp {S : Type} [Fintype S] [DecidableEq S] (a : J ↪ S) (
     Function.Embedding.trans_apply, e.injective.eq_iff]
 
 theorem zeroOn_eq_of_disjoint {S : Type} [Fintype S] (a : J ↪ T) (e : S ↪ T)
-    (h : ∀ j s, a j ≠ e s) (y : T → F2) (s : S) : Finset.piecewise (univ.map a) 0 y (e s) = y (e s) := by
+    (h : ∀ j s, a j ≠ e s) (y : T → F2) (s : S) : Finset.piecewise (univ.map a) 0 y (e s) = y (e s)
+      := by
   simp only [Finset.piecewise, mem_map, mem_univ, true_and]
   rw [ite_eq_right fun ⟨j, hj⟩ => h j s hj]
 
@@ -114,7 +115,8 @@ theorem commute_junkMat_placeAlong {S : Type} [Fintype S] [DecidableEq S] (a : J
   have hRy : ∀ y y' x, (∀ v, (∀ u, e u ≠ v) → y v = y' v) → R y' x = R y x := by
     intro y y' x hyy
     have ha : y' ∘ a = y ∘ a := funext fun j => (hyy (a j) fun u hu => h j u hu.symm).symm
-    have hz : ∀ v, (∀ u, e u ≠ v) → Finset.piecewise (univ.map a) 0 y' v = Finset.piecewise (univ.map a) 0 y v :=
+    have hz : ∀ v, (∀ u, e u ≠ v) → Finset.piecewise (univ.map a) 0 y' v =
+        Finset.piecewise (univ.map a) 0 y v :=
       fun v hv => by simp only [Finset.piecewise]; split_ifs <;> [rfl; exact (hyy v hv).symm]
     simp only [R, ha]
     congr 1

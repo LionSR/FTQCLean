@@ -94,7 +94,8 @@ exactly one outcome `y` that the point reads when every block is read in the bas
 theorem existsUnique_readOut_fix {χ : (Fin B → (K → F2) × (K → F2)) → Fin B → Bool}
     {rk : Fin B → ℕ} (hχ : CausalBlocks χ rk) (x z : Fin B × K → Bool) :
     ∃! y, readOut (χ y) (FTQCLean.Tower.blockFrame (bpt x z)) = y :=
-  ATower.existsUnique_fix_of_rank rk (fun y => readOut (χ y) (FTQCLean.Tower.blockFrame (bpt x z))) fun y y' i h => by
+  ATower.existsUnique_fix_of_rank rk (fun y => readOut (χ y) (FTQCLean.Tower.blockFrame (bpt x z)))
+      fun y y' i h => by
     simp only [readOut, hχ.causal y y' i h]
 
 /-- **The adaptive law has total mass the trace** (Gottesman arXiv:1310.2984, Section 6, l.441):

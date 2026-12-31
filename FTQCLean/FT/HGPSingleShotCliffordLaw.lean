@@ -178,13 +178,15 @@ theorem sum_ppCoef_stepState_mul_eq (U : Fin Nt → Matrix (K → F2) (K → F2)
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) = lk e (FTQCLean.Tower.blockFrame p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (G : (Fin B → Symp K F2) → ℂ) :
     ∑ x, ∑ z, ppCoef (C.stepState U Lm k σ) x z * G (FTQCLean.Tower.blockFrame (bpt x z)) =
       ∑ x, ∑ z, ppCoef (blockGate (C.gate k).data (U k) * σ * (blockGate (C.gate k).data (U k))ᴴ)
         x z * G (C.linkApply lk k fun i =>
           if i = (C.gate k).anc₂ then FTQCLean.Tower.blockFrame (bpt x z) (C.gate k).data
-          else if i = (C.gate k).data ∨ i = (C.gate k).anc₁ then 0 else FTQCLean.Tower.blockFrame (bpt x z) i) := by
+          else if i = (C.gate k).data ∨ i = (C.gate k).anc₁ then 0 else FTQCLean.Tower.blockFrame
+              (bpt x z) i) := by
   rcases hl : C.link k with _ | e
   · simp only [stepState, linkState, hl, Option.elim_none, C.linkApply_of_none lk hl]
     exact sum_ppCoef_moveState_mul _ _ _ _ G
@@ -208,17 +210,22 @@ theorem sum_ppCoef_stepState_bell_mul (U : Matrix (K → F2) (K → F2) ℂ)
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) = lk e (FTQCLean.Tower.blockFrame p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
     (G : Symp K F2 → (Fin B → Symp K F2) → ℂ) :
     ∑ x, ∑ z, ppCoef σ x z * ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
         ppCoef (teleState U) a.1 a.2 *
-          G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + FTQCLean.Tower.blockFrame (bpt x z) (C.gate k).data)
+          G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + FTQCLean.Tower.blockFrame (bpt x z)
+            (C.gate k).data)
             (C.linkApply lk k fun i =>
-              if i = (C.gate k).anc₂ then pairPt Γ a + Γ (FTQCLean.Tower.blockFrame (bpt x z) (C.gate k).data)
-              else if i = (C.gate k).data ∨ i = (C.gate k).anc₁ then 0 else FTQCLean.Tower.blockFrame (bpt x z) i) =
+              if i = (C.gate k).anc₂ then pairPt Γ a + Γ (FTQCLean.Tower.blockFrame (bpt x z)
+                (C.gate k).data)
+              else if i = (C.gate k).data ∨ i = (C.gate k).anc₁ then 0 else
+                  FTQCLean.Tower.blockFrame (bpt x z) i) =
       ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * ∑ m : (K → Bool) × (K → Bool), ∑ x, ∑ z,
-        ppCoef (C.stepState (V m) Lm k σ) x z * G (bpt m.1 m.2) (FTQCLean.Tower.blockFrame (bpt x z)) := by
+        ppCoef (C.stepState (V m) Lm k σ) x z * G (bpt m.1 m.2)
+          (FTQCLean.Tower.blockFrame (bpt x z)) := by
   simp only [C.sum_ppCoef_stepState_mul_eq _ hlk, hV]
   rw [← sum_ppCoef_blockGate_bell_mul U Γ hΓ (C.gate k).data σ fun p F =>
     G p (C.linkApply lk k fun i => if i = (C.gate k).anc₂ then F (C.gate k).data
@@ -400,13 +407,15 @@ theorem sum_ppCoef_bellState_le {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) = lk e (FTQCLean.Tower.blockFrame p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     (ρ₀ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (n : ℕ)
     (G : (Fin Nt → Symp K F2) → (Fin B → Symp K F2) → ℂ) :
     ∑ x, ∑ z, ppCoef ρ₀ x z * ∑ u : Fin Nt → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ k : Fin Nt, if (k : ℕ) < n then ppCoef (teleState (U k)) (u k).1 (u k).2
           else if u k = 0 then 1 else 0) *
-        G (fun k => if (k : ℕ) < n then C.bellRun lk Γ (FTQCLean.Tower.blockFrame (bpt x z)) u k else 0)
+        G (fun k => if (k : ℕ) < n then C.bellRun lk Γ (FTQCLean.Tower.blockFrame (bpt x z)) u k
+            else 0)
           (C.blockRun lk (FTQCLean.Tower.blockFrame (bpt x z))
             (fun k F => pairPt (Γ k) (u k) + Γ k (F (C.gate k).data)) n) =
       ∑ h : Fin Nt → (K → Bool) × (K → Bool),
@@ -414,7 +423,8 @@ theorem sum_ppCoef_bellState_le {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ
           else if h k = 0 then 1 else 0) *
         ∑ x, ∑ z, ppCoef (C.idealState (fun k => bellGate (U k) (Γ k) (bpt (h k).1 (h k).2))
           Lm ρ₀ n) x z *
-          G (fun k => if (k : ℕ) < n then bpt (h k).1 (h k).2 else 0) (FTQCLean.Tower.blockFrame (bpt x z)) := by
+          G (fun k => if (k : ℕ) < n then bpt (h k).1 (h k).2 else 0)
+              (FTQCLean.Tower.blockFrame (bpt x z)) := by
   induction n generalizing G with
   | zero =>
     simp only [sum_prod_ite_zero fun (k : Fin Nt) (a : (K ⊕ K → Bool) × (K ⊕ K → Bool)) =>
@@ -508,7 +518,8 @@ theorem sum_ppCoef_bellState {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ}
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) = lk e (FTQCLean.Tower.blockFrame p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     (ρ₀ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
     (G : (Fin Nt → Symp K F2) → (Fin B → Symp K F2) → ℂ) :
     ∑ x, ∑ z, ppCoef ρ₀ x z * ∑ u : Fin Nt → (K ⊕ K → Bool) × (K ⊕ K → Bool),
@@ -534,7 +545,8 @@ theorem sum_ppCoef_idealState_le {U : Fin Nt → Matrix (K → F2) (K → F2) �
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) = lk e (FTQCLean.Tower.blockFrame p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     (ρ₀ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (n : ℕ) (G : (Fin B → Symp K F2) → ℂ) :
     ∑ x, ∑ z, ppCoef ρ₀ x z * ∑ u : Fin Nt → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ k : Fin Nt, if (k : ℕ) < n then ppCoef (teleState (U k)) (u k).1 (u k).2
@@ -580,7 +592,8 @@ theorem sum_ppCoef_idealState {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ}
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) = lk e (FTQCLean.Tower.blockFrame p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     (ρ₀ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (G : (Fin B → Symp K F2) → ℂ) :
     ∑ x, ∑ z, ppCoef ρ₀ x z * ∑ u : Fin Nt → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ k, ppCoef (teleState (U k)) (u k).1 (u k).2) *
@@ -604,7 +617,8 @@ theorem re_sum_readOut_eq_mixedBorn {U : Fin Nt → Matrix (K → F2) (K → F2)
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) = lk e (FTQCLean.Tower.blockFrame p))
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (Lm e) p) =
+        lk e (FTQCLean.Tower.blockFrame p))
     (ρ₀ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (bas : Fin B → Bool)
     (y : Fin B → (K → F2) × (K → F2)) :
     (∑ x, ∑ z, ppCoef ρ₀ x z * ∑ u : Fin Nt → (K ⊕ K → Bool) × (K ⊕ K → Bool),
@@ -660,17 +674,20 @@ def linkEquiv (e : Fin B × Fin B) : (Fin B × K → F2) ≃ₗ[F2] (Fin B × K 
 `X` part of the control is added to the target and the `Z` part of the target to the control. -/
 theorem blkOf_permFrame_linkEquiv {e : Fin B × Fin B} (he : e.1 ≠ e.2)
     (p : Symp (Fin B × K) F2) :
-    FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (linkEquiv e) p) = linkSymp e (FTQCLean.Tower.blockFrame p) := by
+    FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (linkEquiv e) p) =
+        linkSymp e (FTQCLean.Tower.blockFrame p) := by
   funext i o
   rcases o with r | r
-  · simp only [FTQCLean.Tower.blockFrame, LogicalTeleport.permFrame, linkSymp, linkAdd, linkPair, Symp.mk_inl,
+  · simp only [FTQCLean.Tower.blockFrame, LogicalTeleport.permFrame, linkSymp, linkAdd, linkPair,
+      Symp.mk_inl,
       Symp.x_mk, linkEquiv, LinearEquiv.coe_ofInvolutive, linkBitLin_apply, Bool.false_eq_true,
       ite_false, Sum.elim_inl]
     by_cases hi : i = e.2
     · rw [ite_eq_left ⟨hi, he⟩, ite_eq_left hi]
       rfl
     · rw [ite_eq_right fun h => hi h.1, ite_eq_right hi]
-  · simp only [FTQCLean.Tower.blockFrame, LogicalTeleport.permFrame, linkSymp, linkAdd, linkPair, Symp.mk_inr,
+  · simp only [FTQCLean.Tower.blockFrame, LogicalTeleport.permFrame, linkSymp, linkAdd, linkPair,
+      Symp.mk_inr,
       Symp.z_mk, LogicalTeleport.dualV, ite_true, Sum.elim_inr, Prod.fst_swap, Prod.snd_swap]
     have hs : (linkEquiv e).symm (Pi.single (i, r) 1) =
         Pi.single (i, r) 1 + if i = e.1 then Pi.single (e.2, r) (1 : F2) else 0 := by
@@ -752,7 +769,8 @@ theorem sum_ppCoef_permMat_chain (M : Fin Nt → (K → F2) ≃ₗ[F2] (K → F2
     (ρ₀ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (G : (Fin B → Symp K F2) → ℂ) :
     ∑ x, ∑ z, ppCoef ρ₀ x z * ∑ u : Fin Nt → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ k, ppCoef (teleState (LogicalTeleport.permMat (M k))) (u k).1 (u k).2) *
-        G (C.blockRun lk (FTQCLean.Tower.blockFrame (bpt x z)) (fun k F => pairPt (LogicalTeleport.permFrame (M k))
+        G (C.blockRun lk (FTQCLean.Tower.blockFrame (bpt x z)) (fun k F
+            => pairPt (LogicalTeleport.permFrame (M k))
           (u k) + LogicalTeleport.permFrame (M k) (F (C.gate k).data)) Nt) =
       ∑ x, ∑ z, ppCoef ρ₀ x z * G (C.blockRun lk (FTQCLean.Tower.blockFrame (bpt x z))
         (fun k F => LogicalTeleport.permFrame (M k) (F (C.gate k).data)) Nt) := by

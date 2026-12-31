@@ -409,7 +409,8 @@ omit [Fintype L] [DecidableEq L] in
 theorem unitM_empty : unitM (∅ : Finset Q) 0 0 = 1 := by
   ext x y
   simp only [unitM, Matrix.one_apply]
-  have hr : ∀ z : Q → F2, F2.restrict ∅ z = 0 := fun z => funext fun q => by simp [F2.restrict_apply]
+  have hr : ∀ z : Q → F2, F2.restrict ∅ z = 0 := fun z => funext fun q
+      => by simp [F2.restrict_apply]
   simp only [hr, true_and, notMem_empty, not_false_eq_true, forall_const]
   exact if_congr ⟨fun h => funext h, fun h q => by rw [h]⟩ rfl rfl
 

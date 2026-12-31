@@ -185,7 +185,8 @@ theorem readOut_clearPt_spare_eq_iff (bas : Fin (Bd + 2) → Bool) (F : Fin (Bd 
 omit [Fintype K] [DecidableEq K] in
 /-- The points of the data blocks of a point of the register. -/
 theorem blkOf_bpt_castAdd (x z : Fin (Bd + 2) × K → Bool) (i : Fin Bd) :
-    FTQCLean.Tower.blockFrame (bpt x z) (Fin.castAdd 2 i) = FTQCLean.Tower.blockFrame (bpt (fun p => x (Fin.castAdd 2 p.1, p.2))
+    FTQCLean.Tower.blockFrame (bpt x z) (Fin.castAdd 2 i) = FTQCLean.Tower.blockFrame (bpt (fun p
+      => x (Fin.castAdd 2 p.1, p.2))
       (fun p => z (Fin.castAdd 2 p.1, p.2))) i :=
   rfl
 
@@ -218,7 +219,8 @@ theorem mixedBorn_clearState_regTensor (σ : Matrix (Fin Bd × K → F2) (Fin Bd
   by_cases hy : ∀ j : Fin 2, y (Fin.natAdd Bd j) = 0
   · simp only [hy, implies_true, true_and, ite_true]
     rw [sum_ppCoef_regTensor_mul σ τ fun x z => if readOut (fun i => bas (Fin.castAdd 2 i))
-      (FTQCLean.Tower.blockFrame (bpt x z)) = fun i => y (Fin.castAdd 2 i) then 1 else 0, hτ, mul_one,
+      (FTQCLean.Tower.blockFrame (bpt x z)) = fun i => y (Fin.castAdd 2 i) then 1 else 0, hτ,
+        mul_one,
       mixedBorn_eq_re_sum]
   · simp [hy]
 
@@ -737,7 +739,8 @@ theorem mixedBorn_idealState_outPairs {T : ℕ} (P : List (OutPair Bd K)) (hP : 
           (fun i => y (Fin.castAdd 2 i))
       else 0 := by
   have hlk : ∀ k e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) = linkSymp e (FTQCLean.Tower.blockFrame p) :=
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) =
+        linkSymp e (FTQCLean.Tower.blockFrame p) :=
     fun k e he p => blkOf_permFrame_linkEquiv (C.link_ne k e he) p
   have hcl : ∀ k e, C.link k = some e → ∀ F : Fin (Bd + 2) → Symp K F2,
       linkSymp e (clearPt (fun i => i = Fin.natAdd Bd 0 ∨ i = Fin.natAdd Bd 1) F) =

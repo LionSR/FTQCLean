@@ -355,7 +355,8 @@ theorem runK_trOp_prep :
   change ∑ x : F2, Pi.single (M := fun _ => _) m
     (place1 (Sum.inl q : UQ A) (ket0bra x) * pureM (liftR A c ψ) *
       (place1 (Sum.inl q : UQ A) (ket0bra x))ᴴ) = _
-  simp only [Matrix.mul_vecMulVec_star_mul_conjTranspose, place1_inl_mulVec_liftR, baseKraus_prep_mulVec]
+  simp only [Matrix.mul_vecMulVec_star_mul_conjTranspose, place1_inl_mulVec_liftR,
+      baseKraus_prep_mulVec]
   refine (Fin.sum_univ_two _).trans ?_
   rw [Fintype.sum_bool, ← Pi.single_add, add_comm]
   rfl
@@ -368,7 +369,8 @@ theorem runK_trOp_cnot (a b : A.C.Q) (h : a ≠ b) :
   change ∑ _x : Unit, Pi.single (M := fun _ => _) m
     (cxQ (Sum.inl a : UQ A) (Sum.inl b) * pureM (liftR A c ψ) *
       (cxQ (Sum.inl a : UQ A) (Sum.inl b))ᴴ) = _
-  rw [Fintype.sum_unique, Matrix.mul_vecMulVec_star_mul_conjTranspose, cxQ_inl_mulVec_liftR A c ψ a b h]
+  rw [Fintype.sum_unique, Matrix.mul_vecMulVec_star_mul_conjTranspose,
+      cxQ_inl_mulVec_liftR A c ψ a b h]
 
 /-- A measurement of the circuit, copied onto its record qubit in `|0⟩`: the outcome `o` is
 written in the memory and in the record qubit, and the qubit is projected. -/
@@ -394,7 +396,8 @@ theorem runK_trOp_wait_had (h : A.had (fun _ => false) l = true) :
   rw [show trOp A (l, .wait q) = [.had (.inl q)] by simp [trOp, h], runK_single]
   change ∑ _x : Unit, Pi.single (M := fun _ => _) m
     (place1 (Sum.inl q : UQ A) hadM * pureM (liftR A c ψ) * (place1 (Sum.inl q : UQ A) hadM)ᴴ) = _
-  rw [Fintype.sum_unique, Matrix.mul_vecMulVec_star_mul_conjTranspose, place1_inl_mulVec_liftR, hadM_eq]
+  rw [Fintype.sum_unique, Matrix.mul_vecMulVec_star_mul_conjTranspose, place1_inl_mulVec_liftR,
+      hadM_eq]
   rfl
 
 /-- A wait without the Hadamard flag is the phase gate of the program, chosen on the record in

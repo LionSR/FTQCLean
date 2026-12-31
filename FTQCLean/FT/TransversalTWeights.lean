@@ -23,8 +23,6 @@ Section 11.5.1, eqs. (11.36)–(11.38).
 
 * `CSSCode.hammingNorm_add_mod_eight_of_weights`: the weight computation before eq. (11.38).
 * `CSSCode.transversalT_mulVec_cosetState_of_weights`: eq. (11.38).
-* `CSSCode.map_codeSpace_transversalT_of_weights`: the transversal `π/8` gate is a valid gadget
-  for a CSS code formed from such a pair of codes.
 -/
 
 open Matrix

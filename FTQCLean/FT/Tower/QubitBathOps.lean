@@ -194,7 +194,8 @@ theorem dotProduct_restr_add_restr (S : Finset Q) (a b : Q → F2) :
 
 /-- `X^a Z^b` splits into its parts on `S` and outside `S`. -/
 theorem pmat_split (S : Finset Q) (a b : Q → F2) :
-    pmat a b = pmat (F2.restrict S a) (F2.restrict S b) * pmat (a + F2.restrict S a) (b + F2.restrict S b) := by
+    pmat a b = pmat (F2.restrict S a) (F2.restrict S b) * pmat (a + F2.restrict S a) (b
+      + F2.restrict S b) := by
   rw [pmat_mul_pmat, dotProduct_restr_add_restr, sg_zero, one_smul, f2_add_add_cancel,
     f2_add_add_cancel]
 

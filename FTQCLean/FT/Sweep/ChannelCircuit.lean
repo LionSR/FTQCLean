@@ -581,7 +581,8 @@ theorem noisyMemory_expand : ∀ {T : ℕ} (v : Fin T → Slot L → Coef) (rs :
   | T + 1, v, r :: rs => by
     rw [List.ofFn_succ]
     change noisyMemory (List.ofFn fun t : Fin T => v t.succ) rs * noisyRound (v 0) r = _
-    rw [noisyMemory_expand (fun t => v t.succ) rs, Fin.sum_univ_fun_cons, (expansion_noisyRound r).eq_sum,
+    rw [noisyMemory_expand (fun t => v t.succ) rs, Fin.sum_univ_fun_cons,
+        (expansion_noisyRound r).eq_sum,
       choices_univ, Matrix.mul_sum]
     refine sum_congr rfl fun ω _ => ?_
     rw [Matrix.sum_mul]

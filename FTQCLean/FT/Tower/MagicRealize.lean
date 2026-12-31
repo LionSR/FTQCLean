@@ -913,7 +913,8 @@ theorem adaptLaw_circ (ψ : (ι → F2) → ℂ) :
     intro m
     simp only [qL_inr]
     split_ifs with hx
-    · rw [inp, Matrix.re_trace_mul_vecMulVec_mul_conjTranspose, KL_mulVec_psi0 g _ m (fun i hi => qL_inl g m i hi),
+    · rw [inp, Matrix.re_trace_mul_vecMulVec_mul_conjTranspose, KL_mulVec_psi0 g _ m (fun i hi
+        => qL_inl g m i hi),
         sum_norm_proj_pst, hx, Finset.prod_eq_one fun i _ => foldl_upd_norm g m _ _
           (norm_nu0 g) i, mul_one]
     · rw [zero_mul]

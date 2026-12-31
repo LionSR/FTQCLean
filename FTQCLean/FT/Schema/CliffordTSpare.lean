@@ -341,7 +341,8 @@ variable {B : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 omit [Fintype K] [DecidableEq K] in
 /-- The read-out of the blocks is additive in the point. -/
 theorem readOut_blkOf_add (bas : Fin B → Bool) (p p' : Symp (Fin B × K) F2) :
-    readOut bas (FTQCLean.Tower.blockFrame (p + p')) = readOut bas (FTQCLean.Tower.blockFrame p) + readOut bas (FTQCLean.Tower.blockFrame p') := by
+    readOut bas (FTQCLean.Tower.blockFrame (p + p')) = readOut bas (FTQCLean.Tower.blockFrame p)
+      + readOut bas (FTQCLean.Tower.blockFrame p') := by
   funext i
   by_cases h : bas i <;> ext k <;> simp [readOut, LogicalCSS.selPair, FTQCLean.Tower.blockFrame, h]
 

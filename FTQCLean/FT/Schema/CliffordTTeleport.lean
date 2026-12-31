@@ -574,7 +574,8 @@ theorem re_sum_readOut_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep Bd 
         else 0 := by
   intro c
   have hlk : ∀ k e, C.link k = some e → ∀ p,
-      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) = linkSymp e (FTQCLean.Tower.blockFrame p) :=
+      FTQCLean.Tower.blockFrame (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) =
+        linkSymp e (FTQCLean.Tower.blockFrame p) :=
     fun k e he p => blkOf_permFrame_linkEquiv (C.link_ne k e he) p
   have key := C.sum_ppCoef_bellState (U := fun k => ttMat c Ct k)
     (Γ := fun k => ttFrame c Ct k) (fun k p q => map_add _ p q) hlk (regTensor σ τ)
@@ -584,8 +585,10 @@ theorem re_sum_readOut_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep Bd 
       Matrix (Fin (Bd + 2) × K → F2) (Fin (Bd + 2) × K → F2) ℂ,
       ∑ h' : Fin (2 * (ttPairs hBd Ct).length) → (K → Bool) × (K → Bool), ∑ x, ∑ z,
         ppCoef (ρ h') x z * (if (fun k => bpt (h' k).1 (h' k).2) =
-          (fun k => bpt (h k).1 (h k).2) ∧ readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) = y then 1 else 0) =
-      ∑ x, ∑ z, ppCoef (ρ h) x z * if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) = y then 1 else 0 := by
+          (fun k => bpt (h k).1 (h k).2) ∧ readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) =
+            y then 1 else 0) =
+      ∑ x, ∑ z, ppCoef (ρ h) x z * if readOut bas (FTQCLean.Tower.blockFrame (bpt x z)) =
+          y then 1 else 0 := by
     intro ρ
     rw [Finset.sum_eq_single h]
     · simp only [true_and]

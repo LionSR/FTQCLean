@@ -262,7 +262,8 @@ theorem sum_re_sum_frames_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep 
           if (fun k => e (C.frameOut linkSymp
                 (fun k => ttFrame (ttRule hBd Ct fun k => e.symm (f k)) Ct k)
                 (FTQCLean.Tower.blockFrame (bpt x z)) u k)) = f ∧
-              (fun i => readOut bas (C.blockRun linkSymp (FTQCLean.Tower.blockFrame (bpt x z)) (fun k G =>
+              (fun i => readOut bas (C.blockRun linkSymp (FTQCLean.Tower.blockFrame (bpt x z))
+                  (fun k G =>
                 pairPt (ttFrame (ttRule hBd Ct fun k => e.symm (f k)) Ct k) (u k) +
                   ttFrame (ttRule hBd Ct fun k => e.symm (f k)) Ct k (G (C.gate k).data))
                 (2 * (ttPairs hBd Ct).length)) (Fin.castAdd 2 i)) = y
@@ -282,11 +283,15 @@ theorem sum_re_sum_frames_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep 
   simp only [sum_ite_and_append, fun_eq_bpt_iff, mul_ite, mul_one, mul_zero]
   refine sum_ite_fix_eq_of_rule (fun f => ttRule hBd Ct fun k => e.symm (f k))
     (fun h => ttRule hBd Ct fun k => bpt (h k).1 (h k).2)
-    (fun c k => e (C.frameOut linkSymp (fun k => ttFrame c Ct k) (FTQCLean.Tower.blockFrame (bpt x z)) u k))
-    (fun c k => (ofF (Symp.x (C.bellRun linkSymp (fun k => ttFrame c Ct k) (FTQCLean.Tower.blockFrame (bpt x z)) u k)),
-      ofF (Symp.z (C.bellRun linkSymp (fun k => ttFrame c Ct k) (FTQCLean.Tower.blockFrame (bpt x z)) u k))))
+    (fun c k => e (C.frameOut linkSymp (fun k => ttFrame c Ct k)
+        (FTQCLean.Tower.blockFrame (bpt x z)) u k))
+    (fun c k => (ofF (Symp.x (C.bellRun linkSymp (fun k => ttFrame c Ct k)
+        (FTQCLean.Tower.blockFrame (bpt x z)) u k)),
+      ofF (Symp.z (C.bellRun linkSymp (fun k => ttFrame c Ct k)
+        (FTQCLean.Tower.blockFrame (bpt x z)) u k))))
     (fun c => ?_)
-    (fun c => (fun i => readOut bas (C.blockRun linkSymp (FTQCLean.Tower.blockFrame (bpt x z)) (fun k G =>
+    (fun c => (fun i => readOut bas (C.blockRun linkSymp (FTQCLean.Tower.blockFrame (bpt x z))
+        (fun k G =>
       pairPt (ttFrame c Ct k) (u k) + ttFrame c Ct k (G (C.gate k).data))
         (2 * (ttPairs hBd Ct).length)) (Fin.castAdd 2 i)) = y)
     (fun c => ppCoef (regTensor σ τ) x z *

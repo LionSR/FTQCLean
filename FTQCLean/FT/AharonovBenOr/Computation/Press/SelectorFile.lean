@@ -109,7 +109,7 @@ theorem positions_route {a b : A → ℕ} (h : Numbering (A := A) a) (f : ℕ �
 theorem permutation_fast {D E : Type} {a : D → Bits} (b : E → Bits)
     {p q : D → List ℕ} (hp : Fast a (lists unary) p) (hq : Fast a (lists unary) q) :
     Fast a (file b) (fun d => [permute (p d) (q d)]) :=
-  single_fast ((Fast.inr routeCode).comp ((Fast.const 2).pair (hp.pair hq)))
+  Fast.singleton ((Fast.inr routeCode).comp ((Fast.const 2).pair (hp.pair hq)))
 
 section
 
