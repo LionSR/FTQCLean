@@ -24,5 +24,13 @@ from the paper's route in the following places.
    `exists_fidelity_gap_mem_boundSet` for every odd prime `d ≥ 3`) and every finite register `κ` by
    explicit Clifford peeling of single-site `Z` eigenvectors. What remains outside scope:
    - for composite odd `d`, the step from "Weyl eigenvector" to "stabilizer state".
-4. **The `d = 3` case is out of scope.** The paper's treatment of `d = 3` rests on Faisal,
-   arXiv:2611.34921.
+4. **The `d = 3` case and structural barrier.** `DiscreteWigner.lean` proves that every
+   `ρ ∈ B_n^{(3)}` (and every state reachable from it by stabilizer operations) has nonnegative
+   discrete Wigner function on every finite register (`BoundMagicQudit.wigner_nonneg_of_mem_boundSet_three`,
+   `BoundMagicQudit.exists_wigner_neg_mem_boundSet_iff`), while `STAB_n^{(3)} ⊊ B_n^{(3)}` already
+   holds for every `n ≥ 1` (`BoundMagicQudit.stabSet_ssubset_boundSet_qutrit`,
+   `BoundMagicQudit.qutrit_bound_magic_every_n`). Wigner-negative `d = 3` bound magic outside
+   `B_n^{(3)}` (Faisal, arXiv:2611.34921) remains outside scope. `DiscreteWigner.lean` also proves
+   the sharp `1 / d^n` PPT Weyl weight bound (`BoundMagicQudit.IsPPTWeyl.le_inv_pow`), Gross's
+   discrete Hudson theorem (`BoundMagicQudit.proj_mem_pureStab_iff_wigner_nonneg`), and forward
+   VFGE Theorem 2 (`BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg`).

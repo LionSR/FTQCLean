@@ -90,13 +90,35 @@ eigenvalues), and the two notions differ.
    This route needs no compactness argument.
 4. `Pure` and `Main` give an exact version separately: a pure state in `B_n` is a Weyl
    eigenvector.
+5. `MultiQudit` closes the multi-qudit reduction for every odd prime `d ≥ 5` and every finite
+   register `κ` (`BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
+   `BoundMagicQudit.proj_mem_boundSet_iff_pureStab`) via constructive Clifford peeling.
+6. `DiscreteWigner` proves:
+   - the sharp `1 / d^n` PPT Weyl weight bound (`BoundMagicQudit.IsPPTWeyl.le_inv_pow`);
+   - Gross's Clifford covariance (`phasePoint_conj_clifford`, `wigner_conj_clifford`,
+     `wigner_nonneg_of_mem_stabSet`, all odd `d`) and full iff discrete Hudson theorem
+     (`proj_mem_pureStab_iff_wigner_nonneg`, all odd primes `d` and all finite registers `κ`);
+   - complete forward VFGE Theorem 2 with an explicit quantitative fidelity ceiling
+     (`Reach.wigner_nonneg`, `Reach.re_fidelity_le_of_wigner_neg`,
+     `Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg`,
+     `Reach.exact_not_distillable_of_wigner_nonneg`);
+   - the universal qutrit Wigner-positivity barrier `B_n^{(3)} ⊆ W_+^{(3, n)}`
+     (`wigner_nonneg_of_mem_boundSet_three`, `wigner_nonneg_of_reach_three`) and sharp
+     odd-dimension Wigner-negativity dichotomy `↔ 5 ≤ d` (`exists_wigner_neg_mem_boundSet_iff`);
+   - single-qutrit and all-`n` Wigner-positive qutrit bound magic
+     `STAB_n^{(3)} ⊊ B_n^{(3)} ⊆ W_+^{(3, n)}` (`stabSet_ssubset_boundSet_qutrit`,
+     `qutrit_bound_magic_every_n`, `qutrit_bound_magic_exact_every_n`) and unified strict inclusion
+     `STAB_n^{(d)} ⊊ B_n^{(d)}` for every odd `d ≥ 3` and every `n ≥ 1`
+     (`stabSet_ssubset_boundSet_odd_all`).
 
 ## Not proved
 
-- **Weyl-eigenvector targets.** Targets that are Weyl eigenvectors but not stabilizer states
-  are not covered. Such targets exist only for composite `d` or for several qudits.
-  arXiv:2611.41046 reduces general targets to one qudit; that reduction is not formalized.
-- **Sharp weight bound.** For a PPT Weyl channel the sharp bound on each weight is `1/d^n`.
-  Only `1/2` is proved, which is enough for the gap.
+- **Composite odd `d` Weyl-eigenvector targets.** Targets that are Weyl eigenvectors but not
+  stabilizer states remain open only for composite odd `d` (all odd primes `d` and all finite
+  registers `κ` are covered by `MultiQudit.lean`). The converse of Gross's discrete Hudson theorem
+  is likewise formalized for odd prime `d`, not composite odd `d`.
+- **Wigner-negative `d = 3` bound magic.** `DiscreteWigner.lean` proves that every `ρ ∈ B_n^{(3)}`
+  is Wigner-positive, so any Wigner-negative `d = 3` counterexample must leave `B_n^{(3)}` (Luo's
+  paper cites Faisal, arXiv:2611.34921).
 - **Catalysis.** Protocols that use catalysts or other resources outside `Reach` are not
   covered.
