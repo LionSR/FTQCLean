@@ -53,8 +53,18 @@ and Section 4):
    are compact for every `d ≥ 1`, giving a uniform fidelity gap `Re ⟨ψ|ρ|ψ⟩ ≤ 1 - ε` whenever
    `proj ψ ∉ boundSet d κ` and upgrading Luo's multi-qudit VFGE converse from odd primes to
    **every squarefree odd dimension `d ≥ 5`** (e.g. `d = 5, 7, 11, 13, 15, 21, 33, 35, 105, ...`),
-   every finite register `κ`, and every pure non-stabilizer target `ψ` (including multi-qudit Weyl
-   eigenvectors).
+6. **Exact all-odd-`d` characterization of pure states in `B_n^{(d)}` & all-odd-`d` Wigner-negative
+   VFGE converse** (`wigner_nonneg_iff_exists_lagrangian_stabilizers`,
+   `proj_mem_boundSet_iff_wigner_nonneg`, `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
+   `wigner_negative_not_distillable_of_wigner_neg_all`,
+   `wigner_negative_exact_not_distillable_of_wigner_neg_all`): for **every odd `d ≥ 1`** (prime,
+   squarefree, or non-squarefree, e.g. `d = 9, 25, 27, 45, ...`) and **every finite register `κ`**,
+   a pure state `|ψ⟩⟨ψ|` lies in `boundSet d κ` **if and only if** `∀ u, 0 ≤ wigner (proj ψ) u`,
+   **if and only if** `ψ` is stabilized by `d^{|κ|}` Weyl operators (Gross's Lagrangian stabilizer
+   characterization for arbitrary odd `d`). Combining this with Choi compactness proves that for
+   **every odd `d ≥ 5`** (with no primeness or squarefreeness hypothesis), Luo's Wigner-negative
+   state `σ` (`W_σ(0) = -1 / (4 d)`) cannot be distilled to **any** Wigner-negative pure target
+   `ψ` on any finite register `κ`, with a uniform quantitative fidelity gap `ε > 0`.
 -/
 
 open Matrix
@@ -2260,5 +2270,558 @@ theorem wigner_negative_exact_not_distillable_squarefree_all (hodd : Odd d) (hsq
   nlinarith
 
 end CompactnessAndSquarefreeVFGE
+
+/-! ### Part 6: All-odd-`d` pure-state characterization of `B_n` & Wigner-negative VFGE converse -/
+
+section AllOddPureBoundCharacterization
+
+variable {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+omit [DecidableEq κ] in
+/-- `symWeyl t (-v) = (symWeyl t v)ᴴ` whenever `2 * t = 1` in `ZMod d`. -/
+private theorem symWeyl_neg_eq_conjTranspose {t : ZMod d} (ht : 2 * t = 1) (v : Lab d κ) :
+    symWeyl t (-v) = (symWeyl t v)ᴴ := by
+  classical
+  have h0 := weyl_mul_conjTranspose_weyl (d := d) (ι := κ) v 0
+  rw [weyl_zero, Matrix.one_mul, Prod.snd_zero, zero_sub, zero_sub, neg_dotProduct, neg_neg] at h0
+  rw [symWeyl, symWeyl, conjTranspose_smul, h0, smul_smul, star_chi, ← chi_add]
+  congr 2
+  have hv12 : (-v).1 ⬝ᵥ (-v).2 = v.1 ⬝ᵥ v.2 := by
+    simp only [Prod.fst_neg, Prod.snd_neg, neg_dotProduct, dotProduct_neg, neg_neg]
+  have hcomm : v.2 ⬝ᵥ v.1 = v.1 ⬝ᵥ v.2 := dotProduct_comm _ _
+  have h1t : (1 : ZMod d) - t = t := by
+    calc (1 : ZMod d) - t = 2 * t - t := by rw [ht]
+      _ = t := by ring
+  calc t * ((-v).1 ⬝ᵥ (-v).2) = (1 - t) * (v.1 ⬝ᵥ v.2) := by rw [hv12, h1t]
+    _ = -(t * (v.1 ⬝ᵥ v.2)) + v.2 ⬝ᵥ v.1 := by rw [hcomm]; ring
+
+/-- Conjugating `symWeyl t v` by `weyl w` multiplies it by the symplectic character. -/
+private theorem weyl_conj_symWeyl (t : ZMod d) (w v : Lab d κ) :
+    weyl w * symWeyl t v * (weyl w)ᴴ =
+      chi (w.2 ⬝ᵥ v.1 - v.2 ⬝ᵥ w.1) • symWeyl t v := by
+  rw [symWeyl, Matrix.mul_smul, Matrix.smul_mul, weyl_mul, Matrix.smul_mul,
+    weyl_mul_conjTranspose_weyl, smul_smul, smul_smul, add_sub_cancel_left]
+  simp only [Prod.snd_add, add_sub_cancel_left]
+  rw [smul_smul, ← chi_add, ← chi_add, ← chi_add]
+  congr 2; ring
+
+/-- Weyl completeness expansion for arbitrary matrices `M : Op d κ`. -/
+private theorem matrix_eq_sum_symWeyl (t : ZMod d) (M : Op d κ) :
+    M = ((d : ℂ) ^ Fintype.card κ)⁻¹ •
+      ∑ v : Lab d κ, (M * (symWeyl t v)ᴴ).trace • symWeyl t v := by
+  have hterm : ∀ v : Lab d κ,
+      (M * (symWeyl t v)ᴴ).trace • symWeyl t v = (M * (weyl v)ᴴ).trace • weyl v := fun v => by
+    rw [symWeyl, conjTranspose_smul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul,
+      smul_smul, mul_assoc, mul_comm (M * (weyl v)ᴴ).trace, ← mul_assoc, star_chi_mul_chi, one_mul]
+  simp_rw [hterm]
+  have hd_ne : ((d : ℂ) ^ Fintype.card κ) ≠ 0 :=
+    pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne d))
+  ext x y
+  simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single (x - y)]
+  · have hinner : ∀ b : κ → ZMod d,
+        (M * (weyl (x - y, b))ᴴ).trace * weyl (x - y, b) x y =
+          ∑ s : κ → ZMod d, ∑ r : κ → ZMod d,
+            if s = r + (x - y) then M s r * chi (b ⬝ᵥ (y - r)) else 0 := fun b => by
+      simp only [weyl_apply, add_sub_cancel, ↓reduceIte, Matrix.trace, diag_apply,
+        Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun r _ => ?_
+      by_cases hs : s = r + (x - y)
+      · simp only [hs, ↓reduceIte, star_chi]
+        rw [mul_assoc, ← chi_add, dotProduct_sub]; congr 2; ring
+      · simp [hs]
+    simp_rw [hinner]
+    rw [Finset.sum_comm]
+    have hswap : ∀ s : κ → ZMod d,
+        ∑ b : κ → ZMod d, ∑ r : κ → ZMod d,
+          (if s = r + (x - y) then M s r * chi (b ⬝ᵥ (y - r)) else 0) =
+        if s = x then M x y * (d : ℂ) ^ Fintype.card κ else 0 := fun s => by
+      rw [Finset.sum_comm]
+      have hr : ∀ r : κ → ZMod d,
+          ∑ b : κ → ZMod d, (if s = r + (x - y) then M s r * chi (b ⬝ᵥ (y - r)) else 0) =
+          if s = r + (x - y) ∧ y - r = 0 then M s r * (d : ℂ) ^ Fintype.card κ else 0 := fun r => by
+        by_cases hsr : s = r + (x - y)
+        · simp only [hsr, true_and, ↓reduceIte, ← Finset.mul_sum]
+          rw [sum_chi_dotProduct]
+          split_ifs <;> simp
+        · simp [hsr]
+      simp_rw [hr]
+      rw [Finset.sum_eq_single y]
+      · simp only [sub_self, and_true, add_sub_cancel]
+        by_cases hsx : s = x <;> simp [hsx]
+      · intro r _ hne
+        have hne0 : y - r ≠ 0 := sub_ne_zero.2 hne.symm
+        simp [hne0]
+      · simp
+    simp_rw [hswap]
+    rw [Finset.sum_eq_single x]
+    · simp only [↓reduceIte]
+      field_simp [hd_ne]
+    · intro s _ hs; simp [hs]
+    · simp
+  · intro a _ ha
+    refine Finset.sum_eq_zero fun b _ => ?_
+    have hne : x ≠ y + a := fun h => ha (by rw [h]; abel)
+    simp [weyl_apply, hne]
+  · simp
+
+/-- **Pontryagin duality cardinality for additive subgroups of `κ → ZMod d`**:
+`|H| · |H^⊥| = d^{|κ|}`. -/
+private theorem card_subgroup_mul_annihilator (H : Finset (κ → ZMod d))
+    (hH0 : (0 : κ → ZMod d) ∈ H)
+    (hH_add : ∀ a ∈ H, ∀ b ∈ H, a + b ∈ H)
+    (hH_neg : ∀ a ∈ H, -a ∈ H) :
+    H.card * (Finset.univ.filter fun b : κ → ZMod d => ∀ a ∈ H, b ⬝ᵥ a = 0).card =
+      d ^ Fintype.card κ := by
+  let Hperp := Finset.univ.filter fun b : κ → ZMod d => ∀ a ∈ H, b ⬝ᵥ a = 0
+  have hway1 : ∑ b : κ → ZMod d, ∑ a ∈ H, chi (b ⬝ᵥ a) = (d : ℂ) ^ Fintype.card κ := by
+    rw [Finset.sum_comm]
+    have hinner : ∀ a ∈ H, ∑ b : κ → ZMod d, chi (b ⬝ᵥ a) =
+        if a = 0 then (d : ℂ) ^ Fintype.card κ else 0 := fun a _ => sum_chi_dotProduct a
+    rw [Finset.sum_congr rfl hinner, Finset.sum_eq_single 0]
+    · simp
+    · intro a _ ha; simp [ha]
+    · intro h0; exact absurd hH0 h0
+  have hway2 : ∑ b : κ → ZMod d, ∑ a ∈ H, chi (b ⬝ᵥ a) = (H.card : ℂ) * (Hperp.card : ℂ) := by
+    have hinner : ∀ b : κ → ZMod d,
+        ∑ a ∈ H, chi (b ⬝ᵥ a) = if b ∈ Hperp then (H.card : ℂ) else 0 := fun b => by
+      by_cases hb : b ∈ Hperp
+      · rw [ite_eq_left hb]
+        have hall := (Finset.mem_filter.1 hb).2
+        rw [Finset.sum_congr rfl fun a ha => by rw [hall a ha, chi_zero], Finset.sum_const,
+          nsmul_eq_mul, mul_one]
+      · rw [ite_eq_right hb]
+        have hex : ∃ a₀ ∈ H, b ⬝ᵥ a₀ ≠ 0 := by
+          by_contra hall; push Not at hall
+          exact hb (Finset.mem_filter.2 ⟨Finset.mem_univ _, hall⟩)
+        obtain ⟨a₀, ha₀, hne⟩ := hex
+        have hchi_ne : chi (b ⬝ᵥ a₀) ≠ 1 := fun h1 => hne ((chi_eq_one_iff _).1 h1)
+        have hshift : chi (b ⬝ᵥ a₀) * ∑ a ∈ H, chi (b ⬝ᵥ a) = ∑ a ∈ H, chi (b ⬝ᵥ a) := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_nbij' (fun a => a + a₀) (fun a => a - a₀)
+            (fun a ha => hH_add a ha a₀ ha₀)
+            (fun a ha => by rw [sub_eq_add_neg]; exact hH_add a ha (-a₀) (hH_neg a₀ ha₀))
+            (fun a _ => by abel) (fun a _ => by abel) fun a _ => ?_
+          rw [← chi_add, dotProduct_add]; congr 1; ring
+        have hzero : (chi (b ⬝ᵥ a₀) - 1) * ∑ a ∈ H, chi (b ⬝ᵥ a) = 0 := by
+          rw [sub_mul, one_mul, hshift, sub_self]
+        exact (mul_eq_zero.1 hzero).resolve_left (sub_ne_zero.2 hchi_ne)
+    simp_rw [hinner]
+    rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter, Finset.sum_const,
+      nsmul_eq_mul, mul_comm]
+  have hcast : ((H.card * Hperp.card : ℕ) : ℂ) = ((d ^ Fintype.card κ : ℕ) : ℂ) := by
+    push_cast; exact hway2.symm.trans hway1
+  exact Nat.cast_injective hcast
+
+/-- **Every Wigner-positive pure state in arbitrary odd dimension `d ≥ 1` has `d^{|κ|}` Weyl
+stabilizers** (Gross 2006, Theorem 3 in general odd dimension). -/
+private theorem exists_lagrangian_stabilizers_of_wigner_nonneg (hodd : Odd d)
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hW : ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) :
+    ∃ G : Finset (Lab d κ), G.card = d ^ Fintype.card κ ∧
+      ∀ v ∈ G, ∃ c : ℂ, weyl v *ᵥ ψ = c • ψ := by
+  classical
+  obtain ⟨s₀, q, hs₀, hH_add, hH_neg, _, hcoc⟩ :=
+    exists_support_cocycle_of_wigner_nonneg hodd hψ hW
+  let H : Finset (κ → ZMod d) := Finset.univ.filter fun a => ψ (s₀ + a) ≠ 0
+  let Hperp : Finset (κ → ZMod d) := Finset.univ.filter fun b => ∀ a ∈ H, b ⬝ᵥ a = 0
+  have hH0 : (0 : κ → ZMod d) ∈ H := Finset.mem_filter.2 ⟨Finset.mem_univ _, by simpa using hs₀⟩
+  have hH_add' : ∀ a ∈ H, ∀ b ∈ H, a + b ∈ H := fun a ha b hb =>
+    Finset.mem_filter.2 ⟨Finset.mem_univ _, hH_add a (Finset.mem_filter.1 ha).2 b
+      (Finset.mem_filter.1 hb).2⟩
+  have hH_neg' : ∀ a ∈ H, -a ∈ H := fun a ha =>
+    Finset.mem_filter.2 ⟨Finset.mem_univ _, hH_neg a (Finset.mem_filter.1 ha).2⟩
+  have hcard : H.card * Hperp.card = d ^ Fintype.card κ :=
+    card_subgroup_mul_annihilator H hH0 hH_add' hH_neg'
+  let f : (κ → ZMod d) × (κ → ZMod d) → Lab d κ := fun ab => (ab.1, ab.2 + q ab.1)
+  have hf_inj : Function.Injective f := fun ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h => by
+    have h1 : a₁ = a₂ := congrArg Prod.fst h
+    subst h1
+    have h2 : b₁ + q a₁ = b₂ + q a₁ := congrArg Prod.snd h
+    exact Prod.ext rfl (add_right_cancel h2)
+  refine ⟨(H ×ˢ Hperp).image f, ?_, ?_⟩
+  · rw [Finset.card_image_of_injective _ hf_inj, Finset.card_product, hcard]
+  · intro v hv
+    rcases Finset.mem_image.1 hv with ⟨⟨a, b₀⟩, hab, rfl⟩
+    rcases Finset.mem_product.1 hab with ⟨ha, hb₀⟩
+    have ha' : ψ (s₀ + a) ≠ 0 := (Finset.mem_filter.1 ha).2
+    have hb₀' : ∀ x ∈ H, b₀ ⬝ᵥ x = 0 := (Finset.mem_filter.1 hb₀).2
+    refine ⟨chi ((b₀ + q a) ⬝ᵥ s₀) * (ψ (s₀ + a) / ψ s₀)⁻¹, ?_⟩
+    ext t
+    rw [weyl_mulVec_apply, Pi.smul_apply, smul_eq_mul]
+    set x := t - s₀
+    have ht : t = s₀ + x := by simp [x]
+    rw [ht]
+    by_cases hx : x ∈ H
+    · have hz : x - a ∈ H := by
+        rw [sub_eq_add_neg]; exact hH_add' x hx (-a) (hH_neg' a ha)
+      have hz' : ψ (s₀ + (x - a)) ≠ 0 := (Finset.mem_filter.1 hz).2
+      have hax : a + (x - a) = x := by abel
+      have hc := hcoc a ha' (x - a) hz'
+      rw [hax] at hc
+      have hψx : ψ (s₀ + x) = (ψ (s₀ + a) / ψ s₀) * ψ (s₀ + (x - a)) * chi (q a ⬝ᵥ (x - a)) := by
+        have := congrArg (· * ψ s₀) hc
+        rw [div_mul_cancel₀ _ hs₀] at this
+        calc ψ (s₀ + x) = (ψ (s₀ + a) / ψ s₀) * (ψ (s₀ + (x - a)) / ψ s₀) *
+              chi (q a ⬝ᵥ (x - a)) * ψ s₀ := this
+          _ = (ψ (s₀ + a) / ψ s₀) * ((ψ (s₀ + (x - a)) / ψ s₀) * ψ s₀) *
+              chi (q a ⬝ᵥ (x - a)) := by ring
+          _ = (ψ (s₀ + a) / ψ s₀) * ψ (s₀ + (x - a)) * chi (q a ⬝ᵥ (x - a)) := by
+              rw [div_mul_cancel₀ _ hs₀]
+      have hne_ratio : ψ (s₀ + a) / ψ s₀ ≠ 0 := div_ne_zero ha' hs₀
+      have hsub_eq : s₀ + x - a = s₀ + (x - a) := by abel
+      have hdot : (b₀ + q a) ⬝ᵥ (s₀ + (x - a)) = (b₀ + q a) ⬝ᵥ s₀ + q a ⬝ᵥ (x - a) := by
+        rw [dotProduct_add, add_dotProduct b₀ (q a) (x - a), hb₀' (x - a) hz, zero_add]
+      rw [hsub_eq, hdot, chi_add, hψx]
+      have hcancel : (ψ (s₀ + a) / ψ s₀)⁻¹ * (ψ (s₀ + a) / ψ s₀) = 1 := inv_mul_cancel₀ hne_ratio
+      calc chi ((b₀ + q a) ⬝ᵥ s₀) * chi (q a ⬝ᵥ (x - a)) * ψ (s₀ + (x - a))
+          = chi ((b₀ + q a) ⬝ᵥ s₀) * ((ψ (s₀ + a) / ψ s₀)⁻¹ * (ψ (s₀ + a) / ψ s₀)) *
+              ψ (s₀ + (x - a)) * chi (q a ⬝ᵥ (x - a)) := by rw [hcancel]; ring
+        _ = _ := by ring
+    · have hψx0 : ψ (s₀ + x) = 0 := by
+        by_contra hne; exact hx (Finset.mem_filter.2 ⟨Finset.mem_univ _, hne⟩)
+      have hψxa0 : ψ (s₀ + x - a) = 0 := by
+        by_contra hne
+        have hxa : x - a ∈ H := Finset.mem_filter.2 ⟨Finset.mem_univ _, by
+          have : s₀ + (x - a) = s₀ + x - a := by abel
+          rwa [this]⟩
+        have hadd := hH_add' (x - a) hxa a ha
+        rw [sub_add_cancel] at hadd
+        exact hx hadd
+      rw [hψx0, hψxa0, mul_zero, mul_zero]
+
+/-- Transpose of rank-1 conjugation `proj φ * M * proj φ` is conjugation by
+`vecMulVec (star φ) (star φ)`. -/
+private theorem transpose_proj_mul_mul_proj (φ : (κ → ZMod d) → ℂ) (M : Op d κ)
+    (x y : κ → ZMod d) :
+    (vecMulVec (star φ) (star φ) * M * (vecMulVec (star φ) (star φ))ᴴ) x y =
+      (proj φ * M * proj φ) y x := by
+  rw [proj_mul_mul_proj, Matrix.smul_apply, proj, vecMulVec_apply, Pi.star_apply, smul_eq_mul]
+  simp only [Matrix.mul_apply, conjTranspose_apply, vecMulVec_apply, Pi.star_apply,
+    star_mul', star_star, dotProduct, mulVec, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+
+/-- Sum of rank-1 projections `proj (W_w ψ) M proj (W_w ψ)` over all `w : Lab d κ` equals
+the Weyl average over the stabilizing Lagrangian subgroup `G`. -/
+private theorem sum_proj_weyl_mul_proj_eq_sum_weyl_conj {t : ZMod d} (ht : 2 * t = 1)
+    {ψ : (κ → ZMod d) → ℂ} {G : Finset (Lab d κ)} {α : Lab d κ → ℂ}
+    (hα_unit : ∀ v ∈ G, star (α v) * α v = 1)
+    (hG_neg : ∀ v ∈ G, -v ∈ G ∧ α (-v) = star (α v))
+    (hproj_exp : proj ψ = ((d : ℂ) ^ Fintype.card κ)⁻¹ • ∑ v ∈ G, star (α v) • symWeyl t v)
+    (M : Op d κ) :
+    ∑ w : Lab d κ, proj (weyl w *ᵥ ψ) * M * proj (weyl w *ᵥ ψ) =
+      ∑ v ∈ G, weyl v * M * (weyl v)ᴴ := by
+  have hconj_proj : ∀ w : Lab d κ,
+      proj (weyl w *ᵥ ψ) =
+        ((d : ℂ) ^ Fintype.card κ)⁻¹ •
+          ∑ v ∈ G, (star (α v) * chi (w.2 ⬝ᵥ v.1 - v.2 ⬝ᵥ w.1)) • symWeyl t v := fun w => by
+    rw [proj_mulVec_rect, hproj_exp, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum,
+      Matrix.sum_mul]
+    congr 1
+    refine Finset.sum_congr rfl fun v _ => ?_
+    rw [Matrix.mul_smul, Matrix.smul_mul, weyl_conj_symWeyl, smul_smul]
+  have hexpand : ∀ w : Lab d κ,
+      proj (weyl w *ᵥ ψ) * M * proj (weyl w *ᵥ ψ) =
+        (((d : ℂ) ^ Fintype.card κ)⁻¹ * ((d : ℂ) ^ Fintype.card κ)⁻¹) •
+          ∑ v₁ ∈ G, ∑ v₂ ∈ G,
+            (star (α v₁) * star (α v₂) *
+              chi (w.2 ⬝ᵥ (v₁ + v₂).1 - (v₁ + v₂).2 ⬝ᵥ w.1)) •
+              (symWeyl t v₁ * M * symWeyl t v₂) := fun w => by
+    rw [hconj_proj w, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      Matrix.sum_mul, Matrix.sum_mul]
+    congr 1
+    refine Finset.sum_congr rfl fun v₁ _ => ?_
+    rw [Matrix.mul_sum]
+    refine Finset.sum_congr rfl fun v₂ _ => ?_
+    rw [Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    congr 1
+    have hch : (w.2 ⬝ᵥ v₁.1 - v₁.2 ⬝ᵥ w.1) + (w.2 ⬝ᵥ v₂.1 - v₂.2 ⬝ᵥ w.1) =
+        w.2 ⬝ᵥ (v₁ + v₂).1 - (v₁ + v₂).2 ⬝ᵥ w.1 := by
+      simp only [Prod.fst_add, Prod.snd_add, dotProduct_add, add_dotProduct]; ring
+    rw [← hch, chi_add]; ring
+  simp_rw [hexpand]
+  rw [← Finset.smul_sum, Finset.sum_comm]
+  have hswap1 : ∀ v₁ ∈ G,
+      ∑ w : Lab d κ, ∑ v₂ ∈ G,
+        (star (α v₁) * star (α v₂) * chi (w.2 ⬝ᵥ (v₁ + v₂).1 - (v₁ + v₂).2 ⬝ᵥ w.1)) •
+          (symWeyl t v₁ * M * symWeyl t v₂) =
+      ((d : ℂ) ^ Fintype.card κ * (d : ℂ) ^ Fintype.card κ) •
+        (weyl v₁ * M * (weyl v₁)ᴴ) := fun v₁ hv₁ => by
+    rw [Finset.sum_comm]
+    have hinner : ∀ v₂ ∈ G,
+        ∑ w : Lab d κ,
+          (star (α v₁) * star (α v₂) * chi (w.2 ⬝ᵥ (v₁ + v₂).1 - (v₁ + v₂).2 ⬝ᵥ w.1)) •
+            (symWeyl t v₁ * M * symWeyl t v₂) =
+        if v₂ = -v₁ then
+          ((d : ℂ) ^ Fintype.card κ * (d : ℂ) ^ Fintype.card κ) •
+            (weyl v₁ * M * (weyl v₁)ᴴ)
+        else 0 := fun v₂ _ => by
+      rw [← Finset.sum_smul, ← Finset.mul_sum]
+      have hsumw : ∑ w : Lab d κ, chi (w.2 ⬝ᵥ (v₁ + v₂).1 - (v₁ + v₂).2 ⬝ᵥ w.1) =
+          if v₁ + v₂ = 0 then (d : ℂ) ^ Fintype.card κ * (d : ℂ) ^ Fintype.card κ else 0 := by
+        rw [Fintype.sum_prod_type]
+        have hsep : ∀ (w₁ w₂ : κ → ZMod d),
+            chi (w₂ ⬝ᵥ (v₁ + v₂).1 - (v₁ + v₂).2 ⬝ᵥ w₁) =
+              chi (w₁ ⬝ᵥ -(v₁ + v₂).2) * chi (w₂ ⬝ᵥ (v₁ + v₂).1) := fun w₁ w₂ => by
+          rw [← chi_add, dotProduct_neg, dotProduct_comm w₁]; congr 1; ring
+        simp_rw [hsep, ← Finset.mul_sum]
+        rw [← Finset.sum_mul, sum_chi_dotProduct, sum_chi_dotProduct]
+        have h0 : (v₁ + v₂ = 0) ↔ (-(v₁ + v₂).2 = 0 ∧ (v₁ + v₂).1 = 0) := by
+          rw [Prod.ext_iff, neg_eq_zero, and_comm]; rfl
+        simp only [h0]
+        split_ifs <;> first | (exfalso; tauto) | ring
+      rw [hsumw]
+      by_cases hneg : v₂ = -v₁
+      · subst hneg
+        simp only [add_neg_cancel, ↓reduceIte]
+        rw [(hG_neg v₁ hv₁).2, star_star, hα_unit v₁ hv₁, one_mul,
+          symWeyl_neg_eq_conjTranspose ht v₁, symWeyl, conjTranspose_smul, Matrix.smul_mul,
+          Matrix.smul_mul, Matrix.mul_smul, smul_smul, smul_smul, mul_assoc, mul_comm (chi _),
+          star_chi_mul_chi, mul_one]
+      · have hne0 : v₁ + v₂ ≠ 0 := fun h0 => hneg (eq_neg_of_add_eq_zero_right h0)
+        simp [hneg, hne0]
+    rw [Finset.sum_congr rfl hinner, Finset.sum_eq_single (-v₁)]
+    · simp
+    · intro v₂ _ hne; simp [hne]
+    · intro hnot; exact absurd (hG_neg v₁ hv₁).1 hnot
+  rw [Finset.sum_congr rfl hswap1, ← Finset.smul_sum, smul_smul]
+  have hd_ne : ((d : ℂ) ^ Fintype.card κ) ≠ 0 :=
+    pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne d))
+  have h1 : ((d : ℂ) ^ Fintype.card κ)⁻¹ * ((d : ℂ) ^ Fintype.card κ)⁻¹ *
+      ((d : ℂ) ^ Fintype.card κ * (d : ℂ) ^ Fintype.card κ) = 1 := by field_simp [hd_ne]
+  rw [h1, one_smul]
+
+/-- **Every Lagrangian Weyl stabilizer pure state in odd dimension `d ≥ 1` lies in `B_n^{(d)}`**
+(realized as the fixed point of the entanglement-breaking uniform Lagrangian PPT Weyl channel). -/
+private theorem proj_mem_boundSet_of_lagrangian_stabilizers (hodd : Odd d)
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    {G₀ : Finset (Lab d κ)} (hG₀_card : d ^ Fintype.card κ ≤ G₀.card)
+    (hG₀_mem : ∀ v ∈ G₀, ∃ c : ℂ, weyl v *ᵥ ψ = c • ψ) :
+    proj ψ ∈ boundSet d κ := by
+  classical
+  let u2 := (isUnit_two_of_odd hodd).unit
+  let t : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
+  have ht : 2 * t = 1 := by
+    have hu2 : (u2 : ZMod d) = 2 := IsUnit.unit_spec (isUnit_two_of_odd hodd)
+    dsimp only [t]; rw [← hu2]; exact Units.mul_inv u2
+  let G : Finset (Lab d κ) := Finset.univ.filter fun v => ∃ c : ℂ, symWeyl t v *ᵥ ψ = c • ψ
+  have hG_ge : d ^ Fintype.card κ ≤ G.card :=
+    hG₀_card.trans (Finset.card_le_card fun v hv => by
+      obtain ⟨c, hc⟩ := hG₀_mem v hv
+      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, chi (t * (v.1 ⬝ᵥ v.2)) * c, by
+        rw [symWeyl, smul_mulVec, hc, smul_smul]⟩)
+  let α : Lab d κ → ℂ := fun v => star ψ ⬝ᵥ symWeyl t v *ᵥ ψ
+  have hα_eig : ∀ v ∈ G, symWeyl t v *ᵥ ψ = α v • ψ := fun v hv => by
+    obtain ⟨c, hc⟩ := (Finset.mem_filter.1 hv).2
+    have hαc : α v = c := by simp only [α, hc, dotProduct_smul, hψ, smul_eq_mul, mul_one]
+    rwa [hαc]
+  have hα_unit : ∀ v ∈ G, star (α v) * α v = 1 := fun v hv => by
+    have h1 : star (symWeyl t v *ᵥ ψ) ⬝ᵥ (symWeyl t v *ᵥ ψ) = 1 := by
+      rw [symWeyl, smul_mulVec, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+        smul_eq_mul, ← mul_assoc, star_chi_mul_chi, one_mul, star_mulVec, ← dotProduct_mulVec,
+        mulVec_mulVec, conjTranspose_mul_weyl, one_mulVec, hψ]
+    rw [hα_eig v hv, star_smul, smul_dotProduct, dotProduct_smul, hψ, smul_eq_mul, smul_eq_mul,
+      mul_one] at h1
+    exact h1
+  have hα_norm : ∀ v ∈ G, ‖α v‖ = 1 := fun v hv => by
+    have hre := congrArg Complex.re (hα_unit v hv)
+    rw [Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re,
+      Complex.one_re] at hre
+    nlinarith [norm_nonneg (α v)]
+  have hpar := sum_norm_symWeyl_expect_sq t hψ
+  have hsplit : ∑ v ∈ G, ‖α v‖ ^ 2 + ∑ v ∈ Gᶜ, ‖α v‖ ^ 2 = (d : ℝ) ^ Fintype.card κ := by
+    rw [Finset.sum_add_sum_compl]; exact hpar
+  have hG_sum : ∑ v ∈ G, ‖α v‖ ^ 2 = (G.card : ℝ) := by
+    rw [Finset.sum_congr rfl fun v hv => by rw [hα_norm v hv, one_pow], Finset.sum_const,
+      nsmul_eq_mul, mul_one]
+  rw [hG_sum] at hsplit
+  have hG_card : G.card = d ^ Fintype.card κ := by
+    have hnn : 0 ≤ ∑ v ∈ Gᶜ, ‖α v‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hle : (G.card : ℝ) ≤ ((d : ℝ) ^ Fintype.card κ) := by linarith
+    have hle_nat : G.card ≤ d ^ Fintype.card κ := by exact_mod_cast hle
+    exact le_antisymm hle_nat hG_ge
+  have hα_zero : ∀ v ∉ G, α v = 0 := fun v hv => by
+    have hcompl0 : ∑ w ∈ Gᶜ, ‖α w‖ ^ 2 = 0 := by
+      have hcardR : (G.card : ℝ) = (d : ℝ) ^ Fintype.card κ := by exact_mod_cast hG_card
+      linarith
+    have hsq0 := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _).1 hcompl0 v
+      (Finset.mem_compl.2 hv)
+    exact norm_eq_zero.1 (sq_eq_zero_iff.1 hsq0)
+  have hG_neg : ∀ v ∈ G, -v ∈ G ∧ α (-v) = star (α v) := fun v hv => by
+    have hunit : (symWeyl t v)ᴴ * symWeyl t v = 1 := by
+      rw [symWeyl, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+        star_chi_mul_chi, one_smul, conjTranspose_mul_weyl]
+    have heig_neg : symWeyl t (-v) *ᵥ ψ = star (α v) • ψ := by
+      rw [symWeyl_neg_eq_conjTranspose ht v]
+      calc (symWeyl t v)ᴴ *ᵥ ψ = (symWeyl t v)ᴴ *ᵥ ((star (α v) * α v) • ψ) := by
+            rw [hα_unit v hv, one_smul]
+        _ = star (α v) • ((symWeyl t v)ᴴ *ᵥ (α v • ψ)) := by rw [mul_smul, mulVec_smul]
+        _ = star (α v) • (((symWeyl t v)ᴴ * symWeyl t v) *ᵥ ψ) := by
+            rw [← hα_eig v hv, mulVec_mulVec]
+        _ = star (α v) • ψ := by rw [hunit, one_mulVec]
+    have hmem : -v ∈ G := Finset.mem_filter.2 ⟨Finset.mem_univ _, star (α v), heig_neg⟩
+    exact ⟨hmem, by simp only [α, heig_neg, dotProduct_smul, hψ, smul_eq_mul, mul_one]⟩
+  have hproj_exp : proj ψ =
+      ((d : ℂ) ^ Fintype.card κ)⁻¹ • ∑ v ∈ G, star (α v) • symWeyl t v := by
+    have hexp := matrix_eq_sum_symWeyl t (proj ψ)
+    rw [hexp]
+    congr 1
+    rw [← Finset.sum_subset (Finset.subset_univ G)]
+    · refine Finset.sum_congr rfl fun v _ => ?_
+      have htr : (proj ψ * (symWeyl t v)ᴴ).trace = star (α v) := by
+        rw [Matrix.trace_mul_comm, trace_mul_proj]
+        calc star ψ ⬝ᵥ (symWeyl t v)ᴴ *ᵥ ψ = star ((symWeyl t v) *ᵥ ψ) ⬝ᵥ ψ := by
+              rw [star_mulVec, dotProduct_mulVec]
+          _ = star (star ψ ⬝ᵥ symWeyl t v *ᵥ ψ) := by
+              simp only [dotProduct, Pi.star_apply, star_sum, star_mul', star_star, mul_comm]
+      rw [htr]
+    · intro v _ hv
+      have htr : (proj ψ * (symWeyl t v)ᴴ).trace = star (α v) := by
+        rw [Matrix.trace_mul_comm, trace_mul_proj]
+        calc star ψ ⬝ᵥ (symWeyl t v)ᴴ *ᵥ ψ = star ((symWeyl t v) *ᵥ ψ) ⬝ᵥ ψ := by
+              rw [star_mulVec, dotProduct_mulVec]
+          _ = star (star ψ ⬝ᵥ symWeyl t v *ᵥ ψ) := by
+              simp only [dotProduct, Pi.star_apply, star_sum, star_mul', star_star, mul_comm]
+      rw [htr, hα_zero v hv, star_zero, zero_smul]
+  have hdephase : ∀ M : Op d κ,
+      ∑ w : Lab d κ, proj (weyl w *ᵥ ψ) * M * proj (weyl w *ᵥ ψ) =
+        ∑ v ∈ G, weyl v * M * (weyl v)ᴴ :=
+    sum_proj_weyl_mul_proj_eq_sum_weyl_conj ht hα_unit hG_neg hproj_exp
+  let pG : Lab d κ → ℝ := fun v => if v ∈ G then ((d : ℝ) ^ Fintype.card κ)⁻¹ else 0
+  have hd_pos : (0 : ℝ) < (d : ℝ) ^ Fintype.card κ :=
+    pow_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne d))) _
+  have hpG_ppt : IsPPTWeyl pG :=
+    { nonneg := fun v => by simp only [pG]; split_ifs <;> positivity
+      sum_eq_one := by
+        simp only [pG, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
+          Finset.sum_const, hG_card, nsmul_eq_mul]
+        push_cast
+        exact mul_inv_cancel₀ hd_pos.ne'
+      ppt := by
+        let cR : ℝ := (Real.sqrt ((d : ℝ) ^ Fintype.card κ))⁻¹
+        have hcR_sq : (cR : ℂ) * (cR : ℂ) = ((d : ℂ) ^ Fintype.card κ)⁻¹ := by
+          rw [← Complex.ofReal_mul]
+          have h1 : cR * cR = ((d : ℝ) ^ Fintype.card κ)⁻¹ := by
+            simp only [cR, ← mul_inv, Real.mul_self_sqrt hd_pos.le]
+          rw [h1]; push_cast; rfl
+        refine BoundMagic.IsKraus.of_fintype
+          (fun w : Lab d κ =>
+            (cR : ℂ) • vecMulVec (star (weyl w *ᵥ ψ)) (star (weyl w *ᵥ ψ))) fun M => ?_
+        have hch : weylChannel pG M =
+            ((d : ℂ) ^ Fintype.card κ)⁻¹ • ∑ v ∈ G, weyl v * M * (weyl v)ᴴ := by
+          rw [weylChannel, Finset.smul_sum, ← Finset.sum_subset (Finset.subset_univ G)]
+          · refine Finset.sum_congr rfl fun v hv => ?_
+            simp only [pG, hv, ↓reduceIte]; push_cast; rfl
+          · intro v _ hv; simp [pG, hv]
+        rw [hch, ← hdephase M, Matrix.transpose_smul, Matrix.transpose_sum]
+        ext x y
+        simp only [Matrix.smul_apply, Matrix.sum_apply, transpose_apply, smul_eq_mul,
+          Finset.mul_sum]
+        refine Finset.sum_congr rfl fun w _ => ?_
+        have hK : ((cR : ℂ) • vecMulVec (star (weyl w *ᵥ ψ)) (star (weyl w *ᵥ ψ)) * M *
+              ((cR : ℂ) • vecMulVec (star (weyl w *ᵥ ψ)) (star (weyl w *ᵥ ψ)))ᴴ) x y =
+            ((d : ℂ) ^ Fintype.card κ)⁻¹ *
+              (proj (weyl w *ᵥ ψ) * M * proj (weyl w *ᵥ ψ)) y x := by
+          rw [Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul, Matrix.mul_smul, smul_smul,
+            Complex.star_def, Complex.conj_ofReal, hcR_sq, Matrix.smul_apply, smul_eq_mul,
+            transpose_proj_mul_mul_proj]
+        exact hK.symm }
+  have hst : IsState (proj ψ) :=
+    ⟨by rw [proj]; exact Matrix.posSemidef_vecMulVec_self_star _,
+     by rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]⟩
+  have hfix : weylChannel pG (proj ψ) = proj ψ := by
+    have hinv : ∀ v ∈ G, weyl v * proj ψ * (weyl v)ᴴ = proj ψ := fun v hv => by
+      have hsym : symWeyl t v * proj ψ * (symWeyl t v)ᴴ = proj ψ := by
+        rw [← proj_mulVec_rect, hα_eig v hv, proj, star_smul, smul_vecMulVec, vecMulVec_smul,
+          smul_smul, mul_comm (α v), hα_unit v hv, one_smul]; rfl
+      rwa [symWeyl, conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
+        smul_smul, mul_comm (chi _), star_chi_mul_chi, one_smul] at hsym
+    have hsum : weylChannel pG (proj ψ) = (∑ v : Lab d κ, (pG v : ℂ)) • proj ψ := by
+      rw [weylChannel, Finset.sum_smul]
+      refine Finset.sum_congr rfl fun v _ => ?_
+      by_cases hv : v ∈ G
+      · rw [hinv v hv]
+      · simp [pG, hv]
+    rw [hsum, ← Complex.ofReal_sum, hpG_ppt.sum_eq_one, Complex.ofReal_one, one_smul]
+  exact subset_boundSet ⟨pG, proj ψ, hpG_ppt, hst, hfix.symm⟩
+
+/-- **Gross's general odd-dimensional Lagrangian stabilizer characterization** (Gross, J. Math.
+Phys. 47, 122107 (2006), Theorem 3, valid for **every odd `d ≥ 1`** — prime, squarefree, or
+non-squarefree — and **every finite register `κ`**): a pure state `|ψ⟩⟨ψ|` has nonnegative
+discrete Wigner function if and only if `ψ` is stabilized by `d^{|κ|}` Weyl operators. -/
+theorem wigner_nonneg_iff_exists_lagrangian_stabilizers (hodd : Odd d)
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    (∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) ↔
+      ∃ G : Finset (Lab d κ), G.card = d ^ Fintype.card κ ∧
+        ∀ v ∈ G, ∃ c : ℂ, weyl v *ᵥ ψ = c • ψ :=
+  ⟨exists_lagrangian_stabilizers_of_wigner_nonneg hodd hψ,
+   fun ⟨_, hG_card, hG_mem⟩ =>
+     wigner_nonneg_of_proj_mem_boundSet hodd hψ
+       (proj_mem_boundSet_of_lagrangian_stabilizers hodd hψ hG_card.ge hG_mem)⟩
+
+/-- **Complete pure-state characterization of `B_n^{(d)}` across ALL odd dimensions `d ≥ 1`**
+(prime, squarefree, and non-squarefree alike) and **every finite register `κ`**:
+a pure state `|ψ⟩⟨ψ|` lies in `boundSet d κ` if and only if its discrete Wigner function is
+nonnegative everywhere. -/
+theorem proj_mem_boundSet_iff_wigner_nonneg (hodd : Odd d)
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    proj ψ ∈ boundSet d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u :=
+  ⟨wigner_nonneg_of_proj_mem_boundSet hodd hψ, fun hW => by
+    obtain ⟨G, hG_card, hG_mem⟩ := exists_lagrangian_stabilizers_of_wigner_nonneg hodd hψ hW
+    exact proj_mem_boundSet_of_lagrangian_stabilizers hodd hψ hG_card.ge hG_mem⟩
+
+/-- **Uniform fidelity gap on `B_n^{(d)}` against every Wigner-negative pure target `ψ`** for
+**every odd dimension `d ≥ 1`** (prime, squarefree, or non-squarefree) and every finite register
+`κ`. -/
+theorem exists_fidelity_gap_of_wigner_neg_mem_boundSet (hodd : Odd d)
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    {u : Lab d κ} (hu : (wigner (proj ψ) u).re < 0) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet d κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε :=
+  exists_fidelity_gap_of_proj_not_mem_boundSet hψ fun hB => by
+    have hnn := (Complex.le_def.1 (wigner_nonneg_of_proj_mem_boundSet hodd hψ hB u)).1
+    rw [Complex.zero_re] at hnn
+    linarith
+
+/-- **Complete all-odd-`d` multi-qudit VFGE converse against all Wigner-negative pure targets**
+(for **every odd `d ≥ 5`** — prime, squarefree, and non-squarefree alike — and every finite
+register `κ`): Luo's single-qudit Wigner-negative state `σ` (`W_σ(0) = -1 / (4 d)`) cannot be
+distilled by stabilizer operations to **any** Wigner-negative pure target `ψ` on any finite
+register `κ`, with a uniform fidelity gap `ε > 0`. -/
+theorem wigner_negative_not_distillable_of_wigner_neg_all (hodd : Odd d) (h5 : 5 ≤ d) :
+    ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → ZMod d) → ℂ),
+        star ψ ⬝ᵥ ψ = 1 → (∃ u : Lab d κ, (wigner (proj ψ) u).re < 0) →
+        ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach σ κ X →
+          (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
+  obtain ⟨σ, hσB, hσ, hW⟩ := exists_wigner_neg_mem_boundSet hodd h5
+  refine ⟨σ, hσ, hW, fun κ _ _ ψ hψ ⟨u, hu⟩ => ?_⟩
+  obtain ⟨ε, hε, hgap⟩ := exists_fidelity_gap_of_wigner_neg_mem_boundSet hodd hψ hu
+  refine ⟨ε, hε, fun X hX => ?_⟩
+  obtain ⟨c, hc, ρ, hρ, rfl⟩ := hX.isInCone hσB
+  rw [trace_smul, trace_of_mem_boundSet hρ, smul_mulVec, dotProduct_smul, smul_eq_mul,
+    smul_eq_mul, mul_one, Complex.re_ofReal_mul, Complex.ofReal_re, mul_comm _ c]
+  exact mul_le_mul_of_nonneg_left (hgap ρ hρ) hc
+
+/-- **Exact all-odd-`d` multi-qudit non-distillability against all Wigner-negative pure targets**
+for **every odd `d ≥ 5`** (prime, squarefree, or non-squarefree). -/
+theorem wigner_negative_exact_not_distillable_of_wigner_neg_all (hodd : Odd d) (h5 : 5 ≤ d) :
+    ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op d κ), Reach σ κ X →
+        ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 →
+          (∃ u : Lab d κ, (wigner (proj ψ) u).re < 0) →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
+  obtain ⟨σ, hσ, hW, hall⟩ := wigner_negative_not_distillable_of_wigner_neg_all hodd h5
+  refine ⟨σ, hσ, hW, fun κ _ _ X hX ψ hψ hneg c hc hEq => ?_⟩
+  obtain ⟨ε, hε, hgap⟩ := hall κ ψ hψ hneg
+  have hle := hgap X hX
+  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul,
+    hψ, mul_one, Complex.ofReal_re, trace_smul] at hle
+  have htr : (proj ψ).trace = 1 := by
+    rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  rw [htr, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
+  nlinarith
+
+end AllOddPureBoundCharacterization
 
 end BoundMagicQudit

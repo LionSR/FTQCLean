@@ -67,13 +67,21 @@ and none of this has been refereed.
    `Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
    `wigner_negative_not_distillable_squarefree_all`,
    `wigner_negative_exact_not_distillable_squarefree_all`), covering every finite register `κ` and
-   every pure non-stabilizer target `ψ` (including multi-qudit Weyl eigenvectors).
+   every pure non-stabilizer target `ψ` (including multi-qudit Weyl eigenvectors). Moreover, across
+   **all odd dimensions `d ≥ 1`** (prime, squarefree, or non-squarefree alike),
+   `proj_mem_boundSet_iff_wigner_nonneg` and `wigner_nonneg_iff_exists_lagrangian_stabilizers`
+   prove the exact triple equivalence `proj ψ ∈ boundSet d κ ↔ (∀ u, 0 ≤ wigner (proj ψ) u) ↔ ψ`
+   has `d^n` Weyl stabilizers, and `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
+   `wigner_negative_not_distillable_of_wigner_neg_all`, and
+   `wigner_negative_exact_not_distillable_of_wigner_neg_all` prove that for **every odd `d ≥ 5`**
+   (with no primeness or squarefreeness hypothesis), Luo's Wigner-negative state `σ` cannot distill
+   **any** Wigner-negative pure target `ψ` on any finite register `κ`.
    The counterexample is Yu Luo's (arXiv:2611.41046, unrefereed); the Lean proof is independent and
    its route differs (no twirl; explicit fidelity bounds for non-Weyl-eigenvectors and odd primes,
-   and Choi compactness for composite squarefree odd `d`). Not proved: Wigner-negative `d = 3`
+   and Choi compactness for composite odd `d`). Not proved: Wigner-negative `d = 3`
    undistillability outside `B_n^{(3)}` (Luo's argument there rests on Faisal, arXiv:2611.34921);
-   non-squarefree odd `d` multi-qudit VFGE counterexamples against all pure non-Clifford targets
-   outside `B_n^{(d)}` (where `B_n^{(d)}` itself contains pure Wigner-positive subgroup states).
+   non-squarefree odd `d` counterexamples against Wigner-positive non-Clifford subgroup states
+   outside `B_n^{(d)}` (which `proj_mem_boundSet_iff_wigner_nonneg` shows all lie in `B_n^{(d)}`).
 
 0a. **The worst-case noise that makes every one-qubit gate a mixture of Clifford gates is exactly
    `(5 − 2√2)/8 ≈ 27.1%`, alongside the complete depolarizing threshold `θ̂ = (6 − 2√2)/7 ≈ 45.3%`,
@@ -3380,11 +3388,17 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `exists_fidelity_gap_mem_boundSet_of_squarefree`,
     `Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
     `wigner_negative_not_distillable_squarefree_all`,
-    `wigner_negative_exact_not_distillable_squarefree_all`).
+    `wigner_negative_exact_not_distillable_squarefree_all`), and the **all-odd-`d` pure-state
+    characterization of `B_n^{(d)}` & Wigner-negative multi-qudit VFGE converse**
+    (`wigner_nonneg_iff_exists_lagrangian_stabilizers`, `proj_mem_boundSet_iff_wigner_nonneg`,
+    `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
+    `wigner_negative_not_distillable_of_wigner_neg_all`,
+    `wigner_negative_exact_not_distillable_of_wigner_neg_all`, holding for every odd `d ≥ 1` /
+    `d ≥ 5` with no primeness or squarefreeness hypothesis).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
-    non-squarefree odd `d` multi-qudit VFGE counterexamples against all pure non-Clifford targets
+    non-squarefree odd `d` counterexamples against Wigner-positive non-Clifford subgroup states
     outside `B_n^{(d)}`;
     open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9, 6)`, `AME(10, d)` for `d ≡ 2 (mod 4)`
     (`d ≥ 6`), `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and

@@ -203,3 +203,33 @@ example {d : ℕ} [NeZero d] (hodd : Odd d) (hsq : Squarefree d) (h5 : 5 ≤ d) 
         ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d κ →
           ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ :=
   wigner_negative_exact_not_distillable_squarefree_all hodd hsq h5
+
+-- 11. All-odd-`d` pure-state characterization of `B_n^{(d)}` & all-odd-`d` Wigner-negative VFGE
+--     converse (no primeness or squarefreeness hypothesis!)
+example {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hodd : Odd d) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    (∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) ↔
+      ∃ G : Finset (Lab d κ), G.card = d ^ Fintype.card κ ∧
+        ∀ v ∈ G, ∃ c : ℂ, weyl v *ᵥ ψ = c • ψ :=
+  wigner_nonneg_iff_exists_lagrangian_stabilizers hodd hψ
+
+example {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hodd : Odd d) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    proj ψ ∈ boundSet d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u :=
+  proj_mem_boundSet_iff_wigner_nonneg hodd hψ
+
+example {d : ℕ} [NeZero d] (hodd : Odd d) (h5 : 5 ≤ d) :
+    ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → ZMod d) → ℂ),
+        star ψ ⬝ᵥ ψ = 1 → (∃ u : Lab d κ, (wigner (proj ψ) u).re < 0) →
+        ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach σ κ X →
+          (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re :=
+  wigner_negative_not_distillable_of_wigner_neg_all hodd h5
+
+example {d : ℕ} [NeZero d] (hodd : Odd d) (h5 : 5 ≤ d) :
+    ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op d κ), Reach σ κ X →
+        ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 →
+          (∃ u : Lab d κ, (wigner (proj ψ) u).re < 0) →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ :=
+  wigner_negative_exact_not_distillable_of_wigner_neg_all hodd h5

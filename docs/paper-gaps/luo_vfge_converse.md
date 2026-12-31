@@ -44,10 +44,18 @@ from the paper's route in the following places.
      `BoundMagicQudit.wigner_negative_not_distillable_squarefree_all`, and
      `BoundMagicQudit.wigner_negative_exact_not_distillable_squarefree_all` upgrade Luo's full
      multi-qudit VFGE converse from odd primes to **every squarefree odd dimension `d ≥ 5`** and
-     every pure non-stabilizer target `ψ` on every finite register `κ`.
-   What remains outside scope: non-squarefree odd `d` multi-qudit counterexamples against all pure
-   non-Clifford targets outside `B_n^{(d)}` (where `B_n^{(d)}` itself contains pure Wigner-positive
-   subgroup states outside `pureStab d ι`).
+     every pure non-stabilizer target `ψ` on every finite register `κ`;
+   - across **all odd dimensions `d ≥ 1`** (prime, squarefree, or non-squarefree),
+     `BoundMagicQudit.wigner_nonneg_iff_exists_lagrangian_stabilizers` and
+     `BoundMagicQudit.proj_mem_boundSet_iff_wigner_nonneg` prove that pure states in `boundSet d κ`
+     are precisely the Wigner-positive pure states (equivalently, Lagrangian Weyl stabilizer states
+     of size `d^{|κ|}`), and `BoundMagicQudit.wigner_negative_not_distillable_of_wigner_neg_all` /
+     `BoundMagicQudit.wigner_negative_exact_not_distillable_of_wigner_neg_all` prove for **every
+     odd `d ≥ 5`** (with no primeness or squarefreeness hypothesis) that Luo's `σ` cannot distill
+     any Wigner-negative pure target `ψ` on any finite register `κ`.
+   What remains outside scope: non-squarefree odd `d` counterexamples excluding Wigner-positive
+   non-Clifford subgroup states outside `B_n^{(d)}` (which all lie in `B_n^{(d)}` by
+   `proj_mem_boundSet_iff_wigner_nonneg`).
 4. **The `d = 3` case and structural barrier.** `DiscreteWigner.lean` proves that every
    `ρ ∈ B_n^{(3)}` (and every state reachable from it by stabilizer operations) has nonnegative
    discrete Wigner function on every finite register (`BoundMagicQudit.wigner_nonneg_of_mem_boundSet_three`,

@@ -134,16 +134,26 @@ eigenvalues), and the two notions differ.
      `wigner_negative_not_distillable_squarefree_all`,
      `wigner_negative_exact_not_distillable_squarefree_all`) from odd primes to **every squarefree
      odd dimension `d ≥ 5`** (e.g. `d = 5, 7, 11, 13, 15, 21, 33, 35, 105, ...`), every finite
-     register `κ`, and every pure non-stabilizer target `ψ`.
+     register `κ`, and every pure non-stabilizer target `ψ`;
+   - across **all odd dimensions `d ≥ 1`** (prime, squarefree, or non-squarefree alike),
+     `wigner_nonneg_iff_exists_lagrangian_stabilizers` and `proj_mem_boundSet_iff_wigner_nonneg`
+     prove the exact triple equivalence `proj ψ ∈ boundSet d κ ↔ (∀ u, 0 ≤ wigner (proj ψ) u) ↔ ψ`
+     has `d^{|κ|}` Weyl stabilizers, and `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
+     `wigner_negative_not_distillable_of_wigner_neg_all`, and
+     `wigner_negative_exact_not_distillable_of_wigner_neg_all` prove that for **every odd `d ≥ 5`**
+     (with no primeness or squarefreeness hypothesis), Luo's Wigner-negative `σ` cannot distill
+     **any** Wigner-negative pure target `ψ` on any finite register `κ`.
 
 ## Not proved
 
-- **Non-squarefree odd `d` multi-qudit targets outside `B_n^{(d)}`.** For every squarefree odd
-  `d ≥ 5` (prime or composite), `wigner_negative_not_distillable_squarefree_all` proves the full
-  multi-qudit VFGE converse against every pure non-stabilizer target `ψ` on every finite register.
-  For non-squarefree odd `d` (`p² ∣ d`), `CompositeOdd.lean` proves that `boundSet d ι` and `W_+`
-  strictly contain pure non-Clifford subgroup states outside `pureStab d ι`, so any counterexample
-  for non-squarefree `d` excluding all pure non-Clifford targets must leave `B_n^{(d)}`.
+- **Non-squarefree odd `d` Wigner-positive subgroup targets outside `B_n^{(d)}`.** For every odd
+  `d ≥ 5` (prime, squarefree, or non-squarefree), `wigner_negative_not_distillable_of_wigner_neg_all`
+  rules out distilling any Wigner-negative pure target on any finite register, and for every
+  squarefree odd `d ≥ 5`, `wigner_negative_not_distillable_squarefree_all` rules out every pure
+  target outside `pureStab d κ`. For non-squarefree odd `d` (`p² ∣ d`), `proj_mem_boundSet_iff_wigner_nonneg`
+  and `exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree` prove that `B_n^{(d)}`
+  contains precisely all Wigner-positive pure states, which strictly include non-Clifford subgroup
+  states outside `pureStab d ι`.
 - **Wigner-negative `d = 3` bound magic.** `DiscreteWigner.lean` proves that every `ρ ∈ B_n^{(3)}`
   is Wigner-positive, so any Wigner-negative `d = 3` counterexample must leave `B_n^{(3)}` (Luo's
   paper cites Faisal, arXiv:2611.34921).
