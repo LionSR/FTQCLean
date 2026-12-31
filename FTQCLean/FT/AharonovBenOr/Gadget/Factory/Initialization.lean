@@ -34,7 +34,7 @@ open ZeroLabelEncoder PreparedFactory
 
 /-- The relevant use of the positive-degree condition. The evaluation
 word of X proves that the encoder's target is a nonzero linear form. -/
-theorem nonseed_touched (α : Word I p) (ha : Function.Injective α)
+theorem nonseed_touched (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 1 ≤ d)
     (s : I) (hs : s ∉ Set.range e) :
     ∃ g ∈ schedule e (encode α ha h₀ e), s ∈ g.addressed.ports := by
@@ -62,7 +62,7 @@ theorem nonseed_touched (α : Word I p) (ha : Function.Injective α)
   exact List.mem_replicate.mpr ⟨hp, rfl⟩
 
 private theorem blankKet (s : I) (a : ZMod p → ℂ) :
-    seedInitializationKet p s a = inputOp p s a *ᵥ (Pi.single (0 : Word I p) 1) := by
+    seedInitializationKet p s a = inputOp p s a *ᵥ (Pi.single (0 : DitWord I p) 1) := by
   classical
   funext x
   rw [seedInitializationKet, Matrix.mulVec_single_one, Matrix.col_apply, inputOp,
@@ -90,7 +90,7 @@ private theorem seed_commutes (e : Fin d ↪ I) (s : I) (hs : s ∉ Set.range e)
 
 /-- The faulty native output ket uses the real first fill gate.
 The supplied local ket can have arbitrary complex amplitudes. -/
-theorem nonseed_preparation_eq (α : Word I p) (ha : Function.Injective α)
+theorem nonseed_preparation_eq (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (s : I) (hs : s ∉ Set.range e)
     (a : ZMod p → ℂ) (f : FirstTouch p FeedbackGate.addressed
       (schedule e (encode α ha h₀ e)) s) :
@@ -113,7 +113,7 @@ theorem nonseed_preparation_eq (α : Word I p) (ha : Function.Injective α)
 
 /-- Obtain the first fill cut and its replacement for every nonseed
 site of a positive-degree resource. -/
-theorem nonseed_location (α : Word I p) (ha : Function.Injective α)
+theorem nonseed_location (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 1 ≤ d)
     (s : I) (hs : s ∉ Set.range e) (a : ZMod p → ℂ) :
     ∃ loc : NativePreparationLocation p α ha h₀ e,
@@ -146,7 +146,6 @@ changes the physical evaluation of just that resident compiler lane.
 section
 
 open AddressedFaultSupport (eval)
-open FactoryProbes (Word)
 open PreparedFactory
 
 variable {I : Type} [Fintype I] [DecidableEq I]
@@ -156,11 +155,11 @@ variable (p : ℕ) [Fact p.Prime]
 /-- Only the raw sites carrying the copied word are excluded. The
 padded raw site, flag, and all compiler work sites start at zero. -/
 abbrev WorkspaceSite (I : Type) [Fintype I] (p : ℕ) [NeZero p] :=
-  {s : PrivateRejectionFlags.CompilerSite I p //
+  {s : CompilerSite I p //
     ∀ i : I, s ≠ .raw (some i)}
 
 omit [DecidableEq I] in
-theorem workspace_blank (s : WorkspaceSite I p) (w : Word I p) :
+theorem workspace_blank (s : WorkspaceSite I p) (w : DitWord I p) :
     PrivateRejectionFlags.cleanLane p w s.val = 0 := by
   rcases s with ⟨s, hs⟩
   cases s with
@@ -179,14 +178,14 @@ private noncomputable def compilerFirstTouch {A : Type} [Fintype A] [DecidableEq
 
 /-- The exact preliminary gate fault introduced by one workspace
 initializer, with the copied raw input held live. -/
-noncomputable def preliminaryWorkspaceInitialization (C : Set (Word I p))
+noncomputable def preliminaryWorkspaceInitialization (C : Set (DitWord I p))
     (s : WorkspaceSite I p) (a : ZMod p → ℂ) : PredicateLocation p C :=
   let f := compilerFirstTouch p (PrivateRejectionFlags.predicateOffset p C) s.val
   ⟨f.before, f.gate, f.after, f.cut, f.replacement a, f.replacement_supported a⟩
 
 /-- Exact lane operator after that workspace allocation. Applying it
 to the physical clean lane keeps the originally copied raw word. -/
-theorem preliminaryWorkspaceInitialization_eq (C : Set (Word I p))
+theorem preliminaryWorkspaceInitialization_eq (C : Set (DitWord I p))
     (s : WorkspaceSite I p) (a : ZMod p → ℂ) :
     let f := preliminaryWorkspaceInitialization p C s a
     eval ((PrivateRejectionFlags.laneSchedule p C).map FeedbackGate.addressed) *
@@ -195,7 +194,7 @@ theorem preliminaryWorkspaceInitialization_eq (C : Set (Word I p))
 
 /-- The dirty preliminary lane is installed in the full resident bank,
 with all untouched lanes evaluated by their ideal gate lists. -/
-theorem preliminaryWorkspaceInitialization_bank (C : Set (Word I p)) (lane : I)
+theorem preliminaryWorkspaceInitialization_bank (C : Set (DitWord I p)) (lane : I)
     (s : WorkspaceSite I p) (a : ZMod p → ℂ) :
     let U := eval ((PrivateRejectionFlags.laneSchedule p C).map FeedbackGate.addressed)
     let f := preliminaryWorkspaceInitialization p C s a
@@ -207,14 +206,14 @@ theorem preliminaryWorkspaceInitialization_bank (C : Set (Word I p)) (lane : I)
 
 /-- The exact final predicate gate fault used by the full recorded
 paired branch. -/
-noncomputable def finalWorkspaceInitialization (C D : Set (Word I p))
+noncomputable def finalWorkspaceInitialization (C D : Set (DitWord I p))
     (s : WorkspaceSite (Bool × I) p) (a : ZMod p → ℂ) : FinalFactoryFault.PredicateCut p C D :=
   let f := compilerFirstTouch p (PairedReplacement.predicateOffset p C D) s.val
   ⟨f.before, f.gate, f.after, f.cut, f.replacement a, f.replacement_supported a⟩
 
 /-- Exact final-lane operator, before its extension by the other
 resident lanes and by the live reference. -/
-theorem finalWorkspaceInitialization_eq (C D : Set (Word I p))
+theorem finalWorkspaceInitialization_eq (C D : Set (DitWord I p))
     (s : WorkspaceSite (Bool × I) p) (a : ZMod p → ℂ) :
     let f := finalWorkspaceInitialization p C D s a
     eval ((PairedReplacement.laneSchedule p C D).map FeedbackGate.addressed) *
@@ -225,7 +224,7 @@ theorem finalWorkspaceInitialization_eq (C D : Set (Word I p))
 /-- Actual final bank with one faulty initializer in its own lane.
 The operator feeds the existing replacement and readout without
 cleaning the output of that lane. -/
-theorem finalWorkspaceInitialization_bank (C D : Set (Word I p)) (lane : I)
+theorem finalWorkspaceInitialization_bank (C D : Set (DitWord I p)) (lane : I)
     (s : WorkspaceSite (Bool × I) p) (a : ZMod p → ℂ) :
     let U := eval ((PairedReplacement.laneSchedule p C D).map FeedbackGate.addressed)
     (Matrix.piKronecker fun i : I => if i = lane then U * inputOp p s.val a else U) =
@@ -300,7 +299,7 @@ private theorem workspace_not_copy (s : WorkspaceSite I p) : Schedule.isCopySite
 
 /-- Each physical initializer descriptor names an allocation in the
 chronological list, with exactly the raw/workspace split used there. -/
-theorem Initializer.step_mem (α : Word I p) (ha : Function.Injective α)
+theorem Initializer.step_mem (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (init : Initializer p e) :
     init.step p ∈ Schedule.nativeSchedule p α ha h₀ e := by
   classical
@@ -329,7 +328,7 @@ theorem Initializer.step_mem (α : Word I p) (ha : Function.Injective α)
   | preliminaryWorkspace lane s =>
     have hw : Schedule.Step.initializePreWorkspace (p := p) lane s.val ∈
         (ElementaryReplacement.coordinates I).flatMap
-          (fun i => ((Finset.univ : Finset (PrivateRejectionFlags.CompilerSite I p)).toList.filter
+          (fun i => ((Finset.univ : Finset (CompilerSite I p)).toList.filter
             (fun t => !Schedule.isCopySite t)).map (Schedule.Step.initializePreWorkspace i)) := by
       exact List.mem_flatMap.mpr ⟨lane, hc _, List.mem_map.mpr
         ⟨s.val, by simp [workspace_not_copy p s], rfl⟩⟩
@@ -354,7 +353,7 @@ theorem Initializer.step_mem (α : Word I p) (ha : Function.Injective α)
 /-- Resolve the arbitrary fixed-environment local initialization ket
 to its exact supported replacement at an existing physical location.
 Nonseed resolution uses positive code degree. -/
-noncomputable def Initializer.location (α : Word I p) (ha : Function.Injective α)
+noncomputable def Initializer.location (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 1 ≤ d)
     (init : Initializer p e) (a : ZMod p → ℂ) : LocatedFault p α ha h₀ e :=
   match init with
@@ -404,7 +403,7 @@ variable {A J I R : Type} [Fintype A] [DecidableEq A] [Fintype J] [DecidableEq J
 
 variable (p : ℕ) [Fact p.Prime]
 
-local notation "LaneSite" => PrivateRejectionFlags.CompilerSite A p
+local notation "LaneSite" => CompilerSite A p
 local notation "Lane" => LaneSite → ZMod p
 local notation "RawWord" => A → ZMod p
 

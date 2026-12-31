@@ -46,8 +46,6 @@ variable [DecidableEq J] [Fintype J] [Nonempty Q] [Nonempty S] [Nonempty A]
 
 section
 
-local instance emptyAtPoint : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
-
 theorem Loaded.normalized {u' : Companion G} {o : B → C} {p : J → Bool} {y : Net G J A C}
     (h : Loaded c v P L y e p t) (hr : RecoveryRange c v)
     (hy : y.Simple) (hs : Shadow u' id o u y) (hF : t.project F = ∅) (x : Wire A Q)
@@ -177,16 +175,6 @@ variable {E : Ports}
 
 section
 
-theorem mixed_adjoint {U V X : Type} [Fintype V] [Fintype X]
-    (L : KrausFamily U V) (R : KrausFamily V X) (M : Matrix X X ℂ) :
-    (R.comp L).adjoint.map M = L.adjoint.map (R.adjoint.map M) := by
-  change ∑ p : R.Index × L.Index,
-    (R.op p.1 * L.op p.2)ᴴ * M * ((R.op p.1 * L.op p.2)ᴴ)ᴴ =
-      ∑ i, (L.op i)ᴴ * (∑ j, (R.op j)ᴴ * M * ((R.op j)ᴴ)ᴴ) * ((L.op i)ᴴ)ᴴ
-  rw [Fintype.sum_prod_type, Finset.sum_comm]
-  simp only [Matrix.conjTranspose_conjTranspose, Matrix.conjTranspose_mul,
-    Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_assoc]
-
 def extract (a : Adapter Q (words E T)) (D : Device Q B C) :
     KrausFamily (Wire (grid B E) T) (Wire C Q) :=
   (D.comp (a.unpack B)).reindex (collect B E T) (Equiv.refl _)
@@ -199,10 +187,8 @@ theorem extract_pull (a : Adapter Q (words E T)) (D : Device Q B C) (X : Act Q C
     (extract a D).adjoint.map X =
       ((a.unpack _).adjoint.map (D.adjoint.map X)).submatrix (collect B E T) (collect B E T) := by
   have hh := pull_reindex (D.comp (a.unpack B)) (collect B E T) (Equiv.refl _) X
-  rw [mixed_adjoint] at hh
+  rw [mixed_pull_comp] at hh
   exact hh
-
-local instance emptyExtraction : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
 
 theorem extract_at [DecidableEq O] (a : Adapter Q (words E T)) (D : Device Q B C)
     (x : Wire A Q) (f : Wire C Q → O) (y : Wire (grid A E) T)

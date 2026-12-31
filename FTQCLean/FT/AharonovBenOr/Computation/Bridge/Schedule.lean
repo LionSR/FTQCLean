@@ -188,7 +188,7 @@ theorem Probe.digits (h : Probe a u d' D x f g ideal first last)
     simp [test, Matrix.diagonal_apply]
   have hh := h.read F' he (gather M) (Net.unroll_full _ (u.guard a) hm) (gather R)
     (Net.unroll_full _ (d'.guard a) hr) hn z
-  rw [repack, mixed_adjoint, inject_test, extract_pull, hM, hM, ht]
+  rw [repack, mixed_pull_comp, inject_test, extract_pull, hM, hM, ht]
   exact congrArg (fun Z : Act (words E T) C C => Z (a.input x) (a.input x)) hh
 
 end
@@ -443,7 +443,7 @@ variable [DecidableEq J] [Fintype J] [DecidableEq (sites m r (J ⊕ grid B X))]
 
 def bundle (r : ℕ)
     (d' : Net G (sites m r (J ⊕ grid B X)) (region S r (grid B X)) (region S r (grid B X))) :=
-  let _ := occupied (A := grid A X) (S := S) r
+  let _ := region_nonempty (A := grid A X) (S := S) r
   finished (cold P r u (grid B X) x) (bankOut P r u (grid B X)) (receiving P r p) d'
 
 def schedule (r : ℕ) [DecidableEq (sites m r (J ⊕ grid B X))]
@@ -460,7 +460,7 @@ theorem occupied_rows
     (ho : (original (bankOut P r u (grid B X)) (receiving P r p) d').events.Nodup)
     (ht : (original (bankOut P r u (grid B X)) (receiving P r p) d').Timed) :
     (schedule g a P u p x r d').Numbered ∧ (schedule g a P u p x r d').Timed := by
-  let _ := occupied (S := S) (A := grid A X) r
+  let _ := region_nonempty (S := S) (A := grid A X) r
   have hh := finished_time (cold P r u (grid B X) x)
     (bankOut P r u (grid B X)) (receiving P r p) d' ht rfl
   exact ⟨install_numbered g a _ _ (finished_once _ _ _ _ ho), install_timed g a _ _ hh.1⟩
@@ -487,7 +487,7 @@ theorem panel_report (hr : RecoveryRange c v)
       ((chosenRun u x (a.load b) p).expected (f ∘ a.read)) Z.threshold
       (2 * amount m w r (Fintype.card (J ⊕ grid B X))) := by
   let _ : Nonempty Q := ⟨x⟩
-  let _ := occupied (A := grid A X) (S := S) r
+  let _ := region_nonempty (A := grid A X) (S := S) r
   let _ := Fintype.ofEquiv ((J ⊕ grid B X) × Address m r) (address m r (J ⊕ grid B X)).symm
   let z := cold P r u (grid B X) x
   let i := bankOut P r u (grid B X)
@@ -530,7 +530,7 @@ theorem panel_cost (hs : P.Schedule d b)
     (q : Z.compiler.Schedule (schedule g a P u p x r d')) :
     charges S E r m d (max b R.body.space) (d + R.body.ticks)
       Z.slots Z.width Z.ticks u p (panel g a P R u p x Z q) := by
-  let _ := occupied (A := grid A X) (S := S) r
+  let _ := region_nonempty (A := grid A X) (S := S) r
   obtain ⟨ho, hz, hS, hT, hV⟩ := prepare_cost P R r u p hs hn ht ha
   obtain ⟨h₁, h₂⟩ := occupied_rows g a P u p x ho hz
   obtain ⟨h₃, h₄, h₅, h₆, h₇⟩ := Z.costs q h₁.once h₂

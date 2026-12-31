@@ -378,8 +378,6 @@ theorem theorem7_algebraic [Finite G.Symbol] (hg : Source G)
 
 open PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
 
-attribute [local instance] PolynomialMachine.prime17
-
 theorem realizes_field : Realizes (polynomialAlphabet 17) := by
   apply realizes_of_complete machine_complete
   intro A B K hk he
@@ -585,8 +583,6 @@ theorem bank_poly [Finite G.Symbol] (hg : PolySource G) (hc : Complete H)
 
 open PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
 
-attribute [local instance] PolynomialMachine.prime17
-
 theorem installed_poly_bank {K : Alphabet (fieldPorts 17)} [Finite K.Symbol]
     (hk : PolySource K) :
     ∃ w d, 0 < w ∧ Nonempty (Bank K (polynomialAlphabet 17) w d) := by
@@ -708,7 +704,7 @@ theorem theorem7_prime (hp : 3 < p) :
   theorem7_algebraic (source_polynomial p) (PrimeGates.valid hp)
     PrimeGates.algebraic_presentation
 
-theorem theorem7_css {K : Alphabet CSSGates.bit} [Finite K.Symbol] (hk : Source K) :
+theorem theorem7_css {K : Alphabet Network.bit} [Finite K.Symbol] (hk : Source K) :
     Efficient K (Target.alphabet CSSGates.presentation) :=
   theorem7_algebraic hk CSSGates.presentation_valid CSSGates.algebraic_presentation
 

@@ -126,16 +126,11 @@ variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## Connecting the raw hardware file to the actual repeated-input simulation
 -/
 
 section
-
-local instance rawSites : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -156,11 +151,11 @@ variable [Nonempty T] [Nonempty A] [Nonempty B]
     (R : Bank (a.gates K) G₁ w d)
 
 theorem raw_simulation (u : Net K J A B) (ht : u.Timed) (k : ℕ) :
-    let c := offset w d
+    let c := workInstallation w d
     Entrance.Simulation sourceBook sourceLoader sourceDecoder (a.expand u)
       (translated a R c u k) (work w d) d frame.machineTime synchronized.capacity
       (rounds c k u.events.length) sourceRate sourceLimit (reserve c k u.events.length) := by
-  let c := offset w d
+  let c := workInstallation w d
   let e := reserve c k u.events.length
   let v := translated a R c u k
   have he : 0 < e := reserve_pos _ _ _
@@ -195,7 +190,7 @@ def rawPorts {I : Type} {inst : DecidableEq I} [Fintype I] {C D : Ports}
 
 theorem raw_deployment (Y : JointBackend (InputMap.alphabet (g.gates G₁)) W Count)
     (u : Net K J A B) (ht : u.Timed) (k : ℕ) :
-    let c := offset w d
+    let c := workInstallation w d
     let r := rounds c k u.events.length
     let ε := reserve c k u.events.length
     ∃ (I : Ports) (z : Rows W I (ports T r A) (ports T r B)) (p : CircuitCode.Wiring W),
@@ -205,7 +200,7 @@ theorem raw_deployment (Y : JointBackend (InputMap.alphabet (g.gates G₁)) W Co
         (work w d) d (Fintype.card Sites) Count Period Storage
         (Fintype.card T * Fintype.card Q₁) Y.slots Y.ticks
         (Fintype.card T * (Fintype.card Q₁ * Y.width)) Y.threshold ε := by
-  let c := offset w d
+  let c := workInstallation w d
   let r := rounds c k u.events.length
   have hv := raw_simulation a R u ht k
   let z := g.expand (protectedNet a R sourceBook sourceLoader sourceDecoder c u k)
@@ -230,7 +225,6 @@ end
 
 section
 
-attribute [local instance] rawSites
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -346,7 +340,7 @@ theorem raw_of_complete [Nonempty T] (W : Alphabet T)
   intro K _ hk
   let : Finite (a.gates K).Symbol := inferInstanceAs (Finite K.Symbol)
   obtain ⟨w, d, _, ⟨R⟩⟩ := installed_poly_bank (hk.gates a)
-  let c := offset w d
+  let c := workInstallation w d
   obtain ⟨M, hm⟩ := raw_machine a g R sourceBook sourceLoader sourceDecoder Y.compiler c
   let C := Entrance.charges (work w d) d Storage Period Count
     (Fintype.card T * (Fintype.card Q₁ * Y.width)) Y.ticks Y.slots

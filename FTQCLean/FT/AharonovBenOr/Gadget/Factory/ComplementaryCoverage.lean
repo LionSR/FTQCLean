@@ -515,7 +515,7 @@ theorem complete [Nonempty I] (α : W) (ha : Function.Injective α) (h₀ : ∀ 
 layer. Its later ticks are distinct from all factory ticks. -/
 abbrev DitTick (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin (2 * d) ↪ I) :=
-  Occurrence p ((nativeSegments p α ha h₀ e).steps p) ⊕ RecoveryTargetHeldFourier.Tick I
+  Occurrence p ((nativeSegments p α ha h₀ e).steps p) ⊕ FactorySelectionCoverage.ScratchTick I
 
 /-- Live and disjoint at an actual native step or through the subsequent
 selected-word rotation. Retired flags are excluded in the latter case. -/
@@ -791,7 +791,7 @@ theorem complete [Nonempty I] (α : W) (ha : Function.Injective α) (h₀ : ∀ 
 corrected factory or at the selected port of a subsequent Fourier tick. -/
 abbrev DitCut (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin (2 * d) ↪ I) :=
-  Cut p α ha h₀ e ⊕ RecoveryTargetHeldFourier.Tick I
+  Cut p α ha h₀ e ⊕ FactorySelectionCoverage.ScratchTick I
 
 /-- Only the later tick's selected port may carry the active matrix;
 spectator waits are a separate fault, not combined with it. -/

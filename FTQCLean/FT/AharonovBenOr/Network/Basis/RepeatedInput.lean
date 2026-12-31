@@ -33,8 +33,6 @@ basis columns allows arbitrary coherence on the damaged inputs.
 
 section
 
-local instance in6Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 namespace Entrance
 
 variable {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
@@ -102,8 +100,6 @@ Regrouping does not insert a preparatory gate.
 
 section
 
-local instance in7Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 namespace Entrance
 
 variable {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
@@ -166,8 +162,6 @@ draw determines both the incoming discrepancies and loader marks.
 -/
 
 section
-
-local instance in8Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
 
 namespace Entrance
 
@@ -254,8 +248,6 @@ both marks at the common wire.
 
 section
 
-local instance in9Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 namespace Entrance
 
 variable {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
@@ -307,8 +299,6 @@ along the site tree.
 -/
 
 section
-
-local instance in10Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
 
 namespace Entrance
 
@@ -378,8 +368,6 @@ allows a linear response with no positivity assumption.
 
 section
 
-local instance in11Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 namespace Entrance
 
 variable {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
@@ -444,8 +432,6 @@ post-gate faults separately.
 
 section
 
-local instance in12Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 namespace Entrance
 
 variable {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
@@ -502,8 +488,6 @@ trace preserving. This determines the scalar on the pure shadow.
 -/
 
 section
-
-local instance in13Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
 
 namespace Entrance
 
@@ -563,8 +547,6 @@ linear action on the input side is allowed here.
 -/
 
 section
-
-local instance in14Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
 
 namespace Entrance
 
@@ -705,8 +687,6 @@ and the parent's count. There is no measure on these marks here.
 -/
 
 section
-
-local instance in17Inst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
 
 namespace Entrance
 

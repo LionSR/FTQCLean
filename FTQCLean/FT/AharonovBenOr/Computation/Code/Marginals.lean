@@ -419,8 +419,6 @@ open scoped ComplexOrder
 
 section
 
-local instance noStartSites : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 namespace BasisCase
 
 def state (x : Wire A Q) : Act Q (side A start) (side A start) :=
@@ -479,8 +477,6 @@ end
 -/
 
 section
-
-local instance emptyReference : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
 
 namespace BasisCase
 

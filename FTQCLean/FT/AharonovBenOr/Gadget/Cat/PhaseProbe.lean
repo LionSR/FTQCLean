@@ -131,16 +131,16 @@ def backShift (a : ZMod p) (y : Data I p) : Data I p :=
   fun i => y i - a
 
 theorem seed_zeroProbe (φ : Data I p → ℂ) (y : Data I p) (a : ZMod p) :
-    ((seed p).op *ᵥ zeroProbe p φ) (pack p y a) = amplitude p * φ y := by
+    ((seed p).op *ᵥ zeroProbe p φ) (pack p y a) = quditAmplitude p * φ y := by
   rw [onProbe_mulVec p _ _ (seed_entry p)]
   change (∑ b : ZMod p, weightedFourier p 1 a b * (if b = 0 then φ y else 0)) = _
   simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-    weightedFourier_apply, AddChar.map_zero_eq_one, mul_one, amplitude]
+    weightedFourier_apply, AddChar.map_zero_eq_one, mul_one, quditAmplitude]
 
 omit [Fact p.Prime] in
 theorem amplitude_sq :
-    amplitude p * amplitude p = (p : ℂ)⁻¹ := by
-  rw [amplitude, ← mul_inv, ← Complex.ofReal_mul,
+    quditAmplitude p * quditAmplitude p = (p : ℂ)⁻¹ := by
+  rw [quditAmplitude, ← mul_inv, ← Complex.ofReal_mul,
     Real.mul_self_sqrt (Nat.cast_nonneg p), Complex.ofReal_natCast]
 
 /-- Exact branch amplitude of the core, evaluated at a specified probe
@@ -163,7 +163,7 @@ theorem core_mulVec (js : List I) (hn : js.Nodup) (hall : ∀ i, i ∈ js)
     ((seed p).op *ᵥ zeroProbe p φ) (before p js.toFinset (pack p y a)) = _
   rw [hp, seed_zeroProbe, weightedFourier_adjoint_apply]
   simp only [Units.val_one, one_mul]
-  have h : ((Real.sqrt p : ℝ) : ℂ)⁻¹ = amplitude p := rfl
+  have h : ((Real.sqrt p : ℝ) : ℂ)⁻¹ = quditAmplitude p := rfl
   rw [h, ← amplitude_sq]
   ring
 
@@ -568,7 +568,7 @@ theorem leaf_ditFault_ne_cat (i : J) {e : ZMod p} (he : e ≠ 0) :
       Function.update_of_ne hn, Pi.zero_apply, neg_eq_zero] at hi
     exact he hi
   have yesSupport : onSupport p Finset.univ (0 : Word J p) := by simp [onSupport]
-  have hamp : amplitude p ≠ 0 := by
+  have hamp : quditAmplitude p ≠ 0 := by
     exact inv_ne_zero (by exact_mod_cast (Real.sqrt_pos.2 (by
       exact_mod_cast (Fact.out : p.Prime).pos)).ne')
   simp only [ditFault, Pi.zero_apply, zero_sub, catKet, partialCat,
@@ -709,8 +709,8 @@ theorem faultCore_mulVec (pre post : List I) (hn : (pre ++ post).Nodup)
         if i ∈ post.toFinset then a + e else 0) a))) = _
   rw [prefix_suffix p pre post hn ha, seed_zeroProbe, weightedFourier_adjoint_apply]
   simp only [Units.val_one, one_mul]
-  change (amplitude p * QuditPauli.phaseChar p (-(r * (a + e)))) *
-      (QuditPauli.phaseChar p (z * a) * (amplitude p * _)) = _
+  change (quditAmplitude p * QuditPauli.phaseChar p (-(r * (a + e)))) *
+      (QuditPauli.phaseChar p (z * a) * (quditAmplitude p * _)) = _
   have hchar : QuditPauli.phaseChar p (-(r * (a + e))) * QuditPauli.phaseChar p (z * a) =
       QuditPauli.phaseChar p (-(r * e)) * QuditPauli.phaseChar p (-((r - z) * a)) := by
     rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
@@ -718,7 +718,7 @@ theorem faultCore_mulVec (pre post : List I) (hn : (pre ++ post).Nodup)
     ring
   rw [← amplitude_sq]
   calc
-    _ = (amplitude p * amplitude p) *
+    _ = (quditAmplitude p * quditAmplitude p) *
         (QuditPauli.phaseChar p (-(r * (a + e))) * QuditPauli.phaseChar p (z * a)) *
           φ (backShift p a (unshift p post.toFinset e y)) := by ring
     _ = _ := by rw [hchar]; ring

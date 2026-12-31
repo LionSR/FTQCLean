@@ -26,7 +26,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
 local notation "Cpy" => Matrix W W ℂ
@@ -42,12 +42,12 @@ contain another copy of the retained data word.
 
 section
 
-local instance ccfirstInst1 : DecidableEq Env := inferInstance
+local instance resetDecEqEnv : DecidableEq Env := inferInstance
 
 attribute [-instance] CompiledRecoveryAttachment.otherPortsFintype
 
-local instance ccfirstInst2 : Fintype Env := inferInstance
-local instance reportCodeSize (C : LinearCode (ZMod p) I) : Fintype C := Fintype.ofFinite C
+local instance resetFintypeEnv : Fintype Env := inferInstance
+attribute [local instance] RecoveryFaultSets.codeFintype
 
 variable (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
 
@@ -128,12 +128,11 @@ word supplies the output. Neither argument uses a correctable radius.
 
 section
 
-local instance ccrangeInst1 : DecidableEq Env := inferInstance
+attribute [local instance] resetDecEqEnv
 
 attribute [-instance] CompiledRecoveryAttachment.otherPortsFintype
 
-local instance ccrangeInst2 : Fintype Env := inferInstance
-local instance ccrangeCodeSize (C : LinearCode (ZMod p) I) : Fintype C := Fintype.ofFinite C
+attribute [local instance] resetFintypeEnv RecoveryFaultSets.codeFintype
 
 variable (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
 
@@ -216,9 +215,7 @@ amplitudes before checking invariance of the output.
 
 section
 
-local instance ccattachInst1 : DecidableEq Env := inferInstance
-local instance ccattachInst2 : Fintype Env := inferInstance
-local instance ccattachCodeSize (C : LinearCode (ZMod p) I) : Fintype C := Fintype.ofFinite C
+attribute [local instance] resetDecEqEnv resetFintypeEnv RecoveryFaultSets.codeFintype
 
 variable (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
 
@@ -312,7 +309,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Q" => ZMod p
 local notation "M" => Matrix W W ℂ
 local notation "C" => reedSolomon f.points (f.degree + 1)
@@ -466,7 +463,7 @@ local notation "Env" => OtherPorts I p
 
 attribute [-instance] CompiledRecoveryAttachment.otherPortsFintype
 
-local instance ccsectorInst1 : Fintype Env := inferInstance
+attribute [local instance] resetFintypeEnv
 
 theorem piece_on_shift (k : Piece (f.schedule w j)) (hk : k.masks.charge ≤ n) (hn : n ≤ f.budget)
     {S : Finset I} (hs : S.card ≤ f.budget) (e z : W) (he : wordSupport e ⊆ S)
@@ -672,7 +669,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : PolynomialFrame I p)
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Q" => ZMod p
 local notation "M" => Matrix W W ℂ
 local notation "C" => reedSolomon f.points (f.degree + 1)
@@ -694,7 +691,7 @@ open AddressedFaultSupport RecoveryLaneFault
 
 local notation "Env" => OtherPorts I p
 
-local instance ccbranchInst1 : Fintype Env := inferInstance
+attribute [local instance] resetFintypeEnv
 
 variable {w : Waits I p} {j : Bool} {m : RecoveryMasks I}
   (d : DrawFront (f.schedule w j) m)

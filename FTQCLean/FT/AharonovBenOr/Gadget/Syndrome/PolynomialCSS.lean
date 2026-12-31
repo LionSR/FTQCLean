@@ -23,6 +23,11 @@ open scoped BigOperators Polynomial
 
 namespace FTQCLean.AharonovBenOr
 
+instance fact_prime_seventeen : Fact (Nat.Prime 17) := ⟨by decide⟩
+
+/-- A word of dits modulo `p`, one for each element of `I`. -/
+abbrev DitWord (I : Type) (p : ℕ) := I → ZMod p
+
 /-!
 ## Interpolation at zero in the Aharonov–Ben-Or polynomial code
 

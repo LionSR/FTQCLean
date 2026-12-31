@@ -44,8 +44,6 @@ abbrev Site (I : Type) := I × Port
 
 abbrev System (I : Type) (p : ℕ) : Site I → Type := fun _ => ZMod p
 
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
-
 abbrev Grid (I : Type) (p : ℕ) := Site I → ZMod p
 
 /-- Flag `0` enables the interaction and flag `1` disables it.
@@ -117,38 +115,38 @@ noncomputable def layer (M : (i : I) → CellMatrix p i) :
     Layer (geometry I) KrausGate (System I p) (System I p) :=
   Layer.ofCells Finset.univ cells_disjoint fun b => KrausFamily.single (M b.val)
 
-private theorem layer_unitary (g : Word I p) :
+private theorem layer_unitary (g : DitWord I p) :
     (layer p (fun i => cellMatrix p i (g i))).Forall KrausGate.ev KrausFamily.IsUnitary := by
   apply Layer.forall_ofCells KrausGate.ev (KrausFamily.isUnitary_single (one_mem _))
   intro b
   exact KrausFamily.isUnitary_single (Qudit.permMatrix_mem_unitaryGroup _)
 
 /-- The native controlled layer, with no shared flag or scratch site. -/
-noncomputable def circuit (g : Word I p) : UnitaryCircuit (geometry I) (System I p) :=
+noncomputable def circuit (g : DitWord I p) : UnitaryCircuit (geometry I) (System I p) :=
   UnitaryCircuit.ofLayer (layer p (fun i => cellMatrix p i (g i))) (layer_unitary p g)
 
-theorem gateCount (g : Word I p) : (circuit p g).gateCount = Fintype.card I := by
+theorem gateCount (g : DitWord I p) : (circuit p g).gateCount = Fintype.card I := by
   rw [circuit, UnitaryCircuit.gateCount_ofLayer]
   change (∑ _ : (Finset.univ : Finset I), (1 : ℕ)) = Fintype.card I
   simp
 
 /-- Packed physical basis with a separate word for each port. -/
-def pack (f x y : Word I p) : Grid I p := fun s =>
+def pack (f x y : DitWord I p) : Grid I p := fun s =>
   match s.2 with
   | .data => x s.1
   | .reject => f s.1
   | .target => y s.1
 
-def offset (gain flags data : Word I p) : Word I p :=
+def offset (gain flags data : DitWord I p) : DitWord I p :=
   fun i => increment p (gain i) (flags i) (data i)
 
 /-- Basis word update of the full transversal operation. -/
-def shift (g : Word I p) (x : Grid I p) : Grid I p :=
+def shift (g : DitWord I p) (x : Grid I p) : Grid I p :=
   pack p (fun i => x (i, .reject)) (fun i => x (i, .data))
     (fun i => x (i, .target) + increment p (g i) (x (i, .reject)) (x (i, .data)))
 
 omit [Fintype I] in
-private theorem cellPerm_restrict (g : Word I p) (x : Grid I p) (i : I) :
+private theorem cellPerm_restrict (g : DitWord I p) (x : Grid I p) (i : I) :
     cellPerm p i (g i) (fun s => x s.val) = fun s => shift p g x s.val := by
   funext ⟨⟨j, s⟩, h⟩
   have hj : j = i := (mem_cell i (j, s)).mp h
@@ -196,7 +194,7 @@ theorem evalLayer_perm_entry (e : (i : I) →
       exact congrFun h s
   exact ite_congr (propext h) (fun _ => rfl) (fun _ => rfl)
 
-theorem coherent_entry (g : Word I p) (y x : Grid I p) :
+theorem coherent_entry (g : DitWord I p) (y x : Grid I p) :
     (circuit p g).op y x = if y = shift p g x then 1 else 0 := by
   rw [circuit, UnitaryCircuit.op_ofLayer _ _ (fun _ => (), fun _ => ())]
   exact evalLayer_perm_entry p (fun i => cellPerm p i (g i)) (shift p g)
@@ -225,7 +223,7 @@ theorem evalLayer_prod (M : (i : I) → CellMatrix p i)
     onsite, Matrix.piKronecker_one, Matrix.mul_one, List.map_map]
   rfl
 
-theorem evalLayer_ideal (g : Word I p) :
+theorem evalLayer_ideal (g : DitWord I p) :
     evalLayer p (fun i => cellMatrix p i (g i)) = (circuit p g).op := by
   exact (UnitaryCircuit.op_ofLayer _ _ (fun _ => (), fun _ => ())).symm
 
@@ -268,7 +266,7 @@ theorem evalLayer_replace_one_cell (M : (i : I) → CellMatrix p i)
   rw [← Matrix.mul_assoc, ← place_mul, Matrix.mul_assoc A, hu, Matrix.mul_one]
 
 /-- The conditional SUM instance of the local replacement law. -/
-theorem replace_one_cell (g : Word I p) (i : I) (A : CellMatrix p i) :
+theorem replace_one_cell (g : DitWord I p) (i : I) (A : CellMatrix p i) :
     ∃ E ∈ ManyBody.supportedOperators (System I p) ((geometry I).cell i),
       evalLayer p (replaceAt p (fun j => cellMatrix p j (g j)) i A) = E * (circuit p g).op := by
   rw [← evalLayer_ideal]
@@ -301,15 +299,15 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime]
 
 /-- Reference, flag word, and controlled data word. -/
-abbrev Joint (R I : Type) (p : ℕ) := (R × Word I p) × Word I p
+abbrev Joint (R I : Type) (p : ℕ) := (R × DitWord I p) × DitWord I p
 
-def jointOffset (g : Word I p) (a : Joint R I p) : Word I p := offset p g a.1.2 a.2
+def jointOffset (g : DitWord I p) (a : Joint R I p) : DitWord I p := offset p g a.1.2 a.2
 
-private def layout (a : Joint R I p × Word I p) : R × Grid I p :=
+private def layout (a : Joint R I p × DitWord I p) : R × Grid I p :=
   (a.1.1.1, pack p a.1.1.2 a.1.2 a.2)
 
 omit [Fintype I] [DecidableEq I] [Fact p.Prime] in
-private theorem pack_eq (f x y f' x' y' : Word I p) :
+private theorem pack_eq (f x y f' x' y' : DitWord I p) :
     pack p f x y = pack p f' x' y' ↔ f = f' ∧ x = x' ∧ y = y' := by
   constructor
   · intro h
@@ -319,13 +317,13 @@ private theorem pack_eq (f x y f' x' y' : Word I p) :
     rfl
 
 /-- Regroup the actual native layer into the joint and target basis. -/
-noncomputable def withReference (R : Type) [DecidableEq R] (g : Word I p) :
-    Matrix (Joint R I p × Word I p) (Joint R I p × Word I p) ℂ :=
+noncomputable def withReference (R : Type) [DecidableEq R] (g : DitWord I p) :
+    Matrix (Joint R I p × DitWord I p) (Joint R I p × DitWord I p) ℂ :=
   ((1 : Matrix R R ℂ) ⊗ₖ (circuit p g).op).submatrix (layout p) (layout p)
 
 /-- Conditional field addition of the actual native layer, with neither
 the auxiliary flag word nor the live reference projected or traced. -/
-theorem withReference_eq (g : Word I p) :
+theorem withReference_eq (g : DitWord I p) :
     withReference p R g = forwardMatrix (controlledAdd (jointOffset (R := R) p g)) := by
   ext ⟨⟨⟨r, f⟩, y⟩, v⟩ ⟨⟨⟨s, h⟩, x⟩, u⟩
   rw [withReference, Matrix.submatrix_apply, Matrix.kronecker_apply, coherent_entry]
@@ -342,15 +340,15 @@ variable [Fintype R]
 
 /-- The target is supplied in the dual basis as an unnormalized ket.
 The summed unitary step keeps the target coherent. -/
-noncomputable def nativeCoherent (R : Type) [Fintype R] [DecidableEq R] (g : Word I p)
-    (φ : Word I p → ℂ) : Matrix (Joint R I p × Word I p) (Joint R I p) ℂ :=
+noncomputable def nativeCoherent (R : Type) [Fintype R] [DecidableEq R] (g : DitWord I p)
+    (φ : DitWord I p → ℂ) : Matrix (Joint R I p × DitWord I p) (Joint R I p) ℂ :=
   withReference p R g * (KrausFamily.attach (Joint R I p) (fun _ : Unit => φ)).op ()
 
-noncomputable def dualBranch (R : Type) [Fintype R] [DecidableEq R] (g : Word I p)
-    (φ : Word I p → ℂ) (r : Word I p) : Matrix (Joint R I p) (Joint R I p) ℂ :=
-  (KrausFamily.traceRight (Joint R I p) (Word I p)).op r * nativeCoherent p R g φ
+noncomputable def dualBranch (R : Type) [Fintype R] [DecidableEq R] (g : DitWord I p)
+    (φ : DitWord I p → ℂ) (r : DitWord I p) : Matrix (Joint R I p) (Joint R I p) ℂ :=
+  (KrausFamily.traceRight (Joint R I p) (DitWord I p)).op r * nativeCoherent p R g φ
 
-theorem dualBranch_eq (g : Word I p) (φ : Word I p → ℂ) (r : Word I p) :
+theorem dualBranch_eq (g : DitWord I p) (φ : DitWord I p → ℂ) (r : DitWord I p) :
     dualBranch p R g φ r = Matrix.diagonal (fun a => φ (r - jointOffset p g a)) := by
   ext a b
   rw [dualBranch, nativeCoherent, withReference_eq, KrausFamily.traceRight_op,
@@ -364,17 +362,17 @@ theorem dualBranch_eq (g : Word I p) (φ : Word I p → ℂ) (r : Word I p) :
 then rotate only the data back. The branch fixes the inspection word of the
 rotated candidate; the flag bank and reference stay live. -/
 noncomputable def phaseBranch (R : Type) [Fintype R] [DecidableEq R]
-    (c : I → (ZMod p)ˣ) (g : Word I p) (ψ : Word I p → ℂ) (r : Word I p) :
+    (c : I → (ZMod p)ˣ) (g : DitWord I p) (ψ : DitWord I p → ℂ) (r : DitWord I p) :
     Matrix (Joint R I p) (Joint R I p) ℂ :=
-  let U := referenceWeightedFourier (R := R × Word I p) c
-  (KrausFamily.traceRight (Joint R I p) (Word I p)).op r *
-    ((referenceWeightedInverseFourier (R := R × Word I p) c ⊗ₖ
-        (1 : Matrix (Word I p) (Word I p) ℂ)) *
+  let U := referenceWeightedFourier (R := R × DitWord I p) c
+  (KrausFamily.traceRight (Joint R I p) (DitWord I p)).op r *
+    ((referenceWeightedInverseFourier (R := R × DitWord I p) c ⊗ₖ
+        (1 : Matrix (DitWord I p) (DitWord I p) ℂ)) *
       nativeCoherent p R g ((weightedFourierCircuit p c).op *ᵥ ψ) * U)
 
 /-- In the dual basis the joint matrix keeps both input coherences and
 physical raw amplitudes, even between different flag words. -/
-theorem dualBranch_map_apply (g : Word I p) (φ : Word I p → ℂ) (r : Word I p)
+theorem dualBranch_map_apply (g : DitWord I p) (φ : DitWord I p → ℂ) (r : DitWord I p)
     (ρ : Matrix (Joint R I p) (Joint R I p) ℂ) (a b : Joint R I p) :
     (KrausFamily.single (dualBranch p R g φ r)).map ρ a b =
       φ (r - jointOffset p g a) * ρ a b * star (φ (r - jointOffset p g b)) := by
@@ -409,12 +407,12 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- The positive weighted Fourier turns an original-basis dit shift
 into a clock whose exponent is multiplied by the Fourier weight. -/
-theorem weightedFourier_ditShift (c : I → (ZMod p)ˣ) (e : Word I p) :
+theorem weightedFourier_ditShift (c : I → (ZMod p)ˣ) (e : DitWord I p) :
     (weightedFourierCircuit p c).op * forwardMatrix (Equiv.addRight e) =
       syndromePhaseError p (fun i => (c i : ZMod p) * e i) *
         (weightedFourierCircuit p c).op := by
   ext y x
-  have he (u : Word I p) :
+  have he (u : DitWord I p) :
       forwardMatrix (Equiv.addRight e) u x = if u = x + e then 1 else 0 := by
     simp [forwardMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
       ← sub_eq_add_neg, sub_eq_iff_eq_add]
@@ -435,12 +433,12 @@ theorem weightedFourier_ditShift (c : I → (ZMod p)ˣ) (e : Word I p) :
 
 /-- Local phase back-action on the live flag and data at the addressed
 coordinate. A rejecting flag at that site cancels the back-action. -/
-noncomputable def backPhase (R : Type) [DecidableEq R] (g : Word I p) (i : I) (z : ZMod p) :
+noncomputable def backPhase (R : Type) [DecidableEq R] (g : DitWord I p) (i : I) (z : ZMod p) :
     Matrix (Joint R I p) (Joint R I p) ℂ :=
   Matrix.diagonal fun a => QuditPauli.phaseChar p (-(z * jointOffset p g a i))
 
 omit [DecidableEq I] [Fintype R] in
-theorem backPhase_rejected (g : Word I p) (i : I) (z : ZMod p) (a : Joint R I p)
+theorem backPhase_rejected (g : DitWord I p) (i : I) (z : ZMod p) (a : Joint R I p)
     (h : a.1.2 i = 1) : backPhase p R g i z a a = 1 := by
   rw [backPhase, Matrix.diagonal_apply_eq]
   simp [jointOffset, offset, increment, h]

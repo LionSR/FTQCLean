@@ -276,8 +276,6 @@ theorem polynomialDual_characterSum (α : I → ZMod p) (hα : Function.Injectiv
   rw [finrank_zeroLabelCode α hα₀ hα hd.le] at hcard
   exact ite_congr rfl (fun _ => by exact_mod_cast hcard) (fun _ => rfl)
 
-private noncomputable def quditAmplitude (p : ℕ) : ℂ := ((Real.sqrt p : ℝ) : ℂ)⁻¹
-
 private theorem syndromeAmplitude_eq_pow {W : Type} [AddCommGroup W]
     (C : AddSubgroup W) {p k : ℕ} (h : Nat.card C = p ^ k) :
     syndromeAmplitude C = quditAmplitude p ^ k := by

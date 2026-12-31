@@ -33,7 +33,7 @@ open RecoveryFaultLocations RecoveryFaultSets
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Env" => OtherPorts I p
 
@@ -293,16 +293,16 @@ variable {A Ω H T J V R X : Type} [DecidableEq A]
   {b s : Bool → OwnedRecovery.NativeSchedule I p}
   {pre post : List I} {K : SUMClock I p pre → Type} [∀ u, Fintype (K u)]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 local notation "Env" => OtherPorts I p
 local notation "Label" => (H × T) × (J × V) × (Raw I p × Raw I p)
 local notation "Draw" => Finset A × Ω
 local notation "Clock" => (PairedClock b pre ⊕ PairedClock s post)
 
-noncomputable local instance pipelineEnv : Fintype Env := inferInstance
+attribute [local instance] successorEnv
 
-noncomputable local instance pipelineEnvPair : Fintype (Env × Env) := inferInstance
+attribute [local instance] successorEnvPair
 
 noncomputable section
 

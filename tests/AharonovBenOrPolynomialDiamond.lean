@@ -28,7 +28,6 @@ variable {m k r : ℕ} {P : Book G S m} {c : Coding Q S}
 open SignedClock TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-attribute [local instance] Thirteen.prime
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17

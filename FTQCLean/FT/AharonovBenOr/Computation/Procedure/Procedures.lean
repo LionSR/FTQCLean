@@ -336,8 +336,6 @@ theorem active_step (g : W.letters) (hq : 2 * k ≤ q)
     (show b + ∑ i, w i ≤ a + b by omega) (by omega)
   rwa [mul_one] at hy
 
-local instance memoryNonempty : Nonempty one.Carrier := ⟨()⟩
-
 def memory (k : ℕ) := parallelRecovery (passes h.recovery k) one
 
 theorem memory_timed (k : ℕ) : (h.memory k).Timed :=
@@ -423,8 +421,6 @@ theorem through_discard [Nonempty Q] {c : Code Q S} {u : Script G S S}
 -/
 
 section
-
-local instance noInput : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
 
 def emptyInput (S : Ports) : grid start S ≃ start :=
   ⟨Prod.fst, fun i => Empty.elim i, fun i => Empty.elim i.1, fun i => Empty.elim i⟩

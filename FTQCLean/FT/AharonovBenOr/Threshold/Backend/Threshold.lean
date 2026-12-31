@@ -493,8 +493,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## Universal compilation with one schedule for two noise models
 
@@ -504,9 +502,6 @@ the actual schedule over the target alphabet.
 -/
 
 section
-
-local instance jrjoint2004Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -583,9 +578,6 @@ encoding. The readout decodes the same digits after the timed vote.
 
 section
 
-local instance jrjoint1758Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -638,9 +630,6 @@ The exposed joint draw contains only live occurrence numbers.
 
 section
 
-local instance jrjoint2383Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -649,11 +638,6 @@ local notation "Sites" => positionsOf (Fin 13)
 local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.machineTime
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
-
-local instance jrjoint34one : Nonempty Network.one.Carrier :=
-  inferInstanceAs (Nonempty Unit)
-
-local instance jrjoint34five : Nonempty five.Carrier := inferInstanceAs (Nonempty (Fin 5))
 
 theorem joint_qubits_of_complete (W : Alphabet bit) (h : Script.Complete W) :
     ∃ Y : JointBackend (panel.gates G₁) W Count, 0 < Y.threshold ∧
@@ -734,9 +718,6 @@ letters, waits, fresh blanks and discards are those of Section 9.
 
 section
 
-local instance jrjoint2822Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -812,9 +793,6 @@ locations. The threshold is chosen before the source alphabet.
 
 section
 
-local instance btcss1699Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -869,9 +847,6 @@ path sum, its recorded extension and the signed local bound.
 -/
 
 section
-
-local instance btcss1618Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 

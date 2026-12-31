@@ -6,7 +6,7 @@ open FTQCLean.AharonovBenOr.FeedbackGate
 namespace AharonovBenOrPrivateReportsTests
 
 private instance : Fact (Nat.Prime 5) := ⟨by decide⟩
-private abbrev W := PrivateReports.Word (Fin 3) 5
+private abbrev W := DitWord (Fin 3) 5
 private def nodes (i : Fin 3) : ZMod 5 := i.val + 1
 private theorem nodes_injective : Function.Injective nodes := by decide
 private noncomputable def C := reedSolomon nodes 1

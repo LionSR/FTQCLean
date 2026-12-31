@@ -334,16 +334,14 @@ section
 
 variable (D : Bank G H w d)
 
-def factor (w d : ℕ) := CircuitCode.installation (work w d) d
-
 def accuracy (w d k j n : ℕ) :=
-  reserve (factor w d) j (Launch.volume k n)
+  reserve (CircuitCode.workInstallation w d) j (Launch.volume k n)
 
 def bits (w d k j n : ℕ) :=
-  localPrecision (factor w d) j (Launch.volume k n)
+  localPrecision (CircuitCode.workInstallation w d) j (Launch.volume k n)
 
 def height (w d k j n : ℕ) :=
-  rounds (factor w d) j (Launch.volume k n)
+  rounds (CircuitCode.workInstallation w d) j (Launch.volume k n)
 
 theorem truncate (w d k j n : ℕ) : min (accuracy w d k j n) 1 = accuracy w d k j n :=
   min_eq_left ((reserve_half _ _ _).trans (by norm_num))

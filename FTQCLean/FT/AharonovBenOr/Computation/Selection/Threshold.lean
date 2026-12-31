@@ -336,11 +336,6 @@ structure Fits (inPins outPins space time size : ℕ) : Prop where
 
 end Panel
 
-theorem occupied [Nonempty S] [Nonempty A] (r : ℕ) : Nonempty (region S r A).Carrier := by
-  apply Fintype.card_pos_iff.mp
-  rw [Entrance.region_count]
-  exact Nat.mul_pos Fintype.card_pos (pow_pos Fintype.card_pos _)
-
 theorem no_pins (S : Ports) (r : ℕ) : Fintype.card (region S r start) = 0 := by
   let _ := region_empty S start r ⟨fun i => Empty.elim i⟩
   exact Fintype.card_eq_zero
@@ -410,7 +405,7 @@ def cold (P : Book G S m) (r : ℕ) (u : Net G J start (grid Q A)) (B : Ports) (
 
 def beforeGates (r : ℕ) [DecidableEq (sites m r (J ⊕ B))]
     (a : Net G (sites m r (J ⊕ B)) (region S r B) (region S r B)) :=
-  let _ := occupied (A := A) (S := S) r
+  let _ := region_nonempty (A := A) (S := S) r
   (finished (cold P r u B x) (bankOut P r u B) (receiving P r p) a).packed
 
 def layout (Y : JointBackend (menu G x) H n)
@@ -422,7 +417,7 @@ theorem before_timed
     (hm : (original (bankOut P r u B) (receiving P r p) a).events.Nodup)
     (ht : (original (bankOut P r u B) (receiving P r p) a).Timed) :
     (beforeGates P u p x r a).Numbered ∧ (beforeGates P u p x r a).Timed := by
-  let _ := occupied (S := S) (A := A) r
+  let _ := region_nonempty (S := S) (A := A) r
   have hh := finished_time (cold P r u B x) (bankOut P r u B) (receiving P r p) a ht rfl
   exact ⟨Net.packed_numbered (finished_once _ _ _ _ hm), (Net.packed_timed _).mpr hh.1⟩
 
@@ -463,7 +458,7 @@ theorem layout_report (hr : RecoveryRange c v)
     (layout P R u p x Y q).Gives b f ((chosenRun u x b p).expected f) Y.threshold
       (2 * amount m w r (Fintype.card (J ⊕ B))) := by
   let _ : Nonempty Q := ⟨x⟩
-  let _ := occupied (A := A) (S := S) r
+  let _ := region_nonempty (A := A) (S := S) r
   let _ := Fintype.ofEquiv ((J ⊕ B) × Address m r) (address m r (J ⊕ B)).symm
   let y : Wire (region S r start) Q := fun _ => x
   obtain ⟨t, U, s, ht'⟩ := h.bank ha y f
@@ -510,7 +505,7 @@ theorem layout_cost (hs : P.Schedule d b)
     (q : Y.compiler.Schedule (beforeGates P u p x r a)) :
     selectionCost S r m d (max b R.body.space) (d + R.body.ticks)
       Y.slots Y.width Y.ticks u p (layout P R u p x Y q) := by
-  let _ := occupied (A := A) (S := S) r
+  let _ := region_nonempty (A := A) (S := S) r
   obtain ⟨ho, hz, hS, hT, hV⟩ := prepare_cost P R r u p hs hn ht ha
   obtain ⟨h₁, h₂⟩ := before_timed P u p x ho hz
   obtain ⟨h₃, h₄, h₅, h₆, h₇⟩ := Y.costs q h₁.once h₂

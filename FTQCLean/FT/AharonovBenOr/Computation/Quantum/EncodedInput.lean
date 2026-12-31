@@ -556,7 +556,7 @@ theorem certified :
     exact standard_tests h.corrects h.range (by omega) hy.localRule hy.readerRule
       hy.alignment r (source_completed _) _
   have hl : 1 < ℓ := by have := h.positive; omega
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   let L := prepared h hf hl hq
   let m := Reader.slots h.decode L.count
   have hm : L.count ≤ m := by unfold m Reader.slots; omega

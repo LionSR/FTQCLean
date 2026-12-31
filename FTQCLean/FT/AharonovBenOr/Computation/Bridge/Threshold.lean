@@ -136,7 +136,7 @@ theorem priced (hg : (a.gates V).Bounded k) (hn : u.Numbered)
     rw [show v.ticks = _ from a.ticks u] at hh
     exact hh
   have hh := volume_bound (compiled_volume Z (translated_size hg (numbered a hn) w d ε) r)
-    ((Entrance.input_space v).trans (bounded_space hg v)) hi hl hm D.slots
+    ((Entrance.input_space v).trans (Net.space_le_mul_length hg v)) hi hl hm D.slots
   rw [← show v.events = _ from a.events u]
   exact hh
 

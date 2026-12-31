@@ -27,8 +27,6 @@ variable {m k r : ℕ} {P : Book G S m} {c : Coding Q S}
 open PhysicalClock TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-attribute [local instance] Thirteen.prime
-
 local notation "Q₁₇" => fieldPorts 17
 local notation "G₁" => polynomialAlphabet 17
 

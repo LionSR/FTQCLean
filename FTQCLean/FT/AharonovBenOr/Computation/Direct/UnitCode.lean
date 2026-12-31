@@ -85,7 +85,7 @@ theorem block_oneSite (hd : 0 < f.degree) {P : Program (polynomialAlphabet p) Le
     exact h
   constructor
   · intro M
-    rw [adjoint_map_of_map ((physical_exact p).script_ideal (onBlock P))]
+    rw [pull_of_map ((physical_exact p).script_ideal (onBlock P))]
     refine exact_pull (Net.ideal_tp _) (polynomialCode f hd).gram hV' (fun i => ?_) M
     obtain ⟨z, hz⟩ := h₀ (onBlock_act (ideal_branch (onBlock P) i))
     refine Submodule.mem_span_singleton.mpr ⟨z, ?_⟩
@@ -190,8 +190,6 @@ theorem polynomialUnitCode_stepwise (hd : 0 < f.degree) (hk : 0 < f.budget) (hb 
 namespace Thirteen
 
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
-
-attribute [local instance] prime
 
 /-- A computation code with one fault and spread one, on blocks of thirteen sites over the field
 of 17 elements. -/

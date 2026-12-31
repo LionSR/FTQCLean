@@ -296,9 +296,6 @@ theorem parallel_coded [Nonempty Q] (hr : RecoveryRange c v) (A : Ports) [Nonemp
 
 variable {v : Script G S S}
 
-instance gridNonempty [Nonempty A] [Nonempty S] : Nonempty (grid A S) :=
-  inferInstanceAs (Nonempty (A × S))
-
 /-- The recovery of the code with `r + 1` levels, on every block of a register. -/
 def repair (P : Book G S m) (v : Script G S S) [Nonempty S] :
     (r : ℕ) → (A : Ports) → [Nonempty A] → Script G (region S (r + 1) A) (region S (r + 1) A)

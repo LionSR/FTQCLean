@@ -34,13 +34,12 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Record" => JointExtractionFault.Raw I p
 local notation "Wire" => RepeatedExtraction.Site I I
 local notation "Pauli" => QuditPauli p Wire
 
-noncomputable local instance recordCodeFintype (C : LinearCode (ZMod p) I) : Fintype C :=
-  Fintype.ofFinite C
+attribute [local instance] RecoveryFaultSets.codeFintype
 
 /-- Compatibility is with the sum of incoming and propagated bank
 displacements, separately for every report. -/
@@ -64,7 +63,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Record" => JointExtractionFault.Raw I p
 local notation "Pauli" => QuditPauli p (RepeatedExtraction.Site I I)
 
@@ -267,7 +266,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Record" => Raw I p
 local notation "Env" => OtherPorts I p
 local notation "Ports" => PrivateReports.Site I p
@@ -367,8 +366,7 @@ theorem traceEarlier_selectRaw_cross {R : Type} (rZ rZ' : Record)
     simp only [Ne.symm ht, false_and, ite_false, zero_mul]
   · simp
 
-noncomputable local instance ambientCodeFintype (C : LinearCode (ZMod p) I) : Fintype C :=
-  Fintype.ofFinite C
+attribute [local instance] RecoveryFaultSets.codeFintype
 
 /-- Factor a physical output operator out of the ambient half-round.
 The input can be any coherent reference/data ket, not only a word in

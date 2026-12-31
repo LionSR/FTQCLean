@@ -40,8 +40,6 @@ and both have last digit zero. Only a single Fourier is needed.
 
 section
 
-local instance mu14Inst1 : Fact (Nat.Prime 17) := ⟨by decide⟩
-
 local notation "Q" => ZMod 17
 local notation "XQ" => N × ZMod 17
 local notation "UQ" => Matrix.unitaryGroup (N × ZMod 17) ℂ

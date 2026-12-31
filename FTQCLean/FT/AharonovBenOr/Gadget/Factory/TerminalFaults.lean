@@ -32,7 +32,7 @@ open RecoveryFaultLocations
 
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Dit" => ZMod p
@@ -327,7 +327,7 @@ open CompiledRecoveryAttachment (dataWeyl_zero)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Dit" => ZMod p
 local notation "Env" => OtherPorts I p
 local notation "Out" => JointExtractionFault.Output I p
@@ -378,7 +378,7 @@ theorem forward_phaseBudget {d : ℕ} (hd : 2 ≤ d) (i l : I) (z : Dit)
   · have hh : (Pi.single i s + Pi.single i z : W) = Pi.single i (s + z) :=
       (Pi.single_add (f := fun _ : I => Dit) i s z).symm
     rw [hh]
-    have hz := FactoryTerminalWeylBudget.phaseLabel_weight i (s + z)
+    have hz := CompiledRecoveryAttachment.hammingNorm_single_le_one i (s + z)
     omega
   · have hz := FactoryTerminalWeylBudget.ditLabel_weight l i s z
     change hammingNorm (Pi.single i s + Pi.single l z : W) ≤ 2 at hz
@@ -399,7 +399,7 @@ open FactoryTerminalWeylBudget (terminalMatrix terminalMatrix_span terminalActio
 
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Dit" => ZMod p
 
 /-- After the dit half has removed shifts, an input may still carry an

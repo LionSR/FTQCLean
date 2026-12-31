@@ -69,8 +69,6 @@ example [Finite K.Symbol] (hk : Source K) {W : Target.SetUp Q} (hw : W.Valid)
 
 open ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
-attribute [local instance] PolynomialMachine.prime17
-
 example : Efficient (polynomialAlphabet 17) (polynomialAlphabet 17) :=
   theorem7_installed (source_polynomial 17)
 

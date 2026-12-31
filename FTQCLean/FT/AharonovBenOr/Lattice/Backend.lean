@@ -53,7 +53,7 @@ theorem Lines.bounded {K : Alphabet X} {ℓ : Lines K d}
 /-- Every set of gates on at most `b` sites of a line has implementations of polylogarithmic size
 that are laid out on tiles. The side of the tiles and the exponent do not depend on the gates. -/
 theorem exists_library (hW : W.Valid)
-    (hR : ∀ M, spread W ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting W d n M μ) (E : Ports) [Nonempty E]
+    (hR : ∀ M, reach W ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting W d n M μ) (E : Ports) [Nonempty E]
     (b c : ℕ) :
     ∃ (M : ℕ) (hM : 0 < M) (e : E ↪ Fin M) (w k : ℕ), 0 < w ∧
       ∀ {X : Ports} (a : Adapter X (words E Q)) (K : Alphabet X) (ℓ : Lines K d),
@@ -64,8 +64,8 @@ theorem exists_library (hW : W.Valid)
         N.LaidOn (tiles M hM e) ℓ.shape (lines W d).shape := by
   obtain ⟨w₀, k, hw₀, hl⟩ :=
     (ComputationCode.clocked_complete hW).libraries (b * Fintype.card E)
-  let M := spread W + Fintype.card E * w₀ + Fintype.card E
-  have hs : 0 < spread W := lt_max_of_lt_right two_pos
+  let M := reach W + Fintype.card E * w₀ + Fintype.card E
+  have hs : 0 < reach W := lt_max_of_lt_right two_pos
   have hM : 0 < M := by omega
   let e : E ↪ Fin M := (Fintype.equivFin E).toEmbedding.trans (Fin.castLEEmb (by omega))
   obtain ⟨C, hC⟩ := exists_implementation (hR M (by omega)) b hM
@@ -95,7 +95,7 @@ theorem exists_library (hW : W.Valid)
 
 /-- The hardware for gates on lines, with circuits laid out on tiles. -/
 theorem exists_backend {V : SetUp T} (hV : V.Valid)
-    (hR : ∀ M, spread V ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting V d n M μ) [Nonempty F]
+    (hR : ∀ M, reach V ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting V d n M μ) [Nonempty F]
     (g : Adapter Q (words F T)) {G : Alphabet Q} {ℓ : Lines G d}
     (hb : ∀ g, 0 < ℓ.len g ∧ ℓ.len g ≤ b) (m : ℕ) :
     ∃ (M : ℕ) (hM : 0 < M) (e : F ↪ Fin M) (Y : JointBackend (g.gates G) (latticeAlphabet V d) m),
@@ -105,8 +105,8 @@ theorem exists_backend {V : SetUp T} (hV : V.Valid)
   have hn := jointLimit_le m
   obtain ⟨s, t, w, L, hf, ⟨ha⟩⟩ := Calibrate.install (ComputationCode.clocked_complete hV)
     (g.bounded (Lines.bounded hb)) (by positivity : 0 < jointLimit m / 4) (by linarith)
-  let M := spread V + Fintype.card F * w + Fintype.card F
-  have hs : 0 < spread V := lt_max_of_lt_right two_pos
+  let M := reach V + Fintype.card F * w + Fintype.card F
+  have hs : 0 < reach V := lt_max_of_lt_right two_pos
   have hM : 0 < M := by omega
   let e : F ↪ Fin M := (Fintype.equivFin F).toEmbedding.trans (Fin.castLEEmb (by omega))
   obtain ⟨C, hC⟩ := exists_implementation (hR M (by omega)) b hM

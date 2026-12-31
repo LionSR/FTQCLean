@@ -364,7 +364,7 @@ theorem priced (hg : G.Bounded k) (hn : u.Numbered)
   · exact width_bound (compiled_space Z hs r u) (Entrance.input_space u) hi hl hm _
   · exact time_bound (compiled_ticks Z hs r u) u.ticks_pos hm _
   exact volume_bound (compiled_volume Z (translated_size hg hn w d ε) r)
-    ((Entrance.input_space u).trans (bounded_space hg u)) hi hl hm _
+    ((Entrance.input_space u).trans (Net.space_le_mul_length hg u)) hi hl hm _
 
 end
 

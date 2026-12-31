@@ -231,8 +231,6 @@ theorem checked_in_image (l : Tests I t) (a : f.StockLedger (withTurns w) t)
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 abbrev Stocked (t : ℕ) := frame.StockLedger (withTurns waits) t
 
 open scoped _root_.Classical in
@@ -564,8 +562,6 @@ def omitted (hp : 0 < f.degree) (c : Fin t → f.NativeClock (withTurns w) ↪ A
   read := readSkip s F
 
 namespace Thirteen
-
-attribute [local instance] prime
 
 abbrev AllLocations (t : ℕ) := frame.NativeLedger (withTurns waits) t
 

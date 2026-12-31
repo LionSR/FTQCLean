@@ -38,10 +38,8 @@ section
 def blocksPort (Q A S : Ports) : Network.Layout Q (Wire A (words S Q)) :=
   ⟨grid A S, collect A S Q⟩
 
-def block (Q S : Ports) : Network.Layout Q (Wire S Q) := ⟨S, Equiv.refl _⟩
-
 def turnRows (Q A S : Ports) :
-    Wiring (blocksPort Q A S) ((block Q S).many A) where
+    Wiring (blocksPort Q A S) ((Network.Script.bus Q S).many A) where
   ports := Equiv.prodComm _ _
   basis := Equiv.refl _
   law _ _ := rfl
@@ -55,14 +53,15 @@ def vacancies (Q : Ports) (D : Type) [Fintype D] [DecidableEq D] :
   law _ i := Empty.elim i.1
 
 def free (Q S : Ports) (D : Type) [Fintype D] [DecidableEq D] :
-    Wiring (block Q S) ((block Q S).pair ((Network.Layout.nil Q).many D)) :=
-  (Wiring.addRight (block Q S)).trans ((Wiring.refl _).pair (vacancies Q D))
+    Wiring (Network.Script.bus Q S) ((Network.Script.bus Q S).pair ((Network.Layout.nil Q).many D))
+        :=
+  (Wiring.addRight (Network.Script.bus Q S)).trans ((Wiring.refl _).pair (vacancies Q D))
 
 def grouped (Q S : Ports) (e : A ≃ Unit ⊕ D) :
-    Wiring (blocksPort Q A S) ((block Q S).pair ((block Q S).many D)) :=
-  (turnRows Q A S).trans ((Wiring.reindex e (block Q S)).trans
-    ((Wiring.append Unit D (block Q S)).trans
-      ((Wiring.only (block Q S)).pair (Wiring.refl _))))
+    Wiring (blocksPort Q A S) ((Network.Script.bus Q S).pair ((Network.Script.bus Q S).many D)) :=
+  (turnRows Q A S).trans ((Wiring.reindex e (Network.Script.bus Q S)).trans
+    ((Wiring.append Unit D (Network.Script.bus Q S)).trans
+      ((Wiring.only (Network.Script.bus Q S)).pair (Wiring.refl _))))
 
 end
 
@@ -75,7 +74,7 @@ section
 variable [Nonempty S]
 
 def wait (G : Alphabet Q) (S : Ports) [Nonempty S] (t : ℕ) :
-    Program G.clocked (block Q S) (block Q S) :=
+    Program G.clocked (Network.Script.bus Q S) (Network.Script.bus Q S) :=
   ⟨passes (delayBlock G S) (t - 1), passes_timed (delayBlock_timed G S) _⟩
 
 theorem wait_time {X Y : Type} {L : Network.Layout Q X}
@@ -91,7 +90,7 @@ theorem wait_bound {M : Act Q S S} (h : (wait G S t).act n M) :
   exact waits_limited (t - 1) hr
 
 def erase (W : SetUp Q) (S : Ports) [Nonempty S] :
-    Program (alphabet W).clocked (block Q S) (Network.Layout.nil Q) :=
+    Program (alphabet W).clocked (Network.Script.bus Q S) (Network.Layout.nil Q) :=
   ⟨(discardLine W S).wires (Panel.oneRow S).symm (emptyInput S).symm, discard_timed W S⟩
 
 variable [Fintype D] [DecidableEq D] [Nonempty D]
@@ -102,16 +101,16 @@ def spreadOut {X Y : Type} {L : Network.Layout Q X} {N : Network.Layout Q Y}
   Program.Batch.assemble _ (fun _ => rfl)
 
 def seed (h : Definition20 G W S q ℓ) :
-    Program G.clocked (Network.Layout.nil Q) (block Q S) :=
+    Program G.clocked (Network.Layout.nil Q) (Network.Script.bus Q S) :=
   ⟨h.prepare, h.prepareSpread.choose⟩
 
 def allocate (h : Definition20 G W S q ℓ) (e : A ≃ Unit ⊕ D) :
-    Program G.clocked (block Q S) (blocksPort Q A S) :=
+    Program G.clocked (Network.Script.bus Q S) (blocksPort Q A S) :=
   let v := (spreadOut (seed h) D).program
   ((wait G S v.time).par v (wait_time v)).route (free Q S D) (grouped Q S e)
 
 def release (W : SetUp Q) (S : Ports) [Nonempty S] (e : A ≃ Unit ⊕ D) :
-    Program (alphabet W).clocked (blocksPort Q A S) (block Q S) :=
+    Program (alphabet W).clocked (blocksPort Q A S) (Network.Script.bus Q S) :=
   let v := (spreadOut (erase W S) D).program
   ((wait (alphabet W) S v.time).par v (wait_time v)).route (grouped Q S e) (free Q S D)
 

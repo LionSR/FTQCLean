@@ -33,17 +33,17 @@ preliminary flag, which is retained in the record.
 
 section
 
-open FactoryProbes (Word probeProfile)
+open FactoryProbes (probeProfile)
 open RecoveryFaultLocations (fourierReplacement fourierReplacement_post fourierLayer_inverse)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Dit" => ZMod p
 
-local instance lateGateDecEqWord : DecidableEq W := inferInstance
+attribute [local instance] PreparedFactory.laterFaultDecEqWord
 local instance lateGateDecEqReference : DecidableEq (TailReference R I p) := inferInstance
 local instance lateGateDecEqProbe : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 
@@ -300,7 +300,6 @@ readout locations outside the indexed schedules still require contracts.
 
 section
 
-open FactoryProbes (Word)
 open RepeatedExtraction (Basis Site extractionGate)
 open FinalFactoryFault (CopyCut Fault nativeCopyBranch nativeCopyBranch_mulVec)
 
@@ -320,7 +319,7 @@ structure PreliminaryCopyCut where
 
 /-- Indexed physical cases with proved branch contracts. The final tail
 entry contains both final predicate arithmetic and elementary swaps. -/
-inductive LocatedFault (α : Word I p) (ha : Function.Injective α)
+inductive LocatedFault (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) where
   | probePreparation (block : ProbeResource) (loc : NativePreparationLocation p α ha h₀ e)
       (K : Matrix (loc.Local p) (loc.Local p) ℂ)
@@ -328,18 +327,19 @@ inductive LocatedFault (α : Word I p) (ha : Function.Injective α)
       (K : Matrix (loc.Local p) (loc.Local p) ℂ)
   | initialGate (i : I) (fault : HeadGateFault p)
   | preliminaryCopy (loc : PreliminaryCopyCut (I := I) p)
-  | preliminaryPredicate (i : I) (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set (Word I p)))
+  | preliminaryPredicate (i : I) (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set (DitWord I
+      p)))
   | weightedCell (i : I) (K : FlaggedCoupling.CellMatrix p i)
   | lateGate (fault : LateGateFault I p)
   | finalCopy (loc : CopyCut (I := I) p)
-  | finalTail (loc : Fault p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p)))
+  | finalTail (loc : Fault p (zeroLabelCode α h₀ d : Set (DitWord I p))
+      (reedSolomon α (2 * d + 1) : Set (DitWord I p)))
 
 /-- The unnormalized branch with the declared replacement. Each entry
 uses the corresponding physical circuit and keeps all live registers. -/
 noncomputable def LocatedFault.branch [Nonempty I]
-    {α : Word I p} {ha : Function.Injective α} {h₀ : ∀ i, α i ≠ 0}
-    {d : ℕ} {e : Fin d ↪ I} (loc : LocatedFault p α ha h₀ e) (f : Word I p) :
+    {α : DitWord I p} {ha : Function.Injective α} {h₀ : ∀ i, α i ≠ 0}
+    {d : ℕ} {e : Fin d ↪ I} (loc : LocatedFault p α ha h₀ e) (f : DitWord I p) :
     Matrix (TailOutput R I p) R ℂ :=
   match loc with
   | .probePreparation block whereAt K => preparationFaultBranch p R α ha h₀ e whereAt block f K
@@ -371,7 +371,6 @@ readout reads the final flags only, after coherent selection.
 
 namespace FTQCLean.AharonovBenOr.PreparedFactory.Schedule
 
-open FactoryProbes (Word)
 open ElementaryReplacement (coordinates)
 open AddressedFaultSupport
 
@@ -396,8 +395,8 @@ inductive Step (I : Type) [Fintype I] [DecidableEq I] (p : ℕ) [Fact p.Prime] w
   | head (gate : HeadGate) (i : I)
   | initializePreCopy (lane source : I)
   | preliminaryCopy (lane source : I)
-  | initializePreWorkspace (lane : I) (site : PrivateRejectionFlags.CompilerSite I p)
-  | prePredicate (lane : I) (gate : FeedbackGate (PrivateRejectionFlags.CompilerSite I p) p)
+  | initializePreWorkspace (lane : I) (site : CompilerSite I p)
+  | prePredicate (lane : I) (gate : FeedbackGate (CompilerSite I p) p)
   | coupling (i : I) (gate : ElementarySwap.GateSpec FlaggedCoupling.Port p)
   | inverseFourier (i : I)
   | initializeFinalCopy (lane : I) (source : Bool × I)
@@ -442,7 +441,7 @@ def NativeSegments.steps (s : NativeSegments p I) : List (Step I p) :=
 
 /-- Compile the actual five-resource schedule, including both
 allocations of each private bank and the terminal measurement order. -/
-noncomputable def nativeSegments (α : Word I p) (ha : Function.Injective α)
+noncomputable def nativeSegments (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : NativeSegments p I := by
   classical
   let ix := coordinates I
@@ -452,7 +451,7 @@ noncomputable def nativeSegments (α : Word I p) (ha : Function.Injective α)
   let fin := PairedReplacement.visits I
   let C := zeroLabelCode α h₀ d
   let D := reedSolomon α (2 * d + 1)
-  let preWork := (Finset.univ : Finset (PrivateRejectionFlags.CompilerSite I p)).toList
+  let preWork := (Finset.univ : Finset (CompilerSite I p)).toList
   let finWork := (Finset.univ : Finset (PairedReplacement.LaneSite I p)).toList
   exact {
     resources := blocks.flatMap (fun b => ix.map (fun i =>
@@ -481,13 +480,13 @@ noncomputable def nativeSegments (α : Word I p) (ha : Function.Injective α)
     read := ix.map (Step.flagReadout (p := p))
   }
 
-noncomputable def nativeSchedule (α : Word I p) (ha : Function.Injective α)
+noncomputable def nativeSchedule (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : List (Step I p) :=
   (nativeSegments p α ha h₀ e).steps p
 
 /-- Hold then read. The selected data idles begin after replacement
 and every report read comes after that declared delay. -/
-theorem nativeSchedule_suffix (α : Word I p) (ha : Function.Injective α)
+theorem nativeSchedule_suffix (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :
     ∃ earlier, nativeSchedule p α ha h₀ e = earlier ++
       (coordinates I).map Step.selectedIdle ++ (coordinates I).map Step.flagReadout := by
@@ -530,7 +529,7 @@ variable (p : ℕ) [Fact p.Prime]
 reference is carried by the branch maps and has no clocked fault port. -/
 inductive Wire (I : Type) [Fintype I] where
   | word (block : Fin 5) (i : I)
-  | preliminary (lane : I) (site : PrivateRejectionFlags.CompilerSite I p)
+  | preliminary (lane : I) (site : CompilerSite I p)
   | paired (lane : I) (site : PairedReplacement.LaneSite I p)
   | scratch (i : I)
   deriving DecidableEq, Fintype

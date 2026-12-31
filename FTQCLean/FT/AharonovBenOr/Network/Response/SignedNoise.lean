@@ -562,20 +562,6 @@ open SignedClock PhysicalClock
 
 variable [Fintype J] [DecidableEq J] {I : Type} [Fintype I] [DecidableEq I]
 
-theorem empty_marks (m r k : ℕ) :
-    classify k (∅ : Finset (J × Address m r)) = ∅ := by
-  apply (classified _).mpr
-  intro j
-  have hh (n : ℕ) : Address.label (fun _ : Address m n => false) =
-      Labels.constant false n := by
-    induction n with
-    | zero => rfl
-    | succ n ih => exact funext fun _ => ih
-  have he : marks (∅ : Finset (J × Address m r)) j = Labels.constant false r := by
-    simp [marks, Address.faultLabels, hh]
-  rw [he]
-  exact Labels.sparse_empty
-
 omit [Fintype I] in
 theorem coarse_mono (wire : J × Address m r → Option I) {L H : Finset I} (h : L ⊆ H) :
     coarse wire k L ⊆ coarse wire k H := by
@@ -593,7 +579,7 @@ theorem signed_error [Fintype O] (wire : J × Address m r → Option I)
       (1 / 2) * ((1 + rate m k (limit m) r) ^ Fintype.card J - 1) := by
   have h₀ : coarse wire k ∅ = ∅ := by
     have he : pull wire ∅ = ∅ := by ext; simp [mem_pull]
-    rw [coarse, he, empty_marks]
+    rw [coarse, he, PhysicalClock.classify_empty]
   have he := error_expansion T (fun _ => .actual) (fun F => (coarse wire k F).Nonempty)
     (fun _ _ hFG hF => hF.mono (coarse_mono wire hFG)) (by simp [h₀]) u
     (fun F hF => hg F (not_nonempty_iff_eq_empty.mp hF))

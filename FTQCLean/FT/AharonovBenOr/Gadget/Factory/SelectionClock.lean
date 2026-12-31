@@ -27,6 +27,14 @@ section
 
 open scoped Kronecker
 
+namespace FTQCLean.AharonovBenOr.FactorySelectionCoverage
+
+/-- The gate list of the selection swap, addressed on the elementary coordinates. -/
+noncomputable abbrev gates {I : Type} [Fintype I] [DecidableEq I] (p : ℕ) [Fact p.Prime] :=
+  ElementarySwap.addressedSteps p (ElementaryReplacement.coordinates I)
+
+end FTQCLean.AharonovBenOr.FactorySelectionCoverage
+
 namespace FTQCLean.AharonovBenOr.FactorySelectionLifetime
 
 open PreparedFactory
@@ -171,8 +179,6 @@ private theorem held_commutes_work (V : Matrix (ElementarySwap.Basis I p)
   simp only [h, FinalFactoryFault.workOp, FactoryProbes.lift, Matrix.submatrix_mul_equiv,
     ← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
 
-private noncomputable abbrev selectionGates := ElementarySwap.addressedSteps p (coordinates I)
-
 /-- A held operator at the compiler output passes through scratch
 attachment, the elementary selection and the fixed report projector. -/
 theorem reportSwap_transport (E : Matrix Held Held ℂ) (f : W) :
@@ -182,7 +188,7 @@ theorem reportSwap_transport (E : Matrix Held Held ℂ) (f : W) :
           (FinalFactoryFault.projectReport (R := TRef) p f *
             ElementaryReplacement.swapColumns p TRef) := by
   let P := FinalFactoryFault.projectReport (R := TRef) p f
-  let V := FinalFactoryFault.workOp (R := TRef) p (eval (selectionGates (I := I) p))
+  let V := FinalFactoryFault.workOp (R := TRef) p (eval (FactorySelectionCoverage.gates (I := I) p))
   let A := Matrix.basisInclusion (appendScratch (I := I) (R := TRef) p)
   let H := heldOutputOp p E
   have h : A * beforeScratchOp p E = H * A := by
@@ -212,12 +218,12 @@ theorem reportSwap_transport (E : Matrix Held Held ℂ) (f : W) :
 initializer order, while selection ticks use the native addressed list. -/
 inductive Tick (I : Type) [Fintype I] [DecidableEq I] where
   | scratch (t : Fin (coordinates I).length)
-  | selection (t : Fin (selectionGates (I := I) p).length)
+  | selection (t : Fin (FactorySelectionCoverage.gates (I := I) p).length)
 
 /-- The actual operation immediately preceding the declared idle. -/
 noncomputable def Tick.step : Tick p I → Schedule.Step I p
   | .scratch j => .initializeSwapScratch (coordinates I)[j.val]
-  | .selection j => .swap (selectionGates (I := I) p)[j.val]
+  | .selection j => .swap (FactorySelectionCoverage.gates (I := I) p)[j.val]
 
 /-- Both tick families name occurrences of the same native chronology. -/
 theorem Tick.step_mem (t : Tick p I) (α : W) (ha : Function.Injective α)
@@ -228,8 +234,8 @@ theorem Tick.step_mem (t : Tick p I) (α : W) (ha : Function.Injective α)
     simpa only [Tick.step, Initializer.step] using
       (Initializer.step_mem p α ha h₀ e (.scratch (coordinates I)[j.val]))
   | selection j =>
-    have h : Schedule.Step.swap (p := p) (selectionGates (I := I) p)[j.val] ∈
-        (selectionGates (I := I) p).map Schedule.Step.swap :=
+    have h : Schedule.Step.swap (p := p) (FactorySelectionCoverage.gates (I := I) p)[j.val] ∈
+        (FactorySelectionCoverage.gates (I := I) p).map Schedule.Step.swap :=
       List.mem_map.mpr ⟨_, List.getElem_mem j.isLt, rfl⟩
     simp [Tick.step, Schedule.nativeSchedule, Schedule.NativeSegments.steps,
       Schedule.nativeSegments, h]
@@ -241,10 +247,11 @@ noncomputable def waitBranch (t : Tick p I) (E : Matrix Held Held ℂ) (f : W) :
   let A := Matrix.basisInclusion (appendScratch (I := I) (R := TRef) p)
   FinalFactoryFault.projectReport p f *
     match t with
-    | .scratch j => V (eval (selectionGates (I := I) p)) * scratchWaitColumns p (j.val + 1) E
+    | .scratch j => V (eval (FactorySelectionCoverage.gates (I := I) p)) * scratchWaitColumns p
+        (j.val + 1) E
     | .selection j =>
-      V (eval ((selectionGates (I := I) p).drop (j.val + 1))) * heldOutputOp p E *
-        (V (eval ((selectionGates (I := I) p).take (j.val + 1))) * A)
+      V (eval ((FactorySelectionCoverage.gates (I := I) p).drop (j.val + 1))) * heldOutputOp p E *
+        (V (eval ((FactorySelectionCoverage.gates (I := I) p).take (j.val + 1))) * A)
 
 /-- Each local spectator replacement is an operator on the same retained
 physical record in each unnormalized branch. The selected data, active
@@ -254,7 +261,7 @@ theorem waitBranch_terminal (t : Tick p I) (E : Matrix Held Held ℂ) (f : W) :
       (FinalFactoryFault.projectReport p f * ElementaryReplacement.swapColumns p TRef) := by
   let V := FinalFactoryFault.workOp (I := I) (R := TRef) p
   let A := Matrix.basisInclusion (appendScratch (I := I) (R := TRef) p)
-  let gs := selectionGates (I := I) p
+  let gs := FactorySelectionCoverage.gates (I := I) p
   let P := FinalFactoryFault.projectReport (R := TRef) p f
   let H := heldOutputOp p E
   have hr : P * H = H * P := (heldOutput_commutes_report p E f).eq
@@ -691,15 +698,13 @@ theorem complete_prefix (n : ℕ) (x : Grid) :
     split_ifs <;> rfl
   · exact BlankAllocation.appendZero_at (Present n) (initializePrefix p n x) ⟨(i, some w), trivial⟩
 
-private noncomputable abbrev gates := ElementarySwap.addressedSteps p (coordinates I)
-
 /-- Active columns of the physical program. Only the sites in the
 prefix exist at the idle. Remaining scratch is then allocated prior
 to the genuine selection gate list. -/
 noncomputable def Slot.columns (s : Slot I) (K : DitOp) : Matrix Basis Grid ℂ :=
   let n := s.tick.val + 1
   let J := BlankAllocation.appendZero (A := ZMod p) (Present (I := I) n)
-  eval (gates (I := I) p) * Matrix.basisInclusion J *
+  eval (FactorySelectionCoverage.gates (I := I) p) * Matrix.basisInclusion J *
     ManyBody.placeAt (X := fun _ : LiveSite (I := I) n => ZMod p) s.liveSite K *
     Matrix.basisInclusion (initializePrefix p n)
 
@@ -707,7 +712,8 @@ noncomputable def Slot.columns (s : Slot I) (K : DitOp) : Matrix Basis Grid ℂ 
 active-grid column, including nonzero flags and entangled data. -/
 theorem Slot.columns_apply (s : Slot I) (K : DitOp) (y : Basis) (x : Grid) :
     s.columns p K y x =
-      (eval (gates (I := I) p) * ManyBody.placeAt (X := Sys) s.site K) y (withScratch p x 0) := by
+      (eval (FactorySelectionCoverage.gates (I := I) p) * ManyBody.placeAt (X := Sys) s.site K) y
+          (withScratch p x 0) := by
   rw [Slot.columns, Matrix.mul_basisInclusion_apply]
   rw [BlankAllocation.appendZero_transport_entry, complete_prefix]
   rfl
@@ -745,7 +751,7 @@ noncomputable def Slot.workColumns (s : Slot I) (K : DitOp) : Matrix Work Out �
 native layout, with the spectator output left in its original basis. -/
 theorem Slot.workColumns_eq (s : Slot I) (K : DitOp) :
     s.workColumns (R := R) p K =
-      FinalFactoryFault.workOp p (eval (gates (I := I) p) *
+      FinalFactoryFault.workOp p (eval (FactorySelectionCoverage.gates (I := I) p) *
         ManyBody.placeAt (X := Sys) s.site K) * Matrix.basisInclusion (appendScratch p) := by
   ext y x
   rw [Matrix.mul_basisInclusion_apply, FinalFactoryFault.workOp_apply, Slot.workColumns,
@@ -765,7 +771,7 @@ theorem Slot.resolve (s : Slot I) (C D : Set W) (K : DitOp) :
     ∃ r : FinalFactoryFault.SwapCut (I := I) p,
       (s.site ∈ r.gate.ports ∧ ∀ g ∈ r.before, s.site ∉ g.ports) ∧
       ∀ f : W, s.branch (R := R) p C D K f = FinalFactoryFault.branch p C D (.swap r) f := by
-  let gs := gates (I := I) p
+  let gs := FactorySelectionCoverage.gates (I := I) p
   let E := ManyBody.placeAt (X := Sys) s.site K
   have ht : ∃ g ∈ gs, s.site ∈ g.ports :=
     ElementarySwap.addressedSteps_touches p (coordinates I) s.site.1 (by simp [coordinates])

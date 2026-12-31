@@ -387,8 +387,6 @@ variable [DecidableEq O]
 def outcome (x : Wire A Q) (f : Wire B Q → O) (L : Pull Q A B) (z : O) :=
   (L (test f z) x x).re
 
-local instance rcEmpty : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 theorem prepared (x : Wire A Q) (M : Act Q A A) (i j : Wire start Q) :
     (Entrance.prepare x).adjoint.map M i j = M x x := by
   change (KrausFamily.single (loadWord x)ᴴ).map M i j = _

@@ -75,12 +75,6 @@ theorem forward_star (e : Equiv.Perm X) : (forwardMatrix e)ᴴ = forwardMatrix e
 
 theorem field_fourier_time (a : κˣ) : (fourier a).time = 1 := rfl
 
-theorem weighted_star (a : κˣ) : (weightedFourier p a)ᴴ = weightedFourier p (-a) := by
-  ext x y
-  rw [weightedFourier_adjoint_apply, weightedFourier_apply, Units.val_neg, neg_mul, mul_neg]
-
-local instance prime17 : Fact (Nat.Prime 17) := ⟨by decide⟩
-
 local notation "Q₁" => ZMod 17
 local notation "G₁₇" => polynomialAlphabet 17
 local notation "XQ" => X × ZMod 17
@@ -106,7 +100,7 @@ theorem generator_line (v : UQ) (hv : v ∈ gates X) :
     exact ⟨_, axis_line i (-1 : Q₁)⟩
   change ∃ P : Program G₁₇ Wide Wide,
     P.Line ((1 : Matrix X X ℂ) ⊗ₖ weightedFourier 17 1)ᴴ
-  rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, weighted_star]
+  rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, weightedFourier_conjTranspose]
   have ht := (hold_time L).trans (field_fourier_time (p := 17) (-1)).symm
   exact ⟨_, ((hold_exact L).par (fourier_matrix (p := 17) (-1)) ht).line⟩
 
@@ -121,8 +115,6 @@ an exposed port at this stage.
 -/
 
 section
-
-attribute [local instance] prime17
 
 local notation "Q₁" => ZMod 17
 local notation "G₁₇" => polynomialAlphabet 17
@@ -305,8 +297,6 @@ end
 
 section
 
-attribute [local instance] prime17
-
 local notation "Q₁" => ZMod 17
 local notation "G₁₇" => polynomialAlphabet 17
 
@@ -460,8 +450,6 @@ variable {Q A B C D E F S : Ports} {G H K : Alphabet Q} {J O : Type}
 
 open PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
 
-attribute [local instance] PolynomialMachine.prime17
-
 local notation "G₁" => polynomialAlphabet 17
 local notation "Q₁" => fieldPorts 17
 
@@ -502,11 +490,6 @@ variable {I J : Type}
 open PhysicalClock
 
 namespace Thirteen
-
-attribute [local instance] prime
-
-local instance cp13Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 

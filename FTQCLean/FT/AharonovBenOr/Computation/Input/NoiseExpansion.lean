@@ -324,8 +324,6 @@ open Entrance
 variable {P : Book G S m} {c : Code Q S} {v : Script H S S}
     {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
 
-local instance emptyLoadedPoint : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
-
 open SupportedChannel
 
 variable [Nonempty Q] [Nonempty S] [Nonempty A] {u : Net G J A B} {a : J → Labels m r}

@@ -133,15 +133,11 @@ inductive Tiling (u : Net G I A B) (X : Ports) {J : Type} :
       (i : U ≃ C) (o : V ≃ D) :
       Tiling u X s (v.wires i o) (a ∘ i) (b ∘ o)
 
-theorem indexed (u : Net G I A B) (a : I → J) (b : J → L) :
-    (u.index a).index b = u.index (b ∘ a) := by
-  induction u <;> simp_all only [Net.index, Function.comp_apply]
-
 theorem Tiling.index {u : Net G I A B} {v : Net G J C D} {s : Finset X}
     {a : C → X × A} {b : D → X × B} (h : Tiling u X s v a b) (f : J → L) :
     Tiling u X s (v.index f) a b := by
   induction h with
-  | leaf i t => rw [indexed]; exact .leaf _ _
+  | leaf i t => rw [Network.Net.index_twice]; exact .leaf _ _
   | side _ _ e hv hw => exact hv.side hw e
   | wires _ i o h => exact h.wires i o
 

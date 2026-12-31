@@ -527,7 +527,7 @@ theorem protected_script (hp : Numbering (A := A) p)
       Spells (beforeGates P u v x r d) a (regionOrder S r y)
         (body P R x r (bankOut P r u B).ticks (Fintype.card A) (Fintype.card B) l k) := by
   intro z
-  let _ := occupied (A := A) (S := S) r
+  let _ := region_nonempty (A := A) (S := S) r
   have ha := internal_file P (hu.index (Sum.inl : J → J ⊕ B)) r
   have hb := internal_file P (hv.index (Sum.inl : J → J ⊕ B)) r
   have hc := last_script P R hv.numbered.2 hd

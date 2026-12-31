@@ -683,8 +683,6 @@ def omissionsMachine (hp : 0 < f.degree) {w : Waits I p} {A : Type} [DecidableEq
 
 namespace Thirteen
 
-local instance prime : Fact (Nat.Prime 17) := ⟨by decide⟩
-
 def coordinate (i : Fin 13) : ZMod 17 := ((i.val + 1 : ℕ) : ZMod 17)
 
 theorem coordinate_val (i : Fin 13) : (coordinate i).val = i.val + 1 :=

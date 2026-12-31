@@ -335,8 +335,6 @@ local notation "C₁" => cell p
 local notation "∅ₚ" => vacuum p
 local notation "Wₚ" => registers p
 
-attribute [local instance] prime17
-
 local notation "Q₁" => ZMod 17
 local notation "G₁₇" => polynomialAlphabet 17
 local notation "F₁" => fieldPorts 17

@@ -174,7 +174,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] {s : Schedule I}
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Op" => Matrix In In ℂ
 local notation "Row" => Matrix In W ℂ
@@ -345,7 +345,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
@@ -481,7 +481,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
@@ -491,7 +491,7 @@ noncomputable local instance mvCode (C : LinearCode (ZMod p) I) : Fintype C := F
 
 attribute [-instance] CompiledRecoveryAttachment.otherPortsFintype
 
-noncomputable local instance mvEnv : Fintype Env := inferInstance
+attribute [local instance] sourceEnv
 
 theorem install_mulVec (C : LinearCode (ZMod p) I) (v : W → ℂ) :
     install (stock C) *ᵥ v =
@@ -610,7 +610,7 @@ noncomputable section
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p

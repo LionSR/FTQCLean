@@ -28,11 +28,11 @@ example {u : Net G I A B} {v : Net G J A B} (h : u.ideal.map ≠ v.ideal.map)
   fun he => h (same_ideal ha he)
 
 -- A fixed machine cannot predict two different biases.
-example {H : Alphabet CSSGates.bit} {x y : ℝ} {r : GateNames.Report H}
+example {H : Alphabet Network.bit} {x y : ℝ} {r : GateNames.Report H}
     (h : GateNames.Predicts H r x) (hne : x ≠ y) : ¬ GateNames.Predicts H r y :=
   fun g => hne (h.unique g)
 
-example : ¬∀ K : Target.SetUp CSSGates.bit, K.Valid → K.letters.Finite →
+example : ¬∀ K : Target.SetUp Network.bit, K.Valid → K.letters.Finite →
     Efficient (Target.source K) (Target.alphabet CSSGates.presentation) := by
   intro h
   obtain ⟨K, hk, hf, hn⟩ := GateNames.theorem7_css_obstruction

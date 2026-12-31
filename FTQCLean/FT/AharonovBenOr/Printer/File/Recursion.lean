@@ -188,7 +188,7 @@ theorem index_grow (u : Net G I A B) (f : I → J) :
     P.grow (u.index f) = (P.grow u).index (Prod.map f id) := by
   induction u with
   | gate j g =>
-    rw [Net.index, Book.grow, Book.grow, indexed]
+    rw [Net.index, Book.grow, Book.grow, Network.Net.index_twice]
     rfl
   | thenDo u v hu hv =>
     rw [Net.index, Book.grow, Book.grow, Net.index, hu, hv]
@@ -561,7 +561,7 @@ theorem index_expand (u : Net G I A B) (f : I → J) :
     Y.expand (u.index f) = (Y.expand u).index (Prod.map f id) := by
   induction u with
   | gate j g =>
-    rw [Net.index, Implementation.expand, Implementation.expand, indexed]
+    rw [Net.index, Implementation.expand, Implementation.expand, Network.Net.index_twice]
     rfl
   | thenDo u v hu hv | both u v hu hv =>
     rw [Net.index, Implementation.expand, Implementation.expand, Net.index, hu, hv]

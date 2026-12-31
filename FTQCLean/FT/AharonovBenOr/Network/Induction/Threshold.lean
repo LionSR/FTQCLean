@@ -674,9 +674,6 @@ section
 variable {G : Alphabet Q} {S : Ports} {m r k w p : ℕ} {J O : Type}
     {P : Book G S m} {c : Coding Q S}
 
-def allowance (k v : ℕ) (ε : ℝ) (u b : ℕ) : ℝ :=
-  u * ((b : ℝ) ^ 2 * logTarget v ε ^ Real.logb (k + 1 : ℝ) b)
-
 structure Book.Overhead (P : Book G S m) (w p k : ℕ) (ε : ℝ) (r : ℕ)
     (u : Net G J A B) : Prop where
   once : (P.compile r u).events.Nodup

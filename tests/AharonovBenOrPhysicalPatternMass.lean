@@ -37,7 +37,7 @@ open AddressedFaultSupport JointExtractionFault JointPhaseExtractionFault
 open RecoveryFaultLocations RecoveryLaneFault
 
 local notation "I" => Fin 1
-local notation "W" => Word I 3
+local notation "W" => DitWord I 3
 local notation "In" => Input I 3
 local notation "Out" => Output I 3
 local notation "Env" => OtherPorts I 3

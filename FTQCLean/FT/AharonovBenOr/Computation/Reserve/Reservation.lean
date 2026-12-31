@@ -231,7 +231,7 @@ variable (h : Definition20 (alphabet W) W S q ℓ)
     [Fintype D] [DecidableEq D] [Nonempty D] [Nonempty S]
 
 def guard (e : W.arity ≃ Unit ⊕ D) (g : W.letters) :
-    Program (alphabet W).clocked (block Q S) (block Q S) :=
+    Program (alphabet W).clocked (Network.Script.bus Q S) (Network.Script.bus Q S) :=
   ((first h e g).seq (run h (undo h g))).seq (release W S e)
 
 theorem restore (hl : 1 < ℓ) (hq : ℓ ≤ q) (hk : k ≤ ℓ)
@@ -353,8 +353,6 @@ theorem reserved_parallel (A : Ports) [Nonempty A] (hl : 1 < ℓ) (hq : (ℓ + 1
       blocks M = bank (fun i => outputBlock (T i)) * bank (fun i => inputBlock (L i)) :=
   h.reserved_parallel_at A hl ((Nat.le_mul_of_pos_left ℓ (Nat.succ_pos ℓ)).trans hq)
     le_rfl (Or.inr hq) hn hm
-
-local instance holdOne : Nonempty one.Carrier := ⟨()⟩
 
 def hold := parallelRecovery h.reserved one
 

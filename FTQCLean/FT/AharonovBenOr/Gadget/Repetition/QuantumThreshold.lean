@@ -157,10 +157,10 @@ theorem accuracy (hm : 4 * k < m) {p : Program n m t} (hp : Reversible p)
 structure Budget (k : ℕ) (ε : ℝ) (r : ℕ) (p : Program n m t) : Prop where
   implementation : ∀ F d, Cost m (execute (r := r) p F d).channel
     (t * n * width m ^ r) (t * 3 ^ r) (n * (m * m) ^ r)
-  volume : (Fintype.card (Sites n m t r) : ℝ) ≤ budget k (t * n) ε (t * n) (width m)
-  time : ((t * 3 ^ r : ℕ) : ℝ) ≤ budget k (t * n) ε t 3
-  parallelism : ((n * (m * m) ^ r : ℕ) : ℝ) ≤ budget k (t * n) ε n (m * m)
-  storage : ((n * m * m ^ r : ℕ) : ℝ) ≤ budget k (t * n) ε (n * m) m
+  volume : (Fintype.card (Sites n m t r) : ℝ) ≤ Network.allowance k (t * n) ε (t * n) (width m)
+  time : ((t * 3 ^ r : ℕ) : ℝ) ≤ Network.allowance k (t * n) ε t 3
+  parallelism : ((n * (m * m) ^ r : ℕ) : ℝ) ≤ Network.allowance k (t * n) ε n (m * m)
+  storage : ((n * m * m ^ r : ℕ) : ℝ) ≤ Network.allowance k (t * n) ε (n * m) m
 
 theorem resources (hk : 0 < k) (hm : 1 ≤ m) (p : Program n m t) (ε : ℝ) :
     Budget k ε (depth k (t * n) ε) p where

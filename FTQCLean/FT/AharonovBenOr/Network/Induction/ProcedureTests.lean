@@ -212,6 +212,11 @@ def forget (u : Net G J A B) : Script G A B := u.index fun _ => ()
 
 def fired (h : J → Bool) (u : Net G J A B) := (u.events.filter h).length
 
+/-- A circuit whose occurrences are already unnamed is unchanged by forgetting them. -/
+theorem _root_.FTQCLean.AharonovBenOr.Network.Script.forget_eq_self (u : Script G A B) :
+    u.forget = u := by
+  induction u <;> simp_all only [Net.forget, Net.index]
+
 theorem run_branch (h : J → Bool) (d : Hardware G J) (u : Net G J A B) :
     ∀ i, Branch u.forget (u.fired h) ((u.run h d).op i) := by
   induction u with
@@ -247,6 +252,12 @@ theorem forget_space (u : Net G J A B) : u.forget.space = u.space := space_index
 theorem forget_timed (u : Net G J A B) : u.forget.Timed ↔ u.Timed := timed_index _ _
 
 end Net
+
+/-- Every Kraus operator of the noiseless channel is a branch without faults. -/
+theorem ideal_branch (u : Script G A B) (i : u.ideal.Index) : Branch u 0 (u.ideal.op i) := by
+  have he := u.run_branch (fun _ => false) (G.intact Unit) i
+  rw [Script.forget_eq_self, Net.fired_false] at he
+  exact he
 
 end
 

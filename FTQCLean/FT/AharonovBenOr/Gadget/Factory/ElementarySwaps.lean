@@ -353,16 +353,16 @@ open FTQCLean.AddressedFaultSupport
 
 namespace FTQCLean.AharonovBenOr.ElementaryReplacement
 
-open PairedReplacement (Input Output Word Live Probe SpareBank Bank Spectator layout replaced)
+open PairedReplacement (Input Output Live Probe SpareBank Bank Spectator layout replaced)
 open FlaggedCoupling (Grid)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-abbrev WithWork (R I : Type) (p : ℕ) [Fintype I] [NeZero p] := Output R I p × Word I p
+abbrev WithWork (R I : Type) (p : ℕ) [Fintype I] [NeZero p] := Output R I p × DitWord I p
 
-local instance : DecidableEq (Word I p) := inferInstance
+local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Probe I p) := inferInstance
 local instance : DecidableEq (Live R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
@@ -404,7 +404,7 @@ private theorem layout_replace (x : Output R I p) :
   exact Equiv.apply_symm_apply _ _
 
 omit [Fintype I] [DecidableEq I] [Fact p.Prime] in
-private theorem withScratch_inj {x y : Grid I p} {a b : Word I p}
+private theorem withScratch_inj {x y : Grid I p} {a b : DitWord I p}
     (h : ElementarySwap.withScratch p x a = ElementarySwap.withScratch p y b) :
     x = y ∧ a = b :=
   ⟨funext fun ⟨i, s⟩ => congrFun h (i, some s), funext fun i => congrFun h (i, none)⟩
@@ -442,7 +442,7 @@ theorem swapColumns_apply (y : WithWork R I p) (x : Output R I p)
   by_cases ha : a <;> by_cases hb : b <;> simp [he, ha, hb]
 
 omit [DecidableEq R] in
-theorem prepared_binary (C D : Set (Word I p)) (x : Input R I p) :
+theorem prepared_binary (C D : Set (DitWord I p)) (x : Input R I p) :
     ElementarySwap.BinaryFlags p (layout p (PairedReplacement.prepared p C D x)).2 := by
   intro i
   change PairedReplacement.flags p (PairedReplacement.prepared p C D x).2 i = 0 ∨
@@ -493,10 +493,10 @@ theorem swapColumns_mulVec_zero_flags (φ : Output R I p → ℂ)
 /-- The composed physical factory tail with eleven elementary swap
 locations per coordinate, retaining the scratch output. -/
 noncomputable def prepareAndReplace (R : Type) [Fintype R] [DecidableEq R]
-    (C D : Set (Word I p)) : Matrix (WithWork R I p) (Input R I p) ℂ :=
+    (C D : Set (DitWord I p)) : Matrix (WithWork R I p) (Input R I p) ℂ :=
   swapColumns p R * PairedReplacement.prepare p R C D
 
-theorem prepareAndReplace_eq (C D : Set (Word I p)) :
+theorem prepareAndReplace_eq (C D : Set (DitWord I p)) :
     prepareAndReplace p R C D =
       Matrix.basisInclusion ((replaced p C D).trans (appendScratch p)) := by
   ext y x
@@ -506,7 +506,7 @@ theorem prepareAndReplace_eq (C D : Set (Word I p)) :
 
 /-- No register is measured or normalized by the elementary implementation.
 In particular matrix entries between different binary flag sectors survive. -/
-theorem prepareAndReplace_map_on_image (C D : Set (Word I p))
+theorem prepareAndReplace_map_on_image (C D : Set (DitWord I p))
     (ρ : Matrix (Input R I p) (Input R I p) ℂ) (x y : Input R I p) :
     (KrausFamily.single (prepareAndReplace p R C D)).map ρ
       (appendScratch p (replaced p C D x)) (appendScratch p (replaced p C D y)) = ρ x y := by
@@ -516,13 +516,13 @@ theorem prepareAndReplace_map_on_image (C D : Set (Word I p))
   rw [Matrix.mul_conjTranspose_basisInclusion_apply_self, Matrix.basisInclusion_mul_apply_self]
 
 noncomputable def replacementBranch (R : Type) [Fintype R] [DecidableEq R]
-    (C D : Set (Word I p)) (f : Word I p) : Matrix (WithWork R I p) (Input R I p) ℂ :=
+    (C D : Set (DitWord I p)) (f : DitWord I p) : Matrix (WithWork R I p) (Input R I p) ℂ :=
   Matrix.diagonal (fun o : WithWork R I p =>
     if PairedReplacement.flags p o.1.2 = f then (1 : ℂ) else 0) * prepareAndReplace p R C D
 
 /-- A fixed-flag branch agrees with the original addressed swap branch
 and returns the allocated scratch exactly to zero. -/
-theorem replacementBranch_eq (C D : Set (Word I p)) (f : Word I p) :
+theorem replacementBranch_eq (C D : Set (DitWord I p)) (f : DitWord I p) :
     replacementBranch p R C D f =
       Matrix.basisInclusion (appendScratch p) * PairedReplacement.replacementBranch p R C D f := by
   rw [replacementBranch, prepareAndReplace_eq, ← Matrix.basisInclusion_mul_basisInclusion,
@@ -543,7 +543,7 @@ theorem replacementBranch_eq (C D : Set (Word I p)) (f : Word I p) :
 /-- The elementary instrument on the two polynomial probe codes of
 the published final replacement stage. -/
 noncomputable def publishedBranch (R : Type) [Fintype R] [DecidableEq R]
-    (α : I → ZMod p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (f : Word I p) :
+    (α : I → ZMod p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (f : DitWord I p) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   replacementBranch p R (zeroLabelCode α hα₀ d) (reedSolomon α (2 * d + 1)) f
 

@@ -118,15 +118,15 @@ theorem Corrects.damaged {n : ℕ} (h : Corrects R n E E) {A : Matrix (I → ZMo
 /-- The channel which corrects the errors of a block and removes the encoding. -/
 def unencode (E : Matrix (I → ZMod p) (ZMod p) ℂ)
     (R : Program G ((cell p).many I) ((cell p).many I)) : KrausFamily (I → ZMod p) (ZMod p) where
-  Index := R.ideal.Index
-  op i := Eᴴ * R.ideal.op i
+  Index := R.channel.Index
+  op i := Eᴴ * R.channel.op i
 
 theorem unencode_tp (hE : Eᴴ * E = 1) (hR : ∀ A, R.act 0 A → ∃ L, A = E * L) :
     (unencode E R).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, ← KrausFamily.isTP_iff_effect_eq_one.mp R.ideal_tp]
+  rw [KrausFamily.isTP_iff_effect_eq_one, ← KrausFamily.isTP_iff_effect_eq_one.mp R.channel_tp]
   refine sum_congr rfl fun i _ => ?_
-  obtain ⟨L, hL⟩ := hR _ (R.ideal_act i)
-  change (Eᴴ * R.ideal.op i)ᴴ * (Eᴴ * R.ideal.op i) = (R.ideal.op i)ᴴ * R.ideal.op i
+  obtain ⟨L, hL⟩ := hR _ (R.channel_act i)
+  change (Eᴴ * R.channel.op i)ᴴ * (Eᴴ * R.channel.op i) = (R.channel.op i)ᴴ * R.channel.op i
   rw [hL, ← Matrix.mul_assoc Eᴴ, hE, Matrix.one_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc,
     ← Matrix.mul_assoc Eᴴ, hE, Matrix.one_mul]
 
@@ -168,8 +168,8 @@ def repairCoding (hE : Eᴴ * E = 1) (hR : ∀ A, R.act 0 A → ∃ L, A = E * L
   tp := aligned_tp _ _ _ (unencode_tp hE hR)
   reads i T hT := by
     refine aligned_read _ _ _ i (hf.entry hT) ?_
-    obtain ⟨z, hz⟩ := hC.damaged (R.ideal_act i.1) hT
-    refine ⟨z, (Matrix.mul_assoc Eᴴ (R.ideal.op i.1) _).trans ?_⟩
+    obtain ⟨z, hz⟩ := hC.damaged (R.channel_act i.1) hT
+    refine ⟨z, (Matrix.mul_assoc Eᴴ (R.channel.op i.1) _).trans ?_⟩
     exact (congrArg (Eᴴ * ·) hz).trans ((Matrix.mul_smul _ _ _).trans (congrArg (z • ·) hE))
   report := f
   support := aligned_support _ _ _

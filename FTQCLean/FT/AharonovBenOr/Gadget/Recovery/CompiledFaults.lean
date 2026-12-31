@@ -268,16 +268,18 @@ private theorem lane_of_raw (i : I) (v : R × W → ℂ) (w : R × Out → ℂ)
   rw [← h]
   exact Submodule.sum_mem _ (fun raw _ => hw raw)
 
-private theorem support_single (i : I) (a : ZMod p) : wordSupport (Pi.single i a) ⊆ {i} := by
+/-- A word with one nonzero letter is supported on that site. -/
+theorem wordSupport_single_subset (i : I) (a : ZMod p) : wordSupport (Pi.single i a) ⊆ {i} := by
   intro j hj
   rw [Finset.mem_singleton]
   by_contra h
   have hn : (Pi.single i a : W) j ≠ 0 := (Finset.mem_filter.mp hj).2
   exact hn (by rw [Pi.single_eq_of_ne h])
 
-private theorem norm_single (i : I) (a : ZMod p) : hammingNorm (Pi.single i a : W) ≤ 1 := by
+/-- A word with one nonzero letter has weight at most one. -/
+theorem hammingNorm_single_le_one (i : I) (a : ZMod p) : hammingNorm (Pi.single i a : W) ≤ 1 := by
   simpa only [hammingNorm_eq_support_card, Finset.card_singleton] using
-    Finset.card_le_card (support_single p i a)
+    Finset.card_le_card (wordSupport_single_subset p i a)
 
 omit [DecidableEq I] in
 private theorem norm_zero : hammingNorm (0 : W) = 0 := by
@@ -302,7 +304,7 @@ private theorem phase_after_lane (s : Schedule I) (C : LinearCode (ZMod p) I) (q
   change phaseRun p s C q c b (keepEarlierPorts (dataSpectator (dataWeyl A Z v) η)) ∈
     stitchedWeylSpan {i} v
   rw [keepEarlierPorts_dataWeyl,
-    phaseRun_weyl p s C q c A Z b ((norm_single p i z).trans hq) hD _
+    phaseRun_weyl p s C q c A Z b ((hammingNorm_single_le_one p i z).trans hq) hD _
       (attachEarlier_rotated_support p C c v η hF)]
   dsimp only
   apply Submodule.smul_mem
@@ -310,14 +312,14 @@ private theorem phase_after_lane (s : Schedule I) (C : LinearCode (ZMod p) I) (q
     funext y
     simp only [dataWeyl, attachEarlier, mul_assoc]
   rw [he, bothSpectators_product]
-  exact Submodule.subset_span ⟨A, 0, support_single p i a, support_zero p i, _, rfl⟩
+  exact Submodule.subset_span ⟨A, 0, wordSupport_single_subset p i a, support_zero p i, _, rfl⟩
 
 private theorem lane_attach (i : I) (v : R × W → ℂ) (η : Env → ℂ) :
     laneWeylSpan i (attachEarlier v η) ≤ stitchedWeylSpan {i} v := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨⟨⟨a, z⟩, ξ⟩, rfl⟩
   exact Submodule.subset_span
-    ⟨Pi.single i a, Pi.single i z, support_single p i a, support_single p i z,
+    ⟨Pi.single i a, Pi.single i z, wordSupport_single_subset p i a, wordSupport_single_subset p i z,
       fun u => η u.1 * ξ u.2, funext fun _ => by
         simp only [dataSpectator, attachEarlier, bothSpectators, dataWeyl, mul_assoc]⟩
 

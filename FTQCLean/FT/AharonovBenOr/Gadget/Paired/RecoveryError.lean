@@ -115,7 +115,7 @@ open RecoveryFaultLocations RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Record" => Raw I p
 local notation "Ports" => PrivateReports.Site I p
@@ -310,7 +310,7 @@ open OwnedRecovery (NativeSchedule)
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Record" => Raw I p
 
 /-- A complete realized instrument at one native recovery. Phase stages
@@ -734,7 +734,7 @@ theorem paired_incoming_good_history {Ω A T B V : Type}
     (clock : PairedClock s order ↪ L) (j : Bool)
     (M : OwnedRecoveryInstrument (s j) L Ω A T B V)
     (hM : M.MatchesDraw s (incomingEmbedding clock) j)
-    (e z : RepeatedExtraction.Word I p)
+    (e z : DitWord I p)
     (he : wordSupport e ⊆ (s j).ditInput)
     (hz : wordSupport z ⊆ (s j).phaseInput)
     {b : ℕ} {x : Finset L × Ω} (hx : ¬ PairedBad clock b x.1) (kl : A × T) (mu : B × V) :

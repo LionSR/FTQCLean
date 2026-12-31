@@ -104,22 +104,7 @@ section
 
 variable {X Y : Type} {L : Layout Q X} {M : Layout Q Y}
 
-def channel (P : Program G L M) : KrausFamily X Y :=
-  P.net.ideal.reindex L.unpack.symm M.unpack.symm
-
-private theorem forget_program (u : Script G A B) : u.forget = u := by
-  induction u <;> simp_all only [Net.forget, Net.index]
-
-theorem channel_act (P : Program G L M) (i : P.channel.Index) :
-    P.act 0 (P.channel.op i) := by
-  have h := P.net.run_branch (fun _ => false) (G.intact Unit) i
-  rw [forget_program, Net.fired_false] at h
-  exact ⟨_, h, rfl⟩
-
 variable [DecidableEq X] [Fintype Y]
-
-theorem channel_tp (P : Program G L M) : P.channel.IsTP :=
-  P.net.ideal_tp.reindex _ _
 
 variable [Fintype X]
 

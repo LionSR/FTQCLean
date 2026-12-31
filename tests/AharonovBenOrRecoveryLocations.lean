@@ -33,12 +33,12 @@ private def otherRaw : Raw I 5 := fun _ _ => 1
 
 /- The intact zero report has zero amplitude in a different raw
 branch, with arbitrary complex data/reference amplitudes. -/
-example (ψ : Bool × Word I 5 → ℂ) :
+example (ψ : Bool × DitWord I 5 → ℂ) :
     selectRaw otherRaw (dataSpectator ψ (intactSpectator C 0 0 0)) = 0 := by
   rw [← atRaw_dataSpectator]
   funext ⟨r, y⟩
   classical
-  have hraw (x : Word I 5) :
+  have hraw (x : DitWord I 5) :
       PrivateReports.readRaw (PrivateReports.reported C 0 ((x, 0), 0)) = 0 := rfl
   have hn : (0 : Raw I 5) ≠ otherRaw := by decide
   change (if PrivateReports.readRaw y = otherRaw then
@@ -74,7 +74,7 @@ private theorem shiftRaw_supported : QuditPauli.toMatrix shiftRaw ∈
 /- The one-port final wait fault changes the actual raw record. Its
 new branch retains the exact complex input amplitude at either
 reference label. -/
-example (ψ : Bool × Word I 5 → ℂ) (r : Bool) :
+example (ψ : Bool × DitWord I 5 → ℂ) (r : Bool) :
     selectRaw otherRaw (outputAction (QuditPauli.toMatrix shiftRaw)
       (dataSpectator ψ (intactSpectator C 0 0 0))) (r, zeroOutput + shiftRaw.x) =
       ψ (r, 0) := by
@@ -103,7 +103,7 @@ private def weights : I → (ZMod 5)ˣ := fun _ => Units.mk0 2 (by decide)
 
 /- A zero local Kraus term on either actual native onsite factor gives
 a zero coherent branch, including with an arbitrary reference. -/
-example (d : FourierDirection) (ψ : Bool × Word I 5 → ℂ) :
+example (d : FourierDirection) (ψ : Bool × DitWord I 5 → ℂ) :
     wordAction (fourierReplacement d weights 0 0) ψ = 0 := by
   have hm : fourierReplacement d weights 0 0 = 0 := by
     ext y x
@@ -113,7 +113,7 @@ example (d : FourierDirection) (ψ : Bool × Word I 5 → ℂ) :
     exact (Matrix.zero_apply y x).symm
   rw [hm]
   funext ⟨r, x⟩
-  change (0 : Matrix (Word I 5) (Word I 5) ℂ).mulVec (fun y => ψ (r, y)) x = 0
+  change (0 : Matrix (DitWord I 5) (DitWord I 5) ℂ).mulVec (fun y => ψ (r, y)) x = 0
   rw [Matrix.zero_mulVec, Pi.zero_apply]
 
 end AharonovBenOrRecoveryLocationsTests

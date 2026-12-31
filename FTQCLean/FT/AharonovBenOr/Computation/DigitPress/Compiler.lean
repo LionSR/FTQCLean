@@ -474,7 +474,7 @@ theorem compilation [Finite V.Symbol] {h : Definition20 (Target.alphabet W) W S 
     (hz : Z.Ready h) (hf : W.letters.Finite) (hp : FinitePrecision.PolySet W.letters)
     (hd : Vacant D.compiler) (a : Adapter T (words X Q)) (hv : PolySource V) :
     Compiles D a V := by
-  let _ := clockedFinite hf
+  let _ := Target.finite_symbol hf
   let _ : Finite (a.gates V).Symbol := inferInstanceAs (Finite V.Symbol)
   obtain ⟨k, hk⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.finite_ports hv
   obtain ⟨w, d, _, ⟨L⟩⟩ := synthesis (hv.gates a) h.universal hp

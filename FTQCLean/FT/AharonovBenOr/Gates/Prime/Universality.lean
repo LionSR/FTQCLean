@@ -377,8 +377,6 @@ Every inverse uses forward native hardware. The two spectator
 wires contribute six of the locations.
 -/
 
-abbrev five := Ports.of (Fin 5)
-
 theorem Installed.place {u : U₃} (h : Installed u) (e : Slot) :
     (printed p).Realizes
       (KrausFamily.single (located (active F e) u).val : Device Q five five) 3 15 := by

@@ -376,7 +376,7 @@ theorem Describes.panel (h : Describes u x y p) (z : X → ℕ)
   · rw [Multiset.map_map, sum_singleton]
     exact hi
   intro f hf t a
-  rw [indexed, sum_singleton]
+  rw [Network.Net.index_twice, sum_singleton]
   exact hu (f ∘ tag) (hf.rename _ _) t (Wiring.shift (z j * p.inputs) a)
 
 /-!
@@ -667,18 +667,18 @@ open Network CircuitCode
 ## A single-event probability identifiable from a finite description
 -/
 
-abbrev Report (H : Alphabet CSSGates.bit) :=
+abbrev Report (H : Alphabet Network.bit) :=
   ProgramCode × Bits × (H.Symbol → Bits)
 
 /-- Only one scalar prediction at each accuracy. No bound on runtime, gate
 count, space, ancillas or path length, and no requirement of fault tolerance. -/
-def Predicts (H : Alphabet CSSGates.bit) (r : Report H) (x : ℝ) :=
+def Predicts (H : Alphabet Network.bit) (r : Report H) (x : ℝ) :=
   Function.Injective (file r.2.2) ∧ ∀ ε : ℝ, 0 < ε →
     ∃ (I : Ports) (v : Net H I wires wires),
       r.1.Output (pair (unary (Program.request ε)) r.2.1) (file r.2.2 (encode v)) ∧
         |Entrance.expected v high id low - bias x| ≤ ε
 
-theorem Predicts.unique {H : Alphabet CSSGates.bit} {r : Report H} {x y : ℝ}
+theorem Predicts.unique {H : Alphabet Network.bit} {r : Report H} {x y : ℝ}
     (h : Predicts H r x) (g : Predicts H r y) : x = y := by
   apply bias_injective
   by_contra hne
@@ -697,7 +697,7 @@ theorem Predicts.unique {H : Alphabet CSSGates.bit} {r : Report H} {x y : ℝ}
   unfold δ at hp hl
   linarith
 
-theorem predicts {H : Alphabet CSSGates.bit} {x : ℝ}
+theorem predicts {H : Alphabet Network.bit} {x : ℝ}
     (h : Efficient (Target.source (withCoin x)) H) : ∃ r, Predicts H r x := by
   obtain ⟨a, b, w, d, M, p, _, hb, _, hc⟩ := h
   refine ⟨⟨program M, file a (encode (toss x)), b⟩, hb, fun ε hp => ?_⟩
@@ -712,7 +712,7 @@ theorem predicts {H : Alphabet CSSGates.bit} {x : ℝ}
 ## Theorem 7(3) needs an effective convention for input gates
 -/
 
-theorem prediction_obstruction (H : Alphabet CSSGates.bit) [Finite H.Symbol] :
+theorem prediction_obstruction (H : Alphabet Network.bit) [Finite H.Symbol] :
     ∃ x : ℝ, ∀ r : Report H, ¬Predicts H r x := by
   by_contra! he
   choose f hf using he
@@ -726,15 +726,15 @@ theorem prediction_obstruction (H : Alphabet CSSGates.bit) [Finite H.Symbol] :
 /-- The source is fixed before the choice of machine, bit encodings,
 polynomial and accuracy. Both the combinators and the gates of every
 output circuit must be represented in its bit file. -/
-theorem theorem7_obstruction (H : Alphabet CSSGates.bit) [Finite H.Symbol] :
-    ∃ K : Target.SetUp CSSGates.bit, K.Valid ∧ K.letters.Finite ∧
+theorem theorem7_obstruction (H : Alphabet Network.bit) [Finite H.Symbol] :
+    ∃ K : Target.SetUp Network.bit, K.Valid ∧ K.letters.Finite ∧
       ¬Efficient (Target.source K) H := by
   obtain ⟨x, hx⟩ := prediction_obstruction H
   refine ⟨withCoin x, withCoin_valid x, withCoin_finite x, fun h => ?_⟩
   obtain ⟨r, hr⟩ := predicts h
   exact hx r hr
 
-theorem finite_hardware {W : Target.SetUp CSSGates.bit} (h : W.letters.Finite) :
+theorem finite_hardware {W : Target.SetUp Network.bit} (h : W.letters.Finite) :
     Finite (Target.alphabet W).Symbol := by
   change Finite (Target.Instruction W)
   let := h.fintype
@@ -748,13 +748,13 @@ theorem finite_hardware {W : Target.SetUp CSSGates.bit} (h : W.letters.Finite) :
   cases u <;> cases v <;> simp_all [f]
 
 theorem theorem7_css_obstruction :
-    ∃ K : Target.SetUp CSSGates.bit, K.Valid ∧ K.letters.Finite ∧
+    ∃ K : Target.SetUp Network.bit, K.Valid ∧ K.letters.Finite ∧
       ¬Efficient (Target.source K) (Target.alphabet CSSGates.presentation) := by
   let := finite_hardware CSSGates.presentation_finite
   exact theorem7_obstruction _
 
 theorem theorem7_native_obstruction :
-    ∃ K : Target.SetUp CSSGates.bit, K.Valid ∧ K.letters.Finite ∧
+    ∃ K : Target.SetUp Network.bit, K.Valid ∧ K.letters.Finite ∧
       ¬Efficient (Target.source K) CSSGates.alphabet := by
   let : Finite CSSGates.alphabet.Symbol := inferInstanceAs (Finite CSSGates.Gate)
   exact theorem7_obstruction _

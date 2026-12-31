@@ -25,8 +25,7 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 abbrev Input (I : Type) (p : ℕ) := RepeatedExtraction.Basis I I p
 abbrev Output (I : Type) (p : ℕ) [Fintype I] [NeZero p] := PrivateReports.Basis I p
-abbrev Word (I : Type) (p : ℕ) := I → ZMod p
-abbrev Raw (I : Type) (p : ℕ) := I → Word I p
+abbrev Raw (I : Type) (p : ℕ) := I → DitWord I p
 
 /-- A physical cut immediately after one copy SUM. -/
 structure Cut (I : Type) where
@@ -126,18 +125,18 @@ theorem weyl_extraction_entry (f : Cut I) (P : QuditPauli p (Site I I))
   simp only [(schedulePerm (extractionSchedule f.post)).symm_apply_eq, shift_prefix_apply f P hP x]
 
 
-private def payload (v : Input I p) (reserve : Word I p) : PrivateReports.Payload I p :=
+private def payload (v : Input I p) (reserve : DitWord I p) : PrivateReports.Payload I p :=
   ((fun i => v (none, i), reserve), fun j i => v (some j, i))
 
 /-- Basis action of the compiled report and terminal circuits with a supplied reserve. -/
 noncomputable def terminal (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
-    (reserve : Word I p) (v : Input I p) : Output I p :=
+    (reserve : DitWord I p) (v : Input I p) : Output I p :=
   schedulePerm (PrivateReports.reportAndUse C q order)
     (PrivateReports.prepared (payload v reserve))
 
 /-- The full compiled terminal action when every private report accepts. -/
 theorem terminal_accept (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
-    (ho : order.Nodup) (hoa : ∀ j, j ∈ order) (v : Input I p) (reserve : Word I p)
+    (ho : order.Nodup) (hoa : ∀ j, j ∈ order) (v : Input I p) (reserve : DitWord I p)
     (hr : ∀ j, hammingNorm (correctionLeader C (fun i => v (some j, i))) ≤ q) :
     terminal C q order reserve v =
       PrivateReports.reported C q
@@ -145,7 +144,7 @@ theorem terminal_accept (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
           fun j i => v (some j, i)) := by
   classical
   let raw : Raw I p := fun j i => v (some j, i)
-  let d : Word I p := fun j => v (none, j) - correctionLeader C (raw j) j
+  let d : DitWord I p := fun j => v (none, j) - correctionLeader C (raw j) j
   let z := coordinateInputs C q v reserve
   let inStage := PrivateReports.reported C q (payload v reserve)
   let out := PrivateReports.reported C q ((d, reserve), raw)
@@ -202,17 +201,17 @@ theorem terminal_accept (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
 
 
 /-- An input basis component with an incoming dit error and supplied copy targets. -/
-def inputBasis {C : LinearCode (ZMod p) I} (e : Word I p)
+def inputBasis {C : LinearCode (ZMod p) I} (e : DitWord I p)
     (c : C) (t : I → C) : Input I p :=
-  wordBasis.symm ((c : Word I p) + e, fun j => (t j : Word I p))
+  wordBasis.symm ((c : DitWord I p) + e, fun j => (t j : DitWord I p))
 
-private def delta (f : Cut I) (a b : ZMod p) (j : I) : Word I p :=
+private def delta (f : Cut I) (a b : ZMod p) (j : I) : DitWord I p :=
   Pi.single f.wire (reportShift f.post f.report f.wire a b j)
 
 /-- Raw reports after extraction, indexed after recentering the uniform targets. -/
-def observedReports (f : Cut I) (a b : ZMod p) (e : Word I p)
+def observedReports (f : Cut I) (a b : ZMod p) (e : DitWord I p)
     {C : LinearCode (ZMod p) I} (t : I → C) : Raw I p :=
-  fun j => (t j : Word I p) + e + delta f a b j
+  fun j => (t j : DitWord I p) + e + delta f a b j
 
 /-- The remaining dit shift on the corrected data coordinate. -/
 def dataResidue (f : Cut I) (a b : ZMod p) : ZMod p :=
@@ -220,19 +219,19 @@ def dataResidue (f : Cut I) (a b : ZMod p) : ZMod p :=
 
 /-- Ideal private recovery on the shifted basis component leaves just the data residue. -/
 theorem recovered_basis (f : Cut I) (a b : ZMod p)
-    (hn : f.visits.Nodup) (hall : ∀ v, v ∈ f.visits) (α : Word I p)
+    (hn : f.visits.Nodup) (hall : ∀ v, v ∈ f.visits) (α : DitWord I p)
     (hα : Function.Injective α) {k q : ℕ} (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I)
-    (hq : 2 * q ≤ Fintype.card I - k) (e reserve : Word I p) (he : hammingNorm e + 1 ≤ q)
+    (hq : 2 * q ≤ Fintype.card I - k) (e reserve : DitWord I p) (he : hammingNorm e + 1 ≤ q)
     (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order) (c : reedSolomon α k)
     (t : I → reedSolomon α k) :
     terminal (reedSolomon α k) q order reserve
       (shiftedExtraction f a b (inputBasis e c (t - fun _ => c))) =
       PrivateReports.reported (reedSolomon α k) q
-        (((c : Word I p) + Pi.single f.wire (dataResidue f a b), reserve),
+        (((c : DitWord I p) + Pi.single f.wire (dataResidue f a b), reserve),
           observedReports f a b e t) := by
   let v := shiftedExtraction f a b (inputBasis e c (t - fun _ => c))
   have hD (j : I) :
-      v (none, j) = c.val j + e j + (Pi.single f.wire a : Word I p) j := by
+      v (none, j) = c.val j + e j + (Pi.single f.wire a : DitWord I p) j := by
     exact shiftAtCut_data f.through f.post f.report f.wire a b _ j
   have hraw (j : I) : (fun i => v (some j, i)) = observedReports f a b e t j := by
     funext i
@@ -255,9 +254,9 @@ theorem recovered_basis (f : Cut I) (a b : ZMod p)
     · funext j
       change v (none, j) - correctionLeader (reedSolomon α k) (fun i => v (some j, i)) j = _
       rw [hD, (hreport j).1]
-      change c.val j + e j + (Pi.single f.wire a : Word I p) j -
+      change c.val j + e j + (Pi.single f.wire a : DitWord I p) j -
         (e j + delta f a b j j) =
-        c.val j + (Pi.single f.wire (dataResidue f a b) : Word I p) j
+        c.val j + (Pi.single f.wire (dataResidue f a b) : DitWord I p) j
       by_cases hj : j = f.wire
       · subst j
         simp only [Pi.single_eq_same, delta, dataResidue]
@@ -271,17 +270,17 @@ theorem recovered_basis (f : Cut I) (a b : ZMod p)
 
 /-- The Weyl phase carried by the recentered retained raw word and fixed incoming offset. -/
 noncomputable def environmentPhase (f : Cut I) (P : QuditPauli p (Site I I))
-    (e : Word I p) {C : LinearCode (ZMod p) I} (t : I → C) : ℂ :=
+    (e : DitWord I p) {C : LinearCode (ZMod p) I} (t : I → C) : ℂ :=
   QuditPauli.phaseChar p P.phase *
     QuditPauli.phaseChar p (P.z (none, f.wire) * e f.wire +
       P.z (some f.report, f.wire) * ((t f.report).val f.wire + e f.wire))
 
 private noncomputable def dataPhase (f : Cut I) (P : QuditPauli p (Site I I))
-    (c : Word I p) : ℂ := QuditPauli.phaseChar p (P.z (none, f.wire) * c f.wire)
+    (c : DitWord I p) : ℂ := QuditPauli.phaseChar p (P.z (none, f.wire) * c f.wire)
 
 private theorem phase_factor (f : Cut I) (P : QuditPauli p (Site I I))
     (hP : P.support ⊆ f.ports) (hn : f.visits.Nodup)
-    (e : Word I p) {C : LinearCode (ZMod p) I} (c : C) (t : I → C) :
+    (e : DitWord I p) {C : LinearCode (ZMod p) I} (c : C) (t : I → C) :
     QuditPauli.phaseChar p P.phase * QuditPauli.phaseChar p
       (P.z ⬝ᵥ schedulePerm (extractionSchedule f.through) (inputBasis e c (t - fun _ => c))) =
       environmentPhase f P e t * dataPhase f P c := by
@@ -311,18 +310,18 @@ private theorem phase_factor (f : Cut I) (P : QuditPauli p (Site I I))
 resident reserve. Its columns are indexed by the extraction output,
 so the physical raw words pass directly into the private decoders. -/
 noncomputable def reportOperator (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
-    (reserve : Word I p) : Matrix (Output I p) (Input I p) ℂ :=
+    (reserve : DitWord I p) : Matrix (Output I p) (Input I p) ℂ :=
   (eval ((PrivateReports.reportAndUse C q order).map addressed)).submatrix id
     (fun v => PrivateReports.prepared (payload v reserve))
 
 private theorem reportOperator_entry (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
-    (reserve : Word I p) (x : Output I p) (y : Input I p) :
+    (reserve : DitWord I p) (x : Output I p) (y : Input I p) :
     reportOperator C q order reserve x y = if x = terminal C q order reserve y then 1 else 0 := by
   rw [reportOperator, eval_addressed]
   rfl
 
 private theorem composed_weyl_entry (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
-    (reserve : Word I p) (f : Cut I) (P : QuditPauli p (Site I I))
+    (reserve : DitWord I p) (f : Cut I) (P : QuditPauli p (Site I I))
     (hP : P.support ⊆ f.ports) (x : Input I p) (y : Output I p) :
     (reportOperator C q order reserve * afterFault f (QuditPauli.toMatrix P)) y x =
       if y = terminal C q order reserve
@@ -347,7 +346,7 @@ reference is live and untouched, and each extraction fault is kept as
 one linear operator on amplitudes. The reserve is supplied in a fixed
 basis word. -/
 noncomputable def faultMap {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
-    (e reserve : Word I p) (f : Cut I) (ψ : R × C → ℂ) :
+    (e reserve : DitWord I p) (f : Cut I) (ψ : R × C → ℂ) :
     Matrix (Input I p) (Input I p) ℂ →ₗ[ℂ] (R × Output I p → ℂ) where
   toFun A z := ∑ c : C, ∑ t : I → C,
     (reportOperator C q order reserve * afterFault f A) z.2 (inputBasis e c t) *
@@ -365,7 +364,7 @@ noncomputable def faultMap {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ) (ord
 data. The joint input coefficient retains the same reference label.
 The report flags and work sites are those of the actual compiled output. -/
 noncomputable def rawContribution {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (reserve : Word I p) (i : I) (ψ : R × C → ℂ) (raw : Raw I p) (a z : ZMod p) :
+    (reserve : DitWord I p) (i : I) (ψ : R × C → ℂ) (raw : Raw I p) (a z : ZMod p) :
     R × Output I p → ℂ :=
   fun y => ∑ c : C,
     if y.2 = PrivateReports.reported C q (((c.val + Pi.single i a), reserve), raw) then
@@ -376,7 +375,7 @@ noncomputable def rawContribution {R : Type} (C : LinearCode (ZMod p) I) (q : �
 Keeping these as joint amplitudes retains interference between
 different local fault terms. -/
 noncomputable def rawWeylSpan {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (reserve : Word I p) (i : I) (ψ : R × C → ℂ) :
+    (reserve : DitWord I p) (i : I) (ψ : R × C → ℂ) :
     Submodule ℂ (R × Output I p → ℂ) :=
   Submodule.span ℂ (Set.range fun a : Raw I p × ZMod p × ZMod p =>
     rawContribution C q reserve i ψ a.1 a.2.1 a.2.2)
@@ -392,9 +391,9 @@ report-side phase is in the environment coefficient, while its
 data-side phase is a single-site action on the input amplitude. -/
 theorem weyl_recovered {R : Type} (f : Cut I) (P : QuditPauli p (Site I I))
     (hP : P.support ⊆ f.ports) (hn : f.visits.Nodup) (hall : ∀ v, v ∈ f.visits)
-    (α : Word I p) (hα : Function.Injective α) {k q : ℕ}
+    (α : DitWord I p) (hα : Function.Injective α) {k q : ℕ}
     (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I) (hq : 2 * q ≤ Fintype.card I - k)
-    (e reserve : Word I p) (he : hammingNorm e + 1 ≤ q)
+    (e reserve : DitWord I p) (he : hammingNorm e + 1 ≤ q)
     (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order)
     (ψ : R × reedSolomon α k → ℂ) :
     let C := reedSolomon α k
@@ -504,9 +503,9 @@ theorem portWeyl_expansion (f : Cut I) (A : Matrix (Input I p) (Input I p) ℂ)
 
 private theorem weyl_mem_rawWeylSpan {R : Type} (f : Cut I) (P : QuditPauli p (Site I I))
     (hP : P.support ⊆ f.ports) (hn : f.visits.Nodup) (hall : ∀ v, v ∈ f.visits)
-    (α : Word I p) (hα : Function.Injective α) {k q : ℕ}
+    (α : DitWord I p) (hα : Function.Injective α) {k q : ℕ}
     (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I) (hq : 2 * q ≤ Fintype.card I - k)
-    (e reserve : Word I p) (he : hammingNorm e + 1 ≤ q)
+    (e reserve : DitWord I p) (he : hammingNorm e + 1 ≤ q)
     (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order)
     (ψ : R × reedSolomon α k → ℂ) :
     faultMap (reedSolomon α k) q order e reserve f ψ (QuditPauli.toMatrix P) ∈
@@ -527,9 +526,9 @@ theorem local_replacement_recovered {R : Type} (f : Cut I)
     (F : Matrix (Input I p) (Input I p) ℂ)
     (hF : F ∈ ManyBody.supportedOperators (fun _ : Site I I => ZMod p) f.ports)
     (hn : f.visits.Nodup) (hall : ∀ v, v ∈ f.visits)
-    (α : Word I p) (hα : Function.Injective α) {k q : ℕ}
+    (α : DitWord I p) (hα : Function.Injective α) {k q : ℕ}
     (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I) (hq : 2 * q ≤ Fintype.card I - k)
-    (e reserve : Word I p) (he : hammingNorm e + 1 ≤ q)
+    (e reserve : DitWord I p) (he : hammingNorm e + 1 ≤ q)
     (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order)
     (ψ : R × reedSolomon α k → ℂ) :
     let C := reedSolomon α k
@@ -566,7 +565,7 @@ noncomputable def selectRaw {R : Type} (raw : Raw I p) :
 
 /-- A contribution lies wholly in its labeled raw branch. -/
 theorem selectRaw_contribution {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (reserve : Word I p) (i : I) (ψ : R × C → ℂ) (raw tag : Raw I p) (a z : ZMod p) :
+    (reserve : DitWord I p) (i : I) (ψ : R × C → ℂ) (raw tag : Raw I p) (a z : ZMod p) :
     selectRaw raw (rawContribution C q reserve i ψ tag a z) =
       if tag = raw then rawContribution C q reserve i ψ tag a z else 0 := by
   funext y
@@ -594,7 +593,7 @@ theorem selectRaw_contribution {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
 single-site Weyl translates of that same record. Other branches do
 not contribute to the selected ket. -/
 theorem selectRaw_recovered {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (reserve : Word I p) (i : I) (ψ : R × C → ℂ) (raw : Raw I p)
+    (reserve : DitWord I p) (i : I) (ψ : R × C → ℂ) (raw : Raw I p)
     (w : R × Output I p → ℂ) (hw : w ∈ rawWeylSpan C q reserve i ψ) :
     selectRaw raw w ∈ Submodule.span ℂ (Set.range fun a : ZMod p × ZMod p =>
       rawContribution C q reserve i ψ raw a.1 a.2) := by
@@ -619,9 +618,9 @@ theorem replacement_raw_recovered {R : Type} (f : Cut I)
     (F : Matrix (Input I p) (Input I p) ℂ)
     (hF : F ∈ ManyBody.supportedOperators (fun _ : Site I I => ZMod p) f.ports)
     (hn : f.visits.Nodup) (hall : ∀ v, v ∈ f.visits)
-    (α : Word I p) (hα : Function.Injective α) {k q : ℕ}
+    (α : DitWord I p) (hα : Function.Injective α) {k q : ℕ}
     (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I) (hq : 2 * q ≤ Fintype.card I - k)
-    (e reserve : Word I p) (he : hammingNorm e + 1 ≤ q)
+    (e reserve : DitWord I p) (he : hammingNorm e + 1 ≤ q)
     (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order)
     (ψ : R × reedSolomon α k → ℂ) (raw : Raw I p) :
     let C := reedSolomon α k

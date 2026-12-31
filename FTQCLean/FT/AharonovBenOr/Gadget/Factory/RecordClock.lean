@@ -77,17 +77,12 @@ private noncomputable def held (s : Wire p I) (K : DitOp) : Matrix Held Held ℂ
     (1 : Matrix (S × W) (S × W) ℂ) ⊗ₖ AddressedLaneClock.onLane p j
       (ManyBody.placeAt (X := fun _ : Nonflag => ZMod p) s K)
 
-private theorem one_pair {A B : Type} [DecidableEq A] [DecidableEq B] (a a' : A) (b b' : B) :
-    (1 : Matrix (A × B) (A × B) ℂ) (a, b) (a', b') =
-      (1 : Matrix A A ℂ) a a' * (1 : Matrix B B ℂ) b b' := by
-  rw [← Matrix.one_kronecker_one, Matrix.kronecker_apply]
-
 omit [Fintype R] [DecidableEq R] in
 private theorem bank_identity (x y : Bank) :
     (1 : Matrix Bank Bank ℂ) x y =
       (1 : Matrix (SpareBank I p) (SpareBank I p) ℂ) (splitFlags p x).1 (splitFlags p y).1 *
         (1 : Matrix W W ℂ) (flags p x) (flags p y) := by
-  rw [← one_pair]
+  rw [← PreparedFactory.one_prod_apply]
   simp only [Matrix.one_apply]
   exact if_congr (splitFlags p).apply_eq_iff_eq.symm rfl rfl
 
@@ -148,7 +143,7 @@ private theorem record_reindex (s : Wire p I) (K : DitOp) :
       ((1 : Matrix W W ℂ) b b' * (1 : Matrix W W ℂ) c c') := by
     change (1 : Matrix (W × Probe I p) (W × Probe I p) ℂ)
       (e, packProbe p b c) (e', packProbe p b' c') = _
-    rw [one_pair]
+    rw [PreparedFactory.one_prod_apply]
     congr 1
     simp only [Matrix.one_apply, packProbe_eq]
     by_cases hb : b = b' <;> by_cases hc : c = c' <;> simp [hb, hc]
@@ -161,7 +156,7 @@ private theorem record_reindex (s : Wire p I) (K : DitOp) :
       (1 : Matrix W W ℂ) a a' *
         (P * (((1 : Matrix R R ℂ) r r' * M) * (1 : Matrix Bank Bank ℂ) bank bank'))
     rw [hP, bank_identity]
-    simp only [A, one_pair]
+    simp only [A, PreparedFactory.one_prod_apply]
     ring
   | nonflag j s =>
     let U := AddressedLaneClock.onLane p j (ManyBody.placeAt (X := fun _ : Nonflag => ZMod p) s K)
@@ -172,7 +167,7 @@ private theorem record_reindex (s : Wire p I) (K : DitOp) :
       (1 : Matrix W W ℂ) a a' * (P * ((1 : Matrix (R × W) (R × W) ℂ) (r, d) (r', d') * V))
     rw [hP, show V = U * (1 : Matrix W W ℂ) (flags p bank) (flags p bank') from
       nonflag_op p j s K bank bank']
-    simp only [A, one_pair]
+    simp only [A, PreparedFactory.one_prod_apply]
     ring
 
 /-- A fourth-word dit operator in the head basis, before the preliminary bank. -/
@@ -193,7 +188,7 @@ private theorem fourth_reindex (i : I) (K : DitOp) :
         (((1 : Matrix S S ℂ) r r' * M) * (1 : Matrix (SpareBank I p) (SpareBank I p) ℂ)
           (splitFlags p bank).1 (splitFlags p bank').1)
   rw [bank_identity]
-  simp only [one_pair]
+  simp only [PreparedFactory.one_prod_apply]
   ring
 
 private theorem afterCoupling_terminal (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)

@@ -26,7 +26,6 @@ variable {Q A B C D E F S : Ports} {G H K : Alphabet Q} {J O : Type}
 open GateDensity TwoBlockSumBoundary.PolynomialFrame
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
 attribute [local irreducible] SignedClock.limit
 
 private def hardware : Target.SetUp bit := ⟨false, bit, Set.univ⟩

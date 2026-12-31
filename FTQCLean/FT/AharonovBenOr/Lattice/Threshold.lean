@@ -95,9 +95,9 @@ theorem stretch_bound {w k m v b : ℕ} {ε : ℝ} (hn : m ≤ v * scale w k v (
 variable {Q T S : Ports} {W : SetUp Q} {V : SetUp T} {d : ℕ}
 
 theorem threshold_of_code (hW : W.Valid) (hw : W.letters.Finite) (hV : V.Valid)
-    (hRW : ∀ M, spread W ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting W d n M μ)
-    (hRV : ∀ M, spread V ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting V d n M μ)
-    {c : Coding Q S} (hc : ComputationCode.Tolerates W (spread W) S c) :
+    (hRW : ∀ M, reach W ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting W d n M μ)
+    (hRV : ∀ M, reach V ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting V d n M μ)
+    {c : Coding Q S} (hc : ComputationCode.Tolerates W (reach W) S c) :
     ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X], ∃ O : VotingRule T X, ∀ b : ℕ,
       ∃ (C : Budget) (σ : Polylog),
       ∀ (K : Alphabet X) (ℓ : Lines K d), (∀ g, 0 < ℓ.len g ∧ ℓ.len g ≤ b) →
@@ -117,7 +117,7 @@ theorem threshold_of_code (hW : W.Valid) (hw : W.letters.Finite) (hV : V.Valid)
   refine ⟨Y.threshold, Y.positive, fun X _ => ?_⟩
   obtain ⟨a⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.indicator_adapter X Q hW.alphabet_size
   refine ⟨⟨D.decoder.vote, g, a⟩, fun b => ?_⟩
-  obtain ⟨M₁, hM₁, e₁, w, k, hw₀, hlib⟩ := exists_library hW hRW X b (2 * spread W + 1)
+  obtain ⟨M₁, hM₁, e₁, w, k, hw₀, hlib⟩ := exists_library hW hRW X b (2 * reach W + 1)
   refine ⟨(charges w k (workspace D.encoder D.decoder D.space)
     (cycleTime D.encoder D.decoder D.time) D.slots
     (Fintype.card X * (Fintype.card Q * Y.width)) Y.ticks Y.slots).increase,
@@ -135,7 +135,7 @@ theorem threshold_of_code (hW : W.Valid) (hw : W.letters.Finite) (hV : V.Valid)
     L.compile (canonical x)
   have hn : volume v ≤ x.events.length * scale w k x.events.length (min (ε / 2) 1) := by
     let F := factor w k x.events.length (min (ε / 2) 1)
-    let c := 2 * spread W + 1
+    let c := 2 * reach W + 1
     have h₁ : volume v ≤ c * v.events.length := volume_le (Lines.bounded (lines_len ha)) v
     have h₂ : v.events.length ≤ x.events.length * (F / c) := by
       have h := L.expand_length (n := F / c)

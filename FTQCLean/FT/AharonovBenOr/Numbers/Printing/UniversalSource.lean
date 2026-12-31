@@ -29,8 +29,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## The very same printed field translation feeds both checked noise models
 
@@ -40,9 +38,6 @@ recursive protection of this exact output.
 -/
 
 section
-
-local instance algSites : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -75,7 +70,6 @@ end
 
 section
 
-attribute [local instance] algSites
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17
@@ -131,8 +125,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## The protected schedule for a bit-machine output
 
@@ -143,9 +135,6 @@ choice of a different schedule.
 -/
 
 section
-
-local instance jrjoint1857Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -200,9 +189,6 @@ circuit used by the recursive protection.
 -/
 
 section
-
-local instance jrjoint2887Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -276,9 +262,6 @@ charges include the entire repeated input and the final hardware.
 -/
 
 section
-
-local instance jrjoint2945Inst1 : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 

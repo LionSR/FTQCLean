@@ -736,11 +736,6 @@ variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
 namespace Thirteen
 
-attribute [local instance] prime
-
-local instance hardwareSites : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
-
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17

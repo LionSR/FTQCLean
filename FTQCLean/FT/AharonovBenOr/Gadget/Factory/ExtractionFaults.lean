@@ -33,7 +33,7 @@ open QuantumCircuit FTQCLean.ReversibleArithmetic AddressedFaultSupport Feedback
 
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
 local notation "Dit" => ZMod p
@@ -42,8 +42,7 @@ local notation "Banks" => Env × Env
 local notation "Physical" => (R × Env) × Out
 local notation "Joint" => R × W → ℂ
 
-noncomputable local instance activeCodeFintype (C : LinearCode Dit I) : Fintype C :=
-  Fintype.ofFinite C
+attribute [local instance] RecoveryFaultSets.codeFintype
 
 /-- The gate at the named cut is replaced, not followed by a
 hypothetical new fault location. -/
@@ -113,7 +112,7 @@ open QuantumCircuit FTQCLean.ReversibleArithmetic AddressedFaultSupport Feedback
 
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => JointExtractionFault.Word I p
+local notation "W" => DitWord I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "Env" => OtherPorts I p
 local notation "Dit" => ZMod p
@@ -122,8 +121,7 @@ local notation "Banks" => Env × Env
 local notation "Physical" => (R × Env) × Out
 local notation "Joint" => R × W → ℂ
 
-noncomputable local instance phaseCodeFintype (C : LinearCode Dit I) : Fintype C :=
-  Fintype.ofFinite C
+attribute [local instance] RecoveryFaultSets.codeFintype
 
 /-- Apply the inverse rotation on the actual data ports, slice both
 compiled banks, and apply the final ideal pair at fixed new syndromes. -/
@@ -369,7 +367,8 @@ theorem native_phaseReplacement_referenceOnly (sX sZ tX tZ : Schedule I) (α : W
       L (bankKet (nativeTerm C D d (d / 2) c bX bZ j k T (polynomialJointKet α h₀ d ψ) U) u) =
         a U • polynomialJointKet α h₀ d (Ψ U) := by
     rw [bankKet_nativeTerm, transfer_polynomial, map_smul]
-    have he : hammingNorm (e U) ≤ d := (phaseLabel_weight j (-(U.val.x j))).trans (by omega)
+    have he : hammingNorm (e U) ≤ d := (CompiledRecoveryAttachment.hammingNorm_single_le_one j
+        (-(U.val.x j))).trans (by omega)
     rw [show L (dataWeyl (e U) 0 (polynomialJointKet α h₀ d (Ψ U))) =
       B (e U) • polynomialJointKet α h₀ d (Ψ U) from hB (e U) he (Ψ U), smul_smul]
   simp only [hU, polynomialJointKet_weightedSum]

@@ -38,7 +38,7 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
-local notation "Pre" => PrivateRejectionFlags.CompilerSite I p
+local notation "Pre" => CompilerSite I p
 
 abbrev PreCompiler (C : Set W) :=
   FactoryLaneClock.Tick (I := I) p (PrivateRejectionFlags.laneSchedule p C)

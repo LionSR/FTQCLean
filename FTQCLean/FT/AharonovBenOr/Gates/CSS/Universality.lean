@@ -223,8 +223,6 @@ The labels of an elementary wire are Boolean. Relabeling through
 the layout preserves the generated projective group.
 -/
 
-abbrev bit : Ports := Ports.of Bool
-
 abbrev cell : Layout bit Bool := Layout.atom bit
 
 abbrev duo : Layout bit Pair := cell.pair cell
@@ -724,16 +722,14 @@ before choosing a fault record.
 
 section
 
-abbrev fivePorts := Ports.of (Fin 5)
-
 abbrev twoPorts := Ports.of (Fin 2)
 
-abbrev frame := Script.bus bit fivePorts
+abbrev frame := Script.bus bit five
 
 local instance fiveSpare : Nonempty twoPorts.Carrier := ⟨(0 : Fin 2)⟩
 
 theorem five_script {g : Matrix.unitaryGroup (Fin 5 → Bool) ℂ} (hg : g ∈ five) :
-    ∃ v : Script alphabet fivePorts fivePorts, v.Timed ∧ v.ticks = 3 ∧
+    ∃ v : Script alphabet five five, v.Timed ∧ v.ticks = 3 ∧
       v.space + v.events.length ≤ 10 * Target.bill presentation twoPorts ∧
       v.ideal.map = (KrausFamily.single g.val).map := by
   let : Nonempty (Script.bus bit twoPorts).ports.Carrier := fiveSpare
@@ -766,7 +762,7 @@ one-wire waits. Each implemented operation has the same channel
 as the given letter, so arbitrary scalar phases are irrelevant. -/
 theorem theorem11 :
     five.Finite ∧ Universal five ∧ ∃ k : ℕ, ∀ g ∈ five,
-      ∃ v : Script alphabet fivePorts fivePorts, v.Timed ∧ v.ticks = 3 ∧
+      ∃ v : Script alphabet five five, v.Timed ∧ v.ticks = 3 ∧
         v.space + v.events.length ≤ k ∧ v.ideal.map = (KrausFamily.single g.val).map :=
   ⟨five_finite, five_universal, _, fun _ h => five_script h⟩
 

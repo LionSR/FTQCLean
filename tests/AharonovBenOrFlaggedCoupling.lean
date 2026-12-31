@@ -17,7 +17,7 @@ open FTQCLean.AharonovBenOr.FlaggedCoupling
 
 local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 
-private abbrev W := Word (Fin 2) 5
+private abbrev W := DitWord (Fin 2) 5
 private def gain : W := ![2, 2]
 private def flags : W := ![0, 1]
 private def dataWord : W := ![2, 2]

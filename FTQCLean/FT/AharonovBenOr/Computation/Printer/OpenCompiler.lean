@@ -407,16 +407,11 @@ variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
 namespace Thirteen
 
-attribute [local instance] prime
-
 /-!
 ## An actual polynomial-time printer for open channels on universal noisy hardware
 -/
 
 section
-
-local instance printerSites : Nonempty (positionsOf (Fin 13)).Carrier :=
-  inferInstanceAs (Nonempty (Fin 13))
 
 attribute [local irreducible] SignedClock.limit
 
@@ -614,8 +609,6 @@ variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
 namespace Thirteen
 
-attribute [local instance] prime
-attribute [local instance] rawSites
 attribute [local irreducible] SignedClock.limit
 
 local notation "G₁" => polynomialAlphabet 17

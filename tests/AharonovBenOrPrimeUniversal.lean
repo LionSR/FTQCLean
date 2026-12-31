@@ -46,7 +46,6 @@ local notation "C₃" => Layout.pair (Layout.pair (cell p) (cell p)) (cell p)
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
 attribute [local irreducible] SignedClock.limit
-attribute [local instance] Thirteen.prime
 
 local notation "Gₚ" => printed p
 local notation "Σₚ" => fieldPorts p

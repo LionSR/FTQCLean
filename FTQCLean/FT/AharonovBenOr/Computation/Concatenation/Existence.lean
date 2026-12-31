@@ -45,8 +45,6 @@ theorem Level.exists_code [Nonempty Q] {W : SetUp Q} (L : Level G.clocked c m)
 
 namespace PolynomialBase.Thirteen
 
-attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
-
 /-- There is a finite universal set of gates on letters of dimension 17 with quantum
 computation codes, in the sense of Definition 20, that correct `N` spreads, for every `N`. -/
 theorem exists_code {N : ℕ} (hN : 0 < N) : ∃ (B : Ports) (ℓ : ℕ), 1 < ℓ ∧

@@ -15,7 +15,7 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "U" => RepeatedExtraction.Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 
 example (α : U) (d : ℕ) (raw : W) :
@@ -34,7 +34,7 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-example {n : ℕ} {S : Type} [Fintype S] (α : RepeatedExtraction.Word I p) (d : ℕ)
+example {n : ℕ} {S : Type} [Fintype S] (α : DitWord I p) (d : ℕ)
     (w : (Fin n × S) × WordPair I p → ℂ) :
     (∑ q, traceNorm (decodedReferenceBlock α d
       (cleanPairReport (I := I) (p := p)) w q -

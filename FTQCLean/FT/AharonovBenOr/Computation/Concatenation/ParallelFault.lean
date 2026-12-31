@@ -26,13 +26,6 @@ variable {Q A B C D F S X : Ports} {G K : Alphabet Q} {J : Type} {m s : ℕ}
 
 /-! ### Implementations -/
 
-/-- Two devices with the same channel have the same pullback of observables. -/
-theorem adjoint_map_of_map {N N' : Device Q A B} (h : N.map = N'.map) :
-    N.adjoint.map = N'.adjoint.map := by
-  refine LinearMap.ext fun M => ?_
-  refine Matrix.ext_iff_trace_mul_left.mpr fun ρ => ?_
-  rw [← N.trace_map_mul, h, N'.trace_map_mul]
-
 /-- A run of an exact implementation with one fault is a run of the circuit with one fault. -/
 theorem Implementation.Exact.hit {L : Implementation G K s} (hx : L.Exact) {u : Script G A B}
     {M : Pull Q A B} (h : Net.Hit (L.script u) M) : Net.Hit u M := by
@@ -41,12 +34,12 @@ theorem Implementation.Exact.hit {L : Implementation G K s} (hx : L.Exact) {u : 
   | gate j g => exact ((Net.hit_index _ _ _).mp h).device
   | thenDo u v hu hv =>
     rcases h with ⟨M, hm, rfl⟩ | ⟨M, hm, rfl⟩
-    · exact .inl ⟨M, hu hm, by rw [adjoint_map_of_map (hx.expand_ideal v)]⟩
-    exact .inr ⟨M, hv hm, by rw [adjoint_map_of_map (hx.expand_ideal u)]⟩
+    · exact .inl ⟨M, hu hm, by rw [pull_of_map (hx.expand_ideal v)]⟩
+    exact .inr ⟨M, hv hm, by rw [pull_of_map (hx.expand_ideal u)]⟩
   | both u v hu hv =>
     rcases h with ⟨M, hm, rfl⟩ | ⟨M, hm, rfl⟩
-    · exact .inl ⟨M, hu hm, by rw [adjoint_map_of_map (hx.expand_ideal v)]⟩
-    exact .inr ⟨M, hv hm, by rw [adjoint_map_of_map (hx.expand_ideal u)]⟩
+    · exact .inl ⟨M, hu hm, by rw [pull_of_map (hx.expand_ideal v)]⟩
+    exact .inr ⟨M, hv hm, by rw [pull_of_map (hx.expand_ideal u)]⟩
   | wires u i o hu =>
     obtain ⟨M, hm, rfl⟩ := h
     exact ⟨M, hu hm, rfl⟩

@@ -204,8 +204,6 @@ namespace Thirteen
 
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-attribute [local instance] prime
-
 /-- For every `k` there is a library over a finite universal set of gates on letters of dimension
 17 that tolerates `k` faults in each procedure. -/
 theorem exists_library (k : ℕ) :

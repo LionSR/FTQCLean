@@ -30,13 +30,11 @@ open Matrix ManyBody
 
 namespace FTQCLean.AharonovBenOr.PreparedFactory
 
-open FactoryProbes (Word)
-
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 
 /-- A seed initialization replacement uses the established seed Fourier
 case in whichever resource is supplied. The equality before the native
@@ -113,10 +111,10 @@ theorem ideal_selectedScalar (α : W) (ha : Function.Injective α)
 and keeps the actual nonflag scratch and the other data block. -/
 structure BeforeFlagReadout (R I : Type) [Fintype I] (p : ℕ) [Fact p.Prime] where
   reference : TailReference R I p
-  other : Word I p
+  other : DitWord I p
   probes : PairedReplacement.Probe I p
   work : PairedReplacement.SpareBank I p
-  scratch : Word I p
+  scratch : DitWord I p
 
 /-- Slice the ideal pre-read amplitude at a candidate old flag word.
 Each slice is supplied by the actual factory projector for that word. -/

@@ -26,7 +26,6 @@ variable {m k r : ℕ} {P : Book G S m} {c : Coding Q S}
 open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame PhysicalClock
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen PolynomialMachine
 
-attribute [local instance] Thirteen.prime
 attribute [local irreducible] SignedClock.limit
 local instance testBasisPositions : Nonempty (positionsOf (Fin 13)).Carrier :=
   inferInstanceAs (Nonempty (Fin 13))

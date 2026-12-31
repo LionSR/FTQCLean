@@ -238,7 +238,6 @@ open PhysicalClock
 
 namespace Thirteen
 
-attribute [local instance] prime jrjoint2321Inst1 jrjoint34one jrjoint34five
 attribute [local irreducible] SignedClock.limit
 
 open CircuitCode Turing BitTime

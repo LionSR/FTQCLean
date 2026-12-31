@@ -321,7 +321,7 @@ open TwoBlockSumBoundary RepeatedExtraction CleanPhaseRange
 
 variable {I R : Type} {p : ℕ} [Fact p.Prime] [Fintype I] [DecidableEq I]
 
-local notation "U" => Word I p
+local notation "U" => DitWord I p
 local notation "W" => WordPair I p
 
 omit [DecidableEq I] in

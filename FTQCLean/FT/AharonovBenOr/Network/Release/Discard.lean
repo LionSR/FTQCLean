@@ -33,8 +33,6 @@ section
 
 variable {A B C D E F Q X Y Z : Ports}
 
-local instance rdropInst1 : IsEmpty start.Carrier := ⟨fun e => Empty.elim e⟩
-
 def loadWord (x : Wire A Q) : Act Q A start :=
   Matrix.of fun i _ => if i = x then 1 else 0
 

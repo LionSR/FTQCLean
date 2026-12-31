@@ -28,12 +28,12 @@ open scoped Kronecker
 
 namespace FTQCLean.AharonovBenOr.PreparedFactory
 
-open FactoryProbes hiding Word
+open FactoryProbes
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime]
 
-local instance laterFaultDecEqWord : DecidableEq (FactoryProbes.Word I p) := inferInstance
+local instance laterFaultDecEqWord : DecidableEq (DitWord I p) := inferInstance
 local instance laterFaultDecEqSpectators : DecidableEq (Spectators R I p) := inferInstance
 local instance laterFaultDecEqLiveData :
     DecidableEq (PrivateRejectionFlags.LiveData (Spectators R I p) I p) :=
@@ -53,12 +53,12 @@ local instance laterFaultDecEqPairedOutput :
     DecidableEq (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance laterFaultDecEqTailOutput : DecidableEq (TailOutput R I p) := inferInstance
 
-private def focusProbe : Head R I p ≃ FactoryProbes.Word I p ×
+private def focusProbe : Head R I p ≃ DitWord I p ×
     PrivateRejectionFlags.LiveData (Spectators R I p) I p :=
   Equiv.prodComm _ _
 
 private def focusProbeBank : WithPreBank R I p ≃
-    (FactoryProbes.Word I p × PreBank I p) ×
+    (DitWord I p × PreBank I p) ×
       PrivateRejectionFlags.LiveData (Spectators R I p) I p where
   toFun t := ((t.1.2, t.2), t.1.1)
   invFun t := ((t.2, t.1.1), t.1.2)
@@ -96,13 +96,13 @@ private theorem runBank_entry {S : Type} [Fintype S] [DecidableEq S]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
 open PrivateRejectionFlags RepeatedExtraction in
-private noncomputable def copyProbeMatrix (C : Set (FactoryProbes.Word I p))
+private noncomputable def copyProbeMatrix (C : Set (DitWord I p))
     (before after : List (I × I)) (F : Matrix (Basis I I p) (Basis I I p) ℂ) :
-    Matrix (FactoryProbes.Word I p × PreBank I p) (FactoryProbes.Word I p) ℂ :=
+    Matrix (DitWord I p × PreBank I p) (DitWord I p) ℂ :=
   Matrix.of fun o x => prepareCopyReplacement p Unit C before after F (((), o.1), o.2) ((), x)
 
 open PrivateRejectionFlags RepeatedExtraction in
-private theorem copyReplacement_lift (C : Set (FactoryProbes.Word I p))
+private theorem copyReplacement_lift (C : Set (DitWord I p))
     (before after : List (I × I))
     (F : Matrix (Basis I I p) (Basis I I p) ℂ) :
     prepareCopyReplacement p (LiveData (Spectators R I p) I p) C before after F =
@@ -124,18 +124,18 @@ private theorem copyReplacement_lift (C : Set (FactoryProbes.Word I p))
 
 open RepeatedExtraction in
 /-- Joint fourth-word and bank amplitude after one faulty copy SUM. -/
-noncomputable def copiedFourth (C : Set (FactoryProbes.Word I p)) (before after : List (I × I))
-    (F : Matrix (Basis I I p) (Basis I I p) ℂ) (β : FactoryProbes.Word I p → ℂ)
-    (w : FactoryProbes.Word I p) (bank : PreBank I p) : ℂ :=
+noncomputable def copiedFourth (C : Set (DitWord I p)) (before after : List (I × I))
+    (F : Matrix (Basis I I p) (Basis I I p) ℂ) (β : DitWord I p → ℂ)
+    (w : DitWord I p) (bank : PreBank I p) : ℂ :=
   (copyProbeMatrix p C before after F *ᵥ β) (w, bank)
 
 open PrivateRejectionFlags RepeatedExtraction in
-private theorem copiedFourth_zero (C : AddSubgroup (FactoryProbes.Word I p))
+private theorem copiedFourth_zero (C : AddSubgroup (DitWord I p))
     (before after : List (I × I)) (j i : I) (hs : visits I = before ++ (j, i) :: after)
     (F : Matrix (Basis I I p) (Basis I I p) ℂ)
     (hF : F ∈ ManyBody.supportedOperators (fun _ : Site I I => ZMod p)
       (FeedbackGate.addressed (extractionGate (p := p) (j, i))).ports)
-    (w : FactoryProbes.Word I p) (bank : PreBank I p) (hb : flags p bank ≠ 0) :
+    (w : DitWord I p) (bank : PreBank I p) (hb : flags p bank ≠ 0) :
     copiedFourth p C before after F (syndromeTarget C) w bank = 0 := by
   classical
   rw [copiedFourth, Matrix.mulVec, dotProduct]
@@ -144,7 +144,7 @@ private theorem copiedFourth_zero (C : AddSubgroup (FactoryProbes.Word I p))
   by_cases hx : x ∈ C
   · have h := congrArg (fun M : Matrix (Output Unit I p) (Input Unit I p) ℂ =>
       M (((), w), bank) ((), x)) (prepareCopyReplacement_accepts (R := Unit) p
-        (C : Set (FactoryProbes.Word I p)) before after j i hs F hF)
+        (C : Set (DitWord I p)) before after j i hs F hF)
     have hz : prepareCopyReplacement p Unit C before after F (((), w), bank) ((), x) = 0 := by
       simpa [Matrix.mul_diagonal, Matrix.diagonal_mul, hb, hx] using h.symm
     simp [copyProbeMatrix, hz]
@@ -152,10 +152,10 @@ private theorem copiedFourth_zero (C : AddSubgroup (FactoryProbes.Word I p))
     simp [hz]
 
 open PrivateRejectionFlags RepeatedExtraction in
-private theorem copyReplacement_tensor (C : Set (FactoryProbes.Word I p))
+private theorem copyReplacement_tensor (C : Set (DitWord I p))
     (before after : List (I × I))
     (F : Matrix (Basis I I p) (Basis I I p) ℂ)
-    (ψ : R → ℂ) (a b c β e : FactoryProbes.Word I p → ℂ) :
+    (ψ : R → ℂ) (a b c β e : DitWord I p → ℂ) :
     prepareCopyReplacement p (LiveData (Spectators R I p) I p) C before after F *ᵥ
         headTensor p ψ a b c β e =
       liveTensor p ψ a b c (copiedFourth p C before after F β) e := by
@@ -176,7 +176,7 @@ private theorem copyReplacement_tensor (C : Set (FactoryProbes.Word I p))
 open PrivateRejectionFlags RepeatedExtraction in
 /-- The native five-block head and weighted interaction, with one
 replacement at a private copy SUM and all later locations ideal. -/
-noncomputable def beforeTailWithCopyFault (α : FactoryProbes.Word I p)
+noncomputable def beforeTailWithCopyFault (α : DitWord I p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (before after : List (I × I)) (F : Matrix (Basis I I p) (Basis I I p) ℂ) :
     Matrix (WithPreBank R I p) R ℂ :=
@@ -189,7 +189,7 @@ open PrivateRejectionFlags RepeatedExtraction in
 /-- The actual copy fault can alter the fourth probe and its bank by
 an arbitrary coherent amplitude. The other four outputs factor exactly
 after the weighted interaction and the first block's inverse rotation. -/
-theorem beforeTailWithCopyFault_mulVec_of_lt (α : FactoryProbes.Word I p)
+theorem beforeTailWithCopyFault_mulVec_of_lt (α : DitWord I p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hd : d < Fintype.card I)
     (before after : List (I × I)) (j i : I) (hs : visits I = before ++ (j, i) :: after)
@@ -222,7 +222,7 @@ theorem beforeTailWithCopyFault_mulVec_of_lt (α : FactoryProbes.Word I p)
   exact copiedFourth_zero p C before after j i hs F hF
 
 open PrivateRejectionFlags RepeatedExtraction in
-theorem beforeTailWithCopyFault_mulVec (α : FactoryProbes.Word I p)
+theorem beforeTailWithCopyFault_mulVec (α : DitWord I p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1)
     (before after : List (I × I)) (j i : I) (hs : visits I = before ++ (j, i) :: after)
@@ -242,15 +242,15 @@ theorem beforeTailWithCopyFault_mulVec (α : FactoryProbes.Word I p)
 open RepeatedExtraction in
 /-- The fixed final-word branch of the actual paired predicate and
 elementary swap, after a single replacement in the private copy bank. -/
-noncomputable def factoryWithCopyFault [Nonempty I] (α : FactoryProbes.Word I p)
+noncomputable def factoryWithCopyFault [Nonempty I] (α : DitWord I p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (before after : List (I × I)) (F : Matrix (Basis I I p) (Basis I I p) ℂ)
-    (f : FactoryProbes.Word I p) : Matrix (TailOutput R I p) R ℂ :=
+    (f : DitWord I p) : Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (beforeTailWithCopyFault p α ha h₀ e before after F)
 
 omit [Fintype R] [DecidableEq R] in
 private theorem coherentImage_eq_keep [Nonempty I]
-    (C D : Set (FactoryProbes.Word I p)) (x : TailInput R I p)
+    (C D : Set (DitWord I p)) (x : TailInput R I p)
     (hx : (fun _ : I => PairedReplacement.reject p C D x.2) = 0) :
     coherentImage p C D x = keepEmbedding p C D x := by
   unfold coherentImage keepEmbedding
@@ -259,20 +259,20 @@ private theorem coherentImage_eq_keep [Nonempty I]
 
 /-- An input supported on passing probe pairs has only the all-accept
 report in the literal tail circuit, which keeps the first block. -/
-theorem afterTail_supported_accept [Nonempty I] (α : FactoryProbes.Word I p)
+theorem afterTail_supported_accept [Nonempty I] (α : DitWord I p)
     (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (M : Matrix (WithPreBank R I p) R ℂ)
     (ψ : R → ℂ) (φ : TailInput R I p → ℂ)
     (hφ : M *ᵥ ψ = φ ∘ tailLayout p)
     (hpair : ∀ x, φ x ≠ 0 →
       PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) x.2 = 0)
-    (f : FactoryProbes.Word I p) :
-    let C : Set (FactoryProbes.Word I p) := zeroLabelCode α h₀ d
-    let D : Set (FactoryProbes.Word I p) := reedSolomon α (2 * d + 1)
+    (f : DitWord I p) :
+    let C : Set (DitWord I p) := zeroLabelCode α h₀ d
+    let D : Set (DitWord I p) := reedSolomon α (2 * d + 1)
     afterTail p α h₀ d f M *ᵥ ψ =
       if f = 0 then Matrix.basisInclusion (keepEmbedding p C D) *ᵥ φ else 0 := by
   classical
-  let C : Set (FactoryProbes.Word I p) := zeroLabelCode α h₀ d
-  let D : Set (FactoryProbes.Word I p) := reedSolomon α (2 * d + 1)
+  let C : Set (DitWord I p) := zeroLabelCode α h₀ d
+  let D : Set (DitWord I p) := reedSolomon α (2 * d + 1)
   change afterTail p α h₀ d f M *ᵥ ψ =
     if f = 0 then Matrix.basisInclusion (keepEmbedding p C D) *ᵥ φ else 0
   rw [afterTail_mulVec p α h₀ d M ψ φ hφ]
@@ -313,7 +313,7 @@ open RepeatedExtraction in
 /-- Only the all-accept final report has support. It leaves the first
 and fifth blocks clean while preserving the full faulty work amplitude
 and its normalization before any trace. -/
-theorem factoryWithCopyFault_mulVec [Nonempty I] (α : FactoryProbes.Word I p)
+theorem factoryWithCopyFault_mulVec [Nonempty I] (α : DitWord I p)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1)
     (before after : List (I × I)) (j i : I)
@@ -321,7 +321,7 @@ theorem factoryWithCopyFault_mulVec [Nonempty I] (α : FactoryProbes.Word I p)
     (F : Matrix (Basis I I p) (Basis I I p) ℂ)
     (hF : F ∈ ManyBody.supportedOperators (fun _ : Site I I => ZMod p)
       (FeedbackGate.addressed (extractionGate (p := p) (j, i))).ports)
-    (f : FactoryProbes.Word I p) (ψ : R → ℂ) :
+    (f : DitWord I p) (ψ : R → ℂ) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
     factoryWithCopyFault p α ha h₀ e before after F f *ᵥ ψ =
@@ -345,8 +345,8 @@ theorem factoryWithCopyFault_mulVec [Nonempty I] (α : FactoryProbes.Word I p)
     rw [Equiv.symm_apply_apply]
   have hpair (x : TailInput R I p) (hx : φ x ≠ 0) :
       PairedReplacement.reject p (C : Set _) (D : Set _) x.2 = 0 := by
-    let b : FactoryProbes.Word I p := fun i => x.2 (false, i)
-    let c : FactoryProbes.Word I p := fun i => x.2 (true, i)
+    let b : DitWord I p := fun i => x.2 (false, i)
+    let c : DitWord I p := fun i => x.2 (true, i)
     have hb : b ∈ C := by
       by_contra hn
       have hz : syndromeTarget C b = 0 := ite_eq_right hn
@@ -371,7 +371,7 @@ section PredicateLane
 
 open PrivateRejectionFlags
 
-local notation "CodeWord" => FactoryProbes.Word I p
+local notation "CodeWord" => DitWord I p
 
 /-- Replace the evaluation of one resident lane, keeping the addressed
 arithmetic circuit on every other lane. -/

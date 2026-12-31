@@ -98,6 +98,10 @@ Expansion tags its locations with the original gate name.
 structure Implementation (G H : Alphabet Q) (s : ℕ) where
   body : ∀ g, Net H (Fin s) (G.input g) (G.output g)
 
+/-- A gate is faulty when one of the gates of its circuit is. -/
+def Implementation.struckGates {J : Type} {s : ℕ} (h : J × Fin s → Bool) (j : J) : Bool :=
+  decide (∃ i, h (j, i) = true)
+
 namespace Implementation
 
 variable (L : Implementation G H s)

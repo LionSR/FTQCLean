@@ -32,7 +32,7 @@ open RecoveryLaneFault RecoveryFaultLocations
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 
 /-- Lift a ket by an arbitrary auxiliary amplitude. This is used
@@ -368,13 +368,12 @@ open RecoveryFaultLocations RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 
 noncomputable local instance cleanEnvFintype : Fintype Env := inferInstance
 
-noncomputable local instance cleanCodeFintype (C : LinearCode (ZMod p) I) : Fintype C :=
-  Fintype.ofFinite C
+attribute [local instance] RecoveryFaultSets.codeFintype
 
 /-- The actual load map includes the preceding complete SUM circuit
 and inserts the fixed reserve and zero scratch. -/
@@ -744,15 +743,14 @@ open RecoveryFaultLocations RecoveryLaneFault
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
-local notation "W" => Word I p
+local notation "W" => DitWord I p
 local notation "Env" => OtherPorts I p
 local notation "Record" => Raw I p
 local notation "Ports" => PrivateReports.Site I p
 
-noncomputable local instance normCodeFintype (C : LinearCode (ZMod p) I) : Fintype C :=
-  Fintype.ofFinite C
+attribute [local instance] RecoveryFaultSets.codeFintype
 
-noncomputable local instance envFintype : Fintype Env := inferInstance
+attribute [local instance] cleanEnvFintype
 
 /-- Loading the resident reserve does not erase the extraction output. -/
 def attachTailEmbedding (b : W) : Input I p ↪ Output I p where

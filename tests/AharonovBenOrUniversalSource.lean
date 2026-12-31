@@ -24,7 +24,6 @@ variable {Q A B C D E F S : Ports} {G H K : Alphabet Q} {J O : Type}
 
 open TwoBlockSumBoundary.PolynomialFrame PolynomialMachine
 
-attribute [local instance] PolynomialMachine.prime17
 attribute [local irreducible] SignedClock.limit
 
 local notation "Q₁" => fieldPorts 17
