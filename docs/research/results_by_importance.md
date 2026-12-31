@@ -59,7 +59,16 @@ and none of this has been refereed.
    `tGate_depolNoisy_isCliffordMixture_iff` and `pDep_T_eq`), the §5 bridge
    (`pU_le_three_fourths_pDep`, `thetaTilde_le_three_fourths_thetaHat`), and the exact adversarial
    `T`-gate threshold `p_T = (2 − √2)/4` (`pU_T_ge`, `pU_T_le`, `pU_T_eq`, matching Reichardt,
-   quant-ph/0608085). Scope: Clifford operations are Clifford unitaries, as in the source; mixtures of
+   quant-ph/0608085). `Clifford/NoisyGates/AdversarialZRotation.lean` further proves left/right
+   Clifford invariance of `pU` and `pDep` (`pU_clifford_left`, `pU_clifford_right`,
+   `pDep_clifford_left`, `pDep_clifford_right`), quarter-turn periodicity and angle-negation
+   symmetry (`pU_rzGate_add_pi_div_two`, `pU_rzGate_add_zsmul_pi_div_two`, `pU_rzGate_neg`,
+   `pDep_rzGate_eq_halfPi`), the exact closed-form adversarial noise threshold
+   `1 − cos²(π/8) / cos²(π/8 − θ/2) = sin(θ/2) sin(π/4 − θ/2) / cos²(π/8 − θ/2)` for every
+   `Z`-rotation `θ ∈ [0, π/2]` (`pU_rzGate_ge`, `pU_rzGate_le`, `pU_rzGate_eq`, `pU_rzGate_eq_sin`,
+   attained by an explicit 2-Clifford mixture of `I` and `S`), and the global maximum
+   `pU (rzGate θ) ≤ (2 − √2)/4 < θ̃` for every `θ : ℝ` (`pU_rzGate_le_pU_T`, `sSup_pU_rzGate_eq`,
+   `pU_rzGate_lt_thetaTilde`). Scope: Clifford operations are Clifford unitaries, as in the source; mixtures of
    non-unitary or adaptive stabilizer operations are not covered. Printed typo (θ̂ for θ̃):
    `docs/paper-gaps/bcllsu06_theta_tilde.md`. Paper proof refereed with no error
    (`referee_bcllsu06_upper.md`). A literature search found no earlier determination.
@@ -3136,6 +3145,33 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `quditShadowCoeff_zero_of_mds_pure`, `quditShadowCoeff_zero_of_ame_even`, `quditShadow_mds_two`,
     `three_le_dim_of_ame_four`, `four_le_dim_of_ame_eight`, `five_le_dim_of_ame_twelve`,
     `not_ame_nine_qubit`, `not_ame_eleven_qubit`, `qubit_ame_card_bounds`,
-    `qutrit_ame_even_card_bounds` in `Quantum/Code/QuantumMDSQudit.lean`)).
+    `qutrit_ame_even_card_bounds` in `Quantum/Code/QuantumMDSQudit.lean`);
+    and the Cycle 24 milestones across 4 new modules (5,433 lines):
+    (1) complete qubit AME existence classification `AME(n, 2) ↔ n ∈ {0, 1, 2, 3, 5, 6}` including
+    Huber–Gühne–Siewert's `AME(7, 2)` nonexistence (`QCode.isPure_iff_isQuditPure`,
+    `QCode.not_ame_seven_qubit`, `QCode.exists_qubit_ame_iff`, `QCode.exists_qubit_ame_isPure_iff`,
+    and odd `AME(4, d)` MDS construction `QCode.exists_ame_four_of_odd` in
+    `Quantum/Code/QubitAMEClassification.lean`);
+    (2) general uniform-marginal characterization and tensor-product closure of pure 1D qudit
+    codes, prime-power MDS `AME(4, q)`, kernel-checked real `AME(4, 6)` solving Euler's 36
+    entangled officers problem in exact `ℤ[√2]` arithmetic (Pandya arXiv:2610.16673 / Rather et
+    al. PRL 2022), `AME(4, d)` for every `d ≥ 3` with `d % 4 ≠ 2 ∨ 3 ∣ d`, and complete iff
+    classification for `2 ≤ d ≤ 9` (`QCode.isQuditPure_span_singleton_iff_isUniformMarginal`,
+    `QCode.exists_isQuditPure_mul`, `QCode.exists_ame_four_of_primePow`,
+    `QCode.exists_ame_four_six`, `QCode.exists_ame_four_of_mod_four_ne_two_or_dvd_three`,
+    `QCode.exists_ame_four_iff_of_le_nine` in `Quantum/Code/QuditAMEExistence.lean`);
+    (3) Reichardt's multi-qubit stabilizer reduction `|ψ⟩⟨ψ| ∈ B_κ ↔ |ψ⟩⟨ψ| ∈ pureStab κ`,
+    compactness of `pptOutputs κ` + uniform fidelity gaps, closing the multi-qubit target scope
+    restriction in `BoundMagic/Main.lean` (`BoundMagic.isCompact_pptOutputs`,
+    `BoundMagic.pureStab_amp_props`, `BoundMagic.proj_mem_boundSet_iff_pureStab`,
+    `BoundMagic.exists_fidelity_gap_mem_boundSet`, `BoundMagic.bound_magic_all`,
+    `BoundMagic.bound_magic_exact_all` in `Quantum/BoundMagic/MultiQubit.lean`);
+    and (4) exact closed-form adversarial noise threshold
+    `pU (rzGate θ) = 1 − cos²(π/8) / cos²(π/8 − θ/2) = sin(θ/2) sin(π/4 − θ/2) / cos²(π/8 − θ/2)`
+    for every single-qubit `Z`-rotation `θ ∈ [0, π/2]`, Clifford invariance, quarter-turn
+    periodicity, `pDep_rzGate_eq_halfPi`, global maximum `(2 − √2)/4` attained at `T`, and strict
+    separation from `θ̃` (`Clifford.WorstCaseNoise.pU_clifford_left`, `pU_rzGate_eq`,
+    `pU_rzGate_eq_sin`, `pU_rzGate_le_pU_T`, `sSup_pU_rzGate_eq`, `pU_rzGate_lt_thetaTilde`,
+    `pDep_rzGate_eq_halfPi` in `Clifford/NoisyGates/AdversarialZRotation.lean`)).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`).

@@ -18,4 +18,9 @@ proving `θ̃ = (5 − 2√2)/8 ≈ 27.1%` (`Clifford.WorstCaseNoise.thetaTilde_
 threshold `θ̂ = (6 − 2√2)/7 ≈ 45.3%` (`Clifford.WorstCaseNoise.thetaHat_eq`), the Section 5
 bridge `θ̃ ≤ (3/4) θ̂` (`Clifford.WorstCaseNoise.pU_le_three_fourths_pDep`,
 `Clifford.WorstCaseNoise.thetaTilde_le_three_fourths_thetaHat`), and the exact adversarial `T`-gate
-threshold `p_T = (2 − √2)/4 ≈ 14.6%` (`Clifford.WorstCaseNoise.pU_T_eq`).
+threshold `p_T = (2 − √2)/4 ≈ 14.6%` (`Clifford.WorstCaseNoise.pU_T_eq`). Furthermore,
+`FTQCLean/Clifford/NoisyGates/AdversarialZRotation.lean` proves the exact closed-form adversarial
+noise threshold `1 − cos²(π/8) / cos²(π/8 − θ/2)` for every `Z`-rotation `θ ∈ [0, π/2]`
+(`Clifford.WorstCaseNoise.pU_rzGate_eq`, `Clifford.WorstCaseNoise.pU_rzGate_eq_sin`) and shows that
+`sup_{θ ∈ ℝ} pU (rzGate θ) = (2 − √2)/4 < θ̃` (`Clifford.WorstCaseNoise.sSup_pU_rzGate_eq`,
+`Clifford.WorstCaseNoise.pU_rzGate_lt_thetaTilde`).

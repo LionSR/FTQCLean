@@ -3731,6 +3731,7 @@ import FTQCLean.FT.ReactionTimeTheta
 import FTQCLean.FT.VerifiedCat.NoisyInput
 import FTQCLean.FT.VerifiedCat.Unverified
 import FTQCLean.Quantum.BoundMagic.Main
+import FTQCLean.Quantum.BoundMagic.MultiQubit
 import FTQCLean.FT.Counting.DoublingPath
 import FTQCLean.FT.Postselection.PatchGrowth
 import FTQCLean.FT.RG.ToricCantor
@@ -3952,6 +3953,7 @@ import FTQCLean.FT.CoherentRealization
 import FTQCLean.FT.SweepRule.Balanced.NoThreshold
 import FTQCLean.Clifford.NoisyGates.WorstCaseNoiseUpper
 import FTQCLean.Clifford.NoisyGates.DepolarizingThreshold
+import FTQCLean.Clifford.NoisyGates.AdversarialZRotation
 import FTQCLean.FT.CoverWeights
 import FTQCLean.FT.Sweep.InsertedNoise
 import FTQCLean.FT.UnionCover
@@ -4149,6 +4151,8 @@ import FTQCLean.Quantum.Code.FourQubitUnique
 import FTQCLean.Quantum.Code.SmallPureCodes
 import FTQCLean.Quantum.Code.QuantumMDSQubit
 import FTQCLean.Quantum.Code.QuantumMDSQudit
+import FTQCLean.Quantum.Code.QubitAMEClassification
+import FTQCLean.Quantum.Code.QuditAMEExistence
 import FTQCLean.Quantum.Code.MaximalErrorSets
 import FTQCLean.Quantum.Code.SingletonEnumerator
 import FTQCLean.Quantum.TwoRegisterGate
