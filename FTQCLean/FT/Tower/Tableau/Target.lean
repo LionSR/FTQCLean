@@ -129,11 +129,6 @@ namespace Op
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-private theorem onSite_eq_placeAt (j : Q) (K : Matrix F2 F2 ℂ) :
-    Qubit.onSite j K = ManyBody.placeAt (X := fun _ : Q => F2) j K := by
-  ext σ τ
-  rw [Qubit.onSite_apply, ManyBody.placeAt_apply]
-
 /-- **The matrix of an operation at outcome `0` is symmetric.** -/
 theorem transpose_locMat_zero (o : Op Q) : (o.locMat 0)ᵀ = o.locMat 0 := by
   rcases o with ⟨k, q⟩

@@ -421,13 +421,6 @@ noncomputable def nBornLaw [DecidableEq Out] (F : C.L → Fault)
     (N : C.L × Op C.Q → ι → Matrix (C.Q → F2) (C.Q → F2) ℂ) (x : Out) : ℝ :=
   ∑ r, if C.readout r = x then C.nRecDist F N r else 0
 
-theorem length_prog : C.prog.length = Fintype.card C.L := by
-  rw [← List.length_map (f := Prod.fst), ← List.toFinset_card_of_nodup C.nodup]
-  congr 1
-  ext l
-  simp only [List.mem_toFinset, Finset.mem_univ, iff_true]
-  exact C.complete l
-
 /-- The hypothesis that the noise after every location is the Pauli channel with the law `w`. -/
 def IsPauliNoise (F : C.L → Fault) (N : C.L × Op C.Q → ι → Matrix (C.Q → F2) (C.Q → F2) ℂ)
     (w : C.L → Fault → ℝ) : Prop :=

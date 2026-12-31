@@ -63,7 +63,7 @@ theorem firstUse_mapP (P : List (L × Op Q)) (q : Q) :
   | cons x P ih =>
     have h1 : e q ∈ BitTower.HasSupp.supp (x.2.map e he).toBit ↔
         q ∈ BitTower.HasSupp.supp x.2.toBit := by
-      rw [Op.hasSupp_toBit, Op.hasSupp_toBit, supp_map, List.mem_map_of_injective he]
+      rw [Op.supp_toBit, Op.supp_toBit, supp_map, List.mem_map_of_injective he]
     refine (BitTower.firstUse_cons (eL x.1) (x.2.map e he).toBit (skel (mapP eL e he P))
       (e q)).trans ?_
     rw [skel_cons, BitTower.firstUse_cons, if_congr h1 rfl rfl, ih]

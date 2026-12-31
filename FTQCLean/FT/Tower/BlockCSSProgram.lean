@@ -401,18 +401,6 @@ variable {R L α : Type}
 def prepped (P : List (L × Op R)) : Set R :=
   {q | ∃ l, (l, Op.prep q) ∈ P}
 
-theorem prepFirst_mono {S S' : Set R} (h : S ⊆ S') {P : List (L × Op R)} (hP : PrepFirst S P) :
-    PrepFirst S' P := by
-  induction P generalizing S S' with
-  | nil => trivial
-  | cons x P ih =>
-    obtain ⟨l, op⟩ := x
-    cases op with
-    | prep q => exact ih (Set.insert_subset_insert h) hP
-    | cnot a b _ => exact ⟨h hP.1, h hP.2.1, ih h hP.2.2⟩
-    | meas q => exact ⟨h hP.1, ih h hP.2⟩
-    | wait q => exact ih h hP
-
 theorem mem_prepped_cons {P : List (L × Op R)} {x : L × Op R} {q : R}
     (h : q ∈ prepped (x :: P)) : x.2 = Op.prep q ∨ q ∈ prepped P := by
   obtain ⟨l', hl'⟩ := h
@@ -425,7 +413,7 @@ first. -/
 theorem prepFirst_append {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S P)
     (hP' : PrepFirst (S ∪ prepped P) P') : PrepFirst S (P ++ P') := by
   induction P generalizing S with
-  | nil => exact prepFirst_mono (by simp [prepped]) hP'
+  | nil => exact PrepFirst.mono (by simp [prepped]) hP'
   | cons x P ih =>
     obtain ⟨l, op⟩ := x
     have hsub : ∀ T : Set R, S ⊆ T → (∀ q, op = Op.prep q → q ∈ T) →
@@ -438,12 +426,12 @@ theorem prepFirst_append {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S
         · exact Or.inr he
     cases op with
     | prep q =>
-      exact ih hP (prepFirst_mono (hsub _ (Set.subset_insert _ _) fun r he => by
+      exact ih hP (PrepFirst.mono (hsub _ (Set.subset_insert _ _) fun r he => by
         cases he; exact Set.mem_insert _ _) hP')
     | cnot a b _ =>
-      exact ⟨hP.1, hP.2.1, ih hP.2.2 (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
-    | meas q => exact ⟨hP.1, ih hP.2 (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
-    | wait q => exact ih hP (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')
+      exact ⟨hP.1, hP.2.1, ih hP.2.2 (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
+    | meas q => exact ⟨hP.1, ih hP.2 (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
+    | wait q => exact ih hP (PrepFirst.mono (hsub _ le_rfl fun r he => by cases he) hP')
 
 theorem prepFirst_prepProg (S : Set R) (lab : α → L) (e : α → R) (l : List α) :
     PrepFirst S (prepProg lab e l) := by

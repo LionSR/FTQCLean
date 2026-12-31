@@ -1603,6 +1603,13 @@ theorem embed_tMag : MInj.embed tMag sigmaT = MTower.rhoA := by
   have := inv_mul_cancel₀ tPhase_ne_zero
   linear_combination (MTower.psiA i * star (MTower.psiA j)) * this
 
+/-- The law of the `T` injection on the distilled magic state. -/
+theorem tInj_waits_adaptLaw :
+    (MInj.withWaits MTower.tInj tMag).adaptLaw (MInj.embed tMagicD.ι sigmaT) =
+      fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4 :=
+  (MInj.adaptLaw_withWaits MTower.tInj tMag _).trans
+    ((congrArg MTower.tInj.adaptLaw embed_tMag).trans MTower.tInj_adaptLaw)
+
 /-- **The `T` gate with magic states distilled inside the tower, under causal level reduction**:
 the magic state of the `T` injection is produced by `r` rounds of 15-to-1 distillation from raw
 states injected at every level. For `0 ≤ p ≤ p_th / 2` the physical outcome distribution of the

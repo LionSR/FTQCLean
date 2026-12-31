@@ -439,7 +439,7 @@ theorem prepFirst_of_forall {S : Set R} {P : List (L × Op R)}
     have h₀ := h x List.mem_cons_self
     obtain ⟨l, op⟩ := x
     cases op with
-    | prep q => exact BlockProg.prepFirst_mono (Set.subset_insert _ _) (ih h')
+    | prep q => exact PrepFirst.mono (Set.subset_insert _ _) (ih h')
     | cnot a b hab =>
       exact ⟨h₀ a (by simp [Op.supp]) (fun q => by simp),
         h₀ b (by simp [Op.supp]) (fun q => by simp), ih h'⟩

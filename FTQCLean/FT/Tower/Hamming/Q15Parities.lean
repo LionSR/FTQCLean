@@ -122,7 +122,7 @@ theorem hdec (a : Fin 7) (k : Kind) (_hk : k.IsMeas) (u : Fin 15 → F2)
 the positions of its record. -/
 theorem clsV_strAt {Q : Type} [Finite Q] (N : Num Q) (L : List RawOp)
     (hL : ∀ o ∈ L, N.Valid o) (t : (N.frag L hL).Loc → F2) (s : ℕ) (i : Fin 11) :
-    clsV (strAt L.length s t) i = sgnBit (rowP s (clsL i)) (posRec (N.frag L hL) t) := by
+    clsV (strAt L.length s t) i = sgnBit (rowP s (clsL i)) (Frag.posOfLoc (N.frag L hL) t) := by
   rw [clsV_apply, sgnBit, rowP, List.map_map]
   congr 1
   refine List.map_congr_left fun b _ => ?_
@@ -134,7 +134,7 @@ theorem clsV_strAt {Q : Type} [Finite Q] (N : Num Q) (L : List RawOp)
 /-- The rule of a preparation has trivial syndrome when the parities `Q15.dZero` vanish. -/
 theorem prepSyn_eq_zero {Q : Type} [Finite Q] (N : Num Q) (L : List RawOp)
     (hL : ∀ o ∈ L, N.Valid o) (t : (N.frag L hL).Loc → F2)
-    (h : ∀ d ∈ dZero, sgnBit d (posRec (N.frag L hL) t) = 0) :
+    (h : ∀ d ∈ dZero, sgnBit d (Frag.posOfLoc (N.frag L hL) t) = 0) :
     (clsV (strAt L.length 144 t), clsV (strAt L.length 174 t)) = 0 := by
   have h' : ∀ s ∈ [144, 174], ∀ i, clsV (strAt L.length s t) i = 0 := fun s hs i => by
     rw [clsV_strAt]
@@ -144,7 +144,7 @@ theorem prepSyn_eq_zero {Q : Type} [Finite Q] (N : Num Q) (L : List RawOp)
 /-- The rule of the preparation of `|0̄…0̄⟩` tracks the frame `0` at every record on which the
 parities `Q15.dZero` vanish. -/
 theorem trackZero_zero (t : (prepZeroFrag 4 hn).Loc → F2)
-    (h : ∀ d ∈ dZero, sgnBit d (posRec (prepZeroFrag 4 hn) t) = 0) : rules.trackZero 0 t = 0 := by
+    (h : ∀ d ∈ dZero, sgnBit d (Frag.posOfLoc (prepZeroFrag 4 hn) t) = 0) : rules.trackZero 0 t = 0 := by
   change restrictInl ((prepZeroFrag 4 hn).outFrame (extendInl 0) 0) +
     ruleZero.eval (t + (prepZeroFrag 4 hn).flipIn (extendInl 0) 0) = 0
   simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
@@ -157,7 +157,7 @@ theorem trackZero_zero (t : (prepZeroFrag 4 hn).Loc → F2)
 /-- The rule of the preparation of `|+̄…+̄⟩` tracks the frame `0` at every record on which the
 parities `Q15.dZero` vanish. -/
 theorem trackPlus_zero (t : (prepPlusFrag 4 hn).Loc → F2)
-    (h : ∀ d ∈ dZero, sgnBit d (posRec (prepPlusFrag 4 hn) t) = 0) : rules.trackPlus 0 t = 0 := by
+    (h : ∀ d ∈ dZero, sgnBit d (Frag.posOfLoc (prepPlusFrag 4 hn) t) = 0) : rules.trackPlus 0 t = 0 := by
   change restrictInl ((prepPlusFrag 4 hn).outFrame (extendInl 0) 0) +
     rulePlus.eval (t + (prepPlusFrag 4 hn).flipIn (extendInl 0) 0) = 0
   simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,
@@ -170,7 +170,7 @@ theorem trackPlus_zero (t : (prepPlusFrag 4 hn).Loc → F2)
 /-- **The rules of the preparations of `Q_4` track the frame `0`** at every record on which the
 parities `Q15.dZero` vanish (Gottesman, Section 12.3). -/
 theorem htr (k : Kind) (hk : k.IsPrep) (t : (data.gate k).Loc → F2)
-    (h : ∀ d ∈ Numbering.dPrep dZero dZero k, sgnBit d (posRec (data.gate k) t) = 0) :
+    (h : ∀ d ∈ Numbering.dPrep dZero dZero k, sgnBit d (Frag.posOfLoc (data.gate k) t) = 0) :
     (gadgets data).track k 0 t = 0 := by
   cases k
   case prep0 => exact trackZero_zero t h
@@ -181,7 +181,7 @@ set_option maxRecDepth 4000 in
 /-- **The rule of error correction of `Q_4` has trivial syndrome** at every record on which the
 parities `Q15.dEC` vanish. -/
 theorem ecSyn_eq_zero (t : (ecFrag 4 hn).Loc → F2)
-    (h : ∀ d ∈ dEC, sgnBit d (posRec (ecFrag 4 hn) t) = 0) : ruleEC.syn t = 0 := by
+    (h : ∀ d ∈ dEC, sgnBit d (Frag.posOfLoc (ecFrag 4 hn) t) = 0) : ruleEC.syn t = 0 := by
   have h11 : ∀ s ∈ [101, 174, 320, 393], ∀ i,
       clsV (strAt (ecList 4).length s t) i = 0 := fun s hs i => by
     rw [clsV_strAt (ecNum 4 hn) (ecList 4) (valid_ecList 4 hn)]
@@ -199,7 +199,7 @@ theorem ecSyn_eq_zero (t : (ecFrag 4 hn).Loc → F2)
 /-- **The rule of error correction of `Q_4` tracks the frame `0`** at every record on which the
 parities `Q15.dEC` vanish (Gottesman, Section 12.4). -/
 theorem hecT (t : (ecFrag 4 hn).Loc → F2)
-    (h : ∀ d ∈ dEC, sgnBit d (posRec (ecFrag 4 hn) t) = 0) : rules.ecTrack 0 t = 0 := by
+    (h : ∀ d ∈ dEC, sgnBit d (Frag.posOfLoc (ecFrag 4 hn) t) = 0) : rules.ecTrack 0 t = 0 := by
   change restrictInl ((ecFrag 4 hn).outFrame (extendInl 0) 0) +
     ruleEC.eval (t + (ecFrag 4 hn).flipIn (extendInl 0) 0) = 0
   simp only [extendInl_zero, Frag.outFrame_zero_zero, Frag.flipIn_zero_zero,

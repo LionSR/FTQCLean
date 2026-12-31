@@ -70,14 +70,6 @@ section Gen
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q]
 
-theorem sback_map_fst {L' : Type} (f : L → L') (β had ph dg a : L' → Bool) (F : L' → Fault)
-    (P : List (L × Op Q)) (W : PW Q) :
-    sback β had ph dg a F (P.map fun x => (f x.1, x.2)) W =
-      sback (β ∘ f) (had ∘ f) (ph ∘ f) (dg ∘ f) (a ∘ f) (F ∘ f) P W := by
-  unfold sback
-  rw [List.foldr_map]
-  rfl
-
 /-- A program without measurement. -/
 def NoMeas (P : List (L × Op Q)) : Prop :=
   ∀ x ∈ P, isMeas x.2 = false

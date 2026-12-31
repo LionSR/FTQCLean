@@ -183,7 +183,7 @@ theorem prepFirst_waitProg (S : Set R) (lab : α → L) (e : α → R) (l : List
 /-- `PrepFirst` of a concatenation of programs each of which prepares before use from `S`. -/
 theorem prepFirst_append' {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S P)
     (hP' : PrepFirst S P') : PrepFirst S (P ++ P') :=
-  prepFirst_append hP (prepFirst_mono Set.subset_union_left hP')
+  prepFirst_append hP (PrepFirst.mono Set.subset_union_left hP')
 
 theorem prepFirst_ite {S : Set R} {p : Prop} [Decidable p] {P : List (L × Op R)}
     (h : p → PrepFirst S P) : PrepFirst S (if p then P else []) := by

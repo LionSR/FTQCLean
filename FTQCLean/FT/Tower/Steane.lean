@@ -613,6 +613,19 @@ def trEcs (o : Bool) (l : L) (r : Site P → Bool) (tr : TrSt Q L) (qs : List Q)
   qs.foldl (fun tr q => if h : BitTower.IsLink (skel P) (l, q) then trEC P o ⟨(l, q), h⟩ r tr
     else tr) tr
 
+/-- The tracker of the EC gadgets does not change the decoded record. -/
+theorem trEcs_reg (o : Bool) (l : L) (r : Site P → Bool) :
+    ∀ (qs : List Q) (tr : TrSt Q L), (trEcs P o l r tr qs).reg = tr.reg
+  | [], _ => rfl
+  | q :: qs, tr => by
+    unfold trEcs
+    simp only [List.foldl_cons]
+    refine (trEcs_reg o l r qs _).trans ?_
+    split_ifs
+    · simp only [trEC, trHalf]
+      split_ifs <;> rfl
+    · rfl
+
 /-- The tracker through the block of a location. -/
 def trStep (β : L → Bool) (o : Bool) (r : Site P → Bool) (tr : TrSt Q L) (x : L × Op Q) :
     TrSt Q L :=

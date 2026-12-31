@@ -188,18 +188,6 @@ section Track
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-theorem trEcs_reg (o : Bool) (l : L) (r : Site P → Bool) :
-    ∀ (qs : List Q) (tr : TrSt Q L), (trEcs P o l r tr qs).reg = tr.reg
-  | [], _ => rfl
-  | q :: qs, tr => by
-    unfold trEcs
-    simp only [List.foldl_cons]
-    refine (trEcs_reg o l r qs _).trans ?_
-    split_ifs
-    · simp only [trEC, trHalf]
-      split_ifs <;> rfl
-    · rfl
-
 /-- The EC trackers do not change the decoded record, and depend on the frames only. -/
 theorem trEcs_congr (o : Bool) (l : L) (r : Site P → Bool) :
     ∀ (qs : List Q) (tr tr' : TrSt Q L), tr'.est = tr.est →

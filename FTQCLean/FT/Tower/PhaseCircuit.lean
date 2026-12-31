@@ -328,6 +328,14 @@ theorem sback_cons (β had ph dg a : L → Bool) (F : L → Fault) (x : L × Op 
       (sback β had ph dg a F P W).bind
         (sstep (β x.1) (had x.1) (ph x.1) (dg x.1) (a x.1) x.2 (F x.1)) := rfl
 
+theorem sback_map_fst {L' : Type} (f : L → L') (β had ph dg a : L' → Bool) (F : L' → Fault)
+    (P : List (L × Op Q)) (W : PW Q) :
+    sback β had ph dg a F (P.map fun x => (f x.1, x.2)) W =
+      sback (β ∘ f) (had ∘ f) (ph ∘ f) (dg ∘ f) (a ∘ f) (F ∘ f) P W := by
+  unfold sback
+  rw [List.foldr_map]
+  rfl
+
 theorem sback_append (β had ph dg a : L → Bool) (F : L → Fault) (P P' : List (L × Op Q))
     (W : PW Q) : sback β had ph dg a F (P ++ P') W =
       sback β had ph dg a F P (sback β had ph dg a F P' W) := by

@@ -269,6 +269,11 @@ theorem recLaw_eq_nsq (s : P.Loc → F2) :
     ← sum_nsq_branchOp]
   exact sum_congr rfl fun r _ => P.law_eq_nsq r
 
+/-- The ideal record law is nonnegative. -/
+theorem recLaw_nonneg (s : P.Loc → F2) : 0 ≤ P.recLaw s := by
+  rw [P.recLaw_eq_nsq]
+  exact Noiseless.nsq_nonneg _
+
 end Frag
 
 /-! ### Operations placed along injections -/
@@ -403,7 +408,8 @@ theorem placeAlong_ite_zero (e : Q ↪ Q') (b : F2) (M : Matrix (Q → F2) (Q �
   · exact hM
   · exact ManyBody.placeAlong_zero e
 
-private theorem onSite_eq_placeAt (j : Q) (K : Matrix F2 F2 ℂ) :
+/-- An operator on one qubit of the register is the operator placed at that site. -/
+theorem onSite_eq_placeAt (j : Q) (K : Matrix F2 F2 ℂ) :
     Qubit.onSite j K = ManyBody.placeAt (X := fun _ : Q => F2) j K := by
   ext σ τ
   rw [Qubit.onSite_apply, ManyBody.placeAt_apply]

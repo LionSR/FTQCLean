@@ -192,14 +192,14 @@ noncomputable def cert0 : (rgadgets data dec dec).RTableauCert0 :=
 `Q15.cert0`. -/
 theorem cert0_R_sgnBit (k : Kind) (ds : List (List ℕ))
     (h : wnum.detOKR hK chk lgl k ds = true) :
-    ∀ t ∈ cert0.R k, ∀ d ∈ ds, sgnBit d (posRec (data.gate k) t) = 0 :=
+    ∀ t ∈ cert0.R k, ∀ d ∈ ds, sgnBit d (Frag.posOfLoc (data.gate k) t) = 0 :=
   wnum.tableauCert0R_R hK hc hc C_Z_eq.symm lvec_mem_dual hLL dec dec hdec kindOKR_q15 htr
     ecOKR_q15 hecT k ds h
 
 /-- The listed parities of error correction vanish on the detector-consistent records of
 `Q15.cert0`. -/
 theorem cert0_Rec_sgnBit (ds : List (List ℕ)) (h : wnum.ecDetOKR hK chk lgl ds = true) :
-    ∀ t ∈ cert0.Rec, ∀ d ∈ ds, sgnBit d (posRec data.ec t) = 0 :=
+    ∀ t ∈ cert0.Rec, ∀ d ∈ ds, sgnBit d (Frag.posOfLoc data.ec t) = 0 :=
   wnum.tableauCert0R_Rec hK hc hc C_Z_eq.symm lvec_mem_dual hLL dec dec hdec kindOKR_q15 htr
     ecOKR_q15 hecT ds h
 

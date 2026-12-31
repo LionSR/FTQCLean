@@ -163,10 +163,6 @@ def toBit : Op Q → BitTower.Instr Q Unit
 theorem supp_toBit (op : Op Q) : BitTower.HasSupp.supp op.toBit = op.supp := by
   cases op <;> rfl
 
-/-- `supp_toBit` for the wiring of `BitTower`, which takes the bits from `BitTower.HasSupp`. -/
-theorem hasSupp_toBit (op : Op Q) : BitTower.HasSupp.supp op.toBit = op.supp :=
-  op.supp_toBit
-
 /-- `supp_toBit` for the support of a bit instruction. -/
 theorem toBit_supp (op : Op Q) : op.toBit.supp = op.supp :=
   op.supp_toBit
@@ -202,7 +198,7 @@ theorem exists_mem_of_isLink {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : L
     {p : L × Q} (h : BitTower.IsLink (skel P) p) : ∃ x ∈ P, x.1 = p.1 ∧ p.2 ∈ x.2.supp := by
   obtain ⟨y, hy, h1, h2⟩ := h.exists_mem
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-  exact ⟨x, hx, h1, by rw [← Op.hasSupp_toBit]; exact h2⟩
+  exact ⟨x, hx, h1, by rw [← Op.supp_toBit]; exact h2⟩
 
 section Split
 

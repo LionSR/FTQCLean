@@ -324,7 +324,7 @@ theorem firstUse_skel_eq_none {Q L : Type} [DecidableEq Q] :
       BitTower.firstUse (skel rest) q = none
   | [], _, _ => rfl
   | (l, op) :: rest, q, h => by
-    rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit, ite_eq_right (h _ List.mem_cons_self)]
+    rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, ite_eq_right (h _ List.mem_cons_self)]
     exact firstUse_skel_eq_none rest q fun y hy => h y (List.mem_cons_of_mem _ hy)
 
 section Bad

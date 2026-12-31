@@ -80,18 +80,6 @@ def OkOp (S : Set Q) : Op Q → Prop
 def prepSet (A : List (L × Op Q)) : Set Q :=
   {q | ∃ l, (l, Op.prep q) ∈ A}
 
-theorem PrepFirst.mono {S S' : Set Q} (h : S ⊆ S') {P : List (L × Op Q)} (hP : PrepFirst S P) :
-    PrepFirst S' P := by
-  induction P generalizing S S' with
-  | nil => trivial
-  | cons x P ih =>
-    obtain ⟨l, op⟩ := x
-    cases op with
-    | prep q => exact ih (Set.insert_subset_insert h) hP
-    | cnot a b _ => exact ⟨h hP.1, h hP.2.1, ih h hP.2.2⟩
-    | meas q => exact ⟨h hP.1, ih h hP.2⟩
-    | wait q => exact ih h hP
-
 theorem PrepFirst.of_forall {S : Set Q} {A : List (L × Op Q)} (h : ∀ x ∈ A, OkOp S x.2) :
     PrepFirst S A := by
   induction A generalizing S with

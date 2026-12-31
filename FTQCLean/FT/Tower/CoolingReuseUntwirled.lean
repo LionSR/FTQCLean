@@ -565,7 +565,7 @@ theorem isProbDist_coinRec {η : ℝ} (hη : 0 ≤ η) (hη1 : η ≤ 1) (F : B.
     rw [Finset.sum_comm]
     have h := sum_evo_reTr (fun x c => cstep B η F (d x.1) x c) B.prog B.nodup
       (fun x _ S => sum_reTr_cstep B η F (d x.1) x S) ρ
-    rw [ATower.length_prog_eq_card, reTr_apply, hρ.trace_eq, Complex.one_re, mul_one] at h
+    rw [CSSTower.Circuit.length_prog, reTr_apply, hρ.trace_eq, Complex.one_re, mul_one] at h
     have h2 : ∑ m, reTr (evo (fun x c => cstep B η F (d x.1) x c) B.prog m ρ) = 1 := by
       have hpos : (0 : ℝ) < 2 ^ Fintype.card B.L := by positivity
       exact mul_left_cancel₀ hpos.ne' (h.trans (mul_one _).symm)

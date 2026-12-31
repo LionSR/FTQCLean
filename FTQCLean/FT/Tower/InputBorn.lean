@@ -347,7 +347,7 @@ theorem sum_adaptive_recDistI {Out' : Type} (ρ : Matrix (C.Q → F2) (C.Q → F
     rw [ite_eq_left_iff.mpr fun h => absurd rfl h]
   simp only [e]
   have h := chain_takeI C had ph ρ F rk hc C.prog.length le_rfl
-  rw [List.take_length, length_prog_eq_card] at h
+  rw [List.take_length, CSSTower.Circuit.length_prog] at h
   have hp : (2 : ℂ) ^ Fintype.card C.L ≠ 0 := pow_ne_zero _ two_ne_zero
   have h' : ∑ m, trace (skprod C.basis (had (C.qrecord F m)) (ph (C.qrecord F m)) C.dg F C.prog m
       * ρ * (skprod C.basis (had (C.qrecord F m)) (ph (C.qrecord F m)) C.dg F C.prog m)ᴴ) =
