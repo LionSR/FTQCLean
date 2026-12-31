@@ -86,7 +86,8 @@ theorem act_prepSign_sft_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → 
     (hW : PrepFirstS ∅ E.prog) {l : E.L} {q : E.Q} (hl : opOf E.fixC l = .prep q)
     (hf : ¬ IsFreshX E l) (w : W7) (hw : Exact w false) :
     (⟨fun s => cellWord (prepCell E σ l) (fun i => srcs i && w i) (Sum.inl s),
-      fun s b => sg (bf (cellWord (prepCell E σ l) (fun i => !srcs i && w i) (Sum.inl s) && b)),
+      fun s b => F2.sign ℂ (F2.ofBool (cellWord (prepCell E σ l) (fun i => !srcs i && w i) (Sum.inl
+        s) && b)),
       ⟨0, 0, 0⟩⟩ : PFrame (sft E.fixC).L (sft E.fixC).Q).act
         (runC (sft E.fixC).prog (idealM (sft E.fixC))) =
       runC (sft E.fixC).prog (idealM (sft E.fixC)) := by
@@ -133,7 +134,7 @@ theorem act_prepSign_sft_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → 
     cellWord_apply_of_ne _ (hlab7 s hs)
   have hA0 : ∀ s, s ∉ G7.map Prod.fst → A' (Sum.inl s) = false := fun s hs =>
     cellWord_apply_of_ne _ (hlab7 s hs)
-  have hv' : ∀ i, v (Sum.inl q, i) = bf (w i) := fun i =>
+  have hv' : ∀ i, v (Sum.inl q, i) = F2.ofBool (w i) := fun i =>
     qubWord_apply (c := dataQub E σ q) (fun i j h => congrArg Prod.snd h) w i
   have hv0 : ∀ x : BN E.Q E.L (Lnk P) × Fin 7, x.1 ≠ Sum.inl q → v x = 0 := fun x hx =>
     qubWord_apply_of_ne w fun i he => hx (congrArg Prod.fst he).symm
@@ -152,7 +153,8 @@ theorem act_prepSign_sft_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → 
       rw [hv', hAl]
       cases t <;> cases srcs i <;> cases w i <;> rfl)
   have hv'' : (fun x : BN E.Q E.L (Lnk P) × Fin 7 => if x.1 = Sum.inl q then
-      (if D.basis (lab x.2) = !t then 0 else bf ((0 : D.L → Bool) (lab x.2))) else v x) = 0 := by
+      (if D.basis (lab x.2) = !t then 0 else F2.ofBool ((0 : D.L →
+        Bool) (lab x.2))) else v x) = 0 := by
     funext x
     by_cases hx : x.1 = Sum.inl q
     · simp only [hx, ↓reduceIte]
@@ -196,7 +198,8 @@ theorem act_prepSign_sft_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → 
       runC_append3 _ _ _ _ hprog _
     rw [← hUdef] at hx
     rw [hrun, ← hpass, ← hx]
-  have hfr : (⟨fun s => F' (Sum.inl s), fun s b => sg (bf (A' (Sum.inl s) && b)), ⟨0, 0, 0⟩⟩ :
+  have hfr : (⟨fun s => F' (Sum.inl s), fun s b => F2.sign ℂ (F2.ofBool (A' (Sum.inl s) && b)), ⟨0,
+    0, 0⟩⟩ :
       PFrame D.L D.Q) = U := by
     rw [hU]
     refine PFrame.mk_eq (funext fun s => ?_) (funext fun s => funext fun b => ?_) ?_
@@ -206,7 +209,7 @@ theorem act_prepSign_sft_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → 
     · by_cases hs : s ∈ G7.map Prod.fst
       · simp only [hs, true_and, hA]
         cases A' (Sum.inl s) <;> cases b <;> simp
-      · simp only [hs, false_and, ↓reduceIte, hA0 s hs, Bool.false_and, bf_false, sg_zero]
+      · simp only [hs, false_and, ↓reduceIte, hA0 s hs, Bool.false_and, bf_false, F2.sign_zero]
     · cases t <;> rfl
   rw [hfr]
   exact hfix
@@ -232,8 +235,9 @@ theorem syn_prepWord_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → ℕ)
       cellWord (prepCell E σ l) u (Sum.inr c) = false := fun u c =>
     cellWord_apply_of_ne u fun i h => Sum.inl_ne_inr h
   have hfr : (⟨Sum.elim (fun s => F' (Sum.inl s)) fun _ => false,
-      Sum.elim (fun s b => sg (bf (A' (Sum.inl s) && b))) fun _ _ => 1, ⟨0, 0, 0⟩⟩ :
-        PFrame (ftW E σ).L (ftW E σ).Q) = ⟨F', fun c b => sg (bf (A' c && b)), ⟨0, 0, 0⟩⟩ :=
+      Sum.elim (fun s b => F2.sign ℂ (F2.ofBool (A' (Sum.inl s) && b))) fun _ _ => 1, ⟨0, 0, 0⟩⟩ :
+        PFrame (ftW E σ).L (ftW E σ).Q) = ⟨F', fun c b => F2.sign ℂ (F2.ofBool (A' c && b)), ⟨0, 0,
+          0⟩⟩ :=
     PFrame.mk_eq (funext fun c => by rcases c with s | c <;> [rfl; exact (hr _ c).symm])
       (funext fun c => funext fun b => by rcases c with s | c <;> [rfl; simp [hA', hr]]) rfl
   have hF : ∀ c, F' c = true → c ∈ prepCells E σ := fun c hc => by
@@ -250,7 +254,8 @@ theorem syn_prepWord_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → ℕ)
     funext i
     simp only [Pi.add_apply]
     cases srcs i <;> cases w i <;> rfl
-  have hpr : (∏ c, sg (bf (p.1 c && (F' c + A' c)))) = pairing w (prepWord E σ l p) := by
+  have hpr : (∏ c, F2.sign ℂ (F2.ofBool (p.1 c && (F' c + A' c)))) = pairing w (prepWord E σ l p) :=
+    by
     rw [show prepWord E σ l p = fun j => p.1 (prepCell E σ l j) from rfl,
       ← prod_sg_cellWord p.1 (prepCell_injective E σ l) w]
     exact prod_congr rfl fun c _ => by rw [← Pi.add_apply F' A', hsum]

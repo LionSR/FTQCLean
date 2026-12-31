@@ -167,17 +167,6 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- `(-1)^{a+b} = (-1)^a (-1)^b` for bits. -/
-theorem neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 by decide, show (1 : F2).val = 1 from rfl]
-
-/-- `(-1)^a (-1)^a = 1` for a bit `a`. -/
-theorem neg_one_pow_val_mul_self (a : F2) : (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ a.val = 1 := by
-  rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-
 /-- The projector of the outcome `(-1)^b` of the measurement of `P` is `(1 + (-1)^b P) / 2`. -/
 theorem measProj_mulVec (P : Pauli ι) (b : F2) (φ : (ι → F2) → ℂ) :
     measProj P b *ᵥ φ = (1 / 2 : ℂ) • (φ + (-1 : ℂ) ^ b.val • (toMatrix P *ᵥ φ)) := by
@@ -205,7 +194,7 @@ theorem ofZ_mulVec_ofZ_mulVec (u : ι → F2) (φ : (ι → F2) → ℂ) :
     toMatrix (ofZ u) *ᵥ (toMatrix (ofZ u) *ᵥ φ) = φ := by
   funext t
   rw [Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply, ← mul_assoc,
-    neg_one_pow_val_mul_self, one_mul]
+    F2.neg_one_pow_val_mul_self, one_mul]
 
 /-- `X(u)` commutes with the measurement of `X(v)`. -/
 theorem ofX_mulVec_measProj_ofX (u v : ι → F2) (a : F2) (φ : (ι → F2) → ℂ) :
@@ -231,9 +220,9 @@ theorem ofZ_mulVec_measProj_ofX (w v : ι → F2) (a : F2) (φ : (ι → F2) →
   funext t
   simp only [measProj_mulVec, Pi.smul_apply, Pi.add_apply, Pauli.toMatrix_ofX_mulVec_apply,
     Pauli.toMatrix_ofZ_mulVec_apply,
-    smul_eq_mul, dotProduct_add, neg_one_pow_val_add]
+    smul_eq_mul, dotProduct_add, F2.neg_one_pow_val_add]
   linear_combination (-(1 / 2 : ℂ) * (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ (w ⬝ᵥ t).val *
-    φ (t + v)) * neg_one_pow_val_mul_self (w ⬝ᵥ v)
+    φ (t + v)) * F2.neg_one_pow_val_mul_self (R := ℂ) (w ⬝ᵥ v)
 
 /-- Moving `X(u)` through the measurement of `Z(v)` flips its outcome by `v ⬝ u`. -/
 theorem ofX_mulVec_measProj_ofZ (u v : ι → F2) (b : F2) (φ : (ι → F2) → ℂ) :
@@ -242,7 +231,7 @@ theorem ofX_mulVec_measProj_ofZ (u v : ι → F2) (b : F2) (φ : (ι → F2) →
   funext t
   simp only [measProj_mulVec, Pi.smul_apply, Pi.add_apply, Pauli.toMatrix_ofX_mulVec_apply,
     Pauli.toMatrix_ofZ_mulVec_apply,
-    smul_eq_mul, dotProduct_add, neg_one_pow_val_add]
+    smul_eq_mul, dotProduct_add, F2.neg_one_pow_val_add]
   ring
 
 /-- `X(v)` acts as the identity after the outcome `+1` of the measurement of `X(v)`. -/

@@ -47,7 +47,7 @@ open CSSTower HTower STower
 /-! ### Lines as words -/
 
 /-- The line `k` of the Fano plane as a word with bits in `F2`. -/
-def lw (k : Fin 7) : V7 := fun i => bf (line k i)
+def lw (k : Fin 7) : V7 := fun i => F2.ofBool (line k i)
 
 /-- The multiple `x · v` of a word. -/
 def sc (x : F2) (v : V7) : V7 := fun i => x * v i
@@ -73,8 +73,6 @@ theorem sc_apply_zero {x : F2} {v : V7} {i : Fin 7} (h : v i = 0) : sc x v i = 0
   simp [sc, h]
 
 theorem exact_wb_zero : Exact (wb 0) false := by decide
-
-theorem f2_add_self_one : ∀ a : F2, a + a = 0 := by decide
 
 /-! ### The circuit and its simulation -/
 
@@ -146,8 +144,8 @@ theorem ec_step (k : Lnk P) (W : Fr (FQ P)) (x z : F2) (kL kL' : Fin 7)
           exact_sc_lw_add x kL kL', exact_sc_lw_add z kL kL', fun i => ?_, fun i => ?_,
           fun q hq => absurd ⟨false, q, hq⟩ hb, fun q hq => absurd ⟨true, q, hq⟩ hb,
           fun h b i hi => ?_⟩
-        · simp only [sc, Pi.add_apply]; rw [← add_assoc, f2_add_self_one, zero_add]
-        · simp only [sc, Pi.add_apply]; rw [← add_assoc, f2_add_self_one, zero_add]
+        · simp only [sc, Pi.add_apply]; rw [← add_assoc, F2.add_self, zero_add]
+        · simp only [sc, Pi.add_apply]; rw [← add_assoc, F2.add_self, zero_add]
         · obtain ⟨a1, a2⟩ := hp h b i hi
           simp [sc, lw_eq_zero a1, lw_eq_zero a2]
   have hd0 : ∀ c, d ≠ eb k false c := fun c he => by simp [d, eb] at he

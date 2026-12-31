@@ -369,7 +369,7 @@ def prepGadget : PrepGadget Q (Symp Q F2) where
 theorem prepGadget_isPPP (t : ℕ) : prepGadget.IsPPP 𝒮 t :=
   fun φ _ => ⟨φ, le_rfl, by
     change φ + φ ∈ Symp.dual 𝒮
-    rw [f2_add_self]
+    rw [ZModModule.add_self]
     exact zero_mem _⟩
 
 /-- **PCP of the transversal preparation, modulo the gauge group**: with at most `t` faults, the

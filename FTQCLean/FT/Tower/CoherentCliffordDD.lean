@@ -80,7 +80,7 @@ abbrev eQ (q : Q) : Q → F2 := Pi.single q 1
 
 omit [Fintype L] [DecidableEq L] [Fintype Q] in
 theorem flipC_flipC (q : Q) (p : Cfg L Q) : (p.1, (p.2 + eQ q) + eQ q) = p := by
-  rw [add_assoc, f2_add_self, add_zero]
+  rw [add_assoc, F2.vec_add_self, add_zero]
 
 variable (L) in
 /-- Flipping the qubit `q` of a configuration. -/
@@ -105,7 +105,7 @@ theorem qX_apply (q : Q) (Ψ : StateSp (Cfg L Q) H) (p : Cfg L Q) :
   simp [qX, Unitary.coe_symm_linearIsometryEquiv_apply, h]
 
 theorem qZ_apply (q : Q) (Ψ : StateSp (Cfg L Q) H) (p : Cfg L Q) :
-    (qZ L H q : CoherentTower.Op (Cfg L Q) H) Ψ p = sg (p.2 q) • Ψ p := by
+    (qZ L H q : CoherentTower.Op (Cfg L Q) H) Ψ p = F2.sign ℂ (p.2 q) • Ψ p := by
   change (LinearIsometryEquiv.piLpCongrRight 2 (fun p : Cfg L Q =>
     if p.2 q = 0 then LinearIsometryEquiv.refl ℂ H else LinearIsometryEquiv.neg ℂ) Ψ) p = _
   rw [LinearIsometryEquiv.piLpCongrRight_apply]
@@ -116,12 +116,12 @@ theorem qX_eq (q : Q) :
     (qX L H q : CoherentTower.Op (Cfg L Q) H) = qbOp L (pmat (eQ q) 0) 1 := by
   ext Ψ p
   rw [qX_apply, qbOp_apply, sum_eq_single (p.2 + eQ q)]
-  · rw [pmat_apply, ite_eq_left (by rw [add_assoc, f2_add_self, add_zero])]
+  · rw [pmat_apply, ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
     simp
   · intro y _ hy
     rw [pmat_apply, ite_eq_right, zero_smul]
     intro h
-    exact hy (by rw [h, add_assoc, f2_add_self, add_zero])
+    exact hy (by rw [h, add_assoc, F2.vec_add_self, add_zero])
   · simp
 
 /-- `Z_q = Z_q ⊗ 1`. -/
@@ -144,12 +144,14 @@ theorem dot_eQ_self (q : Q) : eQ q ⬝ᵥ eQ q = 1 := by
 
 theorem qX_mul_self (q : Q) :
     (qX L H q : CoherentTower.Op (Cfg L Q) H) * qX L H q = 1 := by
-  rw [qX_eq, qbOp_mul, pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul, f2_add_self (eQ q),
+  rw [qX_eq, qbOp_mul, pmat_mul_pmat, zero_dotProduct, F2.sign_zero, one_smul,
+    F2.vec_add_self (eQ q),
     add_zero, pmat_zero_zero, mul_one, qbOp_one_one]
 
 theorem qZ_mul_self (q : Q) :
     (qZ L H q : CoherentTower.Op (Cfg L Q) H) * qZ L H q = 1 := by
-  rw [qZ_eq, qbOp_mul, pmat_mul_pmat, dotProduct_zero, sg_zero, one_smul, f2_add_self (eQ q),
+  rw [qZ_eq, qbOp_mul, pmat_mul_pmat, dotProduct_zero, F2.sign_zero, one_smul,
+    F2.vec_add_self (eQ q),
     add_zero, pmat_zero_zero, mul_one, qbOp_one_one]
 
 /-- `Z_q X_q = - X_q Z_q`. -/
@@ -157,7 +159,7 @@ theorem qZ_mul_qX (q : Q) :
     (qZ L H q : CoherentTower.Op (Cfg L Q) H) * qX L H q =
       -((qX L H q : CoherentTower.Op (Cfg L Q) H) * qZ L H q) := by
   rw [qZ_eq, qX_eq, qbOp_mul, qbOp_mul, pmat_mul_pmat, pmat_mul_pmat, dot_eQ_self, zero_dotProduct,
-    sg_one, sg_zero, one_smul]
+    F2.sign_one, F2.sign_zero, one_smul]
   simp only [zero_add, add_zero]
   rw [qbOp_smul, neg_one_smul]
 
@@ -217,7 +219,7 @@ theorem twirl_ddFrame (x : 𝔸) :
     twirl (ddFrame X Z) x = (x + (X : 𝔸) * x * X) + (Z : 𝔸) * (x + (X : 𝔸) * x * X) * Z := by
   have sX := star_eq_of_mul_self hX
   have sZ := star_eq_of_mul_self (X := Z) hZ
-  rw [twirl, Fintype.sum_prod_type, sum_zmod_two', sum_zmod_two', sum_zmod_two']
+  rw [twirl, Fintype.sum_prod_type, F2.sum_eq, F2.sum_eq, F2.sum_eq]
   simp only [coe_ddFrame, one_ne_zero, ↓reduceIte, mul_one, one_mul, star_one, star_mul, sX, sZ]
   noncomm_ring
 
@@ -230,8 +232,8 @@ theorem ddPulse_mul_ddFrame (a : Bool) (g : ZMod 2 × ZMod 2) :
     rw [← mul_assoc, hZX, neg_mul, mul_assoc]
   obtain ⟨c₁, c₂⟩ := g
   have h2 : (1 : ZMod 2) + 1 = 0 := rfl
-  rcases Matrix.zmod_two_cases c₁ with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c₂ with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one c₁ with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c₂ with rfl | rfl <;>
     cases a <;>
     simp [ddPulse, coe_ddFrame, xzNext, h2, hX, hZ, hXX, hZX, hZXM]
 
@@ -307,24 +309,21 @@ noncomputable def twirlM (q : Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
   (M + pmat (eQ q) 0 * M * pmat (eQ q) 0) +
     pmat 0 (eQ q) * (M + pmat (eQ q) 0 * M * pmat (eQ q) 0) * pmat 0 (eQ q)
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem f2_add_add_self (e a : Q → F2) : e + a + e = a := by
-  rw [add_comm e a, add_assoc, f2_add_self, add_zero]
-
 /-- `X_q P X_q = (-1)^{b_q} P` for `P = X^a Z^b`. -/
 theorem pmat_conjX (q : Q) (a b : Q → F2) :
-    pmat (eQ q) 0 * pmat a b * pmat (eQ q) 0 = sg (b ⬝ᵥ eQ q) • pmat a b := by
-  rw [pmat_mul_pmat, Matrix.smul_mul, pmat_mul_pmat, smul_smul, zero_dotProduct, sg_zero,
-    one_mul, zero_add, add_zero, f2_add_add_self]
+    pmat (eQ q) 0 * pmat a b * pmat (eQ q) 0 = F2.sign ℂ (b ⬝ᵥ eQ q) • pmat a b := by
+  rw [pmat_mul_pmat, Matrix.smul_mul, pmat_mul_pmat, smul_smul, zero_dotProduct, F2.sign_zero,
+    one_mul, zero_add, add_zero, F2.vec_add_add_cancel_left]
 
 /-- `Z_q P Z_q = (-1)^{a_q} P` for `P = X^a Z^b`. -/
 theorem pmat_conjZ (q : Q) (a b : Q → F2) :
-    pmat 0 (eQ q) * pmat a b * pmat 0 (eQ q) = sg (eQ q ⬝ᵥ a) • pmat a b := by
-  rw [pmat_mul_pmat, Matrix.smul_mul, pmat_mul_pmat, smul_smul, dotProduct_zero, sg_zero,
-    mul_one, zero_add, add_zero, f2_add_add_self]
+    pmat 0 (eQ q) * pmat a b * pmat 0 (eQ q) = F2.sign ℂ (eQ q ⬝ᵥ a) • pmat a b := by
+  rw [pmat_mul_pmat, Matrix.smul_mul, pmat_mul_pmat, smul_smul, dotProduct_zero, F2.sign_zero,
+    mul_one, zero_add, add_zero, F2.vec_add_add_cancel_left]
 
 theorem twirlM_pmat (q : Q) (a b : Q → F2) :
-    twirlM q (pmat a b) = ((1 + sg (b ⬝ᵥ eQ q)) * (1 + sg (eQ q ⬝ᵥ a))) • pmat a b := by
+    twirlM q (pmat a b) = ((1 + F2.sign ℂ (b ⬝ᵥ eQ q)) * (1 + F2.sign ℂ (eQ q ⬝ᵥ a))) • pmat a b :=
+      by
   unfold twirlM
   rw [pmat_conjX, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, pmat_conjZ]
   module
@@ -366,10 +365,10 @@ theorem twirlM_eq_smul_one (q : Q) {M : Matrix (Q → F2) (Q → F2) ℂ}
         rw [ha0, hb0, pmat_zero_zero]
         exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
       · have h1 : a q = 1 := (F2.eq_zero_or_eq_one _).resolve_left haq
-        rw [single_dotProduct, one_mul, h1, sg_one, add_neg_cancel, mul_zero, zero_smul]
+        rw [single_dotProduct, one_mul, h1, F2.sign_one, add_neg_cancel, mul_zero, zero_smul]
         exact Submodule.zero_mem _
     · have h1 : b q = 1 := (F2.eq_zero_or_eq_one _).resolve_left hbq
-      rw [dotProduct_single, mul_one, h1, sg_one, add_neg_cancel, zero_mul, zero_smul]
+      rw [dotProduct_single, mul_one, h1, F2.sign_one, add_neg_cancel, zero_mul, zero_smul]
       exact Submodule.zero_mem _
 
 /-- The twirl is additive. -/

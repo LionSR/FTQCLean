@@ -15,7 +15,7 @@ unit scalar. The character on the live data can be charged to local sources.
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Noise (DataBits)
 
 namespace LatticeSurgery.Seam.Parallel
@@ -50,7 +50,7 @@ noncomputable def phaseMask (fs : List (Mark m)) : DataBits m :=
 private theorem run_entry (fs : List (Mark m)) (ks : List Clock) (nd : ks.Nodup) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ y x : Bits m,
       run fs ks y x = if y = fly (ks.flatMap enabled) x + (fs.map (kick ks)).sum
-        then c * bitSign (rollback fs ks ⬝ᵥ x) else 0 := by
+        then c * F2.sign ℂ (rollback fs ks ⬝ᵥ x) else 0 := by
   induction ks with
   | nil =>
     have quiet : (fs.map (kick ([] : List Clock))).sum = (0 : Bits m) := by
@@ -59,20 +59,20 @@ private theorem run_entry (fs : List (Mark m)) (ks : List Clock) (nd : ks.Nodup)
       funext w
       cases w <;> simp [fly, delta]
     exact ⟨1, norm_one, fun y x => by
-      simp [run, quiet, idFly, rollback, bitSign, Matrix.one_apply]⟩
+      simp [run, quiet, idFly, rollback, F2.sign, Matrix.one_apply]⟩
   | cons k ks ih =>
     obtain ⟨fresh, nd'⟩ := List.nodup_cons.mp nd
     obtain ⟨c, hc, h⟩ := ih nd'
     let P := atClock k fs
-    refine ⟨c * bitSign (rollback fs ks ⬝ᵥ P.x) * Complex.I ^ P.phase.val,
-      by simp [bitSign, hc], ?_⟩
+    refine ⟨c * F2.sign ℂ (rollback fs ks ⬝ᵥ P.x) * Complex.I ^ P.phase.val,
+      by simp [F2.sign, hc], ?_⟩
     intro y x
     simp only [run, Matrix.mul_apply, gate_entry, Pauli.toMatrix_apply, mul_ite, mul_zero,
       mul_one, sum_ite_eq', mem_univ, ite_true]
     rw [h, fly_add, fly_append, List.flatMap_cons, add_assoc, kicks_cons k ks fresh,
       rollback, backward_dot, add_dotProduct, dotProduct_add, sign_add, sign_add]
     split_ifs
-    · unfold bitSign P
+    · unfold F2.sign P
       ring
     · simp
 
@@ -81,7 +81,7 @@ and overlapping faults. The scalar is independent of the input and report. -/
 theorem measured_entry (fs : List (Mark m)) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (s : Word m) (y x : DataBits m),
       measured fs s y x = if s = surfaceMergeHZ m *ᵥ x + curSum fs ∧ y = x + dataSum fs
-        then c * bitSign (phaseMask fs ⬝ᵥ x) else 0 := by
+        then c * F2.sign ℂ (phaseMask fs ⬝ᵥ x) else 0 := by
   obtain ⟨c, hc, h⟩ := run_entry fs clocks (by decide)
   refine ⟨c, hc, fun s y x => ?_⟩
   rw [measured, capped_eq, Matrix.submatrix_apply, h, kicks_clocks,

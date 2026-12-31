@@ -124,21 +124,22 @@ def look (i : ℕ) (k : Fin 3) : Literal := F[i]?.getD (fun _ => (0, false)) k
 
 /-- The row of the check of the variable `v`. -/
 noncomputable def variableRow (v : ℕ) : List F2 :=
-  ((List.range (size F)).flatMap fun x => [ofBool (decide (x = v)), ofBool (decide (x = v))]) ++
+  ((List.range (size F)).flatMap fun x => [F2.ofBool (decide (x = v)),
+    F2.ofBool (decide (x = v))]) ++
     (List.range F.length).flatMap fun _ => places.map fun _ => 0
 
 /-- The row of the check of the clause `i`. -/
 noncomputable def clauseRow (i : ℕ) : List F2 :=
   ((List.range (size F)).flatMap fun _ => [0, 0]) ++
-    (List.range F.length).flatMap fun j => places.map fun _ => ofBool (decide (j = i))
+    (List.range F.length).flatMap fun j => places.map fun _ => F2.ofBool (decide (j = i))
 
 /-- The row of the check of the place `k` of the clause `i`. -/
 noncomputable def placeRow (i : ℕ) (k : Fin 3) : List F2 :=
   ((List.range (size F)).flatMap fun x =>
-      [ofBool (decide (x = (look F i k).1) && (look F i k).2),
-        ofBool (decide (x = (look F i k).1) && !(look F i k).2)]) ++
+      [F2.ofBool (decide (x = (look F i k).1) && (look F i k).2),
+        F2.ofBool (decide (x = (look F i k).1) && !(look F i k).2)]) ++
     (List.range F.length).flatMap fun j => places.map fun A =>
-      ofBool (decide (j = i) && decide (k ∈ A.val))
+      F2.ofBool (decide (j = i) && decide (k ∈ A.val))
 
 /-- The rows of the matrix with their syndromes. -/
 noncomputable def rowList : List (List F2 × F2) :=
@@ -167,27 +168,27 @@ theorem map_columns_variable (v : Fin (size F)) :
     (columns (size F) F.length).map (checkMatrix (lit F) (.inl v)) = variableRow F v := by
   rw [columns, variableRow, List.map_append, List.map_flatMap, List.map_flatMap,
     ← flatMap_finRange, ← flatMap_finRange]
-  simp [checkMatrix, ofBool, Fin.ext_iff, Function.comp_def]
+  simp [checkMatrix, F2.ofBool, Fin.ext_iff, Function.comp_def]
 
 theorem map_columns_clause (i : Fin F.length) :
     (columns (size F) F.length).map (checkMatrix (lit F) (.inr (.inl i))) = clauseRow F i := by
   rw [columns, clauseRow, List.map_append, List.map_flatMap, List.map_flatMap,
     ← flatMap_finRange, ← flatMap_finRange]
-  simp [checkMatrix, ofBool, Fin.ext_iff, Function.comp_def]
+  simp [checkMatrix, F2.ofBool, Fin.ext_iff, Function.comp_def]
 
 theorem map_columns_place (i : Fin F.length) (k : Fin 3) :
     (columns (size F) F.length).map (checkMatrix (lit F) (.inr (.inr ⟨i, k⟩))) =
       placeRow F i k := by
   rw [columns, placeRow, List.map_append, List.map_flatMap, List.map_flatMap,
     ← flatMap_finRange, ← flatMap_finRange, look_eq]
-  refine congrArg₂ (· ++ ·) (by simp [checkMatrix, ofBool, Fin.ext_iff, lit])
+  refine congrArg₂ (· ++ ·) (by simp [checkMatrix, F2.ofBool, Fin.ext_iff, lit])
     (List.flatMap_congr fun j _ => ?_)
   rw [List.map_map]
   refine List.map_congr_left fun A _ => ?_
   by_cases hj : j = i
   · subst hj
-    simp [checkMatrix, ofBool]
-  · simp [checkMatrix, ofBool, hj, Fin.val_ne_of_ne hj]
+    simp [checkMatrix, F2.ofBool]
+  · simp [checkMatrix, F2.ofBool, hj, Fin.val_ne_of_ne hj]
 
 theorem data_ofClauses : (ofClauses F).data =
     (size F * 2 + F.length * places.length, rowList F, size F + F.length) := by
@@ -327,7 +328,7 @@ theorem inP_of_pauli_decoder {D : PauliInstance → List Bool}
     exact ⟨h x, fun hP => ⟨error x.2.1 (D x), hP⟩⟩
 
 /-- The vector over `F2` written as a list of bits. -/
-def vector (n : ℕ) (w : List Bool) : Fin n → F2 := fun j => ofBool (value w j)
+def vector (n : ℕ) (w : List Bool) : Fin n → F2 := fun j => F2.ofBool (value w j)
 
 /-- The bits of a vector as the exponents of `X` of an operator with no `Z`. -/
 def interleave (w : List Bool) : List Bool := w.flatMap fun v => [v, false]
@@ -344,8 +345,8 @@ theorem value_interleave (w : List Bool) (j : ℕ) :
 theorem error_interleave (n : ℕ) (w : List Bool) :
     error n (interleave w) = GenPauli.ofX (vector n w) := by
   refine GenPauli.ext (funext fun j => ?_) (funext fun j => ?_) rfl
-  · exact congrArg ofBool (value_interleave w j).1
-  · exact congrArg ofBool (value_interleave w j).2
+  · exact congrArg F2.ofBool (value_interleave w j).1
+  · exact congrArg F2.ofBool (value_interleave w j).2
 
 /-- **A decoder for linear codes that works in polynomial time decides every problem in NP in
 polynomial time.** The decoder `D` is given the parity check matrix, a syndrome and a weight `w`,

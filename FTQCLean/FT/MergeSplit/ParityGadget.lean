@@ -77,11 +77,11 @@ structure IsParityEncoder (δ : Matrix S P F2) (Z X : (P → F2) → Matrix (ι 
   /-- It is an isometry. -/
   isometry : Vᴴ * V = 1
   /-- The logical operators `Z`. -/
-  z : ∀ u, Z u * V = V * diagonal fun x => sgn (u ⬝ᵥ x)
+  z : ∀ u, Z u * V = V * diagonal fun x => F2.sign ℂ (u ⬝ᵥ x)
   /-- The logical operators `X`. -/
   x : ∀ w, δ *ᵥ w = 0 → X w * V = V * shift w
   /-- The measured parities. -/
-  m : ∀ v, M v * V = V * diagonal fun x => sgn (v ⬝ᵥ δ *ᵥ x)
+  m : ∀ v, M v * V = V * diagonal fun x => F2.sign ℂ (v ⬝ᵥ δ *ᵥ x)
 
 variable {G} {δ : Matrix S P F2} {E : Finset G.C.Mech} {V : Matrix (ι → F2) (P → F2) ℂ}
   {Z X : (P → F2) → Matrix (ι → F2) (ι → F2) ℂ} {M : (S → F2) → Matrix (ι → F2) (ι → F2) ℂ}
@@ -91,11 +91,11 @@ omit [Fintype D] [DecidableEq D] in
 /-- **The noisy circuit reads the state of the ideal measurement**, up to the flips by the
 faults. -/
 theorem sum_readMap (hV : IsParityEncoder δ Z X M V)
-    (hZ : ∀ p u, G.Z u * G.C.noisyKraus E p = sgn (u ⬝ᵥ e) • (G.C.noisyKraus E p * Z u))
+    (hZ : ∀ p u, G.Z u * G.C.noisyKraus E p = F2.sign ℂ (u ⬝ᵥ e) • (G.C.noisyKraus E p * Z u))
     (hX : ∀ p w, δ *ᵥ w = 0 →
-      G.X w * G.C.noisyKraus E p = sgn (g ⬝ᵥ w) • (G.C.noisyKraus E p * X w))
+      G.X w * G.C.noisyKraus E p = F2.sign ℂ (g ⬝ᵥ w) • (G.C.noisyKraus E p * X w))
     (hM : ∀ p v, G.C.noisyKraus E p * M v =
-      sgn (v ⬝ᵥ (G.outcome E p + d)) • G.C.noisyKraus E p) (ρ : Matrix (P → F2) (P → F2) ℂ) :
+      F2.sign ℂ (v ⬝ᵥ (G.outcome E p + d)) • G.C.noisyKraus E p) (ρ : Matrix (P → F2) (P → F2) ℂ) :
     ∑ p, readMap δ G.Z G.X (G.outcome E p)
       ((G.C.noisyKraus E p * V) * ρ * (G.C.noisyKraus E p * V)ᴴ) =
         logicalFlip d e g (parityMeasure δ ρ) := by
@@ -122,11 +122,11 @@ theorem sum_readMap (hV : IsParityEncoder δ Z X M V)
   have hterm : ∀ p, (if (i.1 = G.outcome E p ∧ j.1 = G.outcome E p) ∧ δ *ᵥ w = 0 then
       (G.X w * jointProj G.Z i.2 *
         ((G.C.noisyKraus E p * V) * ρ * (G.C.noisyKraus E p * V)ᴴ)).trace else 0) =
-      sgn (g ⬝ᵥ w) * (((G.C.noisyKraus E p)ᴴ * G.C.noisyKraus E p) *
+      F2.sign ℂ (g ⬝ᵥ w) * (((G.C.noisyKraus E p)ᴴ * G.C.noisyKraus E p) *
         (V * (B * A * ρ) * Vᴴ)).trace := by
     intro p
     set K := G.C.noisyKraus E p with hK
-    have h3 : G.X w * jointProj G.Z i.2 * (K * V) = sgn (g ⬝ᵥ w) • (K * (V * A)) := by
+    have h3 : G.X w * jointProj G.Z i.2 * (K * V) = F2.sign ℂ (g ⬝ᵥ w) • (K * (V * A)) := by
       rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ K, jointProj_mul_of_move (hZ p),
         Matrix.mul_assoc K, ← Matrix.mul_assoc (G.X w), hX p w h2, Matrix.smul_mul,
         Matrix.mul_assoc K,
@@ -189,12 +189,12 @@ theorem sandwich_sandwich {k l n : Type} [Fintype k] [Fintype l] (K : Matrix n l
 of the faults (`d`, `e`, `g`) and those of the correction for the syndrome `σ`. -/
 theorem decode_comp_encoder (hV : IsParityEncoder δ Z X M V)
     (hchk : ∀ p c, Pauli.toMatrix (G.chk c) * (G.C.noisyKraus E p * V) =
-      sgn (G.par c ⬝ᵥ G.C.outcomes E p + σ c) • (G.C.noisyKraus E p * V))
-    (hZ : ∀ p u, G.Z u * G.C.noisyKraus E p = sgn (u ⬝ᵥ e) • (G.C.noisyKraus E p * Z u))
+      F2.sign ℂ (G.par c ⬝ᵥ G.C.outcomes E p + σ c) • (G.C.noisyKraus E p * V))
+    (hZ : ∀ p u, G.Z u * G.C.noisyKraus E p = F2.sign ℂ (u ⬝ᵥ e) • (G.C.noisyKraus E p * Z u))
     (hX : ∀ p w, δ *ᵥ w = 0 →
-      G.X w * G.C.noisyKraus E p = sgn (g ⬝ᵥ w) • (G.C.noisyKraus E p * X w))
+      G.X w * G.C.noisyKraus E p = F2.sign ℂ (g ⬝ᵥ w) • (G.C.noisyKraus E p * X w))
     (hM : ∀ p v, G.C.noisyKraus E p * M v =
-      sgn (v ⬝ᵥ (G.outcome E p + d)) • G.C.noisyKraus E p) :
+      F2.sign ℂ (v ⬝ᵥ (G.outcome E p + d)) • G.C.noisyKraus E p) :
     G.decode δ E ∘ₗ sandwich V V =
       logicalFlip (G.corrOut σ + d) (G.corrZ σ + e) (G.corrX σ + g) ∘ₗ parityMeasure δ := by
   refine LinearMap.ext fun ρ => ?_

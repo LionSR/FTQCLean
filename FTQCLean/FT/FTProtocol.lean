@@ -774,7 +774,7 @@ theorem isPairStateHat_bellHatMap_cliffordAction (C : Clifford lam) :
         cliffordAction L C q.1 by f2_abel)
       rwa [map_add, logCoords_eq_zero L hq₁₂, zero_add, cliffordAction, logicalAction_apply,
         logCoords_logLift] at h
-    rw [hcp, hcq, form_sympImage, f2_add_self]
+    rw [hcp, hcq, form_sympImage, ZModModule.add_self]
   · -- coisotropic
     have hp₁ : p.1 ∈ Symp.dual S.hat := fun v hv => by
       have := hp (v, 0) ⟨hiso hv, (Symp.dual S.hat).zero_mem, by
@@ -789,7 +789,7 @@ theorem isPairStateHat_bellHatMap_cliffordAction (C : Clifford lam) :
       have hmem :
           (logLift L a, logLift L (φ.sympImage a)) ∈ bellHatMap S.hat (cliffordAction L C) :=
         ⟨logLift_mem_dual L a, logLift_mem_dual L _, by
-          rw [cliffordAction, logicalAction_apply, logCoords_logLift, f2_add_self]
+          rw [cliffordAction, logicalAction_apply, logCoords_logLift, ZModModule.add_self]
           exact S.hat.zero_mem⟩
       have h := hp _ hmem
       rw [Symp.form_comm (logLift L a), Symp.form_comm (logLift L (φ.sympImage a)),

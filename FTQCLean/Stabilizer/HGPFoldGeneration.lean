@@ -112,14 +112,9 @@ theorem transposeMatrix_mulVec (u : κ × κ → F2) : transposeMatrix κ *ᵥ u
 
 /-! ### Lower and upper unipotent symplectic matrices -/
 
-/-- Over `F₂` every matrix is its own negative. -/
-theorem matrix_add_self {m o : Type*} (M : Matrix m o F2) : M + M = 0 := by
-  ext i j
-  exact CharTwo.add_self_eq_zero _
-
 /-- Over `F₂`, `-M = M`. -/
 theorem matrix_neg_eq {m o : Type*} (M : Matrix m o F2) : -M = M :=
-  neg_eq_of_add_eq_zero_left (matrix_add_self M)
+  neg_eq_of_add_eq_zero_left (ZModModule.add_self M)
 
 variable (κ) in
 /-- The lower unipotent matrix `[[1, 0], [B, 1]]`: `(x, z) ↦ (x, z + B x)` (for `B` a matrix unit,
@@ -218,7 +213,7 @@ def gadgetSet : Set (symplecticGroup (κ × κ) F2) :=
 theorem one_add_single_mul_self {c t : κ × κ} (h : c ≠ t) :
     (1 + single t c (1 : F2)) * (1 + single t c 1) = 1 := by
   simp only [add_mul, mul_add, one_mul, mul_one]
-  rw [single_mul_single_of_ne (h := h), add_zero, add_assoc, matrix_add_self, add_zero]
+  rw [single_mul_single_of_ne (h := h), add_zero, add_assoc, ZModModule.add_self, add_zero]
 
 /-- `E_{ij} E_{kl} = 0` for `j ≠ k`. -/
 theorem single_mul_single_one_of_ne {i j k l : κ × κ} (h : j ≠ k) :
@@ -277,7 +272,7 @@ theorem hSwapMatrix_mul_self : hSwapMatrix κ * hSwapMatrix κ = 1 := by
 
 /-- CZ-S squares to `1`. -/
 theorem czSMatrix_mul_self : czSMatrix κ * czSMatrix κ = 1 := by
-  rw [czSMatrix, lowerM_mul, matrix_add_self, lowerM, fromBlocks_one]
+  rw [czSMatrix, lowerM_mul, ZModModule.add_self, lowerM, fromBlocks_one]
 
 /-- A `CNOT` squares to `1`. -/
 theorem cnotMatrix_mul_self {c t : κ × κ} (h : c ≠ t) :
@@ -343,7 +338,7 @@ theorem inG_phase_of_ne {i j : κ} (hij : i ≠ j) : InG κ (Symp.phaseMatrix (i
           single (i, j) (i, i) 1) + (single (i, i) (i, j) 1 + single (i, i) (i, j) 1) := by
     abel
   rw [e]
-  simp only [matrix_add_self, add_zero]
+  simp only [ZModModule.add_self, add_zero]
 
 set_option linter.flexible false in
 /-- `(1 + E_{bq}) (1 + E_{qb}) E_{bb} (1 + E_{bq}) (1 + E_{qb}) = E_{qq}` for `b ≠ q`: two `CNOT`
@@ -397,7 +392,7 @@ theorem inG_hadamard (q : κ × κ) : InG κ (Symp.hadamardMatrix q) := by
     Symp.hadamardMatrix]
   simp only [mul_one, single_mul_single_same, mul_zero, add_zero, one_mul, zero_add,
     sub_eq_add_neg, matrix_neg_eq]
-  rw [add_mul, one_mul, single_mul_single_same, mul_one, add_assoc, matrix_add_self, add_zero,
+  rw [add_mul, one_mul, single_mul_single_same, mul_one, add_assoc, ZModModule.add_self, add_zero,
     add_comm (single q q 1) 1]
 
 variable (κ) in

@@ -288,9 +288,9 @@ theorem nodup_segsOf (hR : (R.map Prod.fst).Nodup) : ((segsOf R).map Prod.fst).N
     rcases hz with rfl | ⟨q, -, rfl⟩ <;> rcases hz' with h | ⟨q', -, h⟩ <;>
       simp_all
 
-theorem seg_segsOf : ∀ sg ∈ segsOf R, ∀ y ∈ sg.2,
-    tagS R y.1 = sg.1 ∧ ∀ z ∈ y.2, ownF R z = none ∨ ownF R z = some sg.1 := by
-  intro sg hsg y hy
+theorem seg_segsOf : ∀ F2.sign ℂ ∈ segsOf R, ∀ y ∈ F2.sign ℂ.2,
+    tagS R y.1 = F2.sign ℂ.1 ∧ ∀ z ∈ y.2, ownF R z = none ∨ ownF R z = some (F2.sign ℂ).1 := by
+  intro (F2.sign ℂ) hsg y hy
   simp only [segsOf, List.mem_flatMap, List.mem_cons, List.mem_map] at hsg
   obtain ⟨x, -, rfl | ⟨q, hq, rfl⟩⟩ := hsg
   · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hy

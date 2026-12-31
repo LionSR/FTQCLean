@@ -271,35 +271,12 @@ end Pi
 
 section Pairing
 
-/-- **The sign character of `F2`**: `a ↦ (-1)^a`. -/
-def signF2 (a : F2) : ℝ := if a = 0 then 1 else -1
-
-private theorem f2_cases (a : F2) : a = 0 ∨ a = 1 := by
-  revert a
-  decide
-
-theorem signF2_add (a b : F2) : signF2 (a + b) = signF2 a * signF2 b := by
-  have h11 : (1 : F2) + 1 = 0 := rfl
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    simp [signF2, h11]
-
-private theorem add_self_f2 {V : Type*} [AddCommGroup V] [Module F2 V] (v : V) : v + v = 0 := by
-  rw [← two_smul F2 v, show (2 : F2) = 0 from rfl, zero_smul]
-
-private theorem eq_of_add_eq_zero_f2 {V : Type*} [AddCommGroup V] [Module F2 V] {a b : V}
-    (h : a + b = 0) : a = b := by
-  rw [← add_zero a, ← add_self_f2 b, ← add_assoc, h, zero_add]
-
-private theorem f2_eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 := by
-  revert a
-  decide
-
 variable {V : Type*} [AddCommGroup V] [Module F2 V] [Fintype V]
 
 /-- **Sums of a character over a subspace**: `∑_{v ∈ U} (-1)^{f v}` is `|U|` when the functional
 `f` vanishes on `U`, and `0` otherwise. -/
 theorem sum_signF2_mem (U : Submodule F2 V) [DecidablePred (· ∈ U)] (f : V →ₗ[F2] F2) :
-    (∑ v, if v ∈ U then signF2 (f v) else 0) =
+    (∑ v, if v ∈ U then F2.sign ℝ (f v) else 0) =
       open Classical in if ∀ u ∈ U, f u = 0 then (Nat.card U : ℝ) else 0 := by
   classical
   split_ifs with hf
@@ -311,21 +288,21 @@ theorem sum_signF2_mem (U : Submodule F2 V) [DecidablePred (· ∈ U)] (f : V �
       Nat.card_eq_fintype_card, Fintype.card_subtype]
   · push Not at hf
     obtain ⟨u0, hu0, hf0⟩ := hf
-    have h1 := f2_eq_one_of_ne_zero hf0
-    set s := ∑ v, if v ∈ U then signF2 (f v) else 0
+    have h1 := F2.eq_one_of_ne_zero hf0
+    set s := ∑ v, if v ∈ U then F2.sign ℝ (f v) else 0
     have hs : s = -s := by
-      calc s = ∑ v, if v + u0 ∈ U then signF2 (f (v + u0)) else 0 :=
+      calc s = ∑ v, if v + u0 ∈ U then F2.sign ℝ (f (v + u0)) else 0 :=
             (Fintype.sum_equiv (Equiv.addRight u0) _ _ fun _ => rfl).symm
-        _ = ∑ v, -(if v ∈ U then signF2 (f v) else 0) := by
+        _ = ∑ v, -(if v ∈ U then F2.sign ℝ (f v) else 0) := by
             refine Fintype.sum_congr _ _ fun v => ?_
-            simp only [U.add_mem_iff_left hu0, map_add, h1, signF2_add]
-            split_ifs <;> simp [signF2]
+            simp only [U.add_mem_iff_left hu0, map_add, h1, F2.sign_add]
+            split_ifs <;> simp [F2.sign_eq_ite]
         _ = -s := by rw [sum_neg_distrib]
     linarith
 
 /-- **Sums of a character**: `∑_v (-1)^{f v}` is `|V|` when `f = 0` and `0` otherwise. -/
 theorem sum_signF2 (f : V →ₗ[F2] F2) :
-    ∑ v, signF2 (f v) = open Classical in if f = 0 then (Fintype.card V : ℝ) else 0 := by
+    ∑ v, F2.sign ℝ (f v) = open Classical in if f = 0 then (Fintype.card V : ℝ) else 0 := by
   classical
   have h := sum_signF2_mem ⊤ f
   simp only [Submodule.mem_top, ite_true, forall_const] at h
@@ -364,9 +341,9 @@ theorem card_mul_card_annih (β : X →ₗ[F2] Y →ₗ[F2] F2) (hl : ∀ x, (�
   classical
   have := Fintype.ofFinite X
   have := Fintype.ofFinite Y
-  have key : ∑ y : Y, ∑ x : X, (if x ∈ W then signF2 (β x y) else 0) =
+  have key : ∑ y : Y, ∑ x : X, (if x ∈ W then F2.sign ℝ (β x y) else 0) =
       ((Nat.card W * Nat.card (annih β W) : ℕ) : ℝ) := by
-    have h : ∀ y : Y, (∑ x : X, if x ∈ W then signF2 (β x y) else 0) =
+    have h : ∀ y : Y, (∑ x : X, if x ∈ W then F2.sign ℝ (β x y) else 0) =
         if y ∈ annih β W then (Nat.card W : ℝ) else 0 := fun y => by
       have := sum_signF2_mem W (β.flip y)
       simp only [LinearMap.flip_apply] at this
@@ -375,13 +352,13 @@ theorem card_mul_card_annih (β : X →ₗ[F2] Y →ₗ[F2] F2) (hl : ∀ x, (�
     rw [Fintype.sum_congr _ _ h, Finset.sum_ite, sum_const_zero, add_zero, sum_const,
       nsmul_eq_mul, Nat.cast_mul, mul_comm, Nat.card_eq_fintype_card (α := annih β W),
       Fintype.card_subtype]
-  have key2 : ∑ y : Y, ∑ x : X, (if x ∈ W then signF2 (β x y) else 0) = (Nat.card Y : ℝ) := by
+  have key2 : ∑ y : Y, ∑ x : X, (if x ∈ W then F2.sign ℝ (β x y) else 0) = (Nat.card Y : ℝ) := by
     rw [Finset.sum_comm]
-    have h : ∀ x : X, (∑ y : Y, if x ∈ W then signF2 (β x y) else 0) =
+    have h : ∀ x : X, (∑ y : Y, if x ∈ W then F2.sign ℝ (β x y) else 0) =
         if x = 0 then (Nat.card Y : ℝ) else 0 := fun x => by
       by_cases hx : x = 0
       · subst hx
-        simp [signF2, Nat.card_eq_fintype_card]
+        simp [F2.sign_eq_ite, Nat.card_eq_fintype_card]
       · have hβ : β x ≠ 0 := fun h => hx (hl x fun y => by rw [h, LinearMap.zero_apply])
         simp only [hx, ↓reduceIte]
         split_ifs
@@ -626,7 +603,7 @@ noncomputable def mixedAmp (β : X →ₗ[F2] Y →ₗ[F2] F2) (bas : ι → Boo
   if selLin bas y = y then
     (((Real.sqrt ((Nat.card Y : ℝ) ^ #(univ.filter fun i => bas i = true)))⁻¹ : ℝ) : ℂ) *
       ∑ x : ι → X, if ∀ i, bas i = false → x i = (y i).1 then
-        (signF2 (piPair β x (zPart y)) : ℂ) * ψ x else 0
+        (F2.sign ℝ (piPair β x (zPart y)) : ℂ) * ψ x else 0
   else 0
 
 omit [DecidableEq ι] [Fintype X] [Fintype Y] in
@@ -652,7 +629,7 @@ private noncomputable def ampR (β : X →ₗ[F2] Y →ₗ[F2] F2) (bas : ι →
   if selLin bas y = y then
     (Real.sqrt ((Nat.card Y : ℝ) ^ #(univ.filter fun i => bas i = true)))⁻¹ *
       ∑ x : ι → X, if ∀ i, bas i = false → x i = (y i).1 then
-        signF2 (piPair β x (zPart y)) * φ x else 0
+        F2.sign ℝ (piPair β x (zPart y)) * φ x else 0
   else 0
 
 omit [Fintype Y] in
@@ -673,18 +650,18 @@ private theorem sum_slice_sign (β : X →ₗ[F2] Y →ₗ[F2] F2) (hl : ∀ x, 
     (∑ y : ι → X × Y, open Classical in
       if selLin bas y = y ∧ (∀ i, bas i = false → x i = (y i).1) ∧
           (∀ i, bas i = false → x' i = (y i).1) then
-        signF2 (piPair β (x + x') (zPart y)) else 0) =
+        F2.sign ℝ (piPair β (x + x') (zPart y)) else 0) =
       open Classical in
       if x = x' then (Nat.card Y : ℝ) ^ #(univ.filter fun i => bas i = true) else 0 := by
   classical
   set e := Equiv.arrowProdEquivProdArrow ι (fun _ => X) (fun _ => Y)
   set P : Prop := ∀ i, bas i = false → x i = x' i
   set a0 := maskT (fun i => !bas i) x
-  set s : (ι → Y) → ℝ := fun b => signF2 (piPair β (x + x') b)
+  set s : (ι → Y) → ℝ := fun b => F2.sign ℝ (piPair β (x + x') b)
   have step : ∀ a b, (if selLin bas (e.symm (a, b)) = e.symm (a, b) ∧
         (∀ i, bas i = false → x i = (e.symm (a, b) i).1) ∧
         (∀ i, bas i = false → x' i = (e.symm (a, b) i).1) then
-        signF2 (piPair β (x + x') (zPart (e.symm (a, b)))) else 0) =
+        F2.sign ℝ (piPair β (x + x') (zPart (e.symm (a, b)))) else 0) =
       if a = a0 then (if P ∧ b ∈ xBlocks bas then s b else 0) else 0 := fun a b => by
     have hcond : (selLin bas (e.symm (a, b)) = e.symm (a, b) ∧
         (∀ i, bas i = false → x i = (e.symm (a, b) i).1) ∧
@@ -722,7 +699,7 @@ private theorem sum_slice_sign (β : X →ₗ[F2] Y →ₗ[F2] F2) (hl : ∀ x, 
     by_cases hx : x = x'
     · subst hx
       have h0 : ∀ u ∈ xBlocks (Y := Y) bas, piPair β (x + x) u = 0 := fun u _ => by
-        rw [add_self_f2 x, map_zero,
+        rw [ZModModule.add_self x, map_zero,
           LinearMap.zero_apply]
       rw [ite_eq_left h0, ite_eq_left rfl]
     · have hn : ¬ ∀ u ∈ xBlocks (Y := Y) bas, piPair β (x + x') u = 0 := by
@@ -740,7 +717,7 @@ private theorem sum_slice_sign (β : X →ₗ[F2] Y →ₗ[F2] F2) (hl : ∀ x, 
                 exact absurd hj (by decide)
               · rfl)
             rwa [piPair_single] at this
-          exact eq_of_add_eq_zero_f2 this
+          exact (sub_eq_zero.1 ((ZModModule.sub_eq_add _ _).trans this))
       rw [ite_eq_right hn, ite_eq_right hx]
   · have hx : x ≠ x' := fun h => hP fun i _ => by rw [h]
     simp [hP, hx]
@@ -759,7 +736,7 @@ private theorem sum_ampR_sq (β : X →ₗ[F2] Y →ₗ[F2] F2) (hl : ∀ x, (�
   have hpt : ∀ y, ampR β bas φ y ^ 2 = ∑ x, ∑ x', N ^ 2 * (φ x * φ x') *
       (if selLin bas y = y ∧ (∀ i, bas i = false → x i = (y i).1) ∧
           (∀ i, bas i = false → x' i = (y i).1) then
-        signF2 (piPair β (x + x') (zPart y)) else 0) := fun y => by
+        F2.sign ℝ (piPair β (x + x') (zPart y)) else 0) := fun y => by
     unfold ampR
     by_cases hs : selLin bas y = y
     · simp only [hs, ↓reduceIte, true_and]
@@ -767,7 +744,7 @@ private theorem sum_ampR_sq (β : X →ₗ[F2] Y →ₗ[F2] F2) (hl : ∀ x, (�
       refine sum_congr rfl fun x _ => ?_
       rw [mul_sum]
       refine sum_congr rfl fun x' _ => ?_
-      rw [map_add, LinearMap.add_apply, signF2_add]
+      rw [map_add, LinearMap.add_apply, F2.sign_add]
       split_ifs <;> first | (exfalso; tauto) | ring
     · simp [hs]
   rw [Fintype.sum_congr _ _ hpt, Finset.sum_comm]
@@ -856,10 +833,10 @@ theorem norm_mixedAmp_cssVec_sq [Finite Y] (β : X →ₗ[F2] Y →ₗ[F2] F2)
     · rw [ite_eq_left hs]
       have hsl := (selLin_eq_self_iff bas y).1 hs
       have hsum : (∑ x : ι → X, if ∀ i, bas i = false → x i = (y i).1 then
-            signF2 (piPair β x (zPart y)) * φ x else 0) =
+            F2.sign ℝ (piPair β x (zPart y)) * φ x else 0) =
           1 / Real.sqrt (Nat.card W) * ∑ x : ι → X,
             if x ∈ W ∧ ∀ i, bas i = false → x i = (y i).1 then
-              signF2 (piPair β x (zPart y)) else 0 := by
+              F2.sign ℝ (piPair β x (zPart y)) else 0 := by
         rw [mul_sum]
         refine sum_congr rfl fun x _ => ?_
         simp only [φ]
@@ -869,9 +846,9 @@ theorem norm_mixedAmp_cssVec_sq [Finite Y] (β : X →ₗ[F2] Y →ₗ[F2] F2)
       · obtain ⟨w, hwW, hwy⟩ := hw
         -- Translate by `w`.
         have htr : (∑ x : ι → X, if x ∈ W ∧ ∀ i, bas i = false → x i = (y i).1 then
-              signF2 (piPair β x (zPart y)) else 0) =
-            signF2 (piPair β w (zPart y)) *
-              ∑ u : ι → X, if u ∈ W0 then signF2 (piPair β u (zPart y)) else 0 := by
+              F2.sign ℝ (piPair β x (zPart y)) else 0) =
+            F2.sign ℝ (piPair β w (zPart y)) *
+              ∑ u : ι → X, if u ∈ W0 then F2.sign ℝ (piPair β u (zPart y)) else 0 := by
           rw [mul_sum, ← Fintype.sum_equiv (Equiv.addLeft w) _ _ fun _ => rfl]
           refine sum_congr rfl fun u _ => ?_
           have hc : (w + u ∈ W ∧ ∀ i, bas i = false → (w + u) i = (y i).1) ↔ u ∈ W0 := by
@@ -884,7 +861,7 @@ theorem norm_mixedAmp_cssVec_sq [Finite Y] (β : X →ₗ[F2] Y →ₗ[F2] F2)
             · simp [← hwy i hi]
             · simp
           simp only [Equiv.coe_addLeft]
-          rw [map_add, LinearMap.add_apply, signF2_add]
+          rw [map_add, LinearMap.add_apply, F2.sign_add]
           simp only [hc]
           split_ifs <;> simp
         have hW0 := sum_signF2_mem W0 ((piPair β).flip (zPart y))
@@ -921,17 +898,17 @@ theorem norm_mixedAmp_cssVec_sq [Finite Y] (β : X →ₗ[F2] Y →ₗ[F2] F2)
               exact ⟨((hsl i).1 hi).symm, hzi⟩
         by_cases h0 : ∀ u ∈ W0, piPair β u (zPart y) = 0
         · simp only [eq_true h0, eq_true (hmem.2 h0), ↓reduceIte]
-          have hsg : signF2 (piPair β w (zPart y)) ^ 2 = 1 := by
-            unfold signF2
+          have hsg : F2.sign ℝ (piPair β w (zPart y)) ^ 2 = 1 := by
+            simp only [F2.sign_eq_ite]
             split_ifs <;> norm_num
           calc (N * (1 / Real.sqrt (Nat.card W) *
-                (signF2 (piPair β w (zPart y)) * (Nat.card W0 : ℝ)))) ^ 2 =
-              c * signF2 (piPair β w (zPart y)) ^ 2 := by ring
+                (F2.sign ℝ (piPair β w (zPart y)) * (Nat.card W0 : ℝ)))) ^ 2 =
+              c * F2.sign ℝ (piPair β w (zPart y)) ^ 2 := by ring
             _ = c := by rw [hsg, mul_one]
         · simp only [eq_false h0, eq_false fun h => h0 (hmem.1 h), ↓reduceIte]
           ring
       · have h0 : (∑ x : ι → X, if x ∈ W ∧ ∀ i, bas i = false → x i = (y i).1 then
-              signF2 (piPair β x (zPart y)) else 0) = 0 :=
+              F2.sign ℝ (piPair β x (zPart y)) else 0) = 0 :=
           sum_eq_zero fun x _ => ite_eq_right fun h => hw ⟨x, h.1, h.2⟩
         have hyS : y ∉ S := by
           rintro ⟨p, hp, rfl⟩

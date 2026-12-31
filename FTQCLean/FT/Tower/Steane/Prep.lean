@@ -110,10 +110,10 @@ theorem length_prep (k : Kind) (hk : k.IsPrep) : (gateOps k).length = 76 := by
 
 theorem cls_strG_of (k : Kind) (hk : k.IsPrep) (ρ : (numFrag k).Loc → F2) (bs : List Bool)
     (hbs : bs.length = 76)
-    (hρ : ∀ m : Fin (gateOps k).length, ρ m = b2f (bs.reverse.getD m.val false)) (start : ℕ)
+    (hρ : ∀ m : Fin (gateOps k).length, ρ m = F2.ofBool (bs.reverse.getD m.val false)) (start : ℕ)
     (hs : start + 7 ≤ 76) : cls (strG k ρ start) = clsAt76 bs start := by
   have hl := length_prep k hk
-  have e : strG k ρ start = fun i => b2f (bs.getD (75 - (start + i.val)) false) := by
+  have e : strG k ρ start = fun i => F2.ofBool (bs.getD (75 - (start + i.val)) false) := by
     funext i
     have hi := i.isLt
     have h1 : start + i.val < (gateOps k).length := by omega

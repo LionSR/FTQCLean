@@ -69,10 +69,6 @@ def moving (w : ℕ) (s : Cell) : F2 := if s.on = true ∧ s.n < w then s.b else
 /-- The empty state; nothing is seen up to the distance `N`. -/
 def empty (N : ℕ) : Cell := ⟨0, 0, false, 0, 0, N, 0⟩
 
-theorem F2_cases (a : F2) : a = 0 ∨ a = 1 := by revert a; decide
-
-theorem F2_ne_zero {a : F2} : a ≠ 0 ↔ a = 1 := by revert a; decide
-
 /-- **Conservation of charge.** -/
 theorem conservation {w : ℕ} (hw : 1 ≤ w) (a : F2) (s l : Cell) :
     a + (next w a s l).o =
@@ -134,7 +130,7 @@ theorem cover {w N : ℕ} (hw : 1 ≤ w) (I : ℕ → ZMod L → F2) (t : ℕ) :
         ∃ t₀, t₀ + newAge (I t x) s + 1 = t + 1 ∧ I t₀ x = 1 := by
       intro h
       unfold newAge
-      rcases F2_cases (I t x) with ha | ha
+      rcases F2.eq_zero_or_eq_one (I t x) with ha | ha
       · rw [ha, add_zero] at h
         obtain ⟨h1, t₀, h2, h3⟩ := hx.charge h
         rw [ite_eq_left ha]
@@ -297,7 +293,7 @@ theorem Isolated.quiet {t : ℕ} {j : ℤ} (hj : -(2 * w : ℤ) - 1 ≤ j) (hj' 
   have hc := cover hw I (N := N) t (a + (j : ZMod L))
   constructor
   · by_contra h0
-    obtain ⟨h1, t₀, h2, h3⟩ := hc.charge (F2_ne_zero.1 h0)
+    obtain ⟨h1, t₀, h2, h3⟩ := hc.charge (F2.ne_zero_iff_eq_one.1 h0)
     have := h.source (n := 0) (j := j) (t := t) (by simpa using h3) (Nat.zero_le _)
       (by omega) (by omega) hj hj' hs ht
     omega
@@ -312,7 +308,7 @@ theorem Isolated.age_le {t : ℕ} {j : ℤ} (hj : 0 ≤ j) (hj' : j ≤ 2 * w)
     (hq : (at' w N a I t j).q + I t (a + (j : ZMod L)) = 1) :
     newAge (I t (a + (j : ZMod L))) (at' w N a I t j) + s ≤ t := by
   unfold newAge
-  rcases F2_cases (I t (a + (j : ZMod L))) with ha | ha
+  rcases F2.eq_zero_or_eq_one (I t (a + (j : ZMod L))) with ha | ha
   · rw [ite_eq_left ha]
     rw [ha, add_zero] at hq
     have hc := cover hw I (N := N) t (a + (j : ZMod L))
@@ -346,7 +342,8 @@ theorem Isolated.fill {i : ℕ} (hi : i ≤ w + 1) : ∀ j : ℤ, 0 ≤ j → j 
     have hl : ¬ ((at' w N a I (s + i) (j - 1)).on = true ∧ (at' w N a I (s + i) (j - 1)).n < w) :=
       fun h => by rw [hl'] at h; exact Bool.false_ne_true h.1
     rw [← add_assoc, at'_succ, sum_range_succ, ← h2]
-    rcases F2_cases ((at' w N a I (s + i) j).q + I (s + i) (a + (j : ZMod L))) with hq | hq
+    rcases F2.eq_zero_or_eq_one ((at' w N a I (s + i) j).q + I (s + i) (a + (j : ZMod L))) with hq |
+      hq
     · obtain ⟨⟨h3, h4⟩, h5⟩ := next_of_quiet (w := w) hl hq
       exact ⟨h4, by rw [h3, hq], fun _ => h5⟩
     · have h3 := h.age_le hw hj hj' (by omega) (by omega) hq
@@ -359,7 +356,7 @@ theorem Isolated.no_insertion {t : ℕ} {j : ℤ} (hj : 0 ≤ j) (hj' : j ≤ 2 
     (ht : s + w + 1 ≤ t) (ht' : t ≤ s + 6 * w + 3) : I t (a + (j : ZMod L)) = 0 := by
   by_contra h0
   have hX := h.size
-  have := h.inside t j (F2_ne_zero.1 h0) (by omega) (by omega) (by omega) (by omega)
+  have := h.inside t j (F2.ne_zero_iff_eq_one.1 h0) (by omega) (by omega) (by omega) (by omega)
   omega
 
 /-- An empty box stays empty. -/
@@ -409,7 +406,7 @@ theorem Isolated.settled_right (j : ℤ) (h1 : w < j) (h2 : j ≤ 2 * w) :
   by_contra h0
   have hX := h.size
   have hi' := mem_range.1 hi
-  have := h.inside _ j (F2_ne_zero.1 h0) (by omega) (by omega) (by omega) (by omega)
+  have := h.inside _ j (F2.ne_zero_iff_eq_one.1 h0) (by omega) (by omega) (by omega) (by omega)
   omega
 
 theorem Isolated.settled_sum :
@@ -446,7 +443,7 @@ theorem Isolated.exists_front (hN : w < N) (hex : ∃ n : ℕ, n ≤ w ∧ settl
     refine ⟨Nat.find hex, Nat.find_spec hex, fun m hm => ?_⟩
     have h1 := Nat.find_min hex hm
     have h2 := (Nat.find_spec hex).1
-    exact (F2_cases _).resolve_right fun h3 => h1 ⟨by omega, h3⟩
+    exact (F2.eq_zero_or_eq_one _).resolve_right fun h3 => h1 ⟨by omega, h3⟩
   have hmin' : ∀ j : ℤ, 0 ≤ j → j < n₀ → A j = 0 := fun j hj hj' => by
     obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hj
     exact hmin m (by omega)
@@ -508,7 +505,7 @@ theorem Isolated.exists_front (hN : w < N) (hex : ∃ n : ℕ, n ≤ w ∧ settl
             rw [show j - ((j - n₀).toNat : ℤ) = n₀ by omega, hi']
             exact ((ih i' (by omega) (by omega)).1 n₀ (by omega) (by omega)).2.1.trans hA₀
       refine ⟨fun j hj hj' => ?_, ?_⟩
-      · rcases F2_cases (A j) with hAj | hAj
+      · rcases F2.eq_zero_or_eq_one (A j) with hAj | hAj
         · obtain ⟨h3, h4, -⟩ := h1 j hj hj'
           rw [← add_assoc, at'_succ,
             h.no_insertion (t := T₁ + i) hj hj' (by omega) (by omega)]
@@ -560,7 +557,7 @@ theorem Isolated.rest (t : ℕ) (j : ℤ) (hj : 0 ≤ j) (hj' : j ≤ 2 * w) (h1
       (at' w N a I (t + 1) j).q = (at' w N a I t j).q := by
   have hins := h.no_insertion (t := t) hj hj' (by omega) (by omega)
   rw [at'_succ]
-  rcases F2_cases ((at' w N a I t j).q) with hq | hq
+  rcases F2.eq_zero_or_eq_one ((at' w N a I t j).q) with hq | hq
   · obtain ⟨⟨h3, h4⟩, h5⟩ := next_of_quiet (w := w) hl
       (show (at' w N a I t j).q + I t (a + (j : ZMod L)) = 0 by rw [hins, hq, add_zero])
     exact ⟨h4, h5, h3.trans hq.symm⟩
@@ -755,7 +752,7 @@ theorem Isolated.out_eq_zero (hN : w < N) {t : ℕ} {j : ℤ} (hj : 0 ≤ j) (hj
       hj hj').2
     · by_cases hjw : j ≤ w
       · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hj
-        exact (F2_cases _).resolve_right (hex n (by omega))
+        exact (F2.eq_zero_or_eq_one _).resolve_right (hex n (by omega))
       · exact hAw j (by omega) hj'
     · rw [(hfill (w + 1) le_rfl j hj hj').1] at h'
       exact Bool.false_ne_true h'.1

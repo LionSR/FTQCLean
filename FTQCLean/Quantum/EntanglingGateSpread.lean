@@ -71,15 +71,17 @@ theorem isProductState_of_det {ψ : ZMod 2 × ZMod 2 → ℂ}
   by_cases h0 : ψ (0, 0) = 0
   · by_cases h1 : ψ (0, 1) = 0
     · refine ⟨fun i ↦ if i = 0 then 0 else 1, fun j ↦ ψ (1, j), fun i j ↦ ?_⟩
-      rcases zmod_two_cases i with rfl | rfl <;> rcases zmod_two_cases j with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+        <;>
         simp [h0, h1]
     · refine ⟨fun i ↦ ψ (i, 1) / ψ (0, 1), fun j ↦ ψ (0, j), fun i j ↦ ?_⟩
       rw [h0, zero_mul] at h
       have h2 : ψ (1, 0) = 0 := (mul_eq_zero.mp h.symm).resolve_left h1
-      rcases zmod_two_cases i with rfl | rfl <;> rcases zmod_two_cases j with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+        <;>
         simp [h0, h1, h2]
   · refine ⟨fun i ↦ ψ (i, 0) / ψ (0, 0), fun j ↦ ψ (0, j), fun i j ↦ ?_⟩
-    rcases zmod_two_cases i with rfl | rfl <;> rcases zmod_two_cases j with rfl | rfl
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
     · field_simp
     · field_simp
     · field_simp

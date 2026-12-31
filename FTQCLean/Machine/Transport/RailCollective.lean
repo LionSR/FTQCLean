@@ -165,19 +165,17 @@ section Pairs
 
 variable (e : A ↪ B)
 
-def spin (x : F2) : ℝ := if x = 0 then 1 else -1
-
 /-- Plus or minus one on a parked atom. On an active pair this is
 twice the difference of one and the excitation count, giving zero for both codewords. -/
 def count (x : A ⊕ B → F2) (b : B) : ℝ :=
-  spin (x (.inr b)) + Function.extend e (fun a => spin (x (.inl a))) 0 b
+  F2.sign ℝ (x (.inr b)) + Function.extend e (fun a => F2.sign ℝ (x (.inl a))) 0 b
 
 theorem active (x : A ⊕ B → F2) (a : A) :
-    count e x (e a) = spin (x (.inr (e a))) + spin (x (.inl a)) := by
+    count e x (e a) = F2.sign ℝ (x (.inr (e a))) + F2.sign ℝ (x (.inl a)) := by
   simp [count, e.injective.extend_apply]
 
 theorem parked (x : A ⊕ B → F2) {b : B} (hb : ¬∃ a, e a = b) :
-    count e x b = spin (x (.inr b)) := by simp [count, Function.extend_apply' _ _ _ hb]
+    count e x b = F2.sign ℝ (x (.inr b)) := by simp [count, Function.extend_apply' _ _ _ hb]
 
 def probe (t : B → ℝ) : Field A B := ⟨t ∘ e, t⟩
 
@@ -185,15 +183,15 @@ variable [Fintype A] [Fintype B]
 
 theorem sum_count (x : A ⊕ B → F2) (t : B → ℝ) :
     ∑ b, t b * count e x b =
-      ∑ i, (probe e t).profile e i * spin (x i) := by
+      ∑ i, (probe e t).profile e i * F2.sign ℝ (x i) := by
   classical
   have hp (b) : (probe e t).profile e (.inr b) = t b := by
     by_cases h : ∃ a, e a = b
     · obtain ⟨a, rfl⟩ := h
       exact ((probe e t).common e a).2
     exact (probe e t).spectator e h
-  have he : (∑ b, t b * Function.extend e (fun a => spin (x (.inl a))) 0 b) =
-      ∑ a, (probe e t).profile e (.inl a) * spin (x (.inl a)) := by
+  have he : (∑ b, t b * Function.extend e (fun a => F2.sign ℝ (x (.inl a))) 0 b) =
+      ∑ a, (probe e t).profile e (.inl a) * F2.sign ℝ (x (.inl a)) := by
     rw [← sum_subset (subset_univ (univ.map e)) ?_, Finset.sum_map]
     · exact sum_congr rfl fun a _ => by
         rw [e.injective.extend_apply, ((probe e t).common e a).1]
@@ -210,7 +208,7 @@ theorem sample (t : B → ℝ) :
   refine congrArg diagonal (funext fun x => ?_)
   rw [wave, sum_count, Complex.ofReal_sum, Finset.sum_mul, Complex.exp_sum]
   refine prod_congr rfl fun i _ => ?_
-  by_cases h : x i = 0 <;> simp [Echo.turn, spin, h]
+  by_cases h : x i = 0 <;> simp [Echo.turn, F2.sign_eq_ite, h]
 
 theorem allowed (V : (B → ℝ) → Matrix E E ℂ) (i j : E) :
     envBlock (coupling (count e) V) i j ∈

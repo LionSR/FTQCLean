@@ -61,7 +61,7 @@ theorem sign_sum (T : Finset (Fin 7)) (y : Fin 15 → F2) :
   induction T using Finset.induction_on with
   | empty => simp
   | insert a T ha ih =>
-    rw [sum_insert ha, add_dotProduct, CheckFine.neg_one_pow_val_add, ih, prod_insert ha,
+    rw [sum_insert ha, add_dotProduct, F2.neg_one_pow_val_add, ih, prod_insert ha,
       single_dotProduct, one_mul]
 
 theorem rot_eq (ε : Fin 7 → ℝ) : rot ε = ∑ T : Finset (Fin 7), coefT ε T • toMatrix (zP T) := by

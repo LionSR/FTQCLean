@@ -288,10 +288,6 @@ block `a` before and after the change of its qubit `j` to block `b`, so that onl
 def crossSteps (a b : Fin Bd) (hab : a ≠ b) (i j : K) (hij : i ≠ j) : List (CnotStep Bd K) :=
   [.trans a b hab, .inBlock ⟨a, i, j, hij⟩, .trans a b hab, .inBlock ⟨a, i, j, hij⟩]
 
-/-- In `F2` adding a bit twice is adding nothing. -/
-private theorem f2_add_add_self (u v : F2) : u + v + v = u := by
-  rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-
 /-- The steps `crossSteps` act as the logical CNOT from qubit `i` of `a` to qubit `j` of `b`. -/
 theorem stepCirc_crossSteps (a b : Fin Bd) (hab : a ≠ b) (i j : K) (hij : i ≠ j)
     (x : Fin Bd → K → F2) (c : Fin Bd) (k : K) :

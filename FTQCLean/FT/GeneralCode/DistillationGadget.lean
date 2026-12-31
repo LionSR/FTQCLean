@@ -842,9 +842,9 @@ theorem slotLogical_apply (o : F2) (x : L1) (σ : Fin 2 → L1) :
     have hiff : σ 1 + σ 0 = (fun _ => o) ↔ σ 1 = (fun _ => o) + σ 0 := by
       constructor
       · intro h
-        rw [← h, add_assoc, PauliFrame.f2_add_self, add_zero]
+        rw [← h, add_assoc, ZModModule.add_self, add_zero]
       · intro h
-        rw [h, add_assoc, PauliFrame.f2_add_self, add_zero]
+        rw [h, add_assoc, ZModModule.add_self, add_zero]
     simp only [hiff, true_and, ite_true]
   · simp [h0]
 
@@ -1062,7 +1062,7 @@ noncomputable def SlotBranch.toSlot (b : SlotBranch) :
   gate := b.cx.op
   sG := b.cx.s
   isFT_gate := (F.toIdealDecoder z hMin steane_distGE).transversal_isFTBlockGate
-    (fun _ => HilbertMB.Stab.blkCX_unitary PauliFrame.f2_add_self
+    (fun _ => HilbertMB.Stab.blkCX_unitary ZModModule.add_self
       (by decide : (0 : Fin 2) ≠ 1))
     (HilbertMB.Stab.blkCX_mul_encoder F hZ hX z (by decide : (0 : Fin 2) ≠ 1)) b.cx.hΦ b.cx.hF
   l := fun _ => b.meas.outcome

@@ -1309,7 +1309,7 @@ theorem trace_rhoA_X :
   rw [MTower.trace_rhoA_pmat]
   have e0 : MTower.s00 + Pi.single (1 : Fin 2) 1 = MTower.s01 := by decide
   have e1' : MTower.s01 + Pi.single (1 : Fin 2) 1 = MTower.s00 := by decide
-  simp only [e0, e1', zero_dotProduct, sg_zero, mul_one, MTower.psiA,
+  simp only [e0, e1', zero_dotProduct, F2.sign_zero, mul_one, MTower.psiA,
     show MTower.s01 ≠ MTower.s00 by decide, ↓reduceIte]
   push_cast
   simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, map_div₀, map_add, map_one,
@@ -1322,7 +1322,7 @@ theorem measProjX_mul_self (b : F2) :
   rw [measProj_X]
   have hX : pmat (Pi.single (1 : Fin 2) (1 : F2)) 0 * pmat (Pi.single (1 : Fin 2) 1) 0 = 1 :=
     pmatX_mul_self 1
-  have hs : sg b * sg b = 1 := sg_mul_self b
+  have hs : F2.sign ℂ b * F2.sign ℂ b = 1 := F2.sign_mul_self (R := ℂ) b
   simp only [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
     Matrix.smul_mul, Matrix.mul_smul, hX, smul_smul, smul_add]
   match_scalars <;> first | linear_combination (1 / 4 : ℂ) * hs | ring
@@ -1344,7 +1344,7 @@ theorem mxU_bornLaw (x : Bool) :
     · rw [ite_eq_left rfl]
       have h0 : toF (Pi.single (1 : Fin 2) false) = (0 : Fin 2 → F2) := by decide
       have hK : (rebase mxC fun _ => true).krausOf 0 (fun _ => x) =
-          Pauli.measProj (Pauli.X (1 : Fin 2)) (bf x) := by
+          Pauli.measProj (Pauli.X (1 : Fin 2)) (F2.ofBool x) := by
         simp only [Circuit.krausOf, kprod, kraus, baseKraus, faultX, faultZ, List.foldl_cons,
           List.foldl_nil, Matrix.mul_one, ↓reduceIte]
         rw [show ((0 : Fin 1 → Fault) 0).1.1.1 = false from rfl,
@@ -1354,7 +1354,7 @@ theorem mxU_bornLaw (x : Bool) :
         measProjX_mul_self, Matrix.trace_mul_comm, measProj_X, Matrix.mul_smul,
         Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_add,
         Matrix.trace_smul, trace_rhoA_X, MTower.isDensity_rhoA.trace_eq]
-      cases x <;> simp [sg, show (1 : ZMod 2).val = 1 from rfl, hs] <;> ring
+      cases x <;> simp [F2.sign, show (1 : ZMod 2).val = 1 from rfl, hs] <;> ring
     · rw [ite_eq_right]
       intro h
       exact hm h

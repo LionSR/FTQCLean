@@ -99,11 +99,11 @@ theorem pmat4_inl {Q Z : Type} [Fintype Q] [DecidableEq Q] [Fintype Z] [Decidabl
     · rw [Sum.inl_injective.extend_apply]
       by_cases hq : ∃ i, o i = q
       · obtain ⟨i, rfl⟩ := hq
-        exact congrArg bf ((ho'.extend_apply a _ i).trans (ho.extend_apply a _ i).symm)
-      · exact congrArg bf ((Function.extend_apply' _ _ _ fun ⟨i, hi⟩ =>
+        exact congrArg F2.ofBool ((ho'.extend_apply a _ i).trans (ho.extend_apply a _ i).symm)
+      · exact congrArg F2.ofBool ((Function.extend_apply' _ _ _ fun ⟨i, hi⟩ =>
           hq ⟨i, Sum.inl_injective hi⟩).trans (Function.extend_apply' a (fun _ => false) q hq).symm)
     · rw [Function.extend_apply' _ _ _ fun ⟨q, e⟩ => Sum.inl_ne_inr e]
-      exact congrArg bf (Function.extend_apply' _ _ _ fun ⟨i, e⟩ => Sum.inl_ne_inr e)
+      exact congrArg F2.ofBool (Function.extend_apply' _ _ _ fun ⟨i, e⟩ => Sum.inl_ne_inr e)
   unfold pmat4 opI
   rw [liftM_smul, liftM_pmat Sum.inl_injective, h, h]
 
@@ -404,7 +404,8 @@ theorem Consumer.distilled_out (k : ℕ)
         (e mf s).1 i = false ∧ (e mf s).2 i = false) ∧
       ∀ a a' : I → Bool,
         ∑ r, ((D.distilled F).tower k).physVal sigmaT E a a' r =
-          ∑ mf, (c mf : ℂ) * ∑ s, sg (bf (sgnI (e mf s + D.cor s) a a')) * D.ideal a a' s := by
+          ∑ mf, (c mf : ℂ) * ∑ s, F2.sign ℂ (F2.ofBool (sgnI (e mf s + D.cor s) a a')) * D.ideal a
+            a' s := by
   classical
   obtain ⟨G, e, h1, h0, h2, -, h3⟩ := (D.distilled F).tower_out
     isDensity_sigmaT k hF
@@ -414,11 +415,11 @@ theorem Consumer.distilled_out (k : ℕ)
   refine ⟨c, fun mf s => e (recOf D.A D.M F mf s), h4, h5, fun mf s i hi => h2 _ i hi,
     fun a a' => ?_⟩
   refine (h3 a a').trans (Eq.trans (sum_congr rfl fun κ _ => ?_) (h6 (fun κ =>
-    sg (bf (sgnI (e κ + D.cor (κ ∘ Sum.inr ∘ Sum.inr)) a a'))) a a'))
+    F2.sign ℂ (F2.ofBool (sgnI (e κ + D.cor (κ ∘ Sum.inr ∘ Sum.inr)) a a'))) a a'))
   rw [hconst κ]
-  refine (congrArg (sg (bf (sgnI (e κ) a a')) * ·) (sum_diag κ _ _)).trans ?_
+  refine (congrArg (F2.sign ℂ (F2.ofBool (sgnI (e κ) a a')) * ·) (sum_diag κ _ _)).trans ?_
   refine (mul_assoc _ _ _).symm.trans (congrArg (· * _) ?_)
-  rw [sgnI_add, bf_add, sg_add]
+  rw [sgnI_add, bf_add, F2.sign_add]
   rfl
 
 end Tower

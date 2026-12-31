@@ -168,10 +168,10 @@ structure Sim [Fintype J] [DecidableEq R] [Fintype I] [DecidableEq I]
       (∀ κ l, l ∉ fail Φ → G κ l = 0) ∧ X.CausalF G ∧
       (∀ κ i, ¬ hit i Φ → (e κ).1 i = false ∧ (e κ).2 i = false) ∧
       ∀ (κ : J → Bool) (a a' : I → Bool),
-        ∑ r, (if Y.ro κ r = κ then sg (bf (sgnI (Y.cor κ r) a a')) else 0) *
+        ∑ r, (if Y.ro κ r = κ then F2.sign ℂ (F2.ofBool (sgnI (Y.cor κ r) a a')) else 0) *
           (Y.slice κ).outValI (embed Y.ι σ) (F κ) (opI Y.o a a') r =
-        sg (bf (sgnI (e κ) a a')) *
-          ∑ s, (if X.ro κ s = κ then sg (bf (sgnI (X.cor κ s) a a')) else 0) *
+        F2.sign ℂ (F2.ofBool (sgnI (e κ) a a')) *
+          ∑ s, (if X.ro κ s = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ s) a a')) else 0) *
             (X.slice κ).outValI (embed X.ι σ) (G κ) (opI X.o a a') s
   exists_mal : ∀ Φ, ∃ g : X.C.L → Finset Y.C.L, (∀ l ∈ fail Φ, g l ∈ mal l ∧ g l ⊆ Φ) ∧
     ∀ l ∈ fail Φ, ∀ l' ∈ fail Φ, l ≠ l' → Disjoint (g l) (g l')
@@ -223,7 +223,7 @@ def trans (S : Sim X Y) (T : Sim Y Z) : Sim X Z where
     · obtain ⟨x1, x2⟩ := h3 κ i fun h => hi (Or.inl h)
       obtain ⟨y1, y2⟩ := h3' κ i fun h => hi (Or.inr h)
       exact ⟨(congrArg₂ (· + ·) x1 y1).trans rfl, (congrArg₂ (· + ·) x2 y2).trans rfl⟩
-    · rw [h4 κ a a', h4' κ a a', Pi.add_apply, sgnI_add, bf_add, sg_add, mul_assoc]
+    · rw [h4 κ a a', h4' κ a a', Pi.add_apply, sgnI_add, bf_add, F2.sign_add, mul_assoc]
   exists_mal Φ := by
     obtain ⟨g, h1, h2⟩ := S.exists_mal (T.fail Φ)
     obtain ⟨f, h3, h4⟩ := T.exists_mal Φ
@@ -331,8 +331,8 @@ theorem phys_out [DecidableEq J] {σ : Matrix (R → F2) (R → F2) ℂ} (S : Si
       (∀ κ l, l ∉ S.fail Φ → G κ l = 0) ∧ X.CausalF G ∧
       (∀ κ i, ¬ S.hit i Φ → (e κ).1 i = false ∧ (e κ).2 i = false) ∧
       ∀ a a' : I → Bool, ∑ r, Y.physVal σ F a a' r =
-        ∑ κ, sg (bf (sgnI (e κ) a a')) *
-          ∑ s, (if X.ro κ s = κ then sg (bf (sgnI (X.cor κ s) a a')) else 0) *
+        ∑ κ, F2.sign ℂ (F2.ofBool (sgnI (e κ) a a')) *
+          ∑ s, (if X.ro κ s = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ s) a a')) else 0) *
             (X.slice κ).outValI (embed X.ι σ) (G κ) (opI X.o a a') s := by
   obtain ⟨G, e, h1, h2, h3, h4⟩ := S.out hσ (Φ := Φ) (F := fun _ => F) (fun _ => hF)
     fun _ _ _ _ => rfl

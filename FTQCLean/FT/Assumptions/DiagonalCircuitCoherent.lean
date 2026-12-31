@@ -39,8 +39,8 @@ abbrev HVec (Q H : Type*) : Type _ := (Q → Bool) → H
 
 /-- A step on a state with a bath: it acts on the qubits only. -/
 noncomputable def stepOpH [DecidableEq Q] : Step Q → Bool → HVec Q H → HVec Q H
-  | .cz a c, _, Ψ => fun x => sgn (x a && x c) • Ψ x
-  | .measX q, b, Ψ => fun x => (1 / 2 : ℂ) • (Ψ x + sgn b • Ψ (flipAt q x))
+  | .cz a c, _, Ψ => fun x => F2.boolSign ℂ (x a && x c) • Ψ x
+  | .measX q, b, Ψ => fun x => (1 / 2 : ℂ) • (Ψ x + F2.boolSign ℂ b • Ψ (flipAt q x))
 
 /-- **The run with faults diagonal on the qubits**: the fault `F k`, at the configuration `x` of
 the qubits a linear map of the bath, before step `k`. -/
@@ -53,7 +53,7 @@ noncomputable def evolveH [DecidableEq Q] : List (Step Q) → (ℕ → (Q → Bo
 variable [Fintype Q]
 
 /-- The sign of the `Z` string `z` at the configuration `x`. -/
-def chi (z x : Q → Bool) : ℂ := ∏ q, sgn (z q && x q)
+def chi (z x : Q → Bool) : ℂ := ∏ q, F2.boolSign ℂ (z q && x q)
 
 /-- `Z` faults, with the trivial bath operator. -/
 noncomputable def zF (ζ : ℕ → Q → Bool) : ℕ → (Q → Bool) → H →ₗ[ℂ] H :=
@@ -170,14 +170,12 @@ open PhaseCodeThreshold in
 def zstr (q₁ q₂ : Q) (p : Pat) : Q → Bool :=
   fun q => decide (q = q₁ ∧ p.1 = 1) || decide (q = q₂ ∧ p.2 = 1)
 
-theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 open PhaseCodeThreshold in
 theorem chi_zstr {q₁ q₂ : Q} (h : q₁ ≠ q₂) (p : Pat) (x : Q → Bool) :
-    chi (zstr q₁ q₂ p) x = sgn (decide (p.1 = 1) && x q₁) * sgn (decide (p.2 = 1) && x q₂) := by
+    chi (zstr q₁ q₂ p) x = F2.boolSign ℂ (decide (p.1 = 1) && x q₁) * F2.boolSign ℂ (decide (p.2 =
+      1) && x q₂) := by
   unfold chi
-  rw [prod_eq_mul q₁ q₂ h (fun c _ hc => by simp [zstr, hc.1, hc.2, sgn])
+  rw [prod_eq_mul q₁ q₂ h (fun c _ hc => by simp [zstr, hc.1, hc.2, F2.boolSign])
     (fun h' => absurd (mem_univ _) h') (fun h' => absurd (mem_univ _) h')]
   simp [zstr, h, h.symm]
 
@@ -188,24 +186,26 @@ theorem expand₂ {M : Type*} [AddCommGroup M] [Module ℂ M] {q₁ q₂ : Q} (h
     (T : Bool → Bool → M) : ∃ B : Pat → M,
       ∀ x, T (x q₁) (x q₂) = ∑ p : Pat, chi (zstr q₁ q₂ p) x • B p := by
   refine ⟨fun p => (1 / 4 : ℂ) • ∑ u : Bool, ∑ v : Bool,
-    (sgn (decide (p.1 = 1) && u) * sgn (decide (p.2 = 1) && v)) • T u v, fun x => ?_⟩
-  simp only [chi_zstr h, Fintype.sum_prod_type, sum_F2, Fintype.sum_bool]
-  cases x q₁ <;> cases x q₂ <;> simp [sgn] <;> module
+    (F2.boolSign ℂ (decide (p.1 = 1) && u) * F2.boolSign ℂ (decide (p.2 = 1) && v)) • T u v,
+      fun x => ?_⟩
+  simp only [chi_zstr h, Fintype.sum_prod_type, F2.sum_eq, Fintype.sum_bool]
+  cases x q₁ <;> cases x q₂ <;> simp [F2.boolSign] <;> module
 
 open PhaseCodeThreshold in
 /-- **A fault diagonal on one qubit is a combination of `1` and `Z` on it.** -/
 theorem expand₁ {M : Type*} [AddCommGroup M] [Module ℂ M] (q : Q) (T : Bool → M) :
     ∃ B : Pat → M, (∀ p : Pat, p.2 ≠ 0 → B p = 0) ∧
       ∀ x, T (x q) = ∑ p : Pat, chi (zstr q q (p.1, 0)) x • B p := by
-  refine ⟨fun p => if p.2 = 0 then (1 / 2 : ℂ) • ∑ u : Bool, sgn (decide (p.1 = 1) && u) • T u
+  refine ⟨fun p => if p.2 = 0 then (1 / 2 : ℂ) • ∑ u : Bool,
+    F2.boolSign ℂ (decide (p.1 = 1) && u) • T u
     else 0, fun p hp => by simp [hp], fun x => ?_⟩
-  have hc : ∀ a : F2, chi (zstr q q (a, 0)) x = sgn (decide (a = 1) && x q) := by
+  have hc : ∀ a : F2, chi (zstr q q (a, 0)) x = F2.boolSign ℂ (decide (a = 1) && x q) := by
     intro a
     unfold chi
-    rw [prod_eq_single q (fun c _ hc => by simp [zstr, hc, sgn])
+    rw [prod_eq_single q (fun c _ hc => by simp [zstr, hc, F2.boolSign])
       (fun h' => absurd (mem_univ _) h')]
     simp [zstr]
-  simp only [hc, Fintype.sum_prod_type, sum_F2, Fintype.sum_bool]
-  cases x q <;> simp [sgn] <;> module
+  simp only [hc, Fintype.sum_prod_type, F2.sum_eq, Fintype.sum_bool]
+  cases x q <;> simp [F2.boolSign] <;> module
 
 end DiagCirc

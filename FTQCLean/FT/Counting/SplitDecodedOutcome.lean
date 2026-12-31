@@ -33,17 +33,11 @@ Note `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Split
 
 variable {m : ℕ}
-
-/-- The prefix parity of the bridge word is additive (DKLP §6.3, the split's Pauli frame). -/
-theorem prefixParity_add (t δ : Fin m → F2) :
-    prefixParity (t + δ) = prefixParity t + prefixParity δ := by
-  funext r
-  simp only [prefixParity, Pi.add_apply, sum_add_distrib]
 
 /-- The frame mask of the split is additive in the bridge word (DKLP §6.3). -/
 theorem frameMask_add (t δ : Fin m → F2) :
@@ -86,7 +80,7 @@ theorem decoded_X (j : (protocol m).Index) (δ : Fin m → F2) (r : SurfaceMerge
     {ψ : (Patches m → F2) → ℂ} (enc : ψ ∈ (incoming m).codeSpace) :
     Pauli.toMatrix (Pauli.ofX ((surfaceMergeHX m).row r ∘ Sum.inl)) *ᵥ
       (Pauli.toMatrix (frame δ) *ᵥ (protocolBranch j *ᵥ ψ)) =
-      bitSign (xSign δ r) • (Pauli.toMatrix (frame δ) *ᵥ (protocolBranch j *ᵥ ψ)) := by
+      F2.sign ℂ (xSign δ r) • (Pauli.toMatrix (frame δ) *ᵥ (protocolBranch j *ᵥ ψ)) := by
   let u := (surfaceMergeHX m).row r ∘ Sum.inl
   let φ := protocolBranch j *ᵥ ψ
   have fixed : Pauli.toMatrix (Pauli.ofX u) *ᵥ φ = φ :=

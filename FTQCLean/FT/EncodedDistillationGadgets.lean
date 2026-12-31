@@ -93,8 +93,8 @@ theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
 theorem xzMat_mulVec_apply (x z a : F2) (v : F2 → ℂ) :
     (xzMat x z *ᵥ v) a = (-1 : ℂ) ^ (z * (a + x)).val * v (a + x) := by
   simp only [Matrix.mulVec, dotProduct, F2.sum_eq, xzMat_apply]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases a with rfl | rfl <;>
-    simp [F2_one_add_one]
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    simp [(F2.add_self 1)]
 
 theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
     star magicStateT ⬝ᵥ (xzMat x z *ᵥ magicStateT) *
@@ -103,10 +103,10 @@ theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
   have h4 := tPhase_pow_four
   have hs := invSqrt2_sq
   simp only [dotProduct, F2.sum_eq, xzMat_mulVec_apply, Pi.star_apply, RCLike.star_def]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
     simp only [magicStateT_zero, magicStateT_one, map_mul, map_inv₀, star_tPhase, star_invSqrt2,
-      twirlQ, map_add, map_neg, map_one, F2_one_add_one, zero_add, add_zero, mul_zero,
-      mul_one, F2_val_one, ZMod.val_zero, pow_zero, pow_one, one_mul, inv_inv] <;>
+      twirlQ, map_add, map_neg, map_one, (F2.add_self 1), zero_add, add_zero, mul_zero,
+      mul_one, (ZMod.val_one 2), ZMod.val_zero, pow_zero, pow_one, one_mul, inv_inv] <;>
     simp
   all_goals field_simp
   all_goals ring_nf
@@ -120,8 +120,8 @@ theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
 theorem star_xzMat_mulVec_dotProduct (x z : F2) (v : F2 → ℂ) :
     star (xzMat x z *ᵥ v) ⬝ᵥ (xzMat x z *ᵥ v) = star v ⬝ᵥ v := by
   simp only [dotProduct, F2.sum_eq, Pi.star_apply, xzMat_mulVec_apply]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
-    simp [F2_one_add_one, F2_val_one] <;> ring
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
+    simp [(F2.add_self 1), (ZMod.val_one 2)] <;> ring
 
 /-- **The twirl turns every Pauli error on the magic state into a stochastic `Z` error**
 (Gottesman, Section 13.5.2): twirling `X^x Z^z |T⟩` by `{1, X R_{π/4}†}` gives
@@ -711,7 +711,7 @@ theorem idealDecStage_isDecode (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 
   split_ifs
   · rw [add_zero, zero_smul]
     exact V.zero_mem
-  · rw [add_smul, one_smul, f2_add_self]
+  · rw [add_smul, one_smul, ZModModule.add_self]
     exact V.zero_mem
 
 end Stages

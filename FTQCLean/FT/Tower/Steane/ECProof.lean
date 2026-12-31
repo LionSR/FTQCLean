@@ -62,8 +62,8 @@ theorem numB_dec_mod (s : ℕ × ℕ) : numB.dec s = numB.dec (s.1 % 128, s.2 % 
     simp [i.isLt]
   funext i
   rcases i with b | b
-  · exact congrArg b2f (h s.1 b)
-  · exact congrArg b2f (h s.2 b)
+  · exact congrArg F2.ofBool (h s.1 b)
+  · exact congrArg F2.ofBool (h s.2 b)
 
 /-! ### Records -/
 
@@ -119,9 +119,9 @@ theorem strV_rinE_zero (e : Symp (Fin 7) F2) (start : ℕ) (h : start + 7 ≤ 53
 
 /-- The class of the outcomes of a block, read off a record given by a list of flips. -/
 theorem cls_strV_of (ρ : Fin ecOps.length → F2) (bs : List Bool) (hbs : bs.length = 150)
-    (hρ : ∀ m : Fin ecOps.length, ρ m = b2f (bs.reverse.getD m.val false)) (start : ℕ)
+    (hρ : ∀ m : Fin ecOps.length, ρ m = F2.ofBool (bs.reverse.getD m.val false)) (start : ℕ)
     (hs : start + 7 ≤ 150) : cls (strV ρ start) = clsAt bs start := by
-  have e : strV ρ start = fun i => b2f (bs.getD (149 - (start + i.val)) false) := by
+  have e : strV ρ start = fun i => F2.ofBool (bs.getD (149 - (start + i.val)) false) := by
     funext i
     have hi := i.isLt
     rw [strV, readAt_of_lt _ _ (by omega), hρ]
@@ -156,7 +156,7 @@ theorem ec_sim (fn : ℕ → ℕ × ℕ) (F : ecFrag.Loc → Symp (Fin 7 ⊕ Fin
     (hF : ∀ i : Fin ecOps.length, F i = numE.dec (fn i)) (s : ℕ × ℕ) :
     ecFrag.outFrame (numE.dec s) F = numE.dec (run (pairs ecOps fn) s).1 ∧
       ∀ m : Fin ecOps.length, ecFrag.flipIn (numE.dec s) F m =
-        b2f ((run (pairs ecOps fn) s).2.reverse.getD m.val false) :=
+        F2.ofBool ((run (pairs ecOps fn) s).2.reverse.getD m.val false) :=
   ⟨numE.outFrame_frag ecOps valid_ecOps fn F hF s,
     fun m => numE.flipIn_frag ecOps valid_ecOps fn F hF s m⟩
 

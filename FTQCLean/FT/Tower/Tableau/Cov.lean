@@ -35,10 +35,6 @@ namespace FTQCLean.Tower
 
 open Noiseless
 
-theorem F2.sum_univ_eq {M : Type*} [AddCommMonoid M] (f : F2 → M) :
-    ∑ b : F2, f b = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 namespace Op
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
@@ -82,7 +78,7 @@ theorem sum_instrMat (o : Op Q) :
   have hgate : ∀ (g : CliffordGate Q), o.instr = .gate g →
       ∑ b : F2, (instrMat o.instr b)ᴴ * instrMat o.instr b = 1 := by
     intro g hg
-    rw [hg, F2.sum_univ_eq]
+    rw [hg, F2.sum_eq]
     simp only [instrMat]
     have hu := CliffordGate.toMatrix_mem_unitaryGroup g
     rw [Matrix.mem_unitaryGroup_iff'] at hu
@@ -225,7 +221,7 @@ theorem sum_listOp (ls : List P.Loc) (hls : ls.Nodup) :
       rw [← Matrix.mul_add, ← Matrix.mul_assoc _ _ (P.listOp ls s),
         ← Matrix.mul_assoc _ _ (P.listOp ls s), ← Matrix.add_mul]
       have h2 := Op.sum_instrMat (P.op a)
-      rw [F2.sum_univ_eq] at h2
+      rw [F2.sum_eq] at h2
       rcases F2.eq_zero_or_eq_one (s a) with h0 | h1
       · rw [h0, zero_add, h2, Matrix.one_mul]
       · rw [h1, show (1 : F2) + 1 = 0 by decide, add_comm, h2, Matrix.one_mul]

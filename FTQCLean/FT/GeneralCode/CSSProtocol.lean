@@ -90,7 +90,7 @@ theorem transversalOp_blkCX_mul_cosetEnc {S : Submodule F2 (ι → F2)}
       piKron (fun _ : J => enc) * blkCX j₁ j₂ (lam → F2) := by
   rw [transversalOp_blkCX]
   ext x l
-  rw [blkCX_mul_apply PauliFrame.f2_add_self hj, mul_blkCX_apply, piKron_apply, piKron_apply]
+  rw [blkCX_mul_apply ZModModule.add_self hj, mul_blkCX_apply, piKron_apply, piKron_apply]
   have h₂ : j₂ ∈ (univ : Finset J) := Finset.mem_univ _
   have h₁ : j₁ ∈ (univ : Finset J).erase j₂ := Finset.mem_erase.2 ⟨hj, Finset.mem_univ _⟩
   rw [← Finset.mul_prod_erase _ _ h₂, ← Finset.mul_prod_erase _ _ h₁,
@@ -106,7 +106,7 @@ theorem transversalOp_blkCX_mul_cosetEnc {S : Submodule F2 (ι → F2)}
   simp only [blkCXBits, Function.update_self, Function.update_of_ne hj, henc, map_add]
   by_cases h1 : x j₁ + U (l j₁) ∈ S
   · have key : x j₂ + x j₁ + U (l j₂) ∈ S ↔ x j₂ + (U (l j₂) + U (l j₁)) ∈ S := by
-      have h2 : U (l j₁) + U (l j₁) = 0 := PauliFrame.f2_add_self _
+      have h2 : U (l j₁) + U (l j₁) = 0 := ZModModule.add_self _
       have : x j₂ + x j₁ + U (l j₂) =
           x j₂ + (U (l j₂) + U (l j₁)) + (x j₁ + U (l j₁)) := by
         calc x j₂ + x j₁ + U (l j₂) = x j₂ + x j₁ + U (l j₂) + (U (l j₁) + U (l j₁)) := by
@@ -204,7 +204,7 @@ theorem indX_mem_codeSpace (C : CSSCode ι) : indX C ∈ C.toStabCode.codeSpace 
   · have htx : t + P.x ∈ C.C_X := C.C_X.add_mem ht hx
     simp [indX, ht, htx, C.dotProduct_eq_zero' htx hz]
   · have htx : t + P.x ∉ C.C_X := fun h => ht (by
-      simpa [add_assoc, PauliFrame.f2_add_self] using C.C_X.add_mem h hx)
+      simpa [add_assoc, ZModModule.add_self] using C.C_X.add_mem h hx)
     simp [indX, ht, htx]
 
 omit [DecidableEq lam] in
@@ -317,7 +317,7 @@ theorem piKron_zPow_mul_encoderMatrix (hu : ∀ j, L.xbar j = Pauli.ofX (u j))
             rw [dotProduct_v_u hu hv, ite_eq_right (Ne.symm hk), mul_zero]
           · simp
         rw [dotProduct_add, hU] at h0
-        calc v j ⬝ᵥ x = v j ⬝ᵥ x + l j + l j := by rw [add_assoc, PauliFrame.f2_add_self, add_zero]
+        calc v j ⬝ᵥ x = v j ⬝ᵥ x + l j + l j := by rw [add_assoc, ZModModule.add_self, add_zero]
           _ = l j := by rw [h0, zero_add]
       simp only [ite_eq_left hx, hvx]
       ring
@@ -343,7 +343,7 @@ theorem transversalCX_isFTBlockGate (F : C.toStabCode.Frame lam κ)
     (F.toIdealDecoder z hMin hd).IsFTBlockGate (blkCX j₁ j₂ (lam → F2))
       (QCode.transversalOp (X := fun _ : ι => F2) fun i => Fo i * blkCX j₁ j₂ F2) s :=
   (F.toIdealDecoder z hMin hd).transversal_isFTBlockGate
-    (fun _ => blkCX_unitary PauliFrame.f2_add_self hj)
+    (fun _ => blkCX_unitary ZModModule.add_self hj)
     (transversalOp_blkCX_mul_encoder hu hv z hj) hΦ hF
 
 end Frame
@@ -409,10 +409,10 @@ theorem exists_cssFrame (C : CSSCode ι) (hk : C.toStabCode.numLogical = 1) :
     { xbar := fun _ => Pauli.ofX u
       zbar := fun _ => Pauli.ofZ v
       isHermitian_xbar := fun _ => by
-        rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofX_add, PauliFrame.f2_add_self,
+        rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofX_add, ZModModule.add_self,
           GenPauli.ofX_zero]
       isHermitian_zbar := fun _ => by
-        rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofZ_add, PauliFrame.f2_add_self,
+        rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofZ_add, ZModModule.add_self,
           GenPauli.ofZ_zero]
       xbar_mem := fun _ => StabCode.mem_normalizer.2 fun Q hQ => by
         obtain ⟨-, hz, -⟩ := CSSCode.mem_toStabCode.1 hQ

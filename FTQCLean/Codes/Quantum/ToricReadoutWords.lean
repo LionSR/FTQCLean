@@ -32,7 +32,7 @@ effective final X (respectively Z) on the data bra. -/
 theorem terminalBra_toggle (s : Sector) (v b : Edge L → F2) :
     terminalBra s v * Pauli.toMatrix (s.togglePauli b) = terminalBra s (v+b) := by
   rw [terminalBra_pauli]
-  cases s <;> simp [Sector.togglePauli, Sector.component, terminalPhase, bitSign]
+  cases s <;> simp [Sector.togglePauli, Sector.component, terminalPhase, F2.sign]
 
 /-- For the effective X frame the terminal star syndrome is zero. For the
 effective Z frame the terminal face syndrome is zero. The other component
@@ -48,20 +48,20 @@ theorem toggle_syndrome (s : Sector) (hL : 2 ≤ L) (b : Edge L → F2) :
 
 theorem terminalBra_diagonal (s : Sector) (v b : Edge L → F2) :
     terminalBra s v * Pauli.toMatrix (s.diagonalPauli b) =
-      bitSign (b ⬝ᵥ v) • terminalBra s v := by
+      F2.sign ℂ (b ⬝ᵥ v) • terminalBra s v := by
   rw [terminalBra_pauli]
   cases s <;> simp [Sector.diagonalPauli, Sector.component, terminalPhase, dotProduct_comm]
 
-private theorem bitSign_injective : Function.Injective bitSign := by
+private theorem bitSign_injective : Function.Injective (F2.sign ℂ) := by
   intro a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      norm_num [bitSign, show (1 : F2).val = 1 from rfl]
+      norm_num [F2.sign, show (1 : F2).val = 1 from rfl]
 
 /-- Born support of a diagonal eigenstate, directly for the physical Kraus bra. -/
 theorem terminal_parity_of_eigen (s : Sector) (v b : Edge L → F2) (label : F2)
     (ψ : (Edge L → F2) → ℂ)
-    (he : Pauli.toMatrix (s.diagonalPauli b) *ᵥ ψ = bitSign label • ψ)
+    (he : Pauli.toMatrix (s.diagonalPauli b) *ᵥ ψ = F2.sign ℂ label • ψ)
     (hne : (terminalBra s v *ᵥ ψ) () ≠ 0) : b ⬝ᵥ v = label := by
   have h := congrArg (fun f => (terminalBra s v *ᵥ f) ()) he
   simp only [Matrix.mulVec_mulVec, terminalBra_diagonal, Matrix.smul_mulVec, Matrix.mulVec_smul,
@@ -80,12 +80,12 @@ theorem idealWord_closed (s : Sector) (hL : 2 ≤ L) (v : Edge L → F2)
     change plaquetteBoundary v u = 0
     rw [← zChecks_mulVec_eq_plaquetteBoundary hL]
     apply terminal_parity_of_eigen .x v ((hgpHZ H H).row u) 0 ψ _ hne
-    simpa [bitSign, Sector.diagonalPauli, Sector.measuredCheck, checks, H] using fixed
+    simpa [F2.sign, Sector.diagonalPauli, Sector.measuredCheck, checks, H] using fixed
   | z =>
     change boundary v u = 0
     rw [← checks_mulVec_eq_boundary hL]
     apply terminal_parity_of_eigen .z v ((hgpHX H H).row u) 0 ψ _ hne
-    simpa [bitSign, Sector.diagonalPauli, Sector.measuredCheck, checks, H] using fixed
+    simpa [F2.sign, Sector.diagonalPauli, Sector.measuredCheck, checks, H] using fixed
 
 /-- Two commuting physical logical observables, with both string orientations
 available through the binary coefficient pair. -/
@@ -110,7 +110,7 @@ superposition; this predicate fixes the two logical bits. -/
 def HasReadoutLabel (s : Sector) (cut : Site L) (label : F2 × F2)
     (ψ : (Edge L → F2) → ℂ) : Prop :=
   ∀ w : F2 × F2, Pauli.toMatrix (s.diagonalPauli (s.logicalString cut w)) *ᵥ ψ =
-    bitSign (label.1*w.1 + label.2*w.2) • ψ
+    F2.sign ℂ (label.1*w.1 + label.2*w.2) • ψ
 
 theorem idealWord_label (s : Sector) (cut : Site L) (v : Edge L → F2) (label : F2 × F2)
     {ψ : (Edge L → F2) → ℂ} (he : HasReadoutLabel s cut label ψ)

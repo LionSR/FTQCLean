@@ -42,7 +42,7 @@ frame to an onsite `X`-type Pauli frame along the two facing rough rows:
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Split SurfaceDual
 
 namespace LatticeSurgery.Seam.SplitXX
@@ -280,7 +280,7 @@ theorem decoded_Z (j : (protocol m).Index) (δ : Fin m → F2) (r : SurfaceMerge
     {ψ : (Patches m → F2) → ℂ} (enc : ψ ∈ (incoming m).codeSpace) :
     Pauli.toMatrix (Pauli.ofZ (roughZCheck r)) *ᵥ
       (Pauli.toMatrix (frameX δ) *ᵥ (protocolBranchXX j *ᵥ ψ)) =
-      bitSign (zSign δ r) • (Pauli.toMatrix (frameX δ) *ᵥ (protocolBranchXX j *ᵥ ψ)) := by
+      F2.sign ℂ (zSign δ r) • (Pauli.toMatrix (frameX δ) *ᵥ (protocolBranchXX j *ᵥ ψ)) := by
   have hsmooth := Split.decoded_X j δ r (dual_mem_codeSpace enc)
   have hmul := congrArg (dual m *ᵥ ·) hsmooth
   rw [Matrix.mulVec_smul, dual_frame_protocol, Matrix.mulVec_mulVec, dual_mul_ofX,

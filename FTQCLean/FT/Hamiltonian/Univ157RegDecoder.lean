@@ -48,11 +48,11 @@ variable {R : Type} [Fintype R] [DecidableEq R] {E : STower.Circuit Out} {ι : R
 `|0⟩` on all other qubits (with the factor of the unnormalized codeword states). -/
 noncomputable def encI (E : STower.Circuit Out) (ι : R → E.Q) (φ : (R → F2) → ℂ) :
     ((sft E).Q → F2) → ℂ :=
-  fun y => ∑ x : R → Bool, φ (fun r => bf (x r)) * encS E ι x y
+  fun y => ∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) * encS E ι x y
 
 /-- The values of the copies as a word on the qubits of the reference circuit. -/
 def cpV (E : STower.Circuit Out) (ι : R → E.Q) (x : R → Bool) : Cfg (refC E ι).L (refC E ι).Q :=
-  (0, Sum.elim 0 fun r => bf (x r))
+  (0, Sum.elim 0 fun r => F2.ofBool (x r))
 
 /-- **The decoder of the reference circuit on the embeddings** for all values of the copies: the
 logical flips of the copies move the embedding for `x` to that for `0`. -/
@@ -90,7 +90,7 @@ theorem starDec_embK (h : PrepFirstS (Set.range ι) E.prog) {σ : (refC E ι).L 
           rcases q with q | r'
           · rfl
           · change (Pi.single (Sum.inr r) 1 : E.Q ⊕ R → F2) (Sum.inr r') +
-              bf (Function.update x r (!x r) r') = bf (x r')
+              F2.ofBool (Function.update x r (!x r) r') = F2.ofBool (x r')
             by_cases hrr : r' = r
             · subst hrr
               rw [Pi.single_eq_same, Function.update_self, hr]
@@ -107,8 +107,9 @@ theorem starDec_embK (h : PrepFirstS (Set.range ι) E.prog) {σ : (refC E ι).L 
   exact key univ x y fun r _ => mem_univ r
 
 /-- A sum over the values of the copies, as bits and as elements of the field. -/
-theorem sum_bits (f : (R → F2) → ℂ) : ∑ x : R → Bool, f (fun r => bf (x r)) = ∑ t, f t := by
-  refine Fintype.sum_equiv ⟨fun x r => bf (x r), fun t r => boolOf (t r), fun x => ?_, fun t => ?_⟩
+theorem sum_bits (f : (R → F2) → ℂ) : ∑ x : R → Bool, f (fun r => F2.ofBool (x r)) = ∑ t, f t := by
+  refine Fintype.sum_equiv ⟨fun x r => F2.ofBool (x r), fun t r => boolOf (t r), fun x => ?_,
+    fun t => ?_⟩
     _ _ fun _ => rfl
   · exact funext fun r => boolOf_bf _
   · exact funext fun r => bf_boolOf _
@@ -117,7 +118,7 @@ theorem sum_bits (f : (R → F2) → ℂ) : ∑ x : R → Bool, f (fun r => bf (
 theorem runF_encI (φ : (R → F2) → ℂ)
     (M : (sft E).L → Bool → Matrix ((sft E).Q → F2) ((sft E).Q → F2) ℂ) :
     runF (cfgOf (encI E ι φ)) (sft E).prog M =
-      ∑ x : R → Bool, φ (fun r => bf (x r)) • runF (cfgOf (encS E ι x)) (sft E).prog M := by
+      ∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) • runF (cfgOf (encS E ι x)) (sft E).prog M := by
   funext p
   rw [runF_circuit_apply, Finset.sum_apply]
   simp only [Pi.smul_apply, runF_circuit_apply, encI, mulVec, dotProduct, smul_eq_mul, mul_sum]
@@ -156,7 +157,7 @@ theorem exists_regDecoder_sft (hι : Function.Injective ι)
     (QLocal.prepFirstH_of_prepFirstS hS) hσ
   obtain ⟨κ, hκ, hκi⟩ := exists_embK_inner h σ
   -- The decoded copies of the embedding for `x` are `x`.
-  have hcp : ∀ x ξ q, D (embK h σ x ξ) q ≠ 0 → ∀ r, q.1.2 (Sum.inr r) = bf (x r) := by
+  have hcp : ∀ x ξ q, D (embK h σ x ξ) q ≠ 0 → ∀ r, q.1.2 (Sum.inr r) = F2.ofBool (x r) := by
     intro x ξ q hq r
     obtain ⟨p, hp, -, h2⟩ := hsup _ q hq
     rw [h2]
@@ -217,22 +218,23 @@ theorem exists_regDecoder_sft (hι : Function.Injective ι)
         subst hx'
         set y₀ : (R → F2) → Cfg (refC E ι).L (refC E ι).Q := fun t =>
           (Sum.elim c y.1, Sum.elim y.2 t) with hy₀
-        have h2 : ∀ x, D (embK h σ 0 (ξx x)) (y₀ 0, j) = ζ (y₀ fun r => bf (x r)) := fun x => by
-          have e1 : y₀ (fun r => bf (x r)) + cpV E ι x = y₀ 0 := by
+        have h2 : ∀ x, D (embK h σ 0 (ξx x)) (y₀ 0, j) = ζ (y₀ fun r => F2.ofBool (x r)) :=
+          fun x => by
+          have e1 : y₀ (fun r => F2.ofBool (x r)) + cpV E ι x = y₀ 0 := by
             refine Prod.ext (add_zero _) (funext fun q => ?_)
             rcases q with q | r
             · exact add_zero _
-            · exact CharTwo.add_self_eq_zero (bf (x r))
+            · exact CharTwo.add_self_eq_zero (F2.ofBool (x r))
           rw [← e1, ← starDec_embK h D hsh]
           refine (Fintype.sum_eq_single (f := fun x₂ => D (embK h σ x₂ (ξx x₂))
-            (y₀ fun r => bf (x r), j)) x fun x₂ hx₂ => ?_).symm
+            (y₀ fun r => F2.ofBool (x r), j)) x fun x₂ hx₂ => ?_).symm
           by_contra hne
           refine hx₂ (funext fun r => ?_)
           have := hcp x₂ _ _ hne r
           rw [← boolOf_bf (x₂ r), ← this]
           exact boolOf_bf (x r)
         have h3 : D (embK h σ 0 (runF (cfgOf (encI E ι φ)) (sft E).prog M)) (y₀ 0, j) =
-            ∑ x : R → Bool, φ (fun r => bf (x r)) * ζ (y₀ fun r => bf (x r)) := by
+            ∑ x : R → Bool, φ (fun r => F2.ofBool (x r)) * ζ (y₀ fun r => F2.ofBool (x r)) := by
           rw [runF_encI, map_sum, map_sum, Finset.sum_apply]
           refine sum_congr rfl fun x _ => ?_
           rw [map_smul, map_smul, Pi.smul_apply, smul_eq_mul, h2]

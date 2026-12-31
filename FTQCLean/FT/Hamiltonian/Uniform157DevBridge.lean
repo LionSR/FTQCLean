@@ -290,7 +290,7 @@ def SuppOn (op : Op Q) (g : GFault Q) : Prop :=
 
 /-- **The bits of a qubit in the binary frame are its bits in the two pictures.** -/
 def Agree (w : (Q → F2) × (Q → F2)) (s : PSt Q L × PSt Q L) (u : Q) : Prop :=
-  w.1 u = bf (s.1.v u) ∧ w.2 u = bf (s.2.v u)
+  w.1 u = F2.ofBool (s.1.v u) ∧ w.2 u = F2.ofBool (s.2.v u)
 
 variable [DecidableEq L]
 
@@ -342,17 +342,17 @@ theorem Agree.step {β h ph : Bool} {l : L} {op : Op Q} {g : GFault Q} (hg : Sup
           hu2]
 
 /-- The bit of a sum. -/
-theorem boolOf_bf_add : ∀ (b : Bool) (x : F2), boolOf (bf b + x) = b + boolOf x := by
+theorem boolOf_bf_add : ∀ (b : Bool) (x : F2), boolOf (F2.ofBool b + x) = b + boolOf x := by
   decide
 
 /-- Adding a flip to the bit of a sum. -/
 theorem xor_boolOf_bf_add : ∀ (b : Bool) (x : F2) (c : Bool),
-    (boolOf (bf b + x) ^^ c) = b + (boolOf x ^^ c) := by
+    (boolOf (F2.ofBool b + x) ^^ c) = b + (boolOf x ^^ c) := by
   decide
 
 /-- Adding a bit to the bit of a sum. -/
 theorem xor_boolOf_bf_add_boolOf : ∀ (b : Bool) (x y : F2),
-    (boolOf (bf b + x) ^^ boolOf y) = b + boolOf (x + y) := by
+    (boolOf (F2.ofBool b + x) ^^ boolOf y) = b + boolOf (x + y) := by
   decide
 
 /-- **The cell of a measurement is its record in the classical frame.** -/

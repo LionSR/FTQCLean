@@ -234,7 +234,7 @@ theorem zq_mulVec_of_zeroOff {T : Finset Q} {φ : (Q → F2) → ℂ} (h : ZeroO
     rw [pmat_apply, add_zero, ite_eq_left rfl, single_dotProduct, one_mul]
     by_cases hx : φ x = 0
     · rw [hx, mul_zero]
-    · rw [h x hx q hq, sg_zero, one_mul]
+    · rw [h x hx q hq, F2.sign_zero, one_mul]
   · intro y _ hy
     change pmat 0 (Pi.single q 1) x y * φ y = 0
     rw [pmat_apply, add_zero, ite_eq_right (Ne.symm hy), zero_mul]
@@ -245,16 +245,16 @@ theorem pkr_xz_mulVec_of_zeroOff {T : Finset Q} {φ : (Q → F2) → ℂ} (h : Z
     (hq : q ∉ T) (b : Bool) :
     pkr (xq q) (zq q) b *ᵥ φ = (if b then (0 : Matrix (Q → F2) (Q → F2) ℂ) else 1) *ᵥ φ := by
   have hz := zq_mulVec_of_zeroOff h hq
-  have hp : ∀ c : F2, prj (zq q) c *ᵥ φ = ((1 / 2 : ℂ) * (1 + sg c)) • φ := by
+  have hp : ∀ c : F2, prj (zq q) c *ᵥ φ = ((1 / 2 : ℂ) * (1 + F2.sign ℂ c)) • φ := by
     intro c
     rw [prj, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec, hz]
     module
   cases b
   · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false, one_mulVec]
-    rw [hp, sg_zero]
+    rw [hp, F2.sign_zero]
     norm_num
   · simp only [pkr, ite_true, bf_true, zero_mulVec]
-    rw [← mulVec_mulVec, hp, sg_one]
+    rw [← mulVec_mulVec, hp, F2.sign_one]
     simp
 
 /-! ### The Hadamard gate and the operators of a preparation -/
@@ -262,12 +262,12 @@ theorem pkr_xz_mulVec_of_zeroOff {T : Finset Q} {φ : (Q → F2) → ℂ} (h : Z
 theorem hadamard_mul_xq (q : Q) : Clifford.hadamard q * xq q = zq q * Clifford.hadamard q := by
   have h := hadamard_mul_pmat_single q 1 0
   rw [Pi.single_zero] at h
-  rw [h, mul_zero, sg_zero, one_smul]
+  rw [h, mul_zero, F2.sign_zero, one_smul]
 
 theorem hadamard_mul_zq (q : Q) : Clifford.hadamard q * zq q = xq q * Clifford.hadamard q := by
   have h := hadamard_mul_pmat_single q 0 1
   rw [Pi.single_zero] at h
-  rw [h, zero_mul, sg_zero, one_smul]
+  rw [h, zero_mul, F2.sign_zero, one_smul]
 
 /-- **A preparation of a rotated qubit**: a Hadamard gate before the preparation is a Hadamard
 transform of its cell, `K_b H = ∑_c (-1)^(b c) K_c / √2`. -/

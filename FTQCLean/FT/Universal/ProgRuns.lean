@@ -104,7 +104,7 @@ def trSteps (o : A.C.L → F2) (x : A.C.L × Op A.C.Q) : List (Step (UQ A) (UQ A
 /-- **A branch of a list `P` of locations consistent with the outcomes `o`**: the outcome `false`
 outside `P`, and the outcome `o` at the measurements of `P`. -/
 def Cons (o : A.C.L → F2) (P : List (A.C.L × Op A.C.Q)) (m : A.C.L → Bool) : Prop :=
-  (∀ l, l ∉ P.map Prod.fst → m l = false) ∧ ∀ x ∈ P, isMeas x.2 = true → bf (m x.1) = o x.1
+  (∀ l, l ∉ P.map Prod.fst → m l = false) ∧ ∀ x ∈ P, isMeas x.2 = true → F2.ofBool (m x.1) = o x.1
 
 /-- **The Kraus operator of the branch `m` of a list `P` of locations**, the flags read on the
 record of `P`. -/
@@ -160,7 +160,7 @@ theorem add_update_of_eq_zero {Y : Type} [DecidableEq Y] {c : Y → F2} {y₀ : 
 
 /-- The memory after the translation of a location: a measurement writes its record. -/
 theorem runMem_trSteps (o : A.C.L → F2) (l : A.C.L) (op : Op A.C.Q) (ρ : A.C.L → Bool) (b : Bool)
-    (hb : isMeas op = true → bf b = o l) :
+    (hb : isMeas op = true → F2.ofBool b = o l) :
     runMem (trSteps A o (l, op)) (memOf A ρ) = memOf A (qupd l op b ρ) := by
   cases op with
   | prep q => rfl
@@ -177,7 +177,7 @@ theorem runMem_trSteps (o : A.C.L → F2) (l : A.C.L) (op : Op A.C.Q) (ρ : A.C.
 theorem add_cfgOf_some_eq_zero {P : List (A.C.L × Op A.C.Q)} {l : A.C.L} (hl : l ∉ P.map Prod.fst)
     {c : Option A.C.L → F2} (hc : c (some l) = 0) (m : A.C.L → Bool) :
     (c + cfgOf A (qrec A.C.basis 0 P m)) (some l) = 0 := by
-  change c (some l) + bf (qrec A.C.basis 0 P m l) = 0
+  change c (some l) + F2.ofBool (qrec A.C.basis 0 P m l) = 0
   rw [qrec_notMem _ _ hl, hc]
   rfl
 
@@ -185,7 +185,7 @@ theorem add_cfgOf_some_eq_zero {P : List (A.C.L × Op A.C.Q)} {l : A.C.L} (hl : 
 theorem mem_brSpan_snoc (hA : Plain A) (o : A.C.L → F2) {P : List (A.C.L × Op A.C.Q)} {l : A.C.L}
     (op : Op A.C.Q) (hl : l ∉ P.map Prod.fst) (hrk : ∀ y ∈ P, A.rk y.1 ≤ A.rk l)
     (c : Option A.C.L → F2) (ψ : (A.C.Q → F2) → ℂ) {m : A.C.L → Bool} (hm : Cons A o P m)
-    (b : Bool) (hb : isMeas op = true → bf b = o l) :
+    (b : Bool) (hb : isMeas op = true → F2.ofBool b = o l) :
     liftR A (c + cfgOf A (qupd l op b (qrec A.C.basis 0 P m)))
       (skraus false (A.had (fun _ => false) l) (A.ph (qrec A.C.basis 0 P m) l) (A.C.dg l) op 0 b *ᵥ
         (brKS A P m *ᵥ ψ)) ∈ brSpan A o (P ++ [(l, op)]) c ψ := by
@@ -264,7 +264,7 @@ theorem trSteps_mulVec_mem (hA : Plain A) (o : A.C.L → F2) {P : List (A.C.L ×
           rfl) h₂
       rw [smul_mul_smul_comm, smul_mulVec, ← mulVec_mulVec, measZ_mulVec_cx_liftR A _ _ l q _ hc0]
       refine Submodule.smul_mem _ _ ?_
-      obtain ⟨b, hb⟩ : ∃ b : Bool, bf b = o l := by
+      obtain ⟨b, hb⟩ : ∃ b : Bool, F2.ofBool b = o l := by
         rcases F2.eq_zero_or_eq_one (o l) with h | h
         · exact ⟨false, h.symm⟩
         · exact ⟨true, h.symm⟩

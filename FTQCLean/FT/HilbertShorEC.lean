@@ -441,7 +441,7 @@ theorem mat_mulVec_toMatrix (R : Pauli (ι ⊕ κ)) :
     congr 1
     funext k
     simp only [Pi.add_apply]
-    rw [add_comm (c k), ← add_assoc, f2_add_self, zero_add]
+    rw [add_comm (c k), ← add_assoc, ZModModule.add_self, zero_add]
   have hU : (fun d'' => (L.mat *ᵥ f) (Sum.elim d'' (c + xa))) =
       Pauli.toMatrix (L.word (c + xa)) *ᵥ fun d'' => f (Sum.elim d'' (c + xa)) := by
     funext d''
@@ -575,7 +575,8 @@ theorem contractX_mulVec_toMatrix (r : κ → F2) (P : Pauli (ι ⊕ κ)) (Ψ : 
     Sum.elim_inr]
   rw [← Equiv.sum_comp (Equiv.addRight xa), Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ => ?_
-  simp only [Equiv.coe_addRight, add_assoc, f2_add_self, add_zero, dataSymp, GenPauli.ofSymp_phase,
+  simp only [Equiv.coe_addRight, add_assoc, ZModModule.add_self, add_zero, dataSymp,
+    GenPauli.ofSymp_phase,
     GenPauli.ofSymp_x, GenPauli.ofSymp_z, Symp.x_mk, Symp.z_mk, AddChar.map_zero_eq_one, one_mul,
     hadRow_add_right, hadRow_add_left, sgn_add]
   ring
@@ -672,7 +673,7 @@ theorem mem_dual_of_ampX_subState_ne_zero {A : Submodule F2 (κ → F2)} {m : κ
     rw [ampX, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun a _ => ?_
     have hmem : a + c ∈ A ↔ a ∈ A :=
-      ⟨fun h' => by simpa [add_assoc, f2_add_self] using A.add_mem h' hc,
+      ⟨fun h' => by simpa [add_assoc, ZModModule.add_self] using A.add_mem h' hc,
         fun h' => A.add_mem h' hc⟩
     simp only [Equiv.coe_addRight, hadRow_add_right, subState, hmem,
       dotProduct_comm m c, F2.eq_one_of_ne_zero hmc, sgn_one]
@@ -1281,7 +1282,7 @@ theorem exists_fullLayer_word {S : StabCode ι} {g : Pauli ι} (hg : g ∈ S) :
     rw [GenPauli.isHermitian_iff_mul_self, ← CtrlLayer.word_add]
     have : (fun _ : ι => (1 : F2)) + (fun _ => 1) = 0 := by
       funext k
-      exact f2_add_self 1
+      exact ZModModule.add_self 1
     rw [this, CtrlLayer.word_zero]
   rw [Pauli.isHermitian_iff_eq_herm, hWs] at hWh
   have hWg : W = g ∨ W = -g := by

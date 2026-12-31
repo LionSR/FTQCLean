@@ -34,7 +34,7 @@ theorem both (f : Site m → Stamp) (i : Site m) (ne : i.val ≠ tau m i.val) :
     leg f i.val = (f i).1 ∧ leg f (tau m i.val) = (f i).2 := by
   have h : ¬ lead (tau m i.val) := by
     intro h
-    rw [lead, twice] at h
+    rw [lead, F2.vec_add_self] at h
     exact ne ((Fintype.equivFin _).injective (le_antisymm i.property h))
   simp only [leg, left, i.property, h, same, ↓reduceIte, and_self]
 
@@ -70,7 +70,7 @@ noncomputable def contact (m : ℕ) :
       intro q h
       rcases h with h|h|h
       · exact mem_insert.mpr (Or.inl (Sum.inl.inj h).symm)
-      · rw [Sum.inl.inj h, twice]
+      · rw [Sum.inl.inj h, F2.vec_add_self]
         simp
       contradiction
     | inr i =>

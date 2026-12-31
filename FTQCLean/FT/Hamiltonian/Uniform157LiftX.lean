@@ -356,7 +356,7 @@ flips. -/
 theorem flLQubs_dataQub (E : STower.Circuit Out) (σ : E.L → ℕ) (t : Cfg E.L E.Q) (q : E.Q)
     (i : Fin 7) :
     flLQubs E σ (fun _ => some 6) (flipped E t) (dataQub E σ q i) =
-      bf (lamB (decide (t.2 q = 1)) i) := by
+      F2.ofBool (lamB (decide (t.2 q = 1)) i) := by
   rw [flLQubs, flipped, Finset.sum_map_toList]
   refine (Finset.sum_apply (dataQub E σ q i) _ _).trans ?_
   have hinj : Function.Injective (dataQub E σ q) := fun i j h => congrArg Prod.snd h
@@ -401,27 +401,27 @@ end Qubits
 /-- The leftover word of the flip of a measurement in the basis `β` on its measured ancilla: the
 word read by its cells, if it is a measurement in the basis `β`. -/
 theorem lamB_measKind (E : STower.Circuit Out) (l : E.L) (β w : Bool) (i : Fin 7) :
-    bf (lamB (isMeas (opOf E.fixC l) && (if β then E.basis l else !E.basis l) && w) i) =
-      if measKind E l = some β then bf (gadCell (opOf E.fixC l) (lamB w) (Sum.inr (true, i)))
+    F2.ofBool (lamB (isMeas (opOf E.fixC l) && (if β then E.basis l else !E.basis l) && w) i) =
+      if measKind E l = some β then F2.ofBool (gadCell (opOf E.fixC l) (lamB w) (Sum.inr (true, i)))
       else 0 := by
   unfold measKind
   rcases opOf E.fixC l with q | ⟨a, b, hab⟩ | q | q
   · rfl
   · rfl
-  · change bf (lamB ((if β then E.basis l else !E.basis l) && w) i) =
-      if some (E.basis l) = some β then bf (true && lamB w i) else 0
+  · change F2.ofBool (lamB ((if β then E.basis l else !E.basis l) && w) i) =
+      if some (E.basis l) = some β then F2.ofBool (true && lamB w i) else 0
     cases β <;> cases E.basis l <;> cases w <;> rfl
   · rfl
 
 /-- The `Z` part of the lift of the operator of an exact frame of `E` on the data blocks. -/
 noncomputable def liftZ (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L E.Q) :
     (ftW E σ).Q → F2 :=
-  fun r : FQ E.fixC.prog => bf (liftWords (fun q => boolOf (W.π.z q)) 0 r.1 r.2)
+  fun r : FQ E.fixC.prog => F2.ofBool (liftWords (fun q => boolOf (W.π.z q)) 0 r.1 r.2)
 
 /-- The `X` part of the lift of the operator of an exact frame of `E` on the data blocks. -/
 noncomputable def liftX (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L E.Q) :
     (ftW E σ).Q → F2 :=
-  fun r : FQ E.fixC.prog => bf (liftWords (fun q => boolOf (W.π.x q)) 0 r.1 r.2)
+  fun r : FQ E.fixC.prog => F2.ofBool (liftWords (fun q => boolOf (W.π.x q)) 0 r.1 r.2)
 
 /-- **The phase of the lift of an exact frame `W` of `E`** that the change of basis of the
 decoder does not see: the signs of the cells of the gadgets read by the word `λ` times the sign
@@ -429,9 +429,9 @@ bits of `W`, with its constants; the phase of its operator; and the sign of the 
 lift of its operator against the data blocks and the `X` part of the lift. -/
 noncomputable def liftPh (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L E.Q)
     (p : Cfg (ftW E σ).L (ftW E σ).Q) : ℂ :=
-  (∏ s : Site E.fixC.prog, sg (bf (gadFn (opOf E.fixC) (fun l => lamB (W.a l)) s &&
+  (∏ s : Site E.fixC.prog, F2.sign ℂ (F2.ofBool (gadFn (opOf E.fixC) (fun l => lamB (W.a l)) s &&
       (p.1 (Sum.inl s) + gadK W.k s)))) *
-    (Complex.I ^ W.π.phase.val * sg (liftZ E σ W ⬝ᵥ (p.2 + liftX E σ W)))
+    (Complex.I ^ W.π.phase.val * F2.sign ℂ (liftZ E σ W ⬝ᵥ (p.2 + liftX E σ W)))
 
 /-- **The lift of an exact frame from its phase on the ideal run** (Lemma 15.7, eq. (15.63)):
 if on the configurations of the ideal run the phase `QHam.liftPh` of the lift of the exact frame
@@ -485,12 +485,13 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
       · exact (hTinr _ fun s h => Sum.inr_ne_inl h).symm
   have hm0 : ∀ (β : Bool) (r : (ftW E σ).Q), (∀ l i, ancQub E σ l i ≠ r) →
       (∑ l' : E.L, ∑ j : Fin 7, if measKind E l' = some β ∧ ancQub E σ l' j = r
-        then bf (T (measCell E σ l' j)) else 0) = 0 :=
+        then F2.ofBool (T (measCell E σ l' j)) else 0) = 0 :=
     fun β r hr => sum_ite_ancQub_of_ne E σ _ _ hr
   have hmT : ∀ (β : Bool) (l : E.L) (i : Fin 7),
       (∑ l' : E.L, ∑ j : Fin 7, if measKind E l' = some β ∧ ancQub E σ l' j = ancQub E σ l i
-        then bf (T (measCell E σ l' j)) else 0) =
-      bf (lamB (isMeas (opOf E.fixC l) && (if β then E.basis l else !E.basis l) && W.c l) i) :=
+        then F2.ofBool (T (measCell E σ l' j)) else 0) =
+      F2.ofBool (lamB (isMeas (opOf E.fixC l) && (if β then E.basis l else !E.basis l) && W.c l) i)
+        :=
     fun β l i => (sum_ite_ancQub E σ _ _ l i).trans ((lamB_measKind E l β (W.c l) i).trans
       (by rw [show T (measCell E σ l i) = gadCell (opOf E.fixC l) (lamB (W.c l))
         (Sum.inr (true, i)) from flLCells_inl E σ t _])).symm
@@ -501,10 +502,10 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
     rw [hpau]
     funext r
     obtain ⟨b, i⟩ := r
-    change bf (liftWords xb (fun l => isMeas (opOf E.fixC l) && !E.basis l && W.c l) b i) =
+    change F2.ofBool (liftWords xb (fun l => isMeas (opOf E.fixC l) && !E.basis l && W.c l) b i) =
       x (b, i) + mCopy E σ T (b, i)
     rcases b with q | (⟨l, c⟩ | e)
-    · have h1 : x (Sum.inl q, i) = bf (lamB (xb q) i) :=
+    · have h1 : x (Sum.inl q, i) = F2.ofBool (lamB (xb q) i) :=
         (flLQubs_dataQub E σ t q i).trans (by rw [← hxb q]; rfl)
       rw [h1, show mCopy E σ T (Sum.inl q, i) = 0 from
         hm0 false _ fun l j h => Sum.inr_ne_inl (congrArg Prod.fst h), add_zero]
@@ -516,7 +517,7 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
         exact (hmT false l i).symm
       · refine Eq.trans ?_ (hm0 false _ fun l' j h =>
           hc (Prod.mk.inj (Sum.inl.inj (Sum.inr.inj (Prod.mk.inj h).1))).2.symm).symm
-        change bf ((if c = 0 then lamB _ else (0 : W7)) i) = 0
+        change F2.ofBool ((if c = 0 then lamB _ else (0 : W7)) i) = 0
         split_ifs
         rfl
     · refine Eq.trans ?_ ((congrArg (· + mCopy E σ T _)
@@ -526,16 +527,17 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
     rw [hpau]
     funext r
     obtain ⟨b, i⟩ := r
-    change bf (liftWords zb (fun l => isMeas (opOf E.fixC l) && E.basis l && W.c l) b i) =
-      bf (liftWords (fun q => boolOf (W.π.z q)) 0 b i) + mZ E σ T (b, i)
+    change F2.ofBool (liftWords zb (fun l => isMeas (opOf E.fixC l) && E.basis l && W.c l) b i) =
+      F2.ofBool (liftWords (fun q => boolOf (W.π.z q)) 0 b i) + mZ E σ T (b, i)
     rcases b with q | (⟨l, c⟩ | e)
     · rw [show mZ E σ T (Sum.inl q, i) = 0 from
         hm0 true _ fun l j h => Sum.inr_ne_inl (congrArg Prod.fst h), add_zero]
-      change bf (lamB (zb q) i) = bf (lamB (boolOf (W.π.z q)) i)
+      change F2.ofBool (lamB (zb q) i) = F2.ofBool (lamB (boolOf (W.π.z q)) i)
       rw [hzb q]
-    · have h0 : bf (liftWords (Lk := Lnk E.fixC.prog) (fun q => boolOf (W.π.z q)) (0 : E.L → Bool)
+    · have h0 : F2.ofBool (liftWords (Lk := Lnk E.fixC.prog) (fun q => boolOf (W.π.z q)) (0 : E.L →
+        Bool)
           (Sum.inr (Sum.inl (l, c))) i) = 0 := by
-        change bf ((if c = 0 then lamB false else 0) i) = 0
+        change F2.ofBool ((if c = 0 then lamB false else 0) i) = 0
         split_ifs <;> rfl
       refine Eq.trans ?_ ((congrArg (· + mZ E σ T _) h0).trans (zero_add _)).symm
       by_cases hc : c = 0
@@ -543,14 +545,14 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
         exact (hmT true l i).symm
       · refine Eq.trans ?_ (hm0 true _ fun l' j h =>
           hc (Prod.mk.inj (Sum.inl.inj (Sum.inr.inj (Prod.mk.inj h).1))).2.symm).symm
-        change bf ((if c = 0 then lamB _ else (0 : W7)) i) = 0
+        change F2.ofBool ((if c = 0 then lamB _ else (0 : W7)) i) = 0
         split_ifs
         rfl
-    · refine Eq.trans ?_ ((congrArg (· + mZ E σ T _) (rfl : bf ((0 : W7) i) = 0)).trans
+    · refine Eq.trans ?_ ((congrArg (· + mZ E σ T _) (rfl : F2.ofBool ((0 : W7) i) = 0)).trans
         (zero_add _)).symm
       exact (hm0 true _ fun l' j h => Sum.inl_ne_inr (Sum.inr.inj (Prod.mk.inj h).1)).symm
   have hU'ph : ∀ s : (ftW E σ).L → Bool, U'.ph s =
-      ∏ c : Site E.fixC.prog, sg (bf (gadFn (opOf E.fixC) (fun l => lamB (W.a l)) c &&
+      ∏ c : Site E.fixC.prog, F2.sign ℂ (F2.ofBool (gadFn (opOf E.fixC) (fun l => lamB (W.a l)) c &&
         (s (Sum.inl c) + gadK W.k c))) := fun s => by
     refine (Fintype.prod_sum_type fun l => U'.cph l (s l)).trans ?_
     simp only [U', Sum.elim_inl, Sum.elim_inr, Finset.prod_const_one, mul_one]
@@ -563,14 +565,14 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
       · rfl
   have hxq : ∀ q i, (x + mCopy E σ T) (Sum.inl q, i) = liftX E σ W (Sum.inl q, i) :=
     fun q i => by
-      change x (Sum.inl q, i) + mCopy E σ T (Sum.inl q, i) = bf (lamB (boolOf (W.π.x q)) i)
+      change x (Sum.inl q, i) + mCopy E σ T (Sum.inl q, i) = F2.ofBool (lamB (boolOf (W.π.x q)) i)
       rw [show mCopy E σ T (Sum.inl q, i) = 0 from
         hm0 false _ fun l j h => Sum.inr_ne_inl (congrArg Prod.fst h), add_zero, hxb q]
       exact (flLQubs_dataQub E σ t q i).trans (by rw [← hxb q]; rfl)
   have hzr : ∀ (b : (E.L × Fin 3) ⊕ (Lnk E.fixC.prog × Bool × Fin 3)) (i : Fin 7),
       liftZ E σ W (Sum.inr b, i) = 0 := by
     rintro (⟨l, c⟩ | e) i
-    · change bf ((if c = 0 then lamB _ else (0 : W7)) i) = 0
+    · change F2.ofBool ((if c = 0 then lamB _ else (0 : W7)) i) = 0
       split_ifs <;> rfl
     · rfl
   have hdot : ∀ y : (ftW E σ).Q → F2,
@@ -586,10 +588,11 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
         liftZ E σ W ⬝ᵥ (p.2 + liftX E σ W) + mZ E σ T ⬝ᵥ (p.2 + (x + mCopy E σ T)) := by
       rw [hpx'', hz'', add_dotProduct, hdot]
     have e2 : U'.pauli.phase = W.π.phase := by rw [hph]; exact congrArg GenPauli.phase hpau
-    change U'.ph p.1 * (Complex.I ^ U'.pauli.phase.val * sg (U'.pauli.z ⬝ᵥ (p.2 + U'.pauli.x))) =
+    change U'.ph p.1 * (Complex.I ^ U'.pauli.phase.val * F2.sign ℂ (U'.pauli.z ⬝ᵥ (p.2 +
+      U'.pauli.x))) =
       liftPh E σ W p * ((flFrame E σ T x).ph p.1 * (Complex.I ^ (0 : ZMod 4).val *
-        sg (mZ E σ T ⬝ᵥ (p.2 + (x + mCopy E σ T)))))
-    rw [hU'ph, hfph, e, e2, sg_add, ZMod.val_zero, pow_zero, liftPh]
+        F2.sign ℂ (mZ E σ T ⬝ᵥ (p.2 + (x + mCopy E σ T)))))
+    rw [hU'ph, hfph, e, e2, F2.sign_add, ZMod.val_zero, pow_zero, liftPh]
     ring
   have hinv : ∀ p p' : Cfg (ftW E σ).L (ftW E σ).Q, (∀ l, l ∉ prepCells E σ → p.1 l = p'.1 l) →
       (∀ y, (∀ l i, ancQub E σ l i ≠ y) → p.2 y = p'.2 y) →
@@ -601,7 +604,7 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
       by_cases hc : (Sum.inl c : (ftW E σ).L) ∈ prepCells E σ
       · rw [gadFn_of_mem_prepCells E σ _ hc, Bool.false_and, Bool.false_and]
       · rw [h1 _ hc]
-    · refine congrArg (fun v => Complex.I ^ W.π.phase.val * sg v) (Finset.sum_congr rfl ?_)
+    · refine congrArg (fun v => Complex.I ^ W.π.phase.val * F2.sign ℂ v) (Finset.sum_congr rfl ?_)
       rintro ⟨b | b, i⟩ _
       · change liftZ E σ W (Sum.inl b, i) * (p.2 (Sum.inl b, i) + _) =
           liftZ E σ W (Sum.inl b, i) * (p'.2 (Sum.inl b, i) + _)
@@ -618,14 +621,14 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
 /-- The sum of the bits of a word with a constant on the three positions of the representative
 is the parity of the word on the representative plus the constant. -/
 theorem sum_lamW_and_add : ∀ (w : W7) (k : Bool),
-    ∑ i, bf (lamW i && (w i + k)) = bf (par (fun i => lamW i && w i) + k) := by
+    ∑ i, F2.ofBool (lamW i && (w i + k)) = F2.ofBool (par (fun i => lamW i && w i) + k) := by
   decide +kernel
 
 /-- The pairing of the lifts of `Z^a` and of `X^b` with a word `w` on a block: `a` times the
 parity of `w` on the representative plus `b`, since the representative has odd weight. -/
 theorem sum_lamB_mul : ∀ (w : W7) (a b : Bool),
-    ∑ i, bf (lamB a i) * (bf (w i) + bf (lamB b i)) =
-      bf a * (bf (par (fun i => lamW i && w i)) + bf b) := by
+    ∑ i, F2.ofBool (lamB a i) * (F2.ofBool (w i) + F2.ofBool (lamB b i)) =
+      F2.ofBool a * (F2.ofBool (par (fun i => lamW i && w i)) + F2.ofBool b) := by
   decide +kernel
 
 /-- A Hamming codeword decodes to its parity. -/
@@ -635,8 +638,8 @@ theorem dec_eq_par : ∀ w : W7, syn w = 0 → dec w = par w := by
 /-- The signs of the cells of the gadget of a preparation read by a word `w`: the signs of the
 cells of the preparations of the encoder of its output copy. -/
 theorem prod_gadCell_prep {Q : Type} (q : Q) (w : W7) (x : HLoc → Bool) (k : Bool) :
-    ∏ g : HLoc, sg (bf (gadCell (.prep q) w g && (x g + k))) =
-      ∏ i, sg (bf (w i && (x (Sum.inl (Sum.inl (0, Sum.inl i))) + k))) := by
+    ∏ g : HLoc, F2.sign ℂ (F2.ofBool (gadCell (.prep q) w g && (x g + k))) =
+      ∏ i, F2.sign ℂ (F2.ofBool (w i && (x (Sum.inl (Sum.inl (0, Sum.inl i))) + k))) := by
   refine (Fintype.prod_of_injective (fun i : Fin 7 => (Sum.inl (Sum.inl (0, Sum.inl i)) : HLoc))
     (fun i j h => ?_) _ _ (fun g hg => ?_) (fun i => ?_)).symm
   · simpa using h
@@ -649,8 +652,8 @@ theorem prod_gadCell_prep {Q : Type} (q : Q) (w : W7) (x : HLoc → Bool) (k : B
 /-- The signs of the cells of the gadget of a measurement read by a word `w`: the signs of the
 cells of its transversal measurement. -/
 theorem prod_gadCell_meas {Q : Type} (q : Q) (w : W7) (x : HLoc → Bool) (k : Bool) :
-    ∏ g : HLoc, sg (bf (gadCell (.meas q) w g && (x g + k))) =
-      ∏ i, sg (bf (w i && (x (Sum.inr (true, i)) + k))) := by
+    ∏ g : HLoc, F2.sign ℂ (F2.ofBool (gadCell (.meas q) w g && (x g + k))) =
+      ∏ i, F2.sign ℂ (F2.ofBool (w i && (x (Sum.inr (true, i)) + k))) := by
   refine (Fintype.prod_of_injective (fun i : Fin 7 => (Sum.inr (true, i) : HLoc))
     (fun i j h => ?_) _ _ (fun g hg => ?_) (fun i => ?_)).symm
   · simpa using h
@@ -664,7 +667,7 @@ theorem prod_gadCell_meas {Q : Type} (q : Q) (w : W7) (x : HLoc → Bool) (k : B
 /-- The gadgets of the other locations have no cells read by a word. -/
 theorem prod_gadCell_of_not_live {Q : Type} {o : Op Q} (ho : ∀ q, o ≠ .prep q ∧ o ≠ .meas q)
     (w : W7) (x : HLoc → Bool) (k : Bool) :
-    ∏ g : HLoc, sg (bf (gadCell o w g && (x g + k))) = 1 := by
+    ∏ g : HLoc, F2.sign ℂ (F2.ofBool (gadCell o w g && (x g + k))) = 1 := by
   refine Finset.prod_eq_one fun g _ => ?_
   rcases o with q | ⟨a, b, hab⟩ | q | q
   · exact absurd rfl (ho q).1
@@ -675,7 +678,8 @@ theorem prod_gadCell_of_not_live {Q : Type} {o : Op Q} (ho : ∀ q, o ≠ .prep 
 /-- The signs of the three cells read by the representative are the sign of the parity of the
 word on the representative plus the constant. -/
 theorem prod_sg_lamW (x : W7) (k : Bool) :
-    ∏ i, sg (bf (lamW i && (x i + k))) = sg (bf (par (fun i => lamW i && x i) + k)) := by
+    ∏ i, F2.sign ℂ (F2.ofBool (lamW i && (x i + k))) = F2.sign ℂ (F2.ofBool (par (fun i => lamW i &&
+      x i) + k)) := by
   rw [← sum_lamW_and_add, sg_sum]
 
 /-- The lift of the `Z` part of an exact frame vanishes off the data blocks. -/
@@ -683,7 +687,7 @@ theorem liftZ_inr (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L E.Q)
     (b : (E.L × Fin 3) ⊕ (Lnk E.fixC.prog × Bool × Fin 3)) (i : Fin 7) :
     liftZ E σ W (Sum.inr b, i) = 0 := by
   rcases b with ⟨l, c⟩ | e
-  · change bf ((if c = 0 then lamB _ else (0 : W7)) i) = 0
+  · change F2.ofBool ((if c = 0 then lamB _ else (0 : W7)) i) = 0
     split_ifs <;> rfl
   · rfl
 
@@ -703,16 +707,16 @@ theorem liftPh_eq_mono (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L 
       d.1 l = par (fun i => lamW i && prepWord E σ l p i))
     (hM : ∀ l q, opOf E.fixC l = .meas q → W.a l = true →
       d.1 l = par (fun i => lamW i && p.1 (measCell E σ l i)))
-    (hD : ∀ q, zb q = true → d.2 q = bf (par (fun i => lamW i && dataWord E σ q p i))) :
+    (hD : ∀ q, zb q = true → d.2 q = F2.ofBool (par (fun i => lamW i && dataWord E σ q p i))) :
     liftPh E σ W p = W.toP.mono d := by
   unfold liftPh
-  change _ * _ = (∏ l, sg (bf (W.a l && (d.1 l + W.k l)))) *
-    (Complex.I ^ W.π.phase.val * sg (W.π.z ⬝ᵥ (d.2 + W.π.x)))
+  change _ * _ = (∏ l, F2.sign ℂ (F2.ofBool (W.a l && (d.1 l + W.k l)))) *
+    (Complex.I ^ W.π.phase.val * F2.sign ℂ (W.π.z ⬝ᵥ (d.2 + W.π.x)))
   congr 1
   · rw [Fintype.prod_sum_type, Finset.prod_eq_one fun _ _ => by simp [gadFn], one_mul,
       Fintype.prod_sigma]
     refine Finset.prod_congr rfl fun l _ => ?_
-    change ∏ g, sg (bf (gadCell (opOf E.fixC l) (lamB (W.a l)) g &&
+    change ∏ g, F2.sign ℂ (F2.ofBool (gadCell (opOf E.fixC l) (lamB (W.a l)) g &&
       (p.1 (Sum.inl (Sum.inr ⟨l, g⟩)) + W.k l))) = _
     cases ha : W.a l
     · refine (Finset.prod_eq_one fun g _ => ?_).trans (by simp)
@@ -727,26 +731,26 @@ theorem liftPh_eq_mono (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L 
         refine (prod_sg_lamW (fun i => p.1 (measCell E σ l i)) (W.k l)).trans ?_
         rw [hM l q hq ha]
         rfl
-  · refine congrArg (fun v => Complex.I ^ W.π.phase.val * sg v) ?_
+  · refine congrArg (fun v => Complex.I ^ W.π.phase.val * F2.sign ℂ v) ?_
     change ∑ r : FQ E.fixC.prog, liftZ E σ W r * (p.2 r + liftX E σ W r) =
       ∑ q, W.π.z q * (d.2 q + W.π.x q)
     rw [Fintype.sum_prod_type, Fintype.sum_sum_type]
     refine (add_eq_left.mpr (Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun i _ =>
       mul_eq_zero.mpr (Or.inl (liftZ_inr E σ W b i)))).trans ?_
     refine Finset.sum_congr rfl fun q _ => ?_
-    have hz : ∀ i, liftZ E σ W (Sum.inl q, i) = bf (lamB (zb q) i) := fun i => by
-      change bf (lamB (boolOf (W.π.z q)) i) = _
+    have hz : ∀ i, liftZ E σ W (Sum.inl q, i) = F2.ofBool (lamB (zb q) i) := fun i => by
+      change F2.ofBool (lamB (boolOf (W.π.z q)) i) = _
       rw [hπ]
-      exact congrArg (fun b => bf (lamB b i)) (boolOf_bf _)
-    have hx : ∀ i, liftX E σ W (Sum.inl q, i) = bf (lamB (xb q) i) := fun i => by
-      change bf (lamB (boolOf (W.π.x q)) i) = _
+      exact congrArg (fun b => F2.ofBool (lamB b i)) (boolOf_bf _)
+    have hx : ∀ i, liftX E σ W (Sum.inl q, i) = F2.ofBool (lamB (xb q) i) := fun i => by
+      change F2.ofBool (lamB (boolOf (W.π.x q)) i) = _
       rw [hπ]
-      exact congrArg (fun b => bf (lamB b i)) (boolOf_bf _)
-    have hp : ∀ i, p.2 (Sum.inl q, i) = bf (dataWord E σ q p i) := fun i =>
+      exact congrArg (fun b => F2.ofBool (lamB b i)) (boolOf_bf _)
+    have hp : ∀ i, p.2 (Sum.inl q, i) = F2.ofBool (dataWord E σ q p i) := fun i =>
       (bf_boolOf (p.2 (Sum.inl q, i))).symm
     refine (Finset.sum_congr rfl fun i _ => by rw [hz, hx, hp]).trans ?_
     rw [sum_lamB_mul, hπ]
-    change _ = bf (zb q) * (d.2 q + bf (xb q))
+    change _ = F2.ofBool (zb q) * (d.2 q + F2.ofBool (xb q))
     cases hzq : zb q
     · simp
     · rw [hD q hzq]
@@ -833,14 +837,14 @@ theorem syn_eq_zero_of_rows : ∀ w : W7,
 theorem sg_eq_one_of_act_z {L Q : Type} [Fintype L] [Fintype Q]
     [DecidableEq Q] (ξ : Cfg L Q → ℂ) (z : Q → F2)
     (h : (⟨0, fun _ _ => 1, ⟨0, z, 0⟩⟩ : PFrame L Q).act ξ = ξ) {p : Cfg L Q} (hp : ξ p ≠ 0) :
-    sg (z ⬝ᵥ p.2) = 1 := by
+    F2.sign ℂ (z ⬝ᵥ p.2) = 1 := by
   have e := congrFun h p
   rw [PFrame.act_eq_mono] at e
   dsimp only at e
   have hs : (⟨0, fun _ _ => 1, ⟨0, z, 0⟩⟩ : PFrame L Q).shiftE p = p := by
     simp [PFrame.shiftE]
-  have hm : (⟨0, fun _ _ => 1, ⟨0, z, 0⟩⟩ : PFrame L Q).mono p = sg (z ⬝ᵥ p.2) := by
-    simp [PFrame.mono, PFrame.ph, sg]
+  have hm : (⟨0, fun _ _ => 1, ⟨0, z, 0⟩⟩ : PFrame L Q).mono p = F2.sign ℂ (z ⬝ᵥ p.2) := by
+    simp [PFrame.mono, PFrame.ph, F2.sign]
   rw [hs, hm] at e
   exact mul_right_cancel₀ hp (e.trans (one_mul _).symm)
 
@@ -855,13 +859,13 @@ theorem eq_zero_of_runC_of_notMem (D : STower.Circuit Out) {z : D.Q}
   rw [hx] at e
   have hs : (⟨0, 0, 0, zPauli z⟩ : XFr D.L D.Q).toP.shiftE p = p := by
     simp [PFrame.shiftE, XFr.toP, zPauli]
-  have hm : (⟨0, 0, 0, zPauli z⟩ : XFr D.L D.Q).toP.mono p = sg (p.2 z) := by
-    simp [PFrame.mono, PFrame.ph, XFr.toP, zPauli, sg, show (0 : Bool) = false from rfl]
+  have hm : (⟨0, 0, 0, zPauli z⟩ : XFr D.L D.Q).toP.mono p = F2.sign ℂ (p.2 z) := by
+    simp [PFrame.mono, PFrame.ph, XFr.toP, zPauli, F2.sign, show (0 : Bool) = false from rfl]
   rw [hs, hm] at e
-  have h1 : sg (p.2 z) = 1 := mul_right_cancel₀ hp (e.symm.trans (one_mul _).symm)
+  have h1 : F2.sign ℂ (p.2 z) = 1 := mul_right_cancel₀ hp (e.symm.trans (one_mul _).symm)
   rcases F2.eq_zero_or_eq_one (p.2 z) with h | h
   · exact h
-  · rw [h, sg_one] at h1
+  · rw [h, F2.sign_one] at h1
     norm_num at h1
 
 /-- **The data blocks on the ideal run are words of the Hamming code** (Sections 12.3 and
@@ -884,7 +888,7 @@ theorem syn_dataWord (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirst
   · refine syn_eq_zero_of_rows _ fun k => ?_
     have hst := act_code_prefix E σ hE E.fixC.prog [] (List.append_nil _).symm q hq (rowW k)
       ⟨syn_rowW k, par_rowW k⟩ true
-    have h1 : sg (qubWord (dataQub E σ q) (rowW k) ⬝ᵥ (p.2 + mCopy E σ p.1)) = 1 :=
+    have h1 : F2.sign ℂ (qubWord (dataQub E σ q) (rowW k) ⬝ᵥ (p.2 + mCopy E σ p.1)) = 1 :=
       sg_eq_one_of_act_z _ _ hst hrun
     rw [dotProduct_comm, sg_dotProduct_qubWord (c := dataQub E σ q) _
       (fun i j h => (Prod.mk.inj h).2)] at h1
@@ -1015,21 +1019,21 @@ after the change of basis of the decoder, the sign of the flipped and the read c
 the configuration. -/
 theorem runB0_eq_of_signFrame (E : STower.Circuit Out) (σ : E.L → ℕ) (F A : (ftW E σ).L → Bool)
     (hF : ∀ c, F c = true → c ∈ prepCells E σ) (hA : ∀ c, A c = true → c ∉ prepCells E σ)
-    (hU : (⟨F, fun c b => sg (bf (A c && b)), ⟨0, 0, 0⟩⟩ :
+    (hU : (⟨F, fun c b => F2.sign ℂ (F2.ofBool (A c && b)), ⟨0, 0, 0⟩⟩ :
         PFrame (ftW E σ).L (ftW E σ).Q).act (runC (ftW E σ).prog (idealM (ftW E σ))) =
       runC (ftW E σ).prog (idealM (ftW E σ)))
     (p : Cfg (ftW E σ).L (ftW E σ).Q) :
-    runB0 E σ p = (∏ c, sg (bf (p.1 c && (F c + A c)))) * runB0 E σ p := by
+    runB0 E σ p = (∏ c, F2.sign ℂ (F2.ofBool (p.1 c && (F c + A c)))) * runB0 E σ p := by
   set R := runC (ftW E σ).prog (idealM (ftW E σ)) with hRdef
   set C := prepCells E σ with hC
-  have hR : R = fun r => (∏ c, sg (bf (A c && r.1 c))) * R (r.1 + F, r.2) := by
+  have hR : R = fun r => (∏ c, F2.sign ℂ (F2.ofBool (A c && r.1 c))) * R (r.1 + F, r.2) := by
     funext r
     have e := congrFun hU r
     rw [PFrame.act_eq_mono] at e
     rw [← e]
     obtain ⟨s, x⟩ := r
     simp [PFrame.mono, PFrame.ph, PFrame.shiftE, Prod.mk_add_mk]
-  have hcs : cellSign C F p.1 = ∏ c, sg (bf (p.1 c && F c)) := by
+  have hcs : cellSign C F p.1 = ∏ c, F2.sign ℂ (F2.ofBool (p.1 c && F c)) := by
     rw [cellSign, ← prod_subset (subset_univ C) fun c _ hc => ?_]
     · refine prod_congr rfl fun c _ => ?_
       rw [sg_bf, Bool.and_comm]
@@ -1042,13 +1046,15 @@ theorem runB0_eq_of_signFrame (E : STower.Circuit Out) (σ : E.L → ℕ) (F A :
   change mSign E σ p * cellHad C R (mShift E σ p) =
     _ * (mSign E σ p * cellHad C R (mShift E σ p))
   conv_lhs => rw [hR]
-  rw [cellHad_mul_of_agree C (fun r => ∏ c, sg (bf (A c && r.1 c))) (fun r => R (r.1 + F, r.2))
+  rw [cellHad_mul_of_agree C (fun r => ∏ c, F2.sign ℂ (F2.ofBool (A c && r.1 c))) (fun r => R (r.1 +
+    F, r.2))
     (mShift E σ p) fun s hs => prod_congr rfl fun c _ => ?_]
   · rw [cellHad_flip_of_subset C F (fun c hc => ?_) R]
-    · change mSign E σ p * ((∏ c, sg (bf (A c && p.1 c))) * (cellSign C F p.1 *
+    · change mSign E σ p * ((∏ c, F2.sign ℂ (F2.ofBool (A c && p.1 c))) * (cellSign C F p.1 *
         cellHad C R (mShift E σ p))) = _
-      have hpr : (∏ c, sg (bf (p.1 c && (F c + A c)))) =
-          (∏ c, sg (bf (A c && p.1 c))) * ∏ c, sg (bf (p.1 c && F c)) := by
+      have hpr : (∏ c, F2.sign ℂ (F2.ofBool (p.1 c && (F c + A c)))) =
+          (∏ c, F2.sign ℂ (F2.ofBool (A c && p.1 c))) * ∏ c, F2.sign ℂ (F2.ofBool (p.1 c && F c)) :=
+            by
         rw [← prod_mul_distrib]
         exact prod_congr rfl fun c _ => by rw [sg_bf_and_add_mul, Bool.and_comm (A c), mul_comm]
       rw [hcs, hpr]
@@ -1077,7 +1083,7 @@ theorem act_pz_prefix_of (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
         XFr (sft E.fixC).L (sft E.fixC).Q).toP = ⟨0, fun _ _ => 1, if t then
           ⟨0, qubWord (dataQub E σ q) d, 0⟩ else ⟨qubWord (dataQub E σ q) d, 0, 0⟩⟩ :=
       PFrame.mk_eq rfl (funext fun _ => funext fun _ => by
-        change sg (bf (false && _)) = 1
+        change F2.sign ℂ (F2.ofBool (false && _)) = 1
         simp) rfl
     rw [hY]
     exact h
@@ -1098,7 +1104,7 @@ theorem act_pz_prefix_of (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
     intro x hx
     obtain ⟨x', hx', hxb⟩ := List.mem_flatMap.mp hx
     refine ⟨⟨rfl, funext fun b => ?_⟩, fun z hz => ⟨rfl, ?_⟩⟩
-    · change sg (bf (false && _)) = 1
+    · change F2.sign ℂ (F2.ofBool (false && _)) = 1
       simp
     · refine qubWord_apply_of_ne d fun i he => ?_
       rcases mem_supp_blockProg _ x' hxb ((mem_opSupp_iff _ _).mp hz) with
@@ -1126,7 +1132,8 @@ theorem act_prepSign_sft (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
     (g : E.L → Bool) (z₀ : E.Q → F2) {l : E.L} {q : E.Q} (hl : opOf E.fixC l = .prep q)
     (ha : (xfr E g z₀).a l = true) (w : W7) (hw : Exact w false) :
     (⟨fun s => cellWord (prepCell E σ l) (fun i => srcs i && w i) (Sum.inl s),
-      fun s b => sg (bf (cellWord (prepCell E σ l) (fun i => !srcs i && w i) (Sum.inl s) && b)),
+      fun s b => F2.sign ℂ (F2.ofBool (cellWord (prepCell E σ l) (fun i => !srcs i && w i) (Sum.inl
+        s) && b)),
       ⟨0, 0, 0⟩⟩ : PFrame (sft E.fixC).L (sft E.fixC).Q).act
         (runC (sft E.fixC).prog (idealM (sft E.fixC))) =
       runC (sft E.fixC).prog (idealM (sft E.fixC)) := by
@@ -1173,7 +1180,7 @@ theorem act_prepSign_sft (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
     cellWord_apply_of_ne _ (hlab7 s hs)
   have hA0 : ∀ s, s ∉ G7.map Prod.fst → A' (Sum.inl s) = false := fun s hs =>
     cellWord_apply_of_ne _ (hlab7 s hs)
-  have hv' : ∀ i, v (Sum.inl q, i) = bf (w i) := fun i =>
+  have hv' : ∀ i, v (Sum.inl q, i) = F2.ofBool (w i) := fun i =>
     qubWord_apply (c := dataQub E σ q) (fun i j h => congrArg Prod.snd h) w i
   have hv0 : ∀ x : BN E.Q E.L (Lnk P) × Fin 7, x.1 ≠ Sum.inl q → v x = 0 := fun x hx =>
     qubWord_apply_of_ne w fun i he => hx (congrArg Prod.fst he).symm
@@ -1192,7 +1199,8 @@ theorem act_prepSign_sft (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
       rw [hv', hAl]
       cases t <;> cases srcs i <;> cases w i <;> rfl)
   have hv'' : (fun x : BN E.Q E.L (Lnk P) × Fin 7 => if x.1 = Sum.inl q then
-      (if D.basis (lab x.2) = !t then 0 else bf ((0 : D.L → Bool) (lab x.2))) else v x) = 0 := by
+      (if D.basis (lab x.2) = !t then 0 else F2.ofBool ((0 : D.L →
+        Bool) (lab x.2))) else v x) = 0 := by
     funext x
     by_cases hx : x.1 = Sum.inl q
     · simp only [hx, ↓reduceIte]
@@ -1238,7 +1246,8 @@ theorem act_prepSign_sft (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
       runC_append3 _ _ _ _ hprog _
     rw [← hUdef] at hx
     rw [hrun, ← hpass, ← hx]
-  have hfr : (⟨fun s => F' (Sum.inl s), fun s b => sg (bf (A' (Sum.inl s) && b)), ⟨0, 0, 0⟩⟩ :
+  have hfr : (⟨fun s => F' (Sum.inl s), fun s b => F2.sign ℂ (F2.ofBool (A' (Sum.inl s) && b)), ⟨0,
+    0, 0⟩⟩ :
       PFrame D.L D.Q) = U := by
     rw [hU]
     refine PFrame.mk_eq (funext fun s => ?_) (funext fun s => funext fun b => ?_) ?_
@@ -1248,7 +1257,7 @@ theorem act_prepSign_sft (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
     · by_cases hs : s ∈ G7.map Prod.fst
       · simp only [hs, true_and, hA]
         cases A' (Sum.inl s) <;> cases b <;> simp
-      · simp only [hs, false_and, ↓reduceIte, hA0 s hs, Bool.false_and, bf_false, sg_zero]
+      · simp only [hs, false_and, ↓reduceIte, hA0 s hs, Bool.false_and, bf_false, F2.sign_zero]
     · cases t <;> rfl
   rw [hfr]
   exact hfix
@@ -1276,8 +1285,9 @@ theorem syn_prepWord (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirst
       cellWord (prepCell E σ l) u (Sum.inr c) = false := fun u c =>
     cellWord_apply_of_ne u fun i h => Sum.inl_ne_inr h
   have hfr : (⟨Sum.elim (fun s => F' (Sum.inl s)) fun _ => false,
-      Sum.elim (fun s b => sg (bf (A' (Sum.inl s) && b))) fun _ _ => 1, ⟨0, 0, 0⟩⟩ :
-        PFrame (ftW E σ).L (ftW E σ).Q) = ⟨F', fun c b => sg (bf (A' c && b)), ⟨0, 0, 0⟩⟩ :=
+      Sum.elim (fun s b => F2.sign ℂ (F2.ofBool (A' (Sum.inl s) && b))) fun _ _ => 1, ⟨0, 0, 0⟩⟩ :
+        PFrame (ftW E σ).L (ftW E σ).Q) = ⟨F', fun c b => F2.sign ℂ (F2.ofBool (A' c && b)), ⟨0, 0,
+          0⟩⟩ :=
     PFrame.mk_eq (funext fun c => by rcases c with s | c <;> [rfl; exact (hr _ c).symm])
       (funext fun c => funext fun b => by rcases c with s | c <;> [rfl; simp [hA', hr]]) rfl
   have hF : ∀ c, F' c = true → c ∈ prepCells E σ := fun c hc => by
@@ -1294,7 +1304,8 @@ theorem syn_prepWord (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirst
     funext i
     simp only [Pi.add_apply]
     cases srcs i <;> cases w i <;> rfl
-  have hpr : (∏ c, sg (bf (p.1 c && (F' c + A' c)))) = pairing w (prepWord E σ l p) := by
+  have hpr : (∏ c, F2.sign ℂ (F2.ofBool (p.1 c && (F' c + A' c)))) = pairing w (prepWord E σ l p) :=
+    by
     rw [show prepWord E σ l p = fun j => p.1 (prepCell E σ l j) from rfl,
       ← prod_sg_cellWord p.1 (prepCell_injective E σ l) w]
     exact prod_congr rfl fun c _ => by rw [← Pi.add_apply F' A', hsum]

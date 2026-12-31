@@ -25,9 +25,9 @@ variable {Q : Type*} [DecidableEq Q] {H : Type*} [AddCommGroup H] [Module ℂ H]
 locations.** -/
 theorem toF2_repZ_eq_sum {N : ℕ} (dq : β × Fin n → Q) (anc : ℕ → Q)
     (ρ : Fin N → RoundLoc β n → Pat) (k : ℕ) (q : Q) :
-    toF2 (repZ dq anc (fun r l => if h : r < N then ρ ⟨r, h⟩ l else 0) k q) =
+    F2.ofBool (repZ dq anc (fun r l => if h : r < N then ρ ⟨r, h⟩ l else 0) k q) =
       ∑ r : Fin N, ∑ rl, if r * rlen β n + roff rl = k then
-        toF2 (zcOf (rq₁ dq (anc r)) (fun _ => anc r) rtwo rl (ρ r rl) q) else 0 := by
+        F2.ofBool (zcOf (rq₁ dq (anc r)) (fun _ => anc r) rtwo rl (ρ r rl) q) else 0 := by
   have hkey : ∀ (r : ℕ) (rl : RoundLoc β n), r * rlen β n + roff rl = k ↔
       r = k / rlen β n ∧ roff rl = k % rlen β n := by
     intro r rl
@@ -90,8 +90,8 @@ theorem roundX_lt (r : Fin (2 * t + 1)) (rl : RoundLoc (Fin 1) (2 * t + 1)) :
 
 omit [Fintype Q] in
 theorem toF2_Z_eq_sum (ρ : Loc t → Pat) (k : ℕ) (q : Q) :
-    toF2 (M.Z ρ k q) = ∑ l, if M.pos l = k then
-      toF2 (zcOf M.q₁ M.q₂ (two t) l (ρ l) q) else 0 := by
+    F2.ofBool (M.Z ρ k q) = ∑ l, if M.pos l = k then
+      F2.ofBool (zcOf M.q₁ M.q₂ (two t) l (ρ l) q) else 0 := by
   rw [Fintype.sum_sum_type, Fintype.sum_sum_type (α₁ := MeasLoc (Fin 1) (2 * t + 1) t),
     Fintype.sum_prod_type]
   simp only [pos, Sum.elim_inl, Sum.elim_inr]
@@ -182,17 +182,18 @@ theorem coherent_mx (ls : ℕ → List (Loc t)) (hnd : ∀ k, (ls k).Nodup)
     (hancX : ∀ k, FreshH (M.ancX k) Ψ) (hanc₂ : ∀ k, FreshH (M.E₂.anc k) Ψ) (m : ℕ → Bool)
     (hne : evolveH M.steps (fun k => prodL T (ls k)) m Ψ ≠ 0) :
     PhaseRepetition.majority t
-        (fun k : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + ridxX t k))) =
-      toF2 x + PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k))) ∧
+        (fun k : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + ridxX t k))) =
+      F2.ofBool x + PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k)))
+        ∧
     ∃ h : H →ₗ[ℂ] ℂ, ∃ m₀ : ℕ → Bool, evolve M.steps (fun _ _ => false) m₀ (fun x => h (Ψ x)) ≠ 0 ∧
-      PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k))) =
-        toF2 (m₀ (ridx t 0)) ∧
+      PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k))) =
+        F2.ofBool (m₀ (ridx t 0)) ∧
       PhaseRepetition.majority t
-        (fun k : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + (nX t + ridx t k)))) =
-          toF2 (m₀ (M.E₁.steps.length + (nX t + ridx t 0))) ∧
+        (fun k : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + (nX t + ridx t k)))) =
+          F2.ofBool (m₀ (M.E₁.steps.length + (nX t + ridx t 0))) ∧
       PhaseRepetition.majority t
-        (fun i : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + (nX t + (ECQ.nR t + i))))) =
-          toF2 (m₀ (M.E₁.steps.length + (nX t + ECQ.nR t))) := by
+        (fun i : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + (nX t + (ECQ.nR t + i))))) =
+          F2.ofBool (m₀ (M.E₁.steps.length + (nX t + ECQ.nR t))) := by
   have hpos : ∀ l, M.pos l < M.steps.length := by
     intro l
     rw [steps, List.length_append, List.length_append, length_repsX]

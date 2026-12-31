@@ -30,7 +30,7 @@ theorem Represents.le {s : Table P Q} {a : Word P} {c : Word P → ℕ}
   have u := hm (a + z)
   have v := hm 0
   rw [add_zero, zero] at v
-  rw [← add_assoc, twice, zero_add] at u
+  rw [← add_assoc, F2.vec_add_self, zero_add] at u
   omega
 
 theorem Represents.move {s : Table P Q} {a : Word P} {c : Word P → ℕ}
@@ -85,7 +85,7 @@ theorem balance (i : Fin (T + 1)) :
   induction i using Fin.induction with
   | zero =>
     simp only [point, run_zero, boot, reference, Fin.induction_zero, ← add_assoc,
-      twice, zero_add]
+      F2.vec_add_self, zero_add]
     exact ⟨⟨_, centered (start_bound _ _ _)⟩, zero_score _⟩
   | succ i ih =>
     let s := run A known r i.castSucc
@@ -93,8 +93,8 @@ theorem balance (i : Fin (T + 1)) :
     have e : raw known r i.succ + A.H *ᵥ a = corrected s (r i.succ) := by
       dsimp only [a, point, raw, corrected, s]
       rw [Matrix.mulVec_add, gauge_eq, ← add_assoc, add_assoc (r i.succ),
-        twice, add_zero, ← (fits A known r i.castSucc).2, add_assoc,
-        add_assoc, twice, add_zero]
+        F2.vec_add_self, add_zero, ← (fits A known r i.castSucc).2, add_assoc,
+        add_assoc, F2.vec_add_self, add_zero]
     have h := ih.move A.H (raw known r i.succ)
     rw [e] at h
     simp only [point, run_succ, step, reference, Fin.induction_succ, ← add_assoc]

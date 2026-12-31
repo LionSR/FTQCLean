@@ -82,7 +82,7 @@ theorem measStep_sound (M : Pauli Q) (hM : M.IsHermitian) (l : ℕ) (τ : ℕ �
     have h1 := measProj_mul_toMatrix M e.p (τ l)
     have h2 := measProj_mul_toMatrix M g.p (τ l + 1)
     rw [form_eq_one_of_anti hae] at h1
-    rw [form_eq_one_of_anti hag, add_assoc, F2.one_add_one, add_zero] at h2
+    rw [form_eq_one_of_anti hag, add_assoc, (F2.add_self 1), add_zero] at h2
     have h3 : Pm * Pauli.toMatrix (e.mul g).p = Pauli.toMatrix (e.mul g).p * Pm := by
       simp only [SPauli.mul, map_mul]
       rw [← Matrix.mul_assoc, h1, Matrix.mul_assoc, h2, Matrix.mul_assoc]

@@ -632,7 +632,7 @@ theorem synErr_zero (f : S.Mech → F2) : S.synErr lay f 0 = S.defect lay f 0 :=
 theorem synErr_succ (f : S.Mech → F2) (n : ℕ) :
     S.synErr lay f (n + 1) = (S.sector lay).lay n * S.synErr lay f n + S.defect lay f (n + 1) := by
   have key : ∀ A B C D : Matrix β κ F2, A + B + C = A + D + (B + C + D) := fun A B C D => by
-    calc A + B + C = A + B + C + (D + D) := by rw [add_self_of_F2, add_zero]
+    calc A + B + C = A + B + C + (D + D) := by rw [ZModModule.add_self, add_zero]
       _ = _ := by abel
   simp only [synErr, defect, SectorCircuit.xErr, Nat.add_sub_cancel, Nat.add_one_ne_zero,
     ite_false, syn, Matrix.add_mul, Matrix.mul_assoc, Matrix.mul_add]

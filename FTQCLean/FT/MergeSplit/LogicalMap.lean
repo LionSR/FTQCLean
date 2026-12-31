@@ -149,7 +149,7 @@ theorem placeMap_eq (y : F2) (M : Matrix (F2 × F2) (F2 × F2) ℂ) :
 /-- The unitary operator of the logical flips `Z₁ ^ c X₁ ^ a X₂ ^ b` and the flip `d` of the
 register. -/
 def flipOp (a b c d : F2) : Matrix (F2 × F2 × F2) (F2 × F2 × F2) ℂ :=
-  of fun i j => if j = i + (d, a, b) then sgn (c * i.2.1) else 0
+  of fun i j => if j = i + (d, a, b) then F2.sign ℂ (c * i.2.1) else 0
 
 /-- The flips as a linear map. -/
 def flipMap (a b c d : F2) :
@@ -158,7 +158,7 @@ def flipMap (a b c d : F2) :
 
 theorem flipMap_apply (a b c d : F2) (M : Matrix (F2 × F2 × F2) (F2 × F2 × F2) ℂ)
     (i j : F2 × F2 × F2) : flipMap a b c d M i j =
-      sgn (c * i.2.1) * M (i + (d, a, b)) (j + (d, a, b)) * sgn (c * j.2.1) := by
+      F2.sign ℂ (c * i.2.1) * M (i + (d, a, b)) (j + (d, a, b)) * F2.sign ℂ (c * j.2.1) := by
   rw [flipMap, sandwich_apply, Matrix.mul_apply, sum_eq_single (j + (d, a, b))]
   · rw [Matrix.mul_apply, sum_eq_single (i + (d, a, b))]
     · simp [flipOp, star_sgn]
@@ -176,7 +176,7 @@ theorem flipMap_registerState (a b c d : F2) (M : F2 → Matrix (F2 × F2) (F2 �
   simp only [registerState, shiftState, flipState, of_apply, Prod.fst_add, Prod.snd_add,
     add_left_inj]
   split_ifs
-  · rw [mul_add, sgn_add]
+  · rw [mul_add, F2.sign_add]
     ring
   · simp
 
@@ -254,7 +254,7 @@ theorem flipOp_mul (a b c d : F2) : (flipOp a b c d)ᴴ * flipOp a b c d = 1 := 
   · rw [conjTranspose_apply, Matrix.one_apply]
     simp only [flipOp, of_apply, h, ite_true, star_sgn]
     by_cases hij : i = j
-    · rw [ite_eq_left hij.symm, ite_eq_left hij, sgn_mul_self]
+    · rw [ite_eq_left hij.symm, ite_eq_left hij, F2.sign_mul_self]
     · rw [ite_eq_right (Ne.symm hij), ite_eq_right hij, mul_zero]
   · intro x _ hx
     have h2 : flipOp a b c d x i = 0 := ite_eq_right fun h3 => hx (by rw [h3, h])
@@ -271,7 +271,7 @@ theorem flipMap_eq (a b c d : F2) : flipMap a b c d = (KrausFamily.single (flipO
 theorem flipMap_zero : flipMap 0 0 0 0 = LinearMap.id := by
   refine LinearMap.ext fun X => ?_
   ext i j
-  rw [flipMap_apply, zero_mul, zero_mul, sgn_zero, one_mul, mul_one,
+  rw [flipMap_apply, zero_mul, zero_mul, F2.sign_zero, one_mul, mul_one,
     show ((0 : F2), (0 : F2), (0 : F2)) = 0 from rfl, add_zero, add_zero]
   rfl
 

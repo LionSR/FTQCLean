@@ -15,7 +15,6 @@ are permitted. No data, bridge read, or feedback faults occur here.
 -/
 
 open Finset Matrix QuantumCircuit
-open Toric.Extraction (bitSign)
 open LatticeSurgery.Seam.Split (frame)
 
 namespace LatticeSurgery.Seam.Noise
@@ -28,10 +27,10 @@ structure ReadFault (m : ℕ) where
 
 def ReadFault.flip (f : ReadFault m) := f.report + f.target.x
 def ReadFault.amplitude (f : ReadFault m) (s : Rows m) :=
-  Complex.I ^ f.target.phase.val * bitSign (f.target.z ⬝ᵥ (s + f.flip))
+  Complex.I ^ f.target.phase.val * F2.sign ℂ (f.target.z ⬝ᵥ (s + f.flip))
 
 private theorem norm_amplitude (f : ReadFault m) (s : Rows m) : ‖f.amplitude s‖ = 1 := by
-  simp [ReadFault.amplitude,bitSign]
+  simp [ReadFault.amplitude,F2.sign]
 
 noncomputable def ReadFault.bra (f : ReadFault m) (s : Rows m) :=
   readK (s + f.report) * Pauli.toMatrix

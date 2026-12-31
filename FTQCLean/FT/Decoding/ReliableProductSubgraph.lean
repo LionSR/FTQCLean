@@ -250,7 +250,7 @@ theorem check_mulVec_final_eq_sum_subChecks {a : β → F2}
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun b _ => ?_
     simp only [Matrix.transpose_apply]; ring
-  rw [hro1, hro2, add_assoc, add_self_of_F2, add_zero]
+  rw [hro1, hro2, add_assoc, ZModModule.add_self, add_zero]
   -- remaining data-error sum equals `S.check *ᵥ final`
   have hfinal : ∀ q, ∑ b, (if S.measBlk b then a b else 0) * S.xErr f (S.T + 1) b q =
       ∑ t : Fin (S.T + 2), ∑ b, S.backProp a t b * S.dataErr f t b q := by

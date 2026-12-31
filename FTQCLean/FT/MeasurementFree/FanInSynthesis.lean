@@ -523,16 +523,16 @@ theorem pmat_elim_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2)
     (hΦ : ∀ a c, Φ (Sum.elim a c) = if c = ρ a then σ a * φ a else 0) (x z : Q → F2)
     (xr zr : L → F2) (a : Q → F2) (c : L → F2) :
     (pmat (Sum.elim x xr) (Sum.elim z zr) *ᵥ Φ) (Sum.elim a c) =
-      if c = ρ (a + x) + xr then (sg (zr ⬝ᵥ ρ (a + x)) * σ (a + x)) * (pmat x z *ᵥ φ) a
+      if c = ρ (a + x) + xr then (F2.sign ℂ (zr ⬝ᵥ ρ (a + x)) * σ (a + x)) * (pmat x z *ᵥ φ) a
       else 0 := by
-  rw [mulVec_pmat, mulVec_pmat, elim_add, hΦ, dot_elim]
+  rw [mulVec_pmat, mulVec_pmat, ← Sum.elim_add_add, hΦ, dot_elim]
   have hiff : c + xr = ρ (a + x) ↔ c = ρ (a + x) + xr := by
     constructor <;> intro h
     · rw [← h, add_assoc, F2.vec_add_self, add_zero]
     · rw [h, add_assoc, F2.vec_add_self, add_zero]
   by_cases hc : c = ρ (a + x) + xr
   · rw [ite_eq_left (hiff.mpr hc), ite_eq_left hc, hiff.mpr hc]
-    simp only [sg_add, Sum.elim_inl, Sum.elim_inr]
+    simp only [F2.sign_add, Sum.elim_inl, Sum.elim_inr]
     ring
   · rw [ite_eq_right fun h => hc (hiff.mp h), ite_eq_right hc, mul_zero]
 
@@ -581,7 +581,7 @@ theorem maskTo_elim {T' : Finset (Q ⊕ L)} {T : Finset Q} (hT : ∀ q, Sum.inl 
   · rfl
 
 /-- A sign has norm one. -/
-theorem normSq_sg (b : F2) : Complex.normSq (sg b) = 1 := by
+theorem normSq_sg (b : F2) : Complex.normSq (F2.sign ℂ b) = 1 := by
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
 
 /-- **The last gate of a block, with its fault**: a gate `g'` on `Q ⊕ L` whose matrix acts on
@@ -601,7 +601,7 @@ theorem kraus_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2) →
     (g'.kraus true f' *ᵥ Φ) (Sum.elim a c) =
       if c = ρ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q))) +
           fun r => maskTo (g'.fsupp true) f'.1 (.inr r) then
-        (sg ((fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ
+        (F2.sign ℂ ((fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ
           ρ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q)))) *
           σ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q)))) *
           (g.kraus false ((fun q => f'.1 (.inl q)), fun q => f'.2 (.inl q)) *ᵥ φ) a
@@ -867,7 +867,7 @@ theorem fanInTwo_sector (hn : C.Nodup) (hd : C.CtrlDead) (h4 : C.Sel4)
       set f' := F' (.inl l)
       set x₀ := maskTo (g.fsupp false) fun q => f'.1 (.inl q)
       refine ⟨fun a => ρ' (a + x₀) + fun r => maskTo (g'.fsupp true) f'.1 (.inr r),
-        fun a => sg ((fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ ρ' (a + x₀)) *
+        fun a => F2.sign ℂ ((fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ ρ' (a + x₀)) *
           σ (a + x₀),
         kraus_mulVec_sector hΨ E hρ' hσ g' g M hg' hM hMN hT f', fun a a' h => ?_,
         fun a y hy w => ?_, fun a => ?_⟩

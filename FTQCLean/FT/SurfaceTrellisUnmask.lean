@@ -16,7 +16,7 @@ without any assumptions on the distribution of the latent seed.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction ()
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -36,7 +36,7 @@ variable {w : ℕ} (hw : w ≤ T + 1) {p : ℝ} (hp : 0 < p) (hu : p < 1)
 theorem one_row {o : Reports m T} (s : Noise.Rows m)
     (h : ∀ i j, (o i).1 (atRow j) = s j + flips z i (atRow j)) (j : Fin (m + 1)) :
     vote p (word hw o j) =
-      sign (s j) * vote p (ToggleLaw.restrict (firstSites j hw) (Marked.support z)) := by
+      F2.sign ℝ (s j) * vote p (ToggleLaw.restrict (firstSites j hw) (Marked.support z)) := by
   rcases F2.eq_zero_or_eq_one (s j) with e|e
   · have k : word hw o j = ToggleLaw.restrict (firstSites j hw) (Marked.support z) := by
       ext i
@@ -46,7 +46,7 @@ theorem one_row {o : Reports m T} (s : Noise.Rows m)
         sensor j T (i.castLE hw) ∈ Marked.support z
       split <;> simp [*]
     rw [k, e]
-    simp [sign]
+    simp [F2.sign_eq_ite]
   have k : word hw o j = (ToggleLaw.restrict (firstSites j hw) (Marked.support z))ᶜ := by
     ext i
     simp only [word, ToggleLaw.restrict, mem_filter, mem_compl, mem_univ, true_and]
@@ -55,7 +55,7 @@ theorem one_row {o : Reports m T} (s : Noise.Rows m)
       sensor j T (i.castLE hw) ∉ Marked.support z
     split <;> simp [*]
   rw [k, reversed, e]
-  simp [sign]
+  simp [F2.sign_eq_ite]
 
 noncomputable def gain (S : Support m T) := ballot p (fun j => firstSites j hw) univ S
 
@@ -67,8 +67,8 @@ theorem success_on_tape (b : F2) :
       (rule hw p m).answer o b = (1 + gain (p := p) hw (Marked.support z)) / 2 := by
     obtain ⟨s, rfl, k⟩ := visible hp hu z h
     simp only [rule, score, one_row hw z s k, prod_mul_distrib, product_sign]
-    have square : sign (Time.bit s) * sign (Time.bit s) = 1 := by
-      rw [← sign_add, CharTwo.add_self_eq_zero]
+    have square : F2.sign ℝ (Time.bit s) * F2.sign ℝ (Time.bit s) = 1 := by
+      rw [← F2.sign_add, CharTwo.add_self_eq_zero]
       rfl
     rw [← mul_assoc, square, one_mul]
     rfl

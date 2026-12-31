@@ -63,8 +63,6 @@ section Mass
 
 open ZFrame
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign)
-
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- An `X` shift preserves the squared norm. -/
@@ -78,7 +76,7 @@ theorem vecNormSq_zph_mulVec (z : ι → F2) (φ : (ι → F2) → ℂ) :
     vecNormSq (zph z *ᵥ φ) = vecNormSq φ := by
   simp only [vecNormSq, zph_eq, mulVec_diagonal, Complex.normSq_mul]
   refine sum_congr rfl fun x _ => ?_
-  have h : Complex.normSq (bitSign (z ⬝ᵥ x)) = 1 := by simp [bitSign]
+  have h : Complex.normSq (F2.sign ℂ (z ⬝ᵥ x)) = 1 := by simp [F2.sign]
   rw [h, one_mul]
 
 /-- A family of orthogonal projectors summing to the identity is a complete instrument. -/
@@ -105,27 +103,28 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ]
 /-- The measurement of commuting `X` checks has self-adjoint branches. -/
 private theorem conjTranspose_xMeas (H : Matrix κ ι F2) (r : κ → F2)
     : (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, conjTranspose_sum, conjTranspose_shift_self, bitSign]
+  simp [xMeas, conjTranspose_sum, conjTranspose_shift_self, F2.sign]
 
 /-- A product of `X` checks acts on a branch of their measurement as the sign of the outcome. -/
 theorem shift_row_mul_xMeas' (H : Matrix κ ι F2) (r g : κ → F2) :
-    shift (Hᵀ *ᵥ g) * xMeas H r = bitSign (r ⬝ᵥ g) • xMeas H r := by
-  have ht : ∑ h : κ → F2, bitSign (r ⬝ᵥ h) • shift (Hᵀ *ᵥ (g + h)) =
-      bitSign (r ⬝ᵥ g) • ∑ h : κ → F2, bitSign (r ⬝ᵥ h) • shift (Hᵀ *ᵥ h) := by
+    shift (Hᵀ *ᵥ g) * xMeas H r = F2.sign ℂ (r ⬝ᵥ g) • xMeas H r := by
+  have ht : ∑ h : κ → F2, F2.sign ℂ (r ⬝ᵥ h) • shift (Hᵀ *ᵥ (g + h)) =
+      F2.sign ℂ (r ⬝ᵥ g) • ∑ h : κ → F2, F2.sign ℂ (r ⬝ᵥ h) • shift (Hᵀ *ᵥ h) := by
     rw [Finset.smul_sum]
     exact Fintype.sum_equiv (Equiv.addLeft g) _ _ fun h => by
       simp only [Equiv.coe_addLeft, smul_smul, dotProduct_add, Toric.Extraction.sign_add]
-      rw [← mul_assoc, sign_sq, one_mul]
+      rw [← mul_assoc, F2.sign_mul_self, one_mul]
   simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, shift_mul_shift', ← Matrix.mulVec_add, ht,
-    smul_comm (bitSign (r ⬝ᵥ g))]
+    smul_comm (F2.sign ℂ (r ⬝ᵥ g))]
 
 /-- The branches of the measurement of commuting `X` checks are idempotent. -/
 theorem xMeas_mul_self (H : Matrix κ ι F2) (r : κ → F2) : xMeas H r * xMeas H r = xMeas H r := by
   have e (M : Matrix (ι → F2) (ι → F2) ℂ) : xMeas H r * M = ((2 : ℂ)⁻¹ ^ Fintype.card κ) •
-      ∑ g : κ → F2, bitSign (r ⬝ᵥ g) • (shift (Hᵀ *ᵥ g) * M) := by
+      ∑ g : κ → F2, F2.sign ℂ (r ⬝ᵥ g) • (shift (Hᵀ *ᵥ g) * M) := by
     simp only [xMeas, Finset.sum_mul, smul_mul_assoc]
   rw [e]
-  simp only [shift_row_mul_xMeas', smul_smul, sign_sq, one_smul, Finset.sum_const, card_univ,
+  simp only [shift_row_mul_xMeas', smul_smul, F2.sign_mul_self, one_smul, Finset.sum_const,
+    card_univ,
     Fintype.card_fun, ZMod.card]
   rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
   push_cast

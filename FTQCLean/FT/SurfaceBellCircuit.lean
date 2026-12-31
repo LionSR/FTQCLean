@@ -15,7 +15,7 @@ resource. The first two blocks are consumed. The third remains live.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Bell
 
@@ -73,7 +73,7 @@ noncomputable def pa (e : Mask I) := W e.1 e.2
 @[simp] theorem pa_zero : pa (0 : Mask I) = 1 := CodeGrowth.W_zero
 
 theorem pa_apply (e : Mask I) (y x : I → F2) :
-    pa e y x = if y = x + e.1 then bitSign (e.2 ⬝ᵥ x) else 0 := by
+    pa e y x = if y = x + e.1 then F2.sign ℂ (e.2 ⬝ᵥ x) else 0 := by
   rw [pa, W, zph_eq, Matrix.mul_diagonal, CodeGrowth.shift_apply']
   split <;> simp
 
@@ -87,15 +87,15 @@ theorem pa_mul (a b : Mask I) : Scales (pa a * pa b) (pa (a + b)) :=
 
 theorem pa_comm (a b : Mask I) : Scales (pa a * pa b) (pa b * pa a) := by
   rw [pa, pa, W_mul_W, W_mul_W, add_comm b.1, add_comm b.2]
-  exact ⟨bitSign (a.2 ⬝ᵥ b.1) * bitSign (b.2 ⬝ᵥ a.1), by
-    rw [smul_smul, mul_assoc, sign_sq, mul_one]⟩
+  exact ⟨F2.sign ℂ (a.2 ⬝ᵥ b.1) * F2.sign ℂ (b.2 ⬝ᵥ a.1), by
+    rw [smul_smul, mul_assoc, F2.sign_mul_self, mul_one]⟩
 
 theorem pa_twice (a : Mask I) : Scales (pa a * pa a) 1 := by
   have h : a + a = 0 := Prod.ext (F2.vec_add_self _) (F2.vec_add_self _)
   simpa only [h, pa_zero] using pa_mul a a
 
 theorem pa_split (a b : Mask I) : Scales (pa (a + b)) (pa a * pa b) :=
-  ⟨bitSign (a.2 ⬝ᵥ b.1), by rw [pa, pa, pa, W_mul_W, smul_smul, sign_sq, one_smul]; rfl⟩
+  ⟨F2.sign ℂ (a.2 ⬝ᵥ b.1), by rw [pa, pa, pa, W_mul_W, smul_smul, F2.sign_mul_self, one_smul]; rfl⟩
 
 end Scale
 
@@ -138,20 +138,20 @@ def pairing (z x : Triple I) :=
   z.1 ⬝ᵥ x.1 + z.2.1 ⬝ᵥ x.2.1 + z.2.2 ⬝ᵥ x.2.2
 
 noncomputable def signed {V : Type} [DecidableEq V] (p : V → V) (f : V → F2) :
-    Matrix V V ℂ := Matrix.of fun y x => if y = p x then bitSign (f x) else 0
+    Matrix V V ℂ := Matrix.of fun y x => if y = p x then F2.sign ℂ (f x) else 0
 
 theorem signed_iso {V : Type} [Fintype V] [DecidableEq V] {p : V → V}
     (hp : Function.Injective p) (f : V → F2) : (signed p f)ᴴ * signed p f = 1 := by
   ext x y
   rw [Matrix.mul_apply, Matrix.one_apply]
-  have r (u : F2) : star (bitSign u) = bitSign u := by simp [bitSign]
+  have r (u : F2) : star (F2.sign ℂ u) = F2.sign ℂ u := by simp [F2.sign]
   simp only [signed, Matrix.of_apply, Matrix.conjTranspose_apply, apply_ite star,
     r, star_zero, mul_ite, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, hp.eq_iff]
-  by_cases h : x = y <;> simp [h, Ne.symm, sign_sq]
+  by_cases h : x = y <;> simp [h, Ne.symm, F2.sign_mul_self]
 
 theorem signed_right {A V : Type} [Fintype V] [DecidableEq V] (M : Matrix A V ℂ)
     (p : V → V) (f : V → F2) (y : A) (x : V) :
-    (M * signed p f) y x = M y (p x) * bitSign (f x) := by
+    (M * signed p f) y x = M y (p x) * F2.sign ℂ (f x) := by
   simp [signed, Matrix.mul_apply, mul_ite]
 
 noncomputable def perm (p : Triple I → Triple I) := signed p 0
@@ -162,7 +162,7 @@ theorem faults_iso (e : Marks I) : (faults e)ᴴ * faults e = 1 :=
 
 theorem faults_add (e f : Marks I) :
     Scales (faults e * faults f) (faults (e + f)) := by
-  refine ⟨bitSign (pairing e.2 f.1), ?_⟩
+  refine ⟨F2.sign ℂ (pairing e.2 f.1), ?_⟩
   ext y x
   have he : pairing e.2 (x + f.1) + pairing f.2 x =
       pairing e.2 f.1 + pairing (e + f).2 x := by
@@ -183,7 +183,7 @@ theorem first_propagate (e : Marks I) :
       CharTwo.add_self_eq_zero, add_zero]
   rw [perm, faults, signed_right, signed_right]
   simp only [faults, signed, Matrix.of_apply, h, k, Pi.zero_apply]
-  simp [bitSign, carryFirst]
+  simp [F2.sign, carryFirst]
   split <;> simp_all only [↓reduceIte]
 
 theorem next_propagate (e : Marks I) :
@@ -196,7 +196,7 @@ theorem next_propagate (e : Marks I) :
     rw [add_add_add_comm, CharTwo.add_self_eq_zero, add_zero]
   rw [perm, faults, signed_right, signed_right]
   simp only [faults, signed, Matrix.of_apply, h, k, Pi.zero_apply]
-  simp [bitSign, carryNext]
+  simp [F2.sign, carryNext]
 
 end Wires
 
@@ -292,22 +292,22 @@ def residual (e : Marks I) : Mask I := (e.1.2.2, e.2.2.2)
 def incoming (e : Marks I) : Mask I := (e.1.2.1, e.2.1)
 
 theorem pa_left {A : Type} (e : Mask I) (M : Matrix (I → F2) A ℂ) (y : I → F2) (x : A) :
-    (pa e * M) y x = bitSign (e.2 ⬝ᵥ (y + e.1)) * M (y + e.1) x := by
+    (pa e * M) y x = F2.sign ℂ (e.2 ⬝ᵥ (y + e.1)) * M (y + e.1) x := by
   simp [Matrix.mul_apply, pa_apply, move_flip y, ite_mul]
 
 theorem pa_right {A : Type} (M : Matrix A (I → F2) ℂ) (e : Mask I) (y : A) (x : I → F2) :
-    (M * pa e) y x = M y (x + e.1) * bitSign (e.2 ⬝ᵥ x) := by
+    (M * pa e) y x = M y (x + e.1) * F2.sign ℂ (e.2 ⬝ᵥ x) := by
   simp [Matrix.mul_apply, pa_apply, mul_ite]
 
 omit [DecidableEq I] in
 theorem hsign (x y : I → F2) :
     hadamardAll x y =
-      ((Real.sqrt ((2 : ℝ) ^ Fintype.card I) : ℝ) : ℂ)⁻¹ * bitSign (x ⬝ᵥ y) :=
+      ((Real.sqrt ((2 : ℝ) ^ Fintype.card I) : ℝ) : ℂ)⁻¹ * F2.sign ℂ (x ⬝ᵥ y) :=
   hadamardAll_apply x y
 
 theorem read_faults (r : Mask I) (e : Marks I) :
     Scales (read r * faults e) (pa (residual e) * read (r + incoming e)) := by
-  refine ⟨bitSign (r.2 ⬝ᵥ e.1.1 + e.2.2.1 ⬝ᵥ (r.1 + e.1.2.1)), ?_⟩
+  refine ⟨F2.sign ℂ (r.2 ⬝ᵥ e.1.1 + e.2.2.1 ⬝ᵥ (r.1 + e.1.2.1)), ?_⟩
   ext b x
   rw [faults, signed_right, Matrix.smul_apply, smul_eq_mul, pa_left]
   have h (d a : I → F2) : d + a = r.1 ↔ d = r.1 + a :=

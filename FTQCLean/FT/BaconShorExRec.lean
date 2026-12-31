@@ -311,7 +311,7 @@ theorem exists_weight_le_one_of_rowColBounded {d : DataErr (Fin 3 × Fin 3)}
   · rw [mem_gaugeHat_iff, rowPar_add, colPar_add]
     simp only [rowPar, colPar, Symp.x_mk, Symp.z_mk, rowSum_single, colSum_single]
     rw [← hi, ← hj]
-    exact ⟨f2_add_self _, f2_add_self _⟩
+    exact ⟨ZModModule.add_self _, ZModModule.add_self _⟩
 
 /-- A row/column-bounded error added to a frame equivalent to `l` leaves it one error away. -/
 theorem decodes_add_rowColBounded {v l : Symp (Fin 3 × Fin 3) F2}

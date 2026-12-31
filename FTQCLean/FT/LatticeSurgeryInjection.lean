@@ -271,7 +271,7 @@ theorem synProj_ofX_mulVec_basisVec (hC : C.C_X = LinearCode.ofGenerator (Matrix
       smul_eq_mul, CSSCode.cosetState, hsub]
     by_cases hm : y + v ∈ C.C_X
     · simp only [hm, ↓reduceIte]
-      rw [dotProduct_comm, dotProduct_add, negOnePow_val_add]
+      rw [dotProduct_comm, dotProduct_add, F2.neg_one_pow_val_add]
       ring
     · simp only [hm, ↓reduceIte]
       ring
@@ -327,7 +327,7 @@ theorem synProj_ofX_mulVec_eq_zero (s : Fin r → F2) (hs : ∀ f : ι → F2, (
     have h2 : ∑ j, (Equiv.addRight a κ) j • h j = ∑ j, κ j • h j := by
       simp [add_smul, Finset.sum_add_distrib, ha]
     simp only [F]
-    rw [h1, h2, negOnePow_val_add]
+    rw [h1, h2, F2.neg_one_pow_val_add]
     simp [show (1 : F2).val = 1 from rfl]
   have hS0 : ∑ κ, F κ = 0 := by linear_combination hS / 2
   simp only [F] at hS0

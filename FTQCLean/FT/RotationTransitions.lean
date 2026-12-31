@@ -335,17 +335,17 @@ variable {Wb Hb : ℕ}
 /-- The checks of type `t` at the check sites of `S`, each acting on its neighbours in `R`, as
 operators on the qubits of the universe `U`. -/
 def hmS (U S R : Region) (t : Bool) : Matrix (cs Wb Hb S t) (qs Wb Hb U) F2 :=
-  fun c q => if R q.val.1 q.val.2 = true then ind (adj q.val c.val) else 0
+  fun c q => if R q.val.1 q.val.2 = true then F2.ofBool (adj q.val c.val) else 0
 
 /-- The observable of a string `P` on the qubits of the universe `U`. -/
-def strRow (U P : Region) : Matrix Unit (qs Wb Hb U) F2 := fun _ q => ind (P q.val.1 q.val.2)
+def strRow (U P : Region) : Matrix Unit (qs Wb Hb U) F2 := fun _ q => F2.ofBool (P q.val.1 q.val.2)
 
 private theorem hmS_ne_zero {U S R : Region} {t : Bool} {c : cs Wb Hb S t} {q : qs Wb Hb U}
     (h : hmS U S R t c q ≠ 0) : adj q.val c.val = true := by
   by_contra hn
   apply h
   simp only [Bool.not_eq_true] at hn
-  simp [hmS, hn, ind]
+  simp [hmS, hn, F2.ofBool]
 
 theorem hmS_rowWeightLe (U S R : Region) (t : Bool) :
     (hmS (Wb := Wb) (Hb := Hb) U S R t).RowWeightLe 4 := by
@@ -437,7 +437,7 @@ theorem protectsE (hRU : ∀ x y, R x y = true → U x y = true) (hR : Inside Wb
         simp only [Bool.not_eq_false] at hP
         rw [hPR _ _ hP] at hq
         exact absurd hq (by decide)
-      simp [this, ind])]
+      simp [this, F2.ofBool])]
     rfl
   rw [hobs]
   funext u
@@ -493,14 +493,14 @@ theorem trProblem_distGE {S R0 R P : Region} {t : Bool} {old : Site → Bool} {d
     by_cases hadj : adj (u, v) (x, y) = true
     · rw [hnb u v (mem_qs.1 hq).2.2.2 hadj]
     · simp only [Bool.not_eq_true] at hadj
-      simp [hadj, ind]
+      simp [hadj, F2.ofBool]
   · rintro c ⟨⟨u, v⟩, hq⟩ hc
     simp only [hmS]
     rw [h1 u v (mem_qs.1 hq).2.2.2 hc]
   · rintro c ⟨⟨u, v⟩, hq⟩ hc
     simp [hmS, h2 u v hc]
   · rintro o ⟨⟨u, v⟩, hq⟩ hc
-    simp [strRow, h3 u v hc, ind]
+    simp [strRow, h3 u v hc, F2.ofBool]
 
 /-- **Degree of a transition.** -/
 theorem trProblem_degree_le (S R0 : Region) (t : Bool) (old : Site → Bool) (P : Region)

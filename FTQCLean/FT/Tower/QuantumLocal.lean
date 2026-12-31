@@ -2320,16 +2320,17 @@ theorem ownOK_seg {own : Q → Option Ω} {tag : L → Ω} {ω : Ω} {rest : Lis
 unowned qubits and on qubits owned by its tag, has its owned qubits acting in runs. -/
 theorem ownOK_flatMap {own : Q → Option Ω} {tag : L → Ω} :
     ∀ (segs : List (Ω × List (L × List Q))), (segs.map Prod.fst).Nodup →
-      (∀ sg ∈ segs, ∀ y ∈ sg.2, tag y.1 = sg.1 ∧ ∀ z ∈ y.2, own z = none ∨ own z = some sg.1) →
-      ∀ (seen : Set Ω) (cur : Option Ω), (∀ sg ∈ segs, sg.1 ∉ seen) →
+      (∀ F2.sign ℂ ∈ segs, ∀ y ∈ F2.sign ℂ.2, tag y.1 = F2.sign ℂ.1 ∧ ∀ z ∈ y.2,
+        own z = none ∨ own z = some (F2.sign ℂ).1) →
+      ∀ (seen : Set Ω) (cur : Option Ω), (∀ F2.sign ℂ ∈ segs, F2.sign ℂ.1 ∉ seen) →
       OwnOK own tag seen cur (segs.flatMap Prod.snd)
   | [], _, _, _, _, _ => trivial
-  | sg :: segs, hnd, hseg, seen, cur, hseen => by
+  | F2.sign ℂ :: segs, hnd, hseg, seen, cur, hseen => by
     rw [List.map_cons, List.nodup_cons] at hnd
     have hseg' := fun sg' hsg' => hseg sg' (List.mem_cons_of_mem _ hsg')
     rw [List.flatMap_cons]
-    refine ownOK_seg sg.2 seen cur (hseg sg List.mem_cons_self)
-      (fun _ => hseen sg List.mem_cons_self)
+    refine ownOK_seg (F2.sign ℂ).2 seen cur (hseg (F2.sign ℂ) List.mem_cons_self)
+      (fun _ => hseen (F2.sign ℂ) List.mem_cons_self)
       (ownOK_flatMap segs hnd.2 hseg' seen cur fun sg' hsg' =>
         hseen sg' (List.mem_cons_of_mem _ hsg'))
       (ownOK_flatMap segs hnd.2 hseg' _ _ fun sg' hsg' h => ?_)

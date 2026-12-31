@@ -143,11 +143,13 @@ theorem update_add_single (x : Q → F2) (q : Q) (a e : F2) :
 
 /-- **A Pauli operator, by conjugation, in entries**. -/
 theorem pmat_conj_apply (a b : Q → F2) (S : RM Q) (x y : Q → F2) :
-    (pmat a b * S * (pmat a b)ᴴ) x y = sg (b ⬝ᵥ (x + a)) * S (x + a) (y + a) * sg (b ⬝ᵥ (y + a)) :=
+    (pmat a b * S * (pmat a b)ᴴ) x y = F2.sign ℂ (b ⬝ᵥ (x + a)) * S (x + a) (y + a) * F2.sign ℂ (b
+      ⬝ᵥ (y + a)) :=
   by rw [mul_pmat_conjTranspose_apply, pmat_mul_apply]
 
 /-- `∑_b (-1)^(b u) (-1)^(b v)` is `2` if `u = v` and `0` otherwise. -/
-theorem sum_sg_mul (u v : F2) : ∑ b : F2, sg (b * u) * sg (b * v) = if u = v then 2 else 0 := by
+theorem sum_sg_mul (u v : F2) : ∑ b : F2, F2.sign ℂ (b * u) * F2.sign ℂ (b * v) = if u =
+  v then 2 else 0 := by
   rw [F2.sum_eq]
   rcases F2.eq_zero_or_eq_one u with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
@@ -163,8 +165,9 @@ noncomputable def twirl (q : Q) (S : RM Q) : RM Q :=
   (1 / 4 : ℂ) • ∑ a : F2, ∑ b : F2, pq q a b * S * (pq q a b)ᴴ
 
 theorem pq_conj_apply (q : Q) (a b : F2) (S : RM Q) (x y : Q → F2) :
-    (pq q a b * S * (pq q a b)ᴴ) x y = sg (b * (x q + a)) *
-      S (Function.update x q (x q + a)) (Function.update y q (y q + a)) * sg (b * (y q + a)) := by
+    (pq q a b * S * (pq q a b)ᴴ) x y = F2.sign ℂ (b * (x q + a)) *
+      S (Function.update x q (x q + a)) (Function.update y q (y q + a)) * F2.sign ℂ (b * (y q + a))
+        := by
   rw [pq, pmat_conj_apply, single_dotProduct, single_dotProduct, add_single_eq_update,
     add_single_eq_update]
   simp
@@ -175,8 +178,9 @@ theorem twirl_eq (q : Q) (S : RM Q) : twirl q S = rep q ((1 / 2 : ℂ) • 1) S 
   ext x y
   rw [twirl, Matrix.smul_apply, Matrix.sum_apply, rep_apply]
   simp only [Matrix.sum_apply, pq_conj_apply]
-  have e : ∀ a : F2, ∑ b : F2, sg (b * (x q + a)) *
-      S (Function.update x q (x q + a)) (Function.update y q (y q + a)) * sg (b * (y q + a)) =
+  have e : ∀ a : F2, ∑ b : F2, F2.sign ℂ (b * (x q + a)) *
+      S (Function.update x q (x q + a)) (Function.update y q (y q + a)) * F2.sign ℂ (b * (y q + a))
+        =
       (if x q = y q then 2 else 0) *
         S (Function.update x q (x q + a)) (Function.update y q (y q + a)) := by
     intro a
@@ -352,7 +356,7 @@ theorem loc1_mul {q : Q} {A B : RM Q} (hA : IsLocalMat {q} A) (hB : IsLocalMat {
 
 /-- The one-qubit Pauli `X^a Z^b`: `(i, j) ↦ [i = j + a] (-1)^(b j)`. -/
 noncomputable def pm1 (a b : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun i j => if i = j + a then sg (b * j) else 0
+  Matrix.of fun i j => if i = j + a then F2.sign ℂ (b * j) else 0
 
 theorem isLocalMat_pq (q : Q) (a b : F2) : IsLocalMat {q} (pq q a b) :=
   isLocalMat_pmat (single_mem_supF q a (mem_singleton_self q))
@@ -457,20 +461,18 @@ open QCoh
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem f2_one_add_one : (1 : F2) + 1 = 0 := rfl
-
-theorem bf_add (a b : Bool) : bf (a + b) = bf a + bf b := by
+theorem bf_add (a b : Bool) : F2.ofBool (a + b) = F2.ofBool a + F2.ofBool b := by
   cases a <;> cases b <;> rfl
 
 /-- The ideal Kraus operator of the outcome `c` of a preparation of `q` with basis `β`: measure
 (`Z` for `|0⟩`, `X` for `|+⟩`) and flip back. -/
 noncomputable def prepK (q : Q) (β c : Bool) : RM Q :=
-  if β then pq q 0 (bf c) * Pauli.measProj (Pauli.X q) (bf c)
-  else pq q (bf c) 0 * Pauli.measProj (Pauli.Z q) (bf c)
+  if β then pq q 0 (F2.ofBool c) * Pauli.measProj (Pauli.X q) (F2.ofBool c)
+  else pq q (F2.ofBool c) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool c)
 
 /-- The Pauli fault `f` of a preparation of `q`. -/
 noncomputable def prepP (q : Q) (f : Fault) : RM Q :=
-  pq q (bf f.1.1.1) (bf f.2.1.1)
+  pq q (F2.ofBool f.1.1.1) (F2.ofBool f.2.1.1)
 
 theorem skraus_prep (β h p d : Bool) (q : Q) (f : Fault) (c : Bool) :
     skraus β h p d (.prep q) f c = prepP q f * prepK q β c := by
@@ -487,29 +489,29 @@ theorem isLocalMat_prepP (q : Q) (f : Fault) : IsLocalMat {q} (prepP q f) :=
   isLocalMat_pq q _ _
 
 theorem loc1_measProjZ (q : Q) (b : F2) :
-    loc1 q (Pauli.measProj (Pauli.Z q) b) = (1 / 2 : ℂ) • (1 + sg b • pm1 0 1) := by
+    loc1 q (Pauli.measProj (Pauli.Z q) b) = (1 / 2 : ℂ) • (1 + F2.sign ℂ b • pm1 0 1) := by
   rw [measProj_Z, loc1_smul, loc1_add, loc1_one, loc1_smul, ← loc1_pq q 0 1, pq, Pi.single_zero]
 
 theorem loc1_measProjX (q : Q) (b : F2) :
-    loc1 q (Pauli.measProj (Pauli.X q) b) = (1 / 2 : ℂ) • (1 + sg b • pm1 1 0) := by
+    loc1 q (Pauli.measProj (Pauli.X q) b) = (1 / 2 : ℂ) • (1 + F2.sign ℂ b • pm1 1 0) := by
   rw [measProj_X, loc1_smul, loc1_add, loc1_one, loc1_smul, ← loc1_pq q 1 0, pq, Pi.single_zero]
 
 /-- The one-qubit matrices of the Kraus operators of a preparation: `|0⟩⟨c|` and
 `|+⟩⟨(-1)^c|`. -/
 theorem loc1_prepK (q : Q) (β c : Bool) (i j : F2) :
-    loc1 q (prepK q β c) i j = if β then (1 / 2 : ℂ) * sg (bf c * j)
-      else if i = 0 ∧ j = bf c then 1 else 0 := by
+    loc1 q (prepK q β c) i j = if β then (1 / 2 : ℂ) * F2.sign ℂ (F2.ofBool c * j)
+      else if i = 0 ∧ j = F2.ofBool c then 1 else 0 := by
   cases β
   · simp only [prepK, Bool.false_eq_true, ↓reduceIte]
     rw [loc1_mul (isLocalMat_pq q _ _) (isLocalMat_measProjZ q _), loc1_pq, loc1_measProjZ]
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;> cases c <;>
-      simp [Matrix.mul_apply, F2.sum_eq, pm1, Matrix.one_apply, f2_one_add_one] <;> norm_num
+      simp [Matrix.mul_apply, F2.sum_eq, pm1, Matrix.one_apply, (F2.add_self 1)] <;> norm_num
   · simp only [prepK, ↓reduceIte]
     rw [loc1_mul (isLocalMat_pq q _ _) (isLocalMat_measProjX q _), loc1_pq, loc1_measProjX]
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;> cases c <;>
-      simp [Matrix.mul_apply, pm1, Matrix.one_apply, f2_one_add_one]
+      simp [Matrix.mul_apply, pm1, Matrix.one_apply, (F2.add_self 1)]
 
 /-- The state prepared: `|0⟩⟨0|` (`β = false`) or `|+⟩⟨+|` (`β = true`). -/
 noncomputable def psi (β : Bool) : Matrix F2 F2 ℂ :=
@@ -533,7 +535,8 @@ theorem sum_prepK_conj (q : Q) (β : Bool) (S : RM Q) :
 prepared, `P = X^x Z^z` its Pauli fault. -/
 theorem sum_skraus_prep (β h p d : Bool) (q : Q) (f : Fault) (S : RM Q) :
     ∑ c, skraus β h p d (.prep q) f c * S * (skraus β h p d (.prep q) f c)ᴴ =
-      rep q (pm1 (bf f.1.1.1) (bf f.2.1.1) * psi β * (pm1 (bf f.1.1.1) (bf f.2.1.1))ᴴ) S := by
+      rep q (pm1 (F2.ofBool f.1.1.1) (F2.ofBool f.2.1.1) * psi β * (pm1 (F2.ofBool f.1.1.1)
+        (F2.ofBool f.2.1.1))ᴴ) S := by
   have e : ∀ c, skraus β h p d (.prep q) f c * S * (skraus β h p d (.prep q) f c)ᴴ =
       prepP q f * (prepK q β c * S * (prepK q β c)ᴴ) * (prepP q f)ᴴ := by
     intro c
@@ -610,8 +613,9 @@ theorem coolMap_half {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 �
 state, rotated by the Hadamard gate and the fault. -/
 theorem reuseMap_eq {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 0 ≤ η) (hη1 : η ≤ 1) (k : ℕ)
     (β : Bool) (q : Q) (f : Fault) (S : RM Q) :
-    reuseMap γ η k β q f S = rep q (pm1 (bf f.1.1.1) (bf f.2.1.1) *
-      (h1 β * thermal (1 - reusePop γ η k) * (h1 β)ᴴ) * (pm1 (bf f.1.1.1) (bf f.2.1.1))ᴴ) S := by
+    reuseMap γ η k β q f S = rep q (pm1 (F2.ofBool f.1.1.1) (F2.ofBool f.2.1.1) *
+      (h1 β * thermal (1 - reusePop γ η k) * (h1 β)ᴴ) * (pm1 (F2.ofBool f.1.1.1) (F2.ofBool
+        f.2.1.1))ᴴ) S := by
   rw [reuseMap, twirl_eq, onSite_rep, coolMap_half hγ hγ1 hη hη1,
     local_conj_rep (isLocalMat_hgate q β) (isLocalMat_hgate q β), loc1_hgate,
     local_conj_rep (isLocalMat_prepP q f) (isLocalMat_prepP q f), prepP, loc1_pq]
@@ -623,12 +627,12 @@ theorem sqrt2_inv_mul : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) 
 /-- The Hadamard gate on a diagonal qubit: `H diag(t, 1 - t) H = ((t + (-1)^(i+j) (1 - t)) / 2)`. -/
 theorem hadamard_thermal (t : ℝ) :
     Qubit.hadamard * thermal t * Qubit.hadamardᴴ =
-      Matrix.of fun i j => ((t : ℂ) + sg (i + j) * ((1 - t : ℝ) : ℂ)) / 2 := by
+      Matrix.of fun i j => ((t : ℂ) + F2.sign ℂ (i + j) * ((1 - t : ℝ) : ℂ)) / 2 := by
   have hs := sqrt2_inv_mul
   have hv : (1 : ZMod 2).val = 1 := rfl
   ext i j
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [Matrix.mul_apply, F2.sum_eq, Qubit.hadamard, thermal, f2_one_add_one, hv]
+    simp [Matrix.mul_apply, F2.sum_eq, Qubit.hadamard, thermal, (F2.add_self 1), hv]
   · linear_combination hs
   · linear_combination (2 * (t : ℂ) - 1) * hs
   · linear_combination (2 * (t : ℂ) - 1) * hs
@@ -650,14 +654,14 @@ theorem mix_one (t : ℝ) (β : Bool) (x z : F2) :
       rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-      simp [Matrix.mul_apply, F2.sum_eq, pm1, psi, thermal, f2_one_add_one]
+      simp [Matrix.mul_apply, F2.sum_eq, pm1, psi, thermal, (F2.add_self 1)]
   · simp only [h1, ↓reduceIte, hadamard_thermal, add_zero]
     ext i j
     rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-      simp [Matrix.mul_apply, F2.sum_eq, pm1, psi, f2_one_add_one] <;> ring
+      simp [Matrix.mul_apply, F2.sum_eq, pm1, psi, (F2.add_self 1)] <;> ring
 
 /-- **The reuse of a qubit is a faulty preparation with a stochastic flip** (no twirling of the
 damping is assumed): the reuse map is the preparation of `B` with its fault `f` with probability

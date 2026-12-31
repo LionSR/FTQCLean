@@ -67,7 +67,7 @@ theorem uT_eq_aMat : uT = aMat omega8 := by
   obtain ⟨h00, h01, h10, h11⟩ := aMat_apply omega8
   ext a b
   rw [uT_apply]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp [h00]
   · simp [h01, h7]
   · simp [h10, tPhase_sq]
@@ -78,7 +78,7 @@ theorem uT_eq_aMat : uT = aMat omega8 := by
 theorem uT_conjTranspose : uTᴴ = uT := by
   ext a b
   rw [conjTranspose_apply, uT_apply, uT_apply]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [star_tPhase]
 
 /-- `A(w)^† = A(w)` (Bravyi–Kitaev, quant-ph/0403025, §6, so the correction `A(w)^†` of the

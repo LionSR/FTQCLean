@@ -43,17 +43,6 @@ theorem I_pow_hammingNorm (v : ι → F2) :
   classical
   rw [prod_ite, prod_const_one, one_mul, prod_const, hammingNorm]
 
-omit [DecidableEq ι] in
-theorem neg_one_pow_dot (u v : ι → F2) :
-    (-1 : ℂ) ^ (u ⬝ᵥ v).val = ∏ i, (-1 : ℂ) ^ (u i * v i).val := by
-  classical
-  simp_rw [← phaseChar_toPhase]
-  rw [dotProduct, map_sum]
-  generalize (univ : Finset ι) = t
-  induction t using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih => rw [sum_insert ha, prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 theorem I_pow_natCast_val (m : ℕ) : Complex.I ^ ((m : ZMod 4).val) = Complex.I ^ m := by
   rw [← phaseChar_apply, ← nsmul_one, AddChar.map_nsmul_eq_pow, phaseChar_one]
 
@@ -94,7 +83,7 @@ theorem hxyN_mul_toMatrix (P : Pauli ι) :
         rw [add_right_comm t P.x 1, add_add_cancel]
       simp only [hc, ↓reduceIte, hp, h2, I_pow_natCast_val, mul_one]
       rw [I_pow_hammingNorm, I_pow_hammingNorm, I_pow_hammingNorm, I_pow_hammingNorm,
-        neg_one_pow_dot, neg_one_pow_dot, ← prod_pow]
+        F2.neg_one_pow_val_dotProduct, F2.neg_one_pow_val_dotProduct, ← prod_pow]
       have := prod_congr rfl fun i (_ : i ∈ univ) => site (t i) (P.x i) (P.z i)
       simp only [prod_mul_distrib, Pi.add_apply, Pi.one_apply] at this ⊢
       linear_combination (omega⁻¹ ^ Fintype.card ι * Complex.I ^ P.phase.val) * this

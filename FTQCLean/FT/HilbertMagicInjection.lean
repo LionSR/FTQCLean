@@ -112,7 +112,7 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem exists_toMatrix_mul_self (P : Pauli lam) :
     ∃ c : ℂ, Pauli.toMatrix P * Pauli.toMatrix P = c • 1 := by
   have h : (P * P).toSymp = (1 : Pauli lam).toSymp := by
-    rw [GenPauli.toSymp_mul, f2_add_self, GenPauli.toSymp_one]
+    rw [GenPauli.toSymp_mul, ZModModule.add_self, GenPauli.toSymp_one]
   obtain ⟨a, ha⟩ := exists_eq_scalar_mul_of_toSymp_eq h
   refine ⟨Complex.I ^ a.val, ?_⟩
   rw [← map_mul, ha, mul_one, Pauli.toMatrix_scalar]

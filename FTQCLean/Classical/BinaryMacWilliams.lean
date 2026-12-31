@@ -30,31 +30,19 @@ namespace LinearCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The sign `(-1)^a` of `a ∈ 𝔽₂`. -/
-def sgn (a : ZMod 2) : ℂ := (-1) ^ a.val
-
-@[simp] theorem sgn_zero : sgn 0 = 1 := by simp [sgn]
-
-@[simp] theorem sgn_one : sgn 1 = -1 := by
-  rw [sgn, show (1 : ZMod 2).val = 1 from rfl, pow_one]
-
-theorem sgn_add (a b : ZMod 2) : sgn (a + b) = sgn a * sgn b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : ZMod 2) + 1 = 0 from rfl]
-
 theorem isPrimitiveRoot_neg_one : IsPrimitiveRoot (-1 : ℂ) 2 :=
   IsPrimitiveRoot.neg_one 0 (by decide)
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem sgn_sum (s : Finset ι) (f : ι → ZMod 2) :
-    sgn (∑ i ∈ s, f i) = ∏ i ∈ s, sgn (f i) :=
+    F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) :=
   Qary.ψ_sum isPrimitiveRoot_neg_one s f
 
 open scoped Classical in
 /-- **Character sums over a code.** `∑_{u ∈ C} (-1)^{u · v}` is `|C|` if `v ∈ C^⊥` and `0`
 otherwise. -/
 theorem sum_sgn_dotProduct (C : LinearCode (ZMod 2) ι) (v : ι → ZMod 2) :
-    ∑ u ∈ words C, sgn (u ⬝ᵥ v) = if v ∈ C.dual then (#(words C) : ℂ) else 0 :=
+    ∑ u ∈ words C, F2.sign ℂ (u ⬝ᵥ v) = if v ∈ C.dual then (#(words C) : ℂ) else 0 :=
   Qary.sum_ψ_dotProduct isPrimitiveRoot_neg_one C v
 
 /-- **The MacWilliams identity for binary codes.**

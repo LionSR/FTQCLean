@@ -36,7 +36,7 @@ variable (S : Stencil M n k)
 structure Sensitivity (κ : ℝ) : Prop where
   nonneg : 0 ≤ κ
   bound : ∀ {f : ℝ → ℝ} {C : ℝ}, ContDiff ℝ k f → (∀ x, ‖iteratedDeriv k f x‖ ≤ C) →
-    ∀ i : Fin n, ‖f 0 + ∑ b, Collective.spin (S.word b) * f (3 * (S.seat i b : ℝ))‖ ≤ κ * C
+    ∀ i : Fin n, ‖f 0 + ∑ b, F2.sign ℝ (S.word b) * f (3 * (S.seat i b : ℝ))‖ ≤ κ * C
 
 theorem taylor_sensitivity (hn : 0 < n) (hk : 0 < k) : S.Sensitivity S.factor := by
   constructor
@@ -103,15 +103,15 @@ theorem Smooth.le (h : S.Smooth t C δ θ) (hκ : S.Sensitivity κ) (a : A) :
     ‖S.defect t θ a‖ ≤ κ * C + δ := by
   obtain ⟨f,hf,hm,hfit⟩ := h a
   let i := level (allocate t a)
-  let z := f 0 + ∑ b, Collective.spin (S.word b) * f (3 * (S.seat i b : ℝ))
+  let z := f 0 + ∑ b, F2.sign ℝ (S.word b) * f (3 * (S.seat i b : ℝ))
   refine (norm_le_norm_add_norm_sub' (S.defect t θ a) z).trans
     (add_le_add (hκ.bound hf hm i) (le_trans ?_ hfit))
   unfold defect z
   rw [add_sub_add_comm, ← sum_sub_distrib]
   refine (norm_add_le _ _).trans (add_le_add le_rfl ((norm_sum_le _ _).trans
     (sum_le_sum fun b _ => ?_)))
-  rw [← mul_sub, norm_mul, show ‖Collective.spin (S.word b)‖ = 1 by
-    unfold Collective.spin
+  rw [← mul_sub, norm_mul, show ‖F2.sign ℝ (S.word b)‖ = 1 by
+    simp only [F2.sign_eq_ite]
     split <;> simp, one_mul]
 
 theorem Smooth.scaled (hκ : S.Sensitivity κ) {ℓ : ℝ} {q : ℕ}

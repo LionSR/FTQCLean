@@ -71,16 +71,17 @@ theorem injPl_eq_append {C : Type} :
 /-- **The Pauli error of the injection of pair `c`**, in the coordinates of `pairSymp`: the
 first-qubit parts of the faults of its injection waits, `X` and `Z`. -/
 def injVec (c : Fin (Nt + Ni)) : (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2 :=
-  fun y => Sum.elim (fun o => bf (F (E.lI c o)).1.1.1) (fun o => bf (F (E.lI c o)).2.1.1)
+  fun y => Sum.elim (fun o => F2.ofBool (F (E.lI c o)).1.1.1) (fun o => F2.ofBool (F (E.lI c
+    o)).2.1.1)
     ((Equiv.sumSumSumComm Q Q Q Q).symm y)
 
 theorem injVec_xCoord (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
-    E.injVec F c (xCoord o) = bf (F (E.lI c o)).1.1.1 := by
+    E.injVec F c (xCoord o) = F2.ofBool (F (E.lI c o)).1.1.1 := by
   rw [injVec, xCoord, Equiv.symm_apply_apply]
   rfl
 
 theorem injVec_zCoord (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
-    E.injVec F c (zCoord o) = bf (F (E.lI c o)).2.1.1 := by
+    E.injVec F c (zCoord o) = F2.ofBool (F (E.lI c o)).2.1.1 := by
   rw [injVec, zCoord, Equiv.symm_apply_apply]
   rfl
 

@@ -78,7 +78,7 @@ omit [Fintype W] [DecidableEq W] in
 /-- The power of the phase gate of the wires is the power of the phase gate of the memory. -/
 theorem phaseM_eq_memEC (j : ZMod 4) : phaseM j = MemEC.phaseM j := by
   ext x y
-  rcases f2_cases x with rfl | rfl <;> simp [phaseM, MemEC.phaseM, diagonal_apply]
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp [phaseM, MemEC.phaseM, diagonal_apply]
 
 omit [Fintype W] [DecidableEq W] in
 /-- The locations of the gadget of a power of the phase gate after its seven columns act on no

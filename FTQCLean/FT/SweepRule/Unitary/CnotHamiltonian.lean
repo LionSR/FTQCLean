@@ -23,7 +23,7 @@ interact with one environment that is never renewed.
 -/
 
 open Finset Matrix PersistentEnv
-open LinearCode (sgn sgn_add)
+open LinearCode ()
 open scoped Kronecker
 
 namespace SweepRule.Unitary
@@ -138,8 +138,9 @@ theorem toMatrix_eq_kronecker (P : Pauli (Qub L ⊕ Qub L)) : Pauli.toMatrix P =
   change _ = Pauli.toMatrix (blockPauli P false) (t ∘ Sum.inl) (s ∘ Sum.inl) *
     Pauli.toMatrix (blockPauli P true) (t ∘ Sum.inr) (s ∘ Sum.inr)
   simp only [Pauli.toMatrix_apply, blockPauli, h1, sum_dotProduct_sum]
-  have h2 := sgn_add ((P.z ∘ Sum.inl) ⬝ᵥ (s ∘ Sum.inl)) ((P.z ∘ Sum.inr) ⬝ᵥ (s ∘ Sum.inr))
-  simp only [sgn] at h2
+  have h2 := F2.sign_add (R := ℂ) ((P.z ∘ Sum.inl) ⬝ᵥ (s ∘ Sum.inl)) ((P.z ∘ Sum.inr) ⬝ᵥ (s
+    ∘ Sum.inr))
+  simp only [F2.sign] at h2
   rw [h2, ite_and, ZMod.val_zero, pow_zero, one_mul]
   split_ifs <;> ring
 
@@ -156,11 +157,11 @@ noncomputable def out2Mat (k : (Anc L → F2) × (Anc L → F2)) :
 def cnotPerm : Option Bool → Equiv.Perm (Dat2 L)
   | none => Equiv.refl _
   | some false => ⟨fun y => (y.1, y.2 + y.1), fun y => (y.1, y.2 + y.1),
-      fun _ => Prod.ext rfl (vec_add_add_cancel _ _),
-      fun _ => Prod.ext rfl (vec_add_add_cancel _ _)⟩
+      fun _ => Prod.ext rfl (F2.vec_add_add_cancel _ _),
+      fun _ => Prod.ext rfl (F2.vec_add_add_cancel _ _)⟩
   | some true => ⟨fun y => (y.1 + y.2, y.2), fun y => (y.1 + y.2, y.2),
-      fun _ => Prod.ext (vec_add_add_cancel _ _) rfl,
-      fun _ => Prod.ext (vec_add_add_cancel _ _) rfl⟩
+      fun _ => Prod.ext (F2.vec_add_add_cancel _ _) rfl,
+      fun _ => Prod.ext (F2.vec_add_add_cancel _ _) rfl⟩
 
 /-- The matrix of the CNOT gate. -/
 noncomputable def cnotMatrix (g : Option Bool) : Matrix (Dat2 L) (Dat2 L) ℂ :=

@@ -327,7 +327,7 @@ theorem gad_pow_single {p η : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hη : 0 ≤ 
   obtain ⟨t0, t1, t01, t10⟩ := thermal_apply η
   simp only [LinearMap.add_apply, LinearMap.smul_apply, prepMap_apply, popMap_apply,
     cohMap_apply, trace_qubit]
-  rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply m2_ext <;> simp [zdiff, t0, t1, t01, t10, h10, h10.symm] <;> ring
 
 /-- The law of a damped bit: with probability `1 - r` it keeps its value (coin `0`), otherwise it

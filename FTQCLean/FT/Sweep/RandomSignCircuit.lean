@@ -156,7 +156,7 @@ theorem signEvolution_dataCoupling {lam α : ℝ} {k : ℕ} (hk : k < 6) (O : Pa
     (ε : Slot L × Slot L → Bool) :
     signEvolution wirePauli O.label (dataCoupling lam α) k ε = 1 := by
   rw [signEvolution, timeOrderedExp_const _ zero_le_one, stepExp]
-  have h : ∑ p ∈ stepPairs L k, (sgn (ε p) * (dataCoupling lam α p.1 p.2 : ℂ)) •
+  have h : ∑ p ∈ stepPairs L k, (F2.boolSign ℂ (ε p) * (dataCoupling lam α p.1 p.2 : ℂ)) •
       onSystem Unit (pairPauli wirePauli O.label p) = 0 :=
     sum_eq_zero fun p hp => by
       have h6 : ¬ (stepOf p.1 = 6 ∧ stepOf p.2 = 6) := fun h => by

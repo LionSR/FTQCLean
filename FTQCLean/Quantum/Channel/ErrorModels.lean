@@ -83,14 +83,11 @@ section PauliAlgebra
 
 namespace Matrix
 
-private theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 :=
-  rfl
-
 @[simp] theorem pauliX_apply_zero_zero : pauliX 0 0 = 0 := by simp [pauliX]
-@[simp] theorem pauliX_apply_zero_one : pauliX 0 1 = 1 := by simp [pauliX, zmod_two_one_add_one']
+@[simp] theorem pauliX_apply_zero_one : pauliX 0 1 = 1 := by simp [pauliX, (F2.add_self 1)]
 @[simp] theorem pauliX_apply_one_zero : pauliX 1 0 = 1 := by simp [pauliX]
 @[simp] theorem pauliX_apply_one_one : pauliX 1 1 = 0 := by
-  simp [pauliX, zmod_two_one_add_one']
+  simp [pauliX, (F2.add_self 1)]
 
 @[simp] theorem pauliZ_apply_zero_zero : pauliZ 0 0 = 1 := by simp [pauliZ]
 @[simp] theorem pauliZ_apply_zero_one : pauliZ 0 1 = 0 := by simp [pauliZ]
@@ -110,7 +107,7 @@ private theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 :=
 theorem qubit_ext {A B : Matrix (ZMod 2) (ZMod 2) ℂ} (h00 : A 0 0 = B 0 0)
     (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0) (h11 : A 1 1 = B 1 1) : A = B := by
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     assumption
 
 @[simp] theorem one_apply_zero_one' : (1 : Matrix (ZMod 2) (ZMod 2) ℂ) 0 1 = 0 := by
@@ -259,7 +256,7 @@ theorem map_dephasingChannel_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) (a b : ZMod 2) :
     (dephasingChannel p).map ρ a b = if a = b then ρ a b else (1 - 2 * p : ℝ) * ρ a b := by
   rw [map_dephasingChannel hp hp1, pauliZ_conjTranspose]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Matrix.mul_apply, sum_zmod_two] <;> ring
 
 /-- The completely dephasing channel `R_{1/2}` removes the off-diagonal entries
@@ -586,7 +583,7 @@ theorem map_rotationMixture (θ : ℝ) (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     Fin.sum_univ_two, Real.cos_two_mul']
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.add_apply,
     Matrix.smul_apply, smul_eq_mul, hd]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [Qubit.rot_apply_zero_zero, Qubit.rot_apply_one_one, Real.cos_neg, Real.sin_neg,
       Complex.ofReal_neg, star_sub, star_add, star_mul', star_neg, Complex.star_def,
       Complex.conj_ofReal, Complex.conj_I, ↓reduceIte, zero_ne_one, one_ne_zero] <;>
@@ -642,7 +639,7 @@ theorem map_measureBasis_eq_dephasing (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
   change (∑ c : ZMod 2, (Matrix.single c c 1 * ρ * (Matrix.single c c 1)ᴴ :
     Matrix (ZMod 2) (ZMod 2) ℂ)) a b = _
   rw [Matrix.sum_apply, sum_zmod_two]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Matrix.mul_apply, Matrix.single_apply]
 
 /-- The phase damping channel with parameter `γ`: Kraus operators `diag(1, √(1 - γ))` and
@@ -674,7 +671,7 @@ theorem map_phaseDampingChannel {γ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1)
     show (1 - 2 * ((1 - √(1 - γ)) / 2) : ℝ) = √(1 - γ) by ring]
   change (∑ i : Fin 2, (_ : Matrix (ZMod 2) (ZMod 2) ℂ)) a b = _
   rw [Fin.sum_univ_two]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [phaseDampingChannel, Matrix.mul_apply, sum_zmod_two, Complex.conj_ofReal, hA, hB] <;>
     ring
 

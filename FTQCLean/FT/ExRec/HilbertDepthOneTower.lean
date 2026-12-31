@@ -225,7 +225,7 @@ theorem lift_blk (i : Fin 7) : ∀ g : DGate B, (g.lift i).blk = g.blk ×ˢ {i}
 
 theorem colGate_unitary : ∀ g : DGate B, (g.colGate)ᴴ * g.colGate = 1
   | idle _ => by simp [colGate]
-  | cx b₁ b₂ h => blkCX_unitary PauliFrame.f2_add_self fun e => h (congrArg Subtype.val e)
+  | cx b₁ b₂ h => blkCX_unitary ZModModule.add_self fun e => h (congrArg Subtype.val e)
 
 /-- **The gate of the next level on the qubits `i`, in the coordinates of the Steane blocks**: the
 transversal operator with the column gate at the position `i` and the identity elsewhere. -/

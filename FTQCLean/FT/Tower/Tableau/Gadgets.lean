@@ -87,7 +87,7 @@ theorem locMat_zero_isometry {k : Kind} (hk : ¬k.IsMeas) :
     ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0)ᴴ *
       (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 = 1 := by
   have h := Op.sum_instrMat (⟨k, .refl _⟩ : Op (Fin k.arity))
-  rw [F2.sum_univ_eq] at h
+  rw [F2.sum_eq] at h
   have h1 : instrMat (⟨k, .refl _⟩ : Op (Fin k.arity)).instr 1 = 0 :=
     Op.locMat_one_of_not_isMeas hk _
   rw [h1, conjTranspose_zero, Matrix.zero_mul, add_zero] at h
@@ -124,7 +124,7 @@ theorem exists_locMat_eigen {k : Kind} (hk : k.IsMeas) (b : F2) :
   have hsum : Pauli.measProj P b + Pauli.measProj P (b + 1) = 1 := by
     have h := measProj_sum_eq_one hP
     simp only [(Pauli.measProj_isHermitian hP _).eq, Pauli.measProj_mul_self hP,
-      F2.sum_univ_eq] at h
+      F2.sum_eq] at h
     rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · simpa using h
     · rw [show (1 : F2) + 1 = 0 from rfl, add_comm]; exact h
@@ -254,10 +254,10 @@ theorem toMatrix_ofSymp_mul_ofSymp {Q : Type} [Fintype Q] [DecidableEq Q] (v w :
 theorem ofSymp_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (v : Symp Q F2)
     (χ : (Q → F2) → ℂ) (y : Q → F2) :
     (Pauli.toMatrix (GenPauli.ofSymp v) *ᵥ χ) y =
-      sgnC (Symp.z v ⬝ᵥ (y + Symp.x v)) * χ (y + Symp.x v) := by
+      F2.sign ℂ (Symp.z v ⬝ᵥ (y + Symp.x v)) * χ (y + Symp.x v) := by
   rw [mulVec, dotProduct, Finset.sum_eq_single (y + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
-    simp [F2.add_add_cancel, neg_one_pow_val]
+    simp [F2.vec_add_add_cancel, neg_one_pow_val]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
     simp
@@ -302,7 +302,7 @@ theorem ofSymp_mul_junkMat_inr {S A X : Type} [Fintype S] [DecidableEq S] [Finty
         (zeroOn (univ.map Function.Embedding.inr) y +
           Symp.x (extendInl (X := A) (restrictInl v))) := by
     simp [dotProduct, Fintype.sum_sum_type, zeroOn, extendInl, restrictInl, add_comm]
-  rw [h1, h2, h3, sgnC_add]
+  rw [h1, h2, h3, F2.sign_add]
   ring
 
 theorem smul_junkMat {T J X : Type} [DecidableEq T] [Fintype J] [DecidableEq J] (a : J ↪ T)

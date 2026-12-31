@@ -356,7 +356,7 @@ theorem prod_eq_pow_bitWeight (d : ZMod 2 → ℂ) (x : ι → ZMod 2) :
   have h0 : ∏ i ∈ Finset.univ.filter (fun i ↦ ¬x i = 1), d (x i) =
       d 0 ^ (Fintype.card ι - bitWeight x) := by
     rw [Finset.prod_congr rfl fun i hi ↦ by
-      rw [(Matrix.zmod_two_cases (x i)).resolve_right (Finset.mem_filter.mp hi).2],
+      rw [(F2.eq_zero_or_eq_one (x i)).resolve_right (Finset.mem_filter.mp hi).2],
       Finset.prod_const]
     congr 1
     have := Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun i ↦ x i = 1)
@@ -434,7 +434,7 @@ theorem collectiveZ_eq :
     funext x
     rw [Finset.prod_eq_single j (fun i _ hij ↦ by simp [Function.update_of_ne hij])
       (by simp), Function.update_self]
-    rcases Matrix.zmod_two_cases (x j) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (x j) with h | h <;> simp [h]
   rw [collectiveZ, Finset.sum_congr rfl fun j _ ↦ hZ j]
   ext x y
   rw [Matrix.sum_apply]
@@ -460,7 +460,7 @@ def bitWeightEquiv (w : ℕ) :
     rw [bitWeight, this, S.property]⟩
   left_inv x := by
     refine Subtype.ext (funext fun i ↦ ?_)
-    rcases Matrix.zmod_two_cases (x.val i) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (x.val i) with h | h <;> simp [h]
   right_inv S := by
     refine Subtype.ext (Finset.ext fun i ↦ ?_)
     by_cases hi : i ∈ S.val <;> simp [hi]
@@ -544,8 +544,8 @@ theorem singlet_det (U : Matrix (ZMod 2) (ZMod 2) ℂ) (x y : ZMod 2) :
     U x 0 * U y 1 - U x 1 * U y 0 = U.det * singlet x y := by
   have hdet : U.det = U 0 0 * U 1 1 - U 0 1 * U 1 0 := Matrix.det_fin_two U
   rw [hdet]
-  rcases Matrix.zmod_two_cases x with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases y with rfl | rfl <;> simp [singlet, ket] <;> ring
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [singlet, ket] <;> ring
 
 theorem mulVec_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (c : ZMod 2) : U *ᵥ ket c = fun x ↦ U x c := by
   funext x

@@ -61,7 +61,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Persistent (shift)
 open ZFrame (zph xMeas)
 

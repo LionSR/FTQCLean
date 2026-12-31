@@ -16,7 +16,7 @@ the check instrument. No assumption on the fault distribution enters.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -33,7 +33,7 @@ theorem Scan.complete (S : Scan P C) (f : Draw P C) : Kraus.IsTP (S.record f) :=
   have k : (zph (S.frame f).z * shift (S.frame f).x)ᴴ *
       (zph (S.frame f).z * shift (S.frame f).x) = 1 :=
     iso (pauli_isometry _) (pauli_isometry _)
-  have n : ‖bitSign (S.frame f).phase‖ = 1 := by simp [bitSign]
+  have n : ‖F2.sign ℂ (S.frame f).phase‖ = 1 := by simp [F2.sign]
   change Kraus.IsTP (fun s => S.record f s)
   simp_rw [Scan.record_eq]
   exact tp_phase (tp_after h k) n
@@ -43,7 +43,7 @@ theorem Scan.completeX (S : Scan P C) (f : Draw P C) : Kraus.IsTP (S.recordX f) 
   have k : (shift (S.frame f).z * zph (S.frame f).x)ᴴ *
       (shift (S.frame f).z * zph (S.frame f).x) = 1 :=
     iso (pauli_isometry _) (pauli_isometry _)
-  have n : ‖bitSign (S.frame f).phase‖ = 1 := by simp [bitSign]
+  have n : ‖F2.sign ℂ (S.frame f).phase‖ = 1 := by simp [F2.sign]
   change Kraus.IsTP (fun s => S.recordX f s)
   simp_rw [Scan.recordX_eq]
   exact tp_phase (tp_after h k) n

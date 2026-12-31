@@ -367,9 +367,9 @@ theorem xw_conjTranspose (w : Fin 7 → F2) : (xw w)ᴴ = xw w := by
   have e : b = a + w ↔ a = b + w := by
     constructor
     · rintro rfl
-      rw [add_assoc, vec_two, add_zero]
+      rw [add_assoc, F2.vec_add_self, add_zero]
     · rintro rfl
-      rw [add_assoc, vec_two, add_zero]
+      rw [add_assoc, F2.vec_add_self, add_zero]
   by_cases h : a = b + w
   · rw [ite_eq_left (e.2 h), ite_eq_left h, star_one]
   · rw [ite_eq_right (fun h' => h (e.1 h')), ite_eq_right h, star_zero]
@@ -378,7 +378,8 @@ theorem vcorrOp_unitary (i : Fin 7) : (vcorrOp i)ᴴ * vcorrOp i = 1 := by
   rw [vcorrOp, ctrl_conjTranspose, ctrl_mul, ← ctrl_one]
   congr 1
   funext ρ
-  rw [lift0_conjTranspose, lift0_mul, xw_conjTranspose, xw_mul_xw, vec_two, xw_zero, lift0_one]
+  rw [lift0_conjTranspose, lift0_mul, xw_conjTranspose, xw_mul_xw, F2.vec_add_self, xw_zero,
+    lift0_one]
 
 theorem corrOp_unitary (k : Fin 7) : (corrOp k)ᴴ * corrOp k = 1 := by
   rw [corrOp, ctrl_conjTranspose, ctrl_mul, ← ctrl_one]
@@ -387,7 +388,7 @@ theorem corrOp_unitary (k : Fin 7) : (corrOp k)ᴴ * corrOp k = 1 := by
   rw [lift0_conjTranspose, lift0_mul, toMatrix_conjTranspose_mul_self, lift0_one]
 
 theorem hb_star (m a : F2) : star (hb m a) = hb m a := by
-  rcases f2_cases m with rfl | rfl <;> rcases f2_cases a with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     simp [hb, sgn_zero, sgn_one, Complex.conj_ofReal]
 
 theorem hadM_conjTranspose : hadMᴴ = hadM := by

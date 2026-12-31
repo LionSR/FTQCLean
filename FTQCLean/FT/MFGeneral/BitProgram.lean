@@ -417,7 +417,7 @@ configurations with work bits `0`. -/
 theorem runOps_selOps [Fintype R] (f : (R → F2) → Bool) {σ : AW Q (R ⊕ Option R) → F2}
     (hσ : ∀ n, σ (wkBit n) = 0) :
     runOps (selOps f) σ =
-      Function.update σ scrBit (σ scrBit + bf (f fun r => σ (slBit r))) := by
+      Function.update σ scrBit (σ scrBit + F2.ofBool (f fun r => σ (slBit r))) := by
   set l := (readSet f).toList with hl
   have key : ∀ Ds : List (Finset R), runOps (Ds.flatMap fun D => pointOps (ptOf D) l) σ =
       Function.update σ scrBit (σ scrBit +
@@ -460,7 +460,7 @@ theorem runOps_selOps [Fintype R] (f : (R → F2) → Bool) {σ : AW Q (R ⊕ Op
   rw [sum_filter, sum_eq_single D₀ (fun D hD hne => ?_) fun h => ?_, hf]
   · rw [ite_eq_left (show ∀ r ∈ l, σ (slBit r) = ptOf D₀ r from
       fun r hr => hpt r (mem_toList.1 hr))]
-    cases f fun r => σ (slBit r) <;> simp [bf]
+    cases f fun r => σ (slBit r) <;> simp [F2.ofBool]
   · rw [ite_eq_right fun h => hne (huniq D hD h), ite_self]
   · exact absurd (mem_powerset.2 (filter_subset _ _)) h
 

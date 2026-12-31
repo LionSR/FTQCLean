@@ -61,12 +61,6 @@ link `ℓ` contributes `β_ℓ (-1)^{e_ℓ + (∂σ)_ℓ} = β_ℓ J_ℓ ∏_{P 
 noncomputable def gaugePartition [Fintype ι] (plaq : P → ι → F2) (β : ι → ℝ) (e : ι → F2) : ℝ :=
   ∑ σ : P → F2, Real.exp (∑ i, β i * (-1 : ℝ) ^ (e i + plaqBoundary plaq σ i).val)
 
-omit [Fintype P] [DecidableEq P] in
-private theorem neg_one_pow_add_val (a b : F2) :
-    (-1 : ℝ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 by decide, show (1 : F2).val = 1 from rfl]
-
 omit [DecidableEq P] in
 /-- The term of a link is the coupling `J_ℓ = (-1)^{e_ℓ}` times the product of the gauge
 variables of the plaquettes containing it (DKLP §4.4). -/
@@ -74,12 +68,12 @@ theorem neg_one_pow_plaqBoundary (plaq : P → ι → F2) (σ : P → F2) (e : �
     (-1 : ℝ) ^ (e i + plaqBoundary plaq σ i).val =
       (-1) ^ (e i).val * ∏ P, (-1 : ℝ) ^ (σ P * plaq P i).val := by
   classical
-  rw [neg_one_pow_add_val]
+  rw [F2.neg_one_pow_val_add]
   congr 1
   simp only [plaqBoundary, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   induction (univ : Finset P) using Finset.induction_on with
   | empty => simp
-  | insert x s hx ih => rw [sum_insert hx, prod_insert hx, neg_one_pow_add_val, ih]
+  | insert x s hx ih => rw [sum_insert hx, prod_insert hx, F2.neg_one_pow_val_add, ih]
 
 omit [Fintype P] [DecidableEq P] in
 /-- The weight of one link is `√(r (1-r)) e^{β J}` on the Nishimori line. -/

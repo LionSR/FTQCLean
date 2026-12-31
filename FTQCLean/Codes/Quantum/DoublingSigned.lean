@@ -28,7 +28,7 @@ open Finset Matrix
 
 namespace Doubling
 
-open TransversalCliffordLength (vadd_self mem_sup_one_iff)
+open TransversalCliffordLength (mem_sup_one_iff)
 
 section Signed
 
@@ -136,7 +136,7 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
     rw [pA_add, pA_one] at hA
     have hdA := hC.dist _ hA
     have hall : ds ≤ Fintype.card α := by
-      have h1 := hC.dist 1 (by rw [vadd_self]; exact C.zero_mem)
+      have h1 := hC.dist 1 (by rw [F2.vec_add_self]; exact C.zero_mem)
       have h0 := hammingNorm_one_add (0 : α → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
@@ -174,7 +174,7 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
         refine ⟨C.zero_mem, 1, by funext a; simp [pA, pB], ?_⟩
         rw [one_smul]
         change (1 : β → F2) + 1 ∈ S
-        rw [vadd_self]
+        rw [F2.vec_add_self]
         exact S.zero_mem
       have h := hz _ hmem
       rw [dotProduct_split] at h

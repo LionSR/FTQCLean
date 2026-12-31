@@ -64,7 +64,7 @@ theorem rGate_mul_xzMat_mul_conjTranspose (x z : F2) :
   have h11 : xzMat 1 1 = (-Complex.I) • sigmaY := by
     rw [sigmaY, smul_smul]
     simp
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
   · simp [rPhase, h00, rGate_mul_conjTranspose]
   · have h : rGate * xzMat 0 1 * rGateᴴ = Complex.I • xzMat 1 1 := rGate_conj_sigmaZ
     simpa [rPhase] using h

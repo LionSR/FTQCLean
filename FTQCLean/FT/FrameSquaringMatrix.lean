@@ -38,16 +38,16 @@ namespace FrameSquaring
 variable {ι : Type} [Fintype ι]
 
 /-- The phase `(-1)^{z · s}`. -/
-noncomputable def ph (z s : ι → F2) : ℂ := (sg (z ⬝ᵥ s) : ℂ)
+noncomputable def ph (z s : ι → F2) : ℂ := (F2.sign ℝ (z ⬝ᵥ s) : ℂ)
 
 theorem ph_add (z s t : ι → F2) : ph z (s + t) = ph z s * ph z t := by
-  simp [ph, dotProduct_add, sg_add]
+  simp [ph, dotProduct_add, F2.sign_add]
 
 theorem ph_add_left (z z' s : ι → F2) : ph (z + z') s = ph z s * ph z' s := by
-  simp [ph, add_dotProduct, sg_add]
+  simp [ph, add_dotProduct, F2.sign_add]
 
 theorem ph_mul_self (z s : ι → F2) : ph z s * ph z s = 1 := by
-  unfold ph; rw [← Complex.ofReal_mul, sg_mul_self]; simp
+  unfold ph; rw [← Complex.ofReal_mul, F2.sign_mul_self]; simp
 
 theorem star_ph (z s : ι → F2) : star (ph z s) = ph z s := by
   simp [ph, Complex.conj_ofReal]
@@ -65,27 +65,22 @@ theorem eq_add_iff (a b c : ι → F2) : a = b + c ↔ c = a + b := by
 /-- `∑_z (-1)^{z · s} = 2^n [s = 0]`. -/
 theorem sum_ph (s : ι → F2) :
     ∑ z, ph z s = if s = 0 then (2 : ℂ) ^ Fintype.card ι else 0 := by
-  have h1 : ∀ z, ph z s = ∏ a, (sg (z a * s a) : ℂ) := fun z => by
+  have h1 : ∀ z, ph z s = ∏ a, (F2.sign ℝ (z a * s a) : ℂ) := fun z => by
     unfold ph dotProduct
     induction (univ : Finset ι) using Finset.induction_on with
-    | empty => simp [sg]
-    | insert a T ha ih => rw [sum_insert ha, prod_insert ha, sg_add]; push_cast; rw [ih]
+    | empty => simp [F2.sign_eq_ite]
+    | insert a T ha ih => rw [sum_insert ha, prod_insert ha, F2.sign_add]; push_cast; rw [ih]
   simp_rw [h1]
-  rw [← Fintype.prod_sum (fun a (t : F2) => (sg (t * s a) : ℂ))]
-  have h2 : ∀ a, ∑ t : F2, (sg (t * s a) : ℂ) = if s a = 0 then 2 else 0 := fun a => by
+  rw [← Fintype.prod_sum (fun a (t : F2) => (F2.sign ℝ (t * s a) : ℂ))]
+  have h2 : ∀ a, ∑ t : F2, (F2.sign ℝ (t * s a) : ℂ) = if s a = 0 then 2 else 0 := fun a => by
     rw [show (univ : Finset F2) = {0, 1} from by decide, sum_pair (by decide)]
-    rcases F2.eq_zero_or_eq_one (s a) with h | h <;> norm_num [h, sg]
+    rcases F2.eq_zero_or_eq_one (s a) with h | h <;> norm_num [h, F2.sign_eq_ite]
   simp_rw [h2]
   split_ifs with hs
   · subst hs; simp
   · obtain ⟨a, ha⟩ := Function.ne_iff.1 hs
     exact prod_eq_zero (mem_univ a)
       (by rw [ite_eq_right_iff.2 fun h => absurd h (by simpa using ha)])
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem add_self' (y : ι → F2) : y + y = 0 := by
-  have : ∀ c : F2, c + c = 0 := by decide
-  funext a; exact this _
 
 variable {B : Type} [Fintype B] [DecidableEq B]
 
@@ -148,13 +143,13 @@ theorem pauli_zero_mul_lift_one :
   ext p q
   rw [pauli_mul_lift_apply, add_zero]
   simp only [Matrix.one_apply, Prod.ext_iff]
-  split_ifs <;> simp_all [ph, sg]
+  split_ifs <;> simp_all [ph, F2.sign_eq_ite]
 
 theorem pauli_mul_lift_one_mem_unitary (x z : ι → F2) :
     (pauli x z * lift 1 : Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ) ∈ unitary _ := by
   have h : ph z x • ph z x • (pauli (x + x) (z + z) * lift (1 : Matrix B B ℂ) :
       Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ) = 1 := by
-    rw [smul_smul, ph_mul_self, one_smul, add_self', add_self',
+    rw [smul_smul, ph_mul_self, one_smul, F2.vec_add_self, F2.vec_add_self,
       pauli_zero_mul_lift_one]
   rw [Unitary.mem_iff, star_pauli_mul_lift, conjTranspose_one, smul_mul_assoc, mul_smul_comm,
     pauli_mul_lift_mul, mul_one]
@@ -167,22 +162,22 @@ theorem conj_pauli_mul_lift (x z x' z' : ι → F2) (K : Matrix B B ℂ) :
       (ph z x' * ph z' x) • (pauli x' z' * lift K) := by
   rw [star_pauli_mul_lift, conjTranspose_one, mul_smul_comm, pauli_mul_lift_mul, smul_mul_assoc,
     pauli_mul_lift_mul, smul_smul, one_mul, mul_one]
-  have h1 : x + x' + x = x' := by rw [add_comm x x', add_assoc, add_self', add_zero]
-  have h2 : z + z' + z = z' := by rw [add_comm z z', add_assoc, add_self', add_zero]
+  have h1 : x + x' + x = x' := by rw [add_comm x x', add_assoc, F2.vec_add_self, add_zero]
+  have h2 : z + z' + z = z' := by rw [add_comm z z', add_assoc, F2.vec_add_self, add_zero]
   rw [h1, h2, ph_add_left, smul_smul]
   congr 1
   linear_combination (ph z x' * ph z' x) * ph_mul_self z x
 
 omit [DecidableEq ι] in
-theorem ph_zero (y : ι → F2) : ph 0 y = 1 := by simp [ph, sg]
+theorem ph_zero (y : ι → F2) : ph 0 y = 1 := by simp [ph, F2.sign_eq_ite]
 
 omit [DecidableEq ι] in
-theorem ph_zero' (y : ι → F2) : ph y 0 = 1 := by simp [ph, sg]
+theorem ph_zero' (y : ι → F2) : ph y 0 = 1 := by simp [ph, F2.sign_eq_ite]
 
-theorem ph_single (a : ι) (y : ι → F2) : ph (Pi.single a 1) y = sg (y a) := by
+theorem ph_single (a : ι) (y : ι → F2) : ph (Pi.single a 1) y = F2.sign ℝ (y a) := by
   simp [ph, single_dotProduct]
 
-theorem ph_single' (a : ι) (y : ι → F2) : ph y (Pi.single a 1) = sg (y a) := by
+theorem ph_single' (a : ι) (y : ι → F2) : ph y (Pi.single a 1) = F2.sign ℝ (y a) := by
   simp [ph, dotProduct_single]
 
 /-- The `X` part of the site Paulis `X_a, Z_a, Y_a`. -/
@@ -192,7 +187,8 @@ def siteX (a : ι) : Fin 3 → ι → F2 := ![Pi.single a 1, 0, Pi.single a 1]
 def siteZ (a : ι) : Fin 3 → ι → F2 := ![0, Pi.single a 1, Pi.single a 1]
 
 theorem ph_site {a b : ι} (hab : a ≠ b) (i j : Fin 3) : ph (siteZ a i) (siteX b j) = 1 := by
-  fin_cases i <;> fin_cases j <;> simp [siteX, siteZ, ph_zero, ph_single, sg, Ne.symm hab]
+  fin_cases i <;> fin_cases j <;> simp [siteX, siteZ, ph_zero, ph_single, F2.sign_eq_ite,
+    Ne.symm hab]
 
 /-- The site Paulis of the system, up to phase (`Y_a` is `X_a Z_a`). -/
 noncomputable def sysPaulis : Paulis (Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ) ι where
@@ -215,7 +211,7 @@ theorem D_pauli_mul_lift (a : ι) (x z : ι → F2) (K : Matrix B B ℂ) :
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, ph_zero, ph_zero', ph_single,
     ph_single']
   rcases F2.eq_zero_or_eq_one (x a) with hx | hx <;>
-    rcases F2.eq_zero_or_eq_one (z a) with hz | hz <;> norm_num [hx, hz, sg]
+    rcases F2.eq_zero_or_eq_one (z a) with hz | hz <;> norm_num [hx, hz, F2.sign_eq_ite]
 
 /-- **The Pauli expansion.** -/
 theorem pauli_mul_lift_sum_coef (U : Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ) :
@@ -278,13 +274,13 @@ theorem coef_pauli_mul_lift (x' z' : ι → F2) (K : Matrix B B ℂ) (x z : ι �
       rw [ph_add_left, mul_comm]
     have h2 : ∀ c d : F2, c + d = 0 ↔ c = d := by decide
     have hz : z' + z = 0 ↔ z' = z :=
-      ⟨fun h => funext fun a => (h2 _ _).1 (congrFun h a), fun h => h ▸ add_self' _⟩
+      ⟨fun h => funext fun a => (h2 _ _).1 (congrFun h a), fun h => h ▸ F2.vec_add_self _⟩
     simp only [hx, ite_true, ← mul_assoc, hs, ← sum_mul]
     have hsum : ∑ s, ph (z' + z) s = ∑ s, ph s (z' + z) :=
       sum_congr rfl fun s _ => by simp only [ph, dotProduct_comm]
     rw [hsum, sum_ph]
     by_cases h : z' = z
-    · simp [h, add_self']
+    · simp [h, F2.vec_add_self]
     · simp [h, mt hz.1 h]
   · simp [hx, Ne.symm hx]
 
@@ -334,7 +330,7 @@ theorem sum_norm_ph_sq (w : (ι → F2) → ℂ) :
         rw [sum_eq_single s (fun t _ ht => by
           have : ¬ s + t = 0 := fun h => ht (funext fun a => ((h2 _ _).1 (congrFun h a)).symm)
           simp [this]) (by simp)]
-        simp only [add_self', ite_true]
+        simp only [F2.vec_add_self, ite_true]
         field_simp
         ring
 

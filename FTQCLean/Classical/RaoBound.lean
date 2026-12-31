@@ -41,25 +41,22 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- `A` is balanced of strength `t`: the character sums of all nonzero words of weight at most `t`
 vanish. -/
 def IsBalanced (A : Finset (ι → ZMod 2)) (t : ℕ) : Prop :=
-  ∀ v : ι → ZMod 2, v ≠ 0 → hammingNorm v ≤ t → ∑ a ∈ A, sgn (a ⬝ᵥ v) = 0
-
-theorem sgn_mul_self (a : ZMod 2) : sgn a * sgn a = 1 := by
-  rw [← sgn_add, show a + a = 0 by rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rfl, sgn_zero]
+  ∀ v : ι → ZMod 2, v ≠ 0 → hammingNorm v ≤ t → ∑ a ∈ A, F2.sign ℂ (a ⬝ᵥ v) = 0
 
 /-- **The Rao bound:** a nonempty balanced set of strength `t` has at least as many points as the
 Hamming ball of radius `⌊t/2⌋`. -/
 theorem card_ball_le {A : Finset (ι → ZMod 2)} {t : ℕ} (hA : IsBalanced A t) (hne : A.Nonempty) :
     #(univ.filter fun v : ι → ZMod 2 => hammingNorm v ≤ t / 2) ≤ #A := by
   set Ball := univ.filter fun v : ι → ZMod 2 => hammingNorm v ≤ t / 2
-  let w : Ball → A → ℂ := fun v a => sgn (a.val ⬝ᵥ v.val)
+  let w : Ball → A → ℂ := fun v a => F2.sign ℂ (a.val ⬝ᵥ v.val)
   have horth : ∀ u v : Ball, ∑ a : A, w u a * w v a = if u = v then (#A : ℂ) else 0 := by
     intro u v
-    simp only [w, ← sgn_add, ← dotProduct_add]
-    rw [sum_coe_sort A (fun a => sgn (a ⬝ᵥ (u.val + v.val)))]
+    simp only [w, ← F2.sign_add, ← dotProduct_add]
+    rw [sum_coe_sort A (fun a => F2.sign ℂ (a ⬝ᵥ (u.val + v.val)))]
     split_ifs with huv
     · subst huv
-      have : ∀ a ∈ A, sgn (a ⬝ᵥ (u.val + u.val)) = 1 := fun a _ => by
-        rw [dotProduct_add, sgn_add, sgn_mul_self]
+      have : ∀ a ∈ A, F2.sign ℂ (a ⬝ᵥ (u.val + u.val)) = 1 := fun a _ => by
+        rw [dotProduct_add, F2.sign_add, F2.sign_mul_self]
       rw [sum_congr rfl this, sum_const, nsmul_eq_mul, mul_one]
     · refine hA _ (fun h => huv (Subtype.ext ?_)) ?_
       · funext i

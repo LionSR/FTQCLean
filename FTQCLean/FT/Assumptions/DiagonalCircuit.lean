@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import FTQCLean.Binary.F2
 
 /-!
 # Diagonal circuits, and phase faults as flips of `X` measurements
@@ -47,19 +48,18 @@ variable {Q : Type*} [Fintype Q] [DecidableEq Q]
 /-- The vectors of the qubits `Q` in the computational basis. -/
 abbrev Vec (Q : Type*) : Type _ := (Q → Bool) → ℂ
 
-/-- The sign `(-1)^b`. -/
-def sgn (b : Bool) : ℂ := if b then -1 else 1
+theorem sgn_xor (a b : Bool) : F2.boolSign ℂ (xor a b) = F2.boolSign ℂ a * F2.boolSign ℂ b := by
+  cases a <;> cases b <;> simp [F2.boolSign]
 
-theorem sgn_xor (a b : Bool) : sgn (xor a b) = sgn a * sgn b := by
-  cases a <;> cases b <;> simp [sgn]
+theorem sgn_mul_self (a : Bool) : F2.boolSign ℂ a * F2.boolSign ℂ a = 1 := by cases a <;>
+  simp [F2.boolSign]
 
-theorem sgn_mul_self (a : Bool) : sgn a * sgn a = 1 := by cases a <;> simp [sgn]
-
-theorem normSq_sgn_mul (a : Bool) (z : ℂ) : Complex.normSq (sgn a * z) = Complex.normSq z := by
-  cases a <;> simp [sgn]
+theorem normSq_sgn_mul (a : Bool) (z : ℂ) : Complex.normSq (F2.boolSign ℂ a * z) =
+  Complex.normSq z := by
+  cases a <;> simp [F2.boolSign]
 
 /-- The `Z`-string with support `z`. -/
-def zpat (z : Q → Bool) (ψ : Vec Q) : Vec Q := fun x => (∏ q, sgn (z q && x q)) * ψ x
+def zpat (z : Q → Bool) (ψ : Vec Q) : Vec Q := fun x => (∏ q, F2.boolSign ℂ (z q && x q)) * ψ x
 
 /-- The steps of a diagonal circuit. -/
 inductive Step (Q : Type*) where
@@ -73,11 +73,11 @@ def flipAt (q : Q) (x : Q → Bool) : Q → Bool := Function.update x q (!x q)
 
 /-- The projector `(1 + (-1)^b X_q) / 2`. -/
 noncomputable def projX (q : Q) (b : Bool) (ψ : Vec Q) : Vec Q :=
-  fun x => (ψ x + sgn b * ψ (flipAt q x)) / 2
+  fun x => (ψ x + F2.boolSign ℂ b * ψ (flipAt q x)) / 2
 
 /-- The operator of a step with outcome `b` (read only by measurements). -/
 noncomputable def stepOp : Step Q → Bool → Vec Q → Vec Q
-  | .cz a c, _, ψ => fun x => sgn (x a && x c) * ψ x
+  | .cz a c, _, ψ => fun x => F2.boolSign ℂ (x a && x c) * ψ x
   | .measX q, b, ψ => projX q b ψ
 
 /-- The run of the steps, with the faults `f k` before the step `k` and the record `m`. -/
@@ -118,7 +118,8 @@ theorem zpat_zpat (z z' : Q → Bool) (ψ : Vec Q) :
   cases z q <;> cases z' q <;> cases x q <;> rfl
 
 theorem prod_sgn_flipAt (z : Q → Bool) (q : Q) (x : Q → Bool) :
-    ∏ q', sgn (z q' && flipAt q x q') = (∏ q', sgn (z q' && x q')) * sgn (z q) := by
+    ∏ q', F2.boolSign ℂ (z q' && flipAt q x q') = (∏ q',
+      F2.boolSign ℂ (z q' && x q')) * F2.boolSign ℂ (z q) := by
   rw [← prod_erase_mul _ _ (mem_univ q), ← prod_erase_mul _ _ (mem_univ q), mul_assoc]
   congr 1
   · refine prod_congr rfl fun q' hq' => ?_
@@ -146,7 +147,7 @@ theorem evolve_zpat : ∀ (ss : List (Step Q)) (acc : Q → Bool) (f : ℕ → Q
         ψ)
   | [], acc, f, m, ψ => rfl
   | s :: ss, acc, f, m, ψ => by
-    have hz : zpat (fun _ => false) ψ = ψ := by funext x; simp [zpat, sgn]
+    have hz : zpat (fun _ => false) ψ = ψ := by funext x; simp [zpat, F2.boolSign]
     change evolve ss (fun k => f (k + 1)) (fun k => m (k + 1))
         (stepOp s (m 0) (zpat (f 0) (zpat acc ψ))) =
       zpat (accEnd ss (fun q => xor (acc q) (f 0 q)) fun j => f (j + 1))
@@ -159,7 +160,7 @@ theorem sum_normSq_zpat (z : Q → Bool) (ψ : Vec Q) :
     ∑ x, Complex.normSq (zpat z ψ x) = ∑ x, Complex.normSq (ψ x) := by
   refine sum_congr rfl fun x _ => ?_
   simp only [zpat, map_mul, map_prod]
-  rw [prod_eq_one fun q _ => by cases z q && x q <;> simp [sgn], one_mul]
+  rw [prod_eq_one fun q _ => by cases z q && x q <;> simp [F2.boolSign], one_mul]
 
 /-- **Phase faults only flip `X` measurements**: the Born probability of the record `m` in the
 diagonal circuit with the `Z` faults `f` is the ideal Born probability of the record `m`
@@ -168,7 +169,7 @@ measurement). -/
 theorem prob_faulty (ss : List (Step Q)) (f : ℕ → Q → Bool) (m : ℕ → Bool) (ψ : Vec Q) :
     prob ss f m ψ =
       prob ss (fun _ _ => false) (fun k => xor (m k) (flips ss (fun _ => false) f k)) ψ := by
-  have hz : zpat (fun _ => false) ψ = ψ := by funext x; simp [zpat, sgn]
+  have hz : zpat (fun _ => false) ψ = ψ := by funext x; simp [zpat, F2.boolSign]
   unfold prob
   conv_lhs => rw [← hz, evolve_zpat]
   exact sum_normSq_zpat _ _

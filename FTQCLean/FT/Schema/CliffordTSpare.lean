@@ -212,7 +212,7 @@ theorem mixedVec_spare (bas : Fin (M + 2) → Bool) (y : Fin (M + 2) → (K → 
       a p = (y (Fin.castAdd 2 p.1)).1 p.2
   · by_cases h3 : ∀ p : Fin 2 × K, bas (Fin.natAdd M p.1) = false →
         s p = (y (Fin.natAdd M p.1)).1 p.2
-    · rw [ite_eq_left ⟨h2, h3⟩, ite_eq_left h2, ite_eq_left h3, hcard, hsq, hdot, sg_add]
+    · rw [ite_eq_left ⟨h2, h3⟩, ite_eq_left h2, ite_eq_left h3, hcard, hsq, hdot, F2.sign_add]
       ring
     · rw [ite_eq_right fun h => h3 h.2, ite_eq_right h3, mul_zero]
   · rw [ite_eq_right fun h => h2 h.1, ite_eq_right h2, zero_mul]

@@ -220,7 +220,8 @@ noncomputable def letterGate (x z s : F2) : Matrix F2 F2 ℂ :=
 
 /-- The Hermitian letter with the bits `x`, `z`, with the sign `s`. -/
 noncomputable def letter (x z s : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun i j => if i = j + x then sgn s * Complex.I ^ (x.val * z.val) * sgn (z * j) else 0
+  Matrix.of fun i j => if i = j + x then F2.sign ℂ s * Complex.I ^ (x.val * z.val) * F2.sign ℂ (z *
+    j) else 0
 
 theorem zGate_unitary : zGate * zGateᴴ = 1 := by
   ext i j
@@ -302,13 +303,13 @@ theorem toMatrix_herm_eq (v : Symp ι F2) :
     change (if Symp.x v q = 1 ∧ Symp.z v q = 1 then 1 else 0) = _
     rcases F2.eq_zero_or_eq_one (Symp.x v q) with h | h <;>
       rcases F2.eq_zero_or_eq_one (Symp.z v q) with h' | h' <;> simp [h, h', ZMod.val_one]
-  have hs : ((-1 : ℂ)) ^ ((herm v).z ⬝ᵥ s).val = ∏ q, sgn (Symp.z v q * s q) := by
-    change sgn (Symp.z v ⬝ᵥ s) = _
+  have hs : ((-1 : ℂ)) ^ ((herm v).z ⬝ᵥ s).val = ∏ q, F2.sign ℂ (Symp.z v q * s q) := by
+    change F2.sign ℂ (Symp.z v ⬝ᵥ s) = _
     rw [dotProduct]
     generalize (Finset.univ : Finset ι) = A
     induction A using Finset.induction_on with
     | empty => simp
-    | insert a A ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, sgn_add, ih]
+    | insert a A ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, F2.sign_add, ih]
   by_cases hts : t = s + Symp.x v
   · rw [herm_x, ite_eq_left hts, hI, hs, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun q _ => ?_
@@ -321,7 +322,7 @@ theorem toMatrix_herm_eq (v : Symp ι F2) :
     rw [letter, Matrix.of_apply, ite_eq_right this]
 
 /-- A letter with a sign. -/
-theorem letter_sign (x z s : F2) : letter x z s = sgn s • letter x z 0 := by
+theorem letter_sign (x z s : F2) : letter x z s = F2.sign ℂ s • letter x z 0 := by
   ext i j
   by_cases h : i = j + x <;> simp [letter, h, mul_assoc]
 
@@ -352,7 +353,7 @@ theorem exists_pauliCheck {P : Pauli κ} (hP : P.IsHermitian) (hT : (pauliSupp P
   obtain ⟨s, hs⟩ := exists_sgn hP
   refine ⟨s, ?_⟩
   rw [hs, W, toMatrix_herm_eq, pauliCheck, VerifiedCat.patCheck_measured]
-  have h1 : sgn s = ∏ q, if q = (pauliSupp P).min' hT then sgn s else 1 := by simp
+  have h1 : F2.sign ℂ s = ∏ q, if q = (pauliSupp P).min' hT then F2.sign ℂ s else 1 := by simp
   ext t u
   rw [Matrix.smul_apply, piKron_apply, piKron_apply, h1, smul_eq_mul, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun q _ => ?_

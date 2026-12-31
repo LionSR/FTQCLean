@@ -127,11 +127,8 @@ theorem lsSigns_of_mem : ∀ {ls : List (Letter L T)},
 noncomputable def bitsOf (w : FreeMonoid (Letter L T)) (l : Fin T × Slot L) : Bool :=
   decide (lsSigns w.toList l < 0)
 
-/-- The real sign of a bit. -/
-def rsgn (b : Bool) : ℝ := if b then -1 else 1
-
 /-- The sign of a location from its bit: `0` at the idle period of the data. -/
-def sval (l : Fin T × Slot L) (b : Bool) : ℝ := if stepOf l.2 < 6 then rsgn b else 0
+def sval (l : Fin T × Slot L) (b : Bool) : ℝ := if stepOf l.2 < 6 then F2.boolSign ℝ b else 0
 
 theorem canon_distinct {w : FreeMonoid (Letter L T)} (hw : IsCanon w) :
     w.toList.Pairwise fun a b => letterPer a ≠ letterPer b := by
@@ -161,7 +158,7 @@ theorem lsSigns_canon {w : FreeMonoid (Letter L T)} (hw : IsCanon w) (l : Fin T 
     have h6 := canon_lt hw ha
     have e1 : l.1 = a.1 ∧ stepOf l.2 = a.2.1 ∧ a.2.1 < 6 :=
       ⟨(Prod.mk.inj e).1.symm, (Prod.mk.inj e).2.symm, h6⟩
-    unfold pat rsgn
+    unfold pat F2.boolSign
     rw [ite_eq_left_of_eq_true _ _ (eq_true e1)]
     cases a.2.2 l.2 <;> norm_num
   · refine lsSigns_eq_zero fun a ha e => hl ?_
@@ -183,14 +180,14 @@ theorem prod_pat {M : Type*} [CommMonoid M] {h : ℝ → M} (h0 : h 0 = 1) (l : 
     · rw [pat_eq_zero e, h0, one_mul, zero_add]
 
 theorem monoChar_eq (C : Finset (Fin T × Slot L)) (a : Letter L T) :
-    monoChar C a = ∏ l ∈ C, SignExpansion.sgn (decide (pat a l < 0)) := by
+    monoChar C a = ∏ l ∈ C, F2.boolSign ℂ (decide (pat a l < 0)) := by
   classical
   set P : Fin T × Slot L → Prop := fun l => l.1 = a.1 ∧ stepOf l.2 = a.2.1 ∧ a.2.1 < 6
   rw [← prod_filter_mul_prod_filter_not C P]
-  have h1 : ∏ l ∈ C with ¬ P l, SignExpansion.sgn (decide (pat a l < 0)) = 1 :=
+  have h1 : ∏ l ∈ C with ¬ P l, F2.boolSign ℂ (decide (pat a l < 0)) = 1 :=
     prod_eq_one fun l hl => by
       rw [pat, ite_eq_right_iff.2 fun h => absurd h (mem_filter.1 hl).2]
-      simp [SignExpansion.sgn]
+      simp [F2.boolSign]
   rw [h1, mul_one, monoChar]
   refine prod_nbij' (fun s => (a.1, s)) (fun l => l.2) ?_ ?_ ?_ ?_ ?_
   · intro s hs
@@ -214,22 +211,22 @@ theorem monoChar_eq (C : Finset (Fin T × Slot L)) (a : Letter L T) :
     have e : True ∧ stepOf s = a.2.1 ∧ a.2.1 < 6 := ⟨trivial, h3, h3 ▸ h4.2⟩
     simp only [pat]
     rw [ite_eq_left_of_eq_true _ _ (eq_true e)]
-    cases a.2.2 s <;> simp [SignExpansion.sgn]
+    cases a.2.2 s <;> simp [F2.boolSign]
 
 /-- **The sign monomial of `C` on a word with distinct periods** is the product of the signs of
 the word at the locations of `C`. -/
 theorem lift_monoChar {w : FreeMonoid (Letter L T)}
     (hw : w.toList.Pairwise fun a b => letterPer a ≠ letterPer b) (C : Finset (Fin T × Slot L)) :
-    FreeMonoid.lift (monoChar C) w = ∏ l ∈ C, SignExpansion.sgn (bitsOf w l) := by
+    FreeMonoid.lift (monoChar C) w = ∏ l ∈ C, F2.boolSign ℂ (bitsOf w l) := by
   have e : ∀ ls : List (Letter L T), (ls.map (monoChar C)).prod =
-      ∏ l ∈ C, (ls.map fun a => SignExpansion.sgn (decide (pat a l < 0))).prod := by
+      ∏ l ∈ C, (ls.map fun a => F2.boolSign ℂ (decide (pat a l < 0))).prod := by
     intro ls
     induction ls with
     | nil => simp
     | cons a ls ih => simp only [List.map_cons, List.prod_cons, ih, monoChar_eq, prod_mul_distrib]
   rw [FreeMonoid.lift_apply, e]
-  exact prod_congr rfl fun l _ => prod_pat (h := fun x => SignExpansion.sgn (decide (x < 0)))
-    (by simp [SignExpansion.sgn]) l hw
+  exact prod_congr rfl fun l _ => prod_pat (h := fun x => F2.boolSign ℂ (decide (x < 0)))
+    (by simp [F2.boolSign]) l hw
 
 section Phase
 

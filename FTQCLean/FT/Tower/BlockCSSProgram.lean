@@ -359,9 +359,9 @@ bits of the tape, a word of `V`. -/
 theorem toF_run_encProg_x {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
     (hb : EncBasis D β lp lc) (s : PSt R L) (j : Q) :
     toF (run β (encProg D e lp lc) 0 ω s).v (e j) =
-      D.encX (D.pivIn fun q => bf (ω (lp q))) j := by
+      D.encX (D.pivIn fun q => F2.ofBool (ω (lp q))) j := by
   set s₁ := run β (prepProg lp e (univ : Finset Q).toList) 0 ω s with hs₁
-  have hs : ∀ q, toF s₁.v (e q) = D.pivIn (fun q => bf (ω (lp q))) q := by
+  have hs : ∀ q, toF s₁.v (e q) = D.pivIn (fun q => F2.ofBool (ω (lp q))) q := by
     intro q
     rw [toF_apply, hs₁, run_prepProg_v _ _ _ e.injective (nodup_toList _) _
       (mem_toList.2 (mem_univ q)), hb.1 q, PivotBasis.pivIn]
@@ -380,9 +380,9 @@ the off-pivot bits of the tape, a word of `V^⊥`. -/
 theorem toF_run_encProg_z {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
     (hb : EncBasis D β lp lc) (s : PSt R L) (p : Q) :
     toF (run (fun l => !β l) (encProg D e lp lc) 0 ω s).v (e p) =
-      D.encZ (D.offIn fun q => bf (ω (lp q))) p := by
+      D.encZ (D.offIn fun q => F2.ofBool (ω (lp q))) p := by
   set s₁ := run (fun l => !β l) (prepProg lp e (univ : Finset Q).toList) 0 ω s with hs₁
-  have hs : ∀ q, toF s₁.v (e q) = D.offIn (fun q => bf (ω (lp q))) q := by
+  have hs : ∀ q, toF s₁.v (e q) = D.offIn (fun q => F2.ofBool (ω (lp q))) q := by
     intro q
     rw [toF_apply, hs₁, run_prepProg_v _ _ _ e.injective (nodup_toList _) _
       (mem_toList.2 (mem_univ q)), hb.1 q, PivotBasis.offIn]

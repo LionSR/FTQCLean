@@ -149,11 +149,6 @@ def hgpZDecoder (D : (r₁ → F2) → n₁ → F2) (G : Matrix n₂ r₂ F2) (P
   let F : Matrix n₁ κ F2 := Matrix.of fun j k ↦ D ((S * P).col k) j
   Sum.elim (fun p ↦ (F * R) p.1 p.2) (fun p ↦ (S * G) p.1 p.2)
 
-omit [DecidableEq n₁] [DecidableEq r₂] in
-private theorem matrix_add_self {m n : Type*} (A : Matrix m n F2) : A + A = 0 := by
-  ext i j
-  exact F2.add_self _
-
 /-- **Trivedi, NAT7038 (2026), HGP notes, Lemma 3.1 (the `Z` errors).** Let `D` be a decoder of
 `H₁` correcting every error of weight at most `t`, and let `H₂ G = 1`, `H₂ P = 0` and
 `G H₂ + P R = 1`. For every `Z` error `e` of weight at most `t`, the residual `e + ê` of the
@@ -186,11 +181,11 @@ theorem add_hgpZDecoder_mem_C_Z {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂
   -- the residual blocks are `E_v G H₂` and `H₁ E_v G`
   have hV : hgpVBlock e + hgpVBlock e * P * R = hgpVBlock e * G * H₂ := by
     have h1 : (1 : Matrix n₂ n₂ F2) + P * R = G * H₂ := by
-      rw [← hPR, add_comm, add_left_comm, matrix_add_self, add_zero]
+      rw [← hPR, add_comm, add_left_comm, ZModModule.add_self, add_zero]
     rw [Matrix.mul_assoc, Matrix.mul_assoc, ← h1, Matrix.mul_add, Matrix.mul_one]
   have hC : hgpCBlock e + S * G = H₁ * (hgpVBlock e * G) := by
     rw [hSe, Matrix.add_mul, Matrix.mul_assoc (hgpCBlock e), hG, Matrix.mul_one, ← add_assoc,
-      add_comm (hgpCBlock e), add_assoc, matrix_add_self, add_zero, Matrix.mul_assoc]
+      add_comm (hgpCBlock e), add_assoc, ZModModule.add_self, add_zero, Matrix.mul_assoc]
   rw [hgp, ofCheck_C_Z, LinearCode.mem_ofGenerator]
   refine ⟨fun p ↦ (hgpVBlock e * G) p.1 p.2, ?_⟩
   rw [vecMul_hgpHZ, hdec]

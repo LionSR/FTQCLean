@@ -155,8 +155,6 @@ private theorem hammingNorm_eq (e : Qubit V σ → F2) :
   simp only [hammingNorm, card_filter, Fintype.sum_sum_type, Fintype.sum_prod_type,
     Fintype.sum_sigma]
 
-private theorem F2_eq_one {x : F2} (h : x ≠ 0) : x = 1 := (F2.eq_zero_or_eq_one x).resolve_left h
-
 /-- **Satisfiability reduces to classical syndrome decoding.** The instance of a family of clauses
 has an error with the prescribed syndrome, and with weight at most the number of the variables and
 the clauses, exactly when some assignment satisfies all clauses. -/
@@ -206,7 +204,7 @@ theorem hasLightError_iff :
     have hrow : (checkMatrix lit).mulVec e (.inr (.inr ⟨i, k⟩)) = 0 := by rw [he, target]
     rw [mulVec_literal, sum_eq_single A (fun B _ hB ↦ by
       rw [not_not.1 fun h ↦ hB ((hA' B).1 h), ite_self]) (fun h ↦ absurd (mem_univ A) h),
-      ite_eq_left hk, F2_eq_one ((hA' A).2 rfl)] at hrow
+      ite_eq_left hk, F2.eq_one_of_ne_zero ((hA' A).2 rfl)] at hrow
     have hx : e (.inl (lit i k)) = 1 := by
       rcases F2.eq_zero_or_eq_one (e (.inl (lit i k))) with h | h
       · rw [h] at hrow

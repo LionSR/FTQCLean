@@ -94,13 +94,13 @@ def wclsP (y : ℕ) : ℕ × ℕ :=
 
 theorem x_corrP (u : SP) : Symp.x (blockFrame (corrP u) 0) = vec7 (corrMask u) := by
   funext b
-  change b2f ((corrMask u).testBit (7 * 0 + b.val)) = _
+  change F2.ofBool ((corrMask u).testBit (7 * 0 + b.val)) = _
   rw [Nat.mul_zero, Nat.zero_add]
   rfl
 
 theorem z_corrP (u : SP) : Symp.z (blockFrame (corrP u) 0) = 0 := by
   funext b
-  change b2f ((0 : ℕ).testBit (7 * 0 + b.val)) = 0
+  change F2.ofBool ((0 : ℕ).testBit (7 * 0 + b.val)) = 0
   simp
 
 theorem wclsP_cP (x : SP × Symp (Fin 1 × Fin 7) F2) :

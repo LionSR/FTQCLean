@@ -319,7 +319,7 @@ theorem junk_eq_zero {nodeFail : Ω → Prop} {child : Q15 → Ω → (RQ m m �
     have hz0 : Pauli.toMatrix (Pauli.ofZ (0 : Q15 → F2)) *ᵥ (encoder *ᵥ magicStateT) =
         encoder *ᵥ magicStateT := by
       funext x
-      rw [SurfaceUniversal.toMatrix_ofZ_mulVec_apply, zero_dotProduct, CodeDeformation.sgn_zero,
+      rw [SurfaceUniversal.toMatrix_ofZ_mulVec_apply, zero_dotProduct, F2.sign_zero,
         one_mul]
     rwa [hz0] at h
   have hz : R.rej ω *ᵥ (encoder *ᵥ magicStateT) = 0 := by

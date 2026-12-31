@@ -17,7 +17,7 @@ or post-deadline observations enter this calculation.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction ()
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -31,19 +31,12 @@ namespace Readout
 
 open ToggleLaw
 
-def sign (b : F2) : ℝ := if b = 0 then 1 else -1
-
-theorem sign_add (b c : F2) : sign (b + c) = sign b * sign c := by
-  rcases F2.eq_zero_or_eq_one b with rfl|rfl <;>
-    rcases F2.eq_zero_or_eq_one c with rfl|rfl <;>
-      simp [sign, CharTwo.add_self_eq_zero]
-
 theorem product_sign (s : Noise.Rows m) :
-    ∏ j, sign (s j) = sign (Time.bit s) := by
+    ∏ j, F2.sign ℝ (s j) = F2.sign ℝ (Time.bit s) := by
   unfold Time.bit
   induction (univ : Finset (Fin (m + 1))) using Finset.induction_on with
-  | empty => simp [sign]
-  | @insert i L hi ih => rw [prod_insert hi, sum_insert hi, sign_add, ih]
+  | empty => simp [F2.sign_eq_ite]
+  | @insert i L hi ih => rw [prod_insert hi, sum_insert hi, F2.sign_add, ih]
 
 variable {w : ℕ} (hw : w ≤ T + 1) (p : ℝ)
 
@@ -57,14 +50,14 @@ theorem range_score (o : Reports m T) : |score hw p o| ≤ 1 := by
   exact prod_le_one₀ (fun _ _ => abs_nonneg _) (fun _ _ => bounded _ _)
 
 noncomputable def rule (m : ℕ) : Decision m T w where
-  answer o b := (1 + sign b * score hw p o) / 2
+  answer o b := (1 + F2.sign ℝ b * score hw p o) / 2
   prob o := by
     constructor
     · intro b
-      rcases F2.eq_zero_or_eq_one b with rfl|rfl <;> norm_num [sign] <;>
+      rcases F2.eq_zero_or_eq_one b with rfl|rfl <;> norm_num [F2.sign_eq_ite] <;>
         linarith only [(abs_le.mp (range_score hw p o)).1, (abs_le.mp (range_score hw p o)).2]
     rw [sum_bits]
-    norm_num [sign]
+    norm_num [F2.sign_eq_ite]
     ring
   past o v h := by
     have e : word hw o = word hw v := by

@@ -77,7 +77,7 @@ the records disagree modulo the simplex code and the correction is `0`. -/
 theorem gfun_add_e1_eq_zero {x y : Fin 7 → F2} (hx : IsSx x) (hy : IsSx y) (e : Fin 7 → F2)
     (j : Fin 7) : gfun (x + e + e1 j) (y + e) = 0 := by
   have h : x + e + e1 j + (y + e) = x + y + e1 j := by
-    rw [show x + e + e1 j + (y + e) = x + y + e1 j + (e + e) by abel, vec_add_self, add_zero]
+    rw [show x + e + e1 j + (y + e) = x + y + e1 j + (e + e) by abel, F2.vec_add_self, add_zero]
   rw [gfun, ite_eq_right]
   rw [h]
   exact not_isSx_add_e1 (isSx_add hx hy) j
@@ -87,7 +87,7 @@ plus the correction read from the records `x + e`, `y + e` is a simplex word. -/
 theorem isSx_add_gfun {x y : Fin 7 → F2} (hx : IsSx x) (hy : IsSx y) (e : Fin 7 → F2) :
     IsSx (e + gfun (x + e) (y + e)) := by
   have h : x + e + (y + e) = x + y := by
-    rw [show x + e + (y + e) = x + y + (e + e) by abel, vec_add_self, add_zero]
+    rw [show x + e + (y + e) = x + y + (e + e) by abel, F2.vec_add_self, add_zero]
   rw [gfun, ite_eq_left (by rw [h]; exact isSx_add hx hy)]
   have h2 := isSx_add_sxDec (x + e)
   rw [add_assoc] at h2

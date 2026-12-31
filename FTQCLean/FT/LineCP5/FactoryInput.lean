@@ -56,7 +56,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 /-- **The product of two Pauli operators**: `X^a Z^b X^a' Z^b' = (-1)^(b · a') X^(a + a')
 Z^(b + b')`. -/
 theorem pmat_mul_pmat (a b a' b' : Q → F2) :
-    pmat a b * pmat a' b' = sg (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
+    pmat a b * pmat a' b' = F2.sign ℂ (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
   ext u v
   rw [pmat_mul_apply, pmat_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul]
   by_cases h : u + a = v + a'
@@ -64,7 +64,7 @@ theorem pmat_mul_pmat (a b a' b' : Q → F2) :
       have e := congrArg (· + a) h
       simp only [add_assoc, F2.vec_add_self, add_zero] at e
       rw [e, add_comm a a']
-    rw [ite_eq_left h, ite_eq_left h', ← sg_add, ← sg_add, h]
+    rw [ite_eq_left h, ite_eq_left h', ← F2.sign_add, ← F2.sign_add, h]
     congr 1
     simp only [dotProduct_add, add_dotProduct]
     ring
@@ -79,7 +79,7 @@ theorem pmat_conj_pmat_conj (a b a' b' : Q → F2) (ρ : Matrix (Q → F2) (Q �
     pmat a b * (pmat a' b' * ρ * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
       pmat (a + a') (b + b') * ρ * (pmat (a + a') (b + b'))ᴴ := by
   rw [← CSSTower.conj_mul, pmat_mul_pmat, Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul,
-    Matrix.mul_smul, smul_smul, star_sg, sg_mul_self, one_smul]
+    Matrix.mul_smul, smul_smul, star_sg, F2.sign_mul_self, one_smul]
 
 /-- Conjugating a pure state by a matrix applies the matrix to its vector. -/
 theorem mul_vecMulVec_mul_conjTranspose {n : Type} [Fintype n] (M : Matrix n n ℂ) (v : n → ℂ) :

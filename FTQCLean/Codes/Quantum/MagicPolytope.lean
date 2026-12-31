@@ -53,10 +53,10 @@ set_option hygiene false in
 /-- Two-by-two matrix identities over `F2`, by entries. -/
 macro "mat2" : tactic => `(tactic| (
   ext a b
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
   simp [Matrix.mul_apply, F2.sum_eq, xzMat_apply, Qudit.sGate, diagonal_apply, sigmaX, sigmaY,
     sigmaZ, Matrix.one_apply,
-    Matrix.conjTranspose_apply, F2_one_add_one, F2_val_one, F2_one_ne_zero, F2_zero_ne_one] <;>
+    Matrix.conjTranspose_apply, (F2.add_self 1), (ZMod.val_one 2), one_ne_zero, zero_ne_one] <;>
   (try ring_nf) <;> (try simp [Complex.I_sq]) <;> (try ring)))
 
 theorem eigenProj_eq (i : Fin 3) (b : Bool) :

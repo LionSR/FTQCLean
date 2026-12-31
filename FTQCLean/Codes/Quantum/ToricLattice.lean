@@ -117,10 +117,6 @@ private theorem single_inr_apply_inl {a e : ZMod L × ZMod L} :
     (Pi.single (Sum.inr a) (1 : F2) : Edge L → F2) (Sum.inl e) = 0 := by
   simp
 
-private theorem ite_add_ite {P Q : Prop} [Decidable P] [Decidable Q] (h : ¬ (P ∧ Q)) :
-    ((if P then 1 else 0) + if Q then 1 else 0 : F2) = if P ∨ Q then 1 else 0 := by
-  by_cases hP : P <;> by_cases hQ : Q <;> simp_all
-
 variable {L}
 
 private theorem one_ne_zero_of_two_le (hL : 2 ≤ L) : (1 : ZMod L) ≠ 0 := by
@@ -138,14 +134,14 @@ theorem starCheck_apply_inl (hL : 2 ≤ L) (v e : ZMod L × ZMod L) :
     starCheck L v (Sum.inl e) = if e = v ∨ e = (v.1 - 1, v.2) then 1 else 0 := by
   simp only [starCheck, Matrix.of_apply, Pi.add_apply, single_apply_inl, single_inr_apply_inl,
     zero_add, Prod.mk.eta]
-  exact ite_add_ite fun h ↦ ne_sub_one hL v.1 (congrArg Prod.fst (h.1.symm.trans h.2))
+  exact F2.ite_add_ite_of_not_and fun h ↦ ne_sub_one hL v.1 (congrArg Prod.fst (h.1.symm.trans h.2))
 
 /-- Entry of a star check at a vertical edge. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem starCheck_apply_inr (hL : 2 ≤ L) (v e : ZMod L × ZMod L) :
     starCheck L v (Sum.inr e) = if e = v ∨ e = (v.1, v.2 - 1) then 1 else 0 := by
   simp only [starCheck, Matrix.of_apply, Pi.add_apply, single_apply_inr, single_inl_apply_inr,
     add_zero, Prod.mk.eta]
-  exact ite_add_ite fun h ↦ ne_sub_one hL v.2 (congrArg Prod.snd (h.1.symm.trans h.2))
+  exact F2.ite_add_ite_of_not_and fun h ↦ ne_sub_one hL v.2 (congrArg Prod.snd (h.1.symm.trans h.2))
 
 /-- Entry of a plaquette check at a horizontal edge.
 Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
@@ -153,7 +149,7 @@ theorem plaquetteCheck_apply_inl (hL : 2 ≤ L) (p e : ZMod L × ZMod L) :
     plaquetteCheck L p (Sum.inl e) = if e = p ∨ e = (p.1, p.2 + 1) then 1 else 0 := by
   simp only [plaquetteCheck, Matrix.of_apply, Pi.add_apply, single_apply_inl,
     single_inr_apply_inl, add_zero, Prod.mk.eta]
-  exact ite_add_ite fun h ↦ ne_add_one hL p.2 (congrArg Prod.snd (h.1.symm.trans h.2))
+  exact F2.ite_add_ite_of_not_and fun h ↦ ne_add_one hL p.2 (congrArg Prod.snd (h.1.symm.trans h.2))
 
 /-- Entry of a plaquette check at a vertical edge.
 Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
@@ -161,7 +157,7 @@ theorem plaquetteCheck_apply_inr (hL : 2 ≤ L) (p e : ZMod L × ZMod L) :
     plaquetteCheck L p (Sum.inr e) = if e = p ∨ e = (p.1 + 1, p.2) then 1 else 0 := by
   simp only [plaquetteCheck, Matrix.of_apply, Pi.add_apply, single_apply_inr,
     single_inl_apply_inr, add_zero, zero_add, Prod.mk.eta]
-  exact ite_add_ite fun h ↦ ne_add_one hL p.1 (congrArg Prod.fst (h.1.symm.trans h.2))
+  exact F2.ite_add_ite_of_not_and fun h ↦ ne_add_one hL p.1 (congrArg Prod.fst (h.1.symm.trans h.2))
 
 /-! ### Identification with the hypergraph product -/
 

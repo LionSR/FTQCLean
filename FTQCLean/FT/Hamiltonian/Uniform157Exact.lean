@@ -84,7 +84,7 @@ variable {L Q : Type}
 
 /-- The Pauli frame of an exact frame. -/
 noncomputable def toP (W : XFr L Q) : PFrame L Q :=
-  ⟨W.c, fun l b => sg (bf (W.a l && (b + W.k l))), W.π⟩
+  ⟨W.c, fun l b => F2.sign ℂ (F2.ofBool (W.a l && (b + W.k l))), W.π⟩
 
 /-- The binary frame of an exact frame. -/
 def toB (W : XFr L Q) : BFr L Q := ⟨W.c, W.a, W.π.x, W.π.z⟩
@@ -164,7 +164,7 @@ the prepared qubit, the flip by the bit anticommuting with the prepared stabiliz
 of the other bit with the constant `π.x q` in the basis `Z`. -/
 theorem pkrS_push (β : Bool) (q : Q) (π : Pauli Q) (b : Bool) :
     pkrS (!β) q b * Pauli.toMatrix π =
-      sg (bf (boolOf (if β then π.x q else π.z q) &&
+      F2.sign ℂ (F2.ofBool (boolOf (if β then π.x q else π.z q) &&
         (b + if β then false else boolOf (π.x q)))) •
         (Pauli.toMatrix (offQ π q) *
           pkrS (!β) q (b + boolOf (if β then π.z q else π.x q))) := by
@@ -187,7 +187,7 @@ theorem pkrS_push (β : Bool) (q : Q) (π : Pauli Q) (b : Bool) :
 /-- **The exact push of a Pauli operator through an ideal location** (Section 14.4.2). -/
 theorem skraus_xpush (β h p d g : Bool) (op : Op Q) (π : Pauli Q) (b : Bool) :
     skraus β h p d op 0 b * Pauli.toMatrix π =
-      sg (bf ((xStep β h p d g op π).2.2.1 && (b + (xStep β h p d g op π).2.2.2))) •
+      F2.sign ℂ (F2.ofBool ((xStep β h p d g op π).2.2.1 && (b + (xStep β h p d g op π).2.2.2))) •
         (Pauli.toMatrix (xStep β h p d g op π).1 *
           skraus β h p d op 0 (b + (xStep β h p d g op π).2.1)) := by
   cases op with
@@ -200,7 +200,7 @@ theorem skraus_xpush (β h p d g : Bool) (op : Op Q) (π : Pauli Q) (b : Bool) :
     · rfl
     · simp only [↓reduceIte, map_mul, Matrix.mul_assoc, sq_mul_pkrS]
   | meas q =>
-    have e : ∀ b, skraus β h p d (.meas q) 0 b = prj (Pauli.toMatrix (sq (!β) q)) (bf b) :=
+    have e : ∀ b, skraus β h p d (.meas q) 0 b = prj (Pauli.toMatrix (sq (!β) q)) (F2.ofBool b) :=
       fun b => congrFun (skraus_meas β h p d q) b
     simp only [e, xStep]
     exact prj_push_sg (!β) q π g b
@@ -214,7 +214,7 @@ theorem skraus_xpush (β h p d g : Bool) (op : Op Q) (π : Pauli Q) (b : Bool) :
       cases β
       · exact Clifford.cnot_mul_toMatrix c t hct π
       · exact Clifford.cnot_mul_toMatrix t c (Ne.symm hct) π
-    simp only [e, xStep, Bool.false_and, bf_false, sg_zero]
+    simp only [e, xStep, Bool.false_and, bf_false, F2.sign_zero]
     exact unit_push hc b
   | wait q =>
     have e : ∀ b, skraus β h p d (.wait q) 0 b = if b then 0 else
@@ -229,7 +229,7 @@ theorem skraus_xpush (β h p d g : Bool) (op : Op Q) (π : Pauli Q) (b : Bool) :
         · simp
         · exact Clifford.hadamard_mul_toMatrix q π
       · exact sgate_mul_toMatrix d q π
-    simp only [e, xStep, Bool.false_and, bf_false, sg_zero]
+    simp only [e, xStep, Bool.false_and, bf_false, F2.sign_zero]
     exact unit_push hc b
 
 end Push
@@ -242,7 +242,7 @@ omit [Fintype L] [Fintype Q] [DecidableEq Q] in
 /-- The Pauli frame after a location writing the cell `l` with the flip `a`, the sign bit `s`
 and the constant `k` is the Pauli frame of the exact frame updated at `l`. -/
 theorem XFr.toP_next (W : XFr L Q) (l : L) (a s k : Bool) (π' : Pauli Q) :
-    W.toP.next l a (fun b => sg (bf (s && (b + k)))) π' =
+    W.toP.next l a (fun b => F2.sign ℂ (F2.ofBool (s && (b + k)))) π' =
       (⟨Function.update W.c l a, Function.update W.a l s, Function.update W.k l k, π'⟩ :
         XFr L Q).toP := by
   simp only [PFrame.next, XFr.toP, PFrame.mk.injEq, true_and, and_true]

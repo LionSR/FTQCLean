@@ -517,7 +517,7 @@ theorem mulVec_mem_sliceSub_prefix (hP : Plain (comp A M F)) (J : Finset (comp A
     have h1 := hm.2 _ (List.mem_filter.2 ⟨mem_consBlk A M F hop, by simpa using hθ⟩)
       (by rwa [isMeas_map])
     rw [← h1]
-    cases m (.inr l) <;> simp [bf]
+    cases m (.inr l) <;> simp [F2.ofBool]
   have hRv : R ∘ Sum.inr = v := by
     funext l
     rw [Function.comp_apply, hR, compR, qrec_zero _ _ hndP', any_filter_inr, hv, consV]

@@ -432,14 +432,14 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
   obtain ⟨c₁, hc₁, h₁⟩ := exists_toMatrix_eq_smul_of_toSymp_eq
     (P := GenPauli.ofSymp (m + δ 0) * GenPauli.ofSymp m) (P' := GenPauli.ofSymp (δ 0))
     (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
-      GenPauli.toSymp_ofSymp, add_comm m, add_assoc, f2_add_self, add_zero])
+      GenPauli.toSymp_ofSymp, add_comm m, add_assoc, ZModModule.add_self, add_zero])
   obtain ⟨μ₀, hμ₀, hμ₀E⟩ := hstab hδ0
   -- the gate
   obtain ⟨cρ, hcρ⟩ := hU.conj m hm
   obtain ⟨c₂, hc₂, h₂⟩ := exists_toMatrix_eq_smul_of_toSymp_eq
     (P := GenPauli.ofSymp (w (m + δ 0)) * GenPauli.ofSymp (w m)) (P' := GenPauli.ofSymp (w (δ 0)))
     (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
-      GenPauli.toSymp_ofSymp, map_add, add_comm (w m), add_assoc, f2_add_self, add_zero])
+      GenPauli.toSymp_ofSymp, map_add, add_comm (w m), add_assoc, ZModModule.add_self, add_zero])
   obtain ⟨μ₁, hμ₁, hμ₁E⟩ := hstab (hw.map_mem _ hδ0)
   have hρ : Ubar * (Pauli.toMatrix (GenPauli.ofSymp m) * E) =
       cρ • (Pauli.toMatrix (GenPauli.ofSymp (w m)) * (E * U_L)) := by

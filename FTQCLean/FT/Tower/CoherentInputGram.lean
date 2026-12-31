@@ -300,14 +300,14 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 theorem pmat_x_bv (a y : Q → F2) : pmat a 0 *ᵥ bv y = bv (y + a) := by
   funext σ
-  rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+  rw [pmat_mulVec_apply', zero_dotProduct, F2.sign_zero, one_mul]
   simp only [bv]
   by_cases h : σ = y + a
   · rw [ite_eq_left h, ite_eq_left (by rw [h, add_assoc, F2.vec_add_self, add_zero])]
   · rw [ite_eq_right h, ite_eq_right fun e => h (by rw [← e, add_assoc, F2.vec_add_self,
       add_zero])]
 
-theorem pmat_z_bv (b y : Q → F2) : pmat 0 b *ᵥ bv y = sg (b ⬝ᵥ y) • bv y := by
+theorem pmat_z_bv (b y : Q → F2) : pmat 0 b *ᵥ bv y = F2.sign ℂ (b ⬝ᵥ y) • bv y := by
   funext σ
   rw [pmat_mulVec_apply', add_zero, Pi.smul_apply, smul_eq_mul]
   simp only [bv]
@@ -328,12 +328,12 @@ theorem star_mulVec_dot (A : Matrix (Q → F2) (Q → F2) ℂ) (x u : (Q → F2)
 invariance of its entries under the translations `X_q` and the signs `Z_q`). -/
 theorem eq_smul_one_of_pauli (T : Matrix (Q → F2) (Q → F2) ℂ)
     (hx : ∀ q y y', T (y + Pi.single q 1) (y' + Pi.single q 1) = T y y')
-    (hz : ∀ q y y', sg (y q) * sg (y' q) * T y y' = T y y') : T = T 0 0 • 1 := by
+    (hz : ∀ q y y', F2.sign ℂ (y q) * F2.sign ℂ (y' q) * T y y' = T y y') : T = T 0 0 • 1 := by
   have hoff : ∀ y y', y ≠ y' → T y y' = 0 := by
     intro y y' hne
     obtain ⟨q, hq⟩ := Function.ne_iff.mp hne
     have h := hz q y y'
-    have hs : sg (y q) * sg (y' q) = -1 := by
+    have hs : F2.sign ℂ (y q) * F2.sign ℂ (y' q) = -1 := by
       rcases F2.eq_zero_or_eq_one (y q) with h1 | h1 <;>
         rcases F2.eq_zero_or_eq_one (y' q) with h2 | h2 <;> simp_all
     rw [hs] at h

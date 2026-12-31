@@ -91,7 +91,7 @@ theorem bcnotMap_add (s t : Fin 2 × ι → F2) : bcnotMap (s + t) = bcnotMap s 
 
 theorem bcnotMap_bcnotMap (t : Fin 2 × ι → F2) : bcnotMap (bcnotMap t) = t := by
   funext q
-  by_cases hq : q.1 = 1 <;> simp [bcnotMap, hq, add_assoc, f2_add_self]
+  by_cases hq : q.1 = 1 <;> simp [bcnotMap, hq, add_assoc, ZModModule.add_self]
 
 theorem bcnotAdj_dotProduct [Fintype ι] (z u : Fin 2 × ι → F2) :
     bcnotAdj z ⬝ᵥ u = z ⬝ᵥ bcnotMap u := by
@@ -505,7 +505,7 @@ theorem cnotDA_cnotDA (t : ι ⊕ ι → F2) : cnotDA (cnotDA t) = t := by
   funext q
   rcases q with i | i
   · simp [cnotDA]
-  · simp [cnotDA, add_assoc, f2_add_self]
+  · simp [cnotDA, add_assoc, ZModModule.add_self]
 
 omit [DecidableEq ι] in
 theorem cnotDAAdj_dotProduct (z u : ι ⊕ ι → F2) : cnotDAAdj z ⬝ᵥ u = z ⬝ᵥ cnotDA u := by
@@ -555,7 +555,7 @@ theorem cnotDAMat_mulVec_tensor {A : Submodule F2 (ι → F2)} {χ : (ι → F2)
         have := A.add_mem h hd
         convert this using 1
         funext i
-        simp [add_assoc, f2_add_self]
+        simp [add_assoc, ZModModule.add_self]
       · intro h
         exact A.add_mem h hd
     simp only [subState, hmem]
@@ -896,7 +896,7 @@ theorem fig133Circuit_hilbert_isPrep [Finite κs] [Fintype Lk] [Finite La]
   · obtain rfl := Set.mem_singleton_iff.1 hw
     have hacc : bitRec (E.out φk) (E.out b.1) b.2 ∈ A := by
       have := A.add_mem hok hr
-      rwa [add_comm r, add_assoc, f2_add_self, add_zero] at this
+      rwa [add_comm r, add_assoc, ZModModule.add_self, add_zero] at this
     refine ⟨⟨⟨φk, b.1, b.2⟩, hacc⟩, ?_, rfl⟩
     have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
     change E.faults φk + E.faults b.1 + b.2.count ≤ _
@@ -1134,12 +1134,12 @@ theorem twoLevelCircuit_hilbert_isPrep [Finite κs] [Fintype Le] {A : Submodule 
     refine ⟨fun g hg i hi => ?_, fun g hg => ?_⟩
     · rcases g with _ | g
       · have := (LinearCode.dual A).add_mem (hok0' i hi) (hrph 0 (Nat.zero_le _) i hi)
-        rwa [add_comm (rph 0 i), add_assoc, f2_add_self, add_zero] at this
+        rwa [add_comm (rph 0 i), add_assoc, ZModModule.add_self, add_zero] at this
       · have := (LinearCode.dual A).add_mem ((hok g (by omega)).1 i hi) (hrph (g + 1) hg i hi)
-        rwa [add_comm (rph (g + 1) i), add_assoc, f2_add_self, add_zero] at this
+        rwa [add_comm (rph (g + 1) i), add_assoc, ZModModule.add_self, add_zero] at this
     · have h1 := (hok g hg).2
       have := A.add_mem h1 (hrbit g hg)
-      rw [add_comm (rbit g), add_assoc, f2_add_self, add_zero] at this
+      rw [add_comm (rbit g), add_assoc, ZModModule.add_self, add_zero] at this
       change bitRec (keepTraj (survivor E t φ 0) (fun g => survivor E t φ (g + 1)) φ.bit g)
         (survivor E t φ (g + 1)) (φ.bit g) ∈ A
       rw [hkeep, hsurv]

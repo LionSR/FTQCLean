@@ -473,9 +473,9 @@ variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
 ancilla block, read in the `X` picture, and the `X` measurement of its data block, read in the `Z`
 picture. -/
 noncomputable def physBellRec (ω : E.Lab → Bool) (k : Fin Nt) : Symp Q F2 :=
-  Symp.mk (fun q => bf ((run E.basis E.prog 0 ω 0).r
+  Symp.mk (fun q => F2.ofBool ((run E.basis E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).anc₁ q)))
-    (fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r
+    (fun q => F2.ofBool ((run (fun l => !E.basis l) E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).data q)))
 
 /-- **The final record of block `i` of a run without faults**: its final measurement, in the
@@ -483,8 +483,9 @@ basis `finalBasis i`, read in the picture in which it records. A `Z` measurement
 `X` picture as the `X` part of a point, an `X` measurement in the `Z` picture as the `Z` part. -/
 noncomputable def physFinalRec (ω : E.Lab → Bool) (i : Fin B) : Symp Q F2 :=
   if E.finalBasis i then
-    Symp.mk 0 fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r (E.lR (Fin.last T) i q))
-  else Symp.mk (fun q => bf ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) 0
+    Symp.mk 0 fun q => F2.ofBool ((run (fun l => !E.basis l) E.prog 0 ω 0).r (E.lR (Fin.last T) i
+      q))
+  else Symp.mk (fun q => F2.ofBool ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) 0
 
 /-- **The Bell records without faults are the noiseless Bell records** (Gottesman
 `arXiv:1310.2984v3`, Section 6), up to an element of the stabilizer group: the record of gate `k`

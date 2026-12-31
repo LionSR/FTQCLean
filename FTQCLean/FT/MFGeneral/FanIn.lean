@@ -192,7 +192,7 @@ theorem foldl_selOps_awLift (f : (R → F2) → Bool) (β : (R ⊕ Option R → 
     (hΦ : ∀ ρ, (fun n => ρ (Sum.inr n)) ≠ 0 → Φ ρ = 0) :
     ((selOps f).map AddOp.loc).foldl (fun ϱ l => l.fam.app ϱ)
         (mixOf fun ρ => awLift ρ (β ρ) (Φ ρ)) =
-      mixOf fun ρ => awLift ρ (β ρ + bf (f fun s => ρ (Sum.inl s))) (Φ ρ) := by
+      mixOf fun ρ => awLift ρ (β ρ + F2.ofBool (f fun s => ρ (Sum.inl s))) (Φ ρ) := by
   have hbits : ∀ w ∈ univ.filter fun w : AW Q (R ⊕ Option R) => awBit w = true,
       awBit w = true := fun w hw => (mem_filter.1 hw).2
   rw [foldl_loc_mixOf (selOps f) (univ.filter fun w => awBit w = true)
@@ -214,8 +214,8 @@ theorem foldl_selOps_awLift (f : (R → F2) → Bool) (β : (R ⊕ Option R → 
         · have hs : (fun r => σ (slBit r)) = fun s => ρ (Sum.inl s) :=
             funext fun s => congrFun h (Sum.inl s)
           rw [hs]
-          have e : σ scrBit + bf (f fun s => ρ (Sum.inl s)) = β ρ ↔
-              σ scrBit = β ρ + bf (f fun s => ρ (Sum.inl s)) := by
+          have e : σ scrBit + F2.ofBool (f fun s => ρ (Sum.inl s)) = β ρ ↔
+              σ scrBit = β ρ + F2.ofBool (f fun s => ρ (Sum.inl s)) := by
             constructor
             · intro h
               rw [← h, add_assoc, CharTwo.add_self_eq_zero, add_zero]
@@ -292,16 +292,17 @@ theorem foldl_alLocsF_awLift (a : ALetter Q R) (Φ : (R ⊕ Option R → F2) →
           (mixOf fun ρ => awLift ρ 0 (Φ ρ))))
     have h1 : (CTLoc.cl (WLoc.bgate (xorSet f') (xorPerm f'))).fam.app
         (mixOf fun ρ => awLift ρ 0 (Φ ρ)) =
-          mixOf fun ρ => awLift ρ (0 + bf (f' ρ)) (Φ ρ) := by
+          mixOf fun ρ => awLift ρ (0 + F2.ofBool (f' ρ)) (Φ ρ) := by
       change (labFam (DepthOne.permM (bgMap (xorSet f') (xorPerm f'))) (xorSet f')).app _ = _
       rw [app_labFam_awLift _ hb fun _ => 0]
       simp only [bgate_mulVec_awLift]
     rw [h1]
     have h2 : (CTLoc.cl (WLoc.cphase (some scrBit) (Sum.inl q) 1)).fam.app
-        (mixOf fun ρ => awLift ρ (0 + bf (f' ρ)) (Φ ρ)) = mixOf fun ρ => awLift ρ
-          (0 + bf (f' ρ)) fun x => (if 0 + bf (f' ρ) = 1 ∧ x q = 1 then Complex.I else 1) *
+        (mixOf fun ρ => awLift ρ (0 + F2.ofBool (f' ρ)) (Φ ρ)) = mixOf fun ρ => awLift ρ
+          (0 + F2.ofBool (f' ρ)) fun x => (if 0 + F2.ofBool (f' ρ) = 1 ∧ x q =
+            1 then Complex.I else 1) *
             Φ ρ x :=
-      app_cphase_awLift q (fun ρ => 0 + bf (f' ρ)) Φ
+      app_cphase_awLift q (fun ρ => 0 + F2.ofBool (f' ρ)) Φ
     rw [h2]
     exact key _ _ fun ρ hρ => by
       funext x

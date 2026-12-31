@@ -475,7 +475,7 @@ theorem blkCX_mul_encoder {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
       piKron (fun _ : J => F.encoderMatrix z) * blkCX j₁ j₂ (Fin 1 → F2) := by
   rw [transversalOp_blkCX]
   ext x l
-  rw [blkCX_mul_apply PauliFrame.f2_add_self hj, mul_blkCX_apply, piKron_apply, piKron_apply]
+  rw [blkCX_mul_apply ZModModule.add_self hj, mul_blkCX_apply, piKron_apply, piKron_apply]
   have h₂ : j₂ ∈ (univ : Finset J) := Finset.mem_univ _
   have h₁ : j₁ ∈ (univ : Finset J).erase j₂ := Finset.mem_erase.2 ⟨hj, Finset.mem_univ _⟩
   rw [← Finset.mul_prod_erase _ _ h₂, ← Finset.mul_prod_erase _ _ h₁,
@@ -500,10 +500,10 @@ theorem blkCX_mul_encoder {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
       constructor
       · rintro ⟨ha, hb⟩
         refine ⟨ha, ?_⟩
-        rw [← hb, add_assoc, PauliFrame.f2_add_self, add_zero]
+        rw [← hb, add_assoc, ZModModule.add_self, add_zero]
       · rintro ⟨ha, hb⟩
         refine ⟨ha, ?_⟩
-        rw [hb, add_assoc, PauliFrame.f2_add_self, add_zero]
+        rw [hb, add_assoc, ZModModule.add_self, add_zero]
     rw [if_congr hiff rfl rfl]
   · rw [ite_eq_right h1]
     ring
@@ -561,7 +561,7 @@ theorem steaneCX_isGaMB (hZ : F.zbar 0 = logicalZ) (hX : F.xbar 0 = logicalX)
   have hj : (⟨b₁, mem_pairBlocks_left b₁ b₂⟩ : {c // c ∈ pairBlocks b₁ b₂}) ≠
       ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ := fun h => hb (congrArg Subtype.val h)
   exact IsGaMB.place (transversal_isGaMB hMin distGE_code
-    (fun _ => blkCX_unitary PauliFrame.f2_add_self hj) (blkCX_mul_encoder F hZ hX z hj) hΦ hF)
+    (fun _ => blkCX_unitary ZModModule.add_self hj) (blkCX_mul_encoder F hZ hX z hj) hΦ hF)
 
 /-- **The noisy transversal wait gadget on the blocks `S`** (operators `Fo i` on the `i`-th qubits
 of the blocks of `S` on the fault path `Φ`) satisfies the multi-block properties for the logical
@@ -879,7 +879,7 @@ theorem steaneMB_nonempty (hZ : F.zbar 0 = logicalZ) (hX : F.xbar 0 = logicalX)
             ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ := fun h => hne (congrArg Subtype.val h)
         change ∑ _a : Unit, _ = _
         simp only [Matrix.one_mul, transversalOp_blkCX, Finset.univ_unique, Finset.sum_singleton]
-        exact blkCX_unitary PauliFrame.f2_add_self hj
+        exact blkCX_unitary ZModModule.add_self hj
       refine ⟨_, hcxTP, fun a => ?_⟩
       change (blockCode F z).IsGaMB 1 (Λ.blk j) (C.gate j) (cxGad b₁ b₂ fun _ => 1) _
       rw [hb, hcx]
@@ -933,7 +933,7 @@ theorem place1_isometry {U : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
 theorem cxL_isometry {b₁ b₂ : B} (hb : b₁ ≠ b₂) : (cxL b₁ b₂)ᴴ * cxL b₁ b₂ = 1 := by
   have hj : (⟨b₁, mem_pairBlocks_left b₁ b₂⟩ : {c // c ∈ pairBlocks b₁ b₂}) ≠
       ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ := fun h => hb (congrArg Subtype.val h)
-  rw [cxL, placeOn_conjTranspose, ← placeOn_mul, blkCX_unitary PauliFrame.f2_add_self hj,
+  rw [cxL, placeOn_conjTranspose, ← placeOn_mul, blkCX_unitary ZModModule.add_self hj,
     placeOn_one]
 
 variable {n : ℕ} {Out : Type} [Fintype Out] [DecidableEq Out]

@@ -255,16 +255,16 @@ theorem rf_eighth_one : rf (Real.pi / 8) 1 =
 /-- **The phase identity of the `Z` branch of the gadget.** -/
 theorem rf_quarter_succ (x : F2) :
     rf (Real.pi / 4) (x + 1) * rf (Real.pi / 8) 0 =
-      sg x * Complex.exp (Real.pi / 4 * Complex.I) * rf (Real.pi / 4) x *
+      F2.sign ℂ x * Complex.exp (Real.pi / 4 * Complex.I) * rf (Real.pi / 4) x *
         rf (Real.pi / 8) 1 := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl
-  · simp only [zero_add, sg_zero, one_mul]
+  · simp only [zero_add, F2.sign_zero, one_mul]
     rw [rf_one, rf_zero, rf_zero, rf_one, ← Complex.exp_add, ← Complex.exp_add,
       ← Complex.exp_add]
     congr 1
     push_cast
     ring
-  · simp only [CharTwo.add_self_eq_zero, sg_one]
+  · simp only [CharTwo.add_self_eq_zero, F2.sign_one]
     rw [rf_one, rf_zero, rf_zero, rf_one, ← Complex.exp_pi_mul_I,
       ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
     refine exp_eq_exp_of_eq_add (-1) ?_
@@ -291,8 +291,8 @@ theorem gadAmp_of_Z {q₀ : K} {v : (Fin 2 × K → F2) → ℂ} {r w : F2} {κ 
 /-- **The branch amplitude of a vector read in the `Z` basis on the first ancilla block and in
 the `X` basis on the second.** -/
 theorem gadAmp_of_X {q₀ : K} {v : (Fin 2 × K → F2) → ℂ} {r z : F2} {κ : ℂ}
-    (hv : ∀ α γ, v (gadE q₀ α γ) = if α = r then κ * sg (z * γ) else 0) (c : F2) :
-    gadAmp q₀ v c = star κ * (∑ γ, sg (z * γ) * rf (Real.pi / 4) (γ + c)) *
+    (hv : ∀ α γ, v (gadE q₀ α γ) = if α = r then κ * F2.sign ℂ (z * γ) else 0) (c : F2) :
+    gadAmp q₀ v c = star κ * (∑ γ, F2.sign ℂ (z * γ) * rf (Real.pi / 4) (γ + c)) *
       rf (Real.pi / 8) (r + c) / 2 := by
   rw [gadAmp_eq]
   simp only [hv]
@@ -309,7 +309,7 @@ theorem gadAmp_of_X {q₀ : K} {v : (Fin 2 × K → F2) → ℂ} {r z : F2} {κ 
 theorem gadAmp_succ_of_Z {q₀ : K} {v : (Fin 2 × K → F2) → ℂ} {r w : F2} {κ : ℂ}
     (hv : ∀ α γ, v (gadE q₀ α γ) = if α = r ∧ γ = w then κ else 0) {c : F2} (hb : r + c = 1) :
     gadAmp q₀ v (c + 1) =
-      sg (w + c) * Complex.exp (Real.pi / 4 * Complex.I) * gadAmp q₀ v c := by
+      F2.sign ℂ (w + c) * Complex.exp (Real.pi / 4 * Complex.I) * gadAmp q₀ v c := by
   rw [gadAmp_of_Z hv, gadAmp_of_Z hv, hb, ← add_assoc, ← add_assoc, hb,
     CharTwo.add_self_eq_zero]
   have := rf_quarter_succ (w + c)
@@ -318,15 +318,16 @@ theorem gadAmp_succ_of_Z {q₀ : K} {v : (Fin 2 × K → F2) → ℂ} {r w : F2}
 /-- **The phase law of the `X` branch**: when the bits `r` read on the first ancilla block and
 `c` of the data qubit agree, flipping `c` multiplies the amplitude by `(-1)^z ω`. -/
 theorem gadAmp_succ_of_X {q₀ : K} {v : (Fin 2 × K → F2) → ℂ} {r z : F2} {κ : ℂ}
-    (hv : ∀ α γ, v (gadE q₀ α γ) = if α = r then κ * sg (z * γ) else 0) {c : F2} (hb : r = c) :
-    gadAmp q₀ v (c + 1) = sg z * Complex.exp (Real.pi / 4 * Complex.I) * gadAmp q₀ v c := by
+    (hv : ∀ α γ, v (gadE q₀ α γ) = if α = r then κ * F2.sign ℂ (z * γ) else 0) {c : F2} (hb : r =
+      c) :
+    gadAmp q₀ v (c + 1) = F2.sign ℂ z * Complex.exp (Real.pi / 4 * Complex.I) * gadAmp q₀ v c := by
   subst hb
   rw [gadAmp_of_X hv, gadAmp_of_X hv, ← add_assoc, CharTwo.add_self_eq_zero, zero_add,
     rf_eighth_one, F2.sum_eq, F2.sum_eq]
   have h1 : (1 : F2) + (r + 1) = r := by
     rw [add_comm r, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
-  have hz := sg_mul_self z
-  simp only [mul_zero, mul_one, sg_zero, zero_add, one_mul, h1]
+  have hz := F2.sign_mul_self (R := ℂ) z
+  simp only [mul_zero, mul_one, F2.sign_zero, zero_add, one_mul, h1]
   rw [add_comm (1 : F2) r]
   linear_combination -(star κ * Complex.exp (Real.pi / 4 * Complex.I) *
     rf (Real.pi / 8) 0 / 2 * rf (Real.pi / 4) (r + 1)) * hz
@@ -366,7 +367,7 @@ first block, and the second bit enters through the sign of the outcome read on t
 theorem mixedVec_gadE_of_X (q₀ : K) {bas : Fin 2 → Bool} (h0 : bas 0 = false)
     (h1 : bas 1 = true) (y : Fin 2 → (K → F2) × (K → F2)) (α γ : F2) :
     mixedVec bas y (gadE q₀ α γ) = if α = (y 0).1 q₀ then
-      mixedVec bas y (gadE q₀ ((y 0).1 q₀) 0) * sg ((y 1).2 q₀ * γ) else 0 := by
+      mixedVec bas y (gadE q₀ ((y 0).1 q₀) 0) * F2.sign ℂ ((y 1).2 q₀ * γ) else 0 := by
   by_cases h : α = (y 0).1 q₀
   · rw [ite_eq_left h, h]
     have hp : ∀ p : Fin 2 × K, bas p.1 = false →
@@ -377,7 +378,7 @@ theorem mixedVec_gadE_of_X (q₀ : K) {bas : Fin 2 → Bool} (h0 : bas 0 = false
       · simp [h1] at hj
     unfold mixedVec
     rw [readZ_dotProduct_gadE, readZ_dotProduct_gadE, h0, h1]
-    simp only [Bool.false_eq_true, ite_false, ite_true, zero_mul, zero_add, mul_zero, sg_zero,
+    simp only [Bool.false_eq_true, ite_false, ite_true, zero_mul, zero_add, mul_zero, F2.sign_zero,
       mul_one]
     by_cases hc : ∀ p : Fin 2 × K, bas p.1 = false → gadE q₀ ((y 0).1 q₀) 0 p = (y p.1).1 p.2
     · rw [ite_eq_left fun p hp' => (hp p hp').trans (hc p hp'), ite_eq_left hc]
@@ -447,7 +448,7 @@ def gadCorr (q₀ : K) (c : F2) (y : Fin 2 → (K → F2) × (K → F2)) : F2 :=
 `gadRule q₀ c`, flipping the bit of the data qubit multiplies the branch amplitude by
 `(-1)^δ ω`, `δ` the Pauli correction `gadCorr q₀ c y` and `ω = e^{iπ/4}`. -/
 theorem gadAmp_gadRule_succ (q₀ : K) (c : F2) (y : Fin 2 → (K → F2) × (K → F2)) :
-    gadAmp q₀ (mixedVec (gadRule q₀ c y) y) (c + 1) = sg (gadCorr q₀ c y) *
+    gadAmp q₀ (mixedVec (gadRule q₀ c y) y) (c + 1) = F2.sign ℂ (gadCorr q₀ c y) *
       Complex.exp (Real.pi / 4 * Complex.I) * gadAmp q₀ (mixedVec (gadRule q₀ c y) y) c := by
   have h0 : gadRule q₀ c y 0 = false := rfl
   by_cases hb : (y 0).1 q₀ + c = 0
@@ -509,7 +510,7 @@ entries satisfy `g(a_q + 1) = (-1)^δ ω g(a_q)`, `ω = e^{iπ/4}`, turns the Pa
 Pauli and phase correction). -/
 theorem diagonal_mul_pmat {Q : Type} [Fintype Q] [DecidableEq Q] (g : F2 → ℂ) (q : Q)
     (a b : Q → F2) (δ : F2)
-    (hg : g (a q + 1) = sg δ * Complex.exp (Real.pi / 4 * Complex.I) * g (a q)) :
+    (hg : g (a q + 1) = F2.sign ℂ δ * Complex.exp (Real.pi / 4 * Complex.I) * g (a q)) :
     diagonal (fun u : Q → F2 => g (u q)) * pmat a b =
       (g (a q) * star (rf (Real.pi / 8) 0)) •
         (pmat a (Function.update b q (b q + δ)) * Clifford.tGate q) := by
@@ -519,13 +520,13 @@ theorem diagonal_mul_pmat {Q : Type} [Fintype Q] [DecidableEq Q] (g : F2 → ℂ
   rw [diagonal_mul, Matrix.smul_apply, Clifford.tGate, Clifford.rot_eq_diagonal, mul_diagonal,
     pmat_apply, pmat_apply, hT]
   by_cases h : t = s + a
-  · rw [ite_eq_left h, ite_eq_left h, h, update_add_dotProduct, sg_add, Pi.add_apply]
+  · rw [ite_eq_left h, ite_eq_left h, h, update_add_dotProduct, F2.sign_add, Pi.add_apply]
     have h0 := star_rf_mul_self (Real.pi / 8) 0
     rcases F2.eq_zero_or_eq_one (s q) with e | e
-    · rw [e, zero_add, mul_zero, sg_zero, smul_eq_mul]
-      linear_combination (-(g (a q) * sg (b ⬝ᵥ s))) * h0
+    · rw [e, zero_add, mul_zero, F2.sign_zero, smul_eq_mul]
+      linear_combination (-(g (a q) * F2.sign ℂ (b ⬝ᵥ s))) * h0
     · rw [e, add_comm 1, hg, mul_one, rf_eighth_one, smul_eq_mul]
-      linear_combination (-(g (a q) * sg (b ⬝ᵥ s) * sg δ *
+      linear_combination (-(g (a q) * F2.sign ℂ (b ⬝ᵥ s) * F2.sign ℂ δ *
         Complex.exp (Real.pi / 4 * Complex.I))) * h0
   · rw [ite_eq_right h, ite_eq_right h]
     simp

@@ -50,20 +50,15 @@ namespace DephasingStorageGeneral
 
 open DephasingStorage EntropyFresh DephasingStorageClifford
 
-private lemma zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
-  fin_cases x <;> [exact Or.inl rfl; exact Or.inr rfl]
-
 private lemma zmod2_val_zero : (0 : ZMod 2).val = 0 := rfl
-private lemma zmod2_val_one : (1 : ZMod 2).val = 1 := rfl
-
 private lemma neg_one_pow_zmod2_add (a b : ZMod 2) :
     (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases zmod2_eq_zero_or_one a with rfl | rfl <;> rcases zmod2_eq_zero_or_one b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp
-  · simp [zmod2_val_one]
-  · simp [zmod2_val_one]
+  · simp [(ZMod.val_one 2)]
+  · simp [(ZMod.val_one 2)]
   · have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-    rw [h11]; simp [zmod2_val_one]
+    rw [h11]; simp [(ZMod.val_one 2)]
 
 private def finSuccEquiv (r : ℕ) : ZMod 2 × (Fin r → ZMod 2) ≃ (Fin (r + 1) → ZMod 2) where
   toFun p := Fin.cons p.fst p.snd
@@ -98,7 +93,7 @@ lemma signProj_herm {α : Type*} [DecidableEq α] {A : Matrix α α ℂ} (hA : A
 lemma signProj_add_zero_one {α : Type*} [DecidableEq α] (A : Matrix α α ℂ) :
     signProj A 0 + signProj A 1 = 1 := by
   unfold signProj
-  rw [zmod2_val_zero, zmod2_val_one, pow_zero, pow_one, one_smul, neg_one_smul, ← smul_add]
+  rw [zmod2_val_zero, (ZMod.val_one 2), pow_zero, pow_one, one_smul, neg_one_smul, ← smul_add]
   have h : (1 + A) + (1 + -A) = (2 : ℂ) • (1 : Matrix α α ℂ) := by
     ext i j; simp; ring
   rw [h, smul_smul]; norm_num
@@ -112,24 +107,24 @@ def IsCommHermInvol {r : ℕ} (G : Fin r → Matrix α α ℂ) : Prop :=
 lemma signProj_mul_signProj {A : Matrix α α ℂ} (hsq : A * A = 1) (b₁ b₂ : ZMod 2) :
     signProj A b₁ * signProj A b₂ = if b₁ = b₂ then signProj A b₁ else 0 := by
   unfold signProj
-  rcases zmod2_eq_zero_or_one b₁ with rfl | rfl <;>
-    rcases zmod2_eq_zero_or_one b₂ with rfl | rfl
+  rcases F2.eq_zero_or_eq_one b₁ with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b₂ with rfl | rfl
   · simp only [↓reduceIte, zmod2_val_zero, pow_zero, one_smul, smul_mul_smul_comm,
       Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hsq]
     have h2 : (1 + A) + (A + 1) = (2 : ℂ) • (1 + A) := by
       ext i j; simp; ring
     rw [h2, smul_smul]; norm_num
   · have hne : (0 : ZMod 2) ≠ 1 := by decide
-    simp only [ite_eq_right hne, zmod2_val_zero, zmod2_val_one, pow_zero, pow_one, one_smul,
+    simp only [ite_eq_right hne, zmod2_val_zero, (ZMod.val_one 2), pow_zero, pow_one, one_smul,
       neg_one_smul, smul_mul_smul_comm, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul,
       Matrix.mul_one, Matrix.mul_neg, hsq]
     ext i j; simp; ring
   · have hne : (1 : ZMod 2) ≠ 0 := by decide
-    simp only [ite_eq_right hne, zmod2_val_zero, zmod2_val_one, pow_zero, pow_one, one_smul,
+    simp only [ite_eq_right hne, zmod2_val_zero, (ZMod.val_one 2), pow_zero, pow_one, one_smul,
       neg_one_smul, smul_mul_smul_comm, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul,
       Matrix.mul_one, Matrix.neg_mul, hsq]
     ext i j; simp
-  · simp only [↓reduceIte, zmod2_val_one, pow_one, neg_one_smul, smul_mul_smul_comm,
+  · simp only [↓reduceIte, (ZMod.val_one 2), pow_one, neg_one_smul, smul_mul_smul_comm,
       Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, Matrix.mul_neg,
       Matrix.neg_mul, hsq]
     ext i j; simp; ring
@@ -364,7 +359,7 @@ lemma stabProj_eq_sum_genProd : ∀ {r : ℕ} (G : Fin r → Matrix α α ℂ) (
         ∑ i : Fin (r + 1), (finSuccEquiv r (1, t) i).val * (s i).val =
           (s 0).val + ∑ i : Fin r, (t i).val * (s i.succ).val := fun t => by
       rw [Fin.sum_univ_succ]
-      simp [finSuccEquiv, zmod2_val_one]
+      simp [finSuccEquiv, (ZMod.val_one 2)]
     simp_rw [hgen0, hgen1, hexp0, hexp1, pow_add]
     unfold signProj
     rw [smul_mul_smul_comm, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, Matrix.mul_sum]
@@ -556,7 +551,7 @@ private lemma zOp_eq_finset_prod {n : ℕ} (F : Fin n → ZMod 2) :
         if j = k then F k else 0 := fun j => by
     by_cases hjk : j = k
     · subst hjk
-      rcases zmod2_eq_zero_or_one (F j) with h0 | h1
+      rcases F2.eq_zero_or_eq_one (F j) with h0 | h1
       · simp [h0, show (0 : ZMod 2) ≠ 1 from by decide]
       · simp [h1]
     · rw [ite_eq_right hjk]
@@ -604,7 +599,7 @@ private lemma zOp_comm_sign {r n : ℕ}
       (∑ j : Fin n, if F j = 0 then (0 : Fin r → ZMod 2) else M j) i
     rw [Finset.sum_apply]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rcases zmod2_eq_zero_or_one (F j) with h0 | h1
+    rcases F2.eq_zero_or_eq_one (F j) with h0 | h1
     · simp [h0, show (0 : ZMod 2) ≠ 1 from by decide]
     · simp [h1, show (1 : ZMod 2) ≠ 0 from by decide]
   rw [hcol]

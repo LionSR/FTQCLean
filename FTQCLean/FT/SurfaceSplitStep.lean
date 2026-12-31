@@ -57,7 +57,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 
 open Finset Matrix
 open ComposableFT (clusterBound)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Persistent (shift)
 
 /-! ### `Z` phases, `X` shifts and a projective measurement of commuting `X` checks -/
@@ -69,9 +69,9 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- The matrix of the `Z`-type Pauli operator `Z^z`: `|x⟩ ↦ (-1)^{z · x} |x⟩`. -/
 noncomputable abbrev zph (z : ι → F2) : Matrix (ι → F2) (ι → F2) ℂ := Pauli.toMatrix (Pauli.ofZ z)
 
-theorem zph_eq (z : ι → F2) : zph z = diagonal fun x => bitSign (z ⬝ᵥ x) := by
+theorem zph_eq (z : ι → F2) : zph z = diagonal fun x => F2.sign ℂ (z ⬝ᵥ x) := by
   ext x y
-  by_cases h : x = y <;> simp [Pauli.toMatrix_apply, bitSign, h]
+  by_cases h : x = y <;> simp [Pauli.toMatrix_apply, F2.sign, h]
 
 theorem zph_add (a b : ι → F2) : zph (a + b) = zph a * zph b := by
   rw [zph, GenPauli.ofZ_add, map_mul]
@@ -82,13 +82,9 @@ theorem zph_add (a b : ι → F2) : zph (a + b) = zph a * zph b := by
 theorem zph_mul_comm (a b : ι → F2) : zph a * zph b = zph b * zph a := by
   rw [← zph_add, ← zph_add, add_comm]
 
-theorem sign_sq (a : F2) : bitSign a * bitSign a = 1 := by
-  rw [← sign_add, CharTwo.add_self_eq_zero]
-  simp [bitSign]
-
 /-- Moving an `X` shift past a `Z` phase costs the sign of their overlap. -/
 theorem shift_mul_zph (u z : ι → F2) :
-    shift u * zph z = bitSign (z ⬝ᵥ u) • (zph z * shift u) := by
+    shift u * zph z = F2.sign ℂ (z ⬝ᵥ u) • (zph z * shift u) := by
   ext y x
   simp only [zph_eq, Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.smul_apply, smul_eq_mul,
     shift, Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase]
@@ -96,11 +92,11 @@ theorem shift_mul_zph (u z : ι → F2) :
   · subst h
     simp only [ite_true, zero_dotProduct, ZMod.val_zero, pow_zero, mul_one]
     rw [dotProduct_add, sign_add]
-    rw [one_mul, mul_comm (bitSign (z ⬝ᵥ x)), ← mul_assoc, sign_sq, one_mul]
+    rw [one_mul, mul_comm (F2.sign ℂ (z ⬝ᵥ x)), ← mul_assoc, F2.sign_mul_self, one_mul]
   · simp [h]
 
 theorem shift_zph_mulVec (u z : ι → F2) (φ : (ι → F2) → ℂ) :
-    shift u *ᵥ (zph z *ᵥ φ) = bitSign (z ⬝ᵥ u) • (zph z *ᵥ (shift u *ᵥ φ)) := by
+    shift u *ᵥ (zph z *ᵥ φ) = F2.sign ℂ (z ⬝ᵥ u) • (zph z *ᵥ (shift u *ᵥ φ)) := by
   rw [Matrix.mulVec_mulVec, shift_mul_zph, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec]
 
 theorem zph_mulVec_comm (a b : ι → F2) (φ : (ι → F2) → ℂ) :
@@ -112,9 +108,9 @@ theorem zph_mulVec_comm (a b : ι → F2) (φ : (ι → F2) → ℂ) :
 
 /-- The character sum `∑_g (-1)^{w · g} = 2^{|κ|} [w = 0]`. -/
 theorem sum_bitSign_dot {κ : Type} [Fintype κ] [DecidableEq κ] (w : κ → F2) :
-    ∑ g : κ → F2, bitSign (w ⬝ᵥ g) = if w = 0 then (2 : ℂ) ^ Fintype.card κ else 0 := by
+    ∑ g : κ → F2, F2.sign ℂ (w ⬝ᵥ g) = if w = 0 then (2 : ℂ) ^ Fintype.card κ else 0 := by
   classical
-  have he : ∑ g : κ → F2, bitSign (w ⬝ᵥ g) =
+  have he : ∑ g : κ → F2, F2.sign ℂ (w ⬝ᵥ g) =
       ∏ v, ∑ b : F2, (-1 : ℂ) ^ ((w v).val * b.val) := by
     rw [Fintype.prod_sum]
     exact sum_congr rfl fun g _ => (Toric.Extraction.prod_character w g).symm
@@ -136,14 +132,14 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ]
 `r`: the Lüders projector `∏_c (1 + (-1)^{r_c} X^{H_c}) / 2`, written as the average over the
 products of checks `X^{Hᵀ g}`, each weighted by the character `(-1)^{r · g}`. -/
 noncomputable def xMeas (H : Matrix κ ι F2) (r : κ → F2) : Matrix (ι → F2) (ι → F2) ℂ :=
-  ((2 : ℂ)⁻¹ ^ Fintype.card κ) • ∑ g : κ → F2, bitSign (r ⬝ᵥ g) • shift (Hᵀ *ᵥ g)
+  ((2 : ℂ)⁻¹ ^ Fintype.card κ) • ∑ g : κ → F2, F2.sign ℂ (r ⬝ᵥ g) • shift (Hᵀ *ᵥ g)
 
 /-- **The `X`-check measurement is complete**: its projectors sum to the identity. -/
 theorem sum_xMeas (H : Matrix κ ι F2) : ∑ r, xMeas H r = 1 := by
   simp only [xMeas, ← Finset.smul_sum]
   rw [Finset.sum_comm]
   simp_rw [← Finset.sum_smul, dotProduct_comm _ _]
-  have : ∀ g : κ → F2, (∑ r : κ → F2, bitSign (g ⬝ᵥ r)) • shift (Hᵀ *ᵥ g) =
+  have : ∀ g : κ → F2, (∑ r : κ → F2, F2.sign ℂ (g ⬝ᵥ r)) • shift (Hᵀ *ᵥ g) =
       if g = 0 then (2 : ℂ) ^ Fintype.card κ • (1 : Matrix (ι → F2) (ι → F2) ℂ) else 0 := by
     intro g
     rw [sum_bitSign_dot]
@@ -159,10 +155,10 @@ theorem sum_xMeas (H : Matrix κ ι F2) : ∑ r, xMeas H r = 1 := by
 acts on `Φ` as the sign `(-1)^{a · g}`, the measurement keeps `Φ` exactly on the outcome
 `a` and annihilates it on every other outcome. -/
 theorem xMeas_eigen (H : Matrix κ ι F2) (r a : κ → F2) {Φ : (ι → F2) → ℂ}
-    (hΦ : ∀ g, shift (Hᵀ *ᵥ g) *ᵥ Φ = bitSign (a ⬝ᵥ g) • Φ) :
+    (hΦ : ∀ g, shift (Hᵀ *ᵥ g) *ᵥ Φ = F2.sign ℂ (a ⬝ᵥ g) • Φ) :
     xMeas H r *ᵥ Φ = if r = a then Φ else 0 := by
-  have hsum : (∑ g : κ → F2, bitSign (r ⬝ᵥ g) • shift (Hᵀ *ᵥ g)) *ᵥ Φ =
-      (∑ g : κ → F2, bitSign ((r + a) ⬝ᵥ g)) • Φ := by
+  have hsum : (∑ g : κ → F2, F2.sign ℂ (r ⬝ᵥ g) • shift (Hᵀ *ᵥ g)) *ᵥ Φ =
+      (∑ g : κ → F2, F2.sign ℂ ((r + a) ⬝ᵥ g)) • Φ := by
     rw [Matrix.sum_mulVec, Finset.sum_smul]
     refine sum_congr rfl fun g _ => ?_
     rw [Matrix.smul_mulVec, hΦ, smul_smul, add_dotProduct, sign_add]
@@ -390,7 +386,7 @@ theorem throughZ_apply (h : History m T) (z : SplitSlot m T → F2) (o : Tape m 
       congr 2
     refine ⟨if xo j.succ + FrameDem.flip z j.succ = surfaceMergeHX m *ᵥ
         FrameDem.acc z j.succ.castSucc then
-        c * bitSign (FrameDem.acc z j.castSucc.castSucc ⬝ᵥ h.data j.succ) else 0,
+        c * F2.sign ℂ (FrameDem.acc z j.castSucc.castSucc ⬝ᵥ h.data j.succ) else 0,
       fun hne k hk => ?_, fun ψ hψ => ?_⟩
     · by_cases hcond : xo j.succ + FrameDem.flip z j.succ =
           surfaceMergeHX m *ᵥ FrameDem.acc z j.succ.castSucc
@@ -419,15 +415,10 @@ theorem throughZ_apply (h : History m T) (z : SplitSlot m T → F2) (o : Tape m 
 
 /-! ### The bridge readout and the recorded frame with `Z` faults -/
 
-theorem prefixParity_add (t u : Fin m → F2) :
-    Split.prefixParity (t + u) = Split.prefixParity t + Split.prefixParity u := by
-  funext r
-  simp [Split.prefixParity, sum_add_distrib]
-
 /-- The recorded frame is linear in the bridge outcomes. -/
 theorem frameMask_add (t u : Fin m → F2) :
     Split.frameMask (t + u) = Split.frameMask t + Split.frameMask u := by
-  rw [Split.frame_geometry, Split.frame_geometry, Split.frame_geometry, prefixParity_add]
+  rw [Split.frame_geometry, Split.frame_geometry, Split.frame_geometry, Split.prefixParity_add]
   funext q
   rcases q with (q | q) | (q | q) <;> simp only [Sum.elim_inl, Sum.elim_inr, Pi.add_apply] <;>
     (try split_ifs) <;> simp
@@ -447,7 +438,7 @@ theorem bridgeRead_zph (t : Fin m → F2) (F : DataBits m) :
   have hw (u : Fin m → F2) : Split.word ((Split.wordEquiv m).symm u) = u :=
     (Split.wordEquiv m).apply_symm_apply u
   rw [Split.readOp_apply, Split.readOp_apply, hw, hw]
-  change _ = bitSign ((F ∘ Sum.inl) ⬝ᵥ x) * _
+  change _ = F2.sign ℂ ((F ∘ Sum.inl) ⬝ᵥ x) * _
   split_ifs with hx
   · subst hx
     have hdot : F ⬝ᵥ y = (F ∘ Sum.inl) ⬝ᵥ (y ∘ Sum.inl) + (F ∘ Sum.inr) ⬝ᵥ (y ∘ Sum.inr) := by
@@ -485,7 +476,7 @@ theorem finishedZ_apply (h : History m T) (z : SplitSlot m T → F2) (o : Tape m
   obtain ⟨c, hc, hψc⟩ := throughZ_apply h z o xo (Fin.last T)
   set F := FrameDem.final z
   set R := splitResidual F
-  refine ⟨c * bitSign (R ⬝ᵥ h.terminal), fun hne => hc (left_ne_zero_of_mul hne),
+  refine ⟨c * F2.sign ℂ (R ⬝ᵥ h.terminal), fun hne => hc (left_ne_zero_of_mul hne),
     fun ψ hψ => ?_⟩
   have hF : zph (FrameDem.data z (Fin.last (T + 1))) * zph (FrameDem.acc z (Fin.last T).castSucc) =
       zph F := by rw [← zph_add, ← acc_last_eq]
@@ -514,15 +505,15 @@ theorem finishedZ_apply (h : History m T) (z : SplitSlot m T → F2) (o : Tape m
 
 /-- `Z̄_L Z̄_R` acts on the image of the parity projector `P_b` as the sign `(-1)^b`. -/
 theorem zph_mask_mul_parityProj (b : F2) :
-    zph (mask m) * Split.parityProj m b = bitSign b • Split.parityProj m b := by
+    zph (mask m) * Split.parityProj m b = F2.sign ℂ b • Split.parityProj m b := by
   have hsq : zph (mask m) * zph (mask m) = 1 := by rw [← zph_add, F2.vec_add_self, zph_zero]
   rw [Split.parityProj, logical_ZZ, Pauli.measProj]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [Pauli.signed_zero, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, hsq]
-    simp [bitSign, add_comm]
+    simp [F2.sign, add_comm]
   · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
       Matrix.mul_neg, hsq]
-    simp only [bitSign, show (1 : F2).val = 1 from rfl, pow_one, neg_smul, one_smul, smul_add,
+    simp only [F2.sign, show (1 : F2).val = 1 from rfl, pow_one, neg_smul, one_smul, smul_add,
       smul_neg]
     abel
 
@@ -600,7 +591,7 @@ theorem zph_parityProj {z : Early.Word m} (hX : mergePatchHX m *ᵥ z = 0)
     · rfl
   have hsplit : zph z = zph (z + a • mask m) * zph (a • mask m) := by
     rw [← zph_add, add_assoc, F2.vec_add_self, add_zero]
-  refine ⟨if a = 0 then 1 else bitSign b, fun ψ hψ => ?_⟩
+  refine ⟨if a = 0 then 1 else F2.sign ℂ b, fun ψ hψ => ?_⟩
   have hφ := Split.projected_mem b hψ
   rw [hsplit, ← Matrix.mulVec_mulVec]
   rcases F2.eq_zero_or_eq_one a with ha | ha
@@ -721,7 +712,7 @@ theorem zFrameKraus_apply {decZ : Decoder (splitProblem m T)} (hZ : decZ.IsConsi
 theorem frameKraus_zph (dec : Decoder (outProblem m T)) (o : Tape m T) (w : Early.OldWord m)
     (R : Early.Word m) (v : Early.Word m → ℂ) :
     frameKraus dec o w *ᵥ (zph R *ᵥ v) =
-      bitSign (R ⬝ᵥ frameCorrection dec o w) • (zph R *ᵥ (frameKraus dec o w *ᵥ v)) := by
+      F2.sign ℂ (R ⬝ᵥ frameCorrection dec o w) • (zph R *ᵥ (frameKraus dec o w *ᵥ v)) := by
   have hdiag : synProj w * zph R = zph R * synProj w := by
     rw [synProj, zph_eq, diagonal_mul_diagonal, diagonal_mul_diagonal]
     congr 1
@@ -759,7 +750,7 @@ theorem mergeSplit_law (alg : Selection) (dec : Decoder (outProblem m T))
   obtain ⟨κz, hκz⟩ := zFrameKraus_apply hZ hsplit hx wx (alg.label o)
   refine ⟨c * Split.scalar (seed (history f) o + syndrome (lastData (history f)))
       (t + FrameDem.final z ∘ Sum.inr) *
-      bitSign (splitResidual (FrameDem.final z) ⬝ᵥ frameCorrection dec o w) *
+      F2.sign ℂ (splitResidual (FrameDem.final z) ⬝ᵥ frameCorrection dec o w) *
       (if Early.oldWord (outgoing (history f)) = w then 1 else 0) * κz, fun ψ hψ => ?_⟩
   have key := frameKraus_shift dec hframe (seed (history f) o) w
     (Split.projected_mem (alg.label o) hψ)
@@ -1032,7 +1023,7 @@ theorem memRoundsXZ_apply (f : MemSlot m T → F2) (z : MemZSlot m T → F2)
       congr 2
     refine ⟨if xo j.succ + FrameDem.flip z j.succ = mergePatchHX m *ᵥ
         FrameDem.acc z j.succ.castSucc then
-        c * bitSign (FrameDem.acc z j.castSucc.castSucc ⬝ᵥ FrameDem.data f j.succ.castSucc)
+        c * F2.sign ℂ (FrameDem.acc z j.castSucc.castSucc ⬝ᵥ FrameDem.data f j.succ.castSucc)
         else 0, fun hne k hk => ?_, fun ψ hψ => ?_⟩
     · by_cases hcond : xo j.succ + FrameDem.flip z j.succ =
           mergePatchHX m *ᵥ FrameDem.acc z j.succ.castSucc
@@ -1089,7 +1080,7 @@ def MemZFails (decZ : Decoder (memZProblem m T)) (z : MemZSlot m T → F2) : Pro
 theorem memKraus_zph (dec : Decoder (memProblem m T)) (o : Fin (T + 1) → Early.OldWord m)
     (w : Early.OldWord m) (R : Early.Word m) (v : Early.Word m → ℂ) :
     memKraus dec o w *ᵥ (zph R *ᵥ v) =
-      bitSign (R ⬝ᵥ FrameDem.final (dec.decode (FrameDem.detect T (memRecord o w)))) •
+      F2.sign ℂ (R ⬝ᵥ FrameDem.final (dec.decode (FrameDem.detect T (memRecord o w)))) •
         (zph R *ᵥ (memKraus dec o w *ᵥ v)) := by
   rw [memKraus, ← Matrix.mulVec_mulVec, Matrix.mulVec_mulVec (M := synProj w), synProj_zph,
     ← Matrix.mulVec_mulVec, shift_zph_mulVec, ← Matrix.mulVec_mulVec]
@@ -1147,8 +1138,8 @@ noncomputable def memoryStepXZ (dec : Decoder (memProblem m T)) (decZ : Decoder 
         FrameDem.final z := by
       rw [← FrameDem.acc_last, FrameDem.acc_pred z (Fin.last (T + 1)) (by simp)]
       congr 2
-    refine ⟨c * bitSign (FrameDem.final z ⬝ᵥ FrameDem.data f (Fin.last (T + 1))) *
-      bitSign (FrameDem.final z ⬝ᵥ
+    refine ⟨c * F2.sign ℂ (FrameDem.final z ⬝ᵥ FrameDem.data f (Fin.last (T + 1))) *
+      F2.sign ℂ (FrameDem.final z ⬝ᵥ
         FrameDem.final (dec.decode (FrameDem.detect T (memRecord (o ω) (w ω))))) * κX *
       (if wx ω = mergePatchHX m *ᵥ FrameDem.final z then (1 : ℂ) else 0), fun ψ hψ => ?_⟩
     have hX := hκX ψ hψ

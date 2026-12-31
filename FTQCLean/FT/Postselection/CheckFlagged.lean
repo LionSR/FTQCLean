@@ -109,7 +109,7 @@ theorem readout_kill_z (P : Pauli (Fin 15)) {i₀ : Fin 6} (h : P.z (pq i₀) = 
         (join_comp _ _ _).1, (join_comp _ _ _).2.1, (join_comp _ _ _).2.2, add_right_comm p e,
         dotProduct_add (P.z ∘ pq) (p + P.x ∘ pq) e]
       simp [e, dotProduct_single, h, add_assoc, add_comm, add_left_comm]
-    rw [hl, h2, CheckGSJ.neg_one_pow_add_one]
+    rw [hl, h2, F2.neg_one_pow_val_add_one]
     ring
   have hs := Equiv.sum_comp (Equiv.addRight e) fun p => (toMatrix P *ᵥ lift w) (join x p 0)
   simp only [Equiv.coe_addRight, hflip, sum_neg_distrib] at hs

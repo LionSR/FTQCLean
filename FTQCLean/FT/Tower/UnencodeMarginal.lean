@@ -40,15 +40,6 @@ variable {Q O : Type}
 
 /-! ### Signs -/
 
-theorem f2_neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
-
-theorem f2_neg_one_pow_val_mul_self (a : F2) : (-1 : ℂ) ^ a.val * (-1) ^ a.val = 1 := by
-  rw [← f2_neg_one_pow_val_add]
-  simp [show a + a = 0 from CharTwo.add_self_eq_zero a]
-
 /-- **The entries of a Pauli conjugate**: conjugating by a Pauli operator shifts both
 configurations by its `X` part and multiplies by the two signs of its `Z` part. -/
 theorem pauli_toMatrix_conj_apply {ι : Type} [Fintype ι] [DecidableEq ι] (P : Pauli ι)
@@ -173,13 +164,13 @@ theorem outTrace_conj [DecidableEq O] (P : Pauli Q) (A : Matrix (Q → F2) (Q �
   rw [pauli_toMatrix_conj_apply]
   simp only [Equiv.coe_addRight]
   rw [hPx, outJoin_add, outJoin_add, dotProduct_outJoin, dotProduct_outJoin,
-    f2_neg_one_pow_val_add, f2_neg_one_pow_val_add]
+    F2.neg_one_pow_val_add, F2.neg_one_pow_val_add]
   have hzO' : (fun o => P.z (out o)) = zO := rfl
   have hzR' : (fun r : OutRest out => P.z r.val) = zR := rfl
   rw [hzO', hzR']
   linear_combination (-1 : ℂ) ^ (zO ⬝ᵥ (a + xO)).val * (-1) ^ (zO ⬝ᵥ (b + xO)).val *
     A (outJoin out (a + xO) (c + xR)) (outJoin out (b + xO) (c + xR)) *
-      f2_neg_one_pow_val_mul_self (zR ⬝ᵥ (c + xR))
+      F2.neg_one_pow_val_mul_self (R := ℂ) (zR ⬝ᵥ (c + xR))
 
 /-! ### The stabilizers of a state -/
 

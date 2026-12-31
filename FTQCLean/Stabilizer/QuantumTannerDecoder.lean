@@ -109,13 +109,6 @@ theorem hammingNorm_le_mul_rowSupp (x : ι₁ × ι₂ → F2) :
   intro h0
   exact hp (by simpa [row] using congrFun h0 p.2)
 
-omit [Fintype ι₁] [Fintype ι₂] in
-/-- Over `F₂`, `x + y = 0` means `x = y`. -/
-theorem eq_of_add_eq_zero_F2 {x y : ι₁ → F2} (h : x + y = 0) : x = y := by
-  calc x = x + (y + y) := by rw [F2.vec_add_self, add_zero]
-    _ = (x + y) + y := by rw [add_assoc]
-    _ = y := by rw [h, zero_add]
-
 end Lines
 
 /-! ### Line counts of words -/
@@ -657,7 +650,7 @@ theorem residualU_views (τ₀ : Bool × Bool) (e : Sq A B → F2) (η : Bool ×
   have hr2 : e + outputU CA CB (i, j) σ L + (D.C (i, j).1 + D.R (i, j).2) + noiseWordU0 (i, j) η =
       e + ∑ h, plc (diag (i, j)) h (minRep CA CB (σ (true, h)) + η (true, h)) +
         (L.C (!i) + D.C (!i)) + (L.R (!j) + D.R (!j)) := by
-    apply eq_of_add_eq_zero_F2
+    apply F2.vec_add_eq_zero_iff.1
     calc e + outputU CA CB (i, j) σ L + (D.C (i, j).1 + D.R (i, j).2) + noiseWordU0 (i, j) η +
           (e + ∑ h, plc (diag (i, j)) h (minRep CA CB (σ (true, h)) + η (true, h)) +
             (L.C (!i) + D.C (!i)) + (L.R (!j) + D.R (!j)))

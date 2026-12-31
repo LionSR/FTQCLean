@@ -517,7 +517,7 @@ theorem bornLawI_tC_true : bornLawI (MTower.tC true) MTower.rhoA 0 = fun x =>
   have hs : (Real.sqrt 2)⁻¹ = Real.sqrt 2 / 2 := by
     field_simp
     rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  cases x <;> norm_num [MTower.sgnB, hs] <;> ring
+  cases x <;> norm_num [F2.boolSign, hs] <;> ring
 
 /-- **Phase gates on the phase code, without feed-forward, under biased noise above the Steane
 threshold**: the static circuit `tC true` (two phase gates) on `|0⟩ ⊗ |A⟩`, with `p_Z = 10⁻⁵`

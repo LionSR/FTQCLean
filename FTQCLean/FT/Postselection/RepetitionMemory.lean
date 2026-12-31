@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.MemorylessPostselection
+import FTQCLean.Binary.F2
 
 /-!
 # The repetition-code memory: syndromes, minimum-weight representatives, fault distance
@@ -27,8 +28,6 @@ open Finset
 namespace RepetitionMemory
 
 variable {N : ℕ}
-
-theorem z01 : ∀ z : ZMod 2, z = 0 ∨ z = 1 := by decide
 
 theorem zz : ∀ z : ZMod 2, z + z = 0 := by decide
 
@@ -90,7 +89,8 @@ theorem wt_add_ones (x : Fin (N + 1) → ZMod 2) : wt (x + ones) + wt x = N + 1 
   rw [card_univ, Fintype.card_fin] at hc
   have e1 : wt (x + ones) = (univ.filter fun i => x i = 0).card := by
     unfold wt; congr 1; refine filter_congr fun i _ => ?_
-    simp only [Pi.add_apply, ones]; rcases z01 (x i) with h | h <;> rw [h] <;> decide
+    simp only [Pi.add_apply, ones]; rcases F2.eq_zero_or_eq_one (x i) with h | h <;> rw [h] <;>
+      decide
   have e2 : wt x = (univ.filter fun i => ¬ x i = 0).card := rfl
   omega
 
@@ -109,7 +109,8 @@ theorem syn_rep (s : Fin N → ZMod 2) : syn (rep s) = s := by
 
 theorem jw_le {x : Fin (N + 1) → ZMod 2} {s : Fin N → ZMod 2} (hx : syn x = s) : jw s ≤ wt x := by
   rw [eq_pre_or hx]
-  rcases z01 (x 0) with h | h <;> rw [h] <;> simp only [zero_smul, add_zero, one_smul] <;>
+  rcases F2.eq_zero_or_eq_one (x 0) with h | h <;> rw [h] <;>
+    simp only [zero_smul, add_zero, one_smul] <;>
     unfold jw rep <;> split_ifs <;> omega
 
 theorem jw_zero : jw (0 : Fin N → ZMod 2) = 0 := by
@@ -154,7 +155,7 @@ theorem rep_add_cases (s' : Fin N → ZMod 2) (e : Fin (N + 1) → ZMod 2) :
     rw [h1, h2, add_assoc, ← add_smul]
     congr 2
     rw [add_comm a c, ← add_assoc, zz, zero_add]
-  rcases z01 (a + c) with h | h <;> rw [h] at key
+  rcases F2.eq_zero_or_eq_one (a + c) with h | h <;> rw [h] at key
   · left; simpa using key
   · right; simpa using key
 

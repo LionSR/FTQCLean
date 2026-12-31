@@ -367,7 +367,7 @@ theorem steane_cx (p : (alphabet u).P (SSh.cx : SSh u)) :
   set b : {c // c ∈ Stab.pairBlocks (0 : Fin 2) 1} := ⟨1, Stab.mem_pairBlocks_right 0 1⟩
   have hab : a ≠ b := fun h => absurd (congrArg Subtype.val h) (by decide)
   have key := isGaMB_sCodeF (isGaMB_of_mem_span_partG (Stab.pairBlocks (0 : Fin 2) 1)
-    (fun _ => Stab.blkCX a b F2) (fun _ => Stab.blkCX_unitary PauliFrame.f2_add_self hab)
+    (fun _ => Stab.blkCX a b F2) (fun _ => Stab.blkCX_unitary ZModModule.add_self hab)
     (Stab.blkCX_mul_encoder DepthOne.sFrame DepthOne.sFrame_zbar DepthOne.sFrame_xbar
       DepthOne.sZero hab) F
     (kSl_pOp_mem (a := 2) _ _ r (fun i m k e e' => (hloc i m k e e').mono ?_)

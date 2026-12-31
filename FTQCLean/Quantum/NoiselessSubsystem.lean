@@ -947,7 +947,7 @@ theorem dfs4Encoder_apply (x : Fin 4 → ZMod 2) (i : ZMod 2) :
   have h12 : Real.sqrt 12 = 2 * Real.sqrt 3 := by
     rw [show (12 : ℝ) = 2 ^ 2 * 3 by norm_num, Real.sqrt_mul (by norm_num),
       Real.sqrt_sq (by norm_num)]
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h4, div_eq_mul_inv]
   · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h12, sqrt3, div_eq_mul_inv]
 
@@ -970,7 +970,7 @@ theorem permOp_swap01_mul_dfs4Encoder :
   rw [permOp_mul_apply, Matrix.mul_neg, Matrix.neg_apply, logicalZ, mul_diagonal,
     dfs4Encoder_apply, dfs4Encoder_apply]
   obtain ⟨h0, h1⟩ := dfs4Z_swap01 x
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp only [↓reduceIte, h0, Int.cast_neg]
     ring
   · simp only [one_ne_zero, ↓reduceIte, h1]
@@ -991,7 +991,7 @@ theorem permOp_swap12_mul_dfs4Encoder :
     exact_mod_cast h1
   have hs := sqrt3_mul_self
   have hne := sqrt3_ne_zero
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp only [dfs4Encoder_apply, logicalZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
       diagonal_apply, Matrix.of_apply, smul_eq_mul]
     simp only [Fin.isValue, ↓reduceIte, h0']
@@ -1045,7 +1045,7 @@ theorem dfs4Encoder_col (i : ZMod 2) :
   have hne := sqrt3_ne_zero
   funext x
   rw [dfs4Encoder_apply]
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp [dfs4Z_zero_cast, div_eq_inv_mul]
   · simp only [one_ne_zero, ↓reduceIte, dfs4Z_one_cast, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul]
@@ -1115,10 +1115,10 @@ theorem permOp_swap_eq_heisenberg :
   simp only [permOp, Matrix.of_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply,
     Matrix.piKron_apply, Fin.prod_univ_two, hfun, Function.comp_apply, Equiv.swap_apply_left,
     Equiv.swap_apply_right, logicalX, pauliY, logicalZ, diagonal_apply, smul_eq_mul]
-  rcases Matrix.zmod_two_cases (x 0) with h₁ | h₁ <;>
-    rcases Matrix.zmod_two_cases (x 1) with h₂ | h₂ <;>
-    rcases Matrix.zmod_two_cases (y 0) with h₃ | h₃ <;>
-    rcases Matrix.zmod_two_cases (y 1) with h₄ | h₄ <;>
+  rcases F2.eq_zero_or_eq_one (x 0) with h₁ | h₁ <;>
+    rcases F2.eq_zero_or_eq_one (x 1) with h₂ | h₂ <;>
+    rcases F2.eq_zero_or_eq_one (y 0) with h₃ | h₃ <;>
+    rcases F2.eq_zero_or_eq_one (y 1) with h₄ | h₄ <;>
     simp [h₁, h₂, h₃, h₄] <;> ring_nf
 
 end FourQubits

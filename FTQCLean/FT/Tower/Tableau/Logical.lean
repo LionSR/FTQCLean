@@ -163,7 +163,7 @@ theorem SPauli.fixes_slice_diag {e : SPauli Q} (a : J ↪ Q) (hx : e.p.x = 0)
     (τ : ℕ → F2) (α : J → F2) (ψ : (Q → F2) → ℂ) : e.Fixes τ (Tableau.slice a α ψ) := by
   funext u
   rw [SPauli.toMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul, hx, add_zero, hph, hr,
-    sgnBit_nil, sgnC_zero]
+    sgnBit_nil, F2.sign_zero]
   by_cases hu : ∀ j, u (a j) = 0
   · have h0 : e.p.z ⬝ᵥ u = 0 := by
       refine Finset.sum_eq_zero fun q _ => ?_
@@ -173,7 +173,7 @@ theorem SPauli.fixes_slice_diag {e : SPauli Q} (a : J ↪ Q) (hx : e.p.x = 0)
       · push Not at h
         rw [hz q h, zero_mul]
     rw [h0]
-    simp [sgnC_zero]
+    simp [F2.sign_zero]
   · simp [Tableau.slice, hu]
 
 /-! ### Factorization through a complete set of constraints -/

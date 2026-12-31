@@ -667,12 +667,6 @@ theorem SatisfiesTrilinear.transversalCCZ_mulVec_cosetState {C₀ C₁ C₂ : CS
     rw [hs0, hs1, hs2, h.trilinearForm_add hu hv hw hx hy hz]
   · simp [hs]
 
-private theorem f2_eq_of_neg_one_pow_eq {a b : F2} (h : (-1 : ℂ) ^ a.val = (-1 : ℂ) ^ b.val) :
-    a = b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    first | rfl | (rw [show (1 : F2).val = 1 from rfl, show (0 : F2).val = 0 from rfl] at h
-                   norm_num at h)
-
 /-- If transversal `CCZ` maps the coset states into the code space, then the criterion holds: code
 vectors are constant on the cosets of `C_X`, so the trilinear form is unchanged by an
 `X`-stabilizer in one argument, and it vanishes when that argument is zero. -/
@@ -691,7 +685,7 @@ private theorem satisfiesTrilinear_of_forall_mem {C₀ C₁ C₂ : CSSCode ι}
       Clifford.transversalCCZ_eq_diagonal_trilinearForm] at hfix
     simp only [Matrix.mulVec_diagonal, cosetState, sub_self, add_sub_cancel_left, ha,
       Submodule.zero_mem, ↓reduceIte, mul_one] at hfix
-    exact (f2_eq_of_neg_one_pow_eq hfix).symm
+    exact (F2.neg_one_pow_val_injective hfix).symm
   refine ⟨fun x hx v hv w hw => ?_, fun u hu y hy w hw => ?_, fun u hu v hv z hz => ?_⟩
   · simpa using key (u := 0) (x := x) (y := 0) (z := 0)
       (pack3_mem_threeBlock_dual_C_Z.2 ⟨Submodule.zero_mem _, hv, hw⟩)

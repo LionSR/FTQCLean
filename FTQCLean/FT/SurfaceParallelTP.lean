@@ -15,7 +15,7 @@ frame updates may use all the previously observed bits.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Noise (DataBits bridgeRead)
 open LatticeSurgery.Seam.Persistent (shift)
 

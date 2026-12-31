@@ -18,7 +18,7 @@ not have this same sharp leading coefficient.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction ()
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 

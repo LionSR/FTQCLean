@@ -68,11 +68,6 @@ theorem emb_injective : Function.Injective (emb : Fin T × (Q ⊕ κ) → Bit Q 
   · rw [h.1, h.2]
   · rw [h.1, h.2]
 
-omit [Fintype κ] [Fintype Q] [DecidableEq κ] [DecidableEq Q] in
-theorem f2_ite_ne (a : F2) : (if a ≠ 0 then (1 : F2) else 0) = a := by
-  revert a
-  decide
-
 variable (HX : Matrix κ Q F2) (τ : κ → Q → Fin S)
 
 /-- The phenomenological faults of the location flips `x`: the data flips of each round and the
@@ -103,7 +98,7 @@ theorem errQ_slice_faults (x : ExtLoc Q κ S T → F2) {t : ℕ} (ht : t < T) :
     · intro hb
       exact ⟨ht, by rwa [mem_faults, bitVec_emb_inl]⟩
   simp only [errQ]
-  rw [← f2_ite_ne (roundFlip x q ⟨t, ht⟩)]
+  rw [← F2.ite_ne_zero (roundFlip x q ⟨t, ht⟩)]
   exact if_congr hmem rfl rfl
 
 theorem errC_slice_faults (x : ExtLoc Q κ S T → F2) {t : ℕ} (ht : t < T) :
@@ -118,7 +113,7 @@ theorem errC_slice_faults (x : ExtLoc Q κ S T → F2) {t : ℕ} (ht : t < T) :
     · intro hb
       exact ⟨ht, (mem_faults HX τ).mpr hb⟩
   simp only [errC]
-  rw [← f2_ite_ne (bitVec HX τ x (.inr (j, ⟨t, ht⟩)))]
+  rw [← F2.ite_ne_zero (bitVec HX τ x (.inr (j, ⟨t, ht⟩)))]
   exact if_congr hmem rfl rfl
 
 /-- **The Pauli frame**: the corrections accumulated by the decoder. In round `t` it reads the

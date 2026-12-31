@@ -320,7 +320,8 @@ theorem goodCorrect_mal {Φ : Finset (𝕊)} {b : P.Branches c} (hb : b.Confined
     have hout := b.outFrame_eq (k := n) (by omega)
     rw [Branches.flip, hout]
     change P.meas.outcome b.ρ (P.ec.out (b.inFrame n) (b.ec (Fin.last n))) b.meas + _ = _
-    rw [hok b.ρ (b.inFrame n), map_add, LinearMap.add_apply, add_comm, ← add_assoc, f2_add_self,
+    rw [hok b.ρ (b.inFrame n), map_add, LinearMap.add_apply, add_comm, ← add_assoc,
+      ZModModule.add_self,
       zero_add]
     rfl
 

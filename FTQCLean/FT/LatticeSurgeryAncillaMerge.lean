@@ -250,11 +250,11 @@ theorem mProtocol_measurement (hxz : ∀ p q, gx p ⬝ᵥ gz q = 0)
             (protoBranch (mProtocol gx ax gz sz sa xl xa zl zP) o *ᵥ ψ) ∧
         op false (tv (Sum.elim zP 0)) *ᵥ
             (protoBranch (mProtocol gx ax gz sz sa xl xa zl zP) o *ᵥ ψ) =
-          sgn (σ' false (Fintype.card PZ)) •
+          F2.sign ℂ (σ' false (Fintype.card PZ)) •
             (protoBranch (mProtocol gx ax gz sz sa xl xa zl zP) o *ᵥ ψ) ∧
         ∀ τ, op τ (tv (mLogical0 xl zl τ)) *ᵥ
             (protoBranch (mProtocol gx ax gz sz sa xl xa zl zP) o *ᵥ ψ) =
-          sgn (ε τ) • (protoBranch (mProtocol gx ax gz sz sa xl xa zl zP) o *ᵥ
+          F2.sign ℂ (ε τ) • (protoBranch (mProtocol gx ax gz sz sa xl xa zl zP) o *ᵥ
               (op τ (tv (mLogical0 xl zl τ)) *ᵥ ψ)) := by
   obtain ⟨σ', ε, h⟩ := protocol_sound _ _
     (mProtocol_ok gx ax gz sz sa xl xa zl zP hxz hxs hlz hls hsa hsz) σ o

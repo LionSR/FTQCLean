@@ -274,7 +274,7 @@ theorem exists_flagErr_chain {V : Submodule F2 (Symp ι F2)} {H : ℕ → Λ →
     {X : ℕ → Symp ι F2} {Ev : ℕ → List (ℕ × Λ)} {c : ℕ → ℕ} :
     ∀ {n : ℕ}, (∀ k < n, ∃ x ∈ FlagErr H (Ev k) (c k), X (k + 1) + X k + x ∈ V) →
       ∃ x ∈ FlagErr H (accEvents Ev n) (∑ k ∈ range n, c k), X n + X 0 + x ∈ V
-  | 0, _ => ⟨0, zero_mem_flagErr_nil _, by simp [f2_add_self]⟩
+  | 0, _ => ⟨0, zero_mem_flagErr_nil _, by simp [ZModModule.add_self]⟩
   | n + 1, h => by
     obtain ⟨x, hx, hX⟩ := exists_flagErr_chain (n := n) fun k hk => h k (by omega)
     obtain ⟨x', hx', hX'⟩ := h n (by omega)

@@ -32,7 +32,7 @@ open Finset Matrix
 
 namespace Doubling
 
-open TransversalCliffordLength (vadd_self mem_sup_one_iff)
+open TransversalCliffordLength (mem_sup_one_iff)
 
 section Basic
 
@@ -76,7 +76,7 @@ theorem mem_dual_sup_one_iff {S : LinearCode F2 ι} {z : ι → F2} :
     rcases mem_sup_one_iff.1 hx with hx | hx
     · exact h x hx
     · have hx' : x = (1 + x) + 1 := by
-        rw [add_comm (1 : ι → F2) x, add_assoc, vadd_self, add_zero]
+        rw [add_comm (1 : ι → F2) x, add_assoc, F2.vec_add_self, add_zero]
       rw [hx', add_dotProduct, h _ hx, h1, add_zero]
 
 end Basic
@@ -223,7 +223,7 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
     rw [pA_add, pA_one] at hA
     have hdA := hC.dist _ hA
     have hall : ds ≤ Fintype.card α := by
-      have h1 := hC.dist 1 (by rw [vadd_self]; exact C.zero_mem)
+      have h1 := hC.dist 1 (by rw [F2.vec_add_self]; exact C.zero_mem)
       have h0 := hammingNorm_one_add (0 : α → F2)
       rw [add_zero, hammingNorm_zero, add_zero] at h0
       omega
@@ -261,7 +261,7 @@ theorem isTE_double [Fintype α] [Fintype β] {C : LinearCode F2 α} {S : Linear
         refine ⟨C.zero_mem, 1, by funext a; simp [pA, pB], ?_⟩
         rw [one_smul]
         change (1 : β → F2) + 1 ∈ S
-        rw [vadd_self]
+        rw [F2.vec_add_self]
         exact S.zero_mem
       have h := hz _ hmem
       rw [dotProduct_split] at h
@@ -350,14 +350,14 @@ theorem isSD_of_css {α : Type*} [Fintype α] (Q : CSSCode α)
   have hmem : v ∈ Q.C_Z.dual := by
     rw [hZ, hdual]
     have hv' : v = (1 + v) + 1 := by
-      rw [add_comm (1 : α → F2) v, add_assoc, vadd_self, add_zero]
+      rw [add_comm (1 : α → F2) v, add_assoc, F2.vec_add_self, add_zero]
     rw [hv']
     exact Submodule.add_mem _ (Submodule.mem_sup_left hv)
       (Submodule.mem_sup_right (Submodule.subset_span rfl))
   have hnot : v ∉ Q.C_X := by
     intro h
     apply h1not
-    have : (1 : α → F2) = (1 + v) + v := by rw [add_assoc, vadd_self, add_zero]
+    have : (1 : α → F2) = (1 + v) + v := by rw [add_assoc, F2.vec_add_self, add_zero]
     rw [this]
     exact C.add_mem hv h
   by_contra hlt

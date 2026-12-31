@@ -222,14 +222,14 @@ theorem yIn_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (s t : Q ⊕ L → F2)
   · simp
 
 /-- The expectation of `X^x Z^z` on `|Y⟩`. -/
-noncomputable def ey (x z : F2) : ℂ := ∑ t : F2, yc t * star (yc (t + x)) * sg (z * t)
+noncomputable def ey (x z : F2) : ℂ := ∑ t : F2, yc t * star (yc (t + x)) * F2.sign ℂ (z * t)
 
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
-theorem sg_sum' (f : L → F2) : sg (∑ l, f l) = ∏ l, sg (f l) := by
+theorem sg_sum' (f : L → F2) : F2.sign ℂ (∑ l, f l) = ∏ l, F2.sign ℂ (f l) := by
   classical
   induction (Finset.univ : Finset L) using Finset.induction_on with
   | empty => simp
-  | insert l s hl ih => rw [Finset.sum_insert hl, Finset.prod_insert hl, sg_add, ih]
+  | insert l s hl ih => rw [Finset.sum_insert hl, Finset.prod_insert hl, F2.sign_add, ih]
 
 theorem sqrt2_inv_sq : (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) = 1 / 2 := by
   rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
@@ -237,7 +237,7 @@ theorem sqrt2_inv_sq : (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * (((Real.sqrt 2)⁻¹
   ring
 
 theorem ey_zero : ey 0 0 = 1 := by
-  simp only [ey, add_zero, zero_mul, sg_zero, mul_one]
+  simp only [ey, add_zero, zero_mul, F2.sign_zero, mul_one]
   rw [show (Finset.univ : Finset F2) = {0, 1} from rfl, Finset.sum_pair (by decide)]
   simp only [yc, ↓reduceIte, one_ne_zero, star_mul', Complex.star_def, Complex.conj_ofReal,
     Complex.conj_I]
@@ -247,8 +247,8 @@ theorem ey_zero : ey 0 0 = 1 := by
 theorem ey_one : ey 1 1 = -Complex.I := by
   simp only [ey, one_mul]
   rw [show (Finset.univ : Finset F2) = {0, 1} from rfl, Finset.sum_pair (by decide)]
-  simp only [yc, zero_add, ↓reduceIte, one_ne_zero, show (1 : F2) + 1 = 0 from rfl, sg_zero,
-    sg_one, star_mul', Complex.star_def, Complex.conj_ofReal, Complex.conj_I, mul_one]
+  simp only [yc, zero_add, ↓reduceIte, one_ne_zero, show (1 : F2) + 1 = 0 from rfl, F2.sign_zero,
+    F2.sign_one, star_mul', Complex.star_def, Complex.conj_ofReal, Complex.conj_I, mul_one]
   linear_combination (-Complex.I - Complex.I) * sqrt2_inv_sq
 
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
@@ -266,15 +266,15 @@ theorem trace_yIn_pmat (ρ : Matrix (Q → F2) (Q → F2) ℂ) (a b : Q ⊕ L �
   have e : ∀ (s₁ : Q → F2) (s₂ : L → F2),
       yIn ρ ((Equiv.sumArrowEquivProdArrow Q L F2).symm (s₁, s₂))
         ((Equiv.sumArrowEquivProdArrow Q L F2).symm (s₁, s₂) + a) *
-        sg (b ⬝ᵥ (Equiv.sumArrowEquivProdArrow Q L F2).symm (s₁, s₂)) =
-      (ρ s₁ (s₁ + fun q => a (.inl q)) * sg ((fun q => b (.inl q)) ⬝ᵥ s₁)) *
-        ∏ l, (yc (s₂ l) * star (yc (s₂ l + a (.inr l))) * sg (b (.inr l) * s₂ l)) := by
+        F2.sign ℂ (b ⬝ᵥ (Equiv.sumArrowEquivProdArrow Q L F2).symm (s₁, s₂)) =
+      (ρ s₁ (s₁ + fun q => a (.inl q)) * F2.sign ℂ ((fun q => b (.inl q)) ⬝ᵥ s₁)) *
+        ∏ l, (yc (s₂ l) * star (yc (s₂ l + a (.inr l))) * F2.sign ℂ (b (.inr l) * s₂ l)) := by
     intro s₁ s₂
     rw [yIn_apply]
     have h1 : (Equiv.sumArrowEquivProdArrow Q L F2).symm (s₁, s₂) = Sum.elim s₁ s₂ := rfl
     rw [h1]
     conv_lhs => rw [hb]
-    rw [sumElim_dotProduct_sumElim, sg_add, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
+    rw [sumElim_dotProduct_sumElim, F2.sign_add, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
       ← star_yv, ← sg_sum']
     simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, yv, dotProduct]
     have e3 : ρ (fun q => s₁ q) (fun q => s₁ q + a (.inl q)) = ρ s₁ (s₁ + fun q => a (.inl q)) :=
@@ -844,7 +844,7 @@ theorem heis_dS_zc (D : STower.Circuit Out) (G : D.L → Fault) (a : D.L → Boo
   rw [hsp, hsp, h0, crec_add', dotProduct_add, bool_add_false, bool_add_false, sgn4_add]
   rfl
 
-theorem ey_bf (c : Bool) : ey (bf c) (bf c) = eY c := by
+theorem ey_bf (c : Bool) : ey (F2.ofBool c) (F2.ofBool c) = eY c := by
   cases c
   · simpa [eY] using ey_zero
   · simpa [eY] using ey_one

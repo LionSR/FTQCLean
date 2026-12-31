@@ -160,7 +160,7 @@ theorem Isolated₂.outside {t : ℕ} {j l : ℤ} (hj : -(w : ℤ) - 1 ≤ j) (h
     (gat w N a₁ a₂ I t j l).q = 0 ∧ Idle (gat w N a₁ a₂ I t j l) := by
   have hc := gcover N hw I t (a₁ + (j : ZMod L)) (a₂ + (l : ZMod L))
   refine ⟨?_, ?_, ?_, ?_⟩
-  · refine (F2_cases _).resolve_right fun h0 => ?_
+  · refine (F2.eq_zero_or_eq_one _).resolve_right fun h0 => ?_
     obtain ⟨h1, t₀, h2, h3⟩ := hc.charge h0
     have := h.source (n := 0) (e := 0) (j := j) (l := l) (t := t) (by simpa using h3)
       (Nat.zero_le _) (by simp) (by omega) (by omega) hj hj' hl hl' hs ht
@@ -191,7 +191,7 @@ theorem Isolated₂.age_le {t : ℕ} {j l : ℤ} (hj : 0 ≤ j) (hj' : j ≤ 2 *
     (hq : (gat w N a₁ a₂ I t j l).q + iat a₁ a₂ I t j l = 1) :
     gAge (iat a₁ a₂ I t j l) (gat w N a₁ a₂ I t j l) + s ≤ t := by
   unfold gAge
-  rcases F2_cases (iat a₁ a₂ I t j l) with ha | ha
+  rcases F2.eq_zero_or_eq_one (iat a₁ a₂ I t j l) with ha | ha
   · rw [ite_eq_left ha]
     rw [ha, add_zero] at hq
     have hc := gcover N hw I t (a₁ + (j : ZMod L)) (a₂ + (l : ZMod L))
@@ -210,7 +210,7 @@ omit hw in
 theorem Isolated₂.no_insertion {t : ℕ} {j l : ℤ} (hj : 0 ≤ j) (hj' : j ≤ 2 * w)
     (hl : -(w : ℤ) ≤ l) (hl' : l ≤ 2 * w) (ht : s + w + 1 ≤ t) (ht' : t ≤ s + 8 * w + 3) :
     iat a₁ a₂ I t j l = 0 := by
-  refine (F2_cases _).resolve_right fun h0 => ?_
+  refine (F2.eq_zero_or_eq_one _).resolve_right fun h0 => ?_
   have hX := h.size
   have := h.inside t j l h0 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
   omega

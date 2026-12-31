@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Dual
 import Mathlib.Algebra.Field.ZMod
+import FTQCLean.Binary.F2
 
 /-!
 # Distance-3 codes with a transversal gate of level `l` have at least `2^(l+1) - 1` qubits
@@ -55,9 +56,6 @@ theorem eq_one_of_ne_zero {a : ZMod 2} (h : a ≠ 0) : a = 1 := by
 theorem add_ne_zero_of_ne {a b : ZMod 2} (h : a ≠ b) : a + b ≠ 0 := by
   revert a b; decide
 
-theorem add_self' (a : ZMod 2) : a + a = 0 := by
-  fin_cases a <;> decide
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 omit [Fintype ι] [DecidableEq ι] in
@@ -90,7 +88,7 @@ theorem sum_sg_pair {D : Submodule (ZMod 2) (ι → ZMod 2)} [Fintype D] (i j : 
   classical
   split_ifs with hj
   · simp only [cls, mem_filter, mem_univ, true_and] at hj
-    simp [hj, add_self', sg]
+    simp [hj, F2.add_self, sg]
   · simp only [cls, mem_filter, mem_univ, true_and, not_forall] at hj
     obtain ⟨y, hy⟩ := hj
     refine sum_sg_eq_zero _ (fun a b => ?_) ⟨y, add_ne_zero_of_ne (Ne.symm hy)⟩
@@ -156,7 +154,7 @@ theorem not_card_dvd {D : LinearCode (ZMod 2) ι} [Fintype D] {x : ι → ZMod 2
     have hu : Pi.single i 1 + Pi.single j 1 ∈ D.dual := LinearCode.mem_dual.2 fun y hy => by
       have e := hj ⟨y, hy⟩
       simp only at e
-      simp [dotProduct_add, dotProduct_single, e, add_self']
+      simp [dotProduct_add, dotProduct_single, e, F2.add_self]
     have h3 := hz _ hu (by simp [dotProduct_add, dotProduct_single, hxj, hi])
     have h2 : hammingNorm ((Pi.single i 1 : ι → ZMod 2) + Pi.single j 1) ≤ 2 := by
       unfold hammingNorm

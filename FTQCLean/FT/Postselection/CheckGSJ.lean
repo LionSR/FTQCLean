@@ -103,10 +103,6 @@ theorem toMatrix_mulVec_lift (P : Pauli (Fin 13)) (hP : P.z ∘ pq = 0)
   have : (y + P.x) ∘ dq = y ∘ dq + P.x ∘ dq := rfl
   simp [restr, zero_dotProduct, this, dotProduct_add]
 
-theorem neg_one_pow_add_one (a : F2) : (-1 : ℂ) ^ (a + 1).val = -(-1) ^ a.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]
-
 /-- **A frame with a `Z` on a partner is rejected by the readout.** -/
 theorem readout_kill (P : Pauli (Fin 13)) {i₀ : Fin 6} (h : P.z (pq i₀) = 1)
     (w : (Fin 7 → F2) → ℂ) : readout (toMatrix P *ᵥ lift w) = 0 := by
@@ -123,7 +119,7 @@ theorem readout_kill (P : Pauli (Fin 13)) {i₀ : Fin 6} (h : P.z (pq i₀) = 1)
         show (join x p + P.x) ∘ pq = join x p ∘ pq + P.x ∘ pq from rfl, join_pq, join_pq,
         add_right_comm p e, dotProduct_add (P.z ∘ pq) (p + P.x ∘ pq) e]
       simp [e, dotProduct_single, h, add_assoc]
-    rw [lift, lift, hc, hc, h2, neg_one_pow_add_one]
+    rw [lift, lift, hc, hc, h2, F2.neg_one_pow_val_add_one]
     ring
   have hs := Equiv.sum_comp (Equiv.addRight e) fun p => (toMatrix P *ᵥ lift w) (join x p)
   simp only [Equiv.coe_addRight, hflip, sum_neg_distrib] at hs

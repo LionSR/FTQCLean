@@ -135,8 +135,6 @@ def branchEquiv (ι : Type*) : (ι → F2) × F2 ≃ (ι ⊕ Unit → F2) where
 @[simp] theorem branchEquiv_anc (x : ι → F2) (b : F2) : branchEquiv ι (x, b) anc = b :=
   rfl
 
-private theorem univ_F2 : (Finset.univ : Finset F2) = {0, 1} := by decide
-
 theorem branch_eq_zero_iff {v₀ v₁ : (ι → F2) → ℂ} : branch v₀ v₁ = 0 ↔ v₀ = 0 ∧ v₁ = 0 := by
   constructor
   · intro h
@@ -161,7 +159,7 @@ theorem star_branch_dotProduct_branch (w₀ w₁ v₀ v₁ : (ι → F2) → ℂ
     fun _ => rfl, Fintype.sum_prod_type]
   simp only [dotProduct, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun x _ => ?_
-  rw [univ_F2, Finset.sum_pair (by decide)]
+  rw [F2.univ_eq, Finset.sum_pair (by decide)]
   simp [branch]
 
 /-- A matrix whose entries factor over the data and the ancilla acts on branches through the
@@ -175,7 +173,7 @@ theorem mulVec_branch_of_apply {F : Matrix (ι ⊕ Unit → F2) (ι ⊕ Unit →
   ext t
   rw [mulVec, dotProduct, ← Fintype.sum_equiv (branchEquiv ι)
     (fun p => F t (branchEquiv ι p) * branch v₀ v₁ (branchEquiv ι p)) _ fun _ => rfl,
-    Fintype.sum_prod_type, Finset.sum_comm, univ_F2, Finset.sum_pair (by decide)]
+    Fintype.sum_prod_type, Finset.sum_comm, F2.univ_eq, Finset.sum_pair (by decide)]
   simp only [hF, branchEquiv_comp_inl, branchEquiv_anc, branch, show (1 : F2) ≠ 0 by decide,
     ↓reduceIte]
   rcases F2.eq_zero_or_eq_one (t anc) with ht | ht

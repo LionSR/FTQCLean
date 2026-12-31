@@ -95,14 +95,8 @@ theorem pauliDist_depolarizing (p : ℝ) :
     pauliDist ![1 - p, p / 3, p / 3, p / 3] = depolarizingDist p := by
   funext a
   obtain ⟨x, z⟩ := a
-  rcases zmod_two_cases x with rfl | rfl <;> rcases zmod_two_cases z with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
     simp [pauliDist, pauliIndex, depolarizingDist]
-
-theorem zmod_two_val_one : (1 : ZMod 2).val = 1 :=
-  rfl
-
-theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 :=
-  rfl
 
 theorem qubitKraus_apply (a : F2 × F2) (t s : F2) :
     qubitKraus a t s = if t = s + a.1 then (-1) ^ (a.2 * s).val else 0 :=
@@ -115,7 +109,7 @@ theorem qubitPauli_eq (i : Fin 4) :
       (![1, 1, Complex.I, 1] : Fin 4 → ℂ) i • qubitKraus (pauliIndex.symm i) := by
   fin_cases i <;> refine qubit_ext ?_ ?_ ?_ ?_ <;>
     simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two,
-      zmod_two_val_one, zmod_two_one_add_one']
+      (ZMod.val_one 2), (F2.add_self 1)]
 
 /-- The Pauli channel as the mixture of the matrices `qubitKraus a` with the probabilities
 `pauliDist p a`. -/

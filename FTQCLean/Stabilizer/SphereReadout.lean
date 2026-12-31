@@ -51,15 +51,15 @@ variable {κ : Type*} {g : κ → Symp ι F2}
 /-- The exact signed bias, before normalization. All labels are
 included, so this estimate does not reduce the sphere to binary flips. -/
 theorem sum_sign_sphere (ht : t ≤ Fintype.card ι) (g : κ → Symp ι F2) (j : κ) :
-    ∑ v ∈ sphere ι t, F2.realSign (readout g v j) =
+    ∑ v ∈ sphere ι t, F2.sign ℝ (readout g v j) =
       #(sphere ι t) * bias (Fintype.card ι) (weight (g j)) t := by
   rw [card_sphere, w_mul_bias (weight_le_card _) ht, kp_eq_krawtchouk,
     Nat.sub_add_cancel (weight_le_card _), ← Pauli.sum_f2Sign_form, Int.cast_sum]
   refine sum_congr rfl fun v _ => ?_
-  change F2.realSign (form (g j) v) = _
+  change F2.sign ℝ (form (g j) v) = _
   rw [form_comm]
   rcases F2.eq_zero_or_eq_one (form v (g j)) with he | he <;>
-    norm_num [he, F2.realSign, F2, ZMod.val_one]
+    norm_num [he, F2.sign, F2, ZMod.val_one]
 
 variable [Fintype κ] {A : Finset (Symp ι F2)} {ε q C : ℝ}
 

@@ -29,24 +29,24 @@ variable {P S n : Type} [Fintype P] [DecidableEq P] [Fintype S] [DecidableEq S] 
 /-! ### Sums of signs -/
 
 theorem sgn_sum {κ : Type*} (s : Finset κ) (f : κ → F2) :
-    sgn (∑ i ∈ s, f i) = ∏ i ∈ s, sgn (f i) := by
+    F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, sgn_add, ih]
+  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, F2.sign_add, ih]
 
 /-- The sum of the signs of all linear functions at a vector. -/
 theorem sum_sgn_dotProduct (w : P → F2) :
-    ∑ u : P → F2, sgn (u ⬝ᵥ w) = if w = 0 then (2 : ℂ) ^ Fintype.card P else 0 := by
-  have h1 : ∑ u : P → F2, sgn (u ⬝ᵥ w) = ∏ q, ∑ x : F2, sgn (x * w q) := by
+    ∑ u : P → F2, F2.sign ℂ (u ⬝ᵥ w) = if w = 0 then (2 : ℂ) ^ Fintype.card P else 0 := by
+  have h1 : ∑ u : P → F2, F2.sign ℂ (u ⬝ᵥ w) = ∏ q, ∑ x : F2, F2.sign ℂ (x * w q) := by
     rw [prod_univ_sum, Fintype.piFinset_univ]
     exact sum_congr rfl fun u _ => sgn_sum _ _
-  have h2 : ∀ y : F2, ∑ x : F2, sgn (x * y) = if y = 0 then 2 else 0 := by
+  have h2 : ∀ y : F2, ∑ x : F2, F2.sign ℂ (x * y) = if y = 0 then 2 else 0 := by
     intro y
     have h : ∀ g : F2 → ℂ, ∑ x, g x = g 0 + g 1 := Fin.sum_univ_two
     rw [h]
     rcases F2.eq_zero_or_eq_one y with rfl | rfl
-    · simp only [mul_zero, sgn_zero, ite_true]
+    · simp only [mul_zero, F2.sign_zero, ite_true]
       norm_num
     · simp
   rw [h1, prod_congr rfl fun q _ => h2 (w q)]
@@ -61,21 +61,21 @@ theorem sum_sgn_dotProduct (w : P → F2) :
 /-- **The projector on the joint value `x`** of the operators `Z u`, which stand for the products
 `∏ q, Z q ^ u q`. -/
 noncomputable def jointProj (Z : (P → F2) → Matrix n n ℂ) (x : P → F2) : Matrix n n ℂ :=
-  ((2 : ℂ) ^ Fintype.card P)⁻¹ • ∑ u, sgn (u ⬝ᵥ x) • Z u
+  ((2 : ℂ) ^ Fintype.card P)⁻¹ • ∑ u, F2.sign ℂ (u ⬝ᵥ x) • Z u
 
 /-- A joint projector moves through a matrix with a shift of its value. -/
 theorem jointProj_mul_of_move {l : Type} [Fintype l] {L : (P → F2) → Matrix l l ℂ}
     {Z : (P → F2) → Matrix n n ℂ} {K : Matrix l n ℂ} {e : P → F2}
-    (h : ∀ u, L u * K = sgn (u ⬝ᵥ e) • (K * Z u)) (x : P → F2) :
+    (h : ∀ u, L u * K = F2.sign ℂ (u ⬝ᵥ e) • (K * Z u)) (x : P → F2) :
     jointProj L x * K = K * jointProj Z (x + e) := by
   unfold jointProj
   rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.sum_mul, Matrix.mul_sum]
   refine congrArg _ (sum_congr rfl fun u _ => ?_)
-  rw [Matrix.smul_mul, Matrix.mul_smul, h, smul_smul, dotProduct_add, sgn_add]
+  rw [Matrix.smul_mul, Matrix.mul_smul, h, smul_smul, dotProduct_add, F2.sign_add]
 
 /-- A Kraus operator with definite values contains the projector on these values. -/
 theorem mul_jointProj_of_value {Z : (P → F2) → Matrix n n ℂ} {l : Type} {K : Matrix l n ℂ}
-    {y : P → F2} (h : ∀ u, K * Z u = sgn (u ⬝ᵥ y) • K) (x : P → F2) :
+    {y : P → F2} (h : ∀ u, K * Z u = F2.sign ℂ (u ⬝ᵥ y) • K) (x : P → F2) :
     K * jointProj Z x = if y = x then K else 0 := by
   have h2 : ∀ y x : F2, y + x = 0 ↔ y = x := by decide
   have h1 : x + y = 0 ↔ y = x := by
@@ -83,7 +83,7 @@ theorem mul_jointProj_of_value {Z : (P → F2) → Matrix n n ℂ} {l : Type} {K
     exact forall_congr' fun q => by rw [add_comm]; exact h2 _ _
   unfold jointProj
   rw [Matrix.mul_smul, Matrix.mul_sum]
-  simp only [Matrix.mul_smul, h, smul_smul, ← sgn_add, ← dotProduct_add]
+  simp only [Matrix.mul_smul, h, smul_smul, ← F2.sign_add, ← dotProduct_add]
   rw [← sum_smul, sum_sgn_dotProduct]
   simp only [h1]
   split_ifs
@@ -94,7 +94,7 @@ theorem mul_jointProj_of_value {Z : (P → F2) → Matrix n n ℂ} {l : Type} {K
 on `f z = x`. -/
 theorem jointProj_mul_encoder {Q : Type} [Fintype Q] [DecidableEq Q]
     {Z : (P → F2) → Matrix n n ℂ} {V : Matrix n Q ℂ} {f : Q → P → F2}
-    (h : ∀ u, Z u * V = V * diagonal fun z => sgn (u ⬝ᵥ f z)) (x : P → F2) :
+    (h : ∀ u, Z u * V = V * diagonal fun z => F2.sign ℂ (u ⬝ᵥ f z)) (x : P → F2) :
     jointProj Z x * V = V * diagonal fun z => if f z = x then (1 : ℂ) else 0 := by
   have h2 : ∀ y x : F2, x + y = 0 ↔ y = x := by decide
   have h1 : ∀ z, x + f z = 0 ↔ f z = x := fun z => by
@@ -110,7 +110,7 @@ theorem jointProj_mul_encoder {Q : Type} [Fintype Q] [DecidableEq Q]
   simp only [Matrix.smul_apply, diagonal_apply, smul_eq_mul]
   by_cases hz : z = z'
   · subst hz
-    simp only [ite_true, ← sgn_add, ← dotProduct_add]
+    simp only [ite_true, ← F2.sign_add, ← dotProduct_add]
     rw [sum_sgn_dotProduct]
     simp only [h1]
     split_ifs
@@ -196,7 +196,7 @@ theorem isCP_parityMeasure (δ : Matrix S P F2) : IsCP (parityMeasure δ) := isC
 the operators `Z` on the qubits in `g`. -/
 def flipMatrix (d : S → F2) (e g : P → F2) :
     Matrix ((S → F2) × (P → F2)) ((S → F2) × (P → F2)) ℂ :=
-  of fun i j => if j = i + (d, e) then sgn (g ⬝ᵥ i.2) else 0
+  of fun i j => if j = i + (d, e) then F2.sign ℂ (g ⬝ᵥ i.2) else 0
 
 /-- **Logical flips**, as a linear map. -/
 def logicalFlip (d : S → F2) (e g : P → F2) :
@@ -206,10 +206,10 @@ def logicalFlip (d : S → F2) (e g : P → F2) :
 
 theorem logicalFlip_apply (d : S → F2) (e g : P → F2)
     (M : Matrix ((S → F2) × (P → F2)) ((S → F2) × (P → F2)) ℂ) (i j : (S → F2) × (P → F2)) :
-    logicalFlip d e g M i j = sgn (g ⬝ᵥ (i.2 + j.2)) * M (i + (d, e)) (j + (d, e)) := by
+    logicalFlip d e g M i j = F2.sign ℂ (g ⬝ᵥ (i.2 + j.2)) * M (i + (d, e)) (j + (d, e)) := by
   rw [logicalFlip, sandwich_apply, Matrix.mul_apply, sum_eq_single (j + (d, e))]
   · rw [Matrix.mul_apply, sum_eq_single (i + (d, e))]
-    · rw [conjTranspose_apply, dotProduct_add, sgn_add]
+    · rw [conjTranspose_apply, dotProduct_add, F2.sign_add]
       simp only [flipMatrix, of_apply, ite_true, star_sgn]
       ring
     · intro x _ hx
@@ -231,7 +231,7 @@ theorem flipMatrix_mul (d : S → F2) (e g : P → F2) :
   · rw [conjTranspose_apply, Matrix.one_apply]
     simp only [flipMatrix, of_apply, reg_add_self, ite_true, star_sgn]
     by_cases hij : i = j
-    · rw [ite_eq_left hij.symm, ite_eq_left hij, sgn_mul_self]
+    · rw [ite_eq_left hij.symm, ite_eq_left hij, F2.sign_mul_self]
     · rw [ite_eq_right (Ne.symm hij), ite_eq_right hij, mul_zero]
   · intro x _ hx
     have h2 : flipMatrix d e g x i = 0 := ite_eq_right fun h3 => hx (by rw [h3, reg_add_self])
@@ -260,7 +260,7 @@ theorem trace_logicalFlip (d : S → F2) (e g : P → F2)
 theorem logicalFlip_zero : logicalFlip (0 : S → F2) (0 : P → F2) 0 = LinearMap.id := by
   refine LinearMap.ext fun X => ?_
   ext i j
-  rw [logicalFlip_apply, zero_dotProduct, sgn_zero, one_mul,
+  rw [logicalFlip_apply, zero_dotProduct, F2.sign_zero, one_mul,
     show ((0 : S → F2), (0 : P → F2)) = 0 from rfl, add_zero, add_zero]
   rfl
 
@@ -269,7 +269,7 @@ theorem logicalFlip_comp (d d' : S → F2) (e e' g g' : P → F2) :
   refine LinearMap.ext fun Y => ?_
   ext i j
   rw [LinearMap.comp_apply, logicalFlip_apply, logicalFlip_apply, logicalFlip_apply, ← mul_assoc,
-    ← sgn_add]
+    ← F2.sign_add]
   have h1 : (i + (d, e)).2 + (j + (d, e)).2 = i.2 + j.2 := by
     rw [Prod.snd_add, Prod.snd_add, add_add_add_comm, F2.vec_add_self, add_zero]
   rw [h1, ← add_dotProduct, add_assoc, add_assoc]
@@ -324,7 +324,7 @@ structure IsLogicalPair (δ : Matrix S P F2) (Z X : (P → F2) → Matrix n n �
   /-- Products of operators `X`. -/
   x_add : ∀ v w, δ *ᵥ v = 0 → δ *ᵥ w = 0 → X (v + w) = X v * X w
   /-- The Pauli relation. -/
-  comm : ∀ u w, δ *ᵥ w = 0 → Z u * X w = sgn (u ⬝ᵥ w) • (X w * Z u)
+  comm : ∀ u w, δ *ᵥ w = 0 → Z u * X w = F2.sign ℂ (u ⬝ᵥ w) • (X w * Z u)
 
 variable {δ : Matrix S P F2} {Z X : (P → F2) → Matrix n n ℂ}
 
@@ -342,18 +342,18 @@ theorem IsLogicalPair.jointProj_mul_self (h : IsLogicalPair δ Z X) (x : P → F
     jointProj Z x * jointProj Z x = jointProj Z x := by
   refine (mul_jointProj_of_value (y := x) (fun u => ?_) x).trans (ite_eq_left rfl)
   unfold jointProj
-  rw [Matrix.smul_mul, smul_comm (sgn _), Matrix.sum_mul]
-  refine congrArg _ (Eq.trans ?_ (smul_sum (r := sgn (u ⬝ᵥ x))).symm)
+  rw [Matrix.smul_mul, smul_comm (F2.sign ℂ _), Matrix.sum_mul]
+  refine congrArg _ (Eq.trans ?_ (smul_sum (r := F2.sign ℂ (u ⬝ᵥ x))).symm)
   refine Fintype.sum_equiv (Equiv.addRight u) _ _ fun v => ?_
-  rw [Matrix.smul_mul, ← h.z_add, Equiv.coe_addRight, smul_smul, add_dotProduct, sgn_add,
-    mul_left_comm, sgn_mul_self, mul_one]
+  rw [Matrix.smul_mul, ← h.z_add, Equiv.coe_addRight, smul_smul, add_dotProduct, F2.sign_add,
+    mul_left_comm, F2.sign_mul_self, mul_one]
 
 omit [Fintype S] [DecidableEq S] in
 theorem IsLogicalPair.sum_jointProj (h : IsLogicalPair δ Z X) : ∑ x, jointProj Z x = 1 := by
   unfold jointProj
   rw [← smul_sum, sum_comm]
   simp only [← Finset.sum_smul]
-  have h1 : ∀ u : P → F2, ∑ x : P → F2, sgn (u ⬝ᵥ x) =
+  have h1 : ∀ u : P → F2, ∑ x : P → F2, F2.sign ℂ (u ⬝ᵥ x) =
       if u = 0 then (2 : ℂ) ^ Fintype.card P else 0 := fun u => by
     rw [← sum_sgn_dotProduct]
     exact sum_congr rfl fun x _ => by rw [dotProduct_comm]

@@ -214,7 +214,7 @@ theorem det_qubit (A : M2) : A.det = A 0 0 * A 1 1 - A 0 1 * A 1 0 :=
 theorem qubit_ext {A B : M2} (h00 : A 0 0 = B 0 0) (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0)
     (h11 : A 1 1 = B 1 1) : A = B := by
   ext a b
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;> rcases Matrix.zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · exact h00
   · exact h01
   · exact h10
@@ -277,7 +277,7 @@ theorem posSemidef_pauliCoords {c : Fin 4 → ℝ} (h0 : 0 ≤ c 0)
     · have hAA : Aᴴ * A = ((2 * r : ℝ) : ℂ) • A := by
         rw [pauliCoords_conjTranspose]
         apply qubit_ext <;>
-          simp only [Matrix.mul_apply, sum_zmod2, Matrix.smul_apply, smul_eq_mul, A,
+          simp only [Matrix.mul_apply, F2.sum_eq, Matrix.smul_apply, smul_eq_mul, A,
             pauliCoords_00, pauliCoords_01, pauliCoords_10, pauliCoords_11] <;>
           apply Complex.ext <;> simp <;> nlinarith [hr2]
       have : A = (((2 * r)⁻¹ : ℝ) : ℂ) • (Aᴴ * A) := by

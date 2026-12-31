@@ -246,7 +246,7 @@ private theorem s2_pow_four : s2 ^ 4 = 1 / 4 := by
 
 private theorem measCovec_zero (s : Bool) (a : Fin 2) :
     measCovec 0 s a = s2 * czSign (if s then 1 else 0) a := by
-  fin_cases a <;> cases s <;> simp [measCovec, czSign, sgn]
+  fin_cases a <;> cases s <;> simp [measCovec, czSign, F2.boolSign]
 
 private theorem plus_apply (a : Fin 2) : plus a = s2 := by
   fin_cases a <;> rfl
@@ -256,7 +256,7 @@ private theorem plus_apply (a : Fin 2) : plus a = s2 := by
 control `c` and the output `o` the state `CNOT ψ`, up to the Pauli byproduct
 `Z^{s₁} ⊗ Z^{s₁} X^{s₂}`, the sign `(-1)^{s₁ s₂}` and the amplitude `1/2`. -/
 theorem cnotPattern_eq (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) :
-    cnotPattern s₁ s₂ ψ = ((1 / 2 : ℂ) * sgn (s₁ && s₂)) •
+    cnotPattern s₁ s₂ ψ = ((1 / 2 : ℂ) * F2.boolSign ℝ (s₁ && s₂)) •
       ((zPow s₁ ⊗ₖ (zPow s₁ * xPow s₂)) *ᵥ (cnot *ᵥ ψ)) := by
   funext ⟨c, o⟩
   have hterm : ∀ t m : Fin 2, measCovec 0 s₁ t * measCovec 0 s₂ m * cnotPatternState ψ c t m o =
@@ -267,7 +267,7 @@ theorem cnotPattern_eq (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) :
   simp only [cnotPattern, hterm, ← Finset.mul_sum, s2_pow_four]
   cases s₁ <;> cases s₂ <;> fin_cases c <;> fin_cases o <;>
     simp [-mulVec_mulVec, Fin.sum_univ_two, czSign, mulVec, dotProduct, cnot, zPow, xPow,
-      pauliX, pauliZ, sgn, Fintype.sum_prod_type, kroneckerMap_apply] <;> ring
+      pauliX, pauliZ, F2.boolSign, Fintype.sum_prod_type, kroneckerMap_apply] <;> ring
 
 /-- The squared norm of a two-qubit state. -/
 noncomputable def normSq4 (ψ : Fin 2 × Fin 2 → ℂ) : ℝ := ∑ p, Complex.normSq (ψ p)
@@ -278,7 +278,8 @@ theorem normSq4_cnotPattern (s₁ s₂ : Bool) (ψ : Fin 2 × Fin 2 → ℂ) :
   rw [cnotPattern_eq]
   cases s₁ <;> cases s₂ <;>
     simp [-mulVec_mulVec, normSq4, Fin.sum_univ_two, mulVec, dotProduct, cnot, zPow, xPow,
-      pauliX, pauliZ, sgn, Fintype.sum_prod_type, kroneckerMap_apply, Complex.normSq_mul] <;> ring
+      pauliX, pauliZ, F2.boolSign, Fintype.sum_prod_type, kroneckerMap_apply,
+        Complex.normSq_mul] <;> ring
 
 /-! ### Universality -/
 

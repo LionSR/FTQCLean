@@ -34,7 +34,7 @@ open Reflect
 /-! ### The logical value of a string -/
 
 /-- The logical value of a string from its class. -/
-def lvN (c : ℕ) : F2 := b2f ((c ^^^ clsOf (decN c).testBit).testBit 3)
+def lvN (c : ℕ) : F2 := F2.ofBool ((c ^^^ clsOf (decN c).testBit).testBit 3)
 
 theorem logicalValue_eq (w : Fin 7 → F2) : logicalValue w = lvN (cls w) := rfl
 

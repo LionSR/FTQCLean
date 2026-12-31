@@ -52,7 +52,7 @@ theorem tail (i : Fin (T + 1)) (hi : T ≤ i.val + (F2.support g).card) :
     F2.support (final g + acc g i.castSucc) ⊆ foot (F2.support g) := by
   have e := sum_filter_add_sum_filter_not univ (fun j => j ≤ i.castSucc) (data g)
   change acc g i.castSucc + _ = final g at e
-  rw [← e, add_comm _ (acc _ _), ← add_assoc, twice, zero_add]
+  rw [← e, add_comm _ (acc _ _), ← add_assoc, F2.vec_add_self, zero_add]
   refine part _ _ fun j hj => ?_
   have a : i.val < j.val := lt_of_not_ge (mem_filter.mp hj).2
   unfold late

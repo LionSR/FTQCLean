@@ -115,10 +115,10 @@ theorem loadM_ppoB (hι : Function.Injective ι) (x z : Q → Bool) :
   by_cases hV : V = toF (extL ι x 0)
   · subst hV
     obtain ⟨hV1, hV2⟩ := (eq_extL_iff hι x _).mp rfl
-    have e : ∀ w : Q' → Bool, sg (toF (extL ι z w) ⬝ᵥ (U + toF (extL ι x 0))) =
-        sg (toF z ⬝ᵥ (U ∘ ι + toF x)) * sg (toF w ⬝ᵥ offL ι U) := by
+    have e : ∀ w : Q' → Bool, F2.sign ℂ (toF (extL ι z w) ⬝ᵥ (U + toF (extL ι x 0))) =
+        F2.sign ℂ (toF z ⬝ᵥ (U ∘ ι + toF x)) * F2.sign ℂ (toF w ⬝ᵥ offL ι U) := by
       intro w
-      rw [dot_extL hι, sg_add, offL_add, hV1, add_zero]
+      rw [dot_extL hι, F2.sign_add, offL_add, hV1, add_zero]
       congr 3
       funext q
       rw [Pi.add_apply, ← hV2]

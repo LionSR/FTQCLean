@@ -97,7 +97,7 @@ structure IsSynLinear (P : Frag (κ ⊕ X)) (T : (P.Loc → F2) → Symp κ F2)
   /-- The normalizer has trivial syndrome. -/
   syn_dual : ∀ n ∈ Symp.dual V, syn n = 0
 
-theorem add_self_U (u : U) : u + u = 0 := f2_add_self u
+theorem add_self_U (u : U) : u + u = 0 := ZModModule.add_self u
 
 omit [Module F2 U] in
 /-- **The syndrome-linear form from a rule that reads a syndrome.** If the fault-free fragment

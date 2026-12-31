@@ -369,11 +369,6 @@ theorem clusterSchedule_slab {ℓ s B n : ℕ} (hℓ : 1 ≤ ℓ) (hs : 2 * ℓ 
 
 /-! ### Every window target is solvable -/
 
-/-- An element of `F2` is its own indicator of being nonzero (used for the
-spatial projection of DKLP §6.1). -/
-private theorem ite_ne_zero_eq (x : F2) : (if x ≠ 0 then (1 : F2) else 0) = x := by
-  rcases F2.eq_zero_or_eq_one x with h | h <;> simp [h]
-
 /-- **Spatial projection of a set closed below a layer** (DKLP §6.1: the syndrome of a chain
 closed below a time slice is the boundary of its accumulated spatial part). If the links of `A`
 lie below layer `t₀ + 2 ≤ T + 1` and `A` has parity `0` at every vertex below that layer, then the
@@ -434,7 +429,7 @@ theorem exists_push (t₀ : ℕ) (ht : t₀ + 1 ≤ T) (A : Finset (Loc L T))
     funext q
     simp only [ofSet, show t₀ + 1 < T + 1 by omega, ↓reduceDIte, hP, mem_image, mem_filter,
       mem_univ, true_and]
-    rw [← ite_ne_zero_eq (acc f t₀ q)]
+    rw [← F2.ite_ne_zero (acc f t₀ q)]
     congr 1
     apply propext
     constructor

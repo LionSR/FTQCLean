@@ -365,7 +365,7 @@ theorem mem_sympStab_of_cssLogCoord_eq_zero {v : Symp Q F2} (hx : Symp.x v ∈ C
       refine sum_eq_zero fun p _ => ?_
       rw [smul_dotProduct, dotProduct_comm, congrFun h0.2 p, Pi.zero_apply, smul_zero]
     have e : w = (w + logX (cssPrepBasis C) (cssLogPiv C) a) +
-        logX (cssPrepBasis C) (cssLogPiv C) a := (add_add_cancel_F2 _ _).symm
+        logX (cssPrepBasis C) (cssLogPiv C) a := (F2.vec_add_add_cancel _ _).symm
     rw [e, add_dotProduct, LinearCode.mem_dual.1 hz _ ha, hlog, add_zero]
 
 /-- **The logical coordinates take every value on the points of zero syndrome**: the `X` part

@@ -49,7 +49,7 @@ def pz (t : Bool) (v : Q → F2) : Pauli Q := if t then ⟨0, v, 0⟩ else ⟨v,
 
 /-- The bits of a Pauli operator of type `t` after a location of a pure run. -/
 def vStep (t β g : Bool) : Op Q → (Q → F2) → Q → F2
-  | .prep q, v => Function.update v q (if β = t then 0 else bf g)
+  | .prep q, v => Function.update v q (if β = t then 0 else F2.ofBool g)
   | .meas _, v => v
   | .cnot c t' _, v => Function.update v t' (v t' + v c)
   | .wait _, v => v
@@ -253,7 +253,7 @@ theorem toP_xRun_of_pRun (t : Bool) (β h p d g F A : L → Bool) (P : List (L �
     · rw [i4 l hl hA]
       cases b <;> simp [hl]
   · simp only [hl, false_and, ↓reduceIte]
-    change sg (bf (false && _)) = 1
+    change F2.sign ℂ (F2.ofBool (false && _)) = 1
     simp
 
 end PRun
@@ -301,12 +301,14 @@ theorem pRun_tprep (t : Bool) (β g F A : L → Bool) (b : B) (lab : Fin 7 → L
     (hF : ∀ i, F (lab i) = if β (lab i) = t then boolOf (v (b, i)) else false)
     (hA : ∀ i, A (lab i) = if β (lab i) = t then false else boolOf (v (b, i))) :
     PRun t β g F A ((List.finRange 7).map fun i => (lab i, Op.prep (b, i))) v
-      (fun x => if x.1 = b then (if β (lab x.2) = t then 0 else bf (g (lab x.2))) else v x) := by
+      (fun x => if x.1 = b then (if β (lab x.2) = t then 0 else F2.ofBool (g (lab x.2))) else v x)
+        := by
   have key : ∀ (is : List (Fin 7)), is.Nodup → ∀ v : B × Fin 7 → F2,
       (∀ j ∈ is, F (lab j) = if β (lab j) = t then boolOf (v (b, j)) else false) →
       (∀ j ∈ is, A (lab j) = if β (lab j) = t then false else boolOf (v (b, j))) →
       PRun t β g F A (is.map fun i => (lab i, Op.prep (b, i))) v
-        (fun x => if x.1 = b ∧ x.2 ∈ is then (if β (lab x.2) = t then 0 else bf (g (lab x.2)))
+        (fun x => if x.1 = b ∧ x.2 ∈ is then (if β (lab x.2) =
+          t then 0 else F2.ofBool (g (lab x.2)))
           else v x) := by
     intro is
     induction is with
@@ -610,7 +612,7 @@ theorem act_pz_prefix (E : STower.Circuit Out) (σ : E.L → ℕ)
         XFr (sft E.fixC).L (sft E.fixC).Q).toP = ⟨0, fun _ _ => 1, if E.basis l then
           ⟨0, qubWord (dataQub E σ q) d, 0⟩ else ⟨qubWord (dataQub E σ q) d, 0, 0⟩⟩ :=
       PFrame.mk_eq rfl (funext fun _ => funext fun _ => by
-        change sg (bf (false && _)) = 1
+        change F2.sign ℂ (F2.ofBool (false && _)) = 1
         simp) rfl
     rw [hY]
     exact h
@@ -647,7 +649,7 @@ theorem act_pz_prefix (E : STower.Circuit Out) (σ : E.L → ℕ)
     intro x hx
     obtain ⟨x', hx', hxb⟩ := List.mem_flatMap.mp hx
     refine ⟨⟨rfl, funext fun b => ?_⟩, fun z hz => ⟨rfl, ?_⟩⟩
-    · change sg (bf (false && _)) = 1
+    · change F2.sign ℂ (F2.ofBool (false && _)) = 1
       simp
     · refine qubWord_apply_of_ne d fun i he => ?_
       rcases mem_supp_blockProg _ x' hxb ((mem_opSupp_iff _ _).mp hz) with
@@ -695,7 +697,7 @@ theorem prepCell_ne_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' :
 
 /-- The flip of a cell of a preparation, read through the sources of the encoder. -/
 theorem prep_flip_bits (c : Prop) {_ : Decidable c} (a t e : Bool) (h : c ↔ a = true) :
-    (if c then false else e) = (if (t + a) = t then boolOf (bf e) else false) := by
+    (if c then false else e) = (if (t + a) = t then boolOf (F2.ofBool e) else false) := by
   by_cases hc : c
   · simp only [hc, ↓reduceIte, h.mp hc]
     cases t <;> rfl
@@ -714,7 +716,7 @@ theorem cell_sign_bits (c : Prop) {_ : Decidable c} (e b : Bool)
 
 /-- The sign bit of a cell of a preparation, read through the sources of the encoder. -/
 theorem prep_sign_bits (c : Prop) {_ : Decidable c} (a t e : Bool) (h : c ↔ a = true) :
-    (if c then e else false) = (if (t + a) = t then false else boolOf (bf e)) := by
+    (if c then e else false) = (if (t + a) = t then false else boolOf (F2.ofBool e)) := by
   by_cases hc : c
   · simp only [hc, ↓reduceIte, h.mp hc]
     cases t <;> cases e <;> rfl
@@ -787,7 +789,7 @@ theorem act_flFrame_prep (E : STower.Circuit Out) (σ : E.L → ℕ)
     exact cellWord_apply_of_ne d fun j => prepCell_ne_measCell E σ l.val l' j i
   have hpc : ∀ i, (Sum.inl (lab i) : (ftW E σ).L) ∈ prepCells E σ ↔ srcs i = true :=
     prepCell_mem_prepCells E σ hm
-  have hv : ∀ i, v (Sum.inl q, i) = bf (d i) := fun i =>
+  have hv : ∀ i, v (Sum.inl q, i) = F2.ofBool (d i) := fun i =>
     qubWord_apply (c := dataQub E σ q) (fun i j h => congrArg Prod.snd h) d i
   have hv0 : ∀ x : BN E.Q E.L (Lnk P) × Fin 7, x.1 ≠ Sum.inl q → v x = 0 := fun x hx =>
     qubWord_apply_of_ne d fun i he => hx (congrArg Prod.fst he).symm
@@ -807,7 +809,8 @@ theorem act_flFrame_prep (E : STower.Circuit Out) (σ : E.L → ℕ)
       rw [hv, hTl]
       exact prep_sign_bits _ _ _ _ (hpc i))
   have hv' : (fun x : BN E.Q E.L (Lnk P) × Fin 7 => if x.1 = Sum.inl q then
-      (if D.basis (lab x.2) = t then 0 else bf ((0 : D.L → Bool) (lab x.2))) else v x) = 0 := by
+      (if D.basis (lab x.2) = t then 0 else F2.ofBool ((0 : D.L → Bool) (lab x.2))) else v x) = 0 :=
+        by
     funext x
     by_cases hx : x.1 = Sum.inl q
     · simp only [hx, ↓reduceIte]
@@ -891,7 +894,8 @@ theorem pRun_tmeas {L B : Type} [DecidableEq B] (t : Bool) (β g F A : L → Boo
 
 /-- The word `d` on the seven qubits of a block, as words of the blocks. -/
 theorem qubWord_blk {B : Type} [DecidableEq B] (b : B) (d : W7) :
-    qubWord (fun i => (b, i)) d = fun r => bf (Function.update (0 : B → W7) b d r.1 r.2) := by
+    qubWord (fun i => (b, i)) d = fun r => F2.ofBool (Function.update (0 : B → W7) b d r.1 r.2) :=
+      by
   funext ⟨b', j⟩
   simp only [qubWord]
   by_cases hb : b' = b
@@ -1114,7 +1118,7 @@ theorem act_flFrame_meas (E : STower.Circuit Out) (σ : E.L → ℕ)
       bw (Function.update 0 b (if t then 0 else d)) (Function.update 0 b (if t then d else 0))
         0⟩ :=
     PFrame.mk_eq rfl (funext fun _ => funext fun _ => by
-      change sg (bf (false && _)) = 1
+      change F2.sign ℂ (F2.ofBool (false && _)) = 1
       simp) (pz_qubWord_blk t b d)
   have h1' : (⟨0, 0, 0, pz t v⟩ : XFr D.L D.Q).toP.act (runC (R₁ ++ G₁) (idealM D)) =
       runC (R₁ ++ G₁) (idealM D) := by

@@ -88,7 +88,8 @@ program. -/
 theorem outVal_postCat (S : STower.Circuit Out) (E : Pre S.Q) (F : (postCat S E).L → Fault)
     {w w' : PV S.Q} (hw : E.back 0 (some w) = some w') :
     (postCat S E).outVal F w = fun r => if r ∘ Sum.inr = 0 then
-      sg (bf (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog 0) w)) *
+      F2.sign ℂ (F2.ofBool (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr)
+        E.prog 0) w)) *
         S.outVal (F ∘ Sum.inl) w' (r ∘ Sum.inl) else 0 := by
   refine eq_of_sum_chiR_eq fun a => ?_
   rw [(postCat S E).fourier_outVal]
@@ -360,11 +361,13 @@ theorem sum_outVal_postCat {Out : Type} (S : STower.Circuit Out) (E : Pre S.Q)
     (F : (postCat S E).L → Fault) {w w' : PV S.Q} (hw : E.back 0 (some w) = some w')
     (g : (S.L → Bool) → ℂ) :
     ∑ r, g (r ∘ Sum.inl) * (postCat S E).outVal F w r = ∑ ρ, g ρ *
-      (sg (bf (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog 0) w)) *
+      (F2.sign ℂ (F2.ofBool (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr)
+        E.prog 0) w)) *
         S.outVal (F ∘ Sum.inl) w' ρ) := by
   rw [outVal_postCat S E F hw]
   exact sum_sum_records g fun ρ =>
-    sg (bf (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog 0) w)) *
+    F2.sign ℂ (F2.ofBool (spair (frun E.basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr) E.prog
+      0) w)) *
       S.outVal (F ∘ Sum.inl) w' ρ
 
 section Level
@@ -470,9 +473,11 @@ theorem level_out [Fintype I] [DecidableEq I] (hC : PrepFirstS ∅ C.prog) {o : 
       (∀ i, CleanOut C o Φ F i → e.1 (o i) = false ∧ e.2 (o i) = false) ∧
       ∀ A A' : C.Q → Bool, (∀ q, (∀ i, o i ≠ q) → A q = false ∧ A' q = false) → ∀ s,
         ∑ r : (dft C o).L → Bool, (if decS C (r ∘ Sum.inl) = s then
-          sg (bf (Circuit.errSign (outCor C (r ∘ Sum.inl)) ((0, A, A') : PV C.Q))) else 0) *
+          F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C (r ∘ Sum.inl)) ((0, A,
+            A') : PV C.Q))) else 0) *
             (dft C o).outVal F (outOp C A A') r =
-          sg (bf (Circuit.errSign e ((0, A, A') : PV C.Q))) * C.outVal G (0, A, A') s := by
+          F2.sign ℂ (F2.ofBool (Circuit.errSign e ((0, A, A') : PV C.Q))) * C.outVal G (0, A,
+            A') s := by
   obtain ⟨G, hG, hfr, hcl⟩ := frame_simS_out C (F := F ∘ Sum.inl) hF
   replace hfr : C.frec G = decS C ((sft C).frec (F ∘ Sum.inl)) := hfr
   set φ := (sft C).frec (F ∘ Sum.inl) with hφ
@@ -516,12 +521,12 @@ theorem level_out [Fintype I] [DecidableEq I] (hC : PrepFirstS ∅ C.prog) {o : 
         · rfl
     have hz : ∀ q, (∀ y ∈ C.prog, q ∉ y.2.supp) → A q = false ∧ A' q = false := fun q hq =>
       hA q fun i h => let ⟨y, hy, hs⟩ := hO i; hq y hy (h ▸ hs)
-    set u : ℂ := sg (bf (Circuit.errSign (outCor C φ) ((0, A, A') : PV C.Q)))
-    set v : ℂ := sg (bf (spair D (outOp C A A')))
-    set w : ℂ := sg (bf (Circuit.errSign E x₀))
+    set u : ℂ := F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C φ) ((0, A, A') : PV C.Q)))
+    set v : ℂ := F2.sign ℂ (F2.ofBool (spair D (outOp C A A')))
+    set w : ℂ := F2.sign ℂ (F2.ofBool (Circuit.errSign E x₀))
     refine (sum_outVal_postCat (sft C) (decPost (outB C o)) F hback fun ρ =>
       if decS C ρ = s then
-        sg (bf (Circuit.errSign (outCor C ρ) ((0, A, A') : PV C.Q))) else 0).trans ?_
+        F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C ρ) ((0, A, A') : PV C.Q))) else 0).trans ?_
     rw [(sft C).outVal_shift]
     refine (Equiv.sum_comp (Equiv.addRight φ) _).symm.trans ?_
     have hbb : ∀ {T : Type} (x y : T → Bool), x + y + y = x := fun x y => by
@@ -530,7 +535,8 @@ theorem level_out [Fintype I] [DecidableEq I] (hC : PrepFirstS ∅ C.prog) {o : 
       exact this _ _
     have h2 : ∀ ρ : (sft C).L → Bool,
         (if decS C (Equiv.addRight φ ρ) = s then
-          (sg (bf (Circuit.errSign (outCor C (Equiv.addRight φ ρ)) ((0, A, A') : PV C.Q))) : ℂ)
+          (F2.sign ℂ (F2.ofBool (Circuit.errSign (outCor C (Equiv.addRight φ ρ)) ((0, A,
+            A') : PV C.Q))) : ℂ)
             else 0) * (v * (w * (sft C).outVal 0 x₀ (Equiv.addRight φ ρ + φ))) =
         u * v * w * (if decS C ρ = s + C.frec G then (sft C).outVal 0 x₀ ρ else 0) := by
       intro ρ
@@ -579,9 +585,10 @@ theorem level_out [Fintype I] [DecidableEq I] (hC : PrepFirstS ∅ C.prog) {o : 
       simp only [Circuit.errSign, s3]
       abel
     rw [h4]
-    simp only [bf_add, sg_add]
+    simp only [bf_add, F2.sign_add]
     linear_combination (-(u * v * w * C.outVal 0 (0, A, A') (s + C.frec G))) *
-      sg_mul_self (bf (Circuit.errSign (C.endFrame G) ((0, A, A') : PV C.Q)))
+      F2.sign_mul_self (R := ℂ) (F2.ofBool (Circuit.errSign (C.endFrame G) ((0, A,
+        A') : PV C.Q)))
 
 end Level
 

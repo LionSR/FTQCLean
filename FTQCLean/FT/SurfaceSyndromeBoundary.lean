@@ -20,7 +20,7 @@ a charged failure.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -59,7 +59,7 @@ theorem clean_law (r : Tape m T) :
     ∃ c : ℂ, ∀ ψ ∈ (incoming m).codeSpace, circuit 0 r *ᵥ ψ = c • ψ := by
   obtain ⟨e, h⟩ := represents (0 : MemoryDraw m T)
   obtain ⟨a, g⟩ := (induced (0 : MemoryDraw m T)).step.law r (clean_good m T) trivial
-  refine ⟨bitSign e * a, fun ψ enc => ?_⟩
+  refine ⟨F2.sign ℂ e * a, fun ψ enc => ?_⟩
   have k := g ψ enc
   change _ = a • ((1 : Matrix (Early.Word m) (Early.Word m) ℂ) *ᵥ ψ) at k
   rw [h, Matrix.smul_mulVec, k, Matrix.one_mulVec, smul_smul]

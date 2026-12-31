@@ -135,6 +135,13 @@ theorem indicator_support [Fintype ι] [DecidableEq ι] (f : ι → F2) :
   · simp [hi]
   · simp [F2.eq_one_of_ne_zero hi]
 
+/-- The indicator of a symmetric difference is the sum of the indicators. -/
+theorem indicator_symmDiff [DecidableEq ι] (A B : Finset ι) :
+    indicator (symmDiff A B) = indicator A + indicator B := by
+  funext i
+  simp only [Pi.add_apply, indicator_apply, Finset.mem_symmDiff]
+  by_cases hA : i ∈ A <;> by_cases hB : i ∈ B <;> simp [hA, hB, CharTwo.add_self_eq_zero]
+
 @[simp]
 theorem hammingNorm_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
     hammingNorm (indicator S) = S.card := by

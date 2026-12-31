@@ -63,8 +63,8 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 /-- The character sum over the vectors over `F2`: `∑_u (-1)^(w · u)` is `2^n` at `w = 0` and `0`
 elsewhere. -/
 theorem sum_sg_dot_F2 (w : Q → F2) :
-    ∑ u : Q → F2, sg (w ⬝ᵥ u) = if w = 0 then (2 : ℂ) ^ Fintype.card Q else 0 := by
-  rw [← sum_sg_dot w, ← Fintype.sum_equiv (eqvF Q) (fun z => sg (w ⬝ᵥ toF z)) _ fun _ => rfl]
+    ∑ u : Q → F2, F2.sign ℂ (w ⬝ᵥ u) = if w = 0 then (2 : ℂ) ^ Fintype.card Q else 0 := by
+  rw [← sum_sg_dot w, ← Fintype.sum_equiv (eqvF Q) (fun z => F2.sign ℂ (w ⬝ᵥ toF z)) _ fun _ => rfl]
   simp_rw [dotProduct_comm w]
 
 theorem ppCoef_sum {ι : Type} (s : Finset ι) (σ : ι → Matrix (Q → F2) (Q → F2) ℂ)
@@ -88,11 +88,12 @@ theorem ppCoef_ppoB (x' z' x z : Q → Bool) :
   by_cases hx : x' = x
   · subst hx
     simp only [↓reduceIte, true_and]
-    have e : ∀ u, sg (toF z' ⬝ᵥ (u + toF x')) * sg (toF z ⬝ᵥ (u + toF x')) =
-        sg ((toF z' + toF z) ⬝ᵥ (u + toF x')) := fun u => by rw [add_dotProduct, sg_add]
+    have e : ∀ u, F2.sign ℂ (toF z' ⬝ᵥ (u + toF x')) * F2.sign ℂ (toF z ⬝ᵥ (u + toF x')) =
+        F2.sign ℂ ((toF z' + toF z) ⬝ᵥ (u + toF x')) := fun u => by rw [add_dotProduct, F2.sign_add]
     simp only [e]
-    rw [Fintype.sum_equiv (Equiv.addRight (toF x')) (fun u => sg ((toF z' + toF z) ⬝ᵥ (u + toF x')))
-      (fun u => sg ((toF z' + toF z) ⬝ᵥ u)) fun _ => rfl, sum_sg_dot_F2]
+    rw [Fintype.sum_equiv (Equiv.addRight (toF x')) (fun u => F2.sign ℂ ((toF z' + toF z) ⬝ᵥ (u +
+      toF x')))
+      (fun u => F2.sign ℂ ((toF z' + toF z) ⬝ᵥ u)) fun _ => rfl, sum_sg_dot_F2]
     by_cases hz : z' = z
     · subst hz
       simp [F2.vec_add_self]
@@ -117,7 +118,7 @@ theorem ppCoef_pmat_conj (ρ : Matrix (Q → F2) (Q → F2) ℂ) (a b x z : Q �
       toF z ⬝ᵥ (u + toF x) + (toF b ⬝ᵥ (u + toF a) + toF b ⬝ᵥ (toF x + toF a)) := by
     simp only [add_dotProduct, dotProduct_add]
     linear_combination F2.add_self (toF z ⬝ᵥ toF a)
-  rw [e, sg_add, sg_add]
+  rw [e, F2.sign_add, F2.sign_add]
   ring
 
 end Coef
@@ -378,12 +379,13 @@ noncomputable def sigmaTensor (ρ : ∀ i, Matrix (B i → F2) (B i → F2) ℂ)
     Matrix ((Σ i, B i) → F2) ((Σ i, B i) → F2) ℂ :=
   Matrix.of fun u v => ∏ i, ρ i (fun q => u ⟨i, q⟩) fun q => v ⟨i, q⟩
 
-theorem sg_sum {κ : Type} (s : Finset κ) (f : κ → F2) : sg (∑ i ∈ s, f i) = ∏ i ∈ s, sg (f i) :=
+theorem sg_sum {κ : Type} (s : Finset κ) (f : κ → F2) : F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s,
+  F2.sign ℂ (f i) :=
   by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert i s hi ih => rw [sum_insert hi, prod_insert hi, sg_add, ih]
+  | insert i s hi ih => rw [sum_insert hi, prod_insert hi, F2.sign_add, ih]
 
 /-- **The coefficients of a tensor product** are the products of the coefficients of the
 factors at the restricted points. -/
@@ -446,13 +448,13 @@ open scoped Classical in
 /-- **The character sum over a code**: `∑_{u ∈ V} (-1)^(w · u)` is `|V|` for `w ∈ V^⊥` and `0`
 otherwise. -/
 theorem sum_code_sg (V : LinearCode F2 Q) (w : Q → F2) :
-    ∑ u : Q → F2, (if u ∈ V then sg (w ⬝ᵥ u) else 0) =
+    ∑ u : Q → F2, (if u ∈ V then F2.sign ℂ (w ⬝ᵥ u) else 0) =
       if w ∈ V.dual then (Nat.card V : ℂ) else 0 := by
   split_ifs with hw
   · rw [natCard_code_eq_sum]
     refine Finset.sum_congr rfl fun u _ => ?_
     split_ifs with hu
-    · rw [dotProduct_comm, LinearCode.mem_dual.1 hw u hu, sg_zero]
+    · rw [dotProduct_comm, LinearCode.mem_dual.1 hw u hu, F2.sign_zero]
     · rfl
   · obtain ⟨u₀, hu₀, h₀⟩ : ∃ u₀ ∈ V, u₀ ⬝ᵥ w ≠ 0 := by
       by_contra h
@@ -463,18 +465,18 @@ theorem sum_code_sg (V : LinearCode F2 Q) (w : Q → F2) :
     have hmem : ∀ u, u + u₀ ∈ V ↔ u ∈ V := fun u =>
       ⟨fun h => by simpa [add_assoc, F2.vec_add_self] using V.add_mem h hu₀,
         fun h => V.add_mem h hu₀⟩
-    have hshift : ∑ u : Q → F2, (if u ∈ V then sg (w ⬝ᵥ u) else 0) =
-        ∑ u : Q → F2, (if u + u₀ ∈ V then sg (w ⬝ᵥ (u + u₀)) else 0) :=
+    have hshift : ∑ u : Q → F2, (if u ∈ V then F2.sign ℂ (w ⬝ᵥ u) else 0) =
+        ∑ u : Q → F2, (if u + u₀ ∈ V then F2.sign ℂ (w ⬝ᵥ (u + u₀)) else 0) :=
       (Fintype.sum_equiv (Equiv.addRight u₀) _ _ fun _ => rfl).symm
-    have hneg : ∑ u : Q → F2, (if u + u₀ ∈ V then sg (w ⬝ᵥ (u + u₀)) else 0) =
-        -∑ u : Q → F2, (if u ∈ V then sg (w ⬝ᵥ u) else 0) := by
+    have hneg : ∑ u : Q → F2, (if u + u₀ ∈ V then F2.sign ℂ (w ⬝ᵥ (u + u₀)) else 0) =
+        -∑ u : Q → F2, (if u ∈ V then F2.sign ℂ (w ⬝ᵥ u) else 0) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun u _ => ?_
       simp only [hmem]
       split_ifs
-      · rw [dotProduct_add, sg_add, h1, sg_one, mul_neg_one]
+      · rw [dotProduct_add, F2.sign_add, h1, F2.sign_one, mul_neg_one]
       · simp
-    have h2 : (2 : ℂ) * ∑ u : Q → F2, (if u ∈ V then sg (w ⬝ᵥ u) else 0) = 0 := by
+    have h2 : (2 : ℂ) * ∑ u : Q → F2, (if u ∈ V then F2.sign ℂ (w ⬝ᵥ u) else 0) = 0 := by
       linear_combination hshift + hneg
     simpa using h2
 
@@ -490,16 +492,16 @@ theorem ppCoef_cssRho (V : LinearCode F2 Q) (x z : Q → Bool) :
   · have hmem : ∀ u, u + toF x ∈ V ↔ u ∈ V := fun u =>
       ⟨fun h => by simpa [add_assoc, F2.vec_add_self] using V.add_mem h hx,
         fun h => V.add_mem h hx⟩
-    have e : ∀ u, cssRho V u (toF x) * sg (toF z ⬝ᵥ (u + toF x)) = (Nat.card V : ℂ)⁻¹ *
-        (if u + toF x ∈ V then sg (toF z ⬝ᵥ (u + toF x)) else 0) := by
+    have e : ∀ u, cssRho V u (toF x) * F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) = (Nat.card V : ℂ)⁻¹ *
+        (if u + toF x ∈ V then F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) else 0) := by
       intro u
       rw [cssRho_apply, hmem]
       simp only [hx, and_true]
       split_ifs <;> ring
     simp only [e, ← Finset.mul_sum]
     rw [Fintype.sum_equiv (Equiv.addRight (toF x))
-      (fun u => if u + toF x ∈ V then sg (toF z ⬝ᵥ (u + toF x)) else 0)
-      (fun u => if u ∈ V then sg (toF z ⬝ᵥ u) else 0) fun _ => rfl, sum_code_sg]
+      (fun u => if u + toF x ∈ V then F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) else 0)
+      (fun u => if u ∈ V then F2.sign ℂ (toF z ⬝ᵥ u) else 0) fun _ => rfl, sum_code_sg]
     simp only [hx, true_and]
     split_ifs
     · field_simp [natCard_code_ne_zero V]
@@ -522,12 +524,12 @@ theorem eq_trace_smul_cssRho {V : LinearCode F2 Q} {ρ : Matrix (Q → F2) (Q �
       by_contra h
       exact hu (LinearCode.mem_dual.2 fun b hb => by_contra fun hne => h ⟨b, hb, hne⟩)
     have h := congrFun (congrFun (hZ b hb) u) v
-    rw [pmat_mul_apply, add_zero, F2.eq_one_of_ne_zero hbu, sg_one] at h
+    rw [pmat_mul_apply, add_zero, F2.eq_one_of_ne_zero hbu, F2.sign_one] at h
     linear_combination (-1 / 2 : ℂ) * h
   have h1 : ∀ u v, u ∈ V → ρ u v = ρ 0 v := by
     intro u v hu
     have h := congrFun (congrFun (hX u hu) 0) v
-    rwa [pmat_mul_apply, zero_dotProduct, sg_zero, one_mul, zero_add] at h
+    rwa [pmat_mul_apply, zero_dotProduct, F2.sign_zero, one_mul, zero_add] at h
   have hs : ∀ u v, ρ u v = star (ρ v u) := fun u v => by
     conv_lhs => rw [← hH]
     rfl
@@ -566,12 +568,12 @@ theorem sel_encPoint (t : Q → Bool) :
       else ofF (Symp.z (encPoint D (toF t))) q) = t := by
   funext q
   split_ifs with hq
-  · have e : Symp.x (encPoint D (toF t)) q = bf (t q) := by
+  · have e : Symp.x (encPoint D (toF t)) q = F2.ofBool (t q) := by
       rw [encPoint_apply, Symp.x_mk, encX_apply_of_mem D _ hq]
       simp [PivotBasis.pivIn, hq]
     simp only [ofF, e]
     cases t q <;> rfl
-  · have e : Symp.z (encPoint D (toF t)) q = bf (t q) := by
+  · have e : Symp.z (encPoint D (toF t)) q = F2.ofBool (t q) := by
       rw [encPoint_apply, Symp.z_mk, encZ_apply_of_notMem D _ hq]
       simp [PivotBasis.offIn, hq]
     simp only [ofF, e]

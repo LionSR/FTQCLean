@@ -18,7 +18,7 @@ faults are observed.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 

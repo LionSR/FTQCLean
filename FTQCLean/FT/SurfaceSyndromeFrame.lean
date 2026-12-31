@@ -17,7 +17,7 @@ on these same ports. The sign tracked below is independent of the input.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -103,7 +103,7 @@ theorem exponent_update (b : P → F2) :
 variable [DecidableEq P] [DecidableEq C]
 
 def Sound (M : Matrix (C ⊕ P → F2) (P → F2) ℂ) : Prop :=
-  ∀ w b, M w b = if w = F.pos A b then bitSign (F.exponent b) else 0
+  ∀ w b, M w b = if w = F.pos A b then F2.sign ℂ (F.exponent b) else 0
 
 noncomputable def noise (d : Hit P C) : Matrix (C ⊕ P → F2) (C ⊕ P → F2) ℂ :=
   zph (Sum.elim d.az d.dz) * shift (Sum.elim d.ax d.dx)
@@ -129,8 +129,8 @@ theorem sound_start (S : Scan P C) : (0 : Frame P C).Sound 0 S.start := by
   intro w b
   rw [S.start_apply]
   change _ = if w = Sum.elim ((0 : Matrix C P F2) *ᵥ (b + 0) + 0) (b + 0)
-    then bitSign (0 + (0 : P → F2) ⬝ᵥ (b + 0)) else 0
-  simp [bitSign]
+    then F2.sign ℂ (0 + (0 : P → F2) ⬝ᵥ (b + 0)) else 0
+  simp [F2.sign]
 
 theorem Sound.cnot (h : F.Sound A M) (S : Scan P C) (t : Color) :
     F.Sound (S.mask t + A) (S.couple t * M) := by

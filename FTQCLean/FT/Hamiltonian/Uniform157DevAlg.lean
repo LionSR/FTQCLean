@@ -63,7 +63,7 @@ def BFr.sBit {L Q : Type} {live : L → Prop} (W : BFr L Q) : {l : L // live l} 
 /-- The sign `±1` of a bit at a qubit times its value: `(-1)^(z u)` is `-1` exactly when both
 bits are `1`. -/
 theorem sg_mul_eq_ite (z u : F2) :
-    sg (z * u) = if decide (u = 1) then (if decide (z = 1) then (-1 : ℂ) else 1) else 1 := by
+    F2.sign ℂ (z * u) = if decide (u = 1) then (if decide (z = 1) then (-1 : ℂ) else 1) else 1 := by
   rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> simp
 
@@ -83,7 +83,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 /-- **Two Pauli matrices commute up to the sign of the symplectic form of their bits.** -/
 theorem toMatrix_mul_comm_sg (π ρ : Pauli Q) :
     Pauli.toMatrix π * Pauli.toMatrix ρ =
-      sg (π.z ⬝ᵥ ρ.x + ρ.z ⬝ᵥ π.x) • (Pauli.toMatrix ρ * Pauli.toMatrix π) := by
+      F2.sign ℂ (π.z ⬝ᵥ ρ.x + ρ.z ⬝ᵥ π.x) • (Pauli.toMatrix ρ * Pauli.toMatrix π) := by
   rw [GenPauli.toMatrix_mul_comm, Pauli.phaseChar_toPhase, Symp.form_apply]
   have e : Symp.z π.toSymp ⬝ᵥ Symp.x ρ.toSymp - Symp.x π.toSymp ⬝ᵥ Symp.z ρ.toSymp =
       π.z ⬝ᵥ ρ.x + ρ.z ⬝ᵥ π.x := by
@@ -110,28 +110,28 @@ theorem push_comm {K K' : Bool → Matrix (Q → F2) (Q → F2) ℂ} {πU πU' �
     (hU : ∀ b, K b * Pauli.toMatrix πU = ν b • (Pauli.toMatrix πU' * K (b + a)))
     (hW : ∀ b, K' b * Pauli.toMatrix πW = μ b • (Pauli.toMatrix πW' * K (b + f)))
     {b : Bool} (hb : K (b + a + f) ≠ 0) :
-    ν b * μ (b + a) * sg (πU'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ πU'.x) =
-      sg (πU.z ⬝ᵥ πW.x + πW.z ⬝ᵥ πU.x) * (μ b * ν (b + f)) := by
+    ν b * μ (b + a) * F2.sign ℂ (πU'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ πU'.x) =
+      F2.sign ℂ (πU.z ⬝ᵥ πW.x + πW.z ⬝ᵥ πU.x) * (μ b * ν (b + f)) := by
   have hX : Pauli.toMatrix πU' * (Pauli.toMatrix πW' * K (b + a + f)) ≠ 0 :=
     toMatrix_mul_ne_zero _ (toMatrix_mul_ne_zero _ hb)
   have e1 : K' b * Pauli.toMatrix πU * Pauli.toMatrix πW =
       (ν b * μ (b + a)) • (Pauli.toMatrix πU' * (Pauli.toMatrix πW' * K (b + a + f))) := by
     rw [hU', Matrix.smul_mul, Matrix.mul_assoc, hW, Matrix.mul_smul, smul_smul]
   have e2 : K' b * Pauli.toMatrix πW * Pauli.toMatrix πU =
-      (μ b * ν (b + f) * sg (πW'.z ⬝ᵥ πU'.x + πU'.z ⬝ᵥ πW'.x)) •
+      (μ b * ν (b + f) * F2.sign ℂ (πW'.z ⬝ᵥ πU'.x + πU'.z ⬝ᵥ πW'.x)) •
         (Pauli.toMatrix πU' * (Pauli.toMatrix πW' * K (b + a + f))) := by
     rw [hW, Matrix.smul_mul, Matrix.mul_assoc, hU, Matrix.mul_smul, ← Matrix.mul_assoc,
       toMatrix_mul_comm_sg πW' πU', Matrix.smul_mul, smul_smul, smul_smul,
       add_right_comm b f a, Matrix.mul_assoc]
   have e3 : K' b * Pauli.toMatrix πU * Pauli.toMatrix πW =
-      sg (πU.z ⬝ᵥ πW.x + πW.z ⬝ᵥ πU.x) • (K' b * Pauli.toMatrix πW * Pauli.toMatrix πU) := by
+      F2.sign ℂ (πU.z ⬝ᵥ πW.x + πW.z ⬝ᵥ πU.x) • (K' b * Pauli.toMatrix πW * Pauli.toMatrix πU) := by
     rw [Matrix.mul_assoc, toMatrix_mul_comm_sg, Matrix.mul_smul, ← Matrix.mul_assoc]
   rw [e1, e2, smul_smul] at e3
   have h := smul_left_injective ℂ hX e3
   rw [add_comm (πW'.z ⬝ᵥ πU'.x)] at h
-  linear_combination sg (πU'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ πU'.x) * h +
-    sg (πU.z ⬝ᵥ πW.x + πW.z ⬝ᵥ πU.x) * μ b * ν (b + f) *
-      sg_mul_self (πU'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ πU'.x)
+  linear_combination (F2.sign ℂ) (πU'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ πU'.x) * h +
+    F2.sign ℂ (πU.z ⬝ᵥ πW.x + πW.z ⬝ᵥ πU.x) * μ b * ν (b + f) *
+      F2.sign_mul_self (R := ℂ) (πU'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ πU'.x)
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- **A relation of the phases at one value holds at both values**: if `ν (b + f) = ν b κ` at
@@ -159,7 +159,8 @@ theorem exists_skraus_ne_zero (β h p d : Bool) (op : Op Q) : ∃ b, skraus β h
 
 /-- The sign `(-1)^(s (e + a))` is the sign `(-1)^(s e)` times the sign of `s a`. -/
 theorem sg_bf_and_add_right (s e a : Bool) :
-    sg (bf (s && (e + a))) = sg (bf (s && e)) * if s && a then (-1 : ℂ) else 1 := by
+    F2.sign ℂ (F2.ofBool (s && (e + a))) = F2.sign ℂ (F2.ofBool (s && e)) * if s && a then (-1 : ℂ)
+      else 1 := by
   cases s <;> cases e <;> cases a <;> simp [show (true + true : Bool) = false from rfl]
 
 /-- **A frame trivial on the qubits of a location sees no change of the frame of a fault on
@@ -169,8 +170,8 @@ theorem sg_gStep_of_local {β h p : Bool} {op : Op Q} {g : GFault Q}
     (hg : g.xb ∈ supF (opSupp op) ∧ g.zb ∈ supF (opSupp op) ∧ g.xa ∈ supF (opSupp op) ∧
       g.za ∈ supF (opSupp op))
     {π : Pauli Q} (hπ : PTriv π (opSupp op)) (x z : Q → F2) :
-    sg (π.z ⬝ᵥ (gStep β h p op g (x, z)).1.1 + (gStep β h p op g (x, z)).1.2 ⬝ᵥ π.x) =
-      sg (π.z ⬝ᵥ x + z ⬝ᵥ π.x) := by
+    F2.sign ℂ (π.z ⬝ᵥ (gStep β h p op g (x, z)).1.1 + (gStep β h p op g (x, z)).1.2 ⬝ᵥ π.x) =
+      F2.sign ℂ (π.z ⬝ᵥ x + z ⬝ᵥ π.x) := by
   obtain ⟨c, πW', hx, hz, hW⟩ := gSand_push β h p false op g ⟨x, z, 0⟩
   dsimp only at hx hz hW
   obtain ⟨b₀, hb₀⟩ := exists_skraus_ne_zero β h p false op
@@ -189,7 +190,7 @@ theorem sg_gStep_of_local {β h p : Bool} {op : Op Q} {g : GFault Q}
   dsimp only at key
   rw [QCoh.bool_add_false] at key
   rw [← hx, ← hz]
-  have hne := sg_ne_zero (bf ((gStep β h p op g (x, z)).2.2 &&
+  have hne := sg_ne_zero (F2.ofBool ((gStep β h p op g (x, z)).2.2 &&
     (b₀ + (gStep β h p op g (x, z)).2.1 + c)))
   exact mul_left_cancel₀ hne (by linear_combination key)
 
@@ -205,9 +206,9 @@ theorem nu_gStep_of_trivF {β h p d : Bool} {op : Op Q} {g : GFault Q}
       ν b • (Pauli.toMatrix π' * skraus β h p d op 0 (b + a)))
     (x z : Q → F2) (β' : Bool) :
     ν (β' + (gStep β h p op g (x, z)).2.1) *
-        sg (π'.z ⬝ᵥ (gStep β h p op g (x, z)).1.1 + (gStep β h p op g (x, z)).1.2 ⬝ᵥ π'.x) =
+        F2.sign ℂ (π'.z ⬝ᵥ (gStep β h p op g (x, z)).1.1 + (gStep β h p op g (x, z)).1.2 ⬝ᵥ π'.x) =
       ν β' * (if (gStep β h p op g (x, z)).2.2 && a then (-1 : ℂ) else 1) *
-        sg (π.z ⬝ᵥ x + z ⬝ᵥ π.x) := by
+        F2.sign ℂ (π.z ⬝ᵥ x + z ⬝ᵥ π.x) := by
   obtain ⟨c₀, hc₀, hc⟩ := hg
   obtain ⟨c, πW', hx, hz, hW⟩ := gSand_push β h p d op g ⟨x, z, 0⟩
   dsimp only at hx hz hW
@@ -215,7 +216,8 @@ theorem nu_gStep_of_trivF {β h p d : Bool} {op : Op Q} {g : GFault Q}
   set f := (gStep β h p op g (x, z)).2.1
   set s := (gStep β h p op g (x, z)).2.2
   have hW' : ∀ b, skraus β h p d op 0 b * Pauli.toMatrix ⟨x, z, 0⟩ =
-      (c₀⁻¹ * sg (bf (s && (b + c)))) • (Pauli.toMatrix πW' * skraus β h p d op 0 (b + f)) := by
+      (c₀⁻¹ * F2.sign ℂ (F2.ofBool (s && (b + c)))) • (Pauli.toMatrix πW' * skraus β h p d op 0 (b +
+        f)) := by
     intro b
     rw [← smul_smul, ← hW b, hc b, Matrix.smul_mul, smul_smul, inv_mul_cancel₀ hc₀, one_smul]
   have key := push_comm hK hK hW' (b := b₀ + a + f)
@@ -226,14 +228,14 @@ theorem nu_gStep_of_trivF {β h p d : Bool} {op : Op Q} {g : GFault Q}
   have hν0 : ∀ b, ν b ≠ 0 := fun b h0 => by simpa [h0] using hν b
   have hρ : (if s && a then (-1 : ℂ) else 1) * (if s && a then (-1 : ℂ) else 1) = 1 := by
     split_ifs <;> norm_num
-  have hωW := sg_mul_self (π.z ⬝ᵥ x + z ⬝ᵥ π.x)
-  have hω' := sg_mul_self (π'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ π'.x)
-  have hμ : c₀⁻¹ * sg (bf (s && (b₀ + a + f + c))) ≠ 0 :=
+  have hωW := F2.sign_mul_self (R := ℂ) (π.z ⬝ᵥ x + z ⬝ᵥ π.x)
+  have hω' := F2.sign_mul_self (R := ℂ) (π'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ π'.x)
+  have hμ : c₀⁻¹ * F2.sign ℂ (F2.ofBool (s && (b₀ + a + f + c))) ≠ 0 :=
     mul_ne_zero (inv_ne_zero hc₀) (sg_ne_zero _)
   generalize (if s && a then (-1 : ℂ) else 1) = ρ at hρ key ⊢
-  generalize sg (π.z ⬝ᵥ x + z ⬝ᵥ π.x) = ωW at hωW key ⊢
-  generalize sg (π'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ π'.x) = ω' at hω' key ⊢
-  generalize sg (bf (s && (b₀ + a + f + c))) = σ at hμ key
+  generalize (F2.sign ℂ) (π.z ⬝ᵥ x + z ⬝ᵥ π.x) = ωW at hωW key ⊢
+  generalize (F2.sign ℂ) (π'.z ⬝ᵥ πW'.x + πW'.z ⬝ᵥ π'.x) = ω' at hω' key ⊢
+  generalize (F2.sign ℂ) (F2.ofBool (s && (b₀ + a + f + c))) = σ at hμ key
   have h1 : ν (b₀ + a + f + f) = ν (b₀ + a + f) * (ρ * ωW * ω') :=
     mul_left_cancel₀ hμ (by
       linear_combination (-ωW) * key - c₀⁻¹ * σ * ν (b₀ + a + f + f) * hωW)
@@ -254,7 +256,7 @@ register flipped by `W`, times the sign of the symplectic form of the two Pauli 
 the phase of `U` at the register times the signs of the sign bits of `W` at the cells that `U`
 flips. -/
 def FInv (U : PFrame L Q) (W : BFr L Q) : Prop :=
-  ∀ s : L → Bool, U.ph (s + W.c) * sg (U.pauli.z ⬝ᵥ W.x + W.z ⬝ᵥ U.pauli.x) =
+  ∀ s : L → Bool, U.ph (s + W.c) * F2.sign ℂ (U.pauli.z ⬝ᵥ W.x + W.z ⬝ᵥ U.pauli.x) =
     U.ph s * ∏ l, if W.a l && U.flip l then (-1 : ℂ) else 1
 
 omit [DecidableEq L] [DecidableEq Q] in
@@ -269,11 +271,11 @@ the flip `f`, the sign bit `s` and the new bits `x'`, `z'` of the binary frame a
 symplectic forms before and after, the invariant passes to the frames after the location. -/
 theorem finv_next {U : PFrame L Q} {W : BFr L Q} (hW : FInv U W) {l : L} (hU : U.Clean l)
     {a f s : Bool} {ν : Bool → ℂ} {π' : Pauli Q} {x' z' : Q → F2}
-    (h : ∀ β, ν (β + f) * sg (π'.z ⬝ᵥ x' + z' ⬝ᵥ π'.x) =
-      ν β * (if s && a then (-1 : ℂ) else 1) * sg (U.pauli.z ⬝ᵥ W.x + W.z ⬝ᵥ U.pauli.x)) :
+    (h : ∀ β, ν (β + f) * F2.sign ℂ (π'.z ⬝ᵥ x' + z' ⬝ᵥ π'.x) =
+      ν β * (if s && a then (-1 : ℂ) else 1) * F2.sign ℂ (U.pauli.z ⬝ᵥ W.x + W.z ⬝ᵥ U.pauli.x)) :
     FInv (U.next l a ν π') ⟨Function.update W.c l f, Function.update W.a l s, x', z'⟩ := by
   intro s₀
-  change (U.next l a ν π').ph (s₀ + Function.update W.c l f) * sg (π'.z ⬝ᵥ x' + z' ⬝ᵥ π'.x) =
+  change (U.next l a ν π').ph (s₀ + Function.update W.c l f) * F2.sign ℂ (π'.z ⬝ᵥ x' + z' ⬝ᵥ π'.x) =
     (U.next l a ν π').ph s₀ * ∏ l', if Function.update W.a l s l' &&
       Function.update U.flip l a l' then (-1 : ℂ) else 1
   have e1 : s₀ + Function.update W.c l f = Function.update (s₀ + W.c) l (s₀ l + f) := by
@@ -345,7 +347,7 @@ theorem finv_gRun (D : STower.Circuit Out) {A : Finset D.L} {G : D.L → GFault 
       (finv_astep D (hG x (hP x List.mem_cons_self)) hW hs) hch
 
 /-- The sign `(-1)^a` of `a : F2` as a power. -/
-theorem neg_one_pow_val_eq_sg (a : F2) : (-1 : ℂ) ^ a.val = sg a := rfl
+theorem neg_one_pow_val_eq_sg (a : F2) : (-1 : ℂ) ^ a.val = F2.sign ℂ a := rfl
 
 /-- **The phase of a spacetime stabilizer commutes with the frame of the faults that it avoids
 up to trivial faults** (Lemma 14.5). -/
@@ -363,17 +365,17 @@ theorem sgn_mul_mono_gfr_of_stab {D : STower.Circuit Out} {A : Finset D.L} {V : 
   have hF' := hF s
   rw [show V.shiftE (s, u) = (s + V.flip, u + V.pauli.x) from rfl,
     show (gfr D G).sh (s, u) = (s + (gfr D G).c, u + (gfr D G).x) from rfl]
-  simp only [BFr.sgn, PFrame.mono, Pi.add_apply, dotProduct_add, neg_one_pow_val_eq_sg, sg_add,
+  simp only [BFr.sgn, PFrame.mono, Pi.add_apply, dotProduct_add, neg_one_pow_val_eq_sg, F2.sign_add,
     ite_and_add, prod_mul_distrib]
-  rw [sg_add] at hF'
-  have hSV := sg_mul_self ((gfr D G).z ⬝ᵥ V.pauli.x)
-  generalize sg ((gfr D G).z ⬝ᵥ V.pauli.x) = SV at hF' hSV ⊢
-  generalize sg (V.pauli.z ⬝ᵥ (gfr D G).x) = ZW at hF' ⊢
+  rw [F2.sign_add] at hF'
+  have hSV := F2.sign_mul_self (R := ℂ) ((gfr D G).z ⬝ᵥ V.pauli.x)
+  generalize (F2.sign ℂ) ((gfr D G).z ⬝ᵥ V.pauli.x) = SV at hF' hSV ⊢
+  generalize (F2.sign ℂ) (V.pauli.z ⬝ᵥ (gfr D G).x) = ZW at hF' ⊢
   generalize V.ph (s + (gfr D G).c) = Vc at hF' ⊢
   generalize (∏ l, if ((gfr D G).a l && V.flip l) = true then (-1 : ℂ) else 1) = Pf at hF' ⊢
   linear_combination ((∏ x, if ((gfr D G).a x && s x) = true then (-1 : ℂ) else 1) *
-    sg ((gfr D G).z ⬝ᵥ u) * Complex.I ^ V.pauli.phase.val * sg (V.pauli.z ⬝ᵥ u) *
-      sg (V.pauli.z ⬝ᵥ V.pauli.x)) * (SV * hF' - Vc * ZW * hSV)
+    F2.sign ℂ ((gfr D G).z ⬝ᵥ u) * Complex.I ^ V.pauli.phase.val * F2.sign ℂ (V.pauli.z ⬝ᵥ u) *
+      F2.sign ℂ (V.pauli.z ⬝ᵥ V.pauli.x)) * (SV * hF' - Vc * ZW * hSV)
 
 -- The two decidability instances on `L` and `Q` belong to the statement of the lemma.
 set_option linter.unusedDecidableInType false in
@@ -395,14 +397,14 @@ theorem prod_sBit_mul_sgn {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [
     by_cases ha : W.a l.val <;> by_cases hl : t.1 l.val <;> simp [ha, hl]
   have h2 : (∏ q : Q, if cfgIdx live t (Sum.inr q) = true then
       (if W.sBit (live := live) (Sum.inr q) then (-1 : ℂ) else 1) else 1) =
-      sg (W.z ⬝ᵥ t.2) := by
+      F2.sign ℂ (W.z ⬝ᵥ t.2) := by
     rw [dotProduct, sg_sum]
     refine Fintype.prod_congr _ _ fun q => ?_
     simp only [cfgIdx, BFr.sBit, Sum.elim_inr, sg_mul_eq_ite]
     rfl
   rw [h1, h2]
   obtain ⟨s, u⟩ := p
-  simp only [BFr.sgn, Prod.fst_add, Prod.snd_add, Pi.add_apply, dotProduct_add, sg_add,
+  simp only [BFr.sgn, Prod.fst_add, Prod.snd_add, Pi.add_apply, dotProduct_add, F2.sign_add,
     ite_and_add, prod_mul_distrib]
   ring
 

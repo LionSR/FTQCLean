@@ -69,7 +69,7 @@ theorem agrees {g : Site P Q → F2} {u : Q → F2} {r : Reports P Q}
   rw [buffered_eq, Detector.on_record _ _ h]
   refine A.correct_of known (f := D.decode b ((Detector.dem A.H known _).H *ᵥ g)) h ?_
     ((A.represent known b g).choose_spec.2 good)
-  rw [Matrix.mulVec_add, (D.optimal (f := g) (b := b) good).1, twice]
+  rw [Matrix.mulVec_add, (D.optimal (f := g) (b := b) good).1, F2.vec_add_self]
 
 end Checks
 

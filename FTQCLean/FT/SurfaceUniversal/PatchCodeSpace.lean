@@ -197,8 +197,6 @@ section CodeSpace
 
 open ZFrame
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign)
-
 variable {m T : ℕ}
 
 /-- A product of the `X` checks of the two patches has no inherited syndrome. -/
@@ -241,7 +239,7 @@ theorem zph_mulVec_of_oldWord {z : Early.Word m} (h1 : z ∘ Sum.inl ∈ (surfac
         simp [dotProduct, Fintype.sum_sum_type]
       rw [e, LinearCode.mem_dual.mp hL _ h1, LinearCode.mem_dual.mp hR _ h2, add_zero]
     rw [h0]
-    simp [bitSign]
+    simp [F2.sign]
   · rw [hφ x hx, mul_zero]
 
 /-- The projection onto an inherited syndrome that no word has vanishes. -/
@@ -260,7 +258,7 @@ theorem xSynProj_eq_zero {wx : SurfaceMergeXCheck m → F2}
     fun ⟨a, ha⟩ => h ⟨a, ha.symm⟩
   have e := CodeGrowth.shift_row_mul_xMeas (mergePatchHX m) wx g₀
   rw [h0, h1] at e
-  have hs : bitSign (1 : F2) = -1 := by simp [bitSign, show (1 : F2).val = 1 from rfl]
+  have hs : F2.sign ℂ (1 : F2) = -1 := by simp [F2.sign, show (1 : F2).val = 1 from rfl]
   have h1' : shift (0 : Patches m → F2) = 1 := by simp [shift]
   rw [h1', Matrix.one_mul, hs, neg_one_smul] at e
   have h2 : (2 : ℂ) • xMeas (mergePatchHX m) wx = 0 := by
@@ -317,7 +315,7 @@ theorem zph_xSynProj_shift_synProj_mem (v : Early.Word m → ℂ) {a : Early.Wor
   rw [zph_mulVec_of_oldWord (by simpa using h1.2.1) (by simpa using h2.2.1) hφ, ← hg,
     shift_zph_mulVec, Matrix.mulVec_mulVec (M := shift _), xSynProj, CodeGrowth.shift_row_mul_xMeas,
     Matrix.smul_mulVec, Matrix.mulVec_smul, smul_smul, Matrix.dotProduct_mulVec,
-    Matrix.vecMul_transpose, hb', sign_sq, one_smul]
+    Matrix.vecMul_transpose, hb', F2.sign_mul_self, one_smul]
 
 /-- **The frame correction of a consistent decoder has the measured syndrome**, when it is a
 syndrome. -/

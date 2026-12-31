@@ -93,10 +93,10 @@ wait at the boundary `b` (a boundary wait records nothing, `Spec.readE`). -/
 theorem bf_run_measBlocks (P : Fin B → Prop) [DecidablePred P] (b : Fin (T + 1)) {i : Fin B}
     (hi : P i) (q : Q) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     (hb : E.pbas sec (E.lR b i q) = false) (hw : ¬ ((b : ℕ) < T ∧ E.WaitAt b i)) :
-    bf ((run (E.pbas sec) ((List.finRange B).flatMap fun i => if P i then
+    F2.ofBool ((run (E.pbas sec) ((List.finRange B).flatMap fun i => if P i then
       measProg (fun q => E.lR b i q) (fun q => (.inl (i, q) : Qubit B T Q CX CZ))
         (univ : Finset Q).toList else []) (E.pfl sec F) 0 s).r (E.lR b i q)) =
-      bf (s.v (.inl (i, q))) + E.readE sec F (b, (i, q)) := by
+      F2.ofBool (s.v (.inl (i, q))) + E.readE sec F (b, (i, q)) := by
   have hU : ∀ i', ∀ x ∈ (if P i' then measProg (fun q => E.lR b i' q)
       (fun q => (.inl (i', q) : Qubit B T Q CX CZ)) (univ : Finset Q).toList else []),
       ∀ r ∈ x.2.supp, r ∈ {r : Qubit B T Q CX CZ | ∃ q, r = .inl (i', q)} := by
@@ -139,7 +139,7 @@ boundary wait at the next boundary is the engine's `dataG` of `errX F` on the bl
 round (Gottesman `arXiv:1310.2984v3`, §5 and §6). -/
 theorem phys_dataX (hF : E.EncFree F) (hL : E.LinkLive) (m : ℕ) (hm : m < T)
     {i : Fin B} (hi : E.liveN m i = true) (q : Q) :
-    bf ((run E.basis (E.initSeg ++ E.roundsUpTo (m + 1)) (fun l => (F l).1) 0 0).v
+    F2.ofBool ((run E.basis (E.initSeg ++ E.roundsUpTo (m + 1)) (fun l => (F l).1) 0 0).v
       (.inl (i, q))) + E.bwFlipN false F (m + 1) i q =
       dataG (fun t => blin (E.chain.mat false t)) (E.errX F).1 (m + 1) (i, q) :=
   E.bf_pst_dat false F hF hL _ (m + 1) m i q rfl hm hi
@@ -149,7 +149,7 @@ boundary wait at the next boundary is the engine's `dataG` of `errZ F` with the 
 steps, on the blocks live in that round (Gottesman `arXiv:1310.2984v3`, §5 and §6). -/
 theorem phys_dataZ (hF : E.EncFree F) (hL : E.LinkLive) (m : ℕ) (hm : m < T)
     {i : Fin B} (hi : E.liveN m i = true) (q : Q) :
-    bf ((run (fun l => !E.basis l) (E.initSeg ++ E.roundsUpTo (m + 1)) (fun l => (F l).2) 0
+    F2.ofBool ((run (fun l => !E.basis l) (E.initSeg ++ E.roundsUpTo (m + 1)) (fun l => (F l).2) 0
       0).v (.inl (i, q))) + E.bwFlipN true F (m + 1) i q =
       dataG (fun t => blin (E.chain.mat false t).transpose) (E.errZ F).1 (m + 1) (i, q) := by
   simp only [TeleChain.mat_transpose]
@@ -219,7 +219,7 @@ theorem sum_errE_le {C : Type} (out : Fin B × C → Fin T → F2) (t : Fin T) {
 /-- The data entering the extraction of round `t` on a live block. -/
 theorem bf_gate_pst (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) (t : Fin T) {i : Fin B} (hi : E.live t i = true) (q : Q) :
-    bf ((run (E.pbas sec) (E.gateSeg t) (E.pfl sec F) 0 (E.pst sec F t)).v (.inl (i, q))) =
+    F2.ofBool ((run (E.pbas sec) (E.gateSeg t) (E.pfl sec F) 0 (E.pst sec F t)).v (.inl (i, q))) =
       blin (E.chain.mat sec t) (dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) t)
         (i, q) + E.gateFlip sec F t i q + E.injFlip sec F t i q := by
   refine E.gate_step sec F hF hL t _ _ ?_ ?_ ?_ hi q
@@ -241,7 +241,7 @@ with the engine flips up to its staggered step, plus its outcome flip. -/
 theorem bf_prog_cellA (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) (t : Fin T) {i : Fin B} (hi : E.live t i = true)
     {a : CX ⊕ CZ} (ha : rdS sec a = true) :
-    bf ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r
+    F2.ofBool ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r
       (E.cellA t i a (lastStep E.evenOrder.two_le))) =
       (∑ q, cssH E.HX E.HZ a q *
         (blin (E.chain.mat sec t) (dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) t)
@@ -262,7 +262,7 @@ of the check `c` of `HX` of a live block `i` in round `t` is the engine's `measu
 `errX F`, with the block-diagonal check matrix and the staggered schedule `stagger slot τX`. -/
 theorem phys_measuredX (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
     {i : Fin B} (hi : E.live t i = true) (c : CX) :
-    bf ((run E.basis E.prog (fun l => (F l).1) 0 0).r
+    F2.ofBool ((run E.basis E.prog (fun l => (F l).1) 0 0).r
       (E.cellA t i (.inl c) (lastStep E.evenOrder.two_le))) =
       measuredG (bdiag E.HX) (stagger E.slot E.τX) (fun t => blin (E.chain.mat false t))
         (E.errX F).1 t (i, c) := by
@@ -284,7 +284,7 @@ of the check `c` of `HZ` of a live block `i` in round `t` is the engine's `measu
 `errZ F`, with the transposed gate steps and the staggered schedule `stagger slot τZ`. -/
 theorem phys_measuredZ (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
     {i : Fin B} (hi : E.live t i = true) (c : CZ) :
-    bf ((run (fun l => !E.basis l) E.prog (fun l => (F l).2) 0 0).r
+    F2.ofBool ((run (fun l => !E.basis l) E.prog (fun l => (F l).2) 0 0).r
       (E.cellA t i (.inr c) (lastStep E.evenOrder.two_le))) =
       measuredG (bdiag E.HZ) (stagger E.slot E.τZ) (fun t => blin (E.chain.mat false t).transpose)
         (E.errZ F).1 t (i, c) := by
@@ -310,7 +310,7 @@ is a `Z` measurement, is the engine data entering round `t` plus the read-out fl
 theorem phys_readout (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) (t : Fin T) {i : Fin B} (hr : E.ReadAt t i) (q : Q)
     (hb : E.pbas sec (E.lR t.castSucc i q) = false) :
-    bf ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r (E.lR t.castSucc i q)) =
+    F2.ofBool ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r (E.lR t.castSucc i q)) =
       dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) t (i, q) +
         E.readE sec F (t.castSucc, (i, q)) := by
   have hl : E.labRound (E.lR t.castSucc i q) = t := rfl
@@ -361,7 +361,7 @@ round plus the read-out flip. -/
 theorem phys_final (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) {i : Fin B} (hi : E.EndLive i) (q : Q)
     (hb : E.pbas sec (E.lR (Fin.last T) i q) = false) :
-    bf ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r (E.lR (Fin.last T) i q)) =
+    F2.ofBool ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r (E.lR (Fin.last T) i q)) =
       dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) T (i, q) +
         E.readE sec F (Fin.last T, (i, q)) := by
   rw [prog, run_append]

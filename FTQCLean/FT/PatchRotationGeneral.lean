@@ -209,13 +209,11 @@ def vec (P : Region) : Fin (N L) → F2 := fun i => if P (site L i).1 (site L i)
 /-- The pointwise exclusive or of two regions. -/
 def rxor (P Q : Region) : Region := fun x y => xor (P x y) (Q x y)
 
-/-- The indicator of a Boolean in `F2`. -/
-def ind (b : Bool) : F2 := if b then 1 else 0
-
-theorem ind_xor (b c : Bool) : ind (xor b c) = ind b + ind c := by
+theorem ind_xor (b c : Bool) : F2.ofBool (xor b c) = F2.ofBool b + F2.ofBool c := by
   cases b <;> cases c <;> decide
 
-theorem vec_apply (P : Region) (i : Fin (N L)) : vec L P i = ind (P (site L i).1 (site L i).2) :=
+theorem vec_apply (P : Region) (i : Fin (N L)) : vec L P i =
+  F2.ofBool (P (site L i).1 (site L i).2) :=
   rfl
 
 theorem vec_add (P Q : Region) : vec L P + vec L Q = vec L (rxor P Q) := by
@@ -351,7 +349,7 @@ theorem sum_checkSupp {R A : Region} {t : Bool}
       have : adj (x, y) c = false := by
         rw [← Bool.not_eq_true, adj_iff_nb hq hx hy hcc]
         exact fun h => h.elim hc.1 hc.2
-      simp [this, ind]
+      simp [this, F2.ofBool]
     · rfl
   · intro hn
     split_ifs with hAc
@@ -374,7 +372,7 @@ theorem adj_yp (x y : ℕ) : adj (x, y + 1) (x, y) = true := by simp [adj]
 theorem adj_ym (x : ℕ) {y : ℕ} (hy : 1 ≤ y) : adj (x, y - 1) (x, y) = true := by
   simp only [adj, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, true_and]; omega
 
-theorem ind_and (b c : Bool) : ind b * ind c = ind (b && c) := by
+theorem ind_and (b c : Bool) : F2.ofBool b * F2.ofBool c = F2.ofBool (b && c) := by
   cases b <;> cases c <;> decide
 
 theorem mem_gq_of_merged4 {x y : ℕ} (h4 : merged4 L x y = true) (hq : isQ x y = true) :
@@ -387,11 +385,11 @@ number of the four neighbours of `(x, y)` that are qubits of `R` in the region. 
 theorem vec_dot_checkSupp {P R : Region} {x y : ℕ} (hx : 1 ≤ x) (hy : 1 ≤ y)
     (hR : ∀ u v, R u v = true → isQ u v = true → merged4 L u v = true) :
     vec L P ⬝ᵥ vec L (checkSupp R (x, y)) =
-      ind (P (x + 1) y && (R (x + 1) y && isQ (x + 1) y)) +
-        ind (P (x - 1) y && (R (x - 1) y && isQ (x - 1) y)) +
-        ind (P x (y + 1) && (R x (y + 1) && isQ x (y + 1))) +
-        ind (P x (y - 1) && (R x (y - 1) && isQ x (y - 1))) := by
-  set g : Site → F2 := fun p => ind (P p.1 p.2 && checkSupp R (x, y) p.1 p.2) with hg
+      F2.ofBool (P (x + 1) y && (R (x + 1) y && isQ (x + 1) y)) +
+        F2.ofBool (P (x - 1) y && (R (x - 1) y && isQ (x - 1) y)) +
+        F2.ofBool (P x (y + 1) && (R x (y + 1) && isQ x (y + 1))) +
+        F2.ofBool (P x (y - 1) && (R x (y - 1) && isQ x (y - 1))) := by
+  set g : Site → F2 := fun p => F2.ofBool (P p.1 p.2 && checkSupp R (x, y) p.1 p.2) with hg
   have hsum : vec L P ⬝ᵥ vec L (checkSupp R (x, y)) = ∑ i : Fin (N L), g (site L i) := by
     simp only [dotProduct, vec_apply, ind_and, hg]
   rw [hsum, sum_register]
@@ -407,7 +405,7 @@ theorem vec_dot_checkSupp {P R : Region} {x y : ℕ} (hx : 1 ≤ x) (hy : 1 ≤ 
       simp only [adj, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
       simp only [hT, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
       omega
-    simp [hg, checkSupp, hadj, ind]
+    simp [hg, checkSupp, hadj, F2.ofBool]
   have hgG : ∀ p, g p ≠ 0 → p ∈ (gq L).toFinset := by
     rintro ⟨u, v⟩ hp
     rw [List.mem_toFinset]
@@ -415,7 +413,7 @@ theorem vec_dot_checkSupp {P R : Region} {x y : ℕ} (hx : 1 ≤ x) (hy : 1 ≤ 
       by_contra hn
       apply hp
       simp only [hg, checkSupp]
-      cases hr : R u v <;> cases hq : isQ u v <;> simp_all [ind]
+      cases hr : R u v <;> cases hq : isQ u v <;> simp_all [F2.ofBool]
     exact mem_gq_of_merged4 L (hR _ _ hRq.1 hRq.2) hRq.2
   rw [← Finset.sum_subset (Finset.inter_subset_left (s₁ := (gq L).toFinset) (s₂ := T))
       (fun p _ hp => by
@@ -496,8 +494,8 @@ theorem checkSupp_dot_checkSupp {t : Bool} {M O : Region} {c f : Site}
         congr 1
         omega
     have hn : ∀ p q, adj (p, q) (x, y) = true →
-        ind (adj (p, q) (u, v) && (M p q && isQ p q)) =
-          ind (adj (p, q) (u, v)) * ind (M u y && isQ u y) := by
+        F2.ofBool (adj (p, q) (u, v) && (M p q && isQ p q)) =
+          F2.ofBool (adj (p, q) (u, v)) * F2.ofBool (M u y && isQ u y) := by
       intro p q h2
       rw [ind_and]
       cases h1 : adj (p, q) (u, v)
@@ -516,14 +514,14 @@ theorem checkSupp_dot_checkSupp {t : Bool} {M O : Region} {c f : Site}
       cases hp : M p q
       · simp
       · rw [hsep p q u v hp hO]; rfl
-    simp [hz, ind]
+    simp [hz, F2.ofBool]
 
-@[simp] theorem ind_false : ind false = 0 := rfl
+@[simp] theorem ind_false : F2.ofBool false = 0 := rfl
 
-@[simp] theorem ind_true : ind true = 1 := rfl
+@[simp] theorem ind_true : F2.ofBool true = 1 := rfl
 
-theorem ind_decide (p : Prop) [Decidable p] : ind (decide p) = if p then 1 else 0 := by
-  by_cases h : p <;> simp [ind, h]
+theorem ind_decide (p : Prop) [Decidable p] : F2.ofBool (decide p) = if p then 1 else 0 := by
+  by_cases h : p <;> simp [F2.ofBool, h]
 
 end Checks
 
@@ -593,7 +591,7 @@ theorem vec_eq_sum_single (P : Region) :
   rw [Finset.sum_apply]
   simp only [Pi.single_apply]
   rw [Finset.sum_ite_eq]
-  simp [vec_apply, ind]
+  simp [vec_apply, F2.ofBool]
 
 theorem vec_mem_span_singlesOf {P B : Region}
     (h : ∀ x y, merged4 L x y = true → isQ x y = true → P x y = true → B x y = true) :
@@ -812,7 +810,7 @@ theorem spanStep_split {t : Bool} {R : Region} {Q : List Site} {lg lg' : Bool �
         rw [vec_dot_single, vec_apply]
         simp only [listR] at hi
         have hi' : site L i ∈ Q := by simpa using hi
-        simp [checkSupp, cut_qubit hq, hi', ind]
+        simp [checkSupp, cut_qubit hq, hi', F2.ofBool]
     · obtain ⟨i, hi, rfl⟩ := mem_singlesOf.1 hm
       change lg' (!t) ⬝ᵥ Pi.single i 1 = 0
       simpa using hlc i hi
@@ -889,8 +887,8 @@ theorem hseg_dot_checkSupp {M : Region} {x0 y0 k x y : ℕ} (hx : 1 ≤ x) (hy :
     (hsub : ∀ u v, hseg x0 y0 k u v = true → M u v = true)
     (hq0 : (x0 + y0) % 2 = 1) (hpy : y % 2 = y0 % 2) :
     vec L (hseg x0 y0 k) ⬝ᵥ vec L (checkSupp M (x, y)) =
-      ind (decide (y = y0 ∧ x + 1 = x0 ∧ 1 ≤ k)) +
-        ind (decide (y = y0 ∧ x + 1 = x0 + 2 * k ∧ 1 ≤ k)) := by
+      F2.ofBool (decide (y = y0 ∧ x + 1 = x0 ∧ 1 ≤ k)) +
+        F2.ofBool (decide (y = y0 ∧ x + 1 = x0 + 2 * k ∧ 1 ≤ k)) := by
   rw [vec_dot_checkSupp L hx hy hM4]
   have key : ∀ u v, (hseg x0 y0 k u v && (M u v && isQ u v)) = hseg x0 y0 k u v := by
     intro u v
@@ -910,8 +908,8 @@ theorem vseg_dot_checkSupp {M : Region} {x0 y0 k x y : ℕ} (hx : 1 ≤ x) (hy :
     (hsub : ∀ u v, vseg x0 y0 k u v = true → M u v = true)
     (hq0 : (x0 + y0) % 2 = 1) (hpx : x % 2 = x0 % 2) :
     vec L (vseg x0 y0 k) ⬝ᵥ vec L (checkSupp M (x, y)) =
-      ind (decide (x = x0 ∧ y + 1 = y0 ∧ 1 ≤ k)) +
-        ind (decide (x = x0 ∧ y + 1 = y0 + 2 * k ∧ 1 ≤ k)) := by
+      F2.ofBool (decide (x = x0 ∧ y + 1 = y0 ∧ 1 ≤ k)) +
+        F2.ofBool (decide (x = x0 ∧ y + 1 = y0 + 2 * k ∧ 1 ≤ k)) := by
   rw [vec_dot_checkSupp L hx hy hM4]
   have key : ∀ u v, (vseg x0 y0 k u v && (M u v && isQ u v)) = vseg x0 y0 k u v := by
     intro u v

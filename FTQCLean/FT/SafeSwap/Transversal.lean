@@ -407,7 +407,7 @@ theorem IsSwapRule.transversalCX {Adj : ℕ × Bool → ℕ × Bool → Prop} {r
   refine hr.transversal hK (F.toIdealDecoder z hMin hd) col b₁ b₂ (M := fun _ => cnot4)
     (fun _ => ?_) ?_
   · rw [twoSite_cnot4 hb]
-    exact HilbertMB.Stab.blkCX_unitary PauliFrame.f2_add_self hb
+    exact HilbertMB.Stab.blkCX_unitary ZModModule.add_self hb
   · rw [twoSite_cnot4 hb]
     exact CSSProtocol.transversalOp_blkCX_mul_encoder hu hv z hb
 

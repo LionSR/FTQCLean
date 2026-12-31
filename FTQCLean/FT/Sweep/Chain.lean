@@ -79,8 +79,8 @@ theorem exists_on_of_bdy {H V : ℕ → ZMod L → F2} {t : ℕ} {x : ZMod L} (h
   by_contra hno
   push Not at hno
   have h0 : ∀ p : Pt L, Nr 1 p (t, x) → H p.1 p.2 = 0 ∧ V p.1 p.2 = 0 := fun p hp =>
-    ⟨(F2_cases _).resolve_right fun h => hno p (Or.inl h) hp,
-      (F2_cases _).resolve_right fun h => hno p (Or.inr h) hp⟩
+    ⟨(F2.eq_zero_or_eq_one _).resolve_right fun h => hno p (Or.inl h) hp,
+      (F2.eq_zero_or_eq_one _).resolve_right fun h => hno p (Or.inr h) hp⟩
   have h1 := h0 (t, x) (nr_refl _ _)
   have h2 := h0 (t, x - 1) ⟨by simp, by simp, 1, by simp, by simp⟩
   unfold bdy at h
@@ -126,9 +126,9 @@ theorem bdy_cut (t : ℕ) (x : ZMod L) :
       intro p hp
       have hp' := hin.trans hp
       constructor
-      · refine (F2_cases _).resolve_right fun h => ?_
+      · refine (F2.eq_zero_or_eq_one _).resolve_right fun h => ?_
         exact (cut_sub h).2 (h1 p (Or.inl (cut_sub h).1) hp')
-      · refine (F2_cases _).resolve_right fun h => ?_
+      · refine (F2.eq_zero_or_eq_one _).resolve_right fun h => ?_
         exact (cut_sub h).2 (h1 p (Or.inr (cut_sub h).1) hp')
     unfold bdy
     rw [(hH (t, x) (nr_refl _ _)).1, (hH (t, x - 1) hn1).1, (hH (t, x) (nr_refl _ _)).2]
@@ -175,7 +175,7 @@ theorem sum_cut [NeZero L] (hL : 2 * K + 2 ≤ L) {S : ℕ} (hS : u.1 + K + 2 �
       rw [← htel (fun t => W t x) S', hy]
       simp only [← sum_add_distrib]
       exact sum_congr rfl fun t _ => by unfold bdy; ring
-    have h5 : W S' x = 0 := (F2_cases _).resolve_right fun h => by
+    have h5 : W S' x = 0 := (F2.eq_zero_or_eq_one _).resolve_right fun h => by
       have := (hsupp V S' x h).2.1
       simp only at this
       omega
@@ -192,7 +192,7 @@ theorem sum_cut [NeZero L] (hL : 2 * K + 2 ≤ L) {S : ℕ} (hS : u.1 + K + 2 �
       push_cast
       ring
   have hzero : y (u.2 + ((K + 1 : ℕ) : ZMod L)) = 0 := by
-    refine sum_eq_zero fun t _ => (F2_cases _).resolve_right fun h => ?_
+    refine sum_eq_zero fun t _ => (F2.eq_zero_or_eq_one _).resolve_right fun h => ?_
     obtain ⟨-, -, k, hk, h3⟩ := hsupp H t _ h
     have h4 : (((K + 1 : ℕ) : ℤ) : ZMod L) = (k : ZMod L) := by
       simpa using h3
@@ -272,7 +272,7 @@ theorem near_worldlines {w : ℕ} (N : ℕ) (hw : 1 ≤ w) (I : ℕ → ZMod L �
     · exact hmov _ h1 1 le_rfl (by simp)
     · have h2 : (cells w N I (t + 1) x).q = 1 := by
         have h3 : _ + moves w N I t (x - 1) = 1 := h
-        rwa [(F2_cases _).resolve_right h1, add_zero] at h3
+        rwa [(F2.eq_zero_or_eq_one _).resolve_right h1, add_zero] at h3
       obtain ⟨h3, t₀, h4, h5⟩ := (cover hw I (N := N) (t + 1) x).charge h2
       exact ⟨(t₀, x), h5, by simp only; omega, by simp only; omega, 0,
         by rw [abs_zero]; positivity, by simp⟩
@@ -354,7 +354,7 @@ theorem StepData.isolated_box (h : StepData ρ D r M N E E' H V I) {u : Pt L} (h
     have hH : ∀ t j, u.1 - ρ ≤ t → t ≤ u.1 - ρ + 2 * ρ → (j = -1 ∨ j = 2 * (ρ : ℤ)) →
         H t (u.2 - (ρ : ZMod L) + (j : ZMod L)) = 0 := by
       intro t j h1 h2 hj
-      refine (F2_cases _).resolve_right fun h3 => ?_
+      refine (F2.eq_zero_or_eq_one _).resolve_right fun h3 => ?_
       obtain ⟨v, hv, h4⟩ := h.near (t, _) (Or.inl h3)
       have h5 : Nr (2 * ρ + 1) u (t, u.2 - (ρ : ZMod L) + (j : ZMod L)) :=
         ⟨by simp only; omega, by simp only; omega, j - ρ, by rw [abs_le]; push_cast; omega,
@@ -372,7 +372,7 @@ theorem StepData.isolated_box (h : StepData ρ D r M N E E' H V I) {u : Pt L} (h
     have hV : ∀ t j, (t + ρ + 1 = u.1 ∨ t = u.1 - ρ + 2 * ρ) → 0 ≤ j → j ≤ 2 * (ρ : ℤ) →
         V t (u.2 - (ρ : ZMod L) + (j : ZMod L)) = 0 := by
       intro t j ht h1 h2
-      refine (F2_cases _).resolve_right fun h3 => ?_
+      refine (F2.eq_zero_or_eq_one _).resolve_right fun h3 => ?_
       obtain ⟨v, hv, h4⟩ := h.near (t, _) (Or.inr h3)
       have h5 : Nr (2 * ρ + 1) u (t, u.2 - (ρ : ZMod L) + (j : ZMod L)) :=
         ⟨by simp only; omega, by simp only; omega, j - ρ, by rw [abs_le]; push_cast; omega,
@@ -452,7 +452,7 @@ theorem StepData.handed_eq_zero (h : StepData ρ D r M N E E' H V I) {u : Pt L} 
     handed (2 * ρ) N I t x = 0 := by
   have hρ := h.hρ
   have hM := h.hM
-  refine (F2_cases _).resolve_right fun h1 => ?_
+  refine (F2.eq_zero_or_eq_one _).resolve_right fun h1 => ?_
   obtain ⟨t₀, n, hn, h2, h3, h4⟩ := near_handed N (by omega) I h1
   have h5 : Nr (5 * (2 * ρ) + 1) (t, x) (t₀, x - (n : ZMod L)) :=
     ⟨by simp only; omega, by simp only; omega, -(n : ℤ), by rw [abs_neg, Nat.abs_cast]; omega,

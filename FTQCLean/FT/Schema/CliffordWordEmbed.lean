@@ -208,7 +208,7 @@ the input with qubit `q` prepared in `|0⟩` (`inp q = false`) or in `|+⟩` (`i
 noncomputable def qubitVec (bas : Q → Bool) (x : Q → F2) : (Q → F2) → ℂ :=
   fun u => if ∀ q, bas q = false → u q = x q then
     (((Real.sqrt ((2 : ℝ) ^ #(univ.filter fun q => bas q = true)))⁻¹ : ℝ) : ℂ) *
-      sg ((fun q => if bas q then x q else 0) ⬝ᵥ u)
+      F2.sign ℂ ((fun q => if bas q then x q else 0) ⬝ᵥ u)
     else 0
 
 /-- **The Born law of a matrix with per-qubit preparations and read-outs** (Gottesman
@@ -236,7 +236,7 @@ theorem qubitLaw_false (U : Matrix (Q → F2) (Q → F2) ℂ) :
 
 /-- The entries of the Hadamard matrix: `H a b = (-1)^(a b) / √2`. -/
 theorem hadamard_apply_eq (a b : F2) :
-    Qubit.hadamard a b = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sg (b * a) := by
+    Qubit.hadamard a b = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * F2.sign ℂ (b * a) := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Qubit.hadamard, show (1 : F2).val = 1 from rfl]
@@ -254,7 +254,7 @@ amplitude at `u` of the basis vector `qubitVec s x`. -/
 theorem prod_hadamard_ite (s : Q → Bool) (x u : Q → F2) :
     ∏ q, (if s q then Qubit.hadamard else 1 : Matrix F2 F2 ℂ) (u q) (x q) = qubitVec s x u := by
   have h1 : ∀ q, (if s q then Qubit.hadamard else 1 : Matrix F2 F2 ℂ) (u q) (x q) =
-      if s q = true then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sg (x q * u q)
+      if s q = true then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * F2.sign ℂ (x q * u q)
       else if u q = x q then 1 else 0 := by
     intro q
     cases s q <;> simp [hadamard_apply_eq, Matrix.one_apply]

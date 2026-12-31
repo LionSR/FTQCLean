@@ -28,7 +28,7 @@ theorem translate {c d : Word P → ℕ} {a : Word P} {m : ℕ}
     (h : ∀ x, c (a + x) = m + d x) (y : Word Q) (x : Word P) :
     extend H c y (a + x) = m + extend H d (y + H *ᵥ a) x := by
   have dist (u : Word P) : (a + x) + (a + u) = x + u := by
-    rw [add_add_add_comm, twice, zero_add]
+    rw [add_add_add_comm, F2.vec_add_self, zero_add]
   have meas : y + H *ᵥ (a + x) = y + H *ᵥ a + H *ᵥ x := by
     rw [Matrix.mulVec_add, add_assoc]
   apply le_antisymm
@@ -38,7 +38,7 @@ theorem translate {c d : Word P → ℕ} {a : Word P} {m : ℕ}
     omega
   obtain ⟨v, hv⟩ := extend_eq H c y (a + x)
   let u := a + v
-  have e : a + u = v := by rw [show u = a + v from rfl, ← add_assoc, twice, zero_add]
+  have e : a + u = v := by rw [show u = a + v from rfl, ← add_assoc, F2.vec_add_self, zero_add]
   have t := extend_le H d (y + H *ᵥ a) x u
   rw [← e, h, dist, meas] at hv
   omega
@@ -76,7 +76,7 @@ theorem commit (s : Cut P Q) (y : Word Q) :
       H *ᵥ e.1 + t.carry = y + s.prior + s.carry := by
   refine ⟨rfl, rfl, rfl, ?_⟩
   dsimp only [step, emit]
-  rw [add_comm, add_assoc, twice, add_zero]
+  rw [add_comm, add_assoc, F2.vec_add_self, add_zero]
   rfl
 
 variable (A : Checks P Q) (known : Bool)
@@ -94,15 +94,15 @@ theorem initial (y : Word Q) :
     let s := boot A known y
     A.H *ᵥ s.frame + s.carry = y := by
   dsimp only [boot]
-  rw [Matrix.mulVec_add, gauge_eq, add_add_add_comm, twice, add_zero, add_comm,
-    add_assoc, twice, add_zero]
+  rw [Matrix.mulVec_add, gauge_eq, add_add_add_comm, F2.vec_add_self, add_zero, add_comm,
+    add_assoc, F2.vec_add_self, add_zero]
 
 theorem preserve {s : Cut P Q} (h : H *ᵥ s.frame + s.carry = s.prior) (y : Word Q) :
     H *ᵥ (step H s y).frame + (step H s y).carry = y := by
   have h' := (commit H s y).2.2.2
   rw [(commit H s y).2.1, Matrix.mulVec_add, add_assoc, h', ← h]
-  rw [add_assoc y, add_assoc (H *ᵥ s.frame), twice, add_zero, add_comm,
-    add_assoc, twice, add_zero]
+  rw [add_assoc y, add_assoc (H *ᵥ s.frame), F2.vec_add_self, add_zero, add_comm,
+    add_assoc, F2.vec_add_self, add_zero]
 
 end Trellis
 

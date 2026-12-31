@@ -48,7 +48,7 @@ open scoped ComplexOrder
 
 namespace Code442
 
-attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
+attribute [local simp] F2.add_self
 
 /-- **The four Bell vectors** `|00⟩ + |11⟩`, `|00⟩ - |11⟩`, `|01⟩ + |10⟩`, `|01⟩ - |10⟩`,
 not normalized. -/
@@ -104,7 +104,7 @@ theorem mul_add_mul_of_trace_eq_zero {A B : Matrix F2 F2 ℂ} (hA : A.trace = 0)
   have hA' : A 1 1 = -A 0 0 := by linear_combination hA
   have hB' : B 1 1 = -B 0 0 := by linear_combination hB
   ext i j
-  rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     simp [Matrix.mul_apply, F2.sum_eq, hA', hB'] <;> ring
 
 /-- A traceless unitary `2 × 2` matrix squares to a nonzero scalar `κ`, and its adjoint is
@@ -234,15 +234,18 @@ theorem exists_frame {P₁ P₂ : Matrix F2 F2 ℂ} (hu₁ : P₁ᴴ * P₁ = 1)
     rw [Matrix.mul_one] at h
     rw [h]
     ext i j
-    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+      <;>
       simp [he₀, o01, o10, o11]
   · rw [frameMat_mul_mul]
     ext i j
-    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+      <;>
       simp [hP₁e₀, hP₁e₁, he₀, o01, o10, o11, xzMat_apply]
   · rw [frameMat_mul_mul]
     ext i j
-    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+      <;>
       simp [hP₂e₀, hP₂e₁, he₀, o01, o10, o11, xzMat_apply]
 
 /-- A unitary `2 × 2` matrix trace-orthogonal to `1`, `Z` and `X` is a nonzero multiple of
@@ -253,7 +256,8 @@ theorem exists_eq_smul_xzMat_one_one {Q : Matrix F2 F2 ℂ} (hu : Qᴴ * Q = 1)
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
     xzMat_apply] at ht hz hx
   simp only [RCLike.star_def, add_zero, ↓reduceIte, mul_zero, ZMod.val_zero, pow_zero, mul_one,
-    one_ne_zero, zero_ne_one, F2_val_one, pow_one, mul_neg, zero_add, F2_one_add_one] at hz hx
+    one_ne_zero, zero_ne_one, (ZMod.val_one 2), pow_one, mul_neg, zero_add,
+      (F2.add_self 1)] at hz hx
   have hz' : Q 0 0 - Q 1 1 = 0 := by
     have := congrArg (starRingEnd ℂ) hz; simp at this; linear_combination this
   have hx' : Q 1 0 + Q 0 1 = 0 := by
@@ -262,7 +266,8 @@ theorem exists_eq_smul_xzMat_one_one {Q : Matrix F2 F2 ℂ} (hu : Qᴴ * Q = 1)
   have h11 : Q 1 1 = 0 := by linear_combination (ht - hz') / 2
   have heq : Q = (-Q 0 1) • xzMat 1 1 := by
     ext i j
-    rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl
+      <;>
       simp [xzMat_apply, h00, h11]
     linear_combination hx'
   refine ⟨-Q 0 1, fun h => ?_, heq⟩
@@ -309,7 +314,8 @@ theorem coeffMatrix_bell :
       coeffMatrix (bell 2) = xzMat 1 0 ∧ coeffMatrix (bell 3) = -xzMat 1 1 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
   · ext a c
-    rcases F2_cases a with rfl | rfl <;> rcases F2_cases c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl
+      <;>
       simp [coeffMatrix, bell, xzMat_apply]
 
 /-- Conjugation by a unitary preserves the trace pairing. -/
@@ -476,7 +482,7 @@ theorem mem_span_one {x : Fin 4 → F2} :
   rw [Submodule.mem_span_singleton]
   constructor
   · rintro ⟨a, rfl⟩
-    rcases F2_cases a with rfl | rfl <;> simp
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
   · rintro (rfl | rfl)
     · exact ⟨0, zero_smul _ _⟩
     · exact ⟨1, one_smul _ _⟩
@@ -505,7 +511,7 @@ theorem toMatrix_uniformPauli (x z : F2) :
 /-- Each `uniformPauli x z` lies in the stabilizer of the `[[4, 2, 2]]` code. -/
 theorem uniformPauli_mem (x z : F2) : uniformPauli x z ∈ Code422.code := by
   have h : ∀ a : F2, (fun _ : Fin 4 => a) = 0 ∨ (fun _ : Fin 4 => a) = 1 := fun a => by
-    rcases F2_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     exacts [Or.inl rfl, Or.inr rfl]
   exact mem_code422.2 ⟨h x, h z, rfl⟩
 
@@ -521,7 +527,8 @@ theorem stabFinset_code422 : stabFinset Code422.code =
     obtain ⟨b, hb⟩ := exists_eq_const hz
     have hP' : P = uniformPauli a b := GenPauli.ext ha hb hph
     subst hP'
-    rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
+      <;> simp
   · intro hP
     simp only [Finset.mem_insert, Finset.mem_singleton] at hP
     rcases hP with rfl | rfl | rfl | rfl <;> exact uniformPauli_mem _ _

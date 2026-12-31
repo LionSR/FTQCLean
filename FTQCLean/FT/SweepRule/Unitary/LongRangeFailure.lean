@@ -93,7 +93,7 @@ theorem ofX_mulVec {D : Type} [Fintype D] [DecidableEq D] (a : D → F2) (ψ : V
     Pauli.toMatrix (Pauli.ofX a) *ᵥ ψ = fun y => ψ (y + a) := by
   funext y
   have h : ∀ z, y = z + a ↔ z = y + a := fun z =>
-    ⟨fun h => by rw [h, vec_add_add_cancel], fun h => by rw [h, vec_add_add_cancel]⟩
+    ⟨fun h => by rw [h, F2.vec_add_add_cancel], fun h => by rw [h, F2.vec_add_add_cancel]⟩
   simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofX_x, h, ite_mul,
     zero_mul, sum_ite_eq', mem_univ, ite_true]
   simp

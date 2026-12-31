@@ -7,6 +7,7 @@ import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.Quantum.Code.Erasure
 import Mathlib.Data.ZMod.Basic
+import FTQCLean.Binary.F2
 
 /-!
 # Noise channels
@@ -72,11 +73,6 @@ def pauliY : Matrix (ZMod 2) (ZMod 2) ℂ :=
 theorem sum_zmod_two (f : ZMod 2 → ℂ) : ∑ a, f a = f 0 + f 1 :=
   Fin.sum_univ_two f
 
-/-- Every basis state of a qubit is `0` or `1`. -/
-theorem zmod_two_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
-  revert a
-  decide
-
 private theorem zmod_two_one_add_one : (1 : ZMod 2) + 1 = 0 :=
   rfl
 
@@ -85,7 +81,7 @@ theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
   ext a b
   simp only [Matrix.mul_apply, sum_zmod_two, pauliX, conjTranspose_apply, of_apply,
     Matrix.one_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [zmod_two_one_add_one]
 
 /-- The Pauli matrix `Z` is unitary. -/
@@ -93,7 +89,8 @@ theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 := by
   ext a b
   simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, conjTranspose_apply, diagonal_apply,
     Matrix.one_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp
 
 /-- The Pauli matrix `Y` is unitary. -/
 theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
@@ -102,7 +99,7 @@ theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
     Matrix.smul_apply]
   simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
     Matrix.one_apply, of_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [zmod_two_one_add_one]
 
 end Matrix
@@ -207,7 +204,7 @@ theorem isTP_amplitudeDampingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   ext a b
   simp only [amplitudeDampingChannel, Matrix.add_apply, Matrix.mul_apply, sum_zmod_two,
     conjTranspose_apply, Matrix.one_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [← Complex.ofReal_mul, Real.mul_self_sqrt hp,
       Real.mul_self_sqrt (sub_nonneg.mpr hp1)]
 

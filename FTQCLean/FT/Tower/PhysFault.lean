@@ -293,17 +293,20 @@ theorem pfl_add (sec : Bool) (F G : E.Lab → Fault) (l : E.Lab) :
   cases sec <;> rfl
 
 theorem bf_pfl_add_fst (sec : Bool) (F G : E.Lab → Fault) (l : E.Lab) :
-    bf (E.pfl sec (F + G) l).1.1 = bf (E.pfl sec F l).1.1 + bf (E.pfl sec G l).1.1 := by
+    F2.ofBool (E.pfl sec (F + G) l).1.1 = F2.ofBool (E.pfl sec F l).1.1 + F2.ofBool (E.pfl sec G
+      l).1.1 := by
   rw [E.pfl_add]
   exact bf_add _ _
 
 theorem bf_pfl_add_snd (sec : Bool) (F G : E.Lab → Fault) (l : E.Lab) :
-    bf (E.pfl sec (F + G) l).1.2 = bf (E.pfl sec F l).1.2 + bf (E.pfl sec G l).1.2 := by
+    F2.ofBool (E.pfl sec (F + G) l).1.2 = F2.ofBool (E.pfl sec F l).1.2 + F2.ofBool (E.pfl sec G
+      l).1.2 := by
   rw [E.pfl_add]
   exact bf_add _ _
 
 theorem bf_pfl_add_rec (sec : Bool) (F G : E.Lab → Fault) (l : E.Lab) :
-    bf (E.pfl sec (F + G) l).2 = bf (E.pfl sec F l).2 + bf (E.pfl sec G l).2 := by
+    F2.ofBool (E.pfl sec (F + G) l).2 = F2.ofBool (E.pfl sec F l).2 + F2.ofBool (E.pfl sec G l).2 :=
+      by
   rw [E.pfl_add]
   exact bf_add _ _
 
@@ -317,15 +320,16 @@ of a gate on its data block and of a link on its control block, the second-qubit
 ancilla block of the gate, respectively on the target block of the link. -/
 noncomputable def gateFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fin B) (q : Q) :
     F2 :=
-  (if E.InCnot t i ∨ E.InLink t i then 0 else bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1) +
+  (if E.InCnot t i ∨ E.InLink t i then 0 else F2.ofBool (E.pfl sec F (E.cellD t i q E.gateJ)).1.1) +
     (∑ k : Fin Nt, if E.CnotAt t k then
-      (if (E.chain.gate k).data = i then bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
+      (if (E.chain.gate k).data = i then F2.ofBool (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0)
+        +
       (if (E.chain.gate k).anc₁ = i then
-        bf (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.2 else 0)
+        F2.ofBool (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.2 else 0)
     else 0) +
     ∑ k : Fin Nt, ∑ e : Fin B × Fin B, if E.LinkAt t k e then
-      (if e.1 = i then bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
-      (if e.2 = i then bf (E.pfl sec F (E.cellD t e.1 q E.gateJ)).1.2 else 0)
+      (if e.1 = i then F2.ofBool (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
+      (if e.2 = i then F2.ofBool (E.pfl sec F (E.cellD t e.1 q E.gateJ)).1.2 else 0)
     else 0
 
 /-- **The injected flip** on qubit `q` of block `i` in round `t`: the fault of the injection
@@ -333,15 +337,15 @@ wait of a pair injected in round `t` on block `i`. -/
 noncomputable def injFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fin B) (q : Q) :
     F2 :=
   ∑ c : Fin (Nt + Ni), if E.pairRound c = t then
-    (if E.pairFst c = i then bf (E.pfl sec F (E.lI c (.inl q))).1.1 else 0) +
-    (if E.pairSnd c = i then bf (E.pfl sec F (E.lI c (.inr q))).1.1 else 0)
+    (if E.pairFst c = i then F2.ofBool (E.pfl sec F (E.lI c (.inl q))).1.1 else 0) +
+    (if E.pairSnd c = i then F2.ofBool (E.pfl sec F (E.lI c (.inr q))).1.1 else 0)
   else 0
 
 /-- **The flip of the boundary wait** on qubit `q` of block `i` at the round boundary `t`: the
 fault of the wait at the read-out time step of round `t` of a block carrying a code block across
 that boundary (`Spec.WaitAt`), zero on the other blocks. -/
 noncomputable def bwFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fin B) (q : Q) : F2 :=
-  if E.WaitAt t i then bf (E.pfl sec F (E.lR t.castSucc i q)).1.1 else 0
+  if E.WaitAt t i then F2.ofBool (E.pfl sec F (E.lR t.castSucc i q)).1.1 else 0
 
 /-- **The flip of the boundary wait at the boundary `n`** on qubit `q` of block `i`, for any
 natural number `n`: `Spec.bwFlip` for `n < T`, zero at the boundary `T` after the last round
@@ -358,7 +362,7 @@ noncomputable def stepFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : F
   if h : E.slot i * E.S₀ ≤ J ∧ J < (E.slot i + 1) * E.S₀ then
     dataFlip (cssH E.HX E.HZ) (cssτ E.τX E.τZ) (E.slotLab t i) (rdS sec) (E.pfl sec F) 0
       ⟨J - E.slot i * E.S₀, by rw [add_one_mul] at h; omega⟩ q
-  else if h' : J < E.s * E.S₀ then bf (E.pfl sec F (E.cellD t i q ⟨J, by omega⟩)).1.1 else 0
+  else if h' : J < E.s * E.S₀ then F2.ofBool (E.pfl sec F (E.cellD t i q ⟨J, by omega⟩)).1.1 else 0
 
 /-- **The data flip at the engine index `k`** on qubit `q` of block `i` in round `t`, zero on
 blocks that are not live (the injection apart): the flip of the gate step at the index `0`, of
@@ -376,8 +380,8 @@ measurement and the flip of its measurement. -/
 noncomputable def outFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fin B)
     (a : CX ⊕ CZ) : F2 :=
   if E.live t i then
-    (∑ j : Fin E.S₀ with j.val < E.S₀ - 1, bf (E.pfl sec F (E.cellA t i a j)).1.1) +
-      bf (E.pfl sec F (E.cellA t i a (lastStep E.evenOrder.two_le))).2
+    (∑ j : Fin E.S₀ with j.val < E.S₀ - 1, F2.ofBool (E.pfl sec F (E.cellA t i a j)).1.1) +
+      F2.ofBool (E.pfl sec F (E.cellA t i a (lastStep E.evenOrder.two_le))).2
   else 0
 
 /-- **The flips of the counted locations** in the picture `sec`, with the outcome flips `out` of
@@ -399,7 +403,7 @@ measurements; zero at the read-out locations that host a boundary wait, which re
 (its fault acts on the data, `Spec.bwFlip`). -/
 def readE (sec : Bool) (F : E.Lab → Fault) : RLoc (Fin B) Q T → F2 :=
   fun r => if (r.1 : ℕ) < T ∧ E.WaitAt r.1 r.2.1 then 0
-    else bf (E.pfl sec F (E.lR r.1 r.2.1 r.2.2)).2
+    else F2.ofBool (E.pfl sec F (E.lR r.1 r.2.1 r.2.2)).2
 
 /-- **The error vector of the `X` sector** of the fault pattern `F`: the flips of the counted
 locations in the `X` picture, the injected `X` errors, and the read-out flips of the `Z`
@@ -421,7 +425,7 @@ omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The flip of the gate step outside the transversal `CNOT`s is the fault of the wait. -/
 theorem gateFlip_of_not_inCnot (sec : Bool) (F : E.Lab → Fault) {t : Fin T} {i : Fin B}
     (hc : ¬ E.InCnot t i) (hl : ¬ E.InLink t i) (q : Q) :
-    E.gateFlip sec F t i q = bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 := by
+    E.gateFlip sec F t i q = F2.ofBool (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 := by
   unfold gateFlip
   rw [ite_eq_right (not_or.2 ⟨hc, hl⟩), sum_eq_zero, sum_eq_zero, add_zero, add_zero]
   · intro k _
@@ -438,9 +442,10 @@ omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem gateFlip_of_cnotAt (sec : Bool) (F : E.Lab → Fault) {t : Fin T} {k : Fin Nt}
     (hk : E.CnotAt t k) {i : Fin B} (hik : (E.chain.gate k).data = i ∨ (E.chain.gate k).anc₁ = i)
     (q : Q) : E.gateFlip sec F t i q =
-      (if (E.chain.gate k).data = i then bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
+      (if (E.chain.gate k).data = i then F2.ofBool (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0)
+        +
       (if (E.chain.gate k).anc₁ = i then
-        bf (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.2 else 0) := by
+        F2.ofBool (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.2 else 0) := by
   unfold gateFlip
   rw [ite_eq_left (Or.inl ⟨k, hk, hik⟩), zero_add, sum_eq_single k, ite_eq_left hk,
     sum_eq_zero, add_zero]
@@ -455,8 +460,8 @@ of its fault on the control, the second-qubit part on the target. -/
 theorem gateFlip_of_linkAt (sec : Bool) (F : E.Lab → Fault) {t : Fin T} {k : Fin Nt}
     {e : Fin B × Fin B} (hk : E.LinkAt t k e) {i : Fin B} (hie : e.1 = i ∨ e.2 = i) (q : Q) :
     E.gateFlip sec F t i q =
-      (if e.1 = i then bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
-      (if e.2 = i then bf (E.pfl sec F (E.cellD t e.1 q E.gateJ)).1.2 else 0) := by
+      (if e.1 = i then F2.ofBool (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
+      (if e.2 = i then F2.ofBool (E.pfl sec F (E.cellD t e.1 q E.gateJ)).1.2 else 0) := by
   unfold gateFlip
   rw [ite_eq_left (Or.inr ⟨k, e, hk, hie⟩), zero_add, sum_eq_zero, zero_add, sum_eq_single k,
     sum_eq_single e, ite_eq_left hk]

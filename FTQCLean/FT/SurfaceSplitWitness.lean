@@ -327,7 +327,7 @@ theorem card_adj_le (S : Finset Site) (p : Site) :
         exact mem_nbrFinset_of_adj (mem_filter.mp hq').2
     _ ≤ 4 := card_nbrFinset_le p
 
-theorem ind_ne_zero_iff (b : Bool) : ind b ≠ 0 ↔ b = true := by
+theorem ind_ne_zero_iff (b : Bool) : F2.ofBool b ≠ 0 ↔ b = true := by
   cases b <;> decide
 
 /-- Every check of a region acts on at most four qubits. -/

@@ -200,7 +200,7 @@ theorem skraus_eq (β h p d : Bool) (op : Op Q) (f : Fault) (m : Bool) :
 /-- **The product of two Pauli operators**: `X^a Z^b X^a' Z^b' = (-1)^(b · a') X^(a + a')
 Z^(b + b')`. -/
 theorem pmat_mul_pmat (a b a' b' : Q → F2) :
-    pmat a b * pmat a' b' = sg (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
+    pmat a b * pmat a' b' = F2.sign ℂ (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
   ext u v
   rw [pmat_mul_apply, pmat_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul]
   by_cases h : u + a = v + a'
@@ -208,7 +208,7 @@ theorem pmat_mul_pmat (a b a' b' : Q → F2) :
       have e := congrArg (· + a) h
       simp only [add_assoc, F2.vec_add_self, add_zero] at e
       rw [e, add_comm a a']
-    rw [ite_eq_left h, ite_eq_left h', ← sg_add, ← sg_add, h]
+    rw [ite_eq_left h, ite_eq_left h', ← F2.sign_add, ← F2.sign_add, h]
     congr 1
     simp only [dotProduct_add, add_dotProduct]
     ring
@@ -222,13 +222,13 @@ noncomputable def pf (op : Op Q) (g : Fault) : Matrix (Q → F2) (Q → F2) ℂ 
   pmat (toF (faultX op g)) (toF (faultZ op g))
 
 theorem sg_conj_sandwich {n : Type} [Fintype n] (c : F2) (M Y : Matrix n n ℂ) :
-    (sg c • M) * Y * (sg c • M)ᴴ = M * Y * Mᴴ := by
+    (F2.sign ℂ c • M) * Y * (F2.sign ℂ c • M)ᴴ = M * Y * Mᴴ := by
   rw [conjTranspose_smul, star_sg, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-    sg_mul_self, one_smul]
+    F2.sign_mul_self, one_smul]
 
 theorem pf_mul_skraus (β h p d : Bool) (op : Op Q) (f g : Fault) (m : Bool) :
     pf op g * skraus β h p d op f m =
-      sg (toF (faultZ op g) ⬝ᵥ toF (faultX op f)) • skraus β h p d op (f + g) m := by
+      F2.sign ℂ (toF (faultZ op g) ⬝ᵥ toF (faultX op f)) • skraus β h p d op (f + g) m := by
   rw [skraus_eq, skraus_eq, pf, ← Matrix.mul_assoc, pmat_mul_pmat, Matrix.smul_mul,
     faultX_add, faultZ_add, toF_add, toF_add, add_comm (toF (faultX op g)),
     add_comm (toF (faultZ op g))]
@@ -526,7 +526,7 @@ noncomputable def pq (q : Q) (σ : Bool × Bool) : Matrix (Q → F2) (Q → F2) 
   pmat (toF (Pi.single q σ.1)) (toF (Pi.single q σ.2))
 
 theorem toF_single_dot (q : Q) (b c : Bool) :
-    toF (Pi.single q b) ⬝ᵥ toF (Pi.single q c) = bf (b && c) := by
+    toF (Pi.single q b) ⬝ᵥ toF (Pi.single q c) = F2.ofBool (b && c) := by
   rw [toF_single, toF_single, dotProduct, Finset.sum_eq_single q]
   · cases b <;> cases c <;> simp
   · intro r _ hr
@@ -534,18 +534,18 @@ theorem toF_single_dot (q : Q) (b c : Bool) :
   · simp
 
 /-- The commutation sign of the single-qubit Paulis `P` and `σ`. -/
-def csg (P σ : Bool × Bool) : F2 := bf (P.2 && σ.1) + bf (σ.2 && P.1)
+def csg (P σ : Bool × Bool) : F2 := F2.ofBool (P.2 && σ.1) + F2.ofBool (σ.2 && P.1)
 
 theorem pq_conj (q : Q) (P σ : Bool × Bool) :
-    (pq q P)ᴴ * pq q σ * pq q P = sg (csg P σ) • pq q σ := by
+    (pq q P)ᴴ * pq q σ * pq q P = F2.sign ℂ (csg P σ) • pq q σ := by
   have h := pmat_conj (toF (Pi.single q P.1)) (toF (Pi.single q P.2))
     (toF (Pi.single q σ.1)) (toF (Pi.single q σ.2)) 0
-  rw [sg_zero, one_smul, zero_add, toF_single_dot, toF_single_dot] at h
+  rw [F2.sign_zero, one_smul, zero_add, toF_single_dot, toF_single_dot] at h
   exact h
 
 /-- **The characters of the single-qubit Paulis are orthogonal.** -/
 theorem sum_csg (σ τ : Bool × Bool) :
-    ∑ P : Bool × Bool, sg (csg P σ) * sg (csg P τ) = if σ = τ then 4 else 0 := by
+    ∑ P : Bool × Bool, F2.sign ℂ (csg P σ) * F2.sign ℂ (csg P τ) = if σ = τ then 4 else 0 := by
   obtain ⟨a, b⟩ := σ
   obtain ⟨c, d⟩ := τ
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, csg]
@@ -574,7 +574,7 @@ theorem tlaw_nonneg (c : J → Bool × Bool → ℂ) (σ : Bool × Bool) : 0 ≤
 
 omit [Fintype J] in
 theorem twirl_eq (q : Q) (c : J → Bool × Bool → ℂ) (b : (Bool × Bool) × J) :
-    twirl q c b = ∑ σ, ((1 / 2 : ℂ) * (c b.2 σ * sg (csg b.1 σ))) • pq q σ := by
+    twirl q c b = ∑ σ, ((1 / 2 : ℂ) * (c b.2 σ * F2.sign ℂ (csg b.1 σ))) • pq q σ := by
   rw [twirl, kop, Finset.mul_sum, Finset.sum_mul, Finset.smul_sum]
   refine Finset.sum_congr rfl fun σ _ => ?_
   rw [Matrix.mul_smul, Matrix.smul_mul, pq_conj, smul_smul, smul_smul, mul_assoc]
@@ -585,7 +585,8 @@ theorem twirl_channel (q : Q) (c : J → Bool × Bool → ℂ) (Y : Matrix (Q �
     ∑ b, twirl q c b * Y * (twirl q c b)ᴴ =
       ∑ σ, (tlaw c σ : ℂ) • (pq q σ * Y * (pq q σ)ᴴ) := by
   set f : (Bool × Bool) × J → Bool × Bool → Bool × Bool → ℂ := fun b σ τ =>
-    (1 / 4 : ℂ) * (c b.2 σ * star (c b.2 τ)) * (sg (csg b.1 σ) * sg (csg b.1 τ)) with hf
+    (1 / 4 : ℂ) * (c b.2 σ * star (c b.2 τ)) * (F2.sign ℂ (csg b.1 σ) * F2.sign ℂ (csg b.1 τ))
+      with hf
   have h1 : ∀ b, twirl q c b * Y * (twirl q c b)ᴴ =
       ∑ σ, ∑ τ, f b σ τ • (pq q σ * Y * (pq q τ)ᴴ) := by
     intro b
@@ -604,8 +605,9 @@ theorem twirl_channel (q : Q) (c : J → Bool × Bool → ℂ) (Y : Matrix (Q �
     rw [Fintype.sum_prod_type]
     simp only [hf]
     have e : ∀ P : Bool × Bool, ∑ j, (1 / 4 : ℂ) * (c j σ * star (c j τ)) *
-        (sg (csg P σ) * sg (csg P τ)) =
-        (1 / 4 : ℂ) * (∑ j, c j σ * star (c j τ)) * (sg (csg P σ) * sg (csg P τ)) := by
+        (F2.sign ℂ (csg P σ) * F2.sign ℂ (csg P τ)) =
+        (1 / 4 : ℂ) * (∑ j, c j σ * star (c j τ)) * (F2.sign ℂ (csg P σ) * F2.sign ℂ (csg P τ)) :=
+          by
       intro P
       rw [Finset.mul_sum, Finset.sum_mul]
     simp_rw [e]
@@ -738,7 +740,7 @@ theorem one_qubit_channel (q : Q) (c : J → Bool × Bool → ℂ) (K Y : Matrix
   simp only [Matrix.mul_assoc]
 
 theorem pq_mul_pq (a t : Q) (h : a ≠ t) (σ : (Bool × Bool) × (Bool × Bool)) :
-    pq a σ.1 * pq t σ.2 = sg (toF (Pi.single a σ.1.2) ⬝ᵥ toF (Pi.single t σ.2.1)) •
+    pq a σ.1 * pq t σ.2 = F2.sign ℂ (toF (Pi.single a σ.1.2) ⬝ᵥ toF (Pi.single t σ.2.1)) •
       pf (.cnot a t h) (emb σ) := by
   rw [pq, pq, pmat_mul_pmat, pf]
   simp only [faultX, faultZ, emb, toF_add]

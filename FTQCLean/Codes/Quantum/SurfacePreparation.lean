@@ -57,13 +57,6 @@ namespace CSSPrep
 
 variable {ι ρ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ρ]
 
-theorem neg_one_pow_mul_self (a : F2) : (-1 : ℂ) ^ a.val * (-1) ^ a.val = 1 := by
-  rw [← F2.neg_one_pow_val_add, F2.add_self]
-  rfl
-
-theorem star_neg_one_pow (a : F2) : star ((-1 : ℂ) ^ a.val) = (-1) ^ a.val := by
-  simp
-
 /-! ### Measuring the `X` checks on `|0 … 0⟩` -/
 
 /-- The `X` checks with rows `H r`. -/
@@ -167,8 +160,8 @@ theorem measure_xChecks_zero [Finite ρ] {C : CSSCode ι} (hH : C.C_X = LinearCo
         intro y
         rw [zeroOutcome_apply]
         split_ifs with hy
-        · rw [hcoset y hy, star_mul', star_neg_one_pow]
-          have := neg_one_pow_mul_self (z ⬝ᵥ y)
+        · rw [hcoset y hy, star_mul', star_pow, star_neg, star_one]
+          have := F2.neg_one_pow_val_mul_self (R := ℂ) (z ⬝ᵥ y)
           linear_combination (Nat.card C.C_X : ℂ)⁻¹ * star (w 0) * this
         · simp
       simp only [dotProduct, Pi.star_apply, hterm, ← mul_sum]
@@ -186,9 +179,10 @@ theorem normSq_zeroOutcome (C : CSSCode ι) (z : ι → F2) :
   have hterm : ∀ y, star (zeroOutcome C z y) * zeroOutcome C z y =
       (Nat.card C.C_X : ℂ)⁻¹ * (Nat.card C.C_X : ℂ)⁻¹ * (if y ∈ C.C_X then 1 else 0) := by
     intro y
-    rw [zeroOutcome_apply, star_mul', star_mul', star_neg_one_pow, star_inv₀, star_natCast]
+    rw [zeroOutcome_apply, star_mul', star_mul', star_pow, star_neg, star_one, star_inv₀,
+      star_natCast]
     split_ifs
-    · have := neg_one_pow_mul_self (z ⬝ᵥ y)
+    · have := F2.neg_one_pow_val_mul_self (R := ℂ) (z ⬝ᵥ y)
       simp only [star_one, mul_one]
       linear_combination (Nat.card C.C_X : ℂ)⁻¹ * (Nat.card C.C_X : ℂ)⁻¹ * this
     · simp

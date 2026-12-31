@@ -32,8 +32,6 @@ Sections 17.3.4 (growing a patch) and 17.3.5 (raw magic states).
 open Finset Matrix
 open ComposableFT (clusterBound)
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign)
-
 namespace SurfaceDelivery
 
 open SurfaceGrowth CodeGrowth ZFrame
@@ -164,12 +162,13 @@ variable {P : Type} [Fintype P] [DecidableEq P] {QX QZ : Type} [Fintype QX] [Dec
 theorem W_mulVec_ne_zero (a b : P → F2) {χ : (P → F2) → ℂ} (hχ : χ ≠ 0) : W a b *ᵥ χ ≠ 0 := by
   intro h
   apply hχ
-  have h2 : W a b * W a b = bitSign (b ⬝ᵥ a) • (1 : Matrix (P → F2) (P → F2) ℂ) := by
+  have h2 : W a b * W a b = F2.sign ℂ (b ⬝ᵥ a) • (1 : Matrix (P → F2) (P → F2) ℂ) := by
     rw [W_mul_W, F2.vec_add_self, F2.vec_add_self, W_zero]
   have h3 := congrArg (W a b *ᵥ ·) h
   simp only [Matrix.mulVec_mulVec, h2, Matrix.mulVec_zero, Matrix.smul_mulVec,
     Matrix.one_mulVec] at h3
-  exact (smul_eq_zero.mp h3).resolve_left (left_ne_zero_of_mul_eq_one (ZFrame.sign_sq _))
+  exact (smul_eq_zero.mp h3).resolve_left (left_ne_zero_of_mul_eq_one (F2.sign_mul_self (R :=
+    ℂ)  _))
 
 omit [DecidableEq QZ] in
 /-- **Some outcome of a joint check measurement does not annihilate a nonzero vector**: the
@@ -211,7 +210,7 @@ theorem kraus_mem_space (decX : Decoder (prob G.HZ G.oldZ G.zL T))
   set A := FrameDem.acc fX (Fin.last T).castSucc
   set F := FrameDem.final fX
   set E := FrameDem.final fZ
-  have hK : G.kraus decX decZ fX fZ oZ oX wZ wX = (c * bitSign (el ⬝ᵥ A)) • (W cX cZ * (W F E *
+  have hK : G.kraus decX decZ fX fZ oZ oX wZ wX = (c * F2.sign ℂ (el ⬝ᵥ A)) • (W cX cZ * (W F E *
       (if wZ + G.HZ *ᵥ F = sZ ∧ wX + G.HX *ᵥ E = sX then M G.HZ G.HX sZ sX else 0))) := by
     rw [kraus, hR, Matrix.mul_smul, ← mul_assoc (W dl el), W_mul_W, acc_final, acc_final,
       smul_mul_assoc]
@@ -270,9 +269,9 @@ theorem rounds_eq_of_reports (fX : FrameDem.Fault P QZ T → F2)
     have hstep : G.rounds fX fZ oZ oX j.succ = G.round fX fZ oZ oX j.succ *
         G.rounds fX fZ oZ oX j.castSucc := by
       simp only [rounds, Fin.induction_succ]
-    refine ⟨ε * bitSign (FrameDem.data fZ j.succ.castSucc ⬝ᵥ
+    refine ⟨ε * F2.sign ℂ (FrameDem.data fZ j.succ.castSucc ⬝ᵥ
       FrameDem.acc fX j.castSucc.castSucc), mul_ne_zero hε
-      (left_ne_zero_of_mul_eq_one (ZFrame.sign_sq _)), ?_⟩
+      (left_ne_zero_of_mul_eq_one (F2.sign_mul_self (R := ℂ) _)), ?_⟩
     rw [hstep, hR, round, Matrix.mul_smul, mul_assoc, ← mul_assoc (W _ _), W_mul_W,
       smul_mul_assoc, Matrix.mul_smul, ← mul_assoc, M_mul_W, mul_assoc, M_mul_M G.orth,
       ← acc_succ, ← acc_succ, hoZ, hoX, add_add_add_add_self, add_add_add_add_self,

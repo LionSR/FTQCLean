@@ -326,7 +326,7 @@ theorem LogicalCoords.isPairStateHat_bellHatMap (hV : V ≤ Symp.dual V)
       have h := congrArg Λ.coords
         (show q.2 = (Λ.action σ q.1 + q.2) + Λ.action σ q.1 by f2_abel)
       rwa [map_add, Λ.coords_eq_zero _ hq₁₂, zero_add, Λ.action_apply, Λ.coords_lift] at h
-    rw [hcp, hcq, hσ, f2_add_self]
+    rw [hcp, hcq, hσ, ZModModule.add_self]
   · have hp₁ : p.1 ∈ Symp.dual V := fun v hv => by
       have := hp (v, 0) ⟨hV hv, (Symp.dual V).zero_mem, by
         rw [add_zero]; exact hw.map_mem v hv⟩
@@ -339,7 +339,7 @@ theorem LogicalCoords.isPairStateHat_bellHatMap (hV : V ≤ Symp.dual V)
       refine Symp.form_nondegenerate.1 _ fun a => ?_
       have hmem : (Λ.lift a, Λ.lift (σ a)) ∈ bellHatMap V (Λ.action σ) :=
         ⟨Λ.lift_mem_dual a, Λ.lift_mem_dual _, by
-          rw [Λ.action_lift, f2_add_self]
+          rw [Λ.action_lift, ZModModule.add_self]
           exact V.zero_mem⟩
       have h := hp _ hmem
       rw [Symp.form_comm (Λ.lift a), Symp.form_comm (Λ.lift (σ a)),

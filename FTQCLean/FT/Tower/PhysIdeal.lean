@@ -161,7 +161,7 @@ namespace SingleShotBlocks.Phys
 /-- The bits of the data qubits of block `i` in a state of one picture, in `F2`. -/
 def blockBits {B T : ℕ} {Q CX CZ L : Type} (s : PSt (Qubit B T Q CX CZ) L) (i : Fin B) :
     Q → F2 :=
-  fun q => bf (s.v (.inl (i, q)))
+  fun q => F2.ofBool (s.v (.inl (i, q)))
 
 /-- **The point of block `i`**: its `X` bits in the `X` picture `sX` and its `Z` bits in the `Z`
 picture `sZ`. -/
@@ -295,7 +295,7 @@ theorem mem_stab {σ : Symp Q F2} :
 /-- **The point prepared by the encoding network of pair `c`** from the tape `ω`
 (`SingleShotBlocks.BlockCSS.encPoint`). -/
 noncomputable def pairPt (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) : Symp (Q ⊕ Q) F2 :=
-  BlockCSS.encPoint (E.enc c) fun o => bf (ω (E.lEP c o))
+  BlockCSS.encPoint (E.enc c) fun o => F2.ofBool (ω (E.lEP c o))
 
 /-- The point a block receives in round `t`: the half of the point of its pair. -/
 noncomputable def bornPt (ω : E.Lab → Bool) (t : ℕ) (i : Fin B) : Symp Q F2 :=
@@ -575,10 +575,10 @@ which it has basis `b`, on the bit of qubit `q` of block `i`: the target gains t
 theorem bf_run_cnotProg_block (γ ω : E.Lab → Bool) (b : Bool)
     (hγ : ∀ t i q, γ (E.cellD t i q E.gateJ) = b) (t : Fin T) {a c : Fin B} (hac : a ≠ c)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) (i : Fin B) (q : Q) :
-    bf ((run γ (cnotProg (fun q => E.cellD t a q E.gateJ) (fun q => .inl (a, q))
+    F2.ofBool ((run γ (cnotProg (fun q => E.cellD t a q E.gateJ) (fun q => .inl (a, q))
       (fun q => .inl (c, q)) (fun _ h => hac (Prod.mk.inj (Sum.inl.inj h)).1)
-      (univ : Finset Q).toList) 0 ω s).v (.inl (i, q))) = bf (s.v (.inl (i, q))) +
-      if (if b then a else c) = i then bf (s.v (.inl (if b then c else a, q))) else 0 := by
+      (univ : Finset Q).toList) 0 ω s).v (.inl (i, q))) = F2.ofBool (s.v (.inl (i, q))) +
+      if (if b then a else c) = i then F2.ofBool (s.v (.inl (if b then c else a, q))) else 0 := by
   rw [← toF_apply, toF_run_cnotProg γ ω _ _ _ _ b (fun q _ => hγ _ _ _) (fun q _ q' _ he => by
       cases b <;> simp_all [cnotSrc, cnotDst]), sum_map_toList,
     sum_eq_single q (fun q' _ hq' => by cases b <;> simp [cnotDst, hq']) (by simp), toF_apply]
@@ -641,7 +641,7 @@ encoding network writes. -/
 theorem bf_run_gateBody_pair_x (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) :
-    bf ((run E.basis (E.gateBody t) 0 ω s).v (E.pairEmb c o)) = Symp.x (E.pairPt ω c) o := by
+    F2.ofBool ((run E.basis (E.gateBody t) 0 ω s).v (E.pairEmb c o)) = Symp.x (E.pairPt ω c) o := by
   rw [gateBody, run_append, run_zero_of_waits _ (fun x hx => E.wait_of_mem_gwaitSeg hx),
     run_append, E.linkSeg_eq_nil (E.not_linkAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
     run_append, E.cnotSeg_eq_nil (E.not_cnotAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
@@ -654,7 +654,7 @@ omit [Fintype CX] [Fintype CZ] in
 theorem bf_run_gateBody_pair_z (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) :
-    bf ((run (fun l => !E.basis l) (E.gateBody t) 0 ω s).v (E.pairEmb c o)) =
+    F2.ofBool ((run (fun l => !E.basis l) (E.gateBody t) 0 ω s).v (E.pairEmb c o)) =
       Symp.z (E.pairPt ω c) o := by
   rw [gateBody, run_append, run_zero_of_waits _ (fun x hx => E.wait_of_mem_gwaitSeg hx),
     run_append, E.linkSeg_eq_nil (E.not_linkAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
@@ -764,23 +764,23 @@ theorem run_extSeg_local (γ ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B 
 /-- The stabilizer the extraction of block `i` in round `t` adds in the `X` picture: the
 combination of the `X`-type checks with the preparation bits of their ancillas. -/
 def extX (ω : E.Lab → Bool) (t : Fin T) (i : Fin B) : Q → F2 :=
-  fun q => ∑ c, E.HZ c q * bf (ω (E.cellA t i (.inr c) (firstStep E.evenOrder.two_le)))
+  fun q => ∑ c, E.HZ c q * F2.ofBool (ω (E.cellA t i (.inr c) (firstStep E.evenOrder.two_le)))
 
 /-- The stabilizer the extraction of block `i` in round `t` adds in the `Z` picture. -/
 def extZ (ω : E.Lab → Bool) (t : Fin T) (i : Fin B) : Q → F2 :=
-  fun q => ∑ c, E.HX c q * bf (ω (E.cellA t i (.inl c) (firstStep E.evenOrder.two_le)))
+  fun q => ∑ c, E.HX c q * F2.ofBool (ω (E.cellA t i (.inl c) (firstStep E.evenOrder.two_le)))
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] in
 theorem extX_mem (ω : E.Lab → Bool) (t : Fin T) (i : Fin B) :
     E.extX ω t i ∈ LinearCode.ofGenerator E.HZ :=
-  LinearCode.mem_ofGenerator.2 ⟨fun c => bf (ω (E.cellA t i (.inr c)
+  LinearCode.mem_ofGenerator.2 ⟨fun c => F2.ofBool (ω (E.cellA t i (.inr c)
     (firstStep E.evenOrder.two_le))), funext fun q => by
       simp [extX, Matrix.vecMul, dotProduct, mul_comm]⟩
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CZ] in
 theorem extZ_mem (ω : E.Lab → Bool) (t : Fin T) (i : Fin B) :
     E.extZ ω t i ∈ LinearCode.ofGenerator E.HX :=
-  LinearCode.mem_ofGenerator.2 ⟨fun c => bf (ω (E.cellA t i (.inl c)
+  LinearCode.mem_ofGenerator.2 ⟨fun c => F2.ofBool (ω (E.cellA t i (.inl c)
     (firstStep E.evenOrder.two_le))), funext fun q => by
       simp [extZ, Matrix.vecMul, dotProduct, mul_comm]⟩
 

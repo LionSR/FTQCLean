@@ -54,7 +54,8 @@ namespace FTQCLean.Tower
 (-1)^{v_z ⬝ x}`. -/
 theorem mul_ofSymp_apply {Q Y : Type} [Fintype Q] [DecidableEq Q] (v : Symp Q F2)
     (A : Matrix Y (Q → F2) ℂ) (y : Y) (x : Q → F2) :
-    (A * Pauli.toMatrix (GenPauli.ofSymp v)) y x = A y (x + Symp.x v) * sgnC (Symp.z v ⬝ᵥ x) := by
+    (A * Pauli.toMatrix (GenPauli.ofSymp v)) y x = A y (x + Symp.x v) * F2.sign ℂ (Symp.z v ⬝ᵥ x) :=
+      by
   rw [Matrix.mul_apply, Finset.sum_eq_single (x + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
     simp [neg_one_pow_val]
@@ -131,8 +132,8 @@ theorem ofSymp_mul_junkMat_outEnc (v : Symp (G.B ⊕ U.UAnc) F2) (χ : (U.JunkQ 
       change _ + v (Sum.inl o) + v (Sum.inl o) = _
       rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
   have hsgn : U.outEnc (zeroOn (univ.map U.junkEmb) y) (x + Symp.x e) *
-      sgnC (Symp.z e ⬝ᵥ (fun _ => (y + Symp.x v) o)) =
-      U.outEnc (zeroOn (univ.map U.junkEmb) y) (x + Symp.x e) * sgnC (Symp.z e ⬝ᵥ x) := by
+      F2.sign ℂ (Symp.z e ⬝ᵥ (fun _ => (y + Symp.x v) o)) =
+      U.outEnc (zeroOn (univ.map U.junkEmb) y) (x + Symp.x e) * F2.sign ℂ (Symp.z e ⬝ᵥ x) := by
     by_cases h : U.outEnc (zeroOn (univ.map U.junkEmb) y) (x + Symp.x e) = 0
     · rw [h, zero_mul, zero_mul]
     · have h' : y o = (x + Symp.x e) () := by
@@ -147,7 +148,7 @@ theorem ofSymp_mul_junkMat_outEnc (v : Symp (G.B ⊕ U.UAnc) F2) (χ : (U.JunkQ 
       rw [CharTwo.add_self_eq_zero, add_zero]
   have hcomp : (y + Symp.x v) ∘ U.junkEmb =
       y ∘ U.junkEmb + Symp.x (Symp.comap U.junkEmb v) := rfl
-  rw [hdot, sgnC_add, hcomp, hout, ← hsgn]
+  rw [hdot, F2.sign_add, hcomp, hout, ← hsgn]
   ring
 
 /-- **The decoding gadget on encoded states** (Gottesman `1310.2984v3`, Section 6, lines 449–502;

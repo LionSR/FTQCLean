@@ -139,7 +139,7 @@ theorem exists_push (hL : 2 ≤ L) {m : Vertex d L} {b : ℕ} {E : Cell d L → 
               ite_eq_right (by simpa [e, Ne.symm hia] using hx), add_zero]
           · simp only [insert_erase hS]
         rw [h6, update_sub_e] at h5
-        exact F2.eq_of_add h5
+        exact CharTwo.add_eq_zero.1 h5
     simpa [g] using hg (v a)
   refine ⟨D, raise_within hE a, fun c hcs => ?_, hsa, fun j h0 v S hS => ?_, fun k hk c hcD => ?_⟩
   · obtain ⟨v, S⟩ := c
@@ -198,7 +198,7 @@ theorem exists_filling (hL : 2 ≤ L) {m : Vertex d L} {b k : ℕ} {E : Cell d L
   obtain ⟨D, h1, h2, -, h4⟩ := key univ
   refine ⟨D, h1, h2, ?_⟩
   funext ⟨v, S⟩
-  refine (F2.eq_of_add (x := E (v, S)) ?_).symm
+  refine (CharTwo.add_eq_zero.1 (x := E (v, S)) ?_).symm
   by_contra hne
   have h5 : #S = k + 1 := (hk.add h2.boundary) (v, S) hne
   obtain ⟨i, hi⟩ := card_pos.1 (show 0 < #S by omega)

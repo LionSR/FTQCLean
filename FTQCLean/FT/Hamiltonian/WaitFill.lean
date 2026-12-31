@@ -475,13 +475,13 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q]
 theorem toF_faultX_mem_supF (op : CSSTower.Op Q) (f : Fault) :
     toF (faultX op f) ∈ supF (opSupp op) := by
   refine mem_supF.mpr fun q hq => ?_
-  cases op <;> simp_all [faultX, opSupp, bf]
+  cases op <;> simp_all [faultX, opSupp, F2.ofBool]
 
 /-- The `Z` part of the fault of a location acts on its qubits. -/
 theorem toF_faultZ_mem_supF (op : CSSTower.Op Q) (f : Fault) :
     toF (faultZ op f) ∈ supF (opSupp op) := by
   refine mem_supF.mpr fun q hq => ?_
-  cases op <;> simp_all [faultZ, opSupp, bf]
+  cases op <;> simp_all [faultZ, opSupp, F2.ofBool]
 
 /-- **The Kraus operators of a location with a Pauli fault act only on its qubits.** -/
 theorem isLocalMat_skraus_fault (β h p d : Bool) (op : CSSTower.Op Q) (f : Fault) (m : Bool) :

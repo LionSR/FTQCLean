@@ -329,7 +329,8 @@ theorem projA_mulVec :
   have he : ∀ a : F2, eF.symm (eF a) = a := eF.symm_apply_apply
   have he0 : ∀ a : F2, eF a 0 = a := fun a => he a
   simp only [submatrix_apply, he, he0, projA_apply]
-  rw [Fintype.sum_eq_add (0 : F2) 1 (by decide) (fun c hc => absurd (f2_cases c) (by tauto))]
+  rw [Fintype.sum_eq_add (0 : F2) 1 (by decide) (fun c hc => absurd (F2.eq_zero_or_eq_one c) (by
+    tauto))]
   have hx : eF.symm x = x 0 := rfl
   rw [hx]
   linear_combination (magicAmp (x 0)) * magicAmp_norm

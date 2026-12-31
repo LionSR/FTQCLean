@@ -35,7 +35,7 @@ theorem monoChar_mul (D D' : Finset (Fin T × Slot L)) (a : Letter L T) :
     monoChar D a * monoChar D' a = monoChar (symmDiff D D') a := by
   classical
   simp only [monoChar_eq]
-  set g : Fin T × Slot L → ℂ := fun l => SignExpansion.sgn (decide (pat a l < 0))
+  set g : Fin T × Slot L → ℂ := fun l => F2.boolSign ℂ (decide (pat a l < 0))
   have hI : (∏ l ∈ D ∩ D', g l) * ∏ l ∈ D ∩ D', g l = 1 := by
     rw [← prod_mul_distrib]
     exact prod_eq_one fun l _ => SignExpansion.sgn_mul_self _
@@ -218,16 +218,16 @@ theorem edgeFn_toSig (f : Fin T × Slot L → H) (e : Finset (Fin T × Slot L))
 
 theorem prod_side {e : Finset (Fin T × Slot L)} (C : Finset (Side e)) (b : Bool)
     (z : Fin T × Slot L → Bool) :
-    ∏ v ∈ C with v.2 = b, SignExpansion.sgn (z v.1.val) =
-      ∏ l ∈ sideSet C b, SignExpansion.sgn (z l) := by
+    ∏ v ∈ C with v.2 = b, F2.boolSign ℂ (z v.1.val) =
+      ∏ l ∈ sideSet C b, F2.boolSign ℂ (z l) := by
   rw [sideSet, prod_image]
   intro v hv u hu h
   exact Prod.ext (Subtype.ext h) (((mem_filter.1 hv).2).trans (mem_filter.1 hu).2.symm)
 
 theorem chi_toSig {e : Finset (Fin T × Slot L)} (C : Finset (Side e))
     (z z' : Fin T × Slot L → Bool) :
-    SignExpansion.chi C (toSig e z z') = (∏ l ∈ sideSet C true, SignExpansion.sgn (z' l)) *
-      ∏ l ∈ sideSet C false, SignExpansion.sgn (z l) := by
+    SignExpansion.chi C (toSig e z z') = (∏ l ∈ sideSet C true, F2.boolSign ℂ (z' l)) *
+      ∏ l ∈ sideSet C false, F2.boolSign ℂ (z l) := by
   rw [SignExpansion.chi, ← prod_filter_mul_prod_filter_not C (·.2 = true), ← prod_side,
     ← prod_side]
   congr 1

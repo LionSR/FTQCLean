@@ -18,7 +18,7 @@ data wire after a transversal operation, a preparation, or an idle.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -91,7 +91,7 @@ private theorem shift_project (A : Matrix Z P F2) (s : Z → F2) (v : P → F2) 
 
 private theorem combine (A : Matrix Z P F2) (s : Z → F2) (a b c d : P → F2) :
     shift a * zph b * (project A s * (zph d * shift c)) =
-      bitSign ((b + d) ⬝ᵥ a) •
+      F2.sign ℂ ((b + d) ⬝ᵥ a) •
         (project A (s + A *ᵥ a) * (zph (b + d) * shift (a + c))) := by
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc (zph b), phase_project, Matrix.mul_assoc _ (zph b),
     ← Matrix.mul_assoc (zph b), ← zph_add, ← Matrix.mul_assoc, shift_project,
@@ -104,7 +104,7 @@ noncomputable def scans (s : Z → F2) (t : X → F2) :=
   R.sx.recordX (xDraw f) t * R.sz.record (zDraw f) s
 
 theorem scans_eq (s : Z → F2) (t : X → F2) :
-    R.scans f s t = bitSign (R.scanSign f) •
+    R.scans f s t = F2.sign ℂ (R.scanSign f) •
       (xMeas R.sx.check (t + R.xFlip f) *
         (project R.sz.check (s + R.zFlip f) * (zph (R.scanZ f) * shift (R.scanX f)))) := by
   rw [scans, Scan.recordX_eq, Scan.record_eq, Matrix.smul_mul, Matrix.mul_smul,
@@ -116,7 +116,7 @@ noncomputable def record (s : Z → F2) (t : X → F2) :=
   R.scans f s t * (zph (beforeZ f) * shift (beforeX f))
 
 theorem record_eq (s : Z → F2) (t : X → F2) :
-    R.record f s t = bitSign (R.phase f) •
+    R.record f s t = F2.sign ℂ (R.phase f) •
       (xMeas R.sx.check (t + R.xFlip f) *
         (project R.sz.check (s + R.zFlip f) * (zph (R.dataZ f) * shift (R.dataX f)))) := by
   rw [record, scans_eq, Matrix.smul_mul, Matrix.mul_assoc, Matrix.mul_assoc (project _ _),

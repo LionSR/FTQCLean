@@ -158,7 +158,7 @@ omit [Fintype Q] in
 /-- **The flip of round `k` is `roundFlip (ρ k)`.** -/
 theorem toF2_flips_reps (dq : β × Fin n → Q) (anc : ℕ → Q) (hanc : ∀ k p, dq p ≠ anc k)
     (hinj : Function.Injective anc) (ρ : ℕ → RoundLoc β n → Pat) {k N : ℕ} (hk : k < N) :
-    toF2 (flips (reps dq anc N) (fun _ => false) (repZ dq anc ρ)
+    F2.ofBool (flips (reps dq anc N) (fun _ => false) (repZ dq anc ρ)
       (k * rlen β n + (ords β n).length)) = roundFlip (ρ k) := by
   obtain ⟨rest, hr⟩ := reps_append dq anc (show k + 1 ≤ N by omega)
   have hR : reps dq anc N = reps dq anc k ++ (roundSteps dq (anc k) (ords β n) ++ rest) := by
@@ -172,7 +172,7 @@ theorem toF2_flips_reps (dq : β × Fin n → Q) (anc : ℕ → Q) (hanc : ∀ k
     simp [roundSteps, czList]
   rw [toF2_flips_measX _ _ _ _ _ hget, toF2_accEnd]
   -- the earlier rounds leave no fault on the ancilla `anc k`
-  have hprev : ∑ j ∈ range (reps dq anc k).length, toF2 (repZ dq anc ρ j (anc k)) = 0 := by
+  have hprev : ∑ j ∈ range (reps dq anc k).length, F2.ofBool (repZ dq anc ρ j (anc k)) = 0 := by
     refine sum_eq_zero fun j hj => ?_
     rw [length_reps] at hj
     have hjk : j / rlen β n < k := Nat.div_lt_of_lt_mul (by simpa [mul_comm] using mem_range.mp hj)
@@ -189,7 +189,7 @@ theorem toF2_flips_reps (dq : β × Fin n → Q) (anc : ℕ → Q) (hanc : ∀ k
   rw [hprev, sum_congr rfl fun j hj => by rw [hround j hj]]
   have := toF2_flips_round dq (anc k) (hanc k) (ρ k)
   rw [toF2_flips_measX _ _ _ _ (anc k) hget] at this
-  simpa [toF2] using this
+  simpa [F2.ofBool] using this
 
 /-- **A record of positive probability under the phase faults is `x + roundFlip (ρ k)` in every
 round**, for one `x`: the common outcome of the rounds in the ideal circuit (the ideal value
@@ -199,7 +199,7 @@ theorem exists_record_eq (dq : β × Fin n → Q) (hdq : Function.Injective dq) 
     (hanc : ∀ k p, dq p ≠ anc k) (hinj : Function.Injective anc) {ψ : Vec Q}
     (hfresh : ∀ k, Fresh (anc k) ψ) (ρ : ℕ → RoundLoc β n → Pat) {N : ℕ} (m : ℕ → Bool)
     (hm : prob (reps dq anc N) (repZ dq anc ρ) m ψ ≠ 0) :
-    ∃ x : F2, ∀ k < N, toF2 (m (k * rlen β n + (ords β n).length)) = x + roundFlip (ρ k) := by
+    ∃ x : F2, ∀ k < N, F2.ofBool (m (k * rlen β n + (ords β n).length)) = x + roundFlip (ρ k) := by
   rw [prob_faulty] at hm
   set fl := flips (reps dq anc N) (fun _ => false) (repZ dq anc ρ)
   set m' : ℕ → Bool := fun k => xor (m k) (fl k)
@@ -208,7 +208,7 @@ theorem exists_record_eq (dq : β × Fin n → Q) (hdq : Function.Injective dq) 
     apply hm
     simp [prob, h0]
   have hid := ideal_record_eq dq hdq anc hanc hinj hfresh m' hne
-  refine ⟨toF2 (m' (ords β n).length), fun k hk => ?_⟩
+  refine ⟨F2.ofBool (m' (ords β n).length), fun k hk => ?_⟩
   have hmk : m (k * rlen β n + (ords β n).length) =
       xor (m' (k * rlen β n + (ords β n).length)) (fl (k * rlen β n + (ords β n).length)) := by
     simp [m']
@@ -225,18 +225,19 @@ theorem majority_record_eq {t : ℕ} (dq : β × Fin n → Q) (hdq : Function.In
     (hm : prob (reps dq anc (2 * t + 1)) (repZ dq anc fun k l =>
       if h : k < 2 * t + 1 then ρ (⟨k, h⟩, l) else 0) m ψ ≠ 0) :
     ∃ x : F2, (∀ k : Fin (2 * t + 1),
-        toF2 (m (k * rlen β n + (ords β n).length)) = measOut ρ x k) ∧
-      majority t (fun k : Fin (2 * t + 1) => toF2 (m (k * rlen β n + (ords β n).length))) = x := by
+        F2.ofBool (m (k * rlen β n + (ords β n).length)) = measOut ρ x k) ∧
+      majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (k * rlen β n + (ords β n).length))) =
+        x := by
   obtain ⟨x, hx⟩ := exists_record_eq dq hdq anc hanc hinj hfresh _ m hm
   have hrec : ∀ k : Fin (2 * t + 1),
-      toF2 (m (k * rlen β n + (ords β n).length)) = measOut ρ x k := by
+      F2.ofBool (m (k * rlen β n + (ords β n).length)) = measOut ρ x k := by
     intro k
     rw [hx k k.isLt, measOut]
     congr 2
     funext l
     simp [k.isLt]
   refine ⟨x, hrec, ?_⟩
-  rw [show (fun k : Fin (2 * t + 1) => toF2 (m (k * rlen β n + (ords β n).length))) =
+  rw [show (fun k : Fin (2 * t + 1) => F2.ofBool (m (k * rlen β n + (ords β n).length))) =
     measOut ρ x from funext hrec]
   exact measDecode_eq hρ x
 

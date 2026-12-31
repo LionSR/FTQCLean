@@ -47,7 +47,7 @@ flip follows it. Both give the same displaced bra for a pure X. -/
 example (m : ℕ) (e s : Rows m) :
     readK s * Pauli.toMatrix (Pauli.ofX (Sum.elim e (0 : DataBits m))) = readK (s+e) := by
   have zeroParts : Sum.elim (0 : Rows m) (0 : DataBits m) = 0 := by funext w; cases w <;> rfl
-  simpa [GenPauli.ofX,Toric.Extraction.bitSign,zeroParts] using terminal_target_pauli (Pauli.ofX e) s
+  simpa [GenPauli.ofX,F2.sign,zeroParts] using terminal_target_pauli (Pauli.ofX e) s
 
 example (m : ℕ) : WrongReport m 1 ∧ ¬ WrongReport m 0 := by
   refine ⟨(raw_measurement_distance m).1,fun h => ?_⟩
@@ -69,7 +69,7 @@ example :
   dsimp only
   rw [ReadFault.bra_eq]
   have cancel : (⟨⟨![1],![1],1⟩,![1]⟩ : ReadFault 0).flip = 0 := by decide
-  simp [ReadFault.amplitude,cancel,Toric.Extraction.bitSign,show (1 : ZMod 4).val = 1 from rfl]
+  simp [ReadFault.amplitude,cancel,F2.sign,show (1 : ZMod 4).val = 1 from rfl]
 
 /- The two-outcome split channel with a spectator qubit is unchanged by
 the rowwise majority decoder under the stated deterministic fault budget. -/

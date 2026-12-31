@@ -86,7 +86,7 @@ theorem cnotQ_cnotQ {c g : Q} (h : c ≠ g) (t : Q → F2) : cnotQ c g (cnotQ c 
   funext q
   have hc : (Pi.single g (t c) : Q → F2) c = 0 := Pi.single_eq_of_ne h _
   simp only [cnotQ, Pi.add_apply, hc, add_zero]
-  rw [add_assoc, f2_add_self, add_zero]
+  rw [add_assoc, ZModModule.add_self, add_zero]
 
 theorem cnotAdjQ_dotProduct (c g : Q) (z u : Q → F2) :
     cnotAdjQ c g z ⬝ᵥ u = z ⬝ᵥ cnotQ c g u := by
@@ -351,7 +351,7 @@ theorem toMatrix_zzPauli_catVec (a c : κ) :
   · simp [h0]
   · by_cases h1 : s = 1
     · subst h1
-      simp only [Pi.one_apply, f2_add_self, sgn_zero, one_mul]
+      simp only [Pi.one_apply, ZModModule.add_self, sgn_zero, one_mul]
     · simp [h0, h1]
 
 /-- The projector of the ideal measurement of `Z_a Z_c` keeps the cat state for the outcome `0`

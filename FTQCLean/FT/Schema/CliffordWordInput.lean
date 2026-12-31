@@ -107,7 +107,7 @@ theorem ppCoef_cssRho_xBlocks (m : Q → Bool) (x z : Q → Bool) :
   rw [ppCoef_cssRho]
   refine if_congr ?_ rfl rfl
   rw [LogicalCSS.mem_xBlocks, mem_dual_xBlocks]
-  have hb : ∀ b : Bool, bf b = 0 ↔ b = false := fun b => by cases b <;> decide
+  have hb : ∀ b : Bool, F2.ofBool b = 0 ↔ b = false := fun b => by cases b <;> decide
   simp only [toF_apply, hb]
 
 /-- The trace of a phase-point operator is one. -/

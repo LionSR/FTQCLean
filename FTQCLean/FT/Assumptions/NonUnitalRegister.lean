@@ -170,7 +170,7 @@ theorem diamondNorm_cooled_sub_reset_le {b : CIdx L → ℝ} (hb0 : ∀ i, 0 ≤
   · rw [ite_eq_left hz, diamondNorm_smul, Complex.norm_real, Real.norm_of_nonneg (hq0 z),
       mul_comm 2]
     exact mul_le_mul_of_nonneg_left (diamondNorm_map_sub_map_le_two (hTP _) (hTP _)) (hq0 z)
-  · have hz0 : z (root L) = 0 := (zmod_two_cases (z (root L))).resolve_right hz
+  · have hz0 : z (root L) = 0 := (F2.eq_zero_or_eq_one (z (root L))).resolve_right hz
     rw [ite_eq_right hz, mul_zero, ← hz0, Function.update_eq_self, sub_self, smul_zero,
       diamondNorm_zero]
 

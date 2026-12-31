@@ -40,9 +40,6 @@ namespace SingleShotBlocks.TeleChain
 
 variable {B T Nt : ℕ} (C : TeleChain B T Nt)
 
-private theorem f2_add_self' {V : Type*} [AddCommGroup V] [Module F2 V] (v : V) : v + v = 0 := by
-  rw [← two_smul F2 v, show (2 : F2) = 0 from rfl, zero_smul]
-
 /-! ### Maps along a carried quantity -/
 
 section Carried
@@ -151,7 +148,7 @@ theorem frameRun_ideal_mem (Sv : Submodule F2 V) (hadd : ∀ e F G, lk e (F + G)
   | zero =>
     intro i
     simp only [idealRun, frameRun, blockRun, Pi.add_apply]
-    rw [f2_add_self']
+    rw [ZModModule.add_self]
     exact Sv.zero_mem
   | succ n ih =>
     intro i

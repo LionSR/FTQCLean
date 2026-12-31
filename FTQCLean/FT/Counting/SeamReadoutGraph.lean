@@ -52,8 +52,6 @@ namespace LatticeSurgery.SeamReadout
 variable {P S O : Type} [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S]
   [DecidableEq O]
 
-theorem f2_cases (x : F2) : x = 0 ∨ x = 1 := by revert x; decide
-
 /-- The check word of a data error on the inherited and seam checks together. -/
 def Model.word (M : Model P S O) : (P → F2) →+ (O ⊕ S → F2) where
   toFun v := Sum.elim (M.old v) (M.seam v)
@@ -89,7 +87,7 @@ theorem Graph.word_eq (G : Graph M) (v : P → F2) (c : O ⊕ S) :
   conv_lhs => rw [← Finset.univ_sum_single v]
   rw [map_sum, Finset.sum_apply]
   refine sum_congr rfl fun q _ => ?_
-  rcases f2_cases (v q) with h | h <;> rw [h]
+  rcases F2.eq_zero_or_eq_one (v q) with h | h <;> rw [h]
   · simp
   · rw [G.word_single, one_mul]; rfl
 
@@ -207,7 +205,7 @@ theorem links_histOf (F : Finset (Lab P S O T)) : links (histOf F) = F := by
 
 theorem ite_mem_links (h : History P S O T) (l : Lab P S O T) :
     (if l ∈ links h then (1 : F2) else 0) = h.val l := by
-  rcases f2_cases (h.val l) with e | e <;> simp [mem_links, e]
+  rcases F2.eq_zero_or_eq_one (h.val l) with e | e <;> simp [mem_links, e]
 
 omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
 theorem cost_eq_card (h : History P S O T) : h.cost = (links h).card := by

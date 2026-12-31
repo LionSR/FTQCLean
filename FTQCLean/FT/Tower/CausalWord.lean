@@ -80,11 +80,12 @@ theorem physVal_of_slice [Fintype J] {σ : Matrix (R → F2) (R → F2) ℂ}
     (hσ : IsDensity σ) (F : X.C.L → Fault) (r : X.C.L → Bool) (e₀ : (I → Bool) × (I → Bool))
     {φ : (I → F2) → ℂ} (hφ : star φ ⬝ᵥ φ = 1) {c : ℂ}
     (h : ∀ a a' : I → Bool, ∑ s,
-      (if X.ro (X.dec r) s = X.dec r then sg (bf (sgnI (X.cor (X.dec r) s) a a')) else 0) *
+      (if X.ro (X.dec r) s = X.dec r then F2.sign ℂ (F2.ofBool (sgnI (X.cor (X.dec r) s) a a')) else
+        0) *
         (X.slice (X.dec r)).outValI (embed X.ι σ) F (opI X.o a a') s =
-          c * (sg (bf (sgnI e₀ a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ)))) :
+          c * (F2.sign ℂ (F2.ofBool (sgnI e₀ a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ)))) :
     ∃ w : ℝ, 0 ≤ w ∧ ∀ a a' : I → Bool, X.physVal σ F a a' r =
-      w * (sg (bf (sgnI e₀ a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))) := by
+      w * (F2.sign ℂ (F2.ofBool (sgnI e₀ a a')) * (star φ ⬝ᵥ (pmat (toF a) (toF a') *ᵥ φ))) := by
   classical
   choose A h1 h2 using exists_output (X.slice (X.dec r)) (o := X.o) X.oinj
     (isDensity_embed X.inj hσ).psd F
@@ -107,17 +108,17 @@ theorem Layers.slice_out {R I J : Type} {rJ : J → ℕ} [Fintype R] [DecidableE
       (∀ κ l, Sum.inl l ∉ S.fail Φ → G κ l = 0) ∧ X.CausalF G ∧
       (∀ κ i, ¬ S.hit i Φ → (e κ).1 i = false ∧ (e κ).2 i = false) ∧
       ∀ (κ : J → Bool) (a a' : I → Bool),
-        ∑ r, (if Z.ro κ r = κ then sg (bf (sgnI (Z.cor κ r) a a')) else 0) *
+        ∑ r, (if Z.ro κ r = κ then F2.sign ℂ (F2.ofBool (sgnI (Z.cor κ r) a a')) else 0) *
           (Z.slice κ).outValI (embed Z.ι σ) F (opI Z.o a a') r =
-        sg (bf (sgnI (e κ) a a')) *
-          ∑ s, (if X.ro κ s = κ then sg (bf (sgnI (X.cor κ s) a a')) else 0) *
+        F2.sign ℂ (F2.ofBool (sgnI (e κ) a a')) *
+          ∑ s, (if X.ro κ s = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ s) a a')) else 0) *
             (X.slice κ).outValI (embed X.ι σ) (G κ) (opI X.o a a') s := by
   classical
   obtain ⟨G, e, h1, h2, h3, h4⟩ := S.out hσ (F := fun _ => F) (fun _ => hF) fun _ _ _ _ => rfl
   exact ⟨fun κ => G κ ∘ Sum.inl, e, fun κ l => h1 κ _, fun κ κ' l => h2 κ κ' (Sum.inl l), h3,
     fun κ a a' => (h4 κ a a').trans (congrArg (_ * ·)
       (Y.sum_corrected_fill κ _ (fun k => h1 κ _ (hw k)) _
-        fun s => if X.ro κ s = κ then sg (bf (sgnI (X.cor κ s) a a')) else 0))⟩
+        fun s => if X.ro κ s = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ s) a a')) else 0))⟩
 
 end InjCircuit
 
@@ -163,11 +164,11 @@ theorem EndWaits.timed_slice_out (k : ℕ) {Φ : Finset ((W.timed F).tower k).X.
     ∃ (c : (D.A.C.L → Bool) → ℝ) (e : (I → Bool) × (I → Bool)), (∀ s, 0 ≤ c s) ∧
       (∀ i, ¬ ((W.timed F).sim k).hit i Φ → e.1 i = false ∧ e.2 i = false) ∧
       ∀ a a' : I → Bool, ∑ r, (if ((W.timed F).tower k).X.ro κ r = κ then
-          sg (bf (sgnI (((W.timed F).tower k).X.cor κ r) a a')) else 0) *
+          F2.sign ℂ (F2.ofBool (sgnI (((W.timed F).tower k).X.cor κ r) a a')) else 0) *
         (((W.timed F).tower k).X.slice κ).outValI (embed ((W.timed F).tower k).X.ι sigmaT) E
           (opI ((W.timed F).tower k).X.o a a') r =
-        sg (bf (sgnI e a a')) *
-          ∑ s, (c s : ℂ) * (sg (bf (sgnI (D.cor s) a a')) * D.ideal a a' s) := by
+        F2.sign ℂ (F2.ofBool (sgnI e a a')) *
+          ∑ s, (c s : ℂ) * (F2.sign ℂ (F2.ofBool (sgnI (D.cor s) a a')) * D.ideal a a' s) := by
   classical
   set S := (W.timed F).sim k
   obtain ⟨G, e, h1, h0, h2, h3⟩ := (W.layers F).slice_out S isDensity_sigmaT hF fun k' h =>
@@ -181,8 +182,8 @@ theorem EndWaits.timed_slice_out (k : ℕ) {Φ : Finset ((W.timed F).tower k).X.
       (image_subset_iff.2 fun l hl => mem_preimage.1 (h hl))
   obtain ⟨c, h4, -, h6⟩ := comp_out D.A D.M F D.oinj E₀ hE hB
   have h7 := pick_record h6 κ
-    (g := fun a a' κ' => sg (bf (sgnI (D.cor (κ' ∘ Sum.inr ∘ Sum.inr)) a a')))
-    (g' := fun a a' s => sg (bf (sgnI (D.cor s) a a'))) fun _ _ _ _ => rfl
+    (g := fun a a' κ' => F2.sign ℂ (F2.ofBool (sgnI (D.cor (κ' ∘ Sum.inr ∘ Sum.inr)) a a')))
+    (g' := fun a a' s => F2.sign ℂ (F2.ofBool (sgnI (D.cor s) a a'))) fun _ _ _ _ => rfl
   refine ⟨fun s => ∑ mf, if recOf D.A D.M F mf s = κ then c mf else 0, e κ, ?_, h2 κ, ?_⟩
   · intro s
     refine sum_nonneg fun mf _ => ?_
@@ -227,7 +228,8 @@ structure Branch (r n : ℕ) (Φ : Finset (wordTower g r n).X.C.L) where
     ∀ q, ¬ (((wordEnd g).timed (Fac.depth r)).sim n).hit q Φ →
       (err F s).1 q = false ∧ (err F s).2 q = false
   physVal_eq : ∀ F s, (∀ l, l ∉ Φ → F l = 0) → ∀ a a' : ι → Bool,
-    (wordTower g r n).X.physVal sigmaT F a a' s = (weight F s : ℂ) * sg (bf (sgnI (err F s) a a')) *
+    (wordTower g r n).X.physVal sigmaT F a a' s = (weight F s : ℂ) * F2.sign ℂ (F2.ofBool (sgnI (err
+      F s) a a')) *
       (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g))
 
 /-- The factory fails for the faulty locations `Φ`: they contain a set that can spoil the output. -/
@@ -248,7 +250,7 @@ theorem star_wordState_dotProduct (hm : ¬ Fails g r n Φ) :
   obtain ⟨c, e, -, h2, -, h4⟩ := wordTower_out g r n (E := 0) (Φ := Φ) (fun _ _ => rfl)
     fun S hS h => hm ⟨S, hS, h⟩
   have h5 := h4 0 0
-  simp only [sgnI_zero_right, bf_false, sg_zero, mul_one] at h5
+  simp only [sgnI_zero_right, bf_false, F2.sign_zero, mul_one] at h5
   rw [← Complex.ofReal_sum, h2, Complex.ofReal_one, one_mul, dotProduct_pmat_zero] at h5
   have h6 := (wordTower g r n).X.re_sum_physVal isDensity_sigmaT 0
   rw [h5] at h6
@@ -262,7 +264,7 @@ theorem exists_branch (hm : ¬ Fails g r n Φ) : Nonempty (Branch g r n Φ) := b
         (∀ q, ¬ (((wordEnd g).timed (Fac.depth r)).sim n).hit q Φ →
           e.1 q = false ∧ e.2 q = false) ∧
         ∀ a a' : ι → Bool, (wordTower g r n).X.physVal sigmaT F a a' s =
-          w * (sg (bf (sgnI e a a')) *
+          w * (F2.sign ℂ (F2.ofBool (sgnI e a a')) *
             (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g))) := fun F s => by
     by_cases hF : ∀ l, l ∉ Φ → F l = 0
     swap
@@ -277,7 +279,7 @@ theorem exists_branch (hm : ¬ Fails g r n Φ) : Nonempty (Branch g r n Φ) := b
         rw [sum_mul]
         refine sum_congr rfl fun s _ => ?_
         have h6 : sgnI ((wordConsumer g).cor s) a a' = false := sgnI_zero_left a a'
-        rw [h6, bf_false, sg_zero, one_mul, ideal_word, mul_assoc]
+        rw [h6, bf_false, F2.sign_zero, one_mul, ideal_word, mul_assoc]
     exact ⟨w, e, fun _ => ⟨h4, h2, h5⟩⟩
   choose c e h using key
   exact ⟨⟨c, e, fun F s hF => (h F s hF).1, fun F s hF => (h F s hF).2.1,
@@ -292,7 +294,8 @@ theorem Branch.sum_weight (B : Branch g r n Φ) (hm : ¬ Fails g r n Φ)
   rw [← (tight_wordTower g r n).re_sum_physVal_timed (lag_wordTower g r n) isDensity_sigmaT hE,
     Complex.re_sum]
   refine sum_congr rfl fun s _ => ?_
-  rw [B.physVal_eq _ s (hF s), sgnI_zero_right, bf_false, sg_zero, mul_one, dotProduct_pmat_zero,
+  rw [B.physVal_eq _ s (hF s), sgnI_zero_right, bf_false, F2.sign_zero, mul_one,
+    dotProduct_pmat_zero,
     star_wordState_dotProduct hm, mul_one, Complex.ofReal_re]
 
 variable (g)
@@ -314,7 +317,7 @@ theorem wordTower_causal (r n : ℕ) {Φ : Finset (wordTower g r n).X.C.L}
       (∀ s q, ¬ (((wordEnd g).timed (Fac.depth r)).sim n).hit q Φ →
         (e s).1 q = false ∧ (e s).2 q = false) ∧
       ∀ s (a a' : ι → Bool), (wordTower g r n).X.physVal sigmaT (E s) a a' s =
-        (c s : ℂ) * sg (bf (sgnI (e s) a a')) *
+        (c s : ℂ) * F2.sign ℂ (F2.ofBool (sgnI (e s) a a')) *
           (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g)) := by
   have hm' : ¬ Fails g r n Φ := fun ⟨S, hS, h⟩ => hm S hS h
   obtain ⟨B⟩ := exists_branch hm'

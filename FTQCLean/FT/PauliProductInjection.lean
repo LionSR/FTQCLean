@@ -101,25 +101,17 @@ noncomputable def magicKet : F2 → ℂ :=
 noncomputable def xKet (b : F2) : F2 → ℂ :=
   fun c ↦ ((√2 / 2 : ℝ) : ℂ) * (-1 : ℂ) ^ (b.val * c.val)
 
-private theorem F2_cases (c : F2) : c = 0 ∨ c = 1 := F2.eq_zero_or_eq_one c
-
-private theorem val_one : (1 : F2).val = 1 := rfl
-
-private theorem one_add_one : (1 : F2) + 1 = 0 := rfl
-
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem pauliZ_mulVec (v : F2 → ℂ) (c : F2) : (σZ *ᵥ v) c = (-1 : ℂ) ^ c.val * v c := by
   simp [Universality.pauliZ, mulVec_diagonal]
 
 theorem pauliX_mulVec (v : F2 → ℂ) (c : F2) : (σX *ᵥ v) c = v (c + 1) := by
-  simp only [mulVec, dotProduct, Universality.pauliX, of_apply, sum_F2]
-  rcases F2_cases c with rfl | rfl <;> simp [one_add_one]
+  simp only [mulVec, dotProduct, Universality.pauliX, of_apply, F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> simp [(F2.add_self 1)]
 
 theorem pauliY_mulVec (v : F2 → ℂ) (c : F2) :
     (σY *ᵥ v) c = Complex.I * (-1 : ℂ) ^ (c + 1).val * v (c + 1) := by
-  simp only [mulVec, dotProduct, Universality.pauliY, of_apply, sum_F2]
-  rcases F2_cases c with rfl | rfl <;> simp [one_add_one, val_one]
+  simp only [mulVec, dotProduct, Universality.pauliY, of_apply, F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> simp [(F2.add_self 1), (ZMod.val_one 2)]
 
 /-- A measurement of `A ⊗ B` on a product vector. -/
 theorem eigProj_kronecker_mulVec {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ)
@@ -205,9 +197,9 @@ theorem piEight_injection (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n → ℂ)
   rw [← hζ] at hcos8 hsin8
   have hstep : (P ^ b.val * rot (-(Real.pi / 4)) P ^ a.val * rot (Real.pi / 8) P) =
       P ^ b.val * rot (if a = 0 then Real.pi / 8 else -(Real.pi / 8)) P := by
-    rcases F2_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · simp
-    · simp only [val_one, pow_one, mul_assoc, rot_neg_pi_div_four_mul_rot hP]
+    · simp only [(ZMod.val_one 2), pow_one, mul_assoc, rot_neg_pi_div_four_mul_rot hP]
       simp
   rw [hstep, eigProj_kronecker_mulVec P σZ a, kronecker_mulVec_tensorVec,
     eigProj_kronecker_mulVec, mulVec_smul, mulVec_add, mulVec_smul, kronecker_mulVec_tensorVec,
@@ -215,9 +207,9 @@ theorem piEight_injection (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n → ℂ)
   ext ⟨i, c⟩
   simp only [Pi.smul_apply, Pi.add_apply, tensorVec_apply, pauliX_mulVec, pauliZ_mulVec,
     smul_eq_mul, magicKet, xKet, exp_pi_div_four_eq, ← hζ]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
-    rcases F2_cases c with rfl | rfl <;>
-    simp only [val_one, one_add_one, zero_add, ZMod.val_zero, ↓reduceIte,
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    simp only [(ZMod.val_one 2), (F2.add_self 1), zero_add, ZMod.val_zero, ↓reduceIte,
       show (1 : F2) ≠ 0 from by decide, pow_zero, pow_one, one_mul, mul_one, mul_zero,
       ← mulVec_mulVec, hR1, rot_mulVec_apply, hcos8, hsin8, hcosn, hsinn] <;>
     field_simp <;> ring
@@ -234,8 +226,8 @@ theorem piEight_injection_corrected (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : 
   rw [piEight_injection P hP, mulVec_smul, kronecker_mulVec_tensorVec, one_mulVec,
     mulVec_mulVec]
   congr 3
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
-    simp only [val_one, ZMod.val_zero, pow_zero, pow_one, one_mul, mul_one, ← mul_assoc]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp only [(ZMod.val_one 2), ZMod.val_zero, pow_zero, pow_one, one_mul, mul_one, ← mul_assoc]
   · rw [hP, one_mul]
   · rw [rot_mul_rot hP, add_neg_cancel, rot_zero, one_mul]
   · rw [mul_assoc (rot _ P) P P, hP, mul_one, rot_mul_rot hP, add_neg_cancel, rot_zero, one_mul]
@@ -254,10 +246,11 @@ private theorem half_sqrt_two_sq : ((√2 / 2 : ℝ) : ℂ) ^ 2 = 1 / 2 := by
   push_cast; ring
 
 theorem star_xKet_dotProduct (b : F2) : star (xKet b) ⬝ᵥ xKet b = 1 := by
-  simp only [dotProduct, xKet, sum_F2, Pi.star_apply, star_mul', Complex.star_def,
+  simp only [dotProduct, xKet, F2.sum_eq, Pi.star_apply, star_mul', Complex.star_def,
     Complex.conj_ofReal]
-  rcases F2_cases b with rfl | rfl <;>
-    simp only [val_one, ZMod.val_zero, zero_mul, mul_one, pow_zero, pow_one, map_one, map_neg,
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp only [(ZMod.val_one 2), ZMod.val_zero, zero_mul, mul_one, pow_zero, pow_one, map_one,
+      map_neg,
       mul_neg, neg_mul, neg_neg, one_mul] <;>
     linear_combination 2 * half_sqrt_two_sq
 
@@ -281,9 +274,6 @@ private theorem star_unit_mul_self {z : ℂ} (hz : star z * z = 1) (c : ℂ) :
   rw [star_div₀, show star (2 : ℂ) = 2 from by simp]
   linear_combination (c / 4) * hz
 
-private theorem star_sign_mul_self (k : ℕ) : star ((-1 : ℂ) ^ k) * (-1 : ℂ) ^ k = 1 := by
-  rw [star_pow, star_neg, star_one, ← mul_pow, neg_mul_neg, one_mul, one_pow]
-
 /-- **Each branch of the π/8 injection has probability `1/4`** (Litinski, arXiv:1808.02892v3,
 §2, Fig. 3): for a Hermitian involution `P`, the squared norm of every post-measurement vector
 is a quarter of that of `|ψ⟩`. -/
@@ -296,13 +286,16 @@ theorem piEight_injection_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : Pᴴ
   have hM : star ((P ^ b.val * rot (-(Real.pi / 4)) P ^ a.val * rot (Real.pi / 8) P) *ᵥ ψ) ⬝ᵥ
       ((P ^ b.val * rot (-(Real.pi / 4)) P ^ a.val * rot (Real.pi / 8) P) *ᵥ ψ) =
         star ψ ⬝ᵥ ψ := by
-    rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
-      simp only [val_one, ZMod.val_zero, pow_zero, pow_one, one_mul, mul_one, ← mulVec_mulVec,
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
+      <;>
+      simp only [(ZMod.val_one 2), ZMod.val_zero, pow_zero, pow_one, one_mul, mul_one,
+        ← mulVec_mulVec,
         star_rot_mulVec_dotProduct hP hPh, star_mulVec_dotProduct_self hP hPh]
   have hz : star ((-1 : ℂ) ^ (a.val * b.val) * Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I))
       * ((-1 : ℂ) ^ (a.val * b.val) * Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I)) = 1 := by
     rw [star_mul', show ∀ x y u w : ℂ, x * y * (u * w) = (x * u) * (y * w) from
-      fun _ _ _ _ ↦ by ring, star_sign_mul_self, Complex.star_def, ← Complex.exp_conj,
+      fun _ _ _ _ ↦ by ring, Complex.star_neg_one_pow_mul_self, Complex.star_def,
+        ← Complex.exp_conj,
       ← Complex.exp_add, map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, neg_add_cancel,
       Complex.exp_zero, one_mul]
   rw [hv, star_smul, smul_dotProduct, dotProduct_smul, star_tensorVec_dotProduct,
@@ -337,9 +330,10 @@ theorem selective_piFour_X (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n → ℂ
     smul_eq_mul, xKet]
   generalize hr : ((√2 / 2 : ℝ) : ℂ) = r at hc hs
   have hr2 : r ^ 2 = 1 / 2 := by rw [← hr, half_sqrt_two_sq]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
-    rcases F2_cases c with rfl | rfl <;>
-    simp only [val_one, one_add_one, zero_add, add_zero, ZMod.val_zero, pow_zero, pow_one,
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    simp only [(ZMod.val_one 2), (F2.add_self 1), zero_add, add_zero, ZMod.val_zero, pow_zero,
+      pow_one,
       one_mul, mul_one, mul_zero, ← mulVec_mulVec, rot_mulVec_apply, hR1, hc, hs,
       Pi.single_apply, show (1 : F2) ≠ 0 from by decide, ↓reduceIte] <;>
     ring_nf <;> simp only [hr2, Complex.I_sq] <;> ring
@@ -357,9 +351,10 @@ theorem selective_piFour_Z (P : Matrix n n ℂ) (ψ : n → ℂ) (a c : F2) :
   ext ⟨i, d⟩
   simp only [Pi.smul_apply, Pi.add_apply, tensorVec_apply, pauliZ_mulVec, pauliY_mulVec,
     smul_eq_mul]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases c with rfl | rfl <;>
-    rcases F2_cases d with rfl | rfl <;>
-    simp only [val_one, one_add_one, zero_add, add_zero, ZMod.val_zero, pow_zero, pow_one,
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
+    simp only [(ZMod.val_one 2), (F2.add_self 1), zero_add, add_zero, ZMod.val_zero, pow_zero,
+      pow_one,
       one_mul, mul_one, mul_zero, Pi.single_apply, show (1 : F2) ≠ 0 from by decide,
       show (0 : F2) ≠ 1 from by decide, ↓reduceIte, one_mulVec] <;>
     ring
@@ -373,8 +368,8 @@ theorem selective_piFour_X_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : P�
   have hv : v = _ := selective_piFour_X P hP ψ a b
   have hM : star ((P ^ (a + b).val * rot (-(Real.pi / 4)) P) *ᵥ ψ) ⬝ᵥ
       ((P ^ (a + b).val * rot (-(Real.pi / 4)) P) *ᵥ ψ) = star ψ ⬝ᵥ ψ := by
-    rcases F2_cases (a + b) with h | h <;> rw [h] <;>
-      simp only [val_one, ZMod.val_zero, pow_zero, pow_one, one_mul, ← mulVec_mulVec,
+    rcases F2.eq_zero_or_eq_one (a + b) with h | h <;> rw [h] <;>
+      simp only [(ZMod.val_one 2), ZMod.val_zero, pow_zero, pow_one, one_mul, ← mulVec_mulVec,
         star_rot_mulVec_dotProduct hP hPh, star_mulVec_dotProduct_self hP hPh]
   have hz : star ((-Complex.I) ^ (a + b).val) * (-Complex.I) ^ (a + b).val = 1 := by
     rw [star_pow, ← mul_pow, star_neg, Complex.star_def, Complex.conj_I, neg_neg, mul_neg,
@@ -390,8 +385,8 @@ theorem selective_piFour_Z_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : P�
   intro v
   have hv : v = _ := selective_piFour_Z P ψ a c
   have hM : star ((P ^ c.val) *ᵥ ψ) ⬝ᵥ ((P ^ c.val) *ᵥ ψ) = star ψ ⬝ᵥ ψ := by
-    rcases F2_cases c with rfl | rfl <;>
-      simp only [val_one, ZMod.val_zero, pow_zero, pow_one, one_mulVec,
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+      simp only [(ZMod.val_one 2), ZMod.val_zero, pow_zero, pow_one, one_mulVec,
         star_mulVec_dotProduct_self hP hPh]
   have hsingle : star (Pi.single c (1 : ℂ)) ⬝ᵥ Pi.single c 1 = 1 := by
     simp [dotProduct, Pi.single_apply]
@@ -400,7 +395,8 @@ theorem selective_piFour_Z_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : P�
     rw [star_pow, ← mul_pow, star_mul', show star Complex.I * star ((-1 : ℂ) ^ a.val) *
         (Complex.I * (-1 : ℂ) ^ a.val) =
           (star Complex.I * Complex.I) * (star ((-1 : ℂ) ^ a.val) * (-1 : ℂ) ^ a.val) by ring,
-      star_sign_mul_self, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I, neg_neg,
+      Complex.star_neg_one_pow_mul_self, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I,
+        neg_neg,
       one_mul, one_pow]
   rw [hv, star_smul, smul_dotProduct, dotProduct_smul, star_tensorVec_dotProduct, hsingle,
     mul_one, smul_eq_mul, smul_eq_mul, hM, star_unit_mul_self hz]
@@ -549,7 +545,7 @@ theorem correctedBranch_Z {P : Matrix n n ℂ} (hP : P * P = 1) (a a' e b : F2) 
   congr 3
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp [mul_assoc]
-  · simp only [val_one, pow_one, mul_assoc]
+  · simp only [(ZMod.val_one 2), pow_one, mul_assoc]
     rw [rot_mul_rot hP, show -(Real.pi / 4) + Real.pi / 8 = -(Real.pi / 8) by ring]
     norm_num
 
@@ -578,7 +574,7 @@ theorem correctedBranch_X {P : Matrix n n ℂ} (hP : P * P = 1) (a a' e b : F2) 
     rw [mul_assoc, ← mul_assoc _ (P ^ b.val), ← mul_assoc, ← mul_assoc, (hc _).eq,
       mul_assoc (P ^ _), (hc _).eq, mul_assoc, mul_assoc, rot_mul_rot hP,
       show -(Real.pi / 4) + Real.pi / 8 = -(Real.pi / 8) by ring, mul_assoc, one_mul]
-  · simp only [val_one, pow_one, neg_smul, one_smul]
+  · simp only [(ZMod.val_one 2), pow_one, neg_smul, one_smul]
     have hneg : rot (-(Real.pi / 4)) (-P) = rot (Real.pi / 4) P := by
       simp [rot, Real.sin_neg, Real.cos_neg]
     have hc' : ∀ k : ℕ, Commute (rot (Real.pi / 4) P) (P ^ k) := commute_rot_pow _ P
@@ -614,7 +610,7 @@ theorem autoCorrected_eq {P : Matrix n n ℂ} (hP : P * P = 1) (a a' e b : F2) (
     exact ⟨_, _, _, by simp [Complex.exp_ne_zero, Complex.I_ne_zero], rfl⟩
   · have h := correctedBranch_X hP 1 a' e b ψ
     rw [show -((-1 : ℝ) ^ (1 : F2).val * (Real.pi / 8)) = Real.pi / 8 by
-      rw [val_one]; ring, ← pow_add] at h
+      rw [(ZMod.val_one 2)]; ring, ← pow_add] at h
     have h' : autoCorrected P 1 a' e b ψ = correctedBranch P σX 1 a' e b ψ := by
       unfold autoCorrected
       split_ifs with h0

@@ -259,7 +259,7 @@ theorem exists_mid_of_good (hFT : G.IsFT t V w T ideal) (hd : DistGE V (2 * t + 
     rw [add_zero] at hmf
     have hex : ∃ m ∈ T _, Decodes (blockHat _ V) ((G.gate _).nFaults (gateFaults F₁ L))
         (G.gateEff _ 0 (gateFaults F₁ L)) m :=
-      ⟨_, hmf, f, hf, by convert Submodule.zero_mem _; exact f2_add_self _⟩
+      ⟨_, hmf, f, hf, by convert Submodule.zero_mem _; exact ZModModule.add_self _⟩
     have hmP : mPrep V T F₁ L ∈ T _ ∧ Decodes (blockHat _ V)
         ((G.gate _).nFaults (gateFaults F₁ L)) (G.gateEff _ 0 (gateFaults F₁ L))
         (mPrep V T F₁ L) := by

@@ -63,7 +63,7 @@ theorem Patch.factors (p : Patch m) :
   simp [f, mul_div_cancel₀ _ invRoot_ne, mul_div_cancel₀ _ (mul_ne_zero invRoot_ne ht)]
 
 private theorem z_eigen (m : ℕ) (x : Logical.Bits n) (i : Fin n) :
-    ZL i *ᵥ basis m x = sgn (x i) • basis m x := by
+    ZL i *ᵥ basis m x = F2.sign ℂ (x i) • basis m x := by
   funext u
   rw [ZL, patch_basis, Pi.smul_apply, basis_at i,
     show Pauli.ofZ (surfaceZLogRight m) = (surfaceLogicalBlock m).logZ from rfl,
@@ -79,16 +79,16 @@ theorem merge_basis (m : ℕ) (x : Logical.Bits n) (i : Fin n) (b t : F2) :
   rw [lift_parityProj_mulVec (Fin.succ_ne_zero i).symm b (basis_mem _ _),
     Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec,
     ← Matrix.mulVec_mulVec, z_eigen, Matrix.mulVec_smul, z_eigen, Fin.cons_zero, Fin.cons_succ]
-  rw [smul_smul, smul_smul, ← sgn_add, ← sgn_add]
+  rw [smul_smul, smul_smul, ← F2.sign_add, ← F2.sign_add]
   by_cases eq : t = b + x i
-  · rw [ite_eq_left eq, eq, F2.add_self, sgn_zero, one_smul]
+  · rw [ite_eq_left eq, eq, F2.add_self, F2.sign_zero, one_smul]
     module
   · have hne : b + x i + t ≠ 0 := by
       intro he
       apply eq
       exact (by simpa only [add_assoc, F2.add_self, add_zero, zero_add] using
         (congrArg (· + t) he).symm)
-    rw [ite_eq_right eq, (ZMod.two_ne_zero_iff_eq_one _).mp hne, sgn_one]
+    rw [ite_eq_right eq, (ZMod.two_ne_zero_iff_eq_one _).mp hne, F2.sign_one]
     simp
 
 private theorem work_basis (x : Logical.Bits n) (z : PatchWord m) (b : F2) :

@@ -87,7 +87,7 @@ theorem wordTower_out (r n : ℕ) {Φ : Finset (wordTower g r n).X.C.L}
         (e x).1 q = false ∧ (e x).2 q = false) ∧
       ∀ a a' : ι → Bool,
         ∑ s, (wordTower g r n).X.physVal sigmaT E a a' s =
-          (∑ x, (c x : ℂ) * sg (bf (sgnI (e x) a a'))) *
+          (∑ x, (c x : ℂ) * F2.sign ℂ (F2.ofBool (sgnI (e x) a a'))) *
             (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g)) := by
   obtain ⟨c, e, h1, h2, h3, h4⟩ := (wordEnd g).timed_out (Fac.depth r) n hF hm
   refine ⟨fun x => c x.1 * recWeight g x.2, fun x => e x.1 x.2,

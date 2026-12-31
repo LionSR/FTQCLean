@@ -899,15 +899,12 @@ end BivariateBicycle
 
 section SparseCertificates
 
-private def boolToF2 (b : Bool) : F2 :=
-  if b then 1 else 0
-
 private theorem boolToF2_xor (a b : Bool) :
-    boolToF2 (xor a b) = boolToF2 a + boolToF2 b := by
+    F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
   cases a <;> cases b <;> decide
 
 private theorem boolToF2_xor3 (a b c : Bool) :
-    boolToF2 (xor (xor a b) c) = boolToF2 a + boolToF2 b + boolToF2 c := by
+    F2.ofBool (xor (xor a b) c) = F2.ofBool a + F2.ofBool b + F2.ofBool c := by
   rw [boolToF2_xor, boolToF2_xor]
 
 /-- Action of a 3-term circulant matrix on a vector `v : G → F2`. -/
@@ -995,7 +992,7 @@ theorem finrank_inf_ofCheck_triple_eq_of_bitmasks {G : Type*} [AddCommGroup G] [
   set B := circMatrix (finsetIndicator ({b₀, b₁, b₂} : Finset G))
   set W := LinearCode.ofCheck A ⊓ LinearCode.ofCheck B
   -- Lower bound `k₀ ≤ finrank F2 W` from the `k₀` linearly independent kernel vectors.
-  let v : Fin k₀ → G → F2 := fun i g => boolToF2 ((kMask i).testBit (e g).val)
+  let v : Fin k₀ → G → F2 := fun i g => F2.ofBool ((kMask i).testBit (e g).val)
   have hvMem : ∀ i : Fin k₀, v i ∈ W := by
     intro i
     rw [Submodule.mem_inf, LinearCode.mem_ofCheck, LinearCode.mem_ofCheck]
@@ -1021,12 +1018,12 @@ theorem finrank_inf_ofCheck_triple_eq_of_bitmasks {G : Type*} [AddCommGroup G] [
     simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
       smul_eq_mul, Submodule.coe_zero, Pi.zero_apply, v, Equiv.apply_symm_apply] at hval
     have hterm : ∀ i : Fin k₀,
-        c i * boolToF2 ((kMask i).testBit (piv j).val) = if i = j then c j else 0 := by
+        c i * F2.ofBool ((kMask i).testBit (piv j).val) = if i = j then c j else 0 := by
       intro i
       rw [hpiv i j]
       by_cases hij : i = j
-      · subst hij; simp [boolToF2]
-      · simp [hij, boolToF2]
+      · subst hij; simp [F2.ofBool]
+      · simp [hij, F2.ofBool]
     simp_rw [hterm] at hval
     simpa using hval
   have hlow : k₀ ≤ Module.finrank F2 W := by
@@ -1045,7 +1042,7 @@ theorem finrank_inf_ofCheck_triple_eq_of_bitmasks {G : Type*} [AddCommGroup G] [
       | inl g => exact congrFun hA g
       | inr g => exact congrFun hB g
   let Msub : Matrix (Fin r) G F2 := M.submatrix (Sum.map e.symm e.symm ∘ sel) id
-  let R : Matrix G (Fin r) F2 := Matrix.of fun g k => boolToF2 ((rMask (e g)).testBit k.val)
+  let R : Matrix G (Fin r) F2 := Matrix.of fun g k => F2.ofBool ((rMask (e g)).testBit k.val)
   have hMR : Msub * R = 1 := by
     ext i k
     have hentry : (Msub * R) i k = (M *ᵥ R.col k) (Sum.map e.symm e.symm (sel i)) := by
@@ -1053,11 +1050,11 @@ theorem finrank_inf_ofCheck_triple_eq_of_bitmasks {G : Type*} [AddCommGroup G] [
     rw [hentry]
     have hbit := congrArg (fun m => m.testBit k.val) (hrinv i)
     rw [Nat.testBit_two_pow] at hbit
-    have h1 : (1 : Matrix (Fin r) (Fin r) F2) i k = boolToF2 (decide (i.val = k.val)) := by
+    have h1 : (1 : Matrix (Fin r) (Fin r) F2) i k = F2.ofBool (decide (i.val = k.val)) := by
       by_cases hik : i = k
-      · subst hik; simp [boolToF2]
+      · subst hik; simp [F2.ofBool]
       · have hne : i.val ≠ k.val := fun h => hik (Fin.ext h)
-        simp [hik, hne, boolToF2]
+        simp [hik, hne, F2.ofBool]
     rw [h1, ← hbit]
     cases hsel : sel i with
     | inl u =>
@@ -1420,7 +1417,7 @@ def logicalZRightMask : ℕ := 0x249
 
 /-- Binary vector on `ZMod 12 × ZMod 6` decoded from a 72-bit natural number mask. -/
 private def maskVec (m : ℕ) : ZMod 12 × ZMod 6 → F2 :=
-  fun g => boolToF2 (m.testBit (gridEquiv 12 6 g).val)
+  fun g => F2.ofBool (m.testBit (gridEquiv 12 6 g).val)
 
 /-- Weight-12 `X`-logical representative of the gross code. -/
 def logicalX : (ZMod 12 × ZMod 6) ⊕ (ZMod 12 × ZMod 6) → F2 :=
@@ -1481,7 +1478,7 @@ private theorem logicalZ_mem_ker_bbHX : bbHX 12 6 A B *ᵥ logicalZ = 0 := by
 
 private theorem logicalX_dotProduct_logicalZ : logicalX ⬝ᵥ logicalZ = 1 := by
   have hsum : logicalX ⬝ᵥ logicalZ =
-      ∑ u : Fin 72, boolToF2 (logicalXMask.testBit u.val && logicalZRightMask.testBit u.val) := by
+      ∑ u : Fin 72, F2.ofBool (logicalXMask.testBit u.val && logicalZRightMask.testBit u.val) := by
     simp only [dotProduct, Fintype.sum_sum_type, logicalX, logicalZ, Sum.elim_inl, Sum.elim_inr,
       Pi.zero_apply, zero_mul, Finset.sum_const_zero, zero_add, maskVec]
     refine Fintype.sum_equiv (gridEquiv 12 6) _ _ fun g => ?_
@@ -1512,7 +1509,7 @@ theorem distance_le_twelve : css.toStabCode.distance ≤ 12 := by
     have hcomp : hammingNorm (maskVec logicalXMask) =
         ∑ u : Fin 72, if logicalXMask.testBit u.val then 1 else 0 := by
       have heq : maskVec logicalXMask =
-          (fun u : Fin 72 => boolToF2 (logicalXMask.testBit u.val)) ∘ gridEquiv 12 6 := rfl
+          (fun u : Fin 72 => F2.ofBool (logicalXMask.testBit u.val)) ∘ gridEquiv 12 6 := rfl
       rw [heq, hammingNorm_comp_equiv, hammingNorm, Finset.card_filter]
       refine Finset.sum_congr rfl fun u _ => ?_
       cases logicalXMask.testBit u.val <;> decide

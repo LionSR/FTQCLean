@@ -120,10 +120,6 @@ def homCNOTFun (γ : Matrix ι ι' F2) (P : Pauli (ι ⊕ ι')) : Pauli (ι ⊕ 
 @[simp] theorem homCNOTFun_phase (γ : Matrix ι ι' F2) (P : Pauli (ι ⊕ ι')) :
     (homCNOTFun γ P).phase = P.phase := rfl
 
-omit [Fintype ι] [Fintype ι'] in
-private theorem matrix_add_self (γ : Matrix ι ι' F2) : γ + γ = 0 := by
-  ext i j; exact CharTwo.add_self_eq_zero _
-
 /-- The composite of the CNOT patterns of `γ` and `δ` is the CNOT pattern of `γ + δ`. -/
 theorem homCNOTFun_homCNOTFun (γ δ : Matrix ι ι' F2) (P : Pauli (ι ⊕ ι')) :
     homCNOTFun γ (homCNOTFun δ P) = homCNOTFun (γ + δ) P := by
@@ -150,7 +146,7 @@ theorem homCNOTFun_zero (P : Pauli (ι ⊕ ι')) : homCNOTFun (0 : Matrix ι ι'
 
 theorem homCNOTFun_invol (γ : Matrix ι ι' F2) (P : Pauli (ι ⊕ ι')) :
     homCNOTFun γ (homCNOTFun γ P) = P := by
-  rw [homCNOTFun_homCNOTFun, matrix_add_self, homCNOTFun_zero]
+  rw [homCNOTFun_homCNOTFun, ZModModule.add_self, homCNOTFun_zero]
 
 theorem homCNOTFun_scalar (γ : Matrix ι ι' F2) (k : ZMod 4) :
     homCNOTFun γ (scalar k : Pauli (ι ⊕ ι')) = scalar k := by

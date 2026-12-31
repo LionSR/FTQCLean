@@ -124,7 +124,7 @@ theorem corrL_teleport_eq {m : (Fin 1 → F2) → ℂ}
   have h01 : (fun _ : Fin 1 => (0 : F2)) + (fun _ => 1) = fun _ => 1 := by funext i; simp
   have h11 : (fun _ : Fin 1 => (1 : F2)) + (fun _ => 1) = fun _ => 0 := by
     funext i
-    exact f2_add_self (1 : F2)
+    exact ZModModule.add_self (1 : F2)
   have h00 : (fun _ : Fin 1 => (0 : F2)) + (fun _ => 0) = fun _ => 0 := by funext i; simp
   have h10 : (fun _ : Fin 1 => (1 : F2)) + (fun _ => 0) = fun _ => 1 := by funext i; simp
   have hx : ∀ x : Fin 1 → F2, x = (fun _ => 0) ∨ x = fun _ => 1 := fun x =>

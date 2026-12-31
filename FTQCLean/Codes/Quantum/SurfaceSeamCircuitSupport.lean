@@ -16,7 +16,6 @@ rows see that data displacement and the preceding rows did not see it.
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign)
 open LatticeSurgery.Seam.Noise
 
 namespace LatticeSurgery.Seam.Bulk
@@ -155,10 +154,10 @@ theorem one_row_scan (f : RowFault j) (pre post : List (OldZ m)) (s : Rows m)
     simp only [w,during,Function.comp_apply,Sum.elim_inl,ite_true,rowFlip]
     abel_nf
     simp [two_smul,CharTwo.add_self_eq_zero]
-  change Early.scanRows post w *ᵥ (bitSign ((rowFrame f).z none * _) •
+  change Early.scanRows post w *ᵥ (F2.sign ℂ ((rowFrame f).z none * _) •
     (Pauli.toMatrix (Bulk.dataPart (rowFrame f)) *ᵥ (Bulk.read (oldMask j) _ *ᵥ _))) = _
   unfold rowFrame at clean
-  rw [clean,mul_zero,show bitSign 0 = 1 by rfl,one_smul,
+  rw [clean,mul_zero,show F2.sign ℂ 0 = 1 by rfl,one_smul,
     zero_read j s enc]
   exact ideal_rows post w s _ enc postOK
 

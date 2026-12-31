@@ -265,16 +265,10 @@ theorem dec_eq_par_add (v : W7) : CSSTower.dec v = CSSTower.par v + nzW v := by
 theorem nzW_congr {v w : W7} (h : CSSTower.syn v = CSSTower.syn w) : nzW v = nzW w := by
   simp only [nzW, h]
 
-/-- A syndrome added to itself vanishes. -/
-theorem syn_add_self (σ : Fin 3 → Bool) : σ + σ = 0 := by
-  funext k
-  simp only [Pi.add_apply, Bool.add_eq_xor, Bool.xor_self]
-  rfl
-
 /-- **After an EC gadget the frame has the syndrome of the measured word.** -/
 theorem syn_ecUpd (w E : W7) : CSSTower.syn (ecUpd w E) = CSSTower.syn w := by
   rw [ecUpd, CSSTower.syn_add, CSSTower.syn_corr, CSSTower.syn_add, add_left_comm,
-    syn_add_self, add_zero]
+    Bool.pi_add_self, add_zero]
 
 /-- The parity of the frame after an EC gadget. -/
 theorem par_ecUpd (w E : W7) : CSSTower.par (ecUpd w E) = CSSTower.par E + nzW (w + E) := by

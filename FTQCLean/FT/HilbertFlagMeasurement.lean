@@ -398,9 +398,9 @@ theorem toMatrix_mulVec_single_of_z {Q : Type*} [Fintype Q] [DecidableEq Q] {P :
   apply propext
   constructor
   · intro h
-    rw [← h, add_assoc, f2_add_self, add_zero]
+    rw [← h, add_assoc, ZModModule.add_self, add_zero]
   · intro h
-    rw [h, add_assoc, f2_add_self, add_zero]
+    rw [h, add_assoc, ZModModule.add_self, add_zero]
 
 theorem toMatrix_xF_mulVec (φ : (ι → F2) → ℂ) (c : Fin 2 → F2) :
     Pauli.toMatrix (Pauli.herm (xF : Symp (ι ⊕ Fin 2) F2)) *ᵥ tens φ (Pi.single c 1) =
@@ -519,7 +519,7 @@ theorem measOp_isHermitian : H.measOp.IsHermitian := by
   rw [GenPauli.isHermitian_iff_mul_self, measOp, ← CtrlLayer.word_add]
   have : (1 : Fin w → F2) + 1 = 0 := by
     funext k
-    exact f2_add_self 1
+    exact ZModModule.add_self 1
   rw [this, CtrlLayer.word_zero]
 
 theorem toSymp_measOp : H.measOp.toSymp = H.C.pauli := by
@@ -633,7 +633,7 @@ theorem read_mulVec_toMatrix (o r : F2) (P : Pauli (ι ⊕ Fin 2)) (Ψ : (ι ⊕
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_elim, vec2_add,
     dotProduct_vec2, sgn_add, pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one, one_mul,
-    Function.comp_def, hadA, add_assoc, f2_add_self, add_zero, mul_add, add_mul]
+    Function.comp_def, hadA, add_assoc, ZModModule.add_self, add_zero, mul_add, add_mul]
   ring
 
 end Read

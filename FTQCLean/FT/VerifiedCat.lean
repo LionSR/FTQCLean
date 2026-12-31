@@ -166,7 +166,7 @@ theorem cxStr_add (c t : κ) (s e : κ → F2) :
 theorem cxStr_cxStr {c t : κ} (h : c ≠ t) (s : κ → F2) : cxStr c t (cxStr c t s) = s := by
   funext i
   simp only [cxStr, Pi.add_apply, Pi.single_apply, h, ite_false, add_zero, add_assoc,
-    PauliFrame.f2_add_self]
+    ZModModule.add_self]
 
 /-- The action of a CNOT circuit on bit strings. -/
 def runStr : List (κ × κ) → (κ → F2) → κ → F2
@@ -421,7 +421,7 @@ theorem runStr_catGates (b : F2) :
       zero_add]
     rw [Finset.sum_eq_single 0 (fun i _ hi => by simp [hi]) (by simp), Finset.sum_eq_single 0
       (fun i _ hi => by simp [hi]) (by simp)]
-    simp [PauliFrame.f2_add_self]
+    simp [ZModModule.add_self]
   · simp only [chainSum, Option.elim, not_lt_zero, ite_false, dataExt]
     rw [Finset.sum_eq_single 0 (fun i _ hi => by simp [hi]) (by simp)]
     simp
@@ -591,11 +591,11 @@ theorem accepted_branch_mem_filterSpace {k : ℕ} {T : Finset (Reg m)} (hT : Fau
   set r := runInvStr ((catGates m).drop k) (dataExt m x)
   set e : Reg m → F2 := r + w
   have he : ∀ i ∉ T, e i = 0 := fun i hi => by
-    simp only [e, Pi.add_apply, hwT i hi, PauliFrame.f2_add_self]
+    simp only [e, Pi.add_apply, hwT i hi, ZModModule.add_self]
   have hre : r = w + e := by
     funext i
     simp only [e, Pi.add_apply]
-    rw [add_comm (r i), ← add_assoc, PauliFrame.f2_add_self, zero_add]
+    rw [add_comm (r i), ← add_assoc, ZModModule.add_self, zero_add]
   have hx' : dataExt m x = dataExt m (fun _ => b) + runStr ((catGates m).drop k) e := by
     rw [← runStr_runInvStr hpost (dataExt m x), ← runStr_catGates, ← List.take_append_drop k
       (catGates m), runStr_append, List.take_append_drop, ← hw', ← runStr_add, ← hre]

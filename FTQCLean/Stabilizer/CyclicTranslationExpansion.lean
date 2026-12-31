@@ -169,14 +169,6 @@ section Averaging
 
 variable {G : Type*} [Group G] {ι κ : Type*}
 
-/-- `a + a = 0` in `𝔽₂` (review §4.3, L557–558). -/
-theorem f2_add_self (a : F2) : a + a = 0 := by
-  revert a; decide
-
-/-- `f + f = 0` for vectors over `𝔽₂` (review §4.3, L557–558). -/
-theorem f2_add_self' {α : Type*} (f : α → F2) : f + f = 0 :=
-  funext fun p => f2_add_self (f p)
-
 omit [Group G] in
 /-- The complement `φ + 1` of a binary word of length `|G|` has weight `|G| - |φ|` (review §4.3,
 L557–558; arXiv:2012.04068v2, §V, Lemma 4: `|hᵢ + j_ℓ| = ℓ - |hᵢ|`). -/
@@ -277,10 +269,10 @@ theorem mulVec_cyc [Fintype G] [Fintype ι] {M : Matrix (κ × G) (ι × G) F2}
     (hM : IsRtInvariant M) {s : G} {u : ι × G → F2} {v : κ × G → F2}
     (huv : M *ᵥ u = v + rt s v) (t : ℕ) : M *ᵥ cyc s u t = v + rt (s ^ t) v := by
   induction t with
-  | zero => simp [cyc, f2_add_self']
+  | zero => simp [cyc, F2.vec_add_self]
   | succ t ih =>
     rw [cyc, mulVec_add, ih, mulVec_rt hM, huv, rt_add, rt_rt, ← pow_succ, add_assoc,
-      ← add_assoc (rt (s ^ t) v), f2_add_self', zero_add]
+      ← add_assoc (rt (s ^ t) v), F2.vec_add_self, zero_add]
 
 /-- A vector fixed by the translation by a generator is constant along `G` (review §4.3,
 L557–558; arXiv:2012.04068v2, §V: `(1 + x) a = 0` iff `a ∈ j_ℓ 𝔽₂`). -/
@@ -302,14 +294,14 @@ theorem exists_eq_add_rt [Fintype G] {s : G} (hs : ∀ g, g ∈ Subgroup.zpowers
   have hlt : idx hs g < orderOf s := idx_lt hs g
   rcases Nat.lt_or_ge (idx hs g + 1) (orderOf s) with h1 | h1
   · have : idx hs (g * s) = idx hs g + 1 := idx_eq hs h1 (by rw [pow_succ, hg])
-    rw [this, sum_range_succ, hg, ← add_assoc, f2_add_self, zero_add]
+    rw [this, sum_range_succ, hg, ← add_assoc, F2.add_self, zero_add]
   · have hr1 : idx hs g + 1 = orderOf s := by omega
     have hgs : g * s = 1 := by rw [← hg, ← pow_succ, hr1, pow_orderOf_eq_one]
     have h0 : idx hs (g * s) = 0 := idx_eq hs (orderOf_pos s) (by rw [hgs, pow_zero])
     rw [h0, sum_range_zero, add_zero]
     have htot := hu j
     rw [← sum_range_orderOf hs (fun x => u (j, x)), ← hr1, sum_range_succ, hg] at htot
-    exact (LiftedExpander.f2_eq_of_add_eq_zero htot).symm
+    exact (CharTwo.add_eq_zero.1 htot).symm
 
 /-- **Normalization of `h`** (Panteleev–Kalachev, arXiv:2012.04068v2, §V, Lemma 4: replace `hᵢ`
 by `hᵢ + j_ℓ` when `|hᵢ| > ℓ/2`; review §4.3, L557–558): adding a vector constant along `G`
@@ -323,7 +315,7 @@ theorem exists_rowWeight_le [Fintype G] (s : G) (h : ι × G → F2) :
   refine ⟨fun p => h p + c p.1, ?_, fun j => ?_⟩
   · funext ⟨j, g⟩
     simp only [Pi.add_apply, rt_apply]
-    rw [add_add_add_comm, f2_add_self, add_zero]
+    rw [add_add_add_comm, F2.add_self, add_zero]
   · have hj := hammingNorm_add_one_add (fun g => h (j, g))
     by_cases hc : Fintype.card G < 2 * hammingNorm (fun g => h (j, g))
     · have : (fun g => h (j, g) + c j) = fun g => h (j, g) + 1 := by
@@ -359,7 +351,7 @@ theorem caseOne {M : Matrix (κ × G) (ι × G) F2} (hM : IsRtInvariant M) {s : 
   push Not at hcon
   obtain ⟨hu, hv⟩ := hcon
   have hcl : M *ᵥ cyc s u (orderOf s) = 0 := by
-    rw [mulVec_cyc hM huv, pow_orderOf_eq_one, rt_one, f2_add_self']
+    rw [mulVec_cyc hM huv, pow_orderOf_eq_one, rt_one, F2.vec_add_self]
   have hne : cyc s u (orderOf s) ≠ 0 := fun h => hj₀ (by
     have := congrFun h (j₀, 1)
     rwa [cyc_orderOf_apply hs] at this)
@@ -444,14 +436,14 @@ theorem caseTwo {M : Matrix (κ × G) (ι × G) F2} (hM : IsRtInvariant M) {s : 
   set y := v + M *ᵥ h with hy
   have hys : rt s y = y := by
     have h1 : rt s h = u + h := by
-      rw [hh₀, add_comm h, add_assoc, f2_add_self', add_zero]
+      rw [hh₀, add_comm h, add_assoc, F2.vec_add_self, add_zero]
     rw [hy, rt_add, ← mulVec_rt hM, h1, mulVec_add, huv]
-    rw [add_comm v, add_assoc, ← add_assoc (rt s v) (rt s v), f2_add_self', zero_add]
+    rw [add_comm v, add_assoc, ← add_assoc (rt s v) (rt s v), F2.vec_add_self, zero_add]
   have hyt : ∀ t, rt t y = y := rt_eq_of_rt_gen_eq hs hys
   have hy0 : y ≠ 0 := by
     intro h0
     refine hnt ⟨h, hh₀, ?_⟩
-    exact funext fun x => LiftedExpander.f2_eq_of_add_eq_zero (a := v x) (b := (M *ᵥ h) x)
+    exact funext fun x => CharTwo.add_eq_zero.1 (a := v x) (b := (M *ᵥ h) x)
       (congrFun h0 x)
   obtain ⟨⟨i₀, g₀⟩, hi₀⟩ := Function.ne_iff.1 hy0
   have hyℓ : Fintype.card G ≤ hammingNorm y := by
@@ -484,8 +476,8 @@ theorem caseTwo {M : Matrix (κ × G) (ι × G) F2} (hM : IsRtInvariant M) {s : 
   have hMt : ∀ t, M *ᵥ (h + rt t h) = v + rt t v := by
     intro t
     have hMh : M *ᵥ h = y + v := by
-      rw [hy, add_comm v, add_assoc, f2_add_self', add_zero]
-    rw [mulVec_add, mulVec_rt hM, hMh, rt_add, hyt, add_add_add_comm, f2_add_self', zero_add]
+      rw [hy, add_comm v, add_assoc, F2.vec_add_self, add_zero]
+    rw [mulVec_add, mulVec_rt hM, hMh, rt_add, hyt, add_add_add_comm, F2.vec_add_self, zero_add]
   -- `|h| > α ℓ / (2 w)`
   have hMh_ge : ℓ - hammingNorm v ≤ hammingNorm (M *ᵥ h) := by
     have h1 : y = M *ᵥ h + v := by rw [hy, add_comm]
@@ -506,14 +498,14 @@ theorem caseTwo {M : Matrix (κ × G) (ι × G) F2} (hM : IsRtInvariant M) {s : 
   have hr₀ : a ≤ hammingNorm (h + rt (s ^ Nat.find hex) h) := Nat.find_spec hex
   have hr₀0 : Nat.find hex ≠ 0 := by
     intro h0
-    rw [h0, pow_zero, rt_one, f2_add_self', hammingNorm_zero, Nat.cast_zero] at hr₀
+    rw [h0, pow_zero, rt_one, F2.vec_add_self, hammingNorm_zero, Nat.cast_zero] at hr₀
     linarith
   obtain ⟨r₁, hr₁⟩ := Nat.exists_eq_succ_of_ne_zero hr₀0
   have hmin : ¬ a ≤ hammingNorm (h + rt (s ^ r₁) h) := Nat.find_min hex (by omega)
   push Not at hmin
   rw [hr₁] at hr₀
   have hsplit : h + rt (s ^ (r₁ + 1)) h = (h + rt (s ^ r₁) h) + rt (s ^ r₁) u := by
-    rw [hh₀, rt_add, rt_rt, ← pow_succ, ← add_assoc, add_assoc h, f2_add_self', add_zero]
+    rw [hh₀, rt_add, rt_rt, ← pow_succ, ← add_assoc, add_assoc h, F2.vec_add_self, add_zero]
   have hle : (hammingNorm (h + rt (s ^ (r₁ + 1)) h) : ℝ) < a + γ * ℓ := by
     have := hammingNorm_add_le (h + rt (s ^ r₁) h) (rt (s ^ r₁) u)
     rw [hammingNorm_rt, ← hsplit] at this

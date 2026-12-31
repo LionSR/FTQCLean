@@ -31,18 +31,15 @@ open Finset CoherentTower
 
 namespace CausalLaw
 
-/-- **The sign of a Boolean.** -/
-def sgn (b : Bool) : ℂ := if b then 1 else -1
+theorem sgn_mul_self (b : Bool) : F2.boolSpin ℂ b * F2.boolSpin ℂ b = 1 := by
+  cases b <;> simp [F2.boolSpin]
 
-theorem sgn_mul_self (b : Bool) : sgn b * sgn b = 1 := by
-  cases b <;> simp [sgn]
-
-theorem conj_sgn (b : Bool) : starRingEnd ℂ (sgn b) = sgn b := by
-  cases b <;> simp [sgn]
+theorem conj_sgn (b : Bool) : starRingEnd ℂ (F2.boolSpin ℂ b) = F2.boolSpin ℂ b := by
+  cases b <;> simp [F2.boolSpin]
 
 /-- The signs of two different coordinates are uncorrelated. -/
 theorem sum_sgn_mul_sgn {W : Type*} [Fintype W] [DecidableEq W] (w w' : W) :
-    ∑ ε : W → Bool, sgn (ε w) * sgn (ε w') =
+    ∑ ε : W → Bool, F2.boolSpin ℂ (ε w) * F2.boolSpin ℂ (ε w') =
       if w = w' then (2 : ℂ) ^ Fintype.card W else 0 := by
   split_ifs with h
   · subst h
@@ -50,7 +47,7 @@ theorem sum_sgn_mul_sgn {W : Type*} [Fintype W] [DecidableEq W] (w w' : W) :
   · refine sum_involution (fun ε _ => Function.update ε w (!ε w)) (fun ε _ => ?_)
       (fun ε _ _ e => ?_) (fun _ _ => mem_univ _) (fun ε _ => ?_)
     · rw [Function.update_self, Function.update_of_ne (Ne.symm h)]
-      cases ε w <;> cases ε w' <;> norm_num [sgn]
+      cases ε w <;> cases ε w' <;> norm_num [F2.boolSpin]
     · have := congrFun e w
       rw [Function.update_self] at this
       cases hw : ε w <;> simp [hw] at this
@@ -217,13 +214,13 @@ theorem sum_abs_sub_le_of_kernel {R R' : Type*} [Fintype R] [DecidableEq R] [Fin
 sums is the sum of the squared norms. -/
 theorem sum_norm_sq_sgn [InnerProductSpace ℂ E] {W : Type*} [Fintype W] [DecidableEq W]
     (y : W → E) :
-    ∑ ε : W → Bool, ‖∑ w, sgn (ε w) • y w‖ ^ 2 = 2 ^ Fintype.card W * ∑ w, ‖y w‖ ^ 2 := by
+    ∑ ε : W → Bool, ‖∑ w, F2.boolSpin ℂ (ε w) • y w‖ ^ 2 = 2 ^ Fintype.card W * ∑ w, ‖y w‖ ^ 2 := by
   have hn : ∀ x : E, ((‖x‖ ^ 2 : ℝ) : ℂ) = inner ℂ x x := fun x => by
     rw [inner_self_eq_norm_sq_to_K]
     push_cast
     rfl
-  have h1 : ∀ ε : W → Bool, ((‖∑ w, sgn (ε w) • y w‖ ^ 2 : ℝ) : ℂ) =
-      ∑ w, ∑ w', sgn (ε w) * sgn (ε w') * inner ℂ (y w) (y w') := fun ε => by
+  have h1 : ∀ ε : W → Bool, ((‖∑ w, F2.boolSpin ℂ (ε w) • y w‖ ^ 2 : ℝ) : ℂ) =
+      ∑ w, ∑ w', F2.boolSpin ℂ (ε w) * F2.boolSpin ℂ (ε w') * inner ℂ (y w) (y w') := fun ε => by
     rw [hn, sum_inner]
     refine sum_congr rfl fun w _ => ?_
     rw [inner_sum]
@@ -233,8 +230,9 @@ theorem sum_norm_sq_sgn [InnerProductSpace ℂ E] {W : Type*} [Fintype W] [Decid
   apply Complex.ofReal_injective
   rw [Complex.ofReal_sum]
   simp only [h1]
-  calc ∑ ε : W → Bool, ∑ w, ∑ w', sgn (ε w) * sgn (ε w') * inner ℂ (y w) (y w')
-      = ∑ w, ∑ w', ∑ ε : W → Bool, sgn (ε w) * sgn (ε w') * inner ℂ (y w) (y w') := by
+  calc ∑ ε : W → Bool, ∑ w, ∑ w', F2.boolSpin ℂ (ε w) * F2.boolSpin ℂ (ε w') * inner ℂ (y w) (y w')
+      = ∑ w, ∑ w', ∑ ε : W → Bool, F2.boolSpin ℂ (ε w) * F2.boolSpin ℂ (ε w') * inner ℂ (y w) (y w')
+        := by
         rw [sum_comm]
         exact sum_congr rfl fun w _ => sum_comm
     _ = ∑ w, ∑ w', (if w = w' then (2 : ℂ) ^ Fintype.card W else 0) * inner ℂ (y w) (y w') := by

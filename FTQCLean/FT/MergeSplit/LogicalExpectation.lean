@@ -31,23 +31,23 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {A₁ A₂ B : Matrix n n ℂ}
 
 omit [Fintype n] in
 theorem sum_sgn_proj (A : Matrix n n ℂ) (s : F2) :
-    ∑ x : F2, sgn (s * x) • proj A x = bpow A s := by
+    ∑ x : F2, F2.sign ℂ (s * x) • proj A x = bpow A s := by
   have h2 : ∀ g : F2 → Matrix n n ℂ, ∑ x, g x = g 0 + g 1 := Fin.sum_univ_two
-  rw [h2, mul_zero, sgn_zero, one_smul, mul_one]
+  rw [h2, mul_zero, F2.sign_zero, one_smul, mul_one]
   rcases F2.eq_zero_or_eq_one s with rfl | rfl
-  · rw [sgn_zero, one_smul, proj_add_proj]
+  · rw [F2.sign_zero, one_smul, proj_add_proj]
     exact (ite_eq_right (by decide)).symm
-  · rw [proj, proj, sgn_zero, sgn_one, one_smul, neg_one_smul, neg_one_smul, ← smul_neg,
+  · rw [proj, proj, F2.sign_zero, F2.sign_one, one_smul, neg_one_smul, neg_one_smul, ← smul_neg,
       ← smul_add, show (1 + A) + -(1 + -A) = (2 : ℂ) • A by rw [two_smul]; abel, smul_smul]
     norm_num [bpow]
 
 /-- The sum of the joint projectors with signs. -/
 theorem sum_sgn_proj_mul (A₁ A₂ : Matrix n n ℂ) (s : F2 × F2) :
-    ∑ x : F2 × F2, sgn (s.1 * x.1 + s.2 * x.2) • (proj A₁ x.1 * proj A₂ x.2) =
+    ∑ x : F2 × F2, F2.sign ℂ (s.1 * x.1 + s.2 * x.2) • (proj A₁ x.1 * proj A₂ x.2) =
       bpow A₁ s.1 * bpow A₂ s.2 := by
   rw [← sum_sgn_proj A₁, ← sum_sgn_proj A₂, Finset.sum_mul_sum, Fintype.sum_prod_type]
   refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
-  rw [sgn_add, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+  rw [F2.sign_add, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
 
 /-- The joint projector is an orthogonal projector. -/
 theorem inner_proj_mul (h₁ : IsSign A₁) (h₂ : IsSign A₂) (hc : A₁ * A₂ = A₂ * A₁) (x y : F2)
@@ -60,7 +60,7 @@ theorem inner_proj_mul (h₁ : IsSign A₁) (h₂ : IsSign A₂) (hc : A₁ * A�
 /-- **The expectations of `Z₁ ^ s₁ Z₂ ^ s₂`.** -/
 theorem sum_logicalState_diag (h₁ : IsSign A₁) (h₂ : IsSign A₂) (hB : IsSign B)
     (hc : A₁ * A₂ = A₂ * A₁) (φ : n → ℂ) (s : F2 × F2) :
-    ∑ x, sgn (s.1 * x.1 + s.2 * x.2) * logicalState A₁ A₂ B φ x x =
+    ∑ x, F2.sign ℂ (s.1 * x.1 + s.2 * x.2) * logicalState A₁ A₂ B φ x x =
       star φ ⬝ᵥ ((bpow A₁ s.1 * bpow A₂ s.2) *ᵥ φ) := by
   rw [← sum_sgn_proj_mul, sum_mulVec, dotProduct_sum]
   refine sum_congr rfl fun x _ => ?_
@@ -70,9 +70,10 @@ theorem sum_logicalState_diag (h₁ : IsSign A₁) (h₂ : IsSign A₂) (hB : Is
 /-- **The expectations of `X₁ X₂ Z₁ ^ s₁ Z₂ ^ s₂`**, so also of the operators with `Y`. The matrix
 of this operator has the entry `sgn (s₁ x₁ + s₂ x₂)` at `(x + (1, 1), x)`. -/
 theorem sum_logicalState_flip (h₁ : IsSign A₁) (h₂ : IsSign A₂) (hB : IsSign B)
-    (hc : A₁ * A₂ = A₂ * A₁) (c₁ : A₁ * B = sgn 1 • (B * A₁)) (c₂ : A₂ * B = sgn 1 • (B * A₂))
+    (hc : A₁ * A₂ = A₂ * A₁) (c₁ : A₁ * B = F2.sign ℂ 1 • (B * A₁)) (c₂ : A₂ * B =
+      F2.sign ℂ 1 • (B * A₂))
     (φ : n → ℂ) (s : F2 × F2) :
-    ∑ x, sgn (s.1 * x.1 + s.2 * x.2) * logicalState A₁ A₂ B φ x (x + (1, 1)) =
+    ∑ x, F2.sign ℂ (s.1 * x.1 + s.2 * x.2) * logicalState A₁ A₂ B φ x (x + (1, 1)) =
       star φ ⬝ᵥ (B *ᵥ ((bpow A₁ s.1 * bpow A₂ s.2) *ᵥ φ)) := by
   rw [← sum_sgn_proj_mul, sum_mulVec, mulVec_sum, dotProduct_sum]
   refine sum_congr rfl fun x _ => ?_
@@ -99,31 +100,33 @@ theorem sum_logicalState_flip (h₁ : IsSign A₁) (h₂ : IsSign A₂) (hB : Is
 
 /-- An eigenvector of `A₁ A₂` has only components with one value of `Z₁ Z₂`. -/
 theorem logicalVec_eq_zero (h₁ : IsSign A₁) (h₂ : IsSign A₂) (hc : A₁ * A₂ = A₂ * A₁) {φ : n → ℂ}
-    {z : F2} (hφ : A₁ *ᵥ (A₂ *ᵥ φ) = sgn z • φ) {x : F2 × F2} (hx : x.1 + x.2 ≠ z) :
+    {z : F2} (hφ : A₁ *ᵥ (A₂ *ᵥ φ) = F2.sign ℂ z • φ) {x : F2 × F2} (hx : x.1 + x.2 ≠ z) :
     logicalVec A₁ A₂ B φ x = 0 := by
-  have e1 : A₂ *ᵥ φ = sgn z • (A₁ *ᵥ φ) := by
+  have e1 : A₂ *ᵥ φ = F2.sign ℂ z • (A₁ *ᵥ φ) := by
     rw [← mulVec_smul, ← hφ, mulVec_mulVec, h₁.sq, one_mulVec]
-  have e2 : A₁ *ᵥ φ = sgn z • (A₂ *ᵥ φ) := by rw [e1, smul_smul, sgn_mul_self, one_smul]
-  have e3 : A₂ * proj A₂ x.2 = sgn x.2 • proj A₂ x.2 := by
+  have e2 : A₁ *ᵥ φ = F2.sign ℂ z • (A₂ *ᵥ φ) := by rw [e1, smul_smul, F2.sign_mul_self, one_smul]
+  have e3 : A₂ * proj A₂ x.2 = F2.sign ℂ x.2 • proj A₂ x.2 := by
     rw [proj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, h₂.sq,
-      smul_comm (sgn x.2), smul_add (sgn x.2), smul_smul (sgn x.2) (sgn x.2), sgn_mul_self,
+      smul_comm (F2.sign ℂ x.2), smul_add (F2.sign ℂ x.2),
+        smul_smul (F2.sign ℂ x.2) (F2.sign ℂ x.2), F2.sign_mul_self,
       one_smul, add_comm]
-  have e4 : A₁ *ᵥ (proj A₂ x.2 *ᵥ φ) = sgn (z + x.2) • (proj A₂ x.2 *ᵥ φ) := by
+  have e4 : A₁ *ᵥ (proj A₂ x.2 *ᵥ φ) = F2.sign ℂ (z + x.2) • (proj A₂ x.2 *ᵥ φ) := by
     rw [mulVec_mulVec, mul_proj_comm hc, ← mulVec_mulVec, e2, mulVec_smul, mulVec_mulVec,
-      ← mul_proj_comm rfl, e3, smul_mulVec, smul_smul, sgn_add]
+      ← mul_proj_comm rfl, e3, smul_mulVec, smul_smul, F2.sign_add]
   have hne : ∀ x y z : F2, x + y ≠ z → ¬ x = z + y := by decide
   rw [logicalVec, proj_mulVec_of_eigen e4, ite_eq_right (hne _ _ _ hx), mulVec_zero]
 
 omit [DecidableEq n] in
 /-- Two operators that move through `K` and act together as the outcome of `K`. -/
 theorem eigen_of_move {K L₁ L₂ S : Matrix n n ℂ} {a b c : F2} {ψ : n → ℂ}
-    (h₁ : L₁ * K = sgn a • (K * A₁)) (h₂ : L₂ * K = sgn b • (K * A₂)) (hS : K * S = sgn c • K)
+    (h₁ : L₁ * K = F2.sign ℂ a • (K * A₁)) (h₂ : L₂ * K = F2.sign ℂ b • (K * A₂)) (hS : K * S =
+      F2.sign ℂ c • K)
     (hψ : A₁ *ᵥ (A₂ *ᵥ ψ) = S *ᵥ ψ) :
-    ∃ z : F2, L₁ *ᵥ (L₂ *ᵥ (K *ᵥ ψ)) = sgn z • (K *ᵥ ψ) := by
+    ∃ z : F2, L₁ *ᵥ (L₂ *ᵥ (K *ᵥ ψ)) = F2.sign ℂ z • (K *ᵥ ψ) := by
   refine ⟨b + (a + c), ?_⟩
   rw [mulVec_mulVec _ L₂ K, h₂, smul_mulVec, mulVec_smul, ← mulVec_mulVec _ K, mulVec_mulVec _ L₁ K,
     h₁, smul_mulVec, ← mulVec_mulVec _ K, hψ, mulVec_mulVec _ K, hS, smul_mulVec, smul_smul,
-    smul_smul, sgn_add, sgn_add, mul_assoc]
+    smul_smul, F2.sign_add, F2.sign_add, mul_assoc]
 
 end LogicalQubits
 
@@ -239,7 +242,7 @@ theorem form_obsParity (j : Fin 2) : Symp.form (startOp b (obsParity : Qubit m T
 
 /-- The operator `X₁ X₂` anticommutes with `Z₁` and with `Z₂`. -/
 theorem patchOp_mul_jointOp (j : Fin 2) : patchOp b.other m T k j * jointOp b m T =
-    sgn 1 • (jointOp b m T * patchOp b.other m T k j) := by
+    F2.sign ℂ 1 • (jointOp b m T * patchOp b.other m T k j) := by
   have h := FlatCircuit.toMatrix_mul_comm_sign
     (startOp b.other (surgeryParity k j.castSucc : Qubit m T → F2)) (startOp b obsParity)
   rw [form_obsParity] at h
@@ -268,7 +271,7 @@ theorem patchOp_mul_patchOp_mulVec (hk : k < m) (h' : IsSurgeryInput b.other m T
     (hE : ∀ μ ∈ E, μ.2.1 ∈ (openCircuit m T).ops μ.1) (p : (openCircuit m T).Branch E) :
     ∃ z : F2, patchOp b.other m T k 0 *ᵥ (patchOp b.other m T k 1 *ᵥ
       ((openCircuit m T).noisyKraus E p *ᵥ ψ)) =
-        sgn z • ((openCircuit m T).noisyKraus E p *ᵥ ψ) := by
+        F2.sign ℂ z • ((openCircuit m T).noisyKraus E p *ᵥ ψ) := by
   have h0 := open_heisenberg_read (a := b.other) hk 0 hE p
   have h1 := open_heisenberg_read (a := b.other) hk 1 hE p
   have h2 := open_heisenberg_read (a := b.other) hk 2 hE p

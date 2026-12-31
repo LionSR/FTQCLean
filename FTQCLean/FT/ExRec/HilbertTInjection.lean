@@ -112,7 +112,7 @@ theorem cxMap_add (s t : Fin 2 × ι → F2) : cxMap (s + t) = cxMap s + cxMap t
 
 theorem cxMap_cxMap (t : Fin 2 × ι → F2) : cxMap (cxMap t) = t := by
   funext q
-  by_cases hq : q.1 = 1 <;> simp [cxMap, hq, add_assoc, f2_add_self]
+  by_cases hq : q.1 = 1 <;> simp [cxMap, hq, add_assoc, ZModModule.add_self]
 
 /-- Two-block dot products split over the blocks. -/
 theorem dotProduct_two [Fintype ι] (z u : Fin 2 × ι → F2) :
@@ -213,7 +213,7 @@ theorem sgn_sum (s : Finset ι) (f : ι → F2) : sgn (∑ i ∈ s, f i) = ∏ i
 theorem sdagPhase_shift (t x : F2) :
     sdagPhase t = sdagPhase x * sgn (x * (t + x)) * sdagPhase (t + x) := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
-    simp [sdagPhase, sgn_one, f2_add_self]
+    simp [sdagPhase, sgn_one, ZModModule.add_self]
 
 /-- **Pauli operators through the transversal `S†`**: up to a phase, `X^x Z^z ↦ X^x Z^{z + x}`. -/
 theorem sdagMat_mulVec_toMatrix (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
@@ -832,7 +832,7 @@ theorem decodeBit_add {m a : Fin 7 → F2} (hm : checkMatrix *ᵥ m = 0) (ha : h
   have hp : parity (m + a) = parity m + parity a := by
     simp only [parity, Pi.add_apply, Finset.sum_add_distrib]
   rw [decodeBit, Matrix.mulVec_add, hm, zero_add, hp, parity_eq_of_hammingNorm_le_one a ha,
-    add_assoc, f2_add_self, add_zero]
+    add_assoc, ZModModule.add_self, add_zero]
 
 /-- **Codewords of the Steane code are supported on the Hamming code**: the `Z` stabilizers given
 by the rows of the check matrix vanish the other amplitudes. -/
@@ -930,7 +930,7 @@ theorem sdag_tau {d : Fin 7 → F2} (hd : checkMatrix *ᵥ d = 0) :
   rcases hamming_weight_mod_four d hd with ⟨hp, hw⟩ | ⟨hp, hw⟩
   · rw [hp, add_zero, ← Nat.div_add_mod (hammingNorm d) 4, hw, add_zero, pow_mul, hI4, one_pow,
       one_mul, tau_one_eq]
-  · rw [hp, f2_add_self, ← Nat.div_add_mod (hammingNorm d) 4, hw, pow_add, pow_mul, hI4,
+  · rw [hp, ZModModule.add_self, ← Nat.div_add_mod (hammingNorm d) 4, hw, pow_add, pow_mul, hI4,
       one_pow, one_mul, ← I_mul_tau_zero]
     congr 1
     rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ, neg_sq, Complex.I_sq]
@@ -958,7 +958,7 @@ theorem corrMat_dmul_eq (m a : Fin 7 → F2) (ha : hammingNorm a ≤ 1) :
       corrMat (decodeBit m) *ᵥ dmul (m + a) magicA χ = κ • (Ubar *ᵥ χ) := by
   by_cases hm : checkMatrix *ᵥ (m + a) = 0
   · have hbit : decodeBit m = parity (m + a) := by
-      have : m = (m + a) + a := by rw [add_assoc, f2_add_self, add_zero]
+      have : m = (m + a) + a := by rw [add_assoc, ZModModule.add_self, add_zero]
       conv_lhs => rw [this]
       exact decodeBit_add hm ha
     -- on a Hamming word `d`, the ancilla phase is that of `parity (m + a) + parity d`

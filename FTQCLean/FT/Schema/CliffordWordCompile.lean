@@ -829,10 +829,10 @@ section Amp
 
 variable {B : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 
-/-- The sign character of `F2` in the complex numbers is `LogicalCSS.signF2`. -/
-theorem sg_eq_signF2 (a : F2) : sg a = (LogicalCSS.signF2 a : ℂ) := by
+/-- The sign character of `F2` in the complex numbers is `F2.sign`. -/
+theorem sg_eq_signF2 (a : F2) : F2.sign ℂ a = (F2.sign ℝ a : ℂ) := by
   rcases (show a = 0 ∨ a = 1 by revert a; decide) with rfl | rfl <;>
-    simp [LogicalCSS.signF2]
+    simp [F2.sign_eq_ite]
 
 /-- **The Born amplitude in the mixed basis is `LogicalCSS.mixedAmp`** with the dot product of
 the bits of a block (Gottesman arXiv:1310.2984, Section 6, l.441–447: the blocks are read in the

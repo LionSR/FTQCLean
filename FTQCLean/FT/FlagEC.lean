@@ -335,7 +335,7 @@ theorem flagEC_isECRP_zero (hV : V ≤ Symp.dual V)
   have htraj : ∀ k ≤ m, flagTraj F e φ.flagged k + e ∈ V := by
     intro k
     induction k with
-    | zero => intro _; simp [flagTraj, f2_add_self]
+    | zero => intro _; simp [flagTraj, ZModModule.add_self]
     | succ k ih =>
       intro hk
       obtain ⟨⟨a, ha⟩, -, -⟩ := (hF k).zero (flagTraj F e φ.flagged k) _ (hzero k (by omega))

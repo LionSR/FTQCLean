@@ -307,9 +307,10 @@ theorem step₀ (T : OutCircuit Out I) {Φ : Finset T.core.C.L} {F : T.core.C.L 
     ∃ (G : T.C.L → Fault) (e : (I → Bool) × (I → Bool)), (∀ l, l ∉ T.bad₀ Φ → G l = 0) ∧
       (∀ i, Disjoint (T.near₀ i) Φ → e.1 i = false ∧ e.2 i = false) ∧
       ∀ (a a' : I → Bool) (s : T.C.L → Bool),
-        ∑ r : T.core.C.L → Bool, (if T.decN₀ r = s then sg (bf (sgnI (T.corN₀ r) a a')) else 0) *
+        ∑ r : T.core.C.L → Bool, (if T.decN₀ r = s then F2.sign ℂ (F2.ofBool (sgnI (T.corN₀ r) a
+          a')) else 0) *
           T.core.C.outVal F (opI T.core.o a a') r =
-        sg (bf (sgnI e a a')) * T.C.outVal G (opI T.o a a') s := by
+        F2.sign ℂ (F2.ofBool (sgnI e a a')) * T.C.outVal G (opI T.o a a') s := by
   obtain ⟨G, e, h1, h2, h3⟩ := level_out T.C.fixC
     (CSSTower.prepFirstS_fixC T.C.toHCircuit.toCircuit T.pf.prepFirst) T.inj (fun i => by
       obtain ⟨A, B, e1, -, -⟩ := T.regs.fixC.last_spec i
@@ -329,8 +330,9 @@ theorem step₀ (T : OutCircuit Out I) {Φ : Finset T.core.C.L} {F : T.core.C.L 
         Function.extend_apply' a' (fun _ => false) q this⟩
   rw [outOp_extend (C := T.C.fixC) T.inj] at h4
   refine Eq.trans (sum_congr rfl fun r _ => ?_) (h4.trans
-    (congrArg₂ (· * ·) (congrArg (fun x => (sg (bf x) : ℂ)) (h5 e)) (congrFun h6 s)))
-  exact congrArg (· * _) (congrArg (fun x => if T.decN₀ r = s then (sg (bf x) : ℂ) else 0)
+    (congrArg₂ (· * ·) (congrArg (fun x => (F2.sign ℂ (F2.ofBool x) : ℂ)) (h5 e)) (congrFun h6 s)))
+  exact congrArg (· * _) (congrArg (fun x => if T.decN₀ r =
+    s then (F2.sign ℂ (F2.ofBool x) : ℂ) else 0)
     (h5 (outCor T.C.fixC (r ∘ Sum.inl))).symm)
 
 /-! ### One step -/
@@ -471,9 +473,10 @@ theorem step (w : ℕ) (T : OutCircuit Out I) {Φ : Finset (T.next w).C.L}
     ∃ (G : T.C.L → Fault) (e : (I → Bool) × (I → Bool)), (∀ l, l ∉ T.bad w Φ → G l = 0) ∧
       (∀ i, Disjoint (T.near w i) Φ → e.1 i = false ∧ e.2 i = false) ∧
       ∀ (a a' : I → Bool) (s : T.C.L → Bool),
-        ∑ r : (T.next w).C.L → Bool, (if T.decN w r = s then sg (bf (sgnI (T.corN w r) a a'))
+        ∑ r : (T.next w).C.L → Bool, (if T.decN w r = s then F2.sign ℂ (F2.ofBool (sgnI (T.corN w r)
+          a a'))
           else 0) * (T.next w).C.outVal F (opI (T.next w).o a a') r =
-        sg (bf (sgnI e a a')) * T.C.outVal G (opI T.o a a') s := by
+        F2.sign ℂ (F2.ofBool (sgnI e a a')) * T.C.outVal G (opI T.o a a') s := by
   obtain ⟨G, e, h1, h2, h3⟩ := T.step₀ (Φ := T.core.down w Φ) (F := T.core.C.fold F) fun s hs =>
     T.core.C.fold_eq_zero fun s' hs' => hF s' fun h => hs (hs' ▸ mem_image_of_mem _ h)
   refine ⟨G, e, h1, fun i hi => h2 i (disjoint_left.2 fun s hs hs' => ?_), fun a a' s => ?_⟩
@@ -536,9 +539,9 @@ theorem tower_out (k : ℕ) : ∀ {Φ : Finset (T.tower w k).C.L} {F : (T.tower 
       (∀ i, (∀ M ∈ T.wit w i k, ¬ M ⊆ Φ) → e.1 i = false ∧ e.2 i = false) ∧
       ∀ (a a' : I → Bool) (s : T.C.L → Bool),
         ∑ r : (T.tower w k).C.L → Bool, (if T.recT w k r = s then
-          sg (bf (sgnI (T.corT w k r) a a')) else 0) *
+          F2.sign ℂ (F2.ofBool (sgnI (T.corT w k r) a a')) else 0) *
             (T.tower w k).C.outVal F (opI (T.tower w k).o a a') r =
-        sg (bf (sgnI e a a')) * T.C.outVal G (opI T.o a a') s := by
+        F2.sign ℂ (F2.ofBool (sgnI e a a')) * T.C.outVal G (opI T.o a a') s := by
   induction k with
   | zero =>
     intro Φ F hF
@@ -564,14 +567,14 @@ theorem tower_out (k : ℕ) : ∀ {Φ : Finset (T.tower w k).C.L} {F : (T.tower 
         obtain ⟨N, hN, hs⟩ := (T.tower w k).exists_graft w hs
         exact hi N (mem_union_right _ (mem_biUnion.2 ⟨M, hM, hN⟩)) hs
       exact ⟨by simp [x1, y1], by simp [x2, y2]⟩
-    · rw [sgnI_add, bf_add, sg_add, mul_assoc, ← h6 a a' s, mul_sum]
+    · rw [sgnI_add, bf_add, F2.sign_add, mul_assoc, ← h6 a a' s, mul_sum]
       have h7 : ∀ r₁ : (T.tower w k).C.L → Bool,
-          (sg (bf (sgnI e₁ a a')) : ℂ) * ((if T.recT w k r₁ = s then
-            sg (bf (sgnI (T.corT w k r₁) a a')) else 0) *
+          (F2.sign ℂ (F2.ofBool (sgnI e₁ a a')) : ℂ) * ((if T.recT w k r₁ = s then
+            F2.sign ℂ (F2.ofBool (sgnI (T.corT w k r₁) a a')) else 0) *
               (T.tower w k).C.outVal G₁ (opI (T.tower w k).o a a') r₁) =
           ∑ r : ((T.tower w k).next w).C.L → Bool, if (T.tower w k).decN w r = r₁ then
-            (if T.recT w k r₁ = s then sg (bf (sgnI (T.corT w k r₁) a a')) else 0) *
-              (sg (bf (sgnI ((T.tower w k).corN w r) a a')) *
+            (if T.recT w k r₁ = s then F2.sign ℂ (F2.ofBool (sgnI (T.corT w k r₁) a a')) else 0) *
+              (F2.sign ℂ (F2.ofBool (sgnI ((T.tower w k).corN w r) a a')) *
                 ((T.tower w k).next w).C.outVal F (opI ((T.tower w k).next w).o a a') r) else 0 :=
             fun r₁ => by
         rw [mul_left_comm, ← h3 a a' r₁, mul_sum]
@@ -584,10 +587,11 @@ theorem tower_out (k : ℕ) : ∀ {Φ : Finset (T.tower w k).C.L} {F : (T.tower 
       rw [sum_ite_eq]
       simp only [mem_univ, ite_true]
       change (if T.recT w k ((T.tower w k).decN w r) = s then
-        sg (bf (sgnI ((T.tower w k).corN w r + T.corT w k ((T.tower w k).decN w r)) a a')) else 0) *
+        F2.sign ℂ (F2.ofBool (sgnI ((T.tower w k).corN w r + T.corT w k ((T.tower w k).decN w r)) a
+          a')) else 0) *
           _ = _
       split_ifs
-      · rw [← mul_assoc, ← sg_add, ← bf_add, ← sgnI_add, add_comm (T.corT w k _)]
+      · rw [← mul_assoc, ← F2.sign_add, ← bf_add, ← sgnI_add, add_comm (T.corT w k _)]
         rfl
       · rw [zero_mul, zero_mul]
 

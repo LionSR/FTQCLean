@@ -43,16 +43,8 @@ open scoped Matrix
 
 namespace SingleShotBlocks.Phys
 
-/-- Every vector over `F2` is its own negative. -/
-theorem self_add_self_F2 {ι : Type} (b : ι → F2) : b + b = 0 := by
-  funext q
-  exact CharTwo.add_self_eq_zero (b q)
-
-theorem add_add_self_F2 {ι : Type} (a e : ι → F2) : a + e + a = e := by
-  rw [add_comm a e, add_assoc, self_add_self_F2, add_zero]
-
 theorem eq_add_add_F2 {ι : Type} (a b : ι → F2) : a = b + (a + b) := by
-  rw [add_comm a b, ← add_assoc, self_add_self_F2, zero_add]
+  rw [add_comm a b, ← add_assoc, F2.vec_add_self, zero_add]
 
 /-- The bookkeeping of one round of the state invariant in one picture: the old difference
 `a + b`, the contributions `f k + g k` of the transversal `CNOT`s of the gates, `f' k e + g' k e`
@@ -92,7 +84,7 @@ theorem add_sum_ite_mem {ι κ κ' τ : Type} [Fintype κ] [Fintype κ'] [Fintyp
 
 theorem add_add_mem_of_eq {ι : Type} {S : Submodule F2 (ι → F2)} {a b e : ι → F2} (hab : a = b)
     (he : e ∈ S) : a + e + b ∈ S := by
-  rw [hab, add_add_self_F2]
+  rw [hab, F2.vec_add_add_cancel_left]
   exact he
 
 theorem ite_mem_of {M : Type} [AddCommMonoid M] [Module F2 M] {S : Submodule F2 M} {p : Prop}
@@ -266,13 +258,15 @@ def PairSynFree : Prop :=
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
 theorem halfL_pairPt_mem (hc : E.PairSynFree) (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) :
     halfL (E.pairPt ω c) ∈ E.synFree := by
-  have h := BlockCSS.mem_cssPhase.1 (BlockCSS.encPoint_mem (E.enc c) fun o => bf (ω (E.lEP c o)))
+  have h := BlockCSS.mem_cssPhase.1 (BlockCSS.encPoint_mem (E.enc c) fun o => F2.ofBool (ω (E.lEP c
+    o)))
   exact E.mem_synFree.2 ⟨((hc c).1 _ h.1).1, ((hc c).2 _ h.2).1⟩
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
 theorem halfR_pairPt_mem (hc : E.PairSynFree) (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) :
     halfR (E.pairPt ω c) ∈ E.synFree := by
-  have h := BlockCSS.mem_cssPhase.1 (BlockCSS.encPoint_mem (E.enc c) fun o => bf (ω (E.lEP c o)))
+  have h := BlockCSS.mem_cssPhase.1 (BlockCSS.encPoint_mem (E.enc c) fun o => F2.ofBool (ω (E.lEP c
+    o)))
   exact E.mem_synFree.2 ⟨((hc c).1 _ h.1).2, ((hc c).2 _ h.2).2⟩
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
@@ -403,7 +397,7 @@ theorem mem_roundsUpTo_of_mem_extBlk {t : Fin T} {i : Fin B} (hl : E.live t i = 
   rw [extSeg, List.map_flatMap]
   exact List.mem_flatMap.2 ⟨i, List.mem_finRange i, by rw [ite_eq_left hl]; exact h⟩
 
-theorem eq_false_of_bf_eq_zero {b : Bool} (h : bf b = 0) : b = false := by
+theorem eq_false_of_bf_eq_zero {b : Bool} (h : F2.ofBool b = 0) : b = false := by
   cases b
   · rfl
   · exact absurd h (by decide)

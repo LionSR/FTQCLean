@@ -17,7 +17,7 @@ also allows every output Pauli by exchange of X and Z.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -45,13 +45,13 @@ variable [DecidableEq P] [DecidableEq C]
 
 private theorem character (A : Matrix C P F2) (s : C → F2) :
     ((2 : ℂ)⁻¹ ^ Fintype.card C) •
-      ∑ g : C → F2, bitSign (s ⬝ᵥ g) • zph (Aᵀ *ᵥ g) = project A s := by
+      ∑ g : C → F2, F2.sign ℂ (s ⬝ᵥ g) • zph (Aᵀ *ᵥ g) = project A s := by
   ext y x
   simp only [Matrix.smul_apply, smul_eq_mul, Matrix.sum_apply, zph_eq, project]
   by_cases h : y = x
   · subst y
-    have e (g : C → F2) : bitSign (s ⬝ᵥ g) * bitSign ((Aᵀ *ᵥ g) ⬝ᵥ x) =
-        bitSign ((s + A *ᵥ x) ⬝ᵥ g) := by
+    have e (g : C → F2) : F2.sign ℂ (s ⬝ᵥ g) * F2.sign ℂ ((Aᵀ *ᵥ g) ⬝ᵥ x) =
+        F2.sign ℂ ((s + A *ᵥ x) ⬝ᵥ g) := by
       rw [add_dotProduct, sign_add, dotProduct_comm (A *ᵥ x),
         Matrix.dotProduct_mulVec, Matrix.mulVec_transpose]
     have z : s + A *ᵥ x = 0 ↔ A *ᵥ x = s := by
@@ -79,7 +79,7 @@ noncomputable def recordX (s : C → F2) : Matrix (P → F2) (P → F2) ℂ :=
   hadamardAll * S.record f s * hadamardAll
 
 theorem recordX_eq (s : C → F2) :
-    S.recordX f s = bitSign (S.frame f).phase •
+    S.recordX f s = F2.sign ℂ (S.frame f).phase •
       (xMeas S.check (s + (S.frame f).flip) * (shift (S.frame f).z * zph (S.frame f).x)) := by
   have hx (v : P → F2) : hadamardAll * shift v = zph v * hadamardAll :=
     hadamardAll_mul_ofX v

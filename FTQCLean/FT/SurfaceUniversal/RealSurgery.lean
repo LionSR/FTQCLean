@@ -159,7 +159,7 @@ theorem conjTranspose_shift {ι : Type} [Fintype ι] [DecidableEq ι] (u : ι �
 /-- The projectors of the measurement of commuting `X` checks are Hermitian. -/
 theorem conjTranspose_xMeas {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι] [DecidableEq ι]
     (H : Matrix κ ι F2) (r : κ → F2) : (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, conjTranspose_sum, conjTranspose_shift, Toric.Extraction.bitSign]
+  simp [xMeas, conjTranspose_sum, conjTranspose_shift, F2.sign]
 
 /-- The measurement of commuting `X` checks, with its outcomes translated by `c`, is
 complete. -/
@@ -226,14 +226,14 @@ theorem observe_eq_diagonal {m : ℕ} (z : Rec m) :
       · exact congrFun h2 k
   simp only [h, ite_zero_mul_ite_zero, mul_one]
 
-open Toric.Extraction (bitSign) in
+open Toric.Extraction () in
 /-- The entries of the destructive `X` readout of the bridge. -/
 theorem bridgeRead_apply {m : ℕ} (t : Fin m → F2) (x : Patches m → F2) (y : Data m → F2) :
     Noise.bridgeRead t x y =
-      if x = y ∘ Sum.inl then plusAmp ^ m * bitSign (t ⬝ᵥ (y ∘ Sum.inr)) else 0 :=
+      if x = y ∘ Sum.inl then plusAmp ^ m * F2.sign ℂ (t ⬝ᵥ (y ∘ Sum.inr)) else 0 :=
   Split.readOp_apply _ x y
 
-open Toric.Extraction (bitSign sign_add) in
+open Toric.Extraction (sign_add) in
 /-- The destructive `X` readout of the bridge is complete. -/
 theorem sum_bridgeRead (m : ℕ) :
     ∑ t : Fin m → F2, (Noise.bridgeRead t)ᴴ * Noise.bridgeRead t = 1 := by
@@ -242,14 +242,14 @@ theorem sum_bridgeRead (m : ℕ) :
   simp only [Matrix.mul_apply, conjTranspose_apply]
   have hx : ∀ t : Fin m → F2, ∑ x, star (Noise.bridgeRead t x y) * Noise.bridgeRead t x y' =
       if y ∘ Sum.inl = y' ∘ Sum.inl then star (plusAmp ^ m) * plusAmp ^ m *
-        bitSign ((y ∘ Sum.inr + y' ∘ Sum.inr) ⬝ᵥ t) else 0 := by
+        F2.sign ℂ ((y ∘ Sum.inr + y' ∘ Sum.inr) ⬝ᵥ t) else 0 := by
     intro t
     rw [Finset.sum_eq_single (y ∘ Sum.inl) (fun x _ hx => by simp [bridgeRead_apply, hx])
       (by simp)]
     simp only [bridgeRead_apply, ite_true]
     split_ifs
     · rw [add_dotProduct, sign_add, dotProduct_comm, dotProduct_comm (y' ∘ Sum.inr)]
-      simp only [star_mul', bitSign, star_pow, star_neg, star_one]
+      simp only [star_mul', F2.sign, star_pow, star_neg, star_one]
       ring
     · simp
   simp only [hx]
@@ -439,7 +439,7 @@ theorem conjTranspose_hadamardAll {ι : Type} [Fintype ι] :
     (HierarchyTeleportation.hadamardAll : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
       HierarchyTeleportation.hadamardAll := by
   ext x y
-  simp [conjTranspose_apply, CodeDeformation.hadamardAll_apply, CodeDeformation.sgn,
+  simp [conjTranspose_apply, CodeDeformation.hadamardAll_apply, F2.sign,
     dotProduct_comm]
 
 /-- The dual operator of two patches preserves the squared norm. -/
@@ -639,12 +639,12 @@ theorem mulVec_regEnc {m : ℕ} {M : Matrix (SurfReg (nPatch κ) m) (SurfReg (nP
 /-- The coefficient of the outcome `s` of the measurement of a product of signs
 `(-1)^a (-1)^b`: the average of `1` and `(-1)^(s + a + b)` is the indicator of `a + b = s`. -/
 theorem half_sgn_mul (a b s : F2) (z : ℂ) :
-    1 / 2 * (z + CodeDeformation.sgn s * ((-1) ^ a.val * ((-1) ^ b.val * z))) =
+    1 / 2 * (z + F2.sign ℂ s * ((-1) ^ a.val * ((-1) ^ b.val * z))) =
       if a + b = s then z else 0 := by
   have h1 : (1 : F2).val = 1 := rfl
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
-    simp [CodeDeformation.sgn, h1, show (1 : F2) + 1 = 0 from rfl] <;> ring
+    simp [F2.sign, h1, show (1 : F2) + 1 = 0 from rfl] <;> ring
 
 /-- The `Z` parity of two qubits `x`, `y` in the basis state `u`. -/
 theorem sum_single_add_single_mul (x y : κ) (u : κ → F2) :

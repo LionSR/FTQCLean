@@ -197,7 +197,7 @@ theorem blockMatrix_mulVec_of_mem_dual (A : mA → nA → (G → F2)) (s : G)
   funext ⟨i, g⟩
   have := congrFun hz (i, (), g)
   rw [hX_mulVec_apply] at this
-  exact LiftedExpander.f2_eq_of_add_eq_zero this
+  exact CharTwo.add_eq_zero.1 this
 
 /-- A pair `((1 + s) h, B(A) h)` is a `Z`-stabilizer of `LP(A, 1 + s)` (Panteleev–Kalachev,
 arXiv:2012.04068v2, §V, Lemma 4; review §4.3, L557–558). -/
@@ -227,7 +227,7 @@ theorem blockMatrix_transpose_mulVec_of_mem_dual (A : mA → nA → (G → F2)) 
   funext ⟨j, k⟩
   have := congrFun hx (j, (), k)
   rw [hZ_mulVec_apply, add_comm] at this
-  exact LiftedExpander.f2_eq_of_add_eq_zero this
+  exact CharTwo.add_eq_zero.1 this
 
 /-- A pair `(B(A)ᵀ h, (1 + s⁻¹) h)` is an `X`-stabilizer of `LP(A, 1 + s)` (Panteleev–Kalachev,
 arXiv:2012.04068v2, §V; review §4.3, L557–558). -/

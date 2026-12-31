@@ -18,7 +18,6 @@ in Z. The raw branch accounts for phases on the removed wires.
 -/
 
 open Finset Matrix QuantumCircuit
-open Toric.Extraction (bitSign)
 open LatticeSurgery.Seam.Noise
 open LatticeSurgery.Seam.Persistent (zMask)
 
@@ -43,7 +42,7 @@ def SeamShot.clean (h : SeamShot m) (s : Rows m) :=
   s + h.readFault.flip + h.insertions.finalFrame.x ∘ Sum.inl
 
 def SeamShot.sign (h : SeamShot m) (s : Rows m) :=
-  h.readFault.amplitude s * bitSign ((h.insertions.finalFrame.z ∘ Sum.inl) ⬝ᵥ h.clean s)
+  h.readFault.amplitude s * F2.sign ℂ ((h.insertions.finalFrame.z ∘ Sum.inl) ⬝ᵥ h.clean s)
 
 noncomputable def seamRun {α : Type} (h : SeamShot m) (s : Rows m) (A : Matrix (Bits m) α ℂ) :
     Matrix (DataBits m) α ℂ :=
@@ -119,7 +118,7 @@ noncomputable def Event.advance (e : Event m) (s : Rows m) (F : Frame m) : Frame
     let P := Bulk.finalFrame (oldMask j) h
     let clean := b + h.report + P.x none
     ⟨Bulk.dataPart P * F.data, if clean + oldMask j ⬝ᵥ F.data.x = 0 then
-      bitSign (P.z none * clean) * F.factor else 0⟩
+      F2.sign ℂ (P.z none * clean) * F.factor else 0⟩
 
 theorem row_transport (u : DataBits m) (b : F2) (P : Pauli (Data m)) :
     Bulk.read u b * Pauli.toMatrix P = Pauli.toMatrix P * Bulk.read u (b + u ⬝ᵥ P.x) := by

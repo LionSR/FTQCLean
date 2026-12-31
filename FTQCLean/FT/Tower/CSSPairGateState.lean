@@ -271,14 +271,14 @@ theorem ppCoef_ne_zero (σ : Matrix (I → F2) (I → F2) ℂ) {x z : R → Bool
     by_contra hzs
     have h1 : s ⬝ᵥ toF z = 1 := (F2.eq_zero_or_eq_one _).resolve_left hzs
     apply hc
-    set S := ∑ u, netRho D₀ V I σ u (toF x) * sg (toF z ⬝ᵥ (u + toF x)) with hS
+    set S := ∑ u, netRho D₀ V I σ u (toF x) * F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) with hS
     have e : S = -S := by
       conv_lhs => rw [hS, ← Equiv.sum_comp (Equiv.addRight s)]
       rw [hS, ← Finset.sum_neg_distrib]
       refine sum_congr rfl fun u _ => ?_
       rw [Equiv.coe_addRight, h.netRho_add_left σ hs,
-        show u + s + toF x = (u + toF x) + s by abel, dotProduct_add, sg_add,
-        dotProduct_comm (toF z) s, h1, sg_one]
+        show u + s + toF x = (u + toF x) + s by abel, dotProduct_add, F2.sign_add,
+        dotProduct_comm (toF z) s, h1, F2.sign_one]
       ring
     have hS0 : S = 0 := by linear_combination e / 2
     unfold CSSInput.ppCoef
@@ -297,7 +297,7 @@ theorem pmat_zero_conj_netRho (D₀ : PivotBasis W) (V : LinearCode F2 R) (I : F
   rw [mul_pmat_conjTranspose_apply, pmat_mul_apply]
   simp only [add_zero]
   by_cases huv : D₀.encX u ∈ V ∧ D₀.encX v ∈ V
-  · rw [hz u huv.1, hz v huv.2, sg_zero]
+  · rw [hz u huv.1, hz v huv.2, F2.sign_zero]
     ring
   · have e : netRho D₀ V I σ u v = 0 := by
       simp [netRho_apply, CSSInput.encRho_apply, huv]
@@ -649,10 +649,6 @@ section CSSNet
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q)
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem add_add_cancel_F2 (x y : Q → F2) : x + y + y = x :=
-  funext fun q => (by decide : ∀ a b : F2, a + b + b = a) (x q) (y q)
-
 /-- **The pivot basis of the `X` logical code `C_Z^⊥`** of a CSS code. -/
 noncomputable def cssDualBasis : PivotBasis C.C_Z.dual := (PivotBasis.nonempty _).some
 
@@ -756,7 +752,7 @@ theorem encX_mem_cssPrepCode_iff (u : Q → F2) :
   · intro hu
     have h1 := ((netSplit_css C).encX_mem_iff u _).1 ⟨hu, rfl⟩
     have h2 := add_mem (C.orth h1) (logX_mem_dual C fun p => (cssStabBasis C).encX u p)
-    rwa [add_add_cancel_F2] at h2
+    rwa [F2.vec_add_add_cancel] at h2
   · intro hu
     obtain ⟨a, ha⟩ := exists_logX_add_mem C hu
     exact (((netSplit_css C).encX_mem_iff u a).2 ha).1
@@ -848,7 +844,7 @@ theorem cssPairRho_nil : cssPairRho C [] = CSSInput.cssRho (bellXCode C) := by
   · rintro ⟨h1, h2⟩
     have h2' : sndBlock u ∈ C.C_Z.dual := by
       have := add_mem (C.orth h2) h1
-      rwa [add_add_cancel_F2] at this
+      rwa [F2.vec_add_add_cancel] at this
     refine ⟨⟨h1, h2'⟩, fun p => (encX_eq_on_cssLogPiv_iff C h1 h2').2 ?_ p p.property⟩
     rw [add_comm]
     exact h2

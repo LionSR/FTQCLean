@@ -638,12 +638,12 @@ theorem entS_15 (s : Q4) : entS ![1, 1, 1, 1] s = rhsS ![1, 1, 1, 1] s := by
 theorem q4_eq (t : Q4) : t = ![t 0, t 1, t 2, t 3] := by
   funext i; fin_cases i <;> rfl
 
-theorem f2_cases (a : F2) : a = 0 ∨ a = 1 := by revert a; decide
-
 theorem entR_eq (t s : Q4) : entR t s = rhsR t s := by
   rw [q4_eq t]
-  rcases f2_cases (t 0) with h0 | h0 <;> rcases f2_cases (t 1) with h1 | h1 <;>
-    rcases f2_cases (t 2) with h2 | h2 <;> rcases f2_cases (t 3) with h3 | h3 <;>
+  rcases F2.eq_zero_or_eq_one (t 0) with h0 | h0 <;> rcases F2.eq_zero_or_eq_one (t 1) with h1 | h1
+    <;>
+    rcases F2.eq_zero_or_eq_one (t 2) with h2 | h2 <;> rcases F2.eq_zero_or_eq_one (t 3) with h3 |
+      h3 <;>
     rw [h0, h1, h2, h3]
   · exact entR_0 s
   · exact entR_1 s
@@ -664,8 +664,10 @@ theorem entR_eq (t s : Q4) : entR t s = rhsR t s := by
 
 theorem entS_eq (t s : Q4) : entS t s = rhsS t s := by
   rw [q4_eq t]
-  rcases f2_cases (t 0) with h0 | h0 <;> rcases f2_cases (t 1) with h1 | h1 <;>
-    rcases f2_cases (t 2) with h2 | h2 <;> rcases f2_cases (t 3) with h3 | h3 <;>
+  rcases F2.eq_zero_or_eq_one (t 0) with h0 | h0 <;> rcases F2.eq_zero_or_eq_one (t 1) with h1 | h1
+    <;>
+    rcases F2.eq_zero_or_eq_one (t 2) with h2 | h2 <;> rcases F2.eq_zero_or_eq_one (t 3) with h3 |
+      h3 <;>
     rw [h0, h1, h2, h3]
   · exact entS_0 s
   · exact entS_1 s

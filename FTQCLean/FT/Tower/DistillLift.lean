@@ -319,11 +319,11 @@ theorem liftM_cnot {a c : Q} (hac : a ≠ c) :
     split_ifs with h1 h2 <;> first | rfl | exact absurd (key.mp ⟨h1, h2⟩) h
 
 omit [Fintype Q] in
-theorem toF_single (q : Q) (c : Bool) : toF (Pi.single q c) = Pi.single q (bf c) := by
+theorem toF_single (q : Q) (c : Bool) : toF (Pi.single q c) = Pi.single q (F2.ofBool c) := by
   funext i
   by_cases hi : i = q
   · subst hi; simp [toF]
-  · simp [toF, hi, bf]
+  · simp [toF, hi, F2.ofBool]
 
 include hg in
 /-- **The fault-free Kraus operator of a moved location** is that of the location, tensored with
@@ -411,8 +411,8 @@ theorem facT_zero (q : Q) : FacT (0 : (Q → F2) → ℂ) q := fun _ => by simp
 omit [Fintype Q] in
 theorem FacT.gen {v : (Q → F2) → ℂ} {q : Q} (h : FacT v q) (τ : Q → F2) (a b : F2) :
     v (Function.update τ q a) * magicStateT b = v (Function.update τ q b) * magicStateT a := by
-  rcases DistillCircuit.F2_cases a with rfl | rfl <;>
-    rcases DistillCircuit.F2_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rfl
   · exact (h τ).symm
   · exact h τ

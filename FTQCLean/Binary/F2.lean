@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.Matrix.Mul
 import Mathlib.Data.ZMod.Basic
 
 /-!
@@ -23,6 +24,9 @@ Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binar
 
 * `F2`: the field `ZMod 2`.
 * `F2.toPhase`: the additive map `F2 → ZMod 4` sending `1` to `2`.
+* `F2.sign`: the sign `(-1) ^ a` of a bit, in any ring.
+* `F2.boolSign`, `F2.boolSpin`: the two signs of a Boolean.
+* `F2.ofBool`: a Boolean as a bit.
 
 ## Main statements
 
@@ -78,6 +82,109 @@ theorem neg_one_pow_val_add {R : Type*} [Monoid R] [HasDistribNeg R] (a b : F2) 
   rw [← pow_add, ZMod.val_add]
   conv_rhs => rw [← Nat.mod_add_div (a.val + b.val) 2, pow_add, pow_mul, neg_one_sq, one_pow,
     mul_one]
+
+/-- Adding one vector, another and the first again leaves the other. -/
+theorem vec_add_add_cancel_left {ι : Type*} (a b : ι → F2) : a + b + a = b := by
+  rw [add_comm a b, vec_add_add_cancel]
+
+/-- The list of the two bits. -/
+theorem univ_eq : (Finset.univ : Finset F2) = {0, 1} := by
+  decide
+
+/-- An element of `F2` different from one is zero. -/
+theorem eq_zero_of_ne_one {a : F2} (h : a ≠ 1) : a = 0 :=
+  (eq_zero_or_eq_one a).resolve_right h
+
+/-- A bit is nonzero exactly when it is one. -/
+theorem ne_zero_iff_eq_one {a : F2} : a ≠ 0 ↔ a = 1 := by
+  revert a; decide
+
+/-- Every bit is its own square. -/
+theorem mul_self (a : F2) : a * a = a := by
+  revert a; decide
+
+/-- Two different bits have sum one. -/
+theorem add_eq_one_of_ne {a b : F2} (h : a ≠ b) : a + b = 1 := by
+  revert a b; decide
+
+/-- A bit equals another or its complement. -/
+theorem eq_or_eq_add_one (a b : F2) : a = b ∨ a = b + 1 := by
+  revert a b; decide
+
+/-- The indicator bit of `a ≠ 0` is `a`. -/
+theorem ite_ne_zero (a : F2) : (if a ≠ 0 then (1 : F2) else 0) = a := by
+  revert a; decide
+
+/-- The indicator bits of two exclusive propositions add up to that of their disjunction. -/
+theorem ite_add_ite_of_not_and {P Q : Prop} [Decidable P] [Decidable Q] (h : ¬(P ∧ Q)) :
+    ((if P then 1 else 0) + (if Q then 1 else 0) : F2) = if P ∨ Q then 1 else 0 := by
+  by_cases hP : P <;> by_cases hQ : Q <;> simp_all
+
+/-- A Boolean as a bit. -/
+def ofBool (b : Bool) : F2 :=
+  if b then 1 else 0
+
+/-- The sign `(-1) ^ a` times itself is one. -/
+theorem neg_one_pow_val_mul_self {R : Type*} [Monoid R] [HasDistribNeg R] (a : F2) :
+    (-1 : R) ^ a.val * (-1) ^ a.val = 1 := by
+  rw [← neg_one_pow_val_add, add_self, ZMod.val_zero, pow_zero]
+
+/-- Adding one to a bit changes the sign `(-1) ^ a`. -/
+theorem neg_one_pow_val_add_one {R : Type*} [Ring R] (a : F2) :
+    (-1 : R) ^ (a + 1).val = -(-1) ^ a.val := by
+  rw [neg_one_pow_val_add, ZMod.val_one 2, pow_one, mul_neg_one]
+
+/-- The sign of a sum of bits is the product of the signs. -/
+theorem neg_one_pow_val_sum {R ι : Type*} [CommRing R] (s : Finset ι) (f : ι → F2) :
+    (-1 : R) ^ (∑ j ∈ s, f j).val = ∏ j ∈ s, (-1 : R) ^ (f j).val := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, neg_one_pow_val_add, ih]
+
+/-- The sign of a dot product of binary vectors, coordinate by coordinate. -/
+theorem neg_one_pow_val_dotProduct {R ι : Type*} [CommRing R] [Fintype ι] (x y : ι → F2) :
+    (-1 : R) ^ (x ⬝ᵥ y).val = ∏ j, (-1 : R) ^ (x j * y j).val :=
+  neg_one_pow_val_sum _ _
+
+section Sign
+
+variable {R : Type*} [Monoid R] [HasDistribNeg R]
+
+variable (R) in
+/-- The sign `(-1) ^ a` of a bit `a`, in the ring `R`. -/
+def sign (a : F2) : R :=
+  (-1) ^ a.val
+
+@[simp] theorem sign_zero : sign R 0 = 1 :=
+  pow_zero _
+
+@[simp] theorem sign_one : sign R 1 = -1 :=
+  pow_one _
+
+/-- The sign takes sums of bits to products. -/
+theorem sign_add (a b : F2) : sign R (a + b) = sign R a * sign R b :=
+  neg_one_pow_val_add a b
+
+/-- A sign squares to one. -/
+@[simp] theorem sign_mul_self (a : F2) : sign R a * sign R a = 1 :=
+  neg_one_pow_val_mul_self a
+
+/-- The sign of a bit, by cases. -/
+theorem sign_eq_ite (a : F2) : sign R a = if a = 0 then 1 else -1 := by
+  rcases eq_zero_or_eq_one a with rfl | rfl
+  · simp
+  · rw [ite_eq_right one_ne_zero, sign_one]
+
+end Sign
+
+/-- The sign of a Boolean, with `true` giving `-1`. -/
+def boolSign (R : Type*) [One R] [Neg R] (b : Bool) : R :=
+  if b then -1 else 1
+
+/-- The spin of a Boolean, with `true` giving `1`. -/
+def boolSpin (R : Type*) [One R] [Neg R] (b : Bool) : R :=
+  if b then 1 else -1
 
 /-- The additive map `F2 → ZMod 4` sending `1` to `2`. A phase `i ^ k` is stored as
 `k : ZMod 4`, so this map turns the bit `a` into the sign `(-1) ^ a = i ^ (2a)`. -/

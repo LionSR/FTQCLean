@@ -47,12 +47,6 @@ theorem F2.indicator_add_indicator {ι : Type*} [DecidableEq ι] {A B : Finset �
     simp [hA, hB]
   · simp [hA]
 
-theorem F2.indicator_symmDiff {ι : Type*} [DecidableEq ι] (A B : Finset ι) :
-    F2.indicator (symmDiff A B) = F2.indicator A + F2.indicator B := by
-  funext i
-  simp only [Pi.add_apply, F2.indicator_apply, mem_symmDiff]
-  by_cases hA : i ∈ A <;> by_cases hB : i ∈ B <;> simp [hA, hB, CharTwo.add_self_eq_zero]
-
 namespace Decoder
 
 variable {D O ι : Type*} [Fintype D] [Fintype O] [Fintype ι] {P : DistProblem D O ι}

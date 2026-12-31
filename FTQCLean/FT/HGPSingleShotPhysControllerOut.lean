@@ -197,24 +197,27 @@ theorem ext_record (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool)
     rfl
 
 theorem bf_ext_record (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool) (l : E.Lab) :
-    bf (CSSLine.ext ((E.circ rdo).record F ω) l) =
-      bf (CSSLine.ext ((E.circ rdo).record 0 ω) l) +
-        bf ((run (E.pbas (E.basis l)) E.prog (E.pfl (E.basis l) (CSSLine.ext F)) 0 0).r l) := by
+    F2.ofBool (CSSLine.ext ((E.circ rdo).record F ω) l) =
+      F2.ofBool (CSSLine.ext ((E.circ rdo).record 0 ω) l) +
+        F2.ofBool ((run (E.pbas (E.basis l)) E.prog (E.pfl (E.basis l) (CSSLine.ext F)) 0 0).r l) :=
+          by
   rw [E.ext_record rdo F ω l, bf_add]
 
 /-! ### The controller -/
 
 /-- **The measured `X`-sector syndromes of a record**, set to `0` on blocks that are not live. -/
 def synX (rec : E.Lab → Bool) (t : Fin T) (ic : Fin B × CX) : F2 :=
-  if E.live t ic.1 then bf (rec (E.cellA t ic.1 (.inl ic.2) (lastStep E.evenOrder.two_le))) else 0
+  if E.live t ic.1 then F2.ofBool (rec (E.cellA t ic.1 (.inl ic.2) (lastStep E.evenOrder.two_le)))
+    else 0
 
 /-- **The measured `Z`-sector syndromes of a record**, set to `0` on blocks that are not live. -/
 def synZ (rec : E.Lab → Bool) (t : Fin T) (ic : Fin B × CZ) : F2 :=
-  if E.live t ic.1 then bf (rec (E.cellA t ic.1 (.inr ic.2) (lastStep E.evenOrder.two_le))) else 0
+  if E.live t ic.1 then F2.ofBool (rec (E.cellA t ic.1 (.inr ic.2) (lastStep E.evenOrder.two_le)))
+    else 0
 
 /-- The read-out bits of block `m.2` at the round boundary `m.1` in a record. -/
 def rawR (rec : E.Lab → Bool) (m : Fin (T + 1) × Fin B) (q : Q) : F2 :=
-  bf (rec (E.lR m.1 m.2 q))
+  F2.ofBool (rec (E.lR m.1 m.2 q))
 
 /-- The decoded `X`-sector outcome of a read-out block of a record. -/
 def decX (decS : (Fin B × CX → F2) → (Fin B × CX → F2) × (Fin B × Q → F2))

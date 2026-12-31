@@ -40,7 +40,7 @@ noncomputable def pulse (s : Saved P Q) (y : Word Q) : Saved P Q :=
 
 theorem handoff {s : Cut P Q} (h : H *ᵥ s.frame + s.carry = s.prior) (y : Word Q) :
     y + H *ᵥ (save s).1 = y + s.prior + s.carry := by
-  rw [← h, add_assoc, add_assoc, twice, add_zero]
+  rw [← h, add_assoc, add_assoc, F2.vec_add_self, add_zero]
   rfl
 
 theorem advance {s : Cut P Q} (h : H *ᵥ s.frame + s.carry = s.prior) (y : Word Q) :

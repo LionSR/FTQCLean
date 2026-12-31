@@ -87,7 +87,7 @@ theorem had_eq : (1 + -Complex.I • pauli1 0 1) * (1 + -Complex.I • pauli1 1 
   ext a c
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
-    simp [Matrix.mul_apply, pauli1, hadM, hb, SteaneCh.sum_F2, h1, Matrix.one_apply,
+    simp [Matrix.mul_apply, pauli1, hadM, hb, F2.sum_eq, h1, Matrix.one_apply,
       PauliFrame.ECCircuit.sgn_one] <;> ring_nf <;> simp [Complex.I_sq] <;> ring
 
 /-- **The Hadamard gate** as a product of rotations. -/
@@ -250,7 +250,7 @@ theorem proj_prep (n : N) (b : F2) : toMatrix (pw (aX n) b) * (1 + sgn b • toM
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
-    simp [Matrix.mul_apply, SteaneCh.sum_F2, pauli1, MLoc.ketbra, show (1 + 1 : F2) = 0 from rfl]
+    simp [Matrix.mul_apply, F2.sum_eq, pauli1, MLoc.ketbra, show (1 + 1 : F2) = 0 from rfl]
 
 /-! ### Change of labels -/
 

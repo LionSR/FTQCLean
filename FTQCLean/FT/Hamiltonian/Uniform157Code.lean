@@ -130,12 +130,13 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- The operator `i^φ X^x Z^z` of the bit vectors `x` and `z`. -/
 def bp (x z : Q → Bool) (φ : ZMod 4) : Pauli Q :=
-  ⟨fun r => bf (x r), fun r => bf (z r), φ⟩
+  ⟨fun r => F2.ofBool (x r), fun r => F2.ofBool (z r), φ⟩
 
 omit [Fintype Q] in
 /-- The bits of an updated bit vector, in `F2`. -/
 theorem bf_update (x : Q → Bool) (r : Q) (c : Bool) :
-    (fun r' => bf (Function.update x r c r')) = Function.update (fun r' => bf (x r')) r (bf c) := by
+    (fun r' => F2.ofBool (Function.update x r c r')) = Function.update (fun r' => F2.ofBool (x r'))
+      r (F2.ofBool c) := by
   funext r'
   by_cases h : r' = r
   · subst h
@@ -217,8 +218,8 @@ theorem xStep_wait_bp (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : 
         else if h then bp (Function.update x r (z r)) (Function.update z r (x r))
           (φ + if x r && z r then 2 else 0)
         else bp x z φ, false, false, false) := by
-  have e1 : ((bf (x r)).val : ZMod 4) = ph1 (x r) := by cases x r <;> rfl
-  have e2 : F2.toPhase (bf (x r) * bf (z r)) = if x r && z r then 2 else 0 := by
+  have e1 : ((F2.ofBool (x r)).val : ZMod 4) = ph1 (x r) := by cases x r <;> rfl
+  have e2 : F2.toPhase (F2.ofBool (x r) * F2.ofBool (z r)) = if x r && z r then 2 else 0 := by
     cases x r <;> cases z r <;> rfl
   cases p <;> cases h <;> cases d <;>
     simp only [xStep, Bool.false_eq_true, ↓reduceIte] <;>
@@ -527,10 +528,6 @@ theorem pas_enc (le : EncLoc → L) (b : B) (pol : Bool) (hβ : ∀ e, β (le e)
   · simp only [Function.update_idem, Function.update_self, List.mem_finRange, ↓reduceIte, hβ]
     rw [encZ_mask pol az haz]
 
-/-- A bit added to itself vanishes. -/
-theorem add_self_bool (a : Bool) : a + a = false := by
-  cases a <;> rfl
-
 /-- Adding the bit `false` changes nothing. -/
 theorem add_false_bool (a : Bool) : a + false = a := by
   cases a <;> rfl
@@ -553,7 +550,7 @@ theorem pas_cmp (lc lm : Fin 7 → L) (u v : B) (hne : ∀ i, (u, i) ≠ (v, i))
         else x v j) = Function.update x v 0 := by
       congr 1
       funext j
-      simp only [List.mem_finRange, ↓reduceIte, hxv, add_self_bool]
+      simp only [List.mem_finRange, ↓reduceIte, hxv, CharTwo.add_self_eq_zero]
       rfl
     have e2 : (Function.update z u fun j => if j ∈ List.finRange 7 then z u j + z v j
         else z u j) = Function.update z v 0 := by
@@ -578,7 +575,7 @@ theorem pas_cmp (lc lm : Fin 7 → L) (u v : B) (hne : ∀ i, (u, i) ≠ (v, i))
         else z v j) = Function.update z v 0 := by
       congr 1
       funext j
-      simp only [List.mem_finRange, ↓reduceIte, hzv, add_self_bool]
+      simp only [List.mem_finRange, ↓reduceIte, hzv, CharTwo.add_self_eq_zero]
       rfl
     rw [e1, e2] at h1
     exact h1.append (pas_tmeas lm v true hm _ _ φ (by simp) _)
@@ -1103,7 +1100,7 @@ theorem act_of_pas (D : STower.Circuit Out) (P₁ P₂ : List (D.L × Op D.Q))
 /-- The word `d` on the seven qubits of the block `Sum.inl q`, as words of the blocks. -/
 theorem qubWord_inl {Q' Lb : Type} [DecidableEq Q'] [DecidableEq Lb] (q : Q') (d : W7) :
     qubWord (fun i => ((Sum.inl q : Q' ⊕ Lb), i)) d =
-      fun r => bf (Function.update (0 : Q' ⊕ Lb → W7) (Sum.inl q) d r.1 r.2) := by
+      fun r => F2.ofBool (Function.update (0 : Q' ⊕ Lb → W7) (Sum.inl q) d r.1 r.2) := by
   funext ⟨b, j⟩
   simp only [qubWord]
   by_cases hb : b = Sum.inl q

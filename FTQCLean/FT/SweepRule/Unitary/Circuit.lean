@@ -318,8 +318,8 @@ theorem invX_ref {ψ : Vec (Dat L)} (hψ : IsCode ψ) (h : ℕ) : InvX (ref ψ h
         res (boundary (Dim.dual C)) := by
       rw [← h1]
       rfl
-    have h4 : ∀ x : Dat L → F2, LinearCode.sgn (x ⬝ᵥ (y ∘ dualDat + res (boundary (Dim.dual C)))) *
-        ψ x = LinearCode.sgn (x ⬝ᵥ (y ∘ dualDat)) * ψ x := fun x => by
+    have h4 : ∀ x : Dat L → F2, F2.sign ℂ (x ⬝ᵥ (y ∘ dualDat + res (boundary (Dim.dual C)))) *
+        ψ x = F2.sign ℂ (x ⬝ᵥ (y ∘ dualDat)) * ψ x := fun x => by
       by_cases hx : ψ x = 0
       · rw [hx, mul_zero, mul_zero]
       · rw [dotProduct_add, dotProduct_comm x (res _), hψ.2 _ h2 x hx, add_zero]
@@ -347,8 +347,8 @@ theorem circ_eq (P : ℕ → ℕ → Frame L) :
     refine ⟨1, .inl rfl, ?_⟩
     rw [ite_eq_left (by simp), one_smul]
     funext y
-    change ψ y = LinearCode.sgn ((0 : Dat L → F2) ⬝ᵥ y) * ψ (y + 0)
-    rw [zero_dotProduct, LinearCode.sgn_zero, one_mul, add_zero]
+    change ψ y = F2.sign ℂ ((0 : Dat L → F2) ⬝ᵥ y) * ψ (y + 0)
+    rw [zero_dotProduct, F2.sign_zero, one_mul, add_zero]
   | succ h ih =>
     obtain ⟨s, hs, ih⟩ := ih
     obtain ⟨s', hs', h1⟩ := hout_eq (P h) (st P h) (invX_ref hψ h) (ks h)
@@ -460,7 +460,7 @@ theorem harmless_of_restored {T : ℕ} {Φ : Finset (CLoc T L)}
     rw [pauli1, hz', hx', hψ.1 C' hC' y]
     by_cases hy : ψ y = 0
     · rw [hy, mul_zero]
-    · rw [hψ.2 C hC y hy, LinearCode.sgn_zero, one_mul]
+    · rw [hψ.2 C hC y hy, F2.sign_zero, one_mul]
   refine ⟨κ, fun ks => ?_⟩
   have h3 : ∀ ψ : Vec (Dat L), IsCode ψ → ∃ s, IsSign s ∧ circ P ks ψ (2 * (T + 1 + L)) =
       if ∀ j < 2 * (T + 1 + L), ks j = κ j then s • ψ else 0 := fun ψ hψ => by

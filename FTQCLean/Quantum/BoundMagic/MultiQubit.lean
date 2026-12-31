@@ -1201,7 +1201,7 @@ theorem pureStab_amp_props {w : (κ → F2) → ℂ} (hmem : ∃ c : ℝ, 0 < c 
     rw [mul_pow, hI4, h4, one_mul]
   have hrel : ∃ ζ : ℂ, ‖ζ‖ = 1 ∧ ζ ^ 4 = 1 ∧ w b = ζ * w a := by
     have hba : a + Symp.x v = b := by
-      rw [hvx, ← add_assoc, self_add_F2, zero_add]
+      rw [hvx, ← add_assoc, F2.vec_add_self, zero_add]
     have hunit : star (phaseY v * (-1 : ℂ) ^ (Symp.z v ⬝ᵥ b).val) *
         (phaseY v * (-1 : ℂ) ^ (Symp.z v ⬝ᵥ b).val) = 1 := by
       rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
@@ -1748,7 +1748,7 @@ private theorem proj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [Decidab
       simpa [Pi.add_apply, hu'_zero _ hxx0_ne0] using hsum_ne
     have hv'_zero_ne : v' (x + x₀ + (x + x₀)) ≠ 0 :=
       (pureStab_amp_props hv'_stab hne hv'x₀).2.2 (x + x₀) hv'_sum
-    rw [self_add_F2] at hv'_zero_ne
+    rw [F2.vec_add_self] at hv'_zero_ne
     exact hv'_zero_ne hv'0
   have hupv0 : (u' + v') 0 = u' 0 := by simp [Pi.add_apply, hv'0]
   have hprops := pureStab_amp_props hupv_stab (by rwa [hupv0]) (by rwa [hupv_x₀])

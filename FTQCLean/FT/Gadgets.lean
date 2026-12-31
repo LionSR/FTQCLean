@@ -1670,12 +1670,6 @@ private theorem commute_measProj_toMatrix {P Q : Pauli α} (h : Commute P Q) (b 
   simp only [Pauli.measProj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
     Matrix.mul_one, Matrix.one_mul, hM]
 
-private theorem toMatrix_signed_eq_smul (b : F2) (P : Pauli α) :
-    Pauli.toMatrix (Pauli.signed b P) = ((-1 : ℂ) ^ b.val) • Pauli.toMatrix P := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simp
-  · simp [Pauli.toMatrix_neg, show (1 : F2).val = 1 from rfl]
-
 private theorem measProj_mul_toMatrix_self {P : Pauli α} (hP : P.IsHermitian) (b : F2) :
     Pauli.measProj P b * Pauli.toMatrix P = ((-1 : ℂ) ^ b.val) • Pauli.measProj P b := by
   have hsq : Pauli.toMatrix P * Pauli.toMatrix P = 1 := Pauli.toMatrix_mul_self_of_isHermitian hP
@@ -1683,7 +1677,7 @@ private theorem measProj_mul_toMatrix_self {P : Pauli α} (hP : P.IsHermitian) (
     rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
   have hcoef : (-1 : ℂ) ^ b.val * ((-1 : ℂ) ^ b.val * (1 / 2)) = 1 / 2 := by
     rw [← mul_assoc, hsign, one_mul]
-  simp only [Pauli.measProj, toMatrix_signed_eq_smul, Matrix.smul_mul, Matrix.add_mul,
+  simp only [Pauli.measProj, Pauli.toMatrix_signed, Matrix.smul_mul, Matrix.add_mul,
     Matrix.one_mul, hsq, smul_add, smul_smul, mul_comm (1 / 2 : ℂ), hcoef, add_comm]
 
 private theorem setPairwise_commute_fun {M : Type*} [Mul M] {γ : Type*} {f : γ → M}

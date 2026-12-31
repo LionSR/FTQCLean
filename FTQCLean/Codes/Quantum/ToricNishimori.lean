@@ -298,31 +298,19 @@ theorem succProb_le_of_isRBIMMax (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp1 : p
 
 /-! ### Nishimori's inequality -/
 
-/-- The sign `(-1)^x`. -/
-noncomputable def sgn (x : F2) : ℝ := (-1 : ℝ) ^ x.val
-
-theorem sgn_add (x y : F2) : sgn (x + y) = sgn x * sgn y := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-    simp [sgn, ZMod.val_one, show (1 : F2) + 1 = 0 from by decide]
-
-theorem sgn_mul_self (x : F2) : sgn x * sgn x = 1 := by
-  rw [← sgn_add, CharTwo.add_self_eq_zero]
-  simp [sgn]
-
-theorem abs_sgn (x : F2) : |sgn x| = 1 := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp [sgn, ZMod.val_one]
+theorem abs_sgn (x : F2) : |F2.sign ℝ x| = 1 := by
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp [F2.sign, ZMod.val_one]
 
 /-- The random-bond Ising energy of the face spins `σ` with couplings `(-1)^{e_q}`. -/
 noncomputable def rbimEnergy (e : Edge L → F2) (σ : Site L → F2) : ℝ :=
-  ∑ q, sgn (e q + σ (edgeFaces q).1 + σ (edgeFaces q).2)
+  ∑ q, F2.sign ℝ (e q + σ (edgeFaces q).1 + σ (edgeFaces q).2)
 
 theorem rbimPartition_eq (β : ℝ) (e : Edge L → F2) :
     rbimPartition β e = ∑ σ, Real.exp (β * rbimEnergy e σ) := rfl
 
 /-- The unnormalized two-point function `∑_σ σ_f σ_g e^{β H}`. -/
 noncomputable def corrNum (β : ℝ) (e : Edge L → F2) (f g : Site L) : ℝ :=
-  ∑ σ, sgn (σ f + σ g) * Real.exp (β * rbimEnergy e σ)
+  ∑ σ, F2.sign ℝ (σ f + σ g) * Real.exp (β * rbimEnergy e σ)
 
 /-- The thermal two-point function `⟨σ_f σ_g⟩_{β, e}` of the random-bond Ising model. -/
 noncomputable def corr (β : ℝ) (e : Edge L → F2) (f g : Site L) : ℝ :=
@@ -349,15 +337,15 @@ theorem rbimPartition_gauge (β : ℝ) (e : Edge L → F2) (τ : Site L → F2) 
   simp [rbimEnergy_gauge]
 
 theorem corrNum_gauge (β : ℝ) (e : Edge L → F2) (τ : Site L → F2) (f g : Site L) :
-    corrNum β (e + faceBoundary τ) f g = sgn (τ f + τ g) * corrNum β e f g := by
+    corrNum β (e + faceBoundary τ) f g = F2.sign ℝ (τ f + τ g) * corrNum β e f g := by
   rw [corrNum, corrNum, ← Equiv.sum_comp (Equiv.addRight τ), mul_sum]
   refine sum_congr rfl fun σ _ => ?_
   simp only [Equiv.coe_addRight, rbimEnergy_gauge, Pi.add_apply]
-  rw [show σ f + τ f + (σ g + τ g) = (σ f + σ g) + (τ f + τ g) by ring, sgn_add]
+  rw [show σ f + τ f + (σ g + τ g) = (σ f + σ g) + (τ f + τ g) by ring, F2.sign_add]
   ring
 
 theorem corr_gauge (β : ℝ) (e : Edge L → F2) (τ : Site L → F2) (f g : Site L) :
-    corr β (e + faceBoundary τ) f g = sgn (τ f + τ g) * corr β e f g := by
+    corr β (e + faceBoundary τ) f g = F2.sign ℝ (τ f + τ g) * corr β e f g := by
   rw [corr, corr, corrNum_gauge, rbimPartition_gauge, mul_div_assoc]
 
 theorem abs_corr_le (β : ℝ) (e : Edge L → F2) (f g : Site L) : |corr β e f g| ≤ 1 := by
@@ -418,7 +406,7 @@ theorem nishimori_corr_eq {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (K : ℝ) (f g :
         rw [rbimPartition_eq, mul_sum, mul_sum]
         refine sum_congr rfl fun τ _ => ?_
         rw [errorProb_gauge hp0 hp1, corr_gauge, corr_gauge]
-        have := sgn_mul_self (τ f + τ g)
+        have := F2.sign_mul_self (R := ℝ) (τ f + τ g)
         linear_combination (-c * Real.exp (nishimoriBeta p * rbimEnergy e τ) *
           corr (nishimoriBeta p) e f g * corr K e f g) * this
 

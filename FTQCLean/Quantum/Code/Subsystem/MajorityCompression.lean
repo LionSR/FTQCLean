@@ -28,7 +28,7 @@ def parity (t : F2) (g : Gauge ι r) : Word ι := fun i ↦ g.1.val i + t
 one Fourier character. Normalize by the square root of the number of such words. -/
 def amplitude (t : F2) (g : Gauge ι r) (x : Bits ι) : ℂ :=
   if rows x = parity t g ∧ relative x = g.2.2 then
-    ((Real.sqrt (Fintype.card (ι → F2) : ℝ) : ℂ)⁻¹) * sgn (g.2.1.val ⬝ᵥ top x)
+    ((Real.sqrt (Fintype.card (ι → F2) : ℝ) : ℂ)⁻¹) * F2.sign ℂ (g.2.1.val ⬝ᵥ top x)
   else 0
 
 /-- The encoding matrix, with one logical bit for each gauge label. -/
@@ -43,12 +43,12 @@ theorem constraints {t : F2} {g : Gauge ι r} {x : Bits ι}
   simp [amplitude, hn] at h
 
 theorem flip_amplitude (t : F2) (g : Gauge ι r) (x : Bits ι) (j : Option ι) :
-    amplitude (t + 1) g (x + flip j) = sgn (g.2.1.val j) * amplitude t g x := by
+    amplitude (t + 1) g (x + flip j) = F2.sign ℂ (g.2.1.val j) * amplitude t g x := by
   have hp : parity (t + 1) g = parity t g + 1 := by
     funext i
     simp [parity, add_assoc]
   simp only [amplitude, hp, rows_flip, add_left_inj, relative_flip, top_flip,
-    dotProduct_add, dotProduct_single, mul_one, sgn_add]
+    dotProduct_add, dotProduct_single, mul_one, F2.sign_add]
   split <;> ring
 
 /-- A matrix element with a physical Pauli between the two encoded vectors. -/
@@ -57,7 +57,7 @@ def entry (P : Pauli (Sites ι)) (t : F2) (g : Gauge ι r) (v : F2) (h : Gauge �
 
 theorem entry_eq (P : Pauli (Sites ι)) (t : F2) (g : Gauge ι r) (v : F2) (h : Gauge ι s) :
     entry P t g v h = ∑ x, star (amplitude t g (x + P.x)) *
-      (Complex.I ^ P.phase.val * sgn (P.z ⬝ᵥ x)) * amplitude v h x := by
+      (Complex.I ^ P.phase.val * F2.sign ℂ (P.z ⬝ᵥ x)) * amplitude v h x := by
   rw [entry, Matrix.mul_apply]
   apply sum_congr rfl
   intro x _
@@ -96,7 +96,7 @@ the two column signs. -/
 theorem entry_flip (P : Pauli (Sites ι)) (t : F2) (g : Gauge ι r) (v : F2)
     (h : Gauge ι s) (j : Option ι) (hz : ∀ i, P.z (i, j) = 0) :
     entry P (t + 1) g (v + 1) h =
-      sgn (g.2.1.val j) * sgn (h.2.1.val j) * entry P t g v h := by
+      F2.sign ℂ (g.2.1.val j) * F2.sign ℂ (h.2.1.val j) * entry P t g v h := by
   have he : P.z ⬝ᵥ flip j = 0 := by
     apply Finset.sum_eq_zero
     rintro ⟨i, k⟩ _
@@ -109,7 +109,7 @@ theorem entry_flip (P : Pauli (Sites ι)) (t : F2) (g : Gauge ι r) (v : F2)
   intro x _
   simp only [Equiv.coe_addRight, add_right_comm x (flip j) P.x, flip_amplitude,
     dotProduct_add, he, add_zero, star_mul]
-  have hs (a : F2) : star (sgn a) = sgn a := by
+  have hs (a : F2) : star (F2.sign ℂ a) = F2.sign ℂ a := by
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
   rw [hs]
   ring

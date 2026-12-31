@@ -215,11 +215,8 @@ section BitFlip
 
 variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-theorem zmod2_add_self (c : ZMod 2) : c + c = 0 := by
-  rcases zmod_two_cases c with rfl | rfl <;> decide
-
 omit [Fintype ι] [DecidableEq ι] in
-theorem vec_add_self (e : ι → ZMod 2) : e + e = 0 := funext fun j => zmod2_add_self (e j)
+theorem vec_add_self (e : ι → ZMod 2) : e + e = 0 := funext fun j => F2.add_self (e j)
 
 /-- The bit-flip operator `X^e`: it adds `e` to every basis state. -/
 def flipMat (e : ι → ZMod 2) : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ :=
@@ -616,15 +613,11 @@ section Twirl
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- A sum over the two values of a bit. -/
-theorem sum_zmod2 {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) : ∑ c, f c = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- A sum over the two values of a bit, starting from any of them. -/
 theorem sum_zmod2_from {M : Type*} [AddCommMonoid M] (a : ZMod 2) (f : ZMod 2 → M) :
     ∑ c, f c = f a + f (a + 1) := by
-  rw [sum_zmod2]
-  rcases Matrix.zmod_two_cases a with rfl | rfl
+  rw [F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · rfl
   · rw [add_comm]; rfl
 
@@ -634,7 +627,7 @@ def flipAt (i : ι) (x : ι → ZMod 2) : ι → ZMod 2 := Function.update x i (
 omit [Fintype ι] in
 theorem flipAt_flipAt (i : ι) (x : ι → ZMod 2) : flipAt i (flipAt i x) = x := by
   have h : x i + 1 + 1 = x i := by
-    rcases Matrix.zmod_two_cases (x i) with h | h <;> rw [h] <;> decide
+    rcases F2.eq_zero_or_eq_one (x i) with h | h <;> rw [h] <;> decide
   simp [flipAt, h]
 
 /-- Flipping a bit permutes the basis states. -/
@@ -1254,8 +1247,9 @@ theorem depolarizing_op_mul_star_sum {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (u
   have h11 : (1 : ZMod 2) + 1 = 0 := rfl
   simp_rw [mixture_op_mul_star hw]
   rw [Fin.sum_univ_four]
-  rcases zmod_two_cases u with rfl | rfl <;> rcases zmod_two_cases a with rfl | rfl <;>
-    rcases zmod_two_cases v with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one v with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
+      <;>
     simp [pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two, h11] <;> ring_nf
 
 /-- **The depolarizing channel (eq. (1.20)) on the qubit `i` of a register** is
@@ -1367,7 +1361,7 @@ theorem map_dephasingChannel_of_diagonal {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1
   have h01 : ρ 0 1 = 0 := hρ 0 1 (by decide)
   have h10 : ρ 1 0 = 0 := hρ 1 0 (by decide)
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [pauliZ, Matrix.mul_apply, h01, h10, Matrix.diagonal_apply] <;> ring
 
 /-- The dephasing channel is unital. -/
@@ -1423,9 +1417,9 @@ its purity from `1 / 2` to `1`. Unital noise can never do this
 theorem amplitudeDamping_one_reset {ρ : Matrix (ZMod 2) (ZMod 2) ℂ} (htr : ρ.trace = 1) :
     (amplitudeDampingChannel 1).map ρ = Matrix.single 0 0 1 := by
   obtain ⟨h0, h01, h10, h1⟩ := map_amplitudeDampingChannel_apply zero_le_one le_rfl ρ
-  have htr' : ρ 0 0 + ρ 1 1 = 1 := by simpa [trace, sum_zmod2] using htr
+  have htr' : ρ 0 0 + ρ 1 1 = 1 := by simpa [trace, F2.sum_eq] using htr
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [h0]; simpa using htr'
   · rw [h01]; simp
   · rw [h10]; simp

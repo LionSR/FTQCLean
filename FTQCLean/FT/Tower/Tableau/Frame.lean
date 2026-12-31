@@ -37,16 +37,16 @@ open Noiseless
 variable {Q X : Type} [Fintype Q] [DecidableEq Q]
 
 theorem F2.eq_add_iff (y s v : Q → F2) : y = s + v ↔ s = y + v := by
-  constructor <;> rintro rfl <;> exact (F2.add_add_cancel _ _).symm
+  constructor <;> rintro rfl <;> exact (F2.vec_add_add_cancel _ _).symm
 
 /-- **The entries of a Pauli operator times a matrix**: `(P_v A) y x = (-1)^{v_z ⬝ (y + v_x)}
 A (y + v_x) x`. -/
 theorem ofSymp_mul_apply (v : Symp Q F2) (A : Matrix (Q → F2) X ℂ) (y : Q → F2) (x : X) :
     (Pauli.toMatrix (GenPauli.ofSymp v) * A) y x =
-      sgnC (Symp.z v ⬝ᵥ (y + Symp.x v)) * A (y + Symp.x v) x := by
+      F2.sign ℂ (Symp.z v ⬝ᵥ (y + Symp.x v)) * A (y + Symp.x v) x := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (y + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
-    simp [F2.add_add_cancel, neg_one_pow_val]
+    simp [F2.vec_add_add_cancel, neg_one_pow_val]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
     simp

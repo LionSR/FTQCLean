@@ -114,7 +114,7 @@ theorem correct_add_mem {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) → ι
     f2_abel
   rw [heq]
   refine hdist _ ?_ ?_
-  · rw [← hH, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδ.matching, f2_add_self]
+  · rw [← hH, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδ.matching, ZModModule.add_self]
   · exact lt_of_le_of_lt ((hammingNorm_add_le _ _).trans (Nat.add_le_add hw (hδ.bounded w hw)))
       (by omega)
 

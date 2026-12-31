@@ -117,7 +117,7 @@ theorem faultOf_of_isPair {l : E.Lab} (hl : E.isPair l = false) (Fe : E.Cells �
   · exact absurd hl (by simp [isPair])
   · rfl
 
-private theorem bf_ofF {α : Type} (u : α → F2) (q : α) : bf (ofF u q) = u q := by
+private theorem bf_ofF {α : Type} (u : α → F2) (q : α) : F2.ofBool (ofF u q) = u q := by
   rw [← toF_apply, toF_ofF]
 
 omit [Fintype CX] [Fintype CZ] in

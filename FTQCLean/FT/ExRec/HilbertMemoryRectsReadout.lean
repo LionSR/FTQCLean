@@ -51,8 +51,8 @@ open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection SteaneC
 /-- The Pauli `X^o` after the projector on `|0⟩` outputs `|o⟩`. -/
 theorem hZ_mul_pauliM_mul_hZ (o : F2) : hZ o * (pauliM o 0 * hZ 0) = pauliM o 0 * hZ 0 := by
   ext a b
-  rcases f2_cases o with rfl | rfl <;> rcases f2_cases a with rfl | rfl <;>
-    rcases f2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one o with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [hZ, pauliM, Matrix.mul_apply, Fintype.sum_eq_add_sum_compl (0 : F2)]
 
 /-! ### The segment of a measurement -/

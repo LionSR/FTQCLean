@@ -44,13 +44,13 @@ namespace DiagCirc
 variable {Q : Type*} [Fintype Q] [DecidableEq Q] {H : Type*} [AddCommGroup H] [Module ℂ H]
   {L : Type*} [Fintype L] [DecidableEq L]
 
-theorem toF2_injective : Function.Injective toF2 := by
-  intro a b h; cases a <;> cases b <;> simp_all [toF2]
+theorem toF2_injective : Function.Injective F2.ofBool := by
+  intro a b h; cases a <;> cases b <;> simp_all [F2.ofBool]
 
 omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
 theorem toF2_zl (zc : L → Pat → Q → Bool) (ρ : L → Pat) (q : Q) :
-    ∀ ls : List L, toF2 (zl zc ls ρ q) = (ls.map fun l => toF2 (zc l (ρ l) q)).sum
-  | [] => by simp [zl, toF2]
+    ∀ ls : List L, F2.ofBool (zl zc ls ρ q) = (ls.map fun l => F2.ofBool (zc l (ρ l) q)).sum
+  | [] => by simp [zl, F2.ofBool]
   | l :: ls => by
     rw [List.map_cons, List.sum_cons, ← toF2_zl zc ρ q ls, ← toF2_xor]
     rfl
@@ -77,8 +77,8 @@ theorem exists_rho_of_placement (ss : List (Step Q)) (pos : L → ℕ) (ls : ℕ
     (hpos : ∀ l, pos l < ss.length) (q₁ q₂ : L → Q) (two : L → Bool)
     (htwo : ∀ l, two l = true → q₁ l ≠ q₂ l) (hone : ∀ l, two l = false → q₂ l = q₁ l)
     (Zρ : (L → Pat) → ℕ → Q → Bool)
-    (hZ : ∀ ρ k q, toF2 (Zρ ρ k q) =
-      ∑ l, if pos l = k then toF2 (zcOf q₁ q₂ two l (ρ l) q) else 0)
+    (hZ : ∀ ρ k q, F2.ofBool (Zρ ρ k q) =
+      ∑ l, if pos l = k then F2.ofBool (zcOf q₁ q₂ two l (ρ l) q) else 0)
     (T : L → (Q → Bool) → H →ₗ[ℂ] H)
     (hloc : ∀ l x y, x (q₁ l) = y (q₁ l) → x (q₂ l) = y (q₂ l) → T l x = T l y)
     (Φ : Finset L) (hid : ∀ l ∉ Φ, ∀ x y, T l x = T l y) (m : ℕ → Bool) (Ψ : HVec Q H)
@@ -111,7 +111,7 @@ theorem exists_rho_of_placement (ss : List (Step Q)) (pos : L → ℕ) (ls : ℕ
       rw [sum_eq_single 0 (fun p _ hp => by simp [hp]) (fun h => absurd (mem_univ _) h)]
       have h0 : chi (zcOf q₁ q₂ two l 0) x = 1 := by
         unfold chi zcOf
-        split_ifs <;> simp [zstr, sgn]
+        split_ifs <;> simp [zstr, F2.boolSign]
       simp only [h0, ↓reduceIte, one_smul]
       exact hid l hl x _
   choose Bl hT hBl using hexp
@@ -159,8 +159,8 @@ def two (t : ℕ) : ECLoc t ⊕ ECLoc t → Bool := Sum.elim ECQ.ltwo ECQ.ltwo
 
 omit [Fintype Q] in
 theorem toF2_Z_eq_sum (ρ : ECLoc t ⊕ ECLoc t → Pat) (k : ℕ) (q : Q) :
-    toF2 (M.Z ρ k q) = ∑ l, if M.pos l = k then
-      toF2 (zcOf M.q₁ M.q₂ (two t) l (ρ l) q) else 0 := by
+    F2.ofBool (M.Z ρ k q) = ∑ l, if M.pos l = k then
+      F2.ofBool (zcOf M.q₁ M.q₂ (two t) l (ρ l) q) else 0 := by
   rw [Fintype.sum_sum_type]
   simp only [pos, q₁, q₂, two, Sum.elim_inl, Sum.elim_inr]
   have h1 : ∀ l, zcOf (Sum.elim M.E₁.lq₁ M.E₂.lq₁) (Sum.elim M.E₁.lq₂ M.E₂.lq₂)
@@ -170,12 +170,12 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t ⊕ ECLoc t → Pat) (k : ℕ) (q : Q) :
   simp only [h1, h2]
   by_cases hk : k < M.E₁.steps.length
   · have hz : ∑ l : ECLoc t, (if M.E₁.steps.length + ECQ.lpos l = k then
-        toF2 (zcOf M.E₂.lq₁ M.E₂.lq₂ ECQ.ltwo l (ρ (.inr l)) q) else 0) = 0 :=
+        F2.ofBool (zcOf M.E₂.lq₁ M.E₂.lq₂ ECQ.ltwo l (ρ (.inr l)) q) else 0) = 0 :=
       sum_eq_zero fun l _ => ite_f (by omega)
     rw [hz, add_zero, ← M.E₁.toF2_Z_eq_sum]
     simp [Z, hk]
   · have hz : ∑ l : ECLoc t, (if ECQ.lpos l = k then
-        toF2 (zcOf M.E₁.lq₁ M.E₁.lq₂ ECQ.ltwo l (ρ (.inl l)) q) else 0) = 0 :=
+        F2.ofBool (zcOf M.E₁.lq₁ M.E₁.lq₂ ECQ.ltwo l (ρ (.inl l)) q) else 0) = 0 :=
       sum_eq_zero fun l _ => ite_f (by have := M.E₁.lpos_lt l; omega)
     rw [hz, zero_add]
     have hc : ∀ l : ECLoc t, (M.E₁.steps.length + ECQ.lpos l = k ↔
@@ -218,14 +218,14 @@ theorem coherent_mem (ls : ℕ → List (ECLoc t ⊕ ECLoc t)) (hnd : ∀ k, (ls
     (hanc₂ : ∀ k, FreshH (M.E₂.anc k) Ψ) (m : ℕ → Bool)
     (hne : evolveH M.steps (fun k => prodL T (ls k)) m Ψ ≠ 0) :
     ∃ h : H →ₗ[ℂ] ℂ, ∃ m₀ : ℕ → Bool, evolve M.steps (fun _ _ => false) m₀ (fun x => h (Ψ x)) ≠ 0 ∧
-      PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k))) =
-        toF2 (m₀ (ridx t 0)) ∧
+      PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k))) =
+        F2.ofBool (m₀ (ridx t 0)) ∧
       PhaseRepetition.majority t
-        (fun k : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + ridx t k))) =
-          toF2 (m₀ (M.E₁.steps.length + ridx t 0)) ∧
+        (fun k : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + ridx t k))) =
+          F2.ofBool (m₀ (M.E₁.steps.length + ridx t 0)) ∧
       PhaseRepetition.majority t
-        (fun i : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + (ECQ.nR t + i)))) =
-          toF2 (m₀ (M.E₁.steps.length + ECQ.nR t)) := by
+        (fun i : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + (ECQ.nR t + i)))) =
+          F2.ofBool (m₀ (M.E₁.steps.length + ECQ.nR t)) := by
   have hpos : ∀ l, M.pos l < M.steps.length := by
     intro l
     rw [steps, List.length_append]
@@ -254,14 +254,14 @@ theorem coherent_mem_sum {ι : Type*} (P : Finset ι) (ls : ℕ → List (ECLoc 
     (hanc₂ : ∀ k, FreshH (M.E₂.anc k) Ψ) (m : ℕ → Bool)
     (hne : (fun x => ∑ π ∈ P, evolveH M.steps (fun k => prodL (T π) (ls k)) m Ψ x) ≠ 0) :
     ∃ h : H →ₗ[ℂ] ℂ, ∃ m₀ : ℕ → Bool, evolve M.steps (fun _ _ => false) m₀ (fun x => h (Ψ x)) ≠ 0 ∧
-      PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k))) =
-        toF2 (m₀ (ridx t 0)) ∧
+      PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k))) =
+        F2.ofBool (m₀ (ridx t 0)) ∧
       PhaseRepetition.majority t
-        (fun k : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + ridx t k))) =
-          toF2 (m₀ (M.E₁.steps.length + ridx t 0)) ∧
+        (fun k : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + ridx t k))) =
+          F2.ofBool (m₀ (M.E₁.steps.length + ridx t 0)) ∧
       PhaseRepetition.majority t
-        (fun i : Fin (2 * t + 1) => toF2 (m (M.E₁.steps.length + (ECQ.nR t + i)))) =
-          toF2 (m₀ (M.E₁.steps.length + ECQ.nR t)) := by
+        (fun i : Fin (2 * t + 1) => F2.ofBool (m (M.E₁.steps.length + (ECQ.nR t + i)))) =
+          F2.ofBool (m₀ (M.E₁.steps.length + ECQ.nR t)) := by
   obtain ⟨π, -, hπ⟩ : ∃ π ∈ P, evolveH M.steps (fun k => prodL (T π) (ls k)) m Ψ ≠ 0 := by
     by_contra hall
     push Not at hall

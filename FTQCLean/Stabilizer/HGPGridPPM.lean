@@ -90,9 +90,6 @@ end Generic
 
 variable {ι ι' : Type*} [Fintype ι] [Fintype ι']
 
-private theorem symp_add_self {κ : Type*} (v : Symp κ F2) : v + v = 0 := by
-  funext i; exact CharTwo.add_self_eq_zero (v i)
-
 /-- A `Z`-type Pauli operator is Hermitian. -/
 theorem isHermitian_ofZ {κ : Type*} [Fintype κ] (z : κ → F2) : (ofZ z : Pauli κ).IsHermitian := by
   rw [GenPauli.isHermitian_iff_mul_self, ← GenPauli.ofZ_add]
@@ -125,7 +122,7 @@ theorem exists_not_commute_homCNOT_ofZ_inr (S : StabCode (ι ⊕ ι')) (γ : Mat
   have heq : (ofZ (Sum.elim u 0) : Pauli (ι ⊕ ι')).toSymp =
       (ofZ (Sum.elim 0 z) : Pauli (ι ⊕ ι')).toSymp +
         (PauliAut.homCNOT γ (ofZ (Sum.elim 0 z))).toSymp := by
-    rw [toSymp_ofZ_inr_eq γ z, hu, add_assoc, symp_add_self, add_zero]
+    rw [toSymp_ofZ_inr_eq γ z, hu, add_assoc, ZModModule.add_self, add_zero]
   rw [Pauli.commute_iff, ← PauliAut.form_toSymp_apply (PauliAut.homCNOT γ) M,
     CSSCode.homCNOT_ofZ_inl, heq, map_add, Pauli.commute_iff.1 hc, Pauli.commute_iff.1 h1,
     add_zero]

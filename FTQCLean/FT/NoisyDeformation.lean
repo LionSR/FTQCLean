@@ -52,7 +52,7 @@ variable {n : ℕ}
 /-! ### Pauli errors through projective measurements -/
 
 theorem op_true_mul_op_false (u v : Fin n → F2) :
-    op true u * op false v = sgn (u ⬝ᵥ v) • (op false v * op true u) := by
+    op true u * op false v = F2.sign ℂ (u ⬝ᵥ v) • (op false v * op true u) := by
   ext x y
   simp only [op, pauli, Matrix.mul_apply, toMatrix_ofX_apply, toMatrix_ofZ_apply,
     Matrix.smul_apply, smul_eq_mul, ite_mul, one_mul, zero_mul, mul_ite, mul_zero]
@@ -60,9 +60,9 @@ theorem op_true_mul_op_false (u v : Fin n → F2) :
   · by_cases h : x = y + u
     · subst h
       simp only [↓reduceIte]
-      rw [dotProduct_add, sgn_add, dotProduct_comm u v]
-      have hs := sgn_mul_self (v ⬝ᵥ u)
-      linear_combination (-(sgn (v ⬝ᵥ y))) * hs
+      rw [dotProduct_add, F2.sign_add, dotProduct_comm u v]
+      have hs := F2.sign_mul_self (R := ℂ) (v ⬝ᵥ u)
+      linear_combination (-(F2.sign ℂ (v ⬝ᵥ y))) * hs
     · simp [h]
   · intro w _ hw
     simp [Ne.symm hw]
@@ -78,18 +78,18 @@ def opFlip (s : Bool) (u : Fin n → F2) (t : Bool) (v : Fin n → F2) : F2 :=
 /-- **A Pauli operator moves through a projector by shifting its outcome.** -/
 theorem op_mul_proj_shift (s : Bool) (u : Fin n → F2) (t : Bool) (v : Fin n → F2) (c : F2) :
     op s u * proj t v c = proj t v (c + opFlip s u t v) * op s u := by
-  have hc : op s u * op t v = sgn (opFlip s u t v) • (op t v * op s u) := by
+  have hc : op s u * op t v = F2.sign ℂ (opFlip s u t v) • (op t v * op s u) := by
     unfold opFlip
     split_ifs with h
     · subst h
-      rw [sgn_zero, one_smul, ← op_add, ← op_add, add_comm]
+      rw [F2.sign_zero, one_smul, ← op_add, ← op_add, add_comm]
     · cases s <;> cases t
       · exact absurd rfl h
-      · rw [op_true_mul_op_false v u, smul_smul, dotProduct_comm v u, sgn_mul_self, one_smul]
+      · rw [op_true_mul_op_false v u, smul_smul, dotProduct_comm v u, F2.sign_mul_self, one_smul]
       · exact op_true_mul_op_false u v
       · exact absurd rfl h
   simp only [proj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
-    Matrix.mul_one, Matrix.one_mul, hc, smul_smul, sgn_add]
+    Matrix.mul_one, Matrix.one_mul, hc, smul_smul, F2.sign_add]
 
 /-- A Pauli error `X^a Z^b`. -/
 noncomputable def pauliErr (a b : Fin n → F2) : Matrix (Fin n → F2) (Fin n → F2) ℂ :=
@@ -129,10 +129,10 @@ theorem branch_mul_pauliErr (a b : Fin n → F2) (t : Bool) (M : List (Fin n →
   rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
 
 theorem pauliErr_mul_pauliErr (a b a' b' : Fin n → F2) :
-    pauliErr a b * pauliErr a' b' = sgn (a' ⬝ᵥ b) • pauliErr (a + a') (b + b') := by
+    pauliErr a b * pauliErr a' b' = F2.sign ℂ (a' ⬝ᵥ b) • pauliErr (a + a') (b + b') := by
   rw [pauliErr, pauliErr, pauliErr, Matrix.mul_assoc, ← Matrix.mul_assoc (op false b),
-    show op false b * op true a' = sgn (a' ⬝ᵥ b) • (op true a' * op false b) by
-      rw [op_true_mul_op_false, smul_smul, sgn_mul_self, one_smul],
+    show op false b * op true a' = F2.sign ℂ (a' ⬝ᵥ b) • (op true a' * op false b) by
+      rw [op_true_mul_op_false, smul_smul, F2.sign_mul_self, one_smul],
     op_add, op_add]
   simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
 
@@ -173,9 +173,9 @@ theorem noisyBranch_push : ∀ (P : Protocol n) (o : ℕ → ℕ → F2) (x z : 
   | (r, s', k) :: rest, o, x, z, a0, b0 => by
     obtain ⟨κ, hκ, h⟩ := noisyBranch_push rest (fun i => o (i + 1)) (fun i => x (i + 1))
       (fun i => z (i + 1)) (a0 + x 0) (b0 + z 0)
-    refine ⟨sgn (a0 ⬝ᵥ z 0) * κ, ?_, ?_⟩
+    refine ⟨F2.sign ℂ (a0 ⬝ᵥ z 0) * κ, ?_, ?_⟩
     · rw [star_mul, star_sgn]
-      have hs := sgn_mul_self (a0 ⬝ᵥ z 0)
+      have hs := F2.sign_mul_self (R := ℂ) (a0 ⬝ᵥ z 0)
       linear_combination (κ * star κ) * hs + hκ
     · have hshift : (fun i => shiftOuts ((r, s', k) :: rest) o x z a0 b0 (i + 1)) =
           shiftOuts rest (fun i => o (i + 1)) (fun i => x (i + 1)) (fun i => z (i + 1))
@@ -191,7 +191,7 @@ theorem noisyBranch_push : ∀ (P : Protocol n) (o : ℕ → ℕ → F2) (x z : 
             r.branch (fun j => o 0 j + roundSyn r.typ r.meas (a0 + x 0) (b0 + z 0) j) := by
         rw [protoBranch, hshift, h0]
       have e1 : pauliErr (x 0) (z 0) * pauliErr a0 b0 =
-          sgn (a0 ⬝ᵥ z 0) • pauliErr (a0 + x 0) (b0 + z 0) := by
+          F2.sign ℂ (a0 ⬝ᵥ z 0) • pauliErr (a0 + x 0) (b0 + z 0) := by
         rw [pauliErr_mul_pauliErr, add_comm (x 0), add_comm (z 0)]
       rw [hB, noisyBranch, Matrix.mul_assoc, Matrix.mul_assoc, e1, Matrix.mul_smul,
         show r.branch (o 0) = branch r.typ r.meas (o 0) from rfl, branch_mul_pauliErr,
@@ -212,9 +212,9 @@ theorem noisy_law {s : Stage n} {P : Protocol n} (hP : ProtocolOK s P) (σ : Boo
         κ • (protoBranch P (shiftOuts P o x z 0 0) *ᵥ ψ) := by
   obtain ⟨σ', ε, hsound⟩ := protocol_sound s P hP σ (shiftOuts P o x z 0 0)
   obtain ⟨κ, -, hpush⟩ := noisyBranch_push P o x z 0 0
-  refine ⟨κ * sgn (accErr P x 0 ⬝ᵥ zf) *
-      sgn (selOut ((finalStage s P).gens true).length (σ' true) cx) *
-      sgn (selOut ((finalStage s P).gens false).length (σ' false) cz), fun ψ hψ => ?_⟩
+  refine ⟨κ * F2.sign ℂ (accErr P x 0 ⬝ᵥ zf) *
+      F2.sign ℂ (selOut ((finalStage s P).gens true).length (σ' true) cx) *
+      F2.sign ℂ (selOut ((finalStage s P).gens false).length (σ' false) cz), fun ψ hψ => ?_⟩
   have hN : noisyBranch P o x z = noisyBranch P o x z * pauliErr 0 0 := by
     rw [pauliErr_zero, mul_one]
   have hfin := (hsound ψ hψ).1
@@ -257,11 +257,11 @@ theorem noisy_rotation_allL (hL : 2 ≤ L) (σ : Bool → ℕ → F2) (o : ℕ �
           InStage (stageRot L) σ' (rotBranchL L (shiftOuts (rotProto L) o x z 0 0) *ᵥ ψ) ∧
           op true (vec L (listR (xBarRot L))) *ᵥ
               (rotBranchL L (shiftOuts (rotProto L) o x z 0 0) *ᵥ ψ) =
-            sgn (ε true) • (rotBranchL L (shiftOuts (rotProto L) o x z 0 0) *ᵥ
+            F2.sign ℂ (ε true) • (rotBranchL L (shiftOuts (rotProto L) o x z 0 0) *ᵥ
               (op true (vec L (listR (xBarD L))) *ᵥ ψ)) ∧
           op false (vec L (listR (zBarRot L))) *ᵥ
               (rotBranchL L (shiftOuts (rotProto L) o x z 0 0) *ᵥ ψ) =
-            sgn (ε false) • (rotBranchL L (shiftOuts (rotProto L) o x z 0 0) *ᵥ
+            F2.sign ℂ (ε false) • (rotBranchL L (shiftOuts (rotProto L) o x z 0 0) *ᵥ
               (op false (vec L (listR (zBarD L))) *ᵥ ψ)) := by
   have hP : ProtocolOK (stageD L) (rotProto L) :=
     protocolOK_spanProtocol _ _ (spanOK_rotRounds hL)

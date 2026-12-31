@@ -177,10 +177,6 @@ theorem ite_pos' {α : Type*} {c : Prop} [Decidable c] (h : c) (a b : α) :
 theorem ite_neg' {α : Type*} {c : Prop} [Decidable c] (h : ¬c) (a b : α) :
     (if c then a else b) = b := by simp [h]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem self_add_F2 (x : ι → F2) : x + x = 0 := by
-  funext i; simp [CharTwo.add_self_eq_zero]
-
 /-- The phase `i^(#Y)` of `σ_v`. -/
 noncomputable def phaseY (v : Symp ι F2) : ℂ := Complex.I ^ ((Pauli.numY v : ℕ) : ZMod 4).val
 
@@ -194,7 +190,7 @@ theorem pauli_zero_zero (v : Symp ι F2) :
 theorem sum_pauli_row (v : Symp ι F2) :
     ∑ b, pauli v 0 b = phaseY v * (-1) ^ (Symp.z v ⬝ᵥ Symp.x v).val := by
   rw [Finset.sum_eq_single (Symp.x v)]
-  · rw [pauli_apply, ite_pos' (self_add_F2 _).symm, phaseY]
+  · rw [pauli_apply, ite_pos' (F2.vec_add_self _).symm, phaseY]
   · intro b _ hb
     rw [pauli_apply, ite_neg']
     intro h; apply hb; rw [eq_add_comm, zero_add] at h; exact h
@@ -221,7 +217,7 @@ theorem sum_pauli_all (v : Symp ι F2) :
   have h2 : ∑ b : ι → F2, (-1 : ℂ) ^ (Symp.z v ⬝ᵥ b).val =
       ∑ b : ι → F2, (-1 : ℂ) ^ (b ⬝ᵥ Symp.z v).val :=
     Finset.sum_congr rfl fun b _ => by rw [dotProduct_comm]
-  rw [h2, sum_neg_one_pow_dotProduct]
+  rw [h2, F2.sum_neg_one_pow_dotProduct]
   split_ifs <;> simp
 
 omit [DecidableEq ι] in
@@ -421,7 +417,7 @@ theorem two_pow_smul_zeroState :
   · subst h
     rw [Finset.sum_congr rfl fun z _ => ite_pos' rfl _ _]
     have : ∑ z : ι → F2, (-1 : ℂ) ^ (z ⬝ᵥ a).val = if a = 0 then 2 ^ Fintype.card ι else 0 :=
-      sum_neg_one_pow_dotProduct a
+      F2.sum_neg_one_pow_dotProduct a
     rw [this]
     by_cases ha : a = 0 <;> simp [ha, eq_comm]
   · simp only [eq_comm, smul_eq_mul, mul_ite, mul_one, mul_zero, h, ↓reduceIte,

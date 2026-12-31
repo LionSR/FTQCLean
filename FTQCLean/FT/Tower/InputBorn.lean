@@ -125,7 +125,8 @@ theorem fourier_recDistI (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L �
 
 /-- The real part of `tr (ρ (c • M))` for a sign `c`. -/
 theorem re_trace_sg_smul (ρ M : Matrix (C.Q → F2) (C.Q → F2) ℂ) (b : Bool) :
-    (trace (ρ * (sg (bf b) • M))).re = (if b then -1 else 1) * (trace (ρ * M)).re := by
+    (trace (ρ * (F2.sign ℂ (F2.ofBool b) • M))).re = (if b then -1 else 1) * (trace (ρ * M)).re :=
+      by
   rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
   cases b <;> simp
 

@@ -69,9 +69,9 @@ theorem input_frame : ∀ i : Fin (blockLen 4) ⊕ Fin (blockLen 4),
 /-- The test of the basis errors `X_j` and `Z_j` of the input block: the outcomes read by the
 rule from the fault-free run are the syndromes of the error. -/
 def inSynOK (j : Fin (blockLen 4)) : Bool :=
-  decide (synEL (ecList 4) (fun m => b2f ((runI (.inl j)).2.reverse.getD m.val false)) =
+  decide (synEL (ecList 4) (fun m => F2.ofBool ((runI (.inl j)).2.reverse.getD m.val false)) =
       synIn (Pi.single (.inl j) 1)) &&
-    decide (synEL (ecList 4) (fun m => b2f ((runI (.inr j)).2.reverse.getD m.val false)) =
+    decide (synEL (ecList 4) (fun m => F2.ofBool ((runI (.inr j)).2.reverse.getD m.val false)) =
       synIn (Pi.single (.inr j) 1))
 
 /-- The pieces of the list of qubits checked by `Q15.inSynOK`. -/

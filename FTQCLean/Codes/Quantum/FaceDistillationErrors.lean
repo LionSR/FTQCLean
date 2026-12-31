@@ -106,13 +106,15 @@ theorem rGate_mul_xzMat (x z : F2) :
     rGate * xzMat x z = phaseChar (rPhase x z) • (xzMat z (x + z) * rGate) := by
   have h10 : (1 : F2) ≠ 0 := by decide
   have h11 : (1 : F2) + 1 = 0 := rfl
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
   · ext a b
     simp only [rPhase, h11, ↓reduceIte,
       phaseChar_three, rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, F2.sum_eq,
       Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, xzMat_apply, smul_eq_mul]
-    rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
-      simp [h10, h11, F2_val_one] <;> ring_nf <;> simp [Complex.I_sq, Complex.I_pow_three] <;> ring
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
+      <;>
+      simp [h10, h11, (ZMod.val_one 2)] <;> ring_nf <;> simp [Complex.I_sq, Complex.I_pow_three] <;>
+        ring
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 

@@ -137,7 +137,7 @@ theorem encFree_faultOf (Fe : E.Cells → Fault) (a : Fin (Nt + Ni) → (Q ⊕ Q
     E.EncFree (E.faultOf Fe a) :=
   ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
-private theorem bf_decide_eq_one (v : F2) : bf (decide (v = 1)) = v := by
+private theorem bf_decide_eq_one (v : F2) : F2.ofBool (decide (v = 1)) = v := by
   revert v
   decide
 

@@ -135,11 +135,6 @@ theorem sum_filter_eq_sum_count (C : LinearCode F2 ι) (f : ℕ → ℤ) :
     filter_filter]
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem vadd_self (x : ι → F2) : x + x = 0 := by
-  funext i
-  exact CharTwo.add_self_eq_zero (x i)
-
-omit [Fintype ι] [DecidableEq ι] in
 theorem mem_sup_one_iff {C : LinearCode F2 ι} {u : ι → F2} :
     u ∈ C ⊔ Submodule.span F2 {(1 : ι → F2)} ↔ u ∈ C ∨ 1 + u ∈ C := by
   constructor
@@ -151,12 +146,12 @@ theorem mem_sup_one_iff {C : LinearCode F2 ι} {u : ι → F2} :
       simpa using hy
     · right
       have : (1 : ι → F2) + (y + (1 : F2) • 1) = y := by
-        rw [one_smul, add_comm y, ← add_assoc, vadd_self, zero_add]
+        rw [one_smul, add_comm y, ← add_assoc, F2.vec_add_self, zero_add]
       rwa [this]
   · rintro (h | h)
     · exact Submodule.mem_sup_left h
     · have : u = (1 + u) + 1 := by
-        rw [add_comm (1 : ι → F2) u, add_assoc, vadd_self, add_zero]
+        rw [add_comm (1 : ι → F2) u, add_assoc, F2.vec_add_self, add_zero]
       rw [this]
       exact Submodule.add_mem _ (Submodule.mem_sup_left h)
         (Submodule.mem_sup_right (Submodule.subset_span rfl))
@@ -180,7 +175,7 @@ theorem card_dual_filter (C : LinearCode F2 ι) (h1 : (1 : ι → F2) ∉ C)
     rintro u - ⟨hu, -⟩ ⟨hu', -⟩
     apply h1
     have : (1 : ι → F2) = (1 + u) + u := by
-      rw [add_assoc, vadd_self, add_zero]
+      rw [add_assoc, F2.vec_add_self, add_zero]
     rw [this]
     exact C.add_mem hu' hu
   rw [hsplit, card_union_of_disjoint hdisj, count, count]
@@ -193,13 +188,13 @@ theorem card_dual_filter (C : LinearCode F2 ι) (h1 : (1 : ι → F2) ∉ C)
     omega
   · intro c hc
     simp only [coe_filter, Set.mem_ofPred_eq, mem_univ, true_and] at hc ⊢
-    refine ⟨by rw [← add_assoc, vadd_self, zero_add]; exact hc.1, ?_⟩
+    refine ⟨by rw [← add_assoc, F2.vec_add_self, zero_add]; exact hc.1, ?_⟩
     have := hammingNorm_one_add_add_hammingNorm c
     omega
   · intro u _
-    simp [← add_assoc, vadd_self]
+    simp [← add_assoc, F2.vec_add_self]
   · intro c _
-    simp [← add_assoc, vadd_self]
+    simp [← add_assoc, F2.vec_add_self]
 
 open Classical in
 /-- **The linear program.** For a code `C` with `C^⊥ = C ⊔ ⟨1⟩` and `|C| = 2^m`, the weight
@@ -651,7 +646,7 @@ theorem lp_data (Q : CSSCode ι) (hSD : Q.IsSelfDual) (hDE : Q.IsDoublyEven)
     have hnot : 1 + c ∉ Q.C_X := by
       intro h
       apply h1not
-      have : (1 : ι → F2) = (1 + c) + c := by rw [add_assoc, vadd_self, add_zero]
+      have : (1 : ι → F2) = (1 + c) + c := by rw [add_assoc, F2.vec_add_self, add_zero]
       rw [this]
       exact C.add_mem h hc
     have hge : d ≤ hammingNorm (1 + c) := by

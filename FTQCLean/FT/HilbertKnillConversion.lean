@@ -107,7 +107,7 @@ theorem xcnot_add (s t : ι ⊕ (ι ⊕ ι₂) → F2) : xcnot (s + t) = xcnot s
 
 theorem xcnot_xcnot (t : ι ⊕ (ι ⊕ ι₂) → F2) : xcnot (xcnot t) = t := by
   funext q
-  rcases q with i | i | j <;> simp [xcnot, add_assoc, f2_add_self]
+  rcases q with i | i | j <;> simp [xcnot, add_assoc, ZModModule.add_self]
 
 theorem zcnot_dotProduct [Fintype ι] [Fintype ι₂] (z u : ι ⊕ (ι ⊕ ι₂) → F2) :
     zcnot z ⬝ᵥ u = z ⬝ᵥ xcnot u := by
@@ -218,7 +218,7 @@ theorem contr_mulVec_toMatrix (mX mZ : ι → F2) (P : Pauli (ι ⊕ (ι ⊕ ι�
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [Equiv.coe_addRight, GenPauli.ofSymp_phase, GenPauli.ofSymp_x, GenPauli.ofSymp_z,
     AddChar.map_zero_eq_one, one_mul]
-  rw [hx, hz, hsum, hdot, add_assoc a xD xD, f2_add_self, add_zero, sgn_add, sgn_add,
+  rw [hx, hz, hsum, hdot, add_assoc a xD xD, ZModModule.add_self, add_zero, sgn_add, sgn_add,
     hadRow_add_right, hadRow_add_left]
   have e1 : Symp.x (outSymp P) = x2 := rfl
   have e2 : Symp.z (outSymp P) = z2 := rfl
@@ -254,7 +254,7 @@ theorem conv_contract_ideal (A : Matrix (ι₂ → F2) (ι → F2) ℂ) (mz mx :
   rw [cnotM_mulVec, Function.comp_apply, toMatrix_mulVec_apply]
   simp only [tensor, switchState, xcnot, Equiv.refl_apply, Sum.elim_inl, Sum.elim_inr, hadRow,
     Equiv.coe_addRight, GenPauli.ofSymp_phase, GenPauli.ofSymp_x, GenPauli.ofSymp_z, Symp.x_mk,
-    Symp.z_mk, AddChar.map_zero_eq_one, one_mul, add_assoc, f2_add_self, add_zero]
+    Symp.z_mk, AddChar.map_zero_eq_one, one_mul, add_assoc, ZModModule.add_self, add_zero]
   have e : (fun i => mx i + d i) = d + mx := by
     funext i
     simp [add_comm]

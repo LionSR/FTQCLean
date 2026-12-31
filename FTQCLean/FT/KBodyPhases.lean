@@ -76,7 +76,7 @@ theorem ch_eq_one_or (T : Finset ι) (z : ι → F2) : ch T z = 1 ∨ ch T z = -
   | empty => simp
   | insert a T ha ih =>
     rw [prod_insert ha]
-    rcases ih with h | h <;> rw [h] <;> unfold sg <;> split_ifs <;> simp
+    rcases ih with h | h <;> rw [h] <;> simp only [F2.sign_eq_ite] <;> split_ifs <;> simp
 
 theorem abs_field_le (J : Finset ι → ℝ) (S A : Finset ι) (z : ι → F2) :
     |field J S A z| ≤ kappa J S A := by
@@ -133,12 +133,13 @@ theorem expect_ch_mul_prod_eq_zero (S : Finset ι) (𝓕 : Finset (Finset ι))
       simp [e, Function.update_of_ne (fun h : b = a => haA (h ▸ hb))]
   have hchS : ∀ y, ch S (e y) = - ch S y := fun y => by
     unfold ch
-    rw [← mul_prod_erase S (fun b => sg (e y b)) haS, ← mul_prod_erase S (fun b => sg (y b)) haS]
-    have hrest : ∏ b ∈ S.erase a, sg (e y b) = ∏ b ∈ S.erase a, sg (y b) :=
+    rw [← mul_prod_erase S (fun b => F2.sign ℝ (e y b)) haS,
+      ← mul_prod_erase S (fun b => F2.sign ℝ (y b)) haS]
+    have hrest : ∏ b ∈ S.erase a, F2.sign ℝ (e y b) = ∏ b ∈ S.erase a, F2.sign ℝ (y b) :=
       prod_congr rfl fun b hb => by simp [e, Function.update_of_ne (ne_of_mem_erase hb)]
     rw [hrest]
-    simp only [e, Function.update_self, sg_add]
-    have : sg 1 = -1 := by simp [sg]
+    simp only [e, Function.update_self, F2.sign_add]
+    have : F2.sign ℝ 1 = -1 := by simp [F2.sign_eq_ite]
     rw [this]; ring
   have hflip : 𝔼 y : ι → F2, ch S y * ∏ A ∈ 𝓕, ch A y =
       𝔼 y : ι → F2, ch S (e y) * ∏ A ∈ 𝓕, ch A (e y) :=

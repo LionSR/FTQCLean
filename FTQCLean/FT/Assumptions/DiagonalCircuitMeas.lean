@@ -31,7 +31,7 @@ variable {Q : Type*} [Fintype Q] [DecidableEq Q]
 
 omit [DecidableEq Q] in
 theorem zpat_false (ψ : Vec Q) : zpat (fun _ => false) ψ = ψ := by
-  funext x; simp [zpat, sgn]
+  funext x; simp [zpat, F2.boolSign]
 
 /-- **Runs compose over concatenation** (fault-free runs). -/
 theorem evolve_append : ∀ (ss₁ ss₂ : List (Step Q)) (m : ℕ → Bool) (ψ : Vec Q),
@@ -79,16 +79,16 @@ theorem flips_append : ∀ (ss₁ ss₂ : List (Step Q)) (acc : Q → Bool) (f :
 omit [Fintype Q] [DecidableEq Q] in
 /-- The accumulated faults are the parity of all the faults. -/
 theorem toF2_accEnd : ∀ (ss : List (Step Q)) (acc : Q → Bool) (f : ℕ → Q → Bool) (q : Q),
-    toF2 (accEnd ss acc f q) = toF2 (acc q) + ∑ j ∈ range ss.length, toF2 (f j q)
+    F2.ofBool (accEnd ss acc f q) = F2.ofBool (acc q) + ∑ j ∈ range ss.length, F2.ofBool (f j q)
   | [], acc, f, q => by simp [accEnd]
   | s :: ss, acc, f, q => by
     simp only [accEnd, List.length_cons]
-    rw [toF2_accEnd ss, toF2_xor, sum_range_succ', add_assoc, add_comm (toF2 (f 0 q))]
+    rw [toF2_accEnd ss, toF2_xor, sum_range_succ', add_assoc, add_comm (F2.ofBool (f 0 q))]
 
 /-- **A round is the projector after the `CZ` phases.** -/
 theorem evolve_round (qs : List Q) (hnd : qs.Nodup) (a : Q) (m : ℕ → Bool) (ψ : Vec Q) :
     evolve (czList qs a ++ [.measX a]) (fun _ _ => false) m ψ =
-      projX a (m qs.length) (fun x => sgn (x a && par qs.toFinset x) * ψ x) := by
+      projX a (m qs.length) (fun x => F2.boolSign ℂ (x a && par qs.toFinset x) * ψ x) := by
   rw [evolve_append, czAll_apply qs hnd]
   simp [evolve, zpat_false, stepOp, czList]
 
@@ -156,7 +156,7 @@ theorem evolve_eq_zero_of_rounds (qs : List Q) (hnd : qs.Nodup) {a a' : Q}
       (fun _ _ => false) m ψ = 0 := by
   have hlen : (czList qs a ++ [Step.measX a]).length = qs.length + 1 := by simp [czList]
   rw [evolve_append, evolve_append, evolve_append, evolve_round qs hnd a]
-  set ψ₁ := projX a (m qs.length) (fun x => sgn (x a && par qs.toFinset x) * ψ x)
+  set ψ₁ := projX a (m qs.length) (fun x => F2.boolSign ℂ (x a && par qs.toFinset x) * ψ x)
   have haS : a ∉ qs.toFinset := by simpa using ha
   have ha'S : a' ∉ qs.toFinset := by simpa using ha'
   have h1 : SuppPar qs.toFinset (m qs.length) ψ₁ := suppPar_round haS hψa _

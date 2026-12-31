@@ -65,7 +65,7 @@ open Matrix Finset MagicTwirl Pauli
 
 namespace SteaneTransversal
 
-attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
+attribute [local simp] F2.add_self
 
 /-! ### Single-qubit facts -/
 
@@ -82,16 +82,19 @@ theorem xzMat_mul (x z x' z' : F2) :
     xzMat x z * xzMat x' z' = phaseChar (2 * (z * x').val) • xzMat (x + x') (z + z') := by
   ext t s
   simp only [Matrix.mul_apply, F2.sum_eq, xzMat_apply, Matrix.smul_apply, smul_eq_mul]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
-    rcases F2_cases x' with rfl | rfl <;> rcases F2_cases z' with rfl | rfl <;>
-    rcases F2_cases t with rfl | rfl <;> rcases F2_cases s with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one x' with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z' with rfl | rfl
+      <;>
+    rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl
+      <;>
     simp [phaseChar_apply, show ZMod.val (2 : ZMod 4) = 2 from rfl, Complex.I_sq]
 
 theorem xzMat_conjTranspose_of_mul_eq_zero {x z : F2} (h : x * z = 0) :
     (xzMat x z)ᴴ = xzMat x z := by
   ext t s
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
-    rcases F2_cases t with rfl | rfl <;> rcases F2_cases s with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl
+      <;>
     simp_all [xzMat_apply]
 
 theorem xzMat_mul_self_of_mul_eq_zero {x z : F2} (h : x * z = 0) :
@@ -101,7 +104,7 @@ theorem xzMat_mul_self_of_mul_eq_zero {x z : F2} (h : x * z = 0) :
 
 theorem trace_xzMat (x z : F2) : (xzMat x z).trace = if x = 0 ∧ z = 0 then 2 else 0 := by
   simp only [Matrix.trace, Matrix.diag, F2.sum_eq, xzMat_apply]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
     simp
   norm_num
 
@@ -130,10 +133,10 @@ theorem isCliffordMat_of_X_Z {U : Matrix F2 F2 ℂ} (hU : Uᴴ * U = 1)
   intro x z
   rw [hsplit]
   refine isPhasedPauli_mul ?_ ?_
-  · rcases F2_cases x with rfl | rfl
+  · rcases F2.eq_zero_or_eq_one x with rfl | rfl
     · exact h1
     · exact hX
-  · rcases F2_cases z with rfl | rfl
+  · rcases F2.eq_zero_or_eq_one z with rfl | rfl
     · exact h1
     · exact hZ
 
@@ -198,7 +201,7 @@ theorem eq_bloch (hH : ρᴴ = ρ) (htr : ρ.trace = 0) :
       (-(blochY ρ : ℂ) * Complex.I) • xzMat 1 1 := by
   obtain ⟨h00, h11, h01, h10⟩ := entries_of_hermitian hH htr
   ext t s
-  rcases F2_cases t with rfl | rfl <;> rcases F2_cases s with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
     simp [xzMat_apply, h00, h11, h01, h10]
   ring
 
@@ -421,7 +424,7 @@ variable {U : Fin 7 → Matrix F2 F2 ℂ}
 theorem factor_eq (hU : ∀ j, U j * (U j)ᴴ = 1) (i : Fin 3) (sx sz : F2) (j : Fin 7) :
     U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ =
       if row i j = 1 then U j * xzMat sx sz * (U j)ᴴ else 1 := by
-  rcases F2_cases (row i j) with h | h <;> rw [h]
+  rcases F2.eq_zero_or_eq_one (row i j) with h | h <;> rw [h]
   · simp [xzMat_zero_zero, hU j]
   · simp
 
@@ -432,7 +435,7 @@ theorem trace_factor_mul (hU : ∀ j, U j * (U j)ᴴ = 1) (i : Fin 3) (sx sz x�
         xzMat (x₀ * row i j) (z₀ * row i j)).trace =
       if row i j = 1 then ((U j * xzMat sx sz * (U j)ᴴ) * xzMat x₀ z₀).trace else 2 := by
   rw [factor_eq hU]
-  rcases F2_cases (row i j) with h | h <;> rw [h]
+  rcases F2.eq_zero_or_eq_one (row i j) with h | h <;> rw [h]
   · simp [xzMat_zero_zero, Matrix.trace_one]
   · simp
 

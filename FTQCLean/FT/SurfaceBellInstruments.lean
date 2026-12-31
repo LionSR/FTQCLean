@@ -14,7 +14,7 @@ The register instruments are complete on the full Hilbert space.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Bell
 
@@ -156,11 +156,11 @@ variable {n m : ℕ}
 def observed (e : PatchWord m) (a : Single m) := e + a.1
 
 noncomputable def readPhase (e y : PatchWord m) (a : Single m) :=
-  bitSign (a.2 ⬝ᵥ (y + observed e a))
+  F2.sign ℂ (a.2 ⬝ᵥ (y + observed e a))
 
 theorem phase_unit (e y : PatchWord m) (a : Single m) :
     Complex.normSq (readPhase e y a) = 1 := by
-  simp [readPhase, bitSign]
+  simp [readPhase, F2.sign]
 
 theorem read_entry (out : PatchWord m → ℂ) (e y : PatchWord m) (a : Single m) :
     (Readout.replace out y * shift e) * pa a =

@@ -15,7 +15,6 @@ change the observations, but it can change the returned logical state.
 -/
 
 open Matrix Finset
-open Toric.Extraction (bitSign)
 open LatticeSurgery.Seam.Noise
 open LatticeSurgery.Seam.Persistent (shift projector_shift)
 
@@ -86,7 +85,7 @@ theorem basis_support (h : History m T) (o : Tape m T) (t : Fin m → F2) (a b :
     · rename_i ok
       simp only [← ok,ne_eq,iff_true]
       apply smul_ne_zero
-      · simp [Split.scalar,Split.globalSign,bitSign]
+      · simp [Split.scalar,Split.globalSign,F2.sign]
       · apply shift_ne_zero
         intro z
         have hz := Persistent.basis_mass m a b

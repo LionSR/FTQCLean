@@ -365,9 +365,9 @@ theorem consK_unprep_ccirc_eq_zero {k : ℕ} (g : Fin k → RGate ι) {φ : (ι 
   have hr2 : ∀ q : ι, qrec (ccirc g).C.basis 0 (ccirc g).C.prog m
       (.inr (.inr (.inr q))) = m (.inr (.inr (.inr q))) := fun q =>
     qrec_ccirc g m (q := .inl q) (List.mem_append_right _ (List.mem_map.2 ⟨q, by simp, rfl⟩))
-  have hm' : (fun q : ι => bf (m (.inr (.inr (.inr q))))) ≠ o := fun e => hm (by
+  have hm' : (fun q : ι => F2.ofBool (m (.inr (.inr (.inr q))))) ≠ o := fun e => hm (by
     rw [← e]
-    exact funext fun q => congrArg bf (hr2 q))
+    exact funext fun q => congrArg F2.ofBool (hr2 q))
   refine (congrArg _ (regM_mulVec_phiT g φ)).trans ((mulVec_smul _ _ _).trans
     (smul_eq_zero_of_right _ ?_))
   set R : Finset (ι ⊕ Fin k) := univ.image Sum.inl with hR

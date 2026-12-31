@@ -14,7 +14,7 @@ example (e : Edge 3) : terminalBra .x (Pi.single e 1) () (0 : Edge 3 → F2) = 0
 example (v : Edge 2 → F2) :
     terminalBra .z v () 0 = (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ 8) := by
   rw [terminalBra_x_apply]
-  simp [bitSign, show Fintype.card (Edge 2) = 8 by decide]
+  simp [F2.sign, show Fintype.card (Edge 2) = 8 by decide]
 
 /- Enumerate the clean case and every single flipped terminal data read.
 The executable radius-one search uses just the observed boundary. -/

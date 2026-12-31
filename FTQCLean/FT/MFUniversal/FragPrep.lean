@@ -90,7 +90,8 @@ theorem on1_ketAbra {W : Type} [Fintype W] [DecidableEq W] (c : W) (m : F2) :
     MFSteane.labOf_singleton_eq_iff, Finset.mem_singleton]
   have hl : (labOf {c} σ).val c = σ c := by simp [labOf]
   rw [hl]
-  rcases f2_cases (σ c) with h | h <;> rw [h] <;> split_ifs <;> simp_all [div_eq_inv_mul]
+  rcases F2.eq_zero_or_eq_one (σ c) with h | h <;> rw [h] <;> split_ifs <;>
+    simp_all [div_eq_inv_mul]
 
 /-- The location of the encoder with the magic state as input for a location of
 `MemEC.injOp`. -/

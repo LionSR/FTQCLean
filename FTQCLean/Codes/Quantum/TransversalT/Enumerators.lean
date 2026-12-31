@@ -31,15 +31,15 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Characters -/
 
-theorem sgn_cast (a b : ZMod 2) : ((Delsarte.sgn a b : ℤ) : ℂ) = LinearCode.sgn (a * b) := by
+theorem sgn_cast (a b : ZMod 2) : ((Delsarte.sgn a b : ℤ) : ℂ) = F2.sign ℂ (a * b) := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      simp [Delsarte.sgn, LinearCode.sgn, ZMod.val_one]
+      simp [Delsarte.sgn, F2.sign, ZMod.val_one]
 
 /-- `K_k(wt z) = ∑_{wt u = k} (-1)^{z · u}`. -/
 theorem krawtchouk_eq_sum_sgn (z : ι → ZMod 2) (k : ℕ) :
     ((krawtchouk 1 (Fintype.card ι) k (hammingNorm z) : ℤ) : ℂ) =
-      ∑ u : ι → ZMod 2 with hammingNorm u = k, LinearCode.sgn (z ⬝ᵥ u) := by
+      ∑ u : ι → ZMod 2 with hammingNorm u = k, F2.sign ℂ (z ⬝ᵥ u) := by
   rw [Delsarte.krawtchouk_eq_sum, Int.cast_sum]
   refine sum_congr rfl fun u _ => ?_
   rw [Int.cast_prod, dotProduct, LinearCode.sgn_sum]
@@ -51,11 +51,11 @@ theorem sum_coset_krawtchouk (D : LinearCode (ZMod 2) ι) (y : ι → ZMod 2) (k
         ((krawtchouk 1 (Fintype.card ι) k (hammingNorm (y + a)) : ℤ) : ℂ) =
       (#(LinearCode.words D) : ℂ) *
         ∑ u ∈ (LinearCode.words D.dual).filter (fun u => hammingNorm u = k),
-          LinearCode.sgn (y ⬝ᵥ u) := by
+          F2.sign ℂ (y ⬝ᵥ u) := by
   classical
   simp only [krawtchouk_eq_sum_sgn]
   rw [sum_comm]
-  simp only [add_dotProduct, LinearCode.sgn_add, ← mul_sum, LinearCode.sum_sgn_dotProduct]
+  simp only [add_dotProduct, F2.sign_add, ← mul_sum, LinearCode.sum_sgn_dotProduct]
   simp only [mul_ite, mul_zero]
   rw [← sum_filter, filter_filter, mul_sum]
   refine sum_congr ?_ fun _ _ => mul_comm _ _
@@ -83,16 +83,16 @@ noncomputable def Q (k : ℕ) : ℕ :=
 
 theorem sum_sgn_eq_P_sub_Q (k : ℕ) :
     ∑ u ∈ (LinearCode.words D.dual).filter (fun u => hammingNorm u = k),
-        LinearCode.sgn (x ⬝ᵥ u) = (P D x k : ℂ) - Q D x k := by
+        F2.sign ℂ (x ⬝ᵥ u) = (P D x k : ℂ) - Q D x k := by
   rw [← sum_filter_add_sum_filter_not _ (fun u => x ⬝ᵥ u = 0)]
   have h1 : ∀ u ∈ ((LinearCode.words D.dual).filter (fun u => hammingNorm u = k)).filter
-      (fun u => x ⬝ᵥ u = 0), LinearCode.sgn (x ⬝ᵥ u) = 1 := by
+      (fun u => x ⬝ᵥ u = 0), F2.sign ℂ (x ⬝ᵥ u) = 1 := by
     intro u hu
-    rw [(mem_filter.1 hu).2, LinearCode.sgn_zero]
+    rw [(mem_filter.1 hu).2, F2.sign_zero]
   have h2 : ∀ u ∈ ((LinearCode.words D.dual).filter (fun u => hammingNorm u = k)).filter
-      (fun u => ¬ x ⬝ᵥ u = 0), LinearCode.sgn (x ⬝ᵥ u) = -1 := by
+      (fun u => ¬ x ⬝ᵥ u = 0), F2.sign ℂ (x ⬝ᵥ u) = -1 := by
     intro u hu
-    rw [F2.eq_one_of_ne_zero (mem_filter.1 hu).2, LinearCode.sgn_one]
+    rw [F2.eq_one_of_ne_zero (mem_filter.1 hu).2, F2.sign_one]
   rw [sum_congr rfl h1, sum_congr rfl h2, sum_const, sum_const, filter_filter, filter_filter]
   simp [P, Q, sub_eq_add_neg]
 
@@ -122,7 +122,7 @@ theorem sum_krawtchouk_A (k : ℕ) :
     ∑ i ∈ range (Fintype.card ι + 1), krawtchouk 1 (Fintype.card ι) k i * (A D i : ℤ) =
       #(LinearCode.words D) * ((P D x k : ℤ) + Q D x k) := by
   have h := sum_coset_krawtchouk D 0 k
-  simp only [zero_dotProduct, LinearCode.sgn_zero, sum_const, nsmul_eq_mul, mul_one,
+  simp only [zero_dotProduct, F2.sign_zero, sum_const, nsmul_eq_mul, mul_one,
     zero_add] at h
   have hc : #((LinearCode.words D.dual).filter fun u => hammingNorm u = k) = P D x k + Q D x k := by
     rw [P, Q, ← card_union_of_disjoint]

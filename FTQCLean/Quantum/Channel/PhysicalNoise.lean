@@ -64,10 +64,6 @@ open scoped Kronecker
 
 section ZZCoupling
 
-/-- The sign `±1` of `Z` on a basis state: `Z |a⟩ = zSign a |a⟩`. -/
-def zSign (a : ZMod 2) : ℂ :=
-  if a = 0 then 1 else -1
-
 /-- The evolution `e^{-iθ Z ⊗ Z}` (`θ = ω t`) of a system qubit coupled to an environment
 qubit by the Hamiltonian `ω Z ⊗ Z` (Gottesman, eq. (1.14)): the rotation `R_θ` of the system
 when the environment is `|0⟩`, and `R_{-θ}` when it is `|1⟩`. -/
@@ -75,7 +71,7 @@ noncomputable def zzCoupling (θ : ℝ) : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × Z
   diagonal fun p => Qubit.rot (if p.2 = 0 then θ else -θ) p.1 p.1
 
 theorem pauliZ_kronecker_pauliZ :
-    pauliZ ⊗ₖ pauliZ = diagonal fun p : ZMod 2 × ZMod 2 => zSign p.1 * zSign p.2 := by
+    pauliZ ⊗ₖ pauliZ = diagonal fun p : ZMod 2 × ZMod 2 => F2.sign ℂ p.1 * F2.sign ℂ p.2 := by
   rw [pauliZ, diagonal_kronecker_diagonal]
   rfl
 
@@ -86,8 +82,8 @@ theorem exp_zz (θ : ℝ) :
   congr 1
   funext p
   have hv : (1 : ZMod 2).val = 1 := rfl
-  rcases zmod_two_cases p.1 with h1 | h1 <;> rcases zmod_two_cases p.2 with h2 | h2 <;>
-    simp only [Pi.smul_apply, smul_eq_mul, h1, h2, zSign, Qubit.rot, diagonal_apply_eq,
+  rcases F2.eq_zero_or_eq_one p.1 with h1 | h1 <;> rcases F2.eq_zero_or_eq_one p.2 with h2 | h2 <;>
+    simp only [Pi.smul_apply, smul_eq_mul, h1, h2, F2.sign_eq_ite, Qubit.rot, diagonal_apply_eq,
       ← Complex.exp_eq_exp_ℂ, ↓reduceIte, one_ne_zero, hv, ZMod.val_zero] <;>
     congr 1 <;> push_cast <;> ring
 

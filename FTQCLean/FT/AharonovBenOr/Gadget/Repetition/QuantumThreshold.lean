@@ -464,13 +464,11 @@ noncomputable section
 
 variable {n m r : ℕ}
 
-def sign (x : Bool) : ℂ := if x then -1 else 1
-
 def logicalZ (i : Port n m) : Matrix (Data n m) (Data n m) ℂ :=
-  diagonal (fun x => sign (x i))
+  diagonal (fun x => F2.boolSign ℂ (x i))
 
 def physicalZ (i : Port n m) (a : Address m r) : KrausFamily (State n m r) (State n m r) :=
-  KrausFamily.single (diagonal (fun x => sign (Address.get (x i) a)))
+  KrausFamily.single (diagonal (fun x => F2.boolSign ℂ (Address.get (x i) a)))
 
 theorem get_encoded (a : Address m r) (b : Bool) :
     Address.get (Labels.constant b r) a = b := by
@@ -494,7 +492,7 @@ theorem phase_op (hm : 0 < m) (i : Port n m) (a : Address m r) (z : State n m r)
   have hd : decode (encode r x) = x :=
     Labels.majority_array (k := 0) (by omega) _ _ (encode_near x)
   change (if y = decode (slide y z) then
-    (diagonal (fun v : State n m r => sign (Address.get (v i) a))) (slide y z) (encode r x)
+    (diagonal (fun v : State n m r => F2.boolSign ℂ (Address.get (v i) a))) (slide y z) (encode r x)
     else 0) = _
   by_cases hz : z = blank n m r
   · subst z
@@ -539,7 +537,7 @@ theorem phase_changes_output (hm : 0 < m) (i : Port n m) (a : Address m r) :
   have he := h (single x y 1)
   rw [phase_logical] at he
   have hh := congrArg (fun M => M x y) he
-  simp [logicalZ, diagonal_conjTranspose, mul_diagonal, x, y, sign] at hh
+  simp [logicalZ, diagonal_conjTranspose, mul_diagonal, x, y, F2.boolSign] at hh
   norm_num at hh
 
 end

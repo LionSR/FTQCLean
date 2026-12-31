@@ -109,7 +109,7 @@ theorem zz_mem_catHat [DecidableEq κ] (i j : κ) : zz i j ∈ catHat κ := by
   refine ⟨fun _ _ => rfl, ?_⟩
   simp only [zz, Symp.z_mk, Pi.add_apply, Finset.sum_add_distrib, Finset.sum_pi_single',
     Finset.mem_univ, ite_true]
-  exact f2_add_self 1
+  exact ZModModule.add_self 1
 
 /-- The commutation bit of a frame with `Z_i Z_j` is the parity of its `X` part on `i` and
 `j`. -/
@@ -583,7 +583,7 @@ theorem chainRun_mem_catHat_iff (v : Symp (Fin (n + 1)) F2) :
         = Symp.x v ⟨k + 1, by omega⟩ +
             ∑ j ∈ univ.filter (fun j : Fin (n + 1) => j.val ≤ k), Symp.x v j +
             ∑ j ∈ univ.filter (fun j : Fin (n + 1) => j.val ≤ k), Symp.x v j := by f2_abel
-      _ = 0 := by rw [h1]; exact f2_add_self _
+      _ = 0 := by rw [h1]; exact ZModModule.add_self _
   · rintro ⟨hx0, hz0⟩
     have hpre : ∀ i : Fin (n + 1), Symp.x (chainRun n n v) i = Symp.x v 0 := fun i => by
       rw [hx, Finset.sum_eq_single 0]

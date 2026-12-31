@@ -67,13 +67,13 @@ variable {G} {E : Finset G.C.Mech} {V : Matrix (ι → F2) (F2 × F2) ℂ}
 (`r`) and those of the correction for the syndrome `σ`. -/
 theorem decode_comp_encoder (hV : IsLogicalBasis A₁ A₂ B V)
     (hchk : ∀ φ : F2 × F2 → ℂ, star φ ⬝ᵥ φ = 1 → ∀ p d, Pauli.toMatrix (G.chk d) *ᵥ
-      (G.C.noisyKraus E p *ᵥ (V *ᵥ φ)) = sgn (G.par d ⬝ᵥ G.C.outcomes E p + σ d) •
+      (G.C.noisyKraus E p *ᵥ (V *ᵥ φ)) = F2.sign ℂ (G.par d ⬝ᵥ G.C.outcomes E p + σ d) •
         (G.C.noisyKraus E p *ᵥ (V *ᵥ φ)))
-    (h₁ : ∀ p, G.L₁ * G.C.noisyKraus E p = sgn (r 0) • (G.C.noisyKraus E p * A₁))
-    (h₂ : ∀ p, G.L₂ * G.C.noisyKraus E p = sgn (r 1) • (G.C.noisyKraus E p * A₂))
-    (hL : ∀ p, G.L * G.C.noisyKraus E p = sgn (r 2) • (G.C.noisyKraus E p * B))
+    (h₁ : ∀ p, G.L₁ * G.C.noisyKraus E p = F2.sign ℂ (r 0) • (G.C.noisyKraus E p * A₁))
+    (h₂ : ∀ p, G.L₂ * G.C.noisyKraus E p = F2.sign ℂ (r 1) • (G.C.noisyKraus E p * A₂))
+    (hL : ∀ p, G.L * G.C.noisyKraus E p = F2.sign ℂ (r 2) • (G.C.noisyKraus E p * B))
     (hS : ∀ p, G.C.noisyKraus E p * S =
-      sgn (G.out ⬝ᵥ G.C.outcomes E p + r 3) • G.C.noisyKraus E p)
+      F2.sign ℂ (G.out ⬝ᵥ G.C.outcomes E p + r 3) • G.C.noisyKraus E p)
     (sB : IsSign B) (sS : IsSign S) (c₁ : A₁ * S = S * A₁) (c₂ : A₂ * S = S * A₂)
     (cB : B * S = S * B)
     (hSV : ∀ φ : F2 × F2 → ℂ, star φ ⬝ᵥ φ = 1 →
@@ -82,11 +82,12 @@ theorem decode_comp_encoder (hV : IsLogicalBasis A₁ A₂ B V)
       flipMap ((G.corr σ + r) 0) ((G.corr σ + r) 1) ((G.corr σ + r) 2) ((G.corr σ + r) 3) ∘ₗ
         measureZZ := by
   refine eq_of_pure fun φ hφ => ?_
-  have hA : ∀ φ : F2 × F2 → ℂ, (A₁ * A₂) *ᵥ (V *ᵥ φ) = V *ᵥ fun x => sgn (x.1 + x.2) * φ x := by
+  have hA : ∀ φ : F2 × F2 → ℂ, (A₁ * A₂) *ᵥ (V *ᵥ φ) = V *ᵥ fun x => F2.sign ℂ (x.1 + x.2) * φ x :=
+    by
     intro φ
     rw [← mulVec_mulVec, hV.z₂, hV.z₁]
     refine congrArg (V *ᵥ ·) (funext fun x => ?_)
-    rw [sgn_add, mul_assoc]
+    rw [F2.sign_add, mul_assoc]
   rw [LinearMap.comp_apply, LinearMap.comp_apply, sandwich_apply, mul_vecMulVec, vecMulVec_mul,
     ← star_mulVec, ← registerState_idealState_encoded hV hA φ, flipMap_registerState,
     ← idealState_congr (hSV φ hφ)]

@@ -15,7 +15,7 @@ physical two-basis memory circuit.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Bell
 
@@ -128,7 +128,7 @@ theorem physical_finish (f : MemoryDraw m T) (o : Memory.Reports m T) :
       (finish ((pairRound m).xHistory f) ((pairRound m).zHistory f) o) := by
   rw [beforeTerminal, through_eq, Matrix.mul_smul, Matrix.mul_smul, finish,
     Round.x_end, Round.z_end]
-  refine ⟨bitSign (totalPhase (signs f) (Fin.last T)), ?_⟩
+  refine ⟨F2.sign ℂ (totalPhase (signs f) (Fin.last T)), ?_⟩
   rw [pa, CodeGrowth.W, Matrix.mul_assoc]
   rfl
 

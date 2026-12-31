@@ -76,6 +76,17 @@ theorem phaseChar_injective : Function.Injective phaseChar := by
     | rfl
     | norm_num [phaseChar_three, Complex.ext_iff] at h
 
+/-- The sign `(-1) ^ a`, as a complex number, determines the bit `a`. -/
+theorem _root_.F2.neg_one_pow_val_injective {a b : F2}
+    (h : (-1 : ℂ) ^ a.val = (-1 : ℂ) ^ b.val) : a = b := by
+  rw [← phaseChar_toPhase, ← phaseChar_toPhase] at h
+  exact F2.toPhase_injective (phaseChar_injective h)
+
+/-- A sign `(-1) ^ n` has modulus one. -/
+theorem _root_.Complex.star_neg_one_pow_mul_self (n : ℕ) :
+    star ((-1 : ℂ) ^ n) * (-1 : ℂ) ^ n = 1 := by
+  rw [star_pow, star_neg, star_one, ← mul_pow, neg_mul_neg, one_mul, one_pow]
+
 /-- The sign character `a ↦ (-1)^a` of `F2` is primitive. -/
 theorem isPrimitive_phaseChar_toPhase : (phaseChar.compAddMonoidHom F2.toPhase).IsPrimitive := by
   intro a ha h

@@ -74,12 +74,12 @@ variable {A Q L : Type} {S₀ : ℕ} {H : Matrix A Q F2} {τ : A → Q → Fin S
   {lab : Lab A Q S₀ → L} {rd : A → Bool} {F : L → PF} {ω : L → Bool}
 
 theorem wv_zero_tape (a : A) (n : ℕ) :
-    wv lab F 0 a n = ∑ j : Fin S₀ with j.val < n, bf (F (lab (.anc a j))).1.1 := by
+    wv lab F 0 a n = ∑ j : Fin S₀ with j.val < n, F2.ofBool (F (lab (.anc a j))).1.1 := by
   simp only [wv, Pi.zero_apply, bf_zero, ite_self, add_zero]
 
 /-- Without faults, a writer carries its tape bit after its preparation. -/
 theorem wv_zero_faults (a : A) {n : ℕ} (hn : 0 < n) (h2 : 2 ≤ S₀) :
-    wv lab 0 ω a n = bf (ω (lab (.anc a (firstStep h2)))) := by
+    wv lab 0 ω a n = F2.ofBool (ω (lab (.anc a (firstStep h2)))) := by
   simp only [wv, Pi.zero_apply, Prod.fst_zero, bf_zero, zero_add]
   rw [sum_eq_single (firstStep h2)]
   · simp
@@ -110,7 +110,7 @@ theorem sum_univ_eq_sum_filter_lt {M : Type} [AddCommMonoid M] (f : Fin S₀ →
 
 /-- Without faults, a writer of a `CNOT` adds its tape bit. -/
 theorem mul_wv_zero_faults (hs : Sched H τ) (a : A) (q : Q) :
-    H a q * wv lab 0 ω a (τ a q) = H a q * bf (ω (lab (.anc a (firstStep hs.two_le)))) := by
+    H a q * wv lab 0 ω a (τ a q) = H a q * F2.ofBool (ω (lab (.anc a (firstStep hs.two_le)))) := by
   by_cases h0 : H a q = 0
   · rw [h0, zero_mul, zero_mul]
   · rw [wv_zero_faults a (hs.pos a q h0) hs.two_le]
@@ -144,19 +144,19 @@ of `HX` with `q` at step `j`, or the data part of the fault of a `CNOT` of `HZ` 
 the wait of `q` if it is idle at step `j`. -/
 def flipX [Fintype CX] [Fintype CZ] (lab : Lab (CX ⊕ CZ) Q S₀ → L) (F : L → PF) (j : Fin S₀)
     (q : Q) : F2 :=
-  ((∑ c, if τX c q = j then HX c q * bf (F (lab (.anc (.inl c) j))).1.2 else 0) +
-    ∑ c, if τZ c q = j then HZ c q * (bf (F (lab (.anc (.inr c) j))).1.2 +
-      ∑ j' : Fin S₀ with j'.val < j.val, bf (F (lab (.anc (.inr c) j'))).1.1) else 0) +
-    if Busy (cssH HX HZ) (cssτ τX τZ) j q then 0 else bf (F (lab (.dat q j))).1.1
+  ((∑ c, if τX c q = j then HX c q * F2.ofBool (F (lab (.anc (.inl c) j))).1.2 else 0) +
+    ∑ c, if τZ c q = j then HZ c q * (F2.ofBool (F (lab (.anc (.inr c) j))).1.2 +
+      ∑ j' : Fin S₀ with j'.val < j.val, F2.ofBool (F (lab (.anc (.inr c) j'))).1.1) else 0) +
+    if Busy (cssH HX HZ) (cssτ τX τZ) j q then 0 else F2.ofBool (F (lab (.dat q j))).1.1
 
 /-- **The `Z` flip of the data qubit `q` at step `j`**: as `flipX` with the roles of the two
 kinds of checks exchanged; the hook errors come from the ancillas of `HX`. -/
 def flipZ [Fintype CX] [Fintype CZ] (lab : Lab (CX ⊕ CZ) Q S₀ → L) (F : L → PF) (j : Fin S₀)
     (q : Q) : F2 :=
-  ((∑ c, if τX c q = j then HX c q * (bf (F (lab (.anc (.inl c) j))).1.2 +
-      ∑ j' : Fin S₀ with j'.val < j.val, bf (F (lab (.anc (.inl c) j'))).1.1) else 0) +
-    ∑ c, if τZ c q = j then HZ c q * bf (F (lab (.anc (.inr c) j))).1.2 else 0) +
-    if Busy (cssH HX HZ) (cssτ τX τZ) j q then 0 else bf (F (lab (.dat q j))).1.1
+  ((∑ c, if τX c q = j then HX c q * (F2.ofBool (F (lab (.anc (.inl c) j))).1.2 +
+      ∑ j' : Fin S₀ with j'.val < j.val, F2.ofBool (F (lab (.anc (.inl c) j'))).1.1) else 0) +
+    ∑ c, if τZ c q = j then HZ c q * F2.ofBool (F (lab (.anc (.inr c) j))).1.2 else 0) +
+    if Busy (cssH HX HZ) (cssτ τX τZ) j q then 0 else F2.ofBool (F (lab (.dat q j))).1.1
 
 variable {HX HZ τX τZ}
 
@@ -222,10 +222,11 @@ record of every check of `HX` is the syndrome `∑ q, HX c q x_q` of the incomin
 bits `w_{c'}` of the ancillas of `HZ`. -/
 theorem slot_run_zero_x (h : XFirst HX HZ τX τZ) (hlab : Function.Injective lab)
     (hβ : SlotBasis β lab) (ω : L → Bool) (s : PSt R L) :
-    (∀ c, bf ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
+    (∀ c, F2.ofBool ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
         (lab (.anc (.inl c) (lastStep h.two_le)))) = ∑ q, HX c q * toF s.v (W.dq q)) ∧
     ∀ q, toF (run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).v (W.dq q) =
-      toF s.v (W.dq q) + ∑ c, HZ c q * bf (ω (lab (.anc (.inr c) (firstStep h.two_le)))) := by
+      toF s.v (W.dq q) + ∑ c, HZ c q * F2.ofBool (ω (lab (.anc (.inr c) (firstStep h.two_le)))) :=
+        by
   refine ⟨fun c => ?_, fun q => ?_⟩
   · rw [bf_run_slotProg_rec h.sched hlab hβ (a := .inl c) rfl]
     simp only [Pi.zero_apply, Prod.fst_zero, Prod.snd_zero, bf_zero, sum_const_zero, add_zero]
@@ -250,12 +251,13 @@ bits of the ancillas of `HX`. The ancillas of `HZ` read the data after those sta
 added, on an even number of qubits of every check (`hcomm`, i.e. `HX HZᵀ = 0`). -/
 theorem slot_run_zero_z (h : XFirst HX HZ τX τZ) (hcomm : ∀ c c', ∑ q, HX c q * HZ c' q = 0)
     (hlab : Function.Injective lab) (hβ : SlotBasis β lab) (ω : L → Bool) (s : PSt R L) :
-    (∀ c', bf ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
+    (∀ c', F2.ofBool ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).r
         (lab (.anc (.inr c') (lastStep h.two_le)))) = ∑ q, HZ c' q * toF s.v (W.dq q)) ∧
     ∀ q, toF (run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) 0 ω s).v
         (W.dq q) =
-      toF s.v (W.dq q) + ∑ c, HX c q * bf (ω (lab (.anc (.inl c) (firstStep h.two_le)))) := by
-  set w : CX → F2 := fun c => bf (ω (lab (.anc (.inl c) (firstStep h.two_le)))) with hw
+      toF s.v (W.dq q) + ∑ c, HX c q * F2.ofBool (ω (lab (.anc (.inl c) (firstStep h.two_le)))) :=
+        by
+  set w : CX → F2 := fun c => F2.ofBool (ω (lab (.anc (.inl c) (firstStep h.two_le)))) with hw
   refine ⟨fun c' => ?_, fun q => ?_⟩
   · rw [bf_run_slotProg_rec h.sched hlab hβ.not (a := .inr c') rfl]
     simp only [Pi.zero_apply, Prod.fst_zero, Prod.snd_zero, bf_zero, sum_const_zero, add_zero]
@@ -308,11 +310,11 @@ plus the `X` faults on its ancilla before the measurement and the flip of the me
 data carry all their `X` flips, hook errors included. -/
 theorem slot_run_fault_x (h : XFirst HX HZ τX τZ) (hlab : Function.Injective lab)
     (hβ : SlotBasis β lab) (F : L → PF) :
-    (∀ c, bf ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).r
+    (∀ c, F2.ofBool ((run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).r
         (lab (.anc (.inl c) (lastStep h.two_le)))) =
       (∑ q, HX c q * ∑ j : Fin S₀ with j.val < (τX c q).val, flipX HX HZ τX τZ lab F j q) +
-        (∑ j : Fin S₀ with j.val < S₀ - 1, bf (F (lab (.anc (.inl c) j))).1.1) +
-        bf (F (lab (.anc (.inl c) (lastStep h.two_le)))).2) ∧
+        (∑ j : Fin S₀ with j.val < S₀ - 1, F2.ofBool (F (lab (.anc (.inl c) j))).1.1) +
+        F2.ofBool (F (lab (.anc (.inl c) (lastStep h.two_le)))).2) ∧
     ∀ q, toF (run β (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).v (W.dq q) =
       ∑ j, flipX HX HZ τX τZ lab F j q := by
   refine ⟨fun c => ?_, fun q => ?_⟩
@@ -329,11 +331,11 @@ check `c'` of `HZ` is the parity of the `Z` flips of its data qubits strictly be
 measurement and the flip of the measurement; the data carry all their `Z` flips. -/
 theorem slot_run_fault_z (h : XFirst HX HZ τX τZ) (hlab : Function.Injective lab)
     (hβ : SlotBasis β lab) (F : L → PF) :
-    (∀ c', bf ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).r
+    (∀ c', F2.ofBool ((run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).r
         (lab (.anc (.inr c') (lastStep h.two_le)))) =
       (∑ q, HZ c' q * ∑ j : Fin S₀ with j.val < (τZ c' q).val, flipZ HX HZ τX τZ lab F j q) +
-        (∑ j : Fin S₀ with j.val < S₀ - 1, bf (F (lab (.anc (.inr c') j))).1.1) +
-        bf (F (lab (.anc (.inr c') (lastStep h.two_le)))).2) ∧
+        (∑ j : Fin S₀ with j.val < S₀ - 1, F2.ofBool (F (lab (.anc (.inr c') j))).1.1) +
+        F2.ofBool (F (lab (.anc (.inr c') (lastStep h.two_le)))).2) ∧
     ∀ q, toF (run (fun l => !β l) (slotProg (cssH HX HZ) (cssτ τX τZ) lab W) F 0 0).v
         (W.dq q) = ∑ j, flipZ HX HZ τX τZ lab F j q := by
   refine ⟨fun c' => ?_, fun q => ?_⟩

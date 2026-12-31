@@ -261,7 +261,8 @@ theorem diamondNorm_biasState_sub_le {b : ℝ} (hb : b ≤ 1) {Φ : Matrix α α
       map_discardPrep, ← smul_sub, ← smul_sub, smul_comm]
     refine congrArg (X.trace • ·) ?_
     ext y y'
-    rcases zmod_two_cases y with rfl | rfl <;> rcases zmod_two_cases y' with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y' with rfl | rfl
+      <;>
       simp [biasState, pr, vecMulVec_apply, ketBit]; ring
   rw [h, diamondNorm_smul, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
   have h1 := diamondNorm_map_sub_map_le_two (discardPrep_isTP (α := α) (sum_ketBit 1))
@@ -502,7 +503,7 @@ theorem exists_conj_eq_biasState {ρ : M2} (hρ : ρ.PosSemidef) (hρ1 : ρ.trac
       exact h'
   have hsum : d 0 + d 1 = 1 := by
     have h := trace_unitary_conj hVV ρ
-    rw [hD, hρ1, trace_diagonal, sum_zmod2] at h
+    rw [hD, hρ1, trace_diagonal, F2.sum_eq] at h
     exact_mod_cast h
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   -- the larger eigenvalue first
@@ -511,7 +512,7 @@ theorem exists_conj_eq_biasState {ρ : M2} (hρ : ρ.PosSemidef) (hρ1 : ρ.trac
     · exact ⟨0, by rwa [zero_add]⟩
     · exact ⟨1, by rwa [h11]⟩
   have hsum' : d a + d (a + 1) = 1 := by
-    rcases zmod_two_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · rwa [zero_add]
     · rwa [h11, add_comm]
   set W : M2 := Matrix.of fun i j => V (a + i) j with hW
@@ -528,7 +529,7 @@ theorem exists_conj_eq_biasState {ρ : M2} (hρ : ρ.PosSemidef) (hρ1 : ρ.trac
     by_cases hij : i = j
     · subst hij
       rw [ite_eq_left rfl, ite_eq_left rfl]
-      rcases zmod_two_cases i with rfl | rfl
+      rcases F2.eq_zero_or_eq_one i with rfl | rfl
       · rw [add_zero, pr, ite_eq_left rfl]
         exact congrArg Complex.ofReal (by linarith)
       · rw [pr, ite_eq_right one_ne_zero]

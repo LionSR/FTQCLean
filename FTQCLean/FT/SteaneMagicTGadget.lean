@@ -283,13 +283,13 @@ theorem contractTwo_blkCX_injectTwo {A : Type} [AddCommGroup A] [Module F2 A] [F
   simp only [HilbertMB.Stab.mul_blkCX_apply, contractTwo, injectTwo, Matrix.of_apply,
     HilbertMB.Stab.blkCXBits, Function.update_apply, Matrix.diagonal_apply]
   rw [Finset.sum_eq_single x, Finset.sum_eq_single (l + x)]
-  · have hl : l + x + x = l := by rw [add_assoc, f2_add_self, add_zero]
+  · have hl : l + x + x = l := by rw [add_assoc, ZModModule.add_self, add_zero]
     by_cases hxy : x = y
     · subst hxy
       simp [hl]
     · simp [hxy]
   · intro b _ hb
-    have : ¬ b + x = l := fun h => hb (by rw [← h, add_assoc, f2_add_self, add_zero])
+    have : ¬ b + x = l := fun h => hb (by rw [← h, add_assoc, ZModModule.add_self, add_zero])
     simp [this]
   · simp
   · intro a _ ha
@@ -328,7 +328,7 @@ theorem corr_teleport_eq (o : F2) :
     simp
   have h11 : (fun _ : Fin 1 => (1 : F2)) + (fun _ => 1) = fun _ => 0 := by
     funext i
-    exact f2_add_self (1 : F2)
+    exact ZModModule.add_self (1 : F2)
   have h00 : (fun _ : Fin 1 => (0 : F2)) + (fun _ => 0) = fun _ => 0 := by
     funext i
     simp
@@ -479,7 +479,7 @@ theorem TMagicBranch.isFTGate (b : TMagicBranch) :
       b.faults := by
   obtain ⟨c, hc⟩ := corr_teleport_eq b.meas.outcome
   have hG := (F.toIdealDecoder z hMin steane_distGE).transversal_isFTBlockGate
-    (fun _ => HilbertMB.Stab.blkCX_unitary PauliFrame.f2_add_self
+    (fun _ => HilbertMB.Stab.blkCX_unitary ZModModule.add_self
       (by decide : (0 : Fin 2) ≠ 1))
     (HilbertMB.Stab.blkCX_mul_encoder F hZ hX z (by decide : (0 : Fin 2) ≠ 1)) b.cx.hΦ b.cx.hF
   have hC := F.transversal1_isFTGate z hMin steane_distGE

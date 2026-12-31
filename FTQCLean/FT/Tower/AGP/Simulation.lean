@@ -689,14 +689,11 @@ def tp (β : L → Bool) (F : FL L → Fault) (ω : FL L → Bool) (l : L) : Boo
 def Dif (s s' : St (FQ Q L) (FL L) (FL L × Bool)) (t t' : St Q L (L × Bool)) : Prop :=
   ∀ q p, ∃ κ, syn κ = 0 ∧ bl s' p q = bl s p q + κ ∧ t'.pic p q = t.pic p q + par κ
 
-theorem w7_add_self (x : W7) : x + x = 0 :=
-  funext fun i => CharTwo.add_self_eq_zero (x i)
-
 omit [DecidableEq L] in
 theorem awE_two (σ : Slot L) (t : Fin 3) (p : Bool) : awE β F ω' σ t p = awE β F ω σ t p +
     (aw (pol β σ) p 0 (fun x => ω (att σ t x)) + aw (pol β σ) p 0 fun x => ω' (att σ t x)) := by
   rw [awE, awE, aw_tape _ _ _ fun x => ω' (att σ t x), aw_tape _ _ _ fun x => ω (att σ t x),
-    ← add_assoc, add_assoc (aw _ _ _ 0), w7_add_self, add_zero]
+    ← add_assoc, add_assoc (aw _ _ _ 0), Bool.pi_add_self, add_zero]
 
 omit [DecidableEq Q] [DecidableEq L] in
 theorem Hist.fO_eq {s : St (FQ Q L) (FL L) (FL L × Bool)} {e : L × Bool} (h : Hist β F ω s e) :
@@ -808,7 +805,7 @@ theorem dif_loc {l : L} {op : Op Q} {s s' : St (FQ Q L) (FL L) (FL L × Bool)}
         rw [o1.fO_eq] at a2 a3
         rw [o1'.fO_eq] at a2' a3'
         refine ⟨κ + κ', by rw [syn_add, a1, a1', add_zero], ?_, ?_⟩
-        · rw [a3, a3', add_right_comm, ← add_assoc κ, w7_add_self, zero_add]
+        · rw [a3, a3', add_right_comm, ← add_assoc κ, Bool.pi_add_self, zero_add]
         · rw [base_out hk, base_out hk, add_right_comm, d3, par_add, a2, a2', d2,
             add_right_comm (y k p) δ, add_comm _ δ, dec_add_of_syn d1]
           have : ∀ A B C D E : Bool, C + E + B + D = C + D + E + (A + (B + A)) := by decide

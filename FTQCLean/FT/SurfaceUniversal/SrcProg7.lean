@@ -31,9 +31,10 @@ open LogicalCompile
 theorem rf_y_corr (y d : F2) :
     MagicRealize.rf (Real.pi / 4) (d + y) =
       (if d = 1 then 1 else Complex.exp (((-(Real.pi / 2) : ℝ) : ℂ) * Complex.I)) *
-        (sgn ((d + 1) * y) * MagicRealize.rf (-(Real.pi / 4)) y) := by
+        (F2.sign ℂ ((d + 1) * y) * MagicRealize.rf (-(Real.pi / 4)) y) := by
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp only [rf_eq, sgn, show (1 : F2) + 1 = 0 from rfl, add_zero, zero_add, mul_zero, mul_one,
+    simp only [rf_eq, F2.sign_eq_ite, show (1 : F2) + 1 = 0 from rfl, add_zero, zero_add, mul_zero,
+      mul_one,
       one_mul, ↓reduceIte, one_ne_zero, zero_ne_one, neg_mul, neg_exp',
       MagicRealize.exp_mul_exp] <;>
     congr 2 <;> push_cast <;> ring
@@ -67,6 +68,6 @@ theorem nonempty_round7 :
     simp only [RoundLayout.posFactor, hfil, Finset.prod_singleton, ↓reduceIte, hc,
       Pi.smul_apply, smul_eq_mul, stateY_vec_apply, rf_y_corr y]
     linear_combination (c * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * E * MagicRealize.rf (-(Real.pi / 4)) y) *
-      RoundLayout.sgn_mul_self ((d + 1) * y)
+      F2.sign_mul_self (R := ℂ) ((d + 1) * y)
 
 end SurfaceComputation

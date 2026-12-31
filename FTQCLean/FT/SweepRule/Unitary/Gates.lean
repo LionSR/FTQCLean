@@ -16,7 +16,7 @@ products of `Qubit.hadamard`. `exists_isCode`: the code space is not zero.
 -/
 
 open Finset Matrix
-open LinearCode (sgn sgn_add sgn_sum)
+open LinearCode ( sgn_sum)
 
 namespace SweepRule.Unitary
 
@@ -79,13 +79,13 @@ theorem gate_ccz (m : Fin 3) (Φ : State (Dat L) (Anc L)) :
   funext u
   have key : ∀ fs : List (Dat L), ((fs.map fun f => Clifford.ccz (Sum.inl (control f false))
       (Sum.inl (control f true)) (Sum.inr f)).prod *ᵥ join Φ) u = (fs.map fun f =>
-        sgn (u (.inl (control f false)) * u (.inl (control f true)) * u (.inr f))).prod *
+        F2.sign ℂ (u (.inl (control f false)) * u (.inl (control f true)) * u (.inr f))).prod *
           join Φ u := by
     intro fs
     induction fs with
     | nil => simp
     | cons f fs ih =>
-      have h : ∀ a b c : F2, (-1 : ℂ) ^ (a.val * b.val * c.val) = sgn (a * b * c) := by
+      have h : ∀ a b c : F2, (-1 : ℂ) ^ (a.val * b.val * c.val) = F2.sign ℂ (a * b * c) := by
         have h1 : ∀ a b c : F2, (a.val * b.val * c.val) = (a * b * c).val := by decide
         exact fun a b c => by rw [h1]; rfl
       rw [List.map_cons, List.prod_cons, ← mulVec_mulVec, Clifford.ccz, mulVec_diagonal, ih, h]
@@ -99,13 +99,13 @@ theorem gate_ccz (m : Fin 3) (Φ : State (Dat L) (Anc L)) :
   split_ifs
   · rw [(exists_controls f).choose_spec.choose_spec fun l => (u ∘ Sum.inl) l]
     rfl
-  · rw [zero_mul, LinearCode.sgn_zero]
+  · rw [zero_mul, F2.sign_zero]
 
 /-- A tensor product of Hadamard gates. -/
 theorem piKron_hadamard {ι : Type} [Fintype ι] (u v : ι → F2) :
     Matrix.piKron (fun _ : ι => Qubit.hadamard) u v =
-      ((√2 : ℝ) ^ Fintype.card ι : ℂ)⁻¹ * sgn (v ⬝ᵥ u) := by
-  have h : ∀ a b : F2, (-1 : ℂ) ^ (a.val * b.val) = sgn (b * a) := by
+      ((√2 : ℝ) ^ Fintype.card ι : ℂ)⁻¹ * F2.sign ℂ (v ⬝ᵥ u) := by
+  have h : ∀ a b : F2, (-1 : ℂ) ^ (a.val * b.val) = F2.sign ℂ (b * a) := by
     have h1 : ∀ a b : F2, a.val * b.val = (b * a).val := by decide
     exact fun a b => by rw [h1]; rfl
   simp only [Matrix.piKron_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
@@ -162,7 +162,7 @@ theorem exists_isCode (L : ℕ) [NeZero L] : ∃ ψ : Vec (Dat L), IsCode ψ ∧
     ⟨fun C hC y => if_congr ⟨?_, ?_⟩ rfl rfl, fun C _ y hy => ?_⟩, fun h => ?_⟩
   · rintro ⟨C', hC', h⟩
     refine ⟨C' + C, hC'.add hC, ?_⟩
-    rw [hadd, ← vec_add_add_cancel y (res (Dim.coboundary C)), h]
+    rw [hadd, ← F2.vec_add_add_cancel y (res (Dim.coboundary C)), h]
     rfl
   · rintro ⟨C', hC', rfl⟩
     exact ⟨C' + C, hC'.add hC, by rw [hadd]; rfl⟩

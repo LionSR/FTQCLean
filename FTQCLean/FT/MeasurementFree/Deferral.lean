@@ -75,7 +75,7 @@ theorem liftF_mulVec (M : (L → F2) → Matrix (Q → F2) (Q → F2) ℂ) (Ψ :
 
 /-- A Pauli operator `X^a Z^b` applied to a vector: a shift by `a` and the sign of `b`. -/
 theorem mulVec_pmat (a b : Q → F2) (φ : (Q → F2) → ℂ) (u : Q → F2) :
-    (pmat a b *ᵥ φ) u = sg (b ⬝ᵥ (u + a)) * φ (u + a) := by
+    (pmat a b *ᵥ φ) u = F2.sign ℂ (b ⬝ᵥ (u + a)) * φ (u + a) := by
   simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
   rw [Finset.sum_eq_single (u + a)]
   · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
@@ -97,12 +97,6 @@ theorem mulVec_cnot {c t : Q} (h : c ≠ t) (φ : (Q → F2) → ℂ) (u : Q →
     exact hv (by rw [show u = cmap c t v from he, cmap_cmap h])
   · simp
 
-omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
-/-- Addition of bit strings on `Q ⊕ L` is addition of the two parts. -/
-theorem elim_add (a a' : Q → F2) (c c' : L → F2) :
-    Sum.elim a c + Sum.elim a' c' = Sum.elim (a + a') (c + c') := by
-  funext i; cases i <;> rfl
-
 omit [DecidableEq Q] [DecidableEq L] in
 /-- The dot product with a bit string on `Q ⊕ L` splits over its two parts. -/
 theorem dot_elim (z : Q ⊕ L → F2) (a : Q → F2) (c : L → F2) :
@@ -117,11 +111,12 @@ theorem conj_vecMulVec' (M : Matrix (Q → F2) (Q → F2) ℂ) (φ : (Q → F2) 
 omit [Fintype Q] [DecidableEq Q] in
 /-- A sign of a vector cancels in its rank-one operator. -/
 theorem vecMulVec_sg_smul (s : F2) (φ : (Q → F2) → ℂ) :
-    vecMulVec (sg s • φ) (star (sg s • φ)) = vecMulVec φ (star φ) := by
+    vecMulVec (F2.sign ℂ s • φ) (star (F2.sign ℂ s • φ)) = vecMulVec φ (star φ) := by
   ext a b
   simp only [vecMulVec_apply, Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_mul', star_sg]
-  rw [show sg s * φ a * (sg s * star (φ b)) = (sg s * sg s) * (φ a * star (φ b)) by ring,
-    sg_mul_self, one_mul]
+  rw [show F2.sign ℂ s * φ a * (F2.sign ℂ s * star (φ b)) =
+    (F2.sign ℂ s * F2.sign ℂ s) * (φ a * star (φ b)) by ring,
+    F2.sign_mul_self, one_mul]
 
 omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
 /-- Two bit strings on `Q ⊕ L` are equal exactly when both parts are. -/
@@ -248,14 +243,14 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 /-- The product of two Pauli operators `X^a Z^b X^a' Z^b'` is `X^(a + a') Z^(b + b')` up to the
 sign `(-1)^(b · a')`. -/
 theorem pmat_mul_pmat (a b a' b' : Q → F2) :
-    pmat a b * pmat a' b' = sg (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
+    pmat a b * pmat a' b' = F2.sign ℂ (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
   ext u v
   rw [pmat_mul_apply, pmat_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul]
   by_cases h : u + a = v + a'
   · have h' : u = v + (a + a') := by
       calc u = u + a + a := by rw [add_assoc, F2.vec_add_self, add_zero]
         _ = v + (a + a') := by rw [h]; abel
-    rw [ite_eq_left h, ite_eq_left h', h, ← sg_add, ← sg_add]
+    rw [ite_eq_left h, ite_eq_left h', h, ← F2.sign_add, ← F2.sign_add]
     congr 1
     simp only [dotProduct_add, add_dotProduct]
     abel
@@ -273,19 +268,19 @@ theorem pmat_zero_zero' : pmat (0 : Q → F2) 0 = 1 := by
 its eigenvalue. -/
 theorem Z_mul_measProjZ (q : Q) (β : F2) :
     pmat 0 (Pi.single q 1) * Pauli.measProj (Pauli.Z q) β =
-      sg β • Pauli.measProj (Pauli.Z q) β := by
+      F2.sign ℂ β • Pauli.measProj (Pauli.Z q) β := by
   have hZ := pmatZ_mul_self q
   rw [measProj_Z, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, hZ]
-  rcases F2.eq_zero_or_eq_one β with rfl | rfl <;> simp only [sg_zero, sg_one] <;> module
+  rcases F2.eq_zero_or_eq_one β with rfl | rfl <;> simp only [F2.sign_zero, F2.sign_one] <;> module
 
 /-- A projection onto an eigenspace of `Z` on the qubit `q` absorbs a `Z` on `q`, with its
 eigenvalue. -/
 theorem measProjZ_mul_Z (q : Q) (β : F2) :
     Pauli.measProj (Pauli.Z q) β * pmat 0 (Pi.single q 1) =
-      sg β • Pauli.measProj (Pauli.Z q) β := by
+      F2.sign ℂ β • Pauli.measProj (Pauli.Z q) β := by
   have hZ := pmatZ_mul_self q
   rw [measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, hZ]
-  rcases F2.eq_zero_or_eq_one β with rfl | rfl <;> simp only [sg_zero, sg_one] <;> module
+  rcases F2.eq_zero_or_eq_one β with rfl | rfl <;> simp only [F2.sign_zero, F2.sign_one] <;> module
 
 /-- Moving a Pauli operator on the qubit `q` through a projection onto an eigenspace of `Z`
 on `q`: its `X` part flips the outcome. -/
@@ -293,17 +288,17 @@ theorem measProjZ_mul_pmat_single (q : Q) (β x z : F2) :
     Pauli.measProj (Pauli.Z q) β * pmat (Pi.single q x) (Pi.single q z) =
       pmat (Pi.single q x) (Pi.single q z) * Pauli.measProj (Pauli.Z q) (β + x) := by
   have hc : pmat 0 (Pi.single q 1) * pmat (Pi.single q x) (Pi.single q z) =
-      sg x • (pmat (Pi.single q x) (Pi.single q z) * pmat 0 (Pi.single q 1)) := by
+      F2.sign ℂ x • (pmat (Pi.single q x) (Pi.single q z) * pmat 0 (Pi.single q 1)) := by
     rw [pmat_mul_pmat, pmat_mul_pmat, smul_smul, zero_add, add_zero, add_comm (Pi.single q 1)]
     simp
   rw [measProj_Z, measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    hc, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, sg_add]
-  rw [smul_smul, mul_comm (sg β)]
+    hc, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, F2.sign_add]
+  rw [smul_smul, mul_comm (F2.sign ℂ β)]
 
 /-- Moving a Pauli operator through the Hadamard gate on `q` exchanges its `X` and `Z` parts
 at `q`, with the sign of `Y`. -/
 theorem hadamard_mul_pmat (q : Q) (a b : Q → F2) :
-    Clifford.hadamard q * pmat a b = sg (a q * b q) •
+    Clifford.hadamard q * pmat a b = F2.sign ℂ (a q * b q) •
       (pmat (Function.update a q (b q)) (Function.update b q (a q)) * Clifford.hadamard q) := by
   rw [pmat, Clifford.hadamard_mul_toMatrix, PauliAut.hadamard_apply, ← Matrix.smul_mul]
   congr 1
@@ -312,7 +307,7 @@ theorem hadamard_mul_pmat (q : Q) (a b : Q → F2) :
 /-- Moving a Pauli operator on the qubit `q` through the Hadamard gate on `q`. -/
 theorem hadamard_mul_pmat_single (q : Q) (x z : F2) :
     Clifford.hadamard q * pmat (Pi.single q x) (Pi.single q z) =
-      sg (x * z) • (pmat (Pi.single q z) (Pi.single q x) * Clifford.hadamard q) := by
+      F2.sign ℂ (x * z) • (pmat (Pi.single q z) (Pi.single q x) * Clifford.hadamard q) := by
   rw [hadamard_mul_pmat]
   simp [Pi.single, Function.update_idem]
 
@@ -324,7 +319,7 @@ theorem hadamard_conj_measProjZ (q : Q) (β : F2) :
       pmat (Pi.single q 1) 0 := by
     have h := hadamard_mul_pmat_single q 0 1
     rw [Pi.single_zero] at h
-    rw [h, zero_mul, sg_zero, one_smul, Matrix.mul_assoc,
+    rw [h, zero_mul, F2.sign_zero, one_smul, Matrix.mul_assoc,
       Clifford.hadamard_mul_self, Matrix.mul_one]
   rw [measProj_Z, measProj_X, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
     Matrix.mul_one, Clifford.hadamard_mul_self, Matrix.mul_smul, Matrix.smul_mul, hZ]
@@ -364,20 +359,20 @@ theorem hadamard_eq_smul (q : Q) : Clifford.hadamard q =
 
 /-- A sign of an operator cancels in the conjugation by it. -/
 theorem conj_sg_smul (s : F2) (K σ : Matrix (Q → F2) (Q → F2) ℂ) :
-    (sg s • K) * σ * (sg s • K)ᴴ = K * σ * Kᴴ := by
+    (F2.sign ℂ s • K) * σ * (F2.sign ℂ s • K)ᴴ = K * σ * Kᴴ := by
   rw [conjTranspose_smul, star_sg, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-    sg_mul_self, one_smul]
+    F2.sign_mul_self, one_smul]
 
 /-- The ideal Kraus operators of a preparation of `|0⟩`: measure `Z` and flip back. -/
 theorem baseKraus_prep_false (q : Q) (m : Bool) :
     baseKraus false (.prep q) m =
-      pmat (Pi.single q (bf m)) 0 * Pauli.measProj (Pauli.Z q) (bf m) := by
+      pmat (Pi.single q (F2.ofBool m)) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool m) := by
   simp [baseKraus, toF_single]
 
 /-- The ideal Kraus operators of a preparation of `|+⟩`: measure `X` and flip back. -/
 theorem baseKraus_prep_true (q : Q) (m : Bool) :
     baseKraus true (.prep q) m =
-      pmat 0 (Pi.single q (bf m)) * Pauli.measProj (Pauli.X q) (bf m) := by
+      pmat 0 (Pi.single q (F2.ofBool m)) * Pauli.measProj (Pauli.X q) (F2.ofBool m) := by
   simp [baseKraus, toF_single]
 
 /-- An `X` before the reset to `|0⟩` exchanges its two Kraus operators. -/
@@ -386,13 +381,14 @@ theorem reset_mul_X (q : Q) (t : F2) :
       pmat (Pi.single q (t + 1)) 0 * Pauli.measProj (Pauli.Z q) (t + 1) := by
   have h := measProjZ_mul_pmat_single q t 1 0
   rw [Pi.single_zero] at h
-  rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul,
+  rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, pmat_mul_pmat, zero_dotProduct, F2.sign_zero,
+    one_smul,
     add_zero, ← Pi.single_add]
 
 /-- A `Z` before the reset to `|0⟩` changes its Kraus operators by a sign. -/
 theorem reset_mul_Z (q : Q) (t : F2) :
     pmat (Pi.single q t) 0 * Pauli.measProj (Pauli.Z q) t * pmat 0 (Pi.single q 1) =
-      sg t • (pmat (Pi.single q t) 0 * Pauli.measProj (Pauli.Z q) t) := by
+      F2.sign ℂ t • (pmat (Pi.single q t) 0 * Pauli.measProj (Pauli.Z q) t) := by
   rw [Matrix.mul_assoc, measProjZ_mul_Z, Matrix.mul_smul]
 
 /-- A `Z` after the reset to `|0⟩` does nothing. -/
@@ -402,11 +398,11 @@ theorem Z_mul_reset (q : Q) (z t : F2) :
   rcases F2.eq_zero_or_eq_one z with rfl | rfl
   · rw [Pi.single_zero, pmat_zero_zero', Matrix.one_mul]
   · have hc : pmat 0 (Pi.single q 1) * pmat (Pi.single q t) 0 =
-        sg t • (pmat (Pi.single q t) 0 * pmat 0 (Pi.single q 1)) := by
+        F2.sign ℂ t • (pmat (Pi.single q t) 0 * pmat 0 (Pi.single q 1)) := by
       rw [pmat_mul_pmat, pmat_mul_pmat, zero_add, add_zero, zero_add, add_zero,
-        zero_dotProduct, sg_zero, one_smul, single_dotProduct, Pi.single_eq_same, one_mul]
+        zero_dotProduct, F2.sign_zero, one_smul, single_dotProduct, Pi.single_eq_same, one_mul]
     rw [← Matrix.mul_assoc, hc, Matrix.smul_mul, Matrix.mul_assoc, Z_mul_measProjZ,
-      Matrix.mul_smul, smul_smul, sg_mul_self, one_smul]
+      Matrix.mul_smul, smul_smul, F2.sign_mul_self, one_smul]
 
 /-- The Hadamard gate conjugates the Kraus operators of the reset to `|0⟩` into those of the
 reset to `|+⟩`. -/
@@ -414,7 +410,7 @@ theorem hadamard_conj_reset (q : Q) (t : F2) :
     Clifford.hadamard q * (pmat (Pi.single q t) 0 * Pauli.measProj (Pauli.Z q) t) *
         Clifford.hadamard q = pmat 0 (Pi.single q t) * Pauli.measProj (Pauli.X q) t := by
   have h := hadamard_mul_pmat_single q t 0
-  rw [Pi.single_zero, mul_zero, sg_zero, one_smul] at h
+  rw [Pi.single_zero, mul_zero, F2.sign_zero, one_smul] at h
   rw [← Matrix.mul_assoc, h, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc _ _
     (Clifford.hadamard q), hadamard_conj_measProjZ]
 
@@ -433,11 +429,11 @@ theorem sum_reset_hadamard (q : Q) (τ : Matrix (Q → F2) (Q → F2) ℂ) :
   set c : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
   set B : F2 → Matrix (Q → F2) (Q → F2) ℂ := fun t =>
     pmat (Pi.single q t) 0 * Pauli.measProj (Pauli.Z q) t with hB
-  have hD : ∀ t, B t * Clifford.hadamard q = c • (B (t + 1) + sg t • B t) := by
+  have hD : ∀ t, B t * Clifford.hadamard q = c • (B (t + 1) + F2.sign ℂ t • B t) := by
     intro t
     rw [hadamard_eq_smul, Matrix.mul_smul, Matrix.mul_add, hB, reset_mul_X, reset_mul_Z]
   have hconj : ∀ t, B t * (Clifford.hadamard q * τ * Clifford.hadamard q) * (B t)ᴴ =
-      (c * star c) • ((B (t + 1) + sg t • B t) * τ * (B (t + 1) + sg t • B t)ᴴ) := by
+      (c * star c) • ((B (t + 1) + F2.sign ℂ t • B t) * τ * (B (t + 1) + F2.sign ℂ t • B t)ᴴ) := by
     intro t
     have hH : (B t * Clifford.hadamard q)ᴴ = Clifford.hadamard q * (B t)ᴴ := by
       rw [conjTranspose_mul, Clifford.hadamard_conjTranspose]
@@ -446,9 +442,10 @@ theorem sum_reset_hadamard (q : Q) (τ : Matrix (Q → F2) (Q → F2) ℂ) :
       rw [hH]; simp only [Matrix.mul_assoc], hD, conjTranspose_smul, Matrix.smul_mul,
       Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_comm (star c)]
   simp only [baseKraus_prep_false]
-  change ∑ m : Bool, B (bf m) * _ * (B (bf m))ᴴ = ∑ m : Bool, B (bf m) * τ * (B (bf m))ᴴ
+  change ∑ m : Bool, B (F2.ofBool m) * _ * (B (F2.ofBool m))ᴴ = ∑ m : Bool,
+    B (F2.ofBool m) * τ * (B (F2.ofBool m))ᴴ
   have hc : c * star c = 2⁻¹ := inv_sqrt_two_mul_self'
-  simp only [hconj, hc, Fintype.sum_bool, bf_true, bf_false, sg_zero, sg_one,
+  simp only [hconj, hc, Fintype.sum_bool, bf_true, bf_false, F2.sign_zero, F2.sign_one,
     zero_add, show (1 : F2) + 1 = 0 from rfl, conjTranspose_add, conjTranspose_smul, one_smul,
     Matrix.mul_add, Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, star_neg, star_one]
   module
@@ -460,22 +457,23 @@ theorem measX_kraus (q : Q) (x0 z0 x1 z1 x2 z2 β : F2) : ∃ s : F2,
     pmat (Pi.single q x2) (Pi.single q z2) * (Clifford.hadamard q *
       (pmat (Pi.single q x1) (Pi.single q z1) * (Pauli.measProj (Pauli.Z q) β *
         (pmat (Pi.single q x0) (Pi.single q z0) * Clifford.hadamard q)))) =
-      sg s • (pmat (Pi.single q (x2 + z1 + z0)) (Pi.single q (z2 + x1 + x0)) *
+      F2.sign ℂ s • (pmat (Pi.single q (x2 + z1 + z0)) (Pi.single q (z2 + x1 + x0)) *
         Pauli.measProj (Pauli.X q) (β + x0)) := by
   set H := Clifford.hadamard q
   have hHH : H * H = 1 := Clifford.hadamard_mul_self q
   have e1 := measProjZ_mul_pmat_single q β x0 z0
   have e2 : pmat (Pi.single q x1) (Pi.single q z1) * pmat (Pi.single q x0) (Pi.single q z0) =
-      sg (z1 * x0) • pmat (Pi.single q (x1 + x0)) (Pi.single q (z1 + z0)) := by
+      F2.sign ℂ (z1 * x0) • pmat (Pi.single q (x1 + x0)) (Pi.single q (z1 + z0)) := by
     rw [pmat_mul_pmat, ← Pi.single_add, ← Pi.single_add]
     simp
   have e3 : H * pmat (Pi.single q (x1 + x0)) (Pi.single q (z1 + z0)) * H =
-      sg ((x1 + x0) * (z1 + z0)) • pmat (Pi.single q (z1 + z0)) (Pi.single q (x1 + x0)) := by
+      F2.sign ℂ ((x1 + x0) * (z1 + z0)) • pmat (Pi.single q (z1 + z0)) (Pi.single q (x1 + x0)) := by
     rw [hadamard_mul_pmat_single, Matrix.smul_mul, Matrix.mul_assoc, hHH, Matrix.mul_one]
   have e4 := hadamard_conj_measProjZ q (β + x0)
   have e5 : pmat (Pi.single q x2) (Pi.single q z2) *
       pmat (Pi.single q (z1 + z0)) (Pi.single q (x1 + x0)) =
-      sg (z2 * (z1 + z0)) • pmat (Pi.single q (x2 + z1 + z0)) (Pi.single q (z2 + x1 + x0)) := by
+      F2.sign ℂ (z2 * (z1 + z0)) • pmat (Pi.single q (x2 + z1 + z0)) (Pi.single q (z2 + x1 + x0)) :=
+        by
     rw [pmat_mul_pmat, ← Pi.single_add, ← Pi.single_add, add_assoc, add_assoc]
     simp
   refine ⟨z1 * x0 + (x1 + x0) * (z1 + z0) + z2 * (z1 + z0), ?_⟩
@@ -491,8 +489,8 @@ theorem measX_kraus (q : Q) (x0 z0 x1 z1 x2 z2 β : F2) : ∃ s : F2,
         simp only [Matrix.mul_assoc, hHY]
     _ = _ := by
         rw [e2, e4, Matrix.mul_smul, Matrix.smul_mul, e3, Matrix.mul_smul, Matrix.mul_smul,
-          Matrix.smul_mul, Matrix.smul_mul, e5, Matrix.smul_mul, smul_smul, smul_smul, sg_add,
-          sg_add]
+          Matrix.smul_mul, Matrix.smul_mul, e5, Matrix.smul_mul, smul_smul, smul_smul, F2.sign_add,
+          F2.sign_add]
 
 /-- Conjugating a sum of conjugations by `M` is the sum of the conjugations by the products. -/
 theorem conj_sum (M : Matrix (Q → F2) (Q → F2) ℂ) (N : Bool → Matrix (Q → F2) (Q → F2) ℂ)
@@ -518,17 +516,17 @@ theorem prep_hadamard_kraus (q : Q) (x2 z2 a b : F2) (σ : Matrix (Q → F2) (Q 
   have hZB : ∀ m, pmat (Pi.single q a) (Pi.single q b) * B m = pmat (Pi.single q a) 0 * B m := by
     intro m
     have h := pmat_mul_pmat (Pi.single q a) 0 0 (Pi.single q b)
-    rw [zero_dotProduct, sg_zero, one_smul, add_zero, zero_add] at h
+    rw [zero_dotProduct, F2.sign_zero, one_smul, add_zero, zero_add] at h
     rw [← h, Matrix.mul_assoc, hB]
     simp only [baseKraus_prep_false]
     rw [Z_mul_reset]
   have hHX : H * pmat (Pi.single q a) 0 = pmat 0 (Pi.single q a) * H := by
     have h := hadamard_mul_pmat_single q a 0
-    rw [Pi.single_zero, mul_zero, sg_zero, one_smul] at h
+    rw [Pi.single_zero, mul_zero, F2.sign_zero, one_smul] at h
     exact h
   have hP2 : pmat (Pi.single q x2) (Pi.single q (z2 + a)) =
       pmat (Pi.single q x2) (Pi.single q z2) * pmat 0 (Pi.single q a) := by
-    rw [pmat_mul_pmat, dotProduct_zero, sg_zero, one_smul, add_zero, Pi.single_add]
+    rw [pmat_mul_pmat, dotProduct_zero, F2.sign_zero, one_smul, add_zero, Pi.single_add]
   have hK : ∀ m, baseKraus true (.prep q) m = H * B m * H := by
     intro m
     rw [hB]
@@ -701,11 +699,11 @@ theorem cqOf_pmat (x z : lv.B.Q ⊕ lv.B.L → F2) (Ψ : (lv.B.Q ⊕ lv.B.L → 
   set zL : lv.B.L → F2 := fun l => z (Sum.inr l)
   have hx : x = Sum.elim xQ xL := (Sum.elim_comp_inl_inr x).symm
   have hm : ∀ c, memb lv (pmat x z *ᵥ Ψ) c =
-      sg (zL ⬝ᵥ (c + xL)) • (pmat xQ zQ *ᵥ memb lv Ψ (c + xL)) := by
+      F2.sign ℂ (zL ⬝ᵥ (c + xL)) • (pmat xQ zQ *ᵥ memb lv Ψ (c + xL)) := by
     intro c
     funext a
     simp only [memb, Pi.smul_apply, smul_eq_mul, mulVec_pmat]
-    rw [hx, elim_add, dot_elim, sg_add]
+    rw [hx, ← Sum.elim_add_add, dot_elim, F2.sign_add]
     ring
   rw [cqOf_eq_sum, cqOf_eq_sum, Finset.mul_sum, Finset.sum_mul]
   refine Fintype.sum_equiv (Equiv.addRight xL) _ _ fun c => ?_
@@ -736,7 +734,7 @@ bit `r l` and the other cells give `r` with `0` at `l`. -/
 theorem crec_eq_iff_of_meas {l : lv.B.L} (hm : isMeasAt lv l = true) (c : lv.B.L → F2)
     (r : lv.B.L → Bool) :
     crec lv c = r ↔
-      c l = bf (r l) ∧ crec lv (Function.update c l 0) = Function.update r l false := by
+      c l = F2.ofBool (r l) ∧ crec lv (Function.update c l 0) = Function.update r l false := by
   rw [crec_update]
   constructor
   · rintro rfl
@@ -800,8 +798,8 @@ theorem cqOf_cnot_meas {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = true)
     {Ψ : (lv.B.Q ⊕ lv.B.L → F2) → ℂ} (hΨ : ∀ u, u (Sum.inr l) ≠ 0 → Ψ u = 0)
     (r : lv.B.L → Bool) :
     cqOf lv (Clifford.cnot (Sum.inl q) (Sum.inr l) *ᵥ Ψ) r =
-      Pauli.measProj (Pauli.Z q) (bf (r l)) * cqOf lv Ψ (Function.update r l false) *
-        (Pauli.measProj (Pauli.Z q) (bf (r l)))ᴴ := by
+      Pauli.measProj (Pauli.Z q) (F2.ofBool (r l)) * cqOf lv Ψ (Function.update r l false) *
+        (Pauli.measProj (Pauli.Z q) (F2.ofBool (r l)))ᴴ := by
   have hmb : ∀ c, memb lv (Clifford.cnot (Sum.inl q) (Sum.inr l) *ᵥ Ψ) c =
       Pauli.measProj (Pauli.Z q) (c l) *ᵥ memb lv Ψ (Function.update c l 0) := by
     intro c
@@ -817,21 +815,21 @@ theorem cqOf_cnot_meas {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = true)
       exact h (by rw [← add_zero (a q), ← h', ← add_assoc, add_comm (a q), add_assoc,
         F2.add_self, add_zero])
   rw [cqOf_eq_sum, cqOf_eq_sum, Finset.mul_sum, Finset.sum_mul]
-  set P := Pauli.measProj (Pauli.Z q) (bf (r l))
+  set P := Pauli.measProj (Pauli.Z q) (F2.ofBool (r l))
   set G : (lv.B.L → F2) → Matrix (lv.B.Q → F2) (lv.B.Q → F2) ℂ := fun c' =>
     if crec lv c' = Function.update r l false then
       vecMulVec (P *ᵥ memb lv Ψ c') (star (P *ᵥ memb lv Ψ c')) else 0 with hG
   have hl : ∀ c, (if crec lv c = r then vecMulVec (memb lv
       (Clifford.cnot (Sum.inl q) (Sum.inr l) *ᵥ Ψ) c) (star (memb lv
       (Clifford.cnot (Sum.inl q) (Sum.inr l) *ᵥ Ψ) c)) else 0) =
-      if c l = bf (r l) then G (Function.update c l 0) else 0 := by
+      if c l = F2.ofBool (r l) then G (Function.update c l 0) else 0 := by
     intro c
     by_cases h0 : crec lv c = r
     · obtain ⟨h1, h2⟩ := (crec_eq_iff_of_meas lv hm c r).1 h0
       rw [ite_eq_left h0, ite_eq_left h1, hG]
       simp only [ite_eq_left h2, hmb, h1, P]
     · rw [ite_eq_right h0]
-      by_cases h1 : c l = bf (r l)
+      by_cases h1 : c l = F2.ofBool (r l)
       · rw [ite_eq_left h1, hG]
         simp only
         rw [ite_eq_right fun h2 => h0 ((crec_eq_iff_of_meas lv hm c r).2 ⟨h1, h2⟩)]
@@ -862,10 +860,10 @@ theorem cqOf_cnot_prep {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = false)
   have hBv : ∀ (x : F2) (φ : (lv.B.Q → F2) → ℂ) (a : lv.B.Q → F2),
       (B (decide (x = 1)) *ᵥ φ) a = if a q = 0 then φ (a + Pi.single q x) else 0 := by
     intro x φ a
-    have hx : bf (decide (x = 1)) = x := by
+    have hx : F2.ofBool (decide (x = 1)) = x := by
       rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
     simp only [hB, baseKraus, Bool.false_eq_true, ite_false, ← mulVec_mulVec, mulVec_pmat,
-      measProj_Z_mulVec, toF_single, hx, zero_dotProduct, sg_zero, one_mul, Pi.add_apply,
+      measProj_Z_mulVec, toF_single, hx, zero_dotProduct, F2.sign_zero, one_mul, Pi.add_apply,
       Pi.single_eq_same]
     by_cases ha : a q = 0
     · rw [ha, zero_add, ite_eq_left rfl, ite_eq_left rfl]
@@ -912,7 +910,7 @@ theorem cqOf_cnot_prep {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = false)
     · simp [hc, memb_eq_zero hΨ hc]
 
 /-- Reading a bit as a boolean and back. -/
-theorem bf_decide (x : F2) : bf (decide (x = 1)) = x := by
+theorem bf_decide (x : F2) : F2.ofBool (decide (x = 1)) = x := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
 
 /-- A fault restricted to one qubit of `Q`. -/
@@ -987,10 +985,10 @@ theorem cqOf_eq_zero {l : lv.B.L} {Ψ : (lv.B.Q ⊕ lv.B.L → F2) → ℂ}
 
 /-- A sign of the vector cancels in `cqOf`. -/
 theorem cqOf_sg_smul (s : F2) (Φ : (lv.B.Q ⊕ lv.B.L → F2) → ℂ) (r : lv.B.L → Bool) :
-    cqOf lv (sg s • Φ) r = cqOf lv Φ r := by
+    cqOf lv (F2.sign ℂ s • Φ) r = cqOf lv Φ r := by
   rw [cqOf_eq_sum, cqOf_eq_sum]
   refine Finset.sum_congr rfl fun c _ => ?_
-  have : memb lv (sg s • Φ) c = sg s • memb lv Φ c := rfl
+  have : memb lv (F2.sign ℂ s • Φ) c = F2.sign ℂ s • memb lv Φ c := rfl
   rw [this, vecMulVec_sg_smul]
 
 variable (lv)
@@ -1254,7 +1252,8 @@ theorem cqOf_block_meas (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
       cqOf_liftF lv _ (fun _ => _) (fun _ => rfl)]
     simp only [← CSSTower.conj_mul, G1.mat]
     obtain ⟨s, hs⟩ := measX_kraus q (x0 (Sum.inl q)) (z0 (Sum.inl q)) (x1 (Sum.inl q))
-      (z1 (Sum.inl q)) (x2 (Sum.inl q)) (z2 (Sum.inl q)) (bf (r l + decide (x1 (Sum.inr l) = 1)))
+      (z1 (Sum.inl q)) (x2 (Sum.inl q)) (z2 (Sum.inl q)) (F2.ofBool (r l + decide (x1 (Sum.inr l) =
+        1)))
     refine (congrArg (fun M => M * cqOf lv Ψ (Function.update r l false) * Mᴴ) hs).trans ?_
     simp only [conj_sg_smul, hkraus, baseH, baseKraus, ite_true, flipOf, faultX, faultZ,
       toF_single, bf_decide, bf_add, add_assoc]

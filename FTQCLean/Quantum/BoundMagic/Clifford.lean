@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Quantum.BoundMagic.Basic
 
 /-!
@@ -162,31 +163,6 @@ theorem sum_symp {M : Type*} [AddCommMonoid M] (g : Symp ι F2 → M) :
       left_inv := fun v => Symp.mk_x_z v
       right_inv := fun xz => by simp } _ _ fun v => by simp
 
-/-- The character sum `∑_b (-1)^{b · v} = 2^n [v = 0]`. -/
-theorem sum_neg_one_pow_dotProduct {κ : Type*} [Fintype κ] [DecidableEq κ] (v : κ → F2) :
-    ∑ b : κ → F2, (-1 : ℂ) ^ (b ⬝ᵥ v).val =
-      if v = 0 then (2 : ℂ) ^ Fintype.card κ else 0 := by
-  classical
-  split_ifs with hv
-  · subst hv
-    simp
-  · obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hv (funext h)
-    have h1 : (Pi.single i (1 : F2)) ⬝ᵥ v = 1 := by
-      rw [single_dotProduct, one_mul]
-      exact F2.eq_one_of_ne_zero hi
-    set T := ∑ b : κ → F2, (-1 : ℂ) ^ (b ⬝ᵥ v).val
-    have hT : T = -T := by
-      calc T = ∑ b : κ → F2, (-1 : ℂ) ^ ((b + Pi.single i 1) ⬝ᵥ v).val :=
-            (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun _ => rfl).symm
-        _ = -T := by
-          simp only [add_dotProduct, neg_one_pow_val_add, h1,
-            show (1 : ZMod 2).val = 1 from rfl, pow_one, mul_neg_one, Finset.sum_neg_distrib, T]
-    have : (2 : ℂ) * T = 0 := by linear_combination hT
-    simpa using this
-
 /-! ### The fully dephasing channel and the all-zero state -/
 
 /-- A Pauli matrix without `X` part is diagonal. -/
@@ -221,8 +197,8 @@ theorem pauliChannel_dephasing (X : Op ι) :
     mul_diagonal, smul_eq_mul, diagonal_apply]
   have : ∀ z : ι → F2, (-1 : ℂ) ^ (z ⬝ᵥ t).val * X t s * (-1) ^ (z ⬝ᵥ s).val =
       (-1) ^ (z ⬝ᵥ (t + s)).val * X t s := by
-    intro z; rw [dotProduct_add, neg_one_pow_val_add]; ring
-  simp only [this, ← Finset.mul_sum, ← Finset.sum_mul, sum_neg_one_pow_dotProduct]
+    intro z; rw [dotProduct_add, F2.neg_one_pow_val_add]; ring
+  simp only [this, ← Finset.mul_sum, ← Finset.sum_mul, F2.sum_neg_one_pow_dotProduct]
   have hts : t + s = 0 ↔ t = s := by
     constructor
     · intro h; funext i; have := congrFun h i

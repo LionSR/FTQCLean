@@ -69,7 +69,7 @@ theorem toMatrix_ofX_mulVec_apply (v : ι → F2) (ψ : (ι → F2) → ℂ) (x 
   · simp
 
 theorem toMatrix_ofZ_mulVec_apply (v : ι → F2) (ψ : (ι → F2) → ℂ) (x : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofZ v) *ᵥ ψ) x = CodeDeformation.sgn (v ⬝ᵥ x) * ψ x := by
+    (Pauli.toMatrix (Pauli.ofZ v) *ᵥ ψ) x = F2.sign ℂ (v ⬝ᵥ x) * ψ x := by
   simp only [mulVec, dotProduct, CodeDeformation.toMatrix_ofZ_apply, ite_mul, zero_mul]
   rw [Finset.sum_eq_single x]
   · simp
@@ -92,7 +92,7 @@ theorem apply_eq_zero_of_not_mem (hψ : ψ ∈ C.toStabCode.codeSpace) {y : ι �
   push Not at hy
   obtain ⟨z, hz, hzy⟩ := hy
   have h := congrFun (hψ (Pauli.ofZ z) (CSSCode.ofZ_mem_toStabCode hz)) y
-  rw [toMatrix_ofZ_mulVec_apply, F2.eq_one_of_ne_zero hzy, CodeDeformation.sgn_one,
+  rw [toMatrix_ofZ_mulVec_apply, F2.eq_one_of_ne_zero hzy, F2.sign_one,
     neg_one_mul] at h
   exact CharZero.neg_eq_self_iff.1 h
 

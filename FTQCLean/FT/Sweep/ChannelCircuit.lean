@@ -416,7 +416,7 @@ theorem readK_add (r e : Anc L → F2) : readK (r + e) = readK r * Pauli.toMatri
     have h4 : Toric.Extraction.stars (flipPauli e).x = 0 := rfl
     have h5 : Toric.Extraction.faces (flipPauli e).z = 0 := rfl
     rw [Toric.Extraction.readPhase, h4, h5, dotProduct_zero, zero_dotProduct, add_zero]
-    simp [Toric.Extraction.bitSign]
+    simp [F2.sign]
   rw [h1, h2, h3, map_one, Matrix.one_mul, one_smul]
 
 /-- The faults of one round with the labels `ω`, in the fixed order. -/

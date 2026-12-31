@@ -889,7 +889,7 @@ section Waits
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 theorem pmat_mulVec_apply (a b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat a b *ᵥ v) σ = sg (b ⬝ᵥ (σ + a)) * v (σ + a) := by
+    (pmat a b *ᵥ v) σ = F2.sign ℂ (b ⬝ᵥ (σ + a)) * v (σ + a) := by
   simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
   rw [Finset.sum_eq_single (σ + a)]
   · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
@@ -897,8 +897,8 @@ theorem pmat_mulVec_apply (a b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → 
     exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
   · simp
 
-theorem norm_sg (a : F2) : ‖sg a‖ = 1 := by
-  rcases DistillCircuit.F2_cases a with rfl | rfl <;> simp [sg]
+theorem norm_sg (a : F2) : ‖F2.sign ℂ a‖ = 1 := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [F2.sign]
 
 theorem facT_pmat {a b : Q → F2} {q : Q} (ha : a q = 0) (hb : b q = 0) {v : (Q → F2) → ℂ}
     (hv : FacT v q) : FacT (pmat a b *ᵥ v) q := by
@@ -1590,10 +1590,10 @@ theorem embed_tMag : MInj.embed tMag sigmaT = MTower.rhoA := by
         · exact h
         · exact absurd rfl (hq ())
     unfold phiT
-    rcases DistillCircuit.F2_cases (u 0) with h0 | h0
+    rcases F2.eq_zero_or_eq_one (u 0) with h0 | h0
     · rw [ite_eq_left (hc.mpr h0), Fintype.prod_unique]
       change magicStateT (u 1) = _
-      rcases DistillCircuit.F2_cases (u 1) with h1 | h1
+      rcases F2.eq_zero_or_eq_one (u 1) with h1 | h1
       · have : u = MTower.s00 := by rw [hu, h0, h1]; rfl
         rw [h1, magicStateT_zero, this, MTower.psiA, ite_eq_left rfl, invSqrt2]
         push_cast

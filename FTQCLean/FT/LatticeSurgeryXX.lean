@@ -298,9 +298,6 @@ private theorem inv_sqrt2_mul_self : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.s
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   norm_num
 
-private theorem neg_one_pow_mul_self (m : F2) : ((-1 : ℂ) ^ m.val) * ((-1 : ℂ) ^ m.val) = 1 := by
-  rw [← mul_pow, neg_mul_neg, one_mul, one_pow]
-
 theorem grownKet0_eq (m : F2) :
     grownKet0 B₁ B₂ m = (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * 2) •
       (Pauli.measProj (xxOp B₁ B₂) m *ᵥ tensorSum (B₁.ket 0) (B₂.ket 0)) := by
@@ -352,7 +349,7 @@ noncomputable def grownBlock (m : F2) : LogicalBlock (ι₁ ⊕ ι₂) where
       simp [Complex.conj_ofReal]
     rw [hs, hr]
     linear_combination (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) *
-      neg_one_pow_mul_self m + 2 * inv_sqrt2_mul_self
+      F2.neg_one_pow_val_mul_self (R := ℂ) m + 2 * inv_sqrt2_mul_self
 
 theorem grownBlock_ket_zero (m : F2) : (grownBlock B₁ B₂ m).ket 0 = grownKet0 B₁ B₂ m := rfl
 
@@ -420,7 +417,7 @@ theorem grow_wrong_frame (m : F2) :
   congr 1
   · rw [mul_comm]
   · congr 1
-    linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * neg_one_pow_mul_self m
+    linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * F2.neg_one_pow_val_mul_self (R := ℂ) m
 
 /-- **Protocol 17.7, steps 2 and 4.** Grow a `|0̄⟩ + i |1̄⟩` patch `B₁` by a rough merge with a
 `|0̄⟩` patch `B₂` (outcome `m`), then use the grown patch for the `S`-gate teleportation of

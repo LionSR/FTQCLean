@@ -63,10 +63,6 @@ def restrictToSupport {r : Type*} (HZ : Matrix ρZ ι F2) (f : r → ρZ) (x : �
     Matrix r {j // x j ≠ 0} F2 :=
   HZ.submatrix f Subtype.val
 
-omit [Fintype ρZ] in
-private theorem f2_ne_zero {a : F2} (h : a ≠ 0) : a = 1 := by
-  revert a h; decide
-
 omit [Fintype ρZ] [DecidableEq ι] in
 private theorem hammingNorm_extend {x : ι → F2} (v : {j // x j ≠ 0} → F2) :
     hammingNorm (fun i => if h : x i ≠ 0 then v ⟨i, h⟩ else 0) = hammingNorm v := by
@@ -148,12 +144,12 @@ theorem mem_ker_restrictToSupport_iff (HX : Matrix ρX ι F2) (HZ : Matrix ρZ �
     obtain ⟨j₁, hj₁⟩ : ∃ j, v j ≠ 0 := Function.ne_iff.1 hv0
     obtain ⟨j₀, hj₀⟩ : ∃ j, v j ≠ 1 := Function.ne_iff.1 hv1
     have hj₀' : v j₀ = 0 := by
-      by_contra h0; exact hj₀ (f2_ne_zero h0)
+      by_contra h0; exact hj₀ (F2.eq_one_of_ne_zero h0)
     have hxy : x + y = fun j => if hj : x j ≠ 0 then (1 + v) ⟨j, hj⟩ else 0 := by
       funext j
       simp only [Pi.add_apply, hy_def]
       split_ifs with hj
-      · simp [f2_ne_zero hj]
+      · simp [F2.eq_one_of_ne_zero hj]
       · simp [not_not.1 hj]
     have hwy : hammingNorm y < hammingNorm x := by
       rw [hy_def, hammingNorm_extend, hammingNorm_eq_card_support x]
@@ -161,7 +157,7 @@ theorem mem_ker_restrictToSupport_iff (HX : Matrix ρX ι F2) (HZ : Matrix ρZ �
     have hwxy : hammingNorm (x + y) < hammingNorm x := by
       rw [hxy, hammingNorm_extend, hammingNorm_eq_card_support x]
       refine hammingNorm_lt_card (j := j₁) ?_
-      simp only [Pi.add_apply, Pi.one_apply, f2_ne_zero hj₁]; decide
+      simp only [Pi.add_apply, Pi.one_apply, F2.eq_one_of_ne_zero hj₁]; decide
     by_cases hyX : y ∈ (CSSCode.ofCheck HX HZ h).C_X
     · have hxyX : x + y ∉ (CSSCode.ofCheck HX HZ h).C_X := fun hm => hxX (by
         simpa using (CSSCode.ofCheck HX HZ h).C_X.sub_mem hm hyX)
@@ -176,7 +172,7 @@ theorem mem_ker_restrictToSupport_iff (HX : Matrix ρX ι F2) (HZ : Matrix ρZ �
       have hx1 : (fun j => if hj : x j ≠ 0 then (1 : {j // x j ≠ 0} → F2) ⟨j, hj⟩ else 0) = x := by
         funext j
         split_ifs with hj
-        · exact (f2_ne_zero hj).symm
+        · exact (F2.eq_one_of_ne_zero hj).symm
         · exact (not_not.1 hj).symm
       rw [hx1, hHx] at h1
       simpa [restrictToSupport, Matrix.mulVec, dotProduct] using h1.symm
@@ -636,7 +632,7 @@ theorem eq_sum_ite_val (x : ι → F2) (q : ι) :
     have : q ≠ i.val := fun h => i.property (h ▸ hq)
     simp [this]
   · rw [Finset.sum_eq_single ⟨q, hq⟩]
-    · simp [f2_ne_zero hq]
+    · simp [F2.eq_one_of_ne_zero hq]
     · intro i _ hi
       have : q ≠ i.val := fun h => hi (Subtype.ext h.symm)
       simp [this]

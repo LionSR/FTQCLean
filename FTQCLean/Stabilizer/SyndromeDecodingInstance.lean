@@ -151,19 +151,16 @@ section
 
 variable {α β γ : Type} {a : α → Bits} {b : β → Bits} {c : γ → Bits}
 
-/-- The element of `F2` of a truth value. -/
-def ofBool (v : Bool) : F2 := if v then 1 else 0
-
-theorem ofBool_decide (x : F2) : ofBool (decide (x = 1)) = x := by
+theorem ofBool_decide (x : F2) : F2.ofBool (decide (x = 1)) = x := by
   revert x
   decide
 
-theorem fast_ofBool {p : α → Bool} (hp : Fast a flag p) : Fast a bit fun x => ofBool (p x) :=
-  (Fast.bool ofBool bit).comp hp
+theorem fast_ofBool {p : α → Bool} (hp : Fast a flag p) : Fast a bit fun x => F2.ofBool (p x) :=
+  (Fast.bool F2.ofBool bit).comp hp
 
 /-- Every operation on `F2` is a table. -/
 theorem fast_op (f : F2 → F2 → γ) (c : γ → Bits) : Fast₂ bit bit c f :=
-  Fast₂.mk (((Fast₂.bool (fun u v => f (ofBool u) (ofBool v)) c).change_input
+  Fast₂.mk (((Fast₂.bool (fun u v => f (F2.ofBool u) (F2.ofBool v)) c).change_input
     (g := fun p : F2 × F2 => (decide (p.1 = 1), decide (p.2 = 1))) fun _ => rfl).of_eq fun p => by
       simp only [ofBool_decide])
 
@@ -217,11 +214,12 @@ end
 
 /-- The Pauli operator written as a list of bits: the exponents of `X` and of `Z` in turn. -/
 def error (n : ℕ) (w : Bits) : Pauli (Fin n) :=
-  ⟨fun j => ofBool (value w (2 * j)), fun j => ofBool (value w (2 * j + 1)), 0⟩
+  ⟨fun j => F2.ofBool (value w (2 * j)), fun j => F2.ofBool (value w (2 * j + 1)), 0⟩
 
 /-- The contribution of the qubit `j` to the syndrome of the operator written as `w`. -/
 def term (w : Bits) (r : Row) (j : ℕ) : F2 :=
-  r.1.2[j]?.getD 0 * ofBool (value w (2 * j)) - r.1.1[j]?.getD 0 * ofBool (value w (2 * j + 1))
+  r.1.2[j]?.getD 0 * F2.ofBool (value w (2 * j)) - r.1.1[j]?.getD 0 * F2.ofBool (value w (2 * j +
+    1))
 
 /-- The check that the operator written as `w` has the syndrome and at most the weight of an
 instance. -/
@@ -242,7 +240,7 @@ theorem check_iff (w : Bits) (x : PauliInstance) :
   have h2 : (List.range n).countP (fun j => value w (2 * j) || value w (2 * j + 1)) =
       (error n w).weight := by
     rw [countP_range_eq]
-    have hb (v : Bool) : ofBool v ≠ 0 ↔ v = true := by cases v <;> simp [ofBool]
+    have hb (v : Bool) : F2.ofBool v ≠ 0 ↔ v = true := by cases v <;> simp [F2.ofBool]
     refine congrArg Finset.card (Finset.filter_congr fun j _ => ?_)
     rw [Bool.or_eq_true, ← hb, ← hb]
     rfl

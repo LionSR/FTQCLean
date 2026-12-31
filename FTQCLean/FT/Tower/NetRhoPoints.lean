@@ -96,7 +96,7 @@ theorem ppCoef_netRho (D₀ : PivotBasis W) (V : LinearCode F2 R) (I : Finset R)
   have e : toF z ⬝ᵥ (u + toF x) = D₀.encZ (toF z) ⬝ᵥ (D₀.encX u + D₀.encX (toF x)) := by
     rw [dotProduct_comm (D₀.encZ _), PivotBasis.dotProduct_encZ,
       ← SingleShotBlocks.BlockCSS.encX_add, CSSStateVec.encX_encX, dotProduct_comm]
-  exact congrArg (fun t => encRho V I σ (D₀.encX u) (D₀.encX (toF x)) * sg t) e
+  exact congrArg (fun t => encRho V I σ (D₀.encX u) (D₀.encX (toF x)) * F2.sign ℂ t) e
 
 /-- **The coefficients are linear in the logical state**: the coefficients of `netRho D₀ V I σ`
 are the combination, with the coefficients of `σ`, of those of the encoded phase-point

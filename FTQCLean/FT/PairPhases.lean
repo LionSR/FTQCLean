@@ -42,39 +42,24 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Signs -/
 
-/-- The sign of a bit. -/
-def sg (b : F2) : ℝ := if b = 0 then 1 else -1
-
-theorem sg_add (a b : F2) : sg (a + b) = sg a * sg b := by
-  have h : ∀ a b : F2, a + b = 0 ↔ a = b := by decide
-  have h2 : ∀ a b : F2, a ≠ 0 → b ≠ 0 → a = b := by decide
-  unfold sg
-  by_cases ha : a = 0
-  · subst ha; simp
-  · by_cases hb : b = 0
-    · subst hb; simp
-    · rw [ite_eq_left ((h a b).2 (h2 a b ha hb)), ite_eq_right ha, ite_eq_right hb]; norm_num
-
-theorem sg_mul_self (b : F2) : sg b * sg b = 1 := by unfold sg; split_ifs <;> norm_num
-
-theorem abs_sg (b : F2) : |sg b| = 1 := by unfold sg; split_ifs <;> norm_num
+theorem abs_sg (b : F2) : |F2.sign ℝ b| = 1 := by simp only [F2.sign_eq_ite]; split_ifs <;> norm_num
 
 /-- The product of the signs of the bits in `T`. -/
-def ch (T : Finset ι) (z : ι → F2) : ℝ := ∏ a ∈ T, sg (z a)
+def ch (T : Finset ι) (z : ι → F2) : ℝ := ∏ a ∈ T, F2.sign ℝ (z a)
 
 omit [Fintype ι] in
 theorem sg_mul_ch (b : ι) (T : Finset ι) (z : ι → F2) :
-    sg (z b) * ch T z = ch (symmDiff {b} T) z := by
+    F2.sign ℝ (z b) * ch T z = ch (symmDiff {b} T) z := by
   unfold ch
   by_cases h : b ∈ T
-  · rw [← mul_prod_erase T _ h, ← mul_assoc, sg_mul_self, one_mul]
+  · rw [← mul_prod_erase T _ h, ← mul_assoc, F2.sign_mul_self, one_mul]
     congr 1
     ext x; simp only [mem_erase, mem_symmDiff, mem_singleton]
     constructor
     · exact fun hx => Or.inr ⟨hx.2, hx.1⟩
     · rintro (⟨rfl, h2⟩ | h2)
       exacts [absurd h h2, ⟨h2.2, h2.1⟩]
-  · rw [← prod_insert (f := fun a => sg (z a)) h]
+  · rw [← prod_insert (f := fun a => F2.sign ℝ (z a)) h]
     congr 1
     ext x; simp only [mem_insert, mem_symmDiff, mem_singleton]
     constructor
@@ -89,18 +74,18 @@ theorem sg_mul_ch (b : ι) (T : Finset ι) (z : ι → F2) :
 def Dom (f F : (ι → F2) → ℝ) : Prop := ∀ T, |𝔼 z, f z * ch T z| ≤ 𝔼 z, F z * ch T z
 
 /-- The linear form with the coefficients `c`. -/
-def lin (c : ι → ℝ) (z : ι → F2) : ℝ := ∑ b, c b * sg (z b)
+def lin (c : ι → ℝ) (z : ι → F2) : ℝ := ∑ b, c b * F2.sign ℝ (z b)
 
 theorem Dom.sg_mul {f F : (ι → F2) → ℝ} (h : Dom f F) (b : ι) :
-    Dom (fun z => sg (z b) * f z) fun z => sg (z b) * F z := fun T => by
-  have h1 : ∀ g : (ι → F2) → ℝ, 𝔼 z, sg (z b) * g z * ch T z =
+    Dom (fun z => F2.sign ℝ (z b) * f z) fun z => F2.sign ℝ (z b) * F z := fun T => by
+  have h1 : ∀ g : (ι → F2) → ℝ, 𝔼 z, F2.sign ℝ (z b) * g z * ch T z =
       𝔼 z, g z * ch (symmDiff {b} T) z := fun g => expect_congr rfl fun z _ => by
     rw [← sg_mul_ch]; ring
   rw [h1, h1]
   exact h _
 
 theorem expect_lin_mul (c : ι → ℝ) (g : (ι → F2) → ℝ) :
-    𝔼 z, lin c z * g z = ∑ b, c b * 𝔼 z, sg (z b) * g z := by
+    𝔼 z, lin c z * g z = ∑ b, c b * 𝔼 z, F2.sign ℝ (z b) * g z := by
   simp only [lin, sum_mul, mul_expect]
   rw [expect_sum_comm]
   exact sum_congr rfl fun b _ => expect_congr rfl fun z _ => by ring
@@ -122,10 +107,10 @@ theorem dom_one : Dom (fun _ : ι → F2 => (1 : ℝ)) fun _ => 1 := fun T => by
       let e : Equiv.Perm (ι → F2) := Equiv.addRight (Pi.single b 1)
       have h1 : ∀ z, (1 : ℝ) * ch T (e z) = -(1 * ch T z) := fun z => by
         simp only [ch, one_mul]
-        rw [← mul_prod_erase T _ hb, ← mul_prod_erase T (fun a => sg (z a)) hb, ← neg_mul]
+        rw [← mul_prod_erase T _ hb, ← mul_prod_erase T (fun a => F2.sign ℝ (z a)) hb, ← neg_mul]
         congr 1
-        · simp only [e, Equiv.coe_addRight, Pi.add_apply, Pi.single_eq_same, sg_add]
-          simp [sg]
+        · simp only [e, Equiv.coe_addRight, Pi.add_apply, Pi.single_eq_same, F2.sign_add]
+          simp [F2.sign_eq_ite]
         · refine prod_congr rfl fun a ha => ?_
           simp [e, Pi.single_eq_of_ne (ne_of_mem_erase ha)]
       have h2 := Fintype.expect_equiv e (fun z => (1 : ℝ) * ch T (e z)) (fun z => 1 * ch T z)
@@ -150,22 +135,22 @@ theorem dom_prod {κ : Type*} (K : Finset κ) {c C : κ → ι → ℝ}
 theorem expect_sg_mul_prod_le {κ : Type*} [DecidableEq κ] (b : ι) (K : Finset κ) {C : κ → ι → ℝ}
     (hC : ∀ k a, 0 ≤ C k a) {g : (ι → F2) → ℝ} (hg : Dom g g)
     (hgb : ∀ z, g (z + Pi.single b 1) = g z) :
-    𝔼 z, sg (z b) * (g z * ∏ k ∈ K, lin (C k) z) ≤
+    𝔼 z, F2.sign ℝ (z b) * (g z * ∏ k ∈ K, lin (C k) z) ≤
       ∑ j ∈ K, C j b * 𝔼 z, g z * ∏ k ∈ K.erase j, lin (C k) z := by
   classical
   induction K using Finset.induction_on generalizing g with
   | empty =>
     rw [sum_empty]
     let e : Equiv.Perm (ι → F2) := Equiv.addRight (Pi.single b 1)
-    have h1 : ∀ z, sg (e z b) * (g (e z) * ∏ k ∈ (∅ : Finset κ), lin (C k) (e z)) =
-        -(sg (z b) * (g z * ∏ k ∈ (∅ : Finset κ), lin (C k) z)) := fun z => by
+    have h1 : ∀ z, F2.sign ℝ (e z b) * (g (e z) * ∏ k ∈ (∅ : Finset κ), lin (C k) (e z)) =
+        -(F2.sign ℝ (z b) * (g z * ∏ k ∈ (∅ : Finset κ), lin (C k) z)) := fun z => by
       have h2 : g (e z) = g z := hgb z
-      have h3 : sg (e z b) = -sg (z b) := by
-        simp only [e, Equiv.coe_addRight, Pi.add_apply, Pi.single_eq_same, sg_add]
-        simp [sg]
+      have h3 : F2.sign ℝ (e z b) = -F2.sign ℝ (z b) := by
+        simp only [e, Equiv.coe_addRight, Pi.add_apply, Pi.single_eq_same, F2.sign_add]
+        simp [F2.sign_eq_ite]
       rw [h2, h3, prod_empty, prod_empty]; ring
     have h2 := Fintype.expect_equiv e _
-      (fun z => sg (z b) * (g z * ∏ k ∈ (∅ : Finset κ), lin (C k) z)) fun _ => rfl
+      (fun z => F2.sign ℝ (z b) * (g z * ∏ k ∈ (∅ : Finset κ), lin (C k) z)) fun _ => rfl
     rw [expect_congr rfl fun z _ => h1 z, expect_neg_distrib] at h2
     linarith
   | insert m K hm ih =>
@@ -174,9 +159,9 @@ theorem expect_sg_mul_prod_le {κ : Type*} [DecidableEq κ] (b : ι) (K : Finset
       by_cases h : a = b
       · subst h; simp [hc]
       · simp [hc, Function.update_of_ne h, hC m a]
-    have hsplit : ∀ z, lin (C m) z = C m b * sg (z b) + lin c z := fun z => by
+    have hsplit : ∀ z, lin (C m) z = C m b * F2.sign ℝ (z b) + lin c z := fun z => by
       unfold lin
-      rw [← add_sum_erase univ _ (mem_univ b), ← add_sum_erase univ (fun a => c a * sg (z a))
+      rw [← add_sum_erase univ _ (mem_univ b), ← add_sum_erase univ (fun a => c a * F2.sign ℝ (z a))
         (mem_univ b)]
       simp only [hc, Function.update_self, zero_mul, zero_add]
       congr 1
@@ -201,11 +186,11 @@ theorem expect_sg_mul_prod_le {κ : Type*} [DecidableEq κ] (b : ι) (K : Finset
         have := ih'.lin_mul (c := C k) (C := C k) fun a => (abs_of_nonneg (hC k a)).le
         simpa only [prod_insert hk, mul_left_comm (g _)] using this
     calc _ = C m b * 𝔼 z, g z * ∏ k ∈ K, lin (C k) z +
-          𝔼 z, sg (z b) * (lin c z * g z * ∏ k ∈ K, lin (C k) z) := by
+          𝔼 z, F2.sign ℝ (z b) * (lin c z * g z * ∏ k ∈ K, lin (C k) z) := by
           rw [mul_expect, ← expect_add_distrib]
           refine expect_congr rfl fun z _ => ?_
           rw [prod_insert hm, hsplit]
-          linear_combination (C m b * g z * ∏ k ∈ K, lin (C k) z) * sg_mul_self (z b)
+          linear_combination (C m b * g z * ∏ k ∈ K, lin (C k) z) * F2.sign_mul_self (R := ℝ)  (z b)
       _ ≤ C m b * 𝔼 z, g z * ∏ k ∈ K, lin (C k) z +
           ∑ j ∈ K, C j b * 𝔼 z, lin c z * g z * ∏ k ∈ K.erase j, lin (C k) z := by gcongr
       _ ≤ C m b * 𝔼 z, g z * ∏ k ∈ K, lin (C k) z +
@@ -214,7 +199,7 @@ theorem expect_sg_mul_prod_le {κ : Type*} [DecidableEq κ] (b : ι) (K : Finset
           have hjm : j ≠ m := fun h => hm (h ▸ hj)
           have h2 := ((hG (K.erase j)).sg_mul b).nonneg
           have h3 : 𝔼 z, g z * ∏ k ∈ (insert m K).erase j, lin (C k) z =
-              C m b * 𝔼 z, sg (z b) * (g z * ∏ k ∈ K.erase j, lin (C k) z) +
+              C m b * 𝔼 z, F2.sign ℝ (z b) * (g z * ∏ k ∈ K.erase j, lin (C k) z) +
                 𝔼 z, lin c z * g z * ∏ k ∈ K.erase j, lin (C k) z := by
             rw [mul_expect, ← expect_add_distrib]
             refine expect_congr rfl fun z _ => ?_
@@ -245,7 +230,7 @@ theorem expect_prod_lin_le {κ : Type*} {C : κ → ι → ℝ} (hC : ∀ k a, 0
         𝔼 z, ∏ k ∈ (K.erase i).erase j, lin (C k) z := by
       calc _ = 𝔼 z, lin (C i) z * ∏ k ∈ K.erase i, lin (C k) z :=
             expect_congr rfl fun z _ => (mul_prod_erase K _ hi).symm
-        _ = ∑ b, C i b * 𝔼 z, sg (z b) * ∏ k ∈ K.erase i, lin (C k) z := expect_lin_mul _ _
+        _ = ∑ b, C i b * 𝔼 z, F2.sign ℝ (z b) * ∏ k ∈ K.erase i, lin (C k) z := expect_lin_mul _ _
         _ ≤ ∑ b, C i b * ∑ j ∈ K.erase i, C j b *
               𝔼 z, ∏ k ∈ (K.erase i).erase j, lin (C k) z := by
             refine sum_le_sum fun b _ => mul_le_mul_of_nonneg_left ?_ (hC i b)
@@ -298,18 +283,18 @@ omit [DecidableEq ι] in
 theorem sum_ch_mul_ch (z z' : ι → F2) :
     ∑ E : Finset ι, ch E z * ch E z' = if z = z' then 2 ^ Fintype.card ι else 0 := by
   classical
-  have h1 : ∑ E : Finset ι, ch E z * ch E z' = ∏ a, (1 + sg (z a) * sg (z' a)) := by
+  have h1 : ∑ E : Finset ι, ch E z * ch E z' = ∏ a, (1 + F2.sign ℝ (z a) * F2.sign ℝ (z' a)) := by
     rw [prod_one_add, powerset_univ]
     exact sum_congr rfl fun E _ => by simp only [ch, prod_mul_distrib]
   rw [h1]
   split_ifs with h
   · subst h
-    simp only [sg_mul_self]
+    simp only [F2.sign_mul_self]
     norm_num
   · obtain ⟨a, ha⟩ := Function.ne_iff.1 h
     refine prod_eq_zero (mem_univ a) ?_
     have h2 : ∀ x y : F2, x ≠ y → (x = 0 ∧ y ≠ 0) ∨ (x ≠ 0 ∧ y = 0) := by decide
-    rcases h2 _ _ ha with h3 | h3 <;> simp [sg, h3.1, h3.2]
+    rcases h2 _ _ ha with h3 | h3 <;> simp [F2.sign_eq_ite, h3.1, h3.2]
 
 /-- **Parseval's identity** for two functions. -/
 theorem sum_expect_mul_star (f g : (ι → F2) → ℂ) :
@@ -385,7 +370,7 @@ theorem sum_superset_le_topPart (S : Finset ι) (f : (ι → F2) → ℂ) :
 
 /-- The energy `∑ J (a, b) s_a s_b` of the signs, over all ordered pairs of different sites. -/
 def energy (J : ι × ι → ℝ) (z : ι → F2) : ℝ :=
-  ∑ p with p.1 ≠ p.2, J p * (sg (z p.1) * sg (z p.2))
+  ∑ p with p.1 ≠ p.2, J p * (F2.sign ℝ (z p.1) * F2.sign ℝ (z p.2))
 
 /-- The total strength of the coupling of two sites. -/
 def strength (J : ι × ι → ℝ) (a b : ι) : ℝ := if a = b then 0 else |J (a, b)| + |J (b, a)|
@@ -403,12 +388,14 @@ def fieldCoef (J : ι × ι → ℝ) (S : Finset ι) (a b : ι) : ℝ :=
 def pairsIn (S : Finset ι) : Finset (ι × ι) := univ.filter fun p => p.1 ≠ p.2 ∧ p.1 ∈ S ∧ p.2 ∈ S
 
 theorem energy_piecewise (J : ι × ι → ℝ) (S : Finset ι) (y z : ι → F2) :
-    energy J (S.piecewise y z) = ∑ p ∈ pairsIn S, J p * (sg (y p.1) * sg (y p.2)) +
-      ∑ a ∈ S, sg (y a) * lin (fieldCoef J S a) z +
-        ∑ p with p.1 ≠ p.2 ∧ p.1 ∉ S ∧ p.2 ∉ S, J p * (sg (z p.1) * sg (z p.2)) := by
-  have h1 : ∑ a ∈ S, sg (y a) * lin (fieldCoef J S a) z =
-      ∑ p : ι × ι, (if p.1 ∈ S ∧ p.2 ∉ S then J p * (sg (y p.1) * sg (z p.2)) else 0) +
-        ∑ p : ι × ι, if p.2 ∈ S ∧ p.1 ∉ S then J p * (sg (z p.1) * sg (y p.2)) else 0 := by
+    energy J (S.piecewise y z) = ∑ p ∈ pairsIn S, J p * (F2.sign ℝ (y p.1) * F2.sign ℝ (y p.2)) +
+      ∑ a ∈ S, F2.sign ℝ (y a) * lin (fieldCoef J S a) z +
+        ∑ p with p.1 ≠ p.2 ∧ p.1 ∉ S ∧ p.2 ∉ S, J p * (F2.sign ℝ (z p.1) * F2.sign ℝ (z p.2)) := by
+  have h1 : ∑ a ∈ S, F2.sign ℝ (y a) * lin (fieldCoef J S a) z =
+      ∑ p : ι × ι, (if p.1 ∈ S ∧ p.2 ∉ S then J p * (F2.sign ℝ (y p.1) * F2.sign ℝ (z p.2)) else 0)
+        +
+        ∑ p : ι × ι, if p.2 ∈ S ∧ p.1 ∉ S then J p * (F2.sign ℝ (z p.1) * F2.sign ℝ (y p.2)) else 0
+          := by
     rw [Fintype.sum_prod_type, Fintype.sum_prod_type_right, ← sum_add_distrib,
       ← sum_filter_add_sum_filter_not univ (· ∈ S), filter_mem_eq_inter, univ_inter]
     rw [sum_eq_zero (s := univ.filter (· ∉ S)) fun a ha => by simp [(mem_filter.1 ha).2], add_zero]
@@ -438,13 +425,14 @@ theorem expect_prod_site (A : Finset ι) (g : ι → F2 → ℂ) :
 
 /-- The mean over the sign of one site. -/
 theorem norm_expect_site_le (h : ℝ) :
-    ‖𝔼 t : F2, (sg t : ℂ) * Complex.exp (-(Complex.I * (sg t * h : ℝ)))‖ ≤ |h| := by
+    ‖𝔼 t : F2, (F2.sign ℝ t : ℂ) * Complex.exp (-(Complex.I * (F2.sign ℝ t * h : ℝ)))‖ ≤ |h| := by
   have h1 : ∀ f : F2 → ℂ, ∑ t, f t = f 0 + f 1 := fun f => Fin.sum_univ_two f
   rw [Fintype.expect_eq_sum_div_card, h1]
-  have h2 : sg 0 = 1 := by simp [sg]
-  have h3 : sg 1 = -1 := by simp [sg]
-  have h4 : ((sg 0 : ℂ) * Complex.exp (-(Complex.I * (sg 0 * h : ℝ))) +
-      (sg 1 : ℂ) * Complex.exp (-(Complex.I * (sg 1 * h : ℝ)))) / (Fintype.card F2 : ℂ) =
+  have h2 : F2.sign ℝ 0 = 1 := by simp [F2.sign_eq_ite]
+  have h3 : F2.sign ℝ 1 = -1 := by simp [F2.sign_eq_ite]
+  have h4 : ((F2.sign ℝ 0 : ℂ) * Complex.exp (-(Complex.I * (F2.sign ℝ 0 * h : ℝ))) +
+      (F2.sign ℝ 1 : ℂ) * Complex.exp (-(Complex.I * (F2.sign ℝ 1 * h : ℝ)))) / (Fintype.card F2 :
+        ℂ) =
         -(Complex.I * (Real.sin h : ℂ)) := by
     rw [h2, h3, Complex.ofReal_sin, Complex.sin]
     simp only [ZMod.card]
@@ -486,15 +474,16 @@ theorem norm_topPart_le (J : ι × ι → ℝ) (S : Finset ι) (z : ι → F2) :
       ∑ F ∈ (pairsIn S).powerset, (∏ p ∈ F, |J p|) *
         ∏ a ∈ S \ sitesOf F, |lin (fieldCoef J S a) z| := by
   set h : ι → ℝ := fun a => lin (fieldCoef J S a) z
-  set o : ℝ := ∑ p with p.1 ≠ p.2 ∧ p.1 ∉ S ∧ p.2 ∉ S, J p * (sg (z p.1) * sg (z p.2))
-  let g : ι → F2 → ℂ := fun a t => (sg t : ℂ) * Complex.exp (-(Complex.I * (sg t * h a : ℝ)))
-  let σ : (ι → F2) → ι × ι → ℝ := fun y p => sg (y p.1) * sg (y p.2)
+  set o : ℝ := ∑ p with p.1 ≠ p.2 ∧ p.1 ∉ S ∧ p.2 ∉ S, J p * (F2.sign ℝ (z p.1) * F2.sign ℝ (z p.2))
+  let g : ι → F2 → ℂ := fun a t => (F2.sign ℝ t : ℂ) * Complex.exp (-(Complex.I * (F2.sign ℝ t * h a
+    : ℝ)))
+  let σ : (ι → F2) → ι × ι → ℝ := fun y p => F2.sign ℝ (y p.1) * F2.sign ℝ (y p.2)
   let c : Finset (ι × ι) → ℂ := fun F =>
     Complex.exp (-(Complex.I * o)) * ∏ p ∈ pairsIn S \ F, (Real.cos (J p) : ℂ)
   let r : Finset (ι × ι) → (ι → F2) → ℂ := fun F y =>
     ∏ p ∈ F, -(Complex.I * (σ y p : ℂ) * (Real.sin (J p) : ℂ))
   have hσ : ∀ y p, σ y p = 1 ∨ σ y p = -1 := fun y p => by
-    simp only [σ, sg]; split_ifs <;> norm_num
+    simp only [σ, F2.sign_eq_ite]; split_ifs <;> norm_num
   have hpair : ∀ y p, Complex.exp (-(Complex.I * (J p * σ y p : ℝ))) =
       -(Complex.I * (σ y p : ℂ) * (Real.sin (J p) : ℂ)) + (Real.cos (J p) : ℂ) := fun y p => by
     rcases hσ y p with h1 | h1 <;> rw [h1]
@@ -508,9 +497,9 @@ theorem norm_topPart_le (J : ι × ι → ℝ) (S : Finset ι) (z : ι → F2) :
       ∑ F ∈ (pairsIn S).powerset, c F * (r F y * ∏ a ∈ S, g a (y a)) := fun y => by
     have h1 : -(Complex.I * (energy J (S.piecewise y z) : ℂ)) =
         ∑ p ∈ pairsIn S, -(Complex.I * (J p * σ y p : ℝ)) +
-          ∑ a ∈ S, -(Complex.I * (sg (y a) * h a : ℝ)) + -(Complex.I * o) := by
+          ∑ a ∈ S, -(Complex.I * (F2.sign ℝ (y a) * h a : ℝ)) + -(Complex.I * o) := by
       have h2 : energy J (S.piecewise y z) = ∑ p ∈ pairsIn S, J p * σ y p +
-          ∑ a ∈ S, sg (y a) * h a + o := energy_piecewise J S y z
+          ∑ a ∈ S, F2.sign ℝ (y a) * h a + o := energy_piecewise J S y z
       rw [h2, sum_neg_distrib, sum_neg_distrib, ← mul_sum, ← mul_sum]
       push_cast; ring
     rw [h1, Complex.exp_add, Complex.exp_add, Complex.exp_sum, Complex.exp_sum,
@@ -531,7 +520,8 @@ theorem norm_topPart_le (J : ι × ι → ℝ) (S : Finset ι) (z : ι → F2) :
     rw [Complex.norm_real, Real.norm_eq_abs]; exact Real.abs_cos_le_one _
   have hg : ∀ a t, ‖g a t‖ ≤ 1 := fun a t => by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_sg, one_mul,
-      show -(Complex.I * ((sg t * h a : ℝ) : ℂ)) = ((-(sg t * h a) : ℝ) : ℂ) * Complex.I by
+      show -(Complex.I * ((F2.sign ℝ t * h a : ℝ) : ℂ)) =
+        ((-(F2.sign ℝ t * h a) : ℝ) : ℂ) * Complex.I by
         push_cast; ring, Complex.norm_exp_ofReal_mul_I]
   rw [topPart, expect_congr rfl fun y _ => hexp y, expect_sum_comm]
   refine (norm_sum_le _ _).trans (sum_le_sum fun F _ => ?_)

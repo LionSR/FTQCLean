@@ -129,7 +129,7 @@ theorem readout_noisyFaults (m : Fin (T + 1) × β) (ω : Finset (Λ ⊕ RLoc β
   funext q
   simp only [SingleShotBlocks.readout, readF, noisyFaults, inr_mem_disjSum, mem_filter, mem_univ,
     true_and]
-  exact f2_ite_ne _
+  exact F2.ite_ne_zero _
 
 /-- **A wrong measured outcome with noisy read-out of the circuit is `NoisyMeasError` of its
 faults.** -/

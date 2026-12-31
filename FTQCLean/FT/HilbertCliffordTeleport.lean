@@ -269,7 +269,8 @@ theorem cliffordTeleport_out_teleFaults (S : StabCode ι) (M : κ' → Symp ι F
       (teleFaults S φb G Mx Mz Cf ρ₀).meas = Symp.mk mx mz := by
     rw [hρ, knillRecord_teleTotal M δ w G Mx Mz Cf E _ _ mx mz hMx hMz hCf,
       show (teleFaults S φb G Mx Mz Cf ρ₀).meas = ⟨blkSymp 0 G, blkSymp 1 G,
-        fun i => Mz.x (1, i), fun i => Mx.z (0, i)⟩ from rfl, add_assoc, f2_add_self, add_zero]
+        fun i => Mz.x (1, i), fun i => Mx.z (0, i)⟩ from rfl, add_assoc, ZModModule.add_self,
+          add_zero]
   change (Gb.out φb).2 + w (((ρ₀ : Symp ι F2) + bellRecord E.toSymp (Gb.out φb).1
       (teleFaults S φb G Mx Mz Cf ρ₀).meas) + δ (syn M ((ρ₀ : Symp ι F2) +
         bellRecord E.toSymp (Gb.out φb).1 (teleFaults S φb G Mx Mz Cf ρ₀).meas))) +
@@ -408,7 +409,7 @@ theorem TwoPrepGadget.idealWithError_isPCP_of_zero_mem
   change Symp.weight φ.1 + Symp.weight φ.2 ≤ t at hφ
   refine ⟨φ.1, φ.2, by omega, by omega, ?_⟩
   change (φ.1 + φ.1, φ.2 + φ.2) ∈ T₂
-  rw [f2_add_self, f2_add_self]
+  rw [ZModModule.add_self, ZModModule.add_self]
   exact T₂.zero_mem
 
 end TeleportHilbert

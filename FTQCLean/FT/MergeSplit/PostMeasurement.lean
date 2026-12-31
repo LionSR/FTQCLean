@@ -69,21 +69,22 @@ noncomputable def measureAll (A : D → Matrix n n ℂ) (t : D → F2) : Matrix 
   ((univ : Finset D).toList.map fun d => proj (A d) (t d)).prod
 
 omit [Fintype n] [DecidableEq n] in
-theorem eq_sgn_smul {K M : Matrix n n ℂ} {x : F2} (h : K = sgn x • M) : M = sgn x • K := by
-  rw [h, smul_smul, sgn_mul_self, one_smul]
+theorem eq_sgn_smul {K M : Matrix n n ℂ} {x : F2} (h : K = F2.sign ℂ x • M) : M = F2.sign ℂ x • K :=
+  by
+  rw [h, smul_smul, F2.sign_mul_self, one_smul]
 
-theorem proj_mulVec_of_eigen {A : Matrix n n ℂ} {e : F2} {v : n → ℂ} (h : A *ᵥ v = sgn e • v)
+theorem proj_mulVec_of_eigen {A : Matrix n n ℂ} {e : F2} {v : n → ℂ} (h : A *ᵥ v = F2.sign ℂ e • v)
     (x : F2) : proj A x *ᵥ v = if x = e then v else 0 := by
-  rw [proj, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec, h, smul_smul, ← sgn_add]
+  rw [proj, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec, h, smul_smul, ← F2.sign_add]
   split_ifs with h1
-  · rw [h1, CharTwo.add_self_eq_zero, sgn_zero, one_smul, ← two_smul ℂ, smul_smul]
+  · rw [h1, CharTwo.add_self_eq_zero, F2.sign_zero, one_smul, ← two_smul ℂ, smul_smul]
     norm_num
   · have h2 : ∀ x e : F2, ¬ x = e → x + e = 1 := by decide
-    rw [h2 _ _ h1, sgn_one, neg_one_smul, add_neg_cancel, smul_zero]
+    rw [h2 _ _ h1, F2.sign_one, neg_one_smul, add_neg_cancel, smul_zero]
 
 /-- On a common eigenvector the measurements have definite results and do nothing. -/
 theorem measureAll_mulVec_of_eigen {A : D → Matrix n n ℂ} {e : D → F2} {v : n → ℂ}
-    (h : ∀ d, A d *ᵥ v = sgn (e d) • v) (t : D → F2) :
+    (h : ∀ d, A d *ᵥ v = F2.sign ℂ (e d) • v) (t : D → F2) :
     measureAll A t *ᵥ v = if t = e then v else 0 := by
   have h1 : ∀ l : List D, (l.map fun d => proj (A d) (t d)).prod *ᵥ v =
       if ∀ d ∈ l, t d = e d then v else 0 := by
@@ -254,7 +255,7 @@ theorem endOp_mulVec {a : CheckBasis} {f : ℤ × ℤ × ℤ → F2} {c c' : F2}
     (hb : ∀ t Y, f (t, (m : ℤ) + 1, Y) = c') (hE : ∀ μ ∈ E, μ.2.1 ∈ (openCircuit m T).ops μ.1)
     (hψ : Fixes a ψ fun q => potential a f 0 q) (p : (openCircuit m T).Branch E) :
     Pauli.toMatrix (endOp a m T f) *ᵥ ((openCircuit m T).noisyKraus E p *ᵥ ψ) =
-      sgn (endParity a m T f ⬝ᵥ (openCircuit m T).outcomes E p +
+      F2.sign ℂ (endParity a m T f ⬝ᵥ (openCircuit m T).outcomes E p +
         ∑ μ ∈ E, regionMask a m T f ⬝ᵥ (circuit a m T).faultModel.flipVec μ) •
           ((openCircuit m T).noisyKraus E p *ᵥ ψ) := by
   rw [mulVec_mulVec, open_heisenberg ha hb hE p, smul_mulVec, ← mulVec_mulVec, hψ]
@@ -266,7 +267,7 @@ theorem finalCheck_mulVec (hk : k < m) (hE : ∀ μ ∈ E, μ.2.1 ∈ (openCircu
     (h : IsPreservedInput b m T k ψ) (h' : IsSurgeryInput b.other m T k ψ)
     (p : (openCircuit m T).Branch E) (d : BothDet m T k) :
     Pauli.toMatrix (finalCheck b hk d) *ᵥ ((openCircuit m T).noisyKraus E p *ᵥ ψ) =
-      sgn (finalParity b hk d ⬝ᵥ (openCircuit m T).outcomes E p + bothFlips b hk E d) •
+      F2.sign ℂ (finalParity b hk d ⬝ᵥ (openCircuit m T).outcomes E p + bothFlips b hk E d) •
         ((openCircuit m T).noisyKraus E p *ᵥ ψ) := by
   rcases d with d | d
   · have h1 := endOp_mulVec (a := b.other) (vertexFun_det_side d.val).1 (vertexFun_det_side d.val).2
@@ -365,7 +366,7 @@ theorem preserved_mul_seam (hk : k < m) :
 theorem open_heisenberg_read {a : CheckBasis} (hk : k < m) (j : Fin 3)
     (hE : ∀ μ ∈ E, μ.2.1 ∈ (openCircuit m T).ops μ.1) (p : (openCircuit m T).Branch E) :
     Pauli.toMatrix (endOp a m T (vertexFun (readSet m k j))) * (openCircuit m T).noisyKraus E p =
-      sgn (endParity a m T (vertexFun (readSet m k j)) ⬝ᵥ (openCircuit m T).outcomes E p +
+      F2.sign ℂ (endParity a m T (vertexFun (readSet m k j)) ⬝ᵥ (openCircuit m T).outcomes E p +
         ((surgeryProblem a m T k).L *ᵥ F2.indicator E) j) • ((openCircuit m T).noisyKraus E p *
           Pauli.toMatrix (startOp a (startParity a m T (readSet m k j)))) := by
   have h2 : ((surgeryProblem a m T k).L *ᵥ F2.indicator E) j =

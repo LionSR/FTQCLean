@@ -90,7 +90,7 @@ theorem cellHad_shift {L Q : Type} [Fintype L] [DecidableEq L]
     have key : ∀ a b c : Bool, (if (a && (b + c)) = true then (-1 : ℂ) else 1) =
         (if (a && b) = true then -1 else 1) * (if (c && a) = true then -1 else 1) := by
       intro a b c
-      rw [ite_neg_one_eq_sg, ite_neg_one_eq_sg, ite_neg_one_eq_sg, ← sg_add]
+      rw [ite_neg_one_eq_sg, ite_neg_one_eq_sg, ite_neg_one_eq_sg, ← F2.sign_add]
       congr 1
       revert a b c
       decide
@@ -142,8 +142,8 @@ theorem mSign_flFrame (E : STower.Circuit Out) (σ : E.L → ℕ) (T : (ftW E σ
     (hx : ∀ l i, measKind E l = some true → x (ancQub E σ l i) = 0)
     (p : Cfg (ftW E σ).L (ftW E σ).Q) :
     mSign E σ (p.1 + T, p.2 + x) =
-      mSign E σ p * sg (mZ E σ T ⬝ᵥ (p.2 + mCopy E σ p.1 + (x + mCopy E σ T))) := by
-  rw [mSign_eq, mSign_eq, mZ_dotProduct, ← sg_add, ← sum_add_distrib]
+      mSign E σ p * F2.sign ℂ (mZ E σ T ⬝ᵥ (p.2 + mCopy E σ p.1 + (x + mCopy E σ T))) := by
+  rw [mSign_eq, mSign_eq, mZ_dotProduct, ← F2.sign_add, ← sum_add_distrib]
   refine congrArg _ (sum_congr rfl fun l _ => ?_)
   rw [← sum_add_distrib]
   refine sum_congr rfl fun i _ => ?_
@@ -170,7 +170,7 @@ theorem decB_shift (E : STower.Circuit Out) (σ : E.L → ℕ) (T : (ftW E σ).L
   have hR : decB E σ ((flFrame E σ T x).act ξ) p = mSign E σ p *
       cellHad (prepCells E σ) ((flFrame E σ T x).act ξ) (p.1, p.2 + mCopy E σ p.1) := rfl
   have hact : (flFrame E σ T x).act ξ = fun r =>
-      sg (mZ E σ T ⬝ᵥ (r.2 + (x + mCopy E σ T))) *
+      F2.sign ℂ (mZ E σ T ⬝ᵥ (r.2 + (x + mCopy E σ T))) *
       ((∏ l ∈ prepCells E σ, if T l && r.1 l then (-1 : ℂ) else 1) *
         ξ (r.1 + fun l => if l ∈ prepCells E σ then false else T l,
           r.2 + (x + mCopy E σ T))) := by
@@ -178,7 +178,7 @@ theorem decB_shift (E : STower.Circuit Out) (σ : E.L → ℕ) (T : (ftW E σ).L
     funext r
     have e1 : (flFrame E σ T x).pauli.phase.val = 0 := rfl
     have e2 : (-1 : ℂ) ^ ((flFrame E σ T x).pauli.z ⬝ᵥ (r.2 + (flFrame E σ T x).pauli.x)).val =
-        sg (mZ E σ T ⬝ᵥ (r.2 + (x + mCopy E σ T))) := rfl
+        F2.sign ℂ (mZ E σ T ⬝ᵥ (r.2 + (x + mCopy E σ T))) := rfl
     have e3 : r + ((flFrame E σ T x).flip, (flFrame E σ T x).pauli.x) =
         (r.1 + fun l => if l ∈ prepCells E σ then false else T l, r.2 + (x + mCopy E σ T)) :=
       rfl
@@ -187,7 +187,7 @@ theorem decB_shift (E : STower.Circuit Out) (σ : E.L → ℕ) (T : (ftW E σ).L
     ring
   rw [hL, hR, hact, cellHad_add_snd, cellHad_shift _ T _ (p.1, p.2 + mCopy E σ p.1),
     mSign_flFrame E σ T x hx p,
-    cellHad_mul_snd (prepCells E σ) fun y => sg (mZ E σ T ⬝ᵥ (y + (x + mCopy E σ T)))]
+    cellHad_mul_snd (prepCells E σ) fun y => F2.sign ℂ (mZ E σ T ⬝ᵥ (y + (x + mCopy E σ T)))]
   ring
 
 /-- The ideal run in the basis of the decoder is the change of basis of the ideal run. -/

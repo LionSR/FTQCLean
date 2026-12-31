@@ -50,12 +50,6 @@ arXiv:1808.02892v3, §5); `magicKet` is the case `φ = π/8`. -/
 noncomputable def phiKet (φ : ℝ) : F2 → ℂ :=
   fun c ↦ ((√2 / 2 : ℝ) : ℂ) * Complex.exp (((2 * φ : ℝ) : ℂ) * Complex.I) ^ c.val
 
-private theorem F2_cases' (c : F2) : c = 0 ∨ c = 1 := F2.eq_zero_or_eq_one c
-
-private theorem val_one' : (1 : F2).val = 1 := rfl
-
-private theorem one_add_one' : (1 : F2) + 1 = 0 := rfl
-
 private theorem ofReal_cos_eq' (x : ℝ) :
     ((Real.cos x : ℝ) : ℂ) =
       (Complex.exp ((x : ℂ) * Complex.I) + (Complex.exp ((x : ℂ) * Complex.I))⁻¹) / 2 := by
@@ -103,9 +97,9 @@ theorem phi_injection (φ : ℝ) (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n �
   ext ⟨i, c⟩
   simp only [Pi.smul_apply, Pi.add_apply, tensorVec_apply, pauliX_mulVec, pauliZ_mulVec,
     smul_eq_mul, phiKet, xKet, h2]
-  rcases F2_cases' a with rfl | rfl <;> rcases F2_cases' b with rfl | rfl <;>
-    rcases F2_cases' c with rfl | rfl <;>
-    simp only [val_one', one_add_one', zero_add, ZMod.val_zero, ↓reduceIte,
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    simp only [(ZMod.val_one 2), (F2.add_self 1), zero_add, ZMod.val_zero, ↓reduceIte,
       show (1 : F2) ≠ 0 from by decide, pow_zero, pow_one, one_mul, mul_one, mul_zero,
       ← mulVec_mulVec, hR1, rot_mulVec_apply, hcos, hsin, hcosn, hsinn] <;>
     field_simp <;> ring
@@ -122,8 +116,8 @@ theorem phi_injection_prob {P : Matrix n n ℂ} (hP : P * P = 1) (hPh : Pᴴ = P
   have hv : v = _ := phi_injection φ P hP ψ a b
   have hM : star ((P ^ b.val * rot (if a = 0 then φ else -φ) P) *ᵥ ψ) ⬝ᵥ
       ((P ^ b.val * rot (if a = 0 then φ else -φ) P) *ᵥ ψ) = star ψ ⬝ᵥ ψ := by
-    rcases F2_cases' b with rfl | rfl <;>
-      simp only [val_one', ZMod.val_zero, pow_zero, pow_one, one_mul, ← mulVec_mulVec,
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+      simp only [(ZMod.val_one 2), ZMod.val_zero, pow_zero, pow_one, one_mul, ← mulVec_mulVec,
         star_rot_mulVec_dotProduct hP hPh, star_mulVec_dotProduct_self hP hPh]
   set z := (-1 : ℂ) ^ (a.val * b.val) * Complex.exp ((φ : ℂ) * Complex.I) with hzdef
   have hz : star z * z = 1 := by

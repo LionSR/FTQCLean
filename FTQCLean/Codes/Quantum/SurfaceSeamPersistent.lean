@@ -14,7 +14,7 @@ first left CNOT. All subsequent seam extractions and the split are ideal.
 -/
 
 open Finset Matrix
-open Toric.Extraction (bitSign mul_pauli pauli_mul)
+open Toric.Extraction (mul_pauli pauli_mul)
 open LatticeSurgery.Seam.Noise
 
 namespace LatticeSurgery.Seam.Persistent
@@ -76,8 +76,8 @@ theorem first_output (r : Row m) (s : Rows m) :
     change (1*1) * Pauli.ofX (dataBit r) = _
     simp
   rw [faulty_eq,flip,out,Insertions.readSign,final_frame,flip]
-  change bitSign (0 ⬝ᵥ _) • _ = _
-  simp [bitSign]
+  change F2.sign ℂ (0 ⬝ᵥ _) • _ = _
+  simp [F2.sign]
 
 private theorem toggle {ι : Type} (a b c : ι → F2) : a+b=c ↔ a=c+b := by
   constructor <;> intro h
@@ -97,7 +97,7 @@ theorem first_input (r : Row m) (s : Rows m) :
   change _ * (if syndrome (y + dataBit r) = s + rowBit r ∧
     (y ∘ Sum.inl) + patchBit r = x then _ else _) = _
   simp only [syn,equal,toggle (y ∘ Sum.inl) (patchBit r) x,GenPauli.ofX_z,GenPauli.ofX_x,
-    GenPauli.ofX_phase,zero_dotProduct,bitSign,ZMod.val_zero,pow_zero,mul_one,one_mul]
+    GenPauli.ofX_phase,zero_dotProduct,F2.sign,ZMod.val_zero,pow_zero,mul_one,one_mul]
   rfl
 
 noncomputable def beforeSplit (r : Row m) (obs : Fin (T + 1) → Rows m) :=
@@ -200,7 +200,7 @@ theorem shared_record (r : Row m) (s : Rows m) (odd : ∑ j, s j = 1) (t : Fin m
     rw [constant_ideal,odd,Matrix.smul_mulVec]
     simp only [Split.parityProj,basis,zzMerge_action_on_basis,add_zero,ite_true]
     apply smul_ne_zero
-    · simp [Split.scalar,Split.globalSign,bitSign]
+    · simp [Split.scalar,Split.globalSign,F2.sign]
     · intro h
       have n := basis_mass m 1 0
       change basis m 1 0 = 0 at h

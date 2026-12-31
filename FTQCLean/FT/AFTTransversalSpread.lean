@@ -69,19 +69,10 @@ set_option linter.unusedFintypeInType false
 
 namespace AFT
 
-/-- In a module over `F₂`, `x + x = 0`. -/
-theorem add_self_of_F2 {V : Type*} [AddCommGroup V] [Module F2 V] (x : V) : x + x = 0 := by
-  rw [← two_smul F2 x, show (2 : F2) = 0 from rfl, zero_smul]
-
-/-- In a module over `F₂`, `a + b = 0` forces `a = b`. -/
-theorem eq_of_add_eq_zero_of_F2 {V : Type*} [AddCommGroup V] [Module F2 V] {a b : V}
-    (h : a + b = 0) : a = b := by
-  rw [← sub_eq_zero, sub_eq_add_neg, neg_eq_of_add_eq_zero_right (add_self_of_F2 b), h]
-
 /-- In a module over `F₂`, a repeated summand cancels. -/
 theorem add_add_add_cancel_of_F2 {V : Type*} [AddCommGroup V] [Module F2 V] (a b c e : V) :
     a + b + c + (a + e) = b + c + e := by
-  have h := add_self_of_F2 a
+  have h := ZModModule.add_self a
   calc a + b + c + (a + e) = (a + a) + (b + c + e) := by abel
     _ = b + c + e := by rw [h, zero_add]
 
@@ -419,7 +410,7 @@ theorem syn_discrepancy (f : S.Mech → F2) (hH : S.recordModel.problem.H *ᵥ f
       have ha : S.active (n + 1) b := ⟨fun h => by omega, fun h => by omega⟩
       simpa [ha] using this
     rw [prop, Matrix.mul_assoc, ← ih (by omega), xErr, S.syn_add, S.syn_mul, Matrix.mul_add,
-      add_assoc, eq_of_add_eq_zero_of_F2 hdet]
+      add_assoc, (sub_eq_zero.1 ((ZModModule.sub_eq_add _ _).trans hdet))]
 
 /-- On the measured blocks, the syndrome of the final accumulated errors is the initial syndrome
 discrepancy carried by all layers. -/
@@ -442,7 +433,7 @@ theorem syn_final (f : S.Mech → F2) (hH : S.recordModel.problem.H *ᵥ f = 0) 
     Matrix.one_mul, S.syn_add, ← hd]
   simp only [Matrix.add_apply] at hdet ⊢
   rw [← add_zero (S.syn (S.xErr f S.T) b j + S.syn (S.dataErr f (S.T + 1)) b j), ← hdet]
-  have h2 := add_self_of_F2 (S.syn (S.dataErr f (S.T + 1)) b j)
+  have h2 := ZModModule.add_self (S.syn (S.dataErr f (S.T + 1)) b j)
   calc S.syn (S.xErr f S.T) b j + S.syn (S.dataErr f (S.T + 1)) b j +
         (S.syn (S.dataErr f (S.T + 1)) b j + S.roErr f S.T b j)
       = S.syn (S.xErr f S.T) b j + S.roErr f S.T b j +

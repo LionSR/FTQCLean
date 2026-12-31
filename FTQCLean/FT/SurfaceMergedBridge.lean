@@ -17,7 +17,7 @@ change a public bit or apply a correction.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged
 
@@ -51,19 +51,19 @@ def bridgeSign :=
   finalZ f ⬝ᵥ finalX f + t ⬝ᵥ (finalX f ∘ Sum.inr) + Split.frameMask t ⬝ᵥ oldX f
 
 theorem reverse_order {I : Type} [Fintype I] [DecidableEq I] (x z : I → F2) :
-    zph z * shift x = bitSign (z ⬝ᵥ x) • (shift x * zph z) := by
-  rw [shift_mul_zph, smul_smul, sign_sq, one_smul]
+    zph z * shift x = F2.sign ℂ (z ⬝ᵥ x) • (shift x * zph z) := by
+  rw [shift_mul_zph, smul_smul, F2.sign_mul_self, one_smul]
 
 theorem shift_read :
     bridgeRead t * shift (finalX f) =
-      bitSign (t ⬝ᵥ (finalX f ∘ Sum.inr)) • (shift (oldX f) * bridgeRead t) := by
+      F2.sign ℂ (t ⬝ᵥ (finalX f ∘ Sum.inr)) • (shift (oldX f) * bridgeRead t) := by
   have h := Noise.bridgeRead_pauli t (Pauli.ofX (finalX f))
   rw [GenPauli.ofX_x, GenPauli.ofX_z, show (0 : DataBits m) ∘ Sum.inr = 0 from rfl,
     add_zero] at h
   exact h
 
 theorem read_eq :
-    bitSign (bridgeSign f t) • read f t =
+    F2.sign ℂ (bridgeSign f t) • read f t =
       shift (history f).terminal * (Pauli.toMatrix (Split.frame t) *
         (bridgeRead t * zph (FrameDem.data (history f).extra (Fin.last (T + 1))))) := by
   have e : (history f).terminal = oldX f := rfl
@@ -76,7 +76,7 @@ theorem read_eq :
       Split.frameMask t ⬝ᵥ oldX f)) = 0 := by
     rw [← add_assoc (finalZ f ⬝ᵥ finalX f), ← bridgeSign, CharTwo.add_self_eq_zero]
   rw [add_assoc, add_assoc, zero]
-  simp only [bitSign, ZMod.val_zero, pow_zero, one_smul, Matrix.mul_assoc]
+  simp only [F2.sign, ZMod.val_zero, pow_zero, one_smul, Matrix.mul_assoc]
   rfl
 
 end LatticeSurgery.Seam.Parallel.Merged

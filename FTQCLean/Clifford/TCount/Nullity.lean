@@ -287,20 +287,16 @@ theorem card_stab_runOps (L : List (Op ι)) (ψ : (ι → F2) → ℂ) (hne : ru
 
 /-! ### The `CCZ` layer state -/
 
-omit [Fintype ι] [DecidableEq ι] in
-lemma add_self_F2 (x : ι → F2) : x + x = 0 := by
-  funext i; simp only [Pi.add_apply, Pi.zero_apply]; generalize x i = z; revert z; decide
-
 /-- A Pauli operator on a vector: `(P ψ)(t) = i^k (-1)^{z · (t + x)} ψ(t + x)`. -/
 lemma pauli_mulVec_apply (P : Pauli ι) (ψ : (ι → F2) → ℂ) (t : ι → F2) :
     (Pauli.toMatrix P *ᵥ ψ) t =
       Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
   simp only [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply]
   rw [Finset.sum_eq_single (t + P.x)]
-  · have : t = t + P.x + P.x := by rw [add_assoc, add_self_F2, add_zero]
+  · have : t = t + P.x + P.x := by rw [add_assoc, F2.vec_add_self, add_zero]
     rw [ite_eq_left_iff.mpr (fun h => absurd this h)]
   · intro s _ hs
-    rw [ite_eq_right_iff.mpr (fun h => absurd (by rw [h, add_assoc, add_self_F2, add_zero]) hs)]
+    rw [ite_eq_right_iff.mpr (fun h => absurd (by rw [h, add_assoc, F2.vec_add_self, add_zero]) hs)]
     simp
   · simp
 
@@ -314,35 +310,15 @@ def layerCubic (t : (Fin m × Fin 3) ⊕ A → F2) : F2 :=
 noncomputable def cczState : ((Fin m × Fin 3) ⊕ A → F2) → ℂ := fun t =>
   if ∀ a, t (Sum.inr a) = 0 then (-1) ^ (layerCubic m A t).val else 0
 
-/-- `(-1)^a` for a bit `a`. -/
-noncomputable def sgn (a : F2) : ℂ := (-1) ^ a.val
-
-lemma F2_cases (a : F2) : a = 0 ∨ a = 1 := by revert a; decide
-
-lemma sgn_zero : sgn 0 = 1 := by simp [sgn]
-
-lemma sgn_one : sgn 1 = -1 := by
-  unfold sgn; rw [ZMod.val_one]; simp
-
-lemma sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl
-  · simp [sgn_zero]
-  · simp [sgn_zero]
-  · simp [sgn_zero]
-  · rw [show (1 : F2) + 1 = 0 from rfl, sgn_zero, sgn_one]; ring
-
-lemma sgn_mul_self (a : F2) : sgn a * sgn a = 1 := by
-  rw [← sgn_add, show a + a = 0 by revert a; decide, sgn_zero]
-
-lemma sgn_injective : Function.Injective sgn := by
+lemma sgn_injective : Function.Injective (F2.sign ℂ) := by
   intro a b h
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rfl
-  · rw [sgn_zero, sgn_one] at h; norm_num at h
-  · rw [sgn_zero, sgn_one] at h; norm_num at h
+  · rw [F2.sign_zero, F2.sign_one] at h; norm_num at h
+  · rw [F2.sign_zero, F2.sign_one] at h; norm_num at h
   · rfl
 
-lemma sgn_ne_zero (a : F2) : sgn a ≠ 0 := by simp [sgn]
+lemma sgn_ne_zero (a : F2) : F2.sign ℂ a ≠ 0 := by simp [F2.sign]
 
 lemma I_pow_eq_one {c : ZMod 4} (h : Complex.I ^ c.val = 1) : c = 0 := by
   fin_cases c
@@ -391,8 +367,8 @@ lemma layerCubic_second_diff (x : (Fin m × Fin 3) ⊕ A → F2) (i : Fin m) (p 
 
 omit [DecidableEq A] in
 lemma cczState_of_zero {t : (Fin m × Fin 3) ⊕ A → F2} (ht : ∀ a, t (Sum.inr a) = 0) :
-    cczState m A t = sgn (layerCubic m A t) := by
-  simp [cczState, ht, sgn]
+    cczState m A t = F2.sign ℂ (layerCubic m A t) := by
+  simp [cczState, ht, F2.sign]
 
 /-- **The stabilizer group of `CCZ^{⊗m}|+⟩ ⊗ |0⟩`**: an operator fixing it has no `X` part,
 no `Z` on the data qubits, and trivial phase. In particular the state has stabilizer nullity
@@ -419,22 +395,23 @@ theorem mem_stab_cczState {P : Pauli ((Fin m × Fin 3) ⊕ A)} (hP : P ∈ stab 
   -- the phase function on the data
   set G : ((Fin m × Fin 3) ⊕ A → F2) → F2 := fun t =>
     layerCubic m A t + P.z ⬝ᵥ (t + P.x) + layerCubic m A (t + P.x)
-  have hG : ∀ t, (∀ a, t (Sum.inr a) = 0) → Complex.I ^ P.phase.val = sgn (G t) := by
+  have hG : ∀ t, (∀ a, t (Sum.inr a) = 0) → Complex.I ^ P.phase.val = F2.sign ℂ (G t) := by
     intro t ht
     have ht' : ∀ a, (t + P.x) (Sum.inr a) = 0 := by
       intro a; simp [ht a, hxA a]
     have e := key t
     rw [cczState_of_zero ht', cczState_of_zero ht] at e
     have e2 : Complex.I ^ P.phase.val =
-        sgn (layerCubic m A t) * (sgn (P.z ⬝ᵥ (t + P.x)) * sgn (layerCubic m A (t + P.x))) := by
+        F2.sign ℂ (layerCubic m A t) * (F2.sign ℂ (P.z ⬝ᵥ (t + P.x)) * F2.sign ℂ (layerCubic m A (t
+          + P.x))) := by
       rw [← e]
-      unfold sgn
-      have h1 := sgn_mul_self (P.z ⬝ᵥ (t + P.x))
-      have h2 := sgn_mul_self (layerCubic m A (t + P.x))
-      unfold sgn at h1 h2
+      unfold F2.sign
+      have h1 := F2.sign_mul_self (R := ℂ) (P.z ⬝ᵥ (t + P.x))
+      have h2 := F2.sign_mul_self (R := ℂ) (layerCubic m A (t + P.x))
+      unfold F2.sign at h1 h2
       linear_combination (-(Complex.I ^ P.phase.val)) * ((-1) ^ (P.z ⬝ᵥ (t + P.x)).val *
         (-1) ^ (P.z ⬝ᵥ (t + P.x)).val) * h2 - (Complex.I ^ P.phase.val) * h1
-    rw [e2, ← sgn_add, ← sgn_add]
+    rw [e2, ← F2.sign_add, ← F2.sign_add]
     simp only [G, add_assoc]
   have hGconst : ∀ t, (∀ a, t (Sum.inr a) = 0) → G t = G 0 :=
     fun t ht => sgn_injective ((hG t ht).symm.trans (hG 0 (fun _ => rfl)))
@@ -492,7 +469,7 @@ theorem mem_stab_cczState {P : Pauli ((Fin m × Fin 3) ⊕ A)} (hP : P ∈ stab 
     rw [hGx, hGx, dotProduct_single, mul_one, dotProduct_zero] at this
     exact this
   refine ⟨hx, hz, I_pow_eq_one ?_⟩
-  rw [hG 0 (fun _ => rfl), hGx, dotProduct_zero, sgn_zero]
+  rw [hG 0 (fun _ => rfl), hGx, dotProduct_zero, F2.sign_zero]
 
 /-- The stabilizer group of `CCZ^{⊗m}|+⟩ ⊗ |0⟩^A` has at most `2^{|A|}` elements. -/
 theorem card_stab_cczState : Nat.card (stab (cczState m A)) ≤ 2 ^ Fintype.card A := by
@@ -622,7 +599,7 @@ lemma stab_x_anc {Ψ : (D ⊕ A → F2) → ℂ}
 variable (D A) in
 /-- The unnormalized state `C^{n-1}Z |+⟩^{⊗n} ⊗ |0⟩^A` on data `D`. -/
 noncomputable def mczState : (D ⊕ A → F2) → ℂ := fun t =>
-  if ∀ a, t (Sum.inr a) = 0 then sgn (∏ d, t (Sum.inl d)) else 0
+  if ∀ a, t (Sum.inr a) = 0 then F2.sign ℂ (∏ d, t (Sum.inl d)) else 0
 
 omit [DecidableEq D] [DecidableEq A] in
 lemma mczState_supp (t : D ⊕ A → F2) :
@@ -639,24 +616,24 @@ theorem mem_stab_mczState (h3 : 3 ≤ Fintype.card D) {P : Pauli (D ⊕ A)}
     P.x = 0 ∧ (∀ d, P.z (Sum.inl d) = 0) ∧ P.phase = 0 := by
   have hxA := stab_x_anc mczState_supp hP
   set f : (D ⊕ A → F2) → F2 := fun t => ∏ d, t (Sum.inl d)
-  have hval : ∀ t, (∀ a, t (Sum.inr a) = 0) → mczState D A t = sgn (f t) := by
+  have hval : ∀ t, (∀ a, t (Sum.inr a) = 0) → mczState D A t = F2.sign ℂ (f t) := by
     intro t ht; simp [mczState, ht, f]
   set G : (D ⊕ A → F2) → F2 := fun t => f t + P.z ⬝ᵥ (t + P.x) + f (t + P.x)
-  have hG : ∀ t, (∀ a, t (Sum.inr a) = 0) → Complex.I ^ P.phase.val = sgn (G t) := by
+  have hG : ∀ t, (∀ a, t (Sum.inr a) = 0) → Complex.I ^ P.phase.val = F2.sign ℂ (G t) := by
     intro t ht
     have ht' : ∀ a, (t + P.x) (Sum.inr a) = 0 := by intro a; simp [ht a, hxA a]
     have e := stab_key hP t
     rw [hval _ ht', hval _ ht] at e
     have e2 : Complex.I ^ P.phase.val =
-        sgn (f t) * (sgn (P.z ⬝ᵥ (t + P.x)) * sgn (f (t + P.x))) := by
+        F2.sign ℂ (f t) * (F2.sign ℂ (P.z ⬝ᵥ (t + P.x)) * F2.sign ℂ (f (t + P.x))) := by
       rw [← e]
-      unfold sgn
-      have h1 := sgn_mul_self (P.z ⬝ᵥ (t + P.x))
-      have h2 := sgn_mul_self (f (t + P.x))
-      unfold sgn at h1 h2
+      unfold F2.sign
+      have h1 := F2.sign_mul_self (R := ℂ) (P.z ⬝ᵥ (t + P.x))
+      have h2 := F2.sign_mul_self (R := ℂ) (f (t + P.x))
+      unfold F2.sign at h1 h2
       linear_combination (-(Complex.I ^ P.phase.val)) * ((-1) ^ (P.z ⬝ᵥ (t + P.x)).val *
         (-1) ^ (P.z ⬝ᵥ (t + P.x)).val) * h2 - (Complex.I ^ P.phase.val) * h1
-    rw [e2, ← sgn_add, ← sgn_add]
+    rw [e2, ← F2.sign_add, ← F2.sign_add]
     simp only [G, add_assoc]
   have hGconst : ∀ t, (∀ a, t (Sum.inr a) = 0) → G t = G 0 :=
     fun t ht => sgn_injective ((hG t ht).symm.trans (hG 0 (fun _ => rfl)))
@@ -754,7 +731,7 @@ theorem mem_stab_mczState (h3 : 3 ≤ Fintype.card D) {P : Pauli (D ⊕ A)}
     rw [hGx, hGx, dotProduct_single, mul_one, dotProduct_zero] at this
     exact this
   refine ⟨hx, hz, I_pow_eq_one ?_⟩
-  rw [hG 0 (fun _ => rfl), hGx, dotProduct_zero, sgn_zero]
+  rw [hG 0 (fun _ => rfl), hGx, dotProduct_zero, F2.sign_zero]
 
 /-- **Postselected Clifford+`T` computations need `n` `T` gates for a multi-controlled `Z` on
 `n ≥ 3` qubits** (arXiv:1904.01124, stabilizer nullity of `C^{n-1}Z`), counting gates `T^k`. -/
@@ -786,7 +763,7 @@ lemma neg_one_pow_eq_omegaPow (a : F2) : (-1 : ℂ) ^ a.val = omegaPow (four a) 
   rw [omegaPow, ← omega8_four, ← pow_mul]
   rw [← ω8_pow_mod (4 * a.val)]
   congr 1
-  rcases F2_cases a with rfl | rfl <;> rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rfl
 
 variable (D A) in
 /-- The unnormalized state `T^{⊗n} |+⟩^{⊗n} ⊗ |0⟩^A`: `|x⟩|0⟩ ↦ ω^{|x|}`. -/

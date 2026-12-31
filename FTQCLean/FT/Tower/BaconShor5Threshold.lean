@@ -291,7 +291,7 @@ def phT (o : Bool) (ω : Site P → Bool) (l : L) : Bool :=
   lp o (ωG ω l) 0
 
 theorem eq_of_add_eq_zero5 {u v : W5} (h : u + v = 0) : u = v := by
-  rw [← add_zero u, ← h, ← add_assoc, add_self5, zero_add]
+  rw [← add_zero u, ← h, ← add_assoc, Bool.pi_add_self, zero_add]
 
 omit [Fintype L] in
 theorem nin_zero (hΦ : Φ = ∅) (hF : ∀ s, s ∉ Φ → F s = 0) (l : L) (op : Op Q) :

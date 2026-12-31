@@ -87,16 +87,16 @@ theorem tGate_mul_conjTranspose_phaseGate (q : Q) :
 diagonal matrix with entries `g (s q)` into `± ` the one with entries `g (s q + a q)`. -/
 theorem pmat_mul_diagonal_mul_pmat (g : F2 → ℂ) (q : Q) (a b : Q → F2) :
     pmat a b * diagonal (fun s : Q → F2 => g (s q)) * pmat a b =
-      sg (b ⬝ᵥ a) • diagonal fun s : Q → F2 => g (s q + a q) := by
+      F2.sign ℂ (b ⬝ᵥ a) • diagonal fun s : Q → F2 => g (s q + a q) := by
   ext t s
   rw [Matrix.mul_apply, Matrix.smul_apply, diagonal_apply, Finset.sum_eq_single (s + a)]
   · rw [mul_diagonal, pmat_apply, pmat_apply, ite_eq_left (rfl : s + a = s + a), add_assoc,
       F2.vec_add_self, add_zero, Pi.add_apply]
     by_cases hts : t = s
     · subst t
-      rw [ite_eq_left rfl, ite_eq_left rfl, smul_eq_mul, dotProduct_add, sg_add]
-      have := sg_mul_self (b ⬝ᵥ s)
-      linear_combination (sg (b ⬝ᵥ a) * g (s q + a q)) * this
+      rw [ite_eq_left rfl, ite_eq_left rfl, smul_eq_mul, dotProduct_add, F2.sign_add]
+      have := F2.sign_mul_self (R := ℂ) (b ⬝ᵥ s)
+      linear_combination (F2.sign ℂ (b ⬝ᵥ a) * g (s q + a q)) * this
     · rw [ite_eq_right hts, ite_eq_right hts, zero_mul, zero_mul, smul_zero]
   · intro u _ hu
     rw [pmat_apply, ite_eq_right hu, mul_zero]
@@ -106,7 +106,7 @@ theorem pmat_mul_diagonal_mul_pmat (g : F2 → ℂ) (q : Q) (a b : Q → F2) :
 `X^a Z^b T_q X^a Z^b = ± T_q (S_q†)^{a_q}`, the sign `(-1)^{b·a}`. -/
 theorem pmat_mul_tGate_mul_pmat (q : Q) (a b : Q → F2) :
     pmat a b * Clifford.tGate q * pmat a b =
-      sg (b ⬝ᵥ a) • (Clifford.tGate q * if a q = 1 then (Clifford.phaseGate q)ᴴ else 1) := by
+      F2.sign ℂ (b ⬝ᵥ a) • (Clifford.tGate q * if a q = 1 then (Clifford.phaseGate q)ᴴ else 1) := by
   rw [tGate_eq_diagonal, pmat_mul_diagonal_mul_pmat]
   rcases F2.eq_zero_or_eq_one (a q) with e | e
   · simp only [e, add_zero, ite_eq_right (zero_ne_one : (0 : F2) ≠ 1), Matrix.mul_one]
@@ -531,7 +531,7 @@ theorem bellGate_ttMat (c : ℕ → Bool) (Ct : List (CTStep Bd K)) (k : ℕ) (m
   split_ifs with hk
   · rcases hs : ttSlot Ct 0 (k / 2) with g | ⟨i, q⟩ | ⟨i, q⟩
     · exact hcl g
-    · refine ⟨sg (Symp.z m ⬝ᵥ Symp.x m), by simp [sg], ?_⟩
+    · refine ⟨F2.sign ℂ (Symp.z m ⬝ᵥ Symp.x m), by simp [F2.sign], ?_⟩
       rw [slotMat, slotCirc, slotNorm, hc hk i q hs, bellGate, CliffordCircuit.frameLin_nil,
         pmat_mul_tGate_mul_pmat]
       simp only [decide_eq_true_eq]

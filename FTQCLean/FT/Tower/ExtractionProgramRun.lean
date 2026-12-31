@@ -43,15 +43,15 @@ variable {A Q R L : Type} {S₀ : ℕ}
 the faults on it of its operations at the steps before `n`. -/
 def wv (a : A) (n : ℕ) : F2 :=
   ∑ j : Fin S₀ with j.val < n,
-    (bf (F (lab (.anc a j))).1.1 + if (j : ℕ) = 0 then bf (ω (lab (.anc a j))) else 0)
+    (F2.ofBool (F (lab (.anc a j))).1.1 + if (j : ℕ) = 0 then F2.ofBool (ω (lab (.anc a j))) else 0)
 
 /-- **The flip of the data qubit `q` at step `j`**: the fault of its wait if it is idle;
 otherwise the data part of the fault of its `CNOT` with the ancilla `a`, plus, for a writer `a`,
 the bit of `a` before the step. -/
 def dataFlip [Fintype A] (j : Fin S₀) (q : Q) : F2 :=
   (∑ a, if τ a q = j then
-      H a q * (bf (F (lab (.anc a j))).1.2 + if rd a then 0 else wv lab F ω a j) else 0) +
-    if Busy H τ j q then 0 else bf (F (lab (.dat q j))).1.1
+      H a q * (F2.ofBool (F (lab (.anc a j))).1.2 + if rd a then 0 else wv lab F ω a j) else 0) +
+    if Busy H τ j q then 0 else F2.ofBool (F (lab (.dat q j))).1.1
 
 /-- The bit of the data qubit `q` before step `n`. -/
 def dv [Fintype A] (n : ℕ) (q : Q) : F2 :=
@@ -60,7 +60,7 @@ def dv [Fintype A] (n : ℕ) (q : Q) : F2 :=
 /-- The bit of a reader before step `n`: the faults on it of its operations at the steps before
 `n`, and the bits of the data qubits it read before `n`, each before the step of its `CNOT`. -/
 def rv [Fintype A] [Fintype Q] (a : A) (n : ℕ) : F2 :=
-  (∑ j : Fin S₀ with j.val < n, bf (F (lab (.anc a j))).1.1) +
+  (∑ j : Fin S₀ with j.val < n, F2.ofBool (F (lab (.anc a j))).1.1) +
     ∑ q, if (τ a q : ℕ) < n then H a q * dv H τ lab W rd F ω s (τ a q) q else 0
 
 theorem sum_filter_lt_succ {M : Type} [AddCommMonoid M] (f : Fin S₀ → M) {n : ℕ}
@@ -77,7 +77,8 @@ variable {H τ lab W rd F ω s}
 
 theorem wv_succ (a : A) {n : ℕ} (h : n < S₀) :
     wv lab F ω a (n + 1) = wv lab F ω a n +
-      (bf (F (lab (.anc a ⟨n, h⟩))).1.1 + if n = 0 then bf (ω (lab (.anc a ⟨n, h⟩))) else 0) :=
+      (F2.ofBool (F (lab (.anc a ⟨n, h⟩))).1.1 + if n = 0 then F2.ofBool (ω (lab (.anc a ⟨n,
+        h⟩))) else 0) :=
   sum_filter_lt_succ _ h
 
 theorem dv_succ [Fintype A] {n : ℕ} (h : n < S₀) (q : Q) :
@@ -87,7 +88,7 @@ theorem dv_succ [Fintype A] {n : ℕ} (h : n < S₀) (q : Q) :
 
 theorem rv_succ [Fintype A] [Fintype Q] (a : A) {n : ℕ} (h : n < S₀) :
     rv H τ lab W rd F ω s a (n + 1) = rv H τ lab W rd F ω s a n +
-      bf (F (lab (.anc a ⟨n, h⟩))).1.1 +
+      F2.ofBool (F (lab (.anc a ⟨n, h⟩))).1.1 +
         ∑ q, if τ a q = ⟨n, h⟩ then H a q * dv H τ lab W rd F ω s n q else 0 := by
   rw [rv, rv, sum_filter_lt_succ _ h]
   have hs : (∑ q, if (τ a q : ℕ) < n + 1 then H a q * dv H τ lab W rd F ω s (τ a q) q else 0) =
@@ -134,7 +135,7 @@ theorem sum_ite_of_not_ancBusy [Fintype Q] {a : A} {j : Fin S₀} (ha : ¬ AncBu
 theorem dataFlip_of_cnot [Fintype A] (hv : ExtractionSchedule.Valid H τ) {a : A} {q : Q}
     {j : Fin S₀} (hq : H a q ≠ 0) (hτ : τ a q = j) :
     dataFlip H τ lab rd F ω j q =
-      bf (F (lab (.anc a j))).1.2 + if rd a then 0 else wv lab F ω a j := by
+      F2.ofBool (F (lab (.anc a j))).1.2 + if rd a then 0 else wv lab F ω a j := by
   rw [dataFlip, ite_eq_left ⟨a, hq, hτ⟩, add_zero, sum_eq_single a, ite_eq_left hτ,
     F2.eq_one_of_ne_zero hq, one_mul]
   · intro a' _ ha'
@@ -147,7 +148,7 @@ theorem dataFlip_of_cnot [Fintype A] (hv : ExtractionSchedule.Valid H τ) {a : A
   · simp
 
 theorem dataFlip_of_not_busy [Fintype A] {q : Q} {j : Fin S₀} (hq : ¬ Busy H τ j q) :
-    dataFlip H τ lab rd F ω j q = bf (F (lab (.dat q j))).1.1 := by
+    dataFlip H τ lab rd F ω j q = F2.ofBool (F (lab (.dat q j))).1.1 := by
   rw [dataFlip, ite_eq_right hq, sum_eq_zero, zero_add]
   intro a _
   by_cases h' : τ a q = j
@@ -177,7 +178,7 @@ preparation and before the measurement, the bit of a reader is `rv a n` and that
 theorem run_progUpTo (hs : Sched H τ) (hlab : Function.Injective lab) {γ : L → Bool}
     (hγ : ∀ a j, γ (lab (.anc a j)) = ancBasis rd a j) (n : ℕ) (hn : n ≤ S₀) :
     (∀ q, toF (run γ (progUpTo H τ lab W n) F ω s).v (W.dq q) = dv H τ lab W rd F ω s n q) ∧
-    ∀ a, 1 ≤ n → n < S₀ → bf ((run γ (progUpTo H τ lab W n) F ω s).v (W.aq a)) =
+    ∀ a, 1 ≤ n → n < S₀ → F2.ofBool ((run γ (progUpTo H τ lab W n) F ω s).v (W.aq a)) =
       if rd a then rv H τ lab W rd F ω s a n else wv lab F ω a n := by
   induction n with
   | zero => exact ⟨fun q => by simp [dv, progUpTo], fun a h => absurd h (by omega)⟩
@@ -276,11 +277,11 @@ data bits it read, each with the flips of the steps strictly before its `CNOT`, 
 on the ancilla before its measurement and the flip of the measurement. -/
 theorem bf_run_slotProg_rec (hs : Sched H τ) (hlab : Function.Injective lab) {γ : L → Bool}
     (hγ : ∀ a j, γ (lab (.anc a j)) = ancBasis rd a j) {a : A} (ha : rd a = true) :
-    bf ((run γ (slotProg H τ lab W) F ω s).r (lab (.anc a (lastStep hs.two_le)))) =
+    F2.ofBool ((run γ (slotProg H τ lab W) F ω s).r (lab (.anc a (lastStep hs.two_le)))) =
       (∑ q, H a q * (toF s.v (W.dq q) +
           ∑ j : Fin S₀ with j.val < (τ a q).val, dataFlip H τ lab rd F ω j q)) +
-        (∑ j : Fin S₀ with j.val < S₀ - 1, bf (F (lab (.anc a j))).1.1) +
-        bf (F (lab (.anc a (lastStep hs.two_le)))).2 := by
+        (∑ j : Fin S₀ with j.val < S₀ - 1, F2.ofBool (F (lab (.anc a j))).1.1) +
+        F2.ofBool (F (lab (.anc a (lastStep hs.two_le)))).2 := by
   have h2 := hs.two_le
   have hna : ¬ AncBusy H τ (lastStep h2) a := fun ⟨q, hq, he⟩ => by
     have := hs.last a q hq

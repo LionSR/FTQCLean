@@ -79,9 +79,6 @@ theorem synA_dec {pos : List ℕ} (hpos : Enum N pos) (gens : List (ℕ × ℕ))
   refine List.map_congr_left fun g _ => ?_
   rw [N.pairA_dec hpos, decide_b2f_eq_one]
 
-theorem eq_one_of_ne_zero (a : F2) (h : a ≠ 0) : a = 1 := by
-  revert a; decide
-
 theorem synA_eq_zero_iff (gens : List (ℕ × ℕ)) (v : Symp Q F2) :
     N.synA gens v = 0 ↔ ∀ g ∈ gens, N.pairA g v = 0 := by
   constructor
@@ -92,7 +89,7 @@ theorem synA_eq_zero_iff (gens : List (ℕ × ℕ)) (v : Symp Q F2) :
       List.getElem?_map, List.getElem?_eq_getElem hi, Option.map_some, Option.getD_some,
       decide_eq_false_iff_not] at this
     by_contra hne
-    exact this (eq_one_of_ne_zero _ hne)
+    exact this (F2.eq_one_of_ne_zero _ hne)
   · intro h
     rw [synA]
     have : gens.map (fun g => decide (N.pairA g v = 1)) = gens.map fun _ => false :=
@@ -160,7 +157,7 @@ theorem decodes_of_lookOK {pos : List ℕ} (hpos : Enum N pos) {V : Submodule F2
 theorem pairA_zero_maskQ (qs : List Q) (v : Symp Q F2) :
     N.pairA (0, maskQ N qs) v = (qs.map (Symp.x v)).sum := by
   classical
-  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
+  have h0 : (fun q : Q => F2.ofBool ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
   unfold Num.pairA
   dsimp only
   rw [h0, zero_dotProduct, zero_add]
@@ -170,7 +167,7 @@ theorem pairA_zero_maskQ (qs : List Q) (v : Symp Q F2) :
 theorem pairA_maskQ_zero (qs : List Q) (v : Symp Q F2) :
     N.pairA (maskQ N qs, 0) v = (qs.map (Symp.z v)).sum := by
   classical
-  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
+  have h0 : (fun q : Q => F2.ofBool ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
   unfold Num.pairA
   dsimp only
   rw [h0, zero_dotProduct, add_zero]
@@ -178,7 +175,7 @@ theorem pairA_maskQ_zero (qs : List Q) (v : Symp Q F2) :
 
 theorem pairA_zero_zero (v : Symp Q F2) :
     N.pairA (0, 0) v = 0 := by
-  have h0 : (fun q : Q => b2f ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
+  have h0 : (fun q : Q => F2.ofBool ((0 : ℕ).testBit (N.ι q))) = 0 := by funext q; simp
   unfold Num.pairA
   dsimp only
   rw [h0, zero_dotProduct, zero_dotProduct, add_zero]

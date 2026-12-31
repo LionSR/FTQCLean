@@ -130,11 +130,6 @@ macro "f2_ring" : tactic =>
   `(tactic| (ring_nf <;> simp only [PauliFrame.f2_two, PauliFrame.f2_three, PauliFrame.f2_five,
     PauliFrame.f2_six, mul_zero, mul_one, zero_add, add_zero, zero_mul]))
 
-/-- `𝔽₂` has characteristic two. -/
-theorem f2_add_eq_zero_iff {a b : F2} : a + b = 0 ↔ a = b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    decide
-
 /-- The logical bit `c` read from the information set. -/
 def cVal (u : Q15 → F2) : F2 := u pAll + ∑ i, u (pt i)
 
@@ -286,9 +281,9 @@ theorem qA_eq_zero_off_iff (v : Q15 → F2) :
     by_cases hx : x ∈ infoSet
     · exact (encW_eq_of_mem v hx).symm
     · have := h x hx
-      rwa [qA_eq_off v hx, f2_add_eq_zero_iff] at this
+      rwa [qA_eq_off v hx, CharTwo.add_eq_zero] at this
   · rintro ⟨c, a, rfl⟩ x hx
-    rw [qA_eq_off _ hx, encW_rmWord, f2_add_eq_zero_iff]
+    rw [qA_eq_off _ hx, encW_rmWord, CharTwo.add_eq_zero]
 
 /-- The decoding network `qC`: add the bits on `e₀, …, e₃` to the bit on `1111`. -/
 def qC : (Q15 → F2) →ₗ[F2] (Q15 → F2) where

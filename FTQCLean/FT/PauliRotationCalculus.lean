@@ -195,33 +195,30 @@ arXiv:1808.02892v3, §2 Fig. 1 and §6.1). -/
 noncomputable def multiControlled (P : κ → A) : A :=
   1 - (2 : ℂ) • ∏ j, ((1 / 2 : ℂ) • (1 - P j))
 
-/-- The sign `±1` of a Boolean. -/
-private def sgn (b : Bool) : ℂ := if b then 1 else -1
-
-private theorem sgn_mul_self (b : Bool) : sgn b * sgn b = 1 := by
-  cases b <;> simp [sgn]
+private theorem sgn_mul_self (b : Bool) : F2.boolSpin ℂ b * F2.boolSpin ℂ b = 1 := by
+  cases b <;> simp [F2.boolSpin]
 
 /-- The joint eigenprojector `∏_j (1 + ε_j P_j)/2`. -/
 private noncomputable def eproj (P : κ → A) (ε : κ → Bool) : A :=
-  ∏ j, ((1 / 2 : ℂ) • (1 + sgn (ε j) • P j))
+  ∏ j, ((1 / 2 : ℂ) • (1 + F2.boolSpin ℂ (ε j) • P j))
 
 private theorem sum_eproj [DecidableEq κ] (P : κ → A) : ∑ ε : κ → Bool, eproj P ε = 1 := by
   unfold eproj
-  rw [← Fintype.prod_sum (fun j (b : Bool) ↦ (1 / 2 : ℂ) • (1 + sgn b • P j))]
+  rw [← Fintype.prod_sum (fun j (b : Bool) ↦ (1 / 2 : ℂ) • (1 + F2.boolSpin ℂ b • P j))]
   refine Finset.prod_eq_one fun j _ ↦ ?_
   rw [Fintype.sum_bool]
-  simp only [sgn, ite_true, Bool.false_eq_true, ite_false, one_smul, neg_smul, ← smul_add]
+  simp only [F2.boolSpin, ite_true, Bool.false_eq_true, ite_false, one_smul, neg_smul, ← smul_add]
   rw [show (1 : A) + P j + (1 + -P j) = (2 : ℂ) • 1 by rw [two_smul]; abel, smul_smul]
   norm_num
 
 private theorem mul_eproj {P : κ → A} (hP : ∀ j, P j * P j = 1) (ε : κ → Bool) (j : κ) :
-    P j * eproj P ε = sgn (ε j) • eproj P ε := by
+    P j * eproj P ε = F2.boolSpin ℂ (ε j) • eproj P ε := by
   classical
   unfold eproj
   rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j), ← mul_assoc, ← smul_mul_assoc]
   congr 1
   have hj := hP j
-  cases ε j <;> simp only [sgn, ite_true, ite_false, Bool.false_eq_true, neg_smul, one_smul,
+  cases ε j <;> simp only [F2.boolSpin, ite_true, ite_false, Bool.false_eq_true, neg_smul, one_smul,
     mul_smul_comm, mul_add, mul_one, mul_neg, hj, smul_add, smul_neg] <;> module
 
 private theorem prod_mul_eq_smul {ι : Type*} (s : Finset ι) (x : ι → A) (c : ι → ℂ) (E : A)
@@ -237,9 +234,10 @@ private theorem prod_mul_eq_smul {ι : Type*} (s : Finset ι) (x : ι → A) (c 
 private theorem rot_mul_eproj {P : κ → A} (hP : ∀ j, P j * P j = 1) (ε : κ → Bool)
     (S : Finset κ) (φ : ℝ) :
     rot φ (∏ j ∈ S, P j) * eproj P ε =
-      ((Real.cos φ : ℂ) - Complex.I * Real.sin φ * ∏ j ∈ S, sgn (ε j)) • eproj P ε := by
+      ((Real.cos φ : ℂ) - Complex.I * Real.sin φ * ∏ j ∈ S, F2.boolSpin ℂ (ε j)) • eproj P ε := by
   rw [rot, sub_mul, smul_mul_assoc, smul_mul_assoc, one_mul,
-    prod_mul_eq_smul S P (fun j ↦ sgn (ε j)) _ fun j _ ↦ mul_eproj hP ε j, smul_smul, sub_smul,
+    prod_mul_eq_smul S P (fun j ↦ F2.boolSpin ℂ (ε j)) _ fun j _ ↦ mul_eproj hP ε j, smul_smul,
+      sub_smul,
     mul_assoc]
 
 /-- `cos φ − i sin φ χ = exp(−iφχ)` for a sign `χ = ±1`. -/
@@ -255,12 +253,12 @@ private theorem cos_sub_sin_mul_eq_exp {χ : ℂ} (hχ : χ = 1 ∨ χ = -1) (φ
 
 omit [Fintype κ] in
 private theorem prod_sgn_eq (ε : κ → Bool) (S : Finset κ) :
-    ∏ j ∈ S, sgn (ε j) = 1 ∨ ∏ j ∈ S, sgn (ε j) = -1 := by
+    ∏ j ∈ S, F2.boolSpin ℂ (ε j) = 1 ∨ ∏ j ∈ S, F2.boolSpin ℂ (ε j) = -1 := by
   classical
   induction S using Finset.induction_on with
   | empty => simp
   | insert a S ha ih =>
-    rcases ih with ih | ih <;> rw [Finset.prod_insert ha, ih] <;> cases ε a <;> simp [sgn]
+    rcases ih with ih | ih <;> rw [Finset.prod_insert ha, ih] <;> cases ε a <;> simp [F2.boolSpin]
 
 /-- The scalar identity behind `multiControlled_eq_prod_rot`, on one joint eigenspace. -/
 private theorem scalar_identity [DecidableEq κ] (ε : κ → Bool) :
@@ -268,24 +266,25 @@ private theorem scalar_identity [DecidableEq κ] (ε : κ → Bool) :
         ∏ S ∈ (Finset.univ : Finset κ).powerset.erase ∅,
           ((Real.cos ((-1) ^ (S.card + 1) * (Real.pi / 2 ^ Fintype.card κ)) : ℂ) -
             Complex.I * Real.sin ((-1) ^ (S.card + 1) * (Real.pi / 2 ^ Fintype.card κ)) *
-              ∏ j ∈ S, sgn (ε j)) =
-      1 - 2 * ∏ j, ((1 / 2 : ℂ) * (1 - sgn (ε j))) := by
+              ∏ j ∈ S, F2.boolSpin ℂ (ε j)) =
+      1 - 2 * ∏ j, ((1 / 2 : ℂ) * (1 - F2.boolSpin ℂ (ε j))) := by
   set ω : ℝ := Real.pi / 2 ^ Fintype.card κ with hω
   -- each factor is an exponential
   rw [Finset.prod_congr rfl fun S _ ↦ cos_sub_sin_mul_eq_exp (prod_sgn_eq ε S) _,
     ← Complex.exp_sum, ← Complex.exp_add]
   -- the exponent
   have hsum : ∑ S ∈ (Finset.univ : Finset κ).powerset.erase ∅,
-      -(Complex.I * ((((-1) ^ (S.card + 1) * ω : ℝ)) : ℂ) * ∏ j ∈ S, sgn (ε j)) =
-        Complex.I * ω * (∏ j, (1 - sgn (ε j)) - 1) := by
+      -(Complex.I * ((((-1) ^ (S.card + 1) * ω : ℝ)) : ℂ) * ∏ j ∈ S, F2.boolSpin ℂ (ε j)) =
+        Complex.I * ω * (∏ j, (1 - F2.boolSpin ℂ (ε j)) - 1) := by
     have h1 : ∀ S : Finset κ, -(Complex.I * ((((-1) ^ (S.card + 1) * ω : ℝ)) : ℂ) *
-        ∏ j ∈ S, sgn (ε j)) = Complex.I * ω * ∏ j ∈ S, (-sgn (ε j)) := fun S ↦ by
+        ∏ j ∈ S, F2.boolSpin ℂ (ε j)) = Complex.I * ω * ∏ j ∈ S, (-F2.boolSpin ℂ (ε j)) :=
+          fun S ↦ by
       rw [Finset.prod_neg]
       push_cast
       ring
     rw [Finset.sum_congr rfl fun S _ ↦ h1 S, ← Finset.mul_sum]
     congr 1
-    have h2 := Finset.prod_one_add (f := fun j ↦ -sgn (ε j)) (Finset.univ : Finset κ)
+    have h2 := Finset.prod_one_add (f := fun j ↦ -F2.boolSpin ℂ (ε j)) (Finset.univ : Finset κ)
     rw [← Finset.sum_erase_add _ _ (Finset.empty_mem_powerset _), Finset.prod_empty] at h2
     simp only [← sub_eq_add_neg] at h2
     rw [h2]
@@ -293,11 +292,12 @@ private theorem scalar_identity [DecidableEq κ] (ε : κ → Bool) :
   rw [hsum]
   -- the product `∏ (1 - sgn)` is `0` or `2^m`
   by_cases hall : ∀ j, ε j = false
-  · have hp : ∏ j, (1 - sgn (ε j)) = (2 : ℂ) ^ Fintype.card κ := by
-      rw [Finset.prod_congr rfl (g := fun _ ↦ (2 : ℂ)) fun j _ ↦ by rw [hall j, sgn]; norm_num,
+  · have hp : ∏ j, (1 - F2.boolSpin ℂ (ε j)) = (2 : ℂ) ^ Fintype.card κ := by
+      rw [Finset.prod_congr rfl (g := fun _ ↦ (2 : ℂ)) fun j _ ↦ by rw [hall j,
+        F2.boolSpin]; norm_num,
         Finset.prod_const, Finset.card_univ]
-    have hq : ∏ j, ((1 / 2 : ℂ) * (1 - sgn (ε j))) = 1 :=
-      Finset.prod_eq_one fun j _ ↦ by rw [hall j, sgn]; norm_num
+    have hq : ∏ j, ((1 / 2 : ℂ) * (1 - F2.boolSpin ℂ (ε j))) = 1 :=
+      Finset.prod_eq_one fun j _ ↦ by rw [hall j, F2.boolSpin]; norm_num
     rw [hp, hq, hω]
     have h2 : (2 : ℂ) ^ Fintype.card κ ≠ 0 := pow_ne_zero _ two_ne_zero
     rw [show Complex.I * ((Real.pi / 2 ^ Fintype.card κ : ℝ) : ℂ) + Complex.I *
@@ -307,10 +307,10 @@ private theorem scalar_identity [DecidableEq κ] (ε : κ → Bool) :
   · push Not at hall
     obtain ⟨j₀, hj₀⟩ := hall
     have hj : ε j₀ = true := by simpa using hj₀
-    have hp : ∏ j, (1 - sgn (ε j)) = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ j₀) (by rw [hj, sgn]; norm_num)
-    have hq : ∏ j, ((1 / 2 : ℂ) * (1 - sgn (ε j))) = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ j₀) (by rw [hj, sgn]; norm_num)
+    have hp : ∏ j, (1 - F2.boolSpin ℂ (ε j)) = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ j₀) (by rw [hj, F2.boolSpin]; norm_num)
+    have hq : ∏ j, ((1 / 2 : ℂ) * (1 - F2.boolSpin ℂ (ε j))) = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ j₀) (by rw [hj, F2.boolSpin]; norm_num)
     rw [hp, hq]
     rw [show Complex.I * (ω : ℂ) + Complex.I * ω * (0 - 1) = 0 by ring, Complex.exp_zero]
     norm_num
@@ -336,9 +336,9 @@ theorem multiControlled_eq_prod_rot [DecidableEq κ] (P : κ → A) (hP : ∀ j,
         eproj P ε := by
     intro ε
     have hL : multiControlled P * eproj P ε =
-        (1 - 2 * ∏ j, ((1 / 2 : ℂ) * (1 - sgn (ε j)))) • eproj P ε := by
+        (1 - 2 * ∏ j, ((1 / 2 : ℂ) * (1 - F2.boolSpin ℂ (ε j)))) • eproj P ε := by
       rw [multiControlled, sub_mul, one_mul, smul_mul_assoc,
-        prod_mul_eq_smul _ _ (fun j ↦ (1 / 2 : ℂ) * (1 - sgn (ε j))) _ fun j _ ↦ by
+        prod_mul_eq_smul _ _ (fun j ↦ (1 / 2 : ℂ) * (1 - F2.boolSpin ℂ (ε j))) _ fun j _ ↦ by
           rw [smul_mul_assoc, sub_mul, one_mul, mul_eproj hP]; module,
         smul_smul, sub_smul, one_smul]
     rw [hL, smul_mul_assoc,
@@ -421,8 +421,6 @@ theorem rot_pi_div_eight_notMem_clifford {P : Pauli ι} (hP : P.IsHermitian)
   convert h using 2
   exact Subtype.ext (rot_toMatrix_eq_pauliRot _ _)
 
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
 private theorem F2_facts : (1 : F2) + 1 = 0 ∧ ZMod.val (1 : F2) = 1 ∧ ZMod.val (0 : F2) = 0 ∧
     (0 : F2) + 1 = 1 := ⟨rfl, rfl, rfl, rfl⟩
 
@@ -430,7 +428,7 @@ private theorem F2_facts : (1 : F2) + 1 = 0 ∧ ZMod.val (1 : F2) = 1 ∧ ZMod.v
 theorem pauliZ_mul_pauliX : Universality.pauliZ * Universality.pauliX =
     Complex.I • Universality.pauliY := by
   ext a b
-  rw [Matrix.mul_apply, sum_F2, Matrix.smul_apply]
+  rw [Matrix.mul_apply, F2.sum_eq, Matrix.smul_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Universality.pauliZ, Universality.pauliX, Universality.pauliY, F2_facts]
 
@@ -438,13 +436,13 @@ theorem pauliZ_mul_pauliX : Universality.pauliZ * Universality.pauliX =
 theorem pauliX_mul_pauliZ : Universality.pauliX * Universality.pauliZ =
     -(Universality.pauliZ * Universality.pauliX) := by
   ext a b
-  rw [Matrix.mul_apply, Matrix.neg_apply, Matrix.mul_apply, sum_F2, sum_F2]
+  rw [Matrix.mul_apply, Matrix.neg_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Universality.pauliZ, Universality.pauliX, F2_facts]
 
 theorem pauliZ_mul_pauliZ : Universality.pauliZ * Universality.pauliZ = 1 := by
   ext a b
-  rw [Matrix.mul_apply, sum_F2]
+  rw [Matrix.mul_apply, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Universality.pauliZ, F2_facts]
 

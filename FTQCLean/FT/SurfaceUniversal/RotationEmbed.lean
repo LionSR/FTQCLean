@@ -142,7 +142,7 @@ theorem rotEin_mulVec_padD (hL : 1 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) �
 theorem op_mulVec_of_stab {n : ℕ} {t : Bool} {G : List (Fin n → F2)} {φ : (Fin n → F2) → ℂ}
     (h : Stab t G 0 φ) {g : Fin n → F2} (hg : g ∈ G) : op t g *ᵥ φ = φ := by
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hg
-  rw [h j hj, Pi.zero_apply, sgn_zero, one_smul]
+  rw [h j hj, Pi.zero_apply, F2.sign_zero, one_smul]
 
 /-- The rotated patch lies in the region after the four splits. -/
 theorem split4_of_patchDRot (hL : 2 ≤ L) {x y : ℕ} (h : patchDRot L x y = true) :
@@ -219,7 +219,7 @@ theorem resD_vec_checkSupp_start (hL : 1 ≤ L) {c : Site} (hc : patchD L c.1 c.
   obtain ⟨i, hi⟩ := exists_site_eq (patchSite_mem_gq hL q).1
   rw [resD, sum_ite_site_eq hi, vec_apply, hi, Pi.zero_apply]
   cases hadj : adj (patchSite L q) c
-  · simp [checkSupp, hadj, ind]
+  · simp [checkSupp, hadj, F2.ofBool]
   · have := patchD_of_adj_start (patchSite_mem hL q).1.1 (Or.inl hadj) hs
     rw [hc] at this
     exact absurd this Bool.false_ne_true
@@ -273,7 +273,7 @@ theorem op_false_rotEin (hL : 2 ≤ L) {ψ : (SurfaceQubit (L - 1) → F2) → �
   rw [stageD_gens, mem_gensOf] at hg'
   obtain ⟨c, -, -, hcs, hct, rfl⟩ := hg'
   cases hcD : patchD L c.1 c.2
-  · rw [resD_vec_checkSupp_start h1 hcD hcs, dotProduct_zero, sgn_zero, one_mul]
+  · rw [resD_vec_checkSupp_start h1 hcD hcs, dotProduct_zero, F2.sign_zero, one_mul]
   · obtain ⟨c0, hc0⟩ := (zSite_iff h1 _ _).1 ⟨hcD, hct⟩
     have hv : vec L (checkSupp (start L) c) =
         padD L (fun q => hgpHZ (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q) := by
@@ -294,7 +294,7 @@ theorem rotEin_inStage (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → �
     (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) :
     InStage (stageD L) 0 (rotEin L *ᵥ ψ) := by
   intro τ j hj
-  rw [Pi.zero_apply, Pi.zero_apply, sgn_zero, one_smul]
+  rw [Pi.zero_apply, Pi.zero_apply, F2.sign_zero, one_smul]
   cases τ
   · exact op_false_rotEin hL hψ (List.getElem_mem hj)
   · exact op_true_rotEin hL hψ (List.getElem_mem hj)

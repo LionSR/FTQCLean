@@ -44,7 +44,7 @@ theorem ParDep.projX_of_not_mem {B : Finset Q} {ψ : Vec Q} (h : ParDep B ψ) {q
 /-- A round measuring a set disjoint from the block keeps it in the code space. -/
 theorem ParDep.round_disjoint {B S : Finset Q} (hBS : Disjoint B S) {a : Q} (ha : a ∉ B)
     {ψ : Vec Q} (h : ParDep B ψ) (b : Bool) :
-    ParDep B (DiagCirc.projX a b (fun x => sgn (x a && par S x) * ψ x)) := by
+    ParDep B (DiagCirc.projX a b (fun x => F2.boolSign ℂ (x a && par S x) * ψ x)) := by
   refine ParDep.projX_of_not_mem ?_ ha b
   intro x y hxy hp
   have h1 : par S x = par S y := par_congr fun q hq => hxy q (disjoint_right.mp hBS hq)
@@ -78,7 +78,7 @@ theorem parDep_reps (dq : β × Fin n → Q) (hdq : Function.Injective dq) (anc 
 def transSteps (qs : List Q) : List (Step Q) := qs.map .measX
 
 /-- The state is an `X` eigenstate of qubit `q` with eigenvalue `(-1)^b`. -/
-def Eig (q : Q) (b : Bool) (φ : Vec Q) : Prop := ∀ x, φ (flipAt q x) = sgn b * φ x
+def Eig (q : Q) (b : Bool) (φ : Vec Q) : Prop := ∀ x, φ (flipAt q x) = F2.boolSign ℂ b * φ x
 
 omit [Fintype Q] in
 theorem Eig.projX {q : Q} {b : Bool} {φ : Vec Q} (h : Eig q b φ) (q' : Q) (c : Bool) :
@@ -108,7 +108,7 @@ theorem projX_eq_zero_of_eig {B : Finset Q} {φ : Vec Q} (hp : ParDep B φ) {q q
     rw [flipAt_of_ne (ne_of_mem_of_not_mem hq' hq'').symm,
       flipAt_of_ne (ne_of_mem_of_not_mem hq hq'').symm]
   simp only [projX, Pi.zero_apply, h1, he x]
-  cases b <;> cases b' <;> simp_all [sgn]
+  cases b <;> cases b' <;> simp_all [F2.boolSign]
 
 /-- **A transversal measurement of a block in the code space has equal outcomes** in the ideal
 circuit: if the run does not vanish, every outcome equals the first. -/

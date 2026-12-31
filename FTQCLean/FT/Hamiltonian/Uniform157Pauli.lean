@@ -71,7 +71,7 @@ def sh (W : BFr L Q) (p : Cfg L Q) : Cfg L Q :=
 
 /-- The sign of a frame at a configuration. -/
 noncomputable def sgn [Fintype L] [Fintype Q] (W : BFr L Q) (p : Cfg L Q) : ℂ :=
-  (∏ l, if W.a l && p.1 l then (-1 : ℂ) else 1) * sg (W.z ⬝ᵥ p.2)
+  (∏ l, if W.a l && p.1 l then (-1 : ℂ) else 1) * F2.sign ℂ (W.z ⬝ᵥ p.2)
 
 /-- The shift of a frame is an involution. -/
 theorem sh_sh (W : BFr L Q) (p : Cfg L Q) : W.sh (W.sh p) = p := by
@@ -251,16 +251,16 @@ theorem update_eq_offQ_z (π : Pauli Q) (q : Q) : Function.update π.z q 0 = (of
 /-- **A measurement lets the operator through, possibly times the measured operator**, with
 the sign of the outcome when it does. -/
 theorem prj_push_sg (t : Bool) (q : Q) (π : Pauli Q) (γ b : Bool) :
-    prj (Pauli.toMatrix (sq t q)) (bf b) * Pauli.toMatrix π =
-      sg (bf (γ && (b + boolOf (abit t π q)))) •
+    prj (Pauli.toMatrix (sq t q)) (F2.ofBool b) * Pauli.toMatrix π =
+      F2.sign ℂ (F2.ofBool (γ && (b + boolOf (abit t π q)))) •
         (Pauli.toMatrix (if γ then π * sq t q else π) *
-          prj (Pauli.toMatrix (sq t q)) (bf (b + boolOf (abit t π q)))) := by
+          prj (Pauli.toMatrix (sq t q)) (F2.ofBool (b + boolOf (abit t π q)))) := by
   cases γ
-  · simp only [Bool.false_and, bf_false, sg_zero, one_smul, Bool.false_eq_true, ↓reduceIte]
+  · simp only [Bool.false_and, bf_false, F2.sign_zero, one_smul, Bool.false_eq_true, ↓reduceIte]
     exact prj_push t π q b
   · simp only [Bool.true_and, ↓reduceIte]
     rw [prj_push, map_mul, Matrix.mul_assoc, mul_prj_self (sq_mul_self t q), Matrix.mul_smul,
-      smul_smul, ← sg_add, F2.add_self, sg_zero, one_smul]
+      smul_smul, ← F2.sign_add, F2.add_self, F2.sign_zero, one_smul]
 
 /-- **The push of a Pauli operator through an ideal location**: the bits after it, the flip of
 its cell and its sign bit are those of `QHam.iStep`, and the phase of the value `b` of the cell
@@ -269,7 +269,7 @@ theorem skraus_push (β h p d : Bool) (op : Op Q) (π : Pauli Q) :
     ∃ (c : Bool) (π₂ : Pauli Q), π₂.x = (iStep β h p op (π.x, π.z)).1.1 ∧
       π₂.z = (iStep β h p op (π.x, π.z)).1.2 ∧ ∀ b,
         skraus β h p d op 0 b * Pauli.toMatrix π =
-          sg (bf ((iStep β h p op (π.x, π.z)).2.2 && (b + c))) •
+          F2.sign ℂ (F2.ofBool ((iStep β h p op (π.x, π.z)).2.2 && (b + c))) •
             (Pauli.toMatrix π₂ *
               skraus β h p d op 0 (b + (iStep β h p op (π.x, π.z)).2.1)) := by
   cases op with
@@ -295,7 +295,7 @@ theorem skraus_push (β h p d : Bool) (op : Op Q) (π : Pauli Q) :
         pkr_mul_mpow_flip (pmatZ_mul_self q) (zq_mul_xq q), Matrix.mul_smul]
       simp only [iStep, ↓reduceIte, QCoh.bool_add_false]
   | meas q =>
-    have e : ∀ b, skraus β h p d (.meas q) 0 b = prj (Pauli.toMatrix (sq (!β) q)) (bf b) :=
+    have e : ∀ b, skraus β h p d (.meas q) 0 b = prj (Pauli.toMatrix (sq (!β) q)) (F2.ofBool b) :=
       fun b => congrFun (skraus_meas β h p d q) b
     obtain ⟨hx, hz⟩ := meas_xz β π q (iStep β h p (.meas q) (π.x, π.z)).1
       (boolOf (if β then π.x q else π.z q)) (by cases β <;> simp [iStep, bf_boolOf])
@@ -310,14 +310,14 @@ theorem skraus_push (β h p d : Bool) (op : Op Q) (π : Pauli Q) :
     have e := skraus_cnot β h p d hct
     refine ⟨false, π'', congrArg Prod.fst hxz, congrArg Prod.snd hxz, fun b => ?_⟩
     have e' : ∀ b, skraus β h p d (.cnot c t hct) 0 b = _ := fun b => congrFun e b
-    simp only [e', iStep, Bool.false_and, bf_false, sg_zero]
+    simp only [e', iStep, Bool.false_and, bf_false, F2.sign_zero]
     exact unit_push hcomm b
   | wait q =>
     obtain ⟨π'', hcomm, -, hxz⟩ := wait_gate h p d q π
     have e := skraus_wait β h p d q
     refine ⟨false, π'', congrArg Prod.fst hxz, congrArg Prod.snd hxz, fun b => ?_⟩
     have e' : ∀ b, skraus β h p d (.wait q) 0 b = _ := fun b => congrFun e b
-    simp only [e', iStep, Bool.false_and, bf_false, sg_zero]
+    simp only [e', iStep, Bool.false_and, bf_false, F2.sign_zero]
     exact unit_push hcomm b
 
 /-- **The push of a Pauli operator through a location with a Pauli fault**: the bits after
@@ -327,7 +327,7 @@ theorem gSand_push (β h p d : Bool) (op : Op Q) (g : GFault Q) (π : Pauli Q) :
     ∃ (c : Bool) (π' : Pauli Q), π'.x = (gStep β h p op g (π.x, π.z)).1.1 ∧
       π'.z = (gStep β h p op g (π.x, π.z)).1.2 ∧ ∀ b,
         gSand (fun b => skraus β h p d op 0 b) g b * Pauli.toMatrix π =
-          sg (bf ((gStep β h p op g (π.x, π.z)).2.2 && (b + c))) •
+          F2.sign ℂ (F2.ofBool ((gStep β h p op g (π.x, π.z)).2.2 && (b + c))) •
             (Pauli.toMatrix π' *
               skraus β h p d op 0 (b + (gStep β h p op g (π.x, π.z)).2.1)) := by
   obtain ⟨c, π₂, hx, hz, hK⟩ := skraus_push β h p d op (⟨g.xb, g.zb, 0⟩ * π)
@@ -354,7 +354,7 @@ variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
 every cell `l` the phase `(-1)^(a_l (b + k_l))` for some bits `k`. -/
 def IsOver (U : PFrame L Q) (W : BFr L Q) : Prop :=
   U.flip = W.c ∧ U.pauli.x = W.x ∧ U.pauli.z = W.z ∧
-    ∃ k : L → Bool, ∀ l b, U.cph l b = sg (bf (W.a l && (b + k l)))
+    ∃ k : L → Bool, ∀ l b, U.cph l b = F2.sign ℂ (F2.ofBool (W.a l && (b + k l)))
 
 /-- **The run with Pauli faults along a program is the ideal run moved by a Pauli frame over
 the frame of the faults**, from any frame clean at the cells of the program. -/
@@ -374,12 +374,13 @@ theorem foldl_gSand_act (β h p d : L → Bool) (G : L → GFault Q)
     have hcl0 := hcl x.1 List.mem_cons_self
     have hclean : U.Clean x.1 := by
       refine ⟨hc ▸ hcl0.1, funext fun b => ?_⟩
-      rw [hk, hcl0.2, Bool.false_and, bf_false, sg_zero]
+      rw [hk, hcl0.2, Bool.false_and, bf_false, F2.sign_zero]
     obtain ⟨c, π', hπx, hπz, hK⟩ :=
       gSand_push (β x.1) (h x.1) (p x.1) (d x.1) x.2 (G x.1) U.pauli
     rw [hx, hz] at hπx hπz hK
     have hK' : ∀ b, M' x.1 b * Pauli.toMatrix U.pauli =
-        sg (bf ((gStep (β x.1) (h x.1) (p x.1) x.2 (G x.1) (W.x, W.z)).2.2 && (b + c))) •
+        F2.sign ℂ (F2.ofBool ((gStep (β x.1) (h x.1) (p x.1) x.2 (G x.1) (W.x,
+          W.z)).2.2 && (b + c))) •
           (Pauli.toMatrix π' *
             M x.1 (b + (gStep (β x.1) (h x.1) (p x.1) x.2 (G x.1) (W.x, W.z)).2.1)) := by
       intro b
@@ -408,7 +409,8 @@ theorem pframe_act_one (ξ : Cfg L Q → ℂ) :
 
 /-- The sign `(-1)^(a (s + k))` is the constant `(-1)^(a k)` times the sign `(-1)^(a s)`. -/
 theorem sg_bf_and_add (a s k : Bool) :
-    sg (bf (a && (s + k))) = sg (bf (a && k)) * (if a && s then -1 else 1) := by
+    F2.sign ℂ (F2.ofBool (a && (s + k))) = F2.sign ℂ (F2.ofBool (a && k)) * (if a && s then -1 else
+      1) := by
   cases a <;> cases s <;> cases k <;> simp [show (true + true : Bool) = false from rfl]
 
 end Run
@@ -427,26 +429,27 @@ theorem exists_runC_gpM_eq (D : STower.Circuit Out) (G : D.L → GFault D.Q) :
     (gpM D G) (idealM D) D.prog D.nodup (fun x hx => idealM_eq D hx) (fun x _ => rfl)
     ⟨0, fun _ _ => 1, 1⟩ ⟨0, 0, 0, 0⟩ cfg0
     ⟨rfl, rfl, rfl, 0, fun _ _ => by
-      change (1 : ℂ) = sg (bf (false && _))
+      change (1 : ℂ) = F2.sign ℂ (F2.ofBool (false && _))
       simp⟩ (fun _ _ => ⟨rfl, rfl⟩)
   rw [pframe_act_one] at hrun
   change runC D.prog (gpM D G) = V.act (runC D.prog (idealM D)) at hrun
-  have hne : ∀ a : F2, sg a ≠ 0 := fun a => left_ne_zero_of_mul_eq_one (sg_mul_self a)
-  refine ⟨(∏ l, sg (bf ((gfr D G).a l && k l))) *
-    (Complex.I ^ V.pauli.phase.val * sg ((gfr D G).z ⬝ᵥ (gfr D G).x)),
+  have hne : ∀ a : F2, F2.sign ℂ a ≠ 0 := fun a => left_ne_zero_of_mul_eq_one (F2.sign_mul_self (R
+    := ℂ) (R := ℂ) a)
+  refine ⟨(∏ l, F2.sign ℂ (F2.ofBool ((gfr D G).a l && k l))) *
+    (Complex.I ^ V.pauli.phase.val * F2.sign ℂ ((gfr D G).z ⬝ᵥ (gfr D G).x)),
     mul_ne_zero (prod_ne_zero_iff.mpr fun l _ => hne _)
       (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero) (hne _)), fun p => ?_⟩
   rw [hrun, PFrame.act_eq_mono]
   have hsh : V.shiftE p = (gfr D G).sh p := by
     simp only [PFrame.shiftE, Equiv.coe_addRight, hc, hx]
     rfl
-  have hph : V.ph p.1 = (∏ l, sg (bf ((gfr D G).a l && k l))) *
+  have hph : V.ph p.1 = (∏ l, F2.sign ℂ (F2.ofBool ((gfr D G).a l && k l))) *
       ∏ l, (if (gfr D G).a l && p.1 l then (-1 : ℂ) else 1) := by
     simp only [PFrame.ph, hk, sg_bf_and_add, prod_mul_distrib]
     rfl
   have hsg : (-1 : ℂ) ^ (V.pauli.z ⬝ᵥ (p.2 + V.pauli.x)).val =
-      sg ((gfr D G).z ⬝ᵥ p.2) * sg ((gfr D G).z ⬝ᵥ (gfr D G).x) := by
-    rw [← sg_add, hz, hx, dotProduct_add]
+      F2.sign ℂ ((gfr D G).z ⬝ᵥ p.2) * F2.sign ℂ ((gfr D G).z ⬝ᵥ (gfr D G).x) := by
+    rw [← F2.sign_add, hz, hx, dotProduct_add]
     rfl
   simp only [PFrame.mono, hsh, hph, hsg, BFr.sgn]
   ring

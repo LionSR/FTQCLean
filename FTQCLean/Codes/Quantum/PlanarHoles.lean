@@ -287,9 +287,6 @@ theorem hammingNorm_rightString_le (a : Fin m) (b : Fin (n + 1)) :
 
 /-! ### The `X`-distance of a code with one removed face -/
 
-private theorem f2_add_eq_zero_iff {u v : F2} : u + v = 0 ↔ u = v := by
-  revert u v; decide
-
 /-- A vector on `0, …, m` that is constant except for one jump between `a` and `a + 1` has weight
 at least `min (a + 1) (m - a)`. Used for Trivedi, NAT3045 (2026), Part 2, §5.5. -/
 theorem min_le_hammingNorm_of_jump (y : Fin (m + 1) → F2) (a : Fin m)
@@ -304,7 +301,7 @@ theorem min_le_hammingNorm_of_jump (y : Fin (m + 1) → F2) (a : Fin m)
       have h := hy ⟨k, by omega⟩
       rw [ite_eq_right (fun h' ↦ by have := congrArg Fin.val h'; simp at this; omega)] at h
       have h' : y ⟨k, by omega⟩ = y ⟨k + 1, by omega⟩ := by
-        have := f2_add_eq_zero_iff.1 h
+        have := CharTwo.add_eq_zero.1 h
         exact this
       rw [← h', ih (by omega)]
   have h2 : ∀ d (hd : a.val + 1 + d ≤ m), y ⟨a.val + 1 + d, by omega⟩ = y a.succ := by
@@ -315,7 +312,7 @@ theorem min_le_hammingNorm_of_jump (y : Fin (m + 1) → F2) (a : Fin m)
       intro hd
       have h := hy ⟨a.val + 1 + d, by omega⟩
       rw [ite_eq_right (fun h' ↦ by have := congrArg Fin.val h'; simp at this; omega)] at h
-      have h' := f2_add_eq_zero_iff.1 h
+      have h' := CharTwo.add_eq_zero.1 h
       exact h'.symm.trans (ih (by omega))
   have hjump := hy a
   rw [ite_eq_left rfl] at hjump
@@ -1418,7 +1415,7 @@ theorem eq_of_forall_add_eq_zero {K : ℕ} (g : Fin K → F2) {i j : ℕ} (hij :
   | base => rfl
   | succ j hij ih =>
     rw [ih (by omega) fun t ht h1 h2 ↦ h t ht h1 (by omega)]
-    exact f2_add_eq_zero_iff.1 (h j hj hij (by omega))
+    exact CharTwo.add_eq_zero.1 (h j hj hij (by omega))
 
 /-- A jump on a path: if `g i ≠ g j` with `i ≤ j`, some `t` with `i ≤ t < j` has
 `g t + g (t + 1) ≠ 0`. Used for Trivedi, NAT3045 (2026), Part 2, §5.4. -/

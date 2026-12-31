@@ -64,15 +64,16 @@ theorem equivalent (a b : Mask P)
     (hz : B.z.state plus a.2 = B.z.state plus b.2) :
     ∃ c : ℂ, pa a *ᵥ B.goal plus = c • pa b *ᵥ B.goal plus := by
   have self (w : (Z → F2) × F2) : w + w = 0 :=
-    Prod.ext (twice _) (CharTwo.add_self_eq_zero _)
+    Prod.ext (F2.vec_add_self _) (CharTwo.add_self_eq_zero _)
   have f : pa (a + b) *ᵥ B.goal plus = B.goal plus := by
     apply B.fixes
     · rw [Prod.fst_add, map_add, hx, self]
     rw [Prod.snd_add, map_add, hz]
-    exact Prod.ext (twice _) (CharTwo.add_self_eq_zero _)
+    exact Prod.ext (F2.vec_add_self _) (CharTwo.add_self_eq_zero _)
   obtain ⟨c, e⟩ := Bell.pa_split b (a + b)
   have t : b + (a + b) = a := by
-    rw [add_left_comm, show b + b = 0 from Prod.ext (twice _) (twice _), add_zero]
+    rw [add_left_comm, show b + b = 0 from Prod.ext (F2.vec_add_self _) (F2.vec_add_self _),
+      add_zero]
   rw [t] at e
   exact ⟨c, by rw [e, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, f]⟩
 

@@ -311,7 +311,7 @@ theorem logProj_mul_logProj {Ubar : Matrix L L ℂ} (hU : Ubar * Ubar = 1) (b c 
     ← sgn_add]
   split_ifs with h
   · subst h
-    rw [PauliFrame.f2_add_self, sgn_zero, one_smul, ← two_smul ℂ, smul_smul]
+    rw [ZModModule.add_self, sgn_zero, one_smul, ← two_smul ℂ, smul_smul]
     norm_num
   · have h1 : b + c = 1 := by
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
@@ -386,10 +386,6 @@ theorem IsLogicalInvolution.ubar_mul_self {U : Matrix (∀ i, X i) (∀ i, X i) 
         rw [← Matrix.mul_assoc, D.enc.isometry, Matrix.one_mul]
     _ = 1 := by rw [h, D.enc.isometry]
 
-theorem f2_add_eq_one_of_ne {o c : F2} (h : o ≠ c) : o + c = 1 := by
-  rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> first | rfl | exact absurd rfl h
-
 /-- **One round on a corrupted encoder, in a fixed eigenspace.** Let `K` be a round of the
 measurement of `U` with `s` faults reporting `o`, and `G` an error on at most `w` sites. On the
 eigenspace `c` of `Ū`, `K G enc Π̄_c = G' enc Π̄_c` for an error `G'` on at most `s + w` sites;
@@ -428,7 +424,7 @@ theorem IsLogicalInvolution.round_step {U : Matrix (∀ i, X i) (∀ i, X i) ℂ
     have hUU : U * (l • (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ)) * U = l • 1 := by
       rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hU.mul_self]
     have hco : sgn c * sgn o = -1 := by
-      rw [← sgn_add, add_comm, f2_add_eq_one_of_ne hoc, sgn_one]
+      rw [← sgn_add, add_comm, F2.add_eq_one_of_ne hoc, sgn_one]
     rw [hUU, h0 hs]
     simp only [Matrix.mul_smul, Matrix.mul_one, smul_smul]
     rw [show sgn c * (l * sgn o) = -l by rw [mul_left_comm, hco, mul_neg_one], neg_smul,

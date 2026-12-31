@@ -862,7 +862,7 @@ theorem exU_qrecord (m : Fin 2 → Bool) :
 
 theorem exU_krausOf (m : Fin 2 → Bool) :
     (rebase exC fun _ => true).krausOf 0 m =
-      if m 0 then 0 else Pauli.measProj (Pauli.X (1 : Fin 2)) (bf (m 1)) := by
+      if m 0 then 0 else Pauli.measProj (Pauli.X (1 : Fin 2)) (F2.ofBool (m 1)) := by
   have h0 : toF (Pi.single (1 : Fin 2) false) = (0 : Fin 2 → F2) := by decide
   have hp : pmat (0 : Fin 2 → F2) 0 = 1 := map_one _
   simp only [Circuit.krausOf, kprod, kraus, baseKraus, faultX, faultZ, List.foldl_cons,
@@ -891,7 +891,7 @@ theorem exU_bornLaw (x : Bool) :
         measProjX_mul_self, Matrix.trace_mul_comm, measProj_X, Matrix.mul_smul,
         Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_add,
         Matrix.trace_smul, trace_rhoA_X, MTower.isDensity_rhoA.trace_eq]
-      cases x <;> simp [sg, show (1 : ZMod 2).val = 1 from rfl, hs] <;> ring
+      cases x <;> simp [F2.sign, show (1 : ZMod 2).val = 1 from rfl, hs] <;> ring
     · split_ifs with h
       · have h1 : m 1 = x := by simpa using congrFun h 1
         have h0 : m 0 = true := by

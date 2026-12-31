@@ -75,9 +75,6 @@ theorem lp_listSum (o : Bool) (l : List (Pos → Bool)) : lp o l.sum = (l.map (l
   | nil => simp [lp_zero]
   | cons a l ih => rw [List.sum_cons, lp_add, ih, List.map_cons, List.sum_cons]
 
-theorem add_self5 (v : W5) : v + v = 0 := by
-  revert v; decide
-
 /-! ### A gauge check on its local qubits -/
 
 /-- The data block of a local EC state. -/
@@ -546,7 +543,7 @@ theorem ec_core (anch : Bool) (u : W5) (e : ℕ → W5) (n : ℕ → ℕ) (σ : 
       rw [hsplitn]
       omega
     · have e1 : dat u e r + u = ∑ j ∈ range r, e j := by
-        rw [dat, add_comm u, add_assoc, add_self5, add_zero]
+        rw [dat, add_comm u, add_assoc, Bool.pi_add_self, add_zero]
       rw [e1]
       refine (wt_sum_le _ _).trans ((sum_le_sum fun i _ => he i).trans ?_)
       rw [hsplitn]
@@ -560,7 +557,7 @@ theorem ec_core (anch : Bool) (u : W5) (e : ℕ → W5) (n : ℕ → ℕ) (σ : 
     simp only [Bool.false_eq_true, ↓reduceIte] at h1
     have hx' : maj5 (dat u e r) = x := maj5_of_wt _ _ (by
       have : dat u e r + cst5 x = (dat u e r + u) + (u + cst5 x) := by
-        rw [add_assoc, ← add_assoc u, add_self5, zero_add]
+        rw [add_assoc, ← add_assoc u, Bool.pi_add_self, zero_add]
       rw [this]
       exact (wt_add_le _ _).trans (by omega))
     rwa [hx'] at h1

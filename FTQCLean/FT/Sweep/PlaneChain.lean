@@ -104,9 +104,9 @@ theorem on_add {c c' : Chain₂ L} {p : Pt₂ L} (h : (c.add c').On p) : c.On p 
 
 theorem eq_zero_of_not_on {c : Chain₂ L} {p : Pt₂ L} (h : ¬ c.On p) :
     c.h₁ p.1 p.2.1 p.2.2 = 0 ∧ c.h₂ p.1 p.2.1 p.2.2 = 0 ∧ c.v p.1 p.2.1 p.2.2 = 0 :=
-  ⟨(F2_cases _).resolve_right fun h' => h (Or.inl h'),
-    (F2_cases _).resolve_right fun h' => h (Or.inr (Or.inl h')),
-    (F2_cases _).resolve_right fun h' => h (Or.inr (Or.inr h'))⟩
+  ⟨(F2.eq_zero_or_eq_one _).resolve_right fun h' => h (Or.inl h'),
+    (F2.eq_zero_or_eq_one _).resolve_right fun h' => h (Or.inr (Or.inl h')),
+    (F2.eq_zero_or_eq_one _).resolve_right fun h' => h (Or.inr (Or.inr h'))⟩
 
 /-- The points whose edges enter the boundary at `(t, x, y)`. -/
 theorem nr₂_left (t : ℕ) (x y : ZMod L) : Nr₂ 1 ((t, x, y) : Pt₂ L) (t, x - 1, y) :=

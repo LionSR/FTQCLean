@@ -104,7 +104,7 @@ theorem Off.mono {U' : Finset ι} (h : Off U w) (hU : U ⊆ U') : Off U' w :=
   fun i hi => h i fun hiU => hi (hU hiU)
 
 theorem near_of_mem (hw : w ∈ S) : Near S U w :=
-  ⟨w, hw, fun i _ => by rw [f2_add_self]; rfl⟩
+  ⟨w, hw, fun i _ => by rw [ZModModule.add_self]; rfl⟩
 
 theorem Near.add (h : Near S U w) (h' : Near S U w') : Near S U (w + w') := by
   obtain ⟨s, hs, ho⟩ := h

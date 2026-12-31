@@ -490,7 +490,7 @@ section Steps2
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- The bit of the element of `F2` of a bit is the bit. -/
-theorem boolOf_bf (b : Bool) : boolOf (bf b) = b := by
+theorem boolOf_bf (b : Bool) : boolOf (F2.ofBool b) = b := by
   cases b <;> rfl
 
 /-- **A measurement** with the source bit `g`: the cell flips by the bit of the other basis,

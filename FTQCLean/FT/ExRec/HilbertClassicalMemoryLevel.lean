@@ -394,7 +394,7 @@ theorem hammingNorm_le_card_of_agree {w y : Fin 7 → F2} {Fs : Finset (Fin 7)}
   refine card_le_card fun i hi => ?_
   by_contra hiF
   have := (mem_filter.1 hi).2
-  rw [Pi.add_apply, h i hiF, PauliFrame.f2_add_self (w i)] at this
+  rw [Pi.add_apply, h i hiF, ZModModule.add_self (w i)] at this
   exact this rfl
 
 theorem decodeBit_of_agree {c w : Fin 7 → F2} {Fs : Finset (Fin 7)} (hFs : Fs.card ≤ 1)
@@ -402,7 +402,7 @@ theorem decodeBit_of_agree {c w : Fin 7 → F2} {Fs : Finset (Fin 7)} (hFs : Fs.
   have hw : w = c + (w + c) := by
     funext i
     simp only [Pi.add_apply]
-    rw [← add_assoc, add_comm (c i) (w i), add_assoc, PauliFrame.f2_add_self, add_zero]
+    rw [← add_assoc, add_comm (c i) (w i), add_assoc, ZModModule.add_self, add_zero]
   rw [hw]
   exact decodeBit_add hc ((hammingNorm_le_card_of_agree h).trans hFs)
 

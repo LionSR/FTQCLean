@@ -289,7 +289,7 @@ theorem tPhase_mul_self : tPhase * tPhase = Complex.exp ((Real.pi / 4 : ℝ) * C
 /-- `|T⟩ = T |+⟩` is the magic state `|A⟩` of `MagicRealize` up to the phase `e^{-iπ/8}`. -/
 theorem magicStateT_eq (a : F2) :
     GateTeleportation.magicStateT a = tPhase⁻¹ * magA a := by
-  rcases DistillCircuit.F2_cases a with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [magicStateT_zero, magA, invSqrt2, ↓reduceIte]
     ring
   · simp only [magicStateT_one, magA, invSqrt2, one_ne_zero, ↓reduceIte, ← tPhase_mul_self]

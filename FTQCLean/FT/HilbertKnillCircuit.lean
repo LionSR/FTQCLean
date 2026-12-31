@@ -170,7 +170,7 @@ theorem teleport_contract_ideal (A : Matrix (ι → F2) (ι → F2) ℂ) (mz mx 
     simp [cnotMap, glue, dataAncEquiv, add_comm]
   simp only [tensor, vecState, e1, e2, e3, hadRow, Equiv.coe_addRight, GenPauli.ofSymp_phase,
     GenPauli.ofSymp_x, GenPauli.ofSymp_z, Symp.x_mk, Symp.z_mk, AddChar.map_zero_eq_one, one_mul,
-    add_assoc, f2_add_self, add_zero]
+    add_assoc, ZModModule.add_self, add_zero]
   ring
 
 /-- **Teleportation through the encoded Bell pair.** After the transversal `CNOT` from the data
@@ -642,10 +642,10 @@ theorem TwoCodePrepGadget.idealWithError_isPPP (V : Submodule F2 (Symp ι F2))
   intro φ _
   refine ⟨⟨φ.1, Nat.le_add_right _ _, ?_⟩, ⟨φ.2, Nat.le_add_left _ _, ?_⟩⟩
   · change φ.1 + φ.1 ∈ Symp.dual V
-    rw [f2_add_self]
+    rw [ZModModule.add_self]
     exact (Symp.dual V).zero_mem
   · change φ.2 + φ.2 ∈ Symp.dual V₂
-    rw [f2_add_self]
+    rw [ZModModule.add_self]
     exact (Symp.dual V₂).zero_mem
 
 omit [DecidableEq ι] in
@@ -655,7 +655,7 @@ theorem TwoCodePrepGadget.idealWithError_isPCP (L : LogicalMap V V₂) (t : ℕ)
   change Symp.weight φ.1 + Symp.weight φ.2 ≤ t at hφ
   refine ⟨φ.1, φ.2, by omega, by omega, ?_⟩
   change (φ.1 + φ.1, φ.2 + φ.2) ∈ bellHat₂ L
-  rw [f2_add_self, f2_add_self]
+  rw [ZModModule.add_self, ZModModule.add_self]
   exact (bellHat₂ L).zero_mem
 
 /-- **Code conversion by Knill EC for every pair of codes.** For two stabilizer codes of distance

@@ -528,10 +528,10 @@ theorem invariantBy {Φ : Finset (𝕊)} {b : P.Branches c} (hok : P.GoodCorrect
     · refine ⟨0, P.prepTarget.zero_mem, ?_⟩
       rw [logFrame, ite_eq_left h0, map_zero, add_zero]
       change logicalBy Bad Φ b 0 + logicalBy Bad Φ b 0 ∈ V
-      rw [f2_add_self]
+      rw [ZModModule.add_self]
       exact V.zero_mem
     · refine ⟨logicalBy Bad Φ b 0, hok.prep h0, ?_⟩
-      rw [logFrame, ite_eq_right h0, add_zero, compAct_zero, f2_add_self]
+      rw [logFrame, ite_eq_right h0, add_zero, compAct_zero, ZModModule.add_self]
       exact V.zero_mem
   | succ k ih =>
     intro hk
@@ -541,7 +541,7 @@ theorem invariantBy {Φ : Finset (𝕊)} {b : P.Branches c} (hok : P.GoodCorrect
     · refine ⟨0, P.prepTarget.zero_mem, ?_⟩
       rw [logFrame, dite_eq_left hkn, ite_eq_left hbad, map_zero, add_zero]
       change logicalBy Bad Φ b (k + 1) + logicalBy Bad Φ b (k + 1) ∈ V
-      rw [f2_add_self]
+      rw [ZModModule.add_self]
       exact V.zero_mem
     · have hflag : flagBy Bad Φ (k + 1) = false := by
         rw [mem_badBy_iff_flagBy] at hbad
@@ -637,7 +637,7 @@ theorem goodCorrect_count {Φ : Finset (𝕊)} {b : P.Branches c} (hb : b.Confin
     rw [show P.meas.outcome b.ρ (P.ec.out (b.inFrame n) (b.ec (Fin.last n))) b.meas =
       Symp.form (P.base b.ρ + vDec V (P.ec.out (b.inFrame n) (b.ec (Fin.last n)))) P.measOp
       from hmeas]
-    rw [map_add, LinearMap.add_apply, add_comm, ← add_assoc, f2_add_self, zero_add]
+    rw [map_add, LinearMap.add_apply, add_comm, ← add_assoc, ZModModule.add_self, zero_add]
     rfl
 
 /-- **Lemma 14.5** (Gottesman, p. 266) for one-block circuits in the Pauli-frame model, with the

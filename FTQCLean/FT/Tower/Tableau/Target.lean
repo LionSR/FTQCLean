@@ -99,7 +99,7 @@ theorem measProj_Z_zero {V : Type} [Fintype V] [DecidableEq V] (q : V) :
     rcases F2.eq_zero_or_eq_one (s q) with h0 | h1
     · simp [h0, freshProj]
       norm_num
-    · simp [h1, freshProj, Tableau.F2.val_one']
+    · simp [h1, freshProj, (ZMod.val_one 2)]
   · rw [ite_eq_right h, ite_eq_right h, zero_add, smul_zero]
     by_cases h' : ∀ u, u ≠ q → s u = t u
     · rw [ite_eq_left h']

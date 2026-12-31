@@ -43,13 +43,13 @@ omit [DecidableEq κ] in
 theorem numY_mk_zero (a : κ → F2) : numY (Symp.mk 0 a : Symp κ F2) = 0 := by simp [numY]
 
 theorem W_mk_zero_mulVec (a : κ → F2) (φ : (κ → F2) → ℂ) (y : κ → F2) :
-    (W (Symp.mk 0 a) *ᵥ φ) y = sgn (a ⬝ᵥ y) * φ y := by
-  simp [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply, sgn, numY_mk_zero]
+    (W (Symp.mk 0 a) *ᵥ φ) y = F2.sign ℂ (a ⬝ᵥ y) * φ y := by
+  simp [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply, F2.sign, numY_mk_zero]
 
 /-- A Pauli operator shifts the argument and multiplies by a sign and a phase. -/
 theorem exists_W_mulVec (q : Symp κ F2) (φ : (κ → F2) → ℂ) : ∃ c : ℂ, ∀ y,
-    (W q *ᵥ φ) y = c * sgn (Symp.z q ⬝ᵥ y) * φ (y + Symp.x q) := by
-  refine ⟨Complex.I ^ (herm q).phase.val * sgn (Symp.z q ⬝ᵥ Symp.x q), fun y => ?_⟩
+    (W q *ᵥ φ) y = c * F2.sign ℂ (Symp.z q ⬝ᵥ y) * φ (y + Symp.x q) := by
+  refine ⟨Complex.I ^ (herm q).phase.val * F2.sign ℂ (Symp.z q ⬝ᵥ Symp.x q), fun y => ?_⟩
   have h : ∀ s : κ → F2, y = s + Symp.x q ↔ s = y + Symp.x q := fun s => by
     constructor
     · rintro rfl
@@ -59,10 +59,10 @@ theorem exists_W_mulVec (q : Symp κ F2) (φ : (κ → F2) → ℂ) : ∃ c : �
       funext j
       simp [add_assoc, F2.add_self]
   have h1 : (W q *ᵥ φ) y = Complex.I ^ (herm q).phase.val *
-      sgn (Symp.z q ⬝ᵥ (y + Symp.x q)) * φ (y + Symp.x q) := by
+      F2.sign ℂ (Symp.z q ⬝ᵥ (y + Symp.x q)) * φ (y + Symp.x q) := by
     simp only [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply, herm_x, herm_z, h, ite_mul,
-      zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, sgn]
-  rw [h1, dotProduct_add, sgn_add]
+      zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, F2.sign]
+  rw [h1, dotProduct_add, F2.sign_add]
   ring
 
 /-- **An error with an `X` part is a superposition of `Z` errors on the same gates** (Lemma 15 (i)
@@ -78,7 +78,7 @@ theorem W_mulVec_resource {g : κ → F2 → ℂ} (hg : ∀ j b, g j b ≠ 0) (q
   let γ : κ → ℂ := fun j => (r j - (r j)⁻¹) / 2
   have hr : ∀ j, r j ≠ 0 := fun j => mul_ne_zero (hg j 1) (inv_ne_zero (hg j 0))
   have h1 : ∀ y : κ → F2, resource g (y + Symp.x q) =
-      resource g y * ∏ j ∈ A, (γ j * sgn (y j) + α j) := by
+      resource g y * ∏ j ∈ A, (γ j * F2.sign ℂ (y j) + α j) := by
     intro y
     rw [resource, resource, hA, Finset.prod_filter, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun j _ => ?_
@@ -87,14 +87,15 @@ theorem W_mulVec_resource {g : κ → F2 → ℂ} (hg : ∀ j b, g j b ≠ 0) (q
     rcases F2.eq_zero_or_eq_one (Symp.x q j) with hx | hx
     · simp [hx]
     · rcases F2.eq_zero_or_eq_one (y j) with hy | hy
-      · simp only [Pi.add_apply, hx, hy, zero_add, ite_true, sgn_zero, α, γ, r]
+      · simp only [Pi.add_apply, hx, hy, zero_add, ite_true, F2.sign_zero, α, γ, r]
         field_simp
         ring
-      · simp only [Pi.add_apply, hx, hy, show (1 : F2) + 1 = 0 from rfl, ite_true, sgn_one, α, γ, r]
+      · simp only [Pi.add_apply, hx, hy, show (1 : F2) + 1 = 0 from rfl, ite_true, F2.sign_one, α,
+          γ, r]
         field_simp
         ring
-  have h2 : ∀ (t : Finset κ) (y : κ → F2), ∏ j ∈ t, sgn (y j) =
-      sgn ((fun j => if j ∈ t then 1 else 0 : κ → F2) ⬝ᵥ y) := by
+  have h2 : ∀ (t : Finset κ) (y : κ → F2), ∏ j ∈ t, F2.sign ℂ (y j) =
+      F2.sign ℂ ((fun j => if j ∈ t then 1 else 0 : κ → F2) ⬝ᵥ y) := by
     intro t y
     have : (fun j => if j ∈ t then 1 else 0 : κ → F2) ⬝ᵥ y = ∑ j ∈ t, y j := by
       simp [dotProduct, Finset.sum_ite_mem]
@@ -102,12 +103,12 @@ theorem W_mulVec_resource {g : κ → F2 → ℂ} (hg : ∀ j b, g j b ≠ 0) (q
     induction t using Finset.induction_on with
     | empty => simp
     | insert j t hj ih =>
-      rw [Finset.prod_insert hj, Finset.sum_insert hj, sgn_add, ih]
+      rw [Finset.prod_insert hj, Finset.sum_insert hj, F2.sign_add, ih]
       simp [dotProduct, Finset.sum_ite_mem]
   refine ⟨fun t => e * ((∏ j ∈ t, γ j) * ∏ j ∈ A \ t, α j), funext fun y => ?_⟩
   rw [he, h1, Finset.prod_add, Finset.mul_sum, Finset.mul_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun t _ => ?_
-  rw [Pi.smul_apply, smul_eq_mul, W_mk_zero_mulVec, add_dotProduct, sgn_add, ← h2,
+  rw [Pi.smul_apply, smul_eq_mul, W_mk_zero_mulVec, add_dotProduct, F2.sign_add, ← h2,
     Finset.prod_mul_distrib]
   ring
 

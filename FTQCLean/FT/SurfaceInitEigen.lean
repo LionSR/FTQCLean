@@ -54,7 +54,7 @@ theorem raw_invariant (x z : P → F2) (hx : (!plus) = true → x = 0)
   · rw [W, hx rfl, shift_zero', Matrix.one_mul]
     funext v
     rw [Code.zph_mulVec_apply]
-    by_cases h : v = 0 <;> simp [raw, h, Toric.Extraction.bitSign]
+    by_cases h : v = 0 <;> simp [raw, h, F2.sign]
   · rw [W, hz rfl, zph_zero, Matrix.mul_one]
     exact funext fun v => Code.shift_mulVec_apply _ _ v
 
@@ -108,7 +108,8 @@ theorem gauge {s : Z → F2} {t : X → F2}
   have e := product_invariant plus (B.x.gauge (!plus) s) (B.z.gauge plus t)
     (fun h => by simp [Checks.gauge, h]) (fun h => by simp [Checks.gauge, h])
   conv_lhs => rw [← e]
-  rw [Matrix.mulVec_mulVec, M_mul_W, ax, az, twice, twice, ← Matrix.mulVec_mulVec]
+  rw [Matrix.mulVec_mulVec, M_mul_W, ax, az, F2.vec_add_self, F2.vec_add_self,
+    ← Matrix.mulVec_mulVec]
   rfl
 
 end Patch

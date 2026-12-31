@@ -272,7 +272,7 @@ theorem read_clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fixC.pr
         dec (CSSTower.bw (clSft E F E.fixC.prog).1 q + (trkC E F E.fixC.prog).1.est q) ∧
       Sread E σ (clB E σ F ε) (.inr q) =
         dec (CSSTower.bw (clSft E F E.fixC.prog).2 q + (trkC E F E.fixC.prog).2.est q) := by
-  have hbf : ∀ b : Bool, boolOf (bf b) = b := by decide
+  have hbf : ∀ b : Bool, boolOf (F2.ofBool b) = b := by decide
   refine ⟨fun l h q hl => ?_, fun l h q hl => ?_, fun q => ?_⟩
   · have hop : opOf E.fixC l = Op.prep q := opOf_eq' E.fixC hl
     constructor

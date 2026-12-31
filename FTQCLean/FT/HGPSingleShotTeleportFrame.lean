@@ -85,13 +85,10 @@ private theorem f2_cancel₂ {x r I P a : F2} (h0 : x = r + I) (hI : I = a) (hP 
     x + P = r := by
   rw [h0, hI, hP, add_assoc, CharTwo.add_self_eq_zero, add_zero]
 
-private theorem f2_add_self {V : Type*} [AddCommGroup V] [Module F2 V] (v : V) : v + v = 0 := by
-  rw [← two_smul F2 v, show (2 : F2) = 0 from rfl, zero_smul]
-
 /-- `a + c + d + e = (a + b) + (c + d + b + e)` over `F2`. -/
 private theorem f2_regroup {V : Type*} [AddCommGroup V] [Module F2 V] (a b c d e : V) :
     a + c + d + e = (a + b) + (c + d + b + e) := by
-  calc a + c + d + e = a + c + d + e + (b + b) := by rw [f2_add_self, add_zero]
+  calc a + c + d + e = a + c + d + e + (b + b) := by rw [ZModModule.add_self, add_zero]
     _ = (a + b) + (c + d + b + e) := by abel
 
 namespace SingleShotCirc
@@ -399,7 +396,7 @@ theorem frameRun_add_defect (Sv : Submodule F2 V)
   induction n with
   | zero =>
     intro i
-    simp only [frameRun, defectRun, blockRun, f2_add_self, Pi.zero_apply]
+    simp only [frameRun, defectRun, blockRun, ZModModule.add_self, Pi.zero_apply]
     exact Sv.zero_mem
   | succ n ih =>
     intro i
@@ -414,7 +411,7 @@ theorem frameRun_add_defect (Sv : Submodule F2 V)
         simp only [map_add]
         rw [← sub_eq_zero]
         abel_nf
-        simp [two_zsmul, f2_add_self]
+        simp [two_zsmul, ZModModule.add_self]
       · simp only [add_zero, Sv.zero_mem]
       · exact ih i
     · simp only [frameRun, defectRun, blockRun, hn, dite_false] at ih ⊢
@@ -453,7 +450,7 @@ theorem sum_pairInjX_eq_add {N : ℕ} (pl : Fin N → Q ⊕ Q → E)
     ∑ j, pairInjX (pl j) (A j) = ∑ j, pairInjX (pl j) (R j) + ∑ j, pairInjX (pl j) (A j + R j) := by
   rw [← sum_add_distrib]
   refine sum_congr rfl fun j _ => ?_
-  rw [← pairInjX_add, add_comm (A j), ← add_assoc, f2_add_self, zero_add]
+  rw [← pairInjX_add, add_comm (A j), ← add_assoc, ZModModule.add_self, zero_add]
 
 /-- A family of injected `Z` errors splits along `A = R + (A + R)`. -/
 theorem sum_pairInjZ_eq_add {N : ℕ} (pl : Fin N → Q ⊕ Q → E)
@@ -461,7 +458,7 @@ theorem sum_pairInjZ_eq_add {N : ℕ} (pl : Fin N → Q ⊕ Q → E)
     ∑ j, pairInjZ (pl j) (A j) = ∑ j, pairInjZ (pl j) (R j) + ∑ j, pairInjZ (pl j) (A j + R j) := by
   rw [← sum_add_distrib]
   refine sum_congr rfl fun j _ => ?_
-  rw [← pairInjZ_add, add_comm (A j), ← add_assoc, f2_add_self, zero_add]
+  rw [← pairInjZ_add, add_comm (A j), ← add_assoc, ZModModule.add_self, zero_add]
 
 end CircuitMemory
 
@@ -787,7 +784,7 @@ theorem teleChain_frame_defect_of_not_fail (H : Matrix κ ι F2) (C : TeleChain 
       (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) (C.measTime k, (C.gate k).anc₁)
       (C.measTime k, (C.gate k).data)) c (fun k => fstBlock (A k + R k))
     (fun k => sndBlock (A k + R k)) (fun k => by
-      rw [Pi.add_apply, add_comm (c k), add_assoc _ (c k) (c k), f2_add_self, add_zero]
+      rw [Pi.add_apply, add_comm (c k), add_assoc _ (c k) (c k), ZModModule.add_self, add_zero]
       exact h1 k)
   refine ⟨hfr, fun m hm hT => ?_⟩
   have hs := (hgpSympStab H).add_mem (h2 m hm hT) (hfr Nt m.2)
@@ -1052,7 +1049,7 @@ theorem TeleFrameDefectBound.teleFrameBound {H : Matrix κ ι F2} {S T B s K' Nt
     have hg := hSp k hv
     refine ⟨hg.1, ?_⟩
     have e : sndBlock v = (sndBlock v + Γ k (fstBlock v)) + Γ k (fstBlock v) := by
-      rw [add_assoc, f2_add_self, add_zero]
+      rw [add_assoc, ZModModule.add_self, add_zero]
     rw [e, mulVec_add, hgpSympCheck_mulVec_of_mem H hg.2, hΓK k _ hg.1, add_zero]
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeightRec_nonneg hw hκ0 ω)
     (h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Γ hΓS Z Sp hSp' fail hQ w

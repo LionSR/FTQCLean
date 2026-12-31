@@ -75,7 +75,6 @@ theorem bool_add_false (x : Bool) : x + false = x := by cases x <;> rfl
 @[simp]
 theorem bool_false_add (x : Bool) : false + x = x := by cases x <;> rfl
 
-@[simp]
 theorem bool_add_self (x : Bool) : x + x = false := by cases x <;> rfl
 
 /-- A location other than a measurement does not touch the record. -/

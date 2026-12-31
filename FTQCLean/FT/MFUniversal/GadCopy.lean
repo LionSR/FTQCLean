@@ -84,7 +84,7 @@ theorem mul_mem_errorSpace {p : (Fin 7 → F2) → ℂ} (hp : ∀ v, IsSx v → 
     ?_⟩
   funext t
   simp only [LinearMap.mulLeft_apply, Pi.mul_apply, PauliFrame.ECCircuit.toMatrix_mulVec_apply]
-  rw [add_assoc, Stab.f2_vec_add_self, add_zero]
+  rw [add_assoc, F2.vec_add_self, add_zero]
   ring
 
 /-- A vector within zero errors of the Steane code is a code state. -/
@@ -455,9 +455,6 @@ theorem add_const_mem_codeSpace {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ Stea
     show P.z ⬝ᵥ (t + (fun _ => l) + P.x) = P.z ⬝ᵥ (t + P.x) + P.z ⬝ᵥ (fun _ => l) by
       rw [add_right_comm, dotProduct_add], hz, add_zero]
 
-/-- The parity of a repeated bit is that bit. -/
-theorem parity_const : ∀ l : F2, parity (fun _ : Fin 7 => l) = l := by decide
-
 /-- A repeated bit is a Hamming codeword. -/
 theorem check_const (l : F2) : checkMatrix *ᵥ (fun _ : Fin 7 => l) = 0 := by
   have h : (fun _ : Fin 7 => l) = l • fun _ => (1 : F2) := by
@@ -473,7 +470,7 @@ theorem isSx_iff_add_const {d : Fin 7 → F2} {l : F2} (hc : checkMatrix *ᵥ d 
   · rw [Matrix.mulVec_add, hc, check_const, add_zero]
   · have : parity (d + fun _ => l) = parity d + parity (fun _ : Fin 7 => l) := by
       simp only [parity, Pi.add_apply, Finset.sum_add_distrib]
-    rw [this, hp, parity_const, CharTwo.add_self_eq_zero]
+    rw [this, hp, HilbertMB.Stab.parity_const, CharTwo.add_self_eq_zero]
 
 /-- **The code states decoding to `l` are the multiples of `|l̄⟩`**: their amplitudes are the
 amplitude at the repeated word `l` on the coset of the dual Hamming code. -/
@@ -481,7 +478,7 @@ theorem codeSpace_eq {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ Steane713.code.
     (hl : ∀ d, ψ d ≠ 0 → decodeBit d = l) (d : Fin 7 → F2) :
     ψ d = ψ (fun _ => l) * sxInd (d + fun _ => l) := by
   have hsh : (fun _ : Fin 7 => l) + (d + fun _ => l) = d := by
-    rw [add_comm, add_assoc, Stab.f2_vec_add_self, add_zero]
+    rw [add_comm, add_assoc, F2.vec_add_self, add_zero]
   by_cases hs : IsSx (d + fun _ => l)
   · rw [sxInd, ite_eq_left hs, mul_one]
     conv_lhs => rw [← hsh]
@@ -515,7 +512,7 @@ theorem decodeBit_of_near {m e : Fin 7 → F2} {l : F2} (hc : checkMatrix *ᵥ m
 theorem decodeBit_update {m : Fin 7 → F2} {l : F2} (hc : checkMatrix *ᵥ m = 0)
     (hd : decodeBit m = l) (p : Fin 7) (z : F2) : decodeBit (Function.update m p z) = l := by
   have h := decodeBit_of_near hc hd (hammingNorm_add_update_le m p z)
-  rwa [← add_assoc, Stab.f2_vec_add_self, zero_add] at h
+  rwa [← add_assoc, F2.vec_add_self, zero_add] at h
 
 /-- The indicator of a coset of the dual Hamming code is invariant under its codewords. -/
 theorem sxInd_add_isSx (b : Fin 7 → F2) {v : Fin 7 → F2} (hv : IsSx v) (d : Fin 7 → F2) :
@@ -524,7 +521,7 @@ theorem sxInd_add_isSx (b : Fin 7 → F2) {v : Fin 7 → F2} (hv : IsSx v) (d : 
     constructor
     · intro h
       have := isSx_add h hv
-      rwa [← add_assoc, add_assoc, Stab.f2_vec_add_self, add_zero] at this
+      rwa [← add_assoc, add_assoc, F2.vec_add_self, add_zero] at this
     · intro h
       rw [← add_assoc]
       exact isSx_add h hv
@@ -659,7 +656,7 @@ theorem cnAll_setD (q : W) (d : Fin 7 → F2) (z : W × ECQ2 → F2) :
 /-- The transversal `CNOT` is an involution of configurations. -/
 theorem cnAll_cnAll (q : W) (x : W × ECQ2 → F2) : cnAll q (cnAll q x) = x := by
   unfold cnAll
-  rw [wordW_setW, wordW_setW_ne (by decide), setW_setW, add_assoc, Stab.f2_vec_add_self,
+  rw [wordW_setW, wordW_setW_ne (by decide), setW_setW, add_assoc, F2.vec_add_self,
     add_zero, setW_wordW]
 
 /-- The transversal `CNOT` of the block `q` leaves the words of the other blocks. -/
@@ -737,14 +734,14 @@ theorem decodeBit_of_isSx_add_const {d : Fin 7 → F2} {l : F2} (h : IsSx (d + f
     checkMatrix *ᵥ d = 0 ∧ decodeBit d = l := by
   obtain ⟨h1, h2⟩ := MemTower.isSx_check_parity h
   have hd : d = (d + fun _ => l) + fun _ => l := by
-    rw [add_assoc, Stab.f2_vec_add_self, add_zero]
+    rw [add_assoc, F2.vec_add_self, add_zero]
   have hc : checkMatrix *ᵥ d = 0 := by
     rw [hd, Matrix.mulVec_add, h1, check_const, add_zero]
   refine ⟨hc, ?_⟩
   have hp : parity d = parity (d + fun _ => l) + parity (fun _ : Fin 7 => l) := by
     conv_lhs => rw [hd]
     simp only [parity, Pi.add_apply, Finset.sum_add_distrib]
-  rw [decodeBit, ite_eq_left hc, add_zero, hp, h2, zero_add, parity_const]
+  rw [decodeBit, ite_eq_left hc, add_zero, hp, h2, zero_add, HilbertMB.Stab.parity_const]
 
 /-- Multiplying by a code state and shifting the argument, as a linear map. -/
 noncomputable def shiftMul (χ : (Fin 7 → F2) → ℂ) (a : Fin 7 → F2) :
@@ -1904,7 +1901,7 @@ theorem cstage {q c : W} {F : Finset ℕ} (hF : F.card ≤ 1)
     have hn := near_of_cyl (Pq_le_supp lq rq) h1 hx
     have hs := h2 x hx
     have e : wordW q 1 x = wordW q 0 x + (wordW q 1 x + wordW q 0 x) := by
-      rw [add_comm (wordW q 1 x), ← add_assoc, Stab.f2_vec_add_self, zero_add]
+      rw [add_comm (wordW q 1 x), ← add_assoc, F2.vec_add_self, zero_add]
     refine ⟨by rw [e, decodeBit_add_isSx _ hs]; exact hn.1, fun _ hr0 => ?_⟩
     rw [e, Matrix.mulVec_add, (MemTower.isSx_check_parity hs).1, add_zero]
     exact hn.2 hr0

@@ -945,9 +945,9 @@ theorem rotation_allL (hL : 2 ≤ L) (σ : Bool → ℕ → F2) (o : ℕ → ℕ
       InStage (stageD L) σ ψ →
         InStage (stageRot L) σ' (rotBranchL L o *ᵥ ψ) ∧
         op true (vec L (listR (xBarRot L))) *ᵥ (rotBranchL L o *ᵥ ψ) =
-          sgn (ε true) • (rotBranchL L o *ᵥ (op true (vec L (listR (xBarD L))) *ᵥ ψ)) ∧
+          F2.sign ℂ (ε true) • (rotBranchL L o *ᵥ (op true (vec L (listR (xBarD L))) *ᵥ ψ)) ∧
         op false (vec L (listR (zBarRot L))) *ᵥ (rotBranchL L o *ᵥ ψ) =
-          sgn (ε false) • (rotBranchL L o *ᵥ (op false (vec L (listR (zBarD L))) *ᵥ ψ)) := by
+          F2.sign ℂ (ε false) • (rotBranchL L o *ᵥ (op false (vec L (listR (zBarD L))) *ᵥ ψ)) := by
   obtain ⟨σ', ε, h⟩ := protocol_sound _ _
     (protocolOK_spanProtocol _ _ (spanOK_rotRounds hL)) σ o
   rw [finalStage_spanProtocol, lastStage_rotRounds] at h
@@ -974,10 +974,10 @@ theorem hadamard_allL (hL : 2 ≤ L) (σ : Bool → ℕ → F2) (o : ℕ → ℕ
         InStage (stageD L) σ ψ →
           (∀ τ, Stab (!τ) ((stageRot L).gens τ) (σ' τ) (had (N L) *ᵥ (rotBranchL L o *ᵥ ψ))) ∧
           op false (vec L (listR (xBarRot L))) *ᵥ (had (N L) *ᵥ (rotBranchL L o *ᵥ ψ)) =
-            sgn (ε true) • (had (N L) *ᵥ (rotBranchL L o *ᵥ
+            F2.sign ℂ (ε true) • (had (N L) *ᵥ (rotBranchL L o *ᵥ
               (op true (vec L (listR (xBarD L))) *ᵥ ψ))) ∧
           op true (vec L (listR (zBarRot L))) *ᵥ (had (N L) *ᵥ (rotBranchL L o *ᵥ ψ)) =
-            sgn (ε false) • (had (N L) *ᵥ (rotBranchL L o *ᵥ
+            F2.sign ℂ (ε false) • (had (N L) *ᵥ (rotBranchL L o *ᵥ
               (op false (vec L (listR (zBarD L))) *ᵥ ψ))) := by
   refine ⟨had_mul_protoBranch _ o, ?_⟩
   obtain ⟨σ', ε, h⟩ := rotation_allL hL σ o

@@ -14,7 +14,7 @@ All identities hold on the entire input space, even for bad fault histories.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Noise (DataBits bridgeRead)
 open LatticeSurgery.Seam.Persistent (shift)
 
@@ -89,17 +89,17 @@ private theorem shift_adjoint (u : ι → F2) : (shift u)ᴴ = shift u := by
 
 private theorem xMeas_adjoint (H : Matrix κ ι F2) (r : κ → F2) :
     (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, Matrix.conjTranspose_sum, shift_adjoint, bitSign]
+  simp [xMeas, Matrix.conjTranspose_sum, shift_adjoint, F2.sign]
 
 private theorem shift_xMeas (H : Matrix κ ι F2) (r g : κ → F2) :
-    shift (Hᵀ *ᵥ g) * xMeas H r = bitSign (r ⬝ᵥ g) • xMeas H r := by
-  rw [xMeas, Matrix.mul_smul, smul_comm (bitSign _), Matrix.mul_sum]
+    shift (Hᵀ *ᵥ g) * xMeas H r = F2.sign ℂ (r ⬝ᵥ g) • xMeas H r := by
+  rw [xMeas, Matrix.mul_smul, smul_comm (F2.sign ℂ _), Matrix.mul_sum]
   congr 1
   rw [Finset.smul_sum]
   apply Fintype.sum_equiv (Equiv.addLeft g)
   intro v
   rw [show (Equiv.addLeft g) v = g + v from rfl, Matrix.mul_smul, Time.shift_mul_shift,
-    Matrix.mulVec_add, dotProduct_add, sign_add, smul_smul, ← mul_assoc, ZFrame.sign_sq, one_mul]
+    Matrix.mulVec_add, dotProduct_add, sign_add, smul_smul, ← mul_assoc, F2.sign_mul_self, one_mul]
 
 /-- Redundant checks are permitted. Only character orthogonality is used. -/
 theorem tp_xMeas (H : Matrix κ ι F2) : Kraus.IsTP (xMeas H) := by
@@ -169,7 +169,7 @@ theorem attach_isometry (m : ℕ) : (attach m)ᴴ * attach m = 1 := by
 private theorem bridge_entry (t : Fin m → F2) (x y : DataBits m) :
     ((bridgeRead t)ᴴ * bridgeRead t) x y =
       if x ∘ Sum.inl = y ∘ Sum.inl then
-        ((2 : ℂ)⁻¹ ^ m) * bitSign ((x ∘ Sum.inr + y ∘ Sum.inr) ⬝ᵥ t)
+        ((2 : ℂ)⁻¹ ^ m) * F2.sign ℂ ((x ∘ Sum.inr + y ∘ Sum.inr) ⬝ᵥ t)
       else 0 := by
   have word : Split.word ((Split.wordEquiv m).symm t) = t := (Split.wordEquiv m).apply_symm_apply t
   rw [Matrix.mul_apply]
@@ -178,7 +178,7 @@ private theorem bridge_entry (t : Fin m → F2) (x y : DataBits m) :
     mem_univ, ↓reduceIte, eq_comm (a := y ∘ Sum.inl) (b := x ∘ Sum.inl)]
   split_ifs
   · rw [add_dotProduct, dotProduct_comm _ t, dotProduct_comm _ t, sign_add]
-    have realSign (b : F2) : star (bitSign b) = bitSign b := by simp [bitSign]
+    have realSign (b : F2) : star (F2.sign ℂ b) = F2.sign ℂ b := by simp [F2.sign]
     rw [star_mul', realSign, ← amp_pair]
     ring
   · rfl

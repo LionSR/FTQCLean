@@ -15,7 +15,7 @@ slice has the same noisy readout rule as every earlier one.
 -/
 
 open Finset Matrix
-open Toric.Extraction (pauli_mul mul_pauli bitSign)
+open Toric.Extraction (pauli_mul mul_pauli)
 open LatticeSurgery.Seam.Noise
 open LatticeSurgery.Seam.Persistent (shift projector_shift)
 
@@ -35,7 +35,7 @@ private theorem attach_shift (v : DataBits m) :
     shift v * attach m = attach m * shift (patch v) := by
   ext y x
   rw [pauli_mul,mul_pauli]
-  simp only [GenPauli.ofX_x,GenPauli.ofX_z,GenPauli.ofX_phase,zero_dotProduct,bitSign,
+  simp only [GenPauli.ofX_x,GenPauli.ofX_z,GenPauli.ofX_phase,zero_dotProduct,F2.sign,
     ZMod.val_zero,pow_zero,one_mul,mul_one,attach]
   change (if patch y + patch v = x then _ else _) = _
   exact if_ctx_congr (xor_iff ..) (fun _ => rfl) (fun _ => rfl)
@@ -47,7 +47,7 @@ theorem shift_ideal (v : DataBits m) (s : Rows m) :
   ext y x
   rw [pauli_mul,mul_pauli]
   simp only [ideal,branch_apply,ideal_record,GenPauli.ofX_x,GenPauli.ofX_z,GenPauli.ofX_phase,
-    zero_dotProduct,bitSign,ZMod.val_zero,pow_zero,one_mul,mul_one,syn_add]
+    zero_dotProduct,F2.sign,ZMod.val_zero,pow_zero,one_mul,mul_one,syn_add]
   change (if syndrome y + syndrome v = s ∧ patch y + patch v = x then _ else _) = _
   exact if_ctx_congr (and_congr (xor_iff ..) (xor_iff ..)) (fun _ => rfl) (fun _ => rfl)
 

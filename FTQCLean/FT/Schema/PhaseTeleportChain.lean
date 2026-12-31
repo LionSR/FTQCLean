@@ -321,17 +321,17 @@ noncomputable def mixedVec (bas : Fin B → Bool) (y : Fin B → (K → F2) × (
     (Fin B × K → F2) → ℂ :=
   fun u => if ∀ p : Fin B × K, bas p.1 = false → u p = (y p.1).1 p.2 then
     (((Real.sqrt ((2 : ℝ) ^ #(univ.filter fun p : Fin B × K => bas p.1 = true)))⁻¹ : ℝ) : ℂ) *
-      sg (readZ bas y ⬝ᵥ u)
+      F2.sign ℂ (readZ bas y ⬝ᵥ u)
     else 0
 
 /-- **The character sum over the vectors supported on `S`**: `∑_w (-1)^(c · w)` over the
 vectors `w` vanishing off `S` is `2^|S|` if `c` vanishes on `S` and `0` otherwise. -/
 theorem sum_sg_dot_support {Q : Type} [Fintype Q] [DecidableEq Q] (S : Q → Prop) [DecidablePred S]
     (c : Q → F2) :
-    ∑ w : Q → F2, (if ∀ q, ¬ S q → w q = 0 then sg (c ⬝ᵥ w) else 0) =
+    ∑ w : Q → F2, (if ∀ q, ¬ S q → w q = 0 then F2.sign ℂ (c ⬝ᵥ w) else 0) =
       if ∀ q, S q → c q = 0 then (2 : ℂ) ^ #(univ.filter S) else 0 := by
-  have hterm : ∀ w : Q → F2, (if ∀ q, ¬ S q → w q = 0 then sg (c ⬝ᵥ w) else 0) =
-      ∏ q, ((if S q then 1 else if w q = 0 then 1 else 0) * sg (c q * w q)) := by
+  have hterm : ∀ w : Q → F2, (if ∀ q, ¬ S q → w q = 0 then F2.sign ℂ (c ⬝ᵥ w) else 0) =
+      ∏ q, ((if S q then 1 else if w q = 0 then 1 else 0) * F2.sign ℂ (c q * w q)) := by
     intro w
     rw [Finset.prod_mul_distrib, dotProduct, sg_sum]
     by_cases h : ∀ q, ¬ S q → w q = 0
@@ -346,13 +346,13 @@ theorem sum_sg_dot_support {Q : Type} [Fintype Q] [DecidableEq Q] (S : Q → Pro
       exact fun hall => absurd (hall q hq) hw
   simp only [hterm]
   rw [← Fintype.prod_sum fun (q : Q) (a : F2) =>
-    (if S q then (1 : ℂ) else if a = 0 then 1 else 0) * sg (c q * a)]
-  have hq : ∀ q, ∑ a : F2, (if S q then 1 else if a = 0 then 1 else 0) * sg (c q * a) =
+    (if S q then (1 : ℂ) else if a = 0 then 1 else 0) * F2.sign ℂ (c q * a)]
+  have hq : ∀ q, ∑ a : F2, (if S q then 1 else if a = 0 then 1 else 0) * F2.sign ℂ (c q * a) =
       if S q then (if c q = 0 then 2 else 0) else 1 := by
     intro q
     rw [F2.sum_eq]
     by_cases hS : S q
-    · simp only [hS, ite_true, one_mul, mul_zero, sg_zero, mul_one]
+    · simp only [hS, ite_true, one_mul, mul_zero, F2.sign_zero, mul_one]
       exact one_add_sg (c q)
     · simp [hS]
   simp only [hq]
@@ -421,7 +421,7 @@ theorem mixedVec_ppoB {bas : Fin B → Bool} {y : Fin B → (K → F2) × (K →
     · rw [star_mul', star_sg, Complex.star_def, Complex.conj_ofReal]
     · exact star_zero _
   have hmul : ∀ u, (ppoB x z *ᵥ mixedVec bas y) u =
-      sg (toF z ⬝ᵥ (u + toF x)) * mixedVec bas y (toF x) := by
+      F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) * mixedVec bas y (toF x) := by
     intro u
     simp only [mulVec, dotProduct, ppoB, ppo_apply, ite_mul, zero_mul, Finset.sum_ite_eq',
       Finset.mem_univ, ite_true]
@@ -429,13 +429,13 @@ theorem mixedVec_ppoB {bas : Fin B → Bool} {y : Fin B → (K → F2) × (K →
   simp only [Pi.star_apply, hstar, hmul]
   simp only [readOut_eq_iff hy]
   by_cases hX : ∀ p : Fin B × K, bas p.1 = false → toF x p = (y p.1).1 p.2
-  · have hbX : mixedVec bas y (toF x) = r * sg (readZ bas y ⬝ᵥ toF x) := by
+  · have hbX : mixedVec bas y (toF x) = r * F2.sign ℂ (readZ bas y ⬝ᵥ toF x) := by
       unfold mixedVec
       rw [ite_eq_left hX]
     have hsum : ∑ u, mixedVec bas y u *
-        (sg (toF z ⬝ᵥ (u + toF x)) * (r * sg (readZ bas y ⬝ᵥ toF x))) =
+        (F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) * (r * F2.sign ℂ (readZ bas y ⬝ᵥ toF x))) =
         r * r * ∑ w : Fin B × K → F2, (if ∀ p : Fin B × K, ¬ bas p.1 = true → w p = 0 then
-          sg ((readZ bas y + toF z) ⬝ᵥ w) else 0) := by
+          F2.sign ℂ ((readZ bas y + toF z) ⬝ᵥ w) else 0) := by
       rw [Finset.mul_sum]
       refine Fintype.sum_equiv (Equiv.addRight (toF x)) _ _ fun w => ?_
       rw [Equiv.coe_addRight]
@@ -447,13 +447,13 @@ theorem mixedVec_ppoB {bas : Fin B → Bool} {y : Fin B → (K → F2) × (K →
         refine imp_congr_right fun hp => ?_
         rw [Pi.add_apply, hX p hp, CharTwo.add_eq_zero]
       by_cases hw : ∀ p : Fin B × K, bas p.1 = false → w p = (y p.1).1 p.2
-      · rw [ite_eq_left hw, ite_eq_left (hc.1 hw), add_dotProduct, sg_add]
-        have hs := sg_mul_self (readZ bas y ⬝ᵥ toF x)
+      · rw [ite_eq_left hw, ite_eq_left (hc.1 hw), add_dotProduct, F2.sign_add]
+        have hs := F2.sign_mul_self (R := ℂ) (readZ bas y ⬝ᵥ toF x)
         have hw' : readZ bas y ⬝ᵥ w = readZ bas y ⬝ᵥ (w + toF x) + readZ bas y ⬝ᵥ toF x := by
           rw [dotProduct_add, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-        rw [hw', sg_add]
-        linear_combination (r * r * sg (readZ bas y ⬝ᵥ (w + toF x)) *
-          sg (toF z ⬝ᵥ (w + toF x))) * hs
+        rw [hw', F2.sign_add]
+        linear_combination (r * r * F2.sign ℂ (readZ bas y ⬝ᵥ (w + toF x)) *
+          F2.sign ℂ (toF z ⬝ᵥ (w + toF x))) * hs
       · rw [ite_eq_right hw, ite_eq_right (fun h => hw (hc.2 h)), zero_mul, mul_zero]
     rw [hbX, hsum, sum_sg_dot_support (fun p : Fin B × K => bas p.1 = true)]
     by_cases hZ : ∀ p : Fin B × K, bas p.1 = true → toF z p = (y p.1).2 p.2

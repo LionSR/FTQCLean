@@ -442,10 +442,6 @@ theorem roundFlip_split (x : ExtLoc Q C S T → F2) (q : Q) (t : Fin T) (a : Fin
   simp
 
 omit [Fintype C] [DecidableEq Q] [DecidableEq C] in
-private theorem f2_add_add_self (a b : F2) : a + b + b = a := by
-  rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-
-omit [Fintype C] [DecidableEq Q] [DecidableEq C] in
 /-- The outcome of round `t` is the true syndrome of the data after the round, flipped by the
 outcome flip of the round. -/
 theorem measured_eq (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : ExtLoc Q C S T → F2)
@@ -455,7 +451,8 @@ theorem measured_eq (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : ExtLoc Q C
   rw [← add_assoc, ← sum_add_distrib]
   congr 1
   refine sum_congr rfl fun q _ => ?_
-  rw [dataBefore_succ, roundFlip_split x q t (τ j q), ← mul_add, ← add_assoc, f2_add_add_self]
+  rw [dataBefore_succ, roundFlip_split x q t (τ j q), ← mul_add, ← add_assoc,
+    CharTwo.add_cancel_right]
 
 /-- The data flips up to and including round `t ≤ T` (round `T`: the readout). -/
 def acc (x : ExtLoc Q C S T → F2) (t : Fin (T + 1)) (q : Q) : F2 :=

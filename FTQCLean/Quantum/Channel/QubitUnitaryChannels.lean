@@ -188,7 +188,7 @@ theorem bloch_00 : bloch r 0 0 = ⟨(1 + r 2) / 2, 0⟩ := by
 theorem bloch_01 : bloch r 0 1 = ⟨r 0 / 2, -(r 1 / 2)⟩ := by
   apply Complex.ext <;>
     simp [bloch, sigma, Fin.sum_univ_three, xzMat_apply, sigmaX, sigmaY, sigmaZ,
-      F2_one_add_one, F2_val_one] <;> ring
+      (F2.add_self 1), (ZMod.val_one 2)] <;> ring
 
 theorem bloch_10 : bloch r 1 0 = ⟨r 0 / 2, r 1 / 2⟩ := by
   apply Complex.ext <;>
@@ -197,7 +197,7 @@ theorem bloch_10 : bloch r 1 0 = ⟨r 0 / 2, r 1 / 2⟩ := by
 theorem bloch_11 : bloch r 1 1 = ⟨(1 - r 2) / 2, 0⟩ := by
   apply Complex.ext <;>
     simp [bloch, sigma, Fin.sum_univ_three, xzMat_apply, sigmaX, sigmaY, sigmaZ,
-      F2_one_add_one, F2_val_one]
+      (F2.add_self 1), (ZMod.val_one 2)]
   ring
 
 end Entries

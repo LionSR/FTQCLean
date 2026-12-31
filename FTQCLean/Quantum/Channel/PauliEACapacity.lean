@@ -221,15 +221,6 @@ theorem sign_mul_sign [Nonempty n] (u v : V) : F.sign u v * F.sign u v = 1 := by
 theorem star_sign_mul_sign [Nonempty n] (u v : V) : star (F.sign u v) * F.sign u v = 1 := by
   rcases mul_self_eq_one_iff.mp (F.sign_mul_sign u v) with h | h <;> simp [h]
 
-/-- The sign of the identity operator is one. -/
-theorem sign_eq_one_of_op_eq_one [Nonempty n] {v₀ : V} (h₀ : F.op v₀ = 1) (u : V) :
-    F.sign u v₀ = 1 := by
-  have h := F.op_mul_op_mul_op u v₀
-  rw [h₀, Matrix.mul_one, F.op_mul_self] at h
-  obtain ⟨a⟩ := ‹Nonempty n›
-  have := congrFun (congrFun h a) a
-  simpa using this.symm
-
 /-- **Pauli channels are covariant under the basis operators**:
 `E_p(σ_k Y σ_k) = σ_k E_p(Y) σ_k`. -/
 theorem map_pauliMixture_conj [Nonempty n] {p : V → ℝ} (hp : ∀ v, 0 ≤ p v) (k : V)

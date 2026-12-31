@@ -75,7 +75,7 @@ theorem sum_interval (s : ℕ → F2) (M A B : ℕ) (hAB : A ≤ B) (hs : ∀ i,
     by_contra h
     exact hi' (mem_filter.2 ⟨mem_range.2 (not_le.1 h), mem_Ico.1 hi⟩)
   rw [h2]
-  linear_combination -two_mul_F2 (pre s A)
+  linear_combination -F2.add_self (pre s A)
 
 theorem base_eq_zero (c : Qubit k → F2) {i : ℕ} (h : 2 * k < i) : base c i = 0 :=
   dite_eq_right_iff.2 fun h' => absurd h' (by omega)
@@ -157,7 +157,7 @@ theorem exists_hit {c : Qubit k → F2} (hc : Even' c) {a : ℤ × ℤ} (ha : Go
   rw [Fin.sum_univ_eq_sum_range (fun i => if a.1.toNat ≤ i ∧ i < (a.2 + 1).toNat then
     base c i else 0), sum_interval _ _ _ _ (by omega) (fun i hi => base_eq_zero c (by omega)),
     hpre] at h0
-  have : (1 : F2) = 0 := by linear_combination h0 - two_mul_F2 (pre (base c) a.1.toNat)
+  have : (1 : F2) = 0 := by linear_combination h0 - F2.add_self (pre (base c) a.1.toNat)
   exact one_ne_zero this
 
 /-- Separated intervals of odd content hit different squares. -/
@@ -368,7 +368,7 @@ theorem basePar_code {c : Qubit k → F2} (hc : c ∈ (code k).C_X) : basePar c 
         rw [sum_eq_single a, sum_eq_single (a - 1)]
         · have : a - 1 + 1 = a := by omega
           rw [this]
-          exact two_mul_F2 _
+          exact F2.add_self _
         · intro i _ hi
           have : ¬ a = i + 1 := by omega
           simp [eqv, this]
@@ -390,7 +390,7 @@ theorem basePar_code {c : Qubit k → F2} (hc : c ∈ (code k).C_X) : basePar c 
 theorem basePar_one : basePar (1 : Qubit k → F2) = 1 := by
   simp only [basePar, Pi.one_apply, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
   push_cast
-  linear_combination two_mul_F2 (k : F2)
+  linear_combination F2.add_self (k : F2)
 
 theorem one_notMem : (1 : Qubit k → F2) ∉ (code k).C_X := fun h =>
   one_ne_zero (basePar_one.symm.trans (basePar_code h))

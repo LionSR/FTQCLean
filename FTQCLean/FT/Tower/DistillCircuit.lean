@@ -212,8 +212,8 @@ theorem actsBy_measZ (q : Q) (b : F2) :
   · simp
 
 theorem actsBy_prepZ (q : Q) (c : Bool) :
-    ActsBy (pmat (toF (Pi.single q c)) 0 * Pauli.measProj (Pauli.Z q) (bf c)) q
-      fun x a => if x = 0 ∧ a = bf c then 1 else 0 := by
+    ActsBy (pmat (toF (Pi.single q c)) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool c)) q
+      fun x a => if x = 0 ∧ a = F2.ofBool c then 1 else 0 := by
   intro v s
   have hp : ∀ w : (Q → F2) → ℂ, (pmat (toF (Pi.single q c)) 0 *ᵥ w) s =
       w (s + toF (Pi.single q c)) := by
@@ -223,7 +223,7 @@ theorem actsBy_prepZ (q : Q) (c : Bool) :
     · have h1 : s = s + toF (Pi.single q c) + toF (Pi.single q c) := by
         rw [add_assoc, F2.vec_add_self, add_zero]
       split_ifs
-      simp [sg]
+      simp [F2.sign]
     · intro u _ hu
       have h1 : ¬ s = u + toF (Pi.single q c) := fun h => hu (by
         rw [h, add_assoc, F2.vec_add_self, add_zero])
@@ -231,22 +231,22 @@ theorem actsBy_prepZ (q : Q) (c : Bool) :
     · simp
   rw [← Matrix.mulVec_mulVec, hp, GateTeleportation.measProj_Z_eq_diagonal,
     Matrix.mulVec_diagonal]
-  have he : toF (Pi.single q c) = Pi.single q (bf c) := by
+  have he : toF (Pi.single q c) = Pi.single q (F2.ofBool c) := by
     funext i
     by_cases hi : i = q
     · subst hi; simp [toF]
-    · simp [toF, hi, bf]
+    · simp [toF, hi, F2.ofBool]
   rw [he]
   simp only [Pi.add_apply, Pi.single_eq_same, ite_and]
-  rw [Finset.sum_eq_single (bf c)]
+  rw [Finset.sum_eq_single (F2.ofBool c)]
   · by_cases hs : s q = 0
-    · have hu : s + Pi.single q (bf c) = Function.update s q (bf c) := by
+    · have hu : s + Pi.single q (F2.ofBool c) = Function.update s q (F2.ofBool c) := by
         funext i
         by_cases hi : i = q
         · subst hi; simp [hs]
         · simp [hi]
       simp [hs, hu]
-    · have : ¬ s q + bf c = bf c := fun h => hs (by simpa using h)
+    · have : ¬ s q + F2.ofBool c = F2.ofBool c := fun h => hs (by simpa using h)
       simp [hs, this]
   · intro a _ ha
     simp [ha]
@@ -300,12 +300,12 @@ theorem skraus_cnot (hf : NoPauli f) (a c : Q) (hac : a ≠ c) (m : Bool) :
   simp [skraus, hkraus, baseH, baseKraus, pmat_fault_noPauli _ hf]
 
 theorem skraus_measZ (hf : NoPauli f) (q : Q) (m : Bool) :
-    skraus false h p d (.meas q) f m = Pauli.measProj (Pauli.Z q) (bf m) := by
+    skraus false h p d (.meas q) f m = Pauli.measProj (Pauli.Z q) (F2.ofBool m) := by
   simp [skraus, hkraus, baseH, baseKraus, pmat_fault_noPauli _ hf]
 
 theorem skraus_prepZ (hf : NoPauli f) (q : Q) (m : Bool) :
     skraus false h p d (.prep q) f m =
-      pmat (toF (Pi.single q m)) 0 * Pauli.measProj (Pauli.Z q) (bf m) := by
+      pmat (toF (Pi.single q m)) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool m) := by
   simp [skraus, hkraus, baseH, baseKraus, pmat_fault_noPauli _ hf]
 
 end OneQubit
@@ -769,7 +769,7 @@ def dgF : DL → Bool
   | _ => false
 
 /-- The syndrome read from a record. -/
-def synR (r : DL → Bool) : Fin 4 → F2 := fun k => bf (r (.ms k))
+def synR (r : DL → Bool) : Fin 4 → F2 := fun k => F2.ofBool (r (.ms k))
 
 /-- **The phase flags on the record `r`**: the teleportation correction `S` on the code qubit
 `p` when the record of the magic state `p` is `1`, the transversal `S†`, and the correction
@@ -874,22 +874,22 @@ variable (F : DL → Fault) (r m : DL → Bool)
 
 theorem ev0 (hF : ∀ l, NoPauli (F l)) (v : (DQ R → F2) → ℂ) (σ : DQ R → F2) :
     (kr F r m st0 *ᵥ v) σ =
-      if ∀ p, σ (.code p) = 0 then v (setCode (fun p => bf (m (.prepC p))) σ) else 0 := by
+      if ∀ p, σ (.code p) = 0 then v (setCode (fun p => F2.ofBool (m (.prepC p))) σ) else 0 := by
   unfold kr st0
   have hk : ∀ p, ActsBy (skraus false false false false (.prep (.code p) : Op (DQ R))
       (F (DL.prepC p)) (m (DL.prepC p))) (DQ.code p)
-      (fun x a => if x = 0 ∧ a = bf (m (.prepC p)) then 1 else 0) := fun p => by
+      (fun x a => if x = 0 ∧ a = F2.ofBool (m (.prepC p)) then 1 else 0) := fun p => by
     rw [skraus_prepZ (hF _)]; exact actsBy_prepZ _ _
   rw [skprod_layerE (Q := DQ R) ptE (fun _ => false) hadF (phF r) dgF F m
     DL.prepC (fun p => .prep (.code p)) DQ.code code_injective _ hk v σ, layer_prep, extend_code]
 
 theorem ev1 (hF : ∀ l, NoPauli (F l)) (v : (DQ R → F2) → ℂ) (σ : DQ R → F2) :
     (kr F r m st1 *ᵥ v) σ =
-      if ∀ i, σ (.info i) = 0 then v (setInfo (fun i => bf (m (.prepI i))) σ) else 0 := by
+      if ∀ i, σ (.info i) = 0 then v (setInfo (fun i => F2.ofBool (m (.prepI i))) σ) else 0 := by
   unfold kr st1
   have hk : ∀ i, ActsBy (skraus false false false false (.prep (.info i) : Op (DQ R))
       (F (DL.prepI i)) (m (DL.prepI i))) (DQ.info i)
-      (fun x a => if x = 0 ∧ a = bf (m (.prepI i)) then 1 else 0) := fun i => by
+      (fun x a => if x = 0 ∧ a = F2.ofBool (m (.prepI i)) then 1 else 0) := fun i => by
     rw [skraus_prepZ (hF _)]; exact actsBy_prepZ _ _
   rw [skprod_layerE (Q := DQ R) (Equiv.refl (Fin 5)) (fun _ => false) hadF (phF r) dgF F m
     DL.prepI (fun i => .prep (.info i)) DQ.info info_injective _ hk v σ, layer_prep, extend_info]
@@ -934,16 +934,17 @@ theorem ev4 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (v : (DQ R → F2) → �
 
 theorem ev5 (hF : ∀ l, NoPauli (F l)) (v : (DQ R → F2) → ℂ) (σ : DQ R → F2) :
     (kr F r m st5 *ᵥ v) σ =
-      if ∀ p, σ (.mag p) = bf (m (.mz p)) then v σ else 0 := by
+      if ∀ p, σ (.mag p) = F2.ofBool (m (.mz p)) then v σ else 0 := by
   unfold kr st5
   have hk : ∀ p, ActsBy (skraus false false false false (.meas (.mag p) : Op (DQ R))
       (F (DL.mz p)) (m (DL.mz p))) (DQ.mag p)
-      (fun x a => if a = x then (if x = bf (m (.mz p)) then 1 else 0) else 0) := fun p => by
+      (fun x a => if a = x then (if x = F2.ofBool (m (.mz p)) then 1 else 0) else 0) := fun p => by
     rw [skraus_measZ (hF _)]
-    simpa [ite_and] using actsBy_measZ (DQ.mag p : DQ R) (bf (m (.mz p)))
+    simpa [ite_and] using actsBy_measZ (DQ.mag p : DQ R) (F2.ofBool (m (.mz p)))
   rw [skprod_layerE (Q := DQ R) ptE (fun _ => false) hadF (phF r) dgF F m
     DL.mz (fun p => .meas (.mag p)) DQ.mag mag_injective _ hk v σ]
-  refine (layer_diag (δ := fun p x => if x = bf (m (.mz p)) then (1 : ℂ) else 0) mag_injective
+  refine (layer_diag (δ := fun p x => if x = F2.ofBool (m (.mz p)) then (1 : ℂ) else 0)
+    mag_injective
     v σ).trans ?_
   rw [Finset.prod_boole]
   simp
@@ -990,16 +991,17 @@ theorem ev9 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (v : (DQ R → F2) → �
 
 theorem ev10 (hF : ∀ l, NoPauli (F l)) (v : (DQ R → F2) → ℂ) (σ : DQ R → F2) :
     (kr F r m st10 *ᵥ v) σ =
-      if ∀ k, σ (.info k.succ) = bf (m (.ms k)) then v σ else 0 := by
+      if ∀ k, σ (.info k.succ) = F2.ofBool (m (.ms k)) then v σ else 0 := by
   unfold kr st10
   have hk : ∀ k : Fin 4, ActsBy (skraus false false false false (.meas (.info k.succ) : Op (DQ R))
       (F (DL.ms k)) (m (DL.ms k))) (DQ.info k.succ)
-      (fun x a => if a = x then (if x = bf (m (.ms k)) then 1 else 0) else 0) := fun k => by
+      (fun x a => if a = x then (if x = F2.ofBool (m (.ms k)) then 1 else 0) else 0) := fun k => by
     rw [skraus_measZ (hF _)]
-    simpa [ite_and] using actsBy_measZ (DQ.info k.succ : DQ R) (bf (m (.ms k)))
+    simpa [ite_and] using actsBy_measZ (DQ.info k.succ : DQ R) (F2.ofBool (m (.ms k)))
   rw [skprod_layerE (Q := DQ R) (Equiv.refl (Fin 4)) (fun _ => false) hadF (phF r) dgF F m
     DL.ms (fun k => .meas (.info k.succ)) (fun k => DQ.info k.succ) syn_injective _ hk v σ]
-  refine (layer_diag (δ := fun k x => if x = bf (m (.ms k)) then (1 : ℂ) else 0) syn_injective
+  refine (layer_diag (δ := fun k x => if x = F2.ofBool (m (.ms k)) then (1 : ℂ) else 0)
+    syn_injective
     v σ).trans ?_
   rw [Finset.prod_boole]
   simp
@@ -1078,16 +1080,12 @@ theorem infoOf_setSyn (y : Fin 4 → F2) (σ : DQ R → F2) :
   funext i
   refine Fin.cases ?_ (fun k => ?_) i <;> simp [infoOf]
 
-theorem F2_add_eq_zero_iff {a b : F2} : a + b = 0 ↔ a = b := by
-  revert a b
-  decide
-
 end Registers
 
 /-- **The input amplitude seen by the gadget**: the input `ψ` with the code block and the
 information register on the records of their preparations. -/
 noncomputable def Ψ (ψ : (DQ R → F2) → ℂ) (m : DL → Bool) (σ : DQ R → F2) : ℂ :=
-  ψ (setCode (fun p => bf (m (.prepC p))) (setInfo (fun i => bf (m (.prepI i))) σ))
+  ψ (setCode (fun p => F2.ofBool (m (.prepC p))) (setInfo (fun i => F2.ofBool (m (.prepI i))) σ))
 
 omit [Fintype R] [DecidableEq R] in
 theorem Ψ_congr (ψ : (DQ R → F2) → ℂ) (m : DL → Bool) {σ σ' : DQ R → F2}
@@ -1147,7 +1145,7 @@ theorem V4 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
   rw [V_succ F r m ψ 3 (by norm_num)]
   change (kr F r m (fanL DL.fan) *ᵥ _) σ = _
   rw [ev_fanL F r m hF hm DL.fan (fun _ _ => ⟨rfl, rfl, rfl⟩), V3 F r m ψ hF hm]
-  simp only [Pi.add_apply, codeShift_code, F2_add_eq_zero_iff]
+  simp only [Pi.add_apply, codeShift_code, CharTwo.add_eq_zero]
   rw [Ψ_congr ψ m (σ' := σ) (by simp) (by simp)]
 
 omit [Fintype R] [DecidableEq R] in
@@ -1165,7 +1163,7 @@ theorem V5 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
   simp
 
 theorem V6 (hF : ∀ l, NoPauli (F l)) (σ : DQ R → F2) :
-    V F r m ψ 6 σ = if ∀ p, σ (.mag p) = bf (m (.mz p)) then V F r m ψ 5 σ else 0 := by
+    V F r m ψ 6 σ = if ∀ p, σ (.mag p) = F2.ofBool (m (.mz p)) then V F r m ψ 5 σ else 0 := by
   rw [V_succ F r m ψ 5 (by norm_num)]
   exact ev5 F r m hF _ σ
 
@@ -1180,7 +1178,7 @@ theorem V8 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
   ring
 
 theorem V9 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
-    V F r m ψ 9 σ = if (∀ p, σ (.mag p) = bf (m (.mz p))) ∧ ∀ p, σ (.code p) = 0 then
+    V F r m ψ 9 σ = if (∀ p, σ (.mag p) = F2.ofBool (m (.mz p))) ∧ ∀ p, σ (.code p) = 0 then
       c5 * cph r (cw (infoOf σ)) * Ψ ψ m (σ + magShift (cw (infoOf σ))) else 0 := by
   rw [V_succ F r m ψ 8 (by norm_num)]
   change (kr F r m (fanL DL.unfan) *ᵥ _) σ = _
@@ -1190,7 +1188,7 @@ theorem V9 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
     funext i
     simp [infoOf]
   rw [hinfo]
-  by_cases h1 : ∀ p, σ (.mag p) = bf (m (.mz p))
+  by_cases h1 : ∀ p, σ (.mag p) = F2.ofBool (m (.mz p))
   · by_cases h2 : ∀ p, σ (.code p) = 0
     · have hc : codeOf (σ + codeShift (cw (infoOf σ))) = cw (infoOf σ) := by
         funext p
@@ -1206,7 +1204,7 @@ theorem V9 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
   · simp only [Pi.add_apply, codeShift_mag, add_zero, h1, ↓reduceIte, mul_zero, false_and]
 
 theorem V11 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
-    V F r m ψ 11 σ = if ∀ k, σ (.info k.succ) = bf (m (.ms k)) then
+    V F r m ψ 11 σ = if ∀ k, σ (.info k.succ) = F2.ofBool (m (.ms k)) then
       ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (σ (.info k.succ)) (y k)) *
         V F r m ψ 9 (setSyn y σ) else 0 := by
   rw [V_succ F r m ψ 10 (by norm_num)]
@@ -1234,17 +1232,17 @@ output qubit, of the phases of the teleportation corrections and of the transver
 code word, times the input amplitude with the magic states shifted by the code word. -/
 theorem gadget_apply (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
     (kr F r m prog *ᵥ ψ) σ =
-      if (∀ p, σ (.mag p) = bf (m (.mz p))) ∧ (∀ p, σ (.code p) = 0) ∧
-          ∀ k, σ (.info k.succ) = bf (m (.ms k)) then
+      if (∀ p, σ (.mag p) = F2.ofBool (m (.mz p))) ∧ (∀ p, σ (.code p) = 0) ∧
+          ∀ k, σ (.info k.succ) = F2.ofBool (m (.ms k)) then
         zeta r (σ (.info 0)) * c5 * ∑ y : Fin 4 → F2,
-          (∏ k, Qubit.hadamard (bf (m (.ms k))) (y k)) *
+          (∏ k, Qubit.hadamard (F2.ofBool (m (.ms k))) (y k)) *
             (cph r (cw (Fin.cons (σ (.info 0)) y)) *
               Ψ ψ m (σ + magShift (cw (Fin.cons (σ (.info 0)) y))))
       else 0 := by
   rw [kr_prog, V12 F r m ψ hF hm, V11 F r m ψ hF hm]
   simp_rw [V9 F r m ψ hF hm, infoOf_setSyn]
-  by_cases h3 : ∀ k, σ (.info k.succ) = bf (m (.ms k))
-  · by_cases h12 : (∀ p, σ (.mag p) = bf (m (.mz p))) ∧ ∀ p, σ (.code p) = 0
+  by_cases h3 : ∀ k, σ (.info k.succ) = F2.ofBool (m (.ms k))
+  · by_cases h12 : (∀ p, σ (.mag p) = F2.ofBool (m (.mz p))) ∧ ∀ p, σ (.code p) = 0
     · simp only [h3, h12.1, h12.2, setSyn_mag, setSyn_code, implies_true, and_self,
         ↓reduceIte, Finset.mul_sum]
       refine Finset.sum_congr rfl fun y _ => ?_
@@ -1282,53 +1280,46 @@ def ex (x : F2) (n0 n1 : ℕ) : ℕ := if x = 0 then n0 else n1
 
 theorem val_zero2 : (0 : F2).val = 0 := rfl
 
-theorem val_one2 : (1 : F2).val = 1 := rfl
-
 theorem ex_zero (n0 n1 : ℕ) : ex 0 n0 n1 = n0 := rfl
 
 theorem ex_one (n0 n1 : ℕ) : ex 1 n0 n1 = n1 := rfl
 
-theorem F2_cases (x : F2) : x = 0 ∨ x = 1 := by
-  fin_cases x
-  · exact Or.inl rfl
-  · exact Or.inr rfl
-
 theorem gT_eq (x : F2) : gT x = w8 ^ ex x 15 1 := by
   rw [gT, rot_apply_self]
-  rcases F2_cases x with rfl | rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl
   · exact exp_eq_w8_pow 15 (-1) (by rw [val_zero2]; push_cast; ring)
-  · exact exp_eq_w8_pow 1 0 (by rw [val_one2]; push_cast; ring)
+  · exact exp_eq_w8_pow 1 0 (by rw [(ZMod.val_one 2)]; push_cast; ring)
 
 theorem sphF_eq (x : F2) : sph false x = w8 ^ ex x 14 2 := by
   change Qubit.rot (Real.pi / 4) x x = _
   rw [rot_apply_self]
-  rcases F2_cases x with rfl | rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl
   · exact exp_eq_w8_pow 14 (-1) (by rw [val_zero2]; push_cast; ring)
-  · exact exp_eq_w8_pow 2 0 (by rw [val_one2]; push_cast; ring)
+  · exact exp_eq_w8_pow 2 0 (by rw [(ZMod.val_one 2)]; push_cast; ring)
 
 theorem sphT_eq (x : F2) : sph true x = w8 ^ ex x 2 14 := by
   change (Qubit.rot (Real.pi / 4))ᴴ x x = _
   rw [rot_conjTranspose, rot_apply_self]
-  rcases F2_cases x with rfl | rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl
   · exact exp_eq_w8_pow 2 0 (by rw [val_zero2]; push_cast; ring)
-  · exact exp_eq_w8_pow 14 (-1) (by rw [val_one2]; push_cast; ring)
+  · exact exp_eq_w8_pow 14 (-1) (by rw [(ZMod.val_one 2)]; push_cast; ring)
 
 /-- The phase `S† T` of a perfect teleported magic state after the transversal `S†`. -/
 noncomputable def gS (x : F2) : ℂ := sph true x * gT x
 
 theorem gS_eq (x : F2) : gS x = w8 ^ ex x 1 15 := by
   rw [gS, sphT_eq, gT_eq, ← pow_add, w8_pow_mod]
-  rcases F2_cases x with rfl | rfl <;> rfl
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
 
 /-- **The teleportation correction**: on the record `c` of the teleportation measurement, the
 correction `S^c` followed by `S†` turns the teleported phase `T(c + x)` into `S† T(x)`. -/
 theorem corr_phase (c : Bool) (x : F2) :
-    (if c then sph false x else 1) * sph true x * gT (bf c + x) = gS x := by
+    (if c then sph false x else 1) * sph true x * gT (F2.ofBool c + x) = gS x := by
   cases c
-  · simp [bf, gS]
+  · simp [F2.ofBool, gS]
   · simp only [↓reduceIte, gS, sphF_eq, sphT_eq, gT_eq, ← pow_add]
     rw [w8_pow_mod, w8_pow_mod (_ + _)]
-    rcases F2_cases x with rfl | rfl <;> rfl
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
 
 theorem w8_pow_8 : w8 ^ 8 = -1 := by
   rw [w8, ← Complex.exp_natCast_mul,
@@ -1384,13 +1375,13 @@ theorem gT_ne_zero (a : F2) : gT a ≠ 0 := by
   exact pow_ne_zero _ w8_ne_zero
 
 /-- The record of the teleportation measurements. -/
-def telR (r : DL → Bool) : Q15 → F2 := fun p => bf (r (.mz p))
+def telR (r : DL → Bool) : Q15 → F2 := fun p => F2.ofBool (r (.mz p))
 
 /-- The input basis state of the gadget with the magic qubits on `z`: the code block and the
 information register are on the records of their preparations. -/
 def inputOf (m : DL → Bool) (σ : DQ R → F2) (z : Q15 → F2) : DQ R → F2
-  | .code p => bf (m (.prepC p))
-  | .info i => bf (m (.prepI i))
+  | .code p => F2.ofBool (m (.prepC p))
+  | .info i => F2.ofBool (m (.prepI i))
   | .mag p => z p
   | .env e => σ (.env e)
 
@@ -1427,11 +1418,11 @@ theorem zeta_eq {r m : DL → Bool} (hs : synR r = 0 ↔ synR m = 0) (a : F2) :
       rw [DistillCorrect.corr, dite_eq_right h0, single_one_dotProduct, Pi.smul_apply,
         Pi.one_apply, smul_eq_mul, mul_one]
     simp only [zeta, corrPhase, mt hs.1 h0, h0, hc, ne_eq, not_false_eq_true, ↓reduceIte, sphF_eq]
-    rcases F2_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · rw [ex_zero, ← pow_add, show 14 + 14 = 8 + 8 + 8 + 4 by rfl]
       simp only [pow_add, w8_pow_8, val_zero2, pow_zero]
       ring
-    · rw [ex_one, ← pow_add, val_one2]
+    · rw [ex_one, ← pow_add, (ZMod.val_one 2)]
       ring
 
 /-- The Kraus operator of the gadget through that of Protocol 13.2 with correction
@@ -1461,7 +1452,7 @@ theorem kr_prog_mulVec_zeta (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ 
     linear_combination (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (4 : ℂ)⁻¹ *
       ((((Real.sqrt 2 : ℝ) : ℂ)⁻¹) ^ 2 + (2 : ℂ)⁻¹)) * h2
   rw [corrInput, kraus_mulVec_transversalT_apply, magicStateT_apply]
-  have hsum : ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (bf (m (.ms k))) (y k)) *
+  have hsum : ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (F2.ofBool (m (.ms k))) (y k)) *
       (cph r (cw (Fin.cons (σ (.info 0)) y)) *
         Ψ ψ m (σ + magShift (cw (Fin.cons (σ (.info 0)) y)))) =
       (4 : ℂ)⁻¹ * gT (σ (.info 0)) * ∑ y, (-1 : ℂ) ^ (y ⬝ᵥ synR m).val *
@@ -1472,7 +1463,7 @@ theorem kr_prog_mulVec_zeta (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ 
     have hp : ∀ p, (cw (Fin.cons (σ (.info 0)) y) + telR m) p + telR m p =
         cw (Fin.cons (σ (.info 0)) y) p := fun p => by
       rw [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-    rw [prod_hadamard (fun k => bf (m (.ms k))), hΨ, cph_cw, Fin.cons_zero, dotProduct_comm]
+    rw [prod_hadamard (fun k => F2.ofBool (m (.ms k))), hΨ, cph_cw, Fin.cons_zero, dotProduct_comm]
     simp only [← cw_cons_eq, hp]
     change (4 : ℂ)⁻¹ * (-1 : ℂ) ^ (y ⬝ᵥ synR m).val * _ = _
     ring

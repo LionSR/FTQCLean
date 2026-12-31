@@ -82,11 +82,11 @@ def czList (qs : List Q) (a : Q) : List (Step Q) := qs.map fun q => .cz q a
 /-- The `CZ`s from the qubits of `qs` to `a` multiply by `(-1)^{x_a · par(qs)}`. -/
 theorem czAll_apply [Fintype Q] (qs : List Q) (hnd : qs.Nodup) (a : Q) (m : ℕ → Bool) (ψ : Vec Q) :
     evolve (czList qs a) (fun _ _ => false) m ψ =
-      fun x => sgn (x a && par qs.toFinset x) * ψ x := by
+      fun x => F2.boolSign ℂ (x a && par qs.toFinset x) * ψ x := by
   have hz : ∀ ψ : Vec Q, zpat (fun _ => false) ψ = ψ := fun ψ => by
-    funext x; simp [zpat, sgn]
+    funext x; simp [zpat, F2.boolSign]
   induction qs generalizing m ψ with
-  | nil => funext x; simp [czList, evolve, par_empty, sgn]
+  | nil => funext x; simp [czList, evolve, par_empty, F2.boolSign]
   | cons q qs ih =>
     have hq : q ∉ qs.toFinset := by simpa using (List.nodup_cons.mp hnd).1
     simp only [czList, List.map_cons, evolve, hz]
@@ -105,13 +105,13 @@ from `S` to `a` followed by the measurement of `X` on `a` with outcome `b` give 
 restricted to `par_S = b`, with the ancilla in the `X` eigenstate `(-1)^b`. -/
 theorem projX_czAll {S : Finset Q} {a : Q} (ha : a ∉ S) {ψ : Vec Q} (hψ : Fresh a ψ)
     (b : Bool) :
-    projX a b (fun x => sgn (x a && par S x) * ψ x) =
-      fun x => if par S x = b then sgn (x a && b) * ψ x else 0 := by
+    projX a b (fun x => F2.boolSign ℂ (x a && par S x) * ψ x) =
+      fun x => if par S x = b then F2.boolSign ℂ (x a && b) * ψ x else 0 := by
   funext x
   simp only [projX, par_flipAt_of_not_mem ha, hψ x]
   have hfa : flipAt a x a = !x a := by simp [flipAt]
   rw [hfa]
-  cases hxa : x a <;> cases hp : par S x <;> cases b <;> simp [sgn]
+  cases hxa : x a <;> cases hp : par S x <;> cases b <;> simp [F2.boolSign]
 
 /-! ### Support on a parity -/
 
@@ -140,7 +140,7 @@ theorem SuppPar.projX {S : Finset Q} {b : Bool} {ψ : Vec Q} (h : SuppPar S b ψ
 /-- **A round with the other outcome annihilates the state.** -/
 theorem projX_czAll_eq_zero {S : Finset Q} {a : Q} (ha : a ∉ S) {ψ : Vec Q} (hψ : Fresh a ψ)
     {b : Bool} (h : SuppPar S b ψ) :
-    projX a (!b) (fun x => sgn (x a && par S x) * ψ x) = 0 := by
+    projX a (!b) (fun x => F2.boolSign ℂ (x a && par S x) * ψ x) = 0 := by
   rw [projX_czAll ha hψ]
   funext x
   split_ifs with hp
@@ -154,7 +154,7 @@ theorem projX_czAll_eq_zero {S : Finset Q} {a : Q} (ha : a ∉ S) {ψ : Vec Q} (
 
 /-- After a round with outcome `b`, the state is supported on `par_S = b`. -/
 theorem suppPar_round {S : Finset Q} {a : Q} (ha : a ∉ S) {ψ : Vec Q} (hψ : Fresh a ψ)
-    (b : Bool) : SuppPar S b (projX a b (fun x => sgn (x a && par S x) * ψ x)) := by
+    (b : Bool) : SuppPar S b (projX a b (fun x => F2.boolSign ℂ (x a && par S x) * ψ x)) := by
   rw [projX_czAll ha hψ]
   intro x hx
   by_contra hp
@@ -188,7 +188,7 @@ theorem par_eq_of_parDep {B S : Finset Q} (hBS : B ⊆ S) {x y : Q → Bool}
 /-- **A round on a set containing the block keeps it in the code space.** -/
 theorem ParDep.round {B S : Finset Q} (hBS : B ⊆ S) {a : Q} (ha : a ∉ S) {ψ : Vec Q}
     (hψ : Fresh a ψ) (h : ParDep B ψ) (b : Bool) :
-    ParDep B (projX a b (fun x => sgn (x a && par S x) * ψ x)) := by
+    ParDep B (projX a b (fun x => F2.boolSign ℂ (x a && par S x) * ψ x)) := by
   rw [projX_czAll ha hψ]
   intro x y hxy hp
   have haB : a ∉ B := fun h' => ha (hBS h')
@@ -213,9 +213,9 @@ theorem ParDep.projX {B : Finset Q} {ψ : Vec Q} (h : ParDep B ψ) {q : Q} (hq :
 /-- After an `X` measurement of a qubit of the block, flipping that qubit multiplies by the sign
 of the outcome. -/
 theorem projX_flipAt (q : Q) (b : Bool) (ψ : Vec Q) (x : Q → Bool) :
-    projX q b ψ (flipAt q x) = sgn b * projX q b ψ x := by
+    projX q b ψ (flipAt q x) = F2.boolSign ℂ b * projX q b ψ x := by
   simp only [DiagCirc.projX, flipAt_flipAt]
-  cases b <;> simp [sgn] <;> ring
+  cases b <;> simp [F2.boolSign] <;> ring
 
 /-- **Two `X` measurements of qubits of a block in the code space have equal outcomes**: with
 different outcomes the state vanishes. -/
@@ -229,9 +229,9 @@ theorem projX_projX_eq_zero {B : Finset Q} {ψ : Vec Q} (h : ParDep B ψ) {q q' 
         flipAt_of_ne (ne_of_mem_of_not_mem hq hq'').symm]
     · rw [par_flipAt_of_mem hq', par_flipAt_of_mem hq]
   simp only [DiagCirc.projX, Pi.zero_apply] at h1 ⊢
-  rw [h1, show (ψ (flipAt q x) + sgn b * ψ (flipAt q (flipAt q x))) / 2 =
-      sgn b * ((ψ x + sgn b * ψ (flipAt q x)) / 2) by
-    rw [flipAt_flipAt]; cases b <;> simp [sgn] <;> ring]
-  cases b <;> cases b' <;> simp_all [sgn]
+  rw [h1, show (ψ (flipAt q x) + F2.boolSign ℂ b * ψ (flipAt q (flipAt q x))) / 2 =
+      F2.boolSign ℂ b * ((ψ x + F2.boolSign ℂ b * ψ (flipAt q x)) / 2) by
+    rw [flipAt_flipAt]; cases b <;> simp [F2.boolSign] <;> ring]
+  cases b <;> cases b' <;> simp_all [F2.boolSign]
 
 end DiagCirc

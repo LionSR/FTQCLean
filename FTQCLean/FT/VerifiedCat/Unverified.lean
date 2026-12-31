@@ -36,20 +36,13 @@ section Code
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- `(-1)^b`. -/
-def sgn (b : F2) : ℂ := if b = 0 then 1 else -1
-
-theorem sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl]
-
 omit [Fintype ι] [DecidableEq ι] in
-theorem sgn_sum (s : Finset ι) (f : ι → F2) : sgn (∑ i ∈ s, f i) = ∏ i ∈ s, sgn (f i) := by
+theorem sgn_sum (s : Finset ι) (f : ι → F2) : F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) :=
+  by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [sgn]
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, sgn_add, ih]
+  | empty => simp [F2.sign_eq_ite]
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, F2.sign_add, ih]
 
 /-- The indicator vector of a set. -/
 def ind (s : Finset ι) : ι → F2 := fun i => if i ∈ s then 1 else 0
@@ -57,22 +50,22 @@ def ind (s : Finset ι) : ι → F2 := fun i => if i ∈ s then 1 else 0
 open scoped Classical in
 /-- Characters outside the dual code sum to zero. -/
 theorem sum_code_sgn (C : LinearCode F2 ι) {t : Finset ι} (ht : ind t ∉ C.dual) :
-    ∑ σ : ι → F2, (if σ ∈ C then sgn (∑ i ∈ t, σ i) else 0) = 0 := by
+    ∑ σ : ι → F2, (if σ ∈ C then F2.sign ℂ (∑ i ∈ t, σ i) else 0) = 0 := by
   obtain ⟨c, hc, hct⟩ : ∃ c ∈ C, ∑ i ∈ t, c i = 1 := by
     by_contra h
     push Not at h
     refine ht (LinearCode.mem_dual.2 fun c hc => ?_)
     have h1 := (F2.eq_zero_or_eq_one _).resolve_right (h c hc)
     simpa [dotProduct, ind] using h1
-  have h2 : ∑ σ : ι → F2, (if σ ∈ C then sgn (∑ i ∈ t, σ i) else 0) =
-      -∑ σ : ι → F2, (if σ ∈ C then sgn (∑ i ∈ t, σ i) else 0) := by
+  have h2 : ∑ σ : ι → F2, (if σ ∈ C then F2.sign ℂ (∑ i ∈ t, σ i) else 0) =
+      -∑ σ : ι → F2, (if σ ∈ C then F2.sign ℂ (∑ i ∈ t, σ i) else 0) := by
     conv_lhs => rw [← Equiv.sum_comp (Equiv.addRight c)]
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun σ _ => ?_
     have h3 : σ + c ∈ C ↔ σ ∈ C :=
       ⟨fun h => by simpa using C.sub_mem h hc, fun h => C.add_mem h hc⟩
-    simp only [Equiv.coe_addRight, h3, Pi.add_apply, Finset.sum_add_distrib, hct, sgn_add]
-    split_ifs <;> simp [sgn]
+    simp only [Equiv.coe_addRight, h3, Pi.add_apply, Finset.sum_add_distrib, hct, F2.sign_add]
+    split_ifs <;> simp [F2.sign_eq_ite]
   linear_combination h2 / 2
 
 open scoped Classical in
@@ -80,11 +73,11 @@ open scoped Classical in
 supported on `P` is in the dual code: the positions in `P` are independent and uniform. -/
 theorem sum_code_prod (C : LinearCode F2 ι) {P : Finset ι}
     (hP : ∀ t ⊆ P, ind t ∈ C.dual → t = ∅) (a b : ℂ) :
-    ∑ σ : ι → F2, (if σ ∈ C then ∏ i ∈ P, (b * sgn (σ i) + a) else 0) =
+    ∑ σ : ι → F2, (if σ ∈ C then ∏ i ∈ P, (b * F2.sign ℂ (σ i) + a) else 0) =
       a ^ P.card * ∑ σ : ι → F2, (if σ ∈ C then (1 : ℂ) else 0) := by
-  have h1 : ∀ σ : ι → F2, (if σ ∈ C then ∏ i ∈ P, (b * sgn (σ i) + a) else 0) =
+  have h1 : ∀ σ : ι → F2, (if σ ∈ C then ∏ i ∈ P, (b * F2.sign ℂ (σ i) + a) else 0) =
       ∑ t ∈ P.powerset, b ^ t.card * a ^ (P \ t).card *
-        (if σ ∈ C then sgn (∑ i ∈ t, σ i) else 0) := by
+        (if σ ∈ C then F2.sign ℂ (∑ i ∈ t, σ i) else 0) := by
     intro σ
     by_cases h : σ ∈ C
     · simp only [h, ↓reduceIte, Finset.prod_add, Finset.prod_mul_distrib, Finset.prod_const,
@@ -94,7 +87,7 @@ theorem sum_code_prod (C : LinearCode F2 ι) {P : Finset ι}
   simp only [h1]
   rw [Finset.sum_comm, Finset.sum_eq_single ∅]
   · rw [← Finset.mul_sum]
-    simp [sgn]
+    simp [F2.sign_eq_ite]
   · intro t ht hne
     rw [← Finset.mul_sum, sum_code_sgn C fun h => hne (hP t (Finset.mem_powerset.1 ht) h), mul_zero]
   · simp
@@ -107,7 +100,7 @@ noncomputable def completion (P L : Finset ι) : Matrix (ι → F2) (ι → F2) 
 
 theorem completion_mulVec {P L : Finset ι} (hPL : P ⊆ L) (v : (ι → F2) → ℂ) (σ : ι → F2) :
     (completion P L *ᵥ v) σ = omega⁻¹ ^ P.card *
-      (∏ i ∈ P, ((1 - Complex.I) / 2 * sgn (σ i) + (1 + Complex.I) / 2)) * v (σ + ind L) := by
+      (∏ i ∈ P, ((1 - Complex.I) / 2 * F2.sign ℂ (σ i) + (1 + Complex.I) / 2)) * v (σ + ind L) := by
   rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (σ + ind L)]
   · congr 1
     rw [completion, piKron_apply, ← Finset.prod_const, ← Finset.prod_mul_distrib,
@@ -115,7 +108,7 @@ theorem completion_mulVec {P L : Finset ι} (hPL : P ⊆ L) (v : (ι → F2) →
     · refine Finset.prod_congr rfl fun q hq => ?_
       rw [ite_eq_left hq, Pi.add_apply, ind, ite_eq_left (hPL hq), hxy_apply_add_one]
       congr 1
-      rcases F2.eq_zero_or_eq_one (σ q) with h | h <;> simp [h, sgn] <;> ring
+      rcases F2.eq_zero_or_eq_one (σ q) with h | h <;> simp [h, F2.sign_eq_ite] <;> ring
     · intro q _ hq
       by_cases hqL : q ∈ L
       · simp [hq, hqL, ind, xpow]
@@ -252,9 +245,9 @@ theorem not_proportional (hSD : C.IsSelfDual) (hDE : C.IsDoublyEven) (hn : Odd (
     refine Finset.sum_congr rfl fun σ _ => ?_
     rw [completion_mulVec hPL.subset]
     by_cases h : σ ∈ C.C_X
-    · have h2 : ∀ i, sgn ((σ + 1) i) = -sgn (σ i) := fun i => by
-        rw [Pi.add_apply, Pi.one_apply, sgn_add]
-        simp [sgn]
+    · have h2 : ∀ i, F2.sign ℂ ((σ + 1) i) = -F2.sign ℂ (σ i) := fun i => by
+        rw [Pi.add_apply, Pi.one_apply, F2.sign_add]
+        simp [F2.sign_eq_ite]
       simp only [CSSCode.cosetState, add_sub_cancel_right, h, ↓reduceIte, hmag0 _ (hs1 σ h), h2,
         mul_neg, neg_mul]
       ring

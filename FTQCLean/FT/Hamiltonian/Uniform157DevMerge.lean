@@ -47,12 +47,12 @@ variable {Out : Type}
 /-- The bits of the two pictures of a classical frame as the `X` and `Z` bits of a binary
 frame. -/
 def bfv {Q L : Type} (s : PSt Q L × PSt Q L) : (Q → F2) × (Q → F2) :=
-  (fun q => bf (s.1.v q), fun q => bf (s.2.v q))
+  (fun q => F2.ofBool (s.1.v q), fun q => F2.ofBool (s.2.v q))
 
 namespace DevMerge
 
 /-- The Boolean of the element of `F2` of a bit is the bit. -/
-theorem boolOf_bf_eq (b : Bool) : boolOf (bf b) = b := by
+theorem boolOf_bf_eq (b : Bool) : boolOf (F2.ofBool b) = b := by
   cases b <;> rfl
 
 section Aux
@@ -62,11 +62,11 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
 /-- **The Pauli operator of the basis is trivial after a preparation**: `Z` after a preparation
 in the basis `Z`, `X` after a preparation in the basis `X`, to any power `c`. -/
 theorem sigma_mul_prep (β h p d : Bool) (q : Q) (c m : Bool) :
-    pmat (if β then Pi.single q (bf c) else 0) (if β then 0 else Pi.single q (bf c)) *
+    pmat (if β then Pi.single q (F2.ofBool c) else 0) (if β then 0 else Pi.single q (F2.ofBool c)) *
       skraus β h p d (.prep q) 0 m = skraus β h p d (.prep q) 0 m := by
   cases c
-  · have e : pmat (if β then Pi.single q (bf false) else 0)
-        (if β then 0 else Pi.single q (bf false)) = (1 : Matrix (Q → F2) (Q → F2) ℂ) := by
+  · have e : pmat (if β then Pi.single q (F2.ofBool false) else 0)
+        (if β then 0 else Pi.single q (F2.ofBool false)) = (1 : Matrix (Q → F2) (Q → F2) ℂ) := by
       cases β <;> simp [pmat_zero_zero]
     rw [e, Matrix.one_mul]
   · rw [congrFun (skraus_prep β h p d q) m]
@@ -77,21 +77,22 @@ theorem sigma_mul_prep (β h p d : Bool) (q : Q) (c m : Bool) :
 /-- **The Pauli operator of the basis passes through a measurement**: `Z` (`X`) to any power `c`
 on both sides of a measurement in the basis `Z` (`X`) leaves the measurement unchanged. -/
 theorem sigma_mul_meas_mul_sigma (β h p d : Bool) (q : Q) (c m : Bool) :
-    pmat (if β then Pi.single q (bf c) else 0) (if β then 0 else Pi.single q (bf c)) *
+    pmat (if β then Pi.single q (F2.ofBool c) else 0) (if β then 0 else Pi.single q (F2.ofBool c)) *
         skraus β h p d (.meas q) 0 m *
-      pmat (if β then Pi.single q (bf c) else 0) (if β then 0 else Pi.single q (bf c)) =
+      pmat (if β then Pi.single q (F2.ofBool c) else 0) (if β then 0 else Pi.single q (F2.ofBool c))
+        =
       skraus β h p d (.meas q) 0 m := by
   cases c
-  · have e : pmat (if β then Pi.single q (bf false) else 0)
-        (if β then 0 else Pi.single q (bf false)) = (1 : Matrix (Q → F2) (Q → F2) ℂ) := by
+  · have e : pmat (if β then Pi.single q (F2.ofBool false) else 0)
+        (if β then 0 else Pi.single q (F2.ofBool false)) = (1 : Matrix (Q → F2) (Q → F2) ℂ) := by
       cases β <;> simp [pmat_zero_zero]
     rw [e, Matrix.one_mul, Matrix.mul_one]
   · rw [congrFun (skraus_meas β h p d q) m]
-    have e : pmat (if β then Pi.single q (bf true) else 0)
-        (if β then 0 else Pi.single q (bf true)) = Pauli.toMatrix (sq (!β) q) := by
+    have e : pmat (if β then Pi.single q (F2.ofBool true) else 0)
+        (if β then 0 else Pi.single q (F2.ofBool true)) = Pauli.toMatrix (sq (!β) q) := by
       cases β <;> rfl
     rw [e, mul_prj_self (sq_mul_self _ q), Matrix.smul_mul, prj_mul_self (sq_mul_self _ q),
-      smul_smul, sg_mul_self, one_smul]
+      smul_smul, F2.sign_mul_self, one_smul]
 
 end Aux
 
@@ -120,12 +121,12 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
       (isPM op = false →
         (gStep β h p op g (bfv s)).2.1 = false ∧ (gStep β h p op g (bfv s)).2.2 = false) := by
   have hs : ∀ (β' : Bool) (q : Q) (c : Bool),
-      (if β' then Pi.single q (bf c) else 0 : Q → F2) ∈ supF {q} := fun β' q c => by
+      (if β' then Pi.single q (F2.ofBool c) else 0 : Q → F2) ∈ supF {q} := fun β' q c => by
     cases β'
     · exact zero_mem_supF _
     · exact single_mem_supF q _ (Finset.mem_singleton_self q)
   have hs' : ∀ (β' : Bool) (q : Q) (c : Bool),
-      (if β' then 0 else Pi.single q (bf c) : Q → F2) ∈ supF {q} := fun β' q c => by
+      (if β' then 0 else Pi.single q (F2.ofBool c) : Q → F2) ∈ supF {q} := fun β' q c => by
     cases β'
     · exact single_mem_supF q _ (Finset.mem_singleton_self q)
     · exact zero_mem_supF _
@@ -135,7 +136,8 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
         QCoh.bool_add_false, one_smul]⟩
   cases op with
   | prep q =>
-    refine ⟨⟨0, 0, if β then Pi.single q (bf b) else 0, if β then 0 else Pi.single q (bf b),
+    refine ⟨⟨0, 0, if β then Pi.single q (F2.ofBool b) else 0,
+      if β then 0 else Pi.single q (F2.ofBool b),
       false⟩, ⟨1, one_ne_zero, fun m => ?_⟩, zero_mem_supF _, zero_mem_supF _, hs β q b,
       hs' β q b, ?_, ?_, ?_, ?_⟩
     · simp only [gSand, pmat_zero_zero, Matrix.mul_one, QCoh.bool_add_false, one_smul]
@@ -155,12 +157,13 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
     have ht : b = (if β then s.1.v q else s.2.v q) + t := by
       simp only [t]
       cases b <;> cases (if β then s.1.v q else s.2.v q) <;> rfl
-    refine ⟨⟨if β then Pi.single q (bf t) else 0, if β then 0 else Pi.single q (bf t),
-      if β then Pi.single q (bf t) else 0, if β then 0 else Pi.single q (bf t), false⟩,
+    refine ⟨⟨if β then Pi.single q (F2.ofBool t) else 0, if β then 0 else Pi.single q (F2.ofBool t),
+      if β then Pi.single q (F2.ofBool t) else 0, if β then 0 else Pi.single q (F2.ofBool t),
+        false⟩,
       ⟨1, one_ne_zero, fun m => ?_⟩, hs β q t, hs' β q t, hs β q t, hs' β q t, ?_, ?_, ?_, ?_⟩
     · simp only [gSand, QCoh.bool_add_false, one_smul]
       exact sigma_mul_meas_mul_sigma β h p d q t m
-    · have ht' : bf t = bf ((if β then s.1.v q else s.2.v q) + b) := by
+    · have ht' : F2.ofBool t = F2.ofBool ((if β then s.1.v q else s.2.v q) + b) := by
         rw [add_comm]
       cases β <;> refine Prod.ext (funext fun j => ?_) (funext fun j => ?_) <;>
         by_cases hj : j = q <;>
@@ -310,22 +313,26 @@ theorem exists_bad_step {Q : Type} [Fintype Q] [DecidableEq Q] (β h p : Bool) (
     rw [gStep_eq] at h1 h2
     simp only [GFault.one, Pi.add_apply, Pi.zero_apply, add_zero] at h1 h2 h3 h4
     exact ⟨h1.trans h3, h2.trans h4⟩
-  have hb : ∀ u : F2, boolOf (u + (u + bf a)) = a := fun u => by
+  have hb : ∀ u : F2, boolOf (u + (u + F2.ofBool a)) = a := fun u => by
     rw [← add_assoc, F2.add_self, zero_add, boolOf_bf_eq]
   have hq : ∀ (q : Q) (u : F2), (Pi.single q u : Q → F2) ∈ supF {q} := fun q u =>
     single_mem_supF q u (Finset.mem_singleton_self q)
   cases op with
   | prep q =>
     cases β
-    · exact exists_step_of_before _ h p _ w w' c a hw' (zero_mem_supF _) (hq q (w.2 q + bf a))
+    · exact exists_step_of_before _ h p _ w w' c a hw' (zero_mem_supF _) (hq q (w.2 q + F2.ofBool
+        a))
         (by simpa [iStep] using hb (w.2 q))
-    · exact exists_step_of_before _ h p _ w w' c a hw' (hq q (w.1 q + bf a)) (zero_mem_supF _)
+    · exact exists_step_of_before _ h p _ w w' c a hw' (hq q (w.1 q + F2.ofBool a)) (zero_mem_supF
+        _)
         (by simpa [iStep] using hb (w.1 q))
   | meas q =>
     cases β
-    · exact exists_step_of_before _ h p _ w w' c a hw' (zero_mem_supF _) (hq q (w.2 q + bf a))
+    · exact exists_step_of_before _ h p _ w w' c a hw' (zero_mem_supF _) (hq q (w.2 q + F2.ofBool
+        a))
         (by simpa [iStep] using hb (w.2 q))
-    · exact exists_step_of_before _ h p _ w w' c a hw' (hq q (w.1 q + bf a)) (zero_mem_supF _)
+    · exact exists_step_of_before _ h p _ w w' c a hw' (hq q (w.1 q + F2.ofBool a)) (zero_mem_supF
+        _)
         (by simpa [iStep] using hb (w.1 q))
   | cnot x y hxy =>
     exact exists_step_of_before β h p _ w w' c a hw' (zero_mem_supF _) (zero_mem_supF _)
@@ -495,7 +502,8 @@ theorem fstepS_readFr (hP : pre ++ x :: rest = E.fixC.prog) (hx : x.1 ∉ B) :
       obtain ⟨h3, h4⟩ := readFr_off (B := B) (D := D) (S := S) (G := G) (pre := pre)
         (rest := rest) hq
       exact ⟨h1.trans h3.symm, h2.trans h4.symm⟩
-  exact Prod.ext (funext fun q => congrArg bf (key q).1) (funext fun q => congrArg bf (key q).2)
+  exact Prod.ext (funext fun q => congrArg F2.ofBool (key q).1) (funext fun q => congrArg F2.ofBool
+    (key q).2)
 
 /-- The labels of the program, cut at a location, are distinct. -/
 theorem nodup_of_cut (hP : pre ++ x :: rest = E.fixC.prog) :
@@ -559,7 +567,7 @@ theorem exists_step_readFr (h : ReadOK E B D S G) (hP : pre ++ x :: rest = E.fix
         obtain ⟨e3, e4⟩ := readFr_off (B := B) (D := D) (S := S) (G := G) (pre := pre)
           (rest := rest) (fun h => hq ((mem_opSupp_iff _ _).mpr h))
         simp only [gStep_eq, GFault.one, add_zero, Prod.mk.eta, e1, e2]
-        exact ⟨congrArg bf e3, congrArg bf e4⟩)
+        exact ⟨congrArg F2.ofBool e3, congrArg F2.ofBool e4⟩)
       (fun hop => dite_eq_right (not_isLive hx hop))
     exact ⟨g, ⟨fun h' => absurd hB h', h1, h2, h3, h4⟩, hg⟩
   · obtain ⟨b, hb, hbS⟩ : ∃ b, G x.1 = gaugeF (E.basis x.1) x.2 b ∧
@@ -618,8 +626,8 @@ theorem bfv_readFr_nil : bfv (readFr E B D S G [] E.fixC.prog) = (0, 0) := by
     refine h1 fun pre rest l op hP hq _ => ?_
     exact absurd hq (h2 (l, op) (by simp [hP]))
   refine Prod.ext (funext fun q => ?_) (funext fun q => ?_)
-  · exact congrArg bf (ite_eq_right (hf q))
-  · exact congrArg bf (ite_eq_right (hf q))
+  · exact congrArg F2.ofBool (ite_eq_right (hf q))
+  · exact congrArg F2.ofBool (ite_eq_right (hf q))
 
 /-- After the program the frame with readings has the readings of the data blocks. -/
 theorem readFr_prog (h : ReadOK E B D S G) (q : E.Q) :
@@ -670,13 +678,13 @@ theorem exists_gfr_of_readOK (E : STower.Circuit Out) (hW : PrepFirstS ∅ E.pro
   · rw [e]
     refine Prod.ext (funext fun l => ?_) (funext fun q => ?_)
     · exact (bool_false_add _).trans (ite_eq_left (hmem l))
-    · change 0 + bf ((readFr E B D S G E.fixC.prog []).1.v q) = _
+    · change 0 + F2.ofBool ((readFr E B D S G E.fixC.prog []).1.v q) = _
       rw [(readFr_prog h q).1, zero_add]
       rfl
   · rw [e]
     rintro (⟨l, hl⟩ | q)
     · exact (ite_eq_left (hmem l)).trans (dite_eq_left hl)
-    · change decide (bf ((readFr E B D S G E.fixC.prog []).2.v q) = 1) = _
+    · change decide (F2.ofBool ((readFr E B D S G E.fixC.prog []).2.v q) = 1) = _
       rw [(readFr_prog h q).2]
       exact boolOf_bf_eq _
 

@@ -489,7 +489,7 @@ theorem hadMat_mulVec_toMatrix (P : Pauli (Fin 7)) (ψ : (Fin 7 → F2) → ℂ)
   rw [hadMat_mulVec_apply, Pi.smul_apply, toMatrix_mulVec_apply, hadMat_mulVec_apply]
   simp only [toMatrix_mulVec_apply, hConj, smul_eq_mul]
   rw [← Equiv.sum_comp (Equiv.addRight P.x)]
-  simp only [Equiv.coe_addRight, add_assoc, f2_add_self, add_zero, hadRow_add_right]
+  simp only [Equiv.coe_addRight, add_assoc, ZModModule.add_self, add_zero, hadRow_add_right]
   simp only [Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [hadRow_add_left, dotProduct_add, sgn_add, dotProduct_comm d P.x]
@@ -578,7 +578,7 @@ theorem hadMat_zero_indicator (d : Fin 7 → F2) :
       have hmem : (checkMatrix *ᵥ (a + c) = 0 ∧ parity (a + c) = 0) ↔
           (checkMatrix *ᵥ a = 0 ∧ parity a = 0) := by
         rw [← mem_C_X_iff, ← mem_C_X_iff]
-        exact ⟨fun h' => by simpa [add_assoc, f2_add_self] using css.C_X.add_mem h' hc,
+        exact ⟨fun h' => by simpa [add_assoc, ZModModule.add_self] using css.C_X.add_mem h' hc,
           fun h' => css.C_X.add_mem h' hc⟩
       simp only [Equiv.coe_addRight, hadRow_add_right, hmem, dotProduct_comm d c,
         F2.eq_one_of_ne_zero hdc, sgn_one]
@@ -702,7 +702,7 @@ theorem hadMat_indicator (c : Fin 7 → F2) (b : F2) :
       · rintro ⟨h1, h2⟩
         refine ⟨h1, ?_⟩
         have := congrArg (· + 1) h2
-        simpa [add_assoc, f2_add_self] using this
+        simpa [add_assoc, ZModModule.add_self] using this
       · rintro ⟨h1, h2⟩
         exact ⟨h1, by rw [h2, zero_add]⟩
     calc ∑ a, hadRow c a * (if checkMatrix *ᵥ a = 0 ∧ parity a = 1 then (1 : ℂ) else 0)
@@ -790,10 +790,10 @@ theorem hadMat_unitary : hadMatᴴ * hadMat = 1 := by
   rw [← Finset.mul_sum, sum_sgn_dotProduct]
   by_cases h : d = d'
   · subst h
-    rw [ite_eq_left (f2_add_self d), ite_eq_left rfl, hκ]
+    rw [ite_eq_left (ZModModule.add_self d), ite_eq_left rfl, hκ]
   · have hne : d + d' ≠ 0 := fun h' => h (by
       have := congrArg (· + d') h'
-      simpa [add_assoc, f2_add_self] using this)
+      simpa [add_assoc, ZModModule.add_self] using this)
     rw [ite_eq_right hne, ite_eq_right h, mul_zero]
 
 /-- **Hilbert GPP and GCP of the transversal Hadamard gadget under arbitrary faults**, for the

@@ -378,8 +378,9 @@ theorem conjTranspose_ctl1_mul_self {S : Finset W} {q : W} (hq : q ∉ S)
 /-- The Pauli matrices are unitary. -/
 theorem conjTranspose_pauli1_mul_self (a b : F2) : (pauli1 a b)ᴴ * pauli1 a b = 1 := by
   ext x y
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl
+      <;>
     simp [pauli1, Matrix.mul_apply]
 
 /-- The powers of the phase gate are unitary. -/
@@ -396,7 +397,7 @@ theorem conjTranspose_phaseM_mul_self (j : ZMod 4) : (phaseM j)ᴴ * phaseM j = 
 /-- The square of the phase gate is the Pauli matrix `Z`. -/
 theorem phaseM_two : phaseM 2 = pauli1 0 1 := by
   ext x y
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
     simp [phaseM, pauli1, show (2 : ZMod 4).val = 2 from rfl]
 
 /-- The state `|0⟩` of a bit is normalized. -/

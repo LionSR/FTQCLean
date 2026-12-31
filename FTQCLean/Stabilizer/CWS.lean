@@ -407,11 +407,6 @@ private theorem mem_detectable_cwsCode_iff_basis (G : SimpleGraph ι) [Decidable
       rw [star_smul, smul_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul, ih]
       ring
 
-private theorem neg_one_pow_val_inj {a b : F2}
-    (h : (-1 : ℂ) ^ a.val = (-1 : ℂ) ^ b.val) : a = b := by
-  rw [← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase] at h
-  exact F2.toPhase_injective (Pauli.phaseChar_injective h)
-
 /-- **Fundamental CWS Error-Detection Theorem** (Cross–Smith–Smolin–Zeng 2009, Theorem 3):
 a Pauli operator `E` is detectable by `cwsCode G C` if and only if
 1. no two distinct codewords `w₁, w₂ ∈ C` differ by `clErr G E`, and
@@ -434,7 +429,7 @@ theorem toMatrix_mem_detectable_cwsCode_iff (G : SimpleGraph ι) [DecidableRel G
       have h2 := hc w₂ hw₂ w₂ hw₂
       simp only [F2.vec_add_self, h0, ↓reduceIte] at h1 h2
       have heq := h1.trans h2.symm
-      exact neg_one_pow_val_inj (mul_left_cancel₀ (cwsPhase_ne_zero G E) heq)
+      exact F2.neg_one_pow_val_injective (mul_left_cancel₀ (cwsPhase_ne_zero G E) heq)
   · rintro ⟨hdiff, hconst⟩
     rcases C.eq_empty_or_nonempty with rfl | ⟨w₀, hw₀⟩
     · exact ⟨0, fun w₁ hw₁ => absurd hw₁ (Finset.notMem_empty w₁)⟩

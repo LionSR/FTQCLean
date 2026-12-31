@@ -59,9 +59,9 @@ noncomputable def xKet (b : F2) : F2 → ℂ :=
 
 open LogicalCompile in
 /-- The sign `(-1)^{a b}` of a product of two bits. -/
-theorem neg_one_pow_val_mul (a b : F2) : (-1 : ℂ) ^ (a.val * b.val) = sgn (a * b) := by
+theorem neg_one_pow_val_mul (a b : F2) : (-1 : ℂ) ^ (a.val * b.val) = F2.sign ℂ (a * b) := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [sgn, show (1 : F2).val = 1 from rfl]
+    simp [F2.sign_eq_ite, show (1 : F2).val = 1 from rfl]
 
 /-- The square of `√2` as a complex number. -/
 theorem ofReal_sqrt_two_sq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
@@ -71,7 +71,7 @@ theorem ofReal_sqrt_two_sq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
 open LogicalCompile in
 /-- The action of the Pauli operator `X^a Z^b` on the qubit `o`. -/
 theorem pauliAt_mulVec (o : A) (a b : F2) (ψ : (A → F2) → ℂ) (u : A → F2) :
-    (pauliAt o a b *ᵥ ψ) u = sgn (b * (u o + a)) * ψ (u + Pi.single o a) := by
+    (pauliAt o a b *ᵥ ψ) u = F2.sign ℂ (b * (u o + a)) * ψ (u + Pi.single o a) := by
   simp only [mulVec, dotProduct, pauliAt, Matrix.of_apply]
   rw [Finset.sum_eq_single (u + Pi.single o a)]
   · simp [add_assoc, F2.vec_add_self, neg_one_pow_val_mul]
@@ -139,7 +139,7 @@ theorem cnot_by_merges_eq (c a t : A) (hca : c ≠ a) (hat : a ≠ t) (hct : c �
     (b₁ b₂ b₃ : F2) (ψ : (A → F2) → ℂ) :
       (LInstr.mz a).kraus b₃ *ᵥ ((LInstr.mxx a t).kraus b₂ *ᵥ ((LInstr.mzz c a).kraus b₁ *ᵥ
         ((LInstr.prep a PrepState.plus).kraus 0 *ᵥ attach a (Pi.single 0 1) ψ))) =
-      (2⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (b₂ * (b₁ + b₃))) • attach a (Pi.single b₃ 1)
+      (2⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * F2.sign ℂ (b₂ * (b₁ + b₃))) • attach a (Pi.single b₃ 1)
         (pauliAt t (b₁ + b₃) 0 *ᵥ (pauliAt c 0 b₂ *ᵥ (cnotOp c t *ᵥ ψ))) := by
   funext u
   have h3 : ∀ x y z : F2, x + y + z + x = y + z := by decide
@@ -150,7 +150,7 @@ theorem cnot_by_merges_eq (c a t : A) (hca : c ≠ a) (hat : a ≠ t) (hct : c �
     update_add_single_of_ne hat, Function.update_idem, Function.update_self, Pi.add_apply,
     Pi.single_eq_same, Pi.single_eq_of_ne hca, Pi.single_eq_of_ne hct, Pi.single_eq_of_ne hat,
     Function.update_of_ne hca, Function.update_of_ne hat.symm, Pi.single_zero, add_zero,
-    update_add_single_self, zero_mul, sgn_zero, one_mul]
+    update_add_single_self, zero_mul, F2.sign_zero, one_mul]
   rw [update_eq_add_single (Function.update u a 0) t, Function.update_of_ne hat.symm, h3,
     neg_one_pow_val]
   generalize u a = α
@@ -159,7 +159,7 @@ theorem cnot_by_merges_eq (c a t : A) (hca : c ≠ a) (hat : a ≠ t) (hct : c �
     rcases F2.eq_zero_or_eq_one b₁ with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b₂ with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b₃ with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl] <;> ring
+    simp [F2.sign_eq_ite, show (1 : F2) + 1 = 0 from rfl] <;> ring
 
 /-- **The CNOT by lattice surgery**: with the ancilla `a` in `|0⟩`, the reset of `a` to `|+⟩`
 and the measurements of `Z_c Z_a`, `X_a X_t`, `Z_a` act as the CNOT from `c` to `t` up to a
@@ -180,7 +180,7 @@ theorem teleport_diag (q i : A) (hqi : q ≠ i) (w : F2 → ℂ) (b₁ b₂ : F2
     (ψ : (A → F2) → ℂ) : ∃ κ : ℂ,
       (LInstr.mx i).kraus b₂ *ᵥ ((LInstr.mzz q i).kraus b₁ *ᵥ attach i w ψ) =
       κ • attach i (xKet b₂) (pauliAt q 0 b₂ *ᵥ (diagAt q (fun a => w (a + b₁)) *ᵥ ψ)) := by
-  refine ⟨((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (b₂ * b₁), ?_⟩
+  refine ⟨((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * F2.sign ℂ (b₂ * b₁), ?_⟩
   funext u
   simp only [LInstr.kraus, xProj_mulVec, zProj_mulVec, sum_single_add_single_mul]
   simp only [attach, Pi.smul_apply, smul_eq_mul, pauliAt_mulVec, diagAt_mulVec, xKet,
@@ -192,7 +192,7 @@ theorem teleport_diag (q i : A) (hqi : q ≠ i) (w : F2 → ℂ) (b₁ b₂ : F2
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b₁ with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b₂ with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl] <;> ring_nf <;> simp [ofReal_sqrt_two_sq]
+    simp [F2.sign_eq_ite, show (1 : F2) + 1 = 0 from rfl] <;> ring_nf <;> simp [ofReal_sqrt_two_sq]
 
 /-- The reset of the qubit `i` reads the state `w` of `i` at the outcome. -/
 theorem resetOp_attach (i : A) (φ w : F2 → ℂ) (b : F2) (ψ : (A → F2) → ℂ) :
@@ -345,8 +345,8 @@ theorem gadget_condState (i : M) {a p : P} (hap : a ≠ p) (b₀ b₁ b₂ b₃ 
     (LInstr.mz (Sum.inr a)).kraus b₃ *ᵥ ((LInstr.mxx (Sum.inr a) (Sum.inr p)).kraus b₂ *ᵥ
       ((LInstr.mzz (Sum.inl i) (Sum.inr a)).kraus b₁ *ᵥ
         ((LInstr.prep (Sum.inr a) PrepState.plus).kraus b₀ *ᵥ condState F v Y))) =
-    (v a b₀ * (2⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (b₂ * (b₁ + b₃)))) •
-      condState (fun m => sgn (b₂ * m i) * F m) (Function.update v a (Pi.single b₃ 1))
+    (v a b₀ * (2⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * F2.sign ℂ (b₂ * (b₁ + b₃)))) •
+      condState (fun m => F2.sign ℂ (b₂ * m i) * F m) (Function.update v a (Pi.single b₃ 1))
         (Function.update Y p fun m => Y p m + m i + (b₁ + b₃)) := by
   have hia : (Sum.inl i : M ⊕ P) ≠ Sum.inr a := Sum.inl_ne_inr
   have hap' : (Sum.inr a : M ⊕ P) ≠ Sum.inr p := fun h => hap (Sum.inr_injective h)
@@ -362,7 +362,7 @@ theorem gadget_condState (i : M) {a p : P} (hap : a ≠ p) (b₀ b₁ b₂ b₃ 
   congr 1
   funext u
   simp only [attach, pauliAt_mulVec, cnotOp_mulVec hip, update_add_single_self, condState,
-    Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hip, zero_mul, sgn_zero, one_mul,
+    Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hip, zero_mul, F2.sign_zero, one_mul,
     Pi.single_zero, add_zero, Function.update_of_ne hap'.symm, update_inr_inl, single_inr_inl]
   rw [Fintype.prod_eq_mul_prod_compl a, Fintype.prod_eq_mul_prod_compl a
     (fun q => Function.update v a (Pi.single b₃ 1) q _)]
@@ -436,7 +436,7 @@ theorem sum_ite_eq_one {N : ℕ} (c x y : Fin N → F2) :
 
 /-- The character sum of `F₂ⁿ`. -/
 theorem sum_sgn_dotProduct {n : ℕ} (v : Fin n → F2) :
-    ∑ t : Fin n → F2, sgn (t ⬝ᵥ v) = if v = 0 then (2 : ℂ) ^ n else 0 := by
+    ∑ t : Fin n → F2, F2.sign ℂ (t ⬝ᵥ v) = if v = 0 then (2 : ℂ) ^ n else 0 := by
   simpa [neg_one_pow_val] using F2.sum_neg_one_pow_dotProduct (R := ℂ) v
 
 /-- Two vectors of `F₂ⁿ` add up to zero exactly when they are equal. -/
@@ -450,25 +450,25 @@ theorem add_eq_zero_iff_eq' {n : ℕ} (a b : Fin n → F2) : a + b = 0 ↔ a = b
 
 /-- The function `α (c) (-1)^{t · a}` of the coordinates `(c, a)` of the register. -/
 noncomputable def chi {n : ℕ} (t : Fin n → F2) (α : F2 → ℂ) : (Fin (n + 1) → F2) → ℂ :=
-  fun m => α (vecHead m) * sgn (t ⬝ᵥ vecTail m)
+  fun m => α (vecHead m) * F2.sign ℂ (t ⬝ᵥ vecTail m)
 
 /-- The Fourier coefficient of `F` at `t` in the coordinates `a`, a function of `c`. -/
 noncomputable def fcoef {n : ℕ} (t : Fin n → F2) (F : (Fin (n + 1) → F2) → ℂ) : F2 → ℂ :=
-  fun c => (2 ^ n : ℂ)⁻¹ * ∑ a : Fin n → F2, sgn (t ⬝ᵥ a) * F (vecCons c a)
+  fun c => (2 ^ n : ℂ)⁻¹ * ∑ a : Fin n → F2, F2.sign ℂ (t ⬝ᵥ a) * F (vecCons c a)
 
 /-- **Fourier inversion** in the coordinates `a`. -/
 theorem sum_chi_fcoef {n : ℕ} (F : (Fin (n + 1) → F2) → ℂ) : ∑ t, chi t (fcoef t F) = F := by
   funext m
-  have key : ∀ a : Fin n → F2, ∑ t : Fin n → F2, sgn (t ⬝ᵥ a) * sgn (t ⬝ᵥ vecTail m) =
+  have key : ∀ a : Fin n → F2, ∑ t : Fin n → F2, F2.sign ℂ (t ⬝ᵥ a) * F2.sign ℂ (t ⬝ᵥ vecTail m) =
       if a = vecTail m then (2 : ℂ) ^ n else 0 := fun a => by
-    simp only [← sgn_add, ← dotProduct_add, sum_sgn_dotProduct, add_eq_zero_iff_eq']
+    simp only [← F2.sign_add, ← dotProduct_add, sum_sgn_dotProduct, add_eq_zero_iff_eq']
   simp only [Finset.sum_apply, chi, fcoef, Finset.mul_sum, Finset.sum_mul]
   rw [Finset.sum_comm]
   have h2 : (2 : ℂ) ^ n ≠ 0 := pow_ne_zero _ two_ne_zero
-  calc ∑ a, ∑ t, (2 ^ n : ℂ)⁻¹ * (sgn (t ⬝ᵥ a) * F (vecCons (vecHead m) a)) *
-        sgn (t ⬝ᵥ vecTail m)
+  calc ∑ a, ∑ t, (2 ^ n : ℂ)⁻¹ * (F2.sign ℂ (t ⬝ᵥ a) * F (vecCons (vecHead m) a)) *
+        F2.sign ℂ (t ⬝ᵥ vecTail m)
       = ∑ a, (2 ^ n : ℂ)⁻¹ * F (vecCons (vecHead m) a) *
-          ∑ t : Fin n → F2, sgn (t ⬝ᵥ a) * sgn (t ⬝ᵥ vecTail m) := by
+          ∑ t : Fin n → F2, F2.sign ℂ (t ⬝ᵥ a) * F2.sign ℂ (t ⬝ᵥ vecTail m) := by
         refine Finset.sum_congr rfl fun a _ => ?_
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun t _ => by ring
@@ -486,28 +486,24 @@ theorem xProj_chi {n : ℕ} (i : Fin n) (s : F2) (t : Fin n → F2) (α : F2 →
   have h1 : vecTail (m + Pi.single i.succ 1) = vecTail m + Pi.single i 1 := by
     funext j
     simp [vecTail, Pi.single_apply, Fin.succ_inj]
-  simp only [xProj_mulVec, chi, h0, h1, dotProduct_add, dotProduct_single, sgn_add,
+  simp only [xProj_mulVec, chi, h0, h1, dotProduct_add, dotProduct_single, F2.sign_add,
     neg_one_pow_val, Pi.smul_apply, smul_eq_mul, mul_one]
-  have hs1 : sgn 1 = -1 := by simp [sgn]
+  have hs1 : F2.sign ℂ 1 = -1 := by simp [F2.sign_eq_ite]
   rcases F2.eq_zero_or_eq_one (t i) with h | h <;> rcases F2.eq_zero_or_eq_one s with h' | h' <;>
     simp [h, h', hs1] <;> ring
 
 /-- The sign of a sum of bits is the product of the signs. -/
 theorem sgn_sum {ι : Type*} (s : Finset ι) (f : ι → F2) :
-    sgn (∑ x ∈ s, f x) = ∏ x ∈ s, sgn (f x) := by
+    F2.sign ℂ (∑ x ∈ s, f x) = ∏ x ∈ s, F2.sign ℂ (f x) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, sgn_add, ih]
-
-/-- A sign squares to one. -/
-theorem sgn_mul_self (a : F2) : sgn a * sgn a = 1 := by
-  rw [← sgn_add, F2.add_self, sgn_zero]
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, F2.sign_add, ih]
 
 /-- The diagonal entries of `R_{-θ}` as exponentials of signs. -/
 theorem rf_neg_eq_exp (θ : ℝ) (y : F2) :
-    MagicRealize.rf (-θ) y = Complex.exp (θ * sgn y * Complex.I) := by
-  rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [rf_eq, sgn]
+    MagicRealize.rf (-θ) y = Complex.exp (θ * F2.sign ℂ y * Complex.I) := by
+  rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [rf_eq, F2.sign_eq_ite]
 
 /-- `R_θ R_{-θ} = 1` entrywise. -/
 theorem rf_mul_rf_neg (θ : ℝ) (y : F2) : MagicRealize.rf θ y * MagicRealize.rf (-θ) y = 1 := by
@@ -518,27 +514,29 @@ theorem rf_mul_rf_neg (θ : ℝ) (y : F2) : MagicRealize.rf θ y * MagicRealize.
 theorem prod_rf_neg {n : ℕ} {θ : ℝ} (hθ : θ * 2 ^ n = 2 * Real.pi) (c : F2) (a : Fin n → F2) :
     ∏ x : {x : Fin n → F2 // x ≠ 0}, MagicRealize.rf (-θ) (c + x.val ⬝ᵥ a) =
       MagicRealize.rf θ c := by
-  have hsum : ∑ x : {x : Fin n → F2 // x ≠ 0}, sgn (c + x.val ⬝ᵥ a) =
-      sgn c * ((if a = 0 then (2 : ℂ) ^ n else 0) - 1) := by
-    have h := Fintype.sum_eq_add_sum_subtype_ne (fun x : Fin n → F2 => sgn c * sgn (x ⬝ᵥ a)) 0
-    simp only [zero_dotProduct, sgn_zero, mul_one, ← Finset.mul_sum] at h
+  have hsum : ∑ x : {x : Fin n → F2 // x ≠ 0}, F2.sign ℂ (c + x.val ⬝ᵥ a) =
+      F2.sign ℂ c * ((if a = 0 then (2 : ℂ) ^ n else 0) - 1) := by
+    have h := Fintype.sum_eq_add_sum_subtype_ne (fun x : Fin n →
+      F2 => F2.sign ℂ c * F2.sign ℂ (x ⬝ᵥ a)) 0
+    simp only [zero_dotProduct, F2.sign_zero, mul_one, ← Finset.mul_sum] at h
     rw [sum_sgn_dotProduct] at h
-    simp only [sgn_add, ← Finset.mul_sum]
+    simp only [F2.sign_add, ← Finset.mul_sum]
     linear_combination (-1 : ℂ) * h
   have hθ' : (θ : ℂ) * 2 ^ n = 2 * Real.pi := by exact_mod_cast hθ
-  have hX : Complex.exp (θ * sgn c * (if a = 0 then (2 : ℂ) ^ n else 0) * Complex.I) = 1 := by
+  have hX : Complex.exp (θ * F2.sign ℂ c * (if a = 0 then (2 : ℂ) ^ n else 0) * Complex.I) = 1 := by
     split_ifs
-    · rw [show (θ : ℂ) * sgn c * 2 ^ n * Complex.I = sgn c * (2 * Real.pi * Complex.I) by
+    · rw [show (θ : ℂ) * F2.sign ℂ c * 2 ^ n * Complex.I =
+        F2.sign ℂ c * (2 * Real.pi * Complex.I) by
         rw [← hθ']; ring]
       rcases F2.eq_zero_or_eq_one c with rfl | rfl
-      · simp [sgn, Complex.exp_two_pi_mul_I]
-      · simp [sgn, Complex.exp_neg, Complex.exp_two_pi_mul_I]
+      · simp [F2.sign_eq_ite, Complex.exp_two_pi_mul_I]
+      · simp [F2.sign_eq_ite, Complex.exp_neg, Complex.exp_two_pi_mul_I]
     · simp
   simp only [rf_neg_eq_exp]
   rw [← Complex.exp_sum, ← Finset.sum_mul, ← Finset.mul_sum, hsum,
-    show (θ : ℂ) * (sgn c * ((if a = 0 then (2 : ℂ) ^ n else 0) - 1)) * Complex.I =
-      ((-θ : ℝ) : ℂ) * sgn c * Complex.I +
-        θ * sgn c * (if a = 0 then (2 : ℂ) ^ n else 0) * Complex.I by push_cast; ring,
+    show (θ : ℂ) * (F2.sign ℂ c * ((if a = 0 then (2 : ℂ) ^ n else 0) - 1)) * Complex.I =
+      ((-θ : ℝ) : ℂ) * F2.sign ℂ c * Complex.I +
+        θ * F2.sign ℂ c * (if a = 0 then (2 : ℂ) ^ n else 0) * Complex.I by push_cast; ring,
     Complex.exp_add, hX, mul_one, ← rf_neg_eq_exp, neg_neg]
 
 /-- **Two positions of a code of distance three are separated**: for nonzero `x` and `y` there
@@ -588,21 +586,24 @@ theorem sum_prod_shift {n : ℕ} (E : Finset {x : Fin n → F2 // x ≠ 0}) (hE 
 `h x` at the positions combine into the sign of a codeword. -/
 theorem sum_sgn_mul_prod {n : ℕ} (D' : {x : Fin n → F2 // x ≠ 0} → F2 → ℂ)
     (h : {x : Fin n → F2 // x ≠ 0} → F2) (z₀ : F2) (z s : Fin n → F2) (c : F2) :
-    ∑ a : Fin n → F2, sgn (s ⬝ᵥ a) * (sgn (z₀ * c + z ⬝ᵥ a) * ∏ x, D' x (c + x.val ⬝ᵥ a)) =
-      sgn ((z₀ + ∑ x, h x) * c) * ∑ a : Fin n → F2, sgn ((s + z + ∑ x, h x • x.val) ⬝ᵥ a) *
-        ∏ x, (sgn (h x * (c + x.val ⬝ᵥ a)) * D' x (c + x.val ⬝ᵥ a)) := by
+    ∑ a : Fin n → F2, F2.sign ℂ (s ⬝ᵥ a) * (F2.sign ℂ (z₀ * c + z ⬝ᵥ a) * ∏ x,
+      D' x (c + x.val ⬝ᵥ a)) =
+      F2.sign ℂ ((z₀ + ∑ x, h x) * c) * ∑ a : Fin n → F2, F2.sign ℂ ((s + z + ∑ x,
+        h x • x.val) ⬝ᵥ a) *
+        ∏ x, (F2.sign ℂ (h x * (c + x.val ⬝ᵥ a)) * D' x (c + x.val ⬝ᵥ a)) := by
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
-  have hprod : ∏ x, D' x (c + x.val ⬝ᵥ a) = sgn (∑ x, h x * (c + x.val ⬝ᵥ a)) *
-      ∏ x, (sgn (h x * (c + x.val ⬝ᵥ a)) * D' x (c + x.val ⬝ᵥ a)) := by
+  have hprod : ∏ x, D' x (c + x.val ⬝ᵥ a) = F2.sign ℂ (∑ x, h x * (c + x.val ⬝ᵥ a)) *
+      ∏ x, (F2.sign ℂ (h x * (c + x.val ⬝ᵥ a)) * D' x (c + x.val ⬝ᵥ a)) := by
     rw [sgn_sum, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun x _ => ?_
-    rw [← mul_assoc, sgn_mul_self, one_mul]
+    rw [← mul_assoc, F2.sign_mul_self, one_mul]
   have hlin : ∑ x, h x * (c + x.val ⬝ᵥ a) = (∑ x, h x) * c + (∑ x, h x • x.val) ⬝ᵥ a := by
     simp only [mul_add, Finset.sum_add_distrib, Finset.sum_mul, sum_dotProduct, smul_dotProduct,
       smul_eq_mul]
-  rw [hprod, hlin, add_dotProduct, add_dotProduct, add_mul, sgn_add, sgn_add, sgn_add, sgn_add,
-    sgn_add]
+  rw [hprod, hlin, add_dotProduct, add_dotProduct, add_mul, F2.sign_add, F2.sign_add, F2.sign_add,
+    F2.sign_add,
+    F2.sign_add]
   ring
 
 /-- **The accepting branch of a round**: if the factors outside at most two positions are
@@ -610,38 +611,40 @@ multiples of `R_{-θ}` after their corrections, the logical amplitude is a multi
 theorem exists_eq_mul_rf {n : ℕ} {θ : ℝ} (hθ : θ * 2 ^ n = 2 * Real.pi)
     (E : Finset {x : Fin n → F2 // x ≠ 0}) (hE : E.card ≤ 2)
     (D' : {x : Fin n → F2 // x ≠ 0} → F2 → ℂ) (h : {x : Fin n → F2 // x ≠ 0} → F2)
-    (hD : ∀ x ∉ E, ∃ c : ℂ, ∀ y, sgn (h x * y) * D' x y = c * MagicRealize.rf (-θ) y)
+    (hD : ∀ x ∉ E, ∃ c : ℂ, ∀ y, F2.sign ℂ (h x * y) * D' x y = c * MagicRealize.rf (-θ) y)
     (z₀ : F2) (z s : Fin n → F2) (hacc : s + z + ∑ x, h x • x.val = 0) :
-    ∃ μ : ℂ, ∀ c, sgn ((z₀ + ∑ x, h x) * c) * ∑ a : Fin n → F2, sgn (s ⬝ᵥ a) *
-      (sgn (z₀ * c + z ⬝ᵥ a) * ∏ x, D' x (c + x.val ⬝ᵥ a)) = μ * MagicRealize.rf θ c := by
+    ∃ μ : ℂ, ∀ c, F2.sign ℂ ((z₀ + ∑ x, h x) * c) * ∑ a : Fin n → F2, F2.sign ℂ (s ⬝ᵥ a) *
+      (F2.sign ℂ (z₀ * c + z ⬝ᵥ a) * ∏ x, D' x (c + x.val ⬝ᵥ a)) = μ * MagicRealize.rf θ c := by
   set G : {x : Fin n → F2 // x ≠ 0} → F2 → ℂ :=
-    fun x y => sgn (h x * y) * D' x y * MagicRealize.rf θ y with hGdef
+    fun x y => F2.sign ℂ (h x * y) * D' x y * MagicRealize.rf θ y with hGdef
   have hG : ∀ x ∉ E, ∀ y, G x y = G x 0 := fun x hx y => by
     obtain ⟨c, hc⟩ := hD x hx
     simp only [hGdef]
     rw [hc, hc, mul_assoc, mul_comm (MagicRealize.rf (-θ) y), rf_mul_rf_neg, mul_assoc,
       mul_comm (MagicRealize.rf (-θ) 0), rf_mul_rf_neg]
   refine ⟨∑ a : Fin n → F2, ∏ x, G x (x.val ⬝ᵥ a), fun c => ?_⟩
-  have hE' : ∀ a : Fin n → F2, ∏ x, (sgn (h x * (c + x.val ⬝ᵥ a)) * D' x (c + x.val ⬝ᵥ a)) =
+  have hE' : ∀ a : Fin n → F2, ∏ x, (F2.sign ℂ (h x * (c + x.val ⬝ᵥ a)) * D' x (c + x.val ⬝ᵥ a)) =
       (∏ x, G x (c + x.val ⬝ᵥ a)) * MagicRealize.rf θ c := fun a => by
     rw [← prod_rf_neg hθ c a, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun x _ => ?_
     rw [hGdef, mul_assoc, rf_mul_rf_neg, mul_one]
-  rw [sum_sgn_mul_prod D' h z₀ z s c, hacc, ← mul_assoc, sgn_mul_self, one_mul]
-  simp only [zero_dotProduct, sgn_zero, one_mul, hE', ← Finset.sum_mul, sum_prod_shift E hE G hG c]
+  rw [sum_sgn_mul_prod D' h z₀ z s c, hacc, ← mul_assoc, F2.sign_mul_self, one_mul]
+  simp only [zero_dotProduct, F2.sign_zero, one_mul, hE', ← Finset.sum_mul,
+    sum_prod_shift E hE G hG c]
 
 /-- **The rejecting branch of a round**: if every factor is a multiple of `R_{-θ}` after its
 correction and the check fails, the amplitude vanishes. -/
 theorem sum_sgn_mul_prod_eq_zero {n : ℕ} {θ : ℝ} (hθ : θ * 2 ^ n = 2 * Real.pi)
     (D' : {x : Fin n → F2 // x ≠ 0} → F2 → ℂ) (h : {x : Fin n → F2 // x ≠ 0} → F2)
-    (hD : ∀ x, ∃ c : ℂ, ∀ y, sgn (h x * y) * D' x y = c * MagicRealize.rf (-θ) y)
+    (hD : ∀ x, ∃ c : ℂ, ∀ y, F2.sign ℂ (h x * y) * D' x y = c * MagicRealize.rf (-θ) y)
     (z₀ : F2) (z s : Fin n → F2) (hrej : s + z + ∑ x, h x • x.val ≠ 0) (c : F2) :
-    ∑ a : Fin n → F2, sgn (s ⬝ᵥ a) * (sgn (z₀ * c + z ⬝ᵥ a) * ∏ x, D' x (c + x.val ⬝ᵥ a)) =
+    ∑ a : Fin n → F2, F2.sign ℂ (s ⬝ᵥ a) * (F2.sign ℂ (z₀ * c + z ⬝ᵥ a) * ∏ x,
+      D' x (c + x.val ⬝ᵥ a)) =
       0 := by
   choose μ hμ using hD
   rw [sum_sgn_mul_prod D' h z₀ z s c]
   simp only [hμ, Finset.prod_mul_distrib, prod_rf_neg hθ, ← Finset.sum_mul]
-  rw [show ∑ a : Fin n → F2, sgn ((s + z + ∑ x, h x • x.val) ⬝ᵥ a) = 0 by
+  rw [show ∑ a : Fin n → F2, F2.sign ℂ ((s + z + ∑ x, h x • x.val) ⬝ᵥ a) = 0 by
     simp only [dotProduct_comm _ (_ : Fin n → F2)]
     rw [sum_sgn_dotProduct]
     simp [hrej]]
@@ -901,13 +904,13 @@ theorem stv_gadgets (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (k : Fin 
     (F : (Fin (D.n + 1) → F2) → ℂ) (v : Option J → F2 → ℂ) :
     ∀ i ≤ D.n + 1, ∃ (κ : ℂ) (v' : Option J → F2 → ℂ), (∀ j, v' (some j) = v (some j)) ∧
       stv (fun t => D.op g r (D.off k + t)) (condState F v 0) (4 * i) =
-        κ • condState (fun m => sgn (∑ i' : Fin (D.n + 1), if (i' : ℕ) < i then
+        κ • condState (fun m => F2.sign ℂ (∑ i' : Fin (D.n + 1), if (i' : ℕ) < i then
             (if D.ex g r (D.e k) i' then D.bit r k i' 2 * m i' else 0) else 0) * F m) v'
           (Function.update 0 (some (D.e k)) fun m => ∑ i' : Fin (D.n + 1), if (i' : ℕ) < i then
             (if D.ex g r (D.e k) i' then m i' + (D.bit r k i' 1 + D.bit r k i' 3) else 0)
             else 0)
   | 0, _ => ⟨1, v, fun _ => rfl, by
-      simp only [Nat.mul_zero, Nat.not_lt_zero, ↓reduceIte, Finset.sum_const_zero, sgn_zero,
+      simp only [Nat.mul_zero, Nat.not_lt_zero, ↓reduceIte, Finset.sum_const_zero, F2.sign_zero,
         one_mul, one_smul]
       rw [show Function.update (0 : Option J → (Fin (D.n + 1) → F2) → F2) (some (D.e k))
         (fun _ => 0) = 0 from Function.update_eq_self_iff.2 rfl]
@@ -926,7 +929,7 @@ theorem stv_gadgets (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (k : Fin 
     simp only [mulVec_smul, sum_lt_succ _ hi']
     by_cases hex : D.ex g r (D.e k) ⟨i, hi'⟩ = true
     · refine ⟨κ * (v' none (D.bit r k i 0) * (2⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ *
-        sgn (D.bit r k i 2 * (D.bit r k i 1 + D.bit r k i 3)))),
+        F2.sign ℂ (D.bit r k i 2 * (D.bit r k i 1 + D.bit r k i 3)))),
         Function.update v' none (Pi.single (D.bit r k i 3) 1),
         fun j => by rw [Function.update_of_ne (Option.some_ne_none j), hv' j], ?_⟩
       simp only [gk, hex, ↓reduceIte, gadgetInstr, show (1 : ℕ) ≠ 0 by decide,
@@ -936,7 +939,7 @@ theorem stv_gadgets (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (k : Fin 
         (by simp), smul_smul, Function.update_idem, Function.update_self]
       congr 2
       · funext m
-        rw [sgn_add]
+        rw [F2.sign_add]
         ring
       · congr 1
         funext m
@@ -951,7 +954,7 @@ theorem stv_block (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (w : J → 
     (F : (Fin (D.n + 1) → F2) → ℂ) (v : Option J → F2 → ℂ) (hv : v (some (D.e k)) = w (D.e k)) :
     ∃ (κ : ℂ) (v' : Option J → F2 → ℂ), (∀ j, j ≠ D.e k → v' (some j) = v (some j)) ∧
       stv (fun t => D.op g r (D.off k + t)) (condState F v 0) D.L =
-        κ • condState (fun m => sgn (D.zetaB g r k ⬝ᵥ m) * F m * D.tB g r w k m) v' 0 := by
+        κ • condState (fun m => F2.sign ℂ (D.zetaB g r k ⬝ᵥ m) * F m * D.tB g r w k m) v' 0 := by
   obtain ⟨κ, v', hv', hst⟩ := D.stv_gadgets g r k F v (D.n + 1) le_rfl
   have hB : D.op g r (D.off k + 4 * (D.n + 1)) = gk ⟨g (D.e k), .mz (.inr (some (D.e k)))⟩ r
       (r (D.off k + 4 * (D.n + 1))) := by
@@ -996,7 +999,7 @@ theorem stv_blocks (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (w : J →
     ∀ k ≤ D.K, ∃ (κ : ℂ) (v : Option J → F2 → ℂ),
       (∀ k' : Fin D.K, k ≤ (k' : ℕ) → v (some (D.e k')) = w (D.e k')) ∧
       stv (D.op g r) (inState D.inp w) (D.off k) = κ • condState (fun m =>
-        sgn ((∑ k' : Fin D.K, if (k' : ℕ) < k then D.zetaB g r k' else 0) ⬝ᵥ m) *
+        F2.sign ℂ ((∑ k' : Fin D.K, if (k' : ℕ) < k then D.zetaB g r k' else 0) ⬝ᵥ m) *
           ∏ k' : Fin D.K, if (k' : ℕ) < k then D.tB g r w k' m else 1) v 0
   | 0, _ => by
     obtain ⟨κ, hκ⟩ := D.stv_prep g r w (D.n + 1) le_rfl
@@ -1017,7 +1020,7 @@ theorem stv_blocks (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (w : J →
         hblk, smul_smul]
       congr 2
       funext m
-      rw [sum_lt_succ _ hk', prod_lt_succ _ hk', add_dotProduct, sgn_add]
+      rw [sum_lt_succ _ hk', prod_lt_succ _ hk', add_dotProduct, F2.sign_add]
       ring
 
 /-- **The `X` measurements of the register**: after the first `i` of them, the Fourier
@@ -1060,7 +1063,7 @@ theorem stv_x (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (F : (Fin (D.n 
 /-- The amplitude of the register after the blocks of the inputs. -/
 noncomputable def FT (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (w : J → F2 → ℂ) :
     (Fin (D.n + 1) → F2) → ℂ :=
-  fun m => sgn ((∑ k, D.zetaB g r k) ⬝ᵥ m) * ∏ k, D.tB g r w k m
+  fun m => F2.sign ℂ ((∑ k, D.zetaB g r k) ⬝ᵥ m) * ∏ k, D.tB g r w k m
 
 /-- The outcomes of the `X` measurements of the register. -/
 def sX (r : ℕ → F2) : Fin D.n → F2 := fun i => r (D.off D.K + i)
@@ -1096,7 +1099,7 @@ omit [DecidableEq J] in
 /-- The amplitude of the register in the coordinates `(c, a)`, grouped by positions. -/
 theorem FT_vecCons (g : J → (ℕ → F2) → Bool) (r : ℕ → F2) (w : J → F2 → ℂ) (c : F2)
     (a : Fin D.n → F2) : D.FT g r w (vecCons c a) =
-      sgn (vecHead (∑ k, D.zetaB g r k) * c + vecTail (∑ k, D.zetaB g r k) ⬝ᵥ a) *
+      F2.sign ℂ (vecHead (∑ k, D.zetaB g r k) * c + vecTail (∑ k, D.zetaB g r k) ⬝ᵥ a) *
         ∏ x, D.posFactor g r w x (c + x.val ⬝ᵥ a) := by
   simp only [FT, dotProduct_cons]
   congr 1
@@ -1121,7 +1124,7 @@ theorem nonempty_logicalRound {vin : J → F2 → ℂ} {vout : F2 → ℂ} (g : 
     (hvout : ∀ y, MagicRealize.rf θ y = κ₀ * vout y)
     (h : {x : Fin D.n → F2 // x ≠ 0} → (ℕ → F2) → F2)
     (hgood : ∀ x r (w : J → F2 → ℂ), (∀ j, D.pos j = x → ∃ c : ℂ, w j = c • vin j) →
-      ∃ c : ℂ, ∀ y, sgn (h x r * y) * D.posFactor g r w x y = c * MagicRealize.rf (-θ) y) :
+      ∃ c : ℂ, ∀ y, F2.sign ℂ (h x r * y) * D.posFactor g r w x y = c * MagicRealize.rf (-θ) y) :
     Nonempty (LogicalRound J vin vout) := by
   classical
   refine ⟨{
@@ -1148,19 +1151,19 @@ theorem nonempty_logicalRound {vin : J → F2 → ℂ} {vout : F2 → ℂ} (g : 
     set r := LogicalCompile.ext l
     set E := (Finset.univ.filter fun j => ¬ ∃ c : ℂ, w j = c • vin j).image D.pos
     have hE : E.card ≤ 2 := Finset.card_image_le.trans hbad
-    have hD : ∀ x ∉ E, ∃ c : ℂ, ∀ y, sgn (h x r * y) * D.posFactor g r w x y =
+    have hD : ∀ x ∉ E, ∃ c : ℂ, ∀ y, F2.sign ℂ (h x r * y) * D.posFactor g r w x y =
         c * MagicRealize.rf (-θ) y := fun x hx => hgood x r w fun j hj => by
       by_contra hb
       exact hx (Finset.mem_image.2 ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ _, hb⟩, hj⟩)
     obtain ⟨μ, hμ⟩ := exists_eq_mul_rf hθ E hE (fun x => D.posFactor g r w x) (fun x => h x r)
       hD _ _ _ hacc
-    have hc : ∀ c, sgn ((vecHead (∑ k, D.zetaB g r k) + ∑ x, h x r) * c) *
+    have hc : ∀ c, F2.sign ℂ ((vecHead (∑ k, D.zetaB g r k) + ∑ x, h x r) * c) *
         fcoef (D.sX r) (D.FT g r w) c = (2 ^ D.n : ℂ)⁻¹ * μ * κ₀ * vout c := fun c => by
       rw [mul_assoc _ κ₀, ← hvout, mul_assoc, ← hμ c, fcoef]
       simp only [FT_vecCons]
       ring
     refine ⟨fun u => κ * ((2 ^ D.n : ℂ)⁻¹ * μ * κ₀) *
-      sgn (D.sX r ⬝ᵥ vecTail (fun i => u (.inl i))) * ∏ p, v p (u (.inr p)), fun u => ?_⟩
+      F2.sign ℂ (D.sX r ⬝ᵥ vecTail (fun i => u (.inl i))) * ∏ p, v p (u (.inr p)), fun u => ?_⟩
     have htail : vecTail (fun i => Function.update u (.inl 0) 0 (.inl i)) =
         vecTail (fun i => u (.inl i)) := by
       funext i
@@ -1170,7 +1173,7 @@ theorem nonempty_logicalRound {vin : J → F2 → ℂ} {vout : F2 → ℂ} (g : 
     simp only [htail]
     simp only [pauliAt_mulVec, Pi.single_zero, add_zero, Pi.smul_apply, smul_eq_mul, condState,
       chi, Pi.zero_apply, Function.update_apply, reduceCtorEq, ↓reduceIte, hhead]
-    linear_combination (κ * sgn (D.sX r ⬝ᵥ vecTail (fun i => u (.inl i))) *
+    linear_combination (κ * F2.sign ℂ (D.sX r ⬝ᵥ vecTail (fun i => u (.inl i))) *
       ∏ p, v p (u (.inr p))) * hc (u (.inl 0))
   · obtain ⟨κ, v, hst⟩ := D.progProd_mulVec_inState hg l w
     simp only [decide_eq_false_iff_not] at hrej

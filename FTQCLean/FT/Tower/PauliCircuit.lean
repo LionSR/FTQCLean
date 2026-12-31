@@ -116,6 +116,10 @@ instance charP_bool : CharP Bool 2 := ⟨fun n => by
     exact iff_of_true rfl trivial
   · simp [h]⟩
 
+/-- A vector of Booleans added to itself is zero. -/
+theorem _root_.Bool.pi_add_self {ι : Type*} (x : ι → Bool) : x + x = 0 :=
+  funext fun i => CharTwo.add_self_eq_zero (x i)
+
 /-- The zero of `Bool` is `false`. -/
 theorem bool_zero_eq : (0 : Bool) = false := rfl
 

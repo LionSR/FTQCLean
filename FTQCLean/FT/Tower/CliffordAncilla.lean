@@ -430,10 +430,10 @@ theorem exists_factory_ancilla (S : StabCode ι) (D : List (Gate ι)) :
             e.1 q = false ∧ e.2 q = false) ∧
           ∀ a a' : Fin 2 × ι → Bool,
             ∑ r : ((factory idle W).tower w k).C.L ⊕ ((Fin 2 × ι) × Fin u) → Bool,
-              sg (bf (sgnI ((factory idle W).corT w k (r ∘ Sum.inl)) a a')) *
+              F2.sign ℂ (F2.ofBool (sgnI ((factory idle W).corT w k (r ∘ Sum.inl)) a a')) *
                 (((factory idle W).tower w k).hold u).outVal F
                   (opI ((factory idle W).tower w k).o a a') r =
-            sg (bf (sgnI e a a')) *
+            F2.sign ℂ (F2.ofBool (sgnI e a a')) *
               (star (c • vecState (gatesMat D * S.projector)) ⬝ᵥ
                 pmat (toF a) (toF a') *ᵥ (c • vecState (gatesMat D * S.projector))) := by
   obtain ⟨W, c, hc, hl, h⟩ := exists_prepare_ancilla S D
@@ -444,8 +444,9 @@ theorem exists_factory_ancilla (S : StabCode ι) (D : List (Gate ι)) :
   · obtain ⟨x1, x2⟩ := he q hq
     obtain ⟨y1, y2⟩ := hf q hj
     exact ⟨(congrArg₂ (· + ·) y1 x1).trans rfl, (congrArg₂ (· + ·) y2 x2).trans rfl⟩
-  · refine (h3 (fun ρ => sg (bf (sgnI ((factory idle W).corT w k ρ) a a'))) a a').trans ?_
-    rw [h1 a a', ← mul_assoc, ← sg_add, ← bf_add, ← sgnI_add]
+  · refine (h3 (fun ρ => F2.sign ℂ (F2.ofBool (sgnI ((factory idle W).corT w k ρ) a a'))) a
+      a').trans ?_
+    rw [h1 a a', ← mul_assoc, ← F2.sign_add, ← bf_add, ← sgnI_add]
     refine congrArg _ ?_
     rw [← h, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
       Matrix.mulVec_mulVec]

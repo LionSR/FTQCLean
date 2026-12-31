@@ -85,17 +85,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- The Hermitian Pauli matrix `σ_v` over the symplectic vector `v`. -/
 noncomputable abbrev sig (v : Symp ι F2) : Matrix (ι → F2) (ι → F2) ℂ := toMatrix (herm v)
 
-/-- The sign character `(-1)^a` of `F2`. -/
-def sgn (a : F2) : ℝ := if a = 0 then 1 else -1
-
-theorem sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
-  have h11 : (1 + 1 : F2) = 0 := by decide
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [sgn, h11]
-
-theorem sgn_mul_self (a : F2) : sgn a * sgn a = 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [sgn]
-
 theorem sig_mul_self (v : Symp ι F2) : sig v * sig v = 1 :=
   toMatrix_mul_self_of_isHermitian (isHermitian_herm v)
 
@@ -104,16 +93,16 @@ theorem sig_conjTranspose (v : Symp ι F2) : (sig v)ᴴ = sig v :=
 
 /-- Conjugating `σ_u` by `σ_w` multiplies it by the commutation sign `(-1)^{⟨w, u⟩}`. -/
 theorem sig_conj (w u : Symp ι F2) :
-    sig w * sig u * sig w = (sgn (Symp.form w u) : ℂ) • sig u := by
+    sig w * sig u * sig w = (F2.sign ℝ (Symp.form w u) : ℂ) • sig u := by
   rcases F2.eq_zero_or_eq_one (Symp.form w u) with h | h
   · have hc : sig w * sig u = sig u * sig w :=
       toMatrix_mul_eq_iff.mpr (by rw [toSymp_herm, toSymp_herm, h])
     rw [hc, Matrix.mul_assoc, sig_mul_self, Matrix.mul_one, h]
-    simp [sgn]
+    simp [F2.sign_eq_ite]
   · have hc : sig w * sig u = -(sig u * sig w) :=
       toMatrix_mul_eq_neg_iff.mpr (by rw [toSymp_herm, toSymp_herm, h])
     rw [hc, Matrix.neg_mul, Matrix.mul_assoc, sig_mul_self, Matrix.mul_one, h]
-    simp [sgn]
+    simp [F2.sign_eq_ite]
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem neg_symp (x : Symp ι F2) : -x = x :=
@@ -121,11 +110,12 @@ theorem neg_symp (x : Symp ι F2) : -x = x :=
 
 /-- **Character sums**: `∑_w (-1)^{⟨a, w⟩}` is `4^n` for `a = 0` and `0` otherwise. -/
 theorem sum_sgn_form (a : Symp ι F2) :
-    ∑ w : Symp ι F2, sgn (Symp.form a w) =
+    ∑ w : Symp ι F2, F2.sign ℝ (Symp.form a w) =
       if a = 0 then (Fintype.card (Symp ι F2) : ℝ) else 0 := by
   classical
-  have h : ∀ u : F2, sgn u = (-1) ^ u.val := fun u => by
-    rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> simp [sgn, show (1 : ZMod 2).val = 1 from rfl]
+  have h : ∀ u : F2, F2.sign ℝ u = (-1) ^ u.val := fun u => by
+    rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> simp [F2.sign_eq_ite,
+      show (1 : ZMod 2).val = 1 from rfl]
   have hs := F2.sum_neg_one_pow_hom (R := ℝ) (Symp.form a).toAddMonoidHom
   have ha : (Symp.form a).toAddMonoidHom = 0 ↔ a = 0 :=
     ⟨fun h => Symp.form_nondegenerate.1 a fun w => DFunLike.congr_fun h w,
@@ -136,10 +126,11 @@ theorem sum_sgn_form (a : Symp ι F2) :
 
 /-- Products of two commutation signs. -/
 theorem sum_sgn_mul_sgn (v u : Symp ι F2) :
-    ∑ w : Symp ι F2, sgn (Symp.form v w) * sgn (Symp.form w u) =
+    ∑ w : Symp ι F2, F2.sign ℝ (Symp.form v w) * F2.sign ℝ (Symp.form w u) =
       if u = v then (Fintype.card (Symp ι F2) : ℝ) else 0 := by
-  have h : ∀ w, sgn (Symp.form v w) * sgn (Symp.form w u) = sgn (Symp.form (v + u) w) :=
-    fun w ↦ by rw [Symp.form_comm w u, map_add, LinearMap.add_apply, sgn_add]
+  have h : ∀ w, F2.sign ℝ (Symp.form v w) * F2.sign ℝ (Symp.form w u) =
+    F2.sign ℝ (Symp.form (v + u) w) :=
+    fun w ↦ by rw [Symp.form_comm w u, map_add, LinearMap.add_apply, F2.sign_add]
   simp_rw [h]
   rw [sum_sgn_form]
   have hiff : v + u = 0 ↔ u = v := by
@@ -149,12 +140,12 @@ theorem sum_sgn_mul_sgn (v u : Symp ι F2) :
 /-- The signed Pauli twirl `∑_w (-1)^{⟨v, w⟩} σ_w M σ_w`. -/
 noncomputable def twirl (v : Symp ι F2) (M : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  ∑ w : Symp ι F2, (sgn (Symp.form v w) : ℂ) • (sig w * M * sig w)
+  ∑ w : Symp ι F2, (F2.sign ℝ (Symp.form v w) : ℂ) • (sig w * M * sig w)
 
 theorem twirl_sig (v u : Symp ι F2) :
     twirl v (sig u) = if u = v then (Fintype.card (Symp ι F2) : ℂ) • sig v else 0 := by
-  have h : ∀ w, (sgn (Symp.form v w) : ℂ) • (sig w * sig u * sig w) =
-      ((sgn (Symp.form v w) * sgn (Symp.form w u) : ℝ) : ℂ) • sig u := fun w ↦ by
+  have h : ∀ w, (F2.sign ℝ (Symp.form v w) : ℂ) • (sig w * sig u * sig w) =
+      ((F2.sign ℝ (Symp.form v w) * F2.sign ℝ (Symp.form w u) : ℝ) : ℂ) • sig u := fun w ↦ by
     rw [sig_conj, smul_smul]
     push_cast
     rfl

@@ -53,16 +53,16 @@ theorem wdB_eq_zero {B : Type} {y : B × Fin 7 → F2} {b : B} :
     wdB y b = 0 ↔ ∀ i, y (b, i) = 0 := by
   refine ⟨fun h i => ?_, fun h => funext fun i => ?_⟩
   · rw [← bf_boolOf (y (b, i))]
-    exact congrArg bf (congrFun h i)
+    exact congrArg F2.ofBool (congrFun h i)
   · change boolOf (y (b, i)) = false
     rw [h i]
     rfl
 
 /-- The word of a sum with the qubit word of the words `x`. -/
 theorem wdB_add {B : Type} (y : B × Fin 7 → F2) (x : B → W7) (b : B) :
-    wdB (y + fun r => bf (x r.1 r.2)) b = wdB y b + x b := by
+    wdB (y + fun r => F2.ofBool (x r.1 r.2)) b = wdB y b + x b := by
   funext i
-  change boolOf (y (b, i) + bf (x b i)) = boolOf (y (b, i)) + x b i
+  change boolOf (y (b, i) + F2.ofBool (x b i)) = boolOf (y (b, i)) + x b i
   generalize y (b, i) = a
   generalize x b i = c
   revert a c
@@ -131,7 +131,7 @@ theorem isPosAt_prj (t : Bool) (q : Q) :
       simp_all
     · change prj (xq q) 0 i j = _
       rw [prj, Matrix.smul_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, xq,
-        pmat_apply, zero_dotProduct, sg_zero, one_smul, smul_eq_mul]
+        pmat_apply, zero_dotProduct, F2.sign_zero, one_smul, smul_eq_mul]
       beta_reduce
       split_ifs <;> simp
   · refine ⟨fun t s => if t = s then (if s q = 0 then 1 else 0) else 0, fun i j => ?_, ?_,
@@ -141,11 +141,12 @@ theorem isPosAt_prj (t : Bool) (q : Q) :
     · simp
     · change prj (zq q) 0 i j = _
       rw [prj, Matrix.smul_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, zq,
-        pmat_apply, add_zero, sg_zero, one_smul, single_dotProduct, one_mul]
+        pmat_apply, add_zero, F2.sign_zero, one_smul, single_dotProduct, one_mul]
       beta_reduce
       by_cases h : i = j
       · rw [ite_eq_left h, ite_eq_left h, ite_eq_left h]
-        rcases f2_cases (j q) with hs | hs <;> rw [hs] <;> simp [sg_zero, sg_one]
+        rcases F2.eq_zero_or_eq_one (j q) with hs | hs <;> rw [hs] <;>
+          simp [F2.sign_zero, F2.sign_one]
         norm_num
       · rw [ite_eq_right h, ite_eq_right h, ite_eq_right h]
         simp
@@ -166,7 +167,7 @@ theorem isPosAt_skraus (β d : Bool) (op : Op Q) :
   cases op with
   | prep q =>
     rw [congrFun (QCoh.skraus_prep β false false d q) false]
-    change IsPosAt 0 (mpow _ false * prj _ (bf false))
+    change IsPosAt 0 (mpow _ false * prj _ (F2.ofBool false))
     rw [show mpow (Pauli.toMatrix (sq (!!β) q)) false = 1 from rfl, Matrix.one_mul]
     exact isPosAt_prj _ q
   | meas q =>
@@ -239,7 +240,7 @@ theorem isBellWord_pair [Fintype R] {P : List (L × Op (Q₀ ⊕ R))} {ι : R �
 
 /-- The qubit word of the words of one pair. -/
 theorem bf_pairW [DecidableEq Lk] (ι : R → Q₀) (r : R) (w w' : W7) :
-    (fun q : BN (Q₀ ⊕ R) L Lk × Fin 7 => bf (pairW ι r w w' q.1 q.2)) =
+    (fun q : BN (Q₀ ⊕ R) L Lk × Fin 7 => F2.ofBool (pairW ι r w w' q.1 q.2)) =
       qubWord (fun i => (copyB Q₀ L Lk r, i)) w + qubWord (fun i => (regB L Lk ι r, i)) w' := by
   rw [copyB, regB, qubWord_inl, qubWord_inl]
   funext q
@@ -248,9 +249,9 @@ theorem bf_pairW [DecidableEq Lk] (ι : R → Q₀) (r : R) (w w' : W7) :
 /-- The sign of the words of one pair at a configuration. -/
 theorem sg_pairW [Fintype Q₀] [Fintype R] [Fintype L] [Fintype Lk] [DecidableEq Lk] (ι : R → Q₀)
     (r : R) (w w' : W7) (y : BN (Q₀ ⊕ R) L Lk × Fin 7 → F2) :
-    sg ((fun q : BN (Q₀ ⊕ R) L Lk × Fin 7 => bf (pairW ι r w w' q.1 q.2)) ⬝ᵥ y) =
+    F2.sign ℂ ((fun q : BN (Q₀ ⊕ R) L Lk × Fin 7 => F2.ofBool (pairW ι r w w' q.1 q.2)) ⬝ᵥ y) =
       (pairing w (wdB y (copyB Q₀ L Lk r)) : ℂ) * pairing w' (wdB y (regB L Lk ι r)) := by
-  rw [bf_pairW, dotProduct_comm, dotProduct_add, sg_add,
+  rw [bf_pairW, dotProduct_comm, dotProduct_add, F2.sign_add,
     sg_dotProduct_qubWord y (fun i j h => congrArg Prod.snd h),
     sg_dotProduct_qubWord y (fun i j h => congrArg Prod.snd h)]
   rfl
@@ -389,7 +390,7 @@ theorem words_of_preSt_ne_zero (hι : Function.Injective ι)
     have e := congrFun (toMatrix_mulVec_preSt hι h s h0
       (isBellWord_pair hι r hw hw' hp)) y
     set Z : FQ (refC E ι).fixC.prog → F2 := fun q =>
-      bf (pairW ι r w w' q.1 q.2) with hZ
+      F2.ofBool (pairW ι r w w' q.1 q.2) with hZ
     have e1 : Pauli.toMatrix (bw (0 : BN (refC E ι).Q (refC E ι).L
         (Lnk (refC E ι).fixC.prog) → W7) (pairW ι r w w') 0) = pmat 0 Z := by
       rw [toMatrix_eq_pmat]
@@ -397,7 +398,7 @@ theorem words_of_preSt_ne_zero (hι : Function.Injective ι)
     have e3 := (pmat_mulVec_apply 0 Z (preSt E ι s) y).symm.trans
       ((congrFun (congrArg (fun K => K *ᵥ preSt E ι s) e1) y).symm.trans e)
     rw [add_zero] at e3
-    have e4 : sg (Z ⬝ᵥ y) = 1 := mul_right_cancel₀ hy (e3.trans (one_mul _).symm)
+    have e4 : F2.sign ℂ (Z ⬝ᵥ y) = 1 := mul_right_cancel₀ hy (e3.trans (one_mul _).symm)
     exact (sg_pairW ι r w w' y).symm.trans e4
   have hrow : ∀ (v : W7), (∀ k, (pairing (rowW k) v : ℂ) = 1) → syn v = 0 := fun v hv =>
     syn_eq_zero_of_rows _ fun k => by
@@ -465,7 +466,7 @@ theorem preSt_clrB (hι : Function.Injective ι) (h : PrepFirstS (Set.range ι) 
   have h0 : IsBellWord ι (univ : Finset R).toList (0 : BN (refC E ι).Q (refC E ι).L
       (Lnk (refC E ι).fixC.prog) → W7) :=
     ⟨fun _ => syn_zero, fun _ => rfl, fun _ => rfl, fun _ h => absurd rfl h⟩
-  set X : FQ (refC E ι).fixC.prog → F2 := fun q => bf (x q.1 q.2) with hX
+  set X : FQ (refC E ι).fixC.prog → F2 := fun q => F2.ofBool (x q.1 q.2) with hX
   have e1 : Pauli.toMatrix (bw x (0 : BN (refC E ι).Q (refC E ι).L
       (Lnk (refC E ι).fixC.prog) → W7) 0) = pmat X 0 := by
     rw [toMatrix_eq_pmat]
@@ -473,10 +474,10 @@ theorem preSt_clrB (hι : Function.Injective ι) (h : PrepFirstS (Set.range ι) 
   have e := congrFun (toMatrix_mulVec_preSt hι h s hx h0) y
   have e3 := (pmat_mulVec_apply X 0 (preSt E ι s) y).symm.trans
     ((congrFun (congrArg (fun K => K *ᵥ preSt E ι s) e1) y).symm.trans e)
-  rw [zero_dotProduct, sg_zero, one_mul] at e3
+  rw [zero_dotProduct, F2.sign_zero, one_mul] at e3
   refine Eq.trans (congrArg (preSt E ι s) (funext fun q => ?_)) e3
-  change (if _ then (0 : F2) else y q) = y q + bf (x q.1 q.2)
-  have hself : ∀ a : F2, a + bf (boolOf a) = 0 := by decide
+  change (if _ then (0 : F2) else y q) = y q + F2.ofBool (x q.1 q.2)
+  have hself : ∀ a : F2, a + F2.ofBool (boolOf a) = 0 := by decide
   by_cases hq : ∃ r, q.1 = copyB _ _ _ r ∨ q.1 = regB _ _ ι r
   · have e4 : x q.1 q.2 = boolOf (y q) := congrFun (ite_eq_left hq) q.2
     rw [e4, hself]

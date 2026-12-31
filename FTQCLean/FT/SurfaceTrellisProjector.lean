@@ -22,8 +22,6 @@ open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise
 open LatticeSurgery.Seam.Time LatticeSurgery.Seam.Time.Detector
 
 variable {m T : ℕ}
-
-open Toric.Extraction (bitSign)
 open ZFrame
 
 theorem projector (dec : Decoder (outProblem m T))
@@ -51,7 +49,7 @@ theorem projector (dec : Decoder (outProblem m T))
   obtain ⟨κz, hκz⟩ := zFrameKraus_apply hZ hsplit hx wx (label o)
   refine ⟨c * Split.scalar (seed (history f) o + syndrome (lastData (history f)))
       (t + FrameDem.final z ∘ Sum.inr) *
-      bitSign (splitResidual (FrameDem.final z) ⬝ᵥ frameCorrection dec o w) *
+      F2.sign ℂ (splitResidual (FrameDem.final z) ⬝ᵥ frameCorrection dec o w) *
       (if Early.oldWord (outgoing (history f)) = w then 1 else 0) * κz, fun ψ hψ => ?_⟩
   have key := frameKraus_shift dec hframe (seed (history f) o) w
     (Split.projected_mem (label o) hψ)

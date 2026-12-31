@@ -504,9 +504,10 @@ theorem slice_step (X : InjCircuit R I rJ) (hσ : IsDensity σ) (κ : J → Bool
     ∃ e : (I → Bool) × (I → Bool),
       (∀ i, Disjoint (X.near i) Φ → e.1 i = false ∧ e.2 i = false) ∧
       ∀ (a a' : I → Bool) (s : X.C.L → Bool),
-        ∑ r : X.next.C.L → Bool, (if X.decN κ r = s then sg (bf (sgnI (X.corN κ r) a a')) else 0) *
+        ∑ r : X.next.C.L → Bool, (if X.decN κ r = s then F2.sign ℂ (F2.ofBool (sgnI (X.corN κ r) a
+          a')) else 0) *
           (X.next.slice κ).outValI (embed X.next.ι σ) (F κ) (opI X.next.o a a') r =
-        sg (bf (sgnI e a a')) *
+        F2.sign ℂ (F2.ofBool (sgnI e a a')) *
           (X.slice κ).outValI (embed X.ι σ) (X.simF Φ F κ) (opI X.o a a') s := by
   have hprep : ∀ i, X.o i ∈ prepSet X.C.prog := fun i => by
     obtain ⟨A, B, h1, -, h3⟩ := X.regs.last_spec i
@@ -535,8 +536,9 @@ theorem slice_step (X : InjCircuit R I rJ) (hσ : IsDensity σ) (κ : J → Bool
         Function.extend_apply' a' (fun _ => false) q this⟩
   rw [outOp_extend (C := X.fixS κ) X.oinj] at h4
   refine Eq.trans (sum_congr rfl fun r _ => ?_) (h4.trans
-    (congrArg₂ (· * ·) (congrArg (fun x => (sg (bf x) : ℂ)) (h5 e)) (congrFun h6 s)))
-  exact congrArg (· * _) (congrArg (fun x => if X.decN κ r = s then (sg (bf x) : ℂ) else 0)
+    (congrArg₂ (· * ·) (congrArg (fun x => (F2.sign ℂ (F2.ofBool x) : ℂ)) (h5 e)) (congrFun h6 s)))
+  exact congrArg (· * _) (congrArg (fun x => if X.decN κ r =
+    s then (F2.sign ℂ (F2.ofBool x) : ℂ) else 0)
     (h5 (outCor (X.fixS κ) (r ∘ Sum.inr ∘ Sum.inl))).symm)
 
 /-- **The outputs of the tower on every logical record `κ`.** If the faults of the tower depend
@@ -548,10 +550,11 @@ theorem slice_out [Fintype J] (X : InjCircuit R I rJ) (hσ : IsDensity σ) (k : 
       (∀ κ l, l ∉ X.fail k Φ → G κ l = 0) ∧ X.CausalF G ∧
       (∀ κ i, ¬ X.hit i k Φ → (e κ).1 i = false ∧ (e κ).2 i = false) ∧
       ∀ (κ : J → Bool) (a a' : I → Bool),
-        ∑ r, (if (X.tower k).ro κ r = κ then sg (bf (sgnI ((X.tower k).cor κ r) a a')) else 0) *
+        ∑ r, (if (X.tower k).ro κ r = κ then F2.sign ℂ (F2.ofBool (sgnI ((X.tower k).cor κ r) a a'))
+          else 0) *
           ((X.tower k).slice κ).outValI (embed (X.tower k).ι σ) (F κ) (opI (X.tower k).o a a') r =
-        sg (bf (sgnI (e κ) a a')) *
-          ∑ s, (if X.ro κ s = κ then sg (bf (sgnI (X.cor κ s) a a')) else 0) *
+        F2.sign ℂ (F2.ofBool (sgnI (e κ) a a')) *
+          ∑ s, (if X.ro κ s = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ s) a a')) else 0) *
             (X.slice κ).outValI (embed X.ι σ) (G κ) (opI X.o a a') s := by
   induction k with
   | zero =>
@@ -569,19 +572,21 @@ theorem slice_out [Fintype J] (X : InjCircuit R I rJ) (hσ : IsDensity σ) (k : 
       obtain ⟨y1, y2⟩ := h5 κ i fun h => hi (Or.inr h)
       exact ⟨(congrArg₂ (· + ·) x1 y1).trans rfl, (congrArg₂ (· + ·) x2 y2).trans rfl⟩
     · let g : ((X.tower k).C.L → Bool) → ℂ := fun r₁ =>
-        if (X.tower k).ro κ r₁ = κ then sg (bf (sgnI ((X.tower k).cor κ r₁) a a')) else 0
+        if (X.tower k).ro κ r₁ = κ then F2.sign ℂ (F2.ofBool (sgnI ((X.tower k).cor κ r₁) a a'))
+          else 0
       have h7 := sum_records ((X.tower k).decN κ)
         (fun r => sgnI ((X.tower k).corN κ r) a a') (h3 κ a a') g
-      rw [Pi.add_apply, sgnI_add, bf_add, sg_add, mul_assoc, ← h6 κ a a']
+      rw [Pi.add_apply, sgnI_add, bf_add, F2.sign_add, mul_assoc, ← h6 κ a a']
       refine Eq.trans (sum_congr rfl fun r _ => ?_) h7
       rw [← mul_assoc]
       refine congrArg (· * _) ?_
       change (if (X.tower k).ro κ ((X.tower k).decN κ r) = κ then
-        sg (bf (sgnI ((X.tower k).corN κ r + (X.tower k).cor κ ((X.tower k).decN κ r)) a a'))
+        F2.sign ℂ (F2.ofBool (sgnI ((X.tower k).corN κ r + (X.tower k).cor κ ((X.tower k).decN κ r))
+          a a'))
           else 0) = g _ * _
       simp only [g]
       split_ifs
-      · rw [sgnI_add, bf_add, sg_add, mul_comm]
+      · rw [sgnI_add, bf_add, F2.sign_add, mul_comm]
       · rw [zero_mul]
 
 /-! ### The output with the controller -/
@@ -613,7 +618,7 @@ variable (σ) in
 faults `F`, corrected as the record says, and tested by the Pauli operator with the words `a`,
 `a'`. -/
 noncomputable def physVal (F : X.C.L → Fault) (a a' : I → Bool) (r : X.C.L → Bool) : ℂ :=
-  sg (bf (sgnI (X.cor (X.dec r) r) a a')) *
+  F2.sign ℂ (F2.ofBool (sgnI (X.cor (X.dec r) r) a a')) *
     (X.slice (X.dec r)).outValI (embed X.ι σ) F (opI X.o a a') r
 
 omit [DecidableEq I] in
@@ -631,7 +636,7 @@ omit [DecidableEq I] in
 /-- The sum over the records, sorted by the logical record that the controller decodes. -/
 theorem sum_physVal_eq [Fintype J] [DecidableEq J] (F : X.C.L → Fault) (a a' : I → Bool) :
     ∑ r, X.physVal σ F a a' r = ∑ κ, ∑ r,
-      (if X.ro κ r = κ then sg (bf (sgnI (X.cor κ r) a a')) else 0) *
+      (if X.ro κ r = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ r) a a')) else 0) *
         (X.slice κ).outValI (embed X.ι σ) F (opI X.o a a') r := by
   rw [sum_comm]
   refine sum_congr rfl fun r _ => ?_
@@ -656,8 +661,8 @@ theorem tower_out [Fintype J] [DecidableEq J] (X : InjCircuit R I rJ) (hσ : IsD
       (∀ κ i, ¬ X.hit i k Φ → (e κ).1 i = false ∧ (e κ).2 i = false) ∧
       (∑ κ, ∑ s, (if X.ro κ s = κ then recDistI (X.slice κ) (embed X.ι σ) (G κ) s else 0) = 1) ∧
       ∀ a a' : I → Bool, ∑ r, (X.tower k).physVal σ F a a' r =
-        ∑ κ, sg (bf (sgnI (e κ) a a')) *
-          ∑ s, (if X.ro κ s = κ then sg (bf (sgnI (X.cor κ s) a a')) else 0) *
+        ∑ κ, F2.sign ℂ (F2.ofBool (sgnI (e κ) a a')) *
+          ∑ s, (if X.ro κ s = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ s) a a')) else 0) *
             (X.slice κ).outValI (embed X.ι σ) (G κ) (opI X.o a a') s := by
   obtain ⟨G, e, h1, h0, h2, h3⟩ := X.slice_out hσ k (F := fun _ => F) (fun _ => hF)
     fun _ _ _ _ => rfl

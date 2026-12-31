@@ -70,11 +70,11 @@ noncomputable def dressing (k : ℕ) (φτ : (Slot L → Bool) → Matrix E E �
   fun p p' => if p.1 = p'.1 then φτ (patBits k p.1) p.2 p'.2 else 0
 
 theorem sgn_zsign (s : Slot L) (b : Bits L) :
-    SignExpansion.sgn (decide (zsign s b < 0)) = (zsign s b : ℂ) := by
+    F2.boolSign ℂ (decide (zsign s b < 0)) = (zsign s b : ℂ) := by
   have h := abs_zsign s b
   rcases abs_eq (zero_le_one) |>.1 h with h1 | h1
-  · rw [h1]; simp [SignExpansion.sgn]
-  · rw [h1]; simp [SignExpansion.sgn]
+  · rw [h1]; simp [F2.boolSign]
+  · rw [h1]; simp [F2.boolSign]
 
 omit [Fintype E] [DecidableEq E] in
 /-- **The dressing is a fault of the slots of the period.** -/

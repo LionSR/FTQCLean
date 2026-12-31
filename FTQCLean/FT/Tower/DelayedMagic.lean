@@ -234,17 +234,18 @@ theorem chiR_chD (a2 a6 : Bool) (r : Fin 7 → Bool) :
 /-- The probability of the outcomes `b` at `2` and `x` at `6`, in the Fourier transform. -/
 theorem sum_indD (μ : (Fin 7 → Bool) → ℝ) (b x : Bool) :
     ∑ r, (if r 2 = b ∧ r 6 = x then μ r else 0) =
-      (fhat μ (chD false false) + sgnB b * fhat μ (chD true false) +
-        sgnB x * fhat μ (chD false true) + sgnB b * sgnB x * fhat μ (chD true true)) / 4 := by
+      (fhat μ (chD false false) + F2.boolSign ℝ b * fhat μ (chD true false) +
+        F2.boolSign ℝ x * fhat μ (chD false true) + F2.boolSign ℝ b * F2.boolSign ℝ x * fhat μ (chD
+          true true)) / 4 := by
   have e : ∀ r, (if r 2 = b ∧ r 6 = x then μ r else 0) =
-      (μ r * chiR (chD false false) r + sgnB b * (μ r * chiR (chD true false) r) +
-        sgnB x * (μ r * chiR (chD false true) r) +
-          sgnB b * sgnB x * (μ r * chiR (chD true true) r)) / 4 := by
+      (μ r * chiR (chD false false) r + F2.boolSign ℝ b * (μ r * chiR (chD true false) r) +
+        F2.boolSign ℝ x * (μ r * chiR (chD false true) r) +
+          F2.boolSign ℝ b * F2.boolSign ℝ x * (μ r * chiR (chD true true) r)) / 4 := by
     intro r
     rw [chiR_chD, chiR_chD, chiR_chD, chiR_chD]
     generalize r 2 = u
     generalize r 6 = v
-    cases u <;> cases v <;> cases b <;> cases x <;> norm_num [sgnB] <;> ring
+    cases u <;> cases v <;> cases b <;> cases x <;> norm_num [F2.boolSign] <;> ring
   rw [Finset.sum_congr rfl fun r _ => e r]
   simp only [fhat, ← Finset.sum_div, Finset.sum_add_distrib, ← Finset.mul_sum]
 
@@ -276,7 +277,7 @@ theorem tInjD_adaptLaw : tInjD.adaptLaw rhoA = fun x =>
   have hs : (Real.sqrt 2)⁻¹ = Real.sqrt 2 / 2 := by
     field_simp
     rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  cases x <;> norm_num [sgnB, hs] <;> ring
+  cases x <;> norm_num [F2.boolSign, hs] <;> ring
 
 /-- **The threshold theorem for the `T` injection with a delayed correction**: for
 `0 ≤ p ≤ p_th` and every Pauli noise of rate at most `p` on the level `l` of the tower, run on the

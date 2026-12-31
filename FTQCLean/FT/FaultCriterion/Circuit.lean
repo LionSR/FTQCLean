@@ -66,7 +66,7 @@ the outcome of a measurement is reported wrongly, so that the value `-1` is kept
 noncomputable def Op.toMatrix (w : κ → F2 → ℂ) (b : F2) :
     Op β κ → Matrix (β → F2) (β → F2) ℂ
   | .clifford U => ((U : Matrix.unitaryGroup (β → F2) ℂ) : Matrix (β → F2) (β → F2) ℂ)
-  | .measure P _ => (2⁻¹ : ℂ) • (1 + sgn b • Pauli.toMatrix P)
+  | .measure P _ => (2⁻¹ : ℂ) • (1 + F2.sign ℂ b • Pauli.toMatrix P)
   | .gate j q => Matrix.diagonal fun y => w j (y q)
 
 /-- A fault at a location: a Pauli error on any qubits after the operation, and a wrong outcome,
@@ -229,22 +229,23 @@ theorem stepMap_clifford (U : Clifford β) (f : Fault β) (M : Matrix (β → F2
   rfl
 
 theorem W_single_Z (q : β) (y : β → F2) (φ : (β → F2) → ℂ) :
-    (W (Z q : Pauli β).toSymp *ᵥ φ) y = sgn (y q) * φ y := by
+    (W (Z q : Pauli β).toSymp *ᵥ φ) y = F2.sign ℂ (y q) * φ y := by
   rw [W, herm_toSymp_Z]
-  simp [Matrix.mulVec, dotProduct, toMatrix_Z_apply, sgn]
+  simp [Matrix.mulVec, dotProduct, toMatrix_Z_apply, F2.sign]
 
 theorem stepMap_gate (j : κ) (q : β) (f : Fault β) (M : Matrix (β → F2) (κ → F2) ℂ) :
     stepMap (.gate j q) f M = act (f.1, 0)
-      (proj (sgn (0 + 0)) ((Z q : Pauli β).toSymp, (Z j : Pauli κ).toSymp) M) := by
-  have h : ∀ y x, proj (sgn (0 + 0)) ((Z q : Pauli β).toSymp, (Z j : Pauli κ).toSymp) M y x =
+      (proj (F2.sign ℂ (0 + 0)) ((Z q : Pauli β).toSymp, (Z j : Pauli κ).toSymp) M) := by
+  have h : ∀ y x, proj (F2.sign ℂ (0 + 0)) ((Z q : Pauli β).toSymp, (Z j : Pauli κ).toSymp) M y x =
       pick x j (y q) * M y x := by
     intro y x
     have h1 : (W (Z q : Pauli β).toSymp * M * W (Z j : Pauli κ).toSymp) y x =
-        sgn (y q) * sgn (x j) * M y x := by
+        F2.sign ℂ (y q) * F2.sign ℂ (x j) * M y x := by
       rw [W, W, herm_toSymp_Z, herm_toSymp_Z]
-      simp [Matrix.mul_apply, toMatrix_Z_apply, sgn, mul_right_comm]
+      simp [Matrix.mul_apply, toMatrix_Z_apply, F2.sign, mul_right_comm]
     rw [proj, act]
-    simp only [Matrix.smul_apply, Matrix.add_apply, h1, add_zero, sgn_zero, one_smul, smul_eq_mul,
+    simp only [Matrix.smul_apply, Matrix.add_apply, h1, add_zero, F2.sign_zero, one_smul,
+      smul_eq_mul,
       pick]
     rcases F2.eq_zero_or_eq_one (y q) with hy | hy <;>
       rcases F2.eq_zero_or_eq_one (x j) with hx | hx <;> simp [hy, hx] <;> ring
@@ -256,22 +257,23 @@ theorem stepMap_gate (j : κ) (q : β) (f : Fault β) (M : Matrix (β → F2) (�
 
 /-- The bit of the sign of a Hermitian Pauli operator. -/
 theorem exists_sgn {P : Pauli β} (hP : P.IsHermitian) :
-    ∃ s : F2, Pauli.toMatrix P = sgn s • W P.toSymp := by
+    ∃ s : F2, Pauli.toMatrix P = F2.sign ℂ s • W P.toSymp := by
   rcases isHermitian_iff_eq_herm.1 hP with h | h
-  · exact ⟨0, by rw [sgn_zero, one_smul]; exact congrArg _ h⟩
+  · exact ⟨0, by rw [F2.sign_zero, one_smul]; exact congrArg _ h⟩
   · refine ⟨1, ?_⟩
-    rw [sgn_one, neg_one_smul, ← toMatrix_neg]
+    rw [F2.sign_one, neg_one_smul, ← toMatrix_neg]
     exact congrArg _ h
 
 theorem stepMap_measure (P : Pauli β) (hP : P.IsHermitian) {s : F2}
-    (hs : Pauli.toMatrix P = sgn s • W P.toSymp) (f : Fault β)
+    (hs : Pauli.toMatrix P = F2.sign ℂ s • W P.toSymp) (f : Fault β)
     (M : Matrix (β → F2) (κ → F2) ℂ) :
-    stepMap (.measure P hP) f M = act (f.1, 0) (proj (sgn (s + f.2)) (P.toSymp, 0) M) := by
+    stepMap (.measure P hP) f M = act (f.1, 0) (proj (F2.sign ℂ (s + f.2)) (P.toSymp, 0) M) := by
   rw [act, proj, act]; simp only [W_zero, Matrix.mul_one]
-  have : (2⁻¹ : ℂ) • (M + sgn (s + f.2) • (W P.toSymp * M)) =
-      ((2⁻¹ : ℂ) • (1 + sgn f.2 • Pauli.toMatrix P)) * M := by
-    rw [hs, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, smul_smul, Matrix.smul_mul, sgn_add,
-      mul_comm (sgn s)]
+  have : (2⁻¹ : ℂ) • (M + F2.sign ℂ (s + f.2) • (W P.toSymp * M)) =
+      ((2⁻¹ : ℂ) • (1 + F2.sign ℂ f.2 • Pauli.toMatrix P)) * M := by
+    rw [hs, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, smul_smul, Matrix.smul_mul,
+      F2.sign_add,
+      mul_comm (F2.sign ℂ s)]
   rw [this]
   rfl
 
@@ -304,14 +306,15 @@ theorem Tracks.runMap : ∀ (cs : List (Op β κ)) (Φ : V →ₗ[F2] (Fin cs.le
         exact ⟨L', K, p + A', by simp only [stepMap_clifford]; exact h'.fault p⟩
       | measure P hP =>
         obtain ⟨s, hs⟩ := exists_sgn hP
-        have h0 : proj (sgn s) (P.toSymp, 0) (v 0) ≠ 0 := by
+        have h0 : proj (F2.sign ℂ s) (P.toSymp, 0) (v 0) ≠ 0 := by
           rw [stepMap_measure P hP hs, map_zero] at hne'
           simpa using act_ne_zero hne'
         obtain ⟨L', K', A', h'⟩ := h.project (P.toSymp, 0) s t h0
         exact ⟨L', K', p + A', by
           simp only [stepMap_measure P hP hs]; exact h'.fault p⟩
       | gate j q =>
-        have h0 : proj (sgn 0) ((Z q : Pauli β).toSymp, (Z j : Pauli κ).toSymp) (v 0) ≠ 0 := by
+        have h0 : proj (F2.sign ℂ 0) ((Z q : Pauli β).toSymp, (Z j : Pauli κ).toSymp) (v 0) ≠ 0 :=
+          by
           rw [stepMap_gate] at hne'
           simpa using act_ne_zero hne'
         obtain ⟨L', K', A', h'⟩ := h.project _ 0 0 h0
@@ -382,7 +385,7 @@ theorem Tracks.mul_prod {v : V → Matrix (β → F2) (κ → F2) ℂ} {L : Subm
       fun h0 => hne (by rw [h0, Matrix.mul_zero])
     obtain ⟨s, hs⟩ := exists_sgn (hP P List.mem_cons_self)
     have e : ∀ M : Matrix (β → F2) (κ → F2) ℂ,
-        ((2 : ℂ)⁻¹ • (1 + Pauli.toMatrix P)) * M = proj (sgn s) (P.toSymp, 0) M := fun M => by
+        ((2 : ℂ)⁻¹ • (1 + Pauli.toMatrix P)) * M = proj (F2.sign ℂ s) (P.toSymp, 0) M := fun M => by
       rw [proj, act]; simp only [W_zero, Matrix.mul_one]
       rw [hs, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul]
     simp only [e] at hne ⊢
@@ -452,7 +455,7 @@ def zFaults (cs : List (Op β κ)) (a : κ → F2) : Fin cs.length → Fault β 
 omit [Fintype κ] [DecidableEq κ] in
 theorem run_zFaults (x a : κ → F2) : ∀ (cs : List (Op β κ)) (ψ : (β → F2) → ℂ),
     run (pick x) cs (zFaults cs a) ψ =
-      sgn ((labels cs).map fun j => a j * x j).sum • run (pick x) cs 0 ψ
+      F2.sign ℂ ((labels cs).map fun j => a j * x j).sum • run (pick x) cs 0 ψ
   | [], ψ => by simp [run, labels]
   | o :: cs, ψ => by
     have hlin : ∀ (s : ℂ) (φ : (β → F2) → ℂ),
@@ -469,9 +472,9 @@ theorem run_zFaults (x a : κ → F2) : ∀ (cs : List (Op β κ)) (ψ : (β →
     | measure P hP => rfl
     | gate j q =>
       have h3 : W (a j • (Z q : Pauli β).toSymp) *ᵥ ((Op.gate j q).toMatrix (pick x) 0 *ᵥ ψ) =
-          sgn (a j * x j) • ((Op.gate j q).toMatrix (pick x) 0 *ᵥ ψ) := by
+          F2.sign ℂ (a j * x j) • ((Op.gate j q).toMatrix (pick x) 0 *ᵥ ψ) := by
         rcases F2.eq_zero_or_eq_one (a j) with h | h
-        · rw [h, zero_smul, W_zero, Matrix.one_mulVec, zero_mul, sgn_zero, one_smul]
+        · rw [h, zero_smul, W_zero, Matrix.one_mulVec, zero_mul, F2.sign_zero, one_smul]
         · rw [h, one_smul, one_mul]
           ext y
           rw [W_single_Z]
@@ -480,8 +483,9 @@ theorem run_zFaults (x a : κ → F2) : ∀ (cs : List (Op β κ)) (ψ : (β →
           · rw [hy]
           · rw [Pi.single_eq_of_ne hy]; ring
       have h4 : (labels (Op.gate j q :: cs)) = j :: labels cs := by simp [labels, Op.label]
-      rw [h4, List.map_cons, List.sum_cons, sgn_add, W_zero, Matrix.one_mulVec, mul_comm, mul_smul,
-        ← hlin (sgn (a j * x j))]
+      rw [h4, List.map_cons, List.sum_cons, F2.sign_add, W_zero, Matrix.one_mulVec, mul_comm,
+        mul_smul,
+        ← hlin (F2.sign ℂ (a j * x j))]
       exact congrArg _ (congrArg _ h3)
 
 /-- A `Z` fault right after a gate is a `Z` error on its resource state. -/
@@ -493,9 +497,9 @@ theorem runMap_zFaults (cs : List (Op β κ)) (hnd : (labels cs).Nodup)
     rw [← List.sum_toFinset _ hnd, dotProduct]
     exact Finset.sum_congr (Finset.eq_univ_iff_forall.2 fun j => List.mem_toFinset.2 (hall j))
       fun _ _ => rfl
-  have h2 : (runMap cs 0 M * W (Symp.mk 0 a)) y x = sgn (a ⬝ᵥ x) * runMap cs 0 M y x := by
+  have h2 : (runMap cs 0 M * W (Symp.mk 0 a)) y x = F2.sign ℂ (a ⬝ᵥ x) * runMap cs 0 M y x := by
     have h3 : numY (Symp.mk 0 a : Symp κ F2) = 0 := by simp [numY]
-    simp [Matrix.mul_apply, Pauli.toMatrix_apply, sgn, mul_comm, h3]
+    simp [Matrix.mul_apply, Pauli.toMatrix_apply, F2.sign, mul_comm, h3]
   rw [h2]
   simp only [runMap, Matrix.of_apply]
   rw [run_zFaults, h1]

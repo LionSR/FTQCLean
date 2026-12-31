@@ -21,10 +21,6 @@ namespace LatticeSurgery.Seam.Parallel.Initialization
 variable {Q V J M : Type} [Fintype V] [DecidableEq V] [Fintype Q] [DecidableEq Q]
   [Fintype J] [AddCommMonoid M]
 
-theorem twice {U : Type} (u : U → F2) : u + u = 0 := by
-  funext i
-  exact CharTwo.add_self_eq_zero _
-
 namespace Shadow
 
 variable (D : Shadow V Q) (G : SimpleGraph V)
@@ -70,7 +66,7 @@ theorem divideWith (dec : Decoder P) (ch : dec.IsClusterHalving)
   let e := f + dec.decode (P.H *ᵥ f)
   let W := F2.support e
   have he : P.H *ᵥ e = 0 := by
-    rw [show e = f + _ from rfl, Matrix.mulVec_add, ch.1, twice]
+    rw [show e = f + _ from rfl, Matrix.mulVec_add, ch.1, F2.vec_add_self]
   have all (S : Finset V) (sub : S ⊆ W) (iso : Isolated P.adjGraph S W) :
       ∃ x, β x = α (F2.restrict S e) ∧ D.Covered P.adjGraph (F2.support f) S (F2.support x) := by
     induction S using Finset.strongInductionOn with

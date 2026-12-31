@@ -224,7 +224,7 @@ theorem roughMergeSplit_cosetState (a b : SurfaceQubit m → F2) (t : Fin (m + 1
     exact Finset.sum_congr rfl fun c _ => by ring
   have e1 : ∀ {ι : Type} (a f x : ι → F2), a + (f + x) = a + x + f := fun a f x => by
     rw [add_comm f x, add_assoc]
-  rw [hsign, negOnePow_val_add, e1, e1, pow_succ]
+  rw [hsign, F2.neg_one_pow_val_add, e1, e1, pow_succ]
   ring
 
 /-- The joint logical operator `X̄_top X̄_bot` of the two patches is the `X` string along the two

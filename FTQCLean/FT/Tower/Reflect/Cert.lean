@@ -82,7 +82,7 @@ def getM (L : List MP) (i : ℕ) : MP := L.getD i oneM
 def prodIdx (pos : List ℕ) (L : List MP) (idx : List ℕ) : MP := prodM pos (idx.map (getM L))
 
 /-- The vector of a mask: `x ⬝ u` as a function of the qubit `q`. -/
-def decV {Q' : Type} (N : Num Q') (m : ℕ) : Q' → F2 := fun q => b2f (m.testBit (N.ι q))
+def decV {Q' : Type} (N : Num Q') (m : ℕ) : Q' → F2 := fun q => F2.ofBool (m.testBit (N.ι q))
 
 /-- Whether every element of a list occurs an even number of times. -/
 def evenR (l : List ℕ) : Bool := l.all fun n => l.count n % 2 == 0
@@ -109,12 +109,12 @@ theorem getM_mem {L : List MP} {i : ℕ} (hi : i < L.length) : getM L i ∈ L :=
   exact List.getElem_mem hi
 
 theorem b2f_testBit_xor (a b k : ℕ) :
-    b2f ((a ^^^ b).testBit k) = b2f (a.testBit k) + b2f (b.testBit k) := by
+    F2.ofBool ((a ^^^ b).testBit k) = F2.ofBool (a.testBit k) + F2.ofBool (b.testBit k) := by
   rw [Nat.testBit_xor, b2f_xor]
 
 theorem b2f_testBit_xorSel (sel : ℕ) (L : List ℕ) (k : ℕ) :
-    b2f ((xorSel sel L).testBit k) =
-      ∑ i ∈ range L.length, b2f (sel.testBit i) * b2f ((L.getD i 0).testBit k) := by
+    F2.ofBool ((xorSel sel L).testBit k) =
+      ∑ i ∈ range L.length, F2.ofBool (sel.testBit i) * F2.ofBool ((L.getD i 0).testBit k) := by
   induction L generalizing sel with
   | nil => simp [xorSel]
   | cons m L ih =>
@@ -142,7 +142,8 @@ theorem evenR_spec {l : List ℕ} (h : evenR l = true) : ∀ n ∈ l, l.count n 
   simpa using this
 
 theorem decV_xorSel (sel : ℕ) (H : List ℕ) :
-    decV N (xorSel sel H) = ∑ i ∈ range H.length, b2f (sel.testBit i) • decV N (H.getD i 0) := by
+    decV N (xorSel sel H) = ∑ i ∈ range H.length, F2.ofBool (sel.testBit i) • decV N (H.getD i 0) :=
+      by
   funext q
   rw [decV, b2f_testBit_xorSel, Finset.sum_apply]
   rfl
@@ -173,7 +174,7 @@ noncomputable def kerInd (H : List ℕ) (c : ℂ) : (Q' → F2) → ℂ :=
 theorem dotProduct_decV_eq {pos : List ℕ} (hpos : Enum N pos) (m : ℕ) (u : Q' → F2) :
     decV N m ⬝ᵥ u = ((pos.filter m.testBit).map fun i => u (N.dq i)).sum := by
   have h1 : ∀ l : List ℕ, ((l.filter m.testBit).map fun i => u (N.dq i)).sum =
-      (l.map fun i => b2f (m.testBit i) * u (N.dq i)).sum := by
+      (l.map fun i => F2.ofBool (m.testBit i) * u (N.dq i)).sum := by
     intro l
     induction l with
     | nil => rfl
@@ -188,7 +189,7 @@ theorem dotProduct_decV_eq {pos : List ℕ} (hpos : Enum N pos) (m : ℕ) (u : Q
   simp [decV, N.dq_ι]
 
 theorem I_pow_mul_sgnC_eq_one (n : ℕ) (d : Bool) (h : (n + (if d then 2 else 0)) % 4 = 0) :
-    Complex.I ^ ((n : ZMod 4).val) * sgnC (b2f d) = 1 := by
+    Complex.I ^ ((n : ZMod 4).val) * sgnC (F2.ofBool d) = 1 := by
   rw [ZMod.val_natCast]
   cases d
   · simp only [Bool.false_eq_true, ↓reduceIte, add_zero] at h
@@ -225,10 +226,10 @@ theorem fixes_of_indCheck {pos : List ℕ} (hpos : Enum N pos) (H : List ℕ) (c
       change decV N m.z ⬝ᵥ u = 0
       rw [hz]
       exact dotProduct_decV_xorSel N sel H u hu
-    have hzx : (decP N m).p.z ⬝ᵥ (decP N m).p.x = b2f (dotM pos m.z m.x) :=
+    have hzx : (decP N m).p.z ⬝ᵥ (decP N m).p.x = F2.ofBool (dotM pos m.z m.x) :=
       (dotM_eq N hpos m.z m.x).symm
     rw [dotProduct_add, hzu, zero_add, hzx]
-    change Complex.I ^ ((m.ph : ZMod 4).val) * sgnC (b2f (dotM pos m.z m.x)) * c = c
+    change Complex.I ^ ((m.ph : ZMod 4).val) * sgnC (F2.ofBool (dotM pos m.z m.x)) * c = c
     rw [I_pow_mul_sgnC_eq_one _ _ hph, one_mul]
   · rw [ite_eq_right (mt hcond.1 hu), ite_eq_right hu, mul_zero]
 
@@ -345,7 +346,7 @@ theorem decP_stepM_emb (o : RawOp) (ho : N₀.Valid o) (n : ℕ) (S : List MP) :
   have h1 : N.ι (ε (N₀.dq q1)) = q1 := (hN _).trans ho.2.1
   have hZ : ∀ m : MP, m.x.testBit q0 = m.x.testBit (N.ι (ε (N₀.dq q0))) := fun m => by rw [h0]
   have hX : ∀ m : MP, m.z.testBit q0 = m.z.testBit (N.ι (ε (N₀.dq q0))) := fun m => by rw [h0]
-  have hpow : ∀ q : Q', b2f ((2 ^ q0).testBit (N.ι q)) =
+  have hpow : ∀ q : Q', F2.ofBool ((2 ^ q0).testBit (N.ι q)) =
       (Pi.single (ε (N₀.dq q0)) (1 : F2) : Q' → F2) q := by
     intro q
     rw [Nat.testBit_two_pow, Pi.single_apply]
@@ -492,7 +493,7 @@ theorem usable_of_usableOK (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (S�
     · change ((g.ph : ℕ) : ZMod 4) = 0
       rw [← Nat.cast_zero]
       exact natCast_zmod4_eq_of_mod (by simpa using hph)
-    · change b2f (g.z.testBit (N.ι q)) = 0
+    · change F2.ofBool (g.z.testBit (N.ι q)) = 0
       rcases hz (N.ι q) (hpos.mem q) with h0 | h1
       · rw [h0, b2f_false]
       · obtain ⟨j, hj⟩ := hanc₂ _ h1
@@ -512,9 +513,9 @@ theorem usable_of_usableOK (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (S�
       rw [hx, hz, natCast_zmod4_eq_of_mod hph]
     · rw [← decP_prodM N hpos]
       exact sgnBit_eq_of_even_append _ _ (evenR_spec hev) u
-    · change b2f (g.x.testBit _) = 0
+    · change F2.ofBool (g.x.testBit _) = 0
       rw [(hanc _ (hanc₁ j)).1, b2f_false]
-    · change b2f (g.z.testBit _) = 0
+    · change F2.ofBool (g.z.testBit _) = 0
       rw [(hanc _ (hanc₁ j)).2, b2f_false]
 
 theorem fixes_prodIdx (Tm : List MP) (τ : ℕ → F2) (ψ : (Q ⊕ R → F2) → ℂ)
@@ -530,7 +531,7 @@ theorem fixes_prodIdx (Tm : List MP) (τ : ℕ → F2) (ψ : (Q ⊕ R → F2) �
     exact SPauli.fixes_one τ ψ
 
 theorem phase_decP_of_even (m : MP) (h : m.ph % 2 = 0) :
-    (decP N m).p.phase = 2 * ((b2f (m.ph % 4 == 2)).val : ZMod 4) := by
+    (decP N m).p.phase = 2 * ((F2.ofBool (m.ph % 4 == 2)).val : ZMod 4) := by
   change ((m.ph : ℕ) : ZMod 4) = _
   rw [← ZMod.natCast_mod]
   have : m.ph % 4 = 0 ∨ m.ph % 4 = 2 := by omega
@@ -568,14 +569,14 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
     fixes_prodIdx N₀ N hpos hN Tm _ _ hT
   refine factorCert_of_target (N₀.frag L hL) a (S₀m.map (decP N)) E W t hE
     (r := dgM.length) (s := trM.length)
-    (fun i => decP N (getM dgM i)) (fun i => b2f ((getM dgM i).ph % 4 == 2))
+    (fun i => decP N (getM dgM i)) (fun i => F2.ofBool ((getM dgM i).ph % 4 == 2))
     (fun j => decP N (getM trM j)) (fun j => decV N (D.rd.getD j 0))
     (fun i => usable_of_usableOK N₀ N hpos hN L hL S₀m a anc hanc₁ hanc₂ _ _ (hd i i.isLt).2)
     (fun j => usable_of_usableOK N₀ N hpos hN L hL S₀m a anc hanc₁ hanc₂ _ _ (ht j j.isLt))
     (fun i => by funext q; simp [decP, (hd i i.isLt).1.1])
     (fun i => phase_decP_of_even N₀ N hpos hN _ (hd i i.isLt).1.2)
     (fun j k => by
-      have h := congrArg b2f (hcx j j.isLt k k.isLt)
+      have h := congrArg F2.ofBool (hcx j j.isLt k k.isLt)
       rw [dotM_eq N hpos] at h
       refine h.trans ?_
       by_cases hjk : j = k
@@ -584,17 +585,17 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
         have : (j.val == k.val) = false := by simpa using Fin.val_ne_of_ne hjk
         rw [this, b2f_false])
     (fun i j => by
-      have h := congrArg b2f (hzx i i.isLt j j.isLt)
+      have h := congrArg F2.ofBool (hzx i i.isLt j j.isLt)
       rw [dotM_eq N hpos, b2f_false] at h
       exact h)
-    (fun q i => b2f ((D.ab.getD (N.ι q) (0, 0)).1.testBit i))
-    (fun q j => b2f ((D.ab.getD (N.ι q) (0, 0)).2.testBit j))
+    (fun q i => F2.ofBool ((D.ab.getD (N.ι q) (0, 0)).1.testBit i))
+    (fun q j => F2.ofBool ((D.ab.getD (N.ι q) (0, 0)).2.testBit j))
     (fun q q' => by
-      have h := congrArg b2f (hspan (N.ι q) (hpos.mem q) (N.ι q') (hpos.mem q'))
+      have h := congrArg F2.ofBool (hspan (N.ι q) (hpos.mem q) (N.ι q') (hpos.mem q'))
       rw [b2f_testBit_xor, b2f_testBit_xorSel, b2f_testBit_xorSel] at h
-      rw [Fin.sum_univ_eq_sum_range (fun i => b2f ((D.ab.getD (N.ι q) (0, 0)).1.testBit i) *
+      rw [Fin.sum_univ_eq_sum_range (fun i => F2.ofBool ((D.ab.getD (N.ι q) (0, 0)).1.testBit i) *
         (decP N (getM dgM i)).p.z q'), Fin.sum_univ_eq_sum_range (fun j =>
-        b2f ((D.ab.getD (N.ι q) (0, 0)).2.testBit j) * decV N (D.rd.getD j 0) q')]
+        F2.ofBool ((D.ab.getD (N.ι q) (0, 0)).2.testBit j) * decV N (D.rd.getD j 0) q')]
       rw [List.length_map, hrdlen] at h
       have e1 : ∀ i, ((dgM.map (·.z)).getD i 0) = (getM dgM i).z := fun i => by
         rw [getM, List.getD_eq_getElem?_getD, List.getElem?_map, List.getD_eq_getElem?_getD]
@@ -611,7 +612,7 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
     (fun j => by rw [htrT]; exact hfixW _)
     (decV N cm)
     (fun j => by
-      have h := congrArg b2f (hrc j j.isLt)
+      have h := congrArg F2.ofBool (hrc j j.isLt)
       rw [dotM_eq N hpos, b2f_false] at h
       exact h)
     hc

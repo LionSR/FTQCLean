@@ -78,14 +78,6 @@ theorem flipIn_extendInl_add (f f' : Symp G.B F2) :
       U.frag.flipIn (extendInl f) 0 + U.frag.flipIn (extendInl f') 0 := by
   rw [extendInl_add, ← U.frag.flipIn_add, add_zero]
 
-private theorem f2_eq_of_add_eq_zero' {a b : F2} (h : a + b = 0) : a = b := by
-  revert a b
-  decide
-
-private theorem f2_eq_zero_of_eq_add_self {a : F2} (h : a = a + a) : a = 0 := by
-  revert a
-  decide
-
 /-- **One correction clause from the logical operators and the small errors**: let `o` be an
 additive output coordinate, `tr` a rule additive at `RU`, and `lg` a coordinate vanishing on the
 isotropic subspace `V`. If on every logical operator `m ∈ dual V` the flip lies in `RU` and the
@@ -111,7 +103,7 @@ theorem correct_of_checks {V : Submodule F2 (Symp G.B F2)} {t : ℕ}
   have hlm : lg (e + f) = lg l := by
     have h := hlg _ hn
     rw [map_add] at h
-    exact f2_eq_of_add_eq_zero' h
+    exact CharTwo.add_eq_zero.1 h
   obtain ⟨hR, hm'⟩ := hdual _ hm
   calc o e + tr (U.frag.flipIn (extendInl e) 0)
       = (o (e + f) + tr (U.frag.flipIn (extendInl (e + f)) 0)) +
@@ -171,11 +163,11 @@ theorem forall_mem_of_le_span {W : Submodule F2 (Symp G.B F2)} {gens : Set (Symp
   have ho0 : o 0 = 0 := by
     have h := ho 0 0
     rw [add_zero] at h
-    exact f2_eq_zero_of_eq_add_self h
+    exact left_eq_add.1 h
   have htr0 : tr 0 = 0 := by
     have h := htr 0 hRU0 0
     rw [add_zero] at h
-    exact f2_eq_zero_of_eq_add_self h
+    exact left_eq_add.1 h
   have hzero : U.frag.flipIn (extendInl (0 : Symp G.B F2)) 0 ∈ RU ∧
       o 0 + tr (U.frag.flipIn (extendInl (0 : Symp G.B F2)) 0) = lg 0 := by
     rw [hf0, ho0, htr0, map_zero, add_zero]

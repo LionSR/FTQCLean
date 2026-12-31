@@ -208,7 +208,7 @@ where `T_x = ω^x` and `ω² = i`. -/
 theorem tPhase_mul_phaseM {ω : ℂ} (hω : ω * ω = Complex.I) (m u : F2) :
     (if m + u = 1 then ω else 1) * phaseM (if m = 1 then 1 else 0) u u =
       (if m = 1 then ω else 1) * (if u = 1 then ω else 1) := by
-  rcases f2_cases m with rfl | rfl <;> rcases f2_cases u with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one u with rfl | rfl <;>
     simp [phaseM, hω, show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 4).val = 1 from rfl]
 
 /-- The square of `e^{iπ/4}` is `i`. -/

@@ -187,13 +187,6 @@ theorem le_two_mul_card_of_smallGap {d γ : ℕ} (hd : P.DistGE d) {f : ι → F
   obtain ⟨n, hn⟩ := exists_isBiased_of_smallGap h (Nat.cast_nonneg γ)
   exact_mod_cast hn.hammingNorm_le hd
 
-theorem hammingNorm_indicator_eq (s : Finset ι) :
-    hammingNorm (F2.indicator s) = #s := by
-  unfold hammingNorm
-  congr 1
-  ext i
-  simp [F2.indicator_apply]
-
 /-- **Optimality.** Let `ℓ` be the support of a logical operator of the least weight `d`, and `E ⊆
 ℓ` a set of faults with `d + γ < 2 |E|`. The syndrome of `E` has a gap of more than `γ`, and every
 minimum-weight decoder fails on it. With `lt_two_mul_card_of_accepted_fail`, the least number of
@@ -218,7 +211,7 @@ theorem accepted_fail_of_subset {d γ : ℕ} (hd : P.DistGE d) {ℓ E : Finset �
       rcases F2.eq_zero_or_eq_one ((P.H *ᵥ F2.indicator E) i) with b | b <;>
       simp_all
   have hw₀ : hammingNorm n₀ + #E = d := by
-    rw [hn₀, hammingNorm_indicator_eq, card_sdiff_add_card_eq_card hE, hcard]
+    rw [hn₀, F2.hammingNorm_indicator, card_sdiff_add_card_eq_card hE, hcard]
   -- every correction in another class than `n₀` has at least `|E|` faults
   have key : ∀ e, P.H *ᵥ e = P.H *ᵥ F2.indicator E → P.L *ᵥ e ≠ P.L *ᵥ n₀ →
       #E ≤ hammingNorm e := by

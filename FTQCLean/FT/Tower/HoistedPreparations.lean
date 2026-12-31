@@ -792,7 +792,7 @@ theorem pmatO_some_apply_zero {Q' : Type} [Fintype Q'] [DecidableEq Q'] (w : PV 
     pmatO (some w) (0 : Q' → F2) 0 = if w.2.1 = 0 then Pauli.phaseChar w.1 else 0 := by
   obtain ⟨k, u, v⟩ := w
   simp only [pmatO, pmat4, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add,
-    dotProduct_zero, sg_zero]
+    dotProduct_zero, F2.sign_zero]
   by_cases hu : u = 0
   · subst hu; simp
   · have h0 : ¬ (0 : Q' → F2) = toF u := fun h => hu (toF_injective (by rw [← h, toF_zero]))

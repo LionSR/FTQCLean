@@ -351,10 +351,6 @@ open scoped Kronecker Matrix.Norms.L2Operator
 
 variable {b : Type} [Fintype b] [DecidableEq b]
 
-theorem sum_zmod_two' {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) :
-    ∑ i, f i = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The frame operators `X^a Z^c` of the Pauli group modulo phases, `G = ℤ₂ × ℤ₂`. -/
 noncomputable def xzOp (g : ZMod 2 × ZMod 2) : Matrix (ZMod 2) (ZMod 2) ℂ :=
   (if g.1 = 0 then 1 else pauliX) * (if g.2 = 0 then 1 else pauliZ)
@@ -388,7 +384,7 @@ theorem isEulerianCycle_eulerXZ : IsEulerianCycle xzNext (0, 0) eulerXZ := by
 
 theorem pauliX_mul_xzOp (g : ZMod 2 × ZMod 2) : pauliX * xzOp g = xzOp (xzNext false g) := by
   obtain ⟨a, c⟩ := g
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     simp [xzOp, xzNext, ← mul_assoc, pauliX_mul_self, show (1 : ZMod 2) + 1 = 0 from rfl]
 
 theorem pauliZ_mul_xzOp (g : ZMod 2 × ZMod 2) :
@@ -397,8 +393,8 @@ theorem pauliZ_mul_xzOp (g : ZMod 2 × ZMod 2) :
   have hZX : pauliZ * pauliX = -(pauliX * pauliZ) := by rw [pauliX_mul_pauliZ, neg_neg]
   have h3 : pauliZ * (pauliX * pauliZ) = -pauliX := by
     rw [← mul_assoc, hZX, neg_mul, mul_assoc, pauliZ_mul_self, mul_one]
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     simp [xzOp, xzNext, hZX, h3, pauliZ_mul_self, show (1 : ZMod 2) + 1 = 0 from rfl]
 
 omit [DecidableEq b] in
@@ -442,7 +438,7 @@ theorem twirl_xzFrame (x : Matrix (ZMod 2 × b) (ZMod 2 × b) ℂ) :
   have hc : ((4 : ℕ) : ℂ) = 4 := by norm_num
   have hc2 : ((2 : ℕ) : ℂ) = 2 := by norm_num
   rw [hc, hc2] at h
-  rw [twirl, Fintype.sum_prod_type, sum_zmod_two', sum_zmod_two', sum_zmod_two', bathPart, ← h]
+  rw [twirl, Fintype.sum_prod_type, F2.sum_eq, F2.sum_eq, F2.sum_eq, bathPart, ← h]
   have hXZ : pauliX * pauliZ = (-Complex.I) • pauliY := by
     rw [pauliX_mul_pauliZ, pauliZ_mul_pauliX, neg_smul]
   have hZX : pauliZ * pauliX = Complex.I • pauliY := pauliZ_mul_pauliX

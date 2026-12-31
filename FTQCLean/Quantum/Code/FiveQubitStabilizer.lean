@@ -37,17 +37,19 @@ open Matrix Module MagicTwirl SteaneTransversal
 
 namespace Code442
 
-attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
+attribute [local simp] F2.add_self
 
 /-- The Pauli matrices `X`, `Y`, `Z` are reflections. -/
 theorem isReflection_pauliMat (i : Fin 3) : IsReflection (pauliMat i) := by
   refine ⟨?_, ?_, ?_⟩
   · ext s t
-    fin_cases i <;> rcases F2_cases s with rfl | rfl <;> rcases F2_cases t with rfl | rfl <;>
+    fin_cases i <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
       simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.conjTranspose_apply]
   · fin_cases i <;> simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.trace, F2.sum_eq]
   · ext s t
-    fin_cases i <;> rcases F2_cases s with rfl | rfl <;> rcases F2_cases t with rfl | rfl <;>
+    fin_cases i <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
       simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.mul_apply]
 
 /-- The six matrices `±X`, `±Y`, `±Z` are different: if `σ_i = ±σ_j` then `i = j`. -/

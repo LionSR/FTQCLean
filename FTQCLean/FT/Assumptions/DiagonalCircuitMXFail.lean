@@ -57,8 +57,8 @@ outcome of the leading error correction. -/
 noncomputable def failSet (x : Bool) : Finset (ℕ → Bool) :=
   (recSet M.steps).filter fun m =>
     PhaseRepetition.majority t (fun k : Fin (2 * t + 1) =>
-      toF2 (m (M.E₁.steps.length + ridxX t k))) ≠
-    toF2 x + PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => toF2 (m (ridx t k)))
+      F2.ofBool (m (M.E₁.steps.length + ridxX t k))) ≠
+    F2.ofBool x + PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k)))
 
 /-- **The failure probability of the logical `X̄` measurement extended rectangle under coherent
 biased noise** (parts (c1) and (c2) of `docs/research/biased-hamiltonian-plan.md`, composed;

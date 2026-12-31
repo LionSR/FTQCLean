@@ -114,8 +114,8 @@ noncomputable def clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fi
           | none => false)
       else false) +
     ∑ l : E.L, ∑ i : Fin 7, if prepCell E σ l i = w then (prepRd E σ F ε l i).2 else false
-  x := fun u => bf ((clSft E F E.fixC.prog).1.v u)
-  z := fun u => bf ((clSft E F E.fixC.prog).2.v u)
+  x := fun u => F2.ofBool ((clSft E F E.fixC.prog).1.v u)
+  z := fun u => F2.ofBool ((clSft E F E.fixC.prog).2.v u)
 
 /-- **The classical frame of `E`** (both pictures) with the faults `G` after its locations
 `pre`, from the trivial frame. -/

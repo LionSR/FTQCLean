@@ -88,10 +88,11 @@ theorem spath_of_firstOn {β h p : L → Bool}
 invariant under the translations `X_q` and the signs `Z_q` of the qubits `q` outside `S`. -/
 theorem isLocalMat_of_pauli [Finite Q] {S : Finset Q} (T : Matrix (Q → F2) (Q → F2) ℂ)
     (hx : ∀ q ∉ S, ∀ y y', T (y + Pi.single q 1) (y' + Pi.single q 1) = T y y')
-    (hz : ∀ q ∉ S, ∀ y y', sg (y q) * sg (y' q) * T y y' = T y y') : IsLocalMat S T := by
+    (hz : ∀ q ∉ S, ∀ y y', F2.sign ℂ (y q) * F2.sign ℂ (y' q) * T y y' = T y y') : IsLocalMat S T :=
+      by
   refine ⟨fun y y' ⟨q, hq, hne⟩ => ?_, fun y y' z hz' => ?_⟩
   · have h := hz q hq y y'
-    have hs : sg (y q) * sg (y' q) = -1 := by
+    have hs : F2.sign ℂ (y q) * F2.sign ℂ (y' q) = -1 := by
       rcases F2.eq_zero_or_eq_one (y q) with h1 | h1 <;>
         rcases F2.eq_zero_or_eq_one (y' q) with h2 | h2 <;> simp_all
     rw [hs] at h

@@ -28,13 +28,10 @@ open Finset PhaseCodeThreshold
 
 namespace DiagCirc
 
-/-- A bit as an element of `F2`. -/
-def toF2 (b : Bool) : F2 := if b then 1 else 0
-
-theorem toF2_xor (a b : Bool) : toF2 (xor a b) = toF2 a + toF2 b := by
+theorem toF2_xor (a b : Bool) : F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
   cases a <;> cases b <;> decide
 
-theorem toF2_decide_eq_one (x : F2) : toF2 (decide (x = 1)) = x := by
+theorem toF2_decide_eq_one (x : F2) : F2.ofBool (decide (x = 1)) = x := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
 
 variable {Q : Type*}
@@ -42,7 +39,7 @@ variable {Q : Type*}
 /-- **The flip of an `X` measurement is the parity of the earlier `Z` faults on its qubit.** -/
 theorem toF2_flips_measX : ∀ (ss : List (Step Q)) (acc : Q → Bool) (f : ℕ → Q → Bool) (k : ℕ)
     (q : Q), ss[k]? = some (.measX q) →
-      toF2 (flips ss acc f k) = toF2 (acc q) + ∑ j ∈ range (k + 1), toF2 (f j q)
+      F2.ofBool (flips ss acc f k) = F2.ofBool (acc q) + ∑ j ∈ range (k + 1), F2.ofBool (f j q)
   | [], _, _, _, _, h => by simp at h
   | s :: ss, acc, f, 0, q, h => by
     simp only [List.getElem?_cons_zero, Option.some.injEq] at h
@@ -50,9 +47,9 @@ theorem toF2_flips_measX : ∀ (ss : List (Step Q)) (acc : Q → Bool) (f : ℕ 
     simp [flips, toF2_xor]
   | s :: ss, acc, f, k + 1, q, h => by
     simp only [List.getElem?_cons_succ] at h
-    change toF2 (flips ss (fun q => xor (acc q) (f 0 q)) (fun j => f (j + 1)) k) = _
+    change F2.ofBool (flips ss (fun q => xor (acc q) (f 0 q)) (fun j => f (j + 1)) k) = _
     rw [toF2_flips_measX ss _ _ k q h, toF2_xor, sum_range_succ' _ (k + 1), add_assoc,
-      add_comm (toF2 (f 0 q))]
+      add_comm (F2.ofBool (f 0 q))]
 
 theorem sum_range_elim {α M : Type*} [AddCommMonoid M] (g : α → M) :
     ∀ l : List α, ∑ k ∈ range l.length, (l[k]?).elim 0 g = (l.map g).sum
@@ -89,7 +86,7 @@ measurement of the ancilla (the Born rule, `DiagCirc.prob_faulty`) is the flip `
 the combinatorial analysis of Gottesman's Figure 15.8. -/
 theorem toF2_flips_round (dq : β × Fin n → Q) (a : Q) (hdq : ∀ p, dq p ≠ a)
     (ρ : RoundLoc β n → Pat) :
-    toF2 (flips (roundSteps dq a (univ : Finset (β × Fin n)).toList) (fun _ => false)
+    F2.ofBool (flips (roundSteps dq a (univ : Finset (β × Fin n)).toList) (fun _ => false)
         (roundZ dq a (univ : Finset (β × Fin n)).toList ρ)
         (univ : Finset (β × Fin n)).toList.length) = roundFlip ρ := by
   set ps : List (β × Fin n) := univ.toList with hps
@@ -98,12 +95,12 @@ theorem toF2_flips_round (dq : β × Fin n → Q) (a : Q) (hdq : ∀ p, dq p ≠
   rw [toF2_flips_measX _ _ _ _ _ hget]
   simp only [roundZ, toF2_xor, sum_add_distrib, true_and]
   have hmeas : ∑ j ∈ range (ps.length + 1),
-      toF2 (decide (j = ps.length ∧ (ρ (.inr (.inr ()))).1 = 1)) = (ρ (.inr (.inr ()))).1 := by
-    rw [sum_eq_single ps.length (fun j _ hj => by simp [hj, toF2])
+      F2.ofBool (decide (j = ps.length ∧ (ρ (.inr (.inr ()))).1 = 1)) = (ρ (.inr (.inr ()))).1 := by
+    rw [sum_eq_single ps.length (fun j _ hj => by simp [hj, F2.ofBool])
       (fun h => absurd (self_mem_range_succ _) h)]
     simp [toF2_decide_eq_one]
   rw [hmeas, sum_range_succ']
-  have hcz : ∀ k ∈ range ps.length, toF2 ((ps[k]?).elim false fun p =>
+  have hcz : ∀ k ∈ range ps.length, F2.ofBool ((ps[k]?).elim false fun p =>
       decide ((a = dq p ∧ (ρ (.inr (.inl p))).1 = 1) ∨ (ρ (.inr (.inl p))).2 = 1)) =
       (ps[k]?).elim 0 fun p => (ρ (.inr (.inl p))).2 := by
     intro k hk
@@ -114,7 +111,7 @@ theorem toF2_flips_round (dq : β × Fin n → Q) (a : Q) (hdq : ∀ p, dq p ≠
       ∑ p : β × Fin n, (ρ (.inr (.inl p))).2 := by
     rw [sum_range_elim, hps, sum_map_toList]
   rw [hsum]
-  rw [show toF2 false = 0 from rfl, zero_add, toF2_decide_eq_one, roundFlip]
+  rw [show F2.ofBool false = 0 from rfl, zero_add, toF2_decide_eq_one, roundFlip]
   ring
 
 end DiagCirc

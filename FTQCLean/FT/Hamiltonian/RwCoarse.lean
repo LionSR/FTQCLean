@@ -81,10 +81,10 @@ theorem conj_sum_chiR {L X : Type} [Fintype L] [DecidableEq L] [Fintype X] (U : 
 theorem pmat_add_conj (a b a' b' : Q → F2) (M : Matrix (Q → F2) (Q → F2) ℂ) :
     pmat (a + a') (b + b') * M * (pmat (a + a') (b + b'))ᴴ =
       pmat a b * (pmat a' b' * M * (pmat a' b')ᴴ) * (pmat a b)ᴴ := by
-  have h : pmat (a + a') (b + b') = sg (b ⬝ᵥ a') • (pmat a b * pmat a' b') := by
-    rw [pmat_mul_pmat, smul_smul, sg_mul_self, one_smul]
+  have h : pmat (a + a') (b + b') = F2.sign ℂ (b ⬝ᵥ a') • (pmat a b * pmat a' b') := by
+    rw [pmat_mul_pmat, smul_smul, F2.sign_mul_self, one_smul]
   rw [h, conjTranspose_smul, conjTranspose_mul, star_sg]
-  simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, sg_mul_self, one_smul,
+  simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, F2.sign_mul_self, one_smul,
     Matrix.mul_assoc]
 
 /-- **The Pauli average on `S` of an operator that a frame on `S` negates vanishes.** -/

@@ -14,7 +14,7 @@ The phase of a Pauli is retained throughout.
 -/
 
 open Finset Matrix QuantumCircuit
-open Toric.Extraction (bitSign sign_add mul_pauli pauli_mul)
+open Toric.Extraction (sign_add mul_pauli pauli_mul)
 
 namespace LatticeSurgery.Seam.Noise
 
@@ -106,7 +106,7 @@ def remaining (P : Pauli (Wire m)) : Pauli (Data m) := ⟨P.x ∘ Sum.inr,P.z �
 /-- A readout-target X changes the Z record. Its Z component supplies a sign
 on the unflipped outcome. The surviving data Pauli keeps its global phase. -/
 theorem read_pauli (s : Rows m) (P : Pauli (Wire m)) :
-    readK s * Pauli.toMatrix P = bitSign ((P.z ∘ Sum.inl) ⬝ᵥ (s + P.x ∘ Sum.inl)) •
+    readK s * Pauli.toMatrix P = F2.sign ℂ ((P.z ∘ Sum.inl) ⬝ᵥ (s + P.x ∘ Sum.inl)) •
       (Pauli.toMatrix (remaining P) * readK (s + P.x ∘ Sum.inl)) := by
   ext y u
   let a := u ∘ Sum.inl
@@ -118,7 +118,8 @@ theorem read_pauli (s : Rows m) (P : Pauli (Wire m)) :
     rfl
   rw [mul_pauli,pack,readK_apply s _ _ _,dot,sign_add,Matrix.smul_apply,pauli_mul,hu,
     readK_apply _ a _ x]
-  change _ = _ * ((Complex.I ^ P.phase.val * bitSign ((P.z ∘ Sum.inr) ⬝ᵥ (y + P.x ∘ Sum.inr))) * _)
+  change _ = _ * ((Complex.I ^ P.phase.val * F2.sign ℂ ((P.z ∘ Sum.inr) ⬝ᵥ (y + P.x ∘ Sum.inr))) *
+    _)
   have toggle {ι : Type} (v f w : ι → F2) : v+f=w ↔ v=w+f := by
     constructor <;> intro h
     · rw [← h,add_assoc,F2.vec_add_self,add_zero]

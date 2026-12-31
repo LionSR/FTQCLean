@@ -15,7 +15,7 @@ of destructive words.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Bell
 
@@ -110,7 +110,7 @@ theorem first (y x : Triple I) :
   simp only [prod_mul_distrib, Matrix.one_apply, cnot, Fintype.prod_boole,
     forall_and, ← funext_iff]
   simp only [perm, signed, create, Matrix.of_apply, Prod.ext_iff, Pi.add_def, Pi.zero_apply]
-  split_ifs <;> simp_all [bitSign]
+  split_ifs <;> simp_all [F2.sign]
 
 theorem second (y x : Triple I) :
     perm consume y x =
@@ -119,7 +119,7 @@ theorem second (y x : Triple I) :
   simp only [prod_mul_distrib, Matrix.one_apply, cnot, Fintype.prod_boole,
     forall_and, ← funext_iff]
   simp only [perm, signed, consume, Matrix.of_apply, Prod.ext_iff, Pi.add_def, Pi.zero_apply]
-  split_ifs <;> simp_all [bitSign]
+  split_ifs <;> simp_all [F2.sign]
 
 theorem measure (r : Mask I) (b : I → F2) (x : Triple I) :
     read r b x =

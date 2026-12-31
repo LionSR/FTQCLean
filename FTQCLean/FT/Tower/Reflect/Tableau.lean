@@ -127,7 +127,8 @@ variable {Q' : Type} [Fintype Q'] [DecidableEq Q'] (N : Num Q')
 
 /-- The signed Pauli operator of a masked operator. -/
 def decP (m : MP) : SPauli Q' :=
-  ⟨⟨fun q => b2f (m.x.testBit (N.ι q)), fun q => b2f (m.z.testBit (N.ι q)), (m.ph : ZMod 4)⟩, m.r⟩
+  ⟨⟨fun q => F2.ofBool (m.x.testBit (N.ι q)), fun q => F2.ofBool (m.z.testBit (N.ι q)),
+    (m.ph : ZMod 4)⟩, m.r⟩
 
 /-- A list `pos` *enumerates* the numbering: it lists the number of every qubit exactly once
 and nothing else. -/
@@ -141,24 +142,25 @@ theorem testBit_setBit_ι (n : ℕ) (b : Bool) (q j : Q') :
   rw [testBit_setBit]
   exact if_congr ⟨fun h => N.ι_injective h, fun h => h ▸ rfl⟩ rfl rfl
 
-theorem b2f_and (a b : Bool) : b2f (a && b) = b2f a * b2f b := by
+theorem b2f_and (a b : Bool) : F2.ofBool (a && b) = F2.ofBool a * F2.ofBool b := by
   cases a <;> cases b <;> decide
 
-theorem toPhase_b2f (a : Bool) : F2.toPhase (b2f a) = ((if a then 2 else 0 : ℕ) : ZMod 4) := by
+theorem toPhase_b2f (a : Bool) : F2.toPhase (F2.ofBool a) = ((if a then 2 else 0 : ℕ) : ZMod 4) :=
+  by
   cases a <;> decide
 
 theorem dotM_eq {pos : List ℕ} (hpos : Enum N pos) (a b : ℕ) :
-    b2f (dotM pos a b) =
-      (fun q => b2f (a.testBit (N.ι q))) ⬝ᵥ (fun q => b2f (b.testBit (N.ι q))) := by
+    F2.ofBool (dotM pos a b) =
+      (fun q => F2.ofBool (a.testBit (N.ι q))) ⬝ᵥ (fun q => F2.ofBool (b.testBit (N.ι q))) := by
   have h1 : ∀ l : List ℕ,
-      b2f (dotM l a b) = (l.map fun i => b2f (a.testBit i && b.testBit i)).sum := by
+      F2.ofBool (dotM l a b) = (l.map fun i => F2.ofBool (a.testBit i && b.testBit i)).sum := by
     intro l
     induction l with
     | nil => rfl
     | cons i l ih => simp [dotM, List.foldr_cons, ih] at ih ⊢
   rw [h1]
-  have hs : (pos.map fun i => b2f (a.testBit i && b.testBit i)).sum =
-      ∑ i ∈ pos.toFinset, b2f (a.testBit i && b.testBit i) := by
+  have hs : (pos.map fun i => F2.ofBool (a.testBit i && b.testBit i)).sum =
+      ∑ i ∈ pos.toFinset, F2.ofBool (a.testBit i && b.testBit i) := by
     rw [List.sum_toFinset _ hpos.nodup]
   rw [hs, dotProduct]
   have himg : pos.toFinset = Finset.univ.image N.ι := by
@@ -168,7 +170,7 @@ theorem dotM_eq {pos : List ℕ} (hpos : Enum N pos) (a b : ℕ) :
   rw [himg, Finset.sum_image fun x _ y _ h => N.ι_injective h]
   simp [b2f_and]
 
-theorem b2f_ne_zero_iff (a : Bool) : b2f a ≠ 0 ↔ a = true := by
+theorem b2f_ne_zero_iff (a : Bool) : F2.ofBool a ≠ 0 ↔ a = true := by
   cases a <;> decide
 
 /-- The product of masked operators decodes to the product. -/
@@ -294,7 +296,7 @@ theorem decP_stepM (o : RawOp) (ho : N₀.Valid o) (n : ℕ) (S : List MP) :
   have h1 : N.ι (.inl (N₀.dq q1)) = q1 := (hN _).trans ho.2.1
   have hZ : ∀ m : MP, m.x.testBit q0 = m.x.testBit (N.ι (.inl (N₀.dq q0))) := fun m => by rw [h0]
   have hX : ∀ m : MP, m.z.testBit q0 = m.z.testBit (N.ι (.inl (N₀.dq q0))) := fun m => by rw [h0]
-  have hpow : ∀ q : Q ⊕ R, b2f ((2 ^ q0).testBit (N.ι q)) =
+  have hpow : ∀ q : Q ⊕ R, F2.ofBool ((2 ^ q0).testBit (N.ι q)) =
       (Pi.single (.inl (N₀.dq q0) : Q ⊕ R) (1 : F2) : Q ⊕ R → F2) q := by
     intro q
     rw [Nat.testBit_two_pow, Pi.single_apply]

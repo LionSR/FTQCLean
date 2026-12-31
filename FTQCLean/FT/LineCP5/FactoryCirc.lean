@@ -42,7 +42,7 @@ Section 13.4.
 -/
 
 open Finset Matrix
-open CSSTower (Op Fault kprod qrec bf)
+open CSSTower (Op Fault kprod qrec)
 open BS5Tower (UCirc cellBad)
 
 set_option synthInstance.maxSize 1024
@@ -467,7 +467,7 @@ theorem isDensity_rho0 (F : FCirc Out) :
     MTower.IsDensity (vecMulVec (F.inVec F.w0) (star (F.inVec F.w0))) := by
   refine ⟨posSemidef_vecMulVec_self_star _, ?_⟩
   have h1 : ∀ s : F.S, ∑ a, ‖F.w0 s a‖ ^ 2 = 1 := fun s => by
-    simp only [w0, magZ, bf, Bool.false_eq_true, ↓reduceIte, zero_mul, CSSTower.sg_zero,
+    simp only [w0, magZ, F2.ofBool, Bool.false_eq_true, ↓reduceIte, zero_mul, F2.sign_zero,
       one_mul]
     split_ifs
     · exact MagicRealize.sum_norm_magA_sq

@@ -64,12 +64,12 @@ private theorem unique (i j : Fin n) (b c : Option Bool) (he : seat T i b = seat
 private def steps (δ : ℝ) (i : Fin n) (b : Bool) := δ * (if b then T.a i else T.b i : ℕ)
 
 theorem difference (f : ℝ → ℝ) (x δ : ℝ) (i : Fin n) :
-    f x + ∑ b, Collective.spin (word b) * f (x + δ * seat T i b) =
+    f x + ∑ b, F2.sign ℝ (word b) * f (x + δ * seat T i b) =
       Moment.difference (steps T δ i) univ f x := by
   rw [show (univ : Finset Bool) = insert true {false} by decide, Moment.difference_step _ _
     (by simp), show ({false} : Finset Bool) = insert false ∅ by rfl,
     Moment.difference_step _ _ (by simp), Moment.difference_step _ _ (by simp)]
-  simp [Fintype.sum_option, Collective.spin, word, seat,
+  simp [Fintype.sum_option, F2.sign_eq_ite, word, seat,
     Moment.difference, steps, mul_add, add_assoc]
   ring
 
@@ -151,12 +151,12 @@ variable {M : Type} [Fintype M] {k : ℕ} (S : Stencil M n k)
 private def keep (w : M → ℕ) := ∑ b, if S.word b = 0 then w b else 0
 
 private theorem count (w : M → ℕ) :
-    (∑ b, Collective.spin (S.word b) * (w b : ℝ)) =
+    (∑ b, F2.sign ℝ (S.word b) * (w b : ℝ)) =
       2 * (keep S w : ℝ) - ↑(∑ b, w b) := by
   unfold keep
   rw [Nat.cast_sum, Nat.cast_sum, Finset.mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun b _ => ?_
-  unfold Collective.spin
+  simp only [F2.sign_eq_ite]
   split <;> simp
   ring
 

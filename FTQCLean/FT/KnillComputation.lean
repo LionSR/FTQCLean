@@ -120,7 +120,7 @@ theorem pz_eq (v : Symp ι F2) : pz v = v + px v := by
   funext s
   rcases s with i | i
   · change (0 : F2) = v (Sum.inl i) + v (Sum.inl i)
-    exact (f2_add_self _).symm
+    exact (ZModModule.add_self _).symm
   · simp
 
 theorem cnotFrame_eq (u v : Symp ι F2) : cnotFrame u v = (u + pz v, v + px u) := rfl
@@ -388,7 +388,7 @@ theorem knillOut_eq_edTeleport (hrep : IsRep rep) {e : Symp (Pos n) F2}
     have h : ∀ v ∈ Symp.dual (concatV n), v ∈ N n := fun v hv => by rwa [dual_concatV] at hv
     exact h _ φ.ρ₀.property
   refine ⟨rep (L n φ.ρ₀) + φ.ρ₀, ⟨(N n).add_mem (hrep _).1 hρ, by rw [map_add, (hrep _).2,
-    f2_add_self]⟩, ?_⟩
+    ZModModule.add_self]⟩, ?_⟩
   simp only [knillOut, LinearMap.id_apply, edTeleport]
   set R := edRecord (bellGadget n) e φ
   change _ = φ.bell.2 + R + _ + φ.corr + _ + _

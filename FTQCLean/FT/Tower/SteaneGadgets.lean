@@ -533,16 +533,11 @@ theorem sing_add (i : Fin 7) (x y : Bool) : sing i x + sing i y = sing i (x + y)
   funext j
   by_cases h : j = i <;> simp [sing, h]
 
-theorem add_self_w7 (u : W7) : u + u = 0 := by
-  funext j
-  simp only [Pi.add_apply, Pi.zero_apply]
-  grind
-
 theorem exact_add_iff {u : W7} (hu : Exact u 0) (v : W7) : Exact (u + v) 0 ↔ Exact v 0 := by
   constructor
   · intro h
     have := hu.add h
-    rwa [← add_assoc, add_self_w7, zero_add, add_zero] at this
+    rwa [← add_assoc, Bool.pi_add_self, zero_add, add_zero] at this
   · intro h
     simpa using hu.add h
 
@@ -595,7 +590,7 @@ theorem p0_core_single {aA aB aC fA0 fT0 fM0 fA1 fT1 fM1 : W7}
     · have hB : Exact aB 0 := by
         have := hs.add hC
         rwa [show aB + aA + (aC + aA) + aC = aB + (aA + aA) by
-          funext j; simp only [Pi.add_apply]; grind, add_self_w7, add_zero, add_zero] at this
+          funext j; simp only [Pi.add_apply]; grind, Bool.pi_add_self, add_zero, add_zero] at this
       rw [ldr_of_exact (by simpa using hB.add hA), add_zero]
       exact hA.near
     · rw [add_zero]
@@ -612,7 +607,7 @@ theorem p0_core_single {aA aB aC fA0 fT0 fM0 fA1 fT1 fM1 : W7}
         have := (hB.add hC).add hs
         rwa [show aB + aC + (aB + aA + sing i y + (aC + aA + sing i x)) =
           sing i y + sing i x + (aA + aA) by funext j; simp only [Pi.add_apply]; grind,
-          add_self_w7, add_zero, add_zero] at this
+          Bool.pi_add_self, add_zero, add_zero] at this
       have hyx : y = x := by
         have := (exact_sing_iff i _).mp hxy
         grind
@@ -632,7 +627,7 @@ theorem p0_core_single {aA aB aC fA0 fT0 fM0 fA1 fT1 fM1 : W7}
           funext j
           simp only [Pi.add_apply]
           grind
-        rwa [he, add_self_w7, add_zero, add_zero] at this
+        rwa [he, Bool.pi_add_self, add_zero, add_zero] at this
       rw [ldr_of_exact h1, add_zero]
       exact hA.near
     · rw [add_zero]

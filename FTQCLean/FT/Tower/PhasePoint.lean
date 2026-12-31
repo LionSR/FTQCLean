@@ -37,8 +37,8 @@ mixture of phase-point operators. That the operators `A` are covariant only for 
 
 ## Main definitions
 
-* `CSSTower.bf`, `CSSTower.toF`: bits and bit vectors as elements of `F2`.
-* `CSSTower.sg`: the sign `(-1)^a` of `a : F2`.
+* `F2.ofBool`, `CSSTower.toF`: bits and bit vectors as elements of `F2`.
+* `F2.sign`: the sign `(-1)^a` of `a : F2`.
 * `CSSTower.ppo`, `CSSTower.ppoB`: the phase-point operators.
 * `CSSTower.pmat`: the matrix of the Pauli operator `X^a Z^b`.
 
@@ -59,32 +59,29 @@ namespace CSSTower
 
 /-! ### Bits in `F2` -/
 
-/-- A bit as an element of `F2`. -/
-def bf (b : Bool) : F2 := if b then 1 else 0
+@[simp] theorem bf_false : F2.ofBool false = 0 := rfl
 
-@[simp] theorem bf_false : bf false = 0 := rfl
+@[simp] theorem bf_true : F2.ofBool true = 1 := rfl
 
-@[simp] theorem bf_true : bf true = 1 := rfl
+@[simp] theorem bf_zero : F2.ofBool 0 = 0 := rfl
 
-@[simp] theorem bf_zero : bf 0 = 0 := rfl
-
-theorem bf_add (a b : Bool) : bf (a + b) = bf a + bf b := by
+theorem bf_add (a b : Bool) : F2.ofBool (a + b) = F2.ofBool a + F2.ofBool b := by
   cases a <;> cases b <;> decide
 
-theorem bf_not (a : Bool) : bf (!a) = bf a + 1 := by
+theorem bf_not (a : Bool) : F2.ofBool (!a) = F2.ofBool a + 1 := by
   cases a <;> decide
 
-theorem bf_injective : Function.Injective bf := by
+theorem bf_injective : Function.Injective F2.ofBool := by
   decide
 
 /-- A bit vector as a vector over `F2`. -/
-def toF {Q : Type} (x : Q → Bool) : Q → F2 := fun q => bf (x q)
+def toF {Q : Type} (x : Q → Bool) : Q → F2 := fun q => F2.ofBool (x q)
 
 section ToF
 
 variable {Q : Type}
 
-@[simp] theorem toF_apply (x : Q → Bool) (q : Q) : toF x q = bf (x q) := rfl
+@[simp] theorem toF_apply (x : Q → Bool) (q : Q) : toF x q = F2.ofBool (x q) := rfl
 
 @[simp] theorem toF_zero : toF (0 : Q → Bool) = 0 := rfl
 
@@ -95,13 +92,14 @@ theorem toF_injective : Function.Injective (toF (Q := Q)) := fun _ _ h =>
   funext fun q => bf_injective (congrFun h q)
 
 theorem toF_update [DecidableEq Q] (x : Q → Bool) (q : Q) (c : Bool) :
-    toF (Function.update x q c) = Function.update (toF x) q (bf c) := by
+    toF (Function.update x q c) = Function.update (toF x) q (F2.ofBool c) := by
   funext q'
   by_cases h : q' = q
   · subst h; simp
   · simp [Function.update_of_ne h]
 
-theorem toF_single [DecidableEq Q] (q : Q) (c : Bool) : toF (Pi.single q c) = Pi.single q (bf c) :=
+theorem toF_single [DecidableEq Q] (q : Q) (c : Bool) : toF (Pi.single q c) =
+  Pi.single q (F2.ofBool c) :=
   by
   funext q'
   by_cases h : q' = q
@@ -112,29 +110,14 @@ end ToF
 
 /-! ### Signs -/
 
-/-- The sign `(-1)^a` of `a : F2`. -/
-noncomputable def sg (a : F2) : ℂ := (-1) ^ a.val
-
-@[simp] theorem sg_zero : sg 0 = 1 := by simp [sg]
-
-@[simp] theorem sg_one : sg 1 = -1 := by
-  simp [sg, show (1 : F2).val = 1 from rfl]
-
-theorem sg_add (a b : F2) : sg (a + b) = sg a * sg b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [show (1 : F2) + 1 = 0 from rfl]
-
-theorem sg_mul_self (a : F2) : sg a * sg a = 1 := by
-  rw [← sg_add, F2.add_self, sg_zero]
-
-theorem sg_ne_zero (a : F2) : sg a ≠ 0 := by
+theorem sg_ne_zero (a : F2) : F2.sign ℂ a ≠ 0 := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
 
-@[simp] theorem star_sg (a : F2) : star (sg a) = sg a := by
+@[simp] theorem star_sg (a : F2) : star (F2.sign ℂ a) = F2.sign ℂ a := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
 
 /-- `(1 + (-1)^a) / 2` is the indicator of `a = 0`. -/
-theorem one_add_sg (a : F2) : (1 + sg a) = if a = 0 then 2 else 0 := by
+theorem one_add_sg (a : F2) : (1 + F2.sign ℂ a) = if a = 0 then 2 else 0 := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> norm_num
 
 /-! ### Phase-point operators -/
@@ -144,7 +127,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 /-- **The phase-point operator** `A(x, z) = ∑ᵤ (-1)^(z · (u + x)) |u⟩⟨x|` of the point `(x, z)`
 of the phase space of the register `Q`. -/
 noncomputable def ppo (x z : Q → F2) : Matrix (Q → F2) (Q → F2) ℂ :=
-  Matrix.of fun u v => if v = x then sg (z ⬝ᵥ (u + x)) else 0
+  Matrix.of fun u v => if v = x then F2.sign ℂ (z ⬝ᵥ (u + x)) else 0
 
 /-- The phase-point operator of a point with bit coordinates. -/
 noncomputable abbrev ppoB (x z : Q → Bool) : Matrix (Q → F2) (Q → F2) ℂ :=
@@ -152,7 +135,7 @@ noncomputable abbrev ppoB (x z : Q → Bool) : Matrix (Q → F2) (Q → F2) ℂ 
 
 omit [DecidableEq Q] in
 theorem ppo_apply (x z u v : Q → F2) :
-    ppo x z u v = if v = x then sg (z ⬝ᵥ (u + x)) else 0 := rfl
+    ppo x z u v = if v = x then F2.sign ℂ (z ⬝ᵥ (u + x)) else 0 := rfl
 
 /-- **A phase-point operator has trace one.** -/
 theorem trace_ppo (x z : Q → F2) : (ppo x z).trace = 1 := by
@@ -165,7 +148,7 @@ theorem trace_ppo (x z : Q → F2) : (ppo x z).trace = 1 := by
 /-- The character sum: `∑_z (-1)^(z · u)` over the bit vectors `z` is `2^n` at `u = 0` and `0`
 elsewhere. -/
 theorem sum_sg_dot (u : Q → F2) :
-    ∑ z : Q → Bool, sg (toF z ⬝ᵥ u) = if u = 0 then (2 : ℂ) ^ Fintype.card Q else 0 := by
+    ∑ z : Q → Bool, F2.sign ℂ (toF z ⬝ᵥ u) = if u = 0 then (2 : ℂ) ^ Fintype.card Q else 0 := by
   split_ifs with hu
   · subst hu
     simp [Fintype.card_bool]
@@ -174,14 +157,16 @@ theorem sum_sg_dot (u : Q → F2) :
       exact hu (funext fun q => by_contra fun hq => h ⟨q, hq⟩)
     have hq1 : u q = 1 := F2.eq_one_of_ne_zero hq
     set e : Q → Bool := Pi.single q true
-    have hshift : ∑ z : Q → Bool, sg (toF z ⬝ᵥ u) = ∑ z : Q → Bool, sg (toF (z + e) ⬝ᵥ u) :=
+    have hshift : ∑ z : Q → Bool, F2.sign ℂ (toF z ⬝ᵥ u) = ∑ z : Q → Bool,
+      F2.sign ℂ (toF (z + e) ⬝ᵥ u) :=
       (Fintype.sum_equiv (Equiv.addRight e) _ _ fun _ => rfl).symm
-    have hneg : ∑ z : Q → Bool, sg (toF (z + e) ⬝ᵥ u) = -∑ z : Q → Bool, sg (toF z ⬝ᵥ u) := by
+    have hneg : ∑ z : Q → Bool, F2.sign ℂ (toF (z + e) ⬝ᵥ u) = -∑ z : Q → Bool,
+      F2.sign ℂ (toF z ⬝ᵥ u) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun z _ => ?_
-      rw [toF_add, add_dotProduct, sg_add, toF_single, single_dotProduct, bf_true, one_mul,
-        hq1, sg_one, mul_neg_one]
-    have h2 : (2 : ℂ) * ∑ z : Q → Bool, sg (toF z ⬝ᵥ u) = 0 := by
+      rw [toF_add, add_dotProduct, F2.sign_add, toF_single, single_dotProduct, bf_true, one_mul,
+        hq1, F2.sign_one, mul_neg_one]
+    have h2 : (2 : ℂ) * ∑ z : Q → Bool, F2.sign ℂ (toF z ⬝ᵥ u) = 0 := by
       linear_combination hshift + hneg
     simpa using h2
 
@@ -207,12 +192,12 @@ noncomputable def pmat (a b : Q → F2) : Matrix (Q → F2) (Q → F2) ℂ :=
   Pauli.toMatrix (⟨a, b, 0⟩ : Pauli Q)
 
 theorem pmat_apply (a b t s : Q → F2) :
-    pmat a b t s = if t = s + a then sg (b ⬝ᵥ s) else 0 := by
+    pmat a b t s = if t = s + a then F2.sign ℂ (b ⬝ᵥ s) else 0 := by
   rw [pmat, Pauli.toMatrix_apply]
-  simp [sg]
+  simp [F2.sign]
 
 theorem pmat_mul_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
-    (pmat a b * N) u v = sg (b ⬝ᵥ (u + a)) * N (u + a) v := by
+    (pmat a b * N) u v = F2.sign ℂ (b ⬝ᵥ (u + a)) * N (u + a) v := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (u + a)]
   · rw [pmat_apply, ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
   · intro k _ hk
@@ -222,7 +207,7 @@ theorem pmat_mul_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q → F2) ℂ) (
   · simp
 
 theorem mul_pmat_conjTranspose_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q → F2) ℂ)
-    (u v : Q → F2) : (N * (pmat a b)ᴴ) u v = N u (v + a) * sg (b ⬝ᵥ (v + a)) := by
+    (u v : Q → F2) : (N * (pmat a b)ᴴ) u v = N u (v + a) * F2.sign ℂ (b ⬝ᵥ (v + a)) := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (v + a)]
   · rw [conjTranspose_apply, pmat_apply, ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero]),
       star_sg]
@@ -233,7 +218,7 @@ theorem mul_pmat_conjTranspose_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q 
   · simp
 
 theorem mul_pmat_apply (a b : Q → F2) (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
-    (N * pmat a b) u v = N u (v + a) * sg (b ⬝ᵥ v) := by
+    (N * pmat a b) u v = N u (v + a) * F2.sign ℂ (b ⬝ᵥ v) := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (v + a)]
   · rw [pmat_apply, ite_eq_left rfl]
   · intro k _ hk
@@ -249,7 +234,7 @@ theorem pmat_conj_ppo (a b x z : Q → F2) :
   rw [mul_pmat_conjTranspose_apply, pmat_mul_apply, ppo_apply, ppo_apply]
   by_cases hv : v + a = x
   · have hv' : v = x + a := by rw [← hv, add_assoc, F2.vec_add_self, add_zero]
-    rw [ite_eq_left hv, ite_eq_left hv', hv, ← sg_add, ← sg_add]
+    rw [ite_eq_left hv, ite_eq_left hv', hv, ← F2.sign_add, ← F2.sign_add]
     congr 1
     simp only [dotProduct_add, add_dotProduct]
     abel
@@ -262,13 +247,13 @@ theorem pmat_conj_ppoB (a b x z : Q → Bool) :
     pmat (toF a) (toF b) * ppoB x z * (pmat (toF a) (toF b))ᴴ = ppoB (x + a) (z + b) := by
   rw [ppoB, pmat_conj_ppo, ← toF_add, ← toF_add]
 
-theorem pmat_conjTranspose (a b : Q → F2) : (pmat a b)ᴴ = sg (a ⬝ᵥ b) • pmat a b := by
+theorem pmat_conjTranspose (a b : Q → F2) : (pmat a b)ᴴ = F2.sign ℂ (a ⬝ᵥ b) • pmat a b := by
   ext u v
   rw [conjTranspose_apply, Matrix.smul_apply, pmat_apply, pmat_apply, smul_eq_mul]
   by_cases h : v = u + a
   · have h' : u = v + a := by rw [h, add_assoc, F2.vec_add_self, add_zero]
-    rw [ite_eq_left h, ite_eq_left h', star_sg, h, dotProduct_add, sg_add, dotProduct_comm a b,
-      ← mul_assoc, mul_comm (sg (b ⬝ᵥ a)), mul_assoc, sg_mul_self, mul_one]
+    rw [ite_eq_left h, ite_eq_left h', star_sg, h, dotProduct_add, F2.sign_add, dotProduct_comm a b,
+      ← mul_assoc, mul_comm (F2.sign ℂ (b ⬝ᵥ a)), mul_assoc, F2.sign_mul_self, mul_one]
   · rw [ite_eq_right h, ite_eq_right fun h' => h (by rw [h', add_assoc, F2.vec_add_self,
       add_zero]), star_zero, mul_zero]
 
@@ -357,33 +342,33 @@ theorem cnot_conj_ppoB {c t : Q} (h : c ≠ t) (x z : Q → Bool) :
 /-! ### Measurement projections -/
 
 theorem toMatrix_signed (b : F2) (a c : Q → F2) :
-    Pauli.toMatrix (Pauli.signed b (⟨a, c, 0⟩ : Pauli Q)) = sg b • pmat a c := by
+    Pauli.toMatrix (Pauli.signed b (⟨a, c, 0⟩ : Pauli Q)) = F2.sign ℂ b • pmat a c := by
   ext u v
   rw [Pauli.toMatrix_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul]
   simp only [Pauli.signed, zero_add]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · split_ifs <;> simp [sg]
+  · split_ifs <;> simp [F2.sign]
   · split_ifs
-    · simp [sg, show (2 : ZMod 4).val = 2 from rfl, show (1 : ZMod 2).val = 1 from rfl]
+    · simp [F2.sign, show (2 : ZMod 4).val = 2 from rfl, show (1 : ZMod 2).val = 1 from rfl]
     · simp
 
 /-- The projection of the measurement of `X` on `q` with outcome `(-1)^b`. -/
 theorem measProj_X (q : Q) (b : F2) :
-    Pauli.measProj (Pauli.X q) b = (1 / 2 : ℂ) • (1 + sg b • pmat (Pi.single q 1) 0) := by
+    Pauli.measProj (Pauli.X q) b = (1 / 2 : ℂ) • (1 + F2.sign ℂ b • pmat (Pi.single q 1) 0) := by
   rw [Pauli.measProj, ← toMatrix_signed]
   rfl
 
 /-- The projection of the measurement of `Z` on `q` with outcome `(-1)^b`. -/
 theorem measProj_Z (q : Q) (b : F2) :
-    Pauli.measProj (Pauli.Z q) b = (1 / 2 : ℂ) • (1 + sg b • pmat 0 (Pi.single q 1)) := by
+    Pauli.measProj (Pauli.Z q) b = (1 / 2 : ℂ) • (1 + F2.sign ℂ b • pmat 0 (Pi.single q 1)) := by
   rw [Pauli.measProj, ← toMatrix_signed]
   rfl
 
 theorem pmat_single_conjTranspose (q : Q) : (pmat (Pi.single q 1) 0)ᴴ = pmat (Pi.single q 1) 0 :=
-  by rw [pmat_conjTranspose, dotProduct_zero, sg_zero, one_smul]
+  by rw [pmat_conjTranspose, dotProduct_zero, F2.sign_zero, one_smul]
 
 theorem pmat_single_conjTranspose' (q : Q) : (pmat 0 (Pi.single q 1))ᴴ = pmat 0 (Pi.single q 1) :=
-  by rw [pmat_conjTranspose, zero_dotProduct, sg_zero, one_smul]
+  by rw [pmat_conjTranspose, zero_dotProduct, F2.sign_zero, one_smul]
 
 theorem measProj_X_conjTranspose (q : Q) (b : F2) :
     (Pauli.measProj (Pauli.X q) b)ᴴ = Pauli.measProj (Pauli.X q) b := by
@@ -398,29 +383,31 @@ theorem measProj_Z_conjTranspose (q : Q) (b : F2) :
   norm_num
 
 theorem pmatX_mul_ppo (q : Q) (x z : Q → F2) :
-    pmat (Pi.single q 1) 0 * ppo x z = sg (z q) • ppo x z := by
+    pmat (Pi.single q 1) 0 * ppo x z = F2.sign ℂ (z q) • ppo x z := by
   ext u v
-  rw [Matrix.smul_apply, pmat_mul_apply, ppo_apply, ppo_apply, zero_dotProduct, sg_zero, one_mul,
+  rw [Matrix.smul_apply, pmat_mul_apply, ppo_apply, ppo_apply, zero_dotProduct, F2.sign_zero,
+    one_mul,
     smul_eq_mul]
   split_ifs
-  · rw [← sg_add, add_right_comm, dotProduct_add, dotProduct_single, mul_one, add_comm]
+  · rw [← F2.sign_add, add_right_comm, dotProduct_add, dotProduct_single, mul_one, add_comm]
   · simp
 
 theorem ppo_mul_pmatX (q : Q) (x z : Q → F2) :
-    ppo x z * pmat (Pi.single q 1) 0 = sg (z q) • ppo (x + Pi.single q 1) z := by
+    ppo x z * pmat (Pi.single q 1) 0 = F2.sign ℂ (z q) • ppo (x + Pi.single q 1) z := by
   ext u v
-  rw [Matrix.smul_apply, mul_pmat_apply, ppo_apply, ppo_apply, zero_dotProduct, sg_zero, mul_one,
+  rw [Matrix.smul_apply, mul_pmat_apply, ppo_apply, ppo_apply, zero_dotProduct, F2.sign_zero,
+    mul_one,
     smul_eq_mul]
   by_cases hv : v + Pi.single q 1 = x
   · have hv' : v = x + Pi.single q 1 := by rw [← hv, add_assoc, F2.vec_add_self, add_zero]
     rw [ite_eq_left hv, ite_eq_left hv', ← add_assoc u x, dotProduct_add z (u + x),
-      dotProduct_single, mul_one, sg_add]
-    linear_combination (-sg (z ⬝ᵥ (u + x))) * sg_mul_self (z q)
+      dotProduct_single, mul_one, F2.sign_add]
+    linear_combination (-F2.sign ℂ (z ⬝ᵥ (u + x))) * F2.sign_mul_self (R := ℂ) (z q)
   · rw [ite_eq_right hv, ite_eq_right fun h => hv (by rw [h, add_assoc, F2.vec_add_self,
       add_zero]), mul_zero]
 
 theorem ppo_mul_pmatZ (q : Q) (x z : Q → F2) :
-    ppo x z * pmat 0 (Pi.single q 1) = sg (x q) • ppo x z := by
+    ppo x z * pmat 0 (Pi.single q 1) = F2.sign ℂ (x q) • ppo x z := by
   ext u v
   rw [Matrix.smul_apply, mul_pmat_apply, ppo_apply, ppo_apply, add_zero, smul_eq_mul,
     single_dotProduct, one_mul]
@@ -429,18 +416,15 @@ theorem ppo_mul_pmatZ (q : Q) (x z : Q → F2) :
   · simp
 
 theorem pmatZ_mul_ppo (q : Q) (x z : Q → F2) :
-    pmat 0 (Pi.single q 1) * ppo x z = sg (x q) • ppo x (z + Pi.single q 1) := by
+    pmat 0 (Pi.single q 1) * ppo x z = F2.sign ℂ (x q) • ppo x (z + Pi.single q 1) := by
   ext u v
   rw [Matrix.smul_apply, pmat_mul_apply, ppo_apply, ppo_apply, add_zero, smul_eq_mul,
     single_dotProduct, one_mul]
   split_ifs
-  · rw [add_dotProduct, single_dotProduct, one_mul, Pi.add_apply, sg_add, sg_add]
-    linear_combination (-(sg (u q) * sg (z ⬝ᵥ (u + x)))) * sg_mul_self (x q)
+  · rw [add_dotProduct, single_dotProduct, one_mul, Pi.add_apply, F2.sign_add, F2.sign_add]
+    linear_combination (-(F2.sign ℂ (u q) * F2.sign ℂ (z ⬝ᵥ (u + x)))) * F2.sign_mul_self (R :=
+      ℂ)  (x q)
   · simp
-
-theorem f2_add_eq_one_of_ne {a b : F2} (h : a ≠ b) : a + b = 1 := by
-  revert a b
-  decide
 
 /-- **The `Z` measurement**: the projection of the outcome `(-1)^b` maps `A(x, z)` to `0` unless
 `b = x_q`, and then to the average of `A(x, z)` over the two values of `z_q`. -/
@@ -448,19 +432,20 @@ theorem measProjZ_conj_ppo (q : Q) (b : F2) (x z : Q → F2) :
     Pauli.measProj (Pauli.Z q) b * ppo x z * Pauli.measProj (Pauli.Z q) b =
       if x q = b then (1 / 2 : ℂ) • (ppo x z + ppo x (z + Pi.single q 1)) else 0 := by
   have hA : ppo x z * Pauli.measProj (Pauli.Z q) b =
-      ((1 / 2 : ℂ) * (1 + sg b * sg (x q))) • ppo x z := by
+      ((1 / 2 : ℂ) * (1 + F2.sign ℂ b * F2.sign ℂ (x q))) • ppo x z := by
     rw [measProj_Z, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul,
       ppo_mul_pmatZ, smul_smul]
     module
   have hB : Pauli.measProj (Pauli.Z q) b * ppo x z =
-      (1 / 2 : ℂ) • (ppo x z + (sg b * sg (x q)) • ppo x (z + Pi.single q 1)) := by
+      (1 / 2 : ℂ) • (ppo x z + (F2.sign ℂ b * F2.sign ℂ (x q)) • ppo x (z + Pi.single q 1)) := by
     rw [measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
       pmatZ_mul_ppo, smul_smul]
   rw [Matrix.mul_assoc, hA, Matrix.mul_smul, hB, smul_smul]
   by_cases h : x q = b
-  · rw [ite_eq_left h, ← h, sg_mul_self]
+  · rw [ite_eq_left h, ← h, F2.sign_mul_self]
     module
-  · have hb : sg b * sg (x q) = -1 := by rw [← sg_add, f2_add_eq_one_of_ne (Ne.symm h), sg_one]
+  · have hb : F2.sign ℂ b * F2.sign ℂ (x q) = -1 := by rw [← F2.sign_add,
+      F2.add_eq_one_of_ne (Ne.symm h), F2.sign_one]
     rw [ite_eq_right h, hb]
     norm_num
 
@@ -470,19 +455,20 @@ theorem measProjX_conj_ppo (q : Q) (b : F2) (x z : Q → F2) :
     Pauli.measProj (Pauli.X q) b * ppo x z * Pauli.measProj (Pauli.X q) b =
       if z q = b then (1 / 2 : ℂ) • (ppo x z + ppo (x + Pi.single q 1) z) else 0 := by
   have hA : Pauli.measProj (Pauli.X q) b * ppo x z =
-      ((1 / 2 : ℂ) * (1 + sg b * sg (z q))) • ppo x z := by
+      ((1 / 2 : ℂ) * (1 + F2.sign ℂ b * F2.sign ℂ (z q))) • ppo x z := by
     rw [measProj_X, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
       pmatX_mul_ppo, smul_smul]
     module
   have hB : ppo x z * Pauli.measProj (Pauli.X q) b =
-      (1 / 2 : ℂ) • (ppo x z + (sg b * sg (z q)) • ppo (x + Pi.single q 1) z) := by
+      (1 / 2 : ℂ) • (ppo x z + (F2.sign ℂ b * F2.sign ℂ (z q)) • ppo (x + Pi.single q 1) z) := by
     rw [measProj_X, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul,
       ppo_mul_pmatX, smul_smul]
   rw [hA, Matrix.smul_mul, hB, smul_smul]
   by_cases h : z q = b
-  · rw [ite_eq_left h, ← h, sg_mul_self]
+  · rw [ite_eq_left h, ← h, F2.sign_mul_self]
     module
-  · have hb : sg b * sg (z q) = -1 := by rw [← sg_add, f2_add_eq_one_of_ne (Ne.symm h), sg_one]
+  · have hb : F2.sign ℂ b * F2.sign ℂ (z q) = -1 := by rw [← F2.sign_add,
+      F2.add_eq_one_of_ne (Ne.symm h), F2.sign_one]
     rw [ite_eq_right h, hb]
     norm_num
 

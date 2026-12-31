@@ -1366,7 +1366,7 @@ theorem cxMap_cxMap {Q : Type} [DecidableEq Q] {q q' : Q} (h : q ≠ q') (σ : Q
   by_cases h1 : v = q'
   · subst h1
     simp only [cxMap, Function.update_self, Function.update_of_ne h]
-    rw [add_assoc, f2_add_self', add_zero]
+    rw [add_assoc, F2.add_self, add_zero]
   · simp only [cxMap, Function.update_of_ne h1]
 
 /-- The basis map of the nine `CNOT`s of the encoder. -/

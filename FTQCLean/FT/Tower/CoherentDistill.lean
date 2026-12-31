@@ -621,7 +621,7 @@ noncomputable def aRot (φ : ℝ) (b : F2) : ℂ :=
     magicStateT b
 
 theorem star_mul_magicStateT (b : F2) : star (magicStateT b) * magicStateT b = 2⁻¹ := by
-  rcases MagicTwirl.F2_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [magicStateT_zero, star_mul', RCLike.star_def, map_inv₀, star_tPhase,
       star_invSqrt2, inv_inv]
     field_simp [tPhase_ne_zero]

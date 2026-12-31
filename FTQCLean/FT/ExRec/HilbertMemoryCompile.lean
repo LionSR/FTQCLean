@@ -116,27 +116,23 @@ open HilbertStrip MemEC BlockCode SteaneCh PauliFrame.TInjection PauliFrame.ECCi
 
 section OneQubit
 
-theorem f2_one_add_one : (1 : F2) + 1 = 0 := by decide
-
-theorem f2_val_one : ZMod.val (1 : F2) = 1 := rfl
-
 theorem ket0bra_conj_mul (x : F2) :
     (ket0bra x)ᴴ * ket0bra x = Matrix.diagonal fun a => if a = x then 1 else 0 := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    rcases f2_cases x with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     simp [Matrix.mul_apply, conjTranspose_apply, ket0bra]
 
 theorem hZ_conj_mul (o : F2) :
     (hZ o)ᴴ * hZ o = Matrix.diagonal fun a => if a = o then 1 else 0 := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    rcases f2_cases o with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
     simp [Matrix.mul_apply, conjTranspose_apply, hZ]
 
 theorem hX_eq (o : F2) : hX o = hZ o * hadM := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases o with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
     simp [hX, hZ, hadM, Matrix.mul_apply, F2.sum_eq]
 
 theorem hadM_unitary : hadMᴴ * hadM = 1 := by
@@ -144,9 +140,10 @@ theorem hadM_unitary : hadMᴴ * hadM = 1 := by
 
 theorem pauliM_unitary (x z : F2) : (pauliM x z)ᴴ * pauliM x z = 1 := by
   ext s s'
-  rcases f2_cases s with rfl | rfl <;> rcases f2_cases s' with rfl | rfl <;>
-    rcases f2_cases x with rfl | rfl <;> rcases f2_cases z with rfl | rfl <;>
-    simp [Matrix.mul_apply, conjTranspose_apply, pauliM, f2_one_add_one, f2_val_one]
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s' with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
+      <;>
+    simp [Matrix.mul_apply, conjTranspose_apply, pauliM, (F2.add_self 1), (ZMod.val_one 2)]
 
 /-- The phase gates `diag(1, i ^ c)` are unitary. -/
 theorem phaseM_unitary (c : ZMod 4) : (phaseM c)ᴴ * phaseM c = 1 := by

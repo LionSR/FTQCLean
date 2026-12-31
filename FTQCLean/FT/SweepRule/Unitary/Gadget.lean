@@ -24,7 +24,7 @@ one gate, the first of a half round.
 -/
 
 open Finset Matrix PersistentEnv
-open LinearCode (sgn sgn_add)
+open LinearCode ()
 
 namespace SweepRule.Unitary
 
@@ -58,18 +58,18 @@ variable [NeZero L]
 /-- **The Pauli matrices of the library** are the Pauli operators of the frames, up to a phase. -/
 theorem toMatrix_mulVec_join (P : Pauli (Anc L ⊕ Dat L)) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ Φ, Pauli.toMatrix P *ᵥ join Φ = c • join (pauli2 (fr (frame P)) Φ) := by
-  refine ⟨Complex.I ^ P.phase.val * sgn (P.z ⬝ᵥ P.x), ?_, fun Φ => funext fun t => ?_⟩
+  refine ⟨Complex.I ^ P.phase.val * F2.sign ℂ (P.z ⬝ᵥ P.x), ?_, fun Φ => funext fun t => ?_⟩
   · rcases isSign_sgn (P.z ⬝ᵥ P.x) with h | h <;> simp [h]
   have h : ∀ s, t = s + P.x ↔ s = t + P.x := fun s =>
-    ⟨fun h => by rw [h, vec_add_add_cancel], fun h => by rw [h, vec_add_add_cancel]⟩
+    ⟨fun h => by rw [h, F2.vec_add_add_cancel], fun h => by rw [h, F2.vec_add_add_cancel]⟩
   simp only [mulVec, dotProduct, Pauli.toMatrix_apply, h, ite_mul, zero_mul, sum_ite_eq', mem_univ,
     ite_true]
-  change _ * sgn (P.z ⬝ᵥ (t + P.x)) * _ = _
-  rw [fr_frame, Pi.smul_apply, dotProduct_add, sgn_add, smul_eq_mul]
+  change _ * F2.sign ℂ (P.z ⬝ᵥ (t + P.x)) * _ = _
+  rw [fr_frame, Pi.smul_apply, dotProduct_add, F2.sign_add, smul_eq_mul]
   have h1 : P.z ⬝ᵥ t = (P.z ∘ Sum.inr) ⬝ᵥ (t ∘ Sum.inr) + (P.z ∘ Sum.inl) ⬝ᵥ (t ∘ Sum.inl) := by
     rw [dotProduct, Fintype.sum_sum_type, add_comm]
     rfl
-  change _ = _ * sgn (P.z ⬝ᵥ P.x) * (sgn ((P.z ∘ Sum.inr) ⬝ᵥ (t ∘ Sum.inr) +
+  change _ = _ * F2.sign ℂ (P.z ⬝ᵥ P.x) * (F2.sign ℂ ((P.z ∘ Sum.inr) ⬝ᵥ (t ∘ Sum.inr) +
     (P.z ∘ Sum.inl) ⬝ᵥ (t ∘ Sum.inl)) * join Φ (t + P.x))
   rw [← h1]
   ring

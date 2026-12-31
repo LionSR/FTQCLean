@@ -86,25 +86,25 @@ theorem reportsOnly_finished (e s : Rows m) (t : Fin m → F2) :
     exact one_mul _
   rw [finished_eq]
   simp only [flip,out,Insertions.readSign,final]
-  change (Toric.Extraction.bitSign (0 ⬝ᵥ (s+e)) * Toric.Extraction.bitSign (t ⬝ᵥ 0) *
+  change (F2.sign ℂ (0 ⬝ᵥ (s+e)) * F2.sign ℂ (t ⬝ᵥ 0) *
     Split.scalar (s+e) (t+0)) • (Pauli.toMatrix (frame t * 1 * frame (t+0)) * _) = _
-  simp [Toric.Extraction.bitSign,frame_self]
+  simp [F2.sign,frame_self]
 
 /-- Any Pauli on the target registers just before Z read gives the same
 classical displacement as its X mask, with a unit phase at fixed record. -/
 theorem terminal_target_pauli (P : Pauli (Row m)) (s : Rows m) :
     let W : Pauli (Wire m) := ⟨Sum.elim P.x 0,Sum.elim P.z 0,P.phase⟩
     readK s * Pauli.toMatrix W =
-      (Complex.I ^ P.phase.val * Toric.Extraction.bitSign (P.z ⬝ᵥ (s + P.x))) • readK (s+P.x) := by
+      (Complex.I ^ P.phase.val * F2.sign ℂ (P.z ⬝ᵥ (s + P.x))) • readK (s+P.x) := by
   dsimp only
   rw [read_pauli]
-  change Toric.Extraction.bitSign (P.z ⬝ᵥ (s+P.x)) •
+  change F2.sign ℂ (P.z ⬝ᵥ (s+P.x)) •
     (Pauli.toMatrix (⟨0,0,P.phase⟩ : Pauli (Data m)) * readK (s+P.x)) = _
   ext y x
   rw [Matrix.smul_apply,Toric.Extraction.pauli_mul,Matrix.smul_apply]
-  change _ * ((Complex.I ^ P.phase.val * Toric.Extraction.bitSign (0 ⬝ᵥ (y+0))) *
+  change _ * ((Complex.I ^ P.phase.val * F2.sign ℂ (0 ⬝ᵥ (y+0))) *
     readK (s+P.x) (y+0) x) = _ * _
-  simp only [add_zero,zero_dotProduct,show Toric.Extraction.bitSign 0 = 1 from rfl,mul_one]
+  simp only [add_zero,zero_dotProduct,show F2.sign ℂ 0 = 1 from rfl,mul_one]
   ring
 
 noncomputable abbrev basis (m : ℕ) (a b : F2) :=
@@ -136,7 +136,7 @@ theorem single_report_wrong (r : Row m) : WrongReport m 1 := by
     simp only [Pi.zero_apply,sum_const_zero,Matrix.smul_mulVec,Split.parityProj,basis,
       zzMerge_action_on_basis,zero_add,ite_true]
     apply smul_ne_zero _ (basis_ne_zero m 0 0)
-    simp [Split.scalar,Split.globalSign,Toric.Extraction.bitSign]
+    simp [Split.scalar,Split.globalSign,F2.sign]
 
 theorem raw_measurement_distance (m : ℕ) : IsLeast {k | WrongReport m k} 1 := by
   refine ⟨single_report_wrong (0 : Row m),?_⟩

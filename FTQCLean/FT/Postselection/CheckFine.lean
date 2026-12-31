@@ -45,14 +45,9 @@ theorem w_sum (a t : F2) : ∑ c, w a c * (-1) ^ (c * t).val = tb (t + a) * star
   · simp [w, tb, star_omega]; ring
   · simp [w, tb, star_omega, show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]; ring
 
-theorem neg_one_pow_val_add (a b : F2) :
-    ((-1 : ℂ) ^ (a + b).val) = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]
-
 theorem neg_one_pow_dot (c t : Fin 7 → F2) :
     ((-1 : ℂ) ^ (c ⬝ᵥ t).val) = ∏ i, (-1) ^ (c i * t i).val := by
-  simp only [dotProduct, Fin.sum_univ_seven, Fin.prod_univ_seven, neg_one_pow_val_add]
+  simp only [dotProduct, Fin.sum_univ_seven, Fin.prod_univ_seven, F2.neg_one_pow_val_add]
 
 /-- **`T^{⊗7} F T^{†⊗7}` as a sum of components.** -/
 theorem conj_eq (F : Pauli (Fin 7)) :
@@ -62,7 +57,7 @@ theorem conj_eq (F : Pauli (Fin 7)) :
   simp only [Matrix.smul_apply, toMatrix_apply, comp, smul_eq_mul, Pi.star_apply]
   split_ifs with h
   · subst h
-    simp only [add_dotProduct, neg_one_pow_val_add, neg_one_pow_dot]
+    simp only [add_dotProduct, F2.neg_one_pow_val_add, neg_one_pow_dot]
     set Z := ∏ i, (-1 : ℂ) ^ (F.z i * τ i).val
     have e : ∀ c : Fin 7 → F2, (∏ i, w (F.x i) (c i)) * (Complex.I ^ F.phase.val *
         (Z * ∏ i, (-1) ^ (c i * τ i).val)) = Complex.I ^ F.phase.val * Z *

@@ -852,9 +852,10 @@ theorem rotation (σ : Bool → ℕ → F2) (o : ℕ → ℕ → F2) :
       InStage (stage0.toStage (N 3)) σ ψ →
         InStage ((mFinal stage0 rounds).toStage (N 3)) σ' (rotBranch o *ᵥ ψ) ∧
         op true (vecOfMask (N 3) (gmask 3 (xBarRot 3))) *ᵥ (rotBranch o *ᵥ ψ) =
-          sgn (ε true) • (rotBranch o *ᵥ (op true (vecOfMask (N 3) (gmask 3 (xBarD 3))) *ᵥ ψ)) ∧
+          F2.sign ℂ (ε true) • (rotBranch o *ᵥ (op true (vecOfMask (N 3) (gmask 3 (xBarD 3))) *ᵥ ψ))
+            ∧
         op false (vecOfMask (N 3) (gmask 3 (zBarRot 3))) *ᵥ (rotBranch o *ᵥ ψ) =
-          sgn (ε false) •
+          F2.sign ℂ (ε false) •
             (rotBranch o *ᵥ (op false (vecOfMask (N 3) (gmask 3 (zBarD 3))) *ᵥ ψ)) := by
   obtain ⟨σ', ε, h⟩ := protocol_sound _ _ (checkProtocol_sound (N 3) stage0 rounds rounds_check)
     σ o
@@ -900,11 +901,11 @@ theorem hadamard (σ : Bool → ℕ → F2) (o : ℕ → ℕ → F2) :
             (had (N 3) *ᵥ (rotBranch o *ᵥ ψ))) ∧
           op false (vecOfMask (N 3) (gmask 3 (xBarRot 3))) *ᵥ
               (had (N 3) *ᵥ (rotBranch o *ᵥ ψ)) =
-            sgn (ε true) • (had (N 3) *ᵥ (rotBranch o *ᵥ
+            F2.sign ℂ (ε true) • (had (N 3) *ᵥ (rotBranch o *ᵥ
               (op true (vecOfMask (N 3) (gmask 3 (xBarD 3))) *ᵥ ψ))) ∧
           op true (vecOfMask (N 3) (gmask 3 (zBarRot 3))) *ᵥ
               (had (N 3) *ᵥ (rotBranch o *ᵥ ψ)) =
-            sgn (ε false) • (had (N 3) *ᵥ (rotBranch o *ᵥ
+            F2.sign ℂ (ε false) • (had (N 3) *ᵥ (rotBranch o *ᵥ
               (op false (vecOfMask (N 3) (gmask 3 (zBarD 3))) *ᵥ ψ))) := by
   refine ⟨had_mul_protoBranch _ o, ?_⟩
   obtain ⟨σ', ε, h⟩ := rotation σ o

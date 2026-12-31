@@ -140,7 +140,7 @@ theorem ancillaMerge_split {r : ℕ} (hr : 0 < r) (h : Fin r → ι → F2) (k :
   have harg : y ∘ Sum.inl + ∑ j, (κx + fun _ : Fin r => κ₀) j • h j =
       y ∘ Sum.inl + ∑ j, κx j • h j + κ₀ • ∑ j, h j := by
     simp [add_smul, Finset.sum_add_distrib, Finset.smul_sum, add_assoc]
-  rw [hsign, harg, negOnePow_val_add]
+  rw [hsign, harg, F2.neg_one_pow_val_add]
   ring
 
 end Generic

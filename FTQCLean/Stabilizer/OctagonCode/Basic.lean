@@ -122,13 +122,12 @@ theorem sq_dot_sq (p q : Sq k) : sqRow p ⬝ᵥ sqRow q = 0 := by
   · simp only [h, ↓reduceIte]; decide
   · simp [h]
 
-theorem two_mul_F2 (a : F2) : a + a = 0 := CharTwo.add_self_eq_zero a
-
 theorem sq_dot_oct (p : Sq k) (v : ℕ × ℕ) : sqRow p ⬝ᵥ octRow v = 0 := by
   rw [sqRow_dot]
   simp only [octRow, Fintype.sum_bool]
-  linear_combination two_mul_F2 (eqv v (diag p.val true)) + two_mul_F2 (eqv v (diag p.val false)) +
-    two_mul_F2 (eqv v (anti p.val true)) + two_mul_F2 (eqv v (anti p.val false))
+  linear_combination F2.add_self (eqv v (diag p.val true)) + F2.add_self (eqv v (diag p.val false))
+    +
+    F2.add_self (eqv v (anti p.val true)) + F2.add_self (eqv v (anti p.val false))
 
 /-- `1` if the point is a square and `0` otherwise. -/
 def isSq (k : ℕ) (p : ℕ × ℕ) : F2 := if p.2 < p.1 ∧ p.1 + p.2 < 2 * k then 1 else 0
@@ -172,11 +171,11 @@ theorem oct_dot_oct {v w : ℕ × ℕ} (hv : v.2 < v.1 ∧ v.1 + v.2 ≤ 2 * k)
   have h1 : ∀ p : ℕ × ℕ, ∀ m, ∑ n, (eqv (a', b') (diag p m) + eqv (a', b') (anti p n)) =
       eqv (a', b') (anti p true) + eqv (a', b') (anti p false) := fun p m => by
     rw [Fintype.sum_bool]
-    linear_combination two_mul_F2 (eqv (a', b') (diag p m))
+    linear_combination F2.add_self (eqv (a', b') (diag p m))
   have h2 : ∀ p : ℕ × ℕ, ∀ n, ∑ m, (eqv (a', b') (diag p m) + eqv (a', b') (anti p n)) =
       eqv (a', b') (diag p true) + eqv (a', b') (diag p false) := fun p n => by
     rw [Fintype.sum_bool]
-    linear_combination two_mul_F2 (eqv (a', b') (anti p n))
+    linear_combination F2.add_self (eqv (a', b') (anti p n))
   simp only [octRow, h1, h2, Fintype.sum_bool, sum_add_distrib]
   -- the base
   have hb : ∑ i : Fin (2 * k + 1), (eqv (a, b) (i, 0) + eqv (a, b) (i + 1, 0)) *
@@ -246,8 +245,9 @@ theorem oct_dot_oct {v w : ℕ × ℕ} (hv : v.2 < v.1 ∧ v.1 + v.2 ≤ 2 * k)
       simp only [eqv, Prod.mk.injEq]
       split_ifs <;> first | rfl | omega
     rw [hE]
-    linear_combination two_mul_F2 (eqv (a', b') (a + 1, b)) + two_mul_F2 (eqv (a', b') (a - 1, b)) +
-      two_mul_F2 (eqv (a', b') (a, b + 1))
+    linear_combination F2.add_self (eqv (a', b') (a + 1, b)) + F2.add_self (eqv (a', b') (a - 1,
+      b)) +
+      F2.add_self (eqv (a', b') (a, b + 1))
   · have s1 := (sum_corner (k := k)
       (fun p => eqv (a', b') (anti p true) + eqv (a', b') (anti p false)) _ inj1 (a, b)).1
         (a - 1, b - 1) (by simp [diag]; omega)
@@ -270,8 +270,9 @@ theorem oct_dot_oct {v w : ℕ × ℕ} (hv : v.2 < v.1 ∧ v.1 + v.2 ≤ 2 * k)
     rw [ha, hb'] at s1'
     rw [hb'] at s3'
     rw [s1', s3', ite_eq_right (by omega)]
-    linear_combination two_mul_F2 (eqv (a', b') (a + 1, b)) + two_mul_F2 (eqv (a', b') (a - 1, b)) +
-      two_mul_F2 (eqv (a', b') (a, b + 1)) + two_mul_F2 (eqv (a', b') (a, b - 1))
+    linear_combination F2.add_self (eqv (a', b') (a + 1, b)) + F2.add_self (eqv (a', b') (a - 1,
+      b)) +
+      F2.add_self (eqv (a', b') (a, b + 1)) + F2.add_self (eqv (a', b') (a, b - 1))
 
 /-- The checks overlap evenly. -/
 theorem check_mul_transpose : check k * (check k)ᵀ = 0 := by

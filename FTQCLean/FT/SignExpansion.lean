@@ -35,38 +35,37 @@ section Sign
 
 variable {Ev : Type} [DecidableEq Ev]
 
-/-- The sign of a bit. -/
-def sgn (b : Bool) : ℂ := if b then -1 else 1
-
 /-- The product of the signs of the terms in `F`. -/
-def signs (F : Finset Ev) (ε : Ev → Bool) : ℂ := ∏ p ∈ F, sgn (ε p)
+def signs (F : Finset Ev) (ε : Ev → Bool) : ℂ := ∏ p ∈ F, F2.boolSign ℂ (ε p)
 
-theorem sgn_mul_self (b : Bool) : sgn b * sgn b = 1 := by cases b <;> simp [sgn]
+theorem sgn_mul_self (b : Bool) : F2.boolSign ℂ b * F2.boolSign ℂ b = 1 := by cases b <;>
+  simp [F2.boolSign]
 
 omit [DecidableEq Ev] in
 theorem star_signs (F : Finset Ev) (ε : Ev → Bool) : star (signs F ε) = signs F ε := by
   unfold signs
   rw [star_prod]
-  exact prod_congr rfl fun p _ => by cases ε p <;> simp [sgn]
+  exact prod_congr rfl fun p _ => by cases ε p <;> simp [F2.boolSign]
 
 /-- **Different products of signs are orthogonal.** -/
 theorem sum_signs_mul [Fintype Ev] (F G : Finset Ev) :
     ∑ ε : Ev → Bool, signs F ε * signs G ε = if F = G then (2 : ℂ) ^ Fintype.card Ev else 0 := by
   have h1 : ∀ ε : Ev → Bool, signs F ε * signs G ε =
-      ∏ p, (if p ∈ F then sgn (ε p) else 1) * if p ∈ G then sgn (ε p) else 1 := fun ε => by
+      ∏ p, (if p ∈ F then F2.boolSign ℂ (ε p) else 1) * if p ∈ G then F2.boolSign ℂ (ε p) else 1 :=
+        fun ε => by
     rw [prod_mul_distrib, prod_ite_mem, prod_ite_mem, univ_inter, univ_inter]; rfl
   simp only [h1]
   rw [← Fintype.piFinset_univ, ← prod_univ_sum (fun _ => (univ : Finset Bool))
-    fun p b => (if p ∈ F then sgn b else 1) * if p ∈ G then sgn b else 1]
+    fun p b => (if p ∈ F then F2.boolSign ℂ b else 1) * if p ∈ G then F2.boolSign ℂ b else 1]
   split_ifs with h
   · subst h
     rw [← card_univ, ← prod_const]
     refine prod_congr rfl fun p _ => ?_
-    by_cases hp : p ∈ F <;> norm_num [hp, sgn]
+    by_cases hp : p ∈ F <;> norm_num [hp, F2.boolSign]
   · obtain ⟨p, hp⟩ : ∃ p, ¬ (p ∈ F ↔ p ∈ G) := by
       by_contra hno; push Not at hno; exact h (Finset.ext hno)
     refine prod_eq_zero (mem_univ p) ?_
-    by_cases h1 : p ∈ F <;> by_cases h2 : p ∈ G <;> simp [h1, h2, sgn] at hp ⊢
+    by_cases h1 : p ∈ F <;> by_cases h2 : p ∈ G <;> simp [h1, h2, F2.boolSign] at hp ⊢
 
 /-- **The average over the signs.** -/
 theorem average_sign [Fintype Ev] {N : Type} (y : Finset Ev → N → ℂ) :
@@ -239,7 +238,7 @@ noncomputable def signFactor (θ : Q → ℝ) (O : Q → Matrix (ι × E) (ι ×
 theorem stepExp_sum_eq [Nonempty ι] [Nonempty E] {j : Q → Ev} (hj : Function.Injective j)
     (θ : Q → ℝ) {O : Q → Matrix (ι × E) (ι × E) ℂ} (hO : ∀ p, O p * O p = 1) {ls : List Q}
     (hl : ls.Nodup) (hc : ∀ p ∈ ls, ∀ p' ∈ ls, Commute (O p) (O p')) (ε : Ev → Bool) :
-    stepExp (∑ p ∈ ls.toFinset, (sgn (ε (j p)) * (θ p : ℂ)) • O p) 1 =
+    stepExp (∑ p ∈ ls.toFinset, (F2.boolSign ℂ (ε (j p)) * (θ p : ℂ)) • O p) 1 =
       ∑ F ∈ (ls.toFinset.image j).powerset,
         signs F ε • (ls.map (signFactor θ O fun p => j p ∈ F)).prod := by
   let _ : NormedAlgebra ℚ (Matrix (ι × E) (ι × E) ℂ) := NormedAlgebra.restrictScalars ℚ ℂ _
@@ -250,20 +249,20 @@ theorem stepExp_sum_eq [Nonempty ι] [Nonempty E] {j : Q → Ev} (hj : Function.
     have h1' : p ∉ ls.toFinset := by simpa using h1
     have hjp : j p ∉ ls.toFinset.image j := by
       rw [mem_image]; rintro ⟨p', hp', e⟩; exact h1' (hj e ▸ hp')
-    have hcomm : Commute ((sgn (ε (j p)) * (θ p : ℂ)) • O p)
-        (∑ p ∈ ls.toFinset, (sgn (ε (j p)) * (θ p : ℂ)) • O p) :=
+    have hcomm : Commute ((F2.boolSign ℂ (ε (j p)) * (θ p : ℂ)) • O p)
+        (∑ p ∈ ls.toFinset, (F2.boolSign ℂ (ε (j p)) * (θ p : ℂ)) • O p) :=
       Commute.sum_right _ _ _ fun p' hp' => ((hc p List.mem_cons_self p'
         (List.mem_cons_of_mem _ (List.mem_toFinset.1 hp'))).smul_left _).smul_right _
-    have hfirst : stepExp ((sgn (ε (j p)) * (θ p : ℂ)) • O p) 1 =
+    have hfirst : stepExp ((F2.boolSign ℂ (ε (j p)) * (θ p : ℂ)) • O p) 1 =
         ((Real.cos (θ p) : ℝ) : ℂ) • 1 +
-          sgn (ε (j p)) • ((-(((Real.sin (θ p) : ℝ) : ℂ) * Complex.I)) • O p) := by
+          F2.boolSign ℂ (ε (j p)) • ((-(((Real.sin (θ p) : ℝ) : ℂ) * Complex.I)) • O p) := by
       cases ε (j p)
       · have h := stepExp_involution (hO p) (θ p)
-        simp only [sgn, Bool.false_eq_true, ite_false, one_mul, one_smul]
+        simp only [F2.boolSign, Bool.false_eq_true, ite_false, one_mul, one_smul]
         rw [h]; module
       · have h := stepExp_involution (hO p) (-θ p)
         rw [Real.cos_neg, Real.sin_neg] at h
-        simp only [sgn, ite_true]
+        simp only [F2.boolSign, ite_true]
         rw [show (-1 : ℂ) * (θ p : ℂ) = ((-θ p : ℝ) : ℂ) by push_cast; ring, h]
         push_cast; module
     have hrest : ∀ F ∈ (ls.toFinset.image j).powerset,

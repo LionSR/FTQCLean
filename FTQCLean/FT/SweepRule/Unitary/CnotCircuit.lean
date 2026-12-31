@@ -26,7 +26,7 @@ are the circuit without measurement and the formal proof.
 -/
 
 open Finset Matrix
-open LinearCode (sgn sgn_add sgn_zero)
+open LinearCode ( )
 
 namespace SweepRule.Unitary
 
@@ -115,10 +115,10 @@ def invSp (L : ℕ) [NeZero L] : Submodule ℂ (Vec (Dat L)) where
   smul_mem' c _ hφ C hC y := congrArg (c * ·) (hφ C hC y)
 
 theorem pauliLin_pauliLin (z x : Dat L → F2) (φ : Vec (Dat L)) :
-    pauliLin z x (pauliLin z x φ) = sgn (z ⬝ᵥ x) • φ := by
+    pauliLin z x (pauliLin z x φ) = F2.sign ℂ (z ⬝ᵥ x) • φ := by
   funext y
-  change sgn _ * (sgn _ * φ (y + x + x)) = sgn _ * φ y
-  rw [vec_add_add_cancel, dotProduct_add, sgn_add]
+  change F2.sign ℂ _ * (F2.sign ℂ _ * φ (y + x + x)) = F2.sign ℂ _ * φ y
+  rw [F2.vec_add_add_cancel, dotProduct_add, F2.sign_add]
   rcases isSign_sgn (z ⬝ᵥ y) with h | h <;> rw [h] <;> ring
 
 /-- The Pauli operator of a frame on the data. -/
@@ -152,7 +152,7 @@ theorem dual_dual (φ : Vec (Dat L)) : dualLin (dualLin φ) = φ :=
   dualize_dualize dualDat_involutive φ
 
 theorem dual_fr_fr (S : Frame L) (φ : Vec (Dat L)) :
-    dualLin (frLin S (frLin S (dualLin φ))) = sgn ((fr S).z ⬝ᵥ (fr S).x) • φ := by
+    dualLin (frLin S (frLin S (dualLin φ))) = F2.sign ℂ ((fr S).z ⬝ᵥ (fr S).x) • φ := by
   rw [frLin, pauliLin_pauliLin, map_smul, dual_dual]
 
 theorem exists_sign_of {P : ℕ → Frame L} {S S' : Frame L} {k : Anc L → F2}
@@ -182,7 +182,7 @@ theorem exists_sign_of {P : ℕ → Frame L} {S S' : Frame L} {k : Anc L → F2}
   simp only [ite_eq_left hk] at h0 ⊢
   refine exists_one_sign (W := invSp L) (F := halfLin P k ∘ₗ frLin S)
     (G := frLin (conj S') ∘ₗ dualLin) (G' := dualLin ∘ₗ frLin (conj S'))
-    (σ := sgn ((fr (conj S')).z ⬝ᵥ (fr (conj S')).x)) (isSign_sgn _).ne_zero
+    (σ := F2.sign ℂ ((fr (conj S')).z ⬝ᵥ (fr (conj S')).x)) (isSign_sgn _).ne_zero
     (dual_fr_fr (conj S')) h0
 
 /-- **A half round follows the frames, with one sign for all states.** -/
@@ -266,20 +266,21 @@ theorem cnotVec_pauliV (g : Option Bool) (S : Bool → Frame L) (ψ : Vec2 L) :
     funext f
     rw [Finset.sum_apply]
     exact ite_eq_left f.property
-  have key : ∀ (S : Bool → Frame L) ψ ya yb, pauliV S ψ ya yb = sgn ((fr (S false)).z ⬝ᵥ ya) *
-      (sgn ((fr (S true)).z ⬝ᵥ yb) * ψ (ya + (fr (S false)).x) (yb + (fr (S true)).x)) :=
+  have key : ∀ (S : Bool → Frame L) ψ ya yb, pauliV S ψ ya yb = F2.sign ℂ ((fr (S false)).z ⬝ᵥ ya) *
+      (F2.sign ℂ ((fr (S true)).z ⬝ᵥ yb) * ψ (ya + (fr (S false)).x) (yb + (fr (S true)).x)) :=
     fun _ _ _ _ => rfl
   funext ya yb
   rw [key, hz, hz, hx, hx]
   rcases g with _ | _ | _ <;> simp only [cnotVec, key, Fintype.sum_bool, cnotMat, dotProduct_add,
     Bool.false_eq_true, bne_self_eq_false, or_true, ite_true, ite_false, one_smul,
     add_dotProduct, Bool.bne_false, Option.some.injEq, or_false, Bool.true_eq_false, zero_smul,
-    add_zero, Bool.bne_true, Bool.not_false, zero_add, sgn_add, reduceCtorEq]
+    add_zero, Bool.bne_true, Bool.not_false, zero_add, F2.sign_add, reduceCtorEq]
   · rw [show yb + ((fr (S true)).x + (fr (S false)).x) + (ya + (fr (S false)).x) =
-      yb + ya + (fr (S true)).x + (fr (S false)).x + (fr (S false)).x by abel, vec_add_add_cancel]
+      yb + ya + (fr (S true)).x + (fr (S false)).x + (fr (S false)).x by abel,
+        F2.vec_add_add_cancel]
     ring
   · rw [show ya + ((fr (S true)).x + (fr (S false)).x) + (yb + (fr (S true)).x) =
-      ya + yb + (fr (S false)).x + (fr (S true)).x + (fr (S true)).x by abel, vec_add_add_cancel]
+      ya + yb + (fr (S false)).x + (fr (S true)).x + (fr (S true)).x by abel, F2.vec_add_add_cancel]
     ring
 
 /-- One half round of both blocks. -/
@@ -405,9 +406,9 @@ theorem circ2_eq (P : Bool → ℕ → ℕ → Frame L) (g : ℕ → Option Bool
     refine ⟨1, .inl rfl, fun ψ _ => ?_⟩
     rw [ite_eq_left (by simp), one_smul]
     funext ya yb
-    change ψ ya yb = sgn ((0 : Dat L → F2) ⬝ᵥ ya) * (sgn ((0 : Dat L → F2) ⬝ᵥ yb) *
+    change ψ ya yb = F2.sign ℂ ((0 : Dat L → F2) ⬝ᵥ ya) * (F2.sign ℂ ((0 : Dat L → F2) ⬝ᵥ yb) *
       ψ (ya + 0) (yb + 0))
-    rw [zero_dotProduct, zero_dotProduct, sgn_zero, one_mul, one_mul, add_zero, add_zero]
+    rw [zero_dotProduct, zero_dotProduct, F2.sign_zero, one_mul, one_mul, add_zero, add_zero]
   | succ h ih =>
     obtain ⟨s, hs, ih⟩ := ih
     obtain ⟨s', hs', h1⟩ := half2_eq (fun j => P j h) (pre g h (st2 P g h)) (ks h)
@@ -451,11 +452,11 @@ theorem frLin_of_restored {n : ℕ} {j : Bool} (h : Restored2 P g n j) {φ : Vec
     rw [res, hx]
     exact (ite_eq_left f.property).symm
   funext y
-  change sgn (_ ⬝ᵥ y) * φ (y + _) = φ y
+  change F2.sign ℂ (_ ⬝ᵥ y) * φ (y + _) = φ y
   rw [hz', hx', hφ.1 C' hC' y]
   by_cases hy : φ y = 0
   · rw [hy, mul_zero]
-  · rw [hφ.2 C hC y hy, sgn_zero, one_mul]
+  · rw [hφ.2 C hC y hy, F2.sign_zero, one_mul]
 
 theorem harmless2_of_not_linked {T : ℕ} (hL : 8 ≤ L) {Φ : Finset (CLoc T L)}
     (hΦ : ¬ LinkedFaults Φ) (g : ℕ → Option Bool) : Harmless2 g Φ := by

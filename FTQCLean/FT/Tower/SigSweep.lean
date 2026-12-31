@@ -721,12 +721,12 @@ def sweepSigs (Fs : List Fn) (L : List RawOp) : List ℕ :=
 def readF {n : ℕ} (t : Fin n → F2) (m : ℕ) : F2 := if h : m < n then t ⟨m, h⟩ else 0
 
 theorem sum_map_b2f (R : List ℕ) (g : ℕ → Bool) :
-    (R.map fun m => b2f (g m)).sum = b2f (xorL R g) := by
+    (R.map fun m => F2.ofBool (g m)).sum = F2.ofBool (xorL R g) := by
   induction R with
   | nil => rfl
   | cons i R ih => simp [ih]
 
-theorem decide_b2f_eq_one (b : Bool) : decide (b2f b = 1) = b := by cases b <;> decide
+theorem decide_b2f_eq_one (b : Bool) : decide (F2.ofBool b = 1) = b := by cases b <;> decide
 
 namespace Num
 
@@ -734,12 +734,12 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] (N : Num Q)
 
 /-- The symplectic pairing of the operator with masks `P` with a frame. -/
 def pairA (P : ℕ × ℕ) (v : Symp Q F2) : F2 :=
-  (fun q => b2f (P.1.testBit (N.ι q))) ⬝ᵥ Symp.z v +
-    (fun q => b2f (P.2.testBit (N.ι q))) ⬝ᵥ Symp.x v
+  (fun q => F2.ofBool (P.1.testBit (N.ι q))) ⬝ᵥ Symp.z v +
+    (fun q => F2.ofBool (P.2.testBit (N.ι q))) ⬝ᵥ Symp.x v
 
 omit [DecidableEq Q] in
 theorem pairA_dec {pos : List ℕ} (hpos : Enum N pos) (P s : ℕ × ℕ) :
-    N.pairA P (N.dec s) = b2f (sympM pos P s) := by
+    N.pairA P (N.dec s) = F2.ofBool (sympM pos P s) := by
   classical
   rw [sympM, b2f_xor, dotM_eq N hpos, dotM_eq N hpos]
   rfl
@@ -766,7 +766,7 @@ theorem absEnc_eq_specVal {pos : List ℕ} (hpos : Enum N pos) (Fs : List Fn) (f
   have hout : (N.frag L h).outFrame 0 F = N.dec (natFold (pairs L fn) (0, 0)) := by
     rw [← N.dec_zero, N.outFrame_frag L h fn F hF, run_eq]
   have hrd : ∀ m, readF (n := L.length) ((N.frag L h).flipIn 0 F) m =
-      b2f ((bitsSpec (pairs L fn) (0, 0)).getD m false) := by
+      F2.ofBool ((bitsSpec (pairs L fn) (0, 0)).getD m false) := by
     intro m
     unfold readF
     split_ifs with hm

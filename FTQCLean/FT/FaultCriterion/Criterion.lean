@@ -87,7 +87,7 @@ theorem toMatrix_mul_projector (S : StabCode κ) {P : Pauli κ} (hP : P ∈ S) :
 /-- The square of the map is a multiple of the projector onto the code on the inputs. -/
 theorem exists_conjTranspose_mul_self {L : Submodule F2 (PairSymp β κ)} (hL : IsLagrangian L)
     {M : Matrix (β → F2) (κ → F2) ℂ} (h0 : M ≠ 0)
-    (hs : ∀ g ∈ L, ∃ b : F2, act g M = sgn b • M) :
+    (hs : ∀ g ∈ L, ∃ b : F2, act g M = F2.sign ℂ b • M) :
     ∃ a : ℂ, Mᴴ * M = a • (inputCode M h0).projector := by
   obtain ⟨C, hC⟩ : ∃ C, C = inputCode M h0 := ⟨_, rfl⟩
   have hCmem : ∀ P, M * toMatrix P = M → P ∈ C := fun P hP => hC ▸ mem_inputCode.2 hP
@@ -103,7 +103,7 @@ theorem exists_conjTranspose_mul_self {L : Submodule F2 (PairSymp β κ)} (hL : 
       have e1 : W g.2 * (Mᴴ * M) * W g.2 = Mᴴ * M := by
         have e2 : (act g M)ᴴ * act g M = Mᴴ * M := by
           rw [hb, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-          have : star (sgn b) * sgn b = 1 := by
+          have : star (F2.sign ℂ b) * F2.sign ℂ b = 1 := by
             rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
           rw [this, one_smul]
         conv_rhs => rw [← e2, act, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
@@ -118,19 +118,19 @@ theorem exists_conjTranspose_mul_self {L : Submodule F2 (PairSymp β κ)} (hL : 
       have e3 : (W q * (Mᴴ * M)).trace = -(W q * (Mᴴ * M)).trace := by
         conv_lhs => rw [← e1]
         rw [← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-          W_comm g.2 q, hf, sgn_one, neg_one_smul, Matrix.neg_mul, Matrix.neg_mul,
+          W_comm g.2 q, hf, F2.sign_one, neg_one_smul, Matrix.neg_mul, Matrix.neg_mul,
           Matrix.trace_neg, Matrix.mul_assoc (W q), W_mul_self, Matrix.mul_one]
       exact hq (self_eq_neg.1 e3)
     obtain ⟨b, hb⟩ := hs _ hqL
-    have hb' : M * W q = sgn b • M := by
+    have hb' : M * W q = F2.sign ℂ b • M := by
       rw [← hb, act]; simp only [W_zero, Matrix.one_mul]
     rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · refine ⟨1, ?_⟩
       rw [one_smul]
-      exact toMatrix_mul_projector C (hCmem _ (by rw [hb', sgn_zero, one_smul]))
+      exact toMatrix_mul_projector C (hCmem _ (by rw [hb', F2.sign_zero, one_smul]))
     · refine ⟨-1, ?_⟩
       have h1 : -herm q ∈ C := hCmem _ (by
-        rw [toMatrix_neg, Matrix.mul_neg, hb', sgn_one, neg_one_smul, neg_neg])
+        rw [toMatrix_neg, Matrix.mul_neg, hb', F2.sign_one, neg_one_smul, neg_neg])
       have h2 := toMatrix_mul_projector C h1
       rw [toMatrix_neg, Matrix.neg_mul] at h2
       rw [neg_one_smul, ← neg_eq_iff_eq_neg]
@@ -204,11 +204,11 @@ variable {V : Type*} [AddCommGroup V] [Module F2 V]
 namespace Tracks
 
 theorem act_eq (h : Tracks v L K A) (h0 : v 0 ≠ 0) {g : PairSymp β κ} (hg : g ∈ L) :
-    ∃ b : F2, act g (v 0) = sgn b • v 0 := by
+    ∃ b : F2, act g (v 0) = F2.sign ℂ b • v 0 := by
   obtain ⟨c, hc⟩ := h.symm g hg
   rcases eq_or_eq_neg_of_act h0 hc with rfl | rfl
-  · exact ⟨0, by rw [hc, sgn_zero]⟩
-  · exact ⟨1, by rw [hc, sgn_one]⟩
+  · exact ⟨0, by rw [hc, F2.sign_zero]⟩
+  · exact ⟨1, by rw [hc, F2.sign_one]⟩
 
 /-- The map and the projector onto the code on the inputs have the same kernel. -/
 theorem projector_mulVec_eq_zero_iff (h : Tracks v L K A) (h0 : v 0 ≠ 0) (u : (κ → F2) → ℂ) :
@@ -253,15 +253,16 @@ theorem exists_input_error (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : StabCode �
       rw [pairForm_comm]
       simpa [pairForm, ← hpf] using this
     obtain ⟨b, hb⟩ := h.act_eq h0 hpL
-    have hb' : W p * v 0 = sgn b • v 0 := by
+    have hb' : W p * v 0 = F2.sign ℂ b • v 0 := by
       rw [← hb, act]; simp only [W_zero, Matrix.mul_one]
     -- the symmetry is a stabilizer of the output, so it commutes with the error
     obtain ⟨P, hPp, hPQ⟩ : ∃ P : Pauli β, P.toSymp = p ∧ P ∈ Q := by
       rcases F2.eq_zero_or_eq_one b with rfl | rfl
       · refine ⟨herm p, toSymp_herm p, hτ _ ?_⟩
-        rw [Matrix.mulVec_mulVec, hb', sgn_zero, one_smul]
+        rw [Matrix.mulVec_mulVec, hb', F2.sign_zero, one_smul]
       · refine ⟨-herm p, by simp, hτ _ ?_⟩
-        rw [Matrix.mulVec_mulVec, toMatrix_neg, Matrix.neg_mul, hb', sgn_one, neg_one_smul, neg_neg]
+        rw [Matrix.mulVec_mulVec, toMatrix_neg, Matrix.neg_mul, hb', F2.sign_one, neg_one_smul,
+          neg_neg]
     obtain ⟨c, hc, e⟩ := h.accepted F hF
     obtain ⟨d, hd, e'⟩ := exists_smul_W P
     rw [hPp] at e'
@@ -278,11 +279,11 @@ theorem exists_input_error (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : StabCode �
     have hact : ∀ N : Matrix (β → F2) (κ → F2) ℂ, act ((p, 0) : PairSymp β κ) N = W p * N :=
       fun N => by rw [act]; simp only [W_zero, Matrix.mul_one]
     have hpf : pairForm ((p, 0) : PairSymp β κ) (A F) = f (A F).1 := by simp [pairForm, hpf]
-    have h3 : v F = sgn (f (A F).1) • v F := by
+    have h3 : v F = F2.sign ℂ (f (A F).1) • v F := by
       conv_lhs => rw [← h1, e, ← hact, act_smul, act_comm, hact, hpf]
       rw [smul_comm c, smul_comm d, smul_comm d c, ← act_smul, h2, ← e]
     have h4 : f (A F).1 = 1 := (F2.eq_zero_or_eq_one _).resolve_left hf
-    rw [h4, sgn_one, neg_one_smul] at h3
+    rw [h4, F2.sign_one, neg_one_smul] at h3
     exact hvF (eq_zero_of_eq_neg h3)
   -- a linear choice of the input part of a symmetry
   obtain ⟨σ, hσ⟩ : ∃ σ : Symp β F2 →ₗ[F2] Symp κ F2,
@@ -303,9 +304,9 @@ theorem exists_input_error (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : StabCode �
   obtain ⟨c, hc, e⟩ := h.accepted F hF
   obtain ⟨b, hb⟩ := h.act_eq h0 (hσ _ (hR F hF))
   obtain ⟨d, hd, e'⟩ := act_mul (A F) ((A F).1, σ (A F).1)
-  refine ⟨c * (sgn b * d), mul_ne_zero hc (mul_ne_zero (sgn_ne_zero b) hd), ?_⟩
-  have e1 : v 0 = sgn b • act ((A F).1, σ (A F).1) (v 0) := by
-    rw [hb, smul_smul, sgn_mul_self, one_smul]
+  refine ⟨c * (F2.sign ℂ b * d), mul_ne_zero hc (mul_ne_zero (sgn_ne_zero b) hd), ?_⟩
+  have e1 : v 0 = F2.sign ℂ b • act ((A F).1, σ (A F).1) (v 0) := by
+    rw [hb, smul_smul, F2.sign_mul_self, one_smul]
   have e2 : A F + ((A F).1, σ (A F).1) = (0, (A F).2 + σ (A F).1) :=
     Prod.ext (Symp.ext_xz (funext fun _ => F2.add_self _) (funext fun _ => F2.add_self _)) rfl
   rw [e]
@@ -334,7 +335,7 @@ theorem numLogical_inputCode (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : StabCode
       have := hx (g.2, g.1) ((hmem _).2 hg)
       rwa [hform] at this
   have h0' : (v 0)ᴴ ≠ 0 := fun hz => h0 (Matrix.conjTranspose_eq_zero.1 hz)
-  have hs : ∀ g ∈ L', ∃ b : F2, act g (v 0)ᴴ = sgn b • (v 0)ᴴ := by
+  have hs : ∀ g ∈ L', ∃ b : F2, act g (v 0)ᴴ = F2.sign ℂ b • (v 0)ᴴ := by
     intro g hg
     obtain ⟨b, hb⟩ := h.act_eq h0 ((hmem g).1 hg)
     refine ⟨b, ?_⟩
@@ -394,23 +395,23 @@ theorem mem_hat_of_projector_mulVec (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : S
       rw [pairForm_comm]
       simpa [pairForm, ← hrf] using this
     obtain ⟨b, hb⟩ := h.act_eq h0 hrL
-    have hb' : v 0 * W r = sgn b • v 0 := by
+    have hb' : v 0 * W r = F2.sign ℂ b • v 0 := by
       rw [← hb, act]; simp only [W_zero, Matrix.one_mul]
     exact hf (by rw [hrf]; exact Symp.mem_dual.1 hq r (mem_hat_inputCode h0 hb'))
   obtain ⟨⟨p, q'⟩, hpq, rfl⟩ := hmem
   obtain ⟨b, hb⟩ := h.act_eq h0 hpq
-  have e1 : v 0 * W q' = sgn b • (W p * v 0) := by
+  have e1 : v 0 * W q' = F2.sign ℂ b • (W p * v 0) := by
     have : W p * act ((p, q') : PairSymp β κ) (v 0) = v 0 * W q' := by
       rw [act, ← Matrix.mul_assoc, ← Matrix.mul_assoc, W_mul_self, Matrix.one_mul]
     rw [← this, hb, Matrix.mul_smul]
-  have e2 : W p *ᵥ (v 0 *ᵥ χ) = (sgn b * c) • (v 0 *ᵥ χ) := by
-    have e3 : v 0 *ᵥ (W q' *ᵥ χ) = sgn b • (W p *ᵥ (v 0 *ᵥ χ)) := by
+  have e2 : W p *ᵥ (v 0 *ᵥ χ) = (F2.sign ℂ b * c) • (v 0 *ᵥ χ) := by
+    have e3 : v 0 *ᵥ (W q' *ᵥ χ) = F2.sign ℂ b • (W p *ᵥ (v 0 *ᵥ χ)) := by
       rw [Matrix.mulVec_mulVec, e1, Matrix.smul_mulVec, Matrix.mulVec_mulVec]
     rw [mul_smul, ← hM]
-    change _ = sgn b • v 0 *ᵥ (W q' *ᵥ χ)
-    rw [e3, smul_smul, sgn_mul_self, one_smul]
+    change _ = F2.sign ℂ b • v 0 *ᵥ (W q' *ᵥ χ)
+    rw [e3, smul_smul, F2.sign_mul_self, one_smul]
   have e4 := exists_mul_eq_of_mulVec hQ hχ hτ e2
-  exact mem_hat_inputCode h0 (c := sgn b * (sgn b * c)) (by
+  exact mem_hat_inputCode h0 (c := F2.sign ℂ b * (F2.sign ℂ b * c)) (by
     change v 0 * W q' = _
     rw [e1, e4, smul_smul])
 

@@ -181,8 +181,9 @@ omit [Fintype Q] [DecidableEq Q] in
 theorem hZ_conjTranspose_mul_of_ne {b b' : F2} (h : b ≠ b') :
     (SteaneCh.hZ b)ᴴ * SteaneCh.hZ b' = 0 := by
   ext a c
-  rcases SteaneCh.f2_cases a with rfl | rfl <;> rcases SteaneCh.f2_cases c with rfl | rfl <;>
-    rcases SteaneCh.f2_cases b with rfl | rfl <;> rcases SteaneCh.f2_cases b' with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b' with rfl | rfl
+      <;>
     simp_all [Matrix.mul_apply, conjTranspose_apply, SteaneCh.hZ]
 
 omit [Fintype Q] [DecidableEq Q] in

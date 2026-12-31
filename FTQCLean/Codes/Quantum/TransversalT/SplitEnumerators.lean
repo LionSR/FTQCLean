@@ -70,7 +70,7 @@ theorem card_subtype_not_mem (W : Finset ι) :
 theorem krawtchouk_split (W : Finset ι) (a : ι → ZMod 2) (s t : ℕ) :
     ((krawtchouk 1 #W s (wtIn W a) * krawtchouk 1 (Fintype.card ι - #W) t (wtOut W a) : ℤ) : ℂ) =
       ∑ b : ι → ZMod 2,
-        if wtIn W b = s ∧ wtOut W b = t then LinearCode.sgn (a ⬝ᵥ b) else 0 := by
+        if wtIn W b = s ∧ wtOut W b = t then F2.sign ℂ (a ⬝ᵥ b) else 0 := by
   classical
   set e := Equiv.piEquivPiSubtypeProd (fun i => i ∈ W) (fun _ => ZMod 2)
   have h1 := krawtchouk_eq_sum_sgn (fun i : {i // i ∈ W} => a i) s
@@ -93,7 +93,7 @@ theorem krawtchouk_split (W : Finset ι) (a : ι → ZMod 2) (s t : ℕ) :
     congr 1
     · exact sum_subtype _ (by simp) (fun i => a i * b i)
     · exact sum_subtype _ (by simp) (fun i => a i * b i)
-  rw [hin, hout, hdot, LinearCode.sgn_add]
+  rw [hin, hout, hdot, F2.sign_add]
   split_ifs <;> simp_all
 
 /-- **Split MacWilliams identity.** For a binary linear code `D` and a set `W` of `w`
@@ -112,7 +112,7 @@ theorem sum_split_krawtchouk (D : LinearCode (ZMod 2) ι) (W : Finset ι) (s t :
     simp only [krawtchouk_split]
     rw [sum_comm]
     have : ∀ b : ι → ZMod 2, ∑ a ∈ LinearCode.words D,
-        (if wtIn W b = s ∧ wtOut W b = t then LinearCode.sgn (a ⬝ᵥ b) else 0) =
+        (if wtIn W b = s ∧ wtOut W b = t then F2.sign ℂ (a ⬝ᵥ b) else 0) =
         if wtIn W b = s ∧ wtOut W b = t then
           (if b ∈ D.dual then (#(LinearCode.words D) : ℂ) else 0) else 0 := fun b => by
       by_cases hb : wtIn W b = s ∧ wtOut W b = t

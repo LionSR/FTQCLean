@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.TCount.IsotropyFloor
 import FTQCLean.Clifford.TCount.PhasePolynomial
+import FTQCLean.Binary.F2
 
 /-!
 # The isotropy floor for phase polynomials
@@ -40,8 +41,6 @@ structure IsPureCubic (φ : (D → ZMod 2) → ZMod 8) (T : D → D → D → ZM
 def Nondegenerate (T : D → D → D → ZMod 2) : Prop :=
   ∀ w : D → ZMod 2, (∀ b c, ∑ a, w a * cubicForm T a b c = 0) → w = 0
 
-lemma zmod2_mul_self (z : ZMod 2) : z * z = z := by revert z; decide
-
 /-- The odd rows of a phase polynomial for a pure-cubic gate: their columns are
 self-orthogonal and their triple products are the cubic form (arXiv:2610.01024v3, Section 2.1
 and Fact 9). -/
@@ -65,7 +64,7 @@ theorem exists_oddRows_of_pureCubic {L : List (Term D)} {φ : (D → ZMod 2) →
   have hA : ∀ a b, ∑ j, Y j a * Y j b = 0 := by
     intro a b
     by_cases hab : a = b
-    · subst hab; simp only [zmod2_mul_self]; exact h1 a
+    · subst hab; simp only [F2.mul_self]; exact h1 a
     · apply four_injective
       rw [hsum (fun τ => τ.form.lin a * τ.form.lin b), ← two_Δ2_evalTerms L hab, hfun,
         Δ2_add_const, hφ.second a b hab, four_zero]
@@ -80,11 +79,11 @@ theorem exists_oddRows_of_pureCubic {L : List (Term D)} {φ : (D → ZMod 2) →
     · rw [cubicForm, ite_eq_right hd]
       simp only [not_and_or, not_not] at hd
       rcases hd with h | h | h <;> subst h
-      · simp only [zmod2_mul_self]; exact hA _ c
+      · simp only [F2.mul_self]; exact hA _ c
       · have : ∀ j, Y j a * Y j b * Y j a = Y j a * Y j b := by
-          intro j; rw [mul_comm, ← mul_assoc, zmod2_mul_self]
+          intro j; rw [mul_comm, ← mul_assoc, F2.mul_self]
         simp only [this]; exact hA a b
-      · simp only [mul_assoc, zmod2_mul_self]; exact hA a b
+      · simp only [mul_assoc, F2.mul_self]; exact hA a b
   rw [hlen]
   exact ⟨Y, hA, hT3⟩
 

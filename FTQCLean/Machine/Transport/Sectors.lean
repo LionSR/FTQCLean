@@ -82,9 +82,9 @@ theorem sector_layers (h : IsMeasuringCSS HX HZ τX τZ)
   · have hadd (v w : Z → F2) : v + w = 0 ↔ v = w := by
       constructor
       · intro he
-        rw [← add_zero v, ← f2_add_self w, ← add_assoc, he, zero_add]
+        rw [← add_zero v, ← ZModModule.add_self w, ← add_assoc, he, zero_add]
       · rintro rfl
-        exact f2_add_self _
+        exact ZModModule.add_self _
     simp only [z_fibre hψ hd, hadd, hx]
     split <;> simp [hadRow, mul_assoc]
 

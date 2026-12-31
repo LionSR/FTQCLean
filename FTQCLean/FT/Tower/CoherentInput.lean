@@ -300,14 +300,14 @@ theorem qrecord_cX (m : cX.L → Bool) : cX.qrecord 0 m = m := by
   exact Function.update_self _ _ _
 
 theorem krausOf_cX (m : cX.L → Bool) :
-    cX.krausOf 0 m = prj (pmat (Pi.single () 1) 0) (bf (m ())) := by
+    cX.krausOf 0 m = prj (pmat (Pi.single () 1) 0) (F2.ofBool (m ())) := by
   change skraus true false false false (.meas ()) 0 (m ()) * 1 = _
   rw [Matrix.mul_one]
   exact congrFun (skraus_meas true false false false ()) (m ())
 
 theorem recDistI_cX (v : (cX.Q → F2) → ℂ) (r : cX.L → Bool) :
     recDistI cX (vecMulVec v (star v)) 0 r =
-      ∑ s, ‖(prj (pmat (Pi.single () 1) 0) (bf (r ())) *ᵥ v) s‖ ^ 2 := by
+      ∑ s, ‖(prj (pmat (Pi.single () 1) 0) (F2.ofBool (r ())) *ᵥ v) s‖ ^ 2 := by
   rw [recDistI_pure, Finset.sum_eq_single r]
   · rw [qrecord_cX, ite_eq_left rfl, krausOf_cX]
   · intro m _ hm
@@ -328,9 +328,9 @@ theorem bornLawI_cX : bornLawI cX (vecMulVec psiX (star psiX)) 0 false = (2 + Re
   have hX : ∀ x : Unit → F2, (prj (pmat (Pi.single () 1) 0) 0 *ᵥ psiX) x =
       (1 / 2 : ℂ) * (psiX x + psiX (x + Pi.single () 1)) := by
     intro x
-    simp only [prj, sg_zero, one_smul, Matrix.smul_mulVec, Matrix.add_mulVec,
+    simp only [prj, F2.sign_zero, one_smul, Matrix.smul_mulVec, Matrix.add_mulVec,
       Matrix.one_mulVec, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-    rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+    rw [pmat_mulVec_apply', zero_dotProduct, F2.sign_zero, one_mul]
   rw [hX, hX]
   have h01 : ((fun _ : Unit => (0 : F2)) + Pi.single () 1) = fun _ => 1 := by
     funext u; cases u; rfl

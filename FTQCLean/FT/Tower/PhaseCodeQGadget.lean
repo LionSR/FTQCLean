@@ -145,13 +145,14 @@ theorem chiR_chq (a2 a8 a10 : Bool) (r : Fin 11 → Bool) :
 transform. -/
 theorem sum_indQ (μ : (Fin 11 → Bool) → ℝ) (b x : Bool) :
     ∑ r, (if r 2 = b ∧ (r 10 + !r 8) = x then μ r else 0) =
-      (fhat μ (chq false false false) + sgnB b * fhat μ (chq true false false) +
-        sgnB (!x) * fhat μ (chq false true true) +
-          sgnB b * sgnB (!x) * fhat μ (chq true true true)) / 4 := by
+      (fhat μ (chq false false false) + F2.boolSign ℝ b * fhat μ (chq true false false) +
+        F2.boolSign ℝ (!x) * fhat μ (chq false true true) +
+          F2.boolSign ℝ b * F2.boolSign ℝ (!x) * fhat μ (chq true true true)) / 4 := by
   have e : ∀ r, (if r 2 = b ∧ (r 10 + !r 8) = x then μ r else 0) =
-      (μ r * chiR (chq false false false) r + sgnB b * (μ r * chiR (chq true false false) r) +
-        sgnB (!x) * (μ r * chiR (chq false true true) r) +
-          sgnB b * sgnB (!x) * (μ r * chiR (chq true true true) r)) / 4 := by
+      (μ r * chiR (chq false false false) r + F2.boolSign ℝ b * (μ r * chiR (chq true false false)
+        r) +
+        F2.boolSign ℝ (!x) * (μ r * chiR (chq false true true) r) +
+          F2.boolSign ℝ b * F2.boolSign ℝ (!x) * (μ r * chiR (chq true true true) r)) / 4 := by
     intro r
     rw [chiR_chq, chiR_chq, chiR_chq, chiR_chq]
     have hadd : ∀ a c : Bool, a + c = (a ^^ c) := fun a c => by cases a <;> cases c <;> rfl
@@ -159,7 +160,7 @@ theorem sum_indQ (μ : (Fin 11 → Bool) → ℝ) (b x : Bool) :
     generalize r 2 = u
     generalize r 8 = v
     generalize r 10 = w
-    cases u <;> cases v <;> cases w <;> cases b <;> cases x <;> norm_num [sgnB] <;> ring
+    cases u <;> cases v <;> cases w <;> cases b <;> cases x <;> norm_num [F2.boolSign] <;> ring
   rw [Finset.sum_congr rfl fun r _ => e r]
   simp only [fhat, ← Finset.sum_div, Finset.sum_add_distrib, ← Finset.mul_sum]
 
@@ -182,22 +183,23 @@ theorem hT_adaptLaw : hT.adaptLaw rhoA = fun x =>
   have hs : (Real.sqrt 2)⁻¹ = Real.sqrt 2 / 2 := by
     field_simp
     rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  cases x <;> norm_num [sgnB, hs] <;> ring
+  cases x <;> norm_num [F2.boolSign, hs] <;> ring
 
 /-- The probability of the outcome `b` at `2` and `0` at `10`, in the Fourier transform. -/
 theorem sum_indR (μ : (Fin 11 → Bool) → ℝ) (b : Bool) :
     ∑ r, (if r 2 = b ∧ r 10 = false then μ r else 0) =
-      (fhat μ (chq false false false) + sgnB b * fhat μ (chq true false false) +
-        fhat μ (chq false false true) + sgnB b * fhat μ (chq true false true)) / 4 := by
+      (fhat μ (chq false false false) + F2.boolSign ℝ b * fhat μ (chq true false false) +
+        fhat μ (chq false false true) + F2.boolSign ℝ b * fhat μ (chq true false true)) / 4 := by
   have e : ∀ r, (if r 2 = b ∧ r 10 = false then μ r else 0) =
-      (μ r * chiR (chq false false false) r + sgnB b * (μ r * chiR (chq true false false) r) +
+      (μ r * chiR (chq false false false) r + F2.boolSign ℝ b * (μ r * chiR (chq true false false)
+        r) +
         μ r * chiR (chq false false true) r +
-          sgnB b * (μ r * chiR (chq true false true) r)) / 4 := by
+          F2.boolSign ℝ b * (μ r * chiR (chq true false true) r)) / 4 := by
     intro r
     rw [chiR_chq, chiR_chq, chiR_chq, chiR_chq]
     generalize r 2 = u
     generalize r 10 = w
-    cases u <;> cases w <;> cases b <;> norm_num [sgnB] <;> ring
+    cases u <;> cases w <;> cases b <;> norm_num [F2.boolSign] <;> ring
   rw [Finset.sum_congr rfl fun r _ => e r]
   simp only [fhat, ← Finset.sum_div, Finset.sum_add_distrib, ← Finset.mul_sum]
 
@@ -216,7 +218,7 @@ theorem hT_noCorrection : ∑ r : Fin 11 → Bool, (if r 10 = false then
     cases u <;> simp
   rw [Finset.sum_congr rfl fun r _ => e r, Finset.sum_comm, Fintype.sum_bool, sum_indR, sum_indR]
   repeat rw [fhat_qC]
-  norm_num [sgnB]
+  norm_num [F2.boolSign]
 
 /-! ### On the phase code under biased noise -/
 

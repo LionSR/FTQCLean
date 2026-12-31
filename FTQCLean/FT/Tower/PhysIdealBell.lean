@@ -193,7 +193,7 @@ theorem idealPt_cnot_data (ω : E.Lab → Bool) {k : Fin Nt}
 block after the transversal `CNOT`, up to a stabilizer. -/
 theorem bellRec_anc_add_mem (ω : E.Lab → Bool) {k : Fin Nt}
     (hc : E.CnotAt (E.chain.start + E.chain.period * k + 1) k) :
-    (fun q => bf ((run E.basis E.prog 0 ω 0).r
+    (fun q => F2.ofBool ((run E.basis E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).anc₁ q))) +
       Symp.x (E.idealPt ω (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).anc₁) ∈
         LinearCode.ofGenerator E.HZ := by
@@ -209,7 +209,7 @@ Section 6) records, without faults, the `Z` part of the ideal point of that bloc
 transversal `CNOT`, up to a stabilizer. -/
 theorem bellRec_data_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (ω : E.Lab → Bool) {k : Fin Nt} (hc : E.CnotAt (E.chain.start + E.chain.period * k + 1) k) :
-    (fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r
+    (fun q => F2.ofBool ((run (fun l => !E.basis l) E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).data q))) +
       Symp.z (E.idealPt ω (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).data) ∈
         LinearCode.ofGenerator E.HX := by
@@ -226,7 +226,7 @@ Section 6) records, without faults, the `X` part of its ideal point after the la
 a stabilizer. -/
 theorem finalRec_add_mem (ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i)
     (hb : E.finalBasis i = false) :
-    (fun q => bf ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) +
+    (fun q => F2.ofBool ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) +
       Symp.x (E.idealPt ω (T - 1) i) ∈ LinearCode.ofGenerator E.HZ := by
   have h := E.blockBits_xSt_add_mem ω (T - 1) (by have := hr.1; omega) i hr.2
   rw [Nat.sub_add_cancel hr.1] at h
@@ -240,7 +240,7 @@ Section 6) records, without faults, the `Z` part of its ideal point after the la
 a stabilizer. -/
 theorem finalRecZ_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool)
     {i : Fin B} (hr : E.EndLive i) (hb : E.finalBasis i = true) :
-    (fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) +
+    (fun q => F2.ofBool ((run (fun l => !E.basis l) E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) +
       Symp.z (E.idealPt ω (T - 1) i) ∈ LinearCode.ofGenerator E.HX := by
   have h := E.blockBits_zSt_add_mem hcomm ω (T - 1) (by have := hr.1; omega) i hr.2
   rw [Nat.sub_add_cancel hr.1] at h

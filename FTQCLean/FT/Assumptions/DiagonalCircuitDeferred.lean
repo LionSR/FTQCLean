@@ -134,7 +134,8 @@ theorem nsq_projX (q : Q) (Ψ : HVec Q H) :
   have h : ∀ x, ‖stepOpH (.measX q) false Ψ x‖ ^ 2 + ‖stepOpH (.measX q) true Ψ x‖ ^ 2 =
       (‖Ψ x‖ ^ 2 + ‖Ψ (flipAt q x)‖ ^ 2) / 2 := by
     intro x
-    simp only [stepOpH, sgn, Bool.false_eq_true, ↓reduceIte, one_smul, neg_smul, ← sub_eq_add_neg,
+    simp only [stepOpH, F2.boolSign, Bool.false_eq_true, ↓reduceIte, one_smul, neg_smul,
+      ← sub_eq_add_neg,
       norm_smul]
     have h1 := parallelogram_law_with_norm ℂ (Ψ x) (Ψ (flipAt q x))
     have h3 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by simp
@@ -206,8 +207,8 @@ noncomputable def czOp (a c : Q) : PiLp 2 (fun _ : Q → Bool => H) →L[ℂ]
       rw [← nsq_eq_norm, PiLp.norm_sq_eq_of_L2]
       unfold nsq
       refine sum_congr rfl fun x _ => ?_
-      have : ‖sgn (x a && x c)‖ = 1 := by unfold sgn; split_ifs <;> simp
-      change ‖sgn (x a && x c) • v.ofLp x‖ ^ 2 = _
+      have : ‖F2.boolSign ℂ (x a && x c)‖ = 1 := by unfold F2.boolSign; split_ifs <;> simp
+      change ‖F2.boolSign ℂ (x a && x c) • v.ofLp x‖ ^ 2 = _
       rw [norm_smul, this, one_mul]
 
 theorem norm_czOp_le (a c : Q) : ‖(czOp a c : PiLp 2 (fun _ : Q → Bool => H) →L[ℂ] _)‖ ≤ 1 :=

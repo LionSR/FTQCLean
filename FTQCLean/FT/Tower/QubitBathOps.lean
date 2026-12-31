@@ -75,14 +75,6 @@ theorem f2_add_add_cancel (a b : Q → F2) : b + (a + b) = a := by
   revert x y
   decide
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem f2_add_self (a : Q → F2) : a + a = 0 := by
-  funext q
-  simp only [Pi.add_apply, Pi.zero_apply]
-  generalize a q = x
-  revert x
-  decide
-
 /-- **Local matrices with disjoint supports commute.** -/
 theorem IsLocalMat.commute {S T : Finset Q} {M N : Matrix (Q → F2) (Q → F2) ℂ}
     (hM : IsLocalMat S M) (hN : IsLocalMat T N) (hST : Disjoint S T) : M * N = N * M := by
@@ -125,7 +117,7 @@ theorem IsLocalMat.commute {S T : Finset Q} {M N : Matrix (Q → F2) (Q → F2) 
       have h := hN.2 x w₂ (w₁ + x) (fun q hq => by
         simp only [Pi.add_apply, hw₁, hq, ite_true]
         exact CharTwo.add_self_eq_zero (x q))
-      rw [show x + (w₁ + x) = w₁ by rw [add_comm w₁ x, ← add_assoc, f2_add_self, zero_add]] at h
+      rw [show x + (w₁ + x) = w₁ by rw [add_comm w₁ x, ← add_assoc, F2.vec_add_self, zero_add]] at h
       rw [← h]
       congr 1
       funext q
@@ -160,7 +152,7 @@ theorem IsLocalMat.commute {S T : Finset Q} {M N : Matrix (Q → F2) (Q → F2) 
 /-- **The product of two Pauli matrices**:
 `X^a Z^b X^{a'} Z^{b'} = (-1)^{b · a'} X^{a + a'} Z^{b + b'}`. -/
 theorem pmat_mul_pmat (a b a' b' : Q → F2) :
-    pmat a b * pmat a' b' = sg (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
+    pmat a b * pmat a' b' = F2.sign ℂ (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
   ext u v
   rw [pmat_mul_apply, Matrix.smul_apply, pmat_apply, pmat_apply, smul_eq_mul]
   have hiff : u + a = v + a' ↔ u = v + (a + a') := by
@@ -169,7 +161,8 @@ theorem pmat_mul_pmat (a b a' b' : Q → F2) :
       generalize a q = x₂ <;> generalize v q = x₃ <;> generalize a' q = x₄ <;>
       revert x₁ x₂ x₃ x₄ <;> decide
   by_cases h : u + a = v + a'
-  · rw [ite_eq_left h, ite_eq_left (hiff.mp h), h, dotProduct_add, sg_add, add_dotProduct, sg_add]
+  · rw [ite_eq_left h, ite_eq_left (hiff.mp h), h, dotProduct_add, F2.sign_add, add_dotProduct,
+      F2.sign_add]
     ring
   · rw [ite_eq_right h, ite_eq_right (fun h' => h (hiff.mpr h')), mul_zero, mul_zero]
 
@@ -195,7 +188,7 @@ theorem dotProduct_restr_add_restr (S : Finset Q) (a b : Q → F2) :
 /-- `X^a Z^b` splits into its parts on `S` and outside `S`. -/
 theorem pmat_split (S : Finset Q) (a b : Q → F2) :
     pmat a b = pmat (restr S a) (restr S b) * pmat (a + restr S a) (b + restr S b) := by
-  rw [pmat_mul_pmat, dotProduct_restr_add_restr, sg_zero, one_smul, f2_add_add_cancel,
+  rw [pmat_mul_pmat, dotProduct_restr_add_restr, F2.sign_zero, one_smul, f2_add_add_cancel,
     f2_add_add_cancel]
 
 /-- **Splitting a pending error at a location** on the qubits `S`: a matrix local on `S` times a

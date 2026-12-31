@@ -96,14 +96,14 @@ theorem phys_out [Fintype R] [DecidableEq R] [Fintype I] [DecidableEq I] [Fintyp
       (∀ κ l, Sum.inl l ∉ S.fail Φ → G κ l = 0) ∧ X.CausalF G ∧
       (∀ κ i, ¬ S.hit i Φ → (e κ).1 i = false ∧ (e κ).2 i = false) ∧
       ∀ a a' : I → Bool, ∑ r, Z.physVal σ F a a' r =
-        ∑ κ, sg (bf (sgnI (e κ) a a')) *
-          ∑ s, (if X.ro κ s = κ then sg (bf (sgnI (X.cor κ s) a a')) else 0) *
+        ∑ κ, F2.sign ℂ (F2.ofBool (sgnI (e κ) a a')) *
+          ∑ s, (if X.ro κ s = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ s) a a')) else 0) *
             (X.slice κ).outValI (embed X.ι σ) (G κ) (opI X.o a a') s := by
   obtain ⟨G, e, h1, h2, h3, h4⟩ := S.phys_out hσ hF
   exact ⟨fun κ => G κ ∘ Sum.inl, e, fun κ l => h1 κ _, fun κ κ' l => h2 κ κ' (Sum.inl l), h3,
     fun a a' => (h4 a a').trans (sum_congr rfl fun κ _ => congrArg (_ * ·)
       (Y.sum_corrected_fill κ _ (fun k => h1 κ _ (hw k)) _
-        fun s => if X.ro κ s = κ then sg (bf (sgnI (X.cor κ s) a a')) else 0))⟩
+        fun s => if X.ro κ s = κ then F2.sign ℂ (F2.ofBool (sgnI (X.cor κ s) a a')) else 0))⟩
 
 end InjCircuit.Layers
 
@@ -193,7 +193,8 @@ theorem EndWaits.timed_out (k : ℕ) {Φ : Finset ((W.timed F).tower k).X.C.L}
         (e mf s).1 i = false ∧ (e mf s).2 i = false) ∧
       ∀ a a' : I → Bool,
         ∑ r, ((W.timed F).tower k).X.physVal sigmaT E a a' r =
-          ∑ mf, (c mf : ℂ) * ∑ s, sg (bf (sgnI (e mf s + D.cor s) a a')) * D.ideal a a' s := by
+          ∑ mf, (c mf : ℂ) * ∑ s, F2.sign ℂ (F2.ofBool (sgnI (e mf s + D.cor s) a a')) * D.ideal a
+            a' s := by
   classical
   set S := (W.timed F).sim k
   obtain ⟨G, e, h1, h0, h2, h3⟩ := (W.layers F).phys_out S isDensity_sigmaT hF fun k' h =>
@@ -209,11 +210,11 @@ theorem EndWaits.timed_out (k : ℕ) {Φ : Finset ((W.timed F).tower k).X.C.L}
   refine ⟨c, fun mf s => e (recOf D.A D.M F mf s), h4, h5, fun mf s i hi => h2 _ i hi,
     fun a a' => ?_⟩
   refine (h3 a a').trans (Eq.trans (sum_congr rfl fun κ _ => ?_) (h6 (fun κ =>
-    sg (bf (sgnI (e κ + D.cor (κ ∘ Sum.inr ∘ Sum.inr)) a a'))) a a'))
+    F2.sign ℂ (F2.ofBool (sgnI (e κ + D.cor (κ ∘ Sum.inr ∘ Sum.inr)) a a'))) a a'))
   rw [hconst κ]
-  refine (congrArg (sg (bf (sgnI (e κ) a a')) * ·) (sum_diag κ _ _)).trans ?_
+  refine (congrArg (F2.sign ℂ (F2.ofBool (sgnI (e κ) a a')) * ·) (sum_diag κ _ _)).trans ?_
   refine (mul_assoc _ _ _).symm.trans (congrArg (· * _) ?_)
-  rw [sgnI_add, bf_add, sg_add]
+  rw [sgnI_add, bf_add, F2.sign_add]
   rfl
 
 /-! ### The noise -/

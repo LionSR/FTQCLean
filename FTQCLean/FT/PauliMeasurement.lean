@@ -154,25 +154,17 @@ qubits are in the configuration `a` (Trivedi, NAT3045 (2026), Part 3, §2.2). -/
 noncomputable def ctrlPow (U : ι → Matrix F2 F2 ℂ) (a : ι → F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   piKron fun i => U i ^ (a i).val
 
-/-- The sign `(−1)^x` of a bit. -/
-private noncomputable def sgn (x : F2) : ℂ := (-1) ^ x.val
-
-private theorem sgn_add (x y : F2) : sgn (x + y) = sgn x * sgn y := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [sgn, show (1 + 1 : F2) = 0 from rfl,
-      show (1 : F2).val = 1 from rfl]
-
-private theorem sgn_mul_val (x y : F2) : (-1 : ℂ) ^ (x.val * y.val) = sgn (x * y) := by
+private theorem sgn_mul_val (x y : F2) : (-1 : ℂ) ^ (x.val * y.val) = F2.sign ℂ (x * y) := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
-      simp [sgn, show (1 : F2).val = 1 from rfl]
+      simp [F2.sign, show (1 : F2).val = 1 from rfl]
 
 omit [DecidableEq ι] in
-private theorem prod_sgn (f : ι → F2) : ∏ i, sgn (f i) = sgn (∑ i, f i) := by
+private theorem prod_sgn (f : ι → F2) : ∏ i, F2.sign ℂ (f i) = F2.sign ℂ (∑ i, f i) := by
   classical
   induction (Finset.univ : Finset ι) using Finset.induction with
-  | empty => simp [sgn]
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, sgn_add]
+  | empty => simp [F2.sign]
+  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, F2.sign_add]
 
 omit [DecidableEq ι] in
 /-- The parity of the outcome bits, as a sign, is `(−1)^{wt b}`. -/
@@ -319,7 +311,7 @@ theorem catMeasurement_X_error {U : ι → Matrix F2 F2 ℂ} {j : ι} (hU : U j 
   have hsgn : (-1 : ℂ) ^ (∑ i, b i + b j).val =
       (-1) ^ hammingNorm b * (-1) ^ (b j).val := by
     rw [← neg_one_pow_val_sum]
-    exact sgn_add _ _
+    exact F2.sign_add (R := ℂ) _ _
   rw [h1, hsgn, ← onSite_mul_piKron, ← mulVec_mulVec, add_mulVec,
     one_mulVec, smul_mulVec, mulVec_add, mulVec_smul]
   module

@@ -82,7 +82,7 @@ theorem encInt_of_submatrix {w v : Matrix F2 F2 ℂ} {V : Matrix (Fin 1 → F2) 
 
 theorem map_star_hadM : hadM.map star = hadM := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [hadM, hb, PauliFrame.ECCircuit.sgn_one]
 
 /-- **The Hadamard is a gate of the family**: transversal `H` implements the logical `H`. -/
@@ -117,7 +117,7 @@ theorem encInt_phOne {c : ℂ} (hc : c ^ 4 = 1) : EncInt (phOne c) (phOne (c ^ 3
 
 theorem map_star_phOne (c : ℂ) : (phOne c).map star = phOne (star c) := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [phOne]
 
 theorem phOne_conjTranspose_mul {c : ℂ} (hc : star c * c = 1) : (phOne c)ᴴ * phOne c = 1 := by

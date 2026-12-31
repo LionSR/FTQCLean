@@ -108,9 +108,6 @@ structure IsFrameLogical (V : Submodule F2 (Symp G.B F2))
 
 /-! ### Auxiliary facts -/
 
-theorem f2_eq_of_add_eq_zero {a b : F2} (h : a + b = 0) : a = b := by
-  rw [← sub_eq_zero, f2_sub]; exact h
-
 theorem support_comap_subset {A Q : Type} [Fintype A] [Fintype Q] [DecidableEq A]
     [DecidableEq Q] (o : Op A) (ι : A ↪ Q) {v : Symp Q F2}
     (hv : Symp.support v ⊆ (o.map ι).support) : Symp.support (Symp.comap ι v) ⊆ o.support := by
@@ -160,7 +157,7 @@ theorem IsFrameLogical.lfr_spec (hlog : G.IsFrameLogical V w T ideal lx lz) {t :
   have hsum : hex.choose + l ∈ V :=
     Decodes.add_mem_of_decodes hlog.iso hd hspec.2 h hspec.1 hl (by omega)
   simp only [lfr, hex, ↓reduceDIte]
-  refine ⟨f2_eq_of_add_eq_zero ?_, f2_eq_of_add_eq_zero ?_⟩
+  refine ⟨CharTwo.add_eq_zero.1 ?_, CharTwo.add_eq_zero.1 ?_⟩
   · rw [← map_add]; exact hlog.lx_eq_zero _ hsum
   · rw [← map_add]; exact hlog.lz_eq_zero _ hsum
 
@@ -505,14 +502,14 @@ theorem invariantP (hFT : G.IsFTPost t V w T ideal acc) (hF : ∀ x, Symp.suppor
               (.inl (Fin.castLE (Kind.outArity_le_arity _) j)) :=
           congrFun (comap_corr L _ Bad) (.inl _)
         rw [Pi.add_apply, h1, corrU_inl_of_nextGood hgood]
-        exact (add_left_comm _ _ _).trans ((congrArg _ (f2_add_self _)).trans (add_zero _))
+        exact (add_left_comm _ _ _).trans ((congrArg _ (ZModModule.add_self _)).trans (add_zero _))
       · have h1 : corr V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
             (.inr ((C.frag.op L).qubit (Fin.castLE (Kind.outArity_le_arity _) j))) =
             corrU V t lx lz F₁ Bad L (lam V t lx lz F₁ Bad v (preLoc L))
               (.inr (Fin.castLE (Kind.outArity_le_arity _) j)) :=
           congrFun (comap_corr L _ Bad) (.inr _)
         rw [Pi.add_apply, h1, corrU_inr_of_nextGood hgood]
-        exact (add_left_comm _ _ _).trans ((congrArg _ (f2_add_self _)).trans (add_zero _))
+        exact (add_left_comm _ _ _).trans ((congrArg _ (ZModModule.add_self _)).trans (add_zero _))
     · -- `q` is not a qubit of `L`
       rw [ite_eq_right hq]
       have hact := Op.act_apply_of_notMem (C.frag.op L) hq (lam V t lx lz F₁ Bad v (preLoc L))
@@ -571,13 +568,13 @@ theorem corrU_eq_zero_of_midP (hFT : G.IsFTPost t V w T ideal acc) (hd : DistGE 
   · simp only [corrU, ite_eq_right hm, Symp.mk, Sum.elim_inl, Pi.zero_apply]
     split_ifs with h hg
     · have := (hj ⟨i, h⟩ hg).1
-      exact (congrArg (· + _) this).trans (f2_add_self _)
+      exact (congrArg (· + _) this).trans (ZModModule.add_self _)
     · rfl
     · rfl
   · simp only [corrU, ite_eq_right hm, Symp.mk, Sum.elim_inr, Pi.zero_apply]
     split_ifs with h hg
     · have := (hj ⟨i, h⟩ hg).2
-      exact (congrArg (· + _) this).trans (f2_add_self _)
+      exact (congrArg (· + _) this).trans (ZModModule.add_self _)
     · rfl
     · rfl
 
@@ -710,7 +707,7 @@ theorem corrU_eq_zeroP (hFT : G.IsFTPost t V w T ideal acc) (hd : DistGE V (2 * 
     rw [add_zero] at hmf
     have hex : ∃ m ∈ T _, Decodes (blockHat _ V) ((G.gate _).nFaults (gateFaults F₁ L))
         (G.gateEff _ 0 (gateFaults F₁ L)) m :=
-      ⟨_, hmf, f, hf, by convert Submodule.zero_mem _; exact f2_add_self _⟩
+      ⟨_, hmf, f, hf, by convert Submodule.zero_mem _; exact ZModModule.add_self _⟩
     have hmP : mPrep V T F₁ L ∈ T _ ∧ Decodes (blockHat _ V)
         ((G.gate _).nFaults (gateFaults F₁ L)) (G.gateEff _ 0 (gateFaults F₁ L))
         (mPrep V T F₁ L) := by
@@ -743,7 +740,7 @@ theorem corrU_eq_zeroP (hFT : G.IsFTPost t V w T ideal acc) (hd : DistGE V (2 * 
         rw [h1, hmcp, hlog.ideal_logical _ hm _ hm₀d, hlog₀]
         exact (Op.bit_map (Op.loc _) (C.frag.op L).qubit _).symm
       simp only [corrU, ite_eq_left hm]
-      rw [hout, f2_add_self, zero_smul]
+      rw [hout, ZModModule.add_self, zero_smul]
     · -- a gate
       have hmid := (hFT.gate _ hm hp).2.decodes (hFT.gate _ hm hp).1 hlog.iso hd
         (fun l hl j => mem_dual_blockHat.1 (hlog.w_dual _ hm hp l (mem_dual_blockHat.2 hl)) j)
@@ -868,7 +865,7 @@ theorem bit_add_corr (F₁ : G.EncLoc C → Symp (G.EncQ C) F2) (Bad : Finset C.
       exact Op.bit_map (Op.loc _) (C.frag.op L).qubit _
     rw [Op.bit_add, hb]
     simp only [corrU, ite_eq_left hm]
-    rw [Op.loc_bit_smul_of_isMeas hm, add_comm (outcome F₁ L), ← add_assoc, f2_add_self,
+    rw [Op.loc_bit_smul_of_isMeas hm, add_comm (outcome F₁ L), ← add_assoc, ZModModule.add_self,
       zero_add]
   · exact Op.bit_of_not_isMeas hm _
 

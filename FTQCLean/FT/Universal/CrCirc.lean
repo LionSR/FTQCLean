@@ -167,7 +167,7 @@ noncomputable def acircR {Out : Type} (rd : (ι → F2) → (R → F2) → Out) 
       nodup := nodup_progA g
       complete := complete_progA g
       basis := fun _ => false
-      readout := fun r => rd (fun q => bf (r (.inr q))) (recAllU g fun j => r (.inl (j, 0)))
+      readout := fun r => rd (fun q => F2.ofBool (r (.inr q))) (recAllU g fun j => r (.inl (j, 0)))
       had := hadA g
       ph := phA g 0
       dg := dgA g }

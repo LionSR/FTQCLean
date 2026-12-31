@@ -62,26 +62,27 @@ namespace QSpec
 
 theorem hZ_zero_mul_ket0bra (o : F2) : hZ 0 * ket0bra o = ket0bra o := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> simp [Matrix.mul_apply, F2.sum_eq, hZ, ket0bra]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [Matrix.mul_apply, F2.sum_eq, hZ, ket0bra]
 
 /-- The two outcomes of the `X` measurement of `|0⟩` differ by a bit flip. -/
 theorem hX_add_one_mul_hZ (a : F2) : hX (a + 1) * hZ 0 = pauliM 1 0 * (hX a * hZ 0) := by
   ext x y
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases x with rfl | rfl <;>
-    rcases f2_cases y with rfl | rfl <;>
-    simp [Matrix.mul_apply, hZ, hX, hb, PauliFrame.ECCircuit.sgn, pauliM, f2_one_add_one]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
+    simp [Matrix.mul_apply, hZ, hX, hb, PauliFrame.ECCircuit.sgn, pauliM, (F2.add_self 1)]
 
 theorem hadM_mul_pauliM : hadM * pauliM 1 0 = pauliM 0 1 * hadM := by
   ext x y
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
-    simp [Matrix.mul_apply, hadM, hb, PauliFrame.ECCircuit.sgn, pauliM, f2_one_add_one, f2_val_one]
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
+    simp [Matrix.mul_apply, hadM, hb, PauliFrame.ECCircuit.sgn, pauliM, (F2.add_self 1),
+      (ZMod.val_one 2)]
 
 /-- A preparation does not see a phase flip. -/
 theorem ket0bra_mul_pauliM (o : F2) : ket0bra o * pauliM 0 1 = (-1 : ℂ) ^ o.val • ket0bra o := by
   ext x y
-  rcases f2_cases o with rfl | rfl <;> rcases f2_cases x with rfl | rfl <;>
-    rcases f2_cases y with rfl | rfl <;>
-    simp [Matrix.mul_apply, ket0bra, pauliM, f2_val_one]
+  rcases F2.eq_zero_or_eq_one o with rfl | rfl <;> rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
+    simp [Matrix.mul_apply, ket0bra, pauliM, (ZMod.val_one 2)]
 
 /-- **Conjugating the input and the output of a sum of Kraus terms**: if
 `V' k U = s k T V k S` with `|s k| = 1`, then `∑ V' (U ρ U†) V'† = T (∑ V (S ρ S†) V†) T†`. -/
@@ -202,7 +203,7 @@ theorem update_flipCell (c : Fin (3 + 2) → F2) {j : Fin (3 + 2)} (hj : j ≠ 1
   rw [flipCell, flipCell, Function.update_comm hj.symm, Function.update_of_ne hj.symm]
 
 theorem flipCell_flipCell (c : Fin (3 + 2) → F2) : flipCell (flipCell c) = c := by
-  rw [flipCell, flipCell, Function.update_idem, Function.update_self, add_assoc, f2_one_add_one,
+  rw [flipCell, flipCell, Function.update_idem, Function.update_self, add_assoc, (F2.add_self 1),
     add_zero, Function.update_eq_self]
 
 /-- The Kraus operator `k` of the location `j` with its cell found in `b`. -/
@@ -334,7 +335,7 @@ theorem out_recall_add_one (o : F2) : r.out (o + 1) = r.out o := by
     have h : p.2 1 + p.1.1 () = o + 1 := (Finset.mem_filter.1 hp).2
     refine Finset.mem_filter.2 ⟨mem_univ _, ?_⟩
     change flipCell p.2 1 + p.1.1 () = o
-    rw [flipCell, Function.update_self, add_right_comm, h, add_assoc, f2_one_add_one, add_zero]
+    rw [flipCell, Function.update_self, add_right_comm, h, add_assoc, (F2.add_self 1), add_zero]
   · intro p hp
     have h : p.2 1 + p.1.1 () = o := (Finset.mem_filter.1 hp).2
     refine Finset.mem_filter.2 ⟨mem_univ _, ?_⟩
@@ -348,7 +349,7 @@ theorem out_recall (o : F2) : r.out o = 1 / 2 := by
   have h0 := r.out_recall_add_one 0
   rw [F2.sum_eq] at h
   rw [zero_add] at h0
-  rcases f2_cases o with rfl | rfl <;> linarith
+  rcases F2.eq_zero_or_eq_one o with rfl | rfl <;> linarith
 
 end Recall
 
@@ -509,8 +510,9 @@ theorem out_recallView : recallView.real.toViewRealization.out 1 = 0 := by
   rw [recallU, ite_eq_left rfl, place1_mul, CompiledEC.place1_apply]
   split_ifs
   · rw [Matrix.mul_apply, F2.sum_eq]
-    rcases f2_cases (m₁ ()) with h | h <;> rcases f2_cases (x ()) with h1 | h1 <;>
-      simp_all [pauliM, ket0bra, f2_one_add_one]
+    rcases F2.eq_zero_or_eq_one (m₁ ()) with h | h <;> rcases F2.eq_zero_or_eq_one (x ()) with h1 |
+      h1 <;>
+      simp_all [pauliM, ket0bra, (F2.add_self 1)]
   · rfl
 
 /-! ### The inclusion is strict -/

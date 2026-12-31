@@ -367,10 +367,6 @@ is the product of the three gates, the first gate rightmost. -/
 noncomputable def pauliMeasCircuit (P : Pauli ι) : Matrix (ι ⊕ Unit → F2) (ι ⊕ Unit → F2) ℂ :=
   Clifford.hadamard anc * ctrlPauli P * Clifford.hadamard anc
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ b : F2, f b = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 private theorem inv_sqrt_two_mul_self' :
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
@@ -402,7 +398,7 @@ theorem pauliMeasCircuit_mulVec (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
 theorem pauliMeasCircuit_mulVec_eq_sum (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
     pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0) =
       ∑ b : F2, joint (measProj P b *ᵥ ψ) (ancKet fun _ => b) := by
-  rw [pauliMeasCircuit_mulVec, branch_eq_joint, sum_F2]
+  rw [pauliMeasCircuit_mulVec, branch_eq_joint, F2.sum_eq]
 
 /-- **Kraus operators of the one-ancilla circuit.** The data state left by the ancilla outcome
 `b` is `(1 + (-1)^b P) ψ / 2`: the Kraus operators of the circuit are the projectors
@@ -432,7 +428,7 @@ theorem sum_star_ancBranch_pauliMeasCircuit {P : Pauli ι} (hP : P.IsHermitian)
         ancBranch b (pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0)) = star ψ ⬝ᵥ ψ := by
   simp only [ancBranch_pauliMeasCircuit, Matrix.star_mulVec_dotProduct_mulVec,
     conjTranspose_measProj_mul_self hP]
-  rw [sum_F2, ← dotProduct_add, ← Matrix.add_mulVec, measProj_zero_add_measProj_one,
+  rw [F2.sum_eq, ← dotProduct_add, ← Matrix.add_mulVec, measProj_zero_add_measProj_one,
     Matrix.one_mulVec]
 
 /-- **Measuring a stabilizer element does not disturb a codeword.** If `(-1)^b P` stabilizes

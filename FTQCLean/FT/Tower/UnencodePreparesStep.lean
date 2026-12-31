@@ -372,7 +372,7 @@ theorem toMatrix_ofSymp_apply_eq_prod {O : Type} [Fintype O] [DecidableEq O] (v 
         (fun _ => Symp.z v o)) : Pauli Unit) (fun _ => a o) (fun _ => x o) := by
   have h : ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (w : Symp ι F2) (a x : ι → F2),
       Pauli.toMatrix (GenPauli.ofSymp w : Pauli ι) a x =
-        Tableau.sgnC (Symp.z w ⬝ᵥ (a + Symp.x w)) * if a + Symp.x w = x then 1 else 0 := by
+        F2.sign ℂ (Symp.z w ⬝ᵥ (a + Symp.x w)) * if a + Symp.x w = x then 1 else 0 := by
     intro ι _ _ w a x
     rw [← Matrix.mul_one (Pauli.toMatrix _), Tableau.ofSymp_mul_apply, Matrix.one_apply]
   simp only [h, prod_mul_distrib, ← Tableau.sgnC_sum, prod_boole, mem_univ, true_implies]

@@ -242,7 +242,7 @@ theorem faultOp_zero (hκ : Function.Injective κ) (β mv : Bool) (op : Op Q)
     faultOp hκ β mv op h 0 k = lift (sysOf hκ β mv op h) ((shOf β mv op).gate k) := by
   have h1 : toF (faultX op 0) = 0 ∧ toF (faultZ op 0) = 0 := by
     constructor <;> funext i <;>
-      cases op <;> simp [faultX, faultZ, toF, bf, Pi.single_apply, bool_zero_eq]
+      cases op <;> simp [faultX, faultZ, toF, F2.ofBool, Pi.single_apply, bool_zero_eq]
   have h2 : ext κ' (0 : Q → F2) = 0 := by
     funext z
     by_cases hz : z ∈ Set.range κ'

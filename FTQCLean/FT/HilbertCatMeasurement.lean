@@ -293,7 +293,7 @@ theorem form_tgtVec_tgtVec (j k : κ) : Symp.form (tgtVec C j) (tgtVec C k) = 0 
   by_cases h : j = k
   · subst h
     simp only [tgtVec, Symp.mk_inl, Symp.mk_inr, Pi.single_eq_same]
-    rw [mul_comm, f2_add_self]
+    rw [mul_comm, ZModModule.add_self]
   · have hp : C.pos k ≠ C.pos j := fun h' => h (C.pos_injective h').symm
     simp [tgtVec, hp]
 
@@ -374,7 +374,7 @@ theorem tgtD_commute (j k : κ) : Commute (tgtD C j) (tgtD C k) := by
   by_cases h : j = k
   · subst h
     simp only [↓reduceIte]
-    rw [mul_comm, f2_add_self]
+    rw [mul_comm, ZModModule.add_self]
   · have hp : C.pos k ≠ C.pos j := fun h' => h (C.pos_injective h').symm
     simp [hp, hp.symm]
 
@@ -565,7 +565,7 @@ theorem measX_mulVec_toMatrix (m : κ → F2) (P : Pauli (ι ⊕ κ)) (Ψ : (ι 
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [Equiv.coe_addRight, toMatrix_mulVec_apply, elim_add, dotProduct_elim, sgn_add,
     pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one, one_mul, Function.comp_def,
-    hadRow_add_right, hadRow_add_left, add_assoc, f2_add_self, add_zero]
+    hadRow_add_right, hadRow_add_left, add_assoc, ZModModule.add_self, add_zero]
   ring
 
 /-- **Equation (12.8) as an operator identity.** With an ideal cat state and no faults, the Kraus
@@ -1268,7 +1268,7 @@ theorem pauliProj_mul_pauliProj {g : Pauli ι} (hg : g.IsHermitian) (b b' : F2) 
     smul_smul, ← sgn_add]
   split_ifs with h
   · subst h
-    rw [f2_add_self, sgn_zero, one_smul, ← two_smul ℂ, smul_smul]
+    rw [ZModModule.add_self, sgn_zero, one_smul, ← two_smul ℂ, smul_smul]
     norm_num
   · have h1 : b' + b = 1 := by
       rcases F2.eq_zero_or_eq_one b' with rfl | rfl <;>
@@ -1307,7 +1307,7 @@ theorem repProd_eq_sum {S : StabCode ι} [Nonempty Φ] {G : StepGadget ι Ψ} {E
         by_contra h
         exact hb (ite_eq_right_of_eq_false _ _ (eq_false h))
       change oA 0 = b + G.bit Ep.toSymp ψ0
-      rw [hb', add_assoc, f2_add_self, add_zero]
+      rw [hb', add_assoc, ZModModule.add_self, add_zero]
     · change A 0 *ᵥ _ = _
       rw [hc0 χ]
       simp only [ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -1360,7 +1360,7 @@ theorem repProd_eq_sum {S : StabCode ι} [Nonempty Φ] {G : StepGadget ι Ψ} {E
         exact hc b hcb i (by omega)
       · rw [show i = n + 1 by omega, hT', hψ'n, ← hβ]
         change oA (n + 1) = oA (n + 1) + G.bit T' ψn + G.bit T' ψn
-        rw [add_assoc, f2_add_self, add_zero]
+        rw [add_assoc, ZModModule.add_self, add_zero]
     · rw [show repProd A B (n + 1) = A (n + 1) * B n * repProd A B n from rfl,
         ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hval χ hχ, Matrix.mulVec_sum,
         Matrix.mulVec_sum, hT', hψ'n]

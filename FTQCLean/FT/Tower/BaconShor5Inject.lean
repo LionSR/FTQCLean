@@ -357,8 +357,6 @@ theorem encZ_basis : ∀ e : Pos ⊕ EL,
 
 theorem cst5_add (a b : Bool) : cst5 (a + b) = cst5 a + cst5 b := rfl
 
-theorem w5_add_self (w : W5) : w + w = 0 := funext fun i => bool_add_self (w i)
-
 theorem enc_lp_of (β : EL → Bool) (o : Bool)
     (hb : ∀ e : Pos ⊕ EL, lp o (run β encL 0 (wb e) ⟨vb e, 0⟩).v = cst5 (vb e (0, 0)))
     (v : Pos → Bool) (ω : EL → Bool) :
@@ -374,13 +372,13 @@ theorem enc_lp_of (β : EL → Bool) (o : Bool)
     (fun a => by
       have h := hb (.inl a)
       simp only [vb, wb] at h
-      simp only [h, w5_add_self])
+      simp only [h, Bool.pi_add_self])
     (fun c => by
       have h := hb (.inr c)
       simp only [vb, wb] at h
-      simp only [h, w5_add_self]) v ω
+      simp only [h, Bool.pi_add_self]) v ω
   have := congrArg (· + cst5 (v (0, 0))) key
-  simpa [add_assoc, w5_add_self] using this
+  simpa [add_assoc, Bool.pi_add_self] using this
 
 /-- **The fault-free encoder, X picture**: the rows all have the parity of the input. -/
 theorem encX (v : Pos → Bool) (ω : EL → Bool) :
@@ -1329,10 +1327,11 @@ theorem liftM_ppoB (x z : C.Q → Bool) :
   by_cases hV : V = toF (liftB C x)
   · obtain ⟨hV1, hV2⟩ := (eq_liftB_iff C x V).mp hV
     simp only [hV, ↓reduceIte]
-    have e : ∀ w : BQ C.prog → Bool, sg (toF (extZ C z w) ⬝ᵥ (U + toF (liftB C x))) =
-        sg (toF z ⬝ᵥ (fun q => U (inp C q) + toF x q)) * sg (toF w ⬝ᵥ offPart C U) := by
+    have e : ∀ w : BQ C.prog → Bool, F2.sign ℂ (toF (extZ C z w) ⬝ᵥ (U + toF (liftB C x))) =
+        F2.sign ℂ (toF z ⬝ᵥ (fun q => U (inp C q) + toF x q)) * F2.sign ℂ (toF w ⬝ᵥ offPart C U) :=
+          by
       intro w
-      rw [dot_extZ, sg_add, offPart_add, toF_liftB_off, add_zero]
+      rw [dot_extZ, F2.sign_add, offPart_add, toF_liftB_off, add_zero]
       congr 3
     simp only [e]
     rw [← Finset.mul_sum, sum_sg_dot]

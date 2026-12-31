@@ -151,7 +151,7 @@ theorem slice_smul {i j : Fin n} (x : Reg n α) (c : ℂ) (Ψ : Reg n α → ℂ
 theorem lift_measProj_tensor_mulVec {i j : Fin n} (hij : i ≠ j) (P Q : Pauli α) (b : F2)
     (Ψ : Reg n α → ℂ) :
     lift i j (Pauli.measProj (GenPauli.tensor (P, Q)) b) *ᵥ Ψ =
-      (1 / 2 : ℂ) • (Ψ + CodeDeformation.sgn b •
+      (1 / 2 : ℂ) • (Ψ + F2.sign ℂ b •
         (onPatch i (Pauli.toMatrix P) *ᵥ (onPatch j (Pauli.toMatrix Q) *ᵥ Ψ))) := by
   refine ext_slice (i := i) (j := j) fun x => ?_
   rw [slice_lift hij, slice_smul, slice_add, slice_smul, slice_onPatch_left hij,

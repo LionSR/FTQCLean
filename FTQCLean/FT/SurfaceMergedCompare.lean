@@ -16,7 +16,7 @@ that depends only on the data marks.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged
 
@@ -72,7 +72,7 @@ theorem stamp_matrix (a : Mask (Data m)) :
       Complex.I ^ (stamp a).phase.val • pa (blank a.1, blank a.2) := by
   ext y x
   rw [Matrix.smul_apply, smul_eq_mul, pa_apply, Pauli.toMatrix_apply, (bits a).1, (bits a).2]
-  split <;> simp [*, bitSign]
+  split <;> simp [*, F2.sign]
 
 theorem cap (M : Matrix (Bits m) (Bits m) ℂ) (s : Word m) (a : Mask (Data m)) :
     capped s M * pa a = capped s (M * pa (blank a.1, blank a.2)) := by
@@ -86,9 +86,9 @@ theorem cap (M : Matrix (Bits m) (Bits m) ℂ) (s : Word m) (a : Mask (Data m)) 
   rw [eq, dot]
 
 noncomputable def gain (a : Mask (Data m)) :=
-  Complex.I ^ (stamp a).phase.val * bitSign (a.2 ⬝ᵥ a.1)
+  Complex.I ^ (stamp a).phase.val * F2.sign ℂ (a.2 ⬝ᵥ a.1)
 
-theorem gain_unit (a : Mask (Data m)) : ‖gain a‖ = 1 := by simp [gain, bitSign]
+theorem gain_unit (a : Mask (Data m)) : ‖gain a‖ = 1 := by simp [gain, F2.sign]
 
 theorem measured_eq (a : Mask (Data m)) (b s : Word m) :
     measured (marks a b) s =

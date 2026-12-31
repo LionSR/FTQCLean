@@ -250,11 +250,12 @@ theorem exists_transpose_toMatrix_ofSymp (v : Symp ι F2) :
   simp only [GenPauli.ofSymp_x, GenPauli.ofSymp_z, GenPauli.ofSymp_phase, ZMod.val_zero,
     pow_zero, one_mul, smul_eq_mul]
   by_cases hts : t = s + Symp.x v
-  · have hst : s = t + Symp.x v := by rw [hts, add_assoc, f2_add_self, add_zero]
+  · have hst : s = t + Symp.x v := by rw [hts, add_assoc, ZModModule.add_self, add_zero]
     rw [ite_eq_left hst, ite_eq_left hts, hst, dotProduct_add, F2.neg_one_pow_val_add]
     rcases F2.eq_zero_or_eq_one (Symp.z v ⬝ᵥ Symp.x v) with h | h <;> rw [h] <;>
       simp [show (1 : ZMod 2).val = 1 from rfl]
-  · have hst : s ≠ t + Symp.x v := fun h => hts (by rw [h, add_assoc, f2_add_self, add_zero])
+  · have hst : s ≠ t + Symp.x v := fun h => hts (by rw [h, add_assoc, ZModModule.add_self,
+      add_zero])
     rw [ite_eq_right hst, ite_eq_right hts, mul_zero]
 
 /-- The projector onto the code space commutes with the Pauli operator of every element of the

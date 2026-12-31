@@ -16,7 +16,7 @@ weights is pointwise in every physical draw.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -31,8 +31,8 @@ variable (f : Ledger m T) (o : Reports m T)
 
 theorem through (i : Fin (T + 1)) :
     ∃ a, runPrefix (attach m) (native f) o i =
-      bitSign a • runPrefix (attach m) (native (simple f)) o i := by
-  have step (j) : ∃ b, native f j (o j) = bitSign b • native (simple f) j (o j) := by
+      F2.sign ℂ a • runPrefix (attach m) (native (simple f)) o i := by
+  have step (j) : ∃ b, native f j (o j) = F2.sign ℂ b • native (simple f) j (o j) := by
     unfold native
     rw [simple_round]
     exact round_phase _ _ _ _
@@ -46,12 +46,12 @@ theorem through (i : Fin (T + 1)) :
     obtain ⟨a, ha⟩ := ih
     obtain ⟨b, hb⟩ := step j.succ
     refine ⟨b + a, ?_⟩
-    change _ * runPrefix _ _ _ j.castSucc = bitSign _ • (_ * runPrefix _ _ _ j.castSucc)
+    change _ * runPrefix _ _ _ j.castSucc = F2.sign ℂ _ • (_ * runPrefix _ _ _ j.castSucc)
     rw [ha, hb, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sign_add]
 
 theorem stripped (b : F2) : born f b o = born (simple f) b o := by
   obtain ⟨a, ha⟩ := through f o (Fin.last T)
-  have t : (bitSign a).normSq = 1 := by simp [bitSign]
+  have t : (F2.sign ℂ a).normSq = 1 := by simp [F2.sign]
   unfold born channel
   rw [ha, smul_mulVec, mass_smul, t, one_mul]
 

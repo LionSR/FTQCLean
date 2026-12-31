@@ -531,7 +531,7 @@ theorem runPattern_cnot_step (pos : ι → ℕ) {c t : ι} (hct : c ≠ t) (ht :
         Cmd.M (vtx K t (pos t + 1)) 0 (s (vtx K t (pos t + 1)))] (encodedState K pos ang s Φ) =
       encodedState K (Function.update pos t (pos t + 2))
         (Function.update (Function.update ang (vtx K t (pos t)) 0) (vtx K t (pos t + 1)) 0) s
-        (((1 / 2 : ℂ) * sgn (s (vtx K t (pos t)) && s (vtx K t (pos t + 1)))) •
+        (((1 / 2 : ℂ) * F2.boolSign ℝ (s (vtx K t (pos t)) && s (vtx K t (pos t + 1)))) •
           cnotOut (s (vtx K t (pos t))) (s (vtx K t (pos t + 1))) c t Φ) := by
   funext x
   set ut := vtx K t (pos t) with hut
@@ -684,7 +684,8 @@ its wire at the angle `(-1)^{a_j} θ` adapted to the frame; a `CNOT` measures th
 middle vertex of the target wire in the `X` basis. -/
 def meas (K : ℕ) (s : ι × Fin (K + 1) → Bool) :
     MGate ι → (ι → ℕ) → Ctl ι K → List (Cmd (ι × Fin (K + 1)))
-  | rot j θ, pos, ctl => [Cmd.M (vtx K j (pos j)) (sgn (ctl.a j) * θ) (s (vtx K j (pos j)))]
+  | rot j θ, pos, ctl => [Cmd.M (vtx K j (pos j)) (F2.boolSign ℝ (ctl.a j) * θ) (s (vtx K j (pos
+    j)))]
   | cnot _ t, pos, _ => [Cmd.M (vtx K t (pos t)) 0 (s (vtx K t (pos t))),
       Cmd.M (vtx K t (pos t + 1)) 0 (s (vtx K t (pos t + 1)))]
 
@@ -695,7 +696,7 @@ def ctlStep (K : ℕ) (s : ι × Fin (K + 1) → Bool) :
   | rot j θ, pos, ctl =>
       ⟨Function.update ctl.a j (xor (s (vtx K j (pos j))) (ctl.b j)),
         Function.update ctl.b j (ctl.a j),
-        Function.update ctl.ang (vtx K j (pos j)) (sgn (ctl.a j) * θ)⟩
+        Function.update ctl.ang (vtx K j (pos j)) (F2.boolSign ℝ (ctl.a j) * θ)⟩
   | cnot c t, pos, ctl =>
       ⟨cnotFrameA (s (vtx K t (pos t + 1))) c t ctl.a,
         cnotFrameB (s (vtx K t (pos t))) c t ctl.b,
@@ -725,8 +726,8 @@ theorem le_advance (g : MGate ι) (pos : ι → ℕ) (i : ι) : pos i ≤ g.adva
     · subst hi; simp [advance]
     · simp [advance, Function.update_of_ne hi]
 
-private theorem norm_sgn (b : Bool) : ‖((sgn b : ℝ) : ℂ)‖ = 1 := by
-  cases b <;> simp [sgn]
+private theorem norm_sgn (b : Bool) : ‖((F2.boolSign ℝ b : ℝ) : ℂ)‖ = 1 := by
+  cases b <;> simp [F2.boolSign]
 
 /-- **One gate of the circuit as a pattern on the register.** Entangling and measuring the
 vertices of a gate, at the angles adapted to the Pauli frame `X^a Z^b` of the classical control,
@@ -747,7 +748,7 @@ theorem runPattern_gate (s : ι × Fin (K + 1) → Bool) (g : MGate ι) (hg : g.
     simp only [Matrix.mul_one] at h
     refine ⟨c, hc, ?_⟩
     change runPattern [Cmd.E (vtx K j (pos j)) (vtx K j (pos j + 1)),
-      Cmd.M (vtx K j (pos j)) (sgn (ctl.a j) * θ) (s (vtx K j (pos j)))] _ = _
+      Cmd.M (vtx K j (pos j)) (F2.boolSign ℝ (ctl.a j) * θ) (s (vtx K j (pos j)))] _ = _
     rw [runPattern_rot_step pos j (by linarith [hpos j]), applyAt_smul, applyAt_pauliFrame h,
       toMatrix, smul_smul, smul_smul]
     erw [onSite_toF2_mulVec]
@@ -755,7 +756,7 @@ theorem runPattern_gate (s : ι × Fin (K + 1) → Bool) (g : MGate ι) (hg : g.
     simp only [nMeas, pow_one]
     ring
   | cnot c t =>
-    refine ⟨((sgn (s (vtx K t (pos t)) && s (vtx K t (pos t + 1))) : ℝ) : ℂ) *
+    refine ⟨((F2.boolSign ℝ (s (vtx K t (pos t)) && s (vtx K t (pos t + 1))) : ℝ) : ℂ) *
       zsgn (s (vtx K t (pos t))) (bitOf (ctl.a t) + bitOf (s (vtx K t (pos t + 1)))), ?_, ?_⟩
     · rw [norm_mul, norm_sgn, zsgn, norm_neg1, one_mul]
     change runPattern [Cmd.E (vtx K t (pos t)) (vtx K t (pos t + 1)),

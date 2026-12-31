@@ -137,22 +137,22 @@ theorem mul_cnot_apply_cmap (c t : Q) (N : Matrix (Q → F2) (Q → F2) ℂ) (u 
 /-- Commuting a `Z` operator on one qubit past a Pauli operator gives the sign of its `X` bit
 there. -/
 theorem pmatZ_mul_pmat (q : Q) (a c : Q → F2) :
-    pmat 0 (Pi.single q 1) * pmat a c = sg (a q) • (pmat a c * pmat 0 (Pi.single q 1)) := by
+    pmat 0 (Pi.single q 1) * pmat a c = F2.sign ℂ (a q) • (pmat a c * pmat 0 (Pi.single q 1)) := by
   ext u v
   rw [Matrix.smul_apply, pmat_mul_apply, mul_pmat_apply, add_zero, add_zero, pmat_apply,
     single_dotProduct, single_dotProduct, one_mul, one_mul, smul_eq_mul]
   split_ifs with h
-  · rw [h, Pi.add_apply, sg_add]
+  · rw [h, Pi.add_apply, F2.sign_add]
     ring
   · simp
 
 /-- Commuting an `X` operator on one qubit past a Pauli operator gives the sign of its `Z` bit
 there. -/
 theorem pmatX_mul_pmat (q : Q) (a c : Q → F2) :
-    pmat (Pi.single q 1) 0 * pmat a c = sg (c q) • (pmat a c * pmat (Pi.single q 1) 0) := by
+    pmat (Pi.single q 1) 0 * pmat a c = F2.sign ℂ (c q) • (pmat a c * pmat (Pi.single q 1) 0) := by
   ext u v
   rw [Matrix.smul_apply, pmat_mul_apply, mul_pmat_apply, zero_dotProduct, zero_dotProduct,
-    sg_zero, one_mul, mul_one, pmat_apply, pmat_apply, smul_eq_mul]
+    F2.sign_zero, one_mul, mul_one, pmat_apply, pmat_apply, smul_eq_mul]
   have hiff : u + Pi.single q 1 = v + a ↔ u = v + Pi.single q 1 + a := by
     constructor <;> intro h <;> funext i <;> have hi := congrFun h i <;>
       simp only [Pi.add_apply] at hi ⊢
@@ -160,8 +160,8 @@ theorem pmatX_mul_pmat (q : Q) (a c : Q → F2) :
     · linear_combination hi + (Pi.single q 1 : Q → F2) i * F2.add_self 1
   rw [if_congr hiff rfl rfl]
   split_ifs
-  · rw [dotProduct_add, dotProduct_single, mul_one, sg_add]
-    linear_combination (-sg (c ⬝ᵥ v)) * sg_mul_self (c q)
+  · rw [dotProduct_add, dotProduct_single, mul_one, F2.sign_add]
+    linear_combination (-F2.sign ℂ (c ⬝ᵥ v)) * F2.sign_mul_self (R := ℂ) (c q)
   · simp
 
 /-- Moving a Pauli operator to the left of the projection of a measurement of `Z`: the outcome
@@ -169,7 +169,7 @@ is shifted by the `X` bit of the Pauli operator at the measured qubit. -/
 theorem measProj_Z_mul_pmat (q : Q) (b : F2) (a c : Q → F2) :
     Pauli.measProj (Pauli.Z q) b * pmat a c = pmat a c * Pauli.measProj (Pauli.Z q) (b + a q) := by
   rw [measProj_Z, measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    pmatZ_mul_pmat, smul_smul, ← sg_add, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
+    pmatZ_mul_pmat, smul_smul, ← F2.sign_add, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     Matrix.mul_smul]
 
 /-- Moving a Pauli operator to the left of the projection of a measurement of `X`: the outcome
@@ -177,7 +177,7 @@ is shifted by the `Z` bit of the Pauli operator at the measured qubit. -/
 theorem measProj_X_mul_pmat (q : Q) (b : F2) (a c : Q → F2) :
     Pauli.measProj (Pauli.X q) b * pmat a c = pmat a c * Pauli.measProj (Pauli.X q) (b + c q) := by
   rw [measProj_X, measProj_X, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    pmatX_mul_pmat, smul_smul, ← sg_add, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
+    pmatX_mul_pmat, smul_smul, ← F2.sign_add, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     Matrix.mul_smul]
 
 /-- Moving a Pauli operator to the left of a controlled-NOT: its `X` part is carried from the
@@ -281,9 +281,10 @@ theorem sum_fin_two_arrow {M : Type} [AddCommMonoid M] (f : (Fin 2 → F2) → M
 /-- The entries of the product of the two measurement projections of the junction. -/
 theorem measProj_Z_mul_measProj_X_apply (t s : F2) (p q : Fin 2 → F2) :
     (Pauli.measProj (Pauli.Z (1 : Fin 2)) t * Pauli.measProj (Pauli.X (0 : Fin 2)) s) p q =
-      if p 1 = t ∧ q 1 = t then 2⁻¹ * sg (s * (p 0 + q 0)) else 0 := by
+      if p 1 = t ∧ q 1 = t then 2⁻¹ * F2.sign ℂ (s * (p 0 + q 0)) else 0 := by
   rw [GateTeleportation.measProj_Z_eq_diagonal, diagonal_mul, measProj_X, Matrix.smul_apply,
-    Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, pmat_apply, zero_dotProduct, sg_zero,
+    Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, pmat_apply, zero_dotProduct,
+      F2.sign_zero,
     smul_eq_mul, smul_eq_mul]
   obtain ⟨a, b, rfl⟩ : ∃ a b, p = ![a, b] := ⟨p 0, p 1, by ext i; fin_cases i <;> rfl⟩
   obtain ⟨c, d, rfl⟩ : ∃ c d, q = ![c, d] := ⟨q 0, q 1, by ext i; fin_cases i <;> rfl⟩
@@ -300,7 +301,7 @@ theorem measProj_Z_mul_measProj_X_apply (t s : F2) (p q : Fin 2 → F2) :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
-    simp [sg, h11]
+    simp [F2.sign, h11]
 
 /-- The fault-free junction: the controlled-NOT followed by the two measurement projections. -/
 theorem junctionKraus_zero (t s : F2) :
@@ -312,7 +313,7 @@ theorem junctionKraus_zero (t s : F2) :
 /-- The entries of `K† K` for the fault-free junction `K`. -/
 theorem junctionKraus_zero_gram_apply (t s : F2) (r'' r' : Fin 2 → F2) :
     ((junctionKraus 0 t s)ᴴ * junctionKraus 0 t s) r'' r' =
-      if r'' 1 + r'' 0 = t ∧ r' 1 + r' 0 = t then 2⁻¹ * sg (s * (r'' 0 + r' 0)) else 0 := by
+      if r'' 1 + r'' 0 = t ∧ r' 1 + r' 0 = t then 2⁻¹ * F2.sign ℂ (s * (r'' 0 + r' 0)) else 0 := by
   rw [junctionKraus_zero, Matrix.mul_apply]
   simp only [conjTranspose_apply, mul_cnot_apply_cmap, measProj_Z_mul_measProj_X_apply]
   rw [sum_fin_two_arrow]
@@ -322,8 +323,10 @@ theorem junctionKraus_zero_gram_apply (t s : F2) (r'' r' : Fin 2 → F2) :
   split_ifs with h
   · simp only [h.1, h.2, and_true, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     rw [F2.sum_eq]
-    simp only [zero_add, mul_add, mul_one, sg_add, star_inv₀, star_ofNat]
-    linear_combination (2⁻¹ * 2⁻¹ * sg (s * r'' 0) * sg (s * r' 0) : ℂ) * sg_mul_self s
+    simp only [zero_add, mul_add, mul_one, F2.sign_add, star_inv₀, star_ofNat]
+    linear_combination (2⁻¹ * 2⁻¹ * F2.sign ℂ (s * r'' 0) * F2.sign ℂ (s * r' 0) : ℂ) *
+      F2.sign_mul_self
+      s
   · refine Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun y _ => ?_
     split_ifs with h1 h2
     · exact absurd ⟨h2.2, h1.2⟩ h

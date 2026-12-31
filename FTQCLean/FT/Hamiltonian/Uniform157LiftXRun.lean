@@ -395,7 +395,8 @@ theorem exists_simFrame (E : STower.Circuit Out) (hW : PrepFirstS ∅ E.prog) (g
         runC (sft E.fixC).prog (idealM (sft E.fixC)) ∧
       (xfr E g z₀).π = bp xb zb φ ∧
       U.flip = gadFn (opOf E.fixC) (fun l => lamB ((xfr E g z₀).c l)) ∧
-      (∀ s b, U.cph s b = sg (bf (gadFn (opOf E.fixC) (fun l => lamB ((xfr E g z₀).a l)) s &&
+      (∀ s b, U.cph s b = F2.sign ℂ (F2.ofBool (gadFn (opOf E.fixC) (fun l => lamB ((xfr E g z₀).a
+        l)) s &&
         (b + gadK (xfr E g z₀).k s)))) ∧
       U.pauli = bw (liftWords xb fun l => isMeas (opOf E.fixC l) && !E.basis l && (xfr E g z₀).c l)
         (liftWords zb fun l => isMeas (opOf E.fixC l) && E.basis l && (xfr E g z₀).c l) φ := by
@@ -435,10 +436,10 @@ theorem exists_simFrame (E : STower.Circuit Out) (hW : PrepFirstS ∅ E.prog) (g
   obtain ⟨h1, h2, h3, h4, -⟩ := hg' ⟨0, 0, 0, π₀⟩ rfl
   have e : (⟨0, π₀.z, 0⟩ : Pauli (FQ P)) = π₀ := by
     ext r
-    · change (0 : F2) = bf (liftWords 0 0 r.1 r.2)
+    · change (0 : F2) = F2.ofBool (liftWords 0 0 r.1 r.2)
       rcases r with ⟨q | (⟨l, k⟩ | a), i⟩
       · rfl
-      · change (0 : F2) = bf ((if k = 0 then lamB false else 0) i)
+      · change (0 : F2) = F2.ofBool ((if k = 0 then lamB false else 0) i)
         split_ifs <;> rfl
       · rfl
     · rfl
@@ -472,8 +473,8 @@ theorem exists_simFrame (E : STower.Circuit Out) (hW : PrepFirstS ∅ E.prog) (g
   refine ⟨(xfr (sft C) g' π₀.z).toP, xb, zb, φ, ?_, hπ, funext hc, fun s b => ?_,
     (congrArg XFr.π hW').trans h1⟩
   · exact (stab_xfr (sft C) g' π₀.z).act_runC (Finset.empty_subset ∅) (idealM_mem_frames _ ∅)
-  · change sg (bf ((xfr (sft C) g' π₀.z).a s && (b + (xfr (sft C) g' π₀.z).k s))) =
-      sg (bf (A s && (b + K s)))
+  · change F2.sign ℂ (F2.ofBool ((xfr (sft C) g' π₀.z).a s && (b + (xfr (sft C) g' π₀.z).k s))) =
+      F2.sign ℂ (F2.ofBool (A s && (b + K s)))
     rw [ha]
     cases hAs : A s
     · rfl

@@ -16,7 +16,7 @@ claims are branch matrix identities, including for zero-weight reports.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -60,11 +60,11 @@ variable [DecidableEq P] [DecidableEq C]
 
 theorem read_record (s : C → F2) : S.record (readFault δ) s = project S.check (s + δ) := by
   rw [record_eq, read_frame]
-  simp [bitSign]
+  simp [F2.sign]
 
 theorem read_recordX (s : C → F2) : S.recordX (readFault δ) s = xMeas S.check (s + δ) := by
   rw [recordX_eq, read_frame]
-  simp [bitSign]
+  simp [F2.sign]
 
 end Scan
 

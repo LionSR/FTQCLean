@@ -97,8 +97,7 @@ pp. 237–244); S. Bravyi and A. Kitaev, PRA 71, 022316 (2005), `quant-ph/040302
 
 open Finset Matrix
 
-attribute [local simp] MagicTwirl.F2_one_add_one MagicTwirl.F2_val_one MagicTwirl.F2_one_ne_zero
-  MagicTwirl.F2_zero_ne_one
+attribute [local simp] F2.add_self
 
 namespace QRM15
 
@@ -540,7 +539,8 @@ theorem trace_faceState_mul_xzMat (c : ℂ) (x z : F2) :
   simp only [faceState, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.trace, Matrix.diag_apply,
     Matrix.mul_apply, F2.sum_eq, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, xzMat_apply,
     smul_eq_mul, faceFactor]
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;> simp <;> ring
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
+    simp <;> ring
 
 /-- The number of `Y` factors of a Pauli operator. -/
 def numY (P : Pauli ι) : ℕ := #{j | P.x j = 1 ∧ P.z j = 1}
@@ -558,7 +558,8 @@ theorem prod_faceFactor (c : ι → ℂ) (P : Pauli ι) :
       (if P.x j = 1 ∧ P.z j = 1 then -Complex.I else 1) *
         (if j ∈ GenPauli.support P then c j else 1) := by
     intro j
-    rcases F2_cases (P.x j) with h1 | h1 <;> rcases F2_cases (P.z j) with h2 | h2 <;>
+    rcases F2.eq_zero_or_eq_one (P.x j) with h1 | h1 <;>
+      rcases F2.eq_zero_or_eq_one (P.z j) with h2 | h2 <;>
       simp [faceFactor, GenPauli.mem_support, h1, h2]
   rw [Finset.prod_congr rfl fun j _ => h j, Finset.prod_mul_distrib, Finset.prod_ite,
     Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, Finset.prod_const_one, mul_one,
@@ -853,7 +854,8 @@ theorem toQubit_Y : toQubit (toMatrix (Pauli.Y (0 : Fin 1))) = sigmaY := by
   ext a b
   simp only [toQubit, Matrix.submatrix_apply, toMatrix_Y_apply, logicalEquiv_symm_add_single,
     sigmaY, xzMat_apply, Matrix.smul_apply, smul_eq_mul]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp [logicalEquiv]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [logicalEquiv]
 
 /-- A single-qubit operator is determined by its Pauli expectation values:
 `M = ½ (tr M · 1 + tr (X M) X + tr (Y M) Y + tr (Z M) Z)`. -/
@@ -863,7 +865,8 @@ theorem eq_pauli_expansion (M : Matrix F2 F2 ℂ) :
   ext a b
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, F2.sum_eq, sigmaX, sigmaY, sigmaZ,
     xzMat_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, smul_eq_mul]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp <;> ring_nf <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp <;> ring_nf <;>
     simp only [Complex.I_sq] <;> ring
 
 /-- The correction `Y H` of Protocol 13.5, step 5. -/
@@ -878,7 +881,7 @@ theorem corrYH_mul_conjTranspose : corrYH * corrYHᴴ = 1 := by
   ext a b
   simp only [Matrix.mul_apply, F2.sum_eq, Matrix.conjTranspose_apply, Matrix.smul_apply,
     Matrix.of_apply, sigmaY, xzMat_apply, smul_eq_mul, Matrix.one_apply]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [star_invSqrt2] <;> ring_nf <;> simp [invSqrt2_sq, Complex.I_sq]
 
 /-- `Y H` reverses the face axis: `(Y H)(X + Y + Z)(Y H)† = -(X + Y + Z)`, so it exchanges
@@ -889,7 +892,7 @@ theorem corrYH_conj_sigmaSum : corrYH * sigmaSum * corrYHᴴ = -sigmaSum := by
   simp only [Matrix.mul_apply, F2.sum_eq, Matrix.conjTranspose_apply, Matrix.smul_apply,
     Matrix.of_apply, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.add_apply, xzMat_apply,
     smul_eq_mul, Matrix.neg_apply]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [star_invSqrt2] <;> ring_nf <;> simp [invSqrt2_sq, Complex.I_sq]
   ring
 

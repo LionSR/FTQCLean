@@ -17,7 +17,7 @@ use the first few Z reports in this transcript.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 
@@ -48,7 +48,7 @@ noncomputable def step (i : Fin (T + 1)) :=
 
 theorem one_step (i : Fin (T + 1)) : ∃ c : ℂ, native f i (o i) = c • step f o i := by
   rw [native, Round.native_eq, Round.record_eq]
-  refine ⟨_, congrArg (fun v => bitSign _ • v) ?_⟩
+  refine ⟨_, congrArg (fun v => F2.sign ℂ _ • v) ?_⟩
   rw [step, phaseErrors, Round.z_data, Round.x_report, serial_diag]
   rfl
 

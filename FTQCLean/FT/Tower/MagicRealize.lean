@@ -285,9 +285,9 @@ theorem sum_norm_magA_sq : ∑ a : F2, ‖magA a‖ ^ 2 = 1 := by
 /-- **The `T` injection, branch by branch** (scalar form): on the register bit `x`, the phase
 `d x` of the feed-forward times the magic amplitude at `y + x` (`y` the outcome) is `κ R_θ(x)`. -/
 theorem inj_T (b : Bool) (x : F2) :
-    (if b then rf (Real.pi / 4) x else 1) * magA (bf b + x) = kap * rf (Real.pi / 8) x := by
+    (if b then rf (Real.pi / 4) x else 1) * magA (F2.ofBool b + x) = kap * rf (Real.pi / 8) x := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> cases b <;>
-    simp only [magA, kap, bf, rf_zero, rf_one, Bool.false_eq_true, ↓reduceIte, add_zero,
+    simp only [magA, kap, F2.ofBool, rf_zero, rf_one, Bool.false_eq_true, ↓reduceIte, add_zero,
       zero_add, one_mul, show (1 : F2) + 1 = 0 from rfl, one_ne_zero] <;>
     rw [mul_assoc _ (Complex.exp _), exp_mul_exp]
   · rw [show Real.pi / 8 + -(Real.pi / 8) = 0 by ring, exp_zero_mul]
@@ -298,9 +298,10 @@ theorem inj_T (b : Bool) (x : F2) :
 
 /-- **The `T†` injection, branch by branch** (scalar form). -/
 theorem inj_Tdg (b : Bool) (x : F2) :
-    (if !b then rf (-(Real.pi / 4)) x else 1) * magA (bf b + x) = kap * rf (-(Real.pi / 8)) x := by
+    (if !b then rf (-(Real.pi / 4)) x else 1) * magA (F2.ofBool b + x) =
+      kap * rf (-(Real.pi / 8)) x := by
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> cases b <;>
-    simp only [magA, kap, bf, rf_zero, rf_one, Bool.false_eq_true, ↓reduceIte, add_zero,
+    simp only [magA, kap, F2.ofBool, rf_zero, rf_one, Bool.false_eq_true, ↓reduceIte, add_zero,
       zero_add, one_mul, show (1 : F2) + 1 = 0 from rfl, one_ne_zero, Bool.not_false,
       Bool.not_true, neg_neg] <;>
     rw [mul_assoc _ (Complex.exp _), exp_mul_exp]
@@ -398,7 +399,7 @@ def ff : RGate ι → Bool → Bool
 /-- The ancilla states after the gadget with the outcome `b`: the ancilla `i` is left in `|b⟩` by
 an injection. -/
 noncomputable def upd (g : RGate ι) (i : α) (b : Bool) (ν : α → F2 → ℂ) : α → F2 → ℂ :=
-  if g.isT then Function.update ν i (fun z => if z = bf b then 1 else 0) else ν
+  if g.isT then Function.update ν i (fun z => if z = F2.ofBool b then 1 else 0) else ν
 
 /-- The amplitude factor of the location `j` of the gadget with the outcome bit `a`: `κ` at the
 measurement of an injection, otherwise `1` for the outcome `0` and `0` for the outcome `1`. -/
@@ -432,7 +433,7 @@ theorem skraus_cnot (h p d : Bool) {a c : Q} (hac : a ≠ c) (m : Bool) :
   cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
 
 theorem skraus_meas (h p d : Bool) (q : Q) (m : Bool) :
-    skraus false h p d (.meas q) 0 m = Pauli.measProj (Pauli.Z q) (bf m) := by
+    skraus false h p d (.meas q) 0 m = Pauli.measProj (Pauli.Z q) (F2.ofBool m) := by
   simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
 
 theorem sgate_eq (d : Bool) (q : Q) :
@@ -700,7 +701,7 @@ noncomputable def circ : FCircuit (ι → F2) where
       nodup := nodup_prog g
       complete := complete_prog g
       basis := fun _ => false
-      readout := fun r q => bf (r (.inr q))
+      readout := fun r q => F2.ofBool (r (.inr q))
       had := hadL g
       ph := phL g 0
       dg := dgL g }
@@ -772,14 +773,14 @@ theorem foldl_progM (r m : Fin k × Fin 3 ⊕ ι → Bool) :
     (l.map fun q => ((.inr q : Fin k × Fin 3 ⊕ ι), (Op.meas (.inl q) : Op (ι ⊕ Fin k)))).foldl
       (fun v x => skraus ((fun _ => false) x.1) (hadL g x.1) (phL g r x.1)
         (dgL g x.1) x.2 ((0 : Fin k × Fin 3 ⊕ ι → Fault) x.1) (m x.1) *ᵥ v) v =
-      fun s => if ∀ q ∈ l, s (.inl q) = bf (m (.inr q)) then v s else 0
+      fun s => if ∀ q ∈ l, s (.inl q) = F2.ofBool (m (.inr q)) then v s else 0
   | [], v => by simp
   | q :: l, v => by
     rw [List.map_cons, List.foldl_cons, foldl_progM r m l]
     funext s
     simp only [Pi.zero_apply, skraus_meas, measZ_mulVec, List.forall_mem_cons]
-    by_cases h1 : s (.inl q) = bf (m (.inr q)) <;>
-      by_cases h2 : ∀ q' ∈ l, s (.inl q') = bf (m (.inr q')) <;> simp [h1, h2]
+    by_cases h1 : s (.inl q) = F2.ofBool (m (.inr q)) <;>
+      by_cases h2 : ∀ q' ∈ l, s (.inl q') = F2.ofBool (m (.inr q')) <;> simp [h1, h2]
 
 /-- **The gadgets on a product state, in order**: along a list `l` of distinct gates whose
 injection ancillas are in the magic state, the gadgets with the outcome bits `m` and the recorded
@@ -863,7 +864,7 @@ theorem sum_norm_proj_pst {α : Type} [Fintype α] [DecidableEq α] (y : ι → 
 `m` of the product of the amplitude factors times `(g_k ⋯ g_1 ψ) ⊗ ν'`. -/
 theorem KL_mulVec_psi0 (r m : Fin k × Fin 3 ⊕ ι → Bool)
     (hr : ∀ i, (g i).isT → r (.inl (i, 1)) = m (.inl (i, 1))) (ψ : (ι → F2) → ℂ) :
-    KL g r m *ᵥ psi0 g ψ = fun s => if ∀ q, s (.inl q) = bf (m (.inr q)) then
+    KL g r m *ᵥ psi0 g ψ = fun s => if ∀ q, s (.inl q) = F2.ofBool (m (.inr q)) then
       ((∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))) •
         pst ((List.finRange k).foldl (fun φ i => (g i).mat *ᵥ φ) ψ)
           ((List.finRange k).foldl (fun ν i => (g i).upd i (m (.inl (i, 1))) ν) (nu0 g))) s
@@ -888,11 +889,12 @@ theorem sum_record_swap {R M X : Type} [Fintype R] [Fintype M] [DecidableEq R] [
   rw [Finset.sum_ite_eq]
   simp
 
-theorem sum_bf_eq (x : ι → F2) : ∑ w : ι → Bool, (if (fun q => bf (w q)) = x then (1 : ℝ) else 0)
+theorem sum_bf_eq (x : ι → F2) : ∑ w : ι → Bool, (if (fun q => F2.ofBool (w q)) =
+  x then (1 : ℝ) else 0)
     = 1 := by
-  have hb : ∀ (b : Bool) (y : F2), bf b = y ↔ b = decide (y = 1) := by decide
+  have hb : ∀ (b : Bool) (y : F2), F2.ofBool b = y ↔ b = decide (y = 1) := by decide
   rw [Finset.sum_eq_single fun q => decide (x q = 1)]
-  · have h0 : (fun q => bf (decide (x q = 1))) = x := funext fun q => (hb _ _).mpr rfl
+  · have h0 : (fun q => F2.ofBool (decide (x q = 1))) = x := funext fun q => (hb _ _).mpr rfl
     simp only [h0, ↓reduceIte]
   · intro w _ hw
     rw [ite_eq_right_iff]
@@ -917,14 +919,14 @@ theorem adaptLaw_circ (ψ : (ι → F2) → ℂ) :
       fun x => ‖((List.finRange k).foldl (fun φ i => (g i).mat *ᵥ φ) ψ) x‖ ^ 2 := by
   funext x
   set φf := (List.finRange k).foldl (fun φ i => (g i).mat *ᵥ φ) ψ
-  have e : (circ g).adaptLaw (inp g ψ) x = ∑ r, if (fun q => bf (r (.inr q))) = x then
+  have e : (circ g).adaptLaw (inp g ψ) x = ∑ r, if (fun q => F2.ofBool (r (.inr q))) = x then
       ∑ m, (if qL g m = r then (trace (KL g r m * inp g ψ * (KL g r m)ᴴ)).re else 0) else 0 :=
     rfl
   rw [e, sum_record_swap]
   have e2 : ∀ m : Fin k × Fin 3 ⊕ ι → Bool,
-      (if (fun q => bf (qL g m (.inr q))) = x then
+      (if (fun q => F2.ofBool (qL g m (.inr q))) = x then
         (trace (KL g (qL g m) m * inp g ψ * (KL g (qL g m) m)ᴴ)).re else 0) =
-      (if (fun q => bf (m (.inr q))) = x then
+      (if (fun q => F2.ofBool (m (.inr q))) = x then
         ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))‖ ^ 2 else 0) * ‖φf x‖ ^ 2 := by
     intro m
     simp only [qL_inr]
@@ -935,18 +937,18 @@ theorem adaptLaw_circ (ψ : (ι → F2) → ℂ) :
     · rw [zero_mul]
   rw [Finset.sum_congr rfl fun m _ => e2 m, ← Finset.sum_mul, sum_sumArrow]
   have e3 : ∀ u : Fin k × Fin 3 → Bool, ∑ v : ι → Bool,
-      (if (fun q => bf (Sum.elim u v (.inr q))) = x then
+      (if (fun q => F2.ofBool (Sum.elim u v (.inr q))) = x then
         ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (Sum.elim u v (.inl p))‖ ^ 2 else 0) =
       ∏ p : Fin k × Fin 3, ‖(g p.1).cf p.2 (u p)‖ ^ 2 := by
     intro u
     have h : ∀ v : ι → Bool,
-        (if (fun q => bf (Sum.elim u v (.inr q))) = x then
+        (if (fun q => F2.ofBool (Sum.elim u v (.inr q))) = x then
           ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (Sum.elim u v (.inl p))‖ ^ 2 else 0) =
         (∏ p : Fin k × Fin 3, ‖(g p.1).cf p.2 (u p)‖ ^ 2) *
-          (if (fun q => bf (v q)) = x then 1 else 0) := by
+          (if (fun q => F2.ofBool (v q)) = x then 1 else 0) := by
       intro v
       simp only [Sum.elim_inl, Sum.elim_inr]
-      by_cases hv : (fun q => bf (v q)) = x
+      by_cases hv : (fun q => F2.ofBool (v q)) = x
       · simp [hv, norm_prod, Finset.prod_pow]
       · simp [hv]
     rw [Finset.sum_congr rfl fun v _ => h v, ← Finset.mul_sum, sum_bf_eq, mul_one]

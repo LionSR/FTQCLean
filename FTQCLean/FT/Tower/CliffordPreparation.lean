@@ -157,7 +157,8 @@ theorem sstep_wait_zero (q : Q) (W : PW Q) :
 theorem pmat4_zero_zero (w : PV Q) :
     pmat4 w 0 0 = if w.2.1 = 0 then Pauli.phaseChar w.1 else 0 := by
   obtain ⟨k, u, v⟩ := w
-  simp only [pmat4, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add, dotProduct_zero, sg_zero]
+  simp only [pmat4, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add, dotProduct_zero,
+    F2.sign_zero]
   have h : (0 : Q → F2) = toF u ↔ u = 0 :=
     ⟨fun h => toF_injective h.symm, fun h => by rw [h, toF_zero]⟩
   simp [h]
@@ -369,9 +370,9 @@ theorem factory_out (idle : Bool) (w : ℕ) (W : List (Gate Q)) (k : ℕ)
       (∀ q, (∀ M ∈ (factory idle W).wit w q k, ¬ M ⊆ Φ) → e.1 q = false ∧ e.2 q = false) ∧
       ∀ a a' : Q → Bool,
         ∑ r : ((factory idle W).tower w k).C.L → Bool,
-          sg (bf (sgnI ((factory idle W).corT w k r) a a')) *
+          F2.sign ℂ (F2.ofBool (sgnI ((factory idle W).corT w k r) a a')) *
             ((factory idle W).tower w k).C.outVal F (opI ((factory idle W).tower w k).o a a') r =
-        sg (bf (sgnI e a a')) *
+        F2.sign ℂ (F2.ofBool (sgnI e a a')) *
           ((gatesMat W)ᴴ * pmat (toF a) (toF a') * gatesMat W) 0 0 := by
   obtain ⟨G, e, h1, h2, h3⟩ := (factory idle W).tower_out w k hF
   refine ⟨e, h2, fun a a' => ?_⟩

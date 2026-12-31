@@ -228,8 +228,8 @@ theorem mul_self_eq {X : M2} (hX : Xᴴ = X) (htr : X.trace = 0) :
   rw [hn]
   simp only [RCLike.star_def] at hn1 h10
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, sum_zmod2, h10, e11, Matrix.smul_apply, one_apply_eq,
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp only [Matrix.mul_apply, F2.sum_eq, h10, e11, Matrix.smul_apply, one_apply_eq,
       one_apply_ne h01, one_apply_ne h01.symm, smul_eq_mul, mul_one, mul_zero] <;>
     push_cast
   · linear_combination (-1 : ℂ) * hn0 - hn1
@@ -743,8 +743,8 @@ theorem sum_compress (ε δ₀ δ₁ δ₂ : ℝ) (a : ZMod 2) :
       (if (compPerm (b₀, b₁, b₂)).1 + t = a then 1 else 0) = prR (mergeBias ε δ₀ δ₁ δ₂) a := by
   have h01 : (0 : ZMod 2) ≠ 1 := by decide
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-  rcases zmod_two_cases a with rfl | rfl <;>
-    simp [sum_zmod2, flipW, prR, compPerm, Equiv.swap_apply_def, mergeBias, h01,
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    simp [F2.sum_eq, flipW, prR, compPerm, Equiv.swap_apply_def, mergeBias, h01,
       h01.symm, h11] <;> ring
 
 theorem wIn_succ {L : ℕ} (δ : CIdx (L + 1) → ℝ) (x : Bits (L + 1)) :
@@ -876,7 +876,7 @@ theorem rootProb_eq (ε : ℝ) : ∀ {L : ℕ} (δ : CIdx L → ℝ) (a : ZMod 2
             (flipW ε t * if (compPerm (c, b₁, b₂)).1 + t = a then 1 else 0))).trans ?_
           simp only [hP]
       _ = _ := by
-          simp only [sum_zmod2]
+          simp only [F2.sum_eq]
           ring
 
 end Prob

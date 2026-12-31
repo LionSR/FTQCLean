@@ -580,7 +580,7 @@ theorem Isolated₂.gathered (hw : 1 ≤ w) (h : Isolated₂ w X s a₁ a₂ I) 
       refine absurd ((h.stay_quiet hw (N := N) (t₁ := s + (w + 1)) (by omega)
         (fun j l hj hj' hl hl' => ⟨?_, (hfill (w + 1) le_rfl j l hj hj' hl hl').1⟩) i (by omega)
           j l hj hj' (by omega) (by omega)).2.symm.trans ho) h01
-      refine (F2_cases _).resolve_right fun hq => hex ?_
+      refine (F2.eq_zero_or_eq_one _).resolve_right fun hq => hex ?_
       obtain ⟨⟨h2, h3⟩, h4, h5⟩ := h.settled_mem hw (N := N) (by omega) hj' hl hl' hq
       obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le h2
       obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le h4

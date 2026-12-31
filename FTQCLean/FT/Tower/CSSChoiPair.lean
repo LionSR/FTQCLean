@@ -140,7 +140,8 @@ theorem cosetRho_apply (V : LinearCode F2 R) (w : R → F2) (τ : Matrix (Unit �
 the coefficient of `τ` at `(y', b)` times `(-1)^{b (y + y')}`. -/
 theorem unit_apply_eq_sum_ppCoef (τ : Matrix (Unit → F2) (Unit → F2) ℂ) (y y' : F2) :
     τ (fun _ => y) (fun _ => y') =
-      ∑ b : Unit → Bool, ppCoef τ (ofF fun _ => y') b * sg (bf (b ()) * (y + y')) := by
+      ∑ b : Unit → Bool, ppCoef τ (ofF fun _ => y') b * F2.sign ℂ (F2.ofBool (b ()) * (y + y')) :=
+        by
   conv_lhs => rw [← sum_ppCoef_smul τ]
   rw [Matrix.sum_apply, Finset.sum_eq_single (ofF fun _ => y')]
   · rw [Matrix.sum_apply]
@@ -164,24 +165,26 @@ theorem ppCoef_cosetRho (V : LinearCode F2 R) (w : R → F2)
     (τ : Matrix (Unit → F2) (Unit → F2) ℂ) (x z : R → Bool) :
     ppCoef (cosetRho V w τ) x z = 2 * ((2 : ℂ) ^ Fintype.card R)⁻¹ *
       if toF x ∈ V then ∑ b : Unit → Bool, ppCoef τ (ofF fun _ => w ⬝ᵥ toF x) b *
-        (if toF z + bf (b ()) • w ∈ V.dual then 1 else 0) else 0 := by
+        (if toF z + F2.ofBool (b ()) • w ∈ V.dual then 1 else 0) else 0 := by
   classical
   rw [ppCoef]
   by_cases hx : toF x ∈ V
   · have hmem : ∀ u, u + toF x ∈ V ↔ u ∈ V := fun u => V.add_mem_iff_left hx
-    have hterm : ∀ u, cosetRho V w τ u (toF x) * sg (toF z ⬝ᵥ (u + toF x)) =
+    have hterm : ∀ u, cosetRho V w τ u (toF x) * F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) =
         2 / (Nat.card V : ℂ) * ∑ b : Unit → Bool, ppCoef τ (ofF fun _ => w ⬝ᵥ toF x) b *
-          (if u + toF x ∈ V then sg ((toF z + bf (b ()) • w) ⬝ᵥ (u + toF x)) else 0) := by
+          (if u + toF x ∈ V then F2.sign ℂ ((toF z + F2.ofBool (b ()) • w) ⬝ᵥ (u + toF x)) else 0)
+            := by
       intro u
       rw [cosetRho_apply, hmem, unit_apply_eq_sum_ppCoef τ]
       by_cases hu : u ∈ V
       · simp only [hu, hx, and_self, ↓reduceIte, Finset.mul_sum, Finset.sum_mul]
         refine Finset.sum_congr rfl fun b _ => ?_
-        simp only [add_dotProduct, smul_dotProduct, dotProduct_add, smul_eq_mul, mul_add, sg_add]
+        simp only [add_dotProduct, smul_dotProduct, dotProduct_add, smul_eq_mul, mul_add,
+          F2.sign_add]
         ring
       · simp [hu]
     have hsum : ∀ w' : R → F2, ∑ u : R → F2,
-        (if u + toF x ∈ V then sg (w' ⬝ᵥ (u + toF x)) else 0) =
+        (if u + toF x ∈ V then F2.sign ℂ (w' ⬝ᵥ (u + toF x)) else 0) =
           if w' ∈ V.dual then (Nat.card V : ℂ) else 0 := by
       intro w'
       rw [← sum_code_sg V w']
@@ -210,13 +213,13 @@ theorem sum_ppCoef_choiCode {V : LinearCode F2 R} {w ℓ : R → F2} (hℓ : ℓ
     ∑ a : Unit → Bool, ∑ b : Unit → Bool, ppCoef τ a b *
         ppCoef (cssRho (choiCode V w)) (Sum.elim x (a + fun _ => t))
           (Sum.elim z (b + fun _ => s)) =
-      4⁻¹ * ppCoef (cosetRho V w τ) (x + ofF (bf t • ℓ)) (z + ofF (bf s • w)) := by
+      4⁻¹ * ppCoef (cosetRho V w τ) (x + ofF (F2.ofBool t • ℓ)) (z + ofF (F2.ofBool s • w)) := by
   classical
   have hL : ∀ a b : Unit → Bool,
       ppCoef (cssRho (choiCode V w)) (Sum.elim x (a + fun _ => t))
           (Sum.elim z (b + fun _ => s)) =
-        if toF x ∈ V ∧ bf (a ()) + bf t = w ⬝ᵥ toF x ∧
-            toF z + (bf (b ()) + bf s) • w ∈ V.dual
+        if toF x ∈ V ∧ F2.ofBool (a ()) + F2.ofBool t = w ⬝ᵥ toF x ∧
+            toF z + (F2.ofBool (b ()) + F2.ofBool s) • w ∈ V.dual
           then ((2 : ℂ) ^ (Fintype.card R + 1))⁻¹ else 0 := by
     intro a b
     rw [ppCoef_cssRho]
@@ -224,22 +227,23 @@ theorem sum_ppCoef_choiCode {V : LinearCode F2 R} {w ℓ : R → F2} (hℓ : ℓ
     rw [toF_elim, toF_elim, mem_choiCode, mem_dual_choiCode]
     simp only [Sum.elim_inl, Sum.elim_inr, toF_apply, Pi.add_apply, bf_add, and_assoc]
     rfl
-  have hW : w ⬝ᵥ (toF x + bf t • ℓ) = w ⬝ᵥ toF x + bf t := by
+  have hW : w ⬝ᵥ (toF x + F2.ofBool t • ℓ) = w ⬝ᵥ toF x + F2.ofBool t := by
     rw [dotProduct_add, dotProduct_smul, hwℓ, smul_eq_mul, mul_one]
   simp only [hL]
   rw [ppCoef_cosetRho, toF_add, toF_ofF, toF_add, toF_ofF, V.add_mem_iff_left (V.smul_mem _ hℓ),
     hW]
   by_cases hx : toF x ∈ V
   · rw [ite_eq_left hx]
-    set a0 : Unit → Bool := ofF fun _ => w ⬝ᵥ toF x + bf t with ha0_def
-    have ha0 : bf (a0 ()) + bf t = w ⬝ᵥ toF x := by
-      have h := congrFun (toF_ofF fun _ : Unit => w ⬝ᵥ toF x + bf t) ()
+    set a0 : Unit → Bool := ofF fun _ => w ⬝ᵥ toF x + F2.ofBool t with ha0_def
+    have ha0 : F2.ofBool (a0 ()) + F2.ofBool t = w ⬝ᵥ toF x := by
+      have h := congrFun (toF_ofF fun _ : Unit => w ⬝ᵥ toF x + F2.ofBool t) ()
       rw [toF_apply] at h
       rw [h, add_assoc, F2.add_self, add_zero]
     rw [Finset.sum_eq_single a0 (fun a _ ha => ?_) (by simp)]
     · rw [Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun b _ => ?_
-      have hd : toF z + (bf (b ()) + bf s) • w = toF z + bf s • w + bf (b ()) • w := by
+      have hd : toF z + (F2.ofBool (b ()) + F2.ofBool s) • w =
+        toF z + F2.ofBool s • w + F2.ofBool (b ()) • w := by
         rw [add_smul]
         abel
       simp only [hx, ha0, hd, true_and]
@@ -336,7 +340,7 @@ theorem mem_bellXCode_iff (u : Q ⊕ Q → F2) :
   · rintro ⟨h1, h2⟩
     have h2' : sndBlock u ∈ C.C_Z.dual := by
       have := add_mem (C.orth h2) h1
-      rwa [add_add_cancel_F2] at this
+      rwa [F2.vec_add_add_cancel] at this
     refine ⟨⟨h1, h2'⟩, fun p => (encX_eq_on_cssLogPiv_iff C h1 h2').2 ?_ p p.property⟩
     rw [add_comm]
     exact h2
@@ -426,7 +430,7 @@ theorem sum_ppCoef_magicPair (q : cssLogPiv C) (t s : Bool) (x z : Q ⊕ Q → B
         ppCoef (cssRho (choiCode (bellXCode C) (pairLogZ C q))) (Sum.elim x (a + fun _ => t))
           (Sum.elim z (b + fun _ => s)) =
       4⁻¹ * ppCoef (cssPairInRho C (teleState (Clifford.tGate q)))
-        (x + ofF (bf t • pairLogX C q)) (z + ofF (bf s • pairLogZ C q)) := by
+        (x + ofF (F2.ofBool t • pairLogX C q)) (z + ofF (F2.ofBool s • pairLogZ C q)) := by
   rw [cssPairInRho_teleState_tGate]
   exact sum_ppCoef_choiCode (pairLogX_mem C q) (pairLogZ_dotProduct_pairLogX C q) magicRho t s x z
 

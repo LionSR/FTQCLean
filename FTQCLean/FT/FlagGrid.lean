@@ -51,7 +51,7 @@ theorem exists_residual_of_mem_flagErr {H : ℕ → Λ → ℕ → Set (Symp ι 
     ∀ (L : List (ℕ × Λ)) {b : ℕ} {x : Symp ι F2}, x ∈ FlagErr H L b →
       ∃ g : Symp ι F2, Symp.weight g + L.length ≤ b ∧
         Symp.support (x + g) ⊆ eventQubits R L
-  | [], _, x, hx => ⟨x, by rw [List.length_nil, add_zero]; exact hx, by simp [f2_add_self]⟩
+  | [], _, x, hx => ⟨x, by rw [List.length_nil, add_zero]; exact hx, by simp [ZModModule.add_self]⟩
   | p :: L, b, _, ⟨v, h, y, hv, hvb, hh, hy, hx⟩ => by
     obtain ⟨g, hg, hs⟩ := exists_residual_of_mem_flagErr hH L hy
     refine ⟨g, by rw [List.length_cons]; omega, ?_⟩

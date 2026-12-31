@@ -277,7 +277,7 @@ theorem exists_unitary_col (z : ZMod 2 → ℂ) (hz : ∑ x, Complex.normSq (z x
     ?_, fun y => by simp⟩
   ext x x'
   rw [Matrix.mul_apply, sum_zmod_two, Matrix.one_apply]
-  rcases zmod_two_cases x with rfl | rfl <;> rcases zmod_two_cases x' with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one x' with rfl | rfl <;>
     simp only [conjTranspose_apply, of_apply, ite_true, one_ne_zero, zero_ne_one, ite_false,
       star_neg, star_star]
   · exact h

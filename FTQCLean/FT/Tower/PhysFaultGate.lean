@@ -163,7 +163,8 @@ theorem run_flatMap_r_local {g : α → List (L × Op R)} {U : α → Set R}
 /-- **Waits** add the faults of their labels. -/
 theorem bf_run_waitProg {lab : α → L} {e : α → R} (he : Function.Injective e) {l : List α}
     (hl : l.Nodup) (s : PSt R L) {a : α} (ha : a ∈ l) :
-    bf ((run β (waitProg lab e l) F ω s).v (e a)) = bf (s.v (e a)) + bf (F (lab a)).1.1 := by
+    F2.ofBool ((run β (waitProg lab e l) F ω s).v (e a)) =
+      F2.ofBool (s.v (e a)) + F2.ofBool (F (lab a)).1.1 := by
   have hP : (waitProg lab e l).Pairwise SuppDisj := by
     refine List.pairwise_map.2 (hl.imp fun {a b} hab r hr hr' => ?_)
     simp only [Op.supp, List.mem_singleton] at hr hr'
@@ -182,7 +183,7 @@ picture. -/
 theorem run_encProg_zero {Q' : Type} [Fintype Q'] [DecidableEq Q'] {V : LinearCode F2 Q'}
     (D : FTQCLean.Tower.PivotBasis V) {γ : L → Bool} {lp : Q' → L} {lc : D.pairs → L}
     (hb : EncBasis D γ lp lc ∨ EncBasis D (fun l => !γ l) lp lc) (e : Q' ↪ R) (s : PSt R L)
-    (j : Q') : bf ((run γ (encProg D e lp lc) 0 0 s).v (e j)) = 0 := by
+    (j : Q') : F2.ofBool ((run γ (encProg D e lp lc) 0 0 s).v (e j)) = 0 := by
   rcases hb with hb | hb
   · have h := toF_run_encProg_x D γ 0 (e := e) hb s j
     rw [toF_apply] at h
@@ -283,8 +284,8 @@ theorem run_measSeg_v {t : Fin T} {i : Fin B} (hi : ¬ E.ReadAt t i) (q : Q)
 /-- **The boundary waits of round `t`** add their faults to the data of the blocks that carry a
 code block across the boundary `t`, and leave the other blocks. -/
 theorem bf_run_bwSeg (t : Fin T) (i : Fin B) (q : Q) (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.bwSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
-      bf (s.v (.inl (i, q))) + E.bwFlip sec F t i q := by
+    F2.ofBool ((run (E.pbas sec) (E.bwSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      F2.ofBool (s.v (.inl (i, q))) + E.bwFlip sec F t i q := by
   have hU : ∀ i', ∀ x ∈ (if E.WaitAt t i' then
       waitProg (fun q => E.lR t.castSucc i' q) (fun q => (.inl (i', q) : Qubit B T Q CX CZ))
         (univ : Finset Q).toList else []), ∀ r ∈ x.2.supp,
@@ -310,8 +311,8 @@ theorem bf_run_bwSeg (t : Fin T) (i : Fin B) (q : Q) (s : PSt (Qubit B T Q CX CZ
 wait, if it waits there (`Spec.bwFlip`). -/
 theorem bf_run_readSeg_v {t : Fin T} {i : Fin B} (hi : ¬ E.ReadAt t i) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
-      bf (s.v (.inl (i, q))) + E.bwFlip sec F t i q := by
+    F2.ofBool ((run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      F2.ofBool (s.v (.inl (i, q))) + E.bwFlip sec F t i q := by
   rw [readSeg, run_append, E.run_measSeg_v sec F hi, E.bf_run_bwSeg]
 
 /-- The boundary waits leave the blocks that do not wait. -/
@@ -370,12 +371,12 @@ theorem pairwise_cnotProg {t : Fin T} {a b : Fin B} (hab : a ≠ b) :
 the control receives the target in the `Z` picture, and the first-qubit part of the fault. -/
 theorem bf_run_cnotProg_fst {t : Fin T} {a b : Fin B} (hab : a ≠ b) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (cnotProg (fun q => E.cellD t a q E.gateJ)
+    F2.ofBool ((run (E.pbas sec) (cnotProg (fun q => E.cellD t a q E.gateJ)
       (fun q => (.inl (a, q) : Qubit B T Q CX CZ)) (fun q => .inl (b, q))
       (fun _ h => hab (Prod.mk.inj (Sum.inl.inj h)).1) (univ : Finset Q).toList)
       (E.pfl sec F) 0 s).v (.inl (a, q))) =
-      bf (s.v (.inl (a, q))) + (if sec then bf (s.v (.inl (b, q))) else 0) +
-        bf (E.pfl sec F (E.cellD t a q E.gateJ)).1.1 := by
+      F2.ofBool (s.v (.inl (a, q))) + (if sec then F2.ofBool (s.v (.inl (b, q))) else 0) +
+        F2.ofBool (E.pfl sec F (E.cellD t a q E.gateJ)).1.1 := by
   rw [run_v_of_pairwise _ (E.pairwise_cnotProg hab) _ _ _
     (List.mem_map.2 ⟨q, mem_toList.2 (mem_univ q), rfl⟩) (by simp [Op.supp])]
   simp only [pbas_cellD, Pi.zero_apply]
@@ -385,12 +386,12 @@ theorem bf_run_cnotProg_fst {t : Fin T} {a b : Fin B} (hab : a ≠ b) (q : Q)
 the target receives the control in the `X` picture, and the second-qubit part of the fault. -/
 theorem bf_run_cnotProg_snd {t : Fin T} {a b : Fin B} (hab : a ≠ b) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (cnotProg (fun q => E.cellD t a q E.gateJ)
+    F2.ofBool ((run (E.pbas sec) (cnotProg (fun q => E.cellD t a q E.gateJ)
       (fun q => (.inl (a, q) : Qubit B T Q CX CZ)) (fun q => .inl (b, q))
       (fun _ h => hab (Prod.mk.inj (Sum.inl.inj h)).1) (univ : Finset Q).toList)
       (E.pfl sec F) 0 s).v (.inl (b, q))) =
-      bf (s.v (.inl (b, q))) + (if sec then 0 else bf (s.v (.inl (a, q)))) +
-        bf (E.pfl sec F (E.cellD t a q E.gateJ)).1.2 := by
+      F2.ofBool (s.v (.inl (b, q))) + (if sec then 0 else F2.ofBool (s.v (.inl (a, q)))) +
+        F2.ofBool (E.pfl sec F (E.cellD t a q E.gateJ)).1.2 := by
   rw [run_v_of_pairwise _ (E.pairwise_cnotProg hab) _ _ _
     (List.mem_map.2 ⟨q, mem_toList.2 (mem_univ q), rfl⟩) (by simp [Op.supp])]
   simp only [pbas_cellD, Pi.zero_apply]
@@ -400,10 +401,11 @@ theorem bf_run_cnotProg_snd {t : Fin T} {a b : Fin B} (hab : a ≠ b) (q : Q)
 the first ancilla block in the `Z` picture, and the first-qubit part of the fault. -/
 theorem bf_run_cnotSeg_data {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.cnotSeg t) (E.pfl sec F) 0 s).v (.inl ((E.chain.gate k).data, q))) =
-      bf (s.v (.inl ((E.chain.gate k).data, q))) +
-        (if sec then bf (s.v (.inl ((E.chain.gate k).anc₁, q))) else 0) +
-        bf (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.1 := by
+    F2.ofBool ((run (E.pbas sec) (E.cnotSeg t) (E.pfl sec F) 0 s).v (.inl ((E.chain.gate k).data,
+      q))) =
+      F2.ofBool (s.v (.inl ((E.chain.gate k).data, q))) +
+        (if sec then F2.ofBool (s.v (.inl ((E.chain.gate k).anc₁, q))) else 0) +
+        F2.ofBool (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.1 := by
   rw [E.cnotSeg_eq hk]
   exact E.bf_run_cnotProg_fst sec F (E.chain.gate k).data_ne_anc₁ q s
 
@@ -411,19 +413,20 @@ theorem bf_run_cnotSeg_data {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) (q : Q)
 data block in the `X` picture, and the second-qubit part of the fault. -/
 theorem bf_run_cnotSeg_anc {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.cnotSeg t) (E.pfl sec F) 0 s).v (.inl ((E.chain.gate k).anc₁, q))) =
-      bf (s.v (.inl ((E.chain.gate k).anc₁, q))) +
-        (if sec then 0 else bf (s.v (.inl ((E.chain.gate k).data, q)))) +
-        bf (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.2 := by
+    F2.ofBool ((run (E.pbas sec) (E.cnotSeg t) (E.pfl sec F) 0 s).v (.inl ((E.chain.gate k).anc₁,
+      q))) =
+      F2.ofBool (s.v (.inl ((E.chain.gate k).anc₁, q))) +
+        (if sec then 0 else F2.ofBool (s.v (.inl ((E.chain.gate k).data, q)))) +
+        F2.ofBool (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.2 := by
   rw [E.cnotSeg_eq hk]
   exact E.bf_run_cnotProg_snd sec F (E.chain.gate k).data_ne_anc₁ q s
 
 /-- **The waits of the gate step** add their faults on the live blocks outside the transversal
 `CNOT`s, and leave the other blocks. -/
 theorem bf_run_gwaitSeg {t : Fin T} (i : Fin B) (q : Q) (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.gwaitSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
-      bf (s.v (.inl (i, q))) + if E.live t i = true ∧ ¬ E.InCnot t i ∧ ¬ E.InLink t i then
-        bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0 := by
+    F2.ofBool ((run (E.pbas sec) (E.gwaitSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      F2.ofBool (s.v (.inl (i, q))) + if E.live t i = true ∧ ¬ E.InCnot t i ∧ ¬ E.InLink t i then
+        F2.ofBool (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0 := by
   have hU : ∀ i', ∀ x ∈ (if E.live t i' = true ∧ ¬ E.InCnot t i' ∧ ¬ E.InLink t i' then
       waitProg (fun q => E.cellD t i' q E.gateJ) (fun q => (.inl (i', q) : Qubit B T Q CX CZ))
         (univ : Finset Q).toList else []), ∀ r ∈ x.2.supp,
@@ -450,8 +453,8 @@ which the pair `c` is injected carries the faults of the injection waits (the en
 fault-free and at zero tape, prepares the zero error). -/
 theorem bf_run_injSeg (hF : E.EncFree F) {t : Fin T} (i : Fin B) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    bf ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
-      if E.BornAt t i then E.injFlip sec F t i q else bf (s.v (.inl (i, q))) := by
+    F2.ofBool ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      if E.BornAt t i then E.injFlip sec F t i q else F2.ofBool (s.v (.inl (i, q))) := by
   set U : Fin (Nt + Ni) → Set (Qubit B T Q CX CZ) := fun c =>
     {r | E.pairRound c = t ∧ ∃ o, r = E.pairEmb c o} with hUdef
   have hU : ∀ c, ∀ x ∈ (if E.pairRound c = t then
@@ -486,11 +489,11 @@ theorem bf_run_injSeg (hF : E.EncFree F) {t : Fin T} (i : Fin B) (q : Q)
   · rw [ite_eq_left hb]
     obtain ⟨c, hc, hci⟩ := hb
     have ho : ∃ o, E.pairEmb c o = .inl (i, q) ∧
-        bf (E.pfl sec F (E.lI c o)).1.1 = E.injFlip sec F t i q := by
+        F2.ofBool (E.pfl sec F (E.lI c o)).1.1 = E.injFlip sec F t i q := by
       have hne := E.pairFst_ne_pairSnd c
       have hsum : E.injFlip sec F t i q =
-          (if E.pairFst c = i then bf (E.pfl sec F (E.lI c (.inl q))).1.1 else 0) +
-          (if E.pairSnd c = i then bf (E.pfl sec F (E.lI c (.inr q))).1.1 else 0) := by
+          (if E.pairFst c = i then F2.ofBool (E.pfl sec F (E.lI c (.inl q))).1.1 else 0) +
+          (if E.pairSnd c = i then F2.ofBool (E.pfl sec F (E.lI c (.inr q))).1.1 else 0) := by
         unfold injFlip
         rw [sum_eq_single c, ite_eq_left hc]
         · intro c' _ hc'
@@ -556,11 +559,11 @@ vanish on the blocks that are not live in the `X` picture and before the first r
 theorem gate_step (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
     (u : Fin B × Q → F2) (s : PSt (Qubit B T Q CX CZ) E.Lab) (h0 : (t : ℕ) = 0 → ∀ p, u p = 0)
     (hIn : ∀ m i q, (t : ℕ) = m + 1 → E.liveN m i = true →
-      bf (s.v (.inl (i, q))) + E.bwFlip sec F t i q = u (i, q))
+      F2.ofBool (s.v (.inl (i, q))) + E.bwFlip sec F t i q = u (i, q))
     (hDead : ∀ m i q, (t : ℕ) = m + 1 → E.liveN m i = false → (sec = false ∨ ∀ k : Fin Nt,
       ¬ (E.chain.start + E.chain.period * k + 1 = m ∧ (E.chain.gate k).data = i)) → u (i, q) = 0)
     {i : Fin B} (hi : E.live t i = true) (q : Q) :
-    bf ((run (E.pbas sec) (E.gateSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+    F2.ofBool ((run (E.pbas sec) (E.gateSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
       blin (E.chain.mat sec t) u (i, q) + E.gateFlip sec F t i q + E.injFlip sec F t i q := by
   have hp := E.chain.four_le_period
   rw [gateSeg, run_append, E.bf_run_gwaitSeg, run_append, run_append]
@@ -595,9 +598,9 @@ theorem gate_step (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
   · obtain ⟨m, hm, hlm, hK⟩ := E.liveN_pred hi hb
     rw [run_append]
     have hpre : ∀ i', ¬ E.KillAt t i' → ¬ E.BornAt t i' → ∀ q',
-        bf ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0
+        F2.ofBool ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0
           (run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s)).v (.inl (i', q'))) =
-          bf (s.v (.inl (i', q'))) + E.bwFlip sec F t i' q' := by
+          F2.ofBool (s.v (.inl (i', q'))) + E.bwFlip sec F t i' q' := by
       intro i' hk' hb' q'
       rw [E.bf_run_injSeg sec F hF, ite_eq_right hb',
         E.bf_run_readSeg_v sec F fun h' => hk' (E.killAt_of_readAt h')]
@@ -609,7 +612,7 @@ theorem gate_step (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
       rw [E.gateFlip_of_cnotAt sec F hk hik]
       have ht : (t : ℕ) = E.chain.start + E.chain.period * k + 1 := hk.1.symm
       have hv : ∀ i', (i' = (E.chain.gate k).data ∨ i' = (E.chain.gate k).anc₁) → ∀ q',
-          bf ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0
+          F2.ofBool ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0
             (run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s)).v (.inl (i', q'))) =
             u (i', q') := by
         intro i' hi' q'
@@ -645,7 +648,7 @@ theorem gate_step (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
       rw [E.gateFlip_of_linkAt sec F hk hie]
       have ht : (t : ℕ) = E.chain.start + E.chain.period * k + 3 := hk.1.symm
       have hv : ∀ i', (i' = e.1 ∨ i' = e.2) → ∀ q',
-          bf ((run (E.pbas sec) (E.cnotSeg t) (E.pfl sec F) 0 (run (E.pbas sec) (E.injSeg t)
+          F2.ofBool ((run (E.pbas sec) (E.cnotSeg t) (E.pfl sec F) 0 (run (E.pbas sec) (E.injSeg t)
             (E.pfl sec F) 0 (run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s))).v
               (.inl (i', q'))) = u (i', q') := by
         intro i' hi' q'

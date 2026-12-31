@@ -77,12 +77,6 @@ section XChecks
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- `(-1)^{a + b} = (-1)^a (-1)^b` for `a b : F2`. -/
-theorem negOnePow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  <;> simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]
-
 /-- `X^v` translates the argument of a state: `(X^v ψ)(y) = ψ(y + v)`. -/
 theorem toMatrix_ofX_mulVec_apply' (v : ι → F2) (ψ : (ι → F2) → ℂ) (y : ι → F2) :
     (Pauli.toMatrix (Pauli.ofX v) *ᵥ ψ) y = ψ (y + v) := by
@@ -137,7 +131,7 @@ theorem synProj_ofX_mulVec_apply {r : ℕ} (h : Fin r → ι → F2) (t : Fin r 
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun κ _ => ?_
     simp only [Fin.consEquiv_apply, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-      negOnePow_val_add, add_assoc]
+      F2.neg_one_pow_val_add, add_assoc]
     ring
 
 end XChecks
@@ -292,10 +286,6 @@ section Grown
 
 variable {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
 
-omit [Fintype ι₁] [Fintype ι₂] in
-/-- The two elements of `F2`. -/
-private theorem univ_F2 : (Finset.univ : Finset F2) = {0, 1} := by decide
-
 /-- The `X̄ X̄`-symmetrized product of two coset states is twice the projection of their product
 onto the `+1` eigenspace of `X(x₁) ⊗ X(x₂)` (Horsman et al., arXiv:1111.4022, §3, eq. mnb). -/
 theorem sum_tensorSum_cosetState_eq_measProj (C₁ : CSSCode ι₁) (C₂ : CSSCode ι₂)
@@ -303,7 +293,7 @@ theorem sum_tensorSum_cosetState_eq_measProj (C₁ : CSSCode ι₁) (C₂ : CSSC
     ∑ κ : F2, tensorSum (C₁.cosetState (a + κ • x₁)) (C₂.cosetState (b + κ • x₂)) =
       (2 : ℂ) • (Pauli.measProj (blockPauli (Pauli.ofX x₁) (Pauli.ofX x₂)) 0 *ᵥ
         tensorSum (C₁.cosetState a) (C₂.cosetState b)) := by
-  rw [univ_F2, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj,
+  rw [F2.univ_eq, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj,
     Pauli.signed_zero, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
     toMatrix_blockPauli_mulVec_tensorSum, C₁.toMatrix_ofX_mulVec_cosetState,
     C₂.toMatrix_ofX_mulVec_cosetState, smul_smul]

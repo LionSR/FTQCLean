@@ -17,7 +17,7 @@ This argument also covers failed draws without postselection.
 open Finset Matrix ManyBody QuantumCircuit
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -34,12 +34,12 @@ noncomputable def actual (d : DeviceDraw m) (p : Patch m) : Act n → Register.I
       MemoryDraw.gate_complete _ _ h⟩
   | a => a.actual ((device d).site p)
 
-private theorem unit_sign (a : F2) : Complex.normSq (bitSign a) = 1 := by
-  simp [bitSign]
+private theorem unit_sign (a : F2) : Complex.normSq (F2.sign ℂ a) = 1 := by
+  simp [F2.sign]
 
 theorem eval_eq (d : DeviceDraw m) (p : Patch m) (a : Act n)
     (C : F2 → (SurfReg n m → ℂ) → ℝ)
-    (hs : ∀ b e ψ, C b (bitSign e • ψ) = C b ψ) (ψ : SurfReg n m → ℂ) :
+    (hs : ∀ b e ψ, C b (F2.sign ℂ e • ψ) = C b ψ) (ψ : SurfReg n m → ℂ) :
     (actual d p a).eval C ψ = (a.actual ((device d).site p)).eval C ψ := by
   cases a with
   | read | merge => rfl

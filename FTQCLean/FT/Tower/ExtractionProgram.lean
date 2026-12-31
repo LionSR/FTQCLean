@@ -169,26 +169,27 @@ theorem run_r_of_forall (β : L → Bool) {P : List (L × Op R)} (F : L → PF) 
 
 /-- The bits of a `CNOT` in `F2`: the second qubit receives the first for basis `false`. -/
 theorem bf_step_cnot_snd (b : Bool) (l : L) {a c : R} (h : a ≠ c) (f : PF) (w : Bool)
-    (s : PSt R L) : bf ((step b l (.cnot a c h) f w s).v c) =
-      bf (s.v c) + (if b then 0 else bf (s.v a)) + bf f.1.2 := by
+    (s : PSt R L) : F2.ofBool ((step b l (.cnot a c h) f w s).v c) =
+      F2.ofBool (s.v c) + (if b then 0 else F2.ofBool (s.v a)) + F2.ofBool f.1.2 := by
   cases b <;> simp [step, bf_add]
 
 /-- The bits of a `CNOT` in `F2`: the first qubit receives the second for basis `true`. -/
 theorem bf_step_cnot_fst (b : Bool) (l : L) {a c : R} (h : a ≠ c) (f : PF) (w : Bool)
-    (s : PSt R L) : bf ((step b l (.cnot a c h) f w s).v a) =
-      bf (s.v a) + (if b then bf (s.v c) else 0) + bf f.1.1 := by
+    (s : PSt R L) : F2.ofBool ((step b l (.cnot a c h) f w s).v a) =
+      F2.ofBool (s.v a) + (if b then F2.ofBool (s.v c) else 0) + F2.ofBool f.1.1 := by
   cases b <;> simp [step, Function.update_of_ne h, bf_add]
 
 theorem bf_step_prep (b : Bool) (l : L) (q : R) (f : PF) (w : Bool) (s : PSt R L) :
-    bf ((step b l (.prep q) f w s).v q) = (if b then bf w else 0) + bf f.1.1 := by
+    F2.ofBool ((step b l (.prep q) f w s).v q) = (if b then F2.ofBool w else 0) + F2.ofBool f.1.1 :=
+      by
   cases b <;> simp [step, bf_add]
 
 theorem bf_step_wait (b : Bool) (l : L) (q : R) (f : PF) (w : Bool) (s : PSt R L) :
-    bf ((step b l (.wait q) f w s).v q) = bf (s.v q) + bf f.1.1 := by
+    F2.ofBool ((step b l (.wait q) f w s).v q) = F2.ofBool (s.v q) + F2.ofBool f.1.1 := by
   simp [step, bf_add]
 
 theorem bf_step_meas_r (l : L) (q : R) (f : PF) (w : Bool) (s : PSt R L) :
-    bf ((step false l (.meas q) f w s).r l) = bf (s.v q) + bf f.2 := by
+    F2.ofBool ((step false l (.meas q) f w s).r l) = F2.ofBool (s.v q) + F2.ofBool f.2 := by
   simp [step, bf_add]
 
 end Disjoint

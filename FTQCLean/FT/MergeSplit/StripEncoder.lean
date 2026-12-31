@@ -33,7 +33,7 @@ logical operators and fix the state `ψ`. Then they fix all encoded states. -/
 theorem exists_encoder (h : IsLogicalPair (0 : Matrix (Fin 0) P F2) Z X) {C : Set (Matrix n n ℂ)}
     (hC : ∀ A ∈ C, (∀ u, A * Z u = Z u * A) ∧ ∀ w, A * X w = X w * A) {ψ : n → ℂ} (hψ : ψ ≠ 0)
     (hfix : ∀ A ∈ C, A *ᵥ ψ = ψ) : ∃ V : Matrix n (P → F2) ℂ, Vᴴ * V = 1 ∧
-      (∀ u, Z u * V = V * diagonal fun x => sgn (u ⬝ᵥ x)) ∧ (∀ w, X w * V = V * shift w) ∧
+      (∀ u, Z u * V = V * diagonal fun x => F2.sign ℂ (u ⬝ᵥ x)) ∧ (∀ w, X w * V = V * shift w) ∧
         ∀ A ∈ C, A * V = V := by
   have h0 : ∀ w : P → F2, (0 : Matrix (Fin 0) P F2) *ᵥ w = 0 := fun w => Subsingleton.elim _ _
   have hself : ∀ x : P → F2, x + x = 0 := F2.vec_add_self
@@ -46,24 +46,24 @@ theorem exists_encoder (h : IsLogicalPair (0 : Matrix (Fin 0) P F2) Z X) {C : Se
     exact sum_eq_zero fun x _ => h1 x
   obtain ⟨s, hs⟩ := exists_smul_unit hx₀
   set v := s • (jointProj Z x₀ *ᵥ ψ) with hv
-  have hZP : ∀ u, Z u * jointProj Z x₀ = sgn (u ⬝ᵥ x₀) • jointProj Z x₀ := by
+  have hZP : ∀ u, Z u * jointProj Z x₀ = F2.sign ℂ (u ⬝ᵥ x₀) • jointProj Z x₀ := by
     intro u
     unfold jointProj
-    rw [Matrix.mul_smul, smul_comm (sgn _), Matrix.mul_sum]
-    refine congrArg _ (Eq.trans ?_ (smul_sum (r := sgn (u ⬝ᵥ x₀))).symm)
+    rw [Matrix.mul_smul, smul_comm (F2.sign ℂ _), Matrix.mul_sum]
+    refine congrArg _ (Eq.trans ?_ (smul_sum (r := F2.sign ℂ (u ⬝ᵥ x₀))).symm)
     refine Fintype.sum_equiv (Equiv.addRight u) _ _ fun w => ?_
-    rw [Matrix.mul_smul, ← h.z_add, Equiv.coe_addRight, smul_smul, add_dotProduct, sgn_add,
-      mul_left_comm, sgn_mul_self, mul_one, add_comm]
-  have hZv : ∀ u, Z u *ᵥ v = sgn (u ⬝ᵥ x₀) • v := by
+    rw [Matrix.mul_smul, ← h.z_add, Equiv.coe_addRight, smul_smul, add_dotProduct, F2.sign_add,
+      mul_left_comm, F2.sign_mul_self, mul_one, add_comm]
+  have hZv : ∀ u, Z u *ᵥ v = F2.sign ℂ (u ⬝ᵥ x₀) • v := by
     intro u
     rw [hv, mulVec_smul, mulVec_mulVec, hZP, smul_mulVec, smul_comm]
   -- the encoded basis states
   set c : (P → F2) → n → ℂ := fun z => X (z + x₀) *ᵥ v with hc
-  have hZc : ∀ u z, Z u *ᵥ c z = sgn (u ⬝ᵥ z) • c z := by
+  have hZc : ∀ u z, Z u *ᵥ c z = F2.sign ℂ (u ⬝ᵥ z) • c z := by
     intro u z
     simp only [hc]
     rw [mulVec_mulVec, h.comm u _ (h0 _), smul_mulVec, ← mulVec_mulVec, hZv, mulVec_smul,
-      smul_smul, dotProduct_add, sgn_add, mul_assoc, sgn_mul_self, mul_one]
+      smul_smul, dotProduct_add, F2.sign_add, mul_assoc, F2.sign_mul_self, mul_one]
   have hXc : ∀ w z, X w *ᵥ c z = c (z + w) := by
     intro w z
     simp only [hc]
@@ -93,10 +93,10 @@ theorem exists_encoder (h : IsLogicalPair (0 : Matrix (Fin 0) P F2) Z X) {C : Se
       exact (hinner _ (h.x_herm _ (h0 _)) (hXX _) _ _).trans hs
     · obtain ⟨q, hq⟩ := Function.ne_iff.1 hz
       have h2 := hinner _ (h.z_herm (Pi.single q 1)) (hZZ _) (c z) (c z')
-      rw [hZc, hZc, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, star_sgn, ← sgn_add,
+      rw [hZc, hZc, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, star_sgn, ← F2.sign_add,
         single_one_dotProduct, single_one_dotProduct] at h2
       have h3 : ∀ x y : F2, x ≠ y → x + y = 1 := by decide
-      rw [h3 _ _ hq, sgn_one, neg_one_smul] at h2
+      rw [h3 _ _ hq, F2.sign_one, neg_one_smul] at h2
       exact self_eq_neg.1 h2.symm
   · ext i z
     rw [mul_diagonal]

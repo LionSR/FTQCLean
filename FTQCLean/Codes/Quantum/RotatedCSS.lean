@@ -255,9 +255,6 @@ theorem mem_dual_of_rotOp_sigmaZ {L : Submodule F2 (ι → F2)} {ψ : (ι → F2
     exact absurd (this.resolve_left two_ne_zero) hy
 
 
-/-- A sum over `F_2` has two terms. -/
-theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
 /-- The one-qubit operator `A = σ^x diag(ω, ω^7)`, that is `[[0, ω^7], [ω, 0]]`; for `ω = e^{iπ/4}`
 it is the operator `A = (σ^x + σ^y)/√2` of Bravyi–Kitaev, quant-ph/0403025, §6. -/
 noncomputable def aMat (ω : ℂ) : Matrix F2 F2 ℂ :=
@@ -288,7 +285,7 @@ theorem aMat_mul_self {ω : ℂ} (hω : ω ^ 8 = 1) : aMat ω * aMat ω = 1 := b
   have h2 : (1 : F2) + 1 = 0 := rfl
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [aMat, sigmaX_apply, Matrix.mul_apply, sum_F2, h2, ← pow_succ, ← pow_succ', hω]
+    simp [aMat, sigmaX_apply, Matrix.mul_apply, F2.sum_eq, h2, ← pow_succ, ← pow_succ', hω]
 
 /-- `A σ^z = -σ^z A` (Bravyi–Kitaev, quant-ph/0403025, §6, "one can easily check that ... `A σ^z =
 -σ^z A`"). -/
@@ -298,7 +295,7 @@ theorem aMat_mul_sigmaZ (ω : ℂ) : aMat ω * sigmaZ = -(sigmaZ * aMat ω) := b
   have h1 : (1 : F2).val = 1 := rfl
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [aMat, sigmaX_apply, sigmaZ_apply, Matrix.mul_apply, sum_F2, h2, h1]
+    simp [aMat, sigmaX_apply, sigmaZ_apply, Matrix.mul_apply, F2.sum_eq, h2, h1]
 
 
 /-- The entries of `A`: `A = [[0, ω^7], [ω, 0]]` (Bravyi–Kitaev, quant-ph/0403025, §6, definition of
@@ -306,7 +303,7 @@ theorem aMat_mul_sigmaZ (ω : ℂ) : aMat ω * sigmaZ = -(sigmaZ * aMat ω) := b
 theorem aMat_apply (ω : ℂ) :
     aMat ω 0 0 = 0 ∧ aMat ω 0 1 = ω ^ 7 ∧ aMat ω 1 0 = ω ∧ aMat ω 1 1 = 0 := by
   have h2 : (1 : F2) + 1 = 0 := rfl
-  simp [aMat, sigmaX_apply, Matrix.mul_apply, sum_F2, h2]
+  simp [aMat, sigmaX_apply, Matrix.mul_apply, F2.sum_eq, h2]
 
 /-- `ω₈ = e^{iπ/4}` (Bravyi–Kitaev, quant-ph/0403025, §6, definition of `A`). -/
 noncomputable def omega8 : ℂ := Complex.exp (Real.pi / 4 * Complex.I)

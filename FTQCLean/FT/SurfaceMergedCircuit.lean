@@ -16,7 +16,7 @@ parity or applying an extra operation to the remaining patches.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Merged
 
@@ -64,10 +64,10 @@ noncomputable def split (r : SplitTape m T) :=
   read f r.2 * runPrefix (attach m) (native f) r.1 (Fin.last T)
 
 noncomputable def scalar (r : SplitTape m T) :=
-  bitSign (bridgeSign f r.2) * prefixPhase f (Fin.last T)
+  F2.sign ℂ (bridgeSign f r.2) * prefixPhase f (Fin.last T)
 
 theorem scalar_unit (r : SplitTape m T) : ‖scalar f r‖ = 1 := by
-  simp [scalar, bitSign, prefix_unit]
+  simp [scalar, F2.sign, prefix_unit]
 
 theorem split_eq (r : SplitTape m T) : scalar f r • split f r = Bell.rawSplit (history f) r := by
   rw [scalar, split, ← smul_smul, ← Matrix.mul_smul, through, ← Matrix.smul_mul, read_eq]

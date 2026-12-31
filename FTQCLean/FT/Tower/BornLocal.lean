@@ -76,11 +76,11 @@ measures (`Z` for `|0⟩`, `X` for `|+⟩`) and flips the outcome back, a `CNOT`
 unitary (the outcome `1` has the operator `0`), a measurement projects. -/
 noncomputable def baseKraus (β : Bool) : Op Q → Bool → Matrix (Q → F2) (Q → F2) ℂ
   | .prep q, m =>
-    if β then pmat 0 (toF (Pi.single q m)) * Pauli.measProj (Pauli.X q) (bf m)
-    else pmat (toF (Pi.single q m)) 0 * Pauli.measProj (Pauli.Z q) (bf m)
+    if β then pmat 0 (toF (Pi.single q m)) * Pauli.measProj (Pauli.X q) (F2.ofBool m)
+    else pmat (toF (Pi.single q m)) 0 * Pauli.measProj (Pauli.Z q) (F2.ofBool m)
   | .cnot a c _, m => if m then 0 else if β then Clifford.cnot c a else Clifford.cnot a c
   | .meas q, m =>
-    if β then Pauli.measProj (Pauli.X q) (bf m) else Pauli.measProj (Pauli.Z q) (bf m)
+    if β then Pauli.measProj (Pauli.X q) (F2.ofBool m) else Pauli.measProj (Pauli.Z q) (F2.ofBool m)
   | .wait _, m => if m then 0 else 1
 
 /-- **The Kraus operator of a location** with basis `β`, Pauli fault `f` and outcome bit `m`:
@@ -94,14 +94,14 @@ def flipOf (β : Bool) (f : Fault) : Bool :=
   if β then f.2.2 else f.1.2
 
 theorem measProjZ_conj_ppoB (q : Q) (b : Bool) (x z : Q → Bool) :
-    Pauli.measProj (Pauli.Z q) (bf b) * ppoB x z * Pauli.measProj (Pauli.Z q) (bf b) =
+    Pauli.measProj (Pauli.Z q) (F2.ofBool b) * ppoB x z * Pauli.measProj (Pauli.Z q) (F2.ofBool b) =
       if x q = b then (1 / 2 : ℂ) • (ppoB x z + ppoB x (z + Pi.single q true)) else 0 := by
   unfold ppoB
   rw [measProjZ_conj_ppo, toF_add, toF_single, bf_true, toF_apply]
   simp only [bf_injective.eq_iff]
 
 theorem measProjX_conj_ppoB (q : Q) (b : Bool) (x z : Q → Bool) :
-    Pauli.measProj (Pauli.X q) (bf b) * ppoB x z * Pauli.measProj (Pauli.X q) (bf b) =
+    Pauli.measProj (Pauli.X q) (F2.ofBool b) * ppoB x z * Pauli.measProj (Pauli.X q) (F2.ofBool b) =
       if z q = b then (1 / 2 : ℂ) • (ppoB x z + ppoB (x + Pi.single q true) z) else 0 := by
   unfold ppoB
   rw [measProjX_conj_ppo, toF_add, toF_single, bf_true, toF_apply]
@@ -123,9 +123,10 @@ theorem pmat_conjTranspose_mul_self (a b : Q → F2) : (pmat a b)ᴴ * pmat a b 
   exact h
 
 theorem proj_pair_sum {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : Mᴴ = M) (hMM : M * M = 1) :
-    ∑ m : Bool, ((1 / 2 : ℂ) • (1 + sg (bf m) • M))ᴴ * ((1 / 2 : ℂ) • (1 + sg (bf m) • M)) = 1 := by
+    ∑ m : Bool, ((1 / 2 : ℂ) • (1 + F2.sign ℂ (F2.ofBool m) • M))ᴴ * ((1 / 2 : ℂ) • (1 + F2.sign ℂ
+      (F2.ofBool m) • M)) = 1 := by
   rw [Fintype.sum_bool]
-  simp only [bf_true, bf_false, sg_one, sg_zero, conjTranspose_smul, conjTranspose_add,
+  simp only [bf_true, bf_false, F2.sign_one, F2.sign_zero, conjTranspose_smul, conjTranspose_add,
     conjTranspose_one, hM, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul,
     Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hMM, smul_add, smul_smul]
   norm_num
@@ -138,12 +139,14 @@ theorem pmatZ_mul_self (q : Q) : pmat 0 (Pi.single q 1) * pmat 0 (Pi.single q 1)
   rw [← pmat_conjTranspose_mul_self 0 (Pi.single q 1), pmat_single_conjTranspose']
 
 theorem sum_measProjX (q : Q) :
-    ∑ m : Bool, (Pauli.measProj (Pauli.X q) (bf m))ᴴ * Pauli.measProj (Pauli.X q) (bf m) = 1 := by
+    ∑ m : Bool, (Pauli.measProj (Pauli.X q) (F2.ofBool m))ᴴ * Pauli.measProj (Pauli.X q) (F2.ofBool
+      m) = 1 := by
   simp only [measProj_X]
   exact proj_pair_sum (pmat_single_conjTranspose q) (pmatX_mul_self q)
 
 theorem sum_measProjZ (q : Q) :
-    ∑ m : Bool, (Pauli.measProj (Pauli.Z q) (bf m))ᴴ * Pauli.measProj (Pauli.Z q) (bf m) = 1 := by
+    ∑ m : Bool, (Pauli.measProj (Pauli.Z q) (F2.ofBool m))ᴴ * Pauli.measProj (Pauli.Z q) (F2.ofBool
+      m) = 1 := by
   simp only [measProj_Z]
   exact proj_pair_sum (pmat_single_conjTranspose' q) (pmatZ_mul_self q)
 

@@ -428,7 +428,7 @@ theorem idealEC_isFTEC (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1)) :
     (idealEC V).IsFTEC V t := by
   refine ⟨fun e φ _ => ⟨φ, le_rfl, ?_⟩, fun r e l φ hl h hrs => ⟨φ, ?_, ?_⟩⟩
   · change vDec V e + φ + φ ∈ Symp.dual V
-    rw [add_assoc, f2_add_self, add_zero]
+    rw [add_assoc, ZModModule.add_self, add_zero]
     exact vDec_mem_dual V e
   · change r + Symp.weight φ ≤ t at hrs
     omega
@@ -436,14 +436,14 @@ theorem idealEC_isFTEC (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1)) :
     have := idealDec_add_mem hV (span_range_subtype_val V) hd
       (isSympDecoder_minWeightSympDecoder _ t) (by omega) hl h
     change vDec V e + φ + φ + l ∈ V
-    rw [add_assoc (vDec V e), f2_add_self, add_zero]
+    rw [add_assoc (vDec V e), ZModModule.add_self, add_zero]
     exact this
 
 theorem idealGate_isFTGate (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
     {w : Symp ι F2 →+ Symp ι F2} (hw : IsFrameAction V w) : (idealGate V w).IsFTGate V t w := by
   refine ⟨fun r e φ _ _ => ⟨φ, Nat.le_add_left _ _, ?_⟩, fun r e l φ hl h hrs => ⟨φ, ?_, ?_⟩⟩
   · change w (vDec V e) + φ + φ ∈ Symp.dual V
-    rw [add_assoc, f2_add_self, add_zero]
+    rw [add_assoc, ZModModule.add_self, add_zero]
     exact hw.map_dual _ (vDec_mem_dual V e)
   · change r + Symp.weight φ ≤ t at hrs
     omega
@@ -451,7 +451,7 @@ theorem idealGate_isFTGate (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
     have := idealDec_add_mem hV (span_range_subtype_val V) hd
       (isSympDecoder_minWeightSympDecoder _ t) (by omega) hl h
     change w (vDec V e) + φ + φ + w l ∈ V
-    rw [add_assoc (w (vDec V e)), f2_add_self, add_zero, ← map_add]
+    rw [add_assoc (w (vDec V e)), ZModModule.add_self, add_zero, ← map_add]
     exact hw.map_mem _ this
 
 theorem idealMeas_isMCP (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1)) {P : Symp ι F2}

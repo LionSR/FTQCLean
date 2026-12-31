@@ -529,7 +529,7 @@ theorem toMatrix_herm_x_apply (i : ι) (t s : ι → F2) :
 omit [Fintype ι] in
 theorem add_single_eq_iff {t s : ι → F2} (i : ι) :
     t = s + Pi.single i 1 ↔ s = t + Pi.single i 1 := by
-  constructor <;> rintro rfl <;> exact (add_add_self_F2 _ _).symm
+  constructor <;> rintro rfl <;> exact (F2.vec_add_add_cancel _ _).symm
 
 /-- `Z_i` (and its transpose) on a BB84 state with a computational basis at `i`. -/
 theorem toMatrix_herm_z_mulVec_bbState {β : ι → Bool} {i : ι} (hβ : β i = false) (u : ι → F2) :

@@ -64,7 +64,7 @@ the values of the cells of the measurement, and `0` elsewhere. -/
 noncomputable def mCopy (E : STower.Circuit Out) (σ : E.L → ℕ) (s : (ftW E σ).L → Bool) :
     (ftW E σ).Q → F2 :=
   fun x => ∑ l : E.L, ∑ i : Fin 7,
-    if measKind E l = some false ∧ ancQub E σ l i = x then bf (s (measCell E σ l i)) else 0
+    if measKind E l = some false ∧ ancQub E σ l i = x then F2.ofBool (s (measCell E σ l i)) else 0
 
 /-- The sign of a configuration on the measured ancillas of the measurements in the basis `X`:
 `-1` for every position where the cell of the measurement and the measured qubit are both

@@ -569,12 +569,6 @@ noncomputable def vertexDist {V E 𝕜 : Type*} [DecidableEq V] [Fintype E] [Fie
     [LinearOrder 𝕜] (ends : E → V × V) (w : E → 𝕜) : Sym2 V → 𝕜 :=
   Sym2.lift ⟨chainDist ends w, chainDist_comm ends w⟩
 
-/-- A binary vector is the indicator of its support. -/
-theorem eq_indicator_support {E : Type*} [Fintype E] [DecidableEq E] (z : E → F2) :
-    z = indicator (univ.filter fun e => z e ≠ 0) := by
-  funext e
-  rcases F2.eq_zero_or_eq_one (z e) with h | h <;> simp [indicator, h]
-
 /-- For `C ⊆ T`, the indicators of `T` and `C` add up to the indicator of `T \ C`. -/
 theorem indicator_add_indicator_of_subset {E : Type*} [DecidableEq E] {C T : Finset E}
     (h : C ⊆ T) : indicator T + indicator C = indicator (T \ C) := by
@@ -639,7 +633,7 @@ theorem exists_vertexPairing (hw : ∀ e, 0 ≤ w e) (z : E → F2) :
   obtain ⟨u, hu⟩ := ne_empty_iff_nonempty.mp hD
   have hu' := (K.mem_defects R).1 hu
   set T := univ.filter fun e => z e ≠ 0 with hT
-  have hzT : z = indicator T := eq_indicator_support z
+  have hzT : z = indicator T := SurfaceCode.CombinatorialMap.eq_indicator z
   have hTn : T.card = n := hzn
   have hbd : bd K.ends z = ∑ e ∈ T, LabelledCycles.edgeMark K.ends e := by
     conv_lhs => rw [hzT]

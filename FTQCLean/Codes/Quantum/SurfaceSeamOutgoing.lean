@@ -341,7 +341,7 @@ noncomputable def xxProj (m : ℕ) (b : F2) : Matrix (Early.Word m) (Early.Word 
   Pauli.measProj (Pauli.ofX (mask m)) b
 
 theorem toMatrix_signed {ι : Type} [Fintype ι] [DecidableEq ι] (b : F2) (P : Pauli ι) :
-    Pauli.toMatrix (Pauli.signed b P) = sgn b • Pauli.toMatrix P := by
+    Pauli.toMatrix (Pauli.signed b P) = F2.sign ℂ b • Pauli.toMatrix P := by
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp
   · simp [Pauli.toMatrix_neg]

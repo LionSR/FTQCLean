@@ -408,7 +408,7 @@ theorem sum_ite_sum_update (i : ι) (a : ZMod 2) (F : (ι → ZMod 2) → ℂ) :
   have hsplit : ∑ w, H (Function.update w i 0) =
       ∑ b : ZMod 2, ∑ w, if w i = b then H (Function.update w i 0) else 0 :=
     (sum_sum_ite_eq i fun w => H (Function.update w i 0)).symm
-  rw [sum_zmod2, sum_ite_update_eq i H 0 a, sum_ite_update_eq i H 1 a] at hsplit
+  rw [F2.sum_eq, sum_ite_update_eq i H 0 a, sum_ite_update_eq i H 1 a] at hsplit
   simp only [hH]
   linear_combination (hsplit.symm.trans htot) / 2
 
@@ -578,11 +578,11 @@ theorem sum_ite_update_eq' {M : Type*} [AddCommMonoid M] (i : ι) (G : (ι → Z
     refine sum_congr rfl fun z _ => ?_
     have hz : (flipAt i z) i = z i + 1 := by simp [flipAt]
     have hiff : (z i + 1 = c) ↔ z i = c + 1 := by
-      rcases Matrix.zmod_two_cases (z i) with h | h <;>
-        rcases Matrix.zmod_two_cases c with rfl | rfl <;> rw [h] <;> decide
+      rcases F2.eq_zero_or_eq_one (z i) with h | h <;>
+        rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> rw [h] <;> decide
     rw [update_flipAt, hz]
     exact if_congr hiff rfl rfl
-  rcases Matrix.zmod_two_cases c with rfl | rfl <;> rcases Matrix.zmod_two_cases d with rfl | rfl
+  rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> rcases F2.eq_zero_or_eq_one d with rfl | rfl
   · rfl
   · exact hstep 0
   · rw [hstep 1]; rfl
@@ -594,7 +594,7 @@ theorem sum_update_zero {M : Type*} [AddCommMonoid M] (i : ι) (G : (ι → ZMod
     ∑ x, G (Function.update x i 0) =
       (∑ x, if x i = 0 then G (Function.update x i 0) else 0) +
         ∑ x, if x i = 0 then G (Function.update x i 0) else 0 := by
-  rw [← sum_sum_ite_eq i, sum_zmod2, sum_ite_update_eq' i G 1 0]
+  rw [← sum_sum_ite_eq i, F2.sum_eq, sum_ite_update_eq' i G 1 0]
 
 /-- The diagonal projection onto the states with bit `i` equal to `0`. -/
 noncomputable def zeroProj (i : ι) : Op ι := diagonal fun x => if x i = 0 then 1 else 0

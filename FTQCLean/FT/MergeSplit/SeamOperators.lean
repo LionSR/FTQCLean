@@ -52,7 +52,7 @@ theorem seam_heisenberg {f : ℤ × ℤ × ℤ → F2} (ht : t₁ < t₂) (ht₂
     (hf : IsSeamFun b m T k t₁ t₂ a f) (E : Finset (seamCircuit b m T k t₁ t₂).Mech)
     (p : (seamCircuit b m T k t₁ t₂).Branch E) :
     Pauli.toMatrix (seamEndOp b m T k t₁ t₂ a f) * (seamCircuit b m T k t₁ t₂).noisyKraus E p =
-      sgn (seamMask b m T k t₁ t₂ a f ⬝ᵥ (seamCircuit b m T k t₁ t₂).outcomes E p +
+      F2.sign ℂ (seamMask b m T k t₁ t₂ a f ⬝ᵥ (seamCircuit b m T k t₁ t₂).outcomes E p +
         ∑ μ ∈ E, (seamLab b m T k t₁ t₂ a μ).elim 0 (endSum f)) •
         ((seamCircuit b m T k t₁ t₂).noisyKraus E p *
           Pauli.toMatrix (startOp a (seamStartParity b k t₁ t₂ a f))) := by

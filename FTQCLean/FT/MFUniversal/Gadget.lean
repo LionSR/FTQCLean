@@ -125,7 +125,7 @@ theorem cpP_cpP (s : Fin 3 × Fin 7) (P : RIdx → Prop) [DecidablePred P] (σ :
   · rfl
   · simp only [cpP, Sum.elim_inr, Function.comp_apply, Sum.elim_inl, add_assoc]
     split_ifs
-    · rw [f2_add_self', add_zero]
+    · rw [F2.add_self, add_zero]
     · rw [add_zero, add_zero]
 
 /-- **The `CNOT`s from a qubit onto a list of distinct record bits** compose to one basis-state
@@ -194,11 +194,6 @@ theorem onQ_hZ_apply (s : Fin 3 × Fin 7) (m : F2) (v v' : V) :
       simp [hZ, hj]
     · rw [Finset.prod_eq_zero (i := j) (by simpa using hjs) (by simp [hj]), mul_zero]
 
-/-- Two bits add to `0` exactly when they are equal. -/
-theorem f2_add_eq_zero_iff (a c : F2) : a + c = 0 ↔ a = c := by
-  revert a c
-  decide
-
 /-- **The copies after the resets write the value of the qubit into the record bits**: the
 `CNOT`s from the qubit `s` onto the reset bits `P` are `∑ m, |m⟩⟨m| ⊗ X^m` on the bits. -/
 theorem permM_cpP_mul_kr (s : Fin 3 × Fin 7) (P : RIdx → Prop) [DecidablePred P]
@@ -216,7 +211,7 @@ theorem permM_cpP_mul_kr (s : Fin 3 × Fin 7) (P : RIdx → Prop) [DecidablePred
   refine Finset.prod_congr rfl fun q _ => ?_
   simp only [cpP, Function.comp_apply, Sum.elim_inr]
   by_cases hq : P q
-  · simp only [hq, ite_true, wrF, Matrix.of_apply, f2_add_eq_zero_iff]
+  · simp only [hq, ite_true, wrF, Matrix.of_apply, CharTwo.add_eq_zero]
   · rw [ite_eq_right hq, ite_eq_right hq, ite_eq_right hq, add_zero]
 
 /-- The seven copies of a record are distinct record bits. -/
@@ -370,7 +365,7 @@ theorem copyMap_copyMap (s : Fin 3 × Fin 7) (q : RIdx) (σ : Reg) :
   funext x
   by_cases hx : x = Sum.inr q
   · subst hx
-    simp [copyMap, add_assoc, f2_add_self']
+    simp [copyMap, add_assoc, F2.add_self]
   · simp [copyMap, hx]
 
 /-- **The `CNOT` from a qubit onto a record bit is unitary.** -/

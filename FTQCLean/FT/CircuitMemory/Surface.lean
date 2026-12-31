@@ -90,7 +90,7 @@ theorem hZ_eq (r : Fin (m + 1)) (j : Fin m) (q : SQ m) :
 /-- Close an equation between sums of at most two `F2`-indicators and an indicator, all with
 linear-arithmetic conditions. -/
 macro "f2_close" : tactic => `(tactic| first
-  | exact (f2_ite_add (by omega)).trans (if_congr (by omega) rfl rfl)
+  | exact (F2.ite_add_ite_of_not_and (by omega)).trans (if_congr (by omega) rfl rfl)
   | exact if_congr (by omega) rfl rfl
   | exact (ite_eq_right (by omega)).symm
   | rfl)
@@ -268,11 +268,12 @@ theorem sum_row_hZ (c : ℕ) (hc : c < m) :
   rcases q with ⟨x, y⟩ | ⟨x, y⟩
   · simp only [hZ_inl, zcol, Pi.add_apply, Sum.elim_inl]
     rw [Finset.sum_eq_single x (fun r _ hr => ite_eq_right fun h => hr (Fin.ext h.1.symm))
-      (fun h => absurd (Finset.mem_univ _) h), f2_ite_add (by omega)]
+      (fun h => absurd (Finset.mem_univ _) h), F2.ite_add_ite_of_not_and (by omega)]
     exact if_congr (by omega) rfl rfl
   · simp only [hZ_inr, zcol, Pi.add_apply, Sum.elim_inr, Pi.zero_apply, add_zero]
     rw [Finset.sum_congr rfl fun r _ =>
-      ((f2_ite_add (P := y.val = c ∧ r.val = x.val) (Q := y.val = c ∧ r.val = x.val + 1)
+      ((F2.ite_add_ite_of_not_and (P := y.val = c ∧ r.val = x.val) (Q :=
+        y.val = c ∧ r.val = x.val + 1)
         (by omega)).trans (if_congr (by omega) rfl rfl)).symm, Finset.sum_add_distrib,
       Finset.sum_eq_single x.castSucc (fun r _ hr => ite_eq_right fun h => hr (Fin.ext (by
         rw [Fin.val_castSucc]; omega))) (fun h => absurd (Finset.mem_univ _) h),
@@ -295,7 +296,7 @@ theorem zcol_eq (c : ℕ) (hc : c ≤ m) :
     have hlam : ∀ b, lamN m (c + 1) b =
         lamN m c b + if (coordZ b).2.val = c then 1 else 0 := fun b => by
       simp only [lamN]
-      rw [f2_ite_add (by omega)]
+      rw [F2.ite_add_ite_of_not_and (by omega)]
       exact if_congr (by omega) rfl rfl
     simp only [hlam, add_smul, Finset.sum_add_distrib]
     rw [sum_row_hZ c (by omega), ← add_assoc, ← ih (by omega), ← add_assoc, F2.vec_add_self,
@@ -385,11 +386,12 @@ theorem sum_row_hX (r : ℕ) (hr : r < m) :
   rcases q with ⟨x, y⟩ | ⟨x, y⟩
   · simp only [hX_inl, xrow, Pi.add_apply, Sum.elim_inl]
     rw [Finset.sum_eq_single y (fun c _ hc => ite_eq_right fun h => hc (Fin.ext h.1.symm))
-      (fun h => absurd (Finset.mem_univ _) h), f2_ite_add (by omega)]
+      (fun h => absurd (Finset.mem_univ _) h), F2.ite_add_ite_of_not_and (by omega)]
     exact if_congr (by omega) rfl rfl
   · simp only [hX_inr, xrow, Pi.add_apply, Sum.elim_inr, Pi.zero_apply, add_zero]
     rw [Finset.sum_congr rfl fun c _ =>
-      ((f2_ite_add (P := x.val = r ∧ c.val = y.val) (Q := x.val = r ∧ c.val = y.val + 1)
+      ((F2.ite_add_ite_of_not_and (P := x.val = r ∧ c.val = y.val) (Q :=
+        x.val = r ∧ c.val = y.val + 1)
         (by omega)).trans (if_congr (by omega) rfl rfl)).symm, Finset.sum_add_distrib,
       Finset.sum_eq_single y.castSucc (fun c _ hc => ite_eq_right fun h => hc (Fin.ext (by
         rw [Fin.val_castSucc]; omega))) (fun h => absurd (Finset.mem_univ _) h),
@@ -412,7 +414,7 @@ theorem xrow_eq (r : ℕ) (hr : r ≤ m) :
     have hlam : ∀ a, lamX m (r + 1) a =
         lamX m r a + if (coordX a).1.val = r then 1 else 0 := fun a => by
       simp only [lamX]
-      rw [f2_ite_add (by omega)]
+      rw [F2.ite_add_ite_of_not_and (by omega)]
       exact if_congr (by omega) rfl rfl
     simp only [hlam, add_smul, Finset.sum_add_distrib]
     rw [sum_row_hX r (by omega), ← add_assoc, ← ih (by omega), ← add_assoc, F2.vec_add_self,

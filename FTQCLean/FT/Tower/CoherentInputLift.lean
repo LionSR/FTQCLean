@@ -276,7 +276,7 @@ theorem liftS_encF (cur : Q → Fin 7) (w : Fr Q) :
 
 omit [Fintype L] [DecidableEq L] in
 theorem pmat_mul_apply_rect {R : Type} (a b : Q → F2) (N : Matrix (Q → F2) R ℂ) (u : Q → F2)
-    (v : R) : (pmat a b * N) u v = sg (b ⬝ᵥ (u + a)) * N (u + a) v := by
+    (v : R) : (pmat a b * N) u v = F2.sign ℂ (b ⬝ᵥ (u + a)) * N (u + a) v := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (u + a)]
   · rw [pmat_apply, ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
   · intro k _ hk

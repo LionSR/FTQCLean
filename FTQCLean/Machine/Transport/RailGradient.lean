@@ -56,7 +56,7 @@ private theorem taylor {f : ℝ → ℝ} {C : ℝ} (hk : 0 < k) (hf : ContDiff �
       (by positivity)
 
 private theorem cancel_jet (f : ℝ → ℝ) (x r δ : ℝ) (i : Fin n) :
-    jet k f x r + ∑ b, Collective.spin (S.word b) *
+    jet k f x r + ∑ b, F2.sign ℝ (S.word b) *
       jet k f x (r + δ * S.seat i b) = 0 := by
   simp only [jet, Finset.mul_sum]
   rw [sum_comm (s := (univ : Finset M)), ← sum_add_distrib]
@@ -88,7 +88,7 @@ theorem radius_bounds (i : Fin n) (b : M) :
 depends only on the stencil, not on the length of the flight. -/
 theorem error {f : ℝ → ℝ} {C : ℝ} (hk : 0 < k) (hf : ContDiff ℝ k f)
     (hm : ∀ x, ‖iteratedDeriv k f x‖ ≤ C) (x : ℝ) (i : Fin n) :
-    ‖f x + ∑ b, Collective.spin (S.word b) * f (x + 3 * (S.seat i b : ℝ))‖ ≤
+    ‖f x + ∑ b, F2.sign ℝ (S.word b) * f (x + 3 * (S.seat i b : ℝ))‖ ≤
       S.factor * C := by
   have hm' : Nonempty M := by
     by_contra! h
@@ -105,13 +105,13 @@ theorem error {f : ℝ → ℝ} {C : ℝ} (hk : 0 < k) (hf : ContDiff ℝ k f)
     exact h.trans (div_le_div_of_nonneg_right
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hz _) hc) (by positivity))
   have hz := small 0 (by simp [Real.norm_eq_abs, abs_of_nonneg hr])
-  have hs (b : M) : ‖Collective.spin (S.word b) * r (3 * S.seat i b)‖ ≤ ε := by
-    rw [norm_mul, show ‖Collective.spin (S.word b)‖ = 1 by
-      unfold Collective.spin
+  have hs (b : M) : ‖F2.sign ℝ (S.word b) * r (3 * S.seat i b)‖ ≤ ε := by
+    rw [norm_mul, show ‖F2.sign ℝ (S.word b)‖ = 1 by
+      simp only [F2.sign_eq_ite]
       split <;> simp, one_mul]
     exact small _ (S.radius_bounds i b).2
-  have he : f x + ∑ b, Collective.spin (S.word b) * f (x + 3 * (S.seat i b : ℝ)) =
-      r 0 + ∑ b, Collective.spin (S.word b) * r (3 * S.seat i b) := by
+  have he : f x + ∑ b, F2.sign ℝ (S.word b) * f (x + 3 * (S.seat i b : ℝ)) =
+      r 0 + ∑ b, F2.sign ℝ (S.word b) * r (3 * S.seat i b) := by
     simp only [r, add_zero, zero_sub, mul_sub, sum_sub_distrib]
     have hj := S.cancel_jet f y (-S.radius) 3 i
     simp only [neg_add_eq_sub] at hj

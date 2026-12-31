@@ -114,10 +114,10 @@ theorem isSupportedOn_kraus (β : Bool) (op : Op Q) (f : Fault) (m : Bool) :
     cases β
     · simpa [baseKraus, toF] using (hpm _ 0 hq).mul (by
         simpa [Op.supp, GenPauli.support_Z] using
-          Pauli.isSupportedOn_measProj (Pauli.Z q) (bf m))
+          Pauli.isSupportedOn_measProj (Pauli.Z q) (F2.ofBool m))
     · simpa [baseKraus, toF] using (hpm 0 _ fun i hi => (hq i hi).symm).mul (by
         simpa [Op.supp, GenPauli.support_X] using
-          Pauli.isSupportedOn_measProj (Pauli.X q) (bf m))
+          Pauli.isSupportedOn_measProj (Pauli.X q) (F2.ofBool m))
   | cnot a c hac =>
     cases m
     · cases β
@@ -130,9 +130,9 @@ theorem isSupportedOn_kraus (β : Bool) (op : Op Q) (f : Fault) (m : Bool) :
   | meas q =>
     cases β
     · simpa [baseKraus, Op.supp, GenPauli.support_Z] using
-        Pauli.isSupportedOn_measProj (Pauli.Z q) (bf m)
+        Pauli.isSupportedOn_measProj (Pauli.Z q) (F2.ofBool m)
     · simpa [baseKraus, Op.supp, GenPauli.support_X] using
-        Pauli.isSupportedOn_measProj (Pauli.X q) (bf m)
+        Pauli.isSupportedOn_measProj (Pauli.X q) (F2.ofBool m)
   | wait q =>
     cases m
     · simpa [baseKraus] using Matrix.isSupportedOn_one _

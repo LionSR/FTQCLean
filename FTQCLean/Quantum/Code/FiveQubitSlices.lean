@@ -197,7 +197,7 @@ theorem eq_of_xzMat_sum (G : F2 → F2 → ℂ)
   have h10 := h 1 0 (by decide)
   have h01 := h 0 1 (by decide)
   have h11 := h 1 1 (by decide)
-  simp [xzMat_apply, F2.sum_eq, F2_one_add_one, hv] at h10 h01 h11
+  simp [xzMat_apply, F2.sum_eq, (F2.add_self 1), hv] at h10 h01 h11
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one t with rfl | rfl
   · rw [ite_eq_left rfl]; linear_combination h01 / 2
   · rw [ite_eq_right (by decide)]; linear_combination (h10 - h11) / 2

@@ -520,7 +520,7 @@ theorem pmatO_zz {Q : Type} [Fintype Q] [DecidableEq Q] (W : PW Q) :
   rcases W with _ | ⟨k, u, v⟩
   · simp [pmatO]
   · simp only [pmatO, pmat4, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add,
-      dotProduct_zero, sg_zero]
+      dotProduct_zero, F2.sign_zero]
     by_cases hu : u = 0
     · subst hu; simp
     · have h0 : ¬ (0 : Q → F2) = toF u := fun h => hu (toF_injective (by rw [← h, toF_zero]))

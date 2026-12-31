@@ -73,11 +73,6 @@ theorem dec_add_add {d : W7} (hd : syn d = 0) (h e : W7) :
     dec (h + d + e) = dec (h + e) + par d := by
   rw [show h + d + e = d + (h + e) by abel, dec_add_of_syn hd, add_comm]
 
-theorem w7_add_self (v : W7) : v + v = 0 := by
-  funext i
-  change v i + v i = false
-  cases v i <;> rfl
-
 /-- **The estimate of a verified ancilla is invariant under simplex flips of its comparisons.** -/
 theorem p0est_add {ρ δ : Fin 2 → W7} (h0 : Exact (δ 0) 0) (h1 : Exact (δ 1) 0) :
     p0est (ρ + δ) = p0est ρ := by
@@ -90,7 +85,7 @@ theorem p0est_add {ρ δ : Fin 2 → W7} (h0 : Exact (δ 0) 0) (h1 : Exact (δ 1
     constructor
     · intro h
       have := hs.add h
-      rwa [← add_assoc, w7_add_self, zero_add, add_zero] at this
+      rwa [← add_assoc, Bool.pi_add_self, zero_add, add_zero] at this
     · intro h
       simpa using hs.add h
   rw [e]

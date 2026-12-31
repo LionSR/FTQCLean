@@ -110,7 +110,7 @@ private theorem logZ_mulVec_stabInd :
   rw [toMatrix_ofZ_mulVec_apply, stabInd_apply]
   split_ifs with h
   · rw [dotProduct_comm, LinearCode.mem_dual.1 (surfaceZLogRight_mem_dual_C_X m) x h,
-      CodeDeformation.sgn_zero, mul_one]
+      F2.sign_zero, mul_one]
   · rw [mul_zero]
 
 /-- A code state fixed by `Z̄` is a multiple of the indicator of `C_X`. -/
@@ -120,7 +120,7 @@ private theorem eq_smul_stabInd {f : (SurfaceQubit m → F2) → ℂ}
   have h1 : f (surfaceXLog m) = 0 := by
     have h := congrFun hz (surfaceXLog m)
     rw [toMatrix_ofZ_mulVec_apply, dotProduct_comm, surfaceXLog_dotProduct_surfaceZLogRight,
-      CodeDeformation.sgn_one, neg_one_mul] at h
+      F2.sign_one, neg_one_mul] at h
     exact CharZero.neg_eq_self_iff.1 h
   conv_lhs => rw [eq_of_mem_codeSpace hf, h1, zero_smul, add_zero]
 

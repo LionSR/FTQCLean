@@ -374,7 +374,7 @@ theorem idealDistill_isEncodedDistill (hV : V ≤ Symp.dual V) (hd : DistGE V (2
     funext fun j => idealBit_eq hV hd hZ hZV (hr j) (hE j)
   have h0 : ∀ n, Decodes V n (0 : Symp ι F2) 0 := fun n => ⟨0, by simp, by simp⟩
   have hZ0 : ∀ n, Decodes V n Zbar Zbar := fun n =>
-    ⟨0, by simp, by rw [add_zero, f2_add_self]; exact V.zero_mem⟩
+    ⟨0, by simp, by rw [add_zero, ZModModule.add_self]; exact V.zero_mem⟩
   refine ⟨by simp only [idealDistill, hbits], fun _ => ⟨fun hb => ?_, fun hb => ?_⟩⟩
   · simp only [idealDistill, hbits, ite_eq_left hb]
     exact h0 _

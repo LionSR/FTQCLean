@@ -57,13 +57,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def flipProb (p : ℝ) (e : ι → F2) : ℝ :=
   ∏ i, if e i = 1 then p else 1 - p
 
-private theorem univ_F2 : (univ : Finset F2) = {0, 1} := by decide
-
 theorem sum_flipProb (p : ℝ) : ∑ e : ι → F2, flipProb p e = 1 := by
   unfold flipProb
   rw [← Fintype.prod_sum (fun _ (x : F2) => if x = 1 then p else 1 - p)]
   refine prod_eq_one fun _ _ => ?_
-  rw [univ_F2, sum_pair (by decide)]
+  rw [F2.univ_eq, sum_pair (by decide)]
   simp [show (0 : F2) ≠ 1 from by decide]
 
 omit [DecidableEq ι] in
@@ -98,7 +96,7 @@ theorem sum_eraseWeight (E : Finset ι) :
   rw [← Fintype.prod_sum (fun i (x : F2) => if i ∈ E then (1 / 4 : ℝ) else
     if x = 0 then 1 / 2 else 0), ← card_univ, ← prod_const]
   refine prod_congr rfl fun i _ => ?_
-  rw [univ_F2, sum_pair (by decide)]
+  rw [F2.univ_eq, sum_pair (by decide)]
   by_cases hi : i ∈ E <;> norm_num [hi, show (1 : F2) ≠ 0 from by decide]
 
 theorem eraseWeight_add {E : Finset ι} {l : ι → F2} (hl : ∀ i ∉ E, l i = 0) (e : ι → F2) :
@@ -187,7 +185,7 @@ theorem flipProb_eq_sum (p : ℝ) (e : ι → F2) :
   rw [← Fintype.prod_sum (fun i (y : F2) => (if y = 1 then 2 * p - 1 / 2 else 1 - (2 * p - 1 / 2)) *
     (if e i + y = 1 then (1 / 4 : ℝ) else 1 - 1 / 4))]
   refine prod_congr rfl fun i _ => ?_
-  rw [univ_F2, sum_pair (by decide)]
+  rw [F2.univ_eq, sum_pair (by decide)]
   rcases F2.eq_zero_or_eq_one (e i) with h | h <;>
     simp [h, show (0 : F2) ≠ 1 from by decide, show (1 : F2) + 1 = 0 from by decide] <;> ring
 

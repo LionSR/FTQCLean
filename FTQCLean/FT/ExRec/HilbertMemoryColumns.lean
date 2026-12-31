@@ -571,8 +571,8 @@ theorem hadamard_submatrix_eF :
   change Qubit.hadamard a b = hb a b
   rw [Qubit.hadamard, hb, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
   congr 1
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    simp [PauliFrame.ECCircuit.sgn_one, f2_val_one]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [PauliFrame.ECCircuit.sgn_one, (ZMod.val_one 2)]
 
 /-- The logical Pauli `X̄^x Z̄^z` of the Steane code. -/
 noncomputable def pauliL (x z : F2) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
@@ -589,15 +589,17 @@ theorem zOne_eq : SteaneMagicT.zOne = pauliM 0 1 := by
   ext t s
   simp only [SteaneMagicT.zOne, SteaneMagicT.phOne, pauliM, Matrix.of_apply, diagonal_apply,
     add_zero, one_mul]
-  rcases f2_cases t with rfl | rfl <;> rcases f2_cases s with rfl | rfl <;> simp [f2_val_one]
+  rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
+    simp [(ZMod.val_one 2)]
 
 omit [DecidableEq Q] in
 theorem pauliM_eq (x z : F2) :
     pauliM x z = (if x = 1 then pauliM 1 0 else 1) * (if z = 1 then pauliM 0 1 else 1) := by
   ext t s
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases z with rfl | rfl <;>
-    rcases f2_cases t with rfl | rfl <;> rcases f2_cases s with rfl | rfl <;>
-    simp [pauliM, Matrix.mul_apply, f2_val_one, f2_one_add_one, Matrix.one_apply]
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl
+      <;>
+    simp [pauliM, Matrix.mul_apply, (ZMod.val_one 2), (F2.add_self 1), Matrix.one_apply]
 
 theorem hU_pauliM (x z : F2) :
     piKron (fun _ : Fin 7 => pauliM x z) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
@@ -632,14 +634,16 @@ theorem pauliL_submatrix_eF (x z : F2) : (pauliL x z).submatrix eF eF = pauliM x
     rw [submatrix_apply, show SteaneMagicDet.xL (eF a) (eF b) =
       SteaneMagicDet.xL.col (eF b) (eF a) from rfl, h]
     simp only [pauliM, Matrix.of_apply, zero_mul, Pi.single_apply]
-    rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-      simp [eF, funext_iff, f2_one_add_one]
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
+      <;>
+      simp [eF, funext_iff, (F2.add_self 1)]
   have hzL : SteaneMagicT.zL.submatrix eF eF = pauliM 0 1 := by
     ext a b
     simp only [submatrix_apply, SteaneMagicT.zL, SteaneMagicT.phL, diagonal_apply, pauliM,
       Matrix.of_apply, add_zero, one_mul]
-    rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-      simp [eF, funext_iff, f2_val_one]
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
+      <;>
+      simp [eF, funext_iff, (ZMod.val_one 2)]
   rw [pauliL, ← submatrix_mul_equiv _ _ _ eF eF, pauliM_eq]
   congr 1
   · split_ifs
@@ -675,7 +679,7 @@ omit [DecidableEq Q] in
 theorem phaseL_submatrix_eF (c : ZMod 4) : (phaseL c).submatrix eF eF = phaseM c := by
   ext a b
   simp only [submatrix_apply, phaseL, SteaneMagicT.phL, diagonal_apply, phaseM]
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [eF, funext_iff]
 
 theorem hU_hadM : piKron (fun _ : Fin 7 => hadM) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
@@ -967,7 +971,7 @@ theorem rect_cx (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q q' 
   have hab : a ≠ b := fun h => hqq (congrArg Subtype.val h)
   refine A.rect_of_colGad r e₀ hj (Stab.pairBlocks q q') (by rw [blk, hk]; rfl)
     (by rw [hk]; rfl) (fun _ _ => Stab.blkCX a b F2)
-    (fun _ _ => Stab.blkCX_unitary PauliFrame.f2_add_self hab)
+    (fun _ _ => Stab.blkCX_unitary ZModModule.add_self hab)
     (fun _ => Stab.blkCX a b (Fin 1 → F2))
     (fun _ => Stab.blkCX_mul_encoder DepthOne.sFrame DepthOne.sFrame_zbar DepthOne.sFrame_xbar
       DepthOne.sZero hab) (fun _ => cxQ q q') (fun _ => cxL_submatrix hqq) (fun _ _ => True)

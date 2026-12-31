@@ -132,7 +132,7 @@ theorem sgn_one : sgn 1 = -1 := by
   simp [sgn]
 
 theorem sgn_mul_self (v : F2) : sgn v * sgn v = 1 := by
-  rw [← sgn_add, f2_add_self, sgn_zero]
+  rw [← sgn_add, ZModModule.add_self, sgn_zero]
 
 /-- The Pauli operator `P` read on the sites `e a`, with its phase. -/
 def pullP (e : Q₁ → Q) (P : Pauli Q) : Pauli Q₁ := ⟨P.x ∘ e, P.z ∘ e, P.phase⟩
@@ -490,7 +490,7 @@ theorem cnotMap_add (c g : Fin 3) (s t : Fin 3 × ι → F2) :
 theorem cnotMap_cnotMap {c g : Fin 3} (h : c ≠ g) (t : Fin 3 × ι → F2) :
     cnotMap c g (cnotMap c g t) = t := by
   funext q
-  by_cases hq : q.1 = g <;> simp [cnotMap, hq, h, add_assoc, f2_add_self]
+  by_cases hq : q.1 = g <;> simp [cnotMap, hq, h, add_assoc, ZModModule.add_self]
 
 theorem cnotAdj_dotProduct [Fintype ι] (c g : Fin 3) (z u : Fin 3 × ι → F2) :
     cnotAdj c g z ⬝ᵥ u = z ⬝ᵥ cnotMap c g u := by
@@ -649,7 +649,8 @@ theorem contract_mulVec_toMatrix [Fintype ι] [DecidableEq ι] [Fintype Q] [Deci
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [Equiv.coe_addRight, pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one,
     one_mul]
-  rw [hx, glue_add, add_assoc a xX xX, f2_add_self, add_zero, dotProduct_glue, sgn_add, sgn_add,
+  rw [hx, glue_add, add_assoc a xX xX, ZModModule.add_self, add_zero, dotProduct_glue, sgn_add,
+    sgn_add,
     hadRow_add_right, hadRow_add_left]
   have e1 : (P.z ∘ σ ∘ Sum.inl) ⬝ᵥ (d + (glue σ xO xX xZ ∘ σ ∘ Sum.inl)) = zO ⬝ᵥ (d + xO) := by
     congr 1
@@ -844,7 +845,7 @@ theorem mem_dual_of_ampX_zeroState_ne_zero {C : CSSCode ι} {m : ι → F2}
     rw [ampX, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun a _ => ?_
     have hmem : a + c ∈ C.C_X ↔ a ∈ C.C_X :=
-      ⟨fun h' => by simpa [add_assoc, f2_add_self] using C.C_X.add_mem h' hc,
+      ⟨fun h' => by simpa [add_assoc, ZModModule.add_self] using C.C_X.add_mem h' hc,
         fun h' => C.C_X.add_mem h' hc⟩
     simp only [Equiv.coe_addRight, hadRow_add_right, zeroState, hmem,
       dotProduct_comm m c, F2.eq_one_of_ne_zero hmc, sgn_one]
@@ -885,7 +886,7 @@ theorem steane_cnots_ideal (C : CSSCode ι) {χ : (ι → F2) → ℂ}
   · rw [cssCodeword_add hχ ha]
     by_cases hd : d ∈ C.C_Z.dual
     · have hb : b + d ∈ C.C_Z.dual ↔ b ∈ C.C_Z.dual :=
-        ⟨fun h' => by simpa [add_assoc, f2_add_self] using C.C_Z.dual.add_mem h' hd,
+        ⟨fun h' => by simpa [add_assoc, ZModModule.add_self] using C.C_Z.dual.add_mem h' hd,
           fun h' => C.C_Z.dual.add_mem h' hd⟩
       simp [plusState, hb]
     · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ hd]

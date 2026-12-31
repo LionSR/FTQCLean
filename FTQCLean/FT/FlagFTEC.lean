@@ -270,7 +270,7 @@ theorem flagFTECCore_spec (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
       obtain ⟨t1, b1, -⟩ := c1 h0
       refine ⟨none, 0, g2, ?_, fun _ => by simp only [Symp.weight_zero]; omega, by simp⟩
       rw [← hb, b1]
-      refine key ?_ (by simp [f2_add_self])
+      refine key ?_ (by simp [ZModModule.add_self])
       convert V.add_mem t2 t1 using 1
       f2_abel
     · obtain ⟨t2, b2, -⟩ := c2 (by omega)
@@ -308,7 +308,7 @@ theorem flagFTEC_passesFilter (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈
     | none => exact (Nat.le_add_left _ _).trans (hw rfl)
     | some j => simp [(hF j rfl).2.2.1]
   · have hd : e + g + δ o (syn (fun j : Fin m => M j) (e + g)) ∈ Symp.dual V :=
-      hspan _ (by rw [syn_add, hmatch, f2_add_self])
+      hspan _ (by rw [syn_add, hmatch, ZModModule.add_self])
     convert (Symp.dual V).add_mem (hV hc) hd using 1
     f2_abel
 

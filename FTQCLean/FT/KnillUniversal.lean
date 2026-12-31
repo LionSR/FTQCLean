@@ -208,12 +208,12 @@ theorem outF_eq (hρ : ∀ t b, ρ₀ t b ∈ N n) (hπ : ∀ t b, π₀ t b ∈
   split_ifs with hk
   · rw [dv_of_decR hρ hπ t b true (h1 hk)]
     simp only [↓reduceIte, Option.getD_some]
-    rw [add_assoc, f2_add_self, add_zero]
+    rw [add_assoc, ZModModule.add_self, add_zero]
   · have hd := dv_of_decR (S := S) (εp := εp) hρ hπ t b false h0
     simp only [Bool.false_eq_true, ↓reduceIte] at hd
     unfold dv at hd
     simp only [tpOut, hd, Option.getD_some]
-    rw [add_assoc, f2_add_self, add_zero]
+    rw [add_assoc, ZModModule.add_self, add_zero]
 
 /-- **The history is updated with the actual outcomes.** -/
 theorem updH_eq (hρ : ∀ t b, ρ₀ t b ∈ N n) (hπ : ∀ t b, π₀ t b ∈ N n) {t : ℕ} (ht : t < T)

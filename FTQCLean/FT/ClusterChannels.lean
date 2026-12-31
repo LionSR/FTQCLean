@@ -55,9 +55,6 @@ def op (v : F2 × F2 → ℂ) : Matrix F2 F2 ℂ := ∑ q, v q • pauli q
 /-- The coefficients of an operator. -/
 noncomputable def coef (K : Matrix F2 F2 ℂ) (q : F2 × F2) : ℂ := ((pauli q)ᴴ * K).trace / 2
 
-theorem sum_f2 {E : Type*} [AddCommMonoid E] (f : F2 → E) : ∑ a, f a = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 theorem op_coef (K : Matrix F2 F2 ℂ) : op (coef K) = K := by
   have h10 : ¬ (1 : F2) = 0 := by decide
   have h01 : ¬ (0 : F2) = 1 := by decide
@@ -65,7 +62,7 @@ theorem op_coef (K : Matrix F2 F2 ℂ) : op (coef K) = K := by
   have v1 : (1 : F2).val = 1 := rfl
   have v0 : (0 : F2).val = 0 := rfl
   ext t s
-  simp only [op, coef, Matrix.sum_apply, Matrix.smul_apply, Fintype.sum_prod_type, sum_f2,
+  simp only [op, coef, Matrix.sum_apply, Matrix.smul_apply, Fintype.sum_prod_type, F2.sum_eq,
     Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, pauli, Matrix.of_apply,
     smul_eq_mul]
   rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
@@ -79,7 +76,7 @@ theorem conjTranspose_pauli_mul (q : F2 × F2) : (pauli q)ᴴ * pauli q = 1 := b
   have v0 : (0 : F2).val = 0 := rfl
   obtain ⟨a, b⟩ := q
   ext t s
-  simp only [Matrix.mul_apply, sum_f2, conjTranspose_apply, pauli, Matrix.of_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, conjTranspose_apply, pauli, Matrix.of_apply,
     Matrix.one_apply]
   rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>

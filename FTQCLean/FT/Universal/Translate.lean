@@ -214,7 +214,7 @@ theorem pmat_zero_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (a : Q →
     funext i
     simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
   simp only [mulVec, dotProduct, CSSTower.pmat_apply, Pi.zero_apply, zero_mul,
-    Finset.sum_const_zero, CSSTower.sg_zero, ite_mul, one_mul, zero_mul]
+    Finset.sum_const_zero, F2.sign_zero, ite_mul, one_mul, zero_mul]
   rw [Finset.sum_eq_single (t + a)]
   · rw [ite_eq_left (haa t).symm]
   · intro s _ hs
@@ -226,26 +226,26 @@ theorem pmat_zero_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (a : Q →
 /-- The Kraus operator of the preparation of `|0⟩` with outcome `b` is `|0⟩⟨b|` on `q`. -/
 theorem baseKraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (b : Bool)
     (ψ : (Q → F2) → ℂ) :
-    CSSTower.baseKraus false (.prep q) b *ᵥ ψ = place1 q (ket0bra (CSSTower.bf b)) *ᵥ ψ := by
+    CSSTower.baseKraus false (.prep q) b *ᵥ ψ = place1 q (ket0bra (F2.ofBool b)) *ᵥ ψ := by
   funext t
   simp only [CSSTower.baseKraus, Bool.false_eq_true, ↓reduceIte, ← mulVec_mulVec,
     pmat_zero_mulVec_apply, measProj_Z_mulVec_apply, place1_mulVec_apply, ket0bra, of_apply]
   have ha : ∀ i, (t + CSSTower.toF (Pi.single q b)) i =
-      if i = q then t q + CSSTower.bf b else t i := fun i => by
+      if i = q then t q + F2.ofBool b else t i := fun i => by
     by_cases hi : i = q
     · subst hi; simp [CSSTower.toF]
     · simp [CSSTower.toF, hi]
   by_cases h : t q = 0
-  · rw [Finset.sum_eq_single (CSSTower.bf b) (fun z _ hz => by simp [hz])
+  · rw [Finset.sum_eq_single (F2.ofBool b) (fun z _ hz => by simp [hz])
       (fun h' => absurd (mem_univ _) h')]
-    have he : t + CSSTower.toF (Pi.single q b) = Function.update t q (CSSTower.bf b) := by
+    have he : t + CSSTower.toF (Pi.single q b) = Function.update t q (F2.ofBool b) := by
       funext i
       rw [ha]
       by_cases hi : i = q
       · subst hi; simp [h]
       · simp [hi]
     simp [ha, h, he]
-  · have hne : ¬ t q + CSSTower.bf b = CSSTower.bf b := fun e => h (by simpa using e)
+  · have hne : ¬ t q + F2.ofBool b = F2.ofBool b := fun e => h (by simpa using e)
     simp [ha, h, hne]
 
 end Gates
@@ -478,7 +478,7 @@ end OneLocation
 /-! ### The body of the program -/
 
 /-- The configuration of the record qubits holding the record `ρ`. -/
-def cfgOf (ρ : A.C.L → Bool) : Option A.C.L → F2 := fun o => o.elim 0 fun l => bf (ρ l)
+def cfgOf (ρ : A.C.L → Bool) : Option A.C.L → F2 := fun o => o.elim 0 fun l => F2.ofBool (ρ l)
 
 /-- The memory holding the record `ρ` in the slots of the record qubits. -/
 def memOf (ρ : A.C.L → Bool) : UQ A → F2 := Sum.elim 0 (cfgOf A ρ)
@@ -486,13 +486,13 @@ def memOf (ρ : A.C.L → Bool) : UQ A → F2 := Sum.elim 0 (cfgOf A ρ)
 /-- The record read in the memory holding the record `ρ` is `ρ`. -/
 theorem recOf_memOf (ρ : A.C.L → Bool) : recOf A (memOf A ρ) = ρ := by
   funext l
-  have h : memOf A ρ (.inr (some l)) = bf (ρ l) := rfl
+  have h : memOf A ρ (.inr (some l)) = F2.ofBool (ρ l) := rfl
   rw [recOf, h]
   cases ρ l <;> rfl
 
 /-- Recording the outcome `b` at `l` writes the record qubit of `l`. -/
 theorem cfgOf_update (ρ : A.C.L → Bool) (l : A.C.L) (b : Bool) :
-    cfgOf A (Function.update ρ l b) = Function.update (cfgOf A ρ) (some l) (bf b) := by
+    cfgOf A (Function.update ρ l b) = Function.update (cfgOf A ρ) (some l) (F2.ofBool b) := by
   funext o
   cases o with
   | none => simp [cfgOf]
@@ -503,7 +503,8 @@ theorem cfgOf_update (ρ : A.C.L → Bool) (l : A.C.L) (b : Bool) :
 
 /-- Recording the outcome `b` at `l` writes the slot of the record qubit of `l`. -/
 theorem memOf_update (ρ : A.C.L → Bool) (l : A.C.L) (b : Bool) :
-    memOf A (Function.update ρ l b) = Function.update (memOf A ρ) (.inr (some l)) (bf b) := by
+    memOf A (Function.update ρ l b) = Function.update (memOf A ρ) (.inr (some l)) (F2.ofBool b) :=
+      by
   funext u
   cases u with
   | inl q => simp [memOf]

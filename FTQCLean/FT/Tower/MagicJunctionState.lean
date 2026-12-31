@@ -76,13 +76,15 @@ the probability of the outcomes `(t, s)`. -/
 noncomputable def junctionState (σ : Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2) ℂ)
     (τ : Matrix (Unit → F2) (Unit → F2) ℂ) (t s : F2) : Matrix (O → F2) (O → F2) ℂ :=
   Matrix.of fun u v => 2⁻¹ * ∑ c : Unit → F2, ∑ c' : Unit → F2,
-    sg (s * (c () + c' ())) * σ (Sum.elim u (c + fun _ => t)) (Sum.elim v (c' + fun _ => t)) *
+    F2.sign ℂ (s * (c () + c' ())) * σ (Sum.elim u (c + fun _ => t)) (Sum.elim v (c' + fun _ => t))
+      *
       τ c c'
 
 theorem junctionState_apply (σ : Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2) ℂ)
     (τ : Matrix (Unit → F2) (Unit → F2) ℂ) (t s : F2) (u v : O → F2) :
     junctionState σ τ t s u v = 2⁻¹ * ∑ c : Unit → F2, ∑ c' : Unit → F2,
-      sg (s * (c () + c' ())) * σ (Sum.elim u (c + fun _ => t)) (Sum.elim v (c' + fun _ => t)) *
+      F2.sign ℂ (s * (c () + c' ())) * σ (Sum.elim u (c + fun _ => t)) (Sum.elim v (c' + fun _ =>
+        t)) *
         τ c c' :=
   rfl
 
@@ -103,10 +105,10 @@ theorem ppCoef_junctionState (σ : Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2
     simp [dotProduct]
   have hR : ∑ a : Unit → Bool, ∑ b : Unit → Bool, ppCoef τ a b *
       ppCoef σ (Sum.elim x (a + ofF T)) (Sum.elim z (b + ofF S)) =
-      ∑ α : Unit → F2, ∑ β : Unit → F2, (2⁻¹ * ∑ c : Unit → F2, τ c α * sg (β ⬝ᵥ (c + α))) *
+      ∑ α : Unit → F2, ∑ β : Unit → F2, (2⁻¹ * ∑ c : Unit → F2, τ c α * F2.sign ℂ (β ⬝ᵥ (c + α))) *
         (((2 : ℂ) ^ (Fintype.card O + 1))⁻¹ * ∑ u : O → F2, ∑ y : Unit → F2,
           σ (Sum.elim u y) (Sum.elim (toF x) (α + T)) *
-            (sg (toF z ⬝ᵥ (u + toF x)) * sg ((β + S) ⬝ᵥ (y + (α + T))))) := by
+            (F2.sign ℂ (toF z ⬝ᵥ (u + toF x)) * F2.sign ℂ ((β + S) ⬝ᵥ (y + (α + T))))) := by
     rw [← Fintype.sum_equiv (eqvF Unit) _ _ fun _ => rfl]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [← Fintype.sum_equiv (eqvF Unit) _ _ fun _ => rfl]
@@ -115,11 +117,11 @@ theorem ppCoef_junctionState (σ : Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2
     unfold ppCoef
     rw [Fintype.card_sum, Fintype.card_unit, pow_one, sum_sumArrow]
     simp only [toF_elim, toF_add, toF_ofF, ← Sum.elim_add_add, sumElim_dotProduct_sumElim,
-      sg_add]
+      F2.sign_add]
   have hL : ppCoef (junctionState σ τ t s) x z = ∑ c : Unit → F2, ∑ α : Unit → F2, ∑ u : O → F2,
-      ((2 : ℂ) ^ Fintype.card O)⁻¹ * 2⁻¹ * (sg (s * (c () + α ())) *
+      ((2 : ℂ) ^ Fintype.card O)⁻¹ * 2⁻¹ * (F2.sign ℂ (s * (c () + α ())) *
         σ (Sum.elim u (c + T)) (Sum.elim (toF x) (α + T)) * τ c α *
-          sg (toF z ⬝ᵥ (u + toF x))) := by
+          F2.sign ℂ (toF z ⬝ᵥ (u + toF x))) := by
     unfold ppCoef
     simp only [junctionState_apply, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_comm]
@@ -127,12 +129,13 @@ theorem ppCoef_junctionState (σ : Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun u _ => ?_
     ring
-  have hβ : ∀ c y α : Unit → F2, ∑ β : Unit → F2, sg (β ⬝ᵥ (c + α)) *
-      sg ((β + S) ⬝ᵥ (y + (α + T))) = if y = c + T then 2 * sg (s * (c () + α ())) else 0 := by
+  have hβ : ∀ c y α : Unit → F2, ∑ β : Unit → F2, F2.sign ℂ (β ⬝ᵥ (c + α)) *
+      F2.sign ℂ ((β + S) ⬝ᵥ (y + (α + T))) = if y = c + T then 2 * F2.sign ℂ (s * (c () + α ()))
+        else 0 := by
     intro c y α
-    have e : ∀ β : Unit → F2, sg (β ⬝ᵥ (c + α)) * sg ((β + S) ⬝ᵥ (y + (α + T))) =
-        sg (S ⬝ᵥ (y + (α + T))) * sg ((c + y + T) ⬝ᵥ β) := fun β => by
-      rw [← sg_add, ← sg_add]
+    have e : ∀ β : Unit → F2, F2.sign ℂ (β ⬝ᵥ (c + α)) * F2.sign ℂ ((β + S) ⬝ᵥ (y + (α + T))) =
+        F2.sign ℂ (S ⬝ᵥ (y + (α + T))) * F2.sign ℂ ((c + y + T) ⬝ᵥ β) := fun β => by
+      rw [← F2.sign_add, ← F2.sign_add]
       congr 1
       simp only [hdot, Pi.add_apply]
       linear_combination (β () * α ()) * F2.add_self 1
@@ -150,8 +153,8 @@ theorem ppCoef_junctionState (σ : Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2
   rw [hL, hR]
   calc _ = ∑ α : Unit → F2, ∑ c : Unit → F2, ∑ u : O → F2, ∑ y : Unit → F2,
         2⁻¹ * ((2 : ℂ) ^ (Fintype.card O + 1))⁻¹ * (τ c α *
-          σ (Sum.elim u y) (Sum.elim (toF x) (α + T)) * sg (toF z ⬝ᵥ (u + toF x))) *
-          ∑ β : Unit → F2, sg (β ⬝ᵥ (c + α)) * sg ((β + S) ⬝ᵥ (y + (α + T))) := by
+          σ (Sum.elim u y) (Sum.elim (toF x) (α + T)) * F2.sign ℂ (toF z ⬝ᵥ (u + toF x))) *
+          ∑ β : Unit → F2, F2.sign ℂ (β ⬝ᵥ (c + α)) * F2.sign ℂ ((β + S) ⬝ᵥ (y + (α + T))) := by
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun c _ =>
           Finset.sum_congr rfl fun u _ => ?_
@@ -215,7 +218,8 @@ theorem ppCoef_junctionState_magicPair (q : cssLogPiv C)
           (t + e (.inl (.inr ()))) (s + e (.inr (.inr ()))))))
         (z + ofF (Symp.z (Symp.comap Sum.inl e + junctionPauli (pairLogX C q) (pairLogZ C q)
           (t + e (.inl (.inr ()))) (s + e (.inr (.inr ())))))) := by
-  have hb : ∀ v : F2, bf (decide (v = 1)) = v := fun v => congrFun (toF_ofF fun _ : Unit => v) ()
+  have hb : ∀ v : F2, F2.ofBool (decide (v = 1)) = v := fun v => congrFun (toF_ofF fun _ : Unit =>
+    v) ()
   rw [ppCoef_junctionState]
   simp only [hσ, elim_add_ofF]
   calc _ = k * ∑ a : Unit → Bool, ∑ b : Unit → Bool, ppCoef magicRho a b *
@@ -294,16 +298,16 @@ theorem junction_mulVec_apply (ψ : (X'.circ.Q → F2) → ℂ) (t s : F2) (τ :
       if τ (X'.out (Sum.inr ())) = t ∧ μ 1 = 0 then
         (2 * ((Real.sqrt 2 : ℝ) : ℂ))⁻¹ *
           (ψ (Function.update τ (X'.out (Sum.inr ())) (t + μ 0)) +
-            sg s * ψ (Function.update τ (X'.out (Sum.inr ())) (t + μ 0 + 1)))
+            F2.sign ℂ s * ψ (Function.update τ (X'.out (Sum.inr ())) (t + μ 0 + 1)))
       else 0 := by
   set a := X'.out (Sum.inr ())
   have hX : ∀ (v : (X'.circ.Q ⊕ Fin 2 → F2) → ℂ) σ,
       (Pauli.measProj (Pauli.X (Sum.inr 0 : X'.circ.Q ⊕ Fin 2)) s *ᵥ v) σ =
-        2⁻¹ * (v σ + sg s * v (σ + Pi.single (Sum.inr 0) 1)) := by
+        2⁻¹ * (v σ + F2.sign ℂ s * v (σ + Pi.single (Sum.inr 0) 1)) := by
     intro v σ
     rw [measProj_X, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
       Matrix.smul_mulVec, Pi.smul_apply, Pi.add_apply, Pi.smul_apply,
-      DistillTower.pmat_mulVec_apply, zero_dotProduct, sg_zero, one_mul, smul_eq_mul,
+      DistillTower.pmat_mulVec_apply, zero_dotProduct, F2.sign_zero, one_mul, smul_eq_mul,
       smul_eq_mul]
     ring
   rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec,
@@ -349,7 +353,8 @@ theorem recLaw_glue_junction
       if s (Sum.inr 0) = 0 ∧ s (Sum.inr 1) = 0 then ∑ τ : X'.circ.Q → F2,
         if τ (X'.out (Sum.inr ())) = s (Sum.inr 3) then 4⁻¹ * Complex.normSq
           ((X'.circ.frag.locOp (fun l => s (Sum.inl l)) *ᵥ Pi.single 0 1) τ +
-            sg (s (Sum.inr 2)) * (X'.circ.frag.locOp (fun l => s (Sum.inl l)) *ᵥ Pi.single 0 1)
+            F2.sign ℂ (s (Sum.inr 2)) * (X'.circ.frag.locOp (fun l => s (Sum.inl l)) *ᵥ Pi.single 0
+              1)
               (Function.update τ (X'.out (Sum.inr ())) (s (Sum.inr 3) + 1))) else 0
       else 0 := by
   rw [Frag.recLaw_eq_nsq, Frag.locOp_glue, ← mulVec_mulVec, placeAlong_inl_mulVec_vac,
@@ -367,13 +372,13 @@ theorem recLaw_glue_junction
         rw [Complex.normSq_inv, Complex.normSq_mul, Complex.normSq_ofReal,
           Real.mul_self_sqrt zero_le_two]
         norm_num [Complex.normSq_apply]
-      have hsg : Complex.normSq (sg (s (Sum.inr 2))) = 1 := by
+      have hsg : Complex.normSq (F2.sign ℂ (s (Sum.inr 2))) = 1 := by
         rcases F2.eq_zero_or_eq_one (s (Sum.inr 2)) with h | h <;> simp [h]
-      have hswap : ∀ A B : ℂ, Complex.normSq (B + sg (s (Sum.inr 2)) * A) =
-          Complex.normSq (A + sg (s (Sum.inr 2)) * B) := fun A B => by
+      have hswap : ∀ A B : ℂ, Complex.normSq (B + F2.sign ℂ (s (Sum.inr 2)) * A) =
+          Complex.normSq (A + F2.sign ℂ (s (Sum.inr 2)) * B) := fun A B => by
         rw [← one_mul (Complex.normSq (B + _)), ← hsg, ← Complex.normSq_mul]
         congr 1
-        rw [mul_add, ← mul_assoc, ← sg_add, F2.add_self, sg_zero, one_mul, add_comm]
+        rw [mul_add, ← mul_assoc, ← F2.sign_add, F2.add_self, F2.sign_zero, one_mul, add_comm]
       by_cases hτ : τ a = s (Sum.inr 3)
       · simp only [hτ, true_and, apply_ite Complex.normSq, map_zero, Finset.sum_ite_eq',
           Finset.mem_univ, ite_true, Complex.normSq_mul, hn, F2.sum_eq]
@@ -418,7 +423,8 @@ state at the outcomes `(t, s)` is the sum over the configurations `τ` with `τ(
 theorem trace_junctionState_outTrace (out : O ⊕ Unit ↪ Q) (ψ : (Q → F2) → ℂ) (t s : F2) :
     (junctionState (outTrace out (vecMulVec ψ (star ψ))) (cssRho ⊤) t s).trace =
       ((∑ τ : Q → F2, if τ (out (Sum.inr ())) = t then 4⁻¹ * Complex.normSq
-        (ψ τ + sg s * ψ (Function.update τ (out (Sum.inr ())) (t + 1))) else 0 : ℝ) : ℂ) := by
+        (ψ τ + F2.sign ℂ s * ψ (Function.update τ (out (Sum.inr ())) (t + 1))) else 0 : ℝ) : ℂ) :=
+          by
   have hcard : (Nat.card {x : Unit → F2 // True} : ℂ) = 2 := by
     rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun _ => trivial), Nat.card_eq_fintype_card,
       Fintype.card_fun, ZMod.card, Fintype.card_unit]
@@ -450,13 +456,13 @@ theorem trace_junctionState_outTrace (out : O ⊕ Unit ↪ Q) (ψ : (Q → F2) �
   refine Finset.sum_congr rfl fun u _ => ?_
   simp only [diag_apply, junctionState_apply, outTrace, vecMulVec_apply, cssRho_apply,
     Submodule.mem_top, and_self, ite_true, hcard, hU, zero_add, h1t, Pi.star_apply,
-    Pi.zero_apply, add_zero, h11, mul_zero, mul_one, sg_zero, one_mul]
+    Pi.zero_apply, add_zero, h11, mul_zero, mul_one, F2.sign_zero, one_mul]
   simp only [mul_sum, sum_mul, ← sum_add_distrib]
   refine Finset.sum_congr rfl fun r _ => ?_
   rw [Complex.normSq_eq_conj_mul_self]
   simp only [map_add, map_mul, Complex.star_def.symm, star_sg]
   linear_combination (-4⁻¹ * ψ (outJoin out (Sum.elim u fun _ => t + 1) r) *
-    star (ψ (outJoin out (Sum.elim u fun _ => t + 1) r))) * sg_mul_self s
+    star (ψ (outJoin out (Sum.elim u fun _ => t + 1) r))) * F2.sign_mul_self (R := ℂ) s
 
 end Trace
 

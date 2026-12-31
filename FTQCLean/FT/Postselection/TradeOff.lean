@@ -91,13 +91,6 @@ namespace DistProblem
 variable {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι] [DecidableEq ι]
   {P : DistProblem Con Obs ι} {p : ℝ} {ℓ : Finset ι} {j : ℕ}
 
-omit [Fintype ι] in
-theorem indicator_symmDiff (A B : Finset ι) :
-    F2.indicator (symmDiff A B) = F2.indicator A + F2.indicator B := by
-  funext i
-  simp only [Pi.add_apply, F2.indicator_apply, mem_symmDiff]
-  by_cases h1 : i ∈ A <;> by_cases h2 : i ∈ B <;> simp [h1, h2, CharTwo.add_self_eq_zero]
-
 /-- Exchanging `k ≥ j` faults and `m` places without a fault changes the weight by a factor of at
 least `p ^ (m + k - 2 j)`. -/
 theorem pow_mul_pow_mul_pow_le {k m : ℕ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 2) (hj : 2 * j ≤ m + k)
@@ -166,14 +159,14 @@ theorem pow_le_rejected_add (hℓ : P.IsLogical (F2.indicator ℓ)) (hj : 2 * j 
     fun _ => by linarith
   have hr : 0 < p ^ (#ℓ - 2 * j) := by positivity
   have hsyn : ∀ Φ, P.H *ᵥ F2.indicator (symmDiff Φ ℓ) = P.H *ᵥ F2.indicator Φ := fun Φ => by
-    rw [indicator_symmDiff, mulVec_add, hℓ.1, add_zero]
+    rw [F2.indicator_symmDiff, mulVec_add, hℓ.1, add_zero]
   have h1 := Decoding.sum_le_rejected_add (s := fun Φ => symmDiff Φ ℓ)
     (Rej := fun Φ => rej (P.H *ᵥ F2.indicator Φ))
     (Bad := fun Φ => P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0)
     (A := fun Φ => j ≤ #(Φ ∩ ℓ)) hw0 (symmDiff_left_injective ℓ)
     (fun Φ _ => by rw [hsyn]) (fun Φ _ h => by
       have h' := not_not.1 h
-      rw [hsyn, indicator_symmDiff, add_right_comm, mulVec_add, h', zero_add]
+      rw [hsyn, F2.indicator_symmDiff, add_right_comm, mulVec_add, h', zero_add]
       exact hℓ.2) hr fun Φ hΦ => pow_mul_faultWeight_le hp0 hp1 hj hΦ
   simp only [sum_filter_eq_eventProb] at h1
   obtain ⟨E, hE, hk⟩ := exists_subset_card_eq (s := ℓ) (n := j) (by omega)
@@ -427,7 +420,7 @@ theorem exclusive_pow_le_rejected_add (hq0 : ∀ l, 0 ≤ q l)
       #(choicePath σ c ∩ ℓ) - 2 * j by omega]
   have hsyn : ∀ c, W c ≠ 0 → P.H *ᵥ F2.indicator (choicePath σ (toggle σ ℓ c)) =
       P.H *ᵥ F2.indicator (choicePath σ c) := fun c hc => by
-    rw [hpath c hc, indicator_symmDiff, mulVec_add, hℓ.1, add_zero]
+    rw [hpath c hc, F2.indicator_symmDiff, mulVec_add, hℓ.1, add_zero]
   have h1 := Decoding.sum_le_rejected_add (W := W) (s := toggle σ ℓ)
     (Rej := fun c => rej (P.H *ᵥ F2.indicator (choicePath σ c)))
     (Bad := fun c => P.L *ᵥ (F2.indicator (choicePath σ c) +
@@ -436,7 +429,7 @@ theorem exclusive_pow_le_rejected_add (hq0 : ∀ l, 0 ≤ q l)
     (Function.LeftInverse.injective (toggle_toggle ℓ)) (fun c hc => by rw [hsyn c hc])
     (fun c hc h => by
       have h' := not_not.1 h
-      rw [hsyn c hc, hpath c hc, indicator_symmDiff, add_right_comm, mulVec_add, h', zero_add]
+      rw [hsyn c hc, hpath c hc, F2.indicator_symmDiff, add_right_comm, mulVec_add, h', zero_add]
       exact hℓ.2) hr hA
   have h2 : p ^ j ≤ ∑ c with j ≤ #(choicePath σ c ∩ ℓ), W c := by
     obtain ⟨E, hE, hk⟩ := exists_subset_card_eq (s := ℓ) (n := j) (by omega)

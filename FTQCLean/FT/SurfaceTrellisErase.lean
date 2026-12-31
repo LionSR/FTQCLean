@@ -14,7 +14,7 @@ it contributes just a sign, including on arbitrary entangled inputs.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Memory.Extraction
 
@@ -25,7 +25,7 @@ variable {P C : Type} [Fintype P] [Fintype C] [DecidableEq P] [DecidableEq C]
 
 theorem last_phase (d : Hit P C) :
     S.finish s * Frame.noise d =
-      bitSign (d.az ⬝ᵥ s) • (S.finish s * Frame.noise {d with az := 0}) := by
+      F2.sign ℂ (d.az ⬝ᵥ s) • (S.finish s * Frame.noise {d with az := 0}) := by
   have pair (a : C → F2) (b y : P → F2) :
       Sum.elim a b ⬝ᵥ Sum.elim s y = a ⬝ᵥ s + b ⬝ᵥ y := by
     rw [dotProduct, Fintype.sum_sum_type]
@@ -55,7 +55,7 @@ theorem before (ts : List Color) : S.circuit (trim f) ts = S.circuit f ts := by
   | cons t ts ih => rw [circuit, circuit, same _ (by simp [link, last]), ih]
 
 theorem erase (s : C → F2) :
-    S.record f s = bitSign ((S.hit f last).az ⬝ᵥ s) • S.record (trim f) s := by
+    S.record f s = F2.sign ℂ ((S.hit f last).az ⬝ᵥ s) • S.record (trim f) s := by
   have eq : S.hit (trim f) last = {S.hit f last with az := 0} := by
     have e (g : Draw P C) (w : C ⊕ P) := (S.endpoint_marks g w).2
     simp only [hit, e]

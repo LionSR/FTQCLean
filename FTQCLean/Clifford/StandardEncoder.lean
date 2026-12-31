@@ -310,11 +310,6 @@ theorem apply_swap {a b : Fin n} (hab : a ≠ b) (P : Pauli (Fin n)) :
         decide
       · simp [hpa, hpb]
 
-private theorem f2_eq_zero_of_ne_one {a : F2} (h : a ≠ 1) : a = 0 :=
-  (F2.eq_zero_or_eq_one a).resolve_right h
-
-private theorem f2_one_add_one : (1 : F2) + 1 = 0 := by decide
-
 open Classical in
 /-- A qubit `q ≥ c` at which `P` has a set bit (or `c` if there is none). -/
 noncomputable def pivot (c : Fin n) (P : Pauli (Fin n)) : Fin n :=
@@ -466,13 +461,13 @@ theorem stageGates_spec (c : Fin n) (P : Pauli (Fin n))
     funext p
     simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq]
     by_cases hp : c < p ∧ P2.x p = 1
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true hp), hp.2, hx2, f2_one_add_one,
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true hp), hp.2, hx2, (F2.add_self 1),
         Pi.single_eq_of_ne hp.1.ne']
     · rw [ite_eq_right_of_eq_false _ _ (eq_false hp)]
       rcases lt_trichotomy p c with h | h | h
       · rw [(hlow2 p h).1, Pi.single_eq_of_ne h.ne]
       · rw [h, hx2, Pi.single_eq_same]
-      · rw [f2_eq_zero_of_ne_one (fun h' => hp ⟨h, h'⟩), Pi.single_eq_of_ne h.ne']
+      · rw [F2.eq_zero_of_ne_one (fun h' => hp ⟨h, h'⟩), Pi.single_eq_of_ne h.ne']
   have hz3 : ∀ p, p ≠ c → ((cnots c P2).apply P2).z p = P2.z p := hcn.2
   generalize hP3 : (cnots c P2).apply P2 = P3 at hx3 hz3
   -- the phase gate
@@ -485,8 +480,8 @@ theorem stageGates_spec (c : Fin n) (P : Pauli (Fin n))
     simp only [stageS]
     split_ifs with h
     · simp only [circ_apply_cons, circ_apply_nil, CliffordGate.apply, phaseFun,
-        Function.update_self, h, hx3, Pi.single_eq_same, f2_one_add_one]
-    · exact f2_eq_zero_of_ne_one h
+        Function.update_self, h, hx3, Pi.single_eq_same, (F2.add_self 1)]
+    · exact F2.eq_zero_of_ne_one h
   have hz4 : ∀ p, p ≠ c → ((stageS c P3).apply P3).z p = P3.z p := fun p hp => by
     simp only [stageS]
     split_ifs
@@ -510,13 +505,13 @@ theorem stageGates_spec (c : Fin n) (P : Pauli (Fin n))
   funext p
   simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq, Pi.zero_apply]
   by_cases hp : c < p ∧ P4.z p = 1
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true hp), hp.2, hx4, Pi.single_eq_same, f2_one_add_one]
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true hp), hp.2, hx4, Pi.single_eq_same, (F2.add_self 1)]
   · rw [ite_eq_right_of_eq_false _ _ (eq_false hp)]
     rcases lt_trichotomy p c with h | h | h
     · rw [hz4 p h.ne, hz3 p h.ne]
       exact (hlow2 p h).2
     · rw [h]; exact hz4c
-    · exact f2_eq_zero_of_ne_one (fun h' => hp ⟨h, h'⟩)
+    · exact F2.eq_zero_of_ne_one (fun h' => hp ⟨h, h'⟩)
 
 /-! ### Invariants preserved by gates and by replacing generators -/
 
@@ -604,8 +599,8 @@ theorem exists_bit_of_ne_zero {P : Pauli (Fin n)} (h : P.toSymp ≠ 0) :
   apply h
   rw [show P.toSymp = Symp.mk P.x P.z from rfl, Symp.mk_eq_zero]
   constructor <;> funext q
-  · exact f2_eq_zero_of_ne_one (hcon q).1
-  · exact f2_eq_zero_of_ne_one (hcon q).2
+  · exact F2.eq_zero_of_ne_one (hcon q).1
+  · exact F2.eq_zero_of_ne_one (hcon q).2
 
 /-- **One column of Procedure 6.6 preserves the invariant.** -/
 theorem colStep_inv (hr : r ≤ n) (c : Fin r) {W : Fin r → Pauli (Fin n)}
@@ -689,10 +684,10 @@ theorem colStep_inv (hr : r ≤ n) (c : Fin r) {W : Fin r → Pauli (Fin n)}
       split_ifs with hif
       · constructor
         · simp only [GenPauli.mul_x, Pi.add_apply, hif.2, hVc.1, Pi.single_eq_same]
-          exact f2_one_add_one
+          exact (F2.add_self 1)
         · simp [GenPauli.mul_z, hzc, hVc.2]
       · have hx : (G.apply (W j)).x (qb hr c) ≠ 1 := fun h => hif ⟨hjne, h⟩
-        exact ⟨f2_eq_zero_of_ne_one hx, hzc j⟩
+        exact ⟨F2.eq_zero_of_ne_one hx, hzc j⟩
   · -- commutation
     simp only [colStep]
     rw [← hG]

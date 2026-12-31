@@ -66,7 +66,7 @@ theorem cls_lt (v : Fin 7 → F2) : cls v < 16 := by
   exact this (colMat *ᵥ v)
 
 /-- The word of a bit mask. -/
-def vec7 (m : ℕ) : Fin 7 → F2 := fun i => b2f (m.testBit i)
+def vec7 (m : ℕ) : Fin 7 → F2 := fun i => F2.ofBool (m.testBit i)
 
 /-- The class of the word with the bits `b 0, …, b 6`, computed on natural numbers. -/
 def clsOf (b : ℕ → Bool) : ℕ :=
@@ -74,12 +74,14 @@ def clsOf (b : ℕ → Bool) : ℕ :=
     (if b 3 then 12 else 0) ^^^ (if b 4 then 11 else 0) ^^^ (if b 5 then 10 else 0) ^^^
     (if b 6 then 9 else 0)
 
-theorem cls_bits (b : ℕ → Bool) : cls (fun i => b2f (b i)) = clsOf b := by
+theorem cls_bits (b : ℕ → Bool) : cls (fun i => F2.ofBool (b i)) = clsOf b := by
   have key : ∀ b0 b1 b2 b3 b4 b5 b6 : Bool,
-      cls ![b2f b0, b2f b1, b2f b2, b2f b3, b2f b4, b2f b5, b2f b6] =
+      cls ![F2.ofBool b0, F2.ofBool b1, F2.ofBool b2, F2.ofBool b3, F2.ofBool b4, F2.ofBool b5,
+        F2.ofBool b6] =
         clsOf fun i => [b0, b1, b2, b3, b4, b5, b6].getD i false := by decide
-  have e : (fun i : Fin 7 => b2f (b i)) =
-      ![b2f (b 0), b2f (b 1), b2f (b 2), b2f (b 3), b2f (b 4), b2f (b 5), b2f (b 6)] := by
+  have e : (fun i : Fin 7 => F2.ofBool (b i)) =
+      ![F2.ofBool (b 0), F2.ofBool (b 1), F2.ofBool (b 2), F2.ofBool (b 3), F2.ofBool (b 4),
+        F2.ofBool (b 5), F2.ofBool (b 6)] := by
     funext i; fin_cases i <;> rfl
   rw [e, key]
   rfl

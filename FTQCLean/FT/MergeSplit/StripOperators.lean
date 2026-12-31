@@ -51,7 +51,7 @@ outcomes plus the sum of the function over the ends of the links of the faults. 
 theorem strip_heisenberg {f : ℤ × ℤ × ℤ → F2} (hW : W.Valid T) (hf : IsSeamFun b m T W a f)
     (E : Finset (seamCircuit b m T W).Mech) (p : (seamCircuit b m T W).Branch E) :
     Pauli.toMatrix (stripEndOp b m T W a f) * (seamCircuit b m T W).noisyKraus E p =
-      sgn (stripMask b m T W a f ⬝ᵥ (seamCircuit b m T W).outcomes E p +
+      F2.sign ℂ (stripMask b m T W a f ⬝ᵥ (seamCircuit b m T W).outcomes E p +
         ∑ μ ∈ E, (seamLab b m T W a μ).elim 0 (endSum f)) •
         ((seamCircuit b m T W).noisyKraus E p *
           Pauli.toMatrix (startOp a (stripStart b W a f))) := by

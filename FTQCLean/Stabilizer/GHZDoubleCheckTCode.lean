@@ -48,23 +48,6 @@ section General
 
 variable {Q : Type*} [Fintype Q] [DecidableEq Q] (D : Finset Q) {ω : ℂ}
 
-private theorem neg_one_pow_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 by decide, show (1 : F2).val = 1 from rfl]
-
-omit [Fintype Q] [DecidableEq Q] in
-private theorem add_self_vec (x : Q → F2) : x + x = 0 :=
-  funext fun q ↦ CharTwo.add_self_eq_zero (x q)
-
-omit [Fintype Q] [DecidableEq Q] in
-private theorem neg_one_pow_sum (s : Finset Q) (f : Q → F2) :
-    (-1 : ℂ) ^ (∑ j ∈ s, f j).val = ∏ j ∈ s, (-1 : ℂ) ^ (f j).val := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, neg_one_pow_add, ih]
-
 theorem toMatrix_ofZ_mulVec (c : Q → F2) (v : (Q → F2) → ℂ) (t : Q → F2) :
     (Pauli.toMatrix (GenPauli.ofZ c) *ᵥ v) t = (-1 : ℂ) ^ (c ⬝ᵥ t).val * v t := by
   simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z,
@@ -76,11 +59,11 @@ theorem toMatrix_ofX_mulVec (c : Q → F2) (v : (Q → F2) → ℂ) (t : Q → F
   simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z,
     GenPauli.ofX_phase, ZMod.val_zero, pow_zero, one_mul, ite_mul, zero_mul]
   rw [Finset.sum_eq_single (t + c)]
-  · simp [add_assoc, add_self_vec]
+  · simp [add_assoc, F2.vec_add_self]
   · intro s _ hs
     have hne : t ≠ s + c := by
       rintro rfl
-      exact hs (by rw [add_assoc, add_self_vec, add_zero])
+      exact hs (by rw [add_assoc, F2.vec_add_self, add_zero])
     simp [hne]
   · simp
 
@@ -92,11 +75,11 @@ theorem hbarXY_mulVec_apply (v : (Q → F2) → ℂ) (t : Q → F2) :
   unfold indD
   simp only [mulVec, dotProduct, hbarXY_apply, ite_mul, zero_mul]
   rw [Finset.sum_eq_single (t + fun q ↦ if q ∈ D then 1 else 0)]
-  · simp [add_assoc, add_self_vec]
+  · simp [add_assoc, F2.vec_add_self]
   · intro s _ hs
     have hne : t ≠ s + fun q ↦ if q ∈ D then 1 else 0 := by
       rintro rfl
-      exact hs (by rw [add_assoc, add_self_vec, add_zero])
+      exact hs (by rw [add_assoc, F2.vec_add_self, add_zero])
     simp [hne]
   · simp
 
@@ -148,7 +131,7 @@ theorem hxyPhase_add (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) {c : Q → F2}
     Finset.sum_eq_zero fun q hq ↦ by rw [not_not.1 (Finset.mem_filter.1 hq).2, zero_mul]
   have hR : (-1 : ℂ) ^ (c ⬝ᵥ s).val = ∏ q ∈ S, (-1 : ℂ) ^ (s q).val := by
     rw [dotProduct, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun q ↦ c q ≠ 0), h0,
-      add_zero, neg_one_pow_sum]
+      add_zero, F2.neg_one_pow_val_sum]
     refine Finset.prod_congr rfl fun q hq ↦ ?_
     rw [F2.eq_one_of_ne_zero (Finset.mem_filter.1 hq).2, one_mul]
   rw [h1, mul_one, hDS, h2, Finset.prod_mul_distrib, Finset.prod_const, h8, one_mul, hR]

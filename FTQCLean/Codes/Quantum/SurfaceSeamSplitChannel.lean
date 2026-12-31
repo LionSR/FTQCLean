@@ -15,7 +15,7 @@ fixed parity yields the logical Lüders instrument.
 -/
 
 open Finset Matrix QuantumCircuit
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Split
 
@@ -24,27 +24,24 @@ variable {m : ℕ}
 noncomputable abbrev parityProj (m : ℕ) (b : F2) :=
   Pauli.measProj (zzOp (surfaceLogicalBlock m) (surfaceLogicalBlockLeft m)) b
 
-def globalSign (s : Row m → F2) (t : Fin m → F2) := bitSign (prefixParity t ⬝ᵥ s)
+def globalSign (s : Row m → F2) (t : Fin m → F2) := F2.sign ℂ (prefixParity t ⬝ᵥ s)
 
 noncomputable def scalar (s : Row m → F2) (t : Fin m → F2) : ℂ :=
   globalSign s t * (2 : ℂ)⁻¹ ^ m
 
-private theorem sign_sq (a : F2) : bitSign a * bitSign a = 1 := by
-  rw [← sign_add,F2.add_self]
-  rfl
-
 private theorem involution (t : Fin m → F2) :
     Pauli.toMatrix (frame t) * Pauli.toMatrix (frame t) = 1 := by
   rw [frame_diagonal,diagonal_mul_diagonal]
-  simp [sign_sq]
+  simp [F2.sign_mul_self]
 
 private theorem read_phase (s : Row m → F2) (t : Fin m → F2) (y : Data m → F2)
     (fit : syndrome y = s) :
-    bitSign (t ⬝ᵥ (y ∘ Sum.inr)) = globalSign s t * bitSign (frameMask t ⬝ᵥ (y ∘ Sum.inl)) := by
+    F2.sign ℂ (t ⬝ᵥ (y ∘ Sum.inr)) = globalSign s t * F2.sign ℂ (frameMask t ⬝ᵥ (y ∘ Sum.inl)) := by
   have pack : Sum.elim (y ∘ Sum.inl) (y ∘ Sum.inr) = y := by funext q; cases q <;> rfl
   have h := record_dot t (y ∘ Sum.inl) (y ∘ Sum.inr)
   rw [pack,fit] at h
-  rw [globalSign,h,sign_add,mul_comm (bitSign (frameMask t ⬝ᵥ _)),mul_assoc,sign_sq,mul_one]
+  rw [globalSign,h,sign_add,mul_comm (F2.sign ℂ (frameMask t ⬝ᵥ
+    _)),mul_assoc,F2.sign_mul_self,mul_one]
 
 /-- Before applying the Z frame the branch has a definite physical Pauli
 byproduct, in addition to its scalar. The normalization is an amplitude. -/
@@ -55,7 +52,7 @@ theorem raw_branch (p : (Seam.round m).Index) (q : (measure m).Index) :
   let s := record p
   have term (v : Data m → F2) (y x : Patches m → F2) :
       readOp q y v * branch p v x =
-        (globalSign s t * bitSign (frameMask t ⬝ᵥ y)) *
+        (globalSign s t * F2.sign ℂ (frameMask t ⬝ᵥ y)) *
           (star (branch p v y) * branch p v x) := by
     by_cases fit : syndrome v = s
     · by_cases copy : v ∘ Sum.inl = y
@@ -111,12 +108,12 @@ theorem count_records (m : ℕ) (b : F2) :
 
 theorem scalar_norm (s : Row m → F2) (t : Fin m → F2) :
     scalar s t * star (scalar s t) = ((2 : ℂ)⁻¹ ^ m) * ((2 : ℂ)⁻¹ ^ m) := by
-  have realSign : star (globalSign s t) = globalSign s t := by simp [globalSign,bitSign]
+  have realSign : star (globalSign s t) = globalSign s t := by simp [globalSign,F2.sign]
   have realPower : star ((2 : ℂ)⁻¹ ^ m) = (2 : ℂ)⁻¹ ^ m := by simp
   simp only [scalar,star_mul',realSign,realPower]
   calc
     _ = (globalSign s t * globalSign s t) * ((2 : ℂ)⁻¹ ^ m * (2 : ℂ)⁻¹ ^ m) := by ring
-    _ = _ := by rw [globalSign,sign_sq,one_mul]
+    _ = _ := by rw [globalSign,F2.sign_mul_self,one_mul]
 
 open scoped Kronecker in
 /-- The parity-resolved channel of the actual corrected circuit, tensored
@@ -160,7 +157,7 @@ theorem corrected_mem (j : (protocol m).Index) {ψ : (Patches m → F2) → ℂ}
 private theorem raw_state (p : (Seam.round m).Index) (q : (measure m).Index)
     (ψ : (Patches m → F2) → ℂ) (y : Patches m → F2) :
     ((readOp q * branch p) *ᵥ ψ) y = scalar (record p) (word q) *
-      bitSign (frameMask (word q) ⬝ᵥ y) * (parityProj m (∑ r, record p r) *ᵥ ψ) y := by
+      F2.sign ℂ (frameMask (word q) ⬝ᵥ y) * (parityProj m (∑ r, record p r) *ᵥ ψ) y := by
   rw [raw_branch,Matrix.smul_mulVec,Pi.smul_apply,smul_eq_mul,← Matrix.mulVec_mulVec,
     frame_diagonal,Matrix.mulVec_diagonal,mul_assoc]
 
@@ -170,7 +167,7 @@ theorem raw_X (p : (Seam.round m).Index) (q : (measure m).Index) (r : SurfaceMer
     {ψ : (Patches m → F2) → ℂ} (enc : ψ ∈ (incoming m).codeSpace) :
     Pauli.toMatrix (Pauli.ofX ((surfaceMergeHX m).row r ∘ Sum.inl)) *ᵥ
       ((readOp q * branch p) *ᵥ ψ) =
-      bitSign (xSign (word q) r) • ((readOp q * branch p) *ᵥ ψ) := by
+      F2.sign ℂ (xSign (word q) r) • ((readOp q * branch p) *ᵥ ψ) := by
   let u := (surfaceMergeHX m).row r ∘ Sum.inl
   let φ := parityProj m (∑ i, record p i) *ᵥ ψ
   have fixed : Pauli.toMatrix (Pauli.ofX u) *ᵥ φ = φ :=

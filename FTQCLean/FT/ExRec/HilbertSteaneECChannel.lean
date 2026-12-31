@@ -991,9 +991,9 @@ theorem contract_mul_xOp (mX mZ : Fin 7 → F2) (j : Fin 7) :
     have e3 : (b2 v + Pi.single j 1 = mZ) ↔ (b2 v = mZ + Pi.single j 1) := by
       constructor
       · rintro rfl
-        rw [add_assoc, PauliFrame.f2_add_self, add_zero]
+        rw [add_assoc, ZModModule.add_self, add_zero]
       · intro h
-        rw [h, add_assoc, PauliFrame.f2_add_self, add_zero]
+        rw [h, add_assoc, ZModModule.add_self, add_zero]
     simp only [keep0, Matrix.of_apply, e0, e1, e2, e3]
     simp
   · intro w _ hw
@@ -1013,11 +1013,8 @@ theorem isSupportedOn_cnotMat02 :
 theorem zOp_commute_cnotMat02 (j : Fin 7) : zOp j * cnotMat 0 2 = cnotMat 0 2 * zOp j :=
   (isSupportedOn_zOp j).commute_of_disjoint isSupportedOn_cnotMat02 (by simp)
 
-theorem f2_eq_or (a v : F2) : a = v ∨ a = v + 1 := by
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases v with rfl | rfl <;> decide
-
 theorem f2_ne_add_one (v : F2) : v ≠ v + 1 := by
-  rcases f2_cases v with rfl | rfl <;> decide
+  rcases F2.eq_zero_or_eq_one v with rfl | rfl <;> decide
 
 /-- **Inconsistent copies of one bit of the record** (Steane EC with one faulty measurement): the
 decisions of the corrections read from the copies are those of one value `v` of the bit up to one
@@ -1031,16 +1028,16 @@ theorem decision (D : (Fin 7 → F2) → Fin 7 → F2) (hD : ∀ μ, ∃ k1, ∀
   obtain ⟨kw, hkw⟩ := hD (Function.update m j (v + 1))
   by_cases h1 : α kv = v
   · refine Or.inl ⟨kw, fun k hk => ?_⟩
-    rcases f2_eq_or (α k) v with h | h
+    rcases F2.eq_or_eq_add_one (α k) v with h | h
     · rw [h]
     · rw [h, hkw k hk, hkv k fun hk' => f2_ne_add_one v (by rw [← h, hk', h1])]
   · by_cases h2 : α kw = v
     · refine Or.inl ⟨kv, fun k hk => ?_⟩
-      rcases f2_eq_or (α k) v with h | h
+      rcases F2.eq_or_eq_add_one (α k) v with h | h
       · rw [h]
       · rw [h, hkv k hk, hkw k fun hk' => f2_ne_add_one v (by rw [← h, hk', h2])]
     · refine Or.inr fun k => ?_
-      rcases f2_eq_or (α k) v with h | h
+      rcases F2.eq_or_eq_add_one (α k) v with h | h
       · have hk1 : k ≠ kv := fun hk => h1 (hk ▸ h)
         have hk2 : k ≠ kw := fun hk => h2 (hk ▸ h)
         rw [h, hkv k hk1, hkw k hk2]
@@ -1154,7 +1151,7 @@ theorem update_add_single (m : Fin 7 → F2) (j : Fin 7) (w : F2) :
   funext i
   by_cases hi : i = j
   · subst hi
-    simp [add_assoc, PauliFrame.f2_add_self]
+    simp [add_assoc, ZModModule.add_self]
   · simp [hi]
 
 /-- **A faulty measurement of the qubit `j` of the `|0̄⟩` ancilla**: the term of the ideal outcome
@@ -1188,12 +1185,12 @@ theorem measA_term (r : Rg) (m m' : Fin 7 → F2) (j : Fin 7) (w : F2)
     have e : (⟨D m', fun k => D (Function.update m j (r (0, j, k))) k, 0⟩ : Pauli (Fin 7)) =
         ⟨0 + D m', w' + zr, 0⟩ := by
       refine GenPauli.ext (by simp) ?_ rfl
-      simp only [w', add_assoc, PauliFrame.f2_add_self, add_zero]
+      simp only [w', add_assoc, ZModModule.add_self, add_zero]
     obtain ⟨c, hc⟩ := toMatrix_split 0 w' (D m') zr
     rw [e, hc, Matrix.smul_mul]
     refine Submodule.smul_mem _ _ ?_
     have hg := lift0_isSupportedOn (isSupportedOn_single_pauli 0 w' k0 (fun _ _ => rfl)
-      (fun k hk => by simp only [w', Pi.add_apply]; rw [hk0 k hk, PauliFrame.f2_add_self]))
+      (fun k hk => by simp only [w', Pi.add_apply]; rw [hk0 k hk, ZModModule.add_self]))
     have := pc_mul_contract (Function.update m j w) m' (Pauli.toMatrix (⟨0, w', 0⟩ : Pauli (Fin 7)))
       _ (lift0_steane (D m') zr _ _ rfl rfl) 1 1 1 1
     convert ecE_Cf_mem (Function.update m j w) m' hs k0 hg using 1
@@ -1240,12 +1237,12 @@ theorem measB_term (r : Rg) (m m' : Fin 7 → F2) (j : Fin 7) (w : F2)
     have e : (⟨fun k => D (Function.update m' j (r (1, j, k))) k, D m, 0⟩ : Pauli (Fin 7)) =
         ⟨w' + xr, 0 + D m, 0⟩ := by
       refine GenPauli.ext ?_ (by simp) rfl
-      simp only [w', add_assoc, PauliFrame.f2_add_self, add_zero]
+      simp only [w', add_assoc, ZModModule.add_self, add_zero]
     obtain ⟨c, hc⟩ := toMatrix_split w' 0 xr (D m)
     rw [e, hc, Matrix.smul_mul]
     refine Submodule.smul_mem _ _ ?_
     have hg := lift0_isSupportedOn (isSupportedOn_single_pauli w' 0 k0
-      (fun k hk => by simp only [w', Pi.add_apply]; rw [hk0 k hk, PauliFrame.f2_add_self])
+      (fun k hk => by simp only [w', Pi.add_apply]; rw [hk0 k hk, ZModModule.add_self])
       (fun _ _ => rfl))
     have := pc_mul_contract m (Function.update m' j w) (Pauli.toMatrix (⟨w', 0, 0⟩ : Pauli (Fin 7)))
       _ (lift0_steane xr (D m) _ _ rfl rfl) 1 1 1 1

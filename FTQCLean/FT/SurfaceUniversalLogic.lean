@@ -58,9 +58,9 @@ open scoped Classical in
 /-- **Character sum over a binary linear code**: `∑_{y ∈ C} (-1)^{v · y}` is `|C|` on `C^⊥` and
 `0` elsewhere. -/
 theorem sum_sgn_code (C : LinearCode F2 ι) (v : ι → F2) :
-    ∑ y, (if y ∈ C then CodeDeformation.sgn (v ⬝ᵥ y) else 0) =
+    ∑ y, (if y ∈ C then F2.sign ℂ (v ⬝ᵥ y) else 0) =
       if v ∈ C.dual then (Fintype.card C : ℂ) else 0 := by
-  simp only [CodeDeformation.sgn, dotProduct_comm v]
+  simp only [F2.sign, dotProduct_comm v]
   rw [← Finset.sum_filter, LinearCode.sum_neg_one_pow_dotProduct, Nat.card_eq_fintype_card]
 
 end Fourier
@@ -229,9 +229,9 @@ theorem hadT_ket_zero :
   have e : ∀ y : SurfaceQubit m → F2,
       (if y ∈ (surfaceCode m).C_Z then
         ((Real.sqrt ((2 : ℝ) ^ Fintype.card (SurfaceQubit m)) : ℝ) : ℂ)⁻¹ *
-          CodeDeformation.sgn (v ⬝ᵥ y) * (nX m)⁻¹ else 0) =
+          F2.sign ℂ (v ⬝ᵥ y) * (nX m)⁻¹ else 0) =
       (((Real.sqrt ((2 : ℝ) ^ Fintype.card (SurfaceQubit m)) : ℝ) : ℂ)⁻¹ * (nX m)⁻¹) *
-        (if y ∈ (surfaceCode m).C_Z then CodeDeformation.sgn (v ⬝ᵥ y) else 0) := by
+        (if y ∈ (surfaceCode m).C_Z then F2.sign ℂ (v ⬝ᵥ y) else 0) := by
     intro y
     split_ifs <;> ring
   rw [Finset.sum_congr rfl fun y _ => e y, ← Finset.mul_sum, sum_sgn_code]

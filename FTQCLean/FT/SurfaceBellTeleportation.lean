@@ -15,7 +15,7 @@ then account for the Pauli byproduct and both correction masks.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction (bitSign sign_add)
+open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Bell
 
@@ -35,7 +35,7 @@ theorem perm_left {A : Type} {p : Triple I → Triple I} (hp : Function.Involuti
     (perm p * M) y x = M (p y) x := by
   have h (i : Triple I) : y = p i ↔ i = p y := by
     constructor <;> rintro rfl <;> rw [hp]
-  simp [Matrix.mul_apply, perm, signed, bitSign, h, ite_mul]
+  simp [Matrix.mul_apply, perm, signed, F2.sign, h, ite_mul]
 
 noncomputable def kernel (u v : (I → F2) → ℂ) : Op I :=
   Matrix.of fun b a => u a * v (b + a)
@@ -204,7 +204,7 @@ theorem xzero (H : Matrix J I F2) (b a : I → F2) :
   have h (g : J → F2) : b = a + Hᵀ *ᵥ g ↔ Hᵀ *ᵥ g = b + a := by
     rw [add_comm a, Memory.Extraction.move_flip]
   simp only [xMeas, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, zero_dotProduct,
-    bitSign, show (0 : F2).val = 0 from rfl, pow_zero, one_mul, CodeGrowth.shift_apply', h]
+    F2.sign, show (0 : F2).val = 0 from rfl, pow_zero, one_mul, CodeGrowth.shift_apply', h]
   split
   · next hex =>
     obtain ⟨g, hg⟩ := hex
@@ -287,8 +287,8 @@ noncomputable def kick (a : Mask I) := zph a.2 * shift a.1
 theorem pa_kick (a : Mask I) : Scales (pa a) (kick a) := ⟨_, shift_mul_zph ..⟩
 
 theorem kick_pa (a : Mask I) : Scales (kick a) (pa a) :=
-  ⟨bitSign (a.2 ⬝ᵥ a.1), by
-    rw [pa, CodeGrowth.W, shift_mul_zph, smul_smul, sign_sq, one_smul]
+  ⟨F2.sign ℂ (a.2 ⬝ᵥ a.1), by
+    rw [pa, CodeGrowth.W, shift_mul_zph, smul_smul, F2.sign_mul_self, one_smul]
     rfl⟩
 
 theorem pa_group {A : Type} (a b : Mask I) (M : Matrix (I → F2) A ℂ) :
