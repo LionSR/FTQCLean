@@ -3272,9 +3272,37 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `d ≥ 1` with prime-power factors `≥ 5` (`QCode.exists_ame_twelve_of_primePow_factors_ge_five`),
     and **`AME(11, d)`** for every `d ≥ 1` with prime-power factors `≥ 4` and every prime power
     `q ≥ 4` (`QCode.exists_ame_eleven_of_primePow_factors_ge_four`,
-    `exists_ame_eleven_of_primePow_ge_four`).
+    `exists_ame_eleven_of_primePow_ge_four`);
+    and **Cycle 28** (`Quantum/Code/QuditAMEPairing.lean` and
+    `Quantum/Code/QuditStabAMEFourteen.lean`, extending `tests/QuditAMEClassification.lean`):
+    (1) **multi-dimensional uniform-marginal calculus and general tensor-product closure**
+    (`QCode.isQuditPure_range_iff_isUniformMarginalIso`, `QCode.exists_isQuditPure_mul_general`),
+    **universal AME-to-MDS puncturing** (`QCode.exists_pure_pred_of_ame_even`,
+    `exists_ame_pred_of_ame_even`: every `AME(2δ + 2, d)` punctures to a pure
+    `((2δ + 1, d, δ + 1))_d` quantum MDS code and `AME(2δ + 1, d)` for arbitrary `d ≥ 1`,
+    stabilizer or nonadditive), **universal nested-RS pure quantum MDS codes**
+    `((n, d^{n - 2δ}, δ + 1))_d` (`QCode.exists_pure_quantumMDS_of_primePow_ge`,
+    `exists_pure_quantumMDS_of_primePow_factors_ge`), and **universal pure-code pairing**
+    (`QCode.exists_ame_mul_of_weightCoeff_zero_and_pure`, Huber–Grassl 2020 Prop. 21) combining
+    `[[11, 1, 5]]₂` (`Zoo.Dodecacode1115.code`, with `A₁ = … = A₅ = 0` via Rains Thm. 15) and
+    `((11, q, 6))_q` to prove **`AME(11, 2q)` for every `q` with prime-power factors `≥ 5`**
+    (`AME(11, 10)`, `AME(11, 14)`, `AME(11, 18)`, ...) and **`AME(11, d)` for every `d ≥ 4` whose
+    odd prime-power factors are `≥ 5`** (`QCode.exists_ame_eleven_two_mul_of_primePow_factors_ge_five`,
+    `exists_ame_eleven_of_odd_primePow_factors_ge_five`); and
+    (2) **unitary complementary-minor `7 × 7` circulant MDS verification**
+    (`QuditStabAME.circ7_weight_ge_eight_of_unitary_halfDet`,
+    `exists_selfDualSympF_fourteen_of_quadExtFCircUnitMDS`,
+    `exists_selfDualSympF_fourteen_of_artinSchreierCircUnitMDS`) yielding kernel-verified
+    **`AME(14, 5)`**, **`AME(14, 7)`**, **`AME(14, 8)`**, **`AME(14, 9)`**, **`AME(14, 11)`**,
+    **`AME(13, 5/7/8/9/11)`**, **`AME(14, d)` / `AME(13, d)` / `((13, d, 7))_d` for every `d ≥ 1`
+    with prime-power factors `≥ 5`** (`QCode.exists_ame_fourteen_of_primePow_factors_ge_five`,
+    `exists_ame_thirteen_of_primePow_factors_ge_five`,
+    `exists_pure_quantumMDS_thirteen_of_primePow_factors_ge_five`), and higher-length shadow Sh₀
+    dimension lower bounds **`AME(16, d) ⇒ 5 ≤ d`** and **`AME(20, d) ⇒ 5 ≤ d`**
+    (`QCode.five_le_dim_of_ame_sixteen`, `five_le_dim_of_ame_twenty`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9/10, d)` for `d ≡ 2 (mod 4)` (`d ≥ 6`),
-    `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` (and composite `d` with prime-power factors
-    `< 4` / `< 5`), and open non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.
+    `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and composite `d`
+    with prime-power factors `< 5` for `n = 12, 13, 14` or `3 ∥ d` for `n = 11`), and open
+    non-stabilizer qutrit cases `n ∈ {11, 14, 15, 19, 23}`.

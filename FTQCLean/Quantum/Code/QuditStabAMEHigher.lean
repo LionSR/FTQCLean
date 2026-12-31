@@ -1355,25 +1355,25 @@ private theorem exists_selfDualSympF_twelve_quooct :
 
 /-! ### Explicit `GF(9)`, `GF(81)`, `AME(12, 9)`, and `AME(11, 9)` -/
 
-private theorem zmod3_nonSquare_two' : ∀ a : ZMod 3, a * a ≠ (2 : ZMod 3) := by decide
+theorem zmod3_nonSquare_two' : ∀ a : ZMod 3, a * a ≠ (2 : ZMod 3) := by decide
 
-private abbrev OddGF9 := QuadExtF (ZMod 3) 2
+abbrev OddGF9 := QuadExtF (ZMod 3) 2
 
-private instance : Fintype OddGF9 :=
+instance : Fintype OddGF9 :=
   Fintype.ofEquiv (ZMod 3 × ZMod 3)
     ⟨fun p => ⟨p.1, p.2⟩, fun x => (x.re, x.im), fun _ => rfl, fun _ => rfl⟩
 
-private instance : Field OddGF9 :=
+instance : Field OddGF9 :=
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
   QuadExtF.fieldOfNonSquare zmod3_nonSquare_two'
 
-private instance : CharP OddGF9 3 :=
+instance : CharP OddGF9 3 :=
   (CharP.charP_iff_prime_eq_zero Nat.prime_three).2 (by decide)
 
-private instance : Algebra (ZMod 3) OddGF9 :=
+instance : Algebra (ZMod 3) OddGF9 :=
   ZMod.algebra OddGF9 3
 
-private theorem gf9_nonSquare_11 : ∀ a : OddGF9, a * a ≠ ⟨1, 1⟩ := by decide
+theorem gf9_nonSquare_11 : ∀ a : OddGF9, a * a ≠ ⟨1, 1⟩ := by decide
 
 private abbrev GF81F := QuadExtF OddGF9 ⟨1, 1⟩
 
