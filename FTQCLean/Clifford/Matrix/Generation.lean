@@ -42,13 +42,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Global phases -/
 
-private theorem exp_pi_div_two_mul_I :
-    Complex.exp ((Real.pi / 2 : ℂ) * Complex.I) = Complex.I := by
-  rw [show (Real.pi / 2 : ℂ) = ((Real.pi / 2 : ℝ) : ℂ) by push_cast; rfl,
-    Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-    Real.cos_pi_div_two, Real.sin_pi_div_two]
-  simp
-
 private theorem exp_neg_pi_div_two_mul_I :
     Complex.exp (-(Real.pi / 2 : ℂ) * Complex.I) = -Complex.I := by
   rw [show -(Real.pi / 2 : ℂ) = ((-(Real.pi / 2) : ℝ) : ℂ) by push_cast; ring,
@@ -102,7 +95,7 @@ theorem phaseGate_mul_phaseGate (j : ι) :
         change (-1 : ℂ) ^ (1 + 1) * ↑(Real.pi / 4) * Complex.I +
           (-1 : ℂ) ^ (1 + 1) * ↑(Real.pi / 4) * Complex.I = _
         push_cast; ring
-      rw [h, exp_pi_div_two_mul_I]
+      rw [h, Complex.exp_pi_div_two_mul_I]
       simp [show (1 : F2).val = 1 from rfl]
   rw [phaseGate, rot, Qubit.onSite_mul, hrot, Qubit.onSite, Matrix.piKron_update_smul]
   congr 1

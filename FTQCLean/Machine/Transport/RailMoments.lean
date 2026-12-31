@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 
+import Mathlib.Combinatorics.Colex
 import Mathlib.Data.Nat.BitIndices
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Deriv.Shift
@@ -126,12 +127,6 @@ theorem number_bounds (b : Branch k) : 0 < number b ∧ number b ≤ 2 ^ k - 1 :
   rw [← h₀]
   exact sum_le_sum_of_subset (subset_univ _)
 
-private theorem decode (s : Finset ℕ) :
-    (∑ j ∈ s, (2 : ℕ) ^ j).bitIndices.toFinset = s := by
-  have h := List.sum_toFinset (fun i : ℕ => 2 ^ i) (s.sort_nodup (· ≤ ·))
-  rw [sort_toFinset] at h
-  rw [h, Nat.bitIndices_sum_map_two_pow (s.sortedLT_sort), sort_toFinset]
-
 theorem unique_number : Function.Injective (number (k := k)) := by
   intro b c h
   let e : Fin k ↪ ℕ := ⟨Fin.val, Fin.val_injective⟩
@@ -139,7 +134,8 @@ theorem unique_number : Function.Injective (number (k := k)) := by
     rw [Finset.sum_map, Finset.sum_map]
     exact h
   have he : b.val.map e = c.val.map e := by
-    rw [← decode (b.val.map e), h', decode]
+    rw [← Finset.toFinset_bitIndices_sum_two_pow (b.val.map e), h',
+      Finset.toFinset_bitIndices_sum_two_pow]
   exact Subtype.ext (map_injective _ he)
 
 def stride (i : ℕ) (j : Fin k) := 2 ^ j.val + (2 ^ k - 1) * i

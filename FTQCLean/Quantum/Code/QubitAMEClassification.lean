@@ -123,20 +123,6 @@ private theorem restrBits_mem_suppBits (T : Finset ι) (a : ι → F2) :
     restrBits T a ∈ suppBits T := by
   rw [mem_suppBits]; intro i hi; simp [restrBits, hi]
 
-omit [Fintype ι] in
-private theorem mixBits_self (T : Finset ι) (a : ι → F2) : mixBits T a a = a := by
-  funext i; by_cases hi : i ∈ T <;> simp [mixBits, hi]
-
-omit [Fintype ι] in
-private theorem mixBits_mixBits_left (T : Finset ι) (a b u : ι → F2) :
-    mixBits T (mixBits T a b) u = mixBits T a u := by
-  funext i; by_cases hi : i ∈ T <;> simp [mixBits, hi]
-
-omit [Fintype ι] in
-private theorem mixBits_mixBits_right (T : Finset ι) (a b u : ι → F2) :
-    mixBits T a (mixBits T b u) = mixBits T a u := by
-  funext i; by_cases hi : i ∈ T <;> simp [mixBits, hi]
-
 private theorem mixBits_compl (T : Finset ι) (a u : ι → F2) :
     mixBits Tᶜ a u = mixBits T u a := by
   funext i; by_cases hi : i ∈ T <;> simp [mixBits, hi]

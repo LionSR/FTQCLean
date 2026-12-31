@@ -11,6 +11,7 @@ import QICLean.Channel.Entanglement.MaxEntangledOverlap
 import QICLean.Channel.Entanglement.Separable
 import QICLean.Channel.KrausMap.KrausFamilyProd
 import QICLean.Entropy.Relative.RootFidelityRelativeEntropy
+import QICLean.Entropy.StrongSubadditivity.UnnormalizedStrongSubadditivity
 
 /-!
 # Dephasing without fresh qubits: a qubit survives only polynomially many steps
@@ -80,10 +81,6 @@ section Pinsker
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
 omit [DecidableEq m] in
-private theorem re_trace_nonneg {M : Matrix m m ℂ} (hM : M.PosSemidef) : 0 ≤ M.trace.re :=
-  (Complex.nonneg_iff.mp hM.trace_nonneg).1
-
-omit [DecidableEq m] in
 private theorem re_trace_conjTranspose_mul_mul_comm {O : Matrix m m ℂ} (hO : O.IsHermitian)
     (A B : Matrix m m ℂ) : (Bᴴ * O * A).trace.re = (Aᴴ * O * B).trace.re := by
   have h : Bᴴ * O * A = (Aᴴ * O * B)ᴴ := by
@@ -106,7 +103,7 @@ private theorem sq_sub_le_of_effect {Y D O : Matrix m m ℂ} (hO : O.PosSemidef)
       2 * (Dᴴ * O * Y).trace.re * t + (Yᴴ * O * Y).trace.re := by
     intro t
     have h : 0 ≤ ((t • D + Y)ᴴ * O * (t • D + Y)).trace.re :=
-      re_trace_nonneg (hO.conjTranspose_mul_mul_same (t • D + Y))
+      (hO.conjTranspose_mul_mul_same (t • D + Y)).re_trace_nonneg
     have he : ((t • D + Y)ᴴ * O * (t • D + Y)).trace.re = t * t * (Dᴴ * O * D).trace.re +
         t * (Dᴴ * O * Y).trace.re + t * (Yᴴ * O * D).trace.re + (Yᴴ * O * Y).trace.re := by
       simp only [conjTranspose_add, conjTranspose_smul, star_trivial, Matrix.add_mul,
@@ -117,10 +114,10 @@ private theorem sq_sub_le_of_effect {Y D O : Matrix m m ℂ} (hO : O.PosSemidef)
     linarith
   have hd := discrim_le_zero hquad
   rw [discrim] at hd
-  have hu0 := re_trace_nonneg (hO.conjTranspose_mul_mul_same D)
-  have hw0 := re_trace_nonneg (hO.conjTranspose_mul_mul_same Y)
-  have hu1 := re_trace_nonneg (hO1.conjTranspose_mul_mul_same D)
-  have hw1 := re_trace_nonneg (hO1.conjTranspose_mul_mul_same Y)
+  have hu0 := (hO.conjTranspose_mul_mul_same D).re_trace_nonneg
+  have hw0 := (hO.conjTranspose_mul_mul_same Y).re_trace_nonneg
+  have hu1 := (hO1.conjTranspose_mul_mul_same D).re_trace_nonneg
+  have hw1 := (hO1.conjTranspose_mul_mul_same Y).re_trace_nonneg
   simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, trace_sub, Complex.sub_re]
     at hu1 hw1
   rw [hexp]

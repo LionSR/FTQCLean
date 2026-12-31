@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import Mathlib.Data.Nat.Bitwise
 import FTQCLean.FT.Tower.SynLinear
 import FTQCLean.FT.Tower.Reflect.Num
 
@@ -192,16 +193,12 @@ theorem checkSums_one {good : ℕ → ℕ → Bool} {A : List ℕ} (h0 : good 0 
 a pair of fields of a signature. -/
 def pk (k a b : ℕ) : ℕ := a ||| (b <<< k)
 
-private theorem testBit_eq_false_of_lt {a i : ℕ} (h : a < 2 ^ i) : a.testBit i = false := by
-  rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt h]
-  rfl
-
 theorem testBit_pk (k a b i : ℕ) (ha : a < 2 ^ k) :
     (pk k a b).testBit i = if i < k then a.testBit i else b.testBit (i - k) := by
   rw [pk, Nat.testBit_or, Nat.testBit_shiftLeft]
   split_ifs with h
   · simp [show ¬ (k ≤ i) by omega]
-  · have : a.testBit i = false := testBit_eq_false_of_lt
+  · have : a.testBit i = false := Nat.testBit_eq_false_of_lt
       (lt_of_lt_of_le ha (Nat.pow_le_pow_right (by norm_num) (by omega)))
     simp [this, show k ≤ i by omega]
 
@@ -221,7 +218,7 @@ theorem pk_mod {k a : ℕ} (b : ℕ) (ha : a < 2 ^ k) : pk k a b % 2 ^ k = a := 
   by_cases h : i < k
   · simp [h]
   · simp only [h, decide_false, Bool.false_and]
-    exact (testBit_eq_false_of_lt
+    exact (Nat.testBit_eq_false_of_lt
       (lt_of_lt_of_le ha (Nat.pow_le_pow_right (by norm_num) (by omega)))).symm
 
 theorem pk_shiftRight {k a : ℕ} (b : ℕ) (ha : a < 2 ^ k) : pk k a b >>> k = b := by

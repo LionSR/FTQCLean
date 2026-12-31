@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Noise.KrausNoise
 import FTQCLean.FT.Tower.CoherentCliffordPolylog
+import QICLean.Analysis.Real.ComplexSqrt
 
 /-!
 # The threshold for independent non-stochastic noise on the quantum Clifford tower
@@ -327,10 +328,6 @@ theorem dampOp_false_sub_one (γ : ℝ) :
   simp only [dampOp, Complex.ofReal_sub, Complex.ofReal_one, sub_smul, one_smul]
   abel
 
-/-- The square of the complex coercion of a real square root. -/
-theorem sq_sqrt_C {x : ℝ} (hx : 0 ≤ x) : (Real.sqrt x : ℂ) ^ 2 = x := by
-  rw [← Complex.ofReal_pow, Real.sq_sqrt hx]
-
 /-- **Amplitude damping is a channel**: `N₀ᴴ N₀ + N₁ᴴ N₁ = 1`. -/
 theorem sum_dampOp_conj (hZ : Zᴴ = Z) (hZZ : Z * Z = 1) (hX : Xᴴ * X = 1) {γ : ℝ}
     (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) :
@@ -338,8 +335,8 @@ theorem sum_dampOp_conj (hZ : Zᴴ = Z) (hZZ : Z * Z = 1) (hX : Xᴴ * X = 1) {�
   rw [Fintype.sum_bool, dampOp_true_conj hZ hZZ hX]
   change _ + (_ • 1 + _ • Z)ᴴ * (_ • 1 + _ • Z) = _
   rw [conj_mul_pauli_real hZ hZZ, pauli_add]
-  have hs := sq_sqrt_C (by linarith : 0 ≤ 1 - γ)
-  have hr := sq_sqrt_C hγ0
+  have hs := Complex.ofReal_sqrt_sq (1 - γ) (by linarith)
+  have hr := Complex.ofReal_sqrt_sq γ hγ0
   push_cast at hs hr ⊢
   refine pauli_eq_one Z ?_ ?_
   · linear_combination hr / 2 + hs / 2
@@ -370,8 +367,8 @@ theorem posSemidef_dampOp_close (hZ : Zᴴ = Z) (hZZ : Z * Z = 1) (hX : Xᴴ * X
           ((1 : ℂ) • 1 + (1 : ℂ) • Z)) := by
     rw [hW, dampOp_false_sub_one, conj_mul_pauli_real hZ hZZ, dampOp_true_conj hZ hZZ hX,
       pauli_add, pauli_sub, pauli_smul, Real.sq_sqrt (by linarith)]
-    have hs := sq_sqrt_C (by linarith : 0 ≤ 1 - γ)
-    have hr := sq_sqrt_C hγ0
+    have hs := Complex.ofReal_sqrt_sq (1 - γ) (by linarith)
+    have hr := Complex.ofReal_sqrt_sq γ hγ0
     push_cast at hs hr ⊢
     refine pauli_congr Z ?_ ?_
     · linear_combination (-1 / 2 : ℂ) * hs + (-1 / 2 : ℂ) * hr

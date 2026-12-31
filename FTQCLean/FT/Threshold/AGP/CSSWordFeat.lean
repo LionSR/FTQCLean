@@ -120,9 +120,6 @@ theorem fval_vf_eq_zero_iff (l : List ℕ) (s : ℕ) :
 theorem toNat_xor (a b : Bool) : a.toNat ^^^ b.toNat = (a + b).toNat := by
   cases a <;> cases b <;> rfl
 
-theorem toNat_bne_zero (a : Bool) : (a.toNat != 0) = a := by
-  cases a <;> rfl
-
 /-- The word of one block. -/
 theorem xw_one (s a : ℕ) : xw s [a] = wd s a := by
   simp [xw]
@@ -146,7 +143,7 @@ theorem fails_restSpec (p : Pic) (s : ℕ) : restSpec.Fails p s ↔
   simp only [Spec.Fails, restSpec, List.map_cons, List.map_nil, List.getD_cons_succ,
     List.getD_cons_zero]
   rw [fval_par, nz_fval_syn, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, toNat_xor,
-    toNat_bne_zero, xw_two, xw_two, xw_two, xw_two]
+    Bool.toNat_bne_zero, xw_two, xw_two, xw_two, xw_two]
 
 /-- **The measurement exRec is incorrect** only in the picture of its measurement, exactly when
 the change of parity from the input to the measured word and the syndromes of both relative to the
@@ -156,7 +153,7 @@ theorem fails_measSpec (x : Bool) (p : Pic) (s : ℕ) : (measSpec x).Fails p s �
       nzW (wd s 126 + wd s (ancBase p 0))) = true := by
   simp only [Spec.Fails, measSpec, List.map_cons, List.map_nil, List.getD_cons_succ,
     List.getD_cons_zero, Bool.and_eq_true, decide_eq_true_eq]
-  rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, toNat_bne_zero, xw_two, xw_two,
+  rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, Bool.toNat_bne_zero, xw_two, xw_two,
     xw_two]
 
 /-- **The preparation exRec is incorrect** only in the picture of its preparation, exactly when
@@ -168,8 +165,8 @@ theorem fails_prepSpec (plus : Bool) (p : Pic) (s : ℕ) : (prepSpec plus).Fails
   by_cases hp : p = ownPic plus
   · simp only [Spec.Fails, prepSpec, hp, ↓reduceIte, List.map_cons, List.map_nil,
       List.getD_cons_succ, List.getD_cons_zero, decide_true, Bool.true_and, true_and]
-    rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, toNat_bne_zero, xw_one, xw_one,
-      xw_two]
+    rw [fval_par, nz_fval_syn, nz_fval_syn, toNat_xor, toNat_xor, Bool.toNat_bne_zero,
+      xw_one, xw_one, xw_two]
   · simp only [Spec.Fails, prepSpec, hp, decide_false, Bool.false_and,
       Bool.false_eq_true, false_and]
 
@@ -192,8 +189,8 @@ theorem fails_cnotASpec (p : Pic) (s : ℕ) : cnotASpec.Fails p s ↔
     List.getD_cons_zero, Bool.or_eq_true]
   rw [fval_par, fval_par, nz_fval_syn, nz_fval_syn, nz_fval_syn, nz_fval_syn, nz_fval_syn,
     nz_fval_syn, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor, toNat_xor,
-    toNat_bne_zero, toNat_bne_zero, xw_two, xw_two, xw_two, xw_two, xw_three, xw_three, xw_two,
-    xw_two]
+    Bool.toNat_bne_zero, Bool.toNat_bne_zero, xw_two, xw_two, xw_two, xw_two, xw_three, xw_three,
+    xw_two, xw_two]
 
 /-! ### Acceptance from the verifier words -/
 

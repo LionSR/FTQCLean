@@ -261,11 +261,6 @@ def pop : ℕ → ℕ → ℕ
   | 0, _ => 0
   | n + 1, x => (x.testBit 0).toNat + pop n (x / 2)
 
-theorem xor_div_two (a b : ℕ) : (a ^^^ b) / 2 = a / 2 ^^^ b / 2 := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  simp only [Nat.testBit_div_two, Nat.testBit_xor]
-
 theorem pop_zero : ∀ n, pop n 0 = 0
   | 0 => rfl
   | n + 1 => by rw [pop, Nat.zero_div, pop_zero n, Nat.zero_testBit]; rfl
@@ -273,7 +268,7 @@ theorem pop_zero : ∀ n, pop n 0 = 0
 theorem pop_xor_le : ∀ (n a b : ℕ), pop n (a ^^^ b) ≤ pop n a + pop n b
   | 0, _, _ => Nat.zero_le _
   | n + 1, a, b => by
-    simp only [pop, xor_div_two, Nat.testBit_xor]
+    simp only [pop, Nat.xor_div_two, Nat.testBit_xor]
     have := pop_xor_le n (a / 2) (b / 2)
     cases a.testBit 0 <;> cases b.testBit 0 <;> simp <;> omega
 

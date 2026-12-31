@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSSChoiPair
 import FTQCLean.FT.Tower.SlotCode
+import QICLean.Analysis.Isometry.UnitPhaseScalar
 
 /-!
 # The encoded magic pair from a CSS state and a non-Clifford measurement of the slots
@@ -91,12 +92,6 @@ theorem zeta8_pow_eight : zeta8 ^ 8 = 1 := by
     ring
   rw [h, Complex.exp_two_pi_mul_I]
 
-/-- A complex number of norm `1` times its conjugate is `1`. -/
-private theorem star_mul_self_of_norm {z : ℂ} (h : ‖z‖ = 1) : star z * z = 1 := by
-  have := Complex.conj_mul' z
-  rw [h] at this
-  simpa using this
-
 /-- **The phases of the raw magic state**: `magicRho y y' = ζ^y conj(ζ^{y'}) / 2`. -/
 theorem magicRho_apply_zeta8 (y y' : Unit → F2) :
     magicRho y y' = 2⁻¹ * (zeta8 ^ (y ()).val * star (zeta8 ^ (y' ()).val)) := by
@@ -113,7 +108,7 @@ theorem magicRho_apply_zeta8 (y y' : Unit → F2) :
       ring
   have ht0 : t0 * star t0 = 1 := by
     rw [mul_comm]
-    refine star_mul_self_of_norm ?_
+    refine Complex.star_mul_self_of_norm_eq_one ?_
     have : (-1 : ℂ) * ((Real.pi / 8 : ℝ) : ℂ) * Complex.I = ((-(Real.pi / 8) : ℝ) : ℂ) *
         Complex.I := by
       push_cast
@@ -322,7 +317,7 @@ theorem sum_slotProj_apply {R : Type} (A : SlotCode S) (ρ : Matrix (R ⊕ S →
   have hφ : ∀ c : S → F2, A.slotPhase ^ hammingNorm c * star (A.slotPhase ^ hammingNorm c) = 1 :=
     fun c => by
       rw [mul_comm]
-      exact star_mul_self_of_norm (by rw [norm_pow, norm_slotPhase, one_pow])
+      exact Complex.star_mul_self_of_norm_eq_one (by rw [norm_pow, norm_slotPhase, one_pow])
   have h2 : ((2 : ℂ) ^ Fintype.card S) ≠ 0 := pow_ne_zero _ two_ne_zero
   have hinner : ∀ c c' : S → F2, ∑ σ : S → F2, A.slotAmp σ c * ρ (Sum.elim u c) (Sum.elim v c') *
       star (A.slotAmp σ c') = if c = c' then (2 : ℂ) ^ Fintype.card S *

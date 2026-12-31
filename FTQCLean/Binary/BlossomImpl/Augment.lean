@@ -349,7 +349,7 @@ theorem coverFC_val (c : Conc V) :
         simp only [coverSubC, bind_val, coverVertexC_val, coverFC_val c f]
       simp only [coverFC, coverF, bind_val, op_val, hX, decide_eq_true_eq, ↓reduceIte,
         subIdxC_val, foldlC_val, h1, coverEdgeC_val]
-      rw [Costed.foldl_union_eq, Costed.foldl_ite_union_eq, Costed.toFinset_range, coverOf,
+      rw [Costed.foldl_union_eq, Costed.foldl_ite_union_eq, List.toFinset_range, coverOf,
         union_assoc]
     · simp [coverFC, coverF, hX]
 
@@ -427,7 +427,7 @@ def pathSetC (k : ℕ) (node : ℕ → Finset V) : Costed (Finset V) :=
 theorem pathSetC_val (k : ℕ) (node : ℕ → Finset V) :
     (pathSetC k node).val = (range (k + 1)).biUnion node := by
   simp only [pathSetC, foldlC_val, bind_val, op_val, Costed.union_val]
-  rw [Costed.foldl_union_eq, empty_union, Costed.toFinset_range]
+  rw [Costed.foldl_union_eq, empty_union, List.toFinset_range]
 
 theorem pathSetC_cost_le (k : ℕ) (node : ℕ → Finset V) :
     (pathSetC k node).cost ≤ ∑ t ∈ range (k + 1), (node t).card + 2 * (k + 1) := by
@@ -588,7 +588,7 @@ theorem augMC_val [Fintype V] (hvs : ∀ v, v ∈ vs) (c : Conc V) (k : ℕ) (no
   rw [oldEdges_eq vs hvs c (fun v => ∃ t ≤ k, v ∈ node t)]
   simp only [foldlC_val, evenEdgeC_val, coverNodeC_val]
   rw [Costed.foldl_ite_union_eq, Costed.foldl_union_eq]
-  simp only [Costed.toFinset_range]
+  simp only [List.toFinset_range]
   rfl
 
 /-- Distinct nodes of `c.S` along a path are disjoint: together they have at most `n` vertices,

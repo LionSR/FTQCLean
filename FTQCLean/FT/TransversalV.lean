@@ -104,9 +104,6 @@ private theorem omegaBar_mul_omega' : omegaBar * omega = 1 := by
 private theorem omegaBar_mul_I : omegaBar * Complex.I = omega := by
   rw [← omega_mul_omega', ← mul_assoc, omegaBar_mul_omega', one_mul]
 
-private theorem omega_mul_neg_I : omega * -Complex.I = omegaBar := by
-  linear_combination Complex.I * omegaBar_mul_I + (-omegaBar) * Complex.I_mul_I
-
 private theorem omega_pow_eight : omega ^ 8 = 1 := by
   rw [show omega ^ 8 = (omega * omega) ^ 4 by ring, omega_mul_omega', Complex.I_pow_four]
 

@@ -369,25 +369,6 @@ private theorem trace_posSemidef_re {n : Type*} [Fintype n]
     exact Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
   · rw [htr, Complex.ofReal_re]
 
-private theorem eq_zero_of_posSemidef_trace_zero {n : Type*} [Fintype n]
-    {M : Matrix n n ℂ} (hM : M.PosSemidef) (h0 : M.trace.re = 0) : M = 0 := by
-  obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hM
-  have hre : ∑ i : Fin m, ∑ x : n, ‖u i x‖ ^ 2 = 0 := by
-    rw [← h0, trace_sum, Complex.re_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    change (∑ x : n, ‖u i x‖ ^ 2) = (pureMat (u i)).trace.re
-    rw [trace_pureMat, star_dot_self_eq_sum_normSq]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  have hi : ∑ x : n, ‖u i x‖ ^ 2 = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg
-      (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)).1 hre i (Finset.mem_univ i)
-  have hu : u i = 0 := by
-    ext x
-    have hx : ‖u i x‖ ^ 2 = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => sq_nonneg _)).1 hi x (Finset.mem_univ x)
-    exact norm_eq_zero.1 (sq_eq_zero_iff.1 hx)
-  simp [hu]
-
 private theorem posSemidef_kronecker {A B : Type*} [Finite A] [Finite B]
     {α : Matrix A A ℂ} {β : Matrix B B ℂ} (hα : α.PosSemidef) (hβ : β.PosSemidef) :
     (α ⊗ₖ β).PosSemidef := by
@@ -460,8 +441,8 @@ theorem mem_sep_apply_prod_of_isSepCP {A B : Type*} [Fintype A] [Fintype B]
       have hle : a r * b r ≤ 0 := not_lt.1 (by simpa [sPos] using hr)
       have h0 : a r * b r = 0 := le_antisymm hle (mul_nonneg (ha_nn r) (hb_nn r))
       rcases mul_eq_zero.1 h0 with ha0 | hb0
-      · simp [eq_zero_of_posSemidef_trace_zero (hM_psd r) ha0]
-      · simp [eq_zero_of_posSemidef_trace_zero (hN_psd r) hb0]
+      · simp [(hM_psd r).eq_zero_of_re_trace_eq_zero ha0]
+      · simp [(hN_psd r).eq_zero_of_re_trace_eq_zero hb0]
     rw [← Finset.sum_subset (Finset.filter_subset _ _) (fun r _ hr => hzero r hr)]
     refine Finset.sum_congr rfl fun r hr => ?_
     have hpos : 0 < a r * b r := (Finset.mem_filter.1 hr).2

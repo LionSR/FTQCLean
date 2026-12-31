@@ -686,7 +686,7 @@ def cycSetC (cy : Cyc V) : Costed (Finset V) :=
 
 theorem cycSetC_val (cy : Cyc V) : (cycSetC cy).val = cycSet cy := by
   simp only [cycSetC, foldlC_val, bind_val, op_val, Costed.union_val]
-  rw [foldl_union_eq, empty_union, Costed.toFinset_range, cycSet]
+  rw [foldl_union_eq, empty_union, List.toFinset_range, cycSet]
 
 theorem cycSetC_cost_le [Fintype V] (cy : Cyc V)
     (hdisj : ∀ t < cy.n, ∀ t' < cy.n, ∀ v, v ∈ cy.C t → v ∈ cy.C t' → t = t') :

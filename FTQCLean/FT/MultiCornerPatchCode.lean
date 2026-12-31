@@ -156,10 +156,6 @@ theorem val_add_one_of_lt {j : Fin (R + 1)} (h : (j : ℕ) < R) :
     ((j + 1 : Fin (R + 1)) : ℕ) = j + 1 := by
   rw [Fin.val_add_one_of_lt (by rw [Fin.lt_last_iff_ne_last]; intro e; rw [e] at h; simp at h)]
 
-/-- An index not below `R` is the last one. -/
-theorem eq_last_of_not_lt {j : Fin (R + 1)} (h : ¬ (j : ℕ) < R) : j = Fin.last R :=
-  Fin.ext (by have := j.isLt; simp only [Fin.val_last]; omega)
-
 /-- The seam relation for a boundary `X` string. -/
 theorem xStr_seam (j : Fin (R + 1)) (s : Fin (R + 1) × Fin (m + 1)) :
     stackXL m j (j + 1) ⬝ᵥ stackSZ R m s + xPath j ⬝ᵥ stackSA R m s = 0 := by
@@ -167,7 +163,7 @@ theorem xStr_seam (j : Fin (R + 1)) (s : Fin (R + 1) × Fin (m + 1)) :
   · rw [xPath, ite_eq_left hj]
     exact stack_hls j (j + 1) (Fin.lt_def.2 (by rw [val_add_one_of_lt hj]; omega)) s
   · rw [xPath, ite_eq_right hj]
-    have hl := eq_last_of_not_lt hj
+    have hl := Fin.eq_last_of_not_lt hj
     rw [hl, Fin.last_add_one, stackXL_comm]
     rcases Nat.eq_zero_or_pos R with hR | hR
     · subst hR

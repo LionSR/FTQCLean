@@ -426,9 +426,6 @@ structure Covers (E : Finset (Sym2 V)) (T : Sym2 V → Prop) (Ω : Finset (Finse
   cover : cover N = X.erase s
   fits : ∀ B ∈ Ω, B ⊆ X → Fits N B (cyc B)
 
-theorem sym2_nonempty (e : Sym2 V) : e.toFinset.Nonempty :=
-  ⟨e.out.1, Sym2.mem_toFinset.mpr (Sym2.out_fst_mem e)⟩
-
 /-- The vertex of the sub-node `C i` that the cover of a blossom around `s ∈ C j` leaves to the
 cycle edges: `s` itself in `C j`, the end of the matched cycle edge leaving `C i` at odd
 distance from `j`, and the end of the edge entering it otherwise. -/
@@ -595,7 +592,7 @@ theorem covers_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s : V} {
       · exact fun he => memN.mpr (Or.inl ⟨i, hi, he⟩)
       · intro he
         rcases memN.mp he with ⟨k, hk, he⟩ | ⟨p, hp, rfl⟩
-        · obtain ⟨v, hv⟩ := sym2_nonempty e
+        · obtain ⟨v, hv⟩ := Sym2.toFinset_nonempty e
           have := idx hk hi ((hN k hk).inside _ he hv) (hBi (heB hv))
           subst this
           exact he

@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.PercolationUpperBound
 import FTQCLean.Quantum.Channel.DiamondNorm
 import QICLean.Analysis.FunctionalCalculus.MatrixSqrt
+import QICLean.Channel.Schmidt.MaximalOverlap
 
 /-!
 # Entanglement-breaking percolation: optimality, diamond norm, amplitude damping, coin-aware R3
@@ -394,15 +395,6 @@ theorem exists_krausFamily_of_choiM (Φ : M2 →ₗ[ℂ] M2) (hCP : (choiM Φ).P
       rw [← hSS, Matrix.mul_apply]
     rw [hmul, choiM_apply]
 
-/-- Trace of a Hermitian matrix is real. -/
-private theorem isHermitian_trace_eq_re {n : Type*} [Fintype n] {A : Matrix n n ℂ}
-    (hA : A.IsHermitian) : A.trace = (A.trace.re : ℂ) := by
-  have hstar : star A.trace = A.trace := by
-    rw [← Matrix.trace_conjTranspose, hA.eq]
-  have him := congrArg Complex.im hstar
-  simp only [Complex.star_def, Complex.conj_im] at him
-  exact Complex.ext rfl (by simp; linarith)
-
 /-- A `2 × 2` positive semidefinite matrix with zero trace is zero. -/
 private theorem eq_zero_of_posSemidef_trace_eq_zero {A : M2} (hA : A.PosSemidef)
     (htr : A.trace.re = 0) : A = 0 := by
@@ -463,7 +455,7 @@ theorem isMeasurePrepare_of_choiM_eq_sum_kronecker {β : Type} [Fintype β]
   classical
   let t : β → ℝ := fun b => (Wout b).trace.re
   have ht_eq : ∀ b, (Wout b).trace = (t b : ℂ) := fun b =>
-    isHermitian_trace_eq_re (hWout b).isHermitian
+    (hWout b).isHermitian.trace_eq_ofReal_re
   have ht_nonneg : ∀ b, 0 ≤ t b := fun b => by
     have h := (hWout b).trace_nonneg
     rw [ht_eq b] at h

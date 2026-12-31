@@ -136,7 +136,7 @@ theorem n_prepSpec (plus : Bool) : (prepSpec plus).n = 199 := by
 
 /-- Two numbers differ exactly when their sum is nonzero. -/
 theorem ne_iff_of_xor_eq {a b c : ℕ} (h : a ^^^ b = c) : a ≠ b ↔ c ≠ 0 := by
-  rw [← h, Ne, Ne, xor_eq_zero_iff]
+  rw [← h, Ne, Ne, Nat.xor_eq_zero_iff]
 
 /-- A statement about the numbers below `2` is a statement about `0` and `1`. -/
 theorem forall_lt_two {P : ℕ → Prop} : (∀ i < 2, P i) ↔ P 0 ∧ P 1 :=

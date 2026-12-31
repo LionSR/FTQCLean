@@ -105,16 +105,8 @@ noncomputable def lam : ℝ := 1 + Real.sqrt 2
 theorem sqrt_two_mul_self : Real.sqrt 2 * Real.sqrt 2 = 2 :=
   Real.mul_self_sqrt (by norm_num)
 
-theorem one_lt_sqrt_two' : 1 < Real.sqrt 2 := by
-  have h := sqrt_two_mul_self
-  nlinarith [Real.sqrt_nonneg 2]
-
-theorem sqrt_two_lt_three_halves : Real.sqrt 2 < 3 / 2 := by
-  have h := sqrt_two_mul_self
-  nlinarith [Real.sqrt_nonneg 2]
-
 theorem one_lt_lam : 1 < lam := by
-  have := one_lt_sqrt_two'
+  have := Real.one_lt_sqrt_two
   unfold lam
   linarith
 
@@ -128,7 +120,7 @@ theorem lam_mul_sqrt_two_sub_one : lam * (Real.sqrt 2 - 1) = 1 := by
 
 theorem lam_cube_le : lam ^ 3 ≤ 16 := by
   have h := sqrt_two_mul_self
-  have h2 := sqrt_two_lt_three_halves
+  have h2 := Real.sqrt_two_lt_three_halves
   have e : lam ^ 3 = 7 + 5 * Real.sqrt 2 := by
     unfold lam
     linear_combination (Real.sqrt 2 + 3) * h
@@ -179,7 +171,7 @@ theorem solvable_of_lam {x y r R : ℝ}
   have hs := sqrt_two_mul_self
   have hl := lam_mul_sqrt_two_sub_one
   have hl0 := lam_pos
-  have hsl : 0 ≤ Real.sqrt 2 - 1 := by linarith [one_lt_sqrt_two']
+  have hsl : 0 ≤ Real.sqrt 2 - 1 := by linarith [Real.one_lt_sqrt_two]
   refine ⟨2 * b - a, a - b, ?_, ?_⟩
   · have := abs_le_of_eq_mul hsl
       (X := ((2 * b - a : ℤ) : ℝ) + ((a - b : ℤ) : ℝ) * Real.sqrt 2 - x)
@@ -207,7 +199,7 @@ theorem solvable_of_mu {x y r R : ℝ}
   have hs := sqrt_two_mul_self
   have hl := lam_mul_sqrt_two_sub_one
   have hl0 := lam_pos
-  have hsl : 0 ≤ Real.sqrt 2 - 1 := by linarith [one_lt_sqrt_two']
+  have hsl : 0 ≤ Real.sqrt 2 - 1 := by linarith [Real.one_lt_sqrt_two]
   refine ⟨a + 2 * b, a + b, ?_, ?_⟩
   · have := abs_le_of_eq_mul hl0.le
       (X := ((a + 2 * b : ℤ) : ℝ) + ((a + b : ℤ) : ℝ) * Real.sqrt 2 - x)
