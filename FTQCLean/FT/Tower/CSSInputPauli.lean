@@ -379,14 +379,6 @@ noncomputable def sigmaTensor (ρ : ∀ i, Matrix (B i → F2) (B i → F2) ℂ)
     Matrix ((Σ i, B i) → F2) ((Σ i, B i) → F2) ℂ :=
   Matrix.of fun u v => ∏ i, ρ i (fun q => u ⟨i, q⟩) fun q => v ⟨i, q⟩
 
-theorem sg_sum {κ : Type} (s : Finset κ) (f : κ → F2) : F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s,
-  F2.sign ℂ (f i) :=
-  by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [sum_insert hi, prod_insert hi, F2.sign_add, ih]
-
 /-- **The coefficients of a tensor product** are the products of the coefficients of the
 factors at the restricted points. -/
 theorem ppCoef_sigmaTensor (ρ : ∀ i, Matrix (B i → F2) (B i → F2) ℂ) (x z : (Σ i, B i) → Bool) :
@@ -397,7 +389,7 @@ theorem ppCoef_sigmaTensor (ρ : ∀ i, Matrix (B i → F2) (B i → F2) ℂ) (x
   · rw [Fintype.card_sigma, Finset.prod_inv_distrib, Finset.prod_pow_eq_pow_sum]
   · refine Fintype.sum_equiv (Equiv.piCurry fun _ _ => F2) _ _ fun u => ?_
     simp only [sigmaTensor, Matrix.of_apply, Equiv.piCurry_apply]
-    rw [Finset.prod_mul_distrib, dotProduct, Fintype.sum_sigma, sg_sum]
+    rw [Finset.prod_mul_distrib, dotProduct, Fintype.sum_sigma, CSSTower.sg_finset_sum]
     rfl
 
 end Sigma

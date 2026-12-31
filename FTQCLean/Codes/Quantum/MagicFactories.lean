@@ -77,7 +77,7 @@ N. Harle, A. Keesling, A. Lukin, S. Ma, N. Maskara, M. Miranda, D. Bluvstein, an
 
 ## Main definitions
 
-* `signOfBool`, `weightedSum`, `signedWeight`, `phase8`: signed Hamming weight algebra and
+* `F2.boolSpin`, `weightedSum`, `signedWeight`, `phase8`: signed Hamming weight algebra and
   eighth-root-of-unity phase character on `ZMod 8`.
 * `Clifford.transversalSignedT`, `Clifford.signedTGlobalAngle`: single-block transversal signed
   `T / T†` diagonal unitary.
@@ -137,32 +137,24 @@ open Finset Matrix Module
 
 section SignedWeightAlgebra
 
-/-- The integer sign `±1` associated to a Boolean (`true ↦ 1`, `false ↦ -1`). -/
-def signOfBool (b : Bool) : ℤ :=
-  if b then 1 else -1
-
-@[simp] theorem signOfBool_true : signOfBool true = 1 := rfl
-
-@[simp] theorem signOfBool_false : signOfBool false = -1 := rfl
-
 /-- The `s`-weighted integer sum `∑ q, s q * (x q).val` of a binary vector `x : ι → F2`. -/
 def weightedSum {ι : Type*} [Fintype ι] (s : ι → ℤ) (x : ι → F2) : ℤ :=
   ∑ q : ι, s q * ((x q).val : ℤ)
 
 /-- The signed Hamming weight of `x : ι → F2` with respect to per-qubit signs `sgn : ι → Bool`. -/
 def signedWeight {ι : Type*} [Fintype ι] (sgn : ι → Bool) (x : ι → F2) : ℤ :=
-  weightedSum (fun q => signOfBool (sgn q)) x
+  weightedSum (fun q => F2.boolSpin ℤ (sgn q)) x
 
 /-- For the all-`true` sign assignment, `signedWeight` is the ordinary Hamming weight. -/
 theorem signedWeight_true {ι : Type*} [Fintype ι] (x : ι → F2) :
     signedWeight (fun _ => true) x = (hammingNorm x : ℤ) := by
-  simp only [signedWeight, weightedSum, signOfBool_true, one_mul, F2.hammingNorm_eq_sum_val,
+  simp only [signedWeight, weightedSum, F2.boolSpin_true, one_mul, F2.hammingNorm_eq_sum_val,
     Nat.cast_sum]
 
 /-- For the all-`false` sign assignment, `signedWeight` is the negated Hamming weight. -/
 theorem signedWeight_false {ι : Type*} [Fintype ι] (x : ι → F2) :
     signedWeight (fun _ => false) x = -(hammingNorm x : ℤ) := by
-  simp only [signedWeight, weightedSum, signOfBool_false, neg_one_mul, Finset.sum_neg_distrib,
+  simp only [signedWeight, weightedSum, F2.boolSpin_false, neg_one_mul, Finset.sum_neg_distrib,
     F2.hammingNorm_eq_sum_val, Nat.cast_sum]
 
 /-- Modulo `2`, `signedWeight sgn x` agrees with `hammingNorm x`, so multiplying by `4` in `ZMod 8`
@@ -174,8 +166,8 @@ theorem four_mul_signedWeight_zmod8 {ι : Type*} [Fintype ι] (sgn : ι → Bool
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [← mul_assoc]
   cases sgn q
-  · rw [signOfBool_false, Int.cast_neg, Int.cast_one, show (4 : ZMod 8) * -1 = 4 by decide]
-  · rw [signOfBool_true, Int.cast_one, mul_one]
+  · rw [F2.boolSpin_false, Int.cast_neg, Int.cast_one, show (4 : ZMod 8) * -1 = 4 by decide]
+  · rw [F2.boolSpin_true, Int.cast_one, mul_one]
 
 private theorem mod_two_eq_choose_zmod8 (c : ℕ) :
     ((c % 2 : ℕ) : ZMod 8) =
@@ -400,11 +392,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 (`R_{π/8}`) where `sgn q = true` and `T†` (`R_{-π/8}`) where `sgn q = false`. -/
 noncomputable def transversalSignedT (sgn : ι → Bool) :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun q => Qubit.rot ((signOfBool (sgn q) : ℝ) * (Real.pi / 8))
+  Matrix.piKron fun q => Qubit.rot ((F2.boolSpin ℤ (sgn q) : ℝ) * (Real.pi / 8))
 
 /-- Global phase angle `-(∑ q, ±1) * (π / 8)` of `Clifford.transversalSignedT sgn`. -/
 noncomputable def signedTGlobalAngle (sgn : ι → Bool) : ℝ :=
-  -(∑ q : ι, (signOfBool (sgn q) : ℝ)) * (Real.pi / 8)
+  -(∑ q : ι, (F2.boolSpin ℤ (sgn q) : ℝ)) * (Real.pi / 8)
 
 /-- For the all-`true` sign assignment, `transversalSignedT` is the uniform `transversalT`. -/
 theorem transversalSignedT_true :
@@ -431,13 +423,13 @@ theorem transversalSignedT_eq_diagonal (sgn : ι → Bool) :
     transversalSignedT sgn = Matrix.diagonal fun s =>
       Complex.exp ((signedTGlobalAngle sgn : ℂ) * Complex.I) *
         phase8 (signedWeight sgn s : ZMod 8) := by
-  have h1 : -(∑ q, (((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) =
+  have h1 : -(∑ q, (((F2.boolSpin ℤ (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) =
       (signedTGlobalAngle sgn : ℂ) := by
     simp only [signedTGlobalAngle]
     push_cast
     rw [neg_mul, Finset.sum_mul]
   have h2 : ∀ s : ι → F2,
-      ∑ q, 2 * ((((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) * ((s q).val : ℂ) =
+      ∑ q, 2 * ((((F2.boolSpin ℤ (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) * ((s q).val : ℂ) =
         (signedWeight sgn s : ℂ) * (Real.pi / 4) := fun s => by
     simp only [signedWeight, weightedSum]
     push_cast
@@ -1052,8 +1044,8 @@ private theorem hammingNorm_bh (m : ℕ) (v : BHQubit m → F2) :
 private theorem signedWeight_bh (m : ℕ) (v : BHQubit m → F2) :
     signedWeight (bhSign m) v =
       (∑ j : Fin (2 * m), ∑ t : Fin 3,
-        signOfBool (bhSign m (Sum.inl (j, t))) * ((v (Sum.inl (j, t))).val : ℤ)) +
-      ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) * ((v (Sum.inr d)).val : ℤ) := by
+        F2.boolSpin ℤ (bhSign m (Sum.inl (j, t))) * ((v (Sum.inl (j, t))).val : ℤ)) +
+      ∑ d : Fin 8, F2.boolSpin ℤ (bhSign m (Sum.inr d)) * ((v (Sum.inr d)).val : ℤ) := by
   rw [signedWeight, weightedSum, Fintype.sum_sum_type, Fintype.sum_prod_type]
 
 private theorem fin3_cases (r : Fin 3) : r = 0 ∨ r = 1 ∨ r = 2 := by
@@ -1483,10 +1475,10 @@ private theorem mul_signedWeight_bh_eq_zero {m : ℕ} {v : BHQubit m → F2} (c 
     rw [signedWeight_bh]
     push_cast
     congr 1
-    · simp [hu, bhSign, signOfBool]
+    · simp [hu, bhSign, F2.boolSpin]
     · refine Finset.sum_congr rfl fun d _ => ?_
       rw [hw, bhSign]
-      split_ifs <;> simp [signOfBool]
+      split_ifs <;> simp [F2.boolSpin]
   rw [hs]
   rcases Nat.even_or_odd' m with ⟨q, rfl | rfl⟩
   · simp only [Nat.mul_mod_right, true_and]
@@ -1600,7 +1592,7 @@ theorem bravyiHaah_uniform_transversalT_logical_of_odd {m : ℕ} (hm : m % 2 = 1
   rw [Clifford.transversalSignedT_true] at h
   have hang : (Clifford.signedTGlobalAngle (fun _ : BHQubit m => true) : ℂ) * Complex.I =
       -(6 * m + 8 : ℂ) * (Real.pi / 8) * Complex.I := by
-    simp only [Clifford.signedTGlobalAngle, signOfBool_true, Int.cast_one, Finset.sum_const,
+    simp only [Clifford.signedTGlobalAngle, F2.boolSpin_true, Int.cast_one, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul, mul_one, bravyiHaah_card]
     push_cast
     ring

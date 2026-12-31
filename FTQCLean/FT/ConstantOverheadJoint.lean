@@ -212,8 +212,8 @@ noncomputable def jointErr (ctrl : Record β Q Cp Cb act D → ℕ → Fin a)
     (y : JointRecord G k Cp Cb) (l : RegLoc β Q Cp Cb S D) : Pauli2 :=
   ∑ z with d z = l, E.main y z +
     ∑ j : Σ x, FacReg act Q D a x with facPlace act pt j = l ∧ Used ctrl y.2 j.1,
-      ((bf (((B j.1).err (E.fac y j.1) (y.1 j.1)).1 j.2),
-        bf (((B j.1).err (E.fac y j.1) (y.1 j.1)).2 j.2)), 0)
+      ((F2.ofBool (((B j.1).err (E.fac y j.1) (y.1 j.1)).1 j.2),
+        F2.ofBool (((B j.1).err (E.fac y j.1) (y.1 j.1)).2 j.2)), 0)
 
 omit [DecidableEq Cp] [DecidableEq Cb] in
 /-- The outputs of a factory are used after it has ended. -/

@@ -391,7 +391,7 @@ theorem prod_sBit_mul_sgn {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [
   have h2 : (∏ q : Q, if cfgIdx live t (Sum.inr q) = true then
       (if W.sBit (live := live) (Sum.inr q) then (-1 : ℂ) else 1) else 1) =
       F2.sign ℂ (W.z ⬝ᵥ t.2) := by
-    rw [dotProduct, sg_sum]
+    rw [dotProduct, CSSTower.sg_finset_sum]
     refine Fintype.prod_congr _ _ fun q => ?_
     simp only [cfgIdx, BFr.sBit, Sum.elim_inr, sg_mul_eq_ite]
     rfl

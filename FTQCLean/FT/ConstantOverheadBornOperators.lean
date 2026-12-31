@@ -112,7 +112,7 @@ noncomputable def teleO (ctrl : ℕ → Fin a) (e : RegLoc β Q Cp Cb S D → Pa
 
 /-- The known corrections of the factories. -/
 noncomputable def corO (s : FacRecord G k) (x : (Fin D × Fin a) ⊕ β) (q : FacReg act Q D a x) :
-    F2 × F2 := (bf ((facCor G k s x).1 q), bf ((facCor G k s x).2 q))
+    F2 × F2 := (F2.ofBool ((facCor G k s x).1 q), F2.ofBool ((facCor G k s x).2 q))
 
 theorem roundOp_eq (pt : β → Fin D) (ctrl : ℕ → Fin a) (e : RegLoc β Q Cp Cb S D → Pauli2)
     (y : JointRecord G k Cp Cb) (t : Fin D) : roundOp G k Pp τp Pb τb pt ctrl e y t =
@@ -262,7 +262,7 @@ noncomputable def facState (E : JointStrategy clk d Φ) (y : JointRecord G k Cp 
 /-- The errors of the outputs of the factories. -/
 noncomputable def errO (E : JointStrategy clk d Φ) (B : ∀ x, Branch (G x).get k k (inPart Φ x))
     (y : JointRecord G k Cp Cb) (x : (Fin D × Fin a) ⊕ β) (q : FacReg act Q D a x) : F2 × F2 :=
-  (bf (((B x).err (E.fac y x) (y.1 x)).1 q), bf (((B x).err (E.fac y x) (y.1 x)).2 q))
+  (F2.ofBool (((B x).err (E.fac y x) (y.1 x)).1 q), F2.ofBool (((B x).err (E.fac y x) (y.1 x)).2 q))
 
 /-- The output of the factory `x`: the state of its word with the known correction `v` and the
 error `w`. -/

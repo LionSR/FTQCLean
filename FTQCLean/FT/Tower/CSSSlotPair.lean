@@ -367,7 +367,7 @@ theorem slotPhase_pow_hammingNorm_add (A : SlotCode S) (c e : S → F2) :
       ∏ i, ∑ y : F2, A.slotTwistCoef (e i) y * F2.sign ℂ (y * c i) := by
     rw [prod_univ_sum, Fintype.piFinset_univ]
     refine sum_congr rfl fun u _ => ?_
-    rw [dotProduct, sg_sum, ← prod_mul_distrib]
+    rw [dotProduct, CSSTower.sg_finset_sum, ← prod_mul_distrib]
   rw [hexp, F2.hammingNorm_eq_sum_val, F2.hammingNorm_eq_sum_val, ← prod_pow_eq_pow_sum,
     ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ => ?_

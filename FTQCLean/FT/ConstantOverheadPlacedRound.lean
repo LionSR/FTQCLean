@@ -100,10 +100,10 @@ theorem newPauli_mulVec_deliver (pt : β → ℕ) (n : ℕ) (v : β → Q → F2
       deliver (fun b => pmat (fun q => (v b q).1) (fun q => (v b q).2) *ᵥ χ b) pt n ψ := by
   funext d
   have h1 : ∀ (s : Finset (Born pt (n + 1))) (f : Born pt (n + 1) → F2),
-      sg (∑ b ∈ s, f b) = ∏ b ∈ s, sg (f b) := fun s f => by
+      F2.sign ℂ (∑ b ∈ s, f b) = ∏ b ∈ s, F2.sign ℂ (f b) := fun s f => by
     induction s using Finset.induction_on with
-    | empty => simp [sg]
-    | insert a s ha ih => rw [sum_insert ha, prod_insert ha, sg_add, ih]
+    | empty => simp
+    | insert a s ha ih => rw [sum_insert ha, prod_insert ha, F2.sign_add, ih]
   rw [newPauli, pmat_mulVec_apply, deliver, deliver, ← mul_assoc, dotProduct,
     Fintype.sum_prod_type, h1, ← prod_mul_distrib]
   refine congrArg₂ _ (prod_congr rfl fun b _ => ?_) (congrArg ψ (funext fun x => ?_))
@@ -111,7 +111,7 @@ theorem newPauli_mulVec_deliver (pt : β → ℕ) (n : ℕ) (v : β → Q → F2
     · simp only [hb, ite_true, Pi.add_apply]
       rw [pmat_mulVec_apply]
       rfl
-    · simp [hb, sg]
+    · simp [hb]
   · simp [x.1.property.ne]
 
 /-- Two Pauli operators with the sum `w + v` after `w` are `v`, up to a phase. -/

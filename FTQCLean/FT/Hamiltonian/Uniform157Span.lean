@@ -164,16 +164,6 @@ theorem measProj_X_mul_pmat (q : Q) (b : F2) :
       pmat_zero_zero]
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp <;> module
 
-/-- The projection of the measurement of `Z` absorbs `Z` with its sign. -/
-theorem measProj_Z_mul_pmat (q : Q) (b : F2) :
-    Pauli.measProj (Pauli.Z q) b * pmat 0 (Pi.single q 1) =
-      F2.sign ℂ b • Pauli.measProj (Pauli.Z q) b := by
-  rw [measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
-    CSSTower.pmat_mul_pmat, dotProduct_zero, F2.sign_zero, one_smul, F2.vec_add_self,
-      F2.vec_add_self,
-    pmat_zero_zero]
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp <;> module
-
 /-- **Every ideal instrument of a Clifford circuit has a sign Pauli**: a Pauli operator on the
 qubits of the location that multiplies the ideal Kraus operator of the bit `c` on the right by
 `(-1)^c` (`Z` or `X` at preparations and measurements, the identity at gates and waits). -/
@@ -188,7 +178,7 @@ theorem exists_pmat_skraus (β h p d : Bool) (op : Op Q) :
     · refine ⟨0, Pi.single q 1, zero_mem_supF _, hq q, fun c => ?_⟩
       simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
         Matrix.one_mul, baseH, baseKraus, Bool.false_eq_true, ↓reduceIte]
-      rw [Matrix.mul_assoc, measProj_Z_mul_pmat, Matrix.mul_smul]
+      rw [Matrix.mul_assoc, measProjZ_mul_Z, Matrix.mul_smul]
     · refine ⟨Pi.single q 1, 0, hq q, zero_mem_supF _, fun c => ?_⟩
       simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
         Matrix.one_mul, baseH, baseKraus, ↓reduceIte]
@@ -198,7 +188,7 @@ theorem exists_pmat_skraus (β h p d : Bool) (op : Op Q) :
     · refine ⟨0, Pi.single q 1, zero_mem_supF _, hq q, fun c => ?_⟩
       simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
         Matrix.one_mul, baseH, baseKraus, Bool.false_eq_true, ↓reduceIte]
-      exact measProj_Z_mul_pmat q _
+      exact measProjZ_mul_Z q _
     · refine ⟨Pi.single q 1, 0, hq q, zero_mem_supF _, fun c => ?_⟩
       simp only [skraus, hkraus, faultX_zero, faultZ_zero, toF_zero, pmat_zero_zero,
         Matrix.one_mul, baseH, baseKraus, ↓reduceIte]

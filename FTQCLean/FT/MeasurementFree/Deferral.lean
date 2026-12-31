@@ -225,15 +225,6 @@ theorem Z_mul_measProjZ (q : Q) (β : F2) :
   rw [measProj_Z, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, hZ]
   rcases F2.eq_zero_or_eq_one β with rfl | rfl <;> simp only [F2.sign_zero, F2.sign_one] <;> module
 
-/-- A projection onto an eigenspace of `Z` on the qubit `q` absorbs a `Z` on `q`, with its
-eigenvalue. -/
-theorem measProjZ_mul_Z (q : Q) (β : F2) :
-    Pauli.measProj (Pauli.Z q) β * pmat 0 (Pi.single q 1) =
-      F2.sign ℂ β • Pauli.measProj (Pauli.Z q) β := by
-  have hZ := pmatZ_mul_self q
-  rw [measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, hZ]
-  rcases F2.eq_zero_or_eq_one β with rfl | rfl <;> simp only [F2.sign_zero, F2.sign_one] <;> module
-
 /-- Moving a Pauli operator on the qubit `q` through a projection onto an eigenspace of `Z`
 on `q`: its `X` part flips the outcome. -/
 theorem measProjZ_mul_pmat_single (q : Q) (β x z : F2) :
@@ -863,10 +854,6 @@ theorem cqOf_cnot_prep {l : lv.B.L} {q : lv.B.Q} (hm : isMeasAt lv l = false)
     · by_cases h : crec lv c = r <;> simp [hG, hB, hc, h, conj_vecMulVec']
     · simp [hc, memb_eq_zero hΨ hc]
 
-/-- Reading a bit as a boolean and back. -/
-theorem bf_decide (x : F2) : F2.ofBool (decide (x = 1)) = x := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
-
 /-- A fault restricted to one qubit of `Q`. -/
 theorem maskTo_inl (q : lv.B.Q) (y : lv.B.Q ⊕ lv.B.L → F2) :
     F2.restrict {Sum.inl q} y = Sum.elim (Pi.single q (y (Sum.inl q))) (0 : lv.B.L → F2) := by
@@ -1064,7 +1051,7 @@ theorem cqOf_block_wait (l : lv.B.L) (q : lv.B.Q)
   split_ifs with hr
   · rw [Fintype.sum_bool]
     simp only [skraus_wait, ite_true, Matrix.zero_mul, conjTranspose_zero, Matrix.mul_zero,
-      zero_add, Bool.false_eq_true, ite_false, faultX, faultZ, toF_single, bf_decide,
+      zero_add, Bool.false_eq_true, ite_false, faultX, faultZ, toF_single, F2.ofBool_decide,
       CSSTower.conj_mul]
     rfl
   · rw [cqOf_eq_zero hΨ (by simpa using hr)]
@@ -1097,7 +1084,7 @@ theorem cqOf_block_cnot (l : lv.B.L) (a c : lv.B.Q) (hac : a ≠ c)
       decide (z (Sum.inl c) = 1)), false)))) =
       pmat (Pi.single a (x (Sum.inl a)) + Pi.single c (x (Sum.inl c)))
         (Pi.single a (z (Sum.inl a)) + Pi.single c (z (Sum.inl c))) := by
-    simp only [faultX, faultZ, toF_add, toF_single, bf_decide]
+    simp only [faultX, faultZ, toF_add, toF_single, F2.ofBool_decide]
   cases hβ : lv.B.basis l
   · have hfs : (Gate.cx (Sum.inl a) (Sum.inl c) (by simpa using hac) :
         Gate (lv.B.Q ⊕ lv.B.L)).fsupp false = {Sum.inl a, Sum.inl c} := rfl
@@ -1171,7 +1158,7 @@ theorem cqOf_block_meas (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
     simp only [Sum.elim_inl, Sum.elim_inr, mflip_single, hm, Bool.true_and]
     rw [cqOf_cnot_meas lv hm hΨ, add_single_self, F2.update_add_single]
     simp only [hkraus, baseH, baseKraus, Bool.false_eq_true, ite_false, flipOf, faultX, faultZ,
-      toF_single, bf_decide, CSSTower.conj_mul]
+      toF_single, F2.ofBool_decide, CSSTower.conj_mul]
     rfl
   · set x0 := (F' (l, 0)).1
     set z0 := (F' (l, 0)).2
@@ -1210,7 +1197,7 @@ theorem cqOf_block_meas (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
         1)))
     refine (congrArg (fun M => M * cqOf lv Ψ (Function.update r l false) * Mᴴ) hs).trans ?_
     simp only [conj_sg_smul, hkraus, baseH, baseKraus, ite_true, flipOf, faultX, faultZ,
-      toF_single, bf_decide, bf_add, add_assoc]
+      toF_single, F2.ofBool_decide, bf_add, add_assoc]
 
 /-- The `CNOT` from the cell of `l` onto `q` on a fault supported on both. -/
 theorem cmap_elim_single (q : lv.B.Q) (l : lv.B.L) (a b : F2) :
@@ -1289,7 +1276,7 @@ theorem cqOf_block_prep (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
       cqOf_cnot_prep lv hm hΨ]
     split_ifs with hr
     · simp only [Finset.mul_sum, Finset.sum_mul, skraus, hkraus, baseH, faultX, faultZ,
-        toF_single, bf_decide, CSSTower.conj_mul, add_assoc]
+        toF_single, F2.ofBool_decide, CSSTower.conj_mul, add_assoc]
       rfl
     · rw [cqOf_eq_zero hΨ (by simpa using hr)]
       simp
@@ -1320,7 +1307,7 @@ theorem cqOf_block_prep (l : lv.B.L) (q : lv.B.Q) (hop : isMeasAt lv l = isMeas 
     split_ifs with hr
     · simp only [G1.mat]
       rw [prep_hadamard_kraus]
-      simp only [skraus, hkraus, baseH, faultX, faultZ, toF_single, bf_decide]
+      simp only [skraus, hkraus, baseH, faultX, faultZ, toF_single, F2.ofBool_decide]
       rfl
     · rw [cqOf_eq_zero hΨ (by simpa using hr)]
       simp

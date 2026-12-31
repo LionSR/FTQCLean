@@ -139,12 +139,6 @@ theorem prob_logical_windowed_le {n : ℕ} {W : WindowSchedule (Loc L T) _ n}
   by_contra hnot
   exact (mem_filter.mp hF).2 (logical_eq_zero_of_not_bad hS hD φ hφ dist hnot)
 
-private theorem ind_symmDiff {α : Type*} [DecidableEq α] (A B : Finset α) (j : α) :
-    (if j ∈ symmDiff A B then 1 else 0 : F2) =
-      (if j ∈ A then 1 else 0) + (if j ∈ B then 1 else 0) := by
-  have h11 : (1 : F2) + 1 = 0 := F2.add_self 1
-  by_cases ha : j ∈ A <;> by_cases hb : j ∈ B <;> simp [mem_symmDiff, ha, hb, h11]
-
 /-- The history of a symmetric difference of fault sets is the sum of the histories. -/
 theorem ofSet_symmDiff (A B : Finset (Loc L T)) :
     ofSet (symmDiff A B) = ofSet A + ofSet B := by
@@ -152,14 +146,14 @@ theorem ofSet_symmDiff (A B : Finset (Loc L T)) :
   · simp only [ofSet, add_data, Pi.add_apply]
     by_cases ht : t < T + 1
     · simp only [ht, ↓reduceDIte]
-      exact ind_symmDiff A B _
+      exact congrFun (F2.indicator_symmDiff A B) _
     · simp [ht]
   · simp only [ofSet, add_readout, Pi.add_apply]
     by_cases ht : t < T + 1
     · simp only [ht, ↓reduceDIte]
-      exact ind_symmDiff A B _
+      exact congrFun (F2.indicator_symmDiff A B) _
     · simp [ht]
-  · exact ind_symmDiff A B _
+  · exact congrFun (F2.indicator_symmDiff A B) _
 
 /-- The projected winding is additive over symmetric differences of fault sets. -/
 theorem winding_project_symmDiff (cut : Site L) (A B : Finset (Loc L T)) :

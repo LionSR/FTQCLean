@@ -146,7 +146,7 @@ theorem pmat_mul_reset {A : Type} [Fintype A] [DecidableEq A] (mX mZ x z : A →
         (fun w => if w.1 = 2 then z w.2 else 0) *
       resetM mX mZ K = resetM mX mZ (pmat x z * K) := by
   have h : ∀ {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] (a b : I → F2)
-      (N : Matrix (I → F2) J ℂ) u v, (pmat a b * N) u v = sg (b ⬝ᵥ (u + a)) * N (u + a) v :=
+      (N : Matrix (I → F2) J ℂ) u v, (pmat a b * N) u v = F2.sign ℂ (b ⬝ᵥ (u + a)) * N (u + a) v :=
     fun a b N u v => pmat_mulVec_apply a b (fun w => N w v) u
   funext u v
   rw [h, resetM, resetM, h]

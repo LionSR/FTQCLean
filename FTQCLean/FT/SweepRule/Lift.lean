@@ -27,19 +27,17 @@ variable {L : ℕ}
 /-- The projection of the infinite lattice to the torus. -/
 def proj (L : ℕ) (x : Fin 3 → ℤ) : Vertex L := fun i => (x i : ZMod L)
 
-/-- The sign of a direction. -/
-def sg (b : Bool) : ℤ := if b then 1 else -1
-
 /-- The displacement for a set of directions, on the infinite lattice. -/
 def shiftZ (ω : Fin 3 → Bool) (I : Finset (Fin 3)) : Fin 3 → ℤ :=
-  fun i => if i ∈ I then sg (ω i) else 0
+  fun i => if i ∈ I then F2.boolSpin ℤ (ω i) else 0
 
 theorem proj_sub_shiftZ (ω : Fin 3 → Bool) (I : Finset (Fin 3)) (x : Fin 3 → ℤ) :
     proj L (x - shiftZ ω I) = proj L x - shift ω I := by
   funext i
-  have h : ∀ j, (st ω j : Vertex L) i = if j = i then ((sg (ω i) : ℤ) : ZMod L) else 0 := by
+  have h : ∀ j, (st ω j : Vertex L) i = if j = i then ((F2.boolSpin ℤ (ω i) : ℤ) : ZMod L) else 0 :=
+    by
     intro j
-    unfold st e sg
+    unfold st e F2.boolSpin
     by_cases hj : j = i
     · subst hj
       cases ω j <;> simp
@@ -52,8 +50,8 @@ theorem proj_sub_shiftZ (ω : Fin 3 → Bool) (I : Finset (Fin 3)) (x : Fin 3 �
 
 /-- The four functions: `none` is the direction in which the walls move. -/
 def height (ω : Fin 3 → Bool) : Option (Fin 3) → (Fin 3 → ℤ) → ℤ
-  | none, x => -∑ i, sg (ω i) * x i
-  | some i, x => sg (ω i) * x i
+  | none, x => -∑ i, F2.boolSpin ℤ (ω i) * x i
+  | some i, x => F2.boolSpin ℤ (ω i) * x i
 
 theorem sum_height (ω : Fin 3 → Bool) (x : Fin 3 → ℤ) : ∑ k, height ω k x = 0 := by
   rw [Fintype.sum_option]
@@ -62,7 +60,7 @@ theorem sum_height (ω : Fin 3 → Bool) (x : Fin 3 → ℤ) : ∑ k, height ω 
 theorem height_sub (ω : Fin 3 → Bool) (I : Finset (Fin 3)) (x : Fin 3 → ℤ) :
     height ω none (x - shiftZ ω I) = height ω none x + #I ∧
       ∀ i, height ω (some i) (x - shiftZ ω I) = height ω (some i) x - if i ∈ I then 1 else 0 := by
-  have h : ∀ b, sg b * sg b = 1 := by decide
+  have h : ∀ b, F2.boolSpin ℤ b * F2.boolSpin ℤ b = 1 := by decide
   have h1 : ∀ i, height ω (some i) (x - shiftZ ω I) =
       height ω (some i) x - if i ∈ I then 1 else 0 := fun i => by
     simp only [height, Pi.sub_apply, shiftZ, mul_sub, mul_ite, h, mul_zero]
@@ -133,7 +131,7 @@ noncomputable def sweepSystem (hφ : ∀ t, IsSweep (ω t) (φ t)) :
 
 theorem abs_shiftZ_le (o : Fin 3 → Bool) (I : Finset (Fin 3)) (i : Fin 3) :
     |shiftZ o I i| ≤ 1 := by
-  unfold shiftZ sg
+  unfold shiftZ F2.boolSpin
   split_ifs <;> simp
 
 /-- **The conditions for explanations**, for the round `t` with its sweep direction. -/

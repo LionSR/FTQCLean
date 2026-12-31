@@ -374,8 +374,8 @@ theorem signedWeight_vecMul_fullMatrix (T : TriorthogonalMatrix κ σ ι) (sgn :
             (((∏ u ∈ P, x u).val : ℕ) : ZMod 8) := by
   classical
   have hsmul : ∀ (c : F2) (r : ι → F2),
-      weightedSum (fun q => signOfBool (sgn q)) (c • r) =
-        (c.val : ℤ) * weightedSum (fun q => signOfBool (sgn q)) r := by
+      weightedSum (fun q => F2.boolSpin ℤ (sgn q)) (c • r) =
+        (c.val : ℤ) * weightedSum (fun q => F2.boolSpin ℤ (sgn q)) r := by
     intro c r
     simp only [weightedSum, Finset.mul_sum, Pi.smul_apply, smul_eq_mul, F2.val_mul]
     refine Finset.sum_congr rfl fun q _ => ?_
@@ -386,7 +386,7 @@ theorem signedWeight_vecMul_fullMatrix (T : TriorthogonalMatrix κ σ ι) (sgn :
     simp only [Pi.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
   rw [vecMul_fullMatrix_eq_sum, signedWeight, weightedSum_sum_zmod8]
   have htriple : (4 : ZMod 8) * ∑ t ∈ (univ : Finset (κ ⊕ σ)).powersetCard 3,
-      (weightedSum (fun q => signOfBool (sgn q))
+      (weightedSum (fun q => F2.boolSpin ℤ (sgn q))
         (fun q => ∏ u ∈ t, (x u • T.fullMatrix.row u) q) : ZMod 8) = 0 := by
     rw [Finset.mul_sum]
     refine Finset.sum_eq_zero fun t ht => ?_

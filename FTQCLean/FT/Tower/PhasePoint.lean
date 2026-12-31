@@ -68,6 +68,10 @@ namespace CSSTower
 theorem bf_add (a b : Bool) : F2.ofBool (a + b) = F2.ofBool a + F2.ofBool b := by
   cases a <;> cases b <;> decide
 
+/-- `F2.ofBool` of an exclusive or is the sum. -/
+theorem bf_xor (a b : Bool) : F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b :=
+  bf_add a b
+
 /-- `F2.ofBool` of a sum of bits is the sum of the `F2.ofBool`s. -/
 theorem bf_sum {ι : Type} (s : Finset ι) (f : ι → Bool) :
     F2.ofBool (∑ i ∈ s, f i) = ∑ i ∈ s, F2.ofBool (f i) :=
@@ -116,12 +120,17 @@ end ToF
 /-! ### Signs -/
 
 /-- The sign of a sum of bits is the product of their signs. -/
-theorem sg_sum {ι : Type*} [Fintype ι] (f : ι → F2) :
-    F2.sign ℂ (∑ i, f i) = ∏ i, F2.sign ℂ (f i) := by
+theorem sg_finset_sum {ι : Type*} (s : Finset ι) (f : ι → F2) :
+    F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) := by
   classical
-  induction (Finset.univ : Finset ι) using Finset.induction_on with
+  induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, F2.sign_add, ih]
+
+/-- The sign of a sum over all indices is the product of the signs. -/
+theorem sg_sum {ι : Type*} [Fintype ι] (f : ι → F2) :
+    F2.sign ℂ (∑ i, f i) = ∏ i, F2.sign ℂ (f i) :=
+  sg_finset_sum Finset.univ f
 
 /-- The sign `(-1)^a` has norm one. -/
 theorem norm_sg (a : F2) : ‖F2.sign ℂ a‖ = 1 := by
@@ -429,6 +438,16 @@ theorem measProj_Z (q : Q) (b : F2) :
     Pauli.measProj (Pauli.Z q) b = (1 / 2 : ℂ) • (1 + F2.sign ℂ b • pmat 0 (Pi.single q 1)) := by
   rw [Pauli.measProj, ← toMatrix_signed]
   rfl
+
+/-- A projection onto an eigenspace of `Z` on the qubit `q` absorbs a `Z` on `q`, with its
+eigenvalue. -/
+theorem measProjZ_mul_Z (q : Q) (b : F2) :
+    Pauli.measProj (Pauli.Z q) b * pmat 0 (Pi.single q 1) =
+      F2.sign ℂ b • Pauli.measProj (Pauli.Z q) b := by
+  rw [measProj_Z, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul,
+    pmat_mul_pmat, dotProduct_zero, F2.sign_zero, one_smul, F2.vec_add_self, F2.vec_add_self,
+    pmat_zero_zero]
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp <;> module
 
 theorem pmat_single_conjTranspose (q : Q) : (pmat (Pi.single q 1) 0)ᴴ = pmat (Pi.single q 1) 0 :=
   by rw [pmat_conjTranspose, dotProduct_zero, F2.sign_zero, one_smul]

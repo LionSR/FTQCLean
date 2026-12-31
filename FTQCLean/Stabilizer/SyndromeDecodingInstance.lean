@@ -151,10 +151,6 @@ section
 
 variable {α β γ : Type} {a : α → Bits} {b : β → Bits} {c : γ → Bits}
 
-theorem ofBool_decide (x : F2) : F2.ofBool (decide (x = 1)) = x := by
-  revert x
-  decide
-
 theorem fast_ofBool {p : α → Bool} (hp : Fast a flag p) : Fast a bit fun x => F2.ofBool (p x) :=
   (Fast.bool F2.ofBool bit).comp hp
 
@@ -162,7 +158,7 @@ theorem fast_ofBool {p : α → Bool} (hp : Fast a flag p) : Fast a bit fun x =>
 theorem fast_op (f : F2 → F2 → γ) (c : γ → Bits) : Fast₂ bit bit c f :=
   Fast₂.mk (((Fast₂.bool (fun u v => f (F2.ofBool u) (F2.ofBool v)) c).change_input
     (g := fun p : F2 × F2 => (decide (p.1 = 1), decide (p.2 = 1))) fun _ => rfl).of_eq fun p => by
-      simp only [ofBool_decide])
+      simp only [F2.ofBool_decide])
 
 /-- A sum over a computed list. -/
 theorem fast_sum {l : α → List β} {g : α → β → F2} (hl : Fast a (lists b) l)
@@ -296,13 +292,13 @@ theorem exists_error {n : ℕ} (P : Pauli (Fin n)) :
     have hj : 2 * j.val / 2 = j.val := by omega
     simp only [error]
     rw [hf _ (by omega)]
-    simp [f, hj, ofBool_decide]
+    simp [f, hj, F2.ofBool_decide]
   have hz : (error n ((List.range (2 * n)).map f)).z = P.z := by
     funext j
     have hj : (2 * j.val + 1) / 2 = j.val := by omega
     simp only [error]
     rw [hf _ (by omega)]
-    simp [f, hj, ofBool_decide, Nat.add_mod]
+    simp [f, hj, F2.ofBool_decide, Nat.add_mod]
   rw [GenPauli.toSymp, GenPauli.toSymp, hx, hz]
 
 /-- **Syndrome decoding of stabilizer codes is in NP.** -/

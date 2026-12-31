@@ -32,10 +32,10 @@ def active (ω : ℕ → Fin 3 → Bool) (φ : ℕ → (Cell L → F2) → Verte
 def Next (S : Set (Fin 3 → ℤ)) (x y : Fin 3 → ℤ) : Prop :=
   x ∈ S ∧ y ∈ S ∧ ∀ i, |x i - y i| ≤ 1
 
-theorem sg_mul_self (b : Bool) : sg b * sg b = 1 := by cases b <;> rfl
+theorem sg_mul_self (b : Bool) : F2.boolSpin ℤ b * F2.boolSpin ℤ b = 1 := by cases b <;> rfl
 
-theorem abs_sg_mul (b : Bool) (x : ℤ) : |sg b * x| = |x| := by
-  cases b <;> simp [sg]
+theorem abs_sg_mul (b : Bool) (x : ℤ) : |F2.boolSpin ℤ b * x| = |x| := by
+  cases b <;> simp [F2.boolSpin]
 
 /-- The cost of a link with coordinates of at most `2`. -/
 theorem linkCost_height (o : Fin 3 → Bool) (a b : ℕ × (Fin 3 → ℤ))
@@ -82,7 +82,7 @@ theorem height_le_rep (hφ : ∀ t, IsSweep (ω t) (φ t)) {t : ℕ} {x : Fin 3 
 
 theorem abs_shiftZ_sub_le (o : Fin 3 → Bool) (I J : Finset (Fin 3)) (i : Fin 3) :
     |shiftZ o I i - shiftZ o J i| ≤ 1 := by
-  unfold shiftZ sg
+  unfold shiftZ F2.boolSpin
   split_ifs <;> simp
 
 /-- **A large connected set has many noise points.** -/
@@ -122,7 +122,7 @@ theorem exists_walk_of_path (hφ : ∀ t, IsSweep (ω t) (φ t)) {t : ℕ} {lam 
       ∃ (c : ℕ × (Fin 3 → ℤ)) (w : nearGraph.Walk c c) (F : Finset (ℕ × (Fin 3 → ℤ))),
         (∃ p ∈ w.support, t ≤ p.1) ∧
         (∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ noiseSet ω N M p.1) ∧ F.Nonempty ∧
-          lam * (w.length : ℤ) + β * (sg (ω t i) * (a i - b i)) ≤ α * (#F - 1) := by
+          lam * (w.length : ℤ) + β * (F2.boolSpin ℤ (ω t i) * (a i - b i)) ≤ α * (#F - 1) := by
     intro a b ha hb hab
     obtain ⟨c, w, F, e1, e2, e3, e4⟩ := h1
       (fun k => if k = some i then Y.rep t a k else Y.rep t b k) fun k => by
@@ -133,7 +133,7 @@ theorem exists_walk_of_path (hφ : ∀ t, IsSweep (ω t) (φ t)) {t : ℕ} {lam 
     · obtain ⟨-, -, h | h⟩ := rep_sub (N := N) (M := M) hφ t b none <;> simp [Y, h]
     · obtain ⟨j, -, hj⟩ := Set.mem_iUnion₂.1 (e2 p hp).2
       exact hj.2
-    · have h3 : sg (ω t i) * (a i - b i) ≤
+    · have h3 : F2.boolSpin ℤ (ω t i) * (a i - b i) ≤
           ∑ k, height (ω t) k (if k = some i then Y.rep t a k else Y.rep t b k).2 := by
         calc _ = ∑ k, height (ω t) k (if k = some i then a else b) := by
               have hb0 := sum_height (ω t) b
@@ -150,11 +150,11 @@ theorem exists_walk_of_path (hφ : ∀ t, IsSweep (ω t) (φ t)) {t : ℕ} {lam 
               exacts [height_le_rep hφ ha k, height_le_rep hφ hb k]
       have := mul_le_mul_of_nonneg_left h3 hβ
       linarith
-  rcases le_total 0 (sg (ω t i) * (x i - y i)) with h0 | h0
+  rcases le_total 0 (F2.boolSpin ℤ (ω t i) * (x i - y i)) with h0 | h0
   · have := key x y hx hy h2
     rwa [← abs_of_nonneg h0, abs_sg_mul] at this
   · have := key y x hy hx fun k => (h2 k).symm
-    have e : sg (ω t i) * (y i - x i) = |x i - y i| := by
+    have e : F2.boolSpin ℤ (ω t i) * (y i - x i) = |x i - y i| := by
       rw [← abs_sg_mul (ω t i), abs_of_nonpos h0]; ring
     rwa [e] at this
 

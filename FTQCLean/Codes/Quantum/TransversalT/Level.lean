@@ -41,13 +41,7 @@ open Finset
 
 namespace TransversalT.Level
 
-/-- `(-1)^a` for `a ∈ 𝔽₂`. -/
-def sg (a : ZMod 2) : ℤ := if a = 0 then 1 else -1
-
-theorem sg_add (a b : ZMod 2) : sg (a + b) = sg a * sg b := by
-  fin_cases a <;> fin_cases b <;> decide
-
-theorem sg_eq (a : ZMod 2) : sg a = 1 - 2 * (if a ≠ 0 then 1 else 0) := by
+theorem sg_eq (a : ZMod 2) : F2.sign ℤ a = 1 - 2 * (if a ≠ 0 then 1 else 0) := by
   fin_cases a <;> decide
 
 theorem eq_one_of_ne_zero {a : ZMod 2} (h : a ≠ 0) : a = 1 := by
@@ -61,20 +55,21 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 omit [Fintype ι] [DecidableEq ι] in
 /-- A nonzero additive functional on a finite group of binary words is balanced. -/
 theorem sum_sg_eq_zero {D : Submodule (ZMod 2) (ι → ZMod 2)} [Fintype D] (f : D → ZMod 2)
-    (hf : ∀ a b, f (a + b) = f a + f b) (h : ∃ y, f y ≠ 0) : ∑ y : D, sg (f y) = 0 := by
+    (hf : ∀ a b, f (a + b) = f a + f b) (h : ∃ y, f y ≠ 0) : ∑ y : D, F2.sign ℤ (f y) = 0 := by
   obtain ⟨y0, hy0⟩ := h
   have h1 := eq_one_of_ne_zero hy0
-  have e := Fintype.sum_equiv (Equiv.addLeft y0) (fun y => sg (f (y0 + y))) (fun y => sg (f y))
+  have e := Fintype.sum_equiv (Equiv.addLeft y0) (fun y => F2.sign ℤ (f (y0 + y)))
+    (fun y => F2.sign ℤ (f y))
     (fun _ => rfl)
-  simp only [hf, h1, sg_add] at e
+  simp only [hf, h1, F2.sign_add] at e
   rw [← Finset.mul_sum] at e
-  have : sg 1 = -1 := by decide
+  have : F2.sign ℤ (1 : ZMod 2) = -1 := F2.sign_one
   rw [this] at e
   linarith
 
 omit [DecidableEq ι] in
 theorem sum_sg_coord (y : ι → ZMod 2) :
-    ∑ j, sg (y j) = Fintype.card ι - 2 * (hammingNorm y : ℤ) := by
+    ∑ j, F2.sign ℤ (y j) = Fintype.card ι - 2 * (hammingNorm y : ℤ) := by
   simp only [sg_eq, sum_sub_distrib, ← mul_sum, sum_boole, hammingNorm]
   simp
 
@@ -83,12 +78,12 @@ def cls (D : Submodule (ZMod 2) (ι → ZMod 2)) [Fintype D] (i : ι) : Finset �
   {j | ∀ y : D, (y : ι → ZMod 2) j = (y : ι → ZMod 2) i}
 
 theorem sum_sg_pair {D : Submodule (ZMod 2) (ι → ZMod 2)} [Fintype D] (i j : ι) :
-    ∑ y : D, sg ((y : ι → ZMod 2) i + (y : ι → ZMod 2) j) =
+    ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) i + (y : ι → ZMod 2) j) =
       if j ∈ cls D i then (Fintype.card D : ℤ) else 0 := by
   classical
   split_ifs with hj
   · simp only [cls, mem_filter, mem_univ, true_and] at hj
-    simp [hj, F2.add_self, sg]
+    simp [hj, F2.add_self, F2.sign_eq_ite]
   · simp only [cls, mem_filter, mem_univ, true_and, not_forall] at hj
     obtain ⟨y, hy⟩ := hj
     refine sum_sg_eq_zero _ (fun a b => ?_) ⟨y, add_ne_zero_of_ne (Ne.symm hy)⟩
@@ -103,18 +98,18 @@ theorem even_card_cls {D : Submodule (ZMod 2) (ι → ZMod 2)} [Fintype D] {l : 
     (hdiv : ∀ y : D, 2 ^ l ∣ hammingNorm (y : ι → ZMod 2)) (hcard : Fintype.card D ∣ 2 ^ l)
     (i : ι) (hi : ∃ y : D, (y : ι → ZMod 2) i ≠ 0) : Even #(cls D i) := by
   classical
-  have hbal : ∑ y : D, sg ((y : ι → ZMod 2) i) = 0 :=
+  have hbal : ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) i) = 0 :=
     sum_sg_eq_zero _ (fun a b => by simp) hi
   have key : (Fintype.card D : ℤ) * #(cls D i) =
-      -2 * ∑ y : D, sg ((y : ι → ZMod 2) i) * hammingNorm (y : ι → ZMod 2) := by
+      -2 * ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) i) * hammingNorm (y : ι → ZMod 2) := by
     calc (Fintype.card D : ℤ) * #(cls D i)
-        = ∑ j, ∑ y : D, sg ((y : ι → ZMod 2) i + (y : ι → ZMod 2) j) := by
+        = ∑ j, ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) i + (y : ι → ZMod 2) j) := by
           simp only [sum_sg_pair, sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul]
           ring
-      _ = ∑ y : D, sg ((y : ι → ZMod 2) i) * ∑ j, sg ((y : ι → ZMod 2) j) := by
+      _ = ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) i) * ∑ j, F2.sign ℤ ((y : ι → ZMod 2) j) := by
           rw [sum_comm]
-          simp only [sg_add, mul_sum]
-      _ = -2 * ∑ y : D, sg ((y : ι → ZMod 2) i) * hammingNorm (y : ι → ZMod 2) := by
+          simp only [F2.sign_add, mul_sum]
+      _ = -2 * ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) i) * hammingNorm (y : ι → ZMod 2) := by
           simp only [sum_sg_coord, mul_sub, sum_sub_distrib, ← sum_mul, hbal, mul_sum]
           ring_nf
           rw [sum_neg_distrib]
@@ -178,11 +173,11 @@ theorem not_card_dvd {D : LinearCode (ZMod 2) ι} [Fintype D] {x : ι → ZMod 2
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem sum_sg_nonneg {D : Submodule (ZMod 2) (ι → ZMod 2)} [Fintype D] (j : ι) :
-    0 ≤ ∑ y : D, sg ((y : ι → ZMod 2) j) := by
+    0 ≤ ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) j) := by
   by_cases h : ∃ y : D, (y : ι → ZMod 2) j ≠ 0
   · exact (sum_sg_eq_zero _ (fun a b => by simp) h).ge
   · push Not at h
-    simp [h, sg]
+    simp [h, F2.sign_eq_ite]
 
 omit [DecidableEq ι] in
 /-- **Plotkin's averaging bound.** If every nonzero word of `D` has weight at least `w`, then
@@ -204,11 +199,12 @@ theorem plotkin {D : Submodule (ZMod 2) (ι → ZMod 2)} [Fintype D] {w : ℕ}
           ring
       _ ≤ _ := sum_le_sum fun y _ => this y
   have h2 : 2 * ∑ y : D, (hammingNorm (y : ι → ZMod 2) : ℤ) =
-      Fintype.card ι * Fintype.card D - ∑ j, ∑ y : D, sg ((y : ι → ZMod 2) j) := by
+      Fintype.card ι * Fintype.card D - ∑ j, ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) j) := by
     rw [sum_comm, mul_sum]
     simp only [sum_sg_coord, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
     ring
-  have h3 : 0 ≤ ∑ j, ∑ y : D, sg ((y : ι → ZMod 2) j) := sum_nonneg fun j _ => sum_sg_nonneg j
+  have h3 : 0 ≤ ∑ j, ∑ y : D, F2.sign ℤ ((y : ι → ZMod 2) j) :=
+    sum_nonneg fun j _ => sum_sg_nonneg j
   nlinarith
 
 omit [DecidableEq ι] in

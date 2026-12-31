@@ -82,13 +82,11 @@ theorem eigen (hz : |z| ≤ (h : ℤ)) :
   rw [add_mul, sub_mul, one_mul, Real.cos_add, Real.cos_sub]
   ring
 
-def step (t : Bool) : ℤ := if t then 1 else -1
-
 /-- Unnormalized weight of a particular walk. -/
 noncomputable def weight (h : ℕ) : (n : ℕ) → ℤ → (Fin n → Bool) → ℝ
   | 0, z, _ => potential h z
   | n + 1, z, x =>
-    if |z| ≤ (h : ℤ) then weight h n (z + step (x 0)) (Fin.tail x) else 0
+    if |z| ≤ (h : ℤ) then weight h n (z + F2.boolSpin ℤ (x 0)) (Fin.tail x) else 0
 
 theorem bounds (h : ℕ) (z : ℤ) (x : Fin n → Bool) :
     0 ≤ weight h n z x ∧ weight h n z x ≤ 1 := by
@@ -113,7 +111,7 @@ theorem total (h n : ℕ) (z : ℤ) :
       Fintype.sum_prod_type, Fintype.sum_bool]
     by_cases hz : |z| ≤ (h : ℤ)
     · simp only [Fin.consEquiv_apply, weight, hz, ite_true, Fin.cons_zero, Fin.tail_cons,
-        step, Bool.false_eq_true, ite_false, ← sub_eq_add_neg, ih, ← mul_add, eigen hz]
+        F2.boolSpin, Bool.false_eq_true, ite_false, ← sub_eq_add_neg, ih, ← mul_add, eigen hz]
       ring
     · simp [weight, hz, potential]
 
@@ -127,14 +125,14 @@ theorem symmetry (h : ℕ) (z : ℤ) (x : Fin n → Bool) :
   | zero => simp [weight, potential]
   | succ n ih =>
     have ht : Fin.tail (flip (n + 1) x) = flip n (Fin.tail x) := rfl
-    have hs : step (flip (n + 1) x 0) = -step (x 0) := by
-      change step (!(x 0)) = _
-      cases x 0 <;> norm_num [step]
+    have hs : F2.boolSpin ℤ (flip (n + 1) x 0) = -F2.boolSpin ℤ (x 0) := by
+      change F2.boolSpin ℤ (!(x 0)) = _
+      cases x 0 <;> norm_num [F2.boolSpin]
     rw [weight, weight, abs_neg, ht, hs, ← neg_add, ih]
 
 /-- A positive-weight word stays in the strip after every prefix. -/
 theorem strip (x : Fin n → Bool) (hw : weight h n z x ≠ 0) (j : Fin n) :
-    |z + ∑ i ∈ Iic j, step (x i)| ≤ (h : ℤ) := by
+    |z + ∑ i ∈ Iic j, F2.boolSpin ℤ (x i)| ≤ (h : ℤ) := by
   induction n generalizing z with
   | zero => exact j.elim0
   | succ n ih =>
@@ -212,7 +210,7 @@ theorem prior_sum (p : ℝ) (j : Fin n) {T : Finset (Fin n)} (ht : T ⊆ Iic j) 
   · simp only [g, prod_ite_zero, ite_eq_right h, ite_eq_right (mt hx.mpr h)]
 
 theorem phase_product (hu : 0 < u) (S : Finset (Fin n)) (x : Fin n → Bool) :
-    ∏ i ∈ S, u ^ step (x i) = u ^ (∑ i ∈ S, step (x i)) := by
+    ∏ i ∈ S, u ^ F2.boolSpin ℤ (x i) = u ^ (∑ i ∈ S, F2.boolSpin ℤ (x i)) := by
   induction S using Finset.induction_on with
   | empty => simp
   | @insert i S hi ih =>
@@ -224,16 +222,16 @@ theorem likelihood [NeZero b] (hp : 0 ≤ p) (hp' : p ≤ 1) (hu : 1 ≤ u)
     (x : Fin n → Bool) (hw : weight h n 0 x ≠ 0) (j : Fin n) :
     (1 / 2 : ℝ) ^ n ≤ (b : ℝ) ^ (j.val + 1) * u ^ h * ∏ i, prior p j i (x i) := by
   have hp₀ := zero_lt_one.trans_le hu
-  let f := fun i => if i ∈ Iic j then (b : ℝ) * u ^ step (x i) else 1
-  have hf : ∏ i, f i = (b : ℝ) ^ (j.val + 1) * u ^ (∑ i ∈ Iic j, step (x i)) := by
+  let f := fun i => if i ∈ Iic j then (b : ℝ) * u ^ F2.boolSpin ℤ (x i) else 1
+  have hf : ∏ i, f i = (b : ℝ) ^ (j.val + 1) * u ^ (∑ i ∈ Iic j, F2.boolSpin ℤ (x i)) := by
     unfold f
     rw [← prod_filter, filter_univ_mem, prod_mul_distrib, prod_const, Fin.card_Iic,
       phase_product hp₀]
   have hstep (i : Fin n) : (1 / 2 : ℝ) ≤ f i * prior p j i (x i) := by
     by_cases hi : i ≤ j
     · cases he : x i
-      · simpa [f, prior, hi, he, step] using h₀
-      · simpa [f, prior, hi, he, step] using h₁
+      · simpa [f, prior, hi, he, F2.boolSpin] using h₀
+      · simpa [f, prior, hi, he, F2.boolSpin] using h₁
     · simp [f, prior, hi]
   have hs := strip x hw j
   rw [zero_add] at hs

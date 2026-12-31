@@ -38,7 +38,7 @@ theorem val_eq_ite (a : F2) : ((a.val : ℕ) : ℤ) = if a ≠ 0 then 1 else 0 :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rfl
 
 theorem signedWeight_const (b : Bool) (x : ι → F2) :
-    signedWeight (fun _ => b) x = signOfBool b * hammingNorm x := by
+    signedWeight (fun _ => b) x = F2.boolSpin ℤ b * hammingNorm x := by
   simp only [signedWeight, weightedSum, ← Finset.mul_sum, hammingNorm, Finset.card_filter,
     Nat.cast_sum, val_eq_ite]
   congr 1
@@ -89,8 +89,8 @@ section Double
 variable {α β : Type*} [Fintype α] [Fintype β]
 
 theorem signedWeight_split (a b : Bool) (sgn : β → Bool) (v : α ⊕ (α ⊕ β) → F2) :
-    signedWeight (dsgn a b sgn) v = signOfBool a * hammingNorm (pA v) +
-      signOfBool b * hammingNorm (pB v) + signedWeight sgn (pC v) := by
+    signedWeight (dsgn a b sgn) v = F2.boolSpin ℤ a * hammingNorm (pA v) +
+      F2.boolSpin ℤ b * hammingNorm (pB v) + signedWeight sgn (pC v) := by
   have hv : v = Sum.elim (pA v) (Sum.elim (pB v) (pC v)) := by
     funext i
     rcases i with x | x | x <;> rfl
@@ -104,7 +104,7 @@ when `8 ∣ (±1)_b n_sd + signedWeight sgn 1`, gives a signed triply-even input
 `min(d_sd, d_te + 2)`. -/
 theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β → Bool}
     {ds dt d : ℕ} (hC : IsSD C ds) (hS : IsSTE S dt sgn) (a b : Bool)
-    (hcond : (8 : ℤ) ∣ signOfBool b * Fintype.card α + signedWeight sgn 1)
+    (hcond : (8 : ℤ) ∣ F2.boolSpin ℤ b * Fintype.card α + signedWeight sgn 1)
     (hd1 : d ≤ ds) (hd2 : d ≤ dt + 2) :
     IsSTE (double C S) d (dsgn a b sgn) where
   eight_dvd := by
@@ -117,7 +117,8 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
       have h8 := hS.eight_dvd _ hCm
       obtain ⟨t, ht⟩ := h4
       rw [ht]
-      cases a <;> cases b <;> simp only [signOfBool_true, signOfBool_false] <;> push_cast <;> omega
+      cases a <;> cases b <;> simp only [F2.boolSpin_true, F2.boolSpin_false] <;> push_cast <;>
+        omega
     · rw [one_smul] at hB hCm
       rw [add_comm (pC v)] at hCm
       have h8 := hS.eight_dvd _ hCm
@@ -128,7 +129,7 @@ theorem isSTE_double {C : LinearCode F2 α} {S : LinearCode F2 β} {sgn : β →
       rw [hB']
       obtain ⟨t, ht⟩ := h4
       rw [ht] at hB' ⊢
-      cases a <;> cases b <;> simp only [signOfBool_true, signOfBool_false] at hcond ⊢ <;>
+      cases a <;> cases b <;> simp only [F2.boolSpin_true, F2.boolSpin_false] at hcond ⊢ <;>
         push_cast at hcond hB' ⊢ <;> omega
   one_notMem h := hC.one_notMem h.1
   xdist := by

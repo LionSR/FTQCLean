@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.F2
 import FTQCLean.Classical.Hadamard
 import FTQCLean.Classical.Designs
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -224,49 +225,47 @@ section Design3
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ] {H : Matrix (Option κ) (Option κ) ℤ}
 
-/-- The sign `±1` encoded by a boolean. -/
-def sgn (b : Bool) : ℤ := if b then 1 else -1
-
 /-- The block of row `i ≠ none` and sign `s`: the columns `j` with `H_{ij} = s`. -/
 def block3 (H : Matrix (Option κ) (Option κ) ℤ) (p : κ × Bool) : Finset (Option κ) :=
-  univ.filter fun j => H (some p.1) j = sgn p.2
+  univ.filter fun j => H (some p.1) j = F2.boolSpin ℤ p.2
 
 /-- The `2 (n - 1)` blocks of the rows `i ≠ none`, with both signs. -/
 def blocks3 (H : Matrix (Option κ) (Option κ) ℤ) : Finset (Finset (Option κ)) :=
   univ.image (block3 H)
 
 theorem eq_sgn_iff (hH : IsHadamard H) (i j : Option κ) (b : Bool) :
-    H i j = sgn b ↔ (H i j = 1 ↔ b = true) := by
-  rcases hH.1 i j with h | h <;> cases b <;> simp [sgn, h]
+    H i j = F2.boolSpin ℤ b ↔ (H i j = 1 ↔ b = true) := by
+  rcases hH.1 i j with h | h <;> cases b <;> simp [F2.boolSpin, h]
 
 theorem block3_injective (hH : IsHadamard H) (hn : 0 < Fintype.card κ) :
     Function.Injective (block3 H) := by
   rintro ⟨i, b⟩ ⟨i', b'⟩ hii
-  have hmem : ∀ j, H (some i) j = sgn b ↔ H (some i') j = sgn b' := fun j => by
+  have hmem : ∀ j, H (some i) j = F2.boolSpin ℤ b ↔ H (some i') j = F2.boolSpin ℤ b' := fun j => by
     have := congrArg (fun s => j ∈ s) hii
     simpa [block3] using this
-  -- the two rows are proportional: `H_i = sgn b * sgn b' * H_{i'}`
-  have hprop : ∀ j, H (some i) j = sgn b * sgn b' * H (some i') j := by
+  -- the two rows are proportional: `H_i = F2.boolSpin ℤ b * F2.boolSpin ℤ b' * H_{i'}`
+  have hprop : ∀ j, H (some i) j = F2.boolSpin ℤ b * F2.boolSpin ℤ b' * H (some i') j := by
     intro j
     have h1 : (H (some i) j = 1 ↔ b = true) ↔ (H (some i') j = 1 ↔ b' = true) :=
       (eq_sgn_iff hH _ j b).symm.trans ((hmem j).trans (eq_sgn_iff hH _ j b'))
     rcases hH.1 (some i) j with h | h <;> rcases hH.1 (some i') j with h' | h' <;>
-      cases b <;> cases b' <;> simp_all [sgn]
+      cases b <;> cases b' <;> simp_all [F2.boolSpin]
   by_cases hi : i = i'
   · subst hi
     obtain ⟨j0⟩ : Nonempty κ := Fintype.card_pos_iff.1 hn
     have := hprop (some j0)
     have hne : H (some i) (some j0) ≠ 0 := by rcases hH.1 (some i) (some j0) with h | h <;> simp [h]
-    have hb : sgn b * sgn b' = 1 := by
-      have h2 : (sgn b * sgn b' - 1) * H (some i) (some j0) = 0 := by linear_combination -this
+    have hb : F2.boolSpin ℤ b * F2.boolSpin ℤ b' = 1 := by
+      have h2 : (F2.boolSpin ℤ b * F2.boolSpin ℤ b' - 1) * H (some i) (some j0) = 0 := by
+        linear_combination -this
       exact sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_right hne)
-    cases b <;> cases b' <;> simp only [sgn] at hb <;> first | rfl | norm_num at hb
+    cases b <;> cases b' <;> simp only [F2.boolSpin] at hb <;> first | rfl | norm_num at hb
   · exfalso
     have horth := sum_mul_eq_zero hH (i := some i) (k := some i') (by simpa using hi)
     simp only [hprop, mul_assoc, mul_self_eq_one hH, mul_one] at horth
     rw [← mul_sum] at horth
     simp only [sum_const, card_univ, nsmul_eq_mul] at horth
-    have hs : ∀ b, sgn b ≠ 0 := fun b => by cases b <;> simp [sgn]
+    have hs : ∀ b, F2.boolSpin ℤ b ≠ 0 := fun b => by cases b <;> simp [F2.boolSpin]
     have : (Fintype.card (Option κ) : ℤ) ≠ 0 := by
       rw [Fintype.card_option]; positivity
     exact mul_ne_zero (hs b) (mul_ne_zero this (hs b')) horth
@@ -287,12 +286,13 @@ theorem isDesign3_of_normalized (hH : IsHadamard H) (hrow : ∀ j, H none j = 1)
     -- row `i` is orthogonal to the all-ones row: `n/2` entries of each sign
     have h0 := sum_mul_eq_zero hH (i := some i) (k := none) (by simp)
     simp only [hrow, mul_one] at h0
-    have hsplit : ∀ j, H (some i) j = 2 * (if H (some i) j = sgn s then sgn s else 0) - sgn s :=
-      fun j => by rcases hH.1 (some i) j with h | h <;> cases s <;> simp [sgn, h]
+    have hsplit : ∀ j, H (some i) j = 2 * (if H (some i) j =
+      F2.boolSpin ℤ s then F2.boolSpin ℤ s else 0) - F2.boolSpin ℤ s :=
+      fun j => by rcases hH.1 (some i) j with h | h <;> cases s <;> simp [F2.boolSpin, h]
     rw [sum_congr rfl fun j _ => hsplit j, sum_sub_distrib, ← mul_sum, ← sum_filter,
       sum_const, sum_const, card_univ, nsmul_eq_mul, nsmul_eq_mul] at h0
-    have hss : sgn s ≠ 0 := by cases s <;> simp [sgn]
-    have h1 : sgn s * (2 * #(block3 H (i, s)) - Fintype.card (Option κ)) = 0 := by
+    have hss : F2.boolSpin ℤ s ≠ 0 := by cases s <;> simp [F2.boolSpin]
+    have h1 : F2.boolSpin ℤ s * (2 * #(block3 H (i, s)) - Fintype.card (Option κ)) = 0 := by
       simp only [block3]
       linear_combination h0
     have h2 := (mul_eq_zero.1 h1).resolve_left hss
@@ -314,18 +314,18 @@ theorem isDesign3_of_normalized (hH : IsHadamard H) (hrow : ∀ j, H none j = 1)
         simp only [block3, insert_subset_iff, singleton_subset_iff, mem_filter, mem_univ,
           true_and, transpose_apply] at hp ⊢
         rw [hp.1, hp.2.1, hp.2.2]
-        cases s <;> simp [sgn]
+        cases s <;> simp [F2.boolSpin]
       · simp only [mem_coe, mem_filter, mem_univ, true_and] at hi ⊢
         simp only [block3, insert_subset_iff, singleton_subset_iff, mem_filter, mem_univ,
           true_and, transpose_apply] at hi ⊢
-        rcases hH.1 (some i) a with h | h <;> rw [h] at hi <;> simp [sgn, h] at hi ⊢ <;>
+        rcases hH.1 (some i) a with h | h <;> rw [h] at hi <;> simp [F2.boolSpin, h] at hi ⊢ <;>
           omega
       · obtain ⟨i, s⟩ := p
         simp only [mem_coe, mem_filter, mem_univ, true_and] at hp
         simp only [block3, insert_subset_iff, singleton_subset_iff, mem_filter, mem_univ,
           true_and] at hp
         simp only [Prod.mk.injEq, true_and, hp.1]
-        cases s <;> simp [sgn]
+        cases s <;> simp [F2.boolSpin]
     rw [this]
     have key : ∀ m : ℕ, 4 * (m + 1) = 4 * t → m = t - 1 := fun m hm => by omega
     exact key _ (h4.trans ht)

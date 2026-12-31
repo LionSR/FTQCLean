@@ -145,6 +145,10 @@ theorem ite_add_ite_of_not_and {P Q : Prop} [Decidable P] [Decidable Q] (h : ¬(
 def ofBool (b : Bool) : F2 :=
   if b then 1 else 0
 
+/-- Reading a bit as a Boolean and back gives the bit. -/
+theorem ofBool_decide (x : F2) : ofBool (decide (x = 1)) = x := by
+  revert x; decide
+
 /-- The sign `(-1) ^ a` times itself is one. -/
 theorem neg_one_pow_val_mul_self {R : Type*} [Monoid R] [HasDistribNeg R] (a : F2) :
     (-1 : R) ^ a.val * (-1) ^ a.val = 1 := by
@@ -206,6 +210,10 @@ def boolSign (R : Type*) [One R] [Neg R] (b : Bool) : R :=
 /-- The spin of a Boolean, with `true` giving `1`. -/
 def boolSpin (R : Type*) [One R] [Neg R] (b : Bool) : R :=
   if b then 1 else -1
+
+@[simp] theorem boolSpin_true (R : Type*) [One R] [Neg R] : boolSpin R true = 1 := rfl
+
+@[simp] theorem boolSpin_false (R : Type*) [One R] [Neg R] : boolSpin R false = -1 := rfl
 
 /-- The additive map `F2 → ZMod 4` sending `1` to `2`. A phase `i ^ k` is stored as
 `k : ZMod 4`, so this map turns the bit `a` into the sign `(-1) ^ a = i ^ (2a)`. -/

@@ -220,18 +220,10 @@ theorem cellHad_op (C : Finset L) (W : BFr L Q) (ξ : Cfg L Q → ℂ) :
 
 end Frames
 
-/-- The sign of a sum is the product of the signs. -/
-theorem sg_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
-    F2.sign ℂ (∑ i ∈ s, f i) = ∏ i ∈ s, F2.sign ℂ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [sum_insert hi, prod_insert hi, F2.sign_add, ih]
-
 /-- The sign of a frame as the sign of one sum. -/
 theorem BFr.sgn_eq_sg {L Q : Type} [Fintype L] [Fintype Q] (W : BFr L Q) (p : Cfg L Q) :
     W.sgn p = F2.sign ℂ (∑ c, F2.ofBool (W.a c) * F2.ofBool (p.1 c) + W.z ⬝ᵥ p.2) := by
-  rw [BFr.sgn_eq, F2.sign_add, sg_sum]
+  rw [BFr.sgn_eq, F2.sign_add, CSSTower.sg_finset_sum]
   simp only [bf_and]
 
 /-- The sign bit that the change of basis of the measured ancillas adds to the cell of the
@@ -301,9 +293,9 @@ theorem mZ_dotProduct (E : STower.Circuit Out) (σ : E.L → ℕ) (s : (ftW E σ
 theorem mSign_eq (E : STower.Circuit Out) (σ : E.L → ℕ) (p : Cfg (ftW E σ).L (ftW E σ).Q) :
     mSign E σ p = F2.sign ℂ (∑ l, ∑ i, if measKind E l = some true then
       F2.ofBool (p.1 (measCell E σ l i)) * p.2 (ancQub E σ l i) else 0) := by
-  rw [mSign, sg_sum]
+  rw [mSign, CSSTower.sg_finset_sum]
   refine prod_congr rfl fun l _ => ?_
-  rw [sg_sum]
+  rw [CSSTower.sg_finset_sum]
   refine prod_congr rfl fun i _ => ?_
   by_cases hk : measKind E l = some true
   · simp only [hk, true_and, ↓reduceIte]
@@ -328,10 +320,6 @@ theorem mCopy_ancQub (E : STower.Circuit Out) (σ : E.L → ℕ) (s : (ftW E σ)
   obtain ⟨rfl, -⟩ := ancQub_inj h.2
   rw [hl] at h
   exact absurd h.1 (by simp)
-
-/-- `F2.ofBool` of an exclusive or is the sum. -/
-theorem bf_xor (a b : Bool) : F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b :=
-  bf_add a b
 
 /-- **The frame after the change of basis of the measured ancillas**: the sign bits of the
 cells of the measurements gain the bits of their measured qubits (`QHam.mPh`), and the measured
@@ -364,7 +352,7 @@ theorem measUncopy_op (E : STower.Circuit Out) (σ : E.L → ℕ)
     rw [mSign_eq, mSign_eq, BFr.sgn_eq_sg, BFr.sgn_eq_sg, ← F2.sign_add, ← F2.sign_add,
       ← F2.sign_add]
     congr 1
-    simp only [mShift, BFr.unc, BFr.sh, bf_xor, add_mul, sum_add_distrib, dotProduct_add,
+    simp only [mShift, BFr.unc, BFr.sh, CSSTower.bf_xor, add_mul, sum_add_distrib, dotProduct_add,
       add_dotProduct, dotProduct_mCopy, mZ_dotProduct, sum_bf_mPh, Pi.add_apply]
     have e : ∀ pm cm pa xa : F2,
         pm * pa = cm * xa + xa * pm + cm * pa + (pm + cm) * (pa + xa) := by

@@ -118,12 +118,6 @@ noncomputable def mbCNOTLogOp (ctrl targ anc : κ) (m₁ m₂ m₃ : F2) :
 
 /-! ### Explicit action of each step on state vectors -/
 
-private theorem neg_one_pow_f2_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2).val = 1 from rfl, show (1 + 1 : F2) = 0 from F2.add_self 1]
-
 private theorem toMatrix_X_mulVec_apply (j : κ) (ψ : (κ → F2) → ℂ) (s : κ → F2) :
     (Pauli.toMatrix (GenPauli.X j) *ᵥ ψ) s = ψ (Function.update s j (s j + 1)) := by
   rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (Function.update s j (s j + 1))]
@@ -182,7 +176,7 @@ private theorem measProj_ZZ_mulVec_apply (ctrl anc : κ) (m₁ : F2) (ψ : (κ �
     toMatrix_Z_mulVec_apply, toMatrix_Z_mulVec_apply, smul_eq_mul]
   have hmul : (-1 : ℂ) ^ (s ctrl).val * ((-1 : ℂ) ^ (s anc).val * ψ s) =
       (-1 : ℂ) ^ (s ctrl + s anc).val * ψ s := by
-    rw [neg_one_pow_f2_add]; ring
+    rw [F2.neg_one_pow_val_add]; ring
   rw [hmul]
   rcases F2.eq_zero_or_eq_one (s ctrl + s anc) with h1 | h1 <;>
     rcases F2.eq_zero_or_eq_one m₁ with rfl | rfl <;>

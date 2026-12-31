@@ -327,10 +327,6 @@ section Framed
 open BS5Compile (magY dlt fr is2 sD teD kV hatW)
 open MagicRealize (magA pst)
 
-/-- The bit of an exclusive or is the sum of the bits. -/
-theorem bf_xor (a b : Bool) : F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
 /-- The phase of a frame bit on `|Y⟩` measured in the `Z` basis: `-i` for the frame bit `1`. -/
 noncomputable def cY (b : Bool) : ℂ := if b then -Complex.I else 1
 
@@ -495,7 +491,7 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
       Bool.xor_false]
     rw [dgX_pst, Function.update_of_ne (by simp), hY, sX_fr, teD_zero]
     simp only [pst_smul, smul_smul]
-    rw [bf_xor, add_comm (F2.ofBool (mm 3)), Pi.single_add, ← add_assoc]
+    rw [CSSTower.bf_xor, add_comm (F2.ofBool (mm 3)), Pi.single_add, ← add_assoc]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
     · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, CSSTower.norm_sg, hatW_magZ,
         norm_hatW_magY_sq, norm_is2_sq, one_pow, mul_one, Fin.prod_univ_six]
@@ -515,7 +511,7 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
     rw [Matrix.mulVec_mulVec, Qubit.onSite_mul, he1, sD_teD_one, add_assoc z, ← Pi.single_add]
     have hz : F2.ofBool (fa 0) + (F2.ofBool (mm 3 ^^ fa 1) + x q) =
       F2.ofBool (mm 3 ^^ (fa 0 ^^ fa 1)) + x q := by
-      simp only [bf_xor]
+      simp only [CSSTower.bf_xor]
       ring
     rw [hz]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩

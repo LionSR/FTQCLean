@@ -136,17 +136,17 @@ theorem φ_add {f : (Fin m → ZMod 2) → ZMod 2} {b b' : Fin m → ZMod 2} (a 
 
 /-- **Character sums over the radical** are `|R|` or `0`. -/
 theorem sum_radical (f : (Fin m → ZMod 2) → ZMod 2) (a : Fin m → ZMod 2) :
-    ∑ b ∈ radical f, χ (a ⬝ᵥ b + f b + f 0) = #(radical f) ∨
-      ∑ b ∈ radical f, χ (a ⬝ᵥ b + f b + f 0) = 0 := by
+    ∑ b ∈ radical f, F2.sign ℤ (a ⬝ᵥ b + f b + f 0) = #(radical f) ∨
+      ∑ b ∈ radical f, F2.sign ℤ (a ⬝ᵥ b + f b + f 0) = 0 := by
   by_cases h : ∀ b ∈ radical f, a ⬝ᵥ b + f b + f 0 = 0
   · left
-    rw [sum_congr rfl fun b hb => by rw [h b hb, χ_zero], sum_const, nsmul_eq_mul, mul_one]
+    rw [sum_congr rfl fun b hb => by rw [h b hb, F2.sign_zero], sum_const, nsmul_eq_mul, mul_one]
   · right
     push Not at h
     obtain ⟨b₀, hb₀, h1⟩ := h
     have h1 := F2.eq_one_of_ne_zero h1
-    set T := ∑ b ∈ radical f, χ (a ⬝ᵥ b + f b + f 0)
-    have hT : T = ∑ b ∈ radical f, χ (a ⬝ᵥ (b + b₀) + f (b + b₀) + f 0) := by
+    set T := ∑ b ∈ radical f, F2.sign ℤ (a ⬝ᵥ b + f b + f 0)
+    have hT : T = ∑ b ∈ radical f, F2.sign ℤ (a ⬝ᵥ (b + b₀) + f (b + b₀) + f 0) := by
       refine sum_nbij' (· + b₀) (· + b₀) (fun b hb => add_mem_radical hb hb₀)
         (fun b hb => add_mem_radical hb hb₀) (fun b _ => F2.vec_add_add_cancel b b₀)
         (fun b _ => F2.vec_add_add_cancel b b₀) (fun b _ => ?_)
@@ -155,15 +155,15 @@ theorem sum_radical (f : (Fin m → ZMod 2) → ZMod 2) (a : Fin m → ZMod 2) :
       conv_lhs => rw [hT]
       rw [← sum_neg_distrib]
       refine sum_congr rfl fun b hb => ?_
-      rw [add_comm b b₀, φ_add a hb₀, h1, add_comm, χ_add, χ_one]
+      rw [add_comm b b₀, φ_add a hb₀, h1, add_comm, F2.sign_add, F2.sign_one]
       ring
     omega
 
 /-- The inner sum `∑_x (-1)^{D_b f(x)}`. -/
 theorem sum_χ_D {f : (Fin m → ZMod 2) → ZMod 2} (hf : f ∈ reedMuller 2 m)
     (b : Fin m → ZMod 2) :
-    ∑ x, χ (f (x + b) + f x) =
-      if b ∈ radical f then 2 ^ m * χ (f b + f 0) else 0 := by
+    ∑ x, F2.sign ℤ (f (x + b) + f x) =
+      if b ∈ radical f then 2 ^ m * F2.sign ℤ (f b + f 0) else 0 := by
   split_ifs with hb
   · rw [sum_congr rfl fun x _ => by rw [mem_radical.1 hb x], sum_const, card_univ,
       Fintype.card_fun, ZMod.card, Fintype.card_fin, nsmul_eq_mul]
@@ -178,24 +178,27 @@ theorem sum_χ_D {f : (Fin m → ZMod 2) → ZMod 2} (hf : f ∈ reedMuller 2 m)
       rw [zero_add] at h0
       rw [hD, h0]
       simp
-    rw [sum_congr rfl fun x _ => by rw [hD, χ_add, dotProduct_comm], ← sum_mul,
+    rw [sum_congr rfl fun x _ => by rw [hD, F2.sign_add, dotProduct_comm], ← sum_mul,
       sum_χ_dotProduct]
     simp [ha']
 
 /-- **The squared Walsh transform of a quadratic function.** -/
 theorem walsh_sq_eq {f : (Fin m → ZMod 2) → ZMod 2} (hf : f ∈ reedMuller 2 m)
     (a : Fin m → ZMod 2) :
-    walsh f a ^ 2 = 2 ^ m * ∑ b ∈ radical f, χ (a ⬝ᵥ b + f b + f 0) := by
-  have h1 : walsh f a ^ 2 = ∑ b, χ (a ⬝ᵥ b) * ∑ x, χ (f (x + b) + f x) := by
+    walsh f a ^ 2 = 2 ^ m * ∑ b ∈ radical f, F2.sign ℤ (a ⬝ᵥ b + f b + f 0) := by
+  have h1 : walsh f a ^ 2 = ∑ b, F2.sign ℤ (a ⬝ᵥ b) * ∑ x, F2.sign ℤ (f (x + b) + f x) := by
     rw [walsh, sq, sum_mul_sum]
-    rw [show (∑ b, χ (a ⬝ᵥ b) * ∑ x, χ (f (x + b) + f x)) =
-        ∑ x, ∑ b, χ (a ⬝ᵥ b) * χ (f (x + b) + f x) by simp_rw [mul_sum]; rw [sum_comm]]
+    rw [show (∑ b, F2.sign ℤ (a ⬝ᵥ b) * ∑ x, F2.sign ℤ (f (x + b) + f x)) =
+        ∑ x, ∑ b, F2.sign ℤ (a ⬝ᵥ b) * F2.sign ℤ (f (x + b) + f x) by
+          simp_rw [mul_sum]
+          rw [sum_comm]]
     refine sum_congr rfl fun x _ => ?_
-    rw [← Fintype.sum_equiv (Equiv.addLeft x) (fun b => χ (f x + a ⬝ᵥ x) *
-      χ (f (x + b) + a ⬝ᵥ (x + b))) (fun y => χ (f x + a ⬝ᵥ x) * χ (f y + a ⬝ᵥ y))
+    rw [← Fintype.sum_equiv (Equiv.addLeft x) (fun b => F2.sign ℤ (f x + a ⬝ᵥ x) *
+      F2.sign ℤ (f (x + b) + a ⬝ᵥ (x + b))) 
+      (fun y => F2.sign ℤ (f x + a ⬝ᵥ x) * F2.sign ℤ (f y + a ⬝ᵥ y))
       fun b => rfl]
     refine sum_congr rfl fun b _ => ?_
-    rw [← χ_add, ← χ_add]
+    rw [← F2.sign_add, ← F2.sign_add]
     congr 1
     have two : (2 : ZMod 2) = 0 := rfl
     rw [dotProduct_add]
@@ -204,7 +207,7 @@ theorem walsh_sq_eq {f : (Fin m → ZMod 2) → ZMod 2} (hf : f ∈ reedMuller 2
   simp_rw [sum_χ_D hf, mul_ite, mul_zero]
   rw [sum_ite_mem, univ_inter, mul_sum]
   refine sum_congr rfl fun b _ => ?_
-  simp only [χ_add]
+  simp only [F2.sign_add]
   ring
 
 /-- **The squared Walsh transform takes two values:** `2^m |R|` and `0`. -/

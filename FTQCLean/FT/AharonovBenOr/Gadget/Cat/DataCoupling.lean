@@ -370,9 +370,7 @@ abbrev DataOp (n : ℕ) := Matrix (Bits n) (Bits n) ℂ
 
 abbrev JointOp (n : ℕ) (R : Type) := Matrix (Joint n R) (Joint n R) ℂ
 
-def digit (b : Bool) : ZMod 2 := if b then 1 else 0
-
-def bits (x : Paper.Site n → Bool) : Bits n := fun i => digit (x ((finSuccEquiv n).symm i))
+def bits (x : Paper.Site n → Bool) : Bits n := fun i => F2.ofBool (x ((finSuccEquiv n).symm i))
 
 variable (R : Type) [Fintype R] [DecidableEq R]
 
@@ -522,16 +520,16 @@ theorem term_support (d : Device n m) (b : Bool) (q : Pick m) (r : Bits n)
     (z : Bool) (h : ∀ i ∉ D, effective d b q ((finSuccEquiv n).symm i) = z ∧
       endGate d ((finSuccEquiv n).symm i) = zero) :
     SectorLocal R D s (term R d b q r) := by
-  refine SectorLocal.post (masked_local R D _ _ _ s (digit z) ?_) _ ?_
+  refine SectorLocal.post (masked_local R D _ _ _ s (F2.ofBool z) ?_) _ ?_
   · intro i hi
     rw [← (h i hi).1]
     simp only [bits, effective]
     cases cat d b ((finSuccEquiv n).symm i) <;>
-      cases vote d b q ((finSuccEquiv n).symm i) <;> simp [digit]
+      cases vote d b q ((finSuccEquiv n).symm i) <;> simp [F2.ofBool]
   · have hs : (dataFault d).support ⊆ D := by
       intro i hi
       by_contra hn
-      simp [GenPauli.mem_support, dataFault, bits, (h i hn).2, zero, digit] at hi
+      simp [GenPauli.mem_support, dataFault, bits, (h i hn).2, zero, F2.ofBool] at hi
     exact (GenPauli.isSupportedOn_toMatrix (QuditPauli.phaseChar 2) (dataFault d)).mono hs
 
 /-- Linear extension permits interference of the two cat terms, phase

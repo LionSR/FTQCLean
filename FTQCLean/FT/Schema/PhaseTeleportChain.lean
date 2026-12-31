@@ -334,7 +334,7 @@ theorem sum_sg_dot_support {Q : Type} [Fintype Q] [DecidableEq Q] (S : Q → Pro
   have hterm : ∀ w : Q → F2, (if ∀ q, ¬ S q → w q = 0 then F2.sign ℂ (c ⬝ᵥ w) else 0) =
       ∏ q, ((if S q then 1 else if w q = 0 then 1 else 0) * F2.sign ℂ (c q * w q)) := by
     intro w
-    rw [Finset.prod_mul_distrib, dotProduct, sg_sum]
+    rw [Finset.prod_mul_distrib, dotProduct, CSSTower.sg_finset_sum]
     by_cases h : ∀ q, ¬ S q → w q = 0
     · have h1 : ∏ q, (if S q then (1 : ℂ) else if w q = 0 then 1 else 0) = 1 :=
         Finset.prod_eq_one fun q _ => by by_cases hq : S q <;> simp [hq, h q]

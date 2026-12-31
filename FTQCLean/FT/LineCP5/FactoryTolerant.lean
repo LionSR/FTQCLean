@@ -132,14 +132,6 @@ theorem sum_eq_sum_sq_add {M : Type*} [AddCommMonoid M] (F : FCirc Out) (f : F.Q
   refine sum_congr (Finset.ext fun q => ?_) fun _ _ => rfl
   simp
 
-/-- The sign of a sum is the product of the signs. -/
-theorem sg_finset_sum {α : Type} (s : Finset α) (f : α → F2) :
-    F2.sign ℂ (∑ a ∈ s, f a) = ∏ a ∈ s, F2.sign ℂ (f a) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, F2.sign_add, ih]
-
 /-- **A Pauli operator on the input of a circuit with slots** acts on the slots through their
 vectors: `X^x Z^z` on the input with the slot vectors `w` is `X^x Z^z` off the slots on the
 input with the slot vectors `pauliW x z w`. -/
@@ -161,7 +153,7 @@ theorem pmat_mulVec_inVec (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 �
     forall_congr' fun q => imp_congr_right fun hq => by
       simp only [Pi.add_apply, CSSTower.toF_apply, offSlots_of_notMem _ _ hq]
   rw [CSSTower.pmat_mulVec_apply, CSSTower.pmat_mulVec_apply, hd, F2.sign_add,
-    sg_finset_sum]
+    CSSTower.sg_finset_sum]
   unfold inVec
   simp only [hc]
   simp only [pauliW, Pi.add_apply, CSSTower.toF_apply, offSlots_sq, CSSTower.bf_false, add_zero,

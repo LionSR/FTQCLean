@@ -1106,10 +1106,6 @@ def aMu (fa fy : Fin 15 → Bool) (r : ALoc → Bool) (i : Fin 15) : Bool :=
 theorem aFrame_eq (fa fy : Fin 15 → Bool) (r : ALoc → Bool) :
     aFrame fa fy r = xor (par (aMu fa fy r)) (syn 4 (aMu fa fy r)) := rfl
 
-/-- `F2.ofBool` of an exclusive or. -/
-theorem bf_xor (a b : Bool) : F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
 /-- The amplitudes of `Z^f |A⟩`. -/
 theorem magZ_true (f : Bool) (a : F2) : magZ true f a = F2.sign ℂ (F2.ofBool f * a) * (is2 * tD a)
   := rfl
@@ -1136,7 +1132,7 @@ theorem coef_good (m : ALoc → Bool) (wa wy : Fin 15 → F2 → ℂ) (fa fy : F
     (i : Fin 15) (ha : wa i = magZ true (fa i)) (hy : wy i = magZ false (fy i)) :
     ∃ K : ℂ, ∀ x, pmY (F2.ofBool (m (.mC i))) x * gG m wa wy i x =
       K * eA (F2.ofBool (aMu fa fy m i)) x := by
-  simp only [aMu, bf_xor]
+  simp only [aMu, CSSTower.bf_xor]
   cases hA : m (.mA i)
   · refine ⟨is2 * is2 * is2 * F2.sign ℂ (F2.ofBool (fy i) * F2.ofBool (m (.mY i))) * sD (F2.ofBool
       (m (.mY i))),
@@ -1203,7 +1199,7 @@ theorem nuA_eq_smul (wa wy : Fin 15 → F2 → ℂ) (fa fy : Fin 15 → Bool) (m
     simp only [syn, decide_eq_false_iff_not, not_exists, Bool.not_eq_true, ← hsj,
       YRound.bf_eq_zero_iff]
   have hframe : F2.ofBool (aFrame fa fy m) = ∑ i, μ i + F2.ofBool (syn 4 (aMu fa fy m)) := by
-    rw [aFrame_eq, bf_xor, YRound.bf_par]
+    rw [aFrame_eq, CSSTower.bf_xor, YRound.bf_par]
   by_cases hs : ∀ j, synF μ j = 0
   · have hs' : ¬∀ j, synF μ' j = 0 := by
       obtain ⟨j, hj⟩ := exists_gen i₀

@@ -676,7 +676,7 @@ word on the representative plus the constant. -/
 theorem prod_sg_lamW (x : W7) (k : Bool) :
     ∏ i, F2.sign ℂ (F2.ofBool (lamW i && (x i + k))) = F2.sign ℂ (F2.ofBool (par (fun i => lamW i &&
       x i) + k)) := by
-  rw [← sum_lamW_and_add, sg_sum]
+  rw [← sum_lamW_and_add, CSSTower.sg_finset_sum]
 
 /-- The lift of the `Z` part of an exact frame vanishes off the data blocks. -/
 theorem liftZ_inr (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L E.Q)

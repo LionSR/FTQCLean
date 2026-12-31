@@ -455,15 +455,10 @@ def obs (F : Finset (Lab P S O T)) : F2 :=
   M.mask (fun q => if Sum.inl (0, q) ∈ F then 1 else 0) +
     ∑ r, if Sum.inr (0, Sum.inr r) ∈ F then (1 : F2) else 0
 
-omit [Fintype P] [Fintype S] [Fintype O] [DecidableEq P] [DecidableEq S] [DecidableEq O] in
-theorem ite_mem_symmDiff {ι : Type*} [DecidableEq ι] (A B : Finset ι) (l : ι) :
-    (if l ∈ A ∆ B then (1 : F2) else 0) =
-      (if l ∈ A then 1 else 0) + if l ∈ B then 1 else 0 := by
-  by_cases ha : l ∈ A <;> by_cases hb : l ∈ B <;> simp [mem_symmDiff, ha, hb, F2.add_self]
-
 omit [Fintype P] [Fintype O] in
 theorem obs_symmDiff (A B : Finset (Lab P S O T)) : obs M (A ∆ B) = obs M A + obs M B := by
-  simp only [obs, ite_mem_symmDiff, sum_add_distrib]
+  simp only [obs, ← F2.indicator_apply, F2.indicator_symmDiff, Pi.add_apply, sum_add_distrib]
+  simp only [F2.indicator_apply]
   rw [show (fun q => (if Sum.inl (0, q) ∈ A then (1 : F2) else 0) +
       if Sum.inl (0, q) ∈ B then 1 else 0) =
       (fun q => if Sum.inl (0, q) ∈ A then (1 : F2) else 0) +

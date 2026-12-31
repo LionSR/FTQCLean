@@ -156,7 +156,7 @@ noncomputable def signEvolution {ι : Type} [Fintype ι] [DecidableEq ι]
     (g : Slot L → Slot L → ℝ) (k : ℕ) (ε : Slot L × Slot L → Bool) :
     Matrix ((ι → F2) × Unit) ((ι → F2) × Unit) ℂ :=
   timeOrderedExp (fun _ => ∑ p ∈ stepPairs L k,
-    (sgn (ε p) * (g p.1 p.2 : ℂ)) • onSystem Unit (pairPauli P label p)) 1
+    (F2.boolSign ℂ (ε p) * (g p.1 p.2 : ℂ)) • onSystem Unit (pairPauli P label p)) 1
 
 /-- **The average state** of the data qubits after `T` rounds and the correction, over independent
 uniform signs for all rounds and pairs. -/
