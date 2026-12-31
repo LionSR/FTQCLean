@@ -95,7 +95,7 @@ noncomputable def vertex (a : Symp Unit F2) (s : ℝ) : Op Unit :=
 
 theorem trace_pauli_of_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] {a : Symp ι F2}
     (ha : a ≠ 0) : (pauli a).trace = 0 := by
-  rw [pauli, Pauli.trace_toMatrix, Pauli.toSymp_herm, if_neg ha]
+  rw [pauli, Pauli.trace_toMatrix, Pauli.toSymp_herm, ite_eq_right ha]
 
 theorem vertex_mem_boundSet {a : Symp Unit F2} (ha : a ≠ 0) {s : ℝ} (hs : s * s = 1) :
     vertex a s ∈ boundSet Unit := by
@@ -144,9 +144,9 @@ theorem abs_smul_vertex (a : Symp Unit F2) (r : ℝ) :
     ((|r| : ℝ) : ℂ) • vertex a (if 0 ≤ r then 1 else -1) =
       ((|r| / 2 : ℝ) : ℂ) • 1 + ((r / 2 : ℝ) : ℂ) • pauli a := by
   by_cases h : 0 ≤ r
-  · rw [if_pos h, abs_of_nonneg h, vertex]
+  · rw [ite_eq_left h, abs_of_nonneg h, vertex]
     push_cast; module
-  · rw [if_neg h, abs_of_neg (lt_of_not_ge h), vertex]
+  · rw [ite_eq_right h, abs_of_neg (lt_of_not_ge h), vertex]
     push_cast; module
 
 /-- The Pauli expansion of a Hermitian single-qubit operator of trace one:

@@ -29,7 +29,7 @@ on the inverse side and then propagates to the terminal record.
 namespace FTQCLean.AharonovBenOr.FactoryCouplingRecordClock
 
 open PreparedFactory
-open PrivateRejectionFlags (SpareBank CompilerSite flagSite flags splitFlags)
+open PrivateRejectionFlags (SpareBank flagSite flags splitFlags)
 open PairedReplacement (packProbe packProbe_eq Probe)
 open FactoryFrontierClock (CouplingTick)
 

@@ -704,13 +704,13 @@ theorem beforeTail_isometry (α : W) (ha : Function.Injective α)
     (beforeTail p α ha h₀ d A)ᴴ * beforeTail p α ha h₀ d A = 1 := by
   classical
   unfold beforeTail
-  apply isometry_mul (undoFirst_isometry p _)
-  apply isometry_mul
+  apply CircuitGram.isometry_mul (undoFirst_isometry p _)
+  apply CircuitGram.isometry_mul
   · rw [PrivateRejectionFlags.prepareAndControl_eq]
     exact Matrix.basisInclusion_isIsometry _
-  apply isometry_mul (rotate13_isometry p _)
-  apply isometry_mul (sum34_isometry p)
-  exact isometry_mul (sum12_isometry p) hA
+  apply CircuitGram.isometry_mul (rotate13_isometry p _)
+  apply CircuitGram.isometry_mul (sum34_isometry p)
+  exact CircuitGram.isometry_mul (sum12_isometry p) hA
 
 /-- The clean native factory prefix is norm preserving for arbitrary
 reference vectors before any flag is read. -/
@@ -720,7 +720,7 @@ theorem cleanBeforeReadout_isometry (α : W) (ha : Function.Injective α)
       RecoveryComplementaryFactory.cleanBeforeReadout (R := R) p α ha h₀ e = 1 := by
   classical
   unfold RecoveryComplementaryFactory.cleanBeforeReadout
-  apply isometry_mul
+  apply CircuitGram.isometry_mul
   · rw [ElementaryReplacement.prepareAndReplace_eq]
     exact @Matrix.basisInclusion_isIsometry Work (TailInput R I p) _
       (ElementaryReplacement.instDecidableEqWithWork p) _ _

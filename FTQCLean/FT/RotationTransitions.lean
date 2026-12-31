@@ -720,7 +720,8 @@ theorem rotMerge1_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge1 L T t).DistGE L 
   cases t
   · exact trProblem_distGE_same merged1_le (merged1_encodesOne hL) zM1_sub zM1_par
       fun x y h _ => ⟨h, rfl, fun _ _ _ _ => rfl⟩
-  · refine trProblem_distGE_same PatchRotation.merged4_of_patchD _ xD_sub xD_par
+  · refine trProblem_distGE_same (fun x y h => PatchRotation.merged4_of_patchD L h)
+      (patchD_encodesOne hL) xD_sub xD_par
       fun x y h hc => ⟨by simp [merged1, uni, h], ?_, fun u v hq ha => ?_⟩
     · simp only [Bool.not_true, Bool.false_or]
       reg_simp; omega

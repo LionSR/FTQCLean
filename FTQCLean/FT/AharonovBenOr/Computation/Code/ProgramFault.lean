@@ -70,7 +70,7 @@ theorem pull_ops [Fintype Y] [DecidableEq X] (P : Program G L M) :
   classical
   refine ⟨P.net.ideal.Index, inferInstance,
     fun i => (P.net.ideal.op i).submatrix M.unpack.symm L.unpack.symm,
-    fun i => ⟨_, Script.ideal_branch P.net i, rfl⟩, see_device _, ?_⟩
+    fun i => ⟨_, ideal_branch P.net i, rfl⟩, see_device _, ?_⟩
   have h := see_device (L := L) (M := M) P.net.ideal 1
   simp only [Matrix.mul_one] at h
   rw [← h, see_apply, Matrix.submatrix_one_equiv, pull_one _ P.net.ideal_tp,

@@ -114,7 +114,8 @@ local notation "phaseMap" => fun z => wordAction (R := R) (syndromePhaseError p 
 
 theorem weight_add_single_le (i : I) (t : Dit) (z : W) :
     hammingNorm (Pi.single i t + z) ≤ phaseBudget {i} z :=
-  hammingNorm_add_le_phaseBudget {i} z _ (CompiledRecoveryAttachment.wordSupport_single_subset i t)
+  hammingNorm_add_le_phaseBudget {i} z _
+    (CompiledRecoveryAttachment.wordSupport_single_subset p i t)
 
 end FTQCLean.AharonovBenOr.FactoryChargedWeylTail
 

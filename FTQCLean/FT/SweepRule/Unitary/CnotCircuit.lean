@@ -26,7 +26,6 @@ are the circuit without measurement and the formal proof.
 -/
 
 open Finset Matrix
-open LinearCode ( )
 
 namespace SweepRule.Unitary
 

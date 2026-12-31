@@ -129,6 +129,8 @@ namespace SteaneKit
 
 open MemEC MemTower BlockCode EnvSlice PauliFrame.TInjection
 
+noncomputable instance : DecidableEq MemTower.QSpec.WSM := Classical.decEq _
+
 /-- **A block as its data qubits and its workspace** (`MemEC.eqM`). -/
 def eqW : (MQ → F2) ≃ (Fin 7 → F2) × MemTower.QSpec.WSM :=
   ((Equiv.prodPUnit (MQ → F2)).symm.trans (eqM PUnit).symm).trans

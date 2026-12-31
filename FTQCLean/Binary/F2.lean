@@ -271,6 +271,8 @@ theorem sum_ite_agree {κ M : Type*} [Fintype κ] [DecidableEq κ] [AddCommMonoi
   rw [← Finset.sum_filter, e,
     Finset.sum_image fun a _ b _ h => Function.update_injective u x h]
 
+variable {ι : Type*}
+
 /-- The support of a binary vector `f : ι → F2`: the finset of coordinates where `f` is nonzero. -/
 def support [Fintype ι] (f : ι → F2) : Finset ι :=
   Finset.univ.filter fun i => f i ≠ 0

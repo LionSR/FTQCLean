@@ -307,7 +307,7 @@ theorem four_mul_val_mul_dotProduct_mem (B B' : ι → F2) :
       ∑ p : ι, ∑ q : ι, (((B p * B' q).val : ℕ) : ZMod 8) *
         (4 * (((s p).val : ℕ) : ZMod 8) * (((s q).val : ℕ) : ZMod 8)) := by
     funext s
-    rw [mul_assoc, ← F2.val_mul, Nat.cast_mul, dotProduct, dotProduct, Finset.sum_mul_sum,
+    rw [mul_assoc, ← Nat.cast_mul, ← F2.val_mul, dotProduct, dotProduct, Finset.sum_mul_sum,
       four_mul_val_sum]
     refine Finset.sum_congr rfl fun p _ => ?_
     rw [four_mul_val_sum]

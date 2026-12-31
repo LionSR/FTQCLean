@@ -310,7 +310,7 @@ omit [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁] in
 /-- Extending by zero along an injection is injective. -/
 theorem extendZero_injective {e : Q₁ → Q} (he : Function.Injective e) :
     Function.Injective (extendZero e) :=
-  Function.extend_injective he 0
+  Function.extend_injective he (0 : Q → F2)
 
 omit [DecidableEq Q] [DecidableEq Q₁] in
 /-- The restriction of the identity to a sub-register is the identity. -/

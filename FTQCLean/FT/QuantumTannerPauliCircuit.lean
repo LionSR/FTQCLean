@@ -391,6 +391,6 @@ theorem singleShot_pauli_memory_circuit_stochastic {ε α δ L lamA lamB : ℝ} 
   rw [← sum_add_distrib]
   refine sum_le_sum fun ω _ => ?_
   rw [← sum_add_distrib]
-  exact sum_le_sum fun e _ => ite_or_le (mul_nonneg (hw.nonneg ω) (hκ0 ω e))
+  exact sum_le_sum fun e _ => ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (hκ0 ω e))
 
 end QuantumTanner

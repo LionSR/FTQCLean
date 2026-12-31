@@ -38,7 +38,7 @@ open MagicPolytope (sigma)
 
 namespace Code442
 
-attribute [local simp] F2.add_self
+attribute [local simp] F2.add_self ZMod.val_one
 
 /-- The Pauli matrices `X`, `Y`, `Z` are reflections. -/
 theorem isReflection_pauliMat (i : Fin 3) : IsReflection (sigma i) := by

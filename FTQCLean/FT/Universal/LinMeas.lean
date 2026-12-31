@@ -172,7 +172,7 @@ theorem gFoot_defer (a : MInstr κ lam ι R) : gFoot (defer a) = a.foot := by
   | meas q s =>
     change (univ : Finset (Unit ⊕ Unit)).map ((Function.Embedding.punit q).sumMap
       (Function.Embedding.punit s)) = _
-    ext (i | r) <;> simp [MInstr.foot, eq_comm]
+    ext (i | r) <;> simp [MInstr.foot, Function.Embedding.punit, eq_comm]
 
 /-- **Relabelling the instructions keeps the number of locations.** -/
 theorem sizeT_map {α β V : Type} [Fintype V] [DecidableEq V] (f : α → β) (foot : β → Finset V)

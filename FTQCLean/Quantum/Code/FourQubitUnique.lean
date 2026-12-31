@@ -48,7 +48,7 @@ open scoped ComplexOrder
 
 namespace Code442
 
-attribute [local simp] F2.add_self
+attribute [local simp] F2.add_self ZMod.val_one
 
 /-- **The four Bell vectors** `|00⟩ + |11⟩`, `|00⟩ - |11⟩`, `|01⟩ + |10⟩`, `|01⟩ - |10⟩`,
 not normalized. -/

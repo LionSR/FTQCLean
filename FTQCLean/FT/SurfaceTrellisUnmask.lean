@@ -16,7 +16,6 @@ without any assumptions on the distribution of the latent seed.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction ()
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 

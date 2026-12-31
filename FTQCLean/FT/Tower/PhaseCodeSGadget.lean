@@ -816,7 +816,8 @@ theorem heis_dS_zc (D : STower.Circuit Out) (G : D.L → Fault) (a : D.L → Boo
     addPh_addPh]
   congr 1
   have h0 := QLocal.frun_add (dS D).basis (dS D).had (dS D).ph G (zc D) (dS D).prog 0 0
-  rw [CSSTower.pst_add_zero] at h0
+  rw [show (0 : PSt (dS D).Q (dS D).L × PSt (dS D).Q (dS D).L) + 0 = 0 from
+    Prod.ext (CSSTower.pst_add_zero _) (CSSTower.pst_add_zero _)] at h0
   have hsp : ∀ s : PSt (dS D).Q (dS D).L × PSt (dS D).Q (dS D).L,
       spair s ((0, 0, 0) : PV (dS D).Q) = false := fun s => by simp [spair]; rfl
   rw [hsp, hsp, h0, crec_add', dotProduct_add, Bool.add_false, Bool.add_false, sgn4_add]

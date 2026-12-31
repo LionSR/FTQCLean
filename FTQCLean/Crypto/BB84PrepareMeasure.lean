@@ -375,8 +375,10 @@ theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
             (-1) ^ (z ⬝ᵥ a').val else 0) * amp (ι → F2)) =
           amp (ι → F2) * amp (ι → F2) * (-1) ^ (z ⬝ᵥ (a + a')).val := by
         intro z
+        have hneg (n : ℕ) : star ((-1 : ℂ) ^ n) = (-1) ^ n := by
+          rw [star_pow, star_neg, star_one]
         rw [ite_eq_left hb, ite_eq_left hb', dotProduct_add, F2.neg_one_pow_val_add, star_mul',
-          star_mul', star_amp, star_pow, star_neg, star_one]
+          star_mul', star_amp, hneg]
         have h := Complex.star_I_pow_mul_self (Pauli.numY (Symp.mk x z))
         linear_combination (amp (ι → F2) * amp (ι → F2) * (-1) ^ (z ⬝ᵥ a).val *
           (-1) ^ (z ⬝ᵥ a').val) * h
@@ -412,7 +414,9 @@ theorem conjTranspose_corr_mul_diagonal_mul_corr (q : Symp ι F2)
   set c : (ι → F2) → ℂ := fun s =>
     Complex.I ^ (Pauli.herm q).phase.val * (-1) ^ ((Pauli.herm q).z ⬝ᵥ s).val
   have hc : ∀ s, star (c s) * c s = 1 := fun s => by
-    simp only [c, star_mul', star_pow, star_neg, star_one]
+    have hneg (n : ℕ) : star ((-1 : ℂ) ^ n) = (-1) ^ n := by
+      rw [star_pow, star_neg, star_one]
+    simp only [c, star_mul', hneg]
     have h := Complex.star_I_pow_mul_self (Pauli.herm q).phase.val
     have h2 : ((-1 : ℂ) ^ ((Pauli.herm q).z ⬝ᵥ s).val) *
         (-1) ^ ((Pauli.herm q).z ⬝ᵥ s).val = 1 := by

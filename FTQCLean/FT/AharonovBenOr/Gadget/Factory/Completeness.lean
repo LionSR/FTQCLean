@@ -366,7 +366,8 @@ theorem idealDit_sum_dot [Fintype R] (C : LinearCode Dit I) (v w : R × W → �
     simp only [forwardMatrix, Matrix.conjTranspose_permMatrix, ← Matrix.permMatrix_mul,
       mul_inv_cancel, Matrix.permMatrix_one]
   have hV : Vᴴ * V = 1 :=
-    isometry_mul hp (coherentSyndromeOp_isometry (Prod.snd : Unit × W → W) C.toAddSubgroup)
+    CircuitGram.isometry_mul hp
+      (coherentSyndromeOp_isometry (Prod.snd : Unit × W → W) C.toAddSubgroup)
   let f (z : W × R × W) := star (idealDitBranch C z.1 v z.2) * idealDitBranch C z.1 w z.2
   change (∑ x : W, ∑ y : R × W, f (x, y)) = _
   calc

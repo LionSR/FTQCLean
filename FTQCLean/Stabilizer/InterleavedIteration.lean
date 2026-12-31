@@ -91,7 +91,7 @@ variable {Q K : ℕ → Type} [∀ l, Fintype (Q l)] [∀ l, Fintype (K l)] [∀
 placed in the copy given by the lower logical index and encoded row by row. -/
 def iterBits (lx : ∀ l, K l → Q l → F2) : ∀ L, IterIndex K L → IterIndex Q L → F2
   | 0 => fun _ _ => 1
-  | L + 1 => fun p : K L × IterIndex K L => encode (iterBits lx L) (place p.2 (lx L p.1))
+  | L + 1 => fun p : K L × IterIndex K L => encode (iterBits lx L) (placeColumn p.2 (lx L p.1))
 
 /-- The iterated interleaved concatenation with its logical basis. -/
 def iterateAux (C : ∀ l, CSSCode (Q l)) {lx lz : ∀ l, K l → Q l → F2}

@@ -206,7 +206,7 @@ theorem TrRel.trEcs {σ : L → Bool} {done : List L} {t t' : TrSt Q L} (h : TrR
     TrRel σ done (trEcs P o l r t qs) (trEcs P o l (r + δ) t' qs) := by
   rw [hδ.trEcs_add]
   refine ⟨trEcs_congr o l r qs t t' h.1, fun l' => ?_⟩
-  rw [trEcs_reg, trEcs_reg]
+  rw [CSSTower.trEcs_reg, CSSTower.trEcs_reg]
   exact h.2 l'
 
 variable {δ : Site P → Bool} {τ : L → Bool}

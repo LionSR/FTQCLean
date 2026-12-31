@@ -581,7 +581,7 @@ def cfb (l : K.CLoc C) : Finset B :=
 /-- A location of the compiled circuit belongs to the EC gadget of `k` exactly when it is a
 location of this EC gadget. -/
 theorem isEC_ce_iff (x : Fin (K.nc C + 2)) (k : Layout.ULink C.blk) :
-    IsEC (K.ce C) x k ↔ ∃ a, K.locE C x = .inr (k, a) := by
+    Compile.IsEC (K.ce C) x k ↔ ∃ a, K.locE C x = .inr (k, a) := by
   constructor
   · rintro ⟨a, h⟩
     change K.csite C (K.locE C x) = _ at h
@@ -595,7 +595,7 @@ theorem isEC_ce_iff (x : Fin (K.nc C + 2)) (k : Layout.ULink C.blk) :
 /-- A location of the compiled circuit belongs to the gadget of `j` exactly when it is a
 location of this gadget. -/
 theorem isGad_ce_iff (x : Fin (K.nc C + 2)) (j : Fin (n + 2)) :
-    IsGad (K.ce C) x j ↔ ∃ i, K.locE C x = .inl ⟨j, i⟩ := by
+    Compile.IsGad (K.ce C) x j ↔ ∃ i, K.locE C x = .inl ⟨j, i⟩ := by
   constructor
   · rintro ⟨a, h⟩
     change K.csite C (K.locE C x) = _ at h

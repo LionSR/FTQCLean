@@ -54,13 +54,8 @@ theorem flips_conj (η : ι → F2) (g : (ι → F2) → ℂ) :
 
 theorem toMatrix_phaseErrors (E : Finset ι) :
     Pauli.toMatrix (phaseErrors E) = diagonal fun z => (ch E z : ℂ) := by
-  have h1 : ∀ x : F2, ((-1 : ℂ) ^ x.val) = (F2.sign ℝ x : ℂ) := by
-    intro x
-    fin_cases x
-    · change ((-1 : ℂ) ^ 0) = ((if (0 : F2) = 0 then 1 else -1 : ℝ) : ℂ)
-      rw [ite_eq_left rfl]; norm_num
-    · change ((-1 : ℂ) ^ 1) = ((if (1 : F2) = 0 then 1 else -1 : ℝ) : ℂ)
-      rw [ite_eq_right (by decide)]; norm_num
+  have h1 : ∀ x : F2, ((-1 : ℂ) ^ x.val) = (F2.sign ℝ x : ℂ) := fun x => by
+    simp [F2.sign]
   have h2 : ∀ z : ι → F2, F2.sign ℝ (∑ a ∈ E, z a) = ch E z := fun z => by
     unfold ch
     induction E using Finset.induction_on with

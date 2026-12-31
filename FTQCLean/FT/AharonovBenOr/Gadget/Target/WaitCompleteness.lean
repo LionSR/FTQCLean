@@ -112,8 +112,9 @@ theorem inverse_spectator (cut : Cut I) (M : J → Matrix Rest Rest ℂ) (h : Ma
       inverseInput (R := Unit) p α ha h₀ e) := by
   have hr : MatrixTP (fun j => restOp (R := Unit) p (M j)) :=
     (h.untouchedLeft W).layout (focusFirst p) (focusFirst p)
-  have hc := isometry_mul (prepare_control_iso p Src 1) (nativeHead_isometry p α ha h₀ e)
-  have hi := isometry_mul (undoFirst_isometry p (polynomialFourierWeights p α ha h₀)) hc
+  have hc := CircuitGram.isometry_mul (prepare_control_iso p Src 1)
+      (nativeHead_isometry p α ha h₀ e)
+  have hi := CircuitGram.isometry_mul (undoFirst_isometry p (polynomialFourierWeights p α ha h₀)) hc
   refine (hr.start hi).congr ?_
   intro j
   rw [heldWait_push, Matrix.mul_assoc]
@@ -786,7 +787,7 @@ theorem coupling_wait_normal (s : CouplingCut p I) (M : J → DitOp) (h : Matrix
       PrivateRejectionFlags.prepare (I := I) p Live Src = 1 := by
     rw [PrivateRejectionFlags.prepare_eq]
     exact Matrix.basisInclusion_isIsometry _
-  have ht := hg.start (isometry_mul hc (nativeHead_isometry p α ha h₀ e))
+  have ht := hg.start (CircuitGram.isometry_mul hc (nativeHead_isometry p α ha h₀ e))
   exact corrected_normal (k := k) p α h₀ _
     (ht.follow (undoFirst_isometry p (polynomialFourierWeights p α ha h₀)))
 
@@ -917,7 +918,7 @@ theorem coupling_tp (i : I) (M : J → CellMatrix p i) (h : MatrixTP M) :
       PrivateRejectionFlags.prepare (I := I) p Live (zeroLabelCode α h₀ k) = 1 := by
     rw [PrivateRejectionFlags.prepare_eq]
     exact Matrix.basisInclusion_isIsometry _
-  exact (hgrid.start (isometry_mul hc (nativeHead_isometry p α ha h₀ e))).follow
+  exact (hgrid.start (CircuitGram.isometry_mul hc (nativeHead_isometry p α ha h₀ e))).follow
     (undoFirst_isometry p (polynomialFourierWeights p α ha h₀))
 
 theorem elementary_tp (i : I) (d : J → CellFault p)
@@ -1072,7 +1073,7 @@ theorem workspace_wait_normal (s : FactoryWorkspaceClock.Final p I)
     rw [PairedReplacement.copyColumns_eq]
     exact Matrix.basisInclusion_isIsometry _
   have hu := (ht.untouchedLeft In).start
-    (isometry_mul hi (FactoryCopyInstrument.beforeCopies_isometry p α ha h₀ e))
+    (CircuitGram.isometry_mul hi (FactoryCopyInstrument.beforeCopies_isometry p α ha h₀ e))
   refine ⟨_, hu.follow (swapColumns_isometry p), ?_⟩
   intro j f
   simp only [workspaceWait, FinalFactoryFault.predicateBranchWithColumns,
@@ -1283,7 +1284,8 @@ theorem pre_allocated_work (s : FactoryWorkspaceClock.Preliminary p I)
     rw [PrivateRejectionFlags.copyColumns_eq]
     exact Matrix.basisInclusion_isIsometry _
   have hb := MatrixTP.bankAllocation p s (laneSchedule p Src) h
-  have ht := (hb.untouchedLeft H).start (isometry_mul hi (nativeHead_isometry p α ha h₀ e))
+  have ht := (hb.untouchedLeft H).start
+      (CircuitGram.isometry_mul hi (nativeHead_isometry p α ha h₀ e))
   exact ht.congr (fun _ => (Matrix.mul_assoc _ _ _).symm)
 
 theorem preliminary_wait_normal (s : Idle p Src) (M : J → DitOp) (h : MatrixTP M) :

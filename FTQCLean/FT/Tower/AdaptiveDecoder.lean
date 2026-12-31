@@ -115,7 +115,7 @@ theorem trGad_reg_of_ne (b : Bool) {l j : L} (hj : j ≠ l) (r : Site P → Bool
 theorem trStep_reg_of_ne (β : L → Bool) (o : Bool) (r : Site P → Bool) (tr : TrSt Q L)
     (x : L × Op Q) {j : L} (hj : j ≠ x.1) : (trStep P β o r tr x).reg j = tr.reg j := by
   unfold trStep
-  rw [trEcs_reg, trGad_reg_of_ne _ hj]
+  rw [CSSTower.trEcs_reg, trGad_reg_of_ne _ hj]
 
 /-- **The decoder step through the block of `x` writes the decoded record at `x` only.** -/
 theorem trStepS_reg_of_ne (had ph β : L → Bool) (o : Bool) (rX rZ : Site P → Bool)
@@ -126,7 +126,7 @@ theorem trStepS_reg_of_ne (had ph β : L → Bool) (o : Bool) (rX rZ : Site P �
   cases op with
   | wait q =>
     simp only [trStepS, trStepH]
-    split_ifs <;> simp [trEcs_reg, trStep_reg_of_ne _ _ _ _ _ hj]
+    split_ifs <;> simp [CSSTower.trEcs_reg, trStep_reg_of_ne _ _ _ _ _ hj]
   | _ =>
     simp only [trStepS, trStepH]
     exact ⟨trStep_reg_of_ne _ _ _ _ _ hj, trStep_reg_of_ne _ _ _ _ _ hj⟩

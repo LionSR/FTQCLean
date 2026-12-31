@@ -110,14 +110,14 @@ theorem hgpHX_mulVec (y : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (c : r₁) (
 
 omit [Fintype n₁] [Fintype r₂] in
 theorem mem_checks_hgp_inl {c : r₁ × n₂} {f : n₁} {g : n₂} :
-    c ∈ checks (hgpHX H₁ H₂) (.inl (f, g)) ↔ H₁ c.1 f ≠ 0 ∧ c.2 = g := by
+    c ∈ FlipDecoder.nbr (hgpHX H₁ H₂) (.inl (f, g)) ↔ H₁ c.1 f ≠ 0 ∧ c.2 = g := by
   obtain ⟨c, g'⟩ := c
   rw [mem_checks, hgpHX_apply_inl]
   by_cases h : g' = g <;> simp [h]
 
 omit [Fintype n₁] [Fintype r₂] in
 theorem mem_checks_hgp_inr {c : r₁ × n₂} {c₁ : r₁} {c₂ : r₂}
-    (h : c ∈ checks (hgpHX H₁ H₂) (.inr (c₁, c₂))) : c.1 = c₁ := by
+    (h : c ∈ FlipDecoder.nbr (hgpHX H₁ H₂) (.inr (c₁, c₂))) : c.1 = c₁ := by
   obtain ⟨c, g'⟩ := c
   rw [mem_checks, hgpHX_apply_inr] at h
   by_contra hne
@@ -380,12 +380,12 @@ theorem hammingNorm_err (v : Node j) : hammingNorm (err v) = 2 * (j + 1) := by
 def Avoids (U : Finset (Chk j × Node j)) : Prop := ∀ c ∈ U, c.1 ≠ mid j
 
 theorem mem_checks_inl {c : Chk j × Node j} {f g : Node j} :
-    c ∈ checks (HX j) (.inl (f, g)) ↔ (f = c.1.val ∨ f = up c.1.val) ∧ c.2 = g := by
+    c ∈ FlipDecoder.nbr (HX j) (.inl (f, g)) ↔ (f = c.1.val ∨ f = up c.1.val) ∧ c.2 = g := by
   rw [mem_checks_hgp_inl, ← mem_checks_iff, mem_checks]
   rfl
 
 theorem mem_checks_inr {c : Chk j × Node j} {c₁ c₂ : Chk j}
-    (h : c ∈ checks (HX j) (.inr (c₁, c₂))) : c.1 = c₁ := mem_checks_hgp_inr h
+    (h : c ∈ FlipDecoder.nbr (HX j) (.inr (c₁, c₂))) : c.1 = c₁ := mem_checks_hgp_inr h
 
 /-- **A correction without a qubit over the end of the line is a logical error.** Let `x` have the
 syndrome of the line in a slice and not contain a qubit over the middle edge's node. Then the
@@ -404,7 +404,7 @@ theorem not_mem_of_end {v : Node j} {x : Qubit j → F2} (hx : ∀ g, x (.inl ((
 the line in a slice, and let the checks of every qubit of `x` lie in a region that avoids the middle
 edge. Then the residual error commutes with all checks and is not a stabilizer. -/
 theorem not_mem_of_avoids {v : Node j} {U : Finset (Chk j × Node j)} (hU : Avoids U)
-    {x : Qubit j → F2} (hx : ∀ q, x q ≠ 0 → checks (HX j) q ⊆ U)
+    {x : Qubit j → F2} (hx : ∀ q, x q ≠ 0 → FlipDecoder.nbr (HX j) q ⊆ U)
     (hsyn : HX j *ᵥ x = HX j *ᵥ err v) :
     HX j *ᵥ (err v + x) = 0 ∧ err v + x ∉ (code j).C_Z := by
   refine not_mem_of_end (fun g => ?_) hsyn
@@ -447,8 +447,8 @@ theorem syndrome_err (v : Node j) (c : Chk j × Node j) :
   · simp [hg]
 
 /-- One step along the line between checks of one qubit. -/
-theorem le_of_checks {q : Qubit j} {c d : Chk j × Node j} (hc : c ∈ checks (HX j) q)
-    (hd : d ∈ checks (HX j) q) {s : ℕ} (hds : ∀ b i, d.1.val = (b, .inr i) → i.val < s)
+theorem le_of_checks {q : Qubit j} {c d : Chk j × Node j} (hc : c ∈ FlipDecoder.nbr (HX j) q)
+    (hd : d ∈ FlipDecoder.nbr (HX j) q) {s : ℕ} (hds : ∀ b i, d.1.val = (b, .inr i) → i.val < s)
     {b : Bool} {i : Fin (j + 1)} (hci : c.1.val = (b, .inr i)) : i.val < s + 1 := by
   obtain ⟨f, g⟩ | ⟨c₁, c₂⟩ := q
   · have hc := (mem_checks_inl.1 hc).1
@@ -488,8 +488,8 @@ theorem le_of_checks {q : Qubit j} {c d : Chk j × Node j} (hc : c ∈ checks (H
 /-- While the middle edge is avoided, every cluster stays on one side. -/
 theorem side_eq {U : Finset (Chk j × Node j)} (hU : Avoids U) {c d : Chk j × Node j}
     (hd : d ∈ cl (HX j) U c) : d.1.val.1 = c.1.val.1 := by
-  have hside : ∀ {a : Chk j × Node j} {f g : Node j}, a ∈ U → a ∈ checks (HX j) (.inl (f, g)) →
-      a.1.val.1 = f.1 := by
+  have hside : ∀ {a : Chk j × Node j} {f g : Node j}, a ∈ U →
+      a ∈ FlipDecoder.nbr (HX j) (.inl (f, g)) → a.1.val.1 = f.1 := by
     rintro ⟨⟨⟨b, u⟩, ha'⟩, g'⟩ f g ha haf
     have hne := hU _ ha
     rcases (mem_checks_inl.1 haf).1 with rfl | rfl
@@ -610,7 +610,7 @@ theorem solvable_of_tree {U : Finset (Chk j × Node j)} (hU : Avoids U) {v : Nod
 /-- An edge of the tree shares a qubit of the slice with its parent edge. -/
 theorem exists_parent {b : Bool} {n : Fin (2 ^ (j + 1) - 1)} (h0 : n.val ≠ 0) (v : Node j) :
     ∃ (m : Fin (2 ^ (j + 1) - 1)) (q : Qubit j), m.val = (n.val - 1) / 2 ∧
-      (leaf b m, v) ∈ checks (HX j) q ∧ (leaf b n, v) ∈ checks (HX j) q := by
+      (leaf b m, v) ∈ FlipDecoder.nbr (HX j) q ∧ (leaf b n, v) ∈ FlipDecoder.nbr (HX j) q := by
   have hlt : (n.val - 1) / 2 < 2 ^ (j + 1) - 1 := by have := n.isLt; omega
   refine ⟨⟨(n.val - 1) / 2, hlt⟩, .inl ((b, .inl ⟨(n.val - 1) / 2, hlt⟩), v), rfl, ?_, ?_⟩
   · exact mem_checks_inl.2 ⟨Or.inl rfl, rfl⟩
@@ -721,7 +721,7 @@ theorem le_lastRound : j ≤ lastRound (Chk j × Node j) := by
 
 /-- The node at the end of the line has another check. -/
 theorem exists_child (g : Node j) : ∃ c : Chk j × Node j, c.1 ≠ mid j ∧
-    c ∈ checks (HX j) (.inl ((mid j).val, g)) := by
+    c ∈ FlipDecoder.nbr (HX j) (.inl ((mid j).val, g)) := by
   by_cases h0 : j = 0
   · subst h0
     refine ⟨(root false, g), fun h => ?_, mem_checks_inl.2 ⟨Or.inr ?_, rfl⟩⟩
@@ -833,7 +833,7 @@ correction whose qubits have all their checks in `U` is a logical error. -/
 theorem limit_ball (v : Node j) {U : Finset (Chk j × Node j)}
     (hU : ∀ c ∈ U, ∀ r, c ∉ ball (HX j) (HX j *ᵥ err v) r → ∃ d, ¬ Solvable (HX j) (HX j *ᵥ err v)
       (cl (HX j) (ball (HX j) (HX j *ᵥ err v) r) d))
-    {x : Qubit j → F2} (hx : ∀ q, x q ≠ 0 → checks (HX j) q ⊆ U)
+    {x : Qubit j → F2} (hx : ∀ q, x q ≠ 0 → FlipDecoder.nbr (HX j) q ⊆ U)
     (hsyn : HX j *ᵥ x = HX j *ᵥ err v) :
     HX j *ᵥ (err v + x) = 0 ∧ err v + x ∉ (code j).C_Z := by
   refine not_mem_of_avoids (U := U) (fun c hc => ?_) hx hsyn
@@ -848,7 +848,8 @@ correction inside the ball of radius `r` is a logical error. -/
 theorem limit_growAll (v : Node j) {r : ℕ}
     (hr : ∀ s < r, ∃ d, ¬ Solvable (HX j) (HX j *ᵥ err v)
       (cl (HX j) (ball (HX j) (HX j *ᵥ err v) s) d))
-    {x : Qubit j → F2} (hx : ∀ q, x q ≠ 0 → checks (HX j) q ⊆ ball (HX j) (HX j *ᵥ err v) r)
+    {x : Qubit j → F2}
+    (hx : ∀ q, x q ≠ 0 → FlipDecoder.nbr (HX j) q ⊆ ball (HX j) (HX j *ᵥ err v) r)
     (hsyn : HX j *ᵥ x = HX j *ᵥ err v) :
     HX j *ᵥ (err v + x) = 0 ∧ err v + x ∉ (code j).C_Z :=
   limit_ball v (fun _ hc s hs => hr s (by

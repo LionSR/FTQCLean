@@ -1627,7 +1627,8 @@ theorem frun_add (β had ph : L → Bool) (F F' : L → Fault) (P : List (L × O
 theorem frun_zero_zero (β had ph : L → Bool) (P : List (L × Op Q)) :
     STower.frun β had ph 0 P (0 : PSt Q L × PSt Q L) = 0 := by
   have h := frun_add β had ph 0 0 P 0 0
-  rw [add_zero, CSSTower.pst_add_zero] at h
+  rw [add_zero, show (0 : PSt Q L × PSt Q L) + 0 = 0 from
+    Prod.ext (CSSTower.pst_add_zero _) (CSSTower.pst_add_zero _)] at h
   set t := STower.frun β had ph 0 P (0 : PSt Q L × PSt Q L)
   have e1 : t.1.v = t.1.v + t.1.v := congrArg (fun s => s.1.v) h
   have e2 : t.1.r = t.1.r + t.1.r := congrArg (fun s => s.1.r) h
@@ -1860,7 +1861,8 @@ theorem frame_blockD (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
     -- additivity: the frame of the block is the fault-free frame plus the frame of the faults
     have hlin : t' = t1 + t0 := by
       have := frun_add (conv D σ path).basis (conv D σ path).had (conv D σ path).ph 0 F' Z s' 0
-      rw [zero_add, CSSTower.pst_add_zero] at this
+      rw [zero_add, show s' + 0 = s' from
+        Prod.ext (CSSTower.pst_add_zero _) (CSSTower.pst_add_zero _)] at this
       refine this.trans (congrArg (t1 + ·) ?_)
       exact frun_flags_irrel _ _ _ _ _ _ _ (fun y hy q => notWait_cnotBlock hs hσ (hmZ y hy) q) _
     -- the frame of the faults vanishes off the sites of `a` and `b`
@@ -2315,17 +2317,16 @@ theorem ownOK_seg {own : Q → Option Ω} {tag : L → Ω} {ω : Ω} {rest : Lis
 unowned qubits and on qubits owned by its tag, has its owned qubits acting in runs. -/
 theorem ownOK_flatMap {own : Q → Option Ω} {tag : L → Ω} :
     ∀ (segs : List (Ω × List (L × List Q))), (segs.map Prod.fst).Nodup →
-      (∀ F2.sign ℂ ∈ segs, ∀ y ∈ F2.sign ℂ.2, tag y.1 = F2.sign ℂ.1 ∧ ∀ z ∈ y.2,
-        own z = none ∨ own z = some (F2.sign ℂ).1) →
-      ∀ (seen : Set Ω) (cur : Option Ω), (∀ F2.sign ℂ ∈ segs, F2.sign ℂ.1 ∉ seen) →
+      (∀ sg ∈ segs, ∀ y ∈ sg.2, tag y.1 = sg.1 ∧ ∀ z ∈ y.2, own z = none ∨ own z = some sg.1) →
+      ∀ (seen : Set Ω) (cur : Option Ω), (∀ sg ∈ segs, sg.1 ∉ seen) →
       OwnOK own tag seen cur (segs.flatMap Prod.snd)
   | [], _, _, _, _, _ => trivial
-  | F2.sign ℂ :: segs, hnd, hseg, seen, cur, hseen => by
+  | sg :: segs, hnd, hseg, seen, cur, hseen => by
     rw [List.map_cons, List.nodup_cons] at hnd
     have hseg' := fun sg' hsg' => hseg sg' (List.mem_cons_of_mem _ hsg')
     rw [List.flatMap_cons]
-    refine ownOK_seg (F2.sign ℂ).2 seen cur (hseg (F2.sign ℂ) List.mem_cons_self)
-      (fun _ => hseen (F2.sign ℂ) List.mem_cons_self)
+    refine ownOK_seg sg.2 seen cur (hseg sg List.mem_cons_self)
+      (fun _ => hseen sg List.mem_cons_self)
       (ownOK_flatMap segs hnd.2 hseg' seen cur fun sg' hsg' =>
         hseen sg' (List.mem_cons_of_mem _ hsg'))
       (ownOK_flatMap segs hnd.2 hseg' _ _ fun sg' hsg' h => ?_)

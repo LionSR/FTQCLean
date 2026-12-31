@@ -192,7 +192,7 @@ theorem run_r_eq_zero_of_prepFirst (β : L → Bool) {S : Set Q} {P : List (L ×
         have hc' := hv c hc
         simp only [step, Pi.zero_apply]
         split_ifs <;> simp only [Function.update_apply] <;> split_ifs <;>
-          simp_all <;> rfl
+          simp_all
     | meas q =>
       obtain ⟨hq, hP⟩ := hP
       have hq' := hv q hq

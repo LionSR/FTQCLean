@@ -508,14 +508,14 @@ theorem meas_cert (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L
         · exact absurd (ite_eq_right fun h' => absurd h' h) hu
       · refine fixes_xM (N.NG _) (N.ι_dq_gBase _) _ _ _ fun u => ?_
         rw [hdq, ← hrd]
-        refine (hW _).trans (Eq.trans ?_ (congrArg (sgnC m * ·) (hW u)).symm)
+        refine (hW _).trans (Eq.trans ?_ (congrArg (F2.sign ℂ m * ·) (hW u)).symm)
         simp only [Pi.add_apply, Pi.single_apply, reduceCtorEq, ↓reduceIte, add_zero]
         split_ifs
         · simp only [measPsi, star_mul', star_c2, star_sgnC]
           generalize u (Sum.inr ⟨0, Kind.measX.arity_pos⟩) = w
           rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
             rcases F2.eq_zero_or_eq_one w with rfl | rfl <;> norm_num
-          rw [show (2 : F2) = 0 by decide, sgnC_zero, mul_one]
+          rw [show (2 : F2) = 0 by decide, F2.sign_zero, mul_one]
         · simp
   · refine (hW _).trans_ne ?_
     cases k <;> try exact absurd hk id

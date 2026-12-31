@@ -17,7 +17,6 @@ tight even for the ordinary controller.
 
 open Finset Matrix ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
-open Toric.Extraction ()
 
 namespace LatticeSurgery.Seam.Parallel.Merged.Deadline
 

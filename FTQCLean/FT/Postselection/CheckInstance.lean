@@ -50,7 +50,6 @@ variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq
 
 /-! ### The tail of the configurations -/
 
-omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 /-- The generating function of the fault count. -/
 theorem sum_pow_nf (r : ℝ) :
     ∑ σ : Cfg ι κ, r ^ nf σ = (1 + 4 * r) ^ Fintype.card ι * (1 + r) ^ Fintype.card κ := by

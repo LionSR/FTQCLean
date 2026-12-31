@@ -95,9 +95,9 @@ theorem nativeHead_isometry (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :
     (nativeHead p R α ha h₀ e 0)ᴴ * nativeHead p R α ha h₀ e 0 = 1 := by
   unfold nativeHead
-  apply isometry_mul (rotate13_isometry p _)
-  apply isometry_mul (sum34_isometry p)
-  apply isometry_mul (sum12_isometry p)
+  apply CircuitGram.isometry_mul (rotate13_isometry p _)
+  apply CircuitGram.isometry_mul (sum34_isometry p)
+  apply CircuitGram.isometry_mul (sum12_isometry p)
   exact attachHead_zero_isometry p α ha h₀ e
 
 /-- Keep the full preliminary bank until the original final report.
@@ -115,7 +115,7 @@ theorem predicateBank_isometry (C : Set W) :
 theorem bankProgram_isometry (C : Set W) :
     (bankProgram (R := R) p C)ᴴ * bankProgram (R := R) p C = 1 := by
   dsimp only [bankProgram]
-  apply isometry_mul _ (Matrix.basisInclusion_isIsometry
+  apply CircuitGram.isometry_mul _ (Matrix.basisInclusion_isIsometry
     (PrivateRejectionFlags.allocateBank (R := Live) p))
   have h : (1 : Matrix H H ℂ)ᴴ * 1 = 1 := by
     rw [Matrix.conjTranspose_one, Matrix.one_mul]
@@ -129,7 +129,7 @@ noncomputable abbrev control (α : W) (ha : Function.Injective α)
 theorem control_isometry (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) :
     (control (R := R) p α ha h₀)ᴴ * control p α ha h₀ = 1 := by
   dsimp only [control]
-  apply isometry_mul (undoFirst_isometry p _)
+  apply CircuitGram.isometry_mul (undoFirst_isometry p _)
   rw [PrivateRejectionFlags.nativeControl_eq]
   exact Matrix.mem_unitaryGroup_iff'.mp (Qudit.permMatrix_mem_unitaryGroup _)
 
@@ -304,9 +304,9 @@ theorem beforeWorkspace_isometry (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :
     (beforeWorkspace (R := R) p α ha h₀ e)ᴴ * beforeWorkspace (R := R) p α ha h₀ e = 1 := by
   dsimp only [beforeWorkspace]
-  apply isometry_mul (Matrix.basisInclusion_isIsometry
+  apply CircuitGram.isometry_mul (Matrix.basisInclusion_isIsometry
     (PrivateRejectionFlags.allocateBank (R := Live) p))
-  apply isometry_mul _ (nativeHead_isometry p α ha h₀ e)
+  apply CircuitGram.isometry_mul _ (nativeHead_isometry p α ha h₀ e)
   rw [PrivateRejectionFlags.copyColumns_eq]
   exact Matrix.basisInclusion_isIsometry _
 

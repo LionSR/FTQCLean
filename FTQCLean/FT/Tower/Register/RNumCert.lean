@@ -527,7 +527,7 @@ omit N in
 outcome of `a` (Gottesman, Section 13.1: `X|±⟩ = ±|±⟩`). -/
 theorem prod_measPsi_X_flip (m v : Fin K → F2) (a : Fin K) :
     ∏ b, star (measPsi .measX (m b) ((v + Pi.single a 1 : Fin K → F2) b)) =
-      sgnC (m a) * ∏ b, star (measPsi .measX (m b) (v b)) := by
+      F2.sign ℂ (m a) * ∏ b, star (measPsi .measX (m b) (v b)) := by
   rw [← Finset.mul_prod_erase _ _ (mem_univ a), ← Finset.mul_prod_erase univ _ (mem_univ a),
     Finset.prod_congr rfl fun b hb => by
       rw [Pi.add_apply, Pi.single_apply, ite_eq_right (Finset.ne_of_mem_erase hb), add_zero],
@@ -538,7 +538,7 @@ theorem prod_measPsi_X_flip (m v : Fin K → F2) (a : Fin K) :
   generalize v a = w
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one w with rfl | rfl <;>
-    simp [measPsi, star_c2, F2.one_add_one]
+    simp [measPsi, star_c2, CharTwo.add_self_eq_zero]
 
 omit N in
 /-- The normalization `1/√2` is nonzero. -/

@@ -191,7 +191,8 @@ theorem lawOf_comp_of_shift (f : (β → Bool) → (α → Bool)) (T : α → β
       funext b
       simp only [Pi.add_apply, Finset.sum_apply, Finset.sum_pi_single, A, mem_filter, mem_univ,
         true_and]
-      cases hx : x b <;> cases hy : y b <;> simp <;> rfl
+      cases hx : x b <;> cases hy : y b <;> simp
+      rfl
     refine card_le_card_of_injOn (fun ω => ω + ∑ a ∈ A, T a) ?_ ?_
     · intro ω hω
       simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hω ⊢

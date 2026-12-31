@@ -134,7 +134,7 @@ theorem spacetime_distance {S : Submodule F2 (Q → F2)} {d : ℕ}
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem card_checks_spacetime {w : ℕ} (hw : ∀ q, #(FlipDecoder.nbr H q) ≤ w) (h2 : 2 ≤ w)
-    (f : (Fin T × Q) ⊕ (Fin T × C)) : #(checks (spacetime H T) f) ≤ w := by
+    (f : (Fin T × Q) ⊕ (Fin T × C)) : #(FlipDecoder.nbr (spacetime H T) f) ≤ w := by
   classical
   obtain ⟨t, q⟩ | ⟨t, c⟩ := f
   · refine le_trans ?_ (hw q)

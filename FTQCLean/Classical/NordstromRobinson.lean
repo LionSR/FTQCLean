@@ -273,7 +273,7 @@ theorem exists_nordstromRobinson :
   have hA := card_octads h24 hk hsd h4 h8
   obtain ⟨c₀, hc₀⟩ : ((words C).filter fun c => hammingNorm c = 8).Nonempty := by
     rw [← card_pos]
-    rw [A] at hA
+    rw [weightDistribution] at hA
     omega
   obtain ⟨hc₀C, hw⟩ := mem_filter.1 hc₀
   rw [mem_words] at hc₀C

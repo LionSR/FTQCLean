@@ -227,7 +227,7 @@ increasing steps, those of distinct parameters on distinct control qubits. -/
 theorem pairwise_zip_loads (k : K) (e : κ k ↪ ι) (f : (R → F2) → A k) (t : ℕ) :
     ((loads k e f).zip ((univ : Finset (A k)).toList.flatMap fun _ =>
       (List.range 4).map fun j => t + j)).Pairwise AOrd := by
-  rw [loads, zip_flatMap _ fun a _ => by simp [loadL], List.pairwise_flatMap]
+  rw [loads, zip_flatMap fun a _ => by simp [loadL], List.pairwise_flatMap]
   refine ⟨fun a _ => pairwise_aOrd_zip_range (by simp [loadL]) t,
     (Finset.nodup_toList _).imp ?_⟩
   intro a b hab p hp q hq _
@@ -298,7 +298,7 @@ theorem zip_cword_csteps [Fintype K] (c : ACircuit κ A ι R)
       (iword w a).zip (isteps w (Lw w) (Lt.2 * (Lw w + 9)) a) := by
   rw [cword_eq, csteps, zip_flatMap]
   · exact congrArg (fun F => c.layers.zipIdx.flatMap F)
-      (funext fun Lt => zip_flatMap Lt.1 fun a _ => (length_isteps w _ _ a).symm)
+      (funext fun Lt => zip_flatMap (P := Lt.1) fun a _ => (length_isteps w _ _ a).symm)
   · intro Lt _
     simp only [List.length_flatMap, length_isteps]
 

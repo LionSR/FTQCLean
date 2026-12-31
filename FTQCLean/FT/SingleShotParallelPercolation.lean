@@ -202,8 +202,8 @@ theorem MaxRound.restrict_parClusterGraph (hc : IsParColoring HX G colour N) {X 
   refine ⟨hL.1.restrict (PY Y) hP, fun F hF => hL.2.1 F (List.mem_filter.1 hF).1,
     fun i hci F hFsupp hFadm => ?_⟩
   obtain ⟨F', hF'L, hF'supp⟩ := hL.2.2 i hci F hFsupp (Adm.of_res hFadm)
-  -- Find a check `k ∈ nbhd HX Y ∩ N i` witnessing overlap of `HX *ᵥ F` with `F2.restrict (nbhd HX
-  Y) s`.
+  -- Find a check `k ∈ nbhd HX Y ∩ N i` witnessing overlap of `HX *ᵥ F` with
+  -- `F2.restrict (nbhd HX Y) s`.
   have hov_pos : 0 < ov (F2.restrict (nbhd HX Y) s) (HX *ᵥ F) := by
     have hlt := hFadm.lt
     have hadd := hammingNorm_add_add_two_mul_ov (F2.restrict (nbhd HX Y) s) (HX *ᵥ F)

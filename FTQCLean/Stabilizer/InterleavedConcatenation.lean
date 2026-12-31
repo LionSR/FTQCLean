@@ -342,12 +342,13 @@ theorem numLogical_copies :
 variable [DecidableEq κ]
 
 omit [Fintype ι₁] [Fintype κ] in
-theorem col_place (k k' : κ) (v : ι₁ → F2) : col (place k v) k' = if k' = k then v else 0 := by
+theorem col_place (k k' : κ) (v : ι₁ → F2) :
+    col (placeColumn k v) k' = if k' = k then v else 0 := by
   funext i
-  by_cases h : k' = k <;> simp [col, place, h]
+  by_cases h : k' = k <;> simp [col, placeColumn, h]
 
 theorem dotProduct_place (y : ι₁ × κ → F2) (k : κ) (v : ι₁ → F2) :
-    y ⬝ᵥ place k v = col y k ⬝ᵥ v := by
+    y ⬝ᵥ placeColumn k v = col y k ⬝ᵥ v := by
   rw [dotProduct_eq_sum_col, sum_eq_single k]
   · rw [col_place, ite_eq_left rfl]
   · intro k' _ hk
@@ -356,13 +357,13 @@ theorem dotProduct_place (y : ι₁ × κ → F2) (k : κ) (v : ι₁ → F2) :
 
 omit [Fintype ι₁] [Fintype κ] in
 theorem place_mem_colCode {D : LinearCode F2 ι₁} {k : κ} {v : ι₁ → F2} (hv : v ∈ D) :
-    place k v ∈ colCode κ D := fun k' => by
+    placeColumn k v ∈ colCode κ D := fun k' => by
   rw [col_place]
   split_ifs
   exacts [hv, D.zero_mem]
 
 theorem place_mem_dual_colCode {D : LinearCode F2 ι₁} {k : κ} {v : ι₁ → F2} (hv : v ∈ D.dual) :
-    place k v ∈ (colCode κ D).dual :=
+    placeColumn k v ∈ (colCode κ D).dual :=
   LinearCode.mem_dual.2 fun w hw => by
     rw [dotProduct_place]
     exact LinearCode.mem_dual.1 hv _ (hw k)
@@ -379,8 +380,8 @@ theorem col_mem_dual_of_mem_dual {D : LinearCode F2 ι₁} {y : ι₁ × κ → 
 `(m, k)` is the logical qubit `m` of the copy `k`. -/
 theorem _root_.CSSCode.IsLogicalBasis.copies {A : CSSCode ι₁} {μ : Type*} [Fintype μ]
     {ax az : μ → ι₁ → F2} (a : A.IsLogicalBasis ax az) (κ : Type*) [Fintype κ] [DecidableEq κ] :
-    (A.copies κ).IsLogicalBasis (fun p : μ × κ => place p.2 (ax p.1))
-      fun p => place p.2 (az p.1) := by
+    (A.copies κ).IsLogicalBasis (fun p : μ × κ => placeColumn p.2 (ax p.1))
+      fun p => placeColumn p.2 (az p.1) := by
   refine ⟨fun p => place_mem_dual_colCode (a.lx_mem p.1),
     fun p => place_mem_dual_colCode (a.lz_mem p.1), fun p => ?_, fun p p' h => ?_, ?_⟩
   · rw [dotProduct_place, col_place, ite_eq_left rfl, a.dotProduct_self]
@@ -505,8 +506,8 @@ copy `k` of the outer code (Yamasaki–Koashi, arXiv:2207.08826v3, eq. `k_Q_l`: 
 theorem _root_.CSSCode.IsLogicalBasis.interleave {A : CSSCode ι₁} {μ : Type*} [Fintype μ]
     {ax az : μ → ι₁ → F2} (a : A.IsLogicalBasis ax az) {B : CSSCode ι₂} {lx lz : κ → ι₂ → F2}
     (b : B.IsLogicalBasis lx lz) [DecidableEq κ] :
-    (interleave A B b).IsLogicalBasis (fun p : μ × κ => encode lx (place p.2 (ax p.1)))
-      fun p => encode lz (place p.2 (az p.1)) :=
+    (interleave A B b).IsLogicalBasis (fun p : μ × κ => encode lx (placeColumn p.2 (ax p.1)))
+      fun p => encode lz (placeColumn p.2 (az p.1)) :=
   (a.copies κ).concatRows b
 
 end Interleave

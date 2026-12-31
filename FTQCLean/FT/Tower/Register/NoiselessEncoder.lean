@@ -212,7 +212,7 @@ theorem placeAlong_mul_regEnc {J : Type} [Fintype J] [DecidableEq J]
   simp only [junkMat]
   rw [mul_placeAlong_apply_of_factor_basis r.ι U _ _ (· ∘ r.e) (r.regRest ω) hfac
     fun y x x' h => r.regRest_congr_x ω y x x' h, zeroOn_trans_comp,
-    r.regRest_congr_y ω y (Finset.piecewise (univ.map (a.trans r.e)) y) x fun v hv => ?_]
+    r.regRest_congr_y ω y (Finset.piecewise (univ.map (a.trans r.e)) 0 y) x fun v hv => ?_]
   · simp only [Function.comp_def, Function.Embedding.trans_apply, mul_assoc]
   · simp only [Finset.piecewise, mem_map, mem_univ, true_and, Function.Embedding.trans_apply]
     rw [ite_eq_right fun ⟨j, hj⟩ => hv (a j) hj]

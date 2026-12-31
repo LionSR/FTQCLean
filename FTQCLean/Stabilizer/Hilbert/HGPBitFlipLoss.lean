@@ -69,7 +69,8 @@ private theorem sector_loss (hd : C.DistGE d) (ht : 2 * t ≤ d + 1) (ht₀ : 2 
     (hp : ∀ i j, (L.line i).err j = P ((L.line i).err j).support)
     (hp' : ∀ i j, (L'.line i).err j = P ((L'.line i).err j).support)
     (hl : ∀ X Y, C.Conflict P X Y ↔
-      Sector H K ((bits Y - bits X) ∘ e) ∨ Sector Kᵀ Hᵀ ((bits Y - bits X) ∘ f)) :
+      Sector H K ((F2.indicator Y - F2.indicator X) ∘ e) ∨
+        Sector Kᵀ Hᵀ ((F2.indicator Y - F2.indicator X) ∘ f)) :
     C.CriticalLoss P t (xLineLoss H K t + matchingNumber (sectorGraph H K e f d t)) := by
   let T : H.activeSites ⊕ Kᵀ.activeSites → C.SyndromeTable t :=
     Sum.elim (fun i => ((L.line i).table t)) (fun i => ((L'.line i).table t))
@@ -111,11 +112,11 @@ private theorem sector_loss (hd : C.DistGE d) (ht : 2 * t ≤ d + 1) (ht₀ : 2 
     · exact .inr (sector_of_split (e := f) (H := Kᵀ) (K := Hᵀ) ht ha.1.le ha.2.1.le h)
   · intro A B _ _ ha hb h
     have hw : (A ∪ B).card ≤ d + 1 := (card_union_le ..).trans (by omega)
-    have hm (q) (h : (bits B - bits A) q ≠ 0) : q ∈ A ∪ B := by
+    have hm (q) (h : (F2.indicator B - F2.indicator A) q ≠ 0) : q ∈ A ∪ B := by
       by_contra hn
       have h₁ : q ∉ A := fun h => hn (mem_union_left _ h)
       have h₂ : q ∉ B := fun h => hn (mem_union_right _ h)
-      exact h (by simp [bits, h₁, h₂])
+      exact h (by simp [F2.indicator, h₁, h₂])
     rcases (hl _ _).mp h with h | h
     · rcases (sector_in_iff (e := e) hd' hw).mp ⟨_, h, hm⟩ with h | h
       · obtain ⟨i, hi⟩ := L.explains ha hb h

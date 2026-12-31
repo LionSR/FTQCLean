@@ -274,7 +274,7 @@ private theorem dual_frame_protocol (j : (protocol m).Index) (δ : Fin m → F2)
     _ = Pauli.toMatrix (frameX δ) *ᵥ (protocolBranchXX j *ᵥ ψ) := by rw [Matrix.mulVec_mulVec]
 
 /-- **The `Z`-check signs after a wrongly decoded `X̄ X̄` split** (DKLP §6.3): on the incoming
-two-patch code space, the output of a decoded rough-split branch has sign `bitSign (zSign δ r)`
+two-patch code space, the output of a decoded rough-split branch has sign `F2.sign ℂ (zSign δ r)`
 at the outgoing `Z`-check `roughZCheck r`. -/
 theorem decoded_Z (j : (protocol m).Index) (δ : Fin m → F2) (r : SurfaceMergeXCheck m)
     {ψ : (Patches m → F2) → ℂ} (enc : ψ ∈ (incoming m).codeSpace) :

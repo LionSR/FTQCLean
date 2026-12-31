@@ -73,7 +73,7 @@ noncomputable def zzCoupling (θ : ℝ) : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × Z
 theorem pauliZ_kronecker_pauliZ :
     pauliZ ⊗ₖ pauliZ = diagonal fun p : ZMod 2 × ZMod 2 => F2.sign ℂ p.1 * F2.sign ℂ p.2 := by
   rw [pauliZ, diagonal_kronecker_diagonal]
-  rfl
+  simp only [F2.sign_eq_ite]
 
 /-- **The coupling is `e^{-iθ Z ⊗ Z}`.** -/
 theorem exp_zz (θ : ℝ) :

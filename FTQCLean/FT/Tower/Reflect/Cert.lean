@@ -189,7 +189,7 @@ theorem dotProduct_decV_eq {pos : List ℕ} (hpos : Enum N pos) (m : ℕ) (u : Q
   simp [decV, N.dq_ι]
 
 theorem I_pow_mul_sgnC_eq_one (n : ℕ) (d : Bool) (h : (n + (if d then 2 else 0)) % 4 = 0) :
-    Complex.I ^ ((n : ZMod 4).val) * sgnC (F2.ofBool d) = 1 := by
+    Complex.I ^ ((n : ZMod 4).val) * F2.sign ℂ (F2.ofBool d) = 1 := by
   rw [ZMod.val_natCast]
   cases d
   · simp only [Bool.false_eq_true, ↓reduceIte, add_zero] at h
@@ -212,7 +212,7 @@ theorem fixes_of_indCheck {pos : List ℕ} (hpos : Enum N pos) (H : List ℕ) (c
     rw [hx g hg, b2f_false] at this
     exact this.symm
   unfold SPauli.Fixes
-  rw [show (decP N m).r = [] from hr, sgnBit_nil, sgnC_zero, one_smul]
+  rw [show (decP N m).r = [] from hr, sgnBit_nil, F2.sign_zero, one_smul]
   funext u
   rw [SPauli.toMatrix_mulVec_apply]
   have hcond : (∀ g ∈ H, decV N g ⬝ᵥ (u + (decP N m).p.x) = 0) ↔
@@ -229,7 +229,7 @@ theorem fixes_of_indCheck {pos : List ℕ} (hpos : Enum N pos) (H : List ℕ) (c
     have hzx : (decP N m).p.z ⬝ᵥ (decP N m).p.x = F2.ofBool (dotM pos m.z m.x) :=
       (dotM_eq N hpos m.z m.x).symm
     rw [dotProduct_add, hzu, zero_add, hzx]
-    change Complex.I ^ ((m.ph : ZMod 4).val) * sgnC (F2.ofBool (dotM pos m.z m.x)) * c = c
+    change Complex.I ^ ((m.ph : ZMod 4).val) * F2.sign ℂ (F2.ofBool (dotM pos m.z m.x)) * c = c
     rw [I_pow_mul_sgnC_eq_one _ _ hph, one_mul]
   · rw [ite_eq_right (mt hcond.1 hu), ite_eq_right hu, mul_zero]
 
@@ -269,7 +269,7 @@ theorem fixes_zM {i : ℕ} (hi : N.ι (N.dq i) = i) (r : List ℕ) (τ : ℕ →
 /-- The decoded `X` on the qubit numbered `i` with sign positions `r` fixes a vector that changes
 by the sign bit under the flip of that qubit. -/
 theorem fixes_xM {i : ℕ} (hi : N.ι (N.dq i) = i) (r : List ℕ) (τ : ℕ → F2)
-    (ψ : (Q' → F2) → ℂ) (h : ∀ u, ψ (u + Pi.single (N.dq i) 1) = sgnC (sgnBit r τ) * ψ u) :
+    (ψ : (Q' → F2) → ℂ) (h : ∀ u, ψ (u + Pi.single (N.dq i) 1) = F2.sign ℂ (sgnBit r τ) * ψ u) :
     (decP N ⟨2 ^ i, 0, 0, r⟩).Fixes τ ψ := by
   have hz : (decP N ⟨2 ^ i, 0, 0, r⟩).p.z = 0 := by funext q; simp [decP]
   have hx : (decP N ⟨2 ^ i, 0, 0, r⟩).p.x = Pi.single (N.dq i) 1 := decV_two_pow N hi

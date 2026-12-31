@@ -197,7 +197,6 @@ theorem observe_eq_diagonal {m : ℕ} (z : Rec m) :
       · exact congrFun h2 k
   simp only [h, ite_zero_mul_ite_zero, mul_one]
 
-open Toric.Extraction () in
 /-- The entries of the destructive `X` readout of the bridge. -/
 theorem bridgeRead_apply {m : ℕ} (t : Fin m → F2) (x : Patches m → F2) (y : Data m → F2) :
     Noise.bridgeRead t x y =

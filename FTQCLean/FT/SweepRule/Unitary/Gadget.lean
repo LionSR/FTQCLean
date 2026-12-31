@@ -24,7 +24,6 @@ one gate, the first of a half round.
 -/
 
 open Finset Matrix PersistentEnv
-open LinearCode ()
 
 namespace SweepRule.Unitary
 

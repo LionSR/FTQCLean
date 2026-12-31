@@ -399,7 +399,8 @@ theorem layer_diag {ι : Type*} [Fintype ι] [DecidableEq ι] {g : ι → Q} (hg
     ∑ t : ι → F2, (∏ i, (if t i = s (g i) then δ i (s (g i)) else 0)) *
       v (Function.extend g t s) = (∏ i, δ i (s (g i))) * v s := by
   rw [Finset.sum_eq_single (fun i => s (g i))]
-  · simp only [↓reduceIte, hg.extend_comp_self]
+  · simp only [↓reduceIte]
+    rw [show Function.extend g (fun i => s (g i)) s = s from hg.extend_comp_self s]
   · intro t _ ht
     obtain ⟨i, hi⟩ : ∃ i, t i ≠ s (g i) := by
       by_contra hc

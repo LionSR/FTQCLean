@@ -24,8 +24,6 @@ open Finset Filter Topology
 
 namespace SweepRule.SmallSteps
 
-open Dim (faultWeight_eq_prod)
-
 /-! ### Powers of a small step -/
 
 theorem tendsto_pow_exp {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]

@@ -532,7 +532,7 @@ end CollectiveDephasing
 section Singlet
 
 /-- The amplitudes `⟨x y | s⟩` of the (unnormalized) singlet `|s⟩ = |01⟩ - |10⟩`. -/
-def singlet (x y : ZMod 2) : ℂ :=
+noncomputable def singlet (x y : ZMod 2) : ℂ :=
   qubitKet 0 x * qubitKet 1 y - qubitKet 1 x * qubitKet 0 y
 
 /-- `U ⊗ U` multiplies the singlet by `det U`: `U_{x0} U_{y1} - U_{x1} U_{y0} = det U ⟨xy|s⟩`. -/
@@ -577,11 +577,11 @@ theorem piKron_const_mulVec_perm (σ : Equiv.Perm ι) (U : Matrix (ZMod 2) (ZMod
   exact (Equiv.prod_comp σ fun i ↦ U (y i) (x i)).symm
 
 /-- The four-qubit state `|s⟩_{12} |s⟩_{34}`: singlets on the pairs `(1, 2)` and `(3, 4)`. -/
-def singletPairs : (Fin 4 → ZMod 2) → ℂ :=
+noncomputable def singletPairs : (Fin 4 → ZMod 2) → ℂ :=
   fun x ↦ singlet (x 0) (x 1) * singlet (x 2) (x 3)
 
 /-- The four-qubit state `|s⟩_{13} |s⟩_{24}`: singlets on the pairs `(1, 3)` and `(2, 4)`. -/
-def singletPairs' : (Fin 4 → ZMod 2) → ℂ :=
+noncomputable def singletPairs' : (Fin 4 → ZMod 2) → ℂ :=
   fun x ↦ singlet (x 0) (x 2) * singlet (x 1) (x 3)
 
 theorem singletPairs_eq :
@@ -625,7 +625,7 @@ def collectiveOps : Set (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) :=
   Set.range fun U : Matrix (ZMod 2) (ZMod 2) ℂ ↦ Matrix.piKron fun _ : ι ↦ U
 
 /-- The span of the two four-qubit singlet-pair states. -/
-def singletSpace : QCode (Fin 4 → ZMod 2) :=
+noncomputable def singletSpace : QCode (Fin 4 → ZMod 2) :=
   Submodule.span ℂ {singletPairs, singletPairs'}
 
 /-- **A four-qubit DFS against arbitrary collective noise** (Zanardi–Rasetti, Lidar–Chuang–

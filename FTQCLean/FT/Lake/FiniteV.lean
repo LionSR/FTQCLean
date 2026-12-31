@@ -499,7 +499,7 @@ end Rays
 def run (v : ℕ) (E : Finset ℤ) (t : ℕ) : St := (stepF v)^[t] ⟨E, fun _ => 0, fun _ => 0⟩
 
 /-- One more round applies one more step. -/
-theorem run_succ (t : ℕ) : run v E (t + 1) = stepF v (run v E t) := by
+theorem run_succ (v : ℕ) (E : Finset ℤ) (t : ℕ) : run v E (t + 1) = stepF v (run v E t) := by
   simp only [run]
   rw [Function.iterate_succ_apply']
 

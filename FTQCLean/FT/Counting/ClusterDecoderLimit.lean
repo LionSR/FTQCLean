@@ -78,7 +78,7 @@ theorem up_ne (c : Node j) : c ≠ up c := by
     · simp [Fin.ext_iff]
     · simp
 
-theorem mem_checks_iff {c f : Node j} : c ∈ checks (mat j) f ↔ f = c ∨ f = up c := by
+theorem mem_checks_iff {c f : Node j} : c ∈ FlipDecoder.nbr (mat j) f ↔ f = c ∨ f = up c := by
   rw [mem_checks, mat]
   split_ifs with h <;> simp [h]
 
@@ -202,7 +202,7 @@ theorem lt_of_mem_region (s : ℕ) : ∀ (b : Bool) (i : Fin (j + 1)),
 /-- While the last nodes of the line are not reached, every cluster stays on one side. -/
 theorem side_eq {U : Finset (Node j)} (hU : ∀ b, (b, .inr (Fin.last j)) ∉ U) {c d : Node j}
     (hd : d ∈ cl (mat j) U c) : d.1 = c.1 := by
-  have hside : ∀ {a f : Node j}, a ∈ U → a ∈ checks (mat j) f → a.1 = f.1 := by
+  have hside : ∀ {a f : Node j}, a ∈ U → a ∈ FlipDecoder.nbr (mat j) f → a.1 = f.1 := by
     intro a f ha haf
     rcases mem_checks_iff.1 haf with rfl | rfl
     · rfl
@@ -348,12 +348,12 @@ theorem residual {x : Node j → F2} (hx : IsOutput (mat j) (mat j *ᵥ line j) 
   rw [kernel hker c (true, .inr (Fin.last j)), Pi.add_apply, hend, add_zero]
   rfl
 
-theorem card_checks_le (f : Node j) : #(checks (mat j) f) ≤ 3 := by
+theorem card_checks_le (f : Node j) : #(FlipDecoder.nbr (mat j) f) ≤ 3 := by
   classical
   obtain ⟨b, n | i⟩ := f
   · -- the node and its children
     let g : Fin 3 → ℕ := fun k => if k = 0 then n.val else 2 * n.val + k.val
-    have h : checks (mat j) (b, .inl n) ⊆ (univ : Finset (Fin 3)).biUnion fun k =>
+    have h : FlipDecoder.nbr (mat j) (b, .inl n) ⊆ (univ : Finset (Fin 3)).biUnion fun k =>
         univ.filter fun c : Node j => ∃ m, c = (b, .inl m) ∧ m.val = g k := by
       intro c hc
       rcases mem_checks_iff.1 hc with rfl | h
@@ -410,7 +410,7 @@ every fault has at most three checks; every nonzero vector of the kernel has wei
 vector of the kernel for every choice of solutions inside the clusters. So no bound
 `n (p / p₀) ^ (c d)` with constants that depend only on the degrees holds for all matrices. -/
 theorem limit (j : ℕ) :
-    (∀ f, #(checks (mat j) f) ≤ 3) ∧
+    (∀ f, #(FlipDecoder.nbr (mat j) f) ≤ 3) ∧
     (∀ y, mat j *ᵥ y = 0 → y ≠ 0 → 2 ^ (j + 2) ≤ #(univ.filter (y · ≠ 0))) ∧
     ∃ z : Node j → F2, #(univ.filter (z · ≠ 0)) = 2 * (j + 1) ∧
       (∃ x, IsOutput (mat j) (mat j *ᵥ z) x) ∧

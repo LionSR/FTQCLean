@@ -54,7 +54,7 @@ theorem coset (x : PatchWord m) (a : F2)
   have h0 := on_stab _ h
   have cross : ((x - surfaceXLog m) ∘ tau m) ⬝ᵥ surfaceXLog m = 0 := by
     exact LinearCode.mem_dual.mp (surfaceXLog_mem_dual_C_Z m) _ ((dual m _).mp h)
-  have e := foldPhase_add (F2.vec_add_self (m := m)) (minus m) (x - surfaceXLog m) (surfaceXLog m)
+  have e := foldPhase_add (twice (m := m)) (minus m) (x - surfaceXLog m) (surfaceXLog m)
   rw [sub_add_cancel, cross, map_zero, add_zero] at e
   change q x = q (x - surfaceXLog m) + q (surfaceXLog m) at e
   rw [e, h0, on_line, zero_add]
@@ -82,7 +82,7 @@ theorem push (e : Single m) (v : PatchWord m → ℂ) :
     layer m *ᵥ (pa e *ᵥ v) =
       phaseChar (q e.1) • (pa (move e) *ᵥ (layer m *ᵥ v)) := by
   funext x
-  have h := foldPhase_add (F2.vec_add_self (m := m)) (minus m) e.1 (x + e.1)
+  have h := foldPhase_add (twice (m := m)) (minus m) e.1 (x + e.1)
   rw [add_left_comm, F2.vec_add_self, add_zero] at h
   simp only [entry, pa, CodeGrowth.W, ← Matrix.mulVec_mulVec, LatticeSurgery.Seam.Time.shift_apply,
     CodeGrowth.Code.zph_mulVec_apply, Pi.smul_apply, smul_eq_mul, move, add_dotProduct, sign_add]

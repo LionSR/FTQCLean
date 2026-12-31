@@ -424,7 +424,7 @@ theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
   ext a c
   simp [xzMat_apply, Matrix.one_apply]
 
-attribute [local simp] F2.add_self
+attribute [local simp] F2.add_self ZMod.val_one
 
 /-- `(X + Y + Z) ^ 2 = 3`: the three Pauli matrices anticommute pairwise and square to `1`. -/
 theorem sigmaSum_mul_self : sigmaSum * sigmaSum = (3 : ℂ) • 1 := by

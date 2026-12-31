@@ -6,7 +6,6 @@ Authors: FTQCLean contributors
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 import QICLean.Analysis.TraceNorm.TraceNormContractivity
-import FTQCLean.Clifford.Matrix.Gates
 
 /-!
 # Gate robustness can exceed the robustness of the Choi state
@@ -631,10 +630,21 @@ private theorem conj_eVec (y : YB) : (starRingEnd ℂ) (eVec y) = eVec y :=
 private theorem conj_fVec (y : YB) : (starRingEnd ℂ) (fVec y) = fVec y :=
   congrFun star_fVec y
 
+private theorem inv_sqrt2_mul_self :
+    ((Real.sqrt 2 : ℂ)⁻¹) * ((Real.sqrt 2 : ℂ)⁻¹) = (1 / 2 : ℂ) := by
+  have h : (Real.sqrt 2)⁻¹ * (Real.sqrt 2)⁻¹ = (1 / 2 : ℝ) := by
+    have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+    have hne : Real.sqrt 2 ≠ 0 := by positivity
+    field_simp
+    linarith
+  have hc : (((Real.sqrt 2)⁻¹ * (Real.sqrt 2)⁻¹ : ℝ) : ℂ) = ((1 / 2 : ℝ) : ℂ) :=
+    congrArg Complex.ofReal h
+  simpa using hc
+
 private theorem inv_sqrt2_sq_add :
     ((Real.sqrt 2 : ℂ)⁻¹) * ((Real.sqrt 2 : ℂ)⁻¹) +
       ((Real.sqrt 2 : ℂ)⁻¹) * ((Real.sqrt 2 : ℂ)⁻¹) = 1 := by
-  rw [(Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)]
+  rw [inv_sqrt2_mul_self]
   norm_num
 
 private theorem dot_gVec_gVec : star gVec ⬝ᵥ gVec = 1 := by
@@ -985,7 +995,7 @@ private theorem WOpt_eq_spectral :
     rw [Complex.star_def, Complex.conj_ofReal]
   have hhalf : ((1 / Real.sqrt 2 : ℝ) : ℂ) * ((1 / Real.sqrt 2 : ℝ) : ℂ) = (1 / 2 : ℂ) := by
     rw [Complex.ofReal_div, Complex.ofReal_one, one_div]
-    exact (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
+    exact inv_sqrt2_mul_self
   ext i j
   simp only [WOpt, P3, gam, Matrix.of_apply, Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply,
     vMinus, wPlus, wMinus, vecMulVec_apply, Pi.smul_apply, Pi.sub_apply, Pi.add_apply,
@@ -994,7 +1004,7 @@ private theorem WOpt_eq_spectral :
     Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
   have hhalf' : (1 / (Real.sqrt 2 : ℂ)) * (1 / (Real.sqrt 2 : ℂ)) = (1 / 2 : ℂ) := by
     rw [one_div]
-    exact (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
+    exact inv_sqrt2_mul_self
   have hconj2' : (starRingEnd ℂ) (1 / (Real.sqrt 2 : ℂ)) = 1 / (Real.sqrt 2 : ℂ) := by
     simp
   rw [hconj2']
@@ -1164,7 +1174,7 @@ private theorem witOpt_rhoU : witOpt rhoU = -(Real.sqrt 2 / 3) := by
     simp only [zero_mul, zero_add, Complex.real_smul]
     have hhalf : ((1 / Real.sqrt 2 : ℝ) : ℂ) * ((1 / Real.sqrt 2 : ℝ) : ℂ) = (1 / 2 : ℂ) := by
       rw [Complex.ofReal_div, Complex.ofReal_one, one_div]
-      exact (Clifford.inv_sqrt_two_mul_self.trans (one_div 2).symm)
+      exact inv_sqrt2_mul_self
     have hprod : ((Real.sqrt (2 / 3) : ℝ) : ℂ) * ((Real.sqrt (1 / 3) : ℝ) : ℂ) =
         ((Real.sqrt 2 / 3 : ℝ) : ℂ) := by
       rw [← Complex.ofReal_mul]

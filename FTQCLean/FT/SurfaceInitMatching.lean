@@ -34,7 +34,7 @@ abbrev Site (m : ℕ) := {u : SurfaceQubit m // lead u}
 
 theorem partner (u : SurfaceQubit m) (h : ¬ lead u) : lead (tau m u) := by
   unfold lead at *
-  rw [F2.vec_add_self]
+  rw [twice]
   exact le_of_not_ge h
 
 noncomputable def owner (u : SurfaceQubit m) : Site m :=
@@ -48,10 +48,10 @@ theorem same (u : SurfaceQubit m) : owner (tau m u) = owner u := by
     · apply Subtype.ext
       rw [owner, owner, dite_eq_left h, dite_eq_left k]
       unfold lead at k
-      rw [F2.vec_add_self] at k
+      rw [twice] at k
       exact (Fintype.equivFin _).injective (le_antisymm k h)
     rw [owner, owner, dite_eq_left h, dite_eq_right k]
-    exact Subtype.ext (F2.vec_add_self _)
+    exact Subtype.ext (twice _)
   rw [owner, owner, dite_eq_left (partner u h), dite_eq_right h]
 
 theorem wires (u : SurfaceQubit m) (i : Site m) :
@@ -61,7 +61,7 @@ theorem wires (u : SurfaceQubit m) (i : Site m) :
     unfold owner
     split
     · exact Or.inl rfl
-    exact Or.inr (F2.vec_add_self u).symm
+    exact Or.inr (twice u).symm
   rintro (rfl|rfl)
   · exact left i
   rw [same, left]
@@ -97,7 +97,7 @@ theorem local_eq (x : PatchWord m) (i : Site m) :
       rcases F2.eq_zero_or_eq_one (x i.val) with t|t <;> rw [e, t] <;> decide
   · rename_i h
     have k : tau m i.val ≠ tau m (tau m i.val) := (tau m).injective.ne h
-    rw [sum_insert (by simpa using h), sum_singleton, part, part, off h, off k, F2.vec_add_self,
+    rw [sum_insert (by simpa using h), sum_singleton, part, part, off h, off k, twice,
       zero_mul, zero_mul, map_zero, add_zero, add_zero]
     ring
 

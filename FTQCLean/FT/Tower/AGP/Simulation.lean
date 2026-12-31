@@ -423,9 +423,11 @@ theorem ftStep_fix (q : Q) (f g : (L → Bool) → Bool)
   · subst hu
     cases p
     · refine (g1 i).trans ?_
-      cases f (drec s.r) <;> simp [bl, St.pic] <;> rfl
+      cases f (drec s.r) <;> simp [bl, St.pic]
+      rfl
     · refine (g2 i).trans ?_
-      cases g (drec s.r) <;> simp [bl, St.pic] <;> rfl
+      cases g (drec s.r) <;> simp [bl, St.pic]
+      rfl
   · have : bl s p u i = _ := (w_pic (g3 (.inl u) i (by simpa using hu)) p).symm
     simp only [hu, false_and, ite_false, add_zero]
     exact this.symm
@@ -443,8 +445,10 @@ theorem base_fix (q : Q) (f g : (L → Bool) → Bool) (t : St Q L (L × Bool))
   by_cases hu : u = q
   · subst hu
     cases p
-    · cases hf : f t.r <;> simp [St.pic, exec, hf] <;> rfl
-    · cases hf : g t.r <;> simp [St.pic, exec, hf] <;> rfl
+    · cases hf : f t.r <;> simp [St.pic, exec, hf]
+      rfl
+    · cases hf : g t.r <;> simp [St.pic, exec, hf]
+      rfl
   · cases p <;> simp [St.pic, exec, hu]
 
 theorem syn_one_ite (b : Prop) [Decidable b] : syn (if b then (1 : W7) else 0) = 0 := by

@@ -59,8 +59,7 @@ omit [DecidableEq G] in
 theorem sum_rightOp_eq_zero {v : G → ℝ} (hv : ∑ g, v g = 0) : ∑ g, rightOp B v g = 0 := by
   unfold rightOp
   rw [Finset.sum_comm]
-  exact Finset.sum_eq_zero fun b _ => by
-    rw [(Equiv.sum_comp (Equiv.mulRight (b : G)) v : ∑ g, v (g * b) = _), hv]
+  exact Finset.sum_eq_zero fun b _ => (Equiv.sum_comp (Equiv.mulRight (b : G)) v).trans hv
 
 omit [DecidableEq G] in
 /-- The biadjacency form of the square graph is `⟨u, L_A R_B v⟩`. -/

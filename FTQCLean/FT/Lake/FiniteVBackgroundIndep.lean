@@ -53,10 +53,10 @@ theorem sum_bad_le (f : Loc ↪ ℤ) {Q μ : ℕ} (hQ2 : 2 * μ + 3 ≤ Q) {q : 
           (fun Φ _ _ => hw Φ)
     _ ≤ ∑ l ∈ (univ : Finset Loc), ∑ Φ with (∃ S ∈ GacsM.Trees Q μ (K + 1) (f l),
           S ⊆ Φ.map f), faultWeight q Φ :=
-          by convert sum_filter_exists_le _ hw _ _
+          by convert LakeInf.sum_filter_exists_le _ hw _ _
     _ ≤ ∑ l ∈ (univ : Finset Loc), ∑ S ∈ GacsM.Trees Q μ (K + 1) (f l),
           ∑ Φ with S ⊆ Φ.map f, faultWeight q Φ :=
-        sum_le_sum fun l _ => by convert sum_filter_exists_le _ hw _ _
+        sum_le_sum fun l _ => by convert LakeInf.sum_filter_exists_le _ hw _ _
     _ ≤ ∑ l ∈ (univ : Finset Loc), ∑ _S ∈ GacsM.Trees Q μ (K + 1) (f l), p ^ (2 ^ (K + 1)) := by
         refine sum_le_sum fun l _ => sum_le_sum fun S hS => ?_
         rw [← (GacsM.tree_props hQ2 hS).2]

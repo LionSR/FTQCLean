@@ -112,7 +112,7 @@ theorem enumerator_le_of {α : Type*} (A : Finset α) {S R q : ℝ} {m N : ℕ} 
       fun _ _ => by
         simpa using geom_sum_Ico_le_of_lt_one (m := 0) (n := N) hQ hCq).trans ?_
     rw [prod_const]
-    exact pow_le_pow_right₀ hge1 hm
+    simpa only [Nat.cast_ofNat, one_div] using pow_le_pow_right₀ hge1 hm
   have hA : S * ∏ _x ∈ A, ∑ i ∈ range N, (((50 : ℕ) : ℝ) * q) ^ i ≤ R / (1 - 50 * q) ^ m := by
     calc _ ≤ S * (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ m := mul_le_mul_of_nonneg_left hprod hS0
       _ ≤ R * (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ m :=

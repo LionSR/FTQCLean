@@ -346,7 +346,7 @@ theorem resetOp_conj_mul (q : RIdx) (r0 : F2) :
       rw [wrF_conj_mul, hZ_eq_diagonal]
     · simp only [ite_eq_right hq]
       rw [conjTranspose_one, Matrix.one_mul, ← diagonal_one]
-  rw [hB, piKron_diagonal, ← diagonal_one, kr_diagonal]
+  rw [hB, Matrix.piKron_diagonal, ← diagonal_one, kr_diagonal]
   refine congrArg diagonal (funext fun σ => ?_)
   simp
 

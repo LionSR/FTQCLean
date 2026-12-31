@@ -939,7 +939,6 @@ theorem piHom_surjective : Function.Surjective (piHom P) := by
   refine ⟨fun s => decide (s = gs P (owner P s) (0, 0)) && τ (owner P s), ?_⟩
   funext l
   simp [piHom, phT, phL, owner, gs, DagExRec.Site.gad]
-  cases τ l <;> rfl
 
 theorem badS_empty (hP : (P.map Prod.fst).Nodup) : badS hP (∅ : Finset (Site P)) = ∅ :=
   (wir hP).bad_empty 1

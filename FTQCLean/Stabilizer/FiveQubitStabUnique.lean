@@ -204,6 +204,9 @@ theorem x_ne_or_z_ne_of_notMem_support (S : StabCode (Fin 5))
 trivial. -/
 private def nz (x z : F2) : ℕ := if x ≠ 0 ∨ z ≠ 0 then 1 else 0
 
+/-- A trivial letter does not count. -/
+@[simp] private theorem nz_zero_zero : nz 0 0 = 0 := rfl
+
 /-- A letter with `x = 1` counts. -/
 @[simp] private theorem nz_one_left (z : F2) : nz 1 z = 1 := by
   revert z; decide

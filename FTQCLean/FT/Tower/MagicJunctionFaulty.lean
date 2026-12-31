@@ -325,8 +325,7 @@ theorem junctionKraus_zero_gram_apply (t s : F2) (r'' r' : Fin 2 → F2) :
     rw [F2.sum_eq]
     simp only [zero_add, mul_add, mul_one, F2.sign_add, star_inv₀, star_ofNat]
     linear_combination (2⁻¹ * 2⁻¹ * F2.sign ℂ (s * r'' 0) * F2.sign ℂ (s * r' 0) : ℂ) *
-      F2.sign_mul_self
-      s
+      F2.sign_mul_self (R := ℂ) s
   · refine Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun y _ => ?_
     split_ifs with h1 h2
     · exact absurd ⟨h2.2, h1.2⟩ h

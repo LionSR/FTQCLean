@@ -50,7 +50,7 @@ def LineCheck (v : Node j) (c : Chk j × Node j) : Prop :=
   c.2 = v ∧ ((∃ i, c.1.val.2 = .inr i) ∨ ∃ b, c.1 = root b)
 
 theorem mem_checks_inr_iff {c : Chk j × Node j} {c₁ c₂ : Chk j} :
-    c ∈ checks (HX j) (.inr (c₁, c₂)) ↔ c.1 = c₁ ∧ tree j c₂ c.2 ≠ 0 := by
+    c ∈ FlipDecoder.nbr (HX j) (.inr (c₁, c₂)) ↔ c.1 = c₁ ∧ tree j c₂ c.2 ≠ 0 := by
   obtain ⟨c, g⟩ := c
   rw [mem_checks, HX, hgpHX_apply_inr]
   by_cases h : c = c₁ <;> simp [h]
@@ -61,7 +61,7 @@ theorem tree_up (c : Chk j) : tree j c (up c.val) ≠ 0 := by simp [tree, mat]
 
 /-- The checks of the faults of the error are line checks. -/
 theorem lineCheck_of_err {v : Node j} {q : Qubit j} (hq : err v q ≠ 0) {c : Chk j × Node j}
-    (hc : c ∈ checks (HX j) q) : LineCheck v c := by
+    (hc : c ∈ FlipDecoder.nbr (HX j) q) : LineCheck v c := by
   obtain ⟨⟨b, n | i⟩, g⟩ | q := q
   · exact absurd (by simp [err, line]) hq
   · have hg : g = v := by
@@ -86,7 +86,7 @@ theorem lineCheck_of_err {v : Node j} {q : Qubit j} (hq : err v q ≠ 0) {c : Ch
 /-- A fault all of whose checks are line checks is a node of the line in the slice `v`, if the
 trees have more than one node. -/
 theorem eq_line_of_checks (hj : 1 ≤ j) {v : Node j} {q : Qubit j}
-    (hq : ∀ c ∈ checks (HX j) q, LineCheck v c) :
+    (hq : ∀ c ∈ FlipDecoder.nbr (HX j) q, LineCheck v c) :
     ∃ b i, q = .inl ((b, .inr i), v) := by
   obtain ⟨⟨b, n | i⟩, g⟩ | ⟨c₁, c₂⟩ := q
   · -- a tree node: its own check is a line check only at the root, and a child check is not
@@ -129,7 +129,7 @@ theorem eq_line_of_checks (hj : 1 ≤ j) {v : Node j} {q : Qubit j}
 faults have all their checks among the checks of the error (the line and root edges of the slice
 `v`) and which has the syndrome of the error is the error itself. -/
 theorem line_decodes (hj : 1 ≤ j) (v : Node j) {x : Qubit j → F2}
-    (hx : ∀ q, x q ≠ 0 → ∀ c ∈ checks (HX j) q, LineCheck v c)
+    (hx : ∀ q, x q ≠ 0 → ∀ c ∈ FlipDecoder.nbr (HX j) q, LineCheck v c)
     (hsyn : HX j *ᵥ x = HX j *ᵥ err v) : x = err v := by
   set y := x + err v with hy
   have hker : HX j *ᵥ y = 0 := by rw [hy, mulVec_add, hsyn, F2.vec_add_self]

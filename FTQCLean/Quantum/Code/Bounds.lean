@@ -217,13 +217,6 @@ section PiKronSpan
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*}
 
-omit [DecidableEq ι] in
-/-- Scalars factor out of a product operator: `⨂ i, c i • K i = (∏ i, c i) • ⨂ i, K i`. -/
-theorem Matrix.piKron_smul {Y : ι → Type*} (c : ι → ℂ) (K : ∀ i, Matrix (X i) (Y i) ℂ) :
-    piKron (fun i ↦ c i • K i) = (∏ i, c i) • piKron K := by
-  ext x y
-  simp [Finset.prod_mul_distrib]
-
 variable [∀ i, DecidableEq (X i)]
 
 omit [DecidableEq ι] [∀ i, DecidableEq (X i)] in

@@ -157,7 +157,7 @@ theorem dagWith_act_prep (F : C.L → Fault) (ω : C.L → Bool) {j : C.L} {q : 
     simpa [Op.supp] using h2
   change ((C.locSt _ _ ω j _).v k.val.2, (C.locSt _ _ ω j _).v k.val.2) = _
   rw [locSt_eq hs, locSt_eq hs, hq]
-  cases C.basis j <;> simp [step] <;> rfl
+  cases C.basis j <;> simp [step]
 
 end Circuit
 

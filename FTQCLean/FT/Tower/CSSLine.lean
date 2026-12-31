@@ -70,8 +70,6 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 attribute [simp] Bool.zero_eq_false
 
 @[simp]
-
-
 theorem bool_add_self (x : Bool) : x + x = false := by cases x <;> rfl
 
 /-- A location other than a measurement does not touch the record. -/
@@ -828,7 +826,7 @@ theorem run_single_at (β : L → Bool) {P pre post : List (L × Op Q)} {x : L �
   rw [h, List.map_append, List.map_cons, List.nodup_append] at hnd
   have hpre : x.1 ∉ pre.map Prod.fst := fun hm => hnd.2.2 _ hm _ List.mem_cons_self rfl
   have hpost : x.1 ∉ post.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
-  rw [h, run_append, run_cons, CSSTower.run_faults_zero β pre (fun z hz => Pi.single_eq_of_ne
+  rw [h, run_append, run_cons, CSSTower.run_faults_zero β (fun z hz => Pi.single_eq_of_ne
     (fun (he : z.1 = x.1) => hpre (he ▸ List.mem_map_of_mem (f := Prod.fst) hz)) _),
     Pi.single_eq_same]
   refine run_congr (fun z hz => ⟨rfl, Pi.single_eq_of_ne
@@ -910,7 +908,7 @@ theorem run_rawProg_single (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (c : 
   have hpre : x.1 ∉ pre.map Prod.fst := fun hm => hnd.2.2 _ hm _ List.mem_cons_self rfl
   have hpost : x.1 ∉ post.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
   rw [hdec, rawProg_append, rawProg_cons, run_append, run_append,
-      CSSTower.run_faults_zero _ (rawProg path pre)
+    CSSTower.run_faults_zero _
     (fun z hz => Pi.single_eq_of_ne (fun (he : z.1 = y) => hpre (by
       rw [← hyl, ← he]; exact fst_mem_of_mem_rawProg hz)) _)]
   refine run_congr (fun z hz => ⟨rfl, Pi.single_eq_of_ne (fun (he : z.1 = y) => hpost (by
@@ -1085,7 +1083,7 @@ theorem exists_single (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
     | wait q => exact exists_single_noncnot hP hpath β c f hx rfl hy
     | cnot a b hab => exact exists_single_cnot hP hpath hatt β c f hx hy
   · refine ⟨0, fun l h => absurd rfl h, fun l => ?_⟩
-    rw [CSSTower.run_faults_zero _ _ (fun z hz => ?_), run_zero]
+    rw [CSSTower.run_faults_zero _ (fun z hz => ?_), run_zero]
     · rfl
     · obtain ⟨x, hx, hz'⟩ := mem_rawProg hz
       exact Pi.single_eq_of_ne (fun (he : z.1 = y) => hy ⟨x, hx, by

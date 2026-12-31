@@ -253,7 +253,7 @@ theorem zip_layerWord_layerSteps (w : ∀ g, List (RGate (κ g))) (L : ℕ)
       ((w x.1).map (rmap x.2)).zip ((List.range (w x.1).length).map fun j => Lt.2 * L + j) := by
   rw [layerWord_eq, layerSteps, zip_flatMap]
   · exact congrArg (fun F => c.zipIdx.flatMap F)
-      (funext fun Lt => zip_flatMap Lt.1 fun x _ => by simp)
+      (funext fun Lt => zip_flatMap (P := Lt.1) fun x _ => by simp)
   · intro Lt _
     simp [List.length_flatMap]
 

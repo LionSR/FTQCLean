@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.HammingCrude
+import Mathlib.Algebra.Order.Field.GeomSum
 
 /-!
 # Stage 2 of the quantum Hamming bound for every `t`: the crude count and the ratio `E(s)`

@@ -191,7 +191,7 @@ theorem ofZ_mul_ofX (z v : ι → F2) :
     Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply, Pi.smul_apply,
     Pauli.toMatrix_ofX_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply, smul_eq_mul, dotProduct_add,
     F2.neg_one_pow_val_add]
-  have hs := F2.sign_mul_self (z ⬝ᵥ v)
+  have hs := F2.sign_mul_self (R := ℂ) (z ⬝ᵥ v)
   rw [F2.sign] at hs ⊢
   linear_combination (-((-1) ^ (z ⬝ᵥ x).val * ψ (x + v))) * hs
 
@@ -336,10 +336,9 @@ theorem stab_comm_ofZ {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).t
   have h0 : z ⬝ᵥ g.x = 0 := by
     rw [dotProduct_comm]
     exact LinearCode.mem_dual.1 hz _ hx
-  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ← map_mul, ← GenPauli.ofZ_add,
-    ← Matrix.mul_assoc, ofZ_mul_ofX, h0, F2.sign_zero, one_smul, Matrix.mul_assoc, ← map_mul,
-        ← GenPauli.ofZ_add,
-    add_comm g.z z]
+  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ← map_mul _ (Pauli.ofZ g.z),
+    ← GenPauli.ofZ_add, ← Matrix.mul_assoc, ofZ_mul_ofX, h0, F2.sign_zero, one_smul,
+    Matrix.mul_assoc, ← map_mul _ (Pauli.ofZ z), ← GenPauli.ofZ_add, add_comm g.z z]
 
 theorem stab_comm_ofX {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).toStabCode)
     {x : SurfaceQubit m → F2} (hx : x ∈ (surfaceCode m).C_Z.dual) :

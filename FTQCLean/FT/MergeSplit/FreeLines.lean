@@ -89,7 +89,7 @@ theorem sum_freeWords_le {steps : Finset V} {s : ℝ}
     refine (hunion _ _).trans ?_
     have hA := (Finset.sum_biUnion_le_sum_of_nonneg (steps.filter fun x => ¬ J s(u,
         u + x)) (fun x =>
-        (freeWords J σ steps n (u + x)).image (x :: ·)) (hnn u)).trans_eq
+        (freeWords J σ steps n (u + x)).image (x :: ·)) _ (hnn u)).trans_eq
       (sum_congr rfl fun x _ => by
         rw [sum_image fun _ _ _ _ h => (List.cons.inj h).2, mul_sum]
         exact sum_congr rfl fun l _ => by rw [stepEdges_cons, List.map_cons, List.prod_cons])
@@ -97,7 +97,7 @@ theorem sum_freeWords_le {steps : Finset V} {s : ℝ}
     have hB : ∑ l ∈ (steps.filter fun x => ¬ J s(u + σ u, u + σ u + x)).biUnion (fun x =>
         (freeWords J σ steps n (u + σ u + x)).image (σ u :: x :: ·)),
           ((stepEdges u l).map (freeWeight J ε)).prod ≤ s * (2 * s) ^ n := by
-      refine (Finset.sum_biUnion_le_sum_of_nonneg _ _ (hnn u)).trans ((sum_le_sum fun x _ =>
+      refine (Finset.sum_biUnion_le_sum_of_nonneg _ _ _ (hnn u)).trans ((sum_le_sum fun x _ =>
           ?_).trans
         (hone (u + σ u)))
       rw [sum_image fun _ _ _ _ h => (List.cons.inj (List.cons.inj h).2).2, mul_sum]

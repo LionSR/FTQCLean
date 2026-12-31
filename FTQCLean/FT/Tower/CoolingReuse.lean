@@ -128,7 +128,6 @@ theorem rep_smul_left (q : Q) (c : ℂ) (σ : Matrix F2 F2 ℂ) (S : RM Q) :
   ext x y
   simp only [rep_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc]
 
-omit [Fintype Q] in
 /-- **A Pauli operator, by conjugation, in entries**. -/
 theorem pmat_conj_apply (a b : Q → F2) (S : RM Q) (x y : Q → F2) :
     (pmat a b * S * (pmat a b)ᴴ) x y = F2.sign ℂ (b ⬝ᵥ (x + a)) * S (x + a) (y + a) * F2.sign ℂ (b

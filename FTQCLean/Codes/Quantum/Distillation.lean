@@ -97,7 +97,7 @@ pp. 237–244); S. Bravyi and A. Kitaev, PRA 71, 022316 (2005), `quant-ph/040302
 
 open Finset Matrix
 
-attribute [local simp] F2.add_self
+attribute [local simp] F2.add_self ZMod.val_one
 
 namespace QRM15
 

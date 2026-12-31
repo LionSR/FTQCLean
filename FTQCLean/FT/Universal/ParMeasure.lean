@@ -247,7 +247,7 @@ theorem embMat_cnot_apply (q : ι) (s : R) (y y' : ι ⊕ R → F2) :
           (Function.Embedding.punit q).sumMap (Function.Embedding.punit s)) := by
       funext k
       rcases k with ⟨⟩ | ⟨⟩ <;>
-        simp [cxMap, add_assoc, CharTwo.add_self_eq_zero]
+        simp [cxMap, Function.Embedding.punit, add_assoc, CharTwo.add_self_eq_zero]
     simp only [hP, ↓reduceIte]
     exact ite_eq_left hC
   · rw [ite_eq_right_iff.2 fun h' => absurd h' h]
@@ -255,7 +255,7 @@ theorem embMat_cnot_apply (q : ι) (s : R) (y y' : ι ⊕ R → F2) :
     · refine absurd (funext fun i => ?_) h
       have h1 := congrFun hP (.inl ())
       have h2 := congrFun hP (.inr ())
-      simp [cxMap] at h1 h2
+      simp [cxMap, Function.Embedding.punit] at h1 h2
       by_cases his : i = .inr s
       · subst his
         simp [h2, ← h1, add_assoc, CharTwo.add_self_eq_zero]

@@ -209,7 +209,7 @@ theorem pad_inverse (c : Core p) : ∃ d : Core p, d.pad = c.pad⁻¹ := by
     change rotation (-a) = (rotation a)ᴴ
     exact congrArg (fun M : Mat (fieldPorts p) (fieldPorts p) =>
       M.submatrix (oneBasis (fieldPorts p)) (oneBasis (fieldPorts p)))
-          (weightedFourier_conjTranspose a).symm
+          (weightedFourier_conjTranspose _ a).symm
   refine ⟨.inr (-a), ?_⟩
   change located (cut (fieldPorts p) (place false)) (u (-a)) =
     (located (cut (fieldPorts p) (place false)) (u a))⁻¹

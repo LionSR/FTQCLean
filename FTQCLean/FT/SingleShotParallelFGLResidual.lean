@@ -759,7 +759,7 @@ theorem witnessed_parallel_of_noFracCluster [Fintype γ] {W b t : ℕ}
     have hsupp_x : ∀ q, (eC + LC.sum) q ≠ 0 → q ∈ C.toLeft := by
       intro q hq
       by_contra hqC
-      have heCq : eC q = 0 := by simp [eC, F2.restrict, hqC]
+      have heCq : eC q = 0 := by simp [eC, hqC]
       have hLCq : LC.sum q = 0 := by
         have aux : ∀ M : List (Qb κ ι → F2), (∀ F ∈ M, F q = 0) → M.sum q = 0 := by
           intro M hM
@@ -1260,7 +1260,7 @@ theorem witnessed_parallel_synd_of_noFracCluster [Fintype γ] {W b t : ℕ}
     have hsupp_x : ∀ q, (eC + LC.sum) q ≠ 0 → q ∈ C.toLeft := by
       intro q hq
       by_contra hqC
-      have heCq : eC q = 0 := by simp [eC, F2.restrict, hqC]
+      have heCq : eC q = 0 := by simp [eC, hqC]
       have hLCq : LC.sum q = 0 := by
         have aux : ∀ M : List (Qb κ ι → F2), (∀ F ∈ M, F q = 0) → M.sum q = 0 := by
           intro M hM

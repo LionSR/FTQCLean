@@ -497,8 +497,8 @@ theorem ditLabel_weight (j k : I) (a b : ZMod p) :
     hammingNorm (ditLabel j k a b) ≤ 2 := by
   unfold ditLabel
   exact (hammingNorm_add_le _ _).trans
-    (Nat.add_le_add (CompiledRecoveryAttachment.hammingNorm_single_le_one k a)
-        (CompiledRecoveryAttachment.hammingNorm_single_le_one j b))
+    (Nat.add_le_add (CompiledRecoveryAttachment.hammingNorm_single_le_one p k a)
+        (CompiledRecoveryAttachment.hammingNorm_single_le_one p j b))
 
 variable [Fintype R]
 
@@ -583,7 +583,7 @@ theorem polynomial_radii (α : W) (ha : Function.Injective α) {d : ℕ}
     ((2 * hammingNorm (Pi.single l z : W) + 1 : ℕ) : ℕ∞) ≤
       ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set W) := by
   have he := ditLabel_weight j l a b
-  have hz := CompiledRecoveryAttachment.hammingNorm_single_le_one l z
+  have hz := CompiledRecoveryAttachment.hammingNorm_single_le_one p l z
   exact ⟨radius_le_minDist α ha (k := d + 1) (q := hammingNorm (ditLabel j l a b))
       (by omega) (by omega),
     radius_le_minDist α ha (k := 2 * d + 1) (q := hammingNorm (Pi.single l z : W))

@@ -205,7 +205,7 @@ theorem mem_sliceSub_zt (T : Finset V) {w : (V → F2) → ℂ}
             ↓reduceIte]
           rw [splitX_symm_of_mem X _ _ hv]
           exact hx ⟨v, hv⟩ hvT
-      · simp only [Finset.piecewise, Pi.zero_apply, hS, Finset.mem_filter, hv, false_and,
+      · simp only [Finset.piecewise, hS, Finset.mem_filter, hv, false_and,
           ↓reduceIte]
         rw [splitX_symm_of_not_mem X _ _ hv, splitX_symm_of_not_mem X _ _ hv]
     have hz : zt X T x = ∏ q ∈ S, magicStateT ((splitX X).symm (x, z) q) := by

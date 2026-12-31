@@ -145,7 +145,7 @@ theorem sum_theta_chi (a : Symp ι F2) :
       (-1 : ℂ) ^ (z ⬝ᵥ Symp.x a).val * theta (Symp.mk x z : Symp ι F2) =
       if x + Symp.x a = 0 then (2 : ℂ) ^ Fintype.card ι else 0 := by
     intro x
-    rw [← F2.sum_neg_one_pow_dotProduct (κ := ι) (x + Symp.x a)]
+    rw [← F2.sum_neg_one_pow_dotProduct (ι := ι) (x + Symp.x a)]
     refine Finset.sum_congr rfl fun z _ => ?_
     rw [theta, Symp.x_mk, Symp.z_mk, ← F2.neg_one_pow_val_add, dotProduct_add, add_comm]
   simp only [← Finset.mul_sum, h, mul_ite, mul_zero]

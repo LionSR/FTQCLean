@@ -473,7 +473,7 @@ theorem assmusMattson {C : LinearCode (ZMod 2) ι} {d t : ℕ}
 then `λ C(n, t) = A_w C(w, t)`. -/
 theorem mul_choose_eq {D : LinearCode (ZMod 2) ι} {w t lam : ℕ}
     (h : ∀ T : Finset ι, #T = t → through D w T = lam) :
-    lam * (Fintype.card ι).choose t = A D w * w.choose t := by
+    lam * (Fintype.card ι).choose t = weightDistribution D w * w.choose t := by
   have key := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
     (s := (words D).filter fun u => hammingNorm u = w) (t := (univ : Finset ι).powersetCard t)
     (r := fun u T => T ⊆ F2.support u)
@@ -493,7 +493,7 @@ theorem mul_choose_eq {D : LinearCode (ZMod 2) ι} {w t lam : ℕ}
     rw [← h T (mem_powersetCard.1 hT).2, through, filter_filter]
   rw [sum_congr rfl h1, sum_congr rfl h2, sum_const, sum_const, card_powersetCard, card_univ,
     smul_eq_mul, smul_eq_mul] at key
-  rw [A, mul_comm lam, key]
+  rw [weightDistribution, mul_comm lam, key]
 
 /-! ### The extended Golay code -/
 

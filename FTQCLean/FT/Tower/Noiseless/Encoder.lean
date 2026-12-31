@@ -73,7 +73,7 @@ theorem zeroOn_trans_comp {S : Type} [Fintype S] [DecidableEq S] (a : J ↪ S) (
     Finset.piecewise (univ.map (a.trans e)) 0 y ∘ e = Finset.piecewise (univ.map a) 0 (y ∘ e) := by
   funext s
   simp only [Function.comp_apply, Finset.piecewise, mem_map, mem_univ, true_and,
-    Function.Embedding.trans_apply, e.injective.eq_iff]
+    Function.Embedding.trans_apply, e.injective.eq_iff, Pi.zero_apply]
 
 theorem zeroOn_eq_of_disjoint {S : Type} [Fintype S] (a : J ↪ T) (e : S ↪ T)
     (h : ∀ j s, a j ≠ e s) (y : T → F2) (s : S) : Finset.piecewise (univ.map a) 0 y (e s) = y (e s)
@@ -272,7 +272,7 @@ theorem placeAlong_mul_enc {J : Type} [Fintype J] [DecidableEq J] (ω : Q → Ma
   simp only [junkMat]
   rw [mul_placeAlong_apply_of_factor r.ι U _ _ (· ∘ r.e) (r.rest ω) hfac
     fun y x x' h => r.rest_congr_x ω y x x' h, zeroOn_trans_comp,
-    r.rest_congr_y ω y (Finset.piecewise (univ.map (a.trans r.e)) y) x fun v hv => ?_]
+    r.rest_congr_y ω y (Finset.piecewise (univ.map (a.trans r.e)) 0 y) x fun v hv => ?_]
   · simp only [Function.comp_def, Function.Embedding.trans_apply, mul_assoc]
   · simp only [Finset.piecewise, mem_map, mem_univ, true_and, Function.Embedding.trans_apply]
     rw [ite_eq_right fun ⟨j, hj⟩ => hv (a j) hj]

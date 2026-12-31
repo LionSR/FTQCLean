@@ -114,7 +114,7 @@ theorem fill_weight (before after : List (FeedbackGate I p)) (g : FeedbackGate I
     Matrix.mem_unitaryGroup_iff'.mp (FifthPreparation.seedFourier p e).op_mem_unitaryGroup
   have hv : Vᴴ * V = 1 := Matrix.mem_unitaryGroup_iff'.mp (eval_unitary _)
   have ht : Tᴴ * T = 1 := Matrix.mem_unitaryGroup_iff'.mp (eval_unitary _)
-  have hc := ((h.ports g.ports).start (isometry_mul hv hu)).follow ht
+  have hc := ((h.ports g.ports).start (CircuitGram.isometry_mul hv hu)).follow ht
   refine weight_from_matrix p _ hc _ ?_
   intro j x
   let B : Matrix W W ℂ := Matrix.placeOn (X := fun _ : I => D) g.ports (M j)

@@ -183,32 +183,42 @@ theorem toRight_cnotDualReg (J : Finset (Q ⊕ Q)) : (cnotDualReg J).toRight = J
 
 variable {w : Ω → ℝ} {J : Ω → Finset (Q ⊕ Q)} {p : ℝ}
 
-private theorem isLocalStochasticSet_toLeft (hw0 : ∀ ω, 0 ≤ w ω)
+omit [Fintype Q] in
+private theorem isLocalStochasticSet_toLeft [Finite Q] (hw0 : ∀ ω, 0 ≤ w ω)
     (hJ : IsLocalStochasticSet w J p) : IsLocalStochasticSet w (fun ω ↦ (J ω).toLeft) p := by
+  have := Fintype.ofFinite Q
   convert hJ.comap hw0 Function.Embedding.inl using 2 with ω
   ext q
   simp
 
-private theorem isLocalStochasticSet_toRight (hw0 : ∀ ω, 0 ≤ w ω)
+omit [Fintype Q] in
+private theorem isLocalStochasticSet_toRight [Finite Q] (hw0 : ∀ ω, 0 ≤ w ω)
     (hJ : IsLocalStochasticSet w J p) : IsLocalStochasticSet w (fun ω ↦ (J ω).toRight) p := by
+  have := Fintype.ofFinite Q
   convert hJ.comap hw0 Function.Embedding.inr using 2 with ω
   ext q
   simp
 
+omit [Fintype Q] in
 /-- **The joint region after the transversal CNOT** (arXiv:2505.13587v2, Appendix
 *Bounding error propagation in a single CNOT*, the propagation step): if `J` is local
 stochastic of rate `p ≥ 0`, then `cnotReg J` is local stochastic of rate `2 √p`. -/
-theorem isLocalStochasticSet_cnotReg (hw0 : ∀ ω, 0 ≤ w ω) (hJ : IsLocalStochasticSet w J p)
+theorem isLocalStochasticSet_cnotReg [Finite Q] (hw0 : ∀ ω, 0 ≤ w ω)
+    (hJ : IsLocalStochasticSet w J p)
     (hp : 0 ≤ p) : IsLocalStochasticSet w (fun ω ↦ cnotReg (J ω)) (2 * Real.sqrt p) := by
+  have := Fintype.ofFinite Q
   have h1 := isLocalStochasticSet_toLeft hw0 hJ
   have h := hJ.union hw0 hp hp (IsLocalStochasticSet.map hw0 h1 hp Function.Embedding.inr)
   rw [← two_mul] at h
   exact h
 
+omit [Fintype Q] in
 /-- The joint region after the transversal CNOT in the phase-flip sector is local stochastic of
 rate `2 √p`. -/
-theorem isLocalStochasticSet_cnotDualReg (hw0 : ∀ ω, 0 ≤ w ω) (hJ : IsLocalStochasticSet w J p)
+theorem isLocalStochasticSet_cnotDualReg [Finite Q] (hw0 : ∀ ω, 0 ≤ w ω)
+    (hJ : IsLocalStochasticSet w J p)
     (hp : 0 ≤ p) : IsLocalStochasticSet w (fun ω ↦ cnotDualReg (J ω)) (2 * Real.sqrt p) := by
+  have := Fintype.ofFinite Q
   have h1 := isLocalStochasticSet_toRight hw0 hJ
   have h := hJ.union hw0 hp hp (IsLocalStochasticSet.map hw0 h1 hp Function.Embedding.inl)
   rw [← two_mul] at h
@@ -232,9 +242,10 @@ error propagation in a single CNOT*): if `J` is local stochastic of rate `p`, th
 two halves, the region of the target block after the gate (`toRight_cnotReg`), is local
 stochastic of rate `2 p`: a set `A` of the target block lies in it only if some split
 `A = B ∪ A \ B` has `B` in the control half and `A \ B` in the target half. -/
-theorem isLocalStochasticSet_toLeft_union_toRight (hw0 : ∀ ω, 0 ≤ w ω)
+theorem isLocalStochasticSet_toLeft_union_toRight [Finite Q] (hw0 : ∀ ω, 0 ≤ w ω)
     (hJ : IsLocalStochasticSet w J p) :
     IsLocalStochasticSet w (fun ω ↦ (J ω).toLeft ∪ (J ω).toRight) (2 * p) := by
+  have := Fintype.ofFinite Q
   classical
   intro A
   have hsub : (univ.filter fun ω ↦ A ⊆ (J ω).toLeft ∪ (J ω).toRight) ⊆
@@ -266,6 +277,7 @@ theorem isLocalStochasticSet_toLeft_union_toRight (hw0 : ∀ ω, 0 ≤ w ω)
         push_cast
         ring
 
+omit [Fintype Q] in
 /-- **Local stochastic errors through one transversal CNOT** (arXiv:2505.13587v2, Appendix
 *Bounding error propagation in a single CNOT*, the propagation of the errors of the two blocks).
 Let the bit flips `a` of the control block and `b` of the target block be supported in the two
@@ -273,7 +285,7 @@ halves of a random region `J` of the two blocks, local stochastic of rate `p ≥
 probability space, no independence assumed). After `transversalCNOT`, the control block is
 supported in `J.toLeft`, of rate `p`; the target block in `J.toLeft ∪ J.toRight`, of rate
 `2 p`; and the two together in `cnotReg J`, of rate `2 √p`. -/
-theorem isLocalStochastic_transversalCNOT (hw0 : ∀ ω, 0 ≤ w ω)
+theorem isLocalStochastic_transversalCNOT [Finite Q] (hw0 : ∀ ω, 0 ≤ w ω)
     (hJ : IsLocalStochasticSet w J p) (hp : 0 ≤ p) {a b : Ω → Q → F2}
     (ha : ∀ ω q, a ω q ≠ 0 → Sum.inl q ∈ J ω) (hb : ∀ ω q, b ω q ≠ 0 → Sum.inr q ∈ J ω) :
     (∀ ω q, (transversalCNOT (a ω, b ω)).1 q ≠ 0 → q ∈ (J ω).toLeft) ∧
@@ -281,6 +293,7 @@ theorem isLocalStochastic_transversalCNOT (hw0 : ∀ ω, 0 ≤ w ω)
     IsLocalStochasticSet w (fun ω ↦ (J ω).toLeft) p ∧
     IsLocalStochasticSet w (fun ω ↦ (J ω).toLeft ∪ (J ω).toRight) (2 * p) ∧
     IsLocalStochasticSet w (fun ω ↦ cnotReg (J ω)) (2 * Real.sqrt p) := by
+  have := Fintype.ofFinite Q
   refine ⟨fun ω q hq ↦ ?_, fun ω q hq ↦ ?_, isLocalStochasticSet_toLeft hw0 hJ,
     isLocalStochasticSet_toLeft_union_toRight hw0 hJ, isLocalStochasticSet_cnotReg hw0 hJ hp⟩
   · rw [← toLeft_cnotReg]

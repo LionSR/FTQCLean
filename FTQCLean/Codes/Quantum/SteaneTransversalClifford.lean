@@ -65,7 +65,7 @@ open Matrix Finset MagicTwirl Pauli
 
 namespace SteaneTransversal
 
-attribute [local simp] F2.add_self
+attribute [local simp] F2.add_self ZMod.val_one
 
 /-! ### Single-qubit facts -/
 

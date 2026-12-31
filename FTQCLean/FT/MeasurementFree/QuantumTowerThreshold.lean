@@ -1064,8 +1064,7 @@ theorem piHomM_surjective (P : List (L × MOp Q)) : Function.Surjective (piHomM 
   intro τ
   refine ⟨piPre P τ, funext fun x => ?_⟩
   obtain ⟨l, b⟩ := x
-  cases b <;> simp [piHomM, piTM, phTm, phTm3, piPre, gsm, DagExRec.Site.gad] <;>
-    cases τ _ <;> rfl
+  cases b <;> simp [piHomM, piTM, phTm, phTm3, piPre, gsm, DagExRec.Site.gad]
 
 end Circ2
 

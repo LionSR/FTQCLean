@@ -71,9 +71,10 @@ theorem weight_mem (hα : IsPrimitiveRoot α 23) (hg : g.map (algebraMap F2 L) =
 
 /-- Complementation: `A_{23 - w} = A_w`. -/
 theorem A_compl (hα : IsPrimitiveRoot α 23) (hg : g.map (algebraMap F2 L) = qrPoly 23 α)
-    {w : ℕ} (hw : w ≤ 23) : A (gen 23 g) (23 - w) = A (gen 23 g) w := by
+    {w : ℕ} (hw : w ≤ 23) :
+    weightDistribution (gen 23 g) (23 - w) = weightDistribution (gen 23 g) w := by
   have h1 : (1 : ZMod 23 → F2) ∈ gen 23 g := QuditQR.one_mem hα hg
-  unfold A
+  unfold weightDistribution
   refine card_nbij' (· + 1) (· + 1) (fun c hc => ?_) (fun c hc => ?_)
     (fun c _ => F2.vec_add_add_cancel c 1) (fun c _ => F2.vec_add_add_cancel c 1)
   · simp only [coe_filter, Set.mem_ofPred_eq, mem_words] at hc ⊢
@@ -87,7 +88,7 @@ theorem A_compl (hα : IsPrimitiveRoot α 23) (hg : g.map (algebraMap F2 L) = qr
 /-- **The words of weight `7` and `8` extend to the octads**: `A₇ + A₈ = 759`. -/
 theorem A_seven_add_A_eight (hα : IsPrimitiveRoot α 23)
     (hg : g.map (algebraMap F2 L) = qrPoly 23 α) :
-    A (gen 23 g) 7 + A (gen 23 g) 8 = 759 := by
+    weightDistribution (gen 23 g) 7 + weightDistribution (gen 23 g) 8 = 759 := by
   obtain ⟨hk, hsd, h4, h8⟩ := extendedGolay_spec hα hg
   have h759 := card_octads (by simp) hk hsd h4 h8
   have himage : ((words (gen 23 g)).filter fun c => hammingNorm c = 7 ∨ hammingNorm c = 8).image
@@ -110,29 +111,33 @@ theorem A_seven_add_A_eight (hα : IsPrimitiveRoot α 23)
       refine ⟨c, ⟨hc, ?_⟩, rfl⟩
       rw [hammingNorm_extend] at hw
       split_ifs at hw <;> omega
-  rw [A, ← himage, card_image_of_injective _ extend_injective, filter_or,
+  rw [weightDistribution, ← himage, card_image_of_injective _ extend_injective, filter_or,
     card_union_of_disjoint (disjoint_filter.2 fun c _ h h' => by omega)] at h759
   exact h759
 
 /-- **The weight distribution of the binary Golay code**: `A₇ = 253`, `A₈ = 506`,
 `A₁₁ = 1288`. -/
 theorem weights (hα : IsPrimitiveRoot α 23) (hg : g.map (algebraMap F2 L) = qrPoly 23 α) :
-    A (gen 23 g) 7 = 253 ∧ A (gen 23 g) 8 = 506 ∧ A (gen 23 g) 11 = 1288 ∧
-      A (gen 23 g) 12 = 1288 := by
+    weightDistribution (gen 23 g) 7 = 253 ∧ weightDistribution (gen 23 g) 8 = 506 ∧
+        weightDistribution (gen 23 g) 11 = 1288 ∧
+      weightDistribution (gen 23 g) 12 = 1288 := by
   have hW := card_words (gen 23 g)
   rw [QuditQR.finrank_gen hα hg, show 23 - #(Q 23) = 12 by
     have := two_mul_card_Q (p := 23) (by norm_num); omega] at hW
   have hsum : ∀ f : ℕ → ℕ, ∑ c ∈ words (gen 23 g), f (hammingNorm c) =
-      f 0 * A (gen 23 g) 0 + f 7 * A (gen 23 g) 7 + f 8 * A (gen 23 g) 8 +
-        f 11 * A (gen 23 g) 11 + f 12 * A (gen 23 g) 12 + f 15 * A (gen 23 g) 15 +
-        f 16 * A (gen 23 g) 16 + f 23 * A (gen 23 g) 23 := by
+      f 0 * weightDistribution (gen 23 g) 0 + f 7 * weightDistribution (gen 23 g) 7 +
+      f 8 * weightDistribution (gen 23 g) 8 +
+        f 11 * weightDistribution (gen 23 g) 11 + f 12 * weightDistribution (gen 23 g) 12 +
+            f 15 * weightDistribution (gen 23 g) 15 +
+        f 16 * weightDistribution (gen 23 g) 16 + f 23 * weightDistribution (gen 23 g) 23 := by
     intro f
     rw [← sum_fiberwise_of_maps_to (g := hammingNorm) (t := {0, 7, 8, 11, 12, 15, 16, 23})
       fun c hc => weight_mem hα hg (mem_words.1 hc)]
     have : ∀ w, ∑ c ∈ (words (gen 23 g)).filter (fun c => hammingNorm c = w),
-        f (hammingNorm c) = f w * A (gen 23 g) w := by
+        f (hammingNorm c) = f w * weightDistribution (gen 23 g) w := by
       intro w
-      rw [sum_congr rfl fun c hc => by rw [(mem_filter.1 hc).2], sum_const, smul_eq_mul, A,
+      rw [sum_congr rfl fun c hc => by rw [(mem_filter.1 hc).2], sum_const, smul_eq_mul,
+          weightDistribution,
         mul_comm]
     simp only [this]
     rw [sum_insert (by decide), sum_insert (by decide), sum_insert (by decide),
@@ -148,8 +153,8 @@ theorem weights (hα : IsPrimitiveRoot α 23) (hg : g.map (algebraMap F2 L) = qr
   simp only [sum_const, smul_eq_mul, mul_one, one_mul] at h0
   rw [h2, hW, ZMod.card] at hm2
   rw [hW] at h0
-  have hA0 : A (gen 23 g) 0 = 1 := A_zero
-  have hA23 : A (gen 23 g) 23 = 1 := by
+  have hA0 : weightDistribution (gen 23 g) 0 = 1 := A_zero
+  have hA23 : weightDistribution (gen 23 g) 23 = 1 := by
     have := A_compl hα hg (w := 0) (by norm_num)
     rw [hA0] at this
     exact this

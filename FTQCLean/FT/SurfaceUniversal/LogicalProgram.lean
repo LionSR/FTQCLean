@@ -1204,11 +1204,11 @@ theorem progLaw_prog (gl : List (MagicRealize.RGate ι)) (φ : (Option ι → F2
     (frame gl (Fintype.card ι) gl.length (F2.ext0 p)).1
   have hext : ∀ l, ∀ s < Fintype.card ι + 6 * gl.length, F2.ext0 l s = F2.ext0 (e l).1 s := fun l s
     hs => by
-    simp [ext, e, splitEquiv, hs, show s < (prog gl).length by omega]
+    simp [F2.ext0, e, splitEquiv, hs, show s < (prog gl).length by omega]
   have hlast : ∀ l i, F2.ext0 l (Fintype.card ι + 6 * gl.length + idx i) = (e l).2 i := fun l i =>
     by
     have := idx_lt i
-    simp [ext, e, splitEquiv,
+    simp [F2.ext0, e, splitEquiv,
       show Fintype.card ι + 6 * gl.length + idx i < (prog gl).length by omega]
   have hterm : ∀ l, vecNormSq (runProd _ (progOp (prog gl)) l *ᵥ φ) =
       Complex.normSq (W ((e l).2 + X (e l).1)) * A (e l).1 := fun l => by

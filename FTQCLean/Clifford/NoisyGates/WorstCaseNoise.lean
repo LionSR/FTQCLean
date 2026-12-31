@@ -96,6 +96,7 @@ noncomputable def σZ : Q1 := toMatrix (Pauli.Z 0)
 @[simp] theorem b1_eq_b0 : (b1 = b0) ↔ False := by decide
 @[simp] theorem b0_apply (i : Fin 1) : b0 i = 0 := rfl
 @[simp] theorem b1_apply (i : Fin 1) : b1 i = 1 := rfl
+attribute [local simp] ZMod.val_one
 
 @[simp] theorem σX_00 : σX b0 b0 = 0 := by
   simp [σX, toMatrix_X_apply]

@@ -153,7 +153,7 @@ theorem turn_star (t : ℝ) : (turn t)ᴴ = turn (-t) := by
   · rw [conjTranspose_apply, turn, turn, diagonal_apply_ne _ h, diagonal_apply_ne _ (Ne.symm h),
       star_zero]
 
-theorem bit_star : bitᴴ = Universality.pauliX := by
+theorem bit_star : Universality.pauliXᴴ = Universality.pauliX := by
   ext x y
   have h : y = x + 1 ↔ x = y + 1 := by
     constructor <;> intro h <;> simp [h, add_assoc, F2.add_self]

@@ -128,7 +128,7 @@ theorem stabTerm_mem_of_zAt {fr : (X.circ.Loc → F2) → Symp O F2} {S : Submod
   induction s using Finset.induction_on generalizing r with
   | empty => rw [sum_empty, stabTerm_zero]; exact S.zero_mem
   | insert a s ha ih =>
-    have hx : Symp.x (∑ q ∈ s, Symp.eZ q) = 0 := by rw [map_sum]; simp
+    have hx : Symp.x (∑ q ∈ s, (Symp.eZ q : Symp X.circ.Q F2)) = 0 := by rw [map_sum]; simp
     rw [sum_insert ha, stabTerm_add]
     exact S.add_mem (h a _ (by rwa [Frag.recLaw_add_flipIn _ hx])) (ih hr)
 

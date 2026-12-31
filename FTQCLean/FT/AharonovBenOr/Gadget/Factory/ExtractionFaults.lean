@@ -367,7 +367,7 @@ theorem native_phaseReplacement_referenceOnly (sX sZ tX tZ : Schedule I) (α : W
       L (bankKet (nativeTerm C D d (d / 2) c bX bZ j k T (polynomialJointKet α h₀ d ψ) U) u) =
         a U • polynomialJointKet α h₀ d (Ψ U) := by
     rw [bankKet_nativeTerm, transfer_polynomial, map_smul]
-    have he : hammingNorm (e U) ≤ d := (CompiledRecoveryAttachment.hammingNorm_single_le_one j
+    have he : hammingNorm (e U) ≤ d := (CompiledRecoveryAttachment.hammingNorm_single_le_one p j
         (-(U.val.x j))).trans (by omega)
     rw [show L (dataWeyl (e U) 0 (polynomialJointKet α h₀ d (Ψ U))) =
       B (e U) • polynomialJointKet α h₀ d (Ψ U) from hB (e U) he (Ψ U), smul_smul]

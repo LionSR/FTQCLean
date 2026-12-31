@@ -501,7 +501,7 @@ theorem eq_sum_unitM {S : Finset Q} {W : Matrix (Q → F2) (Q → F2) (H →L[�
     W = ∑ u ∈ supF S, ∑ v ∈ supF S, Matrix.of fun x y => unitM S u v x y • W u v := by
   ext x y : 1
   simp only [Matrix.sum_apply, Matrix.of_apply]
-  rw [sum_eq_single (F2.restrict_apply S x), sum_eq_single (F2.restrict S y)]
+  rw [sum_eq_single (F2.restrict S x), sum_eq_single (F2.restrict S y)]
   · by_cases hag : ∀ q ∉ S, x q = y q
     · rw [unitM, ite_eq_left ⟨rfl, rfl, hag⟩, one_smul]
       have h := hW.2 (F2.restrict S x) (F2.restrict S y) (x + F2.restrict S x) (fun q hq => by

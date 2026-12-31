@@ -134,18 +134,18 @@ theorem Net.Hit.spot {u : Script G A B} {L : Pull Q A B} (h : Net.Hit u L) :
     rcases h with ⟨M, hm, rfl⟩ | ⟨M, hm, rfl⟩
     · obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm
       exact ⟨_, _, .inl ⟨S, hs, rfl⟩, v.ideal_tp.comp hn, (LinearMap.ext (pull_comp _ _)).symm,
-        fun i => ⟨_, hi i.2, _, Script.ideal_branch v i.1, rfl⟩⟩
+        fun i => ⟨_, hi i.2, _, ideal_branch v i.1, rfl⟩⟩
     obtain ⟨S, N, hs, hn, rfl, hi⟩ := hv hm
     exact ⟨_, _, .inr ⟨S, hs, rfl⟩, hn.comp u.ideal_tp, (LinearMap.ext (pull_comp _ _)).symm,
-      fun i => ⟨_, hi i.1, _, Script.ideal_branch u i.2, rfl⟩⟩
+      fun i => ⟨_, hi i.1, _, ideal_branch u i.2, rfl⟩⟩
   | both u v hu hv =>
     rcases h with ⟨M, hm, rfl⟩ | ⟨M, hm, rfl⟩
     · obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm
       exact ⟨_, _, .inl ⟨S, hs, rfl⟩, (hn.prod v.ideal_tp).reindex _ _, pullPair_pull _ _,
-        fun i => ⟨_, hi i.1, _, Script.ideal_branch v i.2, rfl⟩⟩
+        fun i => ⟨_, hi i.1, _, ideal_branch v i.2, rfl⟩⟩
     obtain ⟨S, N, hs, hn, rfl, hi⟩ := hv hm
     exact ⟨_, _, .inr ⟨S, hs, rfl⟩, (u.ideal_tp.prod hn).reindex _ _, pullPair_pull _ _,
-      fun i => ⟨_, hi i.2, _, Script.ideal_branch u i.1, rfl⟩⟩
+      fun i => ⟨_, hi i.2, _, ideal_branch u i.1, rfl⟩⟩
   | wires u i o hu =>
     obtain ⟨M, hm, rfl⟩ := h
     obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm

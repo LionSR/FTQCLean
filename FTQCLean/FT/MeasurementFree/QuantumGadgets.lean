@@ -415,7 +415,6 @@ theorem decFold (o : Bool) (ω : ELm × Bool → Bool) : ∀ (ℓs : List (Bool 
   | [], _, s => by
     funext c
     simp [decV]
-    rfl
   | x :: ℓs, hl, s => by
     rw [List.nodup_cons] at hl
     rw [List.flatMap_cons, run_append, decFold o ω ℓs hl.2, decLine_lp]
@@ -440,7 +439,6 @@ theorem decFold (o : Bool) (ω : ELm × Bool → Bool) : ∀ (ℓs : List (Bool 
       · subst hc
         have : (t, c) ∉ ℓs := hl.1
         simp [this]
-        rfl
       · simp [hc]
     · have : ¬(o = t) := fun h => ht h.symm
       simp [ht, this]

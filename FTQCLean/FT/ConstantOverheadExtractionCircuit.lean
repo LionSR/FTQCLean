@@ -506,7 +506,7 @@ theorem measure_toMatrix_prepare (R : Pauli (Wire Q Cp Cb)) {f : SecFrame Q Cb C
     rfl
   have h0 : ∀ a : Cp → F2, hadRow 0 a = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card Cp := fun a => by
     simp [hadRow]
-  have hZ : mZ + f.a = 0 ↔ mZ = f.a := F2.vec_add_eq_zero_iff mZ f.a
+  have hZ : mZ + f.a = 0 ↔ mZ = f.a := F2.vec_add_eq_zero_iff
   simp only [measure, toMatrix_mulVec_apply, hdot, hprep]
   by_cases hb : mZ = f.a
   · have hb0 := hZ.2 hb
@@ -540,7 +540,7 @@ theorem measure_toMatrix_prepare (R : Pauli (Wire Q Cp Cb)) {f : SecFrame Q Cb C
         mul_one,
         Pi.smul_apply, toMatrix_mulVec_apply]
       simp
-    · rw [ite_eq_right (mt (F2.vec_add_eq_zero_iff mX g.a).1 ha), ite_eq_right fun h => ha h.1,
+    · rw [ite_eq_right (mt F2.vec_add_eq_zero_iff.1 ha), ite_eq_right fun h => ha h.1,
         mul_zero]
       rfl
   · rw [ite_eq_right (c := mX = g.a ∧ mZ = f.a) fun h => hb h.2]

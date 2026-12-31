@@ -214,7 +214,7 @@ def coord : (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m) → ℕ
 theorem coord_le {q q' : (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)}
     (h : (faultGraph (surfaceHX m)).Adj q q') : coord q' ≤ coord q + 2 := by
   obtain ⟨-, ⟨c, g⟩, h1, h2⟩ := h
-  have key : ∀ q, (c, g) ∈ checks (surfaceHX m) q → 2 * c.val ≤ coord q ∧
+  have key : ∀ q, (c, g) ∈ FlipDecoder.nbr (surfaceHX m) q → 2 * c.val ≤ coord q ∧
       coord q ≤ 2 * c.val + 2 := by
     rintro (⟨f, g'⟩ | ⟨c₁, c₂⟩) hq
     · rw [mem_checks, surfaceHX, hgpHX_apply_inl] at hq
@@ -295,7 +295,7 @@ theorem narrowTrivial_surface {k : ℕ} (hk : k < m) :
   omega
 
 theorem card_checks_surface (f : (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) :
-    #(checks (surfaceHX m) f) ≤ 2 := colWeightLe_hgpHX_openRepCheck m f
+    #(FlipDecoder.nbr (surfaceHX m) f) ≤ 2 := colWeightLe_hgpHX_openRepCheck m f
 
 /-- **Union-find decoding of the surface code with a linear exponent**, as an instance of the
 theorem for general cluster decoders: for the code of distance `d = m + 1 ≥ 3` and `Z`-errors of

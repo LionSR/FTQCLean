@@ -971,10 +971,10 @@ theorem forward_cell (g : HeadGate) (M : J → Matrix (HeadInput p g) (HeadInput
     exact ((hm.left (ident_iso Pair)).start h₁).follow hr
   | firstFourier =>
     have hm : MatrixTP (X := D) (Y := D) M := h
-    exact ((hm.right (ident_iso D)).right hU).start (isometry_mul h₂ h₁)
+    exact ((hm.right (ident_iso D)).right hU).start (CircuitGram.isometry_mul h₂ h₁)
   | thirdFourier =>
     have hm : MatrixTP (X := D) (Y := D) M := h
-    exact ((hm.right (ident_iso D)).left hU).start (isometry_mul h₂ h₁)
+    exact ((hm.right (ident_iso D)).left hU).start (CircuitGram.isometry_mul h₂ h₁)
 
 theorem forward_head_tp (i : I) (g : HeadGate)
     (M : J → Matrix (HeadInput p g) (HeadInput p g) ℂ) (h : ForwardTP p g M) :
@@ -1014,7 +1014,7 @@ theorem inverse_tp (i : I) (M : J → Matrix D D ℂ) (h : MatrixTP M) :
   let d := FourierDirection.inverse
   have hp := h.update i (fun l => d.factor (w l)) (fun l => d.factor_unitary _)
   have ht := hp.lift (focusFirst (R := Unit) p) (focusFirst (R := Unit) p)
-  refine (ht.start (isometry_mul (prepare_control_iso p (zeroLabelCode α h₀ k) 1)
+  refine (ht.start (CircuitGram.isometry_mul (prepare_control_iso p (zeroLabelCode α h₀ k) 1)
     (nativeHead_isometry p α ha h₀ e))).congr ?_
   intro j
   rfl

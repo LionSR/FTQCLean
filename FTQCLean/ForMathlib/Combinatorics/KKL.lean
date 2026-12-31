@@ -543,10 +543,10 @@ theorem exists_inf_ge {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (hn : 0 < n
   · have hs : 0 < √(n : ℝ) := sqrt_pos.2 hn'
     have h1 : var f * log n ≤ 2 * √n := by
       calc var f * log n ≤ 1 * log n := mul_le_mul_of_nonneg_right hv1 hlogn
-        _ ≤ 2 * √n := by rw [one_mul]; have h := log_le_rpow_div hn'.le (by norm_num
-          : (0 : ℝ) < 1 / 2)
-        rw [← sqrt_eq_rpow] at h
-        linarith
+        _ ≤ 2 * √n := by
+          have h := log_le_rpow_div hn'.le (show (0 : ℝ) < 1 / 2 by norm_num)
+          rw [← sqrt_eq_rpow, div_div_eq_mul_div, div_one] at h
+          linarith
     have h2 : 2 * √(n : ℝ) ≤ 16 * n * δ := by
       have : 16 * n * (1 / √(n : ℝ)) = 16 * √n := by
         field_simp

@@ -193,7 +193,7 @@ theorem trStepS_good (had ph β : L → Bool) {ρ : Site P → Bool} (hρ : Good
         trEcs P true l ρ ⟨Function.update t.2.est q (t.2.est q + t.1.est q), t.2.reg⟩ [q]) := by
       simp only [trStepS, Bool.not_false, hp, ↓reduceIte]
     rw [e]
-    simp only [comb, trEcs_reg, isMeas, Bool.false_eq_true, and_false, ↓reduceIte]
+    simp only [comb, CSSTower.trEcs_reg, isMeas, Bool.false_eq_true, and_false, ↓reduceIte]
   · have hn : ph x.1 = false ∨ opWait x.2 = false := by
       by_contra hc
       simp only [not_or, Bool.not_eq_false] at hc

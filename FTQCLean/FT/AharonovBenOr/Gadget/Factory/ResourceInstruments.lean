@@ -123,7 +123,7 @@ theorem preparation_isometry (α : W) (ha : Function.Injective α) (h₀ : ∀ i
     (FifthPreparation.preparationOp p α ha h₀ e)ᴴ *
       FifthPreparation.preparationOp p α ha h₀ e = 1 := by
   unfold FifthPreparation.preparationOp
-  exact isometry_mul
+  exact CircuitGram.isometry_mul
     (Matrix.mem_unitaryGroup_iff'.mp (AddressedFaultSupport.eval_unitary _))
     (Matrix.mem_unitaryGroup_iff'.mp (FifthPreparation.seedFourier p e).op_mem_unitaryGroup)
 
@@ -141,7 +141,7 @@ theorem prepared_gram (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
   let V : Matrix W D ℂ := FifthPreparation.preparationOp p α ha h₀ e *
     Matrix.basisInclusion (initializeAt p i)
   have hV : Vᴴ * V = 1 :=
-    isometry_mul (preparation_isometry p α ha h₀ e) (Matrix.basisInclusion_isIsometry _)
+    CircuitGram.isometry_mul (preparation_isometry p α ha h₀ e) (Matrix.basisInclusion_isIsometry _)
   change (V * K.op t)ᴴ * (V * K.op t) = _
   rw [gram_mul, hV, Matrix.mul_one]
 
@@ -322,7 +322,8 @@ noncomputable abbrev headProgram (α : W) (ha : Function.Injective α) (h₀ : �
 
 theorem headProgram_isometry (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) :
     (headProgram (R := R) p α ha h₀)ᴴ * headProgram (R := R) p α ha h₀ = 1 :=
-  isometry_mul (rotate13_isometry p _) (isometry_mul (sum34_isometry p) (sum12_isometry p))
+  CircuitGram.isometry_mul (rotate13_isometry p _)
+    (CircuitGram.isometry_mul (sum34_isometry p) (sum12_isometry p))
 
 /-- Run the ideal head gates and actual preliminary copy and predicate
 program, but do not condition on any flag. -/
@@ -333,7 +334,7 @@ noncomputable abbrev beforeControl (α : W) (ha : Function.Injective α)
 theorem beforeControl_isometry (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (d : ℕ) :
     (beforeControl (R := R) p α ha h₀ d)ᴴ * beforeControl (R := R) p α ha h₀ d = 1 := by
-  apply isometry_mul _ (headProgram_isometry p α ha h₀)
+  apply CircuitGram.isometry_mul _ (headProgram_isometry p α ha h₀)
   rw [PrivateRejectionFlags.prepare_eq]
   exact Matrix.basisInclusion_isIsometry _
 

@@ -89,7 +89,7 @@ theorem synA_eq_zero_iff (gens : List (ℕ × ℕ)) (v : Symp Q F2) :
       List.getElem?_map, List.getElem?_eq_getElem hi, Option.map_some, Option.getD_some,
       decide_eq_false_iff_not] at this
     by_contra hne
-    exact this (F2.eq_one_of_ne_zero _ hne)
+    exact this (F2.eq_one_of_ne_zero hne)
   · intro h
     rw [synA]
     have : gens.map (fun g => decide (N.pairA g v = 1)) = gens.map fun _ => false :=

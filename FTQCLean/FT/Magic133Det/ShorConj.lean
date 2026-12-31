@@ -61,7 +61,7 @@ theorem toMatrix_starMulEquiv_mul [DecidableEq ι] {P R : Pauli ι}
     (h : Symp.form P.toSymp R.toSymp = P.conjSign) :
     toMatrix (starMulEquiv P) * toMatrix R = toMatrix R * toMatrix P := by
   rw [starMulEquiv_eq, map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul,
-    ECCircuit.toMatrix_mul_toMatrix_comm P R, h, smul_smul]
+    PauliFrame.ECCircuit.toMatrix_mul_toMatrix_comm P R, h, smul_smul]
   exact (congrArg (· • _) (PauliFrame.ECCircuit.sgn_mul_self P.conjSign)).trans (one_smul _ _)
 
 end Pauli

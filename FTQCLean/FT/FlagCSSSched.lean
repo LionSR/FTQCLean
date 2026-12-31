@@ -108,8 +108,8 @@ theorem ind_pos {u : ι → F2} (e : Fin #(F2.support u) ≃ F2.support u) :
     · rintro ⟨k, rfl⟩
       exact (mem_filter.1 (e k).property).2
     · intro hi
-      exact ⟨e.symm ⟨i, mem_filter.2 ⟨mem_univ _, hi⟩⟩, by simp [pos]⟩
-  obtain h | h := F2.eq_zero_or_eq_one (u i) <;> simp [hiff, h]
+      exact ⟨e.symm ⟨i, F2.mem_support.2 hi⟩, congrArg Subtype.val (e.apply_symm_apply _)⟩
+  obtain h | h := F2.eq_zero_or_eq_one (u i) <;> simp only [hiff, h] <;> simp
 
 variable {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ] [Nonempty ρX] [Nonempty ρZ]
   (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)

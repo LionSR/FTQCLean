@@ -64,8 +64,8 @@ Section 15.8.2 (eqs. (15.31)-(15.38)), Section 15.8.3 (Theorem 15.5, eqs. (15.43
 ## Main definitions
 
 * `NonMarkovianOverhead.evol H t`: the evolution `e^{-i t H}`.
-* `NonMarkovianOverhead.pauli4`, `NonMarkovianOverhead.pauliCoeff`: the Pauli basis and the
-  environment operators `A_P` of eq. (15.35).
+* `NonMarkovianOverhead.pauliCoeff`: the environment operators `A_P` of eq. (15.35) in the
+  Pauli basis `qubitPauli`.
 
 ## Main statements
 
@@ -348,8 +348,8 @@ theorem sum_pauli4_kronecker_pauliCoeff (M : Matrix (ZMod 2 × E) (ZMod 2 × E) 
   ext ⟨a, e⟩ ⟨b, e'⟩
   simp only [Matrix.sum_apply, kroneckerMap_apply, pauliCoeff_apply]
   calc ∑ k, qubitPauli k a b * (1 / 2 * ∑ c, ∑ c', star (qubitPauli k c' c) * M (c', e) (c, e'))
-      = ∑ c, ∑ c', 1 / 2 * (∑ k, qubitPauli k a b * star (qubitPauli k c' c)) * M (c', e) (c, e') :=
-          by
+      = ∑ c, ∑ c', 1 / 2 * (∑ k, qubitPauli k a b * star (qubitPauli k c' c)) *
+          M (c', e) (c, e') := by
         simp only [Finset.mul_sum, Finset.sum_mul]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun c _ => ?_

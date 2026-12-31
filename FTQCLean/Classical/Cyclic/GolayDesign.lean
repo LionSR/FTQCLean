@@ -182,7 +182,7 @@ theorem supp_injective : Function.Injective (F2.support : (ι → ZMod 2) → Fi
     rcases F2.eq_zero_or_eq_one (c' i) with h2 | h2 <;> simp_all
 
 theorem card_octads' : #(octads C) = weightDistribution C 8 := by
-  rw [octads, A]
+  rw [octads, weightDistribution]
   exact card_image_of_injective _ supp_injective
 
 omit [DecidableEq ι] in

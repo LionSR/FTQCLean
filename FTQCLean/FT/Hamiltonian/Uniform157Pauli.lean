@@ -433,8 +433,8 @@ theorem exists_runC_gpM_eq (D : STower.Circuit Out) (G : D.L → GFault D.Q) :
       simp⟩ (fun _ _ => ⟨rfl, rfl⟩)
   rw [pframe_act_one] at hrun
   change runC D.prog (gpM D G) = V.act (runC D.prog (idealM D)) at hrun
-  have hne : ∀ a : F2, F2.sign ℂ a ≠ 0 := fun a => left_ne_zero_of_mul_eq_one (F2.sign_mul_self (R
-    := ℂ) (R := ℂ) a)
+  have hne : ∀ a : F2, F2.sign ℂ a ≠ 0 := fun a => left_ne_zero_of_mul_eq_one (F2.sign_mul_self
+    (R := ℂ) a)
   refine ⟨(∏ l, F2.sign ℂ (F2.ofBool ((gfr D G).a l && k l))) *
     (Complex.I ^ V.pauli.phase.val * F2.sign ℂ ((gfr D G).z ⬝ᵥ (gfr D G).x)),
     mul_ne_zero (prod_ne_zero_iff.mpr fun l _ => hne _)

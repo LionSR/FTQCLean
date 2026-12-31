@@ -23,7 +23,6 @@ interact with one environment that is never renewed.
 -/
 
 open Finset Matrix PersistentEnv
-open LinearCode ()
 open scoped Kronecker
 
 namespace SweepRule.Unitary

@@ -435,8 +435,7 @@ theorem caseTwo {M : Matrix (κ × G) (ι × G) F2} (hM : IsRtInvariant M) {s : 
   have hy0 : y ≠ 0 := by
     intro h0
     refine hnt ⟨h, hh₀, ?_⟩
-    exact funext fun x => CharTwo.add_eq_zero.1 (a := v x) (b := (M *ᵥ h) x)
-      (congrFun h0 x)
+    exact funext fun x => CharTwo.add_eq_zero.1 (congrFun h0 x)
   obtain ⟨⟨i₀, g₀⟩, hi₀⟩ := Function.ne_iff.1 hy0
   have hyℓ : Fintype.card G ≤ hammingNorm y := by
     rw [hammingNorm_prod]

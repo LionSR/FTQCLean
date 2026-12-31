@@ -31,7 +31,6 @@ A Pauli frame `Fr` is followed through the gates (`Fr.cx`, `Fr.had`, `Fr.ccz`):
 -/
 
 open Finset Matrix
-open LinearCode (  )
 
 namespace SweepRule.Unitary
 

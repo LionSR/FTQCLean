@@ -136,7 +136,6 @@ private theorem two_rpow_mul_two_rpow_sub (a b : ℝ) :
   push_cast
   ring
 
-/-- `(2^a x)^n / 2^b ≤ (x / 2^{-a})^n 2^{-a}` when `a ≤ b`. -/
 /-- A power of `2ᵃ x` divided by `2ᵇ`, for `a ≤ b`, bounded by a power of `x / 2⁻ᵃ`. -/
 theorem div_two_rpow_le {x : ℝ} (hx : 0 ≤ x) {a b : ℝ} (n : ℕ) (hab : a ≤ b) :
     ((2 : ℝ) ^ a * x) ^ n / (2 : ℝ) ^ b ≤ (x / (2 : ℝ) ^ (-a)) ^ n * (2 : ℝ) ^ (-a) := by

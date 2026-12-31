@@ -334,6 +334,29 @@ theorem twirl_conjTranspose_of_eq {i : ι} {A : Op ι} (hA : twirl i A = A) :
   · rw [ite_eq_left h, ite_eq_left h.symm]
   · rw [ite_eq_right h, ite_eq_right (Ne.symm h), star_zero]
 
+/-- Splitting a sum over the basis states according to the value of bit `i`. -/
+theorem sum_sum_ite_eq {M : Type*} [AddCommMonoid M] (i : ι) (G : (ι → ZMod 2) → M) :
+    ∑ b : ZMod 2, ∑ w, (if w i = b then G w else 0) = ∑ w, G w := by
+  rw [sum_comm]
+  simp
+
+/-- Summing a function averaged over bit `i` over the basis states with a prescribed bit `i`. -/
+theorem sum_ite_sum_update (i : ι) (a : ZMod 2) (F : (ι → ZMod 2) → ℂ) :
+    ∑ w, (if w i = a then ∑ c, F (Function.update w i c) else 0) = ∑ z, F z := by
+  set H : (ι → ZMod 2) → ℂ := fun v => ∑ c, F (Function.update v i c)
+  have hH : ∀ w, ∑ c, F (Function.update w i c) = H (Function.update w i 0) := by
+    intro w
+    simp [H, Function.update_idem]
+  have htot : ∑ w, H (Function.update w i 0) = 2 * ∑ z, F z := by
+    rw [← sum_sum_update i F]
+    exact sum_congr rfl fun w _ => (hH w).symm
+  have hsplit : ∑ w, H (Function.update w i 0) =
+      ∑ b : ZMod 2, ∑ w, if w i = b then H (Function.update w i 0) else 0 :=
+    (sum_sum_ite_eq i fun w => H (Function.update w i 0)).symm
+  rw [F2.sum_eq, sum_ite_update_eq i H 0 a, sum_ite_update_eq i H 1 a] at hsplit
+  simp only [hH]
+  linear_combination (hsplit.symm.trans htot) / 2
+
 /-- **An operator acting trivially on qubit `i` passes through its twirl**, on the left. -/
 theorem twirl_mul_left {i : ι} {A : Op ι} (hA : twirl i A = A) (X : Op ι) :
     twirl i (A * X) = A * twirl i X := by

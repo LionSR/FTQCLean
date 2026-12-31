@@ -116,7 +116,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {C : CSSCode ι} {t a b : ℕ
 theorem criticalLoss_bitPhase (ha : C.toStabCode.CriticalLoss bitFlip t a)
     (hb : C.toStabCode.CriticalLoss phaseFlip t b) :
     C.toStabCode.CriticalLoss bitPhase t (a + b) := by
-  have hz : bits (∅ : Finset ι) = 0 := by ext; simp [bits]
+  have hz : F2.indicator (∅ : Finset ι) = 0 := by ext; simp [F2.indicator]
   refine ha.disjSum hb ?_ ?_ ?_ ?_
   · intro X
     simp only [bitPhase, toLeft_disjSum, toRight_disjSum, phaseFlip, hz, GenPauli.ofZ_zero,

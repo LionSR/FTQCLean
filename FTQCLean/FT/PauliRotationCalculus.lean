@@ -287,8 +287,8 @@ private theorem scalar_identity [DecidableEq κ] (ε : κ → Bool) :
   -- the product `∏ (1 - sgn)` is `0` or `2^m`
   by_cases hall : ∀ j, ε j = false
   · have hp : ∏ j, (1 - F2.boolSpin ℂ (ε j)) = (2 : ℂ) ^ Fintype.card κ := by
-      rw [Finset.prod_congr rfl (g := fun _ ↦ (2 : ℂ)) fun j _ ↦ by rw [hall j,
-        F2.boolSpin]; norm_num,
+      rw [Finset.prod_congr rfl (g := fun _ ↦ (2 : ℂ)) fun j _ ↦ by
+          rw [hall j, F2.boolSpin]; norm_num,
         Finset.prod_const, Finset.card_univ]
     have hq : ∏ j, ((1 / 2 : ℂ) * (1 - F2.boolSpin ℂ (ε j))) = 1 :=
       Finset.prod_eq_one fun j _ ↦ by rw [hall j, F2.boolSpin]; norm_num

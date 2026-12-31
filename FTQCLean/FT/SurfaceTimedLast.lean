@@ -54,7 +54,7 @@ theorem fused_read (h : i ≠ j) (s : Line m) (out : PatchWord m → ℂ) (t : M
       detector i j s out t y * lift i j (incoming s t) := by
   have he : Readout.actual i out 0 y = Readout.ideal i out y := by
     simpa using Readout.actual_eq i out 0 y
-  rw [he, Line.recover, hold_split, ← lift_mul h, ← Matrix.mul_assoc, F2.vec_add_self h]
+  rw [he, Line.recover, hold_split, ← lift_mul h, ← Matrix.mul_assoc, twice h]
   rfl
 
 theorem instrument_read (h : i ≠ j) (s d : Line m) (hz : d.mask = 0) (p : Packet m)
