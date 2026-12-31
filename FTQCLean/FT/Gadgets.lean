@@ -1323,7 +1323,6 @@ theorem steaneEC_Z_propagation (e_x e_z a_x a_z : ι → F2) :
   · cases b <;> simp [transversalCNOTRevAut, transversalCNOTRevFun]
   · simp [transversalCNOTRevAut, transversalCNOTRevFun]
 
-/-- Helper: every codeword of a CSS code `C` is invariant under translation by `C.C_X`. -/
 /-- A code state is invariant under shifts by `X` stabilizers. -/
 theorem apply_add_of_mem_codeSpace [DecidableEq ι] {C : CSSCode ι}
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ C.toStabCode.codeSpace) (y : ι → F2) {x : ι → F2}

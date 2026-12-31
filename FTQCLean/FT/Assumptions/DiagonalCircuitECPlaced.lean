@@ -66,12 +66,12 @@ theorem sum_idxOf {M : Type*} [AddCommMonoid M] (g : β × Fin n → M) (j : ℕ
     have hlt : (ords β n).idxOf p < (ords β n).length :=
       List.idxOf_lt_length_of_mem (by simp [ords])
     rw [List.getElem?_eq_none_iff] at h
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
   · obtain ⟨hj, hp₀⟩ := List.getElem?_eq_some_iff.mp h
     simp only [Option.elim_some]
     rw [sum_eq_single p₀ (fun p _ hp => ?_) (fun h' => absurd (mem_univ _) h')]
-    · rw [if_pos (by rw [← hp₀]; exact (nodup_toList _).idxOf_getElem _ _)]
-    · rw [if_neg]
+    · rw [ite_eq_left (by rw [← hp₀]; exact (nodup_toList _).idxOf_getElem _ _)]
+    · rw [ite_eq_right]
       intro hidx
       apply hp
       rw [← hp₀]
@@ -91,7 +91,7 @@ theorem toF2_roundZ_eq_sum (dq : β × Fin n → Q) (a : Q) (ρ : RoundLoc β n 
   rcases j with _ | j
   · have h0 : ∑ x : β × Fin n, (if (ords β n).idxOf x + 1 = 0 then
         toF2 (zstr (dq x) a (ρ (.inr (.inl x))) q) else 0) = 0 :=
-      sum_eq_zero fun _ _ => if_neg (by omega)
+      sum_eq_zero fun _ _ => ite_eq_right (by omega)
     rw [h0]
     generalize (ords β n).length = N
     rcases N with _ | N <;> simp [hd, toF2]
@@ -181,7 +181,7 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
     simp only [hzc, lpos]
     by_cases hk : k / rlen (Fin 2) (2 * t + 1) < 2 * t + 1
     · rw [sum_eq_single ⟨_, hk⟩ (fun r _ hr => sum_eq_zero fun rl _ => by
-          rw [if_neg fun h => hr (Fin.ext ((hkey r rl).mp h).1)])
+          rw [ite_eq_right fun h => hr (Fin.ext ((hkey r rl).mp h).1)])
           (fun h => absurd (mem_univ _) h)]
       rw [repZ, toF2_roundZ_eq_sum]
       refine sum_congr rfl fun rl _ => ?_
@@ -189,15 +189,15 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
           roff rl = k % rlen (Fin 2) (2 * t + 1) := by
         rw [hkey]; simp
       by_cases h : roff rl = k % rlen (Fin 2) (2 * t + 1)
-      · rw [if_pos h, if_pos (hc.mpr h)]
+      · rw [ite_eq_left h, ite_eq_left (hc.mpr h)]
         simp [rnd, hk]
-      · rw [if_neg h, if_neg fun h' => h (hc.mp h')]
+      · rw [ite_eq_right h, ite_eq_right fun h' => h (hc.mp h')]
     · have h0 : rnd ρ (k / rlen (Fin 2) (2 * t + 1)) = fun _ => 0 := by
         funext l; simp [rnd, hk]
       rw [repZ, h0, roundZ_zero_pat]
       symm
       refine sum_eq_zero fun r _ => sum_eq_zero fun rl _ => ?_
-      rw [if_neg fun h => hk (((hkey r rl).mp h).1 ▸ r.isLt)]
+      rw [ite_eq_right fun h => hk (((hkey r rl).mp h).1 ▸ r.isLt)]
   -- the preparations
   have hP : toF2 (decide (k = 0 ∧ ∃ i, (q = E.D i ∧ (0 : Fin (2 * t + 1) → F2) i = 1) ∨
       (q = E.A i ∧ (ρ (.inl i)).1 = 1))) = ∑ i, if lpos (.inl i) = k then
@@ -225,15 +225,15 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t → Pat) (k : ℕ) (q : Q) :
     by_cases hk : ∃ i : Fin (2 * t + 1), nR t + i = k
     · obtain ⟨i, rfl⟩ := hk
       rw [sum_eq_single i (fun j _ hj => by
-          rw [if_neg fun h => hj (Fin.ext (by omega))]) (fun h => absurd (mem_univ _) h),
-        if_pos rfl]
+          rw [ite_eq_right fun h => hj (Fin.ext (by omega))]) (fun h => absurd (mem_univ _) h),
+        ite_eq_left rfl]
       congr 1
       refine decide_eq_decide.mpr ⟨fun ⟨j, hj, h⟩ => ?_, fun h => ⟨i, rfl, h⟩⟩
       rwa [show i = j from Fin.ext (by omega)]
     · push Not at hk
-      rw [sum_eq_zero fun j _ => if_neg (hk j)]
+      rw [sum_eq_zero fun j _ => ite_eq_right (hk j)]
       simp only [toF2, decide_eq_true_eq]
-      rw [if_neg]
+      rw [ite_eq_right]
       rintro ⟨j, hj, -⟩
       exact hk j hj.symm
   rw [hR, hP, hM]

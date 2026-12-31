@@ -41,9 +41,11 @@ theorem ofReal_sqrt_two_pow_four : ((√2 : ℝ) : ℂ) ^ 4 = 4 := by
 
 /-- Closes an identity of complex scalars polynomial in `i` and `√2`. -/
 local macro "iring" : tactic =>
-  `(tactic| (ring_nf; (try simp only [Complex.I_sq, Complex.I_pow_three, Complex.I_pow_four,
-    Clifford.ofReal_sqrt_two_sq, ofReal_sqrt_two_pow_three, ofReal_sqrt_two_pow_four]);
-      (try ring_nf)))
+  `(tactic| (
+      ring_nf
+      try simp only [Complex.I_sq, Complex.I_pow_three, Complex.I_pow_four,
+        Clifford.ofReal_sqrt_two_sq, ofReal_sqrt_two_pow_three, ofReal_sqrt_two_pow_four]
+      try ring_nf))
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
 

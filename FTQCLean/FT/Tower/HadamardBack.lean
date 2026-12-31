@@ -446,22 +446,22 @@ theorem hback_tmeasZ_aux (x : B) (lab : Fin 7 → L) (β had χ : L → Bool)
     rw [List.nodup_cons] at hnd
     rw [List.map_cons, hback_zero_cons, hback_tmeasZ_aux x lab β had χ hβ is hnd.2 s u v, hβ]
     by_cases hall : ∀ j ∈ is, u (x, j) = false
-    · rw [if_pos hall, Option.bind_some]
+    · rw [ite_eq_left hall, Option.bind_some]
       simp only [hbase, Bool.false_eq_true]
       cases hk : u (x, i)
       · have : ∀ j ∈ i :: is, u (x, j) = false := fun j hj => by
           rcases List.mem_cons.mp hj with rfl | hj
           · exact hk
           · exact hall j hj
-        rw [if_pos this, tmW_cons x lab χ hnd.1]
+        rw [ite_eq_left this, tmW_cons x lab χ hnd.1]
         simp
       · have : ¬ ∀ j ∈ i :: is, u (x, j) = false := fun h => by
           simpa [hk] using h i List.mem_cons_self
-        rw [if_neg this]
+        rw [ite_eq_right this]
         simp
     · have : ¬ ∀ j ∈ i :: is, u (x, j) = false := fun h =>
         hall fun j hj => h j (List.mem_cons_of_mem _ hj)
-      rw [if_neg hall, if_neg this]
+      rw [ite_eq_right hall, ite_eq_right this]
       rfl
 
 /-- **The transversal `X` measurement** of the block `x` with the characters `χ`. -/
@@ -475,22 +475,22 @@ theorem hback_tmeasX_aux (x : B) (lab : Fin 7 → L) (β had χ : L → Bool)
     rw [List.nodup_cons] at hnd
     rw [List.map_cons, hback_zero_cons, hback_tmeasX_aux x lab β had χ hβ is hnd.2 s u v, hβ]
     by_cases hall : ∀ j ∈ is, v (x, j) = false
-    · rw [if_pos hall, Option.bind_some]
+    · rw [ite_eq_left hall, Option.bind_some]
       simp only [hbase]
       cases hk : v (x, i)
       · have : ∀ j ∈ i :: is, v (x, j) = false := fun j hj => by
           rcases List.mem_cons.mp hj with rfl | hj
           · exact hk
           · exact hall j hj
-        rw [if_pos this, tmW_cons x lab χ hnd.1]
+        rw [ite_eq_left this, tmW_cons x lab χ hnd.1]
         simp
       · have : ¬ ∀ j ∈ i :: is, v (x, j) = false := fun h => by
           simpa [hk] using h i List.mem_cons_self
-        rw [if_neg this]
+        rw [ite_eq_right this]
         simp
     · have : ¬ ∀ j ∈ i :: is, v (x, j) = false := fun h =>
         hall fun j hj => h j (List.mem_cons_of_mem _ hj)
-      rw [if_neg hall, if_neg this]
+      rw [ite_eq_right hall, ite_eq_right this]
       rfl
 
 omit [Fintype B] in
@@ -813,7 +813,7 @@ theorem hback_hList (pol b : Bool) (d : B) (blk : Fin 3 → B) (hblk : Function.
   cases b
   · rw [coupM, hback_tmeasZ (blk 0) (fun i => lab (Sum.inr (true, i))) β had χ hβM]
     have h0 : (fun i => u (blk 0, i)) = 0 := funext fun i => hu 0 i
-    rw [if_pos h0, coupC, hback_tcnot false d (blk 0) hd0 _ β had χ hβC]
+    rw [ite_eq_left h0, coupC, hback_tcnot false d (blk 0) hd0 _ β had χ hβC]
     simp only [Bool.false_eq_true, ↓reduceIte, setW_same, setW_other _ hd0]
     set v' := setW v d (fun i => v (d, i) + wM i)
     have hv' : ∀ c i, v' (blk c, i) = false := fun c i => by
@@ -852,7 +852,7 @@ theorem hback_hList (pol b : Bool) (d : B) (blk : Fin 3 → B) (hblk : Function.
     rw [pst, st3_zero hblk u hu, st3_zero hblk v' hv']
   · rw [coupM, hback_tmeasX (blk 0) (fun i => lab (Sum.inr (true, i))) β had χ hβM]
     have h0 : (fun i => v (blk 0, i)) = 0 := funext fun i => hv 0 i
-    rw [if_pos h0, coupC, hback_tcnot true d (blk 0) hd0 _ β had χ hβC]
+    rw [ite_eq_left h0, coupC, hback_tcnot true d (blk 0) hd0 _ β had χ hβC]
     simp only [↓reduceIte, setW_same, setW_other _ hd0]
     set u' := setW u d (fun i => u (d, i) + wM i)
     have hu' : ∀ c i, u' (blk c, i) = false := fun c i => by
