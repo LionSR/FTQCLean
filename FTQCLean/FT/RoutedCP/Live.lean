@@ -341,7 +341,7 @@ theorem live_of_live_pctime {A : QSpec Q n Out} {P : ℕ} {τ o : Fin (n + 2) �
     rcases hle.lt_or_eq with h | h
     · exact (A.locEq_lt h).1
     · exact (congrArg Sigma.fst (A.locEq.injective h)).le
-  refine ⟨j₁, j₂, hj, segOp_supp _ _ h₁, segOp_supp _ _ h₂,
+  refine ⟨j₁, j₂, hj, segOp_supp _ _ _ h₁, segOp_supp _ _ _ h₂,
     (Nat.le_div_iff_mul_le (by omega)).2 (by rw [Nat.mul_comm]; omega), ?_,
     fun k hk hk₂ hqk hr => ?_⟩
   · have h := (Nat.div_lt_iff_lt_mul (k := P) (x := u) (y := τ j₂ + 1) (by omega)).2
