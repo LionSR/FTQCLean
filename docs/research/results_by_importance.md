@@ -3508,17 +3508,31 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.zDistance_le_card_mul_zDistance_projOdd`,
     `Tricycle.xDistance_le_card_mul_xDistance_projOdd`,
     `Tricycle.zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple`);
-    and **Cycle 34** (`8,036` reachable modules, `Stabilizer/TricycleOrderTwelve.lean`, expanded
-    `tests/Tricycle.lean`): resolved Menon et al. (arXiv:2508.10714v2) Theorem `thm::dzdx`
-    (`d_Z ≤ d_X` and `d = d_Z`) unconditionally on `V₄ × ℤ₃ ≅ ℤ₂ × ℤ₂ × ℤ₃` (`36` qubits) and
-    across **every finite abelian group of order `≤ 15`** via the semisimple splitting
-    `𝔽₂[V₄ × ℤ₃] ≃+* 𝔽₂[V₄] × 𝔽₄[V₄]` (`Tricycle.zDistance_le_xDistance_v4z3`,
-    `Tricycle.distance_toStabCode_eq_zDistance_v4z3`, `Tricycle.zDistance_le_xDistance_z2_z2_z3`,
+    and **Cycle 34** (`8,037` reachable modules, `Stabilizer/TricycleOrderTwelve.lean`,
+    `Stabilizer/TricycleTwoGen.lean`, expanded `tests/Tricycle.lean`): (1) resolved Menon et al.
+    (arXiv:2508.10714v2) Theorem `thm::dzdx` (`d_Z ≤ d_X` and `d = d_Z`) unconditionally on
+    `V₄ × ℤ₃ ≅ ℤ₂ × ℤ₂ × ℤ₃` (`36` qubits) and across **every finite abelian group of order
+    `≤ 15`** via the semisimple splitting `𝔽₂[V₄ × ℤ₃] ≃+* 𝔽₂[V₄] × 𝔽₄[V₄]`
+    (`Tricycle.zDistance_le_xDistance_v4z3`, `Tricycle.distance_toStabCode_eq_zDistance_v4z3`,
+    `Tricycle.zDistance_le_xDistance_z2_z2_z3`,
     `Tricycle.distance_toStabCode_eq_zDistance_z2_z2_z3`,
     `Tricycle.zDistance_le_xDistance_of_card_le_fifteen`,
     `Tricycle.distance_toStabCode_eq_zDistance_of_card_le_fifteen`), pushing the smallest possible
     open abelian group order from `|G| = 12` to `|G| = 16`
-    (`Tricycle.sixteen_le_card_of_xDistance_lt_zDistance`).
+    (`Tricycle.sixteen_le_card_of_xDistance_lt_zDistance`); and (2) proved Exact
+    Annihilator-Quotient Duality (`Tricycle.exists_ann_mul_ne_zero_of_not_dvd`), Universal
+    Single-Block Trimming and 2-Generated Ideal Half-Order Bounds across every finite abelian
+    2-group (`Tricycle.zDistance_le_half_card_of_exists_single_block_twoGroup`,
+    `Tricycle.zDistance_le_half_card_of_mem_ideal_two_twoGroup`), and the Newton-Weight Valuation
+    Theorem on `𝔽₂[ℤ_{2^r} × ℤ_{2^s}]`, yielding universal non-principal **`d_Z ≤ |G| / 2`**
+    across **every `ℤ_{2^r} × ℤ_{2^s}`**, **every 2-generated finite abelian 2-group** (including
+    `d_Z ≤ 8` on `ℤ₄ × ℤ₄`, `48` qubits, and odd-factor lifting), and **every finite abelian
+    2-group of order `≤ 16`** (`Tricycle.zDistance_eq_of_addEquiv`,
+    `Tricycle.zDistance_le_half_card_zmodTwoPow_prod`,
+    `Tricycle.zDistance_le_half_card_of_twoGen_twoGroup_of_not_isPrincipalTriple`,
+    `Tricycle.zDistance_le_eight_z4_prod_z4_of_not_isPrincipalTriple`,
+    `Tricycle.zDistance_le_half_card_of_twoGen_twoGroup_prod_odd_of_proj_not_isPrincipalTriple`,
+    `Tricycle.zDistance_le_half_card_of_twoGroup_card_le_sixteen_of_not_isPrincipalTriple`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);

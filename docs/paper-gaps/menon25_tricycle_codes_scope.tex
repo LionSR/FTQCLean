@@ -437,6 +437,45 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     $2$-groups: $\mathbb Z_2^4$, $\mathbb Z_2^2 \times \mathbb Z_4$,
     $\mathbb Z_2 \times \mathbb Z_8$, $\mathbb Z_4^2$).
   \end{itemize}
+\item In \texttt{FTQCLean/Stabilizer/TricycleTwoGen.lean}, universal
+  non-principal half-order $Z$-distance bounds extending
+  \texttt{Stabilizer/TricycleQuotient.lean} beyond $E \times C$:
+  \begin{itemize}
+  \item \emph{Exact Annihilator-Quotient Duality} over $\mathbb F_2[G]$ for
+    every finite abelian group $G$: $n \notin (a) \iff \exists q \in
+    \mathrm{Ann}(a)$ with $n q \neq 0$
+    (\leanid{Tricycle.exists_ann_mul_ne_zero_of_not_dvd});
+  \item \emph{Universal Single-Block Trimming and $2$-Generated Ideal Bounds}
+    on \emph{every} finite abelian $2$-group $G$ of arbitrary rank: any
+    single-block nontrivial $Z$-logical (of arbitrary weight) forces
+    $d_Z \le |G| / 2$
+    (\leanid{Tricycle.zDistance_le_half_card_of_exists_single_block_twoGroup}),
+    and any non-principal triple where one symbol lies in the ideal generated
+    by the other two ($c \in (a, b) \lor b \in (a, c) \lor a \in (b, c)$)
+    forces $d_Z \le |G| / 2$ via Nakayama nilpotency
+    (\leanid{Tricycle.zDistance_le_half_card_of_mem_ideal_two_twoGroup});
+  \item \emph{Newton-Weight Valuation Theorem and Universal Half-Order
+    $Z$-Distance Bound on all $2$-generated finite abelian $2$-groups and all
+    $2$-groups of order $\le 16$}: proving in the $\{u^i v^j\}$ basis of
+    $\mathbb F_2[\mathbb Z_{2^r} \times \mathbb Z_{2^s}]$ that
+    $v^{2^s - 1} \in (f) \implies \mathrm{val}_v(f) \cdot 2^r <
+    \mathrm{val}_u(f) \cdot 2^s$ (and symmetrically for $u^{2^r - 1}$)
+    yields $d_Z \le |G| / 2$ for every non-principal triple on
+    $\mathbb Z_{2^r} \times \mathbb Z_{2^s}$
+    (\leanid{Tricycle.zDistance_le_half_card_zmodTwoPow_prod}), on every
+    $2$-generated finite abelian $2$-group
+    (\leanid{Tricycle.zDistance_le_half_card_of_twoGen_twoGroup_of_not_isPrincipalTriple},
+    via \leanid{Tricycle.zDistance_eq_of_addEquiv}), explicitly $d_Z \le 8$
+    on $\mathbb Z_4 \times \mathbb Z_4$ ($48$ qubits,
+    \leanid{Tricycle.zDistance_le_eight_z4_prod_z4_of_not_isPrincipalTriple}),
+    under odd-factor lifting
+    (\leanid{Tricycle.zDistance_le_half_card_of_twoGen_twoGroup_prod_odd_of_proj_not_isPrincipalTriple}),
+    and across \emph{every} finite abelian $2$-group of order $\le 16$
+    (covering all five order-$16$ abelian groups $\mathbb Z_{16}$,
+    $\mathbb Z_2 \times \mathbb Z_8$, $\mathbb Z_4^2$,
+    $\mathbb Z_2^2 \times \mathbb Z_4$, and $\mathbb Z_2^4$:
+    \leanid{Tricycle.zDistance_le_half_card_of_twoGroup_card_le_sixteen_of_not_isPrincipalTriple}).
+  \end{itemize}
 \end{itemize}
 
 \section{Scope restriction: the coefficient ring of the distributivity lemma}

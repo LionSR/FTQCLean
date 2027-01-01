@@ -8,6 +8,7 @@ import FTQCLean.Stabilizer.TricycleOrderEight
 import FTQCLean.Stabilizer.TricycleWeightThree
 import FTQCLean.Stabilizer.TricycleQuotient
 import FTQCLean.Stabilizer.TricycleOrderTwelve
+import FTQCLean.Stabilizer.TricycleTwoGen
 
 open Tricycle
 
@@ -323,3 +324,69 @@ example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     {a b c : G → F2} (hlt : (groupCode a b c).xDistance < (groupCode a b c).zDistance) :
     16 ≤ Fintype.card G :=
   sixteen_le_card_of_xDistance_lt_zDistance hlt
+
+/-! ### Annihilator duality, single-block/2-gen bounds, `ℤ_{2^r} × ℤ_{2^s}`, and `|G| ≤ 16` -/
+
+example {G : Type*} [AddCommGroup G] [Fintype G] {a n : G → F2}
+    (hndvd : ¬ ∃ r : AddMonoidAlgebra F2 G, toAlg a * r = toAlg n) :
+    ∃ q : G → F2, toAlg a * toAlg q = 0 ∧ toAlg n * toAlg q ≠ 0 :=
+  exists_ann_mul_ne_zero_of_not_dvd hndvd
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] {e : ℕ}
+    (he : ∀ g : G, (2 ^ e) • g = 0) {a b c : G → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c))
+    (hsingle :
+      (∃ q : G → F2, toAlg a * toAlg q = 0 ∧ ofBlks (rev q) 0 0 ∉ (groupCode a b c).C_Z) ∨
+      (∃ q : G → F2, toAlg b * toAlg q = 0 ∧ ofBlks 0 (rev q) 0 ∉ (groupCode a b c).C_Z) ∨
+      (∃ q : G → F2, toAlg c * toAlg q = 0 ∧ ofBlks 0 0 (rev q) ∉ (groupCode a b c).C_Z)) :
+    (groupCode a b c).zDistance ≤ (Fintype.card G / 2 : ℕ) :=
+  zDistance_le_half_card_of_exists_single_block_twoGroup he hnotP hsingle
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] {e : ℕ}
+    (he : ∀ g : G, (2 ^ e) • g = 0) {a b c : G → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c))
+    (hmem2 :
+      (∃ r s : AddMonoidAlgebra F2 G, toAlg c = r * toAlg a + s * toAlg b) ∨
+      (∃ r s : AddMonoidAlgebra F2 G, toAlg b = r * toAlg a + s * toAlg c) ∨
+      (∃ r s : AddMonoidAlgebra F2 G, toAlg a = r * toAlg b + s * toAlg c)) :
+    (groupCode a b c).zDistance ≤ (Fintype.card G / 2 : ℕ) :=
+  zDistance_le_half_card_of_mem_ideal_two_twoGroup he hnotP hmem2
+
+example {G H : Type*} [AddCommGroup G] [AddCommGroup H]
+    [Fintype G] [Fintype H] [DecidableEq G] [DecidableEq H] (e : H ≃+ G) (a b c : G → F2) :
+    (groupCode (a ∘ e) (b ∘ e) (c ∘ e)).zDistance = (groupCode a b c).zDistance :=
+  zDistance_eq_of_addEquiv e a b c
+
+example (r s : ℕ) [NeZero (2 ^ r)] [NeZero (2 ^ s)]
+    {a b c : ZMod (2 ^ r) × ZMod (2 ^ s) → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c)) :
+    (groupCode a b c).zDistance ≤ (Fintype.card (ZMod (2 ^ r) × ZMod (2 ^ s)) / 2 : ℕ) :=
+  zDistance_le_half_card_zmodTwoPow_prod r s hnotP
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {e : ℕ} (he : ∀ g : G, (2 ^ e) • g = 0)
+    {x y : G} (hgen : ∀ g : G, ∃ m n : ℤ, g = m • x + n • y)
+    {a b c : G → F2} (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c)) :
+    (groupCode a b c).zDistance ≤ (Fintype.card G / 2 : ℕ) :=
+  zDistance_le_half_card_of_twoGen_twoGroup_of_not_isPrincipalTriple he hgen hnotP
+
+example {a b c : ZMod 4 × ZMod 4 → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c)) :
+    (groupCode a b c).zDistance ≤ 8 :=
+  zDistance_le_eight_z4_prod_z4_of_not_isPrincipalTriple hnotP
+
+example {G₁ G₂ : Type*} [AddCommGroup G₁] [Fintype G₁] [DecidableEq G₁]
+    [AddCommGroup G₂] [Fintype G₂] [DecidableEq G₂]
+    {e : ℕ} (he : ∀ g : G₁, (2 ^ e) • g = 0)
+    {x y : G₁} (hgen : ∀ g : G₁, ∃ m n : ℤ, g = m • x + n • y)
+    (hodd : Odd (Fintype.card G₂)) {a b c : G₁ × G₂ → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg (projOdd a)) (toAlg (projOdd b)) (toAlg (projOdd c))) :
+    (groupCode a b c).zDistance ≤ (Fintype.card (G₁ × G₂) / 2 : ℕ) :=
+  zDistance_le_half_card_of_twoGen_twoGroup_prod_odd_of_proj_not_isPrincipalTriple
+    he hgen hodd hnotP
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {e : ℕ} (he : ∀ g : G, (2 ^ e) • g = 0) (hcard : Fintype.card G ≤ 16)
+    {a b c : G → F2} (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c)) :
+    (groupCode a b c).zDistance ≤ (Fintype.card G / 2 : ℕ) :=
+  zDistance_le_half_card_of_twoGroup_card_le_sixteen_of_not_isPrincipalTriple he hcard hnotP

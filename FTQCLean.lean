@@ -6535,6 +6535,7 @@ import FTQCLean.Stabilizer.TricycleOrderEight
 import FTQCLean.Stabilizer.TricycleWeightThree
 import FTQCLean.Stabilizer.TricycleQuotient
 import FTQCLean.Stabilizer.TricycleOrderTwelve
+import FTQCLean.Stabilizer.TricycleTwoGen
 import FTQCLean.FT.Tower.GadgetCircuit
 import FTQCLean.FT.Tower.GadgetThreshold
 import FTQCLean.FT.Counting.FractionalPeierls
