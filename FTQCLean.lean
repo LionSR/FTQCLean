@@ -6519,6 +6519,8 @@ import FTQCLean.Stabilizer.TricycleCode
 import FTQCLean.Stabilizer.TricycleDistributivity
 import FTQCLean.Stabilizer.TricycleSemisimple
 import FTQCLean.Stabilizer.TricycleDistance
+import FTQCLean.Stabilizer.TricyclePrincipal
+import FTQCLean.Stabilizer.TricycleDistributivityExact
 import FTQCLean.FT.Tower.GadgetCircuit
 import FTQCLean.FT.Tower.GadgetThreshold
 import FTQCLean.FT.Counting.FractionalPeierls

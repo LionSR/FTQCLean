@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Stabilizer.TricycleDistributivityExact
+
+open Tricycle
+
+/-! ### Exact 2-torsion classification of Menon et al.'s distributivity lemma -/
+
+example : HasTricycleDistributivity.{0, 0, 0} (AddMonoidAlgebra F2 (ZMod 2)) :=
+  (distributivity_addMonoidAlgebra_iff_twoTorsion_le_two (N := ZMod 2)).2
+    twoTorsion_le_two_of_isAddCyclic
+
+example : HasTricycleDistributivity.{0, 0, 0} (AddMonoidAlgebra F2 (ZMod 4)) :=
+  (distributivity_addMonoidAlgebra_iff_isPrincipalIdealRing (N := ZMod 4)).2
+    (isPrincipalIdealRing_addMonoidAlgebra_zmod 4)
+
+example : ¬ HasTricycleDistributivity.{0, 0, 0} (AddMonoidAlgebra F2 Counterexample.V4) := by
+  rw [distributivity_addMonoidAlgebra_iff_twoTorsion_le_two]
+  decide
+
+example : ¬ HasTricycleDistributivity.{0, 0, 0} (AddMonoidAlgebra F2 Counterexample.V8) := by
+  rw [distributivity_addMonoidAlgebra_iff_twoTorsion_le_two]
+  decide
+
+/-! ### Principal ideal ring characterization across finite abelian groups -/
+
+example : IsPrincipalIdealRing (AddMonoidAlgebra F2 (ZMod 4)) :=
+  isPrincipalIdealRing_addMonoidAlgebra_zmod 4
+
+example : IsPrincipalIdealRing (AddMonoidAlgebra F2 (ZMod 6)) :=
+  isPrincipalIdealRing_addMonoidAlgebra_zmod 6
+
+example : ¬ IsPrincipalIdealRing (AddMonoidAlgebra F2 Counterexample.V4) := by
+  rw [isPrincipalIdealRing_addMonoidAlgebra_iff_twoTorsion_le_two]
+  decide
+
+example : ¬ IsPrincipalIdealRing (AddMonoidAlgebra F2 Counterexample.V8) := by
+  rw [isPrincipalIdealRing_addMonoidAlgebra_iff_twoTorsion_le_two]
+  decide
+
+/-! ### Unconditional Theorem `thm::dzdx`, `k`, and metacheck homology on even cyclic groups -/
+
+example (a b c : ZMod 4 → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_zmod 4 a b c
+
+example (a b c : ZMod 6 → F2) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_of_twoTorsion_le_two
+    twoTorsion_le_two_of_isAddCyclic a b c
+
+example (a b c : ZMod 4 → F2) :
+    (groupCode a b c).toStabCode.numLogical = 3 * Module.finrank F2 (commonKer a b c) :=
+  numLogical_groupCode_of_twoTorsion_le_two twoTorsion_le_two_of_isAddCyclic a b c
+
+example (a b c : ZMod 4 → F2) :
+    Module.finrank F2
+        (LinearMap.ker (hMeta (circMatrix a) (circMatrix b) (circMatrix c)).mulVecLin) =
+      Module.finrank F2
+          (LinearMap.range (hZ (circMatrix a) (circMatrix b) (circMatrix c)).mulVecLin) +
+        (groupCode a b c).toStabCode.numLogical :=
+  finrank_ker_hMeta_of_twoTorsion_le_two twoTorsion_le_two_of_isAddCyclic a b c
+
+/-! ### Sharp `zOfX` dichotomy and concrete refutations -/
+
+example :
+    (∀ (a b c : ZMod 4 → F2) (x : Fin 3 × ZMod 4 → F2),
+      x ∈ (groupCode a b c).C_Z.dual → x ∉ (groupCode a b c).C_X →
+      ∃ j : Fin 3, zOfX x j ∉ (groupCode a b c).C_Z) :=
+  (exists_zOfX_nontrivial_iff_twoTorsion_le_two (G := ZMod 4)).2
+    twoTorsion_le_two_of_isAddCyclic
+
+example :
+    ¬ (∀ (a b c : Counterexample.V4 → F2) (x : Fin 3 × Counterexample.V4 → F2),
+      x ∈ (groupCode a b c).C_Z.dual → x ∉ (groupCode a b c).C_X →
+      ∃ j : Fin 3, zOfX x j ∉ (groupCode a b c).C_Z) := by
+  rw [exists_zOfX_nontrivial_iff_twoTorsion_le_two]
+  decide
+
+example :
+    Counterexample.commutingCode4.xDistance = 1 ∧
+    Counterexample.commutingCode4.zDistance = 2 ∧
+    ¬ Counterexample.commutingCode4.zDistance ≤ Counterexample.commutingCode4.xDistance :=
+  ⟨Counterexample.commutingCode4_xDistance, Counterexample.commutingCode4_zDistance,
+    Counterexample.commuting_not_zDistance_le_xDistance.2⟩
+
+example :
+    (groupCode Counterexample.aV8 Counterexample.bV8 Counterexample.cV8).toStabCode.numLogical =
+      14 ∧
+    Module.finrank F2 (commonKer Counterexample.aV8 Counterexample.bV8 Counterexample.cV8) = 4 ∧
+    (groupCode Counterexample.aV8 Counterexample.bV8 Counterexample.cV8).toStabCode.numLogical ≠
+      3 * Module.finrank F2 (commonKer Counterexample.aV8 Counterexample.bV8 Counterexample.cV8) :=
+  Counterexample.nonprincipal_numLogical_ne_three_mul_commonKer
