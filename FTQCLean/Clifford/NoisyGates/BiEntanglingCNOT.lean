@@ -53,7 +53,7 @@ the noisy CNOT (17) is bi-entangling in the sense of (2) exactly when `p ≥ (8 
 * `BiEnt` is the convex hull of the states `α ⊗ β`, with `α` and `β` two-qubit density
   matrices, across one of the three pairings `A1B1 | A2B2`, `A1B2 | A2B1`, `A1A2 | B1B2`. This
   is the set of (2). The text of the source names the pairings of the classes (a) and (c) the
-  other way round from its Jamiołkowski formula (`docs/paper-gaps/vhp04_bientangling_labels.md`).
+  other way round from its Jamiołkowski formula (`docs/paper-gaps/vhp04_bientangling_labels.tex`).
   The set of (2), which uses all three pairings, does not depend on this.
 
 ## Proof
