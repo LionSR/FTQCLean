@@ -2020,6 +2020,7 @@ import FTQCLean.FT.ExRec.SharedEnvironment.KitCut
 import FTQCLean.FT.ExRec.SharedEnvironment.KitFTE
 import FTQCLean.FT.ExRec.SharedEnvironment.Printed146Order
 import FTQCLean.FT.ExRec.SharedEnvironment.Printed146Trunc
+import FTQCLean.FT.ExRec.SharedEnvironment.Routed
 import FTQCLean.FT.ExRec.SharedEnvironment.Shared146
 import FTQCLean.FT.ExRec.SharedEnvironment.Tower
 import FTQCLean.FT.ExRec.SharedEnvironment.Usual146Code
@@ -5305,6 +5306,7 @@ import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFix
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFrame
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedLaw
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedLift
+import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedUnion
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRunLift
 import FTQCLean.FT.Threshold.CSSCircuit.SelectShape
 import FTQCLean.FT.Threshold.CSSCircuit.SelectSwitchFirst
