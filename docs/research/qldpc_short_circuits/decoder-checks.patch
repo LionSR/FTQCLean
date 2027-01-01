@@ -1,0 +1,66 @@
+ARCHIVED CHECKS. The two standalone scratch programs use different imports.
+They are finite implementation checks and do not test the conjectured improvement.
+
+diff --git a/scratch/qldpc/BinarySearchCases.lean b/scratch/qldpc/BinarySearchCases.lean
+new file mode 100644
+index 0000000..8bff119
+--- /dev/null
++++ b/scratch/qldpc/BinarySearchCases.lean
+@@ -0,0 +1,23 @@
++import FTQCLean.FT.Decoding.BinarySearch
++open Matrix Finset SyndromePacking.BinarySearch
++
++abbrev V := Fin 3
++
++def checkMat (m : ℕ) : Matrix V V F2 :=
++  Matrix.of fun i j => if m.testBit (i.val * 3 + j.val) then 1 else 0
++
++def word (v : ℕ) (i : V) : F2 := if v.testBit i.val then 1 else 0
++
++def testCase (m v : ℕ) : Bool :=
++  let H := checkMat m
++  let σ := H *ᵥ word v
++  let y := candidate H 3 σ
++  decide (H *ᵥ y = σ) &&
++    (List.range 8).all (fun z => decide (H *ᵥ word z ≠ σ ∨
++      priority (F2.support y) ≤ priority (F2.support (word z)))) &&
++    (List.range 4).all (fun t => (List.finRange 3).all (fun i =>
++      decide (#(queries H t {i}) ≤ ∑ j ∈ range t, 2 ^ j) &&
++      decide (calls H t {i} ≤ ∑ j ∈ range (t+1), 4 ^ j)))
++
++#eval (List.range 512).all fun m => (List.range 8).all (testCase m)
++
+diff --git a/scratch/qldpc/CriticalDecoderCases.lean b/scratch/qldpc/CriticalDecoderCases.lean
+new file mode 100644
+index 0000000..0963c79
+--- /dev/null
++++ b/scratch/qldpc/CriticalDecoderCases.lean
+@@ -0,0 +1,28 @@
++import FTQCLean.FT.Decoding.CriticalDecoding
++open Matrix Finset SyndromePacking.Critical SyndromePacking.BinarySearch
++
++abbrev V := Fin 3
++
++def checkMat (m : ℕ) : Matrix V V F2 :=
++  Matrix.of fun i j => if m.testBit (i.val * 3 + j.val) then 1 else 0
++
++def word (v : ℕ) (i : V) : F2 := if v.testBit i.val then 1 else 0
++
++
++def testCaseCrit (m v : ℕ) : Bool :=
++  let H := checkMat m
++  let σ := H *ᵥ word v
++  let P : DistProblem V V V := ⟨H, 1⟩
++  (List.range 3).all (fun h =>
++    let x := (solve P univ 1 h 1).decode σ
++    let D := options H univ 1 h 1 σ
++    decide (H *ᵥ x = σ) &&
++    (decide (D = ∅) || decide (F2.support x ∈ D)) &&
++    (List.finRange 3).all (fun i =>
++      (List.range 8).all (fun F => decide (H *ᵥ word F ≠ σ ∨
++         word v i = word F i ∨ ((List.range 8).any fun z => decide
++           (H *ᵥ word z = 0 ∧ word z i ≠ 0 ∧ hammingNorm (word z) < 3)) ∨
++         Bad H 1 h 1 {i} (F2.support (word v)) ∨ Bad H 1 h 1 {i} (F2.support (word F))))))
++
++#eval (List.range 512).all fun m => (List.range 8).all (testCaseCrit m)
++

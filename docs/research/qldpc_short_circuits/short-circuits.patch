@@ -1,0 +1,128 @@
+UNFINISHED ARCHIVE. The historical introduction describes a goal, not a proved result.
+The Lean fragment fails to compile. Its original diagnostics follow the source.
+
+diff --git a/scratch/qldpc/ShortCircuits.lean b/scratch/qldpc/ShortCircuits.lean
+new file mode 100644
+index 0000000..b22e2eb
+--- /dev/null
++++ b/scratch/qldpc/ShortCircuits.lean
+@@ -0,0 +1,104 @@
++/-
++Copyright (c) 2026 FTQCLean contributors. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: FTQCLean contributors
++-/
++import FTQCLean.FT.Decoding.BinarySearch
++
++/-!
++# Counting large circuits in the presence of short ones
++
++In the enumeration of irreducible errors by odd rows
++(Dumer, Kovalev and Pryadko, arXiv:1412.6172, Lemma 4 and Eqs. (11)–(12)),
++a row of weight at most b+1 costs at most b branches. We give a
++strict improvement for a weighted count. If an odd row meets a
++previously untouched short circuit, two searches from the current
++prefix can be steered through complementary parts of it. One part
++cannot occur inside a preferred correction. The application to
++locally stochastic faults charges a discount whenever such a part
++occurs in an error witness.
++-/
++
++open Finset Matrix
++
++namespace SyndromePacking.Short
++
++open BinarySearch
++
++variable {V X : Type*} [Fintype V] [LinearOrder V] {H : Matrix X V F2}
++  {C D F S U A B T : Finset V} {x : X} {i : V} {b w m : ℕ}
++
++abbrev Odd (H : Matrix X V F2) (F : Finset V) (x : X) : Prop :=
++  (H *ᵥ F2.indicator F) x ≠ 0
++
++theorem row_bound (hh : H.RowWeightLe (b + 1)) (hx : Odd H F x) :
++    #(fresh H F x) ≤ b := by
++  rw [Odd, row_sum] at hx
++  obtain ⟨i, hi, hi'⟩ := exists_ne_zero_of_sum_ne_zero hx
++  have hm : i ∈ F2.support (H.row x) := F2.mem_support.mpr hi'
++  have hs : fresh H F x ⊂ F2.support (H.row x) :=
++    ⟨sdiff_subset, fun h => (mem_sdiff.mp (h hm)).2 hi⟩
++  exact Nat.le_of_lt_succ ((card_lt_card hs).trans_le ((F2.card_support _).le.trans (hh x)))
++
++theorem next_site (hx : Odd H F x) (hf : F ⊆ D) (hd : fiber H 0 D) :
++    ∃ i ∈ fresh H F x, i ∈ D := by
++  by_contra hn
++  apply hx
++  rw [← Pi.zero_apply (M := fun _ : X => F2) x, ← show H *ᵥ F2.indicator D = 0 from hd,
++    row_sum, row_sum]
++  refine sum_subset hf fun i hi hi' => ?_
++  by_contra hh
++  exact hn ⟨i, mem_sdiff.mpr ⟨F2.mem_support.mpr hh, hi'⟩, hi⟩
++
++theorem disjoint_row (hd : Disjoint U A) (H : Matrix X V F2) (x : X) :
++    (H *ᵥ F2.indicator (U ∪ A)) x = (H *ᵥ F2.indicator U) x + (H *ᵥ F2.indicator A) x := by
++  rw [row_sum, row_sum, row_sum, sum_union hd]
++
++/-- When the two partial searches have used a nonempty proper part of
++a circuit, the remaining sites distinguish them on some row. -/
++theorem split_step (hs : Circuit H S) (hu : Disjoint U S)
++    (hab : Disjoint A B) (hne : (A ∪ B).Nonempty) (hlt : A ∪ B ⊂ S) :
++    ∃ x i, i ∈ S ∧ i ∉ A ∪ B ∧ H x i ≠ 0 ∧
++      (Odd H (U ∪ A) x ∨ Odd H (U ∪ B) x) := by
++  have hn : ¬fiber H 0 (A ∪ B) := fun he => hlt.ne (hs.2.2 _ hne hlt.1 he)
++  obtain ⟨x, hx⟩ := Function.ne_iff.mp hn
++  obtain ⟨i, hi, hi'⟩ := next_site hx hlt.1 hs.2.1
++  obtain ⟨h₁, h₂⟩ := mem_sdiff.mp hi
++  refine ⟨x, i, hi', h₂, F2.mem_support.mp h₁, ?_⟩
++  by_contra! h
++  have ha := hu.mono_right (subset_union_left.trans hlt.1)
++  have hb := hu.mono_right (subset_union_right.trans hlt.1)
++  unfold Odd at h
++  push Not at h
++  rw [disjoint_row ha, disjoint_row hb] at h
++  have he := add_left_cancel (h.1.trans h.2.symm)
++  rw [disjoint_row hab, he, CharTwo.add_self_eq_zero] at hx
++  exact hx rfl
++
++omit [Fintype V] in
++theorem priority_mono (h : A ⊆ B) : priority A ≤ priority B := by
++  rcases h.eq_or_ssubset with h | h
++  · exact le_of_eq (congrArg priority h)
++  · exact le_of_lt (Prod.Lex.toLex_lt_toLex.mpr (Or.inl (card_lt_card h)))
++
++/-- A set which contains the disfavored side of a local comparison.
++Here we only need that side itself. -/
++def Excluded (H : Matrix X V F2) (w : ℕ) (T : Finset V) : Prop :=
++  ∃ S, Circuit H S ∧ #S ≤ w ∧ T ⊆ S ∧ priority (S \ T) ≤ priority T
++
++theorem Excluded.avoided {σ : X → F2} (ht : Excluded H w T) (hc : Best H σ C) :
++    ¬T ⊆ C := by
++  obtain ⟨S, hs, _, ht, hle⟩ := ht
++  intro he
++  have h₁ : S \ C ⊆ S \ T := fun i hi =>
++    mem_sdiff.mpr ⟨(mem_sdiff.mp hi).1, fun h => (mem_sdiff.mp hi).2 (he h)⟩
++  have h₂ : T ⊆ S ∩ C := subset_inter ht he
++  exact (hc.preferred hs.1 hs.2.1).not_ge ((priority_mono h₁).trans (hle.trans (priority_mono h₂)))
++
++theorem Excluded.size (ht : Excluded H w T) : 0 < #T ∧ #T ≤ w := by
++  obtain ⟨S, hs, hw, ht, hle⟩ := ht
++  have h := priority_card hle
++  rw [card_sdiff_of_subset ht] at h
++  have := card_pos.mpr hs.1
++  exact ⟨by omega, (card_le_card ht).trans hw⟩
++
+diff --git a/scratch/qldpc/ShortCircuits.log b/scratch/qldpc/ShortCircuits.log
+new file mode 100644
+index 0000000..d284c23
+--- /dev/null
++++ b/scratch/qldpc/ShortCircuits.log
+@@ -0,0 +1,9 @@
++FTQCLean/FT/Decoding/ShortCircuits.lean:71:9: error: Tactic `unfold` failed to unfold `Odd` in
++  (H *ᵥ F2.indicator (U ∪ A)) x = 0 ∧ (H *ᵥ F2.indicator (U ∪ B)) x = 0
++FTQCLean/FT/Decoding/ShortCircuits.lean:105:0: error: unclosed sections or namespaces; expected: '
++
++end Short
++
++end SyndromePacking'
++
++Note: This linter can be disabled with `set_option linter.style.missingEnd false`
