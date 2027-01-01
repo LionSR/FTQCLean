@@ -86,7 +86,7 @@ Theorem 14 without a code among the hypotheses is in
 The output of the noisy circuit is read by a recursive vote that is fixed before the circuit
 (`VotingRule` in `Hardware/Dimension/VotingRule.lean`). `Computation/Concatenation/SharedNoise.lean` has the version
 for exponentially decaying correlations (`theorem14_decaying`), with the same threshold. It follows from
-`CorrelatedNoise.statDist_out_le` in `FT/Threshold/CorrelatedNoise.lean`, which applies to every noisy circuit of the
+`CorrelatedNoise.statDist_out_le` in `FT/Threshold/Noise/CorrelatedNoise.lean`, which applies to every noisy circuit of the
 library; for the lattice it is `Lattice.Simulates.statDist_correlatedNoise`, and for a protocol family
 `ProtocolFamily.Tolerates.correlated`.
 In these theorems the noise of a fault path is a `Rows.Adversary`: blank environment wires that
