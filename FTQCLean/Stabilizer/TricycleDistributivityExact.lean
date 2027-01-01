@@ -509,7 +509,8 @@ def HasTricycleDistributivity.{v₁, v₂, v₃, u} (R : Type u) [CommRing R] : 
       LinearMap.ker TA.mulVecLin ⊓ LinearMap.ker TB.mulVecLin ⊔
         LinearMap.ker TA.mulVecLin ⊓ LinearMap.ker TC.mulVecLin
 
-private theorem hasTricycleDistributivity_of_ringEquiv.{v₁, v₂, v₃, u} {R S : Type u} [CommRing R]
+/-- `HasTricycleDistributivity` transfers across ring equivalences. -/
+theorem hasTricycleDistributivity_of_ringEquiv.{v₁, v₂, v₃, u} {R S : Type u} [CommRing R]
     [CommRing S] (e : R ≃+* S) (hR : HasTricycleDistributivity.{v₁, v₂, v₃} R) :
     HasTricycleDistributivity.{v₁, v₂, v₃} S := by
   intro α β γ _ _ _ _ _ _ A₁ B₁ C₁ TA TB TC
@@ -582,7 +583,8 @@ private theorem hasTricycleDistributivity_of_ringEquiv.{v₁, v₂, v₃, u} {R 
   · rw [SetLike.mem_coe, LinearMap.mem_ker, Matrix.mulVecLin_apply]
     exact (hker_iff TC TC' v hTC_map).2 hvC
 
-private theorem hasTricycleDistributivity_prod.{v₁, v₂, v₃, u} {R S : Type u} [CommRing R]
+/-- `HasTricycleDistributivity` is preserved under finite products of commutative rings. -/
+theorem hasTricycleDistributivity_prod.{v₁, v₂, v₃, u} {R S : Type u} [CommRing R]
     [CommRing S] (hR : HasTricycleDistributivity.{v₁, v₂, v₃} R)
     (hS : HasTricycleDistributivity.{v₁, v₂, v₃} S) :
     HasTricycleDistributivity.{v₁, v₂, v₃} (R × S) := by
@@ -699,7 +701,8 @@ private theorem hasTricycleDistributivity_prod.{v₁, v₂, v₃, u} {R S : Type
 
 /-! ### Part 3: Characteristic-2 cyclic 2-group algebras are chain rings -/
 
-private theorem add_pow_two_pow_charTwo {S : Type*} [CommRing S] (h2 : (2 : S) = 0) (x y : S) :
+/-- Frobenius identity `(x + y) ^ (2 ^ k) = x ^ (2 ^ k) + y ^ (2 ^ k)` in characteristic 2. -/
+theorem add_pow_two_pow_charTwo {S : Type*} [CommRing S] (h2 : (2 : S) = 0) (x y : S) :
     ∀ k : ℕ, (x + y) ^ (2 ^ k) = x ^ (2 ^ k) + y ^ (2 ^ k) := by
   intro k
   induction k with

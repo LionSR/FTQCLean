@@ -191,6 +191,61 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     \leanid{Tricycle.HasTricycleDistributivity} holds over $\mathbb F_2[N]$
     $\iff$ the direct $z$-of-$x$ induction never fails on $N$).
   \end{itemize}
+\item In \texttt{FTQCLean/Stabilizer/TricycleCharTwo.lean}, the complete
+  characteristic-$2$ field ($\mathbb F_{2^k}$) generalization, universal
+  unit-block / $2$-group parity criteria, and unconditional $d_Z \le d_X$ on
+  $\mathbb Z_2 \times \mathbb Z_2$ and all finite abelian groups of order
+  $\le 7$:
+  \begin{itemize}
+  \item \emph{Arbitrary characteristic-$2$ fields $K$ (including every
+    $\mathbb F_{2^k}$)}: finite-dimensional Peirce splitting over
+    Maschke-regular $K[G_{\mathrm{odd}}]$
+    (\leanid{Tricycle.prop_addMonoidAlgebra_charTwo_of_twoTorsion_le_two})
+    together with a three-line ideal-squaring obstruction
+    (\leanid{Tricycle.Counterexample.not_isPrincipalIdealRing_charTwo_of_two_lt_twoTorsion})
+    and universal $1 \times 1$ distributivity refutation
+    (\leanid{Tricycle.Counterexample.not_ker_inf_sup_eq_charTwo_of_two_lt_twoTorsion})
+    prove that over \emph{every} field $K$ of characteristic $2$ and every
+    finite abelian group $N$,
+    \leanid{Tricycle.HasTricycleDistributivity} holds over $K[N]$ if and only
+    if $|N[2]| \le 2$ if and only if $K[N]$ is a principal ideal ring
+    (\leanid{Tricycle.isPrincipalIdealRing_addMonoidAlgebra_charTwo_of_twoTorsion_le_two},
+    \leanid{Tricycle.isPrincipalIdealRing_addMonoidAlgebra_charTwo_iff_twoTorsion_le_two},
+    \leanid{Tricycle.ker_inf_sup_eq_addMonoidAlgebra_charTwo_of_twoTorsion_le_two},
+    \leanid{Tricycle.ker_inf_sup_eq_addMonoidAlgebra_charTwo_of_isAddCyclic},
+    \leanid{Tricycle.ker_inf_sup_eq_addMonoidAlgebra_charTwo_zmod},
+    \leanid{Tricycle.distributivity_addMonoidAlgebra_charTwo_iff_twoTorsion_le_two},
+    \leanid{Tricycle.distributivity_addMonoidAlgebra_charTwo_iff_isPrincipalIdealRing});
+  \item \emph{Universal unit-block principal-triple criterion and $2$-group
+    parity (no restriction on $|G[2]|$)}: if any $x \in \ker H_Z$ has a block
+    that is a unit in $\mathbb F_2[G]$ (in particular weight $1$, or odd
+    weight on any $2$-group), then $(a, b, c)$ is automatically a principal
+    triple (\leanid{Tricycle.isPrincipalTriple_of_ker_hZ_isUnit},
+    \leanid{Tricycle.isPrincipalTriple_of_ker_hZ_weight_one},
+    \leanid{Tricycle.isUnit_toAlg_of_odd_hammingNorm_of_twoGroup}), giving
+    $d_X \ge 2$ for every non-principal abelian tricycle code
+    (\leanid{Tricycle.two_le_xDistance_of_not_isPrincipalTriple}),
+    unconditional $d_X = 1 \Rightarrow d_Z \le d_X$
+    (\leanid{Tricycle.zDistance_le_xDistance_of_xDistance_eq_one}), even
+    block weights for every non-principal $2$-group code
+    (\leanid{Tricycle.even_hammingNorm_blk_of_twoGroup_of_not_isPrincipalTriple},
+    \leanid{Tricycle.even_hammingNorm_of_twoGroup_of_not_isPrincipalTriple}),
+    and unconditional $d_Z \le d_X$ whenever $d_X$ is odd on any finite
+    abelian $2$-group
+    (\leanid{Tricycle.zDistance_le_xDistance_of_twoGroup_of_xDistance_odd});
+  \item \emph{Unconditional $d_Z \le d_X$ on $\mathbb Z_2 \times \mathbb Z_2$
+    and all finite abelian groups of order $\le 7$}: bypassing both the false
+    distributivity lemma and the failing $z$-of-$x$ map, every non-principal
+    triple over $\mathbb F_2[\mathbb Z_2 \times \mathbb Z_2]$ admits an
+    explicit weight-$2$ $Z$-logical, giving $d_Z \le 2 \le d_X$
+    (\leanid{Tricycle.zDistance_le_two_of_not_isPrincipalTriple_v4},
+    \leanid{Tricycle.zDistance_le_xDistance_v4},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_v4}) and hence
+    unconditional $d_Z \le d_X$ and $d = d_Z$ for every finite abelian group
+    of order at most $7$
+    (\leanid{Tricycle.zDistance_le_xDistance_of_card_le_seven},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_of_card_le_seven}).
+  \end{itemize}
 \end{itemize}
 
 \section{Scope restriction: the coefficient ring of the distributivity lemma}
@@ -231,9 +286,12 @@ $\mathbb Z_2 \times \mathbb Z_2$ is the smallest failing intersection
 subgroup.
 
 It is still not settled whether Theorem \texttt{thm::dzdx} ($d_Z \le d_X$)
-fails for any abelian group tricycle code with $|G[2]| > 2$ (for every group
-with $|G[2]| \le 2$, including all odd-order and all cyclic groups, it is now
-proved in \texttt{Stabilizer/TricyclePrincipal.lean}, while for general
+fails for any abelian group tricycle code with $|G[2]| > 2$ and $|G| \ge 8$
+(for every group with $|G[2]| \le 2$---all odd-order and all cyclic
+groups---it is proved in \texttt{Stabilizer/TricyclePrincipal.lean}; for
+$\mathbb Z_2 \times \mathbb Z_2$ and every finite abelian group of order
+$\le 7$, as well as whenever $d_X = 1$ or $d_X$ is odd on any $2$-group, it
+is proved in \texttt{Stabilizer/TricycleCharTwo.lean}; while for general
 pairwise-commuting binary matrices it is refuted with $d_X = 1 < 2 = d_Z$ by
 \leanid{Tricycle.Counterexample.commuting_not_zDistance_le_xDistance}). The
 tricycle code of $G = \mathbb Z_2\times\mathbb Z_2$ with the elements above
@@ -246,28 +304,35 @@ through when $|N[2]| > 2$.
 \begin{itemize}
 \item The distance lower bound, Theorem \texttt{thm::dist\_lower\_bnd}.
 \item The inequality $d_Z\le d_X$ of Theorem \texttt{thm::dzdx} for abelian
-  groups $G$ with non-cyclic Sylow $2$-subgroup ($|G[2]| > 2$) and
-  non-principal ideal $(a, b, c) \subseteq \mathbb F_2[G]$ (now proved for
-  every finite abelian group with $|G[2]| \le 2$---all odd-order and all
-  cyclic groups---and for every principal-ideal triple $(a, b, c)$ in
-  \texttt{Stabilizer/TricyclePrincipal.lean}; refuted for general
+  groups $G$ of order $|G| \ge 8$ with non-cyclic Sylow $2$-subgroup
+  ($|G[2]| > 2$) and non-principal ideal $(a, b, c) \subseteq \mathbb F_2[G]$
+  (now proved for every finite abelian group with $|G[2]| \le 2$, every
+  principal-ideal triple, every finite abelian group of order $\le 7$
+  including $\mathbb Z_2 \times \mathbb Z_2$, every code with $d_X = 1$, and
+  every $2$-group code with odd $d_X$ in
+  \texttt{Stabilizer/TricyclePrincipal.lean} and
+  \texttt{Stabilizer/TricycleCharTwo.lean}; refuted for general
   commuting-matrix tricycle codes).
 \item Quantitative soundness of the metachecks and code-level statements over
   $\mathbb F_{2^k}$ (exact metacheck dimension $\dim \ker H_{\mathrm{meta}} =
   \dim \mathrm{im}\,H_Z + k$ is now proved for every principal-ideal triple
   and every finite abelian group with $|G[2]| \le 2$, with exact direct-sum
-  homology for odd $|G|$, and distributivity holds over $K[N]$ for odd $|N|$
-  and over $\mathbb F_2[N]$ iff $|N[2]| \le 2$).
+  homology for odd $|G|$, and both the PIR property and distributivity over
+  $K[N]$ are completely classified for \emph{every} characteristic-$2$ field
+  $K$---including all $\mathbb F_{2^k}$---as $|N[2]| \le 2$).
 \end{itemize}
 
 \section{Elimination}
-The distributivity lemma over $\mathbb F_2[N]$ holds if and only if
-$|N[2]| \le 2$ (equivalently, $\mathbb F_2[N]$ is a principal ideal ring).
+Over any characteristic-$2$ field $K$ (including $\mathbb F_2$ and every
+$\mathbb F_{2^k}$), the distributivity lemma over $K[N]$ holds if and only
+if $|N[2]| \le 2$ (equivalently, $K[N]$ is a principal ideal ring).
 Theorem \texttt{thm::dzdx} is now proved in full for every finite abelian
-group $G$ with $|G[2]| \le 2$ and every principal-ideal triple $(a, b, c)$;
-for $|G[2]| > 2$ with non-principal $(a, b, c)$, it requires either a proof
-that avoids both the distributivity lemma and the direct $z$-of-$x$ map, or
-an abelian group counterexample.
+group $G$ with $|G[2]| \le 2$, every principal-ideal triple $(a, b, c)$, and
+every finite abelian group of order $\le 7$ (including
+$\mathbb Z_2 \times \mathbb Z_2$); for $|G| \ge 8$ with $|G[2]| > 2$ and
+non-principal $(a, b, c)$, it requires either a proof that avoids both the
+distributivity lemma and the direct $z$-of-$x$ map, or an abelian group
+counterexample of order $\ge 8$.
 
 \begin{thebibliography}{1}
 \bibitem{M25}

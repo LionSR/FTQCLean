@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TricycleDistributivityExact
+import FTQCLean.Stabilizer.TricycleCharTwo
 
 open Tricycle
 
@@ -94,3 +94,38 @@ example :
     (groupCode Counterexample.aV8 Counterexample.bV8 Counterexample.cV8).toStabCode.numLogical ≠
       3 * Module.finrank F2 (commonKer Counterexample.aV8 Counterexample.bV8 Counterexample.cV8) :=
   Counterexample.nonprincipal_numLogical_ne_three_mul_commonKer
+
+/-! ### Arbitrary characteristic-2 fields `K`, unit-block criterion, and `ℤ₂ × ℤ₂` / `|G| ≤ 7` -/
+
+example (K : Type*) [Field K] [CharP K 2] :
+    HasTricycleDistributivity.{0, 0, 0} (AddMonoidAlgebra K (ZMod 4)) :=
+  (distributivity_addMonoidAlgebra_charTwo_iff_twoTorsion_le_two (K := K) (N := ZMod 4)).2
+    twoTorsion_le_two_of_isAddCyclic
+
+example (K : Type*) [Field K] [CharP K 2] :
+    ¬ HasTricycleDistributivity.{0, 0, 0} (AddMonoidAlgebra K Counterexample.V4) := by
+  rw [distributivity_addMonoidAlgebra_charTwo_iff_twoTorsion_le_two]
+  decide
+
+example (K : Type*) [Field K] [CharP K 2] :
+    ¬ IsPrincipalIdealRing (AddMonoidAlgebra K Counterexample.V4) := by
+  rw [isPrincipalIdealRing_addMonoidAlgebra_charTwo_iff_twoTorsion_le_two]
+  decide
+
+example (a b c : Counterexample.V4 → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_v4 a b c
+
+example (a b c : Counterexample.V4 → F2) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_v4 a b c
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    (hcard : Fintype.card G ≤ 7) (a b c : G → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_of_card_le_seven hcard a b c
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2} (hx1 : (groupCode a b c).xDistance = 1) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_of_xDistance_eq_one hx1

@@ -14,11 +14,11 @@ FTQCLean 是 QICLean（有限维量子信道）、TNLean（张量网络）之后
 
 ## 2. 目录
 
-各目录的内容见 [README](../README.md) 的表。模块数（2026 年 12 月，共 8,024 个子模块文件，`FTQCLean.lean` 可达 8,022 个模块，另有 3 个 `Stabilizer/DHLV` 文件在 `tools/check_modules.py` 的例外列表里）：FT 5302，Stabilizer 846，Quantum 435，Codes 355，Machine 297，ForMathlib 272，Classical 212，Binary 91，Clifford 77，Circuit 41，Crypto 31，Pauli 26，Symplectic 22，Cert 10，Semantics 7。
+各目录的内容见 [README](../README.md) 的表。模块数（2026 年 12 月，共 8,034 个子模块文件，`FTQCLean.lean` 可达 8,032 个模块，另有 3 个 `Stabilizer/DHLV` 文件在 `tools/check_modules.py` 的例外列表里）：FT 5302，Stabilizer 847，Quantum 437，Codes 355，Machine 297，ForMathlib 278，Classical 212，Binary 91，Clifford 77，Circuit 41，Crypto 31，Pauli 27，Symplectic 22，Cert 10，Semantics 7。
 
 - 目录按主题分，不是导入层：`Stabilizer`、`Quantum`、`Codes`、`FT` 之间互相导入。`FT/AharonovBenOr` 有自己的[说明](../FTQCLean/FT/AharonovBenOr/README.md)。
 - `Binary`、`Symplectic`、`Pauli`、`Classical`、`Cert`、`ForMathlib` 的文件不直接导入 QICLean。直接导入它的是 `FT`、`Quantum`、`Circuit`、`Stabilizer`、`Codes`、`Crypto`、`Semantics`、`Clifford`、`Machine`。
-- `ForMathlib` 放一般数学，供以后提交给 Mathlib。全部 272 个文件均无非 `ForMathlib` 的 `FTQCLean` 导入（其中 `Analysis/PackingDuality.lean` 复用 `QICLean` 的极小极大定理，其余 270 个只依赖 Mathlib）。
+- `ForMathlib` 放一般数学，供以后提交给 Mathlib。全部 278 个文件均无非 `ForMathlib` 的 `FTQCLean` 导入（其中 `Analysis/PackingDuality.lean` 与 `Matrix/StarDotProduct.lean` 复用 `QICLean`，其余 276 个只依赖 Mathlib）。
 
 ## 3. 仍然有效的决定
 

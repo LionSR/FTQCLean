@@ -893,12 +893,12 @@ section RingStructure
 
 /-- Peirce summand `{x : A // e * x = x}` associated to an idempotent `e` in a commutative ring. -/
 @[ext]
-private structure PeirceRing {A : Type*} [CommRing A] (e : A) where
+structure PeirceRing {A : Type*} [CommRing A] (e : A) where
   val : A
   idem_mul : e * val = val
 
 @[instance_reducible]
-private def peirceRingCommRing {A : Type*} [CommRing A] {e : A} (he : e * e = e) :
+def peirceRingCommRing {A : Type*} [CommRing A] {e : A} (he : e * e = e) :
     CommRing (PeirceRing e) where
   zero := ⟨0, mul_zero e⟩
   one := ⟨e, he⟩
@@ -933,7 +933,7 @@ private def peirceRingCommRing {A : Type*} [CommRing A] {e : A} (he : e * e = e)
   mul_comm x y := PeirceRing.ext (mul_comm x.val y.val)
 
 /-- Peirce decomposition `A ≃+* PeirceRing e × PeirceRing (1 - e)` for an idempotent `e`. -/
-private def peirceRingEquiv {A : Type*} [CommRing A] {e : A} (he : e * e = e) :
+def peirceRingEquiv {A : Type*} [CommRing A] {e : A} (he : e * e = e) :
     letI : CommRing (PeirceRing e) := peirceRingCommRing he
     letI : CommRing (PeirceRing (1 - e)) := peirceRingCommRing (by
       calc
@@ -989,7 +989,7 @@ private def peirceRingEquiv {A : Type*} [CommRing A] {e : A} (he : e * e = e) :
           congr 1; ring }
 
 /-- Product of two commutative principal ideal rings is a principal ideal ring. -/
-private theorem isPrincipalIdealRing_prod {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂]
+theorem isPrincipalIdealRing_prod {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂]
     [IsPrincipalIdealRing R₁] [IsPrincipalIdealRing R₂] :
     IsPrincipalIdealRing (R₁ × R₂) := by
   constructor
@@ -1042,7 +1042,7 @@ private theorem addMonoidAlgebra_mul_coeff {R M : Type*} [CommRing R] [AddCommGr
   simp [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
 
 /-- Functoriality of `AddMonoidAlgebra · M` with respect to ring equivalences of coefficients. -/
-private noncomputable def addMonoidAlgebraCoeffEquiv {A B M : Type*} [CommRing A] [CommRing B]
+noncomputable def addMonoidAlgebraCoeffEquiv {A B M : Type*} [CommRing A] [CommRing B]
     [AddCommGroup M] [Fintype M] (e : A ≃+* B) :
     AddMonoidAlgebra A M ≃+* AddMonoidAlgebra B M := by
   classical
@@ -1075,7 +1075,7 @@ private noncomputable def addMonoidAlgebraCoeffEquiv {A B M : Type*} [CommRing A
 
 /-- Product splitting
 `AddMonoidAlgebra (A₁ × A₂) M ≃+* AddMonoidAlgebra A₁ M × AddMonoidAlgebra A₂ M`. -/
-private noncomputable def addMonoidAlgebraProdCoeffEquiv {A₁ A₂ M : Type*} [CommRing A₁]
+noncomputable def addMonoidAlgebraProdCoeffEquiv {A₁ A₂ M : Type*} [CommRing A₁]
     [CommRing A₂] [AddCommGroup M] [Fintype M] :
     AddMonoidAlgebra (A₁ × A₂) M ≃+* AddMonoidAlgebra A₁ M × AddMonoidAlgebra A₂ M := by
   classical
@@ -1133,7 +1133,7 @@ private noncomputable def addMonoidAlgebraProdCoeffEquiv {A₁ A₂ M : Type*} [
 
 /-- Currying equivalence
 `AddMonoidAlgebra R (G₁ × G₂) ≃+* AddMonoidAlgebra (AddMonoidAlgebra R G₂) G₁`. -/
-private noncomputable def addMonoidAlgebraProdGroupEquiv {R G₁ G₂ : Type*} [CommRing R]
+noncomputable def addMonoidAlgebraProdGroupEquiv {R G₁ G₂ : Type*} [CommRing R]
     [AddCommGroup G₁] [AddCommGroup G₂] [Fintype G₁] [Fintype G₂] :
     AddMonoidAlgebra R (G₁ × G₂) ≃+* AddMonoidAlgebra (AddMonoidAlgebra R G₂) G₁ := by
   classical
@@ -1201,7 +1201,7 @@ private noncomputable def addMonoidAlgebraProdGroupEquiv {R G₁ G₂ : Type*} [
 
 /-- For any field `K` and finite cyclic additive group `C`, `AddMonoidAlgebra K C` is a principal
 ideal ring (as a quotient of `Polynomial K`). -/
-private theorem isPrincipalIdealRing_addMonoidAlgebra_of_field_of_isAddCyclic
+theorem isPrincipalIdealRing_addMonoidAlgebra_of_field_of_isAddCyclic
     {K C : Type*} [Field K] [AddCommGroup C] [Finite C] [IsAddCyclic C] :
     IsPrincipalIdealRing (AddMonoidAlgebra K C) := by
   classical
@@ -1252,7 +1252,7 @@ private theorem isPrincipalIdealRing_addMonoidAlgebra_of_field_of_isAddCyclic
   exact IsPrincipalIdealRing.of_surjective φ hsurj
 
 /-- A finite abelian 2-group whose 2-torsion subgroup has size at most `2` is cyclic. -/
-private theorem isAddCyclic_of_twoPower_of_twoTorsion_le_two {H : Type*} [AddCommGroup H]
+theorem isAddCyclic_of_twoPower_of_twoTorsion_le_two {H : Type*} [AddCommGroup H]
     [Fintype H] [DecidableEq H] {e : ℕ} (hexp : ∀ g : H, (2 ^ e) • g = 0)
     (h2 : Fintype.card {g : H // g + g = 0} ≤ 2) : IsAddCyclic H := by
   classical
@@ -1372,7 +1372,7 @@ private theorem isAddCyclic_of_twoPower_of_twoTorsion_le_two {H : Type*} [AddCom
 
 /-- Primary 2-part vs odd-part splitting of any finite abelian group `G`:
 `G ≃+ G₂ × G_odd` where `(2 ^ e) • x = 0` on `G₂` and `Odd (Nat.card G_odd)`. -/
-private theorem exists_twoPart_oddPart_equiv (G : Type*) [AddCommGroup G] [Finite G] :
+theorem exists_twoPart_oddPart_equiv (G : Type*) [AddCommGroup G] [Finite G] :
     ∃ (e : ℕ) (G2 Godd : AddSubgroup G),
       Nonempty (G ≃+ G2 × Godd) ∧
       (∀ x : G2, (2 ^ e) • x = 0) ∧

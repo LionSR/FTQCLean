@@ -3395,12 +3395,12 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `wigner_negative_not_distillable_of_wigner_neg_all`,
     `wigner_negative_exact_not_distillable_of_wigner_neg_all`, holding for every odd `d ≥ 1` /
     `d ≥ 5` with no primeness or squarefreeness hypothesis);
-    and **Cycle 32** (`8,022` reachable modules, `Stabilizer/TricyclePrincipal.lean`,
-    `Stabilizer/TricycleDistributivityExact.lean`, and `tests/Tricycle.lean`): extended Menon et
-    al. (arXiv:2508.10714v2) Theorem `thm::dzdx` (`d_Z ≤ d_X`), `d = d_Z`, exact logical dimension
-    `k = 3 · dim(ker A ∩ ker B ∩ ker C)`, and metacheck homology dimension
-    `dim(ker H_meta) = dim(im H_Z) + k` from odd-order semisimple groups to **every principal-ideal
-    triple `(a, b, c)`** (`Tricycle.IsPrincipalTriple`,
+    and **Cycle 32** (`8,032` reachable modules, `Stabilizer/TricyclePrincipal.lean`,
+    `Stabilizer/TricycleDistributivityExact.lean`, `Stabilizer/TricycleCharTwo.lean`, and
+    `tests/Tricycle.lean`): extended Menon et al. (arXiv:2508.10714v2) Theorem `thm::dzdx`
+    (`d_Z ≤ d_X`), `d = d_Z`, exact logical dimension `k = 3 · dim(ker A ∩ ker B ∩ ker C)`, and
+    metacheck homology dimension `dim(ker H_meta) = dim(im H_Z) + k` from odd-order semisimple
+    groups to **every principal-ideal triple `(a, b, c)`** (`Tricycle.IsPrincipalTriple`,
     `Tricycle.mem_im_hXTranspose_of_all_zOfX_mem_im_hZTranspose`,
     `Tricycle.koszul_im_hZTranspose_iff_of_isPrincipalTriple`,
     `Tricycle.exists_zLogical_of_xLogical_of_isPrincipalTriple`,
@@ -3408,9 +3408,10 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.numLogical_groupCode_of_isPrincipalTriple`,
     `Tricycle.finrank_ker_hMeta_of_isPrincipalTriple`) and unconditionally via the 2-primary +
     Maschke + Artinian chain-ring decomposition
-    (`Tricycle.prop_addMonoidAlgebra_of_twoTorsion_le_two`) to **every finite abelian group with
-    cyclic Sylow 2-subgroup `|G[2]| ≤ 2`** (including all even- and odd-order cyclic groups `ℤ_n`:
-    `Tricycle.isPrincipalIdealRing_addMonoidAlgebra_of_twoTorsion_le_two`,
+    (`Tricycle.prop_addMonoidAlgebra_of_twoTorsion_le_two`,
+    `Tricycle.prop_addMonoidAlgebra_charTwo_of_twoTorsion_le_two`) to **every finite abelian group
+    with cyclic Sylow 2-subgroup `|G[2]| ≤ 2`** (including all even- and odd-order cyclic groups
+    `ℤ_n`: `Tricycle.isPrincipalIdealRing_addMonoidAlgebra_of_twoTorsion_le_two`,
     `Tricycle.zDistance_le_xDistance_of_twoTorsion_le_two`,
     `Tricycle.zDistance_le_xDistance_of_isAddCyclic`, `Tricycle.zDistance_le_xDistance_zmod`,
     `Tricycle.distance_toStabCode_eq_zDistance_of_twoTorsion_le_two`,
@@ -3422,14 +3423,28 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.isChainRing_addMonoidAlgebra_of_charTwo_field_twoPower_cyclic`,
     `Tricycle.ker_inf_sup_eq_addMonoidAlgebra_of_twoTorsion_le_two`,
     `Tricycle.ker_inf_sup_eq_addMonoidAlgebra_zmod`); completed the **exact 4-way algebraic
-    classification across all finite abelian groups `G`**: `|G[2]| ≤ 2` `↔`
-    `IsPrincipalIdealRing 𝔽₂[G]` `↔` `HasTricycleDistributivity 𝔽₂[G]` `↔` universal direct `zOfX`
-    `X`-to-`Z` reduction (`Tricycle.isPrincipalIdealRing_addMonoidAlgebra_iff_twoTorsion_le_two`,
+    classification across all finite abelian groups `G` and every characteristic-2 field `K`
+    (including all `𝔽_{2^k}`)**: `|G[2]| ≤ 2` `↔` `IsPrincipalIdealRing K[G]` `↔`
+    `HasTricycleDistributivity K[G]` (`↔` universal direct `zOfX` `X`-to-`Z` reduction over `𝔽₂`,
+    `Tricycle.isPrincipalIdealRing_addMonoidAlgebra_iff_twoTorsion_le_two`,
     `Tricycle.exists_zOfX_nontrivial_iff_twoTorsion_le_two`,
     `Tricycle.Counterexample.not_ker_inf_sup_eq_of_two_lt_twoTorsion`,
     `Tricycle.distributivity_addMonoidAlgebra_iff_twoTorsion_le_two`,
-    `Tricycle.distributivity_addMonoidAlgebra_iff_isPrincipalIdealRing`), rigorously establishing
-    `ℤ₂ × ℤ₂` as the smallest failing intersection subgroup; refuted `d_Z ≤ d_X` for general
+    `Tricycle.distributivity_addMonoidAlgebra_iff_isPrincipalIdealRing`,
+    `Tricycle.isPrincipalIdealRing_addMonoidAlgebra_charTwo_iff_twoTorsion_le_two`,
+    `Tricycle.distributivity_addMonoidAlgebra_charTwo_iff_twoTorsion_le_two`,
+    `Tricycle.distributivity_addMonoidAlgebra_charTwo_iff_isPrincipalIdealRing`), rigorously
+    establishing `ℤ₂ × ℤ₂` as the smallest failing intersection subgroup; proved universal
+    unit-block and 2-group odd-`d_X` reductions (`Tricycle.isPrincipalTriple_of_ker_hZ_isUnit`,
+    `Tricycle.two_le_xDistance_of_not_isPrincipalTriple`,
+    `Tricycle.zDistance_le_xDistance_of_xDistance_eq_one`,
+    `Tricycle.even_hammingNorm_of_twoGroup_of_not_isPrincipalTriple`,
+    `Tricycle.zDistance_le_xDistance_of_twoGroup_of_xDistance_odd`) and **unconditional `d_Z ≤ d_X`
+    and `d = d_Z` on `ℤ₂ × ℤ₂` and every finite abelian group of order `≤ 7`**
+    (`Tricycle.zDistance_le_two_of_not_isPrincipalTriple_v4`, `Tricycle.zDistance_le_xDistance_v4`,
+    `Tricycle.zDistance_le_xDistance_of_card_le_seven`,
+    `Tricycle.distance_toStabCode_eq_zDistance_of_card_le_seven`), bypassing both the false
+    distributivity lemma and the failing `zOfX` map; refuted `d_Z ≤ d_X` for general
     commuting-matrix tricycle codes via a `12`-qubit nilpotent code with `d_X = 1 < 2 = d_Z`
     (`Tricycle.Counterexample.commutingCode4_xDistance`,
     `Tricycle.Counterexample.commutingCode4_zDistance`,
@@ -3442,8 +3457,8 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
     non-squarefree odd `d` counterexamples against Wigner-positive non-Clifford subgroup states
     outside `B_n^{(d)}`;
-    abelian tricycle `d_Z ≤ d_X` for non-cyclic Sylow 2-subgroup `|G[2]| > 2` with non-principal
-    `(a, b, c)` (plus `thm::dist_lower_bnd`, `thm::ccz_gate`, `thm::const_depth_dec`);
+    abelian tricycle `d_Z ≤ d_X` for `|G| ≥ 8` with non-cyclic Sylow 2-subgroup `|G[2]| > 2` and
+    non-principal `(a, b, c)` (plus `thm::dist_lower_bnd`, `thm::ccz_gate`, `thm::const_depth_dec`);
     open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9, 6)`, `AME(10, d)` for `d ≡ 2 (mod 4)`
     (`d ≥ 6`), `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and
     composite `d` with prime-power factors `< 5` for `n = 12, 13, 14` or `3 ∥ d` for `n = 11`),
