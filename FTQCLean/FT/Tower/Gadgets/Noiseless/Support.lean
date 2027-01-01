@@ -36,6 +36,7 @@ space); Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 open Finset Matrix
 
+set_option linter.unusedSectionVars false
 
 namespace FTQCLean.Tower
 

@@ -47,6 +47,7 @@ Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3 and §9.
 
 open Finset PauliFrame
 
+set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower
 

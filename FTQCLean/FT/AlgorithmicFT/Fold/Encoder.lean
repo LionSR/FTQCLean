@@ -35,6 +35,9 @@ of block `b`.
 
 open Matrix Pauli Finset
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedDecidableInType false
+set_option linter.unusedFintypeInType false
 
 namespace AFT
 

@@ -26,6 +26,9 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 open Finset Matrix
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower.Noiseless
 

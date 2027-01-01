@@ -26,6 +26,9 @@ Computer in a Classical World*, Section 10.1.3.
 
 open Finset Matrix
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower
 
