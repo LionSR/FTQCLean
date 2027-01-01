@@ -12,8 +12,9 @@ import Mathlib.Data.Rat.Cast.CharZero
 
 The strengths of the errors of the Fibonacci scheme satisfy a recursion with many products. This
 file bounds it by a recursion on natural numbers, which the kernel evaluates: the number `n` stands
-for `n / 10 ^ 40` (`FibonacciScheme.up`), sums are exact, and products are rounded up
-(`FibonacciScheme.mulUp`).
+for `n / 10 ^ 1500` (`FibonacciScheme.up`), sums are exact, and products are rounded up
+(`FibonacciScheme.mulUp`). The unit is small, since the strengths decrease doubly exponentially with
+the level.
 
 ## Main definitions
 
@@ -35,8 +36,10 @@ open scoped ENNReal NNReal
 
 namespace FibonacciScheme
 
-/-- The unit of the fixed-point numbers. -/
-abbrev unit : ℕ := 10 ^ 40
+/-- The unit of the fixed-point numbers, `10 ^ 1500`. -/
+def unit : ℕ := (10 ^ 250) ^ 6
+
+theorem unit_pos : 0 < unit := by decide +kernel
 
 /-- Nonnegative rational numbers as extended nonnegative real numbers. -/
 noncomputable def ratHom : ℚ≥0 →+* ℝ≥0∞ :=
@@ -63,7 +66,28 @@ theorem up_zero : up 0 = 0 := by
   rw [up, Nat.cast_zero, zero_div, map_zero]
 
 theorem up_unit : up unit = 1 := by
-  rw [up, div_self (by norm_num), map_one]
+  rw [up, div_self (Nat.cast_ne_zero.mpr unit_pos.ne'), map_one]
+
+/-- **The value of a fixed-point number** as a real number. -/
+theorem up_eq_ofReal (a : ℕ) : up a = ENNReal.ofReal (a / unit) := by
+  rw [up, ratHom, RingHom.comp_apply, ENNReal.ofReal]
+  refine congrArg ENNReal.ofNNReal (NNReal.eq ?_)
+  rw [Real.coe_toNNReal _ (by positivity)]
+  push_cast
+  rfl
+
+theorem pow_dvd_pow_pow (a b e : ℕ) (he : e ≤ a * b) : 10 ^ e ∣ (10 ^ a) ^ b :=
+  (pow_dvd_pow 10 he).trans (pow_mul 10 a b).dvd
+
+/-- **The fixed-point number of a decimal fraction.** -/
+theorem up_frac (k : ℕ) {e : ℕ} (he : e ≤ 1500) :
+    up (k * (unit / 10 ^ e)) = ENNReal.ofReal (k / 10 ^ e) := by
+  have h1 : 10 ^ e ∣ unit := pow_dvd_pow_pow 250 6 e he
+  have h2 : (unit : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr unit_pos.ne'
+  rw [up_eq_ofReal, Nat.cast_mul, Nat.cast_div h1 (by positivity)]
+  refine congrArg ENNReal.ofReal ?_
+  push_cast
+  field_simp
 
 /-- **The product**, rounded up. -/
 def mulUp (a b : ℕ) : ℕ := a * b / unit + 1
@@ -72,8 +96,8 @@ theorem up_mul_up (a b : ℕ) : up a * up b ≤ up (mulUp a b) := by
   rw [up, up, ← map_mul]
   refine ratHom_mono ?_
   rw [div_mul_div_comm, ← div_div]
-  refine div_le_div_of_nonneg_right ((div_le_iff₀ (by norm_num)).mpr ?_) zero_le
-  exact_mod_cast (Nat.lt_div_mul_add (a := a * b) (b := unit) (by norm_num)).le.trans_eq
+  refine div_le_div_of_nonneg_right ((div_le_iff₀ (Nat.cast_pos.mpr unit_pos)).mpr ?_) zero_le
+  exact_mod_cast (Nat.lt_div_mul_add (a := a * b) (b := unit) unit_pos).le.trans_eq
     (by rw [mulUp, add_mul, one_mul])
 
 theorem mul_le_up {x y : ℝ≥0∞} {a b : ℕ} (hx : x ≤ up a) (hy : y ≤ up b) : x * y ≤ up (mulUp a b) :=

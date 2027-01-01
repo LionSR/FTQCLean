@@ -51,7 +51,7 @@ noncomputable def pairCirc :
 /-! ### The strengths -/
 
 /-- The rate of the noise, `67 / 100000`, as a fixed-point number. -/
-def rateUp : ℕ := 67 * 10 ^ 35
+def rateUp : ℕ := 67 * (unit / 10 ^ 5)
 
 /-- The strengths of a pair, for every picture and level, and the probability of rejection. -/
 abbrev PairStr : Type := (Bool → ℕ → ℕ) × ℕ
@@ -83,8 +83,8 @@ def subUp (j : ℕ) (P s : PairStr) : PairStr :=
 /-- The strengths of a pair of level one. -/
 def oneUp : PairStr :=
   (fun m l => if l = 0 then (bif m then 2 else 1) * rateUp +
-      (bif m then 136 else 230) * (4489 * 10 ^ 30)
-    else (bif m then 131 else 163) * (4489 * 10 ^ 30), 120 * rateUp)
+      (bif m then 136 else 230) * (4489 * (unit / 10 ^ 10))
+    else (bif m then 131 else 163) * (4489 * (unit / 10 ^ 10)), 120 * rateUp)
 
 /-- **The strengths of the pair of level `n + 1`.** -/
 def pairUp : ℕ → PairStr

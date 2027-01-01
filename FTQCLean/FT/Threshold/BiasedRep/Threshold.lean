@@ -27,12 +27,14 @@ rate.
 
 ## Main definitions
 
-* `BiasedRep.biasedFamily`: the family of the simulations.
-* `BiasedRep.biasClass`: noise of bias `η`.
+* `BiasedRep.schemeFamily`, `BiasedRep.schemeClass`: the family of the simulations by a scheme, and
+  noise of bias `η`.
+* `BiasedRep.biasedFamily`, `BiasedRep.biasClass`: the scheme above.
 
 ## Main statements
 
 * `BiasedRep.exists_reduce_scheme`, `BiasedRep.statDist_scheme_le`: the accuracy of the simulation.
+* `BiasedRep.schemeFamily_toleratesOn`: a criterion for a scheme.
 * `BiasedRep.biasedFamily_toleratesOn`, `BiasedRep.thresholdOn_ge`: the threshold.
 
 Source: P. Aliferis and J. Preskill, *Fault-tolerant quantum computation against biased noise*,
@@ -80,22 +82,66 @@ theorem statDist_scheme_le (C : Circuit Out) (l : ℕ) {I : Type} [Fintype I]
   rw [← h1]
   exact CSSTower.tower_statDist_le' C (by norm_num) (by norm_num) l ν' h2
 
-variable (Out) in
-/-- **The family of the simulations against biased noise** (Gottesman, Definition 14.10): the
-circuits are the CSS circuits, and the level `k + 1` is the repetition code with the Fibonacci
-scheme on `k` levels of the `[[7, 1, 3]]` code, with two kinds of faults at every location. -/
-noncomputable abbrev biasedFamily : ProtocolFamily.{0, 0, 0, 1} :=
+/-! ### Families of simulations against biased noise -/
+
+section Family
+
+variable (S : Circuit Out → SelectCircuit Out) (σ : ∀ D, (S D).Q → Bool)
+
+/-- **The family of the simulations by a scheme `S` against biased noise** (Gottesman, Definition
+14.10): the circuits are the CSS circuits, and the level `k + 1` is the scheme for the circuit on
+`k` levels of the `[[7, 1, 3]]` code, with two kinds of faults at every location, in the frames
+`σ`. -/
+noncomputable abbrev schemeFamily : ProtocolFamily.{0, 0, 0, 1} :=
   ProtocolFamily.ofAccurate (fun C : Circuit Out => noisy C)
-    (fun C k => (scheme (tower C k)).biased frame)
+    (fun C k => (S (tower C k)).biased (σ _))
     (fun _ => ⟨⟨0, fun _ _ => rfl⟩⟩)
     (fun _ _ => ⟨⟨0, fun _ => ⟨fun _ => CSSTower.Op.dephasing_zero _ _, fun _ _ => rfl⟩⟩⟩)
 
-variable (Out) in
 /-- **Noise of bias `η`**: the faults that are not dephasing have at most the `η`-th part of every
 bound of the rates. -/
-def biasClass (η : ℝ) : (biasedFamily Out).NoiseClass
+def schemeClass (η : ℝ) : (schemeFamily S σ).NoiseClass
   | _, 0, _, _, _ => True
   | _, _ + 1, _, _, ν => ∀ ε, (∀ L, ν.rate L ≤ ε) → ∀ y, ν.rate (.inr y) ≤ ε / η
+
+variable {S σ}
+
+/-- **A scheme that simulates biased noise by noise of rate `24 / 10 ^ 8`** tolerates it, with
+polylogarithmic overhead, if it has a constant number of locations for every location. -/
+theorem schemeFamily_toleratesOn {ε₀ η : ℝ}
+    (hcard : ∃ m : ℕ, ∀ D, Fintype.card ((S D).L ⊕ (S D).L) = m * Fintype.card D.L)
+    (hred : ∀ (D : Circuit Out) (I : Type) [Fintype I] (ν : AdvNoise ((S D).biased (σ D)) I),
+      (∀ y, ν.rate (.inl y) ≤ ε₀) → (∀ y, ν.rate (.inr y) ≤ ε₀ / η) →
+        ∃ ν' : AdvNoise (noisy D) I, ν'.out = ν.out ∧ ∀ l, ν'.rate l ≤ 24 / 10 ^ 8) :
+    (schemeFamily S σ).ToleratesOn (schemeClass S σ η) ε₀ := by
+  obtain ⟨m, hm⟩ := hcard
+  obtain ⟨K, d, h⟩ := FibonacciScheme.sevenFamily_tolerates (Out := Out) (p := 24 / 10 ^ 8)
+    (by norm_num) (by norm_num)
+  refine ⟨m * K, d, fun C ε hε => ?_⟩
+  obtain ⟨l, hcard, hacc⟩ := h C ε hε
+  refine ⟨l + 1, ?_, fun I _ ν hb hν => ?_⟩
+  · change (Fintype.card ((S (tower C l)).L ⊕ (S (tower C l)).L) : ℝ) ≤ _
+    rw [hm, Nat.cast_mul, mul_assoc, mul_assoc]
+    refine mul_le_mul_of_nonneg_left (hcard.trans_eq ?_) (Nat.cast_nonneg _)
+    rw [mul_assoc]
+    rfl
+  · obtain ⟨ν', h1, h2⟩ := hred (tower C l) I ν (fun y => hν (.inl y)) (hb _ hν)
+    rw [← h1]
+    exact hacc I ν' h2
+
+end Family
+
+/-! ### The threshold -/
+
+variable (Out) in
+/-- **The family of the simulations by the Fibonacci scheme in the repetition code** against biased
+noise (`BiasedRep.schemeFamily`). -/
+noncomputable abbrev biasedFamily : ProtocolFamily.{0, 0, 0, 1} :=
+  schemeFamily (Out := Out) scheme fun _ => frame
+
+variable (Out) in
+/-- **Noise of bias `η`** on the scheme (`BiasedRep.schemeClass`). -/
+abbrev biasClass (η : ℝ) : (biasedFamily Out).NoiseClass := schemeClass scheme (fun _ => frame) η
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- The number of locations of the scheme, with two kinds of faults. -/
@@ -118,22 +164,9 @@ theorem exists_card_scheme : ∃ m : ℕ, ∀ D : Circuit Out,
 /-- **CSS circuits are simulated under noise of bias `10⁴` and rate `2.53 × 10⁻³`** with
 polylogarithmic overhead (P. Aliferis and J. Preskill, arXiv:0710.1301, `2.50 × 10⁻³`). -/
 theorem biasedFamily_toleratesOn :
-    (biasedFamily Out).ToleratesOn (biasClass Out (10 ^ 4)) (253 / 10 ^ 5) := by
-  obtain ⟨m, hm⟩ := exists_card_scheme (Out := Out)
-  obtain ⟨K, d, h⟩ := FibonacciScheme.sevenFamily_tolerates (Out := Out) (p := 24 / 10 ^ 8)
-    (by norm_num) (by norm_num)
-  refine ⟨m * K, d, fun C ε hε => ?_⟩
-  obtain ⟨l, hcard, hacc⟩ := h C ε hε
-  refine ⟨l + 1, ?_, fun I _ ν hb hν => ?_⟩
-  · change (Fintype.card ((scheme (tower C l)).L ⊕ (scheme (tower C l)).L) : ℝ) ≤ _
-    rw [hm, Nat.cast_mul, mul_assoc, mul_assoc]
-    refine mul_le_mul_of_nonneg_left (hcard.trans_eq ?_) (Nat.cast_nonneg _)
-    rw [mul_assoc]
-    rfl
-  · obtain ⟨ν', h1, h2⟩ := exists_reduce_scheme (tower C l) ν (fun y => hν (.inl y)) fun y =>
-      (hb _ hν y).trans (by norm_num)
-    rw [← h1]
-    exact hacc I ν' h2
+    (biasedFamily Out).ToleratesOn (biasClass Out (10 ^ 4)) (253 / 10 ^ 5) :=
+  schemeFamily_toleratesOn exists_card_scheme fun D _ _ ν h h' =>
+    exists_reduce_scheme D ν h fun y => (h' y).trans (by norm_num)
 
 /-- **The threshold for CSS circuits under noise of bias `10⁴` is at least `2.53 × 10⁻³`**, so at
 least the published `2.50 × 10⁻³`. -/

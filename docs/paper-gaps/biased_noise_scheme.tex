@@ -23,7 +23,19 @@ strength $\varepsilon'=10^{-4}\varepsilon$ they give the threshold
 $\varepsilon=2.50\times 10^{-3}$, and $3.51\times 10^{-3}$ with an improved
 decoder. The book cites both values (L15306--15314).
 
-The library proves, for CSS circuits, that $\varepsilon=2.53\times 10^{-3}$
+The library proves both values, by two schemes. The improved value is proved
+for universal computation: every circuit of the gates $H$, $S$, $T$ and
+\textsc{cnot} is simulated with polylogarithmic overhead at
+$\varepsilon=3.51\times 10^{-3}$ with $\varepsilon'=3.51\times 10^{-7}$
+(\leanid{BiasedDirect.univFamily_toleratesOn},
+\leanid{BiasedDirect.thresholdOn_univFamily_ge}). For CSS circuits the same
+scheme tolerates $\varepsilon=3.6\times 10^{-3}$ with
+$\varepsilon'=3.6\times 10^{-7}$
+(\leanid{BiasedDirect.directFamily_toleratesOn},
+\leanid{BiasedDirect.thresholdOn_directFamily_ge}). The scheme is the subject
+of Sections~\ref{sec:direct} to~\ref{sec:inject}.
+
+For the first value the library proves, for CSS circuits, that $\varepsilon=2.53\times 10^{-3}$
 with $\varepsilon'=2.53\times 10^{-7}$ is tolerated with polylogarithmic
 overhead (\leanid{BiasedRep.biasedFamily_toleratesOn},
 \leanid{BiasedRep.thresholdOn_ge}). The noise is adversarial local stochastic
@@ -108,15 +120,162 @@ operator, and its $X$ part at such a location shifts the uniform random bit of
 the location, which does not change the distribution of the outcomes
 (\leanid{CSSTower.SelectCircuit.lawOf_outcome_clean}).
 
+\section{The improved threshold}\label{sec:direct}
+
+The improved scheme of the source (its Appendix~D) has four parts: the
+parities of the teleportations of the Fibonacci scheme are measured directly
+on blocks of the repetition code, so that no fresh blocks are needed; the
+physical Bell pairs are made of two blocks in $|+\rangle_L$ by $t$
+measurements of $Z_LZ_L$ and are discarded after a close vote; a close vote in
+another measurement raises a flag; and the decoder of the $[[4,2,2]]$ code uses
+the flags. The source states the conditional failure probabilities of one
+measurement and the result of a numerical recursion, $3.51\times 10^{-3}$ for
+$n=r=7$ and $t=5$; it does not print the recursion.
+
+The formal scheme (\leanid{BiasedDirect.directScheme}) uses the first two parts
+and not the flags of the other two. The blocks have $n=7$ qubits. A parity is
+measured seven times in the teleportation of blocks, and five times in the
+teleportations of subblocks and in the operations of the circuit; the physical
+pairs use five rounds and are discarded if two rounds differ from the majority.
+The physical operations are preparations of $|+\rangle$, measurements of $X$ and
+\textsc{cphase} gates (\leanid{BiasedDirect.isPhase_directScheme}).
+
+\begin{itemize}
+\item The dephasing of the qubits of a block is not treated as an error of the
+block at every level. The errors of a pair are described jointly by the errors
+of the codewords and by the flips of the qubits of each block: a set $s$ of
+qubits of a block is flipped with weight $g\lambda^{|s|}$, where $\lambda$
+grows by $r\,\varepsilon$ with every parity of the block, and a majority
+fails only when the block is measured
+(\leanid{BiasedDirect.RepGood}, \leanid{BiasedDirect.badC}). The joint
+statement replaces the product over single measurements of the source, for the
+reason given above for the gadget of the \textsc{cnot}.
+\item Faults of a \textsc{cphase} gate that are not dephasing mark the block,
+and a marked block counts as an error in both pictures
+(\leanid{BiasedDirect.Mark}).
+\item The strengths of the pairs are computed level by level with rounded
+integers in units of $10^{-1500}$ (\leanid{BiasedDirect.dirStr}) and the kernel
+evaluates them for the pairs of level $16$
+(\leanid{BiasedDirect.cellUp_dirStr}).
+\end{itemize}
+
+Evaluated numerically, and not in a proof, the same recursion converges up to
+$3.61\times 10^{-3}$, and up to $3.53\times 10^{-3}$ if every parity is
+measured seven times. So it reaches the printed value without the flags. The
+numbers of couplings are smaller for five rounds, and the other faults are
+counted once, as in the preceding section.
+
+\section{Distillation under local stochastic noise}\label{sec:distill}
+
+For universal circuits the source injects $|{+}i\rangle$ and $|T\rangle$ into
+the code and distills them. It compares the error of an injected state,
+$11.5\,\%$ ($10.4\,\%$ for the improved scheme), with the threshold $14.1\,\%$
+of the distillation of $|T\rangle$ with fifteen inputs. This threshold is that
+of the map $p\mapsto p'$, the probability of an accepted wrong output divided by
+the probability of acceptance, for independent errors of probability $p$. The
+noise of the theorem is adversarial local stochastic noise, for which the
+value does not hold.
+
+\begin{itemize}
+\item \emph{An upper bound.} Let the adversary put a $Z$ error on one input
+of every attempt, chosen uniformly and independently. A set of $k$ inputs of
+different attempts is bad with probability $15^{-k}$, and a set with two
+inputs of one attempt never is. So the noise is local stochastic of rate
+$1/15\approx 6.7\,\%$. Every attempt has one error, its syndrome is not zero,
+and no attempt is accepted
+(\leanid{BS5Fac.exists_isLocalStochastic_syn}).
+\item \emph{A lower bound.} At most $64$ attempts are made, and the first
+accepted one is used. A bad output needs an undetected odd word on the bad
+inputs of one attempt and a bad input in each attempt before it. An undetected
+odd word of length fifteen contains one of $35$ words of weight three and
+$168$ words of weight five, which the kernel checks for all $2^{15}$ words
+(\leanid{BS5Fac.exists_word35_of_syn}). Since these are events of disjoint
+sets of inputs, the rate $a$ becomes at most
+\[
+  (35a^3+168a^5)\sum_{i<64}(15a)^i+(15a)^{64}
+\]
+(\leanid{BS5Fac.FCirc.supplies_tries_a}), a map with the fixed point
+$5.86\,\%$. For $|{+}i\rangle$ the words are $7$ of weight three, and
+$7a$ replaces $15a$. Raw states of the rate $5.8\,\%$ are brought to rates at
+most $0.4\,\%$ by five rounds (\leanid{BS5Fac.FCirc.Reaches.purified}), after
+which the rounds that correct one error converge
+(\leanid{BS5Fac.FCirc.reaches_purified}).
+\end{itemize}
+
+So for this noise and this factory the tolerated error of the injected states is
+between $5.8\,\%$ and $6.7\,\%$.
+
+\section{Universal computation}\label{sec:inject}
+
+The circuit of the theorem has three parts.
+
+\begin{itemize}
+\item A list of gates is compiled to preparations, \textsc{cnot}s, measurements
+and the states $|{+}i\rangle$ and $|T\rangle$, with $10+l$ rounds of distillation in
+front of these states (\leanid{BiasedDirect.distF}): five rounds with repeated
+attempts, and $5+l$ rounds that correct one error.
+\item This circuit is simulated on $1+l$ levels of the $[[25,1,5]]$ code, where the
+raw states are injected at every level (\leanid{BS5Inj.jlevel}). The source
+does not use this code; it lets the Fibonacci scheme grow with the size of the
+circuit. Here the number of levels of the scheme is fixed, and the outer code
+makes the error arbitrarily small.
+\item Every location of the top level is encoded with the scheme of
+Section~\ref{sec:direct}, with Bell pairs of level $20$, and a raw state
+enters this encoding at the first wait of its qubit
+(\leanid{BiasedDirect.injSchemeNoisy}).
+\end{itemize}
+
+\emph{The injection.} The raw state is one bare qubit. It is measured jointly with
+the first qubit of the measured half of a Bell pair, and the value of this half is
+found from that qubit and the decoded subblocks beside the path to it
+(\leanid{BiasedDirect.pathV}). The error of an injection contains the faults of
+the bare qubit, the errors of the blocks on the path, and the errors of these
+subblocks. At $\varepsilon=3.51\times 10^{-3}$ the kernel bounds it by
+$5.46\,\%$ (\leanid{BiasedDirect.injUp_dirStr}), about half of the $10.4\,\%$ of
+the source. This is needed here, since the tolerated rate of
+Section~\ref{sec:distill} is $5.8\,\%$ and not $14.1\,\%$.
+
+\emph{Joint probabilities.} The errors of an injection and of a test at another
+location are not independent, as both can use one Bell pair. The joint
+probability is bounded by an interpolation between the two bounds
+(\leanid{BiasedDirect.le_mul_of_le}): the rate $5.46\,\%$ of the injections
+becomes $5.77\,\%$, and the rate $10^{-300}$ of the other locations becomes
+$3\times 10^{-6}$, which is below the threshold $5.57\times 10^{-6}$ of the
+$[[25,1,5]]$ code (\leanid{BiasedDirect.exists_reduce_injScheme}). The levels of
+this code add at most $0.03\,\%$ to the error of a raw state.
+
+\emph{Bases that depend on outcomes.} The corrections of the gates $S$ and $T$
+choose measurement bases from earlier decoded outcomes. The choice decides which
+blocks enter a parity measurement. The physical operations, the fault paths and the
+conditions on the faults are the same for every choice. The physical
+distribution of the outcomes is the one of the phase-point expansion of the input
+(\leanid{BiasedDirect.injLaw}): a state of the register is a real combination of
+the operators $X^xZ^zA\,Z^zX^x$, with $A$ the phase-point operator of the origin,
+and the circuit is run from every point, with the bases on the decoded outcomes.
+It equals the Born distribution of the simulated level with the faults that the
+errors of the tests make (\leanid{BiasedDirect.injLaw_eq}), so it is a
+probability distribution (\leanid{BiasedDirect.isProbDist_injLaw}). Without faults
+it is the distribution of the circuit
+(\leanid{BiasedDirect.ideal_injScheme}).
+
 \section{Scope}
 
 As in the source, waiting qubits are free of faults, and the choice of the
-first accepted attempt is a relabelling of qubits without faults. The theorem
-is for CSS circuits. The source extends it to universal circuits by the
-injection and distillation of $|{+}i\rangle$ and $|T\rangle$, for which it uses
-the threshold $14.1\,\%$ of distillation; that value is proved for independent
-errors and does not follow for local stochastic noise. The value
-$3.51\times 10^{-3}$ uses the close votes of the majorities as flags in the
-Fibonacci decoder. Neither part is formalized here.
+first accepted attempt is a relabelling of qubits without faults. Classical
+processing takes no time and has no faults.
+
+A bare state $|{+}i\rangle$ or $|T\rangle$ has one location, a wait, whose faults
+stand for the noise of its preparation, with the rates of the other locations:
+dephasing faults of rate $\varepsilon$ and other faults of rate $\varepsilon'$. In
+the formal circuit it has a slot of the size of a block, of which only the first
+qubit is in use: no record of the other qubits enters the decoder, and faults at
+their gates are counted as if the qubits were there. Of the attempts at this
+part only the first is used.
+
+The faults are Pauli operators on an adversarial local stochastic fault path.
+A hidden variable may correlate the fault path and the Pauli operators, but they
+do not depend on the outcomes of the measurements. The value
+$2.53\times 10^{-3}$ of the first scheme is for CSS circuits only; for universal
+circuits the second scheme gives the larger value.
 
 \end{document}

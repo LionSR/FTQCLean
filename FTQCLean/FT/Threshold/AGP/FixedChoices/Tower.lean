@@ -22,7 +22,10 @@ ancilla. Every level has the shape of the tower and choices that do not depend o
 local stochastic noise of rate `q ≤ 1 / 38925` to such noise of rate `38 925 q²` on the level
 below (`AGP.Compile.levelReduces_towerSel`), with at most `1128` locations per location of the
 level below (`AGP.Compile.card_ftN_L_le`). The family of these towers therefore has threshold at
-least `1 / 38925` (`AGP.Compile.threshold_ge`), with no hypothesis on the levels.
+least `1 / 38925` (`AGP.Compile.threshold_ge`), with no hypothesis on the levels. The noise is
+adversarial local stochastic Pauli noise (`CSSTower.SelectCircuit.noisy`: a faulty location
+applies a Pauli operator and may flip its record), not yet the noise of Definition 14.1, where a
+faulty location may apply any operation together with a persistent environment.
 
 ## Main definitions
 
@@ -144,7 +147,10 @@ improves the book's `3.6 × 10⁻⁶` and stays below the `2.7 × 10⁻⁵` cite
 `35 235` malignant pairs of a `CNOT` exRec whose target block runs its EC gadgets in the mirrored
 order (Fig. 11), which the exRecs of a circuit sharing their EC gadgets cannot all have, while one
 order of the EC gadgets throughout gives the aligned `CNOT` exRec, with `37 689`
-(`AGP.SwitchRates.rate_exSpec_le`). -/
+(`AGP.SwitchRates.rate_exSpec_le`). The noise is adversarial local stochastic Pauli noise
+(`CSSTower.SelectCircuit.noisy`: a faulty location applies a Pauli operator and may flip its
+record), not yet the noise of Definition 14.1, where a faulty location may apply any operation
+together with a persistent environment. -/
 theorem threshold_ge : 1 / 38925 ≤ (cssFamily Out).threshold := by
   have h := (cssFamily Out).min_one_inv_le_threshold (c := 38925) (by norm_num)
     (fun I _ C k _ hq hq' => levelReduces_towerSel C.val C.property.1 C.property.2.1
