@@ -14,7 +14,7 @@ vals=[(d<<34)|(x<<17)|z for d,x,z in S]
 print(len(vals), nd, file=sys.stderr)
 faces=[[0,1,2,3,4,5,6,7],[8,9,10,11],[0,7,8,9],[1,2,12,13],[3,4,14,15],[2,3,12,14],[6,7,9,10],[4,5,15,16]]
 cols=[sum(1<<f for f,F in enumerate(faces) if q in F) for q in range(17)]
-tbl=open(os.path.join(HERE, '../../FTQCLean/FT/Tower/D5/Code.lean')).read()
+tbl=open(os.path.join(HERE, '../../FTQCLean/FT/Tower/Codes/D5/Code.lean')).read()
 i=tbl.index('def leadTbl : List ℕ :=')+len('def leadTbl : List ℕ :=')
 j=tbl.index('/-- The coset leader of the syndrome')
 T=tbl[i:j].strip()

@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.FourthRoot.Thirds
+import FTQCLean.Stabilizer.CheckCost.FourthRoot.Thirds
 import FTQCLean.FT.Readout.PairedLatin.Limits
-import FTQCLean.FT.Readout.FourthRoot
+import FTQCLean.FT.Readout.Bounds.FourthRoot
 
 /-!
 # Finite prices at and between paired Latin block sizes

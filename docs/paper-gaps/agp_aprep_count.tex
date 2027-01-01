@@ -88,7 +88,7 @@ $\bar T\bar X\bar T^\dagger$ is correct.
 \begin{enumerate}
 \item \textbf{A semantics of the pessimistic rule.} The library models CSS circuits by the two-bit
   model of Pauli frames (\leanid{CSSTower}), which has no $T$ gate (see the note on the Mermin
-  square in \texttt{FTQCLean/FT/Tower/PauliCircuit.lean}). The rule ``an $X$ error through $T$ is
+  square in \texttt{FTQCLean/FT/Tower/CSS/Circuits/PauliCircuit.lean}). The rule ``an $X$ error through $T$ is
   $X$ with an adversarial $Z$'' has no meaning in the library.
 \item \textbf{Soundness of the model.} For the \CNOT{} rectangle, \leanid{AGP.support_mem_malPairs}
   proves that a pair that fails the test is benign in the circuit. Here no such statement exists:

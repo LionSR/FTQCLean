@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Decoding
 import FTQCLean.Classical.HammingCode
-import FTQCLean.Classical.Singleton
+import FTQCLean.Classical.Bounds.Singleton
 import FTQCLean.ForMathlib.FiniteField.GF4
 /-!
 # The [5,3,3] Hamming code over the field with four elements

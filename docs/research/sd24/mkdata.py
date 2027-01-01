@@ -11,7 +11,7 @@ rows=[tuple(map(int,l.split()[:4])) for l in open('wit.txt')]
 rows=[(c,(revN(invN(combN(c))) if c else 0),p,wx,wz) for c,p,wx,wz in rows]
 L=[]
 L.append("/-\nCopyright (c) 2026 FTQCLean contributors. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: FTQCLean contributors\n-/\nimport Mathlib.Init\n")
-L.append("/-!\n# Witness table for the order-23 case of the self-dual `(24, 2^24, 10)` question\n\nRows `(c, q, p, wx, wz)`: for the element `a = combN c` of the field `e₁ R`, `q` is a\npolynomial with `q a = u` (if `c ≠ 0`); for `λ = a`, the word `(wx | wz)` (bit masks on 24\nsites) has weight at most 8 and equals `act p (u | λ) + v` with `v` in the image of `e₂` and\northogonal to every shift of `(u | λ)`. The rows were found by a computer search\n(`docs/research/sd24/lean_tab.py`, `dump.py`, `wit.c`, `mkdata.py`) and are checked in\n`FTQCLean.Stabilizer.SelfDual24Order23Check`.\n-/\n")
+L.append("/-!\n# Witness table for the order-23 case of the self-dual `(24, 2^24, 10)` question\n\nRows `(c, q, p, wx, wz)`: for the element `a = combN c` of the field `e₁ R`, `q` is a\npolynomial with `q a = u` (if `c ≠ 0`); for `λ = a`, the word `(wx | wz)` (bit masks on 24\nsites) has weight at most 8 and equals `act p (u | λ) + v` with `v` in the image of `e₂` and\northogonal to every shift of `(u | λ)`. The rows were found by a computer search\n(`docs/research/sd24/lean_tab.py`, `dump.py`, `wit.c`, `mkdata.py`) and are checked in\n`FTQCLean.Stabilizer.CodeFamilies.SelfDual24Order23Check`.\n-/\n")
 L.append("namespace SelfDual24\n")
 CH=128
 for k in range(0,2048,CH):

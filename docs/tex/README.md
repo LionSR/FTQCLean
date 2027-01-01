@@ -48,7 +48,7 @@ One round of the measurement of a `Z`-check or an `X`-check with the data qubits
 ```
 
 The data qubits are `h-X-Y` and `v-i-Y`, the checks are `z-X-Y` and `x-X-Y`. The coordinates are those
-of `FTQCLean/FT/FowlerCircuit/Circuit.lean`.
+of `FTQCLean/FT/Surface/FowlerCircuit/Circuit.lean`.
 
 ## The matching graph
 

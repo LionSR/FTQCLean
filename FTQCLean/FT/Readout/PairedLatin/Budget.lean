@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PairedLatin.Certificate
-import FTQCLean.Stabilizer.PairedLatin.Budget
+import FTQCLean.Stabilizer.CheckCost.PairedLatin.Budget
 
 /-!
 # Simultaneous overheads at the sharp gate constant

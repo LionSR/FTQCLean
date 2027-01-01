@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.PostSelC4.Step
-import FTQCLean.FT.Threshold.AGP.CSSTapeShift
+import FTQCLean.FT.Threshold.AGP.Compiled.TapeShift
 
 /-!
 # The postselected `[[4, 2, 2]]` simulation is exact

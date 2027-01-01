@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.SpaceTimeOverhead
-import FTQCLean.FT.MalignantCounts
-import FTQCLean.FT.ThresholdTheorem
+import FTQCLean.FT.Gadget.MalignantCounts
+import FTQCLean.FT.Gadget.ThresholdTheorem
 
 /-!
 # The value of the threshold
@@ -60,7 +60,7 @@ This file makes precise what "the threshold" is and computes with it.
   the bound `C p ^ (t + 1)` they flow to infinity; the probabilities themselves are capped at `1`
   (`eventually_one_le_levelErr`).
 * Eq. (14.62) omits the term `8 (63 p)^N` for the event that all `N` attempts of an ancilla are
-  rejected (already recorded in `FTQCLean.FT.MalignantCounts`); Section 14.7.4 inherits this.
+  rejected (already recorded in `FTQCLean.FT.Gadget.MalignantCounts`); Section 14.7.4 inherits this.
 * Section 14.7.5 and Table 14.1: the largest rectangle has `490` locations, not `B = 492`; the
   book's value inherits the miscount `282` (for `280`) of the checked magic state of eq. (14.41)
   (`Steane7Threshold.rectangle_totals`). With `B = 490` the overheads for `4` and `5` levels are

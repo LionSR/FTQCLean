@@ -10,7 +10,7 @@ import FTQCLean.Quantum.Code.Qudit.Lloyd
 # The qudit quantum Hamming bound from the crude inequality
 
 The assembly of the crude route for qudit codes of any dimension `d`, the qudit form of
-`QCode.hamming_bound_of_lloyd` (`HammingSmall.lean`):
+`QCode.hamming_bound_of_lloyd` (`Quantum/Code/HammingBound/Small.lean`):
 
 * `QCode.quditHammingBound_of_crude`: if `V_t(n) B_{d²−1}(t, n, s) ≤ L_t(s)²` for
   `1 ≤ s ≤ 2t`, then every qudit code `((n, K, 2t+1))_d` of positive dimension has

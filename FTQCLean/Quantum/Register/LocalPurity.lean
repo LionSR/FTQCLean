@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Register.PauliReduction
-import FTQCLean.Quantum.Code.WeightEnumerator
+import FTQCLean.Quantum.Code.Enumerators.WeightEnumerator
 
 /-!
 # Purity decomposition on arbitrary qubit regions

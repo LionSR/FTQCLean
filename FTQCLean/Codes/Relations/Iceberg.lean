@@ -5,8 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Codes.Bounds.QuantumSaturation
-import FTQCLean.Classical.Singleton
-import FTQCLean.Stabilizer.Qudit
+import FTQCLean.Classical.Bounds.Singleton
+import FTQCLean.Stabilizer.Qudit.Prime
 
 /-!
 # Relations of the iceberg codes

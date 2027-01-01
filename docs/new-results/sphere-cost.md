@@ -11,7 +11,7 @@ Pauli words on $k$ sites. Use natural logarithms.
 For a [reliable memory](memory-direct-sum.md) with $m>0$ stages, put
 $A=A(k,t,p)$, the sharp local-stochastic count bound. If
 $0\le\epsilon<1$, `Reliable.layer_packing` in
-[MemorySphere.lean](../../FTQCLean/FT/MemorySphere.lean) gives
+[FT/Memory/CheckBudget/Sphere.lean](../../FTQCLean/FT/MemorySphere.lean) gives
 
 $$m A (V-2^r)\le\epsilon V.$$
 

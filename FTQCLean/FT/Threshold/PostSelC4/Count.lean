@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.PostSelC4.ExRec
-import FTQCLean.FT.Threshold.AGP.MalignantCheck
+import FTQCLean.FT.Threshold.AGP.Malignant.Check
 
 /-!
 # The malignant pairs of the postselected `[[4, 2, 2]]` `CNOT` exRec

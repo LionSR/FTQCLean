@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.FowlerCircuit.SmallThreshold
-import FTQCLean.FT.FowlerCircuit.CircuitSizing
-import FTQCLean.FT.FowlerCircuit.UnitScaling
+import FTQCLean.FT.Surface.FowlerCircuit.SmallThreshold
+import FTQCLean.FT.Surface.FowlerCircuit.CircuitSizing
+import FTQCLean.FT.Surface.FowlerCircuit.UnitScaling
 
 /-!
 # Reducing decoder size

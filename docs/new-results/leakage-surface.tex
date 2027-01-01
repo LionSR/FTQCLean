@@ -88,7 +88,7 @@ certificate modules (\lean{FTQCLean/Cert/PackedCircuit.lean},
 $d=3,5$ certificates are \textbf{open}.\\
 R3 & Without leakage reduction & \textbf{Refuted} (no threshold) for persistent leakage and
 polynomially many rounds (Proposition~\ref{prop:persistent}, Lean:
-\lean{LeakagePersistent.lean}). With a bounded
+\lean{FT/Counting/Leakage/Persistent.lean}). With a bounded
 lifetime the threshold \textbf{survives} with polynomial degradation $\Delta_\ell=O(\ell^2)$
 (Theorem~\ref{thm:leak}).\\
 R4 & Skip-gate leakage (2611.28219) & \textbf{Conditional}. Skipped gates are Clifford, not Pauli,
@@ -101,7 +101,7 @@ region $3a+b+5ab<1$ (equivalent to Theorem~\ref{thm:aniso}(b),
 \lean{Toric.Spacetime.anisotropic\_closed\_form\_iff} and \lean{exists\_anisotropic\_threshold})
 and the tail bound $p_{\rm th}(q)\ge(1/2-q)^4/64$ (Corollary~\ref{cor:tail},
 \lean{exists\_anisotropic\_threshold\_of\_tail}) are formalized in Lean
-(\lean{ToricSpacetimeAnisotropic.lean}). The sharper SAW regions (Theorem~\ref{thm:aniso}(a),(c),
+(\lean{FT/Counting/Toric/SpacetimeAnisotropic.lean}). The sharper SAW regions (Theorem~\ref{thm:aniso}(a),(c),
 Table~\ref{tab:region}) are proved on paper with computer-assisted exact counts and are not
 formalized in Lean.\\
 \bottomrule
@@ -148,7 +148,7 @@ logically from it, then $|\mathrm{occ}(F)|\ge L$ (\lean{distance\_lower}).
 the two winding functionals of one sector. These are additive over locations. A history differs
 logically from another iff for some sector the sums over locations of the winding terms differ.
 This uses \lean{pauliCorrection\_iff} and the last record. We copy the private lemmas of
-\lean{ToricCircuitWitness.lean} into our file.
+\lean{FT/Counting/ToricCircuit/Witness.lean} into our file.
 \item[(F5)] \emph{Components.} If $\sum_{v\in S}f(v)\neq0$ in an abelian group, some connected
 component $C$ of $S$ (in any graph $H$) is isolated from $S\setminus C$ and has
 $\sum_{v\in C}f(v)\neq0$ (\lean{SimpleGraph.exists\_isolated\_connected\_sum\_ne\_zero}).
@@ -591,14 +591,14 @@ needed modules are not on the current tree.
 are not formalized in Lean and rest on exact enumeration code that was not kernel-checked. The
 closed-form region (Theorem~\ref{thm:aniso}(b), equivalent to $3a+b+5ab<1$) and
 Corollary~\ref{cor:tail} need no computation and are formalized in
-\lean{FTQCLean/FT/Counting/ToricSpacetimeAnisotropic.lean}.
+\lean{FTQCLean/FT/Counting/Toric/SpacetimeAnisotropic.lean}.
 \item Upper bounds on thresholds (the $(1/2-q)^2$ scaling, the $1/\ell$ scaling with lifetime) are
 heuristic only.
 \end{itemize}
 
 \section*{Lean declarations}
 \begin{itemize}
-\item \lean{FTQCLean/FT/Counting/LeakageThreshold.lean} (namespace \lean{Toric.Extraction}):
+\item \lean{FTQCLean/FT/Counting/Leakage/Threshold.lean} (namespace \lean{Toric.Extraction}):
 \lean{Mechanism.exists\_mechanism\_witness}, \lean{Mechanism.graph\_degree\_le},
 \lean{Mechanism.exists\_minimum}, \lean{Mechanism.estimate\_spec}, \lean{Mechanism.failureMass\_le},
 \lean{Mechanism.le\_mul\_card\_of\_logical}, \lean{Mechanism.supportLaw\_isLocalStochastic},
@@ -606,14 +606,14 @@ heuristic only.
 \lean{Leakage.graph\_degree\_le}, \lean{Leakage.failureMass\_le},
 \lean{Leakage.le\_mul\_card\_of\_logical}, \lean{Leakage.unaware\_failureMass\_le},
 \lean{Leakage.failureMass\_tendsto\_zero}.
-\item \lean{FTQCLean/FT/Counting/LeakagePersistent.lean} (namespace \lean{Toric.Extraction.Leakage}):
+\item \lean{FTQCLean/FT/Counting/Leakage/Persistent.lean} (namespace \lean{Toric.Extraction.Leakage}):
 \lean{footprintPersistent}, \lean{records\_loopAssignment},
 \lean{circuitLogicalFailure\_loopAssignment},
 \lean{circuitLogicalFailure\_or\_of\_circuitLogicalFailure},
 \lean{explains\_loopAssignment\_of\_allLoopLeaked}, \lean{prob\_allLoopLeaked\_ge},
 \lean{persistent\_leakage\_lower\_bound}, \lean{persistent\_lower\_bound\_ge\_of\_log},
 \lean{persistent\_lower\_bound\_tendsto\_half}.
-\item \lean{FTQCLean/FT/Counting/ToricSpacetimeAnisotropic.lean} (namespace \lean{Toric.Spacetime}):
+\item \lean{FTQCLean/FT/Counting/Toric/SpacetimeAnisotropic.lean} (namespace \lean{Toric.Spacetime}):
 \lean{exists\_anisotropic\_threshold}, \lean{anisotropic\_closed\_form\_iff},
 \lean{anisotropic\_tail\_condition}, \lean{exists\_anisotropic\_threshold\_of\_tail}.
 \end{itemize}

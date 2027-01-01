@@ -5,8 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSS.Logical
 import FTQCLean.FT.Tower.CSS.NumCert
-import FTQCLean.FT.Tower.SingleFault
-import FTQCLean.FT.Tower.Tracking
+import FTQCLean.FT.Tower.Gadgets.SingleFault
+import FTQCLean.FT.Tower.Certificates.Tracking
 
 /-!
 # The certificate of the gadgets of a self-dual CSS code

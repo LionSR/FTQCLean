@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Binary.F2
-import FTQCLean.FT.Assumptions.NoiseModels
+import FTQCLean.FT.Noise.Models.NoiseModels
 import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!

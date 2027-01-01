@@ -60,7 +60,7 @@ stabilizer group and on the canonical logical Pauli group, together with the
 physical Hilbert-space encoder intertwining $UE = EV$—in Section~5.
 
 \section{What is formalized}
-Module \texttt{FTQCLean/Stabilizer/HGPCliffordGeneration.lean} works with the
+Module \texttt{FTQCLean/Stabilizer/ProductCodes/HGP/CliffordGeneration.lean} works with the
 logical stabilizer subspace $S\subseteq\mathbb F_2^{2k}$ (signs dropped):
 \begin{itemize}
 \item \leanid{HGPCliffordGeneration.IsCSS} ($S$ is closed under projection to
@@ -77,17 +77,17 @@ logical stabilizer subspace $S\subseteq\mathbb F_2^{2k}$ (signs dropped):
 
 \textbf{Scope restriction (logical stabilizer model).} The gadgets enter through
 their logical actions. That the physical gadgets have these actions is proved
-separately: homomorphic CNOTs (\texttt{Stabilizer/HGPHomomorphism.lean}),
+separately: homomorphic CNOTs (\texttt{Stabilizer/ProductCodes/HGP/Homomorphism.lean}),
 horizontal and grid PPMs at the level of logical classes
-(\texttt{Stabilizer/HGPHorizontalPPM.lean},
-\texttt{Stabilizer/HGPGridPPM.lean}, \texttt{Stabilizer/HGPGridPPMReadout.lean}).
+(\texttt{Stabilizer/ProductCodes/HGP/HorizontalPPM.lean},
+\texttt{Stabilizer/ProductCodes/HGP/GridPPM.lean}, \texttt{Stabilizer/ProductCodes/HGP/GridPPMReadout.lean}).
 The composition of these physical statements with the logical model and the
 discarding of ancilla blocks (restriction of the stabilizer subspace) are not
 formalized. The positive generation statement and the depth count are treated
 in Sections~6 and~7.
 
 \section{The fold-transversal gadgets of a symmetric code}
-Module \texttt{FTQCLean/Stabilizer/HGPFoldGadgets.lean} treats H-SWAP and CZ-S
+Module \texttt{FTQCLean/Stabilizer/ProductCodes/HGP/FoldGadgets.lean} treats H-SWAP and CZ-S
 at the binary (sign-free) stabilizer level on $\mathrm{HGP}(H,H)$, with qubits
 $(n\times n)\sqcup(r\times r)$ and the transpose
 $\tau:(a,b)\mapsto(b,a)$ (\leanid{HGPFold.transpose}):
@@ -122,7 +122,7 @@ $\tau:(a,b)\mapsto(b,a)$ (\leanid{HGPFold.transpose}):
 dropped; they are treated in Section~5.
 
 \section{Signs: the $S$/$S^\dagger$ sublattice condition}
-Module \texttt{FTQCLean/FT/HGPFoldSigned.lean} realizes H-SWAP and CZ-S on
+Module \texttt{FTQCLean/FT/ConstantOverhead/HGP/FoldSigned.lean} realizes H-SWAP and CZ-S on
 $\mathrm{HGP}(H,H)$ as Clifford circuits (the fold layers of the joint frame
 of Zhou et al.~\cite{Z24}) and proves that they carry every product of checks
 to a product of checks with sign $+1$. The CZ-S circuit applies $S$ on the
@@ -142,7 +142,7 @@ H-SWAPs and CZ-Ss preserves the signed stabilizer group) and
 
 \textbf{Logical signs and code-space unitaries (complete).} The earlier
 stabilizer-only sign restriction is completely discharged in
-\texttt{FTQCLean/FT/HGPFoldLogicalSigns.lean}. For any $B$ blocks of
+\texttt{FTQCLean/FT/ConstantOverhead/HGP/FoldLogicalSigns.lean}. For any $B$ blocks of
 $\mathrm{HGP}(H,H)$ with a common information set $I$ for $\ker H$, the
 canonical logical basis lifts to an injective group homomorphism of signed
 Pauli groups \leanid{HGPFold.hgpLogicalEmbed}
@@ -182,7 +182,7 @@ The remaining scope restrictions of this note are those of Section~7
 routes noted in Section~6.
 
 \section{Generation in the logical binary symplectic model}
-Module \texttt{FTQCLean/Stabilizer/HGPFoldGeneration.lean} proves, for logical
+Module \texttt{FTQCLean/Stabilizer/ProductCodes/HGP/FoldGeneration.lean} proves, for logical
 qubits $\kappa\times\kappa$ (one information set $\kappa$ on both factors),
 that the logical actions of H-SWAP
 ($\left(\begin{smallmatrix}0&P\\P&0\end{smallmatrix}\right)$, $P$ the permutation matrix
@@ -199,7 +199,7 @@ by H-SWAP gives upper-triangular transvections $U_q$, and $H_q=U_qS_qU_q$;
 then the generation of $\mathrm{Sp}(2k,\mathbb F_2)$ by $H$, $S$ and CNOT.
 
 \textbf{Hilbert-space measurement-based in-block $\mathrm{CNOT}$ realization
-(resolved).} Module \texttt{FTQCLean/FT/HGPInBlockCNOT.lean} discharges the
+(resolved).} Module \texttt{FTQCLean/FT/ConstantOverhead/HGP/Teleportation/InBlockCNOT.lean} discharges the
 earlier in-block $\mathrm{CNOT}$ primitive restriction by formalizing
 \cite[Fig.~\texttt{fig:Clifford\_circuits}(c)]{X24} directly on the physical
 Hilbert space:
@@ -244,13 +244,13 @@ through transversal Hadamards with swaps and $\lvert i\rangle$ preparation,
 and the physical realization of the individual GPPM projectors as
 homomorphic-measurement Kraus channels (their stabilizer-class and
 mask-code realizations are proved in \texttt{Codes/HGPMaskCode.lean} and
-\texttt{Stabilizer/HGPGridPPMReadout.lean}).
+\texttt{Stabilizer/ProductCodes/HGP/GridPPMReadout.lean}).
 
 \section{The depth count}
 The second claim, $O(k^{3/4})$ logical cycles for a layer of $\Theta(k)$
 Clifford gates, is a constructive compilation with $m = \Theta(k^{1/4})$
 (sparse clusters in $O(m\sqrt k)$ cycles, dense clusters in $O(k/m)$).
-Module \texttt{FTQCLean/Stabilizer/HGPCliffordDepth.lean} formalizes its
+Module \texttt{FTQCLean/Stabilizer/ProductCodes/HGP/CliffordDepth.lean} formalizes its
 counting:
 \begin{itemize}
 \item \leanid{HGPCliffordDepth.exists_sparse_schedule}: CNOTs grouped into

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.AGP.Circuit
-import FTQCLean.FT.Tower.SteaneGadgets
+import FTQCLean.FT.Tower.CSS.Circuits.SteaneGadgets
 
 /-!
 # Runs of CSS circuits with classically controlled wiring

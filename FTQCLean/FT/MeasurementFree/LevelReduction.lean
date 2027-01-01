@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MeasurementFree.SteaneEC
 import FTQCLean.FT.MeasurementFree.ClassicalThreshold
-import FTQCLean.FT.GenericThreshold
+import FTQCLean.FT.Gadget.GenericThreshold
 
 /-!
 # A threshold for measurement-free fault tolerance
@@ -56,9 +56,9 @@ figure in `SteaneEC`, not a circuit here).
 ## Not formalized
 
 Concatenation (the tower of levels is a hypothesis of `toleratesRate_of_lt_thresholdRate`, as
-for every protocol of `FTQCLean.FT.GenericThreshold`), measurement-free gates and preparation
+for every protocol of `FTQCLean.FT.Gadget.GenericThreshold`), measurement-free gates and preparation
 gadgets beyond the ideal ones with located errors, and the noise model of the coherent classical
-circuits beyond the Pauli frame (`FTQCLean.FT.Assumptions.FreshAncilla` treats the coherent
+circuits beyond the Pauli frame (`FTQCLean.FT.Noise.FreshAncillas.FreshAncilla` treats the coherent
 correction as a channel).
 
 Sources: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),

@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceFactoryStatic
+import FTQCLean.FT.Surface.Factory.Static
 
 /-!
 # Why a normalized fallback must count as a failure

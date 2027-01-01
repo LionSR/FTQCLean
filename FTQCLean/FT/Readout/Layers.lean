@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Coding.Hamming
-import FTQCLean.FT.Readout.Letters
+import FTQCLean.FT.Readout.Clocks.Letters
 import Mathlib.LinearAlgebra.Matrix.Permutation
 
 /-!

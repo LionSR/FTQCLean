@@ -1,7 +1,7 @@
 # Fault tolerance under power-law correlated noise: the exponent α ≤ D
 
 Status: paper. The proposition of §3.1 was formalized (commit efa12a70, 404 lines) and then not kept,
-because `LocalDecoder.Sweep.Circuit.power_law_no_memory` (FT/Sweep/LongRangeFailure.lean) already
+because `LocalDecoder.Sweep.Circuit.power_law_no_memory` (FT/LocalDecoder/SweepingMachine/Environment/LongRangeFailure.lean) already
 proves the same mean-field construction for the toric code in `D = 2`, with a stronger conclusion
 (no recovery works).
 A referee check (a separate reviewing agent) found the errors corrected below; its labels E1–E4, G1–G2 are cited. Quotes were read through a fetch tool, from the arXiv HTML of
@@ -80,13 +80,13 @@ for stochastic noise.
 ## 2. The library, to avoid duplication
 
 * `LocalDecoder.Sweep.Circuit.bath_memory` (branch `claude/local-decoders-lean`,
-  `FT/Sweep/BathMemory.lean`): local noise of Aliferis–Gottesman–Preskill with a common
+  `FT/LocalDecoder/SweepingMachine/Environment/BathMemory.lean`): local noise of Aliferis–Gottesman–Preskill with a common
   finite-dimensional environment; "no direct interaction of distant qubits". Not about `z`.
 * `docs/research/noncommuting_bath_proof.md` (same branch, paper only): a Gaussian dephasing bath
   with Weyl operators. The vacuum condition (Q), `sup_l Σ_m 96 |⟨f_l, f_m⟩| ≤ q_v²`, is of
   Ng–Preskill type and includes `Im⟨f_l, f_m⟩`. The thermal excess may decay as any power,
   through `gaussian_memory`. The note says itself: "No gain in the condition at T = 0."
-* `FT/HistoryState.lean`, `FT/WeylHistory.lean`: the history algebra and the kernel `Γ`. They
+* `FT/Hamiltonian/BosonicBath/HistoryState.lean`, `FT/Hamiltonian/BosonicBath/WeylHistory.lean`: the history algebra and the kernel `Γ`. They
   are the right tools for the bath version of §3.2.
 
 Nothing in the library or the notes addresses whether `z ≤ D` can be tolerated.

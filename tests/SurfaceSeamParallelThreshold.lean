@@ -1,4 +1,4 @@
-import FTQCLean.FT.Counting.SurfaceSeamParallelThreshold
+import FTQCLean.FT.Counting.LatticeSurgery.SurfaceSeamParallelThreshold
 
 /-! Physical support, zero noise, uniformity and disjoint-region composition. -/
 

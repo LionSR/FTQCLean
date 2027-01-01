@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceParallelStep
+import FTQCLean.FT.Surface.Register.Parallel.Step
 
 /-! Physical support, witnesses for both frames, and adaptive branch accounting. -/
 

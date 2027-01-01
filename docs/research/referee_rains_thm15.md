@@ -59,7 +59,7 @@ The coefficients are right: `l = t − k` in the even case and `l = t − 1 − 
 
 There is a shorter argument, and it needs no transport of certificates: `C ⊗ |0⟩^{⊗m}` is itself a code of length `6t − 2` with the same `K` and distance `≥ 2t + 1`, and such a code was just excluded. For the distance: an operator `E₁ ⊗ E₂` on a set `S` acts on the code as `⟨0|E₂|0⟩ E₁`, and `E₁` is supported on fewer than `d` of the first qubits.
 
-The transported certificate is also correct. For one qubit in `|0⟩` the enumerators are `x + y`, `x + y` and `2y`. The two sides of the pairing are linear in `A`, so the formula for `w'` holds as an identity. `RainsGeneral.lean` checks only `m ≤ 5` and `t ≤ 9`, as the note says. It gets shorter lengths from the case `t − 1`; for `t = 8, 9` it uses other certificates than the closed form.
+The transported certificate is also correct. For one qubit in `|0⟩` the enumerators are `x + y`, `x + y` and `2y`. The two sides of the pairing are linear in `A`, so the formula for `w'` holds as an identity. `Quantum/Code/Rains/General.lean` checks only `m ≤ 5` and `t ≤ 9`, as the note says. It gets shorter lengths from the case `t − 1`; for `t = 8, 9` it uses other certificates than the closed form.
 
 ## 3. Small points
 

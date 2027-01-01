@@ -5,8 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Binary.F2
 import FTQCLean.Classical.ReedMuller.Basic
-import FTQCLean.Classical.CoveringRadius
-import FTQCLean.Classical.PlessMoments
+import FTQCLean.Classical.Bounds.CoveringRadius
+import FTQCLean.Classical.Weights.PlessMoments
 
 /-!
 # The covering radius of the first-order Reed-Muller codes

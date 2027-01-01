@@ -3,26 +3,27 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Threshold
-import FTQCLean.FT.Assumptions.NonMarkovianLevelReduction
-import FTQCLean.FT.Assumptions.NonMarkovianModel
+import FTQCLean.FT.Tower.BitCircuit.Threshold
+import FTQCLean.FT.Hamiltonian.NonMarkovian.LevelReduction
+import FTQCLean.FT.Hamiltonian.NonMarkovian.Model
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Theorem 15.5 for coherent non-Markovian noise, unconditionally, for concatenated bit circuits
 
-`FTQCLean.FT.Assumptions.NonMarkovianLevelReduction` proves Theorem 15.5 for a tower of level
+`FTQCLean.FT.Hamiltonian.NonMarkovian.LevelReduction` proves Theorem 15.5 for a tower of level
 reductions given as a hypothesis (`hstep`), supplied only for one level of a one-block circuit.
 This file proves it **with no hypothesis on the levels**, end to end in Hilbert space, for the
-concatenated repetition-code tower of bit circuits of `FTQCLean.FT.Tower.Threshold`: from a
-coherent non-Markovian noise model on the level-`L` circuit to the probability of a wrong
+concatenated repetition-code tower of bit circuits of `FTQCLean.FT.Tower.BitCircuit.Threshold`: from
+a coherent non-Markovian noise model on the level-`L` circuit to the probability of a wrong
 outcome, with the polylogarithmic overhead.
 
 ## The model
 
-* **Circuits.** The bit circuits of `FTQCLean.FT.Tower.Circuit` (one-bit gates with classical
-  control, two-bit gates, non-destructive `Z` measurements), concatenated with the repetition
-  code of length `2 t + 1` (`BitTower.tower`): multi-block circuits with overlapping exRecs.
+* **Circuits.** The bit circuits of `FTQCLean.FT.Tower.BitCircuit.Circuit` (one-bit gates with
+  classical control, two-bit gates, non-destructive `Z` measurements), concatenated with the
+  repetition code of length `2 t + 1` (`BitTower.tower`): multi-block circuits with overlapping
+  exRecs.
 * **Computer and bath** (Definition 15.2 at the level of locations). The state space is
   `ℓ²(St) ⊗ H` (`CoherentTower.StateSp`): the bits and the classical register (which, as in the
   book, are part of the quantum system), and a bath `H`, any normed complex space, possibly
@@ -82,14 +83,14 @@ outcome, with the polylogarithmic overhead.
   badness of later exRecs, hence not local (`NonMarkovianLevel.badness_not_local`). The correct
   count gives the exponent `⌊(t + 1) / 2⌋` per level instead of `t + 1`
   (`mul_card_le_of_subset_ubad`); a threshold then needs `t ≥ 3` (or the truncation chains of
-  `FTQCLean.FT.Assumptions.NonMarkovianLevelReduction`, done there for one-block circuits only).
+  `FTQCLean.FT.Hamiltonian.NonMarkovian.LevelReduction`, done there for one-block circuits only).
 * The book bounds the output by trace distance `2 ‖ψ_B‖` (eq. (15.103)); for a computation with a
   deterministic ideal outcome the wrong outcomes have probability at most `‖ψ_B‖ ^ 2`
   (`wrongProb_add_le`).
 
 ## Restrictions (explicit)
 
-* Bit circuits (the bit-flip model of `FTQCLean.FT.Tower.Circuit`): the ideal gates map
+* Bit circuits (the bit-flip model of `FTQCLean.FT.Tower.BitCircuit.Circuit`): the ideal gates map
   computational basis states to computational basis states. The noise, however, is arbitrary on
   the support of a faulty location (any operator, coherent superpositions and phases included).
 * The repetition code with `t ≥ 3` (`2 ≤ r`, `2 r ≤ t + 1`); the instance is `t = 3`.

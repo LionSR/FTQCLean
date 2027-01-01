@@ -18,7 +18,7 @@ are logical `Z`s and the columns logical `X`s.
 The order of the `CNOT`s matters: the `X`-checks are measured row by row and the `Z`-checks column
 by column, so that a hook of an `X`-check flips the parity of only one row and a hook of a `Z`-check
 that of only one column. In the other order a hook lies along a logical operator
-(`FT/CircuitTV/RotatedBadOrder.lean`).
+(`FT/CircuitMemory/TimeVarying/RotatedBadOrder.lean`).
 
 ## Main results
 

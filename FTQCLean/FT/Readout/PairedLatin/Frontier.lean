@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PairedLatin.Obstruction
-import FTQCLean.FT.Readout.ShortPrices
-import FTQCLean.Stabilizer.PairedLatin.Rates
+import FTQCLean.FT.Readout.Bounds.ShortPrices
+import FTQCLean.Stabilizer.CheckCost.PairedLatin.Rates
 
 /-!
 # Optimizing the clock and the hardware at a fixed gate premium

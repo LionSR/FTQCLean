@@ -1,6 +1,6 @@
 # Plan: background noise for Lake's decoder in two dimensions at `v = ∞`
 
-**Status: a plan. Proved so far: `FTQCLean/FT/Lake/TwoDInf.lean`, which contains the decoder
+**Status: a plan. Proved so far: `FTQCLean/FT/LocalDecoder/Lake/TwoDInf.lean`, which contains the decoder
 (Lake, arXiv:2506.03266v4, Def. 3.4, `D = 2`, `v = ∞`), the reduction of one row to the line,
 and the slowness of the isolated pattern (`LakeTwoD.pattern_slow`). Everything below is not
 proved.**

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Bounds
-import FTQCLean.Quantum.Code.Singleton
+import FTQCLean.Quantum.Code.Enumerators.Singleton
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors

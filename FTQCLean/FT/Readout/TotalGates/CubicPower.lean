@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.CubicBounds
 import FTQCLean.FT.Readout.TotalGates.Power
-import FTQCLean.Stabilizer.TripartiteLatin.PowerBudget
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.PowerBudget
 
 /-!
 # Polynomial separation at the same nominal surcharge

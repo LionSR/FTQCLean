@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.Delsarte
-import FTQCLean.Classical.BinaryMacWilliams
-import FTQCLean.Classical.QaryMacWilliams
+import FTQCLean.Classical.Weights.Delsarte
+import FTQCLean.Classical.Weights.BinaryMacWilliams
+import FTQCLean.Classical.Weights.QaryMacWilliams
 
 /-!
 # Weight enumerators of a code and a coset, for codes with transversal `T`

@@ -57,7 +57,7 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   $\tfrac54 K (c+1) |D|$ of the stabilizers
   (\leanid{SingleShot.MaxRun.round}). The condition $|U| \le \gamma_0\sqrt n$ is
   replaced by $|E| + 2K|\sigma_0| < W$, which bounds every intermediate residual.
-  \item In \texttt{FTQCLean/FT/SingleShotParallelHGP.lean}, the mass hypothesis
+  \item In \texttt{FTQCLean/FT/ConstantOverhead/SingleShot/ParallelHGP.lean}, the mass hypothesis
   \leanid{SingleShot.Mass} is discharged unconditionally from
   \leanid{SingleShot.Key} (\leanid{SingleShot.mass_of_key}, with
   $m = 1/(4 w \chi)$ and $c_2 = 16$, implementing the per-generator repair of
@@ -70,15 +70,15 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   Proposition~\texttt{error\_qubits\_syn} at the paper's exact $\delta < 1/16$
   and $0 < \beta < 1 - 16\delta$ is also proved
   (\leanid{HGPSSF.FGL.proposition14_of_expansion}).
-  \item In \texttt{FTQCLean/FT/SingleShotParallelPercolation.lean}, locality of
+  \item In \texttt{FTQCLean/FT/ConstantOverhead/SingleShot/ParallelPercolation.lean}, locality of
   maximal parallel rounds on the augmented cluster graph
   (\leanid{SingleShotPerc.MaxRun.restrict_parClusterGraph}) gives whole-residual
   percolation for $O(\log |\sigma_0|)$-sweep parallel runs under local
   stochastic noise (\leanid{SingleShotPerc.Parallel.prob_fails_le},
   \leanid{HGPSSF.hgp_parallel_prob_fails_le},
   \leanid{HGPSSF.exists_gallager_parallel_random}).
-  \item In \texttt{FTQCLean/FT/SingleShotParallelFGL.lean} and
-  \texttt{FTQCLean/FT/SingleShotParallelFGLPercolation.lean}, the entire
+  \item In \texttt{FTQCLean/FT/ConstantOverhead/SingleShot/ParallelFGL.lean} and
+  \texttt{FTQCLean/FT/ConstantOverhead/SingleShot/ParallelFGLPercolation.lean}, the entire
   parallel single-shot decoder and whole-residual percolation are proved at the
   paper's exact expansion and threshold parameters $\delta < 1/16$ and
   $0 < \beta < 1 - 16\delta$ (\leanid{HGPSSF.FGL.exists_fglMass_of_expansion},
@@ -87,7 +87,7 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   \leanid{HGPSSF.FGL.exists_parallel_fgl_of_expansion},
   \leanid{HGPSSF.FGL.prob_fails_parallel_le},
   \leanid{HGPSSF.FGL.exists_parallel_percolation_of_expansion}).
-  \item In \texttt{FTQCLean/FT/SingleShotParallelFGLResidual.lean}, subset-level
+  \item In \texttt{FTQCLean/FT/ConstantOverhead/SingleShot/ParallelFGLResidual.lean}, subset-level
   local-stochastic residual witnesses (Lemma~\texttt{np small witness} and
   Theorem~\texttt{np correction}) are proved for arbitrary nonempty subsets
   $T$ after $O(\log |\sigma_0|)$ parallel sweeps at the exact $\delta < 1/16$

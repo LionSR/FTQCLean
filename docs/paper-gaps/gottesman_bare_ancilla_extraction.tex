@@ -19,7 +19,7 @@ restriction (\leanid{ExtractionSchedule.XFirst}) has been replaced throughout th
 fault effects, and the full single-shot physical engine (\leanid{SingleShotBlocks.Phys.Spec},
 \leanid{SingleShotCSS.CSSProtocol.PhysData}) by the exact necessary and sufficient even-overlap
 ordering condition \leanid{ExtractionSchedule.EvenOrder} (subsuming $X$-first, $Z$-first, and
-layered non-overlapping generator schedules; \texttt{FTQCLean/FT/HGPFastExtraction.lean} now
+layered non-overlapping generator schedules; \texttt{FTQCLean/FT/ConstantOverhead/HGP/FastExtraction.lean} now
 supplies both a depth-$(3D+2)$ staggered witness \leanid{HGPSSF.exists_evenOrder_hgp_threeD} and a
 palindromic degree-optimal witness \leanid{HGPSSF.exists_evenOrder_hgp_twoD} of depth
 $2D+(D\bmod 2)+2$—matching the exact degree lower bound
@@ -69,11 +69,11 @@ preparation and the measurement, and that
 Two valid schedules of depth $S_1$ give such a slot of $2S_1+2$ steps
 (\leanid{ExtractionSchedule.XFirst.slot}); for $\mathrm{hgp}(H,H)$ with bits and checks of degree
 at most $D$, greedy edge colouring gives $S_1=3D-1$, so $S_0=2(3D-1)+2=6D$
-(\leanid{HGPSSF.exists_xfirst_hgp}, \texttt{FTQCLean/FT/ExtractionCompat.lean}).
+(\leanid{HGPSSF.exists_xfirst_hgp}, \texttt{FTQCLean/FT/ConstantOverhead/Protocol/ExtractionCompat.lean}).
 
 In the $X$ picture of a CSS circuit a $\ket+$ preparation carries a fresh uniform tape bit $w'$,
 a $\ket0$ preparation carries $0$, and the $Z$ picture is the reverse. Under~(\ref{eq:xfirst})
-the slot program of \texttt{FTQCLean/FT/Tower/ExtractionProgramCSS.lean} satisfies, without
+the slot program of \texttt{FTQCLean/FT/Tower/CSS/Circuits/ExtractionProgramCSS.lean} satisfies, without
 faults,
 \begin{align*}
   \mathrm{rec}(c) &= \textstyle\sum_q (H_X)_{cq}\,x_q, &
@@ -91,14 +91,14 @@ the writing ancilla at the earlier steps (\leanid{CSSTower.ExtProg.flipX},
 
 The fault spreads of the counted locations (one per qubit and time step) onto the error
 coordinates of the single-shot engine are \leanid{PhysEff.effX} and \leanid{PhysEff.effZ}
-(\texttt{FTQCLean/FT/SingleShotPhysEff.lean}): every spread has at most $\max(2,r)$ coordinates,
+(\texttt{FTQCLean/FT/ConstantOverhead/SingleShot/PhysEff.lean}): every spread has at most $\max(2,r)$ coordinates,
 $r$ the row weight of the checks of the other sector (\leanid{PhysEff.card_effX_le}), and every
 coordinate is reached from at most $S_0$ locations (\leanid{PhysEff.mult_effX_le}); for
 $\mathrm{hgp}(H,H)$ this is $\mathrm{sc}=2D$ and $K'=S_0$ (\leanid{PhysEff.exists_hgp_eff}).
 
 The physical circuit of the whole engine uses any \leanid{ExtractionSchedule.EvenOrder} slot
-(\leanid{SingleShotBlocks.Phys.Spec}, \texttt{FTQCLean/FT/Tower/PhysCircuit.lean}, and
-\leanid{SingleShotCSS.CSSProtocol.PhysData}, \texttt{FTQCLean/FT/HGPSingleShotPhysProtocol.lean}):
+(\leanid{SingleShotBlocks.Phys.Spec}, \texttt{FTQCLean/FT/Tower/SingleShotEngine/Circuit.lean}, and
+\leanid{SingleShotCSS.CSSProtocol.PhysData}, \texttt{FTQCLean/FT/ConstantOverhead/HGP/Overhead/PhysProtocol.lean}):
 in every round the transversal measurements of the boundary, the gate step, and the slot of every
 live block, with a fresh bare ancilla for every check, block and round. The syndromes its
 controller reads from the record are the engine's measured syndromes of the error vectors of the
@@ -166,7 +166,7 @@ threshold of the engine, which decreases with both, is smaller by a constant fac
 The restrictions change constants only, and line 432 of~\cite{G14} endorses the bare-ancilla
 method for the theorem. Ordering restriction~(i) ($X$-sector first) is now fully eliminated across
 the slot program, fault effects, and the full single-shot physical engine:
-\texttt{FTQCLean/FT/Tower/ExtractionEvenOrder.lean} replaces~(\ref{eq:xfirst}) by the exact
+\texttt{FTQCLean/FT/Tower/CSS/Circuits/ExtractionEvenOrder.lean} replaces~(\ref{eq:xfirst}) by the exact
 even-overlap ordering condition \leanid{ExtractionSchedule.EvenOrder}, proving the dual
 $Z$-sector parity symmetry under $H_XH_Z^{\mathsf T}=0$
 (\leanid{ExtractionSchedule.EvenOrder.evenXBeforeZ}), subsumption of \leanid{XFirst}, $Z$-first,
@@ -188,7 +188,7 @@ spread ($\le\max(2,r)$), and multiplicity ($\le S_0$) bounds for every \leanid{E
 What remains for the source's extraction is Shor's verified cat-state ancillas, with the
 post-selection factor $1/(1-pA)$, which the circuit formalism of the development does not model.
 The constant-depth question for bare-ancilla slots on $\mathrm{hgp}(H,H)$ is now resolved down to
-the exact degree lower bound in \texttt{FTQCLean/FT/HGPFastExtraction.lean}:
+the exact degree lower bound in \texttt{FTQCLean/FT/ConstantOverhead/HGP/FastExtraction.lean}:
 \leanid{ExtractionSchedule.EvenOrder.row_weight_add_two_le_X} and
 \leanid{ExtractionSchedule.EvenOrder.row_weight_add_two_le_Z} prove that every
 \leanid{EvenOrder} slot has depth at least $\mathrm{rowWeight}+2$; K\"onig's bipartite
@@ -211,10 +211,10 @@ alongside \leanid{SingleShotCSSFamily.constant_overhead_protocol_phys_threeD}). 
 of the whole engine (gate steps, read-out, the staggered slots of all blocks), whose locations
 these effects are for, is assembled from the slot program and realises the engine's records
 (the section on the statement formalized). The scope restriction on the extraction is cited by
-\texttt{FTQCLean/FT/Tower/ExtractionProgramCSS.lean}, \texttt{FTQCLean/FT/SingleShotPhysEff.lean},
-\texttt{FTQCLean/FT/Tower/PhysCircuit.lean}, \texttt{FTQCLean/FT/Tower/PhysCircuitLaw.lean},
-\texttt{FTQCLean/FT/HGPSingleShotPhysLaw.lean}, \texttt{FTQCLean/FT/HGPSingleShotPhysProtocol.lean}
-and \texttt{FTQCLean/FT/HGPSingleShotPhysGuarantee.lean}.
+\texttt{FTQCLean/FT/Tower/CSS/Circuits/ExtractionProgramCSS.lean}, \texttt{FTQCLean/FT/ConstantOverhead/SingleShot/PhysEff.lean},
+\texttt{FTQCLean/FT/Tower/SingleShotEngine/Circuit.lean}, \texttt{FTQCLean/FT/Tower/SingleShotEngine/CircuitLaw.lean},
+\texttt{FTQCLean/FT/ConstantOverhead/HGP/Overhead/PhysLaw.lean}, \texttt{FTQCLean/FT/ConstantOverhead/HGP/Overhead/PhysProtocol.lean}
+and \texttt{FTQCLean/FT/ConstantOverhead/HGP/Overhead/PhysGuarantee.lean}.
 
 \begin{thebibliography}{2}
 \bibitem{G14}

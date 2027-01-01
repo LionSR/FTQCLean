@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.TernaryGolay
-import FTQCLean.Classical.Bounds
+import FTQCLean.Classical.Bounds.HammingAndGilbertVarshamov
 
 /-!
 # The ternary Golay code is perfect, and the quantum ternary Golay code `[[11, 1, 5]]_3`

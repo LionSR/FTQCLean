@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.PostSelC4.Segments
-import FTQCLean.FT.Threshold.AGP.CSSLeadingEC
+import FTQCLean.FT.Threshold.AGP.ExRec.LeadingEC
 
 /-!
 # The postselected `[[4, 2, 2]]` simulation of one location

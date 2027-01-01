@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Cert.BitPrimitives
-import FTQCLean.Stabilizer.CheckRealization
+import FTQCLean.Stabilizer.CheckCost.Layouts.CheckRealization
 
 /-!
 # Certificates for distance-three check matrices

@@ -37,7 +37,7 @@ $c\mapsto c_0\ket{\bar0'}+c_1\ket{\bar1'}$. The Lean statements are
 \leanid{LatticeSurgery.xxMerge_prob},
 \leanid{LatticeSurgery.grownBlock_ket_zero_eq_ketX} and
 \leanid{LatticeSurgery.grownBlock_grownBlock_ket_zero} in
-\texttt{FTQCLean/FT/LatticeSurgeryMergeIsometry.lean}.
+\texttt{FTQCLean/FT/Surface/LatticeSurgery/MergeIsometry.lean}.
 
 The frame differs from eq.~mnb: the paper's identification uses $\bar X_2$ as
 the logical $X$, which multiplies $\ket{\bar 1'}$ by $(-1)^M$ and exchanges the
@@ -45,7 +45,7 @@ two forms of eq.~stabrep (\leanid{LatticeSurgery.grow_wrong_frame}). This is a
 choice of Pauli frame, not a change of the statement.
 
 \section{Smooth splits and chains of patches}
-In \texttt{FTQCLean/FT/LatticeSurgerySmoothSplit.lean} the dual block
+In \texttt{FTQCLean/FT/Surface/LatticeSurgery/SmoothSplit.lean} the dual block
 (\leanid{LatticeSurgery.LogicalBlock.dual}, $\bar X$ and $\bar Z$ exchanged)
 turns the rough statements into smooth ones:
 \leanid{LatticeSurgery.smoothGrownBlock} is the code with
@@ -62,7 +62,7 @@ Hadamard basis, with the frame of the $r$ outcomes) and
 planar surface-code block.
 
 \section{The seam readout on the physical qubits}
-In \texttt{FTQCLean/FT/LatticeSurgerySeam.lean}, let $P_s$ be the projector
+In \texttt{FTQCLean/FT/Surface/LatticeSurgery/Seam.lean}, let $P_s$ be the projector
 onto the computational basis states whose seam qubits carry the values $s$
 (\leanid{CSSCode.seamProj}). For any CSS code, if $w$ represents the coset
 $u+C_X$ and $w$ has seam values $s$, then $P_s\ket{u+C_X}$ is the indicator
@@ -92,7 +92,7 @@ space, so the identity determines the post-readout state of every code state
 of the merged patch.
 
 \section{The frame, the grown code and merge followed by split}
-In \texttt{FTQCLean/FT/LatticeSurgerySeamFrame.lean} the patch parts
+In \texttt{FTQCLean/FT/Surface/LatticeSurgery/SeamFrame.lean} the patch parts
 $w_{\mathrm{top}}$, $w_{\mathrm{bot}}$ of a merged codeword satisfy the patch
 $Z$ checks except the faces next to the seam, whose syndromes are the seam
 values $s$. The $X$ correction is explicit: $f(s)$ puts $X$ on the qubit of
@@ -129,7 +129,7 @@ $\bar X\bar X$ measurement with outcome the parity of $t$, with an explicit
 frame.
 
 The smooth merge is treated in
-\texttt{FTQCLean/FT/LatticeSurgerySmoothSeam.lean}: the seam identity is proved
+\texttt{FTQCLean/FT/Surface/LatticeSurgery/SmoothSeam.lean}: the seam identity is proved
 once for any CSS code with a splitting condition
 (\leanid{CSSCode.seamProj_mulVec_cosetState_split}), the rough identity is its
 instance, and for \leanid{LatticeSurgery.surfaceMergeCode} the dual code and
@@ -137,7 +137,7 @@ transversal Hadamard conjugation give the identity for the seam read in the
 $X$ basis (\leanid{LatticeSurgery.seamProjX_mulVec_smoothMerge}).
 
 \section{Smooth merge-split, smooth split frame, and physical $(r+1)$-patch GHZ chains}
-In \texttt{FTQCLean/FT/LatticeSurgerySmoothMergeSplit.lean} the composed smooth
+In \texttt{FTQCLean/FT/Surface/LatticeSurgery/SmoothMergeSplit.lean} the composed smooth
 merge and split on \leanid{LatticeSurgery.surfaceMergeCode} is proved directly
 on the physical qubits: for every state $\psi$ of the two patches, outcomes $t$
 of the $m+1$ seam $Z$-checks and outcome $s$ of the $X$-basis readout of the
@@ -158,7 +158,7 @@ there is a state $\Phi$ in \leanid{LatticeSurgery.smoothGrownCode}
 $P^X_s\psi = (Z(f(s))\Phi)\otimes H^{\otimes m}\ket{s}$
 (\leanid{LatticeSurgery.seamProjX_mulVec_smoothMerge_codeSpace}).
 
-In \texttt{FTQCLean/FT/LatticeSurgeryChain.lean} the $(r+1)$-patch chains of
+In \texttt{FTQCLean/FT/Surface/LatticeSurgery/Chain.lean} the $(r+1)$-patch chains of
 \S5.2 (Experiment~1) are proved on the physical qubits of \leanid{surfaceCode}
 in both bases:
 \begin{itemize}
@@ -179,7 +179,7 @@ in both bases:
 This resolves the remaining scope restriction above.
 
 \section{Merges of several patches at the level of checks}
-In \texttt{FTQCLean/FT/LatticeSurgeryMulti.lean}, for any number $r$ of merge
+In \texttt{FTQCLean/FT/Surface/LatticeSurgery/Multi.lean}, for any number $r$ of merge
 checks $c_1,\dots,c_r$ on data and ancilla qubits, the syndrome projectors
 of all outcome strings of parity $b$ sum to the projector onto the
 $(-1)^b$ eigenspace of $c_1\cdots c_r$
@@ -192,7 +192,7 @@ parity measures $P$ on the data
 along an ancilla strip of $n$ qubits and measures $\prod_j Z(z_j)$ (Litinski
 \S2, Fig.~5).
 
-In \texttt{FTQCLean/FT/LatticeSurgeryMultiProtocol.lean} the measurement of
+In \texttt{FTQCLean/FT/Surface/LatticeSurgery/MultiProtocol.lean} the measurement of
 $\bar Z_0\bar Z_1\cdots\bar Z_{r-1}$ on $r$ planar patches is a certified
 sequence of code deformations: patches of distance $L$ along an ancilla strip
 in $\ket{+}$, the rounds ``measure the checks of the merged region'' and
@@ -206,7 +206,7 @@ X_0\bar X_1$ and $\bar Z_1$ are preserved up to the frame. These kernel
 checks cover each size separately; the parametric layout below covers all
 sizes.
 
-In \texttt{FTQCLean/FT/LatticeSurgeryMultiLayout.lean} the protocol conditions
+In \texttt{FTQCLean/FT/Surface/LatticeSurgery/MultiLayout.lean} the protocol conditions
 are proved for every number of patches and every distance by a structural
 proof. A certificate is built from span membership
 (\leanid{CodeDeformation.stepOK_spanCert}), and the merge of patches through an
@@ -227,7 +227,7 @@ statement (any pair, by choice of $j,j',k_0$), $\bar Z$ products of all stacked
 patches only, and the stacked layout with one strip.
 
 For any number of patches the measurement is proved on the full state, outcome
-by outcome, in \texttt{FTQCLean/FT/LatticeSurgeryMultiStrip.lean}. If new
+by outcome, in \texttt{FTQCLean/FT/Surface/LatticeSurgery/MultiStrip.lean}. If new
 checks $X(h_j)\otimes X(k_j)$ act on a data register and an ancilla register
 in $\ket 0$, and the ancilla parts $k_j$ have only the relations $\kappa=0$
 and $\kappa=1$, then measuring the checks with outcomes $t$ and the ancilla in

@@ -45,7 +45,7 @@ threshold constants of the paper for every graph of maximum degree at most
 $d \ge 3$ (while retaining the $(e\Delta)$ bound for all $\Delta \ge 1$).
 \begin{enumerate}
   \item \emph{Tight connected-set count (Lemma~27 and Corollary~28).} In
-  \texttt{FTQCLean/ForMathlib/Combinatorics/ConnectedSetCount.lean}, a
+  \texttt{FTQCLean/ForMathlib/Combinatorics/Walks/ConnectedSetCount.lean}, a
   parent-aware depth-first encoding allowing at most $d - 1$ children below
   the root together with Raney/Vandermonde counting proves
   $(s(d - 2) + 2)|\mathcal C_s(v)| \le d\binom{s(d - 1)}{s - 1}$ for $d \ge 2$,
@@ -55,7 +55,7 @@ $d \ge 3$ (while retaining the $(e\Delta)$ bound for all $\Delta \ge 1$).
   \leanid{SimpleGraph.card_connectedFinset_le_fglK_div},
   \leanid{SimpleGraph.card_connectedFinset_le_fglK}).
   \item \emph{Local-stochastic bound, eqs.~(\ref{eq:pls})--(\ref{eq:probls}).}
-  In \texttt{FTQCLean/FT/Counting/AlphaPercolation.lean}, combining
+  In \texttt{FTQCLean/FT/Counting/Percolation/AlphaPercolation.lean}, combining
   \leanid{SimpleGraph.card_connectedFinset_le_fglK_div} with the Chernoff bound
   \leanid{sum_powerset_alphaSubset_le} proves for $d \ge 3$, $\alpha \in (0, 1]$,
   $t \ge 1$, and $0 \le p < p_{\mathrm{ls}} = (2^{-h(\alpha)}/K(d))^{1/\alpha}$:

@@ -97,7 +97,7 @@ theorem output_card_le_spread (V : SetUp T) (d : ℕ) (g : (latticeAlphabet V d)
 /-- The simulations of Theorem 15 tolerate independent noise on the sites: after every gate, SWAP
 and wait an arbitrary channel acts on every output site, and all these channels are at diamond
 distance at most `δ` from the identity, with `reach V * δ < η`. The distance for the usual channels
-is in `FTQCLean/Quantum/Channel/NearIdentity.lean`. -/
+is in `FTQCLean/Quantum/Channel/Diamond/NearIdentity.lean`. -/
 theorem Simulates.statDist_onWires {X A B A' B' : Ports} {J I : Type} [DecidableEq I]
     {K : Alphabet X} {u : Net K J A B} {R : Set (Lattice d)} {p : A → Lattice d}
     {q : B → Lattice d} {V : SetUp T} {z : Rows (latticeAlphabet V d) I A' B'} {N : ℕ}

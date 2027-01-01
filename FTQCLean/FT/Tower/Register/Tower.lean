@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Register.Compile
-import FTQCLean.Stabilizer.ConcatenationRate
-import FTQCLean.FT.Threshold.LevelDependentExRec
+import FTQCLean.Stabilizer.Concatenation.Rate
+import FTQCLean.FT.Threshold.Reduction.LevelDependentExRec
 
 /-!
 # The concatenation tower of registers
@@ -16,8 +16,8 @@ its block of `N_{r_L}` level-`(L - 1)` registers (arXiv:2207.08826v3, eq. `k_Q_l
 builds the register tower of a sequence of register gadget sets `G l : RGadgets (μ l)` and proves
 its level reduction and threshold for `t = 1`.
 
-**Indexing**, as in `FTQCLean.FT.Tower.LevelTower`: level `0` is physical, with one lane
-(`Lanes μ 0 = Unit`), and a logical circuit of level `L` is a register circuit with the lanes
+**Indexing**, as in `FTQCLean.FT.Tower.Gadgets.LevelTower.Tower`: level `0` is physical, with one
+lane (`Lanes μ 0 = Unit`), and a logical circuit of level `L` is a register circuit with the lanes
 `Lanes μ L`, compiled top-down by `G L`, …, `G 1` (`regLevelCompile`).
 
 **Main theorem.** If the register gadget sets of the levels `l ≥ 1` satisfy the lane hypotheses

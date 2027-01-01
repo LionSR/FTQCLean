@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.UnionFindRun
+import FTQCLean.Binary.UnionFind.Run
 import FTQCLean.Codes.Quantum.PeelingRunInstances
 import FTQCLean.Codes.Quantum.UnionFindInstances
 
@@ -11,7 +11,7 @@ import FTQCLean.Codes.Quantum.UnionFindInstances
 # Computable `O(N log N)` Union–Find decoders for toric and bounded surface codes
 
 This file instantiates the 100% computable Union–Find decoder `UnionFind.decodeUFC`
-(`FTQCLean/Binary/UnionFindRun.lean`, union-by-size + `O(1)`-mergeable binary boundary trees +
+(`FTQCLean/Binary/UnionFind/Run.lean`, union-by-size + `O(1)`-mergeable binary boundary trees +
 linear-time BFS peeling) on:
 
 1. **The toric code** `toricCode L hL` (`2 L²` physical qubits, `N = 3 L²`):

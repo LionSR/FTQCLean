@@ -621,7 +621,7 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
 \lean{Classical.choice} and \lean{Quot.sound}.
 
 \begin{itemize}
-\item \lean{FTQCLean/FT/PercolationUpperBoundPaths.lean}: Theorem~\ref{thm:cluster} and
+\item \lean{FTQCLean/FT/Limits/Percolation/Paths.lean}: Theorem~\ref{thm:cluster} and
   Lemma~\ref{lem:nbw}, in full. The declarations are:
   \begin{itemize}
   \item \lean{MultiGraph.card\_nbWalks\_none\_le};
@@ -631,7 +631,7 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
   \item \lean{MultiGraph.prob\_reach\_set\_le}.
   \end{itemize}
   They hold for any local stochastic law (\lean{IsLocalStochastic}).
-\item \lean{FTQCLean/FT/PercolationUpperBoundChannels.lean}: Lemma~\ref{lem:pauli}, the first two
+\item \lean{FTQCLean/FT/Limits/Percolation/Channels.lean}: Lemma~\ref{lem:pauli}, the first two
   claims of Lemma~\ref{lem:fid}, and Lemma~\ref{lem:split}. The declarations are:
   \begin{itemize}
   \item \lean{pauliChannel\_eq}, \lean{dephasing\_eq} and \lean{depolarizing\_eq};
@@ -639,7 +639,7 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
   \item \lean{re\_entFid\_le\_half} and \lean{re\_entFid\_mixture\_le};
   \item \lean{dephaseCtrl\_cnot} and \lean{dephaseTarget\_cnot}.
   \end{itemize}
-\item \lean{FTQCLean/FT/PercolationUpperBound.lean}:
+\item \lean{FTQCLean/FT/Limits/Percolation/Threshold.lean}:
   \begin{itemize}
   \item Corollary~\ref{cor:regimes} (arithmetic): \lean{pauli\_subcritical\_iff},
     \lean{depolarizing\_subcritical\_iff} and their $k=2$ cases;
@@ -649,7 +649,7 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
   \item \lean{MultiGraph.re\_entFid\_le\_of\_coupling}, Corollary~\ref{cor:memory} for $\Fe$,
     \emph{with Theorem~\ref{thm:coupling} as a hypothesis}.
   \end{itemize}
-\item \lean{FTQCLean/FT/PercolationUpperBoundExtra.lean}:
+\item \lean{FTQCLean/FT/Limits/Percolation/Extra.lean}:
   \begin{itemize}
   \item Remark~\ref{rem:opt} (optimality of $r=2p_{\rm err}$ for Pauli channels via Pauli
     twirling): \lean{pauliTwirl\_isMeasurePrepare}, \lean{pauliTwirl\_pauliChannel},
@@ -664,7 +664,7 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
   \item Proposition~\ref{prop:coinaware} (R3: coin-aware adaptive schedules refute the
     percolation bound): \lean{coinAware\_survival\_ge} and \lean{coinAware\_re\_entFid\_ge}.
   \end{itemize}
-\item \lean{FTQCLean/FT/PercolationUpperBoundCoupling.lean}:
+\item \lean{FTQCLean/FT/Limits/Percolation/Coupling.lean}:
   \begin{itemize}
   \item Definition~\ref{def:model} and Theorem~\ref{thm:coupling} for arbitrary finite-dimensional
     fixed-schedule circuits (\lean{FixedSchedule}, \lean{FixedScheduleCircuit}) with fresh qubits,
@@ -680,7 +680,7 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
     \lean{FixedScheduleCircuit.avgFid\_le}, \lean{FixedScheduleCircuit.pauli\_re\_entFid\_le}, and
     \lean{FixedScheduleCircuit.exists\_diamondNorm\_sub\_eb\_le}.
   \end{itemize}
-\item \lean{FTQCLean/FT/PercolationUpperBoundEncoded.lean}:
+\item \lean{FTQCLean/FT/Limits/Percolation/Encoded.lean}:
   \begin{itemize}
   \item $m$-qubit encoded-input extension of Theorem~\ref{thm:coupling} and Corollary~\ref{cor:memory}
     for an arbitrary trace-preserving encoding map into any subset $U\subseteq Q$ of $m=|U|$
@@ -691,7 +691,7 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
     logarithmic survival-time bound \lean{FixedScheduleCircuit.encodedChannel\_survivalTime\_le}
     ($T\le\log(2km/\varepsilon)/\log(1/((2k-1)a))$).
   \end{itemize}
-\item \lean{FTQCLean/FT/PercolationUpperBoundClusterTail.lean}:
+\item \lean{FTQCLean/FT/Limits/Percolation/ClusterTail.lean}:
   \begin{itemize}
   \item Cluster-size exponential tail of Theorem~\ref{thm:sim}: adaptive edge-exploration
     exponential-moment bound (\lean{Explore.sum\_faultWeight\_mul\_pow\_hits\_le},
@@ -703,7 +703,7 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
     $0<\theta<(D-1)\mathrm{KL}(1/(D-1)\,\|\,a)$ (\lean{MultiGraph.prob\_card\_openCluster\_ge\_le}),
     and the union bound over all $N$ vertices (\lean{MultiGraph.prob\_exists\_openCluster\_gt\_le}).
   \end{itemize}
-\item \lean{FTQCLean/FT/PercolationUpperBoundSim.lean}:
+\item \lean{FTQCLean/FT/Limits/Percolation/Sim.lean}:
   \begin{itemize}
   \item Classical block-tensor simulation of Theorem~\ref{thm:sim} for arbitrary
     \lean{FixedScheduleCircuit}s: exact joint measurement-outcome distribution and coin expansion

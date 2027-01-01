@@ -89,7 +89,7 @@ exact, with no assumption of purity on competitors.
    and those of a bounded remainder, and controls the sum of
    squared row loads by cyclic averaging. See
    [PermPacking.lean](../../FTQCLean/ForMathlib/Combinatorics/PermPacking.lean)
-   and [PacketFamily.lean](../../FTQCLean/Stabilizer/PacketFamily.lean).
+   and [Stabilizer/CheckCost/Packets/Family.lean](../../FTQCLean/Stabilizer/PacketFamily.lean).
 3. The two sides of the entropy crossing differ by $O(\ln r)$
    nats in these regimes. Rounding the syndrome weight upwards
    to an even integer costs at most two bits. The bounded remainder

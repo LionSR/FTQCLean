@@ -7,7 +7,7 @@ import FTQCLean.FT.AharonovBenOr.Foundation.SignedExpansion
 import FTQCLean.FT.AharonovBenOr.Network.Channel.DiamondNorm
 import FTQCLean.FT.AharonovBenOr.Gadget.Paired.RecoveryError
 import FTQCLean.Circuit.DecodedTraceReadout
-import FTQCLean.FT.Location.Basic
+import FTQCLean.FT.Noise.Location.Circuit
 import QICLean.ManyBody.Sites.Placement.PlaceAlong
 import QICLean.Channel.KrausMap.KrausFamilyProd
 

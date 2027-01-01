@@ -2,12 +2,12 @@
 
 Status: done in Lean — including steps 2–3 (overlapping malignant pairs and full Hilbert-space /
 Hamiltonian wiring).
-* `FTQCLean/FT/Tower/CoherentExactCoeff.lean` (the exact counts, the two-weight count
+* `FTQCLean/FT/Tower/Coherent/ExactCoeff.lean` (the exact counts, the two-weight count
   `DagExRec.Wiring.exactSum_le`, Lemma 15.7 `norm_sum_superset_bad_le_exactRate`) and
-  `FTQCLean/FT/Tower/CoherentCliffordExact.lean` (`QCoh.exists_level_wrongProbQ_exact`, threshold
+  `FTQCLean/FT/Tower/Coherent/Clifford/Exact.lean` (`QCoh.exists_level_wrongProbQ_exact`, threshold
   `1 / cohX`, `cohX = 327645 · 2601/2500 · 101/100 ≈ 344291.8`, with `K = 51/50`; the old theorems
   with `1 / 10484640` are unchanged).
-* `FTQCLean/FT/Tower/CoherentCliffordExactStatDist.lean` & `FTQCLean/FT/Coherent/UnitaryExactThreshold.lean`:
+* `FTQCLean/FT/Tower/Coherent/Clifford/ExactStatDist.lean` & `FTQCLean/FT/Hamiltonian/Coherent/UnitaryExactThreshold.lean`:
   lifts full statistical-distance + polylogarithmic-overhead Theorem 15.5 for arbitrary
   random-outcome Clifford circuits to `1 / cohX > 1 / 344292` (`30.45×`) and — using unchanged
   `badX`'s refined pairs `B = 295425` (`cohRefined < 300000`, `34.95×` over `1 / 10484640`, within
@@ -16,17 +16,17 @@ Hamiltonian wiring).
   (`QEnt`, `QFF`), in-tower magic-state distillation (`QDistill`), and universal Clifford+`T` /
   finite-gate-set coherent quantum computation with polylogarithmic overhead
   (`QCohU.threshold_gateSet_polylog_encRaw_refined`) all to `1 / 300000`.
-* `FTQCLean/FT/Tower/CoherentDDAndAKPExact.lean`: wires `QCoh.Pruned` (`1 / 236200`) into Eulerian
+* `FTQCLean/FT/Tower/Coherent/DDAndAKPExact.lean`: wires `QCoh.Pruned` (`1 / 236200`) into Eulerian
   dynamical decoupling (`QCohDD.exists_level_wrongProbQ_dd_of_strength_pruned`, `S ≤ 1 / 688`,
   `6.65×` larger bare decoupling strength) and AKP long-range power-law noise
   (`QCohAKP.exists_level_wrongProbQ_akp_strength_pruned`, `> 1,970×` larger noise strength).
-* `FTQCLean/FT/Assumptions/MalignantPairsOverlapping.lean`: steps 2–3 — generalizes exact Möbius
+* `FTQCLean/FT/ExRec/MalignantPairsOverlapping.lean`: steps 2–3 — generalizes exact Möbius
   coefficients to arbitrary monotone local witness criteria (`DagExRec.Wiring.isLocallyBounded_badCrit_of_witness`)
   and overlapping multi-level AGP Lemma 10 (`AGPLemma10.isLocallyBounded_push_malSet`,
   `AGPLemma10.exists_level_norm_le_agp35235` reaching `> 1 / 38400 ≈ 2.604 × 10⁻⁵` for
   `A = 490, B = 35235`), plus exact-coefficient repetition-code bit towers (`< 1 / 521` for 3-bit,
   `≤ 1 / 350` for 7-bit).
-* `FTQCLean/FT/Tower/CoherentCSSSemantic.lean` & `FTQCLean/FT/Tower/CoherentCliffordPruned.lean`:
+* `FTQCLean/FT/Tower/Coherent/CSSSemantic.lean` & `FTQCLean/FT/Tower/Coherent/Clifford/Pruned.lean`:
   concrete malignant-pair coherent non-Markovian towers with arbitrary shared Hilbert-space baths
   — CSS semantic malignant pairs `B = 206985` up to `1 / 211600 ≈ 4.726 × 10⁻⁶`
   (`QCoh.SemMal.exists_level_wrongProbQ_sem`, `QCoh.SemMal.exists_level_polylog_sem`, `1.627×`
@@ -34,9 +34,9 @@ Hamiltonian wiring).
   `1 / 236200 ≈ 4.234 × 10⁻⁶` (`QCoh.Pruned.exists_level_wrongProbQ_pruned`,
   `QCoh.Pruned.exists_level_polylog_statDist_det_pruned`, `1.458×` over `cohX`, `44.4×` over
   `1 / 10484640`).
-* `FTQCLean/FT/Generic/Lemma157SharpRate.lean`, `FTQCLean/FT/LineCP/LineAmplitudeExact.lean`,
-  `FTQCLean/FT/LineCP5/ExactThreshold.lean`, `FTQCLean/FT/LocalCP/HamiltonianExact.lean`,
-  `FTQCLean/FT/Tower/CoherentExactFrag.lean`, and `FTQCLean/FT/SafeSwap/ExactThreshold.lean`: full
+* `FTQCLean/FT/Generic/CoherentNoise/SharpRate.lean`, `FTQCLean/FT/NearestNeighbor/Line/LineAmplitudeExact.lean`,
+  `FTQCLean/FT/NearestNeighbor/Line/ExactThreshold.lean`, `FTQCLean/FT/NearestNeighbor/TwoLines/HamiltonianExact.lean`,
+  `FTQCLean/FT/Tower/Coherent/ExactFrag.lean`, and `FTQCLean/FT/NearestNeighbor/SafeSwap/ExactThreshold.lean`: full
   Hilbert-space and continuous-time Hamiltonian `Kit` wiring (`> 1 / 515685` for Steane, `> 29.2×`
   above Gottesman eq. (15.66)), `250,000×` sharper 1D `[[25, 1, 5]]` line amplitude (`2.5 × 10⁻⁵⁵`)
   and `6.25 × 10¹⁰×` sharper eq. (15.31) diamond-norm (`1.5625 × 10⁻¹¹⁰`) thresholds end-to-end
@@ -46,7 +46,7 @@ Hamiltonian wiring).
   routed 2D/two-line Hamiltonian threshold (`HilbertMB.SteaneKit.threshold_hamiltonian_layout_exact`),
   and `> 125×` sharper universal Clifford+`T` safe-SWAP CP & Hamiltonian thresholds on two lines and
   the 2D square grid (`HilbertMB.MemTower.FProg.threshold_hamiltonian_layers_safeSwap_exact`).
-* `FTQCLean/FT/Hamiltonian/ExactRates.lean` & `FTQCLean/FT/Coherent/InjectExactThreshold.lean`:
+* `FTQCLean/FT/Hamiltonian/MagicTower/ExactRates.lean` & `FTQCLean/FT/Hamiltonian/Coherent/InjectExactThreshold.lean`:
   scheduled Clifford Hamiltonian tower (`QHam.cohWExact < 10¹²`, `139.6×` sharper than `QHam.cohW`,
   pure + mixed bath, `QHam.exists_uniformTowerReduction_mixed_refined`,
   `exists_level_statDist_clifford_of_isFaultFamily_refined`), scheduled universal injected-magic-state
@@ -64,7 +64,7 @@ Hamiltonian wiring).
 
 ## Where the constant `32 C(A, 2)` comes from
 
-`CoherentTower.norm_sum_superset_bad_le_truncRate` (`FT/Tower/CoherentTruncated.lean`) bounds
+`CoherentTower.norm_sum_superset_bad_le_truncRate` (`FT/Tower/Coherent/Truncated.lean`) bounds
 `‖∑_{T ⊆ bad Φ} W_Φ‖` by the cost `∑_Υ |a_Υ| q^|Υ|` of the Möbius representation of
 `G = [T ⊆ bad]`, then:
 
@@ -128,7 +128,7 @@ Level map `L(q) = P'(q)` with the least admissible `K`; threshold `sup {q : L(q)
   disjoint `trR T j` in `≥ t + 1` points).
 * `explSum2_le`† by the same strong induction as `explSum_le`, with the two cases above.
 * `truncRate2 A t q = P'` with `K` a parameter, `L(q) ≤ c q²` below a threshold with explicit `c`,
-  then a new tower theorem in `CoherentCliffordTower` next to the old `p_th = 1/10484640` one.
+  then a new tower theorem in `FT/Tower/Coherent/Clifford/Tower.lean` next to the old `p_th = 1/10484640` one.
 
 ## Comparison with the printed constants
 
@@ -137,7 +137,7 @@ The threshold for `t = 1` and `A = 810` can be written as `1/q_th = C(810, 2) ·
 
 * **This file (proved):** `c = (51/50)² · 101/100 = 1.0508`, so `1/q_th = cohX = 344290.7`.
 * **Gottesman, Theorem 15.5 and Lemma 15.7:** the level map is `C(A, t + 1) (2 e p) ^ (t + 1)`,
-  as recorded in `CoherentTruncated.lean`. That gives `c = (2e)² = 29.56` and
+  as recorded in `FT/Tower/Coherent/Truncated.lean`. That gives `c = (2e)² = 29.56` and
   `1/q_th = 9.68 · 10⁶`.
   * I found no numerical threshold for a specific code in the parts of the book the library
     cites.

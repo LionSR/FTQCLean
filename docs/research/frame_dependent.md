@@ -39,7 +39,7 @@ next to `p = (9/2)ε²`.
 ## 3. What is missing for (a2), and why `FaultWeights` does not suffice
 
 * `FaultWeights` and `wrongProbQ_tower_le_weights` (branch `cultivation-limits-lean`,
-  `CoherentCliffordExact`) bound `‖∑_{Φ bad} W_Φ‖` in operator norm, for a single evolution. With
+  `FT/Tower/Coherent/Clifford/Exact.lean`) bound `‖∑_{Φ bad} W_Φ‖` in operator norm, for a single evolution. With
   the frames purified into the bath, the evolution is block diagonal in `F`. Its operator norm is
   the maximum over `F`, so the twirled part keeps amplitude `ε`, not `ε²`. The gain of the frames
   appears only after averaging over `F`: in a mean square, or in the quasi-probability L1

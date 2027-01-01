@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Crypto.QKD
-import FTQCLean.Classical.Bounds
+import FTQCLean.Classical.Bounds.HammingAndGilbertVarshamov
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
@@ -60,9 +60,9 @@ rate `R` with `R < 1 - 2 H₂(δ)` (here `R log 2 + 2 h(δ) < log 2`, natural lo
 least `R N` key bits and, for every attack, the probability that the test with threshold `δ N`
 passes and the key pairs are not corrected is at most `ε`. This is the asymptotic key rate of
 Shor and Preskill, achieved by random CSS codes. The Gilbert-Varshamov bound on minimum distance
-(`FTQCLean.Stabilizer.RandomCodes`) would only give the rate `1 - 2 H(2 δ)`: as in Shor-Preskill
-the codes need only correct the *typical* errors, and the randomness of the code is chosen after
-Eve's attack.
+(`FTQCLean.Stabilizer.Bounds.RandomCodes`) would only give the rate `1 - 2 H(2 δ)`: as in
+Shor-Preskill the codes need only correct the *typical* errors, and the randomness of the code is
+chosen after Eve's attack.
 
 Sources:
 * P. W. Shor, J. Preskill, *Simple proof of security of the BB84 quantum key distribution

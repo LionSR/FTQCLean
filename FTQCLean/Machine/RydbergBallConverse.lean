@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.RydbergEnergy
-import FTQCLean.Quantum.Code.DistanceConverse
+import FTQCLean.Quantum.Code.Preparation.DistanceConverse
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
 
 /-!

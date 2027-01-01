@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
-import FTQCLean.FT.GeneralCode.GadgetChannels
+import FTQCLean.FT.Gadget.StabilizerCode.GadgetChannels
 import FTQCLean.FT.Reliability.Storage.ControlledHistories
 import FTQCLean.Quantum.Code.Subsystem.InvariantGauge
 

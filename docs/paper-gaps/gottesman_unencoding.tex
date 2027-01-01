@@ -264,7 +264,7 @@ $C_Z^\perp$ (\leanid{pairSymp_mem_graphStab_of_mem_bellStab}). So the hypothesis
 preparation whose single-qubit $Z$ errors propagate into this subspace
 (\leanid{OutCirc.h0_bellStab_of_zAt}).
 The Steane tower is fed into the single-shot engine by
-\leanid{SingleShotCirc.CompositeFailBound.inject_steane} (\texttt{FT/SingleShotInjectSteane.lean}),
+\leanid{SingleShotCirc.CompositeFailBound.inject_steane} (\texttt{FT/ConstantOverhead/SingleShot/InjectSteane.lean}),
 for arbitrary preparations: the unencoded ancilla error of every tower, read as a pair of Pauli
 errors (\leanid{CircuitMemory.pairSymp}), is supported in the bad region of the unencoding gadget
 on both sectors (\leanid{CircuitMemory.pairRegion}) modulo the subspace $S_p$ outside the tower
@@ -321,7 +321,7 @@ ancilla \leanid{cssGate} of the gate (\leanid{SingleShotCSS.cssGate_h0_hgp}).
 \paragraph{One noise law.} The fault paths, faults and records of the towers are not separate
 random variables with a hypothesised law: one adversarial local stochastic noise law is placed
 on the locations of the circuit together with the locations of the Steane unencoding towers
-(\leanid{ConstantOverheadJointNoise.JointLoc}, \texttt{FT/Noise/JointLaw.lean}). The fault path
+(\leanid{ConstantOverheadJointNoise.JointLoc}, \texttt{FT/Noise/Models/JointLaw.lean}). The fault path
 of a tower is the restriction of the global fault path to its locations, local stochastic of the
 same rate $p$; the tower faults are the adversary's Pauli choices at the faulty tower locations,
 admissible by construction; the ideal tower records are sampled independently, with the product
@@ -329,7 +329,7 @@ of the ideal record laws, which gives the outcome law of the noisy towers since 
 is the ideal record plus the flip of the faults (\leanid{FTQCLean.Tower.Circ.out_eq}). The
 faulty locations of the engine and the placed tower regions are jointly local stochastic
 (\leanid{ConstantOverheadJointNoise.isLocalStochasticSet_jointInj},
-\texttt{FT/SingleShotJointNoise.lean}).
+\texttt{FT/ConstantOverhead/SingleShot/JointNoise.lean}).
 
 \textbf{Scope restriction (one noise law).} In this construction the adversary chooses its Pauli
 faults as a function of the fault path only, not adaptively on the records; the faults at tower
@@ -1096,18 +1096,18 @@ concerns the head only. The faults are fixed
 Pauli operators on the qubits of their own locations, the faults of the towers not chosen from
 earlier outcomes; the identities of the output states are false for arbitrary faults. The depth
 of the classical computation is not formalized. Documented in
-\texttt{FTQCLean/FT/Tower/Sched.lean},
-\texttt{FTQCLean/FT/Tower/SchedOrder.lean}, \texttt{FTQCLean/FT/Tower/SchedOrderLaw.lean},
-\texttt{FTQCLean/FT/HGPSingleShotTowerLawOrder.lean},
-\texttt{FTQCLean/FT/HGPSingleShotCliffordTLayered.lean},
-\texttt{FTQCLean/FT/Tower/PhysClockSched.lean}, \texttt{FTQCLean/FT/Tower/CSSReorder.lean},
-\texttt{FTQCLean/FT/Tower/PhysClockSchedProtocol.lean},
-\texttt{FTQCLean/FT/Tower/PhysClockLayered.lean},
-\texttt{FTQCLean/FT/Tower/PhysClockLayeredBases.lean},
-\texttt{FTQCLean/FT/Tower/PhysClockProtocolSteps.lean},
-\texttt{FTQCLean/FT/Tower/PhysClockCells.lean},
-\texttt{FTQCLean/FT/HGPSingleShotTowerLawLayered.lean} and
-\texttt{FTQCLean/FT/HGPSingleShotCliffordTLayeredEngine.lean}.
+\texttt{FTQCLean/FT/Tower/Scheduling/Sched.lean},
+\texttt{FTQCLean/FT/Tower/Scheduling/SchedOrder.lean}, \texttt{FTQCLean/FT/Tower/Scheduling/SchedOrderLaw.lean},
+\texttt{FTQCLean/FT/ConstantOverhead/HGP/TowerLaw/Order.lean},
+\texttt{FTQCLean/FT/ConstantOverhead/HGP/CliffordT/Layered.lean},
+\texttt{FTQCLean/FT/Tower/SingleShotEngine/Clock/Sched.lean}, \texttt{FTQCLean/FT/Tower/CSS/Circuits/CSSReorder.lean},
+\texttt{FTQCLean/FT/Tower/SingleShotEngine/Clock/SchedProtocol.lean},
+\texttt{FTQCLean/FT/Tower/SingleShotEngine/Clock/Layered.lean},
+\texttt{FTQCLean/FT/Tower/SingleShotEngine/Clock/LayeredBases.lean},
+\texttt{FTQCLean/FT/Tower/SingleShotEngine/Clock/ProtocolSteps.lean},
+\texttt{FTQCLean/FT/Tower/SingleShotEngine/Clock/Cells.lean},
+\texttt{FTQCLean/FT/ConstantOverhead/HGP/TowerLaw/Layered.lean} and
+\texttt{FTQCLean/FT/ConstantOverhead/HGP/CliffordT/LayeredEngine.lean}.
 
 \textbf{Design choice (sequential rectangles).} Inside each rectangle of the concatenated code
 and inside each copy of the decoding gadget the schedule is sequential, every location with a time
@@ -1221,8 +1221,8 @@ slot fit one window together (\leanid{SingleShotSpace.two_mul_towerBudget_le}); 
 power of $\lfloor\log_2W\rfloor+1$ in the time and location bounds.
 
 \paragraph{Padding towers with waits.} The waits are inserted by a generic layer
-(\texttt{FT/Tower/PadWaits.lean}, \texttt{FT/Tower/PadWaitsNoise.lean},
-\texttt{FT/SingleShotPairPad.lean}). Every wait has an owner, a location of the circuit, acts on
+(\texttt{FT/Tower/Scheduling/PadWaits.lean}, \texttt{FT/Tower/Scheduling/PadWaitsNoise.lean},
+\texttt{FT/ConstantOverhead/SingleShot/PairPad.lean}). Every wait has an owner, a location of the circuit, acts on
 a qubit of its owner and is placed directly after it in the order of the circuit
 (\leanid{FTQCLean.Tower.Frag.padAfter}, \leanid{FTQCLean.Tower.Frag.waitsOf}); its time step is
 given by the schedule. A wait is the identity, so a Pauli fault at a wait is the
@@ -1685,7 +1685,7 @@ and their instances at the two constructed code families
 \leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card},
 \leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard},
 \leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard};
-\texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishingCard.lean}) follow through the same choice of
+\texttt{FTQCLean/FT/ConstantOverhead/HGP/CliffordT/VanishingCard.lean}) follow through the same choice of
 the register as for the towers of the junction; each carries the bound $\eta k/R$ on the qubits
 alive on the clock of the menu. The total time and location count of a compiled circuit on
 exactly $k$ qubits is stated at the exponent $38$
@@ -1705,9 +1705,9 @@ $\varepsilon$, so that these bounds hold with the same constants for every $\var
 scale $V$ of the count $W$; at $V=W\lceil1/\varepsilon\rceil$ the threshold size is explicit,
 $c_0(\lfloor\log_2(W\lceil1/\varepsilon\rceil)\rfloor+1)^{e_0}\le W$. This is not Theorem~1 of
 the source. Its restrictions, recorded
-on the module docstrings of \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean}, of
-\texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishingCard.lean} for its forms and, for the slot
-measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the following conventions.
+on the module docstrings of \texttt{FTQCLean/FT/ConstantOverhead/HGP/CliffordT/Vanishing.lean}, of
+\texttt{FTQCLean/FT/ConstantOverhead/HGP/CliffordT/VanishingCard.lean} for its forms and, for the slot
+measurements, of \texttt{FTQCLean/FT/Tower/Magic/SlotMeasureRaw.lean}, are the following conventions.
 \begin{enumerate}
 \item The magic ancilla is made by the library's construction: a CSS state on the pair and the
   slots, and one non-Clifford one-qubit measurement on each slot of the concatenated 15-bit code

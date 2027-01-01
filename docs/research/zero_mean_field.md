@@ -6,7 +6,7 @@ after the merge of `claude/eager-pasteur-1slsni`.
 
 ## 0. What the library already has (do not duplicate)
 
-* **Worst case, same signs.** `power_law_no_memory` (`FT/Sweep/LongRangeFailure.lean`). For
+* **Worst case, same signs.** `power_law_no_memory` (`FT/LocalDecoder/SweepingMachine/Environment/LongRangeFailure.lean`). For
   `α ≤ 2` in `D = 2`, every `λ > 0` and large `L`, there is pair noise with norms
   `≤ λ (1 + d)^(−α)` that no recovery corrects. Its construction is the fresh-ancilla mean field
   of `correlated_noise_exponent.md` §3.1, with a stronger conclusion. **So
@@ -14,7 +14,7 @@ after the merge of `claude/eager-pasteur-1slsni`.
   more general only in being abstract and stated for any `D`. I missed the file because it is
   not on `main`; the module can be dropped.
 * **Fresh random signs.** `local_decoders.md`, Statement 28 B, and `random_sign_memory` /
-  `random_sign_power_law_memory` (`FT/Sweep/RandomSigns.lean`, in Lean). Pair terms
+  `random_sign_power_law_memory` (`FT/LocalDecoder/SweepingMachine/Environment/RandomSigns.lean`, in Lean). Pair terms
   `ε_{ss'} g_{ss'} P_s P_{s'}`, commuting within a period, with independent uniform signs that are
   new in every period. Averaged over the signs, the noise is exactly stochastic: `P_s P_{s'}` with
   probability `sin² g_{ss'}`. The memory works for every `α > 1 = D/2` and small `λ`. The note
@@ -153,7 +153,7 @@ neither abstract did I find a power-law exponent criterion or a converse of this
 
 ## 3. Lean
 
-`FTQCLean/FT/Sweep/RandomSignFailure.lean` (about 850 lines) proves the theorem for the toric code
+`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/RandomSignFailure.lean` (about 850 lines) proves the theorem for the toric code
 (`D = 2`) in the model of `random_sign_power_law_memory`:
 
 * `random_sign_no_memory`: for every `lam > 0`, `α` and `L ≥ 2`, the terms `Z_s Z_{s'}` with
@@ -175,7 +175,7 @@ the data period satisfies `σ_− = Z̄ σ_+ Z̄`. The entrywise bound works for
 `|σ_{ab}| ≤ (σ_aa + σ_bb)/2`. The rest of the circuit is a channel, so the bound carries over to
 `randomSignState` with records. In Lean this needs three things:
 - the `Z̄`-covariance of the noisy extraction round at the matrix level, from `layer_pauli`,
-  `readK_pauli` and `faultyOperator_eq` in `ToricPropagation.lean`;
+  `readK_pauli` and `faultyOperator_eq` in `Codes/Quantum/Toric/Circuit/Propagation.lean`;
 - the mixed-state form of `traceDistance_periodAverage_le`;
 - the channel form of the later rounds (`Preserves`).
 My estimate is 400–600 more lines.

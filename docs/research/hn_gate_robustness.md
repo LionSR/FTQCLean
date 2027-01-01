@@ -89,7 +89,7 @@ qubit-controlled `V` on `ℂ^d`, the Choi vector has Schmidt coefficients `(1 ±
 `c = tr V/d`. So `R(ρ(U)) = √(1 − |c|²)`, and the four-phase construction above gives
 `R_s(U) ≤ 1`. The two agree, so equality holds, exactly when `tr V = 0`. For `V = diag(1, 1, −1)` this gives `c = 1/3` and `R(ρ(U)) = 2√2/3`. As the referee notes (§5),
 for `d = 2` Theorem 5 forces equality even when `tr V ≠ 0`, while for `d ≥ 3` a gap can appear;
-`FTQCLean/Quantum/HarrowNielsenControlled.lean` now proves the general invariant-subspace
+`FTQCLean/Quantum/GateRobustness/Controlled.lean` now proves the general invariant-subspace
 compression bound `R(ρ(C-V')) ≤ R_g(C-V)` and spectral-diameter bound `‖λ − μ‖ / 2 ≤ R_g(C-V)`,
 yielding exact strict separation `R(ρ(C-V)) < 1 = R_g(C-V) = R_s(C-V)` for every non-traceless
 unitary with opposite eigenvalues (covering all three `d = 3` examples and every non-traceless
@@ -97,16 +97,16 @@ reflection in every `d ≥ 3`) as well as strict separation `R(ρ(C-V)) < ‖1 �
 for every nontrivial controlled-phase gate `V = diag(λ, 1, …, 1)` in every `d ≥ 3`. The qudit SUM
 gate `|a, b⟩ ↦ |a, b + a mod d⟩` does satisfy Theorem 5 for every `d ≥ 1` (both even and odd)
 via the discrete chirp unitary Schmidt decomposition proved in
-`FTQCLean/Quantum/HarrowNielsenThm5.lean`, giving `R(ρ(SUM_d)) = R_g(SUM_d) = R_s(SUM_d) = d − 1`.
+`FTQCLean/Quantum/GateRobustness/Thm5.lean`, giving `R(ρ(SUM_d)) = R_g(SUM_d) = R_s(SUM_d) = d − 1`.
 
-Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
-`FTQCLean/Quantum/VidalTarrach.lean`, `FTQCLean/Quantum/HarrowNielsenOps.lean`,
-`FTQCLean/Quantum/HarrowNielsenThm5.lean`, `FTQCLean/Quantum/HarrowNielsenControlled.lean`,
-`FTQCLean/Quantum/TwoQubitCartan.lean`, `FTQCLean/Quantum/HarrowNielsenControlledExact.lean`,
-`FTQCLean/Quantum/HarrowNielsenMultiControlled.lean`, `FTQCLean/Quantum/HarrowNielsenQuditSwap.lean`,
-`FTQCLean/Quantum/HarrowNielsenUniversalBound.lean`,
-`FTQCLean/Quantum/HarrowNielsenComposition.lean`, and
-`FTQCLean/Quantum/HarrowNielsenRandomRob.lean`:
+Status: proved in Lean across `FTQCLean/Quantum/GateRobustness/ChoiStateBound.lean`,
+`FTQCLean/Quantum/GateRobustness/VidalTarrach.lean`, `FTQCLean/Quantum/GateRobustness/Ops.lean`,
+`FTQCLean/Quantum/GateRobustness/Thm5.lean`, `FTQCLean/Quantum/GateRobustness/Controlled.lean`,
+`FTQCLean/Quantum/GateRobustness/TwoQubitCartan.lean`, `FTQCLean/Quantum/GateRobustness/ControlledExact.lean`,
+`FTQCLean/Quantum/GateRobustness/MultiControlled.lean`, `FTQCLean/Quantum/GateRobustness/QuditSwap.lean`,
+`FTQCLean/Quantum/GateRobustness/UniversalBound.lean`,
+`FTQCLean/Quantum/GateRobustness/Composition.lean`, and
+`FTQCLean/Quantum/GateRobustness/RandomRob.lean`:
 - `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (`R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`) and
   `GateRobustness.stateRob_eq` / `GateRobustness.stateRob_exact_lt_globalRob_eq_sepRob`
   (`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`).
@@ -143,9 +143,9 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   `HarrowNielsen.cGate_strict_sep_of_opposite_eigenvalues`,
   `HarrowNielsen.cGate_strict_sep_of_diag_opposite`,
   `HarrowNielsen.cGate_strict_sep_of_single_phase`, and
-  `HarrowNielsen.cGate_twoQubit_robustness_eq` (`HarrowNielsenControlled.lean`), now superseded and
+  `HarrowNielsen.cGate_twoQubit_robustness_eq` (`Quantum/GateRobustness/Controlled.lean`), now superseded and
   completed for **every** qubit-controlled unitary `C-V` in every finite dimension `d = |B| ≥ 1` by
-  `HarrowNielsenControlledExact.lean`:
+  `Quantum/GateRobustness/ControlledExact.lean`:
   - `HarrowNielsen.cGate_opRob_eq` and `HarrowNielsen.cGate_opGlobalRob_eq_opSepRob`: exact
     operational robustness `R_g(C-V) = R_s(C-V) = √(1 − (numRangeDistZero V)²)`, where
     `HarrowNielsen.numRangeDistZero V = inf {‖⟨x|V|x⟩‖ : ‖x‖ = 1} = dist(0, conv(spec V))`.
@@ -161,7 +161,7 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   `HarrowNielsen.toffoli_strict_sep`, `HarrowNielsen.ccz_strict_sep`,
   `HarrowNielsen.multiCNOT_exponential_sep`, and
   `HarrowNielsen.exists_unitary_stateRob_lt_and_opRob_eq_one`
-  (`HarrowNielsenMultiControlled.lean`): complete solution for arbitrary multi-controlled unitaries
+  (`Quantum/GateRobustness/MultiControlled.lean`): complete solution for arbitrary multi-controlled unitaries
   `multiCGate a₀ V = (1 − |a₀⟩⟨a₀|) ⊗ I_B + |a₀⟩⟨a₀| ⊗ V` on `ℂ^A ⊗ ℂ^B` (`|A| ≥ 2`):
   `R(ρ(C_A-V)) = (2 √(|A| − 1) / |A|) √(1 − (‖tr V‖ / |B|)²)` and
   `R_g(C_A-V) = R_s(C_A-V) = √(1 − (numRangeDistZero V)²)`. For every `|A| ≥ 3` and every
@@ -172,7 +172,7 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
 - `HarrowNielsen.weylDiag_robustness_eq`, `HarrowNielsen.quditSwap_robustness_eq`,
   `HarrowNielsen.quditFracSwap_robustness_eq`,
   `HarrowNielsen.parallelProd_unitary_schmidt_robustness_eq`, and
-  `HarrowNielsen.twoQubit_parallelProd_robustness_eq` (`HarrowNielsenQuditSwap.lean`): exact
+  `HarrowNielsen.twoQubit_parallelProd_robustness_eq` (`Quantum/GateRobustness/QuditSwap.lean`): exact
   robustness `(∑ ‖c_p‖)² − 1` for Weyl–Heisenberg diagonal unitaries in every dimension `d ≥ 1`,
   exact `R(ρ) = R_g = R_s = d² − 1` for `d`-dimensional `HarrowNielsen.quditSwap`, exact continuous curve
   `(√(cos² θ + sin² θ / d²) + ((d² − 1) / d) |sin θ|)² − 1` for fractional `SWAP` / exchange
@@ -183,7 +183,7 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
 - `HarrowNielsen.multi_four_phase_polarization`,
   `HarrowNielsen.unitary_robustness_chain_and_universal_bound`,
   `HarrowNielsen.opSepRob_blockDiagGate_le`, `HarrowNielsen.blockDiagGate_orth_robustness_eq`,
-  and `HarrowNielsen.opSepRob_diagGate_le` (`HarrowNielsenUniversalBound.lean`): general
+  and `HarrowNielsen.opSepRob_diagGate_le` (`Quantum/GateRobustness/UniversalBound.lean`): general
   `4^{|ι|}`-phase polarization identity; unconditional universal feasibility and sharp upper bound
   `0 ≤ R(ρ(U)) ≤ R_g(U) ≤ R_s(U) ≤ min(|A|², |B|²) − 1` for **every** bipartite unitary
   `U ∈ U(A × B)` in every finite dimension (attained by `HarrowNielsen.quditSwap`); universal upper bound
@@ -201,7 +201,7 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   `HarrowNielsen.not_isSepCP_convex_of_lt_opSepRob`,
   `HarrowNielsen.exists_cptp_isSepCPTP_convex_of_gt_opGlobalRob`, and
   `HarrowNielsen.exists_sepCPTP_isSepCPTP_convex_of_gt_opSepRob`
-  (`HarrowNielsenComposition.lean`): full operational calculus for **arbitrary** (including
+  (`Quantum/GateRobustness/Composition.lean`): full operational calculus for **arbitrary** (including
   non-unitary) bipartite CPTP quantum operations `E : OpMap A B`: unconditional feasibility and
   sharp universal bound `0 ≤ R(ρ(E)) ≤ R_s(E) ≤ min(|A|², |B|²) − 1` and
   `0 ≤ R_g(ρ(E)) ≤ R_g(E) ≤ R_s(E) ≤ min(|A|², |B|²) − 1`; zero robustness for separable CPTP
@@ -225,7 +225,7 @@ Status: proved in Lean across `FTQCLean/Quantum/GateRobustness.lean`,
   `HarrowNielsen.isSepCPTP_depolMix_unitary_iff`,
   `HarrowNielsen.isSepCPTP_depolMix_twoQubit_of_ge_eight_ninths`, and
   `HarrowNielsen.isSepCPTP_iff_forall_ancilla_preserves_sep`
-  (`HarrowNielsenRandomRob.lean`): exact Vidal–Tarrach (1999) eq. (27) pure-state random
+  (`Quantum/GateRobustness/RandomRob.lean`): exact Vidal–Tarrach (1999) eq. (27) pure-state random
   robustness `R_r(|ψ⟩⟨ψ|) = |A| |B| max_{i ≠ j} (s_i s_j) ≤ |A| |B| / 2`; operational random
   robustness `R_r(E) = R_r(ρ(E))` (no state-versus-operation gap for random robustness);
   universal unitary bound `R_r(U) ≤ |A|² |B|² / 2`; Harrow–Nielsen §V.A Proposition 3

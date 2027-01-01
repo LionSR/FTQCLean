@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.RydbergPreparation
-import FTQCLean.Stabilizer.Hilbert.BarrierEnergy
+import FTQCLean.Stabilizer.Hilbert.Preparation.BarrierEnergy
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!

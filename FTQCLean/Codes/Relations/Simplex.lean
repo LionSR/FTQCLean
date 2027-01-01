@@ -4,10 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Relations.Classical
-import FTQCLean.Codes.Quantum.BinaryHamming
+import FTQCLean.Codes.Quantum.Hamming.Binary
 import FTQCLean.Codes.Zoo.QuantumGolay
 import FTQCLean.Codes.Zoo.Small14to22
-import FTQCLean.FT.Tower.Hamming.Q15Code
+import FTQCLean.FT.Tower.Codes.Hamming.Q15Code
 
 /-!
 # Relations between simplex, Golay and Reed-Muller codes recorded in the Error Correction Zoo

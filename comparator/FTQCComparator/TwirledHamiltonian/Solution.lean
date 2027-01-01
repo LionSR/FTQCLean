@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold
+import FTQCLean.FT.Hamiltonian.Twirl.Threshold
 
 /-!
 # Solution: Pauli twirling turns amplitudes of Hamiltonian noise into probabilities
@@ -17,7 +17,7 @@ below show that ideal Pauli twirls at the boundaries of the time steps turn such
 bath and any bath memory, into Pauli faults that are local stochastic with the squared rates
 `ε_κ ^ 2`.
 
-The model (in `FTQCLean.FT.Assumptions.TwirledHamiltonianDefs`): a computer `ℂ^n` with a Hermitian
+The model (in `FTQCLean.FT.Hamiltonian.Twirl.Defs`): a computer `ℂ^n` with a Hermitian
 error basis `F` (the Pauli operators `σ_v`, `v : V`) and a bath `ℂ^B`; `D` steps, the step `i`
 with the error operator `∑_Ω W i Ω` on computer and bath, a sum over the sets `Ω` of locations
 `K`; the location `κ` belongs to the step `step κ` and is tested by the Pauli operators `T κ`.
@@ -31,11 +31,11 @@ for the whole run on paper only (`docs/new-results/twirled-hamiltonian.tex`).
 **`IsLocalExpansion` is a hypothesis**, as in the library: the fault-path operator `W i Ω` acts
 trivially at the locations of the step `i` outside `Ω` (Gottesman, *Surviving as a Quantum
 Computer in a Classical World*, Lemma 15.6). It is not derived here from a Hamiltonian.
-`IsLocallyBounded` is in `FTQCLean.FT.Noise.Amplitude`, `IsLocalStochastic` in
-`FTQCLean.FT.Noise.LocalStochastic`. The Steane tower `STower.towerS` and its threshold
-`CSSTower.towerThreshold = 1 / 327645` come from `FTQCLean.FT.Tower.PhaseThreshold`, which also
-holds the proof of the threshold theorem of the tower (Gottesman, Theorem 14.7); `Amplitude` also
-holds two lemmas on locally bounded weights.
+`IsLocallyBounded` is in `FTQCLean.FT.Noise.Models.Amplitude`, `IsLocalStochastic` in
+`FTQCLean.FT.Noise.Models.LocalStochastic`. The Steane tower `STower.towerS` and its threshold
+`CSSTower.towerThreshold = 1 / 327645` come from `FTQCLean.FT.Tower.Clifford.PhaseThreshold`, which
+also holds the proof of the threshold theorem of the tower (Gottesman, Theorem 14.7); `Amplitude`
+also holds two lemmas on locally bounded weights.
 
 Each statement is copied from `Challenge.lean` and proved by the theorem of the library.
 -/

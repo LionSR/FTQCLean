@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.Fibonacci.Cover
-import FTQCLean.FT.Tower.PauliCircuit
+import FTQCLean.FT.Tower.CSS.Circuits.PauliCircuit
 
 /-!
 # Quasi-independent errors on concatenated blocks of four

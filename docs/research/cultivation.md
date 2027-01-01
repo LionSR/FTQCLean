@@ -16,9 +16,9 @@ One verification is enough at every distance if it measures the parities of all 
 that lie in a common stabilizer generator. This holds for every stabilizer code with one logical
 qubit.
 
-* `StabCode.exists_logicalRegion` (`FTQCLean/Stabilizer/LogicalRegion.lean`): remove a correctable
+* `StabCode.exists_logicalRegion` (`FTQCLean/Stabilizer/ErrorStructure/Erasure/LogicalRegion.lean`): remove a correctable
   set `W`; one connected piece `C` of the rest carries the logical qubit and `Cᶜ` is correctable.
-* `VerifiedCat.full_distance` (`FTQCLean/FT/VerifiedCat/Basic.lean`): any sequence of verified checks
+* `VerifiedCat.full_distance` (`FTQCLean/FT/Magic/Cultivation/CatVerification.lean`): any sequence of verified checks
   and stabilizer measurements, on an ideal encoded input, with an ideal decoder at the end.
 * `VerifiedCat.exists_check` (`.../Explicit.lean`): explicit circuit, at most `Δ (w - 1)` parities at
   each cat qubit and `(5 + 4 Δ (w - 1)) n` locations, where generators have weight at most `w` and
@@ -36,14 +36,14 @@ The gadget is not fault tolerant in the sense of Shor: few faults can leave many
 
 ## Earlier modules of the library
 
-`FTQCLean/FT/CultivationCatCheck.lean` treats a check with a cat whose qubits fail one at a time: a
+`FTQCLean/FT/Gadget/Cat/CultivationCheck.lean` treats a check with a cat whose qubits fail one at a time: a
 flipped cat qubit costs one fault. It has no preparation or verification circuit, so it does not see
 one fault that flips many cat qubits. The modules here model that circuit.
-`FTQCLean/FT/CultivationGrowth.lean` treats the growth of the code.
+`FTQCLean/FT/Magic/Cultivation/ColorCodeGrowth.lean` treats the growth of the code.
 
 ## Arbitrary input
 
-`VerifiedCat.colorCode_cultivation` (`FTQCLean/FT/VerifiedCat/NoisyInput.lean`): on a self-dual
+`VerifiedCat.colorCode_cultivation` (`FTQCLean/FT/Magic/Cultivation/NoisyInput.lean`): on a self-dual
 doubly even color code of distance at least `d`, run `d` rounds, each measuring all stabilizer
 generators and then `H_XY^{⊗ n}`, with every cat verified once. For any input state, fewer than `d`
 faults never let a wrong state pass the ideal decoder. `VerifiedCat.noisy_full_distance` is the
@@ -51,7 +51,7 @@ statement for a general code. Some round has no fault and projects any state ont
 the earlier theorem covers the rest. All rounds are on the final code; the savings of a gradual
 growth, as in arXiv:2409.17595, are not analysed.
 
-`VerifiedCat.rounds_necessary` (`FTQCLean/FT/VerifiedCat/RoundsNecessary.lean`): `r` rounds do not
+`VerifiedCat.rounds_necessary` (`FTQCLean/FT/Magic/Cultivation/RoundsNecessary.lean`): `r` rounds do not
 tolerate `r` faults on an arbitrary input. The input is the encoded eigenvector of `H_XY^{⊗ n}` with
 eigenvalue `-1`, and each round has one wrong readout. So exactly `d` rounds are needed. This says
 nothing about inputs that already cost faults to prepare.
@@ -64,7 +64,7 @@ odd `d = 2 k + 1`, with `d² - d + 1` qubits.
 * `OctagonCode.numLogical_code`: one logical qubit.
 * `OctagonCode.distGE_code`: distance at least `d`. The operator `X` on the base has weight `d`, so
   this is the distance; the upper bound is not formalized.
-* `VerifiedCat.octagon_cultivation` (`FTQCLean/FT/VerifiedCat/Pattern.lean`): `d` rounds of checks
+* `VerifiedCat.octagon_cultivation` (`FTQCLean/FT/Magic/Cultivation/Pattern.lean`): `d` rounds of checks
   with one verification each, with real `T` and `T†` gates, on any input, tolerate fewer than `d`
   faults. No hypothesis on the distance is left.
 * `VerifiedCat.pattern_cultivation`: the same for every self-dual CSS code with one logical qubit, an
@@ -102,7 +102,7 @@ Literature check (25 December 2026, a short search).
 
 ## Folds
 
-`FTQCLean/FT/VerifiedCat/Fold.lean`: a fold contracts `X^{⊗ n}` onto one data qubit by a tree of CNOT
+`FTQCLean/FT/Magic/Cultivation/Fold.lean`: a fold contracts `X^{⊗ n}` onto one data qubit by a tree of CNOT
 gates, measures it and undoes the tree. With real `T` gates:
 
 * `FoldCheck.harmful`: if `k` disjoint pairs, each untouched after its CNOT, lie in a logical
@@ -117,10 +117,10 @@ code has at most half of the distance is not claimed, there or here.
 
 ## Rounds of parities, and the square grid
 
-`FTQCLean/FT/VerifiedCat/Rounds.lean`, `PathRounds.lean`. The cat of a check may be verified in
+`FTQCLean/FT/Magic/Cultivation/Rounds.lean`, `PathRounds.lean`. The cat of a check may be verified in
 rounds, each round the parities of the edges of a graph that is connected on the support of the
 measured operator. Every location, each gate and each measurement, may suffer an arbitrary operator
-on its qubits, as in the rest of `FT/VerifiedCat`.
+on its qubits, as in the rest of `FT/Gadget/Cat/VerifiedCat`.
 
 * `VerifiedCat.Check.slice_mem_reach_rounds`: if a check has more rounds than faults, some round
   has no fault. That round leaves values of the cat that are equal on all of the support, whatever
@@ -138,7 +138,7 @@ for `θ` rounds when at most `θ` faults occur in a gadget. The cost is `d` roun
 parities per check, against one round of all pairs in a common generator in
 `VerifiedCat.colorCode_check` and `VerifiedCat.octagon_cultivation`. Not new as mathematics.
 
-A check with nearest-neighbour gates (`FTQCLean/FT/VerifiedCat/NNCheck.lean`,
+A check with nearest-neighbour gates (`FTQCLean/FT/Magic/Cultivation/NNCheck.lean`,
 `TreeCheck.lean`). `VerifiedCat.sameColor_of_commonNeighbour`: a parity on one ancilla with a CNOT
 from each of two cat qubits joins two sites with a common neighbour, which have the same colour of
 the chessboard, while a cat grown by CNOT gates between neighbours alternates colours. So the cat
@@ -160,7 +160,7 @@ colour, which are not coupled to data.
 * `VerifiedCat.octagon_nnCheck`: the octagon codes at every distance `2 k + 1`, with a pattern of
   `T` and `T†` and the magic state.
 
-A whole round on the grid (`FTQCLean/FT/VerifiedCat/NNCultivation.lean`). The check
+A whole round on the grid (`FTQCLean/FT/Magic/Cultivation/NNCultivation.lean`). The check
 `VerifiedCat.nnCheck` takes the set `T` of data qubits it couples; the cat still runs along all
 the columns. `VerifiedCat.nnRound`: the `X` and the `Z` check of every face, with `T` the face,
 then the check of `M`, all of them `nnCheck`s with `R` rounds of parities.
@@ -183,7 +183,7 @@ short cats for the faces is not done. The paper's ring and ladders use one round
 growth, certified by computer at `δ ≤ 9`; here `d` rounds of `n - 1` parities per check. Not new
 as mathematics: the content is that the whole round, with gate-level faults, is checked in Lean.
 
-The data in the plane (`FTQCLean/FT/VerifiedCat/Gadget.lean`, `OctagonLayout.lean`). A check
+The data in the plane (`FTQCLean/FT/Magic/Cultivation/Gadget.lean`, `OctagonLayout.lean`). A check
 may be drawn once as a template (`VerifiedCat.Tmpl`): cat qubits at points of the grid, grown along
 a tree, some coupled to the data qubit at an offset, and parities with their ancillas. Placed at a
 point, it gives a check (`VerifiedCat.gCheck`); a cat qubit with no data qubit at its offset is a
@@ -220,7 +220,7 @@ mathematics; the content is a checked local layout of the whole round.
 
 ## Constant rounds for the face checks
 
-`FTQCLean/FT/VerifiedCat/OctagonFew.lean`. `VerifiedCat.rounds_reach_few`: a check with `R` rounds
+`FTQCLean/FT/Magic/Cultivation/OctagonFew.lean`. `VerifiedCat.rounds_reach_few`: a check with `R` rounds
 that touches at most `R` data qubits needs no more: with fewer faults than rounds one round is
 fault-free, and with at least `R` faults it is charged with the data qubits it touches.
 `VerifiedCat.octagon_local_cultivation_few`: `8` rounds in each face check and `2 k + 1` in the
@@ -231,14 +231,14 @@ common generator (`VerifiedCat.colorCode_check`, `VerifiedCat.octagon_cultivatio
 `VerifiedCat.Check.VerifiedFor`), at every distance; those parities are not nearest-neighbour. The
 `2 k + 1` repetitions of the round there are for an unencoded input only.
 
-The obstruction for the local check of `M` (`FTQCLean/FT/VerifiedCat/CutFault.lean`,
+The obstruction for the local check of `M` (`FTQCLean/FT/Magic/Cultivation/CutFault.lean`,
 `OctagonCut.lean`). `VerifiedCat.Check.tree_cut_state`, `Check.tree_cut_run`: for any check whose
 cat grows along a tree, a flip after one CNOT gate of the growth and a flip before each measurement
 of a parity that crosses the cut are `1 + |X|` faults after which the data are left in a multiple of
 `E₀ v + E₁ v`, `E₀` and `E₁` applying `U X U†` on the two sides of the cut. `VerifiedCat.comb_cut`:
 for the comb, `k ≥ 1`, exactly one parity a round crosses the cut at the first connector, so `R + 1`
 faults leave `E₀ (v + M v)`, with `E₀` on the data off the row `0` (`VerifiedCat.mem_cutSet`).
-This error is not harmful by itself (`FTQCLean/FT/VerifiedCat/OctagonCutDetect.lean`,
+This error is not harmful by itself (`FTQCLean/FT/Magic/Cultivation/OctagonCutDetect.lean`,
 `VerifiedCat.comb_cut_detected`): the square `(1, 0)` has one qubit on the row `0` and three off
 it, and `U X U†` anticommutes with `Z` because `U` is diagonal, so both `E₀` and `E₁` anticommute
 with the `Z` check of that square. On a state in the `+1` eigenspace of that check every slice of
@@ -258,7 +258,7 @@ masking the grid edges it cuts in every round: `t + R g` faults, with `(t + R g,
 `(12, 17)`, `(17, 33)`, `(23, 65)`, `(33, 129)` for `R = 1` and `(56, 129)` for `R = 2`, that is
 `O(R √d)`.
 
-None of these cut errors is harmful alone (`FTQCLean/FT/VerifiedCat/CutHarmless.lean`,
+None of these cut errors is harmful alone (`FTQCLean/FT/Magic/Cultivation/CutHarmless.lean`,
 `VerifiedCat.cut_harmless`): for every set `P`, the projection onto the code of `E_P ψ`,
 `E_P = ∏_{q ∈ P} U X U†`, is a multiple of `ψ`, because `E_P` commutes with `M`, `M` is hermitian
 and preserves the code, and its `+1` eigenvectors in the code form a line
@@ -295,7 +295,7 @@ the plane remains open.
 
 ## The probability of acceptance
 
-`FTQCLean/FT/VerifiedCat/Acceptance.lean`, `AcceptRound.lean`. The readout of a check in the
+`FTQCLean/FT/Magic/Cultivation/Acceptance.lean`, `AcceptRound.lean`. The readout of a check in the
 circuit model projects the cat qubits on one string of `X` outcomes; a run gets one string with the
 probability of its branch and accepts if the product of the outcomes is `+1`.
 
@@ -321,7 +321,7 @@ fault-free round accepts with certainty, summed over the accepted readout string
 
 ## Without verification
 
-`VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit
+`VerifiedCat.unverified_two_faults` (`FTQCLean/FT/Magic/Cultivation/Unverified.lean`): the same circuit
 without verified parities, with real `T` gates, on any self-dual doubly even code with one logical
 qubit and `n` odd. For some order of growth of the cat, two faults let a wrong state pass, at every
 distance. `VerifiedCat.unverified_harmful` is the general count, `1 + |L \ P|` faults. This is
@@ -330,7 +330,7 @@ words. The order is chosen for the attack; other orders may do better.
 
 ## The cost of postselection
 
-`PostselectionCost.attempts_ge` (`FTQCLean/FT/PostselectionCost.lean`): if a protocol ends by
+`PostselectionCost.attempts_ge` (`FTQCLean/FT/Knill/PostselectionCost.lean`): if a protocol ends by
 postselecting on the checks of a code (weight at most `w`, at most `Δ` checks at a qubit) after one
 layer of independent `X` errors of rate `p`, the expected number of attempts is at least
 `(1/ε)^c`, `c = p / (w² Δ log(1/p))`. This is an elementary bound for a simple model, in which only
@@ -419,7 +419,7 @@ The number of gates (`TCount.lean`), from `Z` faults after gates only:
 * `FaultCriterion.card_gates_ge_rains`: at least `3 d - 4` gates for odd `d ≤ 15` and `3 d - 6`
   for even `d ≤ 16`, the bound of Theorem 3 that comes from Rains.
 
-The bound of Rains (`FTQCLean/Stabilizer/RainsSmall.lean`, `StabCode.rains_odd`,
+The bound of Rains (`FTQCLean/Stabilizer/Bounds/RainsSmall.lean`, `StabCode.rains_odd`,
 `StabCode.rains_even`): a stabilizer code with `k ≥ 1` and distance `2 t + 1` has at least `6 t - 1`
 qubits, and with distance `2 t + 2` at least `6 t`, for `1 ≤ t ≤ 7`, degenerate codes included. This
 is Theorem 15 of Rains, arXiv:quant-ph/9611001, for small `t`; the bound itself is known. The proof
@@ -443,7 +443,7 @@ Theorem 22, the fault distance of a circuit and of its code on the gates:
   on `t` qubits that collapses the errors of weight below `d` on `|T⟩^{⊗ t}`, preparing the `T`
   states, measuring once each of the generators of a basis of `C` and the ideal decoder tolerate
   `d - 1` faults. The circuit outputs a state of `C` without faults, so the decoder does no work then.
-  Only the preparation has `T` gates. This part is in the circuit model of `FT/VerifiedCat`, with
+  Only the preparation has `T` gates. This part is in the circuit model of `FT/Gadget/Cat/VerifiedCat`, with
   arbitrary operators as faults, and not in the model of `one_code_decides`.
 * `FaultCriterion.fifteen_gates`: `15` gates `T` and fault distance `3`, from the `[[15, 1, 3]]` code.
   The paper has the same count, also with one round of comparison.

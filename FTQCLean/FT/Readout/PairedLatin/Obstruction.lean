@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PairedLatin.Prices
-import FTQCLean.FT.Readout.DepthLower
-import FTQCLean.Stabilizer.CornerParity.Reduction
+import FTQCLean.FT.Readout.Bounds.DepthLower
+import FTQCLean.Stabilizer.CheckCost.CornerParity.Reduction
 
 /-!
 # A simultaneous lower bound on three direct-readout resources

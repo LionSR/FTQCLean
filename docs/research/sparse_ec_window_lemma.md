@@ -171,7 +171,7 @@ arbitrary channel on its output blocks. Moreover:
 - **The identity.** Apply, period by period, the "correctable errors decouple" step. An operator
   on one sub-block of a distance-3 block, jointly with anything else, passes through the ideal
   decoder as an operator on the rest. This is Knill–Laflamme for one site. In the library it is
-  `Allows`/`hurt` and `Cone.path_cone` in `AharonovBenOr/Computation/Concatenation/Cone.lean`.
+  `Allows`/`hurt` and `Cone.path_cone` in `FT/AharonovBenOr/Computation/Concatenation/Cone.lean`.
 - **Blocks outside the meeting cones.** A block outside `∪ FC(M(e, e'))` carries errors at one
   index at most at the end of `π`. Its `EC_{ℓ−1}` therefore restores it to the ideal decoding, by
   (A2) at level `ℓ − 1`. A block inside such a cone is covered by the arbitrary channel at the

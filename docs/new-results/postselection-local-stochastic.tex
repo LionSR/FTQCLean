@@ -570,27 +570,27 @@ not reproved. Strict separation for local stochastic noise is open.
 All statements below are in four modules, built with no \texttt{sorry}, no new axiom,
 and warnings treated as errors.
 
-\noindent\lean{FTQCLean/FT/Threshold/PostselectionLimits.lean}: \lean{pointMix},
+\noindent\lean{FTQCLean/FT/Threshold/Postselection/PostselectionLimits.lean}: \lean{pointMix},
 \lean{isLocalStochastic\_pointMix}, \lean{nogoLaw}, \lean{isLocalStochastic\_nogoLaw},
 \lean{globalPostselection\_nogo}, \lean{globalPostselection\_nogo\_of\_card},
 \lean{burstLaw}, \lean{isLocalStochastic\_burstLaw}, \lean{postselection\_amplification},
 \lean{accept\_ge\_of\_safe}, \lean{globalPostselection\_upper}.
 
-\noindent\lean{FTQCLean/FT/Threshold/PostselectionRetry.lean}:
+\noindent\lean{FTQCLean/FT/Threshold/Postselection/PostselectionRetry.lean}:
 \lean{FaultRecordLaw.pairMass\_le\_prod}, \lean{FaultRecordLaw.pairMass\_le\_sum},
 \lean{RetrySlots}, \lean{delivers\_unique}, \lean{exists\_delivers},
 \lean{pairMass\_subset\_delivered\_le}, \lean{sum\_filter\_deliveredJoint},
 \lean{isLocalStochastic\_delivered}, \lean{deliveredLaw},
 \lean{budget\_powersetCard\_one\_le}, \lean{nested\_rate\_step}.
 
-\noindent\lean{FTQCLean/FT/Threshold/PostselectionGap.lean}: \lean{DistProblem.anchor},
+\noindent\lean{FTQCLean/FT/Threshold/Postselection/PostselectionGap.lean}: \lean{DistProblem.anchor},
 \lean{hammingNorm\_swap}, \lean{exists\_swap}, \lean{GapAccepts},
 \lean{GapAccepts.exists\_heavy\_of\_fail}, \lean{exists\_heavy\_of\_not\_gapAccepts},
 \lean{BadFamily.prob\_exists\_shiftedHalf\_le},
 \lean{SimpleGraph.card\_anchoredClustersGE\_filter\_le},
 \lean{Decoder.prob\_gapAccepted\_fail\_le}, \lean{Decoder.prob\_not\_gapAccepts\_le}.
 
-\noindent\lean{FTQCLean/FT/Threshold/PostselectionExtra.lean}:
+\noindent\lean{FTQCLean/FT/Threshold/Postselection/PostselectionExtra.lean}:
 \lean{sum\_filter\_faultWeight\_no\_singleton\_in\_disjoint},
 \lean{postselection\_amplification\_independent\_background},
 \lean{Decoder.prob\_fail\_cond\_gapAccepts\_le},

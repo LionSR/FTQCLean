@@ -2,10 +2,10 @@
 
 Date: 2026-12-25. Reviewed, on `claude/eager-pasteur-1slsni`:
 - Part 5 of `docs/research/dklp_logical_gates_theorem_a.md`;
-- `FTQCLean/FT/SweepRule/Dim/Network.lean` (`mem_boundaries_network`);
-- `FTQCLean/FT/SweepRule/Unitary/CnotFrame.lean` (`cnot_frame_threshold`,
+- `FTQCLean/FT/LocalDecoder/SweepRule/HigherDimension/Network.lean` (`mem_boundaries_network`);
+- `FTQCLean/FT/LocalDecoder/SweepRule/Unitary/CnotFrame.lean` (`cnot_frame_threshold`,
   `cnot_frame_threshold_separate`);
-- the refactor of `Dim/Lift.lean`, `Dim/Threshold.lean` and `Unitary/Linked.lean`, against the
+- the refactor of `FT/LocalDecoder/SweepRule/HigherDimension/Lift.lean`, `FT/LocalDecoder/SweepRule/HigherDimension/Threshold.lean` and `Unitary/Linked.lean`, against the
   first parent of merge afb6fe60.
 
 **Verdict: correct.**
@@ -119,11 +119,11 @@ Two remarks:
 
 I extracted every declaration header up to `:=` or `where` from the three files, at `afb6fe60^1`
 and at the current head, and compared them.
-- **`Dim/Lift.lean`** (19 before, 24 now). The new declarations are `Excused`, `activeOf`,
+- **`FT/LocalDecoder/SweepRule/HigherDimension/Lift.lean`** (19 before, 24 now). The new declarations are `Excused`, `activeOf`,
   `exists_set`, `excused` and `system`. Of the old ones only `sweepSystem` and `explains` differ,
   and only by `where` against `:=`. Their types are identical, and `sweepSystem`'s body is now
   `Excused.system …`.
-- **`Dim/Threshold.lean`** (14 before, 17 now). The new declarations are
+- **`FT/LocalDecoder/SweepRule/HigherDimension/Threshold.lean`** (14 before, 17 now). The new declarations are
   `Excused.exists_short_walk`, `Excused.spread` and `corners_of_ne`. No old statement changed,
   including `mem_boundaries_errors`, `corners_mem` and `thresholdRate`.
 - **`Unitary/Linked.lean`** (33 before, 37 now). The new declarations are
@@ -145,7 +145,7 @@ statement. The author's claim holds on everything I compared.
 
 # Addendum (2026-12-25): `cnot_circuit_threshold` (state vectors, statement level)
 
-Reviewed: `FTQCLean/FT/SweepRule/Unitary/CnotCircuit.lean` on `claude/eager-pasteur-1slsni`.
+Reviewed: `FTQCLean/FT/LocalDecoder/SweepRule/Unitary/CnotCircuit.lean` on `claude/eager-pasteur-1slsni`.
 
 **Verdict: the statement is a genuine logical-gate guarantee, with no hidden triviality.** Two
 points are routine but not written out in Lean:
@@ -237,7 +237,7 @@ I did not rebuild this module.
 
 # Second addendum (2026-12-25): `cnot_hamiltonian_threshold` (statement level)
 
-Reviewed: `FTQCLean/FT/SweepRule/Unitary/CnotHamiltonian.lean` on `claude/eager-pasteur-1slsni`,
+Reviewed: `FTQCLean/FT/LocalDecoder/SweepRule/Unitary/CnotHamiltonian.lean` on `claude/eager-pasteur-1slsni`,
 with `IsCoupled`/`regEvolution` (`Register.lean`) and `ClockedCircuit.threshold`, `ideal` and
 `outVec` (`Correlated.lean`).
 

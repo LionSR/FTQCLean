@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.CubicBounds
-import FTQCLean.Stabilizer.TotalGates.CubicTransfer
+import FTQCLean.Stabilizer.CheckCost.TotalGates.CubicTransfer
 
 /-!
 # Comparing two different gate allowances

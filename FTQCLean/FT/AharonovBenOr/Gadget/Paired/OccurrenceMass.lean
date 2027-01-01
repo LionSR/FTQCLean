@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.FT.AharonovBenOr.Gadget.Paired.GoodRecovery
-import FTQCLean.FT.Threshold.RecordedRectangleReduction
+import FTQCLean.FT.Threshold.Reduction.RecordedRectangleReduction
 
 /-!
 # Occurrences and probabilities of the four recoveries

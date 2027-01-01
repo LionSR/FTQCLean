@@ -5,8 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
 import FTQCLean.FT.Readout.TripartiteLatin.Saving
-import FTQCLean.FT.Readout.PeakPrice
-import FTQCLean.Stabilizer.TripartiteLatin.Oscillation
+import FTQCLean.FT.Readout.Bounds.PeakPrice
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Oscillation
 
 /-!
 # Three layers change the lower envelope

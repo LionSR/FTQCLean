@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.PostSelC4.Compile
-import FTQCLean.FT.Threshold.AGP.CSSPlaceRun
+import FTQCLean.FT.Threshold.AGP.Compiled.PlaceRun
 
 /-!
 # The gadgets of the postselected `[[4, 2, 2]]` simulation on their own qubits

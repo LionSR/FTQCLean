@@ -298,7 +298,7 @@ locations: A, B1, B2, a part of B3 and of B4, about 1300–1900 lines. The Hamil
 
 ## Part 4. A plan for Lean: CNOT between two measurement-free memories
 
-**Done, 2026-12-25.** Target 1 is `cnot_frame_threshold` (`Unitary/CnotFrame.lean`, `Dim/Network.lean`), target 2 is `cnot_circuit_threshold` (`Unitary/CnotCircuit.lean`). The text below is the plan as it was written before.
+**Done, 2026-12-25.** Target 1 is `cnot_frame_threshold` (`Unitary/CnotFrame.lean`, `FT/LocalDecoder/SweepRule/HigherDimension/Network.lean`), target 2 is `cnot_circuit_threshold` (`Unitary/CnotCircuit.lean`). The text below is the plan as it was written before.
 
 **Status, 2026-12-25.** A plan, written in 30 minutes. Nothing in Lean, not refereed. It replaces the estimate of 2.7 and, for two blocks and CNOT only, those of 3.5.
 
@@ -337,8 +337,8 @@ The homological step also gets simpler. The invariant is `Trivial O_t s (E_t(j))
 | Module | Use |
 |---|---|
 | `LinkedSets`, `LinkedWalk` | unchanged |
-| `SweepRule/Explanation`, `Paths`; `Dim/Excuses`, `Filling`, `LogicalClass`, `Window` | unchanged. `exists_excuses`, `Trivial.step` and `crowded_of_walk` do not mention the process |
-| `Dim/Lift`, `Dim/Threshold` | **to be generalized in place** from `errors φ N M` to two families of sets `O`, `Z` with excuses; `corners_mem` to any chain before the round. The present statements stay as special cases |
+| `SweepRule/Explanation`, `Paths`; `FT/LocalDecoder/SweepRule/HigherDimension/Excuses`, `Filling`, `LogicalClass`, `Window` | unchanged. `exists_excuses`, `Trivial.step` and `crowded_of_walk` do not mention the process |
+| `FT/LocalDecoder/SweepRule/HigherDimension/Lift`, `FT/LocalDecoder/SweepRule/HigherDimension/Threshold` | **to be generalized in place** from `errors φ N M` to two families of sets `O`, `Z` with excuses; `corners_mem` to any chain before the round. The present statements stay as special cases |
 | `Unitary/Frame` | unchanged: `run_record`, `run_spread`, `run_correct` hold for any frame before the half round |
 | `Unitary/Reduction` | the pattern of `newE`, `measE`, `exists_cause_*`; the statements are tied to `st` and have to be proved again for two blocks |
 | `Unitary/Threshold` | `Causes`, `card_effects_le`; the pattern of `faultSet`, `restored_of_good` |
@@ -350,7 +350,7 @@ The homological step also gets simpler. The invariant is `Trivial O_t s (E_t(j))
 
 | Part | Lines, new or changed |
 |---|---|
-| 1. `Dim/Lift`, `Dim/Threshold` for sets with excuses | 80–130 |
+| 1. `FT/LocalDecoder/SweepRule/HigherDimension/Lift`, `FT/LocalDecoder/SweepRule/HigherDimension/Threshold` for sets with excuses | 80–130 |
 | 2. The network: chains `E_t(j)`, sums (Lemma 8), the invariant, "no crowded walk ⇒ every `E(j)` is a boundary" | 130–190 |
 | 3. Frames of two blocks with a schedule; `newE`, `measE`, causes for both sectors | 220–320 |
 | 4. Fault set of the reduced model, linked sets, target 1; the rate `2p` for separate faults | 120–180 |
@@ -406,7 +406,7 @@ this edge. So `w − e_I ∈ O_t`. For `t = 0` nothing is marked, since `E_0 = 0
 
 The label `j` for `w` can be chosen freely, and `k` depends on `i`. This does no harm: the argument on `ℤ⁴` only needs that all excuses are in `O_t`.
 
-**Lemma 11 (walks).** Lemma 10 is all that `Dim/Lift.lean` uses of the process. So `exists_walk_of_path` and `exists_short_walk` hold for `O`, `Z` in place of `occSet`, `noiseSet`, with the same graph on `ℕ × ℤ⁴` and the same `rate 4 = 82`: if there is no crowded walk for `Z` with `m` steps, `2m ≤ L`, then two vertices that are connected in `O_t ∪ O_{t+1}` have `2|x_i − y_i| < m`, and there is a
+**Lemma 11 (walks).** Lemma 10 is all that `FT/LocalDecoder/SweepRule/HigherDimension/Lift.lean` uses of the process. So `exists_walk_of_path` and `exists_short_walk` hold for `O`, `Z` in place of `occSet`, `noiseSet`, with the same graph on `ℕ × ℤ⁴` and the same `rate 4 = 82`: if there is no crowded walk for `Z` with `m` steps, `2m ≤ L`, then two vertices that are connected in `O_t ∪ O_{t+1}` have `2|x_i − y_i| < m`, and there is a
 noise point at a time `s > t − m`.
 
 *Proof.* The file uses: `occSet 0 ⊆ noiseSet 0` (`occ_zero`); an excuse for each point of `occSet (t+1)` outside `noiseSet (t+1)` (`exc_mem`); `i ∉ I` or `I ≠ ∅` (`progress`, `height_le_rep`). The links and their cost involve only the displacements `e_I`. ∎
@@ -536,7 +536,7 @@ Suggested limits: 1150 added lines in all, a report after step 2 (limit 570) and
 
 ## Part 7. Toward a universal gate set
 
-**Status, 2026-12-25.** A plan, written in 30 minutes. Not refereed. Propositions 1 and 2 are now proved in Lean, in `FTQCLean/FT/MeasurementFreeNoGo.lean`, as lower bounds on the trace distance for some state (`clifford_ne_tGate`, `mixture_ne_tGate`, `monomial_ne_hadamard`). They also have short proofs here; the script `scripts/measurement_free_nogo_check.py` agrees with them on 3000 random cases each.
+**Status, 2026-12-25.** A plan, written in 30 minutes. Not refereed. Propositions 1 and 2 are now proved in Lean, in `FTQCLean/FT/Limits/NoiseThreshold/MeasurementFreeUniversality.lean`, as lower bounds on the trace distance for some state (`clifford_ne_tGate`, `mixture_ne_tGate`, `monomial_ne_hadamard`). They also have short proofs here; the script `scripts/measurement_free_nogo_check.py` agrees with them on 3000 random cases each.
 
 **Result in short.** The third candidate, CNOT + H + magic states as input, is **not** universal without measurement (Proposition 1). What is missing is not a gate or a state but a *decision*: a logical operation that depends on the value of a decoded logical qubit. I recommend to prove the two propositions in Lean now (150–250 lines) and to decide after that about the large step.
 
@@ -573,7 +573,7 @@ That the 6D code has exactly these gates is an expectation and is not worked out
 ### 7.4 What (b) needs
 
 1. **A decision (the real gap).** The logical value of a block has to control physical gates on another block. The value is a parity over a membrane of about `L²` qubits. Computed by a bare circuit it is wrong with a probability that tends to `1/2`, since one fault is enough to flip it. A way that should work: copy every data qubit in the `Z` basis into a repetition code that is kept by Toom's rule; run a classical decoder and the parity as a circuit on these protected bits, with transversal gates; then use the protected result, one copy for each qubit, as the control of the logical correction. This is the classical computer of the usual scheme, made a part of the noisy circuit. The idea is standard. Estimate 2000–3500 lines: the classical memory with gates 600–1000 (Toom's rule in the plane is simpler than here), a decoder as a circuit with its proof 800–1500, the coupling to the blocks under Hamiltonian noise 600–1000.
-   **Correction.** The estimate for item 1 overlooked what is already in the library: `FT/MeasurementFree/ClassicalRepetition.lean` and `ClassicalThreshold.lean` have classical computation on the repetition code without measurement, with a threshold for local stochastic noise, and `QuantumTowerThreshold.lean` has a measurement-free threshold for a concatenated code. So the classical memory with gates exists for stochastic noise, with majority votes instead of Toom's rule. Not there, as far as I have read (only the introductions of these files): Hamiltonian noise for it, a decoder for the 4D code, and the coupling to its blocks. A new estimate is in 8.6. (Hamiltonian noise is there too, for a related tower: `FT/Tower/CoherentTruncated.lean`.)
+   **Correction.** The estimate for item 1 overlooked what is already in the library: `FT/MeasurementFree/ClassicalRepetition.lean` and `ClassicalThreshold.lean` have classical computation on the repetition code without measurement, with a threshold for local stochastic noise, and `QuantumTowerThreshold.lean` has a measurement-free threshold for a concatenated code. So the classical memory with gates exists for stochastic noise, with majority votes instead of Toom's rule. Not there, as far as I have read (only the introductions of these files): Hamiltonian noise for it, a decoder for the 4D code, and the coupling to its blocks. A new estimate is in 8.6. (Hamiltonian noise is there too, for a related tower: `FT/Tower/Coherent/Truncated.lean`.)
 2. **Injection.** A physical state is grown to a block. A fault in a region of fixed size near the start is not corrected, so the logical state has an error of amplitude `C η`. 600–1000 lines.
 3. **Distillation with such errors.** The errors of different inputs are not independent, since the environment is common. `QRM15.protocol132Kraus_mulVec_of_local` covers it for one round: any two bad inputs, even entangled, do no harm. So one needs a bound on fault paths with three bad injections, which the expansion in fault sets gives in the form `(C η)³`. The recursion over many rounds is new work. 800–1500 lines.
 4. **Assembly**, with the universality theorem of `Universality.lean`. 600–1000 lines.
@@ -672,14 +672,14 @@ This table is for the planes and is **superseded by 8.6**. An earlier version of
 
 ### 8.6 Revision: the 3-bit tower instead of the planes
 
-**Unrefereed, like the rest of Part 8.** Written after reading the statements, not the proofs, of `ClassicalThreshold.lean`, `CoherentTower.lean`, `QuantumTowerThreshold.lean` (`FT/MeasurementFree/`) and of `Coherent.lean`, `CoherentTruncated.lean` (`FT/Tower/`).
+**Unrefereed, like the rest of Part 8.** Written after reading the statements, not the proofs, of `ClassicalThreshold.lean`, `CoherentTower.lean`, `QuantumTowerThreshold.lean` (`FT/MeasurementFree/`) and of `Coherent.lean`, `FT/Tower/Coherent/Truncated.lean` (`FT/Tower/`).
 
 | File | What it states | Use here |
 |---|---|---|
 | `ClassicalThreshold` | `prob_fail_le`: one level, majority of `n` copies, local stochastic noise | No constant threshold for `L⁴` bits (8.2) |
 | `CoherentTower` | `MFTower.tower_statDist_le`: concatenated 3-bit code, coherent majority votes, no measurement before the final readout, all gates on up to three bits; adversarial local stochastic noise, threshold `1/16653` | **The circuit that is needed** |
 | `QuantumTowerThreshold` | `towerM_statDist_le`: concatenated Bacon–Shor code without measurement, threshold `1/330078`, stochastic Pauli noise, at most `429^l` times the locations | **Not usable:** it requires `DetIn`, that the inputs of classical gates do not depend on the random outcomes. A correction that depends on the logical value of `M` violates this |
-| `CoherentTruncated` | `DagExRec.Wiring.isLocallyBounded_bad`: one level reduction for *any* wiring, any `t ≥ 1` and any locally bounded weights in a normed space; `exists_level_wrongProb_three`: the 3-bit code tolerates every coherent amplitude below `1/11232`, with any bath | **The noise that is needed**, for the tower `BitTower`, whose error correction uses measurements into a register |
+| `FT/Tower/Coherent/Truncated.lean` | `DagExRec.Wiring.isLocallyBounded_bad`: one level reduction for *any* wiring, any `t ≥ 1` and any locally bounded weights in a normed space; `exists_level_wrongProb_three`: the 3-bit code tolerates every coherent amplitude below `1/11232`, with any bath | **The noise that is needed**, for the tower `BitTower`, whose error correction uses measurements into a register |
 
 `MFTower` has a `DagExRec.Wiring` with extended rectangles of at most 183 locations, and its bad sets are those of Procedure 14.1 with `t = 1`. So `isLocallyBounded_bad` should apply level by level and give `MFTower` under coherent noise (now proved, see the recommendation below).
 
@@ -698,7 +698,7 @@ This table is for the planes and is **superseded by 8.6**. An earlier version of
 | The gadget in Hilbert space, `restores` | 400–700 | Medium |
 | **Total** | **1750–3100** | |
 
-This replaces 8.5 and item 1 of 7.4. Injection, distillation and assembly (7.4, items 2 to 4) come on top, 2000–3500 lines by the numbers there. I have not checked whether the library's results on distillation under coherent noise (`FT/Tower/CoherentEntangledDistill.lean`) make them smaller.
+This replaces 8.5 and item 1 of 7.4. Injection, distillation and assembly (7.4, items 2 to 4) come on top, 2000–3500 lines by the numbers there. I have not checked whether the library's results on distillation under coherent noise (`FT/Tower/Coherent/EntangledDistill.lean`) make them smaller.
 
 **Recommendation.** No Lean for the gadget yet. The first line of the table **is now proved**: `MFTower.wrongProb_tower_le` in `FT/MeasurementFree/CoherentNoise.lean`, 299 lines, threshold `1/532896`. Then the level-by-level encoding on paper, with a referee.
 

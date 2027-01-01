@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.RydbergEnergy
-import FTQCLean.Stabilizer.Hilbert.SparseBarrier
-import FTQCLean.Stabilizer.Hilbert.BarrierDeficit
+import FTQCLean.Stabilizer.Hilbert.Preparation.SparseBarrier
+import FTQCLean.Stabilizer.Hilbert.Preparation.BarrierDeficit
 
 /-!
 # Pulse depth for sparse checks with sublinear barriers

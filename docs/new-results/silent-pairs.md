@@ -26,7 +26,7 @@ a rejection **or** a wrong answer by $1/200$. This is the cost of
 weakening the promise. The comparison saves at least 18 checks
 (over 42% of the check count).
 
-[MemorySilentMillion.lean](../../FTQCLean/FT/MemorySilentMillion.lean)
+[FT/Memory/FailurePrice/SilentMillion.lean](../../FTQCLean/FT/MemorySilentMillion.lean)
 proves the existence of the code, a basis of checks and a joint
 decision rule (`Million.achieve`), optimality even for redundant
 measurements (`Million.necessary`) and the converse for mandatory
@@ -41,7 +41,7 @@ Call an unordered pair of sites vulnerable if some labeling of
 that double error is indistinguishable from a mandatory correction
 in a different logical coset. Write $R(n,b)$ for the minimum
 stabilizer rank on $n$ sites allowing at most $b$ vulnerable
-pairs. [SilentRank.lean](../../FTQCLean/Stabilizer/SilentRank.lean)
+pairs. [Stabilizer/CheckCost/SilentPairs/Rank.lean](../../FTQCLean/Stabilizer/SilentRank.lean)
 proves attainment, monotonicity and both endpoints. With no
 vulnerable pairs one pays exactly for distance four. With all
 pairs allowed one pays for distance three.
@@ -66,8 +66,8 @@ $$
 The error depends on the effective number of groups.
 When $q$ is a fixed fraction of $n$ it stays bounded.
 The two sides are in
-[SilentConverse.lean](../../FTQCLean/Stabilizer/SilentConverse.lean)
-and [SilentSizing.lean](../../FTQCLean/Stabilizer/SilentSizing.lean).
+[Stabilizer/CheckCost/SilentPairs/Converse.lean](../../FTQCLean/Stabilizer/SilentConverse.lean)
+and [Stabilizer/CheckCost/SilentPairs/Sizing.lean](../../FTQCLean/Stabilizer/SilentSizing.lean).
 
 ### Finite results at a million sites
 
@@ -99,7 +99,7 @@ accept the offending syndrome. One bounded-distance detector
 attains the lower bound simultaneously for every support.
 Mandatory correction through $t$ and safe detection or correction
 through $s\ge t$ are equivalent to distance at least $s+t+1$.
-See [MemoryFlagged.lean](../../FTQCLean/FT/MemoryFlagged.lean).
+See [FT/Memory/FailurePrice/Flagged.lean](../../FTQCLean/FT/MemoryFlagged.lean).
 
 Let $\mathcal M_t$ be the inclusion-minimal forced supports.
 For $m>0$ block-rounds, target $\epsilon<1$ and $(n-1)p\le1$,
@@ -107,7 +107,7 @@ the exact minimax criterion is
 $$
 d\ge2t+1,\qquad m\sum_{U\in\mathcal M_t}p^{|U|}\le\epsilon .
 $$
-[MemorySilentRun.lean](../../FTQCLean/FT/MemorySilentRun.lean)
+[FT/Memory/FailurePrice/SilentRun.lean](../../FTQCLean/FT/MemorySilentRun.lean)
 proves this for arbitrary joint acceptance and recovery, even
 when errors may cancel between stages of a block. The converse
 tests a single active stage, then uses the local-stochastic
@@ -117,7 +117,7 @@ For $t=1$, the leading contribution is exactly $mbp^2$ if the
 code has $b$ vulnerable pairs. It suffices to add
 $m\binom n3 p^3$ for all higher layers. Rejections and wrong
 answers together cost at most $m\binom n2 p^2$. These bounds in
-[MemorySilentRisk.lean](../../FTQCLean/FT/MemorySilentRisk.lean)
+[FT/Memory/FailurePrice/SilentRisk.lean](../../FTQCLean/FT/MemorySilentRisk.lean)
 give the numerical comparison above.
 
 Even with a varying physical rate $p>0$, the same leading
@@ -125,10 +125,10 @@ coefficient $u+(1-u)/H_2(1/3)$ applies to the optimum at
 per-stage silent targets between $n^{1+u}p^2$ and a fixed
 positive multiple of this amount, below one, when
 $n^2p\le n^u$. See
-[MemorySilentScaling.lean](../../FTQCLean/FT/MemorySilentScaling.lean).
+[FT/Memory/FailurePrice/SilentScaling.lean](../../FTQCLean/FT/MemorySilentScaling.lean).
 If an answer is mandatory, $n\ge64$, $0<np\le1$
 and $\epsilon\le mn^2p^2/16$ with $0\le\epsilon<1$,
-[MemoryPowerPacking.lean](../../FTQCLean/FT/MemoryPowerPacking.lean)
+[FT/Memory/MandatoryAnswer/PowerPacking.lean](../../FTQCLean/FT/MemoryPowerPacking.lean)
 gives $2^r\ge n^2$. The [flag ratio](../../FTQCLean/FT/MemoryFlagRatio.lean)
 therefore tends to $(u+(1-u)/H_2(1/3))/2$ throughout $0\le u<1$,
 using the matching upper bound in [distance five](distance-five.md).
@@ -144,20 +144,20 @@ using the matching upper bound in [distance five](distance-five.md).
   version charges for occupied addresses to within four sites
   per group and allows odd address lengths. See
   [TaggedBlocks.lean](../../FTQCLean/Stabilizer/TaggedBlocks.lean)
-  and [SilentGrid.lean](../../FTQCLean/Stabilizer/SilentGrid.lean).
+  and [Stabilizer/CheckCost/SilentPairs/Grid.lean](../../FTQCLean/Stabilizer/SilentGrid.lean).
 * **Counting converse.** Restrict to $k$ free sites, so no
   nonzero stabilizer is supported there. Rotate the three
   Pauli labels to obtain $3k$ disjoint additive triangles with
   at most $6k+18b$ mixed and diagonal solutions in total.
   The binary Fox–Lovász bound yields
   $(1+g)\ln(3k)\le Ar+g\ln(6k+18b)$.
-  [SilentBound.lean](../../FTQCLean/Stabilizer/SilentBound.lean)
+  [Stabilizer/CheckCost/SilentPairs/Bound.lean](../../FTQCLean/Stabilizer/SilentBound.lean)
   makes this precise for arbitrary stabilizers.
 * **Dense converse.** Fix a first site. The nine label sums
   per safe partner are distinct even across partners. All
   lie outside the mandatory single-error syndromes. Counting
   these slots proves the second integer test. See
-  [SilentPacking.lean](../../FTQCLean/Stabilizer/SilentPacking.lean).
+  [Stabilizer/CheckCost/SilentPairs/Packing.lean](../../FTQCLean/Stabilizer/SilentPacking.lean).
 
 The additive input is the binary case of Fox and Lovász,
 [*A tight bound for Green's arithmetic triangle removal lemma in vector spaces*](https://arxiv.org/abs/1606.01230),

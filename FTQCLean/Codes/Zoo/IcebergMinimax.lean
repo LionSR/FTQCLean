@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Zoo.Iceberg
-import FTQCLean.Stabilizer.Hilbert.OneSiteMinimax
+import FTQCLean.Stabilizer.Hilbert.Recovery.OneSiteMinimax
 
 /-!
 # The minimax error of the iceberg code

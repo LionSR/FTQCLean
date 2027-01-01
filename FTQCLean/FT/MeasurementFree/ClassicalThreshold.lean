@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MeasurementFree.ClassicalRepetition
-import FTQCLean.FT.GenericThreshold
+import FTQCLean.FT.Gadget.GenericThreshold
 
 /-!
 # The probabilistic threshold for classical computation with the repetition code

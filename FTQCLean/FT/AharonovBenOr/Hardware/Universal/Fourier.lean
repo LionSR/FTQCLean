@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.FourierSyndrome
-import FTQCLean.FT.GateDensity.ProjectiveUniversality
+import FTQCLean.FT.Synthesis.Universality.ProjectiveUniversality
 
 /-!
 # A universal set with one Fourier gate

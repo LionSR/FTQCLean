@@ -14,7 +14,7 @@ The following whole number of physical qubits is sufficient,
 
 $$N_{\rm up}=\left\lceil\left(\frac{b+\sqrt{b^2+qc}}{q}\right)^2\right\rceil.$$
 
-This is the first integer satisfying the sufficient margin in [ErasureMargin.lean](../../FTQCLean/Quantum/Channel/ErasureMargin.lean). The equivalence follows by solving a quadratic in $\sqrt n$, including the sign condition after squaring. The Lean declarations `Capacity.Erasure.provision_le`, `provision_valid` and `minimum_valid` in [ErasureBlock.lean](../../FTQCLean/Quantum/Channel/ErasureBlock.lean) give the guarantee and attainment of the optimum $N_*$. For a single finite job the layer-sensitive integer test in [ErasureSizing.lean](../../FTQCLean/Quantum/Channel/ErasureSizing.lean) can be much tighter. The [example](../../tests/ErasureSizing.lean) proves $1080\le N_*(1000,40,1/100)\le1086$.
+This is the first integer satisfying the sufficient margin in [Quantum/Channel/Erasure/Margin.lean](../../FTQCLean/Quantum/Channel/ErasureMargin.lean). The equivalence follows by solving a quadratic in $\sqrt n$, including the sign condition after squaring. The Lean declarations `Capacity.Erasure.provision_le`, `provision_valid` and `minimum_valid` in [Quantum/Channel/Erasure/Block.lean](../../FTQCLean/Quantum/Channel/ErasureBlock.lean) give the guarantee and attainment of the optimum $N_*$. For a single finite job the layer-sensitive integer test in [Quantum/Channel/Erasure/Sizing.lean](../../FTQCLean/Quantum/Channel/ErasureSizing.lean) can be much tighter. The [example](../../tests/ErasureSizing.lean) proves $1080\le N_*(1000,40,1/100)\le1086$.
 
 ## Sharp leading corrections
 
@@ -26,7 +26,7 @@ The result includes noise rates tending to zero. It proves asymptotic optimality
 
 $$R_* - 2np\ \sim\ 2\sqrt{2np(1-p)l\log 2}.$$
 
-The Lean results are `Capacity.Erasure.physical_scaling` in [ErasureScaling.lean](../../FTQCLean/Quantum/Channel/ErasureScaling.lean) and `Capacity.Erasure.Moderate.optimal` in [ErasureFluctuation.lean](../../FTQCLean/Quantum/Channel/ErasureFluctuation.lean).
+The Lean results are `Capacity.Erasure.physical_scaling` in [Quantum/Channel/Erasure/Scaling.lean](../../FTQCLean/Quantum/Channel/ErasureScaling.lean) and `Capacity.Erasure.Moderate.optimal` in [Quantum/Channel/Erasure/Fluctuation.lean](../../FTQCLean/Quantum/Channel/ErasureFluctuation.lean).
 
 ## Near half erasure
 
@@ -35,9 +35,9 @@ Allow $p\to1/2$ from below, $l\to\infty$, and any $k\ge1$, even one logical qubi
 $$\frac{q^2N}{l}\ \longrightarrow\
 \left(\sqrt{\frac{\log 2}2}+\sqrt{\frac{\log 2}2+u}\right)^2.$$
 
-In particular $N\sim 2(\log 2)l/q^2$ when $kq=o(l)$. The proof in [ErasureHalf.lean](../../FTQCLean/Quantum/Channel/ErasureHalf.lean) uses the exact positive quadratic root and `Capacity.Erasure.half_moderate`. Near this threshold, growing precision forces $l=o(N_*)$ even at fixed payload. To see why, the fair erasure law assigns probability at least $1/2$ to the excess-loss event $2J+k>n$ by complementation. At rate $p$, each pattern has at least $(2p)^n$ times its fair weight. The finite converse gives $2^{-l}\ge (2p)^n/8$.
+In particular $N\sim 2(\log 2)l/q^2$ when $kq=o(l)$. The proof in [Quantum/Channel/Erasure/Half.lean](../../FTQCLean/Quantum/Channel/ErasureHalf.lean) uses the exact positive quadratic root and `Capacity.Erasure.half_moderate`. Near this threshold, growing precision forces $l=o(N_*)$ even at fixed payload. To see why, the fair erasure law assigns probability at least $1/2$ to the excess-loss event $2J+k>n$ by complementation. At rate $p$, each pattern has at least $(2p)^n$ times its fair weight. The finite converse gives $2^{-l}\ge (2p)^n/8$.
 
-The excess ratio of the two prescriptions tends to one even without a limit for $kq/l$, provided $l=o(N_*p(1-p))$ and $l\to\infty$. This is `Capacity.Erasure.minimum_excess_ratio` in [ErasureWidth.lean](../../FTQCLean/Quantum/Channel/ErasureWidth.lean).
+The excess ratio of the two prescriptions tends to one even without a limit for $kq/l$, provided $l=o(N_*p(1-p))$ and $l\to\infty$. This is `Capacity.Erasure.minimum_excess_ratio` in [Quantum/Channel/Erasure/Width.lean](../../FTQCLean/Quantum/Channel/ErasureWidth.lean).
 
 ## Proof of the lower correction
 
@@ -45,7 +45,7 @@ Let $V=np(1-p)$, $y=(l-3)\log 2$, $B=\sqrt{2Vy}$, $a=2\sqrt{V+B}$. At $k\ge1$, $
 
 $$n-k\ge 2np+2B-4a-2py.$$
 
-Here is the change-of-measure argument in [BernoulliShift.lean](../../FTQCLean/ForMathlib/Analysis/BernoulliShift.lean) and [ErasureTilt.lean](../../FTQCLean/Quantum/Channel/ErasureTilt.lean).
+Here is the change-of-measure argument in [BernoulliShift.lean](../../FTQCLean/ForMathlib/Analysis/BernoulliShift.lean) and [Quantum/Channel/Erasure/Tilt.lean](../../FTQCLean/Quantum/Channel/ErasureTilt.lean).
 
 1. Increase the expected count by $z=(B-a-py)_+$ and write $r=p+z/n$. Then $r<1$ and $nr(1-r)\le V+B$. Under rate $r$ a band of radius $a$ around $nr$ has mass at least $1/2$ by Chebyshev.
 2. At a count $j$, the log likelihood ratio of rate $r$ to rate $p$ is $nD(r\Vert p)+(j-nr)\lambda$, where $\lambda=\log(r(1-p)/(p(1-r)))$. The elementary logarithm inequality gives $\lambda\le(r-p)/(p(1-r))$. Differentiating the relative entropy in $r$ gives the same log odds, so $D(r\Vert p)\le(r-p)^2/(2p(1-r))$.
@@ -72,4 +72,4 @@ $$\lim\frac{-\log e_*(n,k,p)}n=D(r\Vert p)
 
 For $1/5\le p\le1/2$, this covers all $0\le R\le1-2p$. At rate zero we still require at least one logical qubit. There is no exact-exponent assertion here for $r>4p/(1+3p)$.
 
-The proof is in [ErasureError.lean](../../FTQCLean/Quantum/Channel/ErasureError.lean), [ErasureExponent.lean](../../FTQCLean/Quantum/Channel/ErasureExponent.lean) and [ErasureReliability.lean](../../FTQCLean/Quantum/Channel/ErasureReliability.lean). Write $s=(n-k)/(2n)$. The stabilizer error bound averages $\min(1,4^{J-ns})$. This is bounded by $\exp((J-ns)\lambda)$ with $\lambda$ the log odds shift from $p$ to $r$, exactly when the slope is in $[0,\log 4]$ for all real offsets. Changing measure to $r$ cancels this exponential. The resulting upper bound on error is $\exp(-n[D(r\Vert p)+(s-r)\lambda])$, with no extra power of $n$. Conversely, tilt to $\max(p,s+2/\sqrt n)$. A band of width $\sqrt n$ on each side of its mean lies beyond the cutoff. Half its mass under the new law, the quarter bound for every decoder, and the exact likelihood ratio give the matching limiting exponent. See `Capacity.Erasure.reliability_rate` and `Capacity.Erasure.reliability_full`.
+The proof is in [Quantum/Channel/Erasure/Error.lean](../../FTQCLean/Quantum/Channel/ErasureError.lean), [Quantum/Channel/Erasure/Exponent.lean](../../FTQCLean/Quantum/Channel/ErasureExponent.lean) and [Quantum/Channel/Erasure/Reliability.lean](../../FTQCLean/Quantum/Channel/ErasureReliability.lean). Write $s=(n-k)/(2n)$. The stabilizer error bound averages $\min(1,4^{J-ns})$. This is bounded by $\exp((J-ns)\lambda)$ with $\lambda$ the log odds shift from $p$ to $r$, exactly when the slope is in $[0,\log 4]$ for all real offsets. Changing measure to $r$ cancels this exponential. The resulting upper bound on error is $\exp(-n[D(r\Vert p)+(s-r)\lambda])$, with no extra power of $n$. Conversely, tilt to $\max(p,s+2/\sqrt n)$. A band of width $\sqrt n$ on each side of its mean lies beyond the cutoff. Half its mass under the new law, the quarter bound for every decoder, and the exact likelihood ratio give the matching limiting exponent. See `Capacity.Erasure.reliability_rate` and `Capacity.Erasure.reliability_full`.

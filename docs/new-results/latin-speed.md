@@ -13,9 +13,9 @@ to $69/10$. One sequence of circuits attains both limiting constants.
 Allowing one more layer takes the two constants to $3/4$ and $27/4$.
 
 The new results are `PauliReadout.Latin.six_fast` in
-[LatinSpeed.lean](../../FTQCLean/FT/Readout/LatinSpeed.lean) and
+[FT/Readout/Latin/Speed.lean](../../FTQCLean/FT/Readout/LatinSpeed.lean) and
 `six_limit` and `fixed_curve` in
-[LatinCurve.lean](../../FTQCLean/FT/Readout/LatinCurve.lean).
+[FT/Readout/Latin/Curve.lean](../../FTQCLean/FT/Readout/LatinCurve.lean).
 They strengthen the [power-of-two trade](latin-readout.md) by
 using the last fanout layer for data gates as well.
 
@@ -36,7 +36,7 @@ no increase in the width can beat the first row for that block.
 
 At 22 layers in the larger block, every competitor needs at least
 14,147,853 controls and 110,052,555 gates. See
-[LatinFast.lean](../../tests/LatinFast.lean) and
+[FT/Readout/Latin/Fast.lean](../../tests/LatinFast.lean) and
 [LatinReadout.lean](../../tests/LatinReadout.lean). At $b=32$ the
 19-layer optimum is conditional on the stated width. The tests
 do not rule out 18 layers with more controls.
@@ -72,7 +72,7 @@ and the required control copies also have to be paid for in gates.
 
 For the upper bound, partition the addresses by all differences
 from the first symbol pair with one bit omitted.
-[LatinCosets.lean](../../FTQCLean/FT/Readout/LatinCosets.lean)
+[FT/Readout/Latin/Cosets.lean](../../FTQCLean/FT/Readout/LatinCosets.lean)
 allows **batches of $2b$** per check, independent of $u$. Each
 batch has even intersections after imposing any two check labels,
 so the lifted schedule has no crossing corrections. A small
@@ -80,7 +80,7 @@ bipartite scheduling problem allocates entire batches. At the
 fastest six-incidence deadline this uses
 $12b^2\lceil3b^2/40\rceil$ controls.
 
-[LatinPrice.lean](../../FTQCLean/FT/Readout/LatinPrice.lean)
+[FT/Readout/Latin/Price.lean](../../FTQCLean/FT/Readout/LatinPrice.lean)
 shows that when the finite hypotheses of `trade` hold, the width
 exceeds $A_*(T)$ by at most $2br+\lfloor E/(d-1)\rfloor$.
 The gate count exceeds $G_*(T)$ by at most this much plus $E$.
@@ -90,7 +90,7 @@ For $u=2$ one can take $E=18b^3+9b^2+43b+2$.
 
 For **any** integer sequence $s\to\infty$ with
 $s=o(b^{2u-2})$, fixed $u\ge2$, and deadline $T=L+s$,
-[LatinLaw.lean](../../FTQCLean/FT/Readout/LatinLaw.lean) proves
+[FT/Readout/Latin/Law.lean](../../FTQCLean/FT/Readout/LatinLaw.lean) proves
 
 $$
   A_*(T)\sim\frac{an}{s},\qquad G_*(T)\sim an.

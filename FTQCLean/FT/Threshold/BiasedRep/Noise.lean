@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Assumptions.ErrorClass
-import FTQCLean.FT.Tower.SelectCircuit
+import FTQCLean.FT.Noise.Models.ErrorClass
+import FTQCLean.FT.Tower.CSS.Circuits.SelectCircuit
 
 /-!
 # Biased noise in circuits of `CPHASE` gates

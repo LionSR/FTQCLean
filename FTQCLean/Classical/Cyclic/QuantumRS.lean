@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.Quantum
 import FTQCLean.Classical.Cyclic.BinaryBCH
-import FTQCLean.Stabilizer.EvenField
+import FTQCLean.Stabilizer.Qudit.EvenField
 
 /-!
 # Quantum Reed–Solomon codes are quantum MDS

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.FibonacciAnyons.Qubits
-import FTQCLean.FT.SafeSwap.Transversal
+import FTQCLean.FT.NearestNeighbor.SafeSwap.Transversal
 import FTQCLean.FT.Universal.GateSet
 
 /-!

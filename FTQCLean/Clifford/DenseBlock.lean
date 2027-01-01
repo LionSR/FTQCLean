@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.UniversalityInfinite
+import FTQCLean.FT.Synthesis.Universality.Infinite
 
 /-!
 # Theorem 6.9 through blocks on a sub-register

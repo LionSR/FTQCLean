@@ -114,5 +114,5 @@ threshold remain separate problems.
 Build the two main entry points with
 
 ```sh
-lake build FTQCLean.FT.Erasure.LineScaling FTQCLean.FT.Erasure.LineDeviation
+lake build FTQCLean.FT.Erasure.Line.Scaling FTQCLean.FT.Erasure.Line.Deviation
 ```

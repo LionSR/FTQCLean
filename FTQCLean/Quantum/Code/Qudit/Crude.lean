@@ -16,7 +16,8 @@ word `y` according to:
 
 Then `#T + #R + 2 #Q ≤ wt y + wt (y + z) ≤ 2t`, and there are exactly
 `(|A| − 2)^#R 2^(#T − #R) (|A| − 1)^#Q` words with given `Q` and `R`. This is the qubit count
-`QHBGen.card_inter_le` (`HammingSmall.lean`) for any alphabet, with `c = |A| − 1`.
+`QHBGen.card_inter_le` (`Quantum/Code/HammingBound/Small.lean`) for any alphabet, with
+`c = |A| − 1`.
 
 * `QuditCrude.card_inter_le_Bq`:
   `c(z) ≤ B_c(t, n, s) = ∑_{j, r} C(n−s, j) C(s, r) [s + r + 2j ≤ 2t] (c−1)^r 2^(s−r) c^j`,

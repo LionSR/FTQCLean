@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.BaconShorThreshold
+import FTQCLean.FT.Tower.Codes.BaconShor.Threshold
 
 /-!
 # CSS circuits with dephased classical gates: a model for measurement-free fault tolerance
@@ -14,7 +14,7 @@ don't care about phase errors on the classical data, so it's enough to use a cla
 error-correcting code and fault-tolerant protocol for this part of the circuit". This file sets up
 a circuit class in which such gadgets live (`FTQCLean.FT.MeasurementFree.QuantumECGadget`) and
 which contains the gadgets it needs to simulate itself: the CSS circuits of
-`FTQCLean.FT.Tower.PauliCircuit` together with **dephased classical gates**.
+`FTQCLean.FT.Tower.CSS.Circuits.PauliCircuit` together with **dephased classical gates**.
 
 ## The circuit class
 
@@ -40,8 +40,8 @@ The **Z picture** is the X picture with all bases exchanged (`MFQ.Circuit.zRun`)
 `Z` bits of the qubits of a computational-basis classical gate are randomized, which is the
 dephasing. A dephased qubit is a classical mixture of basis states, and on it any map of basis
 states is realized; this is why this extension of the (non-negative) CSS phase-space model
-describes these gates. As in `FTQCLean.FT.Tower.PauliCircuit` the model is the definition of
-the semantics; it is not derived from the Hilbert-space model here.
+describes these gates. As in `FTQCLean.FT.Tower.CSS.Circuits.PauliCircuit` the model is the
+definition of the semantics; it is not derived from the Hilbert-space model here.
 
 Faults are those of `CSSTower`: after its ideal action a faulty location flips arbitrarily the
 bits of its qubits and its recorded bit, in both pictures (for a classical gate, an arbitrary
@@ -62,7 +62,7 @@ correction act on syndromes, which are deterministic in the ideal run.
 * `MFQ.MOp`, `MFQ.step`, `MFQ.run`: locations and their X picture.
 * `MFQ.Circuit`, `MFQ.Circuit.record`, `MFQ.Circuit.outcome`, `MFQ.Circuit.dual`, `MFQ.noisy`.
 * `MFQ.Circuit.DetIn`: the inputs of the classical gates of the ideal run are deterministic.
-* `MFQ.Circuit.ofCSS`: a CSS circuit of `FTQCLean.FT.Tower.PauliCircuit` in this class.
+* `MFQ.Circuit.ofCSS`: a CSS circuit of `FTQCLean.FT.Tower.CSS.Circuits.PauliCircuit` in this class.
 
 ## Main statements
 

@@ -5,7 +5,7 @@ Status: **proved on paper for every `t ≥ 1`. Not refereed. Not in Lean for `t 
 - Every identity with a symbolic `t` is checked symbolically: `qhb/rains_k3_closed_form.py symbolic`.
 - The closed forms are checked against the exact Krawtchouk transforms for `t ≤ 60`: `qhb/rains_k3_closed_form.py exact 60`.
 - In Lean the count is proved for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
-  `RainsMoreover.lean`).
+  `Quantum/Code/Rains/Moreover.lean`).
 
 This note continues `rains_thm15_proof.md` §10, and its notation is that of §1–§5 there.
 
@@ -142,9 +142,9 @@ Subtracting `v` gives the table in §1:
 
 ## 6. Lean (not done)
 
-The proof has the same shape as `RainsFinal.lean`, which is 500 lines for `K = 2`. What changes:
+The proof has the same shape as `Quantum/Code/Rains/Final.lean`, which is 500 lines for `K = 2`. What changes:
 - a new left-hand lemma for `n = 6t − 1` and `(1 − X²)^{−2t−2}`, by the same substitution as
-  `RainsLHS.coeff_lhs_eq`, with `(4+3s)⁴` in place of `(4+3s)³`;
+  `PowerSeries.coeff_lhs_eq`, with `(4+3s)⁴` in place of `(4+3s)³`;
 - the quadratic-in-`l` coefficient lemmas, which use one more Pascal identity;
 - the two polynomial identities, by `ring` after `derivative_w2_pow`;
 - the final step through `QCode.not_distGE_of_shadowLPK` with `K = 3`. No lift is needed, since

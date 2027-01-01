@@ -1,5 +1,5 @@
 import FTQCLean.FT.AharonovBenOr.Gadget.Readout.SignedReadout
-import FTQCLean.FT.Threshold.ReplacementBudget
+import FTQCLean.FT.Threshold.Reduction.ReplacementBudget
 
 /-! # Regression checks for coherent readout and replacement budgets -/
 

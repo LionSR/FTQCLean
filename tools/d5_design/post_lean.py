@@ -1,5 +1,5 @@
 """Lean data of the postselected preparation `XZ_X` (`A, X, Z(X)`) of the [[17,1,5]] color code
-for `FTQCLean/FT/Tower/D5/PostData.lean`.
+for `FTQCLean/FT/Tower/Codes/D5/PostData.lean`.
 
 Builds the |0bar> preparation of `post_design.py XZ_X 0` (random encoders from seed 0; the output
 block is qubits 0..16, the ancillas 17..67) and its Hadamard dual, the |+bar> preparation

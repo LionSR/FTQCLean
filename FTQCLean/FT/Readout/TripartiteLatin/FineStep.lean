@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.FinePrice
-import FTQCLean.Stabilizer.TripartiteLatin.FineStep
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.FineStep
 
 /-!
 # Exact readout resources with partial cyclic shifts

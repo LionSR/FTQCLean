@@ -105,29 +105,29 @@ other, so no `PairPhases` corollary is derived.
 
 ## Lean
 
-* `FTQCLean/FT/FrameSquaring.lean`: the abstract C*-algebra part. `norm_D_le` (`‖D_a‖ ≤ 3/2`) and
+* `FTQCLean/FT/Hamiltonian/Twirling/FrameSquaring.lean`: the abstract C*-algebra part. `norm_D_le` (`‖D_a‖ ≤ 3/2`) and
   `norm_piS_sum_le` (`‖Π_S U‖ ≤ ((3/2) ε)^{#S}`).
-* `FTQCLean/FT/FrameSquaringMatrix.lean`: qubits `ι` and a finite bath `B`, as matrices with the
+* `FTQCLean/FT/Hamiltonian/Twirling/FrameSquaringMatrix.lean`: qubits `ι` and a finite bath `B`, as matrices with the
   operator norm.
   * `pauli_mul_lift_sum_coef`: the Pauli expansion `U = ∑_E P_E ⊗ K_E`.
   * `sum_coef_sq_eq_one`: for unitary `U`, `∑_E ‖K_E ψ‖² = 1`.
   * `twirled_errorProb_le`: `∑_{supp E ⊇ S} ‖K_E ψ‖² ≤ ((3/2) ε)^{2#S}`, for a pure bath state `ψ`.
     A mixed bath state follows by convexity, but this is not in Lean.
-* `FTQCLean/FT/FrameSquaringTwirl.lean`: the twirl identity.
+* `FTQCLean/FT/Hamiltonian/Twirling/FrameSquaringTwirl.lean`: the twirl identity.
   * `twirl_eq`: the frame average is `X ↦ ∑_E (P_E ⊗ K_E) X (P_E ⊗ K_E)*`.
   * `ptr_twirl_eq`: on `ρ ⊗ σ`, after the partial trace over the bath, this is the Pauli channel
     with `p(E) = tr(K_E σ K_E*)`.
   * `trace_mul_vecMulVec`: `p(E) = ‖K_E ψ‖²` for a pure bath state.
-* `FTQCLean/FT/FrameSquaringCircuit.lean`: STower Clifford circuits, noise `N x` after each
+* `FTQCLean/FT/Hamiltonian/Twirling/FrameSquaringCircuit.lean`: STower Clifford circuits, noise `N x` after each
   location on its qubits and a shared bath, in fresh random frames. `physLaw_eq_out`: the
   physical outcome law is the mixture over Pauli histories, an `AdvNoise` on `snoisy`.
-* `FTQCLean/FT/FrameSquaringThreshold.lean`: the many-period version and the threshold.
+* `FTQCLean/FT/Hamiltonian/Twirling/FrameSquaringThreshold.lean`: the many-period version and the threshold.
   * `spaceTime`, `coef_spaceTime`: the space-time operator `V` on copies; its coefficient at a
     history is `K_E`.
   * `sum_weight_superset_le`: rate `(9/2) ε²` per location (two qubits per location).
   * `frame_tower_threshold`: `ε < √(2 p_th / 9) ≈ 8.2 · 10⁻⁴` is below threshold, against about
     `9.5 · 10⁻⁸` for the coherent tower without frames.
-* `FTQCLean/FT/FrameSquaringMagic.lean`: Clifford + magic states injected inside the tower
+* `FTQCLean/FT/Hamiltonian/Twirling/FrameSquaringMagic.lean`: Clifford + magic states injected inside the tower
   (`MInj`). `frame_inj_statDist_le` is `MInj.inj_statDist_le` with `p = (9/2) ε²`. The raw magic
   states are ideal, and their encoders carry the same framed noise.
 * Not in Lean: noise on qubits outside locations, distillation inside the tower, software frame

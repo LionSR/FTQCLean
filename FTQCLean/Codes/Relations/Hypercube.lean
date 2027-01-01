@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Relations.Classical
-import FTQCLean.Codes.Quantum.Small
-import FTQCLean.Codes.PhantomCodes
-import FTQCLean.Codes.PhantomPuncturedHypercube
+import FTQCLean.Codes.Quantum.Small.CanonicalCodes
+import FTQCLean.Codes.Phantom.Codes
+import FTQCLean.Codes.Phantom.PuncturedHypercube
 
 /-!
 # Relations between hypercube-type codes recorded in the Error Correction Zoo

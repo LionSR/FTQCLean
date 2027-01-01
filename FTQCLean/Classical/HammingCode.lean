@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.Bounds
+import FTQCLean.Classical.Bounds.HammingAndGilbertVarshamov
 import FTQCLean.Classical.Dual
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic

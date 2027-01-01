@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Register.QubitOp
-import FTQCLean.Quantum.Channel.InstrumentTest
+import FTQCLean.Quantum.Channel.Control.InstrumentTest
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Binary.F2
 

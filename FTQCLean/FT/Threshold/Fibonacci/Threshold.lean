@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.Fibonacci.EncodedLevel
-import FTQCLean.FT.Tower.QuantumThreshold
+import FTQCLean.FT.Tower.CSS.Circuits.QuantumThreshold
 
 /-!
 # The threshold of the Fibonacci scheme

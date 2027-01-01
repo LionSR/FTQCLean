@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AFTJointLayers
+import FTQCLean.FT.AlgorithmicFT.Fold.JointLayers
 import FTQCLean.FT.Decoding.MergedChecks
 
 /-!
@@ -17,9 +17,10 @@ Cain et al., arXiv:2505.13587v2, Appendix *Proof details*:
 
 Given a transversal Clifford circuit in sector form (`AFT.SectorCircuit`, covering both one Pauli
 sector of transversal CNOT circuits and the full virtual sector `C.sector` of a joint-frame
-transversal Clifford circuit with CNOT, fold-`H`, and fold-`S` layers in `FT/AFTJointLayers.lean`),
-a final block-support vector `a : β → F2` of a reliable logical Pauli product propagates backward
-through the transversal layers via `backProp S a : Fin (S.T + 2) → β → F2`:
+transversal Clifford circuit with CNOT, fold-`H`, and fold-`S` layers in
+`FT/AlgorithmicFT/Fold/JointLayers.lean`), a final block-support vector `a : β → F2` of a reliable
+logical Pauli product propagates backward through the transversal layers via
+`backProp S a : Fin (S.T + 2) → β → F2`:
 * `backProp S a (Fin.last (S.T + 1)) b = if S.measBlk b then a b else 0`,
 * `backProp S a n.castSucc = (S.lay n)ᵀ *ᵥ backProp S a n.succ`.
 

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.PauliRecovery
-import FTQCLean.Stabilizer.Thickening
+import FTQCLean.Stabilizer.Decoding.PauliRecovery
+import FTQCLean.Stabilizer.ProductCodes.Homological.Thickening
 
 /-!
 # Concealing a register of logical phases

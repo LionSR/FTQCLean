@@ -6,7 +6,7 @@ Names in `code` are in `FTQCLean/FT/`.
 ## Answer
 
 **Yes, with the condition of AKP: the total strength of all couplings at one qubit is small.** For pairs with a power law `‖H_ij‖ ≤ λ (1 + d(i, j))^(−α)` on the four-dimensional lattice this is `α > 4`. The proof of `hamiltonian_threshold` uses only one property of the noise, and AKP's bound gives this property. The library already has their bound in the form
-that is needed (`PeriodEvents.lean`), since it was used for the 2D memory (`Sweep/PowerLawMemory.lean`, Statement 25 of `local_decoders.md`).
+that is needed (`PeriodEvents.lean`), since it was used for the 2D memory (`FT/LocalDecoder/SweepingMachine/Environment/PowerLawMemory.lean`, Statement 25 of `local_decoders.md`).
 
 **So this is a cheap extension, and not a deep one.** The library has the same step in 2D. New is only the 4D scheme: no measurement, no classical decoder, a reference system, a correlated initial environment.
 
@@ -18,7 +18,7 @@ that is needed (`PeriodEvents.lean`), since it was used for the 2D memory (`Swee
 - *Result:* with `η = max_i ∑_j ‖H_ij‖ t₀` (doubled for two-qubit gates), the sum of all fault paths with faults at `r` given locations has norm at most `ε^r`, `ε = O(√η)` (eqs. (21)–(24)). One term `H_ij` can account for two faults, so only the square root of the strength counts for each fault. For terms on three qubits `ε = O(η^(1/3))`.
 - Then they use the threshold theorem for this "local noise", from Aliferis, Gottesman, Preskill, quant-ph/0504218: concatenated codes, `η₀ ≈ 10^(−10)`.
 
-*Terms on `k` qubits for all `k`* are treated in Preskill, arXiv:1207.6131, Theorem 1: the strength at a qubit, `∑ ‖H_{i, i₂, …, i_k}‖ t₀`, may be at most `f_k α^k`, with a condition on `f_k`. The library has a version for a finite time step (`Assumptions/KBodyThreshold.lean`).
+*Terms on `k` qubits for all `k`* are treated in Preskill, arXiv:1207.6131, Theorem 1: the strength at a qubit, `∑ ‖H_{i, i₂, …, i_k}‖ t₀`, may be at most `f_k α^k`, with a condition on `f_k`. The library has a version for a finite time step (`FT/Hamiltonian/NonMarkovian/KBodyThreshold.lean`).
 
 **The question of the coordinator**, `‖H_set‖ ≤ η f(diameter)`, is a case of this, but not in the form in which AKP state it. They bound sums at a qubit. For all sets of at most `m` qubits and `f(r) = (1 + r)^(−α)`: a given qubit is in about `r^(4(m−1) − 1)` sets of `m` qubits with diameter `r`. So the sum converges for
 
@@ -69,7 +69,7 @@ What (∗∗) excludes is a term that hits many qubits at once with a strength t
 
 ## 4. Is `α > 4` sharp?
 
-For this scheme and this class of noise, yes (`power_law_no_threshold`, proved after this note was written). In 2D the library proves that `α ≤ 2` fails (`Sweep/LongRangeFailure.lean`, `power_law_no_memory`). The argument carries over:
+For this scheme and this class of noise, yes (`power_law_no_threshold`, proved after this note was written). In 2D the library proves that `α ≤ 2` fails (`FT/LocalDecoder/SweepingMachine/Environment/LongRangeFailure.lean`, `power_law_no_memory`). The argument carries over:
 
 1. After the first step all `4 L^4` ancillas are in `|+⟩`, so `X_u = 1` for all of them. A distant ancilla acts on a data qubit as a fixed field.
 2. Let `S` be the support of a logical operator `X̄ = ∏_{e ∈ S} X_e`, and `w(e, u) = (1 + d(e, u))^(−α)`, `W(e) = ∑_u w(e, u)`. Take the noise `∑_{e ∈ S} ∑_u (π/2) (w(e, u) / W(e)) X_e X_u ⊗ |1⟩⟨1|` in the first noise period, with one environment qubit in the state `(|0⟩ + |1⟩)/√2`.

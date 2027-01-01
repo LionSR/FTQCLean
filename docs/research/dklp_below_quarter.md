@@ -1,6 +1,6 @@
 # Can the rigorous toric ML-threshold bound be pushed below 1/4? (paper only, time-boxed)
 
-Context: `Toric.succProb_le_three_quarters` (`FTQCLean/Codes/Quantum/ToricMLThreshold.lean`) proves
+Context: `Toric.succProb_le_three_quarters` (`FTQCLean/Codes/Quantum/Toric/MLThreshold.lean`) proves
 `P_fail ≥ 1/4` for every `L ≥ 2`, every `p ∈ [1/4, 3/4]` and every decoder. The ingredients are an
 erasure genie (BSC(p) = BEC(2p) with random fill), self-duality counting, and degradation.
 

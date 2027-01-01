@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.MemoryPauliLayer
-import FTQCLean.FT.MemoryTruncated
-import FTQCLean.FT.MemoryMargin
-import FTQCLean.FT.MemoryFraction
+import FTQCLean.FT.Memory.CheckBudget.PauliLayer
+import FTQCLean.FT.Memory.CheckBudget.Truncated
+import FTQCLean.FT.Memory.BlockSize.Margin
+import FTQCLean.FT.Memory.CheckBudget.Fraction
 import FTQCLean.Quantum.Code.Qudit.VolumeDensity
 
 /-!

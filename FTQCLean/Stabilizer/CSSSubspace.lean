@@ -13,7 +13,7 @@ generating set whose members are all `X` or all `Z`, that is, generators of the 
 `(0 | A; B | 0)` (Gottesman, Definition 5.1). A stabilizer code, of qubits or of qudits of any
 prime or prime-power dimension, is a CSS code when its stabilizer subspace is. This is the one
 notion of a CSS code used across the library; the subspaces of the qudit CSS construction are
-treated in `FTQCLean.Stabilizer.QuditCSS`.
+treated in `FTQCLean.Stabilizer.Qudit.CSS`.
 
 * Characterizations: `V` contains the `X` part `(x | 0)` of each of its vectors
   (`Symp.isCSS_iff`), `v ∈ V` exactly when its `X` and `Z` parts are (`Symp.IsCSS.mem_iff`), and

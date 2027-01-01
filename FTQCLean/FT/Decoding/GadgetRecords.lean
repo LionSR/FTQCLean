@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Counting.BlockPeierls
-import FTQCLean.Stabilizer.QuantumTannerLTC
+import FTQCLean.FT.Counting.Peierls.BlockPeierls
+import FTQCLean.Stabilizer.Expander.QuantumTanner.LTC
 
 /-!
 # Decoding with private records at circuit gadgets

@@ -173,7 +173,7 @@ below 9 (324 wires). Decreasing both rates to $10^{-10}$ gives side 29
 [the regression tests](../../tests/LeakageSizing.lean).
 
 ```sh
-lake build FTQCLean.FT.Counting.LeakageResources
+lake build FTQCLean.FT.Counting.Leakage.Resources
 lake env lean -DwarningAsError=true tests/LeakageSizing.lean
 ```
 

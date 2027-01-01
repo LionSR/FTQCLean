@@ -102,14 +102,14 @@ raw mask tends to zero. This holds across the transition between two regimes.
 * If $x/m\to\infty$, put $a=x/\ln(x/m)$. Whenever $a\to\infty$ and
   $a/n\to0$, the leading cost is $a\log_2(n/a)$.
 
-These results are in `FT/Noise/CountDeviation`, `CountRadius`,
-`ReportRadius`, `ReportScaling` and `ReportLimits`. The central theorems
+These results are in `FT/Noise/TailBounds/CountDeviation`, `CountRadius`,
+`FT/Noise/Reports/Radius.lean`, `FT/Noise/Reports/Scaling.lean` and `FT/Noise/Reports/Limits.lean`. The central theorems
 are `SparseReports.size_sandwich`, `optimal_and_cap`, `optimal_mean` and
 `optimal_rare`.
 
 ## Executable code
 
-The implementation in `FT/Noise/ReportRanking` and `ReportCodec` uses the
+The implementation in `FT/Noise/Reports/Ranking` and `FT/Noise/Reports/Codec.lean` uses the
 combinatorial number system. For increasing indices $i_1<\cdots<i_s$ the
 word before overflow is
 

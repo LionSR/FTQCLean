@@ -151,7 +151,7 @@ operators, using `mul_W`, `star_W` and `apply_W`. It agrees with the intermediat
    * For these two identities this is harmless, and in fact more general.
    * But the docstring ("A quasi-free state") and any later step that needs positivity, such as trace-norm bounds,
      cannot draw it from this structure. Rename it, or add a positivity field when it is needed.
-3. **No item of `results_by_importance.md` cites these theorems.** No other module imports `FT/WeylHistory` either.
+3. **No item of `results_by_importance.md` cites these theorems.** No other module imports `FT/Hamiltonian/BosonicBath/WeylHistory` either.
    * The non-commuting bath entry (line 1196) cites stage 1 (`traceDistance_twoSided_le`) and `CoherentRealization`.
    * So there is no claim to check against. If these theorems are meant as stage 2, the entry should say so and
      mention point 1.
@@ -325,8 +325,8 @@ Against VHP, quant-ph/0408076, which I read in the arXiv PDF.
 
 # Third round: `SweepRule.Dim.async_threshold_both` (2026-12-25)
 
-**Source.** `FTQCLean/FT/SweepRule/Async/Dual.lean` on `claude/eager-pasteur-1slsni`. I read it, with
-`FT/Noise/FaultWeightMarginal.lean`, `Dim/Model.lean` (`errors`), `Dim/Dual.lean` (`coerrors`) and item 10e. I compiled
+**Source.** `FTQCLean/FT/LocalDecoder/SweepRule/Async/Dual.lean` on `claude/eager-pasteur-1slsni`. I read it, with
+`FT/Noise/Models/FaultWeightMarginal.lean`, `FT/LocalDecoder/SweepRule/HigherDimension/Model.lean` (`errors`), `FT/LocalDecoder/SweepRule/HigherDimension/Dual.lean` (`coerrors`) and item 10e. I compiled
 nothing.
 
 **Verdict: nonvacuous and faithful.** All four points check out, and nothing needs fixing.
@@ -373,7 +373,7 @@ not even need it, since only the marginals enter.
 
 ## (3) The order within a step
 
-* `errors (t+1) = errors t + N t + correction (φ t) (boundary (errors t + N t) + M t)`, in `Dim/Model.lean`.
+* `errors (t+1) = errors t + N t + correction (φ t) (boundary (errors t + N t) + M t)`, in `FT/LocalDecoder/SweepRule/HigherDimension/Model.lean`.
 * `coerrors (t+1) = coerrors t + N t + dual (correction (φ t) (dual (coboundary (coerrors t + N t) + M t)))`.
 * `asyncErrors = errors (asyncRule ∘ A) N 0`, with no measurement errors.
 
@@ -506,9 +506,9 @@ Lean follows the text.
 
 # Round 5: `LocalDecoder.Sweep.Circuit.random_sign_no_memory` and `tendsto_eta_zero` (2026-12-25)
 
-**Source.** `FT/Sweep/RandomSignFailure.lean` on `claude/eager-pasteur-1slsni` at `857234e8`. Compared with
-`FT/Sweep/RandomSigns.lean` (`PairErrors`, `signEvolution`, `randomSignState`, `random_sign_power_law_memory`) and
-`FT/Sweep/PeriodMemory.lean` (`periodRound`, `periodMemory`, `periodState`). I compiled nothing and edited no Lean.
+**Source.** `FT/LocalDecoder/SweepingMachine/Environment/RandomSignFailure.lean` on `claude/eager-pasteur-1slsni` at `857234e8`. Compared with
+`FT/LocalDecoder/SweepingMachine/Environment/RandomSigns.lean` (`PairErrors`, `signEvolution`, `randomSignState`, `random_sign_power_law_memory`) and
+`FT/LocalDecoder/SweepingMachine/Circuit/PeriodMemory.lean` (`periodRound`, `periodMemory`, `periodState`). I compiled nothing and edited no Lean.
 Auditor: an independent AI session.
 
 **Verdict: nonvacuous and correct as stated.** "Every `λ > 0`" is now genuine. The `λ ≤ π/4` gap of
@@ -730,7 +730,7 @@ Then `K · V_t(n) ≤ 2ⁿ`, with `V_t(n) = Σ_{i≤t} 3^i C(n,i)` (`volume`, Ha
 **Docstring: understated, not overclaimed.**
 * QHBAll says Rains' bound "is in the library only for `t ≤ 3`, so for `t ≥ 4` the theorem is stated with the
   hypothesis `n ≥ 6t − 1`". This is out of date.
-* `RainsGeneralNine.six_mul_sub_one_le_card` proves `n ≥ 6t − 1` for every qubit code with `K ≥ 2` and
+* `QCode.six_mul_sub_one_le_card` proves `n ≥ 6t − 1` for every qubit code with `K ≥ 2` and
   `1 ≤ t ≤ 9`, impure and nonadditive codes included.
 * So **Zhang–Chen Theorem 1 is already proved in full for `t ≤ 9`**, but no theorem states it. A corollary
   without `hn` for `t ≤ 9` would take about five lines.
@@ -1036,14 +1036,14 @@ A one-line combined corollary in Rains' `(m, l)` form would make this visible.
 * For `1 ≤ t ≤ 7`, there is no `((6t − 1, K ≥ 3, 2t + 1))` code. That is the count `K ≤ 2` in Rains'
   "Moreover".
 * It uses the `K = 3` certificates `k3_cert_1 … k3_cert_7`, checked by `decide +kernel`.
-* `RainsMoreover` builds in about 2 minutes here.
+* `Quantum/Code/Rains/Moreover.lean` builds in about 2 minutes here.
 
 **Docstring:** accurate. It says that the structural part ("the even subcode of a `((6m−1, 1, 2m+1))`") is not
 proved, and that `t ≥ 8` is not proved.
 
 **Nonvacuous:** both are exclusion theorems, and their certificates exist; they are checked by the kernel.
 
-## (5) `SweepRule.Isotropic.no_threshold` (FT/SweepRule/Isotropic/NoThreshold)
+## (5) `SweepRule.Isotropic.no_threshold` (FT/LocalDecoder/SweepRule/Isotropic/NoThreshold)
 
 Read by a helper agent. I checked the statement and the docstring at lines 420–458 myself.
 
@@ -1256,7 +1256,7 @@ combinatorics are those audited in rounds 3 and 4.
 lowered there.
 
 **Docstring.** Accurate. The structural part of "Moreover" (the code is an even subcode) is stated as not
-proved. The old `t ≤ 7` version has been removed from `RainsMoreover`, so there is no clash of names.
+proved. The old `t ≤ 7` version has been removed from `Quantum/Code/Rains/Moreover.lean`, so there is no clash of names.
 
 ## (4) `QCode.rains_theorem_fifteen`
 

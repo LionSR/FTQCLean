@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.SingleDensity
-import FTQCLean.Stabilizer.SingleSize
-import FTQCLean.FT.MemoryPackedPlan
-import FTQCLean.FT.Readout.WireTime
+import FTQCLean.Stabilizer.CheckCost.Redundancy.SingleDensity
+import FTQCLean.Stabilizer.CheckCost.Redundancy.SingleSize
+import FTQCLean.FT.Memory.CheckBudget.PackedPlan
+import FTQCLean.FT.Readout.Bounds.WireTime
 
 /-!
 # One-error block sizing and readout prices

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Post.SelLevelCount
-import FTQCLean.FT.Tower.CompileWellFormed
+import FTQCLean.FT.Tower.Gadgets.CompileWellFormed
 
 /-!
 # The uniform size of the extended rectangles of copies

@@ -173,7 +173,8 @@ example {d : ℕ} [NeZero d] (hodd : Odd d) (hsq : Squarefree d)
     X ≠ (c : ℂ) • pureProj ψ :=
   hX.exact_not_distillable_of_wigner_nonneg_of_squarefree hodd hsq hρ₀ h₀ hψ hns hc
 
--- 10. Compactness of `pptOutputs` and full multi-qudit VFGE converse for every squarefree odd `d ≥ 5`
+-- 10. Compactness of `pptOutputs` and full multi-qudit VFGE converse for every squarefree odd
+-- `d ≥ 5`
 example {d : ℕ} [NeZero d] {κ : Type*} [Fintype κ] [DecidableEq κ] :
     IsCompact (pptOutputs d κ) :=
   isCompact_pptOutputs

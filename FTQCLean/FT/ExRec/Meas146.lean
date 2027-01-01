@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.Meas146Base
-import FTQCLean.FT.Generic.CompileRect
+import FTQCLean.FT.Generic.Compiled.CompileRect
 /-!
 # Theorem 14.6 with measurement gadgets
 

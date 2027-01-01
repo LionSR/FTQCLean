@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.FiberBundle
+import FTQCLean.Stabilizer.ProductCodes.BalancedProduct.FiberBundle
 import FTQCLean.Codes.Quantum.TwistedToric
 import FTQCLean.Codes.Quantum.CSSReindex
 

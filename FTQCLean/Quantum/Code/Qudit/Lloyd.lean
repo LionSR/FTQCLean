@@ -3,12 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Code.HammingCrude
+import FTQCLean.Quantum.Code.HammingBound.Crude
 
 /-!
 # The Lloyd values for an alphabet of `c + 1` letters
 
-The `c`-ary form of the Lloyd-value facts of `FTQCLean.Quantum.Code.HammingCrude` (where
+The `c`-ary form of the Lloyd-value facts of `FTQCLean.Quantum.Code.HammingBound.Crude` (where
 `c = 3`), for the crude route to the qudit quantum Hamming bound (`c = d² − 1`;
 `docs/research/qhb_qudit_uniform.md` §1). With `L_t(s) = ∑_{k ≤ t} K_k(s)`, the Krawtchouk
 polynomials `K_k = krawtchouk c n k` and `P_k = [z^k] (1 + cz)^a (1 − z)^b`:

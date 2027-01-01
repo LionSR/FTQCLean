@@ -207,13 +207,13 @@ In the Hamiltonian models of~\cite{tb,agp,akp,np,gottesman}, $W_\Omega$ is the
 inclusion--exclusion sum of the evolutions in which the perturbation is switched off at the
 locations outside subsets of $\Omega$. ``Acting trivially'' expresses that such an operator acts
 at $\kappa\notin\Omega$ only through the ideal gate, which is part of $G_j$ and not of $E_j$. For
-continuous-time Hermitian matrix Hamiltonians, \lean{TwirledHamiltonianLocal.lean} proves both the
+continuous-time Hermitian matrix Hamiltonians, \lean{FT/Hamiltonian/Twirl/Local.lean} proves both the
 exact lab-frame separation $U_{\mathrm{lab},j}=(G_j\otimes\one)E_j$
 (\lean{labEvol\_eq\_ideal\_mul\_error}, \lean{labTwirledRunOp\_eq\_twirledRunOp}) and that the
 single-step limit operators \lean{NonMarkovianLimit.limitW} satisfy Definition~\ref{def:local}
 (\lean{isLocalExpansion\_hamExpansion}, \lean{isLocallyBounded\_hamExpansion},
 \lean{conjTranspose\_mul\_sum\_hamExpansion}, \lean{actsTriviallyAt\_interTerm\_of\_decomp}).
-\lean{TwirledHamiltonianPowerLaw.lean} proves the same for multi-location ($m$-body) and
+\lean{FT/Hamiltonian/Twirl/PowerLaw.lean} proves the same for multi-location ($m$-body) and
 power-law (AKP) continuous-time Hamiltonians via \lean{NonMarkovianLimit.collectiveW}
 (\lean{isLocalExpansion\_collectiveExpansion}, \lean{isLocallyBounded\_collectiveExpansion}).
 For continuous-time Gaussian baths (Section~\ref{sec:gauss}), locality remains a hypothesis
@@ -589,7 +589,7 @@ twice to the \emph{same} step unitary $E_j$—once expanding $H_{Z,a}+H_{\perp,a
 only $H_{\perp,a}$ for $T_Z$ (non-phase faults)—and combine the resulting pure-\lean{inl} and
 singleton-\lean{inr} tail bounds over the malignant family \lean{PhaseCodeThreshold.malFamily}.
 This is formalized for both interaction-picture and bias-preserving lab-frame Hamiltonians in
-\lean{TwirledHamiltonianLocal.lean} (\lean{biasedHamiltonian\_phase\_superset\_le},
+\lean{FT/Hamiltonian/Twirl/Local.lean} (\lean{biasedHamiltonian\_phase\_superset\_le},
 \lean{biasedHamiltonian\_nonPhase\_superset\_le},
 \lean{phaseCode\_sum\_isBad\_le\_of\_biasedHamiltonian},
 \lean{phaseCode\_sum\_isBad\_le\_of\_biasedHamiltonian\_one},
@@ -607,7 +607,7 @@ $\varepsilon=\sqrt{C\sum_j\|H_{ij}\|t_0}$ (Ng--Preskill~\cite[eq.~(13)]{np};
 \lean{PowerLawThreshold.akp\_isLocallyBounded}, rate $\sqrt{\mathtt{akpRate}}$).
 
 \paragraph{What twirling gives.} For continuous-time pair-coupled and power-law Hamiltonians
-with $\alpha>D$, \lean{TwirledHamiltonianPowerLaw.lean} proves locality, local boundedness, and
+with $\alpha>D$, \lean{FT/Hamiltonian/Twirl/PowerLaw.lean} proves locality, local boundedness, and
 unitarity directly from \lean{NonMarkovianLimit.isLocallyBounded\_collective\_limitW} and
 \lean{PowerLawThreshold.sum\_str\_le}, yielding local stochastic noise with the \emph{linear}
 rate $R=2N\lambda_0\bigl(1+c\sum_r r^{D-1-\alpha}\bigr)$
@@ -774,8 +774,8 @@ Sections~\ref{sec:r2}--\ref{sec:powerlaw}. Our search was not exhaustive.
 \item \textbf{Circuit-level Born identification for towers.} Proposition~\ref{prop:mixture}
   (\lean{twirledRun\_bornProb\_re\_eq}) and Theorem~\ref{thm:adaptive}
   (\lean{adaptive\_twirled\_prob\_le}, \lean{adaptive\_twirled\_cond\_prob\_le}) are formalized
-  in \lean{TwirledHamiltonianMixture.lean}, and \lean{steane\_twirledRun\_statDist\_le\_of\_labHamiltonian}
-  / \lean{agp\_twirledRun\_statDist\_le\_of\_labHamiltonian} in \lean{TwirledHamiltonianLocal.lean}
+  in \lean{FT/Hamiltonian/Twirl/Mixture.lean}, and \lean{steane\_twirledRun\_statDist\_le\_of\_labHamiltonian}
+  / \lean{agp\_twirledRun\_statDist\_le\_of\_labHamiltonian} in \lean{FT/Hamiltonian/Twirl/Local.lean}
   apply them directly to the physical Born-rule distribution of a raw lab-frame continuous-time
   Hamiltonian run (\lean{labTwirledRunOp}); what remains as a hypothesis (\lean{hborn}) is the
   compilation bridge identifying each Pauli-path system evolution $P_\sigma$ with the tower's
@@ -783,12 +783,12 @@ Sections~\ref{sec:r2}--\ref{sec:powerlaw}. Our search was not exhaustive.
 \item \textbf{Locality of Gaussian bath expansions.} For local, biased, $m$-body collective, and
   power-law ($\alpha>D$) continuous-time Hermitian matrix Hamiltonians (both interaction-picture
   and lab-frame $H_S+H_B+H_{SB}$), Definition~\ref{def:local} and the separation of $G_j$ from
-  $E_j$ are proved in \lean{TwirledHamiltonianLocal.lean} and
-  \lean{TwirledHamiltonianPowerLaw.lean}. Locality of the continuous-time Ng--Preskill Gaussian
+  $E_j$ are proved in \lean{FT/Hamiltonian/Twirl/Local.lean} and
+  \lean{FT/Hamiltonian/Twirl/PowerLaw.lean}. Locality of the continuous-time Ng--Preskill Gaussian
   expansion remains unformalized.
 \item \textbf{R5}: the geometric power-law remark (for $D/2<z<D$) is a sketch; whether
   $D/2<z\le D$ allows fault tolerance by another route is open. (Both Example~\ref{ex:shared} and
-  Theorem~\ref{thm:star} are now formalized in \lean{TwirledHamiltonianMixture.lean}.)
+  Theorem~\ref{thm:star} are now formalized in \lean{FT/Hamiltonian/Twirl/Mixture.lean}.)
 \item \textbf{R6}: Corollary~\ref{cor:np} is conditional on the locality of the Ng--Preskill
   expansion; sharper rates are open.
 \item Infinite-dimensional baths are not treated.
@@ -800,7 +800,7 @@ All modules are imported by \lean{FTQCLean.lean}; no \lean{sorry}, no new axiom 
 \lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}).
 
 \begin{itemize}
-\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianDefs.lean} and
+\item \lean{FTQCLean/FT/Hamiltonian/Twirl/Defs.lean} and
   \lean{TwirledHamiltonian.lean}: bath coefficients (\lean{bathCoeff},
   \lean{eq\_sum\_kronecker\_bathCoeff}), Lemma~\ref{lem:twirl} (\lean{sum\_twirl\_sandwich}),
   Lemma~\ref{lem:parseval} (\lean{sum\_vecNormSq\_bathCoeff\_mulVec},
@@ -808,11 +808,11 @@ All modules are imported by \lean{FTQCLean.lean}; no \lean{sorry}, no new axiom 
   Lemma~\ref{lem:kill} (\lean{bathCoeff\_eq\_zero\_of\_commute}), Proposition~\ref{prop:step}
   (\lean{sum\_filter\_vecNormSq\_le}, \lean{sum\_filter\_vecNormSq\_le\_prod}), Theorem~\ref{thm:main}
   (\lean{sum\_pathWeight\_le}, \lean{isLocalStochastic\_faultLaw}, \lean{advNoise}).
-\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianThreshold.lean}:
+\item \lean{FTQCLean/FT/Hamiltonian/Twirl/Threshold.lean}:
   Corollaries~\ref{cor:steane}, \ref{cor:agp}, \ref{cor:biased} and \lean{amp\_threshold\_gain}.
-\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianCounterexampleDefs.lean} and
-  \lean{TwirledHamiltonianCounterexample.lean}: the matrix identities of Theorem~\ref{thm:ce}.
-\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianMixture.lean}:
+\item \lean{FTQCLean/FT/Hamiltonian/Twirl/CounterexampleDefs.lean} and
+  \lean{FT/Hamiltonian/Twirl/Counterexample.lean}: the matrix identities of Theorem~\ref{thm:ce}.
+\item \lean{FTQCLean/FT/Hamiltonian/Twirl/Mixture.lean}:
   Proposition~\ref{prop:mixture} (\lean{sum\_twirledRun\_sandwich},
   \lean{twirledRun\_avg\_eq\_sum\_path}, \lean{partialTraceRight\_twirledRun\_avg},
   \lean{twirledRun\_bornProb\_eq}, \lean{steane\_twirledRun\_statDist\_le\_of\_amp},
@@ -825,7 +825,7 @@ All modules are imported by \lean{FTQCLean.lean}; no \lean{sorry}, no new axiom 
   (\lean{sharedBath\_twirled\_faultProb}), and Theorem~\ref{thm:star}
   (\lean{commonMode\_twirled\_prob\_eq}, \lean{commonMode\_twirled\_prob\_ge},
   \lean{commonMode\_marginal\_le}).
-\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianLocal.lean}: single-step \lean{limitW}
+\item \lean{FTQCLean/FT/Hamiltonian/Twirl/Local.lean}: single-step \lean{limitW}
   commutation and unitarity (\lean{NonMarkovianLimit.commute\_limitW\_one},
   \lean{sum\_limitW\_one\_mem\_unitary}), continuous-time interaction-picture locality and local
   boundedness (\lean{isLocalExpansion\_hamExpansion}, \lean{isLocallyBounded\_hamExpansion},
@@ -843,7 +843,7 @@ All modules are imported by \lean{FTQCLean.lean}; no \lean{sorry}, no new axiom 
   \lean{phaseCode\_sum\_isBad\_le\_of\_biasedHamiltonian\_one},
   \lean{phaseCode\_sum\_isBad\_lt\_of\_biasedHamiltonian},
   \lean{phaseCode\_sum\_isBad\_le\_of\_biasedLabHamiltonian}).
-\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianPowerLaw.lean}: collective ($m$-body) and
+\item \lean{FTQCLean/FT/Hamiltonian/Twirl/PowerLaw.lean}: collective ($m$-body) and
   power-law (AKP, $\alpha>D$) continuous-time Hamiltonian locality, local boundedness, linear
   squared-AKP local-stochastic rates, and raw lab-frame Steane/AGP tower thresholds
   (\lean{isLocalExpansion\_collectiveExpansion}, \lean{isLocallyBounded\_collectiveExpansion},

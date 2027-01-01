@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Mean
 import FTQCLean.FT.Readout.TotalGates.ThreeSavings
-import FTQCLean.Stabilizer.TripartiteLatin.Square
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Construction.Square
 
 /-!
 # Whole-unit savings at coefficient five

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.InfoTheoretic
-import FTQCLean.Stabilizer.PrimePower
+import FTQCLean.Stabilizer.Qudit.PrimePower
 
 /-!
 # Quantum secret sharing

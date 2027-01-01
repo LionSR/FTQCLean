@@ -55,7 +55,7 @@ question open. Their difficulty is already present for *correlated* stochastic n
 
 ## The model
 
-The model is Gottesman's, eqs. (15.41)–(15.42), `IsLocallyBounded` in `FT/Noise/Amplitude.lean`.
+The model is Gottesman's, eqs. (15.41)–(15.42), `IsLocallyBounded` in `FT/Noise/Models/Amplitude.lean`.
 * The joint evolution of system and bath is `U = Σ_Φ W_Φ`.
 * `‖Σ_{Φ ⊇ S} W_Φ‖ ≤ q^{|S|}` in operator norm, for every set `S`.
 * `W_∅` acts ideally on the system, so `W_∅ (ψ ⊗ χ) = (U_id ψ) ⊗ χ'` for some vector `χ'` of the

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Gadget.Conditions
-import FTQCLean.FT.ExRec.HilbertCorrect
+import FTQCLean.FT.ExRec.Hilbert.Correct
 
 /-!
 # From branchwise error correction to the channel conditions (EC-A) and (EC-B)

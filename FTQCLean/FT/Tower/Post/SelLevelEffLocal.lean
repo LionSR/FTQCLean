@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Post.SelLevelSiteLocal
-import FTQCLean.FT.Tower.CompileWellFormed
+import FTQCLean.FT.Tower.Gadgets.CompileWellFormed
 
 /-!
 # The effective fault below a set of locations depends only on the faults placed below it

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Counting.LeakageThreshold
+import FTQCLean.FT.Counting.Leakage.Threshold
 
 /-!
 # Solution: a memory threshold for the toric extraction circuit with leakage
@@ -15,7 +15,7 @@ that leakage does not occur. The statements below give a memory threshold with l
 toric code, measured by the library's syndrome-extraction circuit over `T` rounds on an `L × L`
 torus.
 
-The model (`FTQCLean.FT.Counting.LeakageThresholdDefs`):
+The model (`FTQCLean.FT.Counting.Leakage.ThresholdDefs`):
 
 * A mechanism of `Toric.Extraction.Leakage.Mech L T` is an ordinary fault at one hardware
   location (`Sum.inl`) or a leakage event `(w, t)` of the wire `w` in round `t` (`Sum.inr`). Its
@@ -29,7 +29,7 @@ The model (`FTQCLean.FT.Counting.LeakageThresholdDefs`):
   whole random history. So a leaked qubit is modelled as acting on its neighbours by an arbitrary
   mixture of Pauli faults (as after Pauli twirling); coherent non-Pauli action is not covered.
 * The random set of mechanisms is local stochastic (`IsLocalStochastic`, from
-  `FTQCLean.FT.Noise.LocalStochastic`): it contains a given set `S` with probability at most
+  `FTQCLean.FT.Noise.Models.LocalStochastic`): it contains a given set `S` with probability at most
   `∏_{x ∈ S} rate p pL x`, with rate `p` for ordinary faults and `pL` for leakage events.
 * The decoder `Mechanism.estimate` knows the footprints and returns, for the observed syndrome
   record, an explained history with the fewest mechanisms (exhaustive search).
@@ -38,10 +38,10 @@ The model (`FTQCLean.FT.Counting.LeakageThresholdDefs`):
 * `Leakage.degreeBound ℓ = 7 ℓ * 115201 * (2 ℓ + 1)`.
 
 The circuit model (`records`, `assignedRounds`, `CircuitLogicalFailure`, `emptyAssignment`) is
-imported from older library modules through `FTQCLean.FT.Counting.ToricCircuitThreshold`, which
+imported from older library modules through `FTQCLean.FT.Counting.ToricCircuit.Threshold`, which
 also holds the proof of the threshold without leakage. Each statement is copied from
 `Challenge.lean` and proved by the theorem of the library in
-`FTQCLean.FT.Counting.LeakageThreshold`.
+`FTQCLean.FT.Counting.Leakage.Threshold`.
 -/
 
 open Filter Toric.Extraction

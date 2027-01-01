@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.HGPGridPPMFaultDistance
-import FTQCLean.Stabilizer.SmallSetFlip
+import FTQCLean.Stabilizer.Expander.SmallSetFlip
 
 /-!
 # The fault distance of the horizontal and grid Pauli product measurements is at least `d`

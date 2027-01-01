@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.PauliCircuit
+import FTQCLean.FT.Tower.CSS.Circuits.PauliCircuit
 
 /-!
 # CSS circuits with classically controlled wiring
@@ -25,10 +25,10 @@ A program is a list of steps of three kinds.
   in the classical control, not a physical operation.
 
 The state (`AGP.St`) consists of the `X` and `Z` bits of the phase-space model of
-`FTQCLean.FT.Tower.PauliCircuit`, the record, and two pieces of bookkeeping that no step reads: for
-every wire the location that acted on it last, and for every location the locations that acted last
-on its input wires (its *context*). The context determines the extended rectangle of the location,
-which here depends on the measurement outcomes.
+`FTQCLean.FT.Tower.CSS.Circuits.PauliCircuit`, the record, and two pieces of bookkeeping that no
+step reads: for every wire the location that acted on it last, and for every location the locations
+that acted last on its input wires (its *context*). The context determines the extended rectangle of
+the location, which here depends on the measurement outcomes.
 
 Source: P. Aliferis, D. Gottesman, J. Preskill, *Quantum accuracy threshold for concatenated
 distance-3 codes*, arXiv:quant-ph/0504218v3, Sections 7 and 8.

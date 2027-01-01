@@ -1,6 +1,6 @@
 # The cultivation check stage under coherent noise with a bath (plan)
 
-Status, 2026-12-25: proved in Lean in `FTQCLean/FT/CultivationCoherent.lean`
+Status, 2026-12-25: proved in Lean in `FTQCLean/FT/Magic/Cultivation/CoherentCheck.lean`
 (`CultivationCoherent.Stage.stage_bound`, `CultivationCoherent.proj_mul_mem_corr`).
 * "Correct" is stated through the components along code states, the subspace `corr`, without a
   final code-space projector.
@@ -21,7 +21,7 @@ magic-state error, or the acceptance probability, under coherent or non-Markovia
 
 ## (1) The model, and the bridge from `Cultivation.run`
 
-The library's `FTQCLean/FT/CultivationCheck.lean` works with a run: a list of `Step`s, which are
+The library's `FTQCLean/FT/Magic/Cultivation/TransversalCheck.lean` works with a run: a list of `Step`s, which are
 projectors onto check outcomes and arbitrary faults. It proves `run_postselect`: if all faults
 lie in `checkSpan M S` with `|S| < d`, then after a final `+1` check the code-space part of the
 output is a multiple of `P ψ`. It has no bath and no probabilities.

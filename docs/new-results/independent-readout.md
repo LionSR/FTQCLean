@@ -74,7 +74,7 @@ Z rates.
 Run the tests from the repository root.
 
 ```sh
-lake build FTQCLean.FT.Counting.ToricIndependentPauli FTQCLean.FT.Counting.ToricVoteSizing
+lake build FTQCLean.FT.Counting.Toric.IndependentPauli FTQCLean.FT.Counting.Toric.VoteSizing
 lake env lean -DwarningAsError=true tests/ToricIndependent.lean
 lake env lean -DwarningAsError=true tests/ToricVoteSizing.lean
 ```

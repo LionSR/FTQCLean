@@ -169,7 +169,7 @@ The [error-space note](qldpc-error-spaces.md) gives the exact answer for every s
 ```sh
 tools/lake.sh build FTQCLean.Machine.RydbergSparseBarrier \
   FTQCLean.Machine.RydbergBarrier \
-  FTQCLean.Stabilizer.BarrierShell \
+  FTQCLean.Stabilizer.ErrorStructure.Barriers.BarrierShell \
   FTQCLean.Quantum.Code.NoiseActions
 python3 tools/check_modules.py
 ```

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSS.Logical
-import FTQCLean.FT.Tower.Tableau.Frame
+import FTQCLean.FT.Tower.Certificates.Tableau.Frame
 
 /-!
 # The encoder of a CSS code with one logical qubit

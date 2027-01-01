@@ -1,6 +1,6 @@
 # Quantum Tanner codes at any fixed rate below one
 
-Given $0<R<1$, `QuantumTanner.RatioFamily.constant_overhead` in [QuantumTannerUnconditional.lean](../../FTQCLean/FT/QuantumTannerUnconditional.lean) produces a family with a positive two-sector circuit threshold. It takes **no graph or local-code assumption**. For any fixed slack $\eta>0$ the physical space for sufficiently wide polynomial-depth computations with fixed target error obeys
+Given $0<R<1$, `QuantumTanner.RatioFamily.constant_overhead` in [FT/ConstantOverhead/QuantumTanner/Unconditional.lean](../../FTQCLean/FT/QuantumTannerUnconditional.lean) produces a family with a positive two-sector circuit threshold. It takes **no graph or local-code assumption**. For any fixed slack $\eta>0$ the physical space for sufficiently wide polynomial-depth computations with fixed target error obeys
 
 $$N_{\mathrm{phys}}\le(1+\eta)\frac{\kappa}{R}W.$$
 
@@ -10,7 +10,7 @@ The previous Tanner specialization gave $8\kappa W$ conditional on the graphs. F
 
 ## The estimates behind the construction
 
-Write $N=|G|$, $n=N\Delta^2$. In [QuantumTannerGood.lean](../../FTQCLean/Stabilizer/QuantumTannerGood.lean) the dimensions of the binary local codes are $k=\lceil\Delta/E\rceil$ and $\Delta-k$. Choose an integer $E\ge6$ with $5/E\le1-R$. Take the simultaneous product expansion $\rho$ from [the local code proof](local-robustness.md). Choose fixed degree $\Delta\ge64 E$ and growing groups with singular value ratio $c=\rho/12$ from [the Cayley construction](cayley-gap.md). The same generator set can be used on both sides. The block lengths grow by a factor of at most 512.
+Write $N=|G|$, $n=N\Delta^2$. In [Stabilizer/Expander/QuantumTanner/Good.lean](../../FTQCLean/Stabilizer/QuantumTannerGood.lean) the dimensions of the binary local codes are $k=\lceil\Delta/E\rceil$ and $\Delta-k$. Choose an integer $E\ge6$ with $5/E\le1-R$. Take the simultaneous product expansion $\rho$ from [the local code proof](local-robustness.md). Choose fixed degree $\Delta\ge64 E$ and growing groups with singular value ratio $c=\rho/12$ from [the Cayley construction](cayley-gap.md). The same generator set can be used on both sides. The block lengths grow by a factor of at most 512.
 
 | Quantity | Lean guarantee |
 | --- | --- |
@@ -39,10 +39,10 @@ The mean terms at type $\tau$ sum to $\Delta t_\tau t_{\bar\tau}/N$. Across all 
 
 $$m\ge (2\rho-3c)N.$$
 
-[QuantumTannerWeighted.lean](../../FTQCLean/Stabilizer/QuantumTannerWeighted.lean) also treats a stalled decoder with perturbation $P$. For a locally minimal decomposition of $W$ and a stall on $W+P$ with tolerance $\epsilon$, it proves
+[Stabilizer/Expander/QuantumTanner/Weighted.lean](../../FTQCLean/Stabilizer/QuantumTannerWeighted.lean) also treats a stalled decoder with perturbation $P$. For a locally minimal decomposition of $W$ and a stall on $W+P$ with tolerance $\epsilon$, it proves
 
 $$(\epsilon\rho-3c-m/N)m\le 8|P|.$$
 
-Finally, a commuting word $x$ splits at both check types into a relation with $\rho\Delta m\le 2|x|$. Minimize $m$ within its logical class. A change of splitting at one vertex changes the selected part by zero or a placed tensor product stabilizer. Thus this minimizer is locally minimal. A nontrivial class gives $m>0$, hence $2|x|\ge\rho\Delta(2\rho-3c)N$. Apply this on both sides of the CSS code. See [QuantumTannerRatioDistance.lean](../../FTQCLean/Stabilizer/QuantumTannerRatioDistance.lean).
+Finally, a commuting word $x$ splits at both check types into a relation with $\rho\Delta m\le 2|x|$. Minimize $m$ within its logical class. A change of splitting at one vertex changes the selected part by zero or a placed tensor product stabilizer. Thus this minimizer is locally minimal. A nontrivial class gives $m>0$, hence $2|x|\ge\rho\Delta(2\rho-3c)N$. Apply this on both sides of the CSS code. See [Stabilizer/Expander/QuantumTanner/RatioDistance.lean](../../FTQCLean/Stabilizer/QuantumTannerRatioDistance.lean).
 
 The stronger spectral assertion $\lambda^2\le4\Delta$ for the old structure `QuantumTannerExpanders` remains open in Lean. Weighted mixing bypasses it for the overhead theorem.

@@ -127,7 +127,7 @@ given the committed history depends on the earlier faults, and a
 branch-wise bound on that conditional law is false in general (conditioning
 on a rare history can make stage $k$ fail with high probability). The
 argument of the source is a coupling, and it is formalized in
-\texttt{FTQCLean/FT/AFTAdaptiveCoupling.lean} in the following form.
+\texttt{FTQCLean/FT/AlgorithmicFT/Adaptive/Coupling.lean} in the following form.
 
 \paragraph{Branches.} For every sequence $h$ of $N$ stage outcomes let the
 \emph{branch} $h$ be the non-adaptive circuit run on the choices $h$
@@ -189,7 +189,7 @@ measurements in the sector record model.
 \paragraph{Branch runs from staged record models.} Let every branch $h$
 carry a record model $M_h$ (outputs the $N$ logical outcomes in order) and
 truncations $M_{j,h}$ at the stages $j\le N$, with $M_{j,h}$ determined by
-$h_{<j-1}$ (\leanid{AFT.StagedBranches}, \texttt{FT/AFTBranchStages.lean}).
+$h_{<j-1}$ (\leanid{AFT.StagedBranches}, \texttt{FT/AlgorithmicFT/Adaptive/BranchStages.lean}).
 The ideal outcome $i$ is read off $M_{i+1,h}$, stage $j$ is the
 minimum-weight decoding of $M_{j,h}$, the frame matrix $\Lambda_h$ is read
 row by row off the truncations (and equals that of $M_h$,
@@ -211,7 +211,7 @@ with the stage bounds of SI Theorem~10 for each truncation
 (\leanid{AFT.StagedBranches.tvDist_le_zhou}).
 
 \paragraph{Circuits with mid-circuit measurements.} A schedule
-(\leanid{AFT.MidSchedule}, \texttt{FT/AFTMidCircuit.lean}) gives every block
+(\leanid{AFT.MidSchedule}, \texttt{FT/AlgorithmicFT/Adaptive/MidCircuit.lean}) gives every block
 $b$ a preparation time $\mathrm{birth}(b)$ and a transversal measurement
 time $\mathrm{death}(b)\le T$; layers act on blocks alive across them.
 The record of stage $\tau$ holds the syndrome rounds $n\le\tau$ and the
@@ -233,7 +233,7 @@ For a program whose layer at time $n$ is any function of the outcomes
 measured before $n$ (\leanid{AFT.MidSchedule.MidProgram}), stage $j$ is the
 record at the measurement time of outcome $j-1$, so it is determined by the
 outcomes before $j-1$, and the staged models form an
-\leanid{AFT.StagedBranches} (\texttt{FT/AFTMidStages.lean}). The result,
+\leanid{AFT.StagedBranches} (\texttt{FT/AlgorithmicFT/Adaptive/MidStages.lean}). The result,
 with no hypothesis on branch runs, is
 \leanid{AFT.MidSchedule.MidProgram.tvDist_le}, and on surface-code blocks
 with CNOT, fold-$H$ and fold-$S$ layers
@@ -242,11 +242,11 @@ with CNOT, fold-$H$ and fold-$S$ layers
   \Bigl(\frac{p}{p_0}\Bigr)^{(m+1)/2},\qquad p_0 = \mathrm{zhouThreshold}(3,6),
   \quad p\le 3.8\cdot 10^{-8}
 \]
-(\leanid{AFT.SurfaceMidProgram.tvDist_le}, \texttt{FT/AFTMidSurface.lean});
+(\leanid{AFT.SurfaceMidProgram.tvDist_le}, \texttt{FT/AlgorithmicFT/Adaptive/MidSurface.lean});
 stage $k$ contributes $\varepsilon_k = |\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$.
 
 \textbf{Scope restriction (frame model).} The law of each branch is the
-sector record model of \texttt{FT/AFTMidCircuit.lean}: reference record
+sector record model of \texttt{FT/AlgorithmicFT/Adaptive/MidCircuit.lean}: reference record
 $0$, frame variables the errors at the preparation of frame blocks, one
 sector of Pauli errors in the fold coordinates, single-qubit faults
 between layers, readout flips and ideal syndrome extraction. Its
@@ -259,7 +259,7 @@ outside the lifetime of a block, which flip nothing.
 
 \paragraph{Born-rule form for non-adaptive circuits.} For one fixed
 circuit with mid-circuit measurements and fresh blocks the frame-model
-restriction is discharged (\texttt{FT/AFTMidBorn.lean}). A joint-frame
+restriction is discharged (\texttt{FT/AlgorithmicFT/Adaptive/MidBorn.lean}). A joint-frame
 circuit with lifetimes of its blocks
 (\leanid{AFT.JointCircuit.Lifetimes}) is written as the stabilizer circuit
 \leanid{AFT.JointCircuit.Lifetimes.ops}: the circuit measured at the end with
@@ -295,7 +295,7 @@ on the block in between.
 
 \paragraph{Born-rule form for adaptive surface-code programs.} For an
 adaptive surface-code program (\leanid{AFT.SurfaceMidProgram}) the branch
-laws are Born-rule laws (\texttt{FT/AFTMidAdaptiveBorn.lean}). For every
+laws are Born-rule laws (\texttt{FT/AlgorithmicFT/Adaptive/MidAdaptiveBorn.lean}). For every
 outcome sequence $h$, the physical circuit of branch $h$ applies the layers
 of $h$; $\mu_h$ (\leanid{AFT.SurfaceMidProgram.idealBranch}) is the
 Born-rule law of the ideal logical outcomes of its fault-free record and
@@ -331,10 +331,10 @@ two adaptive laws is at most $N\,|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$ for
 $p\le 3.8\cdot10^{-8}$ (\leanid{AFT.SurfaceMidProgram.tvDist_born_le}).
 The causality of $\mu$ is proved
 (\leanid{AFT.SurfaceMidProgram.idealPrefixCausal},
-\texttt{FT/AFTMidAdaptiveCausal.lean}), so the bound holds with no
+\texttt{FT/AlgorithmicFT/Adaptive/MidAdaptiveCausal.lean}), so the bound holds with no
 no-signalling hypothesis
 (\leanid{AFT.SurfaceMidProgram.tvDist_born_le_adaptive}). The proof is in
-the Heisenberg picture (\texttt{FT/AFTLabelledNoSignal.lean}): the Born-rule
+the Heisenberg picture (\texttt{FT/AlgorithmicFT/Adaptive/LabelledNoSignal.lean}): the Born-rule
 expectation of a function $G$ of the labelled record is
 $\langle\psi,\mathcal E(G)\psi\rangle$, the effect $\mathcal E$ computed
 backwards through the circuit (\leanid{AFT.LOp.sum_probR_mul}). If every
@@ -349,9 +349,9 @@ supported in one block and final measurements on one qubit, and the first
 $n+1$ outcomes read only final measurements on $A$.
 
 \section{Elimination}
-For one fixed circuit this is done (\texttt{FT/AFTMidBorn.lean}, above),
+For one fixed circuit this is done (\texttt{FT/AlgorithmicFT/Adaptive/MidBorn.lean}, above),
 and for adaptive surface-code programs
-(\texttt{FT/AFTMidAdaptiveBorn.lean}, \texttt{FT/AFTMidAdaptiveCausal.lean}).
+(\texttt{FT/AlgorithmicFT/Adaptive/MidAdaptiveBorn.lean}, \texttt{FT/AlgorithmicFT/Adaptive/MidAdaptiveCausal.lean}).
 Remaining: add magic-state inputs as further frame variables.
 
 \begin{thebibliography}{1}

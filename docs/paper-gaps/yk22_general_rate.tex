@@ -34,13 +34,13 @@ $r_l = \max(3, \lceil \beta \log_2 l \rceil)$ for $\beta > 1$
 (\leanid{ConcatRate.hammingLogR}, \leanid{ConcatRate.summable_hamming_log},
 \leanid{ConcatRate.hamming_log_tprod_pos},
 \leanid{ConcatRate.hamming_log_tprod_le_rate}, in
-\texttt{FTQCLean/Stabilizer/ConcatenationRate.lean}) have convergent sum and
+\texttt{FTQCLean/Stabilizer/Concatenation/Rate.lean}) have convergent sum and
 positive limiting rate.
 
 The first statement of the theorem is formalized for \emph{arbitrary stabilizer
-codes} in \texttt{FTQCLean/Stabilizer/StabInterleavedConcatenation.lean}, as
+codes} in \texttt{FTQCLean/Stabilizer/Concatenation/StabInterleavedConcatenation.lean}, as
 well as for CSS codes in
-\texttt{FTQCLean/Stabilizer/InterleavedConcatenation.lean}. Given an outer
+\texttt{FTQCLean/Stabilizer/Concatenation/InterleavedConcatenation.lean}. Given an outer
 stabilizer code $S_1$ and an inner stabilizer code $S_2$ with a symplectic
 logical frame (\leanid{StabCode.LogicalFrame}), the interleaved concatenation
 takes $k_2$ copies of $S_1$ and encodes each row of $k_2$ qubits into an inner

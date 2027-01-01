@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Qudit.HammingBound
-import FTQCLean.Quantum.Code.Singleton
+import FTQCLean.Quantum.Code.Enumerators.Singleton
 
 /-!
 # The qutrit quantum Hamming bound for short lengths, `17 n ≤ 72 t`

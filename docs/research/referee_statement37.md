@@ -82,7 +82,7 @@ and did not use `tiles.py`. The scripts are in the session scratchpad and not co
 
 ## (c) The library
 
-* `SweepRule.sweep_threshold` and `sweep_memory` (`FTQCLean/FT/SweepRule/Threshold.lean`) are
+* `SweepRule.sweep_threshold` and `sweep_memory` (`FTQCLean/FT/LocalDecoder/SweepRule/Threshold.lean`) are
   stated for `errors (fun _ => ω) φ …`: a **fixed** direction `ω` on the periodic cubic lattice.
   Statement 37 concerns changing directions with a constant period. **No contradiction.**
 * The period `C log(LT)` result is an on-paper extension of Statement 34, not in Lean. It is

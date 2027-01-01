@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.SigCheck
-import FTQCLean.FT.Tower.CosetTable
+import FTQCLean.FT.Tower.Certificates.SigCheck
+import FTQCLean.FT.Tower.Certificates.CosetTable
 import FTQCLean.FT.Tower.Post.Certificate
 
 /-!
@@ -35,7 +35,8 @@ This file makes that a kernel check that is sound once, for every fragment:
 * `Tower.Gadgets.isPPPPost_PCPPost_of_faultSets`: postselected PPP and PCP of a preparation
   gadget from its accepted fault sets (any `t`);
 * `Tower.Reflect.lookAny` and its soundness `Reflect.Num.passesFilter_of_lookAny`,
-  `Reflect.Num.decodes_of_lookAny`: the coset-table test of `FTQCLean.FT.Tower.CosetTable` with a
+  `Reflect.Num.decodes_of_lookAny`: the coset-table test of
+  `FTQCLean.FT.Tower.Certificates.CosetTable` with a
   *list* of candidate corrections per syndrome (for `s = 2`, the correction of the filter must be
   chosen jointly for the `X` and the `Z` part, and the least-weight leader of one syndrome need not
   be the right choice);

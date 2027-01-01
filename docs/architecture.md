@@ -53,7 +53,7 @@ FTQCLean 是 QICLean（有限维量子信道）、TNLean（张量网络）之后
 5. 逻辑权重的上界（`UpperBoundCert`）；
 6. 距离的下界，穷举（`LowerBoundCert`）。
 
-这些检查器用 `ℕ` 的按位运算和对 `List` 的结构递归，由 `decide +kernel` 收尾。双变量自行车码 [[90,8,10]]、[[108,8,10]]、[[144,12,12]] 的下界用另一种搜索（`Stabilizer/ClusterSearch.lean`），表由 `tools/bb_cluster_search.py` 生成。
+这些检查器用 `ℕ` 的按位运算和对 `List` 的结构递归，由 `decide +kernel` 收尾。双变量自行车码 [[90,8,10]]、[[108,8,10]]、[[144,12,12]] 的下界用另一种搜索（`Stabilizer/Decoding/ClusterSearch.lean`），表由 `tools/bb_cluster_search.py` 生成。
 
 调度的合法性不需要证书，由 `compilesB` 直接求值（`compilesB_sound`）。
 

@@ -39,8 +39,8 @@ location only and is otherwise a control: it carries no wait location, a control
 flip its controls, and one controlled gate computes an arbitrary function of all cells. The book
 replaces the classical processing by bounded gates on repetition-encoded bits that fail like any
 other gate; that is the measurement-free threshold `MeasKit.threshold_gateSet`
-(`FTQCLean.FT.MFGeneral.MeasToMF`) and `MFKit.threshold_adaptive`
-(`FTQCLean.FT.MFGeneral.KitAdaptive`).
+(`FTQCLean.FT.MeasurementFree.General.Measured.ToMeasurementFree`) and `MFKit.threshold_adaptive`
+(`FTQCLean.FT.MeasurementFree.General.Kit.Adaptive`).
 
 ## Main definitions
 

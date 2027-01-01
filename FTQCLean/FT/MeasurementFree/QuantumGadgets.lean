@@ -18,7 +18,7 @@ classical gate on two encoded blocks.
 
 ## The measurement-free EC gadget (`MFQ.ecM`, 192 locations)
 
-Orientation `o` and the code are those of `FTQCLean.FT.Tower.BaconShorTower` (`BSTower.lp`,
+Orientation `o` and the code are those of `FTQCLean.FT.Tower.Codes.BaconShor.Tower` (`BSTower.lp`,
 `BSTower.synW`, `BSTower.corrS`). The gadget is
 
 1. two rounds of the twelve weight-two gauge checks of Aliferis and Cross (`MFQ.roundM`), each a

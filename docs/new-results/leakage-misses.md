@@ -65,7 +65,7 @@ sizes pass the rational test in [LeakageMisses.lean](../../tests/LeakageMisses.l
 
 The last row is optimal even with uncompressed reports. The last two
 rows both beat the record-only lower bound of 324 wires from
-[LeakageOptimum.lean](../../tests/LeakageOptimum.lean). The other
+[FT/Counting/Leakage/Optimum.lean](../../tests/LeakageOptimum.lean). The other
 sufficient sides need not be optimal.
 
 ## Why the square root is necessary
@@ -109,10 +109,10 @@ The namespace is `Toric.Extraction.Leakage.Partial` under `FT/Counting/`.
 
 | File | Theorem |
 | --- | --- |
-| `LeakagePartial.lean` | `failure_le`, the joint upper bound |
-| `LeakageDecision.lean` | `Leakage.worst_iff`, exact risk from legal labels |
-| `LeakageInformation.lean` | `Reliable.hidden`, `Reliable.reported`, `reliable_of_fits` |
-| `LeakageDetection.lean` | `detection_law`, `active_law` |
-| `LeakageMissBudget.lean` | `Reliable.demand_le`, `sized_works` |
-| `LeakageMissScaling.lean` | `optimal_and_recommended` |
-| `LeakageSavings.lean` | `Cost.curve`, `Cost.ratio_iff`, `power_saving`, `fixed_misses` |
+| `FT/Counting/Leakage/Partial.lean` | `failure_le`, the joint upper bound |
+| `FT/Counting/Leakage/Decision.lean` | `Leakage.worst_iff`, exact risk from legal labels |
+| `FT/Counting/Leakage/Information.lean` | `Reliable.hidden`, `Reliable.reported`, `reliable_of_fits` |
+| `FT/Counting/Leakage/Detection.lean` | `detection_law`, `active_law` |
+| `FT/Counting/Leakage/MissBudget.lean` | `Reliable.demand_le`, `sized_works` |
+| `FT/Counting/Leakage/MissScaling.lean` | `optimal_and_recommended` |
+| `FT/Counting/Leakage/Savings.lean` | `Cost.curve`, `Cost.ratio_iff`, `power_saving`, `fixed_misses` |

@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.DeltaReduction
-import FTQCLean.FT.Threshold.PeierlsDeltaReduction
-import FTQCLean.FT.Counting.SpacetimePeierlsResidual
-import FTQCLean.FT.Threshold.UnencodeDeltaReduction
+import FTQCLean.FT.Threshold.Reduction.DeltaReduction
+import FTQCLean.FT.Threshold.Reduction.PeierlsDeltaReduction
+import FTQCLean.FT.Counting.Toric.SpacetimePeierlsResidual
+import FTQCLean.FT.Threshold.Reduction.UnencodeDeltaReduction
 
 open Finset Matrix
 

@@ -3,12 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.ReedMuller
+import FTQCLean.Codes.Quantum.Transversal.ReedMuller
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import FTQCLean.Pauli.Matrix.Qubit
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import QICLean.Algebra.Kronecker.PiKronecker
-import FTQCLean.Codes.Quantum.MagicTwirl
+import FTQCLean.Codes.Quantum.Distillation.MagicTwirl
 import FTQCLean.Quantum.Channel.Twirling
 
 /-!

@@ -36,7 +36,7 @@ pages. Library values are quoted from the theorem docstrings.
 | phenomenological toric, MWPM | `0.0105` (certified `λ₃`) | `Spacetime.prob_logicalFailure_le_dklp_of_le` |
 | code capacity toric, MWPM | `0.0335` | `Toric.prob_fail_le_dklp_odds_of_le` |
 | concatenated Steane (CSS tower) | `1/206985 ≈ 4.8·10⁻⁶` | `CSSTower.SemMal.towerQ_born_toleratesRate_sem` |
-| concatenated Bacon–Shor (CSS tower) | `1/C(399,2) = 1/79401 ≈ 1.26·10⁻⁵` | `BaconShorThreshold` |
+| concatenated Bacon–Shor (CSS tower) | `1/C(399,2) = 1/79401 ≈ 1.26·10⁻⁵` | `FT/Tower/Codes/BaconShor/Threshold.lean` |
 | distance-5 Bacon–Shor tower | `1/179584` | `BS5Tower.tower_toleratesRate'` |
 
 **Where the library already leads.** For circuit-level noise on the surface code (memory), `1/980`
@@ -107,7 +107,7 @@ corrected value by `2.4×` and `3.1×`. They come from:
 - No new count was needed.
 
 **Bacon–Shor** (`threshold_values/baconshor_malignant.py`, about 1 minute).
-- Circuit: the library's exRec (`FT/Tower/BaconShorTower.lean`):
+- Circuit: the library's exRec (`FT/Tower/Codes/BaconShor/Tower.lean`):
   - EC = two rounds of the 12 gauge checks (4 locations each), with the tracked correction;
   - the CNOT exRec has `4 · 96 + 9 = 393` locations.
 - Noise and criterion:

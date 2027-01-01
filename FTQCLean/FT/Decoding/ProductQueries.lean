@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.GoodLDPC
-import FTQCLean.FT.Decoding.ObservableQueries
-import FTQCLean.Stabilizer.HGPParameters
+import FTQCLean.Classical.LDPC.GoodExpanderCodes
+import FTQCLean.FT.Decoding.SyndromePacking.ObservableQueries
+import FTQCLean.Stabilizer.ProductCodes.HGP.Parameters
 
 /-!
 # Logical sign prediction in a hypergraph product

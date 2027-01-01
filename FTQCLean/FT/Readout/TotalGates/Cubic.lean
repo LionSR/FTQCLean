@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Panels
-import FTQCLean.Stabilizer.TotalGates.CubicPrice
+import FTQCLean.Stabilizer.CheckCost.TotalGates.CubicPrice
 
 /-!
 # A strict separation between premium and total budgets

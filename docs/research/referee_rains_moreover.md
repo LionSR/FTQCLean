@@ -19,7 +19,7 @@ One sentence of the note should be changed (§6).
 
 **Weights.** The library defines
 
-`w_i = Σ_j wB_j (K K_j(i) − 2ⁿ[i=j]) − K Σ_j wS_j (−1)^i K_j(i)`, in `RainsMoreover.lean`.
+`w_i = Σ_j wB_j (K K_j(i) − 2ⁿ[i=j]) − K Σ_j wS_j (−1)^i K_j(i)`, in `Quantum/Code/Rains/Moreover.lean`.
 
 The note writes `w_i = Σ_j wB_j (K K_j(i) − 2ⁿ[i=j]) − Σ_j wS_j (−1)^i K_j(i)`, where its `wS` is `K` times the
 lemma's. With `v = 2ⁿ wB` and `u = 2ⁿ (K · wS_lemma)`, both read `w_i = 2^{−n}(K Σ v K − 2ⁿ v_i − (−1)^i Σ u K)`. ✓
@@ -84,7 +84,7 @@ I redid these myself, with sympy and `t` symbolic.
   So the exponent of `4 + 3s` is `4t + 4 − n + 2t + 1 − 2 = 4`. The power of `2` is
   `8^{−2t−2} 4^n 4 = 2^{6t−6}`, and the sign is `(−)(−) = +`. Small `z` corresponds to small `s`, so the residue at `0`
   maps to the residue at `0`. `R_v` and `R_u` come out exactly as stated (sympy `factor`). ✓
-- **Steps 3–4.** These use `RainsKernel.prod_dm` and `RainsKernel.coeff_mul_a`, which are proved in Lean for every
+- **Steps 3–4.** These use `PowerSeries.prod_dm` and `PowerSeries.coeff_mul_a`, which are proved in Lean for every
   rational exponent.
   - `prod_dm` at `i` gives `[s^{2t−1}](1+s)^{i−2t−1}W = [s^{2t}](1+s)^α s(1+s)W`.
   - `prod_dm` at `i − 1` gives the product for `Dp`, with `k = t+1, …, 3t−1`.

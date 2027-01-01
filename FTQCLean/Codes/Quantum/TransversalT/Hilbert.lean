@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.TransversalT.Length
-import FTQCLean.FT.Transversal
+import FTQCLean.FT.Transversal.CSSGates
 
 /-!
 # Length bounds for CSS codes on which transversal `T` acts as a non-Clifford gate

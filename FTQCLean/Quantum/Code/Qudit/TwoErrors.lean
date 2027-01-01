@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Qudit.RedundancyBounds
-import FTQCLean.Stabilizer.DistanceFiveSpace
+import FTQCLean.Stabilizer.CheckCost.DistanceFour.DistanceFiveSpace
 import FTQCLean.Stabilizer.Hilbert.Detection
 
 /-!

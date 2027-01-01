@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TripartiteLatin.Unrestricted
-import FTQCLean.Stabilizer.TripartiteLatin.Rates
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Unrestricted
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Rates
 import FTQCLean.FT.Readout.TripartiteLatin.Budget
 
 /-!

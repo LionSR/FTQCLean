@@ -31,7 +31,7 @@ strictly between `0` and `1`, does the automaton forget its initial state?
 
 ### Progress (2026-12-25)
 
-*Proved in Lean* (`FTQCLean/FT/SimpleAutomaton.lean`), with `q = p_{01} = p_{10}` and all four
+*Proved in Lean* (`FTQCLean/FT/LocalDecoder/Automata/SimpleAutomaton.lean`), with `q = p_{01} = p_{10}` and all four
 probabilities strictly between `0` and `1`:
 
 * `forgets_of_additive`: if `p_{00} ≤ p_{11}`, the automaton forgets its initial state,
@@ -132,7 +132,7 @@ Tamiya and Koashi for all codes; their exponent `d` is also better.
 *Plan.*
 
 1. A union bound over clusters of faults for signed weights. **Proved**
-   (`FTQCLean/FT/ClusterBound.lean`, `expands_cluster`), under a condition of Kotecký and Preiss.
+   (`FTQCLean/FT/Counting/FaultClusters/ClusterBound.lean`, `expands_cluster`), under a condition of Kotecký and Preiss.
 2. Clusters of size `s` that are farther apart than `15 s (log₂ s + 1)²` satisfy the condition for
    small `p`: count the clusters by trees. **Proved** (`ClusterCount.lean`, `smallNear`,
    `sum_large_le`; `ClusterGrowth.lean`, `growth_of_ball`).
@@ -229,7 +229,7 @@ corrupted site. One needs error rates that decrease with the level. This is what
    information P. Gács, "Reliable cellular automata with self-organization" (2001), has such a rule with a constant number of
    states. (From memory, not checked again.)
 
-*Done in Lean:* `noisy_invariant_memory` and `noisy_polylog_memory` (`FTQCLean/FT/Sweep/NoisyProcessors.lean`), the small
+*Done in Lean:* `noisy_invariant_memory` and `noisy_polylog_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/NoisyProcessors.lean`), the small
 theorem that is described next. The Pauli frame is kept by the noisy copies, too. The final readout of the majorities has no faults.
 
 *The argument.* Noisy processors with `R` copies of each site: every copy computes its new state from the

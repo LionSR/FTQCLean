@@ -3,17 +3,17 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.FTProtocol
+import FTQCLean.FT.Gadget.FTProtocol
 
 /-!
 # Extended rectangles and their correctness in the Pauli-frame model
 
 This file sets up Gottesman's extended rectangles (Chapter 14) for gadgets in the Pauli-frame model
-of `FTQCLean.FT.FrameGadgets` and `FTQCLean.FT.FTProtocol`, and proves that a good extended
-rectangle is correct (Theorem 14.1) from the generic gadget properties alone: ECRP and ECCP of the
-error-correction gadgets, GPP and GCP of the gate gadgets, PPP and PCP of the preparation gadgets
-and MCP of the measurement gadgets. No code is fixed: everything holds for an arbitrary stabilizer
-space `V` of distance at least `2 t + 1`.
+of `FTQCLean.FT.Gadget.FrameGadgets` and `FTQCLean.FT.Gadget.FTProtocol`, and proves that a good
+extended rectangle is correct (Theorem 14.1) from the generic gadget properties alone: ECRP and ECCP
+of the error-correction gadgets, GPP and GCP of the gate gadgets, PPP and PCP of the preparation
+gadgets and MCP of the measurement gadgets. No code is fixed: everything holds for an arbitrary
+stabilizer space `V` of distance at least `2 t + 1`.
 
 ## The fault model
 
@@ -442,7 +442,7 @@ variable {Φ L : Type*}
 
 /-- **A gadget with located faults.** The faults of a branch sit at a set `supp φ` of locations of
 the type `L`, at least as many as the faults counted by the gadget. This is the information the
-fault-path picture of Chapter 14 needs and the gadget interface of `FTQCLean.FT.FrameGadgets`
+fault-path picture of Chapter 14 needs and the gadget interface of `FTQCLean.FT.Gadget.FrameGadgets`
 does not record: a fault path `Φ` of the circuit allows exactly the branches whose faulty
 locations lie in `Φ`. -/
 structure Located (faults : Φ → ℕ) (L : Type*) where

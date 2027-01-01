@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.Recovery
+import FTQCLean.Quantum.Channel.Recovery.CodeRecovery
 import FTQCLean.Quantum.DecoherenceFree
 
 /-!
@@ -32,8 +32,8 @@ This file proves that the condition characterizes the correctability of the subs
   `exists_recovery_iff_oqec` proves that this holds iff the Kraus operators of `N` satisfy the
   condition. On product states this is `D (N (U (ρ ⊗ σ) Uᴴ)) = tr(σ) ρ`.
 
-The proof reduces to the subspace theory of `FTQCLean.Quantum.Channel.Recovery`: the gauge
-slices `ψ ↦ ψ ⊗ |k⟩` are isometric encoders of `A`, and the subsystem condition for `U` is the
+The proof reduces to the subspace theory of `FTQCLean.Quantum.Channel.Recovery.CodeRecovery`: the
+gauge slices `ψ ↦ ψ ⊗ |k⟩` are isometric encoders of `A`, and the subsystem condition for `U` is the
 Knill–Laflamme condition for the slice `U (· ⊗ |k₀⟩)` against the enlarged error set
 `E U (· ⊗ |k⟩⟨k₀|) Uᴴ` (the errors followed by an arbitrary gauge move).
 

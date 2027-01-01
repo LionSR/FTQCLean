@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.HGPReindex
-import FTQCLean.Stabilizer.HomologicalReindex
+import FTQCLean.Stabilizer.ProductCodes.HGP.Reindex
+import FTQCLean.Stabilizer.ProductCodes.Homological.HomologicalReindex
 
 /-!
 # The homological toric code is the stabilizer toric code

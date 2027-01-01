@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Faster
 import FTQCLean.FT.Readout.TripartiteLatin.Resources
-import FTQCLean.Stabilizer.TripartiteLatin.Crossing
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Crossing
 
 /-!
 # How many resources does a gate budget buy?

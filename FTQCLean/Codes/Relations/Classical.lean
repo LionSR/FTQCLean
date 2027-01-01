@@ -3,11 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.ReedSolomon
-import FTQCLean.Classical.Singleton
+import FTQCLean.Classical.Algebraic.ReedSolomon
+import FTQCLean.Classical.Bounds.Singleton
 import FTQCLean.Codes.Classical.Small
 import FTQCLean.Codes.Classical.Hamming743
-import FTQCLean.Codes.Quantum.ReedMuller
+import FTQCLean.Codes.Quantum.Transversal.ReedMuller
 
 /-!
 # Relations between classical codes recorded in the Error Correction Zoo

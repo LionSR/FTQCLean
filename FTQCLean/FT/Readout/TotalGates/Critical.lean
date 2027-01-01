@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Panels
 import FTQCLean.FT.Readout.TotalGates.Power
-import FTQCLean.Stabilizer.TripartiteLatin.PowerBudget
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.PowerBudget
 
 /-!
 # What a fourth-root gate budget buys

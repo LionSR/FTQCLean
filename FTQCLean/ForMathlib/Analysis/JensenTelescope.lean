@@ -11,8 +11,9 @@ import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 # Real inequalities: Sedrakyan with zeros, Jensen for uniform weights, telescoping
 
 Elementary real inequalities, used by the dephasing storage bounds
-(`FTQCLean.FT.Assumptions.DephasingStorageClifford`, `FTQCLean.FT.Assumptions.DephasingStorage`
-and `FTQCLean.FT.Assumptions.DephasingStorageGeneral`) and not specific to them.
+(`FTQCLean.FT.Noise.DephasingStorage.Clifford`,
+`FTQCLean.FT.Noise.DephasingStorage` and
+`FTQCLean.FT.Noise.DephasingStorage.General`) and not specific to them.
 
 ## Main statements
 

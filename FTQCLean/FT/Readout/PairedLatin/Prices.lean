@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PairedLatin.Budget
-import FTQCLean.FT.Readout.DeadlineCost
-import FTQCLean.Stabilizer.CornerParity.Compression
+import FTQCLean.FT.Readout.Bounds.DeadlineCost
+import FTQCLean.Stabilizer.CheckCost.CornerParity.Compression
 
 /-!
 # Compressed affine prices and simultaneous work and time

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Post.SelLevelGoodAcc
-import FTQCLean.FT.Tower.ZInput
+import FTQCLean.FT.Tower.Unencode.ZInput
 
 /-!
 # Exhausted sites in an arbitrary copy

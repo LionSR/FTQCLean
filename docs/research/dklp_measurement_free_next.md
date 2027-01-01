@@ -51,7 +51,7 @@ question. Measurement-free schemes under noise defined by a bound on fault paths
 # The plan (written before the proofs)
 
 **Status, 2026-12-25.** A proposal, written in 30 minutes. The section "The lemma in full" was refereed (`referee_dklp_nonmarkovian.md`: correct). **Part A is in Lean:** Lemma 1 and Corollary 2 in
-`FT/LinkedWalk.lean`, and Lemmas 3 and 4, Proposition 5, the expansion and the better stochastic threshold in `SweepRule/Unitary/Linked.lean`. **Part B is in Lean:** `hamiltonian_threshold` in
+`FT/Counting/FaultClusters/LinkedWalk.lean`, and Lemmas 3 and 4, Proposition 5, the expansion and the better stochastic threshold in `SweepRule/Unitary/Linked.lean`. **Part B is in Lean:** `hamiltonian_threshold` in
 `SweepRule/Unitary/Hamiltonian.lean`, with `Periods.lean`. It is the statement of target 1 with the restrictions of Section 6 of that part: the environment does not touch discarded ancillas and starts in a product state. The second restriction is removed in `hamiltonian_threshold_correlated` (`Correlated.lean`), with `4` in place of `3`. The text below is the plan as it was written before.
 
 ## Ranking
@@ -83,7 +83,7 @@ meets at most `1 + c m / (G 4^j)` of them, and they serve at most `2 β' 2^j (1 
 
 With `g` linear there would be a factor `log n₀`; the square removes it, and `expands_linked` allows every polynomial. So the exponent stays linear in `L`.
 
-`Crowded` in `Dim/Window.lean` is exactly the hypothesis (`α = rate 4 = 82`, `m = ⌊L/4⌋`), and `mem_boundaries_errors` says that without a crowded walk the memory works.
+`Crowded` in `FT/LocalDecoder/SweepRule/HigherDimension/Window.lean` is exactly the hypothesis (`α = rate 4 = 82`, `m = ⌊L/4⌋`), and `mem_boundaries_errors` says that without a crowded walk the memory works.
 
 **By-product for stochastic noise.** The step from circuit faults to the model takes a seventh root and the count of noise points a 352nd root. The lemma works with circuit faults directly, without roots:
 
@@ -94,7 +94,7 @@ With `g` linear there would be a factor `log n₀`; the square removes it, and `
 
 The price is a smaller constant in the exponent, `n₀` about `L / 1.3·10^7`: for smaller `L` the bound does not improve with `L`. Both numbers are far from practice.
 
-**Amplitudes.** Existing: `Amplitudes.mul` and `amplitudes_const` (`FT/PeriodAmplitudes.lean`), `amplitudes_hamiltonian` (`FT/PeriodHamiltonian.lean`), `traceDistance_le_of_amplitudes` (`FT/BathAmplitudes.lean`). The reset of the
+**Amplitudes.** Existing: `Amplitudes.mul` and `amplitudes_const` (`FT/Hamiltonian/FaultPaths/PeriodAmplitudes.lean`), `amplitudes_hamiltonian` (`FT/Hamiltonian/FaultPaths/PeriodHamiltonian.lean`), `traceDistance_le_of_amplitudes` (`FT/Hamiltonian/FaultPaths/BathAmplitudes.lean`). The reset of the
 ancillas is a complete family (`out_complete`, `inj_isometry`), as `amplitudes_const` needs. A good fault path gives a multiple of the encoded state by `decouples_of_harmless`.
 
 | Part | Lines |
@@ -160,7 +160,7 @@ points. If `m < 16 α β'` this is `n₀ = 1`, and the claim is only that `Φ` i
 
 ### 2. The noise points and their causes
 
-**Input from the Toom proof.** `Crowded S α m` (`Dim/Window.lean`): there are a point `z` and `m` steps, each at most 1 in time and at most 2 in every coordinate, and `J ⊆ Fin m` with `m ≤ 2 α #J`, such that the
+**Input from the Toom proof.** `Crowded S α m` (`FT/LocalDecoder/SweepRule/HigherDimension/Window.lean`): there are a point `z` and `m` steps, each at most 1 in time and at most 2 in every coordinate, and `J ⊆ Fin m` with `m ≤ 2 α #J`, such that the
 positions `x_j = (n_j, w_j)`, `j ∈ J`, are different and `w_j ∈ S n_j`. The time is truncated at 0 and the space is `(ℤ/L)^4`. Write `|·|` for the distance to 0 on `ℤ/L` (`ZMod.valMinAbs`), and for the maximum over the
 coordinates. Truncation and reduction do not increase distances, so
 
@@ -232,7 +232,7 @@ of its small quantity, and a threshold of about `10^(−1 450 000)`. Neither the
 
 ### 5. Overlapping locations in the Hamiltonian module
 
-**They are not an obstruction, and nothing has to be refined.** `amplitudes_hamiltonian` (`FT/PeriodHamiltonian.lean`) asks for:
+**They are not an obstruction, and nothing has to be refined.** `amplitudes_hamiltonian` (`FT/Hamiltonian/FaultPaths/PeriodHamiltonian.lean`) asks for:
 
 - `IsLabelling P`, `P : S → X → Pauli ι`: `P s 0 = 1` and `P s (a + b)` equals `P s a · P s b` up to a phase, for **each** location `s`. There is no condition on two different locations: no disjoint supports, no commutation. The proof
   needs only that a product of errors at the locations is again one, up to a phase (`listOp_mul`), and this holds in the Pauli group for any supports;
@@ -250,7 +250,7 @@ on the qubits of `s` and `E` is a term of this form, by `isSupportedOn_mem_span_
 *A good fault path.* The amplitude of `Φ` for the whole circuit is a sum of products over the steps, with Pauli errors in step `i` on the union of the supports of the locations of `Φ` in step `i`. This is `faultyAt Φ i`. So every term is a
 Pauli branch of `gadget`, and `pauliBranch_mem` makes it a scalar on the code space.
 
-**Hypotheses of `traceDistance_le_of_amplitudes`** (`FT/BathAmplitudes.lean`), for a pure state `ψ` and vectors `y Φ k`, `k` the discarded ancillas and the final state of the environment:
+**Hypotheses of `traceDistance_le_of_amplitudes`** (`FT/Hamiltonian/FaultPaths/BathAmplitudes.lean`), for a pure state `ψ` and vectors `y Φ k`, `k` the discarded ancillas and the final state of the environment:
 
 | Hypothesis | Source |
 |---|---|
@@ -264,7 +264,7 @@ environment evolves freely. `ψ` may be a state of data and reference; the envir
 
 The environment does not act on the discarded ancillas, and in this version it does not read them either: the Hamiltonians do not depend on `ks`. See Section 6.
 
-**So part B is work and not risk.** `Sweep/PeriodMemory.lean` (378 lines) and `HamiltonianMemory.lean` (159 lines) do the same for the 2D memory and serve as a pattern. Estimate for part B: 350–550 lines.
+**So part B is work and not risk.** `FT/LocalDecoder/SweepingMachine/Circuit/PeriodMemory.lean` (378 lines) and `HamiltonianMemory.lean` (159 lines) do the same for the 2D memory and serve as a pattern. Estimate for part B: 350–550 lines.
 
 ### 6. The three needs named in the prior-art note
 

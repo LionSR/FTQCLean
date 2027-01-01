@@ -1,4 +1,4 @@
-"""True malignant pairs of the library's Bacon-Shor CNOT exRec (FT/Tower/BaconShorTower.lean):
+"""True malignant pairs of the library's Bacon-Shor CNOT exRec (FT/Tower/Codes/BaconShor/Tower.lean):
 EC = two rounds of the 12 gauge checks (vertical pairs then horizontal pairs, 4 locations each:
 prep, CNOT, CNOT, meas), tracked correction (round-0 syndrome trivial: nothing; else correct by
 the round-1 syndrome), transversal CNOT, exRec = lead EC(A,B), CNOT, trail EC(A,B): 4*96+9 = 393.

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.ReedSolomon
-import FTQCLean.Stabilizer.Qudit
+import FTQCLean.Classical.Algebraic.ReedSolomon
+import FTQCLean.Stabilizer.Qudit.Prime
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Algebra.Polynomial.BigOperators
 import Std

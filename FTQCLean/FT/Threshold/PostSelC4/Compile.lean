@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.AGP.CSSCompile
-import FTQCLean.FT.Threshold.CSSCircuitEnds
+import FTQCLean.FT.Threshold.AGP.Compiled.Compile
+import FTQCLean.FT.Threshold.CSSCircuit.CircuitEnds
 import FTQCLean.FT.Threshold.PostSelC4.ExRec
 
 /-!

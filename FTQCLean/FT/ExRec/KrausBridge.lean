@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.QuantumRecordInstrument
-import FTQCLean.FT.ExRec.HilbertClassicalMemory
+import FTQCLean.FT.ExRec.Hilbert.Memory.ClassicalMemory
 
 /-!
 # The operator families of the extended rectangles as Kraus families

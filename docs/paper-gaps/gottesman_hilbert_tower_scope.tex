@@ -56,10 +56,10 @@ $A_l$ has at most $459\, x^{\log_2 459} (n + 2)$ locations and
 $49^l\,|Q| \le 49\, x^{\log_2 49}\, |Q|$ qubits, where $Q$ is the set of qubits
 of $A$. The declaration is
 \leanid{HilbertMB.MemTower.exists_level_towerSpec_overhead} in
-\texttt{FTQCLean/FT/ExRec/HilbertMemoryOverhead.lean}; it instantiates the
+\texttt{FTQCLean/FT/ExRec/Hilbert/Memory/Overhead.lean}; it instantiates the
 generic \leanid{HilbertMB.exists_level_cmTowerV_overhead} of the same file,
 whose abstract part is \leanid{exists_level_tvDist_le_and_card_le} of
-\texttt{FTQCLean/FT/GenericThreshold.lean}.
+\texttt{FTQCLean/FT/Gadget/GenericThreshold.lean}.
 
 \section{Scope restriction}
 The formal statement is a special case of the printed one in the following
@@ -94,7 +94,7 @@ citing this note.
   \item \emph{Faults.} The noise is adversarial local stochastic with faults that
   are block-local CP maps seeing the selected gate. This class contains the
   memory-independent faults of Definition~10.3 (the docstring of
-  \texttt{FTQCLean/FT/ExRec/HilbertMemoryViewNoise.lean}), so it is no
+  \texttt{FTQCLean/FT/ExRec/Hilbert/Memory/ViewNoise.lean}), so it is no
   restriction of the noise.
 \end{enumerate}
 The overhead clause holds in the printed form: for fixed $p$,
@@ -110,10 +110,10 @@ stays constant), and a circuit purifying the magic states inside the tower
 (Protocol~13.4). Charging storage faults needs a layout with wait
 locations for idle qubits. Neither is attempted in the module.
 
-\section{Update (resolved by \texttt{KitStabAdaptive.lean})}
-All five restrictions of the earlier module \texttt{HilbertMemoryOverhead.lean}
+\section{Update (resolved by \texttt{FT/Generic/Stabilizer/Adaptive.lean})}
+All five restrictions of the earlier module \texttt{FT/ExRec/Hilbert/Memory/Overhead.lean}
 are now discharged for Gottesman's Theorem~10.4 in
-\texttt{FTQCLean/FT/Generic/KitStabAdaptive.lean}:
+\texttt{FTQCLean/FT/Generic/Stabilizer/Adaptive.lean}:
 \leanid{HilbertMB.StabKit.threshold_stabCode_instrument} proves Theorem~10.4 in
 the basic model of Definition~10.1 for every stabilizer code of distance at
 least $2t+1$ ($t\ge1$, $k\ge1$ via \leanid{StabCode.exists_subcode_one}), for
@@ -127,7 +127,7 @@ polylogarithmic location overhead $O(T\operatorname{polylog}(T/\epsilon))$
 \leanid{HilbertMB.StabKit.threshold_regs_stabCode_instrument}, and
 \leanid{HilbertMB.StabKit.threshold_tower_regs_instrument}, as well as the
 Hamiltonian counterpart \leanid{HilbertMB.StabKit.threshold_hamiltonian_instrument}
-in \texttt{FTQCLean/FT/Generic/KitStabAdaptInstr.lean}.
+in \texttt{FTQCLean/FT/Generic/Stabilizer/AdaptInstr.lean}.
 
 \begin{thebibliography}{1}
 \bibitem{Gbook}

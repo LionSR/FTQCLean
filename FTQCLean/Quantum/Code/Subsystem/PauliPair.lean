@@ -5,7 +5,7 @@ Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.Quantum.Code.Subsystem.WeylMoments
-import FTQCLean.Quantum.Code.WeightEnumerator
+import FTQCLean.Quantum.Code.Enumerators.WeightEnumerator
 import FTQCLean.Clifford.QuditGenerationAll
 
 /-!

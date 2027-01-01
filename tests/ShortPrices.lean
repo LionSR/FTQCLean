@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.ShortPrices
-import FTQCLean.FT.Readout.ClockPadding
+import FTQCLean.FT.Readout.Bounds.ShortPrices
+import FTQCLean.FT.Readout.Clocks.Padding
 
 /-!
 # Three short schedules for one million logical qubits

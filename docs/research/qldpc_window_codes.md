@@ -77,7 +77,7 @@ distinct layers. It fixes the entire uniform word in each touched block,
 providing a factor $b^{-L}$ per such block. An untouched block requires
 no bound beyond normalization. See `WindowCode.read`, `determined`,
 `Budget.localStochastic` and `Budget.law` in
-[`WindowNoise.lean`](../../FTQCLean/FT/Decoding/WindowNoise.lean).
+[`FT/Decoding/Window/Noise.lean`](../../FTQCLean/FT/Decoding/WindowNoise.lean).
 
 Take $L=2m$ and a uniform $m$-element mask. Two useful tests are
 
@@ -230,7 +230,7 @@ $$
 Its bit checks have row weight at most $2b+2$ and column weight at
 most $2$. The corresponding phase bounds are $\max(4,8m)$ and
 $\max(2+8m,2b)$. These are `Balanced.parameters`, `size` and `degree`
-in [`WindowThreshold.lean`](../../FTQCLean/FT/Decoding/WindowThreshold.lean).
+in [`FT/Decoding/Window/Threshold.lean`](../../FTQCLean/FT/Decoding/WindowThreshold.lean).
 The one-column law hides a nontrivial phase at every $t$ under the
 same one-block condition (`Balanced.attack`, `Balanced.failure`).
 
@@ -356,7 +356,7 @@ check weight and the overhead can be very large.
 Suppose each bit check is assigned one of $q$ colors with each color
 class supported on disjoint sets. Assign distinct ports $a=0,\ldots,r-1$
 to its incident wires. Greedy coloring works for $q=r(c-1)+1$
-([`WindowSchedule.lean`](../../FTQCLean/FT/Decoding/WindowSchedule.lean),
+([`FT/Decoding/Window/Schedule.lean`](../../FTQCLean/FT/Decoding/WindowSchedule.lean),
 `Layout.exists_layout`).
 
 Write $b=2^\kappa h$, where $\kappa,h\ge 1$. Use blocks of $L$ layers,
@@ -395,7 +395,7 @@ the full label on that wire and block (`route`, `synced`,
 Choose $L=2m$ and give each block of each wire an independent uniform
 label. Independently select a uniform $m$-subset of its $2m$ layers.
 Place faults at the selected states along the synchronized paths.
-[`WindowChannel.lean`](../../FTQCLean/FT/Decoding/WindowChannel.lean),
+[`FT/Decoding/Window/Channel.lean`](../../FTQCLean/FT/Decoding/WindowChannel.lean),
 `Layout.attack`, proves the following finite criterion. If
 
 $$
@@ -441,7 +441,7 @@ of width $u$, so that the linked code has
 * one local stochastic phase law at rate $c/w^2$ with all phases
   hidden and exact optimal quantum recovery fidelity $2^{-k}$.
 
-See [`WindowCompiler.lean`](../../FTQCLean/FT/Decoding/WindowCompiler.lean),
+See [`FT/Decoding/Window/Compiler.lean`](../../FTQCLean/FT/Decoding/WindowCompiler.lean),
 `WindowCode.Linked.eventually_transfer`, `Transfer`, `wire_card` and
 `Hidden.attained`. At fixed $w$ the size multiplier is independent of
 length. Thus, for example, an asymptotically good outer CSS family
@@ -474,7 +474,7 @@ and a local stochastic phase law of rate $p$ with the **same** optimal
 fidelity $2^{-k}$ and half diamond error $1-2^{-k}$. In particular the
 optimal fidelity vanishes exponentially in length at each fixed width.
 See `Obstruction` and `positive_rate` in
-[`WindowFamilies.lean`](../../FTQCLean/FT/Decoding/WindowFamilies.lean).
+[`FT/Decoding/Window/Families.lean`](../../FTQCLean/FT/Decoding/WindowFamilies.lean).
 The lower bound on rate deteriorates with width. Choosing $g$ changes
 the required width and the constants. This does not prove growth
 faster than $\sqrt N$ at one fixed width.
@@ -514,8 +514,8 @@ selection algorithm for the codes is required or proved here.
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.WindowThreshold FTQCLean.FT.Decoding.ParallelPhase
-lake build FTQCLean.FT.Decoding.WindowFamilies
+lake build FTQCLean.FT.Decoding.Window.Threshold FTQCLean.FT.Decoding.ParallelPhase
+lake build FTQCLean.FT.Decoding.Window.Families
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No claim of priority

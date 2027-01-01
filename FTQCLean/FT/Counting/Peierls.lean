@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Decoding
-import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
-import FTQCLean.FT.Counting.BadFamily
+import FTQCLean.ForMathlib.Combinatorics.Walks.ConnectedSetCount
+import FTQCLean.FT.Counting.Peierls.BadFamily
 import FTQCLean.Stabilizer.CSS
 
 /-!

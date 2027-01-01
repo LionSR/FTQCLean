@@ -23,7 +23,7 @@ before the general proof.
 | Sarvepalli–Klappenecker, arXiv:0812.2674 | CSS codes over alphabets of size `q ≥ 5`, and codes with `k + d ≤ (1 − 2e q⁻²) n` | |
 | Dallas–Andreadakis–Lidar, arXiv:2208.11800 | general qubit codes with `d < 127` | **conditional**: see below |
 | Nemec–Tansuwannont, arXiv:2306.00048 | a bound *stronger* than the QHB for degenerate stabilizer codes; Corollary 2 for all `[[n, k, 3]]`; Corollary 1 for `t ≥ 2` only when `n ≥ N(t)`, with `N(2) = 60` | |
-| **Zhang–Chen, arXiv:2606.15558 (June 2026)** | **every exact binary code with `K > 1`, all `n, d`** | preprint, 22 pages including supplementary material; Theorem 1 proved in Lean by a different route (`QCode.hamming_bound_qubit`, `QHBEvery.lean`) |
+| **Zhang–Chen, arXiv:2606.15558 (June 2026)** | **every exact binary code with `K > 1`, all `n, d`** | preprint, 22 pages including supplementary material; Theorem 1 proved in Lean by a different route (`QCode.hamming_bound_qubit`, `Quantum/Code/HammingBound/Every.lean`) |
 | Zhang–Chen, arXiv:2606.22538 (v2 October 2026) | every local dimension `q ≥ 3` | preprint, 45 pages |
 | Grishin–Zabokritskiy, arXiv:2610.30088 (v2 October 2026) | Yu–Lai–Oh's strengthened bounds for every local dimension `p ≥ 2`, every `t`, `d = 2t + 1` and `2t + 2`; the case `e = 0` gives the ordinary QHB | preprint, 180 pages; states "our proof does not use their result" (Zhang–Chen's) |
 
@@ -61,7 +61,7 @@ open, stated in the sources:
 - `QCode.hamming_bound` (`FTQCLean/Quantum/Code/Bounds.lean`, line 467) is what it says: Gottesman,
   Theorem 7.2, with the hypothesis `¬ IsDegenerateFor Q t` (nondegenerate). `StabCode.hamming_bound`
   and `FieldStabCode.hamming_bound` likewise assume nondegeneracy.
-- `FTQCLean/Quantum/Code/LinearProgramming.lean` has, for general codes:
+- `FTQCLean/Quantum/Code/Enumerators/LinearProgramming.lean` has, for general codes:
   - the weight enumerators `A_j`, `B_j` and the shadow;
   - the MacWilliams identities with `krawtchouk 3 n`;
   - the certificate theorem `QCode.not_distGE_of_shadowLP`;
@@ -122,7 +122,7 @@ is floating-point, and exact rational dual certificates are the next step.
 
 ## 5. Result: Nemec–Tansuwannont, Corollary 1 at `t = 2` and Corollary 2 at `t = 1`, for every `n` (Lean)
 
-`StabCode.degenerate_hamming_two` (`FTQCLean/Stabilizer/DegenerateHammingAll.lean`, combining
+`StabCode.degenerate_hamming_two` (`FTQCLean/Stabilizer/Bounds/DegenerateHammingAll.lean`, combining
 `StabCode.degenerate_hamming_two_of_card_le_59` in `DegenerateHammingTwo.lean` with
 `StabCode.degenerate_hamming_two_of_card_ge_57`): every stabilizer code on **any** `n` qubits with
 distance at least 5 and a nonidentity stabilizer element of weight at most 4 satisfies
@@ -153,7 +153,7 @@ Corollary 2 (`t = 1`, `d = 3`) for every `n` (`StabCode.degenerate_hamming_one`)
 
 ## 6. Zhang–Chen at d = 5, in Lean
 
-`QCode.hamming_bound_five` (`FTQCLean/Quantum/Code/HammingFive.lean`): every qubit code `((n, K, 5))`
+`QCode.hamming_bound_five` (`FTQCLean/Quantum/Code/HammingBound/Five.lean`): every qubit code `((n, K, 5))`
 with `K ≥ 2`, degenerate or not and stabilizer or not, satisfies
 `K (1 + 3n + 9 C(n, 2)) ≤ 2ⁿ`. This is Zhang–Chen's Theorem 1 at `d = 5`.
 
@@ -172,7 +172,7 @@ formalized. For `d = 3, 4, 6, 7, 8` see §7.
 
 ## 7. Zhang–Chen at d = 3, 4, 6, 7, 8, in Lean
 
-`FTQCLean/Quantum/Code/HammingSmall.lean`. Every qubit code with `K ≥ 2`, degenerate or not and
+`FTQCLean/Quantum/Code/HammingBound/Small.lean`. Every qubit code with `K ≥ 2`, degenerate or not and
 stabilizer or not:
 - `QCode.hamming_bound_three`, `hamming_bound_four`: `K (1 + 3n) ≤ 2ⁿ` at `d = 3, 4`.
 - `QCode.hamming_bound_six`: `K V₂(n) ≤ 2ⁿ` at `d = 6` (from `hamming_bound_five`).
@@ -193,7 +193,7 @@ Ingredients:
   (`qhb/rains_d.py`, `qhb/rains1.json`, `qhb/rains3.json`), with at most 20 digits, checked by
   `decide`.
 
-For `t = 2`, `B₂` also works (worst ratio 0.744), but `HammingFive` already proves that case.
+For `t = 2`, `B₂` also works (worst ratio 0.744), but `Quantum/Code/HammingBound/Five.lean` already proves that case.
 Numerically, the worst ratio `V B / L²` is 1.0 at `t = 1` (`n = 5`, `s = 2`) and 0.69 at `t = 3`
 (`n = 17`, `s = 2`). `t ≥ 4` is not proved; the uniform bound `B_t` has not been checked there.
 

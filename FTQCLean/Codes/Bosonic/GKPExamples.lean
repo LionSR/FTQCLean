@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Codes.Bosonic.GKPConcat
 import FTQCLean.Codes.Bosonic.GKPOptimal
 import FTQCLean.Codes.Bosonic.GKPStabilizer
-import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.Small.CanonicalCodes
 
 /-!
 # Concatenated GKP codes from small stabilizer codes

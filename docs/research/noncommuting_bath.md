@@ -1,7 +1,7 @@
 # The non-commuting Gaussian bath: paper analysis
 
 Status: paper only, nothing here is in Lean. It continues `commuting_bath_dephasing_memory`
-(`FTQCLean/FT/Sweep/DephasingBathMemory.lean`), which assumes `Im⟨f_l, f_m⟩ = 0` for all pairs of
+(`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/DephasingBathMemory.lean`), which assumes `Im⟨f_l, f_m⟩ = 0` for all pairs of
 locations. The question (E. Novais, E. Mucciolo and H. Baranger, arXiv:0710.1624, "NMB") is what
 happens when the couplings at different times do not commute.
 

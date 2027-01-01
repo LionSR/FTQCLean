@@ -156,20 +156,20 @@ Section~\ref{sec:cluster-lean}.
 The route above is formalized on an arbitrary decoding graph, with the label graph (two labels
 adjacent when they share an end) as the graph of the clusters.
 \begin{enumerate}
-\item Components and time span (\texttt{FT/Counting/LabelComponents.lean}):
+\item Components and time span (\texttt{FT/Counting/Percolation/LabelComponents.lean}):
   \leanid{SimpleGraph.componentOf}, \leanid{SimpleGraph.reachSet},
   \leanid{SimpleGraph.card_le_of_saturated}, \leanid{SimpleGraph.IsConnectedFinset.of_star},
   and \leanid{SimpleGraph.abs_sub_lt_card_of_isConnectedFinset}: a function changing by at most
   one along edges varies by less than $|C|$ on a connected set $C$. The label graph
   \leanid{LabelledCycles.labelGraph} has degree at most $2D$ when every vertex meets at most
   $D+1$ labels (\leanid{LabelledCycles.labelGraph_degree_le}).
-\item Fraction $1/k$ (\texttt{FT/Counting/FractionalPeierls.lean}), proved once for every
+\item Fraction $1/k$ (\texttt{FT/Counting/Peierls/FractionalPeierls.lean}), proved once for every
   $k\ge1$: \leanid{SimpleGraph.prob_exists_fracFaulty_connected_le}. In a graph of degree at most
   $\Delta\ge1$, for local stochastic noise of rate $p\le q^k$ with $2e\Delta q<1$, some connected
   set $C$ of at least $d\ge1$ vertices has $|C|\le k|C\cap\Phi|$ with probability at most
   $|V|(e\Delta)^{-1}(2e\Delta q)^d/(1-2e\Delta q)$; the root form with $q=p^{1/k}$ is
   \leanid{SimpleGraph.prob_exists_fracFaulty_connected_le_rpow}.
-\item The deterministic claim (\texttt{FT/Counting/WindowedClusters.lean}). The carried parts
+\item The deterministic claim (\texttt{FT/Decoding/Matching/WindowedClusters.lean}). The carried parts
   $E_k$ (\leanid{LabelledCycles.carried}) and adjusted residuals $R'_k$
   (\leanid{LabelledCycles.adjusted}) are defined as above. \leanid{LabelledCycles.adjusted_invariant}:
   off $\mathrm{Bad}$, for every window, $E_k\subseteq\kappa_k$, $R'_k$ is closed at $I_k$, every
@@ -187,7 +187,7 @@ adjacent when they share an end) as the graph of the clusters.
   \leanid{LabelledCycles.prob_logical_windowed_le_linear} gives
   $nM(2eD)^{-1}(4eDq)^\ell/(1-4eDq)$ when every vertex meets at most $D+1$ labels and every commit
   set has at most $M$ labels: linear in the number $n$ of windows.
-\item The toric spacetime lattice (\texttt{FT/Counting/ToricWindowedClusters.lean}): label
+\item The toric spacetime lattice (\texttt{FT/Counting/Toric/WindowedClusters.lean}): label
   graph of degree at most $10$, the time span of connected sets of links
   (\leanid{Toric.TimeBoundary.abs_layer_sub_lt_card}), the bad event with probability at most
   $(3T+4)L^2(10e)^{-1}(20eq)^\ell/(1-20eq)$ (\leanid{Toric.TimeBoundary.prob_clusterBad_le}),
@@ -197,7 +197,7 @@ adjacent when they share an end) as the graph of the clusters.
 \end{enumerate}
 
 \paragraph{The slab schedule (2026-12-09).} The schedule hypotheses are now discharged
-on \texttt{Toric.TimeBoundary} (\texttt{FT/Counting/ToricSlabSchedule.lean}). Window $k$ of
+on \texttt{Toric.TimeBoundary} (\texttt{FT/Counting/Toric/SlabSchedule.lean}). Window $k$ of
 \leanid{Toric.TimeBoundary.slabSchedule} $n\,s\,B$ holds the links whose layer lies in
 $[ks,\,ks+s+B)$ (unbounded above for the last window) and commits the slab $[ks,\,ks+s)$.
 \leanid{Toric.TimeBoundary.clusterSchedule_slab} derives every field of
@@ -254,7 +254,7 @@ The cluster route goes through with any nonnegative costs $c$ on the links.
 \item For the log-odds costs $c_i=\log\frac{1-r_i}{r_i}$ one has $e^{-c_i}=\frac{r_i}{1-r_i}\ge r_i$,
   and $c_i\ge 0$ follows from $\frac{r_i}{1-r_i}\le\rho^6<1$.
   \leanid{Toric.TimeBoundary.prob_winding_slab_le_logOdds}
-  (\texttt{FTQCLean/FT/Counting/ToricLogOddsWindows.lean}): with rate $p$ on data links and
+  (\texttt{FTQCLean/FT/Counting/Toric/LogOddsWindows.lean}): with rate $p$ on data links and
   $q$ on readout links and on the reference record, $0<p,q<1$,
   $\frac{p}{1-p}\le\rho^6$, $\frac{q}{1-q}\le\rho^6$, $20e\rho<1$, the slab schedule with
   $n=\lfloor (T+1)/s\rfloor+1$ windows and the minimisers

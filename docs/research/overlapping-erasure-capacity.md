@@ -225,6 +225,6 @@ threshold follows from these existence theorems.
 Build the main entry points with
 
 ```sh
-lake build FTQCLean.FT.Erasure.LineScaling FTQCLean.FT.Erasure.LineThreshold \
-  FTQCLean.FT.Erasure.LineConverse FTQCLean.FT.Erasure.PairCapacity
+lake build FTQCLean.FT.Erasure.Line.Scaling FTQCLean.FT.Erasure.Line.Threshold \
+  FTQCLean.FT.Erasure.Line.Converse FTQCLean.FT.Erasure.Hazard.PairCapacity
 ```

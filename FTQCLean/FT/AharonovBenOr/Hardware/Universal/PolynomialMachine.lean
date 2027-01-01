@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.AharonovBenOr.Compiler.Circuit.Compiler
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.RepeatedInput
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Fourier
-import FTQCLean.FT.GateDensity.RegisterExtension
+import FTQCLean.FT.Synthesis.Universality.RegisterExtension
 
 /-!
 # Universal synthesis on the polynomial machine

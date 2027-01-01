@@ -23,8 +23,8 @@ memory grows as $\ell\,4^\ell(\ell!)^2$ (property 3). Appendix~A develops
 stochastic-dominance bounds for independent product distributions and retry
 trees, Appendix \emph{BDSW-2EPP} analyses the two-to-one recurrence protocol,
 and Appendix \emph{Miscellaneous Bounds} collects elementary inequalities.
-Modules: \texttt{FTQCLean/FT/ConcatenatedBellDistillation.lean} and
-\texttt{FTQCLean/FT/BellDistillationProtocol.lean}.
+Modules: \texttt{FTQCLean/FT/Magic/Distillation/ConcatenatedBellDistillation.lean} and
+\texttt{FTQCLean/FT/Magic/Distillation/BellDistillationProtocol.lean}.
 
 \section{Formalized}
 \begin{itemize}
@@ -124,7 +124,7 @@ formal proof derives the decrease from $p_Z < \varepsilon$ instead.
 \section{Resolution}
 The quantum protocol, Appendix~A stochastic-dominance closure, and all three
 properties of Theorem \texttt{thm:constant-overhead} are now formalized in
-\texttt{FTQCLean/FT/BellDistillationProtocol.lean} with ideal local Clifford
+\texttt{FTQCLean/FT/Magic/Distillation/BellDistillationProtocol.lean} with ideal local Clifford
 gates and Pauli-diagonal Bell-pair inputs (matching the standard entanglement
 distillation model of~\cite{B24}, with level-$\ell$ inputs drawn from
 independent interleaved level-$(\ell-1)$ blocks). The expected yield bound

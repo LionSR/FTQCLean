@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Synthesis.NormEquation
-import FTQCLean.FT.ExactSynthesis.ZRotation
+import FTQCLean.FT.Synthesis.Exact.ZRotation
 
 /-!
 # Theorem 15.2: the length clause and the number-theoretic statement it is equivalent to
@@ -44,7 +44,7 @@ No elementary route is known. Clause (i) asks that the exact unitaries
 `2^{-ck}`, for some `c > 0`. This is strong approximation for the integral points of a pair of
 quadratic forms in eight variables, and the known proofs of such covering bounds use bounds on
 Hecke eigenvalues or on Kloosterman sums. Counting and pigeonhole arguments give only the
-matching lower bound (`FTQCLean.FT.SolovayKitaev.LowerBound`). The paper-gap note
+matching lower bound (`FTQCLean.FT.Synthesis.SolovayKitaev.LowerBound`). The paper-gap note
 `docs/paper-gaps/thm15_2_clause_i.tex` records the deep input (Parzanchevski–Sarnak,
 Proposition 3.1) and the size of a Deligne-free route through Kloosterman's method.
 -/

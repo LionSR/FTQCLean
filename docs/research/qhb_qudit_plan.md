@@ -14,7 +14,7 @@ Status: **plan only, no Lean.** It complements `qhb_qudit.md` (§§3, 5, 6), whi
 ## 1. What of the qubit Lean proof carries over
 
 **Already general in the library (no work):**
-- Krawtchouk polynomials for any `c` (`ForMathlib/Combinatorics/Krawtchouk.lean`,
+- Krawtchouk polynomials for any `c` (`ForMathlib/Combinatorics/BooleanCube/Krawtchouk.lean`,
   `krawtchouk c n j z`).
 - The qudit enumerators, the MacWilliams identities and the qudit LP in exclusion form
   (`QuditEnumerator.lean`, `QuditLinearProgramming.lean`, `QCode.not_distGE_of_quditLP`).
@@ -27,8 +27,8 @@ Status: **plan only, no Lean.** It complements `qhb_qudit.md` (§§3, 5, 6), whi
 |---|---|---|---|
 | Li–Xing bound, in the form "`f`, `F ≤ λ f` ⇒ `qⁿK ≤ λ`" | `LiXing.lean`, `QCode.liXing` (F₂ only) | restate over `QuditEnumerator` | 150 |
 | Two-centre identity `∑_i L(i)² K_i(s) = Q^n |B_t ∩ (B_t + z)|`, `Q = q²` | `LiXing.lean`, `Pauli.sum_lloyd_sq_mul_krawtchouk` (uses `F₂` signs) | needs characters of `(ℤ_q)²` (roots of unity), or a proof inside the Hamming scheme for any alphabet size `Q` | 300–450 |
-| Crude count `|B_t ∩ (B_t + z)| ≤ B_q(n, s)` | `QHBGen.B`, `HammingCrude` | per-coordinate count with `q² − 2` "bad" letters | 150–250 |
-| Lloyd values `L(s) = K_t(s−1; n−1)`, three-term recurrence, ratio | `HammingCrude.lean` (`kp` = coefficient of `(1+3X)^a(1−X)^b`) | `3 → c` | 100–200 |
+| Crude count `|B_t ∩ (B_t + z)| ≤ B_q(n, s)` | `QHBGen.B`, `Quantum/Code/HammingBound/Crude.lean` | per-coordinate count with `q² − 2` "bad" letters | 150–250 |
+| Lloyd values `L(s) = K_t(s−1; n−1)`, three-term recurrence, ratio | `Quantum/Code/HammingBound/Crude.lean` (`kp` = coefficient of `(1+3X)^a(1−X)^b`) | `3 → c` | 100–200 |
 
 **`q`-specific and not reusable: the analysis.**
 - `QHBStep1`, `QHBParity`, `QHBStage2`, `QHBStage4` and the exact checks for `t < 60` of

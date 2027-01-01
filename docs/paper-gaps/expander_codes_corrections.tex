@@ -33,12 +33,12 @@ In Lemma~8 a critical generator has \(\Delta_B\) qubits in \(A^2\) and \(\Delta_
 \item The bounds before the four cases should read \(3z\Delta_B\le\Delta_B-1\) and
   \(3t\Delta_A\le\Delta_A-1\). The print has \(3\Delta_B-1\) and \(3\Delta_A-1\). The integers are
   \(z\Delta_B\) and \(t\Delta_A\). Formalized counterexample to the printed bound in
-  \texttt{FTQCLean/Stabilizer/HGPSmallSetFlipLTZ.lean}:
+  \texttt{FTQCLean/Stabilizer/ProductCodes/HGP/SmallSetFlipLTZ.lean}:
   \leanid{HGPSSF.ltz_lemma8_printed_bound_insufficient}.
 \item The formal equality in case~4 should be
   \((1-z)(1-t)-t(1-z)-z(1-t)=3(\tfrac23-z)(\tfrac23-t)-\tfrac13\). The print has \(z(1-z)\) and
   \(t(1-t)\) on the left. The next line uses the right form. Formalized in
-  \texttt{FTQCLean/Stabilizer/HGPSmallSetFlipLTZ.lean}:
+  \texttt{FTQCLean/Stabilizer/ProductCodes/HGP/SmallSetFlipLTZ.lean}:
   \leanid{HGPSSF.ltz_lemma8_case4_identity} (corrected identity) and
   \leanid{HGPSSF.ltz_lemma8_case4_printed_false} (counterexample to the printed equality).
 \end{enumerate}
@@ -51,7 +51,7 @@ In Lemma~8 a critical generator has \(\Delta_B\) qubits in \(A^2\) and \(\Delta_
   \(n=d_B|W|\le d_Bc_0|T|\). Formalized in
   \texttt{FTQCLean/ForMathlib/Combinatorics/BinomialEntropy.lean}
   (\leanid{Real.strictMonoOn_mul_binEntropy_div}, \leanid{Real.not_antitoneOn_mul_binEntropy_div})
-  and \texttt{FTQCLean/FT/SingleShotFGLTheorem13Exact.lean}
+  and \texttt{FTQCLean/FT/ConstantOverhead/SingleShot/FGLTheorem13Exact.lean}
   (\leanid{HGPSSF.FGL.theorem13_mul_binEntropy_strictMono}).
 \item The conditional probability of \(S\subseteq E_{\mathrm{ls}}\) is at most, not equal to, twice the
   joint probability. The library proves the upper bound (\leanid{SingleShotPerc.cond_prob_le_two_mul},

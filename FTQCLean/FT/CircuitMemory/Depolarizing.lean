@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitMemory.Degree
-import FTQCLean.FT.ParityLower
+import FTQCLean.FT.Limits.NoiseThreshold.ParityLower
 
 /-!
 # Location-wise depolarizing noise on the memory circuit
@@ -14,8 +14,8 @@ exhibit the standard physical model as one of them: every location of the memory
 qubit in a round, a `CNOT`, an ancilla preparation, a readout) is faulty independently with
 probability at most `p`, and a faulty location suffers exactly one of its at most `16` Pauli faults,
 uniformly. Distinct faults at one location are mutually exclusive, so this noise is not independent
-over mechanisms; it is exclusive noise (`FT/Noise/Exclusive.lean`), hence local stochastic with
-rate `p` per mechanism.
+over mechanisms; it is exclusive noise (`FT/Noise/Models/Exclusive.lean`), hence local stochastic
+with rate `p` per mechanism.
 
 ## Main definitions
 

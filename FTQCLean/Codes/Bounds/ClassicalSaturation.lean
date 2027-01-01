@@ -3,18 +3,18 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.Bounds
-import FTQCLean.Classical.Griesmer
-import FTQCLean.Classical.Plotkin
-import FTQCLean.Classical.ReedSolomon
+import FTQCLean.Classical.Bounds.HammingAndGilbertVarshamov
+import FTQCLean.Classical.Bounds.Griesmer
+import FTQCLean.Classical.Bounds.Plotkin
+import FTQCLean.Classical.Algebraic.ReedSolomon
 import FTQCLean.Codes.Classical.Hamming743
 /-!
 # Classical codes that meet the Hamming, Singleton, Griesmer and Plotkin bounds
 
 Which of the classical codes of the library meet the bounds of
-`FTQCLean.Classical.Bounds` (Hamming), `FTQCLean.Classical.Singleton` (Singleton),
-`FTQCLean.Classical.Griesmer` (Griesmer) and `FTQCLean.Classical.Plotkin` (Plotkin) with
-equality.
+`FTQCLean.Classical.Bounds.HammingAndGilbertVarshamov` (Hamming),
+`FTQCLean.Classical.Bounds.Singleton` (Singleton), `FTQCLean.Classical.Bounds.Griesmer` (Griesmer)
+and `FTQCLean.Classical.Bounds.Plotkin` (Plotkin) with equality.
 
 * **Perfect codes** (`ClassicalCode.IsPerfect`): the binary repetition codes of odd length
   `2 t + 1` (radius `t`) and the binary Hamming codes (radius one, from

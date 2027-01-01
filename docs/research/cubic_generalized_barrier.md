@@ -105,7 +105,7 @@ In a plane `x = c`, the zero-syndrome condition reads `e₁ = (ȳ + z̄) e₂` a
 
 ## Towards a proof
 
-- **(A) Lower bound** `ε ≥ c log L`: **done**, in `FTQCLean/FT/RG/CubicGenBarrier.lean`
+- **(A) Lower bound** `ε ≥ c log L`: **done**, in `FTQCLean/FT/Decoding/RG/CubicGenBarrier.lean`
   (`logb_lt_genBarrierMax`). It assumes that a nontrivial `Z` logical operator exists.
 - **(B2) Logical operators.** A generating set of the logical group (3D fractals, planar 2D
   fractals, and the remaining classes) with an explicit `O(log L)` walk for each generator. The
@@ -147,7 +147,7 @@ so far.
   establish it.
 
 Proved in Lean on this line:
-- `FTQCLean/FT/RG/CubicGenBarrier.lean`: Temme's `ε` and the lower bound `ε > log₂₀ L − 1`, given a
+- `FTQCLean/FT/Decoding/RG/CubicGenBarrier.lean`: Temme's `ε` and the lower bound `ε > log₂₀ L − 1`, given a
   nontrivial `Z` logical operator.
-- `FTQCLean/FT/RG/CubicPlanar.lean`: every planar operator `tr(ω^c U^{L−1})` (at any translate)
+- `FTQCLean/FT/Decoding/RG/CubicPlanar.lean`: every planar operator `tr(ω^c U^{L−1})` (at any translate)
   has zero syndrome and a single-qubit walk with at most `48 n + 24` violated generators.

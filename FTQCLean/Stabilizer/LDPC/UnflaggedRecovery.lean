@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.LDPC.UnknownClusters
 import FTQCLean.Stabilizer.LDPC.Copies
-import FTQCLean.Quantum.Channel.Recovery
+import FTQCLean.Quantum.Channel.Recovery.CodeRecovery
 
 /-!
 # One decoder for arbitrary unflagged block errors

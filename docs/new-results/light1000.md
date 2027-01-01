@@ -102,7 +102,7 @@ puncturing rule (Calderbank et al., Theorem 6(b)) and
 To export the presentation from the checked Lean data, run
 
 ```sh
-lake build FTQCLean.Codes.Quantum.Light1000Optimal FTQCLean.FT.MemoryCheckBudget
+lake build FTQCLean.Codes.Quantum.Small.Light1000Optimal FTQCLean.FT.Memory.CheckBudget
 lake env lean --run tools/export_light1000.lean > Light1000.csv
 ```
 

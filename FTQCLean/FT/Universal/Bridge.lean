@@ -5,8 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.ThresholdSurface
 import FTQCLean.FT.Universal.IdealTail
-import FTQCLean.FT.Universal.ResetState
-import FTQCLean.FT.Universal.Translate
+import FTQCLean.FT.Universal.Program.ResetState
+import FTQCLean.FT.Universal.Program.Translate
 
 /-!
 # The logical level: noise with two rates on the program of a distilled circuit

@@ -44,8 +44,8 @@
 | `ClassicalCode.minDist` | `Classical/Code.lean` | 最小 Hamming 距离，取值 `ℕ∞` |
 | `StabCode`、`StabCode.numLogical`、`StabCode.distance` | `Stabilizer/Basic.lean`、`Stabilizer/Distance.lean` | 稳定子码、k、距离（取值 `ℕ∞`） |
 | `CSSCode`、`CSSCode.toStabCode` | `Stabilizer/CSS.lean` | 由 `C_X` 与 `C_Z` 给出的 CSS 码 |
-| `SubsystemCode` | `Stabilizer/Subsystem.lean` | 子系统码 |
-| `BasedComplex` | `Stabilizer/Homological.lean` | 带基的链复形 |
+| `SubsystemCode` | `Stabilizer/CodeFamilies/Subsystem.lean` | 子系统码 |
+| `BasedComplex` | `Stabilizer/ProductCodes/Homological.lean` | 带基的链复形 |
 | `QCode`、`QCode.Detects`、`QCode.distance` | `Quantum/Code/Basic.lean`、`Quantum/Code/Distance.lean` | 希尔伯特空间的子空间、投影形式的探测、操作性距离 |
 
 子空间的维数由 `StabCode.finrank_codeSpace` 给出（2ᵏ）。
@@ -54,11 +54,11 @@
 
 | 名字 | 文件 |
 |---|---|
-| `CSSCode.hgp`（超图积） | `Stabilizer/HGP.lean` |
-| `CSSCode.bivariateBicycle`、`CSSCode.twoBlockGroupAlgebra` | `Stabilizer/BivariateBicycle.lean` |
-| `CSSCode.liftedProduct`、`CSSCode.kasaiApm`（置换提升） | `Stabilizer/PermLift.lean` |
-| 表面码、环面码 | `Codes/Quantum/SurfaceCodes.lean` 及同目录的 `Toric*.lean` |
-| 任意有边界的胞腔剖分 | `Codes/Quantum/BoundedSurfaceCodes.lean` |
+| `CSSCode.hgp`（超图积） | `Stabilizer/ProductCodes/HGP.lean` |
+| `CSSCode.bivariateBicycle`、`CSSCode.twoBlockGroupAlgebra` | `Stabilizer/GroupAlgebra/BivariateBicycle.lean` |
+| `CSSCode.liftedProduct`、`CSSCode.kasaiApm`（置换提升） | `Stabilizer/GroupAlgebra/PermLift.lean` |
+| 表面码、环面码 | `Codes/Quantum/Surface/SurfaceCodes.lean` 及同目录的 `Toric*.lean` |
+| 任意有边界的胞腔剖分 | `Codes/Quantum/Surface/BoundedCodes.lean` |
 
 超图积中 `H_X = (H₁⊗I | I⊗H₂ᵀ)`，`H_Z = (I⊗H₂ | H₁ᵀ⊗I)`。
 
@@ -79,11 +79,11 @@
 
 | 名字 | 文件 | 含义 |
 |---|---|---|
-| `IsLocalStochastic w p` | `FT/Noise/LocalStochastic.lean` | 对每个位置集 S，P(S ⊆ Φ) ≤ ∏ pᵢ |
-| `BadFamily`、`BadFamily.Avoiding` | `FT/Counting/BadFamily.lean` | 有限个坏故障集；避开它们 |
+| `IsLocalStochastic w p` | `FT/Noise/Models/LocalStochastic.lean` | 对每个位置集 S，P(S ⊆ Φ) ≤ ∏ pᵢ |
+| `BadFamily`、`BadFamily.Avoiding` | `FT/Counting/Peierls/BadFamily.lean` | 有限个坏故障集；避开它们 |
 | `BadFamily.prob_not_avoiding_le` | 同上 | 不避开的概率不超过权重枚举子 |
-| `NoisyCircuit`、`AdvNoise` | `FT/Threshold/NoisyCircuit.lean` | 每个故障集有一组可能输出的线路；对抗性噪声 |
-| `LevelReduces`、`ToleratesRate` | `FT/Threshold/LevelReduction.lean`、`FT/Threshold/Threshold.lean` | 一级约化；对每个精度都有够高的一级 |
+| `NoisyCircuit`、`AdvNoise` | `FT/Threshold/Noise/NoisyCircuit.lean` | 每个故障集有一组可能输出的线路；对抗性噪声 |
+| `LevelReduces`、`ToleratesRate` | `FT/Threshold/Reduction/LevelReduction.lean`、`FT/Threshold/AccuracyTheorem.lean` | 一级约化；对每个精度都有够高的一级 |
 
 ## 3.8 机器与调度
 
@@ -104,7 +104,7 @@
 | `FlatCircuit.dem_sound_comb` | `Circuit/Dem.lean` | 故障对探测器的作用由 `dem` 给出 |
 | `FlatCircuit.dem_sound_law` | `Semantics/CircuitBridge.lean` | 带噪线路的探测器分布等于 `dem` 推出的分布 |
 | `LossSemantics.loss_conditional_decomposition` | `Semantics/LossSemantics.lean` | 丢失的含义定理：三能级线路的分布是各丢失图样的条件线路的混合 |
-| `ComposableFT.FaultTolerant` | `FT/ThresholdTheorem.lean` | 避开坏集族时，输出等于理想分布且不放弃（2508.08246v2 命题 5.1） |
+| `ComposableFT.FaultTolerant` | `FT/Gadget/ThresholdTheorem.lean` | 避开坏集族时，输出等于理想分布且不放弃（2508.08246v2 命题 5.1） |
 | `ComposableFT.FaultTolerant.tv_le` | 同上 | 全变差距离不超过枚举子（同文命题 5.2） |
 
-希尔伯特空间里的门控件（滤波、理想解码器、扩展矩形）在 `FT/FTErrorCorrection.lean`、`FT/ExRec/` 和 `FT/GeneralCode/`。
+希尔伯特空间里的门控件（滤波、理想解码器、扩展矩形）在 `FT/Gadget/FTErrorCorrection.lean`、`FT/ExRec/` 和 `FT/GeneralCode/`。

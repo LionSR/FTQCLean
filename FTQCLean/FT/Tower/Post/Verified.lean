@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.D5.Verification
+import FTQCLean.FT.Tower.Codes.D5.Verification
 
 /-!
 # Verified preparation with rejection
@@ -12,8 +12,8 @@ The classical core of ancilla verification with postselection (Gottesman, Sectio
 Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7), for any code and any number of faults.
 An ancilla block `A` of a CSS code is checked against verifier blocks by transversal `CNOT`s and
 transversal measurements of the verifiers, and accepted when every readout is trivial (trivial
-syndrome and trivial logical outcome). As in `FTQCLean.FT.Tower.D5.Verification`, one component
-of the frames is described by bit strings modulo a code `C` (the `s`-filter is
+syndrome and trivial logical outcome). As in `FTQCLean.FT.Tower.Codes.D5.Verification`, one
+component of the frames is described by bit strings modulo a code `C` (the `s`-filter is
 `D5.InCosetBall C s`): the readout of a check of `A` against the verifier `B` is `a + b + v`, with
 `a`, `b` the components of the two blocks and `v` the faults of the check, and acceptance means
 `a + b + v ∈ C`.

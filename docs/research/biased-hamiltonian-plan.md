@@ -69,7 +69,7 @@ via `Matrix` norms; and the intermediate value theorem on `unitInterval`.
 
 ### What exists in the library
 
-- `FT/Assumptions/PhaseCodeThreshold.lean` proves the threshold surface for **stochastic** biased
+- `FT/Noise/BiasedNoise/PhaseCodeThreshold.lean` proves the threshold surface for **stochastic** biased
   noise at the gadget level, with the variant `bp = false` that has no bias-preserving `CNOT` and
   uses the measurement-based `CNOT`.
 - `FT/Tower/PhaseCode*.lean` gives whole-circuit thresholds for stochastic biased noise. These use
@@ -110,7 +110,7 @@ generalizes `DagExRec.Wiring.norm_sum_superset_bad_le_truncRate`.
 **(c) Lemma 14.5 in Hilbert space.** Expand each fault path into Pauli faults, as in
 `QCoh.mem_span_skraus`. Diagonal faults expand into `Z`-strings only, so each Pauli-fault circuit
 falls under the stochastic biased reduction (`PhaseTower.phaseReduction`). Glue this to the
-coherent tower with the `cbadS` machinery of `CoherentCliffordTower`.
+coherent tower with the `cbadS` machinery of `FT/Tower/Coherent/Clifford/Tower.lean`.
 
 ### Lean cost
 
@@ -133,8 +133,8 @@ about 2 weeks. It would be the coherent analogue of `sum_isBad_le` in `PhaseCode
 
 Both are done:
 
-- `FTQCLean/FT/Assumptions/BiasPreservingNoGo.lean`
-- `FTQCLean/FT/Assumptions/BiasedHamiltonian.lean`, with the Duhamel bound instantiated on
+- `FTQCLean/FT/Noise/BiasedNoise/BiasPreservingNoGo.lean`
+- `FTQCLean/FT/Hamiltonian/NonMarkovian/BiasedHamiltonian.lean`, with the Duhamel bound instantiated on
   matrices with the `L²` operator norm (`norm_matrix_exp_sub_exp_le`).
 
 ## Part (b): the two-type amplitude count, paper proof
@@ -189,7 +189,7 @@ elements of a normed ring, by induction on the list.
 
 ### B2. Amplitude representation with non-uniform rates
 
-This generalizes `NonMarkovianLevelReduction.hasRep_indicator` together with `norm_sum_smul_le`.
+This generalizes `AmplitudeRep.hasRep_indicator` together with `norm_sum_smul_le`.
 
 **Statement.** Let `W` be locally bounded with nonnegative rates `p : X → ℝ`. Let `E` be a set of
 fault paths that depends only on the faults inside `C`, and let `U ⊇ E` be upward closed. Then
@@ -257,7 +257,7 @@ Total about 380 lines, under the 500-line checkpoint.
 
 ## Status of (b) and (c1)
 
-- (b) is done in `FTQCLean/FT/Assumptions/BiasedCoherentExRec.lean`: the one-level bound, and
+- (b) is done in `FTQCLean/FT/Noise/BiasedNoise/BiasedCoherentExRec.lean`: the one-level bound, and
   the two-type local boundedness of time-ordered location operators.
 - (c1) is done: `BiasedHam.location_decomposition` in `BiasedHamiltonian.lean`.
 

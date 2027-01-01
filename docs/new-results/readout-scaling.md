@@ -39,7 +39,7 @@ minimality of the reported sides for the given certificates, and an
 instantiation of the physical Pauli bound. From the repository root run
 
 ```sh
-lake build FTQCLean.FT.Counting.ToricVoteSizing
+lake build FTQCLean.FT.Counting.Toric.VoteSizing
 lake env lean -DwarningAsError=true tests/ToricVoteSizing.lean
 ```
 

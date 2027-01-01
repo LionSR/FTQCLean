@@ -204,7 +204,7 @@ inequalities directly. No branching-process limit is assumed.
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.CriticalDecoding FTQCLean.FT.Decoding.CriticalWalk
+lake build FTQCLean.FT.Decoding.SyndromePacking.CriticalDecoding FTQCLean.FT.Decoding.SyndromePacking.CriticalWalk
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No priority claim

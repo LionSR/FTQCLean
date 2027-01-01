@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Crypto.SecretSharing
-import FTQCLean.Stabilizer.PrimePowerCodes
+import FTQCLean.Stabilizer.Qudit.PrimePowerCodes
 
 /-!
 # General quantum access structures, concatenation of schemes, and mixed-state schemes

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Bosonic.GKPStabilizer
-import FTQCLean.Codes.Quantum.ReedMullerTriorthogonal
+import FTQCLean.Codes.Quantum.Transversal.ReedMullerTriorthogonal
 
 /-!
 # The distance of a GKP code can exceed the successive minima of the dual lattice

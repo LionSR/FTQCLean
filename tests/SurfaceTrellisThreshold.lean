@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeTrellisThreshold
+import FTQCLean.FT.Surface.Register.Thresholds.Trellis
 
 /-! Public regressions for the streaming threshold and rolling decoders. -/
 

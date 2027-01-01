@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.MemoryPerfectSize
+import FTQCLean.FT.Memory.BlockSize.PerfectSize
 
 /-!
 # An exact storage lifetime with twelve extra qubits

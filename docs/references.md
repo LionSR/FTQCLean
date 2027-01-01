@@ -31,7 +31,7 @@
 
 | 模块 | 主文献（CC BY 4.0 的注明，其余只给链接） | 依循的章节与行号 | 编号陈述数 |
 |---|---|---|---|
-| ForMathlib/Combinatorics/ConnectedSetCount（F0） | quant-ph/0703264v2，Aliferis–Gottesman–Preskill，Accuracy threshold for postselected quantum computation | postselection-AGP-rev.tex 1784–1802 行 | 1（引理 5） |
+| ForMathlib/Combinatorics/Walks/ConnectedSetCount（F0） | quant-ph/0703264v2，Aliferis–Gottesman–Preskill，Accuracy threshold for postselected quantum computation | postselection-AGP-rev.tex 1784–1802 行 | 1（引理 5） |
 | Binary/Span、Code/Linear、Construct/Small | quant-ph/9512032v2，Calderbank–Shor，Good Quantum Error-Correcting Codes Exist，Phys. Rev. A 54(2), 1098–1106 (1996)；quant-ph/9605021v1，Steane，Simple Quantum Error Correcting Codes | cs-ecc.tex 148–210、304–337 行；main.tex 366–378 行（式 Kk） | 全文 4，行内 0；0 |
 | Pauli/Symp、Pauli/Basic | quant-ph/9608006v5，Calderbank–Rains–Shor–Sloane，Quantum Error Correction via Codes over GF(4) | main.tex 326–447 行（第 2 节） | 1（Theorem 1，365–372 行） |
 | Pauli/Symp、Pauli/Basic、Code/Stabilizer、含义定理 I、II | 2007.05992v3，Ball–Centelles–Huber，Quantum error-correcting codes and their geometries，Ann. Inst. Henri Poincaré D 10(2), 337–405 (2023) | quantumf.tex 776–1309 行（第 2.1–2.3 节）；659–661 行（Lemma 1.4） | 第 2 节 9 条加 5 例 |
@@ -64,9 +64,9 @@
 | Machine/AtomArray（区、AOD 数、Raman 与读出） | 2506.20661v1，Bluvstein 等，Architectural mechanisms of a universal fault-tolerant quantum computer；2411.11784v4，Lin–Tan–Cong，Reuse-Aware Compilation for Zoned Quantum Architectures Based on Neutral Atoms（CC BY 4.0）；2312.03982v1，Bluvstein 等，Logical quantum processor based on reconfigurable atom arrays，Nature (2023) | main.tex 76、257–265 行；main.tex 209–286 行；main.tex 59–60、186–212 行 | 0；0；0 |
 | Machine/Schedule、Machine/Compiles | 2611.23469v1，Ye 等，QCCDCert: Formally Verified Compilation for QCCD Co-Design | checker.tex 23–60 行；appendix-proof.tex 120–398 行 | 10 |
 | Machine（路由，E1） | 2411.05061v1，Constantinides 等，Optimal Routing Protocols for Reconfigurable Atom Arrays | supplement.tex 145–417、646–806 行 | 17 |
-| Counting/BadFamily、Counting/Enumerator | 2508.08246v2，He–Nguyen–Pattison，Composable Quantum Fault-Tolerance（CC BY 4.0） | main5.tex 198–317 行（第 2 节）、1312–1336 行 | 10 |
+| FT/Counting/Peierls/BadFamily、Counting/Enumerator | 2508.08246v2，He–Nguyen–Pattison，Composable Quantum Fault-Tolerance（CC BY 4.0） | main5.tex 198–317 行（第 2 节）、1312–1336 行 | 10 |
 | Counting/LocalStochastic | 0904.2557v1 | main.tex 2827–2839 行 | 2（Def. 11、12） |
-| Counting/Peierls、Counting/ClusterDecoding | 1310.2984v3，Gottesman，Fault-Tolerant Quantum Computation with Constant Overhead | main.tex 85–117、178–209 行 | 3（Def. 1、引理 2、定理 3） |
+| FT/Counting/Peierls、Counting/ClusterDecoding | 1310.2984v3，Gottesman，Fault-Tolerant Quantum Computation with Constant Overhead | main.tex 85–117、178–209 行 | 3（Def. 1、引理 2、定理 3） |
 | ForQICLean（U6）、Semantics/Encoding | quant-ph/9604034v1，Knill–Laflamme，A Theory of Quantum Error-Correcting Codes，LA-UR 96-1300 | tqecp 620–955 行（第 3 节） | 2（Thm 3.1、3.2） |
 | ForQICLean（U2） | quant-ph/9701015v2，Bennett–DiVincenzo–Smolin，Capacities of Quantum Erasure Channels，Phys. Rev. Lett. 78, 3217–3220 (1997) | bds97g.tex 186–191 行 | 0 |
 | Semantics/Encoding | quant-ph/9908066v1，Knill–Laflamme–Viola，Theory of Quantum Error Correction for General Noise | main.tex 203–253 行 | 1 |

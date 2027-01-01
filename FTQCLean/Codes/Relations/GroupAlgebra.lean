@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.HGP
-import FTQCLean.Stabilizer.BivariateBicycle
-import FTQCLean.Stabilizer.PermLift
-import FTQCLean.Stabilizer.BalancedLifted
+import FTQCLean.Stabilizer.ProductCodes.HGP
+import FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle
+import FTQCLean.Stabilizer.GroupAlgebra.PermLift
+import FTQCLean.Stabilizer.ProductCodes.BalancedProduct.Lifted
 import FTQCLean.Codes.Quantum.CSSReindex
 
 /-!

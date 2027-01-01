@@ -26,7 +26,7 @@ $3n/4$ controls. With $p=e-2$, we can reduce that width to
 $24n^{3/4}$ and the gate count to $6n+O(n^{3/4})$ at optimal
 depth $n^{1/4}/4+(\log_2 n)/2+2$.
 
-These are new results in [LatinPowers.lean](../../FTQCLean/FT/Readout/LatinPowers.lean),
+These are new results in [FT/Readout/Latin/Powers.lean](../../FTQCLean/FT/Readout/LatinPowers.lean),
 especially `PauliReadout.Latin.six_frontier`. The optima are over
 **all** codes of the given length, payload and distance at least
 three in the [direct model](direct-scaling.md), including redundant
@@ -57,7 +57,7 @@ exactly seven extra ticks of optimal depth.
   a site meets the rows indexed by $x_i$, $y_i$ and $x_i+y_i$,
   with local types X, Z and Y. An error specifies its type and
   two of those addresses, so recovers both symbols. The checks
-  commute. [LatinChecks.lean](../../FTQCLean/Stabilizer/LatinChecks.lean)
+  commute. [Stabilizer/CheckCost/LatinSquare/Checks.lean](../../FTQCLean/Stabilizer/LatinChecks.lean)
   proves distance at least three without requiring $b$ a prime power.
 * At $d\ge3u$ dividing $b$, use the group of order $b$ with
   factors of order $d$ and $b/d$. Assign one tick to each of the
@@ -66,8 +66,8 @@ exactly seven extra ticks of optimal depth.
   fixing any one address this shift is uniform. The joint fibers of
   two addresses and the shift have even size by
   [UniformFibers.lean](../../FTQCLean/ForMathlib/GroupTheory/UniformFibers.lean).
-  Thus every crossing sign vanishes. [LatinClock.lean](../../FTQCLean/FT/Readout/LatinClock.lean)
-  and [LatinPlan.lean](../../FTQCLean/FT/Readout/LatinPlan.lean)
+  Thus every crossing sign vanishes. [FT/Readout/Latin/Clock.lean](../../FTQCLean/FT/Readout/LatinClock.lean)
+  and [FT/Readout/Latin/Plan.lean](../../FTQCLean/FT/Readout/LatinPlan.lean)
   give a circuit with $n=b^{2u}$, $r=3ub$, $c=b^{2u-1}/d$
   controls per check and $h+d$ layers where $h=\lceil\log_2 c\rceil$.
   [EvenPlan.lean](../../FTQCLean/FT/Readout/EvenPlan.lean)
@@ -83,7 +83,7 @@ exactly seven extra ticks of optimal depth.
 * [SparseCut.lean](../../FTQCLean/FT/Readout/SparseCut.lean)
   discards dependent rows and applies a time cut to the remaining
   basis. The discarded controls above one per removed row still
-  cost copying gates. [LatinOptimum.lean](../../FTQCLean/FT/Readout/LatinOptimum.lean)
+  cost copying gates. [FT/Readout/Latin/Optimum.lean](../../FTQCLean/FT/Readout/LatinOptimum.lean)
   proves exact depth if $E+r2^h<2rc$, and a gap of at most one
   tick if $E<rc$. In particular `dyadic_frontier` proves the exact
   result also for growing $u$ when $b=2^e$, $d=2^p$, $3u\le d$

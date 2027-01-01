@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Budget
-import FTQCLean.Stabilizer.TripartiteLatin.Saving
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Saving
 
 /-!
 # Saving checks and layers at a controlled premium

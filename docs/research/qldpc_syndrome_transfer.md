@@ -791,7 +791,7 @@ threshold for a particular neutral-atom device is inferred from these conservati
 
 ## Reproducing the checks
 
-Run `lake build FTQCLean.FT.Decoding.GibbsChannels FTQCLean.FT.Decoding.ReadoutConcentration`
+Run `lake build FTQCLean.FT.Decoding.SyndromeTransfer.GibbsChannels FTQCLean.FT.Decoding.SyndromeTransfer.ReadoutConcentration`
 from the repository root with
 the pinned toolchain and the Mathlib cache. The public library entry point is
 `import FTQCLean`. The new results were developed and checked in Lean by OpenAI Codex

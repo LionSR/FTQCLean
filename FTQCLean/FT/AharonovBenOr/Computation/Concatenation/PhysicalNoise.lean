@@ -13,10 +13,10 @@ In a laboratory every qudit has its own noise: decoherence, damping, inaccurate 
 arbitrary channel acts on every output wire, and all these channels are at diamond distance at most
 `δ` from the identity. There is a threshold for `δ`.
 
-`FTQCLean/Quantum/Channel/NearIdentity.lean` has the distance for the usual channels. For qubits,
-an error with probability `p`, for example depolarizing noise, has `δ = 2 p`; amplitude damping has
-`δ = 3 p`; a wrong unitary `U` has `δ = 2 ‖U - 1‖`; an interaction `U` with a fresh environment also
-has `δ = 2 ‖U - 1‖`.
+`FTQCLean/Quantum/Channel/Diamond/NearIdentity.lean` has the distance for the usual channels. For
+qubits, an error with probability `p`, for example depolarizing noise, has `δ = 2 p`; amplitude
+damping has `δ = 3 p`; a wrong unitary `U` has `δ = 2 ‖U - 1‖`; an interaction `U` with a fresh
+environment also has `δ = 2 ‖U - 1‖`.
 
 Source: D. Aharonov, M. Ben-Or, SIAM J. Comput. 38 (2008), Section 2 ("Connection to Specific Noise
 Processes") and Theorem 14.

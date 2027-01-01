@@ -1,6 +1,6 @@
 """Causes of the faults of the reduced model for two measurement-free memories with CNOT gates.
 
-The frame rules are those of FTQCLean/FT/SweepRule/Unitary/Frame.lean (`act`, `run`, `half`, `conj`),
+The frame rules are those of FTQCLean/FT/LocalDecoder/SweepRule/Unitary/Frame.lean (`act`, `run`, `half`, `conj`),
 the relation is `Rel` of Reduction.lean. Two blocks run in parallel. At the beginning of the round t
 (before the half round 2t) a transversal CNOT gate acts on the data, in the direction gates[t].
 

@@ -40,8 +40,8 @@ This is the classical part of Section 15.3.1 alone: a circuit of classical gates
 in `|0⟩`. With the conversion of the outcomes of the quantum gadgets to the repetition code and the
 control of quantum gates by encoded bits (Figures 15.4 and 15.5) inside a concatenated quantum
 protocol, the measurement-free threshold is `MeasKit.threshold_gateSet`
-(`FTQCLean.FT.MFGeneral.MeasToMF`) and `MFKit.threshold_adaptive`
-(`FTQCLean.FT.MFGeneral.KitAdaptive`).
+(`FTQCLean.FT.MeasurementFree.General.Measured.ToMeasurementFree`) and `MFKit.threshold_adaptive`
+(`FTQCLean.FT.MeasurementFree.General.Kit.Adaptive`).
 
 ## Main definitions
 

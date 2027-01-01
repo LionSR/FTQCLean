@@ -1,6 +1,6 @@
 # How much redundancy does a reliable stabilizer memory need?
 
-The unit of time and space here is one block-round. In [MemoryCost.lean](../../FTQCLean/FT/MemoryCost.lean), a finite set of $m$ stages is assigned to blocks by any function. Each block uses the same $[[n,k,d]]$ binary stabilizer, $k\ge1$, with $r=n-k$ independent checks. The decoder sees **perfect syndromes of the increments** at all stages, may postprocess them jointly, and has to correct only the accumulated error on each block modulo the stabilizer.
+The unit of time and space here is one block-round. In [FT/Memory/BlockSize/Cost.lean](../../FTQCLean/FT/MemoryCost.lean), a finite set of $m$ stages is assigned to blocks by any function. Each block uses the same $[[n,k,d]]$ binary stabilizer, $k\ge1$, with $r=n-k$ independent checks. The decoder sees **perfect syndromes of the increments** at all stages, may postprocess them jointly, and has to correct only the accumulated error on each block modulo the stabilizer.
 
 A law of marked sites among the $mn$ sites is local stochastic at rate $p$ if every specified set of $j$ sites is marked with probability at most $p^j$. The Pauli on marked sites can depend on the entire mark set. `StabCode.Memory.Reliable` asks for one deterministic decoder with failure at most $\varepsilon$ on the whole register for every such law and labeling. This permits correlations across blocks and time. Probabilistic label choices also obey the bound by averaging. The results concern storage. They do not pay for the circuitry or running time of syndrome extraction and decoding.
 
@@ -28,7 +28,7 @@ $$\frac{p}{u}\exp[-N D(u\|p)]\ \le\ A(N,t,p)\ \le\ \exp[-N D(u\|p)].$$
 
 Here $D$ is binary relative entropy in nats. The lower bound telescopes supporting lines for $D$ after removing one success at a time. There is no factor polynomial in $N$. As $u/p\to1$ the bounds have ratio tending to one. Each estimate concerns the largest tail possible under the local-stochastic constraint.
 
-If $m p^s>2\varepsilon$ then any reliable code has $d\ge2s+1$. By [MemoryRedundancy.lean](../../FTQCLean/FT/MemoryRedundancy.lean) this implies
+If $m p^s>2\varepsilon$ then any reliable code has $d\ge2s+1$. By [FT/Memory/BlockSize/Redundancy.lean](../../FTQCLean/FT/MemoryRedundancy.lean) this implies
 
 $$r\ge4s,\qquad n+1\ge6s,\qquad\sum_{i=0}^s3^i\binom ni\le2^r.$$
 
@@ -38,8 +38,8 @@ $$r\ \ge\ \max(4,P_w)\left(\frac{\log(m/(2\varepsilon))}{\log(1/p)}-1\right).$$
 
 ## Two finite constructions
 
-* [MemoryProvision.lean](../../FTQCLean/FT/MemoryProvision.lean), `plan_works`. Take $w\ge4$, $g=2^{w+1}(P_w+5)$, $0<p<1/g$, $0<\varepsilon<1$ and $m\ge1$. Set $s=\lceil\log(m/\varepsilon)/(g D(1/g\|p))\rceil$. Then $n=gs$ sites suffice with check fraction at most $2^{-w}$. This uses the quantum Gilbert–Varshamov bound and corrects all $s$-site errors.
-* [MemoryGrid.lean](../../FTQCLean/FT/MemoryGrid.lean), `grid_plan_works`. Use the same rule for $s$ with $g=2^w(2+3w)$, $w\ge1$. Require $2+3sw\le 2^w$ and $2D+1\le w$, with $D$ the maximum binary digit sum below $2s$. Round $\log_2(2^w(2+3sw))$ up to the next even integer $h$, including equality. A sufficient length is $2^w(2+\lfloor3s/2\rfloor h)$. [PowerChecks.lean](../../FTQCLean/Stabilizer/PowerChecks.lean) gives actual Pauli stabilizers on the binary grids from [the power-check construction](power-checks.md).
+* [FT/Memory/BlockSize/Provision.lean](../../FTQCLean/FT/MemoryProvision.lean), `plan_works`. Take $w\ge4$, $g=2^{w+1}(P_w+5)$, $0<p<1/g$, $0<\varepsilon<1$ and $m\ge1$. Set $s=\lceil\log(m/\varepsilon)/(g D(1/g\|p))\rceil$. Then $n=gs$ sites suffice with check fraction at most $2^{-w}$. This uses the quantum Gilbert–Varshamov bound and corrects all $s$-site errors.
+* [FT/Memory/CheckBudget/Grid.lean](../../FTQCLean/FT/MemoryGrid.lean), `grid_plan_works`. Use the same rule for $s$ with $g=2^w(2+3w)$, $w\ge1$. Require $2+3sw\le 2^w$ and $2D+1\le w$, with $D$ the maximum binary digit sum below $2s$. Round $\log_2(2^w(2+3sw))$ up to the next even integer $h$, including equality. A sufficient length is $2^w(2+\lfloor3s/2\rfloor h)$. [PowerChecks.lean](../../FTQCLean/Stabilizer/PowerChecks.lean) gives actual Pauli stabilizers on the binary grids from [the power-check construction](power-checks.md).
 
 ## Exact minima and a nine-site interval
 

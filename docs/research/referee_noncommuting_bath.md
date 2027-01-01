@@ -67,7 +67,7 @@ No fatal error found.
   function of the matrix `K_Φ`. The membership `K^{(a)}_Φ ∈ faultSpan(Φ ∪ a ∪ F)` therefore needs
   `K_Φ` to be a product of per-period components, each in its period's span. The proof should say
   so.
-* I checked the coupling point. In `FT/Sweep/ChannelCircuit.lean` (eager-pasteur):
+* I checked the coupling point. In `FT/LocalDecoder/SweepingMachine/Circuit/ChannelCircuit.lean` (eager-pasteur):
   * `noisyLayers` is `layerOp 5 v * (layerOp 4 v * (matchK … * (layerOp 3 v * …)))`;
   * the label `v s` of slot `s` is applied by `layerOp (stepOf s)` right after the ideal layer of
     its step;

@@ -11,7 +11,7 @@ weight-6 code is a translate of one of these), `ℓ ≤ m`, given `(ℓ, m)`. Fo
 Result (computer only): `R = F_2^n` for every code with `k > 0` and
 `(ℓ, m) ∈ {(3,3), (2,6), (3,4), (3,5), (3,6), (4,6)}` (304, 256, 256, 721, 4864, 4096 codes).
 `nec.py` checks the known codes `[[72,12,6]]`, `[[90,8,10]]`, `[[108,8,10]]`, `[[144,12,12]]` and, as
-a control, the even-weight `[[30,2,3]]` code of `TwoBlockTransversalT.lean` (which passes).
+a control, the even-weight `[[30,2,3]]` code of `Codes/Quantum/Transversal/TwoBlockT.lean` (which passes).
 
 `docs/research/bbt/scan4.c` tests the stronger condition that the Schur square `span{u ∧ v : u, v ∈ C_Z^⊥}` is all of
 `F_2^n` (then `DiagonalGatesSchur.four_mul_eq_zero` applies): true for every code with `k > 0` and
@@ -19,7 +19,7 @@ a control, the even-weight `[[30,2,3]]` code of `TwoBlockTransversalT.lean` (whi
 3799, 11536 codes; `(4,8)` has no code with `k > 0`).
 
 For the gross code `[[144, 12, 12]]` the conclusion is proved in Lean
-(`FTQCLean/Codes/Quantum/GrossCodeDiagonalGates.lean`, `BB144.four_mul_eq_zero`): two pairs of
+(`FTQCLean/Codes/Quantum/Transversal/GrossCodeDiagonalGates.lean`, `BB144.four_mul_eq_zero`): two pairs of
 `X`-check rows meet in a single qubit of each block, and translation gives the full Schur square.
 The same argument applies to any weight-6 code with such pairs ("generic" codes); it does not cover
 the codes found by `generic.py` where no such pair exists (all `k > 0` codes for `(3,3)`, about half

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Register.NoiselessEncoder
 import FTQCLean.FT.Tower.Register.Compile
-import FTQCLean.FT.Tower.Noiseless.Support
+import FTQCLean.FT.Tower.Gadgets.Noiseless.Support
 
 /-!
 # Logical register gadgets and the step of a rectangle

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.SteaneOuterResidentRead
-import FTQCLean.FT.Threshold.SteaneOuterResidentNoise
+import FTQCLean.FT.Threshold.Steane.OuterCode.ResidentRead
+import FTQCLean.FT.Threshold.Steane.OuterCode.ResidentNoise
 
 /-! # Waiting faults on an accepted resident preparation
 

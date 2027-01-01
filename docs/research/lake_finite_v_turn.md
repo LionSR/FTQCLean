@@ -1,6 +1,6 @@
 # The turn of two facing ends at finite speed
 
-**Status: a lemma proved in Lean (`FTQCLean/FT/Lake/FiniteVTurn.lean`), an obstruction found
+**Status: a lemma proved in Lean (`FTQCLean/FT/LocalDecoder/Lake/FiniteVTurn.lean`), an obstruction found
 numerically, and the reason it arises. This is part of the finite-`v` collapse of Lake's
 Gerrymandered pattern (`docs/research/lake_finite_v_collapse.md`).**
 
@@ -84,7 +84,7 @@ The same happens at `v = ∞` (`ringinf.py`, `LakeRing.step`): never-decoded set
 tie, combined with a ring of even length. These events have probability exponentially small in
 `N`. Still, they make `T_dec` infinite on an event of positive probability for every even `N`.
 They also make any statement that quantifies over stopping times decoding every error set
-vacuous. `LakeRing.exists_log_rpow_le_mean_time_cap` (`FT/Lake/RingMeanCap.lean`) states the ring
+vacuous. `LakeRing.exists_log_rpow_le_mean_time_cap` (`FT/LocalDecoder/Lake/RingMeanCap.lean`) states the ring
 bound for decoding times capped at `N`, so it holds non-vacuously for every `N`.
 
 ## Where finite `v` deviates in the pattern, and how the deviation depends on `v`

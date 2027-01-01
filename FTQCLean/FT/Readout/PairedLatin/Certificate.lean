@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PairedLatin.Panels
-import FTQCLean.FT.Readout.ClockPadding
+import FTQCLean.FT.Readout.Clocks.Padding
 
 /-!
 # A clock attaining the common-site obstruction

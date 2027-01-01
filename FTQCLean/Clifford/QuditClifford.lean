@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import QICLean.Analysis.Real.ComplexSqrt
 import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Quantum.Register.Basic
-import FTQCLean.Stabilizer.Qudit
+import FTQCLean.Stabilizer.Qudit.Prime
 import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.GroupTheory.QuotientGroup.Basic

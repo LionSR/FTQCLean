@@ -87,8 +87,8 @@ contains `plateau` and `beyond`.
    redundant lists.
 
 See [CleanSites.lean](../../FTQCLean/Stabilizer/CleanSites.lean),
-[CornerCharge.lean](../../FTQCLean/Stabilizer/CornerCharge.lean)
-and [CornerConverse.lean](../../FTQCLean/Stabilizer/CornerConverse.lean).
+[Stabilizer/CheckCost/Corners/Charge.lean](../../FTQCLean/Stabilizer/CornerCharge.lean)
+and [Stabilizer/CheckCost/Corners/Converse.lean](../../FTQCLean/Stabilizer/CornerConverse.lean).
 
 ### Constructions attaining the price
 
@@ -124,7 +124,7 @@ bound, remove one coordinate from a constant-weight tile to
 obtain the preceding odd threshold. Its missing bit is determined
 by the original weight, so this preserves separation.
 
-[LayoutPacking.lean](../../FTQCLean/Stabilizer/LayoutPacking.lean)
+[Stabilizer/CheckCost/Layouts/Packing.lean](../../FTQCLean/Stabilizer/LayoutPacking.lean)
 places each tile using only rows with room for it. A vanishing
 fraction of reserved rows suffices to avoid all previously used
 labels. A short final register built from five-site codes and

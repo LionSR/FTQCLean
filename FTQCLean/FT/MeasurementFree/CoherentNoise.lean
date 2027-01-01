@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MeasurementFree.CoherentTower
-import FTQCLean.FT.Tower.CoherentTruncated
+import FTQCLean.FT.Tower.Coherent.Truncated
 
 /-!
 # Classical computation without measurement under coherent non-Markovian noise

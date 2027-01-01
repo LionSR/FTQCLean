@@ -8,7 +8,7 @@ import FTQCLean.FT.Tower.Register.NoiselessSim
 /-!
 # The records of the fault-free encoded register circuit
 
-The register form of `FTQCLean.FT.Tower.Noiseless.Support`: for logical register gadgets
+The register form of `FTQCLean.FT.Tower.Gadgets.Noiseless.Support`: for logical register gadgets
 (`RGadgets.IsLogical`), a record of nonzero ideal law of the encoded circuit has nonzero weight
 at every rectangle along the decoder run (`RGadgets.IsLogical.wt_ne_zero`), so every fragment has
 a nonzero junk state at its record. If the junk states of the fragments are supported on records

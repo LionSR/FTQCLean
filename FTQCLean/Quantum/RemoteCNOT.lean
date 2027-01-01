@@ -64,7 +64,8 @@ fidelity with `|Φ⁺⟩` is `p(0)` (twirled pairs, in particular the Werner pai
 * The pair is assumed Bell-diagonal (for instance twirled); a general noisy pair is not treated
   (its twirl is, by `HermitianErrorBasis.bilateralTwirl_eq_bellDiag`).
 * The remote `CNOT` is not inserted into a located fault-tolerant protocol of
-  `FTQCLean.FT.GenericThreshold`; the statements give the failure probability of the location.
+  `FTQCLean.FT.Gadget.GenericThreshold`; the statements give the failure probability of the
+  location.
 
 ## References
 

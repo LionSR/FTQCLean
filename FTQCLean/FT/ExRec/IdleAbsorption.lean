@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.FamilyList
-import FTQCLean.FT.ExRec.HilbertMemoryReorder
-import FTQCLean.FT.ExRec.ViewClass
+import FTQCLean.FT.ExRec.Hilbert.Memory.Reorder
+import FTQCLean.FT.ExRec.Hilbert.Memory.ViewClass
 
 /-!
 # Circuits with additional identity locations

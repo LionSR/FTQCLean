@@ -30,7 +30,7 @@ and the fraction of long rows. With redundant measurements the
 count of long rows still scales with the **rank**, which may be
 smaller than the total number of rows.
 
-[MemoryIncidences.lean](../../FTQCLean/FT/MemoryIncidences.lean)
+[FT/Memory/CheckBudget/Incidences.lean](../../FTQCLean/FT/MemoryIncidences.lean)
 gives `ReadoutCost.of_reliable`, `long_checks`, `log_log` and
 `diverges` in `StabCode.Memory`. These results do not require a
 specific extraction circuit. Counting incidences alone does not
@@ -53,10 +53,10 @@ and put $t=\lfloor x\rfloor$. Each short row contributes at least
 $(t/(t+b))^t\ge e^{-b}$ to that moment. The entropy loss, the
 exceptional fraction of supports and the recurrence remainder
 together cost at most $4\sqrt g$ per basis row.
-[MemoryRows.lean](../../FTQCLean/FT/MemoryRows.lean) gives
+[FT/Memory/CheckBudget/Rows.lean](../../FTQCLean/FT/MemoryRows.lean) gives
 `Reliable.rowTest` and `RowTest.quantile`.
 
-[MemoryDensity.lean](../../FTQCLean/FT/MemoryDensity.lean) uses
+[FT/Memory/BlockSize/Density.lean](../../FTQCLean/FT/MemoryDensity.lean) uses
 $g=r\log 2/(xL)-1$. The additive converse implies $g\ge1/L$
 eventually, and attaining the leading term implies $g\to0$ and
 $x/L\to\infty$. Taking $b=\alpha\log(1/g)$ for any

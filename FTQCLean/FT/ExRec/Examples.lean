@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.MalignantRefined
-import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.Small.CanonicalCodes
 
 /-!
 # Examples and non-examples of Chapter 14

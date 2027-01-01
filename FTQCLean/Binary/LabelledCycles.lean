@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.EndpointPairing
+import FTQCLean.Binary.Matching.EndpointPairing
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 

@@ -115,8 +115,8 @@ fixed pattern and the zero-row rate bound have precedents cited above. The proof
 no matching construction at the refined ceiling, efficient implementation of the optimum
 decoder, treatment of unheralded faults, or threshold for repeated noisy extraction.
 
-The two original build targets are `FTQCLean.FT.Erasure.Separation` and
-`FTQCLean.FT.Erasure.OptimalDecoder`.
+The two original build targets are `FTQCLean.FT.Erasure.GroupLoss.Separation` and
+`FTQCLean.FT.Erasure.Capacity.OptimalDecoder`.
 
 ## Strengthening via local commutation recovery
 
@@ -151,5 +151,5 @@ requirement (`GroupLoss.recoveryBase_lt_delfosseZemor`,
   `GroupLoss.entFidelity_iid_weightFour_tenth_rate45`,
   `GroupLoss.entFidelity_iid_weightFour_tenth_rate45_distTwo`).
 
-The build targets for this strengthening are `FTQCLean.FT.Erasure.Separation` and
-`FTQCLean.FT.Erasure.CommStrongConverse`.
+The build targets for this strengthening are `FTQCLean.FT.Erasure.GroupLoss.Separation` and
+`FTQCLean.FT.Erasure.GroupLoss.CommStrongConverse`.

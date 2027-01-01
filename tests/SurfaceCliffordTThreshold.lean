@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCliffordTThreshold
+import FTQCLean.FT.Surface.Register.Thresholds.CliffordT
 
 /-! A public-client regression on both sides of the compiler. -/
 

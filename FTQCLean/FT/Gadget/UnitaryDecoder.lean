@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Gadget.Conditions
-import FTQCLean.FT.Threshold.StarCorrect
-import FTQCLean.FT.PauliMeasurement
+import FTQCLean.FT.Threshold.Reduction.StarCorrect
+import FTQCLean.FT.Gadget.PauliMeasurement
 import QICLean.Algebra.PartialTrace
 
 /-!

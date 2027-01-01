@@ -165,7 +165,7 @@ qudit QHB for every `q ≥ 5` follows, given the Li–Xing and two-centre steps 
 ## 6. Lean (not started)
 
 The proved parts are elementary and close to the qubit files:
-- Lemma 3_c: `HammingCrude` with `3 → c`.
+- Lemma 3_c: `Quantum/Code/HammingBound/Crude.lean` with `3 → c`.
 - `s = 1`: a closed-form estimate.
 - The identity behind (S): coefficients of `(1+cw²)^m (2+(c−1)w)^s`.
 - The two comparisons: injections and pairings on sums.

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.AGP.CNOTExRec
-import FTQCLean.FT.Threshold.AGP.MaskCount
+import FTQCLean.FT.Threshold.AGP.Malignant.CNOTExRec
+import FTQCLean.FT.Threshold.AGP.Malignant.MaskCount
 
 /-!
 # The `CNOT` exRec of the postselected `[[4, 2, 2]]` scheme and its malignant pairs
@@ -14,8 +14,8 @@ threshold for postselected quantum computation with the `[[4, 2, 2]]` code and e
 teleportation, the value quoted by Gottesman (L8920–8921, L13863). The number that drives it is
 the count of malignant pairs of locations in the `CNOT` exRec (AGP-PS §12.1.3). This file writes
 the exRec down location by location, in the Pauli-frame model of
-`FTQCLean.FT.Threshold.AGP.CNOTExRec`, defines its notions of correctness, and reduces malignancy of
-a pair to a test on the signatures of the faults of the two locations.
+`FTQCLean.FT.Threshold.AGP.Malignant.CNOTExRec`, defines its notions of correctness, and reduces
+malignancy of a pair to a test on the signatures of the faults of the two locations.
 
 ## The code and the circuit (AGP-PS §§11.1, 11.2, 12.1)
 
@@ -42,8 +42,8 @@ and a gauge qubit with `X_T = XIXI`, `Z_T = ZZII`.
 
 ## The model
 
-The two pictures are those of `FTQCLean.FT.Threshold.AGP.CNOTExRec` (the `X` components of the
-errors, the `Z` components). The qubits are numbered `0, …, 3` (control data), `4, …, 7` (target
+The two pictures are those of `FTQCLean.FT.Threshold.AGP.Malignant.CNOTExRec` (the `X` components of
+the errors, the `Z` components). The qubits are numbered `0, …, 3` (control data), `4, …, 7` (target
 data), and `8 + 8 k, …` (`A₁`), `12 + 8 k, …` (`A₂`) for the error detection `k` (`0, 1` leading,
 `2, 3` trailing). The Pauli frame updates of the leading error detections are applied as linear
 steps without locations. The output of the leading error detections is copied to the bits

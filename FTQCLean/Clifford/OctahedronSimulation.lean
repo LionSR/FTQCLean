@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.TableauSim
-import FTQCLean.Codes.Quantum.MagicPolytope
+import FTQCLean.Codes.Quantum.Distillation.MagicPolytope
 import FTQCLean.Quantum.Channel.Twirling
 
 /-!

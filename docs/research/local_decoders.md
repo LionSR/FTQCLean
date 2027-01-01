@@ -48,7 +48,7 @@ parent. This finds a root and a breadth-first tree in every cluster and the pari
 Every `3R+4` steps the active vertices grow a half-edge. The output is `y` on the pointers.
 
 * If all clusters have depth at most `R`, each phase simulates one round of the union-find growth.
-* By the local primal–dual accounting (`UnionFindWitness.lean`), depth `R` or `3R` rounds need a
+* By the local primal–dual accounting (`Binary/UnionFind/Witness.lean`), depth `R` or `3R` rounds need a
   connected set of `R` edges with a constant fraction of faults: probability `n·r^R`.
 * The automaton runs with a small `R` first, stores the output, then with `R = n`. Failure is
   `exp(-Ω(d))` always; the output after `O(R²)` steps is already final except with probability
@@ -544,7 +544,7 @@ faults. The numbers `5000 · 128^20` and `exp(-2526)` are only a proof that ther
 
 ## Statement 21 (general noise channels with the exponent of stochastic noise)
 
-`cluster_channel_memory` (`FTQCLean/FT/Sweep/ClusterMemory.lean`) improves Statement 20, with the same
+`cluster_channel_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/ClusterMemory.lean`) improves Statement 20, with the same
 machine and the same circuit. For `L ≥ 5000` and channels at distance at most `exp(-A)`, `A ≥ 578`,
 from the identity, the trace distance is at most `128 T L² exp(-A L^(1/7) / 8)`. The exponent `1/7` is
 that of Statements 16, 17 and 19 for local stochastic noise. Statement 20 has `1/140`,
@@ -569,7 +569,7 @@ extend to coherent noise. We found no theorem for a local decoder of the toric c
 noise in the circuit. The search consisted of a few queries, and these two papers were searched for
 words only, not read completely.
 
-*Reference system.* `reference_channel_memory` (`FTQCLean/FT/Sweep/ReferenceMemory.lean`): the same
+*Reference system.* `reference_channel_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/ReferenceMemory.lean`): the same
 bound if the encoded state is entangled with a reference system of any finite dimension. For good
 sets of faults the correction times the Pauli errors has every code state as an eigenvector, so that
 it is a scalar on the code space.
@@ -578,7 +578,7 @@ it is a scalar on the code space.
 
 ## Statement 22 (transfer from stochastic noise to general channels, and a second decoder)
 
-`FTQCLean/FT/LinkedSets.lean`. Call a set *linked* if it is a point, or a disjoint union of two linked
+`FTQCLean/FT/Counting/FaultClusters/LinkedSets.lean`. Call a set *linked* if it is a point, or a disjoint union of two linked
 sets with points at distance at most `g(m)`, where `m` is the size of the smaller one. Hierarchical
 proofs of thresholds show that a failure needs a linked set of `n₀` faults.
 
@@ -595,9 +595,9 @@ proofs of thresholds show that a failure needs a linked set of `n₀` faults.
   syndromes and a reference system.
 
 *Second decoder.* The renormalization group decoder of Bravyi and Haah, arXiv:1112.3252, with our
-exponent `log_6 3` for stochastic noise: `RGDecoder.css_channel_le` (`FTQCLean/FT/RG/ChannelThreshold.lean`)
+exponent `log_6 3` for stochastic noise: `RGDecoder.css_channel_le` (`FTQCLean/FT/Decoding/RG/ChannelThreshold.lean`)
 for CSS codes with topological order for both types of errors, and
-`RGDecoder.Cubic.cubic_channel_le` (`FTQCLean/FT/RG/CubicChannel.lean`) for Haah's cubic code on
+`RGDecoder.Cubic.cubic_channel_le` (`FTQCLean/FT/Decoding/RG/CubicChannel.lean`) for Haah's cubic code on
 `2 L³` qubits: for channels at distance at most `p ≤ p₀ = exp(-81)/4000` from the identity the trace
 distance is at most `2 (exp(2 L³ (p/p₀)^(((⌊L/3⌋ - 2)/6)^(log_6 3))) - 1)`. The number of logical
 qubits does not enter.
@@ -613,7 +613,7 @@ same type, but its proof is direct.
 
 ## Statement 23 (a common environment with memory)
 
-`bath_memory` (`FTQCLean/FT/Sweep/BathMemory.lean`): the machine, the circuit and the exponent `1/7`
+`bath_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/BathMemory.lean`): the machine, the circuit and the exponent `1/7`
 are those of Statement 21, but all locations interact with one common environment of any finite
 dimension, which connects distant qubits and all rounds. A location acts by an isometry
 `∑ a, P a ⊗ W l a` on its qubits and the environment. If it differs from `1 ⊗ V l`, for some matrix
@@ -626,8 +626,8 @@ amplitudes of all fault paths. The fault paths that contain `Q` have together th
 and isometries elsewhere, so that their sum has norm at most `exp(-A |Q|)` (`sum_paths`,
 `bounded_bathMemory`). This is the local boundedness of Aliferis, Gottesman and Preskill. The clusters
 of Statement 21 bound the bad fault paths together. A good fault path gives `ψ` times a state of the
-environment (`good_path`). General parts: `FTQCLean/FT/BathAmplitudes.lean`
-(`traceDistance_le_of_amplitudes`), `FTQCLean/FT/BathFamilies.lean`.
+environment (`good_path`). General parts: `FTQCLean/FT/Hamiltonian/FaultPaths/BathAmplitudes.lean`
+(`traceDistance_le_of_amplitudes`), `FTQCLean/FT/Hamiltonian/FaultPaths/BathFamilies.lean`.
 
 *Literature.* For concatenated codes such thresholds are known: Terhal and Burkard,
 arXiv:quant-ph/0402104 (local environments), Aliferis, Gottesman and Preskill, quant-ph/0504218,
@@ -643,7 +643,7 @@ perfect last measurement, a decoder without faults, and records that the environ
 
 ## Statement 24 (Hamiltonian noise)
 
-`hamiltonian_memory` (`FTQCLean/FT/Sweep/HamiltonianMemory.lean`): the machine and the bound
+`hamiltonian_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/HamiltonianMemory.lean`): the machine and the bound
 `192 T L² exp(-A L^(1/7) / 8)` are those of Statement 23, but the locations interact with the common
 environment at the same time. A round has seven noise periods: after the preparations, after each of
 the four layers of gates, before the readout, and for the data qubits at the end. In each period qubits
@@ -652,11 +652,11 @@ and environment evolve with `1 ⊗ H_B(t) + ∑_l H_l(t)`, self-adjoint and cont
 `exp(-A)`, `A ≥ 578`, with the length of a period as unit of time, the bound holds for every `H_B`,
 every finite dimension and every initial state of the environment.
 
-*Proof.* `FTQCLean/FT/PeriodAmplitudes.lean`: a period has *amplitudes* `U Φ` for the sets `Φ` of its
+*Proof.* `FTQCLean/FT/Hamiltonian/FaultPaths/PeriodAmplitudes.lean`: a period has *amplitudes* `U Φ` for the sets `Φ` of its
 locations. They are sums of Pauli errors on `Φ` times operators on the environment, their sum is an
 isometry, and `‖∑_{Φ ⊇ Q} U Φ‖ ≤ p^|Q|`. These properties hold for products (`Amplitudes.mul`), and
-`period_memory` (`FTQCLean/FT/Sweep/PeriodMemory.lean`) is the memory for all noise with such
-amplitudes. `FTQCLean/FT/PeriodHamiltonian.lean`: a Hamiltonian gives amplitudes with the rate `η`
+`period_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/PeriodMemory.lean`) is the memory for all noise with such
+amplitudes. `FTQCLean/FT/Hamiltonian/FaultPaths/PeriodHamiltonian.lean`: a Hamiltonian gives amplitudes with the rate `η`
 (`amplitudes_hamiltonian`). The bound is Lemma 15.6 of Gottesman's book, from the library, used for
 each period separately, so that preparations and readouts of ancillas are no problem. New is that the
 amplitude of `Φ` contains only errors on `Φ`: it is a combination of evolutions with interactions in
@@ -672,7 +672,7 @@ does not change.
 
 ## Statement 25 (long-range interactions)
 
-`power_law_memory` (`FTQCLean/FT/Sweep/PowerLawMemory.lean`): the setting, the machine and the bound
+`power_law_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/PowerLawMemory.lean`): the setting, the machine and the bound
 `192 T L² exp(-A L^(1/7) / 8)` are those of Statement 24, but now all pairs of locations of a noise
 period interact directly. The Hamiltonian of a period is `1 ⊗ H_B(t) + ∑_{s,s'} H_{s,s'}(t)`, where
 `H_{s,s'}` acts on the qubits of the locations `s` and `s'` and on the environment, with norm at most
@@ -681,7 +681,7 @@ period interact directly. The Hamiltonian of a period is `1 ⊗ H_B(t) + ∑_{s,
 `L`. `pair_memory` is the version for any strengths of the pairs: at every location their sum is at most
 `exp(-2A)`.
 
-*Proof.* `FTQCLean/FT/PeriodEvents.lean`: the terms are events that touch at most `m` locations. If
+*Proof.* `FTQCLean/FT/Hamiltonian/FaultPaths/PeriodEvents.lean`: the terms are events that touch at most `m` locations. If
 the strengths at a location have a sum of at most `ρ^m`, all sets of events that touch every
 location in `Q` contribute at most `ρ^|Q|` (`norm_sum_cover_limitW_le`). This is the bound of
 Aharonov, Kitaev and Preskill, which the library has for a finite time step; the limit of continuous
@@ -707,7 +707,7 @@ of the gate `s`, and whose evolution is the layer `C_d` of ideal `CNOT` gates. T
 time: qubits and environment evolve with `∑_s G_s(t) ⊗ 1 + 1 ⊗ H_B(t) + ∑_{s,s'} H_{s,s'}(t)`. The norm
 of `G_s` is not bounded. The bound is that of Statement 25, with the same condition for the noise:
 `gate_pair_memory` for any strengths of the pairs and `gate_power_law_memory` for a power law
-(`FTQCLean/FT/Sweep/GateDurationMemory.lean`).
+(`FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/GateDurationMemory.lean`).
 
 *Proof.* No interaction picture is necessary. Let `V` be the evolution of the layer.
 
@@ -722,9 +722,9 @@ of `G_s` is not bounded. The bound is that of Statement 25, with the same condit
 3. So `V C_d†` has amplitudes on fault paths with the rate `ρ`, and `V = (V C_d†) C_d` is an ideal
    layer followed by a noise period. `period_memory` applies.
 
-Steps 1 and 2 are `amplitudes_gates` in `FTQCLean/FT/PeriodEvents.lean`, for any commuting gates.
+Steps 1 and 2 are `amplitudes_gates` in `FTQCLean/FT/Hamiltonian/FaultPaths/PeriodEvents.lean`, for any commuting gates.
 Hamiltonians for the gates exist: `G_s = π (1 - CNOT_s) / 2`, constant in time (`cnotPulses` in
-`FTQCLean/FT/Sweep/GatePulses.lean`).
+`FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/GatePulses.lean`).
 
 *Literature.* Noise during the gates is part of the models of Aliferis, Gottesman and Preskill,
 quant-ph/0504218, and of Aharonov, Kitaev and Preskill, quant-ph/0510231, for concatenated codes. For
@@ -737,7 +737,7 @@ topological codes the remarks of Statement 25 apply; there was no new search for
 **Question.** Statement 25 needs `α > 2`, as Aharonov, Kitaev and Preskill need `α > D`. What happens
 for `α ≤ D`?
 
-**Answer.** `power_law_no_memory` (`FTQCLean/FT/Sweep/LongRangeFailure.lean`): for the noise model of
+**Answer.** `power_law_no_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/LongRangeFailure.lean`): for the noise model of
 Statement 25, `α > 2` is sharp. For every `α ≤ 2` and every `λ > 0`
 there is `L₀` such that for all `L ≥ L₀` one noise Hamiltonian, with an environment of one qubit in a
 known state, in the first noise period of the first round only, has the following properties. Its terms
@@ -800,9 +800,9 @@ sufficiently many ancillas in a known product state.
 
 We found no theorem that says that a threshold fails for `α ≤ D`. The search was short.
 
-**Lean.** `FTQCLean/FT/Sweep/OrderedAncillas.lean`: `mediumHamiltonian` (the noise and its conditions),
+**Lean.** `FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/OrderedAncillas.lean`: `mediumHamiltonian` (the noise and its conditions),
 `mediumHamiltonian_U_zero_mul` (its exact evolution after the preparations).
-`FTQCLean/FT/Sweep/LongRangeFailure.lean`: `exists_field_ge` (the sum has no bound), `recordState_flip`
+`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/LongRangeFailure.lean`: `exists_field_ge` (the sum has no bound), `recordState_flip`
 (records and data do not distinguish the two inputs), `exists_logical_flip` (two orthogonal code
 states), `power_law_no_memory` (any recovery that maps Hermitian matrices to Hermitian matrices),
 `power_law_no_machine` (the machines of Statement 25). The proof is for the toric code in two dimensions
@@ -884,7 +884,7 @@ for a set of signs of probability at most `√b`. This is for one input state `�
 new in every period.
 
 *Proved in Lean:* `random_sign_memory` and `random_sign_power_law_memory`
-(`FTQCLean/FT/Sweep/RandomSigns.lean`, with `FTQCLean/FT/SignExpansion.lean`), with the machine of
+(`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/RandomSigns.lean`, with `FTQCLean/FT/Hamiltonian/BosonicBath/SignExpansion.lean`), with the machine of
 Statement 19. The first has the condition `∑ s', (sin² g_{ss'} + sin² g_{s's}) ≤ exp(-2A)` at every
 location, `A ≥ 828`. The second has `|g_{ss'}| ≤ λ (1 + d)^(-α)` for every `α > 1` and
 `512 λ² Z(2α) ≤ exp(-2A)`. In both the state averaged over the signs has trace distance at most
@@ -944,10 +944,10 @@ independent. The Pauli error at a faulty location has any distribution.
 7. *Result.* The memory fails only if `B_{m+1}(u)` for some point `u`, or `H_i(l)` for some `i > m+1` and
    some `l`. So the failure probability is at most `(T+1) L² exp(-A β^(m+1))`, and `β^(m+1) ≥ (L/5000)^κ`.
 
-*Lean.* `FTQCLean/FT/Sweep/ScaleEvents.lean`: steps 3 to 6 (`prob_badAt_le`, `badAt_of_rest`,
-`restores_of_no_badAt`), for all noise with causes on many scales. `FTQCLean/FT/Sweep/GaussianMemory.lean`:
+*Lean.* `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/ScaleEvents.lean`: steps 3 to 6 (`prob_badAt_le`, `badAt_of_rest`,
+`restores_of_no_badAt`), for all noise with causes on many scales. `FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/GaussianMemory.lean`:
 the field, steps 1, 2 and 7 (`gaussian_memory`), for every choice of the weights, and an explicit
-threshold `fieldThreshold δ A`. `FTQCLean/FT/Sweep/FieldCorrelation.lean`: for averages over balls the
+threshold `fieldThreshold δ A`. `FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/FieldCorrelation.lean`: for averages over balls the
 correlation of two locations at the distance `d` is at least
 `λ² (1024 (d+1))^(-2δ) / 2048` (`ball_covariance_ge`), for `d` up to the size of the system. So for
 `2δ ≤ 3` the field violates the criterion, with `D = 2`, `z = 1`. The error is averaged over the field.
@@ -1125,7 +1125,7 @@ independent bit flips with fixed random rates and noisy syndromes, see Statement
 
 The classical question left open in Statement 29. Every location of the circuit has an error rate that is
 random, but the same in all rounds. In Lean: Proposition 3 for a given chain of broken checks
-(`FTQCLean/FT/BrokenChecks.lean`). The rest is on paper.
+(`FTQCLean/FT/LocalDecoder/Automata/BrokenChecks.lean`). The rest is on paper.
 
 **Answer in short.** It depends on *which* rates are random.
 
@@ -1165,7 +1165,7 @@ most `1/2 + ε` for all `T ≥ C(p, q) log(L/ε)`, `0 < ε < 1/2`. The decoder m
    `((1-δ)/(1+δ))^n` and its inverse. For `δ ≤ 1/2` the better guess is right with probability at most
    `1/2 + nδ`. With `n ≤ L²` this is at most `1/2 + ε` for `T` of order `log(L/ε)/η`. ∎
 
-*Proved in Lean* (`FTQCLean/FT/BrokenChecks.lean`). `successProb_le`: for any code, if `n` sets of at most `K` edges have
+*Proved in Lean* (`FTQCLean/FT/LocalDecoder/Automata/BrokenChecks.lean`). `successProb_le`: for any code, if `n` sets of at most `K` edges have
 boundaries in the broken checks, and their sum is closed and not trivial, every decoder succeeds with probability at most
 `1/2 + n/2 (1 - r^K)^T`, `r = p/(1-p)`. `toric_successProb_le` and `toric_memory_time`: for the toric code, if every piece of `K` sites
 of one row has a broken vertex, the success probability is at most `(1+ε)/2` for `T ≥ r^(-2K) log(L/ε)`. The proof is simpler than the
@@ -1496,13 +1496,13 @@ Constants are not computed.
 So the new part is the treatment of couplings that are not summable, without randomness of the couplings, at the price of active frames. We do not claim
 more than this. The frames also remove the case of adversarial signs, but only for `ZZ` terms between data qubits.
 
-**Lean.** The estimate (E), steps 2 to 4, is proved: `sum_errorProb_superset_le` in `FTQCLean/FT/PairPhases.lean`, for arbitrary couplings on a finite set. The moments (step 3) are
-proved by an induction that pairs one sign at a time (`expect_prod_lin_le`), without the hafnian. Steps 5 and 6 without the connection to the errors are in `FTQCLean/FT/Sweep/SparseMemory.lean`:
+**Lean.** The estimate (E), steps 2 to 4, is proved: `sum_errorProb_superset_le` in `FTQCLean/FT/Hamiltonian/Twirling/PairPhases.lean`, for arbitrary couplings on a finite set. The moments (step 3) are
+proved by an induction that pairs one sign at a time (`expect_prod_lin_le`), without the hafnian. Steps 5 and 6 without the connection to the errors are in `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/SparseMemory.lean`:
 `sum_physicalFails_le_of_spread` (a memory for all noise that is controlled on sparse sets), `IsSpread.sum_powerLaw_le` and `sum_powerLaw_mul_le`. In Lean the square of the power law has the exponent `α - 1` instead of
 `2α - 2`. This is shorter to prove, and it needs `128^(q(α-1)) ≥ 4`, so a larger `q`. Step 1 is `twirl_pairUnitary` in
-`FTQCLean/FT/PairTwirl.lean`. **The theorem is `random_frame_memory` in `FTQCLean/FT/Sweep/RandomFrameMemory.lean`**: for `2^(54+21q) (e R + p) ≤ exp(-A)`, `R = (1 + 2^α)(λ + 512 · 2^α Z(α+1) λ²) ≤ 1`, the trace
+`FTQCLean/FT/Hamiltonian/Twirling/PairTwirl.lean`. **The theorem is `random_frame_memory` in `FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/RandomFrameMemory.lean`**: for `2^(54+21q) (e R + p) ≤ exp(-A)`, `R = (1 + 2^α)(λ + 512 · 2^α Z(α+1) λ²) ≤ 1`, the trace
 distance is at most `(T+1) L² exp(-A (L/5000)^(1/(7q)) / 2)`. It is a theorem about the distribution of the Pauli errors in the circuit. `frameState_eq` in
-`FTQCLean/FT/Sweep/RandomFrameCircuit.lean` proves that the circuit with the operator `exp(-i ∑ J Z_a Z_b)` between fresh random bit flips at the end of every round, averaged over the bit flips,
+`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/RandomFrameCircuit.lean` proves that the circuit with the operator `exp(-i ∑ J Z_a Z_b)` between fresh random bit flips at the end of every round, averaged over the bit flips,
 has exactly this distribution, and **`random_frame_hamiltonian_memory` is the theorem for the Hamiltonian**, with the same constants. The part on random plaquette outcomes is also not in Lean.
 
 **Checks.** Exact distributions for 12 qubits, 60 random configurations with `1 ≤ α ≤ 2.5`: in 5760 sets `S`, those with `x² ≤ 1`, the estimate (E) always held. The largest value of
@@ -1745,9 +1745,9 @@ methods for connected sets (`ClusterBound`) are the candidates.
 **Numerical checks.** (1) Lemma 1 on random runs with `L = 5, 6, 9`, rates up to `0.3`, and random behaviour at odd vertices: no violation at 158912 points. (2) The identity of Lemma 2 on 3000 random trees, and the bounds 2 and 6 for forks and links by enumeration. (3) The full process with `p = q ≤ 0.006`, `L = 6, 10, 14`,
 `4L` rounds: no failure in 60 runs for each case. At `p = q = 0.01` it fails more often for larger `L`, so for this rule with random behaviour at odd vertices the real threshold seems to be below `0.01`.
 
-**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/referee_statement34.md`). The extensions below were refereed later (`docs/research/referee_statement35.md`) and corrected; they are not in Lean. (Later: extension 1 is in Lean, `FTQCLean/FT/SweepRule/Schedule.lean`; the theorem in every dimension, for the direction `(1, …, 1)`, and for both sectors of the four-dimensional code is in Lean, `FTQCLean/FT/SweepRule/Dim/`; see `old_open_problems_local.md`.)
+**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/referee_statement34.md`). The extensions below were refereed later (`docs/research/referee_statement35.md`) and corrected; they are not in Lean. (Later: extension 1 is in Lean, `FTQCLean/FT/LocalDecoder/SweepRule/Schedule.lean`; the theorem in every dimension, for the direction `(1, …, 1)`, and for both sectors of the four-dimensional code is in Lean, `FTQCLean/FT/SweepRule/Dim/`; see `old_open_problems_local.md`.)
 
-**Lean.** The theorem is `sweep_threshold` in `FTQCLean/FT/SweepRule/Threshold.lean`: for `L ≥ 8` and `p ≤ p₀` the failure probability is at most `T L³ (p/p₀)^(⌊L/4⌋/2800)`, slightly better than above. Axioms: `propext`, `Classical.choice`, `Quot.sound`.
+**Lean.** The theorem is `sweep_threshold` in `FTQCLean/FT/LocalDecoder/SweepRule/Threshold.lean`: for `L ≥ 8` and `p ≤ p₀` the failure probability is at most `T L³ (p/p₀)^(⌊L/4⌋/2800)`, slightly better than above. Axioms: `propext`, `Classical.choice`, `Quot.sound`.
 `sweep_memory` is the form with free parameters, and `isBoundary_errors` the deterministic part. The rule may be different in every round, as long as it satisfies `IsSweep`; the sweep direction is any of the eight, but fixed.
 
 | Step | File in `FTQCLean/FT/SweepRule/` | Main statement |
@@ -1786,7 +1786,7 @@ Their setting (arXiv:2004.07247, Section II): the rhombic dodecahedral lattice, 
 * If `S` is at the end of the block and `r ≥ 1`, then `g ≥ τ'`, so `ν - 1 ≥ τ'/18`. The closed walk of at most `244 (ν - 1)` steps is then longer than `m₀ = ⌊τ'/4⌋`, and one of its pieces with `m₀` steps has at least `m₀/488` noise points. So `B'` occurs. Hence outside `B'` one has `r = 0`, and the induction continues.
 * Outside `B'` all sets have coordinate differences below `L/32`, so Step 4 holds. After a full block without faults nothing is left. `P(B')` is bounded as in Lemma 3. ∎
 
-*In Lean, with a simpler proof* (`FTQCLean/FT/SweepRule/Schedule.lean`): `slow_threshold`: if every direction is used for at least `τ` rounds before it changes, `L ≥ 8` and `p ≤ p₀ = (126 · 750^2000)^(-28)`, the failure probability after `T` noisy and `L` clean rounds is at most `T L³ (p/p₀)^(min(τ, ⌊L/4⌋)/56000)`.
+*In Lean, with a simpler proof* (`FTQCLean/FT/LocalDecoder/SweepRule/Schedule.lean`): `slow_threshold`: if every direction is used for at least `τ` rounds before it changes, `L ≥ 8` and `p ≤ p₀ = (126 · 750^2000)^(-28)`, the failure probability after `T` noisy and `L` clean rounds is at most `T L³ (p/p₀)^(min(τ, ⌊L/4⌋)/56000)`.
 `slow_threshold_log`: so for `p ≤ p₀/e` a period of `56000 log(T L³/ε)` rounds is enough for a failure probability `ε`. There is no upper limit for the length of the blocks. The proof has no induction over blocks and no poles.
 It keeps the inequality `λ · length + β ∑ ℓ_i(u_i) ≤ α (n - 1)` for closed walks through four points `u_i` of a cluster with `n` noise points. For a new direction it holds with `5 α`: some permutation `π` of the four points satisfies `|∑ ℓ'_i(u_i)| ≤ 5 ∑ ℓ_i(u_π(i))`, and the walk for `u_π` visits the same points.
 In each round the sum improves by 1, and this lowers `α` by a constant amount if `n - 1 ≤ m/49`, which holds without a crowded walk of `m` steps, with `λ = m`. After `m` rounds `α` has its old value.
@@ -2001,84 +2001,84 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
 
-* Statement 1: proved. `FTQCLean/FT/LocalDecoderLower.lean`, `FTQCLean/FT/LocalDecoderTorus.lean`
+* Statement 1: proved. `FTQCLean/FT/LocalDecoder/Latency/PackingBound.lean`, `FTQCLean/FT/LocalDecoder/Latency/TorusLogTime.lean`
   (`prob_valid_le`, `prob_not_valid_ge`, `exists_log_le_mean_time`).
-* Statement 2: proved. `FTQCLean/Binary/ClusterAutomaton.lean`,
-  `FTQCLean/Binary/UnionFindAutomaton.lean`, `FTQCLean/FT/Counting/UnionFindAutomatonTail.lean`,
-  `FTQCLean/FT/LocalDecoderTorusAutomaton.lean` (`decoder_isLocal`, `decoder_bounds`).
+* Statement 2: proved. `FTQCLean/Binary/UnionFind/ClusterAutomaton.lean`,
+  `FTQCLean/Binary/UnionFind/Automaton.lean`, `FTQCLean/FT/Decoding/UnionFind/AutomatonTail.lean`,
+  `FTQCLean/FT/LocalDecoder/Latency/ToricAutomaton.lean` (`decoder_isLocal`, `decoder_bounds`).
 * Numerical checks: the automaton was simulated on `L = 8, 12` (130 samples, always a valid
   correction, and the short epoch agreed with the long one whenever its parameters sufficed); the
   packing bound was compared with all `0`-local rules on a ring of 12 edges.
-* Statement 3: proved. `FTQCLean/Binary/UnionFindWitnessMulti.lean`,
-  `FTQCLean/FT/Counting/UnionFindLocality.lean`, `FTQCLean/FT/LocalDecoderTorusOptimal.lean`
+* Statement 3: proved. `FTQCLean/Binary/UnionFind/WitnessMulti.lean`,
+  `FTQCLean/FT/Decoding/UnionFind/Locality.lean`, `FTQCLean/FT/LocalDecoder/Latency/TorusOptimalTime.lean`
   (`windowed_isLocal`, `windowed_bounds`, `theta_log`).
-* Statement 4: proved. `FTQCLean/FT/Pipeline.lean` (`pipeline_read`),
-  `FTQCLean/Binary/UnionFindAutomatonRule.lean`, `FTQCLean/FT/LocalMemory.lean`
-  (`prob_memory_fail_le`, `correction_congr`, `card_site_le`), `FTQCLean/FT/LocalMemoryWindow.lean`
+* Statement 4: proved. `FTQCLean/FT/LocalDecoder/Automata/Pipeline.lean` (`pipeline_read`),
+  `FTQCLean/Binary/UnionFind/AutomatonRule.lean`, `FTQCLean/FT/LocalDecoder/Latency/LocalMemory.lean`
+  (`prob_memory_fail_le`, `correction_congr`, `card_site_le`), `FTQCLean/FT/LocalDecoder/Latency/LocalMemoryWindow.lean`
   (`prob_memory_fail_log_le`, `prob_window_memory_fail_le`).
-* Statement 5: proved. `FTQCLean/FT/RingParity.lean`, `FTQCLean/FT/ParityReadout.lean`,
-  `FTQCLean/FT/ReactionTime.lean` (`errorProb_eq_half_of_ball`, `errorProb_ge`,
-  `exists_errorProb_ge_of_le_log`), `FTQCLean/FT/ReactionTimeUpper.lean` (`prob_transcript_ne_le`,
+* Statement 5: proved. `FTQCLean/FT/Limits/NoiseThreshold/RingParity.lean`, `FTQCLean/FT/Limits/NoiseThreshold/ParityReadout.lean`,
+  `FTQCLean/FT/LocalDecoder/Latency/ReactionTime.lean` (`errorProb_eq_half_of_ball`, `errorProb_ge`,
+  `exists_errorProb_ge_of_le_log`), `FTQCLean/FT/LocalDecoder/Latency/ReactionTimeUpper.lean` (`prob_transcript_ne_le`,
   `prob_transcript_ne_log_le`).
-* Statement 6: proved. `FTQCLean/FT/LocalMemoryLower.lean` (`prob_stream_valid_le`,
+* Statement 6: proved. `FTQCLean/FT/LocalDecoder/Latency/LocalMemoryLower.lean` (`prob_stream_valid_le`,
   `prob_stream_not_valid_ge`).
-* Statement 5 in one theorem: proved. `FTQCLean/FT/ReactionTimeTheta.lean` (`reaction_time_theta`).
-* Statement 7: proved. `FTQCLean/Binary/DoublingGrowth.lean` (`sum_stage_le`),
-  `FTQCLean/FT/Counting/DoublingWitness.lean`, `FTQCLean/FT/Counting/DoublingPath.lean`,
-  `FTQCLean/FT/Counting/DoublingAutomaton.lean` (`run_out_early`, `run_out_final`, `run_same`),
-  `FTQCLean/FT/Counting/DoublingTail.lean`, `FTQCLean/FT/LocalDecoderTorusDoubling.lean`
+* Statement 5 in one theorem: proved. `FTQCLean/FT/LocalDecoder/Latency/ReactionTimeTheta.lean` (`reaction_time_theta`).
+* Statement 7: proved. `FTQCLean/Binary/UnionFind/DoublingGrowth.lean` (`sum_stage_le`),
+  `FTQCLean/FT/Decoding/UnionFind/DoublingWitness.lean`, `FTQCLean/FT/Decoding/UnionFind/DoublingPath.lean`,
+  `FTQCLean/FT/Decoding/UnionFind/DoublingAutomaton.lean` (`run_out_early`, `run_out_final`, `run_same`),
+  `FTQCLean/FT/Decoding/UnionFind/DoublingTail.lean`, `FTQCLean/FT/LocalDecoder/Latency/ToricDoubling.lean`
   (`doublingDecoder_isLocal`, `doublingDecoder_memory`, `doublingDecoder_bounds`).
-* Statement 8: proved. `FTQCLean/FT/Counting/LocalResidual.lean` (`exists_residual`),
-  `FTQCLean/FT/Counting/SeparatedBad.lean`, `FTQCLean/Binary/CoarseGraph.lean`,
-  `FTQCLean/FT/SpaceTimeCoarse.lean`, `FTQCLean/FT/CoarseNoise.lean` (`isLocalStochastic_coarse`),
-  `FTQCLean/FT/HierarchicalDecoder.lean`, `FTQCLean/FT/HierarchicalTail.lean` (`suppresses_hier`),
-  `FTQCLean/FT/StreamingDecoder.lean` (`composeStream_computes`), `FTQCLean/FT/SmallMemory.lean`
+* Statement 8: proved. `FTQCLean/FT/Decoding/UnionFind/LocalResidual.lean` (`exists_residual`),
+  `FTQCLean/FT/Counting/Percolation/SeparatedBad.lean`, `FTQCLean/Binary/UnionFind/CoarseGraph.lean`,
+  `FTQCLean/FT/LocalDecoder/Latency/SpaceTimeCoarse.lean`, `FTQCLean/FT/LocalDecoder/Latency/CoarseNoise.lean` (`isLocalStochastic_coarse`),
+  `FTQCLean/FT/LocalDecoder/Hierarchical/HierarchicalDecoder.lean`, `FTQCLean/FT/LocalDecoder/Hierarchical/HierarchicalTail.lean` (`suppresses_hier`),
+  `FTQCLean/FT/LocalDecoder/Latency/StreamingDecoder.lean` (`composeStream_computes`), `FTQCLean/FT/LocalDecoder/Latency/SmallMemory.lean`
   (`small_memory`, `loglog_memory`).
-* Statement 9: proved. `FTQCLean/FT/FloodRegister.lean` (`flood_succ`), `FTQCLean/FT/SiteDecoder.lean`
-  (`composeState_succ`, `composeSite_computes`), `FTQCLean/FT/SiteMemory.lean` (`site_memory`,
+* Statement 9: proved. `FTQCLean/FT/LocalDecoder/Hierarchical/FloodRegister.lean` (`flood_succ`), `FTQCLean/FT/LocalDecoder/Hierarchical/SiteDecoder.lean`
+  (`composeState_succ`, `composeSite_computes`), `FTQCLean/FT/LocalDecoder/Hierarchical/SiteMemory.lean` (`site_memory`,
   `site_memory_root`, `site_memory_subpolynomial`).
 * Statement 10: proved. `FTQCLean/Binary/GateCost.lean` (`Cost`),
-  `FTQCLean/Binary/UnionFindGates.lean` (`cost_corrAt`), `FTQCLean/FT/LocalGates.lean`,
-  `FTQCLean/FT/GateDecoder.lean` (`gateCompose`), `FTQCLean/FT/GateMemory.lean` (`gate_memory`,
+  `FTQCLean/Binary/UnionFind/Gates.lean` (`cost_corrAt`), `FTQCLean/FT/LocalDecoder/Hierarchical/LocalGates.lean`,
+  `FTQCLean/FT/LocalDecoder/Hierarchical/GateDecoder.lean` (`gateCompose`), `FTQCLean/FT/LocalDecoder/Hierarchical/GateMemory.lean` (`gate_memory`,
   `gate_memory_root`).
-* Statement 11: proved. `FTQCLean/FT/MessageDecoder.lean` (`msgState_step`, `msgOut_computes`),
-  `FTQCLean/FT/MessageCost.lean` (`msgCompose`), `FTQCLean/FT/PolylogMemory.lean`
+* Statement 11: proved. `FTQCLean/FT/LocalDecoder/Hierarchical/MessageDecoder.lean` (`msgState_step`, `msgOut_computes`),
+  `FTQCLean/FT/LocalDecoder/Hierarchical/MessageCost.lean` (`msgCompose`), `FTQCLean/FT/LocalDecoder/Hierarchical/PolylogMemory.lean`
   (`polylog_memory`).
-* Statement 12: proved. `FTQCLean/FT/AsyncMachine.lean` (`asyncRun_eq`, `le_count`, `sum_applied`),
-  `FTQCLean/FT/AsyncNoise.lean` (`outcome_of_events`, `outcome_toFault`, `isLocalStochastic_toFault`),
-  `FTQCLean/FT/AsyncMemory.lean` (`asyncFails_iff`, `count_eq_of_fair`, `async_memory`).
-* Statement 13: proved. `FTQCLean/FT/UniformMachine.lean` (`uniform_fails`, `card_halfChain_le`).
-* Statement 14: proved. `FTQCLean/Binary/EquivariantUnionFind.lean` (`eqCorr_shift`, `eqCorr_congr`,
-  `relBd_eqCorr`), `FTQCLean/FT/InvariantDecoder.lean` (`free_of_near`, `timeSum_mem_of_sparse`),
-  `FTQCLean/FT/InvariantMachine.lean` (`run_floodMachine`, `not_runFails`),
-  `FTQCLean/FT/InvariantMemory.lean` (`invariant_memory`, `invariant_memory_exp`,
+* Statement 12: proved. `FTQCLean/FT/LocalDecoder/Automata/AsyncMachine.lean` (`asyncRun_eq`, `le_count`, `sum_applied`),
+  `FTQCLean/FT/LocalDecoder/Automata/AsyncNoise.lean` (`outcome_of_events`, `outcome_toFault`, `isLocalStochastic_toFault`),
+  `FTQCLean/FT/LocalDecoder/Automata/AsyncMemory.lean` (`asyncFails_iff`, `count_eq_of_fair`, `async_memory`).
+* Statement 13: proved. `FTQCLean/FT/LocalDecoder/Automata/UniformMachine.lean` (`uniform_fails`, `card_halfChain_le`).
+* Statement 14: proved. `FTQCLean/Binary/UnionFind/Equivariant.lean` (`eqCorr_shift`, `eqCorr_congr`,
+  `relBd_eqCorr`), `FTQCLean/FT/LocalDecoder/Automata/InvariantDecoder.lean` (`free_of_near`, `timeSum_mem_of_sparse`),
+  `FTQCLean/FT/LocalDecoder/Automata/InvariantMachine.lean` (`run_floodMachine`, `not_runFails`),
+  `FTQCLean/FT/LocalDecoder/Automata/InvariantMemory.lean` (`invariant_memory`, `invariant_memory_exp`,
   `invariant_memory_linear`).
-* Statement 15: proved. `FTQCLean/FT/Sweep/Level.lean` (`conservation`, `cover`,
-  `Isolated.out_eq_zero`), `FTQCLean/FT/Sweep/Chain.lean` (`level_step`),
-  `FTQCLean/FT/Sweep/Machine.lean` (`sweeper`, `card_state`, `sweeper_corrects`),
-  `FTQCLean/FT/Sweep/Memory.lean` (`hierarchy_of_no_chunk`, `prob_chunk_le`,
+* Statement 15: proved. `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/Level.lean` (`conservation`, `cover`,
+  `Isolated.out_eq_zero`), `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/Chain.lean` (`level_step`),
+  `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/Machine.lean` (`sweeper`, `card_state`, `sweeper_corrects`),
+  `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/Memory.lean` (`hierarchy_of_no_chunk`, `prob_chunk_le`,
   `prob_sweeper_fails_le`, `polylog_invariant_memory`).
-* Statement 16: proved. `FTQCLean/FT/Sweep/Gather.lean` (`gconservation`, `gcover`),
-  `FTQCLean/FT/Sweep/GatherBox.lean`, `FTQCLean/FT/Sweep/GatherWave.lean` (`Isolated₂.gathered`),
-  `FTQCLean/FT/Sweep/PlaneChain.lean`, `FTQCLean/FT/Sweep/PlaneLevel.lean` (`planeLevel`,
-  `clear_box`), `FTQCLean/FT/Sweep/PlaneStep.lean` (`level_step₂`),
-  `FTQCLean/FT/Sweep/PlaneMachine.lean` (`planeSweeper`, `card_planeState`,
-  `planeSweeper_corrects`), `FTQCLean/FT/Sweep/PlaneMemory.lean` (`prob_chunk_le₂`,
+* Statement 16: proved. `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/Gather.lean` (`gconservation`, `gcover`),
+  `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/GatherBox.lean`, `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/GatherWave.lean` (`Isolated₂.gathered`),
+  `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/PlaneChain.lean`, `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/PlaneLevel.lean` (`planeLevel`,
+  `clear_box`), `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/PlaneStep.lean` (`level_step₂`),
+  `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/PlaneMachine.lean` (`planeSweeper`, `card_planeState`,
+  `planeSweeper_corrects`), `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/PlaneMemory.lean` (`prob_chunk_le₂`,
   `prob_planeSweeper_fails_le`, `toric_invariant_memory`).
-* Statement 17: proved. `FTQCLean/FT/Sweep/JointMemory.lean` (`relBd_dual`, `exists_fails_le`,
-  `toric_invariant_memory_joint`), `FTQCLean/FT/Sweep/CircuitFrame.lean` (`layer_bijective`,
-  `outcomes_phen`, `accum_phen`), `FTQCLean/FT/Sweep/CircuitMemory.lean` (`cause`,
+* Statement 17: proved. `FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/JointMemory.lean` (`relBd_dual`, `exists_fails_le`,
+  `toric_invariant_memory_joint`), `FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/CircuitFrame.lean` (`layer_bijective`,
+  `outcomes_phen`, `accum_phen`), `FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/CircuitMemory.lean` (`cause`,
   `circuit_fails_le`, `dual_faceEdge`, `dual_starEdge`, `circuit_invariant_memory`).
-* Statement 18: proved. `FTQCLean/FT/AdditiveMachine.lean` (`additive_fails`).
-* Statement 19: proved. `FTQCLean/FT/Sweep/CircuitHilbert.lean` (`partner_star`, `partner_face`,
+* Statement 18: proved. `FTQCLean/FT/LocalDecoder/Automata/AdditiveMachine.lean` (`additive_fails`).
+* Statement 19: proved. `FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/CircuitHilbert.lean` (`partner_star`, `partner_face`,
   `frame_link`, `start_eq_evolved`, `record_eq_outcome`, `compat_errorsOf`),
-  `FTQCLean/FT/Sweep/HilbertMemory.lean` (`records_dual`, `restores_of_not_fails`,
+  `FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/HilbertMemory.lean` (`records_dual`, `restores_of_not_fails`,
   `restores_superposition`, `physical_invariant_memory`),
-  `FTQCLean/FT/Sweep/PauliChannelMemory.lean` (`IsLocalStochastic.of_independent`,
+  `FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/PauliChannelMemory.lean` (`IsLocalStochastic.of_independent`,
   `traceDistance_decodedState_le`, `pauli_channel_memory`).
-* Statement 20: proved. `FTQCLean/FT/SignedNoise.lean` (`Expands.norm_sum_le`, `expands_isBad`),
-  `FTQCLean/FT/LocationChannels.lean` (`norm_form_le`, `traceDistance_le_of_expands`),
-  `FTQCLean/FT/LocalFamilies.lean`, `FTQCLean/FT/Sweep/BoxHierarchy.lean` (`rest_near`,
-  `hierarchy_of_no_bad`), `FTQCLean/FT/Sweep/BoxMemory.lean` (`restores_of_no_bad`),
-  `FTQCLean/FT/Sweep/ChannelCircuit.lean` (`noisyRound_basis`, `noisyMemory_expand`,
-  `complete_noisyMemory`), `FTQCLean/FT/Sweep/ChannelMemory.lean` (`general_channel_memory`).
+* Statement 20: proved. `FTQCLean/FT/Hamiltonian/FaultPaths/SignedNoise.lean` (`Expands.norm_sum_le`, `expands_isBad`),
+  `FTQCLean/FT/Noise/Location/IndependentChannels.lean` (`norm_form_le`, `traceDistance_le_of_expands`),
+  `FTQCLean/FT/Hamiltonian/FaultPaths/LocalFamilies.lean`, `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/BoxHierarchy.lean` (`rest_near`,
+  `hierarchy_of_no_bad`), `FTQCLean/FT/LocalDecoder/SweepingMachine/Decoder/BoxMemory.lean` (`restores_of_no_bad`),
+  `FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/ChannelCircuit.lean` (`noisyRound_basis`, `noisyMemory_expand`,
+  `complete_noisyMemory`), `FTQCLean/FT/LocalDecoder/SweepingMachine/Circuit/ChannelMemory.lean` (`general_channel_memory`).

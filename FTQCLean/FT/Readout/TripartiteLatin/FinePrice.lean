@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.PeakPrice
+import FTQCLean.FT.Readout.Bounds.PeakPrice
 import FTQCLean.FT.Readout.TripartiteLatin.Saving
-import FTQCLean.Stabilizer.TripartiteLatin.FineWindow
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.FineWindow
 
 /-!
 # A direct readout with a sixteenth-root remainder

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitMemory.Extraction
-import FTQCLean.FT.Gadgets
+import FTQCLean.FT.Gadget.ECGadgets
 
 /-!
 # The circuit-level memory: fault mechanisms, measurement labels and input states

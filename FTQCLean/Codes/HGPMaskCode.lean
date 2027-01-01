@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.HGPGridPPMReadout
+import FTQCLean.Stabilizer.ProductCodes.HGP.GridPPMReadout
 import FTQCLean.Codes.HGPGridPPMFaultDistanceBounds
 
 /-!
@@ -12,12 +12,12 @@ import FTQCLean.Codes.HGPGridPPMFaultDistanceBounds
 Xu et al., arXiv:2407.18490, §IV.A (Def. `def:GPPMs`, Alg. `alg:HGP_grid_PPMs`, Steps 1–5);
 fault distance via arXiv:2610.10731, SI, Prop. `prop:fd` (`HomMeasFault`).
 
-Previously (`FTQCLean/Stabilizer/HGPGridPPMReadout.lean`, recorded as a scope restriction in
-`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex` §7), Step 4 of Alg. `alg:HGP_grid_PPMs` was
-modelled as the direct measurement of the logical `X` operators `HorizontalHyperedges.IsMaskX`
-on the horizontal ancilla `Q_A = hgp A' B`. This module replaces that abstract step with the
-physical **mask code** `Q_M = hgp A' B_M`, vertical homomorphic CNOT, and transversal single-qubit
-`X` measurement:
+Previously (`FTQCLean/Stabilizer/ProductCodes/HGP/GridPPMReadout.lean`, recorded as a scope
+restriction in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex` §7), Step 4 of Alg.
+`alg:HGP_grid_PPMs` was modelled as the direct measurement of the logical `X` operators
+`HorizontalHyperedges.IsMaskX` on the horizontal ancilla `Q_A = hgp A' B`. This module replaces that
+abstract step with the physical **mask code** `Q_M = hgp A' B_M`, vertical homomorphic CNOT, and
+transversal single-qubit `X` measurement:
 
 1. **Classical mask code** (`HGPMask.maskCheck`): augment `B` by one parity check `∑_{b ∈ F s} e_b`
    per row hyperedge `F s ⊆ IB` (`B_M = Matrix.fromRows B (maskAugCheck F)`).

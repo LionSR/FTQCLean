@@ -211,9 +211,9 @@ $P(s)$ and $P(s+t)$.
 \end{proof}
 
 All eight items (i)--(viii) are in Lean: (i)--(iv) in
-\lean{DephasingStorageGeneral.lean} (\lean{helstrom\_nonneg}, \lean{helstrom\_le\_idTensorMap},
+\lean{FT/Noise/DephasingStorage/General.lean} (\lean{helstrom\_nonneg}, \lean{helstrom\_le\_idTensorMap},
 \lean{pauliSum\_le\_two\_mul\_infidelity}, \lean{helstrom\_mix\_logical}) and (v)--(viii) in
-\lean{DephasingStorageGeneralExtra.lean} (\lean{helstrom\_concave\_sum},
+\lean{FT/Noise/DephasingStorage/GeneralExtra.lean} (\lean{helstrom\_concave\_sum},
 \lean{pauliSum\_concave\_sum}, \lean{abs\_helstrom\_sub\_le}, \lean{abs\_pauliSum\_sub\_le},
 \lean{pauliSum\_ge\_of\_separable}, \lean{max\_helstrom\_ge\_of\_separable},
 \lean{helstrom\_frameState\_eq\_lam}). Item (viii) says that
@@ -695,9 +695,9 @@ search exhaustively.
 
 \section*{Lean declarations}
 
-In \lean{FTQCLean/FT/Assumptions/DephasingStorageGeneral.lean},
-\lean{FTQCLean/FT/Assumptions/DephasingStorageGeneralExtra.lean}, and
-\lean{FTQCLean/FT/Assumptions/DephasingStorageSpinCode.lean}, namespace
+In \lean{FTQCLean/FT/Noise/DephasingStorage/General.lean},
+\lean{FTQCLean/FT/Noise/DephasingStorage/GeneralExtra.lean}, and
+\lean{FTQCLean/FT/Noise/DephasingStorage/SpinCode.lean}, namespace
 \lean{DephasingStorageGeneral}. They depend only on \lean{propext}, \lean{Classical.choice} and
 \lean{Quot.sound}.
 

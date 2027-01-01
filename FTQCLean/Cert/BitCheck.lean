@@ -10,7 +10,7 @@ import Mathlib.Data.Nat.Bitwise
 
 Tests on natural numbers read as sets of bits, written with the recursors and with the operations
 on `ℕ` that the kernel evaluates directly. They certify the finite conditions of the flag schemes
-(`FTQCLean.FT.FlagScheduleCheck`).
+(`FTQCLean.FT.Flag.Schedules.ScheduleCheck`).
 
 ## Main statements
 

@@ -25,8 +25,9 @@ For finite sets `A, D` of a finite type `B` with `|B| = b`, `|A| = s` and `|D| =
 `f(A) · C(b, s) = b! · C(t, s)`,
 
 and hence `f(A) ≤ b! (t / b)^s`. This is the one non-product estimate in the first-moment count
-for random lifts of a complete bipartite graph (`FTQCLean/Stabilizer/RandomLiftExpander.lean`):
-the probability that a uniformly random permutation maps a fixed `s`-set into a fixed `t`-set is
+for random lifts of a complete bipartite graph
+(`FTQCLean/Stabilizer/Expander/LiftedExpander/RandomLiftExpander.lean`): the probability that a
+uniformly random permutation maps a fixed `s`-set into a fixed `t`-set is
 `C(t, s) / C(b, s) ≤ (t / b)^s`.
 
 **Proof** (double counting). `f(A)` depends only on `|A|`, since `σ ↦ σ ρ` matches the

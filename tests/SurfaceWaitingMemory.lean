@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeWaitingThreshold
+import FTQCLean.FT.Surface.Register.Thresholds.Waiting
 
 /-!
 Why the waiting budget matters. The protected idle preserves even

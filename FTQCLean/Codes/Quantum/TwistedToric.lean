@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.PermLift
-import FTQCLean.Codes.Quantum.ClosedSurfaceCodes
+import FTQCLean.Stabilizer.GroupAlgebra.PermLift
+import FTQCLean.Codes.Quantum.Surface.ClosedCodes
 
 /-!
 # The `[[12, 2, 3]]` twisted toric code as a lifted product over `ℤ₃`

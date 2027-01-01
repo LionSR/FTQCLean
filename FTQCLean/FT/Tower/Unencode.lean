@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Compile
-import FTQCLean.FT.Tower.Locality
+import FTQCLean.FT.Tower.Gadgets.Compile
+import FTQCLean.FT.Tower.Gadgets.Locality
 
 /-!
 # Unencoding a block of the concatenation tower
@@ -23,7 +23,7 @@ decodes the block of every output qubit to one physical qubit. Iterated from the
 `n` steps give the level-`n` compilation of the logical circuit followed by the decodings of the
 levels `n - 1, …, 0`, with every step a circuit to which one level reduction applies. The tower
 completes every level with wait locations, the storage steps of Gottesman's model (line 95),
-before the next step (`Gadgets.Unenc.levW`, `FT/Tower/WaitTowerLev.lean`).
+before the next step (`Gadgets.Unenc.levW`, `FT/Tower/Unencode/WaitTowerLev.lean`).
 
 ## Main definitions
 

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Unequal
 import FTQCLean.FT.Readout.TripartiteLatin.Resources
-import FTQCLean.Stabilizer.TripartiteLatin.PanelStep
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.PanelStep
 
 /-!
 # Exact minima at unequal-panel prices

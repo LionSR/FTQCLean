@@ -42,7 +42,7 @@ error rate $p'$'' is where the conditioning is dropped.
 
 \section{The library}
 In the code-capacity setting, the second half of Theorem~3 is now formalized in
-\texttt{FTQCLean/FT/Counting/PeierlsResidual.lean} for every cluster-halving
+\texttt{FTQCLean/FT/Counting/Peierls/PeierlsResidual.lean} for every cluster-halving
 (and in particular minimum-weight) decoder on a binary distance problem or
 $(r,c)$-LDPC CSS code:
 \leanid{Decoder.IsClusterHalving.prob_subset_residual_le} proves the
@@ -55,9 +55,9 @@ the $(1-\varepsilon)^{-1}$ factor when conditioning on no logical error, and
 \leanid{CSSCode.isLocalStochastic_zResidual_cond}) proves that the conditional
 residual distribution \leanid{Decoder.condResidualDist} is literally
 \leanid{IsLocalStochastic} with explicit rate $O(\sqrt p)$. Furthermore,
-\texttt{FTQCLean/FT/Threshold/PeierlsDeltaReduction.lean} bridges this directly
+\texttt{FTQCLean/FT/Threshold/Reduction/PeierlsDeltaReduction.lean} bridges this directly
 into Tamiya--Koashi--Yamasaki's partial circuit $\delta$-reducibility framework
-(\texttt{FTQCLean/FT/Threshold/DeltaReduction.lean}):
+(\texttt{FTQCLean/FT/Threshold/Reduction/DeltaReduction.lean}):
 \leanid{Decoder.IsClusterHalving.toDeltaReduction},
 \leanid{Decoder.IsClusterHalving.deltaReduces_two_exp_sqrt},
 \leanid{Decoder.IsClusterHalving.deltaReduces_div_three},
@@ -72,7 +72,7 @@ circuit or $N$-block decomposition under arbitrarily correlated joint local
 stochastic noise. Furthermore, the multi-round noisy-syndrome spacetime
 residual theorem (Gottesman Theorem~4, both phenomenological and circuit-level
 with bounded-depth CNOT extraction and open final boundary) is now formalized in
-\texttt{FTQCLean/FT/Counting/SpacetimePeierlsResidual.lean}:
+\texttt{FTQCLean/FT/Counting/Toric/SpacetimePeierlsResidual.lean}:
 \leanid{OpenSpacetime.exists_stab_add_finalBoundary_of_not_interiorLarge},
 \leanid{OpenSpacetime.prob_interiorLarge_openSpacetime_le},
 \leanid{OpenSpacetime.prob_subset_finalBoundaryQubits_le},
@@ -88,7 +88,7 @@ noisy extraction rounds. Likewise, for the
 single-shot analogue on hypergraph-product codes (Fawzi--Grospellier--Leverrier,
 Theorem~13), \leanid{HGPSSF.FGL.theorem13_exact_of_expansion} and
 \leanid{HGPSSF.FGL.theorem13_exact_of_expansion_cond} in
-\texttt{FTQCLean/FT/SingleShotFGLTheorem13Exact.lean} prove both the joint and
+\texttt{FTQCLean/FT/ConstantOverhead/SingleShot/FGLTheorem13Exact.lean} prove both the joint and
 conditional bounds at exact $\delta<1/16$, $0<\beta<1-16\delta$ and exact
 syndrome-error exponent $p_{\mathrm{synd}}^{1/c_0}$. What remains open is
 replacing the whole-history decoder inside

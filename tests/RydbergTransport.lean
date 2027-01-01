@@ -4,28 +4,28 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Zoo.Iceberg
-import FTQCLean.Machine.Transport.Attempt
-import FTQCLean.Machine.Transport.BasisCost
-import FTQCLean.Machine.Transport.CZLimit
-import FTQCLean.Machine.Transport.CheckCost
-import FTQCLean.Machine.Transport.DistanceReadout
-import FTQCLean.Machine.Transport.FeedbackReadout
-import FTQCLean.Machine.Transport.FilterCost
-import FTQCLean.Machine.Transport.FixedCount
-import FTQCLean.Machine.Transport.InstrumentExtraction
-import FTQCLean.Machine.Transport.InstrumentGate
-import FTQCLean.Machine.Transport.InstrumentRecovery
-import FTQCLean.Machine.Transport.InstrumentSparse
-import FTQCLean.Machine.Transport.JointRecovery
-import FTQCLean.Machine.Transport.Latency
-import FTQCLean.Machine.Transport.MeanReadout
-import FTQCLean.Machine.Transport.MarginalReadout
-import FTQCLean.Machine.Transport.SharedFlags
-import FTQCLean.Machine.Transport.ProtocolLaw
-import FTQCLean.Machine.Transport.PulseReadout
-import FTQCLean.Machine.Transport.SparseReadout
-import FTQCLean.Machine.Transport.TrialReadout
-import FTQCLean.Machine.Transport.WireVolume
+import FTQCLean.Machine.Transport.Pricing.Attempt
+import FTQCLean.Machine.Transport.Pricing.BasisCost
+import FTQCLean.Machine.Transport.Array.CZLimit
+import FTQCLean.Machine.Transport.CodeTests.CheckCost
+import FTQCLean.Machine.Transport.Array.DistanceReadout
+import FTQCLean.Machine.Transport.Adaptive.FeedbackReadout
+import FTQCLean.Machine.Transport.Pricing.FilterCost
+import FTQCLean.Machine.Transport.Dephasing.FixedCount
+import FTQCLean.Machine.Transport.Adaptive.InstrumentExtraction
+import FTQCLean.Machine.Transport.Adaptive.InstrumentGate
+import FTQCLean.Machine.Transport.Adaptive.InstrumentRecovery
+import FTQCLean.Machine.Transport.Adaptive.InstrumentSparse
+import FTQCLean.Machine.Transport.Pricing.JointRecovery
+import FTQCLean.Machine.Transport.Adaptive.Latency
+import FTQCLean.Machine.Transport.Pricing.MeanReadout
+import FTQCLean.Machine.Transport.Dephasing.MarginalReadout
+import FTQCLean.Machine.Transport.Dephasing.SharedFlags
+import FTQCLean.Machine.Transport.Adaptive.ProtocolLaw
+import FTQCLean.Machine.Transport.Timing.PulseReadout
+import FTQCLean.Machine.Transport.Timing.SparseReadout
+import FTQCLean.Machine.Transport.Trial.Readout
+import FTQCLean.Machine.Transport.Network.WireVolume
 
 /-! # Two pulses, two translated atoms and one cut -/
 

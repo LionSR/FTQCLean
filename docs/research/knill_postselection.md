@@ -153,7 +153,7 @@ p²D⊗D`, with perfect single-qubit operations.
 | Item | Status | Lean estimate |
 |---|---|---|
 | (A1) Repetition: postselection with acceptance ≥ 1/poly reduces to standard computation | trivial, model-level | 100–200 lines (abstract probability) |
-| (A2) Razborov under postselection: `|ΔPr(T|A)| ≤ 2|S|(k(1−q))^t / a` | new lemma, routine | 200–300 lines on `FT/UpperBounds.lean` |
+| (A2) Razborov under postselection: `|ΔPr(T|A)| ≤ 2|S|(k(1−q))^t / a` | new lemma, routine | 200–300 lines on `FT/Limits/NoiseThreshold/UpperBounds.lean` |
 | (B-upper) BCLLSU model: no postselected protocol, at any acceptance, outputs a non-stabilizer qubit above `(6−2√2)/7` | assembly of library results (`BoundMagic.Reach`, octahedron) plus gate teleportation and the depolarized-T membership | 400–700 lines |
 | (B-lower) Reichardt's tight distillation | known, large | 3000+ lines |
 | (C-upper) bi-entangling ⇒ postselected separability | inference to check; library has the bi-entangling set | 500–900 lines |

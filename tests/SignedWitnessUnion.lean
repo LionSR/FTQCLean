@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Location.SignedWitnessUnion
+import FTQCLean.FT.Noise.Location.SignedWitnessUnion
 import Mathlib.Data.Matrix.Basic
 
 /-! Exact shared-occurrence regressions for signed fault-path resummation. -/

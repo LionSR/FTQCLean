@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.Fibonacci.EncodedNoise
 import FTQCLean.FT.Threshold.Fibonacci.Recursion
-import FTQCLean.FT.Threshold.LevelReduction
+import FTQCLean.FT.Threshold.Reduction.LevelReduction
 
 /-!
 # The Fibonacci scheme as a level reduction

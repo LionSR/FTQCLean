@@ -60,7 +60,7 @@ To compute a table, build the imported modules once, then run
 prints CSV and accepts several input sizes.
 
 ```sh
-lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.FT.Readout.WireTime FTQCLean.Stabilizer.SingleDensity
+lake build FTQCLean.FT.Memory.CheckBudget.PackedPlan FTQCLean.FT.Readout.Bounds.WireTime FTQCLean.Stabilizer.CheckCost.Redundancy.SingleDensity
 lake env lean --run tools/single_budget.lean length 38 39 40
 lake env lean --run tools/single_budget.lean payload 1000 1000000 1000000000000
 lake env lean --run tools/single_budget.lean rate 34 100 390 1000
@@ -111,7 +111,7 @@ For sufficiency, construct commuting partial line spreads. At
 rank $s+2$, $s\ge6$, peel off $2^s$ tagged sites if at least five
 sites would remain. The suffix uses at most $s$ rows. Otherwise,
 above the small cases, use a suffix of length ten or eleven and
-an even prefix. [PacketLengths.lean](../../FTQCLean/Stabilizer/PacketLengths.lean)
+an even prefix. [Stabilizer/CheckCost/Packets/Lengths.lean](../../FTQCLean/Stabilizer/PacketLengths.lean)
 proves the needed lengths and [SpreadPasting.lean](../../FTQCLean/Stabilizer/SpreadPasting.lean)
 proves the composition. [ShortSpreads.lean](../../FTQCLean/Stabilizer/ShortSpreads.lean)
 and [SevenSpreads.lean](../../FTQCLean/Stabilizer/SevenSpreads.lean)
@@ -140,7 +140,7 @@ across rounds. For $J=10^6$, $p=10^{-8}$ and $\varepsilon=10^{-4}$
 the minimum for 1,000 logical qubits is 1,012 sites and the 99%
 rate minimum is 1,200. At $p=10^{-10}$ and $\varepsilon=10^{-5}$
 the 99.9% rate minimum is 16,000. See
-[MemorySingleExact.lean](../../FTQCLean/FT/MemorySingleExact.lean).
+[FT/Memory/BlockSize/SingleExact.lean](../../FTQCLean/FT/MemorySingleExact.lean).
 
 The classification concerns stabilizers. It does not classify
 unrestricted subspaces. The memory implication assumes perfect

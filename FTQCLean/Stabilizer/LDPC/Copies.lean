@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.LDPC.BoundedChecks
-import FTQCLean.Stabilizer.ErrorCopies
+import FTQCLean.Stabilizer.ErrorStructure.Barriers.ErrorCopies
 import FTQCLean.Circuit.Loss
 
 /-!

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.DecoderLaw
-import FTQCLean.FT.ThresholdTheorem
+import FTQCLean.FT.Decoding.DecoderLaw
+import FTQCLean.FT.Gadget.ThresholdTheorem
 
 /-!
 # The noiseless law of the observables at a fixed detector record
@@ -12,7 +12,7 @@ import FTQCLean.FT.ThresholdTheorem
 The law of the observables of a circuit without faults, with the detectors at a given record `d₀`
 (`ComposableFT.cleanObsLawAt`), and the decoded law of a circuit whose detectors are deterministic.
 If the detectors are at `d₀` with certainty, `cleanObsLawAt` is the noiseless law
-`ComposableFT.cleanObsLaw` of `FTQCLean.FT.DecoderLaw` (`ComposableFT.cleanObsLawAt_eq`).
+`ComposableFT.cleanObsLaw` of `FTQCLean.FT.Decoding.DecoderLaw` (`ComposableFT.cleanObsLawAt_eq`).
 
 ## Main definitions
 

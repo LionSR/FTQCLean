@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.ConcatDecoding
+import FTQCLean.Stabilizer.Concatenation.Decoding
 
 /-!
 # Classical linear codes as stabilizer codes
@@ -15,8 +15,8 @@ consists of the `Z`-type operators `Z^h = Z_1^{h_1} ⋯ Z_n^{h_n}` for `h` in th
 it encodes `dim C` qubits, and an `X`-type error `X^e` anticommutes with the generator of row
 `i` exactly when the bit `i` of the classical syndrome `H e` is `1`.
 
-This is the CSS code `CSSCode.zType C` of `FTQCLean.Stabilizer.ConcatDecoding`, with no `X`-type
-stabilizer and `Z`-type code `C^⊥`. That file proves the generators
+This is the CSS code `CSSCode.zType C` of `FTQCLean.Stabilizer.Concatenation.Decoding`, with no
+`X`-type stabilizer and `Z`-type code `C^⊥`. That file proves the generators
 (`CSSCode.zType_ofCheck_isGeneratedBy`), the number of encoded qubits (`CSSCode.numLogical_zType`)
 and the code space (`CSSCode.span_basisVec_eq_codeSpace_zType`); this file adds the description of
 the stabilizer as `{Z^h : h ∈ C^⊥}`, its rank, and the syndrome of a bit flip.

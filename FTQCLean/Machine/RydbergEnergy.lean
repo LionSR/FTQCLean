@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.RydbergPreparation
-import FTQCLean.Stabilizer.Hilbert.WorkspaceEnergy
+import FTQCLean.Stabilizer.Hilbert.Preparation.WorkspaceEnergy
 import Mathlib.Data.Nat.Log
 
 /-!

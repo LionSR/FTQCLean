@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Threshold
-import FTQCLean.FT.Tower.SiteLabels
+import FTQCLean.FT.Tower.BitCircuit.Threshold
+import FTQCLean.FT.Tower.BitCircuit.SiteLabels
 
 /-!
 # A measurement-free concatenated threshold theorem: coherent majority-vote error correction
@@ -16,8 +16,8 @@ compare the current states of the copies, taking the majority for any bit where 
 (p. 287), with fresh ancillas ("we only need to bring in a few ancilla bits, calculate the error
 syndrome in them, and then correct the state"), and with care over `Toffoli` gates, since a fault
 in one can corrupt both of its controls. `FTQCLean.FT.MeasurementFree.ClassicalThreshold` gives the
-one-level threshold for such a scheme, and `FTQCLean.FT.Tower.Threshold` (`BitTower`) the full
-tower with **measurement-based** EC (measurement into the register, classically controlled
+one-level threshold for such a scheme, and `FTQCLean.FT.Tower.BitCircuit.Threshold` (`BitTower`) the
+full tower with **measurement-based** EC (measurement into the register, classically controlled
 correction). This file gives the full tower with **coherent** EC, for a gate class closed under
 `FT`: no level uses intermediate measurements or classical control.
 

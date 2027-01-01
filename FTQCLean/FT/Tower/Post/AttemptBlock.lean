@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Post.BlockCompile
 import FTQCLean.FT.Tower.Post.AttemptFrame
-import FTQCLean.FT.Tower.CompileWellFormed
+import FTQCLean.FT.Tower.Gadgets.CompileWellFormed
 
 /-!
 # The attempt of a preparation is a block on fresh qubits

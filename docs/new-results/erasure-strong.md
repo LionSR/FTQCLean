@@ -14,7 +14,7 @@ There are $b,D>0$, independent of $n,M$ and the code, such that
 
 $$\log_2 M\ge nR \quad\Longrightarrow\quad F\le D e^{-bn}.$$
 
-The Lean statements are `Capacity.erasureChannel_strong_converse` and `Capacity.qubit_erasure_strong_converse` in [ErasureStrongConverse.lean](../../FTQCLean/Quantum/Channel/ErasureStrongConverse.lean). They cover general channels as encoders and decoders. The bound includes $p=1/2$.
+The Lean statements are `Capacity.erasureChannel_strong_converse` and `Capacity.qubit_erasure_strong_converse` in [Quantum/Channel/Erasure/StrongConverse.lean](../../FTQCLean/Quantum/Channel/ErasureStrongConverse.lean). They cover general channels as encoders and decoders. The bound includes $p=1/2$.
 
 There is also a finite converse for any $M$. Let $J$ be binomial with parameters $n,p$ and write $x_+=\max(x,0)$. Then
 
@@ -37,7 +37,7 @@ For $k=1000$, $p=1/100$ and $1-F\le2^{-40}$, the minimum length is **between 1,0
 | Converse on the first 1000 sites | 1000–1075 | 38 | Impossible |
 | Converse on the first 1076 sites | 1076–1079 | 40 | Impossible |
 
-At length below 1,000, the input dimension already precludes fidelity above $1/2$. For an interval starting at $m$, exceeding the cutoff on just those $m$ sites implies exceeding it over all $n\ge m$. This explains why only two tail certificates are needed. See [ErasureSizing.lean](../../FTQCLean/Quantum/Channel/ErasureSizing.lean) and the [kernel-checked tests](../../tests/ErasureSizing.lean). The integer sums use descending factorials up to the cutoff. There is no floating-point premise.
+At length below 1,000, the input dimension already precludes fidelity above $1/2$. For an interval starting at $m$, exceeding the cutoff on just those $m$ sites implies exceeding it over all $n\ge m$. This explains why only two tail certificates are needed. See [Quantum/Channel/Erasure/Sizing.lean](../../FTQCLean/Quantum/Channel/ErasureSizing.lean) and the [kernel-checked tests](../../tests/ErasureSizing.lean). The integer sums use descending factorials up to the cutoff. There is no floating-point premise.
 
 ## Proof of the converse
 
@@ -95,7 +95,7 @@ Apply this to $P/M^3$ and choose $j=\lfloor an/(1-r+\log(8e/w))\rfloor+1$. Both 
 
 ## Achievability and limitations
 
-The proof of `ErasureCapacity` already bounds the fraction of stabilizer codes with a particular nonzero logical class by $2^{k-n}$, using the counting of Gottesman, *Surviving as a Quantum Computer in a Classical World*, eq. (7.3). There are at most $4^j$ supported classes at $j$ losses. Preserve this factor at each layer while averaging over codes. Replacing it everywhere below the cutoff by $4^t$ and dropping the small-set probability recovers the previous bound.
+The proof of `Quantum/Channel/Erasure/Capacity.lean` already bounds the fraction of stabilizer codes with a particular nonzero logical class by $2^{k-n}$, using the counting of Gottesman, *Surviving as a Quantum Computer in a Classical World*, eq. (7.3). There are at most $4^j$ supported classes at $j$ losses. Preserve this factor at each layer while averaging over codes. Replacing it everywhere below the cutoff by $4^t$ and dropping the small-set probability recovers the previous bound.
 
 For an analytic sizing rule let $0<p<1$ and $x=(l+1)\log 2$. The sufficient redundancy in `Capacity.exists_erasure_of_margin` is
 

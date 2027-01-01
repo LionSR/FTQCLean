@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.UniversalityInfinite
+import FTQCLean.FT.Synthesis.Universality.Infinite
 
 /-!
 # Universality of Clifford plus any non-Clifford gate
@@ -12,10 +12,11 @@ The Clifford group together with any non-Clifford gate of determinant one genera
 subgroup of the special unitary group `SU(2^n)` (Theorem 6.9), for every number of qubits.
 
 The proof separates two cases. If the group is infinite, its closure contains the rotations about
-some Pauli matrix, and the theorem for Pauli rotations applies (`FTQCLean.FT.UniversalityInfinite`).
-A finite group that contains the Clifford unitaries of determinant one contains no other unitary
-(`FTQCLean.Clifford.Matrix.Maximal`). Both are proved for subgroups of `U(2^n)`; the phase
-extension of a closed subgroup of `SU(2^n)` is closed, which gives the statement for `SU(2^n)`.
+some Pauli matrix, and the theorem for Pauli rotations applies
+(`FTQCLean.FT.Synthesis.Universality.Infinite`). A finite group that contains the Clifford unitaries
+of determinant one contains no other unitary (`FTQCLean.Clifford.Matrix.Maximal`). Both are proved
+for subgroups of `U(2^n)`; the phase extension of a closed subgroup of `SU(2^n)` is closed, which
+gives the statement for `SU(2^n)`.
 
 Source: Gottesman, Section 6.5 (Theorem 6.9, p. 107); Nebe, Rains and Sloane,
 arXiv:math/0001038, Section 6.

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Cubic
-import FTQCLean.Stabilizer.TotalGates.WholePrice
+import FTQCLean.Stabilizer.CheckCost.TotalGates.WholePrice
 
 /-!
 # Readout at the transition to whole layers

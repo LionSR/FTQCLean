@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Fintype.FinThree
-import FTQCLean.FT.UniversalityToffoli
-import FTQCLean.FT.UniversalityInfinite
+import FTQCLean.FT.Synthesis.Universality.Toffoli
+import FTQCLean.FT.Synthesis.Universality.Infinite
 import FTQCLean.Clifford.DenseQuadratic
 /-!
 # Diagonal gates on two and three qubits in groups that are finite modulo phases

@@ -72,7 +72,7 @@ DKLP's \(.0114\). The Lean certificate for the cubic lattice,
 \section{What is proved in Lean}
 
 \texttt{Toric.prob\_fail\_le\_dklp} (module
-\texttt{FTQCLean.FT.Counting.ToricDKLP}): for local stochastic \(Z\)
+\texttt{FTQCLean.FT.Counting.Toric.DKLP}): for local stochastic \(Z\)
 errors of rate \(p\) with \(2\lambda\sqrt p<1\), \(\lambda=2.7757\),
 perfect syndromes and any minimum-weight decoder of the \(L\times L\)
 toric code, the logical failure probability is at most
@@ -91,7 +91,7 @@ checked by the kernel (\texttt{SqWalk.card\_SA\_le\_cert6}).
 
 With faulty syndromes,
 \texttt{Toric.Spacetime.prob\_logicalFailure\_le\_dklp} (module
-\texttt{FTQCLean.FT.Counting.SpacetimeDKLP}) bounds the failure
+\texttt{FTQCLean.FT.Counting.Toric.SpacetimeDKLP}) bounds the failure
 probability of the library's spacetime decoder, with integer costs
 matched to the log-odds of data faults (rate \(p\)) and readout faults
 (rate \(q\)), by

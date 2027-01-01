@@ -12,7 +12,7 @@ below produce the witness table and use the same bit-mask conventions as `SelfDu
 - `wit.c`: Gray-code search of the 2^22 words of each `E(λ) = graph ⊕ annihilator` for a word of
   weight ≤ 8. It writes wit.txt with `c p wx wz minweight`.
 - `mkdata.py`: adds the inverse column `q` and writes
-  `FTQCLean/Stabilizer/SelfDual24Order23Data.lean`.
+  `FTQCLean/Stabilizer/CodeFamilies/SelfDual24Order23Data.lean`.
 - `chk.py`: an independent Python check of every row.
 
 ## Weights

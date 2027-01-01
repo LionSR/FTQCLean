@@ -61,7 +61,7 @@ what certifies the lemma, and I have checked it.
 
 ## 2. Lemma 3: correct
 
-I checked each part against `Reduction.lean`, `Dim/Probability.lean` and `Dim/Dual.lean`.
+I checked each part against `Reduction.lean`, `FT/LocalDecoder/SweepRule/HigherDimension/Probability.lean` and `FT/LocalDecoder/SweepRule/HigherDimension/Dual.lean`.
 
 - **Coordinates.** `st_succ` reads `st P (h+1) k c = half … (!k) (dualCell c)`, and `dualCell (v, S) = (−v, Sᶜ)`
   holds exactly, with no shift. So the vertex in half round `h` is `(−1)^h` times the vertex in

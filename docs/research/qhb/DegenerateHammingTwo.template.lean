@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.RainsSmall
+import FTQCLean.Stabilizer.Bounds.RainsSmall
 
 /-!
 # Degenerate distance-5 stabilizer codes on at most 59 qubits

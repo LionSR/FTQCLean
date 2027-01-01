@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.CubicTransfer
-import FTQCLean.Stabilizer.TotalGates.CubicMinimum
+import FTQCLean.Stabilizer.CheckCost.TotalGates.CubicMinimum
 
 /-!
 # Equal extra gates above the two actual minima

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Register.Circuit
-import FTQCLean.FT.Tower.LevelTower
+import FTQCLean.FT.Tower.Gadgets.LevelTower.Tower
 
 /-!
 # One level of encoding into registers

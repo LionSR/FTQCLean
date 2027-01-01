@@ -6,7 +6,7 @@ with no gap (`referee_rains_thm15.md`).** The parts were found and checked acros
 - the `w` and `wB` family: tcount session, `rains_w_family.md`, 63973b46;
 - the `wS` family: proved independently in `qhb_crude_route.md` §12 (8) (e555e679) and in
   `rains_w_family.md` (52883609);
-- the padding lift: referee session, `RainsGeneral.lean`.
+- the padding lift: referee session, `Quantum/Code/Rains/General.lean`.
 
 The `w` family proof has been refereed independently (§7), and the whole note by an outside
 referee (`referee_rains_thm15.md`, on `claude/eager-pasteur-1slsni`).
@@ -209,7 +209,7 @@ In particular **`wS ≥ 0`**, and `wS_1 = 0`. Equivalently,
 
 So no `((6t − 2, 2, 2t + 1))` code exists, hence none with `K ≥ 2`.
 
-**Shorter lengths: the padding lift** (referee session, `RainsGeneral.lean`).
+**Shorter lengths: the padding lift** (referee session, `Quantum/Code/Rains/General.lean`).
 - Let `C` have length `N − m` and `K ≥ 2`. Then `C ⊗ |0⟩^{⊗m}` has length `N`, the same `K`,
   and distance at least that of `C`.
 - Its enumerators are `A(x+y)^m`, `B(x+y)^m` and `S(2y)^m`.
@@ -243,7 +243,7 @@ has `K ≤ 1`. ∎
 | Lemma C: series | `qhb/rains_wS_proof_check.py` | exact |
 | Lemma C: cubic identity | `qhb/rains_wS_proof_check.py` | symbolic |
 | Padding lift | `qhb/rains_lift.py` (referee session) | `t = 7, 8, 9`, `m ≤ 5` |
-| Padding lift | `RainsGeneral.lean` | Lean, `t ≤ 9` |
+| Padding lift | `Quantum/Code/Rains/General.lean` | Lean, `t ≤ 9` |
 
 The independent referee of Lemma B, as an outsider, re-derived each step and checked every
 identity, symbolically where the step involves no product of variable length. It found no error.
@@ -252,7 +252,7 @@ elementary by hand.
 
 ## 8. Lean
 
-- Per `t`: `RainsGeneral.lean` covers `t ≤ 9` (certificates and lifts by `decide +kernel`). The
+- Per `t`: `Quantum/Code/Rains/General.lean` covers `t ≤ 9` (certificates and lifts by `decide +kernel`). The
   closed forms give integer certificates for any `t` instantly.
 - For every `t`, Lemmas B and C can be done with `PowerSeries`: composition with
   `z = −s/(4+3s)`, and residues as coefficient extraction. The cubic identities are then

@@ -1,5 +1,5 @@
 """Rigorous-threshold estimate for MWPM on Fowler's circuit (library link rates,
-FT/FowlerCircuit/LinkRates.lean, h = p, basis Z, bulk).  Failure needs a path of length m >= d
+FT/Surface/FowlerCircuit/LinkRates.lean, h = p, basis Z, bulk).  Failure needs a path of length m >= d
 between the boundaries with (unweighted MWPM) >= m/2 faulty links, or (weighted MWPM,
 log-likelihood weights) faulty weight >= half.  Union bound: sum over walks of prod_e f_e with
   weighted:   f_e = 2 sqrt(eps_e (1 - eps_e)) ~ 2 sqrt(r_e p)       (Bhattacharyya)

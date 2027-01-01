@@ -168,19 +168,19 @@ classical decoding.
 
 The support reduction has three parts.
 
-1. [`CatNoise`](../../FTQCLean/Machine/Transport/CatNoise.lean) and
-   [`CatBatch`](../../FTQCLean/Machine/Transport/CatBatch.lean) permit
+1. [`Machine/Transport/Cat/Noise.lean`](../../FTQCLean/Machine/Transport/CatNoise.lean) and
+   [`Machine/Transport/Cat/Batch.lean`](../../FTQCLean/Machine/Transport/CatBatch.lean) permit
    arbitrary joint matrices on the union of the specified faulty wires
    at each factory cut. A clean row flip symmetry is retained even if
    other rows are noisy.
 2. A data charge exposes that qubit and its partner arms in both banks.
-   [`CatExposure`](../../FTQCLean/Machine/Transport/CatExposure.lean)
+   [`Machine/Transport/Cat/Exposure.lean`](../../FTQCLean/Machine/Transport/CatExposure.lean)
    pushes interleaved contact faults to the end within this region.
-   [`CatReadout`](../../FTQCLean/Machine/Transport/CatReadout.lean)
+   [`Machine/Transport/Cat/Readout.lean`](../../FTQCLean/Machine/Transport/CatReadout.lean)
    contracts the resulting measured state. The Pauli span accounts for
    measurement toggles and data errors on the same charge.
-3. [`PermutationKraus`](../../FTQCLean/FT/PermutationKraus.lean) and
-   [`PermutationMemory`](../../FTQCLean/FT/PermutationMemory.lean)
+3. [`FT/Gadget/PermutationCat/Kraus.lean`](../../FTQCLean/FT/PermutationKraus.lean) and
+   [`FT/Gadget/PermutationCat/Memory.lean`](../../FTQCLean/FT/PermutationMemory.lean)
    extract an actual history witnessing any violation of a linear
    constraint. On a good set, every corrected branch on the code equals
    a scalar times its projector. The scalar is independent of the
@@ -293,7 +293,7 @@ decoder's share of the distance witness. This works even when both
 histories have the same logical error. A centered measurement test
 annihilates pairs where both operators are scalar on the code.
 [`PairedRecords`](../../FTQCLean/FT/Decoding/PairedRecords.lean)
-and [`PermutationPairs`](../../FTQCLean/FT/PermutationPairs.lean)
+and [`FT/Gadget/PermutationCat/Pairs.lean`](../../FTQCLean/FT/PermutationPairs.lean)
 supply these witnesses to the library's
 [`SyndromeTransfer`](../../FTQCLean/FT/Decoding/SyndromeTransfer.lean)
 complex cluster sum. The proof sums all distant faults before taking the
@@ -397,9 +397,9 @@ on a subset. The exact-mask argument here uses the local substitutions.
 
 ### Which physical perturbations suffice
 
-[`CatAmplitude`](../../FTQCLean/Machine/Transport/CatAmplitude.lean)
+[`Machine/Transport/Cat/Amplitude.lean`](../../FTQCLean/Machine/Transport/CatAmplitude.lean)
 proves contraction of each substituted instrument from the elementary
-operators. [`CatPerturbations`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
+operators. [`Machine/Transport/Cat/Perturbations.lean`](../../FTQCLean/Machine/Transport/CatPerturbations.lean)
 supplies a specific assignment. All listed errors have $\|U-I\|_{2\to2}\le\eta$.
 The order inside each cut can be chosen arbitrarily and fixed. Identity
 slots are allowed.

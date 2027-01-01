@@ -1,7 +1,7 @@
 # Lake's Gerrymandered pattern at finite speed: collapse to one pair
 
 Status: plan and numerics. **Nothing here is proved.** This note covers the last missing
-input to `LakeFin.pattern_slow_of_perturb` (`FTQCLean/FT/Lake/FiniteVGerry.lean`), which turns
+input to `LakeFin.pattern_slow_of_perturb` (`FTQCLean/FT/LocalDecoder/Lake/FiniteVGerry.lean`), which turns
 the `v = ∞` analysis of `LakeInf` into a lower bound at finite speed `v`.
 
 Source: E. Lake, arXiv:2506.03266, proposition "Gerrymandering" and Definition 3.1. Lake does the
@@ -186,7 +186,7 @@ a separate step (see `LakeFin.ErosionV`, `FiniteVDecoupleMin` and `docs/research
 ## Status
 
 - Interface: `LakeFin.pattern_slow_of_perturb` (matching-growth branch, commit abb6752).
-- Milestone 1, proved (`FTQCLean/FT/Lake/FiniteVRetard.lean`): retarded distance to an
+- Milestone 1, proved (`FTQCLean/FT/LocalDecoder/Lake/FiniteVRetard.lean`): retarded distance to an
   approaching track, clear back-cones, ray continuation and leaks, and the independent motion of
   separated anyons.
 - Collapse lemma: not proved. Next steps: one clean phase (all ends move as at `v = ∞` while the
@@ -198,7 +198,7 @@ a separate step (see `LakeFin.ErosionV`, `FiniteVDecoupleMin` and `docs/research
 bounded time.
 
 **Proved in Lean** (standard axioms only):
-- `FTQCLean/FT/Lake/FiniteVRetard.lean` (this branch):
+- `FTQCLean/FT/LocalDecoder/Lake/FiniteVRetard.lean` (this branch):
   - retarded distance to an approaching track: `Mp/Mm_pos_le_of_track`, with bound
     `min ((j+1) v) (distance + j)`;
   - clear back-cones and clear rays: `Mp/Mm_eq_zero_or_lt(_of_ray)`;

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.FT.Reliability.Entropy.SymmetricEntropy
-import FTQCLean.FT.Assumptions.DephasingStorage
+import FTQCLean.FT.Noise.DephasingStorage
 
 /-!
 # Entropy contraction for an involution

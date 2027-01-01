@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.LDPC.BoundedChecks
-import FTQCLean.Stabilizer.LogicalCounting
+import FTQCLean.Stabilizer.ErrorStructure.Erasure.LogicalCounting
 import FTQCLean.ForMathlib.LinearAlgebra.FinrankMap
 
 /-!

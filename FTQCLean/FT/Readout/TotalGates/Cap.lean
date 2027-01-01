@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Readout.TotalGates.EdgeTest
 import FTQCLean.FT.Readout.TripartiteLatin.Reduced
 import FTQCLean.FT.Readout.TripartiteLatin.Faster
-import FTQCLean.Stabilizer.TripartiteLatin.Window
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Window
 
 /-!
 # Minimum total gates under a resource cap

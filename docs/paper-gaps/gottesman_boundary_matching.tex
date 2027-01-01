@@ -70,7 +70,7 @@ matched to its own defect, so the unique perfect matching sends every defect to
 the boundary.
 
 The counterexample is \leanid{MatchingDecoder.printedBoundaryGraph_fails} in
-\texttt{FTQCLean/Binary/MatchingDecoderReduction.lean}, for every $C>1$.
+\texttt{FTQCLean/Binary/Matching/DecoderReduction.lean}, for every $C>1$.
 
 \section{The corrected statement}
 Join the virtual nodes pairwise, with weight $C$ (cost $0$). A matching of this
@@ -84,8 +84,8 @@ its pairs along shortest paths gives a chain with the measured syndrome and of
 minimum weight among all chains with that syndrome.
 
 The formal statements, on an arbitrary finite graph whose open vertices are the
-rough boundaries, are in \texttt{FTQCLean/Binary/MatchingDecoder.lean} and
-\texttt{FTQCLean/Binary/MatchingDecoderReduction.lean}:
+rough boundaries, are in \texttt{FTQCLean/Binary/Matching/Decoder.lean} and
+\texttt{FTQCLean/Binary/Matching/DecoderReduction.lean}:
 \begin{itemize}
 \item chains to pairings, \leanid{MatchingDecoder.exists_matching_le}: every chain
   gives a pairing of its defects, each matched to another defect or to the
@@ -104,7 +104,7 @@ For the surface code with boundaries of \S17.1.4, the decoder corrects every $Z$
 error $z$ with $2|z|<d\le d_Z$ and every $X$ error $x$ with $2|x|<d\le d_X$
 (\leanid{BoundedSurface.Cellulation.matching_corrects},
 \leanid{BoundedSurface.Cellulation.matching_corrects_X} in
-\texttt{FTQCLean/Codes/Quantum/BoundedSurfaceMatching.lean}).
+\texttt{FTQCLean/Codes/Quantum/Surface/BoundedMatching.lean}).
 
 Dennis, Kitaev, Landahl and Preskill~\cite{DKLP02}, \S5.1, state only that the
 minimum-weight chain with given boundary is found ``using standard algorithms'',

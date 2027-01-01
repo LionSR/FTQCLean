@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Quantum.Channel.Twirling
-import FTQCLean.Stabilizer.HashingBound
+import FTQCLean.Stabilizer.Bounds.HashingBound
 
 /-!
 # Entanglement distillation and quantum repeaters
@@ -31,7 +31,7 @@ the label. So the one-way hashing protocol built from a stabilizer code and a de
 turns a Bell-diagonal state with label distribution `p` into the Bell-diagonal state of the
 residual errors, and its fidelity (weight on labels in `Ŝ`) is the success probability of the
 code on the Pauli channel `p` (BDSW, the equivalence of one-way purification protocols and
-quantum error-correcting codes). With the hashing bound of `FTQCLean.Stabilizer.HashingBound`
+quantum error-correcting codes). With the hashing bound of `FTQCLean.Stabilizer.Bounds.HashingBound`
 this gives the **hashing protocol**: one-way distillation at every rate `R < 1 - H(q)` from
 Bell-diagonal pairs with independent labels of distribution `q`.
 

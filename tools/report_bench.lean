@@ -3,13 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Noise.ReportCodec
+import FTQCLean.FT.Noise.Reports.Codec
 
 /-!
 # Round-trip check for the report encoder
 
 Run `lake env lean --run tools/report_bench.lean` after building
-`FTQCLean.FT.Noise.ReportCodec`. The timings are diagnostics. The
+`FTQCLean.FT.Noise.Reports.Codec`. The timings are diagnostics. The
 round-trip theorem and the word-size certificates are independent of them.
 -/
 

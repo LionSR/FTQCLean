@@ -14,7 +14,7 @@ existing one and use it, or generalize it; do not set up a parallel core.
    `QNoise` (built by `QNoise.ofKraus`); Hamiltonian `HamNoise.HamModel`; leakage/loss `IsLRU`, `LossPattern`.
 6. Decoders: classical `Decoder` on `DistProblem`; ideal `QCode.IdealDecoder` (= `BlockCode.D`, `filt`).
 7. FT gadgets: `IsFTGate/IsFTPrep/IsFTEC`, `FTProtocol`; table of gadgets `Kit`. ExRecs: `FT/ExRec/Generic`,
-   `HilbertBenign.Malignant`. `Book`/`Net` only inside `FT/AharonovBenOr`.
+   `HilbertMB.MBSim.Malignant`. `Book`/`Net` only inside `FT/AharonovBenOr`.
 8. Levels and thresholds: every level theorem is a `LevelReduction` or a `LevelReduces`; every threshold is
    a corollary of `threshold_exists_level` / `statDist_le_thresholdRate_pow_of_exRecs` or a `BadFamily` bound.
 9. Magic: `FCircuit`/`ILevel`/`MagicIn` in towers, `FTProtocol` gadgets, `DistTree` for distillation.

@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.AharonovBenOr.Codes.BasicErrors
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.FourierSyndrome
 import FTQCLean.Quantum.Channel.Operations
-import FTQCLean.Stabilizer.GaloisCodewords
+import FTQCLean.Stabilizer.Qudit.GaloisCodewords
 
 /-!
 # Codes from cosets of two linear codes

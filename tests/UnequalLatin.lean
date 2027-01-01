@@ -3,12 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TotalGates.Thirds
-import FTQCLean.FT.Readout.EdgeTest
+import FTQCLean.Stabilizer.CheckCost.TotalGates.Thirds
+import FTQCLean.FT.Readout.Bounds.EdgeTest
 import FTQCLean.FT.Readout.TotalGates.Weights
 import FTQCLean.FT.Readout.TripartiteLatin.PanelStep
 import FTQCLean.FT.Readout.TripartiteLatin.Unequal
-import FTQCLean.Stabilizer.TripartiteLatin.Square
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Construction.Square
 
 /-!
 # Unequal panels at one trillion logical qubits

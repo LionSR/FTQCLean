@@ -67,8 +67,8 @@ symplectic form, act as logical $H$ and $S$, and have spread $1$ and $2$
 
 The joint-frame distance property for layers that exchange or couple the two
 sectors (CNOT, fold-$H$ and fold-$S$) is now proved on fold-symmetric CSS
-codes in \texttt{FTQCLean/FT/AFTJoint.lean} and
-\texttt{FTQCLean/FT/AFTJointLayers.lean}: $t = 1$ in virtual coordinates
+codes in \texttt{FTQCLean/FT/AlgorithmicFT/Fold/Joint.lean} and
+\texttt{FTQCLean/FT/AlgorithmicFT/Fold/JointLayers.lean}: $t = 1$ in virtual coordinates
 (\leanid{AFT.JointCircuit.dist_spread}) and $d \le 2|f|$ ($t = 2$) in
 physical qubit positions (\leanid{AFT.JointCircuit.dist_spread_two}),
 giving SI Theorem~10 and SI Theorem~11 in Born-rule form on the surface code
@@ -76,7 +76,7 @@ with no layer hypothesis (\leanid{AFT.FoldCode.surface_tvDist_born_le},
 \leanid{AFT.FoldCode.surface_tvDist_born_le_si11}), as well as at every
 stage of circuits with mid-circuit measurements and fresh blocks
 (\leanid{AFT.MidSchedule.dist_spread_at},
-\texttt{FTQCLean/FT/AFTMidCircuit.lean}). Separately, for transversal CSS
+\texttt{FTQCLean/FT/AlgorithmicFT/Adaptive/MidCircuit.lean}). Separately, for transversal CSS
 circuits without $H$ or $S$ gates, circuit-level syndrome extraction (one
 noisy extraction round per step under circuit-level local stochastic or
 depolarizing noise) is proved in \texttt{FTQCLean/FT/AlgorithmicFT/Threshold.lean}

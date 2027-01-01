@@ -1,9 +1,9 @@
 # A direct route to the quantum Hamming bound for every qubit code
 
 Status: **proved in Lean.** (★) for every `t` and `n ≥ 6t − 1`:
-`QCode.hamming_bound_of_six_mul_sub_one_le'` (`QHBAll.lean`). With Rains' bound for every `t`
-(`QCode.six_mul_sub_one_le_card_of_distGE`, `RainsFinal.lean`), Zhang–Chen's Theorem 1 for every
-qubit code, every `n` and `d`: `QCode.hamming_bound_qubit` (`QHBEvery.lean`). The paper proof:
+`QCode.hamming_bound_of_six_mul_sub_one_le'` (`Quantum/Code/HammingBound/All.lean`). With Rains' bound for every `t`
+(`QCode.six_mul_sub_one_le_card_of_distGE`, `Quantum/Code/Rains/Final.lean`), Zhang–Chen's Theorem 1 for every
+qubit code, every `n` and `d`: `QCode.hamming_bound_qubit` (`Quantum/Code/HammingBound/Every.lean`). The paper proof:
 - §§1–5 and §7 are proofs.
 - §6 is an exact computer check for `t ≤ 59`.
 - §7 uses explicit numerical constants, certified by ball arithmetic (`crude_closing_arb.py`).
@@ -398,7 +398,7 @@ It should be resolved by:
 **In the library now:**
 - shadow positivity and the shadow MacWilliams identity for every qubit code, impure included;
 - the shadow-LP non-existence theorem for every `K ≥ 2^{n−r}`;
-- Rains by per-`t` certificates: `t ≤ 3` for every code (`HammingFive`, `HammingSmall`), and
+- Rains by per-`t` certificates: `t ≤ 3` for every code (`Quantum/Code/HammingBound/Five.lean`, `Quantum/Code/HammingBound/Small.lean`), and
   `t ≤ 7` for stabilizer codes (`StabCode.rains_odd`).
 
 `ImpureCodeQuditShadow.lean` has the qudit analogue: `quditShadowCoeff_nonneg` and
@@ -465,7 +465,7 @@ python-flint fmpq, Bland's rule).
 - *Size.* The certificates are small: at most 9 digits at `t = 6`, compared with 38 digits from
   the floating-point search at `t = 4`. Files: `qhb/rains_certs/t1.json` … `t9.json` (at most 11 digits at `t = 9`).
 - *Lean.* Per `t`, they fit `QCode.not_distGE_of_shadowLP_le` and `decide` as in
-  `HammingFive`. The `t = 2` certificate is exactly the library's `n = 10` one.
+  `Quantum/Code/HammingBound/Five.lean`. The `t = 2` certificate is exactly the library's `n = 10` one.
 
 **(2) Which constraints matter.** The LP stays infeasible (`t ≤ 5`) when every `A_i` with
 `i ≥ d` is made free. It becomes feasible when all `A_i`, `i ≥ 1`, are made free. So the
@@ -674,8 +674,8 @@ both proofs are refereed.
 - Rains for impure codes is proved, by exact certificates, for `t ≤ 80` (closed form, §12 (6)),
   at `n = 6t − 2`. This covers all `n` only once the lengthening lemma for `QCode` is proved.
 - For every `t`: proved on paper (§12 (8) and the Theorem after it), with the `w` family from the
-  tcount session, and in Lean (`QCode.six_mul_sub_one_le_card_of_distGE`, `RainsFinal.lean`; the
-  lengthening lemma is `QCode.not_distGE_of_lift_le`, `RainsLift.lean`). The Bell-form `K = 1` route
+  tcount session, and in Lean (`QCode.six_mul_sub_one_le_card_of_distGE`, `Quantum/Code/Rains/Final.lean`; the
+  lengthening lemma is `QCode.not_distGE_of_lift_le`, `Quantum/Code/Rains/Lift.lean`). The Bell-form `K = 1` route
   does not work for impure codes
   (§12 (5)).
 
@@ -686,8 +686,8 @@ too.
 
 **Common data.** All quantities are real numbers (`ℝ`), with `t ≥ 1`, `n ≥ 6t − 1` and
 `1 ≤ s ≤ 2t`.
-- `V = volume t n` and `L(s) = lloyd t n s` (`HammingSmall`).
-- `B(s) = QHBGen.B t n s` (`HammingSmall`), as an `ℕ` cast to `ℝ`.
+- `V = volume t n` and `L(s) = lloyd t n s` (`Quantum/Code/HammingBound/Small.lean`).
+- `B(s) = QHBGen.B t n s` (`Quantum/Code/HammingBound/Small.lean`), as an `ℕ` cast to `ℝ`.
 - `R(s) = V B(s) / L(s)²`.
 - `n₀ = 6t − 1`.
 - `w(N, k) = 3^k C(N, k)`.

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.QuantumConstacyclic
-import FTQCLean.Stabilizer.FieldSingleton
+import FTQCLean.Stabilizer.Qudit.FieldSingleton
 import FTQCLean.Classical.Cyclic.QuantumRS
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 

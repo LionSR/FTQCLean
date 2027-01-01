@@ -21,14 +21,14 @@ are not part of any Lean proof. The Lean files re-check the data they use with `
   four minutes.
 - `dualbasis.py` computes a dual basis `h_i`, `phi_k` of the code with
   `1 = H^T Phi + Hh H + L^T L` over `F_2`. This is the data used in
-  `FTQCLean/FT/Tower/Hamming/Q15Code.lean` to describe the stabilizer cosets.
+  `FTQCLean/FT/Tower/Codes/Hamming/Q15Code.lean` to describe the stabilizer cosets.
 
 The instruction lists of `design.py` agree with `prepZero 4`, `prepPlus 4` and `ecList 4` of
-`FTQCLean/FT/Tower/Hamming/Gadgets.lean`, which defines them for every `r`. The rules of
+`FTQCLean/FT/Tower/Codes/Hamming/Gadgets.lean`, which defines them for every `r`. The rules of
 `design.py` are `Q15.ruleZero`, `Q15.rulePlus` and `Q15.ruleEC` of
-`FTQCLean/FT/Tower/Hamming/Q15Rules.lean`, and the fault-free checks are evaluated by the kernel
+`FTQCLean/FT/Tower/Codes/Hamming/Q15Rules.lean`, and the fault-free checks are evaluated by the kernel
 (`Q15Checks.lean`, `Q15ECRun.lean`, `Q15ECInput.lean`, `Q15ECCheck.lean`). The single-fault
 checks are proved in the kernel as well: `Q15.singleFault` of
-`FTQCLean/FT/Tower/Hamming/Q15Register.lean`, from the signature sweeps of
+`FTQCLean/FT/Tower/Codes/Hamming/Q15Register.lean`, from the signature sweeps of
 `Q15ECSingle.lean`, `Q15PrepZero.lean` and `Q15PrepPlus.lean`; see
 `docs/paper-gaps/yk22_registers.tex`.

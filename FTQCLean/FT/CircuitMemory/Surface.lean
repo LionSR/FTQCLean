@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitMemory.Extraction
-import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.ProductCodes.HGP
 
 /-!
 # The four-slot schedule of the unrotated surface code
 
 We schedule the checks of the unrotated surface code of distance `m + 1` on the qubits
-`(Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)` of `surfaceCode m` (`Stabilizer/HGP.lean`), as
-four-slot checks.
+`(Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)` of `surfaceCode m`
+(`Stabilizer/ProductCodes/HGP.lean`), as four-slot checks.
 
 * The `X`-check `(i, c)` (`i < m`, `c ≤ m`) acts on the vertical edges `(i, c)`, `(i + 1, c)` and
   the horizontal edges `(i, c)`, `(i, c - 1)` (when present); the `Z`-check `(r, j)` (`r ≤ m`,
@@ -22,7 +22,8 @@ four-slot checks.
   hook errors never decrease the distance. Dually, the logical `X` is a row `xrow r` of vertical
   edges and every `Z`-check meets only one row.
 
-`FT/CircuitTV/UnrotatedSurface.lean` proves the circuit distance and the threshold of its memory.
+`FT/CircuitMemory/TimeVarying/UnrotatedSurface.lean` proves the circuit distance and the threshold
+of its memory.
 
 ## Main results
 

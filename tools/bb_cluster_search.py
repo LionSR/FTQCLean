@@ -5,7 +5,7 @@
 
 For each code this rewrites the tables of `FTQCLean/Stabilizer/<code>/Data.lean` (everything after
 `qubitEquiv`), the chunks `FTQCLean/Stabilizer/<code>/Search<i>.lean` and the theorem
-`grow_frontier` of `FTQCLean/Stabilizer/BivariateBicycle<n>.lean`. The search is
+`grow_frontier` of `FTQCLean/Stabilizer/GroupAlgebra/BivariateBicycle<n>.lean`. The search is
 `ClusterSearch.grow`, simulated here node for node; with `--check` it only runs the search, and
 also checks that it fails when asked for a distance one larger.
 

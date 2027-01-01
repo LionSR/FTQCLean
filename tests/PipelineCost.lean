@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.BalancedCost
+import FTQCLean.FT.Readout.Bounds.BalancedCost
 
 /-!
 # Small executable checks of the pipelined resource calculation

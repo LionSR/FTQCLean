@@ -106,7 +106,7 @@ the threshold (\leanid{Toric.Spacetime.eventually_prob_logicalFailure_le}).
 The count is now a named hypothesis,
 \leanid{Toric.Spacetime.PolygonCount} (the simple cycles of $n\ge L$ links
 number at most $K\mu^n$), and the arithmetic from it to the printed numbers is
-derived (\texttt{FTQCLean/FT/Counting/ToricConnectiveNumbers.lean}). Since
+derived (\texttt{FTQCLean/FT/Counting/SelfAvoidingWalks/Numbers.lean}). Since
 $4\cdot4.684^2=87.76\ldots<87.8$, $\mu\le4.684$ and $\tilde p<1/87.8$ give
 $2\mu\sqrt{\tilde p}<1$
 (\leanid{Toric.Spacetime.two_mul_mu_sqrt_lt_one_of_lt}); since $p(1-p)$
@@ -145,7 +145,7 @@ $\mu\le4.684$, which is not proved and stays the hypothesis.
 
 \section{2D plane polygon count, printed $p\le0.0373$, and $\mu=3$ (2026-12-28)}
 The same architecture is now formalized for the 2D toric lattice with perfect
-syndrome measurements in \texttt{FTQCLean/FT/Counting/ToricConnectiveNumbers.lean}:
+syndrome measurements in \texttt{FTQCLean/FT/Counting/SelfAvoidingWalks/Numbers.lean}:
 \begin{itemize}
 \item \leanid{Toric.PolygonCountPlane}: the named hypothesis that simple cycles
   of $n\ge L$ edges on the 2D torus number at most $K\mu^n$.
@@ -172,7 +172,7 @@ hypotheses remain unproved.
 \section{Unconditional 4-cycle-free bounds: $\mu_2 = 2.8313$ and $\mu_3 = 4.8646$ (2026-12-30)}
 To narrow the gap between the crude non-backtracking bounds ($\mu_2=3$,
 $\mu_3=5$) and the numerical connective constants,
-\texttt{FTQCLean/FT/Counting/ToricConnectiveFourCycle.lean} formalizes a
+\texttt{FTQCLean/FT/Counting/SelfAvoidingWalks/FourCycle.lean} formalizes a
 3-state transfer-matrix automaton that excludes both immediate reversals
 and 4-step plaquette closures $(a,b,-a,-b)$ on any $D$-regular direction
 alphabet (\leanid{FourCycleWalk.card_validWords_le},
@@ -207,8 +207,8 @@ constants).
 
 \section{Certified finite-memory SAW bounds: $\mu_2 = 2.745$ ($p\le0.03435$) and $\mu_3 = 4.808$ ($p,q\le0.010934$) (2026-12-30)}
 To push the unconditional bounds significantly closer to the printed estimates,
-\texttt{FTQCLean/FT/Counting/ToricConnectiveMemory.lean} and
-\texttt{FTQCLean/FT/Counting/ToricConnectiveMemoryData.lean} formalize a general
+\texttt{FTQCLean/FT/Counting/SelfAvoidingWalks/Memory.lean} and
+\texttt{FTQCLean/FT/Counting/SelfAvoidingWalks/MemoryData.lean} formalize a general
 symmetry-reduced finite-memory self-avoiding walk (SAW) transfer-matrix engine
 (\leanid{MemSAW.SAWCert}, \leanid{MemSAW.SAWCert.card_sawWords_le},
 \leanid{MemSAW.card_simpleCycles_le_of_cert}): any simple path on the 2D torus
@@ -238,9 +238,9 @@ integer Perron certificates stored in balanced lookup trees gives:
 \end{itemize}
 
 \section{Forbidden-offset SAW automata: 2D $m=12$ ($p\le0.03523$) and 3D $m=10$ ($p,q\le0.011153$) (2026-12-30)}
-\texttt{FTQCLean/FT/Counting/ToricConnectiveForb.lean} (with kernel-verified
-tables in \texttt{ToricConnectiveForb2DData.lean} and
-\texttt{ToricConnectiveForb3DData.lean}) compresses full-history finite-memory
+\texttt{FTQCLean/FT/Counting/SelfAvoidingWalks/Forb.lean} (with kernel-verified
+tables in \texttt{FT/Counting/SelfAvoidingWalks/Forb2DData.lean} and
+\texttt{FT/Counting/SelfAvoidingWalks/Forb3DData.lean}) compresses full-history finite-memory
 automata by $5$--$10\times$ via a generic symmetry-reduced forbidden-offset
 automaton engine (\leanid{ForbSAW.ForbCert},
 \leanid{ForbSAW.ForbCert.run_sound_of_allNoLoop},

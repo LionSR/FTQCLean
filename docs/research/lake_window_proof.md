@@ -1572,7 +1572,7 @@ s ≤ τv/Q + (level-(k−1) term) is accepted, with the premise stated explicit
 - The earlier O(τ²v/μ) objection is withdrawn.
 
 **Erratum to §23(1) (debris count).** `GacsM`
-(`FTQCLean/FT/Lake/GacsM.lean`):
+(`FTQCLean/FT/LocalDecoder/Lake/GacsM.lean`):
 - **Definitions:**
   - `Good S k x`: x ∈ S and every y ∈ S with |y − x| ≤ LL k = (μ+1)Q^k satisfies
     |y − x| ≤ hh k = Q^k − 1.

@@ -1,6 +1,7 @@
 import FTQCLean.Quantum.BoundMagic.EveryN
 
-/-! Regression checks for multi-qubit bound magic (`BoundMagic/EveryN.lean` and `MultiQubit.lean`). -/
+/-! Regression checks for multi-qubit bound magic (`BoundMagic/EveryN.lean` and `MultiQubit.lean`).
+-/
 
 open BoundMagic Matrix
 

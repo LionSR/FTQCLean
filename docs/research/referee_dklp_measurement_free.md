@@ -16,7 +16,7 @@ stated: Pauli noise only, perfect encoding, `L` fault-free final rounds, fresh a
 - On a Pauli-error code state, an eigenstate of `X_l` with eigenvalue `(−1)^{s_l}`, this leaves
   `a_l` in `|±⟩`, and `H` gives `|s_l⟩`.
 - `CCZ(a_l, a_l', f)` applies `Z_f^{s_l s_l'}`. With `l, l'` the forward edges `(v,{i})`,
-  `(v,{j})` of `f = (v,{i,j})`, this is `toomRule` (`Dim/Model.lean`: `∏ i ∈ S, s (v, {i})`).
+  `(v,{j})` of `f = (v,{i,j})`, this is `toomRule` (`FT/LocalDecoder/SweepRule/HigherDimension/Model.lean`: `∏ i ∈ S, s (v, {i})`).
 
 **Second sector.**
 - `b_c` starts in `|0⟩`, the CNOTs run from the faces into `b_c`, and CCX applies `X_f`.
@@ -68,7 +68,7 @@ in superposition, and then CCZ does kick back.
 
 * **The identity.** The library defines
   `errors (t+1) = errors t + N t + correction (φ t) (boundary (errors t + N t) + M t)`
-  (`Dim/Model.lean`).
+  (`FT/LocalDecoder/SweepRule/HigherDimension/Model.lean`).
   - With `N = z⁺ + z + toom(r)` and `M = r + ∂(z+N)`, the record is `∂(z+N) + M = r`, so (1)
     is this recursion verbatim.
   - The same holds for `coerrors` and `x`.

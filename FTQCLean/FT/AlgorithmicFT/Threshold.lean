@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AlgorithmicFT.Degree
-import FTQCLean.FT.AFT
-import FTQCLean.FT.Counting.ActiveFaults
+import FTQCLean.FT.AlgorithmicFT.Propagation
+import FTQCLean.FT.Counting.Peierls.ActiveFaults
 
 /-!
 # The threshold theorem of algorithmic fault tolerance for transversal circuits

@@ -424,7 +424,7 @@ an error floor with unrestricted probes (`Uniform.base_le`).
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.FrameThreshold
+lake build FTQCLean.FT.Decoding.SyndromePacking.FrameThreshold
 ```
 
 The Lean development is by OpenAI Codex (GPT-6). No priority claim

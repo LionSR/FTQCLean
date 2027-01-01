@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.LatinPowers
+import FTQCLean.FT.Readout.Latin.Powers
 
 /-!
 # A sharp 20-layer budget at 1,048,576 sites and a dyadic trade

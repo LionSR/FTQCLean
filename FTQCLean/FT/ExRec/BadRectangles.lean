@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Noise.Models.LocalStochastic
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Sigma
 import Mathlib.Data.Fintype.Sum
@@ -16,8 +16,8 @@ This file contains the combinatorial half of Gottesman's level reduction (Sectio
 one-block locations: a preparation, `n` gate or wait locations and a measurement, in this order.
 Such a `C` is the circuit of one code block; it is the shape of every circuit built from the
 one-block gadgets of `PauliFrame.FTProtocol`. The code corrects `t` errors, for an arbitrary `t`;
-the `t = 1` versions for the 7-qubit code are `FTQCLean.FT.Threshold.ExRecStrip` and
-`FTQCLean.FT.Threshold.ExRecWiring`.
+the `t = 1` versions for the 7-qubit code are `FTQCLean.FT.Threshold.Reduction.ExRecStrip` and
+`FTQCLean.FT.Threshold.Reduction.ExRecWiring`.
 
 ## The model
 

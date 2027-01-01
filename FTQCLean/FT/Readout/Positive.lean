@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.Preparation
-import FTQCLean.Codes.Quantum.Light1000Optimal
+import FTQCLean.Codes.Quantum.Small.Light1000Optimal
 
 /-!
 # Positive generator signs in the readout certificates

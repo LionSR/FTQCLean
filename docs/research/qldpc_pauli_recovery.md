@@ -100,7 +100,7 @@ sufficient condition in that setting see
 ## Verification
 
 ```sh
-lake build FTQCLean.Stabilizer.PauliRecovery
+lake build FTQCLean.Stabilizer.Decoding.PauliRecovery
 ```
 
 The Lean development is by OpenAI Codex (GPT-6).

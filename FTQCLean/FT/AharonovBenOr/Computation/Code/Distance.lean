@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Code.GateSpread
-import FTQCLean.FT.GeneralCode.Gadgets
-import FTQCLean.Quantum.Channel.Correction
+import FTQCLean.FT.Gadget.StabilizerCode.Gadgets
+import FTQCLean.Quantum.Channel.Recovery.Correction
 import FTQCLean.Quantum.Code.Distance
 
 /-!

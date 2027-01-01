@@ -364,7 +364,7 @@ with a vacuum. This is an extra hypothesis if Mathlib has none.
 
 ## 6. Lean status
 
-The headline theorem is `finite_bath_memory` (`FTQCLean/FT/Sweep/FiniteBathMemory.lean`), with the
+The headline theorem is `finite_bath_memory` (`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/FiniteBathMemory.lean`), with the
 standard axioms only. Its state is `periodState`, the library's time-ordered circuit on qubits ⊗
 ℂ^d. Each noise period applies the Ising phases and the kick of the field `x` of `gaussian_memory`,
 then the controlled unitary `∑_b |b⟩⟨b| ⊗ ρ(t, k, τ(b))` of the bath. The circuit starts from

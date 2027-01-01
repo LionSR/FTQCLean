@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Booking
 import FTQCLean.FT.Readout.PairedLatin.MainWindow
-import FTQCLean.Stabilizer.TripartiteLatin.Code
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Construction.Code
 
 /-!
 # The common site and the grid

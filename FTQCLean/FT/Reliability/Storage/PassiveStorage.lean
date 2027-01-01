@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.FT.Reliability.Storage.FaultHistories
-import FTQCLean.Quantum.Code.RainsFinal
+import FTQCLean.Quantum.Code.Rains.Final
 
 /-!
 # The cost of waiting between faults

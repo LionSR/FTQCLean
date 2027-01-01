@@ -63,10 +63,10 @@ hemicube $\{4,3\}$ ($[[6,1,2]]$, $X$-distance $2$, $Z$-distance $3$).
 \leanid{SurfaceCode.mul_numLogical_of_regular_incidence},
 \leanid{SurfaceCode.RP2Loop.numLogical_code}, \leanid{SurfaceCode.HemiCube.numLogical_code},
 \leanid{SurfaceCode.HemiCube.distance_code}
-(\texttt{Codes/Quantum/RegularSurfaceLoops.lean}); \leanid{SurfaceCode.incidenceGraph},
+(\texttt{Codes/Quantum/Surface/RegularLoops.lean}); \leanid{SurfaceCode.incidenceGraph},
 \leanid{SurfaceCode.vecMul_eq_zero_iff_of_connected},
 \leanid{SurfaceCode.mul_numLogical_of_regular_incidence_of_connected}
-(\texttt{Codes/Quantum/RegularSurfaceConnected.lean}).
+(\texttt{Codes/Quantum/Surface/RegularConnected.lean}).
 
 \section*{E4: distance of the hypergraph product (\S4.1, L502)}
 \paragraph{Printed.} The hypergraph product of $[n_i, k_i, d_i]$ codes with $r_i$ independent
@@ -189,15 +189,15 @@ representation over $\mathbb{F}_2$, and $M \otimes_{\mathbb{F}_2[G]} N$ is the s
 coinvariants of $M \otimes N$. The isomorphism is obtained from the dimension count.
 \paragraph{Lean (second step).} \leanid{BasedComplex.cross},
 \leanid{BasedComplex.cross_dotProduct_cross}, \leanid{BasedComplex.kunnethMap_injective},
-\leanid{BasedComplex.kunnethEquiv} (\texttt{Stabilizer/KunnethCross.lean},
-\texttt{Stabilizer/KunnethHomology.lean});
+\leanid{BasedComplex.kunnethEquiv} (\texttt{Stabilizer/ProductCodes/Homological/KunnethCross.lean},
+\texttt{Stabilizer/ProductCodes/Homological/KunnethHomology.lean});
 \leanid{Representation.finrank_coinvariants_eq_finrank_invariants},
 \leanid{ComplexAction.kunnethMap_tprod},
 \leanid{ComplexAction.finrank_invariants_homologyRep_tensor},
 \leanid{ComplexAction.betti_balancedProduct_eq_sum},
 \leanid{ComplexAction.numLogical_balancedProductCSS},
 \leanid{ComplexAction.nonempty_homology_balancedProduct_equiv}
-(\texttt{Stabilizer/BalancedKunnethFormula.lean}).
+(\texttt{Stabilizer/ProductCodes/BalancedProduct/KunnethFormula.lean}).
 The second step is also packaged as one linear equivalence: the K\"unneth isomorphism
 restricted to invariants, followed on each summand by the map sending an invariant vector to
 its class among the coinvariants, which is bijective for $|G|$ odd (its composite with the sum
@@ -212,20 +212,20 @@ $H_n(C \otimes_G D) \cong \prod_{p+q=n} (H_p(C) \otimes H_q(D))_G$:
 \leanid{Representation.invariantsEquivCoinvariants},
 \leanid{ComplexAction.invariantsKunnethEquiv}, \leanid{ComplexAction.balancedKunnethEquiv},
 \leanid{ComplexAction.finrank_balancedProduct_homology_eq}
-(\texttt{Stabilizer/BalancedKunnethEquiv.lean}); \leanid{ComplexAction.pullbackHomology},
+(\texttt{Stabilizer/ProductCodes/BalancedProduct/KunnethEquiv.lean}); \leanid{ComplexAction.pullbackHomology},
 \leanid{ComplexAction.quotientHomologyMap_injective},
 \leanid{ComplexAction.quotientHomologyEquiv},
 \leanid{ComplexAction.balancedProductHomologyEquiv},
 \leanid{ComplexAction.balancedKunnethHomologyEquiv},
 \leanid{ComplexAction.balancedKunnethHomologyEquiv_mk}
-(\texttt{Stabilizer/BalancedKunnethNatural.lean}).
+(\texttt{Stabilizer/ProductCodes/BalancedProduct/KunnethNatural.lean}).
 \paragraph{Lean.} \leanid{ComplexAction.betti_quotient},
 \leanid{ComplexAction.betti_balancedProduct}, \leanid{ComplexAction.map_pullback_cycles},
 \leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback};
 the invariant-homology step \leanid{ComplexAction.invariantClasses},
 \leanid{ComplexAction.invariantClasses_eq}, \leanid{ComplexAction.betti_quotient_eq_invariant},
 \leanid{ComplexAction.betti_balancedProduct_eq_invariant}
-(\texttt{Stabilizer/BalancedKunnethInvariant.lean});
+(\texttt{Stabilizer/ProductCodes/BalancedProduct/KunnethInvariant.lean});
 the order-two example \leanid{ComplexAction.OrderTwo.isFree},
 \leanid{ComplexAction.OrderTwo.betti_zero_quotient},
 \leanid{ComplexAction.OrderTwo.cycles_inf_invariants_zero},
@@ -260,8 +260,8 @@ distances and potentials for every vertex, resp.\ face) are checked by \texttt{d
 \leanid{SurfaceCode.CombinatorialMap.le_zDistance_of_potential},
 \leanid{SurfaceCode.CombinatorialMap.le_zDistance_of_dartPotential},
 \leanid{CSSCode.mem_C_Z_of_dotProduct_eq_zero}
-(\texttt{Codes/Quantum/SurfaceSystole.lean},
-\texttt{Codes/Quantum/HyperbolicSurfaceDistance.lean}).
+(\texttt{Codes/Quantum/Surface/Systole.lean},
+\texttt{Codes/Quantum/Surface/HyperbolicDistance.lean}).
 
 \section*{BE-14 and E20: XYZ product codes (\S4.6, L617--623)}
 \paragraph{Printed.} ``Leverrier--Alpers--Vuillot''; the Chamon code, the XYZ product of three
@@ -301,15 +301,15 @@ which do not span $R$ when the $\gcd$ is even.
 \leanid{XYZProduct.range_genMap}, \leanid{XYZProduct.card_check},
 \leanid{XYZProduct.numLogical_code_add_card_check}, \leanid{XYZProduct.card_check_chamon},
 \leanid{XYZProduct.numLogical_chamon_eq_finrank_relations}
-(\texttt{FTQCLean/Stabilizer/XYZProductRelations.lean});
+(\texttt{FTQCLean/Stabilizer/ProductCodes/Homological/XYZProductRelations.lean});
 \leanid{CycleTransfer.chebD_apply_of_recurrence}, \leanid{CycleTransfer.finrank_perSol},
 \leanid{CycleTransfer.finrank_perFun}, \leanid{CycleTransfer.ker_chebD_inf_ker_chebD},
 \leanid{CycleTransfer.finrank_torusSol}
-(\texttt{FTQCLean/Stabilizer/ChamonTransfer.lean});
+(\texttt{FTQCLean/Stabilizer/TopologicalCodes/ChamonTransfer.lean});
 \leanid{CycleTransfer.axisEquiv}, \leanid{CycleTransfer.finrank_oddSol},
 \leanid{XYZProduct.mem_ker_genMap_iff}, \leanid{XYZProduct.map_ker_genMap},
 \leanid{XYZProduct.numLogical_chamon}
-(\texttt{FTQCLean/Stabilizer/ChamonCount.lean}). The module docstrings of
+(\texttt{FTQCLean/Stabilizer/TopologicalCodes/ChamonCount.lean}). The module docstrings of
 \texttt{XYZProduct.lean} and \texttt{XYZProductRelations.lean} still carry the scope-restriction
 marker written before this count was formalized; it is superseded by
 \leanid{XYZProduct.numLogical_chamon}.
@@ -358,7 +358,7 @@ $\alpha$ with $w = 2$, while $[0, j_\ell e_1]$ is a nontrivial $Z$-logical of we
 $\ell < \alpha\ell/8 = \gamma\ell$ once $\alpha > 8$.
 \paragraph{Parts 2 and 3.} Formalized as printed
 (\leanid{CSSCode.pk_prop2_part2}, \leanid{CSSCode.pk_prop2_part3},
-\texttt{Stabilizer/LiftedExpanderFullRank.lean}): $d_Z \ge \lceil\gamma\ell n\rceil$ when
+\texttt{Stabilizer/Expander/LiftedExpander/FullRank.lean}): $d_Z \ge \lceil\gamma\ell n\rceil$ when
 $\ker A(1)^T = 0$ and $d_X \ge \lceil\gamma\ell m\rceil$ when $\ker A(1) = 0$. If the kernel is
 trivial every $G$-constant vector is the image of a constant vector, so case~2 of the proof
 cannot occur; the bound then holds with the case-1 constant $\min(\alpha/2, \alpha\beta/4)$,
@@ -368,12 +368,12 @@ from $\beta > 0$ and the expansion of one matrix alone, with no hypothesis $\alp
 \paragraph{Scope restriction (BE-15, distance).} Not formalized: the existence of $w$-limited
 $A$ with $A$ and $A^T$ expanding for random lifts (their Proposition~1 and Theorem~1), so the
 printed parameters (E3) stay excluded. The
-module docstring of \texttt{LiftedExpanderDistance.lean} still says that the lower bound is not
+module docstring of \texttt{Stabilizer/Expander/LiftedExpander/Distance.lean} still says that the lower bound is not
 formalized; it is superseded by \leanid{CSSCode.le_distance_groupLiftedProduct_onePlus}.
 Elimination: formalize Proposition~1 (a probabilistic count over random lifts).
 \paragraph{Scope restriction (BE-15, random matrices).} The first-moment count is formalized for
 random binary matrices with $w$ ones in every column, uniform over the $\binom{m}{w}^n$ families
-of $w$-subsets (\texttt{FTQCLean/Stabilizer/LiftedExpanderRandom.lean}): by the unique-neighbour
+of $w$-subsets (\texttt{FTQCLean/Stabilizer/Expander/LiftedExpander/Random.lean}): by the unique-neighbour
 bound $2|N(S)| \le |Hx| + w|S|$, a vector $x$ of weight $s$ with $|Hx| < \beta s$ forces the
 neighbourhood of its support into a set of size $k_s = \min(\lfloor (w+\beta)s/2 \rfloor, m)$, so
 if $\sum_{s=1}^{\lfloor \alpha n \rfloor} \binom{n}{s}\binom{m}{k_s}\binom{k_s}{w}^s
@@ -387,20 +387,20 @@ $w$ and suitable $\alpha, \beta > 0$. Lean: \leanid{LiftedExpanderBound.two_mul_
 \leanid{LiftedExpander.pkCode}, \leanid{LiftedExpander.card_qubits_pkCode},
 \leanid{LiftedExpander.numLogical_pkCode_eq}, \leanid{LiftedExpander.card_sub_le_numLogical_pkCode},
 \leanid{LiftedExpander.rowWeightLe_pkCode_X}, \leanid{LiftedExpander.rowWeightLe_pkCode_Z}
-(\texttt{FTQCLean/Stabilizer/LiftedExpander.lean});
+(\texttt{FTQCLean/Stabilizer/Expander/LiftedExpander.lean});
 \leanid{LiftedExpander.alongX_notMem_C_X}, \leanid{LiftedExpander.alongZ_notMem_C_Z},
 \leanid{CSSCode.xDistance_groupLiftedProduct_onePlus_le},
 \leanid{CSSCode.zDistance_groupLiftedProduct_onePlus_le},
 \leanid{CSSCode.distance_groupLiftedProduct_onePlus_le},
 \leanid{LiftedExpander.pkCode_distance_le}
-(\texttt{FTQCLean/Stabilizer/LiftedExpanderDistance.lean});
+(\texttt{FTQCLean/Stabilizer/Expander/LiftedExpander/Distance.lean});
 \leanid{LiftedExpanderBound.le_hammingNorm_add}, \leanid{LiftedExpanderBound.caseOne},
 \leanid{LiftedExpanderBound.caseTwo},
 \leanid{LiftedExpanderBound.exists_le_hammingNorm_add_rt},
 \leanid{CSSCode.le_zDistance_groupLiftedProduct_onePlus},
 \leanid{CSSCode.le_xDistance_groupLiftedProduct_onePlus},
 \leanid{CSSCode.le_distance_groupLiftedProduct_onePlus}
-(\texttt{FTQCLean/Stabilizer/LiftedExpanderLowerBound.lean}).
+(\texttt{FTQCLean/Stabilizer/Expander/LiftedExpander/LowerBound.lean}).
 
 \section*{BE-16 and E12: Breuckmann--Eberhardt balanced product codes (\S4.4, L584--585,
 L605--607; App.~A.6, L1085)}
@@ -460,7 +460,7 @@ $k \in \Theta(n^{4/5})$ and $d \in \Omega(n^{3/5})$ for any choice of $|H|$.
 \paragraph{Formalized (the exponents $4/5$ and $3/5$, independent quotient checks).} The
 primary source (arXiv:2012.09271v3, Theorem \texttt{thm:distho}, Corollaries
 \texttt{cor:distanceboundssybsystemcode} and \texttt{cor:explicitfamily}) reaches the exponents
-in three steps, all formalized in \texttt{FTQCLean/Stabilizer/BalancedProductParameters.lean}.
+in three steps, all formalized in \texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/Parameters.lean}.
 (1) A $Z$-logical whose horizontal part (its sum over the $H$-orbits, a vector of the quotient
 Tanner code) is nonzero has weight at least $\min(\alpha/2, \alpha\beta/4)\,|J||G|$, linear in
 $|G|$ (Panteleev--Kalachev, case 1); this is proved as stated. (2) The source makes the classes
@@ -487,7 +487,7 @@ not settled here. For the subsystem code of the source the hypothesis is replace
 the source's own standing assumption ($\ell$ odd, \S\texttt{sec:subsystemofourthing}), see the
 next paragraph. Elimination: the LPS graphs.
 \paragraph{Formalized (the subsystem code, and balancing respects the splitting).} In
-\texttt{FTQCLean/Stabilizer/BalancedProductSubsystem.lean}: an abstract horizontal split of a CSS
+\texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/Subsystem.lean}: an abstract horizontal split of a CSS
 code (gauge spaces $V_X \le C_Z^\perp$, $V_Z \le C_X^\perp$ and horizontal qubits $P$ with $V_X$
 vanishing on $P$, and for every $Z$-logical candidate $z$ some $y$ supported on $P$ with
 $z + y \in C_Z + V_Z$) gives the subsystem code with gauge group $(C_X + V_X, C_Z + V_Z)$,
@@ -500,7 +500,7 @@ $\min(\lceil\gamma|H|\rceil, \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil)$ wi
 on the quotient checks (Corollary \texttt{cor:distanceboundssybsystemcode}).
 The statement that distance balancing respects the splitting (\texttt{sec\_explicit.tex}, line 6,
 given without proof) is proved in
-\texttt{FTQCLean/Stabilizer/BalancedProductSubsystemBalancing.lean} in the following precise form.
+\texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/SubsystemBalancing.lean} in the following precise form.
 If $S = (V_X, V_Z, P)$ is a horizontal split of the code of a complex $C$ at degree $1$ and $H_c$
 has full row rank, then on $(C_1 \times [m]) \sqcup (C_0 \times [r])$ the spaces
 $V_Z' = V_Z \otimes \mathbb F_2^m$ and $V_X' = (V_X \otimes \mathbb F_2^m) \cap (C_1 \otimes \ker
@@ -526,21 +526,21 @@ does not treat that case.
 \leanid{BalancedProductCodes.numLogical_beCode_mul_card_le},
 \leanid{CSSCode.card_le_numLogical_groupLiftedProduct},
 \leanid{BalancedProductCodes.card_mul_le_numLogical_cayleyBalanced}
-(\texttt{FTQCLean/Stabilizer/BalancedProductCodes.lean});
+(\texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/Codes.lean});
 \leanid{BalancedProductCodes.blockMatrix_tannerLift_quot},
 \leanid{LiftedExpanderBound.IsExpanding.submatrix_equiv},
 \leanid{BalancedProductCodes.le_distance_beCode}
-(\texttt{FTQCLean/Stabilizer/BalancedProductDistance.lean});
+(\texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/Distance.lean});
 \leanid{Matrix.IsSpectralBound.sum_within_le_sharp},
 \leanid{Matrix.IsSpectralBound.le_sum_boundary}, \leanid{Matrix.cayleyAdj_mulVec_one},
 \leanid{SimpleGraph.IsSpectralExpander.card_adj_within_le_sharp_of_matrix}
-(\texttt{FTQCLean/ForMathlib/Combinatorics/ExpanderMixingMatrix.lean});
+(\texttt{FTQCLean/ForMathlib/Combinatorics/Graphs/ExpanderMixingMatrix.lean});
 \leanid{BalancedProductCodes.cayleyEdge_eq_iff}, \leanid{BalancedProductCodes.sum_card_within_le},
 \leanid{BalancedProductCodes.isExpanding_tannerMatrix_cayley},
 \leanid{BalancedProductCodes.isExpanding_tannerMatrix_cayley_transpose},
 \leanid{BalancedProductCodes.le_distance_beCode_of_isSpectralBound},
 \leanid{BalancedProductCodes.le_distance_beCode_of_isSpectralBound'}
-(\texttt{FTQCLean/Stabilizer/BalancedProductExpansion.lean});
+(\texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/Expansion.lean});
 \leanid{BalancedProductCodes.le_hammingNorm_of_horizontal},
 \leanid{BalancedProductCodes.le_zDistance_beCode_of_ker},
 \leanid{BalancedProductCodes.beComplex}, \leanid{BalancedProductCodes.beBalanced},
@@ -549,19 +549,19 @@ does not treat that case.
 \leanid{BalancedProductCodes.le_zDistance_beBalanced},
 \leanid{BalancedProductCodes.parameters_beBalanced},
 \leanid{BalancedProductCodes.scaling_beBalanced}
-(\texttt{FTQCLean/Stabilizer/BalancedProductParameters.lean});
+(\texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/Parameters.lean});
 \leanid{CSSCode.HorizontalSplit}, \leanid{CSSCode.HorizontalSplit.stabX_eq},
 \leanid{CSSCode.HorizontalSplit.dressedDistGE}, \leanid{BalancedProductCodes.liftedSplit},
 \leanid{BalancedProductCodes.numLogical_liftedSplit},
 \leanid{BalancedProductCodes.parameters_beSubsystem}
-(\texttt{FTQCLean/Stabilizer/BalancedProductSubsystem.lean});
+(\texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/Subsystem.lean});
 \leanid{DistanceBalancing.add_sum_tensorVec_mem}, \leanid{DistanceBalancing.balancedSplit},
 \leanid{DistanceBalancing.dressedZ_balancedSplit},
 \leanid{DistanceBalancing.numLogical_mul_finrank_le_balanced},
 \leanid{DistanceBalancing.dressedDistGE_balancedSplit},
 \leanid{BalancedProductCodes.parameters_beBalancedSubsystem},
 \leanid{BalancedProductCodes.scaling_beBalancedSubsystem}
-(\texttt{FTQCLean/Stabilizer/BalancedProductSubsystemBalancing.lean}).
+(\texttt{FTQCLean/Stabilizer/ProductCodes/BalancedProduct/SubsystemBalancing.lean}).
 
 \section*{BE-18: Bravyi--Poulin--Terhal in $D$ dimensions (\S3.4, L452)}
 \paragraph{Printed.} $k d^{2/(D-1)} \le O(n)$ for stabilizer codes with local generators on a
@@ -603,7 +603,7 @@ argument.
 \leanid{SurfaceCode.CombinatorialMap.GromovSystolicLe},
 \leanid{SurfaceCode.CombinatorialMap.sq_le_of_systolicProductLe},
 \leanid{SurfaceCode.CombinatorialMap.numLogical_mul_sq_le_of_gromovSystolicLe}
-(\texttt{FTQCLean/Codes/Quantum/SurfaceTradeoff.lean}).
+(\texttt{FTQCLean/Codes/Quantum/Surface/Tradeoff.lean}).
 
 \section*{E13: the number of qubits of Yoder's codes (\S5.2, L659)}
 \paragraph{Printed.} For full-rank generator matrices $G_1$, $G_2$ of $[n_1, k, d_1]$ and
@@ -697,24 +697,24 @@ constant-overhead development recorded in \texttt{docs/coverage/hgp\_constant\_o
 \leanid{SmallSetFlip.robust_submatrix}, \leanid{CSSCode.hgpFlipsX},
 \leanid{CSSCode.exists_flipX_hgp}, \leanid{CSSCode.add_ssfDecoderX_hgp},
 \leanid{CSSCode.add_ssfDecoder_hgp_both}
-(\texttt{Stabilizer/SmallSetFlipHGPDual.lean}); for random noise
+(\texttt{Stabilizer/Expander/SmallSetFlip/HGPDual.lean}); for random noise
 \leanid{SimpleGraph.card_connectedFinset_mem_le}, \leanid{SmallSetFlip.run},
 \leanid{SmallSetFlip.decoder_eq_sum_run}, \leanid{SmallSetFlip.add_decoder_mem_of_sparse}
-(\texttt{Stabilizer/SmallSetFlipClusters.lean}), \leanid{SmallSetFlip.checkGraph},
+(\texttt{Stabilizer/Expander/SmallSetFlip/Clusters.lean}), \leanid{SmallSetFlip.checkGraph},
 \leanid{SmallSetFlip.card_neighborFinset_checkGraph_le},
 \leanid{SmallSetFlip.sum_decoder_fail_le}, \leanid{CSSCode.sum_ssfDecoder_hgp_fail_le}
-(\texttt{Stabilizer/SmallSetFlipStochastic.lean}); with syndrome errors
+(\texttt{Stabilizer/Expander/SmallSetFlip/Stochastic.lean}); with syndrome errors
 \leanid{SmallSetFlip.exists_add_decoder_noisy_of_sparse},
 \leanid{CSSCode.exists_ssfDecoder_hgp_noisy_of_sparse}
-(\texttt{Stabilizer/SmallSetFlipNoisyClusters.lean}); single-shot
+(\texttt{Stabilizer/Expander/SmallSetFlip/NoisyClusters.lean}); single-shot
 \leanid{SmallSetFlip.IsLocalStochasticSet}, \leanid{SmallSetFlip.IsLocalStochasticSet.union},
-\leanid{SmallSetFlip.sum_subset_nbhd_le} (\texttt{Stabilizer/LocalStochasticSet.lean}),
-\leanid{SmallSetFlip.isLocalStochasticSet_of_witness} (\texttt{FT/Decoding/SSFWitness.lean}),
+\leanid{SmallSetFlip.sum_subset_nbhd_le} (\texttt{Stabilizer/Expander/SmallSetFlip/LocalStochasticSet.lean}),
+\leanid{SmallSetFlip.isLocalStochasticSet_of_witness} (\texttt{FT/Decoding/SmallSetFlip/Witness.lean}),
 \leanid{SmallSetFlip.exists_isWitness_of_stopped}
-(\texttt{FT/Decoding/SSFWitnessComponents.lean}), \leanid{CSSCode.hasWitnessedRounds_hgp}
-(\texttt{FT/Decoding/SSFWitnessDeterministic.lean}), \leanid{CSSCode.hasWitnessedRoundsX_hgp}
-(\texttt{FT/Decoding/SSFWitnessDual.lean}), \leanid{SmallSetFlip.residual_rounds_witnessed}
-(\texttt{FT/Decoding/SSFWitnessRounds.lean}).
+(\texttt{FT/Decoding/SmallSetFlip/WitnessComponents.lean}), \leanid{CSSCode.hasWitnessedRounds_hgp}
+(\texttt{FT/Decoding/SmallSetFlip/WitnessDeterministic.lean}), \leanid{CSSCode.hasWitnessedRoundsX_hgp}
+(\texttt{FT/Decoding/SmallSetFlip/WitnessDual.lean}), \leanid{SmallSetFlip.residual_rounds_witnessed}
+(\texttt{FT/Decoding/SmallSetFlip/WitnessRounds.lean}).
 
 \begin{thebibliography}{9}
 \bibitem{BE21}

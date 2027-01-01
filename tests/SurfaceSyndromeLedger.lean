@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeExtractionThreshold
+import FTQCLean.FT.Surface.Register.Thresholds.Extraction
 /-!
 Check the occurrence count without evaluating the noncanonical edge
 coloring. A joint gate uses two wires, but contributes one location.

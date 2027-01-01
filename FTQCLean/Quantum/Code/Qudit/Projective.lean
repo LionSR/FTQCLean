@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Alphabet
 import FTQCLean.Quantum.Code.Qudit.HammingBound
-import FTQCLean.Stabilizer.PrimePowerCodes
+import FTQCLean.Stabilizer.Qudit.PrimePowerCodes
 import FTQCLean.Symplectic.ProjectiveGV
 import Mathlib.Algebra.IsPrimePow
 

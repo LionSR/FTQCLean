@@ -33,7 +33,7 @@ AGP is quant-ph/0703264v2, read from its PDF text for §§2, 3, 7, 8 and 9.
 (bath and junk operator)", on inputs in the `r`-filter. Most of it is already in the library.**
 
 * **Operator-form fault-tolerance properties exist.** Gottesman's Chapter 10 properties are stated
-  per Kraus branch, in operator form, for any code (`FTQCLean.FT.GeneralCode.Gadgets`):
+  per Kraus branch, in operator form, for any code (`FTQCLean.FT.Gadget.StabilizerCode.Gadgets`):
   * `QCode.IdealDecoder.IsFTGate` is GPP plus GCP, where GCP is `DecodeCorrectWith` (each output
     decoder branch after the gadget, on filtered states, is a combination of input decoder
     branches followed by `U`);

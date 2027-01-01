@@ -26,14 +26,14 @@ $O(K^{(L)} \log N^{(L)} \, D(M))$ (eq.~\texttt{level\_L\_time}).
 
 \section{The statement formalized}
 Vizing's theorem is now formalized in pure Mathlib in
-\texttt{FTQCLean/ForMathlib/Combinatorics/Vizing.lean}: every finite simple
+\texttt{FTQCLean/ForMathlib/Combinatorics/Latin/Vizing.lean}: every finite simple
 graph of maximum degree at most $K$ admits a proper $(K + 1)$-edge colouring
 $c : \mathrm{Sym2}\,V \to \mathrm{Fin}(K + 1)$ in which every colour class is
 a matching (\leanid{SimpleGraph.exists_edgeColoring_vizing}), proved by the
 standard maximal-fan and Kempe-chain recolouring induction on the edge set.
 The earlier greedy $(2K - 1)$-colouring bound
 (\leanid{SimpleGraph.exists_edgeColoring_of_degree_le} in
-\texttt{FTQCLean/ForMathlib/Combinatorics/GreedyColoring.lean}) is retained as
+\texttt{FTQCLean/ForMathlib/Combinatorics/Graphs/GreedyColoring.lean}) is retained as
 a lightweight corollary of \leanid{Finset.exists_coloring_of_card_filter_le}.
 
 \section{Resolution}

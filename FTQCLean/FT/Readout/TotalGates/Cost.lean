@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.PeakPrice
+import FTQCLean.FT.Readout.Bounds.PeakPrice
 import FTQCLean.FT.Readout.TripartiteLatin.Resources
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
-import FTQCLean.Stabilizer.TotalGates.Minimum
+import FTQCLean.Stabilizer.CheckCost.TotalGates.Minimum
 
 /-!
 # Minimizing the number of gates over all physical lengths

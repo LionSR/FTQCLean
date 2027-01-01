@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Coding.Hamming
-import FTQCLean.Stabilizer.Bounds
-import FTQCLean.Stabilizer.EAQECC
+import FTQCLean.Stabilizer.Bounds.Counting
+import FTQCLean.Stabilizer.CodeFamilies.EAQECC
 
 /-!
 # Pauli volumes on subsets of sites

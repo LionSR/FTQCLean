@@ -31,13 +31,13 @@ $n^3 2^n/p$ steps.
 
 \section{The correction}
 
-\texttt{DephasingStorage.storage\_time\_bound} in \texttt{FT/Assumptions/DephasingStorage.lean}
+\texttt{DephasingStorage.storage\_time\_bound} in \texttt{FT/Noise/DephasingStorage.lean}
 proves, for any unitary steps and any decoding channel, that a coherent information
 $I_c(R\rangle Q)\ge\kappa>0$ after $T$ steps forces $2pT\le n\log 2/\kappa-1$. This replaces
 $O(n^3)$ by $O(n/p)$ and needs no norm conversion. The argument goes by entropy production:
 each dephasing layer raises the entropy by at least $2p$ times the coherent information
 (\texttt{DephasingStorage.stateEntropy\_add\_coherentInfo\_le}).
-\texttt{FT/Assumptions/DephasingStorageUnital.lean} further formalizes the explicit
+\texttt{FT/Noise/DephasingStorage/Unital.lean} further formalizes the explicit
 Hilbert--Schmidt counterexample above (\texttt{DephasingStorage.hilbertSchmidt\_gap\_example}),
 extends the storage bound to arbitrary unital channels (\texttt{DephasingStorage.storage\_bound\_unital}),
 and derives the entanglement-fidelity and space-time volume bounds

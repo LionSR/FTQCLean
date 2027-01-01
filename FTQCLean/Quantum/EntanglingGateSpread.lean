@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Assumptions.NoiseModels
-import FTQCLean.FT.LogicalClifford
-import FTQCLean.Quantum.Code.ImpureCodeQuditShadow
-import FTQCLean.Quantum.ExchangeAndRouting
+import FTQCLean.FT.Noise.Models.NoiseModels
+import FTQCLean.FT.Transversal.LogicalClifford
+import FTQCLean.Quantum.Code.Enumerators.ImpureCodeQuditShadow
+import FTQCLean.Quantum.Exchange.AndRouting
 
 /-!
 # Entangling gates spread errors in both directions

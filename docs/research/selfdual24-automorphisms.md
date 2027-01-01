@@ -1,7 +1,7 @@
 # Self-dual additive (24, 2^24, d ≥ 9) codes over GF(4) with an automorphism of prime order p ≥ 5
 
 Status: **computer result; the order-23 case is certified in Lean**
-(`SelfDual24.exists_weight_le_eight_of_monomial`, FTQCLean/Stabilizer/SelfDual24Order23Monomial.lean,
+(`SelfDual24.exists_weight_le_eight_of_monomial`, FTQCLean/Stabilizer/CodeFamilies/SelfDual24Order23Monomial.lean,
 for every automorphism of order 23, coordinate permutations combined with local GL(2,F2) maps; see
 `docs/research/sd24/order23-lean.md`). Orders 5, 7, 11 are computer results only; 2 and 3 are
 open. The order-23 case is probably already in

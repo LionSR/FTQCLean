@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import FTQCLean.ForMathlib.Numerics.Cholesky
+import FTQCLean.ForMathlib.LinearAlgebra.Cholesky
 
 /-!
 # Monotonicity of the determinant and Fischer's inequality

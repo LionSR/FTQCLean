@@ -96,21 +96,21 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 
 | Item | Status | Library / reason |
 |---|---|---|
-| §1.1 (L14–51), three-qubit code: codewords, encoder | **done** | `BitFlip3.codeword`, `BitFlip3.encoderMatrix`, `BitFlip3.encoderMatrix_mulVec` (`Codes/Quantum/Repetition.lean`) |
+| §1.1 (L14–51), three-qubit code: codewords, encoder | **done** | `BitFlip3.codeword`, `BitFlip3.encoderMatrix`, `BitFlip3.encoderMatrix_mulVec` (`Codes/Quantum/Small/Repetition.lean`) |
 | L52–95, parity measurement and majority-vote recovery correct one bit flip | **done** | `BitFlip3.codeSpace_stab`, `BitFlip3.majorityDecoder`, `BitFlip3.isQECCWith_majorityDecoder`, `BitFlip3.corrects_bitFlipErrors` |
 | L52 and figures, the recovery as an ancilla circuit without measurement | **excluded** | Circuit picture; the library states recovery by Kraus families, and the picture carries no further statement |
 | L96, channels with Kraus operators in the span of the errors are corrected | **done** | `BitFlip3.corrects_span_bitFlipErrors` |
 | L96–115, phase flips are not corrected | **done** | `BitFlip3.not_corrects_Z`, `BitFlip3.toMatrix_Z_mulVec_codeword` |
 | L116, two bit flips are not corrected | **done** | `BitFlip3.not_corrects_X_mul_X`, `BitFlip3.not_corrects_insert_X_mul_X` |
 | L133, encoding and recovery were assumed noiseless | **excluded** | Motivation for Part 3 |
-| §1.2 (L138–245), Shor's code: logical states, their span is the stabilizer code | **done** | `Shor913.logicalState`, `Shor913.star_logicalState_dotProduct`, `Shor913.codeSpan_eq_codeSpace` (`Codes/Quantum/ShorStates.lean`) |
+| §1.2 (L138–245), Shor's code: logical states, their span is the stabilizer code | **done** | `Shor913.logicalState`, `Shor913.star_logicalState_dotProduct`, `Shor913.codeSpan_eq_codeSpace` (`Codes/Quantum/Small/ShorStates.lean`) |
 | L246, Shor's code corrects every single-qubit error and the channels they span | **done** | `Shor913.corrects_siteErrors`, `Shor913.corrects_pauli_weight_le_one` |
 
 ### Part 1, §2 Knill–Laflamme conditions
 
 | Item | Status | Library / reason |
 |---|---|---|
-| Def 2.1 (L256), error-correcting code with a recovery channel | **done** | `IsQECCWith`, `IsQECC` (`Quantum/Channel/Correction.lean`) |
+| Def 2.1 (L256), error-correcting code with a recovery channel | **done** | `IsQECCWith`, `IsQECC` (`Quantum/Channel/Recovery/Correction.lean`) |
 | L270, recovery by a unitary with an ancilla | **done** | `IsTP.exists_unitary_dilation` (QICLean) applied to the recovery channel; no separate statement is made |
 | Thm 2.2 (L295), correcting a set corrects its span | **done** | `IsQECCWith.span` |
 | L312, the error states keep their norms | **done** | `QCode.corrects_iff_forall_exists` |
@@ -163,7 +163,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Def 4.5 (L792), stabilizer code | **done** | `QCode.IsStabilizerCode`, `QCode.isStabilizerCode_iff` |
 | Def 4.6 (L799), independent generators | **done** | `StabCode.isBasis_iff`, `StabCode.isIndependent_iff_forall_subsetProd_eq_one`, `StabCode.IsGeneratedBy.exists_subsetProd_eq` |
 | Thm 4.7 (L809), `dim C(S) = 2^{n−r}` and the projector as a product | **done** | `StabCode.finrank_codeSpace`, `StabCode.IsGeneratedBy.projector_eq_prod` |
-| Examples (L832): Shor (`r = 8`), five-qubit (`r = 4`), `[[4, 2, 2]]` (`r = 2`) | **done** | `Shor913.rank_code`, `Shor913.numLogical_code`, `FiveQubit513.numLogical_cyclic`, `Code422.rank_code`, `Code422.numLogical_code` (`Codes/Quantum/Small.lean`) |
+| Examples (L832): Shor (`r = 8`), five-qubit (`r = 4`), `[[4, 2, 2]]` (`r = 2`) | **done** | `Shor913.rank_code`, `Shor913.numLogical_code`, `FiveQubit513.numLogical_cyclic`, `Code422.rank_code`, `Code422.numLogical_code` (`Codes/Quantum/Small/CanonicalCodes.lean`) |
 | L846, stabilizer states; GHZ | **done** | `StabCode.finrank_codeSpace_eq_one_iff`, `GHZ.stab_isBasis`, `GHZ.codeSpace_stab`, `GHZ.eq_smul_state_of_mem_codeSpace` |
 | L851, a classical code as a `Z`-type stabilizer code | **done** | `CSSCode.mem_zType_toStabCode_iff_exists`, `CSSCode.rank_zType_toStabCode` |
 | Def 4.8 (L859), centralizer `Z(S)` | **done** | `StabCode.normalizer`, `StabCode.mem_normalizer` |
@@ -183,7 +183,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Item | Status | Library / reason |
 |---|---|---|
 | L22–29, `Z₄` is not a field | **excluded** | Motivation |
-| Def 1.1 (L30), GF(4) and the Pauli correspondence `I, X, Z, Y ↔ 0, 1, ω, ω²` | **done** | `GF4`, `GF4.ω_sq`, `GF4.add_self` (`ForMathlib/FiniteField/GF4.lean`), `Symp.gf4Equiv` (`Stabilizer/GF4.lean`) |
+| Def 1.1 (L30), GF(4) and the Pauli correspondence `I, X, Z, Y ↔ 0, 1, ω, ω²` | **done** | `GF4`, `GF4.ω_sq`, `GF4.add_self` (`ForMathlib/FiniteField/GF4.lean`), `Symp.gf4Equiv` (`Stabilizer/Qudit/GF4.lean`) |
 | Def 1.2 (L48), linear and additive codes | **done** | `LinearCode GF4 ι` and `Submodule F2 (ι → GF4)` |
 | L52, `{000, 111}` is additive and not linear | **done** | `QuantumHamming.additiveExample`, `QuantumHamming.not_isLinear_additiveExample` |
 | Thm 1.3 (L80), correction over GF(4) | **done** | `LinearCode.corrects_translations_iff`, `LinearCode.corrects_translations_ofCheck_iff` (any field) |
@@ -223,13 +223,13 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 
 | Item | Status | Library / reason |
 |---|---|---|
-| Def 4.1 (L705), star and plaquette checks | **done** | `ToricLattice.starCheck`, `ToricLattice.plaquetteCheck` (`Codes/Quantum/ToricLattice.lean`) |
+| Def 4.1 (L705), star and plaquette checks | **done** | `ToricLattice.starCheck`, `ToricLattice.plaquetteCheck` (`Codes/Quantum/Toric/Lattice.lean`) |
 | L720, the classical codes `C_X`, `C_Z`: dimension and distance | **done** | `ToricLattice.finrank_ofCheck_starCheck`, `ToricLattice.minDist_ofCheck_starCheck` and the plaquette versions; the distance is `min(4, L)`, the printed 4 holding for `L ≥ 4` (`docs/paper-gaps/trivedi_classical_toric_distance.tex`) |
 | L740, star and plaquette checks commute | **done** | `ToricLattice.starCheck_mul_plaquetteCheck_transpose` |
 | Def 4.2 (L753), the toric code | **done** | `ToricLattice.toricLatticeCode`, `ToricLattice.toricLatticeCode_eq_reindex` |
 | Thm 4.3 (L790), `[[2L², 2, L]]` | **done** | `ToricLattice.card_edge`, `ToricLattice.numLogical_toricLatticeCode`, `ToricLattice.distance_toricLatticeCode` |
 | L800–827, codewords and logical operators as loops | **done** | `ToricLattice.xDistance_toricLatticeCode`, `ToricLattice.zDistance_toricLatticeCode` (logical operators enter through the distance proofs) |
-| §4.2 (L828), matching decoder succeeds for errors of weight `< L/2` | **done** | `Toric.decodeMatching_corrects` (`Codes/Quantum/ToricMatching.lean`): for a `Z` error with `2\|e\| < L`, the decoder that routes a minimum-cost perfect pairing of the violated vertices (`minimumMatching_spec`, `IsMinimumPairing`) returns `c` with `e + c` a `Z` stabilizer; the cost of a pair is the least weight of a chain joining it (`pairCost`, `pairCorrection_minimal`, `Codes/Quantum/ToricPairDecoding.lean`). For every optimal matching, with graph distances: `Toric.decode_via_maxWeight` (`Codes/Quantum/BoundedSurfaceMatching.lean`), from `MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete`, with `Toric.pairCost_eq_pairDist`†. The `Z` case, as in the notes; `L ≥ 2`; the code is `Toric.toricCode`, of which `ToricLattice.toricLatticeCode` is the reindexing |
+| §4.2 (L828), matching decoder succeeds for errors of weight `< L/2` | **done** | `Toric.decodeMatching_corrects` (`Codes/Quantum/Toric/Matching.lean`): for a `Z` error with `2\|e\| < L`, the decoder that routes a minimum-cost perfect pairing of the violated vertices (`minimumMatching_spec`, `IsMinimumPairing`) returns `c` with `e + c` a `Z` stabilizer; the cost of a pair is the least weight of a chain joining it (`pairCost`, `pairCorrection_minimal`, `Codes/Quantum/Toric/PairDecoding.lean`). For every optimal matching, with graph distances: `Toric.decode_via_maxWeight` (`Codes/Quantum/Surface/BoundedMatching.lean`), from `MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete`, with `Toric.pairCost_eq_pairDist`†. The `Z` case, as in the notes; `L ≥ 2`; the code is `Toric.toricCode`, of which `ToricLattice.toricLatticeCode` is the reindexing |
 
 ### Part 2, §5 Surface codes
 
@@ -250,8 +250,8 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 
 | Item | Status | Library / reason |
 |---|---|---|
-| L1427–1448, quoted bound `k d² = O(n)` for local codes in two dimensions | **done** | `StabCode.IsLocal2D` and the Bravyi–Poulin–Terhal bound `k d² ≤ 5184 w⁴ n` (`Stabilizer/BPT/Tradeoff.lean`, `Lattice.lean`), stabilizer codes with open boundary |
-| Def 6.1 (L1453), chain complexes over `F₂` | **done** | `F2ChainComplex`, `F2Complex` (`Stabilizer/ChainComplexGeneral.lean`, `ChainComplex.lean`) |
+| L1427–1448, quoted bound `k d² = O(n)` for local codes in two dimensions | **done** | `StabCode.IsLocal2D` and the Bravyi–Poulin–Terhal bound `k d² ≤ 5184 w⁴ n` (`Stabilizer/TopologicalCodes/BPT/Tradeoff.lean`, `Lattice.lean`), stabilizer codes with open boundary |
+| Def 6.1 (L1453), chain complexes over `F₂` | **done** | `F2ChainComplex`, `F2Complex` (`Stabilizer/ProductCodes/Homological/ChainComplexGeneral.lean`, `ChainComplex.lean`) |
 | L1480–1520, a CSS code is a complex of length 3 and conversely | **done** | `F2Complex.toCSS`, `F2Complex.ofCSS`, `F2Complex.toCSS_ofCSS`, `F2ChainComplex.toCSS` |
 | Def 6.2 (L1521), cycles, boundaries, homology | **done** | `F2ChainComplex.cycles`, `F2ChainComplex.boundaries`, `F2ChainComplex.Homology`, `F2ChainComplex.boundaries_le_cycles` |
 | L1550, `H₁` is the group of logical `Z` operators; `k = dim H₁` | **done** | `F2Complex.homologyEquivLogicalZ`, `F2Complex.finrank_homology` |
@@ -274,8 +274,8 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 
 | Item | Status | Library / reason |
 |---|---|---|
-| §1.1 (L9), circuits, locations and their four types | **done** | `FT.Gadget`, the location types of `FT/Threshold/NoisyCircuit.lean` |
-| L19, independent stochastic noise as a sum over fault paths | **done** | `faultWeight`, `sum_faultWeight` (`FT/Noise/LocalStochastic.lean`) |
+| §1.1 (L9), circuits, locations and their four types | **done** | `FT.Gadget`, the location types of `FT/Threshold/Noise/NoisyCircuit.lean` |
+| L19, independent stochastic noise as a sum over fault paths | **done** | `faultWeight`, `sum_faultWeight` (`FT/Noise/Models/LocalStochastic.lean`) |
 | L30, adversarial (local stochastic) noise `∑_{F' ⊇ F} P(F') ≤ p^{|F|}` | **done** | `IsLocalStochastic` |
 | L19 and L30, independent noise is local stochastic | **done** | `isLocalStochastic_faultWeight` |
 | §1.2 (L50), the encoded circuit: codes, gadgets, error correction after each step | **done** | `FT.CodeReg`, `FT.Gadget`, `FT.CodeReg.pi`, `FT.Gadget.pi` |
@@ -286,12 +286,12 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | L86, fault-tolerant error correction (EC-A), (EC-B) | **done** | `FT.IsFTEC`, `FT.IsFTEC.pi` |
 | L100, it suffices to check Pauli faults | **done** | `FT.Gadget.prop_ofLocCircuit_of_pauli` |
 | §1.3 (L132), rectangles, extended rectangles, good and bad | **done** | `FT.exRec`, `FT.truncBad` |
-| L170, a correct rectangle commutes with the ideal decoder | **done** | `LevelReduction` (`FT/Threshold/LevelReduction.lean`), `FT.EncReal.toEff` |
+| L170, a correct rectangle commutes with the ideal decoder | **done** | `LevelReduction` (`FT/Threshold/Reduction/LevelReduction.lean`), `FT.EncReal.toEff` |
 | L176 and Example (L183), a good exRec contains a correct rectangle | **done** | `FT.IsFTGate.rec_correct`, `FT.IsFTPrep.rec_correct`, `FT.IsFTMeas.rec_correct` |
 | L200–300, level reduction: the encoded circuit simulates the circuit with rate `A p^{t+1}` | **done** | `FT.LevelReduction.ofExRec`, `FT.levelReduces_ofExRec`, `FT.EncodedChain.levelReduces`; for `t = 1` on chains of transversal gates `FT.distThree_levelReduces`, `Steane713.levelReduces` |
 | L300–400, the threshold: concatenation drives the error rate to zero below `p_th` | **done** | `thresholdRate`, `tvDist_le_of_pow_ge`† |
 | L400–503, number of levels and overhead | **done** | `exists_level_tvDist_le_and_card_le`† (corrected count, `docs/paper-gaps/trivedi_concatenation_levels.tex`) |
-| L420, the threshold theorem for every circuit at every level | **done** | Unconditional Hilbert-space concatenated threshold with `O(T polylog(T/ε))` overhead for every stabilizer code (`k ≥ 1`, `d ≥ 2t + 1`, `t ≥ 1`) and every adaptive circuit of instruments (all levels, adversarial CP noise with shared environment): `HilbertMB.StabKit.threshold_stabCode_instrument`, `HilbertMB.StabKit.threshold_regs_stabCode_instrument`, `HilbertMB.StabKit.threshold_tower_regs_instrument` (`FT/Generic/KitStabAdaptive.lean`), plus the Hamiltonian non-Markovian version `HilbertMB.StabKit.threshold_hamiltonian_instrument` (`FT/Generic/KitStabAdaptInstr.lean`). Earlier Pauli-frame Steane (`FTQCLean.Tower.Steane.steane_toleratesRate`) and constant-overhead Gallager HGP (`SingleShotCSSFamily.exists_threshold_of_cliffordTCircuit`, `SingleShotCSS.gallager_exists_threshold_of_cliffordTCircuit` in `FT/ThresholdUniversal.lean`) routes also exist. |
+| L420, the threshold theorem for every circuit at every level | **done** | Unconditional Hilbert-space concatenated threshold with `O(T polylog(T/ε))` overhead for every stabilizer code (`k ≥ 1`, `d ≥ 2t + 1`, `t ≥ 1`) and every adaptive circuit of instruments (all levels, adversarial CP noise with shared environment): `HilbertMB.StabKit.threshold_stabCode_instrument`, `HilbertMB.StabKit.threshold_regs_stabCode_instrument`, `HilbertMB.StabKit.threshold_tower_regs_instrument` (`FT/Generic/Stabilizer/Adaptive.lean`), plus the Hamiltonian non-Markovian version `HilbertMB.StabKit.threshold_hamiltonian_instrument` (`FT/Generic/Stabilizer/AdaptInstr.lean`). Earlier Pauli-frame Steane (`FTQCLean.Tower.Steane.steane_toleratesRate`) and constant-overhead Gallager HGP (`SingleShotCSSFamily.exists_threshold_of_cliffordTCircuit`, `SingleShotCSS.gallager_exists_threshold_of_cliffordTCircuit` in `FT/ConstantOverhead/HGP/CliffordT/ThresholdUniversal.lean`) routes also exist. |
 
 ### Part 3, §2 Designing fault-tolerant gadgets
 
@@ -306,15 +306,15 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | L576 (1), `O(n²/log n)` gates suffice | **excluded** | Quoted without proof |
 | L583 (2), the encoder of a stabilizer code is Clifford | **done** | `StabFrame.IsValid.exists_encoder`, `StabFrame.IsValid.exists_encoderCircuit` |
 | L598, symplectic matrix of a Clifford unitary, `MᵀΩM = Ω` | **done** | `Clifford.toSymplectic`, `Clifford.toSymplectic_surjective`, `Clifford.mem_ker_toSymplectic` |
-| L620–686, universality: Clifford and `T` approximate every unitary | **done** | `cliffordT_dense_specialUnitaryGroup`, `exists_cliffordT_approx_unitary_upToPhase` (`FT/Universality.lean`) |
-| L660, Solovay–Kitaev: approximation with polylogarithmic length | **done** | `solovayKitaev_cliffordT`, `solovayKitaev_cliffordT_unitary` (`FT/SolovayKitaev.lean`) |
+| L620–686, universality: Clifford and `T` approximate every unitary | **done** | `cliffordT_dense_specialUnitaryGroup`, `exists_cliffordT_approx_unitary_upToPhase` (`FT/Synthesis/Universality/CliffordT.lean`) |
+| L660, Solovay–Kitaev: approximation with polylogarithmic length | **done** | `solovayKitaev_cliffordT`, `solovayKitaev_cliffordT_unitary` (`FT/Synthesis/SolovayKitaev/Theorem.lean`) |
 | L640–686, magic-state teleportation of `R_θ` by a `ZZ` measurement | **done** | `FT.Magic.zz_teleportation_zero`, `FT.Magic.zz_teleportation_one` (outcome `−1` corrected, `docs/paper-gaps/trivedi_zz_teleportation_phase.tex`) |
 | §2.1 Def (L688), transversal operations; they do not spread errors within a block | **done** | `FT.IsTransversalGate`, `FT.IsTransversalGate.isFTGate` |
-| L700–760, transversal `CNOT` on CSS codes | **done** | transversal `CNOT` lemmas of `FT/TransversalExtras.lean`, `Codes/Quantum/TransversalCliffords.lean` |
+| L700–760, transversal `CNOT` on CSS codes | **done** | transversal `CNOT` lemmas of `FT/Transversal/HadamardMeasurement.lean`, `Codes/Quantum/Transversal/Cliffords.lean` |
 | L760–800, transversal measurement of a CSS code and classical post-processing | **done** | `CSSCode.cosetState_apply_ne_zero_iff`, `CSSCode.dotProduct_eq_of_cosetState_apply_ne_zero`, `FT.isFTMeas_transversalMeasGadget` |
 | L800–840, transversal `H` on self-dual codes with `k = 1`; `eᵀe = 1` | **done** | `CSSCode.IsSelfDual.dotProduct_self_eq_one`, `CSSCode.IsSelfDual.transversalH_xbar`, `CSSCode.IsSelfDual.transversalH_zbar` |
 | L840, on `[[4, 2, 2]]`, `H^{⊗4}` is the logical swap after logical `H ⊗ H` | **done** | `Code422.transversalH_logicalX`, `Code422.transversalH_logicalZ` |
-| L850, transversal `S` on doubly even codes; Steane code has every Clifford transversally | **done** | `Codes/Quantum/SteaneTransversalClifford.lean`, `Codes/Quantum/TransversalCliffords.lean` |
+| L850, transversal `S` on doubly even codes; Steane code has every Clifford transversally | **done** | `Codes/Quantum/Transversal/SteaneClifford.lean`, `Codes/Quantum/Transversal/Cliffords.lean` |
 | §2.2 (L866), one-ancilla Pauli measurement and its failure | **done** | `FT.oneAncilla_measurement`, `FT.ancillaBranch_measure` |
 | L900–960, cat-state measurement and its stabilizers | **done** | `FT.catState`, `FT.eq_smul_catState_of_forall`, `FT.catMeasurement` |
 | L960–1000, effect of `X`, `Y`, `Z` errors on the cat state | **done** | `FT.catMeasurement_X_error`, `FT.catMeasurement_Y_error`, `FT.catMeasurement_Z_error` |
@@ -324,7 +324,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | §2.3 (L1108), fault-tolerant preparation with postselection | **done** | `FT.IsFTPrepPost`, `FT.IsFTPrep.isFTPrepPost`, `FT.IsFTPrepPost.rec_correct`, `StabCode.Frame.exists_prepStab` |
 | L1120, the magic state `|M⟩` and `V = e^{−iπ/4} S X` | **done** | `FT.Magic.magicM`, `FT.Magic.vGate`, `FT.Magic.vGate_mulVec_magicM`, `FT.Magic.half_one_add_vGate` |
 | L1130–1153, transversal `V` on doubly even codes and on the Steane code | **done** | `FT.Magic.transversal_vGate_encodeOne_of_mod_eight_eq_one`, `FT.Magic.transversal_vBarGate_encodeOne_of_mod_eight_eq_seven`, `FT.Magic.steane_transversal_vGate` (Local fix, `docs/paper-gaps/trivedi_transversal_v.tex`) |
-| §2.4 (L1154), Steane error correction for CSS codes | **done** | `Gadget.steaneEC_X_fault_tolerance`, `Gadget.steaneEC_X_syndrome_extraction` and the `Z` versions (`FT/Gadgets.lean`, section `SteaneEC`) |
+| §2.4 (L1154), Steane error correction for CSS codes | **done** | `Gadget.steaneEC_X_fault_tolerance`, `Gadget.steaneEC_X_syndrome_extraction` and the `Z` versions (`FT/Gadget/ECGadgets.lean`, section `SteaneEC`) |
 
 ### NAT7038 Recap of quantum error correction
 
@@ -347,7 +347,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Lemma 3.2, Gilbert–Varshamov bound (3.2) | **done** | `LinearCode.varshamov`, `LinearCode.varshamov_clog` (corrected form, `docs/paper-gaps/trivedi_varshamov_form.tex`) |
 | (3.6) (L350), `(1/n) log₂ vol(εn, n) = H(ε) + o(1)` | **done** | `hammingBallCard_le_exp_qaryEntropy`, `exp_qaryEntropy_le_succ_mul_hammingBallCard` (two-sided, with explicit error terms) |
 | (3.7), asymptotic Hamming bound | **done** | `ClassicalCode.hamming_bound_entropy` |
-| (3.8), asymptotic GV bound for linear codes | **done** | `LinearCode.exists_finrank_eq_minDist_ge_of_entropy` (any finite field), `LinearCode.exists_finrank_eq_minDist_ge_of_binEntropy` (binary) (`Classical/VarshamovEntropy.lean`), in finite form without the `o(1)`; Local fix: the range `d ≤ n / 2` (the notes apply it on `(0, 1)`, false above `1/2`), `docs/paper-gaps/trivedi_gv_entropy_form.tex` |
+| (3.8), asymptotic GV bound for linear codes | **done** | `LinearCode.exists_finrank_eq_minDist_ge_of_entropy` (any finite field), `LinearCode.exists_finrank_eq_minDist_ge_of_binEntropy` (binary) (`Classical/Bounds/VarshamovEntropy.lean`), in finite form without the `o(1)`; Local fix: the range `d ≤ n / 2` (the notes apply it on `(0, 1)`, false above `1/2`), `docs/paper-gaps/trivedi_gv_entropy_form.tex` |
 | L360–367, existence of good LDPC codes | **done** | `LinearCode.exists_good_tannerCode` |
 | §4 (L368), practical strategy by random sampling | **excluded** | Heuristic, with numerical claims |
 | §5 (L411), bit-flip decoder | **done** | `LinearCode.Recommends`, `LinearCode.bitFlipStep` |
@@ -360,7 +360,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Item | Status | Library / reason |
 |---|---|---|
 | Def 1.1 (L11), CSS code from two classical codes; (1.2) `k`; (1.3) distance | **done** | `CSSCode`, `CSSCode.distance_toStabCode`, `CSSCode.finrank_logicalZ` |
-| Def 2.1 (L52), Tanner graph of a code | **done** | `tannerGraph` (`Stabilizer/HGPTannerGraph.lean`) |
+| Def 2.1 (L52), Tanner graph of a code | **done** | `tannerGraph` (`Stabilizer/ProductCodes/HGP/TannerGraph.lean`) |
 | L60–131, product graph and the qubits `n₁n₂ + r₁r₂` | **done** | `hgpQubit`, `CSSCode.hgp` |
 | L132 and Lemma 2.2 (L140), `H_X`, `H_Z` of the product and their supports | **done** | `hgpHX_ne_zero_iff_adj`, `hgpHZ_ne_zero_iff_adj` |
 | L163, `H_X H_Zᵀ = 0` | **done** | `CSSCode.hgp` (the orthogonality field) |

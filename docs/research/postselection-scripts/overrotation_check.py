@@ -4,7 +4,7 @@ The 14 over-rotation terms are Z on each data qubit after the first T layer (pos
 and before the last (position (False, 16)), in the fault list of FlaggedCertificate (same order).
 Result: no single term or pair is harmful; 28 of the 364 triples are (21 with two early and one
 late rotation, 7 with three late rotations on a weight-3 Z logical); no 4-set is harmful.
-See cultivation_coherent_circuit.md, section 12, and CheckOverRotation.lean.
+See cultivation_coherent_circuit.md, section 12, and FT/Postselection/MagicCheck/OverRotation.lean.
 """
 import random, itertools
 cnots=[(1,0),(11,10),(7,8),(5,6),(2,3),(14,13),(3,4),(6,9),(6,4),(11,9),(3,1),(6,7),(11,14),(6,3),(11,12),(6,11)]

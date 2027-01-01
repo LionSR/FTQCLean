@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Register.Tower
-import FTQCLean.FT.Tower.Noiseless.Factor
+import FTQCLean.FT.Tower.Gadgets.Noiseless.Factor
 
 /-!
 # Quantum circuit semantics of register circuits on `Q × κ`

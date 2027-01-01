@@ -43,7 +43,7 @@ question; Bravyi–Kitaev distillation; the Razborov/KRUW upper bound; AME state
   modified log-Sobolev inequality and state that no nontrivial upper bound on the generalized barrier
   is known.
 - **Library.** The logical barrier is `Θ(log L)`:
-  - lower bound: `FTQCLean/FT/RG/CubicBarrier.lean`, `CubicCharged.lean`;
+  - lower bound: `FTQCLean/FT/Decoding/RG/CubicBarrier.lean`, `CubicCharged.lean`;
   - upper bound: `CubicUpper.lean`, by a fractal walk.
 - **New angle.** Extend the fractal walk to arbitrary charge configurations, using the charge map
   (`CubicCharge.lean`).
@@ -61,7 +61,7 @@ question; Bravyi–Kitaev distillation; the Razborov/KRUW upper bound; AME state
   which carries `Z₂` to `Z₁ Z₂`. This is folklore that has not been formalized.
 - **(ii) Medium, new.** A threshold surface for faulty parts that are diagonal in the Z basis with a
   small off-diagonal part, in `CoherentTower`, extending
-  `FTQCLean/FT/Assumptions/PhaseCodeThreshold.lean`.
+  `FTQCLean/FT/Noise/BiasedNoise/PhaseCodeThreshold.lean`.
 
 ### Reserve: the Ogburn–Preskill conjecture
 - **Statement.** quant-ph/9712048, the section on topological computation: "it is tempting to
@@ -80,8 +80,8 @@ question; Bravyi–Kitaev distillation; the Razborov/KRUW upper bound; AME state
 
 ## Other candidates, with reasons not ranked
 - **The DKLP self-avoiding-walk bounds.** Already done on the coordination branch:
-  `ForMathlib/Combinatorics/SelfAvoidingCert*.lean`, `FT/Counting/ToricDKLP.lean`,
-  `FT/Counting/SpacetimeDKLP.lean`, `docs/paper-gaps/dklp02_connective_constants.tex`.
+  `ForMathlib/Combinatorics/SelfAvoidingCert*.lean`, `FT/Counting/Toric/DKLP.lean`,
+  `FT/Counting/Toric/SpacetimeDKLP.lean`, `docs/paper-gaps/dklp02_connective_constants.tex`.
 - **Optimal threshold equal to the Nishimori point; reentrance of the phase boundary.** DKLP §IV;
   Wang–Harrington–Preskill quant-ph/0207088. Genuinely open and out of reach. A medium side target
   instead: on a finite torus, the exact identity "ML failure = ratio of domain-wall partition
@@ -96,7 +96,7 @@ question; Bravyi–Kitaev distillation; the Razborov/KRUW upper bound; AME state
   exists.
 - **Preskill 1207.6131, Theorem 1** (`k`-body correlated noise). Proved on paper, not formalized,
   medium. It is next to the excluded AKP work; the library has `k = 2` in
-  `FT/Assumptions/PowerLawThreshold.lean`.
+  `FT/Hamiltonian/NonMarkovian/PowerLawThreshold.lean`.
 - **Ng–Preskill 0810.4953.** Non-Gaussian baths, the RG improvement for unbounded couplings, and
   coupling the entropy sink to the bath. Open and large. The pure-dephasing Gaussian case (§VII) is
   the tractable entry point.

@@ -51,20 +51,20 @@ GCP, PPP, PCP, MCP) follows from its instances with
 and the input may be taken modulo the stabilizer group (one representative per syndrome and
 logical class). Statement: `Frag`-level lemmas `eq_zero_or_single_of_nFaults_le_one`,
 `outFrame_add`, `flipIn_add`, and for each property a theorem whose hypotheses quantify over `Loc × (Pauli labels of one location)` and
-over coset representatives only. Lives in `FT/Tower/SingleFault.lean` (frames, GPP/GCP,
+over coset representatives only. Lives in `FT/Tower/Gadgets/SingleFault.lean` (frames, GPP/GCP,
 PPP/PCP: `Gadgets.isBlockGPP_GCP_of_single`, `Gadgets.isPPP_PCP_of_single`); ECRP and ECCP of an error-correction fragment with a rule `T` reduce to syndrome
-representatives and single faults in `FT/Tower/ErrorCorrection.lean`
+representatives and single faults in `FT/Tower/Gadgets/ErrorCorrection.lean`
 (`Frag.isECRP_of_single`, `Frag.isECCP_of_single`, `Frag.isFTEC_of_single`). Status: done for `t = 1`. For general `t`
-(`FT/Tower/FaultSets.lean`): the branches with at most `t` faults are the fault sets of at most `t`
+(`FT/Tower/Certificates/FaultSets.lean`): the branches with at most `t` faults are the fault sets of at most `t`
 locations (`Frag.forall_nFaults_le_iff`), with induction on faults (`Frag.induction_faults`);
 filters and decoding are subadditive, so additive parts reduce to single faults at every `t`
 (`Frag.additive_of_single`, `Gadgets.isBlockGPP_GCP_of_additive`, `Gadgets.meas_of_decoder`);
 nonlinear parts are checked over fault sets (`Frag.isFTEC_of_faultSets`,
 `Gadgets.isPPP_PCP_of_faultSets`), of which the `_of_single` forms are the case `t = 1`.
-Syndrome-linear error correction (`FT/Tower/SynLinear.lean`, `Frag.IsSynLinear`) reduces ECRP
+Syndrome-linear error correction (`FT/Tower/Certificates/SynLinear.lean`, `Frag.IsSynLinear`) reduces ECRP
 and ECCP to input-free checks, and those to checks on Minkowski sums of the signatures of single
 faults and of input errors of weight one (`Frag.isFTEC_of_sigs`). `Frag.IsSynShift`
-(`FT/Tower/SigCheck.lean`) weakens it to rules whose fault syndrome `σ F` need not be a syndrome
+(`FT/Tower/Certificates/SigCheck.lean`) weakens it to rules whose fault syndrome `σ F` need not be a syndrome
 (flags), and reduces the signature checks to a Boolean enumeration of XOR sums of encoded single
 signatures (`IsSynShift.isFTEC_of_check`, `Frag.faultSets_of_check` for preparations).
 
@@ -87,11 +87,11 @@ exponent for `S`). Theorems, for every such fragment:
   record) and `SupportedIn` (trivially).
 
 A code instance then supplies, per transversal gate, one finite check on generators.
-`FT/Tower/Transversal.lean` (block GPP and GCP, done). MCP for a measurement read by a
+`FT/Tower/Gadgets/Transversal.lean` (block GPP and GCP, done). MCP for a measurement read by a
 decoder correcting one error, with single faults flipping at most one outcome:
-`FT/Tower/Measurement.lean` (`Gadgets.meas_of_decoder`, done for `t = 1` and one block); the
-encoders of measured blocks: `FT/Tower/Tableau/MeasEnc.lean` (done). Well-formedness:
-`FT/Tower/WellFormedTransversal.lean` (`Gadgets.isWellFormed_of_transversal`, done) reduces
+`FT/Tower/Gadgets/Measurement.lean` (`Gadgets.meas_of_decoder`, done for `t = 1` and one block); the
+encoders of measured blocks: `FT/Tower/Certificates/Tableau/MeasEnc.lean` (done). Well-formedness:
+`FT/Tower/Gadgets/WellFormedTransversal.lean` (`Gadgets.isWellFormed_of_transversal`, done) reduces
 `IsWellFormed` to the preparation and error-correction fragments (`Frag.PrepWF`,
 `Frag.ECWF`, checked through the short lists of kinds on each qubit,
 `Frag.qubitWF_iff_touching`) plus transversality and kind checks on the other gate
@@ -130,7 +130,7 @@ they are the detector-consistent records of the fragment (`Tableau.detRecords`).
 classical rules have the form "propagated frame plus a correction that is a function of
 the syndromes (the detector values and decoded parities) of the record": covariance under
 the input frame is the frame calculus, additivity on `R` holds because the syndromes of a
-record in `R` vanish. `FT/Tower/Tracking.lean`.
+record in `R` vanish. `FT/Tower/Certificates/Tracking.lean`.
 
 ### 2e. Reflection
 
@@ -140,15 +140,15 @@ generic bridge: a numbering `Num` of the qubits of a fragment, computable mirror
 functions above, and equalities between the mirrors and the abstract functions, proved once.
 A check is then a `decide` on a closed term. Long fragments are checked in chunks composed
 by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the frame part.
-`Reflect.Num.mem_sigList` (`FT/Tower/SigCheck.lean`) lists the encoded single-fault signatures of
+`Reflect.Num.mem_sigList` (`FT/Tower/Certificates/SigCheck.lean`) lists the encoded single-fault signatures of
 a numbered fragment; `Steane/SigCheck.lean` uses it to re-derive the `t = 1` error correction of
-the Steane instance (`Steane.ec_isFTEC_sigCheck`). `FT/Tower/SigSweep.lean` computes the same
+the Steane instance (`Steane.ec_isFTEC_sigCheck`). `FT/Tower/Certificates/SigSweep.lean` computes the same
 signatures by one backward sweep of the fragment (`Reflect.sweepSigs`,
 `Reflect.Num.mem_sweepSigs`): the signature is read through functionals (a Pauli mask paired with
 the final frame plus a parity of the record), propagated backwards through the instructions. The
 Steane instances `Steane.ec_isFTEC_sweep` (`Steane/SweepCheck.lean`) and
 `Steane.prepZero_faultSets_sweep` (`Steane/PrepSweep.lean`, an instance of
-`Frag.faultSets_of_check`) use it. `FT/Tower/CosetTable.lean` reads `PassesFilter` and `Decodes`
+`Frag.faultSets_of_check`) use it. `FT/Tower/Certificates/CosetTable.lean` reads `PassesFilter` and `Decodes`
 off two coset-leader tables of masks indexed by syndromes, with the test of each lookup in the
 check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
 
@@ -162,9 +162,9 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   reduced checks of layers 2a to 2e, with
   `Gadgets.Certificate.toleratesRate : … → ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p`
   and `Gadgets.Certificate.totalVariationDistance_out_ideal_le`. Status: done
-  (`FT/Tower/Certificate.lean`, `t = 1`; it produces `IsFT 1` and the distance field
+  (`FT/Tower/Certificates/Certificate.lean`, `t = 1`; it produces `IsFT 1` and the distance field
   `dist : DistGE V 3`, and feeds the general-`t` theorem at `t = 1` through the `_one` forms).
-  For general `t`: `Gadgets.CertificateT t` (`FT/Tower/CertificateT.lean`), with
+  For general `t`: `Gadgets.CertificateT t` (`FT/Tower/Certificates/CertificateT.lean`), with
   `DistGE V (2 t + 1)`, error correction and preparations as their `t`-properties (proved through
   2a), and `CertificateT.toleratesRate` under `C(A, t + 1) p ^ t < 1`; `Certificate` is its
   front end for `t = 1` (`Certificate.toCertificateT`).
@@ -530,7 +530,7 @@ core and changes nothing in it.
   every output qubit); the circuit of level `n` is `Gadgets.Unenc.levW X n` (`WaitTowerLev.lean`;
   `n` steps from the logical circuit; the recursion peels from the bottom, so every step is a circuit to which one
   level reduction applies).
-- `UnencodeBad.lean`: the reduced fault path of one step `Gadgets.Unenc.down` (`FT.truncBad`, the
+- `FT/Tower/Unencode/Bad.lean`: the reduced fault path of one step `Gadgets.Unenc.down` (`FT.truncBad`, the
   bad sets of `levelReduces_compile_of_frame`), the copies of the decoding gadget it touches
   (`Gadgets.Unenc.copies`), and the bad family of a location replaced by `t + 1` locations of its
   exRec with pairwise disjoint witnesses (`Gadgets.Unenc.exFam`, `BadFamily.compDisj`), with the
@@ -553,15 +553,15 @@ core and changes nothing in it.
   distinct output qubits are disjoint (`WaitTower.IsSound.disjoint_locO`), which gives the
   unencoding gadget `WaitTower.gadget : CircuitMemory.UnencodeGadget`
   (`WaitTower.IsSound.reg_subset`).
-- `UnencodeOutput.lean`: the `residual` relative to a tracking rule and the residual `stabTerm` of
+- `FT/Tower/Unencode/Output.lean`: the `residual` relative to a tracking rule and the residual `stabTerm` of
   an input error; soundness `IsUnencodingSound` (outside the failure event the sector of the
   residual is supported in the bad region modulo `S`: a good preparation may leave `Z̄` on
   `|0̄⟩`), the invariant that `CircuitMemory.AncillaQuality` modulo the subspace `Sp` of the pair
   needs.
-- `UnencodeSoundState.lean`: a Pauli operator with the final error of a `Z`-type input error maps
+- `FT/Tower/Unencode/SoundState.lean`: a Pauli operator with the final error of a `Z`-type input error maps
   the branch state of the shifted record to that of the record, and stabilizes every branch state
   when no measurement is flipped (`Frag.toMatrix_cliffordAut_conj_branch`).
-- `UnencodeSoundEnd.lean`: the blocks at the end of an encoded circuit,
+- `FT/Tower/Unencode/SoundEnd.lean`: the blocks at the end of an encoded circuit,
   `Gadgets.exists_decodes_effAfter_end`: for a qubit no measurement acts on and whose locations
   are good, the effective frame of its block decodes within `t` errors to a logical frame whose
   coordinates are the final error of `C` from the `Z`-type input error `vIn` of the frame
@@ -570,21 +570,21 @@ core and changes nothing in it.
   its support (`eq_sum_zAt`); on a well-formed qubit that is acted on, the `Z` error on the input
   gives the same final error and flips as one fault at its preparation
   (`Frag.QubitWF.exists_prep_fault`), and on an untouched qubit it stays and flips nothing.
-- `UnencodeSound.lean`: the certificate of a decoding gadget, `Gadgets.Unenc.IsDecoding`
+- `FT/Tower/Unencode/Sound.lean`: the certificate of a decoding gadget, `Gadgets.Unenc.IsDecoding`
   (fault-free correctness of the corrected output on frames within `t` of a logical frame,
   additive rules, and a `Z` error on the input of an ancilla undone by the rules: `ancX`,
   `ancZ`), and one step of unencoding with a frame-aware rule
   (`IsDecoding.unencode_step`).
-- `UnencodeSoundOne.lean`: frames and flips of a fragment that is a segment of a larger one
+- `FT/Tower/Unencode/SoundOne.lean`: frames and flips of a fragment that is a segment of a larger one
   (`Frag.flipIn_segment`, `Frag.comap_outFrame_segment`); the reduction of one step
   `Gadgets.Unenc.exists_step_frame` (a reduced fault `F₀` and a `Z`-type input error `v` one
   level down, the decoded records covariant, and the output corrected by the step rule `frStep`
   equal to the final error one level down at good output qubits).
-- `UnencodeWellFormed.lean`: well-formedness on one qubit of a list of operations (`KindListWF`);
+- `FT/Tower/Unencode/WellFormed.lean`: well-formedness on one qubit of a list of operations (`KindListWF`);
   a well-formed decoding gadget (`Gadgets.Unenc.IsWellFormed`: well-formed ancillas, no
   preparation on the input block, operations on a block qubit that may follow each other, output
   ancilla acted on and never measured); one step of unencoding is well formed (`wellFormed_step`).
-- `UnencodeRecState.lean`: the state left by a record of locations (`Frag.recState`) and the
+- `FT/Tower/Unencode/RecState.lean`: the state left by a record of locations (`Frag.recState`) and the
   state corrected by a tracking rule (`Frag.corrState`, `OutCirc.outState`); the final error of a
   `Z`-type input error maps the state of the record shifted by its flip to the state of the record
   (`Frag.conj_recState_add_flipIn`), and the Pauli operator `OutCirc.stabPauli`, equal to
@@ -593,17 +593,17 @@ core and changes nothing in it.
   output. With `C_Z × C_Z` the stabilizer hypothesis failed for ancillas with a logical `Z`-type
   stabilizer; the gate stages now take a pair subspace `Sp` (`CircuitMemory.AncillaQuality`); the
   stabilizer hypothesis is reduced to level `0` in
-  `UnencodeStab.lean` (`docs/paper-gaps/gottesman_unencoding.tex`).
-- `UnencodeMarginal.lean`: the partial trace onto the output qubits (`outTrace`) and its Pauli
+  `FT/Tower/Unencode/Stab.lean` (`docs/paper-gaps/gottesman_unencoding.tex`).
+- `FT/Tower/Unencode/Marginal.lean`: the partial trace onto the output qubits (`outTrace`) and its Pauli
   conjugation rule (`outTrace_conj`); the stabilizer of a state (`stateStab`); a `Z`-type input error
   that flips no record (no measurements, `Frag.flipIn_eq_zero_of_not_isMeas`) has its final error
   on the outputs in the stabilizer of the output at every record
-  (`OutCirc.comap_outFrame_mem_stateStab`), the hypothesis at level `0` of `UnencodeStab.lean`
+  (`OutCirc.comap_outFrame_mem_stateStab`), the hypothesis at level `0` of `FT/Tower/Unencode/Stab.lean`
   for a measurement-free logical circuit.
-- `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
+- `FT/Tower/Unencode/SoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
   (`stepBlock`, record marginals); the induction step `Gadgets.Unenc.IsUnencodingSound.step`,
   which `WaitTower.IsSound.step` applies at every level.
-- `UnencodeStab.lean`, `WaitTower.lean`: the stabilizer hypothesis kept by one step, for `t ≥ 1`:
+- `FT/Tower/Unencode/Stab.lean`, `WaitTower.lean`: the stabilizer hypothesis kept by one step, for `t ≥ 1`:
   the residual is additive up to a shift of the record (`OutCirc.stabTerm_add`); a `Z` error on
   an ancilla of a copy of the decoding gadget has residual zero
   (`Gadgets.Unenc.stabTerm_step_anc`, from `IsDecoding.ancX`, `ancZ`); on another qubit it is one
@@ -612,7 +612,7 @@ core and changes nothing in it.
   of `WaitTower.IsSound`, kept by `WaitTower.IsSound.step`, whose record hypotheses (noiseless
   simulation, code-space records, and the records of the copies) are discharged by `IsLogical`,
   `IsLogical.SupportedIn` and `Gadgets.Unenc.SupportedIn`.
-- `UnencodeRecords.lean`: the record hypothesis of the copies (hRU) at every level
+- `FT/Tower/Unencode/Records.lean`: the record hypothesis of the copies (hRU) at every level
   (`Gadgets.Unenc.SupportedIn.mem_step`, one step at a time) from logical gadgets and the certificate
   `Gadgets.Unenc.SupportedIn` (a record of the decoding gadget at which its branch operator does
   not annihilate the encoded input `H.enc f`, with fresh ancillas, lies in `RU` after the
@@ -620,8 +620,8 @@ core and changes nothing in it.
   output block after the encoded circuit, the other copies acting on disjoint qubits
   (`locOp_step_mulVec_eq_zero`). An instance of a logical circuit with the hypothesis at level
   `0` is the ancilla `cssGate H S L` of every linear correction `L`, which for `L = id` is at
-  frame level the encoded Bell pair of every CSS code (`CSSGateState.lean`).
-- `UnencodeCriteria.lean`: the certificates of a decoding gadget from finite checks:
+  frame level the encoded Bell pair of every CSS code (`FT/Tower/CSS/States/GateState.lean`).
+- `FT/Tower/Unencode/Criteria.lean`: the certificates of a decoding gadget from finite checks:
   `Gadgets.Unenc.SupportedIn.of_detRecords` (a tableau fixing the encoded input whose
   detector-consistent records lie in `RU`), `Gadgets.Unenc.IsDecoding.of_checks` (the
   fault-free gadget on the normalizer and on the errors of weight at most `t`, by additivity),
@@ -639,13 +639,13 @@ core and changes nothing in it.
   prepares the state of its preparation (`Steane.tower_prepares`), and has quality modulo the pair
   subspace (`Steane.steanePT_quality`), leaving the hypotheses on the logical circuit (including
   `h0`) and the probabilistic ones.
-- `UnencodeBell.lean`: a criterion for `h0` that an instance checks, from the stabilizer of the
+- `FT/Tower/Unencode/Bell.lean`: a criterion for `h0` that an instance checks, from the stabilizer of the
   output state of a measurement-free circuit (`OutCirc.h0_of_stateStab`); the stabilizer group of the encoded Bell pair of a CSS code, `CSSCode.bellStab`
   (isotropic, `form_eq_zero_of_mem_bellStab`; generated by `P̄ ⊗ P̄` for `P̄` in the normalizer
   and `1 ⊗ s` for stabilizers `s`, `pairDiag_mem_bellStab_iff`, `onSnd_mem_bellStab_iff`,
   `eq_pairDiag_add_onSnd`); `h0` for a Bell-pair preparation whose single-qubit `Z` errors
   propagate into `bellStab` is `OutCirc.h0_bellStab_of_zAt` (`SympGateState.lean`).
-- `CSSBellPrep.lean`: pivot bases of binary codes (`PivotBasis`: coordinates `P` and `g_p ∈ V`
+- `FT/Tower/CSS/States/BellPrep.lean`: pivot bases of binary codes (`PivotBasis`: coordinates `P` and `g_p ∈ V`
   equal to `δ_p` on `P` with `v = ∑_{p ∈ P} v_p g_p` on `V`; `PivotBasis.nonempty` for every
   `V`), the encoding network `|+⟩` on `P`, `|0⟩` elsewhere, `CNOT p → j` for `(g_p)_j = 1`, which
   sends a `Z`-type error into `V` on the `X` part and into `V^⊥` on the `Z` part
@@ -654,7 +654,7 @@ core and changes nothing in it.
   preparations and through `CNOT` gates whose controls are never targets
   (`CSSBell.foldl_prepAt`, `CSSBell.foldl_net`), and on one block through the network of a pivot
   basis (`CSSBell.propagate_net_blockPairs`).
-- `CSSGateState.lean`: the preparation `cssState V` of the CSS state of any binary code `V`
+- `FT/Tower/CSS/States/GateState.lean`: the preparation `cssState V` of the CSS state of any binary code `V`
   (our choice of circuit, no measurement: the encoding network of a pivot basis of `V`); every
   `Z`-type input error propagates to `X` part in `V` and `Z` part in `V^⊥` (`cssState_mem`,
   proved for all codes at once, no finite computation), with the circuit hypotheses
@@ -667,13 +667,13 @@ core and changes nothing in it.
   `(I ⊗ Ū)|Φ̄⟩` is a state-level statement, not proved. The logical controlled-NOT within one
   block acts on `Z`-type operators by `logicalCnotZ xt zc`, preserves `C_Z` for `xt ∈ C_Z^⊥`
   (`logicalCnotZ_mem`) and is not the identity for `xt, zc ≠ 0` (`logicalCnotZ_ne_id`).
-- `FT/Noise/JointLaw.lean`: one adversarial local stochastic noise law on the locations of a
+- `FT/Noise/Models/JointLaw.lean`: one adversarial local stochastic noise law on the locations of a
   circuit together with the locations of `N` towers that prepare its ancillas (`JointLoc`):
   tower fault paths are restrictions of the global path (`towerPath`), tower faults are the
   adversary's Pauli choices, admissible by construction (`adm_towerFault`), and ideal tower
   records are sampled independently with the product of the ideal record laws, as in
   `Circ.out_eq`. The single-shot engine instantiates it with the Steane towers
-  (`FT/SingleShotJointNoise.lean`, `FT/SingleShotInjectSteane.lean`); the constant-overhead
+  (`FT/ConstantOverhead/SingleShot/JointNoise.lean`, `FT/ConstantOverhead/SingleShot/InjectSteane.lean`); the constant-overhead
   theorem it feeds is recorded in `docs/coverage/hgp_constant_overhead.md`.
 
 ## Circuit types: one semantics, canonical middle layers
@@ -697,10 +697,10 @@ does not develop a semantics of its own.
 
 ## Relation to the rest of the library
 
-* `FT/ExRec/*`, `FT/GenericThreshold.lean`: the one-block, frame-level level reduction for
+* `FT/ExRec/*`, `FT/Gadget/GenericThreshold.lean`: the one-block, frame-level level reduction for
   abstract gadgets with a fault count; levels of a tower are hypotheses there. Layer 1
   replaces that hypothesis for gadgets that are fragments.
-* `FT/FrameGadgets.lean`, `FT/FTProtocol.lean`: the gadget properties in the frame model;
+* `FT/Gadget/FrameGadgets.lean`, `FT/Gadget/FTProtocol.lean`: the gadget properties in the frame model;
   `IsFT` is stated in that vocabulary, with block filters for two-block gates.
 * `Clifford/Circuit.lean`, `Clifford/StandardEncoder.lean`, `Semantics/CircuitBridge.lean`:
   stabilizer circuits and their semantics for the flat circuit type. Layer 2c is stated for

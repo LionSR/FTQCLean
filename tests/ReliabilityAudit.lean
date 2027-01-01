@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
-import FTQCLean.FT.Reliability
+import FTQCLean.FT.Reliability.Overview
 import Lean.Util.CollectAxioms
 
 /-!
@@ -21,7 +21,7 @@ run_cmd do
   let mut declarations : Nat := 0
   let mut theorems : Nat := 0
   for mod in env.header.moduleNames, data in env.header.moduleData do
-    if (`FTQCLean.FT.Reliability).isPrefixOf mod ||
+    if (`FTQCLean.FT.Reliability.Overview).isPrefixOf mod ||
         (`FTQCLean.Quantum.Code.Subsystem).isPrefixOf mod then
       modules := modules + 1
       for c in data.constants do

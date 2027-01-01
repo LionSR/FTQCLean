@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Inverse
-import FTQCLean.Stabilizer.TotalGates.Surplus
+import FTQCLean.Stabilizer.CheckCost.TotalGates.Surplus
 
 /-!
 # Optimal savings per extra gate above the minimum total

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSS.Action
-import FTQCLean.FT.Tower.Certificate
-import FTQCLean.FT.Tower.WellFormedTransversal
+import FTQCLean.FT.Tower.Certificates.Certificate
+import FTQCLean.FT.Tower.Gadgets.WellFormedTransversal
 
 /-!
 # Gadgets of a self-dual CSS code

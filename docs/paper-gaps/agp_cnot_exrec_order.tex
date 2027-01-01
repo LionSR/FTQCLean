@@ -150,7 +150,7 @@ Estimate after the probe, in lines of Lean:
 The total is $4200$ to $6500$ lines. The main risk was the half of the error correction
 (\leanid{AGP.arun_halfS}). Its lift, as in \leanid{PhaseInput.ec_local}, must carry the syndrome,
 and must hold for every choice of attempt. A second probe, of $211$ lines, settles this risk.
-It uses only the block lemmas of \texttt{FT/Tower/HadamardBack.lean}.
+It uses only the block lemmas of \texttt{FT/Tower/Clifford/HadamardBack.lean}.
 \begin{itemize}
 \item \texttt{AGP.encABack}: the encoder of an attempt on its own block. Its rests are dropped
 (\texttt{AGP.hback\_filter}: rests without Hadamard flags do not change \texttt{hback}). The

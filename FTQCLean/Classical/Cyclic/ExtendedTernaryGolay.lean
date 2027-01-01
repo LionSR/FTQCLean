@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
-import FTQCLean.Classical.QaryPless
-import FTQCLean.Classical.TernarySelfDual
+import FTQCLean.Classical.Weights.QaryPless
+import FTQCLean.Classical.SelfDual.Ternary
 import FTQCLean.Classical.ReedMuller.ExtendedHammingDesign
 
 /-!

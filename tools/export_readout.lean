@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.Overlap1000
-import FTQCLean.Codes.Quantum.Light1000Clock
+import FTQCLean.Codes.Quantum.Small.Overlap1000
+import FTQCLean.Codes.Quantum.Small.Light1000Clock
 
 /-!
 # Export a complete 15-layer readout

@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Bounds.QuantumMDS
-import FTQCLean.Codes.Quantum.Small
-import FTQCLean.Stabilizer.PrimePower
-import FTQCLean.Stabilizer.QuditCodeFamilies
+import FTQCLean.Codes.Quantum.Small.CanonicalCodes
+import FTQCLean.Stabilizer.Qudit.PrimePower
+import FTQCLean.Stabilizer.Qudit.CodeFamilies
 /-!
 # Quantum codes that meet the quantum Singleton and Hamming bounds
 

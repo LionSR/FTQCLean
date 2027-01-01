@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Pauli.Qubit
 import FTQCLean.Pauli.Weight
-import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
+import FTQCLean.ForMathlib.Combinatorics.Latin.BipartiteEdgeColoring
 import Mathlib.Algebra.Order.Floor.Div
 
 /-!

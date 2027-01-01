@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.InstrumentChoi
+import FTQCLean.Quantum.Channel.Control.InstrumentChoi
 
 /-!
 # Invariance of a quadratic test under channel refinement

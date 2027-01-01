@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.Assigned
+import FTQCLean.FT.Readout.Clocks.Assigned
 import FTQCLean.FT.Readout.CopyCapacity
-import FTQCLean.FT.Readout.Simultaneous
-import FTQCLean.FT.Readout.VariableSlots
+import FTQCLean.FT.Readout.Clocks.Simultaneous
+import FTQCLean.FT.Readout.Clocks.VariableSlots
 
 /-!
 # Optimal pipelining with unequal register widths

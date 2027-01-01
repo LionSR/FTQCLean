@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.MagicFactories
-import FTQCLean.Codes.Quantum.MagicTwirl
+import FTQCLean.Codes.Quantum.Distillation.MagicFactories
+import FTQCLean.Codes.Quantum.Distillation.MagicTwirl
 import FTQCLean.Stabilizer.Hilbert.Encoder
 
 /-!
@@ -24,8 +24,8 @@ of iterated (encoded) distillation.
    lowers the error exactly when `u⁶ + u⁵ + u⁴ - 14 u³ + u² + u + 1 < 0` for `u = λ²`; this holds
    for all `0 < ε ≤ 1/8` and fails for `1/4 ≤ ε < 1/2`.
 2. **The twirled input is the independent `Z`-error model** (Section 13.5.2). After the `T`-type
-   twirl of `FTQCLean.Codes.Quantum.MagicTwirl`, `n` copies of any state with fidelity `1 - ε`
-   form the density matrix `∑_Φ faultWeight ε Φ · Z_Φ |T⟩⟨T|^{⊗ n} Z_Φ`, the input model of
+   twirl of `FTQCLean.Codes.Quantum.Distillation.MagicTwirl`, `n` copies of any state with fidelity
+   `1 - ε` form the density matrix `∑_Φ faultWeight ε Φ · Z_Φ |T⟩⟨T|^{⊗ n} Z_Φ`, the input model of
    `QRM15.acceptProb` and `QRM15.logicalZErrProb`.
 3. **Pauli expectations in product states.** The matrix of `i^k X^x Z^z` is `i^k ⨂ X^x Z^z`, so the
    expectation of a Pauli operator in `⨂ ½ (1 + cⱼ (X + Y + Z))` is `±∏_{j ∈ supp} cⱼ`

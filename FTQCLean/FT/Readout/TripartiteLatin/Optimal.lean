@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TripartiteLatin.Separation
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Separation
 import FTQCLean.FT.Readout.TripartiteLatin.Budget
-import FTQCLean.FT.Readout.PeakCap
+import FTQCLean.FT.Readout.Bounds.PeakCap
 
 /-!
 # Attaining the minimum depth, spare space and total wires together

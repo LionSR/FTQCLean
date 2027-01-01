@@ -1,0 +1,332 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Knill.RecursiveLayout
+
+/-!
+# Knill's `C4/C6` scheme: one-position failures and the delivered block
+
+This file prepares the derivation of the recursive layout of Knill's scheme (Knill, Nature 434,
+39 (2005); Gottesman, Section 16.1, titled only; book lines L8921, L13867, L15313) from a circuit
+model of the nested recursion, which is carried out in `FTQCLean.FT.Knill.NestedFactory`. It has
+two parts.
+
+## The verified preparation with failures at one position
+
+`KnillConcat.VFaults.out_of_only` (`FTQCLean.FT.Knill.VerifiedBell`) treats one failed unit.
+In the circuit, one bad lower-level Bell pair between the last step of an encoder and the check
+`CNOT` damages two units (the encoder output and the check) at the **same** sub-block.
+
+* `KnillConcat.VFaults.OnPos`: all errors of the run are on the sub-block `p`, except possibly
+  the whole error of one encoder `X`.
+* `KnillConcat.VFaults.outA_of_onPos`, `outB_of_onPos`, `out_of_onPos` (**one arbitrary encoder
+  and errors at one position**): if the run is accepted, the delivered Bell pair is, up to its
+  stabilizer, damaged only on the sub-block `p`.
+
+## The delivered block, physically
+
+* `KnillConcat.glueRep`, `KnillConcat.glue_mem_N`, `KnillConcat.L_glue`: gluing representatives
+  of the logical values of a frame of the top code gives a normalizer frame of the next level
+  with the logical value of that frame.
+* `KnillConcat.bellStab_glue` (**the stabilizer of the sub-block frames is a Bell stabilizer**):
+  for a pair trivial on the Bell pair of the top code (`KnillConcat.TopCode.TrivBell`), the glued
+  physical pair is a pair of normalizer frames of level `m + 1` with equal logical values.
+* `KnillConcat.cov_glue`, `KnillConcat.cov_glue_rep` (**the physical cover of the delivered
+  block**): the glued block `j ↦ rep (blockOf v j) + e j` with `v` on the sub-block `p` is covered
+  by the node of `p` and by the covers of the output errors `e j` placed below their sub-blocks.
+* `KnillConcat.delivered_split`: a delivered pair whose sub-block frames are trivial on the Bell
+  pair of the top code up to `v` is a Bell stabilizer of level `m + 1` plus the glued pair of `v`.
+* `KnillConcat.tpOut_bellStab`, `KnillConcat.tpOut_decF_of_eq_zero` (**the Bell stabilizer is
+  harmless in the teleportation**): a Bell pair with a stabilizer `(s₁, s₂)`, `L s₂ = C (L s₁)`
+  (twisted by `C`), teleports like the pair without it (with the ideal record shifted by `s₁`),
+  up to a harmless frame, whatever the decoder; a correct flagged decoding teleports correctly.
+  This justifies describing a delivered Bell pair by any representative modulo its stabilizer.
+-/
+
+open Finset KnillHTower PauliFrame
+
+namespace KnillConcat
+
+/-! ### The verified preparation with failures at one position -/
+
+namespace VFaults
+
+variable {M A : Type} (c : TopCode M A) (φ : VFaults M A)
+
+/-- **All errors of the run are on the sub-block `p`**, except possibly the error of the encoder
+`X` (`some 0, 1, 2, 3` for `A`, `A'`, `B`, `B'`), which is arbitrary. -/
+def OnPos (X : Option (Fin 4)) (p : M) : Prop :=
+  (X ≠ some 0 → OnBlocks {p} φ.encA) ∧ (X ≠ some 1 → OnBlocks {p} φ.encA') ∧
+  (X ≠ some 2 → OnBlocks {p} φ.encB) ∧ (X ≠ some 3 → OnBlocks {p} φ.encB') ∧
+  OnBlocks {p} φ.cnA' ∧ OnBlocks {p} φ.cnA ∧ OnBlocks {p} φ.cnB ∧ OnBlocks {p} φ.cnB' ∧
+  OnBlocks {p} φ.msA' ∧ OnBlocks {p} φ.msB' ∧ OnBlocks {p} φ.fA ∧ OnBlocks {p} φ.fB
+
+variable {c φ}
+
+theorem outA_eq : φ.outA = φ.encA + px φ.encA' + φ.cnA := by
+  simp only [outA, cnotFrame_eq]
+
+theorem chkA_eq : φ.chkA = φ.encA' + pz φ.encA + φ.cnA' + φ.msA' := by
+  simp only [chkA, cnotFrame_eq]
+
+theorem outB_eq : φ.outB = φ.encB + pz φ.encB' + φ.cnB := by
+  simp only [outB, cnotFrame_eq]
+
+theorem chkB_eq : φ.chkB = φ.encB' + px φ.encB + φ.cnB' + φ.msB' := by
+  simp only [chkB, cnotFrame_eq]
+
+/-- **The block `A` after its check, with errors at one position and one arbitrary encoder**: up
+to a frame trivial on `|+̄+̄⟩` it carries an error only on the sub-block `p`. -/
+theorem outA_of_onPos (hc : c.IsCSS) (hcomp : c.Completes) {X : Option (Fin 4)} {p : M}
+    (h : φ.OnPos X p) (hacc : c.TrivP (pz φ.chkA)) :
+    ∃ w, OnBlocks {p} w ∧ c.TrivP (φ.outA + w) := by
+  obtain ⟨h0, h1, -, -, hcA', hcA, -, -, hmA, -, -, -⟩ := h
+  by_cases hX0 : X = some 0
+  · have he1 := h1 (by rw [hX0]; decide)
+    set corr := pz φ.encA' + pz φ.cnA' + pz φ.msA'
+    have hcorr : OnBlocks {p} corr := (he1.pz.add hcA'.pz).add hmA.pz
+    have hpe : pz (φ.encA + corr) = pz φ.chkA := by
+      simp only [corr, chkA_eq, map_add, pz_pz]
+      f2_abel
+    obtain ⟨w, hw, ht⟩ := TopCode.exists_trivP_add hc hcomp (e := φ.encA + corr)
+      (by rw [hpe]; exact ⟨hacc.1, TopCode.L_pz_eq_zero hc hacc⟩) p
+    refine ⟨corr + px φ.encA' + φ.cnA + w, ((hcorr.add he1.px).add hcA).add hw, ?_⟩
+    rw [outA_eq]
+    convert ht using 1
+    f2_abel
+  by_cases hX1 : X = some 1
+  · have he0 := h0 (by rw [hX1]; decide)
+    obtain ⟨w, hw, ht⟩ := TopCode.exists_trivP_add hc hcomp (e := px φ.encA')
+      (by rw [pz_px]; exact ⟨zero_mem _, map_zero _⟩) p
+    refine ⟨φ.encA + φ.cnA + w, (he0.add hcA).add hw, ?_⟩
+    rw [outA_eq]
+    convert ht using 1
+    f2_abel
+  · have he0 := h0 hX0
+    have he1 := h1 hX1
+    refine ⟨φ.outA, ?_, ?_⟩
+    · rw [outA_eq]
+      exact (he0.add he1.px).add hcA
+    · rw [ZModModule.add_self]
+      exact TopCode.trivP_zero
+
+/-- **The block `B` after its check, with errors at one position and one arbitrary encoder**: up
+to a frame trivial on `|0̄0̄⟩` it carries an error only on the sub-block `p`. -/
+theorem outB_of_onPos (hc : c.IsCSS) (hcomp : c.Completes) {X : Option (Fin 4)} {p : M}
+    (h : φ.OnPos X p) (hacc : c.Triv0 (px φ.chkB)) :
+    ∃ w, OnBlocks {p} w ∧ c.Triv0 (φ.outB + w) := by
+  obtain ⟨-, -, h2, h3, -, -, hcB, hcB', -, hmB, -, -⟩ := h
+  by_cases hX2 : X = some 2
+  · have he3 := h3 (by rw [hX2]; decide)
+    set corr := px φ.encB' + px φ.cnB' + px φ.msB'
+    have hcorr : OnBlocks {p} corr := (he3.px.add hcB'.px).add hmB.px
+    have hpe : px (φ.encB + corr) = px φ.chkB := by
+      simp only [corr, chkB_eq, map_add, px_px]
+      f2_abel
+    obtain ⟨w, hw, ht⟩ := TopCode.exists_triv0_add hc hcomp (e := φ.encB + corr)
+      (by rw [hpe]; exact ⟨hacc.1, TopCode.L_px_eq_zero hc hacc⟩) p
+    refine ⟨corr + pz φ.encB' + φ.cnB + w, ((hcorr.add he3.pz).add hcB).add hw, ?_⟩
+    rw [outB_eq]
+    convert ht using 1
+    f2_abel
+  by_cases hX3 : X = some 3
+  · have he2 := h2 (by rw [hX3]; decide)
+    obtain ⟨w, hw, ht⟩ := TopCode.exists_triv0_add hc hcomp (e := pz φ.encB')
+      (by rw [px_pz]; exact ⟨zero_mem _, map_zero _⟩) p
+    refine ⟨φ.encB + φ.cnB + w, (he2.add hcB).add hw, ?_⟩
+    rw [outB_eq]
+    convert ht using 1
+    f2_abel
+  · have he2 := h2 hX2
+    have he3 := h3 hX3
+    refine ⟨φ.outB, ?_, ?_⟩
+    · rw [outB_eq]
+      exact (he2.add he3.pz).add hcB
+    · rw [ZModModule.add_self]
+      exact TopCode.triv0_zero
+
+/-- **The verified preparation with errors at one position and one arbitrary encoder**: if the
+run is accepted, the delivered Bell pair is, up to its stabilizer, damaged only on the sub-block
+`p` of each of its two blocks. With `X = none` acceptance is not needed. -/
+theorem out_of_onPos (hc : c.IsCSS) (hcomp : c.Completes) {X : Option (Fin 4)} {p : M}
+    (h : φ.OnPos X p) (hacc : φ.Accepted c) :
+    ∃ vA vB, OnBlocks {p} vA ∧ OnBlocks {p} vB ∧ c.TrivBell (φ.out.1 + vA) (φ.out.2 + vB) := by
+  obtain ⟨wA, hwA, hA⟩ := outA_of_onPos hc hcomp h hacc.1
+  obtain ⟨wB, hwB, hB⟩ := outB_of_onPos hc hcomp h hacc.2
+  have hfA : OnBlocks {p} φ.fA := h.2.2.2.2.2.2.2.2.2.2.1
+  have hfB : OnBlocks {p} φ.fB := h.2.2.2.2.2.2.2.2.2.2.2
+  have hw := OnBlocks.cnotFrame hwA hwB
+  refine ⟨(cnotFrame wA wB).1 + φ.fA, (cnotFrame wA wB).2 + φ.fB, hw.1.add hfA, hw.2.add hfB, ?_⟩
+  have h' := TopCode.trivBell_cnotFrame hc hA hB
+  rw [cnotFrame_add] at h'
+  convert h' using 1
+  · change (cnotFrame φ.outA φ.outB).1 + φ.fA + ((cnotFrame wA wB).1 + φ.fA) = _
+    simp only [Prod.fst_add]
+    f2_abel
+  · change (cnotFrame φ.outA φ.outB).2 + φ.fB + ((cnotFrame wA wB).2 + φ.fB) = _
+    simp only [Prod.snd_add]
+    f2_abel
+
+end VFaults
+
+/-! ### The delivered block, physically -/
+
+section Physical
+
+variable {m : ℕ} (rep : Symp (KA m) F2 →ₗ[F2] Symp (Pos m) F2)
+
+theorem blockOf_add {M A : Type} (v w : Symp (M × A) F2) (j : M) :
+    blockOf (v + w) j = blockOf v j + blockOf w j := rfl
+
+@[simp] theorem blockOf_zero {M A : Type} (j : M) : blockOf (0 : Symp (M × A) F2) j = 0 := rfl
+
+/-- The glued block of the representatives of the logical values of a frame of the top code. -/
+def glueRep (v : Symp (Lev m × KA m) F2) : Symp (Pos (m + 1)) F2 :=
+  glue fun j => rep (blockOf v j)
+
+theorem lift_glueRep (hrep : IsRep rep) (v : Symp (Lev m × KA m) F2) :
+    lift m (glueRep rep v) = v := by
+  rw [lift_apply]
+  have h : (fun j => L m (res j (glueRep rep v))) = blockOf v := by
+    funext j
+    rw [glueRep, res_glue, (hrep _).2]
+  rw [h, assemble_blockOf]
+
+/-- **Glued representatives of a normalizer frame of the top code** form a normalizer frame of
+the next level. -/
+theorem glue_mem_N (hrep : IsRep rep) {v : Symp (Lev m × KA m) F2} (hv : v ∈ (top m).N) :
+    glueRep rep v ∈ N (m + 1) :=
+  mem_N_succ.2 ⟨fun j => by rw [glueRep, res_glue]; exact (hrep _).1,
+    by rw [lift_glueRep rep hrep]; exact hv⟩
+
+/-- **The logical value of glued representatives** is the logical value of the top-code frame. -/
+theorem L_glue (hrep : IsRep rep) (v : Symp (Lev m × KA m) F2) :
+    L (m + 1) (glueRep rep v) = (top m).L v := by
+  rw [L_succ, lift_glueRep rep hrep]
+
+/-- **The stabilizer of the sub-block frames of a Bell pair is a Bell stabilizer of the next
+level**: a pair of top-code frames trivial on the encoded Bell pair glues to a pair of
+normalizer frames of level `m + 1` with equal logical values. -/
+theorem bellStab_glue (hrep : IsRep rep) {a b : Symp (Lev m × KA m) F2}
+    (h : (top m).TrivBell a b) :
+    glueRep rep a ∈ N (m + 1) ∧ glueRep rep b ∈ N (m + 1) ∧
+      L (m + 1) (glueRep rep a) = L (m + 1) (glueRep rep b) :=
+  ⟨glue_mem_N rep hrep h.1, glue_mem_N rep hrep h.2.1, by
+    rw [L_glue rep hrep, L_glue rep hrep, h.2.2]⟩
+
+/-- **The delivered pair splits into a Bell stabilizer and a representative**: if `o + v` is
+trivial on the Bell pair of the top code, the glued physical pair of `o` (with output errors
+`eA`, `eB`) is a Bell stabilizer of level `m + 1` plus the glued pair of `v` with the same output
+errors. -/
+theorem delivered_split (hrep : IsRep rep) {oA oB vA vB : Symp (Lev m × KA m) F2}
+    (h : (top m).TrivBell (oA + vA) (oB + vB)) (eA eB : Lev m → Symp (Pos m) F2) :
+    ∃ s₁ s₂, s₁ ∈ N (m + 1) ∧ s₂ ∈ N (m + 1) ∧ L (m + 1) s₁ = L (m + 1) s₂ ∧
+      glue (fun j => rep (blockOf oA j) + eA j) =
+        s₁ + glue (fun j => rep (blockOf vA j) + eA j) ∧
+      glue (fun j => rep (blockOf oB j) + eB j) =
+        s₂ + glue (fun j => rep (blockOf vB j) + eB j) := by
+  obtain ⟨h1, h2, h3⟩ := bellStab_glue rep hrep h
+  refine ⟨_, _, h1, h2, h3, ?_, ?_⟩
+  · rw [glueRep, ← glue_add]
+    congr 1
+    funext j
+    simp only [Pi.add_apply, blockOf_add, map_add]
+    f2_abel
+  · rw [glueRep, ← glue_add]
+    congr 1
+    funext j
+    simp only [Pi.add_apply, blockOf_add, map_add]
+    f2_abel
+
+/-- **A glued frame is covered** when its sub-blocks are covered below their nodes. -/
+theorem cov_glue {D : Finset (Node (m + 1))} {f : Lev m → Symp (Pos m) F2}
+    (h : ∀ j, Cov m (nsub j D) (f j)) : Cov (m + 1) D (glue f) :=
+  Or.inr fun j => by rw [res_glue]; exact h j
+
+/-- **The physical cover of a delivered block**: the glued block `j ↦ rep (blockOf v j) + e j`,
+with `v` on the sub-block `p` (and the node of `p` damaged unless `v = 0`), is covered when the
+output errors `e j` are covered below their sub-blocks. -/
+theorem cov_glue_rep {D : Finset (Node (m + 1))} {v : Symp (Lev m × KA m) F2} {p : Lev m}
+    (hv : OnBlocks {p} v) (hp : v = 0 ∨ child p (root m) ∈ D) {e : Lev m → Symp (Pos m) F2}
+    (he : ∀ j, Cov m (nsub j D) (e j)) :
+    Cov (m + 1) D (glue fun j => rep (blockOf v j) + e j) := by
+  refine cov_glue fun j => ?_
+  by_cases hj : j = p ∧ child p (root m) ∈ D
+  · obtain ⟨rfl, hD⟩ := hj
+    exact cov_of_root m _ (mem_nsub.2 hD)
+  · have h0 : blockOf v j = 0 := by
+      rcases hp with rfl | hD
+      · rfl
+      · have hjp : j ∉ ({p} : Finset (Lev m)) := by
+          rw [mem_singleton]
+          exact fun h => hj ⟨h, hD⟩
+        funext s
+        rcases s with a | a
+        · exact (hv (j, a) hjp).1
+        · exact (hv (j, a) hjp).2
+    rw [h0, map_zero, zero_add]
+    exact he j
+
+end Physical
+
+/-! ### The Bell stabilizer is harmless in the teleportation -/
+
+section Teleport
+
+variable {n : ℕ} (rep : Symp (KA n) F2 →ₗ[F2] Symp (Pos n) F2)
+
+/-- **The output of a teleportation with the decoder `D`** (for instance Knill's flagged decoder
+`decF knillCorr n E`): the second Bell block `a₂`, the by-product `C (L ρ₀)` of the ideal record
+`ρ₀`, and the decoded correction applied as a Pauli frame (`0` when flagged). -/
+noncomputable def tpOut (D : Symp (Pos n) F2 → Option (Symp (KA n) F2))
+    (C : Symp (KA n) F2 →ₗ[F2] Symp (KA n) F2) (ρ₀ R a₂ : Symp (Pos n) F2) : Symp (Pos n) F2 :=
+  a₂ + rep (C (L n ρ₀)) + rep (C ((D R).getD 0))
+
+/-- `KnillConcat.knillOut` is `tpOut` with the unflagged decoder, followed by the correction
+faults. -/
+theorem knillOut_eq_tpOut (C : Symp (KA n) F2 →ₗ[F2] Symp (KA n) F2)
+    (ρ₀ R a₂ corr : Symp (Pos n) F2) :
+    knillOut rep C ρ₀ R a₂ corr = tpOut rep (dec knillCorr n) C ρ₀ R a₂ + corr := rfl
+
+/-- **The Bell stabilizer is harmless in the teleportation.** If the Bell pair carries the
+stabilizer `(s₁, s₂)` (normalizer frames with `L s₂ = C (L s₁)`, a pair twisted by `C`), the
+teleportation equals the one through the pair without it, with the ideal record `ρ₀ + s₁` (a
+normalizer frame, as the ideal record must be), up to a harmless frame; and the record is the
+same. Whatever the decoder, a Bell pair may be described by any representative modulo its
+stabilizer. -/
+theorem tpOut_bellStab (hrep : IsRep rep) (D : Symp (Pos n) F2 → Option (Symp (KA n) F2))
+    (C : Symp (KA n) F2 →ₗ[F2] Symp (KA n) F2) {s₁ s₂ : Symp (Pos n) F2} (hs₂ : s₂ ∈ N n)
+    (hL : L n s₂ = C (L n s₁)) (ρ₀ l g a₂ : Symp (Pos n) F2) :
+    ∃ h, Harmless n h ∧
+      tpOut rep D C ρ₀ (ρ₀ + l + s₁ + g) (s₂ + a₂) =
+        tpOut rep D C (ρ₀ + s₁) ((ρ₀ + s₁) + l + g) a₂ + h := by
+  refine ⟨s₂ + rep (C (L n s₁)), ⟨(N n).add_mem hs₂ (hrep _).1, ?_⟩, ?_⟩
+  · rw [map_add, (hrep _).2, hL, ZModModule.add_self]
+  · have hR : ρ₀ + l + s₁ + g = (ρ₀ + s₁) + l + g := by abel
+    simp only [tpOut, hR, map_add]
+    f2_abel
+
+/-- **A correct flagged decoding teleports correctly through a Bell pair with a stabilizer**: if
+the record fault `g` decodes to `0` with the flags `E`, the output is the representative of the
+logical frame `C (L l)` of the input, the error `a₂` of the second Bell block, and a harmless
+frame. -/
+theorem tpOut_decF_of_eq_zero (hrep : IsRep rep) (E : Finset (Node n))
+    (C : Symp (KA n) F2 →ₗ[F2] Symp (KA n) F2) {ρ₀ l s₁ s₂ g : Symp (Pos n) F2}
+    (hρ : ρ₀ ∈ N n) (hl : l ∈ N n) (hs₁ : s₁ ∈ N n) (hs₂ : s₂ ∈ N n)
+    (hL : L n s₂ = C (L n s₁)) (hg : decF knillCorr n E g = some 0) (a₂ : Symp (Pos n) F2) :
+    ∃ h, Harmless n h ∧
+      tpOut rep (decF knillCorr n E) C ρ₀ (ρ₀ + l + s₁ + g) (s₂ + a₂) =
+        rep (C (L n l)) + a₂ + h := by
+  refine ⟨s₂ + rep (C (L n s₁)), ⟨(N n).add_mem hs₂ (hrep _).1, ?_⟩, ?_⟩
+  · rw [map_add, (hrep _).2, hL, ZModModule.add_self]
+  · have hdec : decF knillCorr n E (ρ₀ + l + s₁ + g) = some (L n (ρ₀ + l + s₁)) := by
+      rw [decF_add knillCorr n E ((N n).add_mem ((N n).add_mem hρ hl) hs₁), hg]
+      simp
+    simp only [tpOut, hdec, Option.getD_some, map_add]
+    f2_abel
+
+end Teleport
+
+end KnillConcat

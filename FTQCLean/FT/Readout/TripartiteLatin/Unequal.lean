@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Reduced
-import FTQCLean.Stabilizer.TripartiteLatin.PanelRates
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.PanelRates
 
 /-!
 # Direct circuits with a thirty-second-root premium gap

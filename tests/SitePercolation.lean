@@ -3,12 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Combinatorics.SitePercolation
-import FTQCLean.FT.Counting.KovalevPryadkoPercolation
-import FTQCLean.FT.Counting.KovalevPryadkoTheorem2
-import FTQCLean.FT.Counting.DumerKovalevPryadko
-import FTQCLean.FT.Counting.StabKovalevPryadko
-import FTQCLean.FT.Counting.StabPeierlsAndDKP
+import FTQCLean.ForMathlib.Combinatorics.Walks.SitePercolation
+import FTQCLean.FT.Counting.Percolation.KovalevPryadkoPercolation
+import FTQCLean.FT.Counting.Percolation.KovalevPryadkoTheorem2
+import FTQCLean.FT.Counting.Percolation.DumerKovalevPryadko
+import FTQCLean.FT.Counting.Percolation.StabKovalevPryadko
+import FTQCLean.FT.Counting.Peierls.StabPeierlsAndDKP
 
 open Finset SimpleGraph Matrix
 open scoped Classical

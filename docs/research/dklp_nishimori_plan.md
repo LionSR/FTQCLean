@@ -4,16 +4,16 @@ Plan, written before the Lean work.
 
 ## What the library has
 
-`FTQCLean/Codes/Quantum/ToricHamiltonian.lean` already proves (Gottesman 2026 draft, §17.4):
+`FTQCLean/Codes/Quantum/Toric/Hamiltonian.lean` already proves (Gottesman 2026 draft, §17.4):
 
 * `Toric.cosetProb_eq_rbimPartition`: under independent phase flips of probability `p`, the probability of
   the class `e + C_Z` equals `½ (p(1−p))^{n/2} · Z_{K_p}(e)`. Here `Z_K(e)` is the random-bond Ising
   partition function on the dual lattice, with couplings `(−1)^{e_q}`, and `K_p = ½ log((1−p)/p)`.
 * `Toric.cosetProb_le_cosetProb_iff`: ML class comparison is partition-function comparison.
 
-`FTQCLean/Stabilizer/MLDecoding.lean` has the abstract coset decoding theory: `succProb`,
+`FTQCLean/Stabilizer/Decoding/MLDecoding.lean` has the abstract coset decoding theory: `succProb`,
 `IsMaxLikelihood`, and `succProb_le_of_isMaxLikelihood` (ML is at least as good as any decoder).
-`FTQCLean/Stabilizer/CSSCleaning.lean` has `CSSCode.xCount_add_zCount_compl`.
+`FTQCLean/Stabilizer/ErrorStructure/Erasure/CSSCleaning.lean` has `CSSCode.xCount_add_zCount_compl`.
 
 ## Part (1): the finite-torus identities (budget 600 lines × 1.5)
 
@@ -119,7 +119,7 @@ claim only "not found in the literature checked".
 
 ## Status (Lean, done)
 
-Part (1): `FTQCLean/Codes/Quantum/ToricNishimori.lean` (439 lines).
+Part (1): `FTQCLean/Codes/Quantum/Toric/Nishimori.lean` (439 lines).
 * `Toric.one_sub_succProb_eq`: failure as domain-wall ratios.
 * `Toric.sum_errorProb_mul_rbimPartition_div`, `Toric.sum_errorProb_mul_log_le`: the domain-wall identity
   and the nonnegative mean domain-wall free energy.
@@ -128,7 +128,7 @@ Part (1): `FTQCLean/Codes/Quantum/ToricNishimori.lean` (439 lines).
 * `Toric.nishimori_corr_eq`, `Toric.abs_nishimori_corr_le`: Nishimori's identity and inequality on the
   finite torus.
 
-Part (2): `FTQCLean/Codes/Quantum/ToricMLThreshold.lean` (about 360 lines).
+Part (2): `FTQCLean/Codes/Quantum/Toric/MLThreshold.lean` (about 360 lines).
 * `Toric.succProb_le_three_quarters`, `Toric.one_fourth_le_one_sub_succProb`: for every `L ≥ 2`, every
   `p ∈ [1/4, 3/4]` and every decoder (which may depend on `p` and `L`), `P_fail ≥ 1/4`.
 * `Toric.one_fourth_le_wrong_class`: the same bound, stated as the wrong-class partition-function ratio

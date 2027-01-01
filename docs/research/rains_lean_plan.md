@@ -121,7 +121,7 @@ again). **Not viable.**
 ## Recommendation
 
 Route (a), in this order:
-1. The CoV lemma, as a standalone `ForMathlib/PowerSeries/ChangeOfVariables.lean`. It is the risk,
+1. The CoV lemma, as a standalone `ForMathlib/Algebra/ChangeOfVariables.lean`. It is the risk,
    so do it first, about 200 lines.
 2. The lift lemma (step 4 of §0), which removes the `decide` dependence and is low risk.
 3. (IB), then (IS).
@@ -138,11 +138,11 @@ uses only the standard axioms. 781 lines in total.
 
 | Module | Lines | Content |
 |---|---|---|
-| `ForMathlib/PowerSeries/ChangeOfVariables.lean` | 144 | `coeff_eq_coeff_subst` (change of variables in coefficients) |
-| `Quantum/Code/RainsLift.lean` | 211 | `shadowLPWeight_lift`, `not_distGE_of_lift_le` (transport to every `n ≤ N`) |
-| `ForMathlib/PowerSeries/BinomialSubst.lean` | 94 | `binomialSeries_ode`, `eq_of_ode`, `binomialSeries_subst` (`B_r ∘ X(2+X) = B_{2r}`) |
-| `Quantum/Code/RainsKernel.lean` | 191 | `prod_dm`, `prod_dp`, `coeff_mul_a`, `rhs_identity`, `hR_plus`, `hR_minus` |
-| `Quantum/Code/RainsLHS.lean` | 139 | `coeff_lhs_eq` (left side after `X ↦ −X/(4+3X)`) |
+| `ForMathlib/Algebra/ChangeOfVariables.lean` | 144 | `coeff_eq_coeff_subst` (change of variables in coefficients) |
+| `Quantum/Code/Rains/Lift.lean` | 211 | `shadowLPWeight_lift`, `not_distGE_of_lift_le` (transport to every `n ≤ N`) |
+| `ForMathlib/Algebra/BinomialSubst.lean` | 94 | `binomialSeries_ode`, `eq_of_ode`, `binomialSeries_subst` (`B_r ∘ X(2+X) = B_{2r}`) |
+| `Quantum/Code/Rains/Kernel.lean` | 191 | `prod_dm`, `prod_dp`, `coeff_mul_a`, `rhs_identity`, `hR_plus`, `hR_minus` |
+| `Quantum/Code/Rains/LHS.lean` | 139 | `coeff_lhs_eq` (left side after `X ↦ −X/(4+3X)`) |
 
 Left, about 280 lines:
 

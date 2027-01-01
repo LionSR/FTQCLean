@@ -78,8 +78,8 @@ These additional checks are long. The examples do not establish a separation for
 ## Verification
 
 ```sh
-tools/lake.sh build FTQCLean.Stabilizer.Hilbert.FlaggedFamily \
-  FTQCLean.Stabilizer.Hilbert.ProtectionGain \
-  FTQCLean.Stabilizer.PeriodBounds
+tools/lake.sh build FTQCLean.Stabilizer.Hilbert.ProtectedDimension.FlaggedFamily \
+  FTQCLean.Stabilizer.Hilbert.ProtectedDimension.ProtectionGain \
+  FTQCLean.Stabilizer.ErrorStructure.Barriers.PeriodBounds
 python3 tools/check_modules.py
 ```

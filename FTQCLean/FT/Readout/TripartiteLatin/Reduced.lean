@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.FineStep
-import FTQCLean.Stabilizer.TripartiteLatin.ReducedWindow
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.ReducedWindow
 
 /-!
 # Trading batches for board lines

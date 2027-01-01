@@ -43,7 +43,7 @@ phase classes of products of length $\le n$ form an increasing chain in a set
 of $N$ elements.
 
 \section{What is formalized}
-In \texttt{FTQCLean/Stabilizer/BPT/TopologicalGates.lean}, for codes given by
+In \texttt{FTQCLean/Stabilizer/TopologicalCodes/BPT/TopologicalGates.lean}, for codes given by
 encoding isometries $J_1,J_2$ on qubits at the vertices of any graph:
 \leanid{BravyiKoenig.mem_hierarchy_of_forall_compress} (algebraic part:
 scalars on the nested commutators give $\mathcal P_D$),
@@ -55,7 +55,7 @@ form), \leanid{BravyiKoenig.list_prod_mem_hierarchy_of_bounded} and
 \leanid{BravyiKoenig.closure_protectedGates_subset_hierarchy} (Corollary~1).
 
 \section{Stabilizer codes on the lattice}
-In \texttt{FTQCLean/Stabilizer/BPT/TopologicalGatesStab.lean} the encoding
+In \texttt{FTQCLean/Stabilizer/TopologicalCodes/BPT/TopologicalGatesStab.lean} the encoding
 isometry $J=$ \leanid{StabCode.LogicalFrame.encoderMatrix} of a stabilizer
 code is connected with \leanid{StabCode.IsCorrectable}: cleaning a logical
 Pauli off a correctable set
@@ -68,7 +68,7 @@ Pauli operators), and $\Pi=JJ^\dagger$
 only geometric hypotheses are correctability of $N_R(\Lambda_j)$ and of $C$
 and the cover.
 
-In \texttt{FTQCLean/Stabilizer/BPT/TopologicalGatesLattice.lean} these are
+In \texttt{FTQCLean/Stabilizer/TopologicalCodes/BPT/TopologicalGatesLattice.lean} these are
 derived on $[1,L]^D$ (\texttt{Fin D → Fin L}) for codes whose generators are
 local of width $w>0$ (\leanid{StabCode.IsLocal}) and whose distance is at
 least $d$. In place of the simplicial partition of the paper, the lattice is
@@ -110,7 +110,7 @@ the case $D=2$, but it does not follow from the open-grid lattice theorem:
 the plaquette and star generators of \leanid{toricLatticeCode} wrap around
 the boundary, so read on an open grid their width grows with $L$.
 
-Now formalized, in \leanid{FTQCLean/Stabilizer/BPT/TopologicalGatesTorus.lean},
+Now formalized, in \leanid{FTQCLean/Stabilizer/TopologicalCodes/BPT/TopologicalGatesTorus.lean},
 is the periodic version of the argument, proved once for every $D$. Sites
 carry a position $\mathrm{pos}:V\to(\mathrm{Fin}\,D\to\mathrm{Fin}\,L)$
 with at most $\mu$ sites at each position; generators are local of width
@@ -129,7 +129,7 @@ which is the paper's $(hr+\xi)^D\ll d$ made explicit. The theorems are
 (Corollary~1, with $\rho=s_*hr$). The open-grid theorem is unchanged.
 
 The instances are in
-\leanid{FTQCLean/Stabilizer/BPT/TopologicalGatesSurface.lean}:
+\leanid{FTQCLean/Stabilizer/TopologicalCodes/BPT/TopologicalGatesSurface.lean}:
 \leanid{BravyiKoenig.mem_clifford_of_isLocalityPreserving_rotatedSurfaceCode}
 (rotated surface code on $[1,2m+1]^2$, $\mu=1$, $w=2$, distance $2m+1$,
 condition $(60\rho+28)^2<2m+1$) and

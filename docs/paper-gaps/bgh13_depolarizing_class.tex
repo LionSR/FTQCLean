@@ -28,7 +28,7 @@ printed argument.
 
 \section{Resolution}
 
-Formalized in \texttt{FTQCLean/FT/Assumptions/PauliThreeWeightDecay.lean} (namespace
+Formalized in \texttt{FTQCLean/FT/Noise/DephasingStorage/PauliThreeWeightDecay.lean} (namespace
 \texttt{PauliThreeWeightDecay}), implementing Theorem~\texttt{thm:qubit}(4) and
 Remark~\texttt{rem:gap} of \texttt{docs/new-results/bgh-dephasing.tex}:
 \begin{itemize}
@@ -53,7 +53,7 @@ Remark~\texttt{rem:gap} of \texttt{docs/new-results/bgh-dephasing.tex}:
   $\Delta(\rho)=n\log 2+S(R)-S(RC)$ decays as $\Delta(\rho_T)\le(1-c)^T\Delta(\rho_0)$, so any
   protocol whose decoded coherent information remains strictly positive satisfies
   $T<\log(n+1)/c$.
-\item In \texttt{FTQCLean/FT/Assumptions/UnitalQubitClassification.lean},
+\item In \texttt{FTQCLean/FT/Noise/DephasingStorage/UnitalQubitClassification.lean},
   \texttt{UnitalQubitClassification.kingRuskai\_normalForm} and
   \texttt{UnitalQubitClassification.unitalQubitChannel\_classification} lift this
   classification via the King--Ruskai normal form to every unital CPTP qubit channel

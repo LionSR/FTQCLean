@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.AGP.CSSLeadingEC
+import FTQCLean.FT.Threshold.AGP.ExRec.LeadingEC
 import FTQCLean.FT.Threshold.Fibonacci.Stage
-import FTQCLean.FT.Tower.CSSLine
+import FTQCLean.FT.Tower.Architecture.CSSLine
 
 /-!
 # The locations of an encoded circuit

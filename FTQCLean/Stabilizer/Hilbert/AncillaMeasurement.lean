@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.Register.TensorSum
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Pauli.Matrix.Tensor
-import FTQCLean.Stabilizer.ConcatDecoding
+import FTQCLean.Stabilizer.Concatenation.Decoding
 import FTQCLean.Stabilizer.Hilbert.Sectors
 
 /-!

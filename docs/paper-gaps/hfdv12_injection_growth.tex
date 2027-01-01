@@ -51,7 +51,7 @@ up to $Z(f')$. The declarations are \leanid{PlanarInjection.inject},
 every distance $m+1$ with the injected qubit anywhere on a row,
 \leanid{PlanarInjection.surfaceInject} and
 \leanid{PlanarInjection.surfaceInject_frame}, in
-\texttt{FTQCLean/FT/LatticeSurgeryInjection.lean}. The copies are made by
+\texttt{FTQCLean/FT/Surface/LatticeSurgery/Injection.lean}. The copies are made by
 controlled-NOT gates directly between data qubits; on the data qubits this is
 the source's route through the syndrome qubits and swaps. The library draws
 the patch transposed, with $\bar X$ along a row.
@@ -90,12 +90,12 @@ across a boundary where the $Z$ strings end with qubits in $\ket0$ is the
 rough merge with a patch in
 $\ket{\bar0}$, which keeps the logical state with $\bar X'=\bar X$ and
 $\bar Z'=\bar Z_1\bar Z_2$ (\leanid{LatticeSurgery.grow_by_merge} in
-\texttt{FTQCLean/FT/LatticeSurgeryXX.lean}, at the level of logical blocks);
+\texttt{FTQCLean/FT/Surface/LatticeSurgery/XX.lean}, at the level of logical blocks);
 growth across the other boundary is its Hadamard dual.
 
 \section{The counterexample and the correction, formalized}
 Both are proved on the physical qubits of the planar code of every distance
-$m+1$, in \texttt{FTQCLean/FT/LatticeSurgeryGrowth.lean}. The library draws
+$m+1$, in \texttt{FTQCLean/FT/Surface/LatticeSurgery/Growth.lean}. The library draws
 the patch transposed, so the logical $X$ strings are rows and the growth past
 their ends adds a column: the grown patch is the rectangular planar code
 $\mathrm{HGP}(H_m,H_{m+1})$ of the open repetition checks

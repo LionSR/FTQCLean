@@ -1,4 +1,4 @@
-# Coset-leader table of the [[17,1,5]] color code for FTQCLean/FT/Tower/D5/Code.lean (leadTbl):
+# Coset-leader table of the [[17,1,5]] color code for FTQCLean/FT/Tower/Codes/D5/Code.lean (leadTbl):
 # index = syndrome bits (face f -> bit f), entry = mask of a least-weight word with that syndrome
 # (weight <= 2 whenever an error of weight <= 2 has that syndrome; bit i = qubit i).
 # Writes tbl.txt in the Lean list layout.

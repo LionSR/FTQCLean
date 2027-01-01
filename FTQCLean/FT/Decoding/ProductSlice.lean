@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Counting.PeierlsResidual
-import FTQCLean.Stabilizer.HGPLogicalBasis
-import FTQCLean.Stabilizer.LocalStochasticSet
+import FTQCLean.FT.Counting.Peierls.PeierlsResidual
+import FTQCLean.Stabilizer.ProductCodes.HGP.LogicalBasis
+import FTQCLean.Stabilizer.Expander.SmallSetFlip.LocalStochasticSet
 
 /-!
 # Syndrome decoding on a slice of a hypergraph product

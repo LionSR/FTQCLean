@@ -49,7 +49,7 @@ tasks:
     title: The quantum Hamming bound for every qubit code
     kind: formal
     paper: arxiv/2606.15558
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Quantum/Code/QHBEvery.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Quantum/Code/HammingBound/Every.lean
     summary: >-
       Done. Theorem 1 of Zhang–Chen, K V_t(n) ≤ 2ⁿ for every qubit code ((n, K ≥ 2, d)), degenerate or not, for every
       n and d (QCode.hamming_bound_qubit). It uses Rains' length bound (quant-ph/9611001, Theorem 15), proved for every
@@ -62,8 +62,8 @@ tasks:
       the full Theorem 15 "Moreover" (purity, evenness, Sh = B, unique extremal enumerators for all
       impure/nonadditive ((6m-1, K>=2, 2m+1)) codes, and the exact <-> stabilizer even-subcode
       characterization for every m >= 1), and the general/stabilizer Bell-pair equivalence to pure
-      Type II ((6m, 1, 2m+2)) codes are now all proved in Lean (RainsEvenSubcode.lean,
-      RainsTheoremFourteen.lean, RainsBellCorrespondence.lean).
+      Type II ((6m, 1, 2m+2)) codes are now all proved in Lean (Quantum/Code/Rains/EvenSubcode.lean,
+      Quantum/Code/Rains/TheoremFourteen.lean, RainsBellCorrespondence.lean).
       Done when: Lean proves Theorem 1 for every n and d.
     why: Settles whether degenerate codes can beat the quantum Hamming bound for qubits and qudits.
     adds: Shadow linear-programming certificates for every length, and Rains' bound for general codes.
@@ -71,7 +71,7 @@ tasks:
     title: Fowler's surface-code threshold, from the circuit
     kind: formal
     paper: arxiv/1206.0800
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/ResetThreshold.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/Surface/FowlerCircuit/ResetThreshold.lean
     summary: >-
       Done. The error rate of each edge of the matching graph is derived from the circuit that measures the checks,
       for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
@@ -85,7 +85,7 @@ tasks:
     title: Quantum Tanner codes without assumptions
     kind: formal
     paper: arxiv/2202.13641
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/QuantumTannerUnconditional.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/ConstantOverhead/QuantumTanner/Unconditional.lean
     summary: >-
       Done. QuantumTanner.RatioFamily.constant_overhead constructs codes at every fixed rate
       between zero and one, with linear distance and a positive circuit threshold. The graph
@@ -114,7 +114,7 @@ tasks:
     title: Distance of the [[1152, 580]] code
     kind: open problem
     paper: arxiv/2604.16209
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Stabilizer/ApmZhaoExact.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Stabilizer/GroupAlgebra/Apm/ZhaoExact.lean
     summary: >-
       Done. The affine maps in Table A1 for P = 96 give exactly [[1152, 580, 12]].
       ApmZhaoTableA1.distance_eq_twelve and numLogical_eq certify both parameters.
@@ -150,7 +150,7 @@ tasks:
       2⁻ᵏ when log₂(1/p) = o(k + log₂ D). See docs/new-results/fowler-converse.md.
       For repeated measurement without reset (arXiv:1009.3686, Fig. 1) the rates are 0.00173 for noiseless
       preparation, 0.001589 for common operation rates, 0.00178 for balanced noise, 0.00229 for the ion-trap
-      ratios and 0.00117 for arbitrary wrong-projection and wrong-report splits. See RepeatedFirstPassage.lean
+      ratios and 0.00117 for arbitrary wrong-projection and wrong-report splits. See FT/Surface/FowlerCircuit/Repeated/FirstPassage.lean
       and FowlerCircuit.short_ionTrap_tvDist. The latter uses at most one twelfth as many subdivided
       edges as the earlier region decoder. See docs/new-results/fowler-first-passage.md.
       Remaining gap: closing more of the distance toward simulated ~10⁻² thresholds.

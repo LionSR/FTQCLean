@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Foundation.RecursionDepth
-import FTQCLean.FT.Location.RecordChronology
+import FTQCLean.FT.Noise.Location.RecordChronology
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 
 /-!

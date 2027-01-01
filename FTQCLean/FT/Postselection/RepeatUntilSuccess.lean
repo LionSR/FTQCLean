@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CultivationCoherent
+import FTQCLean.FT.Magic.Cultivation.CoherentCheck
 import Mathlib.Algebra.Order.Field.GeomSum
 
 /-!
@@ -39,8 +39,8 @@ crude bound `(1 + q) ^ L - 1` needs `q L < ln 2` (see
   the failure branch, relative to `‖x‖`. `factory_sq` is the sharper squared form
   `β ^ 2 / (1 - r ^ 2) + r ^ (2 N)`.
 * `RepeatUntilSuccess.cultivation_factory`: the instance for the cultivation check stage of
-  `FTQCLean.FT.CultivationCoherent`. Repeating the stage until it accepts gives every record
-  within the bound of the correct outputs `CultivationCoherent.corr`, with
+  `FTQCLean.FT.Magic.Cultivation.CoherentCheck`. Repeating the stage until it accepts gives every
+  record within the bound of the correct outputs `CultivationCoherent.corr`, with
   `β = C(L, t + 1) (2 e q) ^ (t + 1)` and `r = √(1 - (2 - (1 + q) ^ L) ^ 2)`.
 
 ## What is not proved

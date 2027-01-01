@@ -24,7 +24,7 @@ leak rate of one in a million per wire-round, 693,148 rounds suffice
 for a failure probability of at least 46.875%. At 1,791,760 rounds
 the lower bound is 62.5% for every side length and at least 93.7499995%
 at $L=32$. The examples are checked in
-[LeakageCollapse.lean](../../tests/LeakageCollapse.lean).
+[FT/Counting/Leakage/Collapse.lean](../../tests/LeakageCollapse.lean).
 
 ## A product distribution on leakage events and on Pauli labels
 

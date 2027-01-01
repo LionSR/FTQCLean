@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Register.Lanes
 import FTQCLean.FT.Tower.Register.Tower
-import FTQCLean.FT.Tower.CertificateT
+import FTQCLean.FT.Tower.Certificates.CertificateT
 
 /-!
 # Certificates of register gadgets

@@ -239,7 +239,7 @@ all vectors of a subspace are eigenvectors is a scalar on it, so the multiple do
   combination, over `ks`; this is also true, but is an extra.
 - A faulty gate is the ideal gate followed by an arbitrary operator, since the gates are unitary. A faulty preparation is the ideal one followed by an operator.
 
-**What the library has.** `FT/PersistentEnvironment.lean` (Gottesman, Theorem 10.3) proves the expansion for a circuit given as a list of matrices: `SeqGadget.envBlock_mem_of_forall_pauli`, for a property
+**What the library has.** `FT/Gadget/PersistentEnvironment.lean` (Gottesman, Theorem 10.3) proves the expansion for a circuit given as a list of matrices: `SeqGadget.envBlock_mem_of_forall_pauli`, for a property
 that is a linear space of operators. Its gates may be any matrices, so "discard the ancillas in the state `k`, take new ones in `|+⟩`" is one gate, the matrix `|+⟩⟨k|`. A location of `SeqGadget` is
 taken to be a whole step, with the union of the faulty supports as its qubits; then correlated operators on all faulty locations of a step are included. Also there:
 `LinearMap.exists_eq_smul_id_of_forall_exists_smul` and `LogicalQubits.traceDistance_mixture_le`.

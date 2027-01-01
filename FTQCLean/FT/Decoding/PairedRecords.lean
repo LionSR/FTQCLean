@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.GadgetRecords
-import FTQCLean.FT.Counting.ClusterExpansion
+import FTQCLean.FT.Counting.Peierls.ClusterExpansion
 
 /-!
 # Two histories of the same physical measurement record

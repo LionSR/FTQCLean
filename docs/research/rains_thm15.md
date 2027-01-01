@@ -75,11 +75,11 @@ What has been proved with it:
   - `QCode.not_distGE_seven_of_card_le_sixteen` (`t = 3`).
 
   So Theorem 15 holds for impure general codes for `t ≤ 3`, in Lean.
-* **Stabilizer codes**: `StabCode.rains_odd` and `rains_even` cover `t ≤ 7`, by exact certificates (`FTQCLean/Stabilizer/RainsSmall.lean`). The certificates `(wB, wS)` are inputs to the same weight function `StabCode.shadowLPWeight` that `QCode.not_distGE_of_shadowLP_le` uses. So they prove the general-code statement for `t ≤ 7` as they stand. The only extra step is the lengthening `((n, K, d)) → ((n+1, K, d))` by adding a qubit in `|0⟩`, which preserves `K` and the distance. Certificates were also found for `t = 8`, but not elaborated.
+* **Stabilizer codes**: `StabCode.rains_odd` and `rains_even` cover `t ≤ 7`, by exact certificates (`FTQCLean/Stabilizer/Bounds/RainsSmall.lean`). The certificates `(wB, wS)` are inputs to the same weight function `StabCode.shadowLPWeight` that `QCode.not_distGE_of_shadowLP_le` uses. So they prove the general-code statement for `t ≤ 7` as they stand. The only extra step is the lengthening `((n, K, d)) → ((n+1, K, d))` by adding a qubit in `|0⟩`, which preserves `K` and the distance. Certificates were also found for `t = 8`, but not elaborated.
 * **No formula in `t`** for the certificates is known here. A family valid for all `t` would prove Theorem 15 for all codes, and would be the natural way to settle the gap.
 
 
-**Update (Lean, `FTQCLean/Quantum/Code/RainsGeneral.lean`).** Theorem 15 is now proved for every
+**Update (Lean, `FTQCLean/Quantum/Code/Rains/General.lean`).** Theorem 15 is now proved for every
 qubit code, impure and nonadditive included, for `1 ≤ t ≤ 9`: `QCode.six_mul_sub_one_le_card`.
 For `t = 8, 9` the certificates at `6t − 2` are the exact Farkas certificates of
 `qhb/rains_certs` (branch `claude/matching-growth-lean`).
@@ -87,7 +87,7 @@ The certificates at the critical length `6t − 2` are transported to the shorte
 `6t − 7, …, 6t − 3` by the lengthening identities `A' = A (x+y)^m`, `B' = B (x+y)^m`,
 `S' = S (2y)^m`, that is, `wB'_l = 2^m ∑_k C(m,k) wB_{l+k}` and `wS'_l = 4^m wS_{l+m}`
 (checked exactly in `qhb/rains_lift.py`, and by `decide +kernel` in Lean). Lengths below
-`6t − 7` follow from `t − 1`. Build times: `RainsGeneral` (t ≤ 7) about 2.4 min, `RainsGeneralEight` 1.5 min, `RainsGeneralNine` 2.3 min.
+`6t − 7` follow from `t − 1`. Build times: `RainsGeneral` (t ≤ 7) about 2.4 min, `Quantum/Code/Rains/GeneralEight.lean` 1.5 min, `Quantum/Code/Rains/GeneralNine.lean` 2.3 min.
 
 **Update (paper, every `t`).** Proved for every `t`: the odd-distance part (no
 `((n, K ≥ 2, 2t+1))` code for `n ≤ 6t−2`), refereed (`referee_rains_thm15.md`), and the
@@ -97,12 +97,12 @@ qubit code with `K ≥ 2`, impure and nonadditive included. Not covered: the "Mo
 (`K ≥ 3` excluded at `n = 6t−1` numerically for `t ≤ 4`, §10).
 
 **Update (Lean, every `t`).** In Lean, for every `t` and every qubit code with `K ≥ 2`: the odd-distance part,
-`QCode.six_mul_sub_one_le_card_of_distGE` (`FTQCLean/Quantum/Code/RainsFinal.lean`, one closed-form
+`QCode.six_mul_sub_one_le_card_of_distGE` (`FTQCLean/Quantum/Code/Rains/Final.lean`, one closed-form
 certificate at length `6t − 2`), its corollary `QCode.le_card_add_one_div_six_of_distGE`
 (`t ≤ ⌊(n+1)/6⌋`), and the even-distance part, `QCode.six_mul_add_four_le_card_of_distGE_even`
-(`FTQCLean/Quantum/Code/RainsEvenFinal.lean`). The "Moreover" statement is proved only in part:
-`QCode.not_distGE_of_card_eq_six_mul_sub_one` (`RainsMoreover.lean`) excludes `K ≥ 3` at
-`n = 6t − 1` for every `t` (`RainsMoreoverAll.lean`; first for `t ≤ 7` by kernel certificates); that the code is the even subcode of a `((6t−1, 1, 2t+1))` is not proved.
+(`FTQCLean/Quantum/Code/Rains/EvenFinal.lean`). The "Moreover" statement is proved only in part:
+`QCode.not_distGE_of_card_eq_six_mul_sub_one` (`Quantum/Code/Rains/Moreover.lean`) excludes `K ≥ 3` at
+`n = 6t − 1` for every `t` (`Quantum/Code/Rains/MoreoverAll.lean`; first for `t ≤ 7` by kernel certificates); that the code is the even subcode of a `((6t−1, 1, 2t+1))` is not proved.
 
 ## 4. Consequences
 
@@ -112,7 +112,7 @@ certificate at length `6t − 2`), its corollary `QCode.le_card_add_one_div_six_
   - This use cannot be avoided cheaply. The Singleton bound gives only `n ≥ 4t + 1`. At `n ≈ 5t`, `V_t(n) > 2^{n−1}`, so the Hamming bound itself would fail for a `K = 2` code. And (★) fails at `n = 6t − 2` (for example `t = 1, s = 2`).
 * **What is unconditional:**
   - the quantum Hamming bound for every `((n, K ≥ 2, d))` qubit code, every `n` and `d`, in Lean
-    (`QCode.hamming_bound_qubit`, `FTQCLean/Quantum/Code/QHBEvery.lean`);
+    (`QCode.hamming_bound_qubit`, `FTQCLean/Quantum/Code/HammingBound/Every.lean`);
   - for pure codes, the classical counting argument anyway.
 * **What rests on an unverified citation:** nothing; the length bound of Theorem 15 is proved in
   Lean for every `t` (see the update in §3).

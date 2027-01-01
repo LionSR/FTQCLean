@@ -143,7 +143,7 @@ coherent or Hamiltonian noise that is Z-diagonal up to a small off-diagonal part
 absence). Building on `DiagCirc.MXQ.prob_fail_le`, the estimate is:
 
 - **S1.** The remaining extended rectangles as diagonal circuits, each with a
-  `prob_fail_le`-type bound, reusing `FTQCLean/FT/Assumptions/DiagonalCircuitAlignGen.lean`, `MeasLast`, `FTQCLean/FT/Assumptions/DiagonalCircuitOpLayer.lean` and the coherent
+  `prob_fail_le`-type bound, reusing `FTQCLean/FT/Noise/BiasedNoise/DiagonalCircuit/AlignGen.lean`, `MeasLast`, `FTQCLean/FT/Noise/BiasedNoise/DiagonalCircuit/OpLayer.lean` and the coherent
   reduction: preparation of |0⟩ about 300 lines, preparation of |+⟩ about 400, Z measurement
   about 300, the measurement-based CNOT (Fig. 15.9 encoded, three blocks of rounds) about 800.
   Total about 1800.

@@ -1238,8 +1238,9 @@ theorem towerM_statDist_le' {C : Circuit Out} (hD : C.DetIn) {p : ℝ} (hp0 : 0 
   ring
 
 /-- **CSS circuits under the measurement-free tower**: every CSS circuit of
-`FTQCLean.FT.Tower.PauliCircuit` (no classical gate) is simulated by the measurement-free tower
-with the bound of `towerM_statDist_le'`, relative to its own ideal outcome distribution. -/
+`FTQCLean.FT.Tower.CSS.Circuits.PauliCircuit` (no classical gate) is simulated by the
+measurement-free tower with the bound of `towerM_statDist_le'`, relative to its own ideal outcome
+distribution. -/
 theorem towerM_ofCSS {C : CSSTower.Circuit Out} {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 330078)
     (l : ℕ) (ν : AdvNoise (noisy (towerM (Circuit.ofCSS C) l)) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (CSSTower.noisy C).ideal ≤

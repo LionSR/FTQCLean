@@ -22,7 +22,7 @@ every face, and in general a correction $Z(c)$ with $c\cdot f\equiv|f|/2
 \pmod 2$ is needed (audit, \S8 of \texttt{docs/coverage/magic\_surgery.md}).
 
 \section{What is formalized}
-In \leanid{FTQCLean/Stabilizer/ColorCodeHXY.lean}:
+In \leanid{FTQCLean/Stabilizer/TopologicalCodes/ColorCode/HXY.lean}:
 \begin{itemize}
 \item \leanid{HXY.hxy_mulVec_apply}: the action
   $(Z(c)H_{XY}^{\otimes n}\psi)(y)=\omega^{4(c\cdot y)+n+6|y+1|}\psi(y+1)$
@@ -37,7 +37,7 @@ In \leanid{FTQCLean/Stabilizer/ColorCodeHXY.lean}:
 \end{itemize}
 
 \section{Converse, face form and logical action}
-In \leanid{FTQCLean/Stabilizer/ColorCodeHXYLogical.lean}:
+In \leanid{FTQCLean/Stabilizer/TopologicalCodes/ColorCode/HXYLogical.lean}:
 \begin{itemize}
 \item \leanid{HXY.four_dvd_of_span} and
   \leanid{HXY.hxy_mem_codeSpace_colorCode_of_faces}: the face form. If
@@ -66,7 +66,7 @@ In \leanid{FTQCLean/Stabilizer/ColorCodeHXYLogical.lean}:
 \end{itemize}
 
 \section{The GHZ-controlled measurement}
-In \leanid{FTQCLean/Stabilizer/GHZControlledMeasurement.lean}:
+In \leanid{FTQCLean/Stabilizer/Measurement/GHZControlledMeasurement.lean}:
 \leanid{GHZCheck.parityProj_ctrl_ghz} (for a controlled family $M$ with
 $M(0)=1$, projecting $\mathrm{ctrl}\,M(|\mathrm{GHZ}_0\rangle\otimes\psi)$
 onto the ancilla parity $b$ gives
@@ -76,7 +76,7 @@ $U$ when $U^2=1$) and \leanid{GHZCheck.parityProj_ctrlTransversal_ghz} (the
 instance $U=H_{XY}^{\otimes n}$).
 
 \section{The double check with faults}
-In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTri7.lean}, the double check of
+In \leanid{FTQCLean/Stabilizer/Measurement/GHZDoubleCheckTri7.lean}, the double check of
 the figure \texttt{cat-check-d3} of \cite{GSJ24} (\S3) is a flat stabilizer
 circuit on $13$ qubits (\leanid{GHZDoubleCheck.circuit}): ideal readout of
 $\bar Y=Y^{\otimes7}$ and of the six face checks of the input (the faces are
@@ -102,7 +102,7 @@ kernel on bit masks; the propagation on masks agrees with
 (\leanid{FTQCLean/Circuit/MaskFlip.lean}).
 
 \section{Faults at every step, the final readout included}
-In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTri7Full.lean} the fault model is
+In \leanid{FTQCLean/Stabilizer/Measurement/GHZDoubleCheckTri7Full.lean} the fault model is
 extended to every step of the circuit, the ideal output readout included, and
 to the flip of every outcome (\leanid{GHZDoubleCheck.ΛFull}). The statement
 ``detected or harmless'' does not survive, and the exceptions are computed
@@ -136,7 +136,7 @@ reduction is not proved; for faults of the Clifford core the section below
 replaces it by a direct analysis of the $T$ circuit.
 
 Why the reduction does not go through, made precise in
-\texttt{FTQCLean/Stabilizer/GHZDoubleCheckTGate.lean}. Since $T=T^\dagger S$
+\texttt{FTQCLean/Stabilizer/Measurement/GHZDoubleCheckTGate.lean}. Since $T=T^\dagger S$
 and $T^\dagger=S^\dagger T$ (\leanid{GHZDoubleCheckT.tM_eq},
 \leanid{GHZDoubleCheckT.conjTranspose_tM_eq}), conjugation by $T$ is
 conjugation by $S$ followed by $T^\dagger\cdot T$
@@ -163,7 +163,7 @@ act as a stabilizer of the output, a stronger enumeration than the proxy's, and
 a Hilbert-space semantics of the circuit with the $T$ layers.
 
 \section{Faults of the core of the $T$ circuit}
-In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTFaults.lean} the $T$ circuit is
+In \leanid{FTQCLean/Stabilizer/Measurement/GHZDoubleCheckTFaults.lean} the $T$ circuit is
 treated directly, without the proxy. A branch of the check is
 $T_D K_r T_D^\dagger$, with $K_r$ the Kraus operator of the Clifford core
 (partner preparations, folding gates, root and partner measurements) in the
@@ -195,7 +195,7 @@ the case that expands into a superposition, is always caught by a detector or
 a face check.
 
 \section{The noiseless check and data faults at the $T$ layers}
-In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTNoiseless.lean}, for every state
+In \leanid{FTQCLean/Stabilizer/Measurement/GHZDoubleCheckTNoiseless.lean}, for every state
 $v$ with the partners in $|+\rangle$ and every record $r$,
 \[
   T_D K_r T_D^\dagger\, v =
@@ -241,7 +241,7 @@ face $X(f)$ with eigenvalue $(-1)^{\langle P_z, f\rangle}$
 \section{Unified single-fault theorem for the full $T$ double-check circuit (2026-12-28)}
 The two gaps at the end of the previous section are now closed in
 \leanid{FTQCLean/Semantics/CircuitBridge.lean} and
-\leanid{FTQCLean/Stabilizer/GHZDoubleCheckTCode.lean}:
+\leanid{FTQCLean/Stabilizer/Measurement/GHZDoubleCheckTCode.lean}:
 \begin{itemize}
 \item \leanid{FlatCircuit.branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus}
   and \leanid{FlatCircuit.toMatrix_mul_branchOp_eq_toFaultedQICCircuit_kraus}
@@ -273,7 +273,7 @@ What remains open is the injection and growth stages of cultivation (and their
 postselection statistics), which are excluded or open in the coverage file.
 The noiseless GHZ measurement for $\mathrm{tri7}$ is
 \leanid{GHZCheck.parityProj_ctrlTransversal_ghz_tri7}
-(\leanid{FTQCLean/Stabilizer/GHZCheckTri7.lean}).
+(\leanid{FTQCLean/Stabilizer/Measurement/GHZCheckTri7.lean}).
 
 \begin{thebibliography}{9}
 \bibitem{GSJ24} C.~Gidney, N.~Shutty, C.~Jones, \emph{Magic state

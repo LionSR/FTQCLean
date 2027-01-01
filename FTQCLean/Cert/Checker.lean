@@ -5,10 +5,10 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.Dem
 import FTQCLean.Cert.BitPrimitives
-import FTQCLean.Codes.Quantum.Small
-import FTQCLean.Codes.Quantum.SurfaceCodes
-import FTQCLean.FT.AFT
-import FTQCLean.Stabilizer.BivariateBicycle
+import FTQCLean.Codes.Quantum.Small.CanonicalCodes
+import FTQCLean.Codes.Quantum.Surface.SurfaceCodes
+import FTQCLean.FT.AlgorithmicFT.Propagation
+import FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle
 
 /-!
 # Bit-packed binary linear algebra and kernel-sound certificate checkers

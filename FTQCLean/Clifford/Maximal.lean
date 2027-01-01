@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.DenseSU
 import FTQCLean.Clifford.MaximalReduction
-import FTQCLean.FT.UniversalityInfinite
+import FTQCLean.FT.Synthesis.Universality.Infinite
 import Mathlib.GroupTheory.Nilpotent
 import FTQCLean.Quantum.Register.MatrixIdentities
 
@@ -14,9 +14,9 @@ import FTQCLean.Quantum.Register.MatrixIdentities
 
 The maximality of the Clifford group `C_n` among the subgroups of `U(2^n)` that are finite modulo
 phases (Nebe, Rains and Sloane) is `UniversalityInfinite.cliffordMaximal`, proved in
-`FTQCLean.Clifford.Matrix.Maximal` and `FTQCLean.FT.UniversalityInfinite`. This file deduces from it
-Theorem 6.9 of the book without any restriction on the extra gate: every group of unitaries that
-strictly contains the Clifford group is dense.
+`FTQCLean.Clifford.Matrix.Maximal` and `FTQCLean.FT.Synthesis.Universality.Infinite`. This file
+deduces from it Theorem 6.9 of the book without any restriction on the extra gate: every group of
+unitaries that strictly contains the Clifford group is dense.
 
 The file also keeps the steps of a second argument for maximality, through a congruence kernel
 (`FTQCLean.Clifford.MaximalReduction`): for `v ≠ 0` the rotation `r = exp(-iπ/4 σ_v)` is a

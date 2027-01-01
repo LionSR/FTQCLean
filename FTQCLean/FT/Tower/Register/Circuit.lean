@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Reduction
-import FTQCLean.FT.Tower.Noiseless.LocOp
+import FTQCLean.FT.Tower.Gadgets.Reduction
+import FTQCLean.FT.Tower.Gadgets.Noiseless.LocOp
 
 /-!
 # Register circuits
@@ -28,7 +28,7 @@ shifted lane by lane by the flips of the faults (`RCirc.out`):
 
 For one lane this is the outcome distribution of the circuit (`Circ.out_eq`), and
 `RCirc.ofCirc` identifies the register circuits with one lane with the circuits of
-`FTQCLean.FT.Tower.Circuit` (`RCirc.out_ofCirc`, `RCirc.levelReduces_regModel_ofCirc`,
+`FTQCLean.FT.Tower.BitCircuit.Circuit` (`RCirc.out_ofCirc`, `RCirc.levelReduces_regModel_ofCirc`,
 `RCirc.levelReduces_pauliModel_ofCirc`).
 
 The noisy circuit of a register circuit (`RCirc.regModel`) has the *registers' locations* as its

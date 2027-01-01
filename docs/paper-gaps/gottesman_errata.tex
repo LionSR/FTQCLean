@@ -42,10 +42,10 @@ $(n/(t+1))^{t+1}\le\binom{n}{t+1}$ forces $(4e+2)\epsilon n<t+1$, which gives th
 and absorbs the prefactor; otherwise the zero map is a $t$-qubit error map within the printed
 bound.
 \paragraph{Lean.} \leanid{theorem_1_1}, \leanid{theorem_1_1_of_succ_le}
-(\texttt{FTQCLean/Quantum/Channel/IndependentNoiseBook.lean}); the weaker bound
+(\texttt{FTQCLean/Quantum/Channel/Diamond/IndependentNoiseBook.lean}); the weaker bound
 \leanid{exists_siteErrors_approx_of_card_le},
 \leanid{exists_siteErrors_approx_choose_of_card_le}
-(\texttt{FTQCLean/Quantum/Channel/IndependentNoise.lean}).
+(\texttt{FTQCLean/Quantum/Channel/Diamond/IndependentNoise.lean}).
 
 \section*{Theorem 2.6: the strict inequality (L1602)}
 \paragraph{Printed.} With $\|\mathcal E_i-\mathcal I\|_\diamond<\epsilon\le(t+1)/(n-t-1)$ and a
@@ -58,7 +58,7 @@ $\|c\,\mathcal I\|_\diamond=c$, which presumes $c\ge0$ and only bounds $|c|$.
 I\|_\diamond\le\epsilon$ and $(n-t-1)\epsilon\le t+1$, for sites of any dimension; $|1-c|$ is
 bounded through the trace.
 \paragraph{Lean.} \leanid{IndependentNoise.diamondNorm_logical_sub_id_le}
-(\texttt{FTQCLean/Quantum/Channel/IndependentNoise.lean}).
+(\texttt{FTQCLean/Quantum/Channel/Diamond/IndependentNoise.lean}).
 
 \section*{Theorem 3.11: the presentation of the logical Pauli group (L2586, proof at L2855)}
 \paragraph{Printed.} $N(\mathcal S)/\mathcal S\cong\mathcal P_k$, proved by choosing coset
@@ -115,12 +115,12 @@ transformations; inequivalent stabilizer codes exist for $q\ge 4$.
 (polynomial vs.\ five-register codes), whereas for $p = 3$ the $[[5,1,3]]_3$ stabilizer code is
 unique up to qutrit permutations and local Cliffords.
 \paragraph{Lean.} \leanid{QuditStabCode.exists_localMap_hat_eq_of_five_one_three}
-(\texttt{FTQCLean/Stabilizer/FiveQutritUnique.lean}),
+(\texttt{FTQCLean/Stabilizer/Qudit/FiveQutritUnique.lean}),
 \leanid{FieldStabCode.not_locallyEquivalent_hatF_polynomialFive_fiveRegister}
-(\texttt{FTQCLean/Stabilizer/FiveQuditTable.lean}),
+(\texttt{FTQCLean/Stabilizer/Qudit/FiveQuditTable.lean}),
 \leanid{FieldStabCode.not_locallyEquivalent_polynomialFive_fiveRegister},
 \leanid{EvenFieldStabCode.not_locallyEquivalent_polynomialFive_fiveRegister}
-(\texttt{FTQCLean/Stabilizer/PrimePowerCodesExtra.lean}).
+(\texttt{FTQCLean/Stabilizer/Qudit/PrimePowerCodesExtra.lean}).
 
 \section*{Proposition 9.3: ``for all $j$'' (L7744)}
 \paragraph{Printed.} The distance of every code $Q_j$ of a quantum convolutional code is less
@@ -135,10 +135,10 @@ tail-erasure bound $d(Q_{j+2})\le (j+1)r+(t-r)$ for small $j\ge 2$), and fails f
 \leanid{Convolutional.General.Encoder.distance_code_le_tail},
 \leanid{Convolutional.General.exists_encoder_code_zero_eq},
 \leanid{Convolutional.General.exists_encoder_distance_code_zero}
-(\texttt{FTQCLean/Stabilizer/ConvolutionalDistanceAll.lean}),
+(\texttt{FTQCLean/Stabilizer/Convolutional/DistanceAll.lean}),
 \leanid{Convolutional.General.Encoder.distance_code_le},
 \leanid{Convolutional.General.Encoder.not_distGE_code}
-(\texttt{FTQCLean/Stabilizer/ConvolutionalGeneral.lean}).
+(\texttt{FTQCLean/Stabilizer/Convolutional/General.lean}).
 
 \section*{Definition 9.4: catastrophic codes (L7797)}
 \paragraph{Printed.} A decoder is catastrophic if some finite-weight Pauli $Q$ has $R_Q$ of
@@ -150,7 +150,7 @@ definition no stabilizer convolutional code is catastrophic.
 \paragraph{Corrected.} The notion is kept for decoders (\leanid{Decoder.IsCatastrophic}); the
 code-level notion is formalized as printed together with the proof that it is vacuous.
 \paragraph{Lean.} \leanid{QConvCode.IsCatastrophic}, \leanid{QConvCode.not_isCatastrophic}
-(\texttt{FTQCLean/Stabilizer/ConvolutionalDecoding.lean}).
+(\texttt{FTQCLean/Stabilizer/Convolutional/Decoding.lean}).
 
 \section*{Theorem 10.3: eqs.~(10.28) and (10.31) (L8653, proof at L8690--L8756)}
 \paragraph{Printed.} Writing a unitary interaction as $U_i=\sum_P P\otimes V_{i,P}$ (10.25),
@@ -163,7 +163,7 @@ $\sum_{P,Q}V_P^\dagger V_Q=2\neq1$, and for $Q=XZ$ the sum in (10.28) is $1\ne0$
 trace preservation of the environment's dynamics, and the operator form of the fault-tolerance
 properties needs no trace computation. Theorem~10.3 holds as printed.
 \paragraph{Lean.} \leanid{PersistentEnv.SeqGadget.envBlock_mem_of_forall_pauli}; counterexample
-\leanid{eq_10_31_counterexample} (\texttt{FTQCLean/FT/PersistentEnvironment.lean}).
+\leanid{eq_10_31_counterexample} (\texttt{FTQCLean/FT/Gadget/PersistentEnvironment.lean}).
 
 \section*{Protocol 13.3: the normalization in eq.~(13.25) (L11895, L11935)}
 \paragraph{Printed.} $\Pi_{15,Z}|+\rangle^{\otimes15}=\Pi_{15,Z}\Pi_{15,X}|+\rangle^{\otimes15}
@@ -177,7 +177,7 @@ of Protocol~13.3 on twirled inputs is $2^{-10}$ times that of Protocol~13.2, wit
 normalized output error.
 \paragraph{Lean.} \leanid{DistillationHilbert.projZ_mulVec_plusState},
 \leanid{DistillationHilbert.protocol133Kraus}, \leanid{DistillationHilbert.protocol133_output}
-(\texttt{FTQCLean/Codes/Quantum/DistillationHilbert.lean}).
+(\texttt{FTQCLean/Codes/Quantum/Distillation/Hilbert.lean}).
 
 \section*{Lemma 13.5: finiteness of the Clifford group (L11703)}
 \paragraph{Printed.} In the proof: ``any $U\in\mathcal C_n$ has finite order $r$, since
@@ -188,7 +188,7 @@ with $\theta/\pi$ irrational has infinite order.
 \paragraph{Corrected.} Every $U\in\mathcal C_n$ has a power that is a scalar multiple of the
 identity, which is what the proof uses.
 \paragraph{Lean.} \leanid{clifford_not_finite}, \leanid{exists_pow_eq_smul_one_of_mem_clifford}
-(\texttt{FTQCLean/FT/CliffordMeasurement.lean}).
+(\texttt{FTQCLean/FT/Gadget/CliffordMeasurement/CatMeasurement.lean}).
 
 \section*{Section 14.5.3: $280$ locations, not $282$ (L13238--L13302)}
 \paragraph{Printed.} The $R_{\pi/8}|+\rangle$ preparation and checking (with its EC step) has
@@ -199,7 +199,7 @@ $(1-282p)$.
 consistent with $280$.
 \paragraph{Corrected.} $280$ locations, and the factor $(1-280p)$ in eq.~(14.41).
 \paragraph{Lean.} \leanid{Steane7Counts.magicPrepCheck_total},
-\leanid{Steane7Counts.piEightExRec_total} (\texttt{FTQCLean/FT/MalignantCounts.lean}).
+\leanid{Steane7Counts.piEightExRec_total} (\texttt{FTQCLean/FT/Gadget/MalignantCounts.lean}).
 
 \section*{Theorem 14.7: where the fixed point lies (L13723)}
 \paragraph{Printed.} After the theorem: ``there always is at least one unstable fixed point
@@ -221,7 +221,7 @@ whether the next exRec is bad. For a code with $t=1$, the fault paths $\{\mathrm
 \mathrm{ec}\}$ and $\{\mathrm{prep},\mathrm{ec},\mathrm{meas}\}$ agree on the preparation exRec,
 which is bad for the first and good (truncated) for the second.
 \paragraph{Corrected.} The indicator of the bad set is expanded by inclusion--exclusion over
-explored regions (\texttt{FTQCLean/FT/Tower/CoherentTruncated.lean}), giving for every multi-block
+explored regions (\texttt{FTQCLean/FT/Tower/Coherent/Truncated.lean}), giving for every multi-block
 fault-tolerant protocol (\leanid{HilbertMB.Kit}) of exRec size $A$ and distance $2t+1$ the
 one-level rate $\mathrm{truncRate}(A,t,p)=\binom{A}{t+1}(4p)^{t+1}(1+4p)^A$
 (\leanid{HilbertMB.Kit.isLocallyBounded_bad}, \leanid{HilbertMB.Kit.isSpanFamily_oneLevel},
@@ -235,11 +235,11 @@ at every level of concatenation (\leanid{CoherentTower.truncRate_le_bookRate_of_
 \leanid{HilbertMB.Kit.isSpanFamily_tower_bookRate},
 \leanid{HilbertMB.Kit.exists_level_statDist_bookRate},
 \leanid{HilbertMB.SteaneKit.steane_bookThreshold_gt} in
-\texttt{FTQCLean/FT/Generic/Lemma157BookRate.lean}). For the earlier one-block chain expansion
+\texttt{FTQCLean/FT/Generic/CoherentNoise/BookRate.lean}). For the earlier one-block chain expansion
 (factor $\rho(1+2\rho)\le 5$) see \leanid{NonMarkovianLevel.badness_not_local},
 \leanid{StripCoherent.norm_sum_superset_bad_le}, and
 \leanid{PauliFrame.LocatedProtocol.nonMarkovian_levelReduction}
-(\texttt{FTQCLean/FT/Assumptions/NonMarkovianLevelReduction.lean}).
+(\texttt{FTQCLean/FT/Hamiltonian/NonMarkovian/LevelReduction.lean}).
 
 \section*{Table 14.1: the rectangle size $B=492$ (L13838, L13879)}
 \paragraph{Printed.} The largest rectangle of the concatenated $7$-qubit code is the
@@ -290,7 +290,7 @@ the paragraph is unaffected.
 \paragraph{Lean.} \leanid{Planar.minDist_cycleCode_le_three},
 \leanid{Planar.minDist_cocycleCode_le_three}; the torus \leanid{Toric.minDist_cycleCode},
 \leanid{Toric.minDist_cocycleCode}, and \leanid{Toric.minDist_cycleCode_three} for $L=3$
-(\texttt{FTQCLean/Codes/Quantum/SurfaceClassicalDistance.lean}). The bound $3$ is formalized,
+(\texttt{FTQCLean/Codes/Quantum/Surface/ClassicalDistance.lean}). The bound $3$ is formalized,
 not the equality.
 
 \begin{thebibliography}{9}

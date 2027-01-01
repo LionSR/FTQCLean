@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Relations.Classical
-import FTQCLean.Codes.Quantum.SurfaceCodes
-import FTQCLean.Codes.Quantum.Rotated
-import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.Surface.SurfaceCodes
+import FTQCLean.Codes.Quantum.Surface.Rotated
+import FTQCLean.Codes.Quantum.Small.CanonicalCodes
 import FTQCLean.Codes.Quantum.CSSReindex
-import FTQCLean.Stabilizer.ConcatDecoding
-import FTQCLean.Stabilizer.ColorCode
-import FTQCLean.Stabilizer.BivariateBicycle
-import FTQCLean.Stabilizer.BravyiBaconShor
+import FTQCLean.Stabilizer.Concatenation.Decoding
+import FTQCLean.Stabilizer.TopologicalCodes.ColorCode
+import FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle
+import FTQCLean.Stabilizer.CodeFamilies.BravyiBaconShor
 
 /-!
 # Two presentations of the same code

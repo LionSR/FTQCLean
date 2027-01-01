@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.FrameReduction
+import FTQCLean.FT.Tower.Gadgets.FrameReduction
 
 /-!
 # Frame covariance with postselected error correction
@@ -12,7 +12,7 @@ An error-correction gadget built from verified ancillas (Steane error correction
 ancillas checked and rejected on a nontrivial syndrome; Gottesman, Section 13.1 and
 Section 14.5.2; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7) satisfies ECRP and ECCP
 only on the branches whose ancillas are accepted. This file restates the truncated-exRec
-argument of `FTQCLean.FT.Tower.FrameReduction` for such gadgets:
+argument of `FTQCLean.FT.Tower.Gadgets.FrameReduction` for such gadgets:
 
 * `PauliFrame.ECGadget.restrict`: an error-correction gadget on its accepted branches;
 * `Gadgets.IsFTPostE`: the fields of `Gadgets.IsFTPost`, with ECRP and ECCP of error correction
@@ -28,7 +28,8 @@ Source: Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §§3–5, §7 and 
 Procedure 14.1, Theorems 14.1 and 14.6.
 
 **Scope restriction:** the statements are in the Pauli-frame model of
-`FTQCLean.FT.Tower.FrameGadget`, with the scope restrictions of `FTQCLean.FT.Tower.Compile`.
+`FTQCLean.FT.Tower.Gadgets.FrameGadget`, with the scope restrictions of
+`FTQCLean.FT.Tower.Gadgets.Compile`.
 -/
 
 open Finset PauliFrame

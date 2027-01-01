@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.CSSCorrection
+import FTQCLean.Stabilizer.Decoding.CSSCorrection
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.Frame
 
@@ -12,7 +12,7 @@ import FTQCLean.Stabilizer.Frame
 
 Shor's error-correction gadget measures the syndrome of a stabilizer code with cat states,
 one generator at a time, and repeats the whole syndrome measurement. The cat-state measurement
-of a single generator is analysed in `FTQCLean.FT.PauliMeasurement`: one fault in it changes
+of a single generator is analysed in `FTQCLean.FT.Gadget.PauliMeasurement`: one fault in it changes
 the reported outcome and applies at most one single-qubit error to the data. This file treats
 the gadget at the level of Pauli errors, which is where the notes verify the conditions EC-A
 and EC-B for `t = 1`.

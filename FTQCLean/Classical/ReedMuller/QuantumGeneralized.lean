@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.ReedMuller.GeneralizedDual
-import FTQCLean.Stabilizer.EvenField
+import FTQCLean.Stabilizer.Qudit.EvenField
 
 /-!
 # Quantum generalized Reed–Muller codes

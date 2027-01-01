@@ -1,7 +1,7 @@
 # The cultivation check at circuit level under memoryless coherent noise
 
 Status: research note, written before formalization. It complements
-`docs/research/cultivation_coherent.md` and `FTQCLean/FT/CultivationCoherent.lean`, which bound
+`docs/research/cultivation_coherent.md` and `FTQCLean/FT/Magic/Cultivation/CoherentCheck.lean`, which bound
 the check stage with an abstract transversal check and a bath; neither is changed here.
 
 * **(proved)** marks a Lean theorem of this library.
@@ -566,7 +566,7 @@ one: 2 for the GSJ check circuit, 3 for the flagged circuit of Chan et al.
 ### 9.3 Faults and their verification
 
 **Option A: ideal check gadget.** The check is the abstract projector `(1 + M)/2`, as in
-`FT/CultivationCoherent`.
+`FT/Magic/Cultivation/CoherentCheck`.
 * **Faults.** Coherent single-qubit faults on the data before and after each check, the
   stabilizer round with misreports as in `RepetitionCircuit`, and faults on the check's
   outcome.
@@ -791,7 +791,7 @@ the fifth Crumble link on the page (the one in the Figure 8 caption), and the fi
   every detector postselected to 0 this is the same as requiring root, flags and each partner
   to read 0, which is what the script does.
 
-## 12. Phase 3: over-rotated `T` gates (`CheckOverRotation.lean`)
+## 12. Phase 3: over-rotated `T` gates (`FT/Postselection/MagicCheck/OverRotation.lean`)
 
 **Literature (checked Dec. 2026, HTML of each paper).**
 * Chan, Strikis, Sun, Cai (arXiv:2609.17706 v3): uniform depolarizing Pauli noise (App. G). The

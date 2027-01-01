@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSS.Encoder
-import FTQCLean.FT.Tower.Reflect.Cert
-import FTQCLean.FT.Tower.Reflect.Iso
-import FTQCLean.FT.Tower.Tableau.Gadgets
+import FTQCLean.FT.Tower.Certificates.Reflect.Cert
+import FTQCLean.FT.Tower.Certificates.Reflect.Iso
+import FTQCLean.FT.Tower.Certificates.Tableau.Gadgets
 
 /-!
 # Numbered copies of the fragments of a CSS code and their kernel checks
@@ -14,8 +14,9 @@ import FTQCLean.FT.Tower.Tableau.Gadgets
 The certificate of the fault-free fragments of the gadgets of a CSS code
 (`Gadgets.TableauCert0`) is a finite check on numbered copies of the fragments: every fragment of
 `CSS.gadgets D` is isomorphic (`Frag.Iso`) to the fragment of an instruction list on numbered
-qubits (`Reflect.Num.frag`), and the checks run on bit masks (`FTQCLean.FT.Tower.Reflect.Cert`).
-This file fixes, once for every CSS code, everything the checks are made of:
+qubits (`Reflect.Num.frag`), and the checks run on bit masks
+(`FTQCLean.FT.Tower.Certificates.Reflect.Cert`). This file fixes, once for every CSS code,
+everything the checks are made of:
 
 * the numberings (`CSS.Numbering`): the qubits of every gate fragment, then one reference qubit
   per block (`CSS.Numbering.NG`), and the qubits of error correction, then its reference qubit

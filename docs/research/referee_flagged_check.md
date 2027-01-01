@@ -1,8 +1,8 @@
 # Referee report: the `Z`-flagged `d = 3` check (Chan–Strikis–Sun–Cai, arXiv:2609.17706 v3, §6, Fig. 8)
 
 Date: 2026-12-25. Reviewed, on `claude/eager-pasteur-1slsni`:
-- `FT/Postselection/FlaggedCertificate.lean`, `FlaggedPairs*.lean`, `CheckFine.lean`,
-  `CheckFlagged.lean`, `CheckFlaggedBound.lean` (`flagged_bound`) and `CheckFlaggedWitness.lean`
+- `FT/Postselection/MagicCheck/FlaggedCertificate.lean`, `FlaggedPairs*.lean`, `FT/Postselection/MagicCheck/Fine.lean`,
+  `FT/Postselection/MagicCheck/Flagged.lean`, `FT/Postselection/MagicCheck/FlaggedBound.lean` (`flagged_bound`) and `FT/Postselection/MagicCheck/FlaggedWitness.lean`
   (`wrong_triple`, `out_empty`);
 - the shared-lemma commit `56f81279`.
 

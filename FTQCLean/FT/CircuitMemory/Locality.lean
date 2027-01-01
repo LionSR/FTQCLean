@@ -10,8 +10,8 @@ import FTQCLean.FT.CircuitMemory.Memory
 
 A fault mechanism of round `r` can only trigger detectors of round `r` or `r + 1` (or the final
 detectors when `r = T`), and only detectors of checks next to it. This file defines the relation
-between detectors and locations; `FT/CircuitTV/Locality.lean` proves that a nonzero entry of the
-check matrix of the detector error model implies it.
+between detectors and locations; `FT/CircuitMemory/TimeVarying/Locality.lean` proves that a nonzero
+entry of the check matrix of the detector error model implies it.
 
 ## Main definitions
 

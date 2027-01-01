@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SurfaceUniversal.OutputLaw
-import FTQCLean.FT.Universal.Polylog
+import FTQCLean.FT.Surface.Universal.OutputLaw
+import FTQCLean.FT.Universal.Schedule.Polylog
 
 /-!
 # Circuits over a finite gate set as Clifford + `T` words
@@ -12,8 +12,8 @@ import FTQCLean.FT.Universal.Polylog
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 15.1.1 (an ideal
 circuit over other gates is first approximated by a circuit over the gates the protocol
 implements, the errors of the approximations adding up) and Theorem 15.1 (Solovay–Kitaev, which
-the book states without proof; `FTQCLean.FT.SolovayKitaev` proves it for one qubit and
-`FTQCLean.FT.CompilingMultiQubit` extends it to registers).
+the book states without proof; `FTQCLean.FT.Synthesis.SolovayKitaev.Theorem` proves it for one qubit
+and `FTQCLean.FT.Synthesis.Compiling.MultiQubit` extends it to registers).
 
 A gate set is a finite family of unitaries `U g` on the qubits `κ g`; a circuit on the register
 `ι` is a list of gates, each placed on distinct qubits of the register. The target of this file

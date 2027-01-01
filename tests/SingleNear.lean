@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Readout.AllDeadlines
-import FTQCLean.FT.Readout.PackedQuote
-import FTQCLean.FT.MemoryNearPrice
-import FTQCLean.FT.Readout.PackedPeak
+import FTQCLean.FT.Readout.Bounds.AllDeadlines
+import FTQCLean.FT.Readout.Bounds.PackedQuote
+import FTQCLean.FT.Memory.MandatoryAnswer.NearPrice
+import FTQCLean.FT.Readout.Bounds.PackedPeak
 
 /-!
 # Prices at full payload

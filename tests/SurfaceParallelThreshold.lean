@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceParallelThreshold
+import FTQCLean.FT.Surface.Register.Parallel.Threshold
 
 /-! Regressions for adaptive statistical distance, reference systems and visible outcomes. -/
 

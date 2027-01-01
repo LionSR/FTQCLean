@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Machine.BellPulse
-import FTQCLean.Quantum.Channel.StabilizerCapacity
-import FTQCLean.Quantum.Channel.PauliPreparation
+import FTQCLean.Quantum.Channel.Capacity.StabilizerCapacity
+import FTQCLean.Quantum.Channel.Control.PauliPreparation
 
 /-!
 # Pauli replies after an array Bell pulse

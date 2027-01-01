@@ -481,10 +481,10 @@ impossibility of fault-tolerant computation.
 Run from the repository root with the pinned Lean toolchain.
 
 ```sh
-tools/lake.sh build FTQCLean.Machine.Transport.Attempt FTQCLean.Machine.Transport.BasisCost
-tools/lake.sh build FTQCLean.Machine.Transport.JointRecovery FTQCLean.Machine.Transport.FixedCount
-tools/lake.sh build FTQCLean.Machine.Transport.MarginalReadout FTQCLean.Machine.Transport.SharedFlags
-tools/lake.sh build FTQCLean.Machine.Transport.DistanceReadout FTQCLean.Machine.Transport.CheckCost
+tools/lake.sh build FTQCLean.Machine.Transport.Pricing.Attempt FTQCLean.Machine.Transport.Pricing.BasisCost
+tools/lake.sh build FTQCLean.Machine.Transport.Pricing.JointRecovery FTQCLean.Machine.Transport.Dephasing.FixedCount
+tools/lake.sh build FTQCLean.Machine.Transport.Dephasing.MarginalReadout FTQCLean.Machine.Transport.Dephasing.SharedFlags
+tools/lake.sh build FTQCLean.Machine.Transport.Array.DistanceReadout FTQCLean.Machine.Transport.CodeTests.CheckCost
 tools/lake.sh lean tests/RydbergTransport.lean
 python3 tools/check_modules.py
 python3 tools/check_doc_names.py

@@ -5,12 +5,12 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Register.NoiselessSupport
 import FTQCLean.FT.Tower.Register.Lanes
-import FTQCLean.FT.Tower.Tableau.Gadgets
+import FTQCLean.FT.Tower.Certificates.Tableau.Gadgets
 
 /-!
 # Logical register gadgets from tableau certificates at frame `0`
 
-The register form of `FTQCLean.FT.Tower.Tableau.Gadgets`. A set of register gadgets
+The register form of `FTQCLean.FT.Tower.Certificates.Tableau.Gadgets`. A set of register gadgets
 (`RGadgets μ`) is logical (`RGadgets.IsLogical`) if its fragments map encoded blocks of the `μ`
 logical qubits to encoded blocks, acting on every logical qubit as the logical operation
 (`Kind.laneMat`), with their ancillas discarded in junk states. This file derives every field of

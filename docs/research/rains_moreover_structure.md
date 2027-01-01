@@ -78,7 +78,7 @@ additive). The LP gives only the enumerator statement, `A` even, pure, and equal
 
 The problem above is now completely solved for every `m ≥ 1` via a direct formal power-series
 argument over `ℝ⟦X⟧` using the change of variables `φ(X) = 8X(1 − X)/(1 + X)²`
-(`FTQCLean/Quantum/Code/RainsEvenSubcode.lean`, `RainsTheoremFourteen.lean`,
+(`FTQCLean/Quantum/Code/Rains/EvenSubcode.lean`, `Quantum/Code/Rains/TheoremFourteen.lean`,
 `RainsBellCorrespondence.lean`), without LP certificates or `decide`:
 
 - **General `((6m − 1, K ≥ 2, 2m + 1))` codes (impure and nonadditive included):**

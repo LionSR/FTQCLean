@@ -19,7 +19,7 @@ the specified payload. The converse does not assume distance three.
 This result extends the [perfect-length analysis](memory-perfect.md)
 to all physical rates in this length range and to odd ranks.
 See `near_schedule_iff` and `within_near_iff` in
-[MemoryNear.lean](../../FTQCLean/FT/MemoryNear.lean). With $p>0$
+[FT/Memory/MandatoryAnswer/Near.lean](../../FTQCLean/FT/MemoryNear.lean). With $p>0$
 and $0\le\varepsilon<1$ the exact lifetime is
 
 $$J_{\max}=\left\lfloor\frac{\varepsilon}
@@ -60,7 +60,7 @@ memory price for every generating list. Thus one plan can attain
 the fastest feasible extraction **and** the longest feasible
 lifetime. The two tests are independent. This statement, including
 the possibility of using fewer data sites, is
-`direct_lifetime_iff` in [MemoryPackedPlan.lean](../../FTQCLean/FT/MemoryPackedPlan.lean).
+`direct_lifetime_iff` in [FT/Memory/CheckBudget/PackedPlan.lean](../../FTQCLean/FT/MemoryPackedPlan.lean).
 
 At $n=699{,}048$, $k=699{,}027$, $p=10^{-10}$ and
 $\varepsilon=0.01$, a million wires leave 300,952 controls.
@@ -74,11 +74,11 @@ $\varepsilon=0.01$, a million wires leave 300,952 controls.
 equivalences for arbitrary nonempty schedules, including one step
 or one layer past feasibility. [SingleNear.lean](../../tests/SingleNear.lean)
 checks both branches of the probability formula.
-[MemoryNearPrice.lean](../../FTQCLean/FT/MemoryNearPrice.lean)
+[FT/Memory/MandatoryAnswer/NearPrice.lean](../../FTQCLean/FT/MemoryNearPrice.lean)
 connects exact rational arithmetic to the real-valued risk criterion.
 
 ```sh
-lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.FT.Readout.WireTime FTQCLean.Stabilizer.SingleDensity
+lake build FTQCLean.FT.Memory.CheckBudget.PackedPlan FTQCLean.FT.Readout.Bounds.WireTime FTQCLean.Stabilizer.CheckCost.Redundancy.SingleDensity
 lake env lean --run tools/single_budget.lean risk 699048 1000000 1 10000000000
 lake env lean --run tools/single_budget.lean lifetime 699048 1 10000000000 1 100
 lake env lean --run tools/single_budget.lean joint 699048 300952 12000000 1 10000000000 1 100

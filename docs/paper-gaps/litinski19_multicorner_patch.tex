@@ -32,7 +32,7 @@ the first $N$ dashed (solid) edges generate all $X$-type ($Z$-type) operators
 
 \section{The patch as a code}
 A patch with $2N+2$ corners is constructed as a CSS code in
-\texttt{FT/MultiCornerPatchCode.lean}: the comb of $N+1$ distance-$m$
+\texttt{FT/Surface/LatticeSurgery/MultiCornerPatchCode.lean}: the comb of $N+1$ distance-$m$
 surface-code patches stacked and joined along their right columns by a strip of
 $N(m+1)+m$ qubits (\leanid{MultiCornerPatch.combCode}). Its boundary alternates
 between $N+1$ segments carrying the left $\bar Z$ column of one tooth and $N+1$
@@ -68,7 +68,7 @@ $d_Z = d = 1$ for every $N \ge 1$
 
 \section{Full-distance rectangular $2N+2$-corner planar patch}
 The distance-$1$ neck restriction is resolved in
-\texttt{FTQCLean/FT/MultiCornerPatchWide.lean} for every $N = R + 1 \ge 1$ and
+\texttt{FTQCLean/FT/Surface/LatticeSurgery/MultiCornerPatchWide.lean} for every $N = R + 1 \ge 1$ and
 every distance $d = m + 2 \ge 2$ on the rectangular planar surface-code grid of
 height $(2R+1)(m+2)$ and width $m+2$ (\leanid{MultiCornerPatch.wideCode}),
 matching Litinski's Fig.~\texttt{oldpatches}:

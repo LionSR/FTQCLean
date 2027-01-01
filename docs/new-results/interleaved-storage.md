@@ -170,7 +170,7 @@ give the converse and attainment.
 Run the following in the repository root.
 
 ```sh
-lake build FTQCLean.Codes.Quantum.InterleavedBicycle FTQCLean.Stabilizer.ApmZhaoTower
+lake build FTQCLean.Codes.Quantum.Hamming.InterleavedBicycle FTQCLean.Stabilizer.GroupAlgebra.Apm.ZhaoTower
 lake env lean tests/InterleavedWidth.lean
 lake env lean tests/InterleavedSizing.lean
 ```

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.Generic
 import FTQCLean.FT.ExRec.BadRectangles
-import FTQCLean.FT.Threshold.LevelReduction
+import FTQCLean.FT.Threshold.Reduction.LevelReduction
 
 /-!
 # Level reduction from generic gadget properties
@@ -15,8 +15,8 @@ simulation `FT(C)` (Definition 10.6) of a one-block circuit `C` by an arbitrary 
 fault-tolerant protocol in the Pauli-frame model, for any stabilizer code of distance at least
 `2 t + 1`. The result is an instance of the library's abstract interface `LevelReduction` between
 two `NoisyCircuit`s, the noisy `FT(C)` and the noisy logical circuit `C`, so the threshold
-theorems of `FTQCLean.FT.Threshold.Threshold` apply to it. The proof uses only the generic gadget
-properties (ECRP, ECCP, GPP, GCP, PPP, PCP, MCP), through Theorem 14.1 of
+theorems of `FTQCLean.FT.Threshold.AccuracyTheorem` apply to it. The proof uses only the generic
+gadget properties (ECRP, ECCP, GPP, GCP, PPP, PCP, MCP), through Theorem 14.1 of
 `FTQCLean.FT.ExRec.Generic`, and the combinatorics of Procedure 14.1 of
 `FTQCLean.FT.ExRec.BadRectangles`.
 
@@ -27,7 +27,7 @@ properties (ECRP, ECCP, GPP, GCP, PPP, PCP, MCP), through Theorem 14.1 of
   gadget for every label of a gate set `Gt` (GPP + GCP for a frame action `act g`), and a
   measurement gadget for a logical Pauli operator `P` (MCP), each with **located faults**
   (`PauliFrame.Located`): the faults of a branch sit at a set of locations of a finite type, at
-  least as many locations as faults. The gadget interface of `FTQCLean.FT.FrameGadgets` and
+  least as many locations as faults. The gadget interface of `FTQCLean.FT.Gadget.FrameGadgets` and
   `PauliFrame.FTProtocol` only counts faults; where they sit is the extra datum that the
   fault-path picture of Chapter 14 needs, and it is an explicit part of the hypothesis here.
 * **Circuit.** `C` is a one-block circuit: preparation, `n` gates with labels `c : Fin n → Gt`,
@@ -37,7 +37,7 @@ properties (ECRP, ECCP, GPP, GCP, PPP, PCP, MCP), through Theorem 14.1 of
   is a choice of branch for every gadget of `FT(C)` whose faulty locations lie in `Φ`, together
   with the randomness of the ideal measurement. Its outcome is the flip of the measured bit with
   respect to the ideal outcome on the same branch (the frame-model convention of
-  `FTQCLean.FT.FrameGadgets`).
+  `FTQCLean.FT.Gadget.FrameGadgets`).
 * **Noisy `C`** (`LocatedProtocol.logCircuit`): the logical circuit in the frame model. Its state
   is a logical Pauli frame; a faulty location outputs an arbitrary logical frame (a faulty
   measurement an arbitrary bit) and the other locations act ideally. Its outcome is again the

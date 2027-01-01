@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.NoisyCircuit
+import FTQCLean.FT.Threshold.Noise.NoisyCircuit
 import QICLean.Channel.KrausMap.KrausFamily
-import FTQCLean.FT.PauliMeasurement
+import FTQCLean.FT.Gadget.PauliMeasurement
 
 /-!
 # A chain of locations and its effective noisy circuit

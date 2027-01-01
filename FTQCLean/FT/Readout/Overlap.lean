@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.Overlap1000
-import FTQCLean.FT.Readout.Simultaneous
-import FTQCLean.FT.Readout.CompleteClock
+import FTQCLean.Codes.Quantum.Small.Overlap1000
+import FTQCLean.FT.Readout.Clocks.Simultaneous
+import FTQCLean.FT.Readout.Clocks.CompleteClock
 
 /-!
 # A jointly depth- and width-optimal pipelined readout

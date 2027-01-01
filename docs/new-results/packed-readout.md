@@ -78,7 +78,7 @@ these statements together with the maximum storage lifetime.
 prints CSV. The following commands also test the even ranks.
 
 ```sh
-lake build FTQCLean.FT.MemoryPackedPlan FTQCLean.FT.Readout.WireTime FTQCLean.Stabilizer.SingleDensity
+lake build FTQCLean.FT.Memory.CheckBudget.PackedPlan FTQCLean.FT.Readout.Bounds.WireTime FTQCLean.Stabilizer.CheckCost.Redundancy.SingleDensity
 lake env lean --run tools/single_budget.lean rank 16 21 22 63 64 65
 lake env lean --run tools/single_budget.lean deadline 699048 33 34 35 50 51 72
 lake env lean --run tools/single_budget.lean hardware 699048 300952 11200000

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.ApmZhao1152Distance
-import FTQCLean.Stabilizer.ApmZhaoExact
+import FTQCLean.Stabilizer.GroupAlgebra.Apm.Zhao1152Distance
+import FTQCLean.Stabilizer.GroupAlgebra.Apm.ZhaoExact
 
 /-! Regression checks for the exact parameters of Zhao et al., Table A1, P = 96. -/
 

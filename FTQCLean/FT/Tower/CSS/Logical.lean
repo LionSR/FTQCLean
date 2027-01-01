@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSS.Gadgets
-import FTQCLean.FT.Tower.FrameReduction
+import FTQCLean.FT.Tower.Gadgets.FrameReduction
 
 /-!
 # The logical frame action of the gadgets of a self-dual CSS code

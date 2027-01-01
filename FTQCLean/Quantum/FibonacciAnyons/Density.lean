@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.GateDensity.ProjectiveUniversality
-import FTQCLean.FT.Universality
+import FTQCLean.FT.Synthesis.Universality.ProjectiveUniversality
+import FTQCLean.FT.Synthesis.Universality.CliffordT
 import FTQCLean.Quantum.FibonacciAnyons.ThreeAnyons
 import QICLean.Circuit.Compile.Universality
 

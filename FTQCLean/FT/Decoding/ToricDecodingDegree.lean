@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.ToricSpacetime
+import FTQCLean.Codes.Quantum.Toric.Spacetime
 import FTQCLean.FT.Decoding.MergedChecks
 
 /-!
@@ -15,7 +15,7 @@ subgraph triggers at most two checks, and every check is triggered by at most se
 (four data-qubit errors and at most three measurement errors).
 
 Here the decoding graph is read off the phenomenological spacetime model of the toric code
-in `FTQCLean/Codes/Quantum/ToricSpacetime.lean` (`Toric.Spacetime.History`,
+in `FTQCLean/Codes/Quantum/Toric/Spacetime.lean` (`Toric.Spacetime.History`,
 `Toric.Spacetime.chainBoundary`): the checks are the detectors `(t, v)`, `t ≤ T`, `v` a site;
 the mechanisms are the data errors `(t, e)` of round `t < T` on an edge `e` and the readout
 flips `(t, v)` of round `t < T` at a site `v`; a mechanism triggers the detectors at which the

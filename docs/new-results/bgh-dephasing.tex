@@ -646,41 +646,41 @@ addresses the storage time under dephasing.
 \item Correlated or non-Markovian dephasing, and gate-dependent noise.
 \item In Lean: Theorem~\ref{thm:main} with constant $2p$ and its ingredients
   (Lemmas~\ref{lem:gain}, \ref{lem:prod} in induction form, \ref{lem:cq}), for unitary steps,
-  in \lean{FTQCLean/FT/Assumptions/DephasingStorage.lean}; Proposition~\ref{prop:unital}(a)
+  in \lean{FTQCLean/FT/Noise/DephasingStorage.lean}; Proposition~\ref{prop:unital}(a)
   (entropy monotonicity of unital channels and storage bound with arbitrary unital operations),
   Proposition~\ref{prop:budget} (coherence budget, R5), Corollaries~\ref{cor:fid} and~\ref{cor:ab}
   (Araki--Lieb, pinching bound, entanglement-fidelity bound, and space-time volume
   $m(1+2pT)\le 5n$ for $\varepsilon\le 1/20$), and Remark~\ref{rem:hs} (explicit Hilbert--Schmidt
   gap example $\Phi^+_{RQ}\otimes I/2^m$ vs.\ $I/4\otimes I/2^m$), all at constant $2p$, in
-  \lean{FTQCLean/FT/Assumptions/DephasingStorageUnital.lean}; and the complete four-case
+  \lean{FTQCLean/FT/Noise/DephasingStorage/Unital.lean}; and the complete four-case
   Pauli-channel classification of Theorem~\ref{thm:qubit} (indefinite storage for one nonzero
   weight, $(1+2w_{\min}T)\Ic\le n\log 2-S(\rho_0)$ for two nonzero weights, and Berta's entropic
   uncertainty relation, exponential deficit decay, and $T<\log(n+1)/c$ for three or four nonzero
-  weights) in \lean{FTQCLean/FT/Assumptions/PauliThreeWeightDecay.lean};
+  weights) in \lean{FTQCLean/FT/Noise/DephasingStorage/PauliThreeWeightDecay.lean};
   Proposition~\ref{prop:ach} (exact and asymptotic $T=\Omega(n/(p\log(n/\varepsilon)))$
   achievability in \lean{storageState}) and Proposition~\ref{prop:unital}(b) (exponential
   storage $T=\exp(\Omega(n))$ using computational-basis ancilla resets in
   \lean{storageStateUnital}) in
-  \lean{FTQCLean/FT/Assumptions/DephasingStorageAchievability.lean}; Theorem~\ref{thm:qudit}(a)--(c)
+  \lean{FTQCLean/FT/Noise/DephasingStorage/Achievability.lean}; Theorem~\ref{thm:qudit}(a)--(c)
   for unital qudit channels (indefinite storage for non-abelian multiplicative domain,
   $(1+qT)\Ic\le n\log d-S(\rho_0)$ under $N\ge_{cp}q\,\mathrm{Ad}_W\circ\E_{\mathcal B}$, and
   exponential deficit decay / $T<\log(n+1)/q$ under $N\ge_{cp}q\,\mathrm{Dep}_d$) in
-  \lean{FTQCLean/FT/Assumptions/DephasingStorageQudit.lean}; and the King--Ruskai normal form
+  \lean{FTQCLean/FT/Noise/DephasingStorage/Qudit.lean}; and the King--Ruskai normal form
   together with the complete classification of all unital CPTP qubit channels (not assuming Pauli
   form, and allowing arbitrary unital CPTP operations between noise layers) in
-  \lean{FTQCLean/FT/Assumptions/UnitalQubitClassification.lean}.
+  \lean{FTQCLean/FT/Noise/DephasingStorage/UnitalQubitClassification.lean}.
   Not formalized: the sharp constant $4p(1-p)$ (it needs Gao--Zhao).
 \end{itemize}
 
 \section*{Lean declarations}
 
-In \lean{FTQCLean/FT/Assumptions/DephasingStorage.lean},
-\lean{FTQCLean/FT/Assumptions/DephasingStorageUnital.lean}, and
-\lean{FTQCLean/FT/Assumptions/DephasingStorageAchievability.lean} (namespace
-\lean{DephasingStorage}), \lean{FTQCLean/FT/Assumptions/PauliThreeWeightDecay.lean} (namespace
-\lean{PauliThreeWeightDecay}), \lean{FTQCLean/FT/Assumptions/DephasingStorageQudit.lean}
+In \lean{FTQCLean/FT/Noise/DephasingStorage.lean},
+\lean{FTQCLean/FT/Noise/DephasingStorage/Unital.lean}, and
+\lean{FTQCLean/FT/Noise/DephasingStorage/Achievability.lean} (namespace
+\lean{DephasingStorage}), \lean{FTQCLean/FT/Noise/DephasingStorage/PauliThreeWeightDecay.lean} (namespace
+\lean{PauliThreeWeightDecay}), \lean{FTQCLean/FT/Noise/DephasingStorage/Qudit.lean}
 (namespace \lean{DephasingStorageQudit}), and
-\lean{FTQCLean/FT/Assumptions/UnitalQubitClassification.lean} (namespace
+\lean{FTQCLean/FT/Noise/DephasingStorage/UnitalQubitClassification.lean} (namespace
 \lean{UnitalQubitClassification}). All depend only on \lean{propext}, \lean{Classical.choice} and
 \lean{Quot.sound}.
 

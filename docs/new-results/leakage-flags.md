@@ -121,13 +121,13 @@ number of rounds and leak rate may vary together.
 
 | Lean file | Result |
 | --- | --- |
-| `FT/Counting/MechanismFlags.lean` and `LeakageFlags.lean` | Flagged minimum-explanation decoder and its circuit error bound |
-| `FT/Counting/LeakageFlagSizing.lean` | Integer minimization and finite bit budget |
-| `FT/Noise/ComplementPairs.lean` and `BlockAmbiguity.lean` | Product overlap and independent hit groups |
-| `FT/Counting/LeakageSuperposition.lean` | Addition of legal histories and indistinguishable records |
-| `FT/Counting/LeakageIndependent.lean` and `LeakageIndependentConverse.lean` | Quantifiers over decoders and labels, threshold order and both converse exponents |
-| `FT/Counting/LeakageBudget.lean` and `LeakageOptimum.lean` | Necessary test, exact optimality certificates and explicit sufficient sizes |
-| `FT/Counting/LeakageSharpScaling.lean` | Sharp side and wire constants |
+| `FT/Counting/ToricCircuit/MechanismFlags.lean` and `LeakageFlags.lean` | Flagged minimum-explanation decoder and its circuit error bound |
+| `FT/Counting/Leakage/FlagSizing.lean` | Integer minimization and finite bit budget |
+| `FT/Noise/Risk/ComplementPairs.lean` and `BlockAmbiguity.lean` | Product overlap and independent hit groups |
+| `FT/Counting/Leakage/Superposition.lean` | Addition of legal histories and indistinguishable records |
+| `FT/Counting/Leakage/Independent.lean` and `FT/Counting/Leakage/IndependentConverse.lean` | Quantifiers over decoders and labels, threshold order and both converse exponents |
+| `FT/Counting/Leakage/Budget.lean` and `FT/Counting/Leakage/Optimum.lean` | Necessary test, exact optimality certificates and explicit sufficient sizes |
+| `FT/Counting/Leakage/SharpScaling.lean` | Sharp side and wire constants |
 
 The optimality statements use independent starts with arbitrary Pauli
 labels and no ordinary noise. The joint upper bound with ordinary faults

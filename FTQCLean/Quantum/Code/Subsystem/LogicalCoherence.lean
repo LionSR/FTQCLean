@@ -5,7 +5,7 @@ Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.Quantum.Code.Subsystem.GaugeBall
 import FTQCLean.Quantum.Code.Subsystem.SubsystemRecovery
-import FTQCLean.Quantum.Code.WeightEnumerator
+import FTQCLean.Quantum.Code.Enumerators.WeightEnumerator
 
 /-!
 # Off-diagonal matrix units of a logical system

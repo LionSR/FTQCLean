@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.Dual
 import FTQCLean.Classical.Cyclic.BCHBound
-import FTQCLean.Stabilizer.Qudit
+import FTQCLean.Stabilizer.Qudit.Prime
 
 /-!
 # Quantum codes from dual-containing cyclic codes

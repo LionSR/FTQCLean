@@ -6,7 +6,7 @@ order and assigned to any blocks, with $0\le p\le 1$ and $\epsilon<1$.
 The decoder may process all syndrome increments together. Success is
 required only on the final logical Paulis.
 
-[MemoryDirectSum.lean](../../FTQCLean/FT/MemoryDirectSum.lean) proves
+[FT/Memory/CheckBudget/DirectSum.lean](../../FTQCLean/FT/MemoryDirectSum.lean) proves
 `StabCode.Memory.reliable_iff_singleStage`,
 
 $$\text{whole-run risk at most }\epsilon

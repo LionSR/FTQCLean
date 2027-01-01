@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Transversal
+import FTQCLean.FT.Transversal.CSSGates
 import FTQCLean.Machine.AtomArray
-import FTQCLean.Quantum.Code.SpreadOverlap
+import FTQCLean.Quantum.Code.Overlap.SpreadOverlap
 
 /-!
 # Rydberg pulse depth and code overlap

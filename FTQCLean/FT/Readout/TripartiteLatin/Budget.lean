@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TripartiteLatin.Budget
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Panels.Budget
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
-import FTQCLean.FT.Readout.FourthRoot
+import FTQCLean.FT.Readout.Bounds.FourthRoot
 
 /-!
 # Simultaneous gate, depth and wire budgets

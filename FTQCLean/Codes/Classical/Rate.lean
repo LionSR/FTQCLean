@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.HammingCode
-import FTQCLean.Classical.Singleton
+import FTQCLean.Classical.Bounds.Singleton
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!

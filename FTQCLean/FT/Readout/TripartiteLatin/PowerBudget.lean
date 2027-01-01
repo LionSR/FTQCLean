@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.InverseLimits
-import FTQCLean.Stabilizer.TripartiteLatin.PowerBudget
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.PowerBudget
 
 /-!
 # Exact savings exponents for polynomial gate budgets

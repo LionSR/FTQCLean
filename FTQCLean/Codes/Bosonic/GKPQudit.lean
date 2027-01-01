@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Bosonic.GKPDistance
-import FTQCLean.Stabilizer.Qudit
+import FTQCLean.Stabilizer.Qudit.Prime
 
 /-!
 # GKP codes from qudit stabilizer codes

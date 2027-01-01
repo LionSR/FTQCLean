@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Synthesis.Statement
-import FTQCLean.FT.CompilingMultiQubit
+import FTQCLean.FT.Synthesis.Compiling.MultiQubit
 
 /-!
 # Theorem 15.2 for 2- and 3-qubit gates

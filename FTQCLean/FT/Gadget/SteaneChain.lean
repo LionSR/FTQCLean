@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Gadget.DistThreeChain
-import FTQCLean.FT.CatState
-import FTQCLean.Codes.Quantum.TransversalInstances
+import FTQCLean.FT.Gadget.Cat.CatState
+import FTQCLean.Codes.Quantum.Transversal.Instances
 
 /-!
 # Level reduction for encoded chains on the Steane code

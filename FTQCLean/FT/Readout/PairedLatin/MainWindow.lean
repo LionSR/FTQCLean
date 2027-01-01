@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PairedLatin.Booking
-import FTQCLean.Stabilizer.PairedLatin.Code
+import FTQCLean.Stabilizer.CheckCost.PairedLatin.Code
 
 /-!
 # The common site, filled cells and diagonal doubles

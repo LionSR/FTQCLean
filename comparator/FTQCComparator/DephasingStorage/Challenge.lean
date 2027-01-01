@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Assumptions.DephasingStorageDefs
+import FTQCLean.FT.Noise.DephasingStorage.Defs
 
 /-!
 # Challenge: the storage time under dephasing without fresh qubits
@@ -12,7 +12,7 @@ Ben-Or, Gottesman and Hassidim, *Quantum refrigerator*, arXiv:1301.1995, Theorem
 time for which `n` qubits without fresh qubits can store half of an EPR pair under dephasing by
 `O(n ^ 3)`, and ask whether the bound can be improved. The statements below give `O(n / p)`.
 
-The model (`DephasingStorage.storageState`, in `FTQCLean.FT.Assumptions.DephasingStorageDefs`):
+The model (`DephasingStorage.storageState`, in `FTQCLean.FT.Noise.DephasingStorage.Defs`):
 a reference `Fin r` that is never touched and a register of `n` qubits `Fin (2 ^ n)`; at step `t`
 an arbitrary unitary `U t` on the register, then dephasing with contraction factor `c t` on every
 qubit, `c t = 1 - 2 p` for the channel `ρ ↦ (1 - p) ρ + p Z ρ Z`. After `T` steps an arbitrary
@@ -20,7 +20,8 @@ channel `Dec` (a decoder) acts on the register. `coherentInfo ρ = S(ρ_Q) - S(�
 coherent information from the reference to the output, in nats; it is `log 2` for a perfectly
 stored qubit.
 
-The proofs are in `FTQCLean.FT.Assumptions.DephasingStorage`; `Solution.lean` points to them.
+The proofs are in `FTQCLean.FT.Noise.DephasingStorage`; `Solution.lean` points to
+them.
 -/
 
 open Matrix

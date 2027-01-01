@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.Code.Equivalence
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
-import FTQCLean.Stabilizer.LCEquivalence
+import FTQCLean.Stabilizer.Measurement.LCEquivalence
 
 /-!
 # Equivalent stabilizers have equivalent code spaces

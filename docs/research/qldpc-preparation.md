@@ -246,13 +246,13 @@ From the repository root, use the pinned Lean toolchain and the project's cached
 
 ```sh
 tools/lake.sh build FTQCLean.Machine.RydbergEnergy \
-  FTQCLean.Stabilizer.Hilbert.BlockConverse \
-  FTQCLean.Quantum.Code.DistanceConverse \
-  FTQCLean.Quantum.Code.ChebyshevCode \
-  FTQCLean.Quantum.Code.PairedGrid \
-  FTQCLean.Quantum.Code.VacuumConverse \
-  FTQCLean.Quantum.Code.LocalSharpness \
-  FTQCLean.Quantum.Code.OverlapDimension
+  FTQCLean.Stabilizer.Hilbert.Preparation.BlockConverse \
+  FTQCLean.Quantum.Code.Preparation.DistanceConverse \
+  FTQCLean.Quantum.Code.Overlap.ChebyshevCode \
+  FTQCLean.Quantum.Code.Overlap.PairedGrid \
+  FTQCLean.Quantum.Code.Overlap.VacuumConverse \
+  FTQCLean.Quantum.Code.Locality.LocalSharpness \
+  FTQCLean.Quantum.Code.Overlap.OverlapDimension
 python3 tools/check_modules.py
 ```
 

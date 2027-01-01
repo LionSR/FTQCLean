@@ -14,40 +14,40 @@ alphabet size, `d` a lower bound on the minimum distance, and `V_q(n, t) = ∑_{
 
 | Bound | Statement | Generality | Lean theorem | File | Zoo ids |
 |---|---|---|---|---|---|
-| Singleton | `|C| ≤ q^(n - d + 1)` | any code over a finite alphabet | `ClassicalCode.singleton_bound` | `Classical/Singleton.lean` | mds |
-| Singleton (linear) | `k + d ≤ n + 1` | linear, any field | `LinearCode.singleton_bound` | `Classical/Singleton.lean` | mds |
-| Hamming | `|C| V_q(n, t) ≤ q^n` for `d ≥ 2t + 1` | any finite alphabet | `ClassicalCode.hamming_bound`, `hamming_bound_entropy` | `Classical/Bounds.lean` | `perfect`, perfect_binary |
-| Gilbert–Varshamov | a code of distance `≥ d + 1` with `|C| V_q(n, d) ≥ q^n` exists | any finite alphabet | `ClassicalCode.gilbert_varshamov`, `gilbert_varshamov_entropy` | `Classical/Bounds.lean` | |
-| Gilbert–Varshamov (linear) | linear code with given `k` and `d` exists under the GV inequality | linear, finite field | `LinearCode.gilbert_varshamov` | `Classical/Bounds.lean` | |
-| Varshamov | `V_q(n-1, d-2) < q^(n-k)` gives an `[n, k, ≥ d]` code | linear, finite field | `LinearCode.varshamov`, `varshamov_clog` | `Classical/Varshamov.lean` | |
-| Plotkin (new) | `q d (|C| - 1) ≤ (q - 1) n |C|` | any code over a finite alphabet | `ClassicalCode.plotkin_bound`, `plotkin_bound_finset` | `Classical/Plotkin.lean` | |
-| Plotkin, size form (new) | `|C| (q d - (q - 1) n) ≤ q d` | as above | `ClassicalCode.ncard_mul_le_of_plotkin` | `Classical/Plotkin.lean` | |
-| Griesmer (new) | `∑_{i < k} ⌈d / q^i⌉ ≤ n` | linear, finite field | `LinearCode.griesmer_bound` | `Classical/Griesmer.lean` | griesmer |
-| MacWilliams | weight enumerator of `C^⊥` from that of `C` | linear, finite field; additive pairing form | `LinearCode.macWilliams`, `ClassicalCode.macWilliams_pairing` | `Classical/MacWilliams.lean` | |
-| Delsarte LP (new) | `|C| f(0) ≤ ∑_j f_j K_j(0)` for every feasible `f` | linear, finite field | `LinearCode.delsarte_bound`, `sum_weightCount_mul_krawtchouk_nonneg` | `Classical/DelsarteLP.lean` | delsarte_optimal (related) |
+| Singleton | `|C| ≤ q^(n - d + 1)` | any code over a finite alphabet | `ClassicalCode.singleton_bound` | `Classical/Bounds/Singleton.lean` | mds |
+| Singleton (linear) | `k + d ≤ n + 1` | linear, any field | `LinearCode.singleton_bound` | `Classical/Bounds/Singleton.lean` | mds |
+| Hamming | `|C| V_q(n, t) ≤ q^n` for `d ≥ 2t + 1` | any finite alphabet | `ClassicalCode.hamming_bound`, `hamming_bound_entropy` | `Classical/Bounds/HammingAndGilbertVarshamov.lean` | `perfect`, perfect_binary |
+| Gilbert–Varshamov | a code of distance `≥ d + 1` with `|C| V_q(n, d) ≥ q^n` exists | any finite alphabet | `ClassicalCode.gilbert_varshamov`, `gilbert_varshamov_entropy` | `Classical/Bounds/HammingAndGilbertVarshamov.lean` | |
+| Gilbert–Varshamov (linear) | linear code with given `k` and `d` exists under the GV inequality | linear, finite field | `LinearCode.gilbert_varshamov` | `Classical/Bounds/HammingAndGilbertVarshamov.lean` | |
+| Varshamov | `V_q(n-1, d-2) < q^(n-k)` gives an `[n, k, ≥ d]` code | linear, finite field | `LinearCode.varshamov`, `varshamov_clog` | `Classical/Bounds/Varshamov.lean` | |
+| Plotkin (new) | `q d (|C| - 1) ≤ (q - 1) n |C|` | any code over a finite alphabet | `ClassicalCode.plotkin_bound`, `plotkin_bound_finset` | `Classical/Bounds/Plotkin.lean` | |
+| Plotkin, size form (new) | `|C| (q d - (q - 1) n) ≤ q d` | as above | `ClassicalCode.ncard_mul_le_of_plotkin` | `Classical/Bounds/Plotkin.lean` | |
+| Griesmer (new) | `∑_{i < k} ⌈d / q^i⌉ ≤ n` | linear, finite field | `LinearCode.griesmer_bound` | `Classical/Bounds/Griesmer.lean` | griesmer |
+| MacWilliams | weight enumerator of `C^⊥` from that of `C` | linear, finite field; additive pairing form | `LinearCode.macWilliams`, `ClassicalCode.macWilliams_pairing` | `Classical/Weights/MacWilliams.lean` | |
+| Delsarte LP (new) | `|C| f(0) ≤ ∑_j f_j K_j(0)` for every feasible `f` | linear, finite field | `LinearCode.delsarte_bound`, `sum_weightCount_mul_krawtchouk_nonneg` | `Classical/Weights/DelsarteLP.lean` | delsarte_optimal (related) |
 
 ## Quantum bounds
 
 | Bound | Statement | Generality | Lean theorem | File | Zoo ids |
 |---|---|---|---|---|---|
-| Quantum Singleton | `K q^(2δ) ≤ q^n` for distance `≥ δ + 1`, `K ≥ 2` | any code subspace, local dimension `q` | `QCode.singleton_bound`, `singleton_bound_pow` | `Quantum/Code/Singleton.lean` | quantum_mds |
+| Quantum Singleton | `K q^(2δ) ≤ q^n` for distance `≥ δ + 1`, `K ≥ 2` | any code subspace, local dimension `q` | `QCode.singleton_bound`, `singleton_bound_pow` | `Quantum/Code/Enumerators/Singleton.lean` | quantum_mds |
 | Quantum Singleton (stabilizer) | `k + 2(d - 1) ≤ n` | qubit stabilizer, `k ≥ 1` | `StabCode.singleton_bound` | `Stabilizer/Hilbert/Detection.lean` | quantum_mds |
-| EA quantum Singleton | `k + 2(d - 1) ≤ n + c` | entanglement-assisted, `2(d - 1) ≤ n` | `EAQECC.singleton_bound` | `Stabilizer/EAQECC.lean` | |
+| EA quantum Singleton | `k + 2(d - 1) ≤ n + c` | entanglement-assisted, `2(d - 1) ≤ n` | `EAQECC.singleton_bound` | `Stabilizer/CodeFamilies/EAQECC.lean` | |
 | Quantum Hamming | `K ∑_{j ≤ t} (n choose j)(q² - 1)^j ≤ q^n` | any code subspace, nondegenerate | `QCode.hamming_bound` | `Quantum/Code/Bounds.lean` | quantum_perfect |
-| Quantum Hamming (stabilizer) | `(∑_{j ≤ t} (n choose j) 3^j) 2^k ≤ 2^n` | qubit stabilizer, nondegenerate | `StabCode.hamming_bound` | `Stabilizer/Bounds.lean` | quantum_perfect |
-| Stabilizer GV | `2^k ∑_{j < d} (n choose j) 3^j ≤ 2^n` gives `[[n, k, ≥ d]]` | qubit stabilizer | `StabCode.exists_distGE_of_gilbertVarshamov` | `Stabilizer/Bounds.lean` | |
-| Stabilizer GV, sharp and entropy forms | as above, sharp count and rate form | qubit stabilizer | `exists_distGE_of_gilbertVarshamov_sharp`, `exists_distGE_of_gilbertVarshamov_entropy` | `Stabilizer/CodeCounting.lean` | |
-| Qudit GV | `p^k ∑_{j < d} (n choose j)(p² - 1)^j ≤ p^n` | odd prime `p`; prime powers `GF(q)` | `exists_distGE_of_gilbertVarshamov`, `exists_isTrue_distGE_of_gilbertVarshamov`, `exists_hasParams_of_gilbertVarshamov` | `Stabilizer/QuditCodeFamilies.lean`, `Stabilizer/PrimePowerCodes.lean` | |
+| Quantum Hamming (stabilizer) | `(∑_{j ≤ t} (n choose j) 3^j) 2^k ≤ 2^n` | qubit stabilizer, nondegenerate | `StabCode.hamming_bound` | `Stabilizer/Bounds/Counting.lean` | quantum_perfect |
+| Stabilizer GV | `2^k ∑_{j < d} (n choose j) 3^j ≤ 2^n` gives `[[n, k, ≥ d]]` | qubit stabilizer | `StabCode.exists_distGE_of_gilbertVarshamov` | `Stabilizer/Bounds/Counting.lean` | |
+| Stabilizer GV, sharp and entropy forms | as above, sharp count and rate form | qubit stabilizer | `exists_distGE_of_gilbertVarshamov_sharp`, `exists_distGE_of_gilbertVarshamov_entropy` | `Stabilizer/Bounds/CodeCounting.lean` | |
+| Qudit GV | `p^k ∑_{j < d} (n choose j)(p² - 1)^j ≤ p^n` | odd prime `p`; prime powers `GF(q)` | `exists_distGE_of_gilbertVarshamov`, `exists_isTrue_distGE_of_gilbertVarshamov`, `exists_hasParams_of_gilbertVarshamov` | `Stabilizer/Qudit/CodeFamilies.lean`, `Stabilizer/Qudit/PrimePowerCodes.lean` | |
 | CSS GV (new) | `((∑_{j<d} (n choose j)) - 1)((2^(n-b) - 1) + (2^(n-a) - 1)) < 2^n - 1` gives a CSS code with `dim C_X = a`, `dim C_Z = b`, `k = n - a - b`, distance `≥ d` | qubit CSS | `CSSCode.exists_distGE_of_gilbertVarshamov`, `exists_distGE_of_gilbertVarshamov'` | `Codes/Bounds/CSSGilbertVarshamov.lean` | `css` |
-| Quantum MacWilliams and LP | MacWilliams identities, shadow, LP bound | stabilizer, general codes, qudits | see `Stabilizer/MacWilliams.lean`, `Quantum/Code/WeightEnumerator.lean`, `Quantum/Code/LinearProgramming.lean`, `Quantum/Code/QuditEnumerator.lean`, `Quantum/Code/QuditLinearProgramming.lean` | | |
-| Phantom-code Hamming | CSS phantom-code Hamming bound | Local fix on sector nondegeneracy | | `Codes/PhantomHammingBound.lean` | |
+| Quantum MacWilliams and LP | MacWilliams identities, shadow, LP bound | stabilizer, general codes, qudits | see `Stabilizer/Bounds/MacWilliams.lean`, `Quantum/Code/Enumerators/WeightEnumerator.lean`, `Quantum/Code/Enumerators/LinearProgramming.lean`, `Quantum/Code/Enumerators/QuditEnumerator.lean`, `Quantum/Code/Enumerators/QuditLinearProgramming.lean` | | |
+| Phantom-code Hamming | CSS phantom-code Hamming bound | Local fix on sector nondegeneracy | | `Codes/Phantom/HammingBound.lean` | |
 
 ## Saturation predicates
 
 | Predicate | Meaning | File | Zoo id |
 |---|---|---|---|
-| `ClassicalCode.IsPerfect C t` | distance `≥ 2t + 1` and the Hamming bound holds with equality | `Classical/Bounds.lean` | `perfect` |
-| `ClassicalCode.IsMDS`, `LinearCode.IsMDS` | Singleton bound with equality | `Classical/Singleton.lean` | mds |
+| `ClassicalCode.IsPerfect C t` | distance `≥ 2t + 1` and the Hamming bound holds with equality | `Classical/Bounds/HammingAndGilbertVarshamov.lean` | `perfect` |
+| `ClassicalCode.IsMDS`, `LinearCode.IsMDS` | Singleton bound with equality | `Classical/Bounds/Singleton.lean` | mds |
 | `LinearCode.MeetsGriesmer C` (new) | `∃ d, minDist C = d ∧ griesmerSum q k d = n` | `Codes/Bounds/ClassicalSaturation.lean` | griesmer |
 | `QCode.IsQuantumMDS`, `StabCode.IsQuantumMDS` (new) | quantum Singleton bound with equality (`K ≥ 2`, resp. `k ≥ 1`) | `Codes/Bounds/QuantumMDS.lean` | quantum_mds |
 | `QCode.IsQuantumPerfect`, `StabCode.IsQuantumPerfect` (new) | distance `≥ 2t + 1` and the quantum Hamming bound with equality | `Codes/Bounds/QuantumMDS.lean` | quantum_perfect |

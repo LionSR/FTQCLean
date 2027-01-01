@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Network.Channel.Links
-import FTQCLean.Quantum.Channel.NearIdentity
+import FTQCLean.Quantum.Channel.Diamond.NearIdentity
 import QICLean.Algebra.Kronecker.TensorMap
 import QICLean.Channel.Dilation.KrausFamilyTraceNorm
 import QICLean.Analysis.Norm.KroneckerOperatorNorm

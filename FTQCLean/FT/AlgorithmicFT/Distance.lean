@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AlgorithmicFT.Detectors
-import FTQCLean.FT.Noise.TimedDepolarizing
+import FTQCLean.FT.Noise.Models.TimedDepolarizing
 
 /-!
 # The distance of a transversal circuit with one round of syndrome extraction per step

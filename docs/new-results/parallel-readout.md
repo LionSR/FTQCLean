@@ -75,7 +75,7 @@ They are not total depths for a fault-tolerant circuit.
 The clock length may be any entry of the table.
 
 ```sh
-lake build FTQCLean.FT.Readout.Budget
+lake build FTQCLean.FT.Readout.Bounds.Budget
 lake env lean --run tools/export_light1000.lean > Light1000.csv
 python3 tools/parallel_light1000.py 8 < Light1000.csv > clock8.csv
 python3 tools/parallel_light1000.py 8 --check clock8.csv < Light1000.csv

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.RecordParity
-import FTQCLean.Codes.Quantum.PairDynamics
+import FTQCLean.Codes.Quantum.ExtractionLimits.PairDynamics
 
 /-!
 # Pauli trajectories with a fixed terminal label

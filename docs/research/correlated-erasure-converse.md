@@ -152,5 +152,5 @@ The literature comparison establishes no priority claim.
 Build all the displayed line results and their dependencies with
 
 ```sh
-lake build FTQCLean.FT.Erasure.LineDeviation
+lake build FTQCLean.FT.Erasure.Line.Deviation
 ```

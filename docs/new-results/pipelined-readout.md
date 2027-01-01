@@ -77,7 +77,7 @@ protection against faults in the readout circuit.
 ## Reproduce both circuits
 
 ```sh
-lake build FTQCLean.FT.Readout.OverlapBudget
+lake build FTQCLean.FT.Readout.Bounds.OverlapBudget
 for mode in separate overlap
 do
   lake env lean --run tools/export_readout.lean "$mode" sites > "$mode-sites.csv"

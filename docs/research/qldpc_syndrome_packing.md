@@ -15,7 +15,7 @@ $$
 $$
 
 This is `SyndromePacking.fiber_optimal` in
-[`SyndromePacking.lean`](../../FTQCLean/FT/Decoding/SyndromePacking.lean).
+[`FT/Decoding/SyndromePacking/MinimalSupports.lean`](../../FTQCLean/FT/Decoding/SyndromePacking.lean).
 The right side always upper bounds the probability, even above this regime.
 The maximizer is for **one prescribed syndrome**. Simultaneous extremality for
 several syndromes is a different problem.
@@ -320,7 +320,7 @@ and a probability comparison. Neither matrix needs full row rank.
 ## Verification
 
 ```sh
-lake build FTQCLean.FT.Decoding.BranchThreshold FTQCLean.FT.Decoding.ProductSlice
+lake build FTQCLean.FT.Decoding.SyndromePacking.BranchThreshold FTQCLean.FT.Decoding.ProductSlice
 ```
 
 The results above are available via `import FTQCLean`. They were developed

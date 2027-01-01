@@ -1,7 +1,7 @@
 # Pastawski, Clemente, Cirac, arXiv:1010.2901 (v2): the projector in the jumps of the 4D Toom rule
 
 Appendix IX, "4D Quantum Toom's rule" and "Master equation". The Lean theorem for this master
-equation is `SweepRule.Dim.toom_memory` in `FTQCLean/FT/SweepRule/Async/Lindblad.lean`.
+equation is `SweepRule.Dim.toom_memory` in `FTQCLean/FT/LocalDecoder/SweepRule/Async/Lindblad.lean`.
 
 **What is printed.**
 

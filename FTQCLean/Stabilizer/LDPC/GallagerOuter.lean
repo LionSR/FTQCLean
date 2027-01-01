@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.HGPGallagerSSF
+import FTQCLean.Stabilizer.ProductCodes.HGP.GallagerSSF
 import FTQCLean.Stabilizer.LDPC.CSSRate
 import FTQCLean.Stabilizer.LDPC.BoundedChecks
 

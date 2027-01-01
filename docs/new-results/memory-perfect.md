@@ -19,7 +19,7 @@ The optimization includes all stabilizer codes. If $\epsilon<mp$,
 any feasible block of length at most $n$ must have length **exactly**
 $n$, and the same criterion works without the restriction on $p$.
 Theorems `within_iff_perfect` and `stores_iff_perfect` in
-[MemoryPerfectSize.lean](../../FTQCLean/FT/MemoryPerfectSize.lean)
+[FT/Memory/BlockSize/PerfectSize.lean](../../FTQCLean/FT/MemoryPerfectSize.lean)
 use the all-code packing bound. A shorter code meeting the single-error
 target would force strict inequality at $n$. Equality at $n$ forces
 a perfect code and its risk is pinned down below.
@@ -27,7 +27,7 @@ a perfect code and its risk is pinned down below.
 For $k=1353$, a ceiling of 1365 physical sites, $p=10^{-8}$ and
 $\epsilon=10^{-6}$, exactly **10,741 block-rounds** fit. The 10,742nd
 is impossible even with the best code, assignment and joint recovery.
-[MemoryPerfect.lean](../../tests/MemoryPerfect.lean) proves the
+[FT/Memory/MandatoryAnswer/Perfect.lean](../../tests/MemoryPerfect.lean) proves the
 equivalence for every nonempty history.
 
 ## The exact price of a perfect code
@@ -39,7 +39,7 @@ whole-run risk is
 $$\min\left(1,m\min\left(\binom n2p^2,\frac{np}{2}\right)\right).$$
 
 See `reliable_iff_perfect` in
-[MemoryPerfect.lean](../../FTQCLean/FT/MemoryPerfect.lean).
+[FT/Memory/MandatoryAnswer/Perfect.lean](../../FTQCLean/FT/MemoryPerfect.lean).
 For example, at $n=1365$, $p=10^{-3}$ and $m=1$ the exact answer
 is $0.6825$, while summing the pair prices gives $0.93093$.
 
@@ -67,12 +67,12 @@ the matching factorial-moment upper bound.
 
 ## A finite test for any code
 
-[MemorySupports.lean](../../FTQCLean/FT/MemorySupports.lean) proves
+[FT/Memory/CheckBudget/Supports.lean](../../FTQCLean/FT/MemorySupports.lean) proves
 that a collection of supports can be corrected simultaneously iff
 the union of any two is a correctable erasure. Thus syndrome
 generators can be changed without affecting optimal risk. For
 $(n-1)p\le1$ and $\epsilon<1$, `reliable_iff_blocks` in
-[MemoryObstructions.lean](../../FTQCLean/FT/MemoryObstructions.lean)
+[FT/Memory/CheckBudget/Obstructions.lean](../../FTQCLean/FT/MemoryObstructions.lean)
 reduces reliability to the following finite optimization.
 
 * Choose a family $H$ of site sets. For each nontrivial logical

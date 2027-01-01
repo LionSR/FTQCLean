@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Cert.SyndromeColumns
-import FTQCLean.FT.Readout.Assigned
-import FTQCLean.FT.Readout.Crossings
+import FTQCLean.FT.Readout.Clocks.Assigned
+import FTQCLean.FT.Readout.Clocks.Crossings
 
 /-!
 # Checking a parallel extraction timetable in the kernel

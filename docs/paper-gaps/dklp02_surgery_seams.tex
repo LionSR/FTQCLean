@@ -24,7 +24,7 @@ model of a split.
 \section{The statements formalized}
 \begin{itemize}
 \item \textbf{Splits by time reversal}
-  (\texttt{FTQCLean/FT/Counting/SeamSplitGadget.lean}). The merged patch is measured for $T+1$
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/SeamSplitGadget.lean}). The merged patch is measured for $T+1$
   noisy rounds; then the seam is cut and the inherited checks are read once more. The split
   must learn the parity of the seam checks at the cut. The record of a split history is the
   record of the time-reversed merge history read backwards
@@ -35,7 +35,7 @@ model of a split.
   split decoder is witnessed with the merge's path weight
   (\leanid{LatticeSurgery.SeamReadout.Graph.witnessedSplit}).
 \item \textbf{The smooth merge by transposition}
-  (\texttt{FTQCLean/FT/Counting/SmoothSeamGadget.lean}). The $Z$ checks of a hypergraph product
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/SmoothSeamGadget.lean}). The $Z$ checks of a hypergraph product
   are the $X$ checks of the transposed product (\leanid{hgpHZ_mulVec}); the smooth merge is the
   rough seam model relabelled along this transposition
   (\leanid{LatticeSurgery.SmoothSeam.model}, \leanid{LatticeSurgery.SmoothSeam.word_checkEquiv},
@@ -49,7 +49,7 @@ model of a split.
   surface-code threshold theorem; \leanid{SurfaceComputation.surface_threshold_clifford} drops
   every magic-state factory hypothesis for computations with no magic state.
 \item \textbf{Soundness for the Pauli-frame class}
-  (\texttt{FTQCLean/FT/Counting/SurgeryFrameSoundness.lean}). A circuit of the class
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/SurgeryFrameSoundness.lean}). A circuit of the class
   \leanid{SurfaceComputation.SurgeryFrame.Circuit} is a sequence of gadgets, each performing a
   logical operation (idle, preparation of $|\bar0\rangle$ or $|\bar+\rangle$, destructive
   $\bar Z$ or $\bar X$ readout, surgery CNOT) and carrying, in each run, discrepancy bits (decoded
@@ -66,13 +66,13 @@ model of a split.
   $\bar Z_C^{\delta_2}\otimes 1\otimes \bar X_T^{\delta_1+\delta_3}$
   (\leanid{SurfaceComputation.SurgeryFrame.surfaceCode_latticeSurgeryCNOT_decoded}).
 \item \textbf{The full surgery CNOT}
-  (\texttt{FTQCLean/FT/Counting/SurgeryCNOTGadget.lean}).
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/SurgeryCNOTGadget.lean}).
   \leanid{SurfaceComputation.IsFullSurgeryCNOT}: the four seam gadgets, the preparation and
   readout of the ancilla as planar memories (DKLP Section~8.1--8.2), and the logical errors of the
   two merged patches; witnessed with eight times the uniform bound;
   \leanid{SurfaceComputation.surface_threshold_surgery_full}.
 \item \textbf{The merged-patch memory}
-  (\texttt{FTQCLean/FT/Counting/MergedPatchMemory.lean}). The merged patch is the planar code on
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/MergedPatchMemory.lean}). The merged patch is the planar code on
   a rectangle with $L$ columns between its rough sides and $W$ rows (DKLP Section~3.2). On its
   spacetime graph (\leanid{RectSpacetime.ends}; $T$ noisy rounds and a perfect one; degree at
   most six; at most $3TLW$ links) a relatively closed set crossing the first column an odd number
@@ -89,7 +89,7 @@ model of a split.
   implies it; \leanid{SurfaceComputation.surface_threshold_surgery_merged} is the threshold
   theorem with no merged-patch memory hypothesis.
 \item \textbf{The merged patch from the seam model}
-  (\texttt{FTQCLean/FT/Counting/SeamRectangle.lean}). The rectangle with time-like boundaries
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/SeamRectangle.lean}). The rectangle with time-like boundaries
   at given vertices of its first and last layer (\leanid{RectSpacetime.bdT}); if these lie at
   column at least $k\le L$, a relatively closed set crossing the first column an odd number of
   times has at least $k$ links (\leanid{RectSpacetime.card_le_of_crossing_bdT}; the old distance
@@ -109,7 +109,7 @@ model of a split.
   circuits admits the CNOT with these memories
   (\leanid{SurfaceComputation.SurgeryFrame.surface_threshold_standard_seam}).
 \item \textbf{Pauli-frame form of memory, preparation and readout}
-  (\texttt{FTQCLean/FT/Counting/SurgeryFrameGadgets.lean}). On any logical block, a residual
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/SurgeryFrameGadgets.lean}). On any logical block, a residual
   $\bar X^{a}\bar Z^{b}S$ with $S$ in the stabilizer acts on the code space as
   $\bar X^{a}\bar Z^{b}$ (\leanid{SurfaceComputation.SurgeryFrame.idle_decoded}); a prepared
   $|\bar0\rangle$ becomes $\bar X^{a}|\bar0\rangle$, a prepared $|\bar+\rangle$ becomes
@@ -119,7 +119,7 @@ model of a split.
   (\leanid{SurfaceComputation.SurgeryFrame.readZ_decoded},
   \leanid{SurfaceComputation.SurgeryFrame.readX_decoded}).
 \item \textbf{The two smooth-merge models compared}
-  (\texttt{FTQCLean/FT/Counting/MergeZZRelation.lean}). The links of the seam readout graph embed
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/MergeZZRelation.lean}). The links of the seam readout graph embed
   into the detector slots (\leanid{LatticeSurgery.SmoothSeam.slotEmb}); histories are transported
   both ways with the same records and costs (\leanid{LatticeSurgery.SmoothSeam.tape_toDetector},
   \leanid{LatticeSurgery.SmoothSeam.cost_toDetector}). The event both Peierls arguments bound,
@@ -131,7 +131,7 @@ model of a split.
   implies it in the seam readout model
   (\leanid{SurfaceComputation.seamAmbiguous_of_mergeZZFails}).
 \item \textbf{Growth from distance $L$ to $L+1$ (DKLP Section~8.3)}
-  (\texttt{FTQCLean/FT/Counting/PlanarGrowthMoves.lean}). On the planar code with $X$-distance
+  (\texttt{FTQCLean/FT/Counting/PlanarCode/GrowthMoves.lean}). On the planar code with $X$-distance
   $m+1$ and $Z$-distance $n+1$, a column step $m\to m+1$ prepares the new horizontal qubits
   $(m,b)$ in $X=+1$ and the new vertical qubits $(m+1,i)$ in $Z=+1$ and applies CNOTs
   $(m,i)\to(m+1,i)$, then $(m,b)\to(m+1,b),(m+1,b+1)$ (site and plaquette moves); a row step is
@@ -144,7 +144,7 @@ model of a split.
   operators; a column and a row step take distance $m+1$ to $m+2$
   (\leanid{PlanarGrowth.grow_planarCode}).
 \item \textbf{The growth spacetime graph}
-  (\texttt{FTQCLean/FT/Counting/PlanarGrowthGadget.lean}). The links of the rectangle's spacetime
+  (\texttt{FTQCLean/FT/Counting/PlanarCode/GrowthGadget.lean}). The links of the rectangle's spacetime
   graph active at time $t$ for a time-dependent rectangle $L_t\times W_t$
   (\leanid{GrowSpacetime.ends}, rough boundary at columns $0$ and $L_t$); degree at most six; a
   relatively closed set crossing the first column an odd number of times has at least
@@ -154,7 +154,7 @@ model of a split.
   (\leanid{SurfaceComputation.IsPlanarGrowth.witnessed});
   \leanid{SurfaceComputation.surface_threshold_surgery_growth} admits growth steps as gadgets.
 \item \textbf{The growth graph read on the checks of each round}
-  (\texttt{FTQCLean/FT/Counting/RectSpacetimeCode.lean}). The rectangle with $a+1$ columns and
+  (\texttt{FTQCLean/FT/Counting/PlanarCode/RectSpacetimeCode.lean}). The rectangle with $a+1$ columns and
   $b+1$ rows is identified with \leanid{Planar.planarCode}~$a\,b$: the detector marks of a link set,
   summed over the time slices, give the $Z$-check syndrome of its projection
   (\leanid{RectSpacetime.sum_marks_eq_syndrome}), and a relatively closed set whose projection is
@@ -163,14 +163,14 @@ model of a split.
   \leanid{Planar.planarCode}~$(A_t)\,(B_t)$ of the data of layer~$t$ plus the measurement flips
   (\leanid{GrowSpacetime.marks_eq_layer}).
 \item \textbf{Faults in the growth CNOT layers as extra sources}
-  (\texttt{FTQCLean/FT/Counting/PlanarGrowthFaults.lean}).
+  (\texttt{FTQCLean/FT/Counting/PlanarCode/GrowthFaults.lean}).
   \leanid{SurfaceComputation.IsNoisyGrowthSector}~$k$: every link of a growth sector has a set of
   at most $k$ fault locations as sources, every location is a source of at most two links, and a
   flipped link has a faulty source; failure is witnessed with
   $\mathrm{walkBound}(12d^3,5,d,k\,p^{1/2})$ when $10\sqrt{k\,p^{1/2}}<1$
   (\leanid{SurfaceComputation.IsNoisyGrowthSector.witnessed}); a growth sector is the case $k=1$.
 \item \textbf{Data-error transport and concrete CNOT fault sources for planar code growth}
-  (\texttt{FTQCLean/FT/Counting/PlanarGrowthTransport.lean}). Symplectic adjointness of
+  (\texttt{FTQCLean/FT/Counting/PlanarCode/GrowthTransport.lean}). Symplectic adjointness of
   \leanid{PlanarGrowth.colCnots} and \leanid{PlanarGrowth.rowCnots}
   (\leanid{PlanarGrowth.colZ_dotProduct_colX}, \leanid{PlanarGrowth.rowZ_dotProduct_rowX})
   gives exact syndrome transport of arbitrary pre-growth data errors and fresh-qubit initialization
@@ -200,7 +200,7 @@ model of a split.
   \leanid{PlanarGrowth.isNoisyGrowthSector_of_schedule},
   \leanid{PlanarGrowth.witnessed_of_schedule}).
 \item \textbf{Physical $\bar X\bar X$ split and its decoded outcome}
-  (\texttt{FTQCLean/FT/Counting/SplitXXDecodedOutcome.lean}). Conjugating the physical
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/SplitXXDecodedOutcome.lean}). Conjugating the physical
   $\bar Z\bar Z$ merge-then-split protocol by the code-space involution \leanid{SurfaceDual.dual}
   yields the physical $\bar X\bar X$ split on two \leanid{surfaceCode} patches with onsite
   $X$-type Pauli frame \leanid{LatticeSurgery.Seam.SplitXX.frameX} along the two facing rough rows
@@ -216,7 +216,7 @@ model of a split.
   \leanid{LatticeSurgery.Seam.SplitXX.exists_zSign_eq_one}), while every old $X$-check stays $+1$
   (\leanid{LatticeSurgery.Seam.SplitXX.decoded_X}).
 \item \textbf{Standard circuits}
-  (\texttt{FTQCLean/FT/Counting/SurgeryFrameStandard.lean}). A circuit given by gadget kinds
+  (\texttt{FTQCLean/FT/Counting/LatticeSurgery/SurgeryFrameStandard.lean}). A circuit given by gadget kinds
   (memory, preparation, readout, CNOT), regions and discrepancy bits only
   (\leanid{SurfaceComputation.SurgeryFrame.StdCircuit}); its injection and record flip are those
   of the kind (\leanid{SurfaceComputation.SurgeryFrame.StdCircuit.toCircuit_inject}), the memory,
@@ -270,7 +270,7 @@ A scope restriction, not an error of the source.
   across \leanid{PlanarGrowth.colCnots} and \leanid{PlanarGrowth.rowCnots}, suffix fault
   propagation modulo new boundary $X$-stabilizers, and the concrete derivation of
   \leanid{SurfaceComputation.IsNoisyGrowthSector}~$4$ from the CNOT schedule are now proved in
-  \texttt{PlanarGrowthTransport.lean} (\leanid{PlanarGrowth.isNoisyGrowthSector_of_schedule},
+  \texttt{FT/Counting/PlanarCode/GrowthTransport.lean} (\leanid{PlanarGrowth.isNoisyGrowthSector_of_schedule},
   \leanid{PlanarGrowth.witnessed_of_schedule}). Remaining scope restriction: the boundary moves
   only between syndrome rounds, and the decoder of a growth sector is still stated on the
   time-dependent spacetime graph rather than directly on a compiled noisy circuit transcript of
@@ -298,7 +298,7 @@ both physical splits (\texttt{SplitDecodedOutcome.lean} and \texttt{SplitXXDecod
 into the Pauli-frame class so that a wrong bridge word is charged to the next memory gadget of
 the outgoing patches rather than as a logical injection; compare the selector \texttt{detector}
 of the detector model; and wire the transported single-step syndromes and concrete CNOT fault
-sources of \texttt{PlanarGrowthTransport.lean} into an end-to-end compiled multi-round growth
+sources of \texttt{FT/Counting/PlanarCode/GrowthTransport.lean} into an end-to-end compiled multi-round growth
 circuit transcript.
 
 \end{document}

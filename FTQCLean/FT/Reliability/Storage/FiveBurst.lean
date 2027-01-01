@@ -6,7 +6,7 @@ Authors: OpenAI GPT-6 (Codex)
 import FTQCLean.FT.Reliability.Storage.BurstProfile
 import FTQCLean.FT.Reliability.Storage.ControlledHistories
 import FTQCLean.FT.Reliability.Storage.RateOptimum
-import FTQCLean.Codes.Quantum.Small
+import FTQCLean.Codes.Quantum.Small.CanonicalCodes
 import FTQCLean.Stabilizer.Hilbert.Detection
 
 /-!

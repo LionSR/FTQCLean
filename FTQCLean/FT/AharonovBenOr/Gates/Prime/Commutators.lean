@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.GateDensity.Subspaces
-import FTQCLean.FT.GateDensity.TwoQudits
+import FTQCLean.FT.Synthesis.Universality.Subspaces
+import FTQCLean.FT.Synthesis.Universality.TwoQudits
 import FTQCLean.FT.AharonovBenOr.Gates.Prime.Placement
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.RootsOfUnity.Lemmas

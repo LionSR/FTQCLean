@@ -19,7 +19,7 @@ threshold theorem for level reductions with that count are proved. No level redu
 fragment tower with rejecting preparations is constructed, because fragments have no classically
 controlled operations. The tower with selection at every level is constructed as a family of
 noisy models with repeat-until-success attempts at every level, and its level reductions and the
-threshold theorem for $[[17,1,5]]$ are proved for it (\path{FTQCLean/FT/Tower/D5/Threshold.lean}),
+threshold theorem for $[[17,1,5]]$ are proved for it (\path{FTQCLean/FT/Tower/Codes/D5/Threshold.lean}),
 under deterministic acceptance.
 
 \noindent\textbf{The restriction against the sources.} Selection at every level is what the sources
@@ -104,7 +104,7 @@ circuit.
   and for both components of a verified $|\bar0\rangle$; $k\ge t$ verifiers of each kind need no
   condition on the encoders; one verifier needs a coincidence condition. These statements are
   about the classical components; they are not connected to fragments.
-\item \path{FTQCLean/FT/Tower/FrameReduction.lean} (\leanid{hframe_of_isFTPost}) and \path{Post/Select.lean}: one level of
+\item \path{FTQCLean/FT/Tower/Gadgets/FrameReduction.lean} (\leanid{hframe_of_isFTPost}) and \path{Post/Select.lean}: one level of
   encoding with repeat-until-success preparations (next section).
 \end{itemize}
 
@@ -168,7 +168,7 @@ compared with about $3.4$ million sums for the unconditional check.
 \paragraph{Preparations (done).} \path{tools/d5_design/post_lean.py} writes the fragment of the
 tree (seed $0$, 306 instructions) and its Hadamard dual, the 26 detectors of the verification,
 and the tables of the corrections of weight at most two
-(\path{FTQCLean/FT/Tower/D5/PostData.lean}). The fragments are \leanid{D5.zeroFrag} and
+(\path{FTQCLean/FT/Tower/Codes/D5/PostData.lean}). The fragments are \leanid{D5.zeroFrag} and
 \leanid{D5.plusFrag}; a branch is accepted when every detector is trivial
 (\leanid{D5.accRule}). \leanid{D5.zero_faultSetsPost} and \leanid{D5.plus_faultSetsPost} prove,
 by kernel evaluation, that every accepted set of at most two faulty locations leaves a residual
@@ -186,7 +186,7 @@ each of three table checks. The verifier filters and the coincidence condition o
 \paragraph{Certificate (scope restriction).} \leanid{CSS.certificatePW} builds a postselected
 certificate \leanid{CertificateP t} from the wide checks \leanid{CSS.ChecksCoreW}, the distance,
 the decoders, fault tolerance of error correction and the postselected preparation conditions.
-\path{FTQCLean/FT/Tower/D5/Certificate.lean} supplies the preparations, the acceptance rule, the
+\path{FTQCLean/FT/Tower/Codes/D5/Certificate.lean} supplies the preparations, the acceptance rule, the
 distance and the decoder for $[[17,1,5]]$, and gives \leanid{D5.certificateP} and the one-level
 theorem \leanid{D5.levelReduces} with the constant $\binom{A+m\,b}{3}$. Two hypotheses remain:
 \begin{enumerate}
@@ -218,11 +218,11 @@ repeats the verified ancillas of error correction as well as the preparations, a
 constant $\binom{(m+1)A}{t+1}$ (\path{FTQCLean/FT/Tower/Post/SelectEC.lean}); an exhausted site is
 charged to one location, the next location on the block of the error correction, which is bad.
 The scope restrictions of the selection semantics above apply unchanged. For $[[17,1,5]]$,
-\leanid{D5.certificatePE} and \leanid{D5.levelReducesE} (\path{FTQCLean/FT/Tower/D5/CertificateE.lean})
+\leanid{D5.certificatePE} and \leanid{D5.levelReducesE} (\path{FTQCLean/FT/Tower/Codes/D5/CertificateE.lean})
 replace the second hypothesis by its postselected form.
 
 \paragraph{The error-correction fragment.} The fragment \leanid{D5.ecFrag}
-(\path{FTQCLean/FT/Tower/D5/ECFrag.lean}) is Steane error correction with verified ancillas:
+(\path{FTQCLean/FT/Tower/Codes/D5/ECFrag.lean}) is Steane error correction with verified ancillas:
 the two verified preparations, then, for each of the $17$ data qubits, a \textsc{cnot} from the
 $|\bar 0\rangle$ ancilla to the data qubit, an $X$ measurement of that ancilla qubit, a
 \textsc{cnot} from the data qubit to the $|\bar +\rangle$ ancilla and a $Z$ measurement; the
@@ -233,16 +233,16 @@ whose ancillas are accepted branches of the verified preparations, with at most 
 (\leanid{D5.out_simFaults}, \leanid{D5.count_simFaults_le}); the preparations satisfy the
 postselected conditions at $t = 2$ by the kernel checks above, so Gottesman's Theorem~12.5 gives
 the postselected fault tolerance of error correction (\leanid{D5.ec_isFTEC},
-\path{FTQCLean/FT/Tower/D5/ECFT.lean}). Hence $A = 2737$ (\leanid{D5.exRecBound_ecFrag}), and with
+\path{FTQCLean/FT/Tower/Codes/D5/ECFT.lean}). Hence $A = 2737$ (\leanid{D5.exRecBound_ecFrag}), and with
 three attempts one level maps the rate $q$ to $\binom{8211}{3} q^3 = 92231275465\, q^3$, which is
 below $q$ for $0 < q \le 1/350000$ (\leanid{D5.levelReducesEC_three},
-\leanid{D5.oneLevelRate_lt}, \path{FTQCLean/FT/Tower/D5/CertificateEC.lean}).
+\leanid{D5.oneLevelRate_lt}, \path{FTQCLean/FT/Tower/Codes/D5/CertificateEC.lean}).
 
 \paragraph{The wide checks.} \leanid{D5.levelReducesEC} takes the wide checks
 \leanid{CSS.ChecksCoreW} of the data with this fragment as a hypothesis: well-formedness of the
 three fragments, the rules read through syndromes, and the wide tableau checks of the gate
 fragments and of error correction on $153$ qubits. They are finite statements and are decided by
-kernel computation (\leanid{D5.core}, \path{FTQCLean/FT/Tower/D5/Core.lean}), so one level holds
+kernel computation (\leanid{D5.core}, \path{FTQCLean/FT/Tower/Codes/D5/Core.lean}), so one level holds
 with no hypothesis on the gadgets (\leanid{D5.levelReduces_three},
 \leanid{D5.levelReduces_three_lt}). The scope restrictions of the selection semantics above
 (deterministic acceptance, one level) remain.
@@ -300,7 +300,7 @@ qubits they touch, gives the first datum (\leanid{Frag.restrict_wellFormed}). Ov
 \leanid{CertificatePE.accRec_decode_ecAttempt},
 \leanid{CertificatePE.accRec_decode_ecAttempt_of_good}), from the statement for any well-formed
 circuit and any rule on flips (\leanid{CertificatePE.accRec_decode_of_wellFormed}). For
-$[[17,1,5]]$ the extension is \leanid{D5.ecSelRec} (\path{FTQCLean/FT/Tower/D5/ECSelAttempt.lean}):
+$[[17,1,5]]$ the extension is \leanid{D5.ecSelRec} (\path{FTQCLean/FT/Tower/Codes/D5/ECSelAttempt.lean}):
 the two verified preparations come before the Steane columns and act on the ancillas only, and
 the acceptance is the verification rule on the flips of the two preparations, each read by
 itself since they act on disjoint qubits. Hypothesis kept in (b), for both kinds of sites: the
@@ -447,16 +447,16 @@ rate $\binom{(m+1)^{k+1}A}{t+1}q^{t+1}$); the uniform size bound (L1) in
 giving the rate $\binom{(m+1)^2A}{t+1}q^{t+1}$ for every $k$
 (\leanid{Gadgets.CertificatePE.levelReduces_selLevel_succ_uniform},
 \path{FTQCLean/FT/Tower/Post/SelLevelUniform.lean}). For $[[17,1,5]]$
-(\path{FTQCLean/FT/Tower/D5/SelLevelTower.lean}): \leanid{D5.levelReduces_selLevel_succ}, rate
+(\path{FTQCLean/FT/Tower/Codes/D5/SelLevelTower.lean}): \leanid{D5.levelReduces_selLevel_succ}, rate
 $\binom{3^{k+1}\cdot2737}{3}q^3$, and \leanid{D5.levelReduces_selLevel_succ_uniform}, rate
 $\binom{24633}{3}q^3=2490851156556\,q^3$ at every level. (L1) is load-bearing for the threshold,
 not an improvement of the constant: in a tower the reduction from the physical level $l$ to
 $l-1$ uses the constant of $k=l-1$, so with the level-dependent rate the largest constant
 $\binom{(m+1)^lA}{t+1}$ acts on the physical rate $p$ itself, and for every $p>0$ the first step
 exceeds $1$ once $l\gtrsim\log_{m+1}(1/p)$; no threshold follows from those rates (the order is
-opposite to the recursion of \path{FTQCLean/FT/Threshold/LevelDependent.lean}, where growing
+opposite to the recursion of \path{FTQCLean/FT/Threshold/Reduction/LevelDependent.lean}, where growing
 constants act on rates already reduced). With (L1) the unconditional threshold theorem for
-$[[17,1,5]]$ with three attempts holds (\path{FTQCLean/FT/Tower/D5/Threshold.lean}): the
+$[[17,1,5]]$ with three attempts holds (\path{FTQCLean/FT/Tower/Codes/D5/Threshold.lean}): the
 threshold $q_0=2490851156556^{-1/2}>1/1580000$ (\leanid{D5.one_div_lt_thresholdRate_sel}), the
 accuracy $|C|\,p\,(2490851156556\,p^2)^{\sum_{j<l}3^j}=|C|\,q_0(p/q_0)^{3^l}$ of the level $l$
 (\leanid{D5.tvDist_selLevel_le}, \leanid{D5.tvDist_selLevel_le_thresholdRate}) and

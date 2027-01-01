@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Gadget.PostselectedPrep
-import FTQCLean.FT.HilbertCatPreparation
+import FTQCLean.FT.Gadget.Hilbert.CatPreparation
 
 /-!
 # The verified cat state as a postselected preparation
@@ -29,10 +29,10 @@ code, the verification is an `FT.IsFTPrepPost 1` with no remaining hypothesis
 (`FT.CatCheck.catStab_isFTPrepPost`, `FT.CatCheck.exists_catStab_isFTPrepPost`): the hypotheses
 `hconn`, `h0`, `hcat` (and the distance hypothesis) of `FT.CatCheck.isFTPrepPost` are discharged.
 
-**Gate level.** With the Hilbert-space circuit of `FTQCLean.FT.HilbertCatPreparation` (an encoder
-circuit, then `t` rounds of the parity checks of Figure 12.4 of Gottesman on the adjacent pairs,
-arbitrary fault operators at every location), the Kraus family indexed by the records of all the
-checks, with the same fault operators for every record (`FT.CatCheck.hilbertGadget`), is an
+**Gate level.** With the Hilbert-space circuit of `FTQCLean.FT.Gadget.Hilbert.CatPreparation` (an
+encoder circuit, then `t` rounds of the parity checks of Figure 12.4 of Gottesman on the adjacent
+pairs, arbitrary fault operators at every location), the Kraus family indexed by the records of all
+the checks, with the same fault operators for every record (`FT.CatCheck.hilbertGadget`), is an
 `FT.IsFTPrepPost t` accepting the all-zero record, for every frame of the cat code
 (`FT.CatCheck.hilbertGadget_isFTPrepPost`); with the ideal encoder followed by a fault location on
 each qubit it holds with no remaining hypothesis (`FT.CatCheck.idealHilbertGadget_isFTPrepPost`).

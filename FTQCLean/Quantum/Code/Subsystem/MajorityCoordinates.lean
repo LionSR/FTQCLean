@@ -5,8 +5,8 @@ Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.Pauli.Matrix.Qubit
 import FTQCLean.Pauli.Weight
-import FTQCLean.Classical.BinaryMacWilliams
-import FTQCLean.Classical.Bounds
+import FTQCLean.Classical.Weights.BinaryMacWilliams
+import FTQCLean.Classical.Bounds.HammingAndGilbertVarshamov
 import Mathlib.Analysis.Real.Sqrt
 
 /-!

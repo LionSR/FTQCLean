@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.ViewClass
+import FTQCLean.FT.ExRec.Hilbert.Memory.ViewClass
 
 /-!
 # An idle part of the register belongs to the environment
@@ -15,8 +15,8 @@ circuit is a realization of the given circuit, with the same fault path and the 
 distribution, in which the initial state of the environment contains the state of `U`
 (`ViewRealization.absorbIdle`, `ViewRealization.out_absorbIdle`).
 
-Two cases are used: the unused places of the registers of `FT/Generic/RegisterPlacement`, and the
-environment blocks of `FT/ExRec/Shared146Ext`.
+Two cases are used: the unused places of the registers of `FT/Generic/Scheduling/RegisterPlacement`,
+and the environment blocks of `FT/ExRec/SharedEnvironment/Ext`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.2, 10.3 and 14.1.

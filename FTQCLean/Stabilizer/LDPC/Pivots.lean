@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.LDPC.LocalSyndrome
-import FTQCLean.Stabilizer.CSSInformationSets
+import FTQCLean.Stabilizer.ErrorStructure.Erasure.CSSInformationSets
 
 /-!
 # Selecting single-site errors with independent syndromes

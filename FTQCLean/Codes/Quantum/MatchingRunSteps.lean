@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.BlossomRun
-import FTQCLean.Binary.BoundaryMatchingRun
-import FTQCLean.Codes.Quantum.BoundedSurfaceMatching
-import FTQCLean.Codes.Quantum.ToricMatchingReduction
+import FTQCLean.Binary.Matching.Blossom.Run
+import FTQCLean.Binary.Matching.BoundaryRun
+import FTQCLean.Codes.Quantum.Surface.BoundedMatching
+import FTQCLean.Codes.Quantum.Toric.MatchingReduction
 
 /-!
 # Matching decoders in `O(L⁶)` elementary operations
@@ -17,8 +17,8 @@ so decoding takes time `O(L⁶)`.
 
 Here the decoders of §17.2.1 run Algorithm 17.6 as the computable function
 `Edmonds.Blossom.Impl.run`, whose code counts its elementary operations under the cost model of
-`FTQCLean.Binary.BlossomRun`, and route the pairs of the matching found. The count is that of the
-matching, given the list of defects and the weights of the graph.
+`FTQCLean.Binary.Matching.Blossom.Run`, and route the pairs of the matching found. The count is that
+of the matching, given the list of defects and the weights of the graph.
 
 ## Main statements
 

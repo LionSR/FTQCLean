@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.MagicPolytope
-import FTQCLean.FT.SolovayKitaev
+import FTQCLean.Codes.Quantum.Distillation.MagicPolytope
+import FTQCLean.FT.Synthesis.SolovayKitaev.Theorem
 import FTQCLean.Quantum.Channel.ErrorModels
-import FTQCLean.Quantum.Channel.IndependentNoise
+import FTQCLean.Quantum.Channel.Diamond.IndependentNoise
 import QICLean.Algebra.Kronecker.PartialTranspose
 
 /-!

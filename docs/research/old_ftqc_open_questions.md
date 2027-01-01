@@ -141,7 +141,7 @@ statement also is true for all stabilizer codes that correct one or two errors."
 
 **Library.** `StabCode.hamming_bound`, `FieldStabCode.hamming_bound` and the EA versions assume
 nondegeneracy. `StabCode.rains_odd` and `rains_even` (Rains, `d ≤ 16`, degenerate codes included)
-and the LP/shadow machinery (`Quantum/Code/LinearProgramming.lean`, `RainsSmall.lean`) exist. No
+and the LP/shadow machinery (`Quantum/Code/Enumerators/LinearProgramming.lean`, `RainsSmall.lean`) exist. No
 degenerate Hamming bound was found.
 
 **Lean outlook. Good.** Gottesman's argument for `t = 1` is finite combinatorics on the stabilizer:

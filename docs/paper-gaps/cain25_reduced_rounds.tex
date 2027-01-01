@@ -53,7 +53,7 @@ are the detectors $(t,v)$, $t\le T$; the mechanisms are the data errors of
 round $t<T$ on an edge and the readout flips of round $t<T$ at a site; a
 mechanism triggers the detectors at which the spacetime boundary of that
 mechanism alone is nonzero, in the model of
-\texttt{FTQCLean/Codes/Quantum/ToricSpacetime.lean}. Every mechanism
+\texttt{FTQCLean/Codes/Quantum/Toric/Spacetime.lean}. Every mechanism
 triggers at most two detectors, and every detector is triggered by at most
 six mechanisms (four data errors on its incident edges and the readout flips
 before and after it). With the merge step this gives merged degree at most
@@ -108,7 +108,7 @@ syndrome rounds}) are now derived directly from the circuit model in
   (\leanid{AFT.surfaceFoldCode}) built from arbitrary lists of transversal
   CNOT, fold-$H$, and fold-$S$ layers, with no degree or layer hypothesis
   left (in the phenomenological data-and-readout noise model of
-  \texttt{FT/AFTJointLayers.lean}, with ideal syndrome extraction).
+  \texttt{FT/AlgorithmicFT/Fold/JointLayers.lean}, with ideal syndrome extraction).
 \end{itemize}
 
 \begin{thebibliography}{1}

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Synthesis.Kloosterman.Embedding
-import FTQCLean.ForMathlib.RingTheory.IdealDivisors
+import FTQCLean.ForMathlib.NumberTheory.IdealDivisors
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient

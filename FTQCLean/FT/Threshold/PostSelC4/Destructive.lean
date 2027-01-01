@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.PostSelC4.Ends
-import FTQCLean.FT.Tower.SteaneGadgets
+import FTQCLean.FT.Tower.CSS.Circuits.SteaneGadgets
 
 /-!
 # Destructive measurements through an ancilla

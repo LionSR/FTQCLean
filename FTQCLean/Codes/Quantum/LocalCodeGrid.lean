@@ -28,7 +28,7 @@ a cube shell by shell gives the cube lemma: a cube of side `2 T r` is correctabl
 `2 D` slabs of thickness `r` and has fewer than `d` qubits.
 
 The two union lemmas for the grid `Fin L × Fin L` are derived in the namespace `BPT` of
-`FTQCLean.Codes.Quantum.SurfaceCodes`.
+`FTQCLean.Codes.Quantum.Surface.SurfaceCodes`.
 
 Source: S. Bravyi, D. Poulin and B. Terhal, *Tradeoffs for reliable quantum information storage
 in 2D systems*, Phys. Rev. Lett. 104, 050503 (2010), Lemmas 1 and 2; S. Bravyi and R. König,

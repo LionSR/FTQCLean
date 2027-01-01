@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Location.DecodedCutSpan
+import FTQCLean.FT.Noise.Location.DecodedCutSpan
 import Mathlib.Tactic.NormNum
 
 /-! Regression checks for coherent logical output with retained decoder records. -/

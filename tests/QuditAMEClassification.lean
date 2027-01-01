@@ -3,16 +3,16 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.Tarry
-import FTQCLean.Quantum.Code.QuditAMEExistence
-import FTQCLean.Quantum.Code.QuditGraphAME
-import FTQCLean.Quantum.Code.QuditMDSAME
-import FTQCLean.Quantum.Code.QuditAMEShadow
-import FTQCLean.Quantum.Code.QuditStabAME
-import FTQCLean.Quantum.Code.QuditStabAMEEven
-import FTQCLean.Quantum.Code.QuditStabAMEHigher
-import FTQCLean.Quantum.Code.QuditAMEPairing
-import FTQCLean.Quantum.Code.QuditStabAMEFourteen
+import FTQCLean.Classical.Designs.Tarry
+import FTQCLean.Quantum.Code.AME.QuditExistence
+import FTQCLean.Quantum.Code.AME.QuditGraph
+import FTQCLean.Quantum.Code.AME.QuditMDS
+import FTQCLean.Quantum.Code.AME.QuditShadow
+import FTQCLean.Quantum.Code.AME.QuditStab
+import FTQCLean.Quantum.Code.AME.QuditStabEven
+import FTQCLean.Quantum.Code.AME.QuditStabHigher
+import FTQCLean.Quantum.Code.AME.QuditPairing
+import FTQCLean.Quantum.Code.AME.QuditStabFourteen
 
 /-!
 # Regression Checks: Tarry, Bose–Shrikhande–Parker, and Qudit AME Classification
@@ -156,7 +156,8 @@ example (Q : QCode (Fin 24 → ZMod 4)) (hK : finrank ℂ Q = 1) (hp : Q.IsQudit
   have h := QCode.ququart_ame_card_bounds (ι := Fin 24) (Q := Q) hK (by simpa using hp)
   simp at h
 
--- Higher-party AME(11, 4), AME(12, 5/7/8/9), AME(11, 5/7/8/9), and complete prime-power iff theorems
+-- Higher-party AME(11, 4), AME(12, 5/7/8/9), AME(11, 5/7/8/9), and complete prime-power iff
+-- theorems
 example : ∃ Q : QCode (Fin 11 → ZMod 4), finrank ℂ Q = 1 ∧ Q.IsQuditPure 6 :=
   QCode.exists_ame_eleven_ququart
 

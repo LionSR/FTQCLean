@@ -161,8 +161,8 @@ and truncation. We found no follow-up applying them to a local topological decod
   `κ p^{1/β}`.
 - **Hamiltonian and common-environment noise for a 2D local decoder with measured records**:
   `local_decoders.md` Statements 23–27 (`bath_memory`, `hamiltonian_memory`, `power_law_memory`,
-  …). These use fault-path amplitudes (`FTQCLean/FT/BathAmplitudes.lean`,
-  `FTQCLean/FT/PeriodAmplitudes.lean`, `PeriodHamiltonian.lean`, `PeriodEvents.lean`) and
+  …). These use fault-path amplitudes (`FTQCLean/FT/Hamiltonian/FaultPaths/BathAmplitudes.lean`,
+  `FTQCLean/FT/Hamiltonian/FaultPaths/PeriodAmplitudes.lean`, `PeriodHamiltonian.lean`, `PeriodEvents.lean`) and
   Gottesman's Lemma 15.6. Their limits are: pure input without a reference system, a perfect last
   measurement, ideal operations between noise periods, a finite-dimensional environment, and
   records that the environment does not change.

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.IndependentNoise
+import FTQCLean.Quantum.Channel.Diamond.IndependentNoise
 import QICLean.Analysis.FunctionalCalculus.ShiftedDensityPowers
 import FTQCLean.Quantum.Register.MatrixIdentities
 

@@ -26,7 +26,7 @@ The instructions are indexed by *slots* (`Slot S T`), ordered round by round: in
 `X`-check gates (check by check, slot by slot), then all `Z`-check gates, then the `X`-ancilla
 measurements, then the `Z`-ancilla measurements; the final data readouts come last. The circuit
 itself, for a schedule that may change from round to round, is `TVExtraction.circT`
-(`FT/CircuitTV/Extraction.lean`).
+(`FT/CircuitMemory/TimeVarying/Extraction.lean`).
 
 ## Main definitions
 

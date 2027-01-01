@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Charge
-import FTQCLean.Stabilizer.TotalGates.LocalPrice
+import FTQCLean.Stabilizer.CheckCost.TotalGates.LocalPrice
 
 /-!
 # Inverting the optimal gate price to single-layer precision

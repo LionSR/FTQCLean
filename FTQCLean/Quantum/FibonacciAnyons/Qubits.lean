@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.FibonacciAnyons.Gates
-import FTQCLean.Quantum.Channel.DiamondNorm
-import FTQCLean.FT.Assumptions.Architecture
+import FTQCLean.Quantum.Channel.Diamond.DiamondNorm
+import FTQCLean.FT.Noise.Architecture
 import QICLean.Analysis.TraceNorm.SubmatrixTraceNorm
 
 /-!

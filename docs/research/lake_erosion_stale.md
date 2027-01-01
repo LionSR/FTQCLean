@@ -1,7 +1,7 @@
 # Erosion of an isolated island from arbitrary messages (Lake, Cor. 4.6, in 1D)
 
 **Status: `LakeFin.ErosionV` is false for every `v ≥ 2` and all `C, C₀`. This is proved in Lean
-(`LakeFin.not_erosionV`, `FTQCLean/FT/Lake/FiniteVErosionFalse.lean`).**
+(`LakeFin.not_erosionV`, `FTQCLean/FT/LocalDecoder/Lake/FiniteVErosionFalse.lean`).**
 
 The gap in Lemma 1 below is real. A two-anyon island of width `v + 1` oscillates for about `2N` steps
 when its initial messages have size about `2N` (see "Counterexample" at the end). So the sketch

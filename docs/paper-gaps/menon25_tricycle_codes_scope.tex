@@ -21,7 +21,7 @@ metacheck matrix $H_{\mathrm{meta}} = (B\ A\ C)$; for an abelian group $G$ and
 $a,b,c\in\mathbb F_2[G]$ the matrices are the regular representations. It
 then proves a distance lower bound (Theorem \texttt{thm::dist\_lower\_bnd}),
 the inequality $d_Z\le d_X$ (Theorem \texttt{thm::dzdx}) and soundness
-statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
+statements. Module: \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/Code.lean}.
 
 \section{Formalized}
 \begin{itemize}
@@ -37,7 +37,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
   \ker T_C)$, over any field (\leanid{Tricycle.ker_inf_sup_eq}), from an
   abstract statement about a projection onto $\ker T_A$ commuting with $T_B$
   and $T_C$ (\leanid{Tricycle.inf_sup_eq_of_proj}).
-\item In \texttt{FTQCLean/Stabilizer/TricycleSemisimple.lean}, the
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/Semisimple.lean}, the
   distributivity lemma over semisimple group algebras via Maschke's theorem:
   whenever $\ker A_1$ admits an $R$-linear projection, the distributivity
   identity holds over any commutative ring $R$
@@ -51,7 +51,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
   $K[N]$ for any characteristic-$2$ field $K$ (including $\mathbb F_{2^k}$)
   and odd-order $N$
   (\leanid{Tricycle.ker_inf_sup_eq_addMonoidAlgebra_charTwo}).
-\item In \texttt{FTQCLean/Stabilizer/TricycleDistance.lean}, Theorem
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/Distance.lean}, Theorem
   \texttt{thm::dzdx} ($d_Z \le d_X$), an exact logical-dimension formula, and
   an exact Koszul / metacheck homology decomposition for every abelian group
   tricycle code whose symbols $a, b, c \in \mathbb F_2[G]$ are von Neumann
@@ -93,7 +93,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     three maps $z_0, z_1, z_2$
     (\leanid{Tricycle.Counterexample.nonsemisimple_xLogical_all_zOfX_trivial}).
   \end{itemize}
-\item In \texttt{FTQCLean/Stabilizer/TricyclePrincipal.lean}, the complete
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/Principal.lean}, the complete
   \emph{principal-ideal regime} and sharp 2-torsion classification for
   abelian tricycle codes (extending far beyond odd-order semisimple groups to
   every even-order cyclic group $\mathbb Z_n$ and every finite abelian group
@@ -161,7 +161,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     universal $k = 3\,\dim(\ker A \cap \ker B \cap \ker C)$ outside the
     principal-ideal regime.
   \end{itemize}
-\item In \texttt{FTQCLean/Stabilizer/TricycleDistributivityExact.lean}, the
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/DistributivityExact.lean}, the
   \emph{exact sharp classification of Menon et al.'s distributivity lemma
   across all finite abelian groups $N$}:
   \begin{itemize}
@@ -191,7 +191,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     \leanid{Tricycle.HasTricycleDistributivity} holds over $\mathbb F_2[N]$
     $\iff$ the direct $z$-of-$x$ induction never fails on $N$).
   \end{itemize}
-\item In \texttt{FTQCLean/Stabilizer/TricycleCharTwo.lean}, the complete
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/CharTwo.lean}, the complete
   characteristic-$2$ field ($\mathbb F_{2^k}$) generalization, universal
   unit-block / $2$-group parity criteria, and unconditional $d_Z \le d_X$ on
   $\mathbb Z_2 \times \mathbb Z_2$ and all finite abelian groups of order
@@ -272,7 +272,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     showing any hypothetical $2$-group counterexample must have even
     $d_X \ge 4$).
   \end{itemize}
-\item In \texttt{FTQCLean/Stabilizer/TricycleOrderEight.lean}, unconditional
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/OrderEight.lean}, unconditional
   $d_Z \le d_X$ and $d = d_Z$ across all order-$8$ abelian groups
   ($\mathbb Z_2^3$ and $\mathbb Z_2 \times \mathbb Z_4$) and every finite
   abelian group of order $\le 11$, together with a universal half-order
@@ -322,7 +322,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     pushing the smallest possible open group order to $|G| = 12$
     ($\mathbb Z_2 \times \mathbb Z_2 \times \mathbb Z_3$).
   \end{itemize}
-\item In \texttt{FTQCLean/Stabilizer/TricycleWeightThree.lean}, the
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/WeightThree.lean}, the
   universal weight-$3$ $X$-to-$Z$ reduction and unconditional
   $d_X \le 3 \Rightarrow d_Z \le d_X$ across \emph{every} finite abelian
   group $G$ (removing the $2$-group restriction completely), together with
@@ -360,7 +360,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     finite abelian group $G$
     (\leanid{Tricycle.zDistance_le_xDistance_of_aug_eq_zero_of_xDistance_odd}).
   \end{itemize}
-\item In \texttt{FTQCLean/Stabilizer/TricycleQuotient.lean}, a universal
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/Quotient.lean}, a universal
   quotient $Z$-logical criterion, the universal half-order $Z$-distance
   bound $d_Z \le |G|/2$ across every infinite family
   $E \times C \cong \mathbb Z_2^m \times \mathbb Z_{2^k}$, and universal
@@ -399,7 +399,7 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     $(E \times C)$-projection is non-principal
     (\leanid{Tricycle.zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple}).
   \end{itemize}
-\item In \texttt{FTQCLean/Stabilizer/TricycleOrderTwelve.lean}, unconditional
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/OrderTwelve.lean}, unconditional
   $d_Z \le d_X$ and $d = d_Z$ on $V_4 \times \mathbb Z_3 \cong
   (\mathbb Z_2 \times \mathbb Z_2) \times \mathbb Z_3$ ($|G| = 12$, $36$
   qubits) and across \emph{every} finite abelian group of order $\le 15$:
@@ -415,8 +415,8 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     independently of the third $\pi_1$ component via single-block and
     two-block witnesses; and (B2) $\pi_0(a, b, c)$ non-principal with two
     units in $\mathbb F_4[V_4]$ combines $d_X \le 3$
-    (\texttt{Stabilizer/TricycleWeightThree.lean}), odd $d_X$ for even-weight
-    triples, $d_Z \le 6$ (\texttt{Stabilizer/TricycleQuotient.lean}), and a
+    (\texttt{Stabilizer/GroupAlgebra/Tricycle/WeightThree.lean}), odd $d_X$ for even-weight
+    triples, $d_Z \le 6$ (\texttt{Stabilizer/GroupAlgebra/Tricycle/Quotient.lean}), and a
     complete weight-$4$ $X$-logical elimination to prove $d_Z \le d_X$
     unconditionally on $V_4 \times \mathbb Z_3$
     (\leanid{Tricycle.zDistance_le_xDistance_v4z3},
@@ -437,9 +437,9 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     $2$-groups: $\mathbb Z_2^4$, $\mathbb Z_2^2 \times \mathbb Z_4$,
     $\mathbb Z_2 \times \mathbb Z_8$, $\mathbb Z_4^2$).
   \end{itemize}
-\item In \texttt{FTQCLean/Stabilizer/TricycleTwoGen.lean}, universal
+\item In \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/TwoGen.lean}, universal
   non-principal half-order $Z$-distance bounds extending
-  \texttt{Stabilizer/TricycleQuotient.lean} beyond $E \times C$:
+  \texttt{Stabilizer/GroupAlgebra/Tricycle/Quotient.lean} beyond $E \times C$:
   \begin{itemize}
   \item \emph{Exact Annihilator-Quotient Duality} over $\mathbb F_2[G]$ for
     every finite abelian group $G$: $n \notin (a) \iff \exists q \in
@@ -504,11 +504,11 @@ $1+g+h+gh$; but $\varphi(a) = 1$. So $a$ is not in
 $(\ker T_A\cap\ker T_B)+(\ker T_A\cap\ker T_C)$. The library checks
 every step by decision over the sixteen elements of $R$
 (\leanid{Tricycle.Counterexample.not_ker_inf_sup_eq}, module
-\texttt{FTQCLean/Stabilizer/TricycleDistributivity.lean}).
+\texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/Distributivity.lean}).
 
 The lemma fails over $\mathbb F_2[N]$ if and only if $|N[2]| > 2$
 (\leanid{Tricycle.distributivity_addMonoidAlgebra_iff_twoTorsion_le_two},
-module \texttt{FTQCLean/Stabilizer/TricycleDistributivityExact.lean}); in
+module \texttt{FTQCLean/Stabilizer/GroupAlgebra/Tricycle/DistributivityExact.lean}); in
 particular, it holds unconditionally over every cyclic group $\mathbb Z_n$
 (including $\mathbb Z_2$, $\mathbb Z_4$, $\mathbb Z_6$, \dots) via chain-ring
 Smith normal form diagonalization, proving rigorously that
@@ -518,21 +518,21 @@ subgroup.
 It is still not settled whether Theorem \texttt{thm::dzdx} ($d_Z \le d_X$)
 fails for any abelian group tricycle code with $|G[2]| > 2$, $|G| \ge 16$,
 and $d_X \ge 4$ (for every group with $|G[2]| \le 2$---all odd-order and all
-cyclic groups---it is proved in \texttt{Stabilizer/TricyclePrincipal.lean};
+cyclic groups---it is proved in \texttt{Stabilizer/GroupAlgebra/Tricycle/Principal.lean};
 for $\mathbb Z_2 \times \mathbb Z_2$ and every finite abelian group of order
 $\le 7$, as well as whenever $d_X \le 2$ on \emph{any} finite abelian group
 or $d_X \le 3$ or $d_X$ is odd on \emph{any} $2$-group, it is proved in
-\texttt{Stabilizer/TricycleCharTwo.lean}; for $\mathbb Z_2^3$,
+\texttt{Stabilizer/GroupAlgebra/Tricycle/CharTwo.lean}; for $\mathbb Z_2^3$,
 $\mathbb Z_2 \times \mathbb Z_4$, and \emph{every} finite abelian group of
 order $\le 11$---together with $d_Z \le |G|/2$ on every non-principal
 elementary abelian $2$-group $\mathbb Z_2^m$---it is proved in
-\texttt{Stabilizer/TricycleOrderEight.lean}; for \emph{every} finite
+\texttt{Stabilizer/GroupAlgebra/Tricycle/OrderEight.lean}; for \emph{every} finite
 abelian group whenever $d_X \le 3$, and whenever $d_X$ is odd for
 even-weight triples, it is proved in
-\texttt{Stabilizer/TricycleWeightThree.lean}; for $V_4 \times \mathbb Z_3
+\texttt{Stabilizer/GroupAlgebra/Tricycle/WeightThree.lean}; for $V_4 \times \mathbb Z_3
 \cong \mathbb Z_2 \times \mathbb Z_2 \times \mathbb Z_3$ ($36$ qubits) and
 \emph{every} finite abelian group of order $\le 15$, it is proved in
-\texttt{Stabilizer/TricycleOrderTwelve.lean}; while for general
+\texttt{Stabilizer/GroupAlgebra/Tricycle/OrderTwelve.lean}; while for general
 pairwise-commuting binary matrices it is refuted with $d_X = 1 < 2 = d_Z$ by
 \leanid{Tricycle.Counterexample.commuting_not_zDistance_le_xDistance}). The
 tricycle code of $G = \mathbb Z_2\times\mathbb Z_2$ with the elements above
@@ -558,11 +558,11 @@ theorem as printed does not go through when $|N[2]| > 2$.
   $\mathbb Z_2 \times \mathbb Z_2 \times \mathbb Z_3$, every code with
   $d_X \le 3$ over \emph{any} finite abelian group, every $2$-group code with
   odd $d_X$, and every even-weight-triple code with odd $d_X$ in
-  \texttt{Stabilizer/TricyclePrincipal.lean},
-  \texttt{Stabilizer/TricycleCharTwo.lean},
-  \texttt{Stabilizer/TricycleOrderEight.lean},
-  \texttt{Stabilizer/TricycleWeightThree.lean}, and
-  \texttt{Stabilizer/TricycleOrderTwelve.lean}; refuted for general
+  \texttt{Stabilizer/GroupAlgebra/Tricycle/Principal.lean},
+  \texttt{Stabilizer/GroupAlgebra/Tricycle/CharTwo.lean},
+  \texttt{Stabilizer/GroupAlgebra/Tricycle/OrderEight.lean},
+  \texttt{Stabilizer/GroupAlgebra/Tricycle/WeightThree.lean}, and
+  \texttt{Stabilizer/GroupAlgebra/Tricycle/OrderTwelve.lean}; refuted for general
   commuting-matrix tricycle codes).
 \item Quantitative soundness of the metachecks and code-level statements over
   $\mathbb F_{2^k}$ (exact metacheck dimension $\dim \ker H_{\mathrm{meta}} =

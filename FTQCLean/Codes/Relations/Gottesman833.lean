@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Families.Gottesman
 import FTQCLean.Codes.Zoo.Small4to8
-import FTQCLean.Stabilizer.LCEquivalence
+import FTQCLean.Stabilizer.Measurement.LCEquivalence
 
 /-!
 # The `[[8, 3, 3]]` code is Gottesman's code with `r = 3`

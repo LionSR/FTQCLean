@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Crypto.BB84EndToEnd
-import FTQCLean.FT.HierarchyTeleportation
+import FTQCLean.FT.Gadget.Teleportation.HierarchyTeleportation
 
 /-!
 # BB84 as a prepare-and-measure protocol

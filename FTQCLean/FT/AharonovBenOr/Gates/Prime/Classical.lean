@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.GateDensity.RelativePhases
+import FTQCLean.FT.Synthesis.Universality.RelativePhases
 import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.FieldGates
-import FTQCLean.FT.GateDensity.TensorFactor
+import FTQCLean.FT.Synthesis.Universality.TensorFactor
 import Mathlib.GroupTheory.GroupAction.Jordan
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Lagrange

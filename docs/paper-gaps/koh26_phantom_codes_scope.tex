@@ -50,14 +50,14 @@ Hilbert space
 $[[8,3,2]]$ case is
 \leanid{Cube832.exists_qubitPerm_mul_encoder}, and the two encoders agree
 (\leanid{Cube832.encoder_eq_hypercube_encoder}).
-Module: \texttt{FTQCLean/Codes/PhantomHilbert.lean}.
+Module: \texttt{FTQCLean/Codes/Phantom/Hilbert.lean}.
 
 The definition \leanid{CSSCode.IsPhantom} uses CSS logical bases, as the
 source does in its appendix; Remark
 \texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis} (non-CSS
 logical bases yielding logical $\mathrm{CZ}$ gates from qubit permutations)
 and the minimal generating gate-set remark are now formalized in
-\texttt{FTQCLean/Codes/PhantomNonCSS.lean} (Section~8).
+\texttt{FTQCLean/Codes/Phantom/NonCSS.lean} (Section~8).
 
 \section{Local fix: sector nondegeneracy in the Hamming bound}
 The proof of Theorem \texttt{thm:phantom\_css\_hamming\_bound} packs the
@@ -82,7 +82,7 @@ weight distribution (Lemma \texttt{prop:uniform\_weight\_distribution}, $X$
 sector) is proved without restriction
 (\leanid{CSSCode.IsPhantom.card_xClassWeight_eq}); the $Z$ sector follows by
 \leanid{CSSCode.IsPhantom.dual}. Module:
-\texttt{FTQCLean/Codes/PhantomHammingBound.lean}.
+\texttt{FTQCLean/Codes/Phantom/HammingBound.lean}.
 
 \section{Interblock depth: the cited matrix facts are proved}
 The proof of Lemma
@@ -92,7 +92,7 @@ facts about binary matrices that are not proved in the source:
 of two invertible matrices), and, in the footnote to eq.~\texttt{PLDU}, a row
 permutation making the top-left $k\times k$ block of an invertible
 $2k\times 2k$ matrix invertible. In
-\texttt{FTQCLean/Codes/PhantomInterblockCNOT.lean} they are the hypotheses
+\texttt{FTQCLean/Codes/Phantom/InterblockCNOT.lean} they are the hypotheses
 \texttt{hsum} and \texttt{hP} of
 \leanid{CSSCode.Interblock.exists_submatrix_eq_eval}; from them the library
 proves the depth bounds: unidirectional circuits need at most two transversal
@@ -105,7 +105,7 @@ decomposition); and the in-block layers are qubit permutations in a phantom
 code (\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}).
 
 Both facts are now proved over $\mathbb F_2$ in
-\texttt{FTQCLean/Codes/PhantomMatrixSum.lean}.
+\texttt{FTQCLean/Codes/Phantom/MatrixSum.lean}.
 A singular matrix is $U = P D Q$ with $P,Q$ invertible and $D$ diagonal with a
 zero entry; with the cyclic shift $S$, both $S$ and $D+S$ are invertible and
 $D = S + (D+S)$ (\leanid{CSSCode.Interblock.sumTwoUnits_of_det_eq_zero},
@@ -126,7 +126,7 @@ Theorem \texttt{thm:phantom\_css\_interblock\_cnot\_circuits} has two parts:
 depth at most $4(2^a-1)$ up to a residual permutation of the logical qubits for
 every logical $\mathrm{CNOT}$ circuit on $2^a$ codeblocks, and depth at most
 $2(2^a-1)$ with no permutation when the gates are unidirectional. The module
-\texttt{FTQCLean/Codes/PhantomInterblockMulti.lean} proves the second part in the
+\texttt{FTQCLean/Codes/Phantom/InterblockMulti.lean} proves the second part in the
 following matrix model. A circuit on blocks $\beta$, each with logical qubits
 $\lambda$, is a $\beta\times\beta$ matrix of $\lambda\times\lambda$ binary blocks.
 An in-block layer is $\mathrm{diag}(C_b)$ with every $C_b$ invertible (realized by
@@ -159,7 +159,7 @@ in-block layers and exactly $d$ transversal layers.
 
 \textbf{Physical assembly (resolved).} The earlier scope restriction that depth
 was counted only in the matrix model \leanid{CSSCode.MultiBlock.Achievable} is
-now eliminated in \texttt{FTQCLean/Codes/PhantomInterblockHilbert.lean}:
+now eliminated in \texttt{FTQCLean/Codes/Phantom/InterblockHilbert.lean}:
 \leanid{CSSCode.IsLogicalBasis.multiEncoder} constructs the multi-block
 tensor-product encoder across $\beta$ copies of $C$ (with orthogonal logical
 columns \leanid{CSSCode.IsLogicalBasis.star_multiEncoder_col_dotProduct_eq_zero});
@@ -183,7 +183,7 @@ and \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isUnit})
 
 \section{Interblock depth for $2^a$ blocks: the general case}
 The general part is proved in the same matrix model (module
-\texttt{FTQCLean/Codes/PhantomInterblockGeneral.lean}). A logical permutation
+\texttt{FTQCLean/Codes/Phantom/InterblockGeneral.lean}). A logical permutation
 is a block matrix $P$ whose flattening to a $(\beta\times\lambda)$-square
 binary matrix is a permutation matrix (\leanid{CSSCode.MultiBlock.IsLogicalPerm});
 it may move logical qubits between blocks. For every invertible $X$ on $2^a$
@@ -205,14 +205,14 @@ lower triangular factor, which stays lower triangular with identity diagonal
 after conjugation by a block-diagonal permutation
 (\leanid{CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable_sum}). The
 depths add to $2\cdot2^a + 4(2^a-1) + 2\cdot 2^a = 4(2^{a+1}-1)$, and
-\texttt{FTQCLean/Codes/PhantomInterblockHilbert.lean} assembles the full
+\texttt{FTQCLean/Codes/Phantom/InterblockHilbert.lean} assembles the full
 multi-block circuit directly on the multi-block physical Hilbert space
 (\leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_up_to_perm},
 \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isUnit}).
 
 Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} is now
 formalized and strictly sharpened in
-\texttt{FTQCLean/Codes/PhantomInterblockPerm.lean}: every logical permutation
+\texttt{FTQCLean/Codes/Phantom/InterblockPerm.lean}: every logical permutation
 on arbitrary $|\beta|$ blocks of $k = |\lambda|$ logical qubits decomposes
 into two block-routing involutions via K\"onig edge-colouring of the
 $k$-regular block-transition bipartite multigraph
@@ -252,14 +252,14 @@ counts, $k = 4$ and $d_X = d_Z = 8$ are proved
 \leanid{CSSCode.xDistance_balancedQRM64},
 \leanid{CSSCode.zDistance_balancedQRM64},
 \leanid{CSSCode.distance_balancedQRM64}; module
-\texttt{FTQCLean/Codes/PhantomBalanced64.lean}). The distance bounds come from
+\texttt{FTQCLean/Codes/Phantom/Balanced64.lean}). The distance bounds come from
 $C_Z^\perp \subseteq \mathrm{RM}(3,6)$ and $C_X^\perp\subseteq
 \mathrm{RM}(2,6)^\perp = \mathrm{RM}(3,6)$, of minimum weight $8$; the one
 finite check (no monomial of $C_X$ pairs with $(1+x_4)(1+x_5)(1+x_6)$) is a
 kernel \texttt{decide}.
 
 The balanced code is phantom (\leanid{CSSCode.balancedQRM64_isPhantom}, module
-\texttt{FTQCLean/Codes/PhantomBalanced64Phantom.lean}), with the logical basis
+\texttt{FTQCLean/Codes/Phantom/Balanced64Phantom.lean}), with the logical basis
 of the code \leanid{CSSCode.phantomQRM64} of Theorem
 \texttt{thm:phantom\_qRM} for $a = 2$, $c = 4$ (the same $X$ and
 $Z$ logicals, \leanid{CSSCode.balancedBasis}). The key identity is
@@ -288,7 +288,7 @@ that code.
   codes under linear changes of coordinates
   (\leanid{CSSCode.comp_mulVec_mem_reedMuller}); the $[[8,3,2]]$ case
   \leanid{CSSCode.quantumReedMuller_0_1_3_isPhantom}. Module:
-  \texttt{FTQCLean/Codes/PhantomCodes.lean}.
+  \texttt{FTQCLean/Codes/Phantom/Codes.lean}.
 \item The Hilbert-space form, for every CSS code (Section~2).
 \item Punctured hypercube codes $[[2^D-1, D]]$ are phantom
   (\leanid{CSSCode.puncturedHypercube_isPhantom}, with
@@ -296,22 +296,22 @@ that code.
   \leanid{CSSCode.card_add_one_puncturedHypercube}, Hilbert-space form
   \leanid{CSSCode.puncturedHypercube_exists_permQubits_mul_encoder}); the
   $[[7,3]]$ instance \leanid{CSSCode.puncturedHypercube_7_3_isPhantom}. Module:
-  \texttt{FTQCLean/Codes/PhantomPuncturedHypercube.lean}.
+  \texttt{FTQCLean/Codes/Phantom/PuncturedHypercube.lean}.
 \item Uniform weight distribution and the Hamming-type bound (Section~3).
 \item Interblock $\mathrm{CNOT}$ depth for two blocks, unconditionally
   (Section~4).
 \item Interblock $\mathrm{CNOT}$ depth $2(2^a-1)$ for unidirectional circuits on
   $2^a$ blocks (Section~5). Module:
-  \texttt{FTQCLean/Codes/PhantomInterblockMulti.lean}.
+  \texttt{FTQCLean/Codes/Phantom/InterblockMulti.lean}.
 \item General part of Thm.\ \texttt{thm:phantom\_css\_interblock\_cnot\_circuits}
   and Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} in the
   matrix depth model: depth $4(2^a-1)$ up to a logical permutation
-  (Section~6, \texttt{FTQCLean/Codes/PhantomInterblockGeneral.lean}), depth
+  (Section~6, \texttt{FTQCLean/Codes/Phantom/InterblockGeneral.lean}), depth
   $8k$ for every logical permutation independent of block count, and
   permutation-free synthesis in depth $4(2^a-1)+8k$
   (\leanid{CSSCode.MultiBlock.achievable_of_isLogicalPerm},
   \leanid{CSSCode.MultiBlock.achievable_of_isUnit},
-  \texttt{FTQCLean/Codes/PhantomInterblockPerm.lean}).
+  \texttt{FTQCLean/Codes/Phantom/InterblockPerm.lean}).
 \item Physical Hilbert-space assembly of the multi-block depth model for every
   phantom CSS code: alternating global physical qubit permutations (depth~$0$)
   and depth-$1$ layers of pairwise-disjoint physical $\mathrm{CNOT}$ gates
@@ -327,9 +327,9 @@ that code.
   \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isLogicalPerm},
   \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_up_to_perm},
   \leanid{CSSCode.IsLogicalBasis.PhantomIn.exists_physMultiCircuit_of_isUnit},
-  \texttt{FTQCLean/Codes/PhantomInterblockHilbert.lean}).
+  \texttt{FTQCLean/Codes/Phantom/InterblockHilbert.lean}).
 \item Phantomness of the balanced $[[64,4,8]]$ code (Section~7). Module:
-  \texttt{FTQCLean/Codes/PhantomBalanced64Phantom.lean}.
+  \texttt{FTQCLean/Codes/Phantom/Balanced64Phantom.lean}.
 \item Theorem \texttt{thm:phantom\_qRM}. With $m = a + c$ and $\ell = a + 1$,
   the gauge-fixed code \leanid{CSSCode.phantomQRMCode} has
   $C_X = \mathrm{RM}(a, m)$ and $C_Z^\perp = \mathrm{RM}(a,m) +
@@ -350,7 +350,7 @@ that code.
   $a = 2$, $c = 4$: \leanid{CSSCode.phantomQRM64},
   \leanid{CSSCode.card_phantomQRM64}, \leanid{CSSCode.numLogical_phantomQRM64},
   \leanid{CSSCode.distance_phantomQRM64}, \leanid{CSSCode.phantomQRM64_isPhantom}.
-  Module: \texttt{FTQCLean/Codes/PhantomQRM.lean}.
+  Module: \texttt{FTQCLean/Codes/Phantom/QRM.lean}.
 \item Distances of the punctured hypercube codes $[[2^D-1, D]]$, $D\ge2$:
   $d_X = 2^{D-1}-1$ (an $X$ logical is a punctured nonconstant affine function, of weight
   $2^{D-1}$ before puncturing and at least $2^{D-1}-1$ after) and
@@ -360,11 +360,11 @@ that code.
   $\min(2^{D-1}-1, 2)$ (\leanid{CSSCode.distance_puncturedHypercubeCode}),
   which is $2$ for $D\ge3$ and $1$ for $D = 2$
   (\leanid{CSSCode.distance_puncturedHypercubeCode_succ}). Module:
-  \texttt{FTQCLean/Codes/PhantomPuncturedDistance.lean}.
+  \texttt{FTQCLean/Codes/Phantom/PuncturedDistance.lean}.
 \item Non-CSS logical bases (Remark
   \texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis}) and minimal
   generating gate sets with sharp optimality bounds in
-  \texttt{FTQCLean/Codes/PhantomNonCSS.lean}:
+  \texttt{FTQCLean/Codes/Phantom/NonCSS.lean}:
   \begin{itemize}
   \item Conjugating the $b$-th logical qubit of a CSS logical basis by a
     logical Hadamard produces a non-CSS encoder

@@ -127,7 +127,7 @@ the retarded response `G_ret`.
 **AGP Lemma 10** (malignant pairs for local non-Markovian noise), listed as **open** in
 `docs/coverage/agp_threshold.md`.
 
-- **Now.** The coherent Clifford tower (`CoherentCliffordTower.lean`) uses the level map `q ↦ c q²`
+- **Now.** The coherent Clifford tower (`FT/Tower/Coherent/Clifford/Tower.lean`) uses the level map `q ↦ c q²`
   with `c = 2 · C(810, 2) · 4² = 10484640`, which counts all pairs.
 - **The change.** Lemma 10 replaces `C(810, 2)` by the number of malignant pairs. The library's
   `AmplitudeRep.hasRep_indicator` already accepts any upward-closed criterion `U`. Taking
@@ -358,12 +358,12 @@ convergence step (3). Route B stays the plan.
 
 ### Lean progress (route B, parts 1–2)
 
-- `FTQCLean/FT/ForcedAmplitudes.lean`: `ForcedAmplitudes`, `Amplitudes.toForced`, `sumOut`, `mul`.
-- `FTQCLean/FT/BathAmplitudesOn.lean`:
+- `FTQCLean/FT/Hamiltonian/FaultPaths/ForcedAmplitudes.lean`: `ForcedAmplitudes`, `Amplitudes.toForced`, `sumOut`, `mul`.
+- `FTQCLean/FT/Hamiltonian/FaultPaths/BathAmplitudesOn.lean`:
   - `Expands.norm_sum_le_on`;
   - `traceDistance_le_of_amplitudes_on`, with the bound only on the subsets of `V` and any `f` with
     `f = 1` on the failing paths (the local-decoders session's suggestion).
-- `FTQCLean/FT/ForcedPeriods.lean`: `forcedAmplitudes_of_periods` (large terms on `F`, then small
+- `FTQCLean/FT/Hamiltonian/FaultPaths/ForcedPeriods.lean`: `forcedAmplitudes_of_periods` (large terms on `F`, then small
   terms on `A`) and `ForcedAmplitudes.nsq_le`.
 - Model note: the two periods are a product, which equals the joint period when the terms commute,
   as for one-qubit kicks without an environment. The closed-form kick and its independence of the
@@ -443,7 +443,7 @@ that a threshold exists, as `general_channel_memory` does.
 The chain is in Lean, without `sorry`, and its axioms are `propext`, `Classical.choice` and
 `Quot.sound`.
 
-- `Sweep/KickMemory.field_kick_memory`, the final theorem:
+- `FT/LocalDecoder/SweepingMachine/Environment/KickMemory.field_kick_memory`, the final theorem:
   - Setup: the Gaussian field of `gaussian_memory`, any `δ > 0`. For every value `x` of the field
     the noise is a `ForcedPeriodNoise`: forced slots where `|φ| > η`, rate `q` elsewhere.
   - Conclusion: for every `x` the trace distance is at most `g x`. The mean of `g` is at most

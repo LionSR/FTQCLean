@@ -61,12 +61,12 @@ No channel is defined for the codes in oscillators.
 | Two expressions for `D(γ)`, (83) | source | They differ by `γ → -γ` |
 | Expansion of the rotation `U(θ)`, (87) | source | The factor in front is `i e^{-iθ/2}/(2 sin(θ/2))`, with a minus sign. The limits (88), (89) are right |
 | **VIII.** `p_e = 0.110` at `σ ≈ 0.555`; for the hexagonal lattice `σ ≈ 0.547` | missing | Checked numerically: 0.1103 and 0.1900 (against 0.1905) |
-| For `σ < 0.555` the Gaussian channel has positive capacity | missing | The rate `1 - 2H₂(p)` is in `FTQCLean.Stabilizer.HashingBound` |
+| For `σ < 0.555` the Gaussian channel has positive capacity | missing | The rate `1 - 2H₂(p)` is in `FTQCLean.Stabilizer.Bounds.HashingBound` |
 | **IX.** SUM, Fourier and phase gates act on the code as Clifford gates | narrower | As maps of the lattice, for one value of `α`: `GKP.mem_squareCode_iff_mulVec`, `GKP.mem_symplecticDual_squareCode_iff_mulVec`, `GKP.sumGate_mem`, `GKP.fourierGate_mem`, `GKP.phaseGate_mem`. Unitaries and phases are missing |
 | Every encoded Clifford gate of a code in a qudit is a Clifford gate of the qudit | refuted | `ShiftResistant.not_exists_clifford_fourier`, for `d = 4`, `r₁ = 2`, `r₂ = 1`. Proved for `r₁ = r₂`: `ShiftResistant.exists_clifford_fourier_equal` (`ShiftResistant.fourierMat`, `fourierMat_mem_code`) and `ShiftResistant.exists_clifford_phase_equal` (`ShiftResistant.encodedPhaseMat`, valid for all `r, n ≥ 1`) |
 | The signs in the action of `F` and SUM on embedded errors | source | They are those of the inverse maps, relative to the convention for the gates |
 | **X.** Recovery with an encoded ancilla | missing | |
-| **XI.** Measuring `H` gives its eigenstate; `\|ψ_{π/8}⟩` by a phase gate | missing | For qubits: `FTQCLean.FT.HilbertMagicInjection` |
+| **XI.** Measuring `H` gives its eigenstate; `\|ψ_{π/8}⟩` by a phase gate | missing | For qubits: `FTQCLean.FT.Gadget.Hilbert.MagicInjection` |
 | The circuit for the gate `S` with `\|ψ_{π/8}⟩` | source | The outcomes 0 and 1 are exchanged: outcome 0 gives `S\|ψ⟩`. The conclusion is right |
 | `2x³ + x² - 2x ≡ 0, 1 (mod 8)` for even and odd `x`, (122), and the gate `W` | narrower | Congruence proved: `GKP.cubic_phase_mod_eight` (`GKPScaledCSS.lean`); gate `W` is missing |
 | Cubic phase gate from a cubic phase state; accuracy estimates | missing | Checked by hand |
@@ -113,9 +113,9 @@ of the Clifford group with `S`. They are not counted.
 | Bound of the distance by a reduced dual basis | source | The minimum is over the nonzero rows |
 | Theta function of the dual; Theorem 5: it determines the distance | missing | Needs the Poisson formula. The dual formula also gives `d` |
 | Expansion `Θ_L = 1 + τ q^{λ₁} + …` | source | The exponent is `λ₁²` |
-| Theta function of Construction A; Corollary 3 | missing | 150 lines; the weight enumerators are in `FTQCLean.Stabilizer.MacWilliams` |
+| Theta function of Construction A; Corollary 3 | missing | 150 lines; the weight enumerators are in `FTQCLean.Stabilizer.Bounds.MacWilliams` |
 | **6.** Decoding by the nearest dual vector | proved | `GKP.isNearestDual_iff_isMinEnergyShift`, `GKP.exists_isNearestDual`, `GKP.exists_isMinEnergyShift`, `GKP.sub_mem_of_isMinEnergyShift`, `GKP.sub_mem_of_isNearestDual` (`GKPTensorExact.lean`, alongside `GKP.sub_mem_of_distGE_of_le`) |
-| Maximum-likelihood decoding by theta functions | missing | For stabilizer codes: `FTQCLean.Stabilizer.MLDecoding` |
+| Maximum-likelihood decoding by theta functions | missing | For stabilizer codes: `FTQCLean.Stabilizer.Decoding.MLDecoding` |
 | Normalization `(2πσ̃^{2n})^{-1/2}`, the exponents of the factorized sum and the phase in the syndrome | source | `(2πσ̃²)^{-n}`; the exponents lack a factor `1/2`; the phase is `e^{-2πi M_iJe}` |
 | **7.1.** Determinant of a glued lattice | proved | `GKP.Lattice.abs_det_eq_mul_relIndex`, `GKP.Lattice.abs_det_glued`, `GKP.Code.numLevels_mul_relIndex_eq` (`GKPTensorExact.lean`, for any finite abelian glue group `L₂ / L₁`) |
 | **7.2.** Gram matrix `A₁ ⊗ G₂`, dual and `k` of a tensor product code | proved | `GKP.tensorCode`, `GKP.form_tensorGen`, `GKP.tensorCode_carrier`, `GKP.tensorCode_dualGen`, `GKP.tensorCode_symplecticDual`, `GKP.tensorCode_numLevels` (`GKPTensorExact.lean`, alongside `GKP.form_tensor`, `GKP.tensor_mem_symplecticDual`) |

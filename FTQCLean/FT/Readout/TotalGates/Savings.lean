@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Cap
-import FTQCLean.Stabilizer.TotalGates.Rates
-import FTQCLean.Stabilizer.TripartiteLatin.FastSpectrum
-import FTQCLean.Stabilizer.TripartiteLatin.Oscillation
+import FTQCLean.Stabilizer.CheckCost.TotalGates.Rates
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.FastSpectrum
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Oscillation
 
 /-!
 # The extra gates required by a resource cap

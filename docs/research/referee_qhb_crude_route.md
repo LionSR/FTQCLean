@@ -1,6 +1,6 @@
 # Referee report: the crude route to the quantum Hamming bound, §§1–5
 
-Date: 2026-12-25. Reviewed: `docs/research/qhb_crude_route.md` §§1–5, together with `qhb/crude_bounds.py`, `qhb/uniform_t.py` and `FTQCLean/Quantum/Code/HammingSmall.lean`. All are on `claude/eager-pasteur-1slsni`.
+Date: 2026-12-25. Reviewed: `docs/research/qhb_crude_route.md` §§1–5, together with `qhb/crude_bounds.py`, `qhb/uniform_t.py` and `FTQCLean/Quantum/Code/HammingBound/Small.lean`. All are on `claude/eager-pasteur-1slsni`.
 
 As requested, the closing inequality (†) of §7 is **not** refereed here. Neither is the exact computation of §6.
 
@@ -101,7 +101,7 @@ So `#T + #R + 2#Q ≤ 2t` (`QHBFive.card_add_card_add_two_mul_le`). A fibre has 
 
 In `QCode.hamming_bound_of_lloyd`, the count is `#{y | weight y ≤ t ∧ weight (y+z) ≤ t}` for `z` of weight `j`. It is bounded by `card_inter_le_B` after `card_inter_symp` and `weight_eq_card`.
 
-I built `FTQCLean.Quantum.Code.HammingSmall` (success). `#print axioms` for `QHBGen.card_inter_le_B` and `QCode.hamming_bound_of_lloyd` gives only `propext`, `Classical.choice` and `Quot.sound`.
+I built `FTQCLean.Quantum.Code.HammingBound.Small` (success). `#print axioms` for `QHBGen.card_inter_le_B` and `QCode.hamming_bound_of_lloyd` gives only `propext`, `Classical.choice` and `Quot.sound`.
 
 Note that the Lean hypothesis hpoly also requires `s ≤ n`. This is weaker than (★), so (★) suffices.
 

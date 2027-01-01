@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SolovayKitaev.SpecialUnitary
+import FTQCLean.FT.Synthesis.SolovayKitaev.SpecialUnitary
 import Mathlib.Data.List.OfFn
 import Mathlib.Data.List.Basic
 import Mathlib.Data.Matrix.Basis

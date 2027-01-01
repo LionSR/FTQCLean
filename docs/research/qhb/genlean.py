@@ -1,4 +1,4 @@
-# Generate FTQCLean/Stabilizer/DegenerateHammingTwo.lean from certs_all.json.
+# Generate FTQCLean/Stabilizer/Bounds/DegenerateHammingTwo.lean from certs_all.json.
 import json, sys, textwrap
 c = json.load(open('certs_all.json'))
 lo, hi = int(sys.argv[1]), int(sys.argv[2]); out = sys.argv[3]

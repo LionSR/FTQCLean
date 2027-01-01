@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.DiamondNorm
+import FTQCLean.Quantum.Channel.Diamond.DiamondNorm
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 
@@ -37,7 +37,7 @@ The basic properties proved here are finite and elementary:
   particular a degraded channel has no larger capacity; and `Q` depends only on the map of
   `N`, not on its Kraus representation.
 * **Worst-case error.** `1 - F_e(Λ) ≤ ‖id - Λ‖_◇` (with the diamond norm of
-  `FTQCLean.Quantum.Channel.DiamondNorm`, tested on the maximally entangled state), so rates
+  `FTQCLean.Quantum.Channel.Diamond.DiamondNorm`, tested on the maximally entangled state), so rates
   achievable with vanishing worst-case error are achievable, and the worst-case capacity is at
   most `Q(N)`.
 

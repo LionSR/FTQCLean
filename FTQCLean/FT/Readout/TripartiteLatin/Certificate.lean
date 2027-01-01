@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Panels
 import FTQCLean.FT.Readout.PairedLatin.Certificate
-import FTQCLean.Stabilizer.TripartiteLatin.BatchDesign
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Panels.BatchDesign
 
 /-!
 # Direct readout in exactly the common-site window

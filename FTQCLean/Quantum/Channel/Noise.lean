@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Pauli.Matrix.FinTwo
-import FTQCLean.Quantum.Channel.Correction
+import FTQCLean.Quantum.Channel.Recovery.Correction
 import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.Quantum.Code.Erasure
 import Mathlib.Data.ZMod.Basic

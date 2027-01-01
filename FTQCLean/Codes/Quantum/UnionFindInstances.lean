@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.ToricErasurePauli
-import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
+import FTQCLean.Codes.Quantum.Toric.ErasurePauli
+import FTQCLean.Codes.Quantum.Surface.BoundedErasure
 
 /-!
 # Theorem 1 of Delfosse–Nickerson for Pauli errors, one bound per sector

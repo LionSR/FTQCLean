@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.PairedLatin.Axes
-import FTQCLean.Stabilizer.PairedLatin.Panels
+import FTQCLean.Stabilizer.CheckCost.PairedLatin.Panels
 
 /-!
 # Reservations for the symbols

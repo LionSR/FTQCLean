@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeBufferedThreshold
+import FTQCLean.FT.Surface.Register.Thresholds.Buffered
 
 /-! Public-entry regressions for extraction, live recovery and live factories. -/
 

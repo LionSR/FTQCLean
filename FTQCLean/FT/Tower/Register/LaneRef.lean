@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Register.NoiselessTableau
-import FTQCLean.FT.Tower.Tableau.MeasEnc
+import FTQCLean.FT.Tower.Certificates.Tableau.MeasEnc
 import FTQCLean.FT.Tower.Register.REncoder
 
 /-!
@@ -16,8 +16,8 @@ In the Choi picture of a register gadget the reference qubits of a fragment of a
 product over the lanes of the operation placed on the lane (`LaneRef.prod_placeAlong_lanes`):
 a product of placements on disjoint lanes is the product over the lanes of the entries
 (`LaneRef.laneT`). This is what a tableau run of one instruction per lane computes, so the
-one-lane certificates of `FTQCLean.FT.Tower.Reflect.Cert` describe the outputs of the register
-gadgets.
+one-lane certificates of `FTQCLean.FT.Tower.Certificates.Reflect.Cert` describe the outputs of the
+register gadgets.
 
 This file also gives the encoder of a measured block of `K` logical qubits
 (`LaneRef.measEncR`, the register form of `Tableau.measEnc`) and the facts about matrices with

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Post.Certificate
-import FTQCLean.FT.Tower.GadgetThreshold
-import FTQCLean.FT.Tower.Tableau.Threshold
+import FTQCLean.FT.Tower.Gadgets.GadgetThreshold
+import FTQCLean.FT.Tower.Certificates.Tableau.Threshold
 
 /-!
 # One level of encoding with repeat-until-success preparations

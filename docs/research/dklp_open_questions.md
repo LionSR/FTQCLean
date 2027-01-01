@@ -80,7 +80,7 @@ quasi-long-range order at nonzero temperature could stabilize an arbitrary coher
 for all temperatures below the critical temperature at the Nishimori point".
 - *Known since:* simulations contradict it: Wang–Harrington–Preskill, quant-ph/0207088, find
   a lower threshold for matching. No proof either way found.
-- *Library:* finite-torus identities (`Codes/Quantum/ToricNishimori.lean`). Out of reach, as already
+- *Library:* finite-torus identities (`Codes/Quantum/Toric/Nishimori.lean`). Out of reach, as already
   said in `preskill_era_survey.md`.
 
 **D8. Efficient optimal decoding. (Section IV.G)**
@@ -97,7 +97,7 @@ carefully."
   `FT/Threshold/`). A good value is a matter of constants (`threshold_values.md`).
 
 *Stated as facts, not as questions:* finite memory for the syndrome history ("quasilocally in time",
-Section VI.B; library: `FT/Counting/WindowMatching.lean` and the window model of
+Section VI.B; library: `FT/Decoding/Matching/WindowMatching.lean` and the window model of
 `local_decoders.md`), and encoding of an unknown state by growing the code (Section VIII.C).
 
 ## 2. Questions in P97 and K97

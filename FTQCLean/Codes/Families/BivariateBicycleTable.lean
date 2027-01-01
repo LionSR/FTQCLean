@@ -4,19 +4,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Cert.Checker
-import FTQCLean.Stabilizer.BivariateBicycle
-import FTQCLean.Stabilizer.BivariateBicycle108
-import FTQCLean.Stabilizer.BivariateBicycle72
-import FTQCLean.Stabilizer.BivariateBicycle90
+import FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle
+import FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle.Code108
+import FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle.Code72
+import FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle.Code90
 
 /-!
 # The bivariate bicycle codes of the table of Bravyi et al.
 
-The general theory of bivariate bicycle codes is in `FTQCLean.Stabilizer.BivariateBicycle`:
-the code `CSSCode.bivariateBicycle ℓ m A B` on `2 ℓ m` qubits, `k = 2 dim (ker A ∩ ker B)`
-(`CSSCode.numLogical_bivariateBicycle`, Lemma 1 of the source) and `d_X = d_Z`
-(`CSSCode.xDistance_eq_zDistance_bivariateBicycle`), with the `[[144, 12, 12]]` gross code
-`GrossCode`. This file adds the other codes of the table of the source with weight-6 checks:
+The general theory of bivariate bicycle codes is in
+`FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle`: the code `CSSCode.bivariateBicycle ℓ m A B` on
+`2 ℓ m` qubits, `k = 2 dim (ker A ∩ ker B)` (`CSSCode.numLogical_bivariateBicycle`, Lemma 1 of the
+source) and `d_X = d_Z` (`CSSCode.xDistance_eq_zDistance_bivariateBicycle`), with the
+`[[144, 12, 12]]` gross code `GrossCode`. This file adds the other codes of the table of the source
+with weight-6 checks:
 
 | code | `ℓ`, `m` | `A` | `B` |
 |---|---|---|---|
@@ -45,7 +46,8 @@ arXiv:2308.07915, Table 3 and Lemma 1. Error Correction Zoo:
 * `BB72.distance_le`, `BB90.distance_le`, `BB108.distance_le`, `BB288.numLogical`,
   `BB288.distance_le`, all in the namespace `BivariateBicycleTable`. For the first three codes the
   polynomials, the code, its length and `numLogical` are those of the namespaces `BB72`, `BB90`
-  and `BB108` at the root (`FTQCLean.Stabilizer.BivariateBicycle72` and its siblings).
+  and `BB108` at the root (`FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle.Code72` and its
+  siblings).
 -/
 
 open Finset Matrix Module FTQCLean.Cert

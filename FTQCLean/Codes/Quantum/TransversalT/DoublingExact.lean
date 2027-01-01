@@ -3,16 +3,16 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.TransversalT177
+import FTQCLean.Codes.Quantum.Transversal.T177
 import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength7
 
 /-!
 # The doubling chain against the length bounds
 
-The doubling chain of `TransversalT177.lean` (Jain–Albert, arXiv:2408.12752) gives CSS codes with
-transversal `T` of lengths 15, 49, 95 and 177 and distances 3, 5, 7 and 9. This file shows that
-they satisfy the hypotheses of the length bounds, including the absence of Z stabilizers of
-weight 1 or 2 (`NoWeightTwo`, kept by doubling: `noWeightTwo_double`).
+The doubling chain of `Codes/Quantum/Transversal/T177.lean` (Jain–Albert, arXiv:2408.12752) gives
+CSS codes with transversal `T` of lengths 15, 49, 95 and 177 and distances 3, 5, 7 and 9. This file
+shows that they satisfy the hypotheses of the length bounds, including the absence of Z stabilizers
+of weight 1 or 2 (`NoWeightTwo`, kept by doubling: `noWeightTwo_double`).
 
 * `fortyNine_exact`: at distance 5 the minimum length is exactly 49, for CSS codes with transversal
   `T` and no Z stabilizer of weight 1 or 2 (`fortyNine_le_card` and the code `S49`).

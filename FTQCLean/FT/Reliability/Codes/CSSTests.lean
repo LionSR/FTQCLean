@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
-import FTQCLean.FT.Assumptions.DephasingStorageCliffordExtra
+import FTQCLean.FT.Noise.DephasingStorage.CliffordExtra
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity

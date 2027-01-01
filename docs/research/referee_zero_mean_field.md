@@ -3,7 +3,7 @@
 **Referee.** An independent referee in another session. It is an AI session.
 
 **Text read.** `docs/research/zero_mean_field.md` on `claude/eager-pasteur-1slsni`. The claim is in §2 (§3 is the
-Lean estimate). I also read `FTQCLean/FT/Sweep/RandomSigns.lean` on the same branch.
+Lean estimate). I also read `FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/RandomSigns.lean` on the same branch.
 
 **Sources** (arXiv PDFs): Novais–Mucciolo–Baranger quant-ph/0607155v2 and Ng–Preskill 0810.4953v1. I worked on paper
 only.

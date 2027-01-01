@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.MultiBlock
-import FTQCLean.FT.GenericThreshold
+import FTQCLean.FT.Gadget.GenericThreshold
 
 /-!
 # Level reduction for multi-block circuits
@@ -13,8 +13,8 @@ This file proves Gottesman's Lemma 14.5 and Theorem 14.6 (level reduction) for t
 simulation `FT(C)` of a circuit `C` on `m` code blocks with one- and two-block gates, by an
 arbitrary located multi-block protocol in the Pauli-frame model, for any stabilizer code of
 distance at least `2 t + 1`. The result is an instance of the library's interface
-`LevelReduction`, so the threshold theorems of `FTQCLean.FT.Threshold.Threshold` and
-`FTQCLean.FT.GenericThreshold` apply to it.
+`LevelReduction`, so the threshold theorems of `FTQCLean.FT.Threshold.AccuracyTheorem` and
+`FTQCLean.FT.Gadget.GenericThreshold` apply to it.
 
 ## The model
 

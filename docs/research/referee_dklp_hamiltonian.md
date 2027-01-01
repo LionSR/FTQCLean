@@ -1,6 +1,6 @@
 # Referee report (statement level): `SweepRule.Unitary.hamiltonian_threshold`
 
-Date: 2026-12-25. Reviewed: `FTQCLean/FT/SweepRule/Unitary/Hamiltonian.lean` (the statement, the
+Date: 2026-12-25. Reviewed: `FTQCLean/FT/LocalDecoder/SweepRule/Unitary/Hamiltonian.lean` (the statement, the
 docstring, `IsNoise` and `evolution`) on `claude/eager-pasteur-1slsni`, and the definitions it
 uses:
 - `output`, `reduced` and `ext` (`Mixture.lean`);
@@ -8,7 +8,7 @@ uses:
 - `envFull`, `envCirc_eq`, `between` and `idx` (`Periods.lean`);
 - `linkedRate` and `linkedBound` (`Linked.lean`);
 - `interactionsOn` (`PersistentEnvironment.lean`);
-- `timeOrderedExp` (`NonMarkovianModel.lean`).
+- `timeOrderedExp` (`FT/Hamiltonian/NonMarkovian/Model.lean`).
 
 I also read the abstracts and the relevant passages of arXiv:2601.20818, 2612.22323, 2610.05589,
 quant-ph/0504218 (AGP) and quant-ph/0510231 (AKP).
@@ -147,7 +147,7 @@ sense. The docstring does not claim it is, but the comparison should keep this d
 # Addendum (2026-12-25): `LongRange.lean`, statement level
 
 Reviewed: `many_body_threshold`, `long_range_threshold` and `power_law_threshold` in
-`FTQCLean/FT/SweepRule/Unitary/LongRange.lean` (on `claude/eager-pasteur-1slsni`), with
+`FTQCLean/FT/LocalDecoder/SweepRule/Unitary/LongRange.lean` (on `claude/eager-pasteur-1slsni`), with
 `IsCoupling`, `manyBodyEvolution`, `locs`, `cellLabels`, `qdist` and `card_qdist_le`. I compared
 them with Aharonov, Kitaev and Preskill, quant-ph/0510231: eqs. (4), (5), (6), (21)–(25), from
 the PDF.
@@ -266,7 +266,7 @@ time (`sum_le_sum` with `sum_powerLaw_le`). Its statement is unchanged.
 - `IsPairPeriod` and `IsGatePeriod` are untouched: the diff has no line on them.
 - I compared the statements of the four 2D theorems at `7d525eea` and at the new head, line by
   line. `amplitudes_pairs` and `amplitudes_pairs_gates` (in `PeriodEvents.lean`), and
-  `pair_memory` and `power_law_memory` (in `Sweep/PowerLawMemory.lean`), are **identical**.
+  `pair_memory` and `power_law_memory` (in `FT/LocalDecoder/SweepingMachine/Environment/PowerLawMemory.lean`), are **identical**.
   Their proofs now build `IsEventPeriod` from `norm_term_le` and `hsum` at each time.
 
 I did not rebuild these modules.
@@ -275,8 +275,8 @@ I did not rebuild these modules.
 
 # Third addendum (2026-12-25): `power_law_no_threshold` (statement level)
 
-Reviewed: `FTQCLean/FT/SweepRule/Unitary/LongRangeFailure.lean` (on `claude/eager-pasteur-1slsni`),
-and the changes made by f5d0c3c7 to `Sweep/OrderedAncillas.lean` and `Sweep/LongRangeFailure.lean`.
+Reviewed: `FTQCLean/FT/LocalDecoder/SweepRule/Unitary/LongRangeFailure.lean` (on `claude/eager-pasteur-1slsni`),
+and the changes made by f5d0c3c7 to `FT/LocalDecoder/SweepingMachine/Environment/OrderedAncillas.lean` and `FT/LocalDecoder/SweepingMachine/Environment/LongRangeFailure.lean`.
 I checked the sources from their PDFs: AKP quant-ph/0510231, Preskill 1207.6131 and
 Fowler–Martinis 1401.2466.
 

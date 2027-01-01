@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.Alphabet
-import FTQCLean.Quantum.Code.QHBEvery
+import FTQCLean.Quantum.Code.HammingBound.Every
 import FTQCLean.Quantum.Code.Qudit.Qutrit
 
 /-!

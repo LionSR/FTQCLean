@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.HilbertEnvCode
+import FTQCLean.FT.ExRec.Hilbert.EnvCode
 /-!
 # Block codes of the towers built from the block code of a stabilizer code
 

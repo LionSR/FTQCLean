@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MeasurementFree.QuantumGadgets
-import FTQCLean.FT.Tower.SiteLabels
+import FTQCLean.FT.Tower.BitCircuit.SiteLabels
 
 /-!
 # The measurement-free simulation `FT(C)` of a circuit with dephased classical gates
@@ -26,7 +26,7 @@ classical-gate gadget (`CGL = Fin 3 × Fin 15`):
 
 * a classical gate `cg a c g` by `MFQ.cgProg` (three lines, each computing `g` on the line
   parities of the two blocks with a dephased classical gate on two fresh ancillas);
-* a CSS location by the gadget of `FTQCLean.FT.Tower.BaconShorTower` (cat-state preparation,
+* a CSS location by the gadget of `FTQCLean.FT.Tower.Codes.BaconShor.Tower` (cat-state preparation,
   parity measurement through ancillas, transversal `CNOT` and wait) on the labels `(ℓ, 0..4)`,
   padded by waits on an idle ancilla on the labels `(ℓ, 5..14)` (`MFQ.cssGad`).
 
@@ -479,7 +479,7 @@ def placeC {X : Type} (l : L) (ι : X → MQ P) (hι : Function.Injective ι) (f
   (ofCSS (progG f)).map fun x => (gsm P l (emb x.1), x.2.map ι hι)
 
 /-- **The gadget of a CSS location** with lines of direction `d`: the gadget of
-`FTQCLean.FT.Tower.BaconShorTower`, padded by waits to the labels of the classical-gate
+`FTQCLean.FT.Tower.Codes.BaconShor.Tower`, padded by waits to the labels of the classical-gate
 gadget. -/
 def cssGad (l : L) (d : Bool) : Op Q → List (MSite P × MOp (MQ P))
   | .prep q => placeC P l (ι1m P q l) (ι1m_injective P q l) (prepOpL d) ++ padP P l
@@ -874,8 +874,8 @@ theorem placeC_loc {X : Type} [DecidableEq X] (l : L) (ι : X → MQ P) (hι : F
   rw [run_ofCSS] at h
   exact h
 
-/-- The fault-free and faulty parts of the gadgets of `FTQCLean.FT.Tower.BaconShorTower`, on their
-local qubits. -/
+/-- The fault-free and faulty parts of the gadgets of `FTQCLean.FT.Tower.Codes.BaconShor.Tower`, on
+their local qubits. -/
 theorem prepL (o b : Bool) (F' : GLab → PF) (ω' : GLab → Bool) (s : PSt G1 GLab) :
     lp o (bw1 (CSSTower.run (BSTower.gBasis b) (progG (prepOpL (xor b o))) F' ω' s)) =
       cst3 (if b then phL ω' else 0) + ePrep o b F' := by

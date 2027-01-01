@@ -3,12 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TricycleCharTwo
-import FTQCLean.Stabilizer.TricycleOrderEight
-import FTQCLean.Stabilizer.TricycleWeightThree
-import FTQCLean.Stabilizer.TricycleQuotient
-import FTQCLean.Stabilizer.TricycleOrderTwelve
-import FTQCLean.Stabilizer.TricycleTwoGen
+import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.CharTwo
+import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.OrderEight
+import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.WeightThree
+import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.Quotient
+import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.OrderTwelve
+import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.TwoGen
 
 open Tricycle
 

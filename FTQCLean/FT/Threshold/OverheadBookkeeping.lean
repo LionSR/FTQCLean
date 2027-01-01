@@ -8,7 +8,7 @@ import FTQCLean.ForMathlib.Coding.ChannelCoding
 import FTQCLean.FT.Threshold.SpaceTimeOverhead
 import FTQCLean.FT.Threshold.ThresholdSurface
 import FTQCLean.FT.ExRec.MultiBlockSimulation
-import FTQCLean.FT.HilbertKnillCircuit
+import FTQCLean.FT.Gadget.Hilbert.KnillCircuit
 
 /-!
 # Overhead bookkeeping: multi-block layouts, polylogarithmic overhead on the threshold surface,

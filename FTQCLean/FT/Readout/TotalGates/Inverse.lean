@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TotalGates.Cost
 import FTQCLean.FT.Readout.TripartiteLatin.Inverse
-import FTQCLean.Stabilizer.TotalGates.Shortening
+import FTQCLean.Stabilizer.CheckCost.TotalGates.Shortening
 
 /-!
 # Resource savings at fixed total cost

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Gadget.Factory.ElementarySwaps
 import FTQCLean.Circuit.KrausMarginals
-import FTQCLean.FT.Threshold.StarCorrect
+import FTQCLean.FT.Threshold.Reduction.StarCorrect
 
 /-!
 # Preparation and probes of the five blocks

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.Quantum.Code.Subsystem.MajorityCode
-import FTQCLean.FT.BravyiKitaevRandomWalk
+import FTQCLean.FT.Magic.Distillation.BravyiKitaevRandomWalk
 
 /-!
 # The cost of the two majority conditions

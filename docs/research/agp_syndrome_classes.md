@@ -97,7 +97,7 @@ of Gottesman Ch. 15. It is not attempted.
 
 ## The library
 
-`QCoh` (`FT/Tower/CoherentClifford.lean`) keeps every outcome in its own register cell (`ℓ²` of the
+`QCoh` (`FT/Tower/Coherent/Clifford/CoherentClifford.lean`) keeps every outcome in its own register cell (`ℓ²` of the
 register, never traced out), so records are orthogonal. The tower, however, is built on operator
 bounds (`IsLocallyBounded`, `AmplitudeRep.HasRep`) over arbitrary inputs. Problem 1 applies to it
 exactly as to §11.

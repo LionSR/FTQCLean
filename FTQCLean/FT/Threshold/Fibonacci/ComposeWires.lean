@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.AGP.CSSFixChoices
+import FTQCLean.FT.Threshold.AGP.FixedChoices.Choices
 import FTQCLean.FT.Threshold.Fibonacci.Compose
-import FTQCLean.FT.Tower.SelectWires
+import FTQCLean.FT.Tower.CSS.Circuits.SelectWires
 
 /-!
 # The choices and the wires of a composed circuit

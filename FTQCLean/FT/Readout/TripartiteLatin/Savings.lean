@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Readout.TripartiteLatin.Faster
-import FTQCLean.Stabilizer.TripartiteLatin.FastSpectrum
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.FastSpectrum
 
 /-!
 # The cost of saving layers, controls and sites

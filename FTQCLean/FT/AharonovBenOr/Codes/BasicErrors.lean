@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.Operations
-import FTQCLean.Quantum.Channel.Recovery
-import FTQCLean.Stabilizer.Qudit
+import FTQCLean.Quantum.Channel.Recovery.CodeRecovery
+import FTQCLean.Stabilizer.Qudit.Prime
 import QICLean.Channel.KrausMap.KrausFamily
 
 /-!

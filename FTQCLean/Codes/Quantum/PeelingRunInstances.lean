@@ -3,15 +3,15 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.PeelingRun
-import FTQCLean.Codes.Quantum.ToricErasurePauli
-import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
+import FTQCLean.Binary.UnionFind.PeelingRun
+import FTQCLean.Codes.Quantum.Toric.ErasurePauli
+import FTQCLean.Codes.Quantum.Surface.BoundedErasure
 
 /-!
 # Linear-time computable erasure decoders for toric and bounded surface codes
 
 This file instantiates the 100% computable linear-time BFS-peeling decoder `Peeling.decodeLinearC`
-(`FTQCLean/Binary/PeelingRun.lean`) on:
+(`FTQCLean/Binary/UnionFind/PeelingRun.lean`) on:
 
 1. **The toric code** `toricCode L hL` (`2 L²` physical qubits, `L²` vertices, `L²` plaquettes):
    - `Toric.decodeErasureLinearC` (`Z` errors, `≤ 46 L²` operations,

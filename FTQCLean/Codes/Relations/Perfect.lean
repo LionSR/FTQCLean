@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.Small
-import FTQCLean.Stabilizer.PrimePower
+import FTQCLean.Codes.Quantum.Small.CanonicalCodes
+import FTQCLean.Stabilizer.Qudit.PrimePower
 
 /-!
 # The five-qubit code as a quantum Hamming code over `GF(4)`

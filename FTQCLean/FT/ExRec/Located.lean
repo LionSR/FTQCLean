@@ -18,13 +18,13 @@ reduction applies to that protocol with no assumed location data.
 
 ## The model
 
-* Every gadget is the Pauli-frame gadget of `FTQCLean.FT.FTErrorCorrection`,
-  `FTQCLean.FT.FTMeasurement`, `FTQCLean.FT.FTPreparation` and `FTQCLean.FT.FTProtocol`. Its
-  locations are read off its fault type: one location per qubit of an ideal-with-errors
-  preparation (cat states, encoders), one per controlled gate of a cat-state measurement, one per
-  measured qubit, one per transversal two-qubit gate of a Bell measurement, one per qubit of a
-  transversal correction or storage step. On every branch the number of faults is *equal* to the
-  number of faulty locations.
+* Every gadget is the Pauli-frame gadget of `FTQCLean.FT.Gadget.FTErrorCorrection`,
+  `FTQCLean.FT.Gadget.FTMeasurement`, `FTQCLean.FT.Gadget.FTPreparation` and
+  `FTQCLean.FT.Gadget.FTProtocol`. Its locations are read off its fault type: one location per qubit
+  of an ideal-with-errors preparation (cat states, encoders), one per controlled gate of a cat-state
+  measurement, one per measured qubit, one per transversal two-qubit gate of a Bell measurement, one
+  per qubit of a transversal correction or storage step. On every branch the number of faults is
+  *equal* to the number of faulty locations.
 * The concrete protocol `PauliFrame.stdProtocol` is the protocol built in the proof of
   `PauliFrame.exists_ftProtocol`, written as a definition (generators chosen with
   `exists_generators`): Shor-verified preparation of `|0̄…0̄⟩` (Theorem 13.1), Knill measurement of

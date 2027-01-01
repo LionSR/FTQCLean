@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSS.NumData
-import FTQCLean.FT.Tower.Tableau.MeasEnc
+import FTQCLean.FT.Tower.Certificates.Tableau.MeasEnc
 
 /-!
 # The certificate of the fault-free fragments of a CSS code from kernel checks

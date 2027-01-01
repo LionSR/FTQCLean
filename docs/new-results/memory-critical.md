@@ -21,7 +21,7 @@ and $b>2A$ work for all sufficiently small $p$ in
 $$\frac{p(L+a)}{\log 2}\le f_* \le \frac{p(L+b)}{\log 2}.$$
 
 This is `StabCode.Memory.fraction_band` in
-[MemoryRateBand.lean](../../FTQCLean/FT/MemoryRateBand.lean).
+[FT/Memory/BlockSize/RateBand.lean](../../FTQCLean/FT/MemoryRateBand.lean).
 The [earlier finite band](memory-rate.md) has width $16p$. The
 new asymptotic width can be chosen arbitrarily close to
 $p\log_2(3e)\approx3.028p$, about **81% narrower**. The lower and
@@ -37,7 +37,7 @@ $$\frac{2}{(c-A)^2}\ \le\
  \liminf \frac{N_*(c)p}{L^2 Z}\ \le\
  \limsup \frac{N_*(c)p}{L^2 Z}\ \le\ \frac{2}{(c-2A)^2}.$$
 
-[MemoryCritical.lean](../../FTQCLean/FT/MemoryCritical.lean),
+[FT/Memory/BlockSize/Critical.lean](../../FTQCLean/FT/MemoryCritical.lean),
 `Active.critical`, states the bounds using arbitrary strict
 approximations to the endpoints, and includes an attainment proof.
 Thus a fixed additive check allowance above the sufficient threshold
@@ -66,7 +66,7 @@ If $0<p$, $p(1+u)<1$ and $pB<\log 2$, use
 $$n=\left\lceil\frac{Z+\log 2}{pg}\right\rceil,\qquad
  r_{\rm budget}=\left\lfloor\frac{np B}{\log 2}\right\rfloor.$$
 
-`Tilt.plan_works` in [MemoryTilt.lean](../../FTQCLean/FT/MemoryTilt.lean)
+`Tilt.plan_works` in [FT/Memory/CheckBudget/Tilt.lean](../../FTQCLean/FT/MemoryTilt.lean)
 guarantees a reliable code with at least $n-r_{\rm budget}>0$
 logical qubits. For $c>2A$ the choice $u=(c-2A)/(L+2\log3+1)$
 ensures $B\le L+c$. The proof bounds the exact weight tail beyond
@@ -78,16 +78,16 @@ and does not give a fast code search or decoder. The exact
 
 ## Why shorter blocks fail
 
-* [MemoryRatePressure.lean](../../FTQCLean/FT/MemoryRatePressure.lean)
+* [FT/Memory/BlockSize/RatePressure.lean](../../FTQCLean/FT/MemoryRatePressure.lean)
   shows that $x=kp$ satisfies $x/L\to\infty$ in every family
   attaining the leading check rate. Otherwise the attack just
   above the mean would already demand more check bits. This makes
   rounding a layer by one cost $o(x)$ in log volume.
-* [MemoryAdditive.lean](../../FTQCLean/FT/MemoryAdditive.lean)
+* [FT/Memory/BlockSize/Additive.lean](../../FTQCLean/FT/MemoryAdditive.lean)
   retains all $3^t$ Pauli labels and the binomial entropy at
   $t=\lfloor x\rfloor$. This forces $r\log2\ge np(L+A-o(1))$.
-* [MemoryCrowding.lean](../../FTQCLean/FT/MemoryCrowding.lean) and
-  [MemoryProbe.lean](../../FTQCLean/FT/MemoryProbe.lean) use
+* [FT/Memory/BlockSize/Crowding.lean](../../FTQCLean/FT/MemoryCrowding.lean) and
+  [FT/Memory/BlockSize/Probe.lean](../../FTQCLean/FT/MemoryProbe.lean) use
   $t=\lceil x(1+d/L)\rceil$, with $d=c-A+\eta$ for any fixed
   $\eta>0$. Eventually the $3^t\binom kt$ words on free sites
   outnumber the syndromes by at least a factor of two. At least
@@ -97,6 +97,6 @@ and does not give a fast code search or decoder. The exact
   $$2(1-py)(Z-\log(2y))\le x(y-1)^2.$$
   It loses no polynomial factor in $n$. This gives the lower
   constant even for $Z$ as small as $L+o(1)$.
-* [MemoryOffset.lean](../../FTQCLean/FT/MemoryOffset.lean) bounds
+* [FT/Memory/BlockSize/Offset.lean](../../FTQCLean/FT/MemoryOffset.lean) bounds
   the rounded plan. `Active.window` puts it together with the
   converse for a variable positive margin over $2A$.

@@ -3,30 +3,30 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TotalGates.Thirds
+import FTQCLean.Stabilizer.CheckCost.TotalGates.Thirds
 import FTQCLean.FT.Readout.TotalGates.Savings
 import FTQCLean.FT.Readout.TotalGates.Step
 import FTQCLean.FT.Readout.TotalGates.EdgeTest
 import FTQCLean.FT.Readout.TotalGates.Power
-import FTQCLean.Stabilizer.TotalGates.Oscillation
+import FTQCLean.Stabilizer.CheckCost.TotalGates.Oscillation
 import FTQCLean.FT.Readout.TotalGates.Cost
 import FTQCLean.FT.Readout.TripartiteLatin.PowerBudget
 import FTQCLean.FT.Readout.TripartiteLatin.Reduced
 import FTQCLean.FT.Readout.TripartiteLatin.FineStep
-import FTQCLean.Stabilizer.TripartiteLatin.Cluster
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Cluster
 import FTQCLean.FT.Readout.TripartiteLatin.FastOptimal
 import FTQCLean.FT.Readout.TripartiteLatin.Savings
 import FTQCLean.FT.Readout.TripartiteLatin.Faster
 import FTQCLean.FT.Readout.TripartiteLatin.Oscillation
 import FTQCLean.FT.Readout.TripartiteLatin.Optimal
 import FTQCLean.FT.Readout.TripartiteLatin.Limits
-import FTQCLean.Stabilizer.TripartiteLatin.Envelope
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Premium.Envelope
 import FTQCLean.FT.Readout.TripartiteLatin.Certificate
-import FTQCLean.FT.Readout.EdgeTest
-import FTQCLean.FT.Readout.PeakPrice
-import FTQCLean.Stabilizer.TripartiteLatin.Parity
-import FTQCLean.Stabilizer.TripartiteLatin.Square
-import FTQCLean.Stabilizer.TripartiteLatin.Flexible
+import FTQCLean.FT.Readout.Bounds.EdgeTest
+import FTQCLean.FT.Readout.Bounds.PeakPrice
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Construction.Parity
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Construction.Square
+import FTQCLean.Stabilizer.CheckCost.TripartiteLatin.Panels.Flexible
 
 /-!
 # Readout near and at one trillion logical qubits

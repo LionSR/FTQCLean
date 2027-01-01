@@ -165,7 +165,7 @@ limitations at low weight"). Prior partial result: Wang et al., arXiv:2601.15446
 for CSS codes in which every qubit is in exactly two `X` and two `Z` checks (they are generalized
 surface codes). No proof of the general case was found (arXiv search, web search).
 
-Proved in Lean (`FTQCLean/FT/NoGo/LevelBound.lean`, standard axioms only):
+Proved in Lean (`FTQCLean/FT/Limits/CodeBounds/LevelBound.lean`, standard axioms only):
 * `StabCode.exists_level_card_ge`: for a code encoding a qubit, every function that changes by at
   most `1` across each generator has a level set of at least `d` qubits.
 * `StabCode.sq_le_of_level_growth`: if the level sets grow by at most `C` per step, `d² ≤ 2Cn + C²`.
@@ -188,7 +188,7 @@ not formalized and not checked by computer:
 
 ### Weight-4 codes, graph case (proved in Lean, with stated hypotheses)
 
-`WeightFour.sq_le_of_graph` (`FTQCLean/FT/NoGo/WeightFourGraph.lean`, standard axioms only). Assume the
+`WeightFour.sq_le_of_graph` (`FTQCLean/FT/Limits/CodeBounds/WeightFourGraph.lean`, standard axioms only). Assume the
 qubits are the edges of a connected multigraph of degree at most `4`, every edge is linked at each of
 its ends to two other edges (consecutive on a closed walk of length at most `4`), and every generator
 acts on the edges at one vertex or on a closed walk of length at most `4`. Then a code encoding a
@@ -224,7 +224,7 @@ small to say anything about asymptotics and is neither evidence for nor against 
 
 ### The class of Wang et al. (proved in Lean, with extra hypotheses)
 
-`WeightFour.sq_le_of_css_twoX_twoZ` (`FTQCLean/FT/NoGo/WeightFourSurface.lean`, standard axioms
+`WeightFour.sq_le_of_css_twoX_twoZ` (`FTQCLean/FT/Limits/CodeBounds/WeightFourSurface.lean`, standard axioms
 only). For a CSS code with `X` and `Z` checks of weight at most `4`, every qubit in exactly two `X`
 and two `Z` checks, and `k ≥ 1`: `d² ≤ 128 n + 384`. Four extra hypotheses are stated explicitly: a
 `Z` check meets an `X` check in at most two qubits; no pinched vertices of degree at least `3`; no
@@ -273,7 +273,7 @@ sufficient for the non-existence of perfect covariant codes, also necessary? Dir
 `ρ ↦ (1 - p) ρ + p ZρZ` and `H = Z + X`, the HKS condition fails, yet no perfectly correctable
 isometric code with any noiseless ancilla is covariant for a non-scalar logical Hamiltonian
 (`CovariantHKS.no_perfect_covariant_code`, `CovariantHKS.hS_notMem_krausSpan`,
-`FTQCLean/FT/NoGo/CovariantHKS.lean`, standard axioms only). Reason: `Z = H/2 + (Z - X)/2` with
+`FTQCLean/FT/Limits/CodeBounds/CovariantHKS.lean`, standard axioms only). Reason: `Z = H/2 + (Z - X)/2` with
 `Z - X` anticommuting with `H`, so every eigenvector of `H` has `⟨Z⟩ = λ/2`, which differs between
 eigenvalues and breaks the Knill–Laflamme condition. On paper the same holds for `n` independent
 copies with `H = ∑ (Zᵢ + Xᵢ)`. The follow-ups arXiv:2111.06355 and arXiv:2111.06360 only remark that
@@ -291,7 +291,7 @@ classical information included. That conclusion needs noise on classical informa
 
 ### D2 follow-up: a criterion, and the n-qubit case
 
-`FTQCLean/FT/NoGo/CovariantCriterion.lean`, `CovariantHKS.hasPerfectCovariantCode_iff`: for one
+`FTQCLean/FT/Limits/CodeBounds/CovariantCriterion.lean`, `CovariantHKS.hasPerfectCovariantCode_iff`: for one
 finite-dimensional system `S` with Hamiltonian `H`, Kraus operators `K_a`, and a noiseless ancilla
 of any finite dimension, a perfectly correctable covariant code (logical Hamiltonian not a multiple
 of the identity) exists **iff** there are states `ρ`, `σ` supported in eigenspaces of `H` with
@@ -299,7 +299,7 @@ different eigenvalues such that `Tr(K_aᴴ K_b ρ) = Tr(K_aᴴ K_b σ)` for all 
 for (⇐) purifies `ρ` and `σ` into orthogonal parts of the ancilla `S ⊕ S` and encodes a qubit with
 `H_L = diag(l, m)`. The HKS theorem is recovered (`not_hasPerfectCovariantCode_of_mem_span`).
 
-`FTQCLean/FT/NoGo/CovariantNCopy.lean`, `CovariantHKS.NCopy.no_perfect_covariant_code_nCopy`: for
+`FTQCLean/FT/Limits/CodeBounds/CovariantNCopy.lean`, `CovariantHKS.NCopy.no_perfect_covariant_code_nCopy`: for
 `n` qubits with independent dephasing (`0 < p < 1`) and `H = ∑ᵢ (Zᵢ + Xᵢ)`, no perfect covariant
 code exists, by the criterion: `∑ᵢ Zᵢ` is in the Kraus span and has expectation `l / 2` in every
 state of the eigenspace of eigenvalue `l`. That the HKS condition fails for this family is argued
@@ -348,7 +348,7 @@ increased for qLDPC codes. Their length-optimal code (Thm 1.4) is not LDPC. The 
 follow-up (arXiv:2503.22651) uses subsystem wire codes or concatenation, with no LDPC claim for
 stabilizer codes. I found no later work.
 
-Partial answer, `FTQCLean/FT/NoGo/CopiesLocality.lean`: for linear rate the answer is no. `t`
+Partial answer, `FTQCLean/FT/Limits/CodeBounds/CopiesLocality.lean`: for linear rate the answer is no. `t`
 copies of an `[[m, k₀, d₀]]` code, each in its own `s × s` square (`s² ≥ m`), form an
 `[[t m, t k₀, ≥ d₀]]` code with the same generator weights and degrees and all interactions of
 `ℓ^∞` length `< s` (`StabCode.Copies.exists_copies_placed`, `exists_inSquare`). With good qLDPC

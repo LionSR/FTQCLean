@@ -178,7 +178,7 @@ So in 1D the start-up time `t₀ = ⌈w / v⌉` suffices, and clearing takes at 
 
 ## What is proved in Lean, and how it compares with the conjecture
 
-**Proved** (`FTQCLean/FT/Lake/InfAsymp.lean`, `LakeInf.exists_log_rpow_le_mean_time`):
+**Proved** (`FTQCLean/FT/LocalDecoder/Lake/InfAsymp.lean`, `LakeInf.exists_log_rpow_le_mean_time`):
 - **Setting.** The chain has `N` edges, and each edge is an error independently with probability
   `p`, for some `0 < p ≤ 1/416`. The decoder is `LakeInf.step`: every anyon moves one site
   towards the strictly nearer anyon, does not move on a tie, and edges are flipped by OR.
@@ -218,6 +218,6 @@ The comparison below was checked against the v4 text. The quotes are from arXiv:
   - Prove that the pattern collapses to one pair of anyons within `w = ε·6^l` of the `v = ∞` pair
     `{a_l, n^l − c_l}`, for any message history of bounded staleness. This would cover the
     background too.
-  - `LakeFin.pattern_slow_of_perturb` (`FT/Lake/FiniteVGerry.lean`) turns this into a lower bound
+  - `LakeFin.pattern_slow_of_perturb` (`FT/LocalDecoder/Lake/FiniteVGerry.lean`) turns this into a lower bound
     on the decoding time.
   - The collapse lemma is not proved; it is expected to need `v ≥ v₀` for an explicit `v₀`.

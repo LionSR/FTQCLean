@@ -5,8 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.GateSupport
 import FTQCLean.Circuit.Loss
-import FTQCLean.FT.AFT
-import FTQCLean.FT.Assumptions.NoiseModels
+import FTQCLean.FT.AlgorithmicFT.Propagation
+import FTQCLean.FT.Noise.Models.NoiseModels
 import FTQCLean.Semantics.CircuitBridge
 
 /-!
@@ -14,7 +14,8 @@ import FTQCLean.Semantics.CircuitBridge
 
 This module formalizes the **Delayed Atom-Loss Semantics** on the 3-level neutral-atom Hilbert
 space `LossSystem Q := ManyBody.Qudits Q 3` (`0, 1` computational states, `2` lost atom),
-bridging `FTQCLean.Circuit.Loss`, `FTQCLean.Semantics.CircuitBridge`, and `FTQCLean.FT.AFT`:
+bridging `FTQCLean.Circuit.Loss`, `FTQCLean.Semantics.CircuitBridge`, and
+`FTQCLean.FT.AlgorithmicFT.Propagation`:
 
 1. **Part 1 — Single-Site Atom-Loss Kraus Channel & Gate Deletion on `ManyBody.Qudits Q 3`**:
    defines the state-independent 3-level atom-loss Kraus family `siteLossKraus p` (survival
