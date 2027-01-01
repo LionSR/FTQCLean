@@ -93,5 +93,5 @@ Codes shown not to saturate:
 - The Zoo entry quantum_hamming is the Gottesman `[[2^r, 2^r - r - 2, 3]]` family
   (`Codes/Families/Gottesman.lean`); these codes do not saturate the quantum Hamming bound and
   are not listed above. The GF(4) family above is linked to quantum_perfect only.
-- The new modules under `Codes/Bounds/` and `Classical/{Plotkin,Griesmer,DelsarteLP}.lean`
+- The new modules under `Codes/Bounds/` and `Classical/{Bounds/Plotkin,Bounds/Griesmer,Weights/DelsarteLP}.lean`
   are not yet imported by the root `FTQCLean.lean`; regenerate it with `tools/gen_root.sh`.

@@ -123,4 +123,4 @@ certificate at length `6t − 2`), its corollary `QCode.le_card_add_one_div_six_
 2. **Find the certificate family.** Find closed-form shadow-LP certificates for `((6t − 2, 2, 2t + 1))` for all `t`. The exact certificates for `t ≤ 8` are the data to fit.
 3. **Extend Theorem 14 directly.** Prove Theorem 14 for states of the Bell form of §2: an impurity profile `A_{Ψ,w} = A_{C,w}` for `w ≤ d`, where `C` has `A = B` below `d`.
 
-See `docs/paper-gaps/rains99_thm15_impure.md`.
+See `docs/paper-gaps/rains99_thm15_impure.tex`.

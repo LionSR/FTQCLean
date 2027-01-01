@@ -72,7 +72,7 @@ via `Matrix` norms; and the intermediate value theorem on `unitInterval`.
 - `FT/Noise/BiasedNoise/PhaseCodeThreshold.lean` proves the threshold surface for **stochastic** biased
   noise at the gadget level, with the variant `bp = false` that has no bias-preserving `CNOT` and
   uses the measurement-based `CNOT`.
-- `FT/Tower/PhaseCode*.lean` gives whole-circuit thresholds for stochastic biased noise. These use
+- `FT/Tower/Codes/PhaseCode/` gives whole-circuit thresholds for stochastic biased noise. These use
   a transversal `CNOT` and do not model bias preservation of the `CNOT`.
 - `FT/Tower/Coherent.lean` and `CoherentClifford*.lean` give thresholds for coherent
   non-Markovian noise with a shared bath. These are unbiased: the faulty part of each location has

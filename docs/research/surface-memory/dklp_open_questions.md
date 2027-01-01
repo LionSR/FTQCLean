@@ -62,7 +62,7 @@ very much". But "we will still need a reservoir where we can dispose the entropy
 analogous to a magnetic domain with long-range order that encodes a robust classical bit?"
 - *Known since:* no-go for 2D stabilizer Hamiltonians, Bravyi–Terhal, arXiv:0810.1983; in 3D partial
   results, and preprints of 2026 with claims in both directions that we did not check.
-- *Library:* the 2D no-go (`FT/BravyiTerhal*.lean`: a logical operator built along a path of bounded
+- *Library:* the 2D no-go (`FT/Limits/CodeBounds/BravyiTerhal*.lean`: a logical operator built along a path of bounded
   energy) and the logarithmic barrier of the cubic code. 3D is open for us and not near our tools.
 
 **D6. Attractive defects. (Section X.C)**
@@ -93,7 +93,7 @@ chain can be found efficiently in the three-dimensional model that incorporates 
 **D9. The threshold for computation. (Sections IX and XI)**
 "There is also an accuracy threshold for universal quantum computation, but we have not calculated it
 carefully."
-- *Library:* thresholds for surface-code computation exist (`FT/SurfaceComputation*.lean`,
+- *Library:* thresholds for surface-code computation exist (`FT/Surface/Universal/Computation*.lean`,
   `FT/Threshold/`). A good value is a matter of constants (`threshold_values.md`).
 
 *Stated as facts, not as questions:* finite memory for the syndrome history ("quasilocally in time",

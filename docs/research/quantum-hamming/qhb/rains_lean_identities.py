@@ -1,4 +1,4 @@
-"""Symbolic checks of the two Z = 0 identities used in the Lean proof (rains_lean_plan.md, Status).
+"""Symbolic checks of the two Z = 0 identities used in the Lean proof (FTQCLean/Quantum/Code/Rains/Kernel.lean).
 
 Bound family (eps = +1) and shadow family (eps = -1); k1 = 10 - 11t, k2 = 2 - t; W = (2+X)^{-2t}.
 Checks R(X) w = 4 [k1 X(1+X) W + eps k2 X W + 2((2t+1)(1+X)(1+X+eps)W - (X(1+X)(1+X+eps)W)')]

@@ -1,4 +1,4 @@
-# Referee report: `abin_qnc1.md` §3 (Theorem 3.1, QNC¹ ⊆ Noisy_p[n^{O(polyloglog n)}]) and `paper-gaps/abin_input_convention.md`
+# Referee report: `abin_qnc1.md` §3 (Theorem 3.1, QNC¹ ⊆ Noisy_p[n^{O(polyloglog n)}]) and `paper-gaps/abin_input_convention.tex`
 
 **Referee.** An independent referee in another session. It is an AI session.
 

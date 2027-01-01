@@ -118,7 +118,7 @@ and none of this has been refereed.
    `pU (rzGate θ) ≤ (2 − √2)/4 < θ̃` for every `θ : ℝ` (`pU_rzGate_le_pU_T`, `sSup_pU_rzGate_eq`,
    `pU_rzGate_lt_thetaTilde`). Scope: Clifford operations are Clifford unitaries, as in the source; mixtures of
    non-unitary or adaptive stabilizer operations are not covered. Printed typo (θ̂ for θ̃):
-   `docs/paper-gaps/bcllsu06_theta_tilde.md`. Paper proof refereed with no error
+   `docs/paper-gaps/bcllsu06_theta_tilde.tex`. Paper proof refereed with no error
    (`referee_bcllsu06_upper.md`). A literature search found no earlier determination.
 
 0b. **Nemec–Tansuwannont's strengthened Hamming bound for degenerate codes holds for EVERY length
@@ -183,7 +183,7 @@ and none of this has been refereed.
    `noisyChoiOf_iSWAP_mem_biEnt_iff`, `noisyChoiOf_cnot10_mem_biEnt_iff`): non-entangling
    two-qubit Cliffords are bi-entangling for all `p ∈ [0, 1]`, while every entangling two-qubit
    Clifford has exact threshold `p ≥ (8 − 2√6)/5`. Paper proof refereed with no error
-   (`referee_vhp_cnot.md`); labelling slip in the source: `docs/paper-gaps/vhp04_bientangling_labels.md`.
+   (`referee_vhp_cnot.md`); labelling slip in the source: `docs/paper-gaps/vhp04_bientangling_labels.tex`.
    Not claimed: anything about classical simulability below the threshold, which bi-entangling
    does not characterize.
 
@@ -535,7 +535,7 @@ and none of this has been refereed.
    nonvanishing is not proved (audit round 8: the killed slice is exactly 0 and the ideal check
    resets the wrong slice before every round, so in effect a one-round bound). A Clifford-check
    version for general stabilizer codes, `CheckInstance.check_rounds_bound`
-   (FT/Postselection/{CheckFrame,CheckRound,CheckMagic,CheckInstance}, 1300 lines): for a code of
+   (FT/Postselection/MagicCheck/{Frame,Round,Magic,Instance}, 1300 lines): for a code of
    distance 3 with a check `(1+U)/2`, `U` a weight-preserving Clifford involution preserving the
    code (the GSJ-type `H_XY` check), coherent single-qubit data faults of any form, misreports and
    faulty syndrome rounds, all coefficients `≤ q`, after any `M` rounds the accepted component of
@@ -623,7 +623,7 @@ and none of this has been refereed.
    classes write the same record on different branches and add coherently: two faults of norm `η`
    in different classes whose sum has norm `2η` (three qubits, the record an orthogonal register).
    `AGP80.norm_add_sq_of_definite`: for inputs of definite syndrome the norms do add in quadrature,
-   so (80) is right there. On paper (docs/paper-gaps/agp05_syndrome_classes.md, not formalized):
+   so (80) is right there. On paper (docs/paper-gaps/agp05_syndrome_classes.tex, not formalized):
    restricting the quadrature to paths with no fault in a leading EC is valid, and the class of
    faults invisible inside the exRec forces `M ≥ M₀`, so the gain is a constant factor and the
    threshold for coherent noise stays quadratic in this framework. For a simplified Steane CNOT
@@ -960,7 +960,7 @@ and none of this has been refereed.
    condition uses `α − 1` where the paper has `2α − 2`. Novelty: nothing found in three searches.
 
 10a. **The memoryless sweep rule of the 3D toric code has a threshold with measurement errors.**
-   `SweepRule.sweep_threshold` (FT/SweepRule, about 2800 lines): 3D toric code on the periodic
+   `SweepRule.sweep_threshold` (FT/LocalDecoder/SweepRule, about 2800 lines): 3D toric code on the periodic
    cubic lattice, `L ≥ 8`, Z errors (loop sector). Every round has new errors, one noisy
    measurement of every check and one application of the Kubica–Preskill sweep rule in one of the
    eight directions (the rule is free at records it never sees and may change from round to round
@@ -979,7 +979,7 @@ and none of this has been refereed.
    probably covers this case.
 
 10c. **Toom-type local rules for toric codes in every dimension, and the 4D toric code in both
-   sectors, with measurement errors.** `SweepRule.Dim.threshold` (FT/SweepRule/Dim, about 2200
+   sectors, with measurement errors.** `SweepRule.Dim.threshold` (FT/LocalDecoder/SweepRule/HigherDimension, about 2200
    lines): the toric code on `(ℤ/L)^d`, `d > 0`, qubits on 2-faces, checks on edges; in every round
    new errors, one noisy measurement of every check and one application of a rule of the class
    `IsEroding` (a face is flipped only if both its forward edges are marked; a vertex whose marked
@@ -1002,7 +1002,7 @@ and none of this has been refereed.
 
 10d. **Sweep rules with changing directions: a period of order `log L` is necessary and sufficient
    for a threshold, on the 3D torus.**
-   `SweepRule.Balanced.no_threshold` (FT/SweepRule/Balanced, 652 lines): the same sweep-rule
+   `SweepRule.Balanced.no_threshold` (FT/LocalDecoder/SweepRule/Balanced*, 652 lines): the same sweep-rule
    memory as `SweepRule.sweep_threshold` (the 3D toric code with perfect or noisy measurements, any
    rule `IsSweep` in the direction of the round), but with directions that change so that the
    times of opposite directions in a plane differ by at most `m` at every time. For every
@@ -1034,7 +1034,7 @@ and none of this has been refereed.
 
 10e. **The toric code with Toom's rule, asynchronous: a threshold uniform in the update rate, so a
    time-independent local memory in the limit.** `SweepRule.Dim.async_threshold`
-   and `async_threshold_both` (FT/SweepRule/Async, about 2690 lines): on `(ℤ/L)^d`, `d ≥ 2`, qubits on faces, in each small
+   and `async_threshold_both` (FT/LocalDecoder/SweepRule/Async, about 2690 lines): on `(ℤ/L)^d`, `d ≥ 2`, qubits on faces, in each small
    step every face is active with probability `q`, independently of everything else, and an active
    face flips if both its forward edges are marked; errors are local stochastic with rate `p`.
    There are `p₀ > 0`, `Δ`, `b`, `L₀` depending on `d` only such that for `L ≥ L₀`,
@@ -1480,7 +1480,7 @@ and none of this has been refereed.
    twirled channel. Open: square-summable strengths for `k ≥ 3`, a hypergraph analogue of
    `haf² ≤ perm` (exact numerics up to 12 sites find no counterexample,
    `docs/research/baths/kbody_random_frames.md` §6). For an arbitrary finite bath and arbitrary
-   couplings (`FrameSquaring.twirled_errorProb_le`, FT/FrameSquaring*): if the fault paths of one
+   couplings (`FrameSquaring.twirled_errorProb_le`, FT/Hamiltonian/Twirling/FrameSquaring*): if the fault paths of one
    period are locally bounded with rate `ε`, random Pauli frames give
    `P(E ⊇ S) ≤ ((3/2)ε)^{2#S}`; `FrameSquaring.ptr_twirl_eq` shows these are the probabilities of
    the twirled channel, for any bath state. This answers, in the twirled setting (ideal frame gates,
@@ -1589,7 +1589,7 @@ and none of this has been refereed.
    not new).** `FluxToffoli.no_toffoli_of_solvable` (Quantum/FluxToffoli): for a solvable group no
    product of control fluxes, their inverses and fixed ancilla fluxes conjugates the target as
    Toffoli on the encoding `{b, aba⁻¹}`; Mochon (quant-ph/0306063, §V.A) argues this in prose
-   (`docs/paper-gaps/mochon04_solvable_toffoli.md`). `FluxToffoli.a5_toffoli`: an explicit Toffoli
+   (`docs/paper-gaps/mochon04_solvable_toffoli.tex`). `FluxToffoli.a5_toffoli`: an explicit Toffoli
    in `A5` on Ogburn–Preskill's basis (quant-ph/9712048, §7.4), 35 pull-throughs (theirs has 16,
    not read here). Not covered: conjugating elements differing by the centralizer, the target used
    as a source, Kuperberg–Samperton's link-complement model, and quantum universality for
@@ -1763,7 +1763,7 @@ and none of this has been refereed.
   Anshu–Chen–Liu–Nguyen–Pattison, whose mid-circuit initialization, input layer and classical
   decoding are replaced by in-circuit gadgets). ABIN's printed Theorem 4 formula claims this size
   at depth `O(log n)`, but their proof supports only `n^{polylog n}`; two ABIN paper gaps
-  (`docs/paper-gaps/abin_input_convention.md`: one wire per input bit cannot compute parity, which
+  (`docs/paper-gaps/abin_input_convention.tex`: one wire per input bit cannot compute parity, which
   also affects their quantum Theorem 4; the misprinted formula). ABIN's question whether the
   class is exactly QNC¹ (polynomial size) stays open. Ahn's 2004 thesis (unread, host blocked)
   claims a related depth blow-up. No Lean planned.
@@ -1790,7 +1790,7 @@ and none of this has been refereed.
   `n`, with no citation left** (`QCode.hamming_bound_qubit`, Quantum/Code/HammingBound/Every: `K ≥ 2` and
   distance `≥ d` give `K · V_{⌊(d−1)/2⌋}(n) ≤ 2^n`, Zhang–Chen's Theorem 1), from Rains's Thm 15,
   odd distance, for every `t` in Lean (`QCode.six_mul_sub_one_le_card_of_distGE`, Quantum/Code/
-  RainsFinal with RainsLift, RainsKernel, RainsLHS, RainsCert and ForMathlib/PowerSeries/
+  RainsFinal with RainsLift, RainsKernel, RainsLHS, RainsCert and ForMathlib/Algebra/{BinomialSubst,ChangeOfVariables}.lean
   BinomialSubst: one closed-form certificate at `n = 6t − 2` and the lift to shorter lengths). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
   with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
   at `t = 25` without a better length bound, but the exact qutrit shadow LP excludes lengths up
@@ -1844,13 +1844,13 @@ and none of this has been refereed.
   Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
   manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
   that this corollary holds for impure codes as well"), and v2 extends it to impure codes without a
-  written argument (`rains_thm15.md`, `docs/paper-gaps/rains99_thm15_impure.md`). The reduction to
+  written argument (`rains_thm15.md`, `docs/paper-gaps/rains99_thm15_impure.tex`). The reduction to
   Thm 14 via `(|0⟩|c₀⟩ + |1⟩|c₁⟩)/√2` works exactly for pure codes (`A_Ψ = x A_C + y (B_C − A_C)`).
   Not readable from here: Rains, IEEE TIT 44 (1998), and Nebe–Rains–Sloane Thm 13.4.1. So the
   quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
   `n` when `t ≤ 9` (exact Farkas certificates of the general-code shadow LP at `n = 6t − 2`, checked
   in integers, `qhb/rains_certs/`; in Lean for `t ≤ 9`, `QCode.six_mul_sub_one_le_card`,
-  Quantum/Code/RainsGeneral{,Eight,Nine}, the shorter lengths by a padding lift of the
+  Quantum/Code/Rains/{General,GeneralEight,GeneralNine}, the shorter lengths by a padding lift of the
   certificate).
   **New, on paper for every `t`, refereed** (`referee_rains_thm15.md`: correct, no gap)**:** the
   odd-distance part of Rains's Thm 15 for every qubit code, impure and nonadditive included (no
@@ -1863,7 +1863,7 @@ and none of this has been refereed.
   `Dm(i) = ∏_{k=t+1}^{3t+1}(i − 2k)`, `Dp(i) = Dm(i−1)`, weights `2^{2t}(3t+1−m)!/(t−m)!`, no
   free constants; at `n = 6t+3` every power of `4+3s` cancels and the residue integrands coincide
   exactly); checks exact for `t ≤ 40`. **In Lean for every `t`**
-  (`QCode.six_mul_add_four_le_card_of_distGE_even`, Quantum/Code/RainsEven{,LHS,Final}, 459
+  (`QCode.six_mul_add_four_le_card_of_distGE_even`, Quantum/Code/Rains/{Even,EvenLHS,EvenFinal}, 459
   lines, no added hypothesis, impure and nonadditive codes included). So the whole length bound
   of Rains's Thm 15 holds for impure codes; its first sentence as printed is
   `QCode.rains_theorem_fifteen`. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
@@ -1973,7 +1973,7 @@ and none of this has been refereed.
   anisotropy is essential. A short corollary of known facts in infinite volume (Kozlov–Vasiliev,
   Lebowitz–Maes–Speer, cited through Gács 2306.13226); new only for DKLP's rule in the 4D code,
   uniform in `L`. Not covered: independent symmetric noise. **In Lean**
-  (`SweepRule.Isotropic.no_threshold`, FT/SweepRule/Isotropic/{Plane,Compare,Gibbs,Seeds,
+  (`SweepRule.Isotropic.no_threshold`, FT/LocalDecoder/SweepRule/Isotropic/{Plane,Compare,Gibbs,Seeds,
   NoThreshold}, 1693 lines): for `0 < p < 1`, `ε > 0` and a window `w` there are `L₀, T₀`
   depending only on `p, ε, w` such that for every `L ≥ L₀`, every schedule of edge-disjoint
   classes in which each face is updated in every window of `w` steps (weaker than the note's
@@ -1999,13 +1999,13 @@ and none of this has been refereed.
   stands. Revised after the referee: late faults charged to the next round and sectors reduced
   separately give `κ = 55`, `β = 6` on paper (second referee report: correct; exact values `κ = 49`,
   `β = 6`, checked by an independent multi-round simulation). **In Lean for Pauli frames**
-  (`SweepRule.Unitary.frame_threshold`, FT/SweepRule/Unitary/{Frame,Reduction,Threshold}, 946
+  (`SweepRule.Unitary.frame_threshold`, FT/LocalDecoder/SweepRule/Unitary/{Frame,Reduction,Threshold}, 946
   lines, with `β = 7` and a crude cause count): for local stochastic faults of rate `p ≤ r^7` on
   the locations of `T` rounds, except with probability `2(T+1)L⁴(causes·r/θ)^{⌊L/4⌋/c}`, after
   `L + 1` clean rounds the `Z` errors are a boundary and the `X` errors a coboundary, for every
   choice of Pauli errors on the faulty locations. The gate action on frames (CCZ included) is a
   definition in Lean; **part B now proves it on Hilbert space**
-  (`SweepRule.Unitary.circuit_threshold`, FT/SweepRule/Unitary/{Hilbert,Circuit,Gates}, 848
+  (`SweepRule.Unitary.circuit_threshold`, FT/LocalDecoder/SweepRule/Unitary/{Hilbert,Circuit,Gates}, 848
   lines): with the CNOT and CCZ layers built from the library's `Clifford.cnot`/`Clifford.ccz` and
   the Hadamard layers from `Qubit.hadamard`, except with the same probability, for every choice
   of Pauli errors on the faulty locations and every code state `ψ`, the ancilla outcomes are
@@ -2352,7 +2352,7 @@ strengthenings merged from the textbook, constant-overhead, code-zoo, and adapti
 branches (now all built on `main` across 6,364 modules; see also `docs/strengthenings.md` and
 `docs/new-results/README.md`) are summarized below:
 
-* **Circuit-level surface-code thresholds beyond `1/760` (`FTQCLean/FT/FowlerCircuit/`).**
+* **Circuit-level surface-code thresholds beyond `1/760` (`FTQCLean/FT/Surface/FowlerCircuit/`).**
   Boundary-aware time-edge rates raise the proved threshold directly from Fowler's printed
   eight-step circuit (`1206.0800v2`, Fig. 2) from `1/980` to `1/960 > 1.04 × 10⁻³`
   (`FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side`, and directly with a fixed `p`-independent
@@ -2387,7 +2387,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
   `LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Message.sharp`). Classical memory
   between transitions is exponential in patch area, and the rolling-preparation converse uses
   location-dependent Pauli marks rather than homogeneous depolarizing noise.
-* **Constant-overhead fault tolerance on a physical clock register (`FTQCLean/FT/HGPSingleShot*.lean`,
+* **Constant-overhead fault tolerance on a physical clock register (`FTQCLean/FT/ConstantOverhead/HGP/`,
   `FTQCLean/FT/ConstantOverhead/HGP/CliffordT/ThresholdUniversal.lean`).** `SingleShotCSSFamily.constant_overhead_main` proves
   constant-overhead fault tolerance for quantum expander codes;
   `SingleShotCSSFamily.staggered_overhead_tower_noise` bounds width by `η / R · W` with Steane

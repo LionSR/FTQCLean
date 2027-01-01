@@ -54,7 +54,7 @@ prepares does.
 - **Upper end.** Wang–Wilde–Su, arXiv:1903.04483, §VII.A, state that the depolarized qutrit
   `T` gate becomes completely positive Wigner preserving (CPWP) "if the depolarizing noise
   parameter p is higher than or equal to 0.62". In their convention `ε = 9p/8`. The exact cutoff
-  is `p* = 8ε*/9 ≈ 0.64456`, not `0.62` (see `docs/paper-gaps/wws19_cpwp_cutoff.md`). So the
+  is `p* = 8ε*/9 ≈ 0.64456`, not `0.62` (see `docs/paper-gaps/wws19_cpwp_cutoff.tex`). So the
   qualitative narrowing below 78.6% has been in print since 2019. The exact value `ε*` and the
   coincidence above are not in print, as far as I found.
 - **Lower end.** Prakash–Saha, arXiv:2403.06228 (Quantum, 2025), distill `|M0⟩` (Howard–Vala's

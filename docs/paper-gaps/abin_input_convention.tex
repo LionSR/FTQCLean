@@ -1,0 +1,43 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{ABIN, quant-ph/9611028: the input convention under wire noise}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{false-source}{open}
+
+The paper is Aharonov--Ben-Or--Impagliazzo--Nisan, ``Limitations of Noisy Reversible Computation''.
+
+Definition 2 says that a reversible circuit $F$ implements $f$ ``if for every $x \in \{0,1\}^n$, the
+first output bit of F(x0) is f(x)''. Each input bit therefore sits on a single wire. In the noisy
+model each wire ``flips its value \ldots{} with probability p, each time unit'', and the inputs are
+present at time 0.
+
+Read literally, the model cannot compute parity, although parity is in NC$^1$. Under ABIN's timing
+the first gate layer acts before the first noise step. Each first-layer gate of arity $k$ touches
+at most $k$ input wires. After that layer, the information about those inputs is spread over at
+most $k$ wires, each damaged independently with probability $p$. Each group of at most $k$ input
+bits is then lost entirely with probability at least $(2p)^k$, up to the constant convention for
+flips. The advantage on parity is therefore at most $(1 - (2p)^k)^{n/k} \to  0$.
+
+This contradicts Theorem 1 and Corollary 1 (``Polynomial size noisy reversible circuits have
+exactly the power of (non-uniform) NC\^{}1''). It also breaks the quantum Theorem 4 and Corollary 2
+(QNC$^1$ $\ni $ parity): their simulation delays only the \textbar0$\rangle $ initializations, not the input bits.
+
+The proof of Theorem 1 (\S{}2) does ``replace each bit in R by 3\^{}d bits'', so it supplies $3^d$
+copies of each input bit. With the convention that each input bit is given in $r(n) = \mathrm{poly}(n)$
+copies at time 0, Theorem 1 and Corollary 1 hold. The same convention is needed in the quantum
+model; it is used in \leanid{docs/research/limits/abin_qnc1.md}, \S{}3.
+
+\textbf{A second gap: the Thm 4 formula.} The printed bound is size $O(s\cdot \mathrm{polylog} s)\cdot 2^{O(d\cdot \mathrm{polylog} d)}$
+and depth $O(d\cdot \mathrm{polylog} d)$. The proof uses Aharonov--Ben-Or concatenation, whose number of levels
+grows with the number of locations $v$ (quant-ph/9906129, Lemma 11, per the referee of
+\leanid{abin_qnc1.md}). The proof therefore gives depth $d\cdot \mathrm{polylog}(v)$ and size $2^{O(d\cdot \mathrm{polylog} v)}$,
+which is quasi-polynomial at $d = O(\log n)$, matching ABIN's own word in Corollary 2.
+\end{document}

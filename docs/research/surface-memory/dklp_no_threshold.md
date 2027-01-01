@@ -2,7 +2,7 @@
 
 **Status: proof on paper, 2026-12-25; refereed (`referee_dklp_no_threshold.md`: correct, three changes of wording,
 made here). In Lean: `SweepRule.Isotropic.no_threshold`
-(`FTQCLean/FT/SweepRule/Isotropic/`), with a weaker hypothesis on the schedule (every face occurs in every window of `w`
+(`FTQCLean/FT/LocalDecoder/SweepRule/Isotropic/`), with a weaker hypothesis on the schedule (every face occurs in every window of `w`
 steps), constants that are not explicit, and mean values of increasing functions in place of the coupling.** Source of the rule: E. Dennis, A. Kitaev,
 A. Landahl, J. Preskill, quant-ph/0110143 (DKLP), Section X.B. Background and literature search:
 `dklp_open_questions.md`. Checks by computer: `scripts/dklp_no_threshold_check.py`.

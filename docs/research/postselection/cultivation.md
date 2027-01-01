@@ -58,7 +58,7 @@ nothing about inputs that already cost faults to prepare.
 
 ## Every odd distance
 
-`FTQCLean/Stabilizer/OctagonCode/` defines a family of triangular `4.8.8` color codes, one for each
+`FTQCLean/Stabilizer/TopologicalCodes/ColorCode/Octagon*.lean` defines a family of triangular `4.8.8` color codes, one for each
 odd `d = 2 k + 1`, with `d² - d + 1` qubits.
 
 * `OctagonCode.numLogical_code`: one logical qubit.
@@ -384,7 +384,7 @@ factors of `M`" and a bound on the cost of undoing the syndrome of a cut.
 
 ## Theorem 1 of arXiv:2611.24852
 
-Formalized in `FTQCLean/FT/FaultCriterion/`. The results are those of the paper; the proof differs.
+Formalized in `FTQCLean/FT/Magic/FaultCriterion/`. The results are those of the paper; the proof differs.
 
 * `FaultCriterion.one_code_decides` (`Circuit.lean`): for a circuit of Clifford unitaries,
   postselected Pauli measurements and diagonal one-qubit gates that prepares a target `τ` and ends

@@ -16,7 +16,7 @@ Refereed: the version on `claude/eager-pasteur-1slsni` of 25 December 2026, with
 * **It also excludes `d = 2m + 2` for `n ≤ 6m + 3`.** The note proves only `n ≥ 6m − 1` for this distance, from `d ≥ 2m + 1`. So for `6m − 1 ≤ n ≤ 6m + 3` the case `d = 2m + 2` is open in the note.
 * The "Moreover" part, on codes that meet the bound, is not treated either.
 
-So the sentence "The statement is Theorem 15 of E. M. Rains" is wrong, and so is "Equivalently, `n ≥ 6t − 1` for `d = 2t + 1`" in `docs/paper-gaps/rains99_thm15_impure.md`.
+So the sentence "The statement is Theorem 15 of E. M. Rains" is wrong, and so is "Equivalently, `n ≥ 6t − 1` for `d = 2t + 1`" in `docs/paper-gaps/rains99_thm15_impure.tex`.
 
 *The even part is probably true too, with another certificate.* The same linear program with `K = 2` and `d = 2t + 2`, in floating point (HiGHS), for `t = 1, 2, 3`: infeasible for every `6t − 2 ≤ n ≤ 6t + 3`, feasible at `n = 6t + 4`. This is evidence for small `t`, not a proof.
 

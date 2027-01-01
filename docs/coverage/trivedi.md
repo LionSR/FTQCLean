@@ -14,9 +14,9 @@ Line numbers are those of the text extracted by `pdftotext -layout` (one line pe
 page headers included); labels are the notes' own. The NAT3045 notes of Summer 2025
 (`NAT3045-2025/Notes_*.pdf`) are an earlier version of the same course: every numbered item of
 them reappears, renumbered, in the 2026 notes, and they are covered through the 2026 rows. The
-lecture slides, tutorials and practice exams are not covered. The working document
-`docs/trivedi_coverage.md` groups the same material into units of work and lists the errors of
-the notes; this ledger is the row-by-row account.
+lecture slides, tutorials and practice exams are not covered. The errors
+found in the notes are listed under "Errors in the notes", and the main exclusions under
+"Excluded items".
 
 Audit revision: `1d4971d` (2026-12-09). Names below were read at that revision; every **done**
 row was checked against the Lean statement, not the name.
@@ -25,13 +25,56 @@ Status values: **done** (a Lean statement with no hypothesis absent from the sou
 the declaration is named), **restricted** (a Lean statement with an extra hypothesis or for a
 sub-case; the restriction is named), **open** (nothing), **excluded** (not a mathematical claim;
 reason given). A row whose printed claim is false and whose Lean statement is the corrected one
-is **done** with the correction named, when the paper-gap note listed in
-`docs/trivedi_coverage.md` records it; a degenerate case (zero code, empty family) excluded by a
+is **done** with the correction named, when "Errors in the notes"
+records it; a degenerate case (zero code, empty family) excluded by a
 library convention is not a restriction.
 
 Status count (recounted by script on 2026-12-30): 257 rows of the tables under
 "Section-by-section status", one status per row; **done** 239, **restricted** 1, **open** 0,
 **excluded** 17.
+
+## Errors in the notes
+
+| Place | Printed | Correct | Library | Note |
+|---|---|---|---|---|
+| Part 1, Thm 2.5 | degenerate iff the matrix `C` has full rank | degenerate iff `rank C < m` | `QCode.isDegenerate_iff_rank_lt` | — |
+| Part 1, Prop 3.9 | Hamming code is `[2^r−1, 2^r−r−1, 3]` for all `r` | needs `r ≥ 2` | `binaryHammingCode_hasParams` | — |
+| Part 1, Thm 4.3(a) | `−I ∉ S(C)` | fails for `C = 0` | `neg_one_mem_pauliStabilizer_iff` | — |
+| Part 1, proof of Thm 4.12 | `|Z(S)| = 4·2^(2n+r)` | `4·2^(n+k)` | `card_normalizer` | — |
+| Part 2, §3 | concatenated distance `> d₁d₂` | `≥ d₁d₂` | `StabCode.DistGE.concat` | — |
+| Part 2, Thm 6.7 | check weight ≤ max of the classical weights | ≤ sum of a row and a column weight | `rowWeightLe_hgpHX` and its three companions | `docs/paper-gaps/trivedi_hgp_check_weight.tex` |
+| Part 2, §6.4 | `n_Q = 2n(n−k)` | `n_Q = n² + (n−k)²` | `hgp_self_of_linearIndependent` | `docs/paper-gaps/trivedi_hgp_transpose_choice.tex` |
+| Part 1, Thm 2.10 | any two codewords | normalized codewords (the proof uses unit norm) | `QCode.DistGE.regionMatrix_eq_of_card_le` | `docs/paper-gaps/trivedi_local_indistinguishability_normalization.tex` |
+| Part 2, §2.3 | every syndrome has a preimage of weight `≤ d/2` | false in general; a decoder returning a word no heavier than the error suffices | `CSSCode.exists_toMatrix_mulVec_eq_of_two_mul_lt` | `docs/paper-gaps/trivedi_css_low_weight_preimage.tex` |
+| Part 2, §4.1 | the classical toric codes have distance 4 | `min(4, L)` (only the upper bound is formalized) | `minDist_ofCheck_starCheck_le` | `docs/paper-gaps/trivedi_classical_toric_distance.tex` |
+| Part 2, §5.6 | rotated code before boundary checks has `d = 2` | `d = 1` (a corner qubit lies in one face) | `distance_rotatedBulkCode` | `docs/paper-gaps/trivedi_rotated_bulk_distance.tex` |
+| Part 2, Thm 6.7 | `k = k_A k_B + k_Aᵀ k_Bᵀ` | `k_A k_Bᵀ + k_Aᵀ k_B` | `numLogical_toCSS_product` | `docs/paper-gaps/trivedi_hgp_logical_count.tex` |
+| Part 3, §2 | outcome `−1` of the `ZZ`-measurement protocol gives `R_θ|ψ⟩` | `e^{iθ} R_{−θ}|ψ⟩` | `zz_teleportation_one` | `docs/paper-gaps/trivedi_zz_teleportation_phase.tex` |
+| Recap, (3.2) | `k/n > 1 − (log₂ Vol − 1)/n` | `k ≥ n − 1 − log₂ Vol` | `LinearCode.varshamov_clog` | `docs/paper-gaps/trivedi_varshamov_form.tex` |
+| HGP notes, (2.6) | `C₁ ⊗ C₂` as the set of pure tensors | their span | `LinearCode.productCode` | `docs/paper-gaps/trivedi_product_code_span.tex` |
+| HGP notes, §3.1 | `C_B = Cᵀ` with `k_Q = k²` | `C_B = Cᵀ` gives `k_Q = 0`; `k²` holds for `C_B = C` | `numLogical_hgp_transpose_eq_zero`, `hgp_self_of_linearIndependent` | `docs/paper-gaps/trivedi_hgp_transpose_choice.tex` |
+| HGP notes, Lemma 3.1 proof | `H = [A Q]`, `P` of size `n × r` | after a column permutation; `P` is `n × (n−r)` | `add_hgpZDecoder_mem_C_Z` | `docs/paper-gaps/trivedi_hgp_decoder_matrices.tex` |
+| Quantum Tanner notes, §1 | B-edges `((g,10),(gb,11))` | `((g,01),(gb,11))` | `LeftRightCayley.edgesB` | `docs/paper-gaps/trivedi_left_right_cayley_edges.tex` |
+| Part 3, §1.3 | `(t+1)^L ≥ log T / log(p/p_th)`, `n^{(t+1)^L}` qubits | `(t+1)^L ≥ log(T p_th/ε) / log(p_th/p)`; `n^L` qubits per logical qubit, polylogarithmic overhead | `tvDist_le_of_pow_ge`†, `exists_level_tvDist_le_and_card_le`† | `docs/paper-gaps/trivedi_concatenation_levels.tex` |
+| Preliminaries, Def 1.3 | `P_i P_j = δ_ij I`, "positive-definite" | `δ_ij P_i`, positive semidefinite | — | — |
+| Preliminaries, Def 1.7 | fidelity as `min |⟨ψ_ρ|ψ_σ⟩|²` over purifications | `max`, unsquared (to agree with Thm 1.8) | — | — |
+
+These are typos or slips with an evident correction; each is handled as a local fix in the
+docstring of the declaration concerned. Where the formal statement differs from the printed one,
+the note in `docs/paper-gaps/` records the deviation. A row without a note is either a slip in a
+proof that no statement inherits, a printed claim whose formal statement follows Gottesman's
+book (and carries the book's own erratum, if any), or a Preliminaries item that belongs in
+QICLean. Part 3 §2.3, transversal `V` on codes of length `7 (mod 8)`, is recorded in
+`docs/paper-gaps/trivedi_transversal_v.tex`.
+
+## Excluded items
+
+| Item | Reason |
+|---|---|
+| Part 1 §1.1–1.2 explicit recovery circuits `U`, `E_X`, `E_Z` with ancillas | The library states recovery by Kraus families; the circuit pictures carry no further statement. Reconsider when a circuit layer exists |
+| Part 2 §5.5 topological rules (i)–(iv) | Stated informally in the notes, without a definition of the class of lattices they apply to |
+| Part 2 §6.3 and Recap §4, random regular graphs have `λ₂ ≲ 2√(Δ−1)`; Recap Lemma 3.1, Ramanujan graphs exist | Quoted without proof; enters as a hypothesis |
+| Part 3 remark, Clifford circuits of `O(n²/log n)` gates | Quoted without proof |
 
 ## Section-by-section status
 
@@ -55,7 +98,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Item | Status | Library / reason |
 |---|---|---|
 | Def 1.6 (L153), fidelity of pure states | **done** | `pureFidelity`† (QICLean) |
-| Def 1.7 (L159), fidelity as an optimum over purifications | **done** | `isGreatest_norm_star_dotProduct_purification`† (QICLean); the printed `min` and square are slips for `max`, unsquared (`docs/trivedi_coverage.md`) |
+| Def 1.7 (L159), fidelity as an optimum over purifications | **done** | `isGreatest_norm_star_dotProduct_purification`† (QICLean); the printed `min` and square are slips for `max`, unsquared (see "Errors in the notes") |
 | Thm 1.8 (L166), Uhlmann's formula `F = ‖√ρ√σ‖₁` | **done** | `isGreatest_norm_star_dotProduct_purification`†, `norm_star_dotProduct_le_rootFidelity`† (QICLean) |
 | L171, Bhattacharyya coefficient as classical fidelity | **done** | `bhattacharyya`† (QICLean `Channel/POVM/FuchsCaves.lean`) |
 | Thm 1.9 (L184), fidelity is the least Bhattacharyya overlap over POVMs | **done** | `isLeast_bhattacharyya_outcomeProb`†, `rootFidelity_le_bhattacharyya`†, `exists_bhattacharyya_eq_rootFidelity`† (QICLean) |
@@ -118,7 +161,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Def 2.4 (L367), degenerate code | **done** | `QCode.IsDegenerate` |
 | Example (L369), the three-qubit code is nondegenerate | **done** | `BitFlip3.not_isDegenerate_bitFlipErrors`, `BitFlip3.not_isDegenerate_X` |
 | Example after Def 2.4, Shor's code is degenerate (`Z₁` and `Z₂` act alike) | **done** | `Shor913.toMatrix_Z_mulVec_eq` |
-| Thm 2.5 (L374), degeneracy in terms of the rank of the error matrix | **done** | `QCode.isDegenerate_iff_rank_lt`; the printed "full rank" is the reverse of the true condition (`docs/trivedi_coverage.md`) |
+| Thm 2.5 (L374), degeneracy in terms of the rank of the error matrix | **done** | `QCode.isDegenerate_iff_rank_lt`; the printed "full rank" is the reverse of the true condition (see "Errors in the notes") |
 | Def 2.6 (L389), error detection | **done** | `QCode.detectable`, `QCode.Detects`, `QCode.mem_detectable_iff_forall_projMatrix_mulVec` |
 | L392, the tempting condition `Π E Π = 0` is wrong | **excluded** | A warning about a definition, with no claim beyond Def 2.6 |
 | Thm 2.7 (L405), detection condition `⟨ψ|E|ϕ⟩ = c_E⟨ψ|ϕ⟩` | **done** | `QCode.detectable`, `QCode.detects_span_iff` |

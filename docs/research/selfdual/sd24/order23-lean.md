@@ -1,6 +1,6 @@
 # Order 23: scripts behind the Lean certificate
 
-The Lean modules are `FTQCLean/Stabilizer/SelfDual24Order23{,Check,Data}.lean`. The scripts
+The Lean modules are `FTQCLean/Stabilizer/CodeFamilies/SelfDual24Order23{,Check,Data}.lean`. The scripts
 below produce the witness table and use the same bit-mask conventions as `SelfDual24Order23Check`.
 
 ## Scripts

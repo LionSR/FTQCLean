@@ -110,7 +110,7 @@ retrieved.
 * **Infinite speed.** Lake states it only informally (Fig. 1 and Fig. 3 captions): at `v = ∞` each
   anyon moves towards its nearest neighbour. At finite `v` it moves towards the nearest anyon in its
   past light front, possibly towards a site where an anyon was annihilated recently. The Lean modules
-  `FT/Lake/Inf*.lean` and `FT/Lake/Background*.lean` treat `v = ∞`.
+  `FT/LocalDecoder/Lake/Inf*.lean` and `FT/LocalDecoder/Lake/Background*.lean` treat `v = ∞`.
 
 ### What changes at finite `v`
 
@@ -199,7 +199,7 @@ The comparison below was checked against the v4 text. The quotes are from arXiv:
 - The Lean theorems refute the analogue of Conjecture 1 for the instantaneous-message automaton,
   on an open chain and on the ring `ℤ_N`. They do not refute Conjecture 1 as stated, which is about
   a fixed `v`, independent of `L`.
-- The ring version is proved (`FTQCLean/FT/Lake/Ring*.lean`):
+- The ring version is proved (`FTQCLean/FT/LocalDecoder/Lake/Ring*.lean`):
   - `LakeRing.step` is Lake's `v = ∞` rule on `ℤ_N` with cyclic distances.
   - `LakeRing.step_eq_lift` shows that it is the line step of a five-fold periodic lift,
     restricted to one period.

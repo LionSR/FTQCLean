@@ -1,0 +1,95 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Luo, arXiv:2611.41046: how the Lean proof differs from the paper}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{clarification}{resolved}
+
+The Lean files are in \leanid{FTQCLean/Quantum/BoundMagicQudit/}. They verify the paper's claim for
+odd $d \ge  5$: there is a Wigner-negative qudit state that stabilizer operations cannot distill.
+No step of the argument we formalized failed or needed an extra hypothesis. The proof differs
+from the paper's route in the following places.
+
+\begin{enumerate}
+\item
+  \textbf{The twirl is skipped.} The paper twirls $\sigma  = \lambda (|g\rangle \langle g|)$ to obtain its final state. The
+  negativity $W_\sigma (0) = -1/(4d)$ already holds for $\sigma $, and $\sigma  \in  B_1$. The Lean proof uses $\sigma $
+  directly (\leanid{Example.wigner_sigma}), so the twirl is not needed.
+\item
+  \textbf{The undistillability argument is quantitative.} The paper shows that pure states in $B_n$
+  are stabilizer states and concludes undistillability from the closure of $B_n$. The Lean proof
+  instead proves an explicit bound, $\langle \psi |\rho |\psi \rangle  \le  (1 + \mu )/2$ on $B_n$, where
+  $\mu  = \max_{u\ne 0} |\langle \psi |W_u|\psi \rangle |$ (\leanid{Gap.re_fidelity_le_of_mem_boundSet}). The bound uses the fact
+  that a PPT Weyl channel puts weight at most $1/2$ on each label. Closedness and compactness
+  of $B_n$ are not needed.
+\item
+  \textbf{Scope of targets.} \leanid{Gap.lean} and \leanid{StabPrime.lean} cover targets that are not eigenvectors of
+  any nontrivial Weyl operator (which, for one qudit of prime dimension, are all non-stabilizer
+  pure states). \leanid{MultiQudit.lean} (\leanid{BoundMagicQudit.exists_fidelity_gap_mem_boundSet},
+  \leanid{BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab},
+  \leanid{BoundMagicQudit.wigner_negative_not_distillable_prime_all},
+  \leanid{BoundMagicQudit.wigner_negative_exact_not_distillable_prime_all}) closes the multi-qudit
+  reduction for every odd prime $d \ge  5$ (and \leanid{pureProj_mem_boundSet_iff_pureStab} /
+  \leanid{exists_fidelity_gap_mem_boundSet} for every odd prime $d \ge  3$) and every finite register $\kappa $ by
+  explicit Clifford peeling of single-site $Z$ eigenvectors. \leanid{CompositeOdd.lean} settles composite
+  odd dimensions sharply:
+
+  \begin{itemize}
+    \item
+    \leanid{BoundMagicQudit.wigner_nonneg_of_pureProj_mem_boundSet} proves every pure state in $\mathrm{boundSet} d \iota $
+    is Wigner-positive for every odd $d \ge  1$;
+  \item
+    \leanid{BoundMagicQudit.pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree},
+    \leanid{BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab_of_squarefree}, and
+    \leanid{BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree}
+    extend Gross's discrete Hudson theorem, exact pure-state equality on $B_n^{(d)}$, and forward
+    VFGE Theorem 2 to \textbf{every squarefree odd $d$} via CRT tensor decomposition;
+  \item
+    \leanid{BoundMagicQudit.exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree},
+    \leanid{BoundMagicQudit.discrete_hudson_pureStab_iff_squarefree}, and
+    \leanid{BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab_iff_squarefree} prove that both statements
+    fail for every non-squarefree odd $d$ ($p^{2} \mid  d$, e.g.~$d = 9$), characterizing their exact
+    scope as $\mathrm{Squarefree} d$;
+  \item
+    via Choi's theorem (\leanid{ChoiRectangular.isKrausCP_iff_choiMatrix_posSemidef}),
+    \leanid{BoundMagicQudit.isCompact_pptOutputs},
+    \leanid{BoundMagicQudit.exists_fidelity_gap_of_pureProj_not_mem_boundSet},
+    \leanid{BoundMagicQudit.exists_fidelity_gap_mem_boundSet_of_squarefree},
+    \leanid{BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree},
+    \leanid{BoundMagicQudit.wigner_negative_not_distillable_squarefree_all}, and
+    \leanid{BoundMagicQudit.wigner_negative_exact_not_distillable_squarefree_all} upgrade Luo's full
+    multi-qudit VFGE converse from odd primes to \textbf{every squarefree odd dimension $d \ge  5$} and
+    every pure non-stabilizer target $\psi $ on every finite register $\kappa $;
+  \item
+    across \textbf{all odd dimensions $d \ge  1$} (prime, squarefree, or non-squarefree),
+    \leanid{BoundMagicQudit.wigner_nonneg_iff_exists_lagrangian_stabilizers} and
+    \leanid{BoundMagicQudit.pureProj_mem_boundSet_iff_wigner_nonneg} prove that pure states in $\mathrm{boundSet} d \kappa $
+    are precisely the Wigner-positive pure states (equivalently, Lagrangian Weyl stabilizer states
+    of size $d^{|\kappa |}$), and \leanid{BoundMagicQudit.wigner_negative_not_distillable_of_wigner_neg_all} /
+    \leanid{BoundMagicQudit.wigner_negative_exact_not_distillable_of_wigner_neg_all} prove for \textbf{every
+    odd $d \ge  5$} (with no primeness or squarefreeness hypothesis) that Luo's $\sigma $ cannot distill
+    any Wigner-negative pure target $\psi $ on any finite register $\kappa $.
+    What remains outside scope: non-squarefree odd $d$ counterexamples excluding Wigner-positive
+    non-Clifford subgroup states outside $B_n^{(d)}$ (which all lie in $B_n^{(d)}$ by
+    \leanid{pureProj_mem_boundSet_iff_wigner_nonneg}).
+  \end{itemize}
+\item
+  \textbf{The $d = 3$ case and structural barrier.} \leanid{DiscreteWigner.lean} proves that every
+  $\rho  \in  B_n^{(3)}$ (and every state reachable from it by stabilizer operations) has nonnegative
+  discrete Wigner function on every finite register (\leanid{BoundMagicQudit.wigner_nonneg_of_mem_boundSet_three},
+  \leanid{BoundMagicQudit.exists_wigner_neg_mem_boundSet_iff}), while $\mathrm{STAB}_n^{(3)} \subsetneq  B_n^{(3)}$ already
+  holds for every $n \ge  1$ (\leanid{BoundMagicQudit.stabSet_ssubset_boundSet_qutrit},
+  \leanid{BoundMagicQudit.qutrit_bound_magic_every_n}). Wigner-negative $d = 3$ bound magic outside
+  $B_n^{(3)}$ (Faisal, arXiv:2611.34921) remains outside scope. \leanid{DiscreteWigner.lean} also proves
+  the sharp $1 / d^n$ PPT Weyl weight bound (\leanid{BoundMagicQudit.IsPPTWeyl.le_inv_pow}), Gross's
+  discrete Hudson theorem (\leanid{BoundMagicQudit.pureProj_mem_pureStab_iff_wigner_nonneg}), and forward
+  VFGE Theorem 2 (\leanid{BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg}).
+\end{enumerate}
+\end{document}

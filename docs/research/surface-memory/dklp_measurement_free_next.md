@@ -3,7 +3,7 @@
 ## Summary of the results
 
 **The result.** A fixed circuit of preparations, CNOT, Hadamard and `CCZ` gates keeps the 6 logical qubits of the 4D toric code on `(ℤ/L)⁴`. It has no measurement, no classical computation and no decoder: Toom's rule is run by the gates. It has a threshold for stochastic Pauli noise, for arbitrary operators on random locations, for Hamiltonian noise with one environment that is
-never renewed, and for interactions between distant qubits. For power laws the condition `α > 4` is sharp for this scheme. All theorems below are in Lean, in `FTQCLean/FT/SweepRule/Unitary/`, with the standard axioms only.
+never renewed, and for interactions between distant qubits. For power laws the condition `α > 4` is sharp for this scheme. All theorems below are in Lean, in `FTQCLean/FT/LocalDecoder/SweepRule/Unitary/`, with the standard axioms only.
 
 **Common hypotheses.** `L ≥ 8`. A round has two half rounds (one for each sector) of 11 steps, with new ancillas in each. Noise acts after every step of `T` rounds; then `L + 1` rounds without faults follow. The data are encoded perfectly at the start. The error is the trace distance of data and a reference system `R` to the state before the circuit.
 

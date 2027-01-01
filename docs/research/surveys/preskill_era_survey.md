@@ -76,11 +76,11 @@ question; Bravyi–Kitaev distillation; the Razborov/KRUW upper bound; AME state
   electric charges and fusion, quant-ph/0306063); for nilpotent groups it is open.
 - **Done.** `FTQCLean/Quantum/FluxToffoli.lean`: Mochon's argument
   (`FluxToffoli.no_toffoli_of_solvable`) and a Toffoli gate in `A₅` certified by `decide`
-  (`FluxToffoli.a5_toffoli`); note `docs/paper-gaps/mochon04_solvable_toffoli.md`.
+  (`FluxToffoli.a5_toffoli`); note `docs/paper-gaps/mochon04_solvable_toffoli.tex`.
 
 ## Other candidates, with reasons not ranked
 - **The DKLP self-avoiding-walk bounds.** Already done on the coordination branch:
-  `ForMathlib/Combinatorics/SelfAvoidingCert*.lean`, `FT/Counting/Toric/DKLP.lean`,
+  `ForMathlib/Combinatorics/Walks/SelfAvoidingCert*.lean`, `FT/Counting/Toric/DKLP.lean`,
   `FT/Counting/Toric/SpacetimeDKLP.lean`, `docs/paper-gaps/dklp02_connective_constants.tex`.
 - **Optimal threshold equal to the Nishimori point; reentrance of the phase boundary.** DKLP §IV;
   Wang–Harrington–Preskill quant-ph/0207088. Genuinely open and out of reach. A medium side target
@@ -92,7 +92,7 @@ question; Bravyi–Kitaev distillation; the Razborov/KRUW upper bound; AME state
 - **The quantum capacity of the additive Gaussian channel.** Harrington–Preskill quant-ph/0105058 and
   GKP quant-ph/0008040. Whether `Q > 0` on `σ ∈ (0.6304, 0.7071)` is open (Lin 2612.04887,
   *unverified*). It needs infinite-dimensional tools.
-- **Local decoding in 4D** (DKLP). Largely resolved by Kubica–Preskill 1809.10145; `FT/Sweep/*`
+- **Local decoding in 4D** (DKLP). Largely resolved by Kubica–Preskill 1809.10145; `FT/LocalDecoder/SweepingMachine/*`
   exists.
 - **Preskill 1207.6131, Theorem 1** (`k`-body correlated noise). Proved on paper, not formalized,
   medium. It is next to the excluded AKP work; the library has `k = 2` in

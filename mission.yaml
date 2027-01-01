@@ -24,7 +24,7 @@ reading:
     covers: Surface codes, matching decoders and their threshold.
   - paper: arxiv/2103.06309
     title: "Breuckmann and Eberhardt: Quantum low-density parity-check codes"
-    covers: Codes with constant rate, for the tasks on constant overhead.
+    covers: Codes with constant rate, for constant overhead.
 
 tasks:
   # Theorems to prove, with what the library already has.
@@ -45,56 +45,6 @@ tasks:
       Done when: Lean proves the theorem for a universal gate set.
     why: The standard threshold proof for concatenated codes. Its number comes from a computer count that Lean can check.
     adds: A verified count of harmful fault pairs, for any small code.
-  - id: ftqc-quantum-hamming
-    title: The quantum Hamming bound for every qubit code
-    kind: formal
-    paper: arxiv/2606.15558
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Quantum/Code/HammingBound/Every.lean
-    summary: >-
-      Done. Theorem 1 of Zhang–Chen, K V_t(n) ≤ 2ⁿ for every qubit code ((n, K ≥ 2, d)), degenerate or not, for every
-      n and d (QCode.hamming_bound_qubit). It uses Rains' length bound (quant-ph/9611001, Theorem 15), proved for every
-      t from one closed-form shadow certificate per t (QCode.six_mul_sub_one_le_card_of_distGE, and the even distances
-      in QCode.six_mul_add_four_le_card_of_distGE_even). No written proof of Theorem 15 for impure codes was found
-      (docs/paper-gaps/rains99_thm15_impure.md). The quantum Hamming bound now holds at every
-      local dimension q ≥ 2. For q = 3 (arXiv:2606.22538v2, eq. (8)), QuditBridge.Middle.core and a strengthened
-      volume estimate settle the middle range (QCode.quditHammingBound_three', docs/new-results/qutrit-hamming.md).
-      For q ≥ 4 see QCode.quditHammingBound_four'. Rains Theorem 14 (QCode.rains_theorem_fourteen),
-      the full Theorem 15 "Moreover" (purity, evenness, Sh = B, unique extremal enumerators for all
-      impure/nonadditive ((6m-1, K>=2, 2m+1)) codes, and the exact <-> stabilizer even-subcode
-      characterization for every m >= 1), and the general/stabilizer Bell-pair equivalence to pure
-      Type II ((6m, 1, 2m+2)) codes are now all proved in Lean (Quantum/Code/Rains/EvenSubcode.lean,
-      Quantum/Code/Rains/TheoremFourteen.lean, RainsBellCorrespondence.lean).
-      Done when: Lean proves Theorem 1 for every n and d.
-    why: Settles whether degenerate codes can beat the quantum Hamming bound for qubits and qudits.
-    adds: Shadow linear-programming certificates for every length, and Rains' bound for general codes.
-  - id: ftqc-fowler-circuit
-    title: Fowler's surface-code threshold, from the circuit
-    kind: formal
-    paper: arxiv/1206.0800
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/Surface/FowlerCircuit/ResetThreshold.lean
-    summary: >-
-      Done. The error rate of each edge of the matching graph is derived from the circuit that measures the checks,
-      for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
-      does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex). A first-passage estimate
-      proves p ≤ 0.001082 for the printed eight-step circuit with a fixed integer-weight Edmonds decoder
-      (FowlerCircuit.eightStep_tvDist_firstPassage). The ordinary unit-weight decoder reaches 0.0009.
-      Done when: the threshold holds for the circuit in the paper with no assumption on the edges.
-    why: A proof that matching works above 1.04 × 10⁻³ directly from the printed circuit.
-    adds: The matching graph of a circuit, with its edge rates.
-  - id: ftqc-expanders
-    title: Quantum Tanner codes without assumptions
-    kind: formal
-    paper: arxiv/2202.13641
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/ConstantOverhead/QuantumTanner/Unconditional.lean
-    summary: >-
-      Done. QuantumTanner.RatioFamily.constant_overhead constructs codes at every fixed rate
-      between zero and one, with linear distance and a positive circuit threshold. The graph
-      construction uses SLThree.exists_fixed_degree and the distance proof uses weighted mixing.
-      There is no graph assumption. The stronger spectral estimate λ² ≤ 4Δ for the original
-      QuantumTannerExpanders remains open. See docs/new-results/tanner-ratio.md.
-      Done when: the theorem on constant overhead has no assumption about graphs.
-    why: Codes with constant rate and linear distance, and a simpler proof than the first one.
-    adds: Explicit expander graphs, which many other codes use.
 
   # An experiment to match with theory. Its data are open.
   - id: ftqc-neutral-atoms
@@ -110,18 +60,6 @@ tasks:
     adds: The circuit of a real experiment, and a link from measured data to the library.
 
   # Open problems.
-  - id: ftqc-distance-1152
-    title: Distance of the [[1152, 580]] code
-    kind: open problem
-    paper: arxiv/2604.16209
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Stabilizer/GroupAlgebra/Apm/ZhaoExact.lean
-    summary: >-
-      Done. The affine maps in Table A1 for P = 96 give exactly [[1152, 580, 12]].
-      ApmZhaoTableA1.distance_eq_twelve and numLogical_eq certify both parameters.
-      Each check matrix has rank 286 and kernel distance 12. The code corrects every set of five
-      arbitrary errors or eleven flagged erasures (docs/new-results/zhao-1152.md).
-      The different affine maps of ApmZhao1152 give distance six.
-    why: More than half of the qubits are logical, and the code was designed for atom arrays.
   - id: ftqc-composable-aft
     title: Composable proof of transversal algorithmic fault tolerance
     kind: open problem
@@ -136,23 +74,3 @@ tasks:
       distillation.
       Done when: there is a gadget and a threshold theorem that uses it.
     why: It would let one proof combine this fast scheme with other codes and with distillation.
-  - id: ftqc-realistic-threshold
-    title: A larger proven surface-code threshold
-    kind: open problem
-    uses: [ftqc-fowler-circuit]
-    summary: >-
-      Done (for the target > 1/760). Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻².
-      Circuit-derived rates and first-passage counting prove 0.001082 for the printed eight-step circuit and
-      0.00141 for six steps (FowlerCircuit.eightStep_tvDist_firstPassage, FowlerCircuit.sixStep_tvDist_firstPassage).
-      At p = 0.001, a million rounds and target 2⁻⁴⁰, the sufficient distances are 129 and 65 respectively.
-      Both require distance at least 15 for any syndrome decoder. At low noise ordinary blossom is
-      asymptotically optimal with leading distance 2(k + log₂ D)/log₂(1/p) for D rounds and target
-      2⁻ᵏ when log₂(1/p) = o(k + log₂ D). See docs/new-results/fowler-converse.md.
-      For repeated measurement without reset (arXiv:1009.3686, Fig. 1) the rates are 0.00173 for noiseless
-      preparation, 0.001589 for common operation rates, 0.00178 for balanced noise, 0.00229 for the ion-trap
-      ratios and 0.00117 for arbitrary wrong-projection and wrong-report splits. See FT/Surface/FowlerCircuit/Repeated/FirstPassage.lean
-      and FowlerCircuit.short_ionTrap_tvDist. The latter uses at most one twelfth as many subdivided
-      edges as the earlier region decoder. See docs/new-results/fowler-first-passage.md.
-      Remaining gap: closing more of the distance toward simulated ~10⁻² thresholds.
-      Done when: Lean proves a threshold above 1/760 for a stated circuit and noise model.
-    why: Present experiments work above the error rates that proofs cover.

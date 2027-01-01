@@ -1,6 +1,8 @@
 # The non-commuting Gaussian bath: paper analysis
 
-Status: paper only, nothing here is in Lean. It continues `commuting_bath_dephasing_memory`
+Status: paper analysis. `noncommuting_bath_proof.md` supersedes it where they differ, and the
+theorem is now proved in Lean (`finite_bath_memory` and `noncommuting_bath_memory`, §6 there), by a
+route that differs in places from this one. This analysis continues `commuting_bath_dephasing_memory`
 (`FTQCLean/FT/LocalDecoder/SweepingMachine/Environment/DephasingBathMemory.lean`), which assumes `Im⟨f_l, f_m⟩ = 0` for all pairs of
 locations. The question (E. Novais, E. Mucciolo and H. Baranger, arXiv:0710.1624, "NMB") is what
 happens when the couplings at different times do not commute.

@@ -1,12 +1,16 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 40 of the 275 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 43 of the 284 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
 The verdicts on the notes about the paper of Aharonov and Ben-Or are in
 [status.tsv](paper-gaps/status.tsv). They come from an audit in December 2026 that compared
 each note with the library, mostly without the text of the journal version.
+
+## [abin_input_convention](paper-gaps/abin_input_convention.tex)
+
+*false-source.* ABIN, quant-ph/9611028: the input convention under wire noise
 
 ## [abo08_computation_code](paper-gaps/abo08_computation_code.tex)
 
@@ -166,9 +170,17 @@ Proved so far: `HGPSSF.exists_good_flip23`.
 
 *false-source.* Tricycle codes: what is formalized
 
+## [mochon04_solvable_toffoli](paper-gaps/mochon04_solvable_toffoli.tex)
+
+*scope-restriction.* Mochon 2004, \S{}V.A: the solvable obstruction to a flux Toffoli gate is a prose argument
+
 ## [thm15_2_clause_i](paper-gaps/thm15_2_clause_i.tex)
 
 *scope-restriction.* Theorem 15.2 (i): Clifford$+T$ words of length $O(\log 1/\delta)$ rest on the Ramanujan property
+
+## [wws19_cpwp_cutoff](paper-gaps/wws19_cpwp_cutoff.tex)
+
+*false-source.* Wang--Wilde--Su, arXiv:1903.04483, \S{}VII.A: the CPWP cutoff of the noisy qutrit T gate
 
 ## [xu24_hgp_clifford_generation](paper-gaps/xu24_hgp_clifford_generation.tex)
 

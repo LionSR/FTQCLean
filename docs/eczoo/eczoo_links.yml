@@ -2113,7 +2113,7 @@ links:
 - group: Qudit and Galois-qudit codes
   code_id: galois_polynomial
   relation: special-case
-  file: FTQCLean/FT/AharonovBenOr/PolynomialCSS.lean
+  file: FTQCLean/FT/AharonovBenOr/Gadget/Syndrome/PolynomialCSS.lean
   lean: [FTQCLean.AharonovBenOr.polynomialCSS, FTQCLean.AharonovBenOr.polynomialCSS_numLogical,
          FTQCLean.AharonovBenOr.polynomialCSS_distance,
          FTQCLean.AharonovBenOr.polynomialCSS_corrects_siteErrors]

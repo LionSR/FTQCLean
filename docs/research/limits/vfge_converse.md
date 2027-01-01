@@ -13,7 +13,7 @@ Luo (arXiv:2611.41046, unrefereed) claims a counterexample for every odd `d ≥ 
 construction follows the qubit bound-magic construction of Kitzinger, Eisert and Kunjwal
 (arXiv:2611.34872). The Lean files verify Luo's claim for odd `d ≥ 5`. The `d = 3` case is out
 of scope. Differences from the paper's route are listed in
-`docs/paper-gaps/luo_vfge_converse.md`.
+`docs/paper-gaps/luo_vfge_converse.tex`.
 
 ## What is proved
 

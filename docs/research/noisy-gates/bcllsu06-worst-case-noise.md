@@ -5,7 +5,7 @@ computation", arXiv:quant-ph/0604141v2, Section 5, paragraph "Worst case noise".
 `θ̃ = sup_{U∈SU(2)} p_U`, where `p_U` is the least noise `p` for which some CPTP `E_U` makes
 `ρ ↦ (1 − p)UρU* + pE_U(ρ)` a probabilistic mixture of Clifford operations. They prove
 `21% ≈ (1 − 1/√3)/2 ≤ θ̃ ≤ (3/4)θ̂ ≈ 34%` and leave the precise value open (see
-`docs/paper-gaps/bcllsu06_theta_tilde.md` for the θ̂/θ̃ typo).
+`docs/paper-gaps/bcllsu06_theta_tilde.tex` for the θ̂/θ̃ typo).
 
 ## Proved in Lean
 

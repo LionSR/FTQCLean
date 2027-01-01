@@ -22,9 +22,9 @@ Fragments `Frag Q`, circuits `Circ Out`, the noisy model `pauliModel`, the recor
   extended rectangles (`Gadgets.hframe_of_isFT`, any `t`; the fault count of a good truncated
   exRec is `Gadgets.count_le`, and the logical frame of a block within `t` errors is
   `Gadgets.lfr V t`). The distance is a separate hypothesis, not a field of `IsFrameLogical`.
-* Quantum side (`Noiseless/*`): `IsLogical` gives the simulation relation, hence the
+* Quantum side (`Gadgets/Noiseless/*`): `IsLogical` gives the simulation relation, hence the
   noiseless simulation, and `IsLogical.SupportedIn R Rec` gives `RecordsIdeal`;
-  `Noiseless/OutBlock.lean` gives the state of a block that is acted on and never measured at the
+  `Gadgets/Noiseless/OutBlock.lean` gives the state of a block that is acted on and never measured at the
   end of the encoded circuit, the encoder with the tracked frame
   (`IsLogical.placeAlong_blockAt_mulVec_compile_eq_zero`).
 * `Threshold`: the theorem, with the hypotheses `IsWellFormed`, `IsFT t`,
@@ -34,7 +34,7 @@ Fragments `Frag Q`, circuits `Circ Out`, the noisy model `pauliModel`, the recor
   `t = 1`. `Overhead`: the doubly exponential form `|C₀| p_th (p / p_th) ^ ((t + 1) ^ l)` and the
   polylogarithmic overhead with exponent `log rectBound / log (t + 1)` (AGP Theorem 4).
 
-## Layer 2: generic discharge of the hypotheses (to build)
+## Layer 2: generic discharge of the hypotheses
 
 Each item is a theorem about an arbitrary fragment or an arbitrary stabilizer code.
 
@@ -96,7 +96,7 @@ encoders of measured blocks: `FT/Tower/Certificates/Tableau/MeasEnc.lean` (done)
 `Frag.ECWF`, checked through the short lists of kinds on each qubit,
 `Frag.qubitWF_iff_touching`) plus transversality and kind checks on the other gate
 fragments; for columnwise fragments these hold outright (`FT/Tower/CSS/Columnwise.lean`).
-Not yet generic: the `IsLogical` field.
+The `IsLogical` field comes from a tableau certificate through 2c.
 
 ### 2c. Stabilizer semantics of fragments
 
@@ -122,7 +122,7 @@ whose result is (generators of the output encoder, with the frame predicted by `
 with junk defined generically from the ancilla part, and `SupportedIn` holds for
 `R :=` the records on which all detectors vanish. So `R` and `Rec` are not chosen per code:
 they are the detector-consistent records of the fragment (`Tableau.detRecords`).
-`FT/Tower/Tableau/{Signed,Run,Sound,Unique,Logical,Gadgets}.lean`.
+`FT/Tower/Certificates/Tableau/{Signed,Run,Sound,Unique,Logical,Gadgets}.lean`.
 
 ### 2d. Tracking rules
 
@@ -139,20 +139,20 @@ stated over `Symp` and finite types; kernel evaluation needs lists and bit masks
 generic bridge: a numbering `Num` of the qubits of a fragment, computable mirrors of the
 functions above, and equalities between the mirrors and the abstract functions, proved once.
 A check is then a `decide` on a closed term. Long fragments are checked in chunks composed
-by the soundness theorems. `FT/Tower/Reflect/*.lean`; `Reflect/Num.lean` is the frame part.
+by the soundness theorems. `FT/Tower/Certificates/Reflect/*.lean`; `Certificates/Reflect/Num.lean` is the frame part.
 `Reflect.Num.mem_sigList` (`FT/Tower/Certificates/SigCheck.lean`) lists the encoded single-fault signatures of
-a numbered fragment; `Steane/SigCheck.lean` uses it to re-derive the `t = 1` error correction of
+a numbered fragment; `Codes/Steane/SigCheck.lean` uses it to re-derive the `t = 1` error correction of
 the Steane instance (`Steane.ec_isFTEC_sigCheck`). `FT/Tower/Certificates/SigSweep.lean` computes the same
 signatures by one backward sweep of the fragment (`Reflect.sweepSigs`,
 `Reflect.Num.mem_sweepSigs`): the signature is read through functionals (a Pauli mask paired with
 the final frame plus a parity of the record), propagated backwards through the instructions. The
-Steane instances `Steane.ec_isFTEC_sweep` (`Steane/SweepCheck.lean`) and
-`Steane.prepZero_faultSets_sweep` (`Steane/PrepSweep.lean`, an instance of
+Steane instances `Steane.ec_isFTEC_sweep` (`Codes/Steane/SweepCheck.lean`) and
+`Steane.prepZero_faultSets_sweep` (`Codes/Steane/PrepSweep.lean`, an instance of
 `Frag.faultSets_of_check`) use it. `FT/Tower/Certificates/CosetTable.lean` reads `PassesFilter` and `Decodes`
 off two coset-leader tables of masks indexed by syndromes, with the test of each lookup in the
 check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
 
-## Layer 3: constructions for families of codes (to build, after layer 2)
+## Layer 3: constructions for families of codes
 
 * CSS codes: transversal `CNOT` and transversal measurements from 2b with no code-specific
   check; Steane error correction and verified preparation of `|0̄⟩`, `|+̄⟩` as functions of
@@ -206,7 +206,7 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   locations as a well-formed fragment `Frag.restrict`, `Frag.restrict_wellFormed`, and `ecAcc` as
   a rule on their record flip), `CertificatePE.frame_ecAttempt` and
   `CertificatePE.accRec_decode_ecAttempt`; for `[[17, 1, 5]]`, `D5.ecSelRec`
-  (`D5/ECSelAttempt.lean`). The level `k` model `Gadgets.selLevel` (`Post/SelLevel.lean`): locations
+  (`Codes/D5/ECSelAttempt.lean`). The level `k` model `Gadgets.selLevel` (`Post/SelLevel.lean`): locations
   of `compile^[k] C` with one attempt index per level, acceptance at depth `j` read from the record
   decoded through `j` levels, and at level `1` equivalent to `selModelE`
   (`Gadgets.levelReduces_selLevel_one_selModelE`). Blocks on fresh qubits (`Frag.Block`):
@@ -219,12 +219,12 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   rules at the base level (`Post/SelLevelAcc.lean`: `CertificatePE.decN_add_flip`,
   `CertificatePE.exists_siteAcc_succ_iff`, `Gadgets.ecAccRec_add_flip`), and the step from level
   `1` to level `0` is the one-level theorem (`CertificatePE.levelReduces_selLevel_one_zero`); for
-  `[[17, 1, 5]]` the verified ancillas act on ancillas only and come first (`D5/SelAncEC.lean`).
+  `[[17, 1, 5]]` the verified ancillas act on ancillas only and come first (`Codes/D5/SelAncEC.lean`).
   For `[[17, 1, 5]]` the base hypotheses on the record rules are discharged: the parities of the
   verifications are detectors of the tableau run of the fresh fragments, one kernel decision per
-  preparation, so they vanish on the fault-free records (`D5/PrepDetectors.lean`:
+  preparation, so they vanish on the fault-free records (`Codes/D5/PrepDetectors.lean`:
   `D5.detOK_zero`, `D5.detOK_plus`, `D5.acc_add_of_recLaw_ne_zero`; about 6.4 GB to build); the two
-  verified preparations are blocks of the verified ancillas (`D5/SelAncDetectors.lean`:
+  verified preparations are blocks of the verified ancillas (`Codes/D5/SelAncDetectors.lean`:
   `D5.zeroBlock`, `D5.plusBlock`, `D5.ecAccFlip_add_of_recLaw_ne_zero`), giving
   `D5.exists_siteAcc_succ_iff` without hypotheses and the step from level `1` to level `0` of the
   model `selLevel` with selection data `D5.selRules` at rate `92231275465 q ^ 3`
@@ -255,16 +255,16 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   block; `Post/SelLevelExRecSize.lean`: `Gadgets.card_selCopyExRec_le_sq`) and the reduction at
   the rate `C((m + 1) ^ 2 * exRecBound, t + 1) q ^ (t + 1)` for every `k`
   (`Post/SelLevelUniform.lean`: `CertificatePE.levelReduces_selLevel_succ_uniform`). For
-  `[[17, 1, 5]]` (`D5/SelLevelTower.lean`: `D5.ec_cover`, `D5.levelReduces_selLevel_succ`,
+  `[[17, 1, 5]]` (`Codes/D5/SelLevelTower.lean`: `D5.ec_cover`, `D5.levelReduces_selLevel_succ`,
   `D5.levelReduces_selLevel_succ_uniform` at `2490851156556 q ^ 3`) the threshold theorem for
-  every well-formed circuit (`D5/Threshold.lean`: `D5.one_div_lt_thresholdRate_sel`, threshold
+  every well-formed circuit (`Codes/D5/Threshold.lean`: `D5.one_div_lt_thresholdRate_sel`, threshold
   `2490851156556^{-1/2} > 1/1580000`; `D5.tvDist_selLevel_le`,
   `D5.tvDist_selLevel_le_thresholdRate`, `D5.toleratesRate_selLevel`). Fault-set check of a postselected preparation
   (`Post/PairCheck.lean`: `Frag.faultSetsPost_of_check2`, `Post.postCheck2`,
   `Gadgets.isPPPPost_PCPPost_of_faultSets`, `Reflect.lookAny`, `Reflect.lookW`) and the
   postselected certificate from wide checks (`Post/CertificatePW.lean`: `CSS.ChecksPW`,
-  `CSS.certificatePW`). Instance `[[17, 1, 5]]` (`D5/PostPrep.lean`, `D5/PostCheck.lean`,
-  `D5/Certificate.lean`): the postselected PPP and PCP conditions of the verified preparations
+  `CSS.certificatePW`). Instance `[[17, 1, 5]]` (`Codes/D5/PostPrep.lean`, `Codes/D5/PostCheck.lean`,
+  `Codes/D5/Certificate.lean`): the postselected PPP and PCP conditions of the verified preparations
   at `t = 2` are kernel checks (`D5.zero_faultSetsPost`, `D5.plus_faultSetsPost`);
   `D5.certificateP` and `D5.levelReduces` take the wide checks `CSS.ChecksCoreW` of the data and
   fault tolerance of the error-correction fragment as hypotheses. Postselected error correction
@@ -274,18 +274,18 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   `CSS.certificatePWE`; the selection model `Gadgets.selModelE` (spare attempts at every
   preparation and at the selected locations of every error correction), which reduces to
   `pauliModel C` at rate `C((m + 1) exRecBound, t + 1) q ^ (t + 1)`
-  (`CertificatePE.levelReduces_selModelE`). For `[[17, 1, 5]]`, `D5/CertificateE.lean`
+  (`CertificatePE.levelReduces_selModelE`). For `[[17, 1, 5]]`, `Codes/D5/CertificateE.lean`
   (`D5.certificatePE`, `D5.levelReducesE`) takes the wide checks and the postselected fault
   tolerance of the error-correction fragment as hypotheses. The concrete error-correction
   fragment `D5.ecFrag` (Steane error correction with the two verified preparations embedded,
-  `D5/ECFrag.lean`, `D5/ECSim.lean`) has postselected fault tolerance by simulation to
-  `PauliFrame.steaneEC` (`D5.ec_isFTEC`, `D5/ECFT.lean`); `D5/CertificateEC.lean` computes
+  `Codes/D5/ECFrag.lean`, `Codes/D5/ECSim.lean`) has postselected fault tolerance by simulation to
+  `PauliFrame.steaneEC` (`D5.ec_isFTEC`, `Codes/D5/ECFT.lean`); `Codes/D5/CertificateEC.lean` computes
   `exRecBound = 2737` and gives `D5.levelReducesEC` with the wide checks `core` as the only
-  hypothesis (rate `92231275465 q ^ 3` with three attempts, below `q` for
+  hypothesis, which `D5.core` supplies (rate `92231275465 q ^ 3` with three attempts, below `q` for
   `0 < q ≤ 1 / 350000`).
 * The CSS-family constructor: `FT/Tower/CSS/` (`CSS.Data`, `CSS.gadgets`, `CSS.Checks`,
   `CSS.certificate`; for `t` errors `CSS.ChecksT` and `CSS.certificateT` in
-  `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`D5/Verification.lean`); the postselected preparations are done (`D5/PostCheck.lean`), the error-correction fragment and its postselected fault tolerance are done (`D5/ECFT.lean`), the wide checks are open (AGP coverage, unit 15). Proved once
+  `CSS/CertificateT.lean`, sharing the `t`-independent checks `CSS.ChecksCore`). Status: done for self-dual CSS codes and `t = 1`. Wide fragments (any number of qubits): `CSS.WNumbering`, `CSS.ChecksCoreW`, `CSS.ChecksTW`, `CSS.certificateTW` (`CSS/NumCertW.lean`, `CSS/CertificateW.lean`), the same checks with searches that have no 64-qubit bound. Steane error correction with the code's own preparation gadgets is FTEC at `t` once the preparations have PPP and PCP at `t` (`CSS.ChecksT.steaneEC_isFTEC`, `CSS.ChecksTW.steaneEC_isFTEC` in `Codes/D5/SteaneEC.lean`, from `PauliFrame.steaneEC_isFTEC`). For `t = 2`, the code-level fields for the `[[17, 1, 5]]` color code (`dist`, the decoder fields, `IsWordDecoder`) are in `FT/Tower/Codes/D5/`, with the generic check-and-correct transfer lemmas for ancilla verification in decoding form (`Codes/D5/Verification.lean`); the postselected preparations are done (`Codes/D5/PostCheck.lean`), the error-correction fragment and its postselected fault tolerance are done (`Codes/D5/ECFT.lean`), the wide checks are `D5.core` (`Codes/D5/Core.lean`). Proved once
   (`CSS/Gadgets.lean`, `CSS/Logical.lean`, `CSS/Certificate.lean`): the transversal gate and
   measurement fields of the certificate (`gate_transversal`, `gate_track`, `gate_action`,
   `w_V`, `w_dual`, `meas_read`, `meas_flip`, `part_le`, `dec_V`, `dec_dual`, `meas_single`),
@@ -302,7 +302,7 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   lists of kinds and qubits (`Frag.Iso.ofCodes`). The masks, the descriptions of the outputs
   and the checks are generic (`CSS.Numbering.kindOK`, `CSS.Numbering.ecOK`); the Steane
   instance supplies the numbering `Steane.steaneNum` and the listed parities
-  (`Steane/Cert.lean`).
+  (`Codes/Steane/Cert.lean`).
 
 ### Checklist for a new self-dual CSS instance
 
@@ -359,7 +359,7 @@ remain instance statements.
 
 ## Layer 4: instances
 
-One directory per code (`FT/Tower/Steane/`): the fragments, the certificate, the numerical
+One directory per code (`FT/Tower/CSS/Circuits/Steane`): the fragments, the certificate, the numerical
 threshold. The Steane instance is complete: `Steane.steaneCertificate : steane.Certificate`,
 and `steane_toleratesRate` is `steaneCertificate.toleratesRate` (no hypothesis), with
 `steaneCertificate = CSS.certificate Steane713.isSelfDual steaneChecks`. No lemma in an instance
@@ -627,13 +627,13 @@ core and changes nothing in it.
   fault-free gadget on the normalizer and on the errors of weight at most `t`, by additivity),
   `forall_mem_of_le_span` (the logical clauses on a spanning set); the hypothesis at level `0`
   from the single-qubit `Z` errors (`OutCirc.comap_outFrame_mem_of_zAt`).
-- The Steane instance of the tower (`Steane/Unencode.lean`, `Steane/UnencodeDecoding.lean`,
-  `Steane/UnencodeTower.lean`): the decoding gadget `Steane.steaneUnenc` (the inverse of an
+- The Steane instance of the tower (`Codes/Steane/Unencode.lean`, `Codes/Steane/UnencodeDecoding.lean`,
+  `Codes/Steane/UnencodeTower.lean`): the decoding gadget `Steane.steaneUnenc` (the inverse of an
   encoder with logical input on qubit `4`, the transfer to a fresh ancilla, and the measurement
   of the two syndromes; the circuit is our choice, Gottesman fixes only `E⁻¹`), well formed
   (`steaneUnenc_isWellFormed`), with `IsDecoding` for `t = 1` and the majority rules
   (`steaneUnenc_isDecoding`) and `SupportedIn` for the records of zero syndrome
-  (`steaneUnenc_supportedIn`). The Steane tower (`Steane/WaitTower.lean`) is
+  (`steaneUnenc_supportedIn`). The Steane tower (`Codes/Steane/WaitTower.lean`) is
   `Gadgets.Unenc.levW` with these gadgets at `t = 1` and `D = 307`, with every certificate
   discharged: it is sound (`Steane.isSound_steaneLevW`, `Steane.tower_isUnencodingSound`),
   prepares the state of its preparation (`Steane.tower_prepares`), and has quality modulo the pair

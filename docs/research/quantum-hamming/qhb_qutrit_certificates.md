@@ -3,7 +3,8 @@
 Status: **computation done for `t ≤ 10` (not 15: time box); verdict negative.**
 No qubit-style closed-form
 certificate appears, and the simplest family that fits the small cases provably dies at `t = 12`.
-This answers §(3) of `qhb_qudit_plan.md`.
+The question was whether the
+residue method of the qubit proof gives a closed-form qutrit certificate.
 
 ## 1. Setting
 

@@ -408,7 +408,7 @@ The text does not say which two of the four edges are "positively oriented". We 
 
 ### Result: proved in Lean (December 2026)
 
-Modules `FTQCLean/FT/SweepRule/Dim/` (2230 lines), namespace `SweepRule.Dim`. The final theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
+Modules `FTQCLean/FT/LocalDecoder/SweepRule/HigherDimension/` (2230 lines), namespace `SweepRule.Dim`. The final theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
 | Theorem | Statement |
 |---|---|

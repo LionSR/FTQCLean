@@ -88,7 +88,7 @@ Notation: depolarizing noise of strength `q` replaces a qubit by `I/2` with prob
 
 ### Result on A1 (proved in Lean)
 
-`FTQCLean/FT/NoGo/`, axioms `propext`, `Classical.choice`, `Quot.sound` only.
+`FTQCLean/FT/Limits/`, axioms `propext`, `Classical.choice`, `Quot.sound` only.
 
 * `ArbitraryGates.critical_noise`: circuits of arbitrary quantum operations of fan-in `k` forget
   their input if `1 - q ≤ 1/√(3k)`, and some do not if `1 - q ≥ 4/√k`. So the critical noise is

@@ -1745,12 +1745,12 @@ methods for connected sets (`ClusterBound`) are the candidates.
 **Numerical checks.** (1) Lemma 1 on random runs with `L = 5, 6, 9`, rates up to `0.3`, and random behaviour at odd vertices: no violation at 158912 points. (2) The identity of Lemma 2 on 3000 random trees, and the bounds 2 and 6 for forks and links by enumeration. (3) The full process with `p = q ≤ 0.006`, `L = 6, 10, 14`,
 `4L` rounds: no failure in 60 runs for each case. At `p = q = 0.01` it fails more often for larger `L`, so for this rule with random behaviour at odd vertices the real threshold seems to be below `0.01`.
 
-**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/postselection/referee_statement34.md`). The extensions below were refereed later (`docs/research/postselection/referee_statement35.md`) and corrected; they are not in Lean. (Later: extension 1 is in Lean, `FTQCLean/FT/LocalDecoder/SweepRule/Schedule.lean`; the theorem in every dimension, for the direction `(1, …, 1)`, and for both sectors of the four-dimensional code is in Lean, `FTQCLean/FT/SweepRule/Dim/`; see `old_open_problems_local.md`.)
+**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/postselection/referee_statement34.md`). The extensions below were refereed later (`docs/research/postselection/referee_statement35.md`) and corrected; they are not in Lean. (Later: extension 1 is in Lean, `FTQCLean/FT/LocalDecoder/SweepRule/Schedule.lean`; the theorem in every dimension, for the direction `(1, …, 1)`, and for both sectors of the four-dimensional code is in Lean, `FTQCLean/FT/LocalDecoder/SweepRule/HigherDimension/`; see `old_open_problems_local.md`.)
 
 **Lean.** The theorem is `sweep_threshold` in `FTQCLean/FT/LocalDecoder/SweepRule/Threshold.lean`: for `L ≥ 8` and `p ≤ p₀` the failure probability is at most `T L³ (p/p₀)^(⌊L/4⌋/2800)`, slightly better than above. Axioms: `propext`, `Classical.choice`, `Quot.sound`.
 `sweep_memory` is the form with free parameters, and `isBoundary_errors` the deterministic part. The rule may be different in every round, as long as it satisfies `IsSweep`; the sweep direction is any of the eight, but fixed.
 
-| Step | File in `FTQCLean/FT/SweepRule/` | Main statement |
+| Step | File in `FTQCLean/FT/LocalDecoder/SweepRule/` | Main statement |
 |---|---|---|
 | model | `Model.lean` | `IsSweep`, `errors` |
 | 1 | `Excuses.lean`, `Lift.lean` | `exists_excuses`, `explains` |
@@ -1939,7 +1939,7 @@ So for every rate `p` there is a finite period `τ₀(p)` from which on the memo
 
 ## Statement 37 (a constant period: no threshold for local stochastic noise; the torus is proved in Lean, the lattice with boundaries only on paper)
 
-**On the torus: proved in Lean, and stronger than the paper version below.** `FTQCLean/FT/SweepRule/Balanced/` (`Plane.lean`, `NoThreshold.lean`), namespace `SweepRule.Balanced`:
+**On the torus: proved in Lean, and stronger than the paper version below.** `FTQCLean/FT/LocalDecoder/SweepRule/Balanced*.lean` (`Plane.lean`, `NoThreshold.lean`), namespace `SweepRule.Balanced`:
 
 * `no_threshold`: let `disp t` be the number of rounds before `t` with `(ω_x, ω_y) = (+,+)` minus the number with `(-,-)`, and `disp' t` the same for `(+,-)` and `(-,+)`. If both are at most `m` in absolute value for all `t`, then for every `p` there is a local stochastic noise of rate `p`, with perfect measurements, such that after `T` rounds the errors are a complete plane, for ever if no more noise follows, with probability at least `1 - L² (1 - p^(16m+8))^T`.
 * `no_threshold_periodic`: the eight directions in any fixed order, `τ` rounds each (`m = 2τ`). For `T ≥ p^(-(32τ+8)) (2 log L + log(1/ε))` the errors are not a stabilizer with probability at least `1 - ε`. **So the life time is at most of order `log L`**, not `L²`.

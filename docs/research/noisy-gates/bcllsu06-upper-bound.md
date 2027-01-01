@@ -1,4 +1,7 @@
-# The matching upper bound θ̃ ≤ (5 − 2√2)/8 (paper proof, not yet in Lean)
+# The matching upper bound θ̃ ≤ (5 − 2√2)/8 (paper proof)
+
+Status: the equality is proved in Lean, as `Clifford.WorstCaseNoise.thetaTilde_eq`
+(`FTQCLean/Clifford/NoisyGates/WorstCaseNoiseUpper.lean`).
 
 This note gives a paper proof that the worst-case noise `θ̃` of Buhrman et al.
 (arXiv:quant-ph/0604141v2, Section 5) satisfies `θ̃ ≤ (5 − 2√2)/8`. With

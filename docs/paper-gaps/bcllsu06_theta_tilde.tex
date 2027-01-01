@@ -1,0 +1,41 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Buhrman et al., arXiv:quant-ph/0604141v2, Section 5: ``the precise value of $\hat\theta$''}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{clarification}{resolved}
+
+The paragraph ``Worst case noise'' defines $\tilde\theta  = \sup_{U\in SU(2)} p_U$, the worst-case noise that
+makes every one-qubit gate a mixture of Clifford operations. It proves
+$21\% \approx  (1 - 1/\sqrt{3})/2 \le  \tilde\theta $ and $\tilde\theta  \le  (3/4)\hat\theta  \approx  34\%$, and notes that the $\pi/8$ gate needs only
+about 15\%. It then ends:
+
+\begin{quote}
+We leave it as an interesting open question to determine the precise value of $\hat\theta$.
+\end{quote}
+
+Read literally, the sentence asks for $\hat\theta $. But $\hat\theta  = (6 - 2\sqrt{2})/7$ is given exactly in the
+abstract and in Lemma 2, so nothing about it is open. The paragraph is about $\tilde\theta $, and only for
+$\tilde\theta $ are the bounds left apart (21\% and 34\%). The open question is therefore the value of $\tilde\theta $.
+
+Lean: \leanid{FTQCLean/Clifford/NoisyGates/WorstCaseNoise.lean} and
+\leanid{FTQCLean/Clifford/NoisyGates/WorstCaseNoiseUpper.lean} settle the open question completely,
+proving $\tilde\theta  = (5 - 2\sqrt{2})/8 \approx  27.1\%$ (\leanid{Clifford.WorstCaseNoise.thetaTilde_eq}). In addition,
+\leanid{FTQCLean/Clifford/NoisyGates/DepolarizingThreshold.lean} formalizes BCLLSU's depolarizing
+threshold $\hat\theta  = (6 - 2\sqrt{2})/7 \approx  45.3\%$ (\leanid{Clifford.WorstCaseNoise.thetaHat_eq}), the Section 5
+bridge $\tilde\theta  \le  (3/4) \hat\theta $ (\leanid{Clifford.WorstCaseNoise.pU_le_three_fourths_pDep},
+\leanid{Clifford.WorstCaseNoise.thetaTilde_le_three_fourths_thetaHat}), and the exact adversarial $T$-gate
+threshold $p_T = (2 - \sqrt{2})/4 \approx  14.6\%$ (\leanid{Clifford.WorstCaseNoise.pU_T_eq}). Furthermore,
+\leanid{FTQCLean/Clifford/NoisyGates/AdversarialZRotation.lean} proves the exact closed-form adversarial
+noise threshold $1 - \cos^{2}(\pi /8) / \cos^{2}(\pi /8 - \theta /2)$ for every $Z$-rotation $\theta  \in  [0, \pi /2]$
+(\leanid{Clifford.WorstCaseNoise.pU_rzGate_eq}, \leanid{Clifford.WorstCaseNoise.pU_rzGate_eq_sin}) and shows that
+$\sup_{\theta  \in  \mathbb{R}} \mathrm{pU} (\mathrm{rzGate} \theta ) = (2 - \sqrt{2})/4 < \tilde\theta $ (\leanid{Clifford.WorstCaseNoise.sSup_pU_rzGate_eq},
+\leanid{Clifford.WorstCaseNoise.pU_rzGate_lt_thetaTilde}).
+\end{document}

@@ -16,7 +16,7 @@ Aliferis's thesis (quant-ph/0703230) and the postselection paper (quant-ph/07032
 read for this audit; where they are mentioned, they are only pointed to.
 
 **Revision audited.** FTQCLean working tree at caf6e73 (commit of 8 December 2026). Other
-agents were editing `FTQCLean/FT/Tower/CSS/**` and `FTQCLean/FT/Tower/Steane/**` during the
+agents were editing `FTQCLean/FT/Tower/CSS/**` and `FTQCLean/FT/Tower/Codes/Steane/**` during the
 audit, so statements in those directories were read but may since have moved.
 
 **Method.** All of AGP was read, plus Book Chapters 10 and 14. For each AGP item the library was
@@ -69,7 +69,7 @@ gives an alternative proof for distance ≥ 5. Every place where AGP restricts t
 |---|---|---|
 | Truncation and nonindependent pairs (l.803) | **done**, general `t` | `FT.truncBad` |
 | *-decoder; `D M D⁻¹ = M_ideal ⊗ M_syn` (l.846–882) | **done** for one exRec; Book Proposition 14.3 / Corollary 14.4 | `HilbertExRec.exists_starIsometry_of_partialTraceRight_eq`, `Gadget.exRec_exists_starIsometry_of_good` (`FT/ExRec/StarPurification.lean`) |
-| A bad exRec acts as a faulty 0-Ga, `F = D N D⁻¹` (l.928) | **restricted**. Frame model: multi-block, `t = 1` (tower) and any `t` (bit circuits). Hilbert space: one block with correctness of good exRecs as a hypothesis; several blocks with that correctness proved, for a code with a unitary \*-decoder and unitary locations (general `t`), and for the Steane code (`t = 1`) with Clifford+`T` locations or with preparations, measurements and Pauli feed-forward controlled by a noiseless classical memory | `LevelReduction.sim`; `HilbertStrip.StripSim.Realization.simReal`; `HilbertMB.BlockCode.mbSimP_simReal_out` with `mbSimP_correct'` (`FT/ExRec/Hilbert/PerBlockCode.lean`); `HilbertMB.Stab.steaneMBP_universal` (`FT/ExRec/Hilbert/PerBlockProtocol.lean`); `HilbertMB.CMLevelV.sim`, discharged by `HilbertMB.MemTower.QSpec.levelReduces_compile` (`FT/ExRec/HilbertMemoryMPRects.lean`) |
+| A bad exRec acts as a faulty 0-Ga, `F = D N D⁻¹` (l.928) | **restricted**. Frame model: multi-block, `t = 1` (tower) and any `t` (bit circuits). Hilbert space: one block with correctness of good exRecs as a hypothesis; several blocks with that correctness proved, for a code with a unitary \*-decoder and unitary locations (general `t`), and for the Steane code (`t = 1`) with Clifford+`T` locations or with preparations, measurements and Pauli feed-forward controlled by a noiseless classical memory | `LevelReduction.sim`; `HilbertStrip.StripSim.Realization.simReal`; `HilbertMB.BlockCode.mbSimP_simReal_out` with `mbSimP_correct'` (`FT/ExRec/Hilbert/PerBlockCode.lean`); `HilbertMB.Stab.steaneMBP_universal` (`FT/ExRec/Hilbert/PerBlockProtocol.lean`); `HilbertMB.CMLevelV.sim`, discharged by `HilbertMB.MemTower.QSpec.levelReduces_compile` (`FT/ExRec/Hilbert/Memory/Threshold.lean`) |
 | Remark that the argument works at distance `2t+1` with "≤ t independent bad exRecs" (l.1069) | **restricted**: as in §9 below | — |
 
 ### §6 Benign and malignant sets (l.1077–l.1135)
@@ -127,7 +127,7 @@ All the arithmetic below was re-checked by hand during the audit: 142, 575, `C(5
 | Lemmas 8–9, the level map `η ↦ C·C(A,s)η^s` | **restricted** to one-block circuits with truncated exRecs (`StripCoherent`), where the level map carries an extra factor `ρ(1+2ρ)`. For multi-block bit circuits the exponent drops to `⌊(t+1)/2⌋`, so `t ≥ 3` is needed | `FT/Hamiltonian/NonMarkovian/LevelReduction.lean`; `CoherentTower.norm_sum_superset_ubad_le`, `mul_card_le_of_subset_ubad` (`FT/Tower/Coherent.lean`) |
 | §11.3 overlapping rectangles | **restricted**. AGP's argument is incomplete (see §3 below). It is repaired for one-block circuits; multi-block circuits get only the halved exponent | as above |
 | Accuracy `δ ≤ 2‖B‖ ≤ 2eLη^(k)` | **restricted** (bit circuits, `t = 3`) | `CoherentTower.wrongProb_tower_le`, `statDist_tower_le` |
-| **Theorem 6** (`t = 1`, quantum circuits, threshold `η₀⁻¹/e` pairs) | **restricted**. Multi-block coherent Clifford towers and Gottesman's Theorem 15.5 for adaptive circuits of instruments under regular Hamiltonian noise on arbitrary stabilizer codes are now on `main`; AGP's specific `η₀⁻¹/e` malignant-pair constant and continuum discretization remain open | `FT/Tower/Coherent/Truncated.lean`, `FT/Tower/CoherentClifford*.lean`, `HilbertMB.Kit.ACircuit.StabKit.threshold_hamiltonian_instrument` |
+| **Theorem 6** (`t = 1`, quantum circuits, threshold `η₀⁻¹/e` pairs) | **restricted**. Multi-block coherent Clifford towers and Gottesman's Theorem 15.5 for adaptive circuits of instruments under regular Hamiltonian noise on arbitrary stabilizer codes are now on `main`; AGP's specific `η₀⁻¹/e` malignant-pair constant and continuum discretization remain open | `FT/Tower/Coherent/Truncated.lean`, `FT/Tower/Coherent/Clifford/`, `HilbertMB.Kit.ACircuit.StabKit.threshold_hamiltonian_instrument` |
 | Lemma 10 (malignant pairs, `η^(1) = Bη² + (C+1)C(A,3)η³`) | **restricted** (bit circuits) | `CoherentTower.norm_sum_superset_mbad_le` |
 | §11.7, decoherence of the syndrome, `η₀⁻¹ = eM√N` | **excluded** (heuristic, no theorem) | — |
 
@@ -455,7 +455,7 @@ Each unit is self-contained and leaves the build green. Sizes: **S** < 300 chang
         2. A compact decoder rule for the preparation, from its 70 detector bits to a correction, as a `SynRule` with its tracking fields. The simulation only shows that a valid choice exists for every group; no closed-form rule has been found.
         3. The fault-set checks `prepZero_faultSets` and `prepPlus_faultSets` at `t = 2` through `Frag.faultSets_of_check`, which tests every sum of at most two single-fault signatures. With seed 0 there are 2,610 distinct signatures, so about 3.4 million sums per preparation. A kernel benchmark (`decide +kernel`) runs each sum through a coset-table test of the `x` and `z` residuals (syndrome by a fold over 17 bits, a lookup in the 256-entry table, a weight count). It checked 11,325 sums in about 70 s, about 160 sums per second, so about 6 hours per preparation unless the test is restructured. This benchmark does not include the missing decoder rule.
     * Statement: gadgets for the self-dual [[17,1,5]] color code (Steane EC with verified ancillas), its `CertificateT 2`, and a threshold `C(A,3)^{−1/2}`.
-    * Files: `FT/Tower/D5/*`, `FT/Tower/CSS/NumCertW.lean`, `FT/Tower/CSS/CertificateW.lean`; design scripts in `tools/d5_design/`. Deps: 13, 14.
+    * Files: `FT/Tower/Codes/D5/*`, `FT/Tower/CSS/NumCertW.lean`, `FT/Tower/CSS/CertificateW.lean`; design scripts in `tools/d5_design/`. Deps: 13, 14.
 16. **Malignant-set level reduction for the tower** (M).
     * Statement: `LevelReduction` of `pauliModel (G.compile C)` to `pauliModel C` with the minimal malignant sets of truncated and untruncated exRecs; `toleratesRate_of_enumerator_le` for the tower (AGP Theorem 2 in the tower).
     * Files: new `FT/Tower/Malignant.lean`. Deps: 6.

@@ -1,6 +1,7 @@
 # The non-commuting Gaussian bath: statement, paper proof, Lean plan
 
-Status: paper only, nothing here is in Lean. This document is meant to be checked by a referee who
+Status: proved in Lean (`finite_bath_memory` and `noncommuting_bath_memory`, with `160` in place of
+`96` in condition (Q); see §6). §§0–5 are the paper proof and plan written before that. This document is meant to be checked by a referee who
 knows the library only through the Lean names cited. It refines `noncommuting_bath.md`; where
 the two differ, this one holds.
 

@@ -1,0 +1,151 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Aliferis--Gottesman--Preskill, arXiv:quant-ph/0504218, \S{}11.6: syndrome classes and eq. (80)}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+The Lean proof is \leanid{FTQCLean/FT/Tower/AGP/SyndromeClasses.lean}. The longer analysis, with what a
+global argument would need, is in \leanid{docs/research/limits/agp_syndrome_classes.md}.
+
+\section{The statement}
+
+\S{}11 treats local non-Markovian noise of strength $\eta $. For every set $I_r$ of $r$ locations, the sum
+$E(I_r)$ of the fault paths with faults at all of $I_r$ has norm at most $\eta ^r$ (eq. (59)). The
+threshold recursion (Lemmas 8--9, eqs. (68)--(72)) bounds the bad part of a 1-exRec \textbf{as an
+operator} and gives $\eta _{0}^{-1} = e \cdot  C(A, 2)$. With malignant pairs (Lemma 10) the level map is
+$B \eta ^{2} + (C + 1) C(A, 3) \eta ^{3}$.
+
+\S{}11.6 proposes an improvement, quoted as printed:
+
+\begin{itemize}
+\item
+  ``for two different bad fault paths of a 1-exRec to interfere, they must have identical error
+  syndromes'';
+\item
+  divide the bad paths into $N$ classes ``unable to interfere with one another'', each ``a sum of no
+  more than $M$ terms, each with norm no larger than $e \eta ^{2}$'';
+\item
+  then
+  \begin{gather*}
+\|B^{(1)}\|^{2} \le  N (M e \eta ^{2})^{2}\qquad (80)\\
+\eta _{0}^{-1} = e M \sqrt{N}\qquad (81)
+\end{gather*}
+\item
+  ``Deriving nontrivial bounds on M and N, which we have not attempted, might lead to a
+  substantial improvement in the accuracy threshold for local noise.''
+\end{itemize}
+
+\section{The gap: eq. (80) fails as an operator bound}
+
+$B^{(1)}$ must be bounded for every input of the exRec. The recursion feeds it the output of the
+previous exRec, an arbitrary state of computer and bath. A syndrome record is $\sigma _{\mathrm{in}} \oplus  s(F)$:
+
+\begin{itemize}
+\item
+  $\sigma _{\mathrm{in}}$ is the syndrome of the input's error;
+\item
+  $s(F)$ is the syndrome of the fault's Pauli content.
+\end{itemize}
+
+On an input that is a superposition of syndromes, two fault paths with $s(F) \ne  s(F')$ write the
+same record on different branches and interfere.
+
+\textbf{Counterexample} (Lean: \leanid{AGP80.eq80_operator_form_fails}).
+
+\begin{itemize}
+\item
+  Setup: data $d_{1} d_{2}$ and a fresh record cell $r$; the syndrome $Z_{1} Z_{2}$ is extracted by
+  $\mathrm{CNOT}(d_{1} \to  r) \mathrm{CNOT}(d_{2} \to  r)$.
+\item
+  Fault paths:
+
+  \begin{itemize}
+    \item
+    $Y_{0} = \eta  \cdot  \mathrm{ext} \circ  X_{1}X_{2}$, class $0$;
+  \item
+    $Y_{1} = \eta  \cdot  \mathrm{ext} \circ  X_{2}$, class $1$.
+  \end{itemize}
+\item
+  Both have norm $\eta $, but $\|Y_{0} + Y_{1}\| = \|Y_{0}\| + \|Y_{1}\| = 2\eta $. So $\|Y_{0} + Y_{1}\|^{2} \le  \|Y_{0}\|^{2} + \|Y_{1}\|^{2}$, eq. (80)
+  with $N = 2$ and $M = 1$, is false for every $\eta  > 0$.
+\item
+  The witness input is $|++\rangle |0\rangle $. Both faults act on it as the identity.
+\end{itemize}
+
+\textbf{In general.} With $Y = \sum _c R_{s_c} A_c$, where $R_s$ shifts the record by $s$, Cauchy--Schwarz
+over the input's syndrome components gives only $\|Y\| \le  \sqrt{N} (\sum _c \|A_c\|^{2})^{1/2}$. That is
+$N M e \eta ^{2}$, the triangle bound, and the example attains it.
+
+\textbf{What holds} (Lean: \leanid{AGP80.inner_Y_eq_zero_of_definite}, \leanid{AGP80.norm_add_sq_of_definite}). On
+inputs of \textbf{definite syndrome} with a fresh record cell, the classes write different records,
+their outputs are orthogonal, and the norms add in quadrature. So eq. (80) is right for such
+inputs, for instance for an exRec whose input lies in the code space. It is not right as the
+operator bound the recursion uses.
+
+\section{Two further points}
+
+\begin{enumerate}
+\item
+  \textbf{Classes are defined by Pauli content, not by locations.} A coherent fault is an arbitrary
+  operator on its support and the bath, so its record is not a function of where it happens.
+  Classes exist after the Pauli expansion $E(I) = \sum _P P \otimes  E_P$, with $\|E_P\| \le  \|E(I)\|$. A pair of
+  two-qubit locations contributes up to $16^{2} = 256$ terms, so $M$ counts Pauli pairs.
+\item
+  \textbf{The syndrome-invisible class makes $M \ge  M_{0}$.} Some malignant Pauli pairs change no record of
+  the exRec ($s = 0$):
+
+  \begin{itemize}
+    \item
+    data errors created after the last extraction that could see them (data-side faults of the
+    last CNOTs of an extraction in the trailing EC, and storage after it);
+  \item
+    pairs with cancelling syndromes.
+  \end{itemize}
+
+  They all lie in one class, so $M \ge  M_{0}$, their number, and (81) gives at best $\eta _{0}^{-1} \ge  e M_{0}$.
+  The end of the interpolation that \S{}11.6 describes, ``$N = A$, $M = 1$'', cannot be reached inside
+  one exRec. Those errors are recorded only by the next exRec.
+\end{enumerate}
+
+\section{A form that can be proved}
+
+\textbf{Hypothesis.} The leading EC of the exRec is ideal on the path: no fault in it. An ideal leading
+EC records the input syndrome on orthogonal branches and returns each branch to the code space.
+So, for the fault paths with no fault in a leading EC:
+
+\begin{itemize}
+\item
+  classes defined by the records of the gadget and the trailing ECs are orthogonal for every
+  input;
+\item
+  eq. (80) holds for them.
+\end{itemize}
+
+The paths with a fault in a leading EC are summed by the triangle inequality. This gives
+\[\|B^{(1)}\| \le  e \eta ^{2} (B_{\mathrm{lead}} + (\sum _c M_c^{2})^{1/2})\]
+where:
+
+\begin{itemize}
+\item
+  $B_{\mathrm{lead}}$ is the number of malignant Pauli pairs with at least one fault in a leading EC;
+\item
+  $M_c$ is the number of the remaining malignant Pauli pairs whose gadget and trailing-EC records
+  are shifted by $c$.
+\end{itemize}
+
+The term $(C + 1) C(A, 3) \eta ^{3}$ of Lemma 10 is unchanged. This form is not formalized.
+
+\textbf{Size of the gain.} $B_{\mathrm{lead}}$ is a constant fraction of all malignant pairs, and the
+syndrome-invisible class contributes $M_{0}$. So the gain over Lemma 10 is a constant factor, and the
+threshold stays quadratic in the stochastic one (``in effect the square'', \S{}11.6). A threshold linear
+in the stochastic one would need an argument over global records, not the exRec-by-exRec operator
+recursion.
+\end{document}

@@ -7,6 +7,7 @@
 <p>
   <a href="https://github.com/LionSR/QICLean">QICLean</a> ·
   <a href="https://github.com/LionSR/TNLean">TNLean</a> ·
+  <a href="docs/README.md">Documents</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="docs/strengthenings.md">Strengthenings</a> ·
   <a href="docs/new-results/README.md">New results</a> ·
@@ -17,7 +18,7 @@
 
 **FTQCLean** is a [Lean 4](https://lean-lang.org/) library built on [Mathlib](https://github.com/leanprover-community/mathlib4) (Lean `v4.37.0-rc2`) and the companion quantum-information library [QICLean](https://github.com/LionSR/QICLean). It formalizes quantum error-correcting codes, stabilizer and Clifford theory, circuit-level noise models, fault-tolerant gadgets, and threshold theorems: concatenated thresholds and their overhead, the Aharonov–Ben-Or theorem for polynomial codes, Knill's C4/C6 scheme, surface-code computation by lattice surgery, and constant-overhead fault tolerance. Much of the fault-tolerance material follows D. Gottesman's book draft *Surviving as a Quantum Computer in a Classical World*.
 
-FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has 8,047 modules and contains no `sorry`; some theorems keep an unproved fact as an explicit hypothesis, and [`docs/assumptions.md`](docs/assumptions.md) lists them; unfinished target statements go in the separate `FTQCSkel` library under [`skeleton/`](skeleton/), which is empty at present. The entire library loads as a single import:
+FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library contains no `sorry`; some theorems keep an unproved fact as an explicit hypothesis, and [`docs/assumptions.md`](docs/assumptions.md) lists them; unfinished target statements go in the separate `FTQCSkel` library under [`skeleton/`](skeleton/), which is empty at present. The entire library loads as a single import:
 
 ```lean
 import FTQCLean
@@ -138,25 +139,70 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 
 ## Organization of the source
 
+The library is in `FTQCLean/`. The directories group modules by topic. They are not import layers.
+
+| Directory of `FTQCLean/` | Contents |
+| --- | --- |
+| `ForMathlib` | General mathematics meant for Mathlib: combinatorics, probability, coding theory, finite fields, matrices and analysis. |
+| `Binary` | Linear algebra over F₂, matchings and the blossom algorithm, union-find. |
+| `Symplectic`, `Pauli`, `Clifford` | Symplectic spaces, qubit and qudit Pauli groups, the Clifford group, synthesis and the Clifford hierarchy. |
+| `Classical` | Classical codes and their bounds. |
+| `Stabilizer` | Stabilizer, CSS and product codes, decoding, LDPC and topological codes. |
+| `Codes` | Particular codes and code families, including bosonic codes, and links to the Error Correction Zoo. |
+| `Circuit` | Flat circuits, detector error models, Kraus marginals, loss and fault histories. |
+| `Quantum` | Quantum codes and channels, capacities, and further quantum-information results. |
+| `FT` | Fault tolerance; see the next table. |
+| `Crypto` | Key distribution, authentication, secret sharing and multiparty computation. |
+| `Semantics`, `Machine`, `Cert` | Meaning of circuits and loss, atom arrays and Rydberg arrays, kernel-checked certificates. |
+
+| Directory of `FTQCLean/FT/` | Contents |
+| --- | --- |
+| `AharonovBenOr` | The Aharonov–Ben-Or construction with polynomial codes ([guide](FTQCLean/FT/AharonovBenOr/README.md)). |
+| `AlgorithmicFT` | Algorithmic fault tolerance with transversal gates. |
+| `CircuitMemory` | Syndrome-extraction circuits and circuit-level memory noise. |
+| `ConstantOverhead` | Constant-overhead fault tolerance. |
+| `Counting` | Bounds by counting fault paths: Peierls arguments, percolation, toric and surface codes, leakage. |
+| `Decoding` | Decoders and their failure probabilities. |
+| `Erasure` | Erasure and loss: capacities and rate bounds. |
+| `ExRec` | Extended rectangles and level reduction. |
+| `Flag` | Flag error correction. |
+| `Gadget` | Fault-tolerant gadgets: error correction, cat states, teleportation, code surgery. |
+| `Generic` | Threshold theorems for general gadget kits and codes, including coherent noise and locality. |
+| `Hamiltonian` | Hamiltonian, coherent and non-Markovian noise, and twirling. |
+| `Knill` | Knill's C4/C6 scheme. |
+| `Limits` | Upper bounds on thresholds, code bounds, overhead lower bounds, IQP circuits. |
+| `LocalDecoder` | Memories with local decoders and local classical processing. |
+| `Magic` | Magic-state injection, distillation and cultivation. |
+| `MeasurementFree` | Fault tolerance without intermediate measurements. |
+| `Memory` | Sizing of quantum memories: block length, check budget and risk. |
+| `NearestNeighbor` | Fault tolerance with nearest-neighbour gates. |
+| `Noise` | Noise models, biased noise, fresh ancillas, tail bounds and architectural assumptions. |
+| `Postselection` | Postselected schemes and their limits. |
+| `Readout` | Cost of direct syndrome readout: gates, depth and time. |
+| `Reliability` | Storage, discrimination, entropy, circuit cuts and measurements ([overview](FTQCLean/FT/Reliability/Overview.lean)). |
+| `Surface` | Surface-code computation by lattice surgery, and Fowler's circuit. |
+| `Synthesis` | Gate synthesis, universality, Solovay–Kitaev and compiling. |
+| `Threshold` | Concatenated threshold theorems and threshold values. |
+| `Tower` | Concatenation towers at circuit level. |
+| `Transversal` | Transversal and fold-transversal gates and their limits. |
+| `Universal` | Universal fault-tolerant protocols for Clifford + T and adaptive circuits. |
+
+The rest of the repository:
+
 | Path | Contents |
 | --- | --- |
-| `FTQCLean/ForMathlib` | Mathlib candidates: connected-set counting (including FGL17 Lemma 27 / Corollary 28) and sharp site-percolation cluster tails up to `(z - 1)⁻¹` (`SimpleGraph.prob_exists_connectedFinset_mem_subset_le_sitePercRate`), Vizing's edge-colouring theorem (`SimpleGraph.exists_edgeColoring_vizing`), Beneš rearrangeable routing (`Benes.two_pass`), Shearer's hard-core measure (`ShearerMeasure.exists_law`), binomial tails, Krawtchouk polynomials, statistical distance, GF(4), symplectic bases; also some information theory, concentration bounds and matrix inequalities, which the library does not use yet. |
-| `FTQCLean/Binary` | Linear algebra over F₂, Edmonds' blossom algorithm, matching duality and certificates. |
-| `FTQCLean/Symplectic`, `.../Pauli`, `.../Clifford` | Symplectic spaces, qubit and qudit Pauli groups, the Clifford group, tableaux, synthesis, and the Clifford hierarchy. |
-| `FTQCLean/Classical` | Classical linear codes and their bounds. |
-| `FTQCLean/Stabilizer` | Stabilizer, CSS, subsystem, and graph-state theory; code families; MBQC; hashing bounds. |
-| `FTQCLean/Codes` | Concrete codes: small codes, Steane, surface and toric codes, magic-state distillation and factories, Knill C4/C6. |
-| `FTQCLean/Circuit` | Flat circuits, detector error models, Kraus marginals, loss, fault histories. |
-| `FTQCLean/Quantum` | Quantum codes and channels, capacities, decoherence-free subspaces, exchange-only universality. |
-| `FTQCLean/FT` | Locations and noise, exRecs, gadgets, thresholds and towers, Aharonov–Ben-Or, Knill, surface-code computation, constant overhead, dense gate sets, Solovay–Kitaev. Guide to the Aharonov–Ben-Or files: [README](FTQCLean/FT/AharonovBenOr/README.md). |
-| [`FTQCLean/Quantum/Code/Subsystem`](FTQCLean/Quantum/Code/Subsystem) | Quantum codes with an arbitrary gauge state, their distance and the cost of recovery into a prescribed code. |
-| [`FTQCLean/FT/Reliability/Overview`](FTQCLean/FT/Reliability/Overview.lean) | Storage, discrimination, entropy production, circuit cuts and measurements. See the [examples](tests/Reliability.lean) and [axiom audit](tests/ReliabilityAudit.lean). |
-| `FTQCLean/Crypto` | QKD, authentication, secret sharing, multiparty computation. |
-| `FTQCLean/Semantics`, `.../Machine`, `.../Cert` | Denotation into QICLean circuits and loss semantics; atom arrays, schedules, Rydberg preparation converses, and matching neutral-atom syndrome-extraction transport, coherence-limited velocity, temporal-cut basis-change budgets, integrated Hadamard-volume and near-unit-rate dephasing bounds, tilted dephasing-mask Pauli contraction, interval readout-bit demands, and nonlinear-decoder dephasing bounds (`AtomArray.Transport.Zoned.ldpc`, `extraction_lower`, `robust_time_bound`, `exponential_time_bound`, `randomized_exponential_time`, `fast_failure`, `PhaseNoise.Damped.decoder_bound`, `PhaseNoise.storage_bare`, `PhaseNoise.DephasesFor.cut`, `PhaseNoise.DephasesFor.duty`, `PhaseNoise.DephasesFor.tangent`, `PhaseNoise.DephasesFor.high_rate`, `PhaseNoise.DephasesFor.crossover`, `PhaseNoise.DephasesFor.readout_tail`, `PhaseNoise.DephasesFor.readout_demand`, `PhaseNoise.DephasesFor.reliable_readout`, `PhaseNoise.MovesDephase.below_cz_threshold`, `PhaseNoise.SiteLaw.Split.below_cz_threshold`, `PhaseNoise.SiteLaw.Split.below_pulse_threshold`, `PhaseNoise.Trial.pulses`, `PhaseNoise.Trial.gate_pulses`, `PhaseNoise.Protocol.extraction_mean`, `PhaseNoise.Protocol.extraction_counts`, `PhaseNoise.Protocol.extraction_time`, `PhaseNoise.Protocol.extraction_marginal`, `PhaseNoise.Protocol.extraction_distance`, `PhaseNoise.Protocol.LinearDemand.counts`, `CheckDeficit.low_energy`, `CheckDeficit.mean`, `LinkMeasure.Requires.work_bound`, `PhaseNoise.DephasesFor.cz_volume`, `PhaseNoise.DephasesFor.cz_storage`, `PhaseNoise.DephasesFor.cz_threshold`, `few_pulses_failure`, `fast_frame_failure`, `DephasingStorageGeneral.NormalizedFrame.log_time`, `basis_budget`, `Symp.mask_contraction`, `Symp.mask_survival`, `FlatCircuit.recordPull_labels`, `MaskedLayer.mix_labels`, `AtomArray.Transport.Cat.branch_cat`, `AtomArray.Transport.Cat.Array.realize`, `KrausFamily.HasTestBudget.shannon`, `KrausFamily.phasePeak_bounds`); kernel-checked certificates. |
-| `tests/` | Regression files for concrete instances (Aharonov–Ben-Or, Steane, surface-code seams, toric code). |
+| `docs/` | Documents; [`docs/README.md`](docs/README.md) is the index. |
+| `docs/guide/` | Notes on parts of the library. |
+| `docs/coverage/`, `docs/eczoo/` | Coverage of single sources; links to the Error Correction Zoo. |
+| `docs/new-results/`, `docs/research/` | Write-ups of new results; research notes, grouped by topic. |
+| `docs/paper-gaps/`, `docs/tex/` | Notes on gaps and errors in sources, and their TeX style. |
+| `docs/audits/` | Records of reviews of the library. |
+| `tests/` | Checks of particular results and instances. The subdirectories are `AharonovBenOr`, `Leakage`, `Memory`, `Steane`, `Surface` and `Toric`. `lake build` does not build them. |
+| `tools/` | Scripts for checks, builds and generated data. |
 | `skeleton/` | `FTQCSkel`: target statements with `sorry` proofs, not built by `lake build`; see [`skeleton/README.md`](skeleton/README.md). |
-| `comparator/` | `FTQCComparator`: the statements of the most important new results against definitions only, for `lake comparator`; see [`comparator/README.md`](comparator/README.md). |
-| `docs/` | Documents, coverage tables, and paper-gap notes. |
+| `comparator/` | `FTQCComparator`: statements of the most important new results against definitions only, for `lake comparator`; see [`comparator/README.md`](comparator/README.md). |
+
+[`tests/Reliability.lean`](tests/Reliability.lean) and [`tests/ReliabilityAudit.lean`](tests/ReliabilityAudit.lean) give examples and an axiom audit for `FT/Reliability`.
 
 ## Building
 
@@ -189,6 +235,8 @@ The distances of the bivariate bicycle codes `[[90, 8, 10]]`, `[[108, 8, 10]]` a
 - `lake build` checks only the modules that `FTQCLean.lean` imports, directly or not. `tools/check_modules.py` tests that these are all modules and that every one is committed.
 
 ## Documents
+
+[`docs/README.md`](docs/README.md) lists every document and directory under `docs/`.
 
 The first four documents are in Chinese. They were rewritten or checked against the source in December 2026; where they disagree with the source, the source is current.
 

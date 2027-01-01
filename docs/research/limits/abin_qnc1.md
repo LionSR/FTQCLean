@@ -413,7 +413,7 @@ classical-input/classical-output Clifford+CCZ circuit.
 
 ### 3.5 Paper gaps (ABIN)
 
-1. **Input convention.** See `docs/paper-gaps/abin_input_convention.md`. Read literally (one wire
+1. **Input convention.** See `docs/paper-gaps/abin_input_convention.tex`. Read literally (one wire
    per input bit, wire noise each step), the model cannot compute parity. This breaks Thm 1 /
    Cor 1, and also the quantum Thm 4 / Cor 2, since parity ∈ QNC¹ and their proof delays only
    the |0⟩ initializations.

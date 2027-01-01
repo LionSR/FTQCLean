@@ -3,7 +3,7 @@
 **Status, 2026-12-25.** The first version was refereed (`referee_dklp_measurement_free.md`: correct in all parts). **Section 3 was
 changed after that:** late faults are charged to the next round, and the sectors are reduced separately. The changed reduction was refereed again (second report: correct). It and
 Lemma 1 are proved in Lean, and with them the theorem for the state vector of the circuit: `SweepRule.Unitary.circuit_threshold`
-(`FTQCLean/FT/SweepRule/Unitary/`), with cruder constants (Section 7).
+(`FTQCLean/FT/LocalDecoder/SweepRule/Unitary/`), with cruder constants (Section 7).
 Arbitrary operators on the faulty locations and an environment are done as well: `SweepRule.Unitary.decouples_threshold`, and as a
 bound on the trace distance `SweepRule.Unitary.memory_threshold` (Section 9). **Coherent noise and Hamiltonian couplings to one environment** are done in
 `SweepRule.Unitary.hamiltonian_threshold`, with a different proof: see `dklp_measurement_free_next.md`.

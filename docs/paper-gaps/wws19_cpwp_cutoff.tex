@@ -1,0 +1,48 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Wang--Wilde--Su, arXiv:1903.04483, \S{}VII.A: the CPWP cutoff of the noisy qutrit T gate}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{false-source}{open}
+
+The paper defines (eq. (249), verbatim up to typesetting)
+
+\begin{quote}
+$\displaystyle D_p(\rho) = (1-p)\rho + \frac{p}{d^2-1} \sum_{0\le i,j\le d-1,\ (i,j)\ne(0,0)} X^i Z^j \rho\, (X^i Z^j)^{\dagger}$
+\end{quote}
+
+with the qutrit $T = \mathrm{diag}(\xi , 1, \xi ^{-1})$, $\xi  = e^{2\pi i/9}$ (eq. (173)), and states:
+
+\begin{quote}
+From Figure 6, we find that if the depolarizing noise parameter p is higher than or equal to
+0.62, then the channel Dp $\circ $ T cannot generate any non-stabilizerness. That is, the channel
+Dp $\circ $ T becomes CPWP after this cutoff.
+\end{quote}
+
+\textbf{The cutoff is $p^{*} = 8\varepsilon^{*}/9 \approx  0.64456$, not 0.62.} Here $\varepsilon^{*} = (6\cos(\pi /9) - 3)/(6\cos(\pi /9) - 2)$.
+
+\begin{itemize}
+\item
+  For $d = 3$, $Dp(\rho ) = (1 - 9p/8)\rho  + (9p/8) I/3$, so $Dp \circ  T$ is $T$ followed by depolarizing
+  noise $\varepsilon  = 9p/8$.
+\item
+  Its Wigner transition entries are $(1 - \varepsilon ) t/3 + \varepsilon /9$, where $t$ ranges over
+  $\{ 1 - 2\cos(\pi /9), 0, 1 + 2\cos(4\pi /9), 1 + 2\cos(2\pi /9)\} $ (Gross phase-point operators). The smallest
+  is nonnegative if and only if $\varepsilon  \ge  \varepsilon^{*}$.
+\item
+  Computing the mana $\log \max_v \sum _u |W(u|v)|$ directly with their $Dp$ gives $0.0221$ at
+  $p = 0.62$, $0.0041$ at $p = 0.64$ and $0$ from $p \approx  0.64456$ on
+  (\leanid{docs/research/scripts/howard_vala/wigner_threshold.py}).
+\end{itemize}
+
+So at $p = 0.62$ the channel is not yet CPWP. The qualitative statement, that there is a cutoff
+below the Clifford-polytope value, is correct. The number was probably read off Figure 6.
+See \leanid{docs/research/noisy-gates/howard_vala_interval.md}.
+\end{document}

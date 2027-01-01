@@ -309,7 +309,7 @@ Against VHP, quant-ph/0408076, which I read in the arXiv PDF.
   * `cutX`/`cutY` give `{A1,B1}|{A2,B2}`, `{A1,B2}|{A2,B1}` and `{A1,A2}|{B1,B2}`.
   * The convex hull of products across the three splits is the convex hull of the three separable sets, which is
     eq. (2).
-  * I confirm the label swap noted in `vhp04_bientangling_labels.md`. VHP's list (a)/(c) assigns
+  * I confirm the label swap noted in `vhp04_bientangling_labels.tex`. VHP's list (a)/(c) assigns
     "separable ↔ (A1A2)-(B1B2)" and "EB ↔ (A1B1)-(A2B2)". Their own computation after eq. (19) uses the opposite: the
     separable operation `(D⊗I)U` has a state separable across (A1B1)-(A2B2). Eq. (2) does not depend on the labels.
 * **The value.**

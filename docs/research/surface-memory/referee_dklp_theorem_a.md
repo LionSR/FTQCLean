@@ -2,7 +2,7 @@
 
 Date: 2026-12-25. Reviewed: `docs/research/surface-memory/dklp_logical_gates_theorem_a.md` and
 `scripts/hadamard_orientation_check.py`, on `claude/eager-pasteur-1slsni`, against the Lean
-definitions they cite in `FT/SweepRule/Dim/`:
+definitions they cite in `FT/LocalDecoder/SweepRule/HigherDimension/`:
 - `Trivial`, `part`, `EndsIn`, `Spread` and `Trivial.step` (`LogicalClass.lean`);
 - `exists_excuses`, `Touched` and `noisy` (`Excuses.lean`);
 - `corners_mem` (`Threshold.lean`).

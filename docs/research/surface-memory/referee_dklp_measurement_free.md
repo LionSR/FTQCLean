@@ -154,7 +154,7 @@ channel-level antecedent.
 # Second report (2026-12-25): the revised Sections 3, 4 and 7
 
 Reviewed: Sections 3, 4 and 7 of `dklp_measurement_free.md` and `scripts/dklp_measurement_free_counts.py`
-on `claude/eager-pasteur-1slsni` (at ebfd0df5), and `FTQCLean/FT/SweepRule/Unitary/`.
+on `claude/eager-pasteur-1slsni` (at ebfd0df5), and `FTQCLean/FT/LocalDecoder/SweepRule/Unitary/`.
 My new check is `scripts/referee_dklp/causes_next_round.py`. It reuses only the layer lists
 (part (a)) of the author's check script, and implements the frame simulation, the definitions of
 `N` and `M` and the cause sets of Lemma 2 itself.

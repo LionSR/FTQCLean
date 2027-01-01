@@ -107,4 +107,4 @@
 | `ComposableFT.FaultTolerant` | `FT/Gadget/ThresholdTheorem.lean` | 避开坏集族时，输出等于理想分布且不放弃（2508.08246v2 命题 5.1） |
 | `ComposableFT.FaultTolerant.tv_le` | 同上 | 全变差距离不超过枚举子（同文命题 5.2） |
 
-希尔伯特空间里的门控件（滤波、理想解码器、扩展矩形）在 `FT/Gadget/FTErrorCorrection.lean`、`FT/ExRec/` 和 `FT/GeneralCode/`。
+希尔伯特空间里的门控件（滤波、理想解码器、扩展矩形）在 `FT/Gadget/FTErrorCorrection.lean`、`FT/ExRec/` 和 `FT/Gadget/StabilizerCode/`。

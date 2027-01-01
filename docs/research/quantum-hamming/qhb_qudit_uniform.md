@@ -160,18 +160,18 @@ with `q`. What is missing is not about `q`:
 The chain loses a factor of about 2 against the truth (`E ≤ 0.477` against true `E ≤ 0.47`), but
 the step inequality (S) is the tight link at about 10% at `q = 5`. If (1) and (2) are done, the
 qudit QHB for every `q ≥ 5` follows, given the Li–Xing and two-centre steps of
-`qhb_qudit_plan.md` §1.
+`qhb_qudit.md` §1.
 
-## 6. Lean (not started)
+## 6. Lean
 
+The bound is now proved in Lean for every `q ≥ 2` (`QCode.quditHammingBound_all`, and
+`QCode.quditHammingBound` for `q ≥ 5`); see §10. What follows is the estimate made before that.
 The proved parts are elementary and close to the qubit files:
 - Lemma 3_c: `Quantum/Code/HammingBound/Crude.lean` with `3 → c`.
 - `s = 1`: a closed-form estimate.
 - The identity behind (S): coefficients of `(1+cw²)^m (2+(c−1)w)^s`.
 - The two comparisons: injections and pairings on sums.
 - Monotonicity in `c` and `n`: real inequalities.
-
-The infrastructure of `qhb_qudit_plan.md` §4 (1) is independent of all this and can start now.
 
 ## 7. Closing (*) for every `q ≥ 8` (proved, computer-assisted)
 
@@ -241,8 +241,8 @@ lengths `n ≤ 4t` have no code (quantum Singleton).
 Not covered:
 - `q = 3, 4`;
 - the three general steps (Li–Xing, two-centre identity, crude count) are taken from
-  `qhb_qudit.md` §1 and not re-proved here; they are the Lean infrastructure of
-  `qhb_qudit_plan.md`.
+  `qhb_qudit.md` §1 and not re-proved here; in Lean they are part of the proof of
+  `QCode.quditHammingBound`.
 
 ## 9. Lean consequences
 
