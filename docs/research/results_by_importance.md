@@ -3664,8 +3664,8 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `StabCode.tendsto_erasureDepolMLFail_zero_of_superlog_dkp`); and (8) synced completed Units 1–5 status
     labels in `docs/coverage/lukin.md` and `docs/paper-gaps/gottesman14_theorem3_residual.tex`
     in `docs/paper-gaps/status.tsv`;
-    and **Cycle 36** (`8,047` reachable modules, `FT/Counting/Toric/SpacetimePeierlsResidual.lean`,
-    `FT/Threshold/Reduction/UnencodeDeltaReduction.lean`):
+    and **Cycle 36** (`8,048` reachable modules, `FT/Counting/Toric/SpacetimePeierlsResidual.lean`,
+    `FT/Threshold/Reduction/UnencodeDeltaReduction.lean`, `FT/Counting/Percolation/SpacetimeDKP.lean`):
     (1) proved the multi-round noisy-syndrome spacetime residual error theorem (second half of
     Gottesman Theorem 4, arXiv:1310.2984v3, closing the open spacetime gap in U12 / U16 and
     `docs/paper-gaps/gottesman14_theorem3_residual.tex`) in both phenomenological and
@@ -3705,7 +3705,30 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `FTQCLean.Tower.Steane.tower_cssState_extend_deltaReduces`, and
     `FTQCLean.Tower.Steane.tower_cssState_piReduce_extend_deltaReduces` (simultaneously reducing
     `N` parallel concatenated Steane CSS ancilla factories inside any surrounding circuit under
-    one arbitrarily correlated joint local stochastic noise law with zero independence assumption).
+    one arbitrarily correlated joint local stochastic noise law with zero independence assumption);
+    and (3) proved sharp non-uniform Kovalev–Pryadko (arXiv:1208.2317v2, K6) and full
+    Dumer–Kovalev–Pryadko (PRL 115, 050502 / arXiv:1412.6172v1) phenomenological faulty-syndrome
+    + heralded data erasure + data Pauli error thresholds (`FT/Counting/Percolation/SpacetimeDKP.lean`):
+    master dominated non-uniform 3-state Chernoff–Hoeffding tilting
+    (`SpacetimeDKP.sum_erasurePauli_halfFaulty_tilt_le`,
+    `SpacetimeDKP.sum_erasurePauli_halfFaulty_nonuniform_le`,
+    `SpacetimeDKP.sum_pauli_halfFaulty_nonuniform_le`), non-uniform sharp graph percolation and
+    cluster-halving / ML decoder bounds
+    (`SimpleGraph.prob_exists_erasureHalfFaulty_nonuniform_le_dkp`,
+    `SimpleGraph.prob_exists_halfFaulty_nonuniform_le_kp`,
+    `Decoder.IsClusterHalving.prob_logicalFail_nonuniform_le_kp`,
+    `Decoder.IsML.prob_logicalFail_nonuniform_le_kp`,
+    `ErasureDecoder.IsClusterHalving.prob_erasurePauliFail_nonuniform_le_dkp`,
+    `ErasureDecoder.IsML.prob_erasurePauliFail_nonuniform_le_dkp`), sharp spacetime thresholds
+    strictly beating Peierls' `peierlsThreshold (spacetimeΔ r c)` for arbitrary unequal data,
+    syndrome, and heralded-erasure rates (`SpacetimeDKP.peierlsThreshold_spacetime_lt_kpPauliThreshold`,
+    `SpacetimeDKP.spacetime_prob_logicalFail_le_kp`,
+    `SpacetimeDKP.spacetime_prob_logicalFail_ml_le_kp`,
+    `SpacetimeDKP.spacetime_prob_erasurePauliFail_le_dkp`,
+    `SpacetimeDKP.spacetime_prob_erasurePauliFail_ml_le_dkp`), and polynomial-round
+    superlogarithmic-distance `P_fail → 0` under full spacetime ML decoding
+    (`SpacetimeDKP.tendsto_spacetimeMLFail_zero_of_superlog_kp`,
+    `SpacetimeDKP.tendsto_spacetimeErasureMLFail_zero_of_superlog_dkp`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
