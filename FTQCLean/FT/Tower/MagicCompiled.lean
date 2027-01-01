@@ -12,7 +12,7 @@ import FTQCLean.FT.Tower.MagicTower
 Gottesman, Section 15.1.2 (the paragraph after Theorem 15.2) with Theorem 14.7 and Section 13.2.
 `FTQCLean.FT.CompilingEmbedded` compiles a circuit of `T` small gates on a register `ι` into
 Clifford + `T` register circuits `w i` (at most `K log^κ (2T/ε)` gates each, or `K log (2T/ε)`
-under `NormEquationHyp`), with output distribution within `ε / 2` of the ideal one. The budget
+with Theorem 15.2), with output distribution within `ε / 2` of the ideal one. The budget
 there assumed the fault-tolerant simulation to fail with probability `q ≤ p_l ∑ |w_i|` (a
 mixture of the compiled output distribution and an arbitrary one). This file replaces that
 hypothesis by the threshold theorem for Clifford + `T` circuits with encoded magic states,
@@ -45,7 +45,7 @@ input) is not done here.
   `ε` of the ideal one. The overhead `|L(level l)| ≤ 450 ^ l |L(A)|` is
   `MTower.card_ilevel_le`.
 * `MagicCompiled.compiled_magic_statDist_lt` (Solovay–Kitaev, unconditional) and
-  `MagicCompiled.compiled_magic_statDist_lt_log` (under `NormEquationHyp`), and
+  `MagicCompiled.compiled_magic_statDist_lt_log` (Theorem 15.2), and
   `MagicCompiled.exists_level_compiled_magic`: since `p < p_th`, a level `l` meeting the budget
   exists.
 
@@ -187,9 +187,9 @@ theorem compiled_magic_statDist_lt :
   simp only [hlog] at h
   exact h
 
-/-- **The compiled circuit on the magic tower in `O(log 1/ε)` gates per compiled gate,
-conditional only on `NormEquationHyp`.** -/
-theorem compiled_magic_statDist_lt_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquationHyp A₀ B₀) :
+/-- **The compiled circuit on the magic tower in `O(log 1/ε)` gates per compiled gate**, by
+Theorem 15.2 (`CompilingEmbedded.exists_cliffordT_register_approx_log`). -/
+theorem compiled_magic_statDist_lt_log :
     ∃ K : ℝ, ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (T : ℕ) (e : Fin T → κ → ι)
       (he : ∀ i, Function.Injective (e i)) (V : Fin T → Matrix.unitaryGroup (κ → F2) ℂ)
       (ε : ℝ), 0 < T → 0 < ε → ε ≤ 1 →
@@ -209,7 +209,7 @@ theorem compiled_magic_statDist_lt_log {A₀ B₀ : ℝ} (h : CliffordTExact.Nor
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
-  obtain ⟨K, hK⟩ := exists_register_compile_log_of_normEquationHyp κ h
+  obtain ⟨K, hK⟩ := exists_cliffordT_register_approx_log κ
   refine ⟨K, fun ι _ _ T e he V ε hT hε hε1 => ?_⟩
   obtain ⟨-, -, hlog⟩ := div_two_mul_le_half hT hε hε1
   have h := compiled_magic_statDist_lt_of_compiler κ (f := fun δ => K * Real.log (1 / δ)) hK

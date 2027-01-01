@@ -172,7 +172,7 @@ Proved so far: `HGPSSF.exists_good_flip23`.
 
 ## [thm15_2_clause_i](paper-gaps/thm15_2_clause_i.tex)
 
-*scope-restriction.* Theorem 15.2 (i): Clifford$+T$ words of length $O(\log 1/\delta)$ rest on the Ramanujan property
+*scope-restriction.* Theorem 15.2 (i): Clifford$+T$ words of length $O(\log 1/\delta)$ by the circle method with Kloosterman sums
 
 ## [xu24_hgp_clifford_generation](paper-gaps/xu24_hgp_clifford_generation.tex)
 

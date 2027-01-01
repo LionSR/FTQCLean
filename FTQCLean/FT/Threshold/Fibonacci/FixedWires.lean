@@ -141,8 +141,8 @@ theorem onceUsed_fibEncode : (fibEncode D).OnceUsed fun x : Empty => x.elim := b
   obtain ⟨acc, n, cb, hB⟩ := (isFixed_pairCirc 13).bell
   obtain ⟨cons, h⟩ := onceUsed_compose (S := fun _ : D.L × Bool => (pairCirc 13).1)
     (out := fun _ => (pairCirc 13).2) (ok := fun _ o => o.1) (M := 3)
-    (W := (encoded D).transversal (Addr 14) (decoder D)) (slot := bellSlot D)
-    (out' := fun x : Empty => x.elim) (fun _ => hB.ne_nil)
+    (W := (encoded D).transversal (Addr 14) fun r => decoder D (testRec D r))
+    (slot := bellSlot D) (out' := fun x : Empty => x.elim) (fun _ => hB.ne_nil)
     (fun _ => (isFixed_pairCirc 13).once) fun x => x.elim
   exact ⟨cons, fun c => ⟨(h c).1, fun x => x.elim⟩⟩
 

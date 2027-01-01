@@ -27,8 +27,8 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 * `CliffordTExact.exists_register_approx_log_of_cliffordTLogApprox`: clause (i) of Theorem 15.2
   gives `O(log 1/δ)` circuits for every gate on a finite register.
-* `CliffordTExact.exists_register_approx_log_of_normEquationHyp`: the same under the
-  norm-equation hypothesis.
+* `CliffordTExact.exists_register_approx_log`: these circuits exist, by clause (i)
+  (`CliffordTExact.cliffordTLogApprox`).
 -/
 
 open Matrix Universality SolovayKitaev CompilingMultiQubit
@@ -38,16 +38,13 @@ namespace CliffordTExact
 
 local notation "SU[" n "]" => Matrix.specialUnitaryGroup n ℂ
 
-/-- **Theorem 15.2 for multi-qubit gates** (Gottesman, Section 15.1.2, the paragraph after
+/-- **Multi-qubit gates from clause (i)** (Gottesman, Section 15.1.2, the paragraph after
 Theorem 15.2): if clause (i) of Theorem 15.2 holds, then on every finite register `ι` there is a
 constant `K` such that every `U ∈ U(2^|ι|)` (for `|ι| = 2, 3` a 2- or 3-qubit gate) is
 approximated within `δ ∈ (0, 1/2]`, up to a global phase, by a circuit of at most `K log (1/δ)`
 single-qubit Clifford + `R_{π/8}` gates and CNOTs.
 
-Clause (i) is a hypothesis here. Its known proofs rest on the Ramanujan bound (Parzanchevski–
-Sarnak, arXiv:1704.02106, Proposition 3.1, via Deligne's theorem); the equivalence with the
-norm-equation hypothesis, the deep input and a Deligne-free route through Kloosterman's method
-are recorded in `docs/paper-gaps/thm15_2_clause_i.tex`. -/
+Clause (i) is proved as `cliffordTLogApprox`, which `exists_register_approx_log` feeds in. -/
 theorem exists_register_approx_log_of_cliffordTLogApprox (h : CliffordTLogApprox) (ι : Type)
     [Fintype ι] [DecidableEq ι] [Nonempty ι] :
     ∃ K : ℝ, ∀ (U : Matrix.unitaryGroup (ι → F2) ℂ) (δ : ℝ), 0 < δ → δ ≤ 1 / 2 →
@@ -67,14 +64,16 @@ theorem exists_register_approx_log_of_cliffordTLogApprox (h : CliffordTLogApprox
   rw [hsub, norm_smul, hμn, one_mul]
   exact hdist
 
-/-- Theorem 15.2 for multi-qubit gates under the norm-equation hypothesis. -/
-theorem exists_register_approx_log_of_normEquationHyp {A B : ℝ} (h : NormEquationHyp A B)
-    (ι : Type) [Fintype ι] [DecidableEq ι] [Nonempty ι] :
+/-- **Theorem 15.2 for multi-qubit gates** (Gottesman L14149–14156): on every finite register
+`ι` there is a constant `K` such that every `U ∈ U(2^|ι|)` (for `|ι| = 2, 3` a 2- or 3-qubit gate)
+is approximated within `δ ∈ (0, 1/2]`, up to a global phase, by a circuit of at most
+`K log (1/δ)` single-qubit Clifford + `R_{π/8}` gates and CNOTs. -/
+theorem exists_register_approx_log (ι : Type) [Fintype ι] [DecidableEq ι] [Nonempty ι] :
     ∃ K : ℝ, ∀ (U : Matrix.unitaryGroup (ι → F2) ℂ) (δ : ℝ), 0 < δ → δ ≤ 1 / 2 →
       ∃ (μ : ℂ) (l : List (Matrix (ι → F2) (ι → F2) ℂ)), ‖μ‖ = 1 ∧
         (∀ M ∈ l, M ∈ cliffordTRegisterGates ι) ∧
         ‖μ • l.prod - (U : Matrix (ι → F2) (ι → F2) ℂ)‖ < δ ∧
         (l.length : ℝ) ≤ K * Real.log (1 / δ) :=
-  exists_register_approx_log_of_cliffordTLogApprox (cliffordTLogApprox_of_normEquationHyp h) ι
+  exists_register_approx_log_of_cliffordTLogApprox cliffordTLogApprox ι
 
 end CliffordTExact

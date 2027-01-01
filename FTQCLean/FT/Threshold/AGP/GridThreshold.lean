@@ -31,9 +31,9 @@ Every level is a noisy quantum circuit on the square grid, or on two of its rows
 (`AGP.Grid.lev_onGridInTime`, `AGP.Grid.lev_onLines`).
 
 **Scope restriction (CSS circuits):** the family contains the placed circuits of preparations,
-`CNOT`s, measurements, rests and moves, which are the locations of the error correction. The cited
-values are stated for a universal set of gates; the gadgets of the Hadamard, the phase and the `T`
-gate are not placed here. See `docs/paper-gaps/local_threshold_values.tex`.
+`CNOT`s, measurements, rests and moves, which are the locations of the error correction. The same
+values for the circuits of `H`, `S`, `T` and `CNOT`, for which the sources state them, are proved in
+`FTQCLean.FT.Threshold.AGP.GridUnivThreshold`. See `docs/paper-gaps/local_threshold_values.tex`.
 
 ## Main definitions
 

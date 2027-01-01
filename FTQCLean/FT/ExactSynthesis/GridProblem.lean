@@ -522,6 +522,41 @@ theorem sqrt_two_pow_sq (k : ℕ) : (Real.sqrt 2 ^ k) ^ 2 = 2 ^ k := by
 noncomputable def rzCenter (c : ℂ) (ε : ℝ) (k : ℕ) : ℂ :=
   ((Real.sqrt 2 ^ k * (1 - ε ^ 2 / 4) : ℝ) : ℂ) * c
 
+theorem norm_rzCenter {c : ℂ} (hc : ‖c‖ = 1) {ε : ℝ} (hε1 : ε ^ 2 ≤ 4) (k : ℕ) :
+    ‖rzCenter c ε k‖ = Real.sqrt 2 ^ k * (1 - ε ^ 2 / 4) := by
+  rw [rzCenter, norm_mul, hc, mul_one, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg (mul_nonneg (by positivity) (by linarith))]
+
+/-- Elements `u` of `ℤ[ω]` within `√2^k ε²/4` of `rzCenter c ε k` whose conjugates satisfy
+`|u•| ≤ √2^k` are candidates. -/
+theorem isRzCandidate_of_norm_sub_le {c : ℂ} (hc : ‖c‖ = 1) {ε : ℝ} (hε1 : ε ≤ 1) (hε : 0 < ε)
+    {k : ℕ} {u : ZOmega} (hdist : ‖toC u - rzCenter c ε k‖ ≤ Real.sqrt 2 ^ k * ε ^ 2 / 4)
+    (hbul : ‖toC (bul u)‖ ≤ Real.sqrt 2 ^ k) : IsRzCandidate c ε k u := by
+  set S := Real.sqrt 2 ^ k with hS_def
+  have hS0 : 0 < S := by positivity
+  set P := rzCenter c ε k with hP_def
+  have hε2 : ε ^ 2 ≤ 1 := by nlinarith
+  have hPn : ‖P‖ = S * (1 - ε ^ 2 / 4) := norm_rzCenter hc (by linarith) k
+  refine ⟨?_, hbul, ?_⟩
+  · calc ‖toC u‖ = ‖P + (toC u - P)‖ := by ring_nf
+      _ ≤ ‖P‖ + ‖toC u - P‖ := norm_add_le _ _
+      _ ≤ S := by rw [hPn]; linarith
+  · have hre : (P * (starRingEnd ℂ) c).re = S * (1 - ε ^ 2 / 4) := by
+      rw [hP_def, rzCenter, mul_assoc, Complex.mul_conj, ← Complex.ofReal_mul,
+        Complex.ofReal_re, Complex.normSq_eq_norm_sq, hc]
+      ring
+    have hlow : -(S * ε ^ 2 / 4) ≤ ((toC u - P) * (starRingEnd ℂ) c).re := by
+      have h1 := Complex.abs_re_le_norm ((toC u - P) * (starRingEnd ℂ) c)
+      rw [norm_mul, Complex.norm_conj, hc, mul_one] at h1
+      have := neg_abs_le (((toC u - P) * (starRingEnd ℂ) c).re)
+      linarith
+    have hsplit : (toC u * (starRingEnd ℂ) c).re =
+        (P * (starRingEnd ℂ) c).re + ((toC u - P) * (starRingEnd ℂ) c).re := by
+      rw [← Complex.add_re]
+      ring_nf
+    rw [hsplit, hre]
+    nlinarith
+
 /-- Elements of `ℤ[√2] + i ℤ[√2]` in a box of half-width `√2^k ε²/8` around `rzCenter c ε k`,
 with conjugates in the box of half-width `√2^k/2` around `0`, are candidates. -/
 theorem isRzCandidate_ofRI {c : ℂ} (hc : ‖c‖ = 1) {ε : ℝ} (hε1 : ε ≤ 1) (hε : 0 < ε) {k : ℕ}
@@ -531,45 +566,19 @@ theorem isRzCandidate_ofRI {c : ℂ} (hc : ‖c‖ = 1) {ε : ℝ} (hε1 : ε �
     (hcd1 : |(c' : ℝ) + d' * Real.sqrt 2 - (rzCenter c ε k).im| ≤ Real.sqrt 2 ^ k * ε ^ 2 / 8)
     (hcd2 : |(c' : ℝ) - d' * Real.sqrt 2| ≤ Real.sqrt 2 ^ k / 2) :
     IsRzCandidate c ε k (ofRI a b c' d') := by
-  set S := Real.sqrt 2 ^ k with hS_def
-  have hS0 : 0 < S := by positivity
-  set P := rzCenter c ε k with hP_def
-  have hdist : ‖toC (ofRI a b c' d') - P‖ ≤ S * ε ^ 2 / 4 := by
-    refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
+  refine isRzCandidate_of_norm_sub_le hc hε1 hε ?_ ?_
+  · refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
     rw [toC_ofRI]
     simp only [Complex.sub_re, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
       Complex.I_re, Complex.ofReal_im, Complex.I_im, mul_zero, mul_one, sub_zero,
       Complex.sub_im, Complex.add_im, Complex.mul_im, zero_add, add_zero]
     linarith
-  have hε2 : ε ^ 2 ≤ 1 := by nlinarith
-  have hPn : ‖P‖ = S * (1 - ε ^ 2 / 4) := by
-    rw [hP_def, rzCenter, norm_mul, hc, mul_one, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg (by nlinarith)]
-  refine ⟨?_, ?_, ?_⟩
-  · calc ‖toC (ofRI a b c' d')‖ = ‖P + (toC (ofRI a b c' d') - P)‖ := by ring_nf
-      _ ≤ ‖P‖ + ‖toC (ofRI a b c' d') - P‖ := norm_add_le _ _
-      _ ≤ S := by rw [hPn]; linarith
   · refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
     rw [toC_bul_ofRI]
     simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
       Complex.ofReal_im, Complex.I_im, mul_zero, mul_one, sub_zero, Complex.add_im,
       Complex.mul_im, zero_add, add_zero]
     linarith
-  · have hre : (P * (starRingEnd ℂ) c).re = S * (1 - ε ^ 2 / 4) := by
-      rw [hP_def, rzCenter, mul_assoc, Complex.mul_conj, ← Complex.ofReal_mul,
-        Complex.ofReal_re, Complex.normSq_eq_norm_sq, hc]
-      ring
-    have hlow : -(S * ε ^ 2 / 4) ≤ ((toC (ofRI a b c' d') - P) * (starRingEnd ℂ) c).re := by
-      have h1 := Complex.abs_re_le_norm ((toC (ofRI a b c' d') - P) * (starRingEnd ℂ) c)
-      rw [norm_mul, Complex.norm_conj, hc, mul_one] at h1
-      have := neg_abs_le (((toC (ofRI a b c' d') - P) * (starRingEnd ℂ) c).re)
-      linarith
-    have hsplit : (toC (ofRI a b c' d') * (starRingEnd ℂ) c).re =
-        (P * (starRingEnd ℂ) c).re + ((toC (ofRI a b c' d') - P) * (starRingEnd ℂ) c).re := by
-      rw [← Complex.add_re]
-      ring_nf
-    rw [hsplit, hre]
-    nlinarith
 
 /-- **Existence of candidates** (the two-dimensional grid problem for upright rectangles): if
 `2^k ε² ≥ 64` then every unit phase `c` has a candidate `u ∈ ℤ[√2] + i ℤ[√2]`. -/

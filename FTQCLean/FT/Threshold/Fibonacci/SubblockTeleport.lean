@@ -23,6 +23,7 @@ measurements. The pair is rejected when a flag is raised or an input is not acce
 
 ## Main statements
 
+* `FibonacciScheme.subRead_spec`: the readout of a teleportation of codewords.
 * `FibonacciScheme.isBell_subStage`: the output is a Bell pair of level `j + 1`.
 
 Source: P. Aliferis and J. Preskill, *Fibonacci scheme for fault-tolerant quantum computation*,
@@ -187,15 +188,36 @@ def subN (nP : (P.L → Fault) → Bool → Bool → Noise (j + 1))
 
 section Data
 
-variable (aP : (P.L → Fault) → Bool) (aB : (B.L → Fault) → Bool)
+variable {K : Type} (aP : (P.L → Fault) → Bool) (aB : (B.L → Fault) → Bool)
   (nP : (P.L → Fault) → Bool → Bool → Noise (j + 1)) (nB : (B.L → Fault) → Bool → Bool → Noise j)
-  (F : SubL M P B → Fault)
 
-/-- The errors of the chosen input pair of level `j + 1`. -/
-def subPre : Bool → Bool → Noise (j + 1) := nP (partGot (subA aP aB) F F (.inl ()))
+/-- The errors of the chosen input pair of level `j + 1`, for a stage with the own locations
+`K`. -/
+def subPre (F : (Σ i : SubIn, Fin (M + 1) × (subPart P B i).L) ⊕ K → Fault) :
+    Bool → Bool → Noise (j + 1) := nP (partGot (subA aP aB) F F (.inl ()))
 
 /-- The errors of the chosen pairs of the subblocks. -/
-def subFresh (i : Bool × Fin 4) : Bool → Bool → Noise j := nB (partGot (subA aP aB) F F (.inr i))
+def subFresh (F : (Σ i : SubIn, Fin (M + 1) × (subPart P B i).L) ⊕ K → Fault)
+    (i : Bool × Fin 4) : Bool → Bool → Noise j := nB (partGot (subA aP aB) F F (.inr i))
+
+/-- The value of the output is that of the input pair of level `j + 1`. -/
+def subVal (F : (Σ i : SubIn, Fin (M + 1) × (subPart P B i).L) ⊕ K → Fault)
+    (cP : (P.L → Fault) → (P.L → Bool) → Bool → Bool)
+    (ω : (Σ i : SubIn, Fin (M + 1) × (subPart P B i).L) ⊕ K → Bool) (m : Bool) : Bool :=
+  cP (partGot (subA aP aB) F F (.inl ())) (partGot (subA aP aB) F ω (.inl ())) m
+
+/-- The value is a uniform bit if that of the input pair of level `j + 1` is. -/
+theorem flip_subVal {cP : (P.L → Fault) → (P.L → Bool) → Bool → Bool}
+    (h : ∀ F m, ∃ δ, ∀ ω, cP F (ω + δ) m = cP F ω m + 1)
+    (F : (Σ i : SubIn, Fin (M + 1) × (subPart P B i).L) ⊕ K → Fault) (m : Bool) :
+    ∃ δ, ∀ ω, subVal aP aB F cP (ω + δ) m = subVal aP aB F cP ω m + 1 := by
+  obtain ⟨δ, hδ⟩ := h (partGot (subA aP aB) F F (.inl ())) m
+  refine ⟨Sum.elim (fun x => match x with
+    | ⟨.inl _, l⟩ => δ l.2
+    | ⟨.inr _, _⟩ => 0) 0, fun ω => ?_⟩
+  exact (congrArg (fun t => cP _ t m) (funext fun l => rfl)).trans (hδ _)
+
+variable (F : SubL M P B → Fault)
 
 /-- The acceptance of a subblock teleportation. -/
 def subAcc : Bool :=
@@ -207,14 +229,54 @@ def subAcc : Bool :=
 def subNoise (m h : Bool) : Noise (j + 1) :=
   subOutN (subPre aP aB nP F) (subFresh aP aB nB F) (fun l => F (.inr l)) m h
 
-/-- The value of the output is that of the input pair of level `j + 1`. -/
-def subVal (cP : (P.L → Fault) → (P.L → Bool) → Bool → Bool) (ω : SubL M P B → Bool) (m : Bool) :
-    Bool :=
-  cP (partGot (subA aP aB) F F (.inl ())) (partGot (subA aP aB) F ω (.inl ())) m
-
 end Data
 
 /-! ### The output is a Bell pair -/
+
+/-- **The readout of a subblock teleportation of codewords.** The data `X m (·, 0)` are blocks of
+level `j + 1` with the errors `n`, the subblocks of the other bits are the halves of fresh pairs
+with the errors `N`, and the record `r` is that of the teleportations with the faults `Fl`: the pair
+is accepted when the inputs are and no test has a flag, and the corrected bits are codewords with
+the errors `FibonacciScheme.subOutN`. -/
+theorem subRead_spec {X : Bool → (Bool × Addr (j + 1)) × Fin 3 → Bool}
+    {x : ∀ i : SubIn, Bool × Frame (subLev j i)} {ac : SubIn → Bool}
+    {n : Bool → Bool → Noise (j + 1)} {N : Bool × Fin 4 → Bool → Bool → Noise j}
+    {Fl : (Bool × Addr (j + 1)) × Fin 3 → Fault} {c₀ : Bool → Bool} {c : Bool → Bool × Fin 4 → Bool}
+    (hx : ∀ i, (x i).1 = ac i)
+    (hpre : ∀ m h, Carries m (fun α => X m ((h, α), 0) + (x (.inl ())).2 h m α) (n m h) (c₀ m))
+    (hfresh : ∀ m h k h', Carries m (fun a => X m ((h, Addr.cons k a), bif h' then 2 else 1) +
+      (x (.inr (h, k))).2 h' m a) (N (h, k) m h') (c m (h, k)))
+    {r : (Bool × Addr (j + 1)) × Fin 3 → Bool} (hr : ∀ m h α, r ((h, α), readT m) =
+      X m ((h, α), 0) + X m ((h, α), 1) + teleF m (pic m (Fl ((h, α), 0))) +
+        (pic m (Fl ((h, α), readT m))).2) :
+    (subRead r x).1 = (decide (∀ i, ac i = true) &&
+        decide (∀ m h k, (decN m (subTestN n N Fl m h k)).1 = false)) ∧
+      ∀ m h, Carries m (fun α => X m ((h, α), 2) + (subRead r x).2 h m α) (subOutN n N Fl m h)
+        (c₀ m) := by
+  choose y hy1 hy2 hy3 using fun m h => (hpre m h).sub
+  have hrec : ∀ m h k, Carries m (subWord r x m h k) (subTestN n N Fl m h k)
+      (y m h k + (n m h).top * lv m k + c m (h, k)) := by
+    intro m h k
+    refine ((((hy3 m h k).add (hfresh m h k false)).add (Carries.leaf fun a =>
+      teleF m (pic m (Fl ((h, Addr.cons k a), 0))))).add (Carries.leaf fun a =>
+        (pic m (Fl ((h, Addr.cons k a), readT m))).2)).congr (fun a => ?_) rfl
+          (by rw [add_zero, add_zero])
+    rw [subWord, hr]
+    change _ = X m ((h, Addr.cons k a), 0) + _ + (X m ((h, Addr.cons k a), 1) + _) + _ + _
+    ring
+  have hdec := fun m h k => (hrec m h k).dec
+  refine ⟨?_, fun m h => ?_⟩
+  · change (decide (∀ i, (x i).1 = true) &&
+      decide (∀ m h k, (dec m (subWord r x m h k)).1 = false)) = _
+    simp only [hdec, hx]
+  · refine (Carries.ofSub (n := subOutN n N Fl m h) (hy1 m h) fun k => ?_).congr
+      (fun _ => rfl) rfl (hy2 m h).symm
+    refine (((hfresh m h k true).shift (dec m (subWord r x m h k)).2).addOfTop
+      (decN m (subTestN n N Fl m h k)).2).congr (fun a => ?_) rfl ?_
+    · exact (add_assoc _ _ _).symm
+    · rw [hdec]
+      change y m h k + (n m h).top * lv m k = _
+      grind
 
 /-- **Subblock teleportation prepares a Bell pair of level `j + 1`**, with the errors
 `FibonacciScheme.subOutN` of the chosen inputs. -/
@@ -243,81 +305,35 @@ theorem isBell_subStage (M : ℕ) {oP : Bool × Addr (j + 1) → P.Q}
         rcases i with i | i
         · exact hP.accept
         · exact hB.accept) F ω
-    set x : ∀ i : SubIn, Bool × Frame (subLev j i) := fun i => (subPart P B i).outcome
-      (partGot (subA aP aB) F F i) (partGot (subA aP aB) F ω i) with hx
-    set r : (Bool × Addr (j + 1)) × Fin 3 → Bool := fun x => (picRun oneTele (oneTele.basis x.2)
-      (fun l => F (Sum.inr (x.1, l))) (fun l => ω (Sum.inr (x.1, l)))
-        fun q => X (oneTele.basis x.2) (x.1, q)).r x.2 with hr
-    have hpre : ∀ m h, Carries m (fun α => X m ((h, α), 0) + (x (.inl ())).2 h m α)
-        (subPre aP aB nP F m h) (subVal aP aB F cP ω m) := fun m h =>
-      (hP.carries (partGot (subA aP aB) F F (.inl ())) (partGot (subA aP aB) F ω (.inl ())) m
-        h).congr (fun α => congrArg (· + _) (hX m (.inl ()) (h, α))) rfl rfl
-    have hfresh : ∀ m h k h', Carries m (fun a => X m ((h, Addr.cons k a), bif h' then 2 else 1) +
-        (x (.inr (h, k))).2 h' m a) (subFresh aP aB nB F (h, k) m h')
-          (cB (partGot (subA aP aB) F F (.inr (h, k))) (partGot (subA aP aB) F ω (.inr (h, k)))
-            m) := fun m h k h' =>
-      (hB.carries (partGot (subA aP aB) F F (.inr (h, k)))
-        (partGot (subA aP aB) F ω (.inr (h, k))) m h').congr
-          (fun a => congrArg (· + _) (hX m (.inr (h, k)) (h', a))) rfl rfl
-    choose y hy1 hy2 hy3 using fun m h => (hpre m h).sub
-    have hrec : ∀ m h k, Carries m (subWord r x m h k)
-        (subTestN (subPre aP aB nP F) (subFresh aP aB nB F) (fun l => F (.inr l)) m h k)
-          (y m h k + (subPre aP aB nP F m h).top * lv m k +
-            cB (partGot (subA aP aB) F F (.inr (h, k)))
-              (partGot (subA aP aB) F ω (.inr (h, k))) m) := by
-      intro m h k
-      refine ((((hy3 m h k).add (hfresh m h k false)).add (Carries.leaf fun a =>
-        teleF m (pic m (F (.inr ((h, Addr.cons k a), 0)))))).add (Carries.leaf fun a =>
-          (pic m (F (.inr ((h, Addr.cons k a), readT m)))).2)).congr (fun a => ?_) rfl
-            (by rw [add_zero, add_zero])
-      have h1 : r ((h, Addr.cons k a), readT m) = (picRun oneTele m
-          (fun l => F (Sum.inr ((h, Addr.cons k a), l)))
-            (fun l => ω (Sum.inr ((h, Addr.cons k a), l)))
-              fun q => X m ((h, Addr.cons k a), q)).r (readT m) := by
-        change (picRun oneTele (oneTele.basis (readT m)) _ _ fun q =>
-          X (oneTele.basis (readT m)) ((h, Addr.cons k a), q)).r _ = _
-        rw [basis_readT]
-      rw [subWord, h1.trans (picRun_oneTele m _ _ _).2]
-      change _ = X m ((h, Addr.cons k a), 0) + _ + (X m ((h, Addr.cons k a), 1) + _) + _ + _
-      ring
-    have hdec := fun m h k => (hrec m h k).dec
-    refine ⟨?_, fun m h => ?_⟩
-    · rw [hout]
-      change (decide (∀ i, (x i).1 = true) &&
-        decide (∀ m h k, (dec m (subWord r x m h k)).1 = false)) = _
-      have h1 : ∀ i, (x i).1 = subA aP aB i (partGot (subA aP aB) F F i) := fun i => by
+    obtain ⟨h1, h2⟩ := subRead_spec (X := X) (n := subPre aP aB nP F) (N := subFresh aP aB nB F)
+      (Fl := fun l => F (.inr l)) (c₀ := subVal aP aB F cP ω)
+      (c := fun m i => cB (partGot (subA aP aB) F F (.inr i)) (partGot (subA aP aB) F ω (.inr i)) m)
+      (x := fun i => (subPart P B i).outcome (partGot (subA aP aB) F F i)
+        (partGot (subA aP aB) F ω i))
+      (ac := fun i => subA aP aB i (partGot (subA aP aB) F F i)) (fun i => by
         rcases i with i | i
         · exact hP.accept _ _
-        · exact hB.accept _ _
-      simp only [hdec, h1]
-      rfl
-    · have h1 : ∀ α, (pic m ((subStage M P oP B oB).run F ω)).v (subOut (h, α)) =
-          X m ((h, α), 2) := fun α =>
-        (hrun m (h, α) 2).trans (picRun_oneTele m _ _ _).1
-      have h2 : ∀ α, ((subStage M P oP B oB).outcome F ω).2 h m α =
-          (x (.inr (h, α.fst))).2 true m α.snd +
-            (dec m (subWord r x m h α.fst)).2 * lvec m α.snd := fun α => by
-        rw [hout]
-        rfl
-      refine (Carries.ofSub (n := subNoise aP aB nP nB F m h) (hy1 m h) fun k => ?_).congr
-        (fun _ => rfl) rfl (hy2 m h).symm
-      refine (((hfresh m h k true).shift (dec m (subWord r x m h k)).2).addOfTop
-        (decN m (subTestN (subPre aP aB nP F) (subFresh aP aB nB F) (fun l => F (.inr l)) m h
-          k)).2).congr (fun a => ?_) rfl ?_
-      · rw [h1, h2]
-        exact (add_assoc _ _ _).symm
-      · rw [hdec]
-        change y m h k + (subPre aP aB nP F m h).top * lv m k = _
-        grind
-  refine ⟨?_, fun F ω => (key F ω).1, fun F ω => (key F ω).2, fun F m => ?_⟩
-  · intro h
-    have h1 := (subStage M P oP B oB).complete (.inr ((true, Classical.arbitrary _), (0 : Fin 3)))
-    rw [h] at h1
-    exact List.not_mem_nil h1
-  · obtain ⟨δ, hδ⟩ := hP.flip (partGot (subA aP aB) F F (.inl ())) m
-    refine ⟨Sum.elim (fun x => match x with
-      | ⟨.inl _, l⟩ => δ l.2
-      | ⟨.inr _, _⟩ => 0) 0, fun ω => ?_⟩
-    exact (congrArg (fun t => cP _ t m) (funext fun l => rfl)).trans (hδ _)
+        · exact hB.accept _ _)
+      (fun m h => (hP.carries (partGot (subA aP aB) F F (.inl ()))
+        (partGot (subA aP aB) F ω (.inl ())) m h).congr
+          (fun α => congrArg (· + _) (hX m (.inl ()) (h, α))) rfl rfl)
+      (fun m h k h' => (hB.carries (partGot (subA aP aB) F F (.inr (h, k)))
+        (partGot (subA aP aB) F ω (.inr (h, k))) m h').congr
+          (fun a => congrArg (· + _) (hX m (.inr (h, k)) (h', a))) rfl rfl)
+      (r := fun x => (picRun oneTele (oneTele.basis x.2) (fun l => F (Sum.inr (x.1, l)))
+        (fun l => ω (Sum.inr (x.1, l))) fun q => X (oneTele.basis x.2) (x.1, q)).r x.2)
+      fun m h α => by
+        change (picRun oneTele (oneTele.basis (readT m)) _ _ fun q =>
+          X (oneTele.basis (readT m)) ((h, α), q)).r _ = _
+        rw [basis_readT]
+        exact (picRun_oneTele m _ _ _).2
+    rw [← hout] at h1 h2
+    refine ⟨h1, fun m h => (h2 m h).congr (fun α => congrArg (· + _) ?_) rfl rfl⟩
+    exact (hrun m (h, α) 2).trans (picRun_oneTele m _ _ _).1
+  refine ⟨?_, fun F ω => (key F ω).1, fun F ω => (key F ω).2, flip_subVal aP aB hP.flip⟩
+  intro h
+  have h1 := (subStage M P oP B oB).complete (.inr ((true, Classical.arbitrary _), (0 : Fin 3)))
+  rw [h] at h1
+  exact List.not_mem_nil h1
 
 end FibonacciScheme

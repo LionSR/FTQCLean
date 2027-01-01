@@ -27,6 +27,8 @@ twice.
 ## Main statements
 
 * `FibonacciScheme.isBell_blockStage'`: the output is a Bell pair with these errors.
+* `FibonacciScheme.dom_outN'`, `FibonacciScheme.dom_testN_flag`: the errors of the output blocks
+  and the flags of a teleportation whose sources have quasi-independent errors.
 * `FibonacciScheme.good_blockStage`: their strengths, and the probability of rejection.
 
 Source: P. Aliferis and J. Preskill, *Fibonacci scheme for fault-tolerant quantum computation*,
@@ -84,47 +86,48 @@ theorem testSrc_outSrc_disjoint : ∀ o m h k l,
 /-- The number of input pairs with errors on a subblock of an output block. -/
 def cOut (o m : Bool) : ℕ := bif o == m then 1 else 2
 
+/-- The number of halves of input pairs with errors on a subblock of the test `h`. -/
+def cTest (o m h : Bool) : ℕ := (bif h == m then 1 else 2) + bif (!o) == m then 1 else 2
+
+theorem cTest_le : ∀ o m h, cTest o m h ≤ 5 - cOut o m := by decide
+
 section Strength
 
-variable {q : ℝ≥0∞} {z : ℕ → ℝ≥0∞}
+variable {q : LeafS → ℝ≥0∞} {z : ℕ → ℝ≥0∞}
 
-/-- The strengths of the sources, from those of the halves of input pairs. -/
-def srcX (q : ℝ≥0∞) (z : ℕ → ℝ≥0∞) : Src → ℕ → ℝ≥0∞
+/-- **The strengths of the sources**: `z` for the halves of input pairs, and `q s` for the errors of
+the kind `s` made by single locations. -/
+def srcX (q : LeafS → ℝ≥0∞) (z : ℕ → ℝ≥0∞) : Src → ℕ → ℝ≥0∞
   | .inl _ => z
-  | .inr _ => leafStr q
+  | .inr s => leafStr (q s.1)
 
-theorem sum_srcX (L : List Src) (l : ℕ) : (L.map fun i => srcX q z i l).sum =
-    (L.countP Sum.isLeft : ℕ) * z l + (L.countP Sum.isRight : ℕ) * leafStr q l := by
-  induction L with
-  | nil => simp
-  | cons a L ih =>
-    rw [List.map_cons, List.sum_cons, ih, List.countP_cons, List.countP_cons]
-    rcases a with a | a
-    · simp only [srcX, Sum.isLeft_inl, Sum.isRight_inl, ite_true, Bool.false_eq_true, ite_false]
-      push_cast
-      ring
-    · simp only [srcX, Sum.isLeft_inr, Sum.isRight_inr, ite_true, Bool.false_eq_true, ite_false]
-      push_cast
-      ring
+theorem sum_blockSrc (m : Bool) (e : Fin 3) (β : Bool) (k : Fin 4) (l : ℕ) :
+    ((blockSrc m e β k).map fun i => srcX q z i l).sum =
+      (bif β == m then 1 else 2 : ℕ) * z l + leafStr (q (.inl e)) l := by
+  rw [blockSrc, pairSrc]
+  cases β == m
+  · simp only [Bool.cond_false, List.map_cons, List.sum_cons, List.map_nil, List.sum_nil, srcX]
+    push_cast
+    ring
+  · simp only [Bool.cond_true, List.map_cons, List.sum_cons, List.map_nil, List.sum_nil, srcX]
+    push_cast
+    ring
 
-theorem count_testSrc : ∀ o m h k, (testSrc o m h k).countP Sum.isLeft ≤ 5 - cOut o m ∧
-    (testSrc o m h k).countP Sum.isRight = 4 := by decide +kernel
-
-theorem count_outSrc : ∀ o m h k, (outSrc o m h k).countP Sum.isLeft = cOut o m ∧
-    (outSrc o m h k).countP Sum.isRight = 1 := by decide +kernel
-
+/-- **The strength of a subblock of the test `h`.** -/
 theorem sum_testSrc (o m h : Bool) (k : Fin 4) (l : ℕ) :
-    ∑ i ∈ (testSrc o m h k).toFinset, srcX q z i l ≤
-      (5 - cOut o m : ℕ) * z l + 4 * leafStr q l := by
-  obtain ⟨h1, h2⟩ := count_testSrc o m h k
-  rw [List.sum_toFinset _ (testSrc_nodup o m h k), sum_srcX, h2]
-  gcongr
-  rfl
+    ∑ i ∈ (testSrc o m h k).toFinset, srcX q z i l = cTest o m h * z l +
+      leafStr (q (.inr (h, false)) + q (.inr (h, true)) + q (.inl 0) + q (.inl (via h))) l := by
+  rw [List.sum_toFinset _ (testSrc_nodup o m h k), testSrc, List.map_cons, List.sum_cons,
+    List.map_cons, List.sum_cons, List.map_append, List.sum_append, sum_blockSrc, sum_blockSrc,
+    leafStr_add, leafStr_add, leafStr_add, cTest, Nat.cast_add]
+  simp only [srcX]
+  ring
 
+/-- **The strength of a subblock of the output block `h`.** -/
 theorem sum_outSrc (o m h : Bool) (k : Fin 4) (l : ℕ) :
-    ∑ i ∈ (outSrc o m h k).toFinset, srcX q z i l = cOut o m * z l + leafStr q l := by
-  obtain ⟨h1, h2⟩ := count_outSrc o m h k
-  rw [List.sum_toFinset _ (outSrc_nodup o m h k), sum_srcX, h1, h2, Nat.cast_one, one_mul]
+    ∑ i ∈ (outSrc o m h k).toFinset, srcX q z i l =
+      cOut o m * z l + leafStr (q (.inl (via h))) l := by
+  rw [List.sum_toFinset _ (outSrc_nodup o m h k), outSrc, sum_blockSrc, cOut]
 
 end Strength
 
@@ -199,7 +202,8 @@ theorem qi_srcN {acc : (L → Fault) → Bool} {n : (L → Fault) → Bool → B
     (hγ : ∑ k ∈ range (M + 1), ρ ^ k ≤ γ) :
     QI (Sites fun l => {F : BlockL j M L → Fault | F l ≠ 0}) (fun S => q ^ #S) 1
       {F | ∀ i, acc (partGot (fun _ => acc) F F i) = true}
-      (fun F => srcN m σ (inN acc n F) fun l => F (.inr l)) (srcX q fun l => γ * x m l) := by
+      (fun F => srcN m σ (inN acc n F) fun l => F (.inr l))
+        (srcX (fun _ => q) fun l => γ * x m l) := by
   intro p
   have hE := cov_leaves (K := Addr (j + 1) × PlaceL) (J := LeafS × Fin 4) (j := j) q
     (fun s => (Addr.cons s.1.2 s.2, leafL m s.1.1)) (fun s t h => by
@@ -224,6 +228,179 @@ theorem qi_srcN {acc : (L → Fault) → Bool} {n : (L → Fault) → Bool → B
 
 end Data
 
+/-! ### The errors of a teleportation -/
+
+section Core
+
+variable {Ω β' : Type*} {B : β' → Set Ω} {w : β' → ℝ≥0∞} {A : Set Ω} {a : ℝ≥0∞} {j : ℕ}
+  {N : Ω → InPair → Bool → Bool → Noise j} {Fl : Ω → Addr (j + 1) × PlaceL → Fault}
+  {X : Src → ℕ → ℝ≥0∞} {x' : ℕ → ℝ≥0∞} {y : Bool → ℕ → ℝ≥0∞}
+
+/-- The logical error of the decoded test `h`. -/
+def tstV (o : Bool) (N : InPair → Bool → Bool → Noise j) (Fl : Addr (j + 1) × PlaceL → Fault)
+    (m h : Bool) : Bool := (decN m (testN o N Fl m h)).2
+
+/-- **The errors of the output blocks** of a teleportation, without a common logical error of both
+blocks. -/
+def outN' (o : Bool) (N : InPair → Bool → Bool → Noise j) (Fl : Addr (j + 1) × PlaceL → Fault)
+    (m h : Bool) : Noise (j + 1) :=
+  outN o N Fl m h + Noise.node (tstV o N Fl m false * tstV o N Fl m true) 0
+
+theorem top_outN' (o : Bool) (N : InPair → Bool → Bool → Noise j)
+    (Fl : Addr (j + 1) × PlaceL → Fault) (m h : Bool) : (outN' o N Fl m h).top =
+      tstV o N Fl m h + tstV o N Fl m false * tstV o N Fl m true := by
+  have h1 : (outN' o N Fl m h).top =
+    false + false + tstV o N Fl m h + tstV o N Fl m false * tstV o N Fl m true := rfl
+  rw [h1]
+  grind
+
+theorem sub_outN' (o : Bool) (N : InPair → Bool → Bool → Noise j)
+    (Fl : Addr (j + 1) × PlaceL → Fault) (m h : Bool) (k : Fin 4) :
+    (outN' o N Fl m h).sub k = (outN o N Fl m h).sub k := add_zero _
+
+/-- **The output blocks of a teleportation** whose sources have quasi-independent errors with the
+strengths `X`: a subblock of an output block has the strengths `x'`, and a logical error has that of
+an error without a flag for a decoded block with the strengths `y h`. -/
+theorem dom_outN' (o m : Bool)
+    (hQI : ∀ σ : Fin 3 → Bool, QI B w a A (fun ω => srcN m σ (N ω) (Fl ω)) X)
+    (hT : ∀ h k, ∀ l ≤ j, ∑ i ∈ (testSrc o m h k).toFinset, X i l ≤ y h l)
+    (hO : ∀ h k, ∀ l ≤ j, ∑ i ∈ (outSrc o m h k).toFinset, X i l ≤ x' l)
+    (ht : ∀ h, (decW (y h) (j + 1)).2.2 ≤ x' (j + 1)) (p : Bool → Pat (j + 1)) :
+    Dom B w (A ∩ {ω | (∀ h, (decN m (testN o (N ω) (Fl ω) m h)).1 = false) ∧
+      ∀ h, (p h).Match (outN' o (N ω) (Fl ω) m h)}) (a * ∏ h, (p h).wt x') := by
+  -- the event of a logical error on the block `h` and of a pattern on the other block
+  have one : ∀ (h : Bool) (c : Fin 4 → Pat j), Dom B w
+      (A ∩ {ω | (∀ h, (decN m (testN o (N ω) (Fl ω) m h)).1 = false) ∧
+        (outN' o (N ω) (Fl ω) m h).top = true ∧
+          ∀ k, (c k).Match ((outN' o (N ω) (Fl ω) m (!h)).sub k)})
+        (a * (x' (j + 1) * ∏ k, (c k).wt x')) := by
+    intro h c
+    let σ : Fin 3 → Bool := fun e => if e = 0 then h else if e = via h then !o else o
+    have hσ0 : σ 0 = h := rfl
+    have hσ1 : σ (via h) = !o := by
+      cases h <;> rfl
+    have hσ2 : σ (via !h) = o := by
+      cases h <;> rfl
+    let E : Bool → Set (Src → Noise j) := fun b => bif b
+      then {S | ∀ k, (c k).Match (∑ i ∈ (outSrc o m (!h) k).toFinset, S i)}
+      else {S | (Noise.node 0 fun k => ∑ i ∈ (testSrc o m h k).toFinset, S i) ∈
+        {n : Noise (j + 1) | (decN m n).1 = false ∧ (decN m n).2 = true}}
+    have hT := test_inter (x := X) (κ := Bool)
+      (fun b => bif b then univ.biUnion fun k => (outSrc o m (!h) k).toFinset
+        else univ.biUnion fun k => (testSrc o m h k).toFinset) (fun a b hab => by
+          have h1 : Disjoint (univ.biUnion fun k => (testSrc o m h k).toFinset)
+              (univ.biUnion fun k => (outSrc o m (!h) k).toFinset) :=
+            (disjoint_biUnion_left _ _ _).mpr fun k _ => (disjoint_biUnion_right _ _ _).mpr
+              fun l _ => testSrc_outSrc_disjoint o m h k l
+          cases a <;> cases b
+          · exact absurd rfl hab
+          · exact h1
+          · exact h1.symm
+          · exact absurd rfl hab) (E := E)
+        (v := fun b => bif b then ∏ k, (c k).wt x' else (decW (y h) (j + 1)).2.2)
+        (fun b => by
+          cases b
+          · exact test_block_of_sums _ (fun k l hkl => testSrc_disjoint o m h k l hkl)
+              (hT h) (decN_test m (y h) (j + 1)).2.2
+          · exact test_sums_le _ (fun k l hkl => outSrc_disjoint o m (!h, k) (!h, l)
+              fun h => hkl (congrArg Prod.snd h)) (hO (!h)) c)
+        fun b N N' hNN hN => by
+          cases b
+          · change (Noise.node 0 fun k => ∑ i ∈ (testSrc o m h k).toFinset, N' i) ∈
+              {n : Noise (j + 1) | (decN m n).1 = false ∧ (decN m n).2 = true}
+            rw [show (fun k => ∑ i ∈ (testSrc o m h k).toFinset, N' i) =
+              fun k => ∑ i ∈ (testSrc o m h k).toFinset, N i from funext fun k =>
+                sum_congr rfl fun i hi => (hNN i (mem_biUnion.mpr ⟨k, mem_univ k, hi⟩)).symm]
+            exact hN
+          · intro k
+            rw [show ∑ i ∈ (outSrc o m (!h) k).toFinset, N' i =
+              ∑ i ∈ (outSrc o m (!h) k).toFinset, N i from
+                sum_congr rfl fun i hi => (hNN i (mem_biUnion.mpr ⟨k, mem_univ k, hi⟩)).symm]
+            exact hN k
+    refine Dom.mono ((hQI σ).test hT) (fun ω hω => ?_) ?_
+    · obtain ⟨hA, hA2, hF1, hF2⟩ := hω
+      rw [top_outN'] at hF1
+      refine ⟨hA, fun b => ?_⟩
+      cases b
+      · change (Noise.node 0 fun k => ∑ i ∈ (testSrc o m h k).toFinset,
+          srcN m σ (N ω) (Fl ω) i) ∈
+            {n : Noise (j + 1) | (decN m n).1 = false ∧ (decN m n).2 = true}
+        rw [← testN_eq m σ _ _ o h hσ0 hσ1]
+        refine ⟨hA2 h, ?_⟩
+        change tstV o (N ω) (Fl ω) m h = true
+        revert hF1
+        cases h <;> cases tstV o (N ω) (Fl ω) m false <;> cases tstV o (N ω) (Fl ω) m true <;>
+          decide
+      · intro k
+        have := hF2 k
+        rw [sub_outN', sub_outN m σ _ _ o (!h) hσ2] at this
+        exact this
+    · rw [Fintype.prod_bool, mul_comm (x' (j + 1))]
+      exact mul_le_mul_right (mul_le_mul_right (ht h) _) a
+  rcases hp0 : p false with _ | c0 <;> rcases hp1 : p true with _ | c1
+  · refine Dom.empty.mono (fun ω hω => ?_) le_rfl
+    have h0 := hω.2.2 false
+    have h1 := hω.2.2 true
+    rw [hp0] at h0
+    rw [hp1] at h1
+    change (outN' o (N ω) (Fl ω) m false).top = true at h0
+    change (outN' o (N ω) (Fl ω) m true).top = true at h1
+    rw [top_outN'] at h0 h1
+    have key : ∀ a b : Bool, a + a * b = true → b + a * b = true → False := by decide
+    exact key _ _ h0 h1
+  · refine (one false c1).mono (fun ω hω => ⟨hω.1, hω.2.1, ?_, ?_⟩) (le_of_eq ?_)
+    · have h0 := hω.2.2 false
+      rw [hp0] at h0
+      exact h0
+    · have h1 := hω.2.2 true
+      rw [hp1] at h1
+      exact h1
+    · rw [Fintype.prod_bool, hp0, hp1, mul_comm (Pat.wt (j := j + 1) x' (some c1))]
+      rfl
+  · refine (one true c0).mono (fun ω hω => ⟨hω.1, hω.2.1, ?_, ?_⟩) (le_of_eq ?_)
+    · have h0 := hω.2.2 true
+      rw [hp1] at h0
+      exact h0
+    · have h1 := hω.2.2 false
+      rw [hp0] at h1
+      exact h1
+    · rw [Fintype.prod_bool, hp0, hp1]
+      rfl
+  · let c : Bool × Fin 4 → Pat j := fun a => bif a.1 then c1 a.2 else c0 a.2
+    have hT := test_sums_le (x := X)
+      (fun a : Bool × Fin 4 => (outSrc o m a.1 a.2).toFinset) (outSrc_disjoint o m)
+        (fun a => hO a.1 a.2) c
+    refine Dom.mono ((hQI fun _ => o).test hT) (fun ω hω => ?_) (le_of_eq ?_)
+    · refine ⟨hω.1, fun a => ?_⟩
+      obtain ⟨h, k⟩ := a
+      have h1 := hω.2.2 h
+      cases h
+      · rw [hp0] at h1
+        have := h1 k
+        rwa [sub_outN', sub_outN m (fun _ => o) _ _ o false rfl] at this
+      · rw [hp1] at h1
+        have := h1 k
+        rwa [sub_outN', sub_outN m (fun _ => o) _ _ o true rfl] at this
+    · rw [Fintype.prod_prod_type, Fintype.prod_bool, Fintype.prod_bool, hp0, hp1]
+      rfl
+
+/-- **A flag of the test `h`** of a teleportation whose sources have quasi-independent errors. -/
+theorem dom_testN_flag (o m h : Bool)
+    (hQI : ∀ σ : Fin 3 → Bool, QI B w a A (fun ω => srcN m σ (N ω) (Fl ω)) X) {y : ℕ → ℝ≥0∞}
+    (hT : ∀ k, ∀ l ≤ j, ∑ i ∈ (testSrc o m h k).toFinset, X i l ≤ y l) :
+    Dom B w (A ∩ {ω | (decN m (testN o (N ω) (Fl ω) m h)).1 = true})
+      (a * (decW y (j + 1)).1) := by
+  let σ : Fin 3 → Bool := fun e => if e = 0 then h else !o
+  have hT := test_block_of_sums (x := X) (fun k => (testSrc o m h k).toFinset)
+    (fun k l hkl => testSrc_disjoint o m h k l hkl) hT (decN_test m y (j + 1)).1
+  refine Dom.mono ((hQI σ).test hT) (fun ω hω => ⟨hω.1, ?_⟩) le_rfl
+  change (decN m (Noise.node 0 fun k => ∑ i ∈ (testSrc o m h k).toFinset,
+    srcN m σ (N ω) (Fl ω) i)).1 = true
+  rw [← testN_eq m σ _ _ o h rfl (by cases h <;> rfl)]
+  exact hω.2
+
+end Core
+
 /-! ### The errors of the output -/
 
 section Out
@@ -233,13 +410,13 @@ variable {j M : ℕ} {L : Type}
 /-- The logical error of the decoded test `h`. -/
 def testV (o : Bool) (acc : (L → Fault) → Bool) (n : (L → Fault) → Bool → Bool → Noise j)
     (F : BlockL j M L → Fault) (m h : Bool) : Bool :=
-  (decN m (testN o (inN acc n F) (fun l => F (.inr l)) m h)).2
+  tstV o (inN acc n F) (fun l => F (.inr l)) m h
 
 /-- **The errors of the output** of a block teleportation, without a common logical error of both
 blocks. -/
 def blockNoise' (o : Bool) (acc : (L → Fault) → Bool) (n : (L → Fault) → Bool → Bool → Noise j)
     (F : BlockL j M L → Fault) (m h : Bool) : Noise (j + 1) :=
-  blockNoise o acc n F m h + Noise.node (testV o acc n F m false * testV o acc n F m true) 0
+  outN' o (inN acc n F) (fun l => F (.inr l)) m h
 
 /-- **Block teleportation prepares a Bell pair of level `j + 1`** with the errors
 `FibonacciScheme.blockNoise'`. -/
@@ -251,20 +428,6 @@ theorem isBell_blockStage' (o : Bool) (M : ℕ) {B : SelectCircuit (Bool × Fram
       fun F ω m => blockVal acc cb F ω 0 m + testV o acc n F m false * testV o acc n F m true :=
   (isBell_blockStage o M hB).congr (fun F m => testV o acc n F m false * testV o acc n F m true)
     fun _ _ _ _ _ h => h.addTop _
-
-theorem top_blockNoise' (o : Bool) (acc : (L → Fault) → Bool)
-    (n : (L → Fault) → Bool → Bool → Noise j) (F : BlockL j M L → Fault) (m h : Bool) :
-    (blockNoise' o acc n F m h).top = testV o acc n F m h +
-      testV o acc n F m false * testV o acc n F m true := by
-  have h1 : (blockNoise' o acc n F m h).top = false + false + testV o acc n F m h +
-    testV o acc n F m false * testV o acc n F m true := rfl
-  rw [h1]
-  grind
-
-theorem sub_blockNoise' (o : Bool) (acc : (L → Fault) → Bool)
-    (n : (L → Fault) → Bool → Bool → Noise j) (F : BlockL j M L → Fault) (m h : Bool) (k : Fin 4) :
-    (blockNoise' o acc n F m h).sub k =
-      (outN o (inN acc n F) (fun l => F (.inr l)) m h).sub k := add_zero _
 
 variable {acc : (L → Fault) → Bool} {n : (L → Fault) → Bool → Bool → Noise j} {q ρ γ ρ' : ℝ≥0∞}
   {x x' y : Bool → ℕ → ℝ≥0∞}
@@ -281,146 +444,28 @@ theorem good_blockStage (o : Bool) (hn : Good q x ρ acc n) (hγ1 : 1 ≤ γ)
     (hρ : 12 * ρ ^ (M + 1) + ∑ m, 2 * (decW (y m) (j + 1)).1 ≤ ρ') :
     Good (L := BlockL j M L) q x' ρ' (blockAcc o acc n) (blockNoise' o acc n) := by
   have hsumT : ∀ m h k, ∀ l ≤ j, ∑ i ∈ (testSrc o m h k).toFinset,
-      srcX q (fun l => γ * x m l) i l ≤ y m l := fun m h k l hl =>
-    (sum_testSrc o m h k l).trans (hy m l hl)
+      srcX (fun _ => q) (fun l => γ * x m l) i l ≤ y m l := fun m h k l hl => by
+    refine le_trans ?_ (hy m l hl)
+    rw [sum_testSrc, leafStr_add, leafStr_add, leafStr_add]
+    refine add_le_add (mul_le_mul_left (Nat.cast_le.mpr (cTest_le o m h)) _) (le_of_eq ?_)
+    ring
   have hsumO : ∀ m h k, ∀ l ≤ j, ∑ i ∈ (outSrc o m h k).toFinset,
-      srcX q (fun l => γ * x m l) i l ≤ x' m l := fun m h k l hl =>
+      srcX (fun _ => q) (fun l => γ * x m l) i l ≤ x' m l := fun m h k l hl =>
     (sum_outSrc o m h k l).le.trans (hx m l hl)
+  have hQ := fun m σ => qi_srcN m σ hn hγ1 hγ
   refine ⟨fun m p => ?_, ?_⟩
-  · -- the event of a logical error on the block `h` and of a pattern on the other block
-    have one : ∀ (h : Bool) (c : Fin 4 → Pat j), Cov q
-        {F : BlockL j M L → Fault | blockAcc o acc n F = true ∧
-          (blockNoise' o acc n F m h).top = true ∧
-            ∀ k, (c k).Match ((blockNoise' o acc n F m (!h)).sub k)}
-          (x' m (j + 1) * ∏ k, (c k).wt (x' m)) := by
-      intro h c
-      let σ : Fin 3 → Bool := fun e => if e = 0 then h else if e = via h then !o else o
-      have hσ0 : σ 0 = h := rfl
-      have hσ1 : σ (via h) = !o := by
-        cases h <;> rfl
-      have hσ2 : σ (via !h) = o := by
-        cases h <;> rfl
-      let E : Bool → Set (Src → Noise j) := fun b => bif b
-        then {S | ∀ k, (c k).Match (∑ i ∈ (outSrc o m (!h) k).toFinset, S i)}
-        else {S | (Noise.node 0 fun k => ∑ i ∈ (testSrc o m h k).toFinset, S i) ∈
-          {n : Noise (j + 1) | (decN m n).1 = false ∧ (decN m n).2 = true}}
-      have hT := test_inter (x := srcX q fun l => γ * x m l) (κ := Bool)
-        (fun b => bif b then univ.biUnion fun k => (outSrc o m (!h) k).toFinset
-          else univ.biUnion fun k => (testSrc o m h k).toFinset) (fun a b hab => by
-            have h1 : Disjoint (univ.biUnion fun k => (testSrc o m h k).toFinset)
-                (univ.biUnion fun k => (outSrc o m (!h) k).toFinset) :=
-              (disjoint_biUnion_left _ _ _).mpr fun k _ => (disjoint_biUnion_right _ _ _).mpr
-                fun l _ => testSrc_outSrc_disjoint o m h k l
-            cases a <;> cases b
-            · exact absurd rfl hab
-            · exact h1
-            · exact h1.symm
-            · exact absurd rfl hab) (E := E)
-          (v := fun b => bif b then ∏ k, (c k).wt (x' m) else (decW (y m) (j + 1)).2.2)
-          (fun b => by
-            cases b
-            · exact test_block_of_sums _ (fun k l hkl => testSrc_disjoint o m h k l hkl)
-                (hsumT m h) (decN_test m (y m) (j + 1)).2.2
-            · exact test_sums_le _ (fun k l hkl => outSrc_disjoint o m (!h, k) (!h, l)
-                fun h => hkl (congrArg Prod.snd h)) (hsumO m (!h)) c)
-          fun b N N' hNN hN => by
-            cases b
-            · change (Noise.node 0 fun k => ∑ i ∈ (testSrc o m h k).toFinset, N' i) ∈
-                {n : Noise (j + 1) | (decN m n).1 = false ∧ (decN m n).2 = true}
-              rw [show (fun k => ∑ i ∈ (testSrc o m h k).toFinset, N' i) =
-                fun k => ∑ i ∈ (testSrc o m h k).toFinset, N i from funext fun k =>
-                  sum_congr rfl fun i hi => (hNN i (mem_biUnion.mpr ⟨k, mem_univ k, hi⟩)).symm]
-              exact hN
-            · intro k
-              rw [show ∑ i ∈ (outSrc o m (!h) k).toFinset, N' i =
-                ∑ i ∈ (outSrc o m (!h) k).toFinset, N i from
-                  sum_congr rfl fun i hi => (hNN i (mem_biUnion.mpr ⟨k, mem_univ k, hi⟩)).symm]
-              exact hN k
-      refine Dom.mono ((qi_srcN m σ hn hγ1 hγ).test hT) (fun F hF => ?_) ?_
-      · obtain ⟨hA, hF1, hF2⟩ := hF
-        rw [blockAcc, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hA
-        rw [top_blockNoise'] at hF1
-        refine ⟨hA.1, fun b => ?_⟩
-        cases b
-        · change (Noise.node 0 fun k => ∑ i ∈ (testSrc o m h k).toFinset,
-            srcN m σ (inN acc n F) (fun l => F (.inr l)) i) ∈
-              {n : Noise (j + 1) | (decN m n).1 = false ∧ (decN m n).2 = true}
-          rw [← testN_eq m σ _ _ o h hσ0 hσ1]
-          refine ⟨hA.2 m h, ?_⟩
-          change testV o acc n F m h = true
-          revert hF1
-          cases h <;> cases testV o acc n F m false <;> cases testV o acc n F m true <;> decide
-        · intro k
-          have := hF2 k
-          rw [sub_blockNoise', sub_outN m σ _ _ o (!h) hσ2] at this
-          exact this
-      · rw [one_mul, Fintype.prod_bool, mul_comm]
-        exact mul_le_mul_left (ht m) _
-    rcases hp0 : p false with _ | c0 <;> rcases hp1 : p true with _ | c1
-    · refine Cov.empty.mono (fun F hF => ?_) le_rfl
-      have h0 := hF.2 false
-      have h1 := hF.2 true
-      rw [hp0] at h0
-      rw [hp1] at h1
-      change (blockNoise' o acc n F m false).top = true at h0
-      change (blockNoise' o acc n F m true).top = true at h1
-      rw [top_blockNoise'] at h0 h1
-      have key : ∀ a b : Bool, a + a * b = true → b + a * b = true → False := by decide
-      exact key _ _ h0 h1
-    · refine (one false c1).mono (fun F hF => ⟨hF.1, ?_, ?_⟩) (le_of_eq ?_)
-      · have h0 := hF.2 false
-        rw [hp0] at h0
-        exact h0
-      · have h1 := hF.2 true
-        rw [hp1] at h1
-        exact h1
-      · rw [Fintype.prod_bool, hp0, hp1, mul_comm]
-        rfl
-    · refine (one true c0).mono (fun F hF => ⟨hF.1, ?_, ?_⟩) (le_of_eq ?_)
-      · have h0 := hF.2 true
-        rw [hp1] at h0
-        exact h0
-      · have h1 := hF.2 false
-        rw [hp0] at h1
-        exact h1
-      · rw [Fintype.prod_bool, hp0, hp1]
-        rfl
-    · let c : Bool × Fin 4 → Pat j := fun a => bif a.1 then c1 a.2 else c0 a.2
-      have hT := test_sums_le (x := srcX q fun l => γ * x m l)
-        (fun a : Bool × Fin 4 => (outSrc o m a.1 a.2).toFinset) (outSrc_disjoint o m)
-          (fun a => hsumO m a.1 a.2) c
-      refine Dom.mono ((qi_srcN m (fun _ => o) hn hγ1 hγ).test hT) (fun F hF => ?_) (le_of_eq ?_)
-      · have hA := hF.1
-        rw [blockAcc, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hA
-        refine ⟨hA.1, fun a => ?_⟩
-        obtain ⟨h, k⟩ := a
-        have h1 := hF.2 h
-        cases h
-        · rw [hp0] at h1
-          have := h1 k
-          rwa [sub_blockNoise', sub_outN m (fun _ => o) _ _ o false rfl] at this
-        · rw [hp1] at h1
-          have := h1 k
-          rwa [sub_blockNoise', sub_outN m (fun _ => o) _ _ o true rfl] at this
-      · rw [one_mul, Fintype.prod_prod_type, Fintype.prod_bool, Fintype.prod_bool, hp0, hp1]
-        rfl
+  · refine (dom_outN' (y := fun _ => y m) o m (hQ m) (hsumT m) (hsumO m) (fun _ => ht m) p).mono
+      (fun F hF => ?_) (one_mul _).le
+    have hA := hF.1
+    rw [blockAcc, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hA
+    exact ⟨hA.1, hA.2 m, hF.2⟩
   · have hex := cov_parts_exhaust (ι := InPair) (R := fun _ => L) (K := Addr (j + 1) × PlaceL)
       (M := M) (acc := fun _ => acc) (ρ := fun _ => ρ) (q := q) fun _ => hn.2
     have hfl : ∀ a : Bool × Bool, Cov q {F : BlockL j M L → Fault |
         (∀ i, acc (partGot (fun _ => acc) F F i) = true) ∧
           (decN a.1 (testN o (inN acc n F) (fun l => F (.inr l)) a.1 a.2)).1 = true}
-            (decW (y a.1) (j + 1)).1 := by
-      rintro ⟨m, h⟩
-      let σ : Fin 3 → Bool := fun e => if e = 0 then h else !o
-      have hT := test_block_of_sums (x := srcX q fun l => γ * x m l)
-        (fun k => (testSrc o m h k).toFinset) (fun k l hkl => testSrc_disjoint o m h k l hkl)
-          (hsumT m h) (decN_test m (y m) (j + 1)).1
-      refine Dom.mono ((qi_srcN m σ hn hγ1 hγ).test hT) (fun F hF => ⟨hF.1, ?_⟩)
-        (le_of_eq (one_mul _))
-      change (decN m (Noise.node 0 fun k => ∑ i ∈ (testSrc o m h k).toFinset,
-        srcN m σ (inN acc n F) (fun l => F (.inr l)) i)).1 = true
-      rw [← testN_eq m σ _ _ o h rfl (by cases h <;> rfl)]
-      exact hF.2
+            (decW (y a.1) (j + 1)).1 := fun a =>
+      (dom_testN_flag o a.1 a.2 (hQ a.1) (hsumT a.1 a.2)).mono (fun F hF => hF) (one_mul _).le
     refine (hex.union (Dom.iUnion hfl)).mono (fun F hF => ?_) (le_trans (le_of_eq ?_) hρ)
     · by_cases h1 : ∀ i, acc (partGot (fun _ => acc) F F i) = true
       · right

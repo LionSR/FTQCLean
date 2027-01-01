@@ -72,8 +72,13 @@ two lines, storage at $1/10$ & $2.05\times 10^{-6}$ & $5.7\times 10^{-6}$
 \end{tabular}
 \end{center}
 
-The cited bounds are therefore reached by a concatenated simulation of the 7-qubit code with
-local gates, for the circuits described below. As in the first source, the malignant pairs of
+These declarations are for circuits of preparations, \textsc{cnot}s, measurements, storage and
+moves. The same four values are proved for universal computation, that is, for every circuit of
+Hadamard, phase, $T$ and \textsc{cnot} gates (\leanid{AGP.Grid.univ_grid_threshold_ge},
+\leanid{AGP.Grid.univ_grid_quiet_threshold_ge}, \leanid{AGP.Grid.univ_lines_threshold_ge},
+\leanid{AGP.Grid.univ_lines_quiet_threshold_ge}); Section~\ref{sec:universal} describes these
+circuits. The cited bounds are therefore reached by a concatenated simulation of the 7-qubit code
+with local gates. As in the first source, the malignant pairs of
 faults are counted by the kinds of the locations and every set of three or more faults is taken
 as malignant. The moves and storage locations of a data qubit between two couplings have the
 same effect and are counted as one place: the exRec of a \textsc{cnot} has 471 places. The
@@ -87,6 +92,28 @@ steps, in the sense of the local notion that the other local theorems of the lib
 distribution of a pattern of completely positive maps on the systems of the same locations
 (\leanid{AGP.Grid.lev_onGridInTime}, and \leanid{AGP.Grid.lev_onLines} for two rows of the grid).
 
+\section{Universal computation}
+\label{sec:universal}
+
+A circuit of $k$ gates $H$, $S$, $T$, \textsc{cnot} on $n$ qubits is first written with
+preparations, \textsc{cnot}s, measurements whose bases depend on earlier outcomes, and magic states
+$|Y\rangle=S|+\rangle$ and $|A\rangle=T|+\rangle$. The states $|Y\rangle$ are distilled with the
+7-qubit code and the states $|A\rangle$ with the 15-qubit code. This circuit is then made local: every
+qubit has a column of its own, the operations are carried out one after the other, and for a
+\textsc{cnot} the first qubit travels along the second line to its partner and back
+(\leanid{AGP.Grid.placed_univFamily}). The local circuit has at most $750\,(n+3k)^3$ locations
+(\leanid{AGP.Grid.card_univFamily_le}) and the outcome distribution of the given circuit
+(\leanid{AGP.Grid.ideal_univFamily}).
+
+A magic state arrives at every level as a bare physical state with the rate of the other locations,
+and is encoded there by an encoder that is not fault tolerant. Its rate at the level below is
+therefore the sum of its own rate and those of the locations of its encoder. Along the levels these
+sums stay below $3.5\times 10^{-3}$ for the four values above. Rates below $1/250$ are enough for the
+distillation: after five rounds the rate decreases doubly exponentially. The simulation with $l$
+levels has $l$ rounds of distillation, so its overhead is polylogarithmic. The magic states occur only
+at the locations where they arrive, so they do not change the rates of the other locations, and the
+values are those of the error correction, as the sources find.
+
 \section{Differences from the sources}
 
 \begin{enumerate}
@@ -94,18 +121,19 @@ distribution of a pattern of completely positive maps on the systems of the same
 figures and do not print all operations of an exRec, so their counts cannot be repeated. The
 values above are for the layouts of the library. The numbers of locations and of malignant sets
 differ from the printed ones.
-\item \emph{The circuits are CSS circuits}: preparation of $|0\rangle$ and $|+\rangle$,
-\textsc{cnot}, measurement of $Z$ and $X$, storage and moves. These are the locations of the error
-correction, which determine the cited values. The transversal Hadamard gate, the phase gate and the
-$T$ gate are not placed, so the bounds above are not thresholds for universal computation. The
-local theorems of the library for a universal set of gates give no value. To close this gap one
-needs the placed gadgets of these gates and a level reduction for them that keeps the rates of the
-kinds of locations.
-\item \emph{The simulated circuits are already local.} The family contains the CSS circuits with a
-schedule on the grid or on the two lines. The routing that makes an arbitrary circuit local belongs
-to the overhead, not to the threshold.
+\item \emph{The gates $H$, $S$ and $T$.} In arXiv:quant-ph/0604090 the Hadamard gate is
+transversal, and the phase and the $T$ gate are teleported with the states
+$R_Z(\theta)|+\rangle$. In arXiv:quant-ph/0702201 all Clifford gates are transversal, and the state
+for the $T$ gate is prepared by the measurement of a cat state. Here all three gates use magic
+states that are injected and distilled. Both kinds of construction are fault tolerant for the same
+code, and the threshold of the universal family is a statement about the family, not about one
+construction. The number of locations is larger here.
+\item \emph{Routing.} The sources count the exRecs of a circuit that is already local. Here the
+routing is part of the theorem; it changes the overhead and not the threshold.
 \item \emph{Noise.} The bounds hold for adversarial local stochastic Pauli noise with a rate for
-each location, which includes the independent faults of the sources. Storage at $1/10$ means that
+each location, which includes the independent faults of the sources. Both sources assume Pauli
+faults. Definition~14.1 of the book is more general: there a faulty location undergoes any operation
+that also acts on an environment. The bounds are not proved for that class yet. Storage at $1/10$ means that
 the rate of a storage location is at most a tenth of the rate of some location of the circuit.
 \item \emph{A move is one location.} As in the sources, the exchange of a qubit with an empty
 neighbouring site is one location with the rate of a gate; a fault acts on the qubit. A measurement

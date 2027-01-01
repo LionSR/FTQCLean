@@ -24,10 +24,10 @@ the construction of `FTQCLean.FT.Tower.MagicRealize`: the realizing circuit is
 * `MagicRealize.word_statDist_le`: the threshold theorem for the realized word: within
   `(3 |gl| + |ι|) p_th (p / p_th) ^ (2 ^ l)` of `born (word ψ)`.
 * `MagicRealize.compiled_realized_of_compiler`, `MagicRealize.compiled_realized`
-  (Solovay–Kitaev, unconditional) and `MagicRealize.compiled_realized_log` (under
-  `NormEquationHyp`): for every circuit of `T` gates `Vᵢ ∈ U(2^|κ|)` on a register `ι`, the
-  compiled words `wᵢ`, the gate symbols `gl` of their concatenation, and for every unit `ψ` and
-  every Pauli noise of rate `p ≤ p_th` on the level `l` with
+  (Solovay–Kitaev) and `MagicRealize.compiled_realized_log` (Theorem 15.2): for every circuit
+  of `T` gates `Vᵢ ∈ U(2^|κ|)` on a register `ι`, the compiled words `wᵢ`, the gate symbols
+  `gl` of their concatenation, and for every unit `ψ` and every Pauli noise of rate `p ≤ p_th`
+  on the level `l` with
   `(3 T f(ε/2T) + |ι|) p_th (p / p_th) ^ (2 ^ l) < ε / 2`, the physical output distribution of
   the level `l` of the magic tower of `circ gl.get` is within `ε` of `born (V ψ)`.
 * `MagicRealize.compiled_realized_level`, `MagicRealize.compiled_realized_level_log`: end to
@@ -305,8 +305,8 @@ theorem compiled_realized_level :
   exact h
 
 /-- **The compiled circuit on the magic tower, realized, in `O(log 1/ε)` gates per compiled
-gate, conditional only on `NormEquationHyp`.** -/
-theorem compiled_realized_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquationHyp A₀ B₀) :
+gate**, by Theorem 15.2 (`CompilingEmbedded.exists_cliffordT_register_approx_log`). -/
+theorem compiled_realized_log :
     ∃ K : ℝ, ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (T : ℕ) (e : Fin T → κ → ι)
       (he : ∀ i, Function.Injective (e i)) (V : Fin T → Matrix.unitaryGroup (κ → F2) ℂ)
       (ε : ℝ), 0 < T → 0 < ε → ε ≤ 1 →
@@ -329,7 +329,7 @@ theorem compiled_realized_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquation
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
-  obtain ⟨K, hK⟩ := exists_register_compile_log_of_normEquationHyp κ h
+  obtain ⟨K, hK⟩ := exists_cliffordT_register_approx_log κ
   refine ⟨K, fun ι _ _ T e he V ε hT hε hε1 => ?_⟩
   obtain ⟨-, -, hlog⟩ := div_two_mul_le_half hT hε hε1
   have h := compiled_realized_of_compiler κ (f := fun δ => K * Real.log (1 / δ)) hK ι e he V
@@ -337,9 +337,8 @@ theorem compiled_realized_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquation
   simp only [hlog] at h
   exact h
 
-/-- **End to end in `O(log 1/ε)` gates per compiled gate, conditional only on
-`NormEquationHyp`.** -/
-theorem compiled_realized_level_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquationHyp A₀ B₀) :
+/-- **End to end in `O(log 1/ε)` gates per compiled gate**, by Theorem 15.2. -/
+theorem compiled_realized_level_log :
     ∃ K : ℝ, ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (T : ℕ) (e : Fin T → κ → ι)
       (he : ∀ i, Function.Injective (e i)) (V : Fin T → Matrix.unitaryGroup (κ → F2) ℂ)
       (ε : ℝ), 0 < T → 0 < ε → ε ≤ 1 →
@@ -359,7 +358,7 @@ theorem compiled_realized_level_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEq
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
-  obtain ⟨K, hK⟩ := exists_register_compile_log_of_normEquationHyp κ h
+  obtain ⟨K, hK⟩ := exists_cliffordT_register_approx_log κ
   refine ⟨K, fun ι _ _ T e he V ε hT hε hε1 => ?_⟩
   obtain ⟨-, -, hlog⟩ := div_two_mul_le_half hT hε hε1
   have h := compiled_realized_level_of_compiler κ (f := fun δ => K * Real.log (1 / δ)) hK ι e

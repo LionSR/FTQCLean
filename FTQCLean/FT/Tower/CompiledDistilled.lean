@@ -10,7 +10,7 @@ import FTQCLean.FT.Tower.MagicCompiledRealized
 # The compiled circuit with its magic states distilled inside the tower
 
 `FTQCLean.FT.Tower.MagicCompiledRealized` proved the end-to-end compiled theorem (any target
-unitary circuit to accuracy `ε`, Solovay–Kitaev or `NormEquationHyp`) on the tower `MTower`, whose
+unitary circuit to accuracy `ε`, Solovay–Kitaev or Theorem 15.2) on the tower `MTower`, whose
 magic states are a noiseless input encoded `l` times. `FTQCLean.FT.Tower.CausalTower` proved the
 threshold theorem with the magic states distilled inside the tower (`CTower.distill_statDist_le`,
 no noiseless magic state, no hypothesis on the levels) for a Clifford circuit with causal
@@ -48,7 +48,7 @@ For a word of gate symbols `g : Fin k → MagicRealize.RGate ι` (Hadamard, `T`,
   `dlev gl r n` is within `(20 · 15 ^ r k + 4 k + 2 |ι|) p_th (p / p_th) ^ (2 ^ n) +
   k 105 ^ (2 ^ r - 1) (37 p) ^ (2 ^ r)` of `born (w |0…0⟩)`, `k = |gl|`.
 * `CDist.compiled_distilled_of_compiler`, `CDist.compiled_distilled` (Solovay–Kitaev,
-  unconditional), `CDist.compiled_distilled_log` (under `NormEquationHyp`): for every circuit of
+  unconditional), `CDist.compiled_distilled_log` (Theorem 15.2): for every circuit of
   `T` gates `Vᵢ ∈ U(2^|κ|)` on a register `ι` and `ε ∈ (0, 1]`, the compiled word `gl`
   (`|gl| ≤ T K log^κ (2T/ε)`, resp. `T K log (2T/ε)`), and every `r`, `n`, `p ≤ p_th / 2`, the
   physical output distribution is within `ε / 2` plus the bound above of `born (V |0…0⟩)`.
@@ -671,10 +671,9 @@ theorem compiled_distilled_level :
   simp only [hlog] at h
   exact h
 
-/-- **The compiled circuit with distilled magic states in `O(log 1/ε)` gates per compiled gate,
-conditional only on `NormEquationHyp`**, with the explicit bound of
-`compiled_distilled_of_compiler`. -/
-theorem compiled_distilled_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquationHyp A₀ B₀) :
+/-- **The compiled circuit with distilled magic states in `O(log 1/ε)` gates per compiled
+gate**, by Theorem 15.2, with the explicit bound of `compiled_distilled_of_compiler`. -/
+theorem compiled_distilled_log :
     ∃ K : ℝ, ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (T : ℕ) (e : Fin T → κ → ι)
       (he : ∀ i, Function.Injective (e i)) (V : Fin T → Matrix.unitaryGroup (κ → F2) ℂ)
       (ε : ℝ), 0 < T → 0 < ε → ε ≤ 1 →
@@ -691,7 +690,7 @@ theorem compiled_distilled_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquatio
               ε / 2 + (locB r gl.length (Fintype.card ι) *
                 (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
                 gl.length * (105 ^ (2 ^ r - 1) * (37 * p) ^ (2 ^ r))) := by
-  obtain ⟨K, hK⟩ := exists_register_compile_log_of_normEquationHyp κ h
+  obtain ⟨K, hK⟩ := exists_cliffordT_register_approx_log κ
   refine ⟨K, fun ι _ _ T e he V ε hT hε hε1 => ?_⟩
   obtain ⟨-, -, hlog⟩ := div_two_mul_le_half hT hε hε1
   have h := compiled_distilled_of_compiler κ (f := fun δ => K * Real.log (1 / δ)) hK ι e he V
@@ -700,9 +699,9 @@ theorem compiled_distilled_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquatio
   obtain ⟨w, hw, hlen, gl, -, hgl, -, hmain⟩ := h
   exact ⟨w, hw, hlen, gl, hgl, hmain⟩
 
-/-- **End to end in `O(log 1/ε)` gates per compiled gate, conditional only on
-`NormEquationHyp`**, with the magic states distilled inside the tower. -/
-theorem compiled_distilled_level_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquationHyp A₀ B₀) :
+/-- **End to end in `O(log 1/ε)` gates per compiled gate**, by Theorem 15.2, with the magic
+states distilled inside the tower. -/
+theorem compiled_distilled_level_log :
     ∃ K : ℝ, ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (T : ℕ) (e : Fin T → κ → ι)
       (he : ∀ i, Function.Injective (e i)) (V : Fin T → Matrix.unitaryGroup (κ → F2) ℂ)
       (ε : ℝ), 0 < T → 0 < ε → ε ≤ 1 →
@@ -718,7 +717,7 @@ theorem compiled_distilled_level_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormE
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
-  obtain ⟨K, hK⟩ := exists_register_compile_log_of_normEquationHyp κ h
+  obtain ⟨K, hK⟩ := exists_cliffordT_register_approx_log κ
   refine ⟨K, fun ι _ _ T e he V ε hT hε hε1 => ?_⟩
   obtain ⟨-, -, hlog⟩ := div_two_mul_le_half hT hε hε1
   have h := compiled_distilled_level_of_compiler κ (f := fun δ => K * Real.log (1 / δ)) hK ι e he V
