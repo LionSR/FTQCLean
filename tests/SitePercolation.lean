@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.ForMathlib.Combinatorics.SitePercolation
 import FTQCLean.FT.Counting.KovalevPryadkoPercolation
 import FTQCLean.FT.Counting.KovalevPryadkoTheorem2
+import FTQCLean.FT.Counting.DumerKovalevPryadko
 
 open Finset SimpleGraph Matrix
 open scoped Classical
@@ -315,3 +316,66 @@ example {ιF ρXF ρZF : ℕ → Type*}
     (fun m => (C m).sympMLDecoder (HX m) (HZ m) (depolWeight p))
     (fun m => (C m).isSympML_sympMLDecoder (HX m) (HZ m) (depolWeight p))
     hsuper hd_top
+
+/-! ### Dumer–Kovalev–Pryadko sharp mixed erasure + Pauli threshold -/
+
+example : dkpRate 4 0 (1 / 100) = kpPauliRate 4 (1 / 100) :=
+  dkpRate_zero_left 4 (1 / 100)
+
+example : dkpRate 4 (1 / 10) (1 / 100) <
+    Real.exp 1 * (4 : ℝ) * (1 / 10 + 2 * Real.sqrt (1 / 100)) :=
+  dkpRate_lt_peierls (by omega) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
+example (C : Finset (Fin 4)) :
+    ∑ p : Finset (Fin 4) × Finset (Fin 4) with
+        C.card ≤ (C ∩ p.1).card + 2 * ((C \ p.1) ∩ p.2).card,
+        faultWeight (fun _ => (1 / 10 : ℝ)) p.1 * faultWeight (fun _ => (1 / 20 : ℝ)) p.2 ≤
+      erasurePauliChernoffRate (1 / 10) (1 / 20) ^ C.card :=
+  sum_erasurePauli_halfFaulty_le C (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
+example {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι] [DecidableEq ι]
+    (P : DistProblem Con Obs ι) {z d : ℕ} (hz : 3 ≤ z)
+    (hΔ : ∀ v, (P.adjGraph.neighborFinset v).card ≤ z) (hd : P.DistGE d)
+    {pE pP : ℝ} (hpE0 : 0 ≤ pE) (hpE1 : pE ≤ 1) (hpP0 : 0 ≤ pP) (hpP2 : pP ≤ 1 / 2)
+    (hr : dkpRate z pE pP < 1) :
+    ∑ p : Finset ι × Finset ι with
+        P.L *ᵥ (F2.indicator p.2 +
+          (P.mlErasureDecoder (fun E Φ => faultWeight (fun _ => pE) E *
+            faultWeight (fun _ => pP) Φ)).decode p.1 (P.H *ᵥ F2.indicator p.2)) ≠ 0,
+        faultWeight (fun _ => pE) p.1 * faultWeight (fun _ => pP) p.2 ≤
+      (Fintype.card ι : ℝ) / (((z - 2 : ℕ) : ℝ) * (1 - dkpRate z pE pP)) *
+        dkpRate z pE pP ^ d :=
+  (P.isML_mlErasureDecoder (fun E Φ => faultWeight (fun _ => pE) E *
+      faultWeight (fun _ => pP) Φ)).prob_erasurePauliFail_iid_le_dkp
+    hz hΔ hd hpE0 hpE1 hpP0 hpP2 hr
+
+example {ιF ρXF ρZF : ℕ → Type*}
+    [∀ m, Fintype (ιF m)] [∀ m, DecidableEq (ιF m)]
+    [∀ m, Fintype (ρXF m)] [∀ m, Fintype (ρZF m)]
+    (C : ∀ m, CSSCode (ιF m)) (hn : ∀ m, 2 ≤ Fintype.card (ιF m))
+    (HX : ∀ m, Matrix (ρXF m) (ιF m) F2) (hX : ∀ m, LinearCode.ofGenerator (HX m) = (C m).C_X)
+    (HZ : ∀ m, Matrix (ρZF m) (ιF m) F2) (hZ : ∀ m, LinearCode.ofGenerator (HZ m) = (C m).C_Z)
+    (decX : ∀ m, ErasureDecoder ((C m).xDistProblem (HZ m)))
+    (hdecX : ∀ m, (decX m).IsClusterHalving)
+    (decZ : ∀ m, ErasureDecoder ((C m).zDistProblem (HX m)))
+    (hdecZ : ∀ m, (decZ m).IsClusterHalving)
+    {r c : ℕ} (d : ℕ → ℕ)
+    (hrowX : ∀ m k, hammingNorm ((HX m).row k) ≤ r)
+    (hcolX : ∀ m i, hammingNorm ((HX m).col i) ≤ c)
+    (hrowZ : ∀ m k, hammingNorm ((HZ m).row k) ≤ r)
+    (hcolZ : ∀ m i, hammingNorm ((HZ m).col i) ≤ c)
+    (hrc : 3 ≤ (r - 1) * c)
+    (hdX : ∀ m, (C m).XDistGE (d m)) (hdZ : ∀ m, (C m).ZDistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    {pE p : ℝ} (hpE0 : 0 ≤ pE) (hpE1 : pE ≤ 1) (hp0 : 0 ≤ p) (hp34 : p ≤ 3 / 4)
+    (hr : dkpRate ((r - 1) * c) pE (2 * p / 3) < 1)
+    (hsuper : Filter.Tendsto
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
+    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+    Filter.Tendsto
+      (fun m => ∑ q : Finset (ιF m) × Symp (ιF m) F2 with
+          q.2 + Symp.mk ((decX m).decode q.1 (HZ m *ᵥ Symp.x q.2))
+              ((decZ m).decode q.1 (HX m *ᵥ Symp.z q.2)) ∉ (C m).toStabCode.hat,
+          faultWeight (fun _ => pE) q.1 * depolWeight p q.2)
+      Filter.atTop (nhds 0) :=
+  CSSCode.tendsto_erasureDepolFail_zero_of_superlog_dkp C hn HX hX HZ hZ decX hdecX decZ hdecZ d
+    hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hpE0 hpE1 hp0 hp34 hr hsuper hd_top

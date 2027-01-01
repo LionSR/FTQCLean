@@ -3533,10 +3533,11 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.zDistance_le_eight_z4_prod_z4_of_not_isPrincipalTriple`,
     `Tricycle.zDistance_le_half_card_of_twoGen_twoGroup_prod_odd_of_proj_not_isPrincipalTriple`,
     `Tricycle.zDistance_le_half_card_of_twoGroup_card_le_sixteen_of_not_isPrincipalTriple`);
-    and **Cycle 35** (`8,042` reachable modules, `FT/Threshold/DeltaReduction.lean`,
+    and **Cycle 35** (`8,043` reachable modules, `FT/Threshold/DeltaReduction.lean`,
     `FT/Threshold/PeierlsDeltaReduction.lean`, `ForMathlib/Combinatorics/SitePercolation.lean`,
     `FT/Counting/KovalevPryadkoPercolation.lean`, `FT/Counting/KovalevPryadkoTheorem2.lean`,
-    `tests/DeltaReduction.lean`, `tests/SitePercolation.lean`): (1) formalized the
+    `FT/Counting/DumerKovalevPryadko.lean`, `tests/DeltaReduction.lean`,
+    `tests/SitePercolation.lean`): (1) formalized the
     entire Tamiya–Koashi–Yamasaki (arXiv:2411.03683v2, Appendix A, Definitions 12–13 and
     Lemmas 14–17) partial circuit `δ`-reducibility calculus (closing open unit U16 CO-DELTA and
     rows T6–T10 in `docs/coverage/constant_overhead.md`), including incomplete circuits and
@@ -3620,7 +3621,22 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `sum_depolWeight_z_marginal`, `CSSCode.prob_depolFail_le_of_ldpc_kp`, `CSSCode.IsSympML`,
     `CSSCode.sympMLDecoder`, `CSSCode.IsSympML.prob_depolFail_le_of_ldpc_kp`,
     `CSSCode.tendsto_depolMLFail_zero_of_ldpc_kp`,
-    `CSSCode.tendsto_depolMLFail_zero_of_superlog_kp`); and (5) synced completed Units 1–5 status
+    `CSSCode.tendsto_depolMLFail_zero_of_superlog_kp`); (5) proved the sharp unified mixed
+    heralded-erasure + Pauli threshold (Dumer–Kovalev–Pryadko, arXiv:1412.6172v1) in
+    `FT/Counting/DumerKovalevPryadko.lean`, strictly improving on Peierls'
+    `e * Δ * (pE + 2 * √pP) < 1` in all three factors simultaneously via exact 3-state
+    Chernoff–Hoeffding tilting `erasurePauliChernoffRate pE pP = pE + (1 - pE) √(4 pP (1 - pP))`
+    and `dkpRate z pE pP < 1 ↔ pE + (1 - pE) √(4 pP (1 - pP)) < p₀ (1 - p₀)^{z - 2}`
+    (`dkpRate`, `dkpRate_lt_one_iff`, `dkpRate_lt_peierls`, `sum_erasurePauli_halfFaulty_le`,
+    `SimpleGraph.prob_exists_erasureHalfFaulty_iid_le_dkp`,
+    `ErasureDecoder.IsClusterHalving.prob_erasurePauliFail_iid_le_dkp`,
+    `ErasureDecoder.IsMinWeight.prob_erasurePauliFail_iid_le_dkp`,
+    `ErasureDecoder.IsML`, `DistProblem.mlErasureDecoder`, `DistProblem.isML_mlErasureDecoder`,
+    `ErasureDecoder.IsML.prob_erasurePauliFail_le`,
+    `ErasureDecoder.IsML.prob_erasurePauliFail_iid_le_dkp`,
+    `CSSCode.prob_erasureDepolFail_le_of_ldpc_dkp`,
+    `CSSCode.tendsto_erasureDepolFail_zero_of_ldpc_dkp`,
+    `CSSCode.tendsto_erasureDepolFail_zero_of_superlog_dkp`); and (6) synced completed Units 1–5 status
     labels in `docs/coverage/lukin.md` and `docs/paper-gaps/gottesman14_theorem3_residual.tex`
     in `docs/paper-gaps/status.tsv`.
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
