@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.Hilbert.Memory.ViewClass
+import FTQCLean.FT.ExRec.Hilbert.Memory.ViewClassRouted
 import FTQCLean.FT.Generic.Compiled.CompileBase
 import FTQCLean.FT.Gadget.Hilbert.Lift
 import QICLean.Analysis.Real.ComplexSqrt
@@ -17,13 +17,15 @@ argument of Theorem 10.3 a set benign for Pauli errors is benign for general err
 the adversary interacts the faulty locations with a persistent ancilla, possibly entangled with
 the input. This file proves the operator form of that argument for the circuits with a classical
 memory (`HilbertStrip.CMCircuit`) and the noise of Definition 14.1 with one environment shared by
-all locations (`CMCircuit.noisySharedAny`).
+all locations (`CMCircuit.noisySharedM`; `CMCircuit.noisySharedAny` when the qubits of a location
+do not depend on the memory).
 
 Fix a list `l` of locations, the memory `m` before it and the outcomes `o` reported along it. A
 **branch** (`CMCircuit.branchSet F T l m o`) is a product over `l`, in time order, of the
-operator `Y · G_x(q)` at a location `x` of the fault path `F`, for a member `Y` of a set `T x`
-spanning the operators on the blocks of `x` (the Pauli operators of those qubits) and any outcome
-`q` of the ideal instrument, and of the operator `G_x(o_x)` of the reported outcome at every other
+operator `Y · G_x(q)` at a location `x` of the fault path `F`, for a member `Y` of a set
+`T x m` spanning the operators on the blocks of `x` at the memory `m` before it (the Pauli
+operators of those qubits, which the memory may choose, `CMCircuit.regCondM`) and any outcome `q`
+of the ideal instrument, and of the operator `G_x(o_x)` of the reported outcome at every other
 location. The ideal instrument `G_x` is the one the memory selects. A branch is the operator of a
 Pauli fault pattern with record flips: `q` is the outcome the qubits give, the location reports
 `o_x`. A path of a realization of the noise is a choice of one Kraus operator per location; its
@@ -42,6 +44,9 @@ operator `pOp l m p` acts on the register and the environment.
   `HilbertStrip.CMCircuit.goodLoc_ofKraus`.
 * `CMCircuit.ViewRealization.exists_kron_of_pauliBranch`: the same with the Pauli operators of the
   qubits of the blocks.
+* `CMCircuit.ViewRealization.map_pOp_eq_zero_of_branch`,
+  `CMCircuit.ViewRealization.map_pOp_eq_zero_of_pauliBranch`: a linear identity of the branches,
+  such as the preservation of a filter, holds for every path operator.
 
 ## The hypothesis must be the Kraus form
 
@@ -90,17 +95,19 @@ variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L] (C : CMCircuit n
 /-- **The branches of a list of locations** (Gottesman, Corollary 10.2 and Section 14.3.3), the
 memory being `m` before the first location and the outcomes `o` being reported along the list:
 the products, in time order, of an operator `Y · G_x(q)` at every location `x` of `F`, for a
-member `Y` of `T x` and any outcome `q`, and of `G_x(o_x)` at every other location, where `G_x`
-is the instrument selected by the memory before `x`. With the Pauli operators of the qubits of
-`x` for `T x`, these are the operators of the Pauli fault patterns on `F` with record flips. -/
-def branchSet (F : Finset (Fin (n + 2))) (T : Fin (n + 2) → Set (Matrix L L ℂ)) :
+member `Y` of `T x m` and any outcome `q`, and of `G_x(o_x)` at every other location, where `G_x`
+is the instrument selected by the memory `m` before `x`. With the Pauli operators of the qubits
+of `x` at the memory `m` for `T x m`, these are the operators of the Pauli fault patterns on `F`
+with record flips; the qubits may be chosen by the memory (`CMCircuit.regCondM`). -/
+def branchSet (F : Finset (Fin (n + 2))) (T : Fin (n + 2) → M → Set (Matrix L L ℂ)) :
     ∀ l : List (Fin (n + 2)), M → C.OPath l → Set (Matrix L L ℂ)
   | [], _, _ => {1}
   | x :: l, m, o => {X | ∃ t ∈ branchSet F T l (C.upd x m o.1) o.2,
-      (x ∈ F ∧ ∃ Y ∈ T x, ∃ q, X = t * (Y * C.gate x m q)) ∨ (x ∉ F ∧ X = t * C.gate x m o.1)}
+      (x ∈ F ∧ ∃ Y ∈ T x m, ∃ q, X = t * (Y * C.gate x m q)) ∨
+        (x ∉ F ∧ X = t * C.gate x m o.1)}
 
 /-- The operators `t ⊗ E` for a branch `t` and an operator `E` on the environment. -/
-def branchKron (F : Finset (Fin (n + 2))) (T : Fin (n + 2) → Set (Matrix L L ℂ)) (R : Type)
+def branchKron (F : Finset (Fin (n + 2))) (T : Fin (n + 2) → M → Set (Matrix L L ℂ)) (R : Type)
     (l : List (Fin (n + 2))) (m : M) (o : C.OPath l) : Set (Matrix (L × R) (L × R) ℂ) :=
   {X | ∃ t ∈ C.branchSet F T l m o, ∃ E : Matrix R R ℂ, X = t ⊗ₖ E}
 
@@ -188,18 +195,20 @@ open PauliLift
 section Local
 
 variable {n : ℕ} {M Out : Type} {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb]
-  [DecidableEq Lb] {C : CMCircuit n (B → Lb) M Out} {blk : Fin (n + 2) → Finset B}
+  [DecidableEq Lb] {C : CMCircuit n (B → Lb) M Out} {blk : Fin (n + 2) → M → Finset B}
 
 /-- **A faulty location is a combination of branches** (Gottesman, Corollary 10.2 and
-Theorem 10.3): a Kraus operator `K` of a location `x` whose slices between states of the
-environment act on the blocks of `x` is a combination of the operators `(Y · G_x(q)) ⊗ E`, `Y` in
-a set spanning the operators on these blocks. -/
+Theorem 10.3): a Kraus operator `K` of a location `x` at the memory `m` whose slices between
+states of the environment act on the blocks `S` on which the selected instrument acts is a
+combination of the operators `(Y · G_x(q)) ⊗ E`, `Y` in a set spanning the operators on these
+blocks. -/
 theorem mem_span_branch_of_slices {R : Type} [Finite R] {T : Set (Matrix (B → Lb) (B → Lb) ℂ)}
-    {x : Fin (n + 2)}
-    (hT : ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn (blk x) → X ∈ Submodule.span ℂ T)
-    (hgate : C.GateLocal blk) (m : M) {K : Matrix ((B → Lb) × R) ((B → Lb) × R) ℂ}
+    {x : Fin (n + 2)} {m : M} {S : Finset B}
+    (hT : ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn S → X ∈ Submodule.span ℂ T)
+    (hgate : ∀ q, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate x m q) S)
+    {K : Matrix ((B → Lb) × R) ((B → Lb) × R) ℂ}
     (hK : ∀ u u' : R,
-      Matrix.IsSupportedOn (X := fun _ : B => Lb) (fun σ τ => K (σ, u) (τ, u')) (blk x)) :
+      Matrix.IsSupportedOn (X := fun _ : B => Lb) (fun σ τ => K (σ, u) (τ, u')) S) :
     K ∈ Submodule.span ℂ {X | ∃ a ∈ {Z | ∃ Y ∈ T, ∃ q, Z = Y * C.gate x m q},
       ∃ E : Matrix R R ℂ, X = a ⊗ₖ E} := by
   classical
@@ -215,7 +224,7 @@ theorem mem_span_branch_of_slices {R : Type} [Finite R] {T : Set (Matrix (B → 
   rw [hZ]
   refine Submodule.sum_mem _ fun q _ => ?_
   have h1 : Z * (C.gate x m q)ᴴ ∈ Submodule.span ℂ T :=
-    hT _ ((hK u u').mul (hgate x m q).conjTranspose)
+    hT _ ((hK u u').mul (hgate q).conjTranspose)
   refine Submodule.span_mono ?_ (mul_mem_span h1 (C.gate x m q))
   rintro _ ⟨Y, hY, rfl⟩
   exact ⟨Y, hY, q, rfl⟩
@@ -223,18 +232,18 @@ theorem mem_span_branch_of_slices {R : Type} [Finite R] {T : Set (Matrix (B → 
 namespace ViewRealization
 
 variable {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))}
-  {T : Fin (n + 2) → Set (Matrix (B → Lb) (B → Lb) ℂ)}
+  {T : Fin (n + 2) → M → Set (Matrix (B → Lb) (B → Lb) ℂ)}
 
 /-- **Every path operator of a realization of Definition 14.1 is a combination of branches**
 (Gottesman, Theorem 10.3 and Section 14.3.3): for a realization confined to `F` in which every
-location acts, between any two states of the shared environment, on the blocks of its location
-only (the class `CMCircuit.noisySharedAny`), the operator of every path through a list of
-locations lies in the span of the operators `t ⊗ E`, `t` a branch with the outcomes reported
-along the path. -/
+location acts, between any two states of the shared environment, on the blocks chosen by the
+memory only (the class `CMCircuit.noisySharedM`, and `CMCircuit.noisySharedAny` for blocks that
+do not depend on the memory), the operator of every path through a list of locations lies in the
+span of the operators `t ⊗ E`, `t` a branch with the outcomes reported along the path. -/
 theorem pOp_mem_span_branch (r : C.ViewRealization R univ)
-    (hr : r.Meets F (C.idealCond R) (C.regCond blk R)) (hgate : C.GateLocal blk)
-    (hT : ∀ x, ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn (blk x) →
-      X ∈ Submodule.span ℂ (T x)) :
+    (hr : r.Meets F (C.idealCond R) (C.regCondM blk R)) (hgate : C.GateLocalM blk)
+    (hT : ∀ x m, ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn (blk x m) →
+      X ∈ Submodule.span ℂ (T x m)) :
     ∀ (l : List (Fin (n + 2))) (m : M) (p : r.PIdx l),
       r.pOp l m p ∈ Submodule.span ℂ (C.branchKron F T R l m (r.pOut l m p))
   | [], m, p => Submodule.subset_span ⟨1, rfl, 1, by
@@ -247,7 +256,7 @@ theorem pOp_mem_span_branch (r : C.ViewRealization R univ)
     change r.pOp l m' p.2 * r.op x g p.1 ∈
       Submodule.span ℂ (C.branchKron F T R (x :: l) m (r.outc x g p.1, r.pOut l m' p.2))
     by_cases hx : x ∈ F
-    · have hloc := mem_span_branch_of_slices (C := C) (hT x) hgate m (hr.2 x m p.1)
+    · have hloc := mem_span_branch_of_slices (C := C) (hT x m) (hgate x m) (hr.2 x m p.1)
       refine Submodule.span_mono ?_ (mul_mem_span_mul ih hloc)
       rintro _ ⟨_, ⟨t, ht, E, rfl⟩, _, ⟨_, ⟨Y, hY, q, rfl⟩, E', rfl⟩, rfl⟩
       exact ⟨t * (Y * g q), ⟨t, ht, Or.inl ⟨hx, Y, hY, q, rfl⟩⟩, E * E',
@@ -266,9 +275,9 @@ property of the operators of the paths through `l`, a subspace `P o` for each se
 reported outcomes, holds for every realization of Definition 14.1 confined to `F` once it holds
 for every `t ⊗ E` with `t` a branch reporting `o`. -/
 theorem pOp_mem_of_branch (r : C.ViewRealization R univ)
-    (hr : r.Meets F (C.idealCond R) (C.regCond blk R)) (hgate : C.GateLocal blk)
-    (hT : ∀ x, ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn (blk x) →
-      X ∈ Submodule.span ℂ (T x))
+    (hr : r.Meets F (C.idealCond R) (C.regCondM blk R)) (hgate : C.GateLocalM blk)
+    (hT : ∀ x m, ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn (blk x m) →
+      X ∈ Submodule.span ℂ (T x m))
     {l : List (Fin (n + 2))} {m : M} {V : Type} [AddCommGroup V] [Module ℂ V]
     (P : C.OPath l → Submodule ℂ V) (f : Matrix ((B → Lb) × R) ((B → Lb) × R) ℂ →ₗ[ℂ] V)
     (h : ∀ o, ∀ t ∈ C.branchSet F T l m o, ∀ E : Matrix R R ℂ, f (t ⊗ₖ E) ∈ P o)
@@ -285,15 +294,32 @@ operator `g o` on the logical register times an operator on the syndromes and th
 then it sends the operator of every path of every realization of Definition 14.1 confined to `F`
 to `g` of the outcomes reported along the path times such an operator. -/
 theorem exists_kron_of_branch (r : C.ViewRealization R univ)
-    (hr : r.Meets F (C.idealCond R) (C.regCond blk R)) (hgate : C.GateLocal blk)
-    (hT : ∀ x, ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn (blk x) →
-      X ∈ Submodule.span ℂ (T x))
+    (hr : r.Meets F (C.idealCond R) (C.regCondM blk R)) (hgate : C.GateLocalM blk)
+    (hT : ∀ x m, ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn (blk x m) →
+      X ∈ Submodule.span ℂ (T x m))
     {l : List (Fin (n + 2))} {m : M} {A S : Type}
     (f : Matrix ((B → Lb) × R) ((B → Lb) × R) ℂ →ₗ[ℂ] Matrix (A × S) (A × S) ℂ)
     (g : C.OPath l → Matrix A A ℂ)
     (h : ∀ o, ∀ t ∈ C.branchSet F T l m o, ∀ E : Matrix R R ℂ, ∃ Z, f (t ⊗ₖ E) = g o ⊗ₖ Z)
     (p : r.PIdx l) : ∃ Z, f (r.pOp l m p) = g (r.pOut l m p) ⊗ₖ Z :=
   pOp_mem_of_branch r hr hgate hT (fun o => kronForm f (g o)) LinearMap.id h p
+
+/-- **A linear identity of the Pauli branches holds for every realization** (Gottesman,
+Section 14.3.3, by the argument of Theorem 10.3): if a linear map `f` vanishes on every `t ⊗ E`,
+`t` a branch, it vanishes on the operator of every path of every realization of Definition 14.1
+confined to `F`. With `f X = P X V - X V` this is the filter invariant of the decoded state
+(`HilbertStrip.CMCircuit.DecRect.mul_state_eq`): a filter `P` that every branch preserves on the
+range of `V` is preserved by every path operator. -/
+theorem map_pOp_eq_zero_of_branch (r : C.ViewRealization R univ)
+    (hr : r.Meets F (C.idealCond R) (C.regCondM blk R)) (hgate : C.GateLocalM blk)
+    (hT : ∀ x m, ∀ X : Matrix (B → Lb) (B → Lb) ℂ, X.IsSupportedOn (blk x m) →
+      X ∈ Submodule.span ℂ (T x m))
+    {l : List (Fin (n + 2))} {m : M} {V : Type} [AddCommGroup V] [Module ℂ V]
+    (f : Matrix ((B → Lb) × R) ((B → Lb) × R) ℂ →ₗ[ℂ] V)
+    (h : ∀ o, ∀ t ∈ C.branchSet F T l m o, ∀ E : Matrix R R ℂ, f (t ⊗ₖ E) = 0)
+    (p : r.PIdx l) : f (r.pOp l m p) = 0 :=
+  (Submodule.mem_bot ℂ).1 (pOp_mem_of_branch r hr hgate hT (fun _ => ⊥) f
+    (fun o t ht E => (Submodule.mem_bot ℂ).2 (h o t ht E)) p)
 
 end ViewRealization
 
@@ -302,22 +328,35 @@ end Local
 section Qubits
 
 variable {n : ℕ} {M Out B : Type} [Fintype B] [DecidableEq B] {C : CMCircuit n (B → F2) M Out}
-  {blk : Fin (n + 2) → Finset B} {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))}
+  {blk : Fin (n + 2) → M → Finset B} {R : Type} [Fintype R] [DecidableEq R]
+  {F : Finset (Fin (n + 2))}
 
 /-- **Pauli faults suffice, for qubits** (Gottesman, Section 14.3.3, Corollary 10.2 and
 Theorem 10.3): on a register of qubits, Kraus-form correctness for the Pauli branches (a Pauli
-operator of the qubits of each location of `F` after any outcome of its instrument, with any
-reported outcome) gives it for every path of every realization of Definition 14.1 confined to
-`F`, with the environment shared by all locations. -/
+operator of the qubits of each location of `F` at the memory before it, after any outcome of its
+instrument, with any reported outcome) gives it for every path of every realization of
+Definition 14.1 confined to `F`, with the environment shared by all locations and the qubits of
+a location chosen by the memory. -/
 theorem ViewRealization.exists_kron_of_pauliBranch (r : C.ViewRealization R univ)
-    (hr : r.Meets F (C.idealCond R) (C.regCond blk R)) (hgate : C.GateLocal blk)
+    (hr : r.Meets F (C.idealCond R) (C.regCondM blk R)) (hgate : C.GateLocalM blk)
     {l : List (Fin (n + 2))} {m : M} {A S : Type}
     (f : Matrix ((B → F2) × R) ((B → F2) × R) ℂ →ₗ[ℂ] Matrix (A × S) (A × S) ℂ)
     (g : C.OPath l → Matrix A A ℂ)
-    (h : ∀ o, ∀ t ∈ C.branchSet F (fun x => pauliMats (blk x)) l m o, ∀ E : Matrix R R ℂ,
+    (h : ∀ o, ∀ t ∈ C.branchSet F (fun x m => pauliMats (blk x m)) l m o, ∀ E : Matrix R R ℂ,
       ∃ Z, f (t ⊗ₖ E) = g o ⊗ₖ Z)
     (p : r.PIdx l) : ∃ Z, f (r.pOp l m p) = g (r.pOut l m p) ⊗ₖ Z :=
-  r.exists_kron_of_branch hr hgate (fun _ _ hX => mem_span_pauliMats hX) f g h p
+  r.exists_kron_of_branch hr hgate (fun _ _ _ hX => mem_span_pauliMats hX) f g h p
+
+/-- **A linear identity of the Pauli branches holds for every realization, for qubits**
+(Gottesman, Section 14.3.3, Corollary 10.2 and Theorem 10.3). -/
+theorem ViewRealization.map_pOp_eq_zero_of_pauliBranch (r : C.ViewRealization R univ)
+    (hr : r.Meets F (C.idealCond R) (C.regCondM blk R)) (hgate : C.GateLocalM blk)
+    {l : List (Fin (n + 2))} {m : M} {V : Type} [AddCommGroup V] [Module ℂ V]
+    (f : Matrix ((B → F2) × R) ((B → F2) × R) ℂ →ₗ[ℂ] V)
+    (h : ∀ o, ∀ t ∈ C.branchSet F (fun x m => pauliMats (blk x m)) l m o, ∀ E : Matrix R R ℂ,
+      f (t ⊗ₖ E) = 0)
+    (p : r.PIdx l) : f (r.pOp l m p) = 0 :=
+  r.map_pOp_eq_zero_of_branch hr hgate (fun _ _ _ hX => mem_span_pauliMats hX) f h p
 
 end Qubits
 

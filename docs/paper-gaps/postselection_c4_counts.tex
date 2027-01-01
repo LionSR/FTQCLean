@@ -10,7 +10,8 @@
 \providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}
 \begin{document}
 \maketitle
-\gapnote{local-correction}{resolved}
+\gapnote{open-gap}{open}
+\gapnote{false-source}{resolved}
 
 \section{The statement}
 
@@ -222,20 +223,156 @@ The preparations are part of the model: the outcomes of a qubit used before any 
 from the frame semantics of the shared circuits, not from a physical circuit, so there is nothing
 to recover.
 
-\textbf{Scope restriction.} The exRecs of the concatenated circuit at each level, the event that
-they are bad and the clusters are not constructed. The theorems of
-\leanid{FTQCLean.FT.Threshold.PostSelC4.Threshold} hold for every event and every family of parts and
-of clusters satisfying three hypotheses, the inputs of the repaired argument: the isolation
-inequality $a(B)\le a(B\setminus p(B))$; the decomposition of each level-$(j+1)$ part into a
-certificate part and a remainder in a cluster interior; and the bound of the resulting sum over
-clusters by the terms of the recursion (the counting of Lemmas~4, 5 and \S10, Lemma~5 itself being
-\leanid{SimpleGraph.card_connectedFinset_mem_le}). The first is the content of the noise model and
-of the depth of the error detections, the other two of the gadgets and the carving
-(Lemmas~1--2 and \S6). With the repaired seals the third hypothesis is not established for the
-printed recursion, and the threshold under the repair is not formalized. Elimination: build the cluster hierarchy on
-\leanid{DagExRec.Wiring} and
-prove the counting from Lemma~5; derive the isolation inequality on the concatenated circuit from
-\leanid{CSSTower.Circuit.IsLocallyCorrelated}; compare the malignant pairs with the source's list
-if one becomes available.
+\textbf{Scope restriction.} The theorems of \leanid{FTQCLean.FT.Threshold.PostSelC4.Threshold}
+hold for every event and every family of parts and of clusters satisfying three hypotheses, the
+inputs of the repaired argument: the isolation inequality $a(B)\le a(B\setminus p(B))$; the
+decomposition of each level-$(j+1)$ part into a certificate part and a remainder in a cluster
+interior; and the bound of the resulting sum over clusters by the terms of the recursion (the
+counting of Lemmas~4, 5 and \S10, Lemma~5 itself being
+\leanid{SimpleGraph.card_connectedFinset_mem_le}). With the repaired seals the third hypothesis is
+not established for the printed recursion, and that module does not give a threshold for the
+concatenated circuit by itself.
+
+\section{The unconditional theorem}
+
+\leanid{FTQCLean.FT.Threshold.PostSelC4.Accuracy} proves a threshold for the concatenated circuit
+with no hypothesis beyond the noise model. Let $C$ be a circuit of the model of
+arXiv:quant-ph/0504218, \S\S1--2, in which every qubit begins with a preparation, and simulate it at
+level $k+1$ after making its measurements destructive. Under locally correlated stochastic noise of
+strength $\varepsilon$ with $5001\,\varepsilon\le1$ on the simulation, the probability of
+acceptance is at least $(1-\varepsilon)^L$, $L$ the number of locations of the simulation, and the
+outcome distribution conditioned on acceptance is within statistical distance
+\[
+  3\,|C|\,\Bigl(\frac{2169\,\varepsilon}{1-\varepsilon}\Bigr)^{2^{k+1}}\Big/1859
+\]
+of the ideal one (\leanid{PostSelC4.Compile.threshold}). The acceptance bound is the source's
+eq.~(68), and the source gives no other lower bound. So the threshold proved for the construction
+is $1/5001\approx2.0\times10^{-4}$, against the printed $1.04\times10^{-3}$, and against
+$47/50047\approx9.39\times10^{-4}$ for the printed recursion with the counts of the gadgets, which
+the repaired argument does not establish.
+
+\paragraph{The argument.} It follows the repaired argument of the previous section level by level,
+with the clusters replaced by connected sets of a graph on the locations of all levels. Two
+locations of one level are joined when they are near: they lie in the extended rectangles of two
+locations of the level below that have a common neighbour, or, at the top level, they are joined by
+the wires. A location is joined to the locations of the level above in whose extended rectangle it
+lies.
+\begin{itemize}
+\item \emph{Malignant pairs.} The extended rectangle of a location is its gadget with the error
+  detections of its links, at most $118$ locations. A location of the level above is bad when its
+  extended rectangle holds three faulty locations, or faults supported on two locations that make it
+  incorrect in some picture, in some modes and with some kept outputs
+  (\leanid{PostSelC4.Compile.IsBadRect}). The faults act on the logical bits, parities and checks
+  additively, so a malignant set of two locations is a pair of the count decided by the kernel:
+  $1531$ for a \textsc{cnot}, $546$ for a rest, $128$ for a preparation and $84$ or $88$ for a
+  measurement, and no single location is malignant
+  (\leanid{PostSelC4.Compile.card_malPairs_le}, \leanid{PostSelC4.Compile.not_isMal_of_card_le_one}).
+  An accepted location that is not bad, in particular one with a benign pair of faulty locations,
+  reduces to no fault (\leanid{PostSelC4.Compile.redF_eq_zero_of_notMem_badSet}), and every bad
+  location has a malignant pair or three faulty locations of its own
+  (\leanid{PostSelC4.Compile.exists_mem_fam_of_mem_badSet}).
+\item \emph{Separation.} Faults that are far apart in the graph reduce and are accepted separately
+  (\leanid{PostSelC4.Compile.accF_redF_add_of_sep}). This is where the repair of the seals enters:
+  nearness runs through every error detection, so faults on both sides of an error detection without
+  bad locations are never split.
+\item \emph{Pieces.} A run that is accepted and leaves a fault at level zero has a connected set $U$
+  meeting level zero in which every bad location has a malignant pair or three locations of its own
+  one level down, disjoint from those of the other bad locations (a witnessed set); its faults at the
+  top level are a union of clusters, and the rest of the run is accepted on its own
+  (\leanid{PostSelC4.Compile.exists_levPiece}). Peeling them costs $\rho^{n}$ times the probability
+  of acceptance, $\rho=\varepsilon/(1-\varepsilon)$ and $n$ the number of locations of $U$ in the
+  simulation (\leanid{CSSTower.Circuit.sum_faultsWeight_peel_le}).
+\item \emph{The count.} A witnessed set is the disjoint union of the witness trees of its maximal
+  locations (\leanid{WitnessTrees.exists_isTop}). A tree of depth $i$ weighs $\rho^n t^{|T|}$, and
+  with $\sum_{P}(\rho t)^{|P|}\le\rho Q$ over the admissible sets of an extended rectangle the trees
+  of depth $i$ at a location weigh at most $\rho t Q^{2^i-1}$ (\leanid{WitnessTrees.sum_trees_le}):
+  this is the level-by-level count of the source, with $Q=1531\rho t^2+\binom{118}{3}\rho^2t^3$
+  (\leanid{PostSelC4.Compile.sum_levFam_le}). The trees of a connected set form a connected set of
+  polymers, and the cluster expansion (\leanid{SimpleGraph.sum_connected_weight_le}) bounds all of
+  them by the trees at the locations of $C$ once every location $u$ satisfies
+  $t\,(1-\sum_{u'}s(u'))\ge1$, the sum running over $u$ and its neighbours, with $s(u')$ the weight
+  of the polymers through $u'$. A location lies in the trees of at most $2^m$ locations $m$ levels up,
+  so $s(u)\le\rho tQ^{2^j-1}(1+2Q+4Q^3/(1-2Q^4))$ at depth $j$ (\leanid{WitnessTrees.sum_weight_le});
+  a location has at most $256$ near locations, $2$ parents and $118$ children, and with $Q\le1/2$
+  its neighbourhood weighs at most $259$ times its own bound
+  (\leanid{PostSelC4.Compile.sum_insert_neighborFinset_le}). With $\rho\le1/5000$ and $t=7/6$ this
+  holds, $Q\le2169\rho\le0.434$, and the wrong accepted runs weigh at most
+  $|C|\,\rho tQ^{2^{k+1}-1}\le|C|(2169\rho)^{2^{k+1}}/1859$ times the probability of acceptance
+  (\leanid{WitnessTrees.sum_pow_card_filter_le}, \leanid{PostSelC4.Compile.sum_wrong_le}).
+\end{itemize}
+
+\paragraph{Where the factor is lost.} The remaining factor $5.2$ between $1/5001$ and the printed
+$1.04\times10^{-3}\approx1/961$ splits as follows, each value being the largest $\rho$ that the
+corresponding count allows.
+\begin{itemize}
+\item \emph{Contracted gadgets and the cubic term, factor $1.54$.} The source's eq.~(57) uses, above
+  level one, the contracted \textsc{cnot} exRec of $52$ locations with $\tilde A'=550$ malignant
+  pairs, and bounds the cubic term with the improved $\gamma$ of eq.~(54). The plain level-by-level
+  recursion $Q<1$ with the source's level-one counts, $1306\rho+\binom{116}{3}\rho^2<1$, gives
+  $\rho<1/1478$. The contraction is a difference of the construction, not of the proof: in the
+  simulation here every level uses the elementary gadgets, so a location of level $j$ always has an
+  extended rectangle of at most $118$ locations of level $j-1$, and the contracted counts do not
+  apply. A contracted tower would have to treat a Bell pair preparation and a Bell measurement of
+  level $j$ as single locations of level $j$. The cubic refinement is a sharper proof: the count
+  here charges every set of three locations, $\binom{118}{3}=266916$, where only the malignant
+  triples matter.
+\item \emph{The counts of one extended rectangle, factor $1.14$.} With the counts here,
+  $1531\rho+266916\rho^2<1$ gives $\rho<1/1689$. The simulation puts the same error detection, the
+  zED of Fig.~14(a), on every link and checks only the stabilizers, where the source alternates zED
+  and pED (\S11.1, \S12.1.3) to check the gauge operator as well; this is a difference of the
+  construction. And a location is correct here only if, at every kept output, the parity leaving its
+  gadget vanishes, so that the next location sees its input in mode A; the source reads correctness
+  through the decoder of Fig.~22(a). This is a feature of the proof: a criterion reading only the
+  logical bits gives $803$ malignant pairs for the \textsc{cnot}, but it is not sound for the level
+  reduction here, because a detectable error masked by a fault of the trailing error detection would
+  reach the next location. A proof carrying such masked parities to the next location could lower
+  $1531$; the source's own criterion on its own exRec gives $1395$.
+\item \emph{The clusters, factor $2.77$.} The cluster expansion allows $\rho\le1/4671$ with these
+  counts. Of this, a factor $1.24$ is the sum over the ancestors $1+2Q+4Q^3/(1-2Q^4)$ (a location
+  lies in the extended rectangles of at most two locations of the level above), and a factor $2.22$
+  the $259$ neighbours. Both come from the repair of the seals: the bad locations of one level are
+  not independent, so their clusters cannot be counted location by location as in \S8, and a cluster
+  grows through every error detection. A sharper proof could shrink the nearness (only locations that
+  share an error detection, not any two locations of neighbouring extended rectangles) and count the
+  connected sets exactly instead of through the cluster expansion, but some cost of this kind is
+  intrinsic to the repaired argument.
+\item \emph{Rounding, factor $1.07$.} The proof uses $\rho\le1/5000$, $t=7/6$ and $Q\le217/500$
+  instead of the optimum $1/4671$.
+\end{itemize}
+Lemma~4 at level $\ge2$ costs nothing further here: the peeling is done once, at the faults of the
+simulation, and never needs the bad locations above level zero to be independent.
+
+\paragraph{The limit of the repaired argument.} The two factors of the construction would not be
+recovered by building the source's construction, with contracted gadgets above level one and the
+two kinds of error detection: with the counts $1395$ and $592$ and extended rectangles of $116$ and
+$52$ locations, the same count allows about $\rho\le1/3900$, and with the printed counts $1306$ and
+$550$ about $1/3780$. The bound comes from the cluster expansion at depth zero. The repair of the
+seals makes single faults polymers, since a cluster of a lower level can cross an error detection,
+and they are joined through nearness, of degree about $256$ whatever the counts; even with no
+malignant pair at all the count allows only about $\rho\le1/1814$, and $1/1042$ without triples
+either.
+
+This limit is one of the cluster expansion, not of the clusters. On the tree that covers the graph
+of nearness of a circuit of \textsc{cnot}s (extended rectangles of $4\cdot28+4$ locations, each error
+detection shared by two of them), the generating function of the connected sets of faults through a
+location converges up to $\rho\approx1/206$, and a count of the connected sets on the graph itself
+is bounded by that on its cover. So the faults of the simulation do not percolate near the printed
+value, and an exact count at depth zero could improve the constant proved here; a level-by-level
+estimate with the counts of the simulation and this dressing gives about $1/1600$ to $1/1900$, a
+heuristic, since it leaves out the crossings of the error detections of higher levels. It cannot
+reach $1.04\times10^{-3}$ with a margin. At $\rho=1/961$ the connected sets of faults attached to one
+extended rectangle weigh about $1.142$, more than the factor $(1-\varepsilon)^{-116}\approx1.128$
+that the source pays for it, and the crossings that the repair of the seals adds are further
+nonnegative terms; so a bound of this kind, with the printed counts, dominates the printed recursion
+term by term. That recursion, with the printed counts, converges up to about $0.972\times10^{-3}$ as
+printed and $1.049\times10^{-3}$ without the factor $\gamma'^4$: there is no margin at the printed
+value even before the repair.
+
+\paragraph{Verdict.} Two records. The derivation of the printed value is false: the
+counterexample to the seals of \S8 above refutes the isolation inequality that the level reduction
+of \S8 uses, and Lemma~4 is applied above level one without the independence it needs; the
+corrected argument is the repaired one, with the threshold $1/5001$ of
+\leanid{PostSelC4.Compile.threshold}. The value $1.04\times10^{-3}$ itself is an open gap: it is
+neither proved nor refuted, and no circuit is known on which the scheme fails below it.
 
 \end{document}
