@@ -80,7 +80,8 @@ noncomputable def socleAlg (G : Type*) [AddCommGroup G] [Fintype G] : AddMonoidA
 /-- The augmentation `∑ g : G, r.coeff g : F2` of an element `r ∈ 𝔽₂[G]`. -/
 noncomputable def augAlg (r : AddMonoidAlgebra F2 G) : F2 := ∑ g : G, r.coeff g
 
-private theorem coeff_socleAlg (g : G) : (socleAlg G).coeff g = 1 := by
+/-- Every coefficient of the socle element `socleAlg G` equals `1`. -/
+theorem coeff_socleAlg (g : G) : (socleAlg G).coeff g = 1 := by
   simp [socleAlg, coeff_toAlg]
 
 private theorem augAlg_zero : augAlg (0 : AddMonoidAlgebra F2 G) = 0 := by
@@ -153,7 +154,8 @@ private theorem socleAlg_mul (r : AddMonoidAlgebra F2 G) :
   change augAlg r = augAlg r * (socleAlg G).coeff x
   rw [coeff_socleAlg, mul_one]
 
-private theorem mul_socleAlg (r : AddMonoidAlgebra F2 G) :
+/-- Right multiplication by `socleAlg G` scales `socleAlg G` by the augmentation. -/
+theorem mul_socleAlg (r : AddMonoidAlgebra F2 G) :
     r * socleAlg G = augAlg r • socleAlg G := by
   rw [mul_comm, socleAlg_mul]
 
@@ -170,7 +172,8 @@ private theorem augAlg_eq_zero_of_not_isUnit_twoGroup {e : ℕ}
     rw [← sum_eq_one_iff_odd_hammingNorm]
     simpa [augAlg, hv] using h1
 
-private theorem isUnit_of_augAlg_eq_one_twoGroup {e : ℕ}
+/-- Over any finite abelian 2-group `G`, every element with augmentation `1` is a unit. -/
+theorem isUnit_of_augAlg_eq_one_twoGroup {e : ℕ}
     (hexp : ∀ g : G, (2 ^ e) • g = 0) {r : AddMonoidAlgebra F2 G}
     (h1 : augAlg r = 1) : IsUnit r := by
   have hv := toAlg.apply_symm_apply r
@@ -179,7 +182,9 @@ private theorem isUnit_of_augAlg_eq_one_twoGroup {e : ℕ}
   rw [← sum_eq_one_iff_odd_hammingNorm]
   simpa [augAlg, hv] using h1
 
-private theorem pow_two_pow_eq_zero_of_augAlg_eq_zero {e : ℕ}
+/-- Over any finite abelian 2-group `G` of exponent dividing `2^e`, every element with
+augmentation `0` satisfies `r ^ (2^e) = 0`. -/
+theorem pow_two_pow_eq_zero_of_augAlg_eq_zero {e : ℕ}
     (hexp : ∀ g : G, (2 ^ e) • g = 0) {r : AddMonoidAlgebra F2 G}
     (h0 : augAlg r = 0) : r ^ (2 ^ e) = 0 := by
   have hpow := toAlg_pow_two_pow_of_twoGroup hexp (toAlg.symm r)
@@ -440,7 +445,8 @@ private theorem hammingNorm_add_one (v : G → F2) :
   rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ]
 
 omit [AddCommGroup G] in
-private theorem hammingNorm_trimVec_le (v : G → F2) :
+/-- `trimVec v` always has Hamming weight at most `|G| / 2`. -/
+theorem hammingNorm_trimVec_le (v : G → F2) :
     hammingNorm (trimVec v) ≤ Fintype.card G / 2 := by
   dsimp only [trimVec]
   split_ifs with h
@@ -448,7 +454,8 @@ private theorem hammingNorm_trimVec_le (v : G → F2) :
   · have hsum := hammingNorm_add_one v
     omega
 
-private theorem toAlg_trimVec (v : G → F2) :
+/-- In `𝔽₂[G]`, `trimVec v` differs from `v` by a scalar multiple of the socle `socleAlg G`. -/
+theorem toAlg_trimVec (v : G → F2) :
     ∃ ε : F2, toAlg (trimVec v) = toAlg v + ε • socleAlg G := by
   dsimp only [trimVec]
   split_ifs with h
@@ -460,7 +467,9 @@ private theorem toAlg_trimVec (v : G → F2) :
     change v g + 1 = (toAlg v).coeff g + (socleAlg G).coeff g
     rw [coeff_toAlg, coeff_socleAlg]
 
-private theorem single_block_zLogical_of_sq_zero_twoGroup [DecidableEq G] {e : ℕ}
+/-- Over any finite abelian 2-group `G`, if `(a, b, c)` is non-principal and `a² = b² = c² = 0`,
+then `(groupCode a b c).zDistance ≤ |G| / 2`. -/
+theorem single_block_zLogical_of_sq_zero_twoGroup [DecidableEq G] {e : ℕ}
     (hexp : ∀ g : G, (2 ^ e) • g = 0) {a b c : G → F2}
     (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c))
     (ha_sq : toAlg a * toAlg a = 0) (hb_sq : toAlg b * toAlg b = 0)

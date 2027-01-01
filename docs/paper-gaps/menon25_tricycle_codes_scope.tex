@@ -360,6 +360,45 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     finite abelian group $G$
     (\leanid{Tricycle.zDistance_le_xDistance_of_aug_eq_zero_of_xDistance_odd}).
   \end{itemize}
+\item In \texttt{FTQCLean/Stabilizer/TricycleQuotient.lean}, a universal
+  quotient $Z$-logical criterion, the universal half-order $Z$-distance
+  bound $d_Z \le |G|/2$ across every infinite family
+  $E \times C \cong \mathbb Z_2^m \times \mathbb Z_{2^k}$, and universal
+  odd-factor quotient lifting:
+  \begin{itemize}
+  \item \emph{Universal quotient $Z$-logical criterion}: for any finite
+    abelian group $G$ and any ring homomorphism $\pi : \mathbb F_2[G] \to S$
+    into a characteristic-$2$ commutative ring $S$ with $\pi(b), \pi(c) \in
+    (\pi(a))$, any $q$ with $a q = 0$ and $\pi(q) \neq 0$ produces an
+    explicit single-block nontrivial $Z$-logical $(\mathrm{rev}(q), 0, 0)$
+    and $d_Z \le \mathrm{wt}(q)$
+    (\leanid{Tricycle.not_mem_im_hZTranspose_of_ringHom_dvd},
+    \leanid{Tricycle.zDistance_le_of_ringHom_dvd},
+    \leanid{Tricycle.zDistance_le_of_ringHom_dvd_one},
+    \leanid{Tricycle.zDistance_le_of_ringHom_dvd_two});
+  \item \emph{Universal $d_Z \le |G|/2$ on every $E \times C$
+    ($\mathbb Z_2^m \times \mathbb Z_{2^k}$)}: for every finite elementary
+    abelian $2$-group $E$, every finite cyclic $2$-group $C$, and every
+    non-principal triple $(a, b, c)$ over $\mathbb F_2[E \times C]$,
+    $d_Z \le |E \times C| / 2$
+    (\leanid{Tricycle.zDistance_le_half_card_of_elemProdCyclic_of_not_isPrincipalTriple},
+    \leanid{Tricycle.zDistance_le_half_card_of_elemTwoGroup_prod_zmodTwoPow},
+    \leanid{Tricycle.zDistance_le_half_card_of_zmodTwo_prod_zmodTwoPow}),
+    uniformly generalizing both $\mathbb Z_2^m$ and $\mathbb Z_2 \times
+    \mathbb Z_4$ to every $\mathbb Z_2^m \times \mathbb Z_{2^k}$ (including
+    $\mathbb Z_2 \times \mathbb Z_8$, $\mathbb Z_2^2 \times \mathbb Z_4$,
+    $\mathbb Z_2 \times \mathbb Z_{16}$, \dots);
+  \item \emph{Universal odd-factor quotient lifting}: for any finite abelian
+    group $G_1$ and any odd-order finite abelian group $G_2$, projecting by
+    summing over $G_2$ (\leanid{Tricycle.projOdd}) gives
+    $d_Z(G_1 \times G_2) \le |G_2|\,d_Z(G_1)$ and
+    $d_X(G_1 \times G_2) \le |G_2|\,d_X(G_1)$
+    (\leanid{Tricycle.zDistance_le_card_mul_zDistance_projOdd},
+    \leanid{Tricycle.xDistance_le_card_mul_xDistance_projOdd}), hence
+    $d_Z \le |G| / 2$ on $(E \times C) \times G_2$ whenever the
+    $(E \times C)$-projection is non-principal
+    (\leanid{Tricycle.zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple}).
+  \end{itemize}
 \end{itemize}
 
 \section{Scope restriction: the coefficient ring of the distributivity lemma}

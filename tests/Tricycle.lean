@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.TricycleCharTwo
 import FTQCLean.Stabilizer.TricycleOrderEight
 import FTQCLean.Stabilizer.TricycleWeightThree
+import FTQCLean.Stabilizer.TricycleQuotient
 
 open Tricycle
 
@@ -248,3 +249,43 @@ example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     {d : ℕ} (hd : (groupCode a b c).xDistance = d) (hodd : Odd d) :
     (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
   zDistance_le_xDistance_of_aug_eq_zero_of_xDistance_odd ha hb hc hd hodd
+
+/-! ### Universal quotient `Z`-logical criterion, `ℤ₂^m × ℤ_{2^k}` bound, and odd lifting -/
+
+example {G S : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] [CommRing S]
+    (h2S : (2 : S) = 0) (π : AddMonoidAlgebra F2 G →+* S) {a b c q : G → F2}
+    {b' c' : S} (hb : π (toAlg b) = π (toAlg a) * b') (hc : π (toAlg c) = π (toAlg a) * c')
+    (haq : toAlg a * toAlg q = 0) (hq : π (toAlg q) ≠ 0) :
+    (groupCode a b c).zDistance ≤ hammingNorm q :=
+  zDistance_le_of_ringHom_dvd h2S π hb hc haq hq
+
+example {E C : Type*} [AddCommGroup E] [Fintype E] [DecidableEq E]
+    [AddCommGroup C] [Fintype C] [DecidableEq C] [IsAddCyclic C]
+    (helem : ∀ x : E, x + x = 0) {e : ℕ} (hexpC : ∀ y : C, (2 ^ e) • y = 0)
+    {a b c : E × C → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c)) :
+    (groupCode a b c).zDistance ≤ (Fintype.card (E × C) / 2 : ℕ) :=
+  zDistance_le_half_card_of_elemProdCyclic_of_not_isPrincipalTriple helem hexpC hnotP
+
+example (k : ℕ) [NeZero (2 ^ k)] {a b c : ZMod 2 × ZMod (2 ^ k) → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c)) :
+    (groupCode a b c).zDistance ≤ (2 ^ k : ℕ) :=
+  zDistance_le_half_card_of_zmodTwo_prod_zmodTwoPow k hnotP
+
+example {G₁ G₂ : Type*} [AddCommGroup G₁] [Fintype G₁] [DecidableEq G₁]
+    [AddCommGroup G₂] [Fintype G₂] [DecidableEq G₂]
+    (hodd : Odd (Fintype.card G₂)) (a b c : G₁ × G₂ → F2) :
+    (groupCode a b c).zDistance ≤
+      (Fintype.card G₂ : ℕ∞) *
+        (groupCode (projOdd a) (projOdd b) (projOdd c)).zDistance :=
+  zDistance_le_card_mul_zDistance_projOdd hodd a b c
+
+example {E C G₂ : Type*} [AddCommGroup E] [Fintype E] [DecidableEq E]
+    [AddCommGroup C] [Fintype C] [DecidableEq C] [IsAddCyclic C]
+    [AddCommGroup G₂] [Fintype G₂] [DecidableEq G₂]
+    (helem : ∀ x : E, x + x = 0) {e : ℕ} (hexpC : ∀ y : C, (2 ^ e) • y = 0)
+    (hodd : Odd (Fintype.card G₂)) {a b c : (E × C) × G₂ → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg (projOdd a)) (toAlg (projOdd b)) (toAlg (projOdd c))) :
+    (groupCode a b c).zDistance ≤ (Fintype.card ((E × C) × G₂) / 2 : ℕ) :=
+  zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple
+    helem hexpC hodd hnotP

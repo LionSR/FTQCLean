@@ -3460,12 +3460,12 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `k = 3 · dim(ker A ∩ ker B ∩ ker C)` outside the principal-ideal regime via a `24`-qubit `ℤ₂³`
     code with `dim(commonKer) = 4` and `k = 14 ≠ 12`
     (`Tricycle.Counterexample.nonprincipal_numLogical_ne_three_mul_commonKer`);
-    and **Cycle 33** (`8,034` reachable modules, PR #320 merged,
-    `Stabilizer/TricycleOrderEight.lean`, `Stabilizer/TricycleWeightThree.lean`, and expanded
-    `tests/Tricycle.lean`): advanced Menon et al. (arXiv:2508.10714v2) Theorem `thm::dzdx`
-    (`d_Z ≤ d_X` and `d = d_Z`) well into the non-principal-ideal regime (`|G[2]| > 2`) via seven
-    new results: (1) universal 2-group socle and local-ring Koszul criterion
-    (`Tricycle.socleAlg_mem_ideal_of_ne_zero`,
+    and **Cycle 33** (`8,035` reachable modules, PR #320 merged,
+    `Stabilizer/TricycleOrderEight.lean`, `Stabilizer/TricycleWeightThree.lean`,
+    `Stabilizer/TricycleQuotient.lean`, and expanded `tests/Tricycle.lean`): advanced Menon et al.
+    (arXiv:2508.10714v2) Theorem `thm::dzdx` (`d_Z ≤ d_X` and `d = d_Z`) well into the
+    non-principal-ideal regime (`|G[2]| > 2`) via ten new results: (1) universal 2-group socle
+    and local-ring Koszul criterion (`Tricycle.socleAlg_mem_ideal_of_ne_zero`,
     `Tricycle.exists_two_ne_zero_ne_socle_of_not_isPrincipalTriple`,
     `Tricycle.isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup`); (2) universal half-order
     `Z`-distance bound `d_Z ≤ |G| / 2` for every non-principal triple on every elementary abelian
@@ -3494,8 +3494,20 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.zDistance_le_xDistance_of_xDistance_le_three`,
     `Tricycle.distance_toStabCode_eq_zDistance_of_xDistance_le_three`, forcing `4 ≤ d_X` for any
     hypothetical abelian counterexample: `Tricycle.four_le_xDistance_of_xDistance_lt_zDistance`);
-    and (7) universal odd-`d_X` reduction for even-weight triples across all finite abelian
-    groups `G` (`Tricycle.zDistance_le_xDistance_of_aug_eq_zero_of_xDistance_odd`).
+    (7) universal odd-`d_X` reduction for even-weight triples across all finite abelian
+    groups `G` (`Tricycle.zDistance_le_xDistance_of_aug_eq_zero_of_xDistance_odd`);
+    (8) universal quotient `Z`-logical criterion under any characteristic-2 ring homomorphism
+    (`Tricycle.not_mem_im_hZTranspose_of_ringHom_dvd`, `Tricycle.zDistance_le_of_ringHom_dvd`,
+    `Tricycle.zDistance_le_of_ringHom_dvd_one`, `Tricycle.zDistance_le_of_ringHom_dvd_two`);
+    (9) **universal half-order `Z`-distance bound `d_Z ≤ |G| / 2` across the entire infinite
+    family `E × C` (`ℤ₂^m × ℤ_{2^k}`)** (`Tricycle.zDistance_le_half_card_of_elemProdCyclic_of_not_isPrincipalTriple`,
+    `Tricycle.zDistance_le_half_card_of_elemTwoGroup_prod_zmodTwoPow`,
+    `Tricycle.zDistance_le_half_card_of_zmodTwo_prod_zmodTwoPow`); and
+    (10) universal odd-factor quotient lifting `d_Z(G₁ × G₂) ≤ |G₂| · d_Z(G₁)` and
+    `d_X(G₁ × G₂) ≤ |G₂| · d_X(G₁)` (`Tricycle.projOdd`,
+    `Tricycle.zDistance_le_card_mul_zDistance_projOdd`,
+    `Tricycle.xDistance_le_card_mul_xDistance_projOdd`,
+    `Tricycle.zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
