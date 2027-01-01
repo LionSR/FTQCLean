@@ -3507,16 +3507,27 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `d_X(G₁ × G₂) ≤ |G₂| · d_X(G₁)` (`Tricycle.projOdd`,
     `Tricycle.zDistance_le_card_mul_zDistance_projOdd`,
     `Tricycle.xDistance_le_card_mul_xDistance_projOdd`,
-    `Tricycle.zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple`).
+    `Tricycle.zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple`);
+    and **Cycle 34** (`8,036` reachable modules, `Stabilizer/TricycleOrderTwelve.lean`, expanded
+    `tests/Tricycle.lean`): resolved Menon et al. (arXiv:2508.10714v2) Theorem `thm::dzdx`
+    (`d_Z ≤ d_X` and `d = d_Z`) unconditionally on `V₄ × ℤ₃ ≅ ℤ₂ × ℤ₂ × ℤ₃` (`36` qubits) and
+    across **every finite abelian group of order `≤ 15`** via the semisimple splitting
+    `𝔽₂[V₄ × ℤ₃] ≃+* 𝔽₂[V₄] × 𝔽₄[V₄]` (`Tricycle.zDistance_le_xDistance_v4z3`,
+    `Tricycle.distance_toStabCode_eq_zDistance_v4z3`, `Tricycle.zDistance_le_xDistance_z2_z2_z3`,
+    `Tricycle.distance_toStabCode_eq_zDistance_z2_z2_z3`,
+    `Tricycle.zDistance_le_xDistance_of_card_le_fifteen`,
+    `Tricycle.distance_toStabCode_eq_zDistance_of_card_le_fifteen`), pushing the smallest possible
+    open abelian group order from `|G| = 12` to `|G| = 16`
+    (`Tricycle.sixteen_le_card_of_xDistance_lt_zDistance`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
     non-squarefree odd `d` counterexamples against Wigner-positive non-Clifford subgroup states
     outside `B_n^{(d)}`;
-    abelian tricycle `d_Z ≤ d_X` for `|G| ≥ 12` with non-cyclic Sylow 2-subgroup `|G[2]| > 2`,
+    abelian tricycle `d_Z ≤ d_X` for `|G| ≥ 16` with non-cyclic Sylow 2-subgroup `|G[2]| > 2`,
     non-principal `(a, b, c)`, and `d_X ≥ 4` (even `d_X ≥ 4` on 2-groups and whenever
-    `augAlg (toAlg a) = augAlg (toAlg b) = augAlg (toAlg c) = 0`, starting at `|G| = 16` among
-    2-groups and `|G| = 12`, `ℤ₂ × ℤ₂ × ℤ₃`, overall; plus `thm::dist_lower_bnd`, `thm::ccz_gate`,
+    `augAlg (toAlg a) = augAlg (toAlg b) = augAlg (toAlg c) = 0`, starting at `|G| = 16`: `ℤ₂⁴`,
+    `ℤ₂² × ℤ₄`, `ℤ₂ × ℤ₈`, `ℤ₄²`; plus `thm::dist_lower_bnd`, `thm::ccz_gate`,
     `thm::const_depth_dec`);
     open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9, 6)`, `AME(10, d)` for `d ≡ 2 (mod 4)`
     (`d ≥ 6`), `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and

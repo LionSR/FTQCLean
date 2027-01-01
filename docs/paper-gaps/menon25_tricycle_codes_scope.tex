@@ -399,6 +399,44 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     $(E \times C)$-projection is non-principal
     (\leanid{Tricycle.zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple}).
   \end{itemize}
+\item In \texttt{FTQCLean/Stabilizer/TricycleOrderTwelve.lean}, unconditional
+  $d_Z \le d_X$ and $d = d_Z$ on $V_4 \times \mathbb Z_3 \cong
+  (\mathbb Z_2 \times \mathbb Z_2) \times \mathbb Z_3$ ($|G| = 12$, $36$
+  qubits) and across \emph{every} finite abelian group of order $\le 15$:
+  \begin{itemize}
+  \item \emph{Semisimple splitting $\mathbb F_2[V_4 \times \mathbb Z_3] \cong
+    \mathbb F_2[V_4] \times \mathbb F_4[V_4]$}: decomposing every triple
+    $(a, b, c)$ into $e_0$-component $\pi_0(a, b, c) \in \mathbb F_2[V_4]^3$
+    and $e_1$-component $\pi_1(a, b, c) \in \mathbb F_4[V_4]^3$ reduces
+    non-principal triples on $V_4 \times \mathbb Z_3$ to three explicit
+    cases: (A) $\pi_1(a, b, c)$ non-principal gives $d_Z \le 4$ via
+    weight-$\le 4$ lifts of $\mathfrak m_1$ elements; (B1) $\pi_0(a, b, c)$
+    non-principal with two non-units in $\mathbb F_4[V_4]$ gives $d_Z \le 4$
+    independently of the third $\pi_1$ component via single-block and
+    two-block witnesses; and (B2) $\pi_0(a, b, c)$ non-principal with two
+    units in $\mathbb F_4[V_4]$ combines $d_X \le 3$
+    (\texttt{Stabilizer/TricycleWeightThree.lean}), odd $d_X$ for even-weight
+    triples, $d_Z \le 6$ (\texttt{Stabilizer/TricycleQuotient.lean}), and a
+    complete weight-$4$ $X$-logical elimination to prove $d_Z \le d_X$
+    unconditionally on $V_4 \times \mathbb Z_3$
+    (\leanid{Tricycle.zDistance_le_xDistance_v4z3},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_v4z3},
+    \leanid{Tricycle.zDistance_le_xDistance_z2_z2_z3},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_z2_z2_z3});
+  \item \emph{Unconditional Theorem \texttt{thm::dzdx} for every finite
+    abelian group of order $\le 15$}: since any finite abelian group of order
+    $12 \le |G| \le 15$ with $|G[2]| > 2$ satisfies $4 \mid |G|$, hence
+    $|G| = 12$ and $G \cong V_4 \times \mathbb Z_3$ by Cauchy's theorem,
+    combining $V_4 \times \mathbb Z_3$ with $|G| \le 11$ yields unconditional
+    $d_Z \le d_X$ and $d = d_Z$ whenever $|G| \le 15$
+    (\leanid{Tricycle.zDistance_le_xDistance_of_card_le_fifteen},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_of_card_le_fifteen})
+    and forces $|G| \ge 16$ for any hypothetical abelian counterexample
+    (\leanid{Tricycle.sixteen_le_card_of_xDistance_lt_zDistance}), pushing the
+    smallest open abelian group order to $|G| = 16$ (all non-cyclic order-$16$
+    $2$-groups: $\mathbb Z_2^4$, $\mathbb Z_2^2 \times \mathbb Z_4$,
+    $\mathbb Z_2 \times \mathbb Z_8$, $\mathbb Z_4^2$).
+  \end{itemize}
 \end{itemize}
 
 \section{Scope restriction: the coefficient ring of the distributivity lemma}
@@ -439,7 +477,7 @@ $\mathbb Z_2 \times \mathbb Z_2$ is the smallest failing intersection
 subgroup.
 
 It is still not settled whether Theorem \texttt{thm::dzdx} ($d_Z \le d_X$)
-fails for any abelian group tricycle code with $|G[2]| > 2$, $|G| \ge 12$,
+fails for any abelian group tricycle code with $|G[2]| > 2$, $|G| \ge 16$,
 and $d_X \ge 4$ (for every group with $|G[2]| \le 2$---all odd-order and all
 cyclic groups---it is proved in \texttt{Stabilizer/TricyclePrincipal.lean};
 for $\mathbb Z_2 \times \mathbb Z_2$ and every finite abelian group of order
@@ -452,35 +490,40 @@ elementary abelian $2$-group $\mathbb Z_2^m$---it is proved in
 \texttt{Stabilizer/TricycleOrderEight.lean}; for \emph{every} finite
 abelian group whenever $d_X \le 3$, and whenever $d_X$ is odd for
 even-weight triples, it is proved in
-\texttt{Stabilizer/TricycleWeightThree.lean}; while for general
+\texttt{Stabilizer/TricycleWeightThree.lean}; for $V_4 \times \mathbb Z_3
+\cong \mathbb Z_2 \times \mathbb Z_2 \times \mathbb Z_3$ ($36$ qubits) and
+\emph{every} finite abelian group of order $\le 15$, it is proved in
+\texttt{Stabilizer/TricycleOrderTwelve.lean}; while for general
 pairwise-commuting binary matrices it is refuted with $d_X = 1 < 2 = d_Z$ by
 \leanid{Tricycle.Counterexample.commuting_not_zDistance_le_xDistance}). The
 tricycle code of $G = \mathbb Z_2\times\mathbb Z_2$ with the elements above
 has $k = 3$, $d_X = 4$, $d_Z = 2$, so it satisfies $d_Z\le d_X$, and the
 theorem is now unconditionally proved for every abelian group of order at
-most $11$ and for every abelian group whenever $d_X \le 3$. The proof of the
+most $15$ and for every abelian group whenever $d_X \le 3$. The proof of the
 theorem as printed does not go through when $|N[2]| > 2$.
 
 \section{Not formalized}
 \begin{itemize}
 \item The distance lower bound, Theorem \texttt{thm::dist\_lower\_bnd}.
 \item The inequality $d_Z\le d_X$ of Theorem \texttt{thm::dzdx} for abelian
-  groups $G$ of order $|G| \ge 12$ with non-cyclic Sylow $2$-subgroup
+  groups $G$ of order $|G| \ge 16$ with non-cyclic Sylow $2$-subgroup
   ($|G[2]| > 2$), non-principal ideal $(a, b, c) \subseteq \mathbb F_2[G]$,
   and $d_X \ge 4$ (even $d_X \ge 4$ on $2$-groups and whenever
   $\operatorname{aug}(a) = \operatorname{aug}(b) = \operatorname{aug}(c) =
-  0$, starting at $|G| = 16$ among $2$-groups and $|G| = 12$,
-  $\mathbb Z_2 \times \mathbb Z_2 \times \mathbb Z_3$, overall; now proved
-  for every finite abelian group with $|G[2]| \le 2$, every principal-ideal
-  triple, every finite abelian group of order $\le 11$ including
-  $\mathbb Z_2 \times \mathbb Z_2$, $\mathbb Z_2^3$, and
-  $\mathbb Z_2 \times \mathbb Z_4$, every code with $d_X \le 3$ over
-  \emph{any} finite abelian group, every $2$-group code with odd $d_X$, and
-  every even-weight-triple code with odd $d_X$ in
+  0$, starting at $|G| = 16$: $\mathbb Z_2^4$,
+  $\mathbb Z_2^2 \times \mathbb Z_4$, $\mathbb Z_2 \times \mathbb Z_8$,
+  $\mathbb Z_4^2$; now proved for every finite abelian group with
+  $|G[2]| \le 2$, every principal-ideal triple, every finite abelian group of
+  order $\le 15$ including $\mathbb Z_2 \times \mathbb Z_2$,
+  $\mathbb Z_2^3$, $\mathbb Z_2 \times \mathbb Z_4$, and
+  $\mathbb Z_2 \times \mathbb Z_2 \times \mathbb Z_3$, every code with
+  $d_X \le 3$ over \emph{any} finite abelian group, every $2$-group code with
+  odd $d_X$, and every even-weight-triple code with odd $d_X$ in
   \texttt{Stabilizer/TricyclePrincipal.lean},
   \texttt{Stabilizer/TricycleCharTwo.lean},
-  \texttt{Stabilizer/TricycleOrderEight.lean}, and
-  \texttt{Stabilizer/TricycleWeightThree.lean}; refuted for general
+  \texttt{Stabilizer/TricycleOrderEight.lean},
+  \texttt{Stabilizer/TricycleWeightThree.lean}, and
+  \texttt{Stabilizer/TricycleOrderTwelve.lean}; refuted for general
   commuting-matrix tricycle codes).
 \item Quantitative soundness of the metachecks and code-level statements over
   $\mathbb F_{2^k}$ (exact metacheck dimension $\dim \ker H_{\mathrm{meta}} =
@@ -497,13 +540,14 @@ $\mathbb F_{2^k}$), the distributivity lemma over $K[N]$ holds if and only
 if $|N[2]| \le 2$ (equivalently, $K[N]$ is a principal ideal ring).
 Theorem \texttt{thm::dzdx} is now proved in full for every finite abelian
 group $G$ with $|G[2]| \le 2$, every principal-ideal triple $(a, b, c)$,
-every finite abelian group of order $\le 11$ (including
-$\mathbb Z_2 \times \mathbb Z_2$, $\mathbb Z_2^3$, and
-$\mathbb Z_2 \times \mathbb Z_4$), and every finite abelian group whenever
-$d_X \le 3$; for $|G| \ge 12$ with $|G[2]| > 2$, non-principal $(a, b, c)$,
-and $d_X \ge 4$, it requires either a proof that avoids both the
-distributivity lemma and the direct $z$-of-$x$ map, or an abelian group
-counterexample of order $\ge 12$ with $d_X \ge 4$.
+every finite abelian group of order $\le 15$ (including
+$\mathbb Z_2 \times \mathbb Z_2$, $\mathbb Z_2^3$,
+$\mathbb Z_2 \times \mathbb Z_4$, and
+$\mathbb Z_2 \times \mathbb Z_2 \times \mathbb Z_3$), and every finite
+abelian group whenever $d_X \le 3$; for $|G| \ge 16$ with $|G[2]| > 2$,
+non-principal $(a, b, c)$, and $d_X \ge 4$, it requires either a proof that
+avoids both the distributivity lemma and the direct $z$-of-$x$ map, or an
+abelian group counterexample of order $\ge 16$ with $d_X \ge 4$.
 
 \begin{thebibliography}{1}
 \bibitem{M25}

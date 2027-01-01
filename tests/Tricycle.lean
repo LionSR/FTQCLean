@@ -7,6 +7,7 @@ import FTQCLean.Stabilizer.TricycleCharTwo
 import FTQCLean.Stabilizer.TricycleOrderEight
 import FTQCLean.Stabilizer.TricycleWeightThree
 import FTQCLean.Stabilizer.TricycleQuotient
+import FTQCLean.Stabilizer.TricycleOrderTwelve
 
 open Tricycle
 
@@ -289,3 +290,36 @@ example {E C G₂ : Type*} [AddCommGroup E] [Fintype E] [DecidableEq E]
     (groupCode a b c).zDistance ≤ (Fintype.card ((E × C) × G₂) / 2 : ℕ) :=
   zDistance_le_half_card_of_elemProdCyclic_prod_odd_of_proj_not_isPrincipalTriple
     helem hexpC hodd hnotP
+
+/-! ### Unconditional `d_Z ≤ d_X` on `V₄ × ℤ₃` and every finite abelian group of order `≤ 15` -/
+
+example (a b c : (ZMod 2 × ZMod 2) × ZMod 3 → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_v4z3 a b c
+
+example (a b c : (ZMod 2 × ZMod 2) × ZMod 3 → F2) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_v4z3 a b c
+
+example (a b c : ZMod 2 × ZMod 2 × ZMod 3 → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_z2_z2_z3 a b c
+
+example (a b c : ZMod 2 × ZMod 2 × ZMod 3 → F2) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_z2_z2_z3 a b c
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    (hcard : Fintype.card G ≤ 15) (a b c : G → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_of_card_le_fifteen hcard a b c
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    (hcard : Fintype.card G ≤ 15) (a b c : G → F2) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_of_card_le_fifteen hcard a b c
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2} (hlt : (groupCode a b c).xDistance < (groupCode a b c).zDistance) :
+    16 ≤ Fintype.card G :=
+  sixteen_le_card_of_xDistance_lt_zDistance hlt
