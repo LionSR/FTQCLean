@@ -37,9 +37,10 @@ contains the `Z`-stabilizers (`HomMeasFault.le_zFaultDist`). The combined fault 
 minimum of the two (`HomMeasFault.faultDist_eq_min_of_split`).
 
 No correction of the source's claim is needed. **Scope restriction (one read-out logical, the
-fault model of Prop. `prop:fd`):** the bound is for the single-round fault model of
-`HomMeasFault` and one read-out ancilla logical; the `d` rounds of ancilla preparation, the mask
-step of the grid gadget and the outcome bookkeeping are not modelled. Recorded in
+fault model of Prop. `prop:fd`):** applies to `le_xFaultDist`, `le_zFaultDist`,
+`le_xFaultDist_gridAncillaZ`, and `le_faultDist`: the bound is for the single-round fault model
+of `HomMeasFault` and one read-out ancilla logical; the `d` rounds of ancilla preparation, the
+mask step of the grid gadget and the outcome bookkeeping are not modelled. Recorded in
 `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 
 Source: Q. Xu et al., arXiv:2407.18490, §III.D.2 (Theorem `theorem:horizontal_PPMs_FT`) and
@@ -276,10 +277,7 @@ include hA in
 (arXiv:2407.18490, Theorem `theorem:horizontal_PPMs_FT`, `X` part; arXiv:2610.10731, Prop.
 `prop:fd`). For any read-out ancilla `Z`-logical `z'` (any vector of the dual of the ancilla
 `X`-stabilizers), the least weight of an undetected harmful set of `X` faults is at least
-`min(d(ker B), d(ker Aᵀ))`, the Tillich–Zémor bound on the `X`-distance of `hgp A B`.
-
-**Scope restriction (one read-out logical):** see the module docstring and
-`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
+`min(d(ker B), d(ker Aᵀ))`, the Tillich–Zémor bound on the `X`-distance of `hgp A B`. -/
 theorem le_xFaultDist {z' : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB) → F2}
     (hz' : z' ∈ (CSSCode.hgp (𝓔.ancillaCheck A) B).C_X.dual) :
     min (ClassicalCode.minDist (LinearCode.ofCheck B : Set (nB → F2)))
@@ -318,10 +316,7 @@ theorem le_xFaultDist {z' : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.Re
 `prop:fd`, eq. `eq:dZ`). For every space `T` of `Z`-operators acting trivially that contains the
 `Z`-stabilizers of `hgp A B` (in the source `T = rowspace H_Z + W`), the least weight of an
 undetected harmful set of `Z` faults is at least `min(d(ker A), d(ker Bᵀ))`, the
-Tillich–Zémor bound on the `Z`-distance of `hgp A B`; this is the source's `d_Z ≥ d`.
-
-**Scope restriction (one read-out logical):** see the module docstring and
-`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
+Tillich–Zémor bound on the `Z`-distance of `hgp A B`; this is the source's `d_Z ≥ d`. -/
 theorem le_zFaultDist (T : Submodule F2 ((nA × nB) ⊕ (rA × rB) → F2))
     (hT : (CSSCode.hgp A B).C_Z ≤ T) :
     min (ClassicalCode.minDist (LinearCode.ofCheck A : Set (nA → F2)))
@@ -343,10 +338,7 @@ omit [DecidableEq τ] in
 `alg:HGP_grid_PPMs`, step 5, `X` part; arXiv:2610.10731, Prop. `prop:fd`): reading out the grid
 ancilla operator, the least weight of an undetected harmful set of `X` faults is at least
 `min(d(ker B), d(ker Aᵀ))`. The horizontal read-out `ancillaZ` is covered by `le_xFaultDist`
-with `ancillaZ_mem`.
-
-**Scope restriction (one read-out logical):** see the module docstring and
-`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
+with `ancillaZ_mem`. -/
 theorem le_xFaultDist_gridAncillaZ {IB : Finset nB} {σ : Type*} (F : σ → Finset nB) (t : τ)
     (s : σ) :
     min (ClassicalCode.minDist (LinearCode.ofCheck B : Set (nB → F2)))
@@ -363,10 +355,7 @@ A combined fault set is a pair of an `X` part and a `Z` part, undetected when bo
 harmful when one is, weighed by the total number of faults. For any read-out logical `z'` in the
 dual of the ancilla `X`-stabilizers and any `T ⊇ C_Z`, its least weight is at least
 `min(d(ker B), d(ker Aᵀ), d(ker A), d(ker Bᵀ))`, which is `d = min(d_A, d_B)` for full-rank `A`
-and `B`.
-
-**Scope restriction (one read-out logical, the fault model of Prop. `prop:fd`):** see the module
-docstring and `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
+and `B`. -/
 theorem le_faultDist {z' : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB) → F2}
     (hz' : z' ∈ (CSSCode.hgp (𝓔.ancillaCheck A) B).C_X.dual)
     (T : Submodule F2 ((nA × nB) ⊕ (rA × rB) → F2)) (hT : (CSSCode.hgp A B).C_Z ≤ T) :

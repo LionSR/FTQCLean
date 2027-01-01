@@ -58,13 +58,15 @@ serves the representatives of every family of subspaces and every choice of the 
   under one noise law**, with failure probability at most
   `ε + ∑ k, |X k| p r(p) ^ (2 ^ (n k) - 1)`, `r` the contraction ratio of the Steane tower.
 
-**Scope restriction (frame level; representative modulo `Sp`; Pauli tower faults):** the
-injected errors are the representatives of the tower residuals modulo the subspaces `Sp k`;
-that a difference in `Sp k` does not change the outcome law is a statement about states, not
-proved here (`docs/paper-gaps/gottesman_unencoding.tex`). The faults of the tower locations
-are Pauli operators. The engine bound itself carries the restrictions of
-`FTQCLean/FT/ConstantOverhead/HGP/Teleportation/Teleport.lean`; the placements `plX`, `plZ` (which
-elementary locations receive the ancilla pairs) are data, not derived from a teleportation circuit.
+**Scope restriction (frame level; representative modulo `Sp`; Pauli tower faults):** applies to
+`CompositeFailBound.sum_exists_engine_fail_le`, `CompositeFailBound.inject_towers`, and
+`CompositeFailBound.inject_steane`: the injected errors are the representatives of the tower
+residuals modulo the subspaces `Sp k`; that a difference in `Sp k` does not change the outcome
+law is a statement about states, not proved here (`docs/paper-gaps/gottesman_unencoding.tex`).
+The faults of the tower locations are Pauli operators. The engine bound itself carries the
+restrictions of `FTQCLean/FT/ConstantOverhead/HGP/Teleportation/Teleport.lean`; the placements
+`plX`, `plZ` (which elementary locations receive the ancilla pairs) are data, not derived from a
+teleportation circuit.
 -/
 
 open Finset SmallSetFlip CircuitMemory ConstantOverheadCircuit ConstantOverheadJointNoise
@@ -215,9 +217,7 @@ together with some injected errors `uX`, `uZ` supported in the images of the bad
 the placements (`towerInjReg`), make the engine fail, weigh at most `ε + ∑ k, φ k p`.
 
 The event does not involve the value in `Ch`, so it bounds the failure for engine errors that
-are any function of the sample, the ideal records of the towers included.
-
-**Scope restriction (representative modulo `Sp`):** see the module docstring. -/
+are any function of the sample, the ideal records of the towers included. -/
 theorem CompositeFailBound.sum_exists_engine_fail_le
     {Fail : SectorErr β Q C S T → SectorErr β Q C' S T → Prop}
     [∀ a b, Decidable (Fail a b)] {s K' : ℕ} {pe ε : ℝ}
@@ -355,9 +355,7 @@ the engine:
   injected errors, such as the representatives of the ancilla errors in their bad regions
   (`towerInjX`, `towerInjZ`);
 * outside the tower failure event every representative differs from the ancilla error of its
-  tower by an element of `Sp k`.
-
-**Scope restriction (representative modulo `Sp`):** see the module docstring. -/
+  tower by an element of `Sp k`. -/
 theorem CompositeFailBound.inject_towers
     {Fail : SectorErr β Q C S T → SectorErr β Q C' S T → Prop}
     [∀ a b, Decidable (Fail a b)] {s K' : ℕ} {pe ε : ℝ}
@@ -432,9 +430,7 @@ under the placement (`towerInjReg`). Then
   tower by an element of `Sp k`.
 
 This is `CompositeFailBound.inject_towers` for the Steane towers (`Steane.steanePT_quality`, at
-the threshold `pairThreshold` and the constant `badConst` of a menu).
-
-**Scope restriction (representative modulo `Sp`):** see the module docstring. -/
+the threshold `pairThreshold` and the constant `badConst` of a menu). -/
 theorem CompositeFailBound.inject_steane
     {Fail : SectorErr β Q C S T → SectorErr β Q C' S T → Prop}
     [∀ a b, Decidable (Fail a b)] {s K' : ℕ} {pe ε : ℝ}

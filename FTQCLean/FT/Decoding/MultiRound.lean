@@ -72,10 +72,7 @@ def IsRoundContracting (rw : G → ℕ) (σ : G →+ R) (swt : R → ℕ) (dec :
 `thm:single-shot-thresh`, adversarial form). If one round contracts with a monotone `f`, every
 data error has weight at most `p`, every syndrome error weight at most `q`, the initial residual
 weight at most `W`, `W + p ≤ A` and `f (W + p) q ≤ W`, then the residual has weight at most `W`
-after every round.
-
-**Scope restriction (adversarial noise):** the source's statement is for local stochastic noise;
-see the module docstring and `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
+after every round. -/
 theorem residual_le {rw wt : G → ℕ} (hrw : ∀ x y, rw (x + y) ≤ rw x + wt y) {σ : G →+ R}
     {swt : R → ℕ} {dec : R → G} {A q p W : ℕ} {f : ℕ → ℕ → ℕ}
     (hdec : IsRoundContracting rw σ swt dec A q f)
@@ -151,11 +148,7 @@ theorem isRoundContracting_of_isSingleShotPrep {H : Matrix ρ ι F2}
 (soundness_imply_singleshot), iterated over rounds; arXiv:2308.08648, SI §II). Let `H` be
 `(t, f)`-sound with `f` monotone and metachecks `M` exact below `d_SS`. With the single-shot
 decoder `singleShotDecode H M`, any data errors, and syndrome errors of weight at most `q` with
-`2 q < min t d_SS`, the residual after every round `r ≥ 1` has reduced weight at most `f (2 q)`.
-
-**Scope restriction (adversarial noise):** the source's single-shot threshold is stated for
-local stochastic noise; here the syndrome errors are bounded in weight. See
-`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
+`2 q < min t d_SS`, the residual after every round `r ≥ 1` has reduced weight at most `f (2 q)`. -/
 theorem checkReducedWeight_residual_le_of_isSound {H : Matrix ρ ι F2} {M : Matrix μ ρ F2}
     {t dSS q : ℕ} {f : ℕ → ℕ} (hM : IsMetacheck M H) (hex : IsExactBelow M H dSS)
     (hsound : IsSound H t f) (hf : Monotone f) (hq : 2 * q < min t dSS) (E : ℕ → ι → F2)

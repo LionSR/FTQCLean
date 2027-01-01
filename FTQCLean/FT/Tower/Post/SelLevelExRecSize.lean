@@ -42,9 +42,11 @@ World*, Definition 10.5, Section 13.1 and Section 14.5.2.
 
 **Scope restriction (error correction covering its block; ancilla-only verified
 preparation):** every data qubit of a block is acted on by a location of the error-correction
-fragment (`hcov`), and the selected locations of error correction act on ancillas only
-(`hanc`); both are properties of the gadget family, checked for `[[17, 1, 5]]`. Documented in
-`docs/paper-gaps/agp05_postselected_preparation.tex`.
+fragment (`hcov`, assumed by `prev_fst_of_prev_enc`, `prev_topLoc_of_prev`, and the theorems
+below), and the selected locations of error correction act on ancillas only (`hanc`, assumed by
+`not_isSelSlot_of_prev_enc`, `not_isSelSlot_slotAt_of_prev`, `exists_injOn_selCompat`, and
+`card_selCopyExRec_le_sq`); both are properties of the gadget family, checked for `[[17, 1, 5]]`.
+Documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 ## Main statements
 
@@ -175,10 +177,7 @@ theorem exists_ec_mem_support (hcov : ∀ b : G.B, ∃ e, Sum.inl b ∈ (G.ec.op
 
 /-- **Previous locations lift through one level of encoding** (Gottesman, Definition 10.5):
 if the previous location `u₀` of `u` on a qubit lies in the rectangle of another location, the
-qubit is a data qubit `(Q, b)` and `u₀.1` is the previous location of `u.1` on `Q`.
-
-**Scope restriction (error correction covering its block):** `hcov`; see the module
-docstring. -/
+qubit is a data qubit `(Q, b)` and `u₀.1` is the previous location of `u.1` on `Q`. -/
 theorem prev_fst_of_prev_enc (hcov : ∀ b : G.B, ∃ e, Sum.inl b ∈ (G.ec.op e).support)
     (hC : C.frag.WellFormed) {u u₀ : G.EncLoc C} {q : G.EncQ C}
     (hq : q ∈ ((G.compile C).frag.op u).support) (hp : (G.compile C).frag.prev u q = some u₀)
@@ -213,10 +212,7 @@ theorem prev_fst_of_prev_enc (hcov : ∀ b : G.B, ∃ e, Sum.inl b ∈ (G.ec.op 
       (G.eq_of_anc_mem_support C hq).symm) hne
 
 /-- **An attempt is not left directly** (Gottesman, Section 14.5.2): the previous location of
-`u` on a qubit, if it lies in the rectangle of another location, is not a selected slot.
-
-**Scope restriction (error correction covering its block; ancilla-only verified
-preparation):** `hcov`, `hanc`; see the module docstring. -/
+`u` on a qubit, if it lies in the rectangle of another location, is not a selected slot. -/
 theorem not_isSelSlot_of_prev_enc (R : G.SelRules)
     (hcov : ∀ b : G.B, ∃ e, Sum.inl b ∈ (G.ec.op e).support)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
@@ -248,10 +244,7 @@ variable (G)
 
 /-- **Previous locations lift through all levels**: if the previous location of `L` on a qubit
 has a different ancestor in `Y`, its ancestor is the previous location of the ancestor of `L`
-on a qubit of it.
-
-**Scope restriction (error correction covering its block):** `hcov`; see the module
-docstring. -/
+on a qubit of it. -/
 theorem prev_topLoc_of_prev (hG : G.IsWellFormed)
     (hcov : ∀ b : G.B, ∃ e, Sum.inl b ∈ (G.ec.op e).support) :
     ∀ (k : ℕ) (Y : Circ Out), Y.frag.WellFormed →
@@ -273,10 +266,7 @@ variable (R : G.SelRules)
 
 /-- **The fresh-block property at every level** (Gottesman, Section 13.1 and Section 14.5.2):
 if the previous location `z` of `L` on a qubit lies below a location of `G.compile X` in the
-rectangle of another location of `X` than `L`, that location is not a selected slot.
-
-**Scope restriction (error correction covering its block; ancilla-only verified
-preparation):** `hcov`, `hanc`; see the module docstring. -/
+rectangle of another location of `X` than `L`, that location is not a selected slot. -/
 theorem not_isSelSlot_slotAt_of_prev (hG : G.IsWellFormed)
     (hcov : ∀ b : G.B, ∃ e, Sum.inl b ∈ (G.ec.op e).support)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight) (k : ℕ) {X : Circ Out}
@@ -303,10 +293,7 @@ variable (m : ℕ)
 
 /-- **One index determines the compatible indices**: for `z` near `L`, the admissible indices of
 `z` compatible with the indices `b` of `L` are determined by one value in `Fin (m + 1)`, and by
-none if the ancestors of `z` and `L` in `X` differ.
-
-**Scope restriction (error correction covering its block; ancilla-only verified
-preparation):** `hcov`, `hanc`; see the module docstring. -/
+none if the ancestors of `z` and `L` in `X` differ. -/
 theorem exists_injOn_selCompat (hG : G.IsWellFormed)
     (hcov : ∀ b : G.B, ∃ e, Sum.inl b ∈ (G.ec.op e).support)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight) :
@@ -388,10 +375,7 @@ theorem nearLoc_of_mem_exRec {k : ℕ} {X : Circ Out} {L : (G.compile^[k] X).Loc
 
 /-- **The uniform size of an extended rectangle of copies** (Aliferis–Gottesman–Preskill,
 quant-ph/0504218v3, §7 and §9): at most `(m + 1) ^ 2` copies of each location of the extended
-rectangle, whatever the level `k`.
-
-**Scope restriction (error correction covering its block; ancilla-only verified
-preparation):** `hcov`, `hanc`; see the module docstring. -/
+rectangle, whatever the level `k`. -/
 theorem card_selCopyExRec_le_sq (hG : G.IsWellFormed)
     (hcov : ∀ b : G.B, ∃ e, Sum.inl b ∈ (G.ec.op e).support)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight) (k : ℕ) {X : Circ Out}

@@ -54,10 +54,12 @@ record has a reference record (for instance two fold-`S` layers act as the logic
 random measurement. What is identified is what the decoder uses: the detectors and outputs flipped
 by the faults, and the frame images of the sector model, which are physical frame images.
 
-**Scope restriction (non-adaptive circuits, deferred idle measurement, noise model):** one fixed
-circuit; the transversal measurement of a block is performed at the end of the circuit, the block
-being idle and noiseless after its measurement time, and an idle block is prepared at the start;
-single-qubit faults between layers, pivot readout errors and ideal syndrome extraction. See
+**Scope restriction (non-adaptive circuits, deferred idle measurement, noise model):** applies to
+`AFT.JointCircuit.Lifetimes.tvDist_commit_born_le` and `surface_mid_tvDist_commit_born_le`: one
+fixed circuit (no feed-forward); the transversal measurement of a block is performed at the end of
+the circuit, the block being idle and noiseless after its measurement time, and a fresh block is
+prepared at the start and idle and noiseless before its first round; single-qubit faults between
+layers, pivot readout errors and ideal syndrome extraction. See
 `docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`.
 The adaptive program of `AFT.MidSchedule.MidProgram` is not covered here: its branches are
 still laws of the frame record model (`AFT.SurfaceMidProgram.tvDist_le`).
@@ -431,7 +433,6 @@ theorem dataErr_frameEmbed (g : C.sector.Frame → F2) (m : ℕ) (c : Fin B × B
       show lt.schedule.birth c < C.T + 2 by omega]
   · simp [SectorCircuit.dataErr, MidSchedule.frameEmbed, h]
 
-set_option linter.unusedSimpArgs false in
 /-- **The frame errors of `C` and of the schedule** (Zhou et al., arXiv:2406.17653v2, SI, frame
 variables): `C` places the frame error of a frame block at the start, the schedule at the
 preparation of the block. As no layer touches a block before its preparation, the errors differ
@@ -442,7 +443,6 @@ theorem xErr_frameEmbed (g : C.sector.Frame → F2) (n : ℕ) (c : Fin B × Bool
         if n < lt.schedule.birth c then C.sector.dataErr (C.sector.frameEmbed g) 0 c q
         else 0 := by
   have hB : ∀ x, lt.schedule.birth x = lt.birth x.1 := fun _ => rfl
-  have hD : ∀ x, lt.schedule.death x = lt.death x.1 := fun _ => rfl
   rw [← sector_xErr]
   induction n generalizing c with
   | zero =>
@@ -450,9 +450,9 @@ theorem xErr_frameEmbed (g : C.sector.Frame → F2) (n : ℕ) (c : Fin B × Bool
       (lt.schedule.sector C.lay).dataErr _ 0 c q + _
     rw [lt.dataErr_frameEmbed]
     by_cases hb : 0 = lt.schedule.birth c
-    · rw [ite_eq_left hb, ite_eq_right (by simp only [hB, hD] at *; omega), add_zero]
+    · rw [ite_eq_left hb, ite_eq_right (by omega), add_zero]
       rfl
-    · rw [ite_eq_right hb, ite_eq_left (by simp only [hB, hD] at *; omega), zero_add]
+    · rw [ite_eq_right hb, ite_eq_left (by omega), zero_add]
       rfl
   | succ n ih =>
     rw [SectorCircuit.xErr, SectorCircuit.xErr, Matrix.add_apply, Matrix.add_apply]
@@ -468,12 +468,12 @@ theorem xErr_frameEmbed (g : C.sector.Frame → F2) (n : ℕ) (c : Fin B × Bool
       congr 1
       by_cases hc : lt.schedule.birth c ≤ n ∧ n < lt.schedule.death c
       · rw [Finset.sum_eq_zero fun d _ => ?_]
-        · rw [ite_eq_right (by simp only [hB, hD] at *; omega)]
+        · rw [ite_eq_right (by have := hB c; omega)]
         by_cases hcd : (lt.schedule.sector C.lay).lay n c d = 0
         · rw [hcd, zero_mul]
         · rcases MidSchedule.lay_ne_zero lt.isLive hcd with rfl | hd
-          · rw [ite_eq_right (by simp only [hB, hD] at *; omega), mul_zero]
-          · rw [ite_eq_right (by simp only [hB, hD] at *; omega), mul_zero]
+          · rw [ite_eq_right (by have := hB d; omega), mul_zero]
+          · rw [ite_eq_right (by have := hB d; omega), mul_zero]
       · simp_rw [MidSchedule.lay_apply_of_not_step_left lt.isLive hc, Matrix.one_apply]
         rw [Finset.sum_eq_single c (fun x _ hx => by simp [Ne.symm hx]) (by simp)]
         simp
@@ -695,14 +695,7 @@ the Born-rule law of the committed readout (`none` for an abort) is within
 `(N + 1) · |faults| / (4 e c' r') · (p/p₀)^{d/2}` of the Born-rule law of the ideal readout of the
 fault-free physical circuit, in total variation. No hypothesis on the stage problems remains:
 their distance and degree are those of the sector model of the stage (`stage_isLogical`,
-`stage_H_eq`).
-
-**Scope restriction (non-adaptive circuits, deferred idle measurement, noise model):** the
-circuit is fixed (no feed-forward); the transversal measurement of a block is performed at the
-end of the circuit, the block being idle and noiseless after its measurement time, and a fresh
-block is prepared at the start and is idle and noiseless before its first round; single-qubit
-faults between layers, pivot readout errors and ideal syndrome extraction. See
-`docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
+`stage_H_eq`). -/
 theorem tvDist_commit_born_le (hmono : Monotone fun i => lt.schedule.death (sel i).1) {r₀ : ℕ}
     (W : Fin r₀ → Fin N → F2) (hW : ∀ i, W i ᵥ* (lt.model L hdet sel).frameLogical = 0)
     {d r c a : ℕ} (hd : 0 < d) (ha : 1 ≤ a) (hrow : C.H.RowWeightLe r)
@@ -789,11 +782,7 @@ minimum-weight decoders of the Born-rule stage problems and local stochastic noi
 `0 ≤ p ≤ 3.8 · 10⁻⁸`, the Born-rule law of the committed readout of the physical circuit
 (`none` for an abort) is within `(N + 1) · |faults| / (72 e) · (p/p₀)^{(m+1)/2}`,
 `p₀ = zhouThreshold 3 6`, of the Born-rule law of its ideal readout. No layer or stage
-hypothesis remains.
-
-**Scope restriction (non-adaptive circuits, deferred idle measurement, noise model):** as for
-`AFT.JointCircuit.Lifetimes.tvDist_commit_born_le`. See
-`docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
+hypothesis remains. -/
 theorem surface_mid_tvDist_commit_born_le (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
     (lt : ((surfaceFoldCode m).circuit ls pb xb).Lifetimes)
     (L : FOp.StabLaw (LOp.circ lt.ops) (LOp.zeroStab (Fin B × SurfaceQubit m))) {N r₀ : ℕ}
