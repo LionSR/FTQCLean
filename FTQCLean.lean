@@ -1961,6 +1961,7 @@ import FTQCLean.FT.ExRec.Hilbert.Memory.InjLevel
 import FTQCLean.FT.ExRec.Hilbert.Memory.InjRect
 import FTQCLean.FT.ExRec.Hilbert.Memory.LevelEC
 import FTQCLean.FT.ExRec.Hilbert.Memory.Overhead
+import FTQCLean.FT.ExRec.Hilbert.Memory.PauliDead
 import FTQCLean.FT.ExRec.Hilbert.Memory.PauliFrame
 import FTQCLean.FT.ExRec.Hilbert.Memory.PauliLift
 import FTQCLean.FT.ExRec.Hilbert.Memory.ReaderColumns
@@ -5120,6 +5121,7 @@ import FTQCLean.FT.Threshold.AGP.Attempts.ShapeSites
 import FTQCLean.FT.Threshold.AGP.Attempts.Sim
 import FTQCLean.FT.Threshold.AGP.Attempts.Step
 import FTQCLean.FT.Threshold.AGP.Attempts.SwitchFirst
+import FTQCLean.FT.Threshold.AGP.Attempts.UnionDead
 import FTQCLean.FT.Threshold.AGP.Attempts.Unit
 import FTQCLean.FT.Threshold.AGP.Compiled.Compile
 import FTQCLean.FT.Threshold.AGP.Compiled.CompileDecode
@@ -5311,6 +5313,7 @@ import FTQCLean.FT.Threshold.CSSCircuit.SelectFixedEnds
 import FTQCLean.FT.Threshold.CSSCircuit.SelectFixedMoves
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRouted
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedBranch
+import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedDead
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFix
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFrame
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedLaw
