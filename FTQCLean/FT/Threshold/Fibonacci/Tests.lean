@@ -126,4 +126,10 @@ theorem test_sums_le {κ : Type*} [Fintype κ] (I : κ → Finset ι)
   Dom.mono (test_sums (x := x) I hI p) subset_rfl
     (prod_le_prod fun a _ => Pat.wt_mono (hy a) (p a))
 
+theorem leafStr_add (a b : ℝ≥0∞) (l : ℕ) : leafStr (a + b) l = leafStr a l + leafStr b l := by
+  rw [leafStr, leafStr, leafStr]
+  split_ifs
+  · rfl
+  · exact (add_zero 0).symm
+
 end FibonacciScheme

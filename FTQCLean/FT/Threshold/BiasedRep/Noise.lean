@@ -100,7 +100,7 @@ def IsPhase (σ : C.Q → Bool) : Prop :=
     | .prep q => C.basis x.1 = !σ q
     | .meas q => C.basis x.1 = !σ q
     | .cnot a b _ => C.basis x.1 = false ∧ σ a = false ∧ σ b = true
-    | .wait _ => False
+    | .wait q => σ q = false
 
 end Circuit
 

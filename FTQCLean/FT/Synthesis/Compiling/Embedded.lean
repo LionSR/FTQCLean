@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Synthesis.Compiling.RegisterBudget
 import FTQCLean.FT.Synthesis.Exact.ZRotation
+import FTQCLean.FT.Synthesis.Kloosterman.CircleMethod
 
 /-!
 # Compiling circuits of small gates on large registers
@@ -16,14 +17,13 @@ a gate on the *whole* register `ι` (`CompilingMultiQubit.exists_register_compil
 constant depends on `|ι|`, and the logarithmic compiler only from an abstract single-qubit
 hypothesis `hsingle`. This file closes both gaps.
 
-1. **Theorem 15.2 as a single-qubit compiler, from the norm equation**
-   (`exists_single_compile_log_of_normEquationHyp`). The hypothesis
-   `CliffordTExact.NormEquationHyp A B` (the arithmetic content of Theorem 15.2, see
-   `FTQCLean.FT.Synthesis.Exact.ZRotation`) gives a constant `A'` such that every
-   `u ∈ U(2)` is within `δ`, up to a global phase, of a word over `{H, H†, T, T†}` of length at
-   most `A' log (1/δ)`: this is the hypothesis `hsingle` of
-   `CompilingMultiQubit.exists_register_compile_log`, which is therefore conditional only on
-   `NormEquationHyp` (`exists_register_compile_log_of_normEquationHyp`).
+1. **Theorem 15.2 as a single-qubit compiler** (`exists_single_compile_log`). The solved norm
+   equation `CliffordTExact.exists_normEquationHyp` (the arithmetic content of Theorem 15.2, see
+   `FTQCLean.FT.Synthesis.Exact.ZRotation` and `FTQCLean.FT.Synthesis.Kloosterman.CircleMethod`)
+   gives a constant `A'` such that every `u ∈ U(2)` is within `δ`, up to a global phase, of a
+   word over `{H, H†, T, T†}` of length at most `A' log (1/δ)`: this is the hypothesis
+   `hsingle` of `CompilingMultiQubit.exists_register_compile_log`, which therefore holds
+   unconditionally (`exists_cliffordT_register_approx_log`).
 
 2. **Embedding gates on `κ` qubits into a register `ι`** (`embMat`). For an injective
    `e : κ → ι` the matrix `embMat e M` acts as `M` on the qubits `e κ` and as the identity on
@@ -39,15 +39,15 @@ hypothesis `hsingle`. This file closes both gaps.
    `ι` and of the circuit — such that every circuit of `T` gates, each a `κ`-qubit unitary on
    some `|κ|` qubits of `ι`, is compiled into Clifford + `T` register circuits of at most
    `K log^κ (2T/ε)` gates each (`κ = log 5 / log (3/2)`, Solovay–Kitaev, unconditional:
-   `embedded_compiled_statDist_lt`), or `K log (2T/ε)` gates each under `NormEquationHyp`
+   `embedded_compiled_statDist_lt`), or `K log (2T/ε)` gates each
    (`embedded_compiled_statDist_lt_log`), with output distribution within `ε / 2` of the ideal
    one, and with the budget `q ≤ p_l ∑ |w_i|`, `p_l T K log^κ (2T/ε) < ε / 2` giving an output
    distribution within `ε`.
 
 ## Main statements
 
-* `CompilingEmbedded.exists_single_compile_log_of_normEquationHyp`,
-  `CompilingEmbedded.exists_register_compile_log_of_normEquationHyp`.
+* `CompilingEmbedded.exists_single_compile_log`,
+  `CompilingEmbedded.exists_cliffordT_register_approx_log`.
 * `CompilingEmbedded.embMat`, `CompilingEmbedded.embStarAlgHom`,
   `CompilingEmbedded.norm_embMat_le`, `CompilingEmbedded.embMat_onSite`,
   `CompilingEmbedded.embMat_cnot`, `CompilingEmbedded.exists_embedded_compile`.
@@ -56,9 +56,6 @@ hypothesis `hsingle`. This file closes both gaps.
 
 ## Restrictions
 
-* `NormEquationHyp` (the solvability of the norm equations of Ross–Selinger at logarithmic
-  exponents) is a hypothesis; see `FTQCLean.FT.Synthesis.Exact.ZRotation`. The polylogarithmic
-  statements are unconditional.
 * The failure probability `q ≤ p_l ∑ |w_i|` of the fault-tolerant simulation remains a
   hypothesis here; `FTQCLean.FT.Tower.Magic.Compiled` composes the budget with the magic-state
   tower `MTower`.
@@ -80,15 +77,15 @@ theorem log_two_le_log_one_div {δ : ℝ} (hδ : 0 < δ) (hδ2 : δ ≤ 1 / 2) :
     Real.log 2 ≤ Real.log (1 / δ) :=
   Real.log_le_log (by norm_num) (by rw [le_one_div (by norm_num) hδ]; linarith)
 
-/-- **Theorem 15.2 from the norm equation, as the single-qubit compiler `hsingle`**: under
-`NormEquationHyp A B` there is `A'` such that every `u ∈ U(2)` is within `δ ∈ (0, 1/2]`, up to a
-global phase, of a word over `{H, H†, T, T†}` of length at most `A' log (1/δ)`. -/
-theorem exists_single_compile_log_of_normEquationHyp {A B : ℝ}
-    (h : CliffordTExact.NormEquationHyp A B) :
+/-- **Theorem 15.2 as the single-qubit compiler `hsingle`** (Gottesman L14140): there is `A'`
+such that every `u ∈ U(2)` is within `δ ∈ (0, 1/2]`, up to a global phase, of a word over
+`{H, H†, T, T†}` of length at most `A' log (1/δ)`. -/
+theorem exists_single_compile_log :
     ∃ A' : ℝ, ∀ (u : Matrix.unitaryGroup F2 ℂ) (δ : ℝ), 0 < δ → δ ≤ 1 / 2 →
       ∃ (μ : ℂ) (w : List SU[F2]), ‖μ‖ = 1 ∧ IsWord cliffordTGateSet w ∧
         ‖μ • ((w.prod : SU[F2]) : Matrix F2 F2 ℂ) - u‖ < δ ∧
         (w.length : ℝ) ≤ A' * Real.log (1 / δ) := by
+  obtain ⟨A, B, h⟩ := CliffordTExact.exists_normEquationHyp
   set A₁ := max A 0
   set c := 216 * (3 * (A * Real.log 3 + B) + 2) + 353
   set c₁ := max c 0
@@ -129,18 +126,17 @@ theorem exists_single_compile_log_of_normEquationHyp {A B : ℝ}
         _ ≤ X / Real.log 2 * ℓ := mul_le_mul_of_nonneg_left hℓ (div_nonneg hX0 hl2.le)
     nlinarith
 
-/-- **The `O(log 1/δ)` multi-qubit compiler, conditional only on `NormEquationHyp`**
-(Gottesman, Section 15.1.2, with Theorem 15.2 reduced to the norm equation): every
-`U ∈ U(2^n)` is within `δ`, up to a global phase, of at most `K log (1/δ)` single-qubit
+/-- **The `O(log 1/δ)` multi-qubit compiler** (Gottesman, Section 15.1.2, with Theorem 15.2):
+every `U ∈ U(2^n)` is within `δ`, up to a global phase, of at most `K log (1/δ)` single-qubit
 Clifford + `T` gates and `CNOT`s. -/
-theorem exists_register_compile_log_of_normEquationHyp (ι : Type) [Fintype ι] [DecidableEq ι]
-    [Nonempty ι] {A B : ℝ} (h : CliffordTExact.NormEquationHyp A B) :
+theorem exists_cliffordT_register_approx_log (ι : Type) [Fintype ι] [DecidableEq ι]
+    [Nonempty ι] :
     ∃ K : ℝ, ∀ (U : Matrix.unitaryGroup (ι → F2) ℂ) (δ : ℝ), 0 < δ → δ ≤ 1 / 2 →
       ∃ (μ : ℂ) (l : List (Matrix (ι → F2) (ι → F2) ℂ)), ‖μ‖ = 1 ∧
         (∀ M ∈ l, M ∈ cliffordTRegisterGates ι) ∧
         ‖μ • l.prod - (U : Matrix (ι → F2) (ι → F2) ℂ)‖ < δ ∧
         (l.length : ℝ) ≤ K * Real.log (1 / δ) := by
-  obtain ⟨A', hA'⟩ := exists_single_compile_log_of_normEquationHyp h
+  obtain ⟨A', hA'⟩ := exists_single_compile_log
   exact exists_register_compile_log ι hA'
 
 /-! ### Embedding gates on a few qubits into a register -/
@@ -452,10 +448,10 @@ theorem embedded_compiled_statDist_lt :
   simp only [hlog] at h
   exact h
 
-/-- **The compiling budget for circuits of small gates in `O(log 1/ε)`, conditional only on
-`NormEquationHyp`** (Gottesman, Section 15.1.2 with Theorem 15.2): as
-`embedded_compiled_statDist_lt`, with at most `K log (2T/ε)` gates per compiled gate. -/
-theorem embedded_compiled_statDist_lt_log {A B : ℝ} (h : CliffordTExact.NormEquationHyp A B) :
+/-- **The compiling budget for circuits of small gates in `O(log 1/ε)`** (Gottesman,
+Section 15.1.2 with Theorem 15.2): as `embedded_compiled_statDist_lt`, with at most
+`K log (2T/ε)` gates per compiled gate. -/
+theorem embedded_compiled_statDist_lt_log :
     ∃ K : ℝ, ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (T : ℕ) (e : Fin T → κ → ι)
       (he : ∀ i, Function.Injective (e i)) (V : Fin T → Matrix.unitaryGroup (κ → F2) ℂ)
       (ε : ℝ), 0 < T → 0 < ε → ε ≤ 1 →
@@ -476,7 +472,7 @@ theorem embedded_compiled_statDist_lt_log {A B : ℝ} (h : CliffordTExact.NormEq
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
-  obtain ⟨K, hK⟩ := exists_register_compile_log_of_normEquationHyp κ h
+  obtain ⟨K, hK⟩ := exists_cliffordT_register_approx_log κ
   refine ⟨K, fun ι _ _ T e he V ε hT hε hε1 => ?_⟩
   obtain ⟨-, -, hlog⟩ := div_two_mul_le_half hT hε hε1
   have h := embedded_budget_of_compiler κ (f := fun δ => K * Real.log (1 / δ)) hK

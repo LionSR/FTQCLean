@@ -26,6 +26,7 @@ when a flag is raised or an input pair is not accepted. The bit `o` says which b
 
 ## Main statements
 
+* `FibonacciScheme.blockRead_spec`: the readout of a teleportation of codewords.
 * `FibonacciScheme.isBell_blockStage`: the output is a Bell pair of level `j + 1`.
 
 Source: P. Aliferis and J. Preskill, *Fibonacci scheme for fault-tolerant quantum computation*,
@@ -200,9 +201,9 @@ abbrev BlockL (j M : ℕ) (L : Type) : Type :=
 
 variable {L : Type}
 
-/-- The errors of the chosen input pairs. -/
-def inN (acc : (L → Fault) → Bool) (n : (L → Fault) → Bool → Bool → Noise j)
-    (F : BlockL j M L → Fault) (i : InPair) : Bool → Bool → Noise j :=
+/-- The errors of the chosen input pairs, for a stage with the own locations `K`. -/
+def inN {K : Type} (acc : (L → Fault) → Bool) (n : (L → Fault) → Bool → Bool → Noise j)
+    (F : (Σ _ : InPair, Fin (M + 1) × L) ⊕ K → Fault) (i : InPair) : Bool → Bool → Noise j :=
   n (partGot (fun _ => acc) F F i)
 
 /-- The acceptance of a block teleportation. -/
@@ -217,10 +218,36 @@ def blockNoise (o : Bool) (acc : (L → Fault) → Bool) (n : (L → Fault) → 
   outN o (inN acc n F) (fun l => F (.inr l)) m h
 
 /-- The value of the pair `0`, which is that of the output. -/
-def blockVal (acc : (L → Fault) → Bool) (cb : (L → Fault) → (L → Bool) → Bool → Bool)
-    (F : BlockL j M L → Fault) (ω : BlockL j M L → Bool) (e : Fin 3) (m : Bool) : Bool :=
+def blockVal {K : Type} (acc : (L → Fault) → Bool)
+    (cb : (L → Fault) → (L → Bool) → Bool → Bool)
+    (F : (Σ _ : InPair, Fin (M + 1) × L) ⊕ K → Fault)
+    (ω : (Σ _ : InPair, Fin (M + 1) × L) ⊕ K → Bool) (e : Fin 3) (m : Bool) : Bool :=
   cb (partGot (fun _ => acc) F F (e, m, false)) (partGot (fun _ => acc) F ω (e, m, false)) m +
     cb (partGot (fun _ => acc) F F (e, m, true)) (partGot (fun _ => acc) F ω (e, m, true)) m
+
+/-- The value of the pair `0` is a uniform bit if those of the input pairs are. -/
+theorem flip_blockVal {K : Type} {acc : (L → Fault) → Bool}
+    {cb : (L → Fault) → (L → Bool) → Bool → Bool}
+    (h : ∀ F m, ∃ δ, ∀ ω, cb F (ω + δ) m = cb F ω m + 1)
+    (F : (Σ _ : InPair, Fin (M + 1) × L) ⊕ K → Fault) (m : Bool) :
+    ∃ δ, ∀ ω, blockVal acc cb F (ω + δ) 0 m = blockVal acc cb F ω 0 m + 1 := by
+  classical
+  obtain ⟨δ, hδ⟩ := h (partGot (fun _ => acc) F F (0, m, false)) m
+  refine ⟨Sum.elim (fun x => if x.1 = (0, m, false) then δ x.2.2 else 0) 0, fun ω => ?_⟩
+  have h1 : partGot (fun _ => acc) F (ω + Sum.elim (fun x : Σ _ : InPair, Fin (M + 1) × L =>
+      if x.1 = (0, m, false) then δ x.2.2 else 0) 0) (0, m, false) =
+        partGot (fun _ => acc) F ω (0, m, false) + δ := by
+    funext l
+    simp [partGot]
+  have h2 : partGot (fun _ => acc) F (ω + Sum.elim (fun x : Σ _ : InPair, Fin (M + 1) × L =>
+      if x.1 = (0, m, false) then δ x.2.2 else 0) 0) (0, m, true) =
+        partGot (fun _ => acc) F ω (0, m, true) := by
+    funext l
+    simp [partGot]
+  refine (congrArg₂ (· + ·) (congrArg (fun t => cb _ t m) h1)
+    (congrArg (fun t => cb _ t m) h2)).trans ?_
+  rw [hδ]
+  exact add_right_comm _ _ _
 
 /-! ### The output is a Bell pair -/
 
@@ -266,6 +293,47 @@ theorem carries_pair {m : Bool} {x : Addr (j + 1) × PlaceQ → Bool} {fr : InPa
   simp only [pairBit]
   ring
 
+/-- **The readout of a block teleportation of codewords.** The bits `x` of the input pairs are
+codewords with the errors `N`, the record `r` is that of the teleportations with the faults `Fl`,
+and `v` are the bits of the output blocks: the pair is accepted when the input pairs are and no test
+has a flag, and the corrected bits are codewords with the errors `FibonacciScheme.outN`. -/
+theorem blockRead_spec {o : Bool} {x : Bool → Addr (j + 1) × PlaceQ → Bool}
+    {y : InPair → Bool × Frame j} {ac : InPair → Bool} {N : InPair → Bool → Bool → Noise j}
+    {Fl : Addr (j + 1) × PlaceL → Fault} {c : Bool → InPair → Bool} (hy : ∀ i, (y i).1 = ac i)
+    (h : ∀ m i h, Carries m (fun a => x m (pairSlot ⟨i, h, a⟩) + (y i).2 h m a) (N i m h) (c m i))
+    {r : Addr (j + 1) × PlaceL → Bool} (hr : ∀ m h α, r (α, readL m h) =
+      pairBit m (fun q => x m (α, q)) (fun l => Fl (α, l)) 0 h +
+        pairBit m (fun q => x m (α, q)) (fun l => Fl (α, l)) (via h) (!o) +
+          sideF (!m) (pic m (Fl (α, .inr (h, 0)))) + (pic m (Fl (α, readL m h))).2)
+    {v : Bool → Bool → Addr (j + 1) → Bool} (hv : ∀ m h α, v m h α =
+      pairBit m (fun q => x m (α, q)) (fun l => Fl (α, l)) (via h) o) :
+    (blockRead o r y).1 = (decide (∀ i, ac i = true) &&
+        decide (∀ m h, (decN m (testN o N Fl m h)).1 = false)) ∧
+      ∀ m h, Carries m (fun α => v m h α + (blockRead o r y).2 h m α) (outN o N Fl m h)
+        (c m (0, m, false) + c m (0, m, true)) := by
+  set fr : InPair → Frame j := fun i => (y i).2 with hfr
+  have hpair := fun m => carries_pair (m := m) (x := x m) (fr := fr) (N := N) (Fl := Fl)
+    (c := c m) (h m)
+  have hrec : ∀ m h, Carries m (recWord o r fr m h) (testN o N Fl m h)
+      (c m (0, m, false) + c m (0, m, true) +
+        (c m (via h, m, false) + c m (via h, m, true))) := by
+    intro m h
+    refine ((((hpair m 0 h).add (hpair m (via h) (!o))).add (Carries.leaf fun α =>
+      sideF (!m) (pic m (Fl (α, .inr (h, 0)))))).add (Carries.leaf fun α =>
+        (pic m (Fl (α, readL m h))).2)).congr (fun α => ?_) rfl (by rw [add_zero, add_zero])
+    rw [recWord, hr]
+    ring
+  have hdec := fun m h => (hrec m h).dec
+  refine ⟨?_, fun m h => ?_⟩
+  · change (decide _ && decide (∀ m h, (dec m (recWord o r fr m h)).1 = false)) = _
+    simp only [hdec, hy]
+  · refine (((hpair m (via h) o).shift (dec m (recWord o r fr m h)).2).addTop
+      (decN m (testN o N Fl m h)).2).congr (fun α => ?_) rfl ?_
+    · rw [hv]
+      exact (add_assoc _ _ _).symm
+    · rw [hdec]
+      grind
+
 /-- **Block teleportation prepares a Bell pair of level `j + 1`**, with the errors
 `FibonacciScheme.outN` of the chosen input pairs. -/
 theorem isBell_blockStage (o : Bool) (M : ℕ) {B : SelectCircuit (Bool × Frame j)}
@@ -284,70 +352,27 @@ theorem isBell_blockStage (o : Bool) (M : ℕ) {B : SelectCircuit (Bool × Frame
     obtain ⟨X, hX, -, hrun, hout⟩ := stage_spec (S := fun _ : InPair => B) (out := fun _ => out)
       (ok := fun _ x => x.1) (M := M) (C := teleC o) (rd := blockRead o) (slot := pairSlot)
       pairSlot_injective (fun _ => hB.ne_nil) (fun _ => acc) (fun _ => hB.accept) F ω
-    set fr : InPair → Frame j := fun i =>
-      (B.outcome (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i)).2 with hfr
-    have hpair := fun m => carries_pair (m := m) (x := X m) (fr := fr) (N := inN acc n F)
-      (Fl := fun l => F (.inr l)) (c := fun i => cb (partGot (fun _ => acc) F F i)
-        (partGot (fun _ => acc) F ω i) m) fun i h => by
-          refine (hB.carries (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i) m
-            h).congr (fun a => ?_) rfl rfl
-          exact congrArg (· + _) (hX m i (h, a))
-    set r : Addr (j + 1) × PlaceL → Bool := fun x => (picRun (teleC o) ((teleC o).basis x.2)
-      (fun l => F (Sum.inr (x.1, l))) (fun l => ω (Sum.inr (x.1, l)))
-        fun q => X ((teleC o).basis x.2) (x.1, q)).r x.2 with hr
-    have hrec : ∀ m h, Carries m (recWord o r fr m h)
-        (testN o (inN acc n F) (fun l => F (.inr l)) m h)
-          (blockVal acc cb F ω 0 m + blockVal acc cb F ω (via h) m) := by
-      intro m h
-      refine ((((hpair m 0 h).add (hpair m (via h) (!o))).add (Carries.leaf fun α =>
-        sideF (!m) (pic m (F (.inr (α, .inr (h, 0))))))).add (Carries.leaf fun α =>
-          (pic m (F (.inr (α, readL m h)))).2)).congr (fun α => ?_) rfl
-            (by rw [add_zero, add_zero]; rfl)
-      have h1 : r (α, readL m h) = (picRun (teleC o) m (fun l => F (Sum.inr (α, l)))
-          (fun l => ω (Sum.inr (α, l))) fun q => X m (α, q)).r (readL m h) := by
+    obtain ⟨h1, h2⟩ := blockRead_spec (o := o) (x := X) (N := inN acc n F)
+      (Fl := fun l => F (.inr l)) (c := fun m i => cb (partGot (fun _ => acc) F F i)
+        (partGot (fun _ => acc) F ω i) m) (y := fun i => B.outcome (partGot (fun _ => acc) F F i)
+          (partGot (fun _ => acc) F ω i)) (fun i => hB.accept _ _) (fun m i h =>
+            (hB.carries (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i) m
+              h).congr (fun a => congrArg (· + _) (hX m i (h, a))) rfl rfl)
+      (r := fun x => (picRun (teleC o) ((teleC o).basis x.2) (fun l => F (Sum.inr (x.1, l)))
+        (fun l => ω (Sum.inr (x.1, l))) fun q => X ((teleC o).basis x.2) (x.1, q)).r x.2)
+      (fun m h α => by
         change (picRun (teleC o) ((teleC o).basis (readL m h)) (fun l => F (Sum.inr (α, l)))
           (fun l => ω (Sum.inr (α, l))) fun q => X ((teleC o).basis (readL m h)) (α, q)).r _ = _
         rw [basis_readL]
-      rw [recWord, h1.trans (picRun_teleC o m h _ _ _).2]
-      ring
-    have hdec := fun m h => (hrec m h).dec
-    refine ⟨?_, fun m h => ?_⟩
-    · rw [hout]
-      change (decide _ && decide (∀ m h, (dec m (recWord o r fr m h)).1 = false)) = _
-      simp only [hdec, hB.accept]
-      rfl
-    · have h1 : ∀ α, (pic m ((blockStage o M B out).run F ω)).v (blockOut o (h, α)) =
-          pairBit m (fun q => X m (α, q)) (fun l => F (.inr (α, l))) (via h) o := fun α =>
-        (hrun m α (via h, o)).trans (picRun_teleC o m h _ _ _).1
-      have h2 : ∀ α, ((blockStage o M B out).outcome F ω).2 h m α = pairFrame fr m (via h) o α +
-          (dec m (recWord o r fr m h)).2 * lvec m α := fun α => by rw [hout]; rfl
-      refine (((hpair m (via h) o).shift (dec m (recWord o r fr m h)).2).addTop
-        (decN m (testN o (inN acc n F) (fun l => F (.inr l)) m h)).2).congr (fun α => ?_) rfl ?_
-      · rw [h1, h2]
-        exact (add_assoc _ _ _).symm
-      · rw [hdec]
-        change blockVal acc cb F ω 0 m = blockVal acc cb F ω (via h) m + _ + _
-        grind
-  refine ⟨?_, fun F ω => (key F ω).1, fun F ω => (key F ω).2, fun F m => ?_⟩
-  · intro h
-    have h1 := (blockStage o M B out).complete (.inr (Classical.arbitrary _, .inl 0))
-    rw [h] at h1
-    exact List.not_mem_nil h1
-  · obtain ⟨δ, hδ⟩ := hB.flip (partGot (fun _ => acc) F F (0, m, false)) m
-    refine ⟨Sum.elim (fun x => if x.1 = (0, m, false) then δ x.2.2 else 0) 0, fun ω => ?_⟩
-    have h1 : partGot (fun _ => acc) F (ω + Sum.elim (fun x : Σ _ : InPair, Fin (M + 1) × B.L =>
-        if x.1 = (0, m, false) then δ x.2.2 else 0) 0) (0, m, false) =
-          partGot (fun _ => acc) F ω (0, m, false) + δ := by
-      funext l
-      simp [partGot]
-    have h2 : partGot (fun _ => acc) F (ω + Sum.elim (fun x : Σ _ : InPair, Fin (M + 1) × B.L =>
-        if x.1 = (0, m, false) then δ x.2.2 else 0) 0) (0, m, true) =
-          partGot (fun _ => acc) F ω (0, m, true) := by
-      funext l
-      simp [partGot]
-    refine (congrArg₂ (· + ·) (congrArg (fun t => cb _ t m) h1)
-      (congrArg (fun t => cb _ t m) h2)).trans ?_
-    rw [hδ]
-    exact add_right_comm _ _ _
+        exact (picRun_teleC o m h _ _ _).2)
+      (v := fun m h α => (pic m ((blockStage o M B out).run F ω)).v (blockOut o (h, α)))
+      fun m h α => (hrun m α (via h, o)).trans (picRun_teleC o m h _ _ _).1
+    rw [← hout] at h1 h2
+    exact ⟨h1, h2⟩
+  refine ⟨?_, fun F ω => (key F ω).1, fun F ω => (key F ω).2, flip_blockVal hB.flip⟩
+  intro h
+  have h1 := (blockStage o M B out).complete (.inr (Classical.arbitrary _, .inl 0))
+  rw [h] at h1
+  exact List.not_mem_nil h1
 
 end FibonacciScheme

@@ -4,7 +4,7 @@
 \newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
 
 \title{Theorem 15.2 (i): Clifford$+T$ words of length $O(\log 1/\delta)$\\
-rest on the Ramanujan property}
+by the circle method with Kloosterman sums}
 \author{}
 \date{}
 
@@ -18,62 +18,98 @@ Gottesman, \emph{Surviving as a Quantum Computer in a Classical World} (draft of
 31 March 2026), Theorem~15.2, clause (i) (line 14140): every $U\in SU(2)$ is within
 $\delta$ of a word of length $O(\log 1/\delta)$ in the one-qubit Clifford gates and
 $R_{\pi/8}$. The book gives no proof. The library states the clause as
-\leanid{CliffordTExact.CliffordTLogApprox}.
+\leanid{CliffordTExact.CliffordTLogApprox} and proves it as
+\leanid{CliffordTExact.cliffordTLogApprox}, with no hypothesis.
 
-\section{What the library proves}
+\section{The reduction to a norm equation}
 Write $\omega=e^{i\pi/4}$. By exact synthesis (\leanid{CliffordTExact.exists_word_of_hasDenom}),
 the words of length $O(k)$ realize, up to phase, exactly the unitaries
 $2^{-k/2}\left(\begin{smallmatrix}u&-t^\dagger\\ t&u^\dagger\end{smallmatrix}\right)$ with
 $u,t\in\mathbb Z[\omega]$ and $|u|^2+|t|^2=2^k$. The theorem
 \leanid{CliffordTExact.cliffordTLogApprox_iff} shows that clause (i) is
-\emph{equivalent} to \leanid{CliffordTExact.NormEquationHyp}: for every angle $\theta$ and
-$0<\varepsilon\le 1/2$ some $k\le A\log(1/\varepsilon)+B$ admits $u,t$ as above with
-$2^{-k/2}u$ in the $\varepsilon$-region of $e^{i\theta}$. Equivalently, these unitaries
-meet every ball of $SU(2)$ of radius $2^{-ck}$, for some $c>0$. The consequences of clause
-(i) are proved from it as a hypothesis
-(\leanid{CliffordTExact.cliffordTLogApprox_of_normEquationHyp},
-\leanid{CliffordTExact.cliffordTLogApprox_of_primeCandidateHyp},
-\leanid{CliffordTExact.exists_register_approx_log_of_cliffordTLogApprox}).
+\emph{equivalent} to $\exists A\,B$, \leanid{CliffordTExact.NormEquationHyp}~$A\,B$: for every
+angle $\theta$ and $0<\varepsilon\le 1/2$ some $k\le A\log(1/\varepsilon)+B$ has $u,t$ as
+above with $2^{-k/2}u$ in the $\varepsilon$-region of $e^{i\theta}$. The candidates $u$ exist
+at every exponent $k$ with $2^k\varepsilon^2\ge 64$; the content is that for one of them
+$2^k-|u|^2$ is a relative norm $|t|^2$ from $\mathbb Z[\omega]$ to $\mathbb Z[\sqrt2]$.
 
-\section{The deep input}
-The unitaries above are the Hecke points, at the prime $\sqrt2$, of the quaternion algebra
-$(-1,-1)$ over $\mathbb Q(\sqrt2)$. Parzanchevski and Sarnak, \emph{Super-Golden-Gates for
-PU(2)}, Adv.\ Math.\ 327 (2018), arXiv:1704.02106, Proposition~3.1, show that the points
-with at most $t$ letters $T$ leave uncovered a set of measure $O(t^2 2^{-t}\varepsilon^{-3})$
-at radius $\varepsilon$. The proof uses the Ramanujan bound for the Hecke operator at
-$\sqrt2$, which comes from Deligne's theorem through the Jacquet--Langlands correspondence.
-From Proposition~3.1 clause (i) follows in a few lines: once the uncovered measure is below
-the volume of an $\varepsilon$-ball, every ball of radius $\varepsilon$ contains a covered
-point, so every $U$ is within $2\varepsilon$ of a word with $t=6\log_2(1/\varepsilon)+
-O(\log\log 1/\varepsilon)$ letters $T$. Bourgain and Gamburd (Invent.\ Math.\ 171 (2008)),
-with Harrow, Recht and Chuang (J.\ Math.\ Phys.\ 43 (2002)), give another proof, through a
-spectral gap obtained by additive combinatorics.
+\section{The literature}
+Parzanchevski and Sarnak, \emph{Super-Golden-Gates for PU(2)}, Adv.\ Math.\ 327 (2018),
+arXiv:1704.02106, Proposition~3.1, prove a covering bound for the Hecke points at $\sqrt2$ of
+the quaternion algebra $(-1,-1)$ over $\mathbb Q(\sqrt2)$ from the Ramanujan bound, which comes
+from Deligne's theorem through the Jacquet--Langlands correspondence. Bourgain and Gamburd
+(Invent.\ Math.\ 171 (2008)), with Harrow, Recht and Chuang (J.\ Math.\ Phys.\ 43 (2002)),
+give another proof, through a spectral gap. The library uses neither.
 
-No elementary route is known. Ross--Selinger-type constructions with a worse constant need a
-candidate $u$ whose remainder $2^k-|u|^2$ is a relative norm $|t|^2$, and no family of
-candidates makes it one automatically. The exact rotations about a fixed axis have angles
-$m\alpha$ with denominator exponent linear in $m$, so they give length $1/\varepsilon$.
-
-\section{The Deligne-free route and its size}
-Kloosterman's method (Acta Math.\ 49 (1926)) counts representations by positive quaternary
-forms with a power saving, using his elementary bound $S(m,n;c)\ll c^{3/4+\epsilon}$ for
-Kloosterman sums. Here it would count the representations of $2^k$ by the quaternary form
-$|u|^2+|t|^2$ over $\mathbb Z[\sqrt2]$, with $(u,t)$ in a cap of radius $2^{-ck}$ at the
-first real place. The ingredients are:
+\section{The proof in the library}
+The library proves $\exists A\,B$, \leanid{NormEquationHyp}~$A\,B$
+(\leanid{CliffordTExact.exists_normEquationHyp}) by the circle method with Kloosterman's
+elementary bound, in \texttt{FTQCLean/FT/Synthesis/Kloosterman}.
 \begin{itemize}
-\item the circle method with Kloosterman's refinement, or the delta method, over
-  $\mathbb Q(\sqrt2)$;
-\item Kloosterman sums over $\mathbb Z[\sqrt2]/\mathfrak c$ and their bound;
-\item the singular series, including the factor at $\sqrt2$ for powers of $\sqrt2$;
-\item singular integrals for caps at both real places.
+\item \emph{Detection.} For an ideal $\mathfrak d$ of $\mathbb Z[\sqrt2]$ let
+  $\chi(\mathfrak d)=\chi_4(N\mathfrak d)$ and $I(m)=\sum_{\mathfrak d\mid m}\chi(\mathfrak d)$.
+  If $m$ is totally positive and $I(m)>0$, then $m=t\bar t$ for some $t\in\mathbb Z[\omega]$
+  (\leanid{CliffordTExact.NormSum.exists_relNorm_eq_of_divisorSum_pos}).
+\item \emph{Local densities.} The conic $x^2+\sqrt2xy+y^2\equiv c$ modulo $\mathfrak d$ has
+  $\rho_c(\mathfrak d)$ points, multiplicative in $\mathfrak d$, with
+  $\rho_c(\mathfrak p)=N\mathfrak p-\chi(\mathfrak p)$ at odd primes (file
+  \texttt{LocalConic.lean}), and the singular series is at least
+  $7/32-20(1+\log Y)^2/\sqrt Y$ (\leanid{CliffordTExact.NormSum.sum_idealsLE_chi_mul_conicCard_ge},
+  with $L(1,\chi)\ge 1/2$ from \texttt{LValue.lean}).
+\item \emph{Exponential sums.} At an odd prime the conic sums are Kloosterman sums over a
+  circle, bounded by Kloosterman's fourth-moment argument,
+  $|S|^4\le 3q^2(q+1)$ (\leanid{CliffordTExact.NormSum.norm_sum_pnorm_pow_four_le}); for a
+  primitive character modulo $\mathfrak f$ this gives
+  $|S_{\mathfrak f}|\le\tau(\mathfrak f)\sigma'(\mathfrak f)N\mathfrak f^{3/4}$
+  (\leanid{CliffordTExact.NormSum.norm_conicSum_le}). No appeal to the Weil bound or to
+  Deligne's theorem is made.
+\item \emph{Boxes.} The sums of a character over a box $[0,M)^4$ of $\mathbb Z[\omega]$ are
+  bounded through separated frequencies (\leanid{CliffordTExact.NormSum.boxCharSum_le}).
+\item \emph{Counting.} The hyperbola bound for $I$ and the Fourier count of the conic points
+  give $\sum_y I(m(y))\ge |B|(7/16-\dots)-3T^5\Lambda(1+\log Y_+)^4$
+  (\leanid{CliffordTExact.NormSum.sum_divisorSum_ge}).
+\item \emph{Assembly} (\texttt{BoxGeometry.lean}, \texttt{CircleMethod.lean}). With
+  $r=2^j$, $k=256j$ and $r\varepsilon\ge1$, the points $u=w+2v$, $v\in[0,r^{120})^4$, around a
+  centre $w\equiv1$ modulo $2$ of the candidate region are candidates, and
+  $m=2^k-u\bar u$ is totally positive with $\chi(m)=1$ and norm in a window of relative width
+  $O(r^{-6})$ around $r^{512}\varepsilon^2(1/2-\varepsilon^2/16)$. The lower bound above is
+  then positive once $r$ exceeds a fixed threshold
+  (\leanid{CliffordTExact.NormSum.exists_isRzCandidate_normSq_add_eq}); taking $j$ just above
+  $\log_2(1/\varepsilon)$ and the threshold gives $k\le (256/\log 2)\log(1/\varepsilon)+B$.
 \end{itemize}
-Mathlib has none of these. We estimate 15\,000 to 30\,000 lines of Lean, a project in its own
-right.
+The constants are explicit but very large; clause (i) asks only for their existence.
 
 \section{Status in the library}
-Clause (i) is not formalized; the ledger row of Theorem~15.2 stays restricted. The
-consequences of clause (i) take it, or the norm-equation hypothesis, as a hypothesis. The
-gap closes as soon as either Proposition~3.1 of Parzanchevski--Sarnak is available, after
-which the step above gives clause (i), or the Kloosterman route is carried out.
+Clause (i) is formalized without hypotheses (\leanid{CliffordTExact.cliffordTLogApprox}), and
+so are its consequences: the two- and three-qubit gates
+(\leanid{CliffordTExact.exists_register_approx_log}), the single-qubit and register compilers
+(\leanid{CompilingEmbedded.exists_single_compile_log},
+\leanid{CompilingEmbedded.exists_cliffordT_register_approx_log}) and the compiled circuits on
+the magic-state towers (\leanid{CDist.compiled_distilled_log} and its relatives).
+
+Clause (ii), that the circuit can be found classically in time $O(\mathrm{polylog}(1/\delta))$
+(lines 14141--14142), is a separate matter. No such algorithm is known, classically or with a
+factoring oracle. Ross and Selinger (arXiv:1403.2975, Proposition~8.11) and Parzanchevski and
+Sarnak (arXiv:1704.02106, Theorem~2.6) solve the norm equation with a factoring oracle (Shor's
+algorithm on a quantum computer) or only at prime values, and bound the number of candidates
+tried through a lower bound for the proportion of candidates with a solvable norm equation,
+which they take from a hypothesis on the primality of the values (Ross--Selinger,
+Hypothesis~8.3) or from a heuristic (Parzanchevski--Sarnak, the discussion after
+Theorem~2.6). The count above does not supply this proportion. It bounds the mean of $I(m(y))$
+over the box from below; with $I(m)\le\tau(m)\ll_\eta N(m)^\eta$ it gives a proportion
+$\gg_\eta\varepsilon^\eta$ of solvable candidates, for each $\eta>0$, hence an expected number
+$O_\eta(\varepsilon^{-\eta})$ of random trials with a factoring oracle. A constant proportion is
+not expected either: as for sums of two squares, the relative norms should have density about
+$(\log X)^{-1/2}$ among the elements of norm about $X$. A second moment
+$\sum_{y\in B}I(m(y))^2\ll|B|\log^c(1/\varepsilon)$ would give a proportion
+$\gg\log^{-c}(1/\varepsilon)$ by the Cauchy--Schwarz inequality, hence an expected
+polylogarithmic number of random trials with a factoring oracle. It does not follow from the
+count above: the hyperbola method applied to $I^2$ leads to congruences modulo ideals of norm
+up to $N(m)\approx r^{512}\varepsilon^2$, more than the $r^{480}$ points of the box, where
+the count of the box points in a residue class has no main term. An upper bound of
+Nair--Tenenbaum type for $\tau^2$ along the values (K.~Nair and G.~Tenenbaum, Acta Math.\ 180
+(1998)), uniform in the coefficients, is a possible route. The library proves the time clause
+as an operation count in an oracle model under a search hypothesis
+(\leanid{CliffordTExact.cliffordT_synthesis_runningTime}, marked as a book erratum).
 
 \end{document}
