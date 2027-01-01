@@ -38,6 +38,14 @@ vertex and the plaquette check at a face are the sums of the one-hot vectors of 
   `toricCode L hL` after relabelling the qubits.
 * `ToricLattice.numLogical_toricLatticeCode`, `ToricLattice.distance_toricLatticeCode`: the toric
   code is a `[[2L², 2, L]]` code (Theorem 4.3).
+
+**Local fix (distance of the classical codes, Part 2, §4.1):** for
+`minDist_ofCheck_starCheck_le`, `minDist_ofCheck_plaquetteCheck_le`,
+`le_minDist_ofCheck_starCheck`, `le_minDist_ofCheck_plaquetteCheck`,
+`minDist_ofCheck_starCheck`, and `minDist_ofCheck_plaquetteCheck`, the notes state that `C_X` and
+`C_Z` are `[2L², L² + 1, 4]` codes (first remark after Definition 4.1). A cycle winding once
+around the torus has weight `L`, so the exact distance is `min 4 L` (smaller than `4` for
+`L ≤ 3`). Recorded in `docs/paper-gaps/trivedi_classical_toric_distance.tex`.
 -/
 
 open Matrix
@@ -378,12 +386,9 @@ private theorem line_ne_zero [NeZero L] (g : ZMod L × ZMod L → ZMod L) (hg : 
   have h0 := congrFun h (Sum.inl 0)
   simp [hg] at h0
 
-/-- **Local fix (distance of the classical codes, Part 2, §4.1):** the notes state that `C_X` is
-a `[2L², L² + 1, 4]` code. The boundary of one face is a codeword of weight `4`, but a
-horizontal line winding once around the torus is a codeword of weight `L`, so the distance is at
-most `min 4 L`; for `L ≤ 3` it is smaller than `4` (it equals `min 4 L`). The dimension is
-`finrank_ofCheck_starCheck`. (Trivedi, NAT3045 (2026), Part 2, first remark after
-Definition 4.1; recorded in `docs/paper-gaps/trivedi_classical_toric_distance.tex`.) -/
+/-- Upper bound on the distance of `C_X`: the boundary of one face has weight `4` and a horizontal
+winding cycle has weight `L`, so the distance is at most `min 4 L` (dimension
+`finrank_ofCheck_starCheck`; Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1). -/
 theorem minDist_ofCheck_starCheck_le [NeZero L] (hL : 2 ≤ L) :
     ClassicalCode.minDist (LinearCode.ofCheck (starCheck L) : Set (Edge L → F2)) ≤
       min 4 (L : ℕ∞) := by
@@ -407,11 +412,10 @@ theorem minDist_ofCheck_starCheck_le [NeZero L] (hL : 2 ≤ L) :
     refine (LinearCode.minDist_le_hammingNorm _ hmem (line_ne_zero Prod.snd rfl)).trans ?_
     rw [hammingNorm_sum_elim_zero, hammingNorm_line_snd]
 
-/-- **Local fix (distance of the classical codes, Part 2, §4.1):** the notes state that `C_Z` is
-a `[2L², L² + 1, 4]` code. The coboundary of one vertex is a codeword of weight `4`, but a
-line of horizontal edges crossing the torus once vertically is a codeword of weight `L`, so the
-distance is at most `min 4 L`. The dimension is `finrank_ofCheck_plaquetteCheck`. (Trivedi,
-NAT3045 (2026), Part 2, first remark after Definition 4.1.) -/
+/-- Upper bound on the distance of `C_Z`: the coboundary of one vertex has weight `4` and a
+vertical winding cycle has weight `L`, so the distance is at most `min 4 L` (dimension
+`finrank_ofCheck_plaquetteCheck`; Trivedi, NAT3045 (2026), Part 2, first remark after
+Definition 4.1). -/
 theorem minDist_ofCheck_plaquetteCheck_le [NeZero L] (hL : 2 ≤ L) :
     ClassicalCode.minDist (LinearCode.ofCheck (plaquetteCheck L) : Set (Edge L → F2)) ≤
       min 4 (L : ℕ∞) := by
@@ -564,10 +568,7 @@ private theorem min_le_hammingNorm {x : Edge L → F2} (hx : IsCycle x) (hx0 : x
     exact hzero (inl_eq_zero_of_inr_eq_zero hx hwL fun e ↦ congrFun h0 e)
 
 /-- **Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1: the distance of `C_X`.**
-Every nonzero word in the kernel of the star checks has weight at least `min 4 L`.
-
-**Local fix (distance of the classical codes, Part 2, §4.1):** the notes state the distance `4`;
-it is `min 4 L` (`ToricLattice.minDist_ofCheck_starCheck`). -/
+Every nonzero word in the kernel of the star checks has weight at least `min 4 L`. -/
 theorem le_minDist_ofCheck_starCheck :
     min 4 (L : ℕ∞) ≤
       ClassicalCode.minDist (LinearCode.ofCheck (starCheck L) : Set (Edge L → F2)) := by
@@ -591,10 +592,7 @@ private theorem isCycle_of_mulVec_plaquetteCheck_eq_zero {y : Edge L → F2}
   linear_combination h
 
 /-- **Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1: the distance of `C_Z`.**
-Every nonzero word in the kernel of the plaquette checks has weight at least `min 4 L`.
-
-**Local fix (distance of the classical codes, Part 2, §4.1):** the notes state the distance `4`;
-it is `min 4 L` (`ToricLattice.minDist_ofCheck_plaquetteCheck`). -/
+Every nonzero word in the kernel of the plaquette checks has weight at least `min 4 L`. -/
 theorem le_minDist_ofCheck_plaquetteCheck :
     min 4 (L : ℕ∞) ≤
       ClassicalCode.minDist (LinearCode.ofCheck (plaquetteCheck L) : Set (Edge L → F2)) := by
@@ -607,20 +605,14 @@ theorem le_minDist_ofCheck_plaquetteCheck :
     simpa using congrFun h0 (dualEdge.symm e)
 
 /-- **Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1.** The classical code
-`C_X` has distance exactly `min 4 L`.
-
-**Local fix (distance of the classical codes, Part 2, §4.1):** the notes state `4`, which fails
-for `L ≤ 3`. -/
+`C_X` has distance exactly `min 4 L`. -/
 theorem minDist_ofCheck_starCheck (hL : 2 ≤ L) :
     ClassicalCode.minDist (LinearCode.ofCheck (starCheck L) : Set (Edge L → F2)) =
       min 4 (L : ℕ∞) :=
   le_antisymm (minDist_ofCheck_starCheck_le hL) le_minDist_ofCheck_starCheck
 
 /-- **Trivedi, NAT3045 (2026), Part 2, first remark after Definition 4.1.** The classical code
-`C_Z` has distance exactly `min 4 L`.
-
-**Local fix (distance of the classical codes, Part 2, §4.1):** the notes state `4`, which fails
-for `L ≤ 3`. -/
+`C_Z` has distance exactly `min 4 L`. -/
 theorem minDist_ofCheck_plaquetteCheck (hL : 2 ≤ L) :
     ClassicalCode.minDist (LinearCode.ofCheck (plaquetteCheck L) : Set (Edge L → F2)) =
       min 4 (L : ℕ∞) :=
