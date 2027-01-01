@@ -9,6 +9,7 @@ import FTQCLean.FT.Counting.KovalevPryadkoTheorem2
 import FTQCLean.FT.Counting.DumerKovalevPryadko
 import FTQCLean.FT.Counting.StabKovalevPryadko
 import FTQCLean.FT.Counting.StabPeierlsAndDKP
+import FTQCLean.FT.Counting.SpacetimeDKP
 
 open Finset SimpleGraph Matrix
 open scoped Classical
@@ -492,4 +493,48 @@ example {ιF ρF : ℕ → Type*}
       (fun E e => faultWeight (fun _ => pE) E * depolWeight p e))
     (fun m => (S m).isErasureMLSyn_mlErasureSynDecoder (G m)
       (fun E e => faultWeight (fun _ => pE) E * depolWeight p e))
+    hsuper hd_top
+
+/-! ### Sharp Kovalev–Pryadko K6 & Dumer–Kovalev–Pryadko spacetime thresholds -/
+
+example : ConstantOverhead.peierlsThreshold ((4 + 1) * max 3 2) <
+    kpPauliThreshold ((4 + 1) * max 3 2) :=
+  SpacetimeDKP.peierlsThreshold_spacetime_lt_kpPauliThreshold (by omega)
+
+example {QF CF OF : ℕ → Type*}
+    [∀ m, Fintype (QF m)] [∀ m, DecidableEq (QF m)]
+    [∀ m, Fintype (CF m)] [∀ m, DecidableEq (CF m)] [∀ m, Fintype (OF m)]
+    (P : ∀ m, DistProblem (CF m) (OF m) (QF m)) (T : ℕ → ℕ)
+    (hn : ∀ m, 2 ≤ Fintype.card (QF m)) {r c k : ℕ} (d : ℕ → ℕ) (hr1 : 1 ≤ r)
+    (hrow : ∀ m j, hammingNorm ((P m).H.row j) ≤ r)
+    (hcol : ∀ m q, hammingNorm ((P m).H.col q) ≤ c)
+    (hd : ∀ m, (P m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    {C_B : ℝ}
+    (hvol : ∀ m, (Fintype.card (ConstantOverheadCircuit.Bit (QF m) (CF m) (T m)) : ℝ) ≤
+      C_B * (Fintype.card (QF m) : ℝ) ^ k)
+    {pE pD pS : ℝ} (hpE0 : 0 ≤ pE) (hpE1 : pE ≤ 1)
+    (hpD0 : 0 ≤ pD) (hpS0 : 0 ≤ pS) (hpD2 : pD ≤ 1 / 2) (hpS2 : pS ≤ 1 / 2)
+    (hr : dkpRate ((r + 1) * max c 2) pE (max pD pS) < 1)
+    (hsuper : Filter.Tendsto
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (QF m) : ℝ)) Filter.atTop Filter.atTop)
+    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+    Filter.Tendsto
+      (fun m => ∑ q :
+            Finset (ConstantOverheadCircuit.Bit (QF m) (CF m) (T m)) ×
+            Finset (ConstantOverheadCircuit.Bit (QF m) (CF m) (T m)) with
+          (ConstantOverheadCircuit.spacetime (P m) (T m)).L *ᵥ
+            (F2.indicator q.2 +
+              ((ConstantOverheadCircuit.spacetime (P m) (T m)).mlErasureDecoder
+                (fun E Φ => faultWeight (SpacetimeDKP.spacetimeErasureRate pE) E *
+                  faultWeight (SpacetimeDKP.spacetimeBitRate pD pS) Φ)).decode q.1
+                ((ConstantOverheadCircuit.spacetime (P m) (T m)).H *ᵥ F2.indicator q.2)) ≠ 0,
+          faultWeight (SpacetimeDKP.spacetimeErasureRate pE) q.1 *
+            faultWeight (SpacetimeDKP.spacetimeBitRate pD pS) q.2)
+      Filter.atTop (nhds 0) :=
+  SpacetimeDKP.tendsto_spacetimeErasureMLFail_zero_of_superlog_dkp P T hn d hr1 hrow hcol hd hd1
+    hvol hpE0 hpE1 hpD0 hpS0 hpD2 hpS2 hr
+    (fun m => (ConstantOverheadCircuit.spacetime (P m) (T m)).mlErasureDecoder
+      (fun E Φ => faultWeight (SpacetimeDKP.spacetimeErasureRate pE) E *
+        faultWeight (SpacetimeDKP.spacetimeBitRate pD pS) Φ))
+    (fun m => (ConstantOverheadCircuit.spacetime (P m) (T m)).isML_mlErasureDecoder _)
     hsuper hd_top

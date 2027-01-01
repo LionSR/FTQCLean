@@ -1079,6 +1079,7 @@ import FTQCLean.FT.Counting.DumerKovalevPryadko
 import FTQCLean.FT.Counting.StabKovalevPryadko
 import FTQCLean.FT.Counting.StabPeierlsAndDKP
 import FTQCLean.FT.Counting.SpacetimePeierlsResidual
+import FTQCLean.FT.Counting.SpacetimeDKP
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
