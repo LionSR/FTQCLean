@@ -15,9 +15,10 @@ that occur: the indicator of `g` is a polynomial in the indicators of the events
 coefficients `a T = ∑_{U ⊆ T} (-1)^{|T| - |U|} [g U]`, and products of events in disjoint regions
 multiply their weights.
 
-The case used for the box hierarchy with forced faults (`docs/research/quantum_dephasing_bath.md`,
-route B) is "two bad children that are not adjacent": then `a T = 0` unless `T` itself contains two
-children that are not adjacent, so that every term of the expansion contains such a pair.
+The case used for the box hierarchy with forced faults
+(`docs/research/baths/quantum_dephasing_bath.md`, route B) is "two bad children that are not
+adjacent": then `a T = 0` unless `T` itself contains two children that are not adjacent, so that
+every term of the expansion contains such a pair.
 
 ## Main statements
 

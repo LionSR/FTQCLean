@@ -21,7 +21,7 @@ links `⟨r, r + â⟩`, `a ∈ {0, 1}`, `X` errors, anyons on the sites with an
   (`LakeTwoD.rank`). On the active axis the anyon moves towards the strictly nearer side and does
   not move if the two sides of that axis are at equal distance. This is the verbal rule ("towards
   the nearest anyon"), as in `LakeInf`. The printed `sgn(-m^{+a} + m^{-a})` points the other way
-  when both fields are nonzero (see `LakeFin` and `docs/research/lake_conjecture2.md`).
+  when both fields are nonzero (see `LakeFin` and `docs/research/lake/lake_conjecture2.md`).
 * **Feedback** (eq. (28)): the link `⟨r, r + â⟩` is flipped if the anyon at `r` moves along `+â`
   or the anyon at `r + â` moves along `-â` (OR).
 

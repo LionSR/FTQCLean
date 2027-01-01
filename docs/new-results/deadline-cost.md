@@ -75,14 +75,14 @@ operations. The proof does not model propagation of circuit faults.
 
 ## Lean statements
 
-* [DoubleErasure](../../FTQCLean/Stabilizer/DoubleErasure.lean) and
+* [DoubleErasure](../../FTQCLean/Stabilizer/ErrorStructure/Erasure/DoubleErasure.lean) and
   [ActiveControls](../../FTQCLean/FT/Readout/ActiveControls.lean) prove
   `StabCode.IsGeneratedBy.corrects_double` and `PauliReadout.Direct.copy_charge`.
-* [PeakPremium](../../FTQCLean/Stabilizer/PeakPremium.lean) proves
+* [PeakPremium](../../FTQCLean/Stabilizer/CheckCost/Corners/PeakPremium.lean) proves
   `StabCode.IsGeneratedBy.peak_premium`.
-* [DeadlineBlocks](../../FTQCLean/Stabilizer/DeadlineBlocks.lean) gives
+* [DeadlineBlocks](../../FTQCLean/Stabilizer/CheckCost/LatinSquare/DeadlineBlocks.lean) gives
   `StabCode.Batched.Fits.fill` with exact remainder accounting.
-* [BatchClock](../../FTQCLean/FT/Readout/BatchClock.lean) proves
+* [BatchClock](../../FTQCLean/FT/Readout/Clocks/BatchClock.lean) proves
   `PauliReadout.batch_clock` and `Direct.of_batches`.
-* [DeadlineCost](../../FTQCLean/FT/Readout/DeadlineCost.lean) proves
+* [DeadlineCost](../../FTQCLean/FT/Readout/Bounds/DeadlineCost.lean) proves
   `PauliReadout.deadline_bounds`, `deadline_order` and `square_deadline`.

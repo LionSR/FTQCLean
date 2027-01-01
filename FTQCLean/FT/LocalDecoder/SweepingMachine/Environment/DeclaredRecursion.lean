@@ -11,8 +11,8 @@ import FTQCLean.FT.Hamiltonian.FaultPaths.SignedNoiseDeclared
 
 A random field `x` (independent coordinates, law `Measure.pi ν`) declares boxes through *causes*
 `HC k b`, and a box is also declared if its computed weight exceeds `θ`
-(`docs/research/quantum_dephasing_bath.md`, route B, "the probabilistic part"). This file defines
-the weights of all levels for a fixed field and bounds their means.
+(`docs/research/baths/quantum_dephasing_bath.md`, route B, "the probabilistic part"). This file
+defines the weights of all levels for a fixed field and bounds their means.
 
 * `LocalDecoder.Sweep.fieldWeight`, `fieldDeclared`: the weights and the declared boxes for the
   field `x`. `fieldWeight_eq_weight`: they are `SignedNoise.Declared.weight` for `fieldDeclared x`,

@@ -34,13 +34,13 @@ any of the original measurements. All data qubit counts here exclude
 measurement ancillas and classical processing. For a circuit-level wire
 budget in a different noise model, see [the leakage results](leakage-scaling.md).
 
-[The regressions](../../tests/ToricVoteSizing.lean) verify the arithmetic,
+[The regressions](../../tests/Toric/VoteSizing.lean) verify the arithmetic,
 minimality of the reported sides for the given certificates, and an
 instantiation of the physical Pauli bound. From the repository root run
 
 ```sh
 lake build FTQCLean.FT.Counting.Toric.VoteSizing
-lake env lean -DwarningAsError=true tests/ToricVoteSizing.lean
+lake env lean -DwarningAsError=true tests/Toric/VoteSizing.lean
 ```
 
 ## Precisely what is proved
@@ -166,10 +166,10 @@ constant is claimed.
 
 | Step | Files and statements |
 | --- | --- |
-| Joint votes and adaptive labels | [Majority](../../FTQCLean/FT/Noise/Majority.lean) · `voteSet_noise`, `fiberWeight_of_adaptive` |
-| Matching at a cut | [CutMatching](../../FTQCLean/FT/Counting/CutMatching.lean) · `closedDecode_spec`, `prob_closedDecode_le` |
-| Original record to matching links | [ToricVoteRecord](../../FTQCLean/FT/Counting/ToricVoteRecord.lean) · `cause`, [ToricVoteRouting](../../FTQCLean/FT/Counting/ToricVoteRouting.lean) · `routing` |
-| Upper bounds | [ToricVoteThreshold](../../FTQCLean/FT/Counting/ToricVoteThreshold.lean) · `prob_failure_le_quadratic`, [ToricTerminalMatching](../../FTQCLean/FT/Counting/ToricTerminalMatching.lean) · `failure_terminal_le` |
-| Correlated converse | [AmbiguousReadouts](../../FTQCLean/FT/Counting/AmbiguousReadouts.lean) · `faults_le`, [ToricVoteAmbiguity](../../FTQCLean/FT/Counting/ToricVoteAmbiguity.lean) · `record_eq`, [ToricVoteConverse](../../FTQCLean/FT/Counting/ToricVoteConverse.lean) · `hard_scale`, `hard_half` |
-| Rate and graph size | [ToricVoteResources](../../FTQCLean/FT/Counting/ToricVoteResources.lean) · `maxDataRate_bounds`, `graphSize_le` |
-| Pauli correction and sizing | [ToricVotePauli](../../FTQCLean/FT/Counting/ToricVotePauli.lean) · `prob_fails_le_quadratic`, `Hard.pauli`, [ToricVoteSizing](../../FTQCLean/FT/Counting/ToricVoteSizing.lean) · `prob_fails_of_fits`, `dataQubits_le` |
+| Joint votes and adaptive labels | [Majority](../../FTQCLean/FT/Noise/Models/Majority.lean) · `voteSet_noise`, `fiberWeight_of_adaptive` |
+| Matching at a cut | [CutMatching](../../FTQCLean/FT/Counting/Peierls/CutMatching.lean) · `closedDecode_spec`, `prob_closedDecode_le` |
+| Original record to matching links | [ToricVoteRecord](../../FTQCLean/FT/Counting/Toric/VoteRecord.lean) · `cause`, [ToricVoteRouting](../../FTQCLean/FT/Counting/Toric/VoteRouting.lean) · `routing` |
+| Upper bounds | [ToricVoteThreshold](../../FTQCLean/FT/Counting/Toric/VoteThreshold.lean) · `prob_failure_le_quadratic`, [ToricTerminalMatching](../../FTQCLean/FT/Counting/Toric/TerminalMatching.lean) · `failure_terminal_le` |
+| Correlated converse | [AmbiguousReadouts](../../FTQCLean/FT/Counting/Peierls/AmbiguousReadouts.lean) · `faults_le`, [ToricVoteAmbiguity](../../FTQCLean/FT/Counting/Toric/VoteAmbiguity.lean) · `record_eq`, [ToricVoteConverse](../../FTQCLean/FT/Counting/Toric/VoteConverse.lean) · `hard_scale`, `hard_half` |
+| Rate and graph size | [ToricVoteResources](../../FTQCLean/FT/Counting/Toric/VoteResources.lean) · `maxDataRate_bounds`, `graphSize_le` |
+| Pauli correction and sizing | [ToricVotePauli](../../FTQCLean/FT/Counting/Toric/VotePauli.lean) · `prob_fails_le_quadratic`, `Hard.pauli`, [ToricVoteSizing](../../FTQCLean/FT/Counting/Toric/VoteSizing.lean) · `prob_fails_of_fits`, `dataQubits_le` |

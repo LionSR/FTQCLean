@@ -18,7 +18,7 @@ labels, all chains are boundaries at the end.**
 The proof needs no labels: a marked vertex of a sum is marked for one of the summands, so the union
 of the marked vertices of all labels has excuses in the sense of `Excused`. The price is that the
 noise of all labels is counted together. The proof on paper is in Part 5 of
-`docs/research/dklp_logical_gates_theorem_a.md`.
+`docs/research/surface-memory/dklp_logical_gates_theorem_a.md`.
 -/
 
 open Finset

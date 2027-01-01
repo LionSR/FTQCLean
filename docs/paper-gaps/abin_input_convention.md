@@ -21,7 +21,7 @@ exactly the power of (non-uniform) NC^1"). It also breaks the quantum Theorem 4 
 The proof of Theorem 1 (§2) does "replace each bit in R by 3^d bits", so it supplies `3^d`
 copies of each input bit. With the convention that each input bit is given in `r(n) = poly(n)`
 copies at time 0, Theorem 1 and Corollary 1 hold. The same convention is needed in the quantum
-model; it is used in `docs/research/abin_qnc1.md`, §3.
+model; it is used in `docs/research/limits/abin_qnc1.md`, §3.
 
 **A second gap: the Thm 4 formula.** The printed bound is size `O(s·polylog s)·2^{O(d·polylog d)}`
 and depth `O(d·polylog d)`. The proof uses Aharonov–Ben-Or concatenation, whose number of levels

@@ -9,7 +9,7 @@ import FTQCLean.Quantum.Code.HammingBound.CrudeBases
 /-!
 # The quantum Hamming bound for `t ≥ 60` and `n ≥ 6t − 1`
 
-Composition of the crude route of `docs/research/qhb_crude_route.md`:
+Composition of the crude route of `docs/research/quantum-hamming/qhb_crude_route.md`:
 
 * the bases `s = 1, 2, 3` (`QHBCrude.base_one`, `base_two`, `base_three`), assembled in
   `QCode.hamming_bound_of_large_s`;

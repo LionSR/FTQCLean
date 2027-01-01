@@ -312,9 +312,9 @@ the norms of the part of `v` that a minimum-weight decoder decodes as logical `1
 probability or a trace distance; junk with logical bit `0` is not bounded. The gates need not be
 unitary or contractions, and the parameters may vary from round to round.
 
-**No conflict with `docs/research/coherent_postselection.md` (C), result 1** (and (E), its
-extension to local baths): there the postselected repetition memory has no threshold, because the
-CNOT fault `exp(−iθ |0⟩⟨0|_data ⊗ Y_anc)` flips the ancilla only when the data bit is `0`, so
+**No conflict with `docs/research/postselection/coherent_postselection.md` (C), result 1** (and (E),
+its extension to local baths): there the postselected repetition memory has no threshold, because
+the CNOT fault `exp(−iθ |0⟩⟨0|_data ⊗ Y_anc)` flips the ancilla only when the data bit is `0`, so
 acceptance weakly measures the logical bit. Here there is no fault on the `CNOT`s, and the ancilla
 fault `(1 + c_j) I + m_j X` does not depend on the data; the model is symmetric under the global
 `X`, so acceptance has no logical bias. The bound `D ≤ 1/4` also limits `M` to `≲ s^{−d}`,

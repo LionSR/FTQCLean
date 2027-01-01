@@ -16,7 +16,7 @@ basis state of the qubits only through the signs `τ` of `Z` at the slots of the
 φ(patBits k b)` (`dressing`), lies in the span of the faults at the slots of the period
 (`dressing_mem`): it is a sum of products of `Z` at these slots with operators on the
 environment (`SignExpansion.expand`). If every `φ τ` is unitary, so is the dressing
-(`docs/research/noncommuting_bath_proof.md`, Lemma 5).
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 5).
 
 * `zmono_layerOp`: the product of `Z` at a set of slots of the period is a fault at these slots.
 * `dressing_mem`: **the dressing is a fault of the slots of the period.**

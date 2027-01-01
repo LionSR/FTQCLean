@@ -25,7 +25,7 @@ A Pauli frame `Fr` is followed through the gates (`Fr.cx`, `Fr.had`, `Fr.ccz`):
 * `hadL_pauli2`: the Hadamard gates, for ancillas in the state `|+⟩` up to the frame;
 * `cczL_pauli2`: **the `CCZ` gates, for ancillas in a basis state up to the frame.** They act as a
   Pauli operator controlled by classical bits. This is Lemma 1 of
-  `docs/research/dklp_measurement_free.md`.
+  `docs/research/surface-memory/dklp_measurement_free.md`.
 
 `dualize` is a Hadamard gate on every data qubit, with a relabelling.
 -/

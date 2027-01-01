@@ -113,7 +113,7 @@ counts.
 | Repeated region, including balanced and ion-trap | 1/12 |
 | Repeated with misreports | 5/14 |
 
-[SubdivisionSize](../../FTQCLean/FT/FowlerCircuit/SubdivisionSize.lean)
+[SubdivisionSize](../../FTQCLean/FT/Surface/FowlerCircuit/SubdivisionSize.lean)
 proves these inequalities for the actual `SubEdge` and `SubVert` types.
 For example, at 0.001 with six steps, switching from costs 12–16 to
 3–4 preserves the distance 65 certificate and uses at most two sevenths
@@ -170,19 +170,19 @@ those rates the new tests still give $t=1.30$ and $1.31$.
 
 ## Lean entry points
 
-- [FirstPassage](../../FTQCLean/FT/Counting/FirstPassage.lean) and
-  [TrianglePotential](../../FTQCLean/FT/Counting/TrianglePotential.lean)
+- [FirstPassage](../../FTQCLean/FT/Decoding/Matching/FirstPassage.lean) and
+  [TrianglePotential](../../FTQCLean/FT/Decoding/Matching/TrianglePotential.lean)
   prove the generic path bounds.
-- [ResetThreshold](../../FTQCLean/FT/FowlerCircuit/ResetThreshold.lean),
-  [RepeatedFirstPassage](../../FTQCLean/FT/FowlerCircuit/RepeatedFirstPassage.lean)
-  and [SmallThreshold](../../FTQCLean/FT/FowlerCircuit/SmallThreshold.lean)
+- [ResetThreshold](../../FTQCLean/FT/Surface/FowlerCircuit/ResetThreshold.lean),
+  [RepeatedFirstPassage](../../FTQCLean/FT/Surface/FowlerCircuit/Repeated/FirstPassage.lean)
+  and [SmallThreshold](../../FTQCLean/FT/Surface/FowlerCircuit/SmallThreshold.lean)
   state the output-law results. The corresponding operating-point
   files contain the rational tests.
-- [UnitScaling](../../FTQCLean/FT/FowlerCircuit/UnitScaling.lean)
+- [UnitScaling](../../FTQCLean/FT/Surface/FowlerCircuit/UnitScaling.lean)
   contains `unit_tvDist_sqrt_gap`, `unit_tvDist_low_sqrt` and
   `unit_tvDist_of_bits`.
-- [PassageSizing](../../FTQCLean/FT/FowlerCircuit/PassageSizing.lean)
+- [PassageSizing](../../FTQCLean/FT/Surface/FowlerCircuit/PassageSizing.lean)
   contains `FowlerCircuit.Sizing.distance`, `distance_eq`,
   `distance_bounds` and `positions_le`.
-  [CircuitSizing](../../FTQCLean/FT/FowlerCircuit/CircuitSizing.lean)
+  [CircuitSizing](../../FTQCLean/FT/Surface/FowlerCircuit/CircuitSizing.lean)
   applies the integer test directly to the memory laws.

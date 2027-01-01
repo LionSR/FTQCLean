@@ -8,8 +8,8 @@ import FTQCLean.Quantum.Code.HammingBound.Stage2
 /-!
 # The quantum Hamming bound, crude route: `E(s)` decreases in `n` (Step 1)
 
-Step 1 of §7 of `docs/research/qhb_crude_route.md`, for the integer form `QHBStage2.E` of the
-ratio bound `E(s)` (Lemma 5 split by the parity of `s`, with `b = ⌈s/2⌉`):
+Step 1 of §7 of `docs/research/quantum-hamming/qhb_crude_route.md`, for the integer form
+`QHBStage2.E` of the ratio bound `E(s)` (Lemma 5 split by the parity of `s`, with `b = ⌈s/2⌉`):
 
 * `QHBStep1.E_succ_le`: `E_t(n + 1, s) ≤ E_t(n, s)` for `t ≥ 1`, `n ≥ 6t − 1` and `1 ≤ s ≤ 2t`;
 * `QHBStep1.E_le_E_n0`: hence `E_t(n, s) ≤ E_t(6t − 1, s)`, so the closing estimates only need

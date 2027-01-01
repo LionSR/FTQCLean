@@ -6,7 +6,7 @@ order and assigned to any blocks, with $0\le p\le 1$ and $\epsilon<1$.
 The decoder may process all syndrome increments together. Success is
 required only on the final logical Paulis.
 
-[FT/Memory/CheckBudget/DirectSum.lean](../../FTQCLean/FT/MemoryDirectSum.lean) proves
+[FT/Memory/CheckBudget/DirectSum.lean](../../FTQCLean/FT/Memory/CheckBudget/DirectSum.lean) proves
 `StabCode.Memory.reliable_iff_singleStage`,
 
 $$\text{whole-run risk at most }\epsilon
@@ -25,7 +25,7 @@ For a given decoder a mark set is bad if *some* supported assignment
 of Paulis defeats it. The quantifier over labelings lets the adversary
 choose a separate witness on each bad mark set.
 
-[DisjointRisk.lean](../../FTQCLean/FT/Noise/DisjointRisk.lean) proves
+[DisjointRisk.lean](../../FTQCLean/FT/Noise/Risk/DisjointRisk.lean) proves
 `IsLocalStochastic.EventBudget.unnormalized`. Testing a risk bound below
 one only requires nonnegative measures satisfying the superset
 constraints on **nonempty** sets. Restrict a test measure to the event.

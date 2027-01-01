@@ -18,7 +18,7 @@ total weight
 
   `∑_{S ⊆ T, Q ⊆ ends S} ∏_{e ∈ S} w e ≤ ∏_{e ∈ T} (1 + w e) · q ^ #Q`
 
-(`docs/research/noncommuting_bath_proof.md`, Lemma 6). An edge between two points of `Q` costs
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 6). An edge between two points of `Q` costs
 `w ≤ q²` for the two of them, an edge with one end in `Q` costs at most `q² ≤ q`.
 
 The proof is by induction on `#Q`: a set that covers `Q ∋ a` has an edge `e ∋ a`, and without

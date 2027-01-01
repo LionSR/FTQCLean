@@ -33,7 +33,7 @@ the mixing time.
 
 Any upper bound on `ε` for the cubic code. Stengele, Caha, Capel and Warzel (arXiv:2609.39959) state
 that no non-trivial upper bound is known. Numerical evidence for `ε = Θ(log L)` and a plan are in
-`docs/research/cubic_generalized_barrier.md`.
+`docs/research/qldpc/cubic_generalized_barrier.md`.
 -/
 
 open Finset

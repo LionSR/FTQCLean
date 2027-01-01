@@ -14,7 +14,7 @@ import QICLean.Analysis.TraceNorm.OptimizedPureStateTraceError
 fault paths, `v = ∑_Φ y Φ`, and the state is `∑_k v_k v_k*`. Here the **state** itself is expanded,
 `ρ = ∑_Φ X Φ`, with terms that need not be of the form `y y*`: a term may pair a ket path with a
 different bra path. This is the form of the reduced state of a bath whose influence couples the two
-paths (`docs/research/noncommuting_bath_proof.md`, Lemmas 4–9).
+paths (`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 4–9).
 
 ## Main statements
 

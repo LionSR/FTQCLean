@@ -32,7 +32,7 @@ Pauli `Z` channel whose probability of the error set `E` is the squared Fourier 
   Wick's formula, `haf² ≤ perm`). For `k ≥ 3` the fields `∑_{T ∩ S = A} J_T Z_{T \ S}` are
   Rademacher chaoses of degree up to `k - 1`, whose moment sums run over even covers by hyperedges,
   not pairings. A square-summable version for `k ≥ 3` would need a hypergraph analogue of
-  `haf² ≤ perm`; it is **open** (`docs/research/kbody_random_frames.md`).
+  `haf² ≤ perm`; it is **open** (`docs/research/baths/kbody_random_frames.md`).
 -/
 
 open Finset

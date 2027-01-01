@@ -11,8 +11,9 @@ import FTQCLean.FT.LocalDecoder.SweepRule.Isotropic.Gibbs
 * `op_seed`: in a window in which every face of a box is updated, the noise fills the box with a
   probability that does not depend on the size of the lattice.
 * `le_op_windows`: so after many windows the mean number of errors in the box is at least almost the
-  one of the Ising model in the box (Lemma 5 of `docs/research/dklp_no_threshold.md`). After the box
-  was full once, the errors dominate a stationary process, so no mixing time enters.
+  one of the Ising model in the box (Lemma 5 of
+  `docs/research/surface-memory/dklp_no_threshold.md`). After the box was full once, the errors
+  dominate a stationary process, so no mixing time enters.
 * `box`: square boxes, with their boundary.
 * `mean_missing_le`: the mean number of faces of the plane without an error (Section 5 there).
 -/

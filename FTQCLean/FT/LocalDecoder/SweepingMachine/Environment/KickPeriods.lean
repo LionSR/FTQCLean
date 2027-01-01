@@ -16,7 +16,7 @@ built from Hamiltonians: in every period, first the terms at the forced slots of
 (`PeriodAmplitudes.forcedAmplitudes_of_periods`). For the coherent kicks `exp(-i φ Z)` of a
 classical field the terms are the kicks and the forced slots those with `|φ| > η`; the terms at the
 other slots may also contain the coherent noise of a bath
-(`docs/research/quantum_dephasing_bath.md`, route B).
+(`docs/research/baths/quantum_dephasing_bath.md`, route B).
 
 The two products give the operators of the period in another order than `layerOp`: at the end of a
 round two slots act on the same data qubit, so the operators of a period need not commute. On the

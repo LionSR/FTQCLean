@@ -28,7 +28,7 @@ Results:
   `((3/2) ε) ^ (2 #S)`.
 
 The twirl identity is in `FrameSquaringTwirl`. Not proved here: the version with several noise
-periods, which is on paper only (`docs/research/frame_squaring.md`, "Many periods").
+periods, which is on paper only (`docs/research/baths/frame_squaring.md`, "Many periods").
 -/
 
 open Finset Matrix PairPhases

@@ -11,10 +11,9 @@ import FTQCLean.FT.Limits.NoiseThreshold.UpperBounds
 The qubit-channel definitions that the statements of `PercolationUpperBound.pauliChannel_eq`,
 `PercolationUpperBound.dephasing_eq` and
 `PercolationUpperBound.MultiGraph.re_entFid_le_of_coupling` use, kept apart from the proofs in
-`FTQCLean.FT.Limits.Percolation.Channels` so that a reader can check the statements in
-`comparator/FTQCComparator/PercolationUpperBound/Challenge.lean` against this file. The qubit
-matrices `M2`, the Pauli matrices `pauli` (`pauli 0 = I`, then `X`, `Y`, `Z`) and `IsState` are
-those of `UpperBounds.TwoQubit` in `FTQCLean.FT.Limits.NoiseThreshold.UpperBounds`.
+`FTQCLean.FT.Limits.Percolation.Channels` so that a reader can check the statements against this
+file. The qubit matrices `M2`, the Pauli matrices `pauli` (`pauli 0 = I`, then `X`, `Y`, `Z`) and
+`IsState` are those of `UpperBounds.TwoQubit` in `FTQCLean.FT.Limits.NoiseThreshold.UpperBounds`.
 
 The channels are plain functions `M2 → M2`, linear in the weights, so that the decompositions
 below hold for all real weights. The library has the same channels as Kraus families on the basis

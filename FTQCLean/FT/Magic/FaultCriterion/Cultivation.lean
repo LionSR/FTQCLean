@@ -514,9 +514,9 @@ theorem round_one_code_decides (h : H * Hᵀ = 0) (hD : IsPattern H D) (hn : Odd
 instance (k : ℕ) : DecidableEq (OctagonCode.Qubit k ⊕ OctagonCode.Qubit k) :=
   @instDecidableEqSum _ _ inferInstance inferInstance
 
-/-- The octagon codes of `Stabilizer/OctagonCode`, of distance `2 k + 1` or more: a round has a
-pattern of `T` and `T†`, its output without faults is a magic state, and one code decides which
-faults are harmful. -/
+/-- The octagon codes of `Stabilizer/TopologicalCodes/ColorCode/OctagonFamily`, of distance
+`2 k + 1` or more: a round has a pattern of `T` and `T†`, its output without faults is a magic
+state, and one code decides which faults are harmful. -/
 theorem octagon_one_code_decides (k : ℕ) :
     let H := OctagonCode.check k
     let Q := (OctagonCode.code k).toStabCode

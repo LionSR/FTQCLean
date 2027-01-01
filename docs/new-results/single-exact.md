@@ -21,12 +21,12 @@ All logarithms here are binary. The Lean definitions are executable.
   $h=\lceil\log(3n+1)\rceil$. The optimum is $h$ if $F(n,h)$ and
   $h+1$ otherwise. For $n<5$ every site must be spent on redundancy.
   See `exists_single_iff` and `leastRank_three` in
-  [SingleExact.lean](../../FTQCLean/Stabilizer/SingleExact.lean).
+  [SingleExact.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/SingleExact.lean).
 * **At fixed payload** $k>0$, put $b=\lceil\log(3k+13)\rceil$.
   The least length `singleSize` is $k+b$ if $F(k+b,b)$ and $k+b+1$
   otherwise. For $k=0$ it is zero. In particular, the overhead for
   $10^3,10^6,10^{12}$ logical qubits is exactly $12,22,42$ sites
-  respectively. See [SingleSize.lean](../../FTQCLean/Stabilizer/SingleSize.lean).
+  respectively. See [SingleSize.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/SingleSize.lean).
 * **At fixed rate** at least $1-1/a$, for an integer $a\ge2$ and
   positive payload, put $m=\lceil\log(3a)\rceil$ and
   $b=\lceil\log(3am+1)\rceil$. The minimum `densitySize` is the
@@ -34,7 +34,7 @@ All logarithms here are binary. The Lean definitions are executable.
   $F(ba+j,b)$. These four tests suffice because when $ba$ fails
   the hole test but still fits in the cube, increasing the length
   by four would exceed the volume budget at rank $b$. See
-  [SingleDensity.lean](../../FTQCLean/Stabilizer/SingleDensity.lean).
+  [SingleDensity.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/SingleDensity.lean).
 
 | Rate required | Shortest length | Minimum redundancy there |
 |---:|---:|---:|
@@ -87,10 +87,10 @@ and $3a_r r/2^r\to c$. The proof uses the finite window
 $$2^{r-1}\le 3(r-1)a,\qquad 3ra+12\le2^r,\qquad r\ge4,$$
 
 which forces $D(a)=ra$. The endpoints follow by closedness of the
-cluster set. See [DensityRounding.lean](../../FTQCLean/Stabilizer/DensityRounding.lean),
-[DensityWindow.lean](../../FTQCLean/Stabilizer/DensityWindow.lean)
+cluster set. See [DensityRounding.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/DensityRounding.lean),
+[DensityWindow.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/DensityWindow.lean)
 and `SingleDensity.cluster_iff` in
-[DensityLimits.lean](../../FTQCLean/Stabilizer/DensityLimits.lean).
+[DensityLimits.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/DensityLimits.lean).
 
 ## Why the test is exact
 
@@ -104,24 +104,24 @@ Averaging the cuts and using the zero sum gives the half bound
 $0,7,8$ or at least $11$ missing columns. Eight is incompatible
 with $2^r=3n+9$. The degenerate case uses the stronger local
 packing margin and the short shadow obstruction. See
-[GramGap.lean](../../FTQCLean/Binary/GramGap.lean) and
-[SingleHoles.lean](../../FTQCLean/Stabilizer/SingleHoles.lean).
+[GramGap.lean](../../FTQCLean/Binary/WeightFloor/GramGap.lean) and
+[SingleHoles.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/SingleHoles.lean).
 
 For sufficiency, construct commuting partial line spreads. At
 rank $s+2$, $s\ge6$, peel off $2^s$ tagged sites if at least five
 sites would remain. The suffix uses at most $s$ rows. Otherwise,
 above the small cases, use a suffix of length ten or eleven and
-an even prefix. [Stabilizer/CheckCost/Packets/Lengths.lean](../../FTQCLean/Stabilizer/PacketLengths.lean)
-proves the needed lengths and [SpreadPasting.lean](../../FTQCLean/Stabilizer/SpreadPasting.lean)
-proves the composition. [ShortSpreads.lean](../../FTQCLean/Stabilizer/ShortSpreads.lean)
-and [SevenSpreads.lean](../../FTQCLean/Stabilizer/SevenSpreads.lean)
+an even prefix. [Stabilizer/CheckCost/Packets/Lengths.lean](../../FTQCLean/Stabilizer/CheckCost/Packets/Lengths.lean)
+proves the needed lengths and [SpreadPasting.lean](../../FTQCLean/Stabilizer/CheckCost/Packets/SpreadPasting.lean)
+proves the composition. [ShortSpreads.lean](../../FTQCLean/Stabilizer/CheckCost/Packets/ShortSpreads.lean)
+and [SevenSpreads.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/SevenSpreads.lean)
 supply the small witnesses.
 
 With $n\ge5$, imposing purity under a rank **cap** changes exactly
 one answer, $n=6,r=5$. A fixed qubit beside the five-qubit code
 works at this budget. The MacWilliams and shadow identities force
 exactly one stabilizer of weight one or two for any such code.
-[SinglePurity.lean](../../FTQCLean/Stabilizer/SinglePurity.lean)
+[SinglePurity.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/SinglePurity.lean)
 proves this and restricts its weight distribution to two possibilities.
 
 ## When this is the actual memory minimum
@@ -140,7 +140,7 @@ across rounds. For $J=10^6$, $p=10^{-8}$ and $\varepsilon=10^{-4}$
 the minimum for 1,000 logical qubits is 1,012 sites and the 99%
 rate minimum is 1,200. At $p=10^{-10}$ and $\varepsilon=10^{-5}$
 the 99.9% rate minimum is 16,000. See
-[FT/Memory/BlockSize/SingleExact.lean](../../FTQCLean/FT/MemorySingleExact.lean).
+[FT/Memory/BlockSize/SingleExact.lean](../../FTQCLean/FT/Memory/BlockSize/SingleExact.lean).
 
 The classification concerns stabilizers. It does not classify
 unrestricted subspaces. The memory implication assumes perfect

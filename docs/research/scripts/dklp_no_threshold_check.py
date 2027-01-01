@@ -1,4 +1,4 @@
-"""Checks for docs/research/dklp_no_threshold.md. Exact or random checks of the steps; not a proof.
+"""Checks for docs/research/surface-memory/dklp_no_threshold.md. Exact or random checks of the steps; not a proof.
 (a) the table of the rule in the plane, from the 4D rule, and that other faces never flip;
 (b) domination of the heat bath by the noisy rule;  (c) the constants J, R of the theorem;
 (d) the parity of a 4D cycle over a position;

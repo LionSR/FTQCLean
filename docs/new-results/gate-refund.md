@@ -132,7 +132,7 @@ The two conventions are `PauliReadout.Whole.Charge.premium` and
 
 | Result | Proofs |
 | --- | --- |
-| Cap perturbations and inverse prices | [`Near.target` and `Near.rounded_shift`](../../FTQCLean/Stabilizer/TotalGates/LocalPrice.lean), [`price_iff`](../../FTQCLean/FT/Readout/TotalGates/Charge.lean), [`price_bounds` and `price_limit`](../../FTQCLean/FT/Readout/TotalGates/LocalInverse.lean) |
+| Cap perturbations and inverse prices | [`Near.target` and `Near.rounded_shift`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/LocalPrice.lean), [`price_iff`](../../FTQCLean/FT/Readout/TotalGates/Charge.lean), [`price_bounds` and `price_limit`](../../FTQCLean/FT/Readout/TotalGates/LocalInverse.lean) |
 | Price steps | [`prices_iff`, `width_bounds` and `width_limit`](../../FTQCLean/FT/Readout/TotalGates/GateWidth.lean), [`valid`, `Valid.unchanged`, `Valid.upgrade_iff` and `split_limit`](../../FTQCLean/FT/Readout/TotalGates/Refund.lean) |
 | Frequencies and averages | [`refund_frequency`, `upgrade_frequency` and `uniform`](../../FTQCLean/FT/Readout/TotalGates/RefundLaw.lean), [`mean_limits`](../../FTQCLean/FT/Readout/TotalGates/RefundMean.lean) |
 | Power laws and sums | [`PowerMean.stolz` and `PowerMean.weighted`](../../FTQCLean/ForMathlib/Analysis/PowerMean.lean), [`power_step`, `power_frequency` and `power_sum`](../../FTQCLean/FT/Readout/TotalGates/RefundPower.lean) |

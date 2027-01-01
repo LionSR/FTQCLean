@@ -13,7 +13,7 @@ On the words of the circuit, the vacuum kernel is `∏_e e^{u_e} = ∏_e (1 + E_
 signs of the ket and the bra at the ends of `e` only, and is small: `|u_e|` is at most `5/2` times
 the sum of `|⟨f_l, f_m⟩|` over the ordered pairs of ends of `e` (`norm_edgeExp_le`). Setting the
 couplings of the locations of `Q` to `0` removes the edges that touch `Q` and changes no other
-factor (`vacKernel_restrict`). This is `docs/research/noncommuting_bath_proof.md`, Lemma 3 and
+factor (`vacKernel_restrict`). This is `docs/research/baths/noncommuting_bath_proof.md`, Lemma 3 and
 the first part of Lemma 5.
 -/
 

@@ -16,7 +16,7 @@ sign `0`. The products of the signs over sets of locations are characters of the
 (`lift_monoChar`), and the phase of the Weyl relations along the word is a sum over the ordered
 pairs of locations (`wordPhase_canon`). So the vacuum kernel on these words is the exponential of
 a sum over pairs of locations of a function of their four signs (`vacKernel_canon`;
-`docs/research/noncommuting_bath_proof.md`, Lemma 1 and Remark 1).
+`docs/research/baths/noncommuting_bath_proof.md`, Lemma 1 and Remark 1).
 -/
 
 open Finset Matrix Complex HistoryState WeylDephasing
@@ -331,7 +331,7 @@ theorem canon_sorted {w : FreeMonoid (Letter L T)} (hw : IsCanon w) :
 
 /-- **The vacuum kernel on the words of the circuit** is the exponential of a sum over the ordered
 pairs of locations of a function of their signs on the ket and on the bra
-(`docs/research/noncommuting_bath_proof.md`, Lemma 1 and Remark 1, with `T = 1`). -/
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 1 and Remark 1, with `T = 1`). -/
 theorem vacKernel_canon (f : Fin T × Slot L → H) {w w' : FreeMonoid (Letter L T)}
     (hw : IsCanon w) (hw' : IsCanon w') :
     vacKernel (letterCoupling f) w w' = cexp (∑ l, ∑ m, pairExp f l m

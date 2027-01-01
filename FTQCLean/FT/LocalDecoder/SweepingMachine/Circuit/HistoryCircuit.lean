@@ -14,7 +14,7 @@ The circuit of `SymbolicCircuit.lean` with entries in the algebra of histories `
 noise period `k` of the round `t` has entries in the span of the letters `a` with period
 `per a = (t, k)`. Every word in the support of an entry of the circuit lists the periods of the
 circuit once each, latest first (`symKraus_supp`). The kernels of the bath are evaluated only on
-such words (`docs/research/noncommuting_bath_proof.md`, Lemmas 1 and 5).
+such words (`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 1 and 5).
 
 * `Supp ps a`: the words of `a` have the sequence of periods `ps`.
 * `supp_mul`: the sequences of a product are concatenated.

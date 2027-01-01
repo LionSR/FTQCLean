@@ -22,7 +22,7 @@ The Weyl operators of the Fock vacuum have these correlations. Such a bath exist
 correlations are those of the quasi-free state with `T = 1 + (T − 1)` whose excess `T − 1` has the
 covariance of the field (`ncBathState_eq_mean`). For every such bath, `finite_bath_memory` bounds
 the trace distance of the decoded state to the encoded state
-(`docs/research/noncommuting_bath_proof.md`, with the constant `160` in condition (Q)).
+(`docs/research/baths/noncommuting_bath_proof.md`, with the constant `160` in condition (Q)).
 
 The bath is a finite-dimensional unitary realization of the vacuum (zero-temperature, Gaussian)
 correlations, with dephasing couplings only; no bath Hamiltonian is modelled, and a temperature
@@ -131,7 +131,7 @@ noncomputable def finiteBathState {B : Type} (M : InvariantMachine 2 B) (ℓ : �
 
 open ScaleWeights in
 /-- **The memory with a bath whose couplings do not commute, as a time-ordered circuit**
-(`docs/research/noncommuting_bath_proof.md`, Theorem (paper), with `160` in place of `96`).
+(`docs/research/baths/noncommuting_bath_proof.md`, Theorem (paper), with `160` in place of `96`).
 
 For every `L ≥ 5000 · 128^19` there is one machine (`planeSweeper m` for the scale `m` of
 `exists_scale`, as in `field_kick_memory_scaled`, with at most `2 (log₂ L)²` bits for every site

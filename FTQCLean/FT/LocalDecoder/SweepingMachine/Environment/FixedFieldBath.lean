@@ -14,7 +14,8 @@ At a fixed classical field, the noise of the system is a `ForcedPeriodNoise` wit
 of the field, and the state of the data qubits is the state of pairs of histories of the circuit
 with the vacuum kernel of the couplings `f` (`vacState`). Its two-sided expansion
 (`TwoSidedBath.lean`) satisfies the hypotheses of `traceDistance_twoSided_le` with the rate
-`P = (1 + q_v e^{q_v²}) (1 + p)² − 1` (`docs/research/noncommuting_bath_proof.md`, Lemmas 4–9).
+`P = (1 + q_v e^{q_v²}) (1 + p)² − 1` (`docs/research/baths/noncommuting_bath_proof.md`, Lemmas
+4–9).
 
 * `trace_vacState`: the state has trace `1`.
 * `traceDistance_vacState_le`: **the trace distance at a fixed field**, with the weights of
@@ -124,7 +125,7 @@ open Classical in
 system with the forced slots `F` inside declared boxes and the rate `p`, and couplings with
 `160 ∑_m |⟨f_l, f_m⟩| ≤ q_v²`, the trace distance is at most the weights of
 `traceDistance_forced_le` at the rate `(1 + q_v e^{q_v²}) (1 + p)² − 1`
-(`docs/research/noncommuting_bath_proof.md`, Lemmas 4–9). -/
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 4–9). -/
 theorem traceDistance_vacState_le (h2 : 2 ≤ L) {K m : ℕ} (hm : m + 1 = 20 * K)
     (hL : 5000 * 128 ^ m ≤ L) (hK : boxRatio ^ K ≤ L) {p : ℝ} (hp : 0 ≤ p)
     {F : Fin T → Finset (Slot L)} (D : ℕ → ℕ × ℕ × ℕ → Prop)

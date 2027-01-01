@@ -32,8 +32,8 @@ $0<p\le10^{-8}$ and the per-stage target in row $b$ of the risk
 reduction column is $(499999500000-b)p^2$. The different pair counts
 pay for possible triples within the region. The bounds apply over the
 entire rate interval, with no independence assumption. The two
-[region](../../FTQCLean/Stabilizer/PriorityMillion.lean) and
-[risk](../../FTQCLean/FT/MemoryPairMillion.lean) certificates and
+[region](../../FTQCLean/Stabilizer/CheckCost/Priority/Million.lean) and
+[risk](../../FTQCLean/FT/Memory/FailurePrice/PairMillion.lean) certificates and
 [regression examples](../../tests/PartialPairs.lean) use exact arithmetic.
 
 ## Number of pairs as the design input
@@ -75,7 +75,7 @@ count to an arbitrary family of pairs needs care. A degenerate
 
 ## Risk as the design input
 
-Consider the [mandatory-answer memory](../../FTQCLean/FT/MemoryAnswerRank.lean)
+Consider the [mandatory-answer memory](../../FTQCLean/FT/Memory/MandatoryAnswer/AnswerRank.lean)
 with ideal syndrome increments and local-stochastic site faults.
 For any nonempty schedule of $J$ block-rounds and total risk
 $\epsilon<1$, set $\delta=\epsilon/J$. This criterion allows joint
@@ -127,20 +127,20 @@ the transition. The sharper triangle bound gives the table.
 
 ## Lean entry points
 
-* [Simultaneous support packing](../../FTQCLean/Stabilizer/LayerRank.lean),
-  [label counts](../../FTQCLean/Stabilizer/LayerPacking.lean),
-  [sharing](../../FTQCLean/Stabilizer/PriorityOverlay.lean) and
-  [packet lengths](../../FTQCLean/Stabilizer/PacketLengths.lean).
-* [Pair bounds](../../FTQCLean/Stabilizer/PairSpace.lean),
-  [limits](../../FTQCLean/Stabilizer/PairScaling.lean) and
-  [exact intervals](../../FTQCLean/Stabilizer/FreePairs.lean).
-* [Minimal violations](../../FTQCLean/FT/Noise/LayerRemainder.lean),
+* [Simultaneous support packing](../../FTQCLean/Stabilizer/CheckCost/PairLayer/LayerRank.lean),
+  [label counts](../../FTQCLean/Stabilizer/CheckCost/PairLayer/LayerPacking.lean),
+  [sharing](../../FTQCLean/Stabilizer/CheckCost/Priority/Overlay.lean) and
+  [packet lengths](../../FTQCLean/Stabilizer/CheckCost/Packets/Lengths.lean).
+* [Pair bounds](../../FTQCLean/Stabilizer/CheckCost/PairLayer/PairSpace.lean),
+  [limits](../../FTQCLean/Stabilizer/CheckCost/PairLayer/PairScaling.lean) and
+  [exact intervals](../../FTQCLean/Stabilizer/CheckCost/PairLayer/FreePairs.lean).
+* [Minimal violations](../../FTQCLean/FT/Noise/TailBounds/LayerRemainder.lean),
   [shadow bound](../../FTQCLean/ForMathlib/Combinatorics/ColexClique.lean)
-  and [the exact reduction on risk intervals](../../FTQCLean/FT/MemoryCliqueTrade.lean).
-* [Sacrificed singles](../../FTQCLean/FT/MemoryPairBalance.lean),
-  [label converse](../../FTQCLean/FT/MemoryLabeled.lean),
-  [finite transition](../../FTQCLean/FT/MemoryPairTrade.lean) and
-  [all exponents](../../FTQCLean/FT/MemoryPairScaling.lean).
+  and [the exact reduction on risk intervals](../../FTQCLean/FT/Memory/CheckBudget/CliqueTrade.lean).
+* [Sacrificed singles](../../FTQCLean/FT/Memory/FailurePrice/PairBalance.lean),
+  [label converse](../../FTQCLean/FT/Memory/CheckBudget/Labeled.lean),
+  [finite transition](../../FTQCLean/FT/Memory/FailurePrice/PairTrade.lean) and
+  [all exponents](../../FTQCLean/FT/Memory/FailurePrice/PairScaling.lean).
 
 These are space guarantees and existence results. They leave the
 exact minimum inside the reported intervals, the fastest decoder

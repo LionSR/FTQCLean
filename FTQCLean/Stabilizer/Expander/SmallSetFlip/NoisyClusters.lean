@@ -43,7 +43,7 @@ restrictions to the components touched by `Ψ`.
 **Scope restriction (FGL single-shot, deterministic core):** this file is the deterministic
 core only. The source's conclusion that the residual is a local stochastic error of rate
 controlled by the syndrome noise, and its iteration over rounds, are proved from it through the
-witnesses of `FT/Decoding/SSFWitness*.lean`. Recorded in
+witnesses of `FT/Decoding/SmallSetFlip/Witness*.lean`. Recorded in
 `docs/paper-gaps/be21_errata.tex`, section BE-17.
 
 Source: O. Fawzi, A. Grospellier and A. Leverrier, *Constant overhead quantum fault-tolerance

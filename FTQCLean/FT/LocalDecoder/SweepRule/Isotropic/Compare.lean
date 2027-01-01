@@ -17,7 +17,8 @@ for single faces (`iidExpect_foldl`). In an update the new value is an error wit
 
 `op_box_le`: if `r` is increasing and `r ≤ rate p`, the errors in a box dominate the process in the
 box with the probabilities `r` and no errors outside. This is Lemma 4 of
-`docs/research/dklp_no_threshold.md`, in terms of mean values of increasing functions.
+`docs/research/surface-memory/dklp_no_threshold.md`, in terms of mean values of increasing
+functions.
 -/
 
 open Finset

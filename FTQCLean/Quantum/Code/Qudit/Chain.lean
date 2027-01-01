@@ -15,7 +15,7 @@ import FTQCLean.Quantum.Code.Qudit.Lloyd
 * `QuditChain.crude_of_steps`: if `B(s+1) ≤ fac(s)² B(s)` for every `1 ≤ s < 2t`, the crude
   inequality holds for every `1 ≤ s ≤ 2t` (`c ≥ 24`).
 
-Source: `docs/research/qhb_qudit_uniform.md`, §§1–2.
+Source: `docs/research/quantum-hamming/qhb_qudit_uniform.md`, §§1–2.
 -/
 
 open Finset

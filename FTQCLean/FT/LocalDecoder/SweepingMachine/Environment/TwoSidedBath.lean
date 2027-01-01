@@ -13,12 +13,12 @@ import FTQCLean.FT.Hamiltonian.FaultPaths.UnionCover
 
 At a fixed classical field, the state of the data qubits with the vacuum kernel is
 `∑_{S, Φ, Φ'} Y(S, Φ, Φ')`: the sets `S` of edges of the expansion `∏_e (1 + E_e)` of the kernel,
-and the fault paths `Φ` of the ket and `Φ'` of the bra (`docs/research/noncommuting_bath_proof.md`,
-Lemma 4). Every term is a combination of pairs of noisy circuits with their faults in
-`loc S ∪ Φ ∪ Φ'` and the forced locations (`Y_mem_twoSpan`). The sums over the terms with
-`loc S ⊇ Q₁`, `Φ ⊇ Q₂`, `Φ' ⊇ Q₃` have trace norm at most `(q_v e^{q_v²})^#Q₁ p^#Q₂ p^#Q₃`
-(`traceNorm_Ysum_le`, Lemmas 5 and 6), so the sums over the terms whose locations cover `Q` have
-trace norm at most `((1 + q_v e^{q_v²}) (1 + p)² − 1)^#Q` (Lemma 7).
+and the fault paths `Φ` of the ket and `Φ'` of the bra
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 4). Every term is a combination of pairs of
+noisy circuits with their faults in `loc S ∪ Φ ∪ Φ'` and the forced locations (`Y_mem_twoSpan`). The
+sums over the terms with `loc S ⊇ Q₁`, `Φ ⊇ Q₂`, `Φ' ⊇ Q₃` have trace norm at most
+`(q_v e^{q_v²})^#Q₁ p^#Q₂ p^#Q₃` (`traceNorm_Ysum_le`, Lemmas 5 and 6), so the sums over the terms
+whose locations cover `Q` have trace norm at most `((1 + q_v e^{q_v²}) (1 + p)² − 1)^#Q` (Lemma 7).
 -/
 
 open Finset Matrix Complex HistoryState
@@ -301,7 +301,7 @@ variable [NeZero L]
 
 /-- **The sums over the paths containing `Q₂` and `Q₃`, with a combination of sign characters
 times the vacuum kernel of the couplings with those of `Q₁` set to `0`, have trace norm at most
-`τ p^#Q₂ p^#Q₃`** (`docs/research/noncommuting_bath_proof.md`, Lemmas 5 and 7). -/
+`τ p^#Q₂ p^#Q₃`** (`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 5 and 7). -/
 theorem traceNorm_charPairs_le {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
     {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
     {U : Finset (Fin T × Slot L)} {τ : ℝ}
@@ -355,7 +355,7 @@ noncomputable def paths {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : �
     histPaths N Φ rs
 
 /-- **The terms of the two-sided expansion**: a set `S` of edges, the fault paths `Φ` of the ket
-and `Φ'` of the bra (`docs/research/noncommuting_bath_proof.md`, Lemma 4). -/
+and `Φ'` of the bra (`docs/research/baths/noncommuting_bath_proof.md`, Lemma 4). -/
 noncomputable def Yterm {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
     {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
     (f : Fin T × Slot L → H) (ψ : (Toric.Edge L → F2) → ℂ)
@@ -433,7 +433,8 @@ def locs (i : Finset (Finset (Fin T × Slot L)) × Finset (Fin T × Slot L) ×
   ![i.1.biUnion id, i.2.1, i.2.2]
 
 /-- **The sums of the terms whose locations cover `Q`** have trace norm at most
-`((1 + q_v e^{q_v²}) (1 + p)² − 1)^#Q` (`docs/research/noncommuting_bath_proof.md`, Lemma 7). -/
+`((1 + q_v e^{q_v²}) (1 + p)² − 1)^#Q` (`docs/research/baths/noncommuting_bath_proof.md`, Lemma 7).
+-/
 theorem traceNorm_cover_le {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
     {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
     (f : Fin T × Slot L → H) {qv : ℝ} (hqv0 : 0 ≤ qv) (hqv1 : qv ≤ 1)

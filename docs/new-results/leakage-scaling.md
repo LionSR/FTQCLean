@@ -20,7 +20,7 @@ $t+ℓ-1$, truncated to the run. The labels can depend on the entire history.
 The probability of any specified $a$ ordinary faults and $b$ leak starts
 occurring together is at most $p^a p_L^b$, with $p,p_L ≥ 0$.
 This is the joint local-stochastic law of
-[LeakageThresholdDefs](../../FTQCLean/FT/Counting/LeakageThresholdDefs.lean).
+[LeakageThresholdDefs](../../FTQCLean/FT/Counting/Leakage/ThresholdDefs.lean).
 
 The decoder sees just the syndrome record. Failure means that the corrected
 final data differs from the intended state by more than a stabilizer and a
@@ -36,7 +36,7 @@ $$
 P_{\rm fail} \le \frac{LM}{100}\,\frac{r^d}{1-r}.
 $$
 
-| Decoder | Ratio $r$ | Convenient bound | Lean theorem in [LeakageBlocks](../../FTQCLean/FT/Counting/LeakageBlocks.lean) |
+| Decoder | Ratio $r$ | Convenient bound | Lean theorem in [LeakageBlocks](../../FTQCLean/FT/Counting/Leakage/Blocks.lean) |
 | --- | --- | --- | --- |
 | Original minimum number of mechanisms | $2e^3\,74^2 Q$ | $220000 Q$ | `failureMass_le_compressed` |
 | Minimum number of spacetime blocks | $4e^2\,74^2 Q$ | $161850 Q$ | `block_failureMass_le` |
@@ -65,7 +65,7 @@ If $r≤ρ<1$ uniformly, failure tends to zero even for
 $M≤c L^a s^d$ eventually, provided $c,s≥0$ and $sρ<1$. This includes
 size-dependent lifetimes, rates, label choices and sample spaces.
 See `compressedRatio_le_of_rate`, `failureMass_tendsto_zero_compressed`
-and `footprint_min` in [LeakageResources](../../FTQCLean/FT/Counting/LeakageResources.lean).
+and `footprint_min` in [LeakageResources](../../FTQCLean/FT/Counting/Leakage/Resources.lean).
 
 ## Why the exponent is sharp
 
@@ -75,7 +75,7 @@ and `footprint_min` in [LeakageResources](../../FTQCLean/FT/Counting/LeakageReso
    however long they persist. With fewer than $\lceil L/2\rceil$ such
    coordinates a cut is missed in every case. A silent history then has
    trivial logical winding. See `spatial_distance` and `le_two_mul_card_of_logical`
-   in [LeakageGeometry](../../FTQCLean/FT/Counting/LeakageGeometry.lean).
+   in [LeakageGeometry](../../FTQCLean/FT/Counting/Leakage/Geometry.lean).
 2. **Attainment.** At every other star along a horizontal row put a data Z
    on the west CNOT in one round and a Z on both outputs of the east CNOT
    in the following round. The two detector columns have their endpoints in
@@ -83,7 +83,7 @@ and `footprint_min` in [LeakageResources](../../FTQCLean/FT/Counting/LeakageReso
    For odd $L$ the last star supplies only the west CNOT. Hence the minimum
    number of mechanisms explaining a silent logical history is exactly
    $\lceil L/2\rceil$ for $T,ℓ≥2$. See `effectiveDistance_eq` in
-   [LeakageDistance](../../FTQCLean/FT/Counting/LeakageDistance.lean).
+   [LeakageDistance](../../FTQCLean/FT/Counting/Leakage/Distance.lean).
 3. **Blocks.** Group starts by coordinate and by bins of $ℓ$ rounds. Each
    actual mechanism is charged once. Each bin contains at most $16ℓ+2$
    ordinary locations and $4ℓ$ leak starts per site. Its detectors lie in
@@ -99,7 +99,7 @@ and `footprint_min` in [LeakageResources](../../FTQCLean/FT/Counting/LeakageReso
    by counting subsets. Each connected set was counted once per root.
    Dividing by the minimum size and grouping sizes $2k-1,2k$ gives the
    displayed bound with $d=\lceil L/4\rceil$, including for odd distances.
-   See [MechanismCompression](../../FTQCLean/FT/Counting/MechanismCompression.lean)
+   See [MechanismCompression](../../FTQCLean/FT/Counting/ToricCircuit/MechanismCompression.lean)
    and `SimpleGraph.sum_connectedClustersGE_le_half` in
    [Peierls](../../FTQCLean/FT/Counting/Peierls.lean).
 
@@ -134,11 +134,11 @@ $m=\min(T,ℓ)≥1$. In particular, to guarantee failure strictly below $1/2$
 one needs $p_L<1/(2m)$, irrespective of $L$. This proves the inverse-lifetime
 order when $T≥ℓ$. It does not establish an iid converse or a sharp threshold
 constant. See `exists_hard_ensemble_spacetime`, `exists_hard_ensemble` and
-`HardEnsemble.for_estimate` in [LeakageConverse](../../FTQCLean/FT/Counting/LeakageConverse.lean).
+`HardEnsemble.for_estimate` in [LeakageConverse](../../FTQCLean/FT/Counting/Leakage/Converse.lean).
 
 ## Sizing a memory
 
-Give [LeakageSizing](../../FTQCLean/FT/Counting/LeakageSizing.lean) integers
+Give [LeakageSizing](../../FTQCLean/FT/Counting/Leakage/Sizing.lean) integers
 $0≤u<v$ with $r≤u/v$. For target $2^{-k}$, `sideFor u v M k` with proof of
 $u<v$ returns the **least side certified by this test**. The comparison
 uses only natural numbers.
@@ -170,11 +170,11 @@ certificate for the original decoder gives side 53 (11,236 wires), and the block
 side 45 (8,100 wires). The converse with $m=9$, $b=26$ rules out sides
 below 9 (324 wires). Decreasing both rates to $10^{-10}$ gives side 29
 (3,364 wires) for the original decoder. Each number is checked by Lean in
-[the regression tests](../../tests/LeakageSizing.lean).
+[the regression tests](../../tests/Leakage/Sizing.lean).
 
 ```sh
 lake build FTQCLean.FT.Counting.Leakage.Resources
-lake env lean -DwarningAsError=true tests/LeakageSizing.lean
+lake env lean -DwarningAsError=true tests/Leakage/Sizing.lean
 ```
 
 The circuit is fixed. Wire counts exclude the cost of the process that

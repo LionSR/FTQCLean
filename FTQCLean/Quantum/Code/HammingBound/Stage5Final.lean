@@ -15,9 +15,9 @@ length `n = 6t - 1` (`QCode.hamming_bound_at_n0`).
 
 ## Stronger than asked, and not proved
 
-* Stage 5 of `docs/research/qhb_crude_route.md` asks for `4 ≤ t ≤ 59` and `4 ≤ s ≤ 2t`. The
-  check also covers `t = 2, 3` and `s = 1, 2, 3`, at no real cost. It fails only at `t = 1`,
-  where `E(2) ≈ 1.13` at `n = 5`.
+* Stage 5 of `docs/research/quantum-hamming/qhb_crude_route.md` asks for `4 ≤ t ≤ 59` and
+  `4 ≤ s ≤ 2t`. The check also covers `t = 2, 3` and `s = 1, 2, 3`, at no real cost. It fails only
+  at `t = 1`, where `E(2) ≈ 1.13` at `n = 5`.
 * `QCode.hamming_bound_at_n0` is a special case of Zhang–Chen, arXiv:2606.15558, Theorem 1. It
   covers only `n = 6t - 1`. Other lengths `n ≥ 6t - 1` need the monotonicity of `E` in `n`
   (Step 1, Stage 3). Lengths `n < 6t - 1` need Rains' bound (Stage 6). Neither is proved here.

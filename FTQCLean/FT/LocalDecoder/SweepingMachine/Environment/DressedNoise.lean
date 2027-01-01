@@ -14,7 +14,7 @@ The noise of the system alone acts on the qubits with a trivial environment. Wit
 noise period `k < 6` the bath acts by a unitary dressing in the span of the faults of the period
 (`dressing_mem`); the dressed noise has the same amplitudes, with all the slots of the periods
 `k < 6` added to the forced faults of the span (`InsPeriodNoise.dress`)
-(`docs/research/noncommuting_bath_proof.md`, Lemma 5).
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 5).
 -/
 
 open Finset Matrix LocalFamilies BathFamilies BathAmplitudes PeriodAmplitudes PeriodHamiltonian

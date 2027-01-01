@@ -52,8 +52,8 @@ there is none (`FTQCLean.FT.Postselection.CoherentNoThreshold`), and in that con
 bias is of order `q` at every distance.
 
 Numerical evidence (single-ancilla syndrome extraction, bias of order `q ^ 2` for `[[4,2,2]]`
-and for Steane's code because of hook errors) is in `docs/research/coherent_postselection.md`,
-section (C).
+and for Steane's code because of hook errors) is in
+`docs/research/postselection/coherent_postselection.md`, section (C).
 
 Sources: P. Aliferis, D. Gottesman and J. Preskill, quant-ph/0703264, Lemma 4 and Section 14;
 E. Knill and R. Laflamme, *Theory of quantum error-correcting codes*, Phys. Rev. A 55, 900 (1997);

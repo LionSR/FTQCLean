@@ -3,7 +3,7 @@
 For each rank $r\ge16$, use the longest distance-three binary
 stabilizer block with at most $r$ independent checks. Keep its full
 logical payload $k=n-r$. Write $\ell(x)=\lceil\log_2 x\rceil$.
-[PackedLength.lean](../../FTQCLean/Stabilizer/PackedLength.lean)
+[PackedLength.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/PackedLength.lean)
 and [the one-error classification](single-exact.md) give
 
 $$n=\begin{cases}(2^r-1)/3&r\text{ even},\\
@@ -38,7 +38,7 @@ $$ T\ge L,\qquad A\ge rc,\qquad G\ge r(w+c-1). $$
 The two minima at fixed $T$ are simultaneous. Every extra control
 beyond the $r$ seeds costs exactly one extra gate in an optimal
 schedule. See `exact_budgets` and `exact_prices` in
-[ExactClocks.lean](../../FTQCLean/FT/Readout/ExactClocks.lean).
+[ExactClocks.lean](../../FTQCLean/FT/Readout/Clocks/ExactClocks.lean).
 
 For the reverse calculation, $A<r$ or $G<rw$ rules out every
 deadline. Otherwise put
@@ -48,7 +48,7 @@ $$a=\min\left(\lfloor A/r\rfloor,\lfloor G/r\rfloor-w+1,2^{q+1}\right),
 
 The fastest clock is
 $\max(L,j+1+\lceil(w-2^j)/a\rceil)$.
-[InverseClock.lean](../../FTQCLean/FT/Readout/InverseClock.lean)
+[InverseClock.lean](../../FTQCLean/FT/Readout/Clocks/InverseClock.lean)
 proves this inversion, including both endpoints. It needs no search
 over deadlines or codes.
 
@@ -104,7 +104,7 @@ Consequently if $T=o(n)$ then both $EA_* /(rn)$ and
 $E(G_*-rw)/(rn)$ tend to $3/4$. The finite inequalities still
 apply at the serial endpoint where the two costs separate. See
 [Productive.lean](../../FTQCLean/FT/Readout/Productive.lean)
-and [PackedCurve.lean](../../FTQCLean/FT/Readout/PackedCurve.lean).
+and [PackedCurve.lean](../../FTQCLean/FT/Readout/Bounds/PackedCurve.lean).
 
 ## Pricing a fixed machine
 
@@ -123,8 +123,8 @@ $$T_*/r\longrightarrow\max(2,1+3/(4s)).$$
 
 Thus the smaller budget determines the leading depth until both
 reach three quarters of the data size. Further hardware cannot
-improve that coefficient. See [HardwareEnvelope.lean](../../FTQCLean/FT/Readout/HardwareEnvelope.lean)
-and [HardwareCurve.lean](../../FTQCLean/FT/Readout/HardwareCurve.lean).
+improve that coefficient. See [HardwareEnvelope.lean](../../FTQCLean/FT/Readout/Bounds/HardwareEnvelope.lean)
+and [HardwareCurve.lean](../../FTQCLean/FT/Readout/Bounds/HardwareCurve.lean).
 
 ## The cheapest wire-time is at the first clock
 
@@ -149,8 +149,8 @@ The proof keeps the same cut $q+1$ in the copy tree even when
 time increases. It gives
 $(d-2)(C-1)<(d-2+T-L)c$ at the later minimum $c$.
 Using $L\le 2(d-2)$ bounds the total savings in control time.
-See [FirstWidth.lean](../../FTQCLean/FT/Readout/FirstWidth.lean),
-[WireTime.lean](../../FTQCLean/FT/Readout/WireTime.lean)
+See [FirstWidth.lean](../../FTQCLean/FT/Readout/Bounds/FirstWidth.lean),
+[WireTime.lean](../../FTQCLean/FT/Readout/Bounds/WireTime.lean)
 and [the tests](../../tests/WireTime.lean). The `rank` command
 reports the exact minimum and the lower bound $m$.
 
@@ -164,23 +164,23 @@ reports the exact minimum and the lower bound $m$.
    that tree growth blocks its early interactions. The site then
    cannot finish. At a feasible deadline the separate copy bound
    for each row gives $c$. See
-   [PackedPeak.lean](../../FTQCLean/FT/Readout/PackedPeak.lean)
-   and [FirstClock.lean](../../FTQCLean/FT/Readout/FirstClock.lean).
+   [PackedPeak.lean](../../FTQCLean/FT/Readout/Bounds/PackedPeak.lean)
+   and [FirstClock.lean](../../FTQCLean/FT/Readout/Clocks/FirstClock.lean).
 2. **Checks.** Normalized words over four symbols give a family
    with both row and site bounds attained. A change of basis keeps
    the number of maximally busy sites small enough for the last
    doubling tick. The odd case uses eight tags and seven missing
-   syndromes. See [PivotPerfect.lean](../../FTQCLean/Stabilizer/PivotPerfect.lean)
-   and [PivotCode.lean](../../FTQCLean/Stabilizer/PivotCode.lean).
+   syndromes. See [PivotPerfect.lean](../../FTQCLean/Stabilizer/CheckCost/Packets/PivotPerfect.lean)
+   and [PivotCode.lean](../../FTQCLean/Stabilizer/CheckCost/Packets/PivotCode.lean).
 3. **Simultaneous scheduling.** Reserve required interactions
    that can exchange order to remove each unwanted sign. Near
    the fastest clock, match the exact row demands while serving
    every maximally busy site. After each such tick the peak drops,
    leaving an ordinary bipartite edge coloring for the middle.
-   [SwitchPlan.lean](../../FTQCLean/FT/Readout/SwitchPlan.lean)
-   and [TightSites.lean](../../FTQCLean/FT/Readout/TightSites.lean)
+   [SwitchPlan.lean](../../FTQCLean/FT/Readout/Clocks/SwitchPlan.lean)
+   and [TightSites.lean](../../FTQCLean/FT/Readout/Bounds/TightSites.lean)
    handle the two constraints together. For $16\le r<64$
-   [FiniteClocks.lean](../../FTQCLean/FT/Readout/FiniteClocks.lean)
+   [FiniteClocks.lean](../../FTQCLean/FT/Readout/Clocks/FiniteClocks.lean)
    checks scalar inequalities on the first four clocks per rank.
    A uniform estimate covers $r\ge64$, and monotonicity handles
    later clocks.

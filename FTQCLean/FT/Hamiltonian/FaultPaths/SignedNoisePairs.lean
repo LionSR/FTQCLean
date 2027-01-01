@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 
 `SignedNoise.Declared.weight` gives a box of level `k + 1` the weight
 `∑_{T ⊆ kids, T has a non-adjacent pair} 2 ^ #T ∏_{c ∈ T} w c`. Two estimates make this weight
-usable (`docs/research/quantum_dephasing_bath.md`, route B, "the probabilistic part"):
+usable (`docs/research/baths/quantum_dephasing_bath.md`, route B, "the probabilistic part"):
 
 * `SignedNoise.Declared.sum_nonAdj_le`: **the weight is at most
   `4 exp (2 ∑ w) ∑_{c ≠ c' not adjacent} w c w c'`**, a sum over pairs.

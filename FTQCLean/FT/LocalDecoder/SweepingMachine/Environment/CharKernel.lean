@@ -17,8 +17,8 @@ A kernel on the words of the circuit is `CharBounded τ` if it is a combination
 `CharBounded` with `τ = ∑_σ |E_e(σ)|` over the signs at its ends (`charBounded_edge`), so the sum
 over the sets of edges touching `Q` that cover `Q` is `CharBounded ((q e^{q²})^#Q)` when the
 couplings satisfy `160 ∑_m |⟨f_l, f_m⟩| ≤ q²` (`charBounded_cover`;
-`docs/research/noncommuting_bath_proof.md`, Lemmas 3 and 6, with the constant `160` in place of
-`96`: the bound of the exponent here does not use the cancellation of the Feynman–Vernon form).
+`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 3 and 6, with the constant `160` in place
+of `96`: the bound of the exponent here does not use the cancellation of the Feynman–Vernon form).
 -/
 
 open Finset Matrix Complex HistoryState
@@ -237,7 +237,8 @@ theorem chi_toSig {e : Finset (Fin T × Slot L)} (C : Finset (Side e))
     exact prod_congr rfl fun v hv => by simp [toSig, (mem_filter.1 hv).2]
 
 /-- **The factor of an edge is a combination of sign monomials at its ends**, with coefficients
-of total modulus at most `∑_σ |E_e(σ)|` (`docs/research/noncommuting_bath_proof.md`, Lemma 3). -/
+of total modulus at most `∑_σ |E_e(σ)|` (`docs/research/baths/noncommuting_bath_proof.md`, Lemma 3).
+-/
 theorem charBounded_edge (f : Fin T × Slot L → H) (e : Finset (Fin T × Slot L)) :
     CharBounded e (∑ σ, ‖edgeFn f e σ‖)
       fun w w' => cexp (edgeExp f e (bitsOf w) (bitsOf w')) - 1 := by
@@ -332,7 +333,8 @@ noncomputable def coverKernel (f : Fin T × Slot L → H) (Q : Finset (Fin T × 
     ∏ e ∈ S, (cexp (edgeExp f e (bitsOf w) (bitsOf w')) - 1)
 
 /-- **The kernel of the covering sets of edges is a combination of sign characters of total
-weight at most `(q e^{q²})^#Q`** (`docs/research/noncommuting_bath_proof.md`, Lemmas 3 and 6). -/
+weight at most `(q e^{q²})^#Q`** (`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 3 and 6).
+-/
 theorem charBounded_cover (f : Fin T × Slot L → H) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     (hf : ∀ x, 160 * ∑ m, ‖⟪f x, f m⟫_ℂ‖ ≤ q ^ 2) (Q : Finset (Fin T × Slot L)) :
     CharBounded univ ((q * Real.exp (q ^ 2)) ^ #Q) (coverKernel f Q) := by

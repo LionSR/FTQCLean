@@ -9,7 +9,8 @@ import Mathlib.Algebra.Order.Field.GeomSum
 /-!
 # Stage 2 of the quantum Hamming bound for every `t`: the crude count and the ratio `E(s)`
 
-This is Stage 2 of `docs/research/qhb_crude_route.md` (§§5, 11, 13). The target is Zhang–Chen,
+This is Stage 2 of `docs/research/quantum-hamming/qhb_crude_route.md` (§§5, 11, 13). The target is
+Zhang–Chen,
 *Degeneracy Cannot Violate the Quantum Hamming Bound* (arXiv:2606.15558), Theorem 1: every qubit
 code `((n, K, d))` with `K > 1` has `K V_t(n) ≤ 2ⁿ`. `QCode.hamming_bound_of_lloyd` reduces
 this to `V_t(n) B_t(n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t`, where `B = QHBGen.B` is the crude count.
@@ -231,7 +232,7 @@ theorem volume_le (t n : ℕ) (htn : t ≤ n) (hρ : (t : ℝ) < 3 * (n - t + 1 
   push_cast
   exact sum_congr rfl fun j _ => by rw [w]
 
-/-- **The ratio bound `E(s)`** of `docs/research/qhb_crude_route.md` §13:
+/-- **The ratio bound `E(s)`** of `docs/research/quantum-hamming/qhb_crude_route.md` §13:
 `E(s) = w_t(n) ρ₀/(ρ₀ - 1) · Bb(s) / (w_t(n-1) Λ(s))²`, with `ρ₀/(ρ₀ - 1) = R₀/(R₀ - t)`,
 `R₀ = 3 (n - t + 1)`, and `Λ` the product of Stage 1 (`QHBCrude.Λ`). -/
 noncomputable def E (t n s : ℕ) : ℝ :=
@@ -295,8 +296,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QCode (ι → F2))
 
 /-- **The quantum Hamming bound from `E(s) ≤ 1`**: if `n ≥ 6t - 1` and `E(s) ≤ 1` for
 `1 ≤ s ≤ 2t`, then every qubit code of distance at least `2t + 1` and positive dimension `K`
-has `K V_t(n) ≤ 2ⁿ`. Stages 3–5 of `docs/research/qhb_crude_route.md` prove `E(s) ≤ 1`, and
-Rains' bound gives `n ≥ 6t - 1`. -/
+has `K V_t(n) ≤ 2ⁿ`. Stages 3–5 of `docs/research/quantum-hamming/qhb_crude_route.md` prove
+`E(s) ≤ 1`, and Rains' bound gives `n ≥ 6t - 1`. -/
 theorem hamming_bound_of_E_le_one (t : ℕ) (ht : 1 ≤ t) (hQ : Q ≠ ⊥)
     (hd : DistGE (X := fun _ : ι => F2) Q (2 * t + 1))
     (hn : 6 * t ≤ Fintype.card ι + 1)

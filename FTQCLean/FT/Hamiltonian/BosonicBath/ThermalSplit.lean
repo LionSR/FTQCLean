@@ -14,7 +14,7 @@ For a quasi-free state with covariance `T`, the kernel on pairs of histories is 
 vacuum (`T = 1`) times `exp(−Re⟨Δ, (T − 1) Δ⟩ / 4)`, where `Δ` is the difference of the couplings
 of the two histories (`kernel_split`). If the thermal excess `Re⟨f_l, (T − 1) f_m⟩ / 2` is the
 covariance `∑_c w_lc w_mc` of a classical Gaussian field, this factor is the mean of the classical
-kicks of the field (`integral_fieldChar_eq`) (`docs/research/noncommuting_bath_proof.md`,
+kicks of the field (`integral_fieldChar_eq`) (`docs/research/baths/noncommuting_bath_proof.md`,
 Lemma 2). No commutation of the couplings is assumed.
 
 * `vacKernel`: the kernel of the vacuum on pairs of histories.

@@ -11,7 +11,7 @@ import FTQCLean.Quantum.Code.Qudit.HammingBound
 Tools for the qutrit lengths `72t/17 < n < 1 + 373t/84` (Zhang–Chen, arXiv:2606.22538v2,
 eq. (8)), where the quantum Hamming bound needs the quadratic-filtered Lloyd square
 `f_i = h(i) L(i)²`, `h(i) = (n − i)(9i + n + 7t − 1)` (their eq. (9)). Plan and numbers:
-`docs/research/qhb_qudit_q3_routes.md`. The estimates using these identities are in
+`docs/research/quantum-hamming/qhb_qudit_q3_routes.md`. The estimates using these identities are in
 `QutritCore.lean`. The unconditional qutrit theorem is in `Qutrit.lean`.
 
 * `QuditBridge.krawtchouk_dual`: the dual recurrence

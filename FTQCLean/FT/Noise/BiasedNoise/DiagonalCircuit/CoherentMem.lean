@@ -9,8 +9,8 @@ import FTQCLean.FT.Noise.BiasedNoise.DiagonalCircuit.ECPlaced
 # The good part of the memory extended rectangle under coherent dephasing faults
 
 The Hilbert-space meaning of the good part (part (c2) of
-`docs/research/biased-hamiltonian-plan.md`) for the memory extended rectangle of the phase code
-built from `|+⟩` preparations, `CZ` and `X` measurements (`PhaseCodeThreshold.ExRec.mem`).
+`docs/research/baths/biased-hamiltonian-plan.md`) for the memory extended rectangle of the phase
+code built from `|+⟩` preparations, `CZ` and `X` measurements (`PhaseCodeThreshold.ExRec.mem`).
 
 In the expansion of the noisy circuit into fault paths (Aliferis–Preskill, arXiv:0710.1301,
 Section 4; `BiasedHam.location_decomposition`), the operator of a location splits as
@@ -182,7 +182,7 @@ theorem toF2_Z_eq_sum (ρ : ECLoc t ⊕ ECLoc t → Pat) (k : ℕ) (q : Q) :
     simp [Z, hk]
 
 /-- **The good part of the memory extended rectangle under coherent dephasing faults** (part (c2)
-of `docs/research/biased-hamiltonian-plan.md`; the support form of Aliferis–Preskill,
+of `docs/research/baths/biased-hamiltonian-plan.md`; the support form of Aliferis–Preskill,
 arXiv:0710.1301, Lemma 2, for the records of `PhaseCodeThreshold.ExRec.mem`).
 
 Let the input `Ψ` of qubits and bath be arbitrary on the data block `D₁`, with the block `A₁` and

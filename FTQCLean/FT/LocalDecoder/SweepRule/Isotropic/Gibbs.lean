@@ -14,7 +14,7 @@ Configurations are the subsets `ζ` of a finite set `B` of faces of the plane, w
 There are no errors outside `B`.
 
 * `sum_opBox`: the updates with the probabilities `heat u l` leave the weight invariant (Lemma 3 of
-  `docs/research/dklp_no_threshold.md`).
+  `docs/research/surface-memory/dklp_no_threshold.md`).
 * `density`: for `u > 1`, small `l` and a small boundary most of `B` is covered in the mean
   (Lemma 6). The proof uses only convexity of the exponential function and a count of the
   configurations by their pairs of different neighbours. No contours are used.

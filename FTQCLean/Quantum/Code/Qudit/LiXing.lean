@@ -9,11 +9,11 @@ import FTQCLean.Quantum.Code.Enumerators.QuditEnumerator
 # The Li–Xing linear program and the two-centre identity for qudit codes
 
 The two general ingredients of the crude route to the quantum Hamming bound
-(`docs/research/qhb_crude_route.md`, `docs/research/qhb_qudit_uniform.md`), for codes on `n`
-qudits of any dimension `d`, with the Krawtchouk polynomials `K_j = krawtchouk (d² − 1) n j` of
-the alphabet of `d²` Pauli letters. They are the qudit versions of `QCode.liXing` and
-`Pauli.sum_lloyd_sq_mul_krawtchouk` (Zhang–Chen, arXiv:2606.15558, the Li–Xing theorem and
-eq. (3), stated there for qubits).
+(`docs/research/quantum-hamming/qhb_crude_route.md`,
+`docs/research/quantum-hamming/qhb_qudit_uniform.md`), for codes on `n` qudits of any dimension `d`,
+with the Krawtchouk polynomials `K_j = krawtchouk (d² − 1) n j` of the alphabet of `d²` Pauli
+letters. They are the qudit versions of `QCode.liXing` and `Pauli.sum_lloyd_sq_mul_krawtchouk`
+(Zhang–Chen, arXiv:2606.15558, the Li–Xing theorem and eq. (3), stated there for qubits).
 
 * `QCode.quditLiXing`: **the Li–Xing bound.** Let `f ≥ 0` on `{0, …, n}` with `f 0 > 0`, and
   `F j = ∑_{i ≤ n} f i K_i(j)`. If `F j ≤ 0` for `δ ≤ j ≤ n` and `F j ≤ λ f j` for `j < δ`, then
@@ -25,8 +25,8 @@ eq. (3), stated there for qubits).
 
 With `f = L_t²` these reduce the qudit quantum Hamming bound to the crude inequality
 `V_t(n) c(s) ≤ L_t(s)²` (`FTQCLean.Quantum.Code.Qudit.Crude` bounds `c(s)`). The analysis that
-proves the crude inequality for every `d ≥ 5` (`docs/research/qhb_qudit_uniform.md`) is not in
-Lean.
+proves the crude inequality for every `d ≥ 5` (`docs/research/quantum-hamming/qhb_qudit_uniform.md`)
+is not in Lean.
 -/
 
 open Finset Module

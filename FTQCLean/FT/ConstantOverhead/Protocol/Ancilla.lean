@@ -20,7 +20,7 @@ event of the concatenated computation, whose probability is made small by the ch
 
 This file states the quality of a supplied ancilla pair (`CircuitMemory.AncillaQuality`) and the
 unencoding step as an interface at the level of Pauli errors of the output block; the Steane
-unencoding tower of `FT/Tower/Unencode*.lean` constructs it.
+unencoding tower of `FT/Tower/Unencode/` constructs it.
 
 ## Main definitions
 

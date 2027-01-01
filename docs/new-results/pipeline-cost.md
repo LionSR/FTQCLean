@@ -32,7 +32,7 @@ required. Outside the stated region the formula remains a lower
 bound, and the row condition $w_j\le 2^{T-1}$ is also necessary
 for $T>0$.
 
-[PipelineCost.lean](../../FTQCLean/FT/Readout/PipelineCost.lean)
+[PipelineCost.lean](../../FTQCLean/FT/Readout/Bounds/PipelineCost.lean)
 proves `PauliReadout.demand_iff` and `PauliReadout.optimal_tree_gates`.
 The lower bound applies to arbitrary interleavings. Each early
 interaction forgoes a chance to double a copy. At most $2^q$
@@ -49,7 +49,7 @@ $T>q$ their sum equals $2^q+(T-q-1)a$. This is exactly the upper
 bound from the cut at $q$. The loss compared with having all $a$
 copies from the start is between $(q-1)a$ and $qa$ ports.
 
-[VariableSlots.lean](../../FTQCLean/FT/Readout/VariableSlots.lean)
+[VariableSlots.lean](../../FTQCLean/FT/Readout/Clocks/VariableSlots.lean)
 proves a more general scheduling result. The first $h$ ticks can have
 arbitrary capacities up to the final width of each row. At an early
 tick, schedule only the deficit left by later ticks. Every positive
@@ -71,8 +71,8 @@ fit in $\lceil r/c\rceil$ additional layers. If each has at least
 $r-1$ copies, one extra layer always suffices. Assign the pair
 $j,k$ the colour $j+k\bmod r$, batch colours by port, and use the
 same tick at the two endpoints. With $r-1$ ports one may instead
-give each partner a different physical copy. [PairClock.lean](../../FTQCLean/FT/Readout/PairClock.lean)
-proves these scheduling bounds. [LateSigns.lean](../../FTQCLean/FT/Readout/LateSigns.lean)
+give each partner a different physical copy. [PairClock.lean](../../FTQCLean/FT/Readout/Clocks/PairClock.lean)
+proves these scheduling bounds. [LateSigns.lean](../../FTQCLean/FT/Readout/Clocks/LateSigns.lean)
 proves unitarity and `PauliReadout.Schedule.late_extract`, the exact
 output identity on arbitrary input states. The correction tail
 preserves the width optimum.
@@ -85,7 +85,7 @@ copies of 656. Even giving **all** groups the same width $c(656,T)$
 costs at most eleven controls more than any competing pipelined
 schedule at the same deadline, over all distance-three stabilizers
 with this payload, including redundant checks.
-[BalancedCost.lean](../../FTQCLean/FT/Readout/BalancedCost.lean)
+[BalancedCost.lean](../../FTQCLean/FT/Readout/Bounds/BalancedCost.lean)
 proves `Light1000.every_deadline` and `Light1000.within_eleven`.
 
 | $T$ | Optimum for the balanced presentation | Common width total | Common width CZ layers, at most |

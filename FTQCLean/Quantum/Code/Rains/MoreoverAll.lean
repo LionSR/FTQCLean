@@ -24,9 +24,9 @@ code) is not proved.
 
 ## The certificate
 
-The proof is `docs/research/rains_moreover_every_t.md`. The certificate of the shadow linear
+The proof is `docs/research/rains/rains_moreover_every_t.md`. The certificate of the shadow linear
 program for `K = 3` (`QCode.not_distGE_of_shadowLPK`) is the family of
-`docs/research/rains_thm15_proof.md` §10 (`a = 16t/3`, `b = (76t + 30)/15`). Its weights, read
+`docs/research/rains/rains_thm15_proof.md` §10 (`a = 16t/3`, `b = (76t + 30)/15`). Its weights, read
 backwards, are the coefficients of `(15 + 18X + 20X² + 46X³ + 29X⁴)(1 − X²)^{−2t−2}` (bound,
 `RainsK3.wB`) and of `4(7X + 9X³ + 16X⁴)(1 − X²)^{−2t−2}` (shadow, `RainsK3.wS`).
 

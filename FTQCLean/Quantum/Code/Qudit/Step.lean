@@ -9,8 +9,8 @@ import FTQCLean.Quantum.Code.Qudit.Crude
 # The step inequality for the qudit crude count
 
 Part of the proof of the crude inequality `V_t(n) B_c(t, n, s) ≤ L_t(s)²` for `c ≥ 24`
-(`docs/research/qhb_qudit_uniform.md`, §§3–4), which gives the qudit quantum Hamming bound
-(`QCode.quditHammingBound`, `Cert.lean`).
+(`docs/research/quantum-hamming/qhb_qudit_uniform.md`, §§3–4), which gives the qudit quantum Hamming
+bound (`QCode.quditHammingBound`, `Cert.lean`).
 
 * `QuditStep.Bq_eq`, `Bq_eq_right`: the crude count as partial sums of coefficients of
   `G = (1 + cX²)^a (2 + (c−1)X)^s`; with `M = 2t − s`, `B(s) = F(M+1) + c F(M−1)` and

@@ -51,7 +51,7 @@ substantial resources in a finite design.
 ## Finite designs
 
 For ten million rounds, lifetime ten and target $2^{-40}$, the following
-sizes pass the rational test in [LeakageMisses.lean](../../tests/LeakageMisses.lean).
+sizes pass the rational test in [LeakageMisses.lean](../../tests/Leakage/Misses.lean).
 
 | Start probability | Miss probability | Sufficient side | Wires |
 | ---: | ---: | ---: | ---: |
@@ -65,7 +65,7 @@ sizes pass the rational test in [LeakageMisses.lean](../../tests/LeakageMisses.l
 
 The last row is optimal even with uncompressed reports. The last two
 rows both beat the record-only lower bound of 324 wires from
-[FT/Counting/Leakage/Optimum.lean](../../tests/LeakageOptimum.lean). The other
+[FT/Counting/Leakage/Optimum.lean](../../tests/Leakage/Optimum.lean). The other
 sufficient sides need not be optimal.
 
 ## Why the square root is necessary

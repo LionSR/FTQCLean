@@ -17,10 +17,11 @@ Zhang and Chen (*Degeneracy Cannot Violate the Quantum Hamming Bound*, arXiv:260
 where Eq. (1) is `K V_t(n) ≤ 2ⁿ`, `V_t(n) = ∑_{j ≤ t} 3^j (n choose j)` and `t = ⌊(d − 1)/2⌋`.
 
 `QCode.hamming_bound_of_six_mul_sub_one_le'` proves this for every `t ≥ 1` and every length
-`n ≥ 6t − 1`, degenerate codes included, by the crude route of `docs/research/qhb_crude_route.md`:
-the finite checks of Stage 5 (`QHBStage5.E_lt_one_at_n0`, `2 ≤ t ≤ 59`) discharge the hypothesis
-`QCode.Stage5` of `QCode.hamming_bound_of_six_mul_sub_one_le`. The even distance `d = 2t + 2`
-follows as in the source (`QCode.hamming_bound_of_six_mul_sub_one_le_even`).
+`n ≥ 6t − 1`, degenerate codes included, by the crude route of
+`docs/research/quantum-hamming/qhb_crude_route.md`: the finite checks of Stage 5
+(`QHBStage5.E_lt_one_at_n0`, `2 ≤ t ≤ 59`) discharge the hypothesis `QCode.Stage5` of
+`QCode.hamming_bound_of_six_mul_sub_one_le`. The even distance `d = 2t + 2` follows as in the source
+(`QCode.hamming_bound_of_six_mul_sub_one_le_even`).
 
 **Not proved here:** the lengths `n < 6t − 1`. Rains' bound (quant-ph/9611001, Theorem 15) says
 that no code `((n, K ≥ 2, 2t + 1))` exists there. It is in the library for `t ≤ 9`

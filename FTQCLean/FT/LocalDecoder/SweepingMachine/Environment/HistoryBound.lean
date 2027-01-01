@@ -11,9 +11,10 @@ import FTQCLean.FT.LocalDecoder.SweepingMachine.Environment.TwoSidedTrace
 
 The state of pairs of histories of the circuit, with a kernel that is realized by unitaries on an
 environment and a unit vector, restricted to the fault paths that contain `Q` on the ket and `Q'`
-on the bra, has trace norm at most `p ^ #Q · p ^ #Q'` (`docs/research/noncommuting_bath_proof.md`,
-Lemma 5). The kernel needs to be realized only on the words of the circuit, which list its periods
-once each (`msupp_histPaths`). No positivity of the kernel is used beyond the realization.
+on the bra, has trace norm at most `p ^ #Q · p ^ #Q'`
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 5). The kernel needs to be realized only on
+the words of the circuit, which list its periods once each (`msupp_histPaths`). No positivity of the
+kernel is used beyond the realization.
 
 * `gammaForm_congr`, `pairHist_congr`: only the words of the support enter.
 * `pairHist_realized₂`: **a kernel realized by two evaluations is a state of pairs of vectors.**
@@ -205,7 +206,7 @@ theorem nsq_realVec_le {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : �
   rw [nsq_correction]
   exact h1
 
-/-- **The decoupled bath is a contraction** (`docs/research/noncommuting_bath_proof.md`,
+/-- **The decoupled bath is a contraction** (`docs/research/baths/noncommuting_bath_proof.md`,
 Lemma 5). If the kernel `Γ` is realized on the words of the circuit by unitary letters `φ` (ket)
 and `φ'` (bra) and a unit vector `Ω`, the state of pairs of histories of the paths that contain
 `Q` on the ket and `Q'` on the bra has trace norm at most `p ^ #Q · p ^ #Q'`. -/

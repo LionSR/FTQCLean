@@ -144,9 +144,9 @@ The resource comparison theorems are in `PauliReadout.Cubic`.
 
 | Result | Proofs |
 | --- | --- |
-| Two scales | [`CubicSurplus` and `trial_second`](../../FTQCLean/Stabilizer/TotalGates/Cubic.lean), [`demand_limit` and `price_limit`](../../FTQCLean/Stabilizer/TotalGates/CubicDemand.lean), [`overhead_small`](../../FTQCLean/Stabilizer/TotalGates/CubicPrice.lean) |
+| Two scales | [`CubicSurplus` and `trial_second`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/Cubic.lean), [`demand_limit` and `price_limit`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/CubicDemand.lean), [`overhead_small`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/CubicPrice.lean) |
 | Feasible and excluded savings | [`premium_fits`, `total_fits`, `premium_excluded` and `total_excluded`](../../FTQCLean/FT/Readout/TotalGates/Cubic.lean) |
 | Optimized costs | [`premium_bounds`, `total_bounds`, `difference` and `difference_theta`](../../FTQCLean/FT/Readout/TotalGates/CubicBounds.lean), [`power_theta`](../../FTQCLean/FT/Readout/TotalGates/CubicPower.lean) |
-| Changing the allowances | [`first_shift`](../../FTQCLean/Stabilizer/TotalGates/CubicTransfer.lean), [`adjusted`, `shifted` and `discount`](../../FTQCLean/FT/Readout/TotalGates/CubicTransfer.lean) |
+| Changing the allowances | [`first_shift`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/CubicTransfer.lean), [`adjusted`, `shifted` and `discount`](../../FTQCLean/FT/Readout/TotalGates/CubicTransfer.lean) |
 | One direct circuit | [`Advantage.of_prices`, `advantage` and `discounted_advantage`](../../FTQCLean/FT/Readout/TotalGates/CubicWitness.lean), [integer tests](../../tests/CubicReadout.lean) |
-| Exact minima | [`lengthMargin` and `min_shift`](../../FTQCLean/Stabilizer/TotalGates/CubicMinimum.lean), [`extra_bounds`, `extra_unbounded`, `extra_theta` and `extra_cubic`](../../FTQCLean/FT/Readout/TotalGates/CubicMinimum.lean) |
+| Exact minima | [`lengthMargin` and `min_shift`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/CubicMinimum.lean), [`extra_bounds`, `extra_unbounded`, `extra_theta` and `extra_cubic`](../../FTQCLean/FT/Readout/TotalGates/CubicMinimum.lean) |

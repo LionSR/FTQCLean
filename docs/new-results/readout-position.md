@@ -135,10 +135,10 @@ The names below are in `StabCode.Work` unless otherwise stated.
 
 | Result | Main declarations |
 | --- | --- |
-| Endpoint cuts | [`Symp.Checks.Corners.SitePartition.high_cuts`](../../FTQCLean/Stabilizer/FourthRoot/EndpointCut.lean), [`PositionWindow.height`](../../FTQCLean/Stabilizer/FourthRoot/PeakHeight.lean) |
-| Three positions | [`premium_position_shift`](../../FTQCLean/Stabilizer/FourthRoot/Position.lean), [`positionDemand`, `positionRoot`, `premium_thirds_lower`](../../FTQCLean/Stabilizer/FourthRoot/Thirds.lean) |
-| Total cost and single panels | [`totalWork_thirds`, `Symp.Checks.TripartiteLatin.Sharp.premium_gap`, `Sharp.total_gap`](../../FTQCLean/Stabilizer/TotalGates/Thirds.lean) |
-| Counting | [`Thirds.offset_card`, `highOffsets_bounds`, `highOffsets_half`](../../FTQCLean/Stabilizer/FourthRoot/Frequency.lean) |
-| Certificate density | [`Thirds.fraction_bound`, `Thirds.density`](../../FTQCLean/Stabilizer/FourthRoot/Distribution.lean) |
-| Joint price thresholds | [`thirds_cost`, `gateFraction_liminf`, `gateFraction_half`, `gateFraction_one`](../../FTQCLean/Stabilizer/TotalGates/Distribution.lean) |
+| Endpoint cuts | [`Symp.Checks.Corners.SitePartition.high_cuts`](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/EndpointCut.lean), [`PositionWindow.height`](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/PeakHeight.lean) |
+| Three positions | [`premium_position_shift`](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Position.lean), [`positionDemand`, `positionRoot`, `premium_thirds_lower`](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Thirds.lean) |
+| Total cost and single panels | [`totalWork_thirds`, `Symp.Checks.TripartiteLatin.Sharp.premium_gap`, `Sharp.total_gap`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/Thirds.lean) |
+| Counting | [`Thirds.offset_card`, `highOffsets_bounds`, `highOffsets_half`](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Frequency.lean) |
+| Certificate density | [`Thirds.fraction_bound`, `Thirds.density`](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Distribution.lean) |
+| Joint price thresholds | [`thirds_cost`, `gateFraction_liminf`, `gateFraction_half`, `gateFraction_one`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/Distribution.lean) |
 | Examples | [Positions and counts](../../tests/ReadoutPosition.lean), [single panels](../../tests/TripartiteLatin.lean), [unequal panels](../../tests/UnequalLatin.lean) |

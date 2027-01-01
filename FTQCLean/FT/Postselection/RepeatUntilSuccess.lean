@@ -18,7 +18,7 @@ shows that repeat-until-success turns a postselected unit that rejects with ampl
 `r < 1`, for every bath state, into a factory whose output is close to a correct one **in operator
 norm, with only the factor `1 / (1 - r)`**. For AGP's preparations `r < 1` is not proved: the
 crude bound `(1 + q) ^ L - 1` needs `q L < ln 2` (see
-`docs/research/coherent_teleportation_scoping.md`).
+`docs/research/coherent-noise/coherent_teleportation_scoping.md`).
 
 ## The model
 
@@ -55,7 +55,8 @@ crude bound `(1 + q) ^ L - 1` needs `q L < ln 2` (see
   after the last check is never detected, so the correct outputs are defined through the code
   states (`corr`), as an ideal decoder would see them. Using factories inside AGP's architecture
   needs a coherent version of the level reduction of the teleportation gadgets (AGP, Lemma 6 and
-  Section 9). The library does not have it. See `docs/research/coherent_postselection.md`, (F).
+  Section 9). The library does not have it. See
+  `docs/research/postselection/coherent_postselection.md`, (F).
 * The input of each attempt is the checked magic state `ψ` itself, as in `stage_bound`;
   injection and the other stages of cultivation are not covered.
 

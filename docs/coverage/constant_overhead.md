@@ -58,7 +58,7 @@ The library already contains the following.
   - the independence of the LDPC noise from the factory noise. The weight is a product `v x · runWeight y`, which adversarial local stochastic noise does not provide.
 - `FT/Hamiltonian/NonMarkovian/PowerLawThreshold.lean`. This holds the AKP thresholds (`akp_tower`, `akp_threshold`), whose level reductions are hypotheses.
 
-**Concatenation tower.** This is `FT/Tower/`, with layers described in `docs/tower_layers.md`. The interface is `Gadgets` (`Compile.lean`) and `Gadgets.Certificate`. The theorem is `Gadgets.Certificate.toleratesRate`, with `totalVariationDistance_out_ideal_le` giving error at most `|C₀| p (C(A,2) p)^{2^l−1}`. The one-level step is `levelReduces_compile`, at rate `C(exRecBound, 2) q²`. Its constant does not depend on the circuit. The CSS instance is `CSS.certificate`; the Steane instance is `Steane.steane_toleratesRate`.
+**Concatenation tower.** This is `FT/Tower/`, with layers described in `docs/guide/tower_layers.md`. The interface is `Gadgets` (`Compile.lean`) and `Gadgets.Certificate`. The theorem is `Gadgets.Certificate.toleratesRate`, with `totalVariationDistance_out_ideal_le` giving error at most `|C₀| p (C(A,2) p)^{2^l−1}`. The one-level step is `levelReduces_compile`, at rate `C(exRecBound, 2) q²`. Its constant does not depend on the circuit. The CSS instance is `CSS.certificate`; the Steane instance is `Steane.steane_toleratesRate`.
 
 Restrictions of the tower:
 

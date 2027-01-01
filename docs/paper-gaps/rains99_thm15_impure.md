@@ -20,7 +20,7 @@
 - in Lean for `t ≤ 3` (`QCode.not_distGE_{three,five,seven}_of_card_le_*`);
 - for `t ≤ 7`, by the certificates of `StabCode.rains_odd`, which are general-code certificates.
 
-Not checked: whether [6] as published, the IEEE 1999 version or Nebe–Rains–Sloane contains a proof of the impure case. See `docs/research/rains_thm15.md`.
+Not checked: whether [6] as published, the IEEE 1999 version or Nebe–Rains–Sloane contains a proof of the impure case. See `docs/research/rains/rains_thm15.md`.
 
 **Lean.** `QCode.six_mul_sub_one_le_card` (`FTQCLean/Quantum/Code/Rains/General.lean`) proves the
 bound for every qubit code with `K ≥ 2` and `1 ≤ t ≤ 9`.

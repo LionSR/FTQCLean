@@ -19,7 +19,7 @@ or 4 of its edges are marked, flip it with probability 1/2 if 2 are marked, and 
 * `used`: the faults of an adversary who uses a hit only to create an error in the plane.
 * `errors_used`: with these faults the errors stay in the plane and follow `run`.
 
-The proof on paper is in `docs/research/dklp_no_threshold.md`, Sections 1 and 2.
+The proof on paper is in `docs/research/surface-memory/dklp_no_threshold.md`, Sections 1 and 2.
 -/
 
 open Finset

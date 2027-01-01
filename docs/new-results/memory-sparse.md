@@ -31,7 +31,7 @@ The lower certificate has factor one. The optimum for $\beta>1/2$ remains open h
 
 ## Exact examples
 
-[FT/Memory/BlockSize/Sparse.lean](../../tests/MemorySparse.lean) gives three exact finite minima with $10^{12}$ stages and risk $2^{-40}$. The single-error code meets packing at the required rate. These examples use a sharper test than the uniform log inequalities above.
+[FT/Memory/BlockSize/Sparse.lean](../../tests/Memory/Sparse.lean) gives three exact finite minima with $10^{12}$ stages and risk $2^{-40}$. The single-error code meets packing at the required rate. These examples use a sharper test than the uniform log inequalities above.
 
 | Requested rate | Physical noise | Minimum length | Independent checks |
 | ---: | ---: | ---: | ---: |
@@ -43,7 +43,7 @@ These are different targets. The comparison illustrates the granularity needed f
 
 ## Lean files
 
-* [FT/Memory/CheckBudget/Aligned.lean](../../FTQCLean/FT/MemoryAligned.lean) and [FT/Memory/BlockSize/Sparse.lean](../../FTQCLean/FT/MemorySparse.lean) prove alignment and the finite interval.
-* [FT/Memory/BlockSize/Few.lean](../../FTQCLean/FT/MemoryFew.lean), `HighRate.few`, `HighRate.one_step` and `PowerNoise.one_step` treat fixed radii.
-* [FT/Memory/CheckBudget/GridScale.lean](../../FTQCLean/FT/MemoryGridScale.lean) and [FT/Memory/CheckBudget/GridRun.lean](../../FTQCLean/FT/MemoryGridRun.lean) prove the grid cost constants and the crossover, including `SparseRun.interval`, `SparseRun.cheaper_limit` and `PowerNoise.power_saving`.
-* [FT/Memory/BlockSize/Single.lean](../../FTQCLean/FT/MemorySingle.lean), `exact_density_of_code` and `exact_density_single` give exact minima at fixed rate.
+* [FT/Memory/CheckBudget/Aligned.lean](../../FTQCLean/FT/Memory/CheckBudget/Aligned.lean) and [FT/Memory/BlockSize/Sparse.lean](../../FTQCLean/FT/Memory/BlockSize/Sparse.lean) prove alignment and the finite interval.
+* [FT/Memory/BlockSize/Few.lean](../../FTQCLean/FT/Memory/BlockSize/Few.lean), `HighRate.few`, `HighRate.one_step` and `PowerNoise.one_step` treat fixed radii.
+* [FT/Memory/CheckBudget/GridScale.lean](../../FTQCLean/FT/Memory/CheckBudget/GridScale.lean) and [FT/Memory/CheckBudget/GridRun.lean](../../FTQCLean/FT/Memory/CheckBudget/GridRun.lean) prove the grid cost constants and the crossover, including `SparseRun.interval`, `SparseRun.cheaper_limit` and `PowerNoise.power_saving`.
+* [FT/Memory/BlockSize/Single.lean](../../FTQCLean/FT/Memory/BlockSize/Single.lean), `exact_density_of_code` and `exact_density_single` give exact minima at fixed rate.

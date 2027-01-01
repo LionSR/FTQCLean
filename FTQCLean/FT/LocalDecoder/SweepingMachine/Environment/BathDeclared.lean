@@ -10,7 +10,7 @@ import FTQCLean.FT.LocalDecoder.SweepingMachine.Environment.DeclaredRecursion
 # Declared boxes of the Gaussian field: the means of the weights and the forced locations
 
 This file puts the boxes of `BoxHierarchyNonAdj.lean` and the causes of `BoxCauses.lean` into the
-recursion of `DeclaredRecursion.lean` (`docs/research/quantum_dephasing_bath.md`, route B).
+recursion of `DeclaredRecursion.lean` (`docs/research/baths/quantum_dephasing_bath.md`, route B).
 
 * `boxWeight K R θ t c₀ x k b`: the weight of the box `b` of level `k` for the field `x`, with the
   cap `t` and the weight `c₀` of a box of level `0` that is not declared.

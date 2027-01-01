@@ -16,11 +16,11 @@ This file extends `FTQCLean.FT.ExRec.MalignantPairsAmplitude` and
 
 1. **AGP Lemma 10 for overlapping truncated multi-block exRecs and multi-level towers, with exact
    leading coefficients** (Aliferis–Gottesman–Preskill, arXiv:quant-ph/0504218v3, §11.5,
-   eqs. (78)–(79); completing steps 2–3 of `docs/research/coherent_exact_coefficients.md`).
-   `MalignantPairsAmplitude.lean` proved eqs. (78)–(79) only for pairwise disjoint Recs and at a
-   single level, leaving overlapping exRecs ("the argument also works for overlapping rectangles",
-   stated without proof by AGP) and multi-level recursion open.
-   We generalize the exploration-and-exact-pivot-count argument of
+   eqs. (78)–(79); completing steps 2–3 of
+   `docs/research/coherent-noise/coherent_exact_coefficients.md`). `MalignantPairsAmplitude.lean`
+   proved eqs. (78)–(79) only for pairwise disjoint Recs and at a single level, leaving overlapping
+   exRecs ("the argument also works for overlapping rectangles", stated without proof by AGP) and
+   multi-level recursion open. We generalize the exploration-and-exact-pivot-count argument of
    `FT/Tower/Coherent/ExactCoeff.lean` (`AmplitudeRep.hasRep_of_pivot_card`) to any monotone local
    badness criterion `Crit : Loc → Finset Site → Prop` under Procedure 14.1
    (`DagExRec.Wiring.badCrit`, `exactSumCrit_le`, `norm_sum_superset_badCrit_le`,

@@ -9,9 +9,10 @@ import FTQCLean.FT.LocalDecoder.Lake.InfRuns
 # Background noise under Lake's rule at infinite message speed: deterministic part
 
 This file starts the probabilistic part of the argument against Lake's Conjecture 1
-(arXiv:2506.03266, eq. (104); `docs/research/lake_conjecture2.md`). The decoder is `LakeInf.step`
-(`FTQCLean.FT.LocalDecoder.Lake.InfRuns`): every anyon moves one site towards the nearer of its
-neighbouring anyons. Here are the two deterministic facts that the multi-scale argument rests on.
+(arXiv:2506.03266, eq. (104); `docs/research/lake/lake_conjecture2.md`). The decoder is
+`LakeInf.step` (`FTQCLean.FT.LocalDecoder.Lake.InfRuns`): every anyon moves one site towards the
+nearer of its neighbouring anyons. Here are the two deterministic facts that the multi-scale
+argument rests on.
 
 * **Linear erosion** (`LakeInf.step_subset_Ico`, `LakeInf.iterate_step_eq_empty`): an error set
   inside `[c, d)`, evolving alone, lies in `[c + t, d - t)` after `t` steps. So it never leaves

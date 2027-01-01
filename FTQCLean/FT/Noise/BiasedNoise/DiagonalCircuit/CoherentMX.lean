@@ -152,7 +152,7 @@ theorem lq_eq (l : Loc t) (h : two t l = false) : M.q₂ l = M.q₁ l := by
   · exact M.E₂.lq_eq l h
 
 /-- **The good part of the logical `X̄` measurement extended rectangle under coherent dephasing
-faults** (part (c2) of `docs/research/biased-hamiltonian-plan.md`; the support form of
+faults** (part (c2) of `docs/research/baths/biased-hamiltonian-plan.md`; the support form of
 Aliferis–Preskill, arXiv:0710.1301, Lemma 2, for the records of `PhaseCodeThreshold.ExRec.measX`).
 
 Let the input `Ψ` of qubits and bath have the logical value `x` (be supported on `par_{D₁} = x`)

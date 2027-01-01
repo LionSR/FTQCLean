@@ -26,7 +26,7 @@ The faults of the exRecs of `T` then weigh `K q`, the others `2 K q`
 (`DagExRec.Wiring.exactSum_le`), and the level map becomes
 `p'' = C(A, t + 1) (K q) ^ (t + 1) (1 + K q) ^ (2 A)` (`norm_sum_superset_bad_le_exactRate`).
 For the Clifford tower (`t = 1`, `A = 810`) this is about `C(810, 2) q²` near the threshold, against
-`32 C(810, 2) q²` (plan and numbers: `docs/research/coherent_exact_coefficients.md`).
+`32 C(810, 2) q²` (plan and numbers: `docs/research/coherent-noise/coherent_exact_coefficients.md`).
 
 ## Main statements
 

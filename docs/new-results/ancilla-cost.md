@@ -79,17 +79,17 @@ It makes no circuit-noise or geometric locality claim.
 
 ## Lean statements
 
-* [LatinCorner](../../FTQCLean/Stabilizer/LatinCorner.lean) and
-  [SquareRootUpper](../../FTQCLean/Stabilizer/SquareRootUpper.lean) prove
+* [LatinCorner](../../FTQCLean/Stabilizer/CheckCost/LatinSquare/Corner.lean) and
+  [SquareRootUpper](../../FTQCLean/Stabilizer/CheckCost/LatinSquare/SquareRootUpper.lean) prove
   `Symp.Checks.Latin.square_code` and `StabCode.Work.Fits.two`.
-* [SquareRootWork](../../FTQCLean/Stabilizer/SquareRootWork.lean),
-  [DropFixed](../../FTQCLean/Stabilizer/DropFixed.lean) and
-  [PayloadPremium](../../FTQCLean/Stabilizer/PayloadPremium.lean) prove
+* [SquareRootWork](../../FTQCLean/Stabilizer/CheckCost/LatinSquare/SquareRootWork.lean),
+  [DropFixed](../../FTQCLean/Stabilizer/ErrorStructure/Erasure/DropFixed.lean) and
+  [PayloadPremium](../../FTQCLean/Stabilizer/CheckCost/LatinSquare/PayloadPremium.lean) prove
   `StabCode.IsGeneratedBy.premium`, `drop_fixed` and
   `StabCode.Work.iff_of_length`.
-* [PremiumMoment](../../FTQCLean/Stabilizer/PremiumMoment.lean) and
-  [TrimBudget](../../FTQCLean/Stabilizer/TrimBudget.lean) prove
+* [PremiumMoment](../../FTQCLean/Stabilizer/CheckCost/LatinSquare/PremiumMoment.lean) and
+  [TrimBudget](../../FTQCLean/Stabilizer/CheckCost/LatinSquare/TrimBudget.lean) prove
   `StabCode.Work.moments`, `premium_bounds` and `Fits.competitive`.
-* [AncillaCost](../../FTQCLean/FT/Readout/AncillaCost.lean) proves
+* [AncillaCost](../../FTQCLean/FT/Readout/Bounds/AncillaCost.lean) proves
   `PauliReadout.leastGates_payload`, `leastGates_extra`, `leastGates_squares`
   and `Plan.optimal_structure`.

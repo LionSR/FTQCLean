@@ -11,10 +11,10 @@ import Mathlib.Algebra.Order.Field.GeomSum
 /-!
 # The graded cone of postselected detection rounds
 
-`docs/research/memoryless_postselection.md` proves multiplicative control of the accepted error
-for postselected detection rounds under coherent noise without a bath. Between rounds the state
-is graded by the *junk weight* `w` of its syndrome: `x = (x_w)_w`, with `x_{w₀}` the component
-with no syndrome (`wt w₀ = 0`). This file proves Lemma 1 of that note: **the graded cone**
+`docs/research/postselection/memoryless_postselection.md` proves multiplicative control of the
+accepted error for postselected detection rounds under coherent noise without a bath. Between rounds
+the state is graded by the *junk weight* `w` of its syndrome: `x = (x_w)_w`, with `x_{w₀}` the
+component with no syndrome (`wt w₀ = 0`). This file proves Lemma 1 of that note: **the graded cone**
 
 `‖x_w‖ ≤ (8 η) ^ (wt w) ‖x_{w₀}‖` for every `w`
 

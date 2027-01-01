@@ -11,7 +11,7 @@ import FTQCLean.FT.LocalDecoder.Lake.RingAsymp
 On a ring of even size `N` the decoder with instantaneous messages (`LakeRing.step`) never
 finishes on some error sets. For example, a run of exactly `N / 2` errors puts two anyons at
 cyclic distance `N / 2`; each sees a tie and neither moves. An exhaustive search finds such sets at
-`N = 12, 14` and none at odd `N ≤ 15` (`docs/research/lake_finite_v_turn.md`). Then no stopping
+`N = 12, 14` and none at odd `N ≤ 15` (`docs/research/lake/lake_finite_v_turn.md`). Then no stopping
 time `τ` with `anyons (step^[τ Φ] Φ) = ∅` for every `Φ` exists, and the statements of
 `LakeRing.mean_time_ge` and `LakeRing.exists_log_rpow_le_mean_time` hold vacuously for even `N`.
 

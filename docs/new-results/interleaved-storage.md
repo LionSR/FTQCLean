@@ -50,8 +50,8 @@ size until the next row. The last one holds without a total size limit.
 | 268,435,456 | 159,468,750 | 1 | 6 | 59.41% |
 | 4,294,967,296 | 2,562,890,625 | 0 | 8 | 59.67% |
 
-The rate proof is in [InterleavedCapacity](../../FTQCLean/Stabilizer/InterleavedCapacity.lean)
-and [InterleavedFrontier](../../FTQCLean/Codes/Quantum/InterleavedFrontier.lean).
+The rate proof is in [InterleavedCapacity](../../FTQCLean/Stabilizer/Concatenation/InterleavedCapacity.lean)
+and [InterleavedFrontier](../../FTQCLean/Codes/Quantum/Hamming/InterleavedFrontier.lean).
 The key theorems are `CSSCode.greatest_interleavedRate`,
 `CSSCode.length_dvd_of_optimal` and `CSSCode.Width.greatest_rate`.
 
@@ -73,7 +73,7 @@ corresponding conjugate Z words has odd pairing with this word.
 Thus it remains nontrivial for *any* choice of basis. Exchange X and
 Z for the second bound. This is `CSSCode.tensor_logical` and
 `CSSCode.distances_iterate` in
-[InterleavedTensor](../../FTQCLean/Stabilizer/InterleavedTensor.lean).
+[InterleavedTensor](../../FTQCLean/Stabilizer/Concatenation/InterleavedTensor.lean).
 The [basis extension](../../FTQCLean/Stabilizer/CSSBasisExtension.lean)
 also permits a prescribed minimum X word and a prescribed minimum Z
 word to occur in a common logical basis, including when they commute.
@@ -84,8 +84,8 @@ with CSS cleaning gives $k+d_X+d_Z\le n+2$ for $k>0$ without a
 nondegeneracy assumption. Then $d-1\ge\lceil\log_2 d\rceil$ for
 positive integer $d$, and the two output requirements consume at
 least $s$ independent checks summed over the components. See
-[CSSAsymmetricSingleton](../../FTQCLean/Stabilizer/CSSAsymmetricSingleton.lean)
-and [InterleavedConverse](../../FTQCLean/Stabilizer/InterleavedConverse.lean).
+[CSSAsymmetricSingleton](../../FTQCLean/Stabilizer/Bounds/CSSAsymmetricSingleton.lean)
+and [InterleavedConverse](../../FTQCLean/Stabilizer/Concatenation/InterleavedConverse.lean).
 
 **Where size enters.** Write $r=1-1/(m-1)$ and $p=(1-1/m)/r$.
 A rank-$j$ component of length below $m$ has rate at most $r^j$,
@@ -93,8 +93,8 @@ by Bernoulli's inequality. At length $m$ it has rate at most $p r^j$.
 Fewer than $m^{t+1}$ physical sites allow at most $t$ components of
 full length. The resulting upper bound $p^t r^s$ agrees exactly with
 the mixed construction on the indicated range. See
-[InterleavedWidth](../../FTQCLean/Stabilizer/InterleavedWidth.lean)
-and [InterleavedIceberg](../../FTQCLean/Codes/Quantum/InterleavedIceberg.lean).
+[InterleavedWidth](../../FTQCLean/Stabilizer/Concatenation/InterleavedWidth.lean)
+and [InterleavedIceberg](../../FTQCLean/Codes/Quantum/Hamming/InterleavedIceberg.lean).
 
 ## The smallest block at fixed positive rate
 
@@ -125,9 +125,9 @@ ones at a chosen scale and bounds the contribution of each to the
 logarithm of the distance. The finite correction is lower order.
 
 See `CSSCode.Length.lower`, `log_lower`, `feasible` and `minimum_scaling`
-in [InterleavedLength](../../FTQCLean/Codes/Quantum/InterleavedLength.lean),
-[InterleavedScaling](../../FTQCLean/Codes/Quantum/InterleavedScaling.lean)
-and [InterleavedOptimum](../../FTQCLean/Codes/Quantum/InterleavedOptimum.lean).
+in [InterleavedLength](../../FTQCLean/Codes/Quantum/Hamming/InterleavedLength.lean),
+[InterleavedScaling](../../FTQCLean/Codes/Quantum/Hamming/InterleavedScaling.lean)
+and [InterleavedOptimum](../../FTQCLean/Codes/Quantum/Hamming/InterleavedOptimum.lean).
 
 ## Two comparisons with stored codes
 
@@ -138,7 +138,7 @@ distance, its block length eventually exceeds every fixed power of
 the Iceberg construction's block length. This is an asymptotic
 comparison. At small $D$, an individual Hamming block can be much
 smaller. The proof is in
-[InterleavedHamming](../../FTQCLean/Codes/Quantum/InterleavedHamming.lean).
+[InterleavedHamming](../../FTQCLean/Codes/Quantum/Hamming/InterleavedHamming.lean).
 
 A separate finite improvement replaces the first two Hamming
 levels, [[105, 7, 9]], by the existing bicycle code [[90, 8, 10]].
@@ -148,7 +148,7 @@ This saves **25% of physical qubits per logical qubit** at full
 capacity. The individual bicycle component is larger than either of
 the two components replaced. See `BinaryHamming.Bicycle.comparison`
 and `overhead` in
-[InterleavedBicycle](../../FTQCLean/Codes/Quantum/InterleavedBicycle.lean).
+[InterleavedBicycle](../../FTQCLean/Codes/Quantum/Hamming/InterleavedBicycle.lean).
 
 The [Zhao Table A1 code](zhao-1152.md) gives an exact
 $[[1152^j,580^j,12^j]]$ family. A full block at the shallowest
@@ -161,8 +161,8 @@ $$1152^j\lceil B/580^j\rceil,\qquad j=\lceil\log_{12} D\rceil.$$
 A deeper block uses more sites than enough shallow blocks to replace
 it. For $D=144$ a full block needs 1,327,104 sites for 336,400
 logical qubits. One more logical qubit doubles the cost.
-[InterleavedBatch](../../FTQCLean/Stabilizer/InterleavedBatch.lean)
-and [ApmZhaoTower](../../FTQCLean/Stabilizer/ApmZhaoTower.lean)
+[InterleavedBatch](../../FTQCLean/Stabilizer/Concatenation/InterleavedBatch.lean)
+and [ApmZhaoTower](../../FTQCLean/Stabilizer/GroupAlgebra/Apm/ZhaoTower.lean)
 give the converse and attainment.
 
 ## Reproduction and limits

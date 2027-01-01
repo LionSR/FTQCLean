@@ -15,7 +15,7 @@ across rows.
 
 `Light1000.feasible_iff` is a joint if-and-only-if theorem. It allows
 arbitrary redundant generating families in the lower bound.
-[SiteCost.lean](../../FTQCLean/FT/Readout/SiteCost.lean) proves the fourth
+[SiteCost.lean](../../FTQCLean/FT/Readout/Bounds/SiteCost.lean) proves the fourth
 minimum and the stronger simultaneous result for every nondecreasing
 convex site cost. For example the sum of $\binom{d_i}2$ over sites,
 where $d_i$ counts checks touching site $i$, is minimized at 27,048. The distance
@@ -77,7 +77,7 @@ some row of weight at least $\lceil7864/12\rceil=656$.
 
 ## Obtaining and checking the table
 
-[Light1000.lean](../../FTQCLean/Codes/Quantum/Light1000.lean) contains
+[Light1000.lean](../../FTQCLean/Codes/Quantum/Small/Light1000.lean) contains
 1,000 packed column pairs. The search used all words of weights one
 through six, 488 words of weight seven and three of weight eight.
 Split the twelve bits into three groups of four, least significant first.

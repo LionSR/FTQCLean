@@ -264,7 +264,7 @@ notation of the library this is `l1 (qv 0 (sect v)) ≤ 4 D ‖sect v 0‖`.
 
 This is `memoryless_bound` applied with `η = ρ = 8 (2N + 1) q`, `ν = 1`, `d = N + 1` and
 `E w w' = max (d - w - w') (max |w - w'| 1)`. It is an instance of the theorem of §1 of
-`docs/research/memoryless_postselection.md` (instantiated as in §5), not a new bound.
+`docs/research/postselection/memoryless_postselection.md` (instantiated as in §5), not a new bound.
 `Z`-type coherent faults are excluded: the repetition code does not detect them. -/
 theorem repetition_memory_bound (Ps : ℕ → Params N) {q : ℝ} (hP : ∀ r, (Ps r).Bounded q)
     (hx : 2 * (2 * N + 1) * q ≤ 1 / 128) (M : ℕ) (hD : bnd N q M ≤ 1 / 4) :

@@ -53,9 +53,9 @@ during the final 136 CNOTs. Each of the last eight layers uses
 every one of the 904 controls, giving $632+8\cdot904=7864$.
 Measure all controls in X and take one XOR per group.
 
-[Overlap1000.lean](../../FTQCLean/Codes/Quantum/Overlap1000.lean)
+[Overlap1000.lean](../../FTQCLean/Codes/Quantum/Small/Overlap1000.lean)
 contains the new code and timetable. The kernel checks all slots
-and relative signs. [Simultaneous.lean](../../FTQCLean/FT/Readout/Simultaneous.lean)
+and relative signs. [Simultaneous.lean](../../FTQCLean/FT/Readout/Clocks/Simultaneous.lean)
 proves disjointness from both endpoints of the simultaneous CNOTs
 and commutation of the circuit matrices. [Overlap.lean](../../FTQCLean/FT/Readout/Overlap.lean)
 proves `Overlap1000.complete9` from product inputs, together with
@@ -64,7 +64,7 @@ use the positive Hermitian generators, so all twelve seed bits
 are plus states. Each raw data branch is exactly $2^{-892/2}$
 times the syndrome projector in the 904-control design.
 
-[OverlapBudget.lean](../../FTQCLean/FT/Readout/OverlapBudget.lean)
+[OverlapBudget.lean](../../FTQCLean/FT/Readout/Bounds/OverlapBudget.lean)
 gives the joint memory criterion `StabCode.Memory.optimal_overlap`
 for $m\binom{1000}2p^2\le\epsilon<\min(1,mp)$, including
 `StabCode.Memory.trillion_fifteen` at $10^{12}$ block-rounds,

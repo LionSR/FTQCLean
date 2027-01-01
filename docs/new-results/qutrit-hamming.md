@@ -19,7 +19,7 @@ The library already covered $17n\le72t$ and $373t\le84(n-1)$.
 The new proof fills the open interval between these ranges, using the
 same filter as their equation (9) and different estimates. In particular,
 the proof below does not require the large finite sweep of $(t,n,s)$
-triples described in the [research notes](../research/qhb_qudit_q3_routes.md).
+triples described in the [research notes](../research/quantum-hamming/qhb_qudit_q3_routes.md).
 
 ## A resource constraint
 

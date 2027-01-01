@@ -25,7 +25,7 @@ $$
 2 L\max(1,Tδ^2/2)\,2^{-\lceil L/2\rceil}\le ε\le 1/2,
 $$
 
-[`maxIndependentRate_bounds`](../../FTQCLean/FT/Counting/ToricIndependentScaling.lean)
+[`maxIndependentRate_bounds`](../../FTQCLean/FT/Counting/Toric/IndependentScaling.lean)
 gives
 
 $$
@@ -68,15 +68,15 @@ Z rates.
 
 | Per-component $p$ | Physical statement | Test |
 | ---: | --- | --- |
-| $10^{-12}$ | The voting decoder has failure at most $2^{-40}$. | [ToricVoteSizing](../../tests/ToricVoteSizing.lean) |
-| $1/15625=0.000064$ | Every joint decoder has failure at least $937/1000$. Just four of the 64,000 available comparison windows suffice. | [ToricIndependent](../../tests/ToricIndependent.lean) |
+| $10^{-12}$ | The voting decoder has failure at most $2^{-40}$. | [ToricVoteSizing](../../tests/Toric/VoteSizing.lean) |
+| $1/15625=0.000064$ | Every joint decoder has failure at least $937/1000$. Just four of the 64,000 available comparison windows suffice. | [ToricIndependent](../../tests/Toric/Independent.lean) |
 
 Run the tests from the repository root.
 
 ```sh
 lake build FTQCLean.FT.Counting.Toric.IndependentPauli FTQCLean.FT.Counting.Toric.VoteSizing
-lake env lean -DwarningAsError=true tests/ToricIndependent.lean
-lake env lean -DwarningAsError=true tests/ToricVoteSizing.lean
+lake env lean -DwarningAsError=true tests/Toric/Independent.lean
+lake env lean -DwarningAsError=true tests/Toric/VoteSizing.lean
 ```
 
 ## Why the converse works
@@ -130,8 +130,8 @@ The main namespace is `Toric.Spacetime.Erased`.
 
 | Step | Lean files |
 | --- | --- |
-| Finite binary experiments | [BinaryInformation](../../FTQCLean/FT/Noise/BinaryInformation.lean), [ErasureInformation](../../FTQCLean/FT/Noise/ErasureInformation.lean) |
-| Site and cut bounds | [SitePaths](../../FTQCLean/FT/Counting/SitePaths.lean), [ToricSitePercolation](../../FTQCLean/FT/Counting/ToricSitePercolation.lean), [ToricCutPercolation](../../FTQCLean/FT/Counting/ToricCutPercolation.lean), [BoundedReplication](../../FTQCLean/FT/Noise/BoundedReplication.lean) |
-| Dual obstruction and time windows | [ToricPercolation](../../FTQCLean/FT/Counting/ToricPercolation.lean), [ToricErasedPlane](../../FTQCLean/FT/Counting/ToricErasedPlane.lean), [ToricErasureBounds](../../FTQCLean/FT/Counting/ToricErasureBounds.lean) |
-| Three parities, product law and rates | [ToricIndependentConverse](../../FTQCLean/FT/Counting/ToricIndependentConverse.lean), [ToricIndependentScaling](../../FTQCLean/FT/Counting/ToricIndependentScaling.lean) |
-| Joint decisions and Pauli correction | [IndependentDecisions](../../FTQCLean/FT/Noise/IndependentDecisions.lean), [ToricIndependentPauli](../../FTQCLean/FT/Counting/ToricIndependentPauli.lean) |
+| Finite binary experiments | [BinaryInformation](../../FTQCLean/FT/Noise/Risk/BinaryInformation.lean), [ErasureInformation](../../FTQCLean/FT/Noise/Risk/ErasureInformation.lean) |
+| Site and cut bounds | [SitePaths](../../FTQCLean/FT/Counting/Percolation/SitePaths.lean), [ToricSitePercolation](../../FTQCLean/FT/Counting/Percolation/ToricSitePercolation.lean), [ToricCutPercolation](../../FTQCLean/FT/Counting/Percolation/ToricCutPercolation.lean), [BoundedReplication](../../FTQCLean/FT/Noise/TailBounds/BoundedReplication.lean) |
+| Dual obstruction and time windows | [ToricPercolation](../../FTQCLean/FT/Counting/Percolation/ToricPercolation.lean), [ToricErasedPlane](../../FTQCLean/FT/Counting/Percolation/ToricErasedPlane.lean), [ToricErasureBounds](../../FTQCLean/FT/Counting/Percolation/ToricErasureBounds.lean) |
+| Three parities, product law and rates | [ToricIndependentConverse](../../FTQCLean/FT/Counting/Toric/IndependentConverse.lean), [ToricIndependentScaling](../../FTQCLean/FT/Counting/Toric/IndependentScaling.lean) |
+| Joint decisions and Pauli correction | [IndependentDecisions](../../FTQCLean/FT/Noise/Risk/IndependentDecisions.lean), [ToricIndependentPauli](../../FTQCLean/FT/Counting/Toric/IndependentPauli.lean) |

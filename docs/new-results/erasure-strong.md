@@ -14,7 +14,7 @@ There are $b,D>0$, independent of $n,M$ and the code, such that
 
 $$\log_2 M\ge nR \quad\Longrightarrow\quad F\le D e^{-bn}.$$
 
-The Lean statements are `Capacity.erasureChannel_strong_converse` and `Capacity.qubit_erasure_strong_converse` in [Quantum/Channel/Erasure/StrongConverse.lean](../../FTQCLean/Quantum/Channel/ErasureStrongConverse.lean). They cover general channels as encoders and decoders. The bound includes $p=1/2$.
+The Lean statements are `Capacity.erasureChannel_strong_converse` and `Capacity.qubit_erasure_strong_converse` in [Quantum/Channel/Erasure/StrongConverse.lean](../../FTQCLean/Quantum/Channel/Erasure/StrongConverse.lean). They cover general channels as encoders and decoders. The bound includes $p=1/2$.
 
 There is also a finite converse for any $M$. Let $J$ be binomial with parameters $n,p$ and write $x_+=\max(x,0)$. Then
 
@@ -37,7 +37,7 @@ For $k=1000$, $p=1/100$ and $1-F\le2^{-40}$, the minimum length is **between 1,0
 | Converse on the first 1000 sites | 1000–1075 | 38 | Impossible |
 | Converse on the first 1076 sites | 1076–1079 | 40 | Impossible |
 
-At length below 1,000, the input dimension already precludes fidelity above $1/2$. For an interval starting at $m$, exceeding the cutoff on just those $m$ sites implies exceeding it over all $n\ge m$. This explains why only two tail certificates are needed. See [Quantum/Channel/Erasure/Sizing.lean](../../FTQCLean/Quantum/Channel/ErasureSizing.lean) and the [kernel-checked tests](../../tests/ErasureSizing.lean). The integer sums use descending factorials up to the cutoff. There is no floating-point premise.
+At length below 1,000, the input dimension already precludes fidelity above $1/2$. For an interval starting at $m$, exceeding the cutoff on just those $m$ sites implies exceeding it over all $n\ge m$. This explains why only two tail certificates are needed. See [Quantum/Channel/Erasure/Sizing.lean](../../FTQCLean/Quantum/Channel/Erasure/Sizing.lean) and the [kernel-checked tests](../../tests/ErasureSizing.lean). The integer sums use descending factorials up to the cutoff. There is no floating-point premise.
 
 ## Proof of the converse
 

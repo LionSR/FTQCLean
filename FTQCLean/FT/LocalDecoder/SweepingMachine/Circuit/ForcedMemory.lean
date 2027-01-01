@@ -13,7 +13,7 @@ import FTQCLean.FT.LocalDecoder.SweepingMachine.Circuit.PeriodMemory
 those of the whole circuit (`amplitudes_memory`). Here every round `t` has a set `F t` of
 *forced* slots, where the noise may be of any strength (`ForcedAmplitudes`); on the other slots the
 amplitudes are locally bounded with the rate `p`
-(`docs/research/quantum_dephasing_bath.md`, route B).
+(`docs/research/baths/quantum_dephasing_bath.md`, route B).
 
 * `ForcedPeriodNoise L E p F`: the operators of the periods of a round with forced slots `F`.
 * `forcedAmplitudes_memory`: **the amplitudes of the fault paths of the circuit, with the forced

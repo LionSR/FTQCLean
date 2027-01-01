@@ -10,7 +10,7 @@ import Mathlib.Analysis.Complex.Exponential
 /-!
 # Leakage of junk through good rounds, with a logical factor
 
-Lemma 3 of `docs/research/memoryless_postselection.md`. The full state space is
+Lemma 3 of `docs/research/postselection/memoryless_postselection.md`. The full state space is
 `𝒱 ⊗ L` with `L = ℓ²(κ)`, written sector by sector as `PiLp 2 (κ → V w)`. A good round acts
 as `S ⊗ 1` (`GradedLeakage.liftR`); a logical unitary is removed by passing to the
 interaction picture.

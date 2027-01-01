@@ -8,7 +8,7 @@ import FTQCLean.FT.ConstantOverhead.HGP.Random
 /-!
 # Families of hypergraph-product codes with single-shot decoding
 
-The constant-overhead theorems of `FTQCLean/FT/HGPSingleShot*.lean` use four properties of the
+The constant-overhead theorems of `FTQCLean/FT/ConstantOverhead/HGP/` use four properties of the
 codes `hgp (H m) (H m)` along a family `m ↦ H m` of classical check matrices, and nothing else:
 
 * **bounded degree**: every bit and every check of `H m` has degree at most `D`, uniformly in `m`;

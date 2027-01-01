@@ -9,9 +9,9 @@ import FTQCLean.FT.Noise.BiasedNoise.DiagonalCircuit.MXMeasLast
 # The failure probability of the logical `X̄` measurement extended rectangle
 
 The composition of the amplitude bound of part (c1) with the coherent record theorem of part (c2)
-(`docs/research/biased-c2-composition-plan.md`): under coherent biased noise with location
-operators `V_l = G_l + D_l + O_l`, the probability that the decoded outcome of the logical `X̄`
-measurement differs from the logical input `x` plus the decoded outcome of the leading error
+(`docs/research/coherent-noise/biased-c2-composition-plan.md`): under coherent biased noise with
+location operators `V_l = G_l + D_l + O_l`, the probability that the decoded outcome of the logical
+`X̄` measurement differs from the logical input `x` plus the decoded outcome of the leading error
 correction is at most `κ² ‖Ψ₀‖²` (`MXQ.prob_fail_le`).
 -/
 
@@ -61,7 +61,7 @@ noncomputable def failSet (x : Bool) : Finset (ℕ → Bool) :=
     F2.ofBool x + PhaseRepetition.majority t (fun k : Fin (2 * t + 1) => F2.ofBool (m (ridx t k)))
 
 /-- **The failure probability of the logical `X̄` measurement extended rectangle under coherent
-biased noise** (parts (c1) and (c2) of `docs/research/biased-hamiltonian-plan.md`, composed;
+biased noise** (parts (c1) and (c2) of `docs/research/baths/biased-hamiltonian-plan.md`, composed;
 Aliferis–Preskill, arXiv:0710.1301, Section 4, for the phase code of
 `PhaseCodeThreshold.ExRec.measX` built from `|+⟩` preparations, `CZ` and `X` measurements).
 

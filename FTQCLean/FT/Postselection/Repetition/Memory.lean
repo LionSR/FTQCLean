@@ -18,8 +18,8 @@ Combinatorics of the `d`-qubit repetition code (`d = N + 1`, data `Fin (N + 1) �
 * `RepetitionMemory.gam s b = rep s + b·1`: every bit string is `gam s b` for exactly one pair
   (`gam_bij`).
 * `RepetitionMemory.add_eq_gam` (**the fault-distance property**, (FD1)–(FD2) of
-  `docs/research/memoryless_postselection.md` for bit flips): flipping a string `e` maps
-  `gam s b` to `gam (s + syn e) (b + c)`. The logical bit is unchanged, `c = 0`, whenever
+  `docs/research/postselection/memoryless_postselection.md` for bit flips): flipping a string `e`
+  maps `gam s b` to `gam (s + syn e) (b + c)`. The logical bit is unchanged, `c = 0`, whenever
   `jw s + wt e + jw (s + syn e) < N + 1`, and the junk weights differ by at most `wt e`.
 -/
 

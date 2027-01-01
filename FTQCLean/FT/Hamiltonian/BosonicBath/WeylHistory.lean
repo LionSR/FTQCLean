@@ -14,7 +14,7 @@ evaluated to the Weyl operator `W(g a)` (`weylEv`). A word `w = a_1 ⋯ a_n` (la
 evaluated to `W(g a_1) ⋯ W(g a_n) = c(w) W(∑ g a_i)`, with the phase `c(w)` of the Weyl relations
 (`weylEv_of`). The kernel of a quasi-free state on pairs of histories follows (`weylKernel_eq`):
 it is the Gaussian factor of `T` times the phases of the commutators
-(`docs/research/noncommuting_bath_proof.md`, Lemma 1).
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 1).
 
 No commutation of the couplings is assumed.
 -/

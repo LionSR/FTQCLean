@@ -21,9 +21,9 @@ the exact-coefficient level map `BS5Line.cohStepExact` (`1 / (4 · 10⁵⁴) = 2
 
 This file lifts that `250,000×` amplitude improvement — and its squared **`6.25 × 10¹⁰×`**
 diamond-norm improvement (`10⁻¹²⁰ / 4` → `1 / (64 · 10¹⁰⁸) = 1.5625 × 10⁻¹¹⁰`) — across
-every layer of `FT/LineCP5/`, while removing all non-explicit constants (`∃ K`, `∃ q₀ > 0`,
-`∃ ε₁ > 0`) from the universal 1D line theorems with raw magic-state encoding and in-line
-distillation:
+every layer of `FT/NearestNeighbor/Line/` and `FT/NearestNeighbor/LineMagic/`, while removing all
+non-explicit constants (`∃ K`, `∃ q₀ > 0`, `∃ ε₁ > 0`) from the universal 1D line theorems with raw
+magic-state encoding and in-line distillation:
 
 1. **CSS circuits on a 1D line (`BS5Line`):** coherent non-Markovian noise (`QNoise`), independent
    completely positive noise (`ChanNoise`, full random-outcome `statDist`), and Gottesman eq.

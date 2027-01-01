@@ -30,14 +30,14 @@ $N_*\sim U\sim GZ/\phi(\rho)$ when $\beta\le1/2$. For larger $\beta$ the upper a
 
 The first two rows require the active reliability condition $2\varepsilon<mp$. The assumption about the number of steps then follows automatically. In the third row $2\varepsilon<mp$ also follows automatically. At the edge, the iterated log in $G$ matters when deciding what is meant by the load. One cannot drop it before computing $1-\rho$ without controlling the resulting change relative to that gap.
 
-[The test file](../../tests/MemoryScale.lean) gives two families with one stage. At $p=1/a^2$ and $\varepsilon=2^{-a}$ the minimum divided by $a^2$ tends to one. At $p=(1-1/\sqrt u)/G$ and $\varepsilon=p/4$ the minimum divided by $uG\log(4/p)$ tends to two.
+[The test file](../../tests/Memory/Scale.lean) gives two families with one stage. At $p=1/a^2$ and $\varepsilon=2^{-a}$ the minimum divided by $a^2$ tends to one. At $p=(1-1/\sqrt u)/G$ and $\varepsilon=p/4$ the minimum divided by $uG\log(4/p)$ tends to two.
 
 ## Why the constants survive rounding
 
-[FT/Memory/BlockSize/Penalty.lean](../../FTQCLean/FT/MemoryPenalty.lean) proves
+[FT/Memory/BlockSize/Penalty.lean](../../FTQCLean/FT/Memory/BlockSize/Penalty.lean) proves
 
 $$\frac{(1-x)^2}2\le\phi(x)\le\frac{(1-x)^2}{2x}\quad(0<x\le1).$$
 
-For $b>0$, $\phi(xb)=\phi(x)+\phi(b)-(1-x)(b-1)$. With $d=(b-1)/(1-x)$, the relative change of $\phi$ is at most $2(d^2/b+|d|)$ for $0<x<1$. Meanwhile [FT/Memory/BlockSize/Margin.lean](../../FTQCLean/FT/MemoryMargin.lean) bounds the binary count exponent $g D(1/g\|p)$ between $\phi(gp)$ and $(1+2/(g-1))\phi(gp)$.
+For $b>0$, $\phi(xb)=\phi(x)+\phi(b)-(1-x)(b-1)$. With $d=(b-1)/(1-x)$, the relative change of $\phi$ is at most $2(d^2/b+|d|)$ for $0<x<1$. Meanwhile [FT/Memory/BlockSize/Margin.lean](../../FTQCLean/FT/Memory/BlockSize/Margin.lean) bounds the binary count exponent $g D(1/g\|p)$ between $\phi(gp)$ and $(1+2/(g-1))\phi(gp)$.
 
-[FT/Memory/BlockSize/Steps.lean](../../FTQCLean/FT/MemorySteps.lean) bounds the relative perturbation in $g$ from the finite proof by $9/u$ on both sides. [FT/Memory/BlockSize/Run.lean](../../FTQCLean/FT/MemoryRun.lean) handles the log prefactors in the converse and the rounded number of steps in the construction. [FT/Memory/BlockSize/Scale.lean](../../FTQCLean/FT/MemoryScale.lean) compares the resulting bounds with the actual optimum. Finally [FT/Memory/BlockSize/PowerNoise.lean](../../FTQCLean/FT/MemoryPowerNoise.lean) proves $u\sim\log_2 a$ and resolves the cancellation in the last row of the table.
+[FT/Memory/BlockSize/Steps.lean](../../FTQCLean/FT/Memory/BlockSize/Steps.lean) bounds the relative perturbation in $g$ from the finite proof by $9/u$ on both sides. [FT/Memory/BlockSize/Run.lean](../../FTQCLean/FT/Memory/BlockSize/Run.lean) handles the log prefactors in the converse and the rounded number of steps in the construction. [FT/Memory/BlockSize/Scale.lean](../../FTQCLean/FT/Memory/BlockSize/Scale.lean) compares the resulting bounds with the actual optimum. Finally [FT/Memory/BlockSize/PowerNoise.lean](../../FTQCLean/FT/Memory/BlockSize/PowerNoise.lean) proves $u\sim\log_2 a$ and resolves the cancellation in the last row of the table.

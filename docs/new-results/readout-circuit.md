@@ -32,7 +32,7 @@ $$
 
 A controlled sign on each odd pair before fanout cancels this phase.
 The other phase comes from the sign of each requested generator.
-[Crossings.lean](../../FTQCLean/FT/Readout/Crossings.lean) proves
+[Crossings.lean](../../FTQCLean/FT/Readout/Clocks/Crossings.lean) proves
 `PauliReadout.Schedule.corrected` for arbitrary interleavings.
 An even timetable has all $c_{jk}=0$. For Hermitian checks it
 suffices to start each group in $|+\rangle$ or $|-\rangle$ followed
@@ -70,9 +70,9 @@ has at least 7,864 incidences, so those twelve rows alone require
 at least 983 controls. This proves the gate lower bound even for
 redundant measurements.
 
-[CompleteClock.lean](../../FTQCLean/FT/Readout/CompleteClock.lean)
+[CompleteClock.lean](../../FTQCLean/FT/Readout/Clocks/CompleteClock.lean)
 contains `Light1000.two_stage_lower` and `Light1000.complete8`.
-[Light1000Clock.lean](../../FTQCLean/Codes/Quantum/Light1000Clock.lean)
+[Light1000Clock.lean](../../FTQCLean/Codes/Quantum/Small/Light1000Clock.lean)
 stores the gate times as one base-eight numeral per site. The kernel
 evaluates all collision, capacity and crossing tests. The generic
 [soundness proof](../../FTQCLean/Cert/Timetable.lean) constructs

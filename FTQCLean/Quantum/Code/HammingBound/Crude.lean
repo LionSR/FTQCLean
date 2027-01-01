@@ -8,8 +8,8 @@ import FTQCLean.Quantum.Code.HammingBound.Small
 /-!
 # The Lloyd values of the quantum Hamming bound: closed form and ratio bound
 
-This file is Stage 1 of the route `docs/research/qhb_crude_route.md` (§§1–3) to the quantum
-Hamming bound of Zhang and Chen (*Degeneracy Cannot Violate the Quantum Hamming Bound*,
+This file is Stage 1 of the route `docs/research/quantum-hamming/qhb_crude_route.md` (§§1–3) to the
+quantum Hamming bound of Zhang and Chen (*Degeneracy Cannot Violate the Quantum Hamming Bound*,
 arXiv:2606.15558, Theorem 1) for every `t` and every length `n ≥ 6 t − 1`. The reduction
 `QCode.hamming_bound_of_lloyd` needs `V_t(n) B_t(n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2 t`, where
 `L_t(s) = ∑_{k ≤ t} K_k(s)` is `QCode.lloyd`. Here we prove the facts about `L_t(s)` that the

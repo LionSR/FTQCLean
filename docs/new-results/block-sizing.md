@@ -1,6 +1,6 @@
 # Logarithmic blocks, exponential depth and the last partial block
 
-[LogBlockSizing.lean](../../FTQCLean/FT/LogBlockSizing.lean) gives finite bounds for any `GoodLDPCFamily` with distance at least $\delta n$ in every block. [FT/ConstantOverhead/QuantumTanner/Scaling.lean](../../FTQCLean/FT/QuantumTannerScaling.lean) instantiates them on the [unconditional quantum Tanner family](tanner-ratio.md), including both noisy syndrome circuits, and proves the corresponding total variation guarantee for protocols correct off the bad events.
+[LogBlockSizing.lean](../../FTQCLean/FT/ConstantOverhead/Protocol/LogBlockSizing.lean) gives finite bounds for any `GoodLDPCFamily` with distance at least $\delta n$ in every block. [FT/ConstantOverhead/QuantumTanner/Scaling.lean](../../FTQCLean/FT/ConstantOverhead/QuantumTanner/Scaling.lean) instantiates them on the [unconditional quantum Tanner family](tanner-ratio.md), including both noisy syndrome circuits, and proves the corresponding total variation guarantee for protocols correct off the bad events.
 
 ## A block-size rule with an additive rounding cost
 

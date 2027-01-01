@@ -21,7 +21,7 @@ The certificate for the step inequality and the unconditional theorem:
 The bound `K V_t(n) ≤ qⁿ` for degenerate qudit codes is the qudit form of the quantum Hamming
 bound question; Zhang and Chen treat `q ≥ 3` in arXiv:2606.22538, which was not read here, so
 no statement of theirs is quoted. The proof is the crude route of
-`docs/research/qhb_qudit_uniform.md`, with a sharper pairing constant
+`docs/research/quantum-hamming/qhb_qudit_uniform.md`, with a sharper pairing constant
 `θ = max(1/√(cμ(s−1)/(2s)), 4/(s(c−1)))` that lets one certificate at `c₀ = 24` (`d = 5`) cover
 every `c ≥ 24`:
 

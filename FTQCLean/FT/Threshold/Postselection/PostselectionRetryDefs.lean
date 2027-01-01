@@ -10,7 +10,7 @@ import FTQCLean.FT.Threshold.Noise.CorrelatedFactory
 
 The definitions that the statement of `FTQCLean.RetrySlots.isLocalStochastic_delivered` uses,
 kept apart from the proofs in `FTQCLean.FT.Threshold.Postselection.PostselectionRetry` so that a
-reader can check the statement in `comparator/FTQCComparator/Postselection/Challenge.lean` against
+reader can check the statement against
 this file (and `FTQCLean.FaultRecordLaw` in `FTQCLean.FT.Threshold.Noise.CorrelatedFactory`) alone.
 
 ## Main definitions

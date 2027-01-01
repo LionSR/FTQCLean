@@ -16,7 +16,7 @@ The circuit of `ForcedMemory.lean` has forced locations, where the noise may be 
 and the rate `q` elsewhere. If every forced location lies in a declared box
 (`SignedNoise.Declared.Bad`) of a level at most `K`, the state is close to the encoded state, with
 a bound by the weights of the boxes of level `K`
-(`docs/research/quantum_dephasing_bath.md`, route B).
+(`docs/research/baths/quantum_dephasing_bath.md`, route B).
 
 * `restores_of_no_declaredBad`: **without bad boxes of level `K` the machine restores the state**,
   for any declared boxes.

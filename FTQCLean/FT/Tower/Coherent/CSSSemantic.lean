@@ -12,9 +12,9 @@ import FTQCLean.FT.Tower.CSS.Circuits.SemanticMalignantCount
 
 This file wires the overlapping truncated-exRec malignant-pair amplitude reduction of
 `FTQCLean.FT.ExRec.MalignantPairsOverlapping` (AGP Lemma 10 with exact leading coefficients,
-steps 2–3 of `docs/research/coherent_exact_coefficients.md`) directly into the concrete Steane
-7-qubit CSS tower (`CSSTower.towerQ`) using the kernel-verified semantic malignant-pair count
-`#(CSSTower.SemMal.semPairs false D j) ≤ 206985`
+steps 2–3 of `docs/research/coherent-noise/coherent_exact_coefficients.md`) directly into the
+concrete Steane 7-qubit CSS tower (`CSSTower.towerQ`) using the kernel-verified semantic
+malignant-pair count `#(CSSTower.SemMal.semPairs false D j) ≤ 206985`
 (`FTQCLean.FT.Tower.CSS.Circuits.SemanticMalignantCount`).
 
 For every CSS circuit `C : CSSTower.Circuit Out` acting on prepared qubits (`PrepFirst ∅ C.prog`),

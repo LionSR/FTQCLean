@@ -8,9 +8,9 @@ import FTQCLean.Quantum.Code.HammingBound.Crude
 /-!
 # The quantum Hamming bound: the bases `s = 1, 2, 3` of the crude route
 
-Stage 3 of `docs/research/qhb_crude_route.md` (§4). The reduction `QCode.hamming_bound_of_lloyd`
-needs `V_t(n) B_t(n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t` (the inequality (★) of the note). Here it is
-proved for `s = 1, 2, 3` and every `n ≥ 6t − 1` in closed form:
+Stage 3 of `docs/research/quantum-hamming/qhb_crude_route.md` (§4). The reduction
+`QCode.hamming_bound_of_lloyd` needs `V_t(n) B_t(n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t` (the inequality
+(★) of the note). Here it is proved for `s = 1, 2, 3` and every `n ≥ 6t − 1` in closed form:
 
 * `QHBCrude.base_one`: `s = 1`, every `t ≥ 1`. The ratio is `4q(1 + 4q) ≤ 60/121` with
   `q = V_{t−1}(n − 1)/w_t(n − 1) ≤ 1/11`.
@@ -353,8 +353,8 @@ Let `t ≥ 3` and `n ≥ 6t − 1`. If `V_t(n) B_t(n, s) ≤ L_t(s)²` for every
 qubit code `((n, K, d))` with `K ≥ 2` and `d ≥ 2t + 1` satisfies `K V_t(n) ≤ 2ⁿ` (Zhang–Chen,
 arXiv:2606.15558, Theorem 1, for this `t` and `n`). The cases `s = 1, 2, 3` are
 `QHBCrude.base_one`, `base_two` and `base_three`; the hypothesis `hR` is the part of (★) that
-Stages 2–5 of `docs/research/qhb_crude_route.md` prove. The restriction `n ≥ 6t − 1` is Rains'
-bound, which is not proved here for general `t`. -/
+Stages 2–5 of `docs/research/quantum-hamming/qhb_crude_route.md` prove. The restriction `n ≥ 6t − 1`
+is Rains' bound, which is not proved here for general `t`. -/
 theorem hamming_bound_of_large_s (t : ℕ) (ht : 3 ≤ t) (hn : 6 * t ≤ Fintype.card ι + 1)
     (hK : 2 ≤ finrank ℂ Q) (hd : DistGE (X := fun _ : ι => F2) Q (2 * t + 1))
     (hR : ∀ s, 4 ≤ s → s ≤ 2 * t →

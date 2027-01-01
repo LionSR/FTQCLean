@@ -21,7 +21,7 @@ The vacuum of a bosonic bath with Weyl operators `W(g) W(x) = e^{-i Im⟨g,x⟩/
 The Weyl relations with a nonzero symplectic form have no finite-dimensional representation. A
 circuit, however, uses only finitely many vectors `x`. This file realizes those coherent vectors in
 a finite-dimensional space, with the action of the Weyl operators on them, without assuming a
-representation (`docs/research/noncommuting_bath_proof.md`, Lemma 5).
+representation (`docs/research/baths/noncommuting_bath_proof.md`, Lemma 5).
 
 * `posSemidef_exp_entrywise`: the entrywise exponential of a positive semidefinite matrix is
   positive semidefinite (Schur product theorem and the exponential series).

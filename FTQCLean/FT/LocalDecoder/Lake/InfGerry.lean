@@ -32,7 +32,7 @@ For the decoder `LakeInf.step` (instantaneous messages, on the line `ℤ`, no ot
 The speed of Lake's local automaton is finite (`v ≥ 3`); here it is infinite, and the decoder is
 then not local. The pattern is alone on the line; whether it stays slow inside independent
 background noise (the robustness needed to turn this into a lower bound on the expected decoding
-time under i.i.d. noise, see `docs/research/lake_conjecture2.md`) is not addressed.
+time under i.i.d. noise, see `docs/research/lake/lake_conjecture2.md`) is not addressed.
 -/
 
 open Finset

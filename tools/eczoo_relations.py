@@ -10,12 +10,12 @@ line and the `code_id:` lines of the `relations:` block (under `parents:` and `c
 read with regular expressions; no prose (`detail:`) is read or printed, and nothing in the
 checkout is executed.
 
-An edge is printed when both endpoints are `code_id`s of docs/eczoo_links.yml:
+An edge is printed when both endpoints are `code_id`s of docs/eczoo/eczoo_links.yml:
     child -> parent   (kind parent: the child entry lists the parent under `parents:`)
     a -- b            (kind cousin: one entry lists the other under `cousins:`; a cousin pair
                        listed by both entries is printed once, with a <= b)
 
-With --check the edges are compared with docs/eczoo_relations.yml: every edge must have a
+With --check the edges are compared with docs/eczoo/eczoo_relations.yml: every edge must have a
 record there (matched on child, parent and kind) and every record must be an edge.
 
 Only the Python standard library is needed (the link map is read with the parser of
@@ -34,8 +34,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from eczoo_check import load_links  # noqa: E402
 
-LINKS = os.path.join(ROOT, "docs", "eczoo_links.yml")
-RELATIONS = os.path.join(ROOT, "docs", "eczoo_relations.yml")
+LINKS = os.path.join(ROOT, "docs", "eczoo", "eczoo_links.yml")
+RELATIONS = os.path.join(ROOT, "docs", "eczoo", "eczoo_relations.yml")
 
 ID = re.compile(r"^\s*-\s*code_id:\s*['\"]?([^'\"\s#]+)")
 

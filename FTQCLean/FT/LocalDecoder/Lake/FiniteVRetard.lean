@@ -43,13 +43,13 @@ anyon reads, in terms of anyon world-lines.
 * `LakeFin.linear_step`, `LakeFin.linear_iter`, **clean evolution**: if every anyon carries a
   certificate (`LakeFin.LinCert`) at every step and the anyons stay separated, a linear history
   stays linear. This is the clean part of a phase. Phase transitions, where an end turns, are not
-  covered: see `docs/research/lake_finite_v_collapse.md` and the matching-growth branch
+  covered: see `docs/research/lake/lake_finite_v_collapse.md` and the matching-growth branch
   (`LakeFin.Turn.approach`).
 
 ## Scope
 
 These are tools for the collapse of the Gerrymandered pattern at finite speed (plan in
-`docs/research/lake_finite_v_collapse.md`). Nothing here is specific to that pattern.
+`docs/research/lake/lake_finite_v_collapse.md`). Nothing here is specific to that pattern.
 -/
 
 open Finset LakeInf

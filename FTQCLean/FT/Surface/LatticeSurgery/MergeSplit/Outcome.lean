@@ -32,7 +32,7 @@ For depolarizing noise of rate `p < 1/980` on every operation and one matching d
   second one the **space-like** failure, a chain from the seam to the side of a patch.
 
 The library also has circuit-level theorems for lattice surgery of rotated patches with cluster
-bounds (`FT/CircuitTV/SurgeryJoint.lean`), which include the rounds before the merge and after the
+bounds (`FT/Counting/LatticeSurgery/`), which include the rounds before the merge and after the
 split. Here the bounds are from path counting, with explicit constants.
 -/
 

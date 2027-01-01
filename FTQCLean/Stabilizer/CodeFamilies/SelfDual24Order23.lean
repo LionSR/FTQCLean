@@ -45,7 +45,7 @@ conjugating to the standard 23-cycle (`Equiv.Perm.isConj_iff_cycleType_eq`).
 * General automorphisms of an additive code, which also act on each coordinate by an element of
   `GL(2, F2)`, are treated in `FTQCLean.Stabilizer.CodeFamilies.SelfDual24Order23Monomial`.
 * Automorphisms of the other prime orders. Orders 5, 7, 11 are excluded only by computer
-  (`docs/research/selfdual24-automorphisms.md`); orders 2 and 3 are open here.
+  (`docs/research/selfdual/selfdual24-automorphisms.md`); orders 2 and 3 are open here.
 * The existence question itself.
 -/
 

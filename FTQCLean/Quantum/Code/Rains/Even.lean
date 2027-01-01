@@ -14,7 +14,7 @@ E. M. Rains, *Quantum shadow enumerators* (quant-ph/9611001; IEEE Trans. Inf. Th
 Theorem 15, the case `l = 5`: there is no `((n, K, 2t + 2))` qubit code with `K ≥ 2` and
 `n ≤ 6t + 3` (`QCode.six_mul_add_four_le_card_of_distGE_even`). Impure and nonadditive codes are
 included. The paper gives no proof ("Also from [6]"); this is the proof of
-`docs/research/rains_thm15_proof.md` §9.
+`docs/research/rains/rains_thm15_proof.md` §9.
 
 **The certificate** at `n = 6t + 3`, `r = n − 1`. Put `Dm(i) = ∏_{k=t+1}^{3t+1} (i − 2k)` and
 `Dp(i) = ∏_{k=t+1}^{3t+1} (i − 2k − 1)`. Let `wB`, `wS` be the integer weights whose generating

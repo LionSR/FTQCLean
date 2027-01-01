@@ -1,4 +1,4 @@
-"""Checks for docs/research/dklp_measurement_free.md. Random and exhaustive tests, not a proof.
+"""Checks for docs/research/surface-memory/dklp_measurement_free.md. Random and exhaustive tests, not a proof.
 (a) the layers: every qubit is in at most one gate per step;
 (b) the frame circuit with random faults equals the phenomenological recursion with N, M, and N, M are zero
     where the cause sets of the note contain no fault; sizes kappa, beta of the cause sets;

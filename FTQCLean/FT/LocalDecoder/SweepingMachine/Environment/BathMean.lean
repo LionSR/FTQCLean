@@ -16,8 +16,8 @@ only two facts at every value `x` of the field: it is a state, and its trace dis
 most the weights of `traceDistance_forced_le` whenever the forced locations lie in declared boxes.
 This file states them for any family of states with these two properties (`field_state_memory`,
 `field_state_memory_mean`, `field_state_memory_scaled`), so that they apply to the two-sided
-expansion of a bath that does not commute (`docs/research/noncommuting_bath_proof.md`, Lemma 9 and
-the conclusion). The proofs are those of `KickMemory.lean`, `KickMemoryMean.lean` and
+expansion of a bath that does not commute (`docs/research/baths/noncommuting_bath_proof.md`, Lemma 9
+and the conclusion). The proofs are those of `KickMemory.lean`, `KickMemoryMean.lean` and
 `KickMemoryScale.lean`, with the state replaced.
 -/
 

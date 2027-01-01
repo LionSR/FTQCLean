@@ -6,7 +6,7 @@ names = {sp['id']: sp for sp in SPECS}
 out = []
 out.append('''# Links between FTQCLean code definitions and small-code entries of the Error Correction Zoo
 # (https://errorcorrectionzoo.org), added by the small-code pass of issue #189. Same record shape
-# as docs/eczoo_links.yml, whose header documents the fields; records here are not yet merged
+# as docs/eczoo/eczoo_links.yml, whose header documents the fields; records here are not yet merged
 # into that file.
 #
 # Only Zoo `code_id`s, parameters and generator matrices or stabilizer generators are used; no Zoo

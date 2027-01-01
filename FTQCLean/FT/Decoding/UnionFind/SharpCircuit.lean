@@ -9,10 +9,10 @@ import FTQCLean.FT.Decoding.UnionFind.SharpTail
 /-!
 # A usable circuit-level threshold for the union-find decoder
 
-The memory experiment on the printed syndrome-extraction circuit (`FTQCLean/FT/FowlerCircuit`),
-decoded by union-find on the detector graph of the circuit, with the sharp count of
-`FTQCLean/FT/Decoding/UnionFind/SharpTail.lean`. The rates of the twelve directions of the links
-enter separately.
+The memory experiment on the printed syndrome-extraction circuit
+(`FTQCLean/FT/Surface/FowlerCircuit`), decoded by union-find on the detector graph of the circuit,
+with the sharp count of `FTQCLean/FT/Decoding/UnionFind/SharpTail.lean`. The rates of the twelve
+directions of the links enter separately.
 
 * `depolarizing_unionFind_sharp_le`, `tvDist_memoryLaw_unionFind_sharp_le`: for depolarizing noise
   of strength `p < 1/430000 ≈ 2.3 · 10⁻⁶` the logical error is at most

@@ -21,13 +21,13 @@ Then `#T + #R + 2 #Q ≤ wt y + wt (y + z) ≤ 2t`, and there are exactly
 
 * `QuditCrude.card_inter_le_Bq`:
   `c(z) ≤ B_c(t, n, s) = ∑_{j, r} C(n−s, j) C(s, r) [s + r + 2j ≤ 2t] (c−1)^r 2^(s−r) c^j`,
-  with `s = wt z` (`docs/research/qhb_qudit.md` §1).
+  with `s = wt z` (`docs/research/quantum-hamming/qhb_qudit.md` §1).
 * `QuditPauli.card_twoCentre_le_Bq`: the set of the two-centre identity
   `QuditPauli.sum_lloyd_sq_mul_krawtchouk`, `{y : wt y ≤ t, wt (z − y) ≤ t}`, has at most
   `B_{d²−1}(t, n, wt z)` elements.
 
 The analysis that proves `V_t(n) B_c(t, n, s) ≤ L_t(s)²` for every `d ≥ 5`
-(`docs/research/qhb_qudit_uniform.md`) is not in Lean.
+(`docs/research/quantum-hamming/qhb_qudit_uniform.md`) is not in Lean.
 -/
 
 open Finset
@@ -168,7 +168,7 @@ theorem card_inter_le (t : ℕ) (z : ι → A) :
     omega
 
 /-- The crude count `B_c(t, n, s) = ∑_{j ≤ n−s} ∑_{r ≤ s} C(n−s, j) C(s, r)
-[s + r + 2j ≤ 2t] (c−1)^r 2^(s−r) c^j` (`docs/research/qhb_qudit.md` §1). -/
+[s + r + 2j ≤ 2t] (c−1)^r 2^(s−r) c^j` (`docs/research/quantum-hamming/qhb_qudit.md` §1). -/
 def Bq (c t n s : ℕ) : ℕ :=
   ∑ j ∈ range (n - s + 1), ∑ r ∈ range (s + 1),
     (n - s).choose j * s.choose r *

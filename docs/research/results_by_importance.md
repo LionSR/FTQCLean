@@ -465,7 +465,7 @@ and none of this has been refereed.
    output lies within `C(L, t+1)(2eq)^{t+1} / (1 − ((1+q)^L − 1))` of the correct outputs, so
    infidelity of order `q^{2(t+1)}`, the same exponent as the depolarizing analysis, with crude
    constants. We found no theorem bounding cultivation under coherent or non-Markovian noise
-   (`docs/research/cultivation_coherent.md`). Scope: the check stage only, ideal check
+   (`docs/research/postselection/cultivation_coherent.md`). Scope: the check stage only, ideal check
    projectors (no misreported outcomes), single-site slots, and informative only for `Lq ≲ ln 2`.
 
 6. **Postselection by the matching gap multiplies the error exponent by exactly `1 + g`.**
@@ -627,7 +627,7 @@ and none of this has been refereed.
    restricting the quadrature to paths with no fault in a leading EC is valid, and the class of
    faults invisible inside the exRec forces `M ≥ M₀`, so the gain is a constant factor and the
    threshold for coherent noise stays quadratic in this framework. For a simplified Steane CNOT
-   exRec (docs/research/agp_syndrome_classes.md, numerics): 138747 malignant Pauli pairs, 69% of
+   exRec (docs/research/limits/agp_syndrome_classes.md, numerics): 138747 malignant Pauli pairs, 69% of
    them touching a leading EC, largest class `M₀ = 2016`; the valid form gains at most a factor
    1.40 in `η₀`. A proposal, not a conjecture;
    the counterexample is small. No linear threshold is claimed either way.
@@ -858,7 +858,7 @@ and none of this has been refereed.
    cannot exclude one). The multiscale recursion
    (`ScaleEvents`) applies to any noise whose faults have finite-range causes on scales `128^i` of
    small probability.
-   Toward the quantum bath (`docs/research/quantum_dephasing_bath.md`, route B):
+   Toward the quantum bath (`docs/research/baths/quantum_dephasing_bath.md`, route B):
    `LocalDecoder.Sweep.Circuit.field_kick_memory` (FT/LocalDecoder/SweepingMachine/Environment/KickMemory) replaces the random Paulis
    by coherent kicks `exp(-iφZ)`, forced (any strength, any noise) where `|φ| > η` and of rate `q`
    elsewhere, with coherent period terms in place of the commutator, and bounds, at a fixed scale
@@ -950,7 +950,7 @@ and none of this has been refereed.
    `PairPhases.sum_errorProb_superset_le`: `P(E ⊇ S) ≤ (e R)^{|S|}`, which is not a local
    stochastic bound for dense `S`; `sum_physicalFails_le_of_spread` runs the memory for any noise
    with such a bound on sparse tree-like `S` only, which may serve for other correlated noise.
-   Paper proof checked by an independent referee with numerics (`docs/research/local_decoders.md`,
+   Paper proof checked by an independent referee with numerics (`docs/research/lake/local_decoders.md`,
    Statement 32). `random_frame_hamiltonian_memory` states the same bound for the circuit itself:
    at the end of every round the data qubits evolve with `exp(-i Σ J_ab Z_a Z_b)` between fresh
    uniform bit flips and the same flips (`frameState_eq` identifies its decoded state with the one
@@ -973,7 +973,7 @@ and none of this has been refereed.
    lattice, not for their rhombic dodecahedral lattice with boundaries. `SweepRule.System.reg_cluster`
    is a lattice-independent form of Gács's proof of Toom's theorem.
    Not proved: X errors (point-like syndrome, no sweep rule), changing directions and the rhombic
-   dodecahedral lattice (paper only, `docs/research/local_decoders.md`, Statement 34), boundaries
+   dodecahedral lattice (paper only, `docs/research/lake/local_decoders.md`, Statement 34), boundaries
    (the proof breaks there), circuit noise, `d = 4`. The threshold is an existence result only.
    Ponarovsky (arXiv:2610.38847, unrefereed) claims a stronger theorem in `d = 4` whose method
    probably covers this case.
@@ -1061,7 +1061,7 @@ and none of this has been refereed.
    `TD(R(e^{tL}ρ), ρ) ≤ 2⌈t/Δ⌉L⁴(1/2)^⌊L/b⌋` for code states (`toom_memory_traceDistance`); not in
    Lean: the code space has dimension `2^6`, translation invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
    cannot violate, a typo against their text. Not proved: a reference system, coherent or correlated
-   noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/async_toom.md`,
+   noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/lake/async_toom.md`,
    refereed, `referee_async_toom.md`: no error left): also syndrome-dependent and sector-mixing
    Pauli jumps (§3.2). Pastawski–Clemente–Cirac
    (arXiv:1010.2901) wrote this master equation with numerics only; Drechsler–Oreg–Aharonov
@@ -1097,7 +1097,7 @@ and none of this has been refereed.
      checks cover every qubit and whose `C_Z^⊥` has full Schur square, every such gate uses only
      powers of `S`, hence is Clifford; a computer scan finds the Schur square full for every
      weight-6 bivariate bicycle code with `k > 0` for the eight pairs `(ℓ, m)` listed in
-     `docs/research/bbt/README.md`, up to `(5, 6)` (25,832 codes; not in Lean).
+     `docs/research/qldpc/bbt/README.md`, up to `(5, 6)` (25,832 codes; not in Lean).
      `BB144.four_mul_eq_zero`: on the gross code `[[144, 12, 12]]` every code-preserving product of
      single-qubit `T`, `T†`, `S`, `S†`, `Z` has even exponents, so it is a product of `S`-type gates
      and acts as a logical Clifford (the last step is standard and not restated);
@@ -1304,7 +1304,7 @@ and none of this has been refereed.
    all-equal syndrome crosses an edge plane for every `r > r₁`. Part of the Bravyi–Kitaev question
    whether `T`-direction states with `r < √(3/7)` are distillable; since `r₁ > √(3/7)`, it rules
    out one family used once and says nothing about the threshold itself. `n = 2` is presumably
-   known (Reichardt). Computer searches (C, not Lean; `docs/research/bk_tdirection.md`): no
+   known (Reichardt). Computer searches (C, not Lean; `docs/research/limits/bk_tdirection.md`): no
    one-logical-qubit code with `n ≤ 8` (for `n = 8`: all 12346 graphs, about `8 × 10⁸` codes), used
    once, improves `r = 0.654`, nor do two-step protocols
    with both codes of length `≤ 5`.
@@ -1479,7 +1479,7 @@ and none of this has been refereed.
    no factorials enter; `KBodyPhases.twirl_kUnitary` shows these are the probabilities of the
    twirled channel. Open: square-summable strengths for `k ≥ 3`, a hypergraph analogue of
    `haf² ≤ perm` (exact numerics up to 12 sites find no counterexample,
-   `docs/research/kbody_random_frames.md` §6). For an arbitrary finite bath and arbitrary
+   `docs/research/baths/kbody_random_frames.md` §6). For an arbitrary finite bath and arbitrary
    couplings (`FrameSquaring.twirled_errorProb_le`, FT/FrameSquaring*): if the fault paths of one
    period are locally bounded with rate `ε`, random Pauli frames give
    `P(E ⊇ S) ≤ ((3/2)ε)^{2#S}`; `FrameSquaring.ptr_twirl_eq` shows these are the probabilities of
@@ -1531,7 +1531,7 @@ and none of this has been refereed.
    with fewer than `d` faults do not depend on the logical input (a Knill–Laflamme-type
    hypothesis), the acceptance probabilities of two inputs differ by at most
    `2 C(2L, d)(eq)^d`, the coherent counterpart, for one gadget, of the Bayes step of AGP Lemma 4;
-   numerics (`docs/research/coherent_postselection.md`, (C)) find no Markovian counterexample for
+   numerics (`docs/research/postselection/coherent_postselection.md`, (C)) find no Markovian counterexample for
    the [[4,2,2]] and Steane codes. The hypothesis is shown satisfiable only for `d = 1`. In the
    no-threshold example, code checks are not modelled (the ideal circuit is the identity); locality is described in the
    docstring, not checked.
@@ -1546,7 +1546,7 @@ and none of this has been refereed.
    bath that unbounded postselection lacks. It does not give AGP's architecture a threshold under
    coherent noise: their postselected unit (a level-`k` C4/C6 simulation of a C2 ancilla encoder)
    grows with `k`, the factory needs `qL ≲ ln 2` inside one attempt, and the resulting bound is no
-   better than the library's coherent Steane tower (`docs/research/coherent_teleportation_scoping.md`).
+   better than the library's coherent Steane tower (`docs/research/coherent-noise/coherent_teleportation_scoping.md`).
 
 17k. **A rigorous explicit threshold for coherent non-Markovian leakage (Aliferis–Terhal,
    quant-ph/0511065).** `QCoh.exists_level_wrongProbQ_leaky` (FT/Tower/Coherent/Leakage): if every
@@ -1581,7 +1581,7 @@ and none of this has been refereed.
    optimality of the Nishimori temperature among all decoders, and Nishimori's 1981 correlation
    inequality (`Toric.abs_nishimori_corr_le`). Not proved: anything below `1/4`, and the phase
    boundary below the Nishimori point. Going below `1/4` by erasure-type decompositions fails
-   (`docs/research/dklp_below_quarter.md`): the coordinate decomposition is unique and block
+   (`docs/research/surface-memory/dklp_below_quarter.md`): the coordinate decomposition is unique and block
    decompositions give coarse lattices with bond probability at most `2p`; a better bound would need
    a percolation theorem below bond probability `1/2`.
 
@@ -1618,7 +1618,7 @@ and none of this has been refereed.
    `T_c = tr(ω^c (A+ωB)^{L−1})` (from `h = A²+AB+B² = (A+ωB)(A+ω²B)` over `F₄`) and their
    translates are reached by single-qubit walks with at most `48n + 24` violated checks.
    Stengele–Caha–Capel–Warzel (arXiv:2609.39959) state that no upper bound on the generalized
-   barrier is known. Numerics (`docs/research/cubic_generalized_barrier.md`, not Lean): boxes and
+   barrier is known. Numerics (`docs/research/qldpc/cubic_generalized_barrier.md`, not Lean): boxes and
    all tested syndromes decompose into cheap pieces, and the 3D fractals and the planar `T_c`
    span the logical group at `L = 8` and all but one dimension at `L = 16`; this suggests
    `ε = Θ(log L)`, which would give Temme an explicit mixing time `L^{O(β)}`. Not proved: that the
@@ -1645,7 +1645,7 @@ and none of this has been refereed.
     `3λ²/(1+2λ)` for the χ² of the library, the Kubo–Mori metric and the largest monotone metric
     alike, so no such divergence improves `0.3925`, and a paper argument shows that treating the
     noise on both inputs of a gate jointly does not help within the linear recursion either:
-    `docs/research/outlook_nogo.md`);
+    `docs/research/limits/outlook_nogo.md`);
     `StabCode.exists_level_card_ge` and `StabCode.sq_le_of_level_growth` (standard level-set
     bounds, used for the weight-4 conjecture); `TCount.Circuit.tCount_ge_of_pureCubic` (the
     isotropy floor `2n + 1` of Mazumder, arXiv:2610.01024v3, Corollaries 16 and 18, formalized: a
@@ -2139,7 +2139,7 @@ and none of this has been refereed.
   over pairs of single-qubit Pauli faults: 50 accepted wrong-logical pairs with `T`, none with
   `S`).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
-  (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
+  (`docs/research/postselection/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
   schedules that repeat a pair of qubits). In the
   Terhal–Burkard model (a bath per qubit, baths interacting only when their qubits do), for every
@@ -2156,7 +2156,7 @@ and none of this has been refereed.
   obstruction is a multiplicative control of acceptance, section (D)) and baths of bounded memory
   time. The global-bath version is in Lean (`CoherentNoThreshold.exists_accepted_fails`, 17i).
 
-* Non-commuting Gaussian bath, local memory (`docs/research/noncommuting_bath_proof.md`, 9 lemmas;
+* Non-commuting Gaussian bath, local memory (`docs/research/baths/noncommuting_bath_proof.md`, 9 lemmas;
   refereed, `referee_noncommuting_bath.md`: no fatal error, two fixable points). At zero
   temperature the condition coincides with Ng–Preskill's (arXiv:0810.4953, eq. (27)) and with the
   Novais–Mucciolo–Baranger criterion `D + z < 2δ`; the novelty there is only a geometrically
@@ -2179,7 +2179,7 @@ and none of this has been refereed.
 
 * The sweep rule on the cubic lattice with rough boundaries (arXiv:2004.07247, Supplementary
   Note 2) has no threshold for local stochastic noise once the period `τ ≥ C log(1/p)/p`
-  (`docs/research/local_decoders.md`, Statement 36; paper proof and simulation, refereeing in
+  (`docs/research/lake/local_decoders.md`, Statement 36; paper proof and simulation, refereeing in
   progress): an adversarial local stochastic noise of rate `p` builds a wall of columns from a
   rough boundary that the rule can raise but not lower, and after `L` cycles no noiseless sweeps
   return the error to a stabilizer, except with probability `2Lδ^L`. In particular no threshold for
@@ -2197,7 +2197,7 @@ and none of this has been refereed.
   counting correct; the result holds for the reading of the rule in which a vertex with one marked
   edge does nothing, which is a choice of rule, not VBK's Definition 1 read literally.
 
-* Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
+* Quenched random error rates for the toric code with noisy syndromes (`docs/research/lake/local_decoders.md`,
   Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
   all time with probability `q > 0` (outcome a uniform bit), every decoder, even one that knows the
   broken checks, fails with probability near `1/2` after `C log L` rounds, so no threshold holds
@@ -2220,7 +2220,7 @@ and none of this has been refereed.
   `r = 6^l` with `5^l` errors, placed in independent background noise, takes at least `0.4 r` steps
   in every trial up to `r = 46656`; if this holds at all scales, the expected decoding time is at
   least `c (log L)^(log_5 6)`. The robustness step follows Lake's own argument in arXiv:2510.08056
-  at his level of rigor (`docs/research/lake_conjecture2.md`). In Lean, only the deterministic part
+  at his level of rigor (`docs/research/lake/lake_conjecture2.md`). In Lean, only the deterministic part
   with infinite message speed and no background: `LakeInf.anyons_ne_empty_of_four_mul_lt`, Lake's
   pattern `S^l(X)` of weight `(n-1)^l` is not decoded before time `n^l / 4` (`n ≥ 5`).
   `LakeInf.slow_with_background`: the same for Lake's coarsened pattern beside any background
@@ -2252,16 +2252,16 @@ and none of this has been refereed.
   found by exhaustive search, not in Lean), so the mean decoding time is infinite there and the
   uncapped `LakeRing.exists_log_rpow_le_mean_time` is vacuous for even `N`. This is an artefact of
   the tie rule, not a refutation worth claiming. So at infinite speed the only gap to Conjecture 1
-  is the finite speed. Numerically (`docs/research/lake_finite_v_turn.md`, "Route (a)"), a two-copy
+  is the finite speed. Numerically (`docs/research/lake/lake_finite_v_turn.md`, "Route (a)"), a two-copy
   family `O_{j+1} = O_j 0^{G_j} O_j` with alternating gap ratios `(0.26, 0.08)` has growth exponent
   `1.116` at infinite speed, its turning gaps sit inside the window that the finite-`v` time
   induction needs (margin `0.42` at every level `5..11`), and at `v ∈ {3,…,20}` and levels `7..10`
   its decoding time equals the infinite-speed time exactly. Paper proof
-  (`docs/research/lake_window_proof.md`, reviewed twice by a second session): the speed-`∞` growth
+  (`docs/research/lake/lake_window_proof.md`, reviewed twice by a second session): the speed-`∞` growth
   and the finite-`v` phase induction for this family look sound for `v ≥ v₀ ≈ 95` (an earlier
   `v₀ = 43` was withdrawn). The remaining gate is erosion from the fields reached from trivial
   messages: the natural lemma "no double leak" is false (exhaustive counterexamples,
-  `docs/research/lake_nl.md`), and the gate reduces to one statement on ping-pong chains between
+  `docs/research/lake/lake_nl.md`), and the gate reduces to one statement on ping-pong chains between
   the two frontier anyons of an island. On paper (`lake_nl.md` §5) the erosion lateness is at most
   `W/(v−1) + c₁ S_max/(v−1)` with `S_max = O(W + c₁W/v)`, where `c₁` is how far a stale outer
   reading travelled before the restart; the multi-scale argument tolerates lateness `O(W^a)` with
@@ -2285,7 +2285,7 @@ and none of this has been refereed.
   is false as stated (`LakeFin.not_erosionV`: for every `v ≥ 2` an island of width `v + 1` with
   stale messages survives as many steps as the messages are large), so that theorem is vacuous;
   Lake's Corollary 4.6 is not contradicted, since it caps messages at `⌈log₂ L⌉` and uses modified
-  feedback rules (`docs/research/lake_erosion_stale.md`); numerically, with the cap the lock lives
+  feedback rules (`docs/research/lake/lake_erosion_stale.md`); numerically, with the cap the lock lives
   about `m_max/(v + 1)` steps, so the stated clearing time `c_v W` needs an additive `O(m_max/v)`
   for small islands (not proved); `LakeFin.pattern_slow_of_perturb`: Lake's pattern at any
   speed still has anyons for `d` more steps once its anyons are within `w` of the two ends of the
@@ -2326,22 +2326,22 @@ and none of this has been refereed.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
-  arithmetic in the final step is in `docs/research/bound_magic_b2_check.py` (the list of vertices
+  arithmetic in the final step is in `docs/research/noisy-gates/bound_magic_b2_check.py` (the list of vertices
   comes from floating-point enumeration; not in Lean). The distillation threshold in the T
   direction beyond `0.1727`: Kalra–Prakash (arXiv:2501.10163) searched every code below `n = 20`
   and gave enumerators for `23 ≤ n ≤ 35` that would beat it; no cyclic Hermitian self-orthogonal
   code of length 23, 25, 29 or 31 and no shortened double-circulant code found here does, and
   none of their enumerators is excluded by the integrality, MacWilliams and Gleason tests
-  (`docs/research/bound_magic.md`). T-count lower bounds with internal Hadamard gates (arXiv:2610.01024,
+  (`docs/research/noisy-gates/bound_magic.md`). T-count lower bounds with internal Hadamard gates (arXiv:2610.01024,
   Open Problem 1).
   Numerically only: two-qubit Pauli channels whose single-qubit stabilizer reductions are
   entanglement-breaking appear to map every state into the stabilizer polytope, which would
   explain why the channel method of arXiv:2611.34872 gives no bound magic in two qubits.
 * The general case of the weight-4 conjecture is closed here with negative findings: the growth
   method cannot handle edges with one link partner (products `G × {0,1}` have exponential sphere
-  growth, yet `d_X = 2`), and a natural local lemma fails in a search (`docs/research/outlook_nogo.md`).
+  growth, yet `d_X = 2`), and a natural local lemma fails in a search (`docs/research/limits/outlook_nogo.md`).
 * The exact exponent of the renormalization group
-  decoder; the bivariate bicycle cover conjecture for checks of weight 6 (no violation among the 2- and 3-covers of the four smallest codes of Bravyi et al., by information-set decoding; see `docs/research/conjectures.md`).
+  decoder; the bivariate bicycle cover conjecture for checks of weight 6 (no violation among the 2- and 3-covers of the four smallest codes of Bravyi et al., by information-set decoding; see `docs/research/limits/conjectures.md`).
 
 ---
 
@@ -2505,7 +2505,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
   universal quantum computation by braiding Fibonacci anyons (`Fibonacci.exists_braid_circuit`),
   catastrophicity of recursive quantum convolutional encoders
   (`Convolutional.Frame.not_recursive_and_not_catastrophic`), the `q`-ary Griesmer bound
-  (`LinearCode.griesmer_bound`), and the Error Correction Zoo catalog (`docs/eczoo.md`, 176 links to
+  (`LinearCode.griesmer_bound`), and the Error Correction Zoo catalog (`docs/eczoo/eczoo.md`, 176 links to
   141 Zoo entries).
 * **Lattice surgery chains, multi-corner patches, phantom interblock permutations, tricycle
   distributivity, sparse IQP bounded-depth divergence, KMM Appendix B refutation, even-overlap
@@ -2600,7 +2600,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
   workspace-independent preparation converses, and neutral-atom transport/dephasing bounds.**
   - *General stabilizer and label-sensitive LDPC rate ceilings beating Mergen Theorem 6
     (`Stabilizer/LDPC/Asymptotic.lean`, `GrowingRate.lean`, `CSSRate.lean`, `Corollaries.lean`,
-    `Rate.lean`, `docs/research/check-weight-rate.md`).* `CheckWeight.generalCeiling_lt_mergen`,
+    `Rate.lean`, `docs/research/qldpc/check-weight-rate.md`).* `CheckWeight.generalCeiling_lt_mergen`,
     `CheckWeight.limsup_general`, `CheckWeight.limsup_labels`, `CheckWeight.growing_bound`,
     `CheckWeight.weight_four`, `CheckWeight.limsup_growing`, `CSSCode.ofCheck_weight_four`,
     `CSSCode.ofCheck_limsup_growing`, `CSSCode.ofCheck_limsup_superlog`,
@@ -2628,7 +2628,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     (`FT/Erasure/Capacity/PatternChannel.lean`, `FT/Erasure/Pattern/Moment.lean`, `OptimalDecoder.lean`, `Rate.lean`,
     `StrongConverse.lean`, `ProjectedLoss.lean`, `CommutationProfile.lean`, `RecoveryFloor.lean`,
     `RecoveryRate.lean`, `RecoveryConverse.lean`, `Separation.lean`, `CommStrongConverse.lean`,
-    `docs/research/erasure-loss-classes.md`).* `StabCode.exists_optimal_flagDecoder`,
+    `docs/research/qldpc/erasure-loss-classes.md`).* `StabCode.exists_optimal_flagDecoder`,
     `PatternLoss.fidelity_le`, `PatternLoss.optimal_fidelity`, and `GroupLoss.optimal_fidelity`
     prove the exact universal optimal entanglement fidelity `E[2^(-g(A))]` across all finite
     flagged-erasure pattern laws (even when distinct outcomes share the same erasure flags) via
@@ -2687,7 +2687,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `FT/Erasure/Line/Positive.lean`, `FT/Erasure/Line/Zero.lean`, `FT/Erasure/Line/Scaling.lean`, `PairCapacity.lean`,
     `Quantum/Channel/Erasure/PatternCapacity.lean`, `Quantum/Channel/Erasure/Overlap.lean`,
     `FT/Noise/TailBounds/BernoulliTilt.lean`, `SequentialCoupling.lean`, `RunCover.lean`,
-    `RunAvoidance.lean`, `docs/research/overlapping-erasure-capacity.md`) prove exact
+    `RunAvoidance.lean`, `docs/research/qldpc/overlapping-erasure-capacity.md`) prove exact
     erasure-moment, dyadic-interpolation, and fractional-footprint random stabilizer coding
     guarantees, variance-sensitive paired converses, exact `1 - 2ρ` quantum capacity across all
     trace-preserving quantum encoders for paired correlated erasures of subquadratic read weight,
@@ -2721,7 +2721,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `BallTest.lean`, `SpreadMoment.lean`, `LocalDistanceConverse.lean`, `LocalBallConverse.lean`,
     `ProductOverlap.lean`, `OverlapDimension.lean`, `LocalSharpness.lean`, `ChebyshevCode.lean`,
     `PairedGrid.lean`, `VacuumConverse.lean`, `ShellTest.lean`, `SectorCollision.lean`,
-    `docs/research/qldpc-preparation.md`).* Generalizing conflict-graph factorization and
+    `docs/research/qldpc/qldpc-preparation.md`).* Generalizing conflict-graph factorization and
     entanglement-depth converses (`QCode.CheckedBy`, compare Bravyi–Lee–Li–Yoshida,
     arXiv:2405.01332, Lemma 2(i) and Theorems 1, 3(i); Anshu–Nirkhe, arXiv:2011.02044, Lemma 14 &
     Theorem 20), `AtomArray.Preparation.finrank_mul_prepared_pow_le`,
@@ -2790,14 +2790,14 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Finset.IsUnitXOS.sum_sq_decrease_le`, and `Finset.DeficitBound.le_mean_add_sqrt`
     (`Machine/RydbergSparseBarrier.lean`, `Stabilizer/Hilbert/Preparation/BarrierDeficit.lean`,
     `Quantum/Code/Preparation/CheckThreshold.lean`, `ForMathlib/Probability/BlockDeletion.lean`,
-    `ThresholdDeficit.lean`, `docs/research/qldpc-barriers.md`) prove width-independent square-root
+    `ThresholdDeficit.lean`, `docs/research/qldpc/qldpc-barriers.md`) prove width-independent square-root
     barrier deficits and `Ω(log(b + 1))` pulse depth at any sublinear barrier scale; and for
     coherent radius-`e` stabilizer error spaces, `StabCode.errorSpan_le_iff_le_errorSeed`,
     `StabCode.protects_errorSpace_iff_seed`, `StabCode.protects_errorSpace_le`,
     `StabCode.protected_ball_length`, and `StabCode.exists_errorSeparation`
     (`Stabilizer/Hilbert/ProtectedDimension/ErrorSeed.lean`, `ErrorProfile.lean`, `PeriodProtection.lean`,
     `ProtectionGain.lean`, `FlaggedFamily.lean`, `ForMathlib/Matrix/CauchyBinet.lean`,
-    `docs/research/qldpc-error-spaces.md`) determine the maximal seed code `T_e`, bound protected
+    `docs/research/qldpc/qldpc-error-spaces.md`) determine the maximal seed code `T_e`, bound protected
     dimension by the input logical dimension `k`, and establish matching `Θ_{e,q}(g 2^{g/e})`
     array-size bounds for prescribed protection gain `g`; and under component confinement,
     `StabCode.IsGeneratedBy.cluster_deficit` and `StabCode.IsGeneratedBy.cluster_tail`
@@ -2899,7 +2899,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `GibbsChannels.lean`, `GibbsTransfer.lean`,
     `LocalChannelRecovery.lean`, `MixedRecovery.lean`, `EncodedRecovery.lean`, `FT/Decoding/SyndromeTransfer/Runtime.lean`,
     `ReadoutConcentration.lean`, `Quantum/Channel/KrausCenter.lean`,
-    `docs/research/qldpc_syndrome_transfer.md`; finite-width bidirectional expansion of seven
+    `docs/research/qldpc/qldpc_syndrome_transfer.md`; finite-width bidirectional expansion of seven
     matchings `PermutationExpansion.seven_good_count`, `PermutationExpansion.exists_seven` in
     `Classical/LDPC/PermutationExpansion.lean`; expander-matching parallel Bell-pair cat
     verification preserving record distance at every fault weight and compiled to cat-assisted CSS
@@ -2919,14 +2919,14 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `FT/Gadget/PermutationCat/Bath.lean`, `FT/Gadget/PermutationCat/Destructive.lean`, `FT/Gadget/PermutationCat/Pinching.lean`,
     `FT/Noise/Models/AmplitudeChoice.lean`, `FT/Noise/Models/SharedBath.lean`, `Machine/Transport/Cat/Circuit.lean`,
     `Machine/Transport/Cat/Array.lean`, `Machine/Transport/Cat/Amplitude.lean`, `Machine/Transport/Cat/Instrument.lean`, `Machine/Transport/Cat/Readout.lean`, `Machine/Transport/Cat/Bath.lean`,
-    `Machine/Transport/Cat/Perturbations.lean`, `docs/research/rydberg-cat.md`; low-temperature Pauli Gibbs preparation
+    `Machine/Transport/Cat/Perturbations.lean`, `docs/research/rydberg/rydberg-cat.md`; low-temperature Pauli Gibbs preparation
     strong converses, exact independent-to-repetition binary Gibbs moment transition, and `Ω(√n)`
     thermal spread bounds for single-shot Gallager memories in `F2.Boltzmann.isGreatest_moment`,
     `StabCode.IsGeneratedBy.test_cold_rate`, `AtomArray.Preparation.depth_of_gibbs`,
     `SingleShotCSSFamily.test_gibbs`, and `SingleShotCSSFamily.exists_gallager_requiresSqrtSpread`
     in `Binary/Boltzmann/Extremes.lean`, `Stabilizer/Hilbert/Preparation/ThermalRate.lean`,
     `Machine/RydbergThermal.lean`, `FT/ConstantOverhead/SingleShot/Thermal.lean`, `FT/ConstantOverhead/SingleShot/ThermalLimit.lean`,
-    `docs/research/qldpc-thermal.md`; quadratic all-code erasure converses for product-driven,
+    `docs/research/qldpc/qldpc-thermal.md`; quadratic all-code erasure converses for product-driven,
     grouped-hazard, and sliding-window line erasures in `PatternLoss.CommonBound.fidelity_sq_le`,
     `HazardLoss.fidelity_le_groups`, and `HazardLoss.Line.fidelity_le_blocks` in
     `FT/Erasure/Pattern/Product.lean`, `FT/Erasure/Hazard/Product.lean`, `FT/Erasure/Line/Exponent.lean`; unified
@@ -2957,7 +2957,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     erasure lines (`PatternLoss.sparse_rate_of_blocks`, `HazardLoss.Line.sparse_below`,
     `HazardLoss.Line.stabilizer_limit`), worst-case CSS local stochastic threshold bracketing at
     inverse-square check width `1/w²` (`WindowCode.uniform`, `WindowCode.eventually_not_uniform`,
-    `CSSCode.Thickening.eq_distanceBalancing`, `docs/research/qldpc_window_codes.md`), echoed
+    `CSSCode.Thickening.eq_distanceBalancing`, `docs/research/qldpc/qldpc_window_codes.md`), echoed
     Rydberg array memory and destructive readout bounds with physical projection timing
     (`AtomArray.Transport.Echo.Compiled.traceDistance_le_sectors`,
     `AtomArray.Transport.Echo.Compiled.destructive_distance`), arbitrary-private-outcome and
@@ -2986,7 +2986,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `StabCode.CriticalLoss.tendsto_iidOptimum`, `docs/paper-gaps/unrotated_surface_leading_count.tex`),
     shallow feedback entropy converses (`Matrix.TestAgainst.feedback_entropy`,
     `StabCode.IsGeneratedBy.energy_feedback`, `SingleShotCSSFamily.feedback_gibbs`,
-    `docs/research/qldpc-feedback.md`), flat-output simultaneous diamond/entanglement recovery, exact
+    `docs/research/qldpc/qldpc-feedback.md`), flat-output simultaneous diamond/entanglement recovery, exact
     diamond-norm quantum capacity equivalence, mean-half-loss zero-capacity classification, tensor-stable
     local separation, wide-pulse continuum stabilizer capacity, and unflagged row-fault decoding
     (`Capacity.recoveryOptimum_of_flat`, `Capacity.recoveryOptimum_exp_coherent`,

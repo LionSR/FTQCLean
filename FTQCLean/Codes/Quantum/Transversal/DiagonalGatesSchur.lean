@@ -15,7 +15,7 @@ single-qubit `S`, `Z`, `S†` and so lies in the Clifford group. This is the qub
 the "Schur saturation" mechanism of arXiv:2611.31953 (stated there for qudits of prime dimension
 `p ≥ 5`).
 
-A computer scan (`docs/research/bbt/scan4.c`) finds the Schur square of `C_Z^⊥` full for every
+A computer scan (`docs/research/qldpc/bbt/scan4.c`) finds the Schur square of `C_Z^⊥` full for every
 weight-6 bivariate bicycle code with `k > 0` and `(ℓ, m)` in
 `{(3,3), (2,6), (3,4), (3,5), (3,6), (4,6), (3,7), (5,6)}`; this is not proved in Lean.
 -/

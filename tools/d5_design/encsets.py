@@ -1,5 +1,5 @@
 import sys, itertools
-sys.path.insert(0,'/home/user/FTQCLean/tools/d5_design')
+sys.path.insert(0, sys.path[0])
 from design import *
 # class of x mod C: (syndrome, parity) ; weight of coset mod C
 def clsC(x): return redC(x)

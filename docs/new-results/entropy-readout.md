@@ -13,7 +13,7 @@ take $r=2\lceil\log_2 n\rceil$. Write $L=\log_2 n$ and allow $n$
 controls. Then $G/(nL)$ goes from a limiting $3/4$ to a constant
 $c$ with $0.3300<c<0.3303$. Depth divided by $L$ goes from $7/4$
 to $1+c$. See `StabCode.LayerScale.double_log` in
-[DoubleLog.lean](../../FTQCLean/FT/Readout/DoubleLog.lean). The
+[DoubleLog.lean](../../FTQCLean/FT/Readout/Bounds/DoubleLog.lean). The
 coefficient bounds use exact integer comparisons.
 
 ## Four sharp prices
@@ -42,12 +42,12 @@ constants below are independent of $n$.
   $\frac{3}{2(a-1)}\ln n/\ln\ln n$ to leading order.
 
 The shared theorem is `StabCode.LayerScale.static_limits` and
-`time_limit` in [LayerOptima.lean](../../FTQCLean/FT/Readout/LayerOptima.lean).
+`time_limit` in [LayerOptima.lean](../../FTQCLean/FT/Readout/Bounds/LayerOptima.lean).
 The two choices of $X$ come from `logarithmic` and `fraction` in
-[EntropyProfile.lean](../../FTQCLean/Stabilizer/EntropyProfile.lean)
+[EntropyProfile.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/EntropyProfile.lean)
 and `superlogarithmic` in
-[SuperlogLayers.lean](../../FTQCLean/Stabilizer/SuperlogLayers.lean).
-[LogBudget.lean](../../FTQCLean/FT/Readout/LogBudget.lean) handles
+[SuperlogLayers.lean](../../FTQCLean/Stabilizer/CheckCost/PairLayer/SuperlogLayers.lean).
+[LogBudget.lean](../../FTQCLean/FT/Readout/Bounds/LogBudget.lean) handles
 full width with arbitrary rounding whose relative cost vanishes.
 
 ## A finite comparison
@@ -76,8 +76,8 @@ exact, with no assumption of purity on competitors.
    $$\ln K\le s h(p)+(2W/K-sp)b.$$
    The intercept $h(p)-pb$ is positive. This lets the proof price a
    budget $r\ge s$ even for a degenerate code and redundant list.
-   See [LayerEntropy.lean](../../FTQCLean/Stabilizer/LayerEntropy.lean)
-   and [BitEntropy.lean](../../FTQCLean/Binary/BitEntropy.lean).
+   See [LayerEntropy.lean](../../FTQCLean/Stabilizer/CheckCost/PairLayer/LayerEntropy.lean)
+   and [BitEntropy.lean](../../FTQCLean/Binary/Boltzmann/BitEntropy.lean).
 2. To attain the price, pack copies of a small commuting set of
    checks. A copy on five sites realizes every four-subset of six
    rows. A second copy type on six sites can be extended in triples
@@ -89,16 +89,16 @@ exact, with no assumption of purity on competitors.
    and those of a bounded remainder, and controls the sum of
    squared row loads by cyclic averaging. See
    [PermPacking.lean](../../FTQCLean/ForMathlib/Combinatorics/PermPacking.lean)
-   and [Stabilizer/CheckCost/Packets/Family.lean](../../FTQCLean/Stabilizer/PacketFamily.lean).
+   and [Stabilizer/CheckCost/Packets/Family.lean](../../FTQCLean/Stabilizer/CheckCost/Packets/Family.lean).
 3. The two sides of the entropy crossing differ by $O(\ln r)$
    nats in these regimes. Rounding the syndrome weight upwards
    to an even integer costs at most two bits. The bounded remainder
    makes the results hold at every sufficiently large length.
-4. [Diagonal.lean](../../FTQCLean/FT/Readout/Diagonal.lean) realizes
+4. [Diagonal.lean](../../FTQCLean/FT/Readout/Bounds/Diagonal.lean) realizes
    any basis at exactly its incidence count using one control per
    check. For depth, the converse permits overlapping copying and
    data gates. The upper bound `layer_plan` in
-   [LayerTime.lean](../../FTQCLean/FT/Readout/LayerTime.lean)
+   [LayerTime.lean](../../FTQCLean/FT/Readout/Bounds/LayerTime.lean)
    achieves both the gate and time prices to first order in one
    circuit, including the cost of whole control groups.
 
@@ -119,7 +119,7 @@ statement allows a small number of outliers. It follows from a
 quadratic entropy remainder in
 [BinaryPinsker.lean](../../FTQCLean/ForMathlib/Analysis/BinaryPinsker.lean)
 and `StabCode.layoutLoss_limit` in
-[LayerRigidity.lean](../../FTQCLean/Stabilizer/LayerRigidity.lean).
+[LayerRigidity.lean](../../FTQCLean/Stabilizer/CheckCost/PairLayer/LayerRigidity.lean).
 
 These are existence and converse results. The packing proof does
 not supply a fast search algorithm, local routing, or a threshold

@@ -24,10 +24,10 @@ last `T` layer are `rot εB` (one angle per data qubit), and the Clifford part i
   the first layer and one before the last, and the 7 weight-3 `Z` logicals before the last
   layer (which no check can see); no single term or pair is harmful.
 
-Literature (checked Dec. 2026, `docs/research/cultivation_coherent_circuit.md`, §12): Chan et al.
-and Gidney, Shutty, Jones simulate uniform depolarizing Pauli noise; Balada Gaggioli and Mareček
-(arXiv:2611.24852, App. B.2) state a harmlessness criterion for coherent Kraus operators but say
-their fault distances do not cover coherent errors. We found no earlier `sin³ ε` bound.
+Literature (checked Dec. 2026, `docs/research/postselection/cultivation_coherent_circuit.md`, §12):
+Chan et al. and Gidney, Shutty, Jones simulate uniform depolarizing Pauli noise; Balada Gaggioli and
+Mareček (arXiv:2611.24852, App. B.2) state a harmlessness criterion for coherent Kraus operators but
+say their fault distances do not cover coherent errors. We found no earlier `sin³ ε` bound.
 
 `T` convention: the model uses uniform `T^{⊗7}` layers (see `FlaggedCertificate`). In the
 pattern of Figure 8 (`T` on `{3, 10, 12}`, `T†` elsewhere) an over-rotation is still `e^{±iεZ}`

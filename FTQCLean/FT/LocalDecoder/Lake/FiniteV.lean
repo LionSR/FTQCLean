@@ -42,7 +42,7 @@ E. Lake, arXiv:2506.03266 (v4), Definition 3.1. Every site `r` carries two messa
 
 The finite-`v` dynamics when gaps exceed `v`: stale messages, and anyons that do not yet see a
 partner. This is the regime of the late stages of the Gerrymandered pattern and of isolated
-background islands. See `docs/research/lake_conjecture2.md`.
+background islands. See `docs/research/lake/lake_conjecture2.md`.
 -/
 
 open Finset

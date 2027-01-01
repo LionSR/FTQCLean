@@ -445,7 +445,7 @@ every `L ≥ L₀` and every `T ≥ T₀` there is a noise with the following pr
 `L₀` and `T₀` do not depend on `L`, so the memory time does not grow with the lattice.
 
 *Source of the rule:* arXiv:quant-ph/0110143, Section X.B. The proof on paper is in
-`docs/research/dklp_no_threshold.md`. -/
+`docs/research/surface-memory/dklp_no_threshold.md`. -/
 theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w : ℕ) :
     ∃ L₀ T₀ : ℕ, ∀ (L : ℕ) [NeZero L], L₀ ≤ L → ∀ F : ℕ → Finset (Cell 4 L),
       (∀ t, ∀ c ∈ F t, ∀ c' ∈ F t, c ≠ c' → Disjoint (edges c) (edges c')) →

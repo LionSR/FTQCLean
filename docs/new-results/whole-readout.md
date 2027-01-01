@@ -163,7 +163,7 @@ interleaving. The model excludes routing, noisy gates and decoding.
 
 | Result | Proofs |
 | --- | --- |
-| Rounding and price | [`cut_ratio`](../../FTQCLean/Stabilizer/TotalGates/Whole.lean), [`demand`](../../FTQCLean/Stabilizer/TotalGates/WholeDemand.lean), [`price`](../../FTQCLean/Stabilizer/TotalGates/WholePrice.lean) |
+| Rounding and price | [`cut_ratio`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/Whole.lean), [`demand`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/WholeDemand.lean), [`price`](../../FTQCLean/Stabilizer/CheckCost/TotalGates/WholePrice.lean) |
 | Grid count and frequencies | [`CeilingGrid.count`](../../FTQCLean/ForMathlib/Analysis/CeilingGrid.lean), [`Approx.density`](../../FTQCLean/ForMathlib/Analysis/CeilingFrequency.lean), [`slow_pow`](../../FTQCLean/ForMathlib/Analysis/SquareDrift.lean), [`UniformMean.tendsto`](../../FTQCLean/ForMathlib/Analysis/UniformMean.lean) |
 | Common optimum | [`adjacent`, `Match.direct` and `Match.optimal`](../../FTQCLean/FT/Readout/TotalGates/Whole.lean), [`match_density`](../../FTQCLean/FT/Readout/TotalGates/WholeFrequency.lean) |
 | Transition | [`GainTest.frequency`](../../FTQCLean/FT/Readout/TotalGates/WholeGap.lean), [`Measured.uniform`](../../FTQCLean/FT/Readout/TotalGates/WholeLaw.lean), [`Measured.constant_term` and `gap_mean`](../../FTQCLean/FT/Readout/TotalGates/WholeMean.lean) |

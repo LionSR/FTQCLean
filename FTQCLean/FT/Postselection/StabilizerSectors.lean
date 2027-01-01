@@ -34,8 +34,8 @@ stabilizer code and any Pauli fault.
 
 Source: the decomposition is D. Gottesman, *Surviving as a Quantum Computer in a Classical
 World*, Sections 3.4.1–3.4.2, as formalized in `FTQCLean.Stabilizer.Hilbert.Decomposition`.
-The grading and (FD1), (FD2) are those of `docs/research/memoryless_postselection.md`, §5
-and §9.
+The grading and (FD1), (FD2) are those of `docs/research/postselection/memoryless_postselection.md`,
+§5 and §9.
 -/
 
 open Finset Matrix GradedCone GradedLeakage

@@ -29,7 +29,7 @@ Each side $L$ costs $4L^2$ wires including ancillas. At $10^{-7}$, the
 coarse decoder uses 484 wires while every record-only decoder needs
 at least 676. At $10^{-10}$ exactly 100 wires suffice with flags,
 compared to at least 324 without. At $10^{-16}$ the optima are 36 and
-100. See [the checked comparisons](../../tests/LeakageOptimum.lean).
+100. See [the checked comparisons](../../tests/Leakage/Optimum.lean).
 
 The large difference between 405 and 11 is a difference in sufficient
 sizes. A lower bound of 13 leaves room for much better record-only
@@ -67,7 +67,7 @@ test uses $647400mp_L$ to power $\lceil L/4\rceil$. At $p_L=10^{-7}$
 and $p=10^{-11}$ the two sufficient sizes are 405 and 19, or 656,100
 and 1,444 wires. The latter uses 361 million flag bits. At $p_L=10^{-6}$
 and $p=0$ the flag test still succeeds with 1,156 wires.
-[Lean checks these integer tests](../../tests/LeakageFlags.lean).
+[Lean checks these integer tests](../../tests/Leakage/Flags.lean).
 
 ## Converse for independent starts with arbitrary labels
 

@@ -10,7 +10,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 # Rains' certificate for every `t`: the right sides as coefficients
 
 The right sides `Dm(i) ± Dp(i)` of the two transform identities of the closed-form certificate
-(`docs/research/rains_w_family.md`) are written as coefficients of power series in `ℚ⟦X⟧`:
+(`docs/research/rains/rains_w_family.md`) are written as coefficients of power series in `ℚ⟦X⟧`:
 
 * `prod_Ico_sub_two_mul`, `coeff_binomialSeries_eq`: `∏_{k=t+1}^{3t−1} (i − 2k)` is
   `2^{2t} (2t−1)! [X^{2t−1}] (1+X)^{i−2t−1} (2+X)^{−2t}`, by the change of variables `X ↦ X (2+X)`.

@@ -11,8 +11,8 @@ import FTQCLean.Stabilizer.TopologicalCodes.ColorCode
 
 The Clifford part of the `Z`-flagged distance-3 double check of Chan, Strikis, Sun, Cai
 (arXiv:2609.17706, Section 6, Figure 8; gate list from the Crumble circuit linked in the caption,
-transcription and cross-check in `docs/research/cultivation_coherent_circuit.md`, §11), on
-15 qubits:
+transcription and cross-check in `docs/research/postselection/cultivation_coherent_circuit.md`,
+§11), on 15 qubits:
 * data `dq = ![6, 3, 10, 0, 12, 8, 13]`, labelled so that the faces of `tri7` are the
   plaquettes of the circuit; the root `6`;
 * partners `1, 2, 5, 7, 11, 14` (prepared in `|+⟩`, measured in `X`), flags `4, 9` (prepared in
@@ -37,9 +37,9 @@ distinct faults is accepted in `FlaggedPairs.pair_ok`.
 `T^{†⊗7}` (`CheckCircuit.tN`, shared with the GSJ circuit, where the layer is uniform). Figure 8
 puts `T` on `{3, 10, 12}` and `T†` on `{0, 6, 8, 13}` (and the inverse after). Since `T = S T†`,
 the two differ by `S` on `{3, 10, 12}` at both ends. The referee
-(`docs/research/referee_flagged_check.md`) found that this changes nothing proved here: the
-ideal check acts on the code as the same logical operator (so `m̄` is the same state), and a
-frame `X^a Z^b` has the same set of components `X^a Z^{b ⊕ c}`, `c ⊆ a`, under both conventions
+(`docs/research/postselection/referee_flagged_check.md`) found that this changes nothing proved
+here: the ideal check acts on the code as the same logical operator (so `m̄` is the same state), and
+a frame `X^a Z^b` has the same set of components `X^a Z^{b ⊕ c}`, `c ⊆ a`, under both conventions
 (only phases differ), so the certificates, `flagged_bound` and the witness carry over. That
 argument is the referee's; the Lean proofs are for the uniform convention.
 

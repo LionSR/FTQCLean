@@ -16,7 +16,7 @@ an operator `φ a` of an environment `E` gives the components of the noise dress
 period by `∑_b |b⟩⟨b| ⊗ φ(t, k, τ(b))` (`flat_histPaths`). For a realization of the vacuum the
 operators are unitary and the dressed noise has the amplitudes of `N`; for the sign monomials of
 the expansion of the vacuum kernel they are the signs `±1`, which insert `Z` at the locations of
-the monomial (`docs/research/noncommuting_bath_proof.md`, Lemmas 4–5).
+the monomial (`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 4–5).
 
 * `letterEv φ`: the evaluation of histories with the letters evaluated to `φ`.
 * `histPaths_total`: **the components sum to the circuit of histories** `symMemory (histU N.U)`.

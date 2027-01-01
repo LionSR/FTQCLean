@@ -36,7 +36,7 @@ of the norms of the entries of the difference (`traceDistance_le_sum_norm`), and
 gives `η = 2((1 + q)^m - 1)` with `q = exp(-m c₀)` and `c₀ = sin²(lam' (1 + L)^(-α'))`,
 `lam' = min lam (1/2)`, `α' = max α 0` (`sum_cut_le`). For `α < 1`, `m c₀ ≥ κ L^(2 - 2α')`, which
 grows faster than `log m`, and `η → 0`. The argument is elementary; it is the one of
-`docs/research/zero_mean_field.md` §2, with a sum over the entries in place of Parseval.
+`docs/research/baths/zero_mean_field.md` §2, with a sum over the entries in place of Parseval.
 
 ## What this says and what it does not say
 
@@ -44,7 +44,7 @@ grows faster than `log m`, and `η → 0`. The argument is elementary; it is the
   this noise class** (random signs that are new in every period). Other fault-tolerance schemes
   are not covered.
 * `α = 1` also fails, for these capped couplings and every `lam > 0`, as `L → ∞`: a refereed paper
-  proof by long-range percolation at `s = D` (`docs/research/critical_random_sign.md`,
+  proof by long-range percolation at `s = D` (`docs/research/baths/critical_random_sign.md`,
   `referee_critical_random_sign.md`). It is not in Lean.
 * The bound is for the state averaged over the signs. The theorem is about one data period applied
   to a code state, followed by any positive trace-preserving map. The whole circuit of
@@ -724,8 +724,8 @@ For `α < 1`, `eta lam α L → 0` (`tendsto_eta_zero`), slowly near `α = 1`. W
 `random_sign_power_law_memory` (memory for `α > 1`) this makes `α = D / 2 = 1` the sharp exponent
 for this circuit and this noise class (random signs that are new in every period).
 `random_sign_no_memory_circuit` states it for `randomSignState` itself. The case `α = 1` also fails
-(refereed paper proof, `docs/research/critical_random_sign.md`; not in Lean). The argument here is
-elementary (`docs/research/zero_mean_field.md` §2). -/
+(refereed paper proof, `docs/research/baths/critical_random_sign.md`; not in Lean). The argument
+here is elementary (`docs/research/baths/zero_mean_field.md` §2). -/
 theorem random_sign_no_memory [NeZero L] {lam α : ℝ} (hlam : 0 < lam) (hL : 2 ≤ L) :
     (∀ s s' : Slot L, |failCoupling lam α s s'| ≤ lam * (1 + (siteDist s s' : ℝ)) ^ (-α)) ∧
     ∃ ψ φ : (Toric.Edge L → F2) → ℂ,

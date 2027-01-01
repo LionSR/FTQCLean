@@ -1,4 +1,4 @@
-"""Exact beta and kappa of the reduction in Section 3 of docs/research/dklp_measurement_free.md, for L = 3, 4, 5:
+"""Exact beta and kappa of the reduction in Section 3 of docs/research/surface-memory/dklp_measurement_free.md, for L = 3, 4, 5:
 late faults are charged to the next round, and each sector is treated separately.  Counting only, not a proof."""
 import os
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dklp_measurement_free_check.py')).read().split('# cause sets')[0]

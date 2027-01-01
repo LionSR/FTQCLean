@@ -26,10 +26,10 @@ import FTQCLean.FT.LocalDecoder.SweepingMachine.Environment.RandomSignFailure
 With `random_sign_power_law_memory`, the exponent `α = D / 2 = 1` is therefore sharp **for this
 circuit and this noise class** (random signs that are new in every period). Other fault-tolerance
 schemes are not covered. The critical case `α = 1` also fails, for the capped couplings and every
-`lam > 0`, by a refereed paper proof (`docs/research/critical_random_sign.md`); it is not in
+`lam > 0`, by a refereed paper proof (`docs/research/baths/critical_random_sign.md`); it is not in
 Lean. The convergence `η L → 0` (`tendsto_eta_zero`) is slow
 near `α = 1` and for small `lam`: with `lam = 1/2`, `η L ≤ 1/2` needs `L ≥ 17` at `α = 1/2` but
-`L ≈ 8 · 10⁹` at `α = 0.9` (`docs/research/audit_vacuity_2026-12-25.md`, round 5).
+`L ≈ 8 · 10⁹` at `α = 0.9` (`docs/audits/audit_vacuity_2026-12-25.md`, round 5).
 -/
 
 open Finset Matrix SignExpansions NonMarkovianModel
@@ -510,8 +510,8 @@ pair couplings `ε s s' g s s' O s s'`, fresh independent uniform signs `ε = ±
   `dataCoupling lam α` with the terms `Z_s Z_{s'}` (`random_sign_no_memory_circuit`), and
   `η L → 0` (`tendsto_eta_zero`).
 * `α = 1`: no memory either, for the capped couplings and every `lam > 0`, by a refereed paper
-  proof (`docs/research/critical_random_sign.md`, `referee_critical_random_sign.md`); it is not in
-  Lean.
+  proof (`docs/research/baths/critical_random_sign.md`, `referee_critical_random_sign.md`); it is
+  not in Lean.
 
 The side is written `n + 2`, so that `n + 2 ≥ 2`. -/
 theorem random_sign_no_uniform_memory {lam α : ℝ} (hlam : 0 < lam) (hα : α < 1) (ε : ℕ → ℝ)

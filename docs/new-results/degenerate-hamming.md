@@ -13,7 +13,7 @@ prove both forms.
 
 [Nemec and Tansuwannont](https://arxiv.org/abs/2306.00048),
 Corollary 1, equation (18), give this result for $n\ge N(t)$ and ask
-about all lengths at $t>1$. An independent [packing argument](../../FTQCLean/Stabilizer/DegenerateHammingAll.lean)
+about all lengths at $t>1$. An independent [packing argument](../../FTQCLean/Stabilizer/Bounds/DegenerateHammingAll.lean)
 covers all lengths at $t=1,2$ and sufficiently large lengths at every
 fixed radius. It uses shadow certificates through $n=59$ at $t=2$.
 The general proof below avoids that enumeration.

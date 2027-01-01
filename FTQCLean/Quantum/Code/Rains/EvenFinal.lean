@@ -170,7 +170,7 @@ nonadditive codes are included. (With `n = 6m − 1 + l`, `l < 5` means `n ≤ 6
 `2m + 2` is excluded. The clause `d ≤ 2m + 2` for `l = 5` is the odd case,
 `QCode.six_mul_sub_one_le_card_of_distGE`.)
 
-The certificate is that of `docs/research/rains_thm15_proof.md` §9: the weights
+The certificate is that of `docs/research/rains/rains_thm15_proof.md` §9: the weights
 `RainsEven.wB t`, `RainsEven.wS t` at length `6t + 3` (generating series `(1+X)(1−X²)^{−2t−2}`
 and `2X(1−X²)^{−2t−2}`), whose shadow-program weights are `2^{6t+2} · 2^{2t}(3t+1−m)!/(t−m)!`
 at `i ∈ {2m, 2m+1}`, `m ≤ t`, and `0` beyond (`RainsEven.shadowLPWeight_eq`). Shorter lengths

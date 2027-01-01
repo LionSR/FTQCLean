@@ -11,7 +11,7 @@ import FTQCLean.FT.LocalDecoder.SweepingMachine.Circuit.InsertedNoise
 
 The components of the fault paths of the circuit (`insPaths`), with the operators of the periods
 in a `ℂ`-algebra `R` (`symPaths`). For the algebra of histories, the components of a period are the
-system components times the letters of the period (`docs/research/noncommuting_bath_proof.md`,
+system components times the letters of the period (`docs/research/baths/noncommuting_bath_proof.md`,
 Lemmas 4–5).
 
 * `HasTotal A K W`: `K` depends on `Φ ∩ A` only, and its sum over the subsets of `A` is `W`.

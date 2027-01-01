@@ -10,7 +10,7 @@ import Mathlib.Basic.Real.Basic
 
 The two numbers that the statement of `KnillConcat.Top.knill_scheme_threshold_counted` uses,
 kept apart from the proofs in `FTQCLean.FT.Knill.CountedThreshold` so that a reader can check the
-statement in `comparator/FTQCComparator/KnillCountedThreshold/Challenge.lean` against this file
+statement against this file
 (and the model of `FTQCLean.FT.Knill.Universal`) alone.
 
 ## Main definitions

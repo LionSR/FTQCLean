@@ -15,7 +15,7 @@ PRA 79, 032318 (2009), arXiv:0810.4953, §II.3) note that "in the non-Markovian 
 really an error amplitude". They call it "an important open problem for the theory of quantum
 fault tolerance … to put this phase-randomization hypothesis on a rigorous footing". This file
 settles the question **in the twirled setting**, where random Pauli frames surround every noise
-period. Paper version, including several periods: `docs/research/frame_squaring.md`.
+period. Paper version, including several periods: `docs/research/baths/frame_squaring.md`.
 
 ## The abstract part (this section)
 

@@ -29,8 +29,8 @@ The results:
 * `CheckFrame.codeBlock_mul_self`: on the code sector `C` is a Hermitian projector on the
   logical strings. For the magic-state check it is the projector onto the magic state.
 
-This is item E3 of `docs/research/cultivation_coherent_circuit.md` (§9.2), in the form used by
-the `[[7,1,3]]` instance. Only the action on junk weights and on the code sector is needed
+This is item E3 of `docs/research/postselection/cultivation_coherent_circuit.md` (§9.2), in the form
+used by the `[[7,1,3]]` instance. Only the action on junk weights and on the code sector is needed
 there, because the good blocks of a round meet the check only in the code sector.
 -/
 

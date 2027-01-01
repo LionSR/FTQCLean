@@ -9,7 +9,7 @@ import FTQCLean.Quantum.Code.HammingBound.Stage2
 # Stage 5: a computable `E(s)` and its kernel check
 
 For fixed `t, n, s` the quantity `QHBStage2.E t n s` of Stage 2 (§13 of
-`docs/research/qhb_crude_route.md`) is a rational number. `EQ` computes it in `ℚ`:
+`docs/research/quantum-hamming/qhb_crude_route.md`) is a rational number. `EQ` computes it in `ℚ`:
 
 * binomials are computed as `n (n-1) ⋯ (n-k+1) / k!`, because `Nat.choose` is slow in the kernel;
 * sums and products are taken over lists.

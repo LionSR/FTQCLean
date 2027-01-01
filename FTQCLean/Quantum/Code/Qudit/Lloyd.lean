@@ -10,8 +10,8 @@ import FTQCLean.Quantum.Code.HammingBound.Crude
 
 The `c`-ary form of the Lloyd-value facts of `FTQCLean.Quantum.Code.HammingBound.Crude` (where
 `c = 3`), for the crude route to the qudit quantum Hamming bound (`c = d² − 1`;
-`docs/research/qhb_qudit_uniform.md` §1). With `L_t(s) = ∑_{k ≤ t} K_k(s)`, the Krawtchouk
-polynomials `K_k = krawtchouk c n k` and `P_k = [z^k] (1 + cz)^a (1 − z)^b`:
+`docs/research/quantum-hamming/qhb_qudit_uniform.md` §1). With `L_t(s) = ∑_{k ≤ t} K_k(s)`, the
+Krawtchouk polynomials `K_k = krawtchouk c n k` and `P_k = [z^k] (1 + cz)^a (1 − z)^b`:
 
 * `QuditLloyd.lloyd_eq_kpc`: `L_t(s) = [z^t] (1 + cz)^{n−s} (1 − z)^{s−1}` for `1 ≤ s ≤ n`.
 * `QuditLloyd.lloyd_one`: `L_t(1) = c^t (n − 1 choose t)`.

@@ -136,16 +136,16 @@ faults, or a full logical channel in place of one chosen experiment.
 
 ## Proofs
 
-- [IndependentAmbiguity](../../FTQCLean/FT/Noise/IndependentAmbiguity.lean)
-  and [ExclusiveConverse](../../FTQCLean/FT/Counting/ExclusiveConverse.lean)
+- [IndependentAmbiguity](../../FTQCLean/FT/Noise/Risk/IndependentAmbiguity.lean)
+  and [ExclusiveConverse](../../FTQCLean/FT/Counting/Peierls/ExclusiveConverse.lean)
   prove the averaging and matching-graph results.
-- [CircuitConverse](../../FTQCLean/FT/FowlerCircuit/CircuitConverse.lean)
-  and [CrossingResources](../../FTQCLean/FT/Counting/CrossingResources.lean)
+- [CircuitConverse](../../FTQCLean/FT/Surface/FowlerCircuit/CircuitConverse.lean)
+  and [CrossingResources](../../FTQCLean/FT/Counting/Peierls/CrossingResources.lean)
   give the circuit lower bounds and integer tests.
-- [Interpolation](../../FTQCLean/FT/FowlerCircuit/Interpolation.lean)
-  and [PowerLaw](../../FTQCLean/FT/FowlerCircuit/PowerLaw.lean)
+- [Interpolation](../../FTQCLean/FT/Surface/FowlerCircuit/Interpolation.lean)
+  and [PowerLaw](../../FTQCLean/FT/Surface/FowlerCircuit/PowerLaw.lean)
   prove the power laws.
-- [OptimalDistance](../../FTQCLean/FT/FowlerCircuit/OptimalDistance.lean),
-  [OddDistance](../../FTQCLean/FT/FowlerCircuit/OddDistance.lean)
-  and [SharpScaling](../../FTQCLean/FT/FowlerCircuit/SharpScaling.lean)
+- [OptimalDistance](../../FTQCLean/FT/Surface/FowlerCircuit/OptimalDistance.lean),
+  [OddDistance](../../FTQCLean/FT/Surface/FowlerCircuit/OddDistance.lean)
+  and [SharpScaling](../../FTQCLean/FT/Surface/FowlerCircuit/SharpScaling.lean)
   give the sizing rules and limits.

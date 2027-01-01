@@ -8,8 +8,8 @@ import FTQCLean.FT.Postselection.GradedLeakage
 /-!
 # Postselected detection rounds under memoryless coherent noise: multiplicative control
 
-The theorem of `docs/research/memoryless_postselection.md`, §1, in the interaction picture. One
-postselected unit of `M` detection rounds acts on `𝒱 ⊗ L`, with `𝒱 = ⊕_w V w` the junk
+The theorem of `docs/research/postselection/memoryless_postselection.md`, §1, in the interaction
+picture. One postselected unit of `M` detection rounds acts on `𝒱 ⊗ L`, with `𝒱 = ⊕_w V w` the junk
 (syndrome) space graded by fault-unit weight and `L = ℓ²(κ)` the logical space. Round `r` is
 `A_r = S_r ⊗ 1 + B_r`, with `S_r` good (`GradedContraction.IsGood`) and `B_r` bad. The logical
 unitaries are absorbed into `B_r`, so the ideal logical state is the basis vector `i₀`.

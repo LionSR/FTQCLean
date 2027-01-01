@@ -941,8 +941,8 @@ in the minimum premium as the deadline decreases.
 
 ## Lean entry points
 
-* [Plan](../../FTQCLean/Stabilizer/PairedLatin/Plan.lean) and
-  [Budget](../../FTQCLean/Stabilizer/PairedLatin/Budget.lean) give the
+* [Plan](../../FTQCLean/Stabilizer/CheckCost/PairedLatin/Plan.lean) and
+  [Budget](../../FTQCLean/Stabilizer/CheckCost/PairedLatin/Budget.lean) give the
   integer designs, including `Symp.Checks.PairedLatin.Plan.two` and
   `StabCode.Work.Fits.paired`.
 * [Certificate](../../FTQCLean/FT/Readout/PairedLatin/Certificate.lean),
@@ -950,50 +950,50 @@ in the minimum premium as the deadline decreases.
   and [prices](../../FTQCLean/FT/Readout/PairedLatin/Prices.lean)
   prove `PauliReadout.PairedLatin.common_obstruction`,
   `PauliReadout.Direct.paired`, `paired_prices` and `leastGates_compressed`.
-* [Converse](../../FTQCLean/Stabilizer/CornerParity/Converse.lean),
-  [Rigidity](../../FTQCLean/Stabilizer/CornerParity/Rigidity.lean) and
-  [Compression](../../FTQCLean/Stabilizer/CornerParity/Compression.lean)
+* [Converse](../../FTQCLean/Stabilizer/CheckCost/CornerParity/Converse.lean),
+  [Rigidity](../../FTQCLean/Stabilizer/CheckCost/CornerParity/Rigidity.lean) and
+  [Compression](../../FTQCLean/Stabilizer/CheckCost/CornerParity/Compression.lean)
   prove `StabCode.Work.premium_parity`, `CoreProfile.rigidity`,
   `CoreProfile.compression` and `iff_of_allowance`.
-* [Signed counts](../../FTQCLean/Stabilizer/FourthRoot/Pricing.lean),
-  [integer converse](../../FTQCLean/Stabilizer/FourthRoot/Lower.lean),
-  [second term](../../FTQCLean/Stabilizer/FourthRoot/Rates.lean) and
-  [clocked version](../../FTQCLean/FT/Readout/FourthRoot.lean) prove
+* [Signed counts](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Pricing.lean),
+  [integer converse](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Lower.lean),
+  [second term](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Rates.lean) and
+  [clocked version](../../FTQCLean/FT/Readout/Bounds/FourthRoot.lean) prove
   `StabCode.Work.premium_fourth_lower`, `premium_fourth_theta`,
   `PauliReadout.Relaxed.fourth_lower`, `freeExcess_fourth` and
   `deadlineGates_fourth`.
-* [Unit cut](../../FTQCLean/Stabilizer/FourthRoot/UnitCut.lean),
-  [position bound](../../FTQCLean/Stabilizer/FourthRoot/Position.lean),
-  [unrestricted prices](../../FTQCLean/Stabilizer/TripartiteLatin/Unrestricted.lean)
-  and [cluster interval](../../FTQCLean/Stabilizer/TripartiteLatin/Cluster.lean)
+* [Unit cut](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/UnitCut.lean),
+  [position bound](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Position.lean),
+  [unrestricted prices](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Unrestricted.lean)
+  and [cluster interval](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Cluster.lean)
   give `StabCode.Work.premium_position`, `premium_oscillation`,
   `premium_fourth_no_limit`, `premium_spectrum` and `premium_cluster`.
 
-* [Panel splitting](../../FTQCLean/Stabilizer/TripartiteLatin/Split.lean),
-  [designs](../../FTQCLean/Stabilizer/TripartiteLatin/Design.lean) and
-  [lower envelope](../../FTQCLean/Stabilizer/TripartiteLatin/Envelope.lean)
+* [Panel splitting](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Split.lean),
+  [designs](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Design.lean) and
+  [lower envelope](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Envelope.lean)
   prove `Symp.Checks.TripartiteLatin.Sharp.design`, `Sharp.gap`,
   `StabCode.Work.scaled_single` and `premium_fourth_liminf`.
-* [Shifts](../../FTQCLean/Stabilizer/TripartiteLatin/Concentrated.lean),
-  [parity](../../FTQCLean/Stabilizer/TripartiteLatin/Parity.lean) and
-  [increments](../../FTQCLean/Stabilizer/TripartiteLatin/Increments.lean)
+* [Shifts](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Concentrated.lean),
+  [parity](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Construction/Parity.lean) and
+  [increments](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Construction/Increments.lean)
   give `Component.bulk`, `Component.correct` and `Increment.cover`.
-* [Partial shifts](../../FTQCLean/Stabilizer/TripartiteLatin/Partial.lean),
-  [edge exchange](../../FTQCLean/Stabilizer/TripartiteLatin/Exchange.lean)
-  and [flexible panels](../../FTQCLean/Stabilizer/TripartiteLatin/Flexible.lean)
+* [Partial shifts](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Partial.lean),
+  [edge exchange](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Construction/Exchange.lean)
+  and [flexible panels](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Flexible.lean)
   give `Layout.exchange` and `Component.flexible`.
 * [Tripartite clock](../../FTQCLean/FT/Readout/TripartiteLatin/Certificate.lean)
   proves `PauliReadout.Paced.of_tripartite` and `Direct.of_tripartite`.
-* [Uniform design](../../FTQCLean/Stabilizer/TripartiteLatin/Uniform.lean),
-  [integer budgets](../../FTQCLean/Stabilizer/TripartiteLatin/Budget.lean)
-  and [rates](../../FTQCLean/Stabilizer/TripartiteLatin/Rates.lean)
+* [Uniform design](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Uniform.lean),
+  [integer budgets](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Budget.lean)
+  and [rates](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Rates.lean)
   give `Range.design`, `Design.tight`, `Design.economy`,
   `StabCode.Work.premium_shared` and `premium_fourth_limsup`.
-* [Edge count](../../FTQCLean/Stabilizer/FourthRoot/Census.lean),
-  [profile](../../FTQCLean/Stabilizer/FourthRoot/Profile.lean)
-  and [cap](../../FTQCLean/Stabilizer/FourthRoot/Cap.lean) prove
+* [Edge count](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Census.lean),
+  [profile](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Profile.lean)
+  and [cap](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Cap.lean) prove
   `StabCode.Work.capped_profile` and `demand_lower`. The
-  [circuit converse](../../FTQCLean/FT/Readout/PeakCap.lean)
+  [circuit converse](../../FTQCLean/FT/Readout/Bounds/PeakCap.lean)
   and [exact minima](../../FTQCLean/FT/Readout/TripartiteLatin/Optimal.lean)
   give `PauliReadout.Relaxed.cap_lower`, `exact_minima` and `tight_exact`.
 
@@ -1002,58 +1002,58 @@ in the minimum premium as the deadline decreases.
   give `PauliReadout.simultaneous`, `deadlineGates_tight`,
   `freeExcess_envelope` and `deadlineGates_envelope`.
 
-* [Change of width](../../FTQCLean/Stabilizer/TripartiteLatin/Rebase.lean),
-  [saving checks](../../FTQCLean/Stabilizer/TripartiteLatin/Saving.lean)
+* [Change of width](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Rebase.lean),
+  [saving checks](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Saving.lean)
   and [circuit](../../FTQCLean/FT/Readout/TripartiteLatin/Saving.lean)
   give `Saving.design`, `PauliReadout.Paced.saving` and `Direct.saving`.
-* [Position in the interval](../../FTQCLean/Stabilizer/TripartiteLatin/Window.lean)
+* [Position in the interval](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Window.lean)
   and [oscillation](../../FTQCLean/FT/Readout/TripartiteLatin/Oscillation.lean)
   give `Window.gap`, `PauliReadout.freeExcess_no_limit`,
   `freeExcess_oscillation` and `deadlineGates_oscillation`.
 
-* [Common neighbors](../../FTQCLean/Stabilizer/FourthRoot/Common.lean),
-  [projected rank](../../FTQCLean/Stabilizer/FourthRoot/VisibleRank.lean),
-  [edge test](../../FTQCLean/Stabilizer/FourthRoot/PeakTest.lean),
-  [sharper price](../../FTQCLean/Stabilizer/FourthRoot/SharpCap.lean)
-  and [resource minima](../../FTQCLean/FT/Readout/PeakPrice.lean)
+* [Common neighbors](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Common.lean),
+  [projected rank](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/VisibleRank.lean),
+  [edge test](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/PeakTest.lean),
+  [sharper price](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/SharpCap.lean)
+  and [resource minima](../../FTQCLean/FT/Readout/Bounds/PeakPrice.lean)
   prove `SitePartition.visible_rank`, `StabCode.Work.peak_lower`,
   `PauliReadout.Relaxed.peak_price` and `exact_at_price`.
-  The [numerical test](../../FTQCLean/FT/Readout/EdgeTest.lean)
+  The [numerical test](../../FTQCLean/FT/Readout/Bounds/EdgeTest.lean)
   gives `Relaxed.gates_of_failed_test` and `near_minima`.
-* [Constant-cost rounding](../../FTQCLean/Stabilizer/TripartiteLatin/Contour.lean),
-  [triangle capacity](../../FTQCLean/Stabilizer/TripartiteLatin/Fit.lean)
-  and [small corrections](../../FTQCLean/Stabilizer/TripartiteLatin/Trim.lean)
+* [Constant-cost rounding](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Contour.lean),
+  [triangle capacity](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Construction/Fit.lean)
+  and [small corrections](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Trim.lean)
   give `Range.contour`, `Contour.fit` and `Component.trim`.
-* [Panel assembly](../../FTQCLean/Stabilizer/TripartiteLatin/Assembly.lean),
-  [budget](../../FTQCLean/Stabilizer/TripartiteLatin/FinePrice.lean)
-  and [interval](../../FTQCLean/Stabilizer/TripartiteLatin/FineWindow.lean)
+* [Panel assembly](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Assembly.lean),
+  [budget](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/FinePrice.lean)
+  and [interval](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/FineWindow.lean)
   give `Fit.assemble`, `Balanced.design` and `FineWindow.gap`.
 * [Direct circuits](../../FTQCLean/FT/Readout/TripartiteLatin/FinePrice.lean)
   and [separation](../../FTQCLean/FT/Readout/TripartiteLatin/FineStep.lean)
   prove `PauliReadout.Direct.fine`, `freeExcess_fine`, `deadlineGates_fine`,
   `fine_exact`, `freeExcess_fine_step` and `deadlineGates_fine_step`.
-* [Changing the board](../../FTQCLean/Stabilizer/TripartiteLatin/Offset.lean),
-  [translation](../../FTQCLean/Stabilizer/TripartiteLatin/Repriced.lean),
-  [price comparison](../../FTQCLean/Stabilizer/TripartiteLatin/Reduced.lean),
-  [gap](../../FTQCLean/Stabilizer/TripartiteLatin/ReducedWindow.lean)
+* [Changing the board](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Offset.lean),
+  [translation](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Repriced.lean),
+  [price comparison](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Panels/Reduced.lean),
+  [gap](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/ReducedWindow.lean)
   and [readout](../../FTQCLean/FT/Readout/TripartiteLatin/Reduced.lean)
   give `Offset.design`, `Offset.improves`, `ReducedWindow.saving_bounds`,
   `PauliReadout.Direct.reduced`, `Relaxed.reduced_gap`, `freeExcess_reduced`,
   `deadlineGates_reduced` and `reduced_exact`.
-* [Faster converse](../../FTQCLean/Stabilizer/FourthRoot/Faster.lean),
-  [price interval](../../FTQCLean/Stabilizer/TripartiteLatin/FastWindow.lean)
+* [Faster converse](../../FTQCLean/Stabilizer/CheckCost/FourthRoot/Faster.lean),
+  [price interval](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/FastWindow.lean)
   and [schedules](../../FTQCLean/FT/Readout/TripartiteLatin/Faster.lean)
   give `PauliReadout.Relaxed.faster_lower`, `Direct.faster`,
   `freeExcess_faster` and `deadlineGates_faster`.
 
-* [Moving deadline](../../FTQCLean/Stabilizer/TripartiteLatin/FastRates.lean),
-  [limit points](../../FTQCLean/Stabilizer/TripartiteLatin/FastSpectrum.lean)
+* [Moving deadline](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/FastRates.lean),
+  [limit points](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/FastSpectrum.lean)
   and [circuit prices](../../FTQCLean/FT/Readout/TripartiteLatin/Savings.lean)
   give `FastWindow.price`, `FastWindow.at_position`,
   `PauliReadout.freeExcess_growing`, `deadlineGates_growing`,
   `freeExcess_spectrum` and `deadlineGates_spectrum`.
-* [Inverse scale](../../FTQCLean/Stabilizer/TripartiteLatin/InverseScale.lean)
-  and [threshold](../../FTQCLean/Stabilizer/TripartiteLatin/Crossing.lean)
+* [Inverse scale](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/InverseScale.lean)
+  and [threshold](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/Crossing.lean)
   give `IntermediateBudget.price`, `affordable`, `excluded` and `squeeze`.
 * [Resource costs](../../FTQCLean/FT/Readout/TripartiteLatin/Resources.lean),
   [inverse law](../../FTQCLean/FT/Readout/TripartiteLatin/Inverse.lean)
@@ -1061,15 +1061,15 @@ in the minimum premium as the deadline decreases.
   give `ResourceCost.weighted`, `PauliReadout.resourceAtPremium_limit`,
   `depthAtPremium_inverse`, `spare_inverse`, `controls_inverse`,
   `wiresAtPremium_inverse` and `simultaneous_inverse`.
-* [Power budgets](../../FTQCLean/Stabilizer/TripartiteLatin/PowerBudget.lean)
+* [Power budgets](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/PowerBudget.lean)
   and [savings exponents](../../FTQCLean/FT/Readout/TripartiteLatin/PowerBudget.lean)
   give `PowerBudget.intermediate`, `PauliReadout.resourceAtPremium_power`,
   `depthAtPremium_power` and `simultaneous_power`.
-* [Separation](../../FTQCLean/Stabilizer/TripartiteLatin/FastSeparation.lean)
+* [Separation](../../FTQCLean/Stabilizer/CheckCost/TripartiteLatin/Premium/FastSeparation.lean)
   and [optimal resources](../../FTQCLean/FT/Readout/TripartiteLatin/FastOptimal.lean)
   prove `PauliReadout.fast_exact` and `freeExcess_step`.
 
-* [Rates](../../FTQCLean/Stabilizer/PairedLatin/Rates.lean) and
+* [Rates](../../FTQCLean/Stabilizer/CheckCost/PairedLatin/Rates.lean) and
   [Limits](../../FTQCLean/FT/Readout/PairedLatin/Limits.lean) give
   `StabCode.Work.premium_limit`, `onset_limit`, `depthAtPremium_band`,
   `wiresAtPremium_limit`, `freeExcess_limit` and `deadlineGates_limit`.

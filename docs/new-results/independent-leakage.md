@@ -24,7 +24,7 @@ leak rate of one in a million per wire-round, 693,148 rounds suffice
 for a failure probability of at least 46.875%. At 1,791,760 rounds
 the lower bound is 62.5% for every side length and at least 93.7499995%
 at $L=32$. The examples are checked in
-[FT/Counting/Leakage/Collapse.lean](../../tests/LeakageCollapse.lean).
+[FT/Counting/Leakage/Collapse.lean](../../tests/Leakage/Collapse.lean).
 
 ## A product distribution on leakage events and on Pauli labels
 
@@ -81,11 +81,11 @@ The circuit results use the namespace `Toric.Extraction.Leakage`.
 
 | Result | Module and declaration |
 | --- | --- |
-| Exact packing and attainment | [ErasurePacking](../../FTQCLean/Stabilizer/ErasurePacking.lean) `StabCode.erasure_packing`, [ErasureRisk](../../FTQCLean/FT/Counting/ErasureRisk.lean) `StabCode.least_erasureFailure` |
-| Product law of disjoint groups | [IndependentGroups](../../FTQCLean/FT/Noise/IndependentGroups.lean) `IsLocalStochastic.hitBlocks_law` |
-| Conditional risk and exact optimal informed failure | [LeakageIdle](../../FTQCLean/FT/Counting/LeakageIdle.lean) `Idle.least_conditionalFailure`, [LeakageTwirl](../../FTQCLean/FT/Counting/LeakageTwirl.lean) `Idle.least_informedFailure` |
-| Low and high erasure bounds | [ToricErasureRank](../../FTQCLean/FT/Counting/ToricErasureRank.lean) `Toric.Percolation.toric_erasure_low` and `toric_erasure_high` |
-| Persistent and bounded leakage | [LeakageCollapse](../../FTQCLean/FT/Counting/LeakageCollapse.lean) `Toric.Extraction.Leakage.persistent_leakage_constant_time`, `Idle.failure_ge_of_survival_le`, `Idle.tendsto_optimal_of_survival` |
+| Exact packing and attainment | [ErasurePacking](../../FTQCLean/Stabilizer/ErrorStructure/Erasure/ErasurePacking.lean) `StabCode.erasure_packing`, [ErasureRisk](../../FTQCLean/FT/Counting/Percolation/ErasureRisk.lean) `StabCode.least_erasureFailure` |
+| Product law of disjoint groups | [IndependentGroups](../../FTQCLean/FT/Noise/Models/IndependentGroups.lean) `IsLocalStochastic.hitBlocks_law` |
+| Conditional risk and exact optimal informed failure | [LeakageIdle](../../FTQCLean/FT/Counting/Leakage/Idle.lean) `Idle.least_conditionalFailure`, [LeakageTwirl](../../FTQCLean/FT/Counting/Leakage/Twirl.lean) `Idle.least_informedFailure` |
+| Low and high erasure bounds | [ToricErasureRank](../../FTQCLean/FT/Counting/Percolation/ToricErasureRank.lean) `Toric.Percolation.toric_erasure_low` and `toric_erasure_high` |
+| Persistent and bounded leakage | [LeakageCollapse](../../FTQCLean/FT/Counting/Leakage/Collapse.lean) `Toric.Extraction.Leakage.persistent_leakage_constant_time`, `Idle.failure_ge_of_survival_le`, `Idle.tendsto_optimal_of_survival` |
 
 This is a lower bound on worst-case logical Pauli error. Silent leaks
 throughout the run are also allowed by the model. These results do not

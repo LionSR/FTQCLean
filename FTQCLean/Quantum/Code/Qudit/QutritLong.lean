@@ -23,8 +23,8 @@ The proof follows `Cert4.lean` (`d = 4`), with three changes:
   (`crude_of_factors_gamma`);
 * the certificate is checked at `n₀(t) = ⌈1 + 373t/84⌉`, and every bound is monotone from there.
 
-Survey of the margins: `docs/research/qhb/qutrit_long/survey.py`. Not covered: the lengths
-`n < 1 + 373t/84`.
+Survey of the margins: `docs/research/quantum-hamming/qhb/qutrit_long/survey.py`. Not covered: the
+lengths `n < 1 + 373t/84`.
 -/
 
 open Finset QuditStep QuditChain QuditCert4

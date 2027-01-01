@@ -19,7 +19,7 @@ the specified payload. The converse does not assume distance three.
 This result extends the [perfect-length analysis](memory-perfect.md)
 to all physical rates in this length range and to odd ranks.
 See `near_schedule_iff` and `within_near_iff` in
-[FT/Memory/MandatoryAnswer/Near.lean](../../FTQCLean/FT/MemoryNear.lean). With $p>0$
+[FT/Memory/MandatoryAnswer/Near.lean](../../FTQCLean/FT/Memory/MandatoryAnswer/Near.lean). With $p>0$
 and $0\le\varepsilon<1$ the exact lifetime is
 
 $$J_{\max}=\left\lfloor\frac{\varepsilon}
@@ -36,7 +36,7 @@ Consider the family of supports corrected with every labelling.
 Suppose the empty support and the singletons on $n-a$ sites are
 correctable. Among those sites at most $\binom a2$ **pairs** can
 also be correctable. See `CorrectsFamily.seven_trade` in
-[SevenHoles.lean](../../FTQCLean/Stabilizer/SevenHoles.lean).
+[SevenHoles.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/SevenHoles.lean).
 
 The case $a=1$ explains the obstruction. There are enough
 addresses for all nine labels of one pair. But fitting that pair
@@ -44,9 +44,9 @@ would leave just **one** empty address. At this size a collision
 between correctable labels would require a short stabilizer that
 itself costs too much space. With all labels distinct the xor
 of the used addresses vanishes, so a single missing nonzero
-address is impossible. See [OneHole.lean](../../FTQCLean/Stabilizer/OneHole.lean).
+address is impossible. See [OneHole.lean](../../FTQCLean/Stabilizer/CheckCost/Redundancy/OneHole.lean).
 The other cases use short-stabilizer packing or a direct count.
-The trade feeds the [pair lower bound](../../FTQCLean/FT/MemoryPairGraph.lean).
+The trade feeds the [pair lower bound](../../FTQCLean/FT/Memory/FailurePrice/PairGraph.lean).
 Conversely a distance-three code corrects every single fault,
 and the probability of at least two faults obeys both the pair
 bound and the first-moment bound $np/2$.
@@ -60,7 +60,7 @@ memory price for every generating list. Thus one plan can attain
 the fastest feasible extraction **and** the longest feasible
 lifetime. The two tests are independent. This statement, including
 the possibility of using fewer data sites, is
-`direct_lifetime_iff` in [FT/Memory/CheckBudget/PackedPlan.lean](../../FTQCLean/FT/MemoryPackedPlan.lean).
+`direct_lifetime_iff` in [FT/Memory/CheckBudget/PackedPlan.lean](../../FTQCLean/FT/Memory/CheckBudget/PackedPlan.lean).
 
 At $n=699{,}048$, $k=699{,}027$, $p=10^{-10}$ and
 $\varepsilon=0.01$, a million wires leave 300,952 controls.
@@ -74,7 +74,7 @@ $\varepsilon=0.01$, a million wires leave 300,952 controls.
 equivalences for arbitrary nonempty schedules, including one step
 or one layer past feasibility. [SingleNear.lean](../../tests/SingleNear.lean)
 checks both branches of the probability formula.
-[FT/Memory/MandatoryAnswer/NearPrice.lean](../../FTQCLean/FT/MemoryNearPrice.lean)
+[FT/Memory/MandatoryAnswer/NearPrice.lean](../../FTQCLean/FT/Memory/MandatoryAnswer/NearPrice.lean)
 connects exact rational arithmetic to the real-valued risk criterion.
 
 ```sh

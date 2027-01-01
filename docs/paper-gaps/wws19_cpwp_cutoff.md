@@ -23,4 +23,4 @@ with the qutrit `T = diag(ξ, 1, ξ⁻¹)`, `ξ = e^{2πi/9}` (eq. (173)), and s
 
 So at `p = 0.62` the channel is not yet CPWP. The qualitative statement, that there is a cutoff
 below the Clifford-polytope value, is correct. The number was probably read off Figure 6.
-See `docs/research/howard_vala_interval.md`.
+See `docs/research/noisy-gates/howard_vala_interval.md`.

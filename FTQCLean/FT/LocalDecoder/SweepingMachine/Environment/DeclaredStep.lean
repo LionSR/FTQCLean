@@ -10,8 +10,8 @@ import FTQCLean.FT.Hamiltonian.FaultPaths.SignedNoisePairs
 # One level of the recursion for the weights of boxes with a random part
 
 The weights of boxes (`SignedNoise.Declared.weight`) depend on a random field when the noise has a
-random part (`docs/research/quantum_dephasing_bath.md`, route B, "the probabilistic part"). A box
-is declared if a cause of its scale is near (`HC`), or if its computed weight
+random part (`docs/research/baths/quantum_dephasing_bath.md`, route B, "the probabilistic part"). A
+box is declared if a cause of its scale is near (`HC`), or if its computed weight
 `comp = ∑_{T has a non-adjacent pair} 2 ^ #T ∏_{c ∈ T} w c` exceeds `θ`; its weight is then `1`,
 and `comp` otherwise. This file proves one level of the recursion for the means:
 

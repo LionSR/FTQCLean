@@ -21,10 +21,10 @@ or divisibility assumption is needed. Put $d_s=\lceil 3s/2\rceil$.
   This order is achievable while respecting the optimal site cap.
 
 These are new results. See `StabCode.PowerBand.charges` and
-`degree` in [PowerCosts.lean](../../FTQCLean/FT/Readout/PowerCosts.lean)
+`degree` in [PowerCosts.lean](../../FTQCLean/FT/Readout/Bounds/PowerCosts.lean)
 and `PauliReadout.step_savings` in
-[StepSavings.lean](../../FTQCLean/FT/Readout/StepSavings.lean).
-The [exponent criterion](../../FTQCLean/Stabilizer/PowerBand.lean)
+[StepSavings.lean](../../FTQCLean/FT/Readout/Bounds/StepSavings.lean).
+The [exponent criterion](../../FTQCLean/Stabilizer/CheckCost/Redundancy/PowerBand.lean)
 gives the following examples for $\log r/\log n\to p$.
 
 | Exponent $p$ | Step | Limiting gates per site | Eventual least peak |
@@ -57,7 +57,7 @@ In particular the first improvement beyond four requires
 seventeen, when the price becomes $113/33$. As $D$ increases,
 $c_D-3\sim9/D$. These are fixed-cap limits. Interchanging them
 with an arbitrary growing cap is not asserted here.
-[PowerCosts.lean](../../FTQCLean/FT/Readout/PowerCosts.lean)
+[PowerCosts.lean](../../FTQCLean/FT/Readout/Bounds/PowerCosts.lean)
 contains `plateau` and `beyond`.
 
 ### Counting the repeated pairs
@@ -86,9 +86,9 @@ contains `plateau` and `beyond`.
    $n\le4r_0$. The argument allows degenerate stabilizers and
    redundant lists.
 
-See [CleanSites.lean](../../FTQCLean/Stabilizer/CleanSites.lean),
-[Stabilizer/CheckCost/Corners/Charge.lean](../../FTQCLean/Stabilizer/CornerCharge.lean)
-and [Stabilizer/CheckCost/Corners/Converse.lean](../../FTQCLean/Stabilizer/CornerConverse.lean).
+See [CleanSites.lean](../../FTQCLean/Stabilizer/CheckCost/Layouts/CleanSites.lean),
+[Stabilizer/CheckCost/Corners/Charge.lean](../../FTQCLean/Stabilizer/CheckCost/Corners/Charge.lean)
+and [Stabilizer/CheckCost/Corners/Converse.lean](../../FTQCLean/Stabilizer/CheckCost/Corners/Converse.lean).
 
 ### Constructions attaining the price
 
@@ -108,28 +108,28 @@ and [Stabilizer/CheckCost/Corners/Converse.lean](../../FTQCLean/Stabilizer/Corne
   A single three-interaction site on each such triangle restores
   commutation. Counting edges gives exactly the second price.
 
-See [CubeTile.lean](../../FTQCLean/Stabilizer/CubeTile.lean),
-[AffineTriangles.lean](../../FTQCLean/Stabilizer/AffineTriangles.lean),
-[ParabolaChecks.lean](../../FTQCLean/Stabilizer/ParabolaChecks.lean)
-and [PeakTile.lean](../../FTQCLean/Stabilizer/PeakTile.lean).
+See [CubeTile.lean](../../FTQCLean/Stabilizer/CheckCost/Corners/CubeTile.lean),
+[AffineTriangles.lean](../../FTQCLean/Stabilizer/CheckCost/Layouts/AffineTriangles.lean),
+[ParabolaChecks.lean](../../FTQCLean/Stabilizer/CheckCost/Layouts/ParabolaChecks.lean)
+and [PeakTile.lean](../../FTQCLean/Stabilizer/CheckCost/Corners/PeakTile.lean).
 
 ## Higher steps and arbitrary lengths
 
 A site with three labels of weight at least $s$ pays the rounded
 charge because each interaction sets two syndrome bits. Rounding
 only after summing would lose half a gate per site for odd $s$.
-[StepLower.lean](../../FTQCLean/Stabilizer/StepLower.lean)
+[StepLower.lean](../../FTQCLean/Stabilizer/CheckCost/Layouts/StepLower.lean)
 charges every deficit to the finite light layers. For the upper
 bound, remove one coordinate from a constant-weight tile to
 obtain the preceding odd threshold. Its missing bit is determined
 by the original weight, so this preserves separation.
 
-[Stabilizer/CheckCost/Layouts/Packing.lean](../../FTQCLean/Stabilizer/LayoutPacking.lean)
+[Stabilizer/CheckCost/Layouts/Packing.lean](../../FTQCLean/Stabilizer/CheckCost/Layouts/Packing.lean)
 places each tile using only rows with room for it. A vanishing
 fraction of reserved rows suffices to avoid all previously used
 labels. A short final register built from five-site codes and
 tetrahedra never exceeds peak four.
-[PowerLayout.lean](../../FTQCLean/Stabilizer/PowerLayout.lean)
+[PowerLayout.lean](../../FTQCLean/Stabilizer/CheckCost/Layouts/PowerLayout.lean)
 transfers finite prices to all sufficiently large lengths.
 A separate construction on two sets of rows places order
 $r^{s-1}$ sites at the preceding, cheaper step.

@@ -12,7 +12,7 @@ import Mathlib.Probability.Independence.Integration
 `LocalDecoder.Sweep.measure_inter_of_dependsOn`: events that depend on disjoint sets of
 independent variables are independent. Here the same for real functions: the mean of a product
 of two such functions is the product of the means. It is used for the weights of boxes that are
-not adjacent (`docs/research/quantum_dephasing_bath.md`, route B).
+not adjacent (`docs/research/baths/quantum_dephasing_bath.md`, route B).
 
 ## Main statements
 

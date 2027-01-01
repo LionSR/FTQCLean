@@ -9,9 +9,9 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 /-!
 # Projective contraction of good detection rounds
 
-Lemma 2 and Corollary 2' of `docs/research/memoryless_postselection.md`, for the *good* rounds
-`S` on the graded junk space `𝒱 = ⊕_w V w`, whose no-syndrome sector `V w₀` is a line spanned by
-the unit vector `e₀`.
+Lemma 2 and Corollary 2' of `docs/research/postselection/memoryless_postselection.md`, for the
+*good* rounds `S` on the graded junk space `𝒱 = ⊕_w V w`, whose no-syndrome sector `V w₀` is a line
+spanned by the unit vector `e₀`.
 
 * `GradedContraction.IsGood`: the hypotheses (S0)–(S2) of the note: `S w₀ w₀ = 1`, off-diagonal
   blocks of norm at most `η ^ |wt w - wt w'|`, diagonal junk blocks of norm at most `ρ`.

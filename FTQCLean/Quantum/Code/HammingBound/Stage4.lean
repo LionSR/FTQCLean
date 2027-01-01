@@ -10,8 +10,8 @@ import FTQCLean.Quantum.Code.HammingBound.Step1
 # The quantum Hamming bound, crude route: `E(s) ≤ 1` at `n = 6t − 1` for `t ≥ 60` (Stage 4)
 
 **Main result.** `QHBStage4.E_le_one`: `QHBStage2.E t (6t − 1) s ≤ 1` for every `t ≥ 60` and
-`4 ≤ s ≤ 2t`. It replaces §7 (Steps 2–3) of `docs/research/qhb_crude_route.md` by a discrete,
-purely rational argument: no `log`, `exp`, `Γ` or square roots.
+`4 ≤ s ≤ 2t`. It replaces §7 (Steps 2–3) of `docs/research/quantum-hamming/qhb_crude_route.md` by a
+discrete, purely rational argument: no `log`, `exp`, `Γ` or square roots.
 
 * **Bases.** `E_four`, `E_five`: `E(4), E(5) ≤ 1` for all `t ≥ 60`, from the crude factor bound
   `E_small` (the values are about `0.47` and `0.39`).

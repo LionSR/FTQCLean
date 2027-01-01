@@ -19,7 +19,7 @@ The optimization includes all stabilizer codes. If $\epsilon<mp$,
 any feasible block of length at most $n$ must have length **exactly**
 $n$, and the same criterion works without the restriction on $p$.
 Theorems `within_iff_perfect` and `stores_iff_perfect` in
-[FT/Memory/BlockSize/PerfectSize.lean](../../FTQCLean/FT/MemoryPerfectSize.lean)
+[FT/Memory/BlockSize/PerfectSize.lean](../../FTQCLean/FT/Memory/BlockSize/PerfectSize.lean)
 use the all-code packing bound. A shorter code meeting the single-error
 target would force strict inequality at $n$. Equality at $n$ forces
 a perfect code and its risk is pinned down below.
@@ -27,7 +27,7 @@ a perfect code and its risk is pinned down below.
 For $k=1353$, a ceiling of 1365 physical sites, $p=10^{-8}$ and
 $\epsilon=10^{-6}$, exactly **10,741 block-rounds** fit. The 10,742nd
 is impossible even with the best code, assignment and joint recovery.
-[FT/Memory/MandatoryAnswer/Perfect.lean](../../tests/MemoryPerfect.lean) proves the
+[FT/Memory/MandatoryAnswer/Perfect.lean](../../tests/Memory/Perfect.lean) proves the
 equivalence for every nonempty history.
 
 ## The exact price of a perfect code
@@ -39,7 +39,7 @@ whole-run risk is
 $$\min\left(1,m\min\left(\binom n2p^2,\frac{np}{2}\right)\right).$$
 
 See `reliable_iff_perfect` in
-[FT/Memory/MandatoryAnswer/Perfect.lean](../../FTQCLean/FT/MemoryPerfect.lean).
+[FT/Memory/MandatoryAnswer/Perfect.lean](../../FTQCLean/FT/Memory/MandatoryAnswer/Perfect.lean).
 For example, at $n=1365$, $p=10^{-3}$ and $m=1$ the exact answer
 is $0.6825$, while summing the pair prices gives $0.93093$.
 
@@ -53,26 +53,26 @@ pair send its syndrome and the syndrome obtained by cycling the
 first label. The sum recovers the first site and label. Subtraction
 then recovers the second. The two output letters are on distinct
 sites in $B$. Hence there are at most $\binom{|B|}2$ good pairs.
-[PairTrade.lean](../../FTQCLean/Stabilizer/PairTrade.lean) and
-[PairObstruction.lean](../../FTQCLean/Stabilizer/PairObstruction.lean)
+[PairTrade.lean](../../FTQCLean/Stabilizer/CheckCost/PairLayer/PairTrade.lean) and
+[PairObstruction.lean](../../FTQCLean/Stabilizer/CheckCost/PairLayer/PairObstruction.lean)
 formalize the injection and the logical obstruction.
 
 Put $x=\min(p^2,p/(n-1))$. Charge $(n-1)x$ to each bad singleton
 and $x$ to each bad pair disjoint from $B$. These charges respect
 all nonempty local-stochastic constraints. Their sum is at least
 $\binom n2x$. Rescale if necessary and put leftover mass on the
-empty set. [PairRisk.lean](../../FTQCLean/FT/Noise/PairRisk.lean)
+empty set. [PairRisk.lean](../../FTQCLean/FT/Noise/Risk/PairRisk.lean)
 gives the resulting converse. Correcting all single errors reaches
 the matching factorial-moment upper bound.
 
 ## A finite test for any code
 
-[FT/Memory/CheckBudget/Supports.lean](../../FTQCLean/FT/MemorySupports.lean) proves
+[FT/Memory/CheckBudget/Supports.lean](../../FTQCLean/FT/Memory/CheckBudget/Supports.lean) proves
 that a collection of supports can be corrected simultaneously iff
 the union of any two is a correctable erasure. Thus syndrome
 generators can be changed without affecting optimal risk. For
 $(n-1)p\le1$ and $\epsilon<1$, `reliable_iff_blocks` in
-[FT/Memory/CheckBudget/Obstructions.lean](../../FTQCLean/FT/MemoryObstructions.lean)
+[FT/Memory/CheckBudget/Obstructions.lean](../../FTQCLean/FT/Memory/CheckBudget/Obstructions.lean)
 reduces reliability to the following finite optimization.
 
 * Choose a family $H$ of site sets. For each nontrivial logical
@@ -81,8 +81,8 @@ reduces reliability to the following finite optimization.
 * Require $m\sum_{U\in H}p^{|U|}\le\epsilon$.
 
 Necessity uses the minimal failing sets of a decoder.
-[AntichainRisk.lean](../../FTQCLean/FT/Noise/AntichainRisk.lean)
-and [MinimalRisk.lean](../../FTQCLean/FT/Noise/MinimalRisk.lean)
+[AntichainRisk.lean](../../FTQCLean/FT/Noise/Risk/AntichainRisk.lean)
+and [MinimalRisk.lean](../../FTQCLean/FT/Noise/Risk/MinimalRisk.lean)
 show that their summed price clipped at one is attained by an
 explicit law. This probability lemma also applies to nonmonotone
 events. It admits a weaker size-dependent hypothesis when every

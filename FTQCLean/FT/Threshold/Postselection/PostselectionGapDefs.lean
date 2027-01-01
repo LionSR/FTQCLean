@@ -10,9 +10,8 @@ import FTQCLean.FT.Counting.Peierls
 
 The definitions that the statements of `Decoder.prob_gapAccepted_fail_le` and
 `Decoder.prob_not_gapAccepts_le` use, kept apart from the proofs in
-`FTQCLean.FT.Threshold.Postselection.PostselectionGap` so that a reader can check the statements in
-`comparator/FTQCComparator/Postselection/Challenge.lean` against this file (and `DistProblem`,
-`Decoder` in `FTQCLean.FT.Counting.Peierls`) alone.
+`FTQCLean.FT.Threshold.Postselection.PostselectionGap` so that a reader can check the statements
+against this file (and `DistProblem`, `Decoder` in `FTQCLean.FT.Counting.Peierls`) alone.
 
 ## Main definitions
 

@@ -1,7 +1,7 @@
 # Aliferis–Gottesman–Preskill, arXiv:quant-ph/0504218, §11.6: syndrome classes and eq. (80)
 
 The Lean proof is `FTQCLean/FT/Tower/AGP/SyndromeClasses.lean`. The longer analysis, with what a
-global argument would need, is in `docs/research/agp_syndrome_classes.md`.
+global argument would need, is in `docs/research/limits/agp_syndrome_classes.md`.
 
 ## The statement
 

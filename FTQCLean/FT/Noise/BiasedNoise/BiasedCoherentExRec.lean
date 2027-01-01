@@ -56,7 +56,7 @@ are of dephasing form automatically.
 * The bound `‖∑_{Φ ⊇ S} W_Φ‖ ≤ (c₁ q_Z^{t+1} + c₂ q_X)^{|S|}` for sets of overlapping extended
   rectangles, and the threshold for the concatenated protocol.
 
-See `docs/research/biased-hamiltonian-plan.md`.
+See `docs/research/baths/biased-hamiltonian-plan.md`.
 -/
 
 open Finset PhaseCodeThreshold AmplitudeRep

@@ -55,7 +55,7 @@ The starting points are the affine checks of D. Gottesman,
 Hamming bound*, Phys. Rev. A 54, 1862 (1996), and the BCH
 [Vandermonde power-sum argument](../../FTQCLean/Classical/Cyclic/HartmannTzeng.lean).
 The library already treats the binary power-of-two family in
-[GottesmanFamily](../../FTQCLean/Stabilizer/GottesmanFamily.lean).
+[GottesmanFamily](../../FTQCLean/Stabilizer/CodeFamilies/GottesmanFamily.lean).
 Here the extension permits weighted, incomplete grids and higher
 distances. The statements below are derived in the linked proofs.
 

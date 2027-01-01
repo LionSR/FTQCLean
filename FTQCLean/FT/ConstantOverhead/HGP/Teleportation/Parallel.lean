@@ -31,10 +31,11 @@ size `O(√k d_comp)` the total qubit count stays `O(k)` ("constant space overhe
 
 **Scope restriction (qubit count and supports only):** the merged code of the simultaneous
 surgeries, its dressed distance, and the logical action of the parallel teleportation circuit are
-not formalized; the single-patch statements are in `FT/HGPSurgery*.lean`. The "constant space
-overhead" is the qubit count above; the threshold theorem it rests on (single-shot decoding of
-hypergraph product codes under local stochastic noise) is not formalized. In the library's
-convention `X̄_{(a,b)} = e_a ⊗ b_b` lies on a row of the grid, where the source says column.
+not formalized; the single-patch statements are in `FT/Gadget/CodeSurgery/HGPSurgery*.lean`. The
+"constant space overhead" is the qubit count above; the threshold theorem it rests on (single-shot
+decoding of hypergraph product codes under local stochastic noise) is not formalized. In the
+library's convention `X̄_{(a,b)} = e_a ⊗ b_b` lies on a row of the grid, where the source says
+column.
 -/
 
 open Module Matrix

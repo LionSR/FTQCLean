@@ -15,8 +15,8 @@ out: they are faulty in every path, and the bound is only asked for sets `Q ⊆ 
 locations.
 
 This is the form needed for noise whose strength is itself random, for example a classical field
-that is large at a few places (`docs/research/quantum_dephasing_bath.md`): for a given value of the
-field the large places are forced faults, and the others have a small rate.
+that is large at a few places (`docs/research/baths/quantum_dephasing_bath.md`): for a given value
+of the field the large places are forced faults, and the others have a small rate.
 
 ## Main definitions
 

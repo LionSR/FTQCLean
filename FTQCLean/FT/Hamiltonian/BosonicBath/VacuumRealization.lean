@@ -16,7 +16,7 @@ that the inner products `⟨φ(w') Ω, φ(w) Ω⟩` of the words are the kernel 
 (`exists_vac_realization`). The operators of the letters are unitary. The construction uses the
 coherent vectors of `CoherentRealization.lean` for the partial sums of the couplings and the Weyl
 steps between them; no representation of the Weyl relations is assumed
-(`docs/research/noncommuting_bath_proof.md`, Lemma 5).
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 5).
 -/
 
 open Finset Matrix Complex HistoryState CoherentRealization

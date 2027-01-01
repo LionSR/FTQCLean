@@ -52,7 +52,7 @@ input of a coherent version of their threshold. A `CNOT` location cannot have th
 ## Not proved here
 
 The threshold itself: a two-type fault-path expansion (Claim 15.8 with dephasing and other faults)
-and the coherent tower over the phase code (see `docs/research/biased-hamiltonian-plan.md`).
+and the coherent tower over the phase code (see `docs/research/baths/biased-hamiltonian-plan.md`).
 -/
 
 open NormedSpace

@@ -12,7 +12,7 @@ The definitions that the statements of `PercolationUpperBound.MultiGraph.prob_re
 `PercolationUpperBound.MultiGraph.gateGraph_pauli_reach_le` and
 `PercolationUpperBound.MultiGraph.re_entFid_le_of_coupling` use about the gate graph, kept apart
 from the proofs in `FTQCLean.FT.Limits.Percolation.Paths` so that a reader can check the
-statements in `comparator/FTQCComparator/PercolationUpperBound/Challenge.lean` against this file.
+statements against this file.
 
 The **gate graph** of a circuit with a fixed schedule is a finite multigraph: its vertices are
 the gates (and the preparations, measurements and inputs), its edges are the wire segments

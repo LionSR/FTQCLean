@@ -58,7 +58,7 @@ code and the list.
 | 328 | 24 | 1,024 |
 | 656 | 12 | 1,012 |
 
-[Budget.lean](../../FTQCLean/FT/Readout/Budget.lean) gives
+[Budget.lean](../../FTQCLean/FT/Readout/Bounds/Budget.lean) gives
 `Light1000.direct`, `Light1000.exact_clocks` and
 `StabCode.Memory.schedule_988`. The last theorem optimizes over
 blocks of length at most 1,000, payload at least 988 and every

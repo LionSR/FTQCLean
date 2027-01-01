@@ -119,19 +119,19 @@ $$
 ## Lean entry points
 
 * [Norm-one triples](../../FTQCLean/Binary/NormOneSidon.lean) and
-  [the exact check criterion](../../FTQCLean/Stabilizer/CheckSidon.lean).
-* [Power-of-two selection](../../FTQCLean/Binary/PowerSelection.lean),
-  [shell estimate](../../FTQCLean/Quantum/Code/EvenShell.lean),
-  [MacWilliams selection](../../FTQCLean/Quantum/Code/EvenSelection.lean)
-  and [additive overhead](../../FTQCLean/Quantum/Code/ThinSelection.lean).
-* [Quaternary shortening](../../FTQCLean/Stabilizer/SidonQuaternary.lean)
-  and [finite stabilizer bounds](../../FTQCLean/Stabilizer/DistanceFiveSpace.lean).
+  [the exact check criterion](../../FTQCLean/Stabilizer/CheckCost/DistanceFour/CheckSidon.lean).
+* [Power-of-two selection](../../FTQCLean/Binary/Tricolor/PowerSelection.lean),
+  [shell estimate](../../FTQCLean/Quantum/Code/Enumerators/EvenShell.lean),
+  [MacWilliams selection](../../FTQCLean/Quantum/Code/Enumerators/EvenSelection.lean)
+  and [additive overhead](../../FTQCLean/Quantum/Code/Enumerators/ThinSelection.lean).
+* [Quaternary shortening](../../FTQCLean/Stabilizer/CheckCost/DistanceFour/SidonQuaternary.lean)
+  and [finite stabilizer bounds](../../FTQCLean/Stabilizer/CheckCost/DistanceFour/DistanceFiveSpace.lean).
 * [Subspace bounds](../../FTQCLean/Quantum/Code/Qudit/TwoErrors.lean)
   and [both limits and ratios](../../FTQCLean/Quantum/Code/Qudit/TwoErrorScaling.lean).
-* [Operational minimum](../../FTQCLean/FT/MemoryAnswerRank.lean),
-  [mandatory-answer scaling](../../FTQCLean/FT/MemoryAnswerScaling.lean),
-  [flag ratio](../../FTQCLean/FT/MemoryFlagRatio.lean) and
-  [million-site comparison](../../FTQCLean/FT/MemoryAnswerMillion.lean).
+* [Operational minimum](../../FTQCLean/FT/Memory/MandatoryAnswer/AnswerRank.lean),
+  [mandatory-answer scaling](../../FTQCLean/FT/Memory/MandatoryAnswer/AnswerScaling.lean),
+  [flag ratio](../../FTQCLean/FT/Memory/FailurePrice/FlagRatio.lean) and
+  [million-site comparison](../../FTQCLean/FT/Memory/MandatoryAnswer/AnswerMillion.lean).
 
 The constructions are existence proofs. They do not emit a list of
 a million sites, an efficient decoder or a fault-tolerant measurement

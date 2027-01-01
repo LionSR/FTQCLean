@@ -14,7 +14,7 @@ import FTQCLean.FT.Hamiltonian.FaultPaths.TwoSidedAmplitudes
 A circuit coupled to a bath, with the operators of the bath kept symbolic, has entries in the
 algebra of the **histories** `Hist α = ℂ[FreeMonoid α]`: a word `w` lists, latest first, the
 letters of the noise periods that the path went through
-(`docs/research/noncommuting_bath_proof.md`, Lemma 1).
+(`docs/research/baths/noncommuting_bath_proof.md`, Lemma 1).
 The bath enters only through a kernel `Γ w w'` on pairs of histories.
 
 * `gammaForm Γ a' a = ∑_{w, w'} conj(a' w') a w Γ w w'`.

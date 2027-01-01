@@ -197,7 +197,7 @@ theorem B_eq {t n s : ℕ} (h : t ≤ n - s) : B t n s = ∑ j ∈ range (t + 1)
 /-! ### Rains' bound at `t = 1, 3` for every code -/
 
 /-- Shadow certificates for `((n, K ≥ 2, 7))`, `1 ≤ n ≤ 16` (found by a floating-point linear
-program, `docs/research/qhb/rains_d.py`, checked here by `decide`). -/
+program, `docs/research/quantum-hamming/qhb/rains_d.py`, checked here by `decide`). -/
 def rainsBSeven : ℕ → ℕ → ℤ
   | 1, 0 => 30000
   | 1, 1 => 10000

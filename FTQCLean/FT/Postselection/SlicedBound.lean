@@ -43,8 +43,8 @@ but a degenerate one: its killed slices are exactly `0`, so it does not exercise
 contraction of killed slices. An instance for a cultivation check still needs the frame action
 of the check (E3 of the note) and a model of its round.
 
-Source: `docs/research/memoryless_postselection.md` (Lemmas 1 and 4) and
-`docs/research/cultivation_coherent_circuit.md` (§0, the erasure by the check; §3,
+Source: `docs/research/postselection/memoryless_postselection.md` (Lemmas 1 and 4) and
+`docs/research/postselection/cultivation_coherent_circuit.md` (§0, the erasure by the check; §3,
 items E1 and E2; §8).
 -/
 

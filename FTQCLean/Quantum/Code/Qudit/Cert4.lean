@@ -17,7 +17,7 @@ The case `d = 4` (`c = d² − 1 = 15`) of the crude route, which with `Cert.lea
   `n ≥ 4t + 1`, `1 ≤ s ≤ 2t`.
 
 At `c = 15` the closed-form pairing constant of `Cert.lean` is too weak
-(`docs/research/qhb_qudit_q34.md`). The proof uses instead:
+(`docs/research/quantum-hamming/qhb_qudit_q34.md`). The proof uses instead:
 
 * Lemma 3_c with `β = 3` (`QuditLloyd.M_mul_le6`) and its factor `fac6` (`Chain.lean`);
 * the pairing in neighbour-sum form, `QuditStep.N_le_nb`: target `k` receives

@@ -20,7 +20,7 @@ signs (`wordSum_eq`).
 The noise period `(t, k)` of the circuit of histories is the system operator times the diagonal
 matrix of the letters (`histU`). Evaluating the letters to the Weyl operators of their couplings
 gives the periods `e^{-iθ} W(f_z)` of `dephasingSym`; evaluating them to `1` gives the system
-operator alone (`docs/research/noncommuting_bath_proof.md`, Lemmas 1–2).
+operator alone (`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 1–2).
 -/
 
 open Finset Matrix Complex HistoryState WeylDephasing

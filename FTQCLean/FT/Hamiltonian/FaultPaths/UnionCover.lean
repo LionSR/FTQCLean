@@ -14,7 +14,7 @@ A fault path has several parts, `π j i` for `j : Fin k`: for a bath whose influ
 and a bra, the faults of the ket, those of the bra and the locations of the pair faults of the
 bath. If the sums over the paths whose part `j` contains `Q_j` are bounded by `∏_j r_j ^ #Q_j`,
 the sums over the paths whose **union** of parts contains `Q` are bounded by `R ^ #Q`, with the
-rate `R = ∏_j (1 + r_j) − 1` (`docs/research/noncommuting_bath_proof.md`, Lemma 7).
+rate `R = ∏_j (1 + r_j) − 1` (`docs/research/baths/noncommuting_bath_proof.md`, Lemma 7).
 
 The proof is by induction on `Q`: the indicator of `a ∈ ⋃_j π j i` is
 `∑_{∅ ≠ J} (−1)^{#J+1} [∀ j ∈ J, a ∈ π j i]`.

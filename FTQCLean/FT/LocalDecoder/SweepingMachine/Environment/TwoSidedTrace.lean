@@ -13,7 +13,7 @@ import FTQCLean.FT.Hamiltonian.FaultPaths.TwoSidedAmplitudes
 state itself is expanded, `ρ = ∑_Φ X Φ`. Each term is a combination of pairs `u v*` of a ket and a
 bra, both noisy circuits with their faults in `Φ` and the forced locations, followed by the
 correction of the machine (`twoSpan`). This is the form needed for a bath whose influence couples
-the ket and the bra (`docs/research/noncommuting_bath_proof.md`, Lemmas 4–9).
+the ket and the bra (`docs/research/baths/noncommuting_bath_proof.md`, Lemmas 4–9).
 
 * `twoSpan_good`: **a term whose faults do not make the machine fail is a multiple of `ψψ*`**, by
   `good_span` on the ket and on the bra separately.

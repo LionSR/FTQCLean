@@ -9,9 +9,8 @@ import FTQCLean.FT.Knill.FlaggedDecoding
 # Definitions of the recursion with singleton Bell halves
 
 The definition that the statement of `KnillConcat.kbS_ceiling` uses, kept apart from the proofs
-in `FTQCLean.FT.Knill.CountedRecursion` so that a reader can check the statement in
-`comparator/FTQCComparator/KnillCountedThreshold/Challenge.lean` against this file (and the rate
-`KnillConcat.topE` of a top decoding in `FTQCLean.FT.Knill.FlaggedDecoding`) alone.
+in `FTQCLean.FT.Knill.CountedRecursion` so that a reader can check the statement against this file
+(and the rate `KnillConcat.topE` of a top decoding in `FTQCLean.FT.Knill.FlaggedDecoding`) alone.
 
 ## Main definitions
 

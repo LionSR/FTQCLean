@@ -1,6 +1,6 @@
 # Local codes at a small rate margin
 
-Let $E\ge1$ be an integer, $n\ge64E$ and $n/E\le k_A,k_B\le n-n/E$. Put $a=\lceil\log_2(48E)\rceil$ and $D=24Ea$. The theorem `LinearCode.SparseScale.exists_robust` in [LogLinearRobust.lean](../../FTQCLean/Classical/LogLinearRobust.lean) produces binary codes of length $n$ with **exactly** those two dimensions. Both codes and both duals have relative distance at least $\delta$. The code pair and the dual pair have product expansion at least $\rho$.
+Let $E\ge1$ be an integer, $n\ge64E$ and $n/E\le k_A,k_B\le n-n/E$. Put $a=\lceil\log_2(48E)\rceil$ and $D=24Ea$. The theorem `LinearCode.SparseScale.exists_robust` in [LogLinearRobust.lean](../../FTQCLean/Classical/TensorCodes/LogLinearRobust.lean) produces binary codes of length $n$ with **exactly** those two dimensions. Both codes and both duals have relative distance at least $\delta$. The code pair and the dual pair have product expansion at least $\rho$.
 
 | Guarantee | `exists_linear_robust_of_le` | `SparseScale.exists_robust` |
 | --- | ---: | ---: |
@@ -9,7 +9,7 @@ Let $E\ge1$ be an integer, $n\ge64E$ and $n/E\le k_A,k_B\le n-n/E$. Put $a=\lcei
 | $\delta$ at $E=4$ | $1/16384$ | $1/768$ |
 | $\rho$ at $E=4$ | $1/1073741824$ | $1/1572864$ |
 
-[RobustRate.lean](../../FTQCLean/Classical/RobustRate.lean) verifies the numerical gains and the limits $\delta E\log_2 E\to1/24$, $\rho(E\log_2 E)^2\to1/1536$. These are guarantees supplied by the proof. Optimality is open.
+[RobustRate.lean](../../FTQCLean/Classical/TensorCodes/RobustRate.lean) verifies the numerical gains and the limits $\delta E\log_2 E\to1/24$, $\rho(E\log_2 E)^2\to1/1536$. These are guarantees supplied by the proof. Optimality is open.
 
 Product expansion means that every array $x$ in the sum of the column and row codes can be written as $c+r$ with $c$ in the column code, $r$ in the row code and
 

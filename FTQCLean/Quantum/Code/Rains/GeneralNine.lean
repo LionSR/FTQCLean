@@ -11,7 +11,7 @@ import FTQCLean.Quantum.Code.Rains.GeneralEight
 Rains (quant-ph/9611001, Theorem 15) at `t = 9`, for every qubit code with `K ≥ 2`, impure and
 nonadditive ones included, by the method of `FTQCLean.Quantum.Code.Rains.General`. The
 certificate at length `52` is an exact Farkas certificate of the general-code shadow linear
-program (`docs/research/qhb/rains_certs/t9.json`). The case `t ≥ 10` is not proved.
+program (`docs/research/quantum-hamming/qhb/rains_certs/t9.json`). The case `t ≥ 10` is not proved.
 
 ## Main statements
 

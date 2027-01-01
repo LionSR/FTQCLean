@@ -1,5 +1,5 @@
 """Exact check, on a 4 x 4 box with zeros outside, of the density bound and of the invariance used in
-docs/research/dklp_open_questions.md, Section 3.3, steps 2 and 3."""
+docs/research/surface-memory/dklp_open_questions.md, Section 3.3, steps 2 and 3."""
 import numpy as np, math
 # box R x R, zeros outside; weight exp(h*sum(sigma) - 2J*#disagreeing edges)
 R=4; N=1<<(R*R); idx=np.arange(N)

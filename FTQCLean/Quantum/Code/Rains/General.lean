@@ -25,8 +25,8 @@ from the shadow linear program for general codes (`QCode.not_distGE_of_shadowLP_
 **The certificates.** For `t = 4, …, 7` the certificates are those of the stabilizer case at the
 critical length `N = 6 t − 2` (`StabCode.not_distGE_9_of_card_22`, …,
 `StabCode.not_distGE_15_of_card_40`). For `t = 8, 9` they are exact Farkas certificates of the
-same linear program (`docs/research/qhb/rains_certs`). A code of length `n = N − m` becomes a
-code of length `N` after adding `m` qubits in `|0⟩`; its enumerators become `A (x + y)^m`,
+same linear program (`docs/research/quantum-hamming/qhb/rains_certs`). A code of length `n = N − m`
+becomes a code of length `N` after adding `m` qubits in `|0⟩`; its enumerators become `A (x + y)^m`,
 `B (x + y)^m` and `S (2 y)^m`. Transporting the certificate along this map gives the certificate
 at length `n`: `wB'_l = 2^m ∑_k (m choose k) wB_{l + k}` (`QCode.RainsGeneral.liftB`) and
 `wS'_l = 4^m wS_{l + m}` (`QCode.RainsGeneral.liftS`). The lifted certificates are checked here

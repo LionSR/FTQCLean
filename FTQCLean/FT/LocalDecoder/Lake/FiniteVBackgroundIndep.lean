@@ -18,7 +18,7 @@ is `LakeInf.GacsM`, the Gács hierarchy with isolation `μ Q^k`, where `μ = Lak
 
 Not proved here: `ErosionV` itself. Every theorem below that uses it takes it as a hypothesis, and
 that hypothesis is false as stated (`LakeFin.not_erosionV`, for uncapped messages and the original
-feedback rule), so those theorems are vacuous; see `docs/research/lake_erosion_stale.md`.
+feedback rule), so those theorems are vacuous; see `docs/research/lake/lake_erosion_stale.md`.
 -/
 
 open Finset

@@ -47,8 +47,8 @@ equations then force `δ_{k+1} (v + 1) = δ_k (v - 1) + 2` for the delays betwee
 recessions. So a ping-pong chain converges to a lock at gap `v + 1`, where one end recedes and the
 other approaches at every step, and the gap never closes. Simulations with arbitrary stale message
 states show such locks at gap exactly `v + 1` lasting `≥ 50` steps at `v = 11`
-(`docs/research/lake_finite_v_turn.md`). Positions and far readings alone therefore cannot force
-the turn. Some control of the message history is needed, and the quiet window is the simplest.
+(`docs/research/lake/lake_finite_v_turn.md`). Positions and far readings alone therefore cannot
+force the turn. Some control of the message history is needed, and the quiet window is the simplest.
 -/
 
 open Finset LakeInf

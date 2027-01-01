@@ -13,7 +13,7 @@ The Gaussian field of `GaussianMemory.lean` is a sum of fields of the scales `12
 value of the field of scale `i` at a location is a *cause* (`ScaleWeights.causes`). For the boxes
 of side `R^k`, `R = 128^20`, of `BoxHierarchy.lean`, the causes of the scales
 `i ∈ (20 (k - 1), 20 k]` (the *band* of `k`) at the locations near a box of level `k` declare the
-box (`docs/research/quantum_dephasing_bath.md`, route B, "the probabilistic part").
+box (`docs/research/baths/quantum_dephasing_bath.md`, route B, "the probabilistic part").
 
 * `boxCause K R θ k b`: a cause of a scale in the band of `k` at a location within `R^k` of the box
   `b` of level `k`.

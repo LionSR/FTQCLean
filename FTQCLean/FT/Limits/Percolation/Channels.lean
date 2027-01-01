@@ -44,7 +44,7 @@ time step cuts the wire.
 * `PercolationUpperBound.depolarizing`.
 * `PercolationUpperBound.cnot`, `dephaseCtrl`, `dephaseTarget`.
 
-The definitions that the statements of the comparator challenge use (`pauliChannel`,
+The definitions that the main statements use (`pauliChannel`,
 `dephaseAxis`, `nonId`, `ebPart`, `dephasing`, `IsMeasurePrepare`, `entFid`) are in
 `FT/Limits/Percolation/ChannelsDefs.lean`.
 -/

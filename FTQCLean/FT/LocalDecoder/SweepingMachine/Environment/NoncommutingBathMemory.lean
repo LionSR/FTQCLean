@@ -20,8 +20,8 @@ traced out (`ncBathState`) is the mean over a classical Gaussian field of the st
 vacuum kernel and coherent kicks of the field (`ncBathState_eq_mean`), by the split
 `T = 1 + (T − 1)` (`ThermalSplit.lean`).
 
-This is `docs/research/noncommuting_bath_proof.md`, Theorem (paper), with the constant `160` in
-place of `96` in condition (Q). The constants force noise strengths of order `exp(−10^127)`
+This is `docs/research/baths/noncommuting_bath_proof.md`, Theorem (paper), with the constant `160`
+in place of `96` in condition (Q). The constants force noise strengths of order `exp(−10^127)`
 (see the docstring of `noncommuting_bath_memory`), and no Weyl system with `H ≠ 0` is constructed
 in the library.
 -/
@@ -124,9 +124,10 @@ variable {J : ℕ} [NeZero L] {𝒜 H : Type*} [Ring 𝒜] [Algebra ℂ 𝒜] [S
   [StarModule ℂ 𝒜] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- **The thermal excess of the bath gives the field of `gaussian_memory`** (condition (T) of
-`docs/research/noncommuting_bath_proof.md`): `Re⟨f_l, (T − 1) f_m⟩ / 2 = ∑_{i,c} lam² 128^(-2δi)
-w_{ilc} w_{imc}`, the covariances of the field `K.field lam δ`. This is `CouplesAsScaleField` with
-`T − 1` in place of `T`; the vacuum part `T = 1` is not a classical field. -/
+`docs/research/baths/noncommuting_bath_proof.md`):
+`Re⟨f_l, (T − 1) f_m⟩ / 2 = ∑_{i,c} lam² 128^(-2δi) w_{ilc} w_{imc}`, the covariances of the field
+`K.field lam δ`. This is `CouplesAsScaleField` with `T − 1` in place of `T`; the vacuum part `T = 1`
+is not a classical field. -/
 def ExcessAsScaleField {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Fin T × Slot L → H)
     (K : ScaleWeights L T J) (lam δ : ℝ) : Prop :=
   ∀ l m, ∑ v, scaleWeight K lam δ l v * scaleWeight K lam δ m v =
@@ -144,7 +145,7 @@ noncomputable def kickedVacState {B : Type} (M : InvariantMachine 2 B) (ℓ : �
       (twist ((fieldChar (scaleWeight K lam δ) x).comp signs))) (withBath ψ fun _ => 1))
 
 /-- **The state with the bath traced out is the mean over the field of the states with the
-vacuum kernel and the kicks of the field** (`docs/research/noncommuting_bath_proof.md`,
+vacuum kernel and the kicks of the field** (`docs/research/baths/noncommuting_bath_proof.md`,
 Lemma 2). -/
 theorem ncBathState_eq_mean {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Fin T × Slot L → H)
     (Jc : Fin T → Slot L → Slot L → ℝ) {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ)
@@ -251,7 +252,7 @@ theorem rate_ge {q qv r : ℝ} (hq : 0 ≤ q) (h1 : qv ≤ r) (h2 : 0 ≤ r) :
 open ScaleWeights in
 /-- **The memory with a Gaussian bath whose couplings need not commute, with a thermal excess of
 the scale-field form (T)**
-(`docs/research/noncommuting_bath_proof.md`, Theorem (paper), with `160` in place of `96`).
+(`docs/research/baths/noncommuting_bath_proof.md`, Theorem (paper), with `160` in place of `96`).
 
 For every `L ≥ 5000 · 128^19` there is one machine (`planeSweeper m` for the scale `m` of
 `exists_scale`, as in `field_kick_memory_scaled`, with at most `2 (log₂ L)²` bits for every site

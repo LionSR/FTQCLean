@@ -15,7 +15,7 @@ uses are far from each other, at distances of different scales. So the two bad c
 even **adjacent**: no point of one is within `4 R^k` of a point of the other, where `R^k` is the
 side of a box of level `k`. This is the form of `SignedNoise.Declared.Bad`, which is needed when the
 noise has a random part whose values at adjacent boxes are correlated
-(`docs/research/quantum_dephasing_bath.md`, route B).
+(`docs/research/baths/quantum_dephasing_bath.md`, route B).
 
 ## Main definitions
 

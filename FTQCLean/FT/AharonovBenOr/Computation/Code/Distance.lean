@@ -41,7 +41,7 @@ theorem Corrects.isQECCWith [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRan
   exact hc.logical_reads le_rfl i _ (supported_sector c hN (isSupportedOn_opSupport N))
 
 /-- The code as a code with an ideal decoder for `q` errors, the data of the fault-tolerance
-properties for a general code in `FT/GeneralCode/Gadgets` (Gottesman, Section 10.2). -/
+properties for a general code in `FT/Gadget/StabilizerCode/Gadgets` (Gottesman, Section 10.2). -/
 def Corrects.idealDecoder [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRange c v) :
     c.space.IdealDecoder q (Wire one Q) where
   enc := ⟨c.embed, c.gram, rfl⟩

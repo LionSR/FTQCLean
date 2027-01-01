@@ -9,7 +9,7 @@ import FTQCLean.FT.LocalDecoder.SweepingMachine.Environment.BathDeclared
 /-!
 # The memory with coherent kicks of a long-range correlated Gaussian field
 
-This is route B of `docs/research/quantum_dephasing_bath.md`, for the question of E. Novais,
+This is route B of `docs/research/baths/quantum_dephasing_bath.md`, for the question of E. Novais,
 E. Mucciolo and H. Baranger (arXiv:0710.1624) on baths with slowly decaying correlations. The
 classical Gaussian field `φ` of `GaussianMemory.lean` (correlations as slow as `r^(-2δ)`, any
 `δ > 0`) acts on the qubits **coherently**: no Pauli twirl is applied. For a fixed value `x` of the

@@ -44,8 +44,8 @@ Write `U = U_q = ∑_j q_j τ_j` with `τ = (1, -iX, -iY, -iZ)` and `q` a real u
    `(1 - p*) U ρ U† + p* E(ρ) = ∑ μ_k U_{v_k} ρ U_{v_k}†`, and
    `∑ μ_k |d_k|² = p*` makes `E` trace preserving.
 
-The numerical evidence for the value is in `docs/research/bcllsu06-worst-case-noise.md` and the
-paper proof in `docs/research/bcllsu06-upper-bound.md`.
+The numerical evidence for the value is in `docs/research/noisy-gates/bcllsu06-worst-case-noise.md`
+and the paper proof in `docs/research/noisy-gates/bcllsu06-upper-bound.md`.
 
 ## Scope
 

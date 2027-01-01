@@ -80,13 +80,13 @@ where singletons can be sacrificed.
 
 ## Lean entry points
 
-* [Bit counting](../../FTQCLean/Stabilizer/BitVolume.lean),
-  [pivot packing](../../FTQCLean/Stabilizer/PivotPacking.lean) and
-  [the one-bit bound](../../FTQCLean/Stabilizer/LayerPivots.lean).
-* [Construction and rank threshold](../../FTQCLean/Stabilizer/StarLayer.lean),
-  [degree](../../FTQCLean/Stabilizer/LayerDegree.lean) and
-  [rigidity](../../FTQCLean/Stabilizer/StarRigidity.lean).
-* [Noise witnesses](../../FTQCLean/FT/Noise/PairCoverRisk.lean),
-  [risk lower bound](../../FTQCLean/FT/MemoryStarLower.lean),
-  [schedule equivalence](../../FTQCLean/FT/MemoryStar.lean) and
+* [Bit counting](../../FTQCLean/Stabilizer/CheckCost/Incidence/BitVolume.lean),
+  [pivot packing](../../FTQCLean/Stabilizer/CheckCost/Incidence/PivotPacking.lean) and
+  [the one-bit bound](../../FTQCLean/Stabilizer/CheckCost/PairLayer/LayerPivots.lean).
+* [Construction and rank threshold](../../FTQCLean/Stabilizer/CheckCost/PairLayer/StarLayer.lean),
+  [degree](../../FTQCLean/Stabilizer/CheckCost/PairLayer/LayerDegree.lean) and
+  [rigidity](../../FTQCLean/Stabilizer/CheckCost/PairLayer/StarRigidity.lean).
+* [Noise witnesses](../../FTQCLean/FT/Noise/Risk/PairCoverRisk.lean),
+  [risk lower bound](../../FTQCLean/FT/Memory/MandatoryAnswer/StarLower.lean),
+  [schedule equivalence](../../FTQCLean/FT/Memory/MandatoryAnswer/Star.lean) and
   [examples](../../tests/PartialPairs.lean).

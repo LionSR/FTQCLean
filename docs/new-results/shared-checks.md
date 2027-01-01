@@ -104,13 +104,13 @@ measurement gadget nor geometric routing is included.
 
 ## Lean statements
 
-* [LatinSharing](../../FTQCLean/Stabilizer/LatinSharing.lean) and
-  [SharingClock](../../FTQCLean/FT/Readout/SharingClock.lean) give
+* [LatinSharing](../../FTQCLean/Stabilizer/CheckCost/LatinSquare/Sharing.lean) and
+  [SharingClock](../../FTQCLean/FT/Readout/Latin/SharingClock.lean) give
   `Symp.Checks.Latin.Sharing.separate` and `clock`.
-* [SharedBlock](../../FTQCLean/FT/Readout/SharedBlock.lean) and
-  [SharedSizing](../../FTQCLean/FT/Readout/SharedSizing.lean) give
+* [SharedBlock](../../FTQCLean/FT/Readout/Latin/SharedBlock.lean) and
+  [SharedSizing](../../FTQCLean/FT/Readout/Latin/SharedSizing.lean) give
   `PauliReadout.Shared.selection`, `one_batch` and `pack`.
 * [ShortDeadline](../../FTQCLean/FT/Readout/ShortDeadline.lean) proves
   `Shared.deadline`, `Shared.near` and `Shared.minimum`.
-* [ShortPrices](../../FTQCLean/FT/Readout/ShortPrices.lean) proves
+* [ShortPrices](../../FTQCLean/FT/Readout/Bounds/ShortPrices.lean) proves
   `PauliReadout.short_prices`, `ShortRegime.prices` and `ShortRegime.fixed_price`.

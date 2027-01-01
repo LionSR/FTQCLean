@@ -25,7 +25,7 @@ printf 'Built %d modules.\n' "${#modules[@]}"
 
 strict=(-DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false
   -Dlinter.mathlibStandardSet=true -DmaxSynthPendingDepth=3)
-audit=tests/AharonovBenOrPhysicalAudit.lean
+audit=tests/AharonovBenOr/PhysicalAudit.lean
 tools/lake.sh env lean "${strict[@]}" "$audit"
 printf 'Checked standard axioms for %s declarations.\n' "$(grep -c '^    ``' "$audit")"
 if [[ "$mode" == --audit ]]; then
@@ -35,7 +35,7 @@ fi
 passed=1
 skipped=0
 failed=()
-for path in tests/AharonovBenOr*.lean; do
+for path in tests/AharonovBenOr/*.lean; do
   [[ "$path" != "$audit" ]] || continue
   # The normal test runner supplies settings for each standalone test.
   # The root must already be built when --all is selected.

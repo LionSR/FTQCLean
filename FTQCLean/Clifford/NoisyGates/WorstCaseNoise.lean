@@ -49,8 +49,8 @@ The proof applies the functional `L(Φ) = ⟨Ω| (U₀† ⊗ 1) J(Φ) (U₀ ⊗
   measurements, adaptive operations) are not covered.
 * The noise level `p` ranges over `[0, 1]` in `admissible`.
 * Not proved: the matching upper bound `θ̃ ≤ (5 - 2√2)/8`. A numerical search over `SU(2)`
-  (`docs/research/bcllsu06-worst-case-noise.md`) finds the maximum of `p_U` at `U₀`, equal to
-  `(5 - 2√2)/8` to about seven digits; that is numerical evidence only.
+  (`docs/research/noisy-gates/bcllsu06-worst-case-noise.md`) finds the maximum of `p_U` at `U₀`,
+  equal to `(5 - 2√2)/8` to about seven digits; that is numerical evidence only.
 -/
 
 open Matrix

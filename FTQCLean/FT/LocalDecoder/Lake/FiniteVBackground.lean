@@ -32,7 +32,7 @@ messages.
 whose stale messages keep it alive for as many steps as they are large. So the theorems of this file
 hold only vacuously. Lake's Corollary 4.6 is not contradicted: it is proved for messages capped at
 `⌈log₂ L⌉` (Sec. 4, eq. 13) and for the modified feedback rules (Def. 4.3), while `St` has uncapped
-messages and the original rule (`docs/research/lake_erosion_stale.md`). No "inside message"
+messages and the original rule (`docs/research/lake/lake_erosion_stale.md`). No "inside message"
 hypothesis is needed: the light cone replaces the zone lemma.
 -/
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check docs/eczoo_links.yml against an Error Correction Zoo data checkout and the Lean sources.
+"""Check docs/eczoo/eczoo_links.yml against an Error Correction Zoo data checkout and the Lean sources.
 
 Usage:
     python3 tools/eczoo_check.py ZOO_DATA_DIR [--write-md]
@@ -24,7 +24,7 @@ Checks:
       an `edited` record (links in module docstrings and on theorems are not code links and
       are not checked).
 
-With --write-md the readable table docs/eczoo.md is regenerated from the map (only the Zoo
+With --write-md the readable table docs/eczoo/eczoo.md is regenerated from the map (only the Zoo
 `code_id`, entry name and URL are used from the Zoo).
 
 Only the Python standard library is needed; PyYAML is used for the link map when installed,
@@ -40,8 +40,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LINKS = os.path.join(ROOT, "docs", "eczoo_links.yml")
-MD = os.path.join(ROOT, "docs", "eczoo.md")
+LINKS = os.path.join(ROOT, "docs", "eczoo", "eczoo_links.yml")
+MD = os.path.join(ROOT, "docs", "eczoo", "eczoo.md")
 SRC = os.path.join(ROOT, "FTQCLean")
 URL = "https://errorcorrectionzoo.org/c/"
 RELATIONS = ["same", "equivalent", "instance", "family", "special-case", "generalization"]
@@ -73,7 +73,7 @@ UNLINKED = [
 
 
 # ---------------------------------------------------------------------------------------------
-# A parser of the YAML subset used by docs/eczoo_links.yml (fallback when PyYAML is missing).
+# A parser of the YAML subset used by docs/eczoo/eczoo_links.yml (fallback when PyYAML is missing).
 # ---------------------------------------------------------------------------------------------
 
 
@@ -391,7 +391,7 @@ def check(links, zoo, decls):
 
 
 # ---------------------------------------------------------------------------------------------
-# docs/eczoo.md
+# docs/eczoo/eczoo.md
 # ---------------------------------------------------------------------------------------------
 
 
@@ -420,7 +420,7 @@ def write_md(links, zoo):
     w = out.append
     w("# FTQCLean and the Error Correction Zoo")
     w("")
-    w("This file is generated from `docs/eczoo_links.yml` by")
+    w("This file is generated from `docs/eczoo/eczoo_links.yml` by")
     w("`python3 tools/eczoo_check.py <eczoo_data checkout> --write-md`; edit the YAML, not this")
     w("file. It links the code definitions of the library to entries of Victor V. Albert's")
     w("[Error Correction Zoo](https://errorcorrectionzoo.org). Only the Zoo identifier, the entry")
@@ -518,7 +518,7 @@ def write_md(links, zoo):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("zoo", help="path of an eczoo_data checkout (the directory holding codes/)")
-    ap.add_argument("--write-md", action="store_true", help="regenerate docs/eczoo.md")
+    ap.add_argument("--write-md", action="store_true", help="regenerate docs/eczoo/eczoo.md")
     args = ap.parse_args()
     links = load_links(LINKS)
     zoo = zoo_entries(args.zoo)
