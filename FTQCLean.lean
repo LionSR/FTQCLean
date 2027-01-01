@@ -1606,6 +1606,7 @@ import FTQCLean.FT.HGPConstantOverheadMain
 import FTQCLean.FT.HGPSingleShotTeleportLogical
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.SolovayKitaev.Commutator
+import FTQCLean.FT.Threshold.DeltaReduction
 import FTQCLean.FT.Threshold.LevelReduction
 import FTQCLean.FT.Threshold.NoisyCircuit
 import FTQCLean.FT.Threshold.ProfiledReduction
