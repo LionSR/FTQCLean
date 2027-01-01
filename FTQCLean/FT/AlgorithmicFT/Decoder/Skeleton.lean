@@ -27,10 +27,6 @@ redoing the analysis of its fault-free law:
 
 open Matrix Pauli
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace LOp
@@ -104,7 +100,7 @@ theorem sameSkel_map (φ : M → M') (A : List (LOp ι M Lbl)) :
     | fault μ E => exact .faultR _ E (.faultL μ E ih)
 
 /-- Hermiticity of the measured operators depends on the skeleton only. -/
-theorem SameSkel.measHerm [Fintype ι] [DecidableEq ι] {A : List (LOp ι M Lbl)}
+theorem SameSkel.measHerm [Fintype ι] {A : List (LOp ι M Lbl)}
     {B : List (LOp ι M' Lbl)} (h : SameSkel A B) (hA : FOp.MeasHerm (circ A)) :
     FOp.MeasHerm (circ B) := by
   induction h with
@@ -114,7 +110,7 @@ theorem SameSkel.measHerm [Fintype ι] [DecidableEq ι] {A : List (LOp ι M Lbl)
   | faultL μ E _ ih => exact ih hA
   | faultR μ E _ ih => exact ih hA
 
-variable [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] [Fintype Lbl]
+variable [Fintype ι] [DecidableEq ι] [DecidableEq Lbl]
 
 /-- **Circuits with the same skeleton have the same fault-free outcome law, read through the
 labels.** For every record `v` of the second circuit there is a record `u` of the first with the
@@ -157,13 +153,16 @@ theorem SameSkel.exists_eq {A : List (LOp ι M Lbl)} {B : List (LOp ι M' Lbl)} 
     refine ⟨u, h1, fun S => ?_⟩
     exact (h2 S).trans (FOp.simP_fault_of_ne_one (e := 0) (μ := μ) (by simp) E (circ B) S v).symm
 
+omit [DecidableEq Lbl] in
 /-- **Deterministic detectors depend on the skeleton only.** If the parities `D` of the labels
 vanish on every fault-free record of positive probability of one circuit, they do so for every
 circuit with the same skeleton. -/
-theorem SameSkel.lmat_mulVec_eq_zero {Det : Type*} {A : List (LOp ι M Lbl)}
+theorem SameSkel.lmat_mulVec_eq_zero [Finite Lbl] {Det : Type*} {A : List (LOp ι M Lbl)}
     {B : List (LOp ι M' Lbl)} (h : SameSkel A B) (D : Det → Lbl → F2) {S : Subgroup (Pauli ι)}
     (hA : ∀ u, FOp.probR 0 (circ A) S u ≠ 0 → lmat A D *ᵥ u = 0) :
     ∀ v, FOp.probR 0 (circ B) S v ≠ 0 → lmat B D *ᵥ v = 0 := by
+  have := Fintype.ofFinite Lbl
+  classical
   intro v hv
   obtain ⟨u, hpush, hsim⟩ := h.exists_eq v
   have hu := hA u (by unfold FOp.probR; rw [hsim]; exact hv)

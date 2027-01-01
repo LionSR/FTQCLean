@@ -39,10 +39,6 @@ and ideal syndrome extraction. See `docs/paper-gaps/zhou24_aft_adaptivity.tex` a
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace LOp
@@ -60,12 +56,23 @@ theorem eff_keepFaults (Pr : Mech → Prop) [DecidablePred Pr] (X : List (LOp ι
     | meas ℓ P => simp only [keepFaults, eff, ih]
     | fault μ E => by_cases h : Pr μ <;> simp [keepFaults, eff, h, ih]
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem qpart_flatMap {α : Type*} (A : ι → Prop) (l : List α) (f : α → List (LOp ι Mech Lbl)) :
     qpart A (l.flatMap f) = l.flatMap fun a => qpart A (f a) := by
+  have happ : ∀ X Y : List (LOp ι Mech Lbl), qpart A (X ++ Y) = qpart A X ++ qpart A Y := by
+    intro X Y
+    induction X with
+    | nil => rfl
+    | cons op X ih =>
+      cases op with
+      | gate _ => exact ih
+      | meas ℓ P => simp only [List.cons_append, qpart]; split_ifs <;> simp [ih]
+      | fault _ _ => exact ih
   induction l with
   | nil => rfl
-  | cons a l ih => rw [List.flatMap_cons, List.flatMap_cons, qpart_append, ih]
+  | cons a l ih => rw [List.flatMap_cons, List.flatMap_cons, happ, ih]
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem qpart_gates (A : ι → Prop) (gs : List (CliffordGate ι)) :
     qpart A (gates gs : List (LOp ι Mech Lbl)) = [] := by
   induction gs with
@@ -151,12 +158,14 @@ namespace JointCircuit
 variable {B : ℕ} {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   [Fintype Lg] [DecidableEq Lg] (C : JointCircuit B ι κ Lg)
 
+omit [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem qpart_layerOps (A : Fin B × ι → Prop) (n : ℕ) : LOp.qpart A (C.layerOps n) = [] := by
   unfold layerOps
   split_ifs
   · exact LOp.qpart_gates A _
   · rfl
 
+omit [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- The circuit cut after time step `D`. (2406.17653 SI Theorem 10, feed-forward) -/
 theorem ops_split {D : ℕ} (hD : D ≤ C.T) :
     C.ops = (C.prep ++ C.stages 0 (D + 1)) ++
@@ -165,6 +174,7 @@ theorem ops_split {D : ℕ} (hD : D ≤ C.T) :
   rw [ops, stages, stages, stages, h, ← List.range'_append_1, List.flatMap_append, ← h]
   simp only [Nat.zero_add, List.append_assoc]
 
+omit [Fintype Lg] [DecidableEq Lg] in
 theorem Lifetimes.eff_ops (lt : C.Lifetimes) (Φ : (C.Lbl → F2) → Matrix (Fin B × ι → F2) _ ℂ) :
     LOp.eff lt.ops Φ = LOp.eff C.ops Φ := by
   rw [Lifetimes.ops]

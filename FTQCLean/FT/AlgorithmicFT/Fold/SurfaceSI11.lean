@@ -37,10 +37,6 @@ locations is that of the joint-frame noise model (`AFT.FoldCode.mechCount`), not
 open Matrix Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-- The printed threshold of SI Theorem 11, `p₀ = (1536 e)^{-2}`, is positive. -/

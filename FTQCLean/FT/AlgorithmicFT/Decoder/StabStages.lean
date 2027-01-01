@@ -43,10 +43,6 @@ probabilities `probR`.
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace RecordModel
@@ -74,6 +70,7 @@ def restrict (M : RecordModel Meas G Det Out ι) (π : Matrix Meas' Meas F2)
     rw [mulVec_add, mulVec_add, h0, zero_add] at hg
     rwa [← mulVec_mulVec]
 
+omit [DecidableEq G] [Fintype Det] [Fintype Out] [Fintype Det'] in
 /-- The record of the restriction is the record of `M` read through `π`. -/
 theorem restrict_record (M : RecordModel Meas G Det Out ι) (π : Matrix Meas' Meas F2)
     (det' : Matrix Det' Meas' F2) (out' : Matrix Out' Meas' F2)
@@ -81,6 +78,7 @@ theorem restrict_record (M : RecordModel Meas G Det Out ι) (π : Matrix Meas' M
     (M.restrict π det' out' h).record g e = π *ᵥ M.record g e := by
   simp only [record, restrict, mulVec_add, mulVec_mulVec]
 
+omit [DecidableEq G] [Fintype Det] in
 /-- **A restriction is a truncation** (Zhou et al., arXiv:2406.17653v2, SI Definition *decoding
 strategy*): when the outputs read through `π` agree with those of `M` on the first `j` logical
 measurements, the restriction is the truncation of `M` at stage `j`. -/
@@ -92,6 +90,7 @@ theorem isTruncation_restrict {N : ℕ} (M : RecordModel Meas G Det (Fin N) ι)
   record g e := (M.restrict_record π det' out' h g e).symm
   out := hout
 
+omit [DecidableEq G] in
 /-- The restriction of `M` through the identity, with the same detectors and outputs, has the
 same logical faults as `M`. -/
 theorem restrict_one_isLogical_iff (M : RecordModel Meas G Det Out ι) [DecidableEq Meas]
@@ -101,6 +100,7 @@ theorem restrict_one_isLogical_iff (M : RecordModel Meas G Det Out ι) [Decidabl
   rw [problem_isLogical_iff, problem_isLogical_iff]
   simp only [restrict, frameLogical, Matrix.one_mul]
 
+omit [DecidableEq G] in
 /-- The restriction of `M` through the identity, with the same detectors, has the adjacency graph
 of `M`. -/
 theorem restrict_one_adjGraph (M : RecordModel Meas G Det Out ι) [DecidableEq Meas]

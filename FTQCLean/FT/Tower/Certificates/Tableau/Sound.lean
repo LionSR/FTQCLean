@@ -32,10 +32,6 @@ Section 6.2.3 (the Gottesman–Knill update rules).
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace FTQCLean.Tower.Tableau
 
 open Noiseless
@@ -47,6 +43,7 @@ def HermInstr : CircuitInstr Q → Prop
   | .gate _ => True
   | .mpp M => M.IsHermitian
 
+omit [DecidableEq Q] in
 theorem form_eq_one_of_anti {M p : Pauli Q} (h : anti M p = true) :
     Symp.form p.toSymp M.toSymp = 1 := by
   have h' : Symp.form p.toSymp M.toSymp ≠ 0 := by simpa [anti] using h
@@ -54,6 +51,7 @@ theorem form_eq_one_of_anti {M p : Pauli Q} (h : anti M p = true) :
   · exact absurd h0 h'
   · exact h1
 
+omit [DecidableEq Q] in
 theorem form_eq_zero_of_not_anti {M p : Pauli Q} (h : anti M p = false) :
     Symp.form p.toSymp M.toSymp = 0 := by
   simpa [anti] using h

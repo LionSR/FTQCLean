@@ -43,10 +43,6 @@ gadgets); Gottesman, *Surviving as a Quantum Computer in a Classical World*, Sec
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Noiseless
 
 /-! ### Placed operators on a logical basis `Λ` -/
@@ -128,6 +124,8 @@ noncomputable def regRest (ω : Q → Matrix (B → F2) Λ ℂ) (y : Q × B ⊕ 
   (if ∀ a', ¬(∃ a, r.anc a = a') → y (.inr a') = 0 then 1 else 0) *
     ∏ q with ¬∃ p, r.ι p = q, ω q (blk y q) (x q)
 
+omit [Fintype B] [DecidableEq B] [Fintype Λ] [DecidableEq Λ] [DecidableEq P] [Fintype S]
+  [DecidableEq S] [DecidableEq A] in
 /-- The encoder of the register factors through the local register. -/
 theorem regEnc_apply (ω : Q → Matrix (B → F2) Λ ℂ) (y : Q × B ⊕ Anc → F2) (x : Q → Λ) :
     regEnc ω y x =
@@ -155,6 +153,8 @@ theorem regEnc_apply (ω : Q → Matrix (B → F2) Λ ℂ) (y : Q × B ⊕ Anc �
   rw [if_congr hanc rfl rfl, hite, hprod, mul_mul_mul_comm]
   rfl
 
+omit [Fintype B] [DecidableEq B] [Fintype Λ] [DecidableEq Λ] [DecidableEq P] [Fintype S]
+  [DecidableEq S] [DecidableEq A] in
 /-- The factor off the local register does not see the configuration on it. -/
 theorem regRest_congr_y (ω : Q → Matrix (B → F2) Λ ℂ) (y y' : Q × B ⊕ Anc → F2) (x : Q → Λ)
     (h : ∀ v, (∀ u, r.e u ≠ v) → y v = y' v) : r.regRest ω y' x = r.regRest ω y x := by
@@ -167,6 +167,8 @@ theorem regRest_congr_y (ω : Q → Matrix (B → F2) Λ ℂ) (y y' : Q × B ⊕
     have : blk y' q = blk y q := funext fun b => (h _ fun s => r.not_inl_mem hq' b s).symm
     rw [this]
 
+omit [Fintype B] [DecidableEq B] [Fintype Λ] [DecidableEq Λ] [DecidableEq P] [Fintype S]
+  [DecidableEq S] [DecidableEq A] in
 /-- The factor off the local register does not see the logical configuration on it. -/
 theorem regRest_congr_x (ω : Q → Matrix (B → F2) Λ ℂ) (y : Q × B ⊕ Anc → F2) (x x' : Q → Λ)
     (h : ∀ v, (∀ u, r.ι u ≠ v) → x v = x' v) : r.regRest ω y x' = r.regRest ω y x := by
@@ -176,6 +178,8 @@ theorem regRest_congr_x (ω : Q → Matrix (B → F2) Λ ℂ) (y : Q × B ⊕ An
   have hq' : ¬∃ p, r.ι p = q := (mem_filter.1 hq).2
   rw [h q fun p hp => hq' ⟨p, hp⟩]
 
+omit [Fintype B] [DecidableEq B] [Fintype Λ] [DecidableEq Λ] [DecidableEq P] [Fintype S]
+  [DecidableEq S] [DecidableEq A] in
 /-- The factor off the local register does not see the encoders on it. -/
 theorem regRest_extend (ω : Q → Matrix (B → F2) Λ ℂ) (ω' : P → Matrix (B → F2) Λ ℂ) :
     r.regRest (Function.extend r.ι ω' ω) = r.regRest ω := by
@@ -185,6 +189,7 @@ theorem regRest_extend (ω : Q → Matrix (B → F2) Λ ℂ) (ω' : P → Matrix
   refine prod_congr rfl fun q hq => ?_
   rw [Function.extend_apply' _ _ _ (mem_filter.1 hq).2]
 
+omit [DecidableEq A] in
 /-- **Lifting a gadget identity to the register**, for the logical basis `Λ` (the register form
 of `Noiseless.LocReg.placeAlong_mul_enc`): if the local matrix `K` maps the local encoder with the
 encoders `ω (ι p)` to the local encoder with the encoders `ω' p`, with the local qubits `a`
@@ -221,6 +226,7 @@ end LocReg
 
 /-! ### Squared norms -/
 
+omit [Fintype Λ] [DecidableEq Λ] in
 /-- The Gram matrix of the encoder of a register is the Kronecker product of the Gram matrices of
 the encoders of its blocks. -/
 theorem conjTranspose_regEnc_mul_regEnc (ω : Q → Matrix (B → F2) Λ ℂ) :
@@ -283,12 +289,14 @@ def RegEncState (D : Finset (Q × B ⊕ Anc)) (ω : Q → Matrix (B → F2) Λ �
 
 namespace RegEncState
 
+omit [DecidableEq Λ] in
 /-- The encoded state of a simulated state, with nothing discarded. -/
 theorem init (ω : Q → Matrix (B → F2) Λ ℂ) (ψ : (Q → Λ) → ℂ) :
     RegEncState (Anc := Anc) ∅ ω 1 (regEnc ω *ᵥ ψ) ψ :=
   ⟨1, (one_mulVec _).symm, fun _ _ _ _ _ _ => Commute.one_left _, fun v _ => by
     rw [one_mulVec, one_mul]⟩
 
+omit [DecidableEq A] in
 /-- **A gadget identity transforms encoded states** (the register form of
 `Noiseless.EncState.lift`). -/
 theorem lift {J : Type} [Fintype J] [DecidableEq J]
@@ -338,6 +346,7 @@ theorem vecNormSq_eq {D : Finset (Q × B ⊕ Anc)} {ω : Q → Matrix (B → F2)
 
 end RegEncState
 
+omit [Fintype B] [DecidableEq B] [DecidableEq Anc] [DecidableEq Λ] in
 /-- The encoded state vanishes off the ancillas and the blocks whose encoders vanish off the
 zero configuration (the register form of `Noiseless.vanishOff_enc`). -/
 theorem vanishOff_regEnc (ω : Q → Matrix (B → F2) Λ ℂ) (ψ : (Q → Λ) → ℂ)

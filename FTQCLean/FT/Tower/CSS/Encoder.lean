@@ -43,10 +43,6 @@ words of a CSS code), Section 10.1.3 (Pauli frames).
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.CSS
 
 open _root_.FTQCLean.Tower.Tableau
@@ -67,10 +63,12 @@ noncomputable def enc (f : Symp B F2) : Matrix (B → F2) F2 ℂ :=
 
 variable {C L}
 
+omit [DecidableEq B] in
 theorem encNorm_ne_zero : encNorm C ≠ 0 := by
   have : (0 : ℝ) < Nat.card C.C_X := Nat.cast_pos.2 Nat.card_pos
   simp [encNorm, (Real.sqrt_pos.2 this).ne']
 
+omit [DecidableEq B] in
 theorem star_encNorm_mul : star (encNorm C) * encNorm C = ((Nat.card C.C_X : ℕ) : ℂ)⁻¹ := by
   have h : (0 : ℝ) ≤ Nat.card C.C_X := Nat.cast_nonneg _
   have hs := Real.mul_self_sqrt h
@@ -93,6 +91,7 @@ theorem enc_frame (f : Symp B F2) :
   rw [enc_zero]
   rfl
 
+omit [DecidableEq B] in
 /-- The logical vector is not a stabilizer when it lies in `C_X^⊥` with `L ⬝ L = 1`. -/
 theorem notMem_of_dotProduct (hL : L ∈ C.C_X.dual) (hLL : L ⬝ᵥ L = 1) : L ∉ C.C_X := fun h => by
   have := dotL_eq_zero hL h
@@ -106,6 +105,7 @@ theorem card_coset (w : F2) :
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr (Equiv.subtypeEquiv (Equiv.addRight (w • L)) fun _ => Iff.rfl)
 
+omit [DecidableEq B] in
 theorem smul_mem_iff (hL : L ∉ C.C_X) (w : F2) : w • L ∈ C.C_X ↔ w = 0 := by
   rcases F2.eq_zero_or_eq_one w with rfl | rfl
   · simp
@@ -147,6 +147,7 @@ theorem encV_isometry (hL : L ∉ C.C_X) : (encV C L)ᴴ * encV C L = 1 := by
 theorem enc_isometry (hL : L ∉ C.C_X) (f : Symp B F2) : (enc C L f)ᴴ * enc C L f = 1 :=
   ofSymp_mul_isometry f (encV_isometry hL)
 
+omit [DecidableEq B] in
 /-- **The row `|0…0⟩` of the encoder**: only `|0̄⟩` has amplitude there. -/
 theorem encV_zero (hL : L ∉ C.C_X) (w : F2) :
     encV C L 0 w = if w = 0 then encNorm C else 0 := by
@@ -155,6 +156,7 @@ theorem encV_zero (hL : L ∉ C.C_X) (w : F2) :
   rw [zero_add]
   exact if_congr (smul_mem_iff hL w) rfl rfl
 
+omit [DecidableEq B] in
 /-- **The encoder as an indicator of checks**: when the coset `C_X + w L` is the set of words
 satisfying the checks `checks` with logical parity `w` along `lg` (a finite check on the code),
 the encoder is the indicator of these words. -/

@@ -45,15 +45,11 @@ single-qubit error on a pivot qubit of the check before and after its measuremen
 open Matrix Pauli Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-- In `F₂`, a nonzero element is `1`-valued in products: `hammingNorm (H *ᵥ v)` is at most the
 sum of the weights of the columns of `H` at the support of `v`. -/
-theorem hammingNorm_mulVec_le_sum_col {ρ μ : Type*} [Fintype ρ] [Fintype μ] [DecidableEq ρ]
+theorem hammingNorm_mulVec_le_sum_col {ρ μ : Type*} [Fintype ρ] [Fintype μ]
     (H : Matrix ρ μ F2) (v : μ → F2) :
     hammingNorm (H *ᵥ v) ≤ ∑ ν ∈ F2.support v, hammingNorm (H.col ν) := by
   classical
@@ -95,8 +91,7 @@ end SectorCircuit
 namespace CNOTCircuit
 
 variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κX]
-  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ]
-  [DecidableEq LZ] (C : CNOTCircuit B ι κX κZ LX LZ)
+  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] (C : CNOTCircuit B ι κX κZ LX LZ)
 
 /-- **A family of transversal correlated faults** of a transversal CNOT circuit (Zhou et al.,
 arXiv:2406.17653v2, SI Lemma *transversal*: a fault of a transversal gate acts on one qubit
@@ -115,7 +110,7 @@ structure CorrFaults (G : Type*) where
 
 namespace CorrFaults
 
-variable {C} {G : Type*} [Fintype G] [DecidableEq G] (F : C.CorrFaults G) (π : C.Pivots)
+variable {C} {G : Type*} [Fintype G] (F : C.CorrFaults G) (π : C.Pivots)
 
 /-- The `X` part of the fault `g` as a block matrix. -/
 def xMat (g : G) : Matrix (Fin B) ι F2 := fun b q => if q = F.qubit g then F.xPat g b else 0
@@ -164,10 +159,12 @@ plus the single-qubit data faults of its correlated faults. -/
 def emb (e : C.PMech ⊕ G → F2) : C.PMech → F2 :=
   fun μ => e (.inl μ) + F.extra (fun g => e (.inr g)) μ
 
+omit [Fintype ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem extra_zero : F.extra 0 = 0 := by
   funext μ
   rcases μ with (p | p) | (p | p) <;> simp [extra]
 
+omit [Fintype ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem emb_zero : F.emb 0 = 0 := by
   funext μ
   simp only [emb, Pi.zero_apply, zero_add]
@@ -175,15 +172,18 @@ theorem emb_zero : F.emb 0 = 0 := by
 
 /-! ### Forward propagation -/
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdS_extraOps (e : C.PMech ⊕ G → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.fwdS e (F.extraOps n) s =
       s + ∑ g ∈ univ.filter (fun g => (F.slot g : ℕ) = n), e (.inr g) • (F.pauli g).toSymp := by
   rw [extraOps, LOp.fwdS_faults, Finset.sum_map_toList]
 
+omit [Fintype κX] [Fintype κZ] in
 theorem lflip_extraOps (e : C.PMech ⊕ G → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.lflip e (F.extraOps n) s = 0 :=
   LOp.lflip_faults _ _ _ _
 
+omit [Fintype ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem sum_extra_eq_blockSymp (e : C.PMech ⊕ G → F2) {n : ℕ} (hn : n < C.T + 2) :
     ∑ g ∈ univ.filter (fun g => (F.slot g : ℕ) = n), e (.inr g) • (F.pauli g).toSymp =
       blockSymp (C.xSector.dataErr (C.fX (F.extra fun g => e (.inr g))) n)
@@ -219,15 +219,18 @@ theorem sum_extra_eq_blockSymp (e : C.PMech ⊕ G → F2) {n : ℕ} (hn : n < C.
       · simp [h1, h2, Ne.symm h2]
     · simp [h1]
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem blockSymp_add (X Z X' Z' : Matrix (Fin B) ι F2) :
     blockSymp X Z + blockSymp X' Z' = blockSymp (X + X') (Z + Z') := by
   funext i; rcases i with p | p <;> rfl
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem eq_blockSymp (s : Symp (Fin B × ι) F2) :
     s = blockSymp (Matrix.of fun b q => s (.inl (b, q)))
       (Matrix.of fun b q => s (.inr (b, q))) := by
   funext i; rcases i with p | p <;> rfl
 
+omit [Fintype κX] [Fintype κZ] in
 /-- **The correlated faults of slot `n` followed by the fault slot `n`** propagate frames as the
 fault slot `n` with the equivalent single-qubit faults. -/
 theorem simEq_slot (e : C.PMech ⊕ G → F2) {n : ℕ} (hn : n < C.T + 2) :
@@ -245,33 +248,40 @@ theorem simEq_slot (e : C.PMech ⊕ G → F2) {n : ℕ} (hn : n < C.T + 2) :
   rw [hX, hZ, SectorCircuit.dataErr_add, SectorCircuit.dataErr_add]
   congr 1 <;> abel
 
+omit [Fintype ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 /-- On the mechanisms that are not data faults, the equivalent configuration is the original
 one. -/
 theorem emb_inl_inr (e : C.PMech ⊕ G → F2) (μ : C.xSector.Mech) (p : Fin (C.T + 1) × Fin B × κZ)
     (h : μ = .inr p) : F.emb e (.inl μ) = e (.inl (.inl μ)) := by
   subst h; simp [emb, extra]
 
+omit [Fintype ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem emb_inr_inr (e : C.PMech ⊕ G → F2) (μ : C.zSector.Mech) (p : Fin (C.T + 1) × Fin B × κX)
     (h : μ = .inr p) : F.emb e (.inr μ) = e (.inl (.inr μ)) := by
   subst h; simp [emb, extra]
 
+omit [Fintype κX] [Fintype κZ] in
 theorem simEq_lift_of (e : C.PMech ⊕ G → F2) (A : List C.POp)
     (h : ∀ μ E, LOp.fault μ E ∈ A → F.emb e μ = e (.inl μ)) :
     LOp.SimEq e (lift A) (F.emb e) A :=
   LOp.simEq_map _ A fun μ E hm => (h μ E hm).symm
 
+omit [Fintype κX] [Fintype κZ] in
 theorem simEq_prep (e : C.PMech ⊕ G → F2) : LOp.SimEq e (lift C.prep) (F.emb e) C.prep :=
   F.simEq_lift_of e _ fun _ _ h => by
     obtain ⟨g, -, hg⟩ := LOp.mem_gates h; cases hg
 
+omit [Fintype κX] [Fintype κZ] in
 theorem simEq_final (e : C.PMech ⊕ G → F2) : LOp.SimEq e (lift C.final) (F.emb e) C.final :=
   F.simEq_lift_of e _ fun _ _ h => by
     obtain ⟨p, -, hp⟩ := LOp.mem_meass h; cases hp
 
+omit [Fintype κX] [Fintype κZ] in
 theorem simEq_layerOps (e : C.PMech ⊕ G → F2) (n : ℕ) :
     LOp.SimEq e (lift (C.layerOps n)) (F.emb e) (C.layerOps n) :=
   F.simEq_lift_of e _ fun _ _ h => absurd h (C.not_fault_mem_layerOps n)
 
+omit [Fintype κX] in
 theorem simEq_zRound (e : C.PMech ⊕ G → F2) (n : ℕ) :
     LOp.SimEq e (lift (C.zRound π n)) (F.emb e) (C.zRound π n) :=
   F.simEq_lift_of e _ fun _ _ h => by
@@ -282,6 +292,7 @@ theorem simEq_zRound (e : C.PMech ⊕ G → F2) (n : ℕ) :
       · cases ha
     · simp at h
 
+omit [Fintype κZ] in
 theorem simEq_xRound (e : C.PMech ⊕ G → F2) (n : ℕ) :
     LOp.SimEq e (lift (C.xRound π n)) (F.emb e) (C.xRound π n) :=
   F.simEq_lift_of e _ fun _ _ h => by
@@ -313,6 +324,7 @@ theorem lflip_opsE (e : C.PMech ⊕ G → F2) :
     LOp.lflip e (F.opsE π) 0 = C.physFlip (F.emb e) := by
   rw [((F.simEq π e) 0).2, C.lflip_ops]
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 /-- **The extended circuit has the skeleton of the original one.** -/
 theorem sameSkel : LOp.SameSkel (C.ops π) (F.opsE π) := by
   unfold opsE CNOTCircuit.ops CNOTCircuit.stages
@@ -321,11 +333,12 @@ theorem sameSkel : LOp.SameSkel (C.ops π) (F.opsE π) := by
   · exact (LOp.sameSkel_map _ _).faultsR _ _
   · exact (LOp.sameSkel_map _ _).faultsR _ _
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem measHerm_opsE : FOp.MeasHerm (LOp.circ (F.opsE π)) :=
   (F.sameSkel π).measHerm (C.measHerm_ops π)
 
 /-- The Born-rule outcome law of the extended circuit exists. -/
-theorem nonempty_stabLaw :
+theorem nonempty_stabLaw [DecidableEq G] :
     Nonempty (FOp.StabLaw (LOp.circ (F.opsE π)) (LOp.zeroStab (Fin B × ι))) :=
   FOp.nonempty_stabLaw _ (F.measHerm_opsE π) LOp.isStabState_zeroStab
 
@@ -358,6 +371,8 @@ theorem outPE_mulVec (v : Fin (FOp.nMeas (LOp.circ (F.opsE π))) → F2) :
   funext d
   rw [outPE, LOp.lmat_mulVec]
   exact (linearMap_eq_dotProduct (LinearMap.proj d ∘ₗ C.outLinP) _).symm
+
+variable [DecidableEq G]
 
 theorem push_fault_mulVec (e : C.PMech ⊕ G → F2) :
     LOp.push (F.opsE π) (LinearMap.toMatrix' (FOp.faultLin (LOp.circ (F.opsE π))) *ᵥ e) =
@@ -394,7 +409,8 @@ theorem out_fault_mulVec (f : C.PMech ⊕ G → F2) :
 
 /-- **A logical fault configuration is logical in one of the sectors**, after replacing the
 correlated faults by their equivalent single-qubit data faults. -/
-theorem isLogical_sector (f : C.PMech ⊕ G → F2)
+theorem isLogical_sector [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ]
+    (f : C.PMech ⊕ G → F2)
     (hf : (L.recordModel (F.detPE π) hdet (F.outPE π)).problem.IsLogical f) :
     C.xSector.recordModel.problem.IsLogical (C.fX (F.emb f)) ∨
       C.zSector.recordModel.problem.IsLogical (C.fZ (F.emb f)) := by
@@ -423,6 +439,7 @@ def qpos : C.PMech ⊕ G → Finset ι :=
   Sum.elim (Sum.elim (Sum.elim (fun p => {p.2.2}) fun _ => ∅) (Sum.elim (fun p => {p.2.2})
     fun _ => ∅)) fun g => {F.qubit g}
 
+omit [DecidableEq κX] [DecidableEq κZ] [DecidableEq G] in
 theorem card_qpos_le (f : C.PMech ⊕ G → F2) :
     #((F2.support f).biUnion F.qpos) ≤ hammingNorm f := by
   rw [← F2.card_support]
@@ -431,6 +448,7 @@ theorem card_qpos_le (f : C.PMech ⊕ G → F2) :
         Finset.sum_le_sum fun μ _ => by rcases μ with ((p | p) | (p | p)) | g <;> simp [qpos]
     _ = #(F2.support f) := by simp
 
+omit [DecidableEq κX] [DecidableEq κZ] [DecidableEq G] in
 theorem mem_qpos_of_fX (f : C.PMech ⊕ G → F2) (u : Fin (C.xSector.T + 2)) (b : Fin B) (q : ι)
     (h : C.fX (F.emb f) (.inl (u, b, q)) ≠ 0) : q ∈ (F2.support f).biUnion F.qpos := by
   change f (.inl (.inl (.inl (u, b, q)))) + ∑ g ∈ univ.filter (fun g => (F.slot g : ℕ) = u ∧
@@ -442,6 +460,7 @@ theorem mem_qpos_of_fX (f : C.PMech ⊕ G → F2) (u : Fin (C.xSector.T + 2)) (b
     exact mem_biUnion.2 ⟨.inr g, F2.mem_support.2 (left_ne_zero_of_mul hgf), by simp [qpos, hg.2]⟩
   · exact mem_biUnion.2 ⟨.inl (.inl (.inl (u, b, q))), F2.mem_support.2 h0, by simp [qpos]⟩
 
+omit [DecidableEq κX] [DecidableEq κZ] [DecidableEq G] in
 theorem mem_qpos_of_fZ (f : C.PMech ⊕ G → F2) (u : Fin (C.zSector.T + 2)) (b : Fin B) (q : ι)
     (h : C.fZ (F.emb f) (.inl (u, b, q)) ≠ 0) : q ∈ (F2.support f).biUnion F.qpos := by
   change f (.inl (.inr (.inl (u, b, q)))) + ∑ g ∈ univ.filter (fun g => (F.slot g : ℕ) = u ∧
@@ -458,7 +477,7 @@ theorem mem_qpos_of_fZ (f : C.PMech ⊕ G → F2) (u : Fin (C.zSector.T + 2)) (b
 weight at least the distance `d` of the code. A correlated fault acts on one qubit position of
 every block, and the data faults of a logical configuration occupy at least `d` positions
 (`AFT.SectorCircuit.dist_le_card_of_dataQubits`). -/
-theorem dist_spread {d : ℕ}
+theorem dist_spread [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] {d : ℕ}
     (hdistX : ∀ x : ι → F2, C.HZ *ᵥ x = 0 → ∀ ℓ, C.zLog ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
     (hindZ : LinearIndependent F2 fun ℓ => C.zLog ℓ)
     (hdistZ : ∀ x : ι → F2, C.HX *ᵥ x = 0 → ∀ ℓ, C.xLog ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
@@ -475,13 +494,15 @@ theorem dist_spread {d : ℕ}
 
 /-! ### The degree of the decoding problem -/
 
-theorem col_eq (f : C.PMech ⊕ G → F2) :
+theorem col_eq [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ]
+    (f : C.PMech ⊕ G → F2) :
     (L.recordModel (F.detPE π) hdet (F.outPE π)).problem.H *ᵥ f =
       Sum.elim (C.xSector.recordModel.problem.H *ᵥ C.fX (F.emb f))
         (C.zSector.recordModel.problem.H *ᵥ C.fZ (F.emb f)) := by
   rw [RecordModel.problem_H_mulVec, det_fault_mulVec, RecordModel.problem_H_mulVec,
     RecordModel.problem_H_mulVec]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem emb_single_inl (μ : C.PMech) : F.emb (Pi.single (.inl μ) 1) = Pi.single μ 1 := by
   funext ν
   have h0 : (fun g => (Pi.single (.inl μ) 1 : C.PMech ⊕ G → F2) (.inr g)) = 0 :=
@@ -491,26 +512,32 @@ theorem emb_single_inl (μ : C.PMech) : F.emb (Pi.single (.inl μ) 1) = Pi.singl
   · subst h; simp
   · simp [h]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem emb_single_inr (g : G) : F.emb (Pi.single (.inr g) 1) = F.extra (Pi.single g 1) := by
   funext ν
   have h0 : (fun g' => (Pi.single (.inr g) 1 : C.PMech ⊕ G → F2) (.inr g')) = Pi.single g 1 :=
     funext fun g' => by by_cases h : g' = g <;> simp [h]
   simp [emb, h0]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem fX_single (ν : C.xSector.Mech) :
     C.fX (Pi.single (.inl ν) 1 : C.PMech → F2) = Pi.single ν 1 := by
   funext ν'; by_cases h : ν' = ν <;> simp [fX, h]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem fZ_single_inl (ν : C.xSector.Mech) : C.fZ (Pi.single (.inl ν) 1 : C.PMech → F2) = 0 := by
   funext ν'; simp [fZ]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem fX_single_inr (ν : C.zSector.Mech) : C.fX (Pi.single (.inr ν) 1 : C.PMech → F2) = 0 := by
   funext ν'; simp [fX]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem fZ_single (ν : C.zSector.Mech) :
     C.fZ (Pi.single (.inr ν) 1 : C.PMech → F2) = Pi.single ν 1 := by
   funext ν'; by_cases h : ν' = ν <;> simp [fZ, h]
 
+omit [Fintype ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 /-- The `X`-sector data faults equivalent to the correlated fault `g` sit at slot `slot g`,
 position `qubit g`, on the blocks of its `X` part. -/
 theorem fX_extra_single_ne_zero {g : G} {ν : C.xSector.Mech}
@@ -530,6 +557,7 @@ theorem fX_extra_single_ne_zero {g : G} {ν : C.xSector.Mech}
     exact Fin.ext hg'.1.symm
   · exact absurd rfl h
 
+omit [Fintype ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 /-- The `Z`-sector data faults equivalent to the correlated fault `g`. -/
 theorem fZ_extra_single_ne_zero {g : G} {ν : C.zSector.Mech}
     (h : C.fZ (F.extra (Pi.single g 1)) ν ≠ 0) :
@@ -564,7 +592,7 @@ theorem hammingNorm_comp_extra_le {β ι' κ Lg : Type*} [Fintype β] [Decidable
     _ = #P * c := by rw [Finset.sum_const, smul_eq_mul]
     _ ≤ w * c := Nat.mul_le_mul_right _ hP
 
-variable {r c w K : ℕ}
+variable [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] {r c w K : ℕ}
 
 /-- **Row weights of the decoding problem of the extended circuit**: at most `r + 3 + r K`. -/
 theorem hammingNorm_row_le (hrowX : C.HX.RowWeightLe r) (hrowZ : C.HZ.RowWeightLe r)
@@ -733,7 +761,8 @@ stochastic noise of rate `p < (121/144) p₀` on all mechanisms (single-qubit, r
 correlated), `p₀ = zhouThreshold c' r'` with `c' = max (max c 3) (2 w c)`, `r' = r + 2 + r K`, and
 with a minimum-weight decoder, the decoded output distribution computed from the Born rule is
 within `|faults| / (4 e c' r') · (p/p₀)^{d/2}` of the ideal Born-rule output distribution. -/
-theorem tvDist_born_le (hCSS : C.HX * C.HZᵀ = 0)
+theorem tvDist_born_le [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ]
+    (hCSS : C.HX * C.HZᵀ = 0)
     (L : FOp.StabLaw (LOp.circ (F.opsE π)) (LOp.zeroStab (Fin B × ι))) {d r c w K : ℕ}
     (hd : 0 < d) (hrowX : C.HX.RowWeightLe r) (hcolX : C.HX.ColWeightLe c)
     (hrowZ : C.HZ.RowWeightLe r) (hcolZ : C.HZ.ColWeightLe c)

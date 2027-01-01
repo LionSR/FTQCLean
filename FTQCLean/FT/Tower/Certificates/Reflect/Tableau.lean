@@ -45,10 +45,6 @@ algorithm).
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Reflect
 
 open Noiseless _root_.FTQCLean.Tower.Tableau
@@ -137,6 +133,7 @@ structure Enum (pos : List ℕ) : Prop where
   mem : ∀ q, N.ι q ∈ pos
   cover : ∀ i ∈ pos, N.ι (N.dq i) = i
 
+omit [Fintype Q'] in
 theorem testBit_setBit_ι (n : ℕ) (b : Bool) (q j : Q') :
     (setBit n (N.ι j) b).testBit (N.ι q) = if q = j then b else n.testBit (N.ι q) := by
   rw [testBit_setBit]
@@ -146,6 +143,7 @@ theorem toPhase_b2f (a : Bool) : F2.toPhase (F2.ofBool a) = ((if a then 2 else 0
   by
   cases a <;> decide
 
+omit [DecidableEq Q'] in
 theorem dotM_eq {pos : List ℕ} (hpos : Enum N pos) (a b : ℕ) :
     F2.ofBool (dotM pos a b) =
       (fun q => F2.ofBool (a.testBit (N.ι q))) ⬝ᵥ (fun q => F2.ofBool (b.testBit (N.ι q))) := by
@@ -167,6 +165,7 @@ theorem dotM_eq {pos : List ℕ} (hpos : Enum N pos) (a b : ℕ) :
   rw [himg, Finset.sum_image fun x _ y _ h => N.ι_injective h]
   simp [F2.ofBool_and]
 
+omit [DecidableEq Q'] in
 /-- The product of masked operators decodes to the product. -/
 theorem decP_mulM {pos : List ℕ} (hpos : Enum N pos) (e g : MP) :
     decP N (mulM pos e g) = (decP N e).mul (decP N g) := by
@@ -177,6 +176,7 @@ theorem decP_mulM {pos : List ℕ} (hpos : Enum N pos) (e g : MP) :
   · simp only [GenPauli.mul_phase, Nat.cast_add]
     rw [← dotM_eq N hpos, toPhase_b2f]
 
+omit [Fintype Q'] in
 /-- The Hadamard gate on masks decodes to the Hadamard gate. -/
 theorem decP_hM (j : Q') (m : MP) :
     decP N (hM (N.ι j) m) = ⟨Pauli.hadamardFun j (decP N m).p, m.r⟩ := by
@@ -189,6 +189,7 @@ theorem decP_hM (j : Q') (m : MP) :
   · simp only [Nat.cast_add]
     rw [← F2.ofBool_and, toPhase_b2f]
 
+omit [Fintype Q'] in
 /-- The phase gate on masks decodes to the phase gate. -/
 theorem decP_sM (j : Q') (m : MP) :
     decP N (sM (N.ι j) m) = ⟨Pauli.phaseFun j (decP N m).p, m.r⟩ := by
@@ -200,6 +201,7 @@ theorem decP_sM (j : Q') (m : MP) :
   · simp only [Nat.cast_add]
     cases m.x.testBit (N.ι j) <;> rfl
 
+omit [Fintype Q'] in
 /-- The controlled-NOT on masks decodes to the controlled-NOT. -/
 theorem decP_cM (c t : Q') (m : MP) :
     decP N (cM (N.ι c) (N.ι t) m) = ⟨Pauli.cnotFun c t (decP N m).p, m.r⟩ := by
@@ -221,6 +223,7 @@ theorem anti_X (j : Q') (m : MP) :
   simp only [anti, Symp.form_apply, GenPauli.x_toSymp, GenPauli.z_toSymp, decP]
   simp [GenPauli.X, GenPauli.ofX, F2.ofBool_ne_zero_iff]
 
+omit [DecidableEq Q'] in
 theorem decP_measStepM {pos : List ℕ} (hpos : Enum N pos) (M : Pauli Q') (a : MP → Bool)
     (ha : ∀ m, anti M (decP N m).p = a m) (Mm : MP) (n : ℕ) (hM : decP N Mm = ⟨M, [n]⟩)
     (S : List MP) :
@@ -253,12 +256,14 @@ def instrsOf : (L : List RawOp) → (∀ o ∈ L, N₀.Valid o) → FlatCircuit 
   | o :: L, h => ((N₀.toOp o (h o List.mem_cons_self)).map Function.Embedding.inl).instr ::
       instrsOf L (fun o ho => h o (List.mem_cons_of_mem _ ho))
 
+omit [Fintype Q] [Fintype R] in
 theorem length_instrsOf (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) :
     (instrsOf (R := R) N₀ L hL).length = L.length := by
   induction L with
   | nil => rfl
   | cons o L ih => simp [instrsOf, ih]
 
+omit [Fintype Q] [Fintype R] in
 theorem getElem_instrsOf (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (i : ℕ)
     (hi : i < (instrsOf (R := R) N₀ L hL).length) (hi' : i < L.length) :
     (instrsOf (R := R) N₀ L hL)[i] =
@@ -270,6 +275,7 @@ theorem getElem_instrsOf (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (i : 
     | zero => rfl
     | succ i => exact ih _ i (by simpa [length_instrsOf] using hi') (by simpa using hi')
 
+omit [Fintype Q] [Fintype R] in
 /-- The flat circuit of the fragment of a list of raw instructions. -/
 theorem fragCirc_frag (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) :
     fragCirc (N₀.frag L hL) R = instrsOf N₀ L hL := by

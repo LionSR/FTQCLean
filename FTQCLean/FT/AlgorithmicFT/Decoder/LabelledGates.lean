@@ -23,15 +23,11 @@ pieces from which transversal circuits are assembled:
 
 open Matrix Pauli
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace LOp
 
-variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι] [Fintype Lbl] [DecidableEq Lbl]
+variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq Lbl]
 
 /-! ### Lists of gates -/
 
@@ -39,10 +35,12 @@ variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι] [Fintype Lbl] [Deci
 def gates (gs : List (CliffordGate ι)) : List (LOp ι Mech Lbl) :=
   gs.map LOp.gate
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem gates_append (gs hs : List (CliffordGate ι)) :
     (gates (gs ++ hs) : List (LOp ι Mech Lbl)) = gates gs ++ gates hs :=
   List.map_append
 
+omit [DecidableEq Lbl] in
 theorem fwdS_gates (e : Mech → F2) (gs : List (CliffordGate ι)) (P : Pauli ι) :
     fwdS e (gates gs : List (LOp ι Mech Lbl)) P.toSymp = (CliffordCircuit.apply gs P).toSymp := by
   induction gs generalizing P with
@@ -58,6 +56,7 @@ theorem lflip_gates (e : Mech → F2) (gs : List (CliffordGate ι)) (s : Symp ι
   | nil => rfl
   | cons g gs ih => exact ih _
 
+omit [DecidableEq Lbl] in
 theorem fwdR_gates (c : Lbl → F2) (gs : List (CliffordGate ι)) (R : Pauli ι) :
     fwdR c (gates gs : List (LOp ι Mech Lbl)) R = CliffordCircuit.apply gs R := by
   induction gs generalizing R with
@@ -67,6 +66,7 @@ theorem fwdR_gates (c : Lbl → F2) (gs : List (CliffordGate ι)) (R : Pauli ι)
     rw [ih, CliffordGate.toPauliAut_apply]
     rfl
 
+omit [DecidableEq Lbl] in
 theorem fwdOK_gates (c : Lbl → F2) (gs : List (CliffordGate ι)) (R : Pauli ι) :
     FwdOK c (gates gs : List (LOp ι Mech Lbl)) R := by
   induction gs generalizing R with
@@ -184,10 +184,12 @@ def trips {α : Type*} (L : List α) (f : α → Lbl × Pauli ι × Mech × Paul
 def meass {α : Type*} (L : List α) (f : α → Lbl × Pauli ι) : List (LOp ι Mech Lbl) :=
   L.map fun a => meas (f a).1 (f a).2
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem smul_add_smul_self (a : F2) (v : Symp ι F2) : a • v + a • v = 0 := by
   funext i
   exact CharTwo.add_self_eq_zero ((a • v) i)
 
+omit [DecidableEq Lbl] in
 theorem fwdS_trips {α : Type*} (e : Mech → F2) (L : List α)
     (f : α → Lbl × Pauli ι × Mech × Pauli ι) (s : Symp ι F2) : fwdS e (trips L f) s = s := by
   induction L generalizing s with
@@ -215,6 +217,7 @@ theorem lflip_trips {α : Type*} (e : Mech → F2) (L : List α)
     change Pi.single _ _ + 0 = _
     rw [add_zero, LinearMap.BilinForm.add_left, LinearMap.BilinForm.smul_left]
 
+omit [DecidableEq Lbl] in
 theorem fwdS_meass {α : Type*} (e : Mech → F2) (L : List α) (f : α → Lbl × Pauli ι)
     (s : Symp ι F2) : fwdS e (meass L f) s = s := by
   induction L with
@@ -258,6 +261,7 @@ def StepOK (c : Lbl → F2) (I : Set (Pauli ι)) : LOp ι Mech Lbl → Prop
   | meas ℓ P => ∀ R ∈ I, Commute R P ∧ (if c ℓ = 1 then R * P else R) ∈ I
   | fault _ _ => True
 
+omit [DecidableEq Lbl] in
 /-- **An invariant set of carried operators.** -/
 theorem fwd_of_inv (c : Lbl → F2) (I : Set (Pauli ι)) (ops : List (LOp ι Mech Lbl))
     (h : ∀ op ∈ ops, StepOK c I op) : ∀ R ∈ I, FwdOK c ops R ∧ fwdR c ops R ∈ I := by
@@ -272,6 +276,7 @@ theorem fwd_of_inv (c : Lbl → F2) (I : Set (Pauli ι)) (ops : List (LOp ι Mec
     | fault μ E => exact h' R hR
     | meas ℓ P => exact ⟨⟨(h0 R hR).1, (h' _ (h0 R hR).2).1⟩, (h' _ (h0 R hR).2).2⟩
 
+omit [DecidableEq Lbl] in
 /-- The identity is carried unchanged past labels outside the parity. -/
 theorem fwd_one (c : Lbl → F2) (ops : List (LOp ι Mech Lbl))
     (hc : ∀ ℓ ∈ lbls ops, c ℓ = 0) : FwdOK c ops 1 ∧ fwdR c ops 1 = 1 := by
@@ -313,6 +318,7 @@ def NoGate : LOp ι Mech Lbl → Prop
   | gate _ => False
   | _ => True
 
+omit [DecidableEq Lbl] in
 /-- **Products of `Z`-type measured operators**: without gates, if every measured operator of a
 label of the parity is `Z`-type with trivial phase, a `Z`-type operator is carried to the
 `Z`-type operator of the sum. -/
@@ -336,6 +342,7 @@ theorem fwdR_ofZ (c : Lbl → F2) (ops : List (LOp ι Mech Lbl)) (hg : ∀ op �
         rw [← GenPauli.ofZ_add, ih hg' hP', one_smul,
           GenPauli.ofZ_z, add_assoc]
 
+omit [DecidableEq Lbl] in
 /-- The `X`-type analogue of `fwdR_ofZ`. -/
 theorem fwdR_ofX (c : Lbl → F2) (ops : List (LOp ι Mech Lbl)) (hg : ∀ op ∈ ops, NoGate op)
     (hP : ∀ ℓ P, meas ℓ P ∈ ops → c ℓ = 1 → P = GenPauli.ofX P.x) (r : ι → F2) :
@@ -357,6 +364,7 @@ theorem fwdR_ofX (c : Lbl → F2) (ops : List (LOp ι Mech Lbl)) (hg : ∀ op �
         rw [← GenPauli.ofX_add, ih hg' hP', one_smul,
           GenPauli.ofX_x, add_assoc]
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem zacc_trips {α : Type*} (c : Lbl → F2) (L : List α)
     (f : α → Lbl × Pauli ι × Mech × Pauli ι) :
     zacc c (trips L f) = (L.map fun a => c (f a).1 • (f a).2.1.z).sum := by
@@ -367,6 +375,7 @@ theorem zacc_trips {α : Type*} (c : Lbl → F2) (L : List α)
     rw [ih]
     rfl
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem xacc_trips {α : Type*} (c : Lbl → F2) (L : List α)
     (f : α → Lbl × Pauli ι × Mech × Pauli ι) :
     xacc c (trips L f) = (L.map fun a => c (f a).1 • (f a).2.1.x).sum := by
@@ -377,6 +386,7 @@ theorem xacc_trips {α : Type*} (c : Lbl → F2) (L : List α)
     rw [ih]
     rfl
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem zacc_meass {α : Type*} (c : Lbl → F2) (L : List α) (f : α → Lbl × Pauli ι) :
     zacc c (meass L f : List (LOp ι Mech Lbl)) = (L.map fun a => c (f a).1 • (f a).2.z).sum := by
   induction L with
@@ -386,6 +396,7 @@ theorem zacc_meass {α : Type*} (c : Lbl → F2) (L : List α) (f : α → Lbl �
     rw [ih]
     rfl
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem mem_trips {α : Type*} {L : List α} {f : α → Lbl × Pauli ι × Mech × Pauli ι}
     {op : LOp ι Mech Lbl} (h : op ∈ trips L f) :
     ∃ a ∈ L, op = fault (f a).2.2.1 (f a).2.2.2 ∨ op = meas (f a).1 (f a).2.1 := by
@@ -394,21 +405,25 @@ theorem mem_trips {α : Type*} {L : List α} {f : α → Lbl × Pauli ι × Mech
   simp only [trip, List.mem_cons, List.not_mem_nil, or_false] at hop
   rcases hop with h | h | h <;> simp [h]
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem mem_meass {α : Type*} {L : List α} {f : α → Lbl × Pauli ι}
     {op : LOp ι Mech Lbl} (h : op ∈ meass L f) : ∃ a ∈ L, op = meas (f a).1 (f a).2 := by
   obtain ⟨a, ha, hop⟩ := List.mem_map.1 h
   exact ⟨a, ha, hop.symm⟩
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem mem_gates {gs : List (CliffordGate ι)} {op : LOp ι Mech Lbl} (h : op ∈ gates gs) :
     ∃ g ∈ gs, op = gate g := by
   obtain ⟨g, hg, hop⟩ := List.mem_map.1 h
   exact ⟨g, hg, hop.symm⟩
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem lbls_gates (gs : List (CliffordGate ι)) : lbls (gates gs : List (LOp ι Mech Lbl)) = [] := by
   induction gs with
   | nil => rfl
   | cons g gs ih => exact ih
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem lbls_trips {α : Type*} (L : List α) (f : α → Lbl × Pauli ι × Mech × Pauli ι) :
     lbls (trips L f) = L.map fun a => (f a).1 := by
   induction L with
@@ -418,6 +433,7 @@ theorem lbls_trips {α : Type*} (L : List α) (f : α → Lbl × Pauli ι × Mec
     rw [ih]
     rfl
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem lbls_meass {α : Type*} (L : List α) (f : α → Lbl × Pauli ι) :
     lbls (meass L f : List (LOp ι Mech Lbl)) = L.map fun a => (f a).1 := by
   induction L with
@@ -427,17 +443,20 @@ theorem lbls_meass {α : Type*} (L : List α) (f : α → Lbl × Pauli ι) :
     rw [ih]
     rfl
 
+omit [DecidableEq ι] in
 /-- Commutation of a `Z`-type and an `X`-type operator. -/
 theorem commute_ofZ_ofX (a b : ι → F2) (h : a ⬝ᵥ b = 0) :
     Commute (GenPauli.ofZ a : Pauli ι) (GenPauli.ofX b) := by
   rw [Pauli.commute_iff, Symp.form_eq_add]
   simp [GenPauli.toSymp, dotProduct_comm b a, h]
 
+omit [DecidableEq ι] in
 theorem commute_ofZ_ofZ (a b : ι → F2) :
     Commute (GenPauli.ofZ a : Pauli ι) (GenPauli.ofZ b) := by
   rw [Pauli.commute_iff, Symp.form_eq_add]
   simp [GenPauli.toSymp]
 
+omit [DecidableEq ι] in
 theorem commute_ofX_ofX (a b : ι → F2) :
     Commute (GenPauli.ofX a : Pauli ι) (GenPauli.ofX b) := by
   rw [Pauli.commute_iff, Symp.form_eq_add]
@@ -449,6 +468,7 @@ theorem commute_ofX_ofX (a b : ι → F2) :
 def faults {α : Type*} (L : List α) (f : α → Mech × Pauli ι) : List (LOp ι Mech Lbl) :=
   L.map fun a => fault (f a).1 (f a).2
 
+omit [DecidableEq Lbl] in
 theorem fwdS_faults {α : Type*} (e : Mech → F2) (L : List α) (f : α → Mech × Pauli ι)
     (s : Symp ι F2) :
     fwdS e (faults L f : List (LOp ι Mech Lbl)) s =
@@ -466,12 +486,14 @@ theorem lflip_faults {α : Type*} (e : Mech → F2) (L : List α) (f : α → Me
   | nil => rfl
   | cons a L ih => exact ih _
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem lbls_faults {α : Type*} (L : List α) (f : α → Mech × Pauli ι) :
     lbls (faults L f : List (LOp ι Mech Lbl)) = [] := by
   induction L with
   | nil => rfl
   | cons a L ih => exact ih
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem mem_faults {α : Type*} {L : List α} {f : α → Mech × Pauli ι}
     {op : LOp ι Mech Lbl} (h : op ∈ faults L f) : ∃ a ∈ L, op = fault (f a).1 (f a).2 := by
   obtain ⟨a, ha, hop⟩ := List.mem_map.1 h
@@ -498,6 +520,7 @@ theorem lflip_congr {e e' : Mech → F2} (ops : List (LOp ι Mech Lbl))
       rw [hμ]
       exact ih h' _
 
+omit [DecidableEq ι] [DecidableEq Lbl] in
 /-- The measured operators of a circuit are Hermitian. -/
 theorem measHerm_circ (ops : List (LOp ι Mech Lbl))
     (h : ∀ ℓ P, meas ℓ P ∈ ops → P.IsHermitian) : FOp.MeasHerm (circ ops) := by
@@ -510,10 +533,12 @@ theorem measHerm_circ (ops : List (LOp ι Mech Lbl))
     | fault μ E => exact ih h'
     | meas ℓ P => exact ⟨h ℓ P (by simp), ih h'⟩
 
+omit [DecidableEq ι] in
 theorem Pauli.isHermitian_ofZ (w : ι → F2) : (GenPauli.ofZ w : Pauli ι).IsHermitian := by
   rw [isHermitian_iff_phase]
   simp
 
+omit [DecidableEq ι] in
 theorem isHermitian_ofX (w : ι → F2) : (GenPauli.ofX w : Pauli ι).IsHermitian := by
   rw [isHermitian_iff_phase]
   simp

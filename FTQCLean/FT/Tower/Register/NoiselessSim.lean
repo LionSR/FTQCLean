@@ -54,10 +54,6 @@ Aliferis–Gottesman–Preskill, quant-ph/0504218, §3 (correctness of rectangle
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 open Noiseless
@@ -172,6 +168,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 logical systems `μ → F2` of the blocks. -/
 def prodVec (ψ : μ → (Q → F2) → ℂ) : (Q → μ → F2) → ℂ := fun σ => ∏ a, ψ a fun q => σ q a
 
+omit [DecidableEq μ] in
 /-- The entries of an operation on every logical qubit are the products of the entries of the
 operation on the copies. -/
 theorem laneMat_apply (o : Op Q) (b : μ → F2) (σ τ : Q → μ → F2) :
@@ -198,6 +195,7 @@ theorem laneMat_mulVec_prodVec (o : Op Q) (b : μ → F2) (ψ : μ → (Q → F2
   rw [Fintype.prod_sum]
   exact (Fintype.sum_equiv (Equiv.piComm fun (_ : Q) (_ : μ) => F2) _ _ fun τ => rfl)
 
+omit [DecidableEq μ] [DecidableEq Q] in
 /-- The initial vector of the logical systems is the product of the initial vectors of the
 copies. -/
 theorem regVac_eq_prodVec :
@@ -262,6 +260,7 @@ logical qubits of every location. -/
 noncomputable def rdecode (s : G.toGadgets.EncLoc C → F2) : C.Loc → μ → F2 :=
   (runOut (G.rframeStep C) (G.toGadgets.rectRec C s) C.frag.order (fun _ => 0, fun _ => 0)).2
 
+omit [Fintype μ] [DecidableEq μ] in
 /-- **The decoder of a lane runs along the locations**, one rectangle at a time. -/
 theorem decodeLane_eq_rdecode {κ Out' : Type} (C' : RCirc (μ × κ) Out')
     (s : G.toGadgets.EncLoc C'.base → F2) :

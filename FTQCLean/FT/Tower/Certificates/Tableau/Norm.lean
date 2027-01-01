@@ -24,10 +24,6 @@ of the input, and every output has the squared norm of its junk state times that
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Tableau
 
 open Noiseless
@@ -45,6 +41,7 @@ theorem sum_vecNormSq_locOp_mulVec (P : Frag Q) (φ : (Q → F2) → ℂ) :
 variable {n : ℕ} {B Anc X : Type} [Fintype B] [DecidableEq B] [Fintype Anc] [DecidableEq Anc]
   [Fintype X]
 
+omit [Fintype B] [DecidableEq B] [DecidableEq Anc] in
 theorem vanishOff_encG (ω : Fin n → Matrix (B → F2) F2 ℂ) (φ : (Fin n → F2) → ℂ) :
     VanishOff (univ.map (Function.Embedding.inr : Anc ↪ Fin n × B ⊕ Anc)) (encG ω *ᵥ φ) := by
   intro y hy t ht

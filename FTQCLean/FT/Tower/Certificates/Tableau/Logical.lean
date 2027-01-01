@@ -52,10 +52,6 @@ data, for an arbitrary fragment and an arbitrary encoder, without computing an a
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace FTQCLean.Tower.Tableau
 
 open Noiseless
@@ -133,14 +129,17 @@ variable {J : Type} [Fintype J] [DecidableEq J]
 noncomputable def slice (a : J ↪ Q) (α : J → F2) (ψ : (Q → F2) → ℂ) : (Q → F2) → ℂ :=
   fun u => if ∀ j, u (a j) = 0 then ψ (u + Function.extend a α 0) else 0
 
+omit [DecidableEq Q] [Fintype J] [DecidableEq J] in
 theorem dotProduct_extend (a : J ↪ Q) (α : J → F2) (z : Q → F2) (hz : ∀ j, z (a j) = 0) :
     z ⬝ᵥ Function.extend a α 0 = 0 := by
+  classical
   refine Finset.sum_eq_zero fun q _ => ?_
   by_cases h : ∃ j, a j = q
   · obtain ⟨j, rfl⟩ := h
     rw [hz, zero_mul]
   · rw [Function.extend_apply' _ _ _ h, Pi.zero_apply, mul_zero]
 
+omit [DecidableEq J] in
 /-- **A signed Pauli operator acting trivially on the ancillas fixes every slice** of a vector
 it fixes. -/
 theorem SPauli.Fixes.slice {e : SPauli Q} {τ : ℕ → F2} {ψ : (Q → F2) → ℂ} (he : e.Fixes τ ψ)
@@ -156,6 +155,7 @@ theorem SPauli.Fixes.slice {e : SPauli Q} {τ : ℕ → F2} {ψ : (Q → F2) →
       dotProduct_add (e.p.z) (u + e.p.x), dotProduct_extend a α _ hz, add_zero]
   · rw [mul_zero, mul_zero]
 
+omit [DecidableEq J] in
 /-- **A diagonal signed Pauli operator supported on the ancillas, with phase `1` and sign `+1`,
 fixes every slice.** -/
 theorem SPauli.fixes_slice_diag {e : SPauli Q} (a : J ↪ Q) (hx : e.p.x = 0)
@@ -186,6 +186,7 @@ noncomputable def tabJunk (a : J ↪ Q) (M E : Matrix (Q → F2) (R → F2) ℂ)
     (J → F2) → ℂ :=
   fun α => slice (a.trans Function.Embedding.inl) α (vec M) c / vec E c
 
+omit [Fintype Q] [Fintype R] [DecidableEq R] in
 /-- **Factorization**: if the Choi vector of `E` and every slice of the Choi vector of `M` along
 the ancillas `a` satisfy the same complete constraints `D`, then `M` is `E` with its ancillas
 discarded in the junk state `tabJunk a M E c` (Gottesman, Section 3.2). -/
@@ -249,6 +250,7 @@ structure FactorCert (a : J ↪ Q) (M W : Matrix (Q → F2) (R → F2) ℂ) wher
   /-- `W` does not vanish at the base configuration. -/
   W_c : vec W c ≠ 0
 
+omit [Fintype R] [DecidableEq R] in
 /-- **Junk states of a fragment from certificates**: if at every record at which the branch
 operator of `P` does not annihilate the input `E` there is a certificate of factorization through
 the output `W t`, then every branch operator maps `E` to `W t` with the ancillas `a` discarded in
@@ -270,7 +272,6 @@ theorem exists_junk_of_cert (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R
     ext y x
     simp [junkMat]
 
-
 /-- An element of a final tableau is *usable* for slices along the ancillas `a` if it acts
 trivially on the ancillas and has the Pauli part and the sign bits of a product of elements of
 the tableau run, or if it is a diagonal operator supported on the ancillas with phase `1` and no
@@ -281,6 +282,7 @@ def Usable (P : Frag Q) (a : J ↪ Q) (S : List (SPauli (Q ⊕ R))) (e : SPauli 
       (∀ j, e.p.x (.inl (a j)) = 0) ∧ ∀ j, e.p.z (.inl (a j)) = 0) ∨
     (e.p.x = 0 ∧ e.p.phase = 0 ∧ e.r = [] ∧ ∀ q, (∀ j, Sum.inl (a j) ≠ q) → e.p.z q = 0)
 
+omit [DecidableEq J] in
 theorem Usable.fixes_slice {P : Frag Q} {a : J ↪ Q} {S : List (SPauli (Q ⊕ R))}
     {e : SPauli (Q ⊕ R)} (he : Usable P a S e) (t : P.Loc → F2) (E : Matrix (Q → F2) (R → F2) ℂ)
     (hE : ∀ e ∈ S, e.Fixes (Frag.posOfLoc P t) (vec E)) (α : J → F2) :
@@ -291,6 +293,7 @@ theorem Usable.fixes_slice {P : Frag Q} {a : J ↪ Q} {S : List (SPauli (Q ⊕ R
     exact (h.of_sgnBit hp (hr _)).slice _ hx hz α
   · exact SPauli.fixes_slice_diag _ hx hph hr (fun q hq => hz q hq) _ α _
 
+omit [DecidableEq J] in
 /-- **A certificate of factorization from the tableau run**: diagonal operators `dg` and
 translations `tr` that are usable for slices, in echelon form with readers `rd`, fixing the Choi
 vector of the output `W` at the record, with a base configuration at which `W` does not
@@ -325,6 +328,7 @@ theorem factorCert_of_run {r s : ℕ} (P : Frag Q) (a : J ↪ Q) (S : List (SPau
      c_c := hc.2.1
      W_c := hc.2.2 }⟩
 
+omit [DecidableEq J] in
 /-- **A certificate of factorization from the tableau run and a description of the output**:
 `Tableau.factorCert_of_run` with the output `W` described by the operators `dg` and `tr`
 themselves, and the diagonal constraints at the base configuration read off from them
@@ -357,12 +361,14 @@ noncomputable def certJunk (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R 
   if h : Nonempty (FactorCert a (P.locOp t * E) (W t)) then
     tabJunk a (P.locOp t * E) (W t) (Classical.choice h).c else 0
 
+omit [Fintype Q] [DecidableEq Q] [DecidableEq J] [Fintype R] [DecidableEq R] in
 theorem tabJunk_of_eq_zero (a : J ↪ Q) {M : Matrix (Q → F2) (R → F2) ℂ} (hM : M = 0)
     (W : Matrix (Q → F2) (R → F2) ℂ) (c : Q ⊕ R → F2) : tabJunk a M W c = 0 := by
   subst hM
   funext α
   simp [tabJunk, slice, vec]
 
+omit [Fintype R] [DecidableEq R] in
 /-- **The generic junk state factorizes the fragment**, given certificates at every record at
 which the branch operator does not annihilate the input. -/
 theorem certJunk_spec (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R → F2) ℂ)
@@ -381,6 +387,7 @@ theorem certJunk_spec (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R → F
     ext y x
     simp [junkMat]
 
+omit [DecidableEq J] [Fintype R] [DecidableEq R] in
 /-- **A nonzero generic junk state comes from a branch that does not annihilate the input.** -/
 theorem locOp_mul_ne_zero_of_certJunk (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q → F2) (R → F2) ℂ)
     (W : (P.Loc → F2) → Matrix (Q → F2) (R → F2) ℂ) (t : P.Loc → F2)

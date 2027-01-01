@@ -69,10 +69,6 @@ The preparation property is pointwise in the record: no sum over records is need
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 namespace Noiseless
@@ -98,6 +94,7 @@ theorem sum_prod_copy (f : O → (Z' → F2) → ℂ) :
   rw [Fintype.prod_sum]
   exact Fintype.sum_equiv (Equiv.curry O Z' F2) _ _ fun _ => rfl
 
+omit [Fintype Z] [DecidableEq Z] in
 /-- Kronecker products over copies multiply copywise. -/
 theorem copyKron_mul_copyCol {γ : Type} (K : O → Matrix (Z → F2) (Z' → F2) ℂ)
     (L : O → Matrix (Z' → F2) γ ℂ) : copyKron K * copyCol L = copyCol fun o => K o * L o := by
@@ -160,6 +157,7 @@ theorem conjTranspose_zeroExt_mul :
     simp only [zeroExt, of_apply, conjTranspose_apply]
     rw [ite_eq_right_iff.2 fun h => absurd (h.2 u) hu, star_zero, zero_mul]
 
+omit [DecidableEq Z₂] in
 theorem zeroExt_mulVec_apply (Φ : (Z₁ → F2) → ℂ) (σ : Z₁ ⊕ Z₂ → F2) :
     (zeroExt *ᵥ Φ) σ = if ∀ u, σ (Sum.inr u) = 0 then Φ (fun z => σ (Sum.inl z)) else 0 := by
   rw [mulVec, dotProduct, Finset.sum_eq_single (fun z => σ (Sum.inl z))]
@@ -183,6 +181,8 @@ theorem placeAlong_inl_mulVec_vac (K : Matrix (E → F2) (E → F2) ℂ) :
   · exact absurd rfl (hv v)
   · exact h v
 
+omit [Fintype E] [DecidableEq E] [Fintype R] [DecidableEq R] [Fintype O] [DecidableEq O]
+  [Fintype Z₁] [DecidableEq Z₁] [Fintype Z₂] [DecidableEq Z₂] in
 theorem inl_notMem_range {β : O × Z₁ ↪ E} {e : O × (Z₁ ⊕ Z₂) ↪ E ⊕ R}
     (he₁ : ∀ o b, e (o, Sum.inl b) = Sum.inl (β (o, b)))
     (he₂ : ∀ o u, ∃ r, e (o, Sum.inr u) = Sum.inr r) (q : OutRest β) :
@@ -194,6 +194,7 @@ theorem inl_notMem_range {β : O × Z₁ ↪ E} {e : O × (Z₁ ⊕ Z₂) ↪ E 
     rw [hr] at h
     exact Sum.inr_ne_inl h
 
+omit [DecidableEq Z₂] in
 /-- **The reduced state with fresh ancillas.** Let `e` place the copies of a block `Z₁` and
 ancillas `Z₂` into the register `E ⊕ R`, the blocks into `E` along `β` and the ancillas into
 `R`. The reduced state on the image of `e` of a state of `E` with fresh qubits `R` is the reduced
@@ -204,6 +205,7 @@ theorem outTrace_zeroExt_mulVec (β : O × Z₁ ↪ E) (e : O × (Z₁ ⊕ Z₂)
     outTrace e (vecMulVec (zeroExt *ᵥ Φ) (star (zeroExt *ᵥ Φ))) =
       copyKron (fun _ => zeroExt) * outTrace β (vecMulVec Φ (star Φ)) *
         (copyKron fun _ : O => (zeroExt : Matrix (Z₁ ⊕ Z₂ → F2) (Z₁ → F2) ℂ))ᴴ := by
+  classical
   refine outTrace_mulVec_eq e β (R := Matrix.of fun (c : OutRest e → F2) (y : OutRest β → F2) =>
       if (∀ q : OutRest β, c ⟨Sum.inl q.val, inl_notMem_range he₁ he₂ q⟩ = y q) ∧
         ∀ r : OutRest e, (∃ r', r.val = Sum.inr r') → c r = 0 then 1 else 0) ?_ ?_ ?_
@@ -514,7 +516,6 @@ theorem locOp_par (P : Frag Q) (r : (Frag.par ι P).Loc → F2) :
 
 end Frag
 
-
 /-! ### One step of unencoding on branch vectors -/
 
 namespace Gadgets.Unenc
@@ -581,7 +582,6 @@ def outSel : O ↪ O × (G.B ⊕ U.UAnc) :=
 
 theorem out_step_eq : (U.step Y).out = (U.outSel (O := O)).trans (U.copyReg Y) :=
   Function.Embedding.ext fun _ => rfl
-
 
 /-- **The reduced output state of one step of unencoding** (Gottesman, `arXiv:1310.2984v3`,
 Section 6, lines 449–502; Aliferis–Gottesman–Preskill, `quant-ph/0504218`, the decoding of a
@@ -665,7 +665,6 @@ theorem exists_outTrace_recState_step (H : G.IsLogical) {trX trZ : (U.frag.Loc �
   exact key _
 
 end Gadgets.Unenc
-
 
 /-! ### The preparation property through unencoding -/
 

@@ -49,10 +49,6 @@ complete-basis subgraph-matching assembly for transversal Clifford circuits on t
 
 open Finset Matrix ComposableFT
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 /-! ### Part 1: Universal Edmonds' blossom minimum-weight decoder for column weight ≤ 2 -/
 
 namespace DistProblem
@@ -77,6 +73,7 @@ noncomputable def matchLab (μ : ι) : Option (Sym2 (Con ⊕ Unit)) :=
       some s(Sum.inl h1.choose, Sum.inr ())
   else none
 
+omit [DecidableEq ι] in
 open Classical in
 private theorem incidence_matchLab_eq (hcol : ∀ μ, #(univ.filter fun d => P.H d μ ≠ 0) ≤ 2)
     (d : Con) (μ : ι) :
@@ -158,6 +155,7 @@ noncomputable def blossomMinWeightDecoder
       (P.toBoundaryMatchingGraph hcol).blossomDecoder.decode s μ
     else 0
 
+omit [DecidableEq ι] in
 open Classical in
 /-- **Universal Edmonds' blossom optimality**: for every `DistProblem` with check column weight
 `≤ 2`, `P.blossomMinWeightDecoder hcol` is a minimum-weight decoder (`Decoder.IsMinWeight`),
@@ -363,9 +361,11 @@ theorem subProblem_blossom_failProb_le {d : ℕ} (hd : 0 < d) (hrow : S.check.Ro
 
 /-! ### Part 3: Full-circuit TVD via complete basis + subgraph Edmonds' blossom matching -/
 
-private theorem basisRowMulVec_bijective {ι α : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype α] [DecidableEq α] (B : Module.Basis ι F2 (α → F2)) :
+private theorem basisRowMulVec_bijective {ι α : Type*} [Finite ι] [Fintype α]
+    (B : Module.Basis ι F2 (α → F2)) :
     Function.Bijective (Matrix.mulVecLin (fun i a => B i a : Matrix ι α F2)) := by
+  classical
+  let _ : Fintype ι := Fintype.ofFinite ι
   let V : Matrix ι α F2 := fun i a => B i a
   have hV_inj : Function.Injective V.mulVecLin := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]

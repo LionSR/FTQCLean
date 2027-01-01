@@ -46,10 +46,6 @@ See `docs/paper-gaps/zhou24_aft_frame_model.tex` and `docs/paper-gaps/zhou24_aft
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace RecordModel
@@ -69,6 +65,7 @@ def selectOut (M : RecordModel Meas G Det Out ι) (sel : Fin N → Out) :
   det_ref := M.det_ref
   det_frame := M.det_frame
 
+omit [DecidableEq G] in
 /-- A logical fault configuration for some of the outputs is logical for all of them.
 (2406.17653 SI Lemma *logical_error_weight*) -/
 theorem isLogical_of_selectOut (M : RecordModel Meas G Det Out ι) (sel : Fin N → Out)
@@ -83,7 +80,7 @@ end RecordModel
 namespace MidSchedule
 
 variable {β ι κ Lg : Type*} [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι]
-  [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] (S : MidSchedule β ι κ Lg)
+  [Fintype κ] [DecidableEq κ] (S : MidSchedule β ι κ Lg)
 
 /-! ### Truncation of the record at a stage -/
 
@@ -107,6 +104,7 @@ theorem truncMat_mulVec (τ : ℕ) (z : S.Meas → F2) (μ : S.Meas) :
 
 variable (lay : Fin S.T → Matrix β β F2)
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 /-- **The record of stage `τ` is the kept part of the record of the whole circuit.**
 (2406.17653 SI Definition *decoding strategy*) -/
 theorem faultFunAt_eq_keep (τ : ℕ) (f : S.Mech → F2) (μ : S.Meas) :
@@ -144,6 +142,7 @@ theorem outLinAt_truncMat (τ : ℕ) (z : S.Meas → F2) {o : β × Lg} (ho : S.
 
 variable {lay' : Fin S.T → Matrix β β F2}
 
+omit [Fintype β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem sectorLay_congr {τ : ℕ} (hlay : ∀ n : Fin S.T, (n : ℕ) ≤ τ → lay n = lay' n) {n : ℕ}
     (hn : n ≤ τ) : (S.sector lay).lay n = (S.sector lay').lay n := by
   simp only [SectorCircuit.lay]
@@ -151,6 +150,7 @@ theorem sectorLay_congr {τ : ℕ} (hlay : ∀ n : Fin S.T, (n : ℕ) ≤ τ →
   · exact hlay ⟨n, h⟩ hn
   · rfl
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem xErr_congr {τ : ℕ} (hlay : ∀ n : Fin S.T, (n : ℕ) ≤ τ → lay n = lay' n)
     (f : S.Mech → F2) : ∀ n ≤ τ + 1, (S.sector lay).xErr f n = (S.sector lay').xErr f n
   | 0, _ => rfl
@@ -159,6 +159,7 @@ theorem xErr_congr {τ : ℕ} (hlay : ∀ n : Fin S.T, (n : ℕ) ≤ τ → lay 
     rw [xErr_congr hlay f n (by omega), sectorLay_congr hlay (by omega)]
     rfl
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem faultFunAt_congr {τ : ℕ} (hlay : ∀ n : Fin S.T, (n : ℕ) ≤ τ → lay n = lay' n) :
     S.faultFunAt lay τ = S.faultFunAt lay' τ := by
   funext f μ
@@ -173,6 +174,7 @@ theorem faultFunAt_congr {τ : ℕ} (hlay : ∀ n : Fin S.T, (n : ℕ) ≤ τ �
     · rw [xErr_congr hlay _ (S.death p.1 + 1) (by omega)]
     · rfl
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem detFunAt_congr {τ : ℕ} (hlay : ∀ n : Fin S.T, (n : ℕ) ≤ τ → lay n = lay' n) :
     S.detFunAt lay τ = S.detFunAt lay' τ := by
   funext z d
@@ -221,6 +223,7 @@ variable {N : ℕ} (P : MidProgram S N)
 def horizon (j : ℕ) : ℕ :=
   if h : 0 < j ∧ j - 1 < N then S.death (P.sel ⟨j - 1, h.2⟩).1 else if j = 0 then 0 else S.T
 
+omit [Fintype β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem death_le_horizon {j : ℕ} (hj : j ≤ N) (i : Fin N) (hi : i.val < j) :
     S.death (P.sel i).1 ≤ P.horizon j := by
   have h : 0 < j ∧ j - 1 < N := ⟨by omega, by omega⟩
@@ -266,7 +269,7 @@ instance (j : ℕ) (h : Fin N → F2) :
     DecidableRel (P.stagedBranches.Ms j h).problem.adjGraph.Adj :=
   DistProblem.instDecidableRelAdjGraph _
 
-variable {P}
+variable {P} [Finite Lg]
 
 /-- **The distance property of every stage of every branch** (Zhou et al., arXiv:2406.17653v2,
 SI Lemma *transversal* with `t = 1` and Lemma *trivial_action*). -/
@@ -274,8 +277,10 @@ theorem spread {d : ℕ}
     (hdist : ∀ x : ι → F2, S.check *ᵥ x = 0 → ∀ ℓ, S.logical ℓ ⬝ᵥ x ≠ 0 → d ≤ hammingNorm x)
     (hind : LinearIndependent F2 fun ℓ => S.logical ℓ) (j : ℕ) (h : Fin N → F2)
     (f : S.Mech → F2) (hf : (P.stagedBranches.Ms j h).problem.IsLogical f) :
-    d ≤ 1 * hammingNorm f :=
-  dist_spread_at (P.live h) _ hdist hind f (RecordModel.isLogical_of_selectOut _ _ hf)
+    d ≤ 1 * hammingNorm f := by
+  have := Fintype.ofFinite Lg
+  classical
+  exact dist_spread_at (P.live h) _ hdist hind f (RecordModel.isLogical_of_selectOut _ _ hf)
 
 /-- **The degree of every stage of every branch** (Zhou et al., arXiv:2406.17653v2, SI Lemma
 *decoding_graph_degree*). -/
@@ -284,6 +289,8 @@ theorem degree {r c a : ℕ} (ha : 1 ≤ a) (hrow : S.check.RowWeightLe r)
     (hlc : ∀ h n, (P.lay h n).ColWeightLe a) (j : ℕ) (h : Fin N → F2) (μ : S.Mech) :
     ((P.stagedBranches.Ms j h).problem.adjGraph.neighborFinset μ).card ≤
       (r + a) * max c (a + 1) := by
+  have := Fintype.ofFinite Lg
+  classical
   have := (P.stagedBranches.Ms j h).problem.degree_adjGraph_le
     (hammingNorm_row_le_at (P.live h) (P.horizon j) ha hrow (hlr h))
     (hammingNorm_col_le_at (P.live h) (P.horizon j) ha hcol (hlc h)) μ

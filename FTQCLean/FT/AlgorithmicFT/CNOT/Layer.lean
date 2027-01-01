@@ -50,22 +50,20 @@ extraction is ideal and the noise phenomenological; see
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-- A row of a matrix supported on at most two given columns has weight at most `2`. -/
-theorem hammingNorm_row_le_two {B : Type*} [Fintype B] [DecidableEq B] (M : Matrix B B F2) (b : B)
+theorem hammingNorm_row_le_two {B : Type*} [Fintype B] (M : Matrix B B F2) (b : B)
     (u v : B) (h : ∀ c, M b c ≠ 0 → c = u ∨ c = v) : hammingNorm (M.row b) ≤ 2 := by
+  classical
   refine (Finset.card_le_card (t := {u, v}) fun c hc => ?_).trans Finset.card_le_two
   have hc' : M b c ≠ 0 := (Finset.mem_filter.1 hc).2
   rcases h c hc' with rfl | rfl <;> simp
 
 /-- A column of a matrix supported on at most two given rows has weight at most `2`. -/
-theorem hammingNorm_col_le_two {B : Type*} [Fintype B] [DecidableEq B] (M : Matrix B B F2) (c : B)
+theorem hammingNorm_col_le_two {B : Type*} [Fintype B] (M : Matrix B B F2) (c : B)
     (u v : B) (h : ∀ b, M b c ≠ 0 → b = u ∨ b = v) : hammingNorm (M.col c) ≤ 2 := by
+  classical
   refine (Finset.card_le_card (t := {u, v}) fun b hb => ?_).trans Finset.card_le_two
   have hb' : M b c ≠ 0 := (Finset.mem_filter.1 hb).2
   rcases h b hb' with rfl | rfl <;> simp
@@ -290,6 +288,8 @@ def zSector : SectorCircuit (Fin B) ι κX LX where
 def layerList : List (TransversalCSSLayer B) :=
   List.ofFn C.layers
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ]
+  [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
 theorem prop_xSector_aux (n : ℕ) (hn : n ≤ C.T) :
     C.xSector.prop n = listXMat (List.ofFn fun k : Fin n => C.layers (Fin.castLE hn k)) := by
   induction n with
@@ -300,6 +300,8 @@ theorem prop_xSector_aux (n : ℕ) (hn : n ≤ C.T) :
     simp only [SectorCircuit.lay, xSector, show n < C.T by omega, ↓reduceDIte]
     rfl
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ]
+  [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
 theorem prop_zSector_aux (n : ℕ) (hn : n ≤ C.T) :
     C.zSector.prop n = listZMat (List.ofFn fun k : Fin n => C.layers (Fin.castLE hn k)) := by
   induction n with
@@ -310,16 +312,22 @@ theorem prop_zSector_aux (n : ℕ) (hn : n ≤ C.T) :
     simp only [SectorCircuit.lay, zSector, show n < C.T by omega, ↓reduceDIte]
     rfl
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ]
+  [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
 /-- **The `X` sector propagates errors as the circuit does**: the propagation matrix of the
 sector over all layers is the `X`-sector matrix of the layer sequence, which is the action of
 `toPauliAutList` on `X` parts (`blockX_toPauliAutList`). -/
 theorem prop_xSector : C.xSector.prop C.T = listXMat C.layerList :=
   C.prop_xSector_aux C.T le_rfl
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ]
+  [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
 /-- The `Z`-sector analogue of `prop_xSector`. -/
 theorem prop_zSector : C.zSector.prop C.T = listZMat C.layerList :=
   C.prop_zSector_aux C.T le_rfl
 
+omit [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX]
+  [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
 /-- The `X` parts of a Pauli fault at the start of the circuit arrive at the end as given by the
 propagation matrix of the `X` sector. -/
 theorem blockX_toPauliAutList_layerList (P : Pauli (Fin B × ι)) :
@@ -329,6 +337,8 @@ theorem blockX_toPauliAutList_layerList (P : Pauli (Fin B × ι)) :
   obtain ⟨n, rfl⟩ := List.mem_ofFn.1 hL
   exact C.isCNOT n
 
+omit [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX]
+  [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
 /-- The `Z`-sector analogue of `blockX_toPauliAutList_layerList`. -/
 theorem blockZ_toPauliAutList_layerList (P : Pauli (Fin B × ι)) :
     blockZ (toPauliAutList C.layerList P) = C.zSector.prop C.T * blockZ P := by
@@ -337,6 +347,7 @@ theorem blockZ_toPauliAutList_layerList (P : Pauli (Fin B × ι)) :
   obtain ⟨n, rfl⟩ := List.mem_ofFn.1 hL
   exact C.isCNOT n
 
+omit [Fintype κX] [DecidableEq κX] [Fintype LX] [DecidableEq LX] in
 /-- **Zhou et al., arXiv:2406.17653v2, SI Theorem 10, total-variation form, `X` sector of a
 transversal CNOT circuit** (`t = 1`, layers of weight `a = 2`). For a code whose `Z̄`
 representatives are independent and detect every `X` logical of weight `< d`, checks `HZ` of row
@@ -358,6 +369,7 @@ theorem xSector_tvDist_le {d r c : ℕ} (hd : 0 < d) (hrow : C.HZ.RowWeightLe r)
     (fun n => (C.layers n).xMat_rowWeightLe) (fun n => (C.layers n).xMat_colWeightLe) hdist hind
     hdec hw hp0 hp
 
+omit [Fintype κZ] [DecidableEq κZ] [Fintype LZ] [DecidableEq LZ] in
 /-- **The `Z`-sector analogue of `xSector_tvDist_le`.** -/
 theorem zSector_tvDist_le {d r c : ℕ} (hd : 0 < d) (hrow : C.HX.RowWeightLe r)
     (hcol : C.HX.ColWeightLe c)

@@ -65,10 +65,6 @@ Aliferis–Gottesman–Preskill, quant-ph/0504218, §3 (correctness of gadgets);
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 open Noiseless _root_.FTQCLean.Tower.Tableau
@@ -108,6 +104,7 @@ theorem vecNormSq_laneProd {n : ℕ} (φ : μ → (Fin n → F2) → ℂ) :
   simp only [vecNormSq, laneProd, map_prod]
   exact sum_prod_lanes fun a z => Complex.normSq (φ a z)
 
+omit [DecidableEq μ] in
 /-- The vector `|0…0⟩` is the product of the vectors `|0…0⟩` of the logical qubits. -/
 theorem laneProd_single_zero {n : ℕ} :
     laneProd (fun (_ : μ) => (Pi.single 0 1 : (Fin n → F2) → ℂ)) = Pi.single 0 1 := by
@@ -125,12 +122,14 @@ theorem laneProd_single_zero {n : ℕ} :
     refine prod_eq_zero (mem_univ a) ?_
     rw [Pi.single_apply, ite_eq_right fun h => hja (congrFun h j)]
 
+omit [DecidableEq μ] in
 /-- A product vector with a zero factor is zero. -/
 theorem laneProd_eq_zero {n : ℕ} {φ : μ → (Fin n → F2) → ℂ} {a : μ} (ha : φ a = 0) :
     laneProd φ = 0 := by
   funext x
   exact prod_eq_zero (mem_univ a) (by rw [ha]; rfl)
 
+omit [DecidableEq μ] in
 /-- A product vector with nonzero factors is nonzero. -/
 theorem laneProd_ne_zero {n : ℕ} {φ : μ → (Fin n → F2) → ℂ} (h : ∀ a, φ a ≠ 0) :
     laneProd φ ≠ 0 := by
@@ -187,11 +186,13 @@ configurations of the qubits `P × μ`. -/
 def colCurry (A : Matrix (T → F2) (P → μ → F2) ℂ) : Matrix (T → F2) (P × μ → F2) ℂ :=
   fun z x => A z fun p a => x (p, a)
 
+omit [Fintype P] [DecidableEq P] [Fintype μ] [DecidableEq μ] in
 theorem mul_colCurry (M : Matrix (T → F2) (T → F2) ℂ) (A : Matrix (T → F2) (P → μ → F2) ℂ) :
     M * colCurry A = colCurry (M * A) := by
   ext z x
   simp only [Matrix.mul_apply, colCurry]
 
+omit [Fintype T] [DecidableEq T] [Fintype P] [DecidableEq P] [Fintype μ] [DecidableEq μ] in
 theorem colCurry_ne_zero {A : Matrix (T → F2) (P → μ → F2) ℂ} (h : A ≠ 0) : colCurry A ≠ 0 := by
   intro h0
   apply h
@@ -208,6 +209,7 @@ noncomputable abbrev regEncG (ω : Fin n → Matrix (B → F2) Λ ℂ) :
     Matrix (Fin n × B ⊕ Anc → F2) (Fin n → Λ) ℂ :=
   regEncLoc (fun j b => (Sum.inl (j, b) : Fin n × B ⊕ Anc)) Sum.inr ω
 
+omit [Fintype Λ] [DecidableEq Λ] in
 /-- **A frame of the blocks applied to the local register encoder** is the local encoder with
 the frames of the blocks (the register form of `Tableau.ofSymp_extendInl_mul_encG`). -/
 theorem ofSymp_extendInl_mul_regEncG (v : Symp (Fin n × B) F2)
@@ -228,6 +230,7 @@ theorem ofSymp_extendInl_mul_regEncG (v : Symp (Fin n × B) F2)
     rw [ofSymp_mul_apply]
     rfl
 
+omit [Fintype Λ] [DecidableEq Λ] in
 /-- **A frame of one block applied to the register encoder of error correction** is the encoder
 with the frame (the register form of `Tableau.ofSymp_extendInl_mul_encE`). -/
 theorem ofSymp_extendInl_mul_regEncE (v : Symp B F2) (ω : Matrix (B → F2) Λ ℂ) :
@@ -248,17 +251,19 @@ theorem ofSymp_extendInl_mul_regEncE (v : Symp B F2) (ω : Matrix (B → F2) Λ 
   refine forall_congr' fun a => ?_
   simp [extendInl]
 
+omit [Fintype B] [DecidableEq B] [Fintype Λ] [DecidableEq Λ] in
 /-- Scalars on the encoders of the blocks multiply the local register encoder. -/
-theorem regEncLoc_smul {P S A : Type} [Fintype P] [DecidableEq P] [Fintype A] (blkL : P → B → S)
+theorem regEncLoc_smul {P S A : Type} [Fintype P] [Fintype A] (blkL : P → B → S)
     (ancL : A → S) (d : P → ℂ) (ω : P → Matrix (B → F2) Λ ℂ) :
     regEncLoc blkL ancL (fun p => d p • ω p) = (∏ p, d p) • regEncLoc blkL ancL ω := by
   ext z w
   simp only [regEncLoc, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
   ring
 
+omit [Fintype B] [DecidableEq B] [DecidableEq Λ] in
 /-- A local register encoder with ancillas `Sum.inr` vanishes off ancillas `0`. -/
-theorem vanishOff_regEncLoc {P S A : Type} [Fintype P] [DecidableEq P] [Fintype S]
-    [DecidableEq S] [Fintype A] [DecidableEq A] (blkL : P → B → S ⊕ A)
+theorem vanishOff_regEncLoc {P S A : Type} [Fintype P] [DecidableEq P] [Fintype A]
+    (blkL : P → B → S ⊕ A)
     (ω : P → Matrix (B → F2) Λ ℂ) (φ : (P → Λ) → ℂ) :
     VanishOff (univ.map (Function.Embedding.inr : A ↪ S ⊕ A)) (regEncLoc blkL Sum.inr ω *ᵥ φ) := by
   intro y hy t ht
@@ -299,6 +304,7 @@ structure FrameLaws : Prop where
   lread_frame : ∀ k, k.IsMeas → ∀ f r,
     G.lread k f r = G.lread k 0 (r + (G.toGadgets.gate k).flipIn (extendInl f) 0)
 
+omit [Fintype μ] [DecidableEq μ] in
 /-- **Tracking on every lane gives the frame laws**, for a nonempty set of logical qubits: the
 rules are those of every lane, and the readout of the lane `a` is the readout of the lane
 gadgets (`RGadgets.lane`). -/
@@ -623,10 +629,11 @@ theorem vecNormSq_eIn_mulVec (f : Symp G.toGadgets.B F2) (ψ : (Unit → μ → 
     vecNormSq (T.eIn f *ᵥ ψ) = vecNormSq (T.eIn 0 *ᵥ ψ) := by
   rw [T.eIn_frame f, ← mulVec_mulVec, Pauli.vecNormSq_toMatrix_mulVec]
 
+omit [Fintype μ] [DecidableEq μ] in
 /-- A branch operator that does not annihilate a framed input does not annihilate it with its
 logical columns read as reference qubits. -/
-theorem colCurry_frame_ne_zero {T' P : Type} [Fintype T'] [DecidableEq T'] [Fintype P]
-    [DecidableEq P] (M : Matrix (T' → F2) (T' → F2) ℂ) (v : Symp T' F2)
+theorem colCurry_frame_ne_zero {T' P : Type} [Fintype T'] [DecidableEq T']
+    (M : Matrix (T' → F2) (T' → F2) ℂ) (v : Symp T' F2)
     (A : Matrix (T' → F2) (P → μ → F2) ℂ)
     (h : M * (Pauli.toMatrix (GenPauli.ofSymp v) * A) ≠ 0) :
     M * (Pauli.toMatrix (GenPauli.ofSymp v) * colCurry A) ≠ 0 := by

@@ -41,10 +41,6 @@ as a Quantum Computer in a Classical World*, Section 13.1.
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 namespace LaneRef
@@ -138,19 +134,19 @@ theorem prod_placeAlong_lanes (M : Fin K → Matrix (Fin n → F2) (Fin n → F2
 abbrev cur (n K : ℕ) : (Fin n × Fin K → F2) ≃ (Fin n → Fin K → F2) := Equiv.curry _ _ _
 
 /-- The logical columns read as reference qubits are the columns reindexed by currying. -/
-theorem colCurry_eq {T : Type} [Fintype T] [DecidableEq T]
+theorem colCurry_eq {T : Type}
     (A : Matrix (T → F2) (Fin n → Fin K → F2) ℂ) :
     colCurry A = A.submatrix id (cur n K) := rfl
 
 /-- **A product read with the logical columns as reference qubits.** -/
-theorem colCurry_mul {T : Type} [Fintype T] [DecidableEq T]
+theorem colCurry_mul {T : Type}
     (A : Matrix (T → F2) (Fin n → Fin K → F2) ℂ)
     (M : Matrix (Fin n → Fin K → F2) (Fin n → Fin K → F2) ℂ) :
     colCurry (A * M) = colCurry A * M.submatrix (cur n K) (cur n K) := by
   rw [colCurry_eq, colCurry_eq, submatrix_mul_equiv]
 
 /-- Reading the logical columns as reference qubits is injective. -/
-theorem colCurry_injective {T : Type} [Fintype T] [DecidableEq T] :
+theorem colCurry_injective {T : Type} :
     Function.Injective (colCurry : Matrix (T → F2) (Fin n → Fin K → F2) ℂ → _) := by
   intro A B h
   ext z w
@@ -158,7 +154,7 @@ theorem colCurry_injective {T : Type} [Fintype T] [DecidableEq T] :
   simpa [colCurry_eq] using this
 
 /-- Reading the logical columns as reference qubits commutes with junk states. -/
-theorem colCurry_junkMat {T J : Type} [Fintype T] [DecidableEq T] [Fintype J] [DecidableEq J]
+theorem colCurry_junkMat {T J : Type} [DecidableEq T] [Fintype J] [DecidableEq J]
     (a : J ↪ T) (χ : (J → F2) → ℂ) (M : Matrix (T → F2) (Fin n → Fin K → F2) ℂ) :
     colCurry (junkMat a χ M) = junkMat a χ (colCurry M) := rfl
 

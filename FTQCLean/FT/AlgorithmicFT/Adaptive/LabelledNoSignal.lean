@@ -35,10 +35,6 @@ the measurements off `A` do not change the law of what is read on `A`.
 
 open Matrix Pauli
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace LOp
@@ -75,6 +71,7 @@ noncomputable abbrev branch (ops : List (LOp ι Mech Lbl)) (v : Fin (FOp.nMeas (
     Matrix (ι → F2) (ι → F2) ℂ :=
   StabCircuit.branchOp (FOp.toStab 0 (circ ops)) (List.ofFn v)
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- The labelled record of a measurement followed by a circuit. -/
 theorem push_cons_meas (ℓ : Lbl) (P : Pauli ι) (ops : List (LOp ι Mech Lbl)) (b : F2)
     (w : Fin (FOp.nMeas (circ ops)) → F2) :
@@ -82,6 +79,7 @@ theorem push_cons_meas (ℓ : Lbl) (P : Pauli ι) (ops : List (LOp ι Mech Lbl))
       Pi.single ℓ b + push ops w := by
   simp only [push, Fin.cons_zero, Fin.tail_cons]
 
+omit [DecidableEq Lbl] in
 /-- The branch operator of a measurement followed by a circuit. -/
 theorem branch_cons_meas (ℓ : Lbl) (P : Pauli ι) (ops : List (LOp ι Mech Lbl)) (b : F2)
     (w : Fin (FOp.nMeas (circ ops)) → F2) :
@@ -207,6 +205,7 @@ noncomputable def qpart (A : ι → Prop) : List (LOp ι Mech Lbl) → List (LOp
   | meas ℓ P :: ops => if SuppIn A P then meas ℓ P :: qpart A ops else qpart A ops
   | fault _ _ :: ops => qpart A ops
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq Lbl] in
 theorem qpart_append (A : ι → Prop) (X Y : List (LOp ι Mech Lbl)) :
     qpart A (X ++ Y) = qpart A X ++ qpart A Y := by
   induction X with
@@ -252,6 +251,7 @@ theorem commute_toMatrix_of_suppIn {A : ι → Prop} {P R : Pauli ι} (hP : Supp
   simp only [GenPauli.x_toSymp, GenPauli.z_toSymp, dotProduct, fun i => (h0 i).1,
     fun i => (h0 i).2, Finset.sum_const_zero, sub_zero]
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem suppIn_signed {A : ι → Prop} {P : Pauli ι} (hP : SuppIn A P) (b : F2) :
     SuppIn A (signed b P) :=
   hP
@@ -274,6 +274,7 @@ theorem cm_measProj {A : ι → Prop} {P : Pauli ι} (hP : SuppIn A P) (b : F2) 
   · exact (commute_measProj
       (commute_toMatrix_of_suppIn (suppIn_signed hP b) hR).symm).symm
 
+omit [DecidableEq ι] in
 theorem signed_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     signed b P * signed b P = 1 := by
   have h : (signed b P).IsHermitian := by
