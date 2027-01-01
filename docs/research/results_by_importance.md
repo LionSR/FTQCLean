@@ -3664,7 +3664,8 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `StabCode.tendsto_erasureDepolMLFail_zero_of_superlog_dkp`); and (8) synced completed Units 1–5 status
     labels in `docs/coverage/lukin.md` and `docs/paper-gaps/gottesman14_theorem3_residual.tex`
     in `docs/paper-gaps/status.tsv`;
-    and **Cycle 36** (`8,046` reachable modules, `FT/Counting/SpacetimePeierlsResidual.lean`):
+    and **Cycle 36** (`8,047` reachable modules, `FT/Counting/SpacetimePeierlsResidual.lean`,
+    `FT/Threshold/UnencodeDeltaReduction.lean`):
     (1) proved the multi-round noisy-syndrome spacetime residual error theorem (second half of
     Gottesman Theorem 4, arXiv:1310.2984v3, closing the open spacetime gap in U12 / U16 and
     `docs/paper-gaps/gottesman14_theorem3_residual.tex`) in both phenomenological and
@@ -3688,7 +3689,23 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     (`OpenSpacetime.openPhysDet_eq`, `OpenSpacetime.openDataAfter_eq`,
     `OpenSpacetime.prob_openExt_subset_finalBoundaryQubits_le`,
     `OpenSpacetime.prob_openExt_interiorLarge_le`,
-    `OpenSpacetime.openExt_deltaReduces_div_three`).
+    `OpenSpacetime.openExt_deltaReduces_div_three`); and (2) bridged unencoding gadgets, general
+    `t ≥ 1` wait-complete towers, and the concrete concatenated Steane tower into TKY
+    `δ`-reducibility (`FT/Threshold/UnencodeDeltaReduction.lean`, closing T11, N3, and the
+    U15 → U16 bridge): `CircuitMemory.UnencodeGadget.toDeltaReduction`,
+    `CircuitMemory.UnencodeGadget.toDeltaReduction_of_badFamily`,
+    `CircuitMemory.UnencodeGadget.extend_deltaReduces`,
+    `CircuitMemory.UnencodeGadget.piReduce_extend_deltaReduces`,
+    `FTQCLean.Tower.OutCirc.toResidualCircuit`, `FTQCLean.Tower.OutCirc.idealOutputCircuit`,
+    `FTQCLean.Tower.Gadgets.Unenc.IsUnencodingSound.toDeltaReduction`,
+    `FTQCLean.Tower.Gadgets.Unenc.levW_deltaReduces`,
+    `FTQCLean.Tower.Steane.tower_deltaReduces`,
+    `FTQCLean.Tower.Steane.tower_exists_level_deltaReduces`,
+    `FTQCLean.Tower.Steane.tower_cssState_deltaReduces`,
+    `FTQCLean.Tower.Steane.tower_cssState_extend_deltaReduces`, and
+    `FTQCLean.Tower.Steane.tower_cssState_piReduce_extend_deltaReduces` (simultaneously reducing
+    `N` parallel concatenated Steane CSS ancilla factories inside any surrounding circuit under
+    one arbitrarily correlated joint local stochastic noise law with zero independence assumption).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);

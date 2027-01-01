@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Threshold.DeltaReduction
 import FTQCLean.FT.Threshold.PeierlsDeltaReduction
 import FTQCLean.FT.Counting.SpacetimePeierlsResidual
+import FTQCLean.FT.Threshold.UnencodeDeltaReduction
 
 open Finset Matrix
 
@@ -353,3 +354,40 @@ example {Q C O Sem : Type*} [Fintype Q] [DecidableEq Q] [Fintype C] [DecidableEq
         ((r + 1) * max c 2) d (ConstantOverheadCircuit.extRate r c S p)) :=
   OpenSpacetime.openExt_deltaReduces_div_three P τ x hT hd hd1 hmin.isClusterHalving hrow hcol
     hp0 hp₀ hp1 hr hp_res hsim
+
+/-! ### Concatenated Steane unencoding open-circuit δ-reduction (TKY T11, NP N3, U15 → U16) -/
+
+example {R : Type} [Fintype R] [DecidableEq R] (V : LinearCode F2 R) (n : ℕ)
+    {p : ℝ} (hp : 0 ≤ p) (hθ : p ≤ FTQCLean.Tower.Steane.steaneThreshold) :
+    DeltaReduces
+      ((FTQCLean.Tower.Steane.tower (FTQCLean.Tower.cssState V) n).toResidualCircuit
+        (FTQCLean.Tower.Steane.towerFr (FTQCLean.Tower.cssState V) n)
+        (SingleShotBlocks.BlockCSS.cssPhase V))
+      (FTQCLean.Tower.OutCirc.idealOutputCircuit R (SingleShotBlocks.BlockCSS.cssPhase V))
+      (fun _ => p) (fun _ => (FTQCLean.Tower.Steane.steaneBadConst : ℝ) * p)
+      ((FTQCLean.Tower.Steane.towerBase (FTQCLean.Tower.cssState V) : ℝ) *
+        (p * FTQCLean.Tower.Steane.towerRatio p ^ (2 ^ n - 1))) :=
+  FTQCLean.Tower.Steane.tower_cssState_deltaReduces V n hp hθ
+
+example {N : ℕ} {RF : Fin N → Type} [∀ i, Fintype (RF i)] [∀ i, DecidableEq (RF i)]
+    {SemFOut Loc₀ Sem₀ SemOut : Type*} [Fintype Loc₀] [DecidableEq Loc₀]
+    (V : ∀ i : Fin N, LinearCode F2 (RF i)) (n : Fin N → ℕ)
+    {p : ℝ} (hp : 0 ≤ p) (hθ : p ≤ FTQCLean.Tower.Steane.steaneThreshold)
+    (combineF : (∀ i : Fin N,
+      Symp (RF i) F2 ⧸ SingleShotBlocks.BlockCSS.cssPhase (V i)) → SemFOut)
+    (combine : SemFOut → Sem₀ → SemOut) (C₀ : IncompleteCircuit Loc₀ Sem₀) (p₀ : Loc₀ → ℝ) :
+    DeltaReduces
+      ((IncompleteCircuit.piCompose combineF fun i =>
+        (FTQCLean.Tower.Steane.tower (FTQCLean.Tower.cssState (V i)) (n i)).toResidualCircuit
+          (FTQCLean.Tower.Steane.towerFr (FTQCLean.Tower.cssState (V i)) (n i))
+          (SingleShotBlocks.BlockCSS.cssPhase (V i))).compose combine C₀)
+      ((IncompleteCircuit.piCompose combineF fun i =>
+        FTQCLean.Tower.OutCirc.idealOutputCircuit (RF i)
+          (SingleShotBlocks.BlockCSS.cssPhase (V i))).compose combine C₀)
+      (Sum.elim (fun _ => p) p₀)
+      (Sum.elim (fun _ => (FTQCLean.Tower.Steane.steaneBadConst : ℝ) * p) p₀)
+      (∑ i : Fin N,
+        (FTQCLean.Tower.Steane.towerBase (FTQCLean.Tower.cssState (V i)) : ℝ) *
+          (p * FTQCLean.Tower.Steane.towerRatio p ^ (2 ^ (n i) - 1))) :=
+  FTQCLean.Tower.Steane.tower_cssState_piReduce_extend_deltaReduces V n hp hθ combineF combine
+    C₀ p₀
