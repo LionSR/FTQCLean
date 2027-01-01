@@ -2324,6 +2324,7 @@ import FTQCLean.FT.Generic.Kit.Blocks
 import FTQCLean.FT.Generic.Kit.Bridge
 import FTQCLean.FT.Generic.Kit.CSS
 import FTQCLean.FT.Generic.Kit.CSSLoc
+import FTQCLean.FT.Generic.Kit.CSSMagic
 import FTQCLean.FT.Generic.Kit.Code
 import FTQCLean.FT.Generic.Kit.Copy
 import FTQCLean.FT.Generic.Kit.Cut
@@ -2344,6 +2345,7 @@ import FTQCLean.FT.Generic.Kit.MeasSlices
 import FTQCLean.FT.Generic.Kit.Memory
 import FTQCLean.FT.Generic.Kit.OfMeas
 import FTQCLean.FT.Generic.Kit.OfTable
+import FTQCLean.FT.Generic.Kit.PathSum
 import FTQCLean.FT.Generic.Kit.Performs
 import FTQCLean.FT.Generic.Kit.Polylog
 import FTQCLean.FT.Generic.Kit.Protocol
@@ -3292,7 +3294,9 @@ import FTQCLean.FT.NearestNeighbor.Line.UnivNoise
 import FTQCLean.FT.NearestNeighbor.Line.UnivPaths
 import FTQCLean.FT.NearestNeighbor.Line.UnivThreshold
 import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryA
+import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryAdaptive
 import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryCirc
+import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryControl
 import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryDetect
 import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryFront
 import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryGadget
@@ -5191,11 +5195,13 @@ import FTQCLean.FT.Threshold.AGP.Grid.Flow
 import FTQCLean.FT.Threshold.AGP.Grid.Free
 import FTQCLean.FT.Threshold.AGP.Grid.FreeRate
 import FTQCLean.FT.Threshold.AGP.Grid.Gadgets
+import FTQCLean.FT.Threshold.AGP.Grid.Instrument
 import FTQCLean.FT.Threshold.AGP.Grid.Kit
 import FTQCLean.FT.Threshold.AGP.Grid.KitLaw
 import FTQCLean.FT.Threshold.AGP.Grid.Level
 import FTQCLean.FT.Threshold.AGP.Grid.Loads
 import FTQCLean.FT.Threshold.AGP.Grid.Places
+import FTQCLean.FT.Threshold.AGP.Grid.Plant
 import FTQCLean.FT.Threshold.AGP.Grid.Rate
 import FTQCLean.FT.Threshold.AGP.Grid.Recast
 import FTQCLean.FT.Threshold.AGP.Grid.Route
@@ -5209,11 +5215,14 @@ import FTQCLean.FT.Threshold.AGP.Grid.Tower
 import FTQCLean.FT.Threshold.AGP.Grid.Track
 import FTQCLean.FT.Threshold.AGP.Grid.Univ
 import FTQCLean.FT.Threshold.AGP.Grid.UnivChain
+import FTQCLean.FT.Threshold.AGP.Grid.UnivKit
 import FTQCLean.FT.Threshold.AGP.Grid.UnivLevel
+import FTQCLean.FT.Threshold.AGP.Grid.UnivNoisy
 import FTQCLean.FT.Threshold.AGP.Grid.UnivThreshold
 import FTQCLean.FT.Threshold.AGP.Grid.Walk
 import FTQCLean.FT.Threshold.AGP.Grid.WalkLift
 import FTQCLean.FT.Threshold.AGP.Grid.Word
+import FTQCLean.FT.Threshold.AGP.Grid.WordNoisy
 import FTQCLean.FT.Threshold.AGP.Grid.WordSize
 import FTQCLean.FT.Threshold.AGP.Malignant.AncillaSlots
 import FTQCLean.FT.Threshold.AGP.Malignant.CNOTAligned

@@ -3,16 +3,17 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryWord
+import FTQCLean.FT.NearestNeighbor.LineMagic.FactoryControl
 import FTQCLean.FT.Threshold.AGP.Grid.RouteCirc
 
 /-!
 # The compiled words with their distillation can be routed
 
-The circuit of a word of `H`, `S`, `T`, `CNOT` with magic slots (`BS5Fac.wordF`) and its circuits
-with rounds of distillation (`BS5Fac.FCirc.rounds`) prepare every qubit at most at its first
-location, measure it at most at its last one, never prepare a slot, and choose only bases of
-measurements on outcomes (`AGP.Grid.PlainF`). So the routed circuit of
+The circuit of a word of `H`, `S`, `T`, `CNOT` whose gates a controller chooses on measurement
+outcomes (`BS5Fac.ctlF`) and its circuits with rounds of distillation (`BS5Fac.FCirc.rounds`)
+prepare every qubit at most at its first location, measure it at most at its last one, never prepare
+a slot, and choose only bases of measurements on outcomes (`AGP.Grid.PlainF`).
+So the routed circuit of
 `FTQCLean.FT.Threshold.AGP.Grid.RouteCirc` exists for them, with the slots as the states that
 arrive.
 
@@ -25,7 +26,7 @@ arrive.
 * `AGP.Grid.PlainF.toU`: the universal circuit of such a circuit satisfies the condition of the
   routing.
 * `AGP.Grid.PlainF.rounds`: rounds of distillation keep the condition.
-* `AGP.Grid.plainF_wordF`: the circuit of a word satisfies it.
+* `AGP.Grid.plainF_ctlF`: the circuit of a word with a controller satisfies it.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 13.2, 13.4 and 15.2.2.
@@ -372,56 +373,119 @@ theorem mem_wprep {x : ((ι ⊕ Fin k × Fin 3) ⊕ (Fin k × Fin 6 ⊕ ι)) ×
       · exact h.1 hp'
       · exact h.2 hp'
 
-/-- **The circuit of a word satisfies the condition of the routing.** -/
-theorem plainF_wordF : PlainF (BS5Fac.wordF g) := by
-  have hmem : ∀ x ∈ BS5Fac.wprog g, x ∈ BS5Fac.wprep g ∨
-      ∃ z ∈ BS5Compile.progG g ++ BS5Compile.progM (ι := ι) (k := k), x = (.inr z.1, z.2) :=
-    fun x hx => (List.mem_append.mp hx).imp_right fun hx => by
-      obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hx
-      exact ⟨z, hz, rfl⟩
-  have hprep : ∀ z ∈ BS5Compile.progG g ++ BS5Compile.progM (ι := ι) (k := k), ∀ q,
-      z.2 ≠ .prep q := fun z hz q => by
+omit [DecidableEq ι] in
+/-- The first locations of a word followed by the gadgets and the final measurements in any order
+that uses every qubit once. -/
+theorem oneUse_wprep_append
+    {T : List (((ι ⊕ Fin k × Fin 3) ⊕ (Fin k × Fin 6 ⊕ ι)) × CSSTower.Op (ι ⊕ Fin k × Fin 3))}
+    (hT : OneUse T) (hp : ∀ x ∈ T, ∀ q, x.2 ≠ .prep q) : OneUse (BS5Fac.wprep g ++ T) := by
+  refine List.pairwise_append.mpr ⟨?_, hT, ?_⟩
+  · rw [BS5Fac.wprep, List.pairwise_map]
+    refine (Finset.nodup_toList Finset.univ).imp fun {a b} hab q h1 h2 => ?_
+    have hs : ∀ (p : ι ⊕ Fin k × Fin 3), q ∈ (match p with
+        | .inl _ => CSSTower.Op.prep p
+        | .inr r => if BS5Fac.isY (g r.1) r.2 || BS5Fac.isA (g r.1) r.2 then
+            CSSTower.Op.wait p else CSSTower.Op.prep p).supp → q = p := by
+      rintro (p | p) h
+      · simpa [CSSTower.Op.supp] using h
+      · simp only at h
+        split at h <;> simpa [CSSTower.Op.supp] using h
+    exact absurd ((hs a h1).symm.trans (hs b h2)) hab
+  · intro x hx y hy q _ _
+    obtain ⟨q', -, h | h⟩ := mem_wprep g hx
+    · exact ⟨hp y hy q, by simp [h.1]⟩
+    · exact ⟨hp y hy q, by simp [h]⟩
+
+end Word
+
+/-! ### The circuit of a word with a controller -/
+
+section Control
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ}
+
+open BS5Compile (CTGate)
+open BS5Fac (Ctl ctlF ctlTail rkT)
+
+omit [Fintype ι] in
+/-- **A relation between locations survives the sorting by time** if it holds for locations on
+disjoint qubits. -/
+theorem pairwise_byTime {L Q : Type} [DecidableEq Q] {τ : L → ℕ}
+    {C : L × CSSTower.Op Q → L × CSSTower.Op Q → Prop}
+    (hC : ∀ x y, Disjoint (QCoh.opSupp x.2) (QCoh.opSupp y.2) → C x y) :
+    ∀ {P : List (L × CSSTower.Op Q)}, MTower.TimeSorted τ P → P.Pairwise C →
+      (MTower.byTime τ P).Pairwise C := by
+  have h1 : ∀ (x : L × CSSTower.Op Q) (P : List (L × CSSTower.Op Q)),
+      (∀ y ∈ P, τ x.1 ≤ τ y.1 ∨ Disjoint (QCoh.opSupp x.2) (QCoh.opSupp y.2)) → P.Pairwise C →
+        (∀ y ∈ P, C x y) → (P.orderedInsert (fun x y => τ x.1 ≤ τ y.1) x).Pairwise C := by
+    intro x P
+    induction P with
+    | nil => exact fun _ _ _ => List.pairwise_singleton _ _
+    | cons y P ih =>
+      intro h1 h2 h3
+      by_cases hxy : τ x.1 ≤ τ y.1
+      · rw [List.orderedInsert_cons_of_le (fun x y : L × CSSTower.Op Q => τ x.1 ≤ τ y.1) _ hxy]
+        exact List.pairwise_cons.mpr ⟨h3, h2⟩
+      · have hd := (h1 y List.mem_cons_self).resolve_left hxy
+        rw [List.orderedInsert_of_not_le (fun x y : L × CSSTower.Op Q => τ x.1 ≤ τ y.1) _ hxy]
+        obtain ⟨h4, h5⟩ := List.pairwise_cons.mp h2
+        refine List.pairwise_cons.mpr ⟨fun z hz => ?_, ih
+          (fun z hz => h1 z (List.mem_cons_of_mem _ hz)) h5
+          fun z hz => h3 z (List.mem_cons_of_mem _ hz)⟩
+        rcases (List.mem_orderedInsert _).mp hz with rfl | hz
+        · exact hC _ _ hd.symm
+        · exact h4 z hz
+  intro P
+  induction P with
+  | nil => exact fun _ _ => List.Pairwise.nil
+  | cons x P ih =>
+    intro h2 h3
+    obtain ⟨h4, h5⟩ := List.pairwise_cons.mp h2
+    obtain ⟨h6, h7⟩ := List.pairwise_cons.mp h3
+    have hm : ∀ y ∈ MTower.byTime τ P, y ∈ P := fun y hy =>
+      (List.perm_insertionSort _ P).mem_iff.mp hy
+    exact h1 x _ (fun y hy => h4 y (hm y hy)) (ih h5 h7) fun y hy => h6 y (hm y hy)
+
+/-- **The circuit of a word with a controller satisfies the condition of the routing.** -/
+theorem plainF_ctlF {W : (ι → F2) → Fin k → CTGate ι} {τ : ι → ℕ} (h : Ctl W τ)
+    (out : (ι → F2) → Out) : PlainF (ctlF W τ out) := by
+  have hT : ∀ x ∈ ctlTail W τ, ∃ z ∈ BS5Compile.progG (W 0) ++ BS5Compile.progM (ι := ι) (k := k),
+      x = (.inr z.1, z.2) := fun x hx => by
+    obtain ⟨z, hz, rfl⟩ := List.mem_map.mp ((List.perm_insertionSort _ _).mem_iff.mp hx)
+    exact ⟨z, hz, rfl⟩
+  have hprep : ∀ x ∈ ctlTail W τ, ∀ q, x.2 ≠ .prep q := fun x hx q => by
+    obtain ⟨z, hz, rfl⟩ := hT x hx
     rcases List.mem_append.mp hz with hz | hz <;> obtain ⟨p, -, rfl⟩ := List.mem_map.mp hz
     · exact ops_ne_prep _ _ _ _
     · simp
-  have hbas : ∀ x ∈ BS5Fac.wprog g, HTower.isMeas x.2 = false → ∀ f r,
-      (BS5Fac.wordF g).bas f r x.1 = false := fun x hx hm f r => by
-    rcases hmem x hx with hx | ⟨z, hz, rfl⟩
-    · obtain ⟨q, hq, -⟩ := mem_wprep g hx
+  have hbas : ∀ x ∈ BS5Fac.wprep (W 0) ++ ctlTail W τ, HTower.isMeas x.2 = false → ∀ f r,
+      (ctlF W τ out).bas f r x.1 = false := fun x hx hm f r => by
+    rcases List.mem_append.mp hx with hx | hx
+    · obtain ⟨q, hq, -⟩ := mem_wprep (W 0) hx
       rw [hq]
       rfl
-    · rcases List.mem_append.mp hz with hz | hz <;> obtain ⟨p, -, rfl⟩ := List.mem_map.mp hz
-      · exact bs_of_not_meas _ _ _ _ hm
+    · obtain ⟨z, hz, rfl⟩ := hT x hx
+      rcases List.mem_append.mp hz with hz | hz <;> obtain ⟨p, -, rfl⟩ := List.mem_map.mp hz
+      · refine bs_of_not_meas _ p.1 _ p.2 ?_
+        rw [BS5Fac.ops_eq_of_shape fun i => h.1 _ 0 i]
+        exact hm
       · rfl
-  refine ⟨?_, fun x hx s h => ?_, fun x hx hm f f' r r' => (hbas x hx hm f r).trans
+  refine ⟨?_, fun x hx s h' => ?_, fun x hx hm f f' r r' => (hbas x hx hm f r).trans
     (hbas x hx hm f' r').symm, fun x hx hc => hbas x hx ?_⟩
-  · change OneUse (BS5Fac.wprog g)
-    refine List.pairwise_append.mpr ⟨?_, List.pairwise_map.mpr (oneUse_progG g), ?_⟩
-    · rw [BS5Fac.wprep, List.pairwise_map]
-      refine (Finset.nodup_toList Finset.univ).imp fun {a b} hab q h1 h2 => ?_
-      have hs : ∀ (p : ι ⊕ Fin k × Fin 3), q ∈ (match p with
-          | .inl _ => CSSTower.Op.prep p
-          | .inr r => if BS5Fac.isY (g r.1) r.2 || BS5Fac.isA (g r.1) r.2 then
-              CSSTower.Op.wait p else CSSTower.Op.prep p).supp → q = p := by
-        rintro (p | p) h
-        · simpa [CSSTower.Op.supp] using h
-        · simp only at h
-          split at h <;> simpa [CSSTower.Op.supp] using h
-      exact absurd ((hs a h1).symm.trans (hs b h2)) hab
-    · intro x hx y hy q _ _
-      obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy
-      obtain ⟨q', -, h | h⟩ := mem_wprep g hx
-      · exact ⟨hprep z hz q, by simp [h.1]⟩
-      · exact ⟨hprep z hz q, by simp [h]⟩
-  · rcases hmem x hx with hx | ⟨z, hz, rfl⟩
-    · obtain ⟨q, -, h' | h'⟩ := mem_wprep g hx
-      · exact h'.2 ⟨s, CSSTower.Op.prep.inj (h.symm.trans h'.1)⟩
-      · rw [h] at h'
-        cases h'
-    · exact hprep z hz _ h
+  · refine oneUse_wprep_append (W 0) (pairwise_byTime (fun x y hd q h1 h2 => ?_)
+      (BS5Fac.timeSorted_tail h) (List.pairwise_map.mpr (oneUse_progG (W 0)))) hprep
+    have hs : ∀ op : CSSTower.Op (ι ⊕ Fin k × Fin 3), q ∈ op.supp → q ∈ QCoh.opSupp op :=
+      fun op hq => by cases op <;> simpa [QCoh.opSupp, CSSTower.Op.supp] using hq
+    exact absurd (hs _ h2) (Finset.disjoint_left.mp hd (hs _ h1))
+  · rcases List.mem_append.mp hx with hx | hx
+    · obtain ⟨q, -, h1 | h1⟩ := mem_wprep (W 0) hx
+      · exact h1.2 ⟨s, CSSTower.Op.prep.inj (h'.symm.trans h1.1)⟩
+      · rw [h'] at h1
+        cases h1
+    · exact hprep x hx _ h'
   · cases hx2 : x.2 <;> simp_all [isCx, HTower.isMeas]
 
-end Word
+end Control
 
 end Grid
 

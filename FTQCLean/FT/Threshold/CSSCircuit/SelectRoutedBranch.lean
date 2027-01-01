@@ -49,7 +49,7 @@ theorem sum_location_routed {Q L R Y : Type} [Fintype Q] [DecidableEq Q] [Fintyp
     [Fintype R] [DecidableEq R] [Fintype Y] (β : Bool) (op : Op Q) (f : Fault) (l : L)
     (r m : L → Bool) (U : Matrix (Q → F2) (Q → F2) ℂ) (A : Matrix (Q → F2) Y ℂ)
     (S : Matrix Y Y ℂ) :
-    (∑ k, if updOf β l false op ((shOf β false op).vis (flipO β f false op k)) r = m then
+    (∑ k, if updOf β l false op ((shOf β false op).vis (flipO β (flipOf β f) false op k)) r = m then
       ((pmat (toF (faultX op f)) (toF (faultZ op f)) *
           (baseKraus β op ((shOf β false op).bit k) * U)) ⊗ₖ (1 : Matrix R R ℂ)) *
         ((A * S * Aᴴ) ⊗ₖ (1 : Matrix R R ℂ)) *
@@ -58,7 +58,7 @@ theorem sum_location_routed {Q L R Y : Type} [Fintype Q] [DecidableEq Q] [Fintyp
       ∑ b, if qupd l op (b + flipOf β f) r = m then
         (kraus β op f b * U * A * S * (kraus β op f b * U * A)ᴴ) ⊗ₖ (1 : Matrix R R ℂ)
       else 0 := by
-  rw [← sum_outcomes β false op _ fun b hb => ?_]
+  rw [← sum_outcomes β false op _ fun h => ?_]
   · refine Finset.sum_congr rfl fun k _ => ?_
     rw [updOf_flipO]
     refine ite_congr rfl (fun _ => ?_) fun _ => rfl
@@ -69,7 +69,13 @@ theorem sum_location_routed {Q L R Y : Type} [Fintype Q] [DecidableEq Q] [Fintyp
       pmat (toF (faultX op f)) (toF (faultZ op f)) * baseKraus β op ((shOf β false op).bit k)
       from rfl]
     simp only [conjTranspose_mul, Matrix.mul_assoc]
-  · have h1 : kraus β op f b = 0 := by rw [kraus, hb, Matrix.mul_zero]
+  · have hb : baseKraus β op true = 0 := by
+      cases op with
+      | prep q => exact absurd rfl (h q).1
+      | meas q => exact absurd rfl (h q).2
+      | cnot a c h => rfl
+      | wait q => rfl
+    have h1 : kraus β op f true = 0 := by rw [kraus, hb, Matrix.mul_zero]
     simp [h1]
 
 namespace SelectCircuit
@@ -156,7 +162,8 @@ noncomputable def routedLoc {t : ℕ} (ht : t < D.prog.length) :
         D.switchOp (D.choicesOn m) D.prog[t].1)) ⊗ₖ (1 : Matrix Unit Unit ℂ)⟩,
     fun m k => updOf (D.basis D.prog[t].1) D.prog[t].1 false D.prog[t].2
       ((shOf (D.basis D.prog[t].1) false D.prog[t].2).vis
-        (flipO (D.basis D.prog[t].1) (F D.prog[t].1) false D.prog[t].2 k)) m⟩
+        (flipO (D.basis D.prog[t].1) (flipOf (D.basis D.prog[t].1) (F D.prog[t].1)) false
+          D.prog[t].2 k)) m⟩
 
 theorem routedSt_succ {t : ℕ} (ht : t < D.prog.length) :
     routedSt h2 F (t + 1) = (routedLoc F ht).step (routedSt h2 F t) := by
@@ -216,7 +223,7 @@ theorem smul_routedSt :
         List.nodup_append] at h5
       exact fun h6 => h5.2.2 _ h6 _ (List.mem_cons_self ..) rfl
     simp only
-    rw [smul_smul, h3, routedSt_succ ht', AGP.Grid.step_sum _ _ _ _ _ ih m]
+    rw [smul_smul, h3, routedSt_succ ht', HilbertMB.Kit.step_sum _ _ _ _ _ ih m]
     have h5 : D.prog.take (t + 1) = D.prog.take t ++ [D.prog[t]] := by
       rw [List.take_add_one, List.getElem?_eq_getElem ht']
       rfl

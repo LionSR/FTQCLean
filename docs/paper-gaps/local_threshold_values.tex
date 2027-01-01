@@ -74,7 +74,8 @@ two lines, storage at $1/10$ & $2.05\times 10^{-6}$ & $5.7\times 10^{-6}$
 
 These declarations are for circuits of preparations, \textsc{cnot}s, measurements, storage and
 moves. The same four values are proved for universal computation, that is, for every circuit of
-Hadamard, phase, $T$ and \textsc{cnot} gates (\leanid{AGP.Grid.univ_grid_threshold_ge},
+Hadamard, phase, $T$ and \textsc{cnot} gates, intermediate measurements and gates controlled by
+their outcomes (\leanid{AGP.Grid.univ_grid_threshold_ge},
 \leanid{AGP.Grid.univ_grid_quiet_threshold_ge}, \leanid{AGP.Grid.univ_lines_threshold_ge},
 \leanid{AGP.Grid.univ_lines_quiet_threshold_ge}); Section~\ref{sec:universal} describes these
 circuits. The cited bounds are therefore reached by a concatenated simulation of the 7-qubit code
@@ -90,20 +91,35 @@ Every level of the simulation is also a circuit over a gate alphabet on the squa
 steps, in the sense of the local notion that the other local theorems of the library use
 (\leanid{HilbertMB.Kit.KSpec.OnGridInTime}), and every pattern of Pauli faults has there the outcome
 distribution of a pattern of completely positive maps on the systems of the same locations
-(\leanid{AGP.Grid.lev_onGridInTime}, and \leanid{AGP.Grid.lev_onLines} for two rows of the grid).
+(\leanid{AGP.Grid.lev_onGridInTime}, and \leanid{AGP.Grid.lev_onLines} for two rows of the grid). The
+same is proved for the simulations of universal circuits, whose magic states are prepared where they
+arrive and whose measurement bases are chosen on outcomes of earlier time steps
+(\leanid{AGP.Grid.univFamily_onGridInTime}, \leanid{AGP.Grid.univFamily_onLines},
+\leanid{AGP.Grid.instrF_onGridInTime}, \leanid{AGP.Grid.instrF_onLines}).
 
 \section{Universal computation}
 \label{sec:universal}
 
-A circuit of $k$ gates $H$, $S$, $T$, \textsc{cnot} on $n$ qubits is first written with
-preparations, \textsc{cnot}s, measurements whose bases depend on earlier outcomes, and magic states
+Given is a circuit of $k$ gates $H$, $S$, $T$, \textsc{cnot} and $Z$ measurements on $n$ qubits. The
+measurements write $r$ record bits, and a gate $S$ may be controlled by a function of earlier record
+bits. The circuit is first written with preparations, \textsc{cnot}s, measurements whose bases depend
+on earlier outcomes, and magic states
 $|Y\rangle=S|+\rangle$ and $|A\rangle=T|+\rangle$. The states $|Y\rangle$ are distilled with the
 7-qubit code and the states $|A\rangle$ with the 15-qubit code. This circuit is then made local: every
 qubit has a column of its own, the operations are carried out one after the other, and for a
 \textsc{cnot} the first qubit travels along the second line to its partner and back
-(\leanid{AGP.Grid.placed_univFamily}). The local circuit has at most $750\,(n+3k)^3$ locations
-(\leanid{AGP.Grid.card_univFamily_le}) and the outcome distribution of the given circuit
-(\leanid{AGP.Grid.ideal_univFamily}).
+(\leanid{AGP.Grid.placed_univFamily}). The local circuit has at most $750\,(n+r+12k)^3$
+locations (\leanid{AGP.Grid.card_univFamily_le}) and the outcome distribution of the given circuit,
+final measurements and records (\leanid{AGP.Grid.ideal_univFamily}).
+
+The computations of Definition~10.1 of the book are circuits of preparations, gates, channels and
+measurements in any basis, where each operation may depend on earlier outcomes. In general they are
+not exact words in the gates above. For every $\varepsilon>0$ such a circuit with $T$ locations and
+$R$ record bits is simulated within $\varepsilon$ at the four rates above, by a level with at most
+$B\,W\log^b(2+W/\varepsilon)$ locations, $W=(T+R)^3$
+(\leanid{AGP.Grid.threshold_instrument}); the constants $B$ and $b$ depend on the finite set of
+instruments only. The proof dilates the instruments to unitary gates with measured and reset
+ancillas (\leanid{CRec.dilR}) and compiles these gates.
 
 A magic state arrives at every level as a bare physical state with the rate of the other locations,
 and is encoded there by an encoder that is not fault tolerant. Its rate at the level below is

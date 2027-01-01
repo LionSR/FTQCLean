@@ -10,8 +10,10 @@ import FTQCLean.FT.Threshold.AGP.Grid.WordSize
 # The thresholds of universal computation on the square grid and on two lines
 
 `AGP.Grid.univFamily` is the family of the concatenated simulations of the circuits of `H`, `S`,
-`T` and `CNOT` with nearest-neighbour gates on the square grid or on two lines, for the
-`[[7, 1, 3]]` code. A circuit is compiled to preparations, `CNOT`s, measurements and magic states
+`T` and `CNOT` with intermediate measurements and feed-forward, with nearest-neighbour gates on the
+square grid or on two lines, for the `[[7, 1, 3]]` code. All circuits of instruments follow in
+`AGP.Grid.threshold_instrument`. A circuit is compiled to preparations, `CNOT`s, measurements and
+magic states
 `|Y⟩`, `|A⟩` (`BS5Compile`), the magic states are distilled (`BS5Fac`), and the qubits are routed by
 moves (`AGP.Grid.routeC`). The magic states arrive bare at every level and are encoded there
 (`AGP.Grid.gl`). At the level `l` the circuit has `l` rounds of distillation.
@@ -34,7 +36,8 @@ Definition 14.1 of the book allows any operation that also acts on an environmen
 
 ## Main definitions
 
-* `AGP.Grid.univFamily`: the family of the simulations of the circuits of `H`, `S`, `T`, `CNOT`.
+* `AGP.Grid.univFamily`: the family of the simulations of the circuits of `H`, `S`, `T`, `CNOT`,
+  intermediate measurements and gates controlled by their outcomes.
 * `AGP.Grid.univRestsAt`, `AGP.Grid.univQuietRests`: the noises with a smaller rate at the rests.
 
 ## Main statements
@@ -56,8 +59,8 @@ L. C. L. Hollenberg, arXiv:quant-ph/0702201.
 -/
 
 open Finset
-open BS5Compile (CTGate word)
-open BS5Fac (facU wordF)
+open BS5Fac (roundsU FCirc wf_adaptF tol_adaptF)
+open CRec (ALetter)
 
 namespace AGP
 
@@ -82,7 +85,7 @@ theorem exists_mul_le_two_pow (M : ℝ) : ∃ c : ℕ, M * (c + 1) ≤ 2 ^ c := 
 most `D`, and the failure probability at the level `m + t` is at most `A D^(m + t) N (1/2)^(2^t)`,
 then a level of polylogarithmic overhead reaches the accuracy `ε`. -/
 theorem exists_level {A D : ℝ} (hA : 1 ≤ A) (hD : 1 ≤ D) (m : ℕ) :
-    ∃ K d : ℝ, ∀ N ε : ℝ, 0 ≤ N → 0 < ε → ∃ t : ℕ,
+    ∃ K d : ℝ, 0 ≤ K ∧ 0 ≤ d ∧ ∀ N ε : ℝ, 0 ≤ N → 0 < ε → ∃ t : ℕ,
       D ^ (m + t) ≤ K * max 1 (Real.log (N / ε)) ^ d ∧
         A * D ^ (m + t) * N * (1 / 2) ^ 2 ^ t ≤ ε := by
   have hA0 : 0 < A := by linarith
@@ -93,7 +96,8 @@ theorem exists_level {A D : ℝ} (hA : 1 ≤ A) (hD : 1 ≤ D) (m : ℕ) :
   obtain ⟨c, hc⟩ := exists_mul_le_two_pow
     ((Real.log A + (m + 1) * Real.log D + 1) / Real.log 2)
   rw [div_mul_eq_mul_div, div_le_iff₀ hl2] at hc
-  refine ⟨D ^ (m + c) * D, Real.logb 2 D, fun N ε hN hε => ?_⟩
+  refine ⟨D ^ (m + c) * D, Real.logb 2 D, by positivity, Real.logb_nonneg one_lt_two hD,
+    fun N ε hN hε => ?_⟩
   set X := max 1 (Real.log (N / ε))
   have hX : 1 ≤ X := le_max_left _ _
   set u := ⌈Real.logb 2 X⌉₊
@@ -148,126 +152,106 @@ theorem exists_level {A D : ℝ} (hA : 1 ≤ A) (hD : 1 ≤ D) (m : ℕ) :
       rw [one_div, inv_pow, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
       exact h3
 
-/-! ### The family -/
+/-! ### The level reduction for a circuit with magic slots -/
 
-/-- **The family of the concatenated simulations of the circuits of `H`, `S`, `T` and `CNOT`** on
-the square grid (`tw = false`) or on two lines (`tw = true`) (Gottesman, Definition 14.10 and
-Section 15.2.2). A circuit is a list of `k` gates on `n` qubits, which start in `|0⟩` and are
-measured at the end. The level `l` of its tower is the simulation with `l` levels of the
-`[[7, 1, 3]]` code of the routed circuit with `l` rounds of distillation; the level `0` is the
-routed circuit with bare magic states. -/
-noncomputable def univFamily (tw : Bool) : ProtocolFamily.{0, 0, 0, 0} where
-  Circ := Σ n k : ℕ, Fin k → CTGate (Fin n)
-  Out C := Fin C.1 → F2
-  Loc C l := (lev tw (routeX (facU C.2.2 l)) l).1.L
-  tower C l := wordN C.2.2 l tw l
-  nonempty_real _ _ := ⟨⟨0, fun _ _ => rfl⟩⟩
+section Level
 
-/-- **The noises with rates at most `q` at the rests.** -/
-def univRestsAt (tw : Bool) (q : ℝ) : (univFamily tw).NoiseClass := fun C l _ _ ν =>
-  ∀ s, kindA tw (routeX (facU C.2.2 l)) l s = 0 → ν.rate s ≤ q
-
-/-- **The noises whose rate at a rest is at most a tenth of the rate of some location.** -/
-def univQuietRests (tw : Bool) : (univFamily tw).NoiseClass := fun C l _ _ ν =>
-  ∀ s, kindA tw (routeX (facU C.2.2 l)) l s = 0 → ∃ s', 10 * ν.rate s ≤ ν.rate s'
-
-variable {tw : Bool}
-
-/-- **The ideal outcome distribution of the family is that of the circuit**: the probability of the
-outcome `y` is `|⟨y| g_k ⋯ g_1 |0⟩|²`. -/
-theorem ideal_univFamily (C : (univFamily tw).Circ) :
-    ((univFamily tw).tower C 0).ideal = fun y => ‖word C.2.2 (Pi.single 0 1) y‖ ^ 2 :=
-  ideal_wordN
-
-/-- **Every level of the family is a circuit on the square grid or on two lines**: a qubit is at one
-site at a time and moves by one unit in a time step, a `CNOT` acts on neighbours, and the locations
-of a time step are on disjoint sites. -/
-theorem placed_univFamily (C : (univFamily tw).Circ) (l : ℕ) :
-    PlacedA tw (lev tw (routeX (facU C.2.2 l)) l).1 (lev tw (routeX (facU C.2.2 l)) l).2 :=
-  (placed_routeC (plain_facU C.2.2 l) tw).lev l
-
-/-- **Routing has polynomial overhead**: a circuit of `k` gates on `n` qubits becomes a circuit on
-the grid or on two lines with at most `750 (n + 3k)³` locations. -/
-theorem card_univFamily_le (C : (univFamily tw).Circ) :
-    Fintype.card ((univFamily tw).Loc C 0) ≤ 750 * (C.1 + C.2.1 * 3) ^ 3 :=
-  card_routeX_facU_le_pow C.2.2 0
+variable {Out : Type} [Fintype Out] [DecidableEq Out] {F : FCirc Out}
 
 /-- **The failure probability** at the level `s + len` with `5 + r` rounds of distillation, for the
 rates of a list checked by the kernel. -/
-theorem statDist_wordN_le {a : ℕ × ℕ × ℕ} {c : List (ℕ × ℕ × ℕ)} (h : chain tw a c = true)
-    {ω : ℝ} (hω : 0 ≤ ω) (hω1 : ω + injN a c / den + 55 * small tw ≤ 1 / 250)
-    {n k : ℕ} (g : Fin k → CTGate (Fin n)) {r s j i : ℕ} (hj : j = 5 + r) (hi : i = s + c.length)
-    {I : Type} [Fintype I] (ν : AdvNoise (wordN g j tw i) I)
-    (hν : ∀ x, ν.rate x ≤ profU a ω (kindA tw (routeX (facU g j)) i x)) :
-    statDist ν.out (wordN g j tw 0).ideal ≤
-      Fintype.card (routeX (facU g j)).1.L * (1 / 2) ^ 2 ^ s +
-        Fintype.card (wordF g).S * (1 / 450 * (1 / 2) ^ 2 ^ r) := by
+theorem statDist_roundsN_le_of_chain {tw : Bool} {a : ℕ × ℕ × ℕ} {c : List (ℕ × ℕ × ℕ)}
+    (h : chain tw a c = true) {ω : ℝ} (hω : 0 ≤ ω)
+    (hω1 : ω + injN a c / den + 55 * small tw ≤ 1 / 250) (hF : F.WF) (hP : PlainF F)
+    {P : Out → ℝ} (hT : F.Tol (fun B => B = ∅) P) {r s j i : ℕ} (hj : j = 5 + r)
+    (hi : i = s + c.length) {I : Type} [Fintype I] (ν : AdvNoise (roundsN hF hP j tw i) I)
+    (hν : ∀ x, ν.rate x ≤ profU a ω (kindA tw (routeX (roundsU hF j)) i x)) :
+    statDist ν.out P ≤
+      Fintype.card (routeX (roundsU hF j)).1.L * (1 / 2) ^ 2 ^ s +
+        Fintype.card F.S * (1 / 450 * (1 / 2) ^ 2 ^ r) := by
   subst hj hi
-  have hp := placed_routeC (plain_facU g (5 + r)) tw
-  have hb := routeB_eq (plain_facU g (5 + r))
+  have hp := placed_routeC (plain_roundsU hF hP (5 + r)) tw
+  have hb := routeB_eq (plain_roundsU hF hP (5 + r))
   have hw : 0 ≤ ω + injN a c / den := by positivity
   obtain ⟨ν1, h1, h2⟩ := exists_reduceU_chain hp free_routeC hb s c a ω hω h ν hν
-  have key : ∀ (i : ℕ) (ν : AdvNoise (wordN g (5 + r) tw i) I), i = 0 + s →
-      (∀ x, ν.rate x ≤ if kindA tw (routeX (facU g (5 + r))) i x = 3 then ω + injN a c / den
-        else small tw) → ∃ ν' : AdvNoise (wordN g (5 + r) tw 0) I, ν'.out = ν.out ∧
-      ∀ x, ν'.rate x ≤ if kindA tw (routeX (facU g (5 + r))) 0 x = 3 then
+  have key : ∀ (i : ℕ) (ν : AdvNoise (roundsN hF hP (5 + r) tw i) I), i = 0 + s →
+      (∀ x, ν.rate x ≤ if kindA tw (routeX (roundsU hF (5 + r))) i x = 3 then
+        ω + injN a c / den else small tw) → ∃ ν' : AdvNoise (roundsN hF hP (5 + r) tw 0) I,
+      ν'.out = ν.out ∧ ∀ x, ν'.rate x ≤ if kindA tw (routeX (roundsU hF (5 + r))) 0 x = 3 then
         ω + injN a c / den + 55 * small tw else (fun q : ℝ => sqC tw * q ^ 2)^[s] (small tw) := by
     rintro _ ν rfl hν
     exact exists_reduceU_small hp free_routeC hb 0 s (small tw) _ small_pos.le le_rfl hw ν hν
   obtain ⟨ν2, h3, h4⟩ := key s ν1 (Nat.zero_add s).symm h2
   obtain ⟨h5, h6⟩ := iterate_sq_le tw small_pos.le le_rfl s
-  refine (congrArg (fun P => statDist P (wordN g (5 + r) tw 0).ideal)
-    (h3.trans h1).symm).trans_le ?_
-  refine (statDist_word_le ν2 h5 (by linarith [small_pos (tw := tw)]) hω1 h4).trans ?_
-  gcongr
+  have h7 := statDist_roundsN_le hT ν2 h5 (by linarith [small_pos (tw := tw)]) hω1 h4
+  rw [ideal_roundsN hT, h3.trans h1] at h7
+  exact h7.trans (by gcongr)
 
-/-- **The rates of a list checked by the kernel are tolerated for universal computation**: `p` for
-all locations, the arriving magic states among them, and `q` for the rests. -/
-theorem univ_toleratesOn_of_chain {a : ℕ × ℕ × ℕ} {c : List (ℕ × ℕ × ℕ)}
+/-- **The rates of a list checked by the kernel are tolerated by every circuit with magic slots**
+that can be routed: with `N` the number of locations of the routed circuit with bare magic states,
+some level has polylogarithmic overhead and an outcome distribution within `ε` of the ideal one for
+all noises with the rate `p` for all locations, the arriving magic states among them, and `q` for
+the rests. The constants `K` and `d` depend only on the list. -/
+theorem exists_level_of_chain {tw : Bool} {a : ℕ × ℕ × ℕ} {c : List (ℕ × ℕ × ℕ)}
     (h : chain tw a c = true) {p q : ℝ} (hp0 : 0 ≤ p) (hq : q ≤ prof a 0) (h1 : p ≤ prof a 1)
     (h2 : p ≤ prof a 2) (hω1 : p + injN a c / den + 55 * small tw ≤ 1 / 250) :
-    (univFamily tw).ToleratesOn (univRestsAt tw q) p := by
+    ∃ K d : ℝ, 0 ≤ K ∧ 0 ≤ d ∧ ∀ {Out : Type} [Fintype Out] [DecidableEq Out] {F : FCirc Out}
+      (hF : F.WF) (hP : PlainF F) {P : Out → ℝ}, F.Tol (fun B => B = ∅) P → Starts F →
+      F.size ≤ 5 * Fintype.card F.Q → ∀ {ε : ℝ}, 0 < ε → ∃ l : ℕ,
+        (Fintype.card (lev tw (routeX (roundsU hF l)) l).1.L : ℝ) ≤
+          K * max 1 (Real.log (Fintype.card (routeX (roundsU hF 0)).1.L / ε)) ^ d *
+            Fintype.card (routeX (roundsU hF 0)).1.L ∧
+        ∀ (I : Type) [Fintype I] (ν : AdvNoise (roundsN hF hP l tw l) I),
+          (∀ s, kindA tw (routeX (roundsU hF l)) l s = 0 → ν.rate s ≤ q) →
+            (∀ s, ν.rate s ≤ p) → statDist ν.out P ≤ ε := by
   obtain ⟨D, hD⟩ : ∃ D : ℕ, D = 1737 * 241 ^ 3 := ⟨_, rfl⟩
   have hD1 : (1 : ℝ) ≤ D := by
     rw [hD]
     norm_num
-  obtain ⟨K, d, hK⟩ := exists_level (A := 751) (by norm_num) hD1 (5 + c.length)
-  refine ⟨750 * K, d, fun C ε hε => ?_⟩
-  set N : ℝ := (Fintype.card ((univFamily tw).Loc C 0) : ℝ)
+  obtain ⟨K, d, hK0, hd0, hK⟩ := exists_level (A := 751) (by norm_num) hD1 (5 + c.length)
+  refine ⟨750 * K, d, by positivity, hd0, fun {Out} _ _ {F} hF hP {P} hT hS hsz {ε} hε => ?_⟩
+  set N : ℝ := (Fintype.card (routeX (roundsU hF 0)).1.L : ℝ)
   have hN : 0 ≤ N := Nat.cast_nonneg _
   obtain ⟨t, ht1, ht2⟩ := hK N ε hN hε
+  have hN3 := pow_three_le_card_routeX hF hP hS
   refine ⟨5 + c.length + t, ?_, fun I _ ν hν hp => ?_⟩
-  · have h3 := Nat.cast_le (α := ℝ).mpr (card_wordN_le C.2.2 tw (5 + c.length + t))
-    rw [← hD, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at h3
+  · have h3 : (Fintype.card (lev tw (routeX (roundsU hF (5 + c.length + t)))
+        (5 + c.length + t)).1.L : ℝ) ≤ 750 * (D : ℝ) ^ (5 + c.length + t) * N := by
+      have e : ∀ i M : ℕ, 1737 ^ i * (750 * (241 ^ 3) ^ i * M) = 750 * D ^ i * M := fun i M => by
+        rw [hD, mul_pow]
+        ring
+      have h4 := Nat.cast_le (α := ℝ).mpr
+        (((card_roundsN_le_pow hF hP hsz tw (5 + c.length + t) (5 + c.length + t)).trans
+          (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hN3))).trans_eq (e _ _))
+      rwa [Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at h4
     calc _ ≤ 750 * (D : ℝ) ^ (5 + c.length + t) * N := h3
       _ ≤ 750 * (K * max 1 (Real.log (N / ε)) ^ d) * N := by gcongr
       _ = _ := by ring
-  · have h3 := statDist_wordN_le h hp0 hω1 C.2.2 (r := c.length + t) (s := 5 + t)
+  · have h3 := statDist_roundsN_le_of_chain h hp0 hω1 hF hP hT (r := c.length + t) (s := 5 + t)
       (Nat.add_assoc _ _ _) (by omega) ν fun x => by
-        have h4 := kindU_lt (lev tw (routeX (facU C.2.2 (5 + c.length + t)))
-          (5 + c.length + t)).1 (lev tw (routeX (facU C.2.2 (5 + c.length + t)))
+        have h4 := kindU_lt (lev tw (routeX (roundsU hF (5 + c.length + t)))
+          (5 + c.length + t)).1 (lev tw (routeX (roundsU hF (5 + c.length + t)))
           (5 + c.length + t)).2 x
         have h5 := hν x
-        change kindA tw (routeX (facU C.2.2 (5 + c.length + t))) (5 + c.length + t) x < 4 at h4
+        change kindA tw (routeX (roundsU hF (5 + c.length + t))) (5 + c.length + t) x < 4 at h4
         unfold profU
-        generalize kindA tw (routeX (facU C.2.2 (5 + c.length + t))) (5 + c.length + t) x = m
+        generalize kindA tw (routeX (roundsU hF (5 + c.length + t))) (5 + c.length + t) x = m
           at h4 h5 ⊢
         interval_cases m
         · exact (h5 rfl).trans hq
         · exact (hp x).trans h1
         · exact (hp x).trans h2
         · exact hp x
-    have h4 : ((univFamily tw).tower C 0).ideal =
-        (wordN C.2.2 (5 + c.length + t) tw 0).ideal := ideal_wordN.trans ideal_wordN.symm
-    rw [h4]
     refine h3.trans (le_trans ?_ ht2)
-    have h5 : (Fintype.card (routeX (facU C.2.2 (5 + c.length + t))).1.L : ℝ) ≤
+    have h5 : (Fintype.card (routeX (roundsU hF (5 + c.length + t))).1.L : ℝ) ≤
         750 * (D : ℝ) ^ (5 + c.length + t) * N := by
-      have h6 := Nat.cast_le (α := ℝ).mpr ((card_routeX_facU_le C.2.2 (5 + c.length + t)).trans
-        (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left
-          (show 241 ^ 3 ≤ D by rw [hD]; norm_num) (5 + c.length + t)))))
+      have h6 := Nat.cast_le (α := ℝ).mpr ((card_routeX_roundsU_le_pow hF hsz
+        (5 + c.length + t)).trans (Nat.mul_le_mul (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left
+          (show 241 ^ 3 ≤ D by rw [hD]; norm_num) (5 + c.length + t))) hN3))
       rwa [Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at h6
-    have h6 : (Fintype.card (wordF C.2.2).S : ℝ) ≤ N := Nat.cast_le.mpr (card_S_le C.2.2)
+    have h6 : (Fintype.card F.S : ℝ) ≤ N := by
+      refine Nat.cast_le.mpr ((Fintype.card_le_of_injective _ F.sq_inj).trans (le_trans ?_ hN3))
+      exact Nat.le_self_pow three_ne_zero _
     have h7 : (1 : ℝ) ≤ (D : ℝ) ^ (5 + c.length + t) := one_le_pow₀ hD1
     have h8 : ∀ i, t ≤ i → ((1 : ℝ) / 2) ^ 2 ^ i ≤ (1 / 2) ^ 2 ^ t := fun i hi =>
       pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.pow_le_pow_right two_pos hi)
@@ -281,6 +265,79 @@ theorem univ_toleratesOn_of_chain {a : ℕ × ℕ × ℕ} {c : List (ℕ × ℕ 
           refine add_le_add_right ?_ _
           linarith [le_mul_of_one_le_left h11 h7]
       _ = _ := by ring
+
+end Level
+
+/-! ### The family -/
+
+/-- **The family of the concatenated simulations of the circuits of `H`, `S`, `T`, `CNOT` with
+intermediate measurements and feed-forward** on the square grid (`tw = false`) or on two lines
+(`tw = true`) (Gottesman, Definition 14.10 and Section 15.2.2). A circuit is an adaptive word
+(`CRec.ALetter`) on `n` qubits with `r` record bits: gates `H`, `S`, `T`, `T†`, `CNOT`, `Z`
+measurements into distinct record bits, and gates `S` controlled by a Boolean function of the
+records. The qubits start in `|0⟩` and are measured at the end; the outcome consists of these
+measurements and the records. The level `l` of its tower is the simulation with `l` levels of the
+`[[7, 1, 3]]` code of the routed circuit with `l` rounds of distillation; the level `0` is the
+routed circuit with bare magic states. -/
+noncomputable def univFamily (tw : Bool) : ProtocolFamily.{0, 0, 0, 0} where
+  Circ := Σ n r : ℕ, {l : List (ALetter (Fin n) (Fin r)) // (l.filterMap ALetter.slot).Nodup}
+  Out C := (Fin C.1 → F2) × (Fin C.2.1 → F2)
+  Loc C l := (lev tw (routeX (roundsU (wf_adaptF C.2.2.property Prod.mk) l)) l).1.L
+  tower C l := roundsN (wf_adaptF C.2.2.property Prod.mk) (plainF_adaptF _ C.2.2.property) l tw l
+  nonempty_real _ _ := ⟨⟨0, fun _ _ => rfl⟩⟩
+
+/-- **The noises with rates at most `q` at the rests.** -/
+def univRestsAt (tw : Bool) (q : ℝ) : (univFamily tw).NoiseClass := fun C l _ _ ν =>
+  ∀ s, kindA tw (routeX (roundsU (wf_adaptF C.2.2.property Prod.mk) l)) l s = 0 → ν.rate s ≤ q
+
+/-- **The noises whose rate at a rest is at most a tenth of the rate of some location.** -/
+def univQuietRests (tw : Bool) : (univFamily tw).NoiseClass := fun C l _ _ ν =>
+  ∀ s, kindA tw (routeX (roundsU (wf_adaptF C.2.2.property Prod.mk) l)) l s = 0 →
+    ∃ s', 10 * ν.rate s ≤ ν.rate s'
+
+variable {tw : Bool}
+
+/-- **The ideal outcome distribution of the family is that of the circuit**: the joint law of the
+final measurements and of the records. -/
+theorem ideal_univFamily (C : (univFamily tw).Circ) :
+    ((univFamily tw).tower C 0).ideal =
+      (CRec.awLaw C.2.2.val.get Prod.mk : (Fin C.1 → F2) × (Fin C.2.1 → F2) → ℝ) := by
+  have h := ideal_roundsN (hF := wf_adaptF C.2.2.property Prod.mk)
+    (hP := plainF_adaptF _ C.2.2.property) (r := 0) (tw := tw) (tol_adaptF C.2.2.property Prod.mk)
+  exact h
+
+/-- **Every level of the family is a circuit on the square grid or on two lines**: a qubit is at one
+site at a time and moves by one unit in a time step, a `CNOT` acts on neighbours, and the locations
+of a time step are on disjoint sites. -/
+theorem placed_univFamily (C : (univFamily tw).Circ) (l : ℕ) :
+    PlacedA tw (lev tw (routeX (roundsU (wf_adaptF C.2.2.property Prod.mk) l)) l).1
+      (lev tw (routeX (roundsU (wf_adaptF C.2.2.property Prod.mk) l)) l).2 :=
+  (placed_routeC (plain_roundsU _ (plainF_adaptF _ C.2.2.property) l) tw).lev l
+
+/-- **Routing has polynomial overhead**: a circuit of `k` gates and measurements on `n` qubits with
+`r` record bits becomes a circuit on the grid or on two lines with at most `750 (n + r + 12k)³`
+locations. -/
+theorem card_univFamily_le (C : (univFamily tw).Circ) :
+    Fintype.card ((univFamily tw).Loc C 0) ≤ 750 * (C.1 + C.2.1 + 12 * C.2.2.val.length) ^ 3 := by
+  have h := card_Q_adaptF_le (l := C.2.2.val) (rd := Prod.mk)
+  rw [Fintype.card_fin, Fintype.card_fin] at h
+  have h1 := card_routeX_roundsU_le_pow (wf_adaptF C.2.2.property Prod.mk) (size_adaptF_le _) 0
+  rw [pow_zero, mul_one] at h1
+  exact h1.trans (by gcongr)
+
+/-- **The rates of a list checked by the kernel are tolerated for universal computation**: `p` for
+all locations, the arriving magic states among them, and `q` for the rests. -/
+theorem univ_toleratesOn_of_chain {a : ℕ × ℕ × ℕ} {c : List (ℕ × ℕ × ℕ)}
+    (h : chain tw a c = true) {p q : ℝ} (hp0 : 0 ≤ p) (hq : q ≤ prof a 0) (h1 : p ≤ prof a 1)
+    (h2 : p ≤ prof a 2) (hω1 : p + injN a c / den + 55 * small tw ≤ 1 / 250) :
+    (univFamily tw).ToleratesOn (univRestsAt tw q) p := by
+  obtain ⟨K, d, -, -, hK⟩ := exists_level_of_chain h hp0 hq h1 h2 hω1
+  refine ⟨K, d, fun C ε hε => ?_⟩
+  obtain ⟨l, h3, h4⟩ := hK (wf_adaptF C.2.2.property Prod.mk) (plainF_adaptF _ C.2.2.property)
+    (tol_adaptF C.2.2.property Prod.mk) (starts_adaptF _) (size_adaptF_le _) hε
+  refine ⟨l, h3, fun I _ ν hν hp => ?_⟩
+  rw [ideal_univFamily]
+  exact h4 I ν hν hp
 
 /-- One rate for all locations. -/
 theorem univ_tolerates_of_chain {n : ℕ} {c : List (ℕ × ℕ × ℕ)}

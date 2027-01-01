@@ -336,7 +336,7 @@ theorem univFamily_toleratesOn :
   rw [← hD] at hb
   have hD1 : 241 ≤ D := by omega
   have hD2 : (1 : ℝ) ≤ D := by exact_mod_cast (show 1 ≤ 241 by norm_num).trans hD1
-  obtain ⟨K, d, hK⟩ := AGP.Grid.exists_level (A := a + 1) (D := D)
+  obtain ⟨K, d, -, -, hK⟩ := AGP.Grid.exists_level (A := a + 1) (D := D)
     (by linarith [Nat.cast_nonneg (α := ℝ) a]) hD2 0
   refine ⟨b * K, d, fun C ε hε => ?_⟩
   set N : ℝ := (Fintype.card (univFamily.Loc C 0) : ℝ)

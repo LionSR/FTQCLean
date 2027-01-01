@@ -282,7 +282,8 @@ noncomputable def pauliRouted (h2 : 2 ≤ D.prog.length) (F : D.L → Fault) :
   env_trace := by simp
   I := (D.routedCM h2).O
   op j G k := (D.faultPmat (D.locAt h2 j).2 (F (D.locAt h2 j).1) * G k) ⊗ₖ (1 : Matrix Unit Unit ℂ)
-  outc j _ k := flipO (D.basis (D.locAt h2 j).1) (F (D.locAt h2 j).1) false (D.locAt h2 j).2 k
+  outc j _ k := flipO (D.basis (D.locAt h2 j).1)
+    (flipOf (D.basis (D.locAt h2 j).1) (F (D.locAt h2 j).1)) false (D.locAt h2 j).2 k
   tp j m := (KFam.idealOn_extOne
       ⟨_, fun k => D.faultPmat (D.locAt h2 j).2 (F (D.locAt h2 j).1) *
         (D.routedCM h2).gate j m k⟩).isTP (by
@@ -308,19 +309,21 @@ theorem meets_pauliRouted (h2 : 2 ≤ D.prog.length) (F : D.L → Fault)
     refine ⟨fun _ => 1, fun k => ?_, fun a => ?_⟩
     · change (D.faultPmat (D.locAt h2 j).2 (F (D.locAt h2 j).1) *
           (D.routedCM h2).gate j m k) ⊗ₖ (1 : Matrix Unit Unit ℂ) =
-        (D.routedCM h2).gate j m (flipO (D.basis (D.locAt h2 j).1) (F (D.locAt h2 j).1) false
-          (D.locAt h2 j).2 k) ⊗ₖ (1 : Matrix Unit Unit ℂ)
-      rw [h0, faultPmat_zero, flipO_zero, Matrix.one_mul]
+        (D.routedCM h2).gate j m (flipO (D.basis (D.locAt h2 j).1)
+          (flipOf (D.basis (D.locAt h2 j).1) (F (D.locAt h2 j).1)) false (D.locAt h2 j).2 k) ⊗ₖ
+            (1 : Matrix Unit Unit ℂ)
+      rw [h0, faultPmat_zero, flipOf_zero, flipO_false, Matrix.one_mul]
       rfl
     · classical
-      change ∑ k ∈ univ.filter (fun k => flipO (D.basis (D.locAt h2 j).1) (F (D.locAt h2 j).1)
-        false (D.locAt h2 j).2 k = a), (1 : Matrix Unit Unit ℂ)ᴴ * 1 = 1
+      change ∑ k ∈ univ.filter (fun k => flipO (D.basis (D.locAt h2 j).1)
+        (flipOf (D.basis (D.locAt h2 j).1) (F (D.locAt h2 j).1)) false (D.locAt h2 j).2 k = a),
+        (1 : Matrix Unit Unit ℂ)ᴴ * 1 = 1
       have key : ∀ {T : Type} [Fintype T] [DecidableEq T] (p : T → Prop) [DecidablePred p]
           (a : T), (∀ k, p k ↔ k = a) → ∑ k ∈ univ.filter p, (1 : Matrix Unit Unit ℂ)ᴴ * 1 = 1 := by
         intro T _ _ p _ a hp
         rw [Finset.filter_congr fun k _ => hp k, Finset.filter_eq']
         simp
-      exact key _ a fun k => by rw [h0, flipO_zero]; rfl
+      exact key _ a fun k => by rw [h0, flipOf_zero, flipO_false]; rfl
   · change Matrix.IsSupportedOn (X := fun _ : D.Q => F2) (fun σ τ =>
       ((D.faultPmat (D.locAt h2 j).2 (F (D.locAt h2 j).1) * (D.routedCM h2).gate j m k) ⊗ₖ
         (1 : Matrix Unit Unit ℂ)) (σ, u) (τ, u')) (D.routedBlk h2 j m)

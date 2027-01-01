@@ -19,13 +19,13 @@ bad outputs are local stochastic with the rates `49 y² / 2` and `225 (a + y)² 
 exponentially (`BS5Fac.magRate_le`).
 
 The file also states the semantic half: Pauli operators on the raw states that leave no bad slot of
-the word do not change the outcome distribution (`BS5Fac.sum_recDistI_facU`).
+the circuit do not change the outcome distribution (`BS5Fac.sum_recDistI_roundsU`).
 
 ## Main statements
 
 * `BS5Fac.isLocalStochastic_badR`: the bad slots of the word after `r` rounds are local stochastic.
 * `BS5Fac.magRate_le`: the rates after `r` rounds.
-* `BS5Fac.sum_recDistI_facU`: faults that the factories correct.
+* `BS5Fac.sum_recDistI_roundsU`: faults that the factories correct.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 13.4 and 14.1.
@@ -34,7 +34,6 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 open Finset Matrix
 open CSSTower (pmat toF)
 open CSSInput (recDistI rebase)
-open BS5Compile (CTGate word)
 
 namespace BS5Fac
 
@@ -205,46 +204,57 @@ end Slots
 
 /-! ### Faults that the factories correct -/
 
-variable {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ}
+/-- **A circuit with slots with `r` rounds of distillation in front of every slot**, as a universal
+circuit on exact raw magic states. -/
+noncomputable def roundsU {Out : Type} {F : FCirc Out} (hF : F.WF) (r : ℕ) : BS5Tower.UCirc Out :=
+  (FCirc.rounds r F).toU (FCirc.WF.rounds r hF)
+
+variable {Out : Type} [DecidableEq Out] {F : FCirc Out} (hF : F.WF) {P : Out → ℝ}
+  (hT : F.Tol (fun B => B = ∅) P)
+
+include hT
 
 /-- **Faults on the raw states that the factories correct** (Gottesman, Section 13.4): Pauli
-operators on the qubits that act on raw states leaving no bad slot of the word, and on qubits that
-the circuit prepares, do not change the outcome distribution, which is that of the word. -/
-theorem sum_recDistI_facU (g : Fin k → CTGate ι) (r : ℕ) {B : Finset (facF g r).S}
-    (hB : FCirc.badR r (wordF g) B = ∅) (a b : (facU g r).C.Q → Bool)
-    (hab : ∀ s, s ∉ B → a ((facF g r).sq s) = false ∧ b ((facF g r).sq s) = false)
-    (y : ι → F2) :
-    ∑ κ, (if (facU g r).C.readout κ = y then
-      recDistI (rebase (facU g r).C ((facU g r).bas κ))
-        (pmat (toF a) (toF b) * (facU g r).ρ * (pmat (toF a) (toF b))ᴴ) 0 κ else 0) =
-      ‖word g (Pi.single 0 1) y‖ ^ 2 := by
-  have hW : (facF g r).WF := FCirc.WF.rounds r (wf_wordF g)
-  set w := (facF g r).pauliW a b (facF g r).w0
-  have hT : (facF g r).lawOn (fun _ => false) w y =
-      ‖word g (Pi.single 0 1) y‖ ^ 2 * ∑ σ, ‖(facF g r).inVec w σ‖ ^ 2 :=
-    FCirc.Tol.rounds r (tol_wordF g) B hB (fun _ => false) w
+operators on the qubits that act on raw states leaving no bad slot of the circuit, and on qubits
+that the circuit prepares, do not change the outcome distribution, which is that of the circuit on
+exact magic states. -/
+theorem sum_recDistI_roundsU (r : ℕ) {B : Finset (FCirc.rounds r F).S}
+    (hB : FCirc.badR r F B = ∅) (a b : (roundsU hF r).C.Q → Bool)
+    (hab : ∀ s, s ∉ B → a ((FCirc.rounds r F).sq s) = false ∧ b ((FCirc.rounds r F).sq s) = false)
+    (y : Out) :
+    ∑ κ, (if (roundsU hF r).C.readout κ = y then
+      recDistI (rebase (roundsU hF r).C ((roundsU hF r).bas κ))
+        (pmat (toF a) (toF b) * (roundsU hF r).ρ * (pmat (toF a) (toF b))ᴴ) 0 κ else 0) =
+      P y := by
+  have hW : (FCirc.rounds r F).WF := FCirc.WF.rounds r hF
+  set w := (FCirc.rounds r F).pauliW a b (FCirc.rounds r F).w0
+  have hT : (FCirc.rounds r F).lawOn (fun _ => false) w y =
+      P y * ∑ σ, ‖(FCirc.rounds r F).inVec w σ‖ ^ 2 :=
+    FCirc.Tol.rounds r hT B hB (fun _ => false) w
       (fun s hs => FCirc.pauliW_of_eq_false _ _ (hab s hs).1 (hab s hs).2) y
-  have hn : ∑ σ, ‖(facF g r).inVec w σ‖ ^ 2 = 1 := by
-    rw [FCirc.sum_norm_inVec_sq, ← FCirc.sum_norm_inVec_w0_sq (facF g r),
+  have hn : ∑ σ, ‖(FCirc.rounds r F).inVec w σ‖ ^ 2 = 1 := by
+    rw [FCirc.sum_norm_inVec_sq, ← FCirc.sum_norm_inVec_w0_sq (FCirc.rounds r F),
       FCirc.sum_norm_inVec_sq]
     exact prod_congr rfl fun s _ => FCirc.sum_norm_pauliW_sq _ _ _ _ s
   rw [hn, mul_one] at hT
-  rw [← hT, ← FCirc.sum_recDistI_toU (facF g r) hW]
+  rw [← hT, ← FCirc.sum_recDistI_toU (FCirc.rounds r F) hW]
   refine sum_congr rfl fun κ _ => if_congr Iff.rfl ?_ rfl
-  refine Eq.trans ?_ ((congrArg (fun v => recDistI (rebase (facU g r).C ((facU g r).bas κ))
-    (vecMulVec v (star v)) 0 κ) (FCirc.pmat_mulVec_inVec (facF g r) a b (facF g r).w0)).trans ?_)
-  · exact congrArg (fun ρ => recDistI (rebase (facU g r).C ((facU g r).bas κ)) ρ 0 κ)
+  refine Eq.trans ?_ ((congrArg (fun v => recDistI (rebase (roundsU hF r).C ((roundsU hF r).bas κ))
+    (vecMulVec v (star v)) 0 κ)
+      (FCirc.pmat_mulVec_inVec (FCirc.rounds r F) a b (FCirc.rounds r F).w0)).trans ?_)
+  · exact congrArg (fun ρ => recDistI (rebase (roundsU hF r).C ((roundsU hF r).bas κ)) ρ 0 κ)
       (mul_vecMulVec_star_mul_conjTranspose _ _)
-  · exact recDistI_pauli_firstPrep (rebase (facU g r).C ((facU g r).bas κ))
-      ((facF g r).offSlots a) ((facF g r).offSlots b)
+  · exact recDistI_pauli_firstPrep (rebase (roundsU hF r).C ((roundsU hF r).bas κ))
+      ((FCirc.rounds r F).offSlots a) ((FCirc.rounds r F).offSlots b)
       (fun q hq => hW.fresh q (hq.elim (FCirc.notMem_of_offSlots _)
-        (FCirc.notMem_of_offSlots _))) ((facF g r).inVec w) κ
+        (FCirc.notMem_of_offSlots _))) ((FCirc.rounds r F).inVec w) κ
 
-/-- **The ideal law of the word with its factories.** -/
-theorem bornLaw_facU (g : Fin k → CTGate ι) (r : ℕ) (y : ι → F2) :
-    (facU g r).bornLaw y = ‖word g (Pi.single 0 1) y‖ ^ 2 := by
-  have h := sum_recDistI_facU g r (B := ∅) (FCirc.badR_empty r _) 0 0 (fun _ _ => ⟨rfl, rfl⟩) y
-  have h2 : pmat (toF (0 : (facU g r).C.Q → Bool)) (toF (0 : (facU g r).C.Q → Bool)) = 1 := by
+/-- **The ideal law of a circuit with its factories.** -/
+theorem bornLaw_roundsU (r : ℕ) (y : Out) : (roundsU hF r).bornLaw y = P y := by
+  have h := sum_recDistI_roundsU hF hT r (B := ∅) (FCirc.badR_empty r _) 0 0
+    (fun _ _ => ⟨rfl, rfl⟩) y
+  have h2 : pmat (toF (0 : (roundsU hF r).C.Q → Bool)) (toF (0 : (roundsU hF r).C.Q → Bool)) =
+      1 := by
     ext s t
     simp [CSSTower.pmat_apply, Matrix.one_apply]
   rw [← h]

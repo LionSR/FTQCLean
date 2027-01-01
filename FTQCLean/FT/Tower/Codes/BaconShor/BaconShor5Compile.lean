@@ -544,6 +544,9 @@ inductive CTGate (ι : Type) where
   | tg (q : ι)
   /-- The `CNOT` with control `a` and target `b`. -/
   | cx (a b : ι) (h : a ≠ b)
+  /-- The identity on `q`, run as the gadget of `S` with its ancilla measured in the `X` basis: a
+  phase gate `S` that a classical control has switched off. -/
+  | idl (q : ι)
 
 namespace CTGate
 
@@ -555,6 +558,7 @@ noncomputable def mat : CTGate ι → Matrix (ι → F2) (ι → F2) ℂ
   | ph q => Qubit.onSite q (Matrix.diagonal sD)
   | tg q => Qubit.onSite q (Matrix.diagonal tD)
   | cx a b _ => Clifford.cnot a b
+  | idl _ => 1
 
 /-- The measurement locations of the gadget of a gate. -/
 def isMeas : CTGate ι → Fin 6 → Bool
@@ -562,6 +566,7 @@ def isMeas : CTGate ι → Fin 6 → Bool
   | ph _, j => j == 1
   | tg _, j => j == 1 || j == 3
   | cx _ _ _, _ => false
+  | idl _, j => j == 1
 
 /-- The ancilla `a` of the gate `i`. -/
 abbrev anc (i : Fin k) (a : Fin 3) : ι ⊕ Fin k × Fin 3 := .inr (i, a)
@@ -569,7 +574,8 @@ abbrev anc (i : Fin k) (a : Fin 3) : ι ⊕ Fin k × Fin 3 := .inr (i, a)
 /-- **The six locations of the gadget of a gate** (in time order). The Hadamard gate is three
 `|Y⟩` gadgets `S`, `V`, `S` (`CNOT` and measurement each); `S` is one `|Y⟩` gadget; `T` is the
 `|A⟩` injection followed by a `|Y⟩` gadget (`S` or the identity, by the basis of its
-measurement); a `CNOT` is applied directly. The unused ancillas idle. -/
+measurement); a `CNOT` is applied directly; the identity has the locations of `S`. The unused
+ancillas idle. -/
 def ops (i : Fin k) : CTGate ι → Fin 6 → Op (ι ⊕ Fin k × Fin 3)
   | had q => ![.cnot (.inl q) (anc i 0) Sum.inl_ne_inr, .meas (anc i 0),
       .cnot (anc i 1) (.inl q) Sum.inr_ne_inl, .meas (anc i 1),
@@ -580,6 +586,8 @@ def ops (i : Fin k) : CTGate ι → Fin 6 → Op (ι ⊕ Fin k × Fin 3)
       .cnot (.inl q) (anc i 1) Sum.inl_ne_inr, .meas (anc i 1), .wait (anc i 2), .wait (anc i 2)]
   | cx a b h => ![.cnot (.inl a) (.inl b) fun e => h (Sum.inl_injective e), .wait (anc i 0),
       .wait (anc i 1), .wait (anc i 1), .wait (anc i 2), .wait (anc i 2)]
+  | idl q => ![.cnot (.inl q) (anc i 0) Sum.inl_ne_inr, .meas (anc i 0), .wait (anc i 1),
+      .wait (anc i 1), .wait (anc i 2), .wait (anc i 2)]
 
 /-- **The input states of the ancillas** of a gate: `|Y⟩` for the `S` and `V` gadgets, `|A⟩`
 for the injection, `|0⟩` otherwise. -/
@@ -588,6 +596,7 @@ noncomputable def nu0 : CTGate ι → Fin 3 → F2 → ℂ
   | ph _, a => if a = 0 then magY else dlt 0
   | tg _, a => if a = 0 then magA else if a = 1 then magY else dlt 0
   | cx _ _ _, _ => dlt 0
+  | idl _, a => if a = 0 then magY else dlt 0
 
 /-- **The feed-forward** of a `T` gate: its `|Y⟩` gadget is measured in the `X` basis (no
 correction) when the injection applied `T`, i.e. when the outcome `rr 1` plus the `X` frame of the
@@ -600,6 +609,7 @@ def xb : CTGate ι → (ι → F2) × (ι → F2) → (Fin 6 → Bool) → Bool
 def bs : CTGate ι → Bool → Fin 6 → Bool
   | had _, _, j => j == 3
   | tg _, b, j => j == 3 && b
+  | idl _, _, j => j == 1
   | _, _, _ => false
 
 /-- **The Pauli frame after a gate**, from the frame `F = (x, z)` before it and the record `rr`
@@ -614,6 +624,7 @@ def gupd : CTGate ι → (ι → F2) × (ι → F2) → (Fin 6 → Bool) → (ι
   | tg q, F, rr =>
     (F.1, F.2 + Pi.single q (F2.ofBool (rr 3) + if F2.ofBool (rr 1) + F.1 q = 0 then 0 else F.1 q))
   | cx a b _, F, _ => (F.1 + Pi.single b (F.1 a), F.2 + Pi.single a (F.2 b))
+  | idl q, F, rr => (F.1, F.2 + Pi.single q (F2.ofBool (rr 1)))
 
 /-- The weight of the outcome `b` at a location: `1/2` at a measurement, `1` for `b = 0` and
 `0` for `b = 1` elsewhere. -/
@@ -682,6 +693,11 @@ theorem norm_sXc_sq (y d : F2) : ‖is2 * hatW magY y * F2.sign ℂ (y * d)‖ ^
       simp [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
   rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, h, F2.norm_sign]
   norm_num
+
+theorem norm_hatW_magY_sq (y : F2) : ‖hatW magY y‖ ^ 2 = 1 := by
+  have h := norm_sXc_sq y 0
+  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, F2.norm_sign, one_pow, mul_one] at h
+  linarith
 
 theorem sum_norm_dlt (y : F2) : ∑ a, ‖dlt y a‖ ^ 2 = 1 := sum_norm_delta y
 
@@ -859,6 +875,33 @@ theorem gate_cx (a b : ι) (hab : a ≠ b) (i : Fin k) (F : (ι → F2) × (ι �
   cases mm 0 <;> cases mm 1 <;> cases mm 2 <;> cases mm 3 <;> cases mm 4 <;> cases mm 5 <;>
     norm_num
 
+/-- The gadget of the identity: that of `S`, its ancilla measured in the `X` basis. The norm of the
+ancilla's coefficient at the outcome is a hypothesis, so that the lemma also serves an ancilla in
+`Z|Y⟩`. -/
+theorem gate_idl (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (rr mm : Fin 6 → Bool)
+    (hrr : ∀ j, (CTGate.idl q).isMeas j → rr j = mm j) (φ : (ι → F2) → ℂ)
+    (ν : Fin k × Fin 3 → F2 → ℂ) (h0 : ∀ y, ‖hatW (ν (i, 0)) y‖ ^ 2 = 1)
+    (h1 : ν (i, 1) = dlt 0) (h2 : ν (i, 2) = dlt 0) :
+    GateOut (.idl q) i F rr mm φ ν := by
+  obtain ⟨x, z⟩ := F
+  simp only [GateOut, gfold, kst, CTGate.ops, CTGate.bs, CTGate.gupd, CTGate.mat, hrr 1 rfl]
+  simp only [Matrix.cons_val, show ((0 : Fin 6) == 1) = false from rfl,
+    show ((1 : Fin 6) == 1) = true from rfl, k_cnot, k_measX, k_wait, Matrix.mulVec_smul,
+    Matrix.one_mulVec]
+  rw [dgX_pst, sX_fr]
+  simp only [pst_smul, smul_smul]
+  refine ⟨_, _, ?_, ?_, ?_, rfl⟩
+  · simp only [norm_mul, mul_pow, norm_bz_sq, h0, F2.norm_sign, norm_is2_sq, mul_one,
+      Fin.prod_univ_six]
+    simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
+    cases mm 0 <;> cases mm 2 <;> cases mm 3 <;> cases mm 4 <;> cases mm 5 <;> norm_num
+  · intro p hp
+    rw [Function.update_of_ne]
+    rintro rfl
+    exact hp rfl
+  · intro a
+    fin_cases a <;> simp [h1, h2, sum_norm_dlt, sum_norm_pmY]
+
 /-- **One gate through its gadget**: on a product state with the register in the frame `F` and
 the ancillas of the gate in their input states, the six locations (with the bases chosen on the
 record `rr`, which agrees with the outcomes `mm` at the measurements) apply the gate up to the
@@ -872,6 +915,10 @@ theorem gate_step (G : CTGate ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (
   | ph q => exact gate_ph q i F rr mm hrr φ ν hν
   | tg q => exact gate_tg q i F rr mm hrr φ ν hν
   | cx a b h => exact gate_cx a b h i F rr mm φ ν hν
+  | idl q =>
+    refine gate_idl q i F rr mm hrr φ ν (fun y => ?_) (hν 1) (hν 2)
+    rw [hν 0]
+    exact norm_hatW_magY_sq y
 
 end GateStep
 
@@ -982,6 +1029,7 @@ theorem gupd_congr (G : CTGate ι) (F : (ι → F2) × (ι → F2)) {rr rr' : Fi
   | ph q => simp only [CTGate.gupd, h 1 rfl]
   | tg q => simp only [CTGate.gupd, h 1 rfl, h 3 rfl]
   | cx a b _ => rfl
+  | idl q => simp only [CTGate.gupd, h 1 rfl]
 
 omit [Fintype ι] in
 /-- **The frame is causal**: the frame before the gate `n` reads the records of the
@@ -1056,6 +1104,7 @@ theorem sum_norm_nu0 (G : CTGate ι) (a : Fin 3) : ∑ b, ‖G.nu0 a b‖ ^ 2 = 
     split_ifs
     exacts [sum_norm_magA_sq, sum_norm_magY_sq, sum_norm_dlt 0]
   | cx a b _ => exact sum_norm_dlt 0
+  | idl q => simp only [CTGate.nu0]; split_ifs; exacts [sum_norm_magY_sq, sum_norm_dlt 0]
 
 theorem isDensity_rhoIn (ψ : (ι → F2) → ℂ) (hψ : ∑ u, ‖ψ u‖ ^ 2 = 1) :
     MTower.IsDensity (rhoIn g ψ) where

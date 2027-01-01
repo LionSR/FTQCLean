@@ -42,6 +42,7 @@ def isY : CTGate ι → Fin 3 → Bool
   | .ph _, a => decide (a = 0)
   | .tg _, a => decide (a = 1)
   | .cx _ _ _, _ => false
+  | .idl _, a => decide (a = 0)
 
 /-- The ancilla `a` of a gate holds `|A⟩`. -/
 def isA : CTGate ι → Fin 3 → Bool
@@ -59,7 +60,8 @@ theorem not_isY_and_isA (G : CTGate ι) (a : Fin 3) : ¬ (isY G a = true ∧ isA
 /-- **The record corrected by the frame bits `f` of the ancillas of a gate**, `F` the Pauli
 frame before the gate: the outcome of every `|Y⟩` gadget is flipped by the frame bit of its
 `|Y⟩`; in a `T` gate, the outcome of the `|Y⟩` gadget is flipped by the frame bit of `|A⟩`, and
-by the frame bit of `|Y⟩` when the correction `S` is applied. -/
+by the frame bit of `|Y⟩` when the correction `S` is applied. The outcome of a `|Y⟩` measured in the
+`X` basis is not flipped by its frame bit. -/
 def gcorr : CTGate ι → (ι → F2) × (ι → F2) → (Fin 3 → Bool) → (Fin 6 → Bool) → Fin 6 → Bool
   | .had _, _, f, rr => fun j =>
     xor (rr j) (if j = 1 then f 0 else if j = 3 then f 1 else if j = 5 then f 2 else false)
@@ -67,6 +69,7 @@ def gcorr : CTGate ι → (ι → F2) × (ι → F2) → (Fin 3 → Bool) → (F
   | .tg q, F, f, rr => fun j =>
     xor (rr j) (decide (j = 3) && xor (f 0) (!decide (F2.ofBool (rr 1) + F.1 q = 0) && f 1))
   | .cx _ _ _, _, _, rr => rr
+  | .idl _, _, _, rr => rr
 
 variable (g : Fin k → CTGate ι)
 
@@ -187,6 +190,7 @@ theorem gcorr_congr (G : CTGate ι) (F : (ι → F2) × (ι → F2)) (fa : Fin 3
   cases G with
   | tg q => simp only [gcorr, h j hj, h 1 rfl]
   | cx a b _ => exact h j hj
+  | idl q => exact h j hj
   | _ => simp only [gcorr, h j hj]
 
 omit [Fintype ι] in
@@ -271,9 +275,12 @@ theorem firstPrep_map {Q L : Type} [DecidableEq Q] (h : Q → L × Op Q)
     · rw [ite_eq_right e]
       exact firstPrep_map h hs hq l ((List.mem_cons.mp hl).resolve_left e)
 
-/-- The first location on a qubit that is not a slot prepares it. -/
-theorem firstPrep_wprog (q : ι ⊕ Fin k × Fin 3) (hq : q ∉ Set.range (wsq g)) :
-    BS5Inj.FirstPrep (wprog g) q := by
+/-- The first location on a qubit that is not a slot prepares it, whatever follows the first
+locations. -/
+theorem firstPrep_wprep_append
+    (P : List (((ι ⊕ Fin k × Fin 3) ⊕ (Fin k × Fin 6 ⊕ ι)) × Op (ι ⊕ Fin k × Fin 3)))
+    (q : ι ⊕ Fin k × Fin 3) (hq : q ∉ Set.range (wsq g)) :
+    BS5Inj.FirstPrep (wprep g ++ P) q := by
   have hs : ∀ q' : ι ⊕ Fin k × Fin 3, (match q' with
       | .inl _ => Op.prep q'
       | .inr p => if isY (g p.1) p.2 || isA (g p.1) p.2 then Op.wait q' else Op.prep q').supp =
@@ -299,6 +306,11 @@ theorem firstPrep_wprog (q : ι ⊕ Fin k × Fin 3) (hq : q ∉ Set.range (wsq g
   dsimp only
   rw [hs]
   exact List.mem_singleton_self q
+
+/-- The first location on a qubit that is not a slot prepares it. -/
+theorem firstPrep_wprog (q : ι ⊕ Fin k × Fin 3) (hq : q ∉ Set.range (wsq g)) :
+    BS5Inj.FirstPrep (wprog g) q :=
+  firstPrep_wprep_append g _ q hq
 
 /-- **The circuit of a word is well formed.** -/
 theorem wf_wordF : (wordF g).WF where
@@ -396,12 +408,6 @@ theorem sum_norm_nuF (G : CTGate ι) (fa : Fin 3 → Bool) (a : Fin 3) :
 section GateStep
 
 open BS5Compile
-
-/-- The coefficient of the `X`-basis gadget on `|Y⟩` has norm one. -/
-theorem norm_hatW_magY_sq (y : F2) : ‖hatW magY y‖ ^ 2 = 1 := by
-  have h := norm_sXc_sq y 0
-  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, F2.norm_sign, one_pow, mul_one] at h
-  linarith
 
 /-- **The Hadamard gadget with framed `|Y⟩` ancillas**, the bases chosen on the corrected
 record. -/
@@ -535,6 +541,15 @@ theorem gate_stepF (G : CTGate ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) 
     refine gate_tgF q i F fa rr mm hrr φ ν ?_ ?_ ?_ <;> rw [hν] <;> simp [nuF, isY, isA]
   | cx a b h =>
     exact gate_cx a b h i F rr mm φ ν fun a' => by rw [hν]; simp [nuF, isY, isA, CTGate.nu0]
+  | idl q =>
+    refine gate_idl q i F rr mm hrr φ ν (fun y => ?_) ?_ ?_ <;> rw [hν]
+    · obtain ⟨m, rfl⟩ : ∃ m : Bool, F2.ofBool m = y := by
+        rcases F2.eq_zero_or_eq_one y with rfl | rfl
+        exacts [⟨false, rfl⟩, ⟨true, rfl⟩]
+      rw [show nuF (.idl q) fa 0 = magZ false (fa 0) by simp [nuF, isY], hatW_magZ]
+      exact norm_hatW_magY_sq _
+    · simp [nuF, isY, isA]
+    · simp [nuF, isY, isA]
 
 end GateStep
 
