@@ -3459,15 +3459,37 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.Counterexample.commuting_not_zDistance_le_xDistance`); and refuted universal
     `k = 3 · dim(ker A ∩ ker B ∩ ker C)` outside the principal-ideal regime via a `24`-qubit `ℤ₂³`
     code with `dim(commonKer) = 4` and `k = 14 ≠ 12`
-    (`Tricycle.Counterexample.nonprincipal_numLogical_ne_three_mul_commonKer`).
+    (`Tricycle.Counterexample.nonprincipal_numLogical_ne_three_mul_commonKer`);
+    and **Cycle 33** (`8,033` reachable modules, PR #320 merged,
+    `Stabilizer/TricycleOrderEight.lean`, and expanded `tests/Tricycle.lean`): advanced Menon
+    et al. (arXiv:2508.10714v2) Theorem `thm::dzdx` (`d_Z ≤ d_X` and `d = d_Z`) well into the
+    non-principal-ideal regime (`|G[2]| > 2`) via four new results: (1) universal 2-group socle
+    and local-ring Koszul criterion (`Tricycle.socleAlg_mem_ideal_of_ne_zero`,
+    `Tricycle.exists_two_ne_zero_ne_socle_of_not_isPrincipalTriple`,
+    `Tricycle.isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup`); (2) universal half-order
+    `Z`-distance bound `d_Z ≤ |G| / 2` for every non-principal triple on every elementary abelian
+    2-group `ℤ₂^m` (`Tricycle.zDistance_le_half_card_of_elemTwoGroup_of_not_isPrincipalTriple`),
+    yielding unconditional `d_Z ≤ d_X` and `d = d_Z` on `ℤ₂³` (`24` qubits, the exact group where
+    `k = 3 · dim(commonKer)` fails: `Tricycle.zDistance_le_xDistance_of_elemTwoGroup_of_card_le_eight`,
+    `Tricycle.zDistance_le_xDistance_z2Cube`, `Tricycle.distance_toStabCode_eq_zDistance_z2Cube`);
+    (3) unconditional `d_Z ≤ 4`, `d_Z ≤ d_X`, and `d = d_Z` on `ℤ₂ × ℤ₄` (`24` qubits) via the
+    chain-ring quotient `𝔽₂[ℤ₂ × ℤ₄] → 𝔽₂[ℤ₄]` (`Tricycle.hammingNorm_cube_z2z4`,
+    `Tricycle.not_mem_im_hZTranspose_cube_z2z4`,
+    `Tricycle.zDistance_le_four_of_not_isPrincipalTriple_z2z4`,
+    `Tricycle.zDistance_le_xDistance_z2z4`, `Tricycle.distance_toStabCode_eq_zDistance_z2z4`); and
+    (4) unconditional `d_Z ≤ d_X` and `d = d_Z` for **every finite abelian group of order `≤ 11`**
+    (`Tricycle.zDistance_le_xDistance_of_card_le_eleven`,
+    `Tricycle.distance_toStabCode_eq_zDistance_of_card_le_eleven`), pushing the smallest possible
+    open order to `|G| = 12` (`ℤ₂ × ℤ₂ × ℤ₃`, and `|G| = 16` among 2-groups).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
     non-squarefree odd `d` counterexamples against Wigner-positive non-Clifford subgroup states
     outside `B_n^{(d)}`;
-    abelian tricycle `d_Z ≤ d_X` for `|G| ≥ 8` with non-cyclic Sylow 2-subgroup `|G[2]| > 2`,
-    non-principal `(a, b, c)`, and `d_X ≥ 3` (even `d_X ≥ 4` on 2-groups; plus
-    `thm::dist_lower_bnd`, `thm::ccz_gate`, `thm::const_depth_dec`);
+    abelian tricycle `d_Z ≤ d_X` for `|G| ≥ 12` with non-cyclic Sylow 2-subgroup `|G[2]| > 2`,
+    non-principal `(a, b, c)`, and `d_X ≥ 3` (even `d_X ≥ 4` on 2-groups, starting at `|G| = 16`
+    among 2-groups and `|G| = 12`, `ℤ₂ × ℤ₂ × ℤ₃`, overall; plus `thm::dist_lower_bnd`,
+    `thm::ccz_gate`, `thm::const_depth_dec`);
     open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9, 6)`, `AME(10, d)` for `d ≡ 2 (mod 4)`
     (`d ≥ 6`), `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and
     composite `d` with prime-power factors `< 5` for `n = 12, 13, 14` or `3 ∥ d` for `n = 11`),

@@ -272,6 +272,56 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     showing any hypothetical $2$-group counterexample must have even
     $d_X \ge 4$).
   \end{itemize}
+\item In \texttt{FTQCLean/Stabilizer/TricycleOrderEight.lean}, unconditional
+  $d_Z \le d_X$ and $d = d_Z$ across all order-$8$ abelian groups
+  ($\mathbb Z_2^3$ and $\mathbb Z_2 \times \mathbb Z_4$) and every finite
+  abelian group of order $\le 11$, together with a universal half-order
+  $Z$-distance bound on every elementary abelian $2$-group $\mathbb Z_2^m$:
+  \begin{itemize}
+  \item \emph{Universal $2$-group socle and local-ring Koszul criterion}:
+    for every finite abelian $2$-group $G$, the all-ones socle element
+    $J = \sum_{g \in G} \delta_g$ (\leanid{Tricycle.socleAlg}) lies in every
+    nonzero principal ideal $(r)$
+    (\leanid{Tricycle.socleAlg_mem_ideal_of_ne_zero}), and a local-ring
+    Nakayama argument proves that if $a, b \notin \{0, J\}$ and both
+    $(a + \varepsilon_a J, 0, 0)$ and $(0, b + \varepsilon_b J, 0)$ lie in
+    $\mathrm{im}\,H_Z^T$, then $(a, b, c)$ is already a principal triple
+    (\leanid{Tricycle.exists_two_ne_zero_ne_socle_of_not_isPrincipalTriple},
+    \leanid{Tricycle.isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup});
+  \item \emph{Universal $d_Z \le |G|/2$ on every elementary abelian $2$-group
+    $\mathbb Z_2^m$ and unconditional $d_Z \le d_X$ on $\mathbb Z_2^3$}:
+    every non-principal triple on any finite abelian group of exponent $2$
+    satisfies $d_Z \le |G|/2$
+    (\leanid{Tricycle.zDistance_le_half_card_of_elemTwoGroup_of_not_isPrincipalTriple}),
+    yielding unconditional $d_Z \le d_X$ and $d = d_Z$ for every elementary
+    abelian $2$-group of order $\le 8$---in particular $\mathbb Z_2^3$
+    ($24$ qubits, the exact group where $k = 3\,\dim(\ker A \cap \ker B \cap
+    \ker C)$ fails)
+    (\leanid{Tricycle.zDistance_le_xDistance_of_elemTwoGroup_of_card_le_eight},
+    \leanid{Tricycle.zDistance_le_xDistance_z2Cube},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_z2Cube});
+  \item \emph{Unconditional $d_Z \le 4$ and $d_Z \le d_X$ on
+    $\mathbb Z_2 \times \mathbb Z_4$}: whenever $a \in I(\mathbb Z_2 \times
+    \mathbb Z_4)$ satisfies $a^2 \neq 0$, quotienting via $\pi : \mathbb F_2[
+    \mathbb Z_2 \times \mathbb Z_4] \to \mathbb F_2[\mathbb Z_4]$ proves that
+    $(\mathrm{rev}(a^3), 0, 0)$ is an explicit weight-$4$ $Z$-logical
+    (\leanid{Tricycle.hammingNorm_cube_z2z4},
+    \leanid{Tricycle.not_mem_im_hZTranspose_cube_z2z4}), while the local-ring
+    criterion handles $a^2 = b^2 = c^2 = 0$, giving $d_Z \le 4$ for every
+    non-principal triple and hence unconditional $d_Z \le d_X$ and $d = d_Z$
+    on $\mathbb Z_2 \times \mathbb Z_4$
+    (\leanid{Tricycle.zDistance_le_four_of_not_isPrincipalTriple_z2z4},
+    \leanid{Tricycle.zDistance_le_xDistance_z2z4},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_z2z4});
+  \item \emph{Unconditional Theorem \texttt{thm::dzdx} for every finite
+    abelian group of order $\le 11$}: classifying all finite abelian groups
+    of order $\le 11$ yields unconditional $d_Z \le d_X$ and $d = d_Z$
+    whenever $|G| \le 11$
+    (\leanid{Tricycle.zDistance_le_xDistance_of_card_le_eleven},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_of_card_le_eleven}),
+    pushing the smallest possible open group order to $|G| = 12$
+    ($\mathbb Z_2 \times \mathbb Z_2 \times \mathbb Z_3$).
+  \end{itemize}
 \end{itemize}
 
 \section{Scope restriction: the coefficient ring of the distributivity lemma}
@@ -312,34 +362,41 @@ $\mathbb Z_2 \times \mathbb Z_2$ is the smallest failing intersection
 subgroup.
 
 It is still not settled whether Theorem \texttt{thm::dzdx} ($d_Z \le d_X$)
-fails for any abelian group tricycle code with $|G[2]| > 2$ and $|G| \ge 8$
+fails for any abelian group tricycle code with $|G[2]| > 2$ and $|G| \ge 12$
 (for every group with $|G[2]| \le 2$---all odd-order and all cyclic
 groups---it is proved in \texttt{Stabilizer/TricyclePrincipal.lean}; for
 $\mathbb Z_2 \times \mathbb Z_2$ and every finite abelian group of order
 $\le 7$, as well as whenever $d_X \le 2$ on \emph{any} finite abelian group
 or $d_X \le 3$ or $d_X$ is odd on \emph{any} $2$-group, it is proved in
-\texttt{Stabilizer/TricycleCharTwo.lean}; while for general
+\texttt{Stabilizer/TricycleCharTwo.lean}; for $\mathbb Z_2^3$,
+$\mathbb Z_2 \times \mathbb Z_4$, and \emph{every} finite abelian group of
+order $\le 11$---together with $d_Z \le |G|/2$ on every non-principal
+elementary abelian $2$-group $\mathbb Z_2^m$---it is proved in
+\texttt{Stabilizer/TricycleOrderEight.lean}; while for general
 pairwise-commuting binary matrices it is refuted with $d_X = 1 < 2 = d_Z$ by
 \leanid{Tricycle.Counterexample.commuting_not_zDistance_le_xDistance}). The
 tricycle code of $G = \mathbb Z_2\times\mathbb Z_2$ with the elements above
-has $k = 3$, $d_X = 4$, $d_Z = 2$, so it satisfies $d_Z\le d_X$, and a
-computer search over random tricycle codes on abelian groups of order at most
-$8$ found no violation. The proof of the theorem as printed does not go
-through when $|N[2]| > 2$.
+has $k = 3$, $d_X = 4$, $d_Z = 2$, so it satisfies $d_Z\le d_X$, and the
+theorem is now unconditionally proved for every abelian group of order at
+most $11$. The proof of the theorem as printed does not go through when
+$|N[2]| > 2$.
 
 \section{Not formalized}
 \begin{itemize}
 \item The distance lower bound, Theorem \texttt{thm::dist\_lower\_bnd}.
 \item The inequality $d_Z\le d_X$ of Theorem \texttt{thm::dzdx} for abelian
-  groups $G$ of order $|G| \ge 8$ with non-cyclic Sylow $2$-subgroup
+  groups $G$ of order $|G| \ge 12$ with non-cyclic Sylow $2$-subgroup
   ($|G[2]| > 2$), non-principal ideal $(a, b, c) \subseteq \mathbb F_2[G]$,
-  and $d_X \ge 3$ (and even $d_X \ge 4$ on $2$-groups; now proved for every
-  finite abelian group with $|G[2]| \le 2$, every principal-ideal triple,
-  every finite abelian group of order $\le 7$ including
-  $\mathbb Z_2 \times \mathbb Z_2$, every code with $d_X \le 2$ over any
+  and $d_X \ge 3$ (and even $d_X \ge 4$ on $2$-groups, starting at $|G| = 16$
+  among $2$-groups and $|G| = 12$, $\mathbb Z_2 \times \mathbb Z_2 \times
+  \mathbb Z_3$, overall; now proved for every finite abelian group with
+  $|G[2]| \le 2$, every principal-ideal triple, every finite abelian group of
+  order $\le 11$ including $\mathbb Z_2 \times \mathbb Z_2$, $\mathbb Z_2^3$,
+  and $\mathbb Z_2 \times \mathbb Z_4$, every code with $d_X \le 2$ over any
   finite abelian group, and every $2$-group code with $d_X \le 3$ or odd
-  $d_X$ in \texttt{Stabilizer/TricyclePrincipal.lean} and
-  \texttt{Stabilizer/TricycleCharTwo.lean}; refuted for general
+  $d_X$ in \texttt{Stabilizer/TricyclePrincipal.lean},
+  \texttt{Stabilizer/TricycleCharTwo.lean}, and
+  \texttt{Stabilizer/TricycleOrderEight.lean}; refuted for general
   commuting-matrix tricycle codes).
 \item Quantitative soundness of the metachecks and code-level statements over
   $\mathbb F_{2^k}$ (exact metacheck dimension $\dim \ker H_{\mathrm{meta}} =
@@ -356,11 +413,12 @@ $\mathbb F_{2^k}$), the distributivity lemma over $K[N]$ holds if and only
 if $|N[2]| \le 2$ (equivalently, $K[N]$ is a principal ideal ring).
 Theorem \texttt{thm::dzdx} is now proved in full for every finite abelian
 group $G$ with $|G[2]| \le 2$, every principal-ideal triple $(a, b, c)$, and
-every finite abelian group of order $\le 7$ (including
-$\mathbb Z_2 \times \mathbb Z_2$); for $|G| \ge 8$ with $|G[2]| > 2$ and
+every finite abelian group of order $\le 11$ (including
+$\mathbb Z_2 \times \mathbb Z_2$, $\mathbb Z_2^3$, and
+$\mathbb Z_2 \times \mathbb Z_4$); for $|G| \ge 12$ with $|G[2]| > 2$ and
 non-principal $(a, b, c)$, it requires either a proof that avoids both the
 distributivity lemma and the direct $z$-of-$x$ map, or an abelian group
-counterexample of order $\ge 8$.
+counterexample of order $\ge 12$.
 
 \begin{thebibliography}{1}
 \bibitem{M25}

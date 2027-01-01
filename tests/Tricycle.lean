@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.TricycleCharTwo
+import FTQCLean.Stabilizer.TricycleOrderEight
 
 open Tricycle
 
@@ -152,3 +153,42 @@ example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] {e : ℕ}
     (4 : ℕ∞) ≤ (groupCode a b c).xDistance ∧
       ∀ d : ℕ, (groupCode a b c).xDistance = d → Even d :=
   four_le_xDistance_of_twoGroup_of_xDistance_lt_zDistance hexp hlt
+
+/-! ### Universal 2-group socle, `ℤ₂^m` half-order bound, `ℤ₂³`, `ℤ₂ × ℤ₄`, and `|G| ≤ 11` -/
+
+example {G : Type*} [AddCommGroup G] [Fintype G] {e : ℕ}
+    (hexp : ∀ g : G, (2 ^ e) • g = 0) {r : AddMonoidAlgebra F2 G} (hr : r ≠ 0) :
+    ∃ q : AddMonoidAlgebra F2 G, r * q = socleAlg G :=
+  socleAlg_mem_ideal_of_ne_zero hexp hr
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    (helem : ∀ g : G, g + g = 0) {a b c : G → F2}
+    (hnotP : ¬ IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c)) :
+    (groupCode a b c).zDistance ≤ (Fintype.card G / 2 : ℕ) :=
+  zDistance_le_half_card_of_elemTwoGroup_of_not_isPrincipalTriple helem hnotP
+
+example (a b c : ZMod 2 × ZMod 2 × ZMod 2 → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_z2Cube a b c
+
+example (a b c : ZMod 2 × ZMod 2 × ZMod 2 → F2) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_z2Cube a b c
+
+example (a b c : ZMod 2 × ZMod 4 → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_z2z4 a b c
+
+example (a b c : ZMod 2 × ZMod 4 → F2) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_z2z4 a b c
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    (hcard : Fintype.card G ≤ 11) (a b c : G → F2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_of_card_le_eleven hcard a b c
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    (hcard : Fintype.card G ≤ 11) (a b c : G → F2) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_of_card_le_eleven hcard a b c

@@ -1649,7 +1649,8 @@ theorem distance_toStabCode_eq_zDistance_v4 (a b c : ZMod 2 × ZMod 2 → F2) :
     (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance := by
   rw [CSSCode.distance_toStabCode, min_eq_right (zDistance_le_xDistance_v4 a b c)]
 
-private theorem zDistance_le_xDistance_of_addEquiv {G H : Type*} [AddCommGroup G] [AddCommGroup H]
+/-- Transfer `d_Z ≤ d_X` across an additive group isomorphism `e : H ≃+ G`. -/
+theorem zDistance_le_xDistance_of_addEquiv {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     [Fintype G] [Fintype H] [DecidableEq G] [DecidableEq H] (e : H ≃+ G) (a b c : G → F2)
     (hH : (groupCode (a ∘ e) (b ∘ e) (c ∘ e)).zDistance ≤
       (groupCode (a ∘ e) (b ∘ e) (c ∘ e)).xDistance) :
