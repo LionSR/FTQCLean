@@ -5229,6 +5229,7 @@ import FTQCLean.FT.Threshold.AGP.Grid.WalkLift
 import FTQCLean.FT.Threshold.AGP.Grid.Word
 import FTQCLean.FT.Threshold.AGP.Grid.WordNoisy
 import FTQCLean.FT.Threshold.AGP.Grid.WordSize
+import FTQCLean.FT.Threshold.AGP.Hilbert.Code
 import FTQCLean.FT.Threshold.AGP.Malignant.AncillaSlots
 import FTQCLean.FT.Threshold.AGP.Malignant.CNOTAligned
 import FTQCLean.FT.Threshold.AGP.Malignant.CNOTAlignedCSS
