@@ -524,7 +524,6 @@ def Inv (Λ α ξ Ξ : ℕ) (y₀ y : ι → F2) : Prop :=
     y - y₀ - (A + ∑ K ∈ C.part ξ Ξ (C.defects y),
       if C.Neutral Λ K then C.cr ξ K else W K) ∈ C.S
 
-set_option linter.longDeclaration false in
 /-- **The first step**: from the dense syndrome `y₀` to the first sparse syndrome `y₂`. A cluster
 of `y₂` far from the defects of `y₀` is created by a piece of the level-`p` error alone, so it is
 neutral. -/
@@ -1120,7 +1119,6 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
   exact C.S.add_mem (C.S.add_mem (C.S.add_mem (C.S.add_mem hE hmem) (C.S.sum_mem ht1))
     (C.S.sum_mem ht2)) (C.S.sum_mem ht3)
 
-set_option linter.longDeclaration false in
 /-- **The last step**: from the last sparse syndrome `y₁` to the dense syndrome `y₃`. A cluster of
 `y₁` far from the defects of `y₃` is annihilated by a piece alone, so it is neutral; the charged
 clusters, with their operators `W`, stay near the defects of `y₀`. -/
@@ -1324,7 +1322,6 @@ theorem exists_prev {L : ℕ → Prop} {t₁ s : ℕ} (h₁ : L t₁) (hs : t₁
 theorem sparse_empty (ξ Ξ : ℕ) : C.Sparse ξ Ξ (∅ : Finset κ) :=
   ⟨∅, by simp, by simp, by simp, by simp⟩
 
-set_option linter.longDeclaration false in
 /-- **Lemma 2 of the source**: if `(2 α + 13) b ^ q + 4 ≤ Λ` for `q < p`, the product of the
 errors between consecutive times `t₁ < t₂` of the level-`p` history is, up to a stabilizer, an
 operator supported within distance `b ^ p` of the defects at `t₁` and `t₂`. -/

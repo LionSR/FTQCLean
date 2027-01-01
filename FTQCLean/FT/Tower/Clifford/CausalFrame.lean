@@ -161,7 +161,6 @@ theorem simRun_notMem (rX rZ : Site P → Bool) {l : L} :
     rw [Function.update_of_ne hl.1]
     exact simRun_notMem rX rZ rest _ _ _ hl.2
 
-set_option linter.longDeclaration false in
 /-- **Lemma 14.5 on the Pauli frames, deterministic form**: the conclusion of
 `STower.exists_run_inv` holds for the faults of the deterministic run `CFrame.simRun`. -/
 theorem simRun_spec (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Bool) :

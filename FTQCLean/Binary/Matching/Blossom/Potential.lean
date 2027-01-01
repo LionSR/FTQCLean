@@ -92,7 +92,6 @@ private theorem root_mem_unmatchedPos {σ : State V} (hinv : Inv E w σ) (hv : V
   obtain ⟨X, hX, -⟩ := State.mem_Overt.mp hv.1
   exact mem_unmatchedPos.mpr ⟨hinv.root ⟨X, hX⟩, hv.2⟩
 
-set_option linter.longDeclaration false in
 /-- **The potential of a step.** Every step decreases `phi` by at least one; it never increases
 `2 |U| + ρ`, and decreases it unless the root is admissible before and after the step; and while
 the root stays admissible it does not increase the number of vertices outside outer nodes. -/
