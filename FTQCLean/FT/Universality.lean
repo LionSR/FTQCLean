@@ -7,7 +7,6 @@ import FTQCLean.ForMathlib.Analysis.PiDivEight
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.ForMathlib.Matrix.SpecialUnitary
-import FTQCLean.Pauli.Matrix.FinTwo
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Quaternion
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
@@ -1658,6 +1657,12 @@ end SU2Density
 
 section BarencoAndTwoQubit
 
+private theorem pauliX_mul_pauliX : pauliX * pauliX = 1 := by
+  ext a b
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    (rw [Matrix.mul_apply, F2.sum_eq]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
+
 private theorem pauliX_mul_rotAxis_ez_mul_pauliX (t : ℝ) :
     pauliX * rotAxis ez t * pauliX = rotAxis ez (-t) := by
   ext a b
@@ -1714,7 +1719,7 @@ theorem barenco_abc (U : Matrix.specialUnitaryGroup F2 ℂ) :
       calc pauliX * (rotAxis ey (-(β / 2)) * rotAxis ez (-((γ + α) / 2))) * pauliX
           = (pauliX * rotAxis ey (-(β / 2)) * (pauliX * pauliX)) *
               (rotAxis ez (-((γ + α) / 2)) * pauliX) := by
-                rw [Matrix.pauliX_mul_self, Matrix.mul_one]
+                rw [pauliX_mul_pauliX, Matrix.mul_one]
                 simp only [Matrix.mul_assoc]
         _ = (pauliX * rotAxis ey (-(β / 2)) * pauliX) *
               (pauliX * rotAxis ez (-((γ + α) / 2)) * pauliX) := by
