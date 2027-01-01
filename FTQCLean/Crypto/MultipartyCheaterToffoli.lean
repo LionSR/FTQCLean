@@ -23,7 +23,7 @@ Every player `i` holds its data triple and magic triple (`PolynomialSharing.Site
 of the gadget with magic outcome `w` is `PolynomialSharing.gadgetSite`: Fourier gate on its
 target share, subtraction and measurement of its magic shares (outcome `w`, then reset),
 correction phase, inverse Fourier gate. The players' parts make up the gadget
-(`PolynomialSharing.piKron_gadgetSite`, `PolynomialSharing.gadgetGlob_mulVec_vt`).
+(`PolynomialSharing.piKron_gadgetSite`, `PolynomialSharing.gadgetGlob_mulVec_kronVec`).
 
 * `PolynomialSharing.sum_gadgetInv_mul_gadgetSite`: one player's family of operations, indexed
   by the outcome, is jointly left-invertible.
@@ -324,18 +324,6 @@ omit [Field F] [Fintype F] [DecidableEq F] [Fintype ι] [DecidableEq ι] in
 theorem toPlayers_apply (p : (Fin 3 → ι → F) × (Fin 3 → ι → F)) (i : ι) :
     toPlayers p i = (fun b => p.1 b i, fun b => p.2 b i) := rfl
 
-/-- The tensor product `f ⊗ g` of two vectors. -/
-def vt {X Y : Type} (f : X → ℂ) (g : Y → ℂ) : X × Y → ℂ := fun p => f p.1 * g p.2
-
-theorem kronecker_mulVec_vt {X Y : Type} [Fintype X] [Fintype Y] (A : Matrix X X ℂ)
-    (B : Matrix Y Y ℂ) (f : X → ℂ) (g : Y → ℂ) :
-    (A ⊗ₖ B) *ᵥ vt f g = vt (A *ᵥ f) (B *ᵥ g) := by
-  funext p
-  simp only [mulVec, dotProduct, vt, kroneckerMap_apply, Fintype.sum_prod_type,
-    Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-  ring
-
 /-- The state `|0⟩` of the reset magic shares. -/
 def zeroVec {X : Type} [Zero X] [DecidableEq X] : X → ℂ := fun a => if a = 0 then 1 else 0
 
@@ -344,11 +332,11 @@ def jGlob (y : Fin 3 → ι → F) :
     Matrix ((Fin 3 → ι → F) × (Fin 3 → ι → F)) ((Fin 3 → ι → F) × (Fin 3 → ι → F)) ℂ :=
   of fun p' p => if p'.1 = p.1 ∧ p'.2 = 0 ∧ p.2 = y + p.1 then 1 else 0
 
-theorem jGlob_mulVec_vt (y : Fin 3 → ι → F) (f g : (Fin 3 → ι → F) → ℂ) :
-    jGlob y *ᵥ vt f g = vt (injectPost f g y) zeroVec := by
+theorem jGlob_mulVec_kronVec (y : Fin 3 → ι → F) (f g : (Fin 3 → ι → F) → ℂ) :
+    jGlob y *ᵥ kronVec f g = kronVec (injectPost f g y) zeroVec := by
   funext ⟨o, a⟩
   rw [mulVec, dotProduct, Finset.sum_eq_single (o, y + o)]
-  · simp only [jGlob, of_apply, vt, zeroVec, injectPost_apply]
+  · simp only [jGlob, of_apply, kronVec, zeroVec, injectPost_apply]
     by_cases ha : a = 0
     · simp [ha]
     · simp [ha]
@@ -463,14 +451,15 @@ theorem piKron_gadgetSite (χ : AddChar F ℂ) (γ : F) (m : Fin 3 → F) (c r :
 /-- **On product states the gadget is the honest Toffoli gadget**: with data `V` and magic
 register `M`, it outputs the gadget of `PolynomialSharing.toffoli_mulVec_encoder_mixed` on the
 data shares, and the reset state on the magic shares. -/
-theorem gadgetGlob_mulVec_vt (χ : AddChar F ℂ) (γ : F) (m : Fin 3 → F) (c r : ι → F)
+theorem gadgetGlob_mulVec_kronVec (χ : AddChar F ℂ) (γ : F) (m : Fin 3 → F) (c r : ι → F)
     (y : Fin 3 → ι → F) (V M : (Fin 3 → ι → F) → ℂ) :
-    gadgetGlob χ γ m c r y *ᵥ vt V M =
-      vt (blockOp 2 (transversalFourier χ fun i => -c i) *ᵥ
+    gadgetGlob χ γ m c r y *ᵥ kronVec V M =
+      kronVec (blockOp 2 (transversalFourier χ fun i => -c i) *ᵥ
         (transversalQuad χ r r (corrA γ m) (corrB γ m) *ᵥ
           injectPost (blockOp 2 (transversalFourier χ c) *ᵥ V) M y)) zeroVec := by
-  rw [gadgetGlob, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, kronecker_mulVec_vt,
-    one_mulVec, jGlob_mulVec_vt, kronecker_mulVec_vt, one_mulVec, kronecker_mulVec_vt,
+  rw [gadgetGlob, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, kronecker_mulVec_kronVec,
+    one_mulVec, jGlob_mulVec_kronVec, kronecker_mulVec_kronVec, one_mulVec,
+      kronecker_mulVec_kronVec,
     one_mulVec]
 
 end Global
@@ -506,7 +495,7 @@ theorem injectPost_encoderMixed_eq_zero {B : Type} [Fintype B] [DecidableEq B] {
 
 /-- The vector `f ⊗ g` in the players' order. -/
 noncomputable abbrev playersVec (f g : (Fin 3 → ι → F) → ℂ) : (ι → SiteReg F) → ℂ :=
-  vt f g ∘ toPlayers.symm
+  kronVec f g ∘ toPlayers.symm
 
 open Classical in
 /-- **The honest gadget on every outcome word**, in the players' order. Let `w` be an outcome
@@ -532,17 +521,17 @@ theorem piKron_gadgetSite_mulVec (hα : Function.Injective α) (h0 : ∀ i, α i
       playersVec (encoder α k *ᵥ v)
         (encoderMixed α (toffoliThresholds n k) *ᵥ cczMagic χ γ) =
       (gadgetGlob χ γ m (fun i => nodeWeight α (some i)) r y *ᵥ
-        vt (encoder α k *ᵥ v) (encoderMixed α (toffoliThresholds n k) *ᵥ cczMagic χ γ)) ∘
+        kronVec (encoder α k *ᵥ v) (encoderMixed α (toffoliThresholds n k) *ᵥ cczMagic χ γ)) ∘
         toPlayers.symm := by
     rw [← piKron_gadgetSite, submatrix_mulVec_equiv]
     funext q
     simp only [Function.comp_apply]
     rfl
-  rw [hglob, gadgetGlob_mulVec_vt]
+  rw [hglob, gadgetGlob_mulVec_kronVec]
   by_cases hs : ∀ b, IsShare α (toffoliThresholds n k b) (m b) (y b)
   · rw [toffoli_mulVec_encoder_mixed hα h0 hχ hk h2k hr γ hs v, ite_eq_left hs]
     funext q
-    simp only [Function.comp_apply, vt, Pi.smul_apply, smul_eq_mul]
+    simp only [Function.comp_apply, kronVec, Pi.smul_apply, smul_eq_mul]
     ring
   · have hb : ∃ b, ∀ s, ¬ IsShare α (toffoliThresholds n k b) s (y b) := by
       push Not at hs
@@ -562,7 +551,7 @@ theorem piKron_gadgetSite_mulVec (hα : Function.Injective α) (h0 : ∀ i, α i
     rw [hdata, injectPost_encoderMixed_eq_zero hκ1 hb, mulVec_zero, mulVec_zero,
       ite_eq_right hs, zero_smul]
     funext q
-    simp [vt]
+    simp [kronVec]
 
 /-- **Secure evaluation of the Toffoli gate against `t` cheaters** (Crépeau-Gottesman-Smith
 2002; Gottesman, Section 21.3). Take `n` players with distinct nonzero nodes, threshold
@@ -622,7 +611,7 @@ omit [DecidableEq ι] in
 theorem outEncoder_mulVec (α : ι → F) (k : ℕ) (φ : (Fin 3 → F) → ℂ) :
     outEncoder α k *ᵥ φ = playersVec (encoder α k *ᵥ φ) zeroVec := by
   funext q
-  simp only [outEncoder, mulVec, dotProduct, of_apply, Function.comp_apply, vt,
+  simp only [outEncoder, mulVec, dotProduct, of_apply, Function.comp_apply, kronVec,
     Finset.sum_mul]
   exact Finset.sum_congr rfl fun s _ => by ring
 
@@ -894,7 +883,7 @@ theorem toffoli_mulVec_cheaters_verified (hα : Function.Injective α) (h0 : ∀
       (star (cczMagic χ γ) ⬝ᵥ w) • playersVec (encoder α k *ᵥ v)
         (encoderMixed α (toffoliThresholds (Fintype.card ι) k) *ᵥ cczMagic χ γ) := by
     funext q
-    simp only [Function.comp_apply, vt, Pi.smul_apply, smul_eq_mul]
+    simp only [Function.comp_apply, kronVec, Pi.smul_apply, smul_eq_mul]
     ring
   refine ⟨(star (cczMagic χ γ) ⬝ᵥ w) • E, hE.smul _, ?_⟩
   rw [hkick, hpv, mulVec_smul, mulVec_smul, heq, smul_mulVec]

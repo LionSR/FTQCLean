@@ -84,9 +84,9 @@ theorem conjTranspose_liftM (M : Matrix (I → F2) (I → F2) ℂ) :
     (DistillTower.liftM o M)ᴴ = DistillTower.liftM o Mᴴ := by
   ext s t
   simp only [conjTranspose_apply, DistillTower.liftM, Matrix.of_apply]
-  by_cases h : Off o s t
-  · rw [ite_eq_left h, ite_eq_left (off_symm h)]
-  · rw [ite_eq_right h, ite_eq_right fun h' => h (off_symm h'), star_zero]
+  by_cases h : F2.EqOffRange o s t
+  · rw [ite_eq_left h, ite_eq_left (F2.eqOffRange_symm h)]
+  · rw [ite_eq_right h, ite_eq_right fun h' => h (F2.eqOffRange_symm h'), star_zero]
 
 /-- **The state of the qubits `o i`** (a partial trace). -/
 theorem exists_reduced (ho : Function.Injective o) {ρ : Matrix (Q → F2) (Q → F2) ℂ}
@@ -145,16 +145,17 @@ theorem eq_of_trace_pmat {A B : Matrix (I → F2) (I → F2) ℂ}
     have h1 : ∀ D : Matrix (I → F2) (I → F2) ℂ, trace (D * pmat (toF a) (toF a')) =
         ∑ s : I → Bool, (chiR a' s : ℂ) * D (toF s) (toF s + toF a) := fun D => by
       rw [trace_mul_pmat]
-      refine (Fintype.sum_equiv ⟨toF, fun s i => tb (s i), fun s => funext fun i => tb_bf _,
-        fun s => funext fun i => bf_tb _⟩ _ _ fun s => ?_).symm
+      refine (Fintype.sum_equiv ⟨toF, fun s i => F2.toBool (s i), fun s => funext fun i =>
+          F2.toBool_ofBool _,
+        fun s => funext fun i => F2.ofBool_decide _⟩ _ _ fun s => ?_).symm
       rw [chiR_eq_sg, bf_dot, mul_comm]
       rfl
     rw [← h1, ← h1, h]
   ext s t
-  have h2 := congrFun (key fun i => tb (s i + t i)) fun i => tb (s i)
-  have h3 : toF (fun i => tb (s i)) = s := funext fun i => bf_tb _
-  have h4 : s + toF (fun i => tb (s i + t i)) = t := funext fun i => by
-    rw [Pi.add_apply, toF_apply, bf_tb, ← add_assoc, F2.add_self, zero_add]
+  have h2 := congrFun (key fun i => F2.toBool (s i + t i)) fun i => F2.toBool (s i)
+  have h3 : toF (fun i => F2.toBool (s i)) = s := funext fun i => F2.ofBool_decide _
+  have h4 : s + toF (fun i => F2.toBool (s i + t i)) = t := funext fun i => by
+    rw [Pi.add_apply, toF_apply, F2.ofBool_decide, ← add_assoc, F2.add_self, zero_add]
   simp only [h3, h4] at h2
   exact h2
 

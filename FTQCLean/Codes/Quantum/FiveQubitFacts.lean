@@ -458,8 +458,8 @@ returns the same wrong outcome. -/
 theorem pauliMeasCircuit_logicalZ_X {b : F2} {ψ : (Fin 5 → F2) → ℂ}
     (hψ : toMatrix (signed b cyclicLogicalZ) *ᵥ ψ = ψ) (i : Fin 5) :
     AncillaMeas.pauliMeasCircuit cyclicLogicalZ *ᵥ
-        AncillaMeas.joint (toMatrix (Pauli.X i) *ᵥ ψ) (AncillaMeas.ancKet fun _ => 0) =
-      AncillaMeas.joint (toMatrix (Pauli.X i) *ᵥ ψ) (AncillaMeas.ancKet fun _ => b + 1) := by
+        tensorSum (toMatrix (Pauli.X i) *ᵥ ψ) (AncillaMeas.ancKet fun _ => 0) =
+      tensorSum (toMatrix (Pauli.X i) *ᵥ ψ) (AncillaMeas.ancKet fun _ => b + 1) := by
   refine AncillaMeas.pauliMeasCircuit_mulVec_of_mem (S := {signed (b + 1) cyclicLogicalZ})
     rfl ?_
   rintro _ rfl
@@ -569,11 +569,11 @@ ancilla after the controlled `X₁`, `Z₂` leaves the error `Z₃X₄` on the d
 one error of the encoded state: one fault defeats the distance-three code. -/
 theorem faultyPauliMeasCircuit_cyclicGenerators_zero (ψ : (Fin 5 → F2) → ℂ) :
     AncillaMeas.faultyPauliMeasCircuit (Pauli.X 0 * Pauli.Z 1) (Pauli.Z 2 * Pauli.X 3) *ᵥ
-        AncillaMeas.joint ψ (AncillaMeas.ancKet fun _ => 0) =
+        tensorSum ψ (AncillaMeas.ancKet fun _ => 0) =
       toMatrix (Pauli.Z AncillaMeas.anc) *ᵥ
         (toMatrix (GenPauli.inl (Pauli.Z 2 * Pauli.X 3) : Pauli (Fin 5 ⊕ Unit)) *ᵥ
           (AncillaMeas.pauliMeasCircuit (cyclicGenerators 0) *ᵥ
-            AncillaMeas.joint ψ (AncillaMeas.ancKet fun _ => 0))) ∧
+            tensorSum ψ (AncillaMeas.ancKet fun _ => 0))) ∧
     ¬ Decodes cyclic.hat 1 (Pauli.Z 2 * Pauli.X 3 : Pauli (Fin 5)).toSymp 0 := by
   have h : (Pauli.Z 2 * Pauli.X 3) * (Pauli.X 0 * Pauli.Z 1) = cyclicGenerators 0 := by decide
   refine ⟨?_, not_decodes_zero_of_weight_eq_two (by decide)⟩

@@ -152,7 +152,8 @@ variable {ι β κ : Type*} [Fintype ι] [DecidableEq β] (b : ι → β)
   (g : κ → Symp ι F2) [DecidableEq ι]
 
 /-- At most two independent Pauli bits per qubit in a group. -/
-theorem localRank_le (j : β) : (stabilizerViews b g).localRank j ≤ 2 * (sites b {j}).card := by
+theorem localRank_le (j : β) : (stabilizerViews b g).localRank j ≤ 2 * (Fintype.preimage b {j}).card
+    := by
   rw [← Symp.finrank_supported]
   refine Submodule.finrank_mono (span_le.2 ?_)
   rintro _ ⟨i, rfl⟩
@@ -177,7 +178,7 @@ Only a basis extracted from that list is counted. -/
 theorem meanSurviving_ge_of_generated (S : StabCode ι) {M : κ → Pauli ι}
     (hM : S.IsGeneratedBy M) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
     {w : ℕ} (hw : ∀ i, (blocks b (M i).toSymp).card ≤ w)
-    {a : ℕ} (ha : ∀ j, 2 * (sites b {j}).card ≤ a) (t : ℕ) :
+    {a : ℕ} (ha : ∀ j, 2 * (Fintype.preimage b {j}).card ≤ a) (t : ℕ) :
     checkFloor p w a t S.rank (Fintype.card β) ≤ meanSurviving b S (fun _ => p) := by
   obtain ⟨u, he, hli⟩ := hM.exists_hat_basis
   let v (i : Fin S.rank) := (M (u i)).toSymp
@@ -193,7 +194,7 @@ omit [DecidableEq ι] in
 theorem meanLogical_ge_of_generated (S : StabCode ι) {M : κ → Pauli ι}
     (hM : S.IsGeneratedBy M) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1 / 2)
     {w : ℕ} (hw : ∀ i, (blocks b (M i).toSymp).card ≤ w)
-    {a : ℕ} (ha : ∀ j, 2 * (sites b {j}).card ≤ a) (t : ℕ) :
+    {a : ℕ} (ha : ∀ j, 2 * (Fintype.preimage b {j}).card ≤ a) (t : ℕ) :
     2 * p * Fintype.card ι - S.rank +
       (1 - 2 * p) / (1 - p) * checkFloor p w a t S.rank (Fintype.card β) ≤
         meanLogical b S (fun _ => p) := by

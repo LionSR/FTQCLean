@@ -154,20 +154,20 @@ theorem pt_injOn {T K : ℕ} (hL : (4 * T + 6) * K ≤ L) (d : Fin D) (k : Fin D
 variable [NeZero L]
 
 theorem relBd_chain {T K : ℕ} (hL : (4 * T + 6) * K ≤ L) (d : Fin D) (k : Fin D → Fin K) :
-    relBd ends noOpen (chi (chain L T d k)) =
+    relBd ends noOpen (F2.indicator (chain L T d k)) =
       Pi.single (corner L T k) 1 + Pi.single (pt L T d k (2 * T + 3)) 1 := by
-  have h1 : chi (chain L T d k) =
+  have h1 : F2.indicator (chain L T d k) =
       ∑ s ∈ range (2 * T + 3), Pi.single (pt L T d k s, d) (1 : F2) := by
     funext e
     rw [Finset.sum_apply]
     by_cases he : e ∈ chain L T d k
     · obtain ⟨s, hs, rfl⟩ := mem_image.1 he
       rw [sum_eq_single_of_mem s hs fun t ht hts => ?_]
-      · simp [chi, he]
+      · simp [F2.indicator, he]
       · refine Pi.single_eq_of_ne (fun h => hts ?_) _
         exact (pt_injOn hL d k (mem_coe.2 hs) (mem_coe.2 ht) (Prod.ext_iff.1 h).1).symm
     · rw [sum_eq_zero fun t ht => ?_]
-      · simp [chi, he]
+      · simp [F2.indicator, he]
       · exact Pi.single_eq_of_ne (fun h => he (by rw [h]; exact mem_image_of_mem _ ht)) _
   have h2 : ∀ s, relBd ends noOpen (Pi.single (pt L T d k s, d) (1 : F2)) =
       Pi.single (pt L T d k s) 1 + Pi.single (pt L T d k (s + 1)) 1 := by

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.Stabilizer.Hilbert.SurfaceLineLoss
 
 /-!
@@ -29,20 +30,17 @@ with a cut in the second. -/
   s : Fin n
   deriving DecidableEq
 
-/-- Select one endpoint of a nearest-neighbour edge. -/
-def endpoint (r : Fin m) (up : Bool) : Fin (m + 1) := if up then r.succ else r.castSucc
-
-theorem flip_ne (r : Fin m) (up : Bool) : endpoint r up ≠ endpoint r (!up) := by
-  cases up <;> simp [endpoint, Fin.ext_iff]
+theorem flip_ne (r : Fin m) (up : Bool) : Fin.succIf r up ≠ Fin.succIf r (!up) := by
+  cases up <;> simp [Fin.succIf, Fin.ext_iff]
 
 theorem adjacent (r : Fin m) (up : Bool) (i : Fin (m + 1)) :
-    openRepCheck m r i ≠ 0 ↔ i = endpoint r up ∨ i = endpoint r (!up) := by
-  cases up <;> simp [openRepCheck, endpoint, Fin.ext_iff, or_comm] <;> tauto
+    openRepCheck m r i ≠ 0 ↔ i = Fin.succIf r up ∨ i = Fin.succIf r (!up) := by
+  cases up <;> simp [openRepCheck, Fin.succIf, Fin.ext_iff, or_comm] <;> tauto
 
 namespace Turn
 
 def row (T : Turn m n) (j : Fin (n + 1)) : Fin (m + 1) :=
-  if j ≤ T.s.castSucc then endpoint T.r T.up else endpoint T.r (!T.up)
+  if j ≤ T.s.castSucc then Fin.succIf T.r T.up else Fin.succIf T.r (!T.up)
 
 def site (T : Turn m n) (e : Qubit m n ≃ Qubit a b) (j : Fin (n + 1)) : Qubit a b :=
   e (.inl (T.row j, j))
@@ -108,8 +106,8 @@ private theorem front_or_back (D : Bend (openRepCheck m) (openRepCheck n) d) (hd
 
 private theorem mem_path (T : Turn m n) {q : Qubit a b} :
     q ∈ T.path e ↔ q = T.corner e ∨
-      (∃ j, e (.inl (endpoint T.r T.up, j)) = q ∧ front T.s j ≠ 0) ∨
-      (∃ j, e (.inl (endpoint T.r (!T.up), j)) = q ∧ back T.s j ≠ 0) := by
+      (∃ j, e (.inl (Fin.succIf T.r T.up, j)) = q ∧ front T.s j ≠ 0) ∨
+      (∃ j, e (.inl (Fin.succIf T.r (!T.up), j)) = q ∧ back T.s j ≠ 0) := by
   simp only [path, mem_insert, sites, mem_image, mem_univ, true_and, site, row]
   refine or_congr_right ⟨?_, ?_⟩
   · rintro ⟨j, h⟩
@@ -123,8 +121,8 @@ private theorem mem_path (T : Turn m n) {q : Qubit a b} :
       exact ⟨j, by simp [h]⟩
 
 private def toBend (T : Turn m n) : Bend (openRepCheck m) (openRepCheck n) (n + 1) where
-  a := endpoint T.r T.up
-  b := endpoint T.r (!T.up)
+  a := Fin.succIf T.r T.up
+  b := Fin.succIf T.r (!T.up)
   r := T.r
   s := T.s
   x := front T.s
@@ -140,7 +138,7 @@ private def toBend (T : Turn m n) : Bend (openRepCheck m) (openRepCheck n) (n + 
 private theorem exists_path (D : Bend (openRepCheck m) (openRepCheck n) d) (hd : 0 < d)
     (e : Qubit m n ≃ Qubit a b) : n + 1 = d ∧ ∃ T : Turn m n, D.path e = T.path e := by
   obtain ⟨hl, h⟩ := front_or_back D hd
-  have hp : ∃ up, D.a = endpoint D.r up ∧ D.b = endpoint D.r (!up) := by
+  have hp : ∃ up, D.a = Fin.succIf D.r up ∧ D.b = Fin.succIf D.r (!up) := by
     have ha := (adjacent D.r false _).mp ((D.edge _).mpr (.inl rfl))
     have hb := (adjacent D.r false _).mp ((D.edge _).mpr (.inr rfl))
     rcases ha with h | h <;> rcases hb with k | k

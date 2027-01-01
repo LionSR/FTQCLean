@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.Pauli.Matrix.Qubit
 import Mathlib.Analysis.Convex.Hull
 import Mathlib.LinearAlgebra.Matrix.PosDef
@@ -38,9 +39,6 @@ open scoped ComplexOrder
 
 namespace BoundMagic
 
-/-- Operators on the qubits `ι`: matrices indexed by the bit strings `ι → F2`. -/
-abbrev Op (ι : Type*) := Matrix (ι → F2) (ι → F2) ℂ
-
 section Signs
 
 
@@ -53,7 +51,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The Hermitian Pauli matrix `σ_v = i^(#Y) X^x Z^z` above the binary symplectic vector `v`,
 the matrix of `Pauli.herm v`. -/
-noncomputable def pauli (v : Symp ι F2) : Op ι := Pauli.toMatrix (Pauli.herm v)
+noncomputable def pauli (v : Symp ι F2) : QubitOp ι := Pauli.toMatrix (Pauli.herm v)
 
 /-- The entries of `σ_v`. -/
 theorem pauli_apply (v : Symp ι F2) (t s : ι → F2) :
@@ -91,18 +89,18 @@ theorem transpose_pauli (v : Symp ι F2) : (pauli v)ᵀ = theta v • pauli v :=
 /-! ### Pauli channels -/
 
 /-- The Pauli channel with error rates `p`: `X ↦ ∑ v, p v σ_v X σ_v`. -/
-noncomputable def pauliChannel (p : Symp ι F2 → ℝ) (X : Op ι) : Op ι :=
+noncomputable def pauliChannel (p : Symp ι F2 → ℝ) (X : QubitOp ι) : QubitOp ι :=
   ∑ v, (p v : ℂ) • (pauli v * X * pauli v)
 
-theorem pauliChannel_add (p : Symp ι F2 → ℝ) (X Y : Op ι) :
+theorem pauliChannel_add (p : Symp ι F2 → ℝ) (X Y : QubitOp ι) :
     pauliChannel p (X + Y) = pauliChannel p X + pauliChannel p Y := by
   simp only [pauliChannel, mul_add, add_mul, smul_add, Finset.sum_add_distrib]
 
-theorem pauliChannel_smul (p : Symp ι F2 → ℝ) (c : ℂ) (X : Op ι) :
+theorem pauliChannel_smul (p : Symp ι F2 → ℝ) (c : ℂ) (X : QubitOp ι) :
     pauliChannel p (c • X) = c • pauliChannel p X := by
   simp only [pauliChannel, Matrix.mul_smul, Matrix.smul_mul, Finset.smul_sum, smul_comm c]
 
-theorem pauliChannel_sum {α : Type*} (p : Symp ι F2 → ℝ) (s : Finset α) (X : α → Op ι) :
+theorem pauliChannel_sum {α : Type*} (p : Symp ι F2 → ℝ) (s : Finset α) (X : α → QubitOp ι) :
     pauliChannel p (∑ a ∈ s, X a) = ∑ a ∈ s, pauliChannel p (X a) := by
   classical
   induction s using Finset.induction_on with
@@ -110,7 +108,7 @@ theorem pauliChannel_sum {α : Type*} (p : Symp ι F2 → ℝ) (s : Finset α) (
   | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, pauliChannel_add, ih]
 
 /-- A Pauli channel commutes with the transposition: `(E X)ᵀ = E (Xᵀ)`. -/
-theorem transpose_pauliChannel (p : Symp ι F2 → ℝ) (X : Op ι) :
+theorem transpose_pauliChannel (p : Symp ι F2 → ℝ) (X : QubitOp ι) :
     (pauliChannel p X)ᵀ = pauliChannel p Xᵀ := by
   simp only [pauliChannel, transpose_sum, transpose_smul, transpose_mul, transpose_pauli,
     Matrix.smul_mul, Matrix.mul_smul, smul_smul]
@@ -119,7 +117,7 @@ theorem transpose_pauliChannel (p : Symp ι F2 → ℝ) (X : Op ι) :
 
 /-- The trace of the output of a Pauli channel is the trace of the input times the total
 weight. -/
-theorem trace_pauliChannel (p : Symp ι F2 → ℝ) (X : Op ι) :
+theorem trace_pauliChannel (p : Symp ι F2 → ℝ) (X : QubitOp ι) :
     (pauliChannel p X).trace = (∑ v, p v : ℝ) * X.trace := by
   simp only [pauliChannel, trace_sum, trace_smul, smul_eq_mul]
   push_cast
@@ -167,20 +165,20 @@ transposition in the computational basis. -/
 structure IsPPTPauli (p : Symp ι F2 → ℝ) : Prop where
   nonneg : ∀ v, 0 ≤ p v
   sum_eq_one : ∑ v, p v = 1
-  ppt : IsKraus fun X : Op ι => (pauliChannel p X)ᵀ
+  ppt : IsKraus fun X : QubitOp ι => (pauliChannel p X)ᵀ
 
 /-- A density matrix: positive semidefinite of trace one. -/
-def IsState (ρ : Op ι) : Prop := ρ.PosSemidef ∧ ρ.trace = 1
+def IsState (ρ : QubitOp ι) : Prop := ρ.PosSemidef ∧ ρ.trace = 1
 
 variable (ι) in
 /-- The outputs `E(ω)` of PPT Pauli channels `E` on states `ω`. -/
-noncomputable def pptOutputs : Set (Op ι) :=
+noncomputable def pptOutputs : Set (QubitOp ι) :=
   {ρ | ∃ p ω, IsPPTPauli p ∧ IsState ω ∧ ρ = pauliChannel p ω}
 
 variable (ι) in
 /-- The set `B_n` of arXiv:2611.34872 (Definition of `B_n`): the convex hull of the outputs of
 PPT Pauli channels on the qubits `ι`. -/
-noncomputable def boundSet : Set (Op ι) := convexHull ℝ (pptOutputs ι)
+noncomputable def boundSet : Set (QubitOp ι) := convexHull ℝ (pptOutputs ι)
 
 theorem convex_boundSet : Convex ℝ (boundSet ι) := convex_convexHull ℝ _
 

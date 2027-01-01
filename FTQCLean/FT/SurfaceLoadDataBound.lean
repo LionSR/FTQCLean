@@ -123,7 +123,7 @@ noncomputable def output {Ω Y : Type} [Fintype Ω] [DecidableEq Y] (b : Policy 
 def Accurate (K r : ℕ) (b : Policy n) (p ε : ℝ) : Prop :=
   ∀ {Ω Y : Type} [Fintype Ω] [Fintype Y] [DecidableEq Y] (P : Register.Logical.Circuit n Y k)
     (path : Ω → Finset (Location K r n k)) (L : FaultLabels Ω K r n k)
-    (μ : Ω → ℝ), (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
+    (μ : Ω → ℝ), (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) (fun _ => p) →
     ∀ x, IsProbDist (output hk fit b P path L μ x) ∧
       statDist (output hk fit b P path L μ x) (P.law (Register.Logical.ket x)) ≤ ε
 
@@ -198,7 +198,7 @@ theorem necessary (hp : 0 < p) (h : p ≤ Buffered.rate) :
   intro n B ε hn fit pos small ok
   obtain ⟨K,r,b,hb,a⟩ := ok
   obtain ⟨P,reads⟩ := exists_reader n
-  let Z : Location K r n n → Stamp := fun _ => Initialization.Patch.pulse
+  let Z : Location K r n n → Stamp := fun _ => Memory.Extraction.xStamp
   refine need (environment hn fit P b Z hp.le u) b.data hn pos small hb ?_
   intro x
   rw [← represented hn fit P b Z hp.le u, ← reads x]

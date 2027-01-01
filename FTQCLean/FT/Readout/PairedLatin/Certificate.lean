@@ -34,7 +34,7 @@ theorem clock (B : OrderedBooking V I d) (hd : 0 < d)
     intro j hj
     by_contra hh
     simp only [not_or] at hh
-    simp [checkRows, Checks.rows, bit, hh.1, hh.2.1, hh.2.2] at hj
+    simp [checkRows, Checks.rows, F2.indicator, hh.1, hh.2.1, hh.2.2] at hj
   obtain ⟨τ, ht⟩ := B.clock hd h ho
   exact ⟨τ, by simp [CheckClock.copies, ht]⟩
 
@@ -78,11 +78,11 @@ theorem common_obstruction {I : Type*} [Fintype I] {p : I → Piece (Vertex H D 
       exact Or.inr (Or.inr (mem_map.mpr ⟨z, mem_univ _, rfl⟩))
     rcases ha with h | h | h
     · exact mem_support.mpr (Or.inl (by
-        simp [checkRows, Checks.rows, bit, h, disjoint_left.mp hv.2.1 h]))
+        simp [checkRows, Checks.rows, F2.indicator, h, disjoint_left.mp hv.2.1 h]))
     · exact mem_support.mpr (Or.inr (by
-        simp [checkRows, Checks.rows, bit, h, disjoint_left.mp hv.2.2 h]))
+        simp [checkRows, Checks.rows, F2.indicator, h, disjoint_left.mp hv.2.2 h]))
     exact mem_support.mpr (Or.inl (by
-      simp [checkRows, Checks.rows, bit, h, disjoint_left.mp hv.2.1.symm h]))
+      simp [checkRows, Checks.rows, F2.indicator, h, disjoint_left.mp hv.2.1.symm h]))
   rw [← vertex_count hp hw, ← Fintype.card_fin d]
   exact Fintype.card_le_of_injective (fun j => (τ.link j i).2)
     (fun j k he => τ.data i j (h j) k (h k) he)

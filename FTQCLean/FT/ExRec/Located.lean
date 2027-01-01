@@ -462,7 +462,7 @@ theorem stdProtocol_statDist_out_le_thresholdRate (hd : S.DistGE (2 * t + 1)) (j
     {I : Type*} [Fintype I] {p : ℝ} (hp : 0 ≤ p)
     (ν : AdvNoise (((stdProtocol S L hd j₀).toLocated hd (stdLocations S L hd j₀)).ftCircuit c
       hdet) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) *
+    statDist ν.out (pointDistOn 0) ≤ (n + 2) *
       (thresholdRate ((stdExRecSize S L t).choose (t + 1)) t *
         (p / thresholdRate ((stdExRecSize S L t).choose (t + 1)) t) ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := stdProtocol_levelReduces hd j₀ c hdet I hp ν hν

@@ -32,8 +32,8 @@ def ForgetsInput (k : ℕ) (q : ℝ) : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ T : ℕ, ∀ (ι β : Type) [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β]
     (blk : ℕ → ι → β) (A : ℕ → β → Finset ι) (G : ℕ → β → KrausFamily (ι → ZMod 2) (ι → ZMod 2)),
     (∀ t b, IsGate (blockSet (blk t) b) (A t b) (G t b)) → (∀ t b, (A t b).card ≤ k) →
-    ∀ ρ σ : Op ι, ρ.PosSemidef → ρ.trace = 1 → σ.PosSemidef → σ.trace = 1 →
-    ∀ t, T ≤ t → ∀ (i : ι) (E : Op ι), IsLocal {i} E → IsEffect E →
+    ∀ ρ σ : QubitOp ι, ρ.PosSemidef → ρ.trace = 1 → σ.PosSemidef → σ.trace = 1 →
+    ∀ t, T ≤ t → ∀ (i : ι) (E : QubitOp ι), IsLocal {i} E → IsEffect E →
       |(E * run (fun _ _ => q) (fun t => layer (G t) univ.toList) ρ t).trace.re -
         (E * run (fun _ _ => q) (fun t => layer (G t) univ.toList) σ t).trace.re| ≤ ε
 

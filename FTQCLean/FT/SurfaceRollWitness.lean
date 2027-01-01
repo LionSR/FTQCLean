@@ -72,10 +72,10 @@ theorem tail (hp : 0 ≤ p) (h : p ≤ threshold) :
     Odds.chance p (Bad (m := m) b) ≤ Read.risk m Row.rate := by
   classical
   have u : p ≤ 1 := (Row.small hp (h.trans below)).1.trans (by norm_num)
-  have g : pathLaw (id : Finset (Scene m) → _) (weight p) = weight p := by
+  have g : fiberWeight (id : Finset (Scene m) → _) (weight p) = weight p := by
     funext L
-    simp [pathLaw, sum_filter]
-  have noise : IsLocalStochastic (pathLaw (id : Finset (Scene m) → _) (weight p))
+    simp [fiberWeight, sum_filter]
+  have noise : IsLocalStochastic (fiberWeight (id : Finset (Scene m) → _) (weight p))
       (fun _ => p) := by
     rw [g]
     exact isLocalStochastic_faultWeight (fun _ => hp) (fun _ => u)

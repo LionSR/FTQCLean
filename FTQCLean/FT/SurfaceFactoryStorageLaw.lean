@@ -43,7 +43,7 @@ end Draw
 namespace Plant
 
 variable {Ω Loc : Type} {path : Ω → Finset Loc} {K r : ℕ} {N₀ p : ℝ}
-  (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+  (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
 
 noncomputable def queued (ω : Ω) (c : Retry) :=
   Hold.prepare (Node.run (D c) ω) (fun i => (C c i).sample ω)
@@ -51,17 +51,17 @@ noncomputable def queued (ω : Ω) (c : Retry) :=
 noncomputable def flags (c : Retry) (t : Draw.Observed (records D C)) :=
   (Draw.all (queued D C (Draw.seed (records D C) t) c)).value (t.val.snd c).1
 
-def Lost (c : Retry) (u : Label) (t : Draw.Observed (records D C)) : Prop :=
+def Lost (c : Retry) (u : QRM15Point) (t : Draw.Observed (records D C)) : Prop :=
   flags D C c t u = none
 
-theorem lost_reject (c : Retry) (u : Label) (t : Draw.Observed (records D C))
+theorem lost_reject (c : Retry) (u : QRM15Point) (t : Draw.Observed (records D C))
     (h : Lost D C c u t) : Reject D C c t := by
   let ω := Draw.seed (records D C) t
   let f := flags D C c t
   have lost : f u = none := h
   exact Hold.check_erase (Node.run (D c) ω) lost (t.val.snd c).2
 
-theorem lost_cause (c : Retry) (u : Label) (t : Draw.Observed (records D C))
+theorem lost_cause (c : Retry) (u : QRM15Point) (t : Draw.Observed (records D C))
     (h : Lost D C c u t) : ∃ i, (D c (Hold.address u i)).Bad (Draw.seed (records D C) t) := by
   let ω := Draw.seed (records D C) t
   let F := Node.run (D c) ω
@@ -80,10 +80,10 @@ theorem lost_cause (c : Retry) (u : Label) (t : Draw.Observed (records D C))
 
 variable [DecidableEq Loc]
 
-noncomputable def reserved (c : Retry) (u : Label) :=
+noncomputable def reserved (c : Retry) (u : QRM15Point) :=
   univ.biUnion fun i => (D c (Hold.address u i)).region
 
-theorem lost_witness (c : Retry) (u : Label) (hp : 0 ≤ p) (small : p < threshold) :
+theorem lost_witness (c : Retry) (u : QRM15Point) (hp : 0 ≤ p) (small : p < threshold) :
     Witnessed (path ∘ Draw.seed (records D C)) (fun _ => p) (reserved D c u)
       (Lost D C c u) (Hold.delay u * cost p (K + 2)) := by
   let H := fun i => D c (Hold.address u i)
@@ -99,7 +99,7 @@ theorem lost_witness (c : Retry) (u : Label) (hp : 0 ≤ p) (small : p < thresho
 open scoped Classical in
 theorem prob_lost [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ}
     (hp : 0 ≤ p) (small : p < threshold) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (c : Retry) (u : Label) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (c : Retry) (u : QRM15Point) :
     ∑ t with Lost D C c u t, Draw.weightAt (records D C) μ t ≤
       Hold.delay u * cost p (K + 2) :=
   Witnessed.prob_le (Draw.weight_nonneg _ hμ) (by rwa [Draw.path_eq])
@@ -111,12 +111,13 @@ children in a single physically placed attempt. -/
 theorem prob_lost_set [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ} {B : ℕ}
     (L : Layout.Marks Ω Loc (K + 1) B) (e : Layout.Tree B K (r + 1) ↪ Loc)
     (hp : 0 ≤ p) (small : p < threshold) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (c : Retry) (S : Finset Label) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (c : Retry)
+    (S : Finset QRM15Point) :
     let A := Layout.node path L (r := r) e
     ∑ t with ∀ u ∈ S, Lost A C c u t, Draw.weightAt (records A C) μ t ≤
       ∏ u ∈ S, (Hold.delay u * cost p (K + 2)) := by
   intro A
-  have sep (i j : Label) (ne : i ≠ j) : Disjoint (reserved A c i) (reserved A c j) := by
+  have sep (i j : QRM15Point) (ne : i ≠ j) : Disjoint (reserved A c i) (reserved A c j) := by
     rw [reserved, reserved, disjoint_biUnion_left]
     intro u _
     rw [disjoint_biUnion_right]

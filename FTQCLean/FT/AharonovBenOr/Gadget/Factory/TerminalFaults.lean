@@ -81,7 +81,7 @@ theorem bankKet_outputAction_placeAt
 exactly the same amplitudes as selecting them afterward. In particular
 the physical wait cannot change a previously recorded symbol. -/
 theorem selectBoth_addressedWait (v : (R × Env) × Out → ℂ)
-    (tag : JointExtractionFault.Raw I p × JointExtractionFault.Raw I p)
+    (tag : AharonovBenOr.Raw I p × AharonovBenOr.Raw I p)
     (i : I) (K : Matrix Dit Dit ℂ) :
     selectBoth p tag.1 tag.2 (RecoveryLaneFault.outputAction
       (ManyBody.placeAt (dataAddress (p := p) i) K) v) =

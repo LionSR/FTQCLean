@@ -225,11 +225,11 @@ theorem rot_bound {εA εB : Fin 7 → ℝ} {s : ℝ} (hA : ∀ j, |Real.sin (ε
     (hB : ∀ j, |Real.sin (εB j)| ≤ s) (hs : 14 * s ≤ 1) {φ : (Fin 7 → F2) → ℂ}
     (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     ‖star φ ⬝ᵥ outR εA εB‖ ≤
-      Real.exp 1 * (14 * s) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by
+      Real.exp 1 * (14 * s) ^ 3 * Real.sqrt (vecNormSq φ * vecNormSq mag) := by
   have hs0 : 0 ≤ s := (abs_nonneg _).trans (hA 0)
   rw [outR_eq, dotProduct_sum]
   simp only [dotProduct_sum, dotProduct_smul, smul_eq_mul]
-  set R := Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag)
+  set R := Real.sqrt (vecNormSq φ * vecNormSq mag)
   calc _ ≤ ∑ TA : Finset (Fin 7), ∑ TB : Finset (Fin 7),
         ‖coefT εA TA * coefT εB TB * (star φ ⬝ᵥ out (sof TA TB))‖ :=
         (norm_sum_le _ _).trans (sum_le_sum fun TA _ => norm_sum_le _ _)
@@ -240,7 +240,7 @@ theorem rot_bound {εA εB : Fin 7 → ℝ} {s : ℝ} (hA : ∀ j, |Real.sin (ε
           split_ifs with h
           · exact mul_le_mul (mul_le_mul (norm_coefT hA TA) (norm_coefT hB TB) (norm_nonneg _)
               (pow_nonneg hs0 _)) ((CheckGSJBound.norm_dot_le _ _).trans (Real.sqrt_le_sqrt
-              (mul_le_mul_of_nonneg_left (sq_out_le _) (sum_nonneg fun _ _ => by positivity))))
+              (mul_le_mul_of_nonneg_left (sq_out_le _) (vecNormSq_nonneg _))))
               (norm_nonneg _) (by positivity)
           · have hc : (sof TA TB).card ≤ 2 := (card_union_le _ _).trans (by
               have := card_image_le (s := TA) (f := ztA)

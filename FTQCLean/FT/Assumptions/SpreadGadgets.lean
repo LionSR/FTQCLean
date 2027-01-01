@@ -403,7 +403,7 @@ noncomputable def lineRefinement (S : Fin m → Gate2 ℕ G) (obs : (ℕ → G) 
       · have : E x = 0 := hE.2 x fun h => hx (mem_image_of_mem _ h)
         simp [E', this]
     refine ⟨⟨E', hconf⟩, ?_⟩
-    change pointMass (obs _) = pointMass (obs _)
+    change pointDistOn (obs _) = pointDistOn (obs _)
     congr 2
     change (blockCircuit S _ obs).run E' = (blockCircuit S _ obs).run E
     rw [run_blockCircuit, run_blockCircuit]

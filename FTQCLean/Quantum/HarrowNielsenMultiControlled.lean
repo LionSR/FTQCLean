@@ -63,9 +63,9 @@ private theorem stateRob_of_two_branch_unnorm {X Y : Type*} [Fintype X] [Fintype
     (hev0_nn : 0 ≤ ev 0) (hev1_nn : 0 ≤ ev 1) (hev_sum : ev 0 + ev 1 = 1)
     (hg_orth : ∀ j k : Fin 2, star (g j) ⬝ᵥ g k = if j = k then 1 else 0)
     (hh_gram : ∀ j k : Fin 2, star (h j) ⬝ᵥ h k = if j = k then (ev j : ℂ) else 0) :
-    stateRob (pureMat (tvec (g 0) (h 0) + tvec (g 1) (h 1))) =
+    stateRob (pureProj (kronVec (g 0) (h 0) + kronVec (g 1) (h 1))) =
       (Real.sqrt (ev 0) + Real.sqrt (ev 1)) ^ 2 - 1 := by
-  let ψ : X × Y → ℂ := tvec (g 0) (h 0) + tvec (g 1) (h 1)
+  let ψ : X × Y → ℂ := kronVec (g 0) (h 0) + kronVec (g 1) (h 1)
   have hzero_of_ev0 : ∀ k : Fin 2, ev k = 0 → h k = 0 := by
     intro k hk0
     ext p
@@ -78,9 +78,9 @@ private theorem stateRob_of_two_branch_unnorm {X Y : Type*} [Fintype X] [Fintype
   rcases eq_or_lt_of_le hev0_nn with hev0_zero | hev0_pos
   · have hh0 : h 0 = 0 := hzero_of_ev0 0 hev0_zero.symm
     have hev1_1 : ev 1 = 1 := by linarith
-    have hψ1 : ψ = ∑ _k : Fin 1, ((1 : ℝ) : ℂ) • tvec (g 1) (h 1) := by
-      rw [Fin.sum_univ_one]; ext p; simp [ψ, hh0, tvec]
-    change stateRob (pureMat ψ) = _
+    have hψ1 : ψ = ∑ _k : Fin 1, ((1 : ℝ) : ℂ) • kronVec (g 1) (h 1) := by
+      rw [Fin.sum_univ_one]; ext p; simp [ψ, hh0, kronVec]
+    change stateRob (pureProj ψ) = _
     rw [hψ1, stateRob_pure_eq (s := fun _ : Fin 1 => (1 : ℝ)) (fun _ => by norm_num) (by simp)
       (e := fun _ => g 1) (fun j k => by fin_cases j; fin_cases k; simpa using hg_orth 1 1)
       (f := fun _ => h 1)
@@ -90,9 +90,9 @@ private theorem stateRob_of_two_branch_unnorm {X Y : Type*} [Fintype X] [Fintype
   · rcases eq_or_lt_of_le hev1_nn with hev1_zero | hev1_pos
     · have hh1 : h 1 = 0 := hzero_of_ev0 1 hev1_zero.symm
       have hev0_1 : ev 0 = 1 := by linarith
-      have hψ1 : ψ = ∑ _k : Fin 1, ((1 : ℝ) : ℂ) • tvec (g 0) (h 0) := by
-        rw [Fin.sum_univ_one]; ext p; simp [ψ, hh1, tvec]
-      change stateRob (pureMat ψ) = _
+      have hψ1 : ψ = ∑ _k : Fin 1, ((1 : ℝ) : ℂ) • kronVec (g 0) (h 0) := by
+        rw [Fin.sum_univ_one]; ext p; simp [ψ, hh1, kronVec]
+      change stateRob (pureProj ψ) = _
       rw [hψ1, stateRob_pure_eq (s := fun _ : Fin 1 => (1 : ℝ)) (fun _ => by norm_num) (by simp)
         (e := fun _ => g 0) (fun j k => by fin_cases j; fin_cases k; simpa using hg_orth 0 0)
         (f := fun _ => h 0)
@@ -118,18 +118,18 @@ private theorem stateRob_of_two_branch_unnorm {X Y : Type*} [Fintype X] [Fintype
             Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 hj_pos).ne'
           rw [← hsq]; field_simp
         · simp [hjk]
-      have hψ2 : ψ = ∑ k : Fin 2, (s k : ℂ) • tvec (g k) (f k) := by
+      have hψ2 : ψ = ∑ k : Fin 2, (s k : ℂ) • kronVec (g k) (f k) := by
         rw [Fin.sum_univ_two]
-        have hterm : ∀ k : Fin 2, (s k : ℂ) • tvec (g k) (f k) = tvec (g k) (h k) := by
+        have hterm : ∀ k : Fin 2, (s k : ℂ) • kronVec (g k) (f k) = kronVec (g k) (h k) := by
           intro k
           have hk_pos : 0 < ev k := by fin_cases k <;> assumption
           have hne : ((Real.sqrt (ev k) : ℝ) : ℂ) ≠ 0 :=
             Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 hk_pos).ne'
           ext ⟨x, y⟩
-          simp only [s, f, tvec, Pi.smul_apply, smul_eq_mul]
+          simp only [s, f, kronVec, Pi.smul_apply, smul_eq_mul]
           field_simp
         rw [hterm 0, hterm 1]
-      change stateRob (pureMat ψ) = _
+      change stateRob (pureProj ψ) = _
       rw [hψ2, stateRob_pure_eq hs_nn hs_sq hg_orth hf_orth, Fin.sum_univ_two]
 
 /-- Exact state robustness of a general (possibly unbalanced) two-branch pure bipartite state
@@ -141,7 +141,7 @@ theorem stateRob_pure_two_branch_general {X Y : Type*} [Fintype X] [Fintype Y]
     (hu00 : star u₀ ⬝ᵥ u₀ = 1) (hu11 : star u₁ ⬝ᵥ u₁ = 1)
     (hu01 : star u₀ ⬝ᵥ u₁ = 0) (hu10 : star u₁ ⬝ᵥ u₀ = 0)
     (hv00 : star v₀ ⬝ᵥ v₀ = 1) (hv11 : star v₁ ⬝ᵥ v₁ = 1) :
-    stateRob (pureMat ((c₀ : ℂ) • tvec u₀ v₀ + (c₁ : ℂ) • tvec u₁ v₁)) =
+    stateRob (pureProj ((c₀ : ℂ) • kronVec u₀ v₀ + (c₁ : ℂ) • kronVec u₁ v₁)) =
       2 * c₀ * c₁ * Real.sqrt (1 - ‖star v₀ ⬝ᵥ v₁‖ ^ 2) := by
   set z : ℂ := star v₀ ⬝ᵥ v₁
   set r : ℝ := ‖z‖
@@ -284,8 +284,8 @@ theorem stateRob_pure_two_branch_general {X Y : Type*} [Fintype X] [Fintype Y]
       ((Q 0 j * c₀ : ℝ) : ℂ) * ((Q 1 k * c₁ : ℝ) : ℂ) * hv01_w +
       ((Q 1 j * c₁ : ℝ) : ℂ) * ((Q 0 k * c₀ : ℝ) : ℂ) * hv10_w +
       ((Q 1 j * c₁ : ℝ) : ℂ) * ((Q 1 k * c₁ : ℝ) : ℂ) * hω_u'
-  let ψ : X × Y → ℂ := (c₀ : ℂ) • tvec u₀ v₀ + (c₁ : ℂ) • tvec u₁ v₁
-  have hψ_eq : ψ = tvec (g 0) (h 0) + tvec (g 1) (h 1) := by
+  let ψ : X × Y → ℂ := (c₀ : ℂ) • kronVec u₀ v₀ + (c₁ : ℂ) • kronVec u₁ v₁
+  have hψ_eq : ψ = kronVec (g 0) (h 0) + kronVec (g 1) (h 1) := by
     have h00 : Q 0 0 * Q 0 0 + Q 0 1 * Q 0 1 = 1 := by
       simpa [Matrix.mul_apply, transpose_apply, Fin.sum_univ_two] using
         congrFun (congrFun hQ_right 0) 0
@@ -299,7 +299,7 @@ theorem stateRob_pure_two_branch_general {X Y : Type*} [Fintype X] [Fintype Y]
     have h11c : (Q 1 0 : ℂ) * Q 1 0 + (Q 1 1 : ℂ) * Q 1 1 = 1 := by exact_mod_cast h11
     have h01c : (Q 0 0 : ℂ) * Q 1 0 + (Q 0 1 : ℂ) * Q 1 1 = 0 := by exact_mod_cast h01
     ext ⟨x, y⟩
-    simp only [ψ, Pi.add_apply, Pi.smul_apply, tvec, g, h, u₁', v₁', smul_eq_mul,
+    simp only [ψ, Pi.add_apply, Pi.smul_apply, kronVec, g, h, u₁', v₁', smul_eq_mul,
       Complex.ofReal_mul]
     linear_combination
       -(c₀ : ℂ) * u₀ x * v₀ y * h00c - (c₁ : ℂ) * (ω * u₁ x) * (star ω * v₁ y) * h11c -
@@ -314,7 +314,7 @@ theorem stateRob_pure_two_branch_general {X Y : Type*} [Fintype X] [Fintype Y]
         show c₀ ^ 2 * c₁ ^ 2 * (1 - r ^ 2) = (c₀ * c₁) ^ 2 * (1 - r ^ 2) by ring,
         Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (mul_nonneg hc₀ hc₁)]
     nlinarith [h1, h2, hprod_sqrt, hev_sum]
-  change stateRob (pureMat ψ) = 2 * c₀ * c₁ * Real.sqrt (1 - r ^ 2)
+  change stateRob (pureProj ψ) = 2 * c₀ * c₁ * Real.sqrt (1 - r ^ 2)
   rw [hψ_eq, ← hval]
   exact stateRob_of_two_branch_unnorm hev0_nn hev1_nn hev_sum hg_orth hh_gram
 
@@ -463,8 +463,8 @@ theorem stateRob_choiState_multiCGate {A B : Type*} [Fintype A] [Fintype B]
     rw [Real.sq_sqrt (div_nonneg hm1_pos.le hm_pos.le),
       Real.sq_sqrt (div_nonneg zero_le_one hm_pos.le)]
     field_simp; ring
-  let ψ : (A × A) × (B × B) → ℂ := (c₀ : ℂ) • tvec u₀ v₀ + (c₁ : ℂ) • tvec u₁ v₁
-  have hchoi : choiState (krausOp (multiCGate a₀ V)) = pureMat ψ := by
+  let ψ : (A × A) × (B × B) → ℂ := (c₀ : ℂ) • kronVec u₀ v₀ + (c₁ : ℂ) • kronVec u₁ v₁
+  have hchoi : choiState (krausOp (multiCGate a₀ V)) = pureProj ψ := by
     rw [choiState_krausOp]
     have hop : opVec (multiCGate a₀ V) = ((Real.sqrt (m * d) : ℝ) : ℂ) • ψ := by
       have hsq_md : ((Real.sqrt (m * d) : ℝ) : ℂ) =
@@ -484,7 +484,7 @@ theorem stateRob_choiState_multiCGate {A B : Type*} [Fintype A] [Fintype B]
       have hsd_ne : ((Real.sqrt d : ℝ) : ℂ) ≠ 0 :=
         Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 hd_pos).ne'
       ext ⟨⟨rA, a⟩, ⟨rB, b⟩⟩
-      simp only [opVec, multiCGate, ψ, Pi.smul_apply, Pi.add_apply, tvec, u₀, u₁, v₀, v₁, opVec1,
+      simp only [opVec, multiCGate, ψ, Pi.smul_apply, Pi.add_apply, kronVec, u₀, u₁, v₀, v₁, opVec1,
         Matrix.add_apply, kroneckerMap_apply, Matrix.sub_apply, Matrix.one_apply,
         Matrix.single_apply, smul_eq_mul, hsq_md]
       by_cases h1 : rA = a
@@ -513,7 +513,7 @@ theorem stateRob_choiState_multiCGate {A B : Type*} [Fintype A] [Fintype B]
         simp [h1, Ne.symm h1, hne_pair, hnot_eq]
     rw [hop]
     ext p q
-    simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, Pi.smul_apply, Pi.star_apply,
+    simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, Pi.smul_apply, Pi.star_apply,
       smul_eq_mul, Complex.star_def]
     have hsq_md : ((Real.sqrt (m * d) : ℝ) : ℂ) * ((Real.sqrt (m * d) : ℝ) : ℂ) =
         ((Fintype.card A : ℂ) * (Fintype.card B : ℂ)) := by
@@ -654,23 +654,23 @@ theorem sqrt_one_sub_sq_norm_expect_le_opGlobalRob_multiCGate {A B : Type*} [Fin
     have hne : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by norm_num)).ne'
     rw [h11]; field_simp
-  have hα : IsDensity (pureMat plusA) :=
-    ⟨Matrix.posSemidef_vecMulVec_self_star plusA, by rw [trace_pureMat, hplus_u]⟩
-  have hβ : IsDensity (pureMat x) :=
-    ⟨Matrix.posSemidef_vecMulVec_self_star x, by rw [trace_pureMat, hx]⟩
+  have hα : IsDensity (pureProj plusA) :=
+    ⟨Matrix.posSemidef_vecMulVec_self_star plusA, by rw [trace_pureProj, hplus_u]⟩
+  have hβ : IsDensity (pureProj x) :=
+    ⟨Matrix.posSemidef_vecMulVec_self_star x, by rw [trace_pureProj, hx]⟩
   have hne_glob : {t : ℝ | 0 ≤ t ∧ ∃ F : OpMap A B,
       IsCPTP F ∧ IsSepCP (krausOp (multiCGate a₀ V) + (t : ℂ) • F)}.Nonempty := by
     obtain ⟨F, hF, hS⟩ := exists_sepCPTP_multiCGate_one a₀ hV
     exact ⟨1, by norm_num, F, hF.isCPTP, hS⟩
   have hmono := globalStateRob_apply_prod_le_opGlobalRob
     (isCPTP_krausOp_of_unitary (multiCGate_mem_unitary a₀ hV)) hα hβ hne_glob
-  let ψ : A × B → ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (tvec u₀ x + tvec u₁ (V *ᵥ x))
-  have hact : krausOp (multiCGate a₀ V) (pureMat plusA ⊗ₖ pureMat x) = pureMat ψ := by
-    rw [← pureMat_tvec]
-    have hmv : multiCGate a₀ V *ᵥ tvec plusA x = ψ := by
+  let ψ : A × B → ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (kronVec u₀ x + kronVec u₁ (V *ᵥ x))
+  have hact : krausOp (multiCGate a₀ V) (pureProj plusA ⊗ₖ pureProj x) = pureProj ψ := by
+    rw [← pureProj_kronVec]
+    have hmv : multiCGate a₀ V *ᵥ kronVec plusA x = ψ := by
       ext ⟨a, b⟩
       simp only [mulVec, dotProduct, Fintype.sum_prod_type, multiCGate, Matrix.add_apply,
-        Matrix.sub_apply, kroneckerMap_apply, Matrix.single_apply, Matrix.one_apply, tvec, plusA,
+        Matrix.sub_apply, kroneckerMap_apply, Matrix.single_apply, Matrix.one_apply, kronVec, plusA,
         u₀, u₁, ψ, Pi.smul_apply, Pi.add_apply, Pi.single_apply, smul_eq_mul]
       rw [Finset.sum_eq_single a]
       · by_cases ha : a = a₀
@@ -689,26 +689,26 @@ theorem sqrt_one_sub_sq_norm_expect_le_opGlobalRob_multiCGate {A B : Type*} [Fin
         simp [Ne.symm ha', hnot]
       · intro h; exact absurd (Finset.mem_univ _) h
     ext p q
-    simp only [krausOp_apply, pureMat, Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply,
+    simp only [krausOp_apply, pureProj, Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply,
       Pi.star_apply]
     have hlhs : ∑ r : A × B,
-        (∑ s : A × B, multiCGate a₀ V p s * (tvec plusA x s * star (tvec plusA x r))) *
+        (∑ s : A × B, multiCGate a₀ V p s * (kronVec plusA x s * star (kronVec plusA x r))) *
           star (multiCGate a₀ V q r) =
-        (∑ s : A × B, multiCGate a₀ V p s * tvec plusA x s) *
-          star (∑ r : A × B, multiCGate a₀ V q r * tvec plusA x r) := by
+        (∑ s : A × B, multiCGate a₀ V p s * kronVec plusA x s) *
+          star (∑ r : A × B, multiCGate a₀ V q r * kronVec plusA x r) := by
       rw [star_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun r _ => ?_
       rw [star_mul', Finset.sum_mul, Finset.sum_mul]
       refine Finset.sum_congr rfl fun s _ => by ring
     rw [hlhs]
-    change (multiCGate a₀ V *ᵥ tvec plusA x) p * star ((multiCGate a₀ V *ᵥ tvec plusA x) q) =
+    change (multiCGate a₀ V *ᵥ kronVec plusA x) p * star ((multiCGate a₀ V *ᵥ kronVec plusA x) q) =
       ψ p * star (ψ q)
     rw [hmv]
   have hVx_u : star (V *ᵥ x) ⬝ᵥ (V *ᵥ x) = 1 := by
     have hVV : Vᴴ * V = 1 := Matrix.mem_unitaryGroup_iff'.mp hV
     rw [Matrix.star_mulVec, dotProduct_mulVec, vecMul_vecMul, hVV, Matrix.vecMul_one]
     exact hx
-  have hrob : globalStateRob (pureMat ψ) = Real.sqrt (1 - ‖star x ⬝ᵥ (V *ᵥ x)‖ ^ 2) :=
+  have hrob : globalStateRob (pureProj ψ) = Real.sqrt (1 - ‖star x ⬝ᵥ (V *ᵥ x)‖ ^ 2) :=
     globalStateRob_pure_two_branch hu00 hu11 hu01 hu10 hx hVx_u
   rwa [hact, hrob] at hmono
 

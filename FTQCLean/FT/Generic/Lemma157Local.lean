@@ -144,20 +144,6 @@ section Tens
 
 variable {L S : Type}
 
-/-- **The product of a vector of the logical register and a vector of the syndromes.** -/
-def tens (v : L → ℂ) (u : S → ℂ) : L × S → ℂ := fun x => v x.1 * u x.2
-
-theorem kronecker_mulVec_tens [Fintype L] [Fintype S] (X : Matrix L L ℂ) (Y : Matrix S S ℂ)
-    (v : L → ℂ) (u : S → ℂ) : (X ⊗ₖ Y) *ᵥ tens v u = tens (X *ᵥ v) (Y *ᵥ u) := by
-  funext x
-  simp only [mulVec, dotProduct, tens, kroneckerMap_apply, Fintype.sum_prod_type]
-  rw [sum_mul_sum]
-  exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => mul_mul_mul_comm _ _ _ _
-
-theorem tens_zero (v : L → ℂ) : tens v (0 : S → ℂ) = 0 := by
-  funext x
-  exact mul_zero _
-
 /-- **Every operator with outputs passing a filter of the syndromes** is a combination of logical
 operators times operators on the syndromes with outputs passing the filter. -/
 theorem mem_prodSub_single [Fintype L] [DecidableEq L] [Fintype S] {Fo : Matrix S S ℂ}

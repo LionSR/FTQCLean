@@ -63,7 +63,7 @@ theorem unit_tvDist_scaled (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : 
     (hP : 0 ≤ P) (hH : 0 ≤ H) (hz : 0 ≤ z) (hz1 : z ≤ 1)
     (hpP : p ≤ z * P) (hhH : h ≤ z * H) (ht : 1 ≤ t)
     (hl : 4 * (tiltSum t + 2) * load b P H (tiltSum t) ≤ 5) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       4 * (T + 2) * (m + 1) / t ^ (m + 1) * z ^ ((m + 2) / 2) := by
   obtain ⟨ε,he,he1,hrow⟩ := row_strict_of_load ht hl
   have ht0 : 0 < t := by linarith
@@ -89,7 +89,7 @@ theorem unit_tvDist_scaled (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : 
 theorem unit_tvDist_interpolate (hp : 0 ≤ p) (hh : 0 ≤ h) (hhp : h ≤ p)
     (hP : 0 < P) (hP1 : P ≤ 1) (hpP : p ≤ P)
     (ht : 3 ≤ t) (hl : 352 * P * (t + 3) ^ 2 ≤ 5) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       4 * (T + 2) * (m + 1) / t ^ (m + 1) * (p / P) ^ ((m + 2) / 2) := by
   have hle : p ≤ p / P * P := (div_mul_cancel₀ p hP.ne').symm.le
   refine unit_tvDist_scaled hp (hpP.trans hP1) hh (hhp.trans (hpP.trans hP1)) hP.le hP.le

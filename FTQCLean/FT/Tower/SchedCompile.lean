@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Sched
 import FTQCLean.FT.Tower.UnencodeWellFormed
+import FTQCLean.ForMathlib.NumberTheory.Elementary
 
 /-!
 # Schedules of one step of unencoding and the gaps of its wait completion
@@ -79,11 +80,6 @@ cardinality of the type. -/
 private theorem idxOf_lt_card {α : Type} [BEq α] [LawfulBEq α] [Fintype α] {l : List α}
     (h : l.Nodup) {a : α} (ha : a ∈ l) : l.idxOf a < Fintype.card α :=
   (List.idxOf_lt_length_of_mem ha).trans_le h.length_le_card
-
-/-- A time step in the window of `t` is before every time step in a later window. -/
-private theorem window_lt {D t t' a b : ℕ} (ha : a < D) (h : t < t') : D * t + a < D * t' + b :=
-  calc D * t + a < D * (t + 1) := by rw [mul_add, mul_one]; omega
-    _ ≤ D * t' + b := (Nat.mul_le_mul_left D h).trans (Nat.le_add_right _ _)
 
 namespace Gadgets
 
@@ -174,7 +170,7 @@ def step : (U.step Y).circ.frag.Sched where
       · replace hu := mem_support_op_inl_iff.1 hu
         replace hu' := mem_support_op_inl_iff.1 hu'
         rcases y with ⟨q, b⟩ | ⟨L₀, a⟩
-        · exact window_lt (hidx r) (h.1 q (mem_support_of_data_mem hu)
+        · exact Nat.mul_add_lt_of_lt (hidx r) (h.1 q (mem_support_of_data_mem hu)
             (mem_support_of_data_mem hu'))
         · exact absurd ((eq_of_anc_mem hu).trans (eq_of_anc_mem hu').symm) h.2
       · exact absurd hu inr_notMem_support_op_inl
@@ -193,7 +189,7 @@ def step : (U.step Y).circ.frag.Sched where
     · intro a ha b hb u _ _
       obtain ⟨⟨L, r⟩, -, rfl⟩ := List.mem_map.1 ha
       obtain ⟨⟨o, y⟩, -, rfl⟩ := List.mem_map.1 hb
-      exact window_lt (hidx r) (σ.time_lt_depth L)
+      exact Nat.mul_add_lt_of_lt (hidx r) (σ.time_lt_depth L)
 
 variable {U σ D hD}
 
@@ -214,7 +210,7 @@ theorem depth_step_le :
     (σ.step U D hD).depth ≤ D * σ.depth + Fintype.card U.frag.Loc := by
   refine Finset.sup_le fun x _ => ?_
   rcases x with ⟨L, r⟩ | ⟨o, y⟩
-  · have := window_lt (b := 0) ((G.idxOf_rectOrder_lt_rectBound r).trans_le hD)
+  · have := Nat.mul_add_lt_of_lt (y := 0) ((G.idxOf_rectOrder_lt_rectBound r).trans_le hD)
       (σ.time_lt_depth L)
     simp only [step_time_inl]
     omega
@@ -330,7 +326,7 @@ theorem wt_lt_time_own_step (hU : Fintype.card U.frag.Loc ≤ D)
       · exact absurd hl inr_notMem_support_op_inl
     · -- a location of a copy of the decoding gadget
       rcases l'' with ⟨L'', r''⟩ | ⟨o'', y''⟩
-      · have := window_lt (b := U.frag.order.idxOf y) (hidx r'') (σ.time_lt_depth L'')
+      · have := Nat.mul_add_lt_of_lt (y := U.frag.order.idxOf y) (hidx r'') (σ.time_lt_depth L'')
         simp only [step_time_inl, step_time_inr] at hlt'' ht this
         omega
       · have := hUidx y''

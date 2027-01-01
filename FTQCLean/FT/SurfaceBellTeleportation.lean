@@ -37,7 +37,7 @@ theorem perm_left {A : Type} {p : Triple I → Triple I} (hp : Function.Involuti
     constructor <;> rintro rfl <;> rw [hp]
   simp [Matrix.mul_apply, perm, signed, F2.sign, h, ite_mul]
 
-noncomputable def kernel (u v : (I → F2) → ℂ) : Op I :=
+noncomputable def kernel (u v : (I → F2) → ℂ) : QubitOp I :=
   Matrix.of fun b a => u a * v (b + a)
 
 theorem clean_kernel (u v : (I → F2) → ℂ) (r : Mask I) :

@@ -352,12 +352,12 @@ theorem reuse_placedInTime {T : SiteSpec (ℕ × Bool) Q Out} (hS : T.spec.IsSch
 
 /-- The preparation of `|0⟩` leaves its qubit in `|0⟩`. -/
 theorem place1_ket0bra_eq_zero (o : F2) {x : Fin 1 → F2} (h : x ≠ fun _ => default)
-    (y : Fin 1 → F2) : BlockCode.place1 (0 : Fin 1) (ket0bra o) x y = 0 := by
+    (y : Fin 1 → F2) : BlockCode.place1 (0 : Fin 1) (Matrix.single (0 : F2) o (1 : ℂ)) x y = 0 := by
   have hx : x 0 ≠ 0 := fun h0 => h (funext fun c => by
     obtain rfl : c = 0 := Subsingleton.elim _ _
     exact h0)
   rw [CompiledEC.place1_apply]
-  simp [ket0bra, hx]
+  simp [Ne.symm hx]
 
 /-- The preparation of `|0⟩` is a reset. -/
 theorem isReset_prep : (alph True fun _ => ()).IsReset (SSh.prep : SSh True) where

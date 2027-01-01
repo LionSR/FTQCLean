@@ -118,7 +118,7 @@ theorem cx1_eq_cxQ (c g : Fin 3) (k : Fin 7) : cx1 c g k = cxQ (c, k) (g, k) := 
   unfold cx1 cxQ
   congr 1
   funext v q
-  by_cases h : q = (g, k) <;> simp [cnot1Map, cxMap, h]
+  by_cases h : q = (g, k) <;> simp [cnot1Map, F2.cnotMap, h]
 
 theorem lift0_xw_single (i : Fin 7) (b : F2) :
     lift0 (xw (Pi.single i b)) = place1 ((0 : Fin 3), i) (xzMat b 0) := by
@@ -152,14 +152,14 @@ theorem lift0_xw_single (i : Fin 7) (b : F2) :
 theorem liftI_blkQ_ketBra (c : Fin 3) (ζ : (Fin 7 → F2) → ℂ) (x : Fin 7 → F2) :
     liftI (blkQ c) (SteaneCh.colOp ζ x) = resetV c ζ x := by
   ext w v
-  have hoff : OffImg (blkQ c) w v ↔ ∀ q : Fin 3 × Fin 7, q.1 ≠ c → w q = v q := by
+  have hoff : F2.EqOffRange (blkQ c) w v ↔ ∀ q : Fin 3 × Fin 7, q.1 ≠ c → w q = v q := by
     constructor
     · intro h q hq
       exact h q fun i hi => hq (by rw [← hi]; rfl)
     · intro h q hq
       exact h q fun hc => hq q.2 (by rw [← hc]; rfl)
   simp only [liftI, SteaneCh.colOp, resetV, Matrix.of_apply]
-  by_cases h1 : OffImg (blkQ c) w v
+  by_cases h1 : F2.EqOffRange (blkQ c) w v
   · rw [ite_eq_left h1]
     by_cases h2 : v ∘ blkQ c = x
     · rw [ite_eq_left h2, ite_eq_left ⟨h2, hoff.1 h1⟩]

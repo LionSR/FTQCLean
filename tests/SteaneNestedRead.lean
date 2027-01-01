@@ -12,6 +12,8 @@ open Steane713.Syndrome.PauliHistory Steane713.Syndrome.BareRead.Nested
 
 namespace SteaneNestedReadTests
 
+open Steane713.Ancilla.Preparation.Nested (Words)
+
 private def square (P : Bare.Label) : Seed := fun j k => if j < 2 ∧ k < 2 then P else 1
 
 private def four : Finset Site := {(0,0), (0,1), (1,0), (1,1)}
@@ -27,7 +29,7 @@ theorem sharp :
 /-- All mass moves to report one for this physical twice-encoded zero input. -/
 theorem wrong_output :
     let z : Unit → F2 → ℂ := fun _ => Pi.single 0 1
-    (∑ t : Unit, ∑ m : Raw, if display m = 1 then Complex.normSq
+    (∑ t : Unit, ∑ m : Words, if display m = 1 then Complex.normSq
       (Steane713.Syndrome.BareRead.Nested.branch .bit (square (Pauli.X ())) m z t) else 0) = 1 := by
   dsimp only
   rw [output, sharp.2.2.1]

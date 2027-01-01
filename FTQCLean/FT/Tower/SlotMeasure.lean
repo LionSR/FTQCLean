@@ -175,11 +175,11 @@ theorem Frag.recLaw_glue_tailFrag {Q₁ : Type} [Fintype Q₁] [DecidableEq Q₁
     rw [locOp_tailFrag, apply_ite (ManyBody.placeAlong _), ManyBody.placeAlong_zero,
       ManyBody.placeAlong_mul, Op.placeAlong_measProj _ _ _ (Op.placeAlong_toMatrix_Z _ _),
       hhad, hhad', Op.placeAlong_placeAt, hm]
-  rw [Frag.recLaw_eq_nsq, Frag.locOp_glue, ← mulVec_mulVec, placeAlong_inl_mulVec_vac, hP,
-    Frag.recLaw_eq_nsq]
+  rw [Frag.recLaw_eq_vecNormSq, Frag.locOp_glue, ← mulVec_mulVec, placeAlong_inl_mulVec_vac, hP,
+    Frag.recLaw_eq_vecNormSq]
   split_ifs
-  · rw [← mulVec_mulVec, nsq_measProj_hadamard_zeroExt]
-  · rw [zero_mulVec, nsq_zero, zero_mul]
+  · rw [← mulVec_mulVec, vecNormSq_measProj_hadamard_zeroExt]
+  · rw [zero_mulVec, vecNormSq_zero, zero_mul]
 
 end Tail
 

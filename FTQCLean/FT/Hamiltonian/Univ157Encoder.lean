@@ -123,7 +123,7 @@ theorem nprod_encK {K : Fin 18 → Bool → Matrix V7 V7 ℂ} (s : Fin 18 → Bo
 def inC (x : Bool) (z : V7) : Bool := decide (z = (Pi.single 2 (F2.ofBool x) : Fin 7 → F2))
 
 /-- The words of the codeword state of `x`. -/
-def cwC (x : Bool) (z : V7) : Bool := decide (Exact (fun i => boolOf (z i)) x)
+def cwC (x : Bool) (z : V7) : Bool := decide (Exact (fun i => F2.toBool (z i)) x)
 
 /-- The conditions of the encoder hold at the input words. -/
 theorem okW_encProg : ∀ x, okW encProg (inC x) = true := by

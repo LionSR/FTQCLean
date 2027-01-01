@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.LatticeSurgeryMergeIsometry
 import FTQCLean.FT.PatchRotationAllL
 import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.SurfaceGateSet
@@ -19,7 +20,7 @@ that this group is dense.
 
 ## Main results
 
-* `SurfaceUniversality.logT_enc`, `SurfaceUniversality.logS_enc`: the logical phase gates
+* `SurfaceUniversality.logT_encode`, `SurfaceUniversality.logS_encode`: the logical phase gates
   `T̄ = diag(1, e^{iπ/4})` and `S̄ = diag(1, i)` of a logical block act on the encoded qubit as
   the rotations `R_{π/8}` (the `T` gate `Clifford.tGate`) and `R_{π/4}` (the phase gate),
   up to a global phase.
@@ -53,10 +54,6 @@ section Logical
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The encoding `ψ(0) |0̄⟩ + ψ(1) |1̄⟩` of a one-qubit state in a logical block. -/
-noncomputable def enc (B : LogicalBlock ι) (ψ : F2 → ℂ) : (ι → F2) → ℂ :=
-  ψ 0 • B.ket 0 + ψ 1 • B.ket 1
-
 theorem rot_mulVec_zero (θ : ℝ) (ψ : F2 → ℂ) :
     (Qubit.rot θ *ᵥ ψ) 0 = Complex.exp (-(θ * Complex.I)) * ψ 0 := by
   simp [Qubit.rot, Matrix.mulVec_diagonal]
@@ -66,10 +63,11 @@ theorem rot_mulVec_one (θ : ℝ) (ψ : F2 → ℂ) :
   simp [Qubit.rot, Matrix.mulVec_diagonal, ZMod.val_one]
 
 /-- A phase `e^{iθ}` times the rotation `R_θ = diag(e^{-iθ}, e^{iθ})` is `diag(1, e^{2iθ})`. -/
-theorem enc_rot (B : LogicalBlock ι) (θ : ℝ) (ψ : F2 → ℂ) :
-    Complex.exp (θ * Complex.I) • enc B (Qubit.rot θ *ᵥ ψ) =
+theorem encode_rot (B : LogicalBlock ι) (θ : ℝ) (ψ : F2 → ℂ) :
+    Complex.exp (θ * Complex.I) • B.encode (Qubit.rot θ *ᵥ ψ) =
       ψ 0 • B.ket 0 + (Complex.exp ((2 * θ : ℝ) * Complex.I) * ψ 1) • B.ket 1 := by
-  rw [enc, rot_mulVec_zero, rot_mulVec_one, smul_add, smul_smul, smul_smul, ← mul_assoc,
+  rw [LogicalBlock.encode, rot_mulVec_zero, rot_mulVec_one, smul_add, smul_smul, smul_smul,
+    ← mul_assoc,
     ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero,
     one_mul]
   congr 3
@@ -78,19 +76,19 @@ theorem enc_rot (B : LogicalBlock ι) (θ : ℝ) (ψ : F2 → ℂ) :
 
 /-- **The logical `T̄` is the `T` gate on the encoded qubit**, up to the global phase
 `e^{iπ/8}`: `T̄ = diag(1, e^{iπ/4}) = e^{iπ/8} R_{π/8}`. -/
-theorem logT_enc (B : LogicalBlock ι) (ψ : F2 → ℂ) :
-    B.logT *ᵥ enc B ψ =
-      Complex.exp ((Real.pi / 8 : ℝ) * Complex.I) • enc B (Qubit.rot (Real.pi / 8) *ᵥ ψ) := by
-  rw [enc_rot, enc, B.logT_mulVec_superpos]
+theorem logT_encode (B : LogicalBlock ι) (ψ : F2 → ℂ) :
+    B.logT *ᵥ B.encode ψ =
+      Complex.exp ((Real.pi / 8 : ℝ) * Complex.I) • B.encode (Qubit.rot (Real.pi / 8) *ᵥ ψ) := by
+  rw [encode_rot, LogicalBlock.encode, B.logT_mulVec_superpos]
   congr 4
   ring_nf
 
 /-- **The logical `S̄` is the phase gate on the encoded qubit**, up to the global phase
 `e^{iπ/4}`: `S̄ = diag(1, i) = e^{iπ/4} R_{π/4}`. -/
-theorem logS_enc (B : LogicalBlock ι) (ψ : F2 → ℂ) :
-    B.logS *ᵥ enc B ψ =
-      Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) • enc B (Qubit.rot (Real.pi / 4) *ᵥ ψ) := by
-  rw [enc_rot, enc, B.logS_mulVec_superpos]
+theorem logS_encode (B : LogicalBlock ι) (ψ : F2 → ℂ) :
+    B.logS *ᵥ B.encode ψ =
+      Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) • B.encode (Qubit.rot (Real.pi / 4) *ᵥ ψ) := by
+  rw [encode_rot, LogicalBlock.encode, B.logS_mulVec_superpos]
   congr 2
   rw [show ((2 * (Real.pi / 4) : ℝ) : ℂ) = (Real.pi : ℂ) / 2 by push_cast; ring,
     Complex.exp_pi_div_two_mul_I]
@@ -133,8 +131,8 @@ theorem tGadget (m : ℕ) (m₁ m₂ : F2) (ψ : F2 → ℂ) :
       tInjectCorr (surfaceLogicalBlock m) (SurfaceQubit m) m₁ m₂ *ᵥ
           (Pauli.measProj (blockPauli 1 (surfaceLogicalBlockLeft m).logX) m₂ *ᵥ
             (Pauli.measProj (zzOp (surfaceLogicalBlock m) (surfaceLogicalBlockLeft m)) m₁ *ᵥ
-              tensorSum (enc (surfaceLogicalBlock m) ψ) (surfaceLogicalBlockLeft m).ketT)) =
-        c • tensorSum (enc (surfaceLogicalBlock m) (Qubit.rot (Real.pi / 8) *ᵥ ψ))
+              tensorSum ((surfaceLogicalBlock m).encode ψ) (surfaceLogicalBlockLeft m).ketT)) =
+        c • tensorSum ((surfaceLogicalBlock m).encode (Qubit.rot (Real.pi / 8) *ᵥ ψ))
           ((surfaceLogicalBlockLeft m).ketX m₂) := by
   refine ⟨(1 / 2 : ℂ) * (if m₁ = 0 then (1 : ℂ)
       else (-1 : ℂ) ^ m₂.val * Complex.exp ((Real.pi / 4 : ℝ) * Complex.I)) *
@@ -143,7 +141,8 @@ theorem tGadget (m : ℕ) (m₁ m₂ : F2) (ψ : F2 → ℂ) :
     split_ifs
     · exact one_ne_zero
     · exact mul_ne_zero (neg_one_pow_ne_zero _) (Complex.exp_ne_zero _)
-  · rw [enc, surfaceCode_latticeSurgeryT, ← enc, logT_enc, tensorSum_smul_left, smul_smul]
+  · rw [LogicalBlock.encode, surfaceCode_latticeSurgeryT, ← LogicalBlock.encode, logT_encode,
+      tensorSum_smul_left, smul_smul]
 
 /-- **`S` by Protocol 17.7.** Grow a `|0̄⟩ + i|1̄⟩` patch by a rough merge (outcome `m`), then
 teleport it into the data patch (outcomes `m₁`, `m₂`): the data patch ends in the encoding
@@ -154,9 +153,9 @@ theorem sGadget (m : ℕ) (n m₁ m₂ : F2) (ψ : F2 → ℂ) :
       sInjectCorr B (SurfaceQubit m ⊕ SurfaceQubit m) m₁ m₂ *ᵥ
           (Pauli.measProj (blockPauli 1 (grownBlock B B n).logX) m₂ *ᵥ
             (Pauli.measProj (zzOp B (grownBlock B B n)) m₁ *ᵥ
-              tensorSum (enc B ψ)
+              tensorSum (B.encode ψ)
                 (Pauli.measProj (xxOp B B) n *ᵥ tensorSum B.ketY (B.ket 0)))) =
-        c • tensorSum (enc B (Qubit.rot (Real.pi / 4) *ᵥ ψ)) ((grownBlock B B n).ketX m₂) := by
+        c • tensorSum (B.encode (Qubit.rot (Real.pi / 4) *ᵥ ψ)) ((grownBlock B B n).ketX m₂) := by
   intro B
   refine ⟨((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((1 / 2 : ℂ) *
       (if m₁ = 0 then (1 : ℂ) else (-1 : ℂ) ^ m₂.val * Complex.I)) *
@@ -166,7 +165,8 @@ theorem sGadget (m : ℕ) (n m₁ m₂ : F2) (ψ : F2 → ℂ) :
     split_ifs
     · exact one_ne_zero
     · exact mul_ne_zero (neg_one_pow_ne_zero _) Complex.I_ne_zero
-  · rw [enc, protocol_17_7, ← enc, logS_enc, tensorSum_smul_left, smul_smul]
+  · rw [LogicalBlock.encode, protocol_17_7, ← LogicalBlock.encode, logS_encode, tensorSum_smul_left,
+      smul_smul]
 
 /-- **`CNOT` by lattice surgery.** With the control patch `C`, an ancilla patch in `|+̄⟩` and
 the target patch `T`, measuring `Z̄_C Z̄_A`, `X̄_A X̄_T`, `Z̄_A` (outcomes `m₁`, `m₂`, `m₃`)
@@ -212,8 +212,8 @@ theorem surfaceGadgets_universal :
       tInjectCorr (surfaceLogicalBlock m) (SurfaceQubit m) m₁ m₂ *ᵥ
           (Pauli.measProj (blockPauli 1 (surfaceLogicalBlockLeft m).logX) m₂ *ᵥ
             (Pauli.measProj (zzOp (surfaceLogicalBlock m) (surfaceLogicalBlockLeft m)) m₁ *ᵥ
-              tensorSum (enc (surfaceLogicalBlock m) ψ) (surfaceLogicalBlockLeft m).ketT)) =
-        c • tensorSum (enc (surfaceLogicalBlock m) (Qubit.rot (Real.pi / 8) *ᵥ ψ))
+              tensorSum ((surfaceLogicalBlock m).encode ψ) (surfaceLogicalBlockLeft m).ketT)) =
+        c • tensorSum ((surfaceLogicalBlock m).encode (Qubit.rot (Real.pi / 8) *ᵥ ψ))
           ((surfaceLogicalBlockLeft m).ketX m₂)) ∧
     (∀ (m : ℕ) (n m₁ m₂ : F2) (ψ : F2 → ℂ), ∃ c : ℂ, c ≠ 0 ∧
       sInjectCorr (surfaceLogicalBlock m) (SurfaceQubit m ⊕ SurfaceQubit m) m₁ m₂ *ᵥ
@@ -221,10 +221,10 @@ theorem surfaceGadgets_universal :
               (grownBlock (surfaceLogicalBlock m) (surfaceLogicalBlock m) n).logX) m₂ *ᵥ
             (Pauli.measProj (zzOp (surfaceLogicalBlock m)
                 (grownBlock (surfaceLogicalBlock m) (surfaceLogicalBlock m) n)) m₁ *ᵥ
-              tensorSum (enc (surfaceLogicalBlock m) ψ)
+              tensorSum ((surfaceLogicalBlock m).encode ψ)
                 (Pauli.measProj (xxOp (surfaceLogicalBlock m) (surfaceLogicalBlock m)) n *ᵥ
                   tensorSum (surfaceLogicalBlock m).ketY ((surfaceLogicalBlock m).ket 0)))) =
-        c • tensorSum (enc (surfaceLogicalBlock m) (Qubit.rot (Real.pi / 4) *ᵥ ψ))
+        c • tensorSum ((surfaceLogicalBlock m).encode (Qubit.rot (Real.pi / 4) *ᵥ ψ))
           ((grownBlock (surfaceLogicalBlock m) (surfaceLogicalBlock m) n).ketX m₂)) ∧
     (∀ (m : ℕ) (m₁ m₂ m₃ : F2) (c : F2 → F2 → ℂ), ∃ k : ℂ, k ≠ 0 ∧
       Pauli.toMatrix (cnotCorr (surfaceLogicalBlock m) (SurfaceQubit m) (surfaceLogicalBlock m)

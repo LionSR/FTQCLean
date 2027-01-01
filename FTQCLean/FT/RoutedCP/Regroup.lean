@@ -161,7 +161,7 @@ theorem lreg_liftI_kronecker (G : Matrix (Q → F2) (Q → F2) ℂ)
     (A : Matrix (LQ Q R → Eb) (LQ Q R → Eb) ℂ) :
     lreg (liftI (fun q => ((q, none) : LQ Q R)) G ⊗ₖ A) = G ⊗ₖ envM 1 A := by
   refine lreg_kronecker (fun σ σ' => ?_) A
-  have h : OffImg (fun q => ((q, none) : LQ Q R)) σ σ' ↔ lanes σ = lanes σ' := by
+  have h : F2.EqOffRange (fun q => ((q, none) : LQ Q R)) σ σ' ↔ lanes σ = lanes σ' := by
     constructor
     · intro h
       funext q l
@@ -246,14 +246,14 @@ variable {α : Type} [DecidableEq α]
 
 /-- The basis map of a `CNOT` location; the identity for the other locations. -/
 def cxF : QK α → (α → F2) → α → F2
-  | .cx x y => cxMap x y
+  | .cx x y => F2.cnotMap x y
   | _ => id
 
 /-- **The three `CNOT`s of a `SWAP` exchange the two values.** -/
 theorem listComp_swapKs {x y : α} (h : x ≠ y) (σ : α → F2) :
     listComp cxF (swapKs x y) σ = σ ∘ Equiv.swap x y := by
   funext v
-  simp only [swapKs, listComp_cons, listComp_nil, Function.comp_apply, id, cxF, cxMap]
+  simp only [swapKs, listComp_cons, listComp_nil, Function.comp_apply, id, cxF, F2.cnotMap]
   by_cases hx : v = x
   · subst hx
     simp only [Equiv.swap_apply_left, Function.update_apply, h, h.symm, ite_true, ite_false]
@@ -273,9 +273,9 @@ theorem listComp_swapKs {x y : α} (h : x ≠ y) (σ : α → F2) :
 
 /-- **A `CNOT` conjugated by a `SWAP`** moves its target. -/
 theorem swap_conj_cxMap {A x y : α} (hxy : x ≠ y) (hAx : A ≠ x) (hAy : A ≠ y) :
-    listComp cxF (swapKs x y) ∘ cxMap A y ∘ listComp cxF (swapKs x y) = cxMap A x := by
+    listComp cxF (swapKs x y) ∘ F2.cnotMap A y ∘ listComp cxF (swapKs x y) = F2.cnotMap A x := by
   funext σ v
-  simp only [Function.comp_apply, listComp_swapKs hxy, cxMap, Function.update_apply]
+  simp only [Function.comp_apply, listComp_swapKs hxy, F2.cnotMap, Function.update_apply]
   by_cases hx : v = x
   · subst hx
     simp [Equiv.swap_apply_of_ne_of_ne hAx hAy]
@@ -294,7 +294,7 @@ def walkU (A : α) (p : List α) (d : α) : List (QK α) :=
 without repetition avoiding `A`. -/
 theorem listComp_walkU (A d : α) :
     ∀ (x : α) (p : List α), (x :: p).Nodup → A ∉ x :: p →
-      listComp cxF (walkU A (x :: p) d) = cxMap A x
+      listComp cxF (walkU A (x :: p) d) = F2.cnotMap A x
   | x, [], _, _ => by simp [walkU, cxF]
   | x, y :: p, hnd, hA => by
     have key : walkU A (x :: y :: p) d = swapKs x y ++ walkU A (y :: p) d ++ swapKs x y := by
@@ -373,7 +373,7 @@ by data qubit, are the `CNOT` from `a` to `b` times an operator on the environme
 theorem walk_ops {a b : Q} {P U L : List (QK (LQ Q R))} (hL : L = P ++ U)
     (hP : ∀ c ∈ P, ∃ y : LQ Q R, y.2 ≠ none ∧ c = .prep y)
     (hU : ∀ c ∈ U, ∃ x y, c = QK.cx x y)
-    (hcomp : listComp cxF U = cxMap ((a, none) : LQ Q R) (b, none))
+    (hcomp : listComp cxF U = F2.cnotMap ((a, none) : LQ Q R) (b, none))
     (F : Fin L.length → KFam ((LQ Q R → F2) × (LQ Q R → Eb)))
     (hprep : ∀ t y, L[t.val] = .prep y → ∀ k, IsBlockLocal ((F t).op k) {y})
     (hcx : ∀ t x y, L[t.val] = .cx x y → ∀ k, ∃ B, (F t).op k = cxQ x y ⊗ₖ B)
@@ -406,7 +406,7 @@ theorem walk_ops {a b : Q} {P U L : List (QK (LQ Q R))} (hL : L = P ++ U)
     obtain ⟨B₂, hB₂⟩ := h2
     rw [hmap, hcomp] at hB₂
     refine ⟨envM 1 B₂ * B₁, ?_⟩
-    rw [hp, map_mul, hB₁, hB₂, show DepthOne.permM (cxMap ((a, none) : LQ Q R) (b, none)) =
+    rw [hp, map_mul, hB₁, hB₂, show DepthOne.permM (F2.cnotMap ((a, none) : LQ Q R) (b, none)) =
       liftI (fun q => ((q, none) : LQ Q R)) (cxQ a b) from
         (liftI_cxQ (ι := fun q => ((q, none) : LQ Q R)) (fun _ _ h => congrArg Prod.fst h)
           a b).symm, lreg_liftI_kronecker,

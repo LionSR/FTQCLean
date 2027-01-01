@@ -294,8 +294,8 @@ theorem approxGates_isLocallyBounded [NormedAlgebra ℂ A] [NormOneClass A] {T :
   intro S
   refine (hloc S).trans (prod_le_prod₀ (fun l _ => sum_nonneg fun _ _ => norm_nonneg _)
     fun l _ => ?_)
-  have hblock : FaultPathExpansion.block (id : Fin T → Fin T) l = {l} := by
-    ext j; simp [FaultPathExpansion.mem_block]
+  have hblock : Fintype.fiber (id : Fin T → Fin T) l = {l} := by
+    ext j; simp [Fintype.mem_fiber]
   rw [hblock, sum_singleton, norm_errFactor_sub_one (hV l)]
   exact hδ l
 

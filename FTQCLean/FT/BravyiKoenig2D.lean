@@ -59,15 +59,11 @@ open BPT
 
 variable {L : ℕ}
 
-/-- The `ℓ^∞` distance of the grid. -/
-def gdist (p q : Fin L × Fin L) : ℕ := max (LocalCode.ad p.1.val q.1.val) (LocalCode.ad p.2.val
-    q.2.val)
-
-theorem isDist_gdist : IsDist (gdist (L := L)) where
-  refl _ := by simp only [gdist, LocalCode.ad, Nat.sub_self, add_zero, max_self]
-  symm _ _ := by simp only [gdist, LocalCode.ad_comm]
+theorem isDist_dist2D : IsDist (dist2D (L := L)) where
+  refl _ := by simp only [dist2D, LocalCode.ad, Nat.sub_self, add_zero, max_self]
+  symm _ _ := by simp only [dist2D, LocalCode.ad_comm]
   triangle p q k := by
-    simp only [gdist]
+    simp only [dist2D]
     have := LocalCode.ad_triangle p.1.val q.1.val k.1.val
     have := LocalCode.ad_triangle p.2.val q.2.val k.2.val
     omega
@@ -81,36 +77,36 @@ def corners (L s : ℕ) : Finset (Fin L × Fin L) :=
   Finset.univ.filter fun p => p.1.val % s = 0 ∧ p.2.val % s = 0
 
 /-- The tile interiors. -/
-def regA (L s a : ℕ) : Finset (Fin L × Fin L) := Finset.univ \ ball gdist a (lines L s)
+def regA (L s a : ℕ) : Finset (Fin L × Fin L) := Finset.univ \ ball dist2D a (lines L s)
 
 /-- The edges. -/
 def regB (L s a' b : ℕ) : Finset (Fin L × Fin L) :=
-  ball gdist a' (lines L s) \ ball gdist b (corners L s)
+  ball dist2D a' (lines L s) \ ball dist2D b (corners L s)
 
 /-- The corner neighbourhoods. -/
-def regC (L s c : ℕ) : Finset (Fin L × Fin L) := ball gdist c (corners L s)
+def regC (L s c : ℕ) : Finset (Fin L × Fin L) := ball dist2D c (corners L s)
 
 /-- **The covering inclusion**, by the triangle inequality alone. -/
 theorem key_subset {s a a' b c ρ : ℕ} (ha' : a + 3 * ρ ≤ a') (hc : b + 2 * ρ ≤ c) :
-    ball gdist ρ (Finset.univ \ regA L s a) ∩
-        ball gdist ρ (ball gdist ρ (Finset.univ \ regB L s a' b)) ⊆ regC L s c := by
+    ball dist2D ρ (Finset.univ \ regA L s a) ∩
+        ball dist2D ρ (ball dist2D ρ (Finset.univ \ regB L s a' b)) ⊆ regC L s c := by
   intro p hp
   obtain ⟨h1, h2⟩ := Finset.mem_inter.mp hp
   rw [regA, Finset.sdiff_sdiff_eq_self (Finset.subset_univ _)] at h1
-  have h1' := ball_ball isDist_gdist _ _ _ h1
-  have h2' := ball_ball isDist_gdist _ _ _ h2
+  have h1' := ball_ball isDist_dist2D _ _ _ h1
+  have h2' := ball_ball isDist_dist2D _ _ _ h2
   obtain ⟨g, hg, hpg⟩ := mem_ball.mp h1'
   obtain ⟨q, hq, hpq⟩ := mem_ball.mp h2'
   rw [regB, Finset.mem_sdiff, Finset.mem_sdiff] at hq
-  by_cases hqb : q ∈ ball gdist b (corners L s)
+  by_cases hqb : q ∈ ball dist2D b (corners L s)
   · obtain ⟨k, hk, hqk⟩ := mem_ball.mp hqb
     refine mem_ball.mpr ⟨k, hk, ?_⟩
-    have := isDist_gdist.triangle p q k
+    have := isDist_dist2D.triangle p q k
     omega
   · exfalso
     refine hq.2 ⟨mem_ball.mpr ⟨g, hg, ?_⟩, hqb⟩
-    have := isDist_gdist.triangle q p g
-    have := isDist_gdist.symm q p
+    have := isDist_dist2D.triangle q p g
+    have := isDist_dist2D.symm q p
     omega
 
 /-! ### Reading off the coordinates -/
@@ -122,30 +118,30 @@ theorem mem_corners {s : ℕ} {p : Fin L × Fin L} :
     p ∈ corners L s ↔ p.1.val % s = 0 ∧ p.2.val % s = 0 := by simp [corners]
 
 /-- A point outside `ball a lines` is more than `a` away from every vertical line. -/
-theorem lt_ad_fst {s a : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist a (lines L s)) {x : ℕ}
+theorem lt_ad_fst {s a : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball dist2D a (lines L s)) {x : ℕ}
     (hx : x < L) (hxs : x % s = 0) : a < LocalCode.ad p.1.val x := by
   by_contra h
   apply hp
   refine mem_ball.mpr ⟨(⟨x, hx⟩, p.2), mem_lines.mpr (Or.inl hxs), ?_⟩
-  simp only [gdist, LocalCode.ad] at h ⊢
+  simp only [dist2D, LocalCode.ad] at h ⊢
   omega
 
-theorem lt_ad_snd {s a : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist a (lines L s)) {y : ℕ}
+theorem lt_ad_snd {s a : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball dist2D a (lines L s)) {y : ℕ}
     (hy : y < L) (hys : y % s = 0) : a < LocalCode.ad p.2.val y := by
   by_contra h
   apply hp
   refine mem_ball.mpr ⟨(p.1, ⟨y, hy⟩), mem_lines.mpr (Or.inr hys), ?_⟩
-  simp only [gdist, LocalCode.ad] at h ⊢
+  simp only [dist2D, LocalCode.ad] at h ⊢
   omega
 
 /-- A point outside `ball b corners` is more than `b` away from every corner. -/
-theorem lt_max_ad {s b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist b (corners L s)) {x y : ℕ}
+theorem lt_max_ad {s b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball dist2D b (corners L s)) {x y : ℕ}
     (hx : x < L) (hy : y < L) (hxs : x % s = 0) (hys : y % s = 0) :
     b < max (LocalCode.ad p.1.val x) (LocalCode.ad p.2.val y) := by
   by_contra h
   apply hp
   exact mem_ball.mpr ⟨(⟨x, hx⟩, ⟨y, hy⟩), mem_corners.mpr ⟨hxs, hys⟩, by
-    simp only [gdist]
+    simp only [dist2D]
     omega⟩
 
 /-- Two distinct multiples of `s` are at least `s` apart. -/
@@ -240,14 +236,14 @@ def bPiece (L s a' b : ℕ) : Bool × ℕ × ℕ → Finset (Fin L × Fin L)
 
 /-- A point far from the corners and near the vertical line `x` is far from the corners of
 that line. -/
-theorem far_snd {s a' b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist b (corners L s))
+theorem far_snd {s a' b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball dist2D b (corners L s))
     {x y : ℕ} (hx : x < L) (hy : y < L) (hxs : x % s = 0) (hys : y % s = 0)
     (hpx : LocalCode.ad p.1.val x ≤ a') (hab : a' ≤ b) : b < LocalCode.ad p.2.val y := by
   rcases lt_max_iff.mp (lt_max_ad hp hx hy hxs hys) with h | h
   · omega
   · exact h
 
-theorem far_fst {s a' b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist b (corners L s))
+theorem far_fst {s a' b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball dist2D b (corners L s))
     {x y : ℕ} (hx : x < L) (hy : y < L) (hxs : x % s = 0) (hys : y % s = 0)
     (hpy : LocalCode.ad p.2.val y ≤ a') (hab : a' ≤ b) : b < LocalCode.ad p.1.val x := by
   rcases lt_max_iff.mp (lt_max_ad hp hx hy hxs hys) with h | h
@@ -334,7 +330,7 @@ theorem correctsErasure_regC {s c : ℕ} (hsc : 2 * c + r < s) (hcT : 2 * c + 1 
     intro p hp
     obtain ⟨g, hg, hpg⟩ := mem_ball.mp hp
     refine Finset.mem_biUnion.mpr ⟨g, hg, mem_cornerPiece.mpr ?_⟩
-    simp only [gdist, max_le_iff] at hpg
+    simp only [dist2D, max_le_iff] at hpg
     exact hpg
   refine correctsErasure_of_subset hsub
     (correctsErasure_biUnion_of_separated hloc hr _ _ (fun g _ => ?_) ?_)
@@ -378,8 +374,8 @@ theorem correctsErasure_regA {s a : ℕ} (hs : 0 < s) (har : r ≤ 2 * a) (hsT :
     obtain ⟨hpA, hp1, hp2⟩ := hp
     obtain ⟨hqA, hq1, hq2⟩ := hq
     -- the gap between points of two different tiles
-    have gap : ∀ (u v : Fin L × Fin L), u ∉ ball gdist a (lines L s) →
-        v ∉ ball gdist a (lines L s) →
+    have gap : ∀ (u v : Fin L × Fin L), u ∉ ball dist2D a (lines L s) →
+        v ∉ ball dist2D a (lines L s) →
         (u.1.val / s < v.1.val / s → u.1.val + r ≤ v.1.val) ∧
           (u.2.val / s < v.2.val / s → u.2.val + r ≤ v.2.val) := by
       intro u v hu hv
@@ -423,7 +419,7 @@ theorem correctsErasure_regB {s a' b : ℕ} (hs : 0 < s) (hab : a' + r ≤ b)
     have hp' := hp
     rw [regB, Finset.mem_sdiff] at hp'
     obtain ⟨g, hg, hpg⟩ := mem_ball.mp hp'.1
-    simp only [gdist, max_le_iff] at hpg
+    simp only [dist2D, max_le_iff] at hpg
     have d1 : p.1.val / s < L := lt_of_le_of_lt (Nat.div_le_self _ _) p.1.isLt
     have d2 : p.2.val / s < L := lt_of_le_of_lt (Nat.div_le_self _ _) p.2.isLt
     rcases mem_lines.mp hg with h | h
@@ -463,8 +459,8 @@ distance at least `d`, every logical unitary that spreads operators by at most `
 `ℓ^∞` distance acts as a logical Clifford gate (level two of the Clifford hierarchy), provided
 `8 (5 r + 10 ρ + 1) r² < d`. -/
 theorem logicalLevel_two_of_isLocal2D (hloc : IsLocal2D L r S) (hr : 1 ≤ r) (hd : S.DistGE d)
-    {ρ : ℕ} (hdρ : 8 * (5 * r + 10 * ρ + 1) * r ^ 2 < d) {U : Op (Fin L × Fin L)}
-    (hUl : IsLogical S.codeSpace U) (hU : IsLocal U (ball gdist ρ)) :
+    {ρ : ℕ} (hdρ : 8 * (5 * r + 10 * ρ + 1) * r ^ 2 < d) {U : QubitOp (Fin L × Fin L)}
+    (hUl : IsLogical S.codeSpace U) (hU : IsLocal U (ball dist2D ρ)) :
     LogicalLevel S.codeSpace (logicalPaulis S) 2 U := by
   have hsT : 5 * r + 10 * ρ + 1 ≤ 2 * (5 * r + 10 * ρ + 1) * r := by
     have := Nat.mul_le_mul_left (2 * (5 * r + 10 * ρ + 1)) hr
@@ -482,19 +478,19 @@ local stabilizer code of distance more than `8 (5 r + 10 D r' + 1) r²` is a log
 gate. -/
 theorem logicalLevel_two_of_circuit_isLocal2D (hloc : IsLocal2D L r S) (hr : 1 ≤ r)
     (hd : S.DistGE d) {r' : ℕ} {Ls : List (List (Gate (Fin L × Fin L)))}
-    (hLs : ∀ l ∈ Ls, IsLayer l ∧ HasDiam gdist r' l)
+    (hLs : ∀ l ∈ Ls, IsLayer l ∧ HasDiam dist2D r' l)
     (hdρ : 8 * (5 * r + 10 * (Ls.length * r') + 1) * r ^ 2 < d)
     (hUl : IsLogical S.codeSpace (circuitMat Ls)) :
     LogicalLevel S.codeSpace (logicalPaulis S) 2 (circuitMat Ls) :=
-  logicalLevel_two_of_isLocal2D hloc hr hd hdρ hUl (isLocal_circuitMat isDist_gdist hLs)
+  logicalLevel_two_of_isLocal2D hloc hr hd hdρ hUl (isLocal_circuitMat isDist_dist2D hLs)
 
 /-- **Rotated surface code.** On the rotated surface code of distance `2 m + 1`, every logical
 gate implemented by a unitary spreading operators by at most `ρ` is a logical Clifford gate as
 soon as `352 + 320 ρ < 2 m + 1`. -/
 theorem rotatedSurfaceCode_logicalLevel_two (m ρ : ℕ) (hm : 352 + 320 * ρ < 2 * m + 1)
-    {U : Op (Fin (2 * m + 1) × Fin (2 * m + 1))}
+    {U : QubitOp (Fin (2 * m + 1) × Fin (2 * m + 1))}
     (hUl : IsLogical (rotatedSurfaceCode m).toStabCode.codeSpace U)
-    (hU : IsLocal U (ball gdist ρ)) :
+    (hU : IsLocal U (ball dist2D ρ)) :
     LogicalLevel (rotatedSurfaceCode m).toStabCode.codeSpace
       (logicalPaulis (rotatedSurfaceCode m).toStabCode) 2 U := by
   refine logicalLevel_two_of_isLocal2D (d := 2 * m + 1)
@@ -506,8 +502,8 @@ theorem rotatedSurfaceCode_logicalLevel_two (m ρ : ℕ) (hm : 352 + 320 * ρ < 
 /-- **XZZX surface code.** The same statement for the XZZX surface code of distance
 `2 m + 1`. -/
 theorem xzzxSurfaceCode_logicalLevel_two (m ρ : ℕ) (hm : 352 + 320 * ρ < 2 * m + 1)
-    {U : Op (Fin (2 * m + 1) × Fin (2 * m + 1))}
-    (hUl : IsLogical (xzzxSurfaceCode m).codeSpace U) (hU : IsLocal U (ball gdist ρ)) :
+    {U : QubitOp (Fin (2 * m + 1) × Fin (2 * m + 1))}
+    (hUl : IsLogical (xzzxSurfaceCode m).codeSpace U) (hU : IsLocal U (ball dist2D ρ)) :
     LogicalLevel (xzzxSurfaceCode m).codeSpace (logicalPaulis (xzzxSurfaceCode m)) 2 U := by
   refine logicalLevel_two_of_isLocal2D (d := 2 * m + 1)
     (xzzxSurfaceCode_isLocal2D m) (by norm_num)

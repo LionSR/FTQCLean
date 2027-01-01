@@ -479,7 +479,8 @@ abbrev CountsS (Λ : RecLayout Loc Gd) (p : Loc → ℝ) (c d : ℕ) (r : ℝ) :
 /-- **The recursion with singleton halves is closed**: the failure families of every level-`m`
 gadget weigh at most `kbS c d r m`. -/
 theorem wt_fam_leS (hC : Λ.CountsS p c d r) : ∀ (m : ℕ) (g : Gd m),
-    wt p (Λ.fam m g).1 ≤ (kbS c d r m).1 ∧ wt p (Λ.fam m g).2 ≤ (kbS c d r m).2 := by
+    familyWeight p (Λ.fam m g).1 ≤ (kbS c d r m).1 ∧
+      familyWeight p (Λ.fam m g).2 ≤ (kbS c d r m).2 := by
   simpa only [Nat.cast_one, kbG_one] using wt_fam_leG hC
 
 end WeightS

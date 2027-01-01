@@ -66,7 +66,7 @@ theorem Repeated.bound {g i f s q α t : ℚ} {n : Exponents}
     (hlong : (∀ x, 0 < n .long x) ∨ ∀ μ u v,
       (repeatedGraph b m T S).lab μ = some s(u, v) → v - u ∈ directions b) :
     tvDist (repeatedLaw e S
-        (isPatchGraph_repeatedGraph.weightedBlossomDecoder n hn hlong)) (delta (some 0)) ≤
+        (isPatchGraph_repeatedGraph.weightedBlossomDecoder n hn hlong)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   obtain ⟨hα,hα1,-,ht⟩ := cert
   have h0 : (0 : ℝ) < α := by exact_mod_cast hα
@@ -90,7 +90,7 @@ theorem standard_firstPassage {P α t : ℚ}
     (cert : Repeated b P P P P 0 α t (repeatedStandardExp b))
     {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hP : p ≤ P) (hm : 1 ≤ m) :
     tvDist (repeatedLaw (standardRates p) ∅ (repeatedWeightedBlossomDecoder b m T))
-        (delta (some 0)) ≤ 10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
+        (pointDistOn (some 0)) ≤ 10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   refine cert.bound (isValid_standardRates hp hp1) ?_ hm
     (fun k x hk => by cases k <;> cases b <;> cases x <;> first | exact absurd rfl hk | decide)
     (Or.inr fun _ _ _ => sub_mem_directions_of_repeatedGraph)
@@ -101,7 +101,7 @@ the fixed integer weights 52–68 of the region decoder. -/
 theorem region_firstPassage {g i q α t : ℚ}
     (cert : Repeated b g i q (2 * q) 0 α t (repeatedRegionExp b))
     (he : e.IsValid) (hb : e.IsBounded g i q (2 * q) 0) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e ∅ (repeatedRegionBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e ∅ (repeatedRegionBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   refine cert.bound he ?_ hm
     (fun k x hk => by cases k <;> cases b <;> cases x <;> first | exact absurd rfl hk | decide)
@@ -114,7 +114,7 @@ theorem misreport_firstPassage {P α t : ℚ}
     (hg : e.gate ≤ P) (hi : e.idle ≤ P)
     (hM : e.project + e.misread ≤ P) (hP : e.prep ≤ P) (he : e.IsValid)
     (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e S (repeatedMisreportBlossomDecoder b m T S)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e S (repeatedMisreportBlossomDecoder b m T S)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   refine cert.bound he ?_ hm (fun k x _ => by cases b <;> cases k <;> cases x <;> decide)
     (Or.inl fun x => by cases b <;> cases x <;> decide)

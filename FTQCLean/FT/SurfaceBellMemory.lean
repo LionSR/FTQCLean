@@ -177,7 +177,7 @@ noncomputable def account (f : MemoryDraw m T) (a b : Sheet m) : Memory.Fault m 
 def memView (r : MemTape m T) : Memory.Tape m T := ((r.1, sz r.2), sx r.2)
 
 theorem terminal_on (d : EndDraw m) (c : Sheet m → Sheet m) (r a : Sheet m)
-    (K V : Op (Patches m)) (h : Scales (pa d.arrive * (K * pa a)) V) :
+    (K V : QubitOp (Patches m)) (h : Scales (pa d.arrive * (K * pa a)) V) :
     Scales (d.terminal c r * K * pa a) (pa d.release * (virtual (c r) r * V)) := by
   rw [Matrix.mul_assoc]
   refine ((d.terminal_scale c r).right _).trans ?_

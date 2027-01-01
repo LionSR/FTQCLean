@@ -175,7 +175,7 @@ in either sector has probability at most
 theorem exists_hgp_css_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc121 : 121 ≤ c)
     (hc : c ≤ r) (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
@@ -218,12 +218,12 @@ theorem exists_hgp_css_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc121 
   refine (Finset.sum_filter_or_le h.nonneg _ _).trans ?_
   rw [two_mul]
   refine add_le_add ?_ ?_
-  · rw [← sum_push_filter w Finset.toLeft (fun Φ =>
+  · rw [← sum_fiberWeight_filter Finset.toLeft w (fun Φ =>
       LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS (fun s => blin (Ms s)) Φ.toLeft ∨
         ∃ m ∈ Meas, NoisyMeasError (hgpHX H H) (stab H) decS (fun s => blin (Ms s)) decS₁ m Φ)]
     exact hmem t T ht1 ht β Ms a d ha1 hd1 ha hd Meas decS hdecS decS₁ hdecS₁ _ _
       (isLocalStochastic_toLeft h) fun _ => hp1 _
-  · rw [← sum_push_filter w Finset.toRight (fun Φ =>
+  · rw [← sum_fiberWeight_filter Finset.toRight w (fun Φ =>
       LogicalErrorG (bdiag (hgpHZ H H)) (bstab (stabZ H))
           (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
             (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)

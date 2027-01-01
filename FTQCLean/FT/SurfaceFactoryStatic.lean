@@ -57,7 +57,7 @@ theorem threshold (B : ℕ) {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff (B + 1 
             N * ((3 ^ r) ^ 4 * (B + 1 + 190012 * (K + 2) ^ 4)) ∧
           ∀ (path : Ω → Finset (Locations B K r (8 * k) s))
             (marks : Marks Ω (Locations B K r (8 * k) s) (K + 1) B) (μ : Ω → ℝ),
-            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
+            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) (fun _ => p) →
             ∀ ψ : Logical.State n, mass ψ = 1 →
               IsProbDist (output P sel path marks μ ψ) ∧ IsProbDist (P.law ψ) ∧
                 statDist (output P sel path marks μ ψ) (P.law ψ) ≤ ε := by

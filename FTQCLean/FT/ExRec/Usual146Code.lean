@@ -19,7 +19,7 @@ operators the words of the Hamming code outside it.
 
 * `Usual146.encProp_r₁`: the errors `X₁` and `X₁X₃` just after the `CNOT` from qubit `3` to
   qubit `1` of the encoder leave it as `X₁` and `X₁X₂X₃` (a `CNOT` carries `X` errors by its
-  basis map, `cxMap_add`).
+  basis map, `F2.cnotMap_add`).
 * `Usual146.gfun_add_e1_eq_zero`: one flipped bit in the record of the first copy suppresses the
   correction of the kept block; `Usual146.isSx_add_gfun`: with both records right, any `X` error
   of the kept block is corrected up to a stabilizer.
@@ -41,22 +41,11 @@ namespace Usual146
 
 open HilbertMB HilbertMB.MemEC HilbertMB.SteaneCh Hamming743
 
-/-- The `CNOT` carries a sum of basis words to the sum of their images: an `X` error `e` before
-it becomes the error `cxMap q q' e` after it. -/
-theorem cxMap_add {Q : Type} [DecidableEq Q] (q q' : Q) (σ e : Q → F2) :
-    cxMap q q' (σ + e) = cxMap q q' σ + cxMap q q' e := by
-  funext v
-  by_cases h : v = q'
-  · subst h
-    simp only [cxMap, Function.update_self, Pi.add_apply]
-    ring
-  · simp only [cxMap, Function.update_of_ne h, Pi.add_apply]
-
 /-- The basis map of the location `i` of the Steane encoder of `|0̄⟩`: that of its `CNOT`, the
 identity for its other locations. -/
 def encMap (i : ℕ) : (Fin 7 → F2) → Fin 7 → F2 :=
   match (encOp i : QOp (Fin 7) Unit) with
-  | .cx q q' => cxMap q q'
+  | .cx q q' => F2.cnotMap q q'
   | _ => id
 
 /-- **The `X` error at the end of the encoder** of an `X` error `e` just after its location

@@ -25,9 +25,9 @@ noncomputable section
 variable {T : Type} [Fintype T]
 
 theorem energy_add (u v : T → ℂ) :
-    energy (u + v) = energy u + energy v + 2 * (bracket u v).re := by
-  simp only [energy,bracket,Pi.add_apply,Complex.re_sum,Complex.sq_norm,Complex.normSq_add,
-    sum_add_distrib,← mul_sum]
+    vecNormSq (u + v) = vecNormSq u + vecNormSq v + 2 * (bracket u v).re := by
+  simp only [vecNormSq_eq_sum_norm_sq,bracket,Pi.add_apply,Complex.re_sum,Complex.sq_norm,
+    Complex.normSq_add,sum_add_distrib,← mul_sum]
 
 theorem bracket_add (u v w : T → ℂ) :
     bracket u (v + w) = bracket u v + bracket u w := by
@@ -36,12 +36,12 @@ theorem bracket_add (u v w : T → ℂ) :
 /-- Estimate the sum of two scores against the same input. -/
 private theorem two_scores {u v w : T → ℂ} {a b M W : ℝ}
     (hv : bracket u v = a) (hw : bracket u w = b)
-    (ha : energy v ≤ M * a) (hb : energy w ≤ M * b)
+    (ha : vecNormSq v ≤ M * a) (hb : vecNormSq w ≤ M * b)
     (hp : ‖bracket v w‖ ≤ W * ((a + b) / 2))
     (hM : 0 ≤ M) (hW : 0 ≤ W) :
-    a + b ≤ (M + W) * energy u := by
-  have hu := energy_nonneg u
-  have hh : energy (v + w) ≤ (M + W) * (a + b) := by
+    a + b ≤ (M + W) * vecNormSq u := by
+  have hu := vecNormSq_nonneg u
+  have hh : vecNormSq (v + w) ≤ (M + W) * (a + b) := by
     rw [energy_add]
     linarith only [ha,hb,(Complex.re_le_norm (bracket v w)).trans hp]
   have he := (cauchy u (v+w)).trans (mul_le_mul_of_nonneg_left hh hu)

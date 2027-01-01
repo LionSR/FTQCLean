@@ -63,8 +63,8 @@ theorem syn_lt (w : ℕ) : syn w < 2 ^ 3 :=
 theorem par_lt (w : ℕ) : par w < 2 ^ 1 :=
   combine_lt (by decide) w
 
-theorem nz_lt (x : ℕ) : nz x < 2 ^ 1 := by
-  unfold nz
+theorem nz_lt (x : ℕ) : Nat.nz x < 2 ^ 1 := by
+  unfold Nat.nz
   split_ifs <;> decide
 
 theorem syn_xor (a b : ℕ) : syn (a ^^^ b) = syn a ^^^ syn b :=
@@ -80,13 +80,13 @@ theorem blk_xor (a b k : ℕ) : blk (a ^^^ b) k = blk a k ^^^ blk b k := by
 theorem blk_lt (s k : ℕ) : blk s k < 2 ^ 7 :=
   Nat.mod_lt _ (by decide)
 
-theorem dec_eq : ∀ w < 2 ^ 7, dec w = par w ^^^ nz (syn w) := by
+theorem dec_eq : ∀ w < 2 ^ 7, dec w = par w ^^^ Nat.nz (syn w) := by
   decide
 
 theorem syn_corr : ∀ σ < 2 ^ 3, syn (corr σ) = σ := by
   decide
 
-theorem par_corr : ∀ σ < 2 ^ 3, par (corr σ) = nz σ := by
+theorem par_corr : ∀ σ < 2 ^ 3, par (corr σ) = Nat.nz σ := by
   decide
 
 theorem corr_lt : ∀ σ < 2 ^ 3, corr σ < 2 ^ 7 := by
@@ -94,7 +94,7 @@ theorem corr_lt : ∀ σ < 2 ^ 3, corr σ < 2 ^ 7 := by
 
 /-- Decoding a word after the correction of a syndrome `σ`. -/
 theorem dec_xor_corr {x σ : ℕ} (hx : x < 2 ^ 7) (hσ : σ < 2 ^ 3) :
-    dec (x ^^^ corr σ) = par x ^^^ nz σ ^^^ nz (syn x ^^^ σ) := by
+    dec (x ^^^ corr σ) = par x ^^^ Nat.nz σ ^^^ Nat.nz (syn x ^^^ σ) := by
   rw [dec_eq _ (Nat.xor_lt_two_pow hx (corr_lt σ hσ)), syn_xor, par_xor, syn_corr σ hσ,
     par_corr σ hσ]
 
@@ -103,7 +103,7 @@ carries the frame `corr σ` and which measured the syndrome `σ'` decodes to
 `par x + [σ ≠ 0] + [σ' + σ ≠ 0] + [syn x + σ' ≠ 0]`. -/
 theorem dec_frame {x σ σ' : ℕ} (hx : x < 2 ^ 7) (hσ : σ < 2 ^ 3) (hσ' : σ' < 2 ^ 3) :
     dec (x ^^^ corr σ ^^^ corr (σ' ^^^ syn (corr σ))) =
-      par x ^^^ nz σ ^^^ nz (σ' ^^^ σ) ^^^ nz (syn x ^^^ σ') := by
+      par x ^^^ Nat.nz σ ^^^ Nat.nz (σ' ^^^ σ) ^^^ Nat.nz (syn x ^^^ σ') := by
   rw [syn_corr σ hσ, dec_xor_corr (Nat.xor_lt_two_pow hx (corr_lt σ hσ))
     (Nat.xor_lt_two_pow hσ' hσ), par_xor, syn_xor, syn_corr σ hσ, par_corr σ hσ]
   have h : syn x ^^^ σ ^^^ (σ' ^^^ σ) = syn x ^^^ σ' := by xor_ac
@@ -113,7 +113,7 @@ theorem dec_frame {x σ σ' : ℕ} (hx : x < 2 ^ 7) (hσ : σ < 2 ^ 3) (hσ' : �
 theorem dec_frame₂ {x σ τ τ' : ℕ} (hx : x < 2 ^ 7) (hσ : σ < 2 ^ 3) (hτ : τ < 2 ^ 3)
     (hτ' : τ' < 2 ^ 3) :
     dec (x ^^^ (corr τ ^^^ corr σ) ^^^ corr (τ' ^^^ syn (corr τ ^^^ corr σ))) =
-      par x ^^^ nz τ ^^^ nz σ ^^^ nz (τ' ^^^ τ ^^^ σ) ^^^ nz (syn x ^^^ τ') := by
+      par x ^^^ Nat.nz τ ^^^ Nat.nz σ ^^^ Nat.nz (τ' ^^^ τ ^^^ σ) ^^^ Nat.nz (syn x ^^^ τ') := by
   have h1 : x ^^^ (corr τ ^^^ corr σ) < 2 ^ 7 :=
     Nat.xor_lt_two_pow hx (Nat.xor_lt_two_pow (corr_lt τ hτ) (corr_lt σ hσ))
   have h2 : τ' ^^^ τ ^^^ σ < 2 ^ 3 := Nat.xor_lt_two_pow (Nat.xor_lt_two_pow hτ' hτ) hσ
@@ -317,7 +317,8 @@ def decide' (c : ℕ) : Bool :=
   let pc := field 1 c
   let pt := field 1 (rest 1 c)
   (v0 == 0 && v1 == 0 && v2 == 0 && v3 == 0) &&
-    ((pc ^^^ nz b1 ^^^ nz a3 ^^^ nz a1) != 0 || (pt ^^^ nz b2 ^^^ nz a4 ^^^ nz a2 ^^^ nz a1) != 0)
+    ((pc ^^^ Nat.nz b1 ^^^ Nat.nz a3 ^^^ Nat.nz a1) != 0 || (pt ^^^ Nat.nz b2 ^^^ Nat.nz a4 ^^^
+        Nat.nz a2 ^^^ Nat.nz a1) != 0)
 
 /-- **The signature is linear.** -/
 theorem sig_xor (p : Pic) (a b : ℕ) : sig p (a ^^^ b) = sig p a ^^^ sig p b := by
@@ -351,10 +352,10 @@ theorem ne_iff_xor₂ (a m n c d e f g h : ℕ) :
 /-- **The rectangle is incorrect** exactly when the parity change plus the indicators of the
 syndrome fields is odd for the source block or for the sink block. -/
 theorem fails_iff (p : Pic) (s : ℕ) :
-    Fails p s ↔ fParSrc p s ^^^ nz (fSrc p s) ^^^ nz (fOut p s (src p)) ^^^
-        nz (fIn p s (src p)) ≠ 0 ∨
-      fParSink p s ^^^ nz (fSink p s) ^^^ nz (fOut p s (1 - src p)) ^^^
-        nz (fIn p s (1 - src p)) ^^^ nz (fIn p s (src p)) ≠ 0 := by
+    Fails p s ↔ fParSrc p s ^^^ Nat.nz (fSrc p s) ^^^ Nat.nz (fOut p s (src p)) ^^^
+        Nat.nz (fIn p s (src p)) ≠ 0 ∨
+      fParSink p s ^^^ Nat.nz (fSink p s) ^^^ Nat.nz (fOut p s (1 - src p)) ^^^
+        Nat.nz (fIn p s (1 - src p)) ^^^ Nat.nz (fIn p s (src p)) ≠ 0 := by
   simp only [Fails]
   rw [dec_frame (blk_lt _ _) (sigma_lt _ _ _) (sigma_lt _ _ _),
     dec_frame₂ (blk_lt _ _) (sigma_lt _ _ _) (sigma_lt _ _ _) (sigma_lt _ _ _),

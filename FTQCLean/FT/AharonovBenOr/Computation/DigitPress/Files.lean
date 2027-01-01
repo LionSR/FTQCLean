@@ -592,8 +592,8 @@ open Press
 letter. Their first gates select the digit needed by the relay. -/
 theorem raw_digits [Nonempty X] [Nonempty E]
     {p : A → ℕ} {a : C → ℕ} {j : C → grid A X}
-    (h : Raw (grid A X) C (CircuitCode.blocksOf X p) j a n) :
-    Raw A (grid C E) p (Transit.pins E j) (CircuitCode.blocksOf E a)
+    (h : Press.Raw (grid A X) C (CircuitCode.blocksOf X p) j a n) :
+    Press.Raw A (grid C E) p (Transit.pins E j) (CircuitCode.blocksOf E a)
       (Fintype.card E * n * Fintype.card X) := by
   refine ⟨Nat.mul_pos (Nat.mul_pos Fintype.card_pos h.positive) Fintype.card_pos, ?_, ?_⟩
   · rw [grid_card, h.width, grid_card]
@@ -636,7 +636,7 @@ theorem protected_script (hp : Numbering (A := A) p)
     (hd : (Release.tail P R r (u.thenDo v)).body = some d') :
     let z := cold P r u (grid B X) x
     let t := (bankOut P r u (grid B X)).ticks
-    ∃ i, Raw A (grid (side (grid z.pins (region S r (grid A X))) (region S r start)) E)
+    ∃ i, Press.Raw A (grid (side (grid z.pins (region S r (grid A X))) (region S r start)) E)
       p (Transit.pins E (fromPin S (grid A X) r z)) i
         (Fintype.card E * copiesPer S r t * Fintype.card X) ∧
     Numbering (A := grid (side (grid z.pins (region S r (grid A X))) (region S r start)) E) i ∧

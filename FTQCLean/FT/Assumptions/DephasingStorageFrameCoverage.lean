@@ -103,15 +103,15 @@ private theorem classical_test (hG : IsCommHermInvol G)
 /-- A commuting frame with phase-flip and reference commutation signs
 must expose at least one reference shift to the phase layer. -/
 theorem PhaseSigns.cover (hM : PhaseSigns G M) (hG : IsCommHermInvol G)
-    (hX : RefSigns G pX tX) (hZ : RefSigns G pZ tZ)
+    (hX : RefSigns G FinTwo.pauliX tX) (hZ : RefSigns G FinTwo.pauliZ tZ)
     (hρ : (stabState r n G 0).PosSemidef) (hρ₁ : (stabState r n G 0).trace = 1) :
     InLayer M tX ∨ InLayer M tZ ∨ InLayer M (tX + tZ) := by
   by_contra! h
-  have hY : RefSigns G pY (tX + tZ) := onRef_pY_sign G tX tZ hX hZ
+  have hY : RefSigns G FinTwo.pauliY (tX + tZ) := onRef_pY_sign G tX tZ hX hZ
   have hf := pauliSum_dephN_zero_ge hρ hρ₁
-  rw [pauliSum, classical_test hG hM hX pX_herm pX_sq h.1 hρ hρ₁,
-    classical_test hG hM hY pY_herm pY_sq h.2.2 hρ hρ₁,
-    classical_test hG hM hZ pZ_herm pZ_sq h.2.1 hρ hρ₁] at hf
+  rw [pauliSum, classical_test hG hM hX pX_herm FinTwo.pauliX_mul_self h.1 hρ hρ₁,
+    classical_test hG hM hY pY_herm FinTwo.pauliY_mul_self h.2.2 hρ hρ₁,
+    classical_test hG hM hZ pZ_herm FinTwo.pauliZ_mul_self h.2.1 hρ hρ₁] at hf
   nlinarith only [hf, Real.sq_sqrt (by norm_num : 0 ≤ (6 : ℝ))]
 
 end DephasingStorageGeneral

@@ -638,10 +638,10 @@ noncomputable def refinement [Fintype P] (D : BitCircuit Out) (home : D.Q ↪ P)
       · rw [dite_eq_right hmem] at hy
         exact hy rfl
     · have h1 := run_conv D home path F.val St.init
-      change PauliFrame.pointDistOn (D.readout (run D.prog Fc St.init).r) =
-        PauliFrame.pointDistOn (D.readout (run (conv D home path).prog F.val St.init).r)
+      change pointDistOn (D.readout (run D.prog Fc St.init).r) =
+        pointDistOn (D.readout (run (conv D home path).prog F.val St.init).r)
       rw [← hr]
-      exact congrArg (fun s => PauliFrame.pointDistOn (D.readout s.r)) h1.symm
+      exact congrArg (fun s => pointDistOn (D.readout s.r)) h1.symm
 
 /-- The locations attributed to a location of `D` are those of its block: at most `A` when every
 block has at most `A` locations. -/
@@ -1096,7 +1096,7 @@ theorem demo_local_toleratesRate :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (tower 1 (localized demo (Fintype.equivFin demo.Q).toEmbedding)
         l).C) Unit, (∀ L, ν.rate L ≤ 1 / 100000) →
-        statDist ν.out (PauliFrame.pointDistOn (true, false, true)) ≤ ε := by
+        statDist ν.out (pointDistOn (true, false, true)) ≤ ε := by
   have h := localize_toleratesRate' (I := Unit) demo (p := 1 / 100000) (by norm_num) (by norm_num)
   rwa [noisy_ideal, demo_outcome] at h
 

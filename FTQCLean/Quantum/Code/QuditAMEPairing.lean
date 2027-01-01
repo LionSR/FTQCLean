@@ -1540,18 +1540,8 @@ private def genMap9 : (Fin 7 → F2) →ₗ[F2] Symp (Fin 9) F2 where
 
 private theorem gen9_isotropic : ∀ a b : Fin 7, Symp.form (gen9 a) (gen9 b) = 0 := by decide
 
-private theorem ofBool_xor_eq_add (a b : Bool) :
-    F2.ofBool (xor a b) = F2.ofBool a + F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
-private theorem ofBool_and_eq_mul (a b : Bool) :
-    F2.ofBool (a && b) = F2.ofBool a * F2.ofBool b := by
-  cases a <;> cases b <;> decide
-
 private theorem f2_eq_ofBool (x : F2) : x = F2.ofBool (decide (x = 1)) := by
   fin_cases x <;> rfl
-
-private theorem f2_eq_zero_or_one : ∀ x : F2, x = 0 ∨ x = 1 := by decide
 
 private theorem genMap9_minWeight (c : Fin 7 → F2) (hc : c ≠ 0) :
     5 ≤ Symp.weight (genMap9 c) := by
@@ -1564,7 +1554,7 @@ private theorem genMap9_minWeight (c : Fin 7 → F2) (hc : c ≠ 0) :
   let b6 := decide (c 6 = 1)
   have hnz : (b0 || b1 || b2 || b3 || b4 || b5 || b6) = true := by
     obtain ⟨k, hk⟩ := Function.ne_iff.1 hc
-    have hk1 : c k = 1 := (f2_eq_zero_or_one (c k)).resolve_left hk
+    have hk1 : c k = 1 := (F2.eq_zero_or_eq_one (c k)).resolve_left hk
     fin_cases k
     · simp [b0, show c 0 = 1 from hk1]
     · simp [b1, show c 1 = 1 from hk1]
@@ -1575,7 +1565,7 @@ private theorem genMap9_minWeight (c : Fin 7 → F2) (hc : c ≠ 0) :
     · simp [b6, show c 6 = 1 from hk1]
   have hx : ∀ i : Fin 9,
       genMap9 c (Sum.inl i) = F2.ofBool (comb9b b0 b1 b2 b3 b4 b5 b6 gx9b i) := fun i => by
-    simp only [comb9b, ofBool_xor_eq_add, ofBool_and_eq_mul, genMap9, LinearMap.coe_mk,
+    simp only [comb9b, F2.ofBool_xor, F2.ofBool_and, genMap9, LinearMap.coe_mk,
       AddHom.coe_mk, Fin.sum_univ_seven, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       gen9, Symp.mk, Sum.elim_inl]
     simp only [b0, b1, b2, b3, b4, b5, b6, ← f2_eq_ofBool]
@@ -1590,7 +1580,7 @@ private theorem genMap9_minWeight (c : Fin 7 → F2) (hc : c ≠ 0) :
     ring
   have hz : ∀ i : Fin 9,
       genMap9 c (Sum.inr i) = F2.ofBool (comb9b b0 b1 b2 b3 b4 b5 b6 gz9b i) := fun i => by
-    simp only [comb9b, ofBool_xor_eq_add, ofBool_and_eq_mul, genMap9, LinearMap.coe_mk,
+    simp only [comb9b, F2.ofBool_xor, F2.ofBool_and, genMap9, LinearMap.coe_mk,
       AddHom.coe_mk, Fin.sum_univ_seven, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       gen9, Symp.mk, Sum.elim_inr]
     simp only [b0, b1, b2, b3, b4, b5, b6, ← f2_eq_ofBool]

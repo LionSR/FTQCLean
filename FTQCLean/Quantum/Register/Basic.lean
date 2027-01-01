@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Logic.Equiv.Prod
+import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Registers: configurations, cuts, placement and tensor structure
@@ -40,6 +41,9 @@ Source: Gottesman, Sections 1.3 and 2.4.2 (registers, p. 32), Section 9.1 (block
 
 * `Register.cut`: the cut of a configuration along a set of sites.
 * `Register.blocks`: configurations of `κ × ι` as `κ`-tuples of configurations of `ι`.
+* `Register.snocSites`: the sites of `l` levels and one more position as the sites of `l + 1`
+  levels.
+* `Matrix.kronVec`, `Matrix.piVec`: product vectors of two vectors and of a family of vectors.
 * `Matrix.placeOn`: the operator `K ⊗ 1` for `K` acting on the sites of `S`.
 * `Matrix.reducedOn`: the partial trace over the sites outside `S`.
 * `Matrix.piKron`: the product operator `⨂ i, K i` of a family of single-site matrices,
@@ -116,9 +120,57 @@ theorem blocks_symm_apply (X : κ × ι → Type*) (g : ∀ k, ∀ i, X (k, i)) 
     (blocks X).symm g p = g p.1 p.2 :=
   rfl
 
+/-- The pairs (tuple, next entry) as the tuples of one more entry, the new one last. For the sites
+of concatenated codes: the sites of `l` levels and a position at the finest level are the sites of
+`l + 1` levels. -/
+def snocSites (ι : Type*) (l : ℕ) : (Fin l → ι) × ι ≃ (Fin (l + 1) → ι) :=
+  (Equiv.prodComm _ _).trans (Fin.snocEquiv fun _ ↦ ι)
+
+@[simp] theorem snocSites_apply {ι : Type*} {l : ℕ} (x : (Fin l → ι) × ι) :
+    snocSites ι l x = Fin.snoc x.1 x.2 := rfl
+
 end Register
 
 namespace Matrix
+
+section ProductVectors
+
+variable {X Y X' Y' : Type*}
+
+/-- The product vector `ψ ⊗ φ` of two vectors. -/
+def kronVec (ψ : X → ℂ) (φ : Y → ℂ) : X × Y → ℂ := fun p => ψ p.1 * φ p.2
+
+/-- A Kronecker product of matrices acts factorwise on a product vector. -/
+theorem kronecker_mulVec_kronVec [Fintype X] [Fintype Y] (A : Matrix X' X ℂ) (B : Matrix Y' Y ℂ)
+    (ψ : X → ℂ) (φ : Y → ℂ) : (A ⊗ₖ B) *ᵥ kronVec ψ φ = kronVec (A *ᵥ ψ) (B *ᵥ φ) := by
+  funext p
+  simp only [mulVec, dotProduct, kronVec, kroneckerMap_apply, Fintype.sum_prod_type,
+    Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_mul_mul_comm _ _ _ _
+
+theorem kronVec_zero (ψ : X → ℂ) : kronVec ψ (0 : Y → ℂ) = 0 := by
+  funext p
+  exact mul_zero _
+
+/-- The inner product of two product vectors is the product of the inner products. -/
+theorem dotProduct_kronVec [Fintype X] [Fintype Y] (ψ ψ' : X → ℂ) (φ φ' : Y → ℂ) :
+    star (kronVec ψ φ) ⬝ᵥ kronVec ψ' φ' = (star ψ ⬝ᵥ ψ') * (star φ ⬝ᵥ φ') := by
+  simp only [dotProduct, kronVec, Pi.star_apply, star_mul', Fintype.sum_prod_type,
+    Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_mul_mul_comm _ _ _ _
+
+/-- The projector onto a product vector is the Kronecker product of the projectors. -/
+theorem vecMulVec_kronVec (ψ : X → ℂ) (φ : Y → ℂ) :
+    vecMulVec (kronVec ψ φ) (star (kronVec ψ φ)) =
+      vecMulVec ψ (star ψ) ⊗ₖ vecMulVec φ (star φ) := by
+  ext p q
+  simp only [vecMulVec_apply, kronVec, Pi.star_apply, star_mul', kroneckerMap_apply]
+  exact mul_mul_mul_comm _ _ _ _
+
+/-- The product vector `⨂_i φ_i` of a family of vectors. -/
+def piVec {κ X : Type*} [Fintype κ] (φ : κ → X → ℂ) : (κ → X) → ℂ := fun x => ∏ i, φ i (x i)
+
+end ProductVectors
 
 section Cut
 

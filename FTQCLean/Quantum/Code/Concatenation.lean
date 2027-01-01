@@ -294,11 +294,6 @@ end Concat
 
 end QCode
 
-/-- The sites of `l + 1` levels of concatenation as pairs: the sites of `l` levels and a
-position at the finest level, which becomes the last coordinate. -/
-def Register.snocSites (ι : Type*) (l : ℕ) : (Fin l → ι) × ι ≃ (Fin (l + 1) → ι) :=
-  (Equiv.prodComm _ _).trans (Fin.snocEquiv fun _ ↦ ι)
-
 namespace Matrix
 
 section Power

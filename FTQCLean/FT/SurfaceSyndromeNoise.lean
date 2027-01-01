@@ -77,13 +77,13 @@ theorem cost {p : V × Beat → ℝ} {q : ℝ} (hq : 0 ≤ q)
 variable [Fintype Ω]
 
 private theorem total {U : Type} [Fintype U] [DecidableEq U] (F : Ω → Finset U) (μ : Ω → ℝ) :
-    ∑ s, pathLaw F μ s = ∑ ω, μ ω := by
-  simpa using sum_pathLaw_filter F μ (fun _ => True)
+    ∑ s, fiberWeight F μ s = ∑ ω, μ ω := by
+  simpa using sum_fiberWeight_filter F μ (fun _ => True)
 
 theorem stochastic {μ : Ω → ℝ} {p : V × Beat → ℝ} {q : ℝ}
-    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (pathLaw path μ) p)
+    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (fiberWeight path μ) p)
     (hq : 0 ≤ q) (hq1 : q ≤ 1) (hp : ∀ l, p l ≤ q ^ 17 / 357) :
-    IsLocalStochastic (pathLaw (A.effective path labels) μ) (fun _ => q) where
+    IsLocalStochastic (fiberWeight (A.effective path labels) μ) (fun _ => q) where
   nonneg _ := sum_nonneg fun ω _ => hμ ω
   sum_eq_one := by rw [total, ← total path, noise.sum_eq_one]
   sum_superset_le S := by
@@ -95,7 +95,7 @@ theorem stochastic {μ : Ω → ℝ} {p : V × Beat → ℝ} {q : ℝ}
       · simp [BadFamily.enumerator]
     have w := Witnessed.ofSpread A.sources (A.hit path labels) A.fan noise.rate_nonneg
       hq hq1 (A.cost hq hp) h
-    rw [sum_pathLaw_filter, prod_const]
+    rw [sum_fiberWeight_filter, prod_const]
     exact Witnessed.prob_le hμ noise w
 
 end Plan

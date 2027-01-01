@@ -166,32 +166,29 @@ open CSSTower BS5Compile
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The product vector `⨂_q a_q` of one-qubit vectors. -/
-noncomputable def ps (a : Q → F2 → ℂ) : (Q → F2) → ℂ := fun σ => ∏ q, a q (σ q)
-
 /-- A product vector is the factor at `q` times the product of the others. -/
-theorem ps_eq (a : Q → F2 → ℂ) (q : Q) (σ : Q → F2) :
-    ps a σ = a q (σ q) * ∏ q' ∈ {q}ᶜ, a q' (σ q') :=
+theorem piVec_eq (a : Q → F2 → ℂ) (q : Q) (σ : Q → F2) :
+    piVec a σ = a q (σ q) * ∏ q' ∈ {q}ᶜ, a q' (σ q') :=
   Fintype.prod_eq_mul_prod_compl q _
 
 /-- A product vector with the factor at `q` replaced. -/
-theorem ps_update (a : Q → F2 → ℂ) (q : Q) (g : F2 → ℂ) (σ : Q → F2) :
-    ps (Function.update a q g) σ = g (σ q) * ∏ q' ∈ {q}ᶜ, a q' (σ q') :=
+theorem piVec_update (a : Q → F2 → ℂ) (q : Q) (g : F2 → ℂ) (σ : Q → F2) :
+    piVec (Function.update a q g) σ = g (σ q) * ∏ q' ∈ {q}ᶜ, a q' (σ q') :=
   MagicRealize.prod_update_fun a g σ q
 
 /-- A product vector at a basis word changed at `q`. -/
-theorem ps_apply_update (a : Q → F2 → ℂ) (q : Q) (z : F2) (σ : Q → F2) :
-    ps a (Function.update σ q z) = a q z * ∏ q' ∈ {q}ᶜ, a q' (σ q') := by
-  rw [ps_eq a q, Function.update_self]
+theorem piVec_apply_update (a : Q → F2 → ℂ) (q : Q) (z : F2) (σ : Q → F2) :
+    piVec a (Function.update σ q z) = a q z * ∏ q' ∈ {q}ᶜ, a q' (σ q') := by
+  rw [piVec_eq a q, Function.update_self]
   congr 1
   refine Finset.prod_congr rfl fun q' hq' => ?_
   rw [Function.update_of_ne fun e => (Finset.mem_compl.mp hq') (Finset.mem_singleton.mpr e)]
 
 /-- A `CNOT` with a control in a basis state `|e⟩` shifts the target by `e`. -/
-theorem cnot_ps {x c : Q} (hxc : x ≠ c) {a : Q → F2 → ℂ} {e : F2} (ha : a x = dlt e) :
-    Clifford.cnot x c *ᵥ ps a = ps (Function.update a c fun d => a c (d + e)) := by
+theorem cnot_piVec {x c : Q} (hxc : x ≠ c) {a : Q → F2 → ℂ} {e : F2} (ha : a x = dlt e) :
+    Clifford.cnot x c *ᵥ piVec a = piVec (Function.update a c fun d => a c (d + e)) := by
   funext σ
-  rw [Clifford.cnot_mulVec_apply hxc, ps_apply_update, ps_update]
+  rw [Clifford.cnot_mulVec_apply hxc, piVec_apply_update, piVec_update]
   by_cases hx : σ x = e
   · rw [hx]
   · have h0 : ∏ q' ∈ {c}ᶜ, a q' (σ q') = 0 :=
@@ -200,18 +197,19 @@ theorem cnot_ps {x c : Q} (hxc : x ≠ c) {a : Q → F2 → ℂ} {e : F2} (ha : 
     rw [h0, mul_zero, mul_zero]
 
 /-- A `Z` measurement with outcome `y` projects one factor on `|y⟩`. -/
-theorem measZ_ps (q : Q) (y : F2) (a : Q → F2 → ℂ) :
-    Pauli.measProj (Pauli.Z q) y *ᵥ ps a = ps (Function.update a q fun d => dlt y d * a q d) := by
+theorem measZ_piVec (q : Q) (y : F2) (a : Q → F2 → ℂ) :
+    Pauli.measProj (Pauli.Z q) y *ᵥ piVec a = piVec (Function.update a q fun d => dlt y d
+      * a q d) := by
   funext σ
-  rw [MagicRealize.measZ_mulVec, ps_update, ps_eq a q]
+  rw [MagicRealize.measZ_mulVec, piVec_update, piVec_eq a q]
   split_ifs with h <;> simp [dlt, h]
 
 /-- An `X` measurement with outcome `y` projects one factor on `|±⟩`. -/
-theorem measX_ps (q : Q) (y : F2) (a : Q → F2 → ℂ) :
-    Pauli.measProj (Pauli.X q) y *ᵥ ps a =
-      ps (Function.update a q ((is2 * hatW (a q) y) • pmY y)) := by
+theorem measX_piVec (q : Q) (y : F2) (a : Q → F2 → ℂ) :
+    Pauli.measProj (Pauli.X q) y *ᵥ piVec a =
+      piVec (Function.update a q ((is2 * hatW (a q) y) • pmY y)) := by
   funext σ
-  rw [measX_mulVec, ps_apply_update, ps_update, ps_eq a q, Pi.smul_apply, smul_eq_mul]
+  rw [measX_mulVec, piVec_apply_update, piVec_update, piVec_eq a q, Pi.smul_apply, smul_eq_mul]
   have h := hatW_spec (a q) y (σ q) 0
   simp only [add_zero, mul_zero, F2.sign_zero, mul_one] at h
   rw [pmY]
@@ -233,17 +231,17 @@ theorem pmatZ_mulVec (b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
   simp
 
 /-- A preparation of `|+⟩` with outcome `m` replaces one factor of a product vector. -/
-theorem prepX_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
-    baseKraus true (.prep q) m *ᵥ ps a = ps (Function.update a q (prepXf m (a q))) := by
+theorem prepX_piVec (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
+    baseKraus true (.prep q) m *ᵥ piVec a = piVec (Function.update a q (prepXf m (a q))) := by
   funext σ
   simp only [baseKraus, ↓reduceIte]
-  rw [← Matrix.mulVec_mulVec, pmatZ_mulVec, measX_mulVec, ps_apply_update,
-    ps_update, ps_eq a q, toF_single, single_dot, prepXf]
+  rw [← Matrix.mulVec_mulVec, pmatZ_mulVec, measX_mulVec, piVec_apply_update,
+    piVec_update, piVec_eq a q, toF_single, single_dot, prepXf]
   ring
 
 /-- A preparation of `|0⟩` with outcome `m` replaces one factor of a product vector. -/
-theorem prepZ_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
-    baseKraus false (.prep q) m *ᵥ ps a = ps (Function.update a q (prepZf m (a q))) := by
+theorem prepZ_piVec (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
+    baseKraus false (.prep q) m *ᵥ piVec a = piVec (Function.update a q (prepZf m (a q))) := by
   funext σ
   simp only [baseKraus, Bool.false_eq_true, ↓reduceIte]
   have hs : σ + toF (Pi.single q m) = Function.update σ q (σ q + F2.ofBool m) := by
@@ -252,8 +250,8 @@ theorem prepZ_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
     · subst h; simp
     · simp [h]
   rw [← Matrix.mulVec_mulVec, pmat_zero_mulVec_apply, MagicRealize.measZ_mulVec, hs,
-      ps_apply_update,
-    ps_update, prepZf, Function.update_self]
+      piVec_apply_update,
+    piVec_update, prepZf, Function.update_self]
   by_cases h : σ q = 0
   · simp [h, dlt]
   · have h1 : σ q + F2.ofBool m ≠ F2.ofBool m := fun e => h (by simpa using e)
@@ -263,11 +261,11 @@ theorem prepZ_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
 noncomputable def prepF (β m : Bool) : (F2 → ℂ) → F2 → ℂ := if β then prepXf m else prepZf m
 
 /-- A preparation replaces one factor of a product vector. -/
-theorem prep_ps (β : Bool) (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
-    baseKraus β (.prep q) m *ᵥ ps a = ps (Function.update a q (prepF β m (a q))) := by
+theorem prep_piVec (β : Bool) (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
+    baseKraus β (.prep q) m *ᵥ piVec a = piVec (Function.update a q (prepF β m (a q))) := by
   cases β
-  · exact prepZ_ps q m a
-  · exact prepX_ps q m a
+  · exact prepZ_piVec q m a
+  · exact prepX_piVec q m a
 
 /-- The Kraus operator of a location without fault is its ideal Kraus operator. -/
 theorem kraus_zero (β : Bool) (op : Op Q) (m : Bool) :
@@ -368,15 +366,15 @@ theorem update_yco_y (n g : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) (i : Fin 7)
     · simp [yco, h]
 
 /-- The amplitudes of a product vector of a round. -/
-theorem ps_yco (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) (σ : YQ → F2) :
-    ps (yco n u v) σ = n (σ none) * (∏ i, u i (σ (YQ.c i))) * ∏ i, v i (σ (YQ.y i)) := by
-  rw [ps, Fintype.prod_option, Fintype.prod_sum_type, mul_assoc]
+theorem piVec_yco (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) (σ : YQ → F2) :
+    piVec (yco n u v) σ = n (σ none) * (∏ i, u i (σ (YQ.c i))) * ∏ i, v i (σ (YQ.y i)) := by
+  rw [piVec, Fintype.prod_option, Fintype.prod_sum_type, mul_assoc]
   rfl
 
 /-- The input of a round is a product vector. -/
-theorem yIn_eq (w : Fin 7 → F2 → ℂ) : yIn w = ps (yco (dlt 0) (fun _ => dlt 0) w) := by
+theorem yIn_eq (w : Fin 7 → F2 → ℂ) : yIn w = piVec (yco (dlt 0) (fun _ => dlt 0) w) := by
   funext σ
-  rw [ps_yco, yIn]
+  rw [piVec_yco, yIn]
   simp only [dlt, Finset.prod_boole, Finset.mem_univ, true_implies]
   by_cases h0 : σ none = 0 <;> by_cases hc : ∀ i, σ (YQ.c i) = 0 <;> simp [h0, hc]
 
@@ -419,20 +417,20 @@ theorem yProg_eq : yProg = yPO ++ yPC ++ yEnc ++ yEO ++ yGY ++ yMY ++ yMC := rfl
 
 /-- The preparation of the output. -/
 theorem kprod_pO (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yPO m *ᵥ ps (yco n u v) = ps (yco (prepXf (m .pO) n) u v) := by
+    kprod yBas 0 yPO m *ᵥ piVec (yco n u v) = piVec (yco (prepXf (m .pO) n) u v) := by
   rw [yPO, kprod_cons, ← Matrix.mulVec_mulVec, Pi.zero_apply, kraus_zero]
   simp only [kprod, List.foldl_nil, Matrix.one_mulVec]
-  rw [show yBas .pO = true from rfl, prepX_ps, update_yco_none]
+  rw [show yBas .pO = true from rfl, prepX_piVec, update_yco_none]
   rfl
 
 /-- The preparations of the code qubits. -/
 theorem kprod_pC (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yPC m *ᵥ ps (yco n u v) =
-      ps (yco n (fun i => prepF (yBas (.pC i)) (m (.pC i)) (u i)) v) := by
-  refine (kprod_map_mulVec yBas 0 m _ (fun u => ps (yco n u v))
+    kprod yBas 0 yPC m *ᵥ piVec (yco n u v) =
+      piVec (yco n (fun i => prepF (yBas (.pC i)) (m (.pC i)) (u i)) v) := by
+  refine (kprod_map_mulVec yBas 0 m _ (fun u => piVec (yco n u v))
     (fun i u => Function.update u i (prepF (yBas (.pC i)) (m (.pC i)) (u i))) (fun _ => 1)
     (fun i u => ?_) _ u).trans ?_
-  · rw [Pi.zero_apply, kraus_zero, prep_ps, update_yco_c, one_smul]
+  · rw [Pi.zero_apply, kraus_zero, prep_piVec, update_yco_c, one_smul]
     rfl
   · rw [foldl_update_finRange]
     simp
@@ -462,18 +460,18 @@ theorem dlt_add (a d e : F2) : dlt a (d + e) = dlt (a + e) d := by
 
 /-- The encoder on basis states of the code qubits: a classical update of the code word. -/
 theorem kprod_en (m : YLoc → Bool) (n : F2 → ℂ) (x : Fin 7 → F2) (v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yEnc m *ᵥ ps (yco n (fun i => dlt (x i)) v) =
+    kprod yBas 0 yEnc m *ᵥ piVec (yco n (fun i => dlt (x i)) v) =
       (((List.finRange 3 ×ˢ List.finRange 7).map fun p => bz (m (.en p.1 p.2))).prod) •
-        ps (yco n (fun i => dlt ((List.finRange 3 ×ˢ List.finRange 7).foldl
+        piVec (yco n (fun i => dlt ((List.finRange 3 ×ˢ List.finRange 7).foldl
           (fun x p => encStep p x) x i)) v) := by
   refine kprod_map_mulVec yBas 0 m
     (fun p => (YLoc.en p.1 p.2, encOp YQ.c YQ.c_injective pvY p.1 p.2))
-    (fun x => ps (yco n (fun i => dlt (x i)) v)) encStep (fun p => bz (m (.en p.1 p.2)))
+    (fun x => piVec (yco n (fun i => dlt (x i)) v)) encStep (fun p => bz (m (.en p.1 p.2)))
     (fun p x => ?_) (List.finRange 3 ×ˢ List.finRange 7) x
   obtain ⟨j, i⟩ := p
   simp only [encOp, encStep]
   split_ifs with h
-  · rw [kraus_cnot _ _ _ _ rfl, cnot_ps (fun e => h.2 (YQ.c_injective e).symm)
+  · rw [kraus_cnot _ _ _ _ rfl, cnot_piVec (fun e => h.2 (YQ.c_injective e).symm)
       (rfl : yco n _ v (YQ.c (pvY j)) = _), update_yco_c]
     congr 3
     funext i'
@@ -488,42 +486,42 @@ theorem kprod_en (m : YLoc → Bool) (n : F2 → ℂ) (x : Fin 7 → F2) (v : Fi
 
 /-- The `CNOT`s from the output in the basis state `|e⟩` add `e` to every code qubit. -/
 theorem kprod_eO (m : YLoc → Bool) (e : F2) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yEO m *ᵥ ps (yco (dlt e) u v) =
+    kprod yBas 0 yEO m *ᵥ piVec (yco (dlt e) u v) =
       ((List.finRange 7).map fun i => bz (m (.eO i))).prod •
-        ps (yco (dlt e) (fun i d => u i (d + e)) v) := by
+        piVec (yco (dlt e) (fun i d => u i (d + e)) v) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.eO i, Op.cnot none (YQ.c i) (by simp)))
-    (fun u => ps (yco (dlt e) u v)) (fun i u => Function.update u i fun d => u i (d + e))
+    (fun u => piVec (yco (dlt e) u v)) (fun i u => Function.update u i fun d => u i (d + e))
     (fun i => bz (m (.eO i))) (fun i u => ?_) (List.finRange 7) u).trans ?_
-  · rw [kraus_cnot _ _ _ _ rfl, cnot_ps (by simp) (rfl : yco (dlt e) u v none = _),
+  · rw [kraus_cnot _ _ _ _ rfl, cnot_piVec (by simp) (rfl : yco (dlt e) u v none = _),
       update_yco_c]
     rfl
   · rw [foldl_update_finRange (fun (_ : Fin 7) (f : F2 → ℂ) d => f (d + e))]
 
 /-- The `CNOT`s from the code qubits in basis states to the inputs shift the inputs. -/
 theorem kprod_gY (m : YLoc → Bool) (n : F2 → ℂ) (x : Fin 7 → F2) (v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yGY m *ᵥ ps (yco n (fun i => dlt (x i)) v) =
+    kprod yBas 0 yGY m *ᵥ piVec (yco n (fun i => dlt (x i)) v) =
       ((List.finRange 7).map fun i => bz (m (.gY i))).prod •
-        ps (yco n (fun i => dlt (x i)) (fun i d => v i (d + x i))) := by
+        piVec (yco n (fun i => dlt (x i)) (fun i d => v i (d + x i))) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.gY i, Op.cnot (YQ.c i) (YQ.y i) (by simp)))
-    (fun v => ps (yco n (fun i => dlt (x i)) v))
+    (fun v => piVec (yco n (fun i => dlt (x i)) v))
     (fun i v => Function.update v i fun d => v i (d + x i))
     (fun i => bz (m (.gY i))) (fun i v => ?_) (List.finRange 7) v).trans ?_
-  · rw [kraus_cnot _ _ _ _ rfl, cnot_ps (by simp) (rfl : yco n _ v (YQ.c i) = _),
+  · rw [kraus_cnot _ _ _ _ rfl, cnot_piVec (by simp) (rfl : yco n _ v (YQ.c i) = _),
       update_yco_y]
     rfl
   · rw [foldl_update_finRange (fun (i : Fin 7) (f : F2 → ℂ) d => f (d + x i))]
 
 /-- The `Z` measurements of the inputs. -/
 theorem kprod_mY (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yMY m *ᵥ ps (yco n u v) =
-      ps (yco n u fun i d => dlt (F2.ofBool (m (.mY i))) d * v i d) := by
+    kprod yBas 0 yMY m *ᵥ piVec (yco n u v) =
+      piVec (yco n u fun i d => dlt (F2.ofBool (m (.mY i))) d * v i d) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.mY i, Op.meas (YQ.y i)))
-    (fun v => ps (yco n u v))
+    (fun v => piVec (yco n u v))
     (fun i v => Function.update v i fun d => dlt (F2.ofBool (m (.mY i))) d * v i d)
     (fun _ => 1) (fun i v => ?_) (List.finRange 7) v).trans ?_
   · rw [Pi.zero_apply, kraus_zero, one_smul]
     simp only [yBas, baseKraus, Bool.false_eq_true, ↓reduceIte]
-    rw [measZ_ps, update_yco_y]
+    rw [measZ_piVec, update_yco_y]
     rfl
   · rw [foldl_update_finRange (fun (i : Fin 7) (f : F2 →
       ℂ) d => dlt (F2.ofBool (m (.mY i))) d * f d)]
@@ -531,17 +529,18 @@ theorem kprod_mY (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → �
 
 /-- The `X` measurements of the code qubits. -/
 theorem kprod_mC (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yMC m *ᵥ ps (yco n u v) =
-      ps (yco n (fun i => (is2 * hatW (u i) (F2.ofBool (m (.mC i)))) • pmY (F2.ofBool (m (.mC i))))
+    kprod yBas 0 yMC m *ᵥ piVec (yco n u v) =
+      piVec (yco n (fun i => (is2 * hatW (u i) (F2.ofBool (m (.mC i))))
+        • pmY (F2.ofBool (m (.mC i))))
         v) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.mC i, Op.meas (YQ.c i)))
-    (fun u => ps (yco n u v))
+    (fun u => piVec (yco n u v))
     (fun i u => Function.update u i ((is2 * hatW (u i) (F2.ofBool (m (.mC i)))) • pmY (F2.ofBool (m
       (.mC i)))))
     (fun _ => 1) (fun i u => ?_) (List.finRange 7) u).trans ?_
   · rw [Pi.zero_apply, kraus_zero, one_smul]
     simp only [yBas, baseKraus, ↓reduceIte]
-    rw [measX_ps, update_yco_c]
+    rw [measX_piVec, update_yco_c]
     rfl
   · rw [foldl_update_finRange
       (fun (i : Fin 7) (f : F2 → ℂ) => (is2 * hatW f (F2.ofBool (m (.mC i)))) • pmY (F2.ofBool (m
@@ -583,12 +582,13 @@ theorem sum_prod_dlt_x0 (s : Fin 7 → F2) :
 
 /-- **The state after the preparations**, as a sum over the output bit `b` and the pivot bits
 `t` of product states. -/
-theorem ps_prep_expand (m : YLoc → Bool) (v : Fin 7 → F2 → ℂ) :
-    ps (yco (fun _ => 1 / 2) (fun i => prepF (yBas (.pC i)) (m (.pC i)) (dlt 0)) v) =
+theorem piVec_prep_expand (m : YLoc → Bool) (v : Fin 7 → F2 → ℂ) :
+    piVec (yco (fun _ => 1 / 2) (fun i => prepF (yBas (.pC i)) (m (.pC i)) (dlt 0)) v) =
       ((1 / 16 : ℂ) * bz (m (.pC 2)) * bz (m (.pC 4)) * bz (m (.pC 5)) * bz (m (.pC 6))) •
-        ∑ b : Bool, ∑ t : Fin 3 → Bool, ps (yco (dlt (F2.ofBool b)) (fun i => dlt (x0 t i)) v) := by
+        ∑ b : Bool, ∑ t : Fin 3 → Bool, piVec (yco (dlt (F2.ofBool b)) (fun i => dlt (x0 t i)) v) :=
+          by
   funext σ
-  simp only [Pi.smul_apply, Finset.sum_apply, ps_yco, smul_eq_mul]
+  simp only [Pi.smul_apply, Finset.sum_apply, piVec_yco, smul_eq_mul]
   have e : ∀ b t, dlt (F2.ofBool b) (σ none) * (∏ i, dlt (x0 t i) (σ (YQ.c i))) *
       ∏ i, v i (σ (YQ.y i)) = dlt (F2.ofBool b) (σ none) * ((∏ i, dlt (x0 t i) (σ (YQ.c i))) *
       ∏ i, v i (σ (YQ.y i))) := fun _ _ => mul_assoc _ _ _
@@ -628,8 +628,8 @@ gadgets and the measurements leave a product vector. -/
 theorem kprod_layers (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
     ∃ κ : ℂ, ∀ b t, kprod yBas 0 yMC m *ᵥ (kprod yBas 0 yMY m *ᵥ (kprod yBas 0 yGY m *ᵥ
       (kprod yBas 0 yEO m *ᵥ (kprod yBas 0 yEnc m *ᵥ
-        ps (yco (dlt (F2.ofBool b)) (fun i => dlt (x0 t i)) w))))) =
-      κ • ps (yco (dlt (F2.ofBool b)) (uFin m b t) (vFin m w b t)) := by
+        piVec (yco (dlt (F2.ofBool b)) (fun i => dlt (x0 t i)) w))))) =
+      κ • piVec (yco (dlt (F2.ofBool b)) (uFin m b t) (vFin m w b t)) := by
   refine ⟨((List.finRange 3 ×ˢ List.finRange 7).map fun p => bz (m (.en p.1 p.2))).prod *
     ((List.finRange 7).map fun i => bz (m (.eO i))).prod *
       ((List.finRange 7).map fun i => bz (m (.gY i))).prod, fun b t => ?_⟩
@@ -647,14 +647,15 @@ theorem kprod_layers (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
 /-- **The state after a round**, as a sum of product vectors over `b` and `t`. -/
 theorem kprod_yIn (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
     ∃ κ : ℂ, kprod yBas 0 yProg m *ᵥ yIn w =
-      κ • ∑ b : Bool, ∑ t : Fin 3 → Bool, ps (yco (dlt (F2.ofBool b)) (uFin m b t) (vFin m w b t))
+      κ • ∑ b : Bool, ∑ t : Fin 3 → Bool, piVec (yco (dlt (F2.ofBool b)) (uFin m b t)
+        (vFin m w b t))
         := by
   obtain ⟨κ, hκ⟩ := kprod_layers m w
   refine ⟨((1 / 16 : ℂ) * bz (m (.pC 2)) * bz (m (.pC 4)) * bz (m (.pC 5)) * bz (m (.pC 6))) * κ,
     ?_⟩
   rw [yProg_eq]
   simp only [kprod_append, ← Matrix.mulVec_mulVec]
-  rw [yIn_eq, kprod_pO, prepXf_dlt, kprod_pC, ps_prep_expand]
+  rw [yIn_eq, kprod_pO, prepXf_dlt, kprod_pC, piVec_prep_expand]
   simp only [Matrix.mulVec_smul, Matrix.mulVec_sum, hκ, Finset.smul_sum, smul_smul]
 
 /-- The amplitude contributed by the code qubit `i` and its input, on the code bit `c`. -/
@@ -668,13 +669,13 @@ theorem dlt_mul (y d : F2) (f : F2 → ℂ) : dlt y d * f d = dlt y d * f y := b
   · simp [dlt, h]
 
 /-- The amplitudes of the product vector of one branch after a round. -/
-theorem ps_fin (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (b : Bool) (t : Fin 3 → Bool)
+theorem piVec_fin (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (b : Bool) (t : Fin 3 → Bool)
     (σ : YQ → F2) :
-    ps (yco (dlt (F2.ofBool b)) (uFin m b t) (vFin m w b t)) σ =
+    piVec (yco (dlt (F2.ofBool b)) (uFin m b t) (vFin m w b t)) σ =
       dlt (F2.ofBool b) (σ none) * (∏ i, coefY m w i (cw b t i)) *
         ((∏ i, pmY (F2.ofBool (m (.mC i))) (σ (YQ.c i))) * ∏ i,
           dlt (F2.ofBool (m (.mY i))) (σ (YQ.y i))) := by
-  rw [ps_yco]
+  rw [piVec_yco]
   have hv : ∀ i, vFin m w b t i (σ (YQ.y i)) =
       dlt (F2.ofBool (m (.mY i))) (σ (YQ.y i)) * w i (F2.ofBool (m (.mY i)) + F2.ofBool (cw b t i))
         := fun i =>
@@ -721,7 +722,7 @@ theorem kprod_yIn_eq (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
   refine ⟨κ, ?_⟩
   rw [hκ]
   funext σ
-  simp only [Pi.smul_apply, Finset.sum_apply, ps_fin, smul_eq_mul, yOut, qrec_mC, qrec_mY, yNu,
+  simp only [Pi.smul_apply, Finset.sum_apply, piVec_fin, smul_eq_mul, yOut, qrec_mC, qrec_mY, yNu,
     ← Finset.sum_mul]
   ring
 

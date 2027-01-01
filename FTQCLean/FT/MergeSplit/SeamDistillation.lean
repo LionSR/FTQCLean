@@ -45,8 +45,8 @@ theorem distilled_injection_seam {m T n S r : ℕ} {p : ℝ} (hp : 0 < p) (hp0 :
     {ψ : (Qubit m T → F2) → ℂ}
     (hψ : ψ = cornerKet m T (Real.cos (Real.pi / 8) : ℝ) (Real.sin (Real.pi / 8) : ℝ))
     {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.PosSemidef) (hτ1 : τ.trace = 1)
-    (hX : (qubitX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
-    (hZ : (qubitZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
+    (hX : (FinTwo.pauliX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
+    (hZ : (FinTwo.pauliZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
     -- the joint measurement
     {m' T' k t₁ t₂ : ℕ} {b : CheckBasis} (hk1 : 1 ≤ k) (hk2 : k + 2 ≤ m')
     (ht : t₁ < t₂) (ht₂ : t₂ ≤ T' + 1)

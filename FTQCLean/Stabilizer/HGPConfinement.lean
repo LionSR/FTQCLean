@@ -28,7 +28,7 @@ abbrev checks (H : Matrix κ ι F2) : (κ × ι) ⊕ (ι × κ) → Pauli (Qb κ
   checkGenerators (hgpHX H H) (hgpHZ H H)
 
 /-- Sparse seeds give sparse checks even for nonuniform degrees. -/
-theorem checks_sparse (hA : ∀ a, #(cn H a) ≤ cA) (hB : ∀ b, #(rn H b) ≤ cB) :
+theorem checks_sparse (hA : ∀ a, #(FlipDecoder.nbr H a) ≤ cA) (hB : ∀ b, #(rn H b) ≤ cB) :
     (∀ i, (checks H i).weight ≤ cB + cA) ∧
     ∀ q, #{i | q ∈ (checks H i).support} ≤ 2 * max cA cB := by
   have hr (i) : hammingNorm (H.row i) ≤ cB := hB i
@@ -66,7 +66,7 @@ theorem confine_of_lift {α : ℝ} (hα : 0 ≤ α)
 
 /-- A radius valid for both sectors with unequal degrees. -/
 theorem confine_of_uniq23 (hA : UniqA23 H WA) (hB : UniqB23 H WB)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA)
     (hmA : max cA cB * (r + 1) ≤ cA * WA) (hmB : max cA cB * (r + 1) ≤ cB * WB) :
     ConfinesComponents (checks H) r 0 (1/3) := by
   apply confine_of_lift (by norm_num)

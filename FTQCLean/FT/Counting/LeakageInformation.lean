@@ -29,7 +29,7 @@ def Reliable (hL : 2 ≤ L) (T ℓ : ℕ) (v h ε : ℝ) : Prop :=
     ∀ (Ω : Type) [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Bool × Mech L T))
       (w : Ω → ℝ), (∀ ω, 0 ≤ w ω) →
       (∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (active (M ω))) →
-      Mechanism.mechanismLaw M w = faultWeight (rates 0 v h) →
+      fiberWeight M w = faultWeight (rates 0 v h) →
       ∑ ω with RecordFailure hL (A ω) (D (erasureSet (M ω))), w ω ≤ ε
 
 open Classical in

@@ -445,16 +445,6 @@ namespace SingleShotBlocks.Phys.Spec
 
 open ComposableFT ConstantOverheadJointNoise SingleShotCSS
 
-/-- Summing a function of a pushed coordinate against a weight is summing it against the
-pushforward of the weight. -/
-theorem sum_mul_comp_eq_sum_pushforward {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
-    (f : α → β) (μ : α → ℝ) (g : β → ℝ) :
-    ∑ x, μ x * g (f x) = ∑ y, pushforward f μ y * g y := by
-  simp only [pushforward, sum_mul]
-  rw [← sum_fiberwise univ f fun x => μ x * g (f x)]
-  refine sum_congr rfl fun y _ => sum_congr rfl fun x hx => ?_
-  rw [(mem_filter.1 hx).2]
-
 /-- **Pushing a kernel along a map of the choice**: summing against a weight
 `w Ψ κ(Ψ, r, x) ρ(r)` a function of the sample with the choice `x` replaced by `f Ψ r x` is
 summing the function against the weight with the kernel pushed along `f Ψ r`. -/
@@ -464,7 +454,7 @@ theorem sum_kernel_map {A X X' R : Type*} [Fintype A] [Fintype X] [Fintype X'] [
     ∑ ω : (A × X) × R,
         w ω.1.1 * κ ω.1.1 ω.2 ω.1.2 * ρ ω.2 * g ((ω.1.1, f ω.1.1 ω.2 ω.1.2), ω.2) =
       ∑ ω : (A × X') × R,
-        w ω.1.1 * pushforward (f ω.1.1 ω.2) (κ ω.1.1 ω.2) ω.1.2 * ρ ω.2 * g ω := by
+        w ω.1.1 * fiberWeight (f ω.1.1 ω.2) (κ ω.1.1 ω.2) ω.1.2 * ρ ω.2 * g ω := by
   simp only [Fintype.sum_prod_type]
   refine sum_congr rfl fun Ψ _ => ?_
   rw [sum_comm, sum_comm (s := (univ : Finset X'))]
@@ -472,7 +462,7 @@ theorem sum_kernel_map {A X X' R : Type*} [Fintype A] [Fintype X] [Fintype X'] [
   have e : ∀ (c : ℝ) (y : X'), w Ψ * c * ρ r * g ((Ψ, y), r) = c * (w Ψ * ρ r * g ((Ψ, y), r)) :=
     fun c y => by ring
   simp only [e]
-  exact sum_mul_comp_eq_sum_pushforward (f Ψ r) (κ Ψ r) fun y => w Ψ * ρ r * g ((Ψ, y), r)
+  exact (sum_fiberWeight_mul (f Ψ r) (κ Ψ r) fun y => w Ψ * ρ r * g ((Ψ, y), r)).symm
 
 end SingleShotBlocks.Phys.Spec
 

@@ -39,14 +39,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- `∑_{s,t} (A† M(|s⟩⟨t|) A)_{st}`, which is `⟨vec A| J(M) |vec A⟩` for the Choi matrix
 `J(M)`. -/
-noncomputable def choiFunctional (M : Op ι → Op ι) (A : Op ι) : ℂ :=
+noncomputable def choiFunctional (M : QubitOp ι → QubitOp ι) (A : QubitOp ι) : ℂ :=
   ∑ s, ∑ t, (Aᴴ * M (Matrix.single s t 1) * A) s t
 
-theorem IsKraus.choiFunctional_nonneg {M : Op ι → Op ι} (hM : IsKraus M) (A : Op ι) :
+theorem IsKraus.choiFunctional_nonneg {M : QubitOp ι → QubitOp ι} (hM : IsKraus M) (A : QubitOp ι) :
     0 ≤ choiFunctional M A := by
   obtain ⟨r, K, hK⟩ := hM
-  have key : ∀ i s t, (Aᴴ * (K i * Matrix.single s t 1 * (K i)ᴴ) * A : Op ι) s t =
-      (Aᴴ * K i : Op ι) s s * star ((Aᴴ * K i : Op ι) t t) := by
+  have key : ∀ i s t, (Aᴴ * (K i * Matrix.single s t 1 * (K i)ᴴ) * A : QubitOp ι) s t =
+      (Aᴴ * K i : QubitOp ι) s s * star ((Aᴴ * K i : QubitOp ι) t t) := by
     intro i s t
     rw [show Aᴴ * (K i * Matrix.single s t 1 * (K i)ᴴ) * A =
       (Aᴴ * K i) * Matrix.single s t 1 * ((K i)ᴴ * A) by simp only [Matrix.mul_assoc]]
@@ -59,11 +59,11 @@ theorem IsKraus.choiFunctional_nonneg {M : Op ι → Op ι} (hM : IsKraus M) (A 
     · simp
   have h : choiFunctional M A = ∑ i, (Aᴴ * K i).trace * star ((Aᴴ * K i).trace) := by
     calc choiFunctional M A
-        = ∑ s, ∑ t, ∑ i, (Aᴴ * K i : Op ι) s s * star ((Aᴴ * K i : Op ι) t t) := by
+        = ∑ s, ∑ t, ∑ i, (Aᴴ * K i : QubitOp ι) s s * star ((Aᴴ * K i : QubitOp ι) t t) := by
           simp only [choiFunctional, hK, Matrix.mul_sum, Matrix.sum_mul, Matrix.sum_apply, key]
-      _ = ∑ s, ∑ i, ∑ t, (Aᴴ * K i : Op ι) s s * star ((Aᴴ * K i : Op ι) t t) :=
+      _ = ∑ s, ∑ i, ∑ t, (Aᴴ * K i : QubitOp ι) s s * star ((Aᴴ * K i : QubitOp ι) t t) :=
           Finset.sum_congr rfl fun s _ => Finset.sum_comm
-      _ = ∑ i, ∑ s, ∑ t, (Aᴴ * K i : Op ι) s s * star ((Aᴴ * K i : Op ι) t t) :=
+      _ = ∑ i, ∑ s, ∑ t, (Aᴴ * K i : QubitOp ι) s s * star ((Aᴴ * K i : QubitOp ι) t t) :=
           Finset.sum_comm
       _ = _ := Finset.sum_congr rfl fun i _ => by
           simp only [Matrix.trace, Matrix.diag, star_sum, Finset.sum_mul_sum]
@@ -71,9 +71,9 @@ theorem IsKraus.choiFunctional_nonneg {M : Op ι → Op ι} (hM : IsKraus M) (A 
   exact Finset.sum_nonneg fun i _ => by
     rw [Complex.star_def, Complex.mul_conj]; exact_mod_cast Complex.normSq_nonneg _
 
-theorem sum_mul_single_mul_apply (P Q : Op ι) :
-    ∑ s, ∑ t, (P * Matrix.single t s (1 : ℂ) * Q : Op ι) s t = (P * Qᵀ).trace := by
-  have e : ∀ s t, (P * Matrix.single t s (1 : ℂ) * Q : Op ι) s t = P s t * Q s t := by
+theorem sum_mul_single_mul_apply (P Q : QubitOp ι) :
+    ∑ s, ∑ t, (P * Matrix.single t s (1 : ℂ) * Q : QubitOp ι) s t = (P * Qᵀ).trace := by
+  have e : ∀ s t, (P * Matrix.single t s (1 : ℂ) * Q : QubitOp ι) s t = P s t * Q s t := by
     intro s t
     rw [Matrix.mul_apply, Finset.sum_eq_single s]
     · rw [Matrix.mul_apply, Finset.sum_eq_single t]
@@ -86,12 +86,12 @@ theorem sum_mul_single_mul_apply (P Q : Op ι) :
 
 /-- The positivity functional of `T ∘ E_p` at `A = σ_c`. -/
 theorem choiFunctional_ppt (p : Symp ι F2 → ℝ) (c : Symp ι F2) :
-    choiFunctional (fun X : Op ι => (pauliChannel p X)ᵀ) (pauli c) =
+    choiFunctional (fun X : QubitOp ι => (pauliChannel p X)ᵀ) (pauli c) =
       (2 : ℂ) ^ Fintype.card ι * theta c * ∑ v, (p v : ℂ) * theta v * chi c v := by
   have h1 : ∀ s t : ι → F2,
-      ((pauli c)ᴴ * (pauliChannel p (Matrix.single s t 1))ᵀ * pauli c : Op ι) s t =
+      ((pauli c)ᴴ * (pauliChannel p (Matrix.single s t 1))ᵀ * pauli c : QubitOp ι) s t =
       ∑ v, (p v : ℂ) * ((pauli c * pauli v) * Matrix.single t s (1 : ℂ) *
-        (pauli v * pauli c) : Op ι) s t := by
+        (pauli v * pauli c) : QubitOp ι) s t := by
     intro s t
     rw [conjTranspose_pauli, transpose_pauliChannel, transpose_single, pauliChannel,
       Matrix.mul_sum, Matrix.sum_mul, Matrix.sum_apply]
@@ -99,7 +99,7 @@ theorem choiFunctional_ppt (p : Symp ι F2 → ℝ) (c : Symp ι F2) :
     rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_apply, smul_eq_mul]
     simp only [Matrix.mul_assoc]
   have h2 : ∀ v, ∑ s, ∑ t, ((pauli c * pauli v) * Matrix.single t s (1 : ℂ) *
-      (pauli v * pauli c) : Op ι) s t =
+      (pauli v * pauli c) : QubitOp ι) s t =
       (2 : ℂ) ^ Fintype.card ι * theta c * (theta v * chi c v) := by
     intro v
     rw [sum_mul_single_mul_apply, transpose_mul, transpose_pauli, transpose_pauli]
@@ -111,22 +111,22 @@ theorem choiFunctional_ppt (p : Symp ι F2 → ℝ) (c : Symp ι F2) :
     simp only [Fintype.card_fun, ZMod.card]
     push_cast
     ring
-  calc choiFunctional (fun X : Op ι => (pauliChannel p X)ᵀ) (pauli c)
+  calc choiFunctional (fun X : QubitOp ι => (pauliChannel p X)ᵀ) (pauli c)
       = ∑ s, ∑ t, ∑ v, (p v : ℂ) * ((pauli c * pauli v) * Matrix.single t s (1 : ℂ) *
-          (pauli v * pauli c) : Op ι) s t := by
+          (pauli v * pauli c) : QubitOp ι) s t := by
         simp only [choiFunctional]
         exact Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun t _ => h1 s t
     _ = ∑ s, ∑ v, ∑ t, (p v : ℂ) * ((pauli c * pauli v) * Matrix.single t s (1 : ℂ) *
-          (pauli v * pauli c) : Op ι) s t :=
+          (pauli v * pauli c) : QubitOp ι) s t :=
         Finset.sum_congr rfl fun s _ => Finset.sum_comm
     _ = ∑ v, ∑ s, ∑ t, (p v : ℂ) * ((pauli c * pauli v) * Matrix.single t s (1 : ℂ) *
-          (pauli v * pauli c) : Op ι) s t := Finset.sum_comm
+          (pauli v * pauli c) : QubitOp ι) s t := Finset.sum_comm
     _ = ∑ v, (2 : ℂ) ^ Fintype.card ι * theta c * ((p v : ℂ) * theta v * chi c v) := by
         refine Finset.sum_congr rfl fun v _ => ?_
         have e : ∀ s : ι → F2, ∑ t, (p v : ℂ) * ((pauli c * pauli v) *
-            Matrix.single t s (1 : ℂ) * (pauli v * pauli c) : Op ι) s t =
+            Matrix.single t s (1 : ℂ) * (pauli v * pauli c) : QubitOp ι) s t =
             (p v : ℂ) * ∑ t, ((pauli c * pauli v) * Matrix.single t s (1 : ℂ) *
-              (pauli v * pauli c) : Op ι) s t := fun s => (Finset.mul_sum _ _ _).symm
+              (pauli v * pauli c) : QubitOp ι) s t := fun s => (Finset.mul_sum _ _ _).symm
         rw [Finset.sum_congr rfl fun s _ => e s, ← Finset.mul_sum, h2]; ring
     _ = _ := by rw [Finset.mul_sum]
 
@@ -193,10 +193,10 @@ theorem IsPPTPauli.qubit_ineq {p : Symp Unit F2 → ℝ} (hp : IsPPTPauli p) :
 /-! ### Bloch coordinates -/
 
 /-- The Bloch coordinate `r_a = tr(σ_a ρ)` (real part). -/
-noncomputable def blochCoord (a : Symp ι F2) (ρ : Op ι) : ℝ := ((pauli a * ρ).trace).re
+noncomputable def blochCoord (a : Symp ι F2) (ρ : QubitOp ι) : ℝ := ((pauli a * ρ).trace).re
 
 /-- `tr(σ_a E_p(ω)) = λ_a tr(σ_a ω)`. -/
-theorem trace_pauli_mul_pauliChannel (p : Symp ι F2 → ℝ) (a : Symp ι F2) (ω : Op ι) :
+theorem trace_pauli_mul_pauliChannel (p : Symp ι F2 → ℝ) (a : Symp ι F2) (ω : QubitOp ι) :
     (pauli a * pauliChannel p ω).trace = eigenvalue p a * (pauli a * ω).trace := by
   simp only [pauliChannel, Matrix.mul_sum, trace_sum, Matrix.mul_smul, trace_smul, smul_eq_mul,
     eigenvalue, Finset.sum_mul]
@@ -209,7 +209,7 @@ theorem trace_pauli_mul_pauliChannel (p : Symp ι F2 → ℝ) (a : Symp ι F2) (
   ring
 
 /-- The Bloch coordinates of a state lie in `[-1, 1]`. -/
-theorem abs_blochCoord_le_one {ω : Op ι} (hω : IsState ω) (a : Symp ι F2) :
+theorem abs_blochCoord_le_one {ω : QubitOp ι} (hω : IsState ω) (a : Symp ι F2) :
     |blochCoord a ω| ≤ 1 := by
   have key : ∀ c : ℂ, c * c = 1 → (star c = c) →
       0 ≤ ((1 + c • pauli a) * ω).trace.re * 2 := by
@@ -268,25 +268,25 @@ theorem eigenvalue_im (p : Symp ι F2 → ℝ) (a : Symp ι F2) : (eigenvalue p 
   rw [show ((-1 : ℂ) ^ (Symp.form v a).val) = (((-1 : ℝ) ^ (Symp.form v a).val : ℝ) : ℂ) by
     push_cast; rfl, ← Complex.ofReal_mul, Complex.ofReal_im]
 
-theorem blochCoord_pauliChannel (p : Symp ι F2 → ℝ) (a : Symp ι F2) (ω : Op ι) :
+theorem blochCoord_pauliChannel (p : Symp ι F2 → ℝ) (a : Symp ι F2) (ω : QubitOp ι) :
     blochCoord a (pauliChannel p ω) = (eigenvalue p a).re * blochCoord a ω := by
   rw [blochCoord, trace_pauli_mul_pauliChannel, Complex.mul_re, eigenvalue_im, zero_mul,
     sub_zero, blochCoord]
 
-theorem blochCoord_add_smul (a : Symp ι F2) (X Y : Op ι) (s t : ℝ) :
+theorem blochCoord_add_smul (a : Symp ι F2) (X Y : QubitOp ι) (s t : ℝ) :
     blochCoord a (s • X + t • Y) = s * blochCoord a X + t * blochCoord a Y := by
   simp only [blochCoord, Matrix.mul_add, trace_add, Complex.add_re, ← Complex.coe_smul,
     Matrix.mul_smul, trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
 
 /-- `|r_X| + |r_Y| + |r_Z|` for one qubit; the stabilizer octahedron is `blochSum ρ ≤ 1`. -/
-noncomputable def blochSum (ρ : Op Unit) : ℝ :=
+noncomputable def blochSum (ρ : QubitOp Unit) : ℝ :=
   |blochCoord (lab 1 0) ρ| + |blochCoord (lab 1 1) ρ| + |blochCoord (lab 0 1) ρ|
 
 /-- **Theorem 1 (vi)** of arXiv:2611.34872, `B_1 ⊆ STAB_1` in Bloch form: every element of
 `B_1` lies in the stabilizer octahedron `|r_X| + |r_Y| + |r_Z| ≤ 1`. -/
-theorem blochSum_le_one_of_mem_boundSet {ρ : Op Unit} (hρ : ρ ∈ boundSet Unit) :
+theorem blochSum_le_one_of_mem_boundSet {ρ : QubitOp Unit} (hρ : ρ ∈ boundSet Unit) :
     blochSum ρ ≤ 1 := by
-  have hconv : Convex ℝ {X : Op Unit | blochSum X ≤ 1} := by
+  have hconv : Convex ℝ {X : QubitOp Unit | blochSum X ≤ 1} := by
     intro X hX Y hY s t hs ht hst
     change blochSum X ≤ 1 at hX
     change blochSum Y ≤ 1 at hY

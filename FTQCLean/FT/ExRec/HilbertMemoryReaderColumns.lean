@@ -43,12 +43,6 @@ open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection SteaneC
 
 section OneQubit
 
-/-- The reset Kraus operator `|0⟩⟨x|` is a matrix unit. -/
-theorem ket0bra_eq_single (x : F2) : ket0bra x = Matrix.single 0 x (1 : ℂ) := by
-  ext a b
-  rw [ket0bra, of_apply, single_apply]
-  simp only [eq_comm]
-
 /-- The `Z`-measurement projector onto outcome `o` is a matrix unit. -/
 theorem hZ_eq_single (o : F2) : hZ o = Matrix.single o o (1 : ℂ) := by
   ext a b
@@ -444,7 +438,7 @@ theorem upd_measX_of_ne {x : X} : ∀ b : QK X, b = .measX x → ∀ (m : X → 
 
 /-- The gate of a reset is `|0⟩⟨c|` for the branch `c` of the reset. -/
 theorem gate_prep_eq {x : X} : ∀ b : QK X, b = .prep x → ∀ (m : X → F2) (o : b.op.O),
-    b.op.gate m o = place1 x (ket0bra (outBit b o))
+    b.op.gate m o = place1 x (Matrix.single (0 : F2) (outBit b o) (1 : ℂ))
   | _, rfl, _, _ => rfl
 
 /-- The gate of a reset does not depend on the memory. -/
@@ -465,10 +459,11 @@ theorem colSupp_hZ_hadM (c : F2) : ColSupp (hZ c * hadM * hadM) c := by
   exact colSupp_hZ c
 
 /-- The reset branch `|0⟩⟨c|` is supported on column `c`. -/
-theorem colSupp_ket0bra (c : F2) : ColSupp (ket0bra c * 1) c := fun z z' hz => by
-  rw [Matrix.mul_one, ket0bra, of_apply] at hz
+theorem colSupp_ket0bra (c : F2) : ColSupp (Matrix.single (0 : F2) c (1 : ℂ) * 1) c :=
+    fun z z' hz => by
+  rw [Matrix.mul_one, Matrix.single_apply] at hz
   split_ifs at hz with h
-  · exact h.2
+  · exact h.2.symm
   · exact absurd rfl hz
 
 end Locations

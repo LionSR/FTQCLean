@@ -32,7 +32,7 @@ variable {m : ℕ}
 
 structure Occurrence (m : ℕ) where
   device : Addr → Device m
-  held : Label → Option (Patch m)
+  held : QRM15Point → Option (Patch m)
   tape : (Hold.check device held).Tape
   live : 0 < (Hold.check device held).weight tape
 

@@ -263,7 +263,7 @@ end Generic
 abbrev V7 : Type := Fin 7 → F2
 
 /-- The Boolean word of a word. -/
-def wb (s : V7) : W7 := fun i => boolOf (s i)
+def wb (s : V7) : W7 := fun i => F2.toBool (s i)
 
 section Blocks
 
@@ -348,7 +348,7 @@ theorem setB_apply_ne {w : Fr (B × Fin 7)} {b : B} {u v : V7} {x : B × Fin 7} 
 theorem spath_tprep (b : B) (lab : Fin 7 → L) (bas : Fin 7 → Bool)
     (hβ : ∀ i, β (lab i) = bas i) (w : Fr (B × Fin 7)) (x z : V7)
     (hx : ∀ i, bas i = false → x i = 0) (hz : ∀ i, bas i = true → z i = 0)
-    (hF : ∀ i, F (lab i) = boolOf (if bas i then w.2 (b, i) else w.1 (b, i)))
+    (hF : ∀ i, F (lab i) = F2.toBool (if bas i then w.2 (b, i) else w.1 (b, i)))
     (hA : ∀ i, lab i ∈ A → w.1 (b, i) = 0 ∧ w.2 (b, i) = 0 ∧ x i = 0 ∧ z i = 0) :
     SPath β h p A ((List.finRange 7).map fun i => (lab i, Op.prep (b, i))) w (setB w b x z) F := by
   refine spath_par β h p A F _ w _ (pairwise_pos _ fun i y hy => by simp_all [opSupp])
@@ -374,7 +374,7 @@ theorem spath_tprep (b : B) (lab : Fin 7 → L) (bas : Fin 7 → Bool)
 
 /-- **A transversal measurement** keeps the frame and flips the cells by the measured bits. -/
 theorem spath_tmeas (b : B) (lab : Fin 7 → L) (d : Bool) (hβ : ∀ i, β (lab i) = d)
-    (w : Fr (B × Fin 7)) (hF : ∀ i, F (lab i) = boolOf (if d then w.2 (b, i) else w.1 (b, i)))
+    (w : Fr (B × Fin 7)) (hF : ∀ i, F (lab i) = F2.toBool (if d then w.2 (b, i) else w.1 (b, i)))
     (hA : ∀ i, lab i ∈ A → w.1 (b, i) = 0 ∧ w.2 (b, i) = 0) :
     SPath β h p A ((List.finRange 7).map fun i => (lab i, Op.meas (b, i))) w w F := by
   refine spath_par β h p A F _ w _ (pairwise_pos _ fun i y hy => by simp_all [opSupp])
@@ -476,7 +476,7 @@ theorem spath_enc {blk : Fin 3 → B} (hblk : Function.Injective blk) (c : Fin 3
     (lab : EncLoc → L) (hβ : ∀ e, β (lab e) = encBasis e) (w : Fr (B × Fin 7)) (s u : V7)
     (hs : Exact (wb s) false) (hu : syn (wb u) = 0)
     (hFp : ∀ i, F (lab (Sum.inl i)) =
-      boolOf (if srcs i then w.2 (blk c, i) else w.1 (blk c, i)))
+      F2.toBool (if srcs i then w.2 (blk c, i) else w.1 (blk c, i)))
     (hFc : ∀ j, F (lab (Sum.inr j)) = false)
     (hAp : ∀ i, lab (Sum.inl i) ∈ A →
       w.1 (blk c, i) = 0 ∧ w.2 (blk c, i) = 0 ∧ s i = 0 ∧ u i = 0)
@@ -532,10 +532,10 @@ variable {B L : Type} [DecidableEq B] [DecidableEq L] (β h p : L → Bool) (A :
 /-- **The flips of `P0`** on the path of `QCoh.p0_spath`: the preparations flip by the bits they
 erase, the comparisons by the simplex word `s`. -/
 def p0F (w : Fr (B × Fin 7)) (blk : Fin 3 → B) (s : V7) : PLoc → Bool
-  | Sum.inl (c, Sum.inl i) => boolOf (if srcs i then w.2 (blk c, i) else w.1 (blk c, i))
+  | Sum.inl (c, Sum.inl i) => F2.toBool (if srcs i then w.2 (blk c, i) else w.1 (blk c, i))
   | Sum.inl (_, Sum.inr _) => false
   | Sum.inr (_, false, _) => false
-  | Sum.inr (_, true, i) => boolOf (s i)
+  | Sum.inr (_, true, i) => F2.toBool (s i)
 
 omit [DecidableEq B] [DecidableEq L] in
 theorem pProg_split {blk : Fin 3 → B} (hblk : Function.Injective blk) (lab : PLoc → L) :
@@ -592,7 +592,7 @@ theorem p0_spath {blk : Fin 3 → B} (hblk : Function.Injective blk) (lab : PLoc
       obtain ⟨a1, a2, a3, a4⟩ := hAp 0 i hi; exact ⟨a1, a2, a3, a4 0⟩)
     fun j hj => by obtain ⟨a1, a2⟩ := hAc 0 j hj; exact ⟨a1 rfl, a2⟩
   have f1 : ∀ i, F (lab (Sum.inl (1, Sum.inl i))) =
-      boolOf (if srcs i then w₁.2 (blk 1, i) else w₁.1 (blk 1, i)) := fun i => by
+      F2.toBool (if srcs i then w₁.2 (blk 1, i) else w₁.1 (blk 1, i)) := fun i => by
     rw [hF, (r1 1 i (by decide)).1, (r1 1 i (by decide)).2]
     rfl
   have a1 : ∀ i, lab (Sum.inl (1, Sum.inl i)) ∈ A →
@@ -602,7 +602,7 @@ theorem p0_spath {blk : Fin 3 → B} (hblk : Function.Injective blk) (lab : PLoc
   have e1 := spath_enc β h p A F hblk 1 (fun e => lab (Sum.inl (1, e))) (fun e => (hpb e).2.1) w₁ 0
     (uZ 1) (by decide) (hu 1) f1 (fun j => hF _) a1 fun j hj => ⟨rfl, (hAc 1 j hj).2⟩
   have f2 : ∀ i, F (lab (Sum.inl (2, Sum.inl i))) =
-      boolOf (if srcs i then w₂.2 (blk 2, i) else w₂.1 (blk 2, i)) := fun i => by
+      F2.toBool (if srcs i then w₂.2 (blk 2, i) else w₂.1 (blk 2, i)) := fun i => by
     rw [hF, (r2 i).1, (r2 i).2]
     rfl
   have a2 : ∀ i, lab (Sum.inl (2, Sum.inl i)) ∈ A →
@@ -698,7 +698,7 @@ variable {B L : Type} [DecidableEq B] [DecidableEq L] (β h p : L → Bool) (A :
 /-- The flips of a coupling gadget measuring `Z` on the data block `d`: the `x` word of the block
 on its transversal measurement. -/
 def measF (w : Fr (B × Fin 7)) (d : B) : HLoc → Bool
-  | Sum.inr (true, i) => boolOf (w.1 (d, i))
+  | Sum.inr (true, i) => F2.toBool (w.1 (d, i))
   | _ => false
 
 /-- **The coupling gadget of a `Z` measurement** (`P0` ancilla, transversal `CNOT` from the data
@@ -781,7 +781,7 @@ theorem meas_spath (d : B) {blk : Fin 3 → B} (hblk : Function.Injective blk)
 omit [DecidableEq B] [DecidableEq L] in
 theorem p0F_fresh_s {w : Fr (B × Fin 7)} {blk : Fin 3 → B} (hz : ∀ c, BZero w (blk c)) (s : V7)
     (q : PLoc) : p0F w blk s q = match q with
-      | Sum.inr (_, true, i) => boolOf (s i)
+      | Sum.inr (_, true, i) => F2.toBool (s i)
       | _ => false := by
   rcases q with ⟨c, i | j⟩ | ⟨j, b, i⟩
   · simp [p0F, (hz c i).1, (hz c i).2, boolOf_zero]
@@ -803,8 +803,8 @@ theorem gProg_rw {L' : Type} (lab : HLoc → L') (f : HLoc → Op (B × Fin 7))
 measurement): the injected simplex word on the comparisons, the `z` word of the data block on the
 transversal measurement. -/
 def echF (w : Fr (B × Fin 7)) (d : B) (s : V7) : HLoc → Bool
-  | Sum.inl (Sum.inr (_, true, i)) => boolOf (s i)
-  | Sum.inr (true, i) => boolOf (w.2 (d, i))
+  | Sum.inl (Sum.inr (_, true, i)) => F2.toBool (s i)
+  | Sum.inr (true, i) => F2.toBool (w.2 (d, i))
   | _ => false
 
 /-- **A half of an EC gadget with an injected simplex word** (`P0` ancilla, transversal `CNOT`

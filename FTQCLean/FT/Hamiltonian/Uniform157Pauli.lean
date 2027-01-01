@@ -98,10 +98,10 @@ def gStep (β h ph : Bool) (op : Op Q) (g : GFault Q) (w : (Q → F2) × (Q → 
   let r : ((Q → F2) × (Q → F2)) × Bool × Bool :=
     match op with
     | .prep q => ((Function.update w₁.1 q 0, Function.update w₁.2 q 0),
-        boolOf (if β then w₁.2 q else w₁.1 q), boolOf (if β then w₁.1 q else w₁.2 q))
+        F2.toBool (if β then w₁.2 q else w₁.1 q), F2.toBool (if β then w₁.1 q else w₁.2 q))
     | .meas q => ((if β then (Function.update w₁.1 q 0, w₁.2)
           else (w₁.1, Function.update w₁.2 q 0)),
-        boolOf (if β then w₁.2 q else w₁.1 q), boolOf (if β then w₁.1 q else w₁.2 q))
+        F2.toBool (if β then w₁.2 q else w₁.1 q), F2.toBool (if β then w₁.1 q else w₁.2 q))
     | .cnot c t _ => ((if β then cxz t c w₁ else cxz c t w₁), false, false)
     | .wait q => ((if ph then sxz q w₁ else if h then hxz q w₁ else w₁), false, false)
   ((r.1.1 + g.xa, r.1.2 + g.za), xor r.2.1 g.flip, r.2.2)
@@ -220,10 +220,10 @@ def iStep (β h ph : Bool) (op : Op Q) (w : (Q → F2) × (Q → F2)) :
     ((Q → F2) × (Q → F2)) × Bool × Bool :=
   match op with
   | .prep q => ((Function.update w.1 q 0, Function.update w.2 q 0),
-      boolOf (if β then w.2 q else w.1 q), boolOf (if β then w.1 q else w.2 q))
+      F2.toBool (if β then w.2 q else w.1 q), F2.toBool (if β then w.1 q else w.2 q))
   | .meas q => ((if β then (Function.update w.1 q 0, w.2)
         else (w.1, Function.update w.2 q 0)),
-      boolOf (if β then w.2 q else w.1 q), boolOf (if β then w.1 q else w.2 q))
+      F2.toBool (if β then w.2 q else w.1 q), F2.toBool (if β then w.1 q else w.2 q))
   | .cnot c t _ => ((if β then cxz t c w else cxz c t w), false, false)
   | .wait q => ((if ph then sxz q w else if h then hxz q w else w), false, false)
 
@@ -252,9 +252,9 @@ theorem update_eq_offQ_z (π : Pauli Q) (q : Q) : Function.update π.z q 0 = (of
 the sign of the outcome when it does. -/
 theorem prj_push_sg (t : Bool) (q : Q) (π : Pauli Q) (γ b : Bool) :
     prj (Pauli.toMatrix (sq t q)) (F2.ofBool b) * Pauli.toMatrix π =
-      F2.sign ℂ (F2.ofBool (γ && (b + boolOf (abit t π q)))) •
+      F2.sign ℂ (F2.ofBool (γ && (b + F2.toBool (abit t π q)))) •
         (Pauli.toMatrix (if γ then π * sq t q else π) *
-          prj (Pauli.toMatrix (sq t q)) (F2.ofBool (b + boolOf (abit t π q)))) := by
+          prj (Pauli.toMatrix (sq t q)) (F2.ofBool (b + F2.toBool (abit t π q)))) := by
   cases γ
   · simp only [Bool.false_and, F2.ofBool_false, F2.sign_zero, one_smul, Bool.false_eq_true,
       ↓reduceIte]
@@ -278,7 +278,7 @@ theorem skraus_push (β h p d : Bool) (op : Op Q) (π : Pauli Q) :
     have e : ∀ b, skraus β h p d (.prep q) 0 b = pkrS (!β) q b := fun b =>
       congrFun (skraus_prep β h p d q) b
     have hloc := pkrS_local (!β) q
-    refine ⟨if β then false else boolOf (π.x q), offQ π q, (update_eq_offQ_x π q).symm,
+    refine ⟨if β then false else F2.toBool (π.x q), offQ π q, (update_eq_offQ_x π q).symm,
       (update_eq_offQ_z π q).symm, fun b => ?_⟩
     simp only [e]
     rw [show Pauli.toMatrix π = _ from toMatrix_offQ π q]
@@ -299,12 +299,12 @@ theorem skraus_push (β h p d : Bool) (op : Op Q) (π : Pauli Q) :
     have e : ∀ b, skraus β h p d (.meas q) 0 b = prj (Pauli.toMatrix (sq (!β) q)) (F2.ofBool b) :=
       fun b => congrFun (skraus_meas β h p d q) b
     obtain ⟨hx, hz⟩ := meas_xz β π q (iStep β h p (.meas q) (π.x, π.z)).1
-      (boolOf (if β then π.x q else π.z q)) (by cases β <;> simp [iStep, bf_boolOf])
+      (F2.toBool (if β then π.x q else π.z q)) (by cases β <;> simp [iStep, F2.ofBool_decide])
       (fun j hj => by cases β <;> simp [iStep, Function.update_of_ne hj])
       (by cases β <;> simp [iStep])
-    refine ⟨boolOf (abit (!β) π q), _, hx, hz, fun b => ?_⟩
+    refine ⟨F2.toBool (abit (!β) π q), _, hx, hz, fun b => ?_⟩
     simp only [e]
-    rw [prj_push_sg (!β) q π (boolOf (if β then π.x q else π.z q)) b]
+    rw [prj_push_sg (!β) q π (F2.toBool (if β then π.x q else π.z q)) b]
     cases β <;> rfl
   | cnot c t hct =>
     obtain ⟨π'', hcomm, -, hxz⟩ := cnot_gate β hct π

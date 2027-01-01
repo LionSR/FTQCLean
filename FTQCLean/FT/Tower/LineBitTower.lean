@@ -404,7 +404,7 @@ theorem noisy_lineConv_ideal [Fintype Out] [DecidableEq Out] (C : BitCircuit Out
   suffices h : (run (lineConv C e).prog (fun _ => none) St.init).r =
       (run C.prog (fun _ => none) St.init).r by
     rw [noisy_ideal, noisy_ideal]
-    exact congrArg (fun r => PauliFrame.pointDistOn (C.readout r)) h
+    exact congrArg (fun r => pointDistOn (C.readout r)) h
   refine (congrArg St.r (run_conv C (Function.Embedding.refl C.Q) (linePath e) (fun _ => none)
     St.init)).trans ?_
   have : (fun y => if h : y ∈ Lab C (Function.Embedding.refl C.Q) (linePath e) then
@@ -963,12 +963,12 @@ noncomputable def lineRefinement (hNN : LineNN (K := C.K) e C.prog) :
       · exact hF rfl
     · have h1 := run_conv (ft t C) (Function.Embedding.refl _) (linePath (ftEquiv t e)) F.val
         St.init
-      change PauliFrame.pointDistOn ((ft t C).readout
+      change pointDistOn ((ft t C).readout
           (run (C.prog.flatMap (blk t C)) Fc St.init).r) =
-        PauliFrame.pointDistOn ((ft t C).readout
+        pointDistOn ((ft t C).readout
           (run (lineConv (ft t C) (ftEquiv t e)).prog F.val St.init).r)
       rw [← heq]
-      exact congrArg (fun st => PauliFrame.pointDistOn ((ft t C).readout st.r)) h1.symm
+      exact congrArg (fun st => pointDistOn ((ft t C).readout st.r)) h1.symm
 
 variable {C}
 
@@ -1148,7 +1148,7 @@ theorem demo_line_toleratesRate :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (ltower 2 (lineLocalized demo (Fintype.equivFin demo.Q)) l).C) Unit,
         (∀ L, ν.rate L ≤ 1 / 10000000000) →
-        statDist ν.out (PauliFrame.pointDistOn (true, false, true)) ≤ ε := by
+        statDist ν.out (pointDistOn (true, false, true)) ≤ ε := by
   have h := lineLocalize_toleratesRate (I := Unit) demo (Fintype.equivFin demo.Q)
     (p := 1 / 10000000000) (by norm_num) (by norm_num)
   rwa [noisy_ideal, demo_outcome] at h

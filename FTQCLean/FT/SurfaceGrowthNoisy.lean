@@ -50,6 +50,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open HGP.OpenPatch (Qubit)
 open ComposableFT (clusterBound)
 open LatticeSurgery.Seam.Persistent (shift)
 
@@ -76,12 +77,14 @@ namespace NoisyGrowth
 variable {Ω : Type*} (G : NoisyGrowth Ω)
 
 /-- The operator applied by the first `K` stages on run `ω`. -/
-noncomputable def op : (K : ℕ) → Ω → Matrix (RQ (G.m K) (G.m K) → F2) (RQ (G.m 0) (G.m 0) → F2) ℂ
+noncomputable def op : (K : ℕ) → Ω → Matrix (Qubit (G.m K) (G.m K) → F2)
+    (Qubit (G.m 0) (G.m 0) → F2) ℂ
   | 0, _ => 1
   | K + 1, ω => (G.stage K).gadget.op ω * op K ω
 
 /-- The ideal operation of the first `K` stages. -/
-noncomputable def ideal : (K : ℕ) → Matrix (RQ (G.m K) (G.m K) → F2) (RQ (G.m 0) (G.m 0) → F2) ℂ
+noncomputable def ideal : (K : ℕ) → Matrix (Qubit (G.m K) (G.m K) → F2)
+    (Qubit (G.m 0) (G.m 0) → F2) ℂ
   | 0 => 1
   | K + 1 => (G.stage K).gadget.ideal * ideal K
 
@@ -117,14 +120,14 @@ theorem ideal_magic (α β : ℂ) : ∀ K, ∃ l : ℂ, l ≠ 0 ∧
 open scoped Classical in
 /-- **A bad growth run**: after `K` stages the output on the input prepared by the encoding
 circuit is not a multiple of the encoded magic state `α |0̄⟩ + β |1̄⟩` of the grown patch. -/
-def Bad (K : ℕ) (input : Ω → (RQ (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ) (ω : Ω) : Prop :=
+def Bad (K : ℕ) (input : Ω → (Qubit (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ) (ω : Ω) : Prop :=
   ¬ ∃ c : ℂ, G.op K ω *ᵥ input ω = c • (rect (G.m K) (G.m K)).magic α β
 
 variable {Loc : Type*} {path : Ω → Finset Loc}
 
 /-- **A bad run has a faulty encoding location or a failed stage** (one of its four decoders
 fails). -/
-theorem bad_imp (K : ℕ) (input : Ω → (RQ (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ)
+theorem bad_imp (K : ℕ) (input : Ω → (Qubit (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ)
     (Renc : Finset Loc)
     (henc : ∀ ω, (∀ l ∈ Renc, l ∉ path ω) → input ω = (rect (G.m 0) (G.m 0)).magic α β) (ω : Ω)
     (hbad : G.Bad K input α β ω) :
@@ -150,12 +153,16 @@ variable {Ω Loc : Type*} {path : Ω → Finset Loc} (G : NoisyGrowth Ω)
 the `X` and `Z` faults of the two merges of stage `k`. Every stage `k ∈ ℕ` is embedded, which no
 finite `Loc` allows; `SurfaceComputation.leaf_witnessed` embeds only the stages actually run. -/
 structure Embedding (G : NoisyGrowth Ω) (Loc : Type*) where
-  eX₁ : (k : ℕ) → FrameDem.Fault (RQ (G.m (k + 1)) (G.m k)) (RZ (G.m (k + 1)) (G.m k)) (G.T k) ↪ Loc
-  eZ₁ : (k : ℕ) → FrameDem.Fault (RQ (G.m (k + 1)) (G.m k)) (RX (G.m (k + 1)) (G.m k)) (G.T k) ↪ Loc
+  eX₁ : (k : ℕ) → FrameDem.Fault (Qubit (G.m (k + 1)) (G.m k)) (RZ (G.m (k + 1)) (G.m k)) (G.T k) ↪
+      Loc
+  eZ₁ : (k : ℕ) → FrameDem.Fault (Qubit (G.m (k + 1)) (G.m k)) (RX (G.m (k + 1)) (G.m k)) (G.T k) ↪
+      Loc
   eX₂ : (k : ℕ) →
-    FrameDem.Fault (RQ (G.m (k + 1)) (G.m (k + 1))) (RZ (G.m (k + 1)) (G.m (k + 1))) (G.T k) ↪ Loc
+    FrameDem.Fault (Qubit (G.m (k + 1)) (G.m (k + 1))) (RZ (G.m (k + 1)) (G.m (k + 1))) (G.T k) ↪
+        Loc
   eZ₂ : (k : ℕ) →
-    FrameDem.Fault (RQ (G.m (k + 1)) (G.m (k + 1))) (RX (G.m (k + 1)) (G.m (k + 1))) (G.T k) ↪ Loc
+    FrameDem.Fault (Qubit (G.m (k + 1)) (G.m (k + 1))) (RX (G.m (k + 1)) (G.m (k + 1))) (G.T k) ↪
+        Loc
 
 variable {G}
 
@@ -180,7 +187,7 @@ theorem witnessed [DecidableEq Loc] (K : ℕ) (e : G.Embedding Loc) (he : ∀ k 
     {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) {V : ℝ} (hV0 : 0 ≤ V)
     (hvol : ∀ k < K, (Stage.vol (G.m k) (G.m (k + 1)) (G.T k) : ℝ) ≤ V * 2 ^ k)
     (hm : ∀ k < K, k + 1 ≤ G.m k) (Renc : Finset Loc) {N₀ : ℝ} (hN₀ : (#Renc : ℝ) ≤ N₀)
-    (input : Ω → (RQ (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ)
+    (input : Ω → (Qubit (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ)
     (henc : ∀ ω, (∀ l ∈ Renc, l ∉ path ω) → input ω = (rect (G.m 0) (G.m 0)).magic α β) :
     Witnessed path (fun _ => p) (Renc ∪ (range K).biUnion e.region) (G.Bad K input α β)
       ((N₀ + 3 * V * (2 * Real.exp 1 * 20) ^ 2 / (Real.exp 1 * 20)) * p) := by
@@ -206,7 +213,7 @@ theorem witnessed [DecidableEq Loc] (K : ℕ) (e : G.Embedding Loc) (he : ∀ k 
 
 open scoped Classical in
 /-- The outcome of the grown magic slot: bad on the bad runs, good otherwise. -/
-noncomputable def outcome (K : ℕ) (input : Ω → (RQ (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ)
+noncomputable def outcome (K : ℕ) (input : Ω → (Qubit (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ)
     (ω : Ω) : Distillation.Outcome :=
   if G.Bad K input α β ω then .bad else .good
 
@@ -239,10 +246,10 @@ theorem vol_linear (k : ℕ) : (Stage.vol (k + 1) (k + 2) (k + 1) : ℝ) ≤ 384
 
 /-- A stage with minimum-weight decoders, for any fault locations and reports. -/
 noncomputable def Stage.minWeight {Ω : Type*} {m m' T : ℕ} (h : m ≤ m')
-    (locX₁ : Ω → Finset (FrameDem.Fault (RQ m' m) (RZ m' m) T))
-    (locZ₁ : Ω → Finset (FrameDem.Fault (RQ m' m) (RX m' m) T))
-    (locX₂ : Ω → Finset (FrameDem.Fault (RQ m' m') (RZ m' m') T))
-    (locZ₂ : Ω → Finset (FrameDem.Fault (RQ m' m') (RX m' m') T))
+    (locX₁ : Ω → Finset (FrameDem.Fault (Qubit m' m) (RZ m' m) T))
+    (locZ₁ : Ω → Finset (FrameDem.Fault (Qubit m' m) (RX m' m) T))
+    (locX₂ : Ω → Finset (FrameDem.Fault (Qubit m' m') (RZ m' m') T))
+    (locZ₂ : Ω → Finset (FrameDem.Fault (Qubit m' m') (RX m' m') T))
     (oZ₁ : Ω → Fin (T + 1) → RZ m' m → F2) (oX₁ : Ω → Fin (T + 1) → RX m' m → F2)
     (wZ₁ : Ω → RZ m' m → F2) (wX₁ : Ω → RX m' m → F2)
     (oZ₂ : Ω → Fin (T + 1) → RZ m' m' → F2) (oX₂ : Ω → Fin (T + 1) → RX m' m' → F2)
@@ -288,7 +295,7 @@ theorem linear_witnessed {Ω Loc : Type*} [DecidableEq Loc] {path : Ω → Finse
     (e : (NoisyGrowth.linear stage).Embedding Loc)
     (he : ∀ k < K, e.Sound path k) {p : ℝ} (hp : 0 ≤ p)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) (Renc : Finset Loc) {N₀ : ℝ}
-    (hN₀ : (#Renc : ℝ) ≤ N₀) (input : Ω → (RQ 1 1 → F2) → ℂ) (α β : ℂ)
+    (hN₀ : (#Renc : ℝ) ≤ N₀) (input : Ω → (Qubit 1 1 → F2) → ℂ) (α β : ℂ)
     (henc : ∀ ω, (∀ l ∈ Renc, l ∉ path ω) → input ω = (rect 1 1).magic α β) :
     Witnessed path (fun _ => p) (Renc ∪ (range K).biUnion e.region)
       ((NoisyGrowth.linear stage).Bad K input α β)

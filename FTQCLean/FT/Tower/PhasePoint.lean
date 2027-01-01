@@ -113,10 +113,6 @@ theorem sg_sum {ι : Type*} [Fintype ι] (f : ι → F2) :
     F2.sign ℂ (∑ i, f i) = ∏ i, F2.sign ℂ (f i) :=
   F2.sign_sum Finset.univ f
 
-/-- The sign `(-1)^a` has norm one. -/
-theorem norm_sg (a : F2) : ‖F2.sign ℂ a‖ = 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
 /-- `(1 + (-1)^a) / 2` is the indicator of `a = 0`. -/
 theorem one_add_sg (a : F2) : (1 + F2.sign ℂ a) = if a = 0 then 2 else 0 := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> norm_num
@@ -311,77 +307,56 @@ theorem pmat_conjTranspose (a b : Q → F2) : (pmat a b)ᴴ = F2.sign ℂ (a ⬝
 
 /-! ### The `CNOT` -/
 
-/-- The action of the `CNOT` from `c` to `t` on bit strings. -/
-def cmap (c t : Q) (s : Q → F2) : Q → F2 :=
-  Function.update s t (s t + s c)
-
-omit [Fintype Q] in
-theorem cmap_eq (c t : Q) (s : Q → F2) : cmap c t s = s + Pi.single t (s c) := by
-  funext q
-  by_cases h : q = t
-  · subst h; simp [cmap]
-  · simp [cmap, h]
-
-omit [Fintype Q] in
-theorem cmap_cmap {c t : Q} (h : c ≠ t) (s : Q → F2) : cmap c t (cmap c t s) = s := by
-  have hc : (s + Pi.single t (s c) : Q → F2) c = s c := by simp [h]
-  rw [cmap_eq, cmap_eq, hc, add_assoc, ← Pi.single_add, F2.add_self, Pi.single_zero, add_zero]
-
-omit [Fintype Q] in
-theorem cmap_add (c t : Q) (s s' : Q → F2) : cmap c t (s + s') = cmap c t s + cmap c t s' := by
-  rw [cmap_eq, cmap_eq, cmap_eq]
-  funext q
-  simp only [Pi.add_apply, Pi.single_apply]
-  split_ifs <;> abel
-
 theorem dot_cmap (c t : Q) (z y : Q → F2) :
-    z ⬝ᵥ cmap c t y = Function.update z c (z c + z t) ⬝ᵥ y := by
+    z ⬝ᵥ F2.cnotMap c t y = Function.update z c (z c + z t) ⬝ᵥ y := by
   have hz : Function.update z c (z c + z t) = z + Pi.single c (z t) := by
     funext q
     by_cases h : q = c
     · subst h; simp
     · simp [h]
-  rw [cmap_eq, hz, dotProduct_add, add_dotProduct, dotProduct_single, single_dotProduct,
+  rw [F2.cnotMap_eq, hz, dotProduct_add, add_dotProduct, dotProduct_single, single_dotProduct,
     mul_comm]
 
 theorem cnot_mul_apply {c t : Q} (h : c ≠ t) (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
-    (Clifford.cnot c t * N) u v = N (cmap c t u) v := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (cmap c t u)]
-  · rw [show Clifford.cnot c t u (cmap c t u) = 1 from ite_eq_left (cmap_cmap h u).symm,
+    (Clifford.cnot c t * N) u v = N (F2.cnotMap c t u) v := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single (F2.cnotMap c t u)]
+  · rw [show Clifford.cnot c t u (F2.cnotMap c t u) = 1 from ite_eq_left (F2.cnotMap_cnotMap h
+        u).symm,
       one_mul]
   · intro k _ hk
     rw [Clifford.cnot, Matrix.of_apply, ite_eq_right, zero_mul]
     intro he
     apply hk
-    have he' : u = cmap c t k := he
-    rw [he', cmap_cmap h]
+    have he' : u = F2.cnotMap c t k := he
+    rw [he', F2.cnotMap_cnotMap h]
   · simp
 
 theorem mul_cnot_conjTranspose_apply {c t : Q} (h : c ≠ t) (N : Matrix (Q → F2) (Q → F2) ℂ)
-    (u v : Q → F2) : (N * (Clifford.cnot c t)ᴴ) u v = N u (cmap c t v) := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (cmap c t v)]
+    (u v : Q → F2) : (N * (Clifford.cnot c t)ᴴ) u v = N u (F2.cnotMap c t v) := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single (F2.cnotMap c t v)]
   · rw [conjTranspose_apply,
-      show Clifford.cnot c t v (cmap c t v) = 1 from ite_eq_left (cmap_cmap h v).symm,
+      show Clifford.cnot c t v (F2.cnotMap c t v) = 1 from ite_eq_left (F2.cnotMap_cnotMap h
+          v).symm,
       star_one, mul_one]
   · intro k _ hk
     rw [conjTranspose_apply, Clifford.cnot, Matrix.of_apply, ite_eq_right, star_zero, mul_zero]
     intro he
     apply hk
-    have he' : v = cmap c t k := he
-    rw [he', cmap_cmap h]
+    have he' : v = F2.cnotMap c t k := he
+    rw [he', F2.cnotMap_cnotMap h]
   · simp
 
 /-- **`CNOT` covariance**: the `CNOT` from `c` to `t` conjugates `A(x, z)` to `A(x', z')`, with
 `x'_t = x_t + x_c` and `z'_c = z_c + z_t`. -/
 theorem cnot_conj_ppo {c t : Q} (h : c ≠ t) (x z : Q → F2) :
     Clifford.cnot c t * ppo x z * (Clifford.cnot c t)ᴴ =
-      ppo (cmap c t x) (Function.update z c (z c + z t)) := by
+      ppo (F2.cnotMap c t x) (Function.update z c (z c + z t)) := by
   ext u v
   rw [mul_cnot_conjTranspose_apply h, cnot_mul_apply h, ppo_apply, ppo_apply]
-  by_cases hv : cmap c t v = x
-  · have hv' : v = cmap c t x := by rw [← hv, cmap_cmap h]
-    rw [ite_eq_left hv, ite_eq_left hv', ← dot_cmap, cmap_add, cmap_cmap h]
-  · rw [ite_eq_right hv, ite_eq_right fun h' => hv (by rw [h', cmap_cmap h])]
+  by_cases hv : F2.cnotMap c t v = x
+  · have hv' : v = F2.cnotMap c t x := by rw [← hv, F2.cnotMap_cnotMap h]
+    rw [ite_eq_left hv, ite_eq_left hv', ← dot_cmap, F2.cnotMap_add, F2.cnotMap_cnotMap h]
+  · rw [ite_eq_right hv, ite_eq_right fun h' => hv (by rw [h', F2.cnotMap_cnotMap h])]
 
 /-- `CNOT` covariance, for bit vectors. -/
 theorem cnot_conj_ppoB {c t : Q} (h : c ≠ t) (x z : Q → Bool) :

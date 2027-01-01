@@ -679,12 +679,9 @@ theorem diamondNorm_map_eq_one [Nonempty k] {K : KrausFamily k l} (hK : K.IsTP) 
     diamondNorm K.map = 1 := by
   refine le_antisymm (diamondNorm_map_le_one hK) ?_
   obtain ⟨a⟩ := ‹Nonempty k›
-  have hρ : (single a a (1 : ℂ)).PosSemidef := by
-    rw [single_eq_single_vecMulVec_single]
-    simpa using posSemidef_vecMulVec_self_star (Pi.single a (1 : ℂ))
   have h := rectangularTraceNorm_map_le K.map (single a a 1)
   rw [rectangularTraceNorm_single_one_eq_one, mul_one,
-    rectangularTraceNorm_eq_re_trace_of_posSemidef (K.map_posSemidef hρ),
+    rectangularTraceNorm_eq_re_trace_of_posSemidef (K.map_posSemidef (posSemidef_single_one a)),
     KrausFamily.trace_map hK] at h
   simpa using h
 

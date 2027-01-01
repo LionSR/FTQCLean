@@ -30,7 +30,6 @@ open PreparedFactory.Schedule (Step nativeSegments nativeSchedule)
 open FactoryWireClock
 open FactoryPrivateWireCoverage (ProgramStage preCopyWire finalCopyWire)
 open FactoryHeldRecordClock (FinalTick)
-open ElementaryReplacement (coordinates)
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
@@ -436,11 +435,11 @@ open scoped Kronecker
 local instance : DecidableEq W := inferInstance
 local instance : DecidableEq TR := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TR I p) := inferInstance
+local instance : DecidableEq (LiveData TR I p) := inferInstance
 local instance : DecidableEq In := inferInstance
 local instance : DecidableEq PBank := inferInstance
 local instance : Fintype TR := inferInstance
-local instance : Fintype (PairedReplacement.Live TR I p) := inferInstance
+local instance : Fintype (LiveData TR I p) := inferInstance
 local instance : Fintype In := inferInstance
 local instance : Fintype (In × Raw) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output TR I p) := inferInstance
@@ -452,8 +451,8 @@ noncomputable def finalCopyColumns (z : FactoryClockedIdle.FinalSlot p I) (K : D
     Matrix (In × Raw) In ℂ :=
   let E := ManyBody.placeAt (X := fun _ : RepeatedExtraction.Site (Bool × I) I => ZMod p)
     z.wire K
-  Matrix.of fun y x => (1 : Matrix (PairedReplacement.Live TR I p)
-    (PairedReplacement.Live TR I p) ℂ) y.1.1 x.1 *
+  Matrix.of fun y x => (1 : Matrix (LiveData TR I p)
+    (LiveData TR I p) ℂ) y.1.1 x.1 *
       FactoryClockedIdle.copyIdleColumns p z E (y.1.2, y.2) x.2
 
 private noncomputable def finalCopyWait (α : W) (ha : Function.Injective α)

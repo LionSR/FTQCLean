@@ -62,8 +62,8 @@ theorem isLocalStochastic_equiv {w : Finset α → ℝ} {p : α → ℝ} (h : Is
 /-- The faults of the first summand of local stochastic noise are local stochastic. -/
 theorem isLocalStochastic_toLeft {w : Finset (α ⊕ β) → ℝ} {p : α ⊕ β → ℝ}
     (h : IsLocalStochastic w p) :
-    IsLocalStochastic (push w Finset.toLeft) (fun a => p (.inl a)) :=
-  isLocalStochastic_push h _ fun A => by
+    IsLocalStochastic (fiberWeight Finset.toLeft w) (fun a => p (.inl a)) :=
+  isLocalStochastic_fiberWeight h _ fun A => by
     have hA := h.sum_superset_le (A.disjSum ∅)
     rw [prod_disjSum, prod_empty, mul_one] at hA
     refine le_trans (le_of_eq ?_) hA
@@ -81,8 +81,8 @@ theorem isLocalStochastic_toLeft {w : Finset (α ⊕ β) → ℝ} {p : α ⊕ β
 /-- The faults of the second summand of local stochastic noise are local stochastic. -/
 theorem isLocalStochastic_toRight {w : Finset (α ⊕ β) → ℝ} {p : α ⊕ β → ℝ}
     (h : IsLocalStochastic w p) :
-    IsLocalStochastic (push w Finset.toRight) (fun b => p (.inr b)) :=
-  isLocalStochastic_push h _ fun B => by
+    IsLocalStochastic (fiberWeight Finset.toRight w) (fun b => p (.inr b)) :=
+  isLocalStochastic_fiberWeight h _ fun B => by
     have hB := h.sum_superset_le ((∅ : Finset α).disjSum B)
     rw [prod_disjSum, prod_empty, one_mul] at hB
     refine le_trans (le_of_eq ?_) hB
@@ -284,7 +284,7 @@ perfect round has probability at most `2 (T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`
 theorem exists_hgp_css_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
@@ -312,9 +312,9 @@ theorem exists_hgp_css_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc 
   refine (Finset.sum_filter_or_le h.nonneg _ _).trans ?_
   rw [two_mul]
   refine add_le_add ?_ ?_
-  · rw [← sum_push_filter w Finset.toLeft (LogicalError (hgpHX H H) (stab H) decS)]
+  · rw [← sum_fiberWeight_filter Finset.toLeft w (LogicalError (hgpHX H H) (stab H) decS)]
     exact hmem t T ht1 ht decS hdecS _ _ (isLocalStochastic_toLeft h) fun _ => hp _
-  · rw [← sum_push_filter w Finset.toRight, sum_logicalErrorZ_eq]
+  · rw [← sum_fiberWeight_filter Finset.toRight w, sum_logicalErrorZ_eq]
     exact hmem t T ht1 ht decS hdecS _ _
       (isLocalStochastic_equiv (isLocalStochastic_toRight h) _) fun _ => hp _
 

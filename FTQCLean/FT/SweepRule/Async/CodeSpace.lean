@@ -44,7 +44,7 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ]
 /-- The projectors for all outcomes of the checks in `l`. -/
 theorem sum_proj (h : κ → Symp ι F2) {l : List κ} (hl : l.Nodup) :
     (2 ^ l.length : ℂ) • ∑ s : κ → F2, (proj (l.map fun k => (h k, s k)))ᴴ *
-      proj (l.map fun k => (h k, s k)) = (Fintype.card (κ → F2) : ℂ) • (1 : Op ι) := by
+      proj (l.map fun k => (h k, s k)) = (Fintype.card (κ → F2) : ℂ) • (1 : QubitOp ι) := by
   induction l with
   | nil =>
     simp only [proj, List.map_nil, List.length_nil, List.prod_nil, pow_zero, one_smul,
@@ -52,8 +52,8 @@ theorem sum_proj (h : κ → Symp ι F2) {l : List κ} (hl : l.Nodup) :
     rw [Nat.cast_smul_eq_nsmul]
   | cons k l ih =>
     obtain ⟨hk, hl⟩ := List.nodup_cons.1 hl
-    let P : (κ → F2) → Op ι := fun s => proj (l.map fun k => (h k, s k))
-    let O : F2 → Op ι := fun b => (outcome (h k, b))ᴴ * outcome (h k, b)
+    let P : (κ → F2) → QubitOp ι := fun s => proj (l.map fun k => (h k, s k))
+    let O : F2 → QubitOp ι := fun b => (outcome (h k, b))ᴴ * outcome (h k, b)
     let e : (κ → F2) ≃ (κ → F2) := Equiv.addRight (Pi.single k 1)
     have h1 : ∀ s : κ → F2, (proj ((k :: l).map fun k => (h k, s k)))ᴴ *
         proj ((k :: l).map fun k => (h k, s k)) = (P s)ᴴ * O (s k) * P s := fun s => by
@@ -74,7 +74,7 @@ theorem sum_proj (h : κ → Symp ι F2) {l : List κ} (hl : l.Nodup) :
     exact ih hl
 
 omit [DecidableEq κ] in
-theorem trace_recovery (h : κ → Symp ι F2) (C : (κ → F2) → Symp ι F2) (X : Op ι) :
+theorem trace_recovery (h : κ → Symp ι F2) (C : (κ → F2) → Symp ι F2) (X : QubitOp ι) :
     (recovery h C X).trace = X.trace := by
   classical
   have h1 := sum_proj h (nodup_toList (univ : Finset κ))
@@ -98,13 +98,13 @@ namespace SweepRule.Dim
 variable {L : ℕ} [NeZero L]
 
 /-- **The recovery preserves the trace.** -/
-theorem trace_toomRecovery (X : Op (Face L)) : (toomRecovery X).trace = X.trace :=
+theorem trace_toomRecovery (X : QubitOp (Face L)) : (toomRecovery X).trace = X.trace :=
   trace_recovery _ _ X
 
 /-! ### The generator -/
 
 /-- Events that do nothing. -/
-theorem dissipator_idle {j : Ev L} (h : evPauli j = 0) (h' : evCond j = []) (ρ : Op (Face L)) :
+theorem dissipator_idle {j : Ev L} (h : evPauli j = 0) (h' : evCond j = []) (ρ : QubitOp (Face L)) :
     dissipator (jump evPauli evCond j) ρ = 0 := by
   have h1 : jump evPauli evCond j = 1 := by
     rw [jump, h, h', pauli, Pauli.herm_zero, map_one]
@@ -145,7 +145,7 @@ theorem sum_events {V : Type} [AddCommGroup V] [Module ℂ V] (γ : Cell 4 L →
 
 /-- **The generator as a sum over the faces**: Toom's rule in both sectors with the rate `1`, and
 the noise with the Pauli operators `Z`, `Y` and `X`. -/
-theorem toomLindbladian_apply (γ : Cell 4 L → Bool × Bool → ℝ) (ρ : Op (Face L)) :
+theorem toomLindbladian_apply (γ : Cell 4 L → Bool × Bool → ℝ) (ρ : QubitOp (Face L)) :
     toomLindbladian γ ρ = ∑ f : Face L, (dissipator (jump evPauli evCond (.inl (false, f.val))) ρ +
       dissipator (jump evPauli evCond (.inl (true, f.val))) ρ +
       ((γ f (true, false) : ℂ) • dissipator (pauli (evPauli (.inr (f.val, true, false)))) ρ +
@@ -202,7 +202,7 @@ theorem form_check_check (c z : Cell 4 L) :
 
 /-- **The code space is not empty**: there is a density matrix that all checks fix. It is the
 uniform superposition of the products of the `X` checks, applied to the state `0`. -/
-theorem exists_codeState : ∃ ρ : Op (Face L), ρ.PosSemidef ∧ ρ.trace = 1 ∧
+theorem exists_codeState : ∃ ρ : QubitOp (Face L), ρ.PosSemidef ∧ ρ.trace = 1 ∧
     ∀ z, pauli (check z) * ρ = ρ := by
   classical
   let C : AddSubgroup (Face L → F2) := AddSubgroup.closure
@@ -237,7 +237,7 @@ theorem exists_codeState : ∃ ρ : Op (Face L), ρ.PosSemidef ∧ ρ.trace = 1 
       simp [ψ, h2, show Symp.z (check (false, c) : Symp (Face L) F2) = 0 from rfl]
     · rw [show Symp.x (check (true, c) : Symp (Face L) F2) = 0 from rfl, add_zero]
       by_cases ht : t ∈ C <;> simp [ψ, ht, horth c t]
-  let ρ : Op (Face L) := Matrix.vecMulVec ψ (star ψ)
+  let ρ : QubitOp (Face L) := Matrix.vecMulVec ψ (star ψ)
   have hρ : ρ.PosSemidef := Matrix.posSemidef_vecMulVec_self_star ψ
   have htr : ρ.trace ≠ 0 := fun h => by
     have h1 := congrFun (congrFun (hρ.trace_eq_zero_iff.1 h) 0) 0

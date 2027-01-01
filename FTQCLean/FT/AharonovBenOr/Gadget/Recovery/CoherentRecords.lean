@@ -35,7 +35,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "W" => DitWord I p
-local notation "Record" => JointExtractionFault.Raw I p
+local notation "Record" => AharonovBenOr.Raw I p
 local notation "Wire" => RepeatedExtraction.Site I I
 local notation "Pauli" => QuditPauli p Wire
 
@@ -64,7 +64,7 @@ open JointExtractionFault JointPhaseExtractionFault RecoveryLaneFault
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "W" => DitWord I p
-local notation "Record" => JointExtractionFault.Raw I p
+local notation "Record" => AharonovBenOr.Raw I p
 local notation "Pauli" => QuditPauli p (RepeatedExtraction.Site I I)
 
 /-- Earlier and later tuples agree on every untouched raw bank. -/

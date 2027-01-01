@@ -607,10 +607,6 @@ section Good
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-/-- The wiring of the program. -/
-abbrev wir (hP : (P.map Prod.fst).Nodup) : DagExRec.Wiring L (Lnk P) :=
-  BitTower.wiring (skel P) (CSSTower.nodup_skel_fst hP)
-
 variable {hP : (P.map Prod.fst).Nodup} {Φ : Finset (Site P)} {F : Site P → PF}
 
 variable [Fintype L]

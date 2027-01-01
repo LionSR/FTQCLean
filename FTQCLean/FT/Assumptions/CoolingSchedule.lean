@@ -243,9 +243,9 @@ theorem map_placeFam_noisyRun {C ι : Type} [Fintype C] [DecidableEq C] [Fintype
     ∀ us : List (Matrix.unitaryGroup (C → ZMod 2) ℂ),
       (placeFam κ (noisyRun (fun c => K (κ c)) (us.map fun U => U.val))).map =
         (us.reverse.map fun U =>
-          ((gateNoise K (placeGate κ U)).map : Module.End ℂ (Op ι))).prod
+          ((gateNoise K (placeGate κ U)).map : Module.End ℂ (QubitOp ι))).prod
   | [] => by
-    have h : placeFam κ (KrausFamily.single 1) = KrausFamily.single (1 : Op ι) :=
+    have h : placeFam κ (KrausFamily.single 1) = KrausFamily.single (1 : QubitOp ι) :=
       congrArg KrausFamily.single (liftI_one κ)
     rw [List.map_nil, noisyRun, h, map_single_one]
     rfl
@@ -454,9 +454,9 @@ variable {T S τ lg u K}
 
 /-- **The product of the operations is the product of the channels of the locations.** -/
 theorem prod_coolOps : ((coolOps T S τ).map fun e =>
-    ((gateNoise K (elGate lg u e)).map : Module.End ℂ (Op (CoolQ W N L)))).prod =
+    ((gateNoise K (elGate lg u e)).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod =
       (List.ofFn fun i : Fin m =>
-        ((segFam T S τ lg u K i.rev).map : Module.End ℂ (Op (CoolQ W N L)))).prod := by
+        ((segFam T S τ lg u K i.rev).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod := by
   rw [coolOps, List.map_flatMap, List.flatMap_def, List.prod_flatten, List.map_map,
     List.finRange_reverse, List.map_map, List.ofFn_eq_map]
   refine congrArg List.prod (List.map_congr_left fun i _ => ?_)

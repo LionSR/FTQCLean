@@ -318,30 +318,17 @@ theorem rot_mem_unitaryGroup (θ : ℝ) (j : ι) : rot θ j ∈ Matrix.unitaryGr
     simp [Complex.conj_ofReal, Complex.conj_I]
   rw [hrot, Qubit.onSite_one]
 
-private def cnotMap (c t : ι) (s : ι → F2) : ι → F2 :=
-  Function.update s t (s t + s c)
-
-private theorem cnot_eq_permMat (c t : ι) : cnot c t = permMat (cnotMap c t) := rfl
-
-omit [Fintype ι] in
-private theorem cnotMap_invol {c t : ι} (h : c ≠ t) :
-    Function.Involutive (cnotMap c t) := by
-  intro s
-  ext i
-  by_cases hi : i = t
-  · subst hi
-    simp [cnotMap, h, add_assoc, F2.add_self]
-  · simp [cnotMap, hi]
+private theorem cnot_eq_permMat (c t : ι) : cnot c t = permMat (F2.cnotMap c t) := rfl
 
 /-- Action of `Clifford.cnot c t` on a state vector: it adds the control bit `s c` to the target
 bit `s t`. -/
 theorem cnot_mulVec_apply {c t : ι} (h : c ≠ t) (v : (ι → F2) → ℂ) (s : ι → F2) :
     (cnot c t *ᵥ v) s = v (Function.update s t (s t + s c)) :=
-  permMat_mulVec_apply (cnotMap_invol h) v s
+  permMat_mulVec_apply (F2.cnotMap_cnotMap h) v s
 
 /-- The controlled-NOT is its own inverse. -/
 theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 :=
-  permMat_mul_self_of_involutive (cnotMap_invol h)
+  permMat_mul_self_of_involutive (F2.cnotMap_cnotMap h)
 
 /-- The controlled-NOT matrix is symmetric. -/
 theorem transpose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᵀ = cnot c t := by
@@ -354,12 +341,12 @@ theorem transpose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᵀ = cnot c t := by
 
 /-- The controlled-NOT is Hermitian. -/
 theorem conjTranspose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t :=
-  permMat_conjTranspose_of_involutive (cnotMap_invol h)
+  permMat_conjTranspose_of_involutive (F2.cnotMap_cnotMap h)
 
 /-- The controlled-NOT is unitary. -/
 theorem cnot_mem_unitaryGroup {c t : ι} (h : c ≠ t) :
     cnot c t ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
-  permMat_mem_unitaryGroup_of_involutive (cnotMap_invol h)
+  permMat_mem_unitaryGroup_of_involutive (F2.cnotMap_cnotMap h)
 
 /-- The controlled-`Z` is unitary. -/
 theorem cz_mem_unitaryGroup (a b : ι) : cz a b ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
@@ -561,7 +548,7 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
 (Gottesman, eq. (6.12), p. 89). -/
 theorem cnot_mul_toMatrix (c t : ι) (h : c ≠ t) (P : Pauli ι) :
     cnot c t * toMatrix P = toMatrix (PauliAut.cnot c t h P) * cnot c t :=
-  permMat_mul_toMatrix (cnotMap_invol h) _ (fun _ => rfl) (fun _ => rfl) P
+  permMat_mul_toMatrix (F2.cnotMap_cnotMap h) _ (fun _ => rfl) (fun _ => rfl) P
 
 /-- The controlled-NOT gate on distinct qubits belongs to the Clifford group. -/
 theorem cnot_mem_clifford {c t : ι} (h : c ≠ t) :
@@ -637,9 +624,10 @@ theorem cz_eq (a b : ι) (h : a ≠ b) : cz a b = hadamard b * cnot a b * hadama
     · intro habs; exact absurd (Finset.mem_univ _) habs
     · intro habs; exact absurd (Finset.mem_univ _) habs
   rw [hsum, cnot_eq_permMat, mul_permMat_apply, mul_permMat_apply]
-  have hcnot : ∀ x : F2, cnotMap a b (Function.update s b x) = Function.update s b (x + s a) := by
+  have hcnot : ∀ x : F2,
+      F2.cnotMap a b (Function.update s b x) = Function.update s b (x + s a) := by
     intro x
-    simp [cnotMap, Function.update_of_ne h]
+    simp [F2.cnotMap, Function.update_of_ne h]
   rw [hcnot 0, hcnot 1]
   have hH_upd : ∀ x : F2,
       hadamard b (Function.update s b x) s = Qubit.hadamard x (s b) := fun x => by
@@ -689,7 +677,7 @@ theorem swap_eq (a b : ι) (h : a ≠ b) : swap a b = cnot a b * cnot b a * cnot
   have h2 : ∀ x y : F2, x + y + y = x ∧ y + x + y = x ∧ x + (y + x) = y := by decide
   refine congrArg permMat (funext fun s => funext fun i => ?_)
   by_cases ha : i = a <;> by_cases hb : i = b <;>
-    simp_all [cnotMap, Equiv.swap_apply_of_ne_of_ne, h.symm]
+    simp_all [F2.cnotMap, Equiv.swap_apply_of_ne_of_ne, h.symm]
 
 end Clifford
 
@@ -734,6 +722,20 @@ end CliffordGate
 /-- The one-qubit Weyl matrix `X^x Z^z`, which sends `|s⟩` to `(-1)^{z s} |s + x⟩`. -/
 def xzMat (x z : F2) : Matrix F2 F2 ℂ :=
   Matrix.of fun t s => if t = s + x then (-1) ^ (z * s).val else 0
+
+theorem xzMat_apply (x z t s : F2) :
+    xzMat x z t s = if t = s + x then (-1) ^ (z * s).val else 0 := rfl
+
+theorem conjTranspose_xzMat_mul_self (x z : F2) : (xzMat x z)ᴴ * xzMat x z = 1 := by
+  ext s s'
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s' with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl
+      <;>
+    simp [Matrix.mul_apply, Matrix.conjTranspose_apply, xzMat, (F2.add_self 1), (ZMod.val_one 2)]
+
+theorem xzMat_mem_unitaryGroup (x z : F2) : xzMat x z ∈ Matrix.unitaryGroup F2 ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
+  exact conjTranspose_xzMat_mul_self x z
 
 namespace CliffordCircuit
 

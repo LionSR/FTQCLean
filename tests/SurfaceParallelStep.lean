@@ -37,7 +37,7 @@ example (d : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp : 0 ≤ p) (small : p < threshold
     (w : Finset (Operation (d - 1) (d - 1)) → ℝ)
     (hw : IsLocalStochastic w (fun _ => p)) :
     ∑ Φ with Uncorrectable Φ, w Φ ≤ uniformBound 36 10 (effectiveRate p) d := by
-  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  have law : fiberWeight id w = w := by funext Φ; simp [fiberWeight, sum_filter]
   exact prob_uncorrectable_le (path := id) hd (Function.Embedding.refl _) hp small
     hw.nonneg (by rwa [law]) id (fun _ => by rw [map_refl])
 

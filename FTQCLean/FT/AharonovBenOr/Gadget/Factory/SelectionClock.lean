@@ -31,14 +31,14 @@ namespace FTQCLean.AharonovBenOr.FactorySelectionCoverage
 
 /-- The gate list of the selection swap, addressed on the elementary coordinates. -/
 noncomputable abbrev gates {I : Type} [Fintype I] [DecidableEq I] (p : ℕ) [Fact p.Prime] :=
-  ElementarySwap.addressedSteps p (ElementaryReplacement.coordinates I)
+  ElementarySwap.addressedSteps p (Fintype.univList I)
 
 end FTQCLean.AharonovBenOr.FactorySelectionCoverage
 
 namespace FTQCLean.AharonovBenOr.FactorySelectionLifetime
 
 open PreparedFactory
-open ElementaryReplacement (coordinates appendScratch)
+open ElementaryReplacement (appendScratch)
 open AddressedFaultSupport (eval eval_append)
 open FactoryClockedIdle (heldOutputOp heldOutput_commutes_report)
 open FactoryInitialization (Initializer)
@@ -60,7 +60,7 @@ local notation "BankRest" => PairedReplacement.SpareBank I p
 
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (TailInput R I p) := inferInstance
 local instance : DecidableEq Out := inferInstance
@@ -217,12 +217,12 @@ theorem reportSwap_transport (E : Matrix Held Held ℂ) (f : W) :
 /-- The active occurrence precedes the idle. Scratch ticks use the
 initializer order, while selection ticks use the native addressed list. -/
 inductive Tick (I : Type) [Fintype I] [DecidableEq I] where
-  | scratch (t : Fin (coordinates I).length)
+  | scratch (t : Fin (Fintype.univList I).length)
   | selection (t : Fin (FactorySelectionCoverage.gates (I := I) p).length)
 
 /-- The actual operation immediately preceding the declared idle. -/
 noncomputable def Tick.step : Tick p I → Schedule.Step I p
-  | .scratch j => .initializeSwapScratch (coordinates I)[j.val]
+  | .scratch j => .initializeSwapScratch (Fintype.univList I)[j.val]
   | .selection j => .swap (FactorySelectionCoverage.gates (I := I) p)[j.val]
 
 /-- Both tick families name occurrences of the same native chronology. -/
@@ -232,7 +232,7 @@ theorem Tick.step_mem (t : Tick p I) (α : W) (ha : Function.Injective α)
   cases t with
   | scratch j =>
     simpa only [Tick.step, Initializer.step] using
-      (Initializer.step_mem p α ha h₀ e (.scratch (coordinates I)[j.val]))
+      (Initializer.step_mem p α ha h₀ e (.scratch (Fintype.univList I)[j.val]))
   | selection j =>
     have h : Schedule.Step.swap (p := p) (FactorySelectionCoverage.gates (I := I) p)[j.val] ∈
         (FactorySelectionCoverage.gates (I := I) p).map Schedule.Step.swap :=
@@ -328,7 +328,6 @@ outcomes fixed. The nonflag wires remain in the output basis throughout.
 namespace FTQCLean.AharonovBenOr.FactoryTerminalClock
 
 open PreparedFactory
-open ElementaryReplacement (coordinates)
 open FactoryClockedIdle (heldOutputOp heldOutput_offFlag)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
@@ -346,7 +345,7 @@ local notation "Grid" => ElementarySwap.Basis I p
 local instance : Fintype (PreBank I p) := inferInstance
 local instance : Fintype TRef := inferInstance
 local instance : Fintype (PairedReplacement.Probe I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
@@ -386,12 +385,12 @@ omit [Fintype R] in
 /-- Measuring all the native flags agrees with the factory's existing
 fixed-report instrument. -/
 theorem readPart_complete (f : W) :
-    readPart (R := R) p (coordinates I) f = FinalFactoryFault.projectReport p f := by
+    readPart (R := R) p (Fintype.univList I) f = FinalFactoryFault.projectReport p f := by
   unfold readPart FinalFactoryFault.projectReport
   congr 1
   funext y
-  have h : (∀ i ∈ coordinates I, flags p y i = f i) ↔ flags p y = f := by
-    simp only [coordinates, Finset.mem_toList, Finset.mem_univ, true_implies]
+  have h : (∀ i ∈ Fintype.univList I, flags p y i = f i) ↔ flags p y = f := by
+    simp only [Fintype.univList, Finset.mem_toList, Finset.mem_univ, true_implies]
     exact ⟨funext, congrFun⟩
   exact if_congr h rfl rfl
 
@@ -475,13 +474,13 @@ theorem flag_commutes_readPart (j : I) (K : DitOp) (is : List I) (f : W) (hj : j
 
 /-- An occurrence of either native selected delay or native flag readout. -/
 inductive Tick (I : Type) [Fintype I] where
-  | selectedIdle (j : Fin (coordinates I).length)
-  | flagReadout (j : Fin (coordinates I).length)
+  | selectedIdle (j : Fin (Fintype.univList I).length)
+  | flagReadout (j : Fin (Fintype.univList I).length)
 
 /-- The active native operation at the tick. -/
 noncomputable def Tick.step : Tick I → Schedule.Step I p
-  | .selectedIdle j => .selectedIdle (coordinates I)[j.val]
-  | .flagReadout j => .flagReadout (coordinates I)[j.val]
+  | .selectedIdle j => .selectedIdle (Fintype.univList I)[j.val]
+  | .flagReadout j => .flagReadout (Fintype.univList I)[j.val]
 
 /-- Both timed families are the literal suffix of the native factory. -/
 theorem Tick.step_mem (t : Tick I) (α : W) (ha : Function.Injective α)
@@ -500,15 +499,15 @@ theorem Tick.step_mem (t : Tick I) (α : W) (ha : Function.Injective α)
 idle occurs before the first flag is measured. -/
 noncomputable def Tick.before : Tick I → List I
   | .selectedIdle _ => []
-  | .flagReadout j => (coordinates I).take (j.val + 1)
+  | .flagReadout j => (Fintype.univList I).take (j.val + 1)
 
 /-- The still unread flags when the timed idle acts. -/
 noncomputable def Tick.after : Tick I → List I
-  | .selectedIdle _ => coordinates I
-  | .flagReadout j => (coordinates I).drop (j.val + 1)
+  | .selectedIdle _ => Fintype.univList I
+  | .flagReadout j => (Fintype.univList I).drop (j.val + 1)
 
 omit [DecidableEq I] in
-theorem Tick.split (t : Tick I) : t.before ++ t.after = coordinates I := by
+theorem Tick.split (t : Tick I) : t.before ++ t.after = Fintype.univList I := by
   cases t with
   | selectedIdle _ => rfl
   | flagReadout j => exact List.take_append_drop _ _
@@ -517,7 +516,7 @@ theorem Tick.split (t : Tick I) : t.before ++ t.after = coordinates I := by
 own delay. All declared wires are disjoint from active flag ports. -/
 noncomputable def touches (t : Tick I) (w : Wire p I) : Prop :=
   match t, w with
-  | .selectedIdle j, .selected i => i = (coordinates I)[j.val]
+  | .selectedIdle j, .selected i => i = (Fintype.univList I)[j.val]
   | _, _ => False
 
 structure Slot (I : Type) [Fintype I] where
@@ -561,13 +560,13 @@ theorem UnreadFlagSlot.columns_terminal (s : UnreadFlagSlot I) (K : DitOp) (f : 
 /-- The resolved flag operation is immediately before that flag's own
 projector in the native list. All other report steps are the originals. -/
 theorem UnreadFlagSlot.columns_at_readout (s : UnreadFlagSlot I) (K : DitOp) (f : W) :
-    ∃ pre post : List I, coordinates I = pre ++ s.site :: post ∧
+    ∃ pre post : List I, Fintype.univList I = pre ++ s.site :: post ∧
       s.columns (R := R) p K f = readPart p post f *
         (readPart p [s.site] f * portOp p (s.site, some .reject) K) * readPart p pre f := by
-  have hm : s.site ∈ coordinates I := by simp [coordinates]
+  have hm : s.site ∈ Fintype.univList I := by simp [Fintype.univList]
   obtain ⟨pre, post, hsplit⟩ := List.append_of_mem hm
   have hp : s.site ∉ pre := by
-    have hn : (coordinates I).Nodup := Finset.nodup_toList _
+    have hn : (Fintype.univList I).Nodup := Finset.nodup_toList _
     rw [hsplit] at hn
     intro ht
     exact (List.nodup_append.mp hn).2.2 s.site ht s.site (by simp) rfl
@@ -577,7 +576,7 @@ theorem UnreadFlagSlot.columns_at_readout (s : UnreadFlagSlot I) (K : DitOp) (f 
     (flag_commutes_readPart p s.site K pre f hp).eq.symm,
     ← Matrix.mul_assoc (readPart p [s.site] f), readPart_append,
     ← Matrix.mul_assoc (readPart p post f), readPart_append]
-  have hc : (pre ++ [s.site]) ++ post = coordinates I := by simpa using hsplit.symm
+  have hc : (pre ++ [s.site]) ++ post = Fintype.univList I := by simpa using hsplit.symm
   rw [hc, readPart_complete]
 
 /-- The native factory through elementary selection, with the paired
@@ -632,7 +631,7 @@ report and arbitrary reference, with dirty output scratch retained.
 namespace FTQCLean.AharonovBenOr.FactoryScratchClock
 
 open PreparedFactory
-open ElementaryReplacement (coordinates appendScratch)
+open ElementaryReplacement (appendScratch)
 open AddressedFaultSupport (eval)
 open ElementarySwap (withScratch)
 open FactoryResourceClock (live mem_live_succ_and_ne_iff)
@@ -663,15 +662,15 @@ abbrev LiveSite (n : ℕ) := {s : Site // Present n s}
 
 /-- At the initializer tick, a wait may affect exactly a previously
 live site. This rules out the active initializer and absent scratch. -/
-theorem admissible_iff (n : Fin (coordinates I).length) (s : Site) :
-    Present (n.val + 1) s ∧ s ≠ ((coordinates I)[n.val], none) ↔ Present n.val s := by
+theorem admissible_iff (n : Fin (Fintype.univList I).length) (s : Site) :
+    Present (n.val + 1) s ∧ s ≠ ((Fintype.univList I)[n.val], none) ↔ Present n.val s := by
   rcases s with ⟨i, _ | w⟩
   · simpa only [Present, Ne, Prod.mk.injEq, true_and, and_true] using mem_live_succ_and_ne_iff n i
   · simp [Present]
 
 /-- A disjoint local idle after one native scratch initializer. -/
 structure Slot (I : Type) [Fintype I] [DecidableEq I] where
-  tick : Fin (coordinates I).length
+  tick : Fin (Fintype.univList I).length
   site : ElementarySwap.Site I
   resident : Present tick.val site
 
@@ -725,7 +724,7 @@ local notation "Work" => TailOutput R I p
 
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (TailInput R I p) := inferInstance
 local instance : DecidableEq Out := inferInstance
@@ -774,7 +773,8 @@ theorem Slot.resolve (s : Slot I) (C D : Set W) (K : DitOp) :
   let gs := FactorySelectionCoverage.gates (I := I) p
   let E := ManyBody.placeAt (X := Sys) s.site K
   have ht : ∃ g ∈ gs, s.site ∈ g.ports :=
-    ElementarySwap.addressedSteps_touches p (coordinates I) s.site.1 (by simp [coordinates])
+    ElementarySwap.addressedSteps_touches p (Fintype.univList I) s.site.1
+        (by simp [Fintype.univList])
       s.site.2
   have hs : E ∈ ManyBody.supportedOperators Sys {s.site} :=
     ManyBody.placeAt_mem_supportedOperators _ _
@@ -827,7 +827,7 @@ theorem Slot.logicalZero [Nonempty I] (s : Slot I) (α : W) (ha : Function.Injec
 ports of selection and the separately retained physical records. -/
 inductive Wait (I : Type) [Fintype I] [DecidableEq I] where
   | selectionPort (slot : Slot I)
-  | record (tick : Fin (coordinates I).length) (wire : FactorySelectionLifetime.Wire p I)
+  | record (tick : Fin (Fintype.univList I).length) (wire : FactorySelectionLifetime.Wire p I)
 
 /-- A unified full-branch model for waits disjoint from the active
 scratch initializer. The choice specifies the physical wire. -/

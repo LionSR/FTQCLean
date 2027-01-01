@@ -434,8 +434,8 @@ def levelReduction (C : BitCircuit Out) : LevelReduction (noisy (ft t C)) (noisy
   sim {Φ} F := by
     obtain ⟨F₀, hF₀, h⟩ := exists_sim C.nodup (Φ := Φ) (F' := F.val) F.property
     refine ⟨⟨F₀, hF₀⟩, ?_⟩
-    change PauliFrame.pointDistOn (C.readout (run C.prog F₀ St.init).r) =
-      PauliFrame.pointDistOn (C.readout (dec t (run (ftProg t C.prog) F.val St.init).r))
+    change pointDistOn (C.readout (run C.prog F₀ St.init).r) =
+      pointDistOn (C.readout (dec t (run (ftProg t C.prog) F.val St.init).r))
     rw [h]
   exists_disjoint_witness Φ := C.wiring.exists_disjoint_witness_full Φ
 
@@ -590,21 +590,21 @@ theorem tower_toleratesRate (C : BitCircuit Out) (ht : t ≠ 0) {p : ℝ} (hp0 :
 /-- The statistical distance of a probability distribution to the point distribution at `a` is
 the probability of the complement of `a`. -/
 theorem statDist_pointDistOn_eq {α : Type*} [Fintype α] [DecidableEq α] {d : α → ℝ}
-    (hd : IsProbDist d) (a : α) : statDist d (PauliFrame.pointDistOn a) = 1 - d a := by
+    (hd : IsProbDist d) (a : α) : statDist d (pointDistOn a) = 1 - d a := by
   have hsum := hd.sum_eq_one
   rw [Fintype.sum_eq_add_sum_compl a] at hsum
   unfold statDist
   rw [Fintype.sum_eq_add_sum_compl a]
-  have hrest : ∑ x ∈ ({a}ᶜ : Finset α), |d x - PauliFrame.pointDistOn a x| =
+  have hrest : ∑ x ∈ ({a}ᶜ : Finset α), |d x - pointDistOn a x| =
       ∑ x ∈ ({a}ᶜ : Finset α), d x := by
     refine sum_congr rfl fun x hx => ?_
     have hxa : x ≠ a := by simpa using hx
-    simp [PauliFrame.pointDistOn, hxa, abs_of_nonneg (hd.nonneg x)]
+    simp [pointDistOn, hxa, abs_of_nonneg (hd.nonneg x)]
   have hda : d a ≤ 1 := by
     have := sum_nonneg fun x (_ : x ∈ ({a}ᶜ : Finset α)) => hd.nonneg x
     linarith
   rw [hrest]
-  simp only [PauliFrame.pointDistOn, ↓reduceIte, abs_sub_comm (d a) 1, abs_of_nonneg (by linarith :
+  simp only [pointDistOn, ↓reduceIte, abs_sub_comm (d a) 1, abs_of_nonneg (by linarith :
     (0 : ℝ) ≤ 1 - d a)]
   linarith
 
@@ -706,7 +706,7 @@ theorem card_demo : Fintype.card demo.L = 9 := rfl
 
 /-- Every level of the tower of `demo` computes `(1, 0, 1)` without faults. -/
 theorem demo_tower_ideal (t l : ℕ) :
-    (noisy (tower t demo l)).ideal = PauliFrame.pointDistOn (true, false, true) := by
+    (noisy (tower t demo l)).ideal = pointDistOn (true, false, true) := by
   rw [noisy_tower_ideal, noisy_ideal, demo_outcome]
 
 /-- **The threshold theorem for `demo`**: for `p ≤ 1 / 351`, the level `l` simulation of `demo`
@@ -715,7 +715,7 @@ by the 3-bit repetition code outputs `(1, 0, 1)` except with probability at most
 stochastic noise of rate `p`. -/
 theorem demo_statDist_le {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 351)
     (l : ℕ) (ν : AdvNoise (noisy (tower 1 demo l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (PauliFrame.pointDistOn (true, false, true)) ≤
+    statDist ν.out (pointDistOn (true, false, true)) ≤
       9 * (1 / 351 * (351 * p) ^ (2 ^ l)) := by
   have h := tower_statDist_le_three demo hp0 hp l ν hν
   rwa [noisy_ideal, demo_outcome, card_demo, Nat.cast_ofNat] at h

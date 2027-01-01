@@ -102,7 +102,7 @@ theorem map_star_pauliM (x z : F2) : (xzMat x z).map star = xzMat x z := by
 theorem colGate_pauliM (x z : F2) : ColGate (xzMat x z) := by
   have h : EncInt (xzMat x z) (xzMat x z) :=
     encInt_of_submatrix (hU_pauliM x z) (pauliL_submatrix_eF x z)
-  exact ⟨pauliM_unitary x z, by rwa [map_star_pauliM], by rwa [map_star_pauliM]⟩
+  exact ⟨conjTranspose_xzMat_mul_self x z, by rwa [map_star_pauliM], by rwa [map_star_pauliM]⟩
 
 /-- `diag(1, c)^⊗7` acts on the encoder as the logical `diag(1, c³)`, for `c⁴ = 1`
 (`transversal1_phOne_mul_encoderMatrix`, Section 11.3). -/

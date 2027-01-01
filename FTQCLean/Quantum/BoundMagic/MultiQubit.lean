@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.PureState
 import FTQCLean.Quantum.BoundMagic.Main
 import QICLean.Algebra.Unitary.MatrixIsometryEntries
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -20,7 +21,7 @@ and postselected Pauli measurements.
 This file formalizes that multi-qubit reduction and its full consequences for `BoundMagic`:
 
 * **Pure-state uniqueness and compactness of `pptOutputs`**:
-  `BoundMagic.eq_proj_of_isState_of_re_braket_eq_one` proves that a density matrix `ρ` satisfies
+  `BoundMagic.eq_pureProj_of_isState_of_re_braket_eq_one` proves that a density matrix `ρ` satisfies
   `Re ⟨ψ|ρ|ψ⟩ = 1` for a unit vector `ψ` iff `ρ = |ψ⟩⟨ψ|`; `BoundMagic.isCompact_pptOutputs`
   proves that `pptOutputs κ` is compact for every finite register `κ`, yielding a uniform
   fidelity gap `∃ ε > 0, ∀ ρ ∈ boundSet κ, Re ⟨ψ|ρ|ψ⟩ ≤ 1 - ε` whenever `|ψ⟩⟨ψ| ∉ boundSet κ`.
@@ -30,7 +31,7 @@ This file formalizes that multi-qubit reduction and its full consequences for `B
   `X`-part `a + b`, immediately yielding constant nonzero amplitude norm, fourth-root-of-unity
   amplitude ratios, and affine-subspace support (`pureStab_amp_props`).
 * **Multi-qubit Reichardt reduction and pure states of `B_m`**:
-  `BoundMagic.proj_mem_boundSet_iff_pureStab` proves by induction on `Fintype.card κ` (using
+  `BoundMagic.pureProj_mem_boundSet_iff_pureStab` proves by induction on `Fintype.card κ` (using
   `B_1 = STAB_1`, Hadamard and CNOT Cliffords, and computational-basis postselection) that for
   **every** finite register `κ` and unit vector `ψ`, `|ψ⟩⟨ψ| ∈ boundSet κ ↔ |ψ⟩⟨ψ| ∈ pureStab κ`.
   Equivalently, every pure non-stabilizer `m`-qubit state lies strictly outside `B_m` and enjoys
@@ -56,50 +57,19 @@ section BasicHelpers
 variable {ι κ κ' : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   [Fintype κ'] [DecidableEq κ']
 
-/-- The rank-one operator `|ψ⟩⟨ψ|` of a vector `ψ`. -/
-def proj {α : Type*} (ψ : α → ℂ) : Matrix α α ℂ := vecMulVec ψ (star ψ)
-
-theorem proj_mulVec {α : Type*} [Fintype α] (ψ v : α → ℂ) :
-    proj ψ *ᵥ v = (star ψ ⬝ᵥ v) • ψ := by
-  funext i
-  simp only [proj, mulVec, vecMulVec_apply, dotProduct, Pi.smul_apply, smul_eq_mul,
-    Pi.star_apply, sum_mul]
-  exact sum_congr rfl fun j _ => by ring
-
-theorem proj_mulVec_rect {α β : Type*} [Fintype α] (A : Matrix β α ℂ) (v : α → ℂ) :
-    proj (A *ᵥ v) = A * proj v * Aᴴ := by
-  rw [proj, proj, star_mulVec, mul_vecMulVec, vecMulVec_mul]
-
-theorem conjTranspose_proj {α : Type*} (ψ : α → ℂ) : (proj ψ)ᴴ = proj ψ := by
-  ext a b
-  simp [proj, conjTranspose_apply, vecMulVec_apply, mul_comm]
-
-theorem proj_mul_proj {α : Type*} [Fintype α] {ψ : α → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ * proj ψ = proj ψ := by
-  ext a b
-  simp only [proj, Matrix.mul_apply, vecMulVec_apply]
-  calc ∑ k, ψ a * star (ψ k) * (ψ k * star (ψ b))
-      = ψ a * star (ψ b) * (star ψ ⬝ᵥ ψ) := by
-        simp only [dotProduct, Pi.star_apply, mul_sum]
-        exact sum_congr rfl fun k _ => by ring
-    _ = ψ a * star (ψ b) := by rw [hψ, mul_one]
-
-theorem trace_proj {α : Type*} [Fintype α] (ψ : α → ℂ) : (proj ψ).trace = star ψ ⬝ᵥ ψ := by
-  simp [proj, Matrix.trace, Matrix.diag, vecMulVec_apply, dotProduct, mul_comm]
-
-theorem trace_proj_mul_proj {α : Type*} [Fintype α] {ψ : α → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (ρ : Matrix α α ℂ) : (proj ψ * ρ * proj ψ).trace = star ψ ⬝ᵥ ρ *ᵥ ψ := by
-  have hmul : proj ψ * ρ * proj ψ = (star ψ ⬝ᵥ ρ *ᵥ ψ) • proj ψ := by
+theorem trace_pureProj_sandwich {α : Type*} [Fintype α] {ψ : α → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    (ρ : Matrix α α ℂ) : (pureProj ψ * ρ * pureProj ψ).trace = star ψ ⬝ᵥ ρ *ᵥ ψ := by
+  have hmul : pureProj ψ * ρ * pureProj ψ = (star ψ ⬝ᵥ ρ *ᵥ ψ) • pureProj ψ := by
     ext a b
-    simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, proj, vecMulVec_apply,
+    simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, pureProj, vecMulVec_apply,
       dotProduct, mulVec, Pi.star_apply, mul_sum, sum_mul]
     rw [sum_comm]
     refine sum_congr rfl fun l _ => sum_congr rfl fun k _ => by ring
-  rw [hmul, trace_smul, trace_proj, hψ, smul_eq_mul, mul_one]
+  rw [hmul, trace_smul, trace_pureProj, hψ, smul_eq_mul, mul_one]
 
-theorem zeroState_eq_proj : zeroState κ = proj (ketZero κ) := by
+theorem zeroState_eq_pureProj : zeroState κ = pureProj (ketZero κ) := by
   ext a b
-  simp only [zeroState, proj, ketZero, Matrix.single_apply, vecMulVec_apply, Pi.star_apply,
+  simp only [zeroState, pureProj, ketZero, Matrix.single_apply, vecMulVec_apply, Pi.star_apply,
     Pi.single_apply]
   by_cases ha : a = 0 <;> by_cases hb : b = 0 <;> simp [ha, hb, eq_comm]
 
@@ -151,15 +121,15 @@ theorem posSemidef_mulVec_eq_zero_of_dotProduct_eq_zero {α : Type*} [Fintype α
   linarith
 
 /-- For any density matrix `ρ` and unit vector `ψ`, `Re ⟨ψ|ρ|ψ⟩ ≤ 1`. -/
-theorem re_braket_le_one_of_isState {ρ : Op κ} (hρ : IsState ρ) {ψ : (κ → F2) → ℂ}
+theorem re_braket_le_one_of_isState {ρ : QubitOp κ} (hρ : IsState ρ) {ψ : (κ → F2) → ℂ}
     (hψ : star ψ ⬝ᵥ ψ = 1) : (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 := by
-  let P : Op κ := proj ψ
-  let Q : Op κ := 1 - P
-  have hPP : P * P = P := proj_mul_proj hψ
+  let P : QubitOp κ := pureProj ψ
+  let Q : QubitOp κ := 1 - P
+  have hPP : P * P = P := pureProj_mul_self hψ
   have hQQ : Q * Q = Q := by
     simp only [Q, Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, hPP]
     abel
-  have hQH : Qᴴ = Q := by simp [Q, P, conjTranspose_proj]
+  have hQH : Qᴴ = Q := by simp [Q, P, conjTranspose_pureProj]
   have htr : ρ.trace = (P * ρ * P).trace + (Q * ρ * Q).trace := by
     have h1 : (P * ρ * P).trace = (P * ρ).trace := by
       rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hPP]
@@ -167,7 +137,7 @@ theorem re_braket_le_one_of_isState {ρ : Op κ} (hρ : IsState ρ) {ψ : (κ �
       rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hQQ]
     rw [h1, h2, ← trace_add, ← Matrix.add_mul]
     simp [Q]
-  rw [hρ.2, trace_proj_mul_proj hψ] at htr
+  rw [hρ.2, trace_pureProj_sandwich hψ] at htr
   have hQpsd : (Q * ρ * Q).PosSemidef := by
     simpa [hQH] using hρ.1.conjTranspose_mul_mul_same Q
   have hQnn : 0 ≤ (Q * ρ * Q).trace.re := (Complex.nonneg_iff.1 hQpsd.trace_nonneg).1
@@ -177,15 +147,16 @@ theorem re_braket_le_one_of_isState {ρ : Op κ} (hρ : IsState ρ) {ψ : (κ �
 
 /-- **Pure-state uniqueness**: a density matrix `ρ` satisfies `Re ⟨ψ|ρ|ψ⟩ = 1` for a unit vector
 `ψ` if and only if `ρ = |ψ⟩⟨ψ|`. -/
-theorem eq_proj_of_isState_of_re_braket_eq_one {ρ : Op κ} (hρ : IsState ρ) {ψ : (κ → F2) → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) (h1 : (star ψ ⬝ᵥ ρ *ᵥ ψ).re = 1) : ρ = proj ψ := by
-  let P : Op κ := proj ψ
-  let Q : Op κ := 1 - P
-  have hPP : P * P = P := proj_mul_proj hψ
+theorem eq_pureProj_of_isState_of_re_braket_eq_one {ρ : QubitOp κ} (hρ : IsState ρ) {ψ :
+    (κ → F2) → ℂ}
+    (hψ : star ψ ⬝ᵥ ψ = 1) (h1 : (star ψ ⬝ᵥ ρ *ᵥ ψ).re = 1) : ρ = pureProj ψ := by
+  let P : QubitOp κ := pureProj ψ
+  let Q : QubitOp κ := 1 - P
+  have hPP : P * P = P := pureProj_mul_self hψ
   have hQQ : Q * Q = Q := by
     simp only [Q, Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, hPP]
     abel
-  have hQH : Qᴴ = Q := by simp [Q, P, conjTranspose_proj]
+  have hQH : Qᴴ = Q := by simp [Q, P, conjTranspose_pureProj]
   have htr : ρ.trace = (P * ρ * P).trace + (Q * ρ * Q).trace := by
     have ha : (P * ρ * P).trace = (P * ρ).trace := by
       rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hPP]
@@ -193,7 +164,7 @@ theorem eq_proj_of_isState_of_re_braket_eq_one {ρ : Op κ} (hρ : IsState ρ) {
       rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hQQ]
     rw [ha, hb, ← trace_add, ← Matrix.add_mul]
     simp [Q]
-  rw [hρ.2, trace_proj_mul_proj hψ] at htr
+  rw [hρ.2, trace_pureProj_sandwich hψ] at htr
   have hQpsd : (Q * ρ * Q).PosSemidef := by
     simpa [hQH] using hρ.1.conjTranspose_mul_mul_same Q
   have hQtr : (Q * ρ * Q).trace = 0 := by
@@ -223,7 +194,7 @@ theorem eq_proj_of_isState_of_re_braket_eq_one {ρ : Op κ} (hρ : IsState ρ) {
       _ = P * ρ * P := by rw [hRQ, hQR]; simp
   have hPRP : P * ρ * P = (star ψ ⬝ᵥ ρ *ᵥ ψ) • P := by
     ext a b
-    simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, P, proj, vecMulVec_apply,
+    simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, P, pureProj, vecMulVec_apply,
       dotProduct, mulVec, Pi.star_apply, mul_sum, sum_mul]
     rw [sum_comm]
     refine sum_congr rfl fun l _ => sum_congr rfl fun k _ => by ring
@@ -232,8 +203,8 @@ theorem eq_proj_of_isState_of_re_braket_eq_one {ρ : Op κ} (hρ : IsState ρ) {
   rw [hdecomp, hPRP, hbraket, one_smul]
 
 /-- Pure states in `STAB_n` are exactly the pure stabilizer states `pureStab`. -/
-theorem proj_mem_stabSet_iff_pureStab {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ stabSet κ ↔ proj ψ ∈ pureStab κ := by
+theorem pureProj_mem_stabSet_iff_pureStab {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    pureProj ψ ∈ stabSet κ ↔ pureProj ψ ∈ pureStab κ := by
   constructor
   · intro hmem
     rw [stabSet, _root_.convexHull_eq] at hmem
@@ -241,8 +212,8 @@ theorem proj_mem_stabSet_iff_pureStab {ψ : (κ → F2) → ℂ} (hψ : star ψ 
     have hstate : ∀ i ∈ t, IsState (z i) := fun i hi =>
       isState_of_mem_boundSet (stabSet_subset_boundSet (subset_convexHull ℝ _ (hz i hi)))
     have hsum1 : ∑ i ∈ t, w i * (star ψ ⬝ᵥ z i *ᵥ ψ).re = 1 := by
-      have h0 : (star ψ ⬝ᵥ proj ψ *ᵥ ψ).re = 1 := by
-        rw [proj_mulVec, hψ, one_smul, hψ, Complex.one_re]
+      have h0 : (star ψ ⬝ᵥ pureProj ψ *ᵥ ψ).re = 1 := by
+        rw [pureProj_mulVec, hψ, one_smul, hψ, Complex.one_re]
       rw [← hcomb, t.centerMass_eq_of_sum_1 z hw1] at h0
       simp only [Matrix.sum_mulVec, dotProduct_sum, Complex.re_sum, ← Complex.coe_smul,
         smul_mulVec, dotProduct_smul, smul_eq_mul, Complex.re_ofReal_mul] at h0
@@ -263,7 +234,8 @@ theorem proj_mem_stabSet_iff_pureStab {ψ : (κ → F2) → ℂ} (hψ : star ψ 
         hdiff i₀ hi₀
     have hre1 : (star ψ ⬝ᵥ z i₀ *ᵥ ψ).re = 1 := by
       rcases mul_eq_zero.1 hterm0 with h | h <;> linarith
-    have heq : z i₀ = proj ψ := eq_proj_of_isState_of_re_braket_eq_one (hstate i₀ hi₀) hψ hre1
+    have heq : z i₀ = pureProj ψ := eq_pureProj_of_isState_of_re_braket_eq_one (hstate i₀ hi₀) hψ
+        hre1
     rw [← heq]
     exact hz i₀ hi₀
   · exact fun h => subset_convexHull ℝ (pureStab κ) h
@@ -335,9 +307,9 @@ theorem tensorOp_zeroState : tensorOp (zeroState ι) (zeroState κ) = zeroState 
   have h0 : Sum.elim (0 : ι → F2) (0 : κ → F2) = 0 := by funext x; cases x <;> rfl
   rw [zeroState, zeroState, zeroState, ← h0, single_elim]
 
-theorem proj_mem_pureStab_of_isEmpty [IsEmpty κ] {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ pureStab κ := by
-  have h1 : IsClifford (1 : Op κ) := ⟨by simp, by simp, fun v => ⟨v, Or.inl (by simp)⟩⟩
+theorem pureProj_mem_pureStab_of_isEmpty [IsEmpty κ] {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    pureProj ψ ∈ pureStab κ := by
+  have h1 : IsClifford (1 : QubitOp κ) := ⟨by simp, by simp, fun v => ⟨v, Or.inl (by simp)⟩⟩
   refine ⟨1, h1, ?_⟩
   rw [Matrix.one_mul, conjTranspose_one, Matrix.mul_one]
   have h0 : star (ψ 0) * ψ 0 = 1 := by
@@ -346,7 +318,7 @@ theorem proj_mem_pureStab_of_isEmpty [IsEmpty κ] {ψ : (κ → F2) → ℂ} (h�
     rfl
   ext s t
   rw [Subsingleton.elim s 0, Subsingleton.elim t 0]
-  simp only [proj, vecMulVec_apply, Pi.star_apply, zeroState, Matrix.single_apply,
+  simp only [pureProj, vecMulVec_apply, Pi.star_apply, zeroState, Matrix.single_apply,
     and_self, ↓reduceIte]
   rw [mul_comm, h0]
 
@@ -404,7 +376,7 @@ private theorem isCompact_isPPTPauli : IsCompact {p : Symp κ F2 → ℝ | IsPPT
       (isClosed_iInter fun b => isClosed_le continuous_const (continuous_pptRates b))
   exact hbox.of_isClosed_subset hclosed hsub
 
-private theorem norm_entry_le_one_of_isState {ω : Op κ} (hω : IsState ω) (a b : κ → F2) :
+private theorem norm_entry_le_one_of_isState {ω : QubitOp κ} (hω : IsState ω) (a b : κ → F2) :
     ‖ω a b‖ ≤ 1 := by
   have hdiag : ∀ x : κ → F2, 0 ≤ (ω x x).re ∧ (ω x x).im = 0 := fun x => by
     have hx := Complex.nonneg_iff.1 (hω.1.dotProduct_mulVec_nonneg (Pi.single x 1))
@@ -474,33 +446,34 @@ private theorem norm_entry_le_one_of_isState {ω : Op κ} (hω : IsState ω) (a 
       linarith
 
 omit [Fintype κ] [DecidableEq κ] in
-private theorem continuous_entry (a b : κ → F2) : Continuous (fun ω : Op κ => ω a b) := by
+private theorem continuous_entry (a b : κ → F2) : Continuous (fun ω : QubitOp κ => ω a b) := by
   change Continuous (fun ω : (κ → F2) → (κ → F2) → ℂ => ω a b)
   exact (continuous_apply b).comp (continuous_apply a)
 
-private theorem isCompact_isState : IsCompact {ω : Op κ | IsState ω} := by
+private theorem isCompact_isState : IsCompact {ω : QubitOp κ | IsState ω} := by
   have hbox : IsCompact
       (Set.pi Set.univ fun _ : κ → F2 => Set.pi Set.univ fun _ : κ → F2 =>
         Metric.closedBall (0 : ℂ) 1) :=
     isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_closedBall 0 1
-  have hsub : {ω : Op κ | IsState ω} ⊆
+  have hsub : {ω : QubitOp κ | IsState ω} ⊆
       Set.pi Set.univ fun _ : κ → F2 => Set.pi Set.univ fun _ : κ → F2 =>
         Metric.closedBall (0 : ℂ) 1 := by
     intro ω hω a _ b _
     rw [Metric.mem_closedBall, dist_zero_right]
     exact norm_entry_le_one_of_isState hω a b
-  have hcont_dot : ∀ u : (κ → F2) → ℂ, Continuous (fun ω : Op κ => star u ⬝ᵥ ω *ᵥ u) := fun u => by
-    have heq : (fun ω : Op κ => star u ⬝ᵥ ω *ᵥ u) =
+  have hcont_dot : ∀ u : (κ → F2) → ℂ, Continuous (fun ω : QubitOp κ => star u ⬝ᵥ ω *ᵥ u) :=
+      fun u => by
+    have heq : (fun ω : QubitOp κ => star u ⬝ᵥ ω *ᵥ u) =
         fun ω => ∑ a, ∑ b, star (u a) * (ω a b * u b) := by
       funext ω; simp only [dotProduct, mulVec, Pi.star_apply, mul_sum]
     rw [heq]
     refine continuous_finset_sum_aux _ fun a _ => continuous_finset_sum_aux _ fun b _ => ?_
     exact continuous_const.mul ((continuous_entry a b).mul continuous_const)
-  have hclosed_psd : IsClosed {ω : Op κ | ω.PosSemidef} := by
-    have heq : {ω : Op κ | ω.PosSemidef} =
-        (⋂ a : κ → F2, ⋂ b : κ → F2, {ω : Op κ | star (ω b a) = ω a b}) ∩
-        (⋂ u : (κ → F2) → ℂ, {ω : Op κ | 0 ≤ (star u ⬝ᵥ ω *ᵥ u).re} ∩
-          {ω : Op κ | (star u ⬝ᵥ ω *ᵥ u).im = 0}) := by
+  have hclosed_psd : IsClosed {ω : QubitOp κ | ω.PosSemidef} := by
+    have heq : {ω : QubitOp κ | ω.PosSemidef} =
+        (⋂ a : κ → F2, ⋂ b : κ → F2, {ω : QubitOp κ | star (ω b a) = ω a b}) ∩
+        (⋂ u : (κ → F2) → ℂ, {ω : QubitOp κ | 0 ≤ (star u ⬝ᵥ ω *ᵥ u).re} ∩
+          {ω : QubitOp κ | (star u ⬝ᵥ ω *ᵥ u).im = 0}) := by
       ext ω
       simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter]
       constructor
@@ -519,20 +492,20 @@ private theorem isCompact_isState : IsCompact {ω : Op κ | IsState ω} := by
       (isClosed_iInter fun u =>
         (isClosed_le continuous_const (Complex.continuous_re.comp (hcont_dot u))).inter
         (isClosed_eq (Complex.continuous_im.comp (hcont_dot u)) continuous_const))
-  have hclosed_tr : IsClosed {ω : Op κ | ω.trace = 1} :=
+  have hclosed_tr : IsClosed {ω : QubitOp κ | ω.trace = 1} :=
     isClosed_eq (continuous_finset_sum_aux _ fun a _ => continuous_entry a a) continuous_const
   exact hbox.of_isClosed_subset (hclosed_psd.inter hclosed_tr) hsub
 
 /-- The set `pptOutputs κ` of outputs of PPT Pauli channels on states is compact. -/
 theorem isCompact_pptOutputs : IsCompact (pptOutputs κ) := by
-  have hcont : Continuous (fun q : (Symp κ F2 → ℝ) × Op κ => pauliChannel q.fst q.snd) := by
-    change Continuous (fun (q : (Symp κ F2 → ℝ) × Op κ) (a b : κ → F2) =>
+  have hcont : Continuous (fun q : (Symp κ F2 → ℝ) × QubitOp κ => pauliChannel q.fst q.snd) := by
+    change Continuous (fun (q : (Symp κ F2 → ℝ) × QubitOp κ) (a b : κ → F2) =>
       pauliChannel q.fst q.snd a b)
     rw [continuous_pi_iff]
     intro a
     rw [continuous_pi_iff]
     intro b
-    have heq : (fun q : (Symp κ F2 → ℝ) × Op κ => pauliChannel q.fst q.snd a b) =
+    have heq : (fun q : (Symp κ F2 → ℝ) × QubitOp κ => pauliChannel q.fst q.snd a b) =
         fun q => ∑ v : Symp κ F2, (q.fst v : ℂ) *
           (∑ c : κ → F2, ∑ d : κ → F2, pauli v a c * q.snd c d * pauli v d b) := by
       funext q
@@ -545,8 +518,8 @@ theorem isCompact_pptOutputs : IsCompact (pptOutputs κ) := by
     refine continuous_finset_sum_aux _ fun c _ => continuous_finset_sum_aux _ fun d _ => ?_
     exact (continuous_const.mul ((continuous_entry c d).comp continuous_snd)).mul continuous_const
   have himg : pptOutputs κ =
-      (fun q : (Symp κ F2 → ℝ) × Op κ => pauliChannel q.fst q.snd) ''
-        ({p : Symp κ F2 → ℝ | IsPPTPauli p} ×ˢ {ω : Op κ | IsState ω}) := by
+      (fun q : (Symp κ F2 → ℝ) × QubitOp κ => pauliChannel q.fst q.snd) ''
+        ({p : Symp κ F2 → ℝ | IsPPTPauli p} ×ˢ {ω : QubitOp κ | IsState ω}) := by
     ext ρ
     simp only [pptOutputs, Set.mem_ofPred_eq, Set.mem_image, Set.mem_prod, Prod.exists]
     exact ⟨fun ⟨p, ω, hp, hω, h⟩ => ⟨p, ω, ⟨hp, hω⟩, h.symm⟩,
@@ -556,10 +529,10 @@ theorem isCompact_pptOutputs : IsCompact (pptOutputs κ) := by
 
 /-- Whenever a pure state `|ψ⟩⟨ψ|` does not lie in `B_κ`, there is a uniform fidelity gap `ε > 0`
 such that `Re ⟨ψ|ρ|ψ⟩ ≤ 1 - ε` for every `ρ ∈ B_κ`. -/
-theorem exists_fidelity_gap_of_proj_not_mem_boundSet {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hnot : proj ψ ∉ boundSet κ) :
+theorem exists_fidelity_gap_of_pureProj_not_mem_boundSet {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    (hnot : pureProj ψ ∉ boundSet κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε := by
-  let f : Op κ → ℝ := fun ρ => (star ψ ⬝ᵥ ρ *ᵥ ψ).re
+  let f : QubitOp κ → ℝ := fun ρ => (star ψ ⬝ᵥ ρ *ᵥ ψ).re
   have hf_cont : Continuous f := by
     have heq : f = fun ρ => (∑ a, ∑ b, star (ψ a) * (ρ a b * ψ b)).re := by
       funext ρ; simp only [f, dotProduct, mulVec, Pi.star_apply, mul_sum]
@@ -574,10 +547,10 @@ theorem exists_fidelity_gap_of_proj_not_mem_boundSet {ψ : (κ → F2) → ℂ} 
     rcases lt_or_eq_of_le (re_braket_le_one_of_isState hρ₀_state hψ) with hlt | heq
     · exact hlt
     · exfalso
-      have hproj : ρ₀ = proj ψ := eq_proj_of_isState_of_re_braket_eq_one hρ₀_state hψ heq
+      have hproj : ρ₀ = pureProj ψ := eq_pureProj_of_isState_of_re_braket_eq_one hρ₀_state hψ heq
       exact hnot (hproj ▸ subset_boundSet hρ₀_mem)
   refine ⟨1 - f ρ₀, by linarith, ?_⟩
-  have hconv : Convex ℝ {ρ : Op κ | f ρ ≤ f ρ₀} := by
+  have hconv : Convex ℝ {ρ : QubitOp κ | f ρ ≤ f ρ₀} := by
     intro X hX Y hY a b ha hb hab
     change (star ψ ⬝ᵥ (a • X + b • Y) *ᵥ ψ).re ≤ f ρ₀
     have e : (star ψ ⬝ᵥ (a • X + b • Y) *ᵥ ψ).re = a * f X + b * f Y := by
@@ -603,12 +576,12 @@ section CliffordOps
 variable {ι κ κ' : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   [Fintype κ'] [DecidableEq κ']
 
-theorem IsClifford.one : IsClifford (1 : Op κ) where
+theorem IsClifford.one : IsClifford (1 : QubitOp κ) where
   conjTranspose_mul_self := by simp
   mul_conjTranspose_self := by simp
   conj_pauli v := ⟨v, Or.inl (by simp)⟩
 
-theorem IsClifford.labelMap_injective {U : Op κ} (hU : IsClifford U) :
+theorem IsClifford.labelMap_injective {U : QubitOp κ} (hU : IsClifford U) :
     Function.Injective hU.labelMap := by
   intro v₁ v₂ hEq
   have h1 := hU.choose_spec v₁
@@ -628,13 +601,13 @@ theorem IsClifford.labelMap_injective {U : Op κ} (hU : IsClifford U) :
   have hpauli : pauli v₁ = s • pauli v₂ := by
     have := congrArg (fun M => Uᴴ * M * U) hs
     simp only [Matrix.mul_smul, Matrix.smul_mul] at this
-    have hsimp : ∀ M : Op κ, Uᴴ * (U * M * Uᴴ) * U = M := fun M => by
+    have hsimp : ∀ M : QubitOp κ, Uᴴ * (U * M * Uᴴ) * U = M := fun M => by
       simp only [← Matrix.mul_assoc, hU.conjTranspose_mul_self, Matrix.one_mul]
       rw [Matrix.mul_assoc M, hU.conjTranspose_mul_self, Matrix.mul_one]
     rwa [hsimp, hsimp] at this
   exact eq_of_pauli_eq_smul hpauli
 
-theorem IsClifford.conjTranspose {U : Op κ} (hU : IsClifford U) : IsClifford Uᴴ where
+theorem IsClifford.conjTranspose {U : QubitOp κ} (hU : IsClifford U) : IsClifford Uᴴ where
   conjTranspose_mul_self := by rw [conjTranspose_conjTranspose]; exact hU.mul_conjTranspose_self
   mul_conjTranspose_self := by rw [conjTranspose_conjTranspose]; exact hU.conjTranspose_mul_self
   conj_pauli w := by
@@ -655,7 +628,7 @@ theorem IsClifford.conjTranspose {U : Op κ} (hU : IsClifford U) : IsClifford U�
       rw [hsimp, Matrix.mul_neg, Matrix.neg_mul] at this
       exact neg_eq_iff_eq_neg.1 this.symm
 
-theorem IsClifford.tensor {U : Op ι} {V : Op κ} (hU : IsClifford U) (hV : IsClifford V) :
+theorem IsClifford.tensor {U : QubitOp ι} {V : QubitOp κ} (hU : IsClifford U) (hV : IsClifford V) :
     IsClifford (tensorOp U V) where
   conjTranspose_mul_self := by
     rw [conjTranspose_tensorOp, tensorOp_mul, hU.conjTranspose_mul_self,
@@ -675,7 +648,7 @@ theorem IsClifford.tensor {U : Op ι} {V : Op κ} (hU : IsClifford U) (hV : IsCl
     · right; ext c c'; simp [tensorOp_apply]
     · left; ext c c'; simp [tensorOp_apply]
 
-theorem IsClifford.relabel (e : κ ≃ κ') {U : Op κ} (hU : IsClifford U) :
+theorem IsClifford.relabel (e : κ ≃ κ') {U : QubitOp κ} (hU : IsClifford U) :
     IsClifford (relabelMat e * U * (relabelMat e)ᴴ) where
   conjTranspose_mul_self := by
     simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
@@ -744,7 +717,7 @@ theorem dotProduct_cnotMap (x₀ : κ → F2) (z c : κ ⊕ Unit → F2) :
   refine sum_congr rfl fun i _ => by ring
 
 /-- The fan-out CNOT unitary matrix `|a, b⟩ ↦ |a + b • x₀, b⟩` on `κ ⊕ Unit`. -/
-def cnotOp (x₀ : κ → F2) : Op (κ ⊕ Unit) :=
+def cnotOp (x₀ : κ → F2) : QubitOp (κ ⊕ Unit) :=
   Matrix.of fun t s => if t = cnotMap x₀ s then 1 else 0
 
 omit [DecidableEq κ] in
@@ -889,7 +862,7 @@ private theorem pauli_mul_pauli_eq_smul (v₁ v₂ : Symp κ F2) :
       ← AddChar.map_add_eq_mul, sub_add_cancel]
   · simp
 
-theorem IsClifford.labelMap_add {U : Op κ} (hU : IsClifford U) (v₁ v₂ : Symp κ F2) :
+theorem IsClifford.labelMap_add {U : QubitOp κ} (hU : IsClifford U) (v₁ v₂ : Symp κ F2) :
     hU.labelMap (v₁ + v₂) = hU.labelMap v₁ + hU.labelMap v₂ := by
   obtain ⟨c, hc⟩ := pauli_mul_pauli_eq_smul v₁ v₂
   obtain ⟨c', hc'⟩ := pauli_mul_pauli_eq_smul (hU.labelMap v₁) (hU.labelMap v₂)
@@ -938,7 +911,7 @@ theorem IsClifford.labelMap_add {U : Op κ} (hU : IsClifford U) (v₁ v₂ : Sym
     exact this
   exact eq_of_pauli_eq_smul hfinal
 
-theorem IsClifford.labelMap_form {U : Op κ} (hU : IsClifford U) (v₁ v₂ : Symp κ F2) :
+theorem IsClifford.labelMap_form {U : QubitOp κ} (hU : IsClifford U) (v₁ v₂ : Symp κ F2) :
     Symp.form (hU.labelMap v₁) (hU.labelMap v₂) = Symp.form v₁ v₂ := by
   have hcomm : U * (pauli v₁ * pauli v₂ * pauli v₁) * Uᴴ =
       (U * pauli v₁ * Uᴴ) * (U * pauli v₂ * Uᴴ) * (U * pauli v₁ * Uᴴ) := by
@@ -986,8 +959,8 @@ theorem IsClifford.labelMap_form {U : Op κ} (hU : IsClifford U) (v₁ v₂ : Sy
 /-- **Pure stabilizer shift lemma**: if `|w⟩⟨w| = U |0…0⟩⟨0…0| U†` for a Clifford unitary `U`,
 then for any two computational-basis configurations `a, b` with `w a ≠ 0` and `w b ≠ 0`, there is
 a Pauli label `v` with `Symp.x v = a + b` such that `σ_v |w⟩ = ± |w⟩`. -/
-theorem pureStab_stabilizer_shift {U : Op κ} (hU : IsClifford U) {w : (κ → F2) → ℂ}
-    (hw1 : star w ⬝ᵥ w = 1) (hproj : proj w = U * zeroState κ * Uᴴ)
+theorem pureStab_stabilizer_shift {U : QubitOp κ} (hU : IsClifford U) {w : (κ → F2) → ℂ}
+    (hw1 : star w ⬝ᵥ w = 1) (hproj : pureProj w = U * zeroState κ * Uᴴ)
     {a b : κ → F2} (ha : w a ≠ 0) (hb : w b ≠ 0) :
     ∃ v : Symp κ F2, Symp.x v = a + b ∧ (pauli v *ᵥ w = w ∨ pauli v *ᵥ w = -w) := by
   have hstab : ∀ z : κ → F2,
@@ -1000,13 +973,13 @@ theorem pureStab_stabilizer_shift {U : Op κ} (hU : IsClifford U) {w : (κ → F
       split_ifs with h
       · rw [← h.1, dotProduct_zero, ZMod.val_zero, pow_zero, one_mul]
       · simp
-    have hconj : (U * pauli (Symp.mk 0 z) * Uᴴ) * proj w = proj w := by
+    have hconj : (U * pauli (Symp.mk 0 z) * Uᴴ) * pureProj w = pureProj w := by
       rw [hproj]
       simp only [Matrix.mul_assoc]
       rw [← Matrix.mul_assoc Uᴴ U, hU.conjTranspose_mul_self, Matrix.one_mul,
         ← Matrix.mul_assoc (pauli _), hPZ]
     have hact := congrArg (fun M => M *ᵥ w) hconj
-    rw [← mulVec_mulVec, proj_mulVec, hw1, one_smul] at hact
+    rw [← mulVec_mulVec, pureProj_mulVec, hw1, one_smul] at hact
     rcases hU.choose_spec (Symp.mk 0 z) with h | h
     · left; change U * pauli (Symp.mk 0 z) * Uᴴ = pauli (hU.labelMap (Symp.mk 0 z)) at h
       rwa [h] at hact
@@ -1142,17 +1115,17 @@ private theorem pauli_mulVec_apply_of_eq {v : Symp κ F2} {w : (κ → F2) → �
 any two nonzero entries of `w` have equal norm and a fourth-root-of-unity ratio, and the support
 of `w` is closed under triple sums `a + b + c`. -/
 theorem pureStab_amp_props {w : (κ → F2) → ℂ} (hmem : ∃ c : ℝ, 0 < c ∧
-    ∃ ρ ∈ pureStab κ, proj w = (c : ℂ) • ρ)
+    ∃ ρ ∈ pureStab κ, pureProj w = (c : ℂ) • ρ)
     {a b : κ → F2} (ha : w a ≠ 0) (hb : w b ≠ 0) :
     ‖w b‖ = ‖w a‖ ∧ (w b / w a) ^ 4 = 1 ∧ ∀ c : κ → F2, w c ≠ 0 → w (a + b + c) ≠ 0 := by
   obtain ⟨r, hr, _, ⟨U, hU, rfl⟩, hproj⟩ := hmem
   let s : ℝ := Real.sqrt r
   have hs_pos : 0 < s := Real.sqrt_pos.2 hr
   let w' : (κ → F2) → ℂ := ((s : ℂ)⁻¹) • w
-  have hw'_proj : proj w' = U * zeroState κ * Uᴴ := by
-    have h1 : proj w' = ((r⁻¹ : ℝ) : ℂ) • proj w := by
+  have hw'_proj : pureProj w' = U * zeroState κ * Uᴴ := by
+    have h1 : pureProj w' = ((r⁻¹ : ℝ) : ℂ) • pureProj w := by
       ext t u
-      simp only [proj, w', vecMulVec_apply, Pi.smul_apply, smul_eq_mul, Pi.star_apply,
+      simp only [pureProj, w', vecMulVec_apply, Pi.smul_apply, smul_eq_mul, Pi.star_apply,
         star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal, Matrix.smul_apply]
       have hsq : ((s : ℂ)⁻¹) * (s : ℂ)⁻¹ = ((r⁻¹ : ℝ) : ℂ) := by
         rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt hr.le]; push_cast; rfl
@@ -1162,7 +1135,7 @@ theorem pureStab_amp_props {w : (κ → F2) → ℂ} (hmem : ∃ c : ℝ, 0 < c 
     rw [h1, hproj, smul_smul, ← Complex.ofReal_mul, inv_mul_cancel₀ hr.ne', Complex.ofReal_one,
       one_smul]
   have hw'1 : star w' ⬝ᵥ w' = 1 := by
-    rw [← trace_proj, hw'_proj, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
+    rw [← trace_pureProj, hw'_proj, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
       hU.conjTranspose_mul_self, Matrix.one_mul, isState_zeroState.2]
   have hs_ne : (s : ℂ)⁻¹ ≠ 0 := inv_ne_zero (Complex.ofReal_ne_zero.2 hs_pos.ne')
   have ha' : w' a ≠ 0 := mul_ne_zero hs_ne ha
@@ -1293,9 +1266,9 @@ private theorem hadamardXZ_apply :
 
 /-- A normalized single-qubit state `α|0⟩ + β|1⟩` with `|β| = |α|` and `(β/α)^4 = 1` is a pure
 stabilizer state. -/
-private theorem proj_twoTerm_mem_pureStab {ψ : (Unit → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+private theorem pureProj_twoTerm_mem_pureStab {ψ : (Unit → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
     (h0 : ψ k0 ≠ 0) (hnorm : ‖ψ k1‖ = ‖ψ k0‖) (hpow4 : (ψ k1 / ψ k0) ^ 4 = 1) :
-    proj ψ ∈ pureStab Unit := by
+    pureProj ψ ∈ pureStab Unit := by
   let ζ : ℂ := ψ k1 / ψ k0
   have hψ1 : ψ k1 = ζ * ψ k0 := (div_mul_cancel₀ _ h0).symm
   have hsq : ψ k0 * star (ψ k0) = (2 : ℂ)⁻¹ := by
@@ -1326,25 +1299,29 @@ private theorem proj_twoTerm_mem_pureStab {ψ : (Unit → F2) → ℂ} (hψ : st
   have hY := pauli_lY_entries
   have hsq' : ψ k0 * (starRingEnd ℂ) (ψ k0) = (2 : ℂ)⁻¹ := hsq
   rcases hζ_cases with hζ | hζ | hζ | hζ
-  · suffices h : proj ψ = vertex lX 1 from h ▸ vertex_mem_pureStab lab_ne_zero_X (by norm_num)
+  · suffices h : pureProj ψ = vertex lX 1 from h ▸ vertex_mem_pureStab lab_ne_zero_X (by norm_num)
     ext a b; rcases unit_F2_eq_k0_or_k1 a with rfl | rfl <;>
       rcases unit_F2_eq_k0_or_k1 b with rfl | rfl <;>
-      simp only [proj, vecMulVec_apply, Pi.star_apply, vertex, Matrix.smul_apply, Matrix.add_apply,
+      simp only [pureProj, vecMulVec_apply, Pi.star_apply, vertex, Matrix.smul_apply,
+        Matrix.add_apply,
         Matrix.one_apply, smul_eq_mul, hψ1, hζ, hX.1, hX.2.1, hX.2.2.1, hX.2.2.2,
         ↓reduceIte, k0_ne_k1, k0_ne_k1.symm, Complex.star_def, one_mul, mul_one,
         Complex.ofReal_one, add_zero, zero_add, hsq']
-  · suffices h : proj ψ = vertex lX (-1) from h ▸ vertex_mem_pureStab lab_ne_zero_X (by norm_num)
+  · suffices h : pureProj ψ = vertex lX (-1) from h ▸ vertex_mem_pureStab lab_ne_zero_X (by
+      norm_num)
     ext a b; rcases unit_F2_eq_k0_or_k1 a with rfl | rfl <;>
       rcases unit_F2_eq_k0_or_k1 b with rfl | rfl <;>
-      simp only [proj, vecMulVec_apply, Pi.star_apply, vertex, Matrix.smul_apply, Matrix.add_apply,
+      simp only [pureProj, vecMulVec_apply, Pi.star_apply, vertex, Matrix.smul_apply,
+        Matrix.add_apply,
         Matrix.one_apply, smul_eq_mul, hψ1, hζ, hX.1, hX.2.1, hX.2.2.1, hX.2.2.2,
         ↓reduceIte, k0_ne_k1, k0_ne_k1.symm, Complex.star_def, map_neg, one_mul,
         mul_neg, neg_mul, neg_neg, mul_zero, add_zero, zero_add, Complex.ofReal_neg,
         Complex.ofReal_one, mul_one, hsq']
-  · suffices h : proj ψ = vertex lY 1 from h ▸ vertex_mem_pureStab lab_ne_zero_Y (by norm_num)
+  · suffices h : pureProj ψ = vertex lY 1 from h ▸ vertex_mem_pureStab lab_ne_zero_Y (by norm_num)
     ext a b; rcases unit_F2_eq_k0_or_k1 a with rfl | rfl <;>
       rcases unit_F2_eq_k0_or_k1 b with rfl | rfl <;>
-      simp only [proj, vecMulVec_apply, Pi.star_apply, vertex, Matrix.smul_apply, Matrix.add_apply,
+      simp only [pureProj, vecMulVec_apply, Pi.star_apply, vertex, Matrix.smul_apply,
+        Matrix.add_apply,
         Matrix.one_apply, smul_eq_mul, hψ1, hζ, hY.1, hY.2.1, hY.2.2.1, hY.2.2.2,
         ↓reduceIte, k0_ne_k1, k0_ne_k1.symm, Complex.star_def, map_mul, Complex.conj_I,
         Complex.ofReal_one, one_mul, mul_zero, add_zero, zero_add]
@@ -1354,10 +1331,12 @@ private theorem proj_twoTerm_mem_pureStab {ψ : (Unit → F2) → ℂ} (hψ : st
     · calc Complex.I * ψ k0 * (-Complex.I * (starRingEnd ℂ) (ψ k0))
           = -(Complex.I * Complex.I) * (ψ k0 * (starRingEnd ℂ) (ψ k0)) := by ring
         _ = (2 : ℂ)⁻¹ * 1 := by rw [Complex.I_mul_I, hsq']; ring
-  · suffices h : proj ψ = vertex lY (-1) from h ▸ vertex_mem_pureStab lab_ne_zero_Y (by norm_num)
+  · suffices h : pureProj ψ = vertex lY (-1) from h ▸ vertex_mem_pureStab lab_ne_zero_Y (by
+      norm_num)
     ext a b; rcases unit_F2_eq_k0_or_k1 a with rfl | rfl <;>
       rcases unit_F2_eq_k0_or_k1 b with rfl | rfl <;>
-      simp only [proj, vecMulVec_apply, Pi.star_apply, vertex, Matrix.smul_apply, Matrix.add_apply,
+      simp only [pureProj, vecMulVec_apply, Pi.star_apply, vertex, Matrix.smul_apply,
+        Matrix.add_apply,
         Matrix.one_apply, smul_eq_mul, hψ1, hζ, hY.1, hY.2.1, hY.2.2.1, hY.2.2.2,
         ↓reduceIte, k0_ne_k1, k0_ne_k1.symm, Complex.star_def, map_mul, map_neg, Complex.conj_I,
         neg_neg, Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul, mul_zero, add_zero, zero_add]
@@ -1381,14 +1360,15 @@ private theorem norm_pos_of_ne_zero {α : Type*} [Fintype α] {v : α → ℂ} (
   · simp only [dotProduct, Complex.im_sum, Pi.star_apply, Complex.star_def]
     exact sum_eq_zero fun x _ => by rw [mul_comm, Complex.mul_conj, Complex.ofReal_im]
 
-private theorem proj_in_cone_implies_scaled_pureStab {κ' : Type u} [Fintype κ'] [DecidableEq κ']
-    (ih : ∀ {w : (κ' → F2) → ℂ}, star w ⬝ᵥ w = 1 → proj w ∈ boundSet κ' → proj w ∈ pureStab κ')
-    {w : (κ' → F2) → ℂ} (hw : w ≠ 0) (hcone : IsInCone (boundSet κ') (proj w)) :
-    ∃ r : ℝ, 0 < r ∧ ∃ ρ ∈ pureStab κ', proj w = (r : ℂ) • ρ := by
+private theorem pureProj_in_cone_implies_scaled_pureStab {κ' : Type u} [Fintype κ'] [DecidableEq κ']
+    (ih : ∀ {w : (κ' → F2) → ℂ}, star w ⬝ᵥ w = 1 → pureProj w ∈ boundSet κ'
+      → pureProj w ∈ pureStab κ')
+    {w : (κ' → F2) → ℂ} (hw : w ≠ 0) (hcone : IsInCone (boundSet κ') (pureProj w)) :
+    ∃ r : ℝ, 0 < r ∧ ∃ ρ ∈ pureStab κ', pureProj w = (r : ℂ) • ρ := by
   obtain ⟨c, _, ρ, hρB, heq⟩ := hcone
-  have htr : (proj w).trace = (c : ℂ) := by
+  have htr : (pureProj w).trace = (c : ℂ) := by
     rw [heq, trace_smul, trace_of_mem_boundSet hρB, smul_eq_mul, mul_one]
-  rw [trace_proj] at htr
+  rw [trace_pureProj] at htr
   have ⟨hpos, _⟩ := norm_pos_of_ne_zero hw
   have hc_eq : c = (star w ⬝ᵥ w).re := by
     have := congrArg Complex.re htr; simpa using this.symm
@@ -1396,10 +1376,10 @@ private theorem proj_in_cone_implies_scaled_pureStab {κ' : Type u} [Fintype κ'
   let s : ℝ := Real.sqrt c
   have hs_pos : 0 < s := Real.sqrt_pos.2 hc_pos
   let w' : (κ' → F2) → ℂ := ((s : ℂ)⁻¹) • w
-  have hw'_proj : proj w' = ρ := by
-    have h1 : proj w' = ((c⁻¹ : ℝ) : ℂ) • proj w := by
+  have hw'_proj : pureProj w' = ρ := by
+    have h1 : pureProj w' = ((c⁻¹ : ℝ) : ℂ) • pureProj w := by
       ext t u
-      simp only [proj, w', vecMulVec_apply, Pi.smul_apply, smul_eq_mul, Pi.star_apply,
+      simp only [pureProj, w', vecMulVec_apply, Pi.smul_apply, smul_eq_mul, Pi.star_apply,
         star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal, Matrix.smul_apply]
       have hsq : ((s : ℂ)⁻¹) * (s : ℂ)⁻¹ = ((c⁻¹ : ℝ) : ℂ) := by
         rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt hc_pos.le]; push_cast; rfl
@@ -1409,22 +1389,23 @@ private theorem proj_in_cone_implies_scaled_pureStab {κ' : Type u} [Fintype κ'
     rw [h1, heq, smul_smul, ← Complex.ofReal_mul, inv_mul_cancel₀ hc_pos.ne', Complex.ofReal_one,
       one_smul]
   have hw'1 : star w' ⬝ᵥ w' = 1 := by
-    rw [← trace_proj, hw'_proj, trace_of_mem_boundSet hρB]
+    rw [← trace_pureProj, hw'_proj, trace_of_mem_boundSet hρB]
   exact ⟨c, hc_pos, ρ, hw'_proj ▸ ih hw'1 (hw'_proj ▸ hρB), heq⟩
 
-/-- Measuring the `Unit` qubit of `φ` in the `X` basis keeps `proj (u ± v)` in the cone over `B`. -/
+/-- Measuring the `Unit` qubit of `φ` in the `X` basis keeps `pureProj (u ± v)` in the cone over
+`B`. -/
 private theorem hadamardXZ_meas_cone {κ' : Type u} [Fintype κ'] [DecidableEq κ']
-    {φ : (κ' ⊕ Unit → F2) → ℂ} (hφB : proj φ ∈ boundSet (κ' ⊕ Unit)) :
-    IsInCone (boundSet κ') (proj (fun a => φ (Sum.elim a k0) + φ (Sum.elim a k1))) ∧
-    IsInCone (boundSet κ') (proj (fun a => φ (Sum.elim a k0) - φ (Sum.elim a k1))) := by
+    {φ : (κ' ⊕ Unit → F2) → ℂ} (hφB : pureProj φ ∈ boundSet (κ' ⊕ Unit)) :
+    IsInCone (boundSet κ') (pureProj (fun a => φ (Sum.elim a k0) + φ (Sum.elim a k1))) ∧
+    IsInCone (boundSet κ') (pureProj (fun a => φ (Sum.elim a k0) - φ (Sum.elim a k1))) := by
   let u : (κ' → F2) → ℂ := fun a => φ (Sum.elim a k0)
   let v : (κ' → F2) → ℂ := fun a => φ (Sum.elim a k1)
   have hH_cliff : IsClifford (hadamardOp lX lZ) :=
     (isClifford_hadamardOp chi_XZ chi_XY chi_ZY (fun x => by
       rcases lab_cases x with h | h | h | h <;> simp [h])).1
-  let Hφ : (κ' ⊕ Unit → F2) → ℂ := tensorOp (1 : Op κ') (hadamardOp lX lZ) *ᵥ φ
-  have hHφ_B : proj Hφ ∈ boundSet (κ' ⊕ Unit) := by
-    rw [proj_mulVec_rect]
+  let Hφ : (κ' ⊕ Unit → F2) → ℂ := tensorOp (1 : QubitOp κ') (hadamardOp lX lZ) *ᵥ φ
+  have hHφ_B : pureProj Hφ ∈ boundSet (κ' ⊕ Unit) := by
+    rw [pureProj_mulVec_rect]
     exact conj_mem_boundSet (IsClifford.one.tensor hH_cliff) hφB
   have hH_apply : ∀ a : κ' → F2,
       Hφ (Sum.elim a k0) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (u a + v a) ∧
@@ -1451,11 +1432,11 @@ private theorem hadamardXZ_meas_cone {κ' : Type u} [Fintype κ'] [DecidableEq �
     rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; push_cast; ring
   refine ⟨?_, ?_⟩
   · have h1 := isInCone_measure hHφ_B k0
-    have heq : (embed κ' k0)ᴴ * proj Hφ * embed κ' k0 =
-        ((1 / 2 : ℝ) : ℂ) • proj (fun a => u a + v a) := by
+    have heq : (embed κ' k0)ᴴ * pureProj Hφ * embed κ' k0 =
+        ((1 / 2 : ℝ) : ℂ) • pureProj (fun a => u a + v a) := by
       ext a b
       rw [conjTranspose_embed_mul_mul_embed]
-      simp only [proj, vecMulVec_apply, Pi.star_apply, Matrix.smul_apply, smul_eq_mul,
+      simp only [pureProj, vecMulVec_apply, Pi.star_apply, Matrix.smul_apply, smul_eq_mul,
         (hH_apply a).1, (hH_apply b).1, star_mul', star_inv₀, Complex.star_def,
         Complex.conj_ofReal]
       calc ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (u a + v a) *
@@ -1466,11 +1447,11 @@ private theorem hadamardXZ_meas_cone {κ' : Type u} [Fintype κ'] [DecidableEq �
     rw [heq] at h1
     simpa [smul_smul] using h1.smul (show (0 : ℝ) ≤ 2 by norm_num)
   · have h1 := isInCone_measure hHφ_B k1
-    have heq : (embed κ' k1)ᴴ * proj Hφ * embed κ' k1 =
-        ((1 / 2 : ℝ) : ℂ) • proj (fun a => u a - v a) := by
+    have heq : (embed κ' k1)ᴴ * pureProj Hφ * embed κ' k1 =
+        ((1 / 2 : ℝ) : ℂ) • pureProj (fun a => u a - v a) := by
       ext a b
       rw [conjTranspose_embed_mul_mul_embed]
-      simp only [proj, vecMulVec_apply, Pi.star_apply, Matrix.smul_apply, smul_eq_mul,
+      simp only [pureProj, vecMulVec_apply, Pi.star_apply, Matrix.smul_apply, smul_eq_mul,
         (hH_apply a).2, (hH_apply b).2, star_mul', star_inv₀, Complex.star_def,
         Complex.conj_ofReal]
       calc ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (u a - v a) *
@@ -1482,11 +1463,12 @@ private theorem hadamardXZ_meas_cone {κ' : Type u} [Fintype κ'] [DecidableEq �
     simpa [smul_smul] using h1.smul (show (0 : ℝ) ≤ 2 by norm_num)
 
 /-- Zero-slice branch (`v = 0` or `u = 0`) of the inductive Reichardt step. -/
-private theorem proj_mem_pureStab_of_slice_zero {κ' : Type u} [Fintype κ'] [DecidableEq κ']
-    (ih : ∀ {w : (κ' → F2) → ℂ}, star w ⬝ᵥ w = 1 → proj w ∈ boundSet κ' → proj w ∈ pureStab κ')
-    {φ : (κ' ⊕ Unit → F2) → ℂ} (hφ1 : star φ ⬝ᵥ φ = 1) (hφB : proj φ ∈ boundSet (κ' ⊕ Unit))
+private theorem pureProj_mem_pureStab_of_slice_zero {κ' : Type u} [Fintype κ'] [DecidableEq κ']
+    (ih : ∀ {w : (κ' → F2) → ℂ}, star w ⬝ᵥ w = 1 → pureProj w ∈ boundSet κ'
+      → pureProj w ∈ pureStab κ')
+    {φ : (κ' ⊕ Unit → F2) → ℂ} (hφ1 : star φ ⬝ᵥ φ = 1) (hφB : pureProj φ ∈ boundSet (κ' ⊕ Unit))
     (hzero : (fun a => φ (Sum.elim a k1)) = 0 ∨ (fun a => φ (Sum.elim a k0)) = 0) :
-    proj φ ∈ pureStab (κ' ⊕ Unit) := by
+    pureProj φ ∈ pureStab (κ' ⊕ Unit) := by
   let u : (κ' → F2) → ℂ := fun a => φ (Sum.elim a k0)
   let v : (κ' → F2) → ℂ := fun a => φ (Sum.elim a k1)
   have hu_univ : (univ : Finset (Unit → F2)) = {k0, k1} := by
@@ -1499,13 +1481,13 @@ private theorem proj_mem_pureStab_of_slice_zero {κ' : Type u} [Fintype κ'] [De
       rw [hu_univ, sum_pair k0_ne_k1]
       have hva : φ (Sum.elim a k1) = 0 := congrFun hv0 a
       simp [u, hva]
-    have hmeas0 : (embed κ' k0)ᴴ * proj φ * embed κ' k0 = proj u := by
+    have hmeas0 : (embed κ' k0)ᴴ * pureProj φ * embed κ' k0 = pureProj u := by
       ext a b; rw [conjTranspose_embed_mul_mul_embed]; rfl
-    have huB : proj u ∈ boundSet κ' := by
+    have huB : pureProj u ∈ boundSet κ' := by
       obtain ⟨c, _, ρ, hρ, heq⟩ := hmeas0 ▸ isInCone_measure hφB k0
       have hc : (c : ℂ) = 1 := by
         have := congrArg Matrix.trace heq
-        rw [trace_proj, hu1, trace_smul, trace_of_mem_boundSet hρ, smul_eq_mul, mul_one] at this
+        rw [trace_pureProj, hu1, trace_smul, trace_of_mem_boundSet hρ, smul_eq_mul, mul_one] at this
         exact this.symm
       rw [heq, hc, one_smul]; exact hρ
     obtain ⟨V, hV, hVu⟩ := ih hu1 huB
@@ -1516,7 +1498,7 @@ private theorem proj_mem_pureStab_of_slice_zero {κ' : Type u} [Fintype κ'] [De
     rcases unit_F2_eq_k0_or_k1 (c ∘ Sum.inr) with h1 | h1 <;>
       rcases unit_F2_eq_k0_or_k1 (c' ∘ Sum.inr) with h2 | h2 <;>
       rw [h1, h2] <;>
-      simp [proj, vecMulVec_apply, tensorOp_apply, zeroState,
+      simp [pureProj, vecMulVec_apply, tensorOp_apply, zeroState,
         show (0 : Unit → F2) = k0 from rfl, k0_ne_k1, u,
         show ∀ a, φ (Sum.elim a k1) = 0 from fun a => congrFun hv0 a]
   · have hv1 : star v ⬝ᵥ v = 1 := by
@@ -1525,13 +1507,13 @@ private theorem proj_mem_pureStab_of_slice_zero {κ' : Type u} [Fintype κ'] [De
       rw [hu_univ, sum_pair k0_ne_k1]
       have hua : φ (Sum.elim a k0) = 0 := congrFun hu0 a
       simp [v, hua]
-    have hmeas1 : (embed κ' k1)ᴴ * proj φ * embed κ' k1 = proj v := by
+    have hmeas1 : (embed κ' k1)ᴴ * pureProj φ * embed κ' k1 = pureProj v := by
       ext a b; rw [conjTranspose_embed_mul_mul_embed]; rfl
-    have hvB : proj v ∈ boundSet κ' := by
+    have hvB : pureProj v ∈ boundSet κ' := by
       obtain ⟨c, _, ρ, hρ, heq⟩ := hmeas1 ▸ isInCone_measure hφB k1
       have hc : (c : ℂ) = 1 := by
         have := congrArg Matrix.trace heq
-        rw [trace_proj, hv1, trace_smul, trace_of_mem_boundSet hρ, smul_eq_mul, mul_one] at this
+        rw [trace_pureProj, hv1, trace_smul, trace_of_mem_boundSet hρ, smul_eq_mul, mul_one] at this
         exact this.symm
       rw [heq, hc, one_smul]; exact hρ
     obtain ⟨V, hV, hVv⟩ := ih hv1 hvB
@@ -1553,19 +1535,19 @@ private theorem proj_mem_pureStab_of_slice_zero {κ' : Type u} [Fintype κ'] [De
     rcases unit_F2_eq_k0_or_k1 (c ∘ Sum.inr) with h1 | h1 <;>
       rcases unit_F2_eq_k0_or_k1 (c' ∘ Sum.inr) with h2 | h2 <;>
       rw [h1, h2] <;>
-      simp [proj, vecMulVec_apply, tensorOp_apply,
+      simp [pureProj, vecMulVec_apply, tensorOp_apply,
         k0_ne_k1.symm, v, show ∀ a, φ (Sum.elim a k0) = 0 from fun a => congrFun hu0 a]
 
 /-- Product-state branch (`u'` and `v'` both supported only at `0`) of the Reichardt step. -/
-private theorem proj_mem_pureStab_of_zero_support {κ' : Type u} [Fintype κ'] [DecidableEq κ']
-    {V : Op κ'} (hV : IsClifford V) {φ : (κ' ⊕ Unit → F2) → ℂ} (hφ1 : star φ ⬝ᵥ φ = 1)
-    (hφB : proj φ ∈ boundSet (κ' ⊕ Unit))
+private theorem pureProj_mem_pureStab_of_zero_support {κ' : Type u} [Fintype κ'] [DecidableEq κ']
+    {V : QubitOp κ'} (hV : IsClifford V) {φ : (κ' ⊕ Unit → F2) → ℂ} (hφ1 : star φ ⬝ᵥ φ = 1)
+    (hφB : pureProj φ ∈ boundSet (κ' ⊕ Unit))
     (hsupp : ∀ a : κ' → F2, a ≠ 0 → ∀ b : Unit → F2,
       (tensorOp Vᴴ 1 *ᵥ φ) (Sum.elim a b) = 0) :
-    proj φ ∈ pureStab (κ' ⊕ Unit) := by
+    pureProj φ ∈ pureStab (κ' ⊕ Unit) := by
   let φ' : (κ' ⊕ Unit → F2) → ℂ := tensorOp Vᴴ 1 *ᵥ φ
-  have hφ'B : proj φ' ∈ boundSet (κ' ⊕ Unit) := by
-    rw [proj_mulVec_rect]
+  have hφ'B : pureProj φ' ∈ boundSet (κ' ⊕ Unit) := by
+    rw [pureProj_mulVec_rect]
     exact conj_mem_boundSet (hV.conjTranspose.tensor IsClifford.one) hφB
   let ψ1 : (Unit → F2) → ℂ := fun b => φ' (Sum.elim 0 b)
   let eSwap : κ' ⊕ Unit ≃ Unit ⊕ κ' := Equiv.sumComm κ' Unit
@@ -1578,13 +1560,13 @@ private theorem proj_mem_pureStab_of_zero_support {κ' : Type u} [Fintype κ'] [
     · intro a _ ha
       exact sum_eq_zero fun b _ => by simp [φ', hsupp a ha b]
     · simp
-  have hψ1_B : proj ψ1 ∈ boundSet Unit := by
-    have hrel : relabelMat eSwap * proj φ' * (relabelMat eSwap)ᴴ ∈ boundSet (Unit ⊕ κ') :=
+  have hψ1_B : pureProj ψ1 ∈ boundSet Unit := by
+    have hrel : relabelMat eSwap * pureProj φ' * (relabelMat eSwap)ᴴ ∈ boundSet (Unit ⊕ κ') :=
       relabel_mem_boundSet eSwap hφ'B
     have hcone := isInCone_measure hrel (0 : κ' → F2)
     have hblk : (embed Unit (0 : κ' → F2))ᴴ *
-        (relabelMat eSwap * proj φ' * (relabelMat eSwap)ᴴ) *
-        embed Unit (0 : κ' → F2) = proj ψ1 := by
+        (relabelMat eSwap * pureProj φ' * (relabelMat eSwap)ᴴ) *
+        embed Unit (0 : κ' → F2) = pureProj ψ1 := by
       ext s t
       rw [conjTranspose_embed_mul_mul_embed, relabelMat_mul_mul_conjTranspose_apply]
       have hcomp : ∀ x : Unit → F2,
@@ -1595,47 +1577,49 @@ private theorem proj_mem_pureStab_of_zero_support {κ' : Type u} [Fintype κ'] [
     obtain ⟨c, _, ρ, hρ, heq⟩ := hcone
     have hc : (c : ℂ) = 1 := by
       have := congrArg Matrix.trace heq
-      rw [trace_proj, hψ1_norm, trace_smul, trace_of_mem_boundSet hρ, smul_eq_mul, mul_one] at this
+      rw [trace_pureProj, hψ1_norm, trace_smul, trace_of_mem_boundSet hρ, smul_eq_mul,
+        mul_one] at this
       exact this.symm
     rw [heq, hc, one_smul]; exact hρ
-  obtain ⟨C, hC, hCψ⟩ := (proj_mem_stabSet_iff_pureStab hψ1_norm).1
+  obtain ⟨C, hC, hCψ⟩ := (pureProj_mem_stabSet_iff_pureStab hψ1_norm).1
     (boundSet_unit_eq_stabSet ▸ hψ1_B)
   refine ⟨tensorOp V C, hV.tensor hC, ?_⟩
   have hφ_eq : φ = tensorOp V 1 *ᵥ φ' := by
     simp only [φ', mulVec_mulVec, tensorOp_mul, Matrix.mul_one, hV.mul_conjTranspose_self,
       tensorOp_one, one_mulVec]
-  have hφ'_proj : proj φ' = tensorOp (zeroState κ') (proj ψ1) := by
+  have hφ'_proj : pureProj φ' = tensorOp (zeroState κ') (pureProj ψ1) := by
     have hzero_c : ∀ x : κ' ⊕ Unit → F2, x ∘ Sum.inl ≠ 0 → φ' x = 0 := fun x hx => by
       rw [← Sum.elim_comp_inl_inr x]; exact hsupp _ hx _
     ext c c'
     by_cases ha : c ∘ Sum.inl = 0 <;> by_cases hb : c' ∘ Sum.inl = 0
     · rw [← Sum.elim_comp_inl_inr c, ← Sum.elim_comp_inl_inr c', ha, hb]
-      simp [proj, vecMulVec_apply, tensorOp_apply, zeroState, ψ1]
-    · simp [proj, vecMulVec_apply, tensorOp_apply, zeroState, Ne.symm hb, hzero_c c' hb]
-    · simp [proj, vecMulVec_apply, tensorOp_apply, zeroState, Ne.symm ha, hzero_c c ha]
-    · simp [proj, vecMulVec_apply, tensorOp_apply, zeroState, Ne.symm ha, hzero_c c ha]
-  rw [hφ_eq, proj_mulVec_rect, hφ'_proj, hCψ, ← tensorOp_zeroState, conjTranspose_tensorOp,
+      simp [pureProj, vecMulVec_apply, tensorOp_apply, zeroState, ψ1]
+    · simp [pureProj, vecMulVec_apply, tensorOp_apply, zeroState, Ne.symm hb, hzero_c c' hb]
+    · simp [pureProj, vecMulVec_apply, tensorOp_apply, zeroState, Ne.symm ha, hzero_c c ha]
+    · simp [pureProj, vecMulVec_apply, tensorOp_apply, zeroState, Ne.symm ha, hzero_c c ha]
+  rw [hφ_eq, pureProj_mulVec_rect, hφ'_proj, hCψ, ← tensorOp_zeroState, conjTranspose_tensorOp,
     conjTranspose_tensorOp, tensorOp_mul, tensorOp_mul, tensorOp_mul, tensorOp_mul,
     Matrix.one_mul, conjTranspose_one, Matrix.mul_one]
 
 /-- Inductive step for Reichardt's characterization on `κ' ⊕ Unit`. -/
-private theorem proj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [DecidableEq κ']
-    (ih : ∀ {w : (κ' → F2) → ℂ}, star w ⬝ᵥ w = 1 → proj w ∈ boundSet κ' → proj w ∈ pureStab κ')
-    {φ : (κ' ⊕ Unit → F2) → ℂ} (hφ1 : star φ ⬝ᵥ φ = 1) (hφB : proj φ ∈ boundSet (κ' ⊕ Unit)) :
-    proj φ ∈ pureStab (κ' ⊕ Unit) := by
+private theorem pureProj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [DecidableEq κ']
+    (ih : ∀ {w : (κ' → F2) → ℂ}, star w ⬝ᵥ w = 1 → pureProj w ∈ boundSet κ'
+      → pureProj w ∈ pureStab κ')
+    {φ : (κ' ⊕ Unit → F2) → ℂ} (hφ1 : star φ ⬝ᵥ φ = 1) (hφB : pureProj φ ∈ boundSet (κ' ⊕ Unit)) :
+    pureProj φ ∈ pureStab (κ' ⊕ Unit) := by
   let u : (κ' → F2) → ℂ := fun a => φ (Sum.elim a k0)
   let v : (κ' → F2) → ℂ := fun a => φ (Sum.elim a k1)
-  have hmeas0 : (embed κ' k0)ᴴ * proj φ * embed κ' k0 = proj u := by
+  have hmeas0 : (embed κ' k0)ᴴ * pureProj φ * embed κ' k0 = pureProj u := by
     ext a b; rw [conjTranspose_embed_mul_mul_embed]; rfl
-  have hmeas1 : (embed κ' k1)ᴴ * proj φ * embed κ' k1 = proj v := by
+  have hmeas1 : (embed κ' k1)ᴴ * pureProj φ * embed κ' k1 = pureProj v := by
     ext a b; rw [conjTranspose_embed_mul_mul_embed]; rfl
   obtain ⟨hmeas_plus, hmeas_minus⟩ := hadamardXZ_meas_cone hφB
   by_cases hv0 : v = 0
-  · exact proj_mem_pureStab_of_slice_zero ih hφ1 hφB (Or.inl hv0)
+  · exact pureProj_mem_pureStab_of_slice_zero ih hφ1 hφB (Or.inl hv0)
   by_cases hu0 : u = 0
-  · exact proj_mem_pureStab_of_slice_zero ih hφ1 hφB (Or.inr hu0)
+  · exact pureProj_mem_pureStab_of_slice_zero ih hφ1 hφB (Or.inr hu0)
   obtain ⟨r_u, hru, _, ⟨V, hV, rfl⟩, hproj_u⟩ :=
-    proj_in_cone_implies_scaled_pureStab ih hu0 (hmeas0 ▸ isInCone_measure hφB k0)
+    pureProj_in_cone_implies_scaled_pureStab ih hu0 (hmeas0 ▸ isInCone_measure hφB k0)
   let u' : (κ' → F2) → ℂ := Vᴴ *ᵥ u
   let v' : (κ' → F2) → ℂ := Vᴴ *ᵥ v
   let φ' : (κ' ⊕ Unit → F2) → ℂ := tensorOp Vᴴ 1 *ᵥ φ
@@ -1650,41 +1634,41 @@ private theorem proj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [Decidab
       · intro b _ hb; simp [tensorOp_apply, Matrix.one_apply, Ne.symm hb]
       · simp
     exact ⟨fun a => hstep a k0, fun a => hstep a k1⟩
-  have hu'_proj : proj u' = (r_u : ℂ) • zeroState κ' := by
-    rw [proj_mulVec_rect, hproj_u, Matrix.mul_smul, Matrix.smul_mul]
+  have hu'_proj : pureProj u' = (r_u : ℂ) • zeroState κ' := by
+    rw [pureProj_mulVec_rect, hproj_u, Matrix.mul_smul, Matrix.smul_mul]
     congr 1
     simp only [conjTranspose_conjTranspose, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc Vᴴ V, hV.conjTranspose_mul_self, Matrix.one_mul, Matrix.mul_one]
   have hu'_zero : ∀ a : κ' → F2, a ≠ 0 → u' a = 0 := fun a ha => by
     have hdiag := congrFun (congrFun hu'_proj a) a
-    simp only [proj, vecMulVec_apply, Pi.star_apply, Matrix.smul_apply, smul_eq_mul,
+    simp only [pureProj, vecMulVec_apply, Pi.star_apply, Matrix.smul_apply, smul_eq_mul,
       zeroState, Matrix.single_apply, ha.symm, false_and, ↓reduceIte, mul_zero] at hdiag
     rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_eq_zero, Complex.normSq_eq_zero] at hdiag
     exact hdiag
   have hu'0_ne : u' 0 ≠ 0 := by
     have hdiag := congrFun (congrFun hu'_proj 0) 0
-    simp only [proj, vecMulVec_apply, Pi.star_apply, Matrix.smul_apply, smul_eq_mul,
+    simp only [pureProj, vecMulVec_apply, Pi.star_apply, Matrix.smul_apply, smul_eq_mul,
       zeroState, Matrix.single_apply, and_self, ↓reduceIte, mul_one] at hdiag
     intro h0; rw [h0, zero_mul] at hdiag
     exact (Complex.ofReal_ne_zero.2 hru.ne') hdiag.symm
   have hv'_ne : v' ≠ 0 := fun h0 => hv0 (by
     have := congrArg (V *ᵥ ·) h0
     rwa [mulVec_mulVec, hV.mul_conjTranspose_self, one_mulVec, mulVec_zero] at this)
-  have hconj_cone : ∀ {w : (κ' → F2) → ℂ}, IsInCone (boundSet κ') (proj w) →
-      IsInCone (boundSet κ') (proj (Vᴴ *ᵥ w)) := fun hcone => by
+  have hconj_cone : ∀ {w : (κ' → F2) → ℂ}, IsInCone (boundSet κ') (pureProj w) →
+      IsInCone (boundSet κ') (pureProj (Vᴴ *ᵥ w)) := fun hcone => by
     obtain ⟨c, hc, ρ, hρ, heq⟩ := hcone
     refine ⟨c, hc, Vᴴ * ρ * Vᴴᴴ, conj_mem_boundSet hV.conjTranspose hρ, ?_⟩
-    rw [proj_mulVec_rect, heq, Matrix.mul_smul, Matrix.smul_mul]
-  have hv'_stab := proj_in_cone_implies_scaled_pureStab ih hv'_ne
+    rw [pureProj_mulVec_rect, heq, Matrix.mul_smul, Matrix.smul_mul]
+  have hv'_stab := pureProj_in_cone_implies_scaled_pureStab ih hv'_ne
     (hconj_cone (hmeas1 ▸ isInCone_measure hφB k1))
-  have hupv_cone : IsInCone (boundSet κ') (proj (u' + v')) := by
-    change IsInCone (boundSet κ') (proj (u + v)) at hmeas_plus
+  have hupv_cone : IsInCone (boundSet κ') (pureProj (u' + v')) := by
+    change IsInCone (boundSet κ') (pureProj (u + v)) at hmeas_plus
     simpa [u', v', mulVec_add] using hconj_cone hmeas_plus
-  have humv_cone : IsInCone (boundSet κ') (proj (u' - v')) := by
-    change IsInCone (boundSet κ') (proj (u - v)) at hmeas_minus
+  have humv_cone : IsInCone (boundSet κ') (pureProj (u' - v')) := by
+    change IsInCone (boundSet κ') (pureProj (u - v)) at hmeas_minus
     simpa [u', v', mulVec_sub] using hconj_cone hmeas_minus
   by_cases hv'_only0 : ∀ x : κ' → F2, x ≠ 0 → v' x = 0
-  · refine proj_mem_pureStab_of_zero_support hV hφ1 hφB fun a ha b => ?_
+  · refine pureProj_mem_pureStab_of_zero_support hV hφ1 hφB fun a ha b => ?_
     rcases unit_F2_eq_k0_or_k1 b with rfl | rfl
     · change φ' (Sum.elim a k0) = 0; rw [hφ'_slices.1]; exact hu'_zero a ha
     · change φ' (Sum.elim a k1) = 0; rw [hφ'_slices.2]; exact hv'_only0 a ha
@@ -1694,8 +1678,8 @@ private theorem proj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [Decidab
   have humv_x₀ : (u' - v') x₀ = -v' x₀ := by simp [Pi.sub_apply, hu'_zero x₀ hx₀_ne]
   have hupv_ne : u' + v' ≠ 0 := fun h0 => hv'x₀ (by rw [← hupv_x₀, h0]; rfl)
   have humv_ne : u' - v' ≠ 0 := fun h0 => hv'x₀ (neg_eq_zero.1 (by rw [← humv_x₀, h0]; rfl))
-  have hupv_stab := proj_in_cone_implies_scaled_pureStab ih hupv_ne hupv_cone
-  have humv_stab := proj_in_cone_implies_scaled_pureStab ih humv_ne humv_cone
+  have hupv_stab := pureProj_in_cone_implies_scaled_pureStab ih hupv_ne hupv_cone
+  have humv_stab := pureProj_in_cone_implies_scaled_pureStab ih humv_ne humv_cone
   by_cases hv'0 : v' 0 ≠ 0
   · exfalso
     have hv0_norm : ‖v' 0‖ = ‖v' x₀‖ := (pureStab_amp_props hv'_stab hv'x₀ hv'0).1
@@ -1771,10 +1755,10 @@ private theorem proj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [Decidab
     · refine sum_congr rfl fun b _ => by simp [hφ''_eq]
     · intro a _ ha; exact sum_eq_zero fun b _ => by simp [hφ''_eq, ha]
     · simp
-  obtain ⟨C, hC, hCψ⟩ := proj_twoTerm_mem_pureStab hψ1_norm (by simpa [ψ1] using hu'0_ne)
+  obtain ⟨C, hC, hCψ⟩ := pureProj_twoTerm_mem_pureStab hψ1_norm (by simpa [ψ1] using hu'0_ne)
     (by simpa [ψ1, k0_ne_k1.symm] using hprops.1)
     (by simpa [ψ1, k0_ne_k1.symm] using hprops.2.1)
-  let W : Op (κ' ⊕ Unit) := tensorOp V 1 * cnotOp x₀ * tensorOp 1 C
+  let W : QubitOp (κ' ⊕ Unit) := tensorOp V 1 * cnotOp x₀ * tensorOp 1 C
   have hW : IsClifford W :=
     ((hV.tensor IsClifford.one).mul (isClifford_cnotOp x₀)).mul (IsClifford.one.tensor hC)
   refine ⟨W, hW, ?_⟩
@@ -1782,28 +1766,29 @@ private theorem proj_mem_pureStab_sum_unit {κ' : Type u} [Fintype κ'] [Decidab
     simp only [φ'', φ', mulVec_mulVec, ← Matrix.mul_assoc]
     rw [Matrix.mul_assoc (tensorOp V 1), cnotOp_mul_self, Matrix.mul_one, tensorOp_mul,
       Matrix.mul_one, hV.mul_conjTranspose_self, tensorOp_one, one_mulVec]
-  have hφ''_proj : proj φ'' = tensorOp (zeroState κ') (proj ψ1) := by
+  have hφ''_proj : pureProj φ'' = tensorOp (zeroState κ') (pureProj ψ1) := by
     ext c c'
-    simp only [proj, vecMulVec_apply, Pi.star_apply, hφ''_eq, tensorOp_apply, zeroState,
+    simp only [pureProj, vecMulVec_apply, Pi.star_apply, hφ''_eq, tensorOp_apply, zeroState,
       Matrix.single_apply]
     by_cases ha : c ∘ Sum.inl = 0 <;> by_cases hb : c' ∘ Sum.inl = 0 <;> simp [ha, hb, eq_comm]
-  have hC_step : tensorOp (1 : Op κ') C * tensorOp (zeroState κ') (zeroState Unit) *
-      (tensorOp (1 : Op κ') C)ᴴ = tensorOp (zeroState κ') (C * zeroState Unit * Cᴴ) := by
+  have hC_step : tensorOp (1 : QubitOp κ') C * tensorOp (zeroState κ') (zeroState Unit) *
+      (tensorOp (1 : QubitOp κ') C)ᴴ = tensorOp (zeroState κ') (C * zeroState Unit * Cᴴ) := by
     rw [conjTranspose_tensorOp, conjTranspose_one, tensorOp_mul, tensorOp_mul,
       Matrix.one_mul, Matrix.mul_one]
-  rw [hφ_eq, proj_mulVec_rect, hφ''_proj, hCψ, ← hC_step, ← tensorOp_zeroState]
+  rw [hφ_eq, pureProj_mulVec_rect, hφ''_proj, hCψ, ← hC_step, ← tensorOp_zeroState]
   simp only [W, conjTranspose_mul, Matrix.mul_assoc]
 
-/-- Strong-induction worker for `proj_mem_boundSet_iff_pureStab`. -/
-private theorem proj_mem_pureStab_of_mem_boundSet_aux :
+/-- Strong-induction worker for `pureProj_mem_boundSet_iff_pureStab`. -/
+private theorem pureProj_mem_pureStab_of_mem_boundSet_aux :
     ∀ (n : ℕ) {κ : Type u} [Fintype κ] [DecidableEq κ], Fintype.card κ = n →
-      ∀ {ψ : (κ → F2) → ℂ}, star ψ ⬝ᵥ ψ = 1 → proj ψ ∈ boundSet κ → proj ψ ∈ pureStab κ := by
+      ∀ {ψ : (κ → F2) → ℂ}, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∈ boundSet κ → pureProj ψ ∈ pureStab κ :=
+        by
   intro n
   induction n with
   | zero =>
     intro κ _ _ hcard ψ hψ _
     have : IsEmpty κ := Fintype.card_eq_zero_iff.1 hcard
-    exact proj_mem_pureStab_of_isEmpty hψ
+    exact pureProj_mem_pureStab_of_isEmpty hψ
   | succ m ih =>
     intro κ _ _ hcard ψ hψ hB
     have hne : Nonempty κ := Fintype.card_pos_iff.1 (by omega)
@@ -1824,17 +1809,17 @@ private theorem proj_mem_pureStab_of_mem_boundSet_aux :
     have hφ1 : star φ ⬝ᵥ φ = 1 :=
       (Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq_one
         (conjTranspose_relabelMat_mul e) ψ).trans hψ
-    have hφB : proj φ ∈ boundSet (κ' ⊕ Unit) := by
-      rw [proj_mulVec_rect]
+    have hφB : pureProj φ ∈ boundSet (κ' ⊕ Unit) := by
+      rw [pureProj_mulVec_rect]
       exact relabel_mem_boundSet e hB
-    have hφ_stab : proj φ ∈ pureStab (κ' ⊕ Unit) :=
-      proj_mem_pureStab_sum_unit (fun hw1 hwB => ih hcard' hw1 hwB) hφ1 hφB
+    have hφ_stab : pureProj φ ∈ pureStab (κ' ⊕ Unit) :=
+      pureProj_mem_pureStab_sum_unit (fun hw1 hwB => ih hcard' hw1 hwB) hφ1 hφB
     obtain ⟨U, hU, hUproj⟩ := hφ_stab
     refine ⟨relabelMat e.symm * U * (relabelMat e.symm)ᴴ, hU.relabel e.symm, ?_⟩
     have hψ_eq : ψ = relabelMat e.symm *ᵥ φ := by
       simp only [φ, mulVec_mulVec, ← conjTranspose_relabelMat, conjTranspose_relabelMat_mul,
         one_mulVec]
-    rw [hψ_eq, proj_mulVec_rect, hUproj, ← zeroState_eq_relabel e.symm]
+    rw [hψ_eq, pureProj_mulVec_rect, hUproj, ← zeroState_eq_relabel e.symm]
     simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (relabelMat e.symm)ᴴ (relabelMat e.symm),
       conjTranspose_relabelMat_mul, Matrix.one_mul,
@@ -1845,29 +1830,29 @@ private theorem proj_mem_pureStab_of_mem_boundSet_aux :
 reduction, quant-ph/0411036 & quant-ph/0608085, applied to `B_m` of Kitzinger–Eisert–Kunjwal,
 arXiv:2611.34872): for every finite qubit register `κ` and unit vector `ψ`,
 `|ψ⟩⟨ψ| ∈ B_κ ↔ |ψ⟩⟨ψ| ∈ pureStab κ`. -/
-theorem proj_mem_boundSet_iff_pureStab {κ : Type u} [Fintype κ] [DecidableEq κ]
+theorem pureProj_mem_boundSet_iff_pureStab {κ : Type u} [Fintype κ] [DecidableEq κ]
     {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ boundSet κ ↔ proj ψ ∈ pureStab κ :=
-  ⟨proj_mem_pureStab_of_mem_boundSet_aux (Fintype.card κ) rfl hψ,
+    pureProj ψ ∈ boundSet κ ↔ pureProj ψ ∈ pureStab κ :=
+  ⟨pureProj_mem_pureStab_of_mem_boundSet_aux (Fintype.card κ) rfl hψ,
     fun h => stabSet_subset_boundSet (subset_convexHull ℝ (pureStab κ) h)⟩
 
 /-- **Multi-qubit fidelity gap on `B_m`**: for every finite qubit register `κ` and every pure
 non-stabilizer state `ψ` (`|ψ⟩⟨ψ| ∉ pureStab κ`), there is `ε > 0` such that
 `Re ⟨ψ|ρ|ψ⟩ ≤ 1 - ε` for every `ρ ∈ B_κ`. -/
 theorem exists_fidelity_gap_mem_boundSet {κ : Type u} [Fintype κ] [DecidableEq κ]
-    {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab κ) :
+    {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε :=
-  exists_fidelity_gap_of_proj_not_mem_boundSet hψ
-    (mt (proj_mem_boundSet_iff_pureStab hψ).1 hns)
+  exists_fidelity_gap_of_pureProj_not_mem_boundSet hψ
+    (mt (pureProj_mem_boundSet_iff_pureStab hψ).1 hns)
 
 /-- **Multi-qubit fidelity gap for stabilizer protocols from any input in `B`**: for every input
 `ρ₀ ∈ B_{ι₀}`, every finite register `κ`, and every pure non-stabilizer target `ψ` on `κ`, there
 is `ε > 0` such that every operator `X` produced by stabilizer operations from copies of `ρ₀`
 (with arbitrary postselection) satisfies `Re ⟨ψ|X|ψ⟩ ≤ (1 - ε) Tr X`. -/
 theorem Reach.exists_fidelity_gap_of_not_pureStab {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀]
-    {ρ₀ : Op ι₀} (h₀ : ρ₀ ∈ boundSet ι₀) {κ : Type} [Fintype κ] [DecidableEq κ]
-    {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab κ) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op κ, Reach ρ₀ κ X →
+    {ρ₀ : QubitOp ι₀} (h₀ : ρ₀ ∈ boundSet ι₀) {κ : Type} [Fintype κ] [DecidableEq κ]
+    {ψ : (κ → F2) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab κ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ X : QubitOp κ, Reach ρ₀ κ X →
       (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   obtain ⟨ε, hε, hgap⟩ := exists_fidelity_gap_mem_boundSet hψ hns
   refine ⟨ε, hε, fun X hX => ?_⟩
@@ -1886,8 +1871,8 @@ theorem bound_magic_all {ι : Type} [Fintype ι] [DecidableEq ι] (hn : 3 ≤ Fi
     (hodd : Odd (Fintype.card ι)) :
     rhoB ι ∉ stabSet ι ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → F2) → ℂ),
-        star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab κ →
-        ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op κ, Reach (rhoB ι) κ X →
+        star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab κ →
+        ∃ ε : ℝ, 0 < ε ∧ ∀ X : QubitOp κ, Reach (rhoB ι) κ X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re :=
   ⟨rhoB_not_mem_stabSet hn hodd, fun _ _ _ _ hψ hns =>
     Reach.exists_fidelity_gap_of_not_pureStab (rhoB_mem_boundSet (by omega)) hψ hns⟩
@@ -1898,15 +1883,16 @@ state `|ψ⟩⟨ψ|`. -/
 theorem bound_magic_exact_all {ι : Type} [Fintype ι] [DecidableEq ι] (hn : 3 ≤ Fintype.card ι)
     (hodd : Odd (Fintype.card ι)) :
     rhoB ι ∉ stabSet ι ∧
-      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op κ), Reach (rhoB ι) κ X →
-        ∀ ψ : (κ → F2) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab κ →
-          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : QubitOp κ), Reach (rhoB ι) κ X →
+        ∀ ψ : (κ → F2) → ℂ, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab κ →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj ψ := by
   obtain ⟨hns, hall⟩ := bound_magic_all hn hodd
   refine ⟨hns, fun κ _ _ X hX ψ hψ hψns c hc hEq => ?_⟩
   obtain ⟨ε, hε, hgap⟩ := hall κ ψ hψ hψns
   have hle := hgap X hX
-  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul, hψ, mul_one,
-    Complex.ofReal_re, trace_smul, trace_proj, hψ, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
+  rw [hEq, smul_mulVec, dotProduct_smul, pureProj_mulVec, hψ, one_smul, smul_eq_mul, hψ, mul_one,
+    Complex.ofReal_re, trace_smul, trace_pureProj, hψ, smul_eq_mul, mul_one,
+      Complex.ofReal_re] at hle
   nlinarith
 
 end Reichardt

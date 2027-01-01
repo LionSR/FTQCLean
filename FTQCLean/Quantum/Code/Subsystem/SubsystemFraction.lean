@@ -35,7 +35,7 @@ theorem polynomial (h : SubsystemDistance W d) {p : ℝ[X]} (hp : p.natDegree < 
   obtain ⟨a, b, hab⟩ := exists_pair_ne A
   let M := Logical.unit W a b
   let P := W * Wᴴ
-  have hn (E : Op ι) (v : Symp ι F2) : 0 ≤ pair E E v := by
+  have hn (E : QubitOp ι) (v : Symp ι F2) : 0 ≤ pair E E v := by
     rw [self]
     positivity
   have he (v : Symp ι F2) :

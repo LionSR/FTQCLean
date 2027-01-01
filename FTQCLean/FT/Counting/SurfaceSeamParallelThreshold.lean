@@ -216,7 +216,7 @@ theorem failureMass_le {w : Finset (Place m T) → ℝ} {p : ℝ}
   classical
   have h := witnessed (path := id) (Function.Embedding.refl (Place m T)) hp small id
     (fun _ => by rw [map_refl])
-  have law : pathLaw id w = w := by funext S; simp [pathLaw, sum_filter]
+  have law : fiberWeight id w = w := fiberWeight_id w
   exact Witnessed.prob_le noise.nonneg (by rwa [law]) h
 
 /-- The weight of an incoming ZZ failure in a distance-d merge with d

@@ -38,7 +38,7 @@ open Classical in
 theorem prob_memory_fail_log_le (hD : 0 < D) (hL : 2 ≤ L) {k : ℕ} (hk : 1 ≤ k)
     {w : Finset (Fault D L T) → ℝ} {p : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
     (hp : p ≤ ((16 * Real.exp 1 * (D + 1))⁻¹) ^ 6) :
-    ∑ Φ with Fails hD L T (Nat.clog 2 ((T + 1) * L ^ D) + k) (chi Φ), w Φ ≤
+    ∑ Φ with Fails hD L T (Nat.clog 2 ((T + 1) * L ^ D) + k) (F2.indicator Φ), w Φ ≤
       (T + 1) * (L : ℝ) ^ D * (1 / 2) ^ L + (1 / 2) ^ k := by
   set R := Nat.clog 2 ((T + 1) * L ^ D) + k
   have hpos : (0 : ℝ) < 16 * Real.exp 1 * (D + 1) := by positivity
@@ -168,7 +168,7 @@ probability at most `(T+1) L^D (r^L + r^(R+1))`. -/
 theorem prob_window_memory_fail_le (hD : 0 < D) (hL : 2 ≤ L) {R : ℕ} (hR : 1 ≤ R)
     {w : Finset (Fault D L T) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hpq : p ≤ q ^ 10) (hq : 16 * Real.exp 1 * (D + 1) * q ≤ 1) :
-    ∑ Φ with WindowFails D L T R (chi Φ), w Φ ≤ (T + 1) * (L : ℝ) ^ D *
+    ∑ Φ with WindowFails D L T R (F2.indicator Φ), w Φ ≤ (T + 1) * (L : ℝ) ^ D *
       ((8 * Real.exp 1 * (D + 1) * q) ^ L + (8 * Real.exp 1 * (D + 1) * q) ^ (R + 1)) := by
   have hD1 : (1 : ℝ) ≤ D := by exact_mod_cast hD
   have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
@@ -182,10 +182,10 @@ theorem prob_window_memory_fail_le (hD : 0 < D) (hL : 2 ≤ L) {R : ℕ} (hR : 1
   have hr1 : 2 * Real.exp 1 * ((4 * (D + 1) : ℕ) : ℝ) * q < 1 := by rw [hrr]; linarith
   have hdeg := st_card_neighbor_le (L := L) (T := T) hD
   have hpre := prefactor_le D L T hr0 hr2
-  have hfaults : ∀ Φ : Finset (Fault D L T), faults (chi Φ) ∅ ⊆ Φ := fun Φ e he => by
+  have hfaults : ∀ Φ : Finset (Fault D L T), faults (F2.indicator Φ) ∅ ⊆ Φ := fun Φ e he => by
     by_contra h'
-    have h2 : e ∉ univ.filter (chi Φ · ≠ 0) := by
-      rw [mem_filter]; simp only [chi, ite_eq_right h']; simp
+    have h2 : e ∉ univ.filter (F2.indicator Φ · ≠ 0) := by
+      rw [mem_filter]; simp only [F2.indicator, ite_eq_right h']; simp
     exact h2 (by simpa only [faults, empty_union] using he)
   have hdense := SimpleGraph.prob_exists_fracFaulty_connected_le
     (edgeGraph (stEnds (D := D) (L := L) (T := T)) stOpen) (M := 10) (by norm_num) hdeg (by omega)
@@ -200,15 +200,15 @@ theorem prob_window_memory_fail_le (hD : 0 < D) (hL : 2 ≤ L) {R : ℕ} (hR : 1
   rw [← sum_union_inter]
   refine le_add_of_le_of_nonneg (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_)
     fun Φ _ _ => h.nonneg Φ) (sum_nonneg fun Φ _ => h.nonneg Φ)
-  have hΦ' : WindowFails D L T R (chi Φ) := (mem_filter.1 hΦ).2
-  by_cases hall : ∀ s e, windowCorrection D L T R (outcome (chi Φ)) s e =
-      Automaton.ufCorr stEnds stOpen stNumber (relBd stEnds stOpen (chi Φ)) ∅ (.inl (e, s))
+  have hΦ' : WindowFails D L T R (F2.indicator Φ) := (mem_filter.1 hΦ).2
+  by_cases hall : ∀ s e, windowCorrection D L T R (outcome (F2.indicator Φ)) s e =
+      Automaton.ufCorr stEnds stOpen stNumber (relBd stEnds stOpen (F2.indicator Φ)) ∅ (.inl (e, s))
   · refine mem_union_left _ ?_
     simp only [mem_filter, mem_univ, true_and]
     by_contra hno
     refine hΦ' (residual_of_eq hall ?_)
     by_contra hne
-    refine hno ⟨chi Φ, ∅, _, hfaults Φ, le_rfl, ?_⟩
+    refine hno ⟨F2.indicator Φ, ∅, _, hfaults Φ, le_rfl, ?_⟩
     rwa [Automaton.run_out_final stNumber_injective 0 0 le_rfl]
   · refine mem_union_right _ ?_
     push Not at hall

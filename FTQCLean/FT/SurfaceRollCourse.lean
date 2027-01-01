@@ -15,6 +15,7 @@ exactly the measurement slots of the existing preparation.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Row
@@ -23,7 +24,7 @@ open SurfaceComputation.Window FrameDem
 
 variable {m b n : ℕ}
 
-abbrev rounds (m : ℕ) := Fintype.card (RQ m m)
+abbrev rounds (m : ℕ) := Fintype.card (Qubit m m)
 
 def path (m b : ℕ) (k : ℕ) := left m (b + 2 + k)
 
@@ -36,7 +37,7 @@ def Full (m b n : ℕ) (f : Hit m) : Prop := Covers b (m + 1) n (target m b) f
 theorem room (size : n + 2 * (b + 2) = m + 1) :
     tick b (m + 1) n ≤ rounds m + 1 := by
   apply (fits size).trans
-  simp only [rounds, RQ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  simp only [rounds, Qubit, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
   nlinarith
 
 theorem target_eq (k : ℕ) (h : b + 2 + k < m) :

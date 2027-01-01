@@ -27,7 +27,7 @@ size of a zero-error code of length `k`.
   representation (unit vectors, orthogonal on non-confusable pairs) and `c` a unit vector with
   `θ ⟨c, u v⟩² ≥ 1` for all `v`. Then every zero-error code of length `k` has at most `θᵏ`
   words. The proof tensors the representation: the vectors `u_{x₁} ⊗ ⋯ ⊗ u_{x_k}` of a code are
-  orthonormal (`ShannonCapacity.ip_tens`), and Bessel's inequality against `c ⊗ ⋯ ⊗ c` gives
+  orthonormal (`ShannonCapacity.dotProduct_tens`), and Bessel's inequality against `c ⊗ ⋯ ⊗ c` gives
   `|S| θ⁻ᵏ ≤ 1` (`ShannonCapacity.sum_sq_ip_le`).
 * **The pentagon** (`ShannonCapacity.pentagon_card_sq_le`). For the 5-cycle (inputs `ℤ/5`,
   `i` confusable with `i ± 1`), Lovász's umbrella in `ℝ³` has `θ = √5`, so every zero-error
@@ -44,7 +44,7 @@ size of a zero-error code of length `k`.
 * C. E. Shannon, *The zero error capacity of a noisy channel*, IRE Trans. Inform. Theory 2 (1956).
 -/
 
-open Finset Real
+open Finset Real Matrix
 
 namespace ShannonCapacity
 
@@ -52,37 +52,28 @@ section Bessel
 
 variable {κ : Type*} [Fintype κ]
 
-/-- The standard inner product on `κ → ℝ`. -/
-def ip (x y : κ → ℝ) : ℝ := ∑ a, x a * y a
-
-theorem ip_comm (x y : κ → ℝ) : ip x y = ip y x := by
-  simp only [ip, mul_comm]
-
-theorem ip_sum_right {W : Type*} (S : Finset W) (v : κ → ℝ) (c : W → ℝ) (U : W → κ → ℝ) :
-    ip v (fun a => ∑ y ∈ S, c y * U y a) = ∑ y ∈ S, c y * ip v (U y) := by
-  simp only [ip, mul_sum]
-  rw [sum_comm]
-  exact sum_congr rfl fun y _ => sum_congr rfl fun a _ => by ring
-
 /-- **Bessel's inequality** for a family orthonormal on `S`. -/
 theorem sum_sq_ip_le {W : Type*} [DecidableEq W] (S : Finset W) (U : W → κ → ℝ) (C : κ → ℝ)
-    (horth : ∀ x ∈ S, ∀ y ∈ S, ip (U x) (U y) = if x = y then 1 else 0) :
-    ∑ x ∈ S, ip C (U x) ^ 2 ≤ ip C C := by
-  set A := ∑ x ∈ S, ip C (U x) ^ 2
-  set w : κ → ℝ := fun a => ∑ x ∈ S, ip C (U x) * U x a
-  have h1 : ip C w = A := by
-    rw [ip_sum_right]; simp only [A, sq]
-  have h2 : ip w w = A := by
-    rw [ip_sum_right]
+    (horth : ∀ x ∈ S, ∀ y ∈ S, (U x ⬝ᵥ U y) = if x = y then 1 else 0) :
+    ∑ x ∈ S, (C ⬝ᵥ U x) ^ 2 ≤ (C ⬝ᵥ C) := by
+  set A := ∑ x ∈ S, (C ⬝ᵥ U x) ^ 2
+  set w : κ → ℝ := ∑ x ∈ S, (C ⬝ᵥ U x) • U x
+  have h1 : C ⬝ᵥ w = A := by
+    simp only [w, A, dotProduct_sum, dotProduct_smul, smul_eq_mul, sq]
+  have h2 : w ⬝ᵥ w = A := by
+    conv_lhs => arg 2; simp only [w]
+    simp only [dotProduct_sum, dotProduct_smul, smul_eq_mul]
     refine sum_congr rfl fun y hy => ?_
-    rw [ip_comm w, ip_sum_right, sum_congr rfl fun x hx => by rw [horth y hy x hx]]
+    rw [dotProduct_comm w]
+    simp only [w, dotProduct_sum, dotProduct_smul, smul_eq_mul]
+    rw [sum_congr rfl fun x hx => by rw [horth y hy x hx]]
     simp [sq, hy]
-  have hcs : ip C w ^ 2 ≤ ip C C * ip w w := by
+  have hcs : (C ⬝ᵥ w) ^ 2 ≤ (C ⬝ᵥ C) * (w ⬝ᵥ w) := by
     have := sum_mul_sq_le_sq_mul_sq univ C w
-    simpa only [ip, sq] using this
+    simpa only [dotProduct, sq] using this
   rw [h1, h2] at hcs
   have hA : 0 ≤ A := sum_nonneg fun _ _ => sq_nonneg _
-  have hCC : 0 ≤ ip C C := sum_nonneg fun a _ => mul_self_nonneg (C a)
+  have hCC : 0 ≤ (C ⬝ᵥ C) := sum_nonneg fun a _ => mul_self_nonneg (C a)
   rcases hA.eq_or_lt with h | h
   · rw [← h]; exact hCC
   · nlinarith
@@ -91,9 +82,10 @@ theorem sum_sq_ip_le {W : Type*} [DecidableEq W] (S : Finset W) (U : W → κ �
 def tens {k : ℕ} (v : Fin k → κ → ℝ) : (Fin k → κ) → ℝ := fun a => ∏ i, v i (a i)
 
 /-- Inner products of tensor products multiply. -/
-theorem ip_tens {k : ℕ} (v w : Fin k → κ → ℝ) : ip (tens v) (tens w) = ∏ i, ip (v i) (w i) := by
+theorem dotProduct_tens {k : ℕ} (v w : Fin k → κ → ℝ) :
+    tens v ⬝ᵥ tens w = ∏ i, v i ⬝ᵥ w i := by
   classical
-  simp only [ip, tens, ← prod_mul_distrib]
+  simp only [dotProduct, tens, ← prod_mul_distrib]
   rw [prod_univ_sum, Fintype.piFinset_univ]
 
 end Bessel
@@ -104,33 +96,33 @@ def IsZeroErrorCode {V : Type*} (conf : V → V → Prop) {k : ℕ} (S : Finset 
 
 /-- **Lovász's bound.** -/
 theorem card_le {κ V : Type*} [Fintype κ] (conf : V → V → Prop) (u : V → κ → ℝ) (c : κ → ℝ)
-    {θ : ℝ} (hθ0 : 0 ≤ θ) (hu : ∀ v, ip (u v) (u v) = 1)
-    (horth : ∀ v w, ¬ conf v w → ip (u v) (u w) = 0) (hc : ip c c = 1)
-    (hθ : ∀ v, 1 ≤ θ * ip c (u v) ^ 2) {k : ℕ} {S : Finset (Fin k → V)}
+    {θ : ℝ} (hθ0 : 0 ≤ θ) (hu : ∀ v, (u v ⬝ᵥ u v) = 1)
+    (horth : ∀ v w, ¬ conf v w → (u v ⬝ᵥ u w) = 0) (hc : c ⬝ᵥ c = 1)
+    (hθ : ∀ v, 1 ≤ θ * (c ⬝ᵥ u v) ^ 2) {k : ℕ} {S : Finset (Fin k → V)}
     (hS : IsZeroErrorCode conf S) : (#S : ℝ) ≤ θ ^ k := by
   classical
   set U : (Fin k → V) → (Fin k → κ) → ℝ := fun x => tens fun i => u (x i)
   set C : (Fin k → κ) → ℝ := tens fun _ => c
-  have horth' : ∀ x ∈ S, ∀ y ∈ S, ip (U x) (U y) = if x = y then 1 else 0 := by
+  have horth' : ∀ x ∈ S, ∀ y ∈ S, (U x ⬝ᵥ U y) = if x = y then 1 else 0 := by
     intro x hx y hy
-    simp only [U, ip_tens]
+    simp only [U, dotProduct_tens]
     split_ifs with hxy
     · subst hxy; simp [hu]
     · obtain ⟨i, hi⟩ := hS x hx y hy hxy
       exact prod_eq_zero (mem_univ i) (horth _ _ hi)
   have hB := sum_sq_ip_le S U C horth'
-  have hCC : ip C C = 1 := by simp [C, ip_tens, hc]
+  have hCC : C ⬝ᵥ C = 1 := by simp [C, dotProduct_tens, hc]
   rw [hCC] at hB
-  have hterm : ∀ x ∈ S, 1 ≤ θ ^ k * ip C (U x) ^ 2 := by
+  have hterm : ∀ x ∈ S, 1 ≤ θ ^ k * (C ⬝ᵥ U x) ^ 2 := by
     intro x _
-    have : θ ^ k * ip C (U x) ^ 2 = ∏ i, (θ * ip c (u (x i)) ^ 2) := by
-      simp only [C, U, ip_tens, prod_mul_distrib, prod_pow, prod_const, card_univ,
+    have : θ ^ k * (C ⬝ᵥ U x) ^ 2 = ∏ i, (θ * (c ⬝ᵥ u (x i)) ^ 2) := by
+      simp only [C, U, dotProduct_tens, prod_mul_distrib, prod_pow, prod_const, card_univ,
         Fintype.card_fin]
     rw [this]
     exact one_le_prod₀ fun i _ => hθ _
   calc (#S : ℝ) = ∑ _x ∈ S, (1 : ℝ) := by simp
-    _ ≤ ∑ x ∈ S, θ ^ k * ip C (U x) ^ 2 := sum_le_sum hterm
-    _ = θ ^ k * ∑ x ∈ S, ip C (U x) ^ 2 := by rw [mul_sum]
+    _ ≤ ∑ x ∈ S, θ ^ k * (C ⬝ᵥ U x) ^ 2 := sum_le_sum hterm
+    _ = θ ^ k * ∑ x ∈ S, (C ⬝ᵥ U x) ^ 2 := by rw [mul_sum]
     _ ≤ θ ^ k * 1 := mul_le_mul_of_nonneg_left hB (pow_nonneg hθ0 k)
     _ = θ ^ k := mul_one _
 
@@ -184,33 +176,34 @@ theorem sqrt_one_sub_sq : √(1 - hh) * √(1 - hh) = 1 - hh :=
 
 theorem sqrt_hh_sq : √hh * √hh = hh := mul_self_sqrt hh_nonneg
 
-theorem ip_umbrella (i j : ZMod 5) :
-    ip (umbrella i) (umbrella j) = (1 - hh) * cos (ang i - ang j) + hh := by
-  simp only [ip, umbrella, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+theorem dotProduct_umbrella (i j : ZMod 5) :
+    umbrella i ⬝ᵥ umbrella j = (1 - hh) * cos (ang i - ang j) + hh := by
+  simp only [dotProduct, umbrella, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, cos_sub]
   linear_combination (cos (ang i) * cos (ang j) + sin (ang i) * sin (ang j)) * sqrt_one_sub_sq +
     sqrt_hh_sq
 
-theorem umbrella_unit (i : ZMod 5) : ip (umbrella i) (umbrella i) = 1 := by
-  rw [ip_umbrella, sub_self, cos_zero]; ring
+theorem umbrella_unit (i : ZMod 5) : umbrella i ⬝ᵥ umbrella i = 1 := by
+  rw [dotProduct_umbrella, sub_self, cos_zero]; ring
 
-theorem umbrella_orth {i j : ZMod 5} (h : ¬ conf5 i j) : ip (umbrella i) (umbrella j) = 0 := by
-  rw [ip_umbrella, cos_ang_sub h]
+theorem umbrella_orth {i j : ZMod 5} (h : ¬ conf5 i j) : umbrella i ⬝ᵥ umbrella j = 0 := by
+  rw [dotProduct_umbrella, cos_ang_sub h]
   have h5 : (0 : ℝ) < √5 := by positivity
   have hs : √5 * √5 = 5 := mul_self_sqrt (by norm_num)
   unfold hh
   field_simp
   linear_combination (-1 : ℝ) * hs
 
-theorem ip_handle (i : ZMod 5) : ip handle (umbrella i) = √hh := by
-  simp [ip, handle, umbrella, Fin.sum_univ_three]
+theorem dotProduct_handle (i : ZMod 5) : handle ⬝ᵥ umbrella i = √hh := by
+  simp [dotProduct, handle, umbrella, Fin.sum_univ_three]
 
 /-- **The pentagon has `Θ ≤ √5`**: a zero-error code of length `k` has at most `√5ᵏ` words. -/
 theorem pentagon_card_le {k : ℕ} {S : Finset (Fin k → ZMod 5)} (hS : IsZeroErrorCode conf5 S) :
     (#S : ℝ) ≤ √5 ^ k := by
   refine card_le conf5 umbrella handle (sqrt_nonneg 5) umbrella_unit
-    (fun _ _ h => umbrella_orth h) (by simp [ip, handle, Fin.sum_univ_three]) (fun v => ?_) hS
-  rw [ip_handle, sq, sqrt_hh_sq]
+    (fun _ _ h => umbrella_orth h) (by simp [dotProduct, handle,
+        Fin.sum_univ_three]) (fun v => ?_) hS
+  rw [dotProduct_handle, sq, sqrt_hh_sq]
   unfold hh
   rw [mul_one_div_cancel (by positivity)]
 

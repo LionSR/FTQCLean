@@ -357,9 +357,9 @@ theorem IsEncoder.encAll_word_mem {W : List (RGate Q)} (hE : IsEncoder C W l g)
   · simp [hy]
   · rw [Pi.single_eq_of_ne hy, mul_zero]
 
-theorem sqNorm_ket0 {W : List (RGate Q)} :
-    sqNorm (wordMat (encAll (β := β) W) *ᵥ Pi.single 0 1) = 1 := by
-  rw [sqNorm_wordMat, sqNorm, sum_eq_single 0 (fun y _ h => by
+theorem vecNormSq_ket0 {W : List (RGate Q)} :
+    vecNormSq (wordMat (encAll (β := β) W) *ᵥ Pi.single 0 1) = 1 := by
+  rw [vecNormSq_wordMat, vecNormSq_eq_sum_norm_sq, sum_eq_single 0 (fun y _ h => by
     rw [Pi.single_eq_of_ne h, norm_zero, zero_pow two_ne_zero]) fun h => (h (mem_univ _)).elim,
     Pi.single_eq_same, norm_one, one_pow]
 

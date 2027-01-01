@@ -90,7 +90,7 @@ theorem isPPTPauli_dephasingAlong {a : Symp Unit F2} (ha : a ≠ 0) :
 /-! ### The vertices of the octahedron -/
 
 /-- The single-qubit state `(1 + s σ_a)/2`; for `s = ±1` a vertex of the octahedron. -/
-noncomputable def vertex (a : Symp Unit F2) (s : ℝ) : Op Unit :=
+noncomputable def vertex (a : Symp Unit F2) (s : ℝ) : QubitOp Unit :=
   (2⁻¹ : ℂ) • (1 + (s : ℂ) • pauli a)
 
 theorem trace_pauli_of_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] {a : Symp ι F2}
@@ -151,7 +151,7 @@ theorem abs_smul_vertex (a : Symp Unit F2) (r : ℝ) :
 
 /-- The Pauli expansion of a Hermitian single-qubit operator of trace one:
 `ρ = (1 + r_X σ_X + r_Y σ_Y + r_Z σ_Z)/2`. -/
-theorem eq_bloch_expansion {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1) :
+theorem eq_bloch_expansion {ρ : QubitOp Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1) :
     ρ = (2⁻¹ : ℂ) • 1 + ((blochCoord (lab 0 1) ρ / 2 : ℝ) : ℂ) • pauli (lab 0 1) +
       (((blochCoord (lab 1 0) ρ / 2 : ℝ) : ℂ) • pauli (lab 1 0) +
         ((blochCoord (lab 1 1) ρ / 2 : ℝ) : ℂ) • pauli (lab 1 1)) := by
@@ -169,10 +169,10 @@ theorem eq_bloch_expansion {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace
 
 /-- Every point of the octahedron is a convex combination of its six vertices: it lies in any
 convex set of trace-one operators that contains the vertices `(1 ± σ_a)/2`. -/
-theorem mem_of_blochSum_le {S : Set (Op Unit)} (hSc : Convex ℝ S)
+theorem mem_of_blochSum_le {S : Set (QubitOp Unit)} (hSc : Convex ℝ S)
     (hS1 : ∀ X ∈ S, X.trace = 1)
     (hV : ∀ a : Symp Unit F2, a ≠ 0 → ∀ s : ℝ, s * s = 1 → vertex a s ∈ S)
-    {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1)
+    {ρ : QubitOp Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1)
     (hb : blochSum ρ ≤ 1) : ρ ∈ S := by
   set rX := blochCoord (lab 1 0) ρ
   set rY := blochCoord (lab 1 1) ρ
@@ -180,7 +180,7 @@ theorem mem_of_blochSum_le {S : Set (Op Unit)} (hSc : Convex ℝ S)
   have hS : 0 ≤ (1 - (|rX| + |rY| + |rZ|)) / 2 := by unfold blochSum at hb; linarith
   have hsgn : ∀ r : ℝ, (if 0 ≤ r then (1 : ℝ) else -1) * (if 0 ≤ r then 1 else -1) = 1 :=
     fun r => by split_ifs <;> norm_num
-  have hin : ∀ {X : Op Unit}, X ∈ S → IsInCone S X :=
+  have hin : ∀ {X : QubitOp Unit}, X ∈ S → IsInCone S X :=
     fun hX => ⟨1, zero_le_one, _, hX, by simp⟩
   have cX := (hin (hV _ lab_ne_zero_X _ (hsgn rX))).smul (abs_nonneg rX)
   have cY := (hin (hV _ lab_ne_zero_Y _ (hsgn rY))).smul (abs_nonneg rY)
@@ -190,7 +190,7 @@ theorem mem_of_blochSum_le {S : Set (Op Unit)} (hSc : Convex ℝ S)
   have hsum := (((cX.add hSc cY).add hSc cZ).add hSc
     cP).add hSc cM
   rw [abs_smul_vertex, abs_smul_vertex, abs_smul_vertex] at hsum
-  have e : ((|rX| / 2 : ℝ) : ℂ) • (1 : Op Unit) + ((rX / 2 : ℝ) : ℂ) • pauli (lab 1 0) +
+  have e : ((|rX| / 2 : ℝ) : ℂ) • (1 : QubitOp Unit) + ((rX / 2 : ℝ) : ℂ) • pauli (lab 1 0) +
       (((|rY| / 2 : ℝ) : ℂ) • 1 + ((rY / 2 : ℝ) : ℂ) • pauli (lab 1 1)) +
       (((|rZ| / 2 : ℝ) : ℂ) • 1 + ((rZ / 2 : ℝ) : ℂ) • pauli (lab 0 1)) +
       (((1 - (|rX| + |rY| + |rZ|)) / 2 : ℝ) : ℂ) • vertex (lab 0 1) 1 +
@@ -209,15 +209,15 @@ theorem mem_of_blochSum_le {S : Set (Op Unit)} (hSc : Convex ℝ S)
 
 /-- **Theorem 1 (vi)** of arXiv:2611.34872, `STAB_1 ⊆ B_1` in octahedron form: every Hermitian
 single-qubit operator of trace one with `|r_X| + |r_Y| + |r_Z| ≤ 1` lies in `B_1`. -/
-theorem mem_boundSet_of_blochSum_le {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1)
+theorem mem_boundSet_of_blochSum_le {ρ : QubitOp Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1)
     (hb : blochSum ρ ≤ 1) : ρ ∈ boundSet Unit :=
   mem_of_blochSum_le convex_boundSet (fun _ h => trace_of_mem_boundSet h)
     (fun _ ha _ hs => vertex_mem_boundSet ha hs) hρ htr hb
 
 /-- Every element of `B_n` is a state. -/
-theorem isState_of_mem_boundSet {ι : Type*} [Fintype ι] [DecidableEq ι] {ρ : Op ι}
+theorem isState_of_mem_boundSet {ι : Type*} [Fintype ι] [DecidableEq ι] {ρ : QubitOp ι}
     (hρ : ρ ∈ boundSet ι) : IsState ρ := by
-  have hc : Convex ℝ {X : Op ι | IsState X} := by
+  have hc : Convex ℝ {X : QubitOp ι | IsState X} := by
     intro X hX Y hY a b ha hb hab
     refine ⟨?_, ?_⟩
     · rw [← Complex.coe_smul, ← Complex.coe_smul]
@@ -236,7 +236,7 @@ theorem isState_of_mem_boundSet {ι : Type*} [Fintype ι] [DecidableEq ι] {ρ :
 /-- **Theorem 1 (vi)** of arXiv:2611.34872, `B_1 = STAB_1`, with `STAB_1` in its octahedron
 form: a single-qubit operator lies in `B_1` iff it is Hermitian of trace one with
 `|r_X| + |r_Y| + |r_Z| ≤ 1`. -/
-theorem mem_boundSet_unit_iff {ρ : Op Unit} :
+theorem mem_boundSet_unit_iff {ρ : QubitOp Unit} :
     ρ ∈ boundSet Unit ↔ ρ.IsHermitian ∧ ρ.trace = 1 ∧ blochSum ρ ≤ 1 :=
   ⟨fun h => ⟨(isState_of_mem_boundSet h).1.1, trace_of_mem_boundSet h,
     blochSum_le_one_of_mem_boundSet h⟩,

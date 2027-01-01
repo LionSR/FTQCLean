@@ -53,15 +53,15 @@ theorem glue_other (h : i ≠ j) (x : Reg n α) (v u : α ⊕ α → F2) :
 
 variable [Fintype α] [DecidableEq α]
 
-noncomputable def placed (i : Fin (w + 1)) (A : Bell.Op (α ⊕ α)) :=
+noncomputable def placed (i : Fin (w + 1)) (A : QubitOp (α ⊕ α)) :=
   lift (e (i, false)) (e (i, true)) A
 
-theorem value (i : Fin (w + 1)) (A : Bell.Op (α ⊕ α)) (ψ : Reg n α → ℂ) (x : Reg n α) :
+theorem value (i : Fin (w + 1)) (A : QubitOp (α ⊕ α)) (ψ : Reg n α → ℂ) (x : Reg n α) :
     (e.placed i A *ᵥ ψ) x =
       ∑ v, A (pick (e (i, false)) (e (i, true)) x) v *
         ψ (writeAt (e (i, false)) (e (i, true)) x v) := lift_mulVec (e.apart i) _ _ _
 
-theorem commute (h : i ≠ j) (A B : Bell.Op (α ⊕ α)) :
+theorem commute (h : i ≠ j) (A B : QubitOp (α ⊕ α)) :
     Commute (e.placed i A) (e.placed j B) := by
   change _ * _ = _ * _
   apply Matrix.mulVec_injective

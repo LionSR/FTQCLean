@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.PureState
 import FTQCLean.FT.Threshold.NoisyCircuit
 import FTQCLean.Semantics.CircuitBridge
 import Mathlib.Data.List.NodupEquivFin
@@ -312,13 +313,10 @@ theorem flip_add (F F' : P.Loc → Symp Q F2) : P.flip (F + F') = P.flip F + P.f
 @[simp] theorem flip_zero : P.flip 0 = 0 := by
   simp [flip_eq_sum]
 
-/-- The input state `|0…0⟩⟨0…0|`. -/
-noncomputable def ρ₀ : Matrix (Q → F2) (Q → F2) ℂ :=
-  vecMulVec (Pi.single 0 1) (star (Pi.single 0 1))
-
 /-- The probability of the measurement record `r` in the ideal circuit. -/
 noncomputable def law (r : Fin P.flat.numMeas → F2) : ℝ :=
-  (FlatCircuit.branchOp P.flat r * ρ₀ * (FlatCircuit.branchOp P.flat r)ᴴ).trace.re
+  (FlatCircuit.branchOp P.flat r * (Matrix.pureProj (Pi.single 0 1))
+    * (FlatCircuit.branchOp P.flat r)ᴴ).trace.re
 
 /-- The law of the ideal measurement record, recorded per location. -/
 noncomputable def recLaw (s : P.Loc → F2) : ℝ :=
@@ -379,15 +377,16 @@ abbrev readout (F : C.Loc → Symp C.Q F2) (p : (C.faulted F).Index) : Out :=
 /-- The outcome distribution of the circuit with faults `F` at its locations: the probability of
 every classical output of the noisy circuit on the input `|0…0⟩`. -/
 noncomputable def out (F : C.Loc → Symp C.Q F2) (x : Out) : ℝ :=
-  (C.faulted F).outcomeProb StabGate.ev (C.readout F) Frag.ρ₀ x
+  (C.faulted F).outcomeProb StabGate.ev (C.readout F) (Matrix.pureProj (Pi.single 0 1)) x
 
 omit [Fintype Out] [DecidableEq Out] in
 theorem outcomeProb_raw (F : C.Loc → Symp C.Q F2) (r : Fin C.frag.flat.numMeas → F2) :
     (C.faulted F).outcomeProb StabGate.ev
-        (FlatCircuit.rawFaultedReadout C.frag.flat (C.frag.stepFault F)) Frag.ρ₀ r =
+        (FlatCircuit.rawFaultedReadout C.frag.flat (C.frag.stepFault F))
+          (Matrix.pureProj (Pi.single 0 1)) r =
       C.frag.law (r + C.frag.flat.recordShift (C.frag.stepFault F) 0) := by
   refine Circuit.outcomeProb_of_bijective StabGate.ev (C.faulted F)
-    (FlatCircuit.rawFaultedReadout_bijective _ _) (ρ := Frag.ρ₀)
+    (FlatCircuit.rawFaultedReadout_bijective _ _) (ρ := (Matrix.pureProj (Pi.single 0 1)))
     (f := fun r => C.frag.law (r + C.frag.flat.recordShift (C.frag.stepFault F) 0))
     (fun p => ?_) r
   rw [Circuit.prob, FlatCircuit.toFaultedQICCircuit_kraus_eq,
@@ -427,14 +426,14 @@ omit [Fintype Out] in
 theorem out_nonneg (F : C.Loc → Symp C.Q F2) (x : Out) : 0 ≤ C.out F x := by
   unfold out Circuit.outcomeProb
   refine sum_nonneg fun p _ => ?_
-  rw [Frag.ρ₀, Circuit.prob_vecMulVec]
+  rw [Matrix.pureProj, Circuit.prob_vecMulVec]
   exact sum_nonneg fun _ _ => sq_nonneg _
 
 theorem sum_out (F : C.Loc → Symp C.Q F2) : ∑ x, C.out F x = 1 := by
   unfold out
   rw [sum_outcomeProb_eq_trace StabGate.ev _
     (FlatCircuit.toFaultedQICCircuit_forall_isTP _ C.frag.measHermitian_flat _)]
-  simp [Frag.ρ₀, trace_vecMulVec, dotProduct, Pi.single_apply]
+  simp [Matrix.pureProj, trace_vecMulVec, dotProduct, Pi.single_apply]
 
 theorem isProbDist_out (F : C.Loc → Symp C.Q F2) : IsProbDist (C.out F) :=
   ⟨C.out_nonneg F, C.sum_out F⟩

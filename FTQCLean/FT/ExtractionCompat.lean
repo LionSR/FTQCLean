@@ -174,7 +174,8 @@ theorem valid_hgpHZ_of_hgpHX {H : Matrix κ ι F2} {S : ℕ} {τ : κ × ι → 
 `D ≥ 1`, there are valid schedules `τX`, `τZ` of depth `3 D - 1` of the `X` and the `Z` checks of
 `hgp H H` (greedy edge colouring, `ExtractionSchedule.exists_valid`), and the slot of
 `2 (3 D - 1) + 2` steps running `τX` and then `τZ` is an `XFirst` slot. -/
-theorem exists_xfirst_hgp {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem exists_xfirst_hgp {H : Matrix κ ι F2} {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j,
+    #(FlipDecoder.nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) :
     ∃ (τX : κ × ι → Qb κ ι → Fin (D + D + D - 1))
       (τZ : ι × κ → Qb κ ι → Fin (D + D + D - 1)),

@@ -30,9 +30,9 @@ variable {ι β κ : Type*} [Fintype ι] [DecidableEq β]
 /-- A single correctable loss group has no logical radical directions. -/
 noncomputable def lossFactor : ℕ := by
   classical
-  exact if ∀ j, S.CorrectsErasure (sites b {j}) then 1 else 2
+  exact if ∀ j, S.CorrectsErasure (Fintype.preimage b {j}) then 1 else 2
 
-@[simp] theorem lossFactor_eq_one (hc : ∀ j, S.CorrectsErasure (sites b {j})) :
+@[simp] theorem lossFactor_eq_one (hc : ∀ j, S.CorrectsErasure (Fintype.preimage b {j})) :
     lossFactor b S = 1 := by simp [lossFactor, hc]
 
 theorem lossFactor_bounds : 1 ≤ lossFactor b S ∧ lossFactor b S ≤ 2 := by
@@ -43,16 +43,16 @@ variable [DecidableEq ι] [Fintype β] [Fintype κ]
 
 private theorem pointwise_leakage (he : span F2 (Set.range g) = S.hat)
     (hg : ∀ k, g k ∈ S.hat) (E : Finset β) :
-    2 * (sites b E).card + commDim b S g Eᶜ + finrank F2 (hidden b S g) ≤
+    2 * (Fintype.preimage b E).card + commDim b S g Eᶜ + finrank F2 (hidden b S g) ≤
       S.rank + commDim b S g E + 2 * hiddenDim b S g E +
-        lossFactor b S * S.logicalCount (sites b E) := by
-  have h₁ := S.logicalCount_add_rank_add_stabilizerCount (sites b E)
+        lossFactor b S * S.logicalCount (Fintype.preimage b E) := by
+  have h₁ := S.logicalCount_add_rank_add_stabilizerCount (Fintype.preimage b E)
   have h₂ := stabilizerCount_le_comm_add_hidden b S g E
   have h₃ := comm_add_hidden_le_survivors b S g he E
   unfold lossFactor
   split
   · rename_i hc
-    have h : radicals b S E ≤ hidden b S g ⊓ Symp.supported (sites b E : Set ι) :=
+    have h : radicals b S E ≤ hidden b S g ⊓ Symp.supported (Fintype.preimage b E : Set ι) :=
       le_inf ((show radicals b S E ≤ radicals b S univ from
         Finset.sup_le_iff.2 fun j _ => Finset.le_sup (mem_univ j)).trans
           (radicals_le_hidden b S g hg hc)) (radicals_supported b S E)
@@ -74,10 +74,10 @@ theorem meanLogical_ge_comm (he : span F2 (Set.range g) = S.hat)
   let r := fun _ : β => p
   have hg (k) : g k ∈ S.hat := by rw [← he]; exact subset_span (Set.mem_range_self _)
   have hp₁ : p ≤ 1 := by linarith
-  have h (E : Finset β) : 2 * ((sites b E).card : ℝ) + commDim b S g Eᶜ +
+  have h (E : Finset β) : 2 * ((Fintype.preimage b E).card : ℝ) + commDim b S g Eᶜ +
       (finrank F2 (hidden b S g) : ℝ) ≤
       S.rank + (commDim b S g E : ℝ) + 2 * (hiddenDim b S g E : ℝ) +
-        (lossFactor b S : ℝ) * S.logicalCount (sites b E) := by
+        (lossFactor b S : ℝ) * S.logicalCount (Fintype.preimage b E) := by
     exact_mod_cast pointwise_leakage b S g he hg E
   have hsum := sum_le_sum (s := univ) fun E _ => mul_le_mul_of_nonneg_left
     (h E) (faultWeight_nonneg (fun _ => hp) (fun _ => hp₁) E)

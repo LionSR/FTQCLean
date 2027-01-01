@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Channel.KrausFamily
 import FTQCLean.Circuit.RecordedKraus
 
 /-!
@@ -80,22 +81,5 @@ theorem placeFamily_isTP [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
     (placeFamily φ K).IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one, placeFamily_effect φ hstar,
     KrausFamily.isTP_iff_effect_eq_one.mp hK, map_one]
-
-/-- Attach a deterministic isometric prefix before a Kraus family,
-keeping its original alternative index. -/
-noncomputable abbrev afterMatrix [Fintype B] (K : KrausFamily B C) (A₀ : Matrix B A ℂ) :
-    KrausFamily A C :=
-  ⟨K.Index, fun j => K.op j * A₀⟩
-
-theorem afterMatrix_effect [Fintype B] [Fintype C]
-    (K : KrausFamily B C) (A₀ : Matrix B A ℂ) :
-    (afterMatrix K A₀).effect = A₀ᴴ * K.effect * A₀ := by
-  simp only [KrausFamily.effect, gram_mul, Matrix.mul_sum, Matrix.sum_mul]
-
-theorem afterMatrix_isTP [Fintype B] [Fintype C] [DecidableEq A] [DecidableEq B]
-    {K : KrausFamily B C} {A₀ : Matrix B A ℂ} (hK : K.IsTP) (hA : A₀ᴴ * A₀ = 1) :
-    (afterMatrix K A₀).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, afterMatrix_effect,
-    KrausFamily.isTP_iff_effect_eq_one.mp hK, Matrix.mul_one, hA]
 
 end FTQCLean.CircuitGram

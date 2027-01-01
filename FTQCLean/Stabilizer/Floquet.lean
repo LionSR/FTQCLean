@@ -154,17 +154,17 @@ def pauliAt (r : Fin 3) (v : ι) : Pauli ι :=
 `X^{⊗ s}` for `r = 0`, `Y^{⊗ s}` for `r = 1`, `Z^{⊗ s}` for `r = 2`. -/
 def sympOn (r : Fin 3) (s : Finset ι) : Symp ι F2 :=
   match r with
-  | ⟨0, _⟩ => Symp.mk (colorIndicator s) 0
-  | ⟨1, _⟩ => Symp.mk (colorIndicator s) (colorIndicator s)
-  | ⟨2, _⟩ => Symp.mk 0 (colorIndicator s)
+  | ⟨0, _⟩ => Symp.mk (F2.indicator s) 0
+  | ⟨1, _⟩ => Symp.mk (F2.indicator s) (F2.indicator s)
+  | ⟨2, _⟩ => Symp.mk 0 (F2.indicator s)
 
 theorem colorIndicator_union_of_disjoint {s t : Finset ι} (h : Disjoint s t) :
-    colorIndicator (s ∪ t) = colorIndicator s + colorIndicator t := by
+    F2.indicator (s ∪ t) = F2.indicator s + F2.indicator t := by
   funext v
   by_cases hs : v ∈ s
   · have ht : v ∉ t := Finset.disjoint_left.1 h hs
-    simp [colorIndicator, hs, ht]
-  · by_cases ht : v ∈ t <;> simp [colorIndicator, hs, ht]
+    simp [F2.indicator, hs, ht]
+  · by_cases ht : v ∈ t <;> simp [F2.indicator, hs, ht]
 
 theorem sympOn_add_sympOn_succ (r : Fin 3) (s : Finset ι) :
     sympOn (r + 1) s + sympOn (r + 2) s = sympOn r s := by
@@ -173,7 +173,7 @@ theorem sympOn_add_sympOn_succ (r : Fin 3) (s : Finset ι) :
     simp [sympOn, F2.vec_add_self]
 
 theorem sympOn_add_colorIndicator (r : Fin 3) {s₁ s₂ s₃ : Finset ι}
-    (h : colorIndicator s₁ + colorIndicator s₂ = colorIndicator s₃) :
+    (h : F2.indicator s₁ + F2.indicator s₂ = F2.indicator s₃) :
     sympOn r s₁ + sympOn r s₂ = sympOn r s₃ := by
   rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;> simp [sympOn, h]
 
@@ -191,7 +191,7 @@ theorem pauliOn_isHermitian (r : Fin 3) (s : Finset ι) : (pauliOn r s).IsHermit
   Pauli.toSymp_herm (sympOn r s)
 
 @[simp] theorem pauliOn_empty (r : Fin 3) : pauliOn r (∅ : Finset ι) = 1 := by
-  have h0 : colorIndicator (∅ : Finset ι) = 0 := by funext v; simp [colorIndicator]
+  have h0 : F2.indicator (∅ : Finset ι) = 0 := by funext v; simp [F2.indicator]
   rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl <;> simp [pauliOn, sympOn, h0,
       Pauli.herm_zero]
 
@@ -201,23 +201,23 @@ theorem numY_sympOn (r : Fin 3) (s : Finset ι) :
   · simp [sympOn, Pauli.numY]
   · simp only [↓reduceIte, sympOn, Pauli.numY, Symp.mk_inl, Symp.mk_inr, and_self]
     refine congrArg Finset.card (Finset.ext fun v => ?_)
-    by_cases hv : v ∈ s <;> simp [colorIndicator, hv]
+    by_cases hv : v ∈ s <;> simp [F2.indicator, hv]
   · simp [sympOn, Pauli.numY]
 
-theorem pauliOn_zero_eq (s : Finset ι) : pauliOn 0 s = Pauli.ofX (colorIndicator s) := by
+theorem pauliOn_zero_eq (s : Finset ι) : pauliOn 0 s = Pauli.ofX (F2.indicator s) := by
   ext1
   · rfl
   · rfl
   · simp [pauliOn, numY_sympOn]
 
 theorem pauliOn_one_eq (s : Finset ι) :
-    pauliOn 1 s = ⟨colorIndicator s, colorIndicator s, (s.card : ZMod 4)⟩ := by
+    pauliOn 1 s = ⟨F2.indicator s, F2.indicator s, (s.card : ZMod 4)⟩ := by
   ext1
   · rfl
   · rfl
   · simp [pauliOn, numY_sympOn]
 
-theorem pauliOn_two_eq (s : Finset ι) : pauliOn 2 s = Pauli.ofZ (colorIndicator s) := by
+theorem pauliOn_two_eq (s : Finset ι) : pauliOn 2 s = Pauli.ofZ (F2.indicator s) := by
   ext1
   · rfl
   · rfl
@@ -226,8 +226,9 @@ theorem pauliOn_two_eq (s : Finset ι) : pauliOn 2 s = Pauli.ofZ (colorIndicator
 theorem pauliOn_union_of_disjoint (r : Fin 3) {s t : Finset ι} (h : Disjoint s t) :
     pauliOn r (s ∪ t) = pauliOn r s * pauliOn r t := by
   have hind := colorIndicator_union_of_disjoint h
-  have hdot : colorIndicator s ⬝ᵥ colorIndicator t = 0 := by
-    rw [dotProduct_colorIndicator, Finset.disjoint_iff_inter_eq_empty.1 h, Finset.card_empty,
+  have hdot : F2.indicator s ⬝ᵥ F2.indicator t = 0 := by
+    rw [F2.indicator_dotProduct_indicator, Finset.disjoint_iff_inter_eq_empty.1 h,
+        Finset.card_empty,
       Nat.cast_zero]
   rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
   · rw [pauliOn_zero_eq, pauliOn_zero_eq, pauliOn_zero_eq, hind, GenPauli.ofX_add]
@@ -240,9 +241,9 @@ theorem pauliOn_union_of_disjoint (r : Fin 3) {s t : Finset ι} (h : Disjoint s 
   · rw [pauliOn_two_eq, pauliOn_two_eq, pauliOn_two_eq, hind, GenPauli.ofZ_add]
 
 theorem pauliOn_singleton (r : Fin 3) (v : ι) : pauliOn r {v} = pauliAt r v := by
-  have hind : colorIndicator ({v} : Finset ι) = Pi.single v (1 : F2) := by
+  have hind : F2.indicator ({v} : Finset ι) = Pi.single v (1 : F2) := by
     funext w
-    by_cases hw : w = v <;> simp [colorIndicator, hw]
+    by_cases hw : w = v <;> simp [F2.indicator, hw]
   rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
   · rw [pauliOn_zero_eq, hind]; rfl
   · rw [pauliOn_one_eq, hind]
@@ -262,7 +263,8 @@ theorem form_sympOn (r₁ r₂ : Fin 3) (s₁ s₂ : Finset ι) :
       if r₁ = r₂ then 0 else ((s₁ ∩ s₂).card : F2) := by
   rcases Fin.eq_zero_or_one_or_two r₁ with rfl | rfl | rfl <;>
     rcases Fin.eq_zero_or_one_or_two r₂ with rfl | rfl | rfl <;>
-    simp [sympOn, Symp.form_eq_add, dotProduct_colorIndicator, Finset.inter_comm, F2.add_self]
+    simp [sympOn, Symp.form_eq_add, F2.indicator_dotProduct_indicator, Finset.inter_comm,
+        F2.add_self]
 
 /-- Two uniform color-`r` Pauli operators commute iff they have the same Pauli type or their
 supports intersect in an even number of qubits. -/
@@ -301,8 +303,8 @@ theorem pauliOn_biUnion_of_pairwiseDisjoint {α : Type*} (r : Fin 3)
 theorem pauliOn_mul_pauliOn_succ (r : Fin 3) (s : Finset ι) :
     pauliOn (r + 1) s * pauliOn (r + 2) s =
       Pauli.scalar (s.card : ZMod 4) * pauliOn r s := by
-  have hself : colorIndicator s ⬝ᵥ colorIndicator s = (s.card : F2) := by
-    rw [dotProduct_colorIndicator, Finset.inter_self]
+  have hself : F2.indicator s ⬝ᵥ F2.indicator s = (s.card : F2) := by
+    rw [F2.indicator_dotProduct_indicator, Finset.inter_self]
   rcases Fin.eq_zero_or_one_or_two r with rfl | rfl | rfl
   · rw [show (0 : Fin 3) + 1 = 1 by decide, show (0 : Fin 3) + 2 = 2 by decide,
       pauliOn_one_eq, pauliOn_two_eq, pauliOn_zero_eq]
@@ -1125,14 +1127,14 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
         simp
   -- a linear functional that reads the Pauli type at `v` sees the three faces and the edge at `v`
   have heval : ∀ (k : Fin 3 → F2) (φ : Symp (HexVert m n) F2 →ₗ[F2] F2),
-      (∀ c s, φ (sympOn c s) = k c * colorIndicator s v) →
+      (∀ c s, φ (sympOn c s) = k c * F2.indicator s v) →
       g (Sum.inl f0) * k c₀ + (g (Sum.inl f1) * k (c₀ + 1) + g (Sum.inl f2) * k (c₀ + 2)) +
         g (Sum.inr e0) * k r = 0 := by
     intro k φ hφ
     have h0 : φ (isgCheckMap m n r g) = 0 := by rw [LinearMap.mem_ker.1 hg, map_zero]
     simp only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
       map_sum, map_smul, smul_eq_mul, isgGen, toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck,
-      toSymp_pauliOn, hφ, colorIndicator, hv_edge, mul_ite, mul_one, mul_zero,
+      toSymp_pauliOn, hφ, F2.indicator, hv_edge, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at h0
     rw [← h0, ← Finset.sum_filter]
     refine congrArg (· + _) (Eq.trans ?_ (hex666_sum_faces_containing m n _ x y t).symm)
@@ -1993,9 +1995,9 @@ variable {m n : ℕ} [NeZero m] [NeZero n]
 
 /-- Every vertex is covered by an even number of the three color classes of `E`. -/
 private def IsCycle (E : Fin 3 → Finset (HexFace m n)) : Prop :=
-  ∀ c, colorIndicator ((E c).biUnion (edgeVerts m n c)) +
-    colorIndicator ((E (c + 1)).biUnion (edgeVerts m n (c + 1))) =
-      colorIndicator ((E (c + 2)).biUnion (edgeVerts m n (c + 2)))
+  ∀ c, F2.indicator ((E c).biUnion (edgeVerts m n c)) +
+    F2.indicator ((E (c + 1)).biUnion (edgeVerts m n (c + 1))) =
+      F2.indicator ((E (c + 2)).biUnion (edgeVerts m n (c + 2)))
 
 /-- The logical string of the cycle `E` at step `t`. -/
 private def cycleLog (E : Fin 3 → Finset (HexFace m n)) (t : Fin 6) : Pauli (HexVert m n) :=
@@ -2018,13 +2020,13 @@ two. -/
 private theorem IsCycle.inter_hexFace_even (hE : IsCycle E) (c : Fin 3) (p : HexFace m n) :
     2 ∣ ((E c).biUnion (edgeVerts m n c) ∩ hexFace m n p).card := by
   have h : ∀ r, r ≠ hexColor m n p →
-      colorIndicator ((E r).biUnion (edgeVerts m n r)) ⬝ᵥ colorIndicator (hexFace m n p) = 0 := by
+      F2.indicator ((E r).biUnion (edgeVerts m n r)) ⬝ᵥ F2.indicator (hexFace m n p) = 0 := by
     intro r hr
-    rw [dotProduct_colorIndicator_eq_zero_iff, Finset.biUnion_inter,
+    rw [F2.indicator_dotProduct_indicator_eq_zero_iff, Finset.biUnion_inter,
       Finset.card_biUnion fun e₁ _ e₂ _ hne =>
         (edgeVerts_disjoint m n r hne).mono Finset.inter_subset_left Finset.inter_subset_left]
     exact Finset.dvd_sum fun e _ => edgeVerts_inter_hexFace_even m n p hr e
-  rw [← dotProduct_colorIndicator_eq_zero_iff]
+  rw [← F2.indicator_dotProduct_indicator_eq_zero_iff]
   by_cases hc : c = hexColor m n p
   · have hF : ∀ c : Fin 3, c + 1 + 2 = c ∧ c + 1 ≠ c ∧ c + 1 + 1 ≠ c := by decide
     obtain ⟨h0, h1, h2⟩ := hF c
@@ -2084,8 +2086,8 @@ private theorem IsCycle.six_steps (hE : IsCycle E) (t : Fin 6)
 /-- The strings at steps `t` and `t + 3` differ by the product of all edge checks on the cycle. -/
 private theorem IsCycle.add_shift3 (hE : IsCycle E) (t : Fin 6) :
     (cycleLog E t).toSymp + (cycleLog E (t + 3)).toSymp =
-      Symp.mk (colorIndicator ((E 2).biUnion (edgeVerts m n 2)))
-        (colorIndicator ((E 0).biUnion (edgeVerts m n 0))) := by
+      Symp.mk (F2.indicator ((E 2).biUnion (edgeVerts m n 2)))
+        (F2.indicator ((E 0).biUnion (edgeVerts m n 0))) := by
   have h0 := hE 0
   have h1 := hE 1
   simp only [zero_add, show (1 : Fin 3) + 1 = 2 by decide, show (1 : Fin 3) + 2 = 0 by decide]
@@ -2122,9 +2124,9 @@ end Cycle
 private theorem horizEdges_isCycle (m n : ℕ) [NeZero m] [NeZero n] : IsCycle (horizEdges m n) := by
   intro c
   funext ⟨x, y, b⟩
-  change colorIndicator (horizEdgeSupport m n c) _ + colorIndicator (horizEdgeSupport m n _) _ =
-    colorIndicator (horizEdgeSupport m n _) _
-  simp only [colorIndicator, mem_horizEdgeSupport_iff]
+  change F2.indicator (horizEdgeSupport m n c) _ + F2.indicator (horizEdgeSupport m n _) _ =
+    F2.indicator (horizEdgeSupport m n _) _
+  simp only [F2.indicator, mem_horizEdgeSupport_iff]
   by_cases hy : y = 0
   · simp only [hy, true_and]
     generalize hexMod3 m x = z
@@ -2134,9 +2136,9 @@ private theorem horizEdges_isCycle (m n : ℕ) [NeZero m] [NeZero n] : IsCycle (
 private theorem vertEdges_isCycle (m n : ℕ) [NeZero m] [NeZero n] : IsCycle (vertEdges m n) := by
   intro c
   funext ⟨x, y, b⟩
-  change colorIndicator (vertEdgeSupport m n c) _ + colorIndicator (vertEdgeSupport m n _) _ =
-    colorIndicator (vertEdgeSupport m n _) _
-  simp only [colorIndicator, mem_vertEdgeSupport_iff]
+  change F2.indicator (vertEdgeSupport m n c) _ + F2.indicator (vertEdgeSupport m n _) _ =
+    F2.indicator (vertEdgeSupport m n _) _
+  simp only [F2.indicator, mem_vertEdgeSupport_iff]
   by_cases hx : x = 0
   · simp only [hx, true_and]
     generalize hexMod3 n y = z
@@ -2162,13 +2164,13 @@ def vertLog (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) : Pauli (HexVert m n) 
 with every weight-2 edge check of all 3 rounds and every plaquette, yet is a nontrivial logical
 operator in every `ISG r`. -/
 def innerHoriz (m n : ℕ) [NeZero m] [NeZero n] : Pauli (HexVert m n) :=
-  Pauli.herm (Symp.mk (colorIndicator (horizEdgeSupport m n 2))
-    (colorIndicator (horizEdgeSupport m n 0)))
+  Pauli.herm (Symp.mk (F2.indicator (horizEdgeSupport m n 2))
+    (F2.indicator (horizEdgeSupport m n 0)))
 
 /-- The **vertical inner (fermion `ψ_V = e_V * m_V`) logical operator** along `x = 0`. -/
 def innerVert (m n : ℕ) [NeZero m] [NeZero n] : Pauli (HexVert m n) :=
-  Pauli.herm (Symp.mk (colorIndicator (vertEdgeSupport m n 2))
-    (colorIndicator (vertEdgeSupport m n 0)))
+  Pauli.herm (Symp.mk (F2.indicator (vertEdgeSupport m n 2))
+    (F2.indicator (vertEdgeSupport m n 0)))
 
 theorem horizLog_isHermitian (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
     (horizLog m n t).IsHermitian :=
@@ -2490,10 +2492,10 @@ theorem innerHoriz_toSymp_mem_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n] :
     exact noncommProd_mem_subgroup _ _ _ _ fun e _ => edgeCheck_mem_gaugeGroup m n c e
   refine ⟨Q0 * Q1 * Q2, (gaugeGroup m n).mul_mem ((gaugeGroup m n).mul_mem (hmem 0) (hmem 1))
     (hmem 2), ?_⟩
-  have hsum : colorIndicator (horizEdgeSupport m n 0) + colorIndicator (horizEdgeSupport m n 1) =
-      colorIndicator (horizEdgeSupport m n 2) := horizEdges_isCycle m n 0
-  have h12 : colorIndicator (horizEdgeSupport m n 1) + colorIndicator (horizEdgeSupport m n 2) =
-      colorIndicator (horizEdgeSupport m n 0) := horizEdges_isCycle m n 1
+  have hsum : F2.indicator (horizEdgeSupport m n 0) + F2.indicator (horizEdgeSupport m n 1) =
+      F2.indicator (horizEdgeSupport m n 2) := horizEdges_isCycle m n 0
+  have h12 : F2.indicator (horizEdgeSupport m n 1) + F2.indicator (horizEdgeSupport m n 2) =
+      F2.indicator (horizEdgeSupport m n 0) := horizEdges_isCycle m n 1
   rw [GenPauli.toSymp_mul, GenPauli.toSymp_mul, toSymp_pauliOn, toSymp_pauliOn, toSymp_pauliOn,
     innerHoriz, Pauli.toSymp_herm]
   apply Symp.ext_xz

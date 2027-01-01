@@ -165,7 +165,7 @@ theorem preSt_extend (hι : Function.Injective ι) (h : PrepFirstS (Set.range ι
         preSt E ι s (clrB h y) * encW ι (fun r => par (wdB y (copyB _ _ _ r))) z else 0 := by
   have h1 : ∀ r, wdB (Function.extend (isTail_refC h).eFQ z y) (copyB _ _ _ r) =
       wdB y (copyB _ _ _ r) := fun r => funext fun i =>
-    congrArg boolOf (extend_off z y (copyB_notMem_range h r i))
+    congrArg F2.toBool (extend_off z y (copyB_notMem_range h r i))
   have h2 : clrB h (Function.extend (isTail_refC h).eFQ z y) = clrB h y :=
     clrB_congr h fun q hq _ => extend_off z y hq
   have h3 : Function.extend (isTail_refC h).eFQ z y ∘ (isTail_refC h).eFQ = z :=
@@ -225,7 +225,7 @@ theorem kAmp_congr (h : PrepFirstS (Set.range ι) E.prog) (σ : (refC E ι).L �
     exact iff_of_eq (congrArg (· = false)
       (QFF.regRec_apply_congr (ftW (refC E ι) σ).prog (h1 s hs)))
   have e2 : cpW σ p' = cpW σ p := funext fun r => funext fun i =>
-    congrArg boolOf (h3 _ (copyB_notMem_range h r i))
+    congrArg F2.toBool (h3 _ (copyB_notMem_range h r i))
   have e3 : preSt E ι (fun s => p'.1 (Sum.inl s)) (clrB h p'.2) =
       preSt E ι (fun s => p.1 (Sum.inl s)) (clrB h p.2) := by
     refine congrArg₂ (fun K y => (K *ᵥ (Pi.single 0 1 : _ → ℂ)) y) ?_
@@ -311,14 +311,15 @@ theorem embK_flip (h : PrepFirstS (Set.range ι) E.prog) (σ : (refC E ι).L →
       if r' = r then cpW σ p r + oddRep o else cpW σ p r' := by
     intro r'
     funext i
-    change boolOf (p.2 _ + u _) = _
+    change F2.toBool (p.2 _ + u _) = _
     by_cases hr : r' = r
     · subst hr
       have e : u (copyB _ _ _ r', i) = if oddRep o i then 1 else 0 :=
         qubWord_apply (c := dataQub (refC E ι) σ (Sum.inr r'))
           (fun i j h => congrArg Prod.snd h) (oddRep o) i
       rw [e, ite_eq_left rfl]
-      have hb : ∀ (a : F2) (b : Bool), boolOf (a + if b then 1 else 0) = boolOf a + b := by decide
+      have hb : ∀ (a : F2) (b : Bool), F2.toBool (a + if b then 1 else 0) = F2.toBool a + b := by
+          decide
       exact hb _ _
     · have e : u (copyB _ _ _ r', i) = 0 := qubWord_apply_of_ne _ fun j hj =>
         hr (Sum.inr_injective (Sum.inl_injective (congrArg Prod.fst hj))).symm

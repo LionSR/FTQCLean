@@ -97,7 +97,7 @@ theorem failure_le_of_fits (hℓ : 1 ≤ ℓ)
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (he : ∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω))
     (hp : 0 ≤ p) (hl : 0 ≤ pL)
-    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL))
+    (hn : IsLocalStochastic (fiberWeight M w) (rate p pL))
     (huv : u < v) (hr : ratio ℓ p pL ≤ (u : ℝ) / v)
     (fit : Fits u v ((T + ℓ - 1) / ℓ) k L) :
     ∑ ω with RecordFailure fit.1 (A ω) (recover fit.1 (flags hℓ (M ω))), w ω ≤ 1 / 2 ^ k :=

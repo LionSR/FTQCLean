@@ -86,7 +86,7 @@ variable {A : Type*} [Fintype A] {w : A → ℝ}
 
 theorem upper_limit (hw : ∀ a, 0 ≤ w a) (ht : ∑ a, w a = 1) (x : A → ℝ)
     (h₀ : ∑ a, w a * x a = 0) (h₁ : ∑ a, w a * x a ^ 2 = 1) (t : ℝ) :
-    Tendsto (fun n => ∑ s : Fin n → A with t < statistic x s, weight w s)
+    Tendsto (fun n => ∑ s : Fin n → A with t < statistic x s, DiscreteEntropy.iid w s)
       atTop (𝓝 (upper t)) := by
   have hh := limit hw ht x h₀ h₁
   have hb : (normal : Measure ℝ) (frontier (Set.Ioi t)) = 0 := by

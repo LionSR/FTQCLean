@@ -102,7 +102,7 @@ theorem submatrix_liftI_kronecker_one (G : Matrix (W → F2) (W → F2) ℂ) :
   simp only [submatrix_apply, kroneckerMap_apply, liftI, of_apply, Matrix.one_apply]
   by_cases huv : u = v
   · subst huv
-    have ho : OffImg (fun w : W => (w, a₀)) ((ancEquiv a₀ Eb).symm (x, u)).1
+    have ho : F2.EqOffRange (fun w : W => (w, a₀)) ((ancEquiv a₀ Eb).symm (x, u)).1
         ((ancEquiv a₀ Eb).symm (y, u)).1 := by
       rintro ⟨w, a⟩ hb
       have ha : a ≠ a₀ := fun h => hb w (by rw [h])
@@ -120,7 +120,7 @@ theorem submatrix_liftI_kronecker_one (G : Matrix (W → F2) (W → F2) ℂ) :
     · push Not at h1
       obtain ⟨w, hw⟩ := h1
       obtain ⟨⟨a, ha⟩, hne⟩ := Function.ne_iff.1 hw
-      have ho : ¬OffImg (fun w : W => (w, a₀)) ((ancEquiv a₀ Eb).symm (x, u)).1
+      have ho : ¬F2.EqOffRange (fun w : W => (w, a₀)) ((ancEquiv a₀ Eb).symm (x, u)).1
           ((ancEquiv a₀ Eb).symm (y, v)).1 := fun ho => hne (by
         have := ho (w, a) fun w' h => ha (congrArg Prod.snd h).symm
         rwa [ancEquiv_symm_fst_ne _ w ha, ancEquiv_symm_fst_ne _ w ha] at this)

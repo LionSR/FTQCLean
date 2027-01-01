@@ -272,17 +272,17 @@ of the cell plus the bit of the operator before it that changes the outcome. -/
 def pushG (β h ph : Bool) (op : Op Q) (g : GFault Q) : Fault :=
   let p : (Q → F2) × (Q → F2) := conjXZ β h ph op (g.xb, g.zb) + (g.xa, g.za)
   match op with
-  | .prep q => (((boolOf (p.1 q), false), false), ((boolOf (p.2 q), false), false))
-  | .meas q => (((boolOf (p.1 q), false), xor (boolOf (g.xb q)) g.flip),
-      ((boolOf (p.2 q), false), xor (boolOf (g.zb q)) g.flip))
-  | .cnot c t _ => (((boolOf (p.1 c), boolOf (p.1 t)), false),
-      ((boolOf (p.2 c), boolOf (p.2 t)), false))
-  | .wait q => (((boolOf (p.1 q), false), false), ((boolOf (p.2 q), false), false))
+  | .prep q => (((F2.toBool (p.1 q), false), false), ((F2.toBool (p.2 q), false), false))
+  | .meas q => (((F2.toBool (p.1 q), false), xor (F2.toBool (g.xb q)) g.flip),
+      ((F2.toBool (p.2 q), false), xor (F2.toBool (g.zb q)) g.flip))
+  | .cnot c t _ => (((F2.toBool (p.1 c), F2.toBool (p.1 t)), false),
+      ((F2.toBool (p.2 c), F2.toBool (p.2 t)), false))
+  | .wait q => (((F2.toBool (p.1 q), false), false), ((F2.toBool (p.2 q), false), false))
 
 /-- The classical fault of the trivial fault is trivial. -/
 theorem pushG_one (β h ph : Bool) (op : Op Q) : pushG β h ph op (GFault.one Q) = 0 := by
   cases op <;> cases β <;> cases h <;> cases ph <;>
-    simp [pushG, conjXZ, GFault.one, cxz, hxz, sxz, boolOf] <;> rfl
+    simp [pushG, conjXZ, GFault.one, cxz, hxz, sxz, F2.toBool] <;> rfl
 
 /-- **A fault on the qubits of a location**: its Pauli operators are trivial elsewhere. -/
 def SuppOn (op : Op Q) (g : GFault Q) : Prop :=
@@ -305,7 +305,8 @@ theorem Agree.step {β h ph : Bool} {l : L} {op : Op Q} {g : GFault Q} (hg : Sup
     | prep q =>
       obtain rfl : u = q := by simpa [Op.supp] using hq
       cases β <;>
-      simp [Agree, gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_boolOf]
+      simp [Agree, gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ,
+          F2.ofBool_decide]
     | meas q =>
       obtain rfl : u = q := by simpa [Op.supp] using hq
       exact absurd rfl hm
@@ -314,13 +315,15 @@ theorem Agree.step {β h ph : Bool} {l : L} {op : Op Q} {g : GFault Q} (hg : Sup
       obtain ⟨hc1, hc2⟩ := hs c (by simp [Op.supp])
       have h : u = a ∨ u = c := by simpa [Op.supp] using hq
       rcases h with rfl | rfl <;> cases β <;> refine ⟨?_, ?_⟩ <;>
-        simp [gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_add, bf_boolOf,
+        simp [gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_add,
+            F2.ofBool_decide,
           cxz, hac, hac.symm, ha1, ha2, hc1, hc2] <;>
         abel
     | wait q =>
       obtain rfl : u = q := by simpa [Op.supp] using hq
       cases ph <;> cases h <;> refine ⟨?_, ?_⟩ <;>
-        simp [gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_add, bf_boolOf,
+        simp [gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_add,
+            F2.ofBool_decide,
           sxz, hxz, hu1, hu2] <;>
         abel
   · obtain ⟨h1, h2, h3, h4⟩ := hg u hq
@@ -342,17 +345,17 @@ theorem Agree.step {β h ph : Bool} {l : L} {op : Op Q} {g : GFault Q} (hg : Sup
           hu2]
 
 /-- The bit of a sum. -/
-theorem boolOf_bf_add : ∀ (b : Bool) (x : F2), boolOf (F2.ofBool b + x) = b + boolOf x := by
+theorem boolOf_bf_add : ∀ (b : Bool) (x : F2), F2.toBool (F2.ofBool b + x) = b + F2.toBool x := by
   decide
 
 /-- Adding a flip to the bit of a sum. -/
 theorem xor_boolOf_bf_add : ∀ (b : Bool) (x : F2) (c : Bool),
-    (boolOf (F2.ofBool b + x) ^^ c) = b + (boolOf x ^^ c) := by
+    (F2.toBool (F2.ofBool b + x) ^^ c) = b + (F2.toBool x ^^ c) := by
   decide
 
 /-- Adding a bit to the bit of a sum. -/
 theorem xor_boolOf_bf_add_boolOf : ∀ (b : Bool) (x y : F2),
-    (boolOf (F2.ofBool b + x) ^^ boolOf y) = b + boolOf (x + y) := by
+    (F2.toBool (F2.ofBool b + x) ^^ F2.toBool y) = b + F2.toBool (x + y) := by
   decide
 
 /-- **The cell of a measurement is its record in the classical frame.** -/
@@ -371,8 +374,8 @@ the bit of the qubit in the picture of the sign after the measurement. -/
 theorem gStep_meas_sign {β h ph : Bool} {l : L} {q : Q} {g : GFault Q}
     {w : (Q → F2) × (Q → F2)} {s : PSt Q L × PSt Q L} (hu : Agree w s q) :
     xor (gStep β h ph (.meas q) g w).2.2
-        (if β then boolOf ((gStep β h ph (.meas q) g w).1.1 q)
-          else boolOf ((gStep β h ph (.meas q) g w).1.2 q)) =
+        (if β then F2.toBool ((gStep β h ph (.meas q) g w).1.1 q)
+          else F2.toBool ((gStep β h ph (.meas q) g w).1.2 q)) =
       if β then (fstepS β h ph l (.meas q) (pushG β h ph (.meas q) g) s).1.v q
       else (fstepS β h ph l (.meas q) (pushG β h ph (.meas q) g) s).2.v q := by
   obtain ⟨hu1, hu2⟩ := hu
@@ -571,8 +574,8 @@ theorem gRun_a_meas {P : List (L × Op Q)} (hnd : (P.map Prod.fst).Nodup)
     (hF : ∀ x ∈ P, F x.1 = pushG (β x.1) (h x.1) (ph x.1) x.2 (G x.1)) {l : L} {q : Q}
     (hx : (l, Op.meas q) ∈ P) :
     xor ((gRun β h ph G P ⟨0, 0, 0, 0⟩).a l)
-        (if β l then boolOf ((gRun β h ph G P ⟨0, 0, 0, 0⟩).x q)
-          else boolOf ((gRun β h ph G P ⟨0, 0, 0, 0⟩).z q)) =
+        (if β l then F2.toBool ((gRun β h ph G P ⟨0, 0, 0, 0⟩).x q)
+          else F2.toBool ((gRun β h ph G P ⟨0, 0, 0, 0⟩).z q)) =
       if β l then (STower.frun β h ph F P 0).1.v q else (STower.frun β h ph F P 0).2.v q := by
   obtain ⟨A, B, rfl⟩ := List.append_of_mem hx
   obtain ⟨hA, hB, hAB⟩ := List.pairwise_append.mp hP
@@ -602,10 +605,10 @@ theorem gRun_prep {β h ph : L → Bool} {G : L → GFault Q} {F : L → Fault}
       (STower.frun β h ph F A 0) q) :
     (gRun β h ph G (A ++ (l, Op.prep q) :: B) ⟨0, 0, 0, 0⟩).c l =
         (if β l then (STower.frun β h ph F A 0).2.v q else (STower.frun β h ph F A 0).1.v q) +
-          (boolOf (if β l then (G l).zb q else (G l).xb q) ^^ (G l).flip) ∧
+          (F2.toBool (if β l then (G l).zb q else (G l).xb q) ^^ (G l).flip) ∧
       (gRun β h ph G (A ++ (l, Op.prep q) :: B) ⟨0, 0, 0, 0⟩).a l =
         (if β l then (STower.frun β h ph F A 0).1.v q else (STower.frun β h ph F A 0).2.v q) +
-          boolOf (if β l then (G l).xb q else (G l).zb q) := by
+          F2.toBool (if β l then (G l).xb q else (G l).zb q) := by
   obtain ⟨h1, h2⟩ := hq
   have hc : (gRun β h ph G (A ++ (l, Op.prep q) :: B) ⟨0, 0, 0, 0⟩).c l = _ :=
     congrArg Prod.fst (gRun_cell hnd _)
@@ -655,9 +658,9 @@ noncomputable def clEps (E : STower.Circuit Out)
     match opOf (sft E.fixC) s with
     | .prep u =>
       let β := E.fixC.basis (owner E.fixC.prog s)
-      (boolOf (if β then (G₁ s).zb u else (G₁ s).xb u) ^^
+      (F2.toBool (if β then (G₁ s).zb u else (G₁ s).xb u) ^^
           (if (sft E.fixC).basis s = β then (G₁ s).flip else false),
-        boolOf (if β then (G₁ s).xb u else (G₁ s).zb u) ^^
+        F2.toBool (if β then (G₁ s).xb u else (G₁ s).zb u) ^^
           (if (sft E.fixC).basis s = β then false else (G₁ s).flip))
     | _ => (false, false)
 
@@ -721,11 +724,11 @@ theorem gRun_ftProg_prep (hnd : (P.map Prod.fst).Nodup)
     (gRun β h ph G (CSSTower.ftProg P) ⟨0, 0, 0, 0⟩).c s =
         (if β s then (STower.frun β h ph F (pre.flatMap (blockProg P)) 0).2.v u
           else (STower.frun β h ph F (pre.flatMap (blockProg P)) 0).1.v u) +
-          (boolOf (if β s then (G s).zb u else (G s).xb u) ^^ (G s).flip) ∧
+          (F2.toBool (if β s then (G s).zb u else (G s).xb u) ^^ (G s).flip) ∧
       (gRun β h ph G (CSSTower.ftProg P) ⟨0, 0, 0, 0⟩).a s =
         (if β s then (STower.frun β h ph F (pre.flatMap (blockProg P)) 0).1.v u
           else (STower.frun β h ph F (pre.flatMap (blockProg P)) 0).2.v u) +
-          boolOf (if β s then (G s).xb u else (G s).zb u) := by
+          F2.toBool (if β s then (G s).xb u else (G s).zb u) := by
   subst hs hu
   obtain ⟨Gr, hGr⟩ := blockProg_prep P l q
   obtain ⟨L₁, L₂, h7⟩ := List.append_of_mem (List.mem_finRange i)
@@ -784,7 +787,7 @@ theorem clEps_eq_zero (hG : GSupp (sft E.fixC) Φ₁ G₁) {s : Site E.fixC.prog
     clEps E G₁ s = (false, false) := by
   rw [clEps, eq_one_of_gSupp hG hs]
   split
-  · simp [GFault.one, boolOf]
+  · simp [GFault.one, F2.toBool]
   · rfl
 
 /-- The sign bits added by the change of basis at the cells of a measurement. -/
@@ -862,12 +865,12 @@ theorem prepRd_eq {l : E.L} {q : E.Q} (hl : (l, Op.prep q) ∈ E.fixC.prog)
 /-- The error bits at the preparations of the data block of a preparation of `E`. -/
 theorem clEps_prep {l : E.L} {q : E.Q} (hl : (l, Op.prep q) ∈ E.fixC.prog) (i : Fin 7) :
     clEps E G₁ (gs E.fixC.prog l (Sum.inl (Sum.inl (0, Sum.inl i)))) =
-      (boolOf (if E.fixC.basis l
+      (F2.toBool (if E.fixC.basis l
           then (G₁ (gs E.fixC.prog l (Sum.inl (Sum.inl (0, Sum.inl i))))).zb (Sum.inl q, i)
           else (G₁ (gs E.fixC.prog l (Sum.inl (Sum.inl (0, Sum.inl i))))).xb (Sum.inl q, i)) ^^
           (if E.fixC.basis l + srcs i = E.fixC.basis l
             then (G₁ (gs E.fixC.prog l (Sum.inl (Sum.inl (0, Sum.inl i))))).flip else false),
-        boolOf (if E.fixC.basis l
+        F2.toBool (if E.fixC.basis l
           then (G₁ (gs E.fixC.prog l (Sum.inl (Sum.inl (0, Sum.inl i))))).xb (Sum.inl q, i)
           else (G₁ (gs E.fixC.prog l (Sum.inl (Sum.inl (0, Sum.inl i))))).zb (Sum.inl q, i)) ^^
           (if E.fixC.basis l + srcs i = E.fixC.basis l
@@ -884,13 +887,13 @@ preparation in the basis `b + s`, with the bits `x`, `z` of the qubit before it,
 `zb` of the operator before it and the flip `f`, the cell (exchanged with the sign bit if `s`)
 is the bit in the picture of the basis `b`, the sign bit the bit in the other picture. -/
 theorem prep_exchange (b s x z f : Bool) (xb zb : F2) :
-    ((if s then (if b + s then x else z) + boolOf (if b + s then xb else zb)
-        else (if b + s then z else x) + (boolOf (if b + s then zb else xb) ^^ f)) =
-      (if b then z else x) + (boolOf (if b then zb else xb) ^^
+    ((if s then (if b + s then x else z) + F2.toBool (if b + s then xb else zb)
+        else (if b + s then z else x) + (F2.toBool (if b + s then zb else xb) ^^ f)) =
+      (if b then z else x) + (F2.toBool (if b then zb else xb) ^^
         (if b + s = b then f else false))) ∧
-    ((if s then (if b + s then z else x) + (boolOf (if b + s then zb else xb) ^^ f)
-        else (if b + s then x else z) + boolOf (if b + s then xb else zb)) =
-      (if b then x else z) + (boolOf (if b then xb else zb) ^^
+    ((if s then (if b + s then z else x) + (F2.toBool (if b + s then zb else xb) ^^ f)
+        else (if b + s then x else z) + F2.toBool (if b + s then xb else zb)) =
+      (if b then x else z) + (F2.toBool (if b then xb else zb) ^^
         (if b + s = b then false else f))) := by
   cases b <;> cases s <;> cases f <;> simp
 
@@ -1045,8 +1048,8 @@ theorem read_congr (E : STower.Circuit Out) (σ : E.L → ℕ) {W W' : BFr (ftW 
           exact ha l q i (hq ▸ mem_prog_opOf E.fixC l)
         rw [hw]
         simp only [liveEst, hq]
-    · change dec ((trkEnd E σ _).2.est q + fun j => boolOf (W.z (dataQub E σ q j))) =
-        dec ((trkEnd E σ _).2.est q + fun j => boolOf (W'.z (dataQub E σ q j)))
+    · change dec ((trkEnd E σ _).2.est q + fun j => F2.toBool (W.z (dataQub E σ q j))) =
+        dec ((trkEnd E σ _).2.est q + fun j => F2.toBool (W'.z (dataQub E σ q j)))
       simp only [hE, (hd q _).2]
 
 /-- **The readings of the binary frame of `FT(E)` are those of a classical frame** with faults

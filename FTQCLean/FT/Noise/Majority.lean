@@ -30,16 +30,6 @@ namespace IsLocalStochastic
 variable {X Y Ω : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
   [Fintype Ω]
 
-/-- The law of an arbitrary random set on a finite sample space. -/
-noncomputable def mapLaw (w : Ω → ℝ) (A : Ω → Finset X) (S : Finset X) :=
-  ∑ ω with A ω = S, w ω
-
-theorem sum_mapLaw (w : Ω → ℝ) (A : Ω → Finset X) (P : Finset X → Prop) [DecidablePred P] :
-    ∑ S with P S, mapLaw w A S = ∑ ω with P (A ω), w ω := by
-  unfold mapLaw
-  rw [sum_fiberwise_eq_sum_filter]
-  simp
-
 /-- A bound on the moment of the number of readout faults on `R` jointly
 with the occurrence of any fixed disjoint set `S` of faults. -/
 theorem prod_moment_with_subset_le {w : Finset X → ℝ} {p : X → ℝ}
@@ -128,9 +118,9 @@ theorem voteSet_noise {D R : Type*} [Fintype D] [DecidableEq D] [Fintype R] [Dec
     (n : ℕ) (bits : Y → Finset (D ⊕ R)) (size : ∀ y, (bits y).card ≤ n)
     (readout : ∀ y i, i ∈ bits y → i.isRight)
     (disj : ∀ y y', y ≠ y' → Disjoint (bits y) (bits y')) :
-    IsLocalStochastic (mapLaw w (voteSet n bits)) (Sum.elim p fun _ => voteFactor q ^ n) where
+    IsLocalStochastic (fiberWeight (voteSet n bits) w) (Sum.elim p fun _ => voteFactor q ^ n) where
   nonneg _ := sum_nonneg fun ω _ => noise.nonneg ω
-  sum_eq_one := by unfold mapLaw; rw [sum_fiberwise, noise.sum_eq_one]
+  sum_eq_one := by rw [sum_fiberWeight, noise.sum_eq_one]
   sum_superset_le A := by
     let S := A.toLeft.map (Function.Embedding.inl : D ↪ D ⊕ R)
     let U := A.toRight.biUnion bits
@@ -148,7 +138,7 @@ theorem voteSet_noise {D R : Type*} [Fintype D] [DecidableEq D] [Fintype R] [Dec
       cases i with
       | inl x => exact (Bool.false_ne_true (readout y _ hy)).elim
       | inr _ => exact le_rfl
-    rw [sum_mapLaw, prod_sum_eq_prod_toLeft_mul_prod_toRight]
+    rw [sum_fiberWeight_filter, prod_sum_eq_prod_toLeft_mul_prod_toRight]
     refine le_trans ?_ ((noise.sum_majority_with_subset_le S U hdisj hu hq hq' hr).trans_eq ?_)
     · refine sum_le_sum_of_subset_of_nonneg ?_ fun F _ _ => noise.nonneg F
       intro F hF
@@ -173,23 +163,21 @@ theorem voteSet_noise {D R : Type*} [Fintype D] [DecidableEq D] [Fintype R] [Dec
 label. The assignment can depend on the entire sample, including information
 outside the fault set. It suffices to bound the sum of rates of all possible
 sources of each output label. A label may also cancel. -/
-theorem mapLaw_of_adaptive {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω)
-    {A : Ω → Finset X} {p : X → ℝ} (noise : IsLocalStochastic (mapLaw w A) p)
+theorem fiberWeight_of_adaptive {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω)
+    {A : Ω → Finset X} {p : X → ℝ} (noise : IsLocalStochastic (fiberWeight A w) p)
     (B : Ω → Finset Y) (f : Ω → X → Y) (src : Y → Finset X)
     (image : ∀ ω, B ω ⊆ (A ω).image (f ω)) (allowed : ∀ ω x, x ∈ src (f ω x)) :
-    IsLocalStochastic (mapLaw w B) (fun y => ∑ x ∈ src y, p x) where
+    IsLocalStochastic (fiberWeight B w) (fun y => ∑ x ∈ src y, p x) where
   nonneg _ := sum_nonneg fun ω _ => hw ω
   sum_eq_one := by
-    have := noise.sum_eq_one
-    unfold mapLaw at *
-    rw [sum_fiberwise, ← this, sum_fiberwise]
+    rw [sum_fiberWeight, ← noise.sum_eq_one, sum_fiberWeight]
   sum_superset_le C := by
     classical
     let E (S : Finset X) := ∃ g : X → Y, C ⊆ S.image g ∧ ∀ x, x ∈ src (g x)
-    rw [sum_mapLaw]
+    rw [sum_fiberWeight_filter]
     calc
-      _ ≤ ∑ Φ with E Φ, mapLaw w A Φ := by
-        rw [sum_mapLaw]
+      _ ≤ ∑ Φ with E Φ, fiberWeight A w Φ := by
+        rw [sum_fiberWeight_filter]
         refine sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => hw ω
         intro ω hω
         exact mem_filter.mpr ⟨mem_univ _, f ω, (mem_filter.mp hω).2.trans (image ω), allowed ω⟩

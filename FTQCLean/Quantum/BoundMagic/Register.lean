@@ -87,8 +87,8 @@ theorem IsInCone.sum (hS : Convex ℝ S) (hne : S.Nonempty) {β : Type*} (s : Fi
 end Cone
 
 /-- Every element of `B_n` has trace one. -/
-theorem trace_of_mem_boundSet {ρ : Op ι} (hρ : ρ ∈ boundSet ι) : ρ.trace = 1 := by
-  have hc : Convex ℝ {X : Op ι | X.trace = 1} := by
+theorem trace_of_mem_boundSet {ρ : QubitOp ι} (hρ : ρ ∈ boundSet ι) : ρ.trace = 1 := by
+  have hc : Convex ℝ {X : QubitOp ι | X.trace = 1} := by
     intro X hX Y hY a b _ _ hab
     change X.trace = 1 at hX
     change Y.trace = 1 at hY
@@ -122,7 +122,7 @@ theorem eq_elim_iff {c : ι ⊕ κ → F2} {a : ι → F2} {t : κ → F2} :
 
 omit [DecidableEq κ] in
 /-- `V_t X V_tᴴ = X ⊗ |t⟩⟨t|`. -/
-theorem embed_mul_mul_conjTranspose (t : κ → F2) (X : Op ι) :
+theorem embed_mul_mul_conjTranspose (t : κ → F2) (X : QubitOp ι) :
     embed ι t * X * (embed ι t)ᴴ = tensorOp X (Matrix.single t t 1) := by
   ext c c'
   simp only [Matrix.mul_apply, conjTranspose_apply, embed_apply, tensorOp_apply,
@@ -136,7 +136,7 @@ theorem embed_mul_mul_conjTranspose (t : κ → F2) (X : Op ι) :
   · simp
 
 /-- `V_sᴴ X V_s` is the block `X (a, s) (b, s)`. -/
-theorem conjTranspose_embed_mul_mul_embed (s : κ → F2) (X : Op (ι ⊕ κ)) (a b : ι → F2) :
+theorem conjTranspose_embed_mul_mul_embed (s : κ → F2) (X : QubitOp (ι ⊕ κ)) (a b : ι → F2) :
     ((embed ι s)ᴴ * X *
       embed ι s) a b = X (Sum.elim a s) (Sum.elim b s) := by
   simp only [Matrix.mul_apply, conjTranspose_apply, embed_apply]
@@ -154,7 +154,7 @@ theorem conjTranspose_embed_mul_embed (s t : κ → F2) :
   rw [Finset.sum_eq_single (Sum.elim a s)]
   · have : Sum.elim a s = Sum.elim b t ↔ a = b ∧ s = t := by
       rw [eq_elim_iff]; simp
-    rw [show ((if s = t then 1 else 0 : Op ι)) a b = if a = b ∧ s = t then 1 else 0 by
+    rw [show ((if s = t then 1 else 0 : QubitOp ι)) a b = if a = b ∧ s = t then 1 else 0 by
       split_ifs with h1 h2 h2
       · rw [h2.1, one_apply_eq]
       · rw [one_apply_ne (fun h => h2 ⟨h, h1⟩)]
@@ -173,7 +173,7 @@ theorem transpose_embed (t : κ → F2) :
   split_ifs <;> simp
 
 omit [DecidableEq ι] [DecidableEq κ] in
-theorem tensorOp_one : tensorOp (1 : Op ι) (1 : Op κ) = 1 := by
+theorem tensorOp_one : tensorOp (1 : QubitOp ι) (1 : QubitOp κ) = 1 := by
   ext c c'
   have hcc : c = c' ↔ c ∘ Sum.inl = c' ∘ Sum.inl ∧ c ∘ Sum.inr = c' ∘ Sum.inr :=
     ⟨fun h => h ▸ ⟨rfl, rfl⟩, fun h => by
@@ -186,7 +186,7 @@ theorem tensorOp_one : tensorOp (1 : Op ι) (1 : Op κ) = 1 := by
 theorem sum_embed_mul_conjTranspose :
     ∑ t : κ → F2, embed ι t * (embed ι t)ᴴ = 1 := by
   have h : ∀ t : κ → F2, embed ι t * (embed ι t)ᴴ =
-      tensorOp (1 : Op ι) (Matrix.single t t 1) := fun t => by
+      tensorOp (1 : QubitOp ι) (Matrix.single t t 1) := fun t => by
     rw [← embed_mul_mul_conjTranspose, Matrix.mul_one]
   simp only [h, ← tensorOp_sum_right, sum_single_one, tensorOp_one]
 
@@ -233,7 +233,7 @@ noncomputable def blockRates (p : Symp (ι ⊕ κ) F2 → ℝ) (s t : κ → F2)
 
 /-- `⟨s|E(X)|s⟩ = ∑_t E_{s,t}(⟨t|X|t⟩)` (the paper's equation for the `Z_n` measurement). -/
 theorem embed_pauliChannel_embed (p : Symp (ι ⊕ κ) F2 → ℝ) (s : κ → F2)
-    (X : Op (ι ⊕ κ)) :
+    (X : QubitOp (ι ⊕ κ)) :
     (embed ι s)ᴴ * pauliChannel p X * embed ι s =
       ∑ t, pauliChannel (blockRates p s t) ((embed ι t)ᴴ * X * embed ι t) := by
   have key : ∀ v w, (embed ι s)ᴴ *
@@ -266,7 +266,7 @@ theorem embed_pauliChannel_embed (p : Symp (ι ⊕ κ) F2 → ℝ) (s : κ → F
   rw [(Finset.mem_filter.1 hw).2]
 
 /-- `E_{s,t}(Y) = ⟨s| E(Y ⊗ |t⟩⟨t|) |s⟩`. -/
-theorem pauliChannel_blockRates (p : Symp (ι ⊕ κ) F2 → ℝ) (s t : κ → F2) (Y : Op ι) :
+theorem pauliChannel_blockRates (p : Symp (ι ⊕ κ) F2 → ℝ) (s t : κ → F2) (Y : QubitOp ι) :
     pauliChannel (blockRates p s t) Y =
       (embed ι s)ᴴ * pauliChannel p (embed ι t * Y * (embed ι t)ᴴ) * embed ι s := by
   rw [embed_pauliChannel_embed, Finset.sum_eq_single t]
@@ -280,9 +280,9 @@ theorem pauliChannel_blockRates (p : Symp (ι ⊕ κ) F2 → ℝ) (s t : κ → 
 
 /-- `T ∘ E_{s,t} = ⟨s| (T ∘ E)(· ⊗ |t⟩⟨t|) |s⟩` is completely positive. -/
 theorem IsPPTPauli.isKraus_blockRates {p : Symp (ι ⊕ κ) F2 → ℝ} (hp : IsPPTPauli p)
-    (s t : κ → F2) : IsKraus fun Y : Op ι => (pauliChannel (blockRates p s t) Y)ᵀ := by
+    (s t : κ → F2) : IsKraus fun Y : QubitOp ι => (pauliChannel (blockRates p s t) Y)ᵀ := by
   have h := hp.ppt.conj_comp (embed ι s)ᴴ (embed ι t)
-  refine (funext fun Y => ?_ : (fun Y : Op ι => (pauliChannel (blockRates p s t) Y)ᵀ) =
+  refine (funext fun Y => ?_ : (fun Y : QubitOp ι => (pauliChannel (blockRates p s t) Y)ᵀ) =
     fun Y => (embed ι s)ᴴ * (pauliChannel p (embed ι t * Y * (embed ι t)ᴴ))ᵀ *
       ((embed ι s)ᴴ)ᴴ) ▸ h
   rw [pauliChannel_blockRates, transpose_mul, transpose_mul, transpose_embed,
@@ -299,7 +299,7 @@ theorem blockRates_nonneg {p : Symp (ι ⊕ κ) F2 → ℝ} (hp : ∀ u, 0 ≤ p
 /-- A Pauli channel with nonnegative error rates whose composition with the transposition is
 completely positive maps a positive semidefinite operator into the cone over `B`. -/
 theorem isInCone_pauliChannel {q : Symp ι F2 → ℝ} (hq : ∀ v, 0 ≤ q v)
-    (hT : IsKraus fun X : Op ι => (pauliChannel q X)ᵀ) {Y : Op ι} (hY : Y.PosSemidef) :
+    (hT : IsKraus fun X : QubitOp ι => (pauliChannel q X)ᵀ) {Y : QubitOp ι} (hY : Y.PosSemidef) :
     IsInCone (boundSet ι) (pauliChannel q Y) := by
   set m := ∑ v, q v with hm
   rcases (Finset.sum_nonneg fun v (_ : v ∈ Finset.univ) => hq v).eq_or_lt with hm0 | hm0
@@ -317,7 +317,7 @@ theorem isInCone_pauliChannel {q : Symp ι F2 → ℝ} (hq : ∀ v, 0 ≤ q v)
     exact IsInCone.zero boundSet_nonempty
   refine ⟨m * w, (mul_pos hm0 hw0).le, pauliChannel (fun v => q v / m) (((w⁻¹ : ℝ) : ℂ) • Y),
     subset_boundSet ⟨fun v => q v / m, ((w⁻¹ : ℝ) : ℂ) • Y, ?_, ?_, rfl⟩, ?_⟩
-  · have hscale : ∀ X : Op ι, (pauliChannel (fun v => q v / m) X)ᵀ =
+  · have hscale : ∀ X : QubitOp ι, (pauliChannel (fun v => q v / m) X)ᵀ =
         ((m⁻¹ : ℝ) : ℂ) • (pauliChannel q X)ᵀ := fun X => by
       rw [← transpose_smul]; congr 1
       simp only [pauliChannel, Finset.smul_sum, smul_smul]
@@ -342,10 +342,10 @@ theorem isInCone_pauliChannel {q : Symp ι F2 → ℝ} (hq : ∀ v, 0 ≤ q v)
 /-- **Theorem 1 (v)** of arXiv:2611.34872, reduced form: measuring the register `κ` of
 `ρ ∈ B_{ι ⊕ κ}` in the computational basis with outcome `s` leaves the register `ι` in
 `⟨s|ρ|s⟩`, a nonnegative multiple of an element of `B_ι`. -/
-theorem isInCone_measure {ρ : Op (ι ⊕ κ)} (hρ : ρ ∈ boundSet (ι ⊕ κ)) (s : κ → F2) :
+theorem isInCone_measure {ρ : QubitOp (ι ⊕ κ)} (hρ : ρ ∈ boundSet (ι ⊕ κ)) (s : κ → F2) :
     IsInCone (boundSet ι) ((embed ι s)ᴴ * ρ * embed ι s) := by
   have hconv : Convex ℝ
-      {X : Op (ι ⊕ κ) | IsInCone (boundSet ι) ((embed ι s)ᴴ * X * embed ι s)} := by
+      {X : QubitOp (ι ⊕ κ) | IsInCone (boundSet ι) ((embed ι s)ᴴ * X * embed ι s)} := by
     intro X hX Y hY a b ha hb _
     change IsInCone _ _ at hX hY ⊢
     have e : (embed ι s)ᴴ * (a • X + b • Y) * embed ι s =
@@ -382,7 +382,7 @@ theorem single_mem_boundSet (s : κ → F2) : Matrix.single s s (1 : ℂ) ∈ bo
 /-- **Theorem 1 (v)** of arXiv:2611.34872: measuring the register `κ` of `ρ ∈ B_{ι ⊕ κ}` in the
 computational basis with outcome `s` gives the post-measurement operator
 `Π_s ρ Π_s = ⟨s|ρ|s⟩ ⊗ |s⟩⟨s|`, a nonnegative multiple of an element of `B_{ι ⊕ κ}`. -/
-theorem isInCone_project {ρ : Op (ι ⊕ κ)} (hρ : ρ ∈ boundSet (ι ⊕ κ)) (s : κ → F2) :
+theorem isInCone_project {ρ : QubitOp (ι ⊕ κ)} (hρ : ρ ∈ boundSet (ι ⊕ κ)) (s : κ → F2) :
     IsInCone (boundSet (ι ⊕ κ))
       ((embed ι s * (embed ι s)ᴴ) * ρ * (embed ι s * (embed ι s)ᴴ)) := by
   obtain ⟨c, hc, σ, hσ, he⟩ := isInCone_measure hρ s
@@ -396,10 +396,10 @@ theorem isInCone_project {ρ : Op (ι ⊕ κ)} (hρ : ρ ∈ boundSet (ι ⊕ κ
 /-! ### Discarding the register `κ` -/
 
 /-- The partial trace over the register `κ`: `(Tr_κ ρ)(a, b) = ∑_s ρ((a, s), (b, s))`. -/
-def partialTrace (ρ : Op (ι ⊕ κ)) : Op ι :=
+def partialTrace (ρ : QubitOp (ι ⊕ κ)) : QubitOp ι :=
   Matrix.of fun a b => ∑ s : κ → F2, ρ (Sum.elim a s) (Sum.elim b s)
 
-theorem partialTrace_eq_sum (ρ : Op (ι ⊕ κ)) :
+theorem partialTrace_eq_sum (ρ : QubitOp (ι ⊕ κ)) :
     partialTrace ρ = ∑ s : κ → F2, (embed ι s)ᴴ * ρ * embed ι s := by
   ext a b
   rw [Matrix.sum_apply]
@@ -408,7 +408,7 @@ theorem partialTrace_eq_sum (ρ : Op (ι ⊕ κ)) :
 
 /-- **Theorem 1 (iv)** of arXiv:2611.34872: discarding qubits keeps a state in `B`:
 `ρ ∈ B_{ι ⊕ κ}` implies `Tr_κ ρ ∈ B_ι`. -/
-theorem partialTrace_mem_boundSet {ρ : Op (ι ⊕ κ)} (hρ : ρ ∈ boundSet (ι ⊕ κ)) :
+theorem partialTrace_mem_boundSet {ρ : QubitOp (ι ⊕ κ)} (hρ : ρ ∈ boundSet (ι ⊕ κ)) :
     partialTrace ρ ∈ boundSet ι := by
   obtain ⟨c, _, σ, hσ, he⟩ := IsInCone.sum convex_boundSet boundSet_nonempty Finset.univ
     fun s (_ : s ∈ Finset.univ) => isInCone_measure hρ s

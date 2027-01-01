@@ -20,17 +20,17 @@ open ComposableFT FowlerCircuit FowlerCircuit.Sizing
 variable (b : CheckBasis)
 
 example : tvDist (memoryLaw (1 / 1000) (1 / 1000)
-    (eightStepBlossomDecoder b 128 999999)) (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+    (eightStepBlossomDecoder b 128 999999)) (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   (show Fits 73 50 999999 40 129 by decide +kernel).eightStep (by decide) (by decide)
     (eightStep_per_mille b) (by norm_num) (by norm_num) (by norm_num)
 
 example : tvDist (memoryLaw (1 / 1000) 0 (sixStepBlossomDecoder b 64 999999))
-    (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+    (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   (show Fits 211 100 999999 40 65 by decide +kernel).sixStep (by decide) (by decide)
     (sixStep_per_mille b) (by norm_num) (by norm_num) (by norm_num)
 
 example : tvDist (repeatedLaw (standardRates (1 / 1000)) ∅
-    (repeatedWeightedBlossomDecoder b 56 999999)) (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+    (repeatedWeightedBlossomDecoder b 56 999999)) (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   (show Fits 233 100 999999 40 57 by decide +kernel).standard (by decide) (by decide)
     (standard_per_mille b) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 
@@ -38,7 +38,7 @@ example {e : OpRates} (hg : e.gate ≤ 1 / 1000) (hi : e.idle ≤ 1 / 1000)
     (hM : e.project + e.misread ≤ 1 / 1000) (hP : e.prep ≤ 1 / 1000)
     (he : e.IsValid) (S : Finset (RepeatedReport b 83 999999)) :
     tvDist (repeatedLaw e S (repeatedMisreportBlossomDecoder b 83 999999 S))
-      (delta (some 0)) ≤ 1 / 2 ^ 40 :=
+      (pointDistOn (some 0)) ≤ 1 / 2 ^ 40 :=
   (show Fits 89 50 999999 40 84 by decide +kernel).misreport (by decide) (by decide)
     (misreport_per_mille b) (by norm_num) (by simpa using hg) (by simpa using hi)
     (by simpa using hM) (by simpa using hP) he S

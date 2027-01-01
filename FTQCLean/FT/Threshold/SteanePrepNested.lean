@@ -17,7 +17,6 @@ open Steane713.Syndrome.CNOT Steane713.Syndrome.PauliHistory
 
 namespace Steane713.Ancilla.Preparation.Nested
 
-abbrev Words := Wire → Word
 abbrev Vector := Words → ℂ
 
 noncomputable def inner := piKron fun _ : Wire => BareRead.Nested.encoder

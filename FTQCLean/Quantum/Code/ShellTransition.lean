@@ -23,30 +23,28 @@ namespace QCode
 
 variable {ι X : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq X]
 
-private def changed (x y : ι → X) := univ.filter fun i => x i ≠ y i
-
 private def replaceOn (x y z : ι → X) (i : ι) : X :=
-  if i ∈ changed x y then y i else z i
+  if i ∈ failures x y then y i else z i
 
 /-- Map the pattern of `y` to the pattern of `x` exactly on their
 disagreement set. -/
 private def resetPattern (x y : ι → X) : Matrix (ι → X) (ι → X) ℂ :=
   Matrix.of fun u v =>
-    if (∀ i ∈ changed x y, u i = x i) ∧ v = replaceOn x y u then 1 else 0
+    if (∀ i ∈ failures x y, u i = x i) ∧ v = replaceOn x y u then 1 else 0
 
 private theorem resetPattern_supported (x y : ι → X) :
-    (resetPattern x y).IsSupportedOn (changed x y) := by
+    (resetPattern x y).IsSupportedOn (failures x y) := by
   constructor
   · rintro u v ⟨i, hi, hne⟩
     refine ite_eq_right fun h => hne ?_
     rw [h.2, replaceOn, ite_eq_right hi]
   · intro u v u' v' hu hv h h'
-    have ha : (∀ i ∈ changed x y, u i = x i) ↔ (∀ i ∈ changed x y, u' i = x i) :=
+    have ha : (∀ i ∈ failures x y, u i = x i) ↔ (∀ i ∈ failures x y, u' i = x i) :=
       ⟨fun h i hi => (hu i hi).symm.trans (h i hi), fun h i hi => (hu i hi).trans (h i hi)⟩
     have hb : v = replaceOn x y u ↔ v' = replaceOn x y u' := by
       rw [funext_iff, funext_iff]
       refine forall_congr' fun i => ?_
-      by_cases hi : i ∈ changed x y
+      by_cases hi : i ∈ failures x y
       · rw [replaceOn, replaceOn, ite_eq_left hi, ite_eq_left hi, hv i hi]
       · rw [replaceOn, replaceOn, ite_eq_right hi, ite_eq_right hi,
           h i hi, h' i hi, eq_self, eq_self]
@@ -56,7 +54,7 @@ variable [Fintype X] {Q : QCode (ι → X)} {d r : ℕ}
 
 private theorem resetPattern_apply (x y : ι → X) (w : (ι → X) → ℂ) (u : ι → X) :
     (resetPattern x y *ᵥ w) u =
-      if ∀ i ∈ changed x y, u i = x i then w (replaceOn x y u) else 0 := by
+      if ∀ i ∈ failures x y, u i = x i then w (replaceOn x y u) else 0 := by
   rw [mulVec, dotProduct, sum_eq_single (replaceOn x y u)]
   · simp [resetPattern]
   · intro z _ hz
@@ -65,14 +63,14 @@ private theorem resetPattern_apply (x y : ι → X) (w : (ι → X) → ℂ) (u 
 
 private theorem resetPattern_sum_le (x y : ι → X) (w : (ι → X) → ℂ) :
     ∑ u, Complex.normSq ((resetPattern x y *ᵥ w) u) ≤
-      ∑ z, if ∀ i ∈ changed x y, z i = y i then Complex.normSq (w z) else 0 := by
+      ∑ z, if ∀ i ∈ failures x y, z i = y i then Complex.normSq (w z) else 0 := by
   simp only [resetPattern_apply, apply_ite Complex.normSq, map_zero, ← sum_filter]
   refine sum_le_sum_of_injOn (replaceOn x y) ?_ ?_ (fun _ _ => le_rfl)
     (fun _ _ _ => Complex.normSq_nonneg _)
   · intro u hu z hz he
     apply funext
     intro i
-    by_cases hi : i ∈ changed x y
+    by_cases hi : i ∈ failures x y
     · rw [(mem_filter.mp hu).2 i hi, (mem_filter.mp hz).2 i hi]
     · simpa [replaceOn, hi] using congrFun he i
   · intro z hz
@@ -81,10 +79,10 @@ private theorem resetPattern_sum_le (x y : ι → X) (w : (ι → X) → ℂ) :
 
 private theorem mask_count_le (x z : ι → X) (r : ℕ) :
     #{y ∈ univ.filter (fun y => hammingDist x y = r) |
-      ∀ i ∈ changed x y, z i = y i} ≤ (hammingDist x z).choose r := by
-  change _ ≤ (changed x z).card.choose r
+      ∀ i ∈ failures x y, z i = y i} ≤ (hammingDist x z).choose r := by
+  change _ ≤ (failures x z).card.choose r
   rw [← card_powersetCard]
-  refine card_le_card_of_injOn (changed x) ?_ ?_
+  refine card_le_card_of_injOn (failures x) ?_ ?_
   · intro y hy
     obtain ⟨hy', he⟩ := mem_filter.mp hy
     refine mem_powersetCard.mpr ⟨fun i hi => ?_, (mem_filter.mp hy').2⟩
@@ -92,17 +90,17 @@ private theorem mask_count_le (x z : ι → X) (r : ℕ) :
   · intro y hy w hw h
     apply funext
     intro i
-    by_cases hi : i ∈ changed x y
+    by_cases hi : i ∈ failures x y
     · rw [← (mem_filter.mp hy).2 i hi, ← (mem_filter.mp hw).2 i (h ▸ hi)]
-    · have hi' : i ∉ changed x w := h ▸ hi
-      simp only [changed, mem_filter, mem_univ, true_and, not_not] at hi hi'
+    · have hi' : i ∉ failures x w := h ▸ hi
+      simp only [failures, mem_filter, mem_univ, true_and, not_not] at hi hi'
       exact hi.symm.trans hi'
 
 private theorem pattern_le (hd : Q.DistGE d) {x y : ι → X} {p : ℝ[X]}
     (hdeg : hammingDist x y + p.natDegree < d)
     {v : (ι → X) → ℂ} (hv : v ∈ Q) (hvx : v x = 0) :
     Complex.normSq (v y) * p.eval (hammingDist x y : ℝ) ^ 2 ≤
-      (1 - Q.basisOverlap x) * ∑ z, if ∀ i ∈ changed x y, z i = y i then
+      (1 - Q.basisOverlap x) * ∑ z, if ∀ i ∈ failures x y, z i = y i then
         Complex.normSq (v z) * p.eval (hammingDist x z : ℝ) ^ 2 else 0 := by
   let D := diagonal fun z => ((p.eval (hammingDist x z : ℝ) : ℝ) : ℂ)
   have hdg : D ∈ siteErrors (fun _ => X) p.natDegree := by
@@ -115,7 +113,7 @@ private theorem pattern_le (hd : Q.DistGE d) {x y : ι → X} {p : ℝ[X]}
     rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, hc, Pi.smul_apply, hvx, smul_zero]
   have hx : replaceOn x y x = y := by
     ext i
-    by_cases hi : x i = y i <;> simp [replaceOn, changed, hi]
+    by_cases hi : x i = y i <;> simp [replaceOn, failures, hi]
   have hh := (normSq_le_rejection_mul hz).trans
     (mul_le_mul_of_nonneg_left (resetPattern_sum_le x y (D *ᵥ v))
       (sub_nonneg.mpr (Q.basisOverlap_mem x).2))
@@ -135,7 +133,7 @@ theorem DistGE.shell_transition_le (hd : Q.DistGE d) {x : ι → X} {p : ℝ[X]}
   let f (z : ι → X) := Complex.normSq (v z) * p.eval (hammingDist x z : ℝ) ^ 2
   have he (y : ι → X) (hy : y ∈ B) :
       Complex.normSq (v y) * p.eval (r : ℝ) ^ 2 ≤
-        (1 - Q.basisOverlap x) * ∑ z, if ∀ i ∈ changed x y, z i = y i then f z else 0 := by
+        (1 - Q.basisOverlap x) * ∑ z, if ∀ i ∈ failures x y, z i = y i then f z else 0 := by
     rw [← (mem_filter.mp hy).2] at hdeg ⊢
     exact pattern_le hd hdeg hv hvx
   rw [sum_mul]

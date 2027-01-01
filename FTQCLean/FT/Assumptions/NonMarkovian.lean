@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.FT.Noise.Amplitude
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -305,15 +306,6 @@ section Fine
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
   {J Loc : Type*} [Fintype J] [LinearOrder J] [DecidableEq Loc]
 
-/-- The fine-grained locations (a qubit at one small time step of the Trotterized evolution)
-that belong to the location `l` of the circuit (Gottesman, proof of Lemma 15.6, p. 310). -/
-def block (loc : J → Loc) (l : Loc) : Finset J :=
-  univ.filter fun j => loc j = l
-
-omit [LinearOrder J] in
-theorem mem_block {loc : J → Loc} {l : Loc} {j : J} : j ∈ block loc l ↔ loc j = l := by
-  simp [block]
-
 /-- The sum `W_Ω` of Lemma 15.6 over the detailed fault paths `F` that produce the fault path
 `Ω`: the evolution `M` with the insertion `X j - 1` of the system-bath interaction at the
 fine-grained locations of `F`, and the identity at all other fine-grained locations
@@ -377,8 +369,8 @@ private theorem pi_congr {S : Finset Loc} (f : ∀ l ∈ S, J) {l₁ l₂ : Loc}
 
 omit [LinearOrder J] in
 private theorem loc_of_mem_pi {loc : J → Loc} {S : Finset Loc} {f : ∀ l ∈ S, J}
-    (hf : f ∈ S.pi (block loc)) (l : Loc) (hl : l ∈ S) : loc (f l hl) = l :=
-  mem_block.mp (mem_pi.mp hf l hl)
+    (hf : f ∈ S.pi (Fintype.fiber loc)) (l : Loc) (hl : l ∈ S) : loc (f l hl) = l :=
+  Fintype.mem_fiber.mp (mem_pi.mp hf l hl)
 
 /-- **The first-fault decomposition** (Gottesman, eqs. (15.50) and (15.56)-(15.58),
 pp. 310-311). The sum over the detailed fault paths `F` with faults in every location of `S`
@@ -389,9 +381,9 @@ theorem sum_superset_eq_sum_pi (M : MultilinearMap (RingHom.id ℂ) (fun _ : J =
     (loc : J → Loc)
     (D : J → A) (S : Finset Loc) :
     ∑ F : Finset J with S ⊆ F.image loc, M (F.piecewise D 1) =
-      ∑ f ∈ S.pi (block loc), M (fun j => if j ∈ firstSet S f then D j
+      ∑ f ∈ S.pi (Fintype.fiber loc), M (fun j => if j ∈ firstSet S f then D j
         else if j ∈ beforeSet loc S f then 1 else D j + 1) := by
-  have hPQ : ∀ f ∈ S.pi (block loc), Disjoint (firstSet S f) (beforeSet loc S f) := by
+  have hPQ : ∀ f ∈ S.pi (Fintype.fiber loc), Disjoint (firstSet S f) (beforeSet loc S f) := by
     intro f hf
     rw [disjoint_left]
     intro j hj hjb
@@ -399,7 +391,8 @@ theorem sum_superset_eq_sum_pi (M : MultilinearMap (RingHom.id ℂ) (fun _ : J =
     obtain ⟨h', hlt⟩ := (mem_filter.mp hjb).2
     rw [pi_congr f (loc_of_mem_pi hf l hl) h' hl] at hlt
     exact lt_irrefl _ hlt
-  have hpair : ((S.pi (block loc) : Finset (∀ l ∈ S, J)) : Set (∀ l ∈ S, J)).PairwiseDisjoint
+  have hpair : ((S.pi (Fintype.fiber loc) : Finset (∀ l ∈ S, J)) : Set (∀ l ∈ S,
+      J)).PairwiseDisjoint
       fun f => univ.filter fun F : Finset J =>
         firstSet S f ⊆ F ∧ Disjoint F (beforeSet loc S f) := by
     intro f hf g hg hfg
@@ -412,7 +405,7 @@ theorem sum_superset_eq_sum_pi (M : MultilinearMap (RingHom.id ℂ) (fun _ : J =
       funext l h
       by_contra hne
       exact hall ⟨l, h, hne⟩
-    have key : ∀ f g : ∀ l ∈ S, J, f ∈ S.pi (block loc) → g ∈ S.pi (block loc) →
+    have key : ∀ f g : ∀ l ∈ S, J, f ∈ S.pi (Fintype.fiber loc) → g ∈ S.pi (Fintype.fiber loc) →
         f l hl < g l hl → firstSet S f ⊆ F → Disjoint F (beforeSet loc S g) → False := by
       intro f g hf _ hlt hP hQ
       have hmem : f l hl ∈ F := hP (mem_image.mpr ⟨⟨l, hl⟩, mem_attach _ _, rfl⟩)
@@ -424,7 +417,7 @@ theorem sum_superset_eq_sum_pi (M : MultilinearMap (RingHom.id ℂ) (fun _ : J =
     rcases lt_or_gt_of_ne hne with hlt | hlt
     · exact key f g hf hg hlt hFf.1 hFg.2
     · exact key g f hg hf hlt hFg.1 hFf.2
-  have hset : (S.pi (block loc)).biUnion (fun f => univ.filter fun F : Finset J =>
+  have hset : (S.pi (Fintype.fiber loc)).biUnion (fun f => univ.filter fun F : Finset J =>
       firstSet S f ⊆ F ∧ Disjoint F (beforeSet loc S f)) =
       univ.filter fun F : Finset J => S ⊆ F.image loc := by
     ext F
@@ -441,7 +434,8 @@ theorem sum_superset_eq_sum_pi (M : MultilinearMap (RingHom.id ℂ) (fun _ : J =
       let f : ∀ l ∈ S, J := fun l hl => (F.filter fun j => loc j = l).min' (hne l hl)
       have hfmem : ∀ l (hl : l ∈ S), f l hl ∈ F.filter fun j => loc j = l :=
         fun l hl => min'_mem _ _
-      refine ⟨f, mem_pi.mpr fun l hl => mem_block.mpr (mem_filter.mp (hfmem l hl)).2, ?_, ?_⟩
+      refine ⟨f, mem_pi.mpr fun l hl => Fintype.mem_fiber.mpr (mem_filter.mp (hfmem l hl)).2, ?_,
+          ?_⟩
       · intro j hj
         obtain ⟨⟨l, hl⟩, _, rfl⟩ := mem_image.mp hj
         exact (mem_filter.mp (hfmem l hl)).1
@@ -452,14 +446,14 @@ theorem sum_superset_eq_sum_pi (M : MultilinearMap (RingHom.id ℂ) (fun _ : J =
           min'_le (F.filter fun j' => loc j' = loc j) j (mem_filter.mpr ⟨hjF, rfl⟩)
         exact absurd hle (not_le.mpr hlt)
   symm
-  calc ∑ f ∈ S.pi (block loc), M (fun j => if j ∈ firstSet S f then D j
+  calc ∑ f ∈ S.pi (Fintype.fiber loc), M (fun j => if j ∈ firstSet S f then D j
           else if j ∈ beforeSet loc S f then 1 else D j + 1)
-      = ∑ f ∈ S.pi (block loc), ∑ F with firstSet S f ⊆ F ∧ Disjoint F (beforeSet loc S f),
+      = ∑ f ∈ S.pi (Fintype.fiber loc), ∑ F with firstSet S f ⊆ F ∧ Disjoint F (beforeSet loc S f),
           M (F.piecewise D 1) := by
         refine sum_congr rfl fun f hf => ?_
         rw [sum_piecewise_subset_disjoint M D 1 (hPQ f hf)]
         rfl
-    _ = ∑ F ∈ (S.pi (block loc)).biUnion (fun f => univ.filter fun F : Finset J =>
+    _ = ∑ F ∈ (S.pi (Fintype.fiber loc)).biUnion (fun f => univ.filter fun F : Finset J =>
           firstSet S f ⊆ F ∧ Disjoint F (beforeSet loc S f)), M (F.piecewise D 1) :=
         (sum_biUnion hpair).symm
     _ = ∑ F : Finset J with S ⊆ F.image loc, M (F.piecewise D 1) := by rw [hset]
@@ -468,12 +462,12 @@ theorem sum_superset_eq_sum_pi (M : MultilinearMap (RingHom.id ℂ) (fun _ : J =
 If the evolution `M` is contractive in each fine-grained factor, for instance a product of
 unitaries, and every interaction factor `X j` is a contraction, then the sum over the detailed
 fault paths with faults in every location of `S` has norm at most
-`∏ l ∈ S, ∑ j ∈ block l, ‖X j - 1‖`. -/
+`∏ l ∈ S, ∑ j ∈ Fintype.fiber loc l, ‖X j - 1‖`. -/
 theorem norm_sum_superset_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (loc : J → Loc) (X : J → A) (hX : ∀ j, ‖X j‖ ≤ 1)
     (S : Finset Loc) :
     ‖∑ F : Finset J with S ⊆ F.image loc, M (F.piecewise (fun j => X j - 1) 1)‖ ≤
-      ∏ l ∈ S, ∑ j ∈ block loc l, ‖X j - 1‖ := by
+      ∏ l ∈ S, ∑ j ∈ Fintype.fiber loc l, ‖X j - 1‖ := by
   rw [sum_superset_eq_sum_pi, prod_sum]
   refine (norm_sum_le _ _).trans (sum_le_sum fun f hf => (hM _).trans ?_)
   set y : J → A := fun j => if j ∈ firstSet S f then X j - 1
@@ -529,25 +523,25 @@ bound (15.54) before the limit `δ → 0`). -/
 theorem norm_fineWeight_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (loc : J → Loc) (X : J → A) (hX : ∀ j, ‖X j‖ ≤ 1)
     (Ω : Finset Loc) :
-    ‖fineWeight M loc X Ω‖ ≤ ∏ l ∈ Ω, ∑ j ∈ block loc l, ‖X j - 1‖ := by
+    ‖fineWeight M loc X Ω‖ ≤ ∏ l ∈ Ω, ∑ j ∈ Fintype.fiber loc l, ‖X j - 1‖ := by
   rw [fineWeight_eq]
   refine (norm_sum_superset_le M hM loc (fun j => if loc j ∈ Ω then X j else 1)
     (fun j => by split_ifs; exacts [hX j, norm_one.le]) Ω).trans (le_of_eq ?_)
   refine prod_congr rfl fun l hl => sum_congr rfl fun j hj => ?_
-  simp [mem_block.mp hj, hl]
+  simp [Fintype.mem_fiber.mp hj, hl]
 
 /-- **Lemma 15.6 of Gottesman** (eqs. (15.39)-(15.42), pp. 309-311), at a fixed step size of the
 Trotterization. The evolution `M X` of system and bath is the sum of the operators
 `fineWeight M loc X Ω` over the fault paths `Ω` (`sum_fineWeight`), each performing the
 fault-free evolution outside `Ω` (`piecewise_eq_one_of_loc_notMem`), and the sums over the fault
 paths containing a given one are bounded: the weight is locally bounded with the rate
-`∑ j ∈ block l, ‖X j - 1‖` at the location `l`. The bath may have memory: nothing is assumed of
-it beyond the contractivity of the evolution. -/
+`∑ j ∈ Fintype.fiber loc l, ‖X j - 1‖` at the location `l`. The bath may have memory: nothing
+is assumed of it beyond the contractivity of the evolution. -/
 theorem isLocallyBounded_fineWeight [Fintype Loc] [NormOneClass A]
     (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
     (loc : J → Loc)
     (X : J → A) (hX : ∀ j, ‖X j‖ ≤ 1) :
-    IsLocallyBounded (fineWeight M loc X) fun l => ∑ j ∈ block loc l, ‖X j - 1‖ := by
+    IsLocallyBounded (fineWeight M loc X) fun l => ∑ j ∈ Fintype.fiber loc l, ‖X j - 1‖ := by
   intro S
   rw [sum_superset_fineWeight]
   exact norm_sum_superset_le M hM loc X hX S
@@ -615,7 +609,7 @@ theorem isLocallyBounded_fineWeight_exp {J Loc : Type*} [Fintype J] [LinearOrder
     (loc : J → Loc)
     (H : J → A) {δ η : ℝ} (hδ : 0 ≤ δ) (hη0 : 0 ≤ η) (hH : ∀ j, ‖H j‖ ≤ η)
     (hX : ∀ j, ‖NormedSpace.exp ((-(δ : ℂ) * Complex.I) • H j)‖ ≤ 1) {N : ℕ}
-    (hN : ∀ l, #(block loc l) ≤ N) :
+    (hN : ∀ l, #(Fintype.fiber loc l) ≤ N) :
     IsLocallyBounded (fineWeight M loc fun j => NormedSpace.exp ((-(δ : ℂ) * Complex.I) • H j))
       fun _ => N * (δ * η * Real.exp (δ * η)) := by
   have hη : ∀ j, 0 ≤ ‖H j‖ := fun j => norm_nonneg _
@@ -637,9 +631,9 @@ theorem isLocallyBounded_fineWeight_exp {J Loc : Type*} [Fintype J] [LinearOrder
   intro S
   refine (hbase S).trans (prod_le_prod₀ (fun l _ => sum_nonneg fun j _ => norm_nonneg _)
     fun l _ => ?_)
-  calc ∑ j ∈ block loc l, ‖NormedSpace.exp ((-(δ : ℂ) * Complex.I) • H j) - 1‖
-      ≤ ∑ _j ∈ block loc l, δ * η * Real.exp (δ * η) := sum_le_sum fun j _ => hstep j
-    _ = #(block loc l) * (δ * η * Real.exp (δ * η)) := by rw [sum_const, nsmul_eq_mul]
+  calc ∑ j ∈ Fintype.fiber loc l, ‖NormedSpace.exp ((-(δ : ℂ) * Complex.I) • H j) - 1‖
+      ≤ ∑ _j ∈ Fintype.fiber loc l, δ * η * Real.exp (δ * η) := sum_le_sum fun j _ => hstep j
+    _ = #(Fintype.fiber loc l) * (δ * η * Real.exp (δ * η)) := by rw [sum_const, nsmul_eq_mul]
     _ ≤ N * (δ * η * Real.exp (δ * η)) := by
         refine mul_le_mul_of_nonneg_right (by exact_mod_cast hN l) ?_
         exact mul_nonneg (mul_nonneg hδ hη0) (Real.exp_pos _).le

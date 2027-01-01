@@ -33,33 +33,33 @@ open Initialization (Block Square)
 
 variable {K r n k : ℕ}
 open Route (marks corner)
-open Bell.LastPulse (weight corner_seen)
+open Bell.LastPulse (corner_seen)
 
 namespace Strike
 
 theorem correct (hk : 0 < k) (i : Fin n) (ok : ∀ b, ¬ Bad (path K r hk i) marks b)
     {Y : Type} [DecidableEq Y] (hn : 0 < n) (P : Logical.Circuit n Y k)
     (p : ℝ) (x : Logical.Bits n) :
-    output (path K r hk i) marks x hn hk P (Bell.LastPulse.weight p) =
+    output (path K r hk i) marks x hn hk P (bernoulliWeight p) =
       P.law (Logical.ket x) := by
   funext y
   unfold output
   rw [Fintype.sum_bool, evaluate_eq _ _ x hn hk P (ok true),
     evaluate_eq _ _ x hn hk P (ok false), ← add_mul]
-  simp [Bell.LastPulse.weight]
+  simp [bernoulliWeight]
 
 theorem experiment (hn : 0 < n) (hk : 0 < k) :
     ∃ K r, ∀ (i : Fin n) (x : Logical.Bits n) (p : ℝ), 0 < p → p ≤ 1 →
       let f := path K r hk i
       let S := batch f marks x true
-      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
-      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
+      (∑ t, bernoulliWeight p true * S.weight t) = p ∧
       S.Ensures (fun t =>
         (blocks hk t.1 i.succ).ket ∉ (surfaceCode (K + 1)).toStabCode.codeSpace ∧
         input hk t.1 ∉ surfRegCode (n + 1) (K + 1)) ∧
       ∀ {Y : Type} [DecidableEq Y] (P : Logical.Circuit n Y k),
         (∀ b, Scheduled f marks x hn hk P b) ∧
-        output f marks x hn hk P (Bell.LastPulse.weight p) = P.law (Logical.ket x) := by
+        output f marks x hn hk P (bernoulliWeight p) = P.law (Logical.ket x) := by
   obtain ⟨K, r, good⟩ := choose_clear n k 1
   refine ⟨K, r, ?_⟩
   intro i x p hp high f S

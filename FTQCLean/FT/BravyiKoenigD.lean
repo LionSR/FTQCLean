@@ -322,7 +322,7 @@ distance at least `d`, every logical unitary that spreads operators by at most `
 `2 D r (2 s r)^(D - 1) < d` with `s = 4 D (r + 2^D ρ) + 3 r + 1`. -/
 theorem logicalLevel_of_isLocal (hD : 1 ≤ D) (hloc : LocalCode.IsLocal gridDist r S)
     (hr : 1 ≤ r) (hd : S.DistGE d) {ρ : ℕ}
-    (hdρ : 2 * D * r * (2 * side D r ρ * r) ^ (D - 1) < d) {U : Op (Fin D → Fin L)}
+    (hdρ : 2 * D * r * (2 * side D r ρ * r) ^ (D - 1) < d) {U : QubitOp (Fin D → Fin L)}
     (hUl : IsLogical S.codeSpace U) (hU : IsLocal U (ball gridDist ρ)) :
     LogicalLevel S.codeSpace (logicalPaulis S) D U := by
   set h := r + 2 ^ D * ρ
@@ -370,7 +370,7 @@ Clifford hierarchy of the encoded qubits. -/
 theorem logicalU_mem_hierarchy (hD : 1 ≤ D) (hloc : LocalCode.IsLocal gridDist r S)
     (hr : 1 ≤ r) (hd : S.DistGE d) {ρ : ℕ}
     (hdρ : 2 * D * r * (2 * side D r ρ * r) ^ (D - 1) < d) (Lf : S.LogicalFrame lam)
-    (z : Lf.ZeroState) {U : Op (Fin D → Fin L)} (hUl : IsLogical S.codeSpace U)
+    (z : Lf.ZeroState) {U : QubitOp (Fin D → Fin L)} (hUl : IsLogical S.codeSpace U)
     (hU : IsLocal U (ball gridDist ρ)) :
     logicalU (Lf.encoder z) hUl ∈ Clifford.hierarchy lam D :=
   (logicalLevel_iff_mem_hierarchy_encoder Lf z D hUl).1

@@ -15,6 +15,7 @@ They do not bound the number of previous controller responses.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
 
@@ -49,7 +50,7 @@ theorem merge (K : ℕ) :
 theorem grow (K : ℕ) (i : Fin K) :
     Fintype.card (Relay.Stage.Tape i.val) ≤ 2 ^ (8 * (K + 2) ^ 3) := by
   simp only [Relay.Stage.Tape, Relay.Stage.Half, Relay.Strip.Tape, Expansion.Reports,
-    Expansion.Readings, Bell.Mask, RQ, RX, RZ, Fintype.card_prod, Fintype.card_sum,
+    Expansion.Readings, Bell.Mask, Qubit, RX, RZ, Fintype.card_prod, Fintype.card_sum,
     Fintype.card_fun, Fintype.card_fin, show Fintype.card F2 = 2 from rfl, ← pow_mul, ← pow_add]
   apply Nat.pow_le_pow_right (by decide)
   refine le_trans (b := 8 * (i.val + 1 + 2) ^ 3) ?_

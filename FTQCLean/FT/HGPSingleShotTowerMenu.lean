@@ -455,7 +455,8 @@ tensor product of the pair states of the branch `χ o` along its carried frames
 reduced to the component of the final basis of its block in that branch; that law is a probability
 law. This is `tvDist_physAdaptLawM_supplied_le` for the menu `Pr.menuPT alt Zs`, of `Nt + Ni + Nt`
 towers with at most two at each slot. -/
-theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j)
+    ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
     (hε : ε + δ < 1) (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
     (hsyn : ∀ c, (Pr.prep c).SynFree) (alt : Fin Nt → PairPrep H)

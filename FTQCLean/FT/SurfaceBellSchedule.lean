@@ -20,6 +20,8 @@ open Toric.Extraction (sign_add)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Sweep.Latency.Concurrent.Live
 
+open Register.Factory.Relay (RowIndex)
+
 /-!
 ## The live row cursor
 

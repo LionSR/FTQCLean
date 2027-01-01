@@ -88,6 +88,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open HGP.OpenPatch (Qubit)
 open LatticeSurgery.Seam.Persistent (shift)
 open ZFrame (zph)
 
@@ -106,16 +107,16 @@ section Bridge
 
 variable {m : ℕ}
 
-theorem mem_C_X_iff (v : RQ m m → F2) :
+theorem mem_C_X_iff (v : Qubit m m → F2) :
     v ∈ (surfaceCode m).C_X ↔ ∃ g, (HX m m)ᵀ *ᵥ g = v := by
   rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator]
   simp only [Matrix.mulVec_transpose]
 
 /-- The logical encoder of the patch: `|v⟩ ↦ v₀ |0̄⟩ + v₁ |1̄⟩`. -/
-noncomputable def enc (m : ℕ) (v : F2 → ℂ) : (RQ m m → F2) → ℂ := (rect m m).magic (v 0) (v 1)
+noncomputable def enc (m : ℕ) (v : F2 → ℂ) : (Qubit m m → F2) → ℂ := (rect m m).magic (v 0) (v 1)
 
 /-- The encoded magic state `|T̄⟩` of the patch. -/
-noncomputable def magicPatch (m : ℕ) : (RQ m m → F2) → ℂ := enc m magicStateT
+noncomputable def magicPatch (m : ℕ) : (Qubit m m → F2) → ℂ := enc m magicStateT
 
 theorem enc_mem (v : F2 → ℂ) : enc m v ∈ (surfaceCode m).toStabCode.codeSpace :=
   rect_space_le ((rect m m).magic_mem _ _)
@@ -126,11 +127,11 @@ theorem enc_smul (c : ℂ) (v : F2 → ℂ) : enc m (c • v) = c • enc m v :=
   simp only [enc, Code.magic, Pi.smul_apply, smul_eq_mul, smul_add, mul_smul]
 
 /-- A patch state is **magic**: a multiple of the encoded magic state. -/
-def IsMagic (m : ℕ) (ψ : (RQ m m → F2) → ℂ) : Prop := ∃ κ : ℂ, ψ = κ • magicPatch m
+def IsMagic (m : ℕ) (ψ : (Qubit m m → F2) → ℂ) : Prop := ∃ κ : ℂ, ψ = κ • magicPatch m
 
 theorem isMagic_zero : IsMagic m 0 := ⟨0, (zero_smul ℂ _).symm⟩
 
-theorem isMagic_smul {ψ : (RQ m m → F2) → ℂ} (h : IsMagic m ψ) (c : ℂ) : IsMagic m (c • ψ) := by
+theorem isMagic_smul {ψ : (Qubit m m → F2) → ℂ} (h : IsMagic m ψ) (c : ℂ) : IsMagic m (c • ψ) := by
   obtain ⟨κ, rfl⟩ := h
   exact ⟨c * κ, by rw [smul_smul]⟩
 
@@ -154,7 +155,7 @@ theorem enc_apply_xL (v : F2 → ℂ) : enc m v (xL m m) = v 1 * (rect m m).ket0
 
 /-- **Exact logical readouts exist**: evaluation at `0` and at `X̄`, normalized. -/
 theorem exists_readout (m : ℕ) :
-    ∃ L : Matrix F2 (RQ m m → F2) ℂ, ∀ v : F2 → ℂ, L *ᵥ enc m v = v := by
+    ∃ L : Matrix F2 (Qubit m m → F2) ℂ, ∀ v : F2 → ℂ, L *ᵥ enc m v = v := by
   classical
   refine ⟨Matrix.of fun a w => if w = a • xL m m then ((rect m m).ket0 0)⁻¹ else 0, fun v => ?_⟩
   have h0 := (rect m m).ket0_zero_ne
@@ -251,11 +252,11 @@ code space). -/
 structure Round (Ω : Type*) (m : ℕ) where
   acc : Ω → Bool
   b : Ω → Q15 → F2
-  rd : Ω → Q15 → Matrix F2 (RQ m m → F2) ℂ
+  rd : Ω → Q15 → Matrix F2 (Qubit m m → F2) ℂ
   hrd : ∀ ω i v, rd ω i *ᵥ enc m v = v
   rej : Ω → Matrix (Q15 → F2) (Q15 → F2) ℂ
   hrej : ∀ ω, rej ω * QRM15.toStabCode.projector = 0
-  outA : Ω → (RQ m m → F2) → ℂ
+  outA : Ω → (Qubit m m → F2) → ℂ
   junk : Ω → (Q15 → F2) → ℂ
 
 namespace Round
@@ -263,25 +264,25 @@ namespace Round
 variable (R : Round Ω m)
 
 /-- The logical input of the round: the product of the readouts of the input patches. -/
-noncomputable def input (child : Q15 → Ω → (RQ m m → F2) → ℂ) (ω : Ω) : (Q15 → F2) → ℂ :=
+noncomputable def input (child : Q15 → Ω → (Qubit m m → F2) → ℂ) (ω : Ω) : (Q15 → F2) → ℂ :=
   prodVec fun i => R.rd ω i *ᵥ child i ω
 
 /-- **The Hilbert-space law of a round whose Clifford gadgets do not fail**: an accepted round
 delivers the encoding of the Protocol 13.2 output on the logical input, a rejected one leaves
 `rej` applied to the pre-projection state, up to one scalar. -/
-def Law (nodeFail : Ω → Prop) (child : Q15 → Ω → (RQ m m → F2) → ℂ) : Prop :=
+def Law (nodeFail : Ω → Prop) (child : Q15 → Ω → (Qubit m m → F2) → ℂ) : Prop :=
   ∀ ω, ¬ nodeFail ω → ∃ κ : ℂ,
     (R.acc ω = true → R.outA ω = κ • enc m (protocol132Kraus (R.b ω) *ᵥ R.input child ω)) ∧
     (R.acc ω = false → R.junk ω = κ • (R.rej ω *ᵥ (preProj (R.b ω) *ᵥ R.input child ω)))
 
-theorem rd_magic {ω : Ω} {i : Q15} {ψ : (RQ m m → F2) → ℂ} (h : IsMagic m ψ) :
+theorem rd_magic {ω : Ω} {i : Q15} {ψ : (Qubit m m → F2) → ℂ} (h : IsMagic m ψ) :
     ∃ κ : ℂ, R.rd ω i *ᵥ ψ = κ • magicStateT := by
   obtain ⟨κ, rfl⟩ := h
   exact ⟨κ, by rw [Matrix.mulVec_smul, magicPatch, R.hrd]⟩
 
 /-- **An accepted round with at most two bad inputs delivers the magic state**, whatever the
 bad inputs are. -/
-theorem outA_magic {nodeFail : Ω → Prop} {child : Q15 → Ω → (RQ m m → F2) → ℂ}
+theorem outA_magic {nodeFail : Ω → Prop} {child : Q15 → Ω → (Qubit m m → F2) → ℂ}
     (hlaw : R.Law nodeFail child) {ω : Ω} (hn : ¬ nodeFail ω) (hacc : R.acc ω = true)
     (E : Finset Q15) (hE : E.card ≤ 2) (hgood : ∀ i ∉ E, IsMagic m (child i ω)) :
     IsMagic m (R.outA ω) := by
@@ -293,7 +294,7 @@ theorem outA_magic {nodeFail : Ω → Prop} {child : Q15 → Ω → (RQ m m → 
   rw [hA hacc, input, hprod, hc, enc_smul, smul_smul]
   rfl
 
-theorem input_magic {child : Q15 → Ω → (RQ m m → F2) → ℂ} {ω : Ω}
+theorem input_magic {child : Q15 → Ω → (Qubit m m → F2) → ℂ} {ω : Ω}
     (hgood : ∀ i, IsMagic m (child i ω)) :
     ∃ κ : ℂ, R.input child ω = κ • magicState (Clifford.transversalT Q15) := by
   classical
@@ -309,7 +310,7 @@ theorem input_magic {child : Q15 → Ω → (RQ m m → F2) → ℂ} {ω : Ω}
   rw [Matrix.mulVec_smul, magicState]
 
 /-- **A rejected round with only good inputs has amplitude `0`.** -/
-theorem junk_eq_zero {nodeFail : Ω → Prop} {child : Q15 → Ω → (RQ m m → F2) → ℂ}
+theorem junk_eq_zero {nodeFail : Ω → Prop} {child : Q15 → Ω → (Qubit m m → F2) → ℂ}
     (hlaw : R.Law nodeFail child) {ω : Ω} (hn : ¬ nodeFail ω) (hacc : R.acc ω = false)
     (hgood : ∀ i, IsMagic m (child i ω)) : R.junk ω = 0 := by
   obtain ⟨κ, -, hJ⟩ := hlaw ω hn
@@ -331,7 +332,7 @@ theorem junk_eq_zero {nodeFail : Ω → Prop} {child : Q15 → Ω → (RQ m m �
 
 /-- **The ideal round** (the law holds with no failure): exact readouts, `rej = 0`, and the
 encoded output of Protocol 13.2. Its existence shows that `Round.Law` is satisfiable. -/
-noncomputable def ideal (child : Q15 → Ω → (RQ m m → F2) → ℂ) (acc : Ω → Bool)
+noncomputable def ideal (child : Q15 → Ω → (Qubit m m → F2) → ℂ) (acc : Ω → Bool)
     (b : Ω → Q15 → F2) : Round Ω m where
   acc := acc
   b := b
@@ -343,7 +344,7 @@ noncomputable def ideal (child : Q15 → Ω → (RQ m m → F2) → ℂ) (acc : 
     prodVec fun i => (exists_readout m).choose *ᵥ child i ω)
   junk _ := 0
 
-theorem ideal_law (child : Q15 → Ω → (RQ m m → F2) → ℂ) (acc : Ω → Bool) (b : Ω → Q15 → F2) :
+theorem ideal_law (child : Q15 → Ω → (Qubit m m → F2) → ℂ) (acc : Ω → Bool) (b : Ω → Q15 → F2) :
     (ideal child acc b).Law (fun _ => False) child :=
   fun _ _ => ⟨1, fun _ => (one_smul ℂ _).symm, fun _ => by simp [ideal]⟩
 
@@ -388,7 +389,7 @@ def AnyAcc (R : Fin K → Round Ω m) (ω : Ω) : Prop := ∃ c, (R c).acc ω = 
 open scoped Classical in
 /-- **The state delivered by a slot**: the output of the first accepted candidate, or `0` on a
 run of amplitude `0`. -/
-noncomputable def stepState (R : Fin K → Round Ω m) (ω : Ω) : (RQ m m → F2) → ℂ :=
+noncomputable def stepState (R : Fin K → Round Ω m) (ω : Ω) : (Qubit m m → F2) → ℂ :=
   if ZeroBranch R ω then 0 else selOut (List.ofFn fun c => ((R c).acc ω, (R c).outA ω))
 
 open scoped Classical in
@@ -411,10 +412,10 @@ theorem stepState_eq_outA {R : Fin K → Round Ω m} {ω : Ω} (hz : ¬ ZeroBran
 computation. (`SurfaceGrowth.NoisyGrowth.Embedding` embeds **every** stage, which no finite set
 of locations allows; here only the stages that are run are embedded.) -/
 structure StageEmb (Loc : Type*) (k : ℕ) where
-  eX₁ : FrameDem.Fault (RQ (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (k + 1) ↪ Loc
-  eZ₁ : FrameDem.Fault (RQ (k + 2) (k + 1)) (RX (k + 2) (k + 1)) (k + 1) ↪ Loc
-  eX₂ : FrameDem.Fault (RQ (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (k + 1) ↪ Loc
-  eZ₂ : FrameDem.Fault (RQ (k + 2) (k + 2)) (RX (k + 2) (k + 2)) (k + 1) ↪ Loc
+  eX₁ : FrameDem.Fault (Qubit (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (k + 1) ↪ Loc
+  eZ₁ : FrameDem.Fault (Qubit (k + 2) (k + 1)) (RX (k + 2) (k + 1)) (k + 1) ↪ Loc
+  eX₂ : FrameDem.Fault (Qubit (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (k + 1) ↪ Loc
+  eZ₂ : FrameDem.Fault (Qubit (k + 2) (k + 2)) (RX (k + 2) (k + 2)) (k + 1) ↪ Loc
 
 /-- The region of a stage. -/
 def StageEmb.region {Loc : Type*} [DecidableEq Loc] {k : ℕ} (e : StageEmb Loc k) : Finset Loc :=
@@ -428,7 +429,7 @@ structure GrownLeaf (Ω Loc : Type*) (m : ℕ) where
   stage : (k : ℕ) → Stage Ω (k + 1) (k + 2) (k + 1) (by omega)
   emb : (k : Fin K) → StageEmb Loc k
   Renc : Finset Loc
-  input : Ω → (RQ 1 1 → F2) → ℂ
+  input : Ω → (Qubit 1 1 → F2) → ℂ
 
 namespace GrownLeaf
 
@@ -438,7 +439,7 @@ variable {Loc : Type*} (L : GrownLeaf Ω Loc m)
 def region [DecidableEq Loc] : Finset Loc := L.Renc ∪ univ.biUnion fun k => (L.emb k).region
 
 /-- The grown patch on run `ω`. -/
-noncomputable def state (ω : Ω) : (RQ m m → F2) → ℂ :=
+noncomputable def state (ω : Ω) : (Qubit m m → F2) → ℂ :=
   L.hK ▸ ((NoisyGrowth.linear L.stage).op L.K ω *ᵥ L.input ω)
 
 open scoped Classical in
@@ -482,10 +483,10 @@ candidates whose inputs are level-`k` slots in pairwise disjoint regions, whose 
 fail on a witnessed event of weight `δ`, in pairwise disjoint regions, and which satisfy the
 Hilbert-space law `Round.Law` when their gadgets do not fail. -/
 inductive IsQSlot (path : Ω → Finset Loc) (p N₀ δ : ℝ) (K m : ℕ) :
-    ℕ → Finset Loc → (Ω → (RQ m m → F2) → ℂ) → (Ω → Outcome) → Prop
+    ℕ → Finset Loc → (Ω → (Qubit m m → F2) → ℂ) → (Ω → Outcome) → Prop
   | leaf (L : GrownLeaf Ω Loc m) (hL : L.Sound path N₀) :
       IsQSlot path p N₀ δ K m 0 L.region L.state L.label
-  | step {k : ℕ} {child : Fin K → Q15 → Ω → (RQ m m → F2) → ℂ}
+  | step {k : ℕ} {child : Fin K → Q15 → Ω → (Qubit m m → F2) → ℂ}
       {clab : Fin K → Q15 → Ω → Outcome} {Rc : Fin K → Q15 → Finset Loc}
       {nodeFail : Fin K → Ω → Prop} {Rn : Fin K → Finset Loc} (R : Fin K → Round Ω m)
       (hchild : ∀ c i, IsQSlot path p N₀ δ K m k (Rc c i) (child c i) (clab c i))
@@ -500,7 +501,7 @@ inductive IsQSlot (path : Ω → Finset Loc) (p N₀ δ : ℝ) (K m : ℕ) :
 variable {path : Ω → Finset Loc} {p N₀ δ : ℝ}
 
 /-- **A good slot delivers the magic state** (`ReadOp.deliver`, now a theorem). -/
-theorem IsQSlot.good_imp {k : ℕ} {R : Finset Loc} {st : Ω → (RQ m m → F2) → ℂ}
+theorem IsQSlot.good_imp {k : ℕ} {R : Finset Loc} {st : Ω → (Qubit m m → F2) → ℂ}
     {lab : Ω → Outcome} (h : IsQSlot path p N₀ δ K m k R st lab) (ω : Ω)
     (hg : lab ω = .good) : IsMagic m (st ω) := by
   classical
@@ -570,7 +571,7 @@ theorem card_bad_le {ι : Type*} [Fintype ι] (P : ι → Prop) [DecidablePred P
 witnessed events of weight `factoryBound 15 3 K ε₀ δ k`, where `ε₀ = injWeight N₀ p` is the
 injection weight of noisy growth. -/
 theorem IsQSlot.slotBound (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) {k : ℕ}
-    {R : Finset Loc} {st : Ω → (RQ m m → F2) → ℂ} {lab : Ω → Outcome}
+    {R : Finset Loc} {st : Ω → (Qubit m m → F2) → ℂ} {lab : Ω → Outcome}
     (h : IsQSlot path p N₀ δ K m k R st lab) :
     SlotBound path (fun _ => p) R lab (factoryBound 15 3 K (injWeight N₀ p) δ k) := by
   classical

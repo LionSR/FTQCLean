@@ -264,29 +264,29 @@ theorem support_window_subset {H : Matrix C Q F2} {τ : C → Q → Fin S}
     {vec : (CSSLoc Q Cp Cb S D → Pauli2) → ExtLoc Q C S D → F2}
     {sp : CSSLoc Q Cp Cb S D → Finset (Bit Q C D)}
     (hvec : ∀ g, F2.support (bitVec H τ (vec g)) ⊆
-      eventFaultPath sp (univ.filter fun l => g l ≠ 0)) {c : Pauli2 → F2} (hc : c 0 = 0)
+      (univ.filter fun l => g l ≠ 0).biUnion sp) {c : Pauli2 → F2} (hc : c 0 = 0)
     (b : β) {s T : ℕ} (h : s + T ≤ D) (hT : 0 < T) (ω : Finset (RegLoc β Q Cp Cb S D))
     (e : RegLoc β Q Cp Cb S D → Pauli2) :
     F2.support (bitVec H τ (winVec h (vec fun l => regRealize ω e (.inl (b, l)))
         (startErr (regRealize ω e) c b s) (measErr (regRealize ω e) c b (s + T - 1)))) ⊆
-      eventFaultPath (winSpread sp b s T h) ω := by
+      ω.biUnion (winSpread sp b s T h) := by
   have hω : ∀ l, regRealize ω e l ≠ 0 → l ∈ ω := fun l hl => by
     by_contra hn
     exact hl (ite_eq_right hn)
   intro y hy
   rcases mem_support_bitVec_winVec h hy with h1 | ⟨q, rfl, h1⟩ | ⟨q, rfl, h1⟩
-  · obtain ⟨l, hl, hly⟩ := mem_eventFaultPath.1 (hvec _ h1)
-    exact mem_eventFaultPath.2 ⟨.inl (b, l), hω _ (mem_filter.1 hl).2, by simpa [winSpread]⟩
+  · obtain ⟨l, hl, hly⟩ := mem_biUnion.1 (hvec _ h1)
+    exact mem_biUnion.2 ⟨.inl (b, l), hω _ (mem_filter.1 hl).2, by simpa [winSpread]⟩
   · unfold startErr at h1
     split_ifs at h1 with hs
-    · refine mem_eventFaultPath.2 ⟨_, hω _ fun h0 => h1 (by rw [h0, hc]), ?_⟩
+    · refine mem_biUnion.2 ⟨_, hω _ fun h0 => h1 (by rw [h0, hc]), ?_⟩
       simp only [winSpread]
       rw [ite_eq_left (by simp; omega)]
       exact mem_singleton_self _
     · exact absurd rfl h1
   · unfold measErr at h1
     split_ifs at h1 with hs
-    · refine mem_eventFaultPath.2 ⟨_, hω _ fun h0 => h1 (by rw [h0, hc]), ?_⟩
+    · refine mem_biUnion.2 ⟨_, hω _ fun h0 => h1 (by rw [h0, hc]), ?_⟩
       simp only [winSpread]
       rw [ite_eq_left (by simp; omega)]
       exact mem_singleton_self _
@@ -350,11 +350,11 @@ theorem prob_windowFail_le (Pp : DistProblem Cp Op Q) (τp : Cp → Q → Fin S)
           (spRate (secK r c S + 2) (secM r c) p) := by
   have hreal : ∀ g : CSSLoc Q Cp Cb S D → Pauli2,
       F2.support (bitVec Pp.H τp (phaseVec Pp.H τp Pb.H τb g)) ⊆
-        eventFaultPath (phaseSpread Pp.H τp Pb.H τb) (univ.filter fun l => g l ≠ 0) :=
+        (univ.filter fun l => g l ≠ 0).biUnion (phaseSpread Pp.H τp Pb.H τb) :=
     support_phase_subset Pp.H τp Pb.H τb
   have hreal' : ∀ g : CSSLoc Q Cp Cb S D → Pauli2,
       F2.support (bitVec Pb.H τb (bitSecVec Pp.H τp Pb.H τb g)) ⊆
-        eventFaultPath (bitSpread Pp.H τp Pb.H τb) (univ.filter fun l => g l ≠ 0) :=
+        (univ.filter fun l => g l ≠ 0).biUnion (bitSpread Pp.H τp Pb.H τb) :=
     support_bit_subset Pp.H τp Pb.H τb
   have h1 := prob_logicalFail_of_spread_le Pp τp (hdecP T) hrowp hcolp hdp hd1 hw hκ0 hκ1
     (fun ω e => phaseWin Pp.H τp Pb.H τb (regRealize ω e) b s T h)

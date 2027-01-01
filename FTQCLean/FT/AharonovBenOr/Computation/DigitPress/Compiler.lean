@@ -181,7 +181,7 @@ def Matches (_D : Transit.Backend Z g Y) (a : Adapter T (words X Q)) (r n : ℕ)
     (z : Seam.Panel Y A B) (l : List (Token Y.Symbol)) :=
   ∃ (i : z.pins → ℕ) (e : z.outputs ≃ grid (region S r (grid B X)) E)
     (p : CircuitCode.Wiring Y),
-    Raw A z.pins (position A) z.source i n ∧ Numbering (A := z.pins) i ∧
+    Press.Raw A z.pins (position A) z.source i n ∧ Numbering (A := z.pins) i ∧
     (∀ y : Wire z.outputs T, z.read y = decodePins g a Z r B (y ∘ e.symm)) ∧
     p.Parses l ∧ Indexed z.rows.net i (hardwareOrder X S E r B ∘ e) p
 

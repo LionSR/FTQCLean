@@ -232,7 +232,7 @@ theorem trSteps_mulVec_mem (hA : Plain A) (o : A.C.L → F2) {P : List (A.C.L ×
     rw [trSteps, show trOp A (l, .prep q) = [.prep (.inl q)] from rfl, List.map_singleton,
       runOps_singleton] at hN
     refine mulVec_mem_of_mem_sp (fun x _ => ?_) hN
-    change place1 (Sum.inl q : UQ A) (ket0bra x) *ᵥ _ ∈ _
+    change place1 (Sum.inl q : UQ A) (Matrix.single (0 : F2) x (1 : ℂ)) *ᵥ _ ∈ _
     rw [place1_inl_mulVec_liftR]
     rcases F2.eq_zero_or_eq_one x with rfl | rfl
     · have h := hmem false fun h => absurd h (by simp [isMeas])

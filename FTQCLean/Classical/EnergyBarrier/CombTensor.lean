@@ -69,13 +69,13 @@ theorem rank_block (x1 x2 : Fin (ℓ + S)) :
   have h2 := x2.isLt
   have hsq : (ℓ + S) * (ℓ + S) = (ℓ + S) * ℓ + (S * ℓ + S * S) := by ring
   refine ⟨fun h => ?_, fun h h' => ?_, fun h h' => ?_⟩
-  · have := mul_add_lt_of_lt (y := 0) h2 h
+  · have := Nat.mul_add_lt_of_lt (y := 0) h2 h
     rw [rank_of_lt h]
     omega
-  · have := mul_add_lt_of_lt (y := 0) (show (x1 : ℕ) - ℓ < S by omega) h'
+  · have := Nat.mul_add_lt_of_lt (y := 0) (show (x1 : ℕ) - ℓ < S by omega) h'
     rw [rank_of_ge_lt h h']
     omega
-  · have := mul_add_lt_of_lt (y := 0) (show (x2 : ℕ) - ℓ < S by omega)
+  · have := Nat.mul_add_lt_of_lt (y := 0) (show (x2 : ℕ) - ℓ < S by omega)
       (show (x1 : ℕ) - ℓ < S by omega)
     rw [rank_of_ge_ge h h']
     omega
@@ -103,7 +103,7 @@ theorem rank_injective : Function.Injective (rank ℓ S) := by
   have hy2 := y2.isLt
   by_cases a1 : (x1 : ℕ) < ℓ <;> by_cases b1 : (y1 : ℕ) < ℓ
   · rw [rank_of_lt a1, rank_of_lt b1] at hxy
-    obtain ⟨h1, h2⟩ := eq_of_mul_add_eq hx2 hy2 hxy
+    obtain ⟨h1, h2⟩ := Nat.eq_of_mul_add_eq hx2 hy2 hxy
     exact Prod.ext (Fin.ext h1) (Fin.ext h2)
   · have := hx.1 a1
     by_cases b2 : (y2 : ℕ) < ℓ
@@ -115,7 +115,7 @@ theorem rank_injective : Function.Injective (rank ℓ S) := by
     · have := (hx.2.2 (by omega) (by omega)).1; omega
   · by_cases a2 : (x2 : ℕ) < ℓ <;> by_cases b2 : (y2 : ℕ) < ℓ
     · rw [rank_of_ge_lt (not_lt.1 a1) a2, rank_of_ge_lt (not_lt.1 b1) b2] at hxy
-      obtain ⟨h1, h2⟩ := eq_of_mul_add_eq (K := S) (u := (x2 : ℕ)) (a := (y2 : ℕ))
+      obtain ⟨h1, h2⟩ := Nat.eq_of_mul_add_eq (K := S) (u := (x2 : ℕ)) (a := (y2 : ℕ))
         (show (x1 : ℕ) - ℓ < S by omega) (show (y1 : ℕ) - ℓ < S by omega) (by omega)
       exact Prod.ext (Fin.ext (show (x1 : ℕ) = y1 by omega)) (Fin.ext h1)
     · have := (hx.2.1 (by omega) a2).2
@@ -126,7 +126,7 @@ theorem rank_injective : Function.Injective (rank ℓ S) := by
       omega
     · rw [rank_of_ge_ge (not_lt.1 a1) (not_lt.1 a2), rank_of_ge_ge (not_lt.1 b1) (not_lt.1 b2)]
         at hxy
-      obtain ⟨h1, h2⟩ := eq_of_mul_add_eq (K := S) (u := (x1 : ℕ) - ℓ) (a := (y1 : ℕ) - ℓ)
+      obtain ⟨h1, h2⟩ := Nat.eq_of_mul_add_eq (K := S) (u := (x1 : ℕ) - ℓ) (a := (y1 : ℕ) - ℓ)
         (show (x2 : ℕ) - ℓ < S by omega) (show (y2 : ℕ) - ℓ < S by omega) (by omega)
       exact Prod.ext (Fin.ext (show (x1 : ℕ) = y1 by omega)) (Fin.ext (show (x2 : ℕ) = y2 by omega))
 
@@ -140,7 +140,7 @@ theorem rank_mono_fst {i i' j : Fin (ℓ + S)} (h : i ≤ i') : rank ℓ S (i, j
   · rw [ite_eq_left a, ite_eq_left b]
     have := Nat.mul_le_mul_left (ℓ + S) hle
     omega
-  · have := mul_add_lt_of_lt (y := 0) hj a
+  · have := Nat.mul_add_lt_of_lt (y := 0) hj a
     rw [ite_eq_left a, ite_eq_right b]
     split_ifs <;> omega
   · omega
@@ -163,7 +163,7 @@ theorem rank_mono_snd {i j j' : Fin (ℓ + S)} (h : j ≤ j') : rank ℓ S (i, j
     · rw [ite_eq_left b, ite_eq_left b']
       have := Nat.mul_le_mul_left S hle
       omega
-    · have := mul_add_lt_of_lt (y := 0) (show (i : ℕ) - ℓ < S by omega) b
+    · have := Nat.mul_add_lt_of_lt (y := 0) (show (i : ℕ) - ℓ < S by omega) b
       rw [ite_eq_left b, ite_eq_right b']
       omega
     · omega

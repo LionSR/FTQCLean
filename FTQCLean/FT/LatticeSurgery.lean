@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.TensorSum
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateTeleportation
@@ -74,7 +75,7 @@ a Classical World* (draft of 7 May 2024), Chapters 19–20.
 
 * `StabCode.sumBlock`, `StabCode.adjoin`: two-block direct-sum stabilizer and adjunction of a
   commuting logical Pauli operator.
-* `LatticeSurgery.blockPauli`, `LatticeSurgery.tensorSum`, `LatticeSurgery.mergeStab`: two-block
+* `LatticeSurgery.blockPauli`, `tensorSum`, `LatticeSurgery.mergeStab`: two-block
   Pauli operators, state tensor products, and merged stabilizer codes.
 * `LatticeSurgery.LogicalBlock`, `LatticeSurgery.LogicalBlock.ofCSS`,
   `LatticeSurgery.LogicalBlock.ofLogicalFrame`, `LatticeSurgery.surfaceLogicalBlock`: encoded
@@ -524,54 +525,6 @@ theorem mergeStab_codeSpace_le_sumBlock [DecidableEq ι₁] [DecidableEq ι₂]
     (hnot : M.toSymp ∉ (StabCode.sumBlock S₁ S₂).hat) (m : F2) :
     (mergeStab S₁ S₂ M hH hN hnot m).codeSpace ≤ (StabCode.sumBlock S₁ S₂).codeSpace :=
   StabCode.codeSpace_anti (sumBlock_le_mergeStab S₁ S₂ M hH hN hnot m)
-
-/-- Tensor product of two state vectors `ψ₁` on `ι₁` and `ψ₂` on `ι₂`, yielding a state vector on
-the two-block register `ι₁ ⊕ ι₂`. -/
-def tensorSum {ι₁ ι₂ : Type*} (ψ₁ : (ι₁ → F2) → ℂ) (ψ₂ : (ι₂ → F2) → ℂ) :
-    (ι₁ ⊕ ι₂ → F2) → ℂ :=
-  fun s => ψ₁ (s ∘ Sum.inl) * ψ₂ (s ∘ Sum.inr)
-
-omit [Fintype ι₁] [Fintype ι₂] in
-theorem tensorSum_add_left (ψ₁ ψ₁' : (ι₁ → F2) → ℂ) (ψ₂ : (ι₂ → F2) → ℂ) :
-    tensorSum (ψ₁ + ψ₁') ψ₂ = tensorSum ψ₁ ψ₂ + tensorSum ψ₁' ψ₂ := by
-  ext s; simp [tensorSum, add_mul]
-
-omit [Fintype ι₁] [Fintype ι₂] in
-theorem tensorSum_add_right (ψ₁ : (ι₁ → F2) → ℂ) (ψ₂ ψ₂' : (ι₂ → F2) → ℂ) :
-    tensorSum ψ₁ (ψ₂ + ψ₂') = tensorSum ψ₁ ψ₂ + tensorSum ψ₁ ψ₂' := by
-  ext s; simp [tensorSum, mul_add]
-
-omit [Fintype ι₁] [Fintype ι₂] in
-theorem tensorSum_smul_left (c : ℂ) (ψ₁ : (ι₁ → F2) → ℂ) (ψ₂ : (ι₂ → F2) → ℂ) :
-    tensorSum (c • ψ₁) ψ₂ = c • tensorSum ψ₁ ψ₂ := by
-  ext s; simp [tensorSum, mul_assoc]
-
-omit [Fintype ι₁] [Fintype ι₂] in
-theorem tensorSum_smul_right (c : ℂ) (ψ₁ : (ι₁ → F2) → ℂ) (ψ₂ : (ι₂ → F2) → ℂ) :
-    tensorSum ψ₁ (c • ψ₂) = c • tensorSum ψ₁ ψ₂ := by
-  ext s; simp [tensorSum]; ring
-
-/-- Inner product of two-block product states factors across `ι₁ ⊕ ι₂`. -/
-theorem star_tensorSum_dotProduct [DecidableEq ι₁] [DecidableEq ι₂]
-    (ψ₁ ψ₁' : (ι₁ → F2) → ℂ) (ψ₂ ψ₂' : (ι₂ → F2) → ℂ) :
-    star (tensorSum ψ₁ ψ₂) ⬝ᵥ tensorSum ψ₁' ψ₂' =
-      (star ψ₁ ⬝ᵥ ψ₁') * (star ψ₂ ⬝ᵥ ψ₂') := by
-  calc star (tensorSum ψ₁ ψ₂) ⬝ᵥ tensorSum ψ₁' ψ₂'
-      = ∑ s : ι₁ ⊕ ι₂ → F2,
-          (star (ψ₁ (s ∘ Sum.inl)) * ψ₁' (s ∘ Sum.inl)) *
-            (star (ψ₂ (s ∘ Sum.inr)) * ψ₂' (s ∘ Sum.inr)) := by
-          refine Finset.sum_congr rfl fun s _ => ?_
-          simp only [Pi.star_apply, tensorSum, star_mul']
-          ring
-    _ = ∑ p : (ι₁ → F2) × (ι₂ → F2),
-          (star (ψ₁ p.1) * ψ₁' p.1) * (star (ψ₂ p.2) * ψ₂' p.2) :=
-          Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow ι₁ ι₂ F2) _ _ fun _ => rfl
-    _ = ∑ x : ι₁ → F2, ∑ y : ι₂ → F2,
-          (star (ψ₁ x) * ψ₁' x) * (star (ψ₂ y) * ψ₂' y) :=
-          Fintype.sum_prod_type _
-    _ = (star ψ₁ ⬝ᵥ ψ₁') * (star ψ₂ ⬝ᵥ ψ₂') := by
-          rw [← Finset.sum_mul_sum]
-          rfl
 
 /-- `blockPauli P₁ P₂` acts factorwise on `tensorSum ψ₁ ψ₂`. -/
 theorem toMatrix_blockPauli_mulVec_tensorSum [DecidableEq ι₁] [DecidableEq ι₂]
@@ -1852,11 +1805,6 @@ end MagicStateInjection
 /-! ### Part 4: Concrete Surface-Code Rough/Smooth Seam Merge (`surfaceCode m`) -/
 
 section SurfaceCodeMerge
-
-/-- The qubit index type of the unrotated surface code `surfaceCode m`:
-`(m + 1)^2` primal qubits `Sum.inl (r, c)` and `m^2` dual qubits `Sum.inr (i, j)`. -/
-abbrev SurfaceQubit (m : ℕ) : Type :=
-  (Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)
 
 /-- Horizontal logical `X` string along top row `r = 0` of `surfaceCode m`. -/
 def surfaceXLog (m : ℕ) : SurfaceQubit m → F2 :=

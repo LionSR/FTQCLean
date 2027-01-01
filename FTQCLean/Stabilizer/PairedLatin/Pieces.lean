@@ -36,32 +36,20 @@ def price (p : Piece V) := #p.a + #p.b + #p.c
 
 def cuts (p : Piece V) : Fin 3 → Finset V := ![p.a ∪ p.c, p.b ∪ p.c, p.a ∪ p.b]
 
-def bit (s : Finset V) (j : V) : F2 := if j ∈ s then 1 else 0
-
-theorem bit_inj : Injective (bit (V := V)) := by
-  intro s t he
-  ext j
-  have hh := congrFun he j
-  by_cases hs : j ∈ s <;> by_cases ht : j ∈ t <;> simp_all [bit]
-
-theorem bit_add {s t : Finset V} (h : Disjoint s t) : bit s + bit t = bit (s ∪ t) := by
-  funext j
-  by_cases hs : j ∈ s
-  · simp [bit, hs, disjoint_left.mp h hs]
-  simp [bit, hs]
-
 def checkRows (p : I → Piece V) : V → Symp I F2 :=
-  rows (fun i => bit (p i).a + bit (p i).c) (fun i => bit (p i).b + bit (p i).c)
+  rows (fun i => F2.indicator (p i).a + F2.indicator (p i).c) (fun i => F2.indicator (p i).b +
+      F2.indicator (p i).c)
 
 theorem column {p : I → Piece V} (hv : ∀ i, (p i).Valid) (i : I) (t : Fin 3) :
-    columns (checkRows p) (i, t) = bit ((p i).cuts t) := by
+    columns (checkRows p) (i, t) = F2.indicator ((p i).cuts t) := by
   obtain ⟨hab, hac, hbc⟩ := hv i
   fin_cases t
-  · exact bit_add hac
-  · exact bit_add hbc
-  change bit (p i).a + bit (p i).c + (bit (p i).b + bit (p i).c) = bit ((p i).a ∪ (p i).b)
-  rw [add_add_add_comm, ← bit_add hab]
-  have hz : bit (p i).c + bit (p i).c = 0 := by funext x; exact F2.add_self _
+  · exact F2.indicator_add_of_disjoint hac
+  · exact F2.indicator_add_of_disjoint hbc
+  change F2.indicator (p i).a + F2.indicator (p i).c + (F2.indicator (p i).b + F2.indicator (p i).c)
+      = F2.indicator ((p i).a ∪ (p i).b)
+  rw [add_add_add_comm, ← F2.indicator_add_of_disjoint hab]
+  have hz : F2.indicator (p i).c + F2.indicator (p i).c = 0 := by funext x; exact F2.add_self _
   rw [hz, add_zero]
 
 /-- Nonempty distinct labels verify the full one-error condition. -/
@@ -74,13 +62,14 @@ theorem separate {p : I → Piece V} (hv : ∀ i, (p i).Valid)
     rw [column hv] at he
     obtain ⟨j, hj⟩ := hn i t
     have h := congrFun he j
-    simp [bit, hj] at h
+    simp [F2.indicator, hj] at h
   rintro ⟨i, t⟩ ⟨l, u⟩ he
   rw [column hv, column hv] at he
-  exact hi (bit_inj he)
+  exact hi (F2.indicator_injective he)
 
 /-- Commutator of a complete bipartite graph of check pairs. -/
-def wedge (s t : Finset V) (j k : V) := bit s j * bit t k + bit s k * bit t j
+def wedge (s t : Finset V) (j k : V) := F2.indicator s j * F2.indicator t k + F2.indicator s k *
+    F2.indicator t j
 
 def sign (p : Piece V) (j k : V) :=
   wedge p.a p.b j k + wedge p.a p.c j k + wedge p.b p.c j k
@@ -91,9 +80,12 @@ theorem form_eq [Fintype I] (p : I → Piece V) (j k : V) :
   apply sum_congr rfl
   intro i _
   simp only [checkRows, rows, x_mk, z_mk, Pi.add_apply, sign, wedge]
-  rw [show (bit (p i).a j + bit (p i).c j) * (bit (p i).b k + bit (p i).c k) +
-    (bit (p i).a k + bit (p i).c k) * (bit (p i).b j + bit (p i).c j) =
-      (p i).sign j k + (bit (p i).c j * bit (p i).c k + bit (p i).c j * bit (p i).c k) by
+  rw [show (F2.indicator (p i).a j + F2.indicator (p i).c j) * (F2.indicator (p i).b k +
+      F2.indicator (p i).c k) +
+    (F2.indicator (p i).a k + F2.indicator (p i).c k) * (F2.indicator (p i).b j + F2.indicator
+        (p i).c j) =
+      (p i).sign j k + (F2.indicator (p i).c j * F2.indicator (p i).c k + F2.indicator (p i).c j *
+          F2.indicator (p i).c k) by
         unfold sign wedge
         ring, F2.add_self, add_zero]
   rfl
@@ -108,7 +100,7 @@ theorem work_le [Fintype I] [Fintype V] (p : I → Piece V) :
     intro j hj
     by_contra hn
     simp only [mem_union, not_or] at hn
-    simp [checkRows, rows, mem_support, bit, hn.1.1, hn.1.2, hn.2] at hj
+    simp [checkRows, rows, mem_support, F2.indicator, hn.1.1, hn.1.2, hn.2] at hj
   exact (card_le_card hh).trans ((card_union_le _ _).trans
     (Nat.add_le_add_right (card_union_le _ _) _))
 

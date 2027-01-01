@@ -34,9 +34,9 @@ variable {w : ℕ} (hw : w ≤ T + 1) {p : ℝ} (hp : 0 < p) (hu : p < 1)
 
 theorem average {A : Type} [Fintype A] (M : Source A) (g : Support m T → ℝ) :
     ∑ z, M.weight z * g (Marked.support z) = ∑ S, weight M.p S * g S := by
-  have e (S : Support m T) : weight M.p S = pathLaw Marked.support M.weight S :=
+  have e (S : Support m T) : weight M.p S = fiberWeight Marked.support M.weight S :=
     (Marked.marginal S M.p M.valid.sum_eq_one).symm
-  simp_rw [e, pathLaw, sum_filter, sum_mul]
+  simp_rw [e, fiberWeight, sum_filter, sum_mul]
   rw [sum_comm (s := (univ : Finset (Support m T)))]
   simp [ite_mul]
 

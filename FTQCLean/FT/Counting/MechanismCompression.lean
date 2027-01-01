@@ -103,10 +103,10 @@ private theorem projected_bound (hL : 2 ≤ L)
     (f : X → Y) (cover : ∀ x, fp x ⊆ bp (f x))
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset X)
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Explains fp (A ω) (M ω)) {p : X → ℝ}
-    (noise : IsLocalStochastic (mechanismLaw M w) p)
+    (noise : IsLocalStochastic (fiberWeight M w) p)
     {q : ℝ} (hq : 0 ≤ q)
     (fixed : ∀ C : Finset Y,
-      ∑ Φ with C.card ≤ 2 * (Φ ∩ sources f C).card, mechanismLaw M w Φ ≤
+      ∑ Φ with C.card ≤ 2 * (Φ ∩ sources f C).card, fiberWeight M w Φ ≤
         q ^ ((C.card + 1) / 2))
     {d Δ : ℕ} (hd : 1 ≤ d) (dist : ∀ F K, Explains bp F K →
       records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 →
@@ -143,11 +143,11 @@ private theorem projected_bound (hL : 2 ≤ L)
       unfold failureMass
       refine sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => hw ω
       exact fun ω hf => mem_filter.mpr ⟨mem_univ _, sub ω (mem_filter.mp hf).2⟩
-    _ = ∑ Φ with bad Φ, mechanismLaw M w Φ := by
-      unfold mechanismLaw
+    _ = ∑ Φ with bad Φ, fiberWeight M w Φ := by
+      unfold fiberWeight
       rw [sum_fiberwise_eq_sum_filter]
       simp
-    _ ≤ ∑ C ∈ G.connectedClustersGE d, ∑ Φ with E C Φ, mechanismLaw M w Φ :=
+    _ ≤ ∑ C ∈ G.connectedClustersGE d, ∑ Φ with E C Φ, fiberWeight M w Φ :=
       sum_filter_exists_le _ E _ noise.nonneg
     _ ≤ _ := G.sum_connectedClustersGE_le_half hΔ hΔ1 hd hq hr (fun C _ => fixed C)
 
@@ -160,7 +160,7 @@ theorem failureMass_le_of_compression (hL : 2 ≤ L)
     (f : X → Y) (cover : ∀ x, fp x ⊆ bp (f x))
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset X)
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Explains fp (A ω) (M ω)) {p : X → ℝ}
-    (noise : IsLocalStochastic (mechanismLaw M w) p)
+    (noise : IsLocalStochastic (fiberWeight M w) p)
     {Q : ℝ} (hq : 0 ≤ Q) (rate : ∀ y, linkRate (fun x => some (f x)) p y ≤ Q)
     {d Δ : ℕ} (hd : 1 ≤ d) (dist : ∀ F K, Explains bp F K →
       records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 →
@@ -201,7 +201,7 @@ theorem failureMass_le_of_distance_ceil (hL : 2 ≤ L)
     (fp : X → Finset (ChargedLocation L T))
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset X)
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Explains fp (A ω) (M ω))
-    {p : ℝ} (hp : 0 ≤ p) (noise : IsLocalStochastic (mechanismLaw M w) (fun _ => p))
+    {p : ℝ} (hp : 0 ≤ p) (noise : IsLocalStochastic (fiberWeight M w) (fun _ => p))
     {d Δ : ℕ} (hd : 1 ≤ d) (dist : ∀ F K, Explains fp F K →
       records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 →
       CircuitLogicalFailure hL F (emptyAssignment L T) → d ≤ K.card)

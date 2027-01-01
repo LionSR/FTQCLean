@@ -20,7 +20,7 @@ open scoped Matrix.Norms.Frobenius
 namespace TransferTest
 
 variable {ι B I : Type} [Fintype ι] [DecidableEq ι] [Fintype I] {M : B → Pauli ι}
-  {U V W : Finset ι} {N : Submodule F2 (Symp ι F2)} {Z X : I → Op ι} {c n : ℕ}
+  {U V W : Finset ι} {N : Submodule F2 (Symp ι F2)} {Z X : I → QubitOp ι} {c n : ℕ}
 
 /-- One dimension per sign if the two restrictions agree on the test space,
 at most two dimensions per sign in general. -/
@@ -102,7 +102,7 @@ variable {ι B : Type} [Fintype ι] [DecidableEq ι] {M : B → Pauli ι} {C : S
 /-- A normalized transfer identity supplies the unnormalized identity needed
 when we later condition on one or more local filters. -/
 theorem TransferTest.independent_of_factor (hK : K.IsTP) (hd : Disjoint U V)
-    (hf : ∀ ⦃P Q R T : Op ι⦄, P.IsSupportedOn U → Q.IsSupportedOn V →
+    (hf : ∀ ⦃P Q R T : QubitOp ι⦄, P.IsSupportedOn U → Q.IsSupportedOn V →
       R.IsSupportedOn W → T.IsSupportedOn Wᶜ →
       (Fintype.card (ι → F2) : ℂ) * K.transfer (P * Q) (R * T) =
         K.transfer P R * K.transfer Q T) : Independent K.op U V W Wᶜ where

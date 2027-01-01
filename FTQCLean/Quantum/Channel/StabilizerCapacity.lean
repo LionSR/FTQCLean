@@ -20,7 +20,7 @@ defined by encoding and decoding channels of high entanglement fidelity on the H
 
 **Model.** The qubit Pauli channel `pauliChannel p` applies `1, X, Y, Z` with probabilities
 `p 0, p 1, p 2, p 3`. Its Kraus family is rewritten as the mixture `qubitMix p` of the phaseless
-Pauli matrices `qubitKraus (x, z)`, and its `n`-th tensor power has the Kraus operators
+Pauli matrices `xzMat x z`, and its `n`-th tensor power has the Kraus operators
 `√P(v) σ_v` for the Pauli matrices `σ_v` of the classes `v ∈ Symp (Fin n) F2`, with
 `P(v) = ∏ p(v_i)` (`qubitMix_tensorPow_op`). A frame `F` of a stabilizer code (an encoder and a
 decoder of syndromes) with a **correction table** `Q : syndromes → Symp (Fin n) F2` gives the
@@ -60,12 +60,6 @@ open Pauli StabCode CosetDecoding
 
 section QubitKraus
 
-/-- The single-qubit Pauli matrix without phase of the class `(x, z)`:
-`|s⟩ ↦ (-1)^{z s} |s + x⟩`. It is `1`, `X`, `Z` for `(0, 0)`, `(1, 0)`, `(0, 1)`, and `-i Y`
-for `(1, 1)`. -/
-noncomputable def qubitKraus (a : F2 × F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun t s ↦ if t = s + a.1 then (-1) ^ (a.2 * s).val else 0
-
 /-- The label of the single-qubit Pauli class `(x, z)` in the order `I, X, Y, Z` of
 `pauliChannel`. -/
 def pauliIndex : F2 × F2 ≃ Fin 4 where
@@ -98,23 +92,20 @@ theorem pauliDist_depolarizing (p : ℝ) :
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
     simp [pauliDist, pauliIndex, depolarizingDist]
 
-theorem qubitKraus_apply (a : F2 × F2) (t s : F2) :
-    qubitKraus a t s = if t = s + a.1 then (-1) ^ (a.2 * s).val else 0 :=
-  rfl
-
-/-- The four single-qubit Pauli matrices of `pauliChannel` are the matrices `qubitKraus` up to
-a phase: `Y = i · qubitKraus (1, 1)`. -/
+/-- The four single-qubit Pauli matrices of `pauliChannel` are the matrices `xzMat x z` up to
+a phase: `Y = i · xzMat 1 1`. -/
 theorem qubitPauli_eq (i : Fin 4) :
     (![1, pauliX, pauliY, pauliZ] : Fin 4 → Matrix (ZMod 2) (ZMod 2) ℂ) i =
-      (![1, 1, Complex.I, 1] : Fin 4 → ℂ) i • qubitKraus (pauliIndex.symm i) := by
+      (![1, 1, Complex.I, 1] : Fin 4 → ℂ) i • xzMat (pauliIndex.symm i).1 (pauliIndex.symm i).2 :=
+        by
   fin_cases i <;> refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two,
+    simp [xzMat_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two,
       (ZMod.val_one 2), (F2.add_self 1)]
 
-/-- The Pauli channel as the mixture of the matrices `qubitKraus a` with the probabilities
+/-- The Pauli channel as the mixture of the matrices `xzMat a.1 a.2` with the probabilities
 `pauliDist p a`. -/
 noncomputable def qubitMix (p : Fin 4 → ℝ) : KrausFamily F2 F2 :=
-  KrausFamily.mixture (pauliDist p) qubitKraus
+  KrausFamily.mixture (pauliDist p) fun a ↦ xzMat a.1 a.2
 
 /-- **The Pauli channel is the mixture of the phase-free Pauli matrices**: the phase of `Y`
 cancels in `Y ρ Yᴴ`. -/
@@ -141,14 +132,14 @@ section TensorPow
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- The matrix of the Pauli operator without phase above `v` is the tensor product of the
-single-qubit matrices `qubitKraus (v_x i, v_z i)`. -/
+single-qubit matrices `xzMat (v_x i) (v_z i)`. -/
 theorem toMatrix_ofSymp_eq_piKron (v : Symp ι F2) :
     toMatrix (GenPauli.ofSymp v : Pauli ι) =
-      piKron fun i ↦ qubitKraus (v (Sum.inl i), v (Sum.inr i)) := by
+      piKron fun i ↦ xzMat (v (Sum.inl i)) (v (Sum.inr i)) := by
   ext t s
   rw [toMatrix_apply, piKron_apply]
   simp only [GenPauli.ofSymp_x, GenPauli.ofSymp_z, GenPauli.ofSymp_phase, ZMod.val_zero,
-    pow_zero, one_mul, qubitKraus_apply]
+    pow_zero, one_mul, xzMat_apply]
   by_cases h : t = s + Symp.x v
   · rw [ite_eq_left h]
     have hi : ∀ i, t i = s i + v (Sum.inl i) := fun i ↦ congrFun h i
@@ -175,7 +166,7 @@ theorem qubitMix_tensorPow_op (p : Fin 4 → ℝ) (n : ℕ) (j : Fin n → F2 ×
     ((qubitMix p).tensorPow n).op j =
       (((∏ i, √(pauliDist p (j i)) : ℝ)) : ℂ) •
         toMatrix (GenPauli.ofSymp (sympEquivPi.symm j) : Pauli (Fin n)) := by
-  change piKron (fun i ↦ ((√(pauliDist p (j i)) : ℝ) : ℂ) • qubitKraus (j i)) = _
+  change piKron (fun i ↦ ((√(pauliDist p (j i)) : ℝ) : ℂ) • xzMat (j i).1 (j i).2) = _
   rw [toMatrix_ofSymp_eq_piKron]
   ext t s
   simp only [piKron_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib,

@@ -341,7 +341,8 @@ theorem measGad_decoded (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (mk : Q × MQ �
   set c0 : {c // c ∈ ({q} : Finset Q)} := ⟨q, Finset.mem_singleton_self q⟩
   have hXg := A.colGad_isGaMB_at r e₀ (j := j) 99 {q}
     (fun _ => place1 c0 (xzMat (memDecQ m1 q) 0))
-    (fun _ => unitary_place1 c0 (pauliM_unitary _ _)) (hU_single q _ _ (hU_pauliM _ 0))
+    (fun _ => unitary_place1 c0 (conjTranspose_xzMat_mul_self _ _))
+      (hU_single q _ _ (hU_pauliM _ 0))
     (by omega) (fun m' => memDecQ m' q = memDecQ m1 q) hPX (fun i m' hm' => ?_) m2 hm2o pX
   swap
   · have hk : A.compile.kind (A.segLoc j (99 + i.val)) =

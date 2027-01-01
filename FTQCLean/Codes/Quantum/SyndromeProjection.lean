@@ -19,15 +19,15 @@ open Matrix KrausFamily Pauli LocalCode
 namespace TransferTest
 
 variable {ι B I : Type} [Fintype ι] [DecidableEq ι] {M : B → Pauli ι}
-  {N N' : Submodule F2 (Symp ι F2)} {U : Finset ι} {Z : I → Op ι}
+  {N N' : Submodule F2 (Symp ι F2)} {U : Finset ι} {Z : I → QubitOp ι}
 
 /-- Two properties retained by the projected Choi targets. -/
 structure Targets (M : B → Pauli ι) (U : Finset ι) (N : Submodule F2 (Symp ι F2))
-    (Z : I → Op ι) : Prop where
+    (Z : I → QubitOp ι) : Prop where
   fixed : ∀ E : Pauli ι, E.toSymp ∈ N → ∀ i,
     twoSided (toMatrix E) (toMatrix E) (Z i) = Z i
   orthogonal : ∀ v ∈ N, cutShift M U v ≠ 0 → ∀ G : Pauli ι, syndrome M G = cutShift M U v →
-    ∀ (H : Op ι) (i : I), hsPair (Z i) (twoSided (toMatrix G) H (Z i)) = 0
+    ∀ (H : QubitOp ι) (i : I), hsPair (Z i) (twoSided (toMatrix G) H (Z i)) = 0
 
 theorem syndrome_targets {C : StabCode ι} (hM : C.IsGeneratedBy M)
     (hN : N ≤ Symp.dual C.hat) (U : Finset ι) (s : I → B → F2) :
@@ -44,7 +44,7 @@ theorem neg_action (P R : Pauli ι) : -twoSided (toMatrix P) (toMatrix R) =
   rw [AddMonoidHom.neg_apply, toMatrix_neg, twoSided_apply, twoSided_apply, Matrix.neg_mul,
     Matrix.neg_mul]
 
-private theorem twoSided_comp (P R Q T X : Op ι) :
+private theorem twoSided_comp (P R Q T X : QubitOp ι) :
     twoSided P R (twoSided Q T X) = twoSided (P * Q) (R * T) X := by
   rw [twoSided_mul, AddMonoidHom.comp_apply]
 

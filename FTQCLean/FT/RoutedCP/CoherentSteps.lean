@@ -127,7 +127,7 @@ theorem isBlock_rblock (rt : Routes Q R K) {a : QK Q} (ha : a.Valid) :
         refine ⟨rfl, h3.trans ?_⟩
         have hA : ((x, none) : LQ Q R) ∉ routePath rt x y := fun h => hne (fst_of_mem_routePath h)
         have hcomp : listComp cxF (walkU ((x, none) : LQ Q R) (routePath rt x y) (y, none)) =
-            cxMap ((x, none) : LQ Q R) (y, none) :=
+            F2.cnotMap ((x, none) : LQ Q R) (y, none) :=
           listComp_walkU _ _ _ _ (nodup_routePath rt x y) hA
         rw [hcomp]
         have hp : (QOp.cx x y : QOp Q (Q → F2)).IsPlaced (dataEmb Q R)

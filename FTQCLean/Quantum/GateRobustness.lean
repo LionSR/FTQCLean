@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.Basic
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 import QICLean.Analysis.TraceNorm.TraceNormContractivity
@@ -603,9 +604,6 @@ noncomputable def eVec : YB → ℂ :=
 /-- Normalized Schmidt basis vector `|f⟩ = |22⟩` on `B R_B`. -/
 noncomputable def fVec : YB → ℂ := fun y => if y = (2, 2) then 1 else 0
 
-/-- Complex tensor product vector `a ⊗ b` on `R_A A B R_B`. -/
-def tvec (a : XA → ℂ) (b : YB → ℂ) : Idx → ℂ := fun i => a i.1 * b i.2
-
 private theorem star_gVec : star gVec = gVec := by
   ext x; simp [gVec]; split_ifs <;> simp
 
@@ -687,22 +685,6 @@ private theorem dot_fVec_eVec : star fVec ⬝ᵥ eVec = 0 := by
   simp only [dotProduct, Fintype.sum_prod_type, Fin.sum_univ_three, eVec, fVec]
   norm_num
 
-private theorem dot_tvec (a a' : XA → ℂ) (b b' : YB → ℂ) :
-    star (tvec a b) ⬝ᵥ tvec a' b' = (star a ⬝ᵥ a') * (star b ⬝ᵥ b') := by
-  rw [dotProduct, dotProduct, dotProduct, Fintype.sum_prod_type, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  simp only [tvec, Pi.star_apply, star_mul']
-  ring
-
-private theorem vecMulVec_tvec (a : XA → ℂ) (b : YB → ℂ) :
-    vecMulVec (tvec a b) (star (tvec a b)) =
-      vecMulVec a (star a) ⊗ₖ vecMulVec b (star b) := by
-  ext i j
-  simp only [vecMulVec_apply, tvec, Pi.star_apply, star_mul', kroneckerMap_apply]
-  ring
-
 private theorem trace_vecMulVec {ι : Type*} [Fintype ι] (u v : ι → ℂ) :
     trace (vecMulVec u v) = v ⬝ᵥ u := by
   simp only [trace, diag, vecMulVec_apply, dotProduct]
@@ -716,8 +698,8 @@ private theorem trace_vecMulVec_mul_vecMulVec {ι : Type*} [Fintype ι] (u v w z
 `|ψ(U)⟩ = √(2/3) |g⟩|e⟩ + √(1/3) |h⟩|f⟩`. -/
 theorem choiVec_gateU_eq :
     choiVec gateU =
-      ((Real.sqrt (2 / 3) : ℝ) : ℂ) • tvec gVec eVec +
-        ((Real.sqrt (1 / 3) : ℝ) : ℂ) • tvec hVec fVec := by
+      ((Real.sqrt (2 / 3) : ℝ) : ℂ) • kronVec gVec eVec +
+        ((Real.sqrt (1 / 3) : ℝ) : ℂ) • kronVec hVec fVec := by
   have h23 : Real.sqrt 2 * Real.sqrt 3 = Real.sqrt 6 := by
     rw [← Real.sqrt_mul (by norm_num)]; norm_num
   have h1c : (Real.sqrt 2 : ℂ) / (Real.sqrt 3 : ℂ) *
@@ -734,7 +716,7 @@ theorem choiVec_gateU_eq :
   have h3c : (1 - 2 : ℂ) / (Real.sqrt 6 : ℂ) = -((Real.sqrt 6 : ℂ)⁻¹) := by ring
   ext ⟨⟨rA, a⟩, ⟨rB, b⟩⟩
   fin_cases rA <;> fin_cases a <;> fin_cases rB <;> fin_cases b <;>
-    simp [choiVec, gateU, tvec, gVec, hVec, eVec, fVec, h1c, h2c, h3c]
+    simp [choiVec, gateU, kronVec, gVec, hVec, eVec, fVec, h1c, h2c, h3c]
 
 private theorem sqrt_two_thirds_mul_one_third :
     Real.sqrt (2 / 3) * Real.sqrt (1 / 3) = Real.sqrt 2 / 3 := by
@@ -759,30 +741,30 @@ noncomputable def bOpt (k : Fin 4) : YB → ℂ :=
 -/
 noncomputable def sigOpt : Mat :=
   (1 / 2 : ℝ) •
-    (vecMulVec (tvec hVec eVec) (star (tvec hVec eVec)) +
-      vecMulVec (tvec gVec fVec) (star (tvec gVec fVec)))
+    (vecMulVec (kronVec hVec eVec) (star (kronVec hVec eVec)) +
+      vecMulVec (kronVec gVec fVec) (star (kronVec gVec fVec)))
 
 theorem sigOpt_mem : sigOpt ∈ Sep := by
-  have h1 : vecMulVec (tvec hVec eVec) (star (tvec hVec eVec)) ∈ Sep :=
+  have h1 : vecMulVec (kronVec hVec eVec) (star (kronVec hVec eVec)) ∈ Sep :=
     subset_convexHull ℝ _ ⟨vecMulVec hVec (star hVec), vecMulVec eVec (star eVec),
       ⟨posSemidef_vecMulVec_self_star _, by rw [trace_vecMulVec, dot_hVec_hVec]⟩,
       ⟨posSemidef_vecMulVec_self_star _, by rw [trace_vecMulVec, dot_eVec_eVec]⟩,
-      vecMulVec_tvec hVec eVec⟩
-  have h2 : vecMulVec (tvec gVec fVec) (star (tvec gVec fVec)) ∈ Sep :=
+      vecMulVec_kronVec hVec eVec⟩
+  have h2 : vecMulVec (kronVec gVec fVec) (star (kronVec gVec fVec)) ∈ Sep :=
     subset_convexHull ℝ _ ⟨vecMulVec gVec (star gVec), vecMulVec fVec (star fVec),
       ⟨posSemidef_vecMulVec_self_star _, by rw [trace_vecMulVec, dot_gVec_gVec]⟩,
       ⟨posSemidef_vecMulVec_self_star _, by rw [trace_vecMulVec, dot_fVec_fVec]⟩,
-      vecMulVec_tvec gVec fVec⟩
-  have hconv : (1 / 2 : ℝ) • vecMulVec (tvec hVec eVec) (star (tvec hVec eVec)) +
-      (1 / 2 : ℝ) • vecMulVec (tvec gVec fVec) (star (tvec gVec fVec)) ∈ Sep :=
+      vecMulVec_kronVec gVec fVec⟩
+  have hconv : (1 / 2 : ℝ) • vecMulVec (kronVec hVec eVec) (star (kronVec hVec eVec)) +
+      (1 / 2 : ℝ) • vecMulVec (kronVec gVec fVec) (star (kronVec gVec fVec)) ∈ Sep :=
     (convex_convexHull ℝ _) h1 h2 (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ))
       (by norm_num) (by norm_num) (by norm_num)
   simpa only [sigOpt, smul_add] using hconv
 
-private theorem phC_mul_star (k : Fin 4) : phC k * star (phC k) = 1 := by
+theorem phC_mul_star (k : Fin 4) : phC k * star (phC k) = 1 := by
   fin_cases k <;> simp [phC]
 
-private theorem star_phC_mul (k : Fin 4) : star (phC k) * phC k = 1 := by
+theorem star_phC_mul (k : Fin 4) : star (phC k) * phC k = 1 := by
   fin_cases k <;> simp [phC]
 
 private theorem dot_aOpt (k : Fin 4) :
@@ -841,11 +823,11 @@ private theorem dot_bOpt (k : Fin 4) :
           ((Real.sqrt (Real.sqrt (1 / 3)) : ℝ) : ℂ)) := by ring
     _ = ((Real.sqrt (1 / 3) : ℝ) : ℂ) := by rw [phC_mul_star, hsq1, one_mul]
 
-private theorem tvec_aOpt_bOpt (k : Fin 4) :
-    tvec (aOpt k) (bOpt k) =
+private theorem kronVec_aOpt_bOpt (k : Fin 4) :
+    kronVec (aOpt k) (bOpt k) =
       choiVec gateU +
-        (phC k * ((Real.sqrt (Real.sqrt 2 / 3) : ℝ) : ℂ)) • tvec hVec eVec +
-        (star (phC k) * ((Real.sqrt (Real.sqrt 2 / 3) : ℝ) : ℂ)) • tvec gVec fVec := by
+        (phC k * ((Real.sqrt (Real.sqrt 2 / 3) : ℝ) : ℂ)) • kronVec hVec eVec +
+        (star (phC k) * ((Real.sqrt (Real.sqrt 2 / 3) : ℝ) : ℂ)) • kronVec gVec fVec := by
   have hsq0 : ((Real.sqrt (Real.sqrt (2 / 3)) : ℝ) : ℂ) *
       ((Real.sqrt (Real.sqrt (2 / 3)) : ℝ) : ℂ) = ((Real.sqrt (2 / 3) : ℝ) : ℂ) := by
     rw [← Complex.ofReal_mul]
@@ -861,7 +843,7 @@ private theorem tvec_aOpt_bOpt (k : Fin 4) :
       sqrt_two_thirds_mul_one_third]
   rw [choiVec_gateU_eq]
   ext i
-  simp only [tvec, aOpt, bOpt, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [kronVec, aOpt, bOpt, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   have hp : phC k * star (phC k) = 1 := phC_mul_star k
   calc (((Real.sqrt (Real.sqrt (2 / 3)) : ℝ) : ℂ) * gVec i.1 +
           phC k * ((Real.sqrt (Real.sqrt (1 / 3)) : ℝ) : ℂ) * hVec i.1) *
@@ -884,8 +866,8 @@ private theorem tvec_aOpt_bOpt (k : Fin 4) :
 
 /-- The exact four-product decomposition of `ρ(U) + (2√2 / 3) σ_*`. -/
 theorem sum_aOpt_bOpt_eq :
-    ((1 / 4 : ℝ) : ℝ) • ∑ k : Fin 4, vecMulVec (tvec (aOpt k) (bOpt k))
-        (star (tvec (aOpt k) (bOpt k))) =
+    ((1 / 4 : ℝ) : ℝ) • ∑ k : Fin 4, vecMulVec (kronVec (aOpt k) (bOpt k))
+        (star (kronVec (aOpt k) (bOpt k))) =
       rhoU + (2 * Real.sqrt 2 / 3 : ℝ) • sigOpt := by
   have h0 : phC 0 = 1 := rfl
   have h1 : phC 1 = Complex.I := rfl
@@ -898,7 +880,7 @@ theorem sum_aOpt_bOpt_eq :
     rw [Complex.star_def, Complex.conj_I]
   ext i j
   simp only [Matrix.smul_apply, Matrix.add_apply, Fin.sum_univ_four,
-    tvec_aOpt_bOpt, rhoU, sigOpt, vecMulVec_apply, Pi.add_apply, Pi.smul_apply, Pi.star_apply,
+    kronVec_aOpt_bOpt, rhoU, sigOpt, vecMulVec_apply, Pi.add_apply, Pi.smul_apply, Pi.star_apply,
     star_add, star_mul', hconj_c, smul_eq_mul, h0, h1, h2, h3, star_one, hconj_I,
     star_neg, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat]
   set c : ℂ := ((Real.sqrt (Real.sqrt 2 / 3) : ℝ) : ℂ)
@@ -927,8 +909,8 @@ theorem mix_sigOpt_mem : mix rhoU sigOpt (2 * Real.sqrt 2 / 3) ∈ Sep := by
           rw [h1, h2, sqrt_two_thirds_mul_one_third]
       _ = 1 + 2 * Real.sqrt 2 / 3 := by ring
   have hterm : ∀ k : Fin 4,
-      (1 / L ^ 2 : ℝ) • vecMulVec (tvec (aOpt k) (bOpt k))
-        (star (tvec (aOpt k) (bOpt k))) ∈ Sep := fun k => by
+      (1 / L ^ 2 : ℝ) • vecMulVec (kronVec (aOpt k) (bOpt k))
+        (star (kronVec (aOpt k) (bOpt k))) ∈ Sep := fun k => by
     refine subset_convexHull ℝ _
       ⟨(1 / L : ℝ) • vecMulVec (aOpt k) (star (aOpt k)),
        (1 / L : ℝ) • vecMulVec (bOpt k) (star (bOpt k)), ?_, ?_, ?_⟩
@@ -942,20 +924,20 @@ theorem mix_sigOpt_mem : mix rhoU sigOpt (2 * Real.sqrt 2 / 3) ∈ Sep := by
       have hLc : (L : ℂ) ≠ 0 := by exact_mod_cast hLpos.ne'
       simp only [L, Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_add] at hLc ⊢
       field_simp
-    · rw [Matrix.smul_kronecker, Matrix.kronecker_smul, smul_smul, ← vecMulVec_tvec]
+    · rw [Matrix.smul_kronecker, Matrix.kronecker_smul, smul_smul, ← vecMulVec_kronVec]
       congr 1
       field_simp
   have hconv : ∑ k : Fin 4, (1 / 4 : ℝ) •
-      ((1 / L ^ 2 : ℝ) • vecMulVec (tvec (aOpt k) (bOpt k))
-        (star (tvec (aOpt k) (bOpt k)))) ∈ Sep :=
+      ((1 / L ^ 2 : ℝ) • vecMulVec (kronVec (aOpt k) (bOpt k))
+        (star (kronVec (aOpt k) (bOpt k)))) ∈ Sep :=
     (convex_convexHull ℝ _).sum_mem (fun _ _ => by norm_num) (by norm_num) fun k _ => hterm k
   convert hconv using 1
   have h1 : ∑ k : Fin 4, (1 / 4 : ℝ) •
-        ((1 / L ^ 2 : ℝ) • vecMulVec (tvec (aOpt k) (bOpt k))
-          (star (tvec (aOpt k) (bOpt k)))) =
+        ((1 / L ^ 2 : ℝ) • vecMulVec (kronVec (aOpt k) (bOpt k))
+          (star (kronVec (aOpt k) (bOpt k)))) =
       (1 / (1 + 2 * Real.sqrt 2 / 3) : ℝ) •
-        ((1 / 4 : ℝ) • ∑ k : Fin 4, vecMulVec (tvec (aOpt k) (bOpt k))
-          (star (tvec (aOpt k) (bOpt k)))) := by
+        ((1 / 4 : ℝ) • ∑ k : Fin 4, vecMulVec (kronVec (aOpt k) (bOpt k))
+          (star (kronVec (aOpt k) (bOpt k)))) := by
     rw [Finset.smul_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [smul_smul, smul_smul, hLsq, mul_comm]
@@ -970,23 +952,23 @@ theorem stateRob_le_exact : stateRob rhoU ≤ 2 * Real.sqrt 2 / 3 :=
 /-- The vector `|v_-⟩ = (|g⟩|f⟩ - |h⟩|e⟩) / √2` whose partial-transpose projector certifies
 `R(ρ(U)) ≥ 2√2 / 3`. -/
 noncomputable def vMinus : Idx → ℂ :=
-  ((1 / Real.sqrt 2 : ℝ) : ℂ) • (tvec gVec fVec - tvec hVec eVec)
+  ((1 / Real.sqrt 2 : ℝ) : ℂ) • (kronVec gVec fVec - kronVec hVec eVec)
 
 /-- `|w_+⟩ = (|g⟩|e⟩ + |h⟩|f⟩) / √2`. -/
 noncomputable def wPlus : Idx → ℂ :=
-  ((1 / Real.sqrt 2 : ℝ) : ℂ) • (tvec gVec eVec + tvec hVec fVec)
+  ((1 / Real.sqrt 2 : ℝ) : ℂ) • (kronVec gVec eVec + kronVec hVec fVec)
 
 /-- `|w_-⟩ = (|g⟩|e⟩ - |h⟩|f⟩) / √2`. -/
 noncomputable def wMinus : Idx → ℂ :=
-  ((1 / Real.sqrt 2 : ℝ) : ℂ) • (tvec gVec eVec - tvec hVec fVec)
+  ((1 / Real.sqrt 2 : ℝ) : ℂ) • (kronVec gVec eVec - kronVec hVec fVec)
 
 /-- The exact witness `W_opt = Γ(|v_-⟩⟨v_-|)`. -/
 noncomputable def WOpt : Mat := gam (vecMulVec vMinus (star vMinus))
 
 /-- The rank-3 projection `|gf⟩⟨gf| + |he⟩⟨he| + |w_-⟩⟨w_-|`. -/
 noncomputable def P3 : Mat :=
-  vecMulVec (tvec gVec fVec) (star (tvec gVec fVec)) +
-    vecMulVec (tvec hVec eVec) (star (tvec hVec eVec)) +
+  vecMulVec (kronVec gVec fVec) (star (kronVec gVec fVec)) +
+    vecMulVec (kronVec hVec eVec) (star (kronVec hVec eVec)) +
     vecMulVec wMinus (star wMinus)
 
 private theorem WOpt_eq_spectral :
@@ -999,7 +981,7 @@ private theorem WOpt_eq_spectral :
   ext i j
   simp only [WOpt, P3, gam, Matrix.of_apply, Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply,
     vMinus, wPlus, wMinus, vecMulVec_apply, Pi.smul_apply, Pi.sub_apply, Pi.add_apply,
-    Pi.star_apply, star_smul, star_sub, star_add, tvec, star_mul',
+    Pi.star_apply, star_smul, star_sub, star_add, kronVec, star_mul',
     Complex.star_def, conj_gVec, conj_hVec, conj_eVec, conj_fVec, smul_eq_mul, Complex.real_smul,
     Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
   have hhalf' : (1 / (Real.sqrt 2 : ℂ)) * (1 / (Real.sqrt 2 : ℂ)) = (1 / 2 : ℂ) := by
@@ -1035,32 +1017,33 @@ private theorem P3_isHermitian : P3ᴴ = P3 := by
 
 private theorem P3_mul_self : P3 * P3 = P3 := by
   have hw_star : star wMinus = ((1 / Real.sqrt 2 : ℝ) : ℂ) •
-      (star (tvec gVec eVec) - star (tvec hVec fVec)) := by
+      (star (kronVec gVec eVec) - star (kronVec hVec fVec)) := by
     ext i; simp [wMinus]
-  have h11 : star (tvec gVec fVec) ⬝ᵥ tvec gVec fVec = 1 := by
-    rw [dot_tvec, dot_gVec_gVec, dot_fVec_fVec, mul_one]
-  have h22 : star (tvec hVec eVec) ⬝ᵥ tvec hVec eVec = 1 := by
-    rw [dot_tvec, dot_hVec_hVec, dot_eVec_eVec, mul_one]
-  have h12 : star (tvec gVec fVec) ⬝ᵥ tvec hVec eVec = 0 := by
-    rw [dot_tvec, dot_gVec_hVec, zero_mul]
-  have h21 : star (tvec hVec eVec) ⬝ᵥ tvec gVec fVec = 0 := by
-    rw [dot_tvec, dot_hVec_gVec, zero_mul]
-  have h13 : star (tvec gVec fVec) ⬝ᵥ wMinus = 0 := by
-    rw [wMinus, dotProduct_smul, dotProduct_sub, dot_tvec, dot_tvec,
+  have h11 : star (kronVec gVec fVec) ⬝ᵥ kronVec gVec fVec = 1 := by
+    rw [dotProduct_kronVec, dot_gVec_gVec, dot_fVec_fVec, mul_one]
+  have h22 : star (kronVec hVec eVec) ⬝ᵥ kronVec hVec eVec = 1 := by
+    rw [dotProduct_kronVec, dot_hVec_hVec, dot_eVec_eVec, mul_one]
+  have h12 : star (kronVec gVec fVec) ⬝ᵥ kronVec hVec eVec = 0 := by
+    rw [dotProduct_kronVec, dot_gVec_hVec, zero_mul]
+  have h21 : star (kronVec hVec eVec) ⬝ᵥ kronVec gVec fVec = 0 := by
+    rw [dotProduct_kronVec, dot_hVec_gVec, zero_mul]
+  have h13 : star (kronVec gVec fVec) ⬝ᵥ wMinus = 0 := by
+    rw [wMinus, dotProduct_smul, dotProduct_sub, dotProduct_kronVec, dotProduct_kronVec,
       dot_fVec_eVec, dot_gVec_hVec, mul_zero, zero_mul, sub_self, smul_zero]
-  have h23 : star (tvec hVec eVec) ⬝ᵥ wMinus = 0 := by
-    rw [wMinus, dotProduct_smul, dotProduct_sub, dot_tvec, dot_tvec,
+  have h23 : star (kronVec hVec eVec) ⬝ᵥ wMinus = 0 := by
+    rw [wMinus, dotProduct_smul, dotProduct_sub, dotProduct_kronVec, dotProduct_kronVec,
       dot_hVec_gVec, dot_eVec_fVec, mul_zero, zero_mul, sub_self, smul_zero]
-  have h31 : star wMinus ⬝ᵥ tvec gVec fVec = 0 := by
-    rw [hw_star, smul_dotProduct, sub_dotProduct, dot_tvec, dot_tvec,
+  have h31 : star wMinus ⬝ᵥ kronVec gVec fVec = 0 := by
+    rw [hw_star, smul_dotProduct, sub_dotProduct, dotProduct_kronVec, dotProduct_kronVec,
       dot_eVec_fVec, dot_hVec_gVec, mul_zero, zero_mul, sub_self, smul_zero]
-  have h32 : star wMinus ⬝ᵥ tvec hVec eVec = 0 := by
-    rw [hw_star, smul_dotProduct, sub_dotProduct, dot_tvec, dot_tvec,
+  have h32 : star wMinus ⬝ᵥ kronVec hVec eVec = 0 := by
+    rw [hw_star, smul_dotProduct, sub_dotProduct, dotProduct_kronVec, dotProduct_kronVec,
       dot_gVec_hVec, dot_fVec_eVec, mul_zero, zero_mul, sub_self, smul_zero]
   have h33 : star wMinus ⬝ᵥ wMinus = 1 := by
     rw [hw_star, wMinus, smul_dotProduct, dotProduct_smul, sub_dotProduct, dotProduct_sub,
-      dotProduct_sub, dot_tvec, dot_tvec, dot_tvec, dot_tvec,
-      dot_gVec_gVec, dot_eVec_eVec, dot_gVec_hVec, dot_hVec_gVec, dot_hVec_hVec, dot_fVec_fVec]
+      dotProduct_sub, dotProduct_kronVec, dotProduct_kronVec, dotProduct_kronVec,
+      dotProduct_kronVec, dot_gVec_gVec, dot_eVec_eVec, dot_gVec_hVec, dot_hVec_gVec,
+      dot_hVec_hVec, dot_fVec_fVec]
     simp only [smul_eq_mul, mul_one, zero_mul, sub_zero, zero_sub, sub_neg_eq_add,
       one_div, Complex.ofReal_inv]
     linear_combination inv_sqrt2_sq_add
@@ -1126,24 +1109,26 @@ private theorem witOpt_le_half_of_sep {σ : Mat} (hσ : σ ∈ Sep) : witOpt σ 
   linarith [show witOpt σ = (trace (WOpt * σ)).re from rfl]
 
 private theorem witOpt_rhoU : witOpt rhoU = -(Real.sqrt 2 / 3) := by
-  have hgf : star (tvec gVec fVec) ⬝ᵥ choiVec gateU = 0 := by
-    rw [choiVec_gateU_eq, dotProduct_add, dotProduct_smul, dotProduct_smul, dot_tvec, dot_tvec,
-      dot_fVec_eVec, dot_gVec_hVec, mul_zero, zero_mul, smul_zero, smul_zero, add_zero]
-  have hhe : star (tvec hVec eVec) ⬝ᵥ choiVec gateU = 0 := by
-    rw [choiVec_gateU_eq, dotProduct_add, dotProduct_smul, dotProduct_smul, dot_tvec, dot_tvec,
-      dot_hVec_gVec, dot_eVec_fVec, zero_mul, mul_zero, smul_zero, smul_zero, add_zero]
+  have hgf : star (kronVec gVec fVec) ⬝ᵥ choiVec gateU = 0 := by
+    rw [choiVec_gateU_eq, dotProduct_add, dotProduct_smul, dotProduct_smul, dotProduct_kronVec,
+      dotProduct_kronVec, dot_fVec_eVec, dot_gVec_hVec, mul_zero, zero_mul, smul_zero, smul_zero,
+      add_zero]
+  have hhe : star (kronVec hVec eVec) ⬝ᵥ choiVec gateU = 0 := by
+    rw [choiVec_gateU_eq, dotProduct_add, dotProduct_smul, dotProduct_smul, dotProduct_kronVec,
+      dotProduct_kronVec, dot_hVec_gVec, dot_eVec_fVec, zero_mul, mul_zero, smul_zero, smul_zero,
+      add_zero]
   have hwm_star : star wMinus = ((1 / Real.sqrt 2 : ℝ) : ℂ) •
-      (star (tvec gVec eVec) - star (tvec hVec fVec)) := by
+      (star (kronVec gVec eVec) - star (kronVec hVec fVec)) := by
     ext i; simp [wMinus]
   have hwp_star : star wPlus = ((1 / Real.sqrt 2 : ℝ) : ℂ) •
-      (star (tvec gVec eVec) + star (tvec hVec fVec)) := by
+      (star (kronVec gVec eVec) + star (kronVec hVec fVec)) := by
     ext i; simp [wPlus, mul_add]
   have hwm : star wMinus ⬝ᵥ choiVec gateU =
       ((1 / Real.sqrt 2 : ℝ) : ℂ) * (((Real.sqrt (2 / 3) : ℝ) : ℂ) -
         ((Real.sqrt (1 / 3) : ℝ) : ℂ)) := by
     rw [hwm_star, choiVec_gateU_eq, smul_dotProduct, sub_dotProduct, dotProduct_add, dotProduct_add,
       dotProduct_smul, dotProduct_smul, dotProduct_smul, dotProduct_smul,
-      dot_tvec, dot_tvec, dot_tvec, dot_tvec,
+      dotProduct_kronVec, dotProduct_kronVec, dotProduct_kronVec, dotProduct_kronVec,
       dot_gVec_gVec, dot_eVec_eVec, dot_gVec_hVec, dot_hVec_gVec, dot_hVec_hVec, dot_fVec_fVec]
     simp [smul_eq_mul]
   have hwp : star wPlus ⬝ᵥ choiVec gateU =
@@ -1151,20 +1136,20 @@ private theorem witOpt_rhoU : witOpt rhoU = -(Real.sqrt 2 / 3) := by
         ((Real.sqrt (1 / 3) : ℝ) : ℂ)) := by
     rw [hwp_star, choiVec_gateU_eq, smul_dotProduct, add_dotProduct, dotProduct_add, dotProduct_add,
       dotProduct_smul, dotProduct_smul, dotProduct_smul, dotProduct_smul,
-      dot_tvec, dot_tvec, dot_tvec, dot_tvec,
+      dotProduct_kronVec, dotProduct_kronVec, dotProduct_kronVec, dotProduct_kronVec,
       dot_gVec_gVec, dot_eVec_eVec, dot_gVec_hVec, dot_hVec_gVec, dot_hVec_hVec, dot_fVec_fVec]
     simp [smul_eq_mul]
   have hpsi_real : star (choiVec gateU) = choiVec gateU := by
     rw [choiVec_gateU_eq]
     ext i
-    simp [tvec, conj_gVec, conj_hVec, conj_eVec, conj_fVec]
+    simp [kronVec, conj_gVec, conj_hVec, conj_eVec, conj_fVec]
   have hdot_sym : ∀ u : Idx → ℂ, star u = u →
       star (choiVec gateU) ⬝ᵥ u = star u ⬝ᵥ choiVec gateU := fun u hu => by
     rw [hpsi_real, hu, dotProduct_comm]
   have hwm_r : star wMinus = wMinus := by
-    ext i; simp [wMinus, tvec, conj_gVec, conj_hVec, conj_eVec, conj_fVec]
+    ext i; simp [wMinus, kronVec, conj_gVec, conj_hVec, conj_eVec, conj_fVec]
   have hwp_r : star wPlus = wPlus := by
-    ext i; simp [wPlus, tvec, conj_gVec, conj_hVec, conj_eVec, conj_fVec, mul_add]
+    ext i; simp [wPlus, kronVec, conj_gVec, conj_hVec, conj_eVec, conj_fVec, mul_add]
   have htr : trace (WOpt * rhoU) = -((Real.sqrt 2 / 3 : ℝ) : ℂ) := by
     rw [WOpt_eq_spectral, P3, rhoU, Matrix.smul_mul, trace_smul, Matrix.sub_mul,
       Matrix.add_mul, Matrix.add_mul, trace_sub, trace_add, trace_add,

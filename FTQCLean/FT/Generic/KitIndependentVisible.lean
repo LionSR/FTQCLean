@@ -348,7 +348,9 @@ theorem exists_recorded (σ : SSh u) (p : σ.P)
   cases σ with
   | prep => exact h2 (ψ := fun a => if a = 0 then 1 else 0) (by simp) (fun x => by
       refine congrArg (place1 (0 : Fin 1)) (Matrix.ext fun a b => ?_)
-      simp only [ket0bra, of_apply]
+      have hk := Matrix.single_zero_one_apply
+      rw [hk]
+      simp only [of_apply]
       by_cases ha : a = 0 <;> by_cases hb : b = x <;> simp [ha, hb]) hR h
   | inj _ => exact h2 (ψ := magicAmp) sum_magicAmp (fun x => rfl) hR h
   | _ => exact h1 hR h

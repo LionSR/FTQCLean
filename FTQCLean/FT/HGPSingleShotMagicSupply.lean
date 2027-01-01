@@ -482,7 +482,8 @@ final basis of its block in that branch; that law is a probability law. This is
 those of the preparations elsewhere, the supplied towers being the towers whose support is part of
 the good event; their quality modulo the whole space and the quality of the Steane towers are taken
 with the least failure events (`PairTower.leastFail`). -/
-theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j)
+    ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
     (hε : ε + δ < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
@@ -634,7 +635,8 @@ block in that branch; that law is a probability law. This is `tvDist_physAdaptLa
 with the Steane towers of the preparations of the protocol as the menu, the identity pick in
 every branch, the towers of the pairs of `Mg` as the supplied towers and the stabilizers of the
 code on both blocks as their residual subspaces. -/
-theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j)
+    ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
     (hε : ε + δ < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
@@ -735,7 +737,8 @@ the encoding of `σ c` has halves of zero syndrome on its support
 bound treats the residual subspaces of both kinds of pairs alike. This is the marginal of the
 final read-outs of `tvDist_physAdaptLawG_suppliedRho_le` whose branches are the final bases chosen
 by the rule (`Phys.Spec.adaptFinal`). -/
-theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(FlipDecoder.nbr H j)
+    ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
     (hε : ε + δ < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)

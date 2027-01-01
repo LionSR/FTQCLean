@@ -194,7 +194,7 @@ noncomputable def seamGlue (Ψ : (SurfaceQubit m ⊕ SurfaceQubit m → F2) → 
 /-- The `X̄ X̄` string of the rough merge: the bottom row of the top patch and the top row of
 the bottom patch. -/
 def seamLogicalXX : RoughQubit m → F2 :=
-  glue m (xRow m (Fin.last m)) (xRow m 0) 0
+  glue m (Rect.xRow m m (Fin.last m)) (Rect.xRow m m 0) 0
 
 /-- **Membership in the seam-trivial subcode of the rough merge.** A difference `y - w` is an
 `X` vector of the merged patch vanishing on the seam if and only if `y` and `w` agree on the
@@ -203,8 +203,8 @@ seam and, for one `κ`, the top and bottom patches of `y` lie in the cosets of t
 theorem roughSplit_sub_iff (y w : RoughQubit m → F2) :
     (y - w ∈ (roughMergeCode m).C_X ∧ (y - w) ∘ seam m = 0) ↔
       y ∘ seam m = w ∘ seam m ∧ ∃ κ : F2,
-        y ∘ embTop m - (w ∘ embTop m + κ • xRow m (Fin.last m)) ∈ (surfaceCode m).C_X ∧
-        y ∘ embBot m - (w ∘ embBot m + κ • xRow m 0) ∈ (surfaceCode m).C_X := by
+        y ∘ embTop m - (w ∘ embTop m + κ • Rect.xRow m m (Fin.last m)) ∈ (surfaceCode m).C_X ∧
+        y ∘ embBot m - (w ∘ embBot m + κ • Rect.xRow m m 0) ∈ (surfaceCode m).C_X := by
   have hseam : (y - w) ∘ seam m = 0 ↔ ∀ j, (y - w) (seam m j) = 0 := funext_iff
   have hdiff : y - w = glue m (y ∘ embTop m - w ∘ embTop m) (y ∘ embBot m - w ∘ embBot m)
       (y ∘ seam m - w ∘ seam m) := by
@@ -217,10 +217,10 @@ theorem roughSplit_sub_iff (y w : RoughQubit m → F2) :
     obtain ⟨h1, h2, h3⟩ := h
     refine ⟨?_, κ, ?_, ?_⟩
     · simpa [sub_eq_zero] using h3
-    · have : y ∘ embTop m - (w ∘ embTop m + κ • xRow m (Fin.last m)) = u₁ := by
+    · have : y ∘ embTop m - (w ∘ embTop m + κ • Rect.xRow m m (Fin.last m)) = u₁ := by
         rw [← sub_sub, h1]; abel_nf
       rwa [this]
-    · have : y ∘ embBot m - (w ∘ embBot m + κ • xRow m 0) = u₂ := by
+    · have : y ∘ embBot m - (w ∘ embBot m + κ • Rect.xRow m m 0) = u₂ := by
         rw [← sub_sub, h2]; abel_nf
       rwa [this]
   · rintro ⟨hs, κ, h1, h2⟩
@@ -244,8 +244,8 @@ theorem seamProj_mulVec_roughMerge_cosetState (u w : RoughQubit m → F2)
     (hw : w - u ∈ (roughMergeCode m).C_X) :
     seamProj (seam m) (w ∘ seam m) *ᵥ (roughMergeCode m).cosetState u =
       seamGlue m (∑ κ : F2, tensorSum
-        ((surfaceCode m).cosetState (w ∘ embTop m + κ • xRow m (Fin.last m)))
-        ((surfaceCode m).cosetState (w ∘ embBot m + κ • xRow m 0))) (w ∘ seam m) := by
+        ((surfaceCode m).cosetState (w ∘ embTop m + κ • Rect.xRow m m (Fin.last m)))
+        ((surfaceCode m).cosetState (w ∘ embBot m + κ • Rect.xRow m m 0))) (w ∘ seam m) := by
   rw [seamProj_mulVec_cosetState _ _ _ u w hw rfl]
   funext y
   have huniv : (Finset.univ : Finset F2) = {0, 1} := by decide
@@ -272,11 +272,11 @@ theorem seamProj_mulVec_roughMerge_cosetState (u w : RoughQubit m → F2)
         · exact ⟨1, h⟩
     simp only [hs, true_and, ite_true, e, zero_smul, add_zero, one_smul]
     by_cases h0 : y ∘ embTop m - w ∘ embTop m ∈ (surfaceCode m).C_X <;>
-    by_cases h1 : y ∘ embTop m - (w ∘ embTop m + xRow m (Fin.last m)) ∈ (surfaceCode m).C_X
+    by_cases h1 : y ∘ embTop m - (w ∘ embTop m + Rect.xRow m m (Fin.last m)) ∈ (surfaceCode m).C_X
     · exact absurd (key _ _ _ h0 h1) hx
     all_goals
       by_cases h2 : y ∘ embBot m - w ∘ embBot m ∈ (surfaceCode m).C_X <;>
-      by_cases h3 : y ∘ embBot m - (w ∘ embBot m + xRow m 0) ∈ (surfaceCode m).C_X <;>
+      by_cases h3 : y ∘ embBot m - (w ∘ embBot m + Rect.xRow m m 0) ∈ (surfaceCode m).C_X <;>
       simp [h0, h1, h2, h3]
   · simp [hs]
 

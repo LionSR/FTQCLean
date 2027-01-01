@@ -39,7 +39,7 @@ section RelabelStab
 
 variable {κ κ' : Type*} [Fintype κ] [DecidableEq κ] [Fintype κ'] [DecidableEq κ']
 
-private theorem relabel_conj_mul (e : κ ≃ κ') (A B : Op κ) :
+private theorem relabel_conj_mul (e : κ ≃ κ') (A B : QubitOp κ) :
     (relabelMat e * A * (relabelMat e)ᴴ) * (relabelMat e * B * (relabelMat e)ᴴ) =
       relabelMat e * (A * B) * (relabelMat e)ᴴ := by
   have h1 : (relabelMat e * A * (relabelMat e)ᴴ) * (relabelMat e * B * (relabelMat e)ᴴ) =
@@ -49,20 +49,20 @@ private theorem relabel_conj_mul (e : κ ≃ κ') (A B : Op κ) :
   simp only [Matrix.mul_assoc]
 
 omit [Fintype κ'] [DecidableEq κ'] in
-private theorem relabel_conj_conjTranspose (e : κ ≃ κ') (A : Op κ) :
+private theorem relabel_conj_conjTranspose (e : κ ≃ κ') (A : QubitOp κ) :
     (relabelMat e * A * (relabelMat e)ᴴ)ᴴ = relabelMat e * Aᴴ * (relabelMat e)ᴴ := by
   rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
 
-theorem relabel_mem_pureStab (e : κ ≃ κ') {s : Op κ} (hs : s ∈ pureStab κ) :
+theorem relabel_mem_pureStab (e : κ ≃ κ') {s : QubitOp κ} (hs : s ∈ pureStab κ) :
     relabelMat e * s * (relabelMat e)ᴴ ∈ pureStab κ' := by
   obtain ⟨U, hU, rfl⟩ := hs
   refine ⟨relabelMat e * U * (relabelMat e)ᴴ, IsClifford.relabel e hU, ?_⟩
   rw [← zeroState_eq_relabel e, relabel_conj_conjTranspose, relabel_conj_mul, relabel_conj_mul]
 
 /-- Relabelling qubits preserves the stabilizer polytope `STAB`. -/
-theorem relabel_mem_stabSet (e : κ ≃ κ') {ρ : Op κ} (hρ : ρ ∈ stabSet κ) :
+theorem relabel_mem_stabSet (e : κ ≃ κ') {ρ : QubitOp κ} (hρ : ρ ∈ stabSet κ) :
     relabelMat e * ρ * (relabelMat e)ᴴ ∈ stabSet κ' := by
-  let f : Op κ →ₗ[ℝ] Op κ' :=
+  let f : QubitOp κ →ₗ[ℝ] QubitOp κ' :=
     { toFun := fun X => relabelMat e * X * (relabelMat e)ᴴ
       map_add' := fun X Y => by rw [Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun c X => by
@@ -74,7 +74,7 @@ theorem relabel_mem_stabSet (e : κ ≃ κ') {ρ : Op κ} (hρ : ρ ∈ stabSet 
   rintro _ ⟨s, hs, rfl⟩
   exact relabel_mem_pureStab e hs
 
-theorem relabel_symm_relabel (e : κ ≃ κ') (X : Op κ) :
+theorem relabel_symm_relabel (e : κ ≃ κ') (X : QubitOp κ) :
     relabelMat e.symm * (relabelMat e * X * (relabelMat e)ᴴ) * (relabelMat e.symm)ᴴ = X := by
   ext a b
   rw [relabelMat_mul_mul_conjTranspose_apply, relabelMat_mul_mul_conjTranspose_apply]
@@ -93,11 +93,11 @@ private def liftZeroVec {ι : Type*} (φ : (ι → F2) → ℂ) : (ι ⊕ Unit �
   fun c => if c (Sum.inr ()) = 0 then φ (c ∘ Sum.inl) else 0
 
 /-- The `|0⟩⟨0|`-projected block of an operator on `ι ⊕ Unit`. -/
-private def sliceZero {ι : Type*} (X : Op (ι ⊕ Unit)) : Op ι :=
+private def sliceZero {ι : Type*} (X : QubitOp (ι ⊕ Unit)) : QubitOp ι :=
   Matrix.of fun a b => X (Sum.elim a 0) (Sum.elim b 0)
 
 private theorem braket_liftZeroVec {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (φ : (ι → F2) → ℂ) (X : Op (ι ⊕ Unit)) :
+    (φ : (ι → F2) → ℂ) (X : QubitOp (ι ⊕ Unit)) :
     braket (liftZeroVec φ) X (liftZeroVec φ) = braket φ (sliceZero X) φ := by
   simp only [braket, dotProduct, mulVec, Pi.star_apply, liftZeroVec, sliceZero, Matrix.of_apply]
   let e : (ι ⊕ Unit → F2) ≃ (ι → F2) × F2 :=
@@ -132,7 +132,7 @@ private theorem braket_liftZeroVec {ι : Type*} [Fintype ι] [DecidableEq ι]
   · intro r _ hr; simp [hr]
   · simp
 
-private theorem sliceZero_tensorOp_zeroState {ι : Type*} (A : Op ι) :
+private theorem sliceZero_tensorOp_zeroState {ι : Type*} (A : QubitOp ι) :
     sliceZero (tensorOp A (zeroState Unit)) = A := by
   ext a b
   simp [sliceZero, tensorOp_apply, zeroState]
@@ -197,7 +197,7 @@ private noncomputable def evenSplitEquiv (ι : Type*) [Fintype ι] (hn : 3 ≤ F
 
 /-- Explicit bound magic state on any finite register `ι` of `n ≥ 3` qubits (odd or even):
 `ρ_B` when `n` is odd, and `ρ_B^{(n-1)} ⊗ |0⟩⟨0|` (relabelled to `ι`) when `n` is even. -/
-noncomputable def rhoBAll (ι : Type*) [Fintype ι] [DecidableEq ι] : Op ι :=
+noncomputable def rhoBAll (ι : Type*) [Fintype ι] [DecidableEq ι] : QubitOp ι :=
   if Odd (Fintype.card ι) then
     rhoB ι
   else if h : 3 ≤ Fintype.card ι then
@@ -244,8 +244,8 @@ satisfies `Re ⟨ψ|X|ψ⟩ ≤ (1 - ε) Tr X`. -/
 theorem bound_magic_every_n {ι : Type} [Fintype ι] [DecidableEq ι] (hn : 3 ≤ Fintype.card ι) :
     rhoBAll ι ∉ stabSet ι ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → F2) → ℂ),
-        star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab κ →
-        ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op κ, Reach (rhoBAll ι) κ X →
+        star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab κ →
+        ∃ ε : ℝ, 0 < ε ∧ ∀ X : QubitOp κ, Reach (rhoBAll ι) κ X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re :=
   ⟨rhoBAll_not_mem_stabSet hn, fun _ _ _ _ hψ hns =>
     Reach.exists_fidelity_gap_of_not_pureStab (rhoBAll_mem_boundSet hn) hψ hns⟩
@@ -256,15 +256,16 @@ multi-qubit pure non-stabilizer state `|ψ⟩⟨ψ|`. -/
 theorem bound_magic_exact_every_n {ι : Type} [Fintype ι] [DecidableEq ι]
     (hn : 3 ≤ Fintype.card ι) :
     rhoBAll ι ∉ stabSet ι ∧
-      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op κ), Reach (rhoBAll ι) κ X →
-        ∀ ψ : (κ → F2) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab κ →
-          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : QubitOp κ), Reach (rhoBAll ι) κ X →
+        ∀ ψ : (κ → F2) → ℂ, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab κ →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj ψ := by
   obtain ⟨hns, hall⟩ := bound_magic_every_n hn
   refine ⟨hns, fun κ _ _ X hX ψ hψ hψns c hc hEq => ?_⟩
   obtain ⟨ε, hε, hgap⟩ := hall κ ψ hψ hψns
   have hle := hgap X hX
-  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul, hψ, mul_one,
-    Complex.ofReal_re, trace_smul, trace_proj, hψ, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
+  rw [hEq, smul_mulVec, dotProduct_smul, pureProj_mulVec, hψ, one_smul, smul_eq_mul, hψ, mul_one,
+    Complex.ofReal_re, trace_smul, trace_pureProj, hψ, smul_eq_mul, mul_one,
+      Complex.ofReal_re] at hle
   nlinarith
 
 end BoundMagic

@@ -35,11 +35,11 @@ obtained from `deform_frame` for the dual code by transversal Hadamard. Growth i
 Fig. 7(d), is the composition of the two (`surfaceGrowBoth_frame`). Documented in
 `docs/paper-gaps/hfdv12_injection_growth.tex`.
 
-The patches are the rectangular planar codes `rectCode a b = HGP(H_a, H_b)` of the open
+The patches are the rectangular planar codes `Rect.code a b = HGP(H_a, H_b)` of the open
 repetition checks, with `a + 1` rows and `b + 1` columns of data qubits, `X̄` along the top row
 and `Z̄` along a column. The column growth adds a column on the right, where the `X̄` rows end
-(`surfaceCode m` to `rectCode m (m + 1)`); the row growth adds a row at the bottom, where the
-`Z̄` columns end (`rectCode a b` to `rectCode (a + 1) b`). The source draws the patch transposed,
+(`surfaceCode m` to `Rect.code m (m + 1)`); the row growth adds a row at the bottom, where the
+`Z̄` columns end (`Rect.code a b` to `Rect.code (a + 1) b`). The source draws the patch transposed,
 with `X̄` along a column. Faults are not modelled.
 
 ## Main declarations
@@ -685,106 +685,44 @@ section Rect
 
 variable (a b : ℕ)
 
-/-- The rectangular planar patch `HGP(H_a, H_b)` of two open repetition checks, with `X̄` along
-the rows and `Z̄` along the columns (`Planar.patch_book`). -/
-def rectCode : CSSCode (LatticeSurgery.Rect.Qubit a b) :=
-  CSSCode.hgp (openRepCheck a) (openRepCheck b)
-
 /-- The `X` checks of the rectangular patch, indexed by `Fin`. -/
 noncomputable def rectXChecks : Fin (Fintype.card (Fin a × Fin (b + 1))) →
-    LatticeSurgery.Rect.Qubit a b → F2 :=
+    HGP.OpenPatch.Qubit a b → F2 :=
   fun j => hgpHX (openRepCheck a) (openRepCheck b) ((Fintype.equivFin _).symm j)
 
 /-- The `Z` checks of the rectangular patch, indexed by `Fin`. -/
 noncomputable def rectZChecks : Fin (Fintype.card (Fin (a + 1) × Fin b)) →
-    LatticeSurgery.Rect.Qubit a b → F2 :=
+    HGP.OpenPatch.Qubit a b → F2 :=
   fun k => hgpHZ (openRepCheck a) (openRepCheck b) ((Fintype.equivFin _).symm k)
 
 theorem rectCode_C_X_eq :
-    (rectCode a b).C_X = LinearCode.ofGenerator (Matrix.of (rectXChecks a b)) := by
-  rw [rectCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.ofGenerator,
+    (Rect.code a b).C_X = LinearCode.ofGenerator (Matrix.of (rectXChecks a b)) := by
+  rw [Rect.code, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.ofGenerator,
     LinearCode.ofGenerator]
   congr 1
   exact ((Fintype.equivFin _).symm.surjective.range_comp _).symm
 
 theorem rectCode_C_Z_eq :
-    (rectCode a b).C_Z = LinearCode.ofGenerator (Matrix.of (rectZChecks a b)) := by
-  rw [rectCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.ofGenerator,
+    (Rect.code a b).C_Z = LinearCode.ofGenerator (Matrix.of (rectZChecks a b)) := by
+  rw [Rect.code, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.ofGenerator,
     LinearCode.ofGenerator]
   congr 1
   exact ((Fintype.equivFin _).symm.surjective.range_comp _).symm
 
 /-- The rectangular patch encodes one logical qubit. -/
-theorem numLogical_rectCode : (rectCode a b).toStabCode.numLogical = 1 := by
-  rw [rectCode, CSSCode.numLogical_hgp, finrank_ofCheck_openRepCheck,
+theorem numLogical_rectCode : (Rect.code a b).toStabCode.numLogical = 1 := by
+  rw [Rect.code, CSSCode.numLogical_hgp, finrank_ofCheck_openRepCheck,
     finrank_ofCheck_openRepCheck, finrank_ofCheck_openRepCheck_transpose]
   simp
 
-/-- The data qubits of column `c`. -/
-def gCol (c : Fin (b + 1)) : LatticeSurgery.Rect.Qubit a b → F2 :=
-  Sum.elim (fun p => if p.2 = c then 1 else 0) 0
-
-/-- The data qubits of row `r`. -/
-def gRow (r : Fin (a + 1)) : LatticeSurgery.Rect.Qubit a b → F2 :=
-  Sum.elim (fun p => if p.1 = r then 1 else 0) 0
-
-theorem gCol_dotProduct (c : Fin (b + 1)) (v : LatticeSurgery.Rect.Qubit a b → F2) :
-    gCol a b c ⬝ᵥ v = ∑ r, v (.inl (r, c)) := by
-  simp [gCol, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type]
-
-/-- Every data column is a logical `Z̄`. -/
-theorem gCol_mem_dual_C_X (c₀ : Fin (b + 1)) : gCol a b c₀ ∈ (rectCode a b).C_X.dual := by
-  rw [rectCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
-    LinearCode.mem_ofCheck]
-  funext ⟨i, c⟩
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-    hgpHX_apply_inl, gCol, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero,
-    Finset.sum_const_zero, add_zero]
-  have hswap : ∀ r : Fin (a + 1),
-      ∑ c' : Fin (b + 1), (if c = c' then openRepCheck a i r else 0) *
-        (if c' = c₀ then (1 : F2) else 0) =
-      if c = c₀ then openRepCheck a i r else 0 := fun r => by
-    rw [Finset.sum_eq_single c]
-    · by_cases hc : c = c₀ <;> simp [hc]
-    · intro c' _ hc'; simp [Ne.symm hc']
-    · intro h; exact absurd (Finset.mem_univ c) h
-  simp_rw [hswap]
-  by_cases hc : c = c₀
-  · simp only [hc, ↓reduceIte]
-    have := openRepCheck_mulVec_apply a (fun _ => 1) i
-    simp only [Matrix.mulVec, dotProduct, mul_one] at this
-    rw [this, F2.add_self]
-  · simp [hc]
-
-/-- Every data row is a logical `X̄`. -/
-theorem gRow_mem_dual_C_Z (r₀ : Fin (a + 1)) : gRow a b r₀ ∈ (rectCode a b).C_Z.dual := by
-  rw [rectCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
-    LinearCode.mem_ofCheck]
-  funext ⟨r', j⟩
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-    hgpHZ_apply_inl, gRow, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero,
-    Finset.sum_const_zero, add_zero]
-  rw [Finset.sum_eq_single r']
-  · by_cases h : r' = r₀
-    · simp only [h, ite_true, mul_one]
-      have := openRepCheck_mulVec_apply b (fun _ => 1) j
-      simp only [Matrix.mulVec, dotProduct, mul_one] at this
-      rw [this, F2.add_self]
-    · simp [h]
-  · intro r'' _ hr''; exact Finset.sum_eq_zero fun c _ => by simp [Ne.symm hr'']
-  · simp
-
-theorem gRow_dotProduct_gCol (r₀ : Fin (a + 1)) (c₀ : Fin (b + 1)) :
-    gRow a b r₀ ⬝ᵥ gCol a b c₀ = 1 := by
-  rw [dotProduct_comm, gCol_dotProduct, Finset.sum_eq_single r₀]
-  · simp [gRow]
-  · intro r _ hr; simp [gRow, hr]
-  · simp
+theorem zCol_dotProduct (c : Fin (b + 1)) (v : HGP.OpenPatch.Qubit a b → F2) :
+    Rect.zCol a b c ⬝ᵥ v = ∑ r, v (.inl (r, c)) := by
+  simp [Rect.zCol, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type]
 
 /-- The rectangular patch with `X̄` along the top row and `Z̄` along column `c₀`. -/
-noncomputable def rectBlock (c₀ : Fin (b + 1)) : LogicalBlock (LatticeSurgery.Rect.Qubit a b) :=
-  LogicalBlock.ofCSS (rectCode a b) (gRow a b 0) (gCol a b c₀) (gRow_mem_dual_C_Z a b 0)
-    (gCol_mem_dual_C_X a b c₀) (gRow_dotProduct_gCol a b 0 c₀)
+noncomputable def rectBlock (c₀ : Fin (b + 1)) : LogicalBlock (HGP.OpenPatch.Qubit a b) :=
+  LogicalBlock.ofCSS (Rect.code a b) (Rect.xRow a b 0) (Rect.zCol a b c₀) (Rect.xRow_mem_dual a b 0)
+    (Rect.zCol_mem_dual a b c₀) (Rect.xRow_dotProduct_zCol a b 0 c₀)
 
 end Rect
 
@@ -796,14 +734,14 @@ variable (m : ℕ)
 
 /-- The qubits of the planar patch grown by one column: data qubits `(r, c)` with `m + 2`
 columns and dual qubits `(i, j)` with `m + 1` columns. -/
-abbrev GrownQubit : Type := LatticeSurgery.Rect.Qubit m (m + 1)
+abbrev GrownQubit : Type := HGP.OpenPatch.Qubit m (m + 1)
 
 /-- The small patch sits in the left `m + 1` columns of the grown patch. -/
 def emb : SurfaceQubit m → GrownQubit m :=
   Sum.map (fun p => (p.1, p.2.castSucc)) (fun p => (p.1, p.2.castSucc))
 
 /-- The new column of data qubits. -/
-abbrev newCol : GrownQubit m → F2 := gCol m (m + 1) (Fin.last (m + 1))
+abbrev newCol : GrownQubit m → F2 := Rect.zCol m (m + 1) (Fin.last (m + 1))
 
 /-! #### The operator identity -/
 
@@ -815,11 +753,11 @@ def newFace (r : Fin (m + 1)) : GrownQubit m → F2 :=
 strings: their sum is the old right column plus the new column (the dual qubits cancel in
 pairs). -/
 theorem newFaces_sum :
-    ∑ r, newFace m r = gCol m (m + 1) (Fin.last m).castSucc + newCol m := by
+    ∑ r, newFace m r = Rect.zCol m (m + 1) (Fin.last m).castSucc + newCol m := by
   funext q
   rcases q with ⟨r', c⟩ | ⟨i, j⟩
   · simp only [newFace, Finset.sum_apply, hgpHZ_apply_inl, Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte, Pi.add_apply, gCol, Sum.elim_inl]
+      ↓reduceIte, Pi.add_apply, Rect.zCol, Sum.elim_inl]
     simp only [openRepCheck, Matrix.of_apply, Fin.ext_iff, Fin.val_castSucc, Fin.val_last]
     have hc := c.isLt
     by_cases h1 : c.val = m
@@ -827,7 +765,7 @@ theorem newFaces_sum :
     · by_cases h2 : c.val = m + 1
       · simp [h2]
       · simp [h1, h2]
-  · simp only [newFace, Finset.sum_apply, hgpHZ_apply_inr, Pi.add_apply, gCol, Sum.elim_inr,
+  · simp only [newFace, Finset.sum_apply, hgpHZ_apply_inr, Pi.add_apply, Rect.zCol, Sum.elim_inr,
       Pi.zero_apply, add_zero]
     split_ifs
     · have := openRepCheck_mulVec_apply m (fun _ => 1) i
@@ -848,16 +786,16 @@ product of the new face checks is `Z` on the old right column (the logical `Z̄`
 patch, carried into the grown patch) times `Z` on the new column. -/
 theorem prod_newFaces :
     (List.ofFn fun r => (Pauli.ofZ (newFace m r) : Pauli (GrownQubit m))).prod =
-      Pauli.ofZ (gCol m (m + 1) (Fin.last m).castSucc) * Pauli.ofZ (newCol m) := by
+      Pauli.ofZ (Rect.zCol m (m + 1) (Fin.last m).castSucc) * Pauli.ofZ (newCol m) := by
   rw [← ofZ_sum, newFaces_sum, GenPauli.ofZ_add]
 
 /-- The old right column of the grown patch is the logical `Z̄` of the small patch on the
 embedded qubits, and vanishes on the new qubits. -/
-theorem gCol_castSucc_comp_emb (c : Fin (m + 1)) :
-    gCol m (m + 1) c.castSucc ∘ emb m =
+theorem zCol_castSucc_comp_emb (c : Fin (m + 1)) :
+    Rect.zCol m (m + 1) c.castSucc ∘ emb m =
       Sum.elim (fun p : Fin (m + 1) × Fin (m + 1) => if p.2 = c then (1 : F2) else 0) 0 := by
   funext q
-  rcases q with ⟨r, c'⟩ | ⟨i, j⟩ <;> simp [gCol, emb, Fin.castSucc_inj]
+  rcases q with ⟨r, c'⟩ | ⟨i, j⟩ <;> simp [Rect.zCol, emb, Fin.castSucc_inj]
 
 /-! #### The printed growth: new qubits in `|0⟩` -/
 
@@ -869,12 +807,12 @@ theorem emb_injective : Function.Injective (emb m) := by
 
 /-- The new column vanishes on the small patch. -/
 theorem newCol_emb (q : SurfaceQubit m) : newCol m (emb m q) = 0 := by
-  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [gCol, emb, Fin.castSucc_ne_last]
+  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [Rect.zCol, emb, Fin.castSucc_ne_last]
 
 theorem commute_newCol_rectXChecks (j : Fin (Fintype.card (Fin m × Fin (m + 1 + 1)))) :
     Commute (Pauli.toMatrix (Pauli.ofZ (newCol m)))
       (Pauli.toMatrix (Pauli.ofX (rectXChecks m (m + 1) j))) :=
-  commute_toMatrix_ofZ_ofX (LinearCode.mem_dual.1 (gCol_mem_dual_C_X m (m + 1) _) _
+  commute_toMatrix_ofZ_ofX (LinearCode.mem_dual.1 (Rect.zCol_mem_dual m (m + 1) _) _
     (rectCode_C_X_eq m (m + 1) ▸ LinearCode.row_mem_ofGenerator _ j) |>.symm.trans
       (dotProduct_comm _ _)
     |>.symm)
@@ -973,20 +911,20 @@ theorem rectXChecks_mem_extW (j : Fin (Fintype.card (Fin m × Fin (m + 1 + 1))))
     rw [e, surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X]
     exact LinearCode.row_mem_ofGenerator _ _
 
-theorem gRow_comp_emb : gRow m (m + 1) 0 ∘ emb m = xRow m 0 := by
+theorem xRow_comp_emb : Rect.xRow m (m + 1) 0 ∘ emb m = Rect.xRow m m 0 := by
   funext q
-  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [gRow, xRow, emb]
+  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [Rect.xRow, emb]
 
-theorem gCol_zero_dotProduct_eq_zero (w : GrownQubit m → F2) (hw : w ∈ extW m) :
-    gCol m (m + 1) 0 ⬝ᵥ w = 0 := by
+theorem zCol_zero_dotProduct_eq_zero (w : GrownQubit m → F2) (hw : w ∈ extW m) :
+    Rect.zCol m (m + 1) 0 ⬝ᵥ w = 0 := by
   have h := LinearCode.mem_dual.1 (surfaceZLogLeft_mem_dual_C_X m) _ hw
-  rw [gCol_dotProduct, ← h]
+  rw [zCol_dotProduct, ← h]
   simp [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, surfaceZLogLeft, emb]
 
 theorem plusPad_ket (a : F2) :
     plusPad m ((rowBlock m 0).ket a) =
       ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ •
-        cosetW (extW m) (if a = 0 then 0 else gRow m (m + 1) 0) := by
+        cosetW (extW m) (if a = 0 then 0 else Rect.xRow m (m + 1) 0) := by
   funext y
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [plusPad, rowBlock, LogicalBlock.ket_zero, Pi.smul_apply, cosetW, ↓reduceIte]
@@ -1002,8 +940,8 @@ theorem plusPad_ket (a : F2) :
   · rw [rowBlock, LogicalBlock.ofCSS_ket_one]
     simp only [plusPad, Pi.smul_apply, cosetW, CSSCode.cosetState,
       show (1 : F2) ≠ 0 by decide, ↓reduceIte]
-    have e : y ∘ emb m - xRow m 0 = (y + gRow m (m + 1) 0) ∘ emb m := by
-      rw [Function.comp_def, Function.comp_def, ← gRow_comp_emb]
+    have e : y ∘ emb m - Rect.xRow m m 0 = (y + Rect.xRow m (m + 1) 0) ∘ emb m := by
+      rw [Function.comp_def, Function.comp_def, ← xRow_comp_emb]
       funext q
       simp [sub_eq_add_neg]
     rw [e, mem_extW]
@@ -1024,7 +962,7 @@ theorem surfaceGrow_frame (α β : ℂ) (sX : Fin (Fintype.card (Fin m × Fin (m
             β • (rectBlock m (m + 1) (Fin.last (m + 1))).ket 1)) := by
   have hin : plusPad m (α • (rowBlock m 0).ket 0 + β • (rowBlock m 0).ket 1) =
       ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ •
-        (α • cosetW (extW m) 0 + β • cosetW (extW m) (gRow m (m + 1) 0)) := by
+        (α • cosetW (extW m) 0 + β • cosetW (extW m) (Rect.xRow m (m + 1) 0)) := by
     have e0 := plusPad_ket m 0
     have e1 := plusPad_ket m 1
     simp only [show (1 : F2) ≠ 0 by decide, ↓reduceIte] at e0 e1
@@ -1036,9 +974,9 @@ theorem surfaceGrow_frame (α β : ℂ) (sX : Fin (Fintype.card (Fin m × Fin (m
     ring
   obtain ⟨w, c, hwc⟩ := deform_frame (rectXChecks m (m + 1)) (rectZChecks m (m + 1))
     (rectCode_C_X_eq m (m + 1)) (rectCode_C_Z_eq m (m + 1)) (extW m) (rectXChecks_mem_extW m)
-    (gRow m (m + 1) 0) (gCol m (m + 1) 0) (gRow_mem_dual_C_Z m (m + 1) 0)
-    (gCol_mem_dual_C_X m (m + 1) 0) (gRow_dotProduct_gCol m (m + 1) 0 0)
-    (gCol_zero_dotProduct_eq_zero m) (numLogical_rectCode m (m + 1)) α β sX sZ
+    (Rect.xRow m (m + 1) 0) (Rect.zCol m (m + 1) 0) (Rect.xRow_mem_dual m (m + 1) 0)
+    (Rect.zCol_mem_dual m (m + 1) 0) (Rect.xRow_dotProduct_zCol m (m + 1) 0 0)
+    (zCol_zero_dotProduct_eq_zero m) (numLogical_rectCode m (m + 1)) α β sX sZ
   refine ⟨w, ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ * c, ?_⟩
   rw [hin, Matrix.mulVec_smul, Matrix.mulVec_smul, hwc, smul_smul]
   rfl
@@ -1052,7 +990,7 @@ section RowGrowth
 variable (a b : ℕ)
 
 /-- The rectangle sits in the top `a + 1` rows of the rectangle grown by one row. -/
-def rowEmb : LatticeSurgery.Rect.Qubit a b → LatticeSurgery.Rect.Qubit (a + 1) b :=
+def rowEmb : HGP.OpenPatch.Qubit a b → HGP.OpenPatch.Qubit (a + 1) b :=
   Sum.map (fun p => (p.1.castSucc, p.2)) (fun p => (p.1.castSucc, p.2))
 
 theorem rowEmb_injective : Function.Injective (rowEmb a b) := by
@@ -1061,19 +999,20 @@ theorem rowEmb_injective : Function.Injective (rowEmb a b) := by
     simp only [Prod.mk.injEq, Fin.castSucc_inj] at h
     exact Prod.ext h.1 h.2
 
-theorem gCol_comp_rowEmb (c : Fin (b + 1)) : gCol (a + 1) b c ∘ rowEmb a b = gCol a b c := by
+theorem zCol_comp_rowEmb (c : Fin (b + 1)) : Rect.zCol (a + 1) b c ∘ rowEmb a b = Rect.zCol a b c :=
+    by
   funext q
-  rcases q with ⟨r, c'⟩ | ⟨i, j⟩ <;> simp [gCol, rowEmb]
+  rcases q with ⟨r, c'⟩ | ⟨i, j⟩ <;> simp [Rect.zCol, rowEmb]
 
-theorem gRow_comp_rowEmb : gRow (a + 1) b 0 ∘ rowEmb a b = gRow a b 0 := by
+theorem xRow_comp_rowEmb : Rect.xRow (a + 1) b 0 ∘ rowEmb a b = Rect.xRow a b 0 := by
   funext q
-  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [gRow, rowEmb]
+  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp [Rect.xRow, rowEmb]
 
 /-- The top row of the grown rectangle vanishes on the new row. -/
-theorem gRow_mem_zeroOff : gRow (a + 1) b 0 ∈ zeroOff (rowEmb a b) := by
+theorem xRow_mem_zeroOff : Rect.xRow (a + 1) b 0 ∈ zeroOff (rowEmb a b) := by
   intro q hq
   rcases q with ⟨r, c⟩ | ⟨i, j⟩
-  · simp only [gRow, Sum.elim_inl, ite_eq_right_iff]
+  · simp only [Rect.xRow, Sum.elim_inl, ite_eq_right_iff]
     rintro rfl
     exact absurd ⟨.inl (0, c), by simp [rowEmb]⟩ hq
   · rfl
@@ -1081,12 +1020,12 @@ theorem gRow_mem_zeroOff : gRow (a + 1) b 0 ∈ zeroOff (rowEmb a b) := by
 /-- The `Z` checks of the grown rectangle restrict to `Z` checks of the small one, or to `0` (the
 faces of the new row). -/
 theorem rectZChecks_comp_rowEmb_mem (k : Fin (Fintype.card (Fin (a + 1 + 1) × Fin b))) :
-    rectZChecks (a + 1) b k ∘ rowEmb a b ∈ (rectCode a b).C_Z := by
+    rectZChecks (a + 1) b k ∘ rowEmb a b ∈ (Rect.code a b).C_Z := by
   rw [rectZChecks]
   obtain ⟨r, j⟩ := (Fintype.equivFin (Fin (a + 1 + 1) × Fin b)).symm k
   induction r using Fin.lastCases with
   | last =>
-    convert (rectCode a b).C_Z.zero_mem
+    convert (Rect.code a b).C_Z.zero_mem
     funext q
     rcases q with ⟨r', c⟩ | ⟨i, j'⟩
     · simp only [rowEmb, Function.comp_apply, Sum.map_inl, hgpHZ_apply_inl, Pi.zero_apply]
@@ -1111,7 +1050,7 @@ theorem rectZChecks_comp_rowEmb_mem (k : Fin (Fintype.card (Fin (a + 1 + 1) × F
         split_ifs
         · simp [openRepCheck]
         · rfl
-    rw [e, rectCode, CSSCode.hgp, CSSCode.ofCheck_C_Z]
+    rw [e, Rect.code, CSSCode.hgp, CSSCode.ofCheck_C_Z]
     exact LinearCode.row_mem_ofGenerator _ _
 
 /-- **Growth past the ends of the `Z̄` strings, with every new qubit in `|0⟩`** (Horsman et al.,
@@ -1125,33 +1064,34 @@ outcomes. -/
 theorem rowGrow_frame (c₀ : Fin (b + 1)) (α β : ℂ)
     (sX : Fin (Fintype.card (Fin (a + 1) × Fin (b + 1))) → F2)
     (sZ : Fin (Fintype.card (Fin (a + 1 + 1) × Fin b)) → F2) :
-    ∃ (w : LatticeSurgery.Rect.Qubit (a + 1) b → F2) (c : ℂ),
+    ∃ (w : HGP.OpenPatch.Qubit (a + 1) b → F2) (c : ℂ),
       AncillaMeas.synProj (fun k => Pauli.ofZ (rectZChecks (a + 1) b k)) sZ *ᵥ
           (AncillaMeas.synProj (fun j => Pauli.ofX (rectXChecks (a + 1) b j)) sX *ᵥ
             zeroExt (rowEmb a b) (α • (rectBlock a b c₀).ket 0 + β • (rectBlock a b c₀).ket 1)) =
         c • (Pauli.toMatrix (Pauli.ofZ w) *ᵥ
           (α • (rectBlock (a + 1) b c₀).ket 0 + β • (rectBlock (a + 1) b c₀).ket 1)) := by
   set e := rowEmb a b
-  set U : Submodule F2 (LatticeSurgery.Rect.Qubit (a + 1) b → F2) :=
-    (rectCode a b).C_X.comap (LinearMap.funLeft F2 F2 e) ⊓ zeroOff e with hUdef
+  set U : Submodule F2 (HGP.OpenPatch.Qubit (a + 1) b → F2) :=
+    (Rect.code a b).C_X.comap (LinearMap.funLeft F2 F2 e) ⊓ zeroOff e with hUdef
   have hin : zeroExt e (α • (rectBlock a b c₀).ket 0 + β • (rectBlock a b c₀).ket 1) =
-      ((Real.sqrt (Nat.card (rectCode a b).C_X) : ℝ) : ℂ)⁻¹ •
-        (α • cosetW U 0 + β • cosetW U (gRow (a + 1) b 0)) := by
+      ((Real.sqrt (Nat.card (Rect.code a b).C_X) : ℝ) : ℂ)⁻¹ •
+        (α • cosetW U 0 + β • cosetW U (Rect.xRow (a + 1) b 0)) := by
     rw [rectBlock, ofCSS_ket_add, zeroExt_smul, zeroExt_add, zeroExt_smul, zeroExt_smul,
       zeroExt_cosetW e _ (u := 0) (zeroOff e).zero_mem rfl,
-      zeroExt_cosetW e _ (gRow_mem_zeroOff a b) (gRow_comp_rowEmb a b)]
-  have hU : U ≤ (rectCode (a + 1) b).C_Z.dual := fun y hy =>
+      zeroExt_cosetW e _ (xRow_mem_zeroOff a b) (xRow_comp_rowEmb a b)]
+  have hU : U ≤ (Rect.code (a + 1) b).C_Z.dual := fun y hy =>
     (mem_dual_C_Z_iff_checks (rectZChecks (a + 1) b) (rectCode_C_Z_eq (a + 1) b) y).2 fun k => by
       rw [dotProduct_eq_comp e (rowEmb_injective a b) hy.2]
-      exact LinearCode.mem_dual.1 ((rectCode a b).orth hy.1) _ (rectZChecks_comp_rowEmb_mem a b k)
-  have hzU : ∀ u ∈ U, gCol (a + 1) b c₀ ⬝ᵥ u = 0 := fun u hu => by
-    rw [dotProduct_eq_comp e (rowEmb_injective a b) hu.2, gCol_comp_rowEmb, dotProduct_comm]
-    exact LinearCode.mem_dual.1 (gCol_mem_dual_C_X a b c₀) _ hu.1
+      exact LinearCode.mem_dual.1 ((Rect.code a b).orth hy.1) _ (rectZChecks_comp_rowEmb_mem a b k)
+  have hzU : ∀ u ∈ U, Rect.zCol (a + 1) b c₀ ⬝ᵥ u = 0 := fun u hu => by
+    rw [dotProduct_eq_comp e (rowEmb_injective a b) hu.2, zCol_comp_rowEmb, dotProduct_comm]
+    exact LinearCode.mem_dual.1 (Rect.zCol_mem_dual a b c₀) _ hu.1
   obtain ⟨w, c, hwc⟩ := deform_frame_zero (rectXChecks (a + 1) b) (rectZChecks (a + 1) b)
-    (rectCode_C_X_eq (a + 1) b) (rectCode_C_Z_eq (a + 1) b) (gRow (a + 1) b 0) (gCol (a + 1) b c₀)
-    (gRow_mem_dual_C_Z (a + 1) b 0) (gCol_mem_dual_C_X (a + 1) b c₀)
-    (gRow_dotProduct_gCol (a + 1) b 0 c₀) (numLogical_rectCode (a + 1) b) U hU hzU α β sX sZ
-  refine ⟨w, ((Real.sqrt (Nat.card (rectCode a b).C_X) : ℝ) : ℂ)⁻¹ * c, ?_⟩
+    (rectCode_C_X_eq (a + 1) b) (rectCode_C_Z_eq (a + 1) b) (Rect.xRow (a + 1) b 0)
+        (Rect.zCol (a + 1) b c₀)
+    (Rect.xRow_mem_dual (a + 1) b 0) (Rect.zCol_mem_dual (a + 1) b c₀)
+    (Rect.xRow_dotProduct_zCol (a + 1) b 0 c₀) (numLogical_rectCode (a + 1) b) U hU hzU α β sX sZ
+  refine ⟨w, ((Real.sqrt (Nat.card (Rect.code a b).C_X) : ℝ) : ℂ)⁻¹ * c, ?_⟩
   rw [hin, Matrix.mulVec_smul, Matrix.mulVec_smul, hwc, smul_smul]
   rfl
 
@@ -1167,7 +1107,7 @@ and the right column). Start from the planar patch of distance `m + 1` holding
 result by one row past the ends of its `Z̄` columns with the new qubits, the corner included, in
 `|0⟩`, and measure the `X` checks and then the `Z` checks (`rowGrow_frame`). Every outcome branch
 is `c X(w_X) Z(w_Z) (α|0̄⟩ + β|1̄⟩)` in the planar patch of distance `m + 2`
-(`rectCode (m + 1) (m + 1)`, which is `surfaceCode (m + 1)`), with `X̄` along the top row and
+(`Rect.code (m + 1) (m + 1)`, which is `surfaceCode (m + 1)`), with `X̄` along the top row and
 `Z̄` along the new column: the logical state is preserved up to a Pauli frame chosen by the
 outcomes. -/
 theorem surfaceGrowBoth_frame (m : ℕ) (α β : ℂ)
@@ -1175,7 +1115,7 @@ theorem surfaceGrowBoth_frame (m : ℕ) (α β : ℂ)
     (sZ₁ : Fin (Fintype.card (Fin (m + 1) × Fin (m + 1))) → F2)
     (sX₂ : Fin (Fintype.card (Fin (m + 1) × Fin (m + 1 + 1))) → F2)
     (sZ₂ : Fin (Fintype.card (Fin (m + 1 + 1) × Fin (m + 1))) → F2) :
-    ∃ (wX wZ : LatticeSurgery.Rect.Qubit (m + 1) (m + 1) → F2) (c : ℂ),
+    ∃ (wX wZ : HGP.OpenPatch.Qubit (m + 1) (m + 1) → F2) (c : ℂ),
       AncillaMeas.synProj (fun k => Pauli.ofZ (rectZChecks (m + 1) (m + 1) k)) sZ₂ *ᵥ
           (AncillaMeas.synProj (fun j => Pauli.ofX (rectXChecks (m + 1) (m + 1) j)) sX₂ *ᵥ
             zeroExt (rowEmb m (m + 1))

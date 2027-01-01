@@ -44,7 +44,7 @@ theorem Pool.seen {atTime : I → ℕ} {Z : I → Region K r n k}
 
 namespace Standby
 
-variable (P : Plant K r n k t (d + 1)) (c : Retry) (u : Label)
+variable (P : Plant K r n k t (d + 1)) (c : Retry) (u : QRM15Point)
     (A B : Parcel K r n k (t + duration K d)) (e : Parcel.Same b A B)
     (h : A.net.region ⊆ (P.sub c u).region) (g : B.net.region ⊆ (P.sub c u).region)
 

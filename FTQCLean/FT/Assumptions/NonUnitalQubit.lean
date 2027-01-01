@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.FT.UpperBounds
 
@@ -90,9 +91,6 @@ open scoped ComplexOrder
 
 namespace NonUnitalQubit
 
-/-- Operators on one qubit. -/
-abbrev M2 := Matrix (ZMod 2) (ZMod 2) ℂ
-
 /-! ### The Hilbert-Schmidt norm: two identities -/
 
 section HS
@@ -148,10 +146,10 @@ end HS
 
 /-- A positive, trace-preserving, Hermiticity-preserving linear map on a qubit (every quantum
 channel is one, `isPosTP_map`). -/
-structure IsPosTP (Φ : M2 →ₗ[ℂ] M2) : Prop where
+structure IsPosTP (Φ : QubitMat →ₗ[ℂ] QubitMat) : Prop where
   trace_map : ∀ X, (Φ X).trace = X.trace
-  posSemidef_map : ∀ ρ : M2, ρ.PosSemidef → (Φ ρ).PosSemidef
-  conjTranspose_map : ∀ X : M2, (Φ X)ᴴ = Φ Xᴴ
+  posSemidef_map : ∀ ρ : QubitMat, ρ.PosSemidef → (Φ ρ).PosSemidef
+  conjTranspose_map : ∀ X : QubitMat, (Φ X)ᴴ = Φ Xᴴ
 
 /-- Every quantum channel on a qubit (a trace-preserving Kraus family) is a positive
 trace-preserving map. -/
@@ -165,14 +163,14 @@ theorem isPosTP_map {K : KrausFamily (ZMod 2) (ZMod 2)} (hK : K.IsTP) : IsPosTP 
       conjTranspose_conjTranspose, Matrix.mul_assoc]
 
 /-- The maximally mixed state `I / 2`. -/
-noncomputable def half : M2 := (1 / 2 : ℂ) • 1
+noncomputable def half : QubitMat := (1 / 2 : ℂ) • 1
 
 /-- The image `Φ (I / 2)` of the maximally mixed state; `Φ` is unital when it is `I / 2`. -/
-noncomputable def center (Φ : M2 →ₗ[ℂ] M2) : M2 := Φ half
+noncomputable def center (Φ : QubitMat →ₗ[ℂ] QubitMat) : QubitMat := Φ half
 
 /-- **The contraction factor** of a qubit map: `1 - 2 ‖Φ (I / 2) - I / 2‖²`. In Bloch
 coordinates, `Φ (I / 2) = (I + t · σ) / 2` and the factor is `1 - |t| ^ 2`. -/
-noncomputable def factor (Φ : M2 →ₗ[ℂ] M2) : ℝ := 1 - 2 * hsNormSq (center Φ - half)
+noncomputable def factor (Φ : QubitMat →ₗ[ℂ] QubitMat) : ℝ := 1 - 2 * hsNormSq (center Φ - half)
 
 theorem trace_half : half.trace = 1 := by
   simp [half]
@@ -181,7 +179,7 @@ theorem half_conjTranspose : halfᴴ = half := by
   simp [half, conjTranspose_smul]
 
 /-- For a matrix of trace one, `‖τ‖² = ‖τ - I / 2‖² + 1 / 2`. -/
-theorem hsNormSq_eq_of_trace_eq_one {τ : M2} (hτ : τ.trace = 1) (hτh : τᴴ = τ) :
+theorem hsNormSq_eq_of_trace_eq_one {τ : QubitMat} (hτ : τ.trace = 1) (hτh : τᴴ = τ) :
     hsNormSq τ = hsNormSq (τ - half) + 1 / 2 := by
   rw [trace_qubit] at hτ
   have h0 : (τ 0 0).im = 0 := by
@@ -199,7 +197,7 @@ theorem hsNormSq_eq_of_trace_eq_one {τ : M2} (hτ : τ.trace = 1) (hτh : τᴴ
 
 /-! ### The square of a Hermitian traceless qubit operator -/
 
-theorem herm_entries {X : M2} (hX : Xᴴ = X) :
+theorem herm_entries {X : QubitMat} (hX : Xᴴ = X) :
     X 1 0 = star (X 0 1) ∧ star (X 0 0) = X 0 0 ∧ star (X 1 1) = X 1 1 := by
   refine ⟨?_, ?_, ?_⟩
   · have := congrFun (congrFun hX 1) 0
@@ -211,7 +209,7 @@ theorem herm_entries {X : M2} (hX : Xᴴ = X) :
 
 /-- A Hermitian traceless qubit operator squares to a multiple of the identity:
 `X ^ 2 = (‖X‖² / 2) I`. -/
-theorem mul_self_eq {X : M2} (hX : Xᴴ = X) (htr : X.trace = 0) :
+theorem mul_self_eq {X : QubitMat} (hX : Xᴴ = X) (htr : X.trace = 0) :
     X * X = ((hsNormSq X / 2 : ℝ) : ℂ) • 1 := by
   obtain ⟨h10, h00, h11⟩ := herm_entries hX
   rw [trace_qubit] at htr
@@ -238,12 +236,12 @@ theorem mul_self_eq {X : M2} (hX : Xᴴ = X) (htr : X.trace = 0) :
   · linear_combination (-1 : ℂ) * hn0 - hn1
 
 /-- A Hermitian idempotent is positive semidefinite. -/
-theorem posSemidef_of_idem {P : M2} (hP : Pᴴ = P) (hPP : P * P = P) : P.PosSemidef := by
+theorem posSemidef_of_idem {P : QubitMat} (hP : Pᴴ = P) (hPP : P * P = P) : P.PosSemidef := by
   have := Matrix.posSemidef_conjTranspose_mul_self P
   rwa [hP, hPP] at this
 
 /-- `(1 + s Y) / 2` is a projection when `Y ^ 2 = 1` and `s ^ 2 = 1`. -/
-theorem idem_of_sq {Y : M2} (hYY : Y * Y = 1) {s : ℂ} (hs : s * s = 1) :
+theorem idem_of_sq {Y : QubitMat} (hYY : Y * Y = 1) {s : ℂ} (hs : s * s = 1) :
     ((1 / 2 : ℂ) • (1 + s • Y)) * ((1 / 2 : ℂ) • (1 + s • Y)) = (1 / 2 : ℂ) • (1 + s • Y) := by
   have h : (1 + s • Y) * (1 + s • Y) = (2 : ℂ) • (1 + s • Y) := by
     rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
@@ -252,16 +250,16 @@ theorem idem_of_sq {Y : M2} (hYY : Y * Y = 1) {s : ℂ} (hs : s * s = 1) :
   rw [smul_mul_smul_comm, h, smul_smul]
   norm_num
 
-theorem conjTranspose_proj {Y : M2} (hY : Yᴴ = Y) (s : ℝ) :
+theorem conjTranspose_proj {Y : QubitMat} (hY : Yᴴ = Y) (s : ℝ) :
     ((1 / 2 : ℂ) • (1 + (s : ℂ) • Y))ᴴ = (1 / 2 : ℂ) • (1 + (s : ℂ) • Y) := by
   simp [conjTranspose_smul, conjTranspose_add, hY]
 
-theorem trace_proj {Y : M2} (hY : Y.trace = 0) (s : ℂ) :
+theorem trace_proj {Y : QubitMat} (hY : Y.trace = 0) (s : ℂ) :
     ((1 / 2 : ℂ) • (1 + s • Y)).trace = 1 := by
   rw [trace_smul, trace_add, trace_smul, hY, trace_one]
   simp
 
-variable {Φ : M2 →ₗ[ℂ] M2}
+variable {Φ : QubitMat →ₗ[ℂ] QubitMat}
 
 theorem IsPosTP.trace_center (h : IsPosTP Φ) : (center Φ).trace = 1 := by
   rw [center, h.trace_map, trace_half]
@@ -304,7 +302,7 @@ theorem factor_lt_one_iff : factor Φ < 1 ↔ center Φ ≠ half := by
 the spectral projections `P± = (I ± X / λ) / 2`, the images `Φ P±` are states with
 `Φ P₊ + Φ P₋ = 2 Φ (I / 2)`, and the parallelogram law bounds `‖Φ P₊ - Φ P₋‖²` by
 `4 (1 - ‖Φ (I / 2)‖²)`. -/
-theorem IsPosTP.hsNormSq_map_le_of_herm (h : IsPosTP Φ) {X : M2} (hX : Xᴴ = X)
+theorem IsPosTP.hsNormSq_map_le_of_herm (h : IsPosTP Φ) {X : QubitMat} (hX : Xᴴ = X)
     (htr : X.trace = 0) : hsNormSq (Φ X) ≤ factor Φ * hsNormSq X := by
   by_cases h0 : hsNormSq X = 0
   · rw [eq_zero_of_hsNormSq_eq_zero h0, map_zero, hsNormSq_zero, mul_zero]
@@ -315,7 +313,7 @@ theorem IsPosTP.hsNormSq_map_le_of_herm (h : IsPosTP Φ) {X : M2} (hX : Xᴴ = X
   set lam := √(hsNormSq X / 2) with hlam
   have hlam0 : 0 < lam := Real.sqrt_pos.mpr hpos
   have hlam2 : lam ^ 2 = hsNormSq X / 2 := Real.sq_sqrt hpos.le
-  set Y : M2 := ((1 / lam : ℝ) : ℂ) • X with hYdef
+  set Y : QubitMat := ((1 / lam : ℝ) : ℂ) • X with hYdef
   have hXY : X = ((lam : ℝ) : ℂ) • Y := by
     rw [hYdef, smul_smul, ← Complex.ofReal_mul, mul_one_div_cancel hlam0.ne', Complex.ofReal_one,
       one_smul]
@@ -328,8 +326,8 @@ theorem IsPosTP.hsNormSq_map_le_of_herm (h : IsPosTP Φ) {X : M2} (hX : Xᴴ = X
       rw [← Complex.ofReal_mul, ← Complex.ofReal_mul,
         show 1 / lam * (1 / lam) * lam ^ 2 = 1 by field_simp, Complex.ofReal_one]
     rw [hYdef, smul_mul_smul_comm, mul_self_eq hX htr, smul_smul, ← hlam2, hc, one_smul]
-  set Pp : M2 := (1 / 2 : ℂ) • (1 + ((1 : ℝ) : ℂ) • Y)
-  set Pm : M2 := (1 / 2 : ℂ) • (1 + ((-1 : ℝ) : ℂ) • Y)
+  set Pp : QubitMat := (1 / 2 : ℂ) • (1 + ((1 : ℝ) : ℂ) • Y)
+  set Pm : QubitMat := (1 / 2 : ℂ) • (1 + ((-1 : ℝ) : ℂ) • Y)
   have hPp : Pp.PosSemidef := posSemidef_of_idem (conjTranspose_proj hYh 1)
     (idem_of_sq hYY (by norm_num))
   have hPm : Pm.PosSemidef := posSemidef_of_idem (conjTranspose_proj hYh (-1))
@@ -366,8 +364,8 @@ with factor `1 - 2 ‖Φ (I / 2) - I / 2‖²` in the squared Hilbert-Schmidt no
 theorem IsPosTP.isContraction (h : IsPosTP Φ) : IsContraction Φ (factor Φ) where
   trace_map := h.trace_map
   contract X hX := by
-    set A : M2 := (1 / 2 : ℂ) • (X + Xᴴ)
-    set B : M2 := (-Complex.I / 2) • (X - Xᴴ)
+    set A : QubitMat := (1 / 2 : ℂ) • (X + Xᴴ)
+    set B : QubitMat := (-Complex.I / 2) • (X - Xᴴ)
     have htrH : Xᴴ.trace = 0 := by rw [trace_conjTranspose, hX, star_zero]
     have hA : Aᴴ = A := by
       simp only [A, conjTranspose_smul, conjTranspose_add, conjTranspose_conjTranspose]
@@ -403,7 +401,7 @@ theorem IsPosTP.posSemidef_iterate_half (h : IsPosTP Φ) (k : ℕ) : (Φ^[k] hal
   | succ k ih => rw [Function.iterate_succ_apply']; exact h.posSemidef_map _ ih
 
 /-- The entries converge when the Hilbert-Schmidt distance does. -/
-theorem tendsto_of_hsNormSq {σ : ℕ → M2} {ρ : M2}
+theorem tendsto_of_hsNormSq {σ : ℕ → QubitMat} {ρ : QubitMat}
     (h : Filter.Tendsto (fun k => hsNormSq (σ k - ρ)) Filter.atTop (nhds 0)) :
     Filter.Tendsto σ Filter.atTop (nhds ρ) := by
   have hs : Filter.Tendsto (fun k => √(hsNormSq (σ k - ρ))) Filter.atTop (nhds 0) := by
@@ -416,7 +414,7 @@ theorem tendsto_of_hsNormSq {σ : ℕ → M2} {ρ : M2}
 
 /-- **The fixed point is a state**: it is the limit of the states `Φ^k (I / 2)`, and positive
 semidefinite matrices form a closed set. -/
-theorem IsPosTP.posSemidef_of_fixed (h : IsPosTP Φ) (hμ : factor Φ < 1) {ρ : M2}
+theorem IsPosTP.posSemidef_of_fixed (h : IsPosTP Φ) (hμ : factor Φ < 1) {ρ : QubitMat}
     (hρ : ρ.trace = 1) (hρf : Φ ρ = ρ) : ρ.PosSemidef := by
   have hT := tendsto_of_hsNormSq (h.isContraction.tendsto_hsNormSq_iterate_sub h.factor_nonneg
     hμ hρ hρf trace_half)
@@ -434,9 +432,9 @@ matrices by the factor `μ = 1 - 2 ‖Φ (I / 2) - I / 2‖² < 1` in the square
 already in one step; it has a unique fixed point of trace one, which is a state and is not
 maximally mixed; and every matrix of trace one approaches it at the rate `μ ^ k`. -/
 theorem IsPosTP.relax (h : IsPosTP Φ) (hnon : Φ half ≠ half) :
-    factor Φ < 1 ∧ ∃ ρ : M2, ρ.PosSemidef ∧ ρ.trace = 1 ∧ Φ ρ = ρ ∧ ρ ≠ half ∧
-      (∀ σ : M2, σ.trace = 1 → Φ σ = σ → σ = ρ) ∧
-      ∀ σ : M2, σ.trace = 1 → ∀ k,
+    factor Φ < 1 ∧ ∃ ρ : QubitMat, ρ.PosSemidef ∧ ρ.trace = 1 ∧ Φ ρ = ρ ∧ ρ ≠ half ∧
+      (∀ σ : QubitMat, σ.trace = 1 → Φ σ = σ → σ = ρ) ∧
+      ∀ σ : QubitMat, σ.trace = 1 → ∀ k,
         hsNormSq (Φ^[k] σ - ρ) ≤ factor Φ ^ k * hsNormSq (σ - ρ) := by
   have hμ : factor Φ < 1 := factor_lt_one_iff.mpr hnon
   obtain ⟨ρ, hρ, hρf, hne, huniq, hconv⟩ :=
@@ -447,9 +445,9 @@ theorem IsPosTP.relax (h : IsPosTP Φ) (hnon : Φ half ≠ half) :
 Kraus family on a qubit that does not fix `I / 2`. -/
 theorem nonUnital_relax {K : KrausFamily (ZMod 2) (ZMod 2)} (hK : K.IsTP)
     (hnon : K.map half ≠ half) :
-    factor K.map < 1 ∧ ∃ ρ : M2, ρ.PosSemidef ∧ ρ.trace = 1 ∧ K.map ρ = ρ ∧ ρ ≠ half ∧
-      (∀ σ : M2, σ.trace = 1 → K.map σ = σ → σ = ρ) ∧
-      ∀ σ : M2, σ.trace = 1 → ∀ k,
+    factor K.map < 1 ∧ ∃ ρ : QubitMat, ρ.PosSemidef ∧ ρ.trace = 1 ∧ K.map ρ = ρ ∧ ρ ≠ half ∧
+      (∀ σ : QubitMat, σ.trace = 1 → K.map σ = σ → σ = ρ) ∧
+      ∀ σ : QubitMat, σ.trace = 1 → ∀ k,
         hsNormSq (K.map^[k] σ - ρ) ≤ factor K.map ^ k * hsNormSq (σ - ρ) :=
   (isPosTP_map hK).relax hnon
 
@@ -968,7 +966,7 @@ theorem circU_conj_diagonal_apply (L : ℕ) (e : Coins L) (d : Bits L → ℂ) (
 
 /-- The reduced state of the output qubit (the partial trace over all other qubits):
 `(Tr_rest M) a a' = ∑_z [z_root = a] M z z[root ↦ a']`. -/
-def margRoot {L : ℕ} (M : Matrix (Bits L) (Bits L) ℂ) : M2 :=
+def margRoot {L : ℕ} (M : Matrix (Bits L) (Bits L) ℂ) : QubitMat :=
   fun a a' => ∑ z : Bits L, if z (root L) = a then M z (Function.update z (root L) a') else 0
 
 /-- The input: `3 ^ L` independent qubits, `q` of bias `δ q`. -/

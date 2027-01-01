@@ -283,10 +283,10 @@ def point₂ : Fault 2 L T → Pt₂ L
   | .inr (x, s) => (s, x 0, x 1)
 
 theorem on_faults₂ {Φ : Finset (Fault 2 L T)} {p : Pt₂ L}
-    (h : (faultChain (chi Φ)).On p) : p ∈ Φ.image point₂ := by
+    (h : (faultChain (F2.indicator Φ)).On p) : p ∈ Φ.image point₂ := by
   have h01 : ¬ (0 : F2) = 1 := by decide
   obtain ⟨t, x, y⟩ := p
-  have hdata : ∀ i, errAt (chi Φ) t (![x, y], i) = 1 → (t, x, y) ∈ Φ.image point₂ := by
+  have hdata : ∀ i, errAt (F2.indicator Φ) t (![x, y], i) = 1 → (t, x, y) ∈ Φ.image point₂ := by
     intro i h
     unfold errAt at h
     split_ifs at h with ht
@@ -297,7 +297,7 @@ theorem on_faults₂ {Φ : Finset (Fault 2 L T)} {p : Pt₂ L}
   rcases h with h | h | h
   · exact hdata 0 h
   · exact hdata 1 h
-  · change flipAt (chi Φ) t ![x, y] = 1 at h
+  · change flipAt (F2.indicator Φ) t ![x, y] = 1 at h
     unfold flipAt at h
     split_ifs at h with ht
     · refine mem_image.2 ⟨.inr (![x, y], ⟨t, ht⟩), ?_, rfl⟩
@@ -347,7 +347,7 @@ theorem prob_chunk_le₂ {w : Finset (Fault 2 L T) → ℝ} {p : ℝ}
     exact mem_product.2 ⟨mem_range.2 (Nat.lt_succ_of_le (point_le₂ f)), mem_univ _⟩
   set 𝒞 := U.powerset.filter fun C => IsChunk₂ U k C with h𝒞
   set supp : Fault 2 L T → Finset (Pt₂ L) := fun f => {point₂ f} with hsupp
-  have hone : ∀ C ∈ 𝒞, ∑ Φ with C ⊆ eventFaultPath supp Φ, w Φ ≤ (3 * p) ^ (2 ^ k) := by
+  have hone : ∀ C ∈ 𝒞, ∑ Φ with C ⊆ Φ.biUnion supp, w Φ ≤ (3 * p) ^ (2 ^ k) := by
     intro C hC
     refine h.sum_superset_eventFaultPath_le supp (m := 1) (fun _ => (card_singleton _).le)
       (by positivity) (fun l => ?_) C (by rw [(mem_filter.1 hC).2.card]; omega)
@@ -363,13 +363,13 @@ theorem prob_chunk_le₂ {w : Finset (Fault 2 L T) → ℝ} {p : ℝ}
     gcongr
   have hcover : (univ.filter fun Φ : Finset (Fault 2 L T) =>
       ∃ C, IsChunk₂ (Φ.image point₂) k C) ⊆
-        𝒞.biUnion fun C => univ.filter fun Φ => C ⊆ eventFaultPath supp Φ := by
+        𝒞.biUnion fun C => univ.filter fun Φ => C ⊆ Φ.biUnion supp := by
     intro Φ hΦ
     obtain ⟨C, hC⟩ := (mem_filter.1 hΦ).2
     refine mem_biUnion.2 ⟨C, mem_filter.2 ⟨mem_powerset.2 (hC.subset.trans (hUsub Φ)),
       hC.mono (hUsub Φ)⟩, mem_filter.2 ⟨mem_univ _, fun q hq => ?_⟩⟩
     obtain ⟨f, hf, rfl⟩ := mem_image.1 (hC.subset hq)
-    exact mem_eventFaultPath.2 ⟨f, hf, mem_singleton_self _⟩
+    exact mem_biUnion.2 ⟨f, hf, mem_singleton_self _⟩
   have hcard : (#𝒞 : ℝ) ≤ (T + 1) * L ^ 2 * (2 ^ 63) ^ (2 ^ k) := by
     have h1 := card_chunks_le₂ U k
     have h2 : #U = (T + 1) * L ^ 2 := by
@@ -377,9 +377,9 @@ theorem prob_chunk_le₂ {w : Finset (Fault 2 L T) → ℝ} {p : ℝ}
     rw [h2, pow_mul] at h1
     exact_mod_cast h1
   calc ∑ Φ with ∃ C, IsChunk₂ (Φ.image point₂) k C, w Φ
-      ≤ ∑ Φ ∈ 𝒞.biUnion fun C => univ.filter fun Φ => C ⊆ eventFaultPath supp Φ, w Φ :=
+      ≤ ∑ Φ ∈ 𝒞.biUnion fun C => univ.filter fun Φ => C ⊆ Φ.biUnion supp, w Φ :=
         sum_le_sum_of_subset_of_nonneg hcover fun Φ _ _ => h.nonneg Φ
-    _ ≤ ∑ C ∈ 𝒞, ∑ Φ with C ⊆ eventFaultPath supp Φ, w Φ :=
+    _ ≤ ∑ C ∈ 𝒞, ∑ Φ with C ⊆ Φ.biUnion supp, w Φ :=
         sum_biUnion_le_sum_of_nonneg _ _ _ h.nonneg
     _ ≤ ∑ _C ∈ 𝒞, (3 * p) ^ (2 ^ k) := sum_le_sum hone
     _ = #𝒞 * (3 * p) ^ (2 ^ k) := by rw [sum_const, nsmul_eq_mul]
@@ -399,7 +399,7 @@ open Classical in
 noise of rate `p`, the memory fails with probability at most `(T+1) L² (2^65 p)^(2^(m+1))`. -/
 theorem prob_planeSweeper_fails_le {m : ℕ} (hL : 5000 * 128 ^ m ≤ L)
     {w : Finset (Fault 2 L T) → ℝ} {p : ℝ} (h : IsLocalStochastic w fun _ => p) (hp : 0 ≤ p) :
-    ∑ Φ with RunFails (planeSweeper m) (2000 * 128 ^ m + 30) (chi Φ), w Φ ≤
+    ∑ Φ with RunFails (planeSweeper m) (2000 * 128 ^ m + 30) (F2.indicator Φ), w Φ ≤
       (T + 1) * L ^ 2 * (2 ^ 65 * p) ^ (2 ^ (m + 1)) := by
   refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ)
     (prob_chunk_le₂ h hp (m + 1))
@@ -425,7 +425,7 @@ theorem toric_invariant_memory (hL : 5000 ≤ L) :
       Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧
       ∀ (T : ℕ) (A : ℝ), 92 ≤ A → ∀ w : Finset (Fault 2 L T) → ℝ,
         IsLocalStochastic w (fun _ => Real.exp (-A)) →
-          ∑ Φ with RunFails M ℓ (chi Φ), w Φ ≤
+          ∑ Φ with RunFails M ℓ (F2.indicator Φ), w Φ ≤
             (T + 1) * (L : ℝ) ^ 2 * Real.exp (-(A * (L : ℝ) ^ ((1 : ℝ) / 7) / 7)) := by
   set m := Nat.log 128 (L / 5000) with hm
   have hpos : L / 5000 ≠ 0 := by omega

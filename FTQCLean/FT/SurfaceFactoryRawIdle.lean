@@ -16,6 +16,7 @@ The twenty-five locations may have arbitrarily correlated marks.
 -/
 
 open Finset Matrix SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory
 
@@ -44,7 +45,7 @@ theorem separate : ∀ (j a b : Fin 5), wires j a = wires j b → a = b := by de
 
 theorem covers (j : Fin 5) : Function.Bijective (wires j) :=
   (Fintype.bijective_iff_injective_and_card _).mpr
-    ⟨fun a b => separate j a b, by simp [Raw.Wire, RQ]⟩
+    ⟨fun a b => separate j a b, by simp [Raw.Wire, Qubit]⟩
 
 def idle (j : Fin 5) (i : Fin 3) := wires j ⟨i.val + 2, by omega⟩
 

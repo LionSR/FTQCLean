@@ -178,7 +178,7 @@ theorem fStamped_sccirc : FStamped (sccirc g d) :=
 `|0⟩` elsewhere it has the outcome distribution of `MagicRealize.circ g` on
 `|0…0⟩ ⊗ |A⟩…`. -/
 theorem adaptLaw_sccirc :
-    (sccirc g d).adaptLaw (embed (tQ g) sigmaT) = (circ g).adaptLaw (inp g ket0) := by
+    (sccirc g d).adaptLaw (embed (tQ g) sigmaT) = (circ g).adaptLaw (inp g (Pi.single 0 1)) := by
   have h1 := adaptLaw_withWaits (spcirc g d) (tQ g) (embed (tQ g) sigmaT)
   have e : (embed (tQ g) sigmaT : Matrix ((dcirc g d).C.Q → F2) ((dcirc g d).C.Q → F2) ℂ) =
       vecMulVec (phiT (tQ g)) (star (phiT (tQ g))) := embed_sigmaT (tQ_injective g)

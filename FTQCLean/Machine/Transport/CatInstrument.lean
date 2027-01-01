@@ -45,7 +45,7 @@ theorem representative_eq (j : J) {u : V → F2} (hu : parity p u = z j) :
   rw [representative, dite_eq_left h]
   exact h.choose_spec
 
-variable [Fintype Q] [DecidableEq Q] {U : Quantum.Op Q}
+variable [Fintype Q] [DecidableEq Q] {U : QubitOp Q}
   {g : (Q → F2) → Pauli Q} {b : J → F2}
 
 private theorem eigen_sum (hg : ∀ x y, g (x + y) = g x * g y)
@@ -88,7 +88,7 @@ theorem align (a : Ports A V) (hp : PermutationExpansion.Expands p)
   exact ⟨γ, by rw [hd, hg, map_mul, Matrix.mul_assoc, hγ, Matrix.mul_smul]⟩
 
 omit [Fintype Q] [DecidableEq Q] in
-private theorem sum_line {I : Type} [Fintype I] (M : I → Quantum.Op Q)
+private theorem sum_line {I : Type} [Fintype I] (M : I → QubitOp Q)
     (h : ∀ i, ∃ c : ℂ, M i = c • U) : ∃ c : ℂ, ∑ i, M i = c • U := by
   choose c hc using h
   exact ⟨∑ i, c i, by rw [sum_smul]; exact sum_congr rfl fun i _ => hc i⟩
@@ -173,7 +173,7 @@ section Sectors
 variable [Fintype Q] [DecidableEq Q]
 
 /-- Expected syndrome projectors. Impossible outcomes have zero projector. -/
-def sector (A : Matrix J Q F2) (B : Matrix K Q F2) (σ : J ⊕ K → F2) : Quantum.Op Q :=
+def sector (A : Matrix J Q F2) (B : Matrix K Q F2) (σ : J ⊕ K → F2) : QubitOp Q :=
   (Pauli.syndromeSpace (CSSCode.checkGenerators A B) σ).projMatrix
 
 theorem x_sector (σ : J ⊕ K → F2) (j : J) :
@@ -258,12 +258,12 @@ theorem sector_orthogonal {σ σ' : J ⊕ K → F2} (h : σ ≠ σ') :
 
 /-- Completeness of the fine-grained measurement fixes the total
 coefficient on each syndrome sector without counting private records. -/
-theorem selective {I : Type} [Fintype I] (M : I → Quantum.Op Q) (read : I → J ⊕ K → F2)
+theorem selective {I : Type} [Fintype I] (M : I → QubitOp Q) (read : I → J ⊕ K → F2)
     (h : ∀ i, ∃ c : ℂ, M i = c • sector A B (read i))
-    (hc : ∑ i, (M i)ᴴ * M i = 1) (σ : J ⊕ K → F2) (ρ : Quantum.Op Q) :
+    (hc : ∑ i, (M i)ᴴ * M i = 1) (σ : J ⊕ K → F2) (ρ : QubitOp Q) :
     ∑ i ∈ univ.filter (fun i => read i = σ), M i * ρ * (M i)ᴴ =
       sector A B σ * ρ * sector A B σ := by
-  have h1 : (1 : Quantum.Op Q) * sector A B σ = sector A B σ := Matrix.one_mul _
+  have h1 : (1 : QubitOp Q) * sector A B σ = sector A B σ := Matrix.one_mul _
   conv_rhs => lhs; lhs; rw [← h1, ← hc, Matrix.sum_mul]
   rw [sum_filter, Matrix.sum_mul, Matrix.sum_mul]
   refine sum_congr rfl fun i _ => ?_
@@ -313,12 +313,12 @@ def syndrome (p : Fin (s + 1) → Perm V) (a : Ports A V) (B : Matrix K Q F2)
 
 /-- Virtual inverse of the byproduct, in the order determined by
 the controlled gates. This action depends only on comparison bits. -/
-def update (x : Raw J K V s) : Quantum.Op Q :=
+def update (x : Raw J K V s) : QubitOp Q :=
   let w := clean Q x
   Pauli.toMatrix ((frame p a e w.x.flags w.z.flags)⁻¹)
 
 /-- Corrected data operator on a single raw outcome. -/
-def corrected (x : Raw J K V s) : Quantum.Op Q :=
+def corrected (x : Raw J K V s) : QubitOp Q :=
   update p a e x * Cat.Array.data p τ a e cx cz x
 
 theorem factor_corrected (hp : PermutationExpansion.Expands p)
@@ -383,7 +383,7 @@ theorem complete_corrected (hτ : ∀ j, τ j ≠ j) :
 initial data. Each summand uses the circuit's own data channel for
 a single positional record. Only the final syndrome is retained. -/
 theorem projective (hp : PermutationExpansion.Expands p)
-    (hτ : ∀ j, τ j ≠ j) (hAB : A * Bᵀ = 0) (σ : J ⊕ K → F2) (ρ : Quantum.Op Q) :
+    (hτ : ∀ j, τ j ≠ j) (hAB : A * Bᵀ = 0) (σ : J ⊕ K → F2) (ρ : QubitOp Q) :
     ∑ x ∈ univ.filter (fun x => syndrome p a B x = σ),
       update p a e x * (dataFamily (Cat.Array.program p τ a e cx cz) .inl .inl 0
         {Cat.Array.outcomes p τ a e cx cz x}).map ρ * (update p a e x)ᴴ =

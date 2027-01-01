@@ -55,9 +55,6 @@ def xSynP : List Fn :=
 def zSynP : List Fn :=
   (List.finRange 4).map fun i => ((maskQ (prepNum 4 hn) (blkP (Fin.castLE (by norm_num) i)), 0), [])
 
-/-- The functionals reading the class of the outcomes of the block measured from `s`. -/
-def clsF (s : ℕ) : List Fn := (List.finRange 11).map fun i => ((0, 0), rowP s (clsL i))
-
 /-- The `37` functionals of the preparation of `|0̄…0̄⟩`. -/
 def zeroFs : List Fn := xClsP ++ (zSynP ++ (clsF 144 ++ clsF 174))
 

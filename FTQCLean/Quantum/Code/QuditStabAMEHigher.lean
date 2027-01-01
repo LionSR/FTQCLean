@@ -1303,7 +1303,8 @@ instance : Algebra (ZMod 3) OddGF9 :=
 
 theorem gf9_nonSquare_11 : ∀ a : OddGF9, a * a ≠ ⟨1, 1⟩ := by decide
 
-private abbrev GF81F := QuadExtF OddGF9 ⟨1, 1⟩
+/-- The field with `81` elements as a quadratic extension of `OddGF9`. -/
+abbrev GF81F := QuadExtF OddGF9 ⟨1, 1⟩
 
 private def gf81A : Fin 3 → GF81F
   | 0 => ⟨⟨1, 0⟩, ⟨0, 0⟩⟩ | 1 => ⟨⟨0, 0⟩, ⟨0, 1⟩⟩ | 2 => ⟨⟨0, 0⟩, ⟨0, 1⟩⟩

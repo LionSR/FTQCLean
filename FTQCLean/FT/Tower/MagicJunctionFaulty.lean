@@ -127,9 +127,9 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- Multiplying by a controlled-NOT on the right permutes the columns. -/
 theorem mul_cnot_apply_cmap (c t : Q) (N : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
-    (N * Clifford.cnot c t) u v = N u (cmap c t v) := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (cmap c t v)]
-  · rw [show Clifford.cnot c t (cmap c t v) v = 1 from ite_eq_left rfl, mul_one]
+    (N * Clifford.cnot c t) u v = N u (F2.cnotMap c t v) := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single (F2.cnotMap c t v)]
+  · rw [show Clifford.cnot c t (F2.cnotMap c t v) v = 1 from ite_eq_left rfl, mul_one]
   · intro k _ hk
     rw [show Clifford.cnot c t k v = 0 from ite_eq_right hk, mul_zero]
   · simp
@@ -184,12 +184,13 @@ theorem measProj_X_mul_pmat (q : Q) (b : F2) (a c : Q → F2) :
 control to the target and its `Z` part from the target to the control. -/
 theorem cnot_mul_pmat {c t : Q} (h : c ≠ t) (a z : Q → F2) :
     Clifford.cnot c t * pmat a z =
-      pmat (cmap c t a) (Function.update z c (z c + z t)) * Clifford.cnot c t := by
+      pmat (F2.cnotMap c t a) (Function.update z c (z c + z t)) * Clifford.cnot c t := by
   ext u v
-  rw [cnot_mul_apply h, mul_cnot_apply_cmap, pmat_apply, pmat_apply, ← dot_cmap, cmap_cmap h]
+  rw [cnot_mul_apply h, mul_cnot_apply_cmap, pmat_apply, pmat_apply, ← dot_cmap,
+      F2.cnotMap_cnotMap h]
   refine if_congr ⟨fun h' => ?_, fun h' => ?_⟩ rfl rfl
-  · rw [← cmap_add, ← h', cmap_cmap h]
-  · rw [h', cmap_add, cmap_cmap h, cmap_cmap h]
+  · rw [← F2.cnotMap_add, ← h', F2.cnotMap_cnotMap h]
+  · rw [h', F2.cnotMap_add, F2.cnotMap_cnotMap h, F2.cnotMap_cnotMap h]
 
 end Push
 
@@ -250,7 +251,7 @@ by the flip `junctionFrag.flip E 3` and that of `X` by `junctionFrag.flip E 2`. 
 theorem junctionKraus_eq (E : Fin 4 → Symp (Fin 2) F2) (t s : F2) :
     junctionKraus E t s = pmat (Symp.x (E 3)) (Symp.z (E 3)) *
       (pmat (Symp.x (E 2)) (Symp.z (E 2)) *
-      (pmat (Symp.x (E 1)) (Symp.z (E 1)) * (pmat (cmap 0 1 (Symp.x (E 0)))
+      (pmat (Symp.x (E 1)) (Symp.z (E 1)) * (pmat (F2.cnotMap 0 1 (Symp.x (E 0)))
         (Function.update (Symp.z (E 0)) 0 (Symp.z (E 0) 0 + Symp.z (E 0) 1)) *
           junctionKraus 0 (t + junctionFrag.flip E 3) (s + junctionFrag.flip E 2)))) := by
   have h01 : (0 : Fin 2) ≠ 1 := by decide
@@ -259,9 +260,9 @@ theorem junctionKraus_eq (E : Fin 4 → Symp (Fin 2) F2) (t s : F2) :
   rw [← Matrix.mul_assoc (Pauli.measProj _ t), measProj_Z_mul_pmat, Matrix.mul_assoc,
     measProj_ZX_mul_pmat, measProj_ZX_mul_pmat, cnot_mul_pmat h01, measProj_ZX_mul_pmat,
     junction_flip_three, junction_flip_two]
-  have ht : t + Symp.x (E 3) 1 + Symp.x (E 2) 1 + Symp.x (E 1) 1 + cmap 0 1 (Symp.x (E 0)) 1 =
+  have ht : t + Symp.x (E 3) 1 + Symp.x (E 2) 1 + Symp.x (E 1) 1 + F2.cnotMap 0 1 (Symp.x (E 0)) 1 =
       t + (E 0 (.inl 1) + E 0 (.inl 0) + E 1 (.inl 1) + E 2 (.inl 1) + E 3 (.inl 1)) := by
-    simp only [cmap, Function.update_self, Symp.x_apply]; ring
+    simp only [F2.cnotMap, Function.update_self, Symp.x_apply]; ring
   have hs : s + Symp.z (E 2) 0 + Symp.z (E 1) 0 +
       Function.update (Symp.z (E 0)) 0 (Symp.z (E 0) 0 + Symp.z (E 0) 1) 0 =
       s + (E 0 (.inr 0) + E 0 (.inr 1) + E 1 (.inr 0) + E 2 (.inr 0)) := by
@@ -317,7 +318,8 @@ theorem junctionKraus_zero_gram_apply (t s : F2) (r'' r' : Fin 2 → F2) :
   rw [junctionKraus_zero, Matrix.mul_apply]
   simp only [conjTranspose_apply, mul_cnot_apply_cmap, measProj_Z_mul_measProj_X_apply]
   rw [sum_fin_two_arrow]
-  simp only [cmap, Function.update_self, Function.update_of_ne (show (0 : Fin 2) ≠ 1 by decide),
+  simp only [F2.cnotMap, Function.update_self, Function.update_of_ne (show (0 : Fin 2) ≠ 1 by
+      decide),
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, apply_ite star,
     star_zero, star_mul', F2.star_sign, ite_mul, mul_ite, mul_zero, zero_mul]
   split_ifs with h

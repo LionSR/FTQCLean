@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.Pauli.Hermitian
 import FTQCLean.Pauli.Matrix.Trace
 import Mathlib.Analysis.Complex.Basic
@@ -221,6 +222,11 @@ theorem conjTranspose_toMatrix (P : Pauli ι) : (toMatrix P)ᴴ = toMatrix P⁻�
 theorem toMatrix_mem_unitaryGroup (P : Pauli ι) :
     toMatrix P ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
   GenPauli.toMatrix_mem_unitaryGroup phaseChar P
+
+/-- A Pauli operator preserves the squared norm. -/
+theorem vecNormSq_toMatrix_mulVec (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
+    vecNormSq (toMatrix P *ᵥ ψ) = vecNormSq ψ :=
+  vecNormSq_mulVec_of_mem_unitaryGroup (toMatrix_mem_unitaryGroup P) ψ
 
 /-- The representation of the Pauli group on qubits is faithful. -/
 theorem toMatrix_injective : Function.Injective (toMatrix : Pauli ι → _) :=

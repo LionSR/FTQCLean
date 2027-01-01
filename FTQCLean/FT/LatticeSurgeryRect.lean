@@ -121,8 +121,7 @@ end Local
 
 namespace Rect
 
-/-- The qubits of the patch `(a, b)`: `a + 1` rows of `b + 1` qubits and `a` rows of `b`. -/
-abbrev Qubit (a b : ℕ) : Type := (Fin (a + 1) × Fin (b + 1)) ⊕ (Fin a × Fin b)
+open HGP.OpenPatch (Qubit)
 
 /-- **The rectangular patch** `(a, b)`, with rough top and bottom and smooth sides
 (`Planar.patch a b .rough .rough .smooth .smooth`). -/

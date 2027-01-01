@@ -59,18 +59,18 @@ theorem ready (pos : 0 < k) (ok : ∀ j, Valid D (s j) (d j)) (hu : Supplied D u
     rw [pack_eq live]
     exact Packet.ready live ha hφ h (fun x => (e x).elim)
 
-def beginAt (u : Label) : Fin (Hold.delay u) :=
+def beginAt (u : QRM15Point) : Fin (Hold.delay u) :=
   ⟨0, lt_of_lt_of_le (by decide) (Hold.delay_bounds u).1⟩
 
-def companion (s : Panel m) (u : Label) : Square m :=
+def companion (s : Panel m) (u : QRM15Point) : Square m :=
   (s (Hold.address u (beginAt u))).extra (.inr (.inr false))
 
-noncomputable def prepare (s : Panel m) (C : Label → Draw (Packet m))
-    (u : Label) : Draw (Packet m) :=
+noncomputable def prepare (s : Panel m) (C : QRM15Point → Draw (Packet m))
+    (u : QRM15Point) : Draw (Packet m) :=
   (C u).bind (release (fun i => s (Hold.address u i)) (companion s u))
 
 theorem prepare_ready {s : Panel m} {d : Relay.Panel m} (ok : ∀ j, Valid D (s j) (d j))
-    {C : Label → Draw (Packet m)} {P : Prop} (u : Label)
+    {C : QRM15Point → Draw (Packet m)} {P : Prop} (u : QRM15Point)
     (child : P → (C u).Ensures (Packet.Good D)) :
     (prepare s C u).Ensures (Packet.Ready D P) := by
   have h : (C u).Ensures (fun q => P → Packet.Good D q) := fun t ht x => child x t ht

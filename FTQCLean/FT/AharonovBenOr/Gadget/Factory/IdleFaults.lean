@@ -208,7 +208,7 @@ theorem finalCopyInitialization_eq (v : I × (Bool × I)) (a : ZMod p → ℂ) :
 with an arbitrary live reference. The generated raw bank is retained. -/
 theorem preliminaryCopyInitialization_withReference {R : Type} [DecidableEq R]
     (v : I × I) (a : ZMod p → ℂ) (y : PrivateRejectionFlags.Input R I p ×
-      PrivateRejectionFlags.Raw I p) (x : PrivateRejectionFlags.Input R I p) :
+      AharonovBenOr.Raw I p) (x : PrivateRejectionFlags.Input R I p) :
     let f := preliminaryCopyInitialization p v a
     (1 : Matrix R R ℂ) y.1.1 x.1 *
       initializedCopyColumns p (PrivateRejectionFlags.visits I) v a (y.1.2, y.2) x.2 =
@@ -222,7 +222,7 @@ theorem finalCopyInitialization_withReference {R : Type} [DecidableEq R]
     (v : I × (Bool × I)) (a : ZMod p → ℂ)
     (y : PairedReplacement.Input R I p × (I → PairedReplacement.Probe I p))
     (x : PairedReplacement.Input R I p) :
-    (1 : Matrix (PairedReplacement.Live R I p) (PairedReplacement.Live R I p) ℂ) y.1.1 x.1 *
+    (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) y.1.1 x.1 *
       initializedCopyColumns p (PairedReplacement.visits I) v a (y.1.2, y.2) x.2 =
       FinalFactoryFault.copyColumnsWithFault p (finalCopyInitialization p v a) y x := by
   rw [finalCopyInitialization_eq]
@@ -240,7 +240,6 @@ the recorded result includes any dirty output scratch.
 
 section
 
-open ElementaryReplacement (coordinates)
 open PreparedFactory
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
@@ -248,9 +247,10 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime]
 
 private noncomputable def scratchFirstTouch (i : I) :
-    FirstTouch p id (ElementarySwap.addressedSteps p (coordinates I)) (i, none) :=
+    FirstTouch p id (ElementarySwap.addressedSteps p (Fintype.univList I)) (i, none) :=
   Classical.choice (FirstTouch.exists_of_mem p id _ _
-    (ElementarySwap.addressedSteps_touches_scratch p (coordinates I) i (by simp [coordinates])))
+    (ElementarySwap.addressedSteps_touches_scratch p (Fintype.univList I) i
+        (by simp [Fintype.univList])))
 
 /-- This cut uses the literal first gate on the scratch, in the actual
 coordinate ordering of the existing swap schedule. -/
@@ -265,7 +265,7 @@ The operator identity proves equality of the whole recorded branch. -/
 theorem swapScratchInitialization_eq (C D : Set (DitWord I p)) (i : I)
     (a : ZMod p → ℂ) (report : DitWord I p) :
     FinalFactoryFault.swapBranchWithProgram (R := R) p C D
-      (eval (ElementarySwap.addressedSteps p (coordinates I)) * inputOp p (i, none) a) report =
+      (eval (ElementarySwap.addressedSteps p (Fintype.univList I)) * inputOp p (i, none) a) report =
     FinalFactoryFault.branch p C D (.swap (swapScratchInitialization p i a)) report := by
   rw [FinalFactoryFault.branch_swap_eq_program]
   have h := (scratchFirstTouch p i).eval_replacement a
@@ -307,7 +307,6 @@ open AddressedFaultSupport (eval)
 open FactoryInitialization (copyGate copyGate_touches)
 open RepeatedExtraction (Basis Site wordBasis faultColumns addressedExtraction)
 open PreparedFactory (PreliminaryCopyCut)
-open ElementaryReplacement (coordinates)
 
 variable {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
 
@@ -375,7 +374,7 @@ theorem preliminaryCopy_withReference {R : Type} [DecidableEq R]
     (j : PreliminarySlot p I) (K : Matrix (ZMod p) (ZMod p) ℂ) :
     let E := ManyBody.placeAt (X := fun _ : Site I I => ZMod p) j.wire K
     ∃ r : PreliminaryCopyCut (I := I) p,
-      ∀ (y : PrivateRejectionFlags.Input R I p × PrivateRejectionFlags.Raw I p)
+      ∀ (y : PrivateRejectionFlags.Input R I p × AharonovBenOr.Raw I p)
         (x : PrivateRejectionFlags.Input R I p),
         (1 : Matrix R R ℂ) y.1.1 x.1 *
           copyIdleColumns p j E (y.1.2, y.2) x.2 =
@@ -398,7 +397,7 @@ theorem finalCopy_withReference {R : Type} [DecidableEq R]
     ∃ r : FinalFactoryFault.CopyCut (I := I) p,
       ∀ (y : PairedReplacement.Input R I p × (I → PairedReplacement.Probe I p))
         (x : PairedReplacement.Input R I p),
-        (1 : Matrix (PairedReplacement.Live R I p) (PairedReplacement.Live R I p) ℂ)
+        (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ)
           y.1.1 x.1 * copyIdleColumns p j E (y.1.2, y.2) x.2 =
         FinalFactoryFault.copyColumnsWithFault p r y x := by
   dsimp only
@@ -414,7 +413,7 @@ theorem finalCopy_withReference {R : Type} [DecidableEq R]
 replacement stage after all scratch has been allocated. -/
 abbrev SwapSlot (I : Type) [Fintype I] [DecidableEq I] :=
   Slot (X := fun _ : ElementarySwap.Site I => ZMod p) Finset.univ id
-    (ElementarySwap.addressedSteps p (coordinates I))
+    (ElementarySwap.addressedSteps p (Fintype.univList I))
 
 /-- The selected idle uses the actual swap work register, and the
 reported flag and the discarded-choice block remain in the branch. -/
@@ -429,8 +428,8 @@ theorem swapIdle_withReference {R : Type} [Fintype R] [DecidableEq R]
   change ∃ r : FinalFactoryFault.SwapCut (I := I) p, ∀ f,
     FinalFactoryFault.swapBranchWithProgram (R := R) p C D (j.run E) f =
       FinalFactoryFault.branch p C D (.swap r) f
-  have hi : j.wire.1 ∈ coordinates I := by simp [coordinates]
-  have ht := ElementarySwap.addressedSteps_touches p (coordinates I) j.wire.1 hi j.wire.2
+  have hi : j.wire.1 ∈ Fintype.univList I := by simp [Fintype.univList]
+  have ht := ElementarySwap.addressedSteps_touches p (Fintype.univList I) j.wire.1 hi j.wire.2
   have hE : E ∈ ManyBody.supportedOperators (fun _ : ElementarySwap.Site I => ZMod p)
       {j.wire} := ManyBody.placeAt_mem_supportedOperators _ _
   obtain ⟨r, hr⟩ := j.relocate hE ht

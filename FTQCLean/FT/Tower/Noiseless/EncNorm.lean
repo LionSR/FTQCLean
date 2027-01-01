@@ -11,7 +11,8 @@ import FTQCLean.FT.Tower.Noiseless.Encoder
 The encoder of a register of blocks (`Noiseless.enc`) is the Kronecker product of the encoders
 `ω q` of the blocks, with the ancillas in `|0⟩`. So `enc ω` preserves the squared norm of every
 state `ψ` that is fixed by the operators `(ω q)ᴴ ω q` at the logical qubits `q`
-(`Noiseless.nsq_enc`): an isometric encoder (`(ω q)ᴴ ω q = 1`) imposes nothing, and the encoder
+(`vecNormSq_enc`): an isometric encoder (`(ω q)ᴴ ω q = 1`) imposes nothing,
+and the encoder
 `|0…0⟩⟨e|` of a block that is not yet prepared or already measured asks the qubit `q` to be in the
 state `e`.
 
@@ -20,7 +21,7 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 ## Main statements
 
-* `FTQCLean.Tower.Noiseless.nsq_enc`.
+* `vecNormSq_enc`.
 -/
 
 open Finset Matrix
@@ -31,14 +32,14 @@ set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower.Noiseless
 
-theorem nsq_eq_re {ι : Type} [Fintype ι] (v : ι → ℂ) : nsq v = (star v ⬝ᵥ v).re := by
-  simp only [nsq, dotProduct, Pi.star_apply, Complex.re_sum]
+theorem vecNormSq_eq_re {ι : Type} [Fintype ι] (v : ι → ℂ) : vecNormSq v = (star v ⬝ᵥ v).re := by
+  simp only [vecNormSq, dotProduct, Pi.star_apply, Complex.re_sum]
   refine sum_congr rfl fun i _ => ?_
   rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.ofReal_re]
 
-theorem nsq_mulVec {m n : Type} [Fintype m] [Fintype n] (M : Matrix m n ℂ) (ψ : n → ℂ) :
-    nsq (M *ᵥ ψ) = (star ψ ⬝ᵥ ((Mᴴ * M) *ᵥ ψ)).re := by
-  rw [nsq_eq_re, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+theorem vecNormSq_mulVec {m n : Type} [Fintype m] [Fintype n] (M : Matrix m n ℂ) (ψ : n → ℂ) :
+    vecNormSq (M *ᵥ ψ) = (star ψ ⬝ᵥ ((Mᴴ * M) *ᵥ ψ)).re := by
+  rw [vecNormSq_eq_re, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
 
 variable {Q B Anc : Type} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Fintype Anc]
   [DecidableEq Anc]
@@ -92,9 +93,10 @@ theorem piKronecker_mulVec_eq_self (N : Q → Matrix F2 F2 ℂ) (ψ : (Q → F2)
     rw [this, ← mulVec_mulVec, ih, h]
 
 /-- **The encoder of a register preserves squared norms on its support.** -/
-theorem nsq_enc (ω : Q → Matrix (B → F2) F2 ℂ) (ψ : (Q → F2) → ℂ)
+theorem vecNormSq_enc (ω : Q → Matrix (B → F2) F2 ℂ) (ψ : (Q → F2) → ℂ)
     (h : ∀ q, ManyBody.placeAt (X := fun _ : Q => F2) q ((ω q)ᴴ * ω q) *ᵥ ψ = ψ) :
-    nsq (enc (Anc := Anc) ω *ᵥ ψ) = nsq ψ := by
-  rw [nsq_mulVec, conjTranspose_enc_mul_enc, piKronecker_mulVec_eq_self _ ψ h, nsq_eq_re]
+    vecNormSq (enc (Anc := Anc) ω *ᵥ ψ) = vecNormSq ψ := by
+  rw [vecNormSq_mulVec, conjTranspose_enc_mul_enc, piKronecker_mulVec_eq_self _ ψ h,
+      vecNormSq_eq_re]
 
 end FTQCLean.Tower.Noiseless

@@ -31,7 +31,7 @@ noncomputable def pairUnitary (J : ι × ι → ℝ) : Matrix (ι → F2) (ι �
 def flips (η : ι → F2) : Pauli ι := ⟨η, 0, 0⟩
 
 /-- The `Z` errors on the set `E`. -/
-def phaseErrors (E : Finset ι) : Pauli ι := ⟨0, chi E, 0⟩
+def phaseErrors (E : Finset ι) : Pauli ι := ⟨0, F2.indicator E, 0⟩
 
 theorem sum_errorProb (J : ι × ι → ℝ) : ∑ E, errorProb J E = 1 := by
   unfold errorProb
@@ -64,7 +64,7 @@ theorem toMatrix_phaseErrors (E : Finset ι) :
   ext t s
   rw [Pauli.toMatrix_apply, diagonal_apply]
   have h3 : (phaseErrors E).z ⬝ᵥ s = ∑ a ∈ E, s a := by
-    simp [phaseErrors, dotProduct, chi, sum_ite_mem]
+    simp [phaseErrors, dotProduct, F2.indicator, sum_ite_mem]
   rw [h3, h1, h2]
   by_cases h : t = s
   · subst h; simp [phaseErrors]

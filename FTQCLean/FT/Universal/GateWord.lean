@@ -187,12 +187,14 @@ theorem exists_skprod_smul {Q L : Type} [Fintype Q] [DecidableEq Q] {β had ph d
           simp only [Pi.zero_apply, skraus, hkraus_zero, HTower.baseH]
         change ∃ a : ℂ, skraus false false false (dg l) (.prep q) ((0 : L → Fault) l) (m l) *ᵥ φ = _
         rw [e, baseKraus_prep_mulVec]
-        have hv : ∀ b : Bool, ∀ τ, (place1 q (ket0bra (F2.ofBool b)) *ᵥ φ) τ =
+        have hk := Matrix.single_zero_one_apply
+        have hv : ∀ b : Bool, ∀ τ, (place1 q (Matrix.single (0 : F2) (F2.ofBool b)
+            (1 : ℂ)) *ᵥ φ) τ =
             if τ q = 0 then φ (Function.update τ q (F2.ofBool b)) else 0 := by
           intro b τ
           rw [place1_mulVec_apply, Finset.sum_eq_single (F2.ofBool b) (fun z _ hz => by
-            simp [ket0bra, hz]) fun h => absurd (mem_univ _) h]
-          simp [ket0bra]
+            simp [hk, hz]) fun h => absurd (mem_univ _) h]
+          simp [hk]
         cases m l
         · refine ⟨1, funext fun τ => ?_⟩
           rw [hv, one_smul]
@@ -210,7 +212,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- **The state of a Clifford + `T` word** on `|0…0⟩`. -/
 noncomputable def wordVec (gl : List (RGate ι)) : (ι → F2) → ℂ :=
-  (List.finRange gl.length).foldl (fun φ i => (gl.get i).mat *ᵥ φ) ket0
+  (List.finRange gl.length).foldl (fun φ i => (gl.get i).mat *ᵥ φ) (Pi.single 0 1)
 
 /-- The measurement distribution of `wordVec` is the outcome law of the word. -/
 theorem norm_wordVec_sq (gl : List (RGate ι)) (x : ι → F2) :
@@ -288,11 +290,11 @@ theorem exists_consK_gcons (gl : List (RGate ι)) (m : (gcons gl.get).C.L → Bo
       obtain ⟨q, -, rfl⟩ := List.mem_map.1 hy
       exact ⟨rfl, rfl, rfl, Or.inr ⟨_, rfl, zeroAt_phiT gl.get q⟩⟩
   have hφ : phiT (tQ gl.get) =
-      (MagicTwirl.tPhase⁻¹) ^ Fintype.card (TIdx gl.get) • pst ket0 (nu0 gl.get) :=
+      (MagicTwirl.tPhase⁻¹) ^ Fintype.card (TIdx gl.get) • pst (Pi.single 0 1) (nu0 gl.get) :=
     funext (phiT_tQ gl.get)
   have h₄ := foldl_gadgets gl.get (Sum.elim (fun p => r (.inr (.inr p))) 0)
     (Sum.elim (fun p => m (.inr (.inr p))) 0) (fun i hi => hr i hi) (List.finRange gl.length) 1
-    ket0 (nu0 gl.get) (List.nodup_finRange _) fun i _ hT => ite_eq_left hT
+    (Pi.single 0 1) (nu0 gl.get) (List.nodup_finRange _) fun i _ hT => ite_eq_left hT
   rw [one_smul, ← foldl_progG, ← skprod_gprog] at h₄
   refine ⟨fun u => (MagicTwirl.tPhase⁻¹) ^ Fintype.card (TIdx gl.get) * (c₁ * c₂) *
     (1 * ((List.finRange gl.length).map fun i =>

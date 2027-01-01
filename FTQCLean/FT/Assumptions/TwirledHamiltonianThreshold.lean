@@ -87,7 +87,7 @@ theorem steane_statDist_le (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅
     (hfault : ∀ σ L, fault σ L ≠ 0 → L ∈ faultSet F T step σ)
     (hloc : IsLocalExpansion F T step W) {ε : (towerS C l).L → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε) (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1)
-    (hψ : sumSq ψ = 1) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
+    (hψ : vecNormSq ψ = 1) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
     (hεp : ∀ κ, ε κ ^ 2 ≤ p) :
     statDist (fun x => ∑ σ, pathWeight F W ψ σ * (towerS C l).bornLaw (fault σ) x)
         (C.bornLaw 0) ≤
@@ -106,7 +106,7 @@ theorem steane_statDist_le_of_amp (C : STower.Circuit Out) (hC : PrepFirstH C.ga
     (hfault : ∀ σ L, fault σ L ≠ 0 → L ∈ faultSet F T step σ)
     (hloc : IsLocalExpansion F T step W) {ε : (towerS C l).L → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε) (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1)
-    (hψ : sumSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 573) (hεη : ∀ κ, |ε κ| ≤ η) :
+    (hψ : vecNormSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 573) (hεη : ∀ κ, |ε κ| ≤ η) :
     statDist (fun x => ∑ σ, pathWeight F W ψ σ * (towerS C l).bornLaw (fault σ) x)
         (C.bornLaw 0) ≤
       Fintype.card C.L * (towerThreshold * (η ^ 2 / towerThreshold) ^ (2 ^ l)) := by
@@ -141,7 +141,7 @@ theorem agp_statDist_le (C : CSSTower.Circuit Out) (hC : Reset ∅ C.prog) (k : 
     (hfault : ∀ σ L, fault σ L ≠ 0 → L ∈ faultSet F T step σ)
     (hloc : IsLocalExpansion F T step W) {ε : (tower (ofCircuit C) k).L → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε) (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1)
-    (hψ : sumSq ψ = 1) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 38923) (hεp : ∀ κ, ε κ ^ 2 ≤ p) :
+    (hψ : vecNormSq ψ = 1) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 38923) (hεp : ∀ κ, ε κ ^ 2 ≤ p) :
     statDist
         (fun x => ∑ σ, pathWeight F W ψ σ * lawOf ((tower (ofCircuit C) k).outcome (fault σ)) x)
         (noisy C).ideal ≤
@@ -159,7 +159,7 @@ theorem agp_statDist_le_of_amp (C : CSSTower.Circuit Out) (hC : Reset ∅ C.prog
     (hfault : ∀ σ L, fault σ L ≠ 0 → L ∈ faultSet F T step σ)
     (hloc : IsLocalExpansion F T step W) {ε : (tower (ofCircuit C) k).L → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε) (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1)
-    (hψ : sumSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 198) (hεη : ∀ κ, |ε κ| ≤ η) :
+    (hψ : vecNormSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 198) (hεη : ∀ κ, |ε κ| ≤ η) :
     statDist
         (fun x => ∑ σ, pathWeight F W ψ σ * lawOf ((tower (ofCircuit C) k).outcome (fault σ)) x)
         (noisy C).ideal ≤
@@ -207,7 +207,7 @@ theorem phaseCode_sum_isBad_le (T : L ⊕ L → Finset V) {D : ℕ} (step : L �
     (W : Fin D → Finset (L ⊕ L) → Matrix (n × B) (n × B) ℂ) (ψ : B → ℂ)
     (hloc : IsLocalExpansion F T step W) {aZ aX : ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) (biasedAmp aZ aX))
-    (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) (hψ : sumSq ψ = 1)
+    (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) (hψ : vecNormSq ψ = 1)
     {Good : (L → Pat) → Prop} {t : ℕ} (hG : ∀ ρ, count ρ ≤ t → Good ρ) :
     ∑ Φ with IsBad Good Φ, faultLaw F T step W ψ Φ ≤
       ((Fintype.card L).choose (t + 1) : ℝ) * (aZ ^ 2) ^ (t + 1) +
@@ -228,7 +228,7 @@ theorem phaseCode_sum_isBad_lt_of_inDerivedRegion {bp : Bool} {pT aZ aX : ℝ}
       ∀ (T : E.Loc ⊕ E.Loc → Finset V) {D : ℕ} (step : E.Loc ⊕ E.Loc → Fin D)
         (W : Fin D → Finset (E.Loc ⊕ E.Loc) → Matrix (n × B) (n × B) ℂ) (ψ : B → ℂ),
         IsLocalExpansion F T step W → (∀ i, IsLocallyBounded (W i) (biasedAmp aZ aX)) →
-        (∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) → sumSq ψ = 1 →
+        (∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) → vecNormSq ψ = 1 →
         ∑ Φ with IsBad E.Good Φ, faultLaw F T step W ψ Φ < pT := by
   obtain ⟨t, ht⟩ := sum_isBad_lt_of_inDerivedRegion h (sq_nonneg aZ) (sq_nonneg aX)
   refine ⟨t, fun E hE => ⟨(ht E hE).1, fun T D step W ψ hloc hε hU hψ => ?_⟩⟩

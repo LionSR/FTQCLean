@@ -28,27 +28,27 @@ variable {m : ℕ}
 
 abbrev Panel (m : ℕ) := Addr → Line m
 
-noncomputable def toggle (s : Cycles m 8) (u : Label) (i : Fin 4) : Run 6 m Unit :=
+noncomputable def toggle (s : Cycles m 8) (u : QRM15Point) (i : Fin 4) : Run 6 m Unit :=
   if u.val i = 0 then padding 6 8 s else
     execute (Logical.Gate.cnot i.succ 0 (Fin.succ_ne_zero i)).gadget s
 
-noncomputable def toggles (s : ToggleAddr → Ports m) (u : Label) :
+noncomputable def toggles (s : ToggleAddr → Ports m) (u : QRM15Point) :
     List (Fin 4) → Run 6 m Unit
   | [] => Process.ret _ ()
   | i :: l => (toggle (fun j => s (i, j)) u i).thenDo (toggles s u l)
 
-noncomputable def compute (s : MoveAddr → Ports m) (u : Label) : Run 6 m Unit :=
+noncomputable def compute (s : MoveAddr → Ports m) (u : QRM15Point) : Run 6 m Unit :=
   (act (s (.inl ())) (.gate .x (0 : Fin 5).succ 0 (Fin.succ_ne_zero _))).thenDo
     (toggles (fun j => s (.inr j)) u univ.toList)
 
-noncomputable def segment (s : SegmentAddr → Ports m) (u : Label) (p : Packet m) :
+noncomputable def segment (s : SegmentAddr → Ports m) (u : QRM15Point) (p : Packet m) :
     Run 6 m Unit :=
   (compute (fun j => s (.inl j)) u).thenDo <|
     (consume (fun j => s (.inr (.inl j))) (0 : Fin 5) p).thenDo <|
       compute (fun j => s (.inr (.inr j))) u
 
 noncomputable def accumulate (s : DataAddr → Ports m) (p : Supplies m) :
-    List Label → Run 6 m Unit
+    List QRM15Point → Run 6 m Unit
   | [] => Process.ret _ ()
   | u :: l => (accumulate s p l).thenDo (segment (fun j => s (u, j)) u (p u))
 
@@ -66,7 +66,7 @@ noncomputable def round (s : Panel m) (p : Supplies m) : Run 6 m Four :=
     (probes (fun j a => s (.inl (.inr j, a))) univ.toList)
 
 theorem toggle_same {s : Cycles m 8} {t : Relay.Cycles m 8}
-    (ok : ∀ j, MatchPorts (s j) (t j)) (u : Label) (i : Fin 4) :
+    (ok : ∀ j, MatchPorts (s j) (t j)) (u : QRM15Point) (i : Fin 4) :
     SameProcess (toggle s u i) (Relay.toggle t u i) := by
   unfold toggle Relay.toggle
   split_ifs
@@ -74,7 +74,7 @@ theorem toggle_same {s : Cycles m 8} {t : Relay.Cycles m 8}
   · exact execute_same _ ok
 
 theorem toggles_same {s : ToggleAddr → Ports m} {t : ToggleAddr → Relay.Ports m}
-    (ok : ∀ j, MatchPorts (s j) (t j)) (u : Label) (l : List (Fin 4)) :
+    (ok : ∀ j, MatchPorts (s j) (t j)) (u : QRM15Point) (l : List (Fin 4)) :
     SameProcess (toggles s u l) (Relay.toggles t u l) := by
   induction l with
   | nil => rw [toggles, Relay.toggles]; exact SameProcess.refl _
@@ -83,13 +83,13 @@ theorem toggles_same {s : ToggleAddr → Ports m} {t : ToggleAddr → Relay.Port
     exact (toggle_same (fun j => ok (i, j)) u i).seq ih
 
 theorem compute_same {s : MoveAddr → Ports m} {t : MoveAddr → Relay.Ports m}
-    (ok : ∀ j, MatchPorts (s j) (t j)) (u : Label) :
+    (ok : ∀ j, MatchPorts (s j) (t j)) (u : QRM15Point) :
     SameProcess (compute s u) (Relay.compute t u) :=
   (act_same (ok (.inl ())) (.gate .x (0 : Fin 5).succ 0 (Fin.succ_ne_zero _))).seq
     (toggles_same (fun j => ok (.inr j)) u univ.toList)
 
 theorem segment_same {s : SegmentAddr → Ports m} {t : SegmentAddr → Relay.Ports m}
-    (ok : ∀ j, MatchPorts (s j) (t j)) (u : Label) {p q : Packet m} (hp : SamePacket p q) :
+    (ok : ∀ j, MatchPorts (s j) (t j)) (u : QRM15Point) {p q : Packet m} (hp : SamePacket p q) :
     SameProcess (segment s u p) (Relay.segment t u q) :=
   (compute_same (fun j => ok (.inl j)) u).seq <|
     (consume_same (fun j => ok (.inr (.inl j))) (0 : Fin 5) hp).seq <|
@@ -97,7 +97,7 @@ theorem segment_same {s : SegmentAddr → Ports m} {t : SegmentAddr → Relay.Po
 
 theorem accumulate_same {s : DataAddr → Ports m} {t : DataAddr → Relay.Ports m}
     (ok : ∀ j, MatchPorts (s j) (t j)) {p q : Supplies m}
-    (hp : ∀ u, SamePacket (p u) (q u)) (l : List Label) :
+    (hp : ∀ u, SamePacket (p u) (q u)) (l : List QRM15Point) :
     SameProcess (accumulate s p l) (Relay.accumulate t q l) := by
   induction l with
   | nil => rw [accumulate, Relay.accumulate]; exact SameProcess.refl _

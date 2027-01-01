@@ -93,18 +93,18 @@ theorem uT_mul_sigmaZ : uT * sigmaZ = -(sigmaZ * uT) := by
   rw [uT_eq_aMat]
   exact aMat_mul_sigmaZ omega8
 
-/-- `ketBra (-v) = ketBra v`. -/
-theorem ketBra_neg {n : Type} (v : n → ℂ) : ketBra (-v) = ketBra v := by
+/-- `pureProj (-v) = pureProj v`. -/
+theorem pureProj_neg {n : Type} (v : n → ℂ) : pureProj (-v) = pureProj v := by
   ext i j
-  simp [ketBra, vecMulVec_apply]
+  simp [pureProj, vecMulVec_apply]
 
 /-- The dephasing `D` is invariant under `A`: `A D(ρ) A^† = D(ρ)` (Bravyi–Kitaev,
 quant-ph/0403025, §6, `ρ = D(ρ)` is diagonal in the basis `|A_0⟩, |A_1⟩` of eigenvectors of
 `A`). -/
 theorem uT_mul_twirlT_mul (ρ : Matrix F2 F2 ℂ) : uT * twirlT ρ * uTᴴ = twirlT ρ := by
   rw [twirlT_eq, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.mul_smul, Matrix.smul_mul, mul_ketBra_mul_conjTranspose,
-    mul_ketBra_mul_conjTranspose, uT_mulVec_magicStateT, uT_mulVec_magicStateTPerp, ketBra_neg]
+    Matrix.mul_smul, Matrix.smul_mul, ← pureProj_mulVec_rect,
+    ← pureProj_mulVec_rect, uT_mulVec_magicStateT, uT_mulVec_magicStateTPerp, pureProj_neg]
 
 /-- `A(w)^† ρ_in A(w) = ρ_in` for `ρ_in = D(ρ)^{⊗15}` (Bravyi–Kitaev, quant-ph/0403025, §6, the
 step `Π A(w)^† ρ_in A(w) Π = Π ρ_in Π`, which uses `A(u)|A_w⟩ = (-1)^{(u,w)}|A_w⟩`). -/
@@ -195,7 +195,7 @@ theorem bk6_output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) (w : Q15 → F2) :
     bk6Kraus w * Matrix.piKron (fun _ : Q15 => twirlT ρ) * (bk6Kraus w)ᴴ =
       (1024 : ℂ)⁻¹ • (((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) •
-        ketBra magicStateT + (QRM15.logicalZErrProb ε : ℂ) • ketBra magicStateTPerp) := by
+        pureProj magicStateT + (QRM15.logicalZErrProb ε : ℂ) • pureProj magicStateTPerp) := by
   rw [← protocol133_output hρ hε, bk6Kraus_eq, conjTranspose_mul]
   conv_rhs => rw [← rotOp_uT_mul_piKron_twirlT ρ w]
   simp only [Matrix.mul_assoc]

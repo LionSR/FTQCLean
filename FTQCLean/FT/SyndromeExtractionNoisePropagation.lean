@@ -76,26 +76,6 @@ section Propagate
 variable {Ω Loc Out : Type*} [Fintype Ω] [Fintype Loc] [DecidableEq Loc] [Fintype Out]
   [DecidableEq Out]
 
-/-- The pushforward of a weight on configurations along a set-valued map. -/
-def pushWeight {α : Type*} [DecidableEq α] (w : Ω → ℝ) (S : Ω → α) (A : α) : ℝ :=
-  ∑ ω with S ω = A, w ω
-
-omit [Fintype Ω] [DecidableEq Out] in
-theorem sum_pushWeight_filter {α : Type*} [Fintype α] [DecidableEq α] (w : Ω → ℝ) (S : Ω → α)
-    (P : α → Prop) [DecidablePred P] [Fintype Ω] :
-    ∑ A with P A, pushWeight w S A = ∑ ω with P (S ω), w ω := by
-  unfold pushWeight
-  rw [← Finset.sum_fiberwise_of_maps_to (s := univ.filter fun ω => P (S ω))
-    (t := univ.filter P) (g := S) (fun ω hω => by simpa using hω)]
-  refine sum_congr rfl fun A hA => ?_
-  rw [Finset.filter_filter]
-  refine sum_congr ?_ fun _ _ => rfl
-  ext ω
-  simp only [mem_filter, mem_univ, true_and]
-  constructor
-  · rintro rfl; exact ⟨(mem_filter.1 hA).2, rfl⟩
-  · exact fun h => h.2
-
 /-- **Propagation through bounded light cones** (arXiv:2308.08648, SI, Theorem
 `thm:circuit-is-local-stochastic`, the probabilistic step; "bounded error propagation"): let the
 faulty locations `Φ ω` of a configuration `ω` be local stochastic at rate `p ≤ 1`, and let the
@@ -103,17 +83,17 @@ output error support `out ω` be contained in the union of the light cones `L l`
 locations. If every light cone has at most `K ≥ 1` coordinates and every coordinate lies in at
 most `M` light cones, the output error supports are local stochastic at rate `M p^{1/K}`. -/
 theorem IsLocalStochastic.propagate (w : Ω → ℝ) (hw0 : ∀ ω, 0 ≤ w ω) (Φ : Ω → Finset Loc)
-    {p : ℝ} (hw : IsLocalStochastic (pushWeight w Φ) fun _ => p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    {p : ℝ} (hw : IsLocalStochastic (fiberWeight Φ w) fun _ => p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (L : Loc → Finset Out) {K M : ℕ} (hK0 : 0 < K) (hK : ∀ l, #(L l) ≤ K)
     (hM : ∀ o, #{l | o ∈ L l} ≤ M) (out : Ω → Finset Out)
     (hout : ∀ ω, out ω ⊆ (Φ ω).biUnion L) :
-    IsLocalStochastic (pushWeight w out) fun _ => (M : ℝ) * p ^ (1 / (K : ℝ)) := by
+    IsLocalStochastic (fiberWeight out w) fun _ => (M : ℝ) * p ^ (1 / (K : ℝ)) := by
   classical
   refine ⟨fun A => sum_nonneg fun ω _ => hw0 ω, ?_, fun F => ?_⟩
-  · calc ∑ A, pushWeight w out A = ∑ ω, w ω := Finset.sum_fiberwise _ _ _
-      _ = ∑ T, pushWeight w Φ T := (Finset.sum_fiberwise _ _ _).symm
+  · calc ∑ A, fiberWeight out w A = ∑ ω, w ω := Finset.sum_fiberwise _ _ _
+      _ = ∑ T, fiberWeight Φ w T := (Finset.sum_fiberwise _ _ _).symm
       _ = 1 := hw.sum_eq_one
-  rw [sum_pushWeight_filter w out (F ⊆ ·)]
+  rw [sum_fiberWeight_filter out w (F ⊆ ·)]
   let G := Fintype.piFinset fun f : F => univ.filter fun l => (f : Out) ∈ L l
   let 𝒮 : Finset (Finset Loc) := G.image fun g => univ.image g
   have hcov : ∀ ω, F ⊆ out ω → ∃ S ∈ 𝒮, S ⊆ Φ ω := by
@@ -130,7 +110,7 @@ theorem IsLocalStochastic.propagate (w : Ω → ℝ) (hw0 : ∀ ω, 0 ≤ w ω) 
     sum_le_sum_of_subset_of_nonneg (fun ω hω => by
       simp only [mem_filter, mem_univ, true_and] at hω ⊢
       exact hcov ω hω) fun ω _ _ => hw0 ω
-  rw [← sum_pushWeight_filter w Φ (fun T => ∃ S ∈ 𝒮, S ⊆ T)] at step1
+  rw [← sum_fiberWeight_filter Φ w (fun T => ∃ S ∈ 𝒮, S ⊆ T)] at step1
   have step3 := hw.sum_le_sum_of_exists_subset (fun T => ∃ S ∈ 𝒮, S ⊆ T) 𝒮 (fun T h => h)
   have step4 : ∑ S ∈ 𝒮, ∏ _l ∈ S, p ≤ ∑ g ∈ G, ∏ _l ∈ univ.image g, p :=
     sum_image_le_sum_of_nonneg _ _ (fun S => ∏ _l ∈ S, p) (fun S => prod_nonneg fun _ _ => hp0)
@@ -161,7 +141,7 @@ theorem IsLocalStochastic.propagate (w : Ω → ℝ) (hw0 : ∀ ω, 0 ≤ w ω) 
         _ = M ^ #F := by rw [card_univ, Fintype.card_coe]
     exact_mod_cast h1
   refine step1.trans ?_
-  calc ∑ T with (∃ S ∈ 𝒮, S ⊆ T), pushWeight w Φ T ≤ ∑ S ∈ 𝒮, ∏ _l ∈ S, p := step3
+  calc ∑ T with (∃ S ∈ 𝒮, S ⊆ T), fiberWeight Φ w T ≤ ∑ S ∈ 𝒮, ∏ _l ∈ S, p := step3
     _ ≤ ∑ g ∈ G, ∏ _l ∈ univ.image g, p := step4
     _ ≤ ∑ _g ∈ G, p ^ ((#F : ℝ) / K) := sum_le_sum step5
     _ = #G * p ^ ((#F : ℝ) / K) := by rw [sum_const, nsmul_eq_mul]
@@ -320,10 +300,10 @@ theorem isLocalStochastic_output (hπ : ∀ t q, π t (π t q) = q)
     (Δ : ℕ) (τ : Loc → ℕ) (hτ : ∀ l, τ l ≤ Δ) (wires : Loc → Finset Q)
     (hwires : ∀ l, #(wires l) ≤ 2) (c : ℕ) (hc : ∀ t q, #{l | τ l = t ∧ q ∈ wires l} ≤ c)
     (w : Ω → ℝ) (hw0 : ∀ ω, 0 ≤ w ω) (Φ : Ω → Finset Loc) {p : ℝ}
-    (hw : IsLocalStochastic (pushWeight w Φ) fun _ => p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hw : IsLocalStochastic (fiberWeight Φ w) fun _ => p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (E : Ω → Loc → Q → G) (hE : ∀ ω l, supp (E ω l) ⊆ wires l)
     (hEΦ : ∀ ω l, l ∉ Φ ω → E ω l = 0) :
-    IsLocalStochastic (pushWeight w fun ω => supp (finalError U Δ τ E ω))
+    IsLocalStochastic (fiberWeight (fun ω => supp (finalError U Δ τ E ω)) w)
       fun _ => (c * (Δ + 1) * 2 ^ Δ : ℝ) * p ^ (1 / (2 : ℝ) ^ (Δ + 1)) := by
   classical
   let L : Loc → Finset Q := fun l => cone π (τ l) (Δ - τ l) (wires l)
@@ -380,8 +360,8 @@ theorem LocType.dist_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (τ : LocT
   cases τ with
   | gate m hm => exact depolarizing_nonneg hm hp0 hp1 x
   | meas =>
-    change 0 ≤ measFlip p x
-    unfold measFlip
+    change 0 ≤ bernoulliWeight p x
+    unfold bernoulliWeight
     split_ifs <;> linarith
 
 namespace Layered
@@ -406,8 +386,9 @@ theorem isLocalStochastic_output_depolarizing (hπ : ∀ t q, π t (π t q) = q)
     (kind : Loc → LocType) (inj : ∀ l, (kind l).Err → Q → G)
     (hinj0 : ∀ l, inj l (kind l).triv = 0) (hinj : ∀ l x, supp (inj l x) ⊆ wires l)
     {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    IsLocalStochastic (pushWeight (productWeight fun l => (kind l).dist p)
-        fun ω => supp (finalError U Δ τ (fun (ω : ∀ l, (kind l).Err) l => inj l (ω l)) ω))
+    IsLocalStochastic (fiberWeight (fun ω => supp (finalError U Δ τ
+          (fun (ω : ∀ l, (kind l).Err) l => inj l (ω l)) ω))
+        (productWeight fun l => (kind l).dist p))
       fun _ => (c * (Δ + 1) * 2 ^ Δ : ℝ) * p ^ (1 / (2 : ℝ) ^ (Δ + 1)) := by
   refine isLocalStochastic_output π hπ U hU Δ τ hτ wires hwires c hc _
     (fun ω => prod_nonneg fun l _ => (kind l).dist_nonneg hp0 hp1 (ω l))
@@ -711,10 +692,10 @@ theorem isLocalStochastic_output (π : ℕ → D ⊕ A → D ⊕ A) (hπ : ∀ s
     (Δ : ℕ) (τ : Loc → ℕ) (hτ : ∀ l, τ l ≤ Δ) (wires : Loc → Finset (D ⊕ A))
     (hwires : ∀ l, #(wires l) ≤ 2) (c : ℕ) (hc : ∀ t q, #{l | τ l = t ∧ q ∈ wires l} ≤ c)
     (w : Ω → ℝ) (hw0 : ∀ ω, 0 ≤ w ω) (Φ : Ω → Finset Loc) {p : ℝ}
-    (hw : IsLocalStochastic (pushWeight w Φ) fun _ => p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hw : IsLocalStochastic (fiberWeight Φ w) fun _ => p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (E : Ω → Loc → D ⊕ A → GX × GZ) (hE : ∀ ω l, Layered.supp (E ω l) ⊆ wires l)
     (hEΦ : ∀ ω l, l ∉ Φ ω → E ω l = 0) :
-    IsLocalStochastic (pushWeight w fun ω => Layered.supp (Layered.finalError U Δ τ E ω))
+    IsLocalStochastic (fiberWeight (fun ω => Layered.supp (Layered.finalError U Δ τ E ω)) w)
       fun _ => (c * (Δ + 1) ^ 2 : ℝ) * p ^ (1 / (2 * (Δ : ℝ) + 2)) := by
   classical
   let L : Loc → Finset (D ⊕ A) := fun l => bipCone π (τ l) Δ (wires l)
@@ -774,9 +755,9 @@ theorem isLocalStochastic_output_depolarizing (π : ℕ → D ⊕ A → D ⊕ A)
     (kind : Loc → LocType) (inj : ∀ l, (kind l).Err → D ⊕ A → GX × GZ)
     (hinj0 : ∀ l, inj l (kind l).triv = 0) (hinj : ∀ l x, Layered.supp (inj l x) ⊆ wires l)
     {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    IsLocalStochastic (pushWeight (productWeight fun l => (kind l).dist p)
-        fun ω => Layered.supp (Layered.finalError U Δ τ
+    IsLocalStochastic (fiberWeight (fun ω => Layered.supp (Layered.finalError U Δ τ
           (fun (ω : ∀ l, (kind l).Err) l => inj l (ω l)) ω))
+        (productWeight fun l => (kind l).dist p))
       fun _ => (c * (Δ + 1) ^ 2 : ℝ) * p ^ (1 / (2 * (Δ : ℝ) + 2)) := by
   refine isLocalStochastic_output π hπ U hU Δ τ hτ wires hwires c hc _
     (fun ω => prod_nonneg fun l _ => (kind l).dist_nonneg hp0 hp1 (ω l))
@@ -799,9 +780,10 @@ theorem isLocalStochastic_cnot_depolarizing (π : ℕ → D ⊕ A → D ⊕ A)
     (kind : Loc → LocType) (inj : ∀ l, (kind l).Err → D ⊕ A → GX × GZ)
     (hinj0 : ∀ l, inj l (kind l).triv = 0) (hinj : ∀ l x, Layered.supp (inj l x) ⊆ wires l)
     {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    IsLocalStochastic (pushWeight (productWeight fun l => (kind l).dist p)
-        fun ω => Layered.supp (Layered.finalError (cnotLayer (GX := GX) (GZ := GZ) π) Δ τ
+    IsLocalStochastic (fiberWeight (fun ω => Layered.supp (Layered.finalError
+          (cnotLayer (GX := GX) (GZ := GZ) π) Δ τ
           (fun (ω : ∀ l, (kind l).Err) l => inj l (ω l)) ω))
+        (productWeight fun l => (kind l).dist p))
       fun _ => (c * (Δ + 1) ^ 2 : ℝ) * p ^ (1 / (2 * (Δ : ℝ) + 2)) :=
   isLocalStochastic_output_depolarizing π hπ (cnotLayer π) (isBipLayer_cnotLayer π hπ)
     Δ τ hτ wires hwires c hc kind inj hinj0 hinj hp0 hp1

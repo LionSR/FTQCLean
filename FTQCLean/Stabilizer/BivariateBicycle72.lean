@@ -224,11 +224,11 @@ theorem six_le_minDist_dual_C_Z :
 
 /-- A weight-`6` `X`-logical operator, on the left block. -/
 def logicalX : (ZMod 6 × ZMod 6) ⊕ (ZMod 6 × ZMod 6) → F2 :=
-  Sum.elim (finsetIndicator {(0, 0), (1, 0), (4, 0), (5, 0), (0, 3), (2, 3)}) 0
+  Sum.elim (F2.indicator {(0, 0), (1, 0), (4, 0), (5, 0), (0, 3), (2, 3)}) 0
 
 /-- A `Z`-logical operator anticommuting with `logicalX`. -/
 def logicalZ : (ZMod 6 × ZMod 6) ⊕ (ZMod 6 × ZMod 6) → F2 :=
-  Sum.elim (finsetIndicator {(0, 0), (0, 1), (0, 2), (0, 5), (3, 0), (3, 4)}) 0
+  Sum.elim (F2.indicator {(0, 0), (0, 1), (0, 2), (0, 5), (3, 0), (3, 4)}) 0
 
 /-- **The `X`-distance is `6`.** -/
 theorem xDistance : css.xDistance = 6 := by

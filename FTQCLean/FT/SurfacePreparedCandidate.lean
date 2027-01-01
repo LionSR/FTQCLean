@@ -18,6 +18,8 @@ open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
 
+open Relay (Supplies)
+
 open Logical Initialization
 open Memory.Extraction (Stamp)
 open Relay.Ledger (restrict)
@@ -84,7 +86,7 @@ theorem raw_branch (ok : ∀ j, Valid D (s j) (d j)) (hp : ∀ u, (p u).Carries 
 
 theorem candidate_sound (ok : ∀ j, Valid D (s j) (d j))
     (hp : ∀ u, (p u).Carries D (q u))
-    {E : Finset Label} (h : #E ≤ 2) (clean : ∀ u ∉ E, (q u).Perfect) :
+    {E : Finset QRM15Point} (h : #E ≤ 2) (clean : ∀ u ∉ E, (q u).Perfect) :
     (candidate s p).Ensures (Sound D) := by
   refine Process.ensures_draw _ _ _ _ _ fun r live => ?_
   obtain ⟨y, f, a, c, bit, hf, ha, he⟩ := raw_branch ok hp r live

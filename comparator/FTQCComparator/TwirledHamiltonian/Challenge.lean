@@ -64,7 +64,7 @@ theorem twirled_sum_pathWeight_le {V n B : Type} [Fintype V] [DecidableEq V] [Fi
     (W : Fin D → Finset K → Matrix (n × B) (n × B) ℂ) (ψ : B → ℂ) [Nonempty n]
     (hloc : IsLocalExpansion F T step W) {ε : K → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε) (S : Finset K) :
-    ∑ σ with S ⊆ faultSet F T step σ, pathWeight F W ψ σ ≤ (∏ κ ∈ S, ε κ ^ 2) * sumSq ψ := by
+    ∑ σ with S ⊆ faultSet F T step σ, pathWeight F W ψ σ ≤ (∏ κ ∈ S, ε κ ^ 2) * vecNormSq ψ := by
   sorry
 
 /-- **The fault sets of the twirled run are local stochastic with the squared rates.** For
@@ -79,7 +79,7 @@ theorem twirled_isLocalStochastic_faultLaw {V n B : Type} [Fintype V] [Decidable
     (W : Fin D → Finset K → Matrix (n × B) (n × B) ℂ) (ψ : B → ℂ) [Nonempty n]
     (hloc : IsLocalExpansion F T step W) {ε : K → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε)
-    (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) (hψ : sumSq ψ = 1) :
+    (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) (hψ : vecNormSq ψ = 1) :
     IsLocalStochastic (faultLaw F T step W ψ) fun κ => ε κ ^ 2 := by
   sorry
 
@@ -103,7 +103,7 @@ theorem twirled_steane_statDist_le_of_amp {V n B : Type} [Fintype V] [DecidableE
     (hfault : ∀ σ L, fault σ L ≠ 0 → L ∈ faultSet F T step σ)
     (hloc : IsLocalExpansion F T step W) {ε : (STower.towerS C l).L → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε) (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1)
-    (hψ : sumSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 573) (hεη : ∀ κ, |ε κ| ≤ η) :
+    (hψ : vecNormSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 573) (hεη : ∀ κ, |ε κ| ≤ η) :
     statDist (fun x => ∑ σ, pathWeight F W ψ σ * (STower.towerS C l).bornLaw (fault σ) x)
         (C.bornLaw 0) ≤
       Fintype.card C.L *

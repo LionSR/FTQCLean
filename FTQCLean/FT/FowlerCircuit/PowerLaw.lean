@@ -29,7 +29,7 @@ grows faster than `p^(-⌈d/2⌉)`, the bound approaches one half. -/
 theorem tvDist_power_lower (hp : 0 ≤ p) (hp1 : p ≤ 1 / 2) (hh : 0 ≤ h) (hh1 : h ≤ 1)
     (dec : Decoder (problem b m T)) :
     let u := (T + 1 : ℝ) * (4 * p / 3) ^ ((m + 2) / 2)
-    u / (1 + 2 * u) ≤ tvDist (memoryLaw p h dec) (delta (some 0)) := by
+    u / (1 + 2 * u) ≤ tvDist (memoryLaw p h dec) (pointDistOn (some 0)) := by
   have hv := crossingBound_two_rows (by positivity) (by linarith : 2 * p / 3 ≤ 1 / 2)
     m (T + 1)
   rw [show 4 * p / 3 = 2 * (2 * p / 3) by ring]
@@ -59,7 +59,7 @@ theorem IsUnitMatchingDecoder.succeeds_zero {dec : Decoder (problem b m T)}
 /-- With just one data qubit, it suffices that all the operations
 on that qubit are fault free. -/
 theorem unit_tvDist_one (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hhp : h ≤ p) :
-    tvDist (memoryLaw p h (blossomDecoder b 0 T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b 0 T)) (pointDistOn (some 0)) ≤
       8 * (T + 1) * p := by
   have hst (n) : strength p h n ≤ p := by
     unfold strength; split <;> first | exact hhp | exact le_rfl
@@ -98,7 +98,7 @@ The constants are intentionally simple powers of two. For smaller
 patches the unrounded interpolation formula is tighter. -/
 theorem unit_tvDist_power (hp : 0 ≤ p) (hp1 : p ≤ 1 / 16384)
     (hh : 0 ≤ h) (hhp : h ≤ p) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       (T + 1) * (2048 * p) ^ ((m + 2) / 2) := by
   by_cases hm : m = 0
   · subst m

@@ -55,7 +55,7 @@ def region (M : Finset (Mech L T)) := hitBlocks (group hm) M
 /-- An exact product law, including the unused ancillas and trials in
 earlier rounds. No independence assumption on the decoder is needed. -/
 theorem region_law (p : ℝ) :
-    mapLaw (faultWeight (rate 0 p)) (region (L := L) hm) =
+    fiberWeight (region (L := L) hm) (faultWeight (rate 0 p)) =
       faultWeight (fun _ => 1 - (1 - p) ^ m) := by
   rw [show region (L := L) hm = hitBlocks (group hm) from rfl,
     hitBlocks_law _ _ (disjoint_group hm)]
@@ -84,10 +84,10 @@ theorem weight_sum (p : ℝ) : ∑ ω : Sample L T, weight p ω = 1 := by
   simp only [weight, Fintype.sum_prod_type, ← sum_mul, sum_uniform, one_mul, sum_faultWeight]
 
 theorem mechanism_law (p : ℝ) :
-    Mechanism.mechanismLaw (Prod.fst : Sample L T → Finset (Mech L T)) (weight p) =
+    fiberWeight (Prod.fst : Sample L T → Finset (Mech L T)) (weight p) =
       faultWeight (rate 0 p) := by
   funext M
-  rw [Mechanism.mechanismLaw, sum_filter, Fintype.sum_prod_type]
+  rw [fiberWeight, sum_filter, Fintype.sum_prod_type]
   rw [sum_comm]
   simp only [weight, sum_ite_eq', mem_univ, ite_true, ← sum_mul, sum_uniform, one_mul]
 
@@ -147,7 +147,7 @@ theorem least_informedFailure (hL : 2 ≤ L) {p : ℝ} (hp : 0 ≤ p) (hp' : p �
     IsLeast (Set.range (informedFailure hm hT hL p))
       ((toricCode L hL).toStabCode.meanErasureRisk (fun _ => 1 - (1 - p) ^ m)) := by
   classical
-  rw [StabCode.meanErasureRisk, ← region_law hm p, sum_mul_mapLaw]
+  rw [StabCode.meanErasureRisk, ← region_law hm p, sum_mul_fiberWeight]
   constructor
   · choose D hd using fun M : Finset (Mech L T) =>
       (least_conditionalFailure hT (region hm M) hL).1

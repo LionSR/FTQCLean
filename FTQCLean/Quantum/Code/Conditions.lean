@@ -118,6 +118,14 @@ theorem detectable_top : detectable (⊤ : QCode n) = Submodule.span ℂ {1} := 
   · rw [Submodule.span_le, Set.singleton_subset_iff]
     exact one_mem_detectable _
 
+/-- The compression `P A P` of an operator to the code. For a logical unitary this is its action
+on the code space. -/
+noncomputable def compress (Q : QCode n) (A : Matrix n n ℂ) : Matrix n n ℂ :=
+  Q.projMatrix * A * Q.projMatrix
+
+theorem compress_one (Q : QCode n) : Q.compress 1 = Q.projMatrix := by
+  simp [compress]
+
 end Projector
 
 section Isometry

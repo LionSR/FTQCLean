@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.Quantum.Channel.Twirling
 
 /-!
@@ -21,8 +22,8 @@ paper) a mixture of Pauli fault paths `σ` with the weights `pathWeight`.
 
 ## Main definitions
 
-* `TwirledHamiltonian.sumSq`: the squared Euclidean norm of a vector.
-* `TwirledHamiltonian.block`, `TwirledHamiltonian.bathCoeff`: the bath coefficients `A_v` of a
+* `TwirledHamiltonian.vecNormSq`: the squared Euclidean norm of a vector.
+* `TwirledHamiltonian.bathCoeff`: the bath coefficients `A_v` of a
   joint operator `E = ∑_v σ_v ⊗ A_v`.
 * `TwirledHamiltonian.Nontriv`: a location is faulty in a Pauli fault.
 * `TwirledHamiltonian.ActsTriviallyAt`: a fault-path operator acts trivially at a location.
@@ -43,29 +44,15 @@ open scoped Kronecker
 
 namespace TwirledHamiltonian
 
-section SumSq
-
-variable {ι κ : Type} [Fintype ι] [Fintype κ]
-
-/-- The squared Euclidean norm `∑_i |f i|²` of a vector. -/
-noncomputable def sumSq (f : ι → ℂ) : ℝ := ∑ i, ‖f i‖ ^ 2
-
-end SumSq
-
 section BathCoeff
 
 variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] [Fintype B]
   [DecidableEq B] (F : HermitianErrorBasis V n)
 
-/-- The block `⟨b| E |b'⟩` of a joint operator on computer and bath: an operator on the
-computer. -/
-def block (E : Matrix (n × B) (n × B) ℂ) (b b' : B) : Matrix n n ℂ :=
-  fun x y => E (x, b) (y, b')
-
 /-- **The bath coefficient** `A_v` of a joint operator `E = ∑_v σ_v ⊗ A_v`: the bath operator
 with entries `tr(σ_v ⟨b| E |b'⟩) / |n|`. -/
 noncomputable def bathCoeff (E : Matrix (n × B) (n × B) ℂ) (v : V) : Matrix B B ℂ :=
-  fun b b' => F.coeff (block E b b') v
+  fun b b' => F.coeff (E.submatrix (·, b) (·, b')) v
 
 end BathCoeff
 
@@ -117,7 +104,7 @@ variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] 
 twirled run is the mixture of the circuits with the Pauli faults `σ_i` inserted, with these
 weights. -/
 noncomputable def pathWeight (σ : Fin D → V) : ℝ :=
-  sumSq (pathVec D (fun i v => bathCoeff F (∑ Ω, W i Ω) v) σ ψ)
+  vecNormSq (pathVec D (fun i v => bathCoeff F (∑ Ω, W i Ω) v) σ ψ)
 
 open scoped Classical in
 /-- The fault set of the path `σ`: the locations faulty at their step. -/

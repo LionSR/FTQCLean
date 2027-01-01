@@ -50,22 +50,22 @@ namespace IsLogical
 variable (H : G.IsLogical) (s : G.toGadgets.EncLoc C → F2)
 
 /-- From weight `0`, the encoded vector after the remaining rectangles vanishes. -/
-theorem nsq_listOp_eq_zero : ∀ (ℓ : List C.Loc) (f : C.Q → Symp G.toGadgets.B F2)
+theorem vecNormSq_listOp_eq_zero : ∀ (ℓ : List C.Loc) (f : C.Q → Symp G.toGadgets.B F2)
     (Φ : (G.toGadgets.EncQ C → F2) → ℂ) (ψ : (C.Q → μ → F2) → ℂ), H.Inv ℓ f 0 Φ ψ →
-      nsq (listOp (fun L => G.toGadgets.rectOp C L (G.toGadgets.rectRec C s L)) ℓ *ᵥ Φ) = 0
+      vecNormSq (listOp (fun L => G.toGadgets.rectOp C L (G.toGadgets.rectRec C s L)) ℓ *ᵥ Φ) = 0
   | [], f, Φ, ψ, h => by
-    rw [listOp_nil, one_mulVec, H.inv_nsq_eq h, zero_mul]
+    rw [listOp_nil, one_mulVec, H.inv_vecNormSq_eq h, zero_mul]
   | L :: ℓ, f, Φ, ψ, h => by
     have h' := H.inv_step L ℓ f 0 Φ ψ (G.toGadgets.rectRec C s L) h
     rw [zero_mul] at h'
     rw [listOp_cons, ← mulVec_mulVec]
-    exact nsq_listOp_eq_zero ℓ _ _ _ h'
+    exact vecNormSq_listOp_eq_zero ℓ _ _ _ h'
 
 /-- **A record of nonzero law has nonzero weight at every rectangle** along the decoder run (the
 register form of `Gadgets.SimRel.wt_ne_zero`). -/
 theorem wt_ne_zero : ∀ (ℓ : List C.Loc) (f : C.Q → Symp G.toGadgets.B F2) (c : ℝ)
     (Φ : (G.toGadgets.EncQ C → F2) → ℂ) (ψ : (C.Q → μ → F2) → ℂ), H.Inv ℓ f c Φ ψ →
-      nsq (listOp (fun L => G.toGadgets.rectOp C L (G.toGadgets.rectRec C s L)) ℓ *ᵥ Φ) ≠ 0 →
+      vecNormSq (listOp (fun L => G.toGadgets.rectOp C L (G.toGadgets.rectRec C s L)) ℓ *ᵥ Φ) ≠ 0 →
       ∀ pre L post, ℓ = pre ++ L :: post →
         H.wt L (pre.foldl (fun f L =>
           (G.toGadgets.frameStep C L f (G.toGadgets.rectRec C s L)).1) f)
@@ -79,7 +79,7 @@ theorem wt_ne_zero : ∀ (ℓ : List C.Loc) (f : C.Q → Symp G.toGadgets.B F2) 
       intro hw
       have hw0 : H.wt L₀ f (G.toGadgets.rectRec C s L₀) = 0 := hw
       rw [hw0, mul_zero] at h'
-      exact hne (H.nsq_listOp_eq_zero s ℓ _ _ _ h')
+      exact hne (H.vecNormSq_listOp_eq_zero s ℓ _ _ _ h')
     · obtain ⟨rfl, hℓ'⟩ := List.cons_eq_cons.1 hℓ
       exact wt_ne_zero ℓ _ _ _ _ h' hne pre L post hℓ'
 
@@ -109,11 +109,11 @@ theorem SupportedIn.recordsIdeal {R : (k : Kind) → Set ((G.toGadgets.gate k).L
   intro L
   obtain ⟨A, B, hAB, hA⟩ : ∃ A B, C.frag.order = A ++ L :: B ∧ Gadgets.preLoc L = A :=
     ⟨_, _, (List.eq_takeWhile_append_cons (C.frag.mem_order L)).choose_spec, rfl⟩
-  have hne : nsq (listOp (fun L => G.toGadgets.rectOp C L (G.toGadgets.rectRec C s L))
+  have hne : vecNormSq (listOp (fun L => G.toGadgets.rectOp C L (G.toGadgets.rectRec C s L))
       C.frag.order *ᵥ Gadgets.vac (G.toGadgets.EncQ C)) ≠ 0 := by
     intro h0
     apply hs
-    rw [(G.toGadgets.compile C).frag.recLaw_eq_nsq s]
+    rw [(G.toGadgets.compile C).frag.recLaw_eq_vecNormSq s]
     refine Eq.trans ?_ h0
     rw [G.toGadgets.locOp_compile C s]
     rfl
@@ -129,11 +129,11 @@ theorem SupportedIn.recordsIdeal {R : (k : Kind) → Set ((G.toGadgets.gate k).L
   · unfold gateWt at hg
     by_cases hm : (C.frag.op L).kind.IsMeas
     · rw [ite_eq_left hm] at hg
-      exact hS.meas _ hm _ _ (Gadgets.IsLogical.ne_zero_of_nsq_ne_zero hg)
+      exact hS.meas _ hm _ _ (Gadgets.IsLogical.ne_zero_of_vecNormSq_ne_zero hg)
     · rw [ite_eq_right hm] at hg
       exact hS.gate _ hm _ _ (Gadgets.decFin_eq_zero_of_isPrep hC s)
-        (Gadgets.IsLogical.ne_zero_of_nsq_ne_zero hg)
-  · exact hS.ec _ _ (Gadgets.IsLogical.ne_zero_of_nsq_ne_zero
+        (Gadgets.IsLogical.ne_zero_of_vecNormSq_ne_zero hg)
+  · exact hS.ec _ _ (Gadgets.IsLogical.ne_zero_of_vecNormSq_ne_zero
       (prod_ne_zero_iff.1 hec j (mem_univ j)))
 
 end IsLogical

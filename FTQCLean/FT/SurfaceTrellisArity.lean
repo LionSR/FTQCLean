@@ -57,8 +57,8 @@ def compress (s : Stamp) : F2 × F2 := if s.1 = 0 then s.2 else s.1
 def act : Kind → Stamp → Stamp
   | .singleWire, s => (compress s, 0)
   | .joint, s => s
-  | .initialize, _ => mark
-  | .measure, _ => mark
+  | .initialize, _ => xStamp
+  | .measure, _ => xStamp
 
 end Circuit
 end Mixed

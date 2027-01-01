@@ -49,9 +49,9 @@ parts of selected gates. Decisions outside T can be ignored. -/
 def Resolved (p q : ℝ) (N : G → Finset G) (A B : X → Finset G) (V : Finset G)
     (h : X → E) : Prop :=
   ∀ T ⊆ V, ∃ u : X → (G → Bool) → E,
-    (∀ x, T ⊆ V \ B x → h x = ∑ y, mass (coin p) y • u x y) ∧
+    (∀ x, T ⊆ V \ B x → h x = ∑ y, productWeight (coin p) y • u x y) ∧
     (∀ x y, ∀ i ∈ A x, N i ⊆ T → closed (N i) y → u x y = 0) ∧
-    (∑ x, ∑ y, mass (coin p) y * ‖u x y‖ ^ 2) ≤ q
+    (∑ x, ∑ y, productWeight (coin p) y * ‖u x y‖ ^ 2) ≤ q
 
 /-- Conversion from the pointwise vanishing condition to an exponential
 cost for every predecessor with all successors in T. -/
@@ -63,7 +63,8 @@ theorem from_resets {p q : ℝ} {k : ℕ} (hp : 0 ≤ p) (h1 : p ≤ 1) (hk : 0 
     (∑ x, if T ⊆ V \ B x then ‖h x‖ ^ 2 * exp (p ^ k / k * (exposed N (A x) T).card)
       else 0) ≤ q := by
   obtain ⟨u, hmean, hvan, hsq⟩ := hr T hT
-  have hμ : ∀ y : G → Bool, 0 ≤ mass (coin p) y := mass_nonneg (coin_nonneg hp h1)
+  have hμ : ∀ y : G → Bool, 0 ≤ productWeight (coin p) y :=
+    productWeight_nonneg (coin_nonneg hp h1)
   refine le_trans (sum_le_sum fun x _ ↦ ?_) hsq
   have hn := sum_nonneg (s := univ) (fun y _ ↦ mul_nonneg (hμ y) (sq_nonneg ‖u x y‖))
   split

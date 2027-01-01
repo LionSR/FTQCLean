@@ -166,7 +166,7 @@ constant is claimed.
 
 | Step | Files and statements |
 | --- | --- |
-| Joint votes and adaptive labels | [Majority](../../FTQCLean/FT/Noise/Majority.lean) · `voteSet_noise`, `mapLaw_of_adaptive` |
+| Joint votes and adaptive labels | [Majority](../../FTQCLean/FT/Noise/Majority.lean) · `voteSet_noise`, `fiberWeight_of_adaptive` |
 | Matching at a cut | [CutMatching](../../FTQCLean/FT/Counting/CutMatching.lean) · `closedDecode_spec`, `prob_closedDecode_le` |
 | Original record to matching links | [ToricVoteRecord](../../FTQCLean/FT/Counting/ToricVoteRecord.lean) · `cause`, [ToricVoteRouting](../../FTQCLean/FT/Counting/ToricVoteRouting.lean) · `routing` |
 | Upper bounds | [ToricVoteThreshold](../../FTQCLean/FT/Counting/ToricVoteThreshold.lean) · `prob_failure_le_quadratic`, [ToricTerminalMatching](../../FTQCLean/FT/Counting/ToricTerminalMatching.lean) · `failure_terminal_le` |

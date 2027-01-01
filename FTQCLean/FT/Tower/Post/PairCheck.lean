@@ -451,7 +451,7 @@ def tableOK (pos : List ℕ) (gA gB : List (ℕ × ℕ)) (TA TB : List (List ℕ
 the symplectic pairing). -/
 theorem synNat_pair (pos : List ℕ) (gens : List (ℕ × ℕ)) (a b : ℕ) :
     synNat pos gens (a, b) = synNat pos gens (a, 0) ^^^ synNat pos gens (0, b) := by
-  have h : (a, b) = xor2 (a, 0) (0, b) := by simp [xor2]
+  have h : (a, b) = Nat.xorPair (a, 0) (0, b) := by simp [Nat.xorPair]
   rw [synNat, synNat, synNat, ← vals_xor]
   exact vals_congr _ fun g _ => by rw [h, sympM_xor2]
 

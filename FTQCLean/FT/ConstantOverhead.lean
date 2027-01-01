@@ -842,7 +842,7 @@ theorem qicCircuit_block_tv_le (F : GoodLDPCFamily) (m : ℕ)
     {w : Finset Λ.Mech → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < peierlsThreshold F.Δ) :
     ComposableFT.tvDist (ComposableFT.mixedDecodedOutLaw c δ Λ dec d₀ ρ w)
-        (ComposableFT.liftIdeal (ComposableFT.delta o₀)) ≤
+        (ComposableFT.liftIdeal (pointDistOn o₀)) ≤
       F.blockFail m p := by
   have htv := ComposableFT.qicCircuit_decoded_tv_le_of_ldpc c δ Λ hdec hdem F.hΔ_pos hd
     (F.hd_pos m) ρ d₀ o₀ hdet hw hp0 hp
@@ -1274,26 +1274,26 @@ any constant-rate `GoodLDPCFamily`. -/
 theorem surfaceCode_overhead_tendsto_atTop :
     Filter.Tendsto
         (fun m : ℕ =>
-          (Fintype.card (AFT.SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ))
+          (Fintype.card (SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ))
         Filter.atTop Filter.atTop ∧
       Filter.Tendsto
         (fun m : ℕ =>
-          ((surfaceCode m).toStabCode.numLogical : ℝ) / (Fintype.card (AFT.SurfaceQubit m) : ℝ))
+          ((surfaceCode m).toStabCode.numLogical : ℝ) / (Fintype.card (SurfaceQubit m) : ℝ))
         Filter.atTop (nhds 0) := by
   have heq : ∀ m : ℕ,
-      (Fintype.card (AFT.SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ) =
+      (Fintype.card (SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ) =
         (((m + 1) ^ 2 + m ^ 2 : ℕ) : ℝ) := fun m => by
     rw [card_qubits_surfaceCode, numLogical_surfaceCode, Nat.cast_one, div_one]
   have hdiv : Filter.Tendsto
       (fun m : ℕ =>
-        (Fintype.card (AFT.SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ))
+        (Fintype.card (SurfaceQubit m) : ℝ) / ((surfaceCode m).toStabCode.numLogical : ℝ))
       Filter.atTop Filter.atTop := by
     simp_rw [heq]
     refine Filter.tendsto_atTop_mono (fun m => ?_) tendsto_natCast_atTop_atTop
     exact_mod_cast (show m ≤ (m + 1) ^ 2 + m ^ 2 by nlinarith)
   have hrate : Filter.Tendsto
       (fun m : ℕ =>
-        ((surfaceCode m).toStabCode.numLogical : ℝ) / (Fintype.card (AFT.SurfaceQubit m) : ℝ))
+        ((surfaceCode m).toStabCode.numLogical : ℝ) / (Fintype.card (SurfaceQubit m) : ℝ))
       Filter.atTop (nhds 0) := by
     have hinv := tendsto_inv_atTop_zero.comp hdiv
     refine hinv.congr fun m => ?_

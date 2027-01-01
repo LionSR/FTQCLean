@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.PermutationReadout
 import FTQCLean.Stabilizer.Hilbert.Sectors
 
@@ -71,15 +72,13 @@ structure Bank [DecidableEq V] [DecidableEq J] (p : Fin r → Perm V) (A : Matri
   path : ∀ u, w u ≠ 0 → ∀ j, ∃ X, Consistent p (z j) (F j) X ∧ out X = u j
   phase : ∀ j, Clean A F ok j → ∀ u, w (flip j u) = (-1 : ℂ) ^ (m j).val * w u
 
-abbrev Op (Q : Type) := Matrix (Q → F2) (Q → F2) ℂ
-
 variable [Fintype Q] [DecidableEq Q] [Fintype J] [Fintype V] [DecidableEq J]
   [DecidableEq V] {a : Ports A V} {F : J → Finset (Loc V r)} {ok : Q → Prop}
   {z : J → Fin r → V → F2} {m : J → F2} {w : Arms J V → ℂ}
 
 /-- One layer of controlled operations with the cat amplitudes and
 measurement bras incorporated in `w`. Use `ofX` or `ofZ` for `g`. -/
-def couple (g : (Q → F2) → Pauli Q) (a : Ports A V) (w : Arms J V → ℂ) : Op Q :=
+def couple (g : (Q → F2) → Pauli Q) (a : Ports A V) (w : Arms J V → ℂ) : QubitOp Q :=
   ∑ u, w u • Pauli.toMatrix (g (push a u))
 
 /-- Right multiplication by a clean stabilizer acts by the sign of its
@@ -97,7 +96,7 @@ theorem Bank.eigen (h : Bank p A F ok z m w) (a : Ports A V)
 at the input of that bank. -/
 theorem Bank.report (h : Bank p A F ok z m w)
     {g : (Q → F2) → Pauli Q} (hg : ∀ u v, g (u + v) = g u * g v)
-    {U : Op Q} {b : J → F2}
+    {U : QubitOp Q} {b : J → F2}
     (he : ∀ j, Pauli.toMatrix (g (A j)) * U = (-1 : ℂ) ^ (b j).val • U)
     (hne : couple g a w * U ≠ 0) {j : J} (hj : Clean A F ok j) : m j = b j := by
   have hs := congrArg (· * U) (h.eigen a hg hj)
@@ -111,7 +110,7 @@ theorem Bank.report (h : Bank p A F ok z m w)
 /-- If the matrix of the experiment leaves a proposed subspace, then
 some nonzero summand must already leave it. The suffix `R` can include
 all later rounds, projections on the terminal syndrome and corrections. -/
-theorem couple_witness {g : (Q → F2) → Pauli Q} {R U : Op Q} {S : Submodule ℂ (Op Q)}
+theorem couple_witness {g : (Q → F2) → Pauli Q} {R U : QubitOp Q} {S : Submodule ℂ (QubitOp Q)}
     (h : R * (couple g a w * U) ∉ S) :
     ∃ u, w u ≠ 0 ∧ R * (Pauli.toMatrix (g (push a u)) * U) ∉ S := by
   by_contra! hf
@@ -126,7 +125,7 @@ theorem couple_witness {g : (Q → F2) → Pauli Q} {R U : Op Q} {S : Submodule 
 variable {C : CSSCode Q} {B : Matrix K Q F2}
 
 /-- The image of the data code under an accumulated Pauli. -/
-def image (C : CSSCode Q) (E : Pauli Q) : Op Q :=
+def image (C : CSSCode Q) (E : Pauli Q) : QubitOp Q :=
   Pauli.toMatrix E * C.toStabCode.projector
 
 omit [Fintype J] [Fintype V] [DecidableEq J] [DecidableEq V] in
@@ -182,8 +181,8 @@ structure Sample.Step (w : Sample J V r) (p : Fin r → Perm V) (a : Ports A V)
     ∀ q, ok q → after q = before q + ∑ j, spread a j (out (X j)) q
   read : ∀ j, Clean A w.faults ok j → w.reports j = (A *ᵥ sensed) j
 
-variable [Fintype K] [DecidableEq K] {b : Ports B V} {U R : Op Q}
-  {S : Submodule ℂ (Op Q)} {c : Round J K Q V r}
+variable [Fintype K] [DecidableEq K] {b : Ports B V} {U R : QubitOp Q}
+  {S : Submodule ℂ (QubitOp Q)} {c : Round J K Q V r}
 
 structure Round.Step (c : Round J K Q V r) (p : Fin r → Perm V)
     (a : Ports A V) (b : Ports B V) (E E' : Pauli Q) : Prop where
@@ -192,7 +191,7 @@ structure Round.Step (c : Round J K Q V r) (p : Fin r → Perm V)
 
 /-- A joint cat wave function on both banks, contracted against
 the tip readout bras. Arbitrary correlations are allowed. -/
-def joint (a : Ports A V) (b : Ports B V) (w : Arms J V → Arms K V → ℂ) : Op Q :=
+def joint (a : Ports A V) (b : Ports B V) (w : Arms J V → Arms K V → ℂ) : QubitOp Q :=
   ∑ u, couple Pauli.ofZ b (w u) * Pauli.toMatrix (Pauli.ofX (push a u))
 
 /-- Grouping by the opposite bank exposes interference during the
@@ -206,7 +205,7 @@ theorem joint_eq (a : Ports A V) (b : Ports B V) (w : Arms J V → Arms K V → 
 /-- Pauli term of the contact faults, propagated to the end. The cat
 amplitudes may depend on this term and may carry arbitrary phases. -/
 def Round.Term (c : Round J K Q V r) (p : Fin r → Perm V) (a : Ports A V)
-    (b : Ports B V) (U : Op Q) : Prop :=
+    (b : Ports B V) (U : QubitOp Q) : Prop :=
   ∃ (w : Arms J V → Arms K V → ℂ) (D : Pauli Q),
     (∀ v, Bank p A c.x.faults c.ok c.x.flags c.x.reports (fun u => w u v)) ∧
     (∀ u, Bank p B c.z.faults c.ok c.z.flags c.z.reports (w u)) ∧
@@ -216,7 +215,7 @@ def Round.Term (c : Round J K Q V r) (p : Fin r → Perm V) (a : Ports A V)
 /-- Coherent sums, including sums of terms with distinct contact
 errors and correlated ancilla amplitudes. -/
 def Round.allows (c : Round J K Q V r) (p : Fin r → Perm V) (a : Ports A V)
-    (b : Ports B V) (U : Op Q) : Prop :=
+    (b : Ports B V) (U : QubitOp Q) : Prop :=
   U ∈ Submodule.span ℂ {M | c.Term p a b M}
 
 omit [Fintype J] [Fintype K] [Fintype V] [DecidableEq J] [DecidableEq K]
@@ -316,7 +315,7 @@ theorem evolve_succ {M : Type} [Monoid M] {T : ℕ} (U : Fin (T + 1) → M) :
 /-- If a coherent many-round branch could violate a matrix subspace
 constraint, then a Pauli path obeying both sets of wire equations would
 violate that same constraint. There is no count of paths or Kraus labels. -/
-theorem evolve_witness {T : ℕ} {rounds : Fin T → Round J K Q V r} {M : Fin T → Op Q}
+theorem evolve_witness {T : ℕ} {rounds : Fin T → Round J K Q V r} {M : Fin T → QubitOp Q}
     (h : ∀ t, (rounds t).allows p a b (M t))
     (hA : LinearCode.ofGenerator A = C.C_X) (hB : LinearCode.ofGenerator B = C.C_Z)
     {D : Pauli Q} (hn : R * (evolve M * image C D) ∉ S) :

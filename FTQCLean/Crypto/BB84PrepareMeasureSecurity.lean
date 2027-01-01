@@ -53,7 +53,7 @@ Bob measures in the same bases, local test, classical error correction `BB84.bob
 privacy amplification `BB84.keyBits`): the Shor-Preskill commutation
 (`BB84.keyPairs_hashingOutput_apply_self`), the local test, and source replacement
 (`BB84.aliceMeasure_map_onSecond_map_phiPlus`, entrywise:
-`BB84.star_bbPair_eveBlock_sourceState`), each blockwise in Eve's system. Hence the
+`BB84.star_bbPair_submatrix_sourceState`), each blockwise in Eve's system. Hence the
 prepare-and-measure key, jointly with Eve's real system, is within
 `√(2 exp (-(t + 1 - s)² / (2 N)) + V(N, t) (2^{-|R_Z|} + 2^{-|R_X|}))` (weighted by the passing
 probability and averaged over the roles and the codes) of an ideal key independent of Eve.
@@ -78,7 +78,7 @@ Sources:
 
 ## Main definitions
 
-* `BB84.eveBlock`, `BB84.extendEve`, `BB84.IsCPMap`: maps of the pairs with Eve's system kept.
+* `BB84.extendEve`, `BB84.IsCPMap`: maps of the pairs with Eve's system kept.
 * `BB84.testBases`, `BB84.keyPart`, `BB84.LocalPasses`, `BB84.bbPair`, `BB84.localOutcome`,
   `BB84.keyDiag`: the local test.
 * `BB84.bobBlock`, `BB84.classicalKeys`, `BB84.pmKeyState`, `BB84.sourceState`: the
@@ -89,7 +89,7 @@ Sources:
 * `BB84.isCPMap_finalKeyState`, `BB84.IsCPMap.partialTraceRight_extendEve`.
 * `BB84.bb84_keyDistance_of_extension`, `BB84.bb84_keyDistance_eve`.
 * `BB84.keyState_apply_self_eq_local`: the local test has the statistics of the bilateral one.
-* `BB84.star_bbPair_eveBlock_sourceState`, `BB84.keyMeasurement_extendEve_sourceState`.
+* `BB84.star_bbPair_submatrix_sourceState`, `BB84.keyMeasurement_extendEve_sourceState`.
 * `BB84.bb84_prepareMeasure_security`: prepare-and-measure BB84 with Eve's real system.
 -/
 
@@ -104,15 +104,11 @@ section Extension
 
 variable {P Q R E : Type}
 
-/-- The block `⟨e| ρ |e'⟩` of an operator of a system and Eve's system `E`. -/
-def eveBlock (ρ : Matrix (P × E) (P × E) ℂ) (e e' : E) : Matrix P P ℂ :=
-  fun p p' => ρ (p, e) (p', e')
-
 /-- **The map `Φ ⊗ id_E`**: the map `Φ` of Alice's and Bob's systems, applied while Eve's system
 `E` is left alone, acting on the blocks `⟨e| ρ |e'⟩`. -/
 def extendEve (Φ : Matrix P P ℂ → Matrix Q Q ℂ) (ρ : Matrix (P × E) (P × E) ℂ) :
     Matrix (Q × E) (Q × E) ℂ :=
-  fun q q' => Φ (eveBlock ρ q.2 q'.2) q.1 q'.1
+  fun q q' => Φ (ρ.submatrix (·, q.2) (·, q'.2)) q.1 q'.1
 
 /-- A **completely positive additive map**: `Φ ⊗ id_E` maps positive operators to positive
 operators for every system `E`. -/
@@ -136,9 +132,9 @@ theorem map_sum (hΦ : IsCPMap Φ) {ι : Type} (s : Finset ι) (X : ι → Matri
 /-- **Discarding Eve's system after `Φ ⊗ id_E` is `Φ` after discarding it.** -/
 theorem partialTraceRight_extendEve [Fintype E] (hΦ : IsCPMap Φ) (ρ : Matrix (P × E) (P × E) ℂ) :
     partialTraceRight (extendEve Φ ρ) = Φ (partialTraceRight ρ) := by
-  have h : partialTraceRight ρ = ∑ e, eveBlock ρ e e := by
+  have h : partialTraceRight ρ = ∑ e, ρ.submatrix (·, e) (·, e) := by
     ext p p'
-    simp [partialTraceRight_apply, Matrix.sum_apply, eveBlock]
+    simp [partialTraceRight_apply, Matrix.sum_apply, submatrix_apply]
   rw [h, hΦ.map_sum]
   ext q q'
   simp [partialTraceRight_apply, Matrix.sum_apply, extendEve]
@@ -156,7 +152,7 @@ theorem extendEve_conj [Fintype P] [Fintype E] (A : Matrix Q P ℂ) (ρ : Matrix
     extendEve (fun X => A * X * Aᴴ) ρ =
       (A ⊗ₖ (1 : Matrix E E ℂ)) * ρ * (A ⊗ₖ (1 : Matrix E E ℂ))ᴴ := by
   ext ⟨q, e⟩ ⟨q', e'⟩
-  simp only [extendEve, eveBlock, Matrix.mul_apply, conjTranspose_apply, kroneckerMap_apply,
+  simp only [extendEve, submatrix_apply, Matrix.mul_apply, conjTranspose_apply, kroneckerMap_apply,
     Matrix.one_apply, Fintype.sum_prod_type, apply_ite star, star_zero, mul_ite, mul_one, mul_zero,
     ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
     Finset.sum_mul]
@@ -559,15 +555,6 @@ theorem toMatrix_herm_x_mulVec_bbState {β : ι → Bool} {i : ι} (hβ : β i =
       zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Pi.smul_apply, smul_eq_mul]
     exact bbState_add_single t hβ
 
-/-- A Kronecker product acts factorwise on a product vector. -/
-theorem kronecker_mulVec_prodVec {P Q : Type} [Fintype P] [Fintype Q] (A : Matrix P P ℂ)
-    (B : Matrix Q Q ℂ) (x : P → ℂ) (y : Q → ℂ) :
-    (A ⊗ₖ B) *ᵥ prodVec x y = prodVec (A *ᵥ x) (B *ᵥ y) := by
-  funext ⟨p, q⟩
-  simp only [mulVec, dotProduct, kroneckerMap_apply, prodVec, Fintype.sum_prod_type,
-    Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-
 /-- A bilateral measurement on a common eigenvector. -/
 theorem bitProj_mulVec_of_eigen {u : Symp ι F2} {Φ : (ι → F2) × (ι → F2) → ℂ} {c : F2}
     (h : (Pauli.hermBasis ι).bilateralOp u *ᵥ Φ = (-1 : ℂ) ^ c.val • Φ) (b : F2) :
@@ -668,7 +655,7 @@ variable [DecidableEq G]
 /-- The product BB84 state `|a_β⟩ ⊗ |b_β⟩` of the pairs, `β = BB84.testBases ω`. -/
 noncomputable def bbPair (ω : Roles G) (a b : G × Fin 3 → F2) :
     (G × Fin 3 → F2) × (G × Fin 3 → F2) → ℂ :=
-  prodVec (bbState (testBases ω) a) (bbState (testBases ω) b)
+  kronVec (bbState (testBases ω) a) (bbState (testBases ω) b)
 
 omit [DecidableEq G] in
 theorem star_bbPair (ω : Roles G) (a b : G × Fin 3 → F2) : star (bbPair ω a b) = bbPair ω a b := by
@@ -676,7 +663,7 @@ theorem star_bbPair (ω : Roles G) (a b : G × Fin 3 → F2) : star (bbPair ω a
   have h1 := congrFun (star_bbState (testBases ω) a) w.1
   have h2 := congrFun (star_bbState (testBases ω) b) w.2
   simp only [Pi.star_apply] at h1 h2
-  simp only [bbPair, prodVec, Pi.star_apply, star_mul', h1, h2]
+  simp only [bbPair, kronVec, Pi.star_apply, star_mul', h1, h2]
 
 /-- The product BB84 states are complete. -/
 theorem sum_bbPair_mul_star (ω : Roles G) (w w' : (G × Fin 3 → F2) × (G × Fin 3 → F2)) :
@@ -686,7 +673,7 @@ theorem sum_bbPair_mul_star (ω : Roles G) (w w' : (G × Fin 3 → F2) × (G × 
       star (bbPair ω c.1 c.2 w') = bbPair ω c.1 c.2 w' := fun c => by
     rw [← Pi.star_apply, star_bbPair]
   simp only [h]
-  simp only [bbPair, prodVec, Fintype.sum_prod_type]
+  simp only [bbPair, kronVec, Fintype.sum_prod_type]
   have h2 : ∀ a : G × Fin 3 → F2, ∑ b : G × Fin 3 → F2,
       bbState (testBases ω) a w.1 * bbState (testBases ω) b w.2 *
         (bbState (testBases ω) a w'.1 * bbState (testBases ω) b w'.2) =
@@ -711,20 +698,20 @@ theorem bilateralOp_testOps_mulVec_bbPair (ω : Roles G) (a b : G × Fin 3 → F
     (Pauli.hermBasis (G × Fin 3)).bilateralOp (testOps ω j).toSymp *ᵥ bbPair ω a b =
       (-1 : ℂ) ^ (localOutcome ω a b ((Fintype.equivFin (G ⊕ G)).symm j)).val • bbPair ω a b := by
   rw [testOps, GenPauli.toSymp_ofSymp, HermitianErrorBasis.bilateralOp, Pauli.hermBasis_op,
-    bbPair, kronecker_mulVec_prodVec]
+    bbPair, kronecker_mulVec_kronVec]
   generalize (Fintype.equivFin (G ⊕ G)).symm j = u
   rcases u with g | g
   · simp only [testVec, localOutcome]
     rw [(toMatrix_herm_z_mulVec_bbState (testBases_bit ω g) a).2,
       (toMatrix_herm_z_mulVec_bbState (testBases_bit ω g) b).1]
     funext w
-    simp only [prodVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
+    simp only [kronVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
     ring
   · simp only [testVec, localOutcome]
     rw [(toMatrix_herm_x_mulVec_bbState (testBases_phase ω g) a).2,
       (toMatrix_herm_x_mulVec_bbState (testBases_phase ω g) b).1]
     funext w
-    simp only [prodVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
+    simp only [kronVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
     ring
 
 theorem syndromeProj_testOps_mulVec_bbPair (ω : Roles G) (a b : G × Fin 3 → F2)
@@ -764,7 +751,7 @@ theorem keyDiag_mulVec_bbPair (ω : Roles G) (x : (G → F2) × (G → F2)) (a b
   rw [keyDiag, mulVec_diagonal]
   have hsupp : bbPair ω a b w ≠ 0 → keyPart ω w.1 = keyPart ω a ∧ keyPart ω w.2 = keyPart ω b := by
     intro hw
-    constructor <;> funext g <;> by_contra hne <;> apply hw <;> simp only [bbPair, prodVec]
+    constructor <;> funext g <;> by_contra hne <;> apply hw <;> simp only [bbPair, kronVec]
     · rw [bbState_eq_zero_of_ne (testBases_key ω g) hne, zero_mul]
     · rw [bbState_eq_zero_of_ne (testBases_key ω g) hne, mul_zero]
   by_cases hw : bbPair ω a b w = 0
@@ -927,10 +914,10 @@ theorem trace_sourceState [Fintype E] {Att : KrausFamily (G × Fin 3 → F2) ((G
 /-- **Source replacement, entrywise**: the weight of the source state on `|a_β⟩ ⊗ |b_β⟩`, as an
 operator on Eve's system, is `2^{-3N}` times Eve's conditional state when Alice sends `|a_β⟩`
 and Bob obtains `b` (`BB84.aliceMeasure_map_onSecond_map_phiPlus`). -/
-theorem star_bbPair_eveBlock_sourceState [Finite E] (ω : Roles G)
+theorem star_bbPair_submatrix_sourceState [Finite E] (ω : Roles G)
     (Att : KrausFamily (G × Fin 3 → F2) ((G × Fin 3 → F2) × E)) (a b : G × Fin 3 → F2)
     (e e' : E) :
-    star (bbPair ω a b) ⬝ᵥ (eveBlock (sourceState Att) e e' *ᵥ bbPair ω a b) =
+    star (bbPair ω a b) ⬝ᵥ ((sourceState Att).submatrix (·, e) (·, e') *ᵥ bbPair ω a b) =
       (Fintype.card (G × Fin 3 → F2) : ℂ)⁻¹ *
         bobBlock (Att.map (vecMulVec (bbState (testBases ω) a) (star (bbState (testBases ω) a))))
           (bbState (testBases ω) b) e e' := by
@@ -951,12 +938,12 @@ theorem star_bbPair_eveBlock_sourceState [Finite E] (ω : Roles G)
       star (bbState (testBases ω) x w) = bbState (testBases ω) x w :=
     fun x w => by rw [← Pi.star_apply, star_bbState]
   rw [star_bbPair]
-  calc bbPair ω a b ⬝ᵥ (eveBlock (sourceState Att) e e' *ᵥ bbPair ω a b)
+  calc bbPair ω a b ⬝ᵥ ((sourceState Att).submatrix (·, e) (·, e') *ᵥ bbPair ω a b)
       = ∑ w, ∑ v, ∑ w', ∑ v', bbState (testBases ω) a w * bbState (testBases ω) b v *
           (X (w, (v, e)) (w', (v', e')) *
             (bbState (testBases ω) a w' * bbState (testBases ω) b v')) := by
-        simp only [dotProduct, mulVec, eveBlock, sourceState, submatrix_apply,
-          Equiv.prodAssoc_apply, bbPair, prodVec, Fintype.sum_prod_type, Finset.mul_sum]
+        simp only [dotProduct, mulVec, sourceState, submatrix_apply,
+          Equiv.prodAssoc_apply, bbPair, kronVec, Fintype.sum_prod_type, Finset.mul_sum]
         rfl
     _ = ∑ v, ∑ v', ∑ w, ∑ w', bbState (testBases ω) a w * bbState (testBases ω) b v *
           (X (w, (v, e)) (w', (v', e')) *
@@ -996,7 +983,7 @@ the key classically.
 
 The proof chains three identities, each blockwise in Eve's system: the Shor-Preskill commutation
 (`BB84.keyPairs_hashingOutput_apply_self`), the local test (`BB84.keyState_apply_self_eq_local`)
-and source replacement (`BB84.star_bbPair_eveBlock_sourceState`). -/
+and source replacement (`BB84.star_bbPair_submatrix_sourceState`). -/
 theorem keyMeasurement_extendEve_sourceState [Fintype E] [DecidableEq E] (thr t : ℕ)
     (ω : Roles G) (M : (Matrix G G F2)ˣ) {RX RZ : Finset G} (h : Disjoint RX RZ)
     (Att : KrausFamily (G × Fin 3 → F2) ((G × Fin 3 → F2) × E)) :
@@ -1009,26 +996,28 @@ theorem keyMeasurement_extendEve_sourceState [Fintype E] [DecidableEq E] (thr t 
   split_ifs with hk
   · subst hk
     change keyPairs M RX RZ (hashingOutput (checks M RX RZ) (decTable M RX RZ t)
-      (keyState thr ω (eveBlock (sourceState Att) e e'))) k k = _
+      (keyState thr ω ((sourceState Att).submatrix (·, e) (·, e')))) k k = _
     rw [keyPairs_hashingOutput_apply_self M h t]
     simp only [keyState_apply_self_eq_local]
     have hsw : ∀ p : (G → F2) × (G → F2),
         (if (keyBits M RX RZ p.1, keyBits M RX RZ (bobCorrect M RZ t p.1 p.2)) = k then
           ∑ c : (G × Fin 3 → F2) × (G × Fin 3 → F2),
             (if LocalPasses thr ω c.1 c.2 ∧ (keyPart ω c.1, keyPart ω c.2) = p then
-              star (bbPair ω c.1 c.2) ⬝ᵥ (eveBlock (sourceState Att) e e' *ᵥ bbPair ω c.1 c.2)
+              star (bbPair ω c.1 c.2) ⬝ᵥ ((sourceState Att).submatrix (·, e) (·,
+                e') *ᵥ bbPair ω c.1 c.2)
             else 0) else 0) =
         ∑ c : (G × Fin 3 → F2) × (G × Fin 3 → F2),
           if (keyBits M RX RZ p.1, keyBits M RX RZ (bobCorrect M RZ t p.1 p.2)) = k then
             (if LocalPasses thr ω c.1 c.2 ∧ (keyPart ω c.1, keyPart ω c.2) = p then
-              star (bbPair ω c.1 c.2) ⬝ᵥ (eveBlock (sourceState Att) e e' *ᵥ bbPair ω c.1 c.2)
+              star (bbPair ω c.1 c.2) ⬝ᵥ ((sourceState Att).submatrix (·, e) (·,
+                e') *ᵥ bbPair ω c.1 c.2)
             else 0) else 0 := fun p => by
       split_ifs <;> simp
     simp only [hsw]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun c _ => ?_
     rw [Finset.sum_eq_single (keyPart ω c.1, keyPart ω c.2)]
-    · simp only [classicalKeys, star_bbPair_eveBlock_sourceState, and_true]
+    · simp only [classicalKeys, star_bbPair_submatrix_sourceState, and_true]
       by_cases h1 : LocalPasses thr ω c.1 c.2 <;>
         by_cases h2 : (keyBits M RX RZ (keyPart ω c.1),
           keyBits M RX RZ (bobCorrect M RZ t (keyPart ω c.1) (keyPart ω c.2))) = k <;>

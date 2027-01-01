@@ -648,9 +648,9 @@ theorem exists_advNoise_bath (B : STower.Circuit Out) (hB : PrepFirstH B.gates �
     (ν : AdvNoise (snoisy B) I) :
     ∃ ν' : AdvNoise (snoisy B) (I × (B.L → Bool)),
       (∀ x, ν'.rate x = ν.rate x + (1 - η)) ∧ ν'.out = coinOut B η ρ ν (fun _ => false) := by
-  obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins B ν (fun _ => HCool.coolCoin (1 - η))
-    (fun _ c => by cases c <;> simp [HCool.coolCoin] <;> linarith)
-    (fun _ => by simp [HCool.coolCoin])
+  obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins B ν (fun _ => bernoulliWeight (1 - η))
+    (fun _ c => by cases c <;> simp [bernoulliWeight] <;> linarith)
+    (fun _ => by simp [bernoulliWeight])
     (HCool.coolFault B) (fun _ => 1 - η) (fun x => HCool.sum_coolFault_le B (by linarith) x)
   refine ⟨ν', hrate, ?_⟩
   rw [advNoise_coins_out B ν _ _ ν' hw hr]

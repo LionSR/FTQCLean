@@ -21,20 +21,20 @@ and none of this has been refereed.
    postselection, mixing); explicitly the fidelity is at most `(1 + μ)/2` with
    `μ = max_{u≠0} |⟨ψ|W_u|ψ⟩| < 1`. `BoundMagicQudit.wigner_negative_not_distillable_prime`: VFGE's
    question literally, for prime `d ≥ 5` and every non-stabilizer one-qudit target (Weyl
-   eigenvectors are stabilizer states in prime dimension: `proj_mem_pureStab_of_weyl_eigen`).
+   eigenvectors are stabilizer states in prime dimension: `pureProj_mem_pureStab_of_weyl_eigen`).
    `BoundMagicQudit.wigner_negative_not_distillable`: the exact version.
    `Quantum/BoundMagicQudit/MultiQudit.lean` closes the multi-qudit gap completely for every odd
    prime `d ≥ 5` and every finite register `κ` (`BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
    `BoundMagicQudit.wigner_negative_exact_not_distillable_prime_all`, and for every odd prime `d ≥ 3`:
    `BoundMagicQudit.exists_fidelity_gap_mem_boundSet`,
-   `BoundMagicQudit.proj_mem_boundSet_iff_pureStab`), covering every pure non-stabilizer target `ψ`
+   `BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab`), covering every pure non-stabilizer target `ψ`
    (including multi-qudit Weyl eigenvectors) via constructive Clifford peeling of single-site `Z`
    eigenvectors.
    `Quantum/BoundMagicQudit/DiscreteWigner.lean` completes the surrounding discrete Wigner theory:
    the sharp `1 / d^n` PPT Weyl weight bound (`BoundMagicQudit.IsPPTWeyl.le_inv_pow`, all `d ≥ 1`),
    Gross's Clifford covariance (`phasePoint_conj_clifford`, `wigner_conj_clifford`,
    `wigner_nonneg_of_mem_stabSet`, all odd `d`) and full iff discrete Hudson theorem
-   (`proj_mem_pureStab_iff_wigner_nonneg`, all odd primes `d` and all finite registers `κ`),
+   (`pureProj_mem_pureStab_iff_wigner_nonneg`, all odd primes `d` and all finite registers `κ`),
    complete forward VFGE Theorem 2 with explicit quantitative fidelity ceiling
    `Re ⟨ψ|X|ψ⟩ ≤ (1 - λ² / (λ² + 2λ + 4)) Tr X` (`Reach.wigner_nonneg`,
    `Reach.re_fidelity_le_of_wigner_neg`,
@@ -50,9 +50,9 @@ and none of this has been refereed.
    for every odd `d ≥ 3` (prime or composite) and every `n ≥ 1` (`stabSet_ssubset_boundSet_odd_all`).
    `Quantum/BoundMagicQudit/CompositeOdd.lean` settles the composite odd-dimensional scope sharply:
    every pure state in `B_n^{(d)}` is Wigner-positive for **every odd `d ≥ 1`**
-   (`wigner_nonneg_of_proj_mem_boundSet`); CRT tensor decomposition extends Gross's discrete Hudson
-   theorem (`proj_mem_pureStab_iff_wigner_nonneg_of_squarefree`), the pure-state boundary
-   `proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ` (`proj_mem_boundSet_iff_pureStab_of_squarefree`),
+   (`wigner_nonneg_of_pureProj_mem_boundSet`); CRT tensor decomposition extends Gross's discrete Hudson
+   theorem (`pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree`), the pure-state boundary
+   `proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ` (`pureProj_mem_boundSet_iff_pureStab_of_squarefree`),
    and complete forward VFGE Theorem 2
    (`Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree`,
    `Reach.exact_not_distillable_of_wigner_nonneg_of_squarefree`) to **every squarefree odd `d`**
@@ -60,8 +60,8 @@ and none of this has been refereed.
    register `ι`, the subgroup state `psiSubgroup d p` lies in `B_n^{(d)}` and is Wigner-positive
    yet outside `pureStab d ι` (`exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree`),
    yielding exact iff dichotomies `discrete_hudson_pureStab_iff_squarefree` and
-   `proj_mem_boundSet_iff_pureStab_iff_squarefree` (`↔ Squarefree d`). Finally, Choi compactness
-   (`isCompact_pptOutputs`, `exists_fidelity_gap_of_proj_not_mem_boundSet`, all `d ≥ 1`) upgrades
+   `pureProj_mem_boundSet_iff_pureStab_iff_squarefree` (`↔ Squarefree d`). Finally, Choi compactness
+   (`isCompact_pptOutputs`, `exists_fidelity_gap_of_pureProj_not_mem_boundSet`, all `d ≥ 1`) upgrades
    Luo's full multi-qudit VFGE converse from odd primes to **every squarefree odd dimension
    `d ≥ 5`** (`exists_fidelity_gap_mem_boundSet_of_squarefree`,
    `Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
@@ -69,7 +69,7 @@ and none of this has been refereed.
    `wigner_negative_exact_not_distillable_squarefree_all`), covering every finite register `κ` and
    every pure non-stabilizer target `ψ` (including multi-qudit Weyl eigenvectors). Moreover, across
    **all odd dimensions `d ≥ 1`** (prime, squarefree, or non-squarefree alike),
-   `proj_mem_boundSet_iff_wigner_nonneg` and `wigner_nonneg_iff_exists_lagrangian_stabilizers`
+   `pureProj_mem_boundSet_iff_wigner_nonneg` and `wigner_nonneg_iff_exists_lagrangian_stabilizers`
    prove the exact triple equivalence `proj ψ ∈ boundSet d κ ↔ (∀ u, 0 ≤ wigner (proj ψ) u) ↔ ψ`
    has `d^n` Weyl stabilizers, and `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
    `wigner_negative_not_distillable_of_wigner_neg_all`, and
@@ -81,7 +81,7 @@ and none of this has been refereed.
    and Choi compactness for composite odd `d`). Not proved: Wigner-negative `d = 3`
    undistillability outside `B_n^{(3)}` (Luo's argument there rests on Faisal, arXiv:2611.34921);
    non-squarefree odd `d` counterexamples against Wigner-positive non-Clifford subgroup states
-   outside `B_n^{(d)}` (which `proj_mem_boundSet_iff_wigner_nonneg` shows all lie in `B_n^{(d)}`).
+   outside `B_n^{(d)}` (which `pureProj_mem_boundSet_iff_wigner_nonneg` shows all lie in `B_n^{(d)}`).
 
 0a. **The worst-case noise that makes every one-qubit gate a mixture of Clifford gates is exactly
    `(5 − 2√2)/8 ≈ 27.1%`, alongside the complete depolarizing threshold `θ̂ = (6 − 2√2)/7 ≈ 45.3%`,
@@ -2496,7 +2496,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
   decoding subgraph* (edge degree `≤ 2`), check degree `≤ 7`, and *Reduced number of syndrome
   rounds* (`≤ 5r + 7`) directly from surface-code transversal CNOT, fold-`H`, and fold-`S`
   circuits (`docs/paper-gaps/cain25_reduced_rounds.tex` resolved). `DKLPRates.propagate_printedPair` exposes the
-  broken NWSE CNOT schedule in DKLP §7, while `HookPairs.isLocalStochastic_patternLaw_of_attribution`
+  broken NWSE CNOT schedule in DKLP §7, while `HookPairs.isLocalStochastic_fiberWeight_of_attribution`
   removes "`+ h.o.`" from local-stochastic attribution and
   `Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_linear` proves an explicit
   typed-degree threshold on the corrected ENSW toric extraction circuit. Further milestones include
@@ -3158,7 +3158,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     fidelity gap and pure-stabilizer characterization) and every finite register `κ`
     (`BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
     `wigner_negative_exact_not_distillable_prime_all`, `exists_fidelity_gap_mem_boundSet`,
-    `proj_mem_boundSet_iff_pureStab` in `Quantum/BoundMagicQudit/MultiQudit.lean`);
+    `pureProj_mem_boundSet_iff_pureStab` in `Quantum/BoundMagicQudit/MultiQudit.lean`);
     (2) mixed-dimension qudit bias-preserving continuous-path no-go and iff diagonal
     characterization (`BiasNoGoQudit.isBiasPreserving_iff_perm_mul_diag`,
     `isBiasPreserving_propagated_iff`, `exists_biasPreserving_path_iff_isDiag`, `not_path_quditSUM`,
@@ -3211,7 +3211,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     (3) Reichardt's multi-qubit stabilizer reduction `|ψ⟩⟨ψ| ∈ B_κ ↔ |ψ⟩⟨ψ| ∈ pureStab κ`,
     compactness of `pptOutputs κ` + uniform fidelity gaps, closing the multi-qubit target scope
     restriction in `BoundMagic/Main.lean` (`BoundMagic.isCompact_pptOutputs`,
-    `BoundMagic.pureStab_amp_props`, `BoundMagic.proj_mem_boundSet_iff_pureStab`,
+    `BoundMagic.pureStab_amp_props`, `BoundMagic.pureProj_mem_boundSet_iff_pureStab`,
     `BoundMagic.exists_fidelity_gap_mem_boundSet`, `BoundMagic.bound_magic_all`,
     `BoundMagic.bound_magic_exact_all` in `Quantum/BoundMagic/MultiQubit.lean`);
     and (4) exact closed-form adversarial noise threshold
@@ -3363,7 +3363,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     sharp `1 / d^n` PPT Weyl channel weight bound (`BoundMagicQudit.IsPPTWeyl.le_inv_pow`), Gross's
     (2006) Clifford covariance and **full iff discrete Hudson theorem**
     (`BoundMagicQudit.phasePoint_conj_clifford`, `wigner_nonneg_of_mem_stabSet`,
-    `proj_mem_pureStab_iff_wigner_nonneg`), **complete forward VFGE Theorem 2** with explicit
+    `pureProj_mem_pureStab_iff_wigner_nonneg`), **complete forward VFGE Theorem 2** with explicit
     quantitative fidelity ceiling (`Reach.wigner_nonneg`, `Reach.re_fidelity_le_of_wigner_neg`,
     `Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg`,
     `Reach.exact_not_distillable_of_wigner_nonneg`), the **universal qutrit Wigner-positivity
@@ -3375,22 +3375,22 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `stabSet_ssubset_boundSet_qutrit_all`, `qutrit_bound_magic_every_n`,
     `qutrit_bound_magic_exact_every_n`), **unified strict inclusion `STAB_n^{(d)} ⊊ B_n^{(d)}`**
     for every odd `d ≥ 3` and every `n ≥ 1` (`stabSet_ssubset_boundSet_odd_all`), the
-    **composite odd-dimensional exact squarefree dichotomies** (`wigner_nonneg_of_proj_mem_boundSet`,
+    **composite odd-dimensional exact squarefree dichotomies** (`wigner_nonneg_of_pureProj_mem_boundSet`,
     `exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree`,
-    `proj_mem_pureStab_iff_wigner_nonneg_of_squarefree`,
-    `proj_mem_boundSet_iff_pureStab_of_squarefree`,
+    `pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree`,
+    `pureProj_mem_boundSet_iff_pureStab_of_squarefree`,
     `discrete_hudson_pureStab_iff_squarefree`,
-    `proj_mem_boundSet_iff_pureStab_iff_squarefree`,
+    `pureProj_mem_boundSet_iff_pureStab_iff_squarefree`,
     `Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree`,
     `Reach.exact_not_distillable_of_wigner_nonneg_of_squarefree`), and **Choi compactness + full
     multi-qudit VFGE converse for every squarefree odd `d ≥ 5`** (`isCompact_pptOutputs`,
-    `exists_fidelity_gap_of_proj_not_mem_boundSet`,
+    `exists_fidelity_gap_of_pureProj_not_mem_boundSet`,
     `exists_fidelity_gap_mem_boundSet_of_squarefree`,
     `Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
     `wigner_negative_not_distillable_squarefree_all`,
     `wigner_negative_exact_not_distillable_squarefree_all`), and the **all-odd-`d` pure-state
     characterization of `B_n^{(d)}` & Wigner-negative multi-qudit VFGE converse**
-    (`wigner_nonneg_iff_exists_lagrangian_stabilizers`, `proj_mem_boundSet_iff_wigner_nonneg`,
+    (`wigner_nonneg_iff_exists_lagrangian_stabilizers`, `pureProj_mem_boundSet_iff_wigner_nonneg`,
     `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
     `wigner_negative_not_distillable_of_wigner_neg_all`,
     `wigner_negative_exact_not_distillable_of_wigner_neg_all`, holding for every odd `d ≥ 1` /

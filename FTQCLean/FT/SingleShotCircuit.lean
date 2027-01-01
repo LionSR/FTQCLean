@@ -186,12 +186,12 @@ theorem mem_spreadB {l : ExtLoc Q κ S T} {b : Fin T × (Q ⊕ κ)} :
 
 /-- On a fault path `ω`, the faults lie in the spreads of the locations of `ω`. -/
 theorem faults_restrictTo_subset (ω : Finset (ExtLoc Q κ S T)) (x : ExtLoc Q κ S T → F2) :
-    faults HX τ (restrictTo ω x) ⊆ eventFaultPath (spreadB HX τ) ω := by
+    faults HX τ (restrictTo ω x) ⊆ ω.biUnion (spreadB HX τ) := by
   intro b hb
   have hb' : emb b ∈ F2.support (bitVec HX τ (restrictTo ω x)) :=
     F2.mem_support.mpr ((mem_faults HX τ).mp hb)
-  obtain ⟨l, hl, hbl⟩ := mem_eventFaultPath.mp (support_bitVec_restrictTo_subset HX τ ω x hb')
-  exact mem_eventFaultPath.mpr ⟨l, hl, (mem_spreadB HX τ).mpr hbl⟩
+  obtain ⟨l, hl, hbl⟩ := mem_biUnion.mp (support_bitVec_restrictTo_subset HX τ ω x hb')
+  exact mem_biUnion.mpr ⟨l, hl, (mem_spreadB HX τ).mpr hbl⟩
 
 omit [Fintype Q] in
 theorem card_spreadB_le {c : ℕ} (hcol : ∀ q, hammingNorm (HX.col q) ≤ c)
@@ -267,11 +267,11 @@ noncomputable def spreadC (l : Λ) : Finset (Fin T × (Q ⊕ κ)) := (eff l).biU
 
 /-- On a physical fault path `ω`, the faults lie in the spreads of the locations of `ω`. -/
 theorem faults_restrictTo_biUnion_subset (ω : Finset Λ) (x : ExtLoc Q κ S T → F2) :
-    faults HX τ (restrictTo (ω.biUnion eff) x) ⊆ eventFaultPath (spreadC HX τ eff) ω := by
+    faults HX τ (restrictTo (ω.biUnion eff) x) ⊆ ω.biUnion (spreadC HX τ eff) := by
   intro b hb
-  obtain ⟨e, he, hbe⟩ := mem_eventFaultPath.mp (faults_restrictTo_subset HX τ _ x hb)
+  obtain ⟨e, he, hbe⟩ := mem_biUnion.mp (faults_restrictTo_subset HX τ _ x hb)
   obtain ⟨l, hl, hel⟩ := mem_biUnion.mp he
-  exact mem_eventFaultPath.mpr ⟨l, hl, mem_biUnion.mpr ⟨e, hel, hbe⟩⟩
+  exact mem_biUnion.mpr ⟨l, hl, mem_biUnion.mpr ⟨e, hel, hbe⟩⟩
 
 omit [Fintype Q] in
 theorem card_spreadC_le {c s : ℕ} (hcol : ∀ q, hammingNorm (HX.col q) ≤ c)

@@ -136,34 +136,30 @@ variable {m T : ℕ}
 
 /-! ### Random logical flips -/
 
-/-- The Pauli matrix `X`. -/
-def qubitX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
-
-/-- The Pauli matrix `Y`. -/
-def qubitY : Matrix (Fin 2) (Fin 2) ℂ := !![0, -Complex.I; Complex.I, 0]
-
-/-- The Pauli matrix `Z`. -/
-def qubitZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]
-
-theorem trace_qubitX_mul (τ : Matrix (Fin 2) (Fin 2) ℂ) : (qubitX * τ).trace = τ 1 0 + τ 0 1 := by
-  simp only [qubitX, trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
+theorem trace_qubitX_mul (τ : Matrix (Fin 2) (Fin 2) ℂ) :
+    (FinTwo.pauliX * τ).trace = τ 1 0 + τ 0 1 := by
+  simp only [FinTwo.pauliX_eq, trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
+    Matrix.of_apply,
     Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   ring
 
 theorem trace_qubitY_mul (τ : Matrix (Fin 2) (Fin 2) ℂ) :
-    (qubitY * τ).trace = Complex.I * (τ 0 1 - τ 1 0) := by
-  simp only [qubitY, trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
+    (FinTwo.pauliY * τ).trace = Complex.I * (τ 0 1 - τ 1 0) := by
+  simp only [FinTwo.pauliY_eq, trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
+    Matrix.of_apply,
     Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   ring
 
-theorem trace_qubitZ_mul (τ : Matrix (Fin 2) (Fin 2) ℂ) : (qubitZ * τ).trace = τ 0 0 - τ 1 1 := by
-  simp only [qubitZ, trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
+theorem trace_qubitZ_mul (τ : Matrix (Fin 2) (Fin 2) ℂ) :
+    (FinTwo.pauliZ * τ).trace = τ 0 0 - τ 1 1 := by
+  simp only [FinTwo.pauliZ_eq, trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
+    Matrix.of_apply,
     Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   ring
 
 /-- The logical operator that flips the value of `Z` if `s.1` and the value of `X` if `s.2`. -/
 def flipOp (s : Bool × Bool) : Matrix (Fin 2) (Fin 2) ℂ :=
-  (if s.1 then qubitX else 1) * if s.2 then qubitZ else 1
+  (if s.1 then FinTwo.pauliX else 1) * if s.2 then FinTwo.pauliZ else 1
 
 /-- The state of the logical qubit after random flips with the joint law `π`. -/
 noncomputable def flippedQubit (π : Bool × Bool → ℝ) (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
@@ -204,7 +200,8 @@ theorem exists_isFlipLaw {qZ qX : ℝ} (h0 : 0 ≤ qZ) (h1 : qZ ≤ 1) (h2 : 0 �
 theorem flipOp_unitary (s : Bool × Bool) : (flipOp s)ᴴ * flipOp s = 1 := by
   obtain ⟨a, b⟩ := s
   cases a <;> cases b <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-    simp [flipOp, qubitX, qubitZ, Matrix.mul_apply, Fin.sum_univ_two]
+    simp [flipOp, FinTwo.pauliX_eq, FinTwo.pauliZ_eq, Matrix.mul_apply,
+      Fin.sum_univ_two]
 
 theorem trace_flipOp_conj (s : Bool × Bool) (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
     (flipOp s * ρ * (flipOp s)ᴴ).trace = ρ.trace := by
@@ -212,11 +209,12 @@ theorem trace_flipOp_conj (s : Bool × Bool) (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
 
 /-- The expectation of `Z` after a flip. -/
 theorem trace_qubitZ_flipOp (s : Bool × Bool) (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
-    (qubitZ * (flipOp s * ρ * (flipOp s)ᴴ)).trace =
-      (if s.1 then -1 else 1) * (qubitZ * ρ).trace := by
+    (FinTwo.pauliZ * (flipOp s * ρ * (flipOp s)ᴴ)).trace =
+      (if s.1 then -1 else 1) * (FinTwo.pauliZ * ρ).trace := by
   obtain ⟨a, b⟩ := s
   cases a <;> cases b <;>
-    simp only [flipOp, qubitX, qubitZ, Matrix.mul_apply, conjTranspose_apply, Fin.sum_univ_two,
+    simp only [flipOp, FinTwo.pauliX_eq, FinTwo.pauliZ_eq, Matrix.mul_apply,
+      conjTranspose_apply, Fin.sum_univ_two,
       trace_fin_two, ite_true, Bool.false_eq_true, ite_false, Matrix.one_apply, zero_ne_one,
       one_ne_zero, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one, star_add, star_mul', star_neg, star_one, star_zero] <;>
@@ -224,11 +222,12 @@ theorem trace_qubitZ_flipOp (s : Bool × Bool) (ρ : Matrix (Fin 2) (Fin 2) ℂ)
 
 /-- The expectation of `X` after a flip. -/
 theorem trace_qubitX_flipOp (s : Bool × Bool) (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
-    (qubitX * (flipOp s * ρ * (flipOp s)ᴴ)).trace =
-      (if s.2 then -1 else 1) * (qubitX * ρ).trace := by
+    (FinTwo.pauliX * (flipOp s * ρ * (flipOp s)ᴴ)).trace =
+      (if s.2 then -1 else 1) * (FinTwo.pauliX * ρ).trace := by
   obtain ⟨a, b⟩ := s
   cases a <;> cases b <;>
-    simp only [flipOp, qubitX, qubitZ, Matrix.mul_apply, conjTranspose_apply, Fin.sum_univ_two,
+    simp only [flipOp, FinTwo.pauliX_eq, FinTwo.pauliZ_eq, Matrix.mul_apply,
+      conjTranspose_apply, Fin.sum_univ_two,
       trace_fin_two, ite_true, Bool.false_eq_true, ite_false, Matrix.one_apply, zero_ne_one,
       one_ne_zero, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one, star_add, star_mul', star_neg, star_one, star_zero] <;>
@@ -238,8 +237,9 @@ variable {π : Bool × Bool → ℝ} {qZ qX : ℝ}
 
 /-- **The expectations after random flips.** -/
 theorem IsFlipLaw.trace_mul (h : IsFlipLaw π qZ qX) (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
-    (qubitZ * flippedQubit π ρ).trace = ((1 - 2 * qZ : ℝ) : ℂ) * (qubitZ * ρ).trace ∧
-      (qubitX * flippedQubit π ρ).trace = ((1 - 2 * qX : ℝ) : ℂ) * (qubitX * ρ).trace := by
+    (FinTwo.pauliZ * flippedQubit π ρ).trace = ((1 - 2 * qZ : ℝ) : ℂ) * (FinTwo.pauliZ * ρ).trace ∧
+      (FinTwo.pauliX * flippedQubit π ρ).trace =
+        ((1 - 2 * qX : ℝ) : ℂ) * (FinTwo.pauliX * ρ).trace := by
   have h1 : (π (false, false) : ℂ) + π (false, true) + π (true, false) + π (true, true) = 1 := by
     exact_mod_cast h.sum_eq
   constructor
@@ -249,14 +249,14 @@ theorem IsFlipLaw.trace_mul (h : IsFlipLaw π qZ qX) (ρ : Matrix (Fin 2) (Fin 2
     simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
     rw [← h.flipZ]
     push_cast
-    linear_combination (qubitZ * ρ).trace * h1
+    linear_combination (FinTwo.pauliZ * ρ).trace * h1
   · rw [flippedQubit, Matrix.mul_sum, trace_sum]
     simp only [Matrix.mul_smul, trace_smul, trace_qubitX_flipOp, smul_eq_mul]
     rw [Fintype.sum_prod_type]
     simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
     rw [← h.flipX]
     push_cast
-    linear_combination (qubitX * ρ).trace * h1
+    linear_combination (FinTwo.pauliX * ρ).trace * h1
 
 /-- **Random flips change a state by at most the probability of a flip** in trace distance. -/
 theorem IsFlipLaw.traceDistance_le (h : IsFlipLaw π qZ qX) {ρ : Matrix (Fin 2) (Fin 2) ℂ}
@@ -333,9 +333,10 @@ theorem magicProjector_eq : magicProjector =
 `|H⟩` is at most `q`. -/
 theorem magic_state_of_expectations {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.PosSemidef)
     (hτ1 : τ.trace = 1) {q : ℝ}
-    (hq : ((qubitX * τ).trace.re + (qubitZ * τ).trace.re) * (√2 / 2) = 1 - 2 * q) :
+    (hq : ((FinTwo.pauliX * τ).trace.re + (FinTwo.pauliZ * τ).trace.re) * (√2 / 2) = 1 - 2 * q) :
     (magicProjector * τ).trace.re = 1 - q ∧ traceDistance τ magicProjector ≤ √q ∧
-      |(qubitY * τ).trace.re| ≤ 2 * √q ∧ traceDistance (hadamardTwirl τ) magicProjector ≤ q := by
+      |(FinTwo.pauliY * τ).trace.re| ≤ 2 * √q ∧ traceDistance (hadamardTwirl τ) magicProjector
+        ≤ q := by
   set t : ℝ := √2 / 2 with ht
   have ht2 : t ^ 2 = 1 / 2 := by
     rw [ht, div_pow, Real.sq_sqrt (by norm_num)]
@@ -357,13 +358,13 @@ theorem magic_state_of_expectations {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.
     rw [det_fin_two, ha, h11, huv, h10] at h1
     simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im] at h1
     linarith
-  have hX : (qubitX * τ).trace.re = 2 * u := by
+  have hX : (FinTwo.pauliX * τ).trace.re = 2 * u := by
     rw [trace_qubitX_mul, huv, h10, Complex.add_re]
     ring
-  have hZ : (qubitZ * τ).trace.re = 2 * a - 1 := by
+  have hZ : (FinTwo.pauliZ * τ).trace.re = 2 * a - 1 := by
     rw [trace_qubitZ_mul, ha, h11, ← Complex.ofReal_sub, Complex.ofReal_re]
     ring
-  have hY : (qubitY * τ).trace.re = -2 * v := by
+  have hY : (FinTwo.pauliY * τ).trace.re = -2 * v := by
     rw [trace_qubitY_mul, huv, h10, Complex.I_mul_re, Complex.sub_im]
     ring
   rw [hX, hZ] at hq
@@ -384,10 +385,12 @@ theorem magic_state_of_expectations {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.
     ring
   refine ⟨?_, ?_, ?_, ?_⟩
   · have h1 := trace_magic_projector τ
+    rw [← FinTwo.pauliX_eq, ← FinTwo.pauliZ_eq] at h1
     change (magicProjector * τ).trace =
-      (_ + ((qubitX * τ).trace + (qubitZ * τ).trace) * _) / 2 at h1
+      (_ + ((FinTwo.pauliX * τ).trace + (FinTwo.pauliZ * τ).trace) * _) / 2 at h1
     rw [h1, hτ1]
-    have h2 : (1 + ((qubitX * τ).trace + (qubitZ * τ).trace) * ((√2 / 2 : ℝ) : ℂ)).re =
+    have h2 : (1 + ((FinTwo.pauliX * τ).trace + (FinTwo.pauliZ * τ).trace) *
+        ((√2 / 2 : ℝ) : ℂ)).re =
         2 * (1 - q) := by
       rw [Complex.add_re, Complex.re_mul_ofReal, Complex.add_re, Complex.one_re, hX, hZ, ← ht, hq]
       ring
@@ -462,13 +465,13 @@ theorem trace_inputQubit : (inputQubit α β).trace = star α * α + star β * �
   ring
 
 theorem trace_qubitZ_inputQubit :
-    (qubitZ * inputQubit α β).trace = star α * α - star β * β := by
+    (FinTwo.pauliZ * inputQubit α β).trace = star α * α - star β * β := by
   rw [trace_qubitZ_mul]
   simp [inputQubit, vecMulVec_apply]
   ring
 
 theorem trace_qubitX_inputQubit :
-    (qubitX * inputQubit α β).trace = star α * β + star β * α := by
+    (FinTwo.pauliX * inputQubit α β).trace = star α * β + star β * α := by
   rw [trace_qubitX_mul]
   simp [inputQubit, vecMulVec_apply]
   ring
@@ -484,9 +487,9 @@ theorem injected_flippedQubit {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm
     {decZ : Decoder (injProblem .Z m T)} (hdecZ : IsInjectionDecoder p decZ)
     (h : star α * α + star β * β = 1) {π : Bool × Bool → ℝ}
     (hπ : IsFlipLaw π (injectionFail p decZ) (injectionFail p decX)) :
-    (qubitZ * flippedQubit π (inputQubit α β)).trace.re = injectedExpectation p decZ
+    (FinTwo.pauliZ * flippedQubit π (inputQubit α β)).trace.re = injectedExpectation p decZ
         (vecMulVec (cornerKet m T α β) (star (cornerKet m T α β))) ∧
-      (qubitX * flippedQubit π (inputQubit α β)).trace.re = injectedExpectation p decX
+      (FinTwo.pauliX * flippedQubit π (inputQubit α β)).trace.re = injectedExpectation p decX
         (vecMulVec (cornerKet m T α β) (star (cornerKet m T α β))) ∧
       traceDistance (flippedQubit π (inputQubit α β)) (inputQubit α β) ≤
         2 * injectionError m T p := by
@@ -514,9 +517,9 @@ theorem postselected_flippedQubit {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720)
     {decZ : Decoder (injProblem .Z m T)} (hdecZ : IsInjectionDecoder p decZ)
     (h : star α * α + star β * β = 1) {π : Bool × Bool → ℝ}
     (hπ : IsFlipLaw π (acceptedFailRate p r decZ) (acceptedFailRate p r decX)) :
-    (qubitZ * flippedQubit π (inputQubit α β)).trace.re = postselectedExpectation p r decZ
+    (FinTwo.pauliZ * flippedQubit π (inputQubit α β)).trace.re = postselectedExpectation p r decZ
         (vecMulVec (cornerKet m T α β) (star (cornerKet m T α β))) ∧
-      (qubitX * flippedQubit π (inputQubit α β)).trace.re = postselectedExpectation p r decX
+      (FinTwo.pauliX * flippedQubit π (inputQubit α β)).trace.re = postselectedExpectation p r decX
         (vecMulVec (cornerKet m T α β) (star (cornerKet m T α β))) ∧
       traceDistance (flippedQubit π (inputQubit α β)) (inputQubit α β) ≤
         2 * (postselectedError m T p / (1 - 231 * (r * (r + 1)) * p)) := by
@@ -562,11 +565,11 @@ theorem injected_magic_state {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm 
     {ψ : (Qubit m T → F2) → ℂ}
     (hψ : ψ = cornerKet m T (Real.cos (Real.pi / 8) : ℝ) (Real.sin (Real.pi / 8) : ℝ))
     {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.PosSemidef) (hτ1 : τ.trace = 1)
-    (hX : (qubitX * τ).trace.re = injectedExpectation p decX (vecMulVec ψ (star ψ)))
-    (hZ : (qubitZ * τ).trace.re = injectedExpectation p decZ (vecMulVec ψ (star ψ))) :
+    (hX : (FinTwo.pauliX * τ).trace.re = injectedExpectation p decX (vecMulVec ψ (star ψ)))
+    (hZ : (FinTwo.pauliZ * τ).trace.re = injectedExpectation p decZ (vecMulVec ψ (star ψ))) :
     1 - injectionError m T p ≤ (magicProjector * τ).trace.re ∧
       traceDistance τ magicProjector ≤ √(injectionError m T p) ∧
-      |(qubitY * τ).trace.re| ≤ 2 * √(injectionError m T p) ∧
+      |(FinTwo.pauliY * τ).trace.re| ≤ 2 * √(injectionError m T p) ∧
       traceDistance (hadamardTwirl τ) magicProjector ≤ injectionError m T p := by
   obtain ⟨hn, e1, e2⟩ := magic_amplitudes
   rw [hψ, injectedExpectation_eq hp (by linarith) hdecX (isInjectionInput_cornerKet hn),
@@ -599,11 +602,13 @@ theorem postselected_magic_state {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) 
     {ψ : (Qubit m T → F2) → ℂ}
     (hψ : ψ = cornerKet m T (Real.cos (Real.pi / 8) : ℝ) (Real.sin (Real.pi / 8) : ℝ))
     {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.PosSemidef) (hτ1 : τ.trace = 1)
-    (hX : (qubitX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
-    (hZ : (qubitZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ))) {δ : ℝ}
+    (hX : (FinTwo.pauliX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
+    (hZ : (FinTwo.pauliZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
+      {δ : ℝ}
     (hδ : δ = postselectedError m T p / (1 - 231 * (r * (r + 1)) * p)) :
     1 - δ ≤ (magicProjector * τ).trace.re ∧ traceDistance τ magicProjector ≤ √δ ∧
-      |(qubitY * τ).trace.re| ≤ 2 * √δ ∧ traceDistance (hadamardTwirl τ) magicProjector ≤ δ := by
+      |(FinTwo.pauliY * τ).trace.re| ≤ 2 * √δ ∧ traceDistance (hadamardTwirl τ) magicProjector
+        ≤ δ := by
   obtain ⟨hn, e1, e2⟩ := magic_amplitudes
   rw [hψ, postselectedExpectation_eq hp (by linarith) (by omega) hrp hdecX
     (isInjectionInput_cornerKet hn), cornerKet_X, e2] at hX

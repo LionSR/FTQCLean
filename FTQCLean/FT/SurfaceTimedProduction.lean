@@ -43,7 +43,7 @@ inductive Production (K : ℕ) :
       (grown : Growth (k := K) (growTime K) (grow K s.path)) :
       Production K 0 d f (6 + growTime K) s.draw
   | parallel {r t : ℕ} (d : Markers K (r + 1)) (f : Sources K (r + 1))
-      (D : Retry → Panel (K + 1)) (C : Retry → Label → Draw (Packet (K + 1)))
+      (D : Retry → Panel (K + 1)) (C : Retry → QRM15Point → Draw (Packet (K + 1)))
       (kids : ∀ c u, Production K r (d ∘ Relay.Tree.branch r c u)
         (f ∘ Relay.Tree.child r c u) t (C c u))
       (plans : ∀ c, Aligned (D c))

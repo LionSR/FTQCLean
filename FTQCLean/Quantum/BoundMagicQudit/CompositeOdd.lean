@@ -16,11 +16,12 @@ This file settles the composite odd-dimensional scope of Gross's discrete Hudson
 and Luo's multi-qudit converse via the bound-magic set `B_n^{(d)}` (arXiv:2611.41046, Lemma 2
 and Section 4):
 
-1. **Every pure state in `boundSet d ι` is Wigner-positive** (`wigner_nonneg_of_proj_mem_boundSet`):
-   for **every odd `d ≥ 1`** (prime or composite) and **every finite register `ι`**, combining the
-   sharp `1 / d^n` PPT Weyl weight bound (`IsPPTWeyl.le_inv_pow`) with Weyl Parseval expansion
+1. **Every pure state in `boundSet d ι` is Wigner-positive**
+   (`wigner_nonneg_of_pureProj_mem_boundSet`): for **every odd `d ≥ 1`** (prime or composite) and
+   **every finite register `ι`**, combining the sharp `1 / d^n` PPT Weyl weight bound
+   (`IsPPTWeyl.le_inv_pow`) with Weyl Parseval expansion
    shows that any pure state `|ψ⟩⟨ψ| ∈ boundSet d ι` is stabilized by a full Lagrangian subgroup
-   of `d^n` commuting symmetric Weyl operators, hence has `0 ≤ wigner (proj ψ) u` everywhere.
+   of `d^n` commuting symmetric Weyl operators, hence has `0 ≤ wigner (pureProj ψ) u` everywhere.
 2. **Sharp counterexample for every non-squarefree odd `d`**
    (`exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree`): whenever `p² ∣ d` for an
    odd prime `p` (e.g. `d = 9, 25, 27, 45, 49, ...`) and `ι` is nonempty, the subgroup state
@@ -30,36 +31,37 @@ and Section 4):
    `|0…0⟩` by counting `(d / p)`-torsion elements of its Weyl stabilizer group: `p · (d/p)^n >
    (d/p)^n`).
 3. **Coprime CRT factorization & discrete Hudson theorem for every squarefree odd `d`**
-   (`proj_mem_pureStab_iff_wigner_nonneg_of_squarefree`,
-   `proj_mem_boundSet_iff_pureStab_of_squarefree`): using `ZMod.chineseRemainder` and
+   (`pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree`,
+   `pureProj_mem_boundSet_iff_pureStab_of_squarefree`): using `ZMod.chineseRemainder` and
    `QuditPauli.phaseChar_mul_eq_crt`, every Wigner-positive pure state in coprime odd dimensions
    `d₁ * d₂` tensor-factorizes across the CRT decomposition, extending Gross's discrete Hudson
-   theorem, `proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ`, and complete forward VFGE Theorem 2
-   (`Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree`,
+   theorem, `pureProj ψ ∈ boundSet d κ ↔ pureProj ψ ∈ pureStab d κ`, and complete forward VFGE
+   Theorem 2 (`Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree`,
    `Reach.exact_not_distillable_of_wigner_nonneg_of_squarefree`) from odd primes to **every
    squarefree odd `d`** (`d = 1, 3, 5, 7, 15, 21, 33, 35, 105, ...`).
 4. **Exact sharp squarefree dichotomies across all odd `d ≥ 1`**
-   (`discrete_hudson_pureStab_iff_squarefree`, `proj_mem_boundSet_iff_pureStab_iff_squarefree`):
+   (`discrete_hudson_pureStab_iff_squarefree`, `pureProj_mem_boundSet_iff_pureStab_iff_squarefree`):
    for every odd `d ≥ 1` and every nonempty finite register `ι`, the Clifford-orbit discrete Hudson
-   theorem and the pure-state characterization `proj ψ ∈ boundSet d ι ↔ proj ψ ∈ pureStab d ι`
-   each hold **if and only if `Squarefree d`**.
+   theorem and the pure-state characterization
+   `pureProj ψ ∈ boundSet d ι ↔ pureProj ψ ∈ pureStab d ι` each hold
+   **if and only if `Squarefree d`**.
 5. **Compactness of `pptOutputs d κ` & full multi-qudit VFGE converse for every squarefree odd
-   `d ≥ 5`** (`isCompact_pptOutputs`, `exists_fidelity_gap_of_proj_not_mem_boundSet`,
+   `d ≥ 5`** (`isCompact_pptOutputs`, `exists_fidelity_gap_of_pureProj_not_mem_boundSet`,
    `exists_fidelity_gap_mem_boundSet_of_squarefree`,
    `Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
    `wigner_negative_not_distillable_squarefree_all`,
    `wigner_negative_exact_not_distillable_squarefree_all`): using Choi's theorem
    (`ChoiRectangular.isKrausCP_iff_choiMatrix_posSemidef`), `{p | IsPPTWeyl p}` and `pptOutputs d κ`
    are compact for every `d ≥ 1`, giving a uniform fidelity gap `Re ⟨ψ|ρ|ψ⟩ ≤ 1 - ε` whenever
-   `proj ψ ∉ boundSet d κ` and upgrading Luo's multi-qudit VFGE converse from odd primes to
+   `pureProj ψ ∉ boundSet d κ` and upgrading Luo's multi-qudit VFGE converse from odd primes to
    **every squarefree odd dimension `d ≥ 5`** (e.g. `d = 5, 7, 11, 13, 15, 21, 33, 35, 105, ...`),
 6. **Exact all-odd-`d` characterization of pure states in `B_n^{(d)}` & all-odd-`d` Wigner-negative
    VFGE converse** (`wigner_nonneg_iff_exists_lagrangian_stabilizers`,
-   `proj_mem_boundSet_iff_wigner_nonneg`, `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
+   `pureProj_mem_boundSet_iff_wigner_nonneg`, `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
    `wigner_negative_not_distillable_of_wigner_neg_all`,
    `wigner_negative_exact_not_distillable_of_wigner_neg_all`): for **every odd `d ≥ 1`** (prime,
    squarefree, or non-squarefree, e.g. `d = 9, 25, 27, 45, ...`) and **every finite register `κ`**,
-   a pure state `|ψ⟩⟨ψ|` lies in `boundSet d κ` **if and only if** `∀ u, 0 ≤ wigner (proj ψ) u`,
+   a pure state `|ψ⟩⟨ψ|` lies in `boundSet d κ` **if and only if** `∀ u, 0 ≤ wigner (pureProj ψ) u`,
    **if and only if** `ψ` is stabilized by `d^{|κ|}` Weyl operators (Gross's Lagrangian stabilizer
    characterization for arbitrary odd `d`). Combining this with Choi compactness proves that for
    **every odd `d ≥ 5`** (with no primeness or squarefreeness hypothesis), Luo's Wigner-negative
@@ -108,19 +110,19 @@ private theorem sum_norm_symWeyl_expect_sq (t : ZMod d) {ψ : (ι → ZMod d) �
     (hψ : star ψ ⬝ᵥ ψ = 1) :
     ∑ v : Lab d ι, ‖star ψ ⬝ᵥ symWeyl t v *ᵥ ψ‖ ^ 2 = (d : ℝ) ^ Fintype.card ι := by
   have hd : ((d : ℂ) ^ Fintype.card ι) ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne d))
-  have hexp := weyl_expansion (proj ψ)
-  have htr1 : (proj ψ * proj ψ).trace = 1 := by
-    rw [proj_mul_proj hψ, ← hψ]
-    simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
-  have htr2 : (proj ψ * proj ψ).trace =
+  have hexp := weyl_expansion (pureProj ψ)
+  have htr1 : (pureProj ψ * pureProj ψ).trace = 1 := by
+    rw [pureProj_mul_self hψ, ← hψ]
+    simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr2 : (pureProj ψ * pureProj ψ).trace =
       (((d : ℂ) ^ Fintype.card ι)⁻¹) *
         ∑ v : Lab d ι, ((‖star ψ ⬝ᵥ weyl v *ᵥ ψ‖ ^ 2 : ℝ) : ℂ) := by
     conv_lhs => arg 1; arg 2; rw [hexp]
     rw [Matrix.mul_smul, Matrix.mul_sum, Matrix.trace_smul, Matrix.trace_sum, smul_eq_mul]
     congr 1
     refine Finset.sum_congr rfl fun v _ => ?_
-    rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Matrix.trace_mul_comm (proj ψ),
-      trace_mul_proj, trace_mul_proj]
+    rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Matrix.trace_mul_comm (pureProj ψ),
+      trace_mul_pureProj, trace_mul_pureProj]
     have hconj : star ψ ⬝ᵥ (weyl v)ᴴ *ᵥ ψ = star (star ψ ⬝ᵥ weyl v *ᵥ ψ) := by
       rw [star_dotProduct, star_mulVec, conjTranspose_conjTranspose, dotProduct_mulVec]
     rw [hconj, Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow]
@@ -177,8 +179,8 @@ private theorem sum_hom_finset_nonneg {G : Finset (Lab d ι)}
 
 /-- Extract a PPT Weyl channel `E_p` whose support yields at least `d^|ι|` symmetric Weyl
 stabilizers of `ψ`. -/
-private theorem exists_lagrangian_stabilizers_of_proj_mem_boundSet (hodd : Odd d)
-    {ψ : (ι → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hB : proj ψ ∈ boundSet d ι) :
+private theorem exists_lagrangian_stabilizers_of_pureProj_mem_boundSet (hodd : Odd d)
+    {ψ : (ι → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hB : pureProj ψ ∈ boundSet d ι) :
     let u2 := (isUnit_two_of_odd hodd).unit
     let t : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
     ∃ G : Finset (Lab d ι), d ^ Fintype.card ι ≤ G.card ∧
@@ -188,7 +190,7 @@ private theorem exists_lagrangian_stabilizers_of_proj_mem_boundSet (hodd : Odd d
   obtain ⟨κ, s_fin, w, z, hw0, hw1, hz, hcm⟩ := hB
   rw [Finset.centerMass_eq_of_sum_1 _ _ hw1] at hcm
   set F : Op d ι → ℂ := fun ρ => star ψ ⬝ᵥ ρ *ᵥ ψ
-  have hF1 : F (proj ψ) = 1 := by simp only [F, proj_mulVec, hψ, one_smul]
+  have hF1 : F (pureProj ψ) = 1 := by simp only [F, pureProj_mulVec, hψ, one_smul]
   have hlin : F (∑ i ∈ s_fin, w i • z i) = ∑ i ∈ s_fin, (w i : ℂ) * F (z i) := by
     simp only [F, Matrix.sum_mulVec, dotProduct_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -222,10 +224,10 @@ private theorem exists_lagrangian_stabilizers_of_proj_mem_boundSet (hodd : Odd d
   have htermP := (Finset.sum_eq_zero_iff_of_nonneg fun v _ =>
     mul_nonneg (Complex.zero_le_real.2 (hp.nonneg v))
       (sub_nonneg.2 (fidelity_le_one hω.1 hω.2 (hφ v)))).1 hsumP
-  have hone : ∀ v, 0 < p v → ω = proj (φ v) := fun v hv => by
+  have hone : ∀ v, 0 < p v → ω = pureProj (φ v) := fun v hv => by
     rcases mul_eq_zero.1 (htermP v (Finset.mem_univ v)) with h | h
     · exact absurd (Complex.ofReal_eq_zero.1 h) hv.ne'
-    · exact eq_proj_of_fidelity hω.1 hω.2 (hφ v) (sub_eq_zero.1 h).symm
+    · exact eq_pureProj_of_fidelity hω.1 hω.2 (hφ v) (sub_eq_zero.1 h).symm
   let S : Finset (Lab d ι) := Finset.univ.filter (fun v => 0 < p v)
   have hS_pos : 0 < S.card := by
     by_contra h0
@@ -259,7 +261,7 @@ private theorem exists_lagrangian_stabilizers_of_proj_mem_boundSet (hodd : Odd d
   set G : Finset (Lab d ι) := Finset.univ.filter (fun v => ∃ c : ℂ, symWeyl t v *ᵥ ψ = c • ψ)
   have hinj : ∀ w ∈ S, w - v₀ ∈ G := fun w hw => by
     have hwp : 0 < p w := (Finset.mem_filter.1 hw).2
-    have hvw := eq_smul_of_proj_eq (hφ v₀) ((hone v₀ hv₀).symm.trans (hone w hwp))
+    have hvw := eq_smul_of_pureProj_eq (hφ v₀) ((hone v₀ hv₀).symm.trans (hone w hwp))
     have e : weyl w *ᵥ φ v₀ = (star (φ w) ⬝ᵥ φ v₀) • ψ := by
       conv_lhs => rw [hvw]
       rw [mulVec_smul]
@@ -288,11 +290,12 @@ private theorem exists_lagrangian_stabilizers_of_proj_mem_boundSet (hodd : Odd d
 
 /-- **Every pure state in `boundSet d ι` has nonnegative discrete Wigner function** (all odd `d`,
 prime or composite, and every finite register `ι`). -/
-theorem wigner_nonneg_of_proj_mem_boundSet (hodd : Odd d) {ψ : (ι → ZMod d) → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) (hB : proj ψ ∈ boundSet d ι) (u : Lab d ι) :
-    0 ≤ wigner (proj ψ) u := by
+theorem wigner_nonneg_of_pureProj_mem_boundSet (hodd : Odd d) {ψ : (ι → ZMod d) → ℂ}
+    (hψ : star ψ ⬝ᵥ ψ = 1) (hB : pureProj ψ ∈ boundSet d ι) (u : Lab d ι) :
+    0 ≤ wigner (pureProj ψ) u := by
   classical
-  obtain ⟨G₀, hG₀_card, hG₀_mem⟩ := exists_lagrangian_stabilizers_of_proj_mem_boundSet hodd hψ hB
+  obtain ⟨G₀, hG₀_card, hG₀_mem⟩ :=
+    exists_lagrangian_stabilizers_of_pureProj_mem_boundSet hodd hψ hB
   let u2 := (isUnit_two_of_odd hodd).unit
   let t : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
   have ht : 2 * t = 1 := by
@@ -370,13 +373,13 @@ theorem wigner_nonneg_of_proj_mem_boundSet (hodd : Odd d) {ψ : (ι → ZMod d) 
     exact ⟨hmem, by simp only [α, h1, dotProduct_smul, hψ, smul_eq_mul, mul_one]⟩
   rw [wigner, phasePoint_eq_sum_symWeyl ht u, Matrix.smul_mul, Matrix.sum_mul, Matrix.trace_smul,
     Matrix.trace_sum, smul_eq_mul]
-  have hsumG : ∑ v : Lab d ι, (chi (u.2 ⬝ᵥ v.1 - v.2 ⬝ᵥ u.1) • symWeyl t v * proj ψ).trace =
+  have hsumG : ∑ v : Lab d ι, (chi (u.2 ⬝ᵥ v.1 - v.2 ⬝ᵥ u.1) • symWeyl t v * pureProj ψ).trace =
       ∑ v ∈ G, chi (u.2 ⬝ᵥ v.1 - v.2 ⬝ᵥ u.1) * α v := by
     rw [← Finset.sum_subset (Finset.subset_univ G)]
     · refine Finset.sum_congr rfl fun v _ => ?_
-      rw [Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul, trace_mul_proj]
+      rw [Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul, trace_mul_pureProj]
     · intro v _ hv
-      rw [Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul, trace_mul_proj]
+      rw [Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul, trace_mul_pureProj]
       change chi (u.2 ⬝ᵥ v.1 - v.2 ⬝ᵥ u.1) * α v = 0
       rw [hα_zero v hv, mul_zero]
   rw [hsumG]
@@ -656,7 +659,7 @@ private theorem weylChannel_subChannel_eq_dephase {p : ℕ} (hpm : p * (d / p) =
     (M : Op d Unit) :
     weylChannel (subChannel d p) M =
       ∑ r : Fin p, ∑ c : Fin (d / p),
-        proj (subBasis d p r c) * M * proj (subBasis d p r c) := by
+        pureProj (subBasis d p r c) * M * pureProj (subBasis d p r c) := by
   have hm0 : 0 < d / p := Nat.pos_of_ne_zero fun h => by
     rw [h, mul_zero] at hpm; exact NeZero.ne d hpm.symm
   have hm_ne : ((d / p : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hm0.ne'
@@ -668,12 +671,12 @@ private theorem weylChannel_subChannel_eq_dephase {p : ℕ} (hpm : p * (d / p) =
   rw [weylChannel_subChannel_apply hpm hp0]
   simp only [Matrix.sum_apply]
   have hrhs_term : ∀ (r : Fin p) (c : Fin (d / p)),
-      (proj (subBasis d p r c) * M * proj (subBasis d p r c)) x y =
+      (pureProj (subBasis d p r c) * M * pureProj (subBasis d p r c)) x y =
         subBasis d p r c x * star (subBasis d p r c y) *
           ∑ s : ZMod d, ∑ t : ZMod d,
             star (subBasis d p r c (k s)) * M (k s) (k t) * subBasis d p r c (k t) := fun r c => by
-    rw [proj_mul_mul_proj, Matrix.smul_apply, proj, vecMulVec_apply, Pi.star_apply, smul_eq_mul,
-      mul_comm, dotProduct]
+    rw [pureProj_mul_mul_pureProj, Matrix.smul_apply, pureProj, vecMulVec_apply, Pi.star_apply,
+      smul_eq_mul, mul_comm, dotProduct]
     congr 1
     refine Fintype.sum_equiv (Equiv.funUnique Unit (ZMod d)) _ _ fun s => ?_
     simp only [Equiv.funUnique_apply, Pi.star_apply, mulVec, dotProduct, Finset.mul_sum]
@@ -845,30 +848,33 @@ private theorem isPPTWeyl_subChannel {p : ℕ} (hpm : p * (d / p) = d) (hp0 : 0 
     refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun c _ => ?_
     let v := subBasis d p r c
     have hK : (vecMulVec (star v) (star v) * M * (vecMulVec (star v) (star v))ᴴ) x y =
-        (proj v * M * proj v) y x := by
-      rw [proj_mul_mul_proj, Matrix.smul_apply, proj, vecMulVec_apply, Pi.star_apply, smul_eq_mul]
+        (pureProj v * M * pureProj v) y x := by
+      rw [pureProj_mul_mul_pureProj, Matrix.smul_apply, pureProj, vecMulVec_apply, Pi.star_apply,
+        smul_eq_mul]
       simp only [Matrix.mul_apply, conjTranspose_apply, vecMulVec_apply, Pi.star_apply, star_mul',
         star_star, dotProduct, mulVec, Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
     exact hK.symm
 
-/-- `psiSubgroup d p` is fixed by `weylChannel (subChannel d p)`, hence `proj (psiSubgroup d p) ∈
-boundSet d Unit`. -/
-private theorem proj_psiSubgroup_mem_boundSet {p : ℕ} (hpm : p * (d / p) = d) (hp0 : 0 < p) :
-    proj (psiSubgroup d p) ∈ boundSet d Unit := by
+/-- `psiSubgroup d p` is fixed by `weylChannel (subChannel d p)`, hence
+`pureProj (psiSubgroup d p) ∈ boundSet d Unit`. -/
+private theorem pureProj_psiSubgroup_mem_boundSet {p : ℕ} (hpm : p * (d / p) = d) (hp0 : 0 < p) :
+    pureProj (psiSubgroup d p) ∈ boundSet d Unit := by
   have hm0 : 0 < d / p := Nat.pos_of_ne_zero fun h => by
     rw [h, mul_zero] at hpm; exact NeZero.ne d hpm.symm
   have hppt := isPPTWeyl_subChannel hpm hp0
   have hunit := unit_psiSubgroup hpm hp0
-  have hst : IsState (proj (psiSubgroup d p)) := by
+  have hst : IsState (pureProj (psiSubgroup d p)) := by
     refine ⟨?_, ?_⟩
-    · rw [proj]; exact Matrix.posSemidef_vecMulVec_self_star _
-    · rw [← hunit]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
-  have hfix : weylChannel (subChannel d p) (proj (psiSubgroup d p)) = proj (psiSubgroup d p) := by
+    · rw [pureProj]; exact Matrix.posSemidef_vecMulVec_self_star _
+    · rw [← hunit]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have hfix : weylChannel (subChannel d p) (pureProj (psiSubgroup d p)) =
+      pureProj (psiSubgroup d p) := by
     have hinv : ∀ v : Lab d Unit,
         ((d / p : ℕ) : ZMod d) * v.1 () = 0 → (p : ZMod d) * v.2 () = 0 →
-        weyl v * proj (psiSubgroup d p) * (weyl v)ᴴ = proj (psiSubgroup d p) := fun v ha hb => by
+        weyl v * pureProj (psiSubgroup d p) * (weyl v)ᴴ =
+          pureProj (psiSubgroup d p) := fun v ha hb => by
       have heig : weyl v *ᵥ psiSubgroup d p = psiSubgroup d p := by
         ext x
         rw [mulVec, dotProduct, Finset.sum_eq_single (x - v.1)]
@@ -889,16 +895,16 @@ private theorem proj_psiSubgroup_mem_boundSet {p : ℕ} (hpm : p * (d / p) = d) 
           have hne : x ≠ s + v.1 := fun h => hs (by rw [h]; abel)
           simp [weyl_apply, hne]
         · simp
-      rw [← proj_mulVec_rect, heig]
-    have hsum : weylChannel (subChannel d p) (proj (psiSubgroup d p)) =
-        (∑ v : Lab d Unit, (subChannel d p v : ℂ)) • proj (psiSubgroup d p) := by
+      rw [← pureProj_mulVec_rect, heig]
+    have hsum : weylChannel (subChannel d p) (pureProj (psiSubgroup d p)) =
+        (∑ v : Lab d Unit, (subChannel d p v : ℂ)) • pureProj (psiSubgroup d p) := by
       rw [weylChannel, Finset.sum_smul]
       refine Finset.sum_congr rfl fun v _ => ?_
       by_cases h : ((d / p : ℕ) : ZMod d) * v.1 () = 0 ∧ (p : ZMod d) * v.2 () = 0
       · rw [hinv v h.1 h.2]
       · simp [subChannel, h]
     rw [hsum, ← Complex.ofReal_sum, hppt.sum_eq_one, Complex.ofReal_one, one_smul]
-  exact subset_boundSet ⟨subChannel d p, proj (psiSubgroup d p), hppt, hst, hfix.symm⟩
+  exact subset_boundSet ⟨subChannel d p, pureProj (psiSubgroup d p), hppt, hst, hfix.symm⟩
 
 /-- `IsClifford.labelMap` is additive on `Lab d ι`. -/
 private theorem IsClifford.labelMap_add {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -930,7 +936,7 @@ private theorem psiSubgroupAll_not_mem_pureStab {ι : Type*} [Fintype ι] [Decid
     (i₀ : ι) {p : ℕ} (hp1 : 1 < p) (hpm : p * (d / p) = d) (hp_dvd_m : p ∣ d / p) :
     let ψ₀ : (ι → ZMod d) → ℂ := fun s =>
       if ∀ j : ι, j ≠ i₀ → s j = 0 then psiSubgroup d p (k (s i₀)) else 0
-    proj ψ₀ ∉ pureStab d ι := by
+    pureProj ψ₀ ∉ pureStab d ι := by
   classical
   have hp0 : 0 < p := by omega
   let m : ℕ := d / p
@@ -949,7 +955,7 @@ private theorem psiSubgroupAll_not_mem_pureStab {ι : Type*} [Fintype ι] [Decid
     | succ n ih => rw [succ_nsmul, succ_nsmul, hf_add, ih]
   let T0 : Finset (Lab d ι) := Finset.univ.filter fun v => v.1 = 0 ∧ m • v = 0
   let Tψ : Finset (Lab d ι) := Finset.univ.filter fun w =>
-    weyl w * proj ψ₀ * (weyl w)ᴴ = proj ψ₀ ∧ m • w = 0
+    weyl w * pureProj ψ₀ * (weyl w)ᴴ = pureProj ψ₀ ∧ m • w = 0
   have hcard_le : Tψ.card ≤ T0.card := by
     have hbij : Function.Bijective f :=
       ⟨hU.labelMap_injective, Finite.surjective_of_injective hU.labelMap_injective⟩
@@ -1061,7 +1067,7 @@ private theorem psiSubgroupAll_not_mem_pureStab {ι : Type*} [Fintype ι] [Decid
             have hne : s ≠ t + (f_emb (r, g)).1 := fun h => ht (by rw [h]; abel)
             simp [weyl_apply, hne]
           · simp
-        rw [← proj_mulVec_rect, heig]
+        rw [← pureProj_mulVec_rect, heig]
       · refine Prod.ext ?_ ?_
         · funext j
           have h1 : (m • f_emb (r, g)).1 j = ((m : ℕ) : ZMod d) * (f_emb (r, g)).1 j := by
@@ -1098,13 +1104,13 @@ private theorem psiSubgroupAll_not_mem_pureStab {ι : Type*} [Fintype ι] [Decid
   nlinarith
 
 /-- **Sharp counterexample for every non-squarefree odd `d` and every nonempty register `ι`**:
-there exists a unit vector `ψ` with `proj ψ ∈ boundSet d ι` and `0 ≤ wigner (proj ψ) u` everywhere,
-yet `proj ψ ∉ pureStab d ι`. -/
+there exists a unit vector `ψ` with `pureProj ψ ∈ boundSet d ι` and `0 ≤ wigner (pureProj ψ) u`
+everywhere, yet `pureProj ψ ∉ pureStab d ι`. -/
 theorem exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree
     {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     (hodd : Odd d) (hnsq : ¬ Squarefree d) :
-    ∃ ψ : (ι → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 ∧ proj ψ ∈ boundSet d ι ∧
-      (∀ u : Lab d ι, 0 ≤ wigner (proj ψ) u) ∧ proj ψ ∉ pureStab d ι := by
+    ∃ ψ : (ι → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 ∧ pureProj ψ ∈ boundSet d ι ∧
+      (∀ u : Lab d ι, 0 ≤ wigner (pureProj ψ) u) ∧ pureProj ψ ∉ pureStab d ι := by
   classical
   rw [Nat.squarefree_iff_prime_squarefree] at hnsq
   push Not at hnsq
@@ -1156,13 +1162,13 @@ theorem exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree
     refine Finset.sum_congr rfl fun a _ => ?_
     have hk : k ((Pi.single (M := fun _ => ZMod d) i₀ (a ())) i₀) = a := by ext ⟨⟩; simp
     simp only [Pi.star_apply, hk]
-  have hψ₀_bound : proj ψ₀ ∈ boundSet d ι := by
-    have hproj_eq : proj ψ₀ =
-        relabelMat d e.symm * tensorOp (zeroState d κ) (proj (psiSubgroup d p)) *
+  have hψ₀_bound : pureProj ψ₀ ∈ boundSet d ι := by
+    have hproj_eq : pureProj ψ₀ =
+        relabelMat d e.symm * tensorOp (zeroState d κ) (pureProj (psiSubgroup d p)) *
           (relabelMat d e.symm)ᴴ := by
       ext s t
       rw [relabelMat_mul_mul_conjTranspose_apply, tensorOp_apply, zeroState, Matrix.single_apply]
-      simp only [proj, vecMulVec_apply, Pi.star_apply, ψ₀]
+      simp only [pureProj, vecMulVec_apply, Pi.star_apply, ψ₀]
       have hiff : ∀ x : ι → ZMod d,
           (0 = (x ∘ e.symm) ∘ Sum.inl) ↔ (∀ j : ι, j ≠ i₀ → x j = 0) := fun x => by
         constructor
@@ -1182,8 +1188,8 @@ theorem exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree
       stabSet_subset_boundSet (subset_convexHull ℝ (pureStab d κ) ⟨1, IsClifford.one, by simp⟩)
     rw [hproj_eq]
     exact relabel_mem_boundSet e.symm
-      (tensorOp_mem_boundSet hzeroB (proj_psiSubgroup_mem_boundSet hpm hp0))
-  exact ⟨ψ₀, hψ₀_unit, hψ₀_bound, wigner_nonneg_of_proj_mem_boundSet hodd hψ₀_unit hψ₀_bound,
+      (tensorOp_mem_boundSet hzeroB (pureProj_psiSubgroup_mem_boundSet hpm hp0))
+  exact ⟨ψ₀, hψ₀_unit, hψ₀_bound, wigner_nonneg_of_pureProj_mem_boundSet hodd hψ₀_unit hψ₀_bound,
     psiSubgroupAll_not_mem_pureStab i₀ hp.one_lt hpm hp_dvd_m⟩
 
 end NonSquarefreeCounterexample
@@ -1428,7 +1434,7 @@ private theorem sum_wigner_eq_trace {d : ℕ} [NeZero d] (hodd : Odd d) (ρ : Op
 dimensions `d₁ * d₂`. -/
 private theorem exists_unnorm_crt_factor_of_wigner_nonneg (h : Nat.Coprime d₁ d₂)
     (hodd₁ : Odd d₁) (hodd₂ : Odd d₂) {ψ : (κ → ZMod (d₁ * d₂)) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hW : ∀ u : Lab (d₁ * d₂) κ, 0 ≤ wigner (proj ψ) u) :
+    (hW : ∀ u : Lab (d₁ * d₂) κ, 0 ≤ wigner (pureProj ψ) u) :
     ∃ (c : ℂ) (f₁ : (κ → ZMod d₁) → ℂ) (f₂ : (κ → ZMod d₂) → ℂ),
       0 < (star f₁ ⬝ᵥ f₁).re ∧ 0 < (star f₂ ⬝ᵥ f₂).re ∧
       ∀ t : κ → ZMod (d₁ * d₂),
@@ -1592,16 +1598,16 @@ private theorem exists_unnorm_crt_factor_of_wigner_nonneg (h : Nat.Coprime d₁ 
     · simp [h1]
 
 /-- **Coprime CRT tensor factorization of Wigner-positive pure states**: for coprime odd `d₁, d₂`,
-every Wigner-positive pure state `|ψ⟩⟨ψ|` on `d₁ * d₂` splits as `crtTensorOp h (proj ψ₁) (proj ψ₂)`
-with both factors Wigner-positive pure states. -/
+every Wigner-positive pure state `|ψ⟩⟨ψ|` on `d₁ * d₂` splits as
+`crtTensorOp h (pureProj ψ₁) (pureProj ψ₂)` with both factors Wigner-positive pure states. -/
 private theorem exists_crt_factor_of_wigner_nonneg (h : Nat.Coprime d₁ d₂)
     (hodd₁ : Odd d₁) (hodd₂ : Odd d₂) {ψ : (κ → ZMod (d₁ * d₂)) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hW : ∀ u : Lab (d₁ * d₂) κ, 0 ≤ wigner (proj ψ) u) :
+    (hW : ∀ u : Lab (d₁ * d₂) κ, 0 ≤ wigner (pureProj ψ) u) :
     ∃ (ψ₁ : (κ → ZMod d₁) → ℂ) (ψ₂ : (κ → ZMod d₂) → ℂ),
       star ψ₁ ⬝ᵥ ψ₁ = 1 ∧ star ψ₂ ⬝ᵥ ψ₂ = 1 ∧
-      proj ψ = crtTensorOp h (proj ψ₁) (proj ψ₂) ∧
-      (∀ u₁ : Lab d₁ κ, 0 ≤ wigner (proj ψ₁) u₁) ∧
-      (∀ u₂ : Lab d₂ κ, 0 ≤ wigner (proj ψ₂) u₂) := by
+      pureProj ψ = crtTensorOp h (pureProj ψ₁) (pureProj ψ₂) ∧
+      (∀ u₁ : Lab d₁ κ, 0 ≤ wigner (pureProj ψ₁) u₁) ∧
+      (∀ u₂ : Lab d₂ κ, 0 ≤ wigner (pureProj ψ₂) u₂) := by
   obtain ⟨c, f₁, f₂, hf₁_pos, hf₂_pos, hψ_prod⟩ :=
     exists_unnorm_crt_factor_of_wigner_nonneg h hodd₁ hodd₂ hψ hW
   let E := crtConfigEquiv (κ := κ) h
@@ -1649,7 +1655,7 @@ private theorem exists_crt_factor_of_wigner_nonneg (h : Nat.Coprime d₁ d₂)
     calc (star c * c) * (((n₁ * n₂ : ℝ) : ℂ) * ((n₁ * n₂ : ℝ) : ℂ))
         = (star c * c) * ((n₁ : ℂ) * (n₁ : ℂ)) * ((n₂ : ℂ) * (n₂ : ℂ)) := by push_cast; ring
       _ = 1 := by rw [hsq1, hsq2]; exact hnorm_tot.symm
-  have hproj_eq : proj ψ = crtTensorOp h (proj ψ₁) (proj ψ₂) := by
+  have hproj_eq : pureProj ψ = crtTensorOp h (pureProj ψ₁) (pureProj ψ₂) := by
     have hinv_prod : ((((n₁⁻¹ : ℝ) : ℂ) * ((n₁⁻¹ : ℝ) : ℂ)) *
           (((n₂⁻¹ : ℝ) : ℂ) * ((n₂⁻¹ : ℝ) : ℂ))) = star c * c := by
       have hne : ((n₁ * n₂ : ℝ) : ℂ) * ((n₁ * n₂ : ℝ) : ℂ) ≠ 0 :=
@@ -1660,7 +1666,7 @@ private theorem exists_crt_factor_of_wigner_nonneg (h : Nat.Coprime d₁ d₂)
       rw [this]
       push_cast; field_simp [Complex.ofReal_ne_zero.2 hn₁.ne', Complex.ofReal_ne_zero.2 hn₂.ne']
     ext t s
-    simp only [proj, crtTensorOp, Matrix.of_apply, vecMulVec_apply, Pi.star_apply, ψ₁, ψ₂,
+    simp only [pureProj, crtTensorOp, Matrix.of_apply, vecMulVec_apply, Pi.star_apply, ψ₁, ψ₂,
       Pi.smul_apply, smul_eq_mul, hψ_prod t, hψ_prod s, star_mul']
     have hcc : star ((n₁⁻¹ : ℝ) : ℂ) = ((n₁⁻¹ : ℝ) : ℂ) := Complex.conj_ofReal _
     have hcc2 : star ((n₂⁻¹ : ℝ) : ℂ) = ((n₂⁻¹ : ℝ) : ℂ) := Complex.conj_ofReal _
@@ -1673,46 +1679,46 @@ private theorem exists_crt_factor_of_wigner_nonneg (h : Nat.Coprime d₁ d₂)
           (f₁ (crtConfigEquiv h t).1 * star (f₁ (crtConfigEquiv h s).1) *
           (f₂ (crtConfigEquiv h t).2 * star (f₂ (crtConfigEquiv h s).2))) := by rw [← hinv_prod]
       _ = _ := by ring
-  have htr1 : (proj ψ₁).trace = 1 := by
-    rw [← hψ₁_unit]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
-  have htr2 : (proj ψ₂).trace = 1 := by
-    rw [← hψ₂_unit]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr1 : (pureProj ψ₁).trace = 1 := by
+    rw [← hψ₁_unit]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr2 : (pureProj ψ₂).trace = 1 := by
+    rw [← hψ₂_unit]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
   have hex_pos : ∀ {d : ℕ} [NeZero d] (ho : Odd d) (φ : (κ → ZMod d) → ℂ),
-      (proj φ).trace = 1 → ∃ u : Lab d κ, 0 < (wigner (proj φ) u).re := fun ho φ htr => by
-    have hsum := congrArg Complex.re (sum_wigner_eq_trace ho (proj φ))
+      (pureProj φ).trace = 1 → ∃ u : Lab d κ, 0 < (wigner (pureProj φ) u).re := fun ho φ htr => by
+    have hsum := congrArg Complex.re (sum_wigner_eq_trace ho (pureProj φ))
     rw [Complex.re_sum, htr, Complex.one_re] at hsum
     by_contra hall; push Not at hall
     linarith [Finset.sum_nonpos fun u (_ : u ∈ Finset.univ) => hall u]
   obtain ⟨u₂₀, hu₂₀⟩ := hex_pos hodd₂ ψ₂ htr2
   obtain ⟨u₁₀, hu₁₀⟩ := hex_pos hodd₁ ψ₁ htr1
-  have hW₁ : ∀ u₁ : Lab d₁ κ, 0 ≤ wigner (proj ψ₁) u₁ := fun u₁ => by
-    rw [wigner_proj_nonneg_iff]
+  have hW₁ : ∀ u₁ : Lab d₁ κ, 0 ≤ wigner (pureProj ψ₁) u₁ := fun u₁ => by
+    rw [wigner_pureProj_nonneg_iff]
     have hprod := (Complex.le_def.1 (hW ((crtLabEquiv h).symm (u₁, u₂₀)))).1
     rw [hproj_eq, wigner_crtTensorOp, Equiv.apply_symm_apply] at hprod
-    rw [Complex.mul_re, wigner_im_eq_zero_of_isHermitian (isHermitian_proj ψ₁) u₁,
-      wigner_im_eq_zero_of_isHermitian (isHermitian_proj ψ₂) u₂₀, mul_zero, sub_zero] at hprod
+    rw [Complex.mul_re, wigner_im_eq_zero_of_isHermitian (isHermitian_pureProj ψ₁) u₁,
+      wigner_im_eq_zero_of_isHermitian (isHermitian_pureProj ψ₂) u₂₀, mul_zero, sub_zero] at hprod
     exact nonneg_of_mul_nonneg_left hprod hu₂₀
-  have hW₂ : ∀ u₂ : Lab d₂ κ, 0 ≤ wigner (proj ψ₂) u₂ := fun u₂ => by
-    rw [wigner_proj_nonneg_iff]
+  have hW₂ : ∀ u₂ : Lab d₂ κ, 0 ≤ wigner (pureProj ψ₂) u₂ := fun u₂ => by
+    rw [wigner_pureProj_nonneg_iff]
     have hprod := (Complex.le_def.1 (hW ((crtLabEquiv h).symm (u₁₀, u₂)))).1
     rw [hproj_eq, wigner_crtTensorOp, Equiv.apply_symm_apply] at hprod
-    rw [Complex.mul_re, wigner_im_eq_zero_of_isHermitian (isHermitian_proj ψ₁) u₁₀,
-      wigner_im_eq_zero_of_isHermitian (isHermitian_proj ψ₂) u₂, mul_zero, sub_zero] at hprod
+    rw [Complex.mul_re, wigner_im_eq_zero_of_isHermitian (isHermitian_pureProj ψ₁) u₁₀,
+      wigner_im_eq_zero_of_isHermitian (isHermitian_pureProj ψ₂) u₂, mul_zero, sub_zero] at hprod
     exact nonneg_of_mul_nonneg_right hprod hu₁₀
   exact ⟨ψ₁, ψ₂, hψ₁_unit, hψ₂_unit, hproj_eq, hW₁, hW₂⟩
 
 /-- Strong-induction worker for Gross's discrete Hudson theorem in all squarefree odd dimensions. -/
-private theorem proj_mem_pureStab_of_wigner_nonneg_of_squarefree_aux :
+private theorem pureProj_mem_pureStab_of_wigner_nonneg_of_squarefree_aux :
     ∀ (d : ℕ) [NeZero d], Odd d → Squarefree d →
       ∀ {ψ : (κ → ZMod d) → ℂ}, star ψ ⬝ᵥ ψ = 1 →
-        (∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) → proj ψ ∈ pureStab d κ := by
+        (∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u) → pureProj ψ ∈ pureStab d κ := by
   intro d
   induction d using Nat.strong_induction_on with
   | ind d ih =>
     intro _ hodd hsq ψ hψ hW
     by_cases hd1 : d = 1
     · subst hd1
-      have hproj : proj ψ = zeroState 1 κ := by
+      have hproj : pureProj ψ = zeroState 1 κ := by
         ext t s
         have ht : t = 0 := Subsingleton.elim t 0
         have hs : s = 0 := Subsingleton.elim s 0
@@ -1722,7 +1728,7 @@ private theorem proj_mem_pureStab_of_wigner_nonneg_of_squarefree_aux :
           · rfl
           · intro x _ hx; exact absurd (Subsingleton.elim x 0) hx
           · intro h; exact absurd (Finset.mem_univ _) h
-        simp only [proj, vecMulVec_apply, Pi.star_apply, zeroState, Matrix.single_apply,
+        simp only [pureProj, vecMulVec_apply, Pi.star_apply, zeroState, Matrix.single_apply,
           and_self, ↓reduceIte]
         rw [mul_comm, h1]
       rw [hproj]
@@ -1756,33 +1762,33 @@ private theorem proj_mem_pureStab_of_wigner_nonneg_of_squarefree_aux :
         rw [← hpd]; exact lt_mul_of_one_lt_left hd'_pos hp.one_lt
       have hcast : ∀ (m : ℕ) [NeZero m], m = d →
           (∀ {φ : (κ → ZMod m) → ℂ}, star φ ⬝ᵥ φ = 1 →
-            (∀ u : Lab m κ, 0 ≤ wigner (proj φ) u) → proj φ ∈ pureStab m κ) →
-          proj ψ ∈ pureStab d κ := by
+            (∀ u : Lab m κ, 0 ≤ wigner (pureProj φ) u) → pureProj φ ∈ pureStab m κ) →
+          pureProj ψ ∈ pureStab d κ := by
         rintro m _ rfl hm; exact hm hψ hW
       refine hcast (p * d') hpd fun {φ} hφ hWφ => ?_
       obtain ⟨ψ₁, ψ₂, hψ₁, hψ₂, hproj_eq, hW₁, hW₂⟩ :=
         exists_crt_factor_of_wigner_nonneg hcop hodd_p hodd_d' hφ hWφ
-      have hst₁ : proj ψ₁ ∈ pureStab p κ :=
-        (proj_mem_pureStab_iff_wigner_nonneg hp hodd_p hψ₁).2 hW₁
-      have hst₂ : proj ψ₂ ∈ pureStab d' κ := ih d' hd'_lt hodd_d' hsq_d' hψ₂ hW₂
+      have hst₁ : pureProj ψ₁ ∈ pureStab p κ :=
+        (pureProj_mem_pureStab_iff_wigner_nonneg hp hodd_p hψ₁).2 hW₁
+      have hst₂ : pureProj ψ₂ ∈ pureStab d' κ := ih d' hd'_lt hodd_d' hsq_d' hψ₂ hW₂
       rw [hproj_eq]
       exact crtTensorOp_mem_pureStab hcop hst₁ hst₂
 
 /-- **Gross's discrete Hudson theorem for every squarefree odd dimension `d`** (prime or composite,
 e.g. `d = 3, 5, 7, 15, 21, 33, 35, 105, ...`) and every finite register `κ`. -/
-theorem proj_mem_pureStab_iff_wigner_nonneg_of_squarefree {d : ℕ} [NeZero d]
+theorem pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree {d : ℕ} [NeZero d]
     (hodd : Odd d) (hsq : Squarefree d) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ pureStab d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u :=
+    pureProj ψ ∈ pureStab d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u :=
   ⟨fun h u => wigner_nonneg_of_mem_stabSet hodd (subset_convexHull ℝ (pureStab d κ) h) u,
-    proj_mem_pureStab_of_wigner_nonneg_of_squarefree_aux d hodd hsq hψ⟩
+    pureProj_mem_pureStab_of_wigner_nonneg_of_squarefree_aux d hodd hsq hψ⟩
 
 /-- **Pure-state characterization of `B_n^{(d)}` for every squarefree odd dimension `d`** and
 every finite register `κ`: `|ψ⟩⟨ψ| ∈ boundSet d κ ↔ |ψ⟩⟨ψ| ∈ pureStab d κ`. -/
-theorem proj_mem_boundSet_iff_pureStab_of_squarefree {d : ℕ} [NeZero d]
+theorem pureProj_mem_boundSet_iff_pureStab_of_squarefree {d : ℕ} [NeZero d]
     (hodd : Odd d) (hsq : Squarefree d) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ :=
-  ⟨fun hB => (proj_mem_pureStab_iff_wigner_nonneg_of_squarefree hodd hsq hψ).2
-      (wigner_nonneg_of_proj_mem_boundSet hodd hψ hB),
+    pureProj ψ ∈ boundSet d κ ↔ pureProj ψ ∈ pureStab d κ :=
+  ⟨fun hB => (pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree hodd hsq hψ).2
+      (wigner_nonneg_of_pureProj_mem_boundSet hodd hψ hB),
     fun hS => stabSet_subset_boundSet (subset_convexHull ℝ (pureStab d κ) hS)⟩
 
 end SquarefreeHudsonCRT
@@ -1795,11 +1801,12 @@ variable {d : ℕ} [NeZero d]
 
 /-- **Sharp squarefree dichotomy for Gross's Clifford-orbit discrete Hudson theorem** across all
 odd dimensions `d ≥ 1` and every nonempty finite register `ι`:
-`(∀ ψ, star ψ ⬝ᵥ ψ = 1 → (proj ψ ∈ pureStab d ι ↔ ∀ u, 0 ≤ wigner (proj ψ) u)) ↔ Squarefree d`. -/
+`(∀ ψ, star ψ ⬝ᵥ ψ = 1 →
+  (pureProj ψ ∈ pureStab d ι ↔ ∀ u, 0 ≤ wigner (pureProj ψ) u)) ↔ Squarefree d`. -/
 theorem discrete_hudson_pureStab_iff_squarefree {ι : Type*} [Fintype ι] [DecidableEq ι]
     [Nonempty ι] (hodd : Odd d) :
     (∀ ψ : (ι → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 →
-        (proj ψ ∈ pureStab d ι ↔ ∀ u : Lab d ι, 0 ≤ wigner (proj ψ) u)) ↔
+        (pureProj ψ ∈ pureStab d ι ↔ ∀ u : Lab d ι, 0 ≤ wigner (pureProj ψ) u)) ↔
       Squarefree d := by
   constructor
   · intro hall
@@ -1808,15 +1815,16 @@ theorem discrete_hudson_pureStab_iff_squarefree {ι : Type*} [Fintype ι] [Decid
       exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree (ι := ι) hodd hnsq
     exact hns ((hall ψ hψ).2 hW)
   · intro hsq ψ hψ
-    exact proj_mem_pureStab_iff_wigner_nonneg_of_squarefree hodd hsq hψ
+    exact pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree hodd hsq hψ
 
 /-- **Sharp squarefree dichotomy for the pure-state boundary of `B_n^{(d)}`** across all odd
 dimensions `d ≥ 1` and every nonempty finite register `ι`:
-`(∀ ψ, star ψ ⬝ᵥ ψ = 1 → (proj ψ ∈ boundSet d ι ↔ proj ψ ∈ pureStab d ι)) ↔ Squarefree d`. -/
-theorem proj_mem_boundSet_iff_pureStab_iff_squarefree {ι : Type*} [Fintype ι] [DecidableEq ι]
+`(∀ ψ, star ψ ⬝ᵥ ψ = 1 →
+  (pureProj ψ ∈ boundSet d ι ↔ pureProj ψ ∈ pureStab d ι)) ↔ Squarefree d`. -/
+theorem pureProj_mem_boundSet_iff_pureStab_iff_squarefree {ι : Type*} [Fintype ι] [DecidableEq ι]
     [Nonempty ι] (hodd : Odd d) :
     (∀ ψ : (ι → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 →
-        (proj ψ ∈ boundSet d ι ↔ proj ψ ∈ pureStab d ι)) ↔
+        (pureProj ψ ∈ boundSet d ι ↔ pureProj ψ ∈ pureStab d ι)) ↔
       Squarefree d := by
   constructor
   · intro hall
@@ -1825,7 +1833,7 @@ theorem proj_mem_boundSet_iff_pureStab_iff_squarefree {ι : Type*} [Fintype ι] 
       exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree (ι := ι) hodd hnsq
     exact hns ((hall ψ hψ).1 hB)
   · intro hsq ψ hψ
-    exact proj_mem_boundSet_iff_pureStab_of_squarefree hodd hsq hψ
+    exact pureProj_mem_boundSet_iff_pureStab_of_squarefree hodd hsq hψ
 
 /-- **Complete forward VFGE Theorem 2 for every squarefree odd dimension `d`** (not only primes):
 no Wigner-positive state `ρ₀` can be distilled by stabilizer operations to any pure non-stabilizer
@@ -1834,14 +1842,14 @@ theorem Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree
     (hodd : Odd d) (hsq : Squarefree d) {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀]
     {ρ₀ : Op d ι₀} (hρ₀ : ρ₀.PosSemidef) (h₀ : ∀ u : Lab d ι₀, 0 ≤ wigner ρ₀ u)
     {κ : Type} [Fintype κ] [DecidableEq κ] {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hns : proj ψ ∉ pureStab d κ) :
+    (hns : pureProj ψ ∉ pureStab d κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach ρ₀ κ X →
       (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
-  have hneg : ∃ u : Lab d κ, (wigner (proj ψ) u).re < 0 := by
+  have hneg : ∃ u : Lab d κ, (wigner (pureProj ψ) u).re < 0 := by
     by_contra h
     push Not at h
-    exact hns ((proj_mem_pureStab_iff_wigner_nonneg_of_squarefree hodd hsq hψ).2
-      fun u => (wigner_proj_nonneg_iff ψ u).2 (h u))
+    exact hns ((pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree hodd hsq hψ).2
+      fun u => (wigner_pureProj_nonneg_iff ψ u).2 (h u))
   obtain ⟨u, hu⟩ := hneg
   exact Reach.exists_fidelity_gap_of_wigner_neg hodd hρ₀ h₀ hψ hu
 
@@ -1850,17 +1858,17 @@ theorem Reach.exact_not_distillable_of_wigner_nonneg_of_squarefree
     (hodd : Odd d) (hsq : Squarefree d) {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀]
     {ρ₀ : Op d ι₀} (hρ₀ : ρ₀.PosSemidef) (h₀ : ∀ u : Lab d ι₀, 0 ≤ wigner ρ₀ u)
     {κ : Type} [Fintype κ] [DecidableEq κ] {X : Op d κ} (hX : Reach ρ₀ κ X)
-    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ)
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab d κ)
     {c : ℝ} (hc : 0 < c) :
-    X ≠ (c : ℂ) • proj ψ := by
+    X ≠ (c : ℂ) • pureProj ψ := by
   intro hEq
   obtain ⟨ε, hε, hgap⟩ :=
     Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree hodd hsq hρ₀ h₀ hψ hns
   have hle := hgap X hX
-  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul,
+  rw [hEq, smul_mulVec, dotProduct_smul, pureProj_mulVec, hψ, one_smul, smul_eq_mul,
     hψ, mul_one, Complex.ofReal_re, trace_smul] at hle
-  have htr : (proj ψ).trace = 1 := by
-    rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr : (pureProj ψ).trace = 1 := by
+    rw [← hψ]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
   rw [htr, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
   nlinarith
 
@@ -2165,8 +2173,8 @@ theorem isCompact_pptOutputs : IsCompact (pptOutputs d κ) := by
 /-- **Uniform fidelity gap outside `B_n^{(d)}`** (for every `d ≥ 1` and every finite register `κ`):
 whenever a pure state `|ψ⟩⟨ψ| ∉ boundSet d κ`, there is `ε > 0` such that
 `Re ⟨ψ|ρ|ψ⟩ ≤ 1 - ε` for every `ρ ∈ boundSet d κ`. -/
-theorem exists_fidelity_gap_of_proj_not_mem_boundSet {ψ : (κ → ZMod d) → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) (hnot : proj ψ ∉ boundSet d κ) :
+theorem exists_fidelity_gap_of_pureProj_not_mem_boundSet {ψ : (κ → ZMod d) → ℂ}
+    (hψ : star ψ ⬝ᵥ ψ = 1) (hnot : pureProj ψ ∉ boundSet d κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet d κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε := by
   let f : Op d κ → ℝ := fun ρ => (star ψ ⬝ᵥ ρ *ᵥ ψ).re
   have hf_cont : Continuous f := by
@@ -2189,7 +2197,7 @@ theorem exists_fidelity_gap_of_proj_not_mem_boundSet {ψ : (κ → ZMod d) → �
     · exact hlt
     · exfalso
       have h1 : star ψ ⬝ᵥ ρ₀ *ᵥ ψ = 1 := Complex.ext heq hρ₀_im
-      have hproj : ρ₀ = proj ψ := eq_proj_of_fidelity hρ₀_psd hρ₀_tr hψ h1
+      have hproj : ρ₀ = pureProj ψ := eq_pureProj_of_fidelity hρ₀_psd hρ₀_tr hψ h1
       exact hnot (hproj ▸ subset_boundSet hρ₀_mem)
   refine ⟨1 - f ρ₀, by linarith, ?_⟩
   have hconv : Convex ℝ {ρ : Op d κ | f ρ ≤ f ρ₀} := by
@@ -2213,17 +2221,17 @@ theorem exists_fidelity_gap_of_proj_not_mem_boundSet {ψ : (κ → ZMod d) → �
 composite, e.g. `d = 3, 5, 7, 15, 21, 33, 35, 105, ...`), every finite register `κ`, and every
 pure non-stabilizer target `ψ` (including multi-qudit Weyl eigenvectors). -/
 theorem exists_fidelity_gap_mem_boundSet_of_squarefree (hodd : Odd d) (hsq : Squarefree d)
-    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ) :
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab d κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet d κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε :=
-  exists_fidelity_gap_of_proj_not_mem_boundSet hψ
-    (mt (proj_mem_boundSet_iff_pureStab_of_squarefree hodd hsq hψ).1 hns)
+  exists_fidelity_gap_of_pureProj_not_mem_boundSet hψ
+    (mt (pureProj_mem_boundSet_iff_pureStab_of_squarefree hodd hsq hψ).1 hns)
 
 /-- **Multi-qudit fidelity gap for stabilizer protocols from any input in `B`** for every
 squarefree odd dimension `d` and every pure non-stabilizer target `ψ`. -/
 theorem Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree (hodd : Odd d) (hsq : Squarefree d)
     {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op d ι₀} (h₀ : ρ₀ ∈ boundSet d ι₀)
     {κ : Type} [Fintype κ] [DecidableEq κ] {ψ : (κ → ZMod d) → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ) :
+    (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab d κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach ρ₀ κ X →
       (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   obtain ⟨ε, hε, hgap⟩ := exists_fidelity_gap_mem_boundSet_of_squarefree hodd hsq hψ hns
@@ -2242,7 +2250,7 @@ theorem wigner_negative_not_distillable_squarefree_all (hodd : Odd d) (hsq : Squ
     (h5 : 5 ≤ d) :
     ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → ZMod d) → ℂ),
-        star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d κ →
+        star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab d κ →
         ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach σ κ X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   obtain ⟨σ, hσB, hσ, hW⟩ := exists_wigner_neg_mem_boundSet hodd h5
@@ -2256,16 +2264,16 @@ theorem wigner_negative_exact_not_distillable_squarefree_all (hodd : Odd d) (hsq
     (h5 : 5 ≤ d) :
     ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op d κ), Reach σ κ X →
-        ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d κ →
-          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
+        ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab d κ →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj ψ := by
   obtain ⟨σ, hσ, hW, hall⟩ := wigner_negative_not_distillable_squarefree_all hodd hsq h5
   refine ⟨σ, hσ, hW, fun κ _ _ X hX ψ hψ hns c hc hEq => ?_⟩
   obtain ⟨ε, hε, hgap⟩ := hall κ ψ hψ hns
   have hle := hgap X hX
-  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul,
+  rw [hEq, smul_mulVec, dotProduct_smul, pureProj_mulVec, hψ, one_smul, smul_eq_mul,
     hψ, mul_one, Complex.ofReal_re, trace_smul] at hle
-  have htr : (proj ψ).trace = 1 := by
-    rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr : (pureProj ψ).trace = 1 := by
+    rw [← hψ]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
   rw [htr, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
   nlinarith
 
@@ -2417,7 +2425,7 @@ private theorem card_subgroup_mul_annihilator (H : Finset (κ → ZMod d))
 stabilizers** (Gross 2006, Theorem 3 in general odd dimension). -/
 private theorem exists_lagrangian_stabilizers_of_wigner_nonneg (hodd : Odd d)
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hW : ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) :
+    (hW : ∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u) :
     ∃ G : Finset (Lab d κ), G.card = d ^ Fintype.card κ ∧
       ∀ v ∈ G, ∃ c : ℂ, weyl v *ᵥ ψ = c • ψ := by
   classical
@@ -2490,45 +2498,46 @@ private theorem exists_lagrangian_stabilizers_of_wigner_nonneg (hodd : Odd d)
         exact hx hadd
       rw [hψx0, hψxa0, mul_zero, mul_zero]
 
-/-- Transpose of rank-1 conjugation `proj φ * M * proj φ` is conjugation by
+/-- Transpose of rank-1 conjugation `pureProj φ * M * pureProj φ` is conjugation by
 `vecMulVec (star φ) (star φ)`. -/
-private theorem transpose_proj_mul_mul_proj (φ : (κ → ZMod d) → ℂ) (M : Op d κ)
+private theorem transpose_pureProj_mul_mul_pureProj (φ : (κ → ZMod d) → ℂ) (M : Op d κ)
     (x y : κ → ZMod d) :
     (vecMulVec (star φ) (star φ) * M * (vecMulVec (star φ) (star φ))ᴴ) x y =
-      (proj φ * M * proj φ) y x := by
-  rw [proj_mul_mul_proj, Matrix.smul_apply, proj, vecMulVec_apply, Pi.star_apply, smul_eq_mul]
+      (pureProj φ * M * pureProj φ) y x := by
+  rw [pureProj_mul_mul_pureProj, Matrix.smul_apply, pureProj, vecMulVec_apply, Pi.star_apply,
+    smul_eq_mul]
   simp only [Matrix.mul_apply, conjTranspose_apply, vecMulVec_apply, Pi.star_apply,
     star_mul', star_star, dotProduct, mulVec, Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
 
-/-- Sum of rank-1 projections `proj (W_w ψ) M proj (W_w ψ)` over all `w : Lab d κ` equals
+/-- Sum of rank-1 projections `pureProj (W_w ψ) M pureProj (W_w ψ)` over all `w : Lab d κ` equals
 the Weyl average over the stabilizing Lagrangian subgroup `G`. -/
-private theorem sum_proj_weyl_mul_proj_eq_sum_weyl_conj {t : ZMod d} (ht : 2 * t = 1)
+private theorem sum_pureProj_weyl_mul_pureProj_eq_sum_weyl_conj {t : ZMod d} (ht : 2 * t = 1)
     {ψ : (κ → ZMod d) → ℂ} {G : Finset (Lab d κ)} {α : Lab d κ → ℂ}
     (hα_unit : ∀ v ∈ G, star (α v) * α v = 1)
     (hG_neg : ∀ v ∈ G, -v ∈ G ∧ α (-v) = star (α v))
-    (hproj_exp : proj ψ = ((d : ℂ) ^ Fintype.card κ)⁻¹ • ∑ v ∈ G, star (α v) • symWeyl t v)
+    (hproj_exp : pureProj ψ = ((d : ℂ) ^ Fintype.card κ)⁻¹ • ∑ v ∈ G, star (α v) • symWeyl t v)
     (M : Op d κ) :
-    ∑ w : Lab d κ, proj (weyl w *ᵥ ψ) * M * proj (weyl w *ᵥ ψ) =
+    ∑ w : Lab d κ, pureProj (weyl w *ᵥ ψ) * M * pureProj (weyl w *ᵥ ψ) =
       ∑ v ∈ G, weyl v * M * (weyl v)ᴴ := by
-  have hconj_proj : ∀ w : Lab d κ,
-      proj (weyl w *ᵥ ψ) =
+  have hconj_pureProj : ∀ w : Lab d κ,
+      pureProj (weyl w *ᵥ ψ) =
         ((d : ℂ) ^ Fintype.card κ)⁻¹ •
           ∑ v ∈ G, (star (α v) * chi (w.2 ⬝ᵥ v.1 - v.2 ⬝ᵥ w.1)) • symWeyl t v := fun w => by
-    rw [proj_mulVec_rect, hproj_exp, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum,
+    rw [pureProj_mulVec_rect, hproj_exp, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum,
       Matrix.sum_mul]
     congr 1
     refine Finset.sum_congr rfl fun v _ => ?_
     rw [Matrix.mul_smul, Matrix.smul_mul, weyl_conj_symWeyl, smul_smul]
   have hexpand : ∀ w : Lab d κ,
-      proj (weyl w *ᵥ ψ) * M * proj (weyl w *ᵥ ψ) =
+      pureProj (weyl w *ᵥ ψ) * M * pureProj (weyl w *ᵥ ψ) =
         (((d : ℂ) ^ Fintype.card κ)⁻¹ * ((d : ℂ) ^ Fintype.card κ)⁻¹) •
           ∑ v₁ ∈ G, ∑ v₂ ∈ G,
             (star (α v₁) * star (α v₂) *
               chi (w.2 ⬝ᵥ (v₁ + v₂).1 - (v₁ + v₂).2 ⬝ᵥ w.1)) •
               (symWeyl t v₁ * M * symWeyl t v₂) := fun w => by
-    rw [hconj_proj w, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+    rw [hconj_pureProj w, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       Matrix.sum_mul, Matrix.sum_mul]
     congr 1
     refine Finset.sum_congr rfl fun v₁ _ => ?_
@@ -2594,11 +2603,11 @@ private theorem sum_proj_weyl_mul_proj_eq_sum_weyl_conj {t : ZMod d} (ht : 2 * t
 
 /-- **Every Lagrangian Weyl stabilizer pure state in odd dimension `d ≥ 1` lies in `B_n^{(d)}`**
 (realized as the fixed point of the entanglement-breaking uniform Lagrangian PPT Weyl channel). -/
-private theorem proj_mem_boundSet_of_lagrangian_stabilizers (hodd : Odd d)
+private theorem pureProj_mem_boundSet_of_lagrangian_stabilizers (hodd : Odd d)
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
     {G₀ : Finset (Lab d κ)} (hG₀_card : d ^ Fintype.card κ ≤ G₀.card)
     (hG₀_mem : ∀ v ∈ G₀, ∃ c : ℂ, weyl v *ᵥ ψ = c • ψ) :
-    proj ψ ∈ boundSet d κ := by
+    pureProj ψ ∈ boundSet d κ := by
   classical
   let u2 := (isUnit_two_of_odd hodd).unit
   let t : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
@@ -2662,32 +2671,32 @@ private theorem proj_mem_boundSet_of_lagrangian_stabilizers (hodd : Odd d)
         _ = star (α v) • ψ := by rw [hunit, one_mulVec]
     have hmem : -v ∈ G := Finset.mem_filter.2 ⟨Finset.mem_univ _, star (α v), heig_neg⟩
     exact ⟨hmem, by simp only [α, heig_neg, dotProduct_smul, hψ, smul_eq_mul, mul_one]⟩
-  have hproj_exp : proj ψ =
+  have hproj_exp : pureProj ψ =
       ((d : ℂ) ^ Fintype.card κ)⁻¹ • ∑ v ∈ G, star (α v) • symWeyl t v := by
-    have hexp := matrix_eq_sum_symWeyl t (proj ψ)
+    have hexp := matrix_eq_sum_symWeyl t (pureProj ψ)
     rw [hexp]
     congr 1
     rw [← Finset.sum_subset (Finset.subset_univ G)]
     · refine Finset.sum_congr rfl fun v _ => ?_
-      have htr : (proj ψ * (symWeyl t v)ᴴ).trace = star (α v) := by
-        rw [Matrix.trace_mul_comm, trace_mul_proj]
+      have htr : (pureProj ψ * (symWeyl t v)ᴴ).trace = star (α v) := by
+        rw [Matrix.trace_mul_comm, trace_mul_pureProj]
         calc star ψ ⬝ᵥ (symWeyl t v)ᴴ *ᵥ ψ = star ((symWeyl t v) *ᵥ ψ) ⬝ᵥ ψ := by
               rw [star_mulVec, dotProduct_mulVec]
           _ = star (star ψ ⬝ᵥ symWeyl t v *ᵥ ψ) := by
               simp only [dotProduct, Pi.star_apply, star_sum, star_mul', star_star, mul_comm]
       rw [htr]
     · intro v _ hv
-      have htr : (proj ψ * (symWeyl t v)ᴴ).trace = star (α v) := by
-        rw [Matrix.trace_mul_comm, trace_mul_proj]
+      have htr : (pureProj ψ * (symWeyl t v)ᴴ).trace = star (α v) := by
+        rw [Matrix.trace_mul_comm, trace_mul_pureProj]
         calc star ψ ⬝ᵥ (symWeyl t v)ᴴ *ᵥ ψ = star ((symWeyl t v) *ᵥ ψ) ⬝ᵥ ψ := by
               rw [star_mulVec, dotProduct_mulVec]
           _ = star (star ψ ⬝ᵥ symWeyl t v *ᵥ ψ) := by
               simp only [dotProduct, Pi.star_apply, star_sum, star_mul', star_star, mul_comm]
       rw [htr, hα_zero v hv, star_zero, zero_smul]
   have hdephase : ∀ M : Op d κ,
-      ∑ w : Lab d κ, proj (weyl w *ᵥ ψ) * M * proj (weyl w *ᵥ ψ) =
+      ∑ w : Lab d κ, pureProj (weyl w *ᵥ ψ) * M * pureProj (weyl w *ᵥ ψ) =
         ∑ v ∈ G, weyl v * M * (weyl v)ᴴ :=
-    sum_proj_weyl_mul_proj_eq_sum_weyl_conj ht hα_unit hG_neg hproj_exp
+    sum_pureProj_weyl_mul_pureProj_eq_sum_weyl_conj ht hα_unit hG_neg hproj_exp
   let pG : Lab d κ → ℝ := fun v => if v ∈ G then ((d : ℝ) ^ Fintype.card κ)⁻¹ else 0
   have hd_pos : (0 : ℝ) < (d : ℝ) ^ Fintype.card κ :=
     pow_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne d))) _
@@ -2722,29 +2731,29 @@ private theorem proj_mem_boundSet_of_lagrangian_stabilizers (hodd : Odd d)
         have hK : ((cR : ℂ) • vecMulVec (star (weyl w *ᵥ ψ)) (star (weyl w *ᵥ ψ)) * M *
               ((cR : ℂ) • vecMulVec (star (weyl w *ᵥ ψ)) (star (weyl w *ᵥ ψ)))ᴴ) x y =
             ((d : ℂ) ^ Fintype.card κ)⁻¹ *
-              (proj (weyl w *ᵥ ψ) * M * proj (weyl w *ᵥ ψ)) y x := by
+              (pureProj (weyl w *ᵥ ψ) * M * pureProj (weyl w *ᵥ ψ)) y x := by
           rw [Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul, Matrix.mul_smul, smul_smul,
             Complex.star_def, Complex.conj_ofReal, hcR_sq, Matrix.smul_apply, smul_eq_mul,
-            transpose_proj_mul_mul_proj]
+            transpose_pureProj_mul_mul_pureProj]
         exact hK.symm }
-  have hst : IsState (proj ψ) :=
-    ⟨by rw [proj]; exact Matrix.posSemidef_vecMulVec_self_star _,
-     by rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]⟩
-  have hfix : weylChannel pG (proj ψ) = proj ψ := by
-    have hinv : ∀ v ∈ G, weyl v * proj ψ * (weyl v)ᴴ = proj ψ := fun v hv => by
-      have hsym : symWeyl t v * proj ψ * (symWeyl t v)ᴴ = proj ψ := by
-        rw [← proj_mulVec_rect, hα_eig v hv, proj, star_smul, smul_vecMulVec, vecMulVec_smul,
-          smul_smul, mul_comm (α v), hα_unit v hv, one_smul]; rfl
+  have hst : IsState (pureProj ψ) :=
+    ⟨by rw [pureProj]; exact Matrix.posSemidef_vecMulVec_self_star _,
+     by rw [← hψ]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]⟩
+  have hfix : weylChannel pG (pureProj ψ) = pureProj ψ := by
+    have hinv : ∀ v ∈ G, weyl v * pureProj ψ * (weyl v)ᴴ = pureProj ψ := fun v hv => by
+      have hsym : symWeyl t v * pureProj ψ * (symWeyl t v)ᴴ = pureProj ψ := by
+        rw [← pureProj_mulVec_rect, hα_eig v hv, pureProj, star_smul, smul_vecMulVec,
+          vecMulVec_smul, smul_smul, mul_comm (α v), hα_unit v hv, one_smul]; rfl
       rwa [symWeyl, conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
         smul_smul, mul_comm (chi _), star_chi_mul_chi, one_smul] at hsym
-    have hsum : weylChannel pG (proj ψ) = (∑ v : Lab d κ, (pG v : ℂ)) • proj ψ := by
+    have hsum : weylChannel pG (pureProj ψ) = (∑ v : Lab d κ, (pG v : ℂ)) • pureProj ψ := by
       rw [weylChannel, Finset.sum_smul]
       refine Finset.sum_congr rfl fun v _ => ?_
       by_cases hv : v ∈ G
       · rw [hinv v hv]
       · simp [pG, hv]
     rw [hsum, ← Complex.ofReal_sum, hpG_ppt.sum_eq_one, Complex.ofReal_one, one_smul]
-  exact subset_boundSet ⟨pG, proj ψ, hpG_ppt, hst, hfix.symm⟩
+  exact subset_boundSet ⟨pG, pureProj ψ, hpG_ppt, hst, hfix.symm⟩
 
 /-- **Gross's general odd-dimensional Lagrangian stabilizer characterization** (Gross, J. Math.
 Phys. 47, 122107 (2006), Theorem 3, valid for **every odd `d ≥ 1`** — prime, squarefree, or
@@ -2752,34 +2761,34 @@ non-squarefree — and **every finite register `κ`**): a pure state `|ψ⟩⟨�
 discrete Wigner function if and only if `ψ` is stabilized by `d^{|κ|}` Weyl operators. -/
 theorem wigner_nonneg_iff_exists_lagrangian_stabilizers (hodd : Odd d)
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    (∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) ↔
+    (∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u) ↔
       ∃ G : Finset (Lab d κ), G.card = d ^ Fintype.card κ ∧
         ∀ v ∈ G, ∃ c : ℂ, weyl v *ᵥ ψ = c • ψ :=
   ⟨exists_lagrangian_stabilizers_of_wigner_nonneg hodd hψ,
    fun ⟨_, hG_card, hG_mem⟩ =>
-     wigner_nonneg_of_proj_mem_boundSet hodd hψ
-       (proj_mem_boundSet_of_lagrangian_stabilizers hodd hψ hG_card.ge hG_mem)⟩
+     wigner_nonneg_of_pureProj_mem_boundSet hodd hψ
+       (pureProj_mem_boundSet_of_lagrangian_stabilizers hodd hψ hG_card.ge hG_mem)⟩
 
 /-- **Complete pure-state characterization of `B_n^{(d)}` across ALL odd dimensions `d ≥ 1`**
 (prime, squarefree, and non-squarefree alike) and **every finite register `κ`**:
 a pure state `|ψ⟩⟨ψ|` lies in `boundSet d κ` if and only if its discrete Wigner function is
 nonnegative everywhere. -/
-theorem proj_mem_boundSet_iff_wigner_nonneg (hodd : Odd d)
+theorem pureProj_mem_boundSet_iff_wigner_nonneg (hodd : Odd d)
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ boundSet d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u :=
-  ⟨wigner_nonneg_of_proj_mem_boundSet hodd hψ, fun hW => by
+    pureProj ψ ∈ boundSet d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u :=
+  ⟨wigner_nonneg_of_pureProj_mem_boundSet hodd hψ, fun hW => by
     obtain ⟨G, hG_card, hG_mem⟩ := exists_lagrangian_stabilizers_of_wigner_nonneg hodd hψ hW
-    exact proj_mem_boundSet_of_lagrangian_stabilizers hodd hψ hG_card.ge hG_mem⟩
+    exact pureProj_mem_boundSet_of_lagrangian_stabilizers hodd hψ hG_card.ge hG_mem⟩
 
 /-- **Uniform fidelity gap on `B_n^{(d)}` against every Wigner-negative pure target `ψ`** for
 **every odd dimension `d ≥ 1`** (prime, squarefree, or non-squarefree) and every finite register
 `κ`. -/
 theorem exists_fidelity_gap_of_wigner_neg_mem_boundSet (hodd : Odd d)
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    {u : Lab d κ} (hu : (wigner (proj ψ) u).re < 0) :
+    {u : Lab d κ} (hu : (wigner (pureProj ψ) u).re < 0) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ ρ ∈ boundSet d κ, (star ψ ⬝ᵥ ρ *ᵥ ψ).re ≤ 1 - ε :=
-  exists_fidelity_gap_of_proj_not_mem_boundSet hψ fun hB => by
-    have hnn := (Complex.le_def.1 (wigner_nonneg_of_proj_mem_boundSet hodd hψ hB u)).1
+  exists_fidelity_gap_of_pureProj_not_mem_boundSet hψ fun hB => by
+    have hnn := (Complex.le_def.1 (wigner_nonneg_of_pureProj_mem_boundSet hodd hψ hB u)).1
     rw [Complex.zero_re] at hnn
     linarith
 
@@ -2791,7 +2800,7 @@ register `κ`, with a uniform fidelity gap `ε > 0`. -/
 theorem wigner_negative_not_distillable_of_wigner_neg_all (hodd : Odd d) (h5 : 5 ≤ d) :
     ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → ZMod d) → ℂ),
-        star ψ ⬝ᵥ ψ = 1 → (∃ u : Lab d κ, (wigner (proj ψ) u).re < 0) →
+        star ψ ⬝ᵥ ψ = 1 → (∃ u : Lab d κ, (wigner (pureProj ψ) u).re < 0) →
         ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach σ κ X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   obtain ⟨σ, hσB, hσ, hW⟩ := exists_wigner_neg_mem_boundSet hodd h5
@@ -2809,16 +2818,16 @@ theorem wigner_negative_exact_not_distillable_of_wigner_neg_all (hodd : Odd d) (
     ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op d κ), Reach σ κ X →
         ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 →
-          (∃ u : Lab d κ, (wigner (proj ψ) u).re < 0) →
-          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
+          (∃ u : Lab d κ, (wigner (pureProj ψ) u).re < 0) →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj ψ := by
   obtain ⟨σ, hσ, hW, hall⟩ := wigner_negative_not_distillable_of_wigner_neg_all hodd h5
   refine ⟨σ, hσ, hW, fun κ _ _ X hX ψ hψ hneg c hc hEq => ?_⟩
   obtain ⟨ε, hε, hgap⟩ := hall κ ψ hψ hneg
   have hle := hgap X hX
-  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul,
+  rw [hEq, smul_mulVec, dotProduct_smul, pureProj_mulVec, hψ, one_smul, smul_eq_mul,
     hψ, mul_one, Complex.ofReal_re, trace_smul] at hle
-  have htr : (proj ψ).trace = 1 := by
-    rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr : (pureProj ψ).trace = 1 := by
+    rw [← hψ]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
   rw [htr, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
   nlinarith
 

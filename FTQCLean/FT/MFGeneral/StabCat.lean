@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFGeneral.StabKet
 import FTQCLean.FT.MFGeneral.StabRun
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.Stabilizer.ColumnWeight
 /-!
 # The parity checks of a cat state (Section 12.2.3)
@@ -202,15 +203,15 @@ theorem chk_ideal {x₀ x : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → 
   obtain ⟨rfl, rfl⟩ := h5
   obtain ⟨b, rfl, rfl⟩ := h6
   refine ⟨e, fun z f u T => ?_⟩
-  have hc : ∀ (y : D) (u : F2), cnotMap (cW w y) (qW w) (conf w z f u) = conf w z f (u + f y) :=
-    fun y u => by rw [cnotMap, conf_qW, conf_cW, update_conf_qW]
+  have hc : ∀ (y : D) (u : F2), F2.cnotMap (cW w y) (qW w) (conf w z f u) = conf w z f (u + f y) :=
+    fun y u => by rw [F2.cnotMap, conf_qW, conf_cW, update_conf_qW]
   have hq := qW_notMem w
   have hb : ∀ r : ℕ → F2, Function.update r (l + 1 + 1 + 1) b (l + 3) = b := fun r =>
     Function.update_self ..
   rw [hb, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc, on1_mul_ket_off hq, conf_qW]
   by_cases hu : u = e
   · rw [sum_eq_single (0 : F2)]
-    · rw [MLoc.ketbra, of_apply, ite_eq_left hu, ite_eq_left rfl, one_smul, update_conf_qW,
+    · rw [Matrix.ketbra, of_apply, ite_eq_left hu, ite_eq_left rfl, one_smul, update_conf_qW,
         cnot_mul_ket_off (cW_ne_qW w x₀) (cW_notMem w x₀) hq, hc,
         cnot_mul_ket_off (cW_ne_qW w x) (cW_notMem w x) hq, hc, zero_add, on1_mul_ket_off hq,
         conf_qW]
@@ -224,32 +225,21 @@ theorem chk_ideal {x₀ x : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → 
         exact sum_eq_zero fun y _ => by
           rw [Matrix.single_apply, ite_eq_right fun h => hf h.2.symm, zero_smul]
     · intro y _ hy
-      rw [MLoc.ketbra, of_apply, ite_eq_left hu, ite_eq_right hy, zero_smul]
+      rw [Matrix.ketbra, of_apply, ite_eq_left hu, ite_eq_right hy, zero_smul]
     · exact fun h => absurd (mem_univ _) h
   · rw [ite_eq_right fun h => hu h.1, sum_eq_zero fun y _ => by
-      rw [MLoc.ketbra, of_apply, ite_eq_right hu, zero_smul]]
+      rw [Matrix.ketbra, of_apply, ite_eq_right hu, zero_smul]]
     simp only [Matrix.mul_zero]
 
 variable [Fintype D] [DecidableEq D] (w)
 
-/-- The list of the data qubits. -/
-noncomputable def sites (D : Type) [Fintype D] : List D := (univ : Finset D).toList
-
-omit [DecidableEq D] in
-/-- Every data qubit is in the list. -/
-theorem mem_sites (x : D) : x ∈ sites D := mem_toList.2 (mem_univ x)
-
-omit [DecidableEq D] in
-/-- The data qubits are listed once. -/
-theorem nodup_sites : (sites D).Nodup := nodup_toList _
-
 /-- **A round of the parity checks.** -/
 noncomputable def chkR (x₀ : D) : ℕ → List (MLoc V Bc) :=
-  forE (fun x _ => chk w x₀ x) (sites D)
+  forE (fun x _ => chk w x₀ x) (Fintype.univList D)
 
 /-- **The outcomes of a round of the parity checks** that starts at the location `l`. -/
 noncomputable def chkV (x₀ : D) (l : ℕ) (r : ℕ → F2) : D → F2 :=
-  valE (fun x _ => chk (Bc := Bc) w x₀ x) (fun _ m r => r (m + 3)) (sites D) l r
+  valE (fun x _ => chk (Bc := Bc) w x₀ x) (fun _ m r => r (m + 3)) (Fintype.univList D) l r
 
 omit [Fintype V] [DecidableEq V] in
 /-- The outcomes of a round are read from its locations. -/
@@ -318,13 +308,13 @@ theorem chkR_ideal {x₀ : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F
       M * ket (dW w) (conf w z f u) T =
         if (fun x => f x₀ + f x) = chkV (Bc := Bc) w x₀ l r' then
           a • ket (dW w) (conf w z f u') T else 0 := by
-  obtain ⟨a, u', ha⟩ := chkR_ideal_aux (J := J) (sites D) nodup_sites h u
+  obtain ⟨a, u', ha⟩ := chkR_ideal_aux (J := J) (Fintype.univList D) Fintype.nodup_univList h u
   refine ⟨a, u', fun z f T => ?_⟩
   by_cases hf : (fun x => f x₀ + f x) = chkV (Bc := Bc) w x₀ l r'
   · rw [ite_eq_left hf]
     exact (ha z f T).1 fun x _ => congrFun hf x
   · rw [ite_eq_right hf]
-    exact (ha z f T).2 fun h => hf (funext fun x => h x (mem_sites x))
+    exact (ha z f T).2 fun h => hf (funext fun x => h x (Fintype.mem_univList x))
 
 /-! ### Faults -/
 
@@ -404,7 +394,7 @@ theorem quiet_step (hw : Spaced p q w) {k : MLoc V Bc} (hk : Quiet w k) {l s : �
       rw [cnot_mul_ket_off (cW_ne_qW w x) (cW_notMem w x) hq]
       refine Submodule.subset_span ⟨_, le_of_eq (colCard_eq_zero q
         fun y h => (mem_filter.1 h).2 ?_), rfl⟩
-      rw [cnotMap, Function.update_of_ne (cW_ne_qW w y)]
+      rw [F2.cnotMap, Function.update_of_ne (cW_ne_qW w y)]
     · obtain ⟨b, -, rfl⟩ := h
       exact hon _
   | fault hB _ =>

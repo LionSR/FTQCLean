@@ -66,7 +66,8 @@ def pt (P : Pauli D) : List D → Pauli D
   | x :: xs => pt P xs * (GenPauli.ofX (Pi.single x (P.x x)) * GenPauli.ofZ (Pi.single x (P.z x)))
 
 /-- The Pauli operator on all sites. -/
-theorem pt_sites (P : Pauli D) : (pt P (sites D)).x = P.x ∧ (pt P (sites D)).z = P.z := by
+theorem pt_sites (P : Pauli D) : (pt P (Fintype.univList D)).x = P.x ∧ (pt P (Fintype.univList D)).z
+    = P.z := by
   have h : ∀ xs : List D, xs.Nodup → (∀ y, (pt P xs).x y = if y ∈ xs then P.x y else 0) ∧
       ∀ y, (pt P xs).z y = if y ∈ xs then P.z y else 0 := by
     intro xs
@@ -89,14 +90,14 @@ theorem pt_sites (P : Pauli D) : (pt P (sites D)).x = P.x ∧ (pt P (sites D)).z
         · rw [hy, ite_eq_right hx.1, zero_add, Pi.single_eq_same, ite_eq_left List.mem_cons_self]
         · rw [Pi.single_eq_of_ne hy, add_zero]
           simp only [List.mem_cons, hy, false_or]
-  obtain ⟨h1, h2⟩ := h _ nodup_sites
-  exact ⟨funext fun y => by rw [h1, ite_eq_left (mem_sites y)],
-    funext fun y => by rw [h2, ite_eq_left (mem_sites y)]⟩
+  obtain ⟨h1, h2⟩ := h _ Fintype.nodup_univList
+  exact ⟨funext fun y => by rw [h1, ite_eq_left (Fintype.mem_univList y)],
+    funext fun y => by rw [h2, ite_eq_left (Fintype.mem_univList y)]⟩
 
 /-- **The Pauli operator `C`, a function of the outcomes and the parameters, applied to the
 qubits `d x`.** -/
 noncomputable def pau (d : D ↪ V) (C : (ℕ → F2) → (Bc → F2) → Pauli D) : List (MLoc V Bc) :=
-  (sites D).map fun x => .pauli (d x) (fun r θ => (C r θ).x x) fun r θ => (C r θ).z x
+  (Fintype.univList D).map fun x => .pauli (d x) (fun r θ => (C r θ).x x) fun r θ => (C r θ).z x
 
 /-- **The application of a Pauli operator with `s` faults** gives an error in at most `s`
 columns. -/

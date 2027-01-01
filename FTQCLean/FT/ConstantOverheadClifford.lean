@@ -57,31 +57,32 @@ theorem exists_adversary {X Y L : Type*} [Fintype X] [Nonempty X] [Fintype Y] [F
     ∃ adv : Finset L → Y → ℝ, (∀ ω y, 0 ≤ adv ω y) ∧ (∀ ω, ∑ y, adv ω y = 1) ∧
       ∀ (E : Finset L → Y → Prop) [∀ ω y, Decidable (E ω y)],
         ∑ x, ∑ y, (if E (f x) y then w x * κ x y else 0) =
-          ∑ ω, ∑ y, if E ω y then mapLaw f w ω * adv ω y else 0 := by
+          ∑ ω, ∑ y, if E ω y then fiberWeight f w ω * adv ω y else 0 := by
   let g : Finset L → Y → ℝ := fun ω y => ∑ x, if f x = ω then w x * κ x y else 0
   have hg0 : ∀ ω y, 0 ≤ g ω y := fun ω y => sum_nonneg fun x _ => by
     split_ifs
     · exact mul_nonneg (hw x) (hκ0 x y)
     · exact le_rfl
-  have hg1 : ∀ ω, ∑ y, g ω y = mapLaw f w ω := fun ω => by
-    rw [sum_comm]
+  have hg1 : ∀ ω, ∑ y, g ω y = fiberWeight f w ω := fun ω => by
+    rw [fiberWeight_apply, sum_comm]
     refine sum_congr rfl fun x _ => ?_
     split_ifs
     · rw [← mul_sum, hκ1, mul_one]
     · exact sum_const_zero
   obtain ⟨x₀⟩ := ‹Nonempty X›
-  refine ⟨fun ω y => if mapLaw f w ω = 0 then κ x₀ y else g ω y / mapLaw f w ω,
+  refine ⟨fun ω y => if fiberWeight f w ω = 0 then κ x₀ y else g ω y / fiberWeight f w ω,
     fun ω y => ?_, fun ω => ?_, fun E _ => ?_⟩
   · beta_reduce
     split_ifs
     · exact hκ0 _ _
-    · exact div_nonneg (hg0 ω y) (mapLaw_nonneg hw ω)
+    · exact div_nonneg (hg0 ω y) (fiberWeight_nonneg hw ω)
   · beta_reduce
     split_ifs with h
     · exact hκ1 _
     · rw [← sum_div, hg1, div_self h]
-  · have h1 : ∀ ω y, mapLaw f w ω *
-        (if mapLaw f w ω = 0 then κ x₀ y else g ω y / mapLaw f w ω) = g ω y := fun ω y => by
+  · have h1 : ∀ ω y, fiberWeight f w ω *
+        (if fiberWeight f w ω = 0 then κ x₀ y else g ω y / fiberWeight f w ω) = g ω y :=
+        fun ω y => by
       split_ifs with h
       · rw [h, zero_mul]
         exact ((sum_eq_zero_iff_of_nonneg fun y _ => hg0 ω y).1 ((hg1 ω).trans h) y

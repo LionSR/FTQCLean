@@ -33,7 +33,7 @@ This file establishes three tightly connected pillars of fault-tolerant quantum 
 
 2. **Total Variation Distance & Composable HNP Fault Tolerance (`namespace ComposableFT`)**:
    - Finite-support total variation distance `tvDist` (agreeing with `statDist`) with metric
-     properties, the Data Processing Inequality (`tvDist_pushforward_le`), and the Mixture Coupling
+     properties, the Data Processing Inequality (`tvDist_fiberWeight_le`), and the Mixture Coupling
      Lemma (`tvDist_mixture_le`).
    - Heralded-abort output distributions `OptionOutLaw Out` (`none` = abort, `some o` = accepted
      output), lifted ideal laws `liftIdeal`, abort probability `abortProb`, and the sharp bound
@@ -75,9 +75,9 @@ Sources:
 
 * `ConcatThreshold.levelErr`: level-`L` recursive concatenated failure bound.
 * `ConcatThreshold.exRecBad`: bad family of `(t + 1)`-subsets of an extended rectangle.
-* `ComposableFT.tvDist`, `ComposableFT.pushforward`: total variation distance and pushforward.
+* `ComposableFT.tvDist`, `fiberWeight`: total variation distance and pushforward.
 * `ComposableFT.OptionOutLaw`, `ComposableFT.liftIdeal`, `ComposableFT.abortProb`,
-  `ComposableFT.delta`, `ComposableFT.mixedLaw`: heralded-abort output laws.
+  `pointDistOn`, `ComposableFT.mixedLaw`: heralded-abort output laws.
 * `ComposableFT.FaultTolerant`: composable bad-family fault tolerance (HNP Proposition 5.1).
 * `ComposableFT.liftStageBad`, `ComposableFT.unionStageBad`, `ComposableFT.bindOptionLaw`,
   `ComposableFT.composeStages`: `T`-stage sequential composition of fault-tolerant gadgets.
@@ -95,7 +95,7 @@ Sources:
 * `ConcatThreshold.tendsto_zero_levelErr`, `ConcatThreshold.threshold_exists_level`,
   `ConcatThreshold.polylog_overhead`, `ConcatThreshold.exists_level_polylog_overhead`: Gottesman
   Theorem 14.1 threshold existence and exact polylogarithmic overhead.
-* `ComposableFT.tvDist_pushforward_le`, `ComposableFT.tvDist_mixture_le`,
+* `ComposableFT.tvDist_fiberWeight_le`, `ComposableFT.tvDist_mixture_le`,
   `ComposableFT.abortProb_le_tvDist`: TV distance DPI, mixture coupling, and abort bound.
 * `ComposableFT.FaultTolerant.tv_le`, `ComposableFT.FaultTolerant.abortProb_le`,
   `ComposableFT.FaultTolerant.mono`, `ComposableFT.FaultTolerant.comp_union`,
@@ -566,23 +566,18 @@ theorem tvDist_le_one' {μ ν : α → ℝ}
     tvDist μ ν ≤ 1 :=
   statDist_le_one ⟨hμ0, hμ1⟩ ⟨hν0, hν1⟩
 
-/-- Pushforward (marginal / classical post-processing) of a finite distribution `μ` along a
-deterministic map `g : α → β`. -/
-def pushforward [DecidableEq β] (g : α → β) (μ : α → ℝ) (y : β) : ℝ :=
-  ∑ x with g x = y, μ x
-
 /-- The pushforward of a probability distribution is a probability distribution. -/
-theorem isProbDist_pushforward [Fintype β] [DecidableEq β] (g : α → β) {μ : α → ℝ}
-    (hμ : IsProbDist μ) : IsProbDist (pushforward g μ) where
+theorem isProbDist_fiberWeight [Fintype β] [DecidableEq β] (g : α → β) {μ : α → ℝ}
+    (hμ : IsProbDist μ) : IsProbDist (fiberWeight g μ) where
   nonneg _ := sum_nonneg fun x _ => hμ.nonneg x
   sum_eq_one := by
-    unfold pushforward
+    unfold fiberWeight
     rw [sum_fiberwise_of_maps_to (fun _ _ => mem_univ _), hμ.sum_eq_one]
 
 /-- **Data Processing Inequality**: deterministic post-processing along `g : α → β` cannot increase
 total variation distance. -/
-theorem tvDist_pushforward_le [Fintype β] [DecidableEq β] (g : α → β) (μ ν : α → ℝ) :
-    tvDist (pushforward g μ) (pushforward g ν) ≤ tvDist μ ν :=
+theorem tvDist_fiberWeight_le [Fintype β] [DecidableEq β] (g : α → β) (μ ν : α → ℝ) :
+    tvDist (fiberWeight g μ) (fiberWeight g ν) ≤ tvDist μ ν :=
   statDist_map_le g μ ν
 
 /-- **Mixture Coupling Lemma (predicate form)**: if `μ = ∑ f, w f • μ_f` is a mixture of
@@ -612,7 +607,7 @@ theorem tvDist_mixture_le [Fintype ι] {w : ι → ℝ} (hw0 : ∀ f, 0 ≤ w f)
 
 end TVDist
 
-/-! ### Heralded-abort output laws (`OptionOutLaw`) and point masses (`delta`) -/
+/-! ### Heralded-abort output laws (`OptionOutLaw`) and point masses (`pointDistOn`) -/
 
 section OptionLaws
 
@@ -666,33 +661,13 @@ theorem abortProb_le_tvDist [Fintype Out] {law : OptionOutLaw Out} {ideal : Out 
   simp only [sum_singleton, liftIdeal_none, sub_zero, abs_of_nonneg (hlaw.nonneg none)] at habs
   exact habs
 
-/-- Point-mass (Dirac delta) probability distribution at `a : α`. -/
-def delta {α : Type*} [DecidableEq α] (a : α) : α → ℝ :=
-  fun x => if x = a then 1 else 0
-
-@[simp]
-theorem delta_self {α : Type*} [DecidableEq α] (a : α) : delta a a = 1 :=
-  ite_eq_left rfl
-
-theorem delta_of_ne {α : Type*} [DecidableEq α] {a x : α} (h : x ≠ a) : delta a x = 0 :=
-  ite_eq_right h
-
-theorem isProbDist_delta {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
-    IsProbDist (delta a) where
-  nonneg x := by
-    unfold delta
-    split_ifs <;> norm_num
-  sum_eq_one := by
-    unfold delta
-    simp
-
-/-- Lifting `delta o` on `Out` equals `delta (some o)` on `Option Out`. -/
-theorem liftIdeal_delta [DecidableEq Out] (o : Out) :
-    liftIdeal (delta o) = delta (some o) := by
+/-- Lifting `pointDistOn o` on `Out` equals `pointDistOn (some o)` on `Option Out`. -/
+theorem liftIdeal_pointDistOn [DecidableEq Out] (o : Out) :
+    liftIdeal (pointDistOn o) = pointDistOn (some o) := by
   funext x
   cases x with
-  | none => simp [delta]
-  | some o' => simp [delta]
+  | none => simp [pointDistOn]
+  | some o' => simp [pointDistOn]
 
 end OptionLaws
 
@@ -1094,16 +1069,16 @@ open FTQCLean.Semantics ManyBody Matrix QuantumCircuit
 
 /-- General pushforward identity for `QICLean`'s `QuantumCircuit.Circuit.outcomeProb`: composing
 any readout `h` with a deterministic post-processing function `g` produces the exact pushforward
-distribution `pushforward g (c.outcomeProb ev h ρ)`. -/
-theorem outcomeProb_comp_eq_pushforward {S : Type} [Fintype S] [DecidableEq S]
+distribution `fiberWeight g (c.outcomeProb ev h ρ)`. -/
+theorem outcomeProb_comp_eq_fiberWeight {S : Type} [Fintype S] [DecidableEq S]
     {Γ : Geometry S} {G : Finset S → (S → Type) → (S → Type) → Type 1} [GateFamily G]
     {X Z : S → Type} [∀ s, Fintype (X s)] [∀ s, DecidableEq (X s)] [∀ s, Fintype (Z s)]
     (ev : Interpretation G) (c : Circuit Γ G X Z)
     {Ω₁ Ω₂ : Type} [Fintype Ω₁] [DecidableEq Ω₁] [DecidableEq Ω₂]
     (h : c.Index → Ω₁) (g : Ω₁ → Ω₂)
     (ρ : Matrix (Config X) (Config X) ℂ) (y : Ω₂) :
-    c.outcomeProb ev (g ∘ h) ρ y = pushforward g (c.outcomeProb ev h ρ) y := by
-  unfold Circuit.outcomeProb pushforward
+    c.outcomeProb ev (g ∘ h) ρ y = fiberWeight g (c.outcomeProb ev h ρ) y := by
+  unfold Circuit.outcomeProb fiberWeight
   simp only [Function.comp_apply]
   rw [← Finset.sum_fiberwise_of_maps_to (s := univ.filter fun p : c.Index => g (h p) = y)
     (t := univ.filter fun x : Ω₁ => g x = y) (g := h)]
@@ -1191,38 +1166,38 @@ theorem decodedOutLaw_eq_delta_of_det {Q D O : Type} [Fintype Q] [DecidableEq Q]
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
     (f : Λ.Mech → F2) :
     decodedOutLaw c δ Λ dec d₀ ρ f =
-      delta (decodeDetObs (dem c δ Λ) dec d₀
+      pointDistOn (decodeDetObs (dem c δ Λ) dec d₀
         (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f)) := by
   funext y
-  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward]
-  unfold pushforward
+  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_fiberWeight]
+  unfold fiberWeight
   have hsingle : ∀ x : (D → F2) × (O → F2),
       (FlatCircuit.toNoisyQICCircuit c Λ f).outcomeProb
           StabGate.ev (FlatCircuit.noisyDetObsReadout c δ Λ f) ρ x =
         if (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f) = x then 1 else 0 := by
     rintro ⟨d, o⟩
-    have hlaw := FlatCircuit.dem_sound_law c δ Λ (delta f) ρ d₀ o₀ hdet d o
+    have hlaw := FlatCircuit.dem_sound_law c δ Λ (pointDistOn f) ρ d₀ o₀ hdet d o
     have hlhs :
-        FlatCircuit.noisyDetObsProb c δ Λ (delta f) ρ (d, o) =
+        FlatCircuit.noisyDetObsProb c δ Λ (pointDistOn f) ρ (d, o) =
           (FlatCircuit.toNoisyQICCircuit c Λ f).outcomeProb
             StabGate.ev (FlatCircuit.noisyDetObsReadout c δ Λ f) ρ (d, o) := by
       unfold FlatCircuit.noisyDetObsProb
       rw [Finset.sum_eq_single f]
-      · simp [delta]
+      · simp [pointDistOn]
       · intro f' _ hf'
-        simp [delta, hf']
+        simp [pointDistOn, hf']
       · intro hnot
         exact absurd (mem_univ f) hnot
     have hrhs :
         (∑ f' ∈ univ.filter
             (fun f' => (d₀ + (dem c δ Λ).H *ᵥ f', o₀ + (dem c δ Λ).L *ᵥ f') = (d, o)),
-            delta f f') =
+            pointDistOn f f') =
           if (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f) = (d, o) then 1 else 0 := by
       rw [sum_filter]
       rw [Finset.sum_eq_single f]
-      · simp [delta]
+      · simp [pointDistOn]
       · intro f' _ hf'
-        simp [delta, hf']
+        simp [pointDistOn, hf']
       · intro hnot
         exact absurd (mem_univ f) hnot
     rw [← hlhs, hlaw, hrhs]
@@ -1230,12 +1205,12 @@ theorem decodedOutLaw_eq_delta_of_det {Q D O : Type} [Fintype Q] [DecidableEq Q]
   set x₀ : (D → F2) × (O → F2) := (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f)
   by_cases hy : decodeDetObs (dem c δ Λ) dec d₀ x₀ = y
   · rw [Finset.sum_eq_single x₀]
-    · simp [delta, hy.symm]
+    · simp [pointDistOn, hy.symm]
     · intro x _ hx
       simp [Ne.symm hx]
     · intro hnot
       exact absurd (mem_filter.mpr ⟨mem_univ x₀, hy⟩) hnot
-  · rw [delta_of_ne (Ne.symm hy)]
+  · rw [pointDistOn_of_ne (Ne.symm hy)]
     refine Finset.sum_eq_zero fun x hx => ?_
     have hne : x₀ ≠ x := fun h => hy (h ▸ (mem_filter.mp hx).2)
     simp [hne]
@@ -1251,13 +1226,13 @@ theorem isProbDist_decodedOutLaw {Q D O : Type} [Fintype Q] [DecidableEq Q]
     (f : Λ.Mech → F2) :
     IsProbDist (decodedOutLaw c δ Λ dec d₀ ρ f) := by
   rw [decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet f]
-  exact isProbDist_delta _
+  exact isProbDist_pointDistOn _
 
 /-- **Composable Fault Tolerance of Cluster-Halving DEM Decoders on `QICLean.Circuit`**:
 for any cluster-halving (in particular minimum-weight) decoder `dec` on a DEM of distance `≥ d`,
 whenever the fault support `E` avoids
 `BadFamily.halfBad ((dem c δ Λ).adjGraph.connectedClustersGE d)`,
-the decoded `QICLean.Circuit` output law equals `liftIdeal (delta o₀)` exactly (zero abort
+the decoded `QICLean.Circuit` output law equals `liftIdeal (pointDistOn o₀)` exactly (zero abort
 probability and exact ideal logical observable `o₀`). -/
 theorem decodedOutLaw_faultTolerant {Q D O : Type} [Fintype Q] [DecidableEq Q]
     [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
@@ -1269,10 +1244,10 @@ theorem decodedOutLaw_faultTolerant {Q D O : Type} [Fintype Q] [DecidableEq Q]
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0) :
     FaultTolerant
       (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E))
-      (delta o₀)
+      (pointDistOn o₀)
       (BadFamily.halfBad ((dem c δ Λ).adjGraph.connectedClustersGE d)) := by
   refine ⟨fun E hE => ?_⟩
-  rw [decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet (F2.indicator E), liftIdeal_delta]
+  rw [decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet (F2.indicator E), liftIdeal_pointDistOn]
   congr 1
   let f : Λ.Mech → F2 := F2.indicator E
   have hs : (d₀ + (dem c δ Λ).H *ᵥ f) + d₀ = (dem c δ Λ).H *ᵥ f := by
@@ -1328,7 +1303,7 @@ given any flat stabilizer circuit `c`, detector data `δ`, fault model `Λ`, clu
 particular minimum-weight) DEM decoder `dec`, DEM adjacency-graph degree bound `Δ ≥ 1`, fault
 distance `d ≥ 1`, input state `ρ` with deterministic clean `(d₀, o₀)`, and local stochastic noise
 `w` of uniform rate `0 ≤ p < (2 * e * Δ)⁻²`, the total variation distance between the mixed decoded
-`QICLean.Circuit` output law on `Option (O → F2)` and `liftIdeal (delta o₀)` is exponentially
+`QICLean.Circuit` output law on `Option (O → F2)` and `liftIdeal (pointDistOn o₀)` is exponentially
 suppressed in `d`. -/
 theorem qicCircuit_decoded_tv_le_of_ldpc {Q D O : Type} [Fintype Q] [DecidableEq Q]
     [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
@@ -1341,14 +1316,14 @@ theorem qicCircuit_decoded_tv_le_of_ldpc {Q D O : Type} [Fintype Q] [DecidableEq
     {w : Finset Λ.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) ≤
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (pointDistOn o₀)) ≤
       (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
         (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
   let _ := Classical.decPred (dem c δ Λ).adjGraph.IsConnectedFinset
   have hFT := decodedOutLaw_faultTolerant c δ Λ hdec hd ρ d₀ o₀ hdet
   exact (hFT.tv_le (fun E => isProbDist_decodedOutLaw c δ Λ dec ρ d₀ o₀ hdet (F2.indicator E))
-    (isProbDist_delta o₀) hw).trans
+    (isProbDist_pointDistOn o₀) hw).trans
     (enumerator_halfBad_connectedClustersGE_le (dem c δ Λ).adjGraph hΔ hΔ1 hd1 hp0 hp)
 
 /-- Abort-probability corollary of `qicCircuit_decoded_tv_le_of_ldpc`: the heralded decoding-abort
@@ -1371,7 +1346,7 @@ theorem qicCircuit_decoded_abortProb_le_of_ldpc {Q D O : Type} [Fintype Q] [Deci
   (abortProb_le_tvDist
     (isProbDist_mixedLaw hw.nonneg hw.sum_eq_one
       fun E => isProbDist_decodedOutLaw c δ Λ dec ρ d₀ o₀ hdet (F2.indicator E))
-    (isProbDist_delta o₀)).trans
+    (isProbDist_pointDistOn o₀)).trans
     (qicCircuit_decoded_tv_le_of_ldpc c δ Λ hdec hΔ hΔ1 hd hd1 ρ d₀ o₀ hdet hw hp0 hp)
 
 /-- `(r, c_w)`-LDPC row/column-weight specialization of `qicCircuit_decoded_tv_le_of_ldpc`. -/
@@ -1388,7 +1363,7 @@ theorem qicCircuit_decoded_tv_le_of_rowCol {Q D O : Type} [Fintype Q] [Decidable
     {w : Finset Λ.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) ≤
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (pointDistOn o₀)) ≤
       (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ)) *
         (2 * Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ) * Real.sqrt p) ^ d /
         (1 - 2 * Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ) * Real.sqrt p) :=
@@ -1447,7 +1422,7 @@ theorem cssZeroState_norm {ι : Type*} [Fintype ι] [DecidableEq ι] (C : CSSCod
           rw [hconj, hsq, hraw, inv_mul_cancel₀ hn_complex_ne]
 
 /-- Normalized logical `|0̄⟩` stabilizer state of the unrotated surface code `surfaceCode m`. -/
-noncomputable def surfaceCodeZeroState (m : ℕ) : (AFT.SurfaceQubit m → F2) → ℂ :=
+noncomputable def surfaceCodeZeroState (m : ℕ) : (SurfaceQubit m → F2) → ℂ :=
   cssZeroState (surfaceCode m)
 
 theorem surfaceCodeZeroState_mem_zeroCodeSpace (m : ℕ) :
@@ -1461,7 +1436,7 @@ theorem surfaceCodeZeroState_norm (m : ℕ) :
 /-- Every Pauli operator measured by `AFT.surfaceCodeMemoryCircuit m T` belongs to the logical
 `|0̄⟩` stabilizer `(Gadget.steaneZeroCSS (surfaceCode m)).toStabCode`. -/
 theorem mem_steaneZeroCSS_of_mem_surfaceCodeMemoryPaulis (m T : ℕ)
-    {P : Pauli (AFT.SurfaceQubit m)} (hP : P ∈ AFT.surfaceCodeMemoryPaulis m T) :
+    {P : Pauli (SurfaceQubit m)} (hP : P ∈ AFT.surfaceCodeMemoryPaulis m T) :
     P ∈ (Gadget.steaneZeroCSS (surfaceCode m)).toStabCode := by
   simp only [AFT.surfaceCodeMemoryPaulis, List.mem_append, List.mem_ofFn, List.mem_singleton] at hP
   rcases hP with ⟨k, rfl⟩ | rfl
@@ -1507,10 +1482,10 @@ theorem surfaceCodeMemoryDetectors_isStateDeterministic (m T : ℕ) :
     have hbp :
         (AFT.surfaceCodeMemoryCircuit m T).backPropSymp
           ((AFT.surfaceCodeMemoryDetectors m T).obs.row ()) =
-          (Pauli.ofZ (AFT.surfaceCodeZLog m) : Pauli (AFT.SurfaceQubit m)).toSymp := by
+          (Pauli.ofZ (AFT.surfaceCodeZLog m) : Pauli (SurfaceQubit m)).toSymp := by
       simp [FlatCircuit.backPropSymp, AFT.surfaceCodeMemoryDetectors, Matrix.row]
     rw [hbp]
-    have hmem : (Pauli.ofZ (AFT.surfaceCodeZLog m) : Pauli (AFT.SurfaceQubit m)) ∈
+    have hmem : (Pauli.ofZ (AFT.surfaceCodeZLog m) : Pauli (SurfaceQubit m)) ∈
         (Gadget.steaneZeroCSS (surfaceCode m)).toStabCode := by
       rw [CSSCode.mem_toStabCode]
       exact ⟨(surfaceCode m).C_X.zero_mem, AFT.surfaceCodeZLog_mem_C_X_dual m, rfl⟩
@@ -1586,7 +1561,7 @@ theorem cleanDetObsProb_surfaceCodeMemoryCircuit_zero (m T : ℕ)
           (surfaceCodeZeroState_mem_zeroCodeSpace m)
       rw [hact]
       have hnorm :
-          (∑ σ : AFT.SurfaceQubit m → F2, ‖surfaceCodeZeroState m σ‖ ^ 2) =
+          (∑ σ : SurfaceQubit m → F2, ‖surfaceCodeZeroState m σ‖ ^ 2) =
             (star (surfaceCodeZeroState m) ⬝ᵥ surfaceCodeZeroState m).re := by
         rw [dotProduct, Complex.re_sum]
         refine sum_congr rfl fun σ _ => ?_
@@ -1605,7 +1580,8 @@ theorem cleanDetObsProb_surfaceCodeMemoryCircuit_zero (m T : ℕ)
 for any distance parameter `m`, any number of noisy syndrome rounds `T`, any cluster-halving (in
 particular minimum-weight) decoder `dec` on `AFT.surfaceCodeAFTDem m T`, and any local stochastic
 fault distribution `w` of uniform rate `0 ≤ p < (104 * e)⁻²`, the total variation distance between
-the actual decoded noisy `QICLean.Circuit` output law on `|0̄⟩` and `liftIdeal (delta 0)` decays
+the actual decoded noisy `QICLean.Circuit` output law on `|0̄⟩` and `liftIdeal (pointDistOn 0)`
+decays
 exponentially in `m + 1`. -/
 theorem surfaceCode_qicCircuit_decoded_tv_le (m T : ℕ)
     {dec : Decoder (AFT.surfaceCodeAFTDem m T)} (hdec : dec.IsClusterHalving)
@@ -1617,7 +1593,7 @@ theorem surfaceCode_qicCircuit_decoded_tv_le (m T : ℕ)
         (AFT.surfaceCodeMemoryDetectors m T)
         (AFT.surfaceCodePhenomFaultModel m T) dec 0
         (Matrix.vecMulVec (surfaceCodeZeroState m) (star (surfaceCodeZeroState m))) w)
-      (liftIdeal (delta (0 : Unit → F2))) ≤
+      (liftIdeal (pointDistOn (0 : Unit → F2))) ≤
       (((T + 1) * (4 * ((m + 1) ^ 2 + m ^ 2) - 1) : ℕ) : ℝ) / (52 * Real.exp 1) *
         (104 * Real.exp 1 * Real.sqrt p) ^ (m + 1) /
         (1 - 104 * Real.exp 1 * Real.sqrt p) := by
@@ -1655,7 +1631,8 @@ theorem surfaceCode_qicCircuit_decoded_tv_le (m T : ℕ)
 Surface Code**: for any polynomially growing circuit depth `T(m) + 1 ≤ C_T * (m + 1) ^ b`, any
 family of cluster-halving (in particular minimum-weight) decoders `dec m`, and any family of local
 stochastic fault distributions `w m` of fixed physical rate `0 ≤ p < (104 * e)⁻²`, the actual
-`QICLean.Circuit` total variation distance to `liftIdeal (delta 0)` tends to `0` as `m → ∞`. -/
+`QICLean.Circuit` total variation distance to `liftIdeal (pointDistOn 0)` tends to `0` as
+`m → ∞`. -/
 theorem surfaceCode_qicCircuit_decoded_tv_tendsto_zero {C_T : ℝ} {b : ℕ}
     {T : ℕ → ℕ} {p : ℝ}
     (dec : ∀ m, Decoder (AFT.surfaceCodeAFTDem m (T m)))
@@ -1671,7 +1648,7 @@ theorem surfaceCode_qicCircuit_decoded_tv_tendsto_zero {C_T : ℝ} {b : ℕ}
             (AFT.surfaceCodeMemoryDetectors m (T m))
             (AFT.surfaceCodePhenomFaultModel m (T m)) (dec m) 0
             (Matrix.vecMulVec (surfaceCodeZeroState m) (star (surfaceCodeZeroState m))) (w m))
-          (liftIdeal (delta (0 : Unit → F2))))
+          (liftIdeal (pointDistOn (0 : Unit → F2))))
       Filter.atTop (nhds 0) :=
   squeeze_zero
     (fun _ => tvDist_nonneg _ _)
@@ -1696,7 +1673,7 @@ theorem surfaceCode_qicCircuit_decoded_tv_tendsto_zero_minWeight {C_T : ℝ} {b 
             (AFT.surfaceCodePhenomFaultModel m (T m))
             (AFT.surfaceCodeAFTDem m (T m)).minWeightDecoder 0
             (Matrix.vecMulVec (surfaceCodeZeroState m) (star (surfaceCodeZeroState m))) (w m))
-          (liftIdeal (delta (0 : Unit → F2))))
+          (liftIdeal (pointDistOn (0 : Unit → F2))))
       Filter.atTop (nhds 0) :=
   surfaceCode_qicCircuit_decoded_tv_tendsto_zero
     (fun m => (AFT.surfaceCodeAFTDem m (T m)).minWeightDecoder)

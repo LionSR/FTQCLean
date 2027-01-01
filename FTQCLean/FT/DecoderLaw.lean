@@ -46,16 +46,16 @@ theorem _root_.Decoder.IsConsistent.failProb_eq_failProb {D O ι : Type*} [Finty
 
 /-- The distance of a distribution from a point mass is the weight of the other points. -/
 theorem tvDist_delta {α : Type*} [Fintype α] [DecidableEq α] {μ : α → ℝ} (hμ : IsProbDist μ)
-    (a : α) : tvDist μ (delta a) = 1 - μ a := by
-  have h : ∀ x, |μ x - delta a x| = μ x + if x = a then 1 - 2 * μ a else 0 := by
+    (a : α) : tvDist μ (pointDistOn a) = 1 - μ a := by
+  have h : ∀ x, |μ x - pointDistOn a x| = μ x + if x = a then 1 - 2 * μ a else 0 := by
     intro x
     split_ifs with hx
     · subst hx
       have h1 : μ x ≤ 1 :=
         hμ.sum_eq_one ▸ single_le_sum (fun y _ => hμ.nonneg y) (mem_univ x)
-      rw [delta_self, abs_of_nonpos (by linarith)]
+      rw [pointDistOn_self, abs_of_nonpos (by linarith)]
       ring
-    · rw [delta_of_ne hx, sub_zero, abs_of_nonneg (hμ.nonneg x), add_zero]
+    · rw [pointDistOn_of_ne hx, sub_zero, abs_of_nonneg (hμ.nonneg x), add_zero]
   simp only [tvDist, h, sum_add_distrib, hμ.sum_eq_one, sum_ite_eq', mem_univ, ↓reduceIte]
   ring
 
@@ -104,7 +104,7 @@ theorem decodedOutLaw_apply (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetOb
     decodedOutLaw c δ Λ dec d₀ ρ f y =
       ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
         (if decodeDetObs (dem c δ Λ) dec d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y then 1 else 0) := by
-  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward, pushforward,
+  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_fiberWeight, fiberWeight,
     Finset.sum_filter, Fintype.sum_prod_type, Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
   · refine Finset.sum_congr rfl fun o _ => ?_
     rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel, cleanObsLaw_apply hz]
@@ -122,7 +122,7 @@ theorem decodedOutLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsPr
     decodedOutLaw c δ Λ dec d₀ ρ f =
       if (dem c δ Λ).H *ᵥ dec.residual f = 0 then
         liftIdeal fun o => cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ dec.residual f)
-      else delta none := by
+      else pointDistOn none := by
   have hs : d₀ + (dem c δ Λ).H *ᵥ f + d₀ = (dem c δ Λ).H *ᵥ f := by
     rw [add_comm, ← add_assoc, F2.vec_add_self, zero_add]
   have hsum := decodedOutLaw_apply c δ Λ dec hz f
@@ -147,7 +147,7 @@ theorem decodedOutLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsPr
         rw [← Option.some.inj h, F2.vec_add_add_cancel]
       · exact fun h => absurd (mem_univ _) h
   · rw [← Finset.sum_mul, hshift (cleanObsLaw c δ ρ), hπ.sum_eq_one, one_mul]
-    cases y <;> simp [delta]
+    cases y <;> simp [pointDistOn]
 
 theorem isProbDist_decodedOutLaw_of_clean
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
@@ -158,7 +158,7 @@ theorem isProbDist_decodedOutLaw_of_clean
   · refine isProbDist_liftIdeal ⟨fun o => hπ.nonneg _, ?_⟩
     rw [← hπ.sum_eq_one]
     exact Fintype.sum_equiv (Equiv.addRight _) _ _ fun _ => rfl
-  · exact isProbDist_delta _
+  · exact isProbDist_pointDistOn _
 
 variable {w : Finset Λ.Mech → ℝ}
 
@@ -179,16 +179,16 @@ theorem tvDist_mixedDecodedOutLaw_le
 observables are deterministic without noise. -/
 theorem tvDist_mixedDecodedOutLaw_eq {o₀ : O → F2}
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hlaw : cleanObsLaw c δ ρ = delta o₀) (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (delta (some o₀)) = dec.failProb w := by
-  have hπ : IsProbDist (cleanObsLaw c δ ρ) := hlaw ▸ isProbDist_delta o₀
+    (hlaw : cleanObsLaw c δ ρ = pointDistOn o₀) (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (pointDistOn (some o₀)) = dec.failProb w := by
+  have hπ : IsProbDist (cleanObsLaw c δ ρ) := hlaw ▸ isProbDist_pointDistOn o₀
   have hval : ∀ E : Finset Λ.Mech, decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E) (some o₀) =
       1 - if dec.Fails (F2.indicator E) then 1 else 0 := by
     intro E
     rw [decodedOutLaw_eq c δ Λ dec hz hπ, hlaw]
     by_cases h1 : (dem c δ Λ).H *ᵥ dec.residual (F2.indicator E) = 0 <;>
       by_cases h2 : (dem c δ Λ).L *ᵥ dec.residual (F2.indicator E) = 0 <;>
-      simp [Decoder.Fails, h1, h2, delta]
+      simp [Decoder.Fails, h1, h2, pointDistOn]
   rw [mixedDecodedOutLaw, tvDist_delta (isProbDist_mixedLaw hw0 hw1 fun E =>
     isProbDist_decodedOutLaw_of_clean c δ Λ dec hz hπ _)]
   simp only [mixedLaw, hval, mul_sub, mul_one, sum_sub_distrib, hw1,
@@ -198,11 +198,11 @@ theorem tvDist_mixedDecodedOutLaw_eq {o₀ : O → F2}
 at `o₀`. -/
 theorem cleanObsLaw_eq_delta {o₀ : O → F2}
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0) :
-    cleanObsLaw c δ ρ = delta o₀ := by
+    cleanObsLaw c δ ρ = pointDistOn o₀ := by
   funext o
   rw [cleanObsLaw_apply (d₀ := d₀) fun d o hd => by
     rw [hdet, ite_eq_right fun h => hd (congrArg Prod.fst h)], hdet]
-  simp [delta]
+  simp [pointDistOn]
 
 
 /-- The output law of a decoded circuit whose detectors and observables are all deterministic: up to
@@ -212,7 +212,7 @@ theorem tvDist_mixedDecodedOutLaw_le_of_det (c : FlatCircuit Q) (δ : DetectorDa
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
     {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (delta (some o₀)) ≤ failProb dec w := by
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (pointDistOn (some o₀)) ≤ failProb dec w := by
   rw [← hdec.failProb_eq_failProb]
   exact (tvDist_mixedDecodedOutLaw_eq c δ Λ dec
     (fun d o hd => by rw [hdet, ite_eq_right fun h => hd (congrArg Prod.fst h)])

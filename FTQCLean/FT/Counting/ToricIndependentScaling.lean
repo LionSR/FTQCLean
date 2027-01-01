@@ -92,7 +92,7 @@ rates, the number of rounds and the lattice side. -/
 theorem failure_ge_half (hL : 2 ≤ L) (hT : 1 ≤ T) (hp : 0 < p) (hp' : p ≤ 1 / 2)
     (hq : 0 ≤ q) (hq' : q ≤ 1) (hr : 64 * (1 / 2 - q) ^ 2 ≤ p) (d : Vote.Recovery L T) :
     3 / 4 * (1 - Real.sqrt (Sites.bound L (1 / 10) ^ ⌊T * p⌋₊)) ≤
-      Vote.failure hL d (faultWeight (iidRate p q)) :=
+      Vote.failure hL d (faultWeight (phenomRate p q)) :=
   (windows_half hL hT hp hp' hq hq' (Nat.floor_le (by positivity)) hr).failure_ge hL d
 
 /-- The site bound vanishes for every fixed rate below `1/5`. -/
@@ -124,7 +124,7 @@ theorem eventually_failure_ge (he : ε < 3 / 4) :
     ∀ᶠ L : ℕ in atTop, ∀ (hL : 2 ≤ L) (T : ℕ) (_ : 1 ≤ T) (p q : ℝ),
       0 < p → p ≤ 1 / 2 → 0 ≤ q → q ≤ 1 →
       max ((1 : ℝ) / T) (25 * (1 / 2 - q) ^ 2) ≤ p → ∀ d : Vote.Recovery L T,
-      ε < Vote.failure hL d (faultWeight (iidRate p q)) := by
+      ε < Vote.failure hL d (faultWeight (phenomRate p q)) := by
   have ht := (tendsto_site_bound (by norm_num : (0 : ℝ) ≤ 133 / 675) (by norm_num)).sqrt
   rw [Real.sqrt_zero] at ht
   filter_upwards [ht.eventually (gt_mem_nhds (show 0 < 1 - 4 * ε / 3 by linarith))]
@@ -158,7 +158,7 @@ every decoder's failure probability to exceed one half. -/
 theorem failure_ge_finite (hL : 8 ≤ L) (hT : 1 ≤ T) (hp : 0 < p) (hp' : p ≤ 1 / 2)
     (hq : 0 ≤ q) (hq' : q ≤ 1) (hr : max ((1 : ℝ) / T) (64 * (1 / 2 - q) ^ 2) ≤ p)
     (d : Vote.Recovery L T) :
-    21 / 40 ≤ Vote.failure (by omega) d (faultWeight (iidRate p q)) := by
+    21 / 40 ≤ Vote.failure (by omega) d (faultWeight (phenomRate p q)) := by
   rw [max_le_iff] at hr
   have hm : ((1 : ℕ) : ℝ) ≤ T * p := by
     have : (0 : ℝ) < T := by positivity
@@ -173,16 +173,16 @@ theorem failure_ge_finite (hL : 8 ≤ L) (hT : 1 ≤ T) (hp : 0 < p) (hp' : p �
 decoder can be tailored to that law. -/
 noncomputable def maxIndependentRate (hL : 2 ≤ L) (T : ℕ) (q ε : ℝ) : ℝ :=
   sSup {p : ℝ | 0 ≤ p ∧ p ≤ 1 / 2 ∧ ∃ d : Vote.Recovery L T,
-    Vote.failure hL d (faultWeight (iidRate p q)) ≤ ε}
+    Vote.failure hL d (faultWeight (phenomRate p q)) ≤ ε}
 
 private theorem maxIndependentRate_of_converse (hL : 2 ≤ L) (hT : 1 ≤ T) (hq : 0 ≤ q)
     (hq' : q ≤ 1 / 2) (fit : 2 * L * Vote.layers T q * (1 / 2 : ℝ) ^ ((L + 1) / 2) ≤ ε)
     {R : ℝ} (hR : 0 < R)
     (upper : ∀ p, 0 < p → p ≤ 1 / 2 → R ≤ p → ∀ d : Vote.Recovery L T,
-      ε < Vote.failure hL d (faultWeight (iidRate p q))) :
+      ε < Vote.failure hL d (faultWeight (phenomRate p q))) :
     Vote.safeRate T q ≤ maxIndependentRate hL T q ε ∧ maxIndependentRate hL T q ε ≤ R := by
   let S := {p : ℝ | 0 ≤ p ∧ p ≤ 1 / 2 ∧ ∃ d : Vote.Recovery L T,
-    Vote.failure hL d (faultWeight (iidRate p q)) ≤ ε}
+    Vote.failure hL d (faultWeight (phenomRate p q)) ≤ ε}
   have ht : (1 : ℝ) ≤ T := by exact_mod_cast hT
   have hs₀ : 0 ≤ Vote.safeRate T q := le_max_of_le_left (by positivity)
   have hs : Vote.safeRate T q ≤ 1 / 2 := by
@@ -190,8 +190,8 @@ private theorem maxIndependentRate_of_converse (hL : 2 ≤ L) (hT : 1 ≤ T) (hq
     nlinarith
   have mem : Vote.safeRate T q ∈ S := by
     refine ⟨hs₀,hs,Vote.recover (Vote.safeRate T q) q,?_⟩
-    have h := isLocalStochastic_faultWeight (iidRate_nonneg (L := L) (T := T) hs₀ hq)
-      (iidRate_le_one (by linarith) (by linarith))
+    have h := isLocalStochastic_faultWeight (phenomRate_nonneg (L := L) (T := T) hs₀ hq)
+      (phenomRate_le_one (by linarith) (by linarith))
     exact (Vote.failure_recover_le hL hT h hs₀ hq hq' le_rfl).trans fit
   have bound : ∀ p ∈ S, p ≤ R := by
     rintro p ⟨_,hp',d,hd⟩

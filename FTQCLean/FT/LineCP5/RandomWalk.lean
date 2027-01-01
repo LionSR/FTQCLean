@@ -121,7 +121,7 @@ theorem spath_untouched (β h p : L → Bool) (A : Finset L) :
               rw [(hoff j hjq).1, (hoff j hjq).2]
               simpa [v₁', hjq] using hagr j hjU)
           (fun j hj => by simpa [v₁', hj.2] using h0 j hj.1) hp
-        refine ⟨w', Function.update F' l (boolOf (if β l then v'.2 q else v'.1 q)),
+        refine ⟨w', Function.update F' l (F2.toBool (if β l then v'.2 q else v'.1 q)),
           ⟨v₁', ⟨Function.update_self _ _ _, fun j hj => by simp [v₁', hj],
             by simpa [v₁'] using hq⟩,
             spath_congr β h p A P v₁' w' F' _ hp' fun z hz =>

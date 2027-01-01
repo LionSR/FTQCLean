@@ -31,11 +31,11 @@ blocks (`SingleShotCSS.CliffCompile.causalRead_adaptRule`). On the read-outs `o`
 `readFin o = y` it chooses the bases `χ y`, so the pushforward along `readFin` of the comparison
 law of `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le` is, at `y`, the Born law
 of the circuit with the bases `χ y`, which is `adaptBorn` at `y`
-(`SingleShotCSS.CliffCompile.pushforward_readFin_adaptRule`).
+(`SingleShotCSS.CliffCompile.fiberWeight_readFin_adaptRule`).
 
 ## Main statements
 
-* `SingleShotCSS.CliffCompile.pushforward_readFin_adaptRule`: the readout `readFin` of the
+* `SingleShotCSS.CliffCompile.fiberWeight_readFin_adaptRule`: the readout `readFin` of the
   comparison law with the final bases of `adaptRule χ` is the adaptive Born law of the circuit.
 * `SingleShotCSSFamily.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply`: the end
   theorem, with supplied states and adaptive final bases.
@@ -147,14 +147,14 @@ set_option synthInstance.maxSize 4096 in
 /-- **The readout of the comparison law with adaptive final bases is the adaptive Born law of the
 circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §6, lines 441–449, with the final bases
 chosen from earlier outcomes as in line 441). Let the protocol `Pr` and the pair states `ρ` be as
-in `pushforward_readFin_cliffProtocolOn`, the initial pair `j` encoding a matrix `σin j`. Let the
+in `fiberWeight_readFin_cliffProtocolOn`, the initial pair `j` encoding a matrix `σin j`. Let the
 read-outs `o` be reduced, each final read-out to the component of the basis that
 `adaptRule χ d.finalBasis` assigns on `o` to its block. Then pushing this law forward along the
 readout `readFin` of the data blocks gives the adaptive Born law `adaptBorn` of the output
 `U σ U†` of `Cl` on `σ = pairTensor σin`, read in the bases of `χ`: on the read-outs `o` with
 `readFin o = y` the bases are those of `χ y`, and the law of the read-outs in fixed bases is the
-Born law of the circuit (`pushforward_readFin_cliffProtocolOn`). -/
-theorem pushforward_readFin_adaptRule (hBd : 0 < 2 * Np)
+Born law of the circuit (`fiberWeight_readFin_cliffProtocolOn`). -/
+theorem fiberWeight_readFin_adaptRule (hBd : 0 < 2 * Np)
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode H))))
     (σin : Fin Np → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
       (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
@@ -172,7 +172,7 @@ theorem pushforward_readFin_adaptRule (hBd : 0 < 2 * Np)
     (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData)
     (χ : (Fin (2 * Np) → (cssLogPiv (hgpEngineCode H) → F2) ×
       (cssLogPiv (hgpEngineCode H) → F2)) → Fin (2 * Np) → Bool) :
-    pushforward (readFin hB Pr.rounds) (fun o => ppPush (sigmaTensor ρ) (fun x z =>
+    fiberWeight (readFin hB Pr.rounds) (fun o => ppPush (sigmaTensor ρ) (fun x z =>
       fun m : finData hB Pr.rounds =>
         LogicalCSS.selPair (adaptRule hB Pr.rounds χ d.finalBasis o m.val.2)
           ((Pr.physSpec hinj d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
@@ -181,12 +181,12 @@ theorem pushforward_readFin_adaptRule (hBd : 0 < 2 * Np)
             (bitPairVec x z) m.val.2)) o) =
       adaptBorn (cliffWord Cl * pairTensor σin * (cliffWord Cl)ᴴ) χ := by
   funext y
-  have hb := congrFun (pushforward_readFin_cliffProtocolOn hB hBd Cl σin Pr ρ hρg hρin hframe
+  have hb := congrFun (fiberWeight_readFin_cliffProtocolOn hB hBd Cl σin Pr ρ hρg hρin hframe
     htele hlink hi₁ hi₂ hinj { d with finalBasis := extData (χ y) d.finalBasis }) y
   have e : (fun i => extData (χ y) d.finalBasis (dataBlock hB i)) = χ y :=
     funext fun i => extData_dataBlock hB _ _ i
   refine Eq.trans ?_ (hb.trans (congrArg (fun b => cliffLawOn (pairTensor σin) b Cl y) e))
-  unfold pushforward
+  unfold fiberWeight
   refine Finset.sum_congr rfl fun o ho => ?_
   simp only [adaptRule, (Finset.mem_filter.1 ho).2]
   rfl
@@ -292,7 +292,7 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
               (cssLogPiv (hgpEngineCode (F.H m)) → F2)) → Fin (2 * Np) → Bool)
             (rk : Fin (2 * Np) → ℕ), CausalBlocks χ rk →
             tvDist
-              (pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
+              (fiberWeight (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
                   (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB inp Cl).rounds)
                 (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp
                     hB inp Cl).physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
@@ -356,9 +356,9 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
         pairBudgetExp W m B hNp hB inp Cl).rounds) (CliffCompile.finData_occ hB _ _) hχP
       (fun k => cliffLogAct (F.H m) (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
       (fun _ _ hv => logRead_prod_cssCliffFrame _ hv) _ _ hσM w hw κP hκ0 hκ1 hq).2
-    rw [← CliffCompile.pushforward_readFin_adaptRule hB hBd Cl _ _ _ (fun k => ?_)
+    rw [← CliffCompile.fiberWeight_readFin_adaptRule hB hBd Cl _ _ _ (fun k => ?_)
       (fun j => ?_) rfl rfl rfl rfl rfl (CnotCompile.injective_init hB) d χ]
-    · exact (tvDist_pushforward_le _ _ _).trans hb
+    · exact (tvDist_fiberWeight_le _ _ _).trans hb
     · have hk : Fin.castAdd Np k ∉ Mg.map (Fin.natAddEmb (2 * (compileCliff hBd Cl).length)) := by
         simp only [Finset.mem_map, Fin.natAddEmb_apply, not_exists, not_and]
         exact fun j _ h => by simp [Fin.ext_iff] at h; omega
@@ -372,7 +372,7 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
       · rw [ite_eq_right (mt hj'.1 hj), ite_eq_right hj, hprep, CSSProtocol.cliffPrep,
           Fin.append_right]
         exact (cssRho_pairCode_cssInCode _ _ _).trans (congrArg _ (cssRho_logInPair _ _))
-  · refine (tvDist_le_one (isProbDist_pushforward _ ?_) (isProbDist_adaptBorn
+  · refine (tvDist_le_one (isProbDist_fiberWeight _ ?_) (isProbDist_adaptBorn
       (isDensity_unitary_conj (CliffordCircuit.toMatrix_mem_unitaryGroup _)
         (isDensity_pairTensor hσd)) hχ)).trans (not_lt.1 hε1)
     exact Spec.isProbDist_physAdaptLawIn _ _ _ _ _ _ hχP _ _
@@ -451,7 +451,7 @@ theorem exists_protocol_of_cliffordCircuit_of_magicSupply (F : SingleShotCSSFami
             (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB inp
               Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
-              (pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
+              (fiberWeight (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
                   (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB inp Cl).rounds)
                 (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp
                     hB inp Cl).physSpec (CnotCompile.injective_init hB) d).physLawIn

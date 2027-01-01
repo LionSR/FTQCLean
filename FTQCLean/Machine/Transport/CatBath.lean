@@ -35,7 +35,7 @@ section Register
 
 /-- Insert fresh zero ancillas and let a matrix act on them alone. -/
 def attach (Q : Type) [Fintype Q] [DecidableEq Q] :
-    Quantum.Op U →ₗ[ℂ] Matrix (Q ⊕ U → F2) (Q → F2) ℂ where
+    QubitOp U →ₗ[ℂ] Matrix (Q ⊕ U → F2) (Q → F2) ℂ where
   toFun P := Matrix.of fun w d => if (fun q => w (.inl q)) = d
     then P (fun u => w (.inr u)) 0 else 0
   map_add' M N := by ext; simp; split <;> simp
@@ -164,7 +164,7 @@ end Combine
 
 section Coefficients
 
-theorem attach_input (G : Quantum.Op (W U s)) (v : (Q → F2) → ℂ) :
+theorem attach_input (G : QubitOp (W U s)) (v : (Q → F2) → ℂ) :
     attach Q G *ᵥ v =
       input (fun z u => (G *ᵥ vacuum) (Sum.elim u z)) v := by
   funext w
@@ -176,8 +176,8 @@ theorem attach_input (G : Quantum.Op (W U s)) (v : (Q → F2) → ℂ) :
     input, vacuum_apply, he, ite_mul, zero_mul, mul_ite, mul_zero, mul_one,
     Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
-theorem contract_eq (G : Quantum.Op (W U s))
-    (M : Quantum.Op (Wire Q U (Record U s))) (y : U → F2) (z : Record U s → F2) :
+theorem contract_eq (G : QubitOp (W U s))
+    (M : QubitOp (Wire Q U (Record U s))) (y : U → F2) (z : Record U s → F2) :
     acquire Q y z * (M * attach Q G) =
       contract (fun z u => (G *ᵥ vacuum) (Sum.elim u z)) y z M := by
   apply Matrix.mulVecLin_injective
@@ -227,19 +227,19 @@ theorem execute_gram (hl : ∀ t, (L t).numMeas = 0)
     exact ⟨gram_mul_le h (gram_mul_le (hg 0) hl'.le),
       fun a => gram_mul (g a) (gram_mul (hu a 0) hl')⟩
 
-theorem envBlock_right (M : Joint U E) (D : Quantum.Op U) (i j : E) :
+theorem envBlock_right (M : Joint U E) (D : QubitOp U) (i j : E) :
     envBlock (M * (D ⊗ₖ 1)) i j = envBlock M i j * D := by
   ext x y
   simp [envBlock, Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, mul_ite]
 
 theorem execute_blocks (Z : Fin n → Finset U)
     (hs : ∀ t i j, (envBlock (P t) i j).IsSupportedOn (Z t))
-    {S : Submodule ℂ (Quantum.Op U)}
-    (h : ∀ H : Fin n → Quantum.Op U, (∀ t, (H t).IsSupportedOn (Z t)) →
+    {S : Submodule ℂ (QubitOp U)}
+    (h : ∀ H : Fin n → QubitOp U, (∀ t, (H t).IsSupportedOn (Z t)) →
       (evolve fun t => H t * zeroOp (L t)) ∈ S)
     (i j : E) : envBlock (execute L P) i j ∈ S := by
   have hx := Quantum.envBlock_evolve (fun t => P t * (zeroOp (L t) ⊗ₖ 1))
-    (fun t V => ∃ M : Quantum.Op U, M.IsSupportedOn (Z t) ∧ V = M * zeroOp (L t))
+    (fun t V => ∃ M : QubitOp U, M.IsSupportedOn (Z t) ∧ V = M * zeroOp (L t))
     (fun t a b => ⟨_, hs t a b, envBlock_right _ _ _ _⟩) (S := S) 1 1
     (fun M hM => ?_) i j
   · simpa only [execute, Matrix.one_mul, Matrix.mul_one] using hx
@@ -247,7 +247,7 @@ theorem execute_blocks (Z : Fin n → Finset U)
     rw [Matrix.one_mul, Matrix.mul_one, funext he]
     exact h H hH
 
-theorem cascade_eq (H : Fin n → Quantum.Op U) (v : (U → F2) → ℂ) :
+theorem cascade_eq (H : Fin n → QubitOp U) (v : (U → F2) → ℂ) :
     (evolve fun t => H t * zeroOp (L t)) *ᵥ v = cascade L H v := by
   induction n generalizing v with
   | zero => exact Matrix.one_mulVec v
@@ -282,7 +282,7 @@ def factory : Joint (W U s) E :=
 one common set of faulty locations. -/
 theorem factory_span (G : Finset (Loc U (s + 1)))
     (hs : ∀ c i j, (envBlock (P c) i j).IsSupportedOn (area p c G)) (i j : E) :
-    envBlock (factory p τ P) i j ∈ Submodule.span ℂ {V : Quantum.Op (W U s) |
+    envBlock (factory p τ P) i j ∈ Submodule.span ℂ {V : QubitOp (W U s) |
       ∃ H : Faults U s, Supported p G H ∧ V *ᵥ vacuum = prepared p τ H} := by
   apply execute_blocks _ _ (fun t => area p (finSuccEquiv (s + 1) t) G) (fun t => hs _)
   intro H hH

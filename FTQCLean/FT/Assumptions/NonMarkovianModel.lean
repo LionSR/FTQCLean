@@ -759,18 +759,18 @@ omit [CStarAlgebra A] in
 /-- A location of the circuit contains at most `K` fine-grained locations per (time step, term). -/
 theorem card_block_fineLoc_le {Loc : Type*} [DecidableEq Loc] (cloc : ℕ → Fin (r + 1) → Loc)
     {D K : ℕ} (hDK : 1 ≤ D * K) (L : Loc) :
-    #(FaultPathExpansion.block (fineLoc cloc D K) L) ≤ K * locCount cloc D L := by
+    #(Fintype.fiber (fineLoc cloc D K) L) ≤ K * locCount cloc D L := by
   have hK : 0 < K := Nat.pos_of_ne_zero fun h => by simp [h] at hDK
   refine card_le_mul_card_image_of_maps_to
     (f := fun k : Fin (D * K * (r + 1)) => (fstep r (D * K) k / K, slot r k)) ?_ K ?_
   · intro k hk
-    rw [FaultPathExpansion.mem_block] at hk
+    rw [Fintype.mem_fiber] at hk
     simp only [mem_filter, mem_product, mem_range, mem_univ, and_true]
     refine ⟨?_, hk⟩
     rw [Nat.div_lt_iff_lt_mul hK]
     exact fstep_lt k hDK
   · intro p _
-    have hsub : ∀ k ∈ (FaultPathExpansion.block (fineLoc cloc D K) L).filter
+    have hsub : ∀ k ∈ (Fintype.fiber (fineLoc cloc D K) L).filter
         (fun k : Fin (D * K * (r + 1)) => (fstep r (D * K) k / K, slot r k) = p),
         fstep r (D * K) k ∈ Ico (p.1 * K) (p.1 * K + K) := by
       intro k hk
@@ -824,7 +824,7 @@ fine-grained locations is at most `m_L η e^{η / K}` (eqs. (15.52)-(15.54)). -/
 theorem sum_fineX_sub_one_le [Nontrivial A] {Loc : Type*} [DecidableEq Loc]
     (cloc : ℕ → Fin (r + 1) → Loc) {D K : ℕ} (hD : 1 ≤ D) (hK : 1 ≤ K) {η : ℝ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) D, ‖h a s‖ ≤ η) (L : Loc) :
-    ∑ k ∈ FaultPathExpansion.block (fineLoc cloc D K) L, ‖fineX h D K k - 1‖ ≤
+    ∑ k ∈ Fintype.fiber (fineLoc cloc D K) L, ‖fineX h D K k - 1‖ ≤
       locCount cloc D L * η * Real.exp (η / K) := by
   have hDK : 1 ≤ D * K := Nat.one_le_iff_ne_zero.mpr (by positivity)
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, by positivity⟩)
@@ -839,10 +839,10 @@ theorem sum_fineX_sub_one_le [Nontrivial A] {Loc : Type*} [DecidableEq Loc]
     refine (norm_stepExp_sub_one_le _ hΔ0).trans ?_
     have h1 : Δ * ‖h (slot r k) (ftime r D K k)‖ ≤ Δ * η := mul_le_mul_of_nonneg_left hhk hΔ0
     exact mul_le_mul h1 (Real.exp_le_exp.mpr h1) (Real.exp_pos _).le (by positivity)
-  calc ∑ k ∈ FaultPathExpansion.block (fineLoc cloc D K) L, ‖fineX h D K k - 1‖
-      ≤ ∑ _k ∈ FaultPathExpansion.block (fineLoc cloc D K) L, Δ * η * Real.exp (Δ * η) :=
+  calc ∑ k ∈ Fintype.fiber (fineLoc cloc D K) L, ‖fineX h D K k - 1‖
+      ≤ ∑ _k ∈ Fintype.fiber (fineLoc cloc D K) L, Δ * η * Real.exp (Δ * η) :=
         sum_le_sum fun k _ => hterm k
-    _ = #(FaultPathExpansion.block (fineLoc cloc D K) L) * (Δ * η * Real.exp (Δ * η)) := by
+    _ = #(Fintype.fiber (fineLoc cloc D K) L) * (Δ * η * Real.exp (Δ * η)) := by
         rw [sum_const, nsmul_eq_mul]
     _ ≤ (K * locCount cloc D L : ℕ) * (Δ * η * Real.exp (Δ * η)) := by
         gcongr

@@ -17,7 +17,7 @@ Lemma 5). This file restates the property on vectors. The state left by a record
 the pure state of its branch operator applied to `|0…0⟩` (`Frag.recState_eq_vecMulVec`): every
 location records at most one outcome, so exactly one record of the flat circuit is coarse-grained
 to it when its branch operator is not zero (`Noiseless.sum_branchOp_conj`, the matrix form of
-`Noiseless.sum_nsq_branchOp`). The preparation property is then a statement about the reduced
+`Noiseless.sum_vecNormSq_branchOp`). The preparation property is then a statement about the reduced
 states of the corrected branch vectors (`OutCirc.prepares_iff`), the form in which the reduced
 states of encoded states (`Noiseless.EncState.outTrace_eq`) apply.
 
@@ -40,7 +40,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- **The branches of a flat circuit with given outcomes per position**: the conjugates of a
 matrix `ρ` by the branch operators of the records whose outcomes per position are `u` add up to
-its conjugate by the branch operator per position (the matrix form of `sum_nsq_branchOp`). -/
+its conjugate by the branch operator per position (the matrix form of `sum_vecNormSq_branchOp`). -/
 theorem sum_branchOp_conj (c : _root_.FlatCircuit Q) (u : ℕ → F2)
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
     ∑ r with ∀ n < c.length, posRecord c r n = u n,
@@ -135,7 +135,8 @@ theorem recState_eq_vecMulVec (s : P.Loc → F2) :
     P.recState s =
       vecMulVec (P.locOp s *ᵥ Pi.single 0 1) (star (P.locOp s *ᵥ Pi.single 0 1)) := by
   rw [recState, filter_congr fun r _ => P.locRecord_eq_iff r s, Noiseless.sum_branchOp_conj,
-    ← locOp_eq_posOp, ρ₀, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
+    ← locOp_eq_posOp, Matrix.pureProj, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
+      Matrix.star_mulVec]
 
 end Frag
 

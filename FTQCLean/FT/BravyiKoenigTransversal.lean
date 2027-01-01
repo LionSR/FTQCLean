@@ -38,10 +38,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- **Transversal gates preserve supports.** Conjugation by a product `⨂ᵢ uᵢ` of single-qubit
 unitaries maps every operator supported on `S` to one supported on `S`. -/
 theorem isSupportedOn_piKron_conj (u : ι → Matrix F2 F2 ℂ) (hu : ∀ i, u i * (u i)ᴴ = 1)
-    {A : Op ι} {S : Finset ι} (hA : A.IsSupportedOn S) :
+    {A : QubitOp ι} {S : Finset ι} (hA : A.IsSupportedOn S) :
     (piKron u * A * (piKron u)ᴴ).IsSupportedOn S := by
-  set R : Op ι := piKron fun i => if i ∈ S then u i else 1
-  set C : Op ι := piKron fun i => if i ∈ Finset.univ \ S then u i else 1
+  set R : QubitOp ι := piKron fun i => if i ∈ S then u i else 1
+  set C : QubitOp ι := piKron fun i => if i ∈ Finset.univ \ S then u i else 1
   have hRC : piKron u = R * C := by
     rw [piKron_mul]
     congr 1

@@ -109,7 +109,7 @@ theorem prob_logicalFail_of_spread_le_cluster (P : DistProblem C O Q) (τ : C �
     (hw : IsLocalStochastic w fun _ => p) {κ : Finset Loc → X → ℝ} (hκ0 : ∀ ω x, 0 ≤ κ ω x)
     (hκ1 : ∀ ω, ∑ x, κ ω x = 1) (vec : Finset Loc → X → ExtLoc Q C S T → F2)
     (sp : Loc → Finset (Bit Q C T))
-    (hsp : ∀ ω x, F2.support (bitVec P.H τ (vec ω x)) ⊆ eventFaultPath sp ω) {m K : ℕ}
+    (hsp : ∀ ω x, F2.support (bitVec P.H τ (vec ω x)) ⊆ ω.biUnion sp) {m K : ℕ}
     (hm0 : 0 < m) (hm : ∀ l, #(sp l) ≤ m) (hK : ∀ b, #(univ.filter fun l => b ∈ sp l) ≤ K)
     (hp0 : 0 ≤ p) (hp1 : (K : ℝ) * p ≤ 1) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     (hpq : spRate K m p ≤ q ^ (12 * max c 2 + 1))

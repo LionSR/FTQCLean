@@ -31,9 +31,6 @@ variable {ι X κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableE
     {U : Matrix (ι → X) (ι → X) ℂ}
     {Q : QCode (ι → X)} {C : κ → Matrix (ι → X) (ι → X) ℂ}
 
-/-- Input sites where the measured word differs from a reference. -/
-def failures (x y : ι → X) : Finset ι := univ.filter fun i => x i ≠ y i
-
 private noncomputable def tilt (U : Matrix (ι → X) (ι → X) ℂ) (x : ι → X)
     (a : ℝ) (S : Finset ι) : Matrix (ι → X) (ι → X) ℂ :=
   U * diagonal (fun y => (a : ℂ) ^ (failures x y ∩ S).card) * Uᴴ

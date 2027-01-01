@@ -56,7 +56,8 @@ theorem vK_of_lt_seven {Q : Type} (q : Q) (i : Fin 7) : vK q i.val = .prep (q, d
 that of any other outcome. -/
 theorem exists_prep_label {Q : Type} [Fintype Q] [DecidableEq Q] {q : Q} :
     ∀ b : QK Q, b = .prep q → ∃ e : F2 → b.op.O, ∀ (m : Q → F2) (x : F2),
-      b.op.gate m (e x) = place1 q (ket0bra x) ∧ ∀ o, b.op.upd m (e x) = b.op.upd m o
+      b.op.gate m (e x) = place1 q (Matrix.single (0 : F2) x
+        (1 : ℂ)) ∧ ∀ o, b.op.upd m (e x) = b.op.upd m o
   | _, rfl => ⟨id, fun _ _ => ⟨rfl, fun _ => rfl⟩⟩
 
 set_option synthInstance.maxSize 256 in
@@ -73,7 +74,7 @@ theorem rank_one_prep {Q Eb : Type} [Fintype Q] [DecidableEq Q] [Fintype Eb] [De
       G * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s))) :
     (∃ A0 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
       G * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s)) =
-        place1 q (ket0bra x) ⊗ₖ A0) ∧
+        place1 q (Matrix.single (0 : F2) x (1 : ℂ)) ⊗ₖ A0) ∧
     ∀ t, f ≤ t → ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt t)) *
       (G * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s))) =
       G * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s)) := by
@@ -88,7 +89,7 @@ theorem rank_one_prep {Q Eb : Type} [Fintype Q] [DecidableEq Q] [Fintype Eb] [De
   refine ⟨?_, fun t ht => ?_⟩
   · obtain ⟨A0, hA0⟩ := eq_single_kronecker_of_proj hloc
       (by rw [← Matrix.mul_assoc, hZG]) hin
-    exact ⟨A0, by rw [hA0, ket0bra_eq_single]⟩
+    exact ⟨A0, by rw [hA0]⟩
   · conv_lhs => rw [← hout]
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← mul_kronecker_mul, Matrix.one_mul, place1_mul,
       (cB Eb e₀).filt_mono _ _ ht, hout]
@@ -145,7 +146,7 @@ theorem rect_prep (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q :
     ∃ (x : F2) (A' : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ),
       (A.decRect e₀ r (A.procCut F')).op j 0 p *
         ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
-        place1 q (ket0bra x) ⊗ₖ A' := by
+        place1 q (Matrix.single (0 : F2) x (1 : ℂ)) ⊗ₖ A' := by
   have hblk : A.blk j = {q} := by rw [blk, hk]; rfl
   have hg : gLen (A.kind j) = 92 := by rw [hk]; rfl
   have hlen : (A.kind j).len = 318 := by rw [hk]; rfl

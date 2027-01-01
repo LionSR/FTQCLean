@@ -45,15 +45,11 @@ variable {ι κ J A : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [Decidabl
 
 /-! ### One qubit -/
 
-/-- The Pauli operators `X ^ a * Z ^ b` of one qubit. -/
-def pauli (q : F2 × F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun t s => if t = s + q.1 then (-1) ^ (q.2 * s).val else 0
-
 /-- The operator with the given coefficients. -/
-def op (v : F2 × F2 → ℂ) : Matrix F2 F2 ℂ := ∑ q, v q • pauli q
+def op (v : F2 × F2 → ℂ) : Matrix F2 F2 ℂ := ∑ q, v q • xzMat q.1 q.2
 
 /-- The coefficients of an operator. -/
-noncomputable def coef (K : Matrix F2 F2 ℂ) (q : F2 × F2) : ℂ := ((pauli q)ᴴ * K).trace / 2
+noncomputable def coef (K : Matrix F2 F2 ℂ) (q : F2 × F2) : ℂ := ((xzMat q.1 q.2)ᴴ * K).trace / 2
 
 theorem op_coef (K : Matrix F2 F2 ℂ) : op (coef K) = K := by
   have h10 : ¬ (1 : F2) = 0 := by decide
@@ -63,24 +59,10 @@ theorem op_coef (K : Matrix F2 F2 ℂ) : op (coef K) = K := by
   have v0 : (0 : F2).val = 0 := rfl
   ext t s
   simp only [op, coef, Matrix.sum_apply, Matrix.smul_apply, Fintype.sum_prod_type, F2.sum_eq,
-    Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, pauli, Matrix.of_apply,
+    Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, xzMat, Matrix.of_apply,
     smul_eq_mul]
   rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
     simp [h10, h01, h11, v0, v1] <;> ring
-
-theorem conjTranspose_pauli_mul (q : F2 × F2) : (pauli q)ᴴ * pauli q = 1 := by
-  have h10 : ¬ (1 : F2) = 0 := by decide
-  have h01 : ¬ (0 : F2) = 1 := by decide
-  have h11 : (1 : F2) + 1 = 0 := by decide
-  have v1 : (1 : F2).val = 1 := rfl
-  have v0 : (0 : F2).val = 0 := rfl
-  obtain ⟨a, b⟩ := q
-  ext t s
-  simp only [Matrix.mul_apply, F2.sum_eq, conjTranspose_apply, pauli, Matrix.of_apply,
-    Matrix.one_apply]
-  rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [h10, h01, h11, v0, v1]
 
 /-- The Kraus operators of a channel of one qubit. -/
 def IsKrausFamily (K : J → Matrix F2 F2 ℂ) : Prop := ∑ j, (K j)ᴴ * K j = 1
@@ -99,7 +81,7 @@ def err (ω : ι → F2 × F2) : Symp ι F2 := Symp.mk (fun i => (ω i).1) fun i
 noncomputable def mat (v : Symp ι F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   Pauli.toMatrix (GenPauli.ofSymp v : Pauli ι)
 
-theorem piKron_pauli (ω : ι → F2 × F2) : piKron (fun i => pauli (ω i)) = mat (err ω) := by
+theorem piKron_pauli (ω : ι → F2 × F2) : piKron (fun i => xzMat (ω i).1 (ω i).2) = mat (err ω) := by
   ext t s
   rw [piKron_apply, mat, Pauli.toMatrix_apply]
   by_cases h : t = s + fun i => (ω i).1
@@ -259,13 +241,13 @@ theorem normalized_vec {M : κ → Pauli ι} (hH : ∀ k, (M k).IsHermitian)
 
 theorem isKrausFamily_pauliFamily [DecidableEq J] (j₀ : J) (q : F2 × F2) :
     IsKrausFamily fun j => op (pauliFamily j₀ q j) := by
-  have h1 : op (Pi.single q 1) = pauli q := by
+  have h1 : op (Pi.single q 1) = xzMat q.1 q.2 := by
     unfold op
     rw [sum_eq_single_of_mem q (mem_univ _) fun x _ hx => by simp [hx]]
     simp
   unfold IsKrausFamily pauliFamily
   rw [sum_eq_single_of_mem j₀ (mem_univ _) fun j _ hj => by simp [hj, op]]
-  simp only [ite_true, h1, conjTranspose_pauli_mul]
+  simp only [ite_true, h1, conjTranspose_xzMat_mul_self]
 
 /-! ### Good sets of errors -/
 

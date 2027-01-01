@@ -26,7 +26,7 @@ namespace Timed
 
 open Relay (RowIndex)
 open Route (marks corner)
-open Bell.LastPulse (weight corner_seen)
+open Bell.LastPulse (corner_seen)
 open Calendar (instant idOf jobTime beginAt)
 
 namespace Strike
@@ -38,11 +38,11 @@ theorem experiment (n : ℕ) :
       let f := Basis.Strike.path K r hk i
       let S := draw hk K r i ((Pad.choose n).bits x)
       instant hk (key hk K r i) + 1 = start K r ∧
-      IsLocalStochastic (pathLaw f (weight p)) (fun _ => p) ∧
-      (∑ t, weight p true * S.weight t) = p ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
+      (∑ t, bernoulliWeight p true * S.weight t) = p ∧
       S.Ensures (fun v => Basis.input hk v ∉ surfRegCode (Pad.width n + 1) (K + 1)) ∧
       ∀ {Y : Type} [DecidableEq Y] (P : Logical.Circuit n Y k),
-        (∀ ω, Implements f marks x hk P ω) ∧ outputLaw f marks x hk P (weight p) =
+        (∀ ω, Implements f marks x hk P ω) ∧ outputLaw f marks x hk P (bernoulliWeight p) =
           P.law (Logical.ket x) := by
   obtain ⟨K, r, good⟩ := choose_clear (Pad.width n) k 1
   refine ⟨K, r, ?_⟩
@@ -59,7 +59,7 @@ theorem experiment (n : ℕ) :
   unfold outputLaw
   rw [Fintype.sum_bool, ideal _ _ x hk P (ok true),
     ideal _ _ x hk P (ok false), ← add_mul]
-  simp [Bell.LastPulse.weight]
+  simp [bernoulliWeight]
 
 end Strike
 

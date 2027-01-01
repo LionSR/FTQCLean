@@ -97,7 +97,7 @@ theorem compiled_threshold {N₀ cR p : ℝ} (hN₀ : 0 ≤ N₀) (hcR : 0 ≤ c
         (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
         ∀ {n k s : ℕ} {Loc Ω Y : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
           [Fintype Y] [DecidableEq Y] (path : Ω → Finset Loc) (μ : Ω → ℝ),
-          (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
+          (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) (fun _ => p) →
           ∀ (P : Circuit n Y k) (select : Act (n + 1) → Fin s)
             (D : Table path p N₀ (cR * cost p d) (d - 1) r (8 * k) s),
             8 * k * s ≤ N → Table.Live D μ →

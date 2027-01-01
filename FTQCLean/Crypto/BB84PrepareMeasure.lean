@@ -166,14 +166,6 @@ theorem krausMap_vecMulVec {α β : Type} [Fintype α] (K : KrausFamily α β) (
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
 
-/-- The projector onto a product vector is the Kronecker product of the projectors. -/
-theorem vecMulVec_prodVec {P Q : Type} (x : P → ℂ) (y : Q → ℂ) :
-    vecMulVec (prodVec x y) (star (prodVec x y)) =
-      vecMulVec x (star x) ⊗ₖ vecMulVec y (star y) := by
-  ext p q
-  simp only [vecMulVec_apply, prodVec, Pi.star_apply, star_mul', kroneckerMap_apply]
-  ring
-
 /-- **Eve's attack on Bob's half**: the Kraus map `K` acts on the second factor, the identity on
 the first. -/
 def onSecond {A B C : Type} [Fintype A] [DecidableEq A] (K : KrausFamily B C) :
@@ -216,7 +208,7 @@ theorem aliceMeasure_op_mulVec_onSecond {C : Type} [Fintype C] [DecidableEq C]
     (β : ι → Bool) (K : Matrix C (ι → F2) ℂ) (a : ι → F2) :
     (vecMulVec (Pi.single a 1) (bbState β a) ⊗ₖ (1 : Matrix C C ℂ)) *ᵥ
         (((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ K) *ᵥ phiPlus (ι → F2)) =
-      prodVec (Pi.single a 1) (amp (ι → F2) • (K *ᵥ bbState β a)) := by
+      kronVec (Pi.single a 1) (amp (ι → F2) • (K *ᵥ bbState β a)) := by
   have h1 : ((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ K) *ᵥ phiPlus (ι → F2) =
       fun p => amp (ι → F2) * K p.2 p.1 := by
     funext ⟨u, c⟩
@@ -228,7 +220,7 @@ theorem aliceMeasure_op_mulVec_onSecond {C : Type} [Fintype C] [DecidableEq C]
   rw [h1]
   funext ⟨x, c⟩
   simp only [mulVec, dotProduct, kroneckerMap_apply, vecMulVec_apply, Matrix.one_apply,
-    Fintype.sum_prod_type, prodVec, Pi.smul_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Fintype.sum_prod_type, kronVec, Pi.smul_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
     ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum]
   refine Finset.sum_congr rfl fun u _ => ?_
   ring
@@ -256,7 +248,7 @@ theorem aliceMeasure_map_onSecond_map_phiPlus {C : Type} [Fintype C] [DecidableE
         (((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ Att.op j) *ᵥ phiPlus (ι → F2)))) = _
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [aliceMeasure_op_mulVec_onSecond, vecMulVec_prodVec]
+  simp only [aliceMeasure_op_mulVec_onSecond, vecMulVec_kronVec]
   have hs : star (Pi.single a (1 : ℂ) : (ι → F2) → ℂ) = Pi.single a 1 := by
     funext x
     simp [Pi.single_apply, apply_ite star]

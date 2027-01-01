@@ -124,12 +124,12 @@ theorem cxProd_routePairs {a b : W} {l : List W} (h : (a :: b :: l).Nodup) :
   simp only [Function.comp_apply, fanMap, h5, ↓reduceIte]
   by_cases hw : w ∈ l
   · have hwb : w ≠ b := fun h => hb (h ▸ hw)
-    simp only [hw, List.mem_cons_of_mem _ hw, ↓reduceIte, cxMap, Function.update_of_ne hwb]
+    simp only [hw, List.mem_cons_of_mem _ hw, ↓reduceIte, F2.cnotMap, Function.update_of_ne hwb]
     rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
   · by_cases hwb : w = b
     · subst hwb
-      simp [cxMap, hw]
-    · simp [cxMap, hw, hwb]
+      simp [F2.cnotMap, hw]
+    · simp [F2.cnotMap, hw, hwb]
 
 end Pairs
 

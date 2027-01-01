@@ -183,7 +183,7 @@ theorem prepFirst_waitProg (S : Set R) (lab : α → L) (e : α → R) (l : List
 /-- `PrepFirst` of a concatenation of programs each of which prepares before use from `S`. -/
 theorem prepFirst_append' {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S P)
     (hP' : PrepFirst S P') : PrepFirst S (P ++ P') :=
-  prepFirst_append hP (PrepFirst.mono Set.subset_union_left hP')
+  PrepFirst.append hP (PrepFirst.mono Set.subset_union_left hP')
 
 theorem prepFirst_ite {S : Set R} {p : Prop} [Decidable p] {P : List (L × Op R)}
     (h : p → PrepFirst S P) : PrepFirst S (if p then P else []) := by
@@ -443,6 +443,10 @@ theorem period_mul_add_two_lt (k : Fin Nt) : E.chain.start + E.chain.period * k 
   have h3 := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
   rw [mul_add, mul_one] at h3
   omega
+
+/-- The round of the Bell measurement of gate `k`. -/
+def bellRound (k : Fin Nt) : Fin T :=
+  ⟨E.chain.start + E.chain.period * k + 2, E.period_mul_add_two_lt k⟩
 
 /-- Block `i` is measured transversally at the round boundary `t`. -/
 def KillAt (t : ℕ) (i : Fin B) : Prop :=

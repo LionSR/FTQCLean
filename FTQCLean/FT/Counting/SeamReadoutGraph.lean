@@ -477,22 +477,22 @@ theorem obs_links (h : History P S O T) :
 
 /-- The seam reports of round `0` add up to the observable plus the announced parity. -/
 theorem sum_rep_zero (h : History P S O T) (s : S → F2) :
-    ∑ r, rep M h s 0 (.inr r) = obs M (links h) + bit s := by
+    ∑ r, rep M h s 0 (.inr r) = obs M (links h) + F2.parity s := by
   simp only [rep, acc_zero, Pi.add_apply, Model.word, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-    Sum.elim_inr, History.flip, sum_add_distrib, obs_links, bit]
+    Sum.elim_inr, History.flip, sum_add_distrib, obs_links, F2.parity]
   rw [M.parity]
 
 /-- **Two histories with the same record**: the observable of the difference of their link sets
 is the sum of their announced parities. -/
 theorem bit_add_bit_eq_obs {h k : History P S O T} {s u : S → F2}
     (e : ∀ i c, rep M h s i c = rep M k u i c) :
-    obs M (links h ∆ links k) = bit s + bit u := by
+    obs M (links h ∆ links k) = F2.parity s + F2.parity u := by
   have e0 : ∑ r, rep M h s 0 (.inr r) = ∑ r, rep M k u 0 (.inr r) :=
     sum_congr rfl fun r _ => e 0 (.inr r)
   rw [sum_rep_zero, sum_rep_zero] at e0
   rw [obs_symmDiff]
   have h2 : (2 : F2) = 0 := by decide
-  linear_combination e0 + (obs M (links k) - bit s) * h2
+  linear_combination e0 + (obs M (links k) - F2.parity s) * h2
 
 /-! ### Distance and the decoder -/
 
@@ -523,7 +523,7 @@ open Classical in
 of least cost. -/
 theorem exists_decode (h : History P S O T) (s : S → F2) :
     ∃ (h' : History P S O T) (s' : S → F2), tape M h' s' = tape M h s ∧
-      decode M (tape M h s) = bit s' ∧ ∀ k u, tape M k u = tape M h s → h'.cost ≤ k.cost := by
+      decode M (tape M h s) = F2.parity s' ∧ ∀ k u, tape M k u = tape M h s → h'.cost ≤ k.cost := by
   have hx : ∃ n, ∃ (h' : History P S O T) (s' : S → F2),
       tape M h' s' = tape M h s ∧ h'.cost = n := ⟨_, h, s, rfl, rfl⟩
   obtain ⟨hs', hc'⟩ := Classical.choose_spec (Classical.choose_spec (Nat.find_spec hx))
@@ -544,7 +544,7 @@ theorem Graph.witnessed {Loc Ω : Type*} {path : Ω → Finset Loc} {d : ℕ}
     (h : Ω → History P S O T) (s : Ω → S → F2) (hloc : ∀ ω, (links (h ω)).map emb ⊆ path ω)
     {p : ℝ} (hp : 0 ≤ p) (hr : 5 * (2 * Real.sqrt p) < 1) :
     SurfaceComputation.Witnessed path (fun _ => p) (univ.map emb)
-      (fun ω => decode M (tape M (h ω) (s ω)) ≠ bit (s ω))
+      (fun ω => decode M (tape M (h ω) (s ω)) ≠ F2.parity (s ω))
       (SurfaceComputation.walkBound (Fintype.card (Lab P S O T)) 5 (min d (T + 1)) p) := by
   classical
   have hp1 : p ≤ 1 := by nlinarith [Real.sq_sqrt hp, Real.sqrt_nonneg p]

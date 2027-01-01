@@ -123,11 +123,12 @@ theorem norm_sum_cover_fineW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset S
     simp only [mem_filter, mem_univ, true_and]
     exact ⟨fun h1 => ⟨h1 ▸ (mem_filter.1 hF).2, h1⟩, fun h1 => h1.2⟩
   have h2 : ∑ Ω with Q ⊆ Ω, coverWeight M (fun k => supp (loc k)) X Ω =
-      ∑ G : Finset (Fin (1 * K * (r + 1))) with Q ⊆ eventFaultPath (fun k => supp (loc k)) G,
+      ∑ G : Finset (Fin (1 * K * (r + 1))) with Q ⊆ G.biUnion (fun k => supp (loc k)),
         M (G.piecewise (fun k => X k - 1) 1) := by
     rw [← sum_fiberwise_of_maps_to (s := univ.filter fun G : Finset (Fin (1 * K * (r + 1))) =>
-      Q ⊆ eventFaultPath (fun k => supp (loc k)) G) (t := univ.filter fun Ω : Finset S => Q ⊆ Ω)
-      (g := eventFaultPath fun k => supp (loc k)) fun G hG => by simpa using hG]
+      Q ⊆ G.biUnion (fun k => supp (loc k))) (t := univ.filter fun Ω : Finset S => Q ⊆ Ω)
+      (g := fun G : Finset (Fin (1 * K * (r + 1))) => G.biUnion (fun k => supp (loc k))) fun G hG =>
+          by simpa using hG]
     refine sum_congr rfl fun Ω hΩ => ?_
     unfold coverWeight
     refine sum_congr ?_ fun _ _ => rfl
@@ -137,8 +138,8 @@ theorem norm_sum_cover_fineW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset S
   rw [h1, h2]
   refine sum_congr ?_ fun _ _ => rfl
   ext G
-  have h3 : (G.image loc).biUnion supp = eventFaultPath (fun k => supp (loc k)) G := by
-    rw [image_biUnion]; rfl
+  have h3 : (G.image loc).biUnion supp = G.biUnion (fun k => supp (loc k)) := by
+    rw [image_biUnion]
   rw [mem_filter, mem_filter, h3]
 
 /-- **The terms that touch all locations in `Q`**, in the limit of continuous time. -/

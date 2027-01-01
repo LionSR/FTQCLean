@@ -77,7 +77,8 @@ theorem controlled_trim (hn : 0 < n) (hb : 0 < B)
 
 theorem trimmed_bound (hn : 0 < n) (hp : 0 < p) (hp' : p < 1 / 2) (hd : 0 < d)
     (hj : 0 < j) (hb : 0 < B) (h : Controlled (cost d) (log M / n) B v) (u : ℝ) :
-    ∑ i, ‖∑ x, (↑(if beyond d n M u (lost x) then weight (law p) x else 0) : ℂ) *
+    ∑ i, ‖∑ x, (↑(if beyond d n M u (lost x) then DiscreteEntropy.iid (bernoulliWeight p) x else 0)
+        : ℂ) *
       v x i‖ ^ 2 ≤ B * penalty p n d j u := by
   have hw := window hp hp' hd hj hb (controlled_trim hn hb h u)
   rw [div_mul_cancel₀ _ (by positivity)] at hw
@@ -99,7 +100,8 @@ theorem score_tail (C : CapacityCode (erasureChannel α p) n M)
   have : Nonempty (Fin M) := C.isTP_dec.nonempty_target
   let d := Fintype.card α
   let D (x : Fin n → Bool) := Access.restrict C.dec (lost x)
-  let w (x : Fin n → Bool) := if beyond d n M u (lost x) then weight (law p) x else 0
+  let w (x : Fin n → Bool) := if beyond d n M u (lost x) then DiscreteEntropy.iid (bernoulliWeight
+      p) x else 0
   have h := Access.controlled (X := fun _ => α) lost (D := D) (R := log M / n)
     (c := cost d) C.isTP_enc (fun x => Access.restrict_isTP C.isTP_dec (lost x))
     (by rw [Fintype.card_fin,mul_div_cancel₀ _ (by positivity)])

@@ -36,7 +36,7 @@ variable [DecidableEq ι]
 
 /-- Restriction of a physical Pauli to the groups in `D`. -/
 def project (D : Finset β) : Symp ι F2 →ₗ[F2] Symp ι F2 :=
-  Symp.restrict (sites b D : Set ι)
+  Symp.restrict (Fintype.preimage b D : Set ι)
 
 theorem project_inter_blocks (v : Symp ι F2) (E : Finset β) :
     project b (blocks b v ∩ E) v = project b E v := by
@@ -71,13 +71,13 @@ omit [Fintype β] in
 to independent stabilizers on the surviving sites. -/
 theorem nullity_le_stabilizerCount (S : StabCode ι) (hmem : ∀ i, g i ∈ S.hat)
     (hli : LinearIndependent F2 g) (E : Finset β) :
-    rowNullity F2 (project b E ∘ g) univ ≤ S.stabilizerCount (sites b E)ᶜ := by
+    rowNullity F2 (project b E ∘ g) univ ≤ S.stabilizerCount (Fintype.preimage b E)ᶜ := by
   rw [rowNullity.comp_eq F2 g _ hli]
   have hs : span F2 (Set.range g) ≤ S.hat := span_le.2 (by
     rintro _ ⟨i, rfl⟩
     exact hmem i)
   have hp : LinearMap.ker (project b E) ≤
-      (Symp.supported ((sites b E)ᶜ : Finset ι) : Submodule F2 (Symp ι F2)) := by
+      (Symp.supported ((Fintype.preimage b E)ᶜ : Finset ι) : Submodule F2 (Symp ι F2)) := by
     rw [coe_compl]
     exact fun _ hv => Symp.mem_supported_compl_of_restrict_eq_zero (LinearMap.mem_ker.1 hv)
   exact Submodule.finrank_mono (inf_le_inf hs hp)
@@ -86,7 +86,7 @@ theorem nullity_le_stabilizerCount (S : StabCode ι) (hmem : ∀ i, g i ∈ S.ha
 theorem sum_relations_le (S : StabCode ι) (hmem : ∀ i, g i ∈ S.hat)
     (hli : LinearIndependent F2 g) (E : Finset β) :
     ∑ D, (stabilizerViews b g).relations D (univ.filter fun i => blocks b (g i) ∩ E = D) ≤
-      S.stabilizerCount (sites b E)ᶜ :=
+      S.stabilizerCount (Fintype.preimage b E)ᶜ :=
   ((stabilizerViews b g).sum_relations_le E).trans
     (Nat.cast_le.2 (nullity_le_stabilizerCount b g S hmem hli E))
 

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.Quantum.Channel.Capacity
 
 /-!
@@ -24,33 +25,28 @@ noncomputable section
 
 variable {A B X Y K S : Type}
 
-def energy [Fintype X] (u : X → ℂ) := ∑ x, ‖u x‖ ^ 2
-
 def bracket [Fintype X] (u v : X → ℂ) := ∑ x, u x * conj (v x)
 
-theorem energy_nonneg [Fintype X] (u : X → ℂ) : 0 ≤ energy u :=
-  sum_nonneg fun _ _ => sq_nonneg _
-
-theorem self [Fintype X] (u : X → ℂ) : bracket u u = (energy u : ℂ) := by
-  simp [bracket,energy,Complex.sq_norm,Complex.mul_conj]
+theorem self [Fintype X] (u : X → ℂ) : bracket u u = (vecNormSq u : ℂ) := by
+  simp [bracket,vecNormSq_eq_sum_norm_sq,Complex.sq_norm,Complex.mul_conj]
 
 theorem cauchy [Fintype X] (u v : X → ℂ) :
-    ‖bracket u v‖ ^ 2 ≤ energy u * energy v := by
-  simpa only [bracket,energy,Complex.normSq_eq_norm_sq,Complex.norm_conj] using
+    ‖bracket u v‖ ^ 2 ≤ vecNormSq u * vecNormSq v := by
+  simpa only [bracket,vecNormSq_eq_sum_norm_sq,Complex.normSq_eq_norm_sq,Complex.norm_conj] using
     normSq_sum_mul_le u (fun x => conj (v x))
 
 /-- The bound on a linear map also holds for its adjoint. -/
 theorem adjoint_bound [Fintype X] [Fintype Y] {M : ℝ}
     (T : (X → ℂ) → Y → ℂ) (L : (Y → ℂ) → X → ℂ)
     (ha : ∀ u v, bracket u (L v) = bracket (T u) v)
-    (hM : 0 ≤ M) (ht : ∀ u, energy (T u) ≤ M * energy u) (v : Y → ℂ) :
-    energy (L v) ≤ M * energy v := by
+    (hM : 0 ≤ M) (ht : ∀ u, vecNormSq (T u) ≤ M * vecNormSq u) (v : Y → ℂ) :
+    vecNormSq (L v) ≤ M * vecNormSq v := by
   have h := (cauchy (T (L v)) v).trans
-    (mul_le_mul_of_nonneg_right (ht _) (energy_nonneg v))
-  rw [← ha,self,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (energy_nonneg _)] at h
-  rcases (energy_nonneg (L v)).eq_or_lt with h₀|hp
+    (mul_le_mul_of_nonneg_right (ht _) (vecNormSq_nonneg v))
+  rw [← ha,self,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (vecNormSq_nonneg _)] at h
+  rcases (vecNormSq_nonneg (L v)).eq_or_lt with h₀|hp
   · rw [← h₀]
-    exact mul_nonneg hM (energy_nonneg _)
+    exact mul_nonneg hM (vecNormSq_nonneg _)
   exact le_of_mul_le_mul_left (by linarith only [h]) hp
 
 section Columns
@@ -99,8 +95,9 @@ def input (E : KrausFamily K X) : E.Index × X × K → ℂ :=
   fun p => E.op p.1 p.2.1 p.2.2
 
 theorem input_energy [Fintype K] [Fintype X] [DecidableEq K]
-    {E : KrausFamily K X} (he : E.IsTP) : energy (input E) = Fintype.card K := by
-  simpa only [energy,input,Fintype.sum_prod_type,Complex.sq_norm,hsNormSq] using sum_hsNormSq_op he
+    {E : KrausFamily K X} (he : E.IsTP) : vecNormSq (input E) = Fintype.card K := by
+  simpa only [vecNormSq_eq_sum_norm_sq,input,Fintype.sum_prod_type,Complex.sq_norm,hsNormSq] using
+      sum_hsNormSq_op he
 
 variable (e : X ≃ A × B) (D : KrausFamily B K)
 
@@ -145,8 +142,8 @@ private theorem single_slice (hd : D.IsTP) (u : B → K → ℂ) :
     (f := fun k => ‖∑ x, D.op j k (id x) * u x i‖ ^ 2) (fun _ _ => sq_nonneg _) (mem_univ i)
 
 theorem apply_energy (hd : D.IsTP) (u : S × X × K → ℂ) :
-    energy (apply e D u) ≤ Fintype.card K * energy u := by
-  simp only [energy,Fintype.sum_prod_type,apply]
+    vecNormSq (apply e D u) ≤ Fintype.card K * vecNormSq u := by
+  simp only [vecNormSq_eq_sum_norm_sq,Fintype.sum_prod_type,apply]
   rw [mul_sum]
   refine sum_le_sum fun s _ => ?_
   rw [← Equiv.sum_comp e.symm (fun x => ∑ i, ‖u (s,x,i)‖ ^ 2),Fintype.sum_prod_type,mul_sum]
@@ -154,7 +151,7 @@ theorem apply_energy (hd : D.IsTP) (u : S × X × K → ℂ) :
 
 omit [Fintype B] in
 theorem pull_energy [Finite B] (hd : D.IsTP) (v : S × A × D.Index → ℂ) :
-    energy (pull e D v) ≤ Fintype.card K * energy v := by
+    vecNormSq (pull e D v) ≤ Fintype.card K * vecNormSq v := by
   let := Fintype.ofFinite B
   exact adjoint_bound (apply e D) (pull e D) (adjoint e D) (Nat.cast_nonneg _) (apply_energy e hd) v
 
@@ -164,12 +161,12 @@ def response (e : X ≃ A × B) (D : KrausFamily B K) (u : S × X × K → ℂ) 
 
 omit [DecidableEq B] in
 theorem response_score (u : S × X × K → ℂ) :
-    bracket u (response e D u) = (energy (apply e D u) : ℂ) := by
+    bracket u (response e D u) = (vecNormSq (apply e D u) : ℂ) := by
   rw [response,adjoint,self]
 
 omit [Fintype A] in
 theorem response_energy [Finite A] (hd : D.IsTP) (u : S × X × K → ℂ) :
-    energy (response e D u) ≤ (Fintype.card K : ℝ) ^ 2 * energy u := by
+    vecNormSq (response e D u) ≤ (Fintype.card K : ℝ) ^ 2 * vecNormSq u := by
   let := Fintype.ofFinite A
   rw [sq,mul_assoc]
   exact (pull_energy e hd _).trans

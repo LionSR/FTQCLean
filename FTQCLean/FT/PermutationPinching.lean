@@ -38,7 +38,7 @@ abbrev Label (C : CSSCode Q) := Fin (Module.finrank F2 C.C_X.dual) → F2
 def label (C : CSSCode Q) (x : Q → F2) : Label C := C.xLogicalMatrix *ᵥ x
 
 /-- Keep only the matrix blocks that preserve this label. -/
-def pinch (C : CSSCode Q) : Op Q →ₗ[ℂ] Op Q where
+def pinch (C : CSSCode Q) : QubitOp Q →ₗ[ℂ] QubitOp Q where
   toFun U := Matrix.of (fun x y => if label C x = label C y then U x y else 0)
   map_add' M N := by
     ext x y
@@ -48,7 +48,7 @@ def pinch (C : CSSCode Q) : Op Q →ₗ[ℂ] Op Q where
     by_cases h : label C x = label C y <;> simp [h]
 
 omit [DecidableEq Q] in
-theorem pinch_apply (U : Op Q) (x y : Q → F2) :
+theorem pinch_apply (U : QubitOp Q) (x y : Q → F2) :
     pinch C U x y = if label C x = label C y then U x y else 0 := rfl
 
 theorem label_projector {x y : Q → F2} (h : C.toStabCode.projector x y ≠ 0) :
@@ -64,7 +64,7 @@ theorem label_projector {x y : Q → F2} (h : C.toStabCode.projector x y ≠ 0) 
     (C.xLogicalMatrix_mulVec_eq_zero_iff _).mpr
       (CSSCode.mem_toStabCode.mp (mem_filter.mp hP).2).1, add_zero]
 
-theorem pinch_projector (U : Op Q) :
+theorem pinch_projector (U : QubitOp Q) :
     pinch C (U * C.toStabCode.projector) = pinch C U * C.toStabCode.projector := by
   ext x y
   rw [pinch_apply, Matrix.mul_apply, Matrix.mul_apply]
@@ -112,7 +112,7 @@ theorem pinch_image (C : CSSCode Q) (E : Pauli Q) :
 def slice (i : Label C) (ψ : (Q → F2) × A → ℂ) (x : (Q → F2) × A) : ℂ :=
   if label C x.1 = i then ψ x else 0
 
-theorem act_pinch (U : Op Q) (ψ : (Q → F2) × A → ℂ) (x : (Q → F2) × A) :
+theorem act_pinch (U : QubitOp Q) (ψ : (Q → F2) × A → ℂ) (x : (Q → F2) × A) :
     act (pinch C U) ψ x = act U (slice (label C x.1) ψ) x := by
   rcases x with ⟨x, a⟩
   rw [act_apply, act_apply, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
@@ -140,7 +140,7 @@ private theorem diagonal_mass {I B : Type} [Fintype I] [Fintype B] (f : B → I)
 
 /-- A family contractive on every input remains contractive after
 pinching every operator, also in the presence of a reference. -/
-theorem mass_pinch (U : R → Op Q)
+theorem mass_pinch (U : R → QubitOp Q)
     (h : ∀ ψ : (Q → F2) × A → ℂ, mass (fun y => act (U y) ψ) ≤ star ψ ⬝ᵥ ψ)
     (ψ : (Q → F2) × A → ℂ) :
     mass (fun y => act (pinch C (U y)) ψ) ≤ star ψ ⬝ᵥ ψ := by
@@ -157,7 +157,7 @@ end Cosets
 namespace Design
 
 variable (D : Design C J K V r) {o : Record J K V r T} {s : J ⊕ K → F2}
-  {F : Finset (Site J K Q V r T)} {U : Op Q}
+  {F : Finset (Site J K Q V r T)} {U : QubitOp Q}
 
 def xMismatch (o : Record J K V r T) (s : J ⊕ K → F2) (F : Finset (Site J K Q V r T)) :=
   (model D.hp D.x_safe D.a false o.x).Mismatch F (differences o.mz (s ∘ Sum.inr))

@@ -75,7 +75,7 @@ theorem place₂_injective : Function.Injective (place₂ (L := L) (T := T)) := 
 def JointFails [NeZero L] {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) (Φ : Finset (Place L T)) :
     Prop :=
   ∃ X Z : Finset (Fault 2 L T), (∀ f ∈ X, place₁ f ∈ Φ) ∧ (∀ f ∈ Z, place₂ f ∈ Φ) ∧
-    (RunFails M ℓ (chi X) ∨ RunFails M ℓ (chi Z))
+    (RunFails M ℓ (F2.indicator X) ∨ RunFails M ℓ (F2.indicator Z))
 
 /-- **Faults chosen at faulty places are local stochastic** with the same rate. -/
 theorem _root_.IsLocalStochastic.choose_at {Loc Loc' : Type*} [Fintype Loc] [DecidableEq Loc]
@@ -100,13 +100,13 @@ theorem _root_.IsLocalStochastic.choose_at {Loc Loc' : Type*} [Fintype Loc] [Dec
 /-- Some faults at the faulty places `Φ` are not corrected. -/
 def SomeFail [NeZero L] {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {Loc : Type*}
     (place : Fault 2 L T → Loc) (Φ : Finset Loc) : Prop :=
-  ∃ X : Finset (Fault 2 L T), (∀ f ∈ X, place f ∈ Φ) ∧ RunFails M ℓ (chi X)
+  ∃ X : Finset (Fault 2 L T), (∀ f ∈ X, place f ∈ Φ) ∧ RunFails M ℓ (F2.indicator X)
 
 open Classical in
 /-- **The worst choice of faults at faulty places** fails with the same probability. -/
 theorem exists_fails_le [NeZero L] {B : Type} {M : InvariantMachine 2 B} {ℓ : ℕ} {p ε : ℝ}
     (hM : ∀ w : Finset (Fault 2 L T) → ℝ, IsLocalStochastic w (fun _ => p) →
-      ∑ Φ with RunFails M ℓ (chi Φ), w Φ ≤ ε) {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
+      ∑ Φ with RunFails M ℓ (F2.indicator Φ), w Φ ≤ ε) {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
     {w : Finset Loc → ℝ} (h : IsLocalStochastic w fun _ => p) (place : Fault 2 L T → Loc)
     (hinj : Function.Injective place) :
     ∑ Φ with SomeFail M ℓ place Φ, w Φ ≤ ε := by
@@ -133,7 +133,7 @@ open Classical in
 /-- **Two copies correct both types**, with twice the failure probability. -/
 theorem joint_fails_le [NeZero L] {B : Type} {M : InvariantMachine 2 B} {ℓ : ℕ} {p ε : ℝ}
     (hM : ∀ w : Finset (Fault 2 L T) → ℝ, IsLocalStochastic w (fun _ => p) →
-      ∑ Φ with RunFails M ℓ (chi Φ), w Φ ≤ ε)
+      ∑ Φ with RunFails M ℓ (F2.indicator Φ), w Φ ≤ ε)
     {w : Finset (Place L T) → ℝ} (h : IsLocalStochastic w fun _ => p) :
     ∑ Φ with JointFails M ℓ Φ, w Φ ≤ 2 * ε := by
   have h1 := exists_fails_le hM h place₁ place₁_injective

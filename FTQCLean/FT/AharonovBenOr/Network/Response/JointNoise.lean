@@ -144,7 +144,8 @@ open SupportedChannel
 theorem Book.LocalRule.pure_test [DecidableEq O] (h : P.LocalRule c.cut k) (hv : v.Simple)
     (ha : ∀ j, Labels.Sparse k (a j)) (hl : L ∈ (P.compile r v).response (flatten m r a))
     (f : Wire B Q → O) (o : O) :
-    (L (test (f ∘ c.outcome r B) o)).trace = (L 1).trace * mass f (v.ideal.map 1) o := by
+    (L (Matrix.fiberProj (f ∘ c.outcome r B) o)).trace = (L 1).trace * mass f (v.ideal.map 1) o :=
+      by
   rw [← c.outcome_test, h.pure_mass hv ha hl, trace_dual]
 
 end
@@ -168,28 +169,29 @@ variable {R : Companion G} {u : Net G J start B} {v : Net G J start D}
 theorem Extension.mass (e : Extension id o u v) (f : Wire B Q → O) (x : O) :
     SupportedChannel.mass (project o f) (v.ideal.map 1) x =
       SupportedChannel.mass f (u.ideal.map 1) x := by
-  have he : test (project o f) x = expose o (test f x) := by
-    rw [test, test, expose_diagonal]
+  have he : Matrix.fiberProj (project o f) x = expose o (Matrix.fiberProj f x) := by
+    rw [Matrix.fiberProj, Matrix.fiberProj, expose_diagonal]
     rfl
   have ht : Link id o u.ideal v.ideal := e.run _ _
   rw [trace_dual, trace_dual, he, ht, expose_id]
 
 theorem Coding.project_test (c : Coding Q S) (r : ℕ) (o : B → D)
     (f : Wire B Q → O) (x : O) :
-    test (project o f ∘ c.outcome r D) x =
-      expose (regionMap S r o) (test (f ∘ c.outcome r B) x) := by
+    Matrix.fiberProj (project o f ∘ c.outcome r D) x =
+      expose (regionMap S r o) (Matrix.fiberProj (f ∘ c.outcome r B) x) := by
   have hf : project o f ∘ c.outcome r D = project (regionMap S r o) (f ∘ c.outcome r B) := by
     funext y
     change _ = f (c.outcome r B (y ∘ regionMap S r o))
     rw [c.outcome_regionMap]
     rfl
-  rw [hf, test, test, expose_diagonal]
+  rw [hf, Matrix.fiberProj, Matrix.fiberProj, expose_diagonal]
   rfl
 
 theorem Book.LocalRule.response_test (h : P.LocalRule c.cut k) (hp : P.Aligned R)
     (hu : Completed R u) (ha : ∀ j, Labels.Sparse k (a j))
     (hl : L ∈ (P.compile r u).response (flatten m r a)) (f : Wire B Q → O) (x : O) :
-    (L (test (f ∘ c.outcome r B) x)).trace = (L 1).trace * mass f (u.ideal.map 1) x := by
+    (L (Matrix.fiberProj (f ∘ c.outcome r B) x)).trace = (L 1).trace * mass f (u.ideal.map 1) x :=
+      by
   obtain ⟨_, o, v, hv, e⟩ := hu
   obtain ⟨N, hn, he⟩ := e.project hp a hl
   have hk := he 1

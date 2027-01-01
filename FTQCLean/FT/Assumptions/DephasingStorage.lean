@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Matrix.FinTwo
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.ForMathlib.Analysis.JensenTelescope
 import FTQCLean.Quantum.Channel.ErrorModels
@@ -51,7 +52,8 @@ fidelity of the stored qubit forces `I_c` close to `log 2`) need a continuity bo
 entropy that is not formalized here either; the theorems are stated for the coherent information.
 
 The Pauli matrices are the library's `Matrix.pauliX`, `Matrix.pauliY`, `Matrix.pauliZ`
-(`FTQCLean.Quantum.Channel.Noise`), read on the basis `Fin 2` as `pX`, `pY`, `pZ`; one-qubit
+(`FTQCLean.Quantum.Channel.Noise`), read on the basis `Fin 2` as `FinTwo.pauliX`, `FinTwo.pauliY`,
+`FinTwo.pauliZ`; one-qubit
 dephasing `qdeph (1 - 2 p)` is the library's `dephasingChannel p`
 (`qdeph_eq_dephasingChannel`). Placement: `stateEntropy_mixture_ge`,
 `condEntropy_le_idTensorMap_gen`, `negMulLog_trace_le_stateEntropy`, `stateEntropy_le_mul_log_two`
@@ -127,37 +129,12 @@ end Schur
 
 section Pauli
 
-/-- The Pauli `X` of `FTQCLean.Quantum.Channel.Noise` (`Matrix.pauliX`, on the basis `ZMod 2`,
-which is `Fin 2` by definition), as a matrix on `Fin 2`. -/
-abbrev pX : Matrix (Fin 2) (Fin 2) ℂ := Matrix.pauliX
-/-- The Pauli `Y` (`Matrix.pauliY`) as a matrix on `Fin 2`. -/
-abbrev pY : Matrix (Fin 2) (Fin 2) ℂ := Matrix.pauliY
-/-- The Pauli `Z` (`Matrix.pauliZ`) as a matrix on `Fin 2`. -/
-abbrev pZ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.pauliZ
-
-theorem pX_eq : pX = !![0, 1; 1, 0] := by
+theorem pZ_eq_diagonal : FinTwo.pauliZ = Matrix.diagonal ![1, -1] := by
   ext i j; fin_cases i <;> fin_cases j <;> rfl
 
-theorem pZ_eq : pZ = !![1, 0; 0, -1] := by
-  ext i j; fin_cases i <;> fin_cases j <;> rfl
-
-theorem pZ_eq_diagonal : pZ = Matrix.diagonal ![1, -1] := by
-  ext i j; fin_cases i <;> fin_cases j <;> rfl
-
-theorem pY_eq : pY = !![0, -Complex.I; Complex.I, 0] := by
-  change Complex.I • (pX * pZ) = _
-  rw [pX_eq, pZ_eq]
-  ext i j; fin_cases i <;> fin_cases j <;> simp
-
-theorem pX_herm : pX.IsHermitian := Matrix.pauliX_conjTranspose
-theorem pY_herm : pY.IsHermitian := Matrix.pauliY_conjTranspose
-theorem pZ_herm : pZ.IsHermitian := Matrix.pauliZ_conjTranspose
-theorem pX_unitary : pXᴴ * pX = 1 := Matrix.pauliX_conjTranspose_mul_self
-theorem pY_unitary : pYᴴ * pY = 1 := Matrix.pauliY_conjTranspose_mul_self
-theorem pZ_unitary : pZᴴ * pZ = 1 := Matrix.pauliZ_conjTranspose_mul_self
-theorem pX_sq : pX * pX = 1 := Matrix.pauliX_mul_self
-theorem pY_sq : pY * pY = 1 := Matrix.pauliY_mul_self
-theorem pZ_sq : pZ * pZ = 1 := Matrix.pauliZ_mul_self
+theorem pX_herm : FinTwo.pauliX.IsHermitian := Matrix.pauliX_conjTranspose
+theorem pY_herm : FinTwo.pauliY.IsHermitian := Matrix.pauliY_conjTranspose
+theorem pZ_herm : FinTwo.pauliZ.IsHermitian := Matrix.pauliZ_conjTranspose
 
 end Pauli
 
@@ -168,7 +145,8 @@ section Dephasing
 /-- `qdeph (1 - 2 p)` is the dephasing channel `ρ ↦ (1 - p) ρ + p Z ρ Z` of Gottesman's
 Section 15.4.3 and of Ben-Or, Gottesman and Hassidim, eq. (6). -/
 theorem qdeph_eq (p : ℝ) (X : Matrix (Fin 2) (Fin 2) ℂ) :
-    qdeph (1 - 2 * p) X = ((1 - p : ℝ) : ℂ) • X + ((p : ℝ) : ℂ) • (pZ * X * pZ) := by
+    qdeph (1 - 2 * p) X = ((1 - p : ℝ) : ℂ) • X +
+      ((p : ℝ) : ℂ) • (FinTwo.pauliZ * X * FinTwo.pauliZ) := by
   rw [pZ_eq_diagonal]
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -193,7 +171,8 @@ theorem isKrausCPTP_qdeph {c : ℝ} (hc0 : -1 ≤ c) (hc1 : c ≤ 1) : IsKrausCP
   have hb : b ^ 2 = (1 - (c : ℂ)) / 2 := by
     rw [sq, ← Complex.ofReal_mul, Real.mul_self_sqrt (by linarith : (0 : ℝ) ≤ (1 - c) / 2)]
     push_cast; ring
-  refine ⟨2, ![a • (1 : Matrix (Fin 2) (Fin 2) ℂ), b • pZ], ?_, ?_⟩ <;> rw [pZ_eq_diagonal]
+  refine ⟨2, ![a • (1 : Matrix (Fin 2) (Fin 2) ℂ), b • FinTwo.pauliZ], ?_, ?_⟩
+    <;> rw [pZ_eq_diagonal]
   · intro X
     ext i j
     fin_cases i <;> fin_cases j <;>

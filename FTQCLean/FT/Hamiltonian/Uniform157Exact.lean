@@ -55,10 +55,10 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 source bit `g`: the operator after, the flip of the cell, its sign bit and its constant. -/
 def xStep (β h p d g : Bool) : Op Q → Pauli Q → Pauli Q × Bool × Bool × Bool
   | .prep q, π => (if g then offQ π q * sq (!β) q else offQ π q,
-      boolOf (if β then π.z q else π.x q), boolOf (if β then π.x q else π.z q),
-      if β then false else boolOf (π.x q))
-  | .meas q, π => (if g then π * sq (!β) q else π, boolOf (abit (!β) π q), g,
-      boolOf (abit (!β) π q))
+      F2.toBool (if β then π.z q else π.x q), F2.toBool (if β then π.x q else π.z q),
+      if β then false else F2.toBool (π.x q))
+  | .meas q, π => (if g then π * sq (!β) q else π, F2.toBool (abit (!β) π q), g,
+      F2.toBool (abit (!β) π q))
   | .cnot c t _, π => (if β then Pauli.cnotFun t c π else Pauli.cnotFun c t π,
       false, false, false)
   | .wait q, π => (if p then (if d then Pauli.phaseInvFun q π else Pauli.phaseFun q π)
@@ -164,10 +164,10 @@ the prepared qubit, the flip by the bit anticommuting with the prepared stabiliz
 of the other bit with the constant `π.x q` in the basis `Z`. -/
 theorem pkrS_push (β : Bool) (q : Q) (π : Pauli Q) (b : Bool) :
     pkrS (!β) q b * Pauli.toMatrix π =
-      F2.sign ℂ (F2.ofBool (boolOf (if β then π.x q else π.z q) &&
-        (b + if β then false else boolOf (π.x q)))) •
+      F2.sign ℂ (F2.ofBool (F2.toBool (if β then π.x q else π.z q) &&
+        (b + if β then false else F2.toBool (π.x q)))) •
         (Pauli.toMatrix (offQ π q) *
-          pkrS (!β) q (b + boolOf (if β then π.z q else π.x q))) := by
+          pkrS (!β) q (b + F2.toBool (if β then π.z q else π.x q))) := by
   have hloc := pkrS_local (!β) q
   rw [show Pauli.toMatrix π = _ from toMatrix_offQ π q]
   cases β

@@ -252,11 +252,11 @@ theorem xDistGE : css.XDistGE 5 :=
 
 /-- A weight-`5` `X`-logical operator. -/
 def logicalX : (ZMod 3 × ZMod 4) ⊕ (ZMod 3 × ZMod 4) → F2 :=
-  Sum.elim (finsetIndicator {(0, 0), (0, 2)}) (finsetIndicator {(0, 2), (2, 0), (2, 3)})
+  Sum.elim (F2.indicator {(0, 0), (0, 2)}) (F2.indicator {(0, 2), (2, 0), (2, 3)})
 
 /-- A `Z`-logical operator anticommuting with `logicalX`. -/
 def logicalZ : (ZMod 3 × ZMod 4) ⊕ (ZMod 3 × ZMod 4) → F2 :=
-  Sum.elim (finsetIndicator {(0, 3), (2, 2), (2, 3)}) (finsetIndicator {(0, 0), (0, 2)})
+  Sum.elim (F2.indicator {(0, 3), (2, 2), (2, 3)}) (F2.indicator {(0, 0), (0, 2)})
 
 /-- **The distance is `5`.** -/
 theorem distance : css.toStabCode.distance = 5 := by
@@ -440,11 +440,11 @@ theorem xDistGE : css.XDistGE 4 :=
 
 /-- A weight-`4` `X`-logical operator. -/
 def logicalX : (ZMod 6 × ZMod 4) ⊕ (ZMod 6 × ZMod 4) → F2 :=
-  Sum.elim (finsetIndicator ∅) (finsetIndicator {(0, 0), (1, 1), (1, 3), (3, 2)})
+  Sum.elim (F2.indicator ∅) (F2.indicator {(0, 0), (1, 1), (1, 3), (3, 2)})
 
 /-- A `Z`-logical operator anticommuting with `logicalX`. -/
 def logicalZ : (ZMod 6 × ZMod 4) ⊕ (ZMod 6 × ZMod 4) → F2 :=
-  Sum.elim (finsetIndicator {(3, 1), (3, 2), (3, 3), (4, 0), (4, 1), (5, 0)}) (finsetIndicator {(0,
+  Sum.elim (F2.indicator {(3, 1), (3, 2), (3, 3), (4, 0), (4, 1), (5, 0)}) (F2.indicator {(0,
       1), (3, 0), (3, 1), (3, 2), (4, 0), (4, 1), (4, 2), (4, 3), (5, 1), (5, 3)})
 
 /-- **The distance is `4`.** -/
@@ -614,11 +614,11 @@ theorem xDistGE : css.XDistGE 3 :=
 
 /-- A weight-`3` `X`-logical operator. -/
 def logicalX : (ZMod 2 × ZMod 5) ⊕ (ZMod 2 × ZMod 5) → F2 :=
-  Sum.elim (finsetIndicator {(0, 2)}) (finsetIndicator {(0, 0), (1, 3)})
+  Sum.elim (F2.indicator {(0, 2)}) (F2.indicator {(0, 0), (1, 3)})
 
 /-- A `Z`-logical operator anticommuting with `logicalX`. -/
 def logicalZ : (ZMod 2 × ZMod 5) ⊕ (ZMod 2 × ZMod 5) → F2 :=
-  Sum.elim (finsetIndicator {(1, 1), (1, 2)}) (finsetIndicator {(0, 2), (1, 1), (1, 2), (1, 3), (1,
+  Sum.elim (F2.indicator {(1, 1), (1, 2)}) (F2.indicator {(0, 2), (1, 1), (1, 2), (1, 3), (1,
       4)})
 
 /-- **The distance is `3`.** -/
@@ -800,12 +800,12 @@ theorem xDistGE : css.XDistGE 7 :=
 
 /-- A weight-`7` `X`-logical operator. -/
 def logicalX : (ZMod 2 × ZMod 10) ⊕ (ZMod 2 × ZMod 10) → F2 :=
-  Sum.elim (finsetIndicator {(1, 0), (1, 1), (1, 5)}) (finsetIndicator {(0, 2), (0, 3), (0, 8), (1,
+  Sum.elim (F2.indicator {(1, 0), (1, 1), (1, 5)}) (F2.indicator {(0, 2), (0, 3), (0, 8), (1,
       4)})
 
 /-- A `Z`-logical operator anticommuting with `logicalX`. -/
 def logicalZ : (ZMod 2 × ZMod 10) ⊕ (ZMod 2 × ZMod 10) → F2 :=
-  Sum.elim (finsetIndicator {(0, 0), (1, 2), (1, 7), (1, 8)}) (finsetIndicator {(1, 3), (1, 4), (1,
+  Sum.elim (F2.indicator {(0, 0), (1, 2), (1, 7), (1, 8)}) (F2.indicator {(1, 3), (1, 4), (1,
       6), (1, 8), (1, 9)})
 
 /-- **The distance is `7`.** -/

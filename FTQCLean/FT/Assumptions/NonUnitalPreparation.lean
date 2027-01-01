@@ -63,7 +63,8 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- Independent maps on the sites of a register are as close to other ones as the maps of the sites
 together. -/
-theorem diamondNorm_piMap_sub_le {φ ψ : ι → M2 →ₗ[ℂ] M2} (hφ : ∀ i, diamondNorm (φ i) ≤ 1)
+theorem diamondNorm_piMap_sub_le {φ ψ : ι → QubitMat →ₗ[ℂ] QubitMat}
+    (hφ : ∀ i, diamondNorm (φ i) ≤ 1)
     (hψ : ∀ i, diamondNorm (ψ i) ≤ 1) :
     diamondNorm (piMap φ - piMap ψ) ≤ ∑ i, diamondNorm (φ i - ψ i) := by
   suffices h : ∀ S : Finset ι, diamondNorm (piMap (fun i => if i ∈ S then φ i else LinearMap.id) -
@@ -78,7 +79,7 @@ theorem diamondNorm_piMap_sub_le {φ ψ : ι → M2 →ₗ[ℂ] M2} (hφ : ∀ i
         (prod_le_one₀ (fun _ _ => diamondNorm_nonneg _) fun _ _ => hφ _)
     have h2 := diamondNorm_onSite_le a (ψ a)
     rw [piMap_insert φ ha, piMap_insert ψ ha, sum_insert ha]
-    have h3 : ∀ (A A' B B' : Op ι →ₗ[ℂ] Op ι), A ∘ₗ B - A' ∘ₗ B' =
+    have h3 : ∀ (A A' B B' : QubitOp ι →ₗ[ℂ] QubitOp ι), A ∘ₗ B - A' ∘ₗ B' =
         (A - A') ∘ₗ B + A' ∘ₗ (B - B') := fun A A' B B' => by
       rw [LinearMap.sub_comp, LinearMap.comp_sub, sub_add_sub_cancel]
     rw [h3]
@@ -97,7 +98,7 @@ theorem diamondNorm_piMap_sub_le {φ ψ : ι → M2 →ₗ[ℂ] M2} (hφ : ∀ i
     exact (diamondNorm_add_le _ _).trans (add_le_add h4 h5)
 
 /-- Preparing every qubit `i` of a register in the state `ρ i`. -/
-theorem piMap_prepMap (ρ : ι → M2) (X : Op ι) :
+theorem piMap_prepMap (ρ : ι → QubitMat) (X : QubitOp ι) :
     piMap (fun i => prepMap (ρ i)) X = X.trace • piKron ρ := by
   have h : piMap (fun i => prepMap (ρ i)) =
       (Matrix.traceLinearMap (ι → ZMod 2) ℂ ℂ).smulRight (piKron ρ) := by
@@ -119,12 +120,12 @@ theorem piMap_prepMap (ρ : ι → M2) (X : Op ι) :
 /-- **A circuit of unitary steps under the noise `K`**: every step is followed by the channel `K i`
 on every qubit `i`. A qubit waits during the step `1`. -/
 noncomputable def noisyRun (K : ι → KrausFamily (ZMod 2) (ZMod 2)) :
-    List (Op ι) → KrausFamily (ι → ZMod 2) (ι → ZMod 2)
+    List (QubitOp ι) → KrausFamily (ι → ZMod 2) (ι → ZMod 2)
   | [] => KrausFamily.single 1
   | U :: Us => (noisyRun K Us).comp ((KrausFamily.pi K).comp (KrausFamily.single U))
 
 /-- The operator of a circuit without noise. -/
-def runOp : List (Op ι) → Op ι
+def runOp : List (QubitOp ι) → QubitOp ι
   | [] => 1
   | U :: Us => runOp Us * U
 
@@ -134,13 +135,13 @@ theorem isTP_single {α β : Type} [DecidableEq α] [Fintype β] {U : Matrix β 
 
 variable {K : ι → KrausFamily (ZMod 2) (ZMod 2)}
 
-theorem noisyRun_isTP (hK : ∀ i, (K i).IsTP) : ∀ {Us : List (Op ι)}, (∀ U ∈ Us, Uᴴ * U = 1) →
+theorem noisyRun_isTP (hK : ∀ i, (K i).IsTP) : ∀ {Us : List (QubitOp ι)}, (∀ U ∈ Us, Uᴴ * U = 1) →
     (noisyRun K Us).IsTP
   | [], _ => isTP_single (by rw [conjTranspose_one, Matrix.one_mul])
   | U :: Us, h => (noisyRun_isTP hK fun V hV => h V (List.mem_cons_of_mem _ hV)).comp
       ((KrausFamily.isTP_pi hK).comp (isTP_single (h U List.mem_cons_self)))
 
-theorem runOp_isometry : ∀ {Us : List (Op ι)}, (∀ U ∈ Us, Uᴴ * U = 1) →
+theorem runOp_isometry : ∀ {Us : List (QubitOp ι)}, (∀ U ∈ Us, Uᴴ * U = 1) →
     (runOp Us)ᴴ * runOp Us = 1
   | [], _ => by rw [runOp, conjTranspose_one, Matrix.one_mul]
   | U :: Us, h => by
@@ -150,7 +151,7 @@ theorem runOp_isometry : ∀ {Us : List (Op ι)}, (∀ U ∈ Us, Uᴴ * U = 1) �
 
 /-- **The noise adds at most `δ` for every qubit and every step.** -/
 theorem diamondNorm_noisyRun_sub_le (hK : ∀ i, (K i).IsTP) {δ : ℝ}
-    (hδ : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ δ) : ∀ {Us : List (Op ι)},
+    (hδ : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ δ) : ∀ {Us : List (QubitOp ι)},
     (∀ U ∈ Us, Uᴴ * U = 1) → diamondNorm ((noisyRun K Us).map -
       (KrausFamily.single (runOp Us)).map) ≤ Us.length * (Fintype.card ι * δ)
   | [], _ => by simp [noisyRun, runOp]
@@ -186,7 +187,7 @@ theorem diamondNorm_noisyRun_sub_le (hK : ∀ i, (K i).IsTP) {δ : ℝ}
     ring
 
 /-- A register that waits for `k` steps before a circuit. -/
-theorem map_noisyRun_wait (Us : List (Op ι)) : ∀ k : ℕ,
+theorem map_noisyRun_wait (Us : List (QubitOp ι)) : ∀ k : ℕ,
     (noisyRun K (List.replicate k 1 ++ Us)).map =
       (noisyRun K Us).map ∘ₗ (piMap fun i => (K i).map ^ k)
   | 0 => by
@@ -248,7 +249,7 @@ theorem sum_ketBit (a : ZMod 2) : ∑ y, qubitKet a y * star (qubitKet a y) = 1 
   simp [qubitKet]
 
 /-- **Preparing a diagonal state of bias `b` is a preparation of `|0⟩` up to `1 - b`.** -/
-theorem diamondNorm_biasState_sub_le {b : ℝ} (hb : b ≤ 1) {Φ : Matrix α α ℂ →ₗ[ℂ] M2}
+theorem diamondNorm_biasState_sub_le {b : ℝ} (hb : b ≤ 1) {Φ : Matrix α α ℂ →ₗ[ℂ] QubitMat}
     (hΦ : ∀ X, Φ X = X.trace • biasState b) :
     diamondNorm (Φ - (discardPrep α (qubitKet 0)).map) ≤ 1 - b := by
   have h : Φ - (discardPrep α (qubitKet 0)).map = (((1 - b) / 2 : ℝ) : ℂ) •
@@ -276,7 +277,7 @@ section Cool
 variable {L : ℕ}
 
 /-- The unitary of a compression gate of the cooling circuit. -/
-def gateU (g : Gate L) : Op (CIdx L) := Matrix.of fun y x => if gateFun g 0 x = y then 1 else 0
+def gateU (g : Gate L) : QubitOp (CIdx L) := Matrix.of fun y x => if gateFun g 0 x = y then 1 else 0
 
 /-- The operator of a list of gates is the permutation of the basis states of its run. -/
 theorem runOp_gates : ∀ G : List (Gate L),
@@ -301,10 +302,10 @@ theorem gateU_isometry {g : Gate L} (hg : g ∈ gates L) : (gateU g)ᴴ * gateU 
 
 /-- **The cooling circuit**: every qubit `i` is rotated by `W i`, then the compression gates act one
 after the other. -/
-def coolSteps (W : CIdx L → M2) : List (Op (CIdx L)) :=
+def coolSteps (W : CIdx L → QubitMat) : List (QubitOp (CIdx L)) :=
   piKron W :: (gates L).map gateU
 
-theorem coolSteps_isometry {W : CIdx L → M2} (hW : ∀ i, (W i)ᴴ * W i = 1) :
+theorem coolSteps_isometry {W : CIdx L → QubitMat} (hW : ∀ i, (W i)ᴴ * W i = 1) :
     ∀ U ∈ coolSteps W, Uᴴ * U = 1 := by
   intro U hU
   rcases List.mem_cons.1 hU with rfl | hU
@@ -315,7 +316,7 @@ theorem coolSteps_isometry {W : CIdx L → M2} (hW : ∀ i, (W i)ᴴ * W i = 1) 
     exact gateU_isometry hg
 
 /-- The cooling circuit on qubits in the states `ρ i` that `W i` makes diagonal. -/
-theorem runOp_coolSteps_conj {W ρ : CIdx L → M2} {b : CIdx L → ℝ}
+theorem runOp_coolSteps_conj {W ρ : CIdx L → QubitMat} {b : CIdx L → ℝ}
     (h : ∀ i, W i * ρ i * (W i)ᴴ = biasState (b i)) :
     runOp (coolSteps W) * piKron ρ * (runOp (coolSteps W))ᴴ =
       circU L 0 * inState b * (circU L 0)ᴴ := by
@@ -339,7 +340,7 @@ def rootFam (L : ℕ) : KrausFamily (Bits L) (ZMod 2) :=
   ⟨Bits L, fun z => Matrix.of fun a x =>
     if z (root L) = 0 ∧ x = Function.update z (root L) a then 1 else 0⟩
 
-theorem map_rootFam (M : Op (CIdx L)) : (rootFam L).map M = margRoot M := by
+theorem map_rootFam (M : QubitOp (CIdx L)) : (rootFam L).map M = margRoot M := by
   ext a a'
   have h : ∀ z : Bits L, ((rootFam L).op z * M * ((rootFam L).op z)ᴴ) a a' =
       if z (root L) = 0 then M (Function.update z (root L) a) (Function.update z (root L) a')
@@ -375,11 +376,11 @@ theorem rootFam_isTP : (rootFam L).IsTP := by
 through the cooling circuit, every qubit `i` being subject to `K i` in every step; the root is
 kept. -/
 noncomputable def coolPrep {α : Type} [Fintype α] (K : CIdx L → KrausFamily (ZMod 2) (ZMod 2))
-    (W : CIdx L → M2) (k : ℕ) (In : KrausFamily α (Bits L)) : KrausFamily α (ZMod 2) :=
+    (W : CIdx L → QubitMat) (k : ℕ) (In : KrausFamily α (Bits L)) : KrausFamily α (ZMod 2) :=
   (rootFam L).comp ((noisyRun K (List.replicate k 1 ++ coolSteps W)).comp In)
 
 variable {α : Type} [Fintype α] [DecidableEq α] {K : CIdx L → KrausFamily (ZMod 2) (ZMod 2)}
-  {W ρ : CIdx L → M2} {In : KrausFamily α (Bits L)}
+  {W ρ : CIdx L → QubitMat} {In : KrausFamily α (Bits L)}
 
 theorem coolPrep_isTP (hK : ∀ i, (K i).IsTP) (hW : ∀ i, (W i)ᴴ * W i = 1) (hIn : In.IsTP) (k : ℕ) :
     (coolPrep K W k In).IsTP := by
@@ -431,7 +432,7 @@ theorem diamondNorm_wait_cool_sub_le (hK : ∀ i, (K i).IsTP) {δ μ : ℝ}
 
 /-- Waiting and cooling, with the fixed states in place of the states after the waiting. -/
 theorem map_cool_prepMap {b : CIdx L → ℝ} (hb : ∀ i, W i * ρ i * (W i)ᴴ = biasState (b i))
-    (X : Op (CIdx L)) :
+    (X : QubitOp (CIdx L)) :
     (KrausFamily.single (runOp (coolSteps W))).map ((piMap fun i => prepMap (ρ i)) X) =
       X.trace • (circU L 0 * inState b * (circU L 0)ᴴ) := by
   rw [piMap_prepMap, map_smul, KrausFamily.map_single, runOp_coolSteps_conj hb]
@@ -478,23 +479,26 @@ end Cool
 
 /-- **A state of a qubit is diagonal in some basis**, with a bias `b` given by its distance from the
 maximally mixed state, `b ^ 2 = 2 ‖ρ - 1/2‖ ^ 2`. -/
-theorem exists_conj_eq_biasState {ρ : M2} (hρ : ρ.PosSemidef) (hρ1 : ρ.trace = 1) :
-    ∃ (W : M2) (b : ℝ), Wᴴ * W = 1 ∧ 0 ≤ b ∧ b ≤ 1 ∧ W * ρ * Wᴴ = biasState b ∧
+theorem exists_conj_eq_biasState {ρ : QubitMat} (hρ : ρ.PosSemidef) (hρ1 : ρ.trace = 1) :
+    ∃ (W : QubitMat) (b : ℝ), Wᴴ * W = 1 ∧ 0 ≤ b ∧ b ≤ 1 ∧ W * ρ * Wᴴ = biasState b ∧
       b ^ 2 = 2 * hsNormSq (ρ - half) := by
-  obtain ⟨V, d, hVV, hD, hd0⟩ : ∃ (V : M2) (d : ZMod 2 → ℝ), Vᴴ * V = 1 ∧
+  obtain ⟨V, d, hVV, hD, hd0⟩ : ∃ (V : QubitMat) (d : ZMod 2 → ℝ), Vᴴ * V = 1 ∧
       V * ρ * Vᴴ = diagonal (fun i => (d i : ℂ)) ∧ ∀ i, 0 ≤ d i := by
     have hU := hρ.1.eigenvectorUnitary.property
-    have hVU : star (hρ.1.eigenvectorUnitary : M2) * (hρ.1.eigenvectorUnitary : M2) = 1 :=
+    have hVU : star (hρ.1.eigenvectorUnitary : QubitMat) * (hρ.1.eigenvectorUnitary :
+        QubitMat) = 1 :=
       Unitary.star_mul_self_of_mem hU
-    refine ⟨star (hρ.1.eigenvectorUnitary : M2), hρ.1.eigenvalues, ?_, ?_, hρ.eigenvalues_nonneg⟩
+    refine ⟨star (hρ.1.eigenvectorUnitary : QubitMat), hρ.1.eigenvalues, ?_, ?_,
+      hρ.eigenvalues_nonneg⟩
     · rw [star_eq_conjTranspose, conjTranspose_conjTranspose]
       exact Unitary.mul_star_self_of_mem hU
     · have h := hρ.1.spectral_theorem
       rw [Unitary.conjStarAlgAut_apply] at h
-      have h' : star (hρ.1.eigenvectorUnitary : M2) * ρ * (hρ.1.eigenvectorUnitary : M2) =
+      have h' : star (hρ.1.eigenvectorUnitary : QubitMat) * ρ * (hρ.1.eigenvectorUnitary :
+          QubitMat) =
           diagonal (RCLike.ofReal ∘ hρ.1.eigenvalues) := by
-        refine (congrArg (fun M : M2 => star (hρ.1.eigenvectorUnitary : M2) * M *
-          (hρ.1.eigenvectorUnitary : M2)) h).trans ?_
+        refine (congrArg (fun M : QubitMat => star (hρ.1.eigenvectorUnitary : QubitMat) * M *
+          (hρ.1.eigenvectorUnitary : QubitMat)) h).trans ?_
         rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hVU, Matrix.one_mul, Matrix.mul_assoc, hVU,
           Matrix.mul_one]
       rw [star_eq_conjTranspose, conjTranspose_conjTranspose, ← star_eq_conjTranspose]
@@ -513,7 +517,7 @@ theorem exists_conj_eq_biasState {ρ : M2} (hρ : ρ.PosSemidef) (hρ1 : ρ.trac
     rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · rwa [zero_add]
     · rwa [h11, add_comm]
-  set W : M2 := Matrix.of fun i j => V (a + i) j with hW
+  set W : QubitMat := Matrix.of fun i j => V (a + i) j with hW
   have hWW : Wᴴ * W = 1 := by
     rw [← hVV]
     ext x y
@@ -562,10 +566,11 @@ waiting on the error of `diamondNorm_coolPrep_sub_le` is at most `η`. -/
 theorem exists_cool_error_le {r η : ℝ} (hr : 0 < r) (hη : 0 < η) :
     ∃ (L : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ s : ℝ, 0 < s → ∃ (k₀ : ℕ) (μ : ℝ), μ < 1 ∧
       ∀ K : CIdx L → KrausFamily (ZMod 2) (ZMod 2), (∀ i, (K i).IsTP) →
-        (∀ i, s ≤ hsNormSq ((K i).map half - half)) → ∀ ρ : CIdx L → M2, (∀ i, (ρ i).trace = 1) →
+        (∀ i, s ≤ hsNormSq ((K i).map half - half)) → ∀ ρ :
+          CIdx L → QubitMat, (∀ i, (ρ i).trace = 1) →
         (∀ i, (K i).map (ρ i) = ρ i) → (∀ i, r ^ 2 ≤ 2 * hsNormSq (ρ i - half)) →
         (∀ i, factor (K i).map ≤ μ) ∧ (∀ i, (ρ i).PosSemidef) ∧
-        ∃ (W : CIdx L → M2) (b : CIdx L → ℝ), (∀ i, (W i)ᴴ * W i = 1) ∧
+        ∃ (W : CIdx L → QubitMat) (b : CIdx L → ℝ), (∀ i, (W i)ᴴ * W i = 1) ∧
           (∀ i, 0 ≤ b i) ∧ (∀ i, b i ≤ 1) ∧ (∀ i, W i * ρ i * (W i)ᴴ = biasState (b i)) ∧ ∀ k ≥ k₀,
             ((gates L).length + 1) * (3 ^ L * δ₀) + 3 ^ L * (32 * √μ ^ k) + (1 - treeBias 0 b) ≤
               η := by
@@ -614,9 +619,10 @@ theorem exists_coolPrep_close {r η : ℝ} (hr : 0 < r) (hη : 0 < η) :
     ∃ (L : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ s : ℝ, 0 < s → ∃ k₀ : ℕ,
       ∀ K : CIdx L → KrausFamily (ZMod 2) (ZMod 2), (∀ i, (K i).IsTP) →
         (∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ δ₀) →
-        (∀ i, s ≤ hsNormSq ((K i).map half - half)) → ∀ ρ : CIdx L → M2, (∀ i, (ρ i).trace = 1) →
+        (∀ i, s ≤ hsNormSq ((K i).map half - half)) → ∀ ρ :
+          CIdx L → QubitMat, (∀ i, (ρ i).trace = 1) →
         (∀ i, (K i).map (ρ i) = ρ i) → (∀ i, r ^ 2 ≤ 2 * hsNormSq (ρ i - half)) →
-        ∃ W : CIdx L → M2, (∀ i, (W i)ᴴ * W i = 1) ∧ ∀ k ≥ k₀, ∀ (α : Type) [Fintype α]
+        ∃ W : CIdx L → QubitMat, (∀ i, (W i)ᴴ * W i = 1) ∧ ∀ k ≥ k₀, ∀ (α : Type) [Fintype α]
           [DecidableEq α] (In : KrausFamily α (Bits L)), In.IsTP →
           diamondNorm ((coolPrep K W k In).map - (discardPrep α (qubitKet 0)).map) ≤ η := by
   obtain ⟨L, δ₀, hδ₀, h⟩ := exists_cool_error_le hr hη

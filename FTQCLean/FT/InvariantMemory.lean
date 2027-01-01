@@ -81,12 +81,12 @@ theorem place_injective (hP : T + 1 ≤ P) :
     rw [Fin.ext h2]
 
 theorem faults_ext (Φ : Finset (Fault D L T)) :
-    faults (ext P (chi Φ)) ∅ ⊆ eventFaultPath (fun f => {place P f}) Φ := by
+    faults (ext P (F2.indicator Φ)) ∅ ⊆ Φ.biUnion (fun f => {place P f}) := by
   intro e he
-  have he' : ext P (chi Φ) e ≠ 0 := by simpa [faults] using he
-  rw [mem_eventFaultPath]
+  have he' : ext P (F2.indicator Φ) e ≠ 0 := by simpa [faults] using he
+  rw [mem_biUnion]
   obtain ⟨⟨x, s⟩, _ | i⟩ := e
-  · change flipAt (chi Φ) s.val x ≠ 0 at he'
+  · change flipAt (F2.indicator Φ) s.val x ≠ 0 at he'
     unfold flipAt at he'
     split_ifs at he' with hs
     · refine ⟨.inr (x, ⟨s.val, hs⟩), ?_, ?_⟩
@@ -94,7 +94,7 @@ theorem faults_ext (Φ : Finset (Fault D L T)) :
         exact he' (ite_eq_right hn)
       · simp [place]
     · exact absurd rfl he'
-  · change errAt (chi Φ) s.val (x, i) ≠ 0 at he'
+  · change errAt (F2.indicator Φ) s.val (x, i) ≠ 0 at he'
     unfold errAt at he'
     split_ifs at he' with hs
     · refine ⟨.inl ((x, i), ⟨s.val, hs⟩), ?_, ?_⟩
@@ -137,7 +137,7 @@ fault, and the faults lie in the first `T + 1` layers. -/
 theorem prob_not_sparse_le {R : ℕ} (hP : T + 1 ≤ P) {w : Finset (Fault D L T) → ℝ} {p q : ℝ}
     (h : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hpq : p ≤ q ^ 10)
     (hq : 16 * Real.exp 1 * (D + 1) * q ≤ 1) :
-    ∑ Φ with ¬ Sparse R (ext P (chi Φ)), w Φ ≤
+    ∑ Φ with ¬ Sparse R (ext P (F2.indicator Φ)), w Φ ≤
       (T + 1) * (L : ℝ) ^ D * (8 * Real.exp 1 * (D + 1) * q) ^ (R + 1) := by
   have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
   have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg D
@@ -192,27 +192,27 @@ theorem prob_not_sparse_le {R : ℕ} (hP : T + 1 ≤ P) {w : Finset (Fault D L T
     fun C hC => (mem_filter.1 hC).2.1
   rw [hrr] at hmain
   -- the events
-  have hpush : ∑ Φ with ¬ Sparse R (ext P (chi Φ)), w Φ ≤
+  have hpush : ∑ Φ with ¬ Sparse R (ext P (F2.indicator Φ)), w Φ ≤
       ∑ Ψ with ∃ C ∈ 𝒞, #C ≤ 10 * #(C ∩ Ψ), eventPathWeight supp w Ψ := by
     have h1 : ∑ Ψ with ∃ C ∈ 𝒞, #C ≤ 10 * #(C ∩ Ψ), eventPathWeight supp w Ψ =
-        ∑ Φ with ∃ C ∈ 𝒞, #C ≤ 10 * #(C ∩ eventFaultPath supp Φ), w Φ := by
+        ∑ Φ with ∃ C ∈ 𝒞, #C ≤ 10 * #(C ∩ Φ.biUnion supp), w Φ := by
       unfold eventPathWeight
       simp only [sum_filter]
       have h2 : ∀ Ψ, (if ∃ C ∈ 𝒞, #C ≤ 10 * #(C ∩ Ψ) then
-          ∑ Φ, (if eventFaultPath supp Φ = Ψ then w Φ else 0) else 0) =
-          ∑ Φ, if eventFaultPath supp Φ = Ψ then
-            (if ∃ C ∈ 𝒞, #C ≤ 10 * #(C ∩ eventFaultPath supp Φ) then w Φ else 0) else 0 := by
+          ∑ Φ, (if Φ.biUnion supp = Ψ then w Φ else 0) else 0) =
+          ∑ Φ, if Φ.biUnion supp = Ψ then
+            (if ∃ C ∈ 𝒞, #C ≤ 10 * #(C ∩ Φ.biUnion supp) then w Φ else 0) else 0 := by
         intro Ψ
         by_cases hΨ : ∃ C ∈ 𝒞, #C ≤ 10 * #(C ∩ Ψ)
         · rw [ite_eq_left hΨ]
           refine sum_congr rfl fun Φ _ => ?_
-          by_cases hf : eventFaultPath supp Φ = Ψ
+          by_cases hf : Φ.biUnion supp = Ψ
           · rw [ite_eq_left hf, ite_eq_left hf, hf, ite_eq_left hΨ]
           · rw [ite_eq_right hf, ite_eq_right hf]
         · rw [ite_eq_right hΨ]
           symm
           refine sum_eq_zero fun Φ _ => ?_
-          by_cases hf : eventFaultPath supp Φ = Ψ
+          by_cases hf : Φ.biUnion supp = Ψ
           · rw [ite_eq_left hf, hf, ite_eq_right hΨ]
           · rw [ite_eq_right hf]
       rw [sum_congr rfl fun Ψ _ => h2 Ψ, sum_comm]
@@ -222,12 +222,12 @@ theorem prob_not_sparse_le {R : ℕ} (hP : T + 1 ≤ P) {w : Finset (Fault D L T
     rw [h1]
     refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ
     obtain ⟨A, h2, h3, h4⟩ := not_not.1 (mem_filter.1 hΦ).2
-    have h5 : #A ≤ 10 * #(A ∩ eventFaultPath supp Φ) :=
+    have h5 : #A ≤ 10 * #(A ∩ Φ.biUnion supp) :=
       h4.trans (Nat.mul_le_mul_left _ (card_le_card (inter_subset_inter_left (faults_ext Φ))))
-    have h6 : (A ∩ eventFaultPath supp Φ).Nonempty := card_pos.1 (by omega)
+    have h6 : (A ∩ Φ.biUnion supp).Nonempty := card_pos.1 (by omega)
     refine mem_filter.2 ⟨mem_univ _, A, mem_filter.2 ⟨mem_univ _, h2, h3, ?_⟩, h5⟩
     refine h6.mono (inter_subset_inter_left fun l hl => ?_)
-    obtain ⟨f, -, hf⟩ := mem_eventFaultPath.1 hl
+    obtain ⟨f, -, hf⟩ := mem_biUnion.1 hl
     exact mem_image.2 ⟨f, mem_univ _, (mem_singleton.1 hf).symm⟩
   refine (hpush.trans hmain).trans ?_
   -- the constant
@@ -260,7 +260,7 @@ theorem invariant_memory (D : ℕ) {R : ℕ} (hR : 1 ≤ R) (hL : 3 * R < L) :
     ∃ M : InvariantMachine D (Window D (6 * R) (ages D (6 * R))), ∀ (T : ℕ)
       (w : Finset (Fault D L T) → ℝ) (p q : ℝ), IsLocalStochastic w (fun _ => p) → 0 ≤ p →
         0 ≤ q → p ≤ q ^ 10 → 16 * Real.exp 1 * (D + 1) * q ≤ 1 →
-          ∑ Φ with RunFails M ((D + 2) * (6 * R)) (chi Φ), w Φ ≤
+          ∑ Φ with RunFails M ((D + 2) * (6 * R)) (F2.indicator Φ), w Φ ≤
             (T + 1) * (L : ℝ) ^ D * (8 * Real.exp 1 * (D + 1) * q) ^ (R + 1) := by
   -- one output function belongs to arbitrarily long times
   obtain ⟨out, hout⟩ := Finite.exists_infinite_fiber fun n : ℕ =>
@@ -280,7 +280,7 @@ theorem invariant_memory_exp (D : ℕ) {R : ℕ} (hR : 1 ≤ R) (hL : 3 * R < L)
     ∃ M : InvariantMachine D (Window D (6 * R) (ages D (6 * R))), ∀ (T : ℕ) (A : ℝ),
       960 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (Fault D L T) → ℝ,
         IsLocalStochastic w (fun _ => Real.exp (-A)) →
-          ∑ Φ with RunFails M ((D + 2) * (6 * R)) (chi Φ), w Φ ≤
+          ∑ Φ with RunFails M ((D + 2) * (6 * R)) (F2.indicator Φ), w Φ ≤
             (T + 1) * (L : ℝ) ^ D * Real.exp (-(A * (R + 1) / 20)) := by
   obtain ⟨M, hM⟩ := invariant_memory (L := L) D hR hL
   refine ⟨M, fun T A hA w h => ?_⟩
@@ -319,7 +319,7 @@ theorem invariant_memory_linear (D : ℕ) (hL : 4 ≤ L) :
       Fintype.card B ≤ 2 ^ ((12 * L) ^ D * (6 * (D + 2) * L) + 1) ∧ ℓ ≤ 2 * (D + 2) * L ∧
       ∀ (T : ℕ) (A : ℝ), 960 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (Fault D L T) → ℝ,
         IsLocalStochastic w (fun _ => Real.exp (-A)) →
-          ∑ Φ with RunFails M ℓ (chi Φ), w Φ ≤
+          ∑ Φ with RunFails M ℓ (F2.indicator Φ), w Φ ≤
             (T + 1) * (L : ℝ) ^ D * Real.exp (-(A * L / 60)) := by
   set R := (L - 1) / 3 with hR
   have h1 : 1 ≤ R := by omega

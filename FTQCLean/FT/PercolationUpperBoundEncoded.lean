@@ -271,7 +271,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] {T : ℕ} (C : FixedScheduleCirc
 /-- Embed a logical qubit state `ρ : M2` onto qubit subset `U ⊆ Q` via encoding Kraus family
 `enc`, initializing every qubit outside `U` in `C.initState q`. -/
 noncomputable def encodedEmbed (U : Finset Q)
-    (enc : KrausFamily (Fin 2) ({q // q ∈ U} → Fin 2)) : M2 →ₗ[ℂ] QMat Q where
+    (enc : KrausFamily (Fin 2) ({q // q ∈ U} → Fin 2)) : M2 →ₗ[ℂ] FinTwoOp Q where
   toFun ρ := Matrix.of fun x y =>
     enc.map ρ (fun q => x q.val) (fun q => y q.val) *
       ∏ q ∈ Uᶜ, C.initState q (x q) (y q)
@@ -421,7 +421,7 @@ private noncomputable def encodedBellMat (U : Finset Q)
       ∏ q ∈ Uᶜ, C.initState q (p.2 q) (p'.2 q)
 
 private theorem choiM_comp_encodedEmbed (U : Finset Q)
-    (enc : KrausFamily (Fin 2) ({q // q ∈ U} → Fin 2)) (L : QMat Q →ₗ[ℂ] M2) :
+    (enc : KrausFamily (Fin 2) ({q // q ∈ U} → Fin 2)) (L : FinTwoOp Q →ₗ[ℂ] M2) :
     choiM (L.comp (C.encodedEmbed U enc)) = extR L (C.encodedBellMat U enc) := by
   ext ⟨r, a⟩ ⟨r', b⟩
   rw [choiM_apply, extR_apply, LinearMap.comp_apply]

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.FT.Tower.HoistedPreparations
 
 /-!
@@ -429,7 +430,7 @@ theorem gad_pow_thermal {γ η : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1) (hη : 
   obtain ⟨u0, u1, u01, u10⟩ := thermal_apply (η + (1 - γ) ^ k * (η₀ - η))
   simp only [LinearMap.add_apply, LinearMap.smul_apply, prepMap_apply, popMap_apply,
     cohMap_apply, trace_qubit]
-  apply m2_ext <;> simp [zdiff, t0, t1, t01, t10, s0, s1, s01, s10, u0, u1, u01, u10, h10,
+  apply Matrix.qubit_ext <;> simp [zdiff, t0, t1, t01, t10, s0, s1, s01, s10, u0, u1, u01, u10, h10,
     h10.symm, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff] <;> ring
 
 /-- The excited population after cooling. -/
@@ -476,12 +477,9 @@ section Threshold
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type} [Fintype I]
 
-/-- The law of the bit flip of a cooled stored qubit of excited population `e`. -/
-noncomputable def coolCoin (e : ℝ) (c : Bool) : ℝ := if c then e else 1 - e
-
 omit [Fintype Out] [DecidableEq Out] in
 theorem sum_coolFault_le (B : STower.Circuit Out) {e : ℝ} (he0 : 0 ≤ e) (l : B.L) :
-    ∑ c with coolFault B l c ≠ 0, coolCoin e c ≤ e := by
+    ∑ c with coolFault B l c ≠ 0, bernoulliWeight e c ≤ e := by
   refine (Finset.sum_le_sum_of_subset_of_nonneg (t := {true}) ?_ fun c hc _ => ?_).trans ?_
   · intro c hc
     rw [Finset.mem_filter] at hc
@@ -490,8 +488,8 @@ theorem sum_coolFault_le (B : STower.Circuit Out) {e : ℝ} (he0 : 0 ≤ e) (l :
     · simp
   · rw [Finset.mem_singleton] at hc
     subst hc
-    simpa [coolCoin] using he0
-  · simp [coolCoin]
+    simpa [bernoulliWeight] using he0
+  · simp [bernoulliWeight]
 
 /-- **The outcome distribution of the circuit without any preparation, on the cooled input**:
 the circuit `bodyC B` (no preparation anywhere) on `|0…0⟩` on the qubits of `B` and, on every
@@ -505,8 +503,9 @@ theorem exists_advNoise_cool (B : STower.Circuit Out) (e : B.L → ℝ) (he0 : �
     (he1 : ∀ x, e x ≤ 1) (ν : AdvNoise (snoisy B) I) :
     ∃ ν' : AdvNoise (snoisy B) (I × (B.L → Bool)),
       (∀ x, ν'.rate x = ν.rate x + e x) ∧ ν'.out = coolOut B e ν := by
-  obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins B ν (fun x => coolCoin (e x))
-    (fun x c => by cases c <;> simp [coolCoin, he0 x, he1 x]) (fun x => by simp [coolCoin])
+  obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins B ν (fun x => bernoulliWeight (e x))
+    (fun x c => by cases c <;> simp [bernoulliWeight, he0 x,
+        he1 x]) (fun x => by simp [bernoulliWeight])
     (coolFault B) e (fun x => sum_coolFault_le B (he0 x) x)
   refine ⟨ν', hrate, ?_⟩
   rw [advNoise_coins_out B ν _ _ ν' hw hr]
@@ -643,8 +642,9 @@ theorem magic_cool_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (
       (A.adaptLaw ρ) ≤
       Fintype.card A.C.L * (towerThreshold * ((p + q) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (ilevel A ρ l).B ν
-    (fun x => coolCoin (e x)) (fun x c => by cases c <;> simp [coolCoin, he0 x, he1 x])
-    (fun x => by simp [coolCoin]) (coolFault (ilevel A ρ l).B) e
+    (fun x => bernoulliWeight (e x)) (fun x c => by cases c <;> simp [bernoulliWeight, he0 x,
+        he1 x])
+    (fun x => by simp [bernoulliWeight]) (coolFault (ilevel A ρ l).B) e
     (fun x => sum_coolFault_le _ (he0 x) x)
   have h := magic_statDist_le hρ (by linarith) hth l ν' fun L => by
     rw [hrate]

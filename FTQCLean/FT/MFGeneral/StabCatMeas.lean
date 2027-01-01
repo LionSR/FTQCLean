@@ -107,7 +107,7 @@ theorem itV_enI (θ : Bc → F2) (x₀ : D) (en : List (Option Bc × Pauli D)) :
 
 /-- **The measurement of the cat qubits in the Hadamard basis.** -/
 noncomputable def ro (w : D ⊕ D ⊕ Unit ↪ V) (l : ℕ) : List (MLoc V Bc) :=
-  forE (fun x _ => [.had (cW w x), .meas (cW w x)]) (sites D) l
+  forE (fun x _ => [.had (cW w x), .meas (cW w x)]) (Fintype.univList D) l
 
 /-- The outcomes of the measurement of cat qubits. -/
 def roO (Bc : Type) (w : D ⊕ D ⊕ Unit ↪ V) (ks : List D) (l : ℕ) (r : ℕ → F2) : D → F2 :=
@@ -184,7 +184,7 @@ noncomputable def cm (w : D ⊕ D ⊕ Unit ↪ V) (t : ℕ) (x₀ : D) (en : Lis
 /-- **The outcome**: the parity of the outcomes of the cat qubits. -/
 noncomputable def cmV (w : D ⊕ D ⊕ Unit ↪ V) (t : ℕ) (x₀ : D) (en : List (Option Bc × Pauli D))
     (l : ℕ) (r : ℕ → F2) : F2 :=
-  ∑ x, roO Bc w (sites D) (l + (prepCat (Bc := Bc) w t x₀ l).length +
+  ∑ x, roO Bc w (Fintype.univList D) (l + (prepCat (Bc := Bc) w t x₀ l).length +
     ((enI x₀ en).flatMap (Item.prog w)).length) r x
 
 /-- **The measurement of a Pauli operator without fault** (Gottesman, Section 12.2.3) applies
@@ -199,11 +199,11 @@ theorem cm_ideal {t : ℕ} {x₀ : D} {en : List (Option Bc × Pauli D)} {l : �
   rw [Matrix.mul_assoc]
   refine mul_mem_of_span ?_ (prepCat_ideal h1 z T)
   rintro _ ⟨z', u, rfl⟩
-  obtain ⟨a, ha⟩ := ro_ideal (J := J) nodup_sites h4
-  have h5 : ∀ x : D, x ∈ sites D := mem_sites
+  obtain ⟨a, ha⟩ := ro_ideal (J := J) Fintype.nodup_univList h4
+  have h5 : ∀ x : D, x ∈ Fintype.univList D := Fintype.mem_univList
   rw [Matrix.mul_add, Matrix.mul_assoc, Matrix.mul_assoc, items_ideal h3 (b := 0)
     (fun x => conf_cW w z' 0 u x), items_ideal h3 (b := 1) (fun x => conf_cW w z' 1 u x), ha, ha]
-  have h6 : (sites D).toFinset = univ := by
+  have h6 : (Fintype.univList D).toFinset = univ := by
     ext x
     simp [h5]
   simp only [h6, h5, ite_true, Pi.zero_apply, mul_zero, sum_const_zero, sgn_zero, Pi.one_apply,
@@ -292,7 +292,8 @@ omit [DecidableEq V] [Fintype V] in
 theorem cmV_congr {t : ℕ} {x₀ : D} {en : List (Option Bc × Pauli D)} {l : ℕ} {r r' : ℕ → F2}
     (h : ∀ i, l ≤ i → i < l + (cm w t x₀ en l).length → r i = r' i) :
     cmV w t x₀ en l r = cmV w t x₀ en l r' := by
-  rw [cmV, cmV, roO, valE_congr (fun k l r r' h => h (l + 1) (by omega) (by simp)) (sites D) _
+  rw [cmV, cmV, roO, valE_congr (fun k l r r' h => h (l + 1) (by omega) (by simp)) (Fintype.univList
+      D) _
     fun i h1 h2 => h i (by omega) (by
       rw [cm, List.length_append, List.length_append]
       change i < _ + (ro w _).length at h2

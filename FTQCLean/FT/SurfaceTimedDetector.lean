@@ -30,7 +30,7 @@ open Bell (MemTape MergeTape RegOp Sheet side)
 open Relay (Packet)
 variable {n w m K : ℕ}
 
-abbrev LocalOp (m : ℕ) := Bell.Op (Patches m)
+abbrev LocalOp (m : ℕ) := QubitOp (Patches m)
 
 noncomputable def consumeAt (s : Line m) (out : PatchWord m → ℂ)
     (t : MemTape m m) (y : PatchWord m) : LocalOp m :=

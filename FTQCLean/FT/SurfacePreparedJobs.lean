@@ -18,6 +18,7 @@ Roles are assigned before faults and before the controller runs.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
 
@@ -91,8 +92,8 @@ theorem goal (a : A) (x : Aim) :
   Kind.goal _ _
 
 theorem area {a b : ℕ} (ha : a ≤ K + 1) (hb : b ≤ K + 1) :
-    Fintype.card (RQ a b) + 1 ≤ 3 * (K + 2) ^ 2 := by
-  simp only [RQ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+    Fintype.card (Qubit a b) + 1 ≤ 3 * (K + 2) ^ 2 := by
+  simp only [Qubit, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
   nlinarith [Nat.mul_le_mul ha hb, Nat.mul_le_mul (Nat.succ_le_succ ha) (Nat.succ_le_succ hb)]
 
 theorem capacity (j : Job K A B) :

@@ -72,19 +72,6 @@ theorem degreeIn_edgeEnds_le_four [NeZero L] (x : Site L) :
   · rintro (⟨a, b⟩ | ⟨a, b⟩) (⟨a', b'⟩ | ⟨a', b'⟩) hty h <;>
       simp_all [edgeType, edgeEnds, Prod.ext_iff, add_left_inj]
 
-private theorem indicator_symmDiff (A B : Finset (Edge L)) :
-    F2.indicator (A ∆ B) = F2.indicator A + F2.indicator B := by
-  funext i
-  by_cases ha : i ∈ A <;> by_cases hb : i ∈ B <;> simp [ha, hb, mem_symmDiff, F2.add_self]
-
-private theorem indicator_union {A B : Finset (Edge L)} (h : Disjoint A B) :
-    F2.indicator (A ∪ B) = F2.indicator A + F2.indicator B := by
-  funext i
-  by_cases ha : i ∈ A
-  · have hb : i ∉ B := disjoint_left.mp h ha
-    simp [ha, hb]
-  · by_cases hb : i ∈ B <;> simp [ha, hb]
-
 /-- A set of edges with no boundary vertices is relatively closed exactly when its syndrome
 vanishes. -/
 theorem isRelClosed_iff [NeZero L] (S : Finset (Edge L)) :
@@ -143,7 +130,7 @@ theorem prob_minWeight_failure_le {w : Finset (Edge L) → ℝ} {p : ℝ}
   have closedF (F G : Finset (Edge L)) :
       IsRelClosed edgeEnds (fun _ => False) (F ∆ G) ↔
         boundary (F2.indicator G) = boundary (F2.indicator F) := by
-    rw [isRelClosed_iff, indicator_symmDiff, map_add, add_eq_zero_iff_eq_neg,
+    rw [isRelClosed_iff, F2.indicator_symmDiff, map_add, add_eq_zero_iff_eq_neg,
       show -boundary (F2.indicator G) = boundary (F2.indicator G) from
         funext fun _ => F2.neg_eq _, eq_comm]
   have bound := sum_logical_le_of_minCost edgeEnds (edgeEnds_ne hL) (fun _ => False) (D := 3)
@@ -154,7 +141,7 @@ theorem prob_minWeight_failure_le {w : Finset (Edge L) → ℝ} {p : ℝ}
       simp only [labelCost, sum_const, smul_eq_mul, mul_one]
       exact hmin F G ((closedF F G).mp hG))
     (fun S => winding cut (F2.indicator S))
-    (fun A B hAB => by rw [indicator_union hAB, map_add]) (ℓ := L) (by omega)
+    (fun A B hAB => by rw [← F2.indicator_add_of_disjoint hAB, map_add]) (ℓ := L) (by omega)
     (fun S closed wind => card_le_of_winding hL cut ((isRelClosed_iff S).mp closed) wind)
   rw [h6] at bound
   refine bound.trans (le_of_eq ?_)
@@ -196,7 +183,7 @@ theorem prob_minCorrection_failure_le {w : Finset (Edge L) → ℝ} {p : ℝ}
   refine le_trans (sum_le_sum_of_subset_of_nonneg (fun F hF => ?_)
     fun F _ _ => noise.nonneg F) (prob_minWeight_failure_le noise hL cut hp hp2 hr dec hsyn hmin)
   simp only [mem_filter, mem_univ, true_and] at hF ⊢
-  rw [indicator_symmDiff]
+  rw [F2.indicator_symmDiff]
   simp only [dec, F2.indicator_support]
   intro h0
   apply hF

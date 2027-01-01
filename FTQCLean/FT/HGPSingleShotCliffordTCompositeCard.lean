@@ -159,7 +159,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
                   ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                 w κN) ∧
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
                     Pr.magicOuts)
@@ -284,7 +284,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
                   ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 w κN) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
                     Pr.magicOuts)
@@ -345,7 +345,7 @@ The scope restriction of the module docstring applies. This is not Theorem 1 of 
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
     {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
-      (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
+      (hdeg : ∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
       (hd : ∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
@@ -411,7 +411,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
                   ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                 w κN) ∧
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
                     Pr.magicOuts)
@@ -524,7 +524,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
                   ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                 w κN) ∧
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
                     Pr.magicOuts)
@@ -574,7 +574,7 @@ The scope restriction of the module docstring applies. This is not Theorem 1 of 
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
     {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
-      (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
+      (hdeg : ∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
       (hd : ∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
@@ -643,7 +643,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCar
                   ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 w κN) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
                     Pr.magicOuts)
@@ -760,7 +760,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
                   ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 w κN) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
                     Pr.magicOuts)

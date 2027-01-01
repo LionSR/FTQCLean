@@ -303,7 +303,7 @@ theorem isLocalStochastic_faultLaw_of_hamiltonian (F : HermitianErrorBasis V n) 
     (HS HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (h : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (loc : ∀ i : Fin D, Fin (r i + 1) → K)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hh : ∀ i a s, IsSelfAdjoint (h i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))
@@ -355,7 +355,7 @@ theorem steane_twirledRun_statDist_le_of_hamiltonian {Out : Type} [Fintype Out] 
     {η m : ℝ} (hη0 : 0 ≤ η) (hm0 : 0 ≤ m) (hmη : m * η ≤ 1 / 573)
     (hη : ∀ i a, ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖h i a s‖ ≤ η)
     (hm : ∀ i κ, (#(univ.filter fun a : Fin (r i + 1) => loc i a = κ) : ℝ) ≤ m)
-    (hψ : sumSq ψ = 1) :
+    (hψ : vecNormSq ψ = 1) :
     statDist
         (fun x => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,
@@ -430,7 +430,7 @@ theorem agp_twirledRun_statDist_le_of_hamiltonian {Out : Type} [Fintype Out] [De
     {η m : ℝ} (hη0 : 0 ≤ η) (hm0 : 0 ≤ m) (hmη : m * η ≤ 1 / 198)
     (hη : ∀ i a, ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖h i a s‖ ≤ η)
     (hm : ∀ i κ, (#(univ.filter fun a : Fin (r i + 1) => loc i a = κ) : ℝ) ≤ m)
-    (hψ : sumSq ψ = 1) :
+    (hψ : vecNormSq ψ = 1) :
     statDist
         (fun x => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,
@@ -828,7 +828,7 @@ theorem isLocalStochastic_faultLaw_of_labHamiltonian (F : HermitianErrorBasis V 
     (HB : Fin D → ℝ → Matrix B B ℂ)
     (hSB : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (loc : ∀ i : Fin D, Fin (r i + 1) → K)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hh : ∀ i a s, IsSelfAdjoint (hSB i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))
@@ -951,7 +951,7 @@ theorem steane_twirledRun_statDist_le_of_labHamiltonian {Out : Type} [Fintype Ou
     {η m : ℝ} (hη0 : 0 ≤ η) (hm0 : 0 ≤ m) (hmη : m * η ≤ 1 / 573)
     (hη : ∀ i a, ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖hSB i a s‖ ≤ η)
     (hm : ∀ i κ, (#(univ.filter fun a : Fin (r i + 1) => loc i a = κ) : ℝ) ≤ m)
-    (hψ : sumSq ψ = 1) :
+    (hψ : vecNormSq ψ = 1) :
     statDist
         (fun x => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,
@@ -1050,7 +1050,7 @@ theorem agp_twirledRun_statDist_le_of_labHamiltonian {Out : Type} [Fintype Out] 
     {η m : ℝ} (hη0 : 0 ≤ η) (hm0 : 0 ≤ m) (hmη : m * η ≤ 1 / 198)
     (hη : ∀ i a, ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖hSB i a s‖ ≤ η)
     (hm : ∀ i κ, (#(univ.filter fun a : Fin (r i + 1) => loc i a = κ) : ℝ) ≤ m)
-    (hψ : sumSq ψ = 1) :
+    (hψ : vecNormSq ψ = 1) :
     statDist
         (fun x => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,
@@ -1131,7 +1131,7 @@ variable {V n B L : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n
 operators `W i`). -/
 noncomputable def pathWeightOp (F : HermitianErrorBasis V n) {D : ℕ}
     (E : Fin D → Matrix (n × B) (n × B) ℂ) (ψ : B → ℂ) (σ : Fin D → V) : ℝ :=
-  sumSq (pathVec D (fun i v => bathCoeff F (E i) v) σ ψ)
+  vecNormSq (pathVec D (fun i v => bathCoeff F (E i) v) σ ψ)
 
 open scoped Classical in
 /-- The law of the fault set `faultSet F T step σ` expressed directly in terms of the step error
@@ -1145,7 +1145,7 @@ omit [Nonempty n] [DecidableEq B] in
 theorem pathWeightOp_nonneg (F : HermitianErrorBasis V n) {D : ℕ}
     (E : Fin D → Matrix (n × B) (n × B) ℂ) (ψ : B → ℂ) (σ : Fin D → V) :
     0 ≤ pathWeightOp F E ψ σ :=
-  sumSq_nonneg _
+  vecNormSq_nonneg _
 
 omit [Nonempty n] [DecidableEq B] in
 open scoped Classical in
@@ -1188,7 +1188,7 @@ noncomputable def biasedStepEvol {r : ℕ} (HB : ℝ → Matrix (n × B) (n × B
 open scoped Classical in
 /-- **R4 phase-fault superset bound (Expansion 1)**: treating `hZ i a + hX i a` as one coupling
 term per slot with norm `≤ ηZ + ηX`, the probability that every location in `S : Finset L` suffers
-a phase fault (detected by `TX`) is at most `(∏ ℓ ∈ S, (m ℓ * (ηZ + ηX)) ^ 2) * sumSq ψ`. -/
+a phase fault (detected by `TX`) is at most `(∏ ℓ ∈ S, (m ℓ * (ηZ + ηX)) ^ 2) * vecNormSq ψ`. -/
 theorem biasedHamiltonian_phase_superset_le (F : HermitianErrorBasis V n)
     (TX TZ : L → Finset V) {D : ℕ} (stepL : L → Fin D)
     {r : Fin D → ℕ}
@@ -1215,7 +1215,7 @@ theorem biasedHamiltonian_phase_superset_le (F : HermitianErrorBasis V n)
     ∑ Φ with S.map Function.Embedding.inl ⊆ Φ,
         faultLawOp F (Sum.elim TX TZ) (Sum.elim stepL stepL)
           (fun i => biasedStepEvol (HB i) (hZ i) (hX i)) ψ Φ ≤
-      (∏ ℓ ∈ S, (m ℓ * (ηZ + ηX)) ^ 2) * sumSq ψ := by
+      (∏ ℓ ∈ S, (m ℓ * (ηZ + ηX)) ^ 2) * vecNormSq ψ := by
   let WZ : Fin D → Finset L → Matrix (n × B) (n × B) ℂ :=
     fun i => hamExpansion 0 (HB i) (fun a s => hZ i a s + hX i a s) (loc i)
   have hsum : ∀ i, ∑ Ω, WZ i Ω = biasedStepEvol (HB i) (hZ i) (hX i) := fun i => by
@@ -1255,7 +1255,7 @@ unperturbed generator `HS` (since every `hZ` commutes with every `Z`-type test o
 even at its own location!) and expanding only `hX i a` (with norm `≤ ηX`) gives a second expansion
 of the *exact same* unitary `biasedStepEvol`, proving that the probability that every location in
 `U : Finset L` suffers a non-phase fault (detected by `TZ`) is at most
-`(∏ ℓ ∈ U, (m ℓ * ηX) ^ 2) * sumSq ψ`. -/
+`(∏ ℓ ∈ U, (m ℓ * ηX) ^ 2) * vecNormSq ψ`. -/
 theorem biasedHamiltonian_nonPhase_superset_le (F : HermitianErrorBasis V n)
     (TX TZ : L → Finset V) {D : ℕ} (stepL : L → Fin D)
     {r : Fin D → ℕ}
@@ -1279,7 +1279,7 @@ theorem biasedHamiltonian_nonPhase_superset_le (F : HermitianErrorBasis V n)
     ∑ Φ with U.map Function.Embedding.inr ⊆ Φ,
         faultLawOp F (Sum.elim TX TZ) (Sum.elim stepL stepL)
           (fun i => biasedStepEvol (HB i) (hZ i) (hX i)) ψ Φ ≤
-      (∏ ℓ ∈ U, (m ℓ * ηX) ^ 2) * sumSq ψ := by
+      (∏ ℓ ∈ U, (m ℓ * ηX) ^ 2) * vecNormSq ψ := by
   let HS_Z : Fin D → ℝ → Matrix (n × B) (n × B) ℂ := fun i s => ∑ a, hZ i a s
   let WX : Fin D → Finset L → Matrix (n × B) (n × B) ℂ :=
     fun i => hamExpansion (HS_Z i) (HB i) (hX i) (loc i)
@@ -1333,7 +1333,7 @@ theorem phaseCode_sum_isBad_le_of_biasedHamiltonian (F : HermitianErrorBasis V n
     (HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (hZ hX : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (loc : ∀ i : Fin D, Fin (r i + 1) → L)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hhZ : ∀ i a s, IsSelfAdjoint (hZ i a s))
     (hhX : ∀ i a s, IsSelfAdjoint (hX i a s))
@@ -1429,7 +1429,7 @@ theorem phaseCode_sum_isBad_le_of_biasedHamiltonian_one (F : HermitianErrorBasis
     (HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (hZ hX : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (loc : ∀ i : Fin D, Fin (r i + 1) → L)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hhZ : ∀ i a s, IsSelfAdjoint (hZ i a s))
     (hhX : ∀ i a s, IsSelfAdjoint (hX i a s))
@@ -1475,7 +1475,7 @@ theorem phaseCode_sum_isBad_lt_of_biasedHamiltonian (F : HermitianErrorBasis V n
         (hZ hX : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
         (loc : ∀ i : Fin D, Fin (r i + 1) → E.Loc)
         (ψ : B → ℂ),
-        sumSq ψ = 1 →
+        vecNormSq ψ = 1 →
         (∀ i s, IsSelfAdjoint (HB i s)) →
         (∀ i a s, IsSelfAdjoint (hZ i a s)) →
         (∀ i a s, IsSelfAdjoint (hX i a s)) →
@@ -1521,7 +1521,7 @@ theorem phaseCode_sum_isBad_le_of_biasedLabHamiltonian (F : HermitianErrorBasis 
     (HB : Fin D → ℝ → Matrix B B ℂ)
     (hZ hX : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (loc : ∀ i : Fin D, Fin (r i + 1) → L)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hhZ : ∀ i a s, IsSelfAdjoint (hZ i a s)) (hhX : ∀ i a s, IsSelfAdjoint (hX i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))

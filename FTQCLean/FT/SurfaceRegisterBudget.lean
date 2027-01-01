@@ -167,7 +167,7 @@ variable {n : ℕ} {Y : Type} [Fintype Loc] [Fintype Ω] [Fintype Y] [DecidableE
 The default outputs of failed or rejected factories remain in the law. -/
 theorem output_bound (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold)
     (growth : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p))
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p))
     (P : Controller n s Y k) (D : Table path p N₀ δ (d - 1) r k s)
     (live : Table.Live D μ) {ψ : SurfReg n (d - 1) → ℂ}
     (enc : ψ ∈ surfRegCode n (d - 1)) (unit : mass ψ = 1) :

@@ -40,7 +40,7 @@ include hr in
 theorem band_reliable {Ω : Type} [Fintype Ω] {p : ℝ}
     (path : Ω → Support m T) (labels : Ω → Location m T → Stamp)
     (μ : Ω → ℝ) (valid : IsProbDist μ)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (hp : 0 ≤ p)
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (hp : 0 ≤ p)
     (hsmall : p ≤ rate) (hm : r ≤ m) (b : F2) :
     1 - 24 * (m + 1 : ℝ) ^ 3 / 2 ^ (r + 1) ≤
     ∑ ω, μ ω * ∑ o, born (Merged.draw path labels ω) b o * (window m T r).answer o b :=

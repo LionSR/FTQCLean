@@ -119,7 +119,7 @@ structure SimRel where
   step : ∀ L ℓ f c Φ ψ x, Rel (L :: ℓ) f c Φ ψ →
     Rel ℓ (G.frameStep C L f x).1 (c * wt L f x) (G.rectOp C L x *ᵥ Φ)
       ((C.frag.op L).locMat (G.frameStep C L f x).2 *ᵥ ψ)
-  nsq_eq : ∀ f c Φ ψ, Rel [] f c Φ ψ → nsq Φ = c * nsq ψ
+  vecNormSq_eq : ∀ f c Φ ψ, Rel [] f c Φ ψ → vecNormSq Φ = c * vecNormSq ψ
   sum_wt : ∀ L f b, (C.frag.op L).locMat b ≠ 0 →
     ∑ x with (G.frameStep C L f x).2 = b, wt L f x = 1
 
@@ -131,17 +131,17 @@ variable {G C}
 theorem SimRel.sum_decode_recLaw (R : G.SimRel C) (s₀ : C.Loc → F2) :
     ∑ s₁ with G.decode C s₁ = s₀, (G.compile C).frag.recLaw s₁ = C.frag.recLaw s₀ := by
   have hrun := sum_run (G.frameStep C) (fun L b => (C.frag.op L).locMat b) (G.rectOp C) R.wt
-    R.Rel R.step R.nsq_eq R.sum_wt C.frag.order C.frag.nodup _ _ _ _ R.init (fun _ => 0) s₀
+    R.Rel R.step R.vecNormSq_eq R.sum_wt C.frag.order C.frag.nodup _ _ _ _ R.init (fun _ => 0) s₀
     (fun _ _ => 0)
   have hall : agreeOff C.frag.order (fun _ _ => 0 : ∀ L : C.Loc,
       G.RectLoc (C.frag.op L).kind → F2) = univ :=
     eq_univ_of_forall fun s => mem_filter.2 ⟨mem_univ _, fun L hL => absurd (C.frag.mem_order L) hL⟩
   rw [hall, ite_eq_left fun L hL => absurd (C.frag.mem_order L) hL, one_mul] at hrun
-  rw [Frag.recLaw_eq_nsq]
+  rw [Frag.recLaw_eq_vecNormSq]
   refine (Finset.sum_filter _ _).trans (Eq.trans ?_ hrun)
   refine Fintype.sum_equiv (Equiv.piCurry fun (L : C.Loc) (_ : G.RectLoc (C.frag.op L).kind) => F2)
     _ _ fun s => ?_
-  have h1 := (G.compile C).frag.recLaw_eq_nsq s
+  have h1 := (G.compile C).frag.recLaw_eq_vecNormSq s
   have h2 := G.locOp_compile C s
   exact if_congr (by rw [decode_eq_run]; rfl) (h1.trans (by rw [h2]; rfl)) rfl
 

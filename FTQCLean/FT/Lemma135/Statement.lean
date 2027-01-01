@@ -63,7 +63,9 @@ Lemma 13.5 and its proof, Theorem 13.2, Section 12.1.3, Definitions 10.10–10.1
 -/
 
 open Finset Matrix QCode
-open CliffordMeasurement (ω eigProj zpowMod)
+open CliffordMeasurement (eigProj zpowMod)
+
+local notation "ω" => ZMod.stdAddChar
 
 /-! ### The joint eigenspace after measurements of commuting operators -/
 

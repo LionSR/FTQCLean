@@ -57,11 +57,11 @@ variable (P : Plant K r n k t (d + 1))
 
 def panel (c : Retry) : Panel (K + 1) := H ∘ slot d c
 
-def ports (c : Retry) (u : Label) := H ∘ Relay.Tree.branch d c u
+def ports (c : Retry) (u : QRM15Point) := H ∘ Relay.Tree.branch d c u
 
-def leaves (c : Retry) (u : Label) := J ∘ child d c u
+def leaves (c : Retry) (u : QRM15Point) := J ∘ child d c u
 
-noncomputable def draws (c : Retry) (u : Label) :=
+noncomputable def draws (c : Retry) (u : QRM15Point) :=
   Tree.sample d (ports H c u) (leaves J c u)
 
 abbrev Tape := (retry (panel H) (draws H J)).Tape

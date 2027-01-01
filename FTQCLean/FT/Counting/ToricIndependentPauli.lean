@@ -144,10 +144,10 @@ one factor for each of the two independent records. -/
 theorem joint_failure_ge_independent (hL : 2 ≤ L) (D : Vote.PauliRecovery L T)
     (hz : Windows L T B M p q r) (hx : Windows L T B' M' p' q' r') :
     1 - ((1 + 3 * Real.sqrt (r ^ M)) / 4) * ((1 + 3 * Real.sqrt (r' ^ M')) / 4) ≤
-      jointFailure hL D (faultWeight (iidRate p q)) (faultWeight (iidRate p' q')) := by
+      jointFailure hL D (faultWeight (phenomRate p q)) (faultWeight (phenomRate p' q')) := by
   refine le_trans (le_of_eq ?_) (joint_failure_ge hL D
-    (faultWeight_nonneg (iidRate_nonneg hz.data hz.meas) (iidRate_le_one hz.data' hz.meas'))
-    (faultWeight_nonneg (iidRate_nonneg hx.data hx.meas) (iidRate_le_one hx.data' hx.meas'))
+    (faultWeight_nonneg (phenomRate_nonneg hz.data hz.meas) (phenomRate_le_one hz.data' hz.meas'))
+    (faultWeight_nonneg (phenomRate_nonneg hx.data hx.meas) (phenomRate_le_one hx.data' hx.meas'))
     (sum_faultWeight _) (sum_faultWeight _) (hz.failure_ge hL) (hx.failure_ge hL))
   ring
 
@@ -157,7 +157,7 @@ theorem joint_failure_ge_half (hL : 2 ≤ L) (hT : 1 ≤ T) (hp : 0 < p) (hp' : 
     (hq : 0 ≤ q) (hq' : q ≤ 1) (hr : 64 * (1 / 2 - q) ^ 2 ≤ p)
     (D : Vote.PauliRecovery L T) :
     1 - ((1 + 3 * Real.sqrt (Sites.bound L (1 / 10) ^ ⌊T * p⌋₊)) / 4) ^ 2 ≤
-      jointFailure hL D (faultWeight (iidRate p q)) (faultWeight (iidRate p q)) := by
+      jointFailure hL D (faultWeight (phenomRate p q)) (faultWeight (phenomRate p q)) := by
   have hz := windows_half hL hT hp hp' hq hq' (Nat.floor_le (by positivity)) hr
   rw [sq]
   exact joint_failure_ge_independent hL D hz hz
@@ -170,7 +170,7 @@ theorem eventually_joint_failure_ge {ε : ℝ} (he : ε < 15 / 16) :
     ∀ᶠ L : ℕ in atTop, ∀ (hL : 2 ≤ L) (T : ℕ) (_ : 1 ≤ T) (p q : ℝ),
       0 < p → p ≤ 1 / 2 → 0 ≤ q → q ≤ 1 →
       max ((1 : ℝ) / T) (25 * (1 / 2 - q) ^ 2) ≤ p → ∀ D : Vote.PauliRecovery L T,
-      ε < jointFailure hL D (faultWeight (iidRate p q)) (faultWeight (iidRate p q)) := by
+      ε < jointFailure hL D (faultWeight (phenomRate p q)) (faultWeight (phenomRate p q)) := by
   have hsq : 1 / 4 < Real.sqrt (1 - ε) := by
     rw [Real.lt_sqrt (by norm_num)]
     linarith
@@ -178,8 +178,8 @@ theorem eventually_joint_failure_ge {ε : ℝ} (he : ε < 15 / 16) :
   filter_upwards [eventually_failure_ge ha'] with L hl
   intro hL T hT p q hp hp' hq hq' hr D
   have h := fun d => (hl hL T hT p q hp hp' hq hq' hr d).le
-  have hn := faultWeight_nonneg (p := iidRate (L := L) (T := T) p q) (iidRate_nonneg hp.le hq)
-    (iidRate_le_one (by linarith) hq')
+  have hn := faultWeight_nonneg (p := phenomRate (L := L) (T := T) p q) (phenomRate_nonneg hp.le hq)
+    (phenomRate_le_one (by linarith) hq')
   refine lt_of_lt_of_le ?_ (joint_failure_ge hL D hn hn (sum_faultWeight _) (sum_faultWeight _) h h)
   nlinarith [Real.sq_sqrt (show 0 ≤ 1 - ε by linarith)]
 

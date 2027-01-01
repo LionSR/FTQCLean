@@ -26,14 +26,14 @@ private def words : (Word × Word) ≃ Registers where
   left_inv _ := rfl
   right_inv v := by funext ⟨b,i⟩; cases b <;> rfl
 
-theorem pair_mass (d : State) : mass d = ∑ x : Word, ∑ y : Word,
+theorem pair_mass (d : State) : vecNormSq d = ∑ x : Word, ∑ y : Word,
     Complex.normSq (d (pack x y)) := by
-  unfold mass
+  unfold vecNormSq
   rw [← words.sum_comp (fun v => Complex.normSq (d v)), Fintype.sum_prod_type]
   rfl
 
-theorem bank_mass (b : Bool) (A : EndBlock) (hA : ∀ v, mass (A v) = mass v) (d : State) :
-    mass (bankMap b A d) = mass d := by
+theorem bank_mass (b : Bool) (A : EndBlock) (hA : ∀ v, vecNormSq (A v) = vecNormSq v) (d : State) :
+    vecNormSq (bankMap b A d) = vecNormSq d := by
   rw [pair_mass, pair_mass]
   cases b
   · rw [sum_comm, sum_comm (f := fun x y : Word => Complex.normSq (d (pack x y)))]
@@ -91,16 +91,16 @@ theorem Logical.preserves (g : Logical) {d : State} (hd : d ∈ Encoded) : g.run
       (fun x hx => by simpa only [Matrix.mulVecLin_apply] using norm P x hx)
       (fun x hx => by simpa only [Matrix.mulVecLin_apply] using norm Q x hx) (logical_encoded hd)
 
-theorem Logical.mass_eq (g : Logical) (d : State) : mass (g.run d) = mass d := by
+theorem Logical.mass_eq (g : Logical) (d : State) : vecNormSq (g.run d) = vecNormSq d := by
   cases g with
   | h b P =>
     apply bank_mass
     intro v
-    exact (mass_unitary _ (Pauli.toMatrix_mem_unitaryGroup P.val) _).trans
-      (mass_unitary _ Clifford.transversalH_mem_unitaryGroup v)
+    exact (vecNormSq_mulVec_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup P.val) _).trans
+      (vecNormSq_mulVec_of_mem_unitaryGroup Clifford.transversalH_mem_unitaryGroup v)
   | cx P Q =>
     simp only [Logical.run, LinearMap.comp_apply, Matrix.mulVecLin_apply]
-    exact (mass_unitary _ (Pauli.toMatrix_mem_unitaryGroup _) _).trans
-      (mass_unitary _ Clifford.transversalCNOT_mem_unitaryGroup d)
+    exact (vecNormSq_mulVec_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _) _).trans
+      (vecNormSq_mulVec_of_mem_unitaryGroup Clifford.transversalCNOT_mem_unitaryGroup d)
 
 end Steane713.Syndrome.PauliHistory

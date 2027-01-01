@@ -41,7 +41,7 @@ noncomputable def index (a : ActiveAddr) : Fin 1146 :=
 theorem index_unique : Function.Injective index :=
   (finCongr length).injective.comp slots.symm.injective
 
-theorem position (l r : List Timing.Slot) (a : ActiveAddr) (u : Option Label)
+theorem position (l r : List Timing.Slot) (a : ActiveAddr) (u : Option QRM15Point)
     (eq : Timing.schedule = l ++ (a, u) :: r) : (index a).val = l.length := by
   have lt : l.length < sequence.length := by
     rw [sequence, List.length_map, eq, List.length_append, List.length_cons]
@@ -61,10 +61,10 @@ noncomputable def atPort : Addr → Fin 1146
 
 theorem active (a : ActiveAddr) (i : Fin 4) : atPort (.inl (a, i)) = index a := rfl
 
-theorem standby (u : Label) (i : Fin (Hold.delay u)) :
+theorem standby (u : QRM15Point) (i : Fin (Hold.delay u)) :
     (atPort (Hold.address u i)).val = i.val := rfl
 
-theorem release (u : Label) : (index (Timing.loadPort u)).val + 1 = Hold.delay u := by
+theorem release (u : QRM15Point) : (index (Timing.loadPort u)).val + 1 = Hold.delay u := by
   obtain ⟨l, r, e, h⟩ := Timing.release_at u
   rw [position _ _ _ _ e, h]
 

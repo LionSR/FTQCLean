@@ -1738,7 +1738,7 @@ theorem rotatedSurfaceCode1_certified :
 
 /-- Syndrome bit of a single-qubit Pauli error `τ` on qubit `q` against the `i`-th check of
 `AFT.surfaceCodeChecks m`: `X`-checks detect `Z`/`Y` errors and `Z`-checks detect `X`/`Y` errors. -/
-theorem syndrome_surfaceCodeChecks_toPauli (m : ℕ) (q : AFT.SurfaceQubit m)
+theorem syndrome_surfaceCodeChecks_toPauli (m : ℕ) (q : SurfaceQubit m)
     (τ : SinglePauliType) (i : Fin (AFT.surfaceNumChecks m)) :
     Pauli.syndrome (AFT.surfaceCodeChecks m) (τ.toPauli q) i =
       Fin.addCases (fun a => if τ = .Z ∨ τ = .Y then AFT.surfaceCodeHX m a q else 0)
@@ -1778,7 +1778,7 @@ def singlePauliTypeEquiv : SinglePauliType ≃ Fin 3 where
   right_inv := by decide
 
 /-- Flattening of the `13` qubits of `surfaceCode 2` to `Fin 13`. -/
-def surface2QubitEquiv : AFT.SurfaceQubit 2 ≃ Fin 13 :=
+def surface2QubitEquiv : SurfaceQubit 2 ≃ Fin 13 :=
   (Equiv.sumCongr finProdFinEquiv finProdFinEquiv).trans finSumFinEquiv
 
 /-- Flattening of the `24` detectors `(v, i)` of `AFT.surfaceCodeAFTDem 2 1` to `Fin 24`
@@ -1812,7 +1812,7 @@ def demL : PMat 1 90 := ⟨[721986064043215365], rfl⟩
 
 private theorem demH_data :
     ∀ (v : Fin (1 + 1)) (i : Fin (AFT.surfaceNumChecks 2)) (u : Fin (1 + 1))
-      (q : AFT.SurfaceQubit 2) (τ : SinglePauliType),
+      (q : SurfaceQubit 2) (τ : SinglePauliType),
       (if v = u then
           Fin.addCases (fun a => if τ = .Z ∨ τ = .Y then AFT.surfaceCodeHX 2 a q else 0)
             (fun b => if τ = .X ∨ τ = .Y then AFT.surfaceCodeHZ 2 b q else 0) i
@@ -1830,7 +1830,7 @@ private theorem demH_ro :
   decide +kernel
 
 private theorem demL_data :
-    ∀ (u : Fin (1 + 1)) (q : AFT.SurfaceQubit 2) (τ : SinglePauliType),
+    ∀ (u : Fin (1 + 1)) (q : SurfaceQubit 2) (τ : SinglePauliType),
       (if τ = .X ∨ τ = .Y then AFT.surfaceCodeZLog 2 q else 0) =
         demL.toMatrix (finOneEquiv.symm ()) (demVarEquiv (AFT.surfaceCodeDataMech 2 1 u q τ)) := by
   decide +kernel

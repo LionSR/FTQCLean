@@ -28,14 +28,14 @@ variable {ι Ω : Type} [Fintype ι] [DecidableEq ι] [Fintype Ω]
 
 /-- The single-qubit rotations used for the reply. -/
 noncomputable def replyGates (v : Symp ι F2) (i : ι) : Matrix F2 F2 ℂ :=
-  Capacity.qubitKraus (v (.inl i), v (.inr i))
+  xzMat (v (.inl i)) (v (.inr i))
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem replyGates_unitary (v : Symp ι F2) (i : ι) :
     replyGates v i ∈ unitaryGroup F2 ℂ := by
   rw [mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
   ext x y
-  simp only [replyGates, Matrix.mul_apply, conjTranspose_apply, Capacity.qubitKraus_apply,
+  simp only [replyGates, Matrix.mul_apply, conjTranspose_apply, xzMat_apply,
     apply_ite star, star_zero, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true,
     add_left_inj, Matrix.one_apply]
   by_cases h : x = y

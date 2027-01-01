@@ -43,7 +43,7 @@ repetition code, as in App. A.5, L1067 (`onePlus`).
 
 ## Main definitions
 
-* `augmentation`, `augMatrix`: the augmentation `𝔽₂[G] → 𝔽₂` and its entrywise application.
+* `F2.parity`, `augMatrix`: the augmentation `𝔽₂[G] → 𝔽₂` and its entrywise application.
 * `onePlus s`: the element `1 + s` of `𝔽₂[G]`.
 * `tannerLift`, `tannerMatrix`: the Tanner check matrix of a voltage graph over `𝔽₂[G]`, and of
   its base graph.
@@ -67,12 +67,9 @@ section Generic
 
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
 
-/-- The augmentation `𝔽₂[G] → 𝔽₂`, `a ↦ Σ_g a g`. -/
-def augmentation (a : G → F2) : F2 := ∑ g, a g
-
 /-- A matrix over `𝔽₂[G]` with the augmentation applied to every entry. -/
 def augMatrix {m n : Type*} (A : m → n → (G → F2)) : Matrix m n F2 :=
-  Matrix.of fun i j => augmentation (A i j)
+  Matrix.of fun i j => F2.parity (A i j)
 
 /-- The element `1 + s` of `𝔽₂[G]`; for `G = ℤ_ℓ` and `s` a generator, the check polynomial of
 the cyclic repetition code (Breuckmann–Eberhardt, App. A.5, L1067). -/
@@ -111,15 +108,15 @@ theorem sum_onePlus_inv_mul' (s : G) (v : G → F2) (h : G) :
     Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 omit [DecidableEq G] in
-/-- `Σ_g a (g h⁻¹) = augmentation a`. -/
+/-- `Σ_g a (g h⁻¹) = F2.parity a`. -/
 theorem sum_mul_inv_eq_augmentation (a : G → F2) (h : G) :
-    ∑ g, a (g * h⁻¹) = augmentation a :=
+    ∑ g, a (g * h⁻¹) = F2.parity a :=
   Equiv.sum_comp (Equiv.mulRight h⁻¹) a
 
 omit [DecidableEq G] in
-/-- `Σ_k a (h k⁻¹) = augmentation a`. -/
+/-- `Σ_k a (h k⁻¹) = F2.parity a`. -/
 theorem sum_mul_inv_eq_augmentation' (a : G → F2) (h : G) :
-    ∑ k, a (h * k⁻¹) = augmentation a :=
+    ∑ k, a (h * k⁻¹) = F2.parity a :=
   Equiv.sum_comp ((Equiv.inv G).trans (Equiv.mulLeft h)) a
 
 /-- Rank and left kernel: `rank M + dim {u | uᵀ M = 0} = |rows|`. -/
@@ -191,7 +188,7 @@ theorem ker_hX_transpose (A : mA → nA → (G → F2)) {s : G}
       rw [← h1]
       refine Finset.sum_congr rfl fun i _ => ?_
       simp_rw [hconst i, ← Finset.sum_mul, inv_one, mul_one]
-      rw [augmentation]
+      rw [F2.parity]
     · funext ⟨i, ⟨⟩, h⟩
       exact (hconst i h).symm
   · rintro ⟨c, hc, rfl⟩
@@ -377,7 +374,7 @@ theorem augMatrix_tannerLift (inc : V → ι → E) (σ : V → ι → G)
     (h : Matrix (Fin r) (ι) F2) :
     augMatrix (tannerLift inc σ h) = tannerMatrix inc h := by
   ext p e
-  simp only [augMatrix, augmentation, tannerLift, tannerMatrix, Matrix.of_apply]
+  simp only [augMatrix, F2.parity, tannerLift, tannerMatrix, Matrix.of_apply]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
   simp only [ite_and]

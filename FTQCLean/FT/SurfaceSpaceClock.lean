@@ -45,6 +45,10 @@ noncomputable def beginAt (j : Basis.Slot K r n k) :=
 noncomputable def due (j : Basis.Slot K r n k) :=
   origin K (job K r n k j).1 + Calendar.due Nat.one_pos (job K r n k j).2
 
+/-- The pulse at which the controls of slot `j` are read, `21` pulses per cycle of its job. -/
+noncomputable def cut (j : Basis.Slot K r n k) :=
+  beginAt j + (Fintype.card (Job.Shape j) + 1) * 21
+
 noncomputable def time (x : Key K r n k) :=
   origin K (owner x) + Calendar.instant Nat.one_pos (key K r n k x).2
 

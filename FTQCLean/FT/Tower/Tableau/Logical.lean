@@ -396,14 +396,14 @@ theorem locOp_mul_ne_zero_of_certJunk (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q 
 /-- **The weights of the junk states**: if every branch operator maps `E` to `W t` with the
 ancillas discarded in `χ t`, then `∑ t, ‖χ t‖² ‖W t ψ‖² = ‖E ψ‖²` (completeness of the branch
 operators, `Frag.sum_conjTranspose_locOp_mul`). -/
-theorem sum_nsq_junk_mul {X : Type} [Fintype X] (P : Frag Q) (a : J ↪ Q)
+theorem sum_vecNormSq_junk_mul {X : Type} [Fintype X] (P : Frag Q) (a : J ↪ Q)
     (E : Matrix (Q → F2) X ℂ) (χ : (P.Loc → F2) → (J → F2) → ℂ)
     (W : (P.Loc → F2) → Matrix (Q → F2) X ℂ) (h : ∀ t, P.locOp t * E = junkMat a (χ t) (W t))
     (ψ : X → ℂ) (hv : ∀ t, VanishOff (univ.map a) (W t *ᵥ ψ)) :
-    ∑ t, nsq (χ t) * nsq (W t *ᵥ ψ) = nsq (E *ᵥ ψ) := by
-  rw [← sum_nsq_locOp_mulVec P (E *ᵥ ψ)]
+    ∑ t, vecNormSq (χ t) * vecNormSq (W t *ᵥ ψ) = vecNormSq (E *ᵥ ψ) := by
+  rw [← sum_vecNormSq_locOp_mulVec P (E *ᵥ ψ)]
   refine Finset.sum_congr rfl fun t _ => ?_
-  rw [mulVec_mulVec, h, junkMat_mulVec, nsq_junk _ _ _ (hv t)]
+  rw [mulVec_mulVec, h, junkMat_mulVec, vecNormSq_junk _ _ _ (hv t)]
 
 /-! ### Detector-consistent records -/
 

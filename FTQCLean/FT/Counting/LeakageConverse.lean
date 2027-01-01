@@ -38,7 +38,7 @@ decoders at once. In particular the noise is chosen before the decoder. -/
 def HardEnsemble (hL : 2 ≤ L) (T ℓ : ℕ) (pL δ : ℝ) : Prop :=
   ∃ (Ω : Type) (_ : Fintype Ω) (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ), (∀ ω, 0 ≤ w ω) ∧ (∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω)) ∧
-    IsLocalStochastic (Mechanism.mechanismLaw M w) (rate 0 pL) ∧
+    IsLocalStochastic (fiberWeight M w) (rate 0 pL) ∧
     ∀ D : List (Anc L → F2) → Pauli (Edge L), δ ≤ ∑ ω with RecordFailure hL (A ω) D, w ω
 
 /-- The converse applies to any of the minimum-explanation decoders. -/
@@ -47,7 +47,7 @@ theorem HardEnsemble.for_estimate {hL : 2 ≤ L} {δ : ℝ}
     (fp : X → Finset (ChargedLocation L T)) :
     ∃ (Ω : Type) (_ : Fintype Ω) (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
       (w : Ω → ℝ), (∀ ω, 0 ≤ w ω) ∧ (∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω)) ∧
-      IsLocalStochastic (Mechanism.mechanismLaw M w) (rate 0 pL) ∧
+      IsLocalStochastic (fiberWeight M w) (rate 0 pL) ∧
       δ ≤ Mechanism.failureMass hL fp A w := by
   obtain ⟨Ω, inst, A, M, w, hw, he, hn, hD⟩ := h
   exact ⟨Ω, inst, A, M, w, hw, he, hn,
@@ -245,17 +245,17 @@ private theorem local_noise (hm : 1 ≤ m) (e : B → Layout N L T m)
     (hp : 0 ≤ pL) (hs : 2 * (m : ℝ) * pL ≤ 1)
     (hB : (0 : ℝ) < Fintype.card B) {a : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1)
     (bound : a ≤ Fintype.card B * mass N m pL) :
-    IsLocalStochastic (Mechanism.mechanismLaw
+    IsLocalStochastic (fiberWeight
         (fun ω : B × Sample N m => faults (e ω.1) ω.2)
         (fun ω => weight a ω.2 / Fintype.card B)) (rate 0 pL) where
   nonneg _ := sum_nonneg fun ω _ => div_nonneg (weight_nonneg ha ha1 _) hB.le
   sum_eq_one := by
-    unfold Mechanism.mechanismLaw
+    unfold fiberWeight
     rw [sum_fiberwise, Fintype.sum_prod_type]
     simp only [← sum_div, sum_weight hm, sum_const, card_univ, nsmul_eq_mul]
     field_simp
   sum_superset_le R := by
-    unfold Mechanism.mechanismLaw
+    unfold fiberWeight
     rw [sum_fiberwise_eq_sum_filter]
     rcases R.eq_empty_or_nonempty with rfl | hR
     · simp only [mem_univ, empty_subset, filter_true, prod_empty,

@@ -51,7 +51,7 @@ theorem last (K r n : ℕ) (hk : 0 < k) (j : Fin (8 * k)) :
 open scoped Classical in
 theorem label (K r n : ℕ) (j : Fin (8 * k)) (e : Local K) :
     strike (path K r n j) marks true (slot K r n j) e =
-      if e = point K then Initialization.Patch.pulse else 0 := by
+      if e = point K then Memory.Extraction.xStamp else 0 := by
   rw [strike, path, Bell.LastPulse.path, ite_eq_left rfl]
   refine if_congr ?_ rfl rfl
   rw [mem_singleton]

@@ -52,7 +52,7 @@ theorem charged (hp : 0 ≤ p) (hq : 0 ≤ q) (hu : q ≤ 1)
 
 open scoped Classical in
 theorem tail [Fintype Ω] (μ : Ω → ℝ) (pos : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (hp : 0 ≤ p)
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (hp : 0 ≤ p)
     (hq : 0 ≤ q) (hu : q ≤ 1) (hsmall : p ≤ q ^ 17 / 357)
     (hc : 2 * Real.exp 1 * 10 * Real.sqrt q < 1) :
     ∑ ω with risk hr (Merged.draw path labels ω), μ ω ≤ cost m r q :=

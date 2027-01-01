@@ -50,12 +50,12 @@ variable {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq
 
 /-! ### Degrees of the hypergraph product -/
 
-theorem card_row_hgpHX_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+theorem card_row_hgpHX_le {D : ℕ} (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (k : κ × ι) : #(univ.filter (hgpHX H H k · ≠ 0)) ≤ D + D := by
   obtain ⟨i, j⟩ := k
   have hsub : univ.filter (hgpHX H H (i, j) · ≠ 0) ⊆
       (rn H i).image (fun j₁ => (Sum.inl (j₁, j) : Qb κ ι)) ∪
-        (cn H j).image (fun i₂ => (Sum.inr (i, i₂) : Qb κ ι)) := by
+        (FlipDecoder.nbr H j).image (fun i₂ => (Sum.inr (i, i₂) : Qb κ ι)) := by
     rintro (⟨j₁, j₂⟩ | ⟨i₁, i₂⟩) h
     · simp only [mem_filter, mem_univ, true_and, hgpHX_apply_inl] at h
       split_ifs at h with hj
@@ -65,17 +65,17 @@ theorem card_row_hgpHX_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i,
     · simp only [mem_filter, mem_univ, true_and, hgpHX_apply_inr] at h
       split_ifs at h with hi
       · subst hi
-        exact mem_union_right _ (mem_image.2 ⟨i₂, by simpa [cn] using h, rfl⟩)
+        exact mem_union_right _ (mem_image.2 ⟨i₂, by simpa [FlipDecoder.nbr] using h, rfl⟩)
       · exact absurd rfl h
   exact (card_le_card hsub).trans ((card_union_le _ _).trans
     (Nat.add_le_add (card_image_le.trans (hrn i)) (card_image_le.trans (hcn j))))
 
-theorem card_gen_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+theorem card_gen_le {D : ℕ} (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (g : ι × κ) : #(gen H g) ≤ D + D := by
   obtain ⟨a, b⟩ := g
   have hsub : gen H (a, b) ⊆
       (rn H b).image (fun j₂ => (Sum.inl (a, j₂) : Qb κ ι)) ∪
-        (cn H a).image (fun i₁ => (Sum.inr (i₁, b) : Qb κ ι)) := by
+        (FlipDecoder.nbr H a).image (fun i₁ => (Sum.inr (i₁, b) : Qb κ ι)) := by
     rintro (⟨j₁, j₂⟩ | ⟨i₁, i₂⟩) h
     · simp only [gen, mem_filter, mem_univ, true_and, hgpHZ_apply_inl] at h
       split_ifs at h with hj
@@ -85,20 +85,21 @@ theorem card_gen_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn 
     · simp only [gen, mem_filter, mem_univ, true_and, hgpHZ_apply_inr] at h
       split_ifs at h with hi
       · subst hi
-        exact mem_union_right _ (mem_image.2 ⟨i₁, by simpa [cn] using h, rfl⟩)
+        exact mem_union_right _ (mem_image.2 ⟨i₁, by simpa [FlipDecoder.nbr] using h, rfl⟩)
       · exact absurd rfl h
   exact (card_le_card hsub).trans ((card_union_le _ _).trans
     (Nat.add_le_add (card_image_le.trans (hrn b)) (card_image_le.trans (hcn a))))
 
-theorem card_gensOf_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+theorem card_gensOf_le {D : ℕ} (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (q : Qb κ ι) : #(univ.filter (q ∈ gen H ·)) ≤ D := by
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
-  · have hsub : univ.filter (Sum.inl (j₁, j₂) ∈ gen H ·) ⊆ (cn H j₂).image fun b => (j₁, b) := by
+  · have hsub : univ.filter (Sum.inl (j₁, j₂) ∈ gen H ·) ⊆ (FlipDecoder.nbr H j₂).image fun b =>
+        (j₁, b) := by
       rintro ⟨a, b⟩ h
       simp only [gen, mem_filter, mem_univ, true_and, hgpHZ_apply_inl] at h
       split_ifs at h with ha
       · subst ha
-        exact mem_image.2 ⟨b, by simpa [cn] using h, rfl⟩
+        exact mem_image.2 ⟨b, by simpa [FlipDecoder.nbr] using h, rfl⟩
       · exact absurd rfl h
     exact (card_le_card hsub).trans (card_image_le.trans (hcn j₂))
   · have hsub : univ.filter (Sum.inr (i₁, i₂) ∈ gen H ·) ⊆ (rn H i₁).image fun a => (a, i₂) := by
@@ -112,7 +113,8 @@ theorem card_gensOf_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(
 
 /-- The cluster graph of `hgp H H` has degree at most `D (2 D) + D (2 D) + D + 2 D`. -/
 theorem card_neighborFinset_hgp_le [DecidableRel (clusterGraph (hgpHX H H) (gen H)).Adj]
-    {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) (v : Qb κ ι ⊕ (κ × ι)) :
+    {D : ℕ} (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) (v : Qb κ ι ⊕
+        (κ × ι)) :
     ((clusterGraph (hgpHX H H) (gen H)).neighborFinset v).card ≤
       D * (D + D) + D * (D + D) + D + (D + D) :=
   card_neighborFinset_le (card_nbr_hgpHX_le hcn hrn) (card_row_hgpHX_le hcn hrn)
@@ -130,7 +132,7 @@ that some stopped run of the noisy-syndrome decoder leaves a residual farther th
 from the stabilizers is at most
 `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`. -/
 theorem hgp_prob_fails_le {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ (11 * (1 + D)))
@@ -167,7 +169,7 @@ The paper assumes expansion with `δ < 1/16`. This theorem assumes `39/40`-uniqu
 expansion, which is stronger, and it bounds the joint probability instead of the conditional one.
 The `Z`-distance follows from the expansion (`zDistGE_of_uniq`). -/
 theorem hgp_residual_localStochastic {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ} (h : IsLocalStochastic w p)
     {q₀ q : ℝ} (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hp₀ : ∀ l, p l ≤ q₀ ^ (11 * (1 + D)))
@@ -212,7 +214,7 @@ If `2 e Δ_G q₀ < 1`, `2 e Δ_G q < 1`, `√ρ + √p_Q ≤ q₀^{11 (1 + D)}`
 fails with probability at most `(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, and every
 `resid s` (`s ≤ T`) is local stochastic with parameter `ρ`. -/
 theorem hgp_single_shot_rounds {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     (decS : ((κ × ι) → F2) → ((κ × ι) → F2) × (Qb κ ι → F2))
     (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
@@ -260,7 +262,7 @@ Fawzi–Grospellier–Leverrier, Theorem 1). Under the hypotheses of `hgp_single
 `T` noisy rounds and a final round with a perfect syndrome, a logical error occurs with probability
 at most `(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
 theorem hgp_single_shot_memory {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     (decS : ((κ × ι) → F2) → ((κ × ι) → F2) × (Qb κ ι → F2))
     (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
@@ -309,7 +311,7 @@ the stabilizers is at most `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`.
 theorem exists_hgp_single_shot_random {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ t : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
@@ -344,7 +346,7 @@ after `T` noisy rounds and a final perfect round has probability at most
 theorem exists_hgp_single_shot_memory {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →

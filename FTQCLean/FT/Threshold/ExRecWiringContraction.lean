@@ -65,7 +65,7 @@ theorem weighted_flags {w : Finset (Site Edge EC Gate n) → ℝ} {p : Site Edge
     disjoint_witness wire Φ hΦ (sub.trans hΦ)
 
 theorem flag_noise {w : Finset (Site Edge EC Gate n) → ℝ} {p : Site Edge EC Gate n → ℝ}
-    (h : IsLocalStochastic w p) : IsLocalStochastic (ExRecCounting.pushWeight (bad wire) w)
+    (h : IsLocalStochastic w p) : IsLocalStochastic (fiberWeight (bad wire) w)
       (fun i => ∑ S ∈ (region wire ∅ i).powersetCard 2, ∏ a ∈ S, p a) :=
   ExRecCounting.push_noise _ h _ fun T => weighted_flags wire h T ∅ (empty_subset _)
 
@@ -77,7 +77,7 @@ theorem uniform_selected {w : Finset (Site Edge EC Gate n) → ℝ} {q : ℝ}
 
 theorem uniform_flag_noise {w : Finset (Site Edge EC Gate n) → ℝ} {q : ℝ}
     (h : IsLocalStochastic w (fun _ => q)) :
-    IsLocalStochastic (ExRecCounting.pushWeight (bad wire) w)
+    IsLocalStochastic (fiberWeight (bad wire) w)
       (fun i => ((region (EC := EC) (Gate := Gate) wire ∅ i).card.choose 2 : ℝ) * q ^ 2) := by
   simpa only [ExRecStrip.uniform_pairs] using flag_noise wire h
 

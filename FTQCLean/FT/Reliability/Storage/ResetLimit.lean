@@ -115,12 +115,12 @@ private theorem gain_upper_limit (hp : 0 ≤ p) (hp' : p ≤ 1 / 2)
   have hqa := (max_lt_iff.mp hq).2
   have hq' := hqp.trans_le hp'
   have hi := binEntropy_strictMonoOn ⟨hq₀.le, by linarith⟩ ⟨hp.le, by linarith⟩ hqp
-  have hs := slope_pos hq₀ hq'
+  have hs := negLogit_pos hq₀ hq'
   have hcost := (budget_limit hk).eventually (gt_mem_nhds
     (show log 2 - binEntropy p < log 2 - binEntropy q by linarith))
-  have he : 0 < slope q * (a - (1 / 2 - q)) := mul_pos hs (by linarith)
+  have he : 0 < negLogit q * (a - (1 / 2 - q)) := mul_pos hs (by linarith)
   have hN := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-    (eventually_gt_atTop ((slope q + intercept q) / (slope q * (a - (1 / 2 - q)))))
+    (eventually_gt_atTop ((negLogit q + intercept q) / (negLogit q * (a - (1 / 2 - q)))))
   filter_upwards [hN, hcost, eventually_gt_atTop 0] with n hn hc hn₀
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn₀
   have hu := (div_lt_iff₀ hn').mp hc

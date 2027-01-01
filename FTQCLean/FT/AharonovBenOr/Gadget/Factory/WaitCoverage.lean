@@ -24,7 +24,6 @@ namespace FTQCLean.AharonovBenOr.FactoryResourceCoverage
 open PreparedFactory.Schedule (Step NativeSegments nativeSegments nativeSchedule)
 open FactoryWireClock
 open FactoryResourceClock (resourceOrder seedSites)
-open ElementaryReplacement (coordinates)
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
@@ -46,7 +45,7 @@ private noncomputable def label {d : ℕ} (e : Fin d ↪ I) (b : Fin 5) :
 
 private noncomputable def localBody {d : ℕ} (e : Fin d ↪ I)
     (gs : List (FeedbackGate I p)) : List (LocalStep p I) :=
-  (coordinates I).map .allocate ++ (seedSites e).map .seed ++ gs.map .fill
+  (Fintype.univList I).map .allocate ++ (seedSites e).map .seed ++ gs.map .fill
 
 noncomputable abbrev Fill (p : ℕ) [Fact p.Prime] (α : I → ZMod p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) :=
@@ -68,7 +67,8 @@ private theorem resource_labels (α : W) (ha : Function.Injective α) (h₀ : �
         (fun x => label p e x.1 x.2) := by
   rw [AddressedLaneClock.schedule_labels]
   unfold nativeSegments
-  simp only [localBody, List.map_append, List.map_map, Function.comp_def, seedSites, label]
+  simp only [localBody, List.map_append, List.map_map, Function.comp_def, seedSites, label,
+      Fintype.univList]
 
 private abbrev RStep {d : ℕ} (e : Fin d ↪ I) (gs : List (FeedbackGate I p)) :=
   FactoryResourceClock.Tick p e gs
@@ -76,12 +76,12 @@ private abbrev RStep {d : ℕ} (e : Fin d ↪ I) (gs : List (FeedbackGate I p)) 
 private noncomputable def index {d : ℕ} {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} :
     RStep p e gs → ℕ
   | .allocate j => j.val
-  | .seed j => (coordinates I).length + j.val
-  | .fill j => (coordinates I).length + (seedSites e).length + j.val
+  | .seed j => (Fintype.univList I).length + j.val
+  | .fill j => (Fintype.univList I).length + (seedSites e).length + j.val
 
 private noncomputable def action {d : ℕ} {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} :
     RStep p e gs → LocalStep p I
-  | .allocate j => .allocate (coordinates I)[j.val]
+  | .allocate j => .allocate (Fintype.univList I)[j.val]
   | .seed j => .seed (seedSites e)[j.val]
   | .fill j => .fill gs[j.val]
 
@@ -122,17 +122,17 @@ private theorem local_exists {d : ℕ} (e : Fin d ↪ I) (gs : List (FeedbackGat
     (j : Fin (localBody p e gs).length) : ∃ t : RStep p e gs, index p t = j.val := by
   have hj := j.isLt
   simp only [localBody, List.length_append, List.length_map] at hj
-  by_cases ha : j.val < (coordinates I).length
+  by_cases ha : j.val < (Fintype.univList I).length
   · exact ⟨.allocate ⟨j.val, ha⟩, rfl⟩
-  by_cases hs : j.val < (coordinates I).length + (seedSites e).length
-  · refine ⟨.seed ⟨j.val - (coordinates I).length, by omega⟩, ?_⟩
+  by_cases hs : j.val < (Fintype.univList I).length + (seedSites e).length
+  · refine ⟨.seed ⟨j.val - (Fintype.univList I).length, by omega⟩, ?_⟩
     simp only [index]
     omega
-  refine ⟨.fill ⟨j.val - ((coordinates I).length + (seedSites e).length), by omega⟩, ?_⟩
+  refine ⟨.fill ⟨j.val - ((Fintype.univList I).length + (seedSites e).length), by omega⟩, ?_⟩
   simp only [index]
   omega
 
-abbrev BlockTick := Fin (coordinates (Fin 5)).length
+abbrev BlockTick := Fin (Fintype.univList (Fin 5)).length
 
 private noncomputable def laneTick {d : ℕ} {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
     (b : BlockTick) (t : RStep p e gs) :
@@ -168,35 +168,35 @@ private theorem occurrence_operation (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (b : BlockTick)
     (t : RStep p e (Fill p α ha h₀ e)) :
     operation p (occurrence p α ha h₀ e b t) =
-      label p e (coordinates (Fin 5))[b.val] (action p t) := by
+      label p e (Fintype.univList (Fin 5))[b.val] (action p t) := by
   unfold nativeSchedule
   rw [occurrence, Slice.operation_at]
   unfold operation
   rw [List.getElem_of_eq (resource_labels p α ha h₀ e), List.getElem_map]
   rw [(laneTick p b t).getElem_position]
-  exact congrArg (label p e (coordinates (Fin 5))[b.val]) (getElem_localBody p t)
+  exact congrArg (label p e (Fintype.univList (Fin 5))[b.val]) (getElem_localBody p t)
 
 /-- The physical label at a seed Fourier tick of a resource block. -/
 theorem seed_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (b : BlockTick) (j : Fin (seedSites e).length) :
     operation p (occurrence p α ha h₀ e b (.seed j)) =
-      .seedFourier (coordinates (Fin 5))[b.val] (seedSites e)[j.val] :=
+      .seedFourier (Fintype.univList (Fin 5))[b.val] (seedSites e)[j.val] :=
   occurrence_operation p α ha h₀ e b (.seed j)
 
 /-- The physical label at one addressed fill gate. -/
 theorem fill_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (b : BlockTick) (j : Fin (Fill p α ha h₀ e).length) :
     operation p (occurrence p α ha h₀ e b (.fill j)) =
-      .fill (coordinates (Fin 5))[b.val] (Fill p α ha h₀ e)[j.val] :=
+      .fill (Fintype.univList (Fin 5))[b.val] (Fill p α ha h₀ e)[j.val] :=
   occurrence_operation p α ha h₀ e b (.fill j)
 
 open scoped Classical in
 /-- Both seed and nonseed resource allocations are the native birth
 of the coordinate named by their tick. -/
 theorem allocation_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (b : BlockTick) (j : Fin (coordinates I).length) :
-    let k := (coordinates (Fin 5))[b.val]
-    let i := (coordinates I)[j.val]
+    {d : ℕ} (e : Fin d ↪ I) (b : BlockTick) (j : Fin (Fintype.univList I).length) :
+    let k := (Fintype.univList (Fin 5))[b.val]
+    let i := (Fintype.univList I)[j.val]
     operation p (occurrence p α ha h₀ e b (.allocate j)) =
       if i ∈ Set.range e then .initializeSeed k i else .initializeResource k i :=
   occurrence_operation p α ha h₀ e b (.allocate j)
@@ -218,17 +218,17 @@ private theorem label_retirement {d : ℕ} (e : Fin d ↪ I) (b : Fin 5) (u : Lo
 private theorem local_allocated {d : ℕ} (e : Fin d ↪ I) (gs : List (FeedbackGate I p))
     (b : Fin 5) (n : ℕ) :
     allocated p ((localBody p e gs).take n |>.map (label p e b)) =
-      (((coordinates I).take n).map (Wire.word b)).toFinset := by
+      (((Fintype.univList I).take n).map (Wire.word b)).toFinset := by
   simp only [localBody, List.take_append, List.length_append, List.length_map, List.map_append]
   simp only [← List.map_take]
   simp only [allocated, List.filterMap_append, List.filterMap_map, List.map_map,
     Function.comp_def, label_birth]
   simp
 
-private theorem all_sites_live (n : ℕ) (hn : (coordinates I).length ≤ n) (i : I) :
+private theorem all_sites_live (n : ℕ) (hn : (Fintype.univList I).length ≤ n) (i : I) :
     i ∈ FactoryResourceClock.live n := by
   rw [FactoryResourceClock.live, List.take_of_length_le hn]
-  simp [coordinates]
+  simp [Fintype.univList]
 
 omit [Fact p.Prime] in
 private theorem full_slot_live {d : ℕ} {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
@@ -244,13 +244,13 @@ private theorem full_slot_live {d : ℕ} {e : Fin d ↪ I} {gs : List (FeedbackG
 private theorem full_allocated {d : ℕ} (e : Fin d ↪ I) (gs : List (FeedbackGate I p))
     (b : Fin 5) (w : Wire p I) :
     w ∈ allocated p ((localBody p e gs).map (label p e b)) ↔ ∃ i, w = .word b i := by
-  have hn : (coordinates I).length ≤ (localBody p e gs).length := by
+  have hn : (Fintype.univList I).length ≤ (localBody p e gs).length := by
     simp only [localBody, List.length_append, List.length_map]
     omega
   have he := local_allocated p e gs b (localBody p e gs).length
   rw [List.take_length, List.take_of_length_le hn] at he
   rw [he]
-  simp [coordinates, eq_comm]
+  simp [Fintype.univList, eq_comm]
 
 private theorem earlier_allocated {d : ℕ} (e : Fin d ↪ I) (gs : List (FeedbackGate I p))
     (bs : List (Fin 5)) (w : Wire p I) :
@@ -271,7 +271,7 @@ private theorem resource_live_prefix (α : W) (ha : Function.Injective α)
     w ∈ live p ((nativeSegments p α ha h₀ e).resources.take n) ↔
       (∃ a ∈ resourceOrder.take b.val, ∃ i, w = .word a i) ∨
       ∃ i ∈ FactoryResourceClock.live (index p t + after.toNat),
-        w = .word (coordinates (Fin 5))[b.val] i := by
+        w = .word (Fintype.univList (Fin 5))[b.val] i := by
   have hr : retired p ((nativeSegments p α ha h₀ e).resources.take
       ((laneTick p b t).position _ + after.toNat)) = ∅ := by
     apply Finset.eq_empty_iff_forall_notMem.mpr
@@ -295,7 +295,7 @@ private theorem touches_iff {d : ℕ} {e : Fin d ↪ I} {gs : List (FeedbackGate
     Wire.word b i ∈ ports p (label p e b (action p t)) ↔ t.touches p i := by
   cases t with
   | allocate j =>
-    by_cases h : (coordinates I)[j.val] ∈ Set.range e <;>
+    by_cases h : (Fintype.univList I)[j.val] ∈ Set.range e <;>
       simp [action, label, h, ports, FactoryResourceClock.Tick.touches]
   | seed j => simp [action, label, ports, FactoryResourceClock.Tick.touches]
   | fill j => simp [action, label, ports, FactoryResourceClock.Tick.touches]
@@ -317,7 +317,7 @@ noncomputable def blockTick (b : Fin 5) : BlockTick :=
   ⟨resourceOrder.idxOf b, List.idxOf_lt_length_iff.mpr (by simp [resourceOrder])⟩
 
 private theorem blockTick_get (b : BlockTick) :
-    blockTick (coordinates (Fin 5))[b.val] = b := by
+    blockTick (Fintype.univList (Fin 5))[b.val] = b := by
   apply Fin.ext
   exact (Finset.nodup_toList _).idxOf_getElem b.val b.isLt
 
@@ -337,12 +337,12 @@ theorem wait_at_occurrence (α : W) (ha : Function.Injective α) (h₀ : ∀ i, 
   rcases h with ⟨a, ha', i, rfl⟩ | ⟨i, hi, rfl⟩
   · have hlt : resourceOrder.idxOf a < b.val :=
       (List.mem_take_iff_idxOf_lt (by simp [resourceOrder])).mp ha'
-    have hactive : resourceOrder.idxOf (coordinates (Fin 5))[b.val] = b.val :=
+    have hactive : resourceOrder.idxOf (Fintype.univList (Fin 5))[b.val] = b.val :=
       congrArg Fin.val (blockTick_get b)
-    refine ⟨.earlier a (coordinates (Fin 5))[b.val] (hactive ▸ hlt) j i, ?_, rfl⟩
+    refine ⟨.earlier a (Fintype.univList (Fin 5))[b.val] (hactive ▸ hlt) j i, ?_, rfl⟩
     simp only [Wait.block, Wait.tick, blockTick_get]
   · rw [occurrence_operation, touches_iff] at hn
-    refine ⟨.onBlock (coordinates (Fin 5))[b.val] j i ((full_slot_live p j i).mp hi) hn,
+    refine ⟨.onBlock (Fintype.univList (Fin 5))[b.val] j i ((full_slot_live p j i).mp hi) hn,
       ?_, rfl⟩
     simp only [Wait.block, Wait.tick, blockTick_get]
 
@@ -354,11 +354,11 @@ theorem ports_live_or_birth (α : W) (ha : Function.Injective α) (h₀ : ∀ i,
     w ∈ live p (before p t) ∨ birth p (operation p t) = some w := by
   obtain ⟨b, j, rfl⟩ := occurrence_exists p α ha h₀ e t ht
   rw [occurrence_operation] at hw ⊢
-  have hm : ∃ i, w = .word (coordinates (Fin 5))[b.val] i := by
+  have hm : ∃ i, w = .word (Fintype.univList (Fin 5))[b.val] i := by
     cases j with
     | allocate j =>
-      refine ⟨(coordinates I)[j.val], ?_⟩
-      by_cases h : (coordinates I)[j.val] ∈ Set.range e
+      refine ⟨(Fintype.univList I)[j.val], ?_⟩
+      by_cases h : (Fintype.univList I)[j.val] ∈ Set.range e
       · simpa only [action, label, ite_eq_left h, ports, Finset.mem_singleton] using hw
       · simpa only [action, label, ite_eq_right h, ports, Finset.mem_singleton] using hw
     | seed j =>
@@ -370,7 +370,7 @@ theorem ports_live_or_birth (α : W) (ha : Function.Injective α) (h₀ : ∀ i,
   cases j with
   | allocate j =>
     rw [touches_iff] at hw
-    change i = (coordinates I)[j.val] at hw
+    change i = (Fintype.univList I)[j.val] at hw
     rw [hw]
     exact Or.inr (label_birth p e _ (.allocate _))
   | seed j =>
@@ -402,7 +402,6 @@ open PreparedFactory
 open PreparedFactory.Schedule (Step NativeSegments nativeSegments nativeSchedule)
 open FactoryWireClock
 open FactoryPrivateWireCoverage (ProgramStage)
-open ElementaryReplacement (coordinates)
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
@@ -411,7 +410,7 @@ variable (p : ℕ) [Fact p.Prime]
 local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 
-abbrev ScratchTick (I : Type) [Fintype I] := Fin (coordinates I).length
+abbrev ScratchTick (I : Type) [Fintype I] := Fin (Fintype.univList I).length
 
 abbrev SelectionTick := Fin (gates (I := I) p).length
 
@@ -455,7 +454,8 @@ theorem selectionOccurrence_exists (α : W) (ha : Function.Injective α)
 
 theorem scratch_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (j : ScratchTick I) :
-    operation p (scratchOccurrence p α ha h₀ e j) = .initializeSwapScratch (coordinates I)[j.val] :=
+    operation p (scratchOccurrence p α ha h₀ e j) = .initializeSwapScratch (Fintype.univList
+        I)[j.val] :=
   (Slice.operation_at p _ _).trans (List.getElem_map ..)
 
 theorem selection_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -479,17 +479,17 @@ private theorem scratch_live_prefix (α : W) (ha : Function.Injective α) (h₀ 
   have hr : retired p (scratchSlice p s).prior = ∅ := by
     simpa only [s, g, scratchSlice, ProgramStage.body, List.take_length] using
       g.retired_prefix p α ha h₀ e (nativeSegments p α ha h₀ e).finalArithmetic.length
-  have hl : s.scratch.take n = ((coordinates I).take n).map Step.initializeSwapScratch := by
+  have hl : s.scratch.take n = ((Fintype.univList I).take n).map Step.initializeSwapScratch := by
     rw [List.map_take]
     rfl
   change w ∈ live p ((scratchSlice p s).prior ++ s.scratch.take n) ↔ _
   rw [live, allocated_append, retired_append, hl, hr]
   have hf : ∀ i : I, birth p (Step.initializeSwapScratch i) = some (.scratch i) := fun _ => rfl
-  have hnew : allocated p (((coordinates I).take n).map Step.initializeSwapScratch) =
-      (((coordinates I).take n).map Wire.scratch).toFinset := by
+  have hnew : allocated p (((Fintype.univList I).take n).map Step.initializeSwapScratch) =
+      (((Fintype.univList I).take n).map Wire.scratch).toFinset := by
     rw [allocated, List.filterMap_map]
     exact congrArg List.toFinset (List.filterMap_eq_map_iff_forall_eq_some.mpr (fun i _ => hf i))
-  have hret : retired p (((coordinates I).take n).map Step.initializeSwapScratch) = ∅ := by
+  have hret : retired p (((Fintype.univList I).take n).map Step.initializeSwapScratch) = ∅ := by
     unfold retired
     rw [List.filterMap_map]
     simp [retirement]
@@ -518,9 +518,9 @@ private theorem selection_live_prefix (α : W) (ha : Function.Injective α) (h�
   | word _ _ | preliminary _ _ | paired _ _ => trivial
   | scratch i =>
     change i ∈ FactoryResourceClock.live
-      ((coordinates I).map (Step.initializeSwapScratch (p := p))).length
+      ((Fintype.univList I).map (Step.initializeSwapScratch (p := p))).length
     rw [List.length_map, FactoryResourceClock.live, List.take_length]
-    simp [ElementaryReplacement.coordinates]
+    simp [Fintype.univList]
 
 def recordWire : FactorySelectionLifetime.Wire p I → Wire p I
   | .probe i => pairedSource p i
@@ -634,7 +634,7 @@ theorem scratch_ports_are_birth (α : W) (ha : Function.Injective α)
 variable {R : Type} [Fintype R] [DecidableEq R]
 
 local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : Fintype (LiveData (TailReference R I p) I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : Fintype (TailOutput R I p) := inferInstance

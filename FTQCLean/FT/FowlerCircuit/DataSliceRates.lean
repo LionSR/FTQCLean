@@ -66,7 +66,7 @@ theorem bit_mass (r : Slice T) (x y : Fin (m + 1)) (b : CheckBasis) (p h : ℝ) 
     (∑ o with (matchingGraph b m T).bitChoice (siteOf (b := b)) (site b (r,y) x)
         s(vertex (r,y) x, vertex (r,y) (x + 1 : ℕ)) a o,
       siteProb (siteOf (b := b)) ((circuit b m T).faultRate (strength p h)) (site b (r,y) x) o) =
-      coin (flipRate p h r) a := by
+      bernoulliWeight (flipRate p h r) a := by
   rw [MatchingGraph.bitChoice_mass]
   · congr 1
     rw [sum_site,flipRate,← flip_fraction b r x y,mul_sum]

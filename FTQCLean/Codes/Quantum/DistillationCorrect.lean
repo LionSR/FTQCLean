@@ -686,12 +686,12 @@ of at most one qubit, the output of the protocol summed over all outcomes is
 for every outcome, `sum_star_kraus_mulVec` for the total weight). -/
 theorem sum_ketBra_kraus_of_local {E : Finset Q15} (hE : E.card ≤ 1) {ξ : (Q15 → F2) → ℂ}
     (hξ : ∀ y y' : Q15 → F2, (∀ j ∈ E, y j = y' j) → ξ y = ξ y') :
-    ∑ b, ∑ s, ketBra (kraus b s *ᵥ (Clifford.transversalT Q15 *ᵥ ξ)) =
+    ∑ b, ∑ s, pureProj (kraus b s *ᵥ (Clifford.transversalT Q15 *ᵥ ξ)) =
       (star (Clifford.transversalT Q15 *ᵥ ξ) ⬝ᵥ (Clifford.transversalT Q15 *ᵥ ξ)) •
-        ketBra magicStateT := by
+        pureProj magicStateT := by
   choose c hc using fun b s => kraus_mulVec_of_local b s hE hξ
   rw [← sum_star_kraus_mulVec]
-  simp_rw [hc, ketBra_smul, star_smul, smul_dotProduct, dotProduct_smul,
+  simp_rw [hc, pureProj_smul, star_smul, smul_dotProduct, dotProduct_smul,
     star_magicStateT_dotProduct, smul_eq_mul, mul_one, Finset.sum_smul]
   refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun s _ => ?_
   rw [mul_comm]
@@ -702,19 +702,19 @@ theorem sum_ketBra_kraus_of_local {E : Finset Q15} (hE : E.card ≤ 1) {ξ : (Q1
 outcomes: `|T⟩⟨T|` when `e` plus the correction of its syndrome is a `Z`-stabilizer, `Z|T⟩⟨T|Z`
 when it is the logical `Z̄`. -/
 theorem sum_kraus_ketBra_ofZ (e : Q15 → F2) :
-    ∑ b, ∑ s, ketBra (kraus b s *ᵥ
+    ∑ b, ∑ s, pureProj (kraus b s *ᵥ
         (Pauli.toMatrix (Pauli.ofZ e) *ᵥ magicState (Clifford.transversalT Q15))) =
-      if (e + corr (syn e)) ⬝ᵥ 1 = 0 then ketBra magicStateT else ketBra magicStateTPerp := by
+      if (e + corr (syn e)) ⬝ᵥ 1 = 0 then pureProj magicStateT else pureProj magicStateTPerp := by
   simp_rw [kraus_mulVec_ofZ]
-  simp only [apply_ite ketBra, ketBra_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
-    ketBra_smul, neg_one_pow_mul_star]
-  rw [← Finset.sum_smul, sum_telNorm_mul_star, one_smul, ketBra_xzMat_magicStateT]
+  simp only [apply_ite pureProj, pureProj_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
+    pureProj_smul, neg_one_pow_mul_star]
+  rw [← Finset.sum_smul, sum_telNorm_mul_star, one_smul, pureProj_xzMat_magicStateT]
 
 /-- **The failure probability of the protocol** under independent phase errors of rate `ε`:
 the weight of the patterns `e` that the correction of their syndrome completes to the logical
 `Z̄`. -/
 noncomputable def failProb (ε : ℝ) : ℝ :=
-  ∑ Φ : Finset Q15, if (QRM15.faultVec Φ + corr (syn (QRM15.faultVec Φ))) ⬝ᵥ 1 = 0 then 0
+  ∑ Φ : Finset Q15, if (F2.indicator Φ + corr (syn (F2.indicator Φ))) ⬝ᵥ 1 = 0 then 0
     else faultWeight (fun _ => ε) Φ
 
 /-- **The output on twirled noisy magic states.** If each of the 15 input magic states is a
@@ -724,21 +724,21 @@ output of the protocol summed over all outcomes is `(1 - q) |T⟩⟨T| + q Z|T�
 theorem output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
     ∑ b, ∑ s, kraus b s * Matrix.piKron (fun _ : Q15 => twirlT ρ) * (kraus b s)ᴴ =
-      ((1 - failProb ε : ℝ) : ℂ) • ketBra magicStateT +
-        (failProb ε : ℂ) • ketBra magicStateTPerp := by
+      ((1 - failProb ε : ℝ) : ℂ) • pureProj magicStateT +
+        (failProb ε : ℂ) • pureProj magicStateTPerp := by
   classical
   have hK : ∀ b s, kraus b s * Matrix.piKron (fun _ : Q15 => twirlT ρ) * (kraus b s)ᴴ =
       ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) •
-        ketBra (kraus b s *ᵥ (Pauli.toMatrix (Pauli.ofZ (QRM15.faultVec Φ)) *ᵥ
+        pureProj (kraus b s *ᵥ (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
           magicState (Clifford.transversalT Q15))) := fun b s => by
     rw [piKron_twirlT_eq_sum_ketBra hρ hε, mul_sum_ketBra_mul]
   simp_rw [hK]
   have hswap : ∀ b : Q15 → F2, ∑ s : Fin 4 → F2, ∑ Φ : Finset Q15,
-      (faultWeight (fun _ => ε) Φ : ℂ) • ketBra (kraus b s *ᵥ
-        (Pauli.toMatrix (Pauli.ofZ (QRM15.faultVec Φ)) *ᵥ
+      (faultWeight (fun _ => ε) Φ : ℂ) • pureProj (kraus b s *ᵥ
+        (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
           magicState (Clifford.transversalT Q15))) =
-      ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) • ∑ s, ketBra (kraus b s *ᵥ
-        (Pauli.toMatrix (Pauli.ofZ (QRM15.faultVec Φ)) *ᵥ
+      ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) • ∑ s, pureProj (kraus b s *ᵥ
+        (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
           magicState (Clifford.transversalT Q15))) := fun b => by
     rw [Finset.sum_comm]
     simp_rw [Finset.smul_sum]
@@ -746,13 +746,13 @@ theorem output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
   rw [Finset.sum_comm]
   simp_rw [← Finset.smul_sum, sum_kraus_ketBra_ofZ]
   have hsplit : ∀ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) •
-      (if (QRM15.faultVec Φ + corr (syn (QRM15.faultVec Φ))) ⬝ᵥ 1 = 0 then
-        ketBra magicStateT else ketBra magicStateTPerp) =
+      (if (F2.indicator Φ + corr (syn (F2.indicator Φ))) ⬝ᵥ 1 = 0 then
+        pureProj magicStateT else pureProj magicStateTPerp) =
       ((faultWeight (fun _ => ε) Φ -
-          (if (QRM15.faultVec Φ + corr (syn (QRM15.faultVec Φ))) ⬝ᵥ 1 = 0 then 0
-            else faultWeight (fun _ => ε) Φ) : ℝ) : ℂ) • ketBra magicStateT +
-        ((if (QRM15.faultVec Φ + corr (syn (QRM15.faultVec Φ))) ⬝ᵥ 1 = 0 then 0
-            else faultWeight (fun _ => ε) Φ : ℝ) : ℂ) • ketBra magicStateTPerp := by
+          (if (F2.indicator Φ + corr (syn (F2.indicator Φ))) ⬝ᵥ 1 = 0 then 0
+            else faultWeight (fun _ => ε) Φ) : ℝ) : ℂ) • pureProj magicStateT +
+        ((if (F2.indicator Φ + corr (syn (F2.indicator Φ))) ⬝ᵥ 1 = 0 then 0
+            else faultWeight (fun _ => ε) Φ : ℝ) : ℂ) • pureProj magicStateTPerp := by
     intro Φ
     split_ifs <;> simp
   simp_rw [hsplit]
@@ -765,9 +765,9 @@ theorem output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
 
 /-- **One error is always corrected**: a pattern of at most one phase error never fails. -/
 theorem good_of_card_le_one {Φ : Finset Q15} (hΦ : Φ.card ≤ 1) :
-    (QRM15.faultVec Φ + corr (syn (QRM15.faultVec Φ))) ⬝ᵥ 1 = 0 := by
-  have h : QRM15.faultVec Φ = corr (syn (QRM15.faultVec Φ)) :=
-    eq_corr_syn hΦ fun j hj => by simp [QRM15.faultVec, hj]
+    (F2.indicator Φ + corr (syn (F2.indicator Φ))) ⬝ᵥ 1 = 0 := by
+  have h : F2.indicator Φ = corr (syn (F2.indicator Φ)) :=
+    eq_corr_syn hΦ fun j hj => by simp [F2.indicator, hj]
   rw [← h, F2.vec_add_self, zero_dotProduct]
 
 /-- The probability of more than one error among the 15 magic states. -/

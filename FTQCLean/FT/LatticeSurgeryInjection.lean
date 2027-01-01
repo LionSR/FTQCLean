@@ -454,7 +454,7 @@ theorem surfaceZChecks_mem (k : Fin (Fintype.card (Fin (m + 1) × Fin m))) :
 
 /-- The planar patch with logical `X̄` along row `r₀` and logical `Z̄` along the right column. -/
 noncomputable def rowBlock (r₀ : Fin (m + 1)) : LogicalBlock (SurfaceQubit m) :=
-  LogicalBlock.ofCSS (surfaceCode m) (xRow m r₀) (surfaceZLogRight m) (xRow_logical m r₀).1
+  LogicalBlock.ofCSS (surfaceCode m) (Rect.xRow m m r₀) (surfaceZLogRight m) (xRow_logical m r₀).1
     (surfaceZLogRight_mem_dual_C_X m) (xRow_dotProduct_surfaceZLogRight m r₀)
 
 /-- For the top row, `rowBlock` is `surfaceLogicalBlock`. -/
@@ -471,15 +471,15 @@ theorem surfaceInject (r₀ c₀ : Fin (m + 1)) (α β : ℂ) (f : SurfaceQubit 
     AncillaMeas.synProj (fun j => Pauli.ofX (surfaceXChecks m j))
         (fun j => surfaceXChecks m j ⬝ᵥ f) *ᵥ
         (AncillaMeas.synProj (fun k => Pauli.ofZ (surfaceZChecks m k)) sZ *ᵥ
-          (fanout (Sum.inl (r₀, c₀)) (xRow m r₀) *ᵥ
+          (fanout (Sum.inl (r₀, c₀)) (Rect.xRow m m r₀) *ᵥ
             (α • CSSCode.basisVec 0 + β • CSSCode.basisVec (Pi.single (Sum.inl (r₀, c₀)) 1)))) =
       if sZ = 0 then
         ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ •
           (Pauli.toMatrix (Pauli.ofZ f) *ᵥ (α • (rowBlock m r₀).ket 0 +
-            ((-1 : ℂ) ^ (f ⬝ᵥ xRow m r₀).val * β) • (rowBlock m r₀).ket 1))
+            ((-1 : ℂ) ^ (f ⬝ᵥ Rect.xRow m m r₀).val * β) • (rowBlock m r₀).ket 1))
       else 0 :=
   inject (surfaceXChecks m) (surface_C_X_eq m) (surfaceZChecks m) (surfaceZChecks_mem m) _ _ _
-    _ _ (by simp [xRow]) α β f sZ
+    _ _ (by simp [Rect.xRow]) α β f sZ
 
 /-- **State injection into a planar patch, with its frame** (Horsman et al., arXiv:1111.4022,
 §4.2, Fig. 7(c)): for every outcome of the vertex checks, with the face checks at `0`, there is
@@ -490,13 +490,13 @@ theorem surfaceInject_frame (r₀ c₀ : Fin (m + 1)) (α β : ℂ) (f : Surface
       AncillaMeas.synProj (fun j => Pauli.ofX (surfaceXChecks m j))
           (fun j => surfaceXChecks m j ⬝ᵥ f) *ᵥ
           (AncillaMeas.synProj (fun k => Pauli.ofZ (surfaceZChecks m k)) 0 *ᵥ
-            (fanout (Sum.inl (r₀, c₀)) (xRow m r₀) *ᵥ
+            (fanout (Sum.inl (r₀, c₀)) (Rect.xRow m m r₀) *ᵥ
               (α • CSSCode.basisVec 0 + β • CSSCode.basisVec (Pi.single (Sum.inl (r₀, c₀)) 1)))) =
         ((Real.sqrt (Nat.card (surfaceCode m).C_X) : ℝ) : ℂ)⁻¹ •
           (Pauli.toMatrix (Pauli.ofZ f') *ᵥ
             (α • (rowBlock m r₀).ket 0 + β • (rowBlock m r₀).ket 1)) :=
   inject_frame (surfaceXChecks m) (surface_C_X_eq m) (surfaceZChecks m) (surfaceZChecks_mem m)
-    _ _ _ _ _ (by simp [xRow]) α β f
+    _ _ _ _ _ (by simp [Rect.xRow]) α β f
 
 end Surface
 

@@ -304,30 +304,30 @@ set_option maxRecDepth 4000 in
 open Classical in
 /-- **There are `1411` undetected logical `Z` errors of weight `5`.** -/
 theorem card_logical_weight_five :
-    #(({Φ | #Φ = 5 ∧ CSSCode.faultVec Φ ∈ bh49.toCSSCode.C_X.dual ∧
-        CSSCode.faultVec Φ ∉ bh49.toCSSCode.C_Z} : Finset (Finset (Fin 49)))) = 1411 := by
+    #(({Φ | #Φ = 5 ∧ F2.indicator Φ ∈ bh49.toCSSCode.C_X.dual ∧
+        F2.indicator Φ ∉ bh49.toCSSCode.C_Z} : Finset (Finset (Fin 49)))) = 1411 := by
   rw [← weightCount_C_X_dual_five, ClassicalCode.weightCount_eq_card_filter]
-  refine card_bij (fun Φ _ => CSSCode.faultVec Φ) ?_ ?_ ?_
+  refine card_bij (fun Φ _ => F2.indicator Φ) ?_ ?_ ?_
   · intro Φ hΦ
     simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
-    exact ⟨hΦ.2.1, by rw [CSSCode.hammingNorm_faultVec, hΦ.1]⟩
+    exact ⟨hΦ.2.1, by rw [F2.hammingNorm_indicator, hΦ.1]⟩
   · intro Φ _ Ψ _ h
     ext q
     have := congrFun h q
     by_cases hq : q ∈ Φ <;> by_cases hq' : q ∈ Ψ <;>
-      simp_all [CSSCode.faultVec]
+      simp_all [F2.indicator]
   · intro z hz
     simp only [mem_filter, mem_univ, true_and] at hz
     refine ⟨univ.filter fun q => z q ≠ 0, ?_, ?_⟩
-    · have hzS : z = CSSCode.faultVec (univ.filter fun q => z q ≠ 0) := by
+    · have hzS : z = F2.indicator (univ.filter fun q => z q ≠ 0) := by
         ext q
-        rcases F2.eq_zero_or_eq_one (z q) with h | h <;> simp [CSSCode.faultVec, h]
+        rcases F2.eq_zero_or_eq_one (z q) with h | h <;> simp [F2.indicator, h]
       simp only [mem_filter, mem_univ, true_and]
       rw [← hzS]
       refine ⟨?_, hz.1, notMem_C_Z_of_odd hz.1 (by rw [hz.2])⟩
-      rw [← CSSCode.hammingNorm_faultVec, ← hzS, hz.2]
+      rw [← F2.hammingNorm_indicator, ← hzS, hz.2]
     · ext q
-      rcases F2.eq_zero_or_eq_one (z q) with h | h <;> simp [CSSCode.faultVec, h]
+      rcases F2.eq_zero_or_eq_one (z q) with h | h <;> simp [F2.indicator, h]
 
 /-- **The output error of the 49-to-1 protocol is `1411 p⁵ + O(p⁶)`** (Bravyi–Haah,
 arXiv:1209.2426v1, Appendix `app49`: `q₄₉(p) = 1411 p⁵ + ⋯`), before post-selection: the
@@ -340,14 +340,14 @@ theorem logicalZErrProb_expansion {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
 
 /-- Every single `Z` fault on the 49-qubit code is detected. -/
 theorem single_detected (q : Fin 49) :
-    CSSCode.faultVec {q} ∉ bh49.toCSSCode.C_X.dual := by
+    F2.indicator {q} ∉ bh49.toCSSCode.C_X.dual := by
   rw [TriorthogonalMatrix.mem_C_X_dual_iff]
   intro h
   change bh49G₀ *ᵥ _ = 0 at h
   obtain ⟨r, hr⟩ := bh49G₀_col_ne_zero q
   apply hr
   have := congrFun h r
-  simpa [CSSCode.faultVec, Matrix.mulVec, dotProduct] using this
+  simpa [F2.indicator, Matrix.mulVec, dotProduct] using this
 
 /-- **The output error after post-selection is `1411 p⁵ + O(p⁶)`** (Bravyi–Haah,
 arXiv:1209.2426v1, Appendix `app49`), for `0 ≤ p ≤ 1/98`. -/

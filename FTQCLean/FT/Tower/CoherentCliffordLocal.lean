@@ -425,12 +425,6 @@ theorem isLocalMat_skraus_fault (β h p d : Bool) (op : Op Q) (f : Fault) (m : B
   · cases op <;> simp_all [opSupp, faultX]
   · cases op <;> simp_all [opSupp, faultZ]
 
-/-- A bit of `F2` as a Boolean. -/
-def boolOf (x : F2) : Bool := decide (x = 1)
-
-theorem bf_boolOf (x : F2) : F2.ofBool (boolOf x) = x := by
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rfl
-
 theorem eq_single_of_supF {q : Q} {a : Q → F2} (ha : a ∈ supF {q}) : a = Pi.single q (a q) := by
   funext q'
   by_cases h : q' = q
@@ -458,17 +452,18 @@ theorem exists_fault (β : Bool) (op : Op Q) {a b : Q → F2} (ha : a ∈ supF (
     ∃ f : Fault, toF (faultX op f) = a ∧ toF (faultZ op f) = b ∧ flipOf β f = c := by
   cases op with
   | cnot a₀ c₀ hac =>
-    refine ⟨(((boolOf (a a₀), boolOf (a c₀)), c), ((boolOf (b a₀), boolOf (b c₀)), c)), ?_, ?_, ?_⟩
-    · simp only [faultX, toF_add, toF_single, bf_boolOf]
+    refine ⟨(((F2.toBool (a a₀), F2.toBool (a c₀)), c), ((F2.toBool (b a₀), F2.toBool (b c₀)), c)),
+        ?_, ?_, ?_⟩
+    · simp only [faultX, toF_add, toF_single, F2.ofBool_decide]
       exact (eq_pair_of_supF hac ha).symm
-    · simp only [faultZ, toF_add, toF_single, bf_boolOf]
+    · simp only [faultZ, toF_add, toF_single, F2.ofBool_decide]
       exact (eq_pair_of_supF hac hb).symm
     · cases β <;> rfl
   | prep q | meas q | wait q =>
-    refine ⟨(((boolOf (a q), false), c), ((boolOf (b q), false), c)), ?_, ?_, ?_⟩
-    · simp only [faultX, toF_single, bf_boolOf]
+    refine ⟨(((F2.toBool (a q), false), c), ((F2.toBool (b q), false), c)), ?_, ?_, ?_⟩
+    · simp only [faultX, toF_single, F2.ofBool_decide]
       exact (eq_single_of_supF ha).symm
-    · simp only [faultZ, toF_single, bf_boolOf]
+    · simp only [faultZ, toF_single, F2.ofBool_decide]
       exact (eq_single_of_supF hb).symm
     · cases β <;> rfl
 

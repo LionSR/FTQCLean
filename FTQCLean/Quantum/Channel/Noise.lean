@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Matrix.FinTwo
 import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.Quantum.Code.Erasure
@@ -50,61 +51,13 @@ Section 1.3, Definitions 1.6-1.10 (pp. 17-19).
 
 open Matrix
 
--- STAND-IN for the Pauli representation layer: the three Pauli matrices of one qubit on the
--- basis type `ZMod 2`. Assumed: `X` flips the basis state, `Z` is diagonal with entries `1`
--- and `-1`, `Y = i X Z`, and all three are unitary.
-section StandIn
-
 namespace Matrix
-
-/-- The Pauli matrix `X` of one qubit: the bit flip. -/
-def pauliX : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  Matrix.of fun a b ↦ if a = b + 1 then 1 else 0
-
-/-- The Pauli matrix `Z` of one qubit: the phase flip. -/
-def pauliZ : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  Matrix.diagonal fun a ↦ if a = 0 then 1 else -1
-
-/-- The Pauli matrix `Y = i X Z` of one qubit. -/
-def pauliY : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  Complex.I • (pauliX * pauliZ)
 
 /-- A sum over the two basis states of a qubit. -/
 theorem sum_zmod_two (f : ZMod 2 → ℂ) : ∑ a, f a = f 0 + f 1 :=
   Fin.sum_univ_two f
 
-private theorem zmod_two_one_add_one : (1 : ZMod 2) + 1 = 0 :=
-  rfl
-
-/-- The Pauli matrix `X` is unitary. -/
-theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
-  ext a b
-  simp only [Matrix.mul_apply, sum_zmod_two, pauliX, conjTranspose_apply, of_apply,
-    Matrix.one_apply]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [zmod_two_one_add_one]
-
-/-- The Pauli matrix `Z` is unitary. -/
-theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 := by
-  ext a b
-  simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, conjTranspose_apply, diagonal_apply,
-    Matrix.one_apply]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp
-
-/-- The Pauli matrix `Y` is unitary. -/
-theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
-  ext a b
-  simp only [pauliY, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-    Matrix.smul_apply]
-  simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
-    Matrix.one_apply, of_apply]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [zmod_two_one_add_one]
-
 end Matrix
-
-end StandIn
 
 section Qubit
 

@@ -37,7 +37,7 @@ noncomputable def clock (k : Fin n) :
     exact box_card ((tick_mono k.isLt).trans (room size)))).symm
 
 noncomputable def column (k : Fin n) : Fin (m + 1) ↪ Site m where
-  toFun j := readAt (square m) (clock size k j).val (anchor size k)
+  toFun j := (square m).readAt (clock size k j).val (anchor size k)
   inj' := fun _ _ h => (clock size k).injective
     (Subtype.ext (distinct (square m) (anchor size k) h))
 
@@ -70,7 +70,7 @@ theorem full_iff (S : Finset (Site m)) :
     subst c
     obtain ⟨j,hj⟩ := (clock size i).surjective ⟨t,ht⟩
     refine ⟨j,?_⟩
-    change readAt (square m) (clock size i j).val _ ∈ S
+    change (square m).readAt (clock size i j).val _ ∈ S
     rw [hj]
     exact hf
   intro h k hk

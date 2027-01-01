@@ -58,7 +58,7 @@ private theorem restrict_bad (S : StabCode ι) (M : κ → Pauli ι)
   · intro i
     by_cases hi : i = j
     · subst i
-      simpa [e, slice] using hv
+      simpa [e, Fintype.preimage] using hv
     simp [e, hi]
   have hs : (fun i => sympSyndrome M (e i)) =
       (fun i => if i = j then sympSyndrome M v else sympSyndrome M 0) := by

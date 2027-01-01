@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.Decoding.ChannelMasks
 import FTQCLean.FT.Decoding.MinWeightRecovery
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
@@ -27,13 +28,10 @@ open scoped MatrixOrder ComplexOrder Kronecker
 
 namespace SyndromeTransfer
 
-/-- Operators on the qubit register indexed by `V`. -/
-abbrev QOp (V : Type) := Matrix (V → F2) (V → F2) ℂ
-
 /-- The physical syndrome law is normalized without any small-noise condition. -/
 theorem sum_syndromeLaw {V κ B J : Type} [Fintype V] [DecidableEq V] [Fintype κ]
     [DecidableEq κ] [Fintype B] [DecidableEq B] [Fintype J]
-    {M : κ → Pauli V} {S : StabCode V} {K : J → QOp V} {ψ : (V → F2) × B → ℂ}
+    {M : κ → Pauli V} {S : StabCode V} {K : J → QubitOp V} {ψ : (V → F2) × B → ℂ}
     (hM : S.IsGeneratedBy M) (hψ : star ψ ⬝ᵥ ψ = 1) (hK : ∑ j, (K j)ᴴ * K j = 1) :
     ∑ s, syndromeLaw M K ψ s = 1 := by
   let L := fun s => (Pauli.syndromeSpace M s).projMatrix
@@ -49,7 +47,7 @@ theorem sum_syndromeLaw {V κ B J : Type} [Fintype V] [DecidableEq V] [Fintype �
 namespace LocalChannel
 
 variable {V κ J B : Type} [Fintype V] [DecidableEq V] [Fintype J]
-  {n : ℕ} {T : Fin n → Finset V} {K : Fin n → J → QOp V} {η : ℝ}
+  {n : ℕ} {T : Fin n → Finset V} {K : Fin n → J → QubitOp V} {η : ℝ}
 
 open IndependentNoise
 
@@ -72,14 +70,14 @@ def Charge.distance (d : ℕ) : Charge → ℕ
   | .joint => (d + 1) / 2
 
 /-- Paired amplitude or full diamond strength. -/
-def Charge.small (K : J → QOp V) (η : ℝ) : Charge → Prop
+def Charge.small (K : J → QubitOp V) (η : ℝ) : Charge → Prop
   | .paired => ∃ c : J → ℂ, ∑ j, ‖c j‖ ^ 2 ≤ 1 ∧
-      ∑ j, (K j - c j • 1)ᴴ * (K j - c j • 1) ≤ η ^ 2 • (1 : QOp V)
+      ∑ j, (K j - c j • 1)ᴴ * (K j - c j • 1) ≤ η ^ 2 • (1 : QubitOp V)
   | .joint => diamondNorm ((KrausFamily.mk J K).map - LinearMap.id) ≤ η
 
 /-- Local trace preservation, support and a bound on the strength at each location.
 The paired convention allows a separate scalar vector at each location. -/
-structure Noise (T : Fin n → Finset V) (K : Fin n → J → QOp V) (η : ℝ)
+structure Noise (T : Fin n → Finset V) (K : Fin n → J → QubitOp V) (η : ℝ)
     (mode : Charge := .paired) : Prop where
   complete : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1
   support : ∀ l j, Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l)
@@ -97,7 +95,7 @@ theorem Noise.of_channel (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
 /-- Worst-input entanglement infidelity parameterization, with no factor for dimension. -/
 theorem Noise.of_infidelity (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
     (hs : ∀ l j, Matrix.IsSupportedOn (X := fun _ : V => F2) (K l j) (T l))
-    (h : ∀ l, ∀ ρ : QOp V, ρ.PosSemidef → ρ.trace = 1 →
+    (h : ∀ l, ∀ ρ : QubitOp V, ρ.PosSemidef → ρ.trace = 1 →
       1 - ‖KrausCenter.center (K l) ρ‖ ^ 2 ≤ η ^ 2) : Noise T K η :=
   ⟨hK, hs, fun l => (KrausCenter.exists_residual_le_iff (hK l)).mpr (h l)⟩
 
@@ -109,7 +107,7 @@ theorem Noise.of_diamond (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
   ⟨hK, hs, fun l => KrausCenter.exists_residual_le_of_diamond (hK l) (h l)⟩
 
 /-- For coherent noise half-diamond strength `η` suffices. -/
-theorem Noise.of_unitary {U : Fin n → QOp V} (hU : ∀ l, (U l)ᴴ * U l = 1)
+theorem Noise.of_unitary {U : Fin n → QubitOp V} (hU : ∀ l, (U l)ᴴ * U l = 1)
     (hs : ∀ l, Matrix.IsSupportedOn (X := fun _ : V => F2) (U l) (T l))
     (h : ∀ l, diamondNorm (sandwich (U l) (U l) - LinearMap.id) / 2 ≤ η) :
     Noise T (fun l (_ : Unit) => U l) η :=
@@ -139,7 +137,7 @@ theorem support_localPauli (U : Finset V) (y : Option (Pauli V)) :
 
 /-- The symbol `none` is reserved for the scalar term. Every local operator admits a
 supported Pauli expansion with any prescribed scalar term. -/
-theorem exists_coefficients {U : Finset V} {L : QOp V}
+theorem exists_coefficients {U : Finset V} {L : QubitOp V}
     (h : Matrix.IsSupportedOn (X := fun _ : V => F2) L U) (c : ℂ) :
     ∃ a : Option (Pauli V) → ℂ, a none = c ∧
       ∑ P, a (some P) • Pauli.toMatrix (localPauli U (some P)) = L - c • 1 := by
@@ -159,7 +157,7 @@ theorem exists_coefficients {U : Finset V} {L : QOp V}
   exact ⟨fun x => x.elim c a, rfl, ha⟩
 
 /-- Expand a location in its allowed Pauli matrices. -/
-noncomputable def op (U : Finset V) (a : Option (Pauli V) → ℂ) : QOp V :=
+noncomputable def op (U : Finset V) (a : Option (Pauli V) → ℂ) : QubitOp V :=
   ∑ y, a y • Pauli.toMatrix (localPauli U y)
 
 /-- The product of definite Pauli labels along a path, retaining its phase. -/
@@ -221,12 +219,12 @@ theorem out_response (T : Fin n → Finset V) (M : κ → Pauli V) (C : (κ → 
   rfl
 
 /-- A family of Pauli coefficients for all locations with the scalar part separated. -/
-structure Expansion (T : Fin n → Finset V) (K : Fin n → J → QOp V) (η : ℝ)
+structure Expansion (T : Fin n → Finset V) (K : Fin n → J → QubitOp V) (η : ℝ)
     (A : Fin n → J → Option (Pauli V) → ℂ) : Prop where
   full : ∀ l j, op (T l) (A l j) = K l j
   scalar : ∀ l, ∑ j, ‖A l j none‖ ^ 2 ≤ 1
   error : ∀ l, ∑ j, (K l j - A l j none • 1)ᴴ * (K l j - A l j none • 1)
-    ≤ η ^ 2 • (1 : QOp V)
+    ≤ η ^ 2 • (1 : QubitOp V)
 
 theorem Noise.expansion (h : Noise T K η) :
     ∃ A, Expansion T K η A := by
@@ -300,7 +298,7 @@ theorem Expansion.local_mask_le (h : Expansion T K η A)
     (hK : ∀ l, ∑ j, (K l j)ᴴ * K l j = 1)
     (U W : Finset (Fin n)) (hw : W ⊆ U) (l : Fin n) :
     ∑ j, (op (T l) (mask A U W l j))ᴴ * op (T l) (mask A U W l j) ≤
-      (if l ∈ W then η ^ 2 else 1) • (1 : QOp V) := by
+      (if l ∈ W then η ^ 2 else 1) • (1 : QubitOp V) := by
   by_cases hu : l ∈ U
   · by_cases hl : l ∈ W
     · simp only [h.op_mask, hu, hl, ite_true]
@@ -312,7 +310,7 @@ theorem Expansion.local_mask_le (h : Expansion T K η A)
 theorem Expansion.mask_le (h : Expansion T K η A) (hK : Noise T K η)
     (U W : Finset (Fin n)) (hw : W ⊆ U) :
     let L := fun l j => op (T l) (mask A U W l j)
-    ∑ u : Fin n → J, (ordered L u)ᴴ * ordered L u ≤ (η ^ #W) ^ 2 • (1 : QOp V) := by
+    ∑ u : Fin n → J, (ordered L u)ᴴ * ordered L u ≤ (η ^ #W) ^ 2 • (1 : QubitOp V) := by
   intro L
   let b := fun l => if l ∈ W then η ^ 2 else 1
   have hprod : ∏ l, b l = (η ^ #W) ^ 2 := by
@@ -371,7 +369,7 @@ theorem Noise.joint_cylinder (hK : Noise T K η .joint)
 /-- The actual joint output of the full Kraus family after ideal measurement
 and syndrome-dependent correction. -/
 noncomputable def recovered {I : Type} [Fintype I] (M : κ → Pauli V)
-    (C : (κ → F2) → Symp V F2) (L : I → QOp V) (ψ : (V → F2) × B → ℂ) :
+    (C : (κ → F2) → Symp V F2) (L : I → QubitOp V) (ψ : (V → F2) × B → ℂ) :
     Matrix ((V → F2) × B) ((V → F2) × B) ℂ :=
   ∑ j, ∑ s, let v := act (correct M C s * L j) ψ
             vecMulVec v (star v)

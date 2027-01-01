@@ -295,7 +295,7 @@ theorem mem_stateStab_cssRho {V : LinearCode F2 O} {v : Symp O F2} (hv : v ∈ c
 /-- **The signed pushforward of the CSS state is the pushforward of the uniform law on its
 phase-space points**: the coefficients of `cssRho V` are uniform on `BlockCSS.cssPhase V`. -/
 theorem ppPush_cssRho (V : LinearCode F2 O) (g : (O → Bool) → (O → Bool) → α) :
-    ppPush (cssRho V) g = ComposableFT.pushforward
+    ppPush (cssRho V) g = fiberWeight
       (fun p : Symp O F2 => g (ofF (Symp.x p)) (ofF (Symp.z p))) (LogicalCSS.unifOn (cssPhase V))
   := by
   classical
@@ -305,7 +305,7 @@ theorem ppPush_cssRho (V : LinearCode F2 O) (g : (O → Bool) → (O → Bool) �
     push_cast
     rfl
   funext o
-  unfold ppPush ComposableFT.pushforward
+  unfold ppPush fiberWeight
   rw [sum_sum_eq_sum_symp, Complex.re_sum, Finset.sum_filter]
   refine Finset.sum_congr rfl fun p _ => ?_
   simp only [ppCoef_cssRho, toF_ofF, ← mem_cssPhase, LogicalCSS.unifOn]
@@ -332,7 +332,7 @@ law on its phase-space points**: the coefficients of the tensor product of the s
 `cssRho (V i)` are uniform on the points chosen block by block in `BlockCSS.cssPhase (V i)`. -/
 theorem ppPush_sigmaTensor_cssRho (V : ∀ i, LinearCode F2 (B i))
     (g : ((Σ i, B i) → Bool) → ((Σ i, B i) → Bool) → α) :
-    ppPush (sigmaTensor fun i => cssRho (V i)) g = ComposableFT.pushforward
+    ppPush (sigmaTensor fun i => cssRho (V i)) g = fiberWeight
       (fun p : ∀ i, Symp (B i) F2 => g (fun q => ofF (Symp.x (p q.1)) q.2)
         (fun q => ofF (Symp.z (p q.1)) q.2))
       (LogicalCSS.unifOn (Submodule.pi Set.univ fun i => cssPhase (V i))) := by
@@ -361,7 +361,7 @@ theorem ppPush_sigmaTensor_cssRho (V : ∀ i, LinearCode F2 (B i))
       right_inv := fun p => funext fun i =>
         (congrArg₂ Symp.mk (toF_ofF _) (toF_ofF _)).trans (Symp.mk_x_z (p i)) }
   funext o
-  unfold ppPush ComposableFT.pushforward
+  unfold ppPush fiberWeight
   rw [← Fintype.sum_prod_type', Complex.re_sum, Finset.sum_filter]
   refine Fintype.sum_equiv e _ _ fun w => ?_
   have hg : g (fun q => ofF (Symp.x (e w q.1)) q.2) (fun q => ofF (Symp.z (e w q.1)) q.2) =

@@ -16,6 +16,7 @@ records. The distance-two primitive has `B + 1` locations.
 -/
 
 open Finset Matrix SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory
 
@@ -50,7 +51,7 @@ theorem shared_data (i : Fin (T + 2)) (q : P) :
 abbrev Instruction (m : ℕ) :=
   Operation m m ⊕ Frames (Patches m) (SurfaceMergeXCheck m) (OldZ m) m ⊕ SurfaceQubit m
 
-abbrev Area (a b T : ℕ) := Frames (RQ a b) (RX a b) (RZ a b) T
+abbrev Area (a b T : ℕ) := Frames (Qubit a b) (RX a b) (RZ a b) T
 
 abbrev Increase (i : ℕ) :=
   Area (i + 2) (i + 1) (i + 1) ⊕ Area (i + 2) (i + 2) (i + 1)
@@ -59,7 +60,7 @@ abbrev SourceAddr (B K : ℕ) := Fin (B + 1) ⊕ (Σ i : Fin K, Increase i.val)
 
 def Tree (B K : ℕ) : ℕ → Type
   | 0 => SourceAddr B K
-  | r + 1 => Retry × ((Addr × Instruction (K + 1)) ⊕ (Label × Tree B K r))
+  | r + 1 => Retry × ((Addr × Instruction (K + 1)) ⊕ (QRM15Point × Tree B K r))
 
 abbrev SiteAddr (B K r : ℕ) := Instruction (K + 1) ⊕ Tree B K r
 abbrev Locations (B K r k s : ℕ) := (Fin k × Fin s) × SiteAddr B K r
@@ -70,17 +71,17 @@ noncomputable instance treeFintype (B K r : ℕ) : Fintype (Tree B K r) := by
     change Fintype (SourceAddr B K)
     infer_instance
   | succ r ih =>
-    change Fintype (Retry × ((Addr × Instruction (K + 1)) ⊕ (Label × Tree B K r)))
+    change Fintype (Retry × ((Addr × Instruction (K + 1)) ⊕ (QRM15Point × Tree B K r)))
     infer_instance
 
 def firstOf (B K r : ℕ) (c : Retry) : (Addr × Instruction (K + 1)) ↪ Tree B K (r + 1) :=
-  (left _ (Label × Tree B K r)).trans (fix c)
+  (left _ (QRM15Point × Tree B K r)).trans (fix c)
 
-def child (B K r : ℕ) (c : Retry) (u : Label) : Tree B K r ↪ Tree B K (r + 1) :=
+def child (B K r : ℕ) (c : Retry) (u : QRM15Point) : Tree B K r ↪ Tree B K (r + 1) :=
   ((fix u).trans (right (Addr × Instruction (K + 1)) _)).trans (fix c)
 
 def attemptAddr (B K r : ℕ) (c : Retry) :
-    ((Addr × Instruction (K + 1)) ⊕ (Label × Tree B K r)) ↪ Tree B K (r + 1) :=
+    ((Addr × Instruction (K + 1)) ⊕ (QRM15Point × Tree B K r)) ↪ Tree B K (r + 1) :=
   fix c
 
 def stageAddr (B K : ℕ) (i : Fin K) : Increase i.val ↪ SourceAddr B K :=

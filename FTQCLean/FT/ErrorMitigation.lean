@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Coding.ChannelCoding
 import FTQCLean.Quantum.Channel.ErrorModels
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.LinearAlgebra.Lagrange
@@ -34,14 +35,14 @@ Projecting onto a symmetry of the ideal state removes every error branch that br
 
 ## Main definitions
 
-* `ErrorMitigation.mean`, `ErrorMitigation.variance`: for a finite weighting.
+* `ErrorMitigation.variance`: for a finite weighting, with mean `w ⬝ᵥ g`.
 * `ErrorMitigation.pecWeight`, `ErrorMitigation.pecEstimator`: the PEC sampling distribution and
   estimator; `ErrorMitigation.gamma c = ∑ |c_i|`.
 * `ErrorMitigation.pauliMap F q`: the map `ρ ↦ ∑_v q_v σ_v ρ σ_v` for complex weights;
   `ErrorMitigation.invCoeff F lam`: the quasi-probabilities of the inverse Pauli channel.
 * `ErrorMitigation.IsQuasiProbRep L N c`: `L = ∑_i c_i N_i` with channels `N_i`.
 * `ErrorMitigation.depolInverse p`: the inverse of the depolarizing channel.
-* `ErrorMitigation.prodWeight`, `ErrorMitigation.sampleMean`: `N` independent draws.
+* `ErrorMitigation.sampleMean`: `N` independent draws.
 * `ErrorMitigation.richardsonWeight c`: the extrapolation weights.
 
 ## Main statements
@@ -91,22 +92,18 @@ section Statistics
 
 variable {Ω : Type*} [Fintype Ω]
 
-/-- The mean `∑_x w_x g_x` of a function under a finite weighting. -/
-def mean (w : Ω → ℝ) (g : Ω → ℝ) : ℝ :=
-  ∑ x, w x * g x
-
 /-- The variance `∑_x w_x (g_x - mean)²`. -/
 def variance (w : Ω → ℝ) (g : Ω → ℝ) : ℝ :=
-  ∑ x, w x * (g x - mean w g) ^ 2
+  ∑ x, w x * (g x - (w ⬝ᵥ g)) ^ 2
 
 /-- For a probability distribution, `Var = E[g²] - E[g]²`. -/
 theorem variance_eq (w : Ω → ℝ) (hsum : ∑ x, w x = 1) (g : Ω → ℝ) :
-    variance w g = ∑ x, w x * g x ^ 2 - mean w g ^ 2 := by
-  have h : ∀ x, w x * (g x - mean w g) ^ 2 =
-      w x * g x ^ 2 - 2 * mean w g * (w x * g x) + mean w g ^ 2 * w x := fun x ↦ by ring
+    variance w g = ∑ x, w x * g x ^ 2 - (w ⬝ᵥ g) ^ 2 := by
+  have h : ∀ x, w x * (g x - (w ⬝ᵥ g)) ^ 2 =
+      w x * g x ^ 2 - 2 * (w ⬝ᵥ g) * (w x * g x) + (w ⬝ᵥ g) ^ 2 * w x := fun x ↦ by ring
   rw [variance, Finset.sum_congr rfl fun x _ ↦ h x, Finset.sum_add_distrib, Finset.sum_sub_distrib,
     ← Finset.mul_sum, ← Finset.mul_sum, hsum]
-  simp only [mean]
+  simp only [dotProduct]
   ring
 
 /-- A function bounded by `B` has variance at most `B²` under a probability distribution. -/
@@ -117,62 +114,38 @@ theorem variance_le_sq {w : Ω → ℝ} (hw : ∀ x, 0 ≤ w x) (hsum : ∑ x, w
     mul_le_mul_of_nonneg_left (by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hg x) 2)
       (hw x)
   rw [← Finset.sum_mul, hsum, one_mul] at h1
-  nlinarith [sq_nonneg (mean w g)]
+  nlinarith [sq_nonneg (w ⬝ᵥ g)]
 
 /-- **Chebyshev's inequality** for a finite weighting: the weight of the outcomes deviating from
 the mean by at least `ε` is at most `Var / ε²`. -/
 theorem chebyshev {w : Ω → ℝ} (hw : ∀ x, 0 ≤ w x) (g : Ω → ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∑ x ∈ Finset.univ.filter (fun x ↦ ε ≤ |g x - mean w g|), w x ≤ variance w g / ε ^ 2 := by
+    ∑ x ∈ Finset.univ.filter (fun x ↦ ε ≤ |g x - (w ⬝ᵥ g)|), w x ≤ variance w g / ε ^ 2 := by
   classical
   rw [le_div_iff₀ (by positivity), Finset.sum_mul, variance]
-  calc ∑ x ∈ Finset.univ.filter (fun x ↦ ε ≤ |g x - mean w g|), w x * ε ^ 2
-      ≤ ∑ x ∈ Finset.univ.filter (fun x ↦ ε ≤ |g x - mean w g|), w x * (g x - mean w g) ^ 2 :=
+  calc ∑ x ∈ Finset.univ.filter (fun x ↦ ε ≤ |g x - (w ⬝ᵥ g)|), w x * ε ^ 2
+      ≤ ∑ x ∈ Finset.univ.filter (fun x ↦ ε ≤ |g x - (w ⬝ᵥ g)|), w x * (g x - (w ⬝ᵥ g)) ^ 2 :=
         Finset.sum_le_sum fun x hx ↦ by
           refine mul_le_mul_of_nonneg_left ?_ (hw x)
-          calc ε ^ 2 ≤ |g x - mean w g| ^ 2 := pow_le_pow_left₀ hε.le (Finset.mem_filter.mp hx).2 2
-            _ = (g x - mean w g) ^ 2 := sq_abs _
-    _ ≤ ∑ x, w x * (g x - mean w g) ^ 2 :=
+          calc ε ^ 2 ≤ |g x - (w ⬝ᵥ g)| ^ 2 := pow_le_pow_left₀ hε.le (Finset.mem_filter.mp hx).2 2
+            _ = (g x - (w ⬝ᵥ g)) ^ 2 := sq_abs _
+    _ ≤ ∑ x, w x * (g x - (w ⬝ᵥ g)) ^ 2 :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
           fun x _ _ ↦ mul_nonneg (hw x) (sq_nonneg _)
-
-/-- The product weighting of `N` independent draws. -/
-def prodWeight (w : Ω → ℝ) (N : ℕ) : (Fin N → Ω) → ℝ :=
-  fun xs ↦ ∏ j, w (xs j)
 
 /-- The sample mean of `N` draws. -/
 noncomputable def sampleMean (g : Ω → ℝ) (N : ℕ) : (Fin N → Ω) → ℝ :=
   fun xs ↦ (∑ j, g (xs j)) / N
 
-/-- Integrating a product function against the product weighting factorizes. -/
-theorem sum_prodWeight_mul_prod (w : Ω → ℝ) {N : ℕ} (F : Fin N → Ω → ℝ) :
-    ∑ xs, prodWeight w N xs * ∏ j, F j (xs j) = ∏ j, ∑ x, w x * F j x := by
-  rw [Fintype.prod_sum]
-  refine Finset.sum_congr rfl fun xs _ ↦ ?_
-  rw [prodWeight, ← Finset.prod_mul_distrib]
-
-omit [Fintype Ω] in
-theorem prodWeight_nonneg {w : Ω → ℝ} (hw : ∀ x, 0 ≤ w x) (N : ℕ) (xs : Fin N → Ω) :
-    0 ≤ prodWeight w N xs :=
-  Finset.prod_nonneg fun j _ ↦ hw (xs j)
-
-/-- The marginal of one draw: `E[h(x_j)] = E[h]`. -/
-theorem sum_prodWeight_mul_single {w : Ω → ℝ} (hsum : ∑ x, w x = 1) {N : ℕ} (j : Fin N)
-    (h : Ω → ℝ) : ∑ xs, prodWeight w N xs * h (xs j) = ∑ x, w x * h x := by
-  have := sum_prodWeight_mul_prod w fun l x ↦ if l = j then h x else 1
-  simp only [Finset.prod_ite_eq', Finset.mem_univ, ↓reduceIte] at this
-  rw [this, Finset.prod_eq_single j (fun l _ hl ↦ by simp [hl, hsum]) (by simp)]
-  simp
-
 /-- Two different draws are independent: `E[h(x_j) h(x_k)] = E[h]²` for `j ≠ k`, and
 `E[h(x_j)²] = E[h²]`. -/
-theorem sum_prodWeight_mul_pair {w : Ω → ℝ} (hsum : ∑ x, w x = 1) {N : ℕ} (j k : Fin N)
-    (h : Ω → ℝ) : ∑ xs, prodWeight w N xs * (h (xs j) * h (xs k)) =
+theorem sum_iid_mul_pair {w : Ω → ℝ} (hsum : ∑ x, w x = 1) {N : ℕ} (j k : Fin N)
+    (h : Ω → ℝ) : ∑ xs, DiscreteEntropy.iid w xs * (h (xs j) * h (xs k)) =
       if j = k then ∑ x, w x * h x ^ 2 else (∑ x, w x * h x) ^ 2 := by
   split_ifs with hjk
   · subst hjk
-    have := sum_prodWeight_mul_single hsum j fun x ↦ h x ^ 2
+    have := DiscreteEntropy.sum_iid_mul_one hsum j fun x ↦ h x ^ 2
     simpa [sq] using this
-  · have := sum_prodWeight_mul_prod w fun l x ↦ (if l = j then h x else 1) *
+  · have := DiscreteEntropy.sum_iid_mul_prod w fun l x ↦ (if l = j then h x else 1) *
       (if l = k then h x else 1)
     simp only [Finset.prod_mul_distrib, Finset.prod_ite_eq', Finset.mem_univ, ↓reduceIte] at this
     rw [this, ← Finset.prod_erase_mul _ _ (Finset.mem_univ k),
@@ -186,39 +159,39 @@ theorem sum_prodWeight_mul_pair {w : Ω → ℝ} (hsum : ∑ x, w x = 1) {N : �
 
 /-- The sample mean is an unbiased estimator of the mean. -/
 theorem mean_sampleMean {w : Ω → ℝ} (hsum : ∑ x, w x = 1) {N : ℕ} (hN : 0 < N) (g : Ω → ℝ) :
-    mean (prodWeight w N) (sampleMean g N) = mean w g := by
+    (DiscreteEntropy.iid w ⬝ᵥ sampleMean g N) = (w ⬝ᵥ g) := by
   have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
-  simp only [mean, sampleMean, mul_div_assoc', Finset.mul_sum, ← Finset.sum_div]
+  simp only [dotProduct, sampleMean, mul_div_assoc', Finset.mul_sum, ← Finset.sum_div]
   rw [Finset.sum_comm]
-  simp only [sum_prodWeight_mul_single hsum, Finset.sum_const, Finset.card_univ,
+  simp only [DiscreteEntropy.sum_iid_mul_one hsum, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul]
   field_simp
 
 /-- **The variance of the mean of `N` independent draws is `Var / N`.** -/
 theorem variance_sampleMean {w : Ω → ℝ} (hsum : ∑ x, w x = 1) {N : ℕ} (hN : 0 < N)
-    (g : Ω → ℝ) : variance (prodWeight w N) (sampleMean g N) = variance w g / N := by
+    (g : Ω → ℝ) : variance (DiscreteEntropy.iid w) (sampleMean g N) = variance w g / N := by
   have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
   rw [variance, mean_sampleMean hsum hN]
-  set μ := mean w g with hμ
+  set μ := (w ⬝ᵥ g) with hμ
   set h : Ω → ℝ := fun x ↦ g x - μ with hh
   have hV : variance w g = ∑ x, w x * h x ^ 2 := rfl
   have hmean0 : ∑ x, w x * h x = 0 := by
-    simp only [h, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hsum, one_mul, μ, mean]
+    simp only [h, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hsum, one_mul, μ, dotProduct]
     ring
   have hdev : ∀ xs : Fin N → Ω, sampleMean g N xs - μ = (∑ j, h (xs j)) / N := fun xs ↦ by
     simp only [sampleMean, h, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul]
     field_simp
-  have key : ∀ xs : Fin N → Ω, prodWeight w N xs * (sampleMean g N xs - μ) ^ 2 =
-      (∑ j, ∑ k, prodWeight w N xs * (h (xs j) * h (xs k))) / (N : ℝ) ^ 2 := fun xs ↦ by
+  have key : ∀ xs : Fin N → Ω, DiscreteEntropy.iid w xs * (sampleMean g N xs - μ) ^ 2 =
+      (∑ j, ∑ k, DiscreteEntropy.iid w xs * (h (xs j) * h (xs k))) / (N : ℝ) ^ 2 := fun xs ↦ by
     rw [hdev, div_pow, mul_div_assoc', sq, Finset.sum_mul_sum, Finset.mul_sum]
     simp only [Finset.mul_sum]
-  have hswap : ∑ xs : Fin N → Ω, ∑ j, ∑ k, prodWeight w N xs * (h (xs j) * h (xs k)) =
-      ∑ j, ∑ k, ∑ xs, prodWeight w N xs * (h (xs j) * h (xs k)) := by
+  have hswap : ∑ xs : Fin N → Ω, ∑ j, ∑ k, DiscreteEntropy.iid w xs * (h (xs j) * h (xs k)) =
+      ∑ j, ∑ k, ∑ xs : Fin N → Ω, DiscreteEntropy.iid w xs * (h (xs j) * h (xs k)) := by
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm
   rw [Finset.sum_congr rfl fun xs _ ↦ key xs, ← Finset.sum_div, hswap]
-  simp only [sum_prodWeight_mul_pair hsum, hmean0, ne_eq, OfNat.ofNat_ne_zero,
+  simp only [sum_iid_mul_pair hsum, hmean0, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hV]
   field_simp
@@ -267,8 +240,8 @@ theorem sum_pecWeight {c : ι → ℝ} (hγ : 0 < gamma c) {p : ι → Ω → �
 estimator is the quasi-probability combination `∑_i c_i E_i` of the expectation values
 `E_i = ∑_ω p_i(ω) f(ω)` of the implementable circuits. -/
 theorem mean_pecEstimator {c : ι → ℝ} (hγ : 0 < gamma c) (p : ι → Ω → ℝ) (f : Ω → ℝ) :
-    mean (pecWeight c p) (pecEstimator c f) = ∑ i, c i * mean (p i) f := by
-  simp only [mean, pecWeight, pecEstimator, Fintype.sum_prod_type]
+    (pecWeight c p ⬝ᵥ pecEstimator c f) = ∑ i, c i * (p i ⬝ᵥ f) := by
+  simp only [dotProduct, pecWeight, pecEstimator, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
@@ -303,10 +276,10 @@ theorem pec_chebyshev {c : ι → ℝ} (hγ : 0 < gamma c) {p : ι → Ω → �
     (hp1 : ∀ i, ∑ ω, p i ω = 1) {f : Ω → ℝ} {B : ℝ} (hf : ∀ ω, |f ω| ≤ B) {N : ℕ} (hN : 0 < N)
     {ε : ℝ} (hε : 0 < ε) :
     ∑ xs ∈ Finset.univ.filter (fun xs ↦
-        ε ≤ |sampleMean (pecEstimator c f) N xs - ∑ i, c i * mean (p i) f|),
-      prodWeight (pecWeight c p) N xs ≤ (gamma c * B) ^ 2 / (N * ε ^ 2) := by
+        ε ≤ |sampleMean (pecEstimator c f) N xs - ∑ i, c i * (p i ⬝ᵥ f)|),
+      DiscreteEntropy.iid (pecWeight c p) xs ≤ (gamma c * B) ^ 2 / (N * ε ^ 2) := by
   have hsum := sum_pecWeight hγ hp1 (p := p)
-  have h := chebyshev (prodWeight_nonneg (pecWeight_nonneg c hp) N)
+  have h := chebyshev (DiscreteEntropy.iid_nonneg (pecWeight_nonneg c hp))
     (sampleMean (pecEstimator c f) N) hε
   rw [mean_sampleMean hsum hN, mean_pecEstimator hγ, variance_sampleMean hsum hN] at h
   refine h.trans ?_

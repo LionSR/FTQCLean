@@ -90,7 +90,7 @@ theorem sum_norm_fineX_sub_one_le {D K : ℕ} (hD : 1 ≤ D) (hK : 1 ≤ K)
   have hη0 : 0 ≤ η p.1 p.2 := (norm_nonneg _).trans (hη p.1 hp1 p.2 0 ⟨le_rfl, one_pos⟩)
   have hcard : #((univ.filter fun k => P (fineLoc ev D K k)).filter
       fun k => fineLoc pr D K k = p) ≤ K := by
-    refine (card_le_card fun k hk => FaultPathExpansion.mem_block.2 (mem_filter.1 hk).2).trans
+    refine (card_le_card fun k hk => Fintype.mem_fiber.2 (mem_filter.1 hk).2).trans
       ((card_block_fineLoc_le pr hDK p).trans ?_)
     have h1 : locCount pr D p ≤ 1 := card_le_one.2 fun q hq q' hq' =>
       (mem_filter.1 hq).2.trans (mem_filter.1 hq').2.symm

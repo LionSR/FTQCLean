@@ -25,9 +25,9 @@ variable {ι J B : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq B]
 vanish on this block. No correctness assumption on the block. -/
 theorem IsGeneratedBy.block_basis (hG : C.IsGeneratedBy G) (f : ι → B) (i : B) :
     ∃ (L : Finset J) (T : StabCode ι), T.IsBasis (fun j : ↥L => G j) ∧
-      T.cutSpace (block f i) = C.cutSpace (block f i) ∧
+      T.cutSpace (Fintype.fiber f i) = C.cutSpace (Fintype.fiber f i) ∧
       ∀ j ∈ L, i ∈ (G j).support.image f := by
-  let r := Symp.restrict (K := F2) (block f i : Set ι)
+  let r := Symp.restrict (K := F2) (Fintype.fiber f i : Set ι)
   obtain ⟨L, T, ht, hb, hd, hc, _⟩ := hG.exists_basis_mod (LinearMap.ker r)
   refine ⟨L, T, hb, le_antisymm (Submodule.map_mono (hat_mono ht)) ?_, ?_⟩
   · rw [cutSpace, cutSpace, Submodule.map_le_iff_le_comap, Submodule.comap_map_eq]
@@ -46,11 +46,11 @@ of the same check lie inside a single block. -/
 theorem IsGeneratedBy.sum_block_price (hG : C.IsGeneratedBy G) (f : ι → B)
     (a : ℝ) (t : B → ℝ) (w : J → ℝ) (hw : ∀ j, 0 ≤ w j)
     (h : ∀ (i : B) (L : Finset J) (T : StabCode ι), T.IsBasis (fun j : ↥L => G j) →
-      T.cutEbits (block f i) * a ≤ t i + ∑ j : ↥L, w j) :
-    (∑ i, (C.cutEbits (block f i) : ℝ)) * a ≤
+      T.cutEbits (Fintype.fiber f i) * a ≤ t i + ∑ j : ↥L, w j) :
+    (∑ i, (C.cutEbits (Fintype.fiber f i) : ℝ)) * a ≤
       ∑ i, t i + ∑ j, ((G j).support.image f).card * w j := by
   classical
-  have he (i : B) : C.cutEbits (block f i) * a ≤
+  have he (i : B) : C.cutEbits (Fintype.fiber f i) * a ≤
       t i + ∑ j : J, if i ∈ (G j).support.image f then w j else 0 := by
     obtain ⟨L, T, hb, hd, hl⟩ := hG.block_basis f i
     rw [cutEbits, ← hd]
@@ -68,8 +68,8 @@ theorem IsGeneratedBy.sum_block_price (hG : C.IsGeneratedBy G) (f : ι → B)
 into correctable regions. -/
 def BlockBound (C : StabCode ι) (q : ℝ) : Prop :=
   ∀ {D : Type} [Fintype D] [DecidableEq D] (g : ι → D),
-    (∀ i, C.IsCorrectable (block g i : Set ι)) →
-      q ≤ ∑ i, (C.cutEbits (block g i) : ℝ)
+    (∀ i, C.IsCorrectable (Fintype.fiber g i : Set ι)) →
+      q ≤ ∑ i, (C.cutEbits (Fintype.fiber g i) : ℝ)
 
 theorem blockBound (C : StabCode ι) : C.BlockBound C.numLogical := by
   intro D _ _ g hg
@@ -83,8 +83,8 @@ theorem IsGeneratedBy.blockBound (hG : C.IsGeneratedBy G) {w : ℕ} (hw : 2 < w)
     C.BlockBound (w * C.numLogical / ((w : ℝ) - 2)) := by
   intro D _ _ g hg
   have hc := hG.cut_incidence g hg (fun j => card_image_le.trans (h j))
-  have hh : (2 : ℝ) * ∑ i, (C.cutEbits (block g i) : ℝ) + w * C.numLogical ≤
-      w * ∑ i, (C.cutEbits (block g i) : ℝ) := by
+  have hh : (2 : ℝ) * ∑ i, (C.cutEbits (Fintype.fiber g i) : ℝ) + w * C.numLogical ≤
+      w * ∑ i, (C.cutEbits (Fintype.fiber g i) : ℝ) := by
     rw [← Nat.cast_sum]
     exact_mod_cast hc
   rw [div_le_iff₀ (sub_pos.mpr (by exact_mod_cast hw))]

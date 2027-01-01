@@ -142,7 +142,7 @@ theorem map_visFamily_prep {ψ : F2 → ℂ} {J : F2 → Matrix (Fin 1 → F2) (
   simp only [Matrix.mul_assoc]
 
 /-- A gate after the preparation of a pure state. -/
-theorem map_single_discardPrep {α : Type} [Fintype α] [DecidableEq α] (U : M2) {ψ φ : F2 → ℂ}
+theorem map_single_discardPrep {α : Type} [Fintype α] [DecidableEq α] (U : QubitMat) {ψ φ : F2 → ℂ}
     (h : U *ᵥ ψ = φ) : (KrausFamily.single U).map ∘ₗ (discardPrep α ψ).map =
       (discardPrep α φ).map := by
   refine LinearMap.ext fun X => ?_
@@ -150,7 +150,7 @@ theorem map_single_discardPrep {α : Type} [Fintype α] [DecidableEq α] (U : M2
     mul_vecMulVec, vecMulVec_mul, ← h, star_mulVec]
 
 /-- A gate that maps `|0⟩` to the magic state. -/
-noncomputable def magicU : M2 :=
+noncomputable def magicU : QubitMat :=
   Matrix.diagonal (fun a : F2 => if a = 0 then 1 else Complex.exp (Real.pi / 4 * Complex.I)) * hadM
 
 theorem magicU_isometry : magicUᴴ * magicU = 1 := by
@@ -186,7 +186,7 @@ variable {u : Prop}
 /-- **The locations of the qubit alphabet under a noise `K` without fresh ancillas** (Gottesman,
 Section 15.4.3): gates and measurements are followed by `K` on each of their qubits; `|0⟩` is
 prepared by waiting and cooling, and the magic state from it by a gate followed by `K`. -/
-noncomputable def nonUnitalLoc (K : KrausFamily F2 F2) {L : ℕ} (W : CIdx L → M2) (k : ℕ) :
+noncomputable def nonUnitalLoc (K : KrausFamily F2 F2) {L : ℕ} (W : CIdx L → QubitMat) (k : ℕ) :
     ∀ σ : SSh u, σ.P → KrausFamily (Fin σ.ar → F2) (Bits L) →
       KrausFamily (Fin σ.ar → F2) ((Fin σ.ar → F2) × σ.Ov)
   | .prep, _, In => toLoc.comp (coolPrep (fun _ => K) W k In)
@@ -205,7 +205,7 @@ noncomputable def nonUnitalLoc (K : KrausFamily F2 F2) {L : ℕ} (W : CIdx L →
   | .phase, p, _ =>
       ((KrausFamily.pi fun _ => K).ampl _).comp (visFamily (SSh.gate .phase p) (SSh.vis _))
 
-variable {K : KrausFamily F2 F2} {L k : ℕ} {W : CIdx L → M2}
+variable {K : KrausFamily F2 F2} {L k : ℕ} {W : CIdx L → QubitMat}
 
 theorem isTP_visFamily_gate (σ : SSh u) (p : σ.P) : (visFamily (SSh.gate σ p) σ.vis).IsTP :=
   visFamily_isTP _ (SSh.gate_proj σ p).tp
@@ -278,7 +278,9 @@ theorem diamondNorm_nonUnitalLoc_sub_le (hK : K.IsTP) (hW : ∀ i, (W i)ᴴ * W 
     refine diamondNorm_toLoc_comp_sub_le (ψ := qubitKet 0) (J := SSh.gate (u := u) .prep p)
       (fun x => ?_) (h.trans (by linarith))
     refine congrArg (place1 (0 : Fin 1)) (Matrix.ext fun a b => ?_)
-    simp only [ket0bra, of_apply, qubitKet]
+    have hk := Matrix.single_zero_one_apply
+    rw [hk]
+    simp only [of_apply, qubitKet]
     by_cases ha : a = 0 <;> by_cases hb : b = x <;> simp [ha, hb]
   | inj hu =>
     exact diamondNorm_toLoc_comp_sub_le (ψ := magicAmp) (J := SSh.gate (.inj hu) p) (fun x => rfl)
@@ -310,13 +312,13 @@ variable {k n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] {u : Prop}
 variable (C) in
 /-- **The noise `K` on a circuit without fresh ancillas**: the location `i` waits for `w i m` steps
 in its preparations, and `In i m` is the state of its register before. -/
-noncomputable def nonUnitalChans (K : KrausFamily F2 F2) (W : CIdx Lc → M2)
+noncomputable def nonUnitalChans (K : KrausFamily F2 F2) (W : CIdx Lc → QubitMat)
     (w : Fin (n + 2) → M → ℕ)
     (In : ∀ i : Fin (n + 2), M → KrausFamily (C.LocY i) (Bits Lc)) : C.Chans :=
   C.visChans fun i m =>
     nonUnitalLoc (u := u) K W (w i m) (C.prog.sh i) (C.prog.sel i m) (In i m)
 
-theorem nonUnitalChans_isTP {K : KrausFamily F2 F2} (hK : K.IsTP) {W : CIdx Lc → M2}
+theorem nonUnitalChans_isTP {K : KrausFamily F2 F2} (hK : K.IsTP) {W : CIdx Lc → QubitMat}
     (hW : ∀ i, (W i)ᴴ * W i = 1)
     (w : Fin (n + 2) → M → ℕ) {In : ∀ i : Fin (n + 2), M → KrausFamily (C.LocY i) (Bits Lc)}
     (hIn : ∀ i m, (In i m).IsTP) (i : Fin (n + 2)) (m : M) :
@@ -335,7 +337,7 @@ of the physical qubits, all states of the registers of the preparations and all 
 least `k₀` steps. -/
 def NonUnitalClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L : ℕ) {V : Type}
     [Fintype V] [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L)
-    {K : KrausFamily F2 F2} (hK : K.IsTP) {Lc : ℕ} {W : CIdx Lc → M2}
+    {K : KrausFamily F2 F2} (hK : K.IsTP) {Lc : ℕ} {W : CIdx Lc → QubitMat}
     (hW : ∀ i, (W i)ᴴ * W i = 1) (k₀ : ℕ)
     (τ : (κ → F2) → ℝ) (ε : ℝ) : Prop :=
   ∀ (ψ : ((levSeq (towK hk t True) (L + 1) (waitPlace (prepSpec gl r) e)).B →
@@ -361,9 +363,9 @@ the measurement distribution of `c` on `|0…0⟩`. -/
 theorem threshold_nonUnital_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) {r₀ : ℝ} (hr₀ : 0 < r₀) :
     ∃ (Lc : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ (K : KrausFamily F2 F2) (hK : K.IsTP), K.map half ≠ half →
-      diamondNorm (K.map - LinearMap.id) ≤ δ₀ → ∀ ρ : M2, ρ.trace = 1 → K.map ρ = ρ →
+      diamondNorm (K.map - LinearMap.id) ≤ δ₀ → ∀ ρ : QubitMat, ρ.trace = 1 → K.map ρ = ρ →
       r₀ ^ 2 ≤ 2 * FreshAncilla.hsNormSq (ρ - half) →
-      ∃ (W : CIdx Lc → M2) (hW : ∀ i, (W i)ᴴ * W i = 1) (k₀ : ℕ),
+      ∃ (W : CIdx Lc → QubitMat) (hW : ∀ i, (W i)ᴴ * W i = 1) (k₀ : ℕ),
         ∀ {G : Type} [Finite G] {θ : G → Type} [∀ g, Fintype (θ g)] [∀ g, DecidableEq (θ g)]
         [∀ g, Nonempty (θ g)] (U : ∀ g, Matrix.unitaryGroup (θ g → F2) ℂ)
         (c : List (Σ g, θ g ↪ κ)) {ε : ℝ}, 0 < ε →

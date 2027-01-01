@@ -69,7 +69,7 @@ private theorem edge_le_half (hw : 0 < w) (hn : w ≤ n)
     dsimp [i]
     omega
   have h := Q.siteRate_le_half (sum_faultWeight _) i
-  rw [PatternLoss.siteRate, loss_prob, rate, he, prod_singleton] at h
+  rw [siteRate, loss_prob, rate, he, prod_singleton] at h
   linarith
 
 /-- For all sufficiently large lengths, pairing is feasible exactly up

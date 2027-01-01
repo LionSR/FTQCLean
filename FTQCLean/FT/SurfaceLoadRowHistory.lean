@@ -23,6 +23,7 @@ feasibility in the open-boundary preparation problem.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes
@@ -33,7 +34,7 @@ variable {m T i b : ℕ}
 
 abbrev Tape (m T : ℕ) := Fin (T + 1) → RZ m m → F2
 
-abbrev Edge (m T : ℕ) := Fault (RQ m m) (RZ m m) T
+abbrev Edge (m T : ℕ) := Fault (Qubit m m) (RZ m m) T
 
 noncomputable abbrev committed (b : ℕ) (u : Tape m T) := emitted (HZ m m) u b
 
@@ -301,33 +302,35 @@ open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Track
 
+open HGP.OpenPatch (Qubit)
+
 open SurfaceComputation.Window FrameDem
 
 variable {m b n a : ℕ} (r : Fin (m + 1))
 
-def left (a : ℕ) : RQ m m → F2 :=
+def left (a : ℕ) : Qubit m m → F2 :=
   Sum.elim (fun q => if q.1 = r ∧ q.2.val < a then 1 else 0) 0
 
-def total : RQ m m → F2 := Sum.elim (fun q => if q.1 = r then 1 else 0) 0
+def total : Qubit m m → F2 := Sum.elim (fun q => if q.1 = r then 1 else 0) 0
 
 def right (a : ℕ) := total r + left r a
 
-def shift : Equiv.Perm (RQ m m) :=
+def shift : Equiv.Perm (Qubit m m) :=
   Equiv.sumCongr (Equiv.prodCongr (Equiv.swap r 0) (Equiv.refl _)) (Equiv.refl _)
 
-theorem move_left (a : ℕ) (q : RQ m m) : Row.left m a (shift r q) = left r a q := by
+theorem move_left (a : ℕ) (q : Qubit m m) : Row.left m a (shift r q) = left r a q := by
   rcases q with ⟨s,i⟩|q
   · simp [Row.left,left,shift,Fin.val_eq_zero_iff,Equiv.swap_apply_eq_iff]
   rfl
 
-theorem move_total (q : RQ m m) : xL m m (shift r q) = total r q := by
+theorem move_total (q : Qubit m m) : xL m m (shift r q) = total r q := by
   rcases q with ⟨s,i⟩|q
   · simp [xL,total,shift,Fin.val_eq_zero_iff,Equiv.swap_apply_eq_iff]
   rfl
 
 theorem size (a : ℕ) (ha : a ≤ m + 1) :
     hammingNorm (left r a) = a ∧ hammingNorm (right r a) = m + 1 - a := by
-  have e (x y : RQ m m → F2) (h : ∀ q, y (shift r q) = x q) :
+  have e (x y : Qubit m m → F2) (h : ∀ q, y (shift r q) = x q) :
       hammingNorm x = hammingNorm y := by
     simp only [hammingNorm, card_filter]
     apply Fintype.sum_equiv (shift r)
@@ -522,6 +525,8 @@ open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes
 
+open HGP.OpenPatch (Qubit)
+
 open SurfaceComputation.Window FrameDem
 
 variable {m T i b : ℕ}
@@ -550,7 +555,7 @@ theorem difference (hu : Spaced b u) (hv : Spaced b v) (hw : Spaced b w) (hz : S
     rw [final_eq hu hv s e,final_eq hw hz s f,CharTwo.add_self_eq_zero,CharTwo.add_self_eq_zero]
   rw [final_zero hu,final_zero hv,final_zero hw,final_zero hz]
 
-theorem buffered (b : ℕ) (u : Tape m (Fintype.card (RQ m m))) :
+theorem buffered (b : ℕ) (u : Tape m (Fintype.card (Qubit m m))) :
     (square m).x.buffered true b u = final (committed b u) := by
   rw [Checks.buffered_eq]
   simp only [Checks.gauge, ↓reduceIte, add_zero]

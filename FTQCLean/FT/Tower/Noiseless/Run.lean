@@ -92,13 +92,14 @@ theorem sum_run {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableE
     (Rel : List ι → Fr → ℝ → (m → ℂ) → (n → ℂ) → Prop)
     (hstep : ∀ i ℓ f c Φ ψ x, Rel (i :: ℓ) f c Φ ψ →
       Rel ℓ (step i f x).1 (c * wt i f x) (K i x *ᵥ Φ) (A i (step i f x).2 *ᵥ ψ))
-    (hend : ∀ f c Φ ψ, Rel [] f c Φ ψ → nsq Φ = c * nsq ψ)
+    (hend : ∀ f c Φ ψ, Rel [] f c Φ ψ → vecNormSq Φ = c * vecNormSq ψ)
     (hwt : ∀ i f b, A i b ≠ 0 → ∑ x with (step i f x).2 = b, wt i f x = 1)
     (ℓ : List ι) (hℓ : ℓ.Nodup) (f : Fr) (c : ℝ) (Φ : m → ℂ) (ψ : n → ℂ) (h : Rel ℓ f c Φ ψ)
     (r r₀ : ι → F2) (s₀ : ∀ i, X i) :
     ∑ s ∈ agreeOff ℓ s₀, (if (run step s ℓ (f, r)).2 = r₀ then
-        nsq (listOp (fun i => K i (s i)) ℓ *ᵥ Φ) else 0) =
-      if ∀ i, i ∉ ℓ → r i = r₀ i then c * nsq (listOp (fun i => A i (r₀ i)) ℓ *ᵥ ψ) else 0 := by
+        vecNormSq (listOp (fun i => K i (s i)) ℓ *ᵥ Φ) else 0) =
+      if ∀ i, i ∉ ℓ → r i = r₀ i then c * vecNormSq (listOp (fun i => A i (r₀ i)) ℓ *ᵥ ψ) else 0 :=
+          by
   induction ℓ generalizing f c Φ ψ r s₀ with
   | nil =>
     have hset : agreeOff [] s₀ = {s₀} := by
@@ -119,9 +120,10 @@ theorem sum_run {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableE
     simp_rw [agreeOff_filter hi]
     have key : ∀ x : X i, ∑ s ∈ agreeOff ℓ (Function.update s₀ i x),
         (if (run step s (i :: ℓ) (f, r)).2 = r₀ then
-          nsq (listOp (fun i => K i (s i)) (i :: ℓ) *ᵥ Φ) else 0) =
+          vecNormSq (listOp (fun i => K i (s i)) (i :: ℓ) *ᵥ Φ) else 0) =
         if (step i f x).2 = r₀ i ∧ ∀ j, j ∉ i :: ℓ → r j = r₀ j then
-          c * wt i f x * nsq (listOp (fun i => A i (r₀ i)) ℓ *ᵥ (A i (r₀ i) *ᵥ ψ)) else 0 := by
+          c * wt i f x * vecNormSq (listOp (fun i => A i (r₀ i)) ℓ *ᵥ (A i (r₀ i) *ᵥ ψ)) else 0 :=
+              by
       intro x
       have hs : ∀ s ∈ agreeOff ℓ (Function.update s₀ i x), s i = x := fun s hs => by
         rw [(mem_filter.1 hs).2 i hi, Function.update_self]
@@ -154,7 +156,7 @@ theorem sum_run {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableE
     · rw [ite_eq_left hag]
       rw [sum_congr rfl fun x _ => if_congr (and_iff_left hag) rfl rfl, ← sum_filter]
       by_cases hA : A i (r₀ i) = 0
-      · simp [hA, nsq_zero]
+      · simp [hA, vecNormSq_zero]
       · rw [← sum_mul, ← mul_sum, hwt i f (r₀ i) hA, mul_one]
     · rw [ite_eq_right hag]
       exact sum_eq_zero fun x _ => ite_eq_right fun hc => hag hc.2

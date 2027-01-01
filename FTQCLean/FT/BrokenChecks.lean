@@ -137,14 +137,14 @@ end Rounds
 variable {V E : Type*} [Fintype E] [DecidableEq E] {T : ℕ}
 
 /-- The sum of the errors of all rounds. -/
-def total (Φ : Fin T → Finset E) : E → F2 := ∑ t, chi (Φ t)
+def total (Φ : Fin T → Finset E) : E → F2 := ∑ t, F2.indicator (Φ t)
 
 open Classical in
 /-- **The outcomes of the checks** after every round. A broken check `v ∈ B` gives the bit `b t v`.
 Every other check gives the value for the errors so far. -/
 noncomputable def outcomes (bd : (E → F2) →ₗ[F2] V → F2) (B : Set V) (b : Fin T → V → F2)
     (Φ : Fin T → Finset E) : Fin T → V → F2 := fun t v =>
-  if v ∈ B then b t v else bd (∑ s with s ≤ t, chi (Φ s)) v
+  if v ∈ B then b t v else bd (∑ s with s ≤ t, F2.indicator (Φ s)) v
 
 open Classical in
 /-- **The success probability of a decoder** `D`, which gets the outcomes of all rounds and an ideal
@@ -159,19 +159,20 @@ noncomputable def successProb [Fintype V] (bd : (E → F2) →ₗ[F2] V → F2) 
 
 omit [Fintype E] in
 theorem chi_update (Φ : Fin T → Finset E) (t : Fin T) (H : Finset E) (A : Finset (Fin T)) :
-    ∑ s ∈ A, chi (Function.update Φ t (symmDiff (Φ t) H) s) =
-      ∑ s ∈ A, chi (Φ s) + if t ∈ A then chi H else 0 := by
+    ∑ s ∈ A, F2.indicator (Function.update Φ t (symmDiff (Φ t) H) s) =
+      ∑ s ∈ A, F2.indicator (Φ s) + if t ∈ A then F2.indicator H else 0 := by
   classical
-  rw [← sum_ite_eq' A t fun _ => chi H, ← sum_add_distrib]
+  rw [← sum_ite_eq' A t fun _ => F2.indicator H, ← sum_add_distrib]
   refine sum_congr rfl fun s _ => ?_
   by_cases hs : s = t
-  · subst hs; rw [Function.update_self, chi_symmDiff]; simp
+  · subst hs; rw [Function.update_self, F2.indicator_symmDiff]; simp
   · rw [Function.update_of_ne hs]; simp [hs]
 
 omit [Fintype E] in
 /-- Errors on a set whose boundary has only broken checks are not seen. -/
 theorem outcomes_update {bd : (E → F2) →ₗ[F2] V → F2} {B : Set V} {H : Finset E}
-    (hH : ∀ v ∉ B, bd (chi H) v = 0) (b : Fin T → V → F2) (Φ : Fin T → Finset E) (t : Fin T) :
+    (hH : ∀ v ∉ B, bd (F2.indicator H) v = 0) (b : Fin T → V → F2) (Φ : Fin T → Finset E) (t
+        : Fin T) :
     outcomes bd B b (Function.update Φ t (symmDiff (Φ t) H)) = outcomes bd B b Φ := by
   classical
   funext s v
@@ -190,8 +191,8 @@ decoder succeeds with probability at most `1/2 + n/2 (1 - (p/(1-p))^K)^T` after 
 decoder may use `p`, the broken checks and all outcomes. -/
 theorem successProb_le [Fintype V] {bd : (E → F2) →ₗ[F2] V → F2} {B : Set V}
     {S : Submodule F2 (E → F2)} {n K : ℕ} (H : Fin n → Finset E) (hK : ∀ i, #(H i) ≤ K)
-    (hH : ∀ i, ∀ v ∉ B, bd (chi (H i)) v = 0) (hbd : bd (∑ i, chi (H i)) = 0)
-    (hS : ∑ i, chi (H i) ∉ S) {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 1 / 2)
+    (hH : ∀ i, ∀ v ∉ B, bd (F2.indicator (H i)) v = 0) (hbd : bd (∑ i, F2.indicator (H i)) = 0)
+    (hS : ∑ i, F2.indicator (H i) ∉ S) {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 1 / 2)
     (D : (Fin T → V → F2) → (V → F2) → E → F2) :
     successProb bd B S p D ≤ 1 / 2 + n / 2 * (1 - (p / (1 - p)) ^ K) ^ T := by
   classical
@@ -216,39 +217,40 @@ theorem successProb_le [Fintype V] {bd : (E → F2) →ₗ[F2] V → F2} {B : Se
     have hf1 : ∀ z Φ, f z Φ ≤ 1 := fun z Φ => by simp only [f]; split_ifs <;> norm_num
     let P : (E → F2) → ℝ := fun z => ∑ Φ : Fin T → Finset E, (∏ t, μ (Φ t)) * f z Φ
     -- one hop
-    have hstep : ∀ i z, P z - P (z + chi (H i)) ≤ ε := by
+    have hstep : ∀ i z, P z - P (z + F2.indicator (H i)) ≤ ε := by
       intro i z
       have h1 := abs_sum_anti_le (T := T) (μ := μ) (σ := fun Φ => symmDiff Φ (H i))
         (κ := lam ^ K) (fun Φ => by simp only [symmDiff_symmDiff_cancel_right]) hμ1 hμ0
         (pow_le_one₀ hl0 hl1) (fun Φ => le_trans (mul_le_mul_of_nonneg_right
           (pow_le_pow_of_le_one hl0 hl1 (hK i)) (hμ0 Φ)) (pow_mul_faultWeight_le hp0 hp Φ (H i)))
-        (G := fun Φ => f z Φ - f (z + chi (H i)) Φ)
-        (fun Φ => abs_le.2 ⟨by linarith [hf0 z Φ, hf1 (z + chi (H i)) Φ],
-          by linarith [hf1 z Φ, hf0 (z + chi (H i)) Φ]⟩) fun Φ t => by
-        have h2 : total (Function.update Φ t (symmDiff (Φ t) (H i))) = total Φ + chi (H i) := by
+        (G := fun Φ => f z Φ - f (z + F2.indicator (H i)) Φ)
+        (fun Φ => abs_le.2 ⟨by linarith [hf0 z Φ, hf1 (z + F2.indicator (H i)) Φ],
+          by linarith [hf1 z Φ, hf0 (z + F2.indicator (H i)) Φ]⟩) fun Φ t => by
+        have h2 : total (Function.update Φ t (symmDiff (Φ t) (H i))) = total Φ + F2.indicator (H i)
+            := by
           unfold total; rw [chi_update]; simp
-        have h3 : chi (H i) + chi (H i) = 0 := funext fun e => F2.add_self _
-        have h4 : total Φ + chi (H i) + (z + chi (H i)) = total Φ + z := by
+        have h3 : F2.indicator (H i) + F2.indicator (H i) = 0 := funext fun e => F2.add_self _
+        have h4 : total Φ + F2.indicator (H i) + (z + F2.indicator (H i)) = total Φ + z := by
           rw [add_add_add_comm, add_right_comm, add_assoc, h3, zero_add]
-        have h5 : total Φ + chi (H i) + z = total Φ + (z + chi (H i)) := by abel
+        have h5 : total Φ + F2.indicator (H i) + z = total Φ + (z + F2.indicator (H i)) := by abel
         simp only [f, outcomes_update (hH i), h2, h4, h5]
         ring
       refine le_trans (le_of_eq ?_) ((le_abs_self _).trans h1)
       simp only [P, mul_sub, sum_sub_distrib]
     -- all hops
-    have hall : ∀ A : Finset (Fin n), P 0 - P (∑ i ∈ A, chi (H i)) ≤ #A * ε := by
+    have hall : ∀ A : Finset (Fin n), P 0 - P (∑ i ∈ A, F2.indicator (H i)) ≤ #A * ε := by
       intro A
       induction A using Finset.induction_on with
       | empty => simp
       | insert i A hi ih =>
-        have h1 := hstep i (∑ i ∈ A, chi (H i))
-        rw [sum_insert hi, add_comm (chi (H i)), card_insert_of_notMem hi]
+        have h1 := hstep i (∑ i ∈ A, F2.indicator (H i))
+        rw [sum_insert hi, add_comm (F2.indicator (H i)), card_insert_of_notMem hi]
         push_cast
         linarith
     have h1 := hall univ
     rw [card_univ, Fintype.card_fin] at h1
     -- one correction does not fit to both classes
-    have h2 : P 0 + P (∑ i, chi (H i)) ≤ 1 := by
+    have h2 : P 0 + P (∑ i, F2.indicator (H i)) ≤ 1 := by
       rw [← hw1, ← sum_add_distrib]
       refine sum_le_sum fun Φ _ => ?_
       rw [← mul_add]
@@ -331,10 +333,10 @@ def hopEdges (j₀ : Fin L) (a : Fin n → Fin L) (k : Fin n) : Finset (Edge L) 
   univ.filter fun e => rowErrors j₀ (hop a k) e = 1
 
 theorem chi_hopEdges (j₀ : Fin L) (a : Fin n → Fin L) (k : Fin n) :
-    chi (hopEdges j₀ a k) = rowErrors j₀ (hop a k) := by
+    F2.indicator (hopEdges j₀ a k) = rowErrors j₀ (hop a k) := by
   funext e
   have h : ∀ x : F2, (if x = 1 then (1 : F2) else 0) = x := by decide
-  simp only [chi, hopEdges, mem_filter, mem_univ, true_and, h]
+  simp only [F2.indicator, hopEdges, mem_filter, mem_univ, true_and, h]
 
 /-- With one broken vertex in each piece of `K` sites, a hop has at most `2 K` edges. -/
 theorem card_hopEdges_le (hL : L = n * K) (j₀ : Fin L) (a : Fin n → Fin L)
@@ -408,7 +410,7 @@ theorem toric_successProb_le (hL2 : 2 ≤ L) (hL : L = n * K) {B : Set (Site L)}
     successProb boundary B (toricCode L hL2).C_Z p D ≤
       1 / 2 + n / 2 * (1 - (p / (1 - p)) ^ (2 * K)) ^ T := by
   have hn : NeZero n := ⟨fun h => by subst h; omega⟩
-  have hsum : ∑ k, chi (hopEdges j₀ a k) = loops (j₀, j₀) (1, 0) := by
+  have hsum : ∑ k, F2.indicator (hopEdges j₀ a k) = loops (j₀, j₀) (1, 0) := by
     funext e
     rw [Finset.sum_apply, sum_congr rfl fun k _ => congrFun (chi_hopEdges j₀ a k) e]
     rcases e with ⟨i, j⟩ | ⟨i, j⟩

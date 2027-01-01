@@ -30,6 +30,7 @@ Sections 17.3.4 (growing a patch) and 17.3.5 (raw magic states).
 -/
 
 open Finset Matrix
+open HGP.OpenPatch (Qubit)
 open ComposableFT (clusterBound)
 open LatticeSurgery.Seam.Persistent (shift)
 namespace SurfaceDelivery
@@ -38,7 +39,7 @@ open SurfaceGrowth CodeGrowth ZFrame
 
 variable {m : ℕ}
 
-theorem mem_C_Z_iff (v : RQ m m → F2) :
+theorem mem_C_Z_iff (v : Qubit m m → F2) :
     v ∈ (surfaceCode m).C_Z ↔ ∃ g, (HZ m m)ᵀ *ᵥ g = v := by
   rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.mem_ofGenerator]
   simp only [Matrix.mulVec_transpose]
@@ -312,7 +313,7 @@ namespace SurfaceGrowth
 /-- **A growth stage maps code states to code states** on every run: each of its two merges
 ends in the code space of its grown patch. -/
 theorem Stage.op_mem {m m' T : ℕ} {Ω : Type*} {h : m ≤ m'} (S : Stage Ω m m' T h) (ω : Ω)
-    {φ : (RQ m m → F2) → ℂ} (hφ : φ ∈ (rect m m).space) :
+    {φ : (Qubit m m → F2) → ℂ} (hφ : φ ∈ (rect m m).space) :
     S.gadget.op ω *ᵥ φ ∈ (rect m' m').space := by
   simp only [Stage.gadget, CodeGrowth.Gadget.comp, CodeGrowth.Gadget.ofIdeal,
     CodeGrowth.Growth.step, ← Matrix.mulVec_mulVec]
@@ -336,10 +337,10 @@ open SurfaceGrowth CodeGrowth SurfaceDelivery LatticeSurgery
 /-- The fault slots of stage `k` of linear growth: `X` and `Z` faults of the first merge (to
 the `(k + 2) × (k + 1)` patch) and of the second merge (to the `(k + 2) × (k + 2)` patch). -/
 abbrev StageSlot (k : ℕ) : Type :=
-  FrameDem.Fault (RQ (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (k + 1) ⊕
-    FrameDem.Fault (RQ (k + 2) (k + 1)) (RX (k + 2) (k + 1)) (k + 1) ⊕
-    FrameDem.Fault (RQ (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (k + 1) ⊕
-    FrameDem.Fault (RQ (k + 2) (k + 2)) (RX (k + 2) (k + 2)) (k + 1)
+  FrameDem.Fault (Qubit (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (k + 1) ⊕
+    FrameDem.Fault (Qubit (k + 2) (k + 1)) (RX (k + 2) (k + 1)) (k + 1) ⊕
+    FrameDem.Fault (Qubit (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (k + 1) ⊕
+    FrameDem.Fault (Qubit (k + 2) (k + 2)) (RX (k + 2) (k + 2)) (k + 1)
 
 /-- The records of one merge of growth onto the `a × b` patch over `T + 1` rounds: the reports
 of the `Z` and `X` checks in every round and the perfect readouts. -/
@@ -462,7 +463,7 @@ theorem leafStage_op {K k : ℕ} (h : k < K) (F : Finset (LeafSlot K)) (r : Leaf
 record of the first merge that does not annihilate the prepared vector, then one of the second
 merge. -/
 theorem exists_soloStage_op_ne_zero (k : ℕ) (G : Finset (StageSlot k))
-    {χ : (RQ (k + 1) (k + 1) → F2) → ℂ} (hχ : χ ≠ 0) :
+    {χ : (Qubit (k + 1) (k + 1) → F2) → ℂ} (hχ : χ ≠ 0) :
     ∃ s : StageRec k, (soloStage k).gadget.op (G, s) *ᵥ χ ≠ 0 := by
   have hk : k + 1 ≤ k + 2 := by omega
   obtain ⟨oZ₁, oX₁, wZ₁, wX₁, h₁⟩ := (G₁ hk).exists_kraus_mulVec_ne_zero
@@ -498,7 +499,7 @@ theorem leafGrowth_op_congr {K : ℕ} (F : Finset (LeafSlot K)) :
 /-- **Some record of the first `j` stages of the growth does not annihilate a nonzero
 vector**, whatever the faults: the records are chosen stage by stage. -/
 theorem exists_leafGrowth_op_ne_zero {K : ℕ} (F : Finset (LeafSlot K))
-    {ψ : (RQ ((leafGrowth K).m 0) ((leafGrowth K).m 0) → F2) → ℂ} (hψ : ψ ≠ 0) :
+    {ψ : (Qubit ((leafGrowth K).m 0) ((leafGrowth K).m 0) → F2) → ℂ} (hψ : ψ ≠ 0) :
     ∀ j ≤ K, ∃ r : LeafRec K, (leafGrowth K).op j (F, r) *ᵥ ψ ≠ 0
   | 0, _ => ⟨0, by simpa [NoisyGrowth.op] using hψ⟩
   | j + 1, hj => by
@@ -514,12 +515,6 @@ theorem exists_leafGrowth_op_ne_zero {K : ℕ} (F : Finset (LeafSlot K))
     rw [← Matrix.mulVec_mulVec, e, leafGrowth_op_congr F j (by omega) _ r fun k hk' =>
       Function.update_of_ne (fun e => by simp [e] at hk') _ _]
     exact hs
-
-/-- A nonzero vector has positive squared norm. -/
-theorem vecNormSq_pos {V : Type*} [Fintype V] {ψ : V → ℂ} (h : ψ ≠ 0) : 0 < vecNormSq ψ := by
-  obtain ⟨v, hv⟩ := Function.ne_iff.mp h
-  exact Finset.sum_pos' (fun v _ => Complex.normSq_nonneg _)
-    ⟨v, mem_univ _, Complex.normSq_pos.mpr hv⟩
 
 /-- **The growth is a complete instrument up to a positive mass**: the total squared norm of
 the grown states does not vanish, for any fault set, as soon as the raw state does not. -/

@@ -19,10 +19,10 @@ block, and the simulated register has the basis `Λ` at every block.
   register, every ancilla in `|0⟩`.
 * `Noiseless.LocReg.placeAlong_mul_regEnc`: a gadget identity on a local register lifts to the
   register (the register form of `Noiseless.LocReg.placeAlong_mul_enc`).
-* `Noiseless.nsq_regEnc`: the encoder preserves squared norms on its support.
+* `vecNormSq_regEnc`: the encoder preserves squared norms on its support.
 * `Noiseless.RegEncState`: encoded states with discarded qubits, transformed by gadget
   identities (`Noiseless.RegEncState.lift`), with the final squared norm
-  (`Noiseless.RegEncState.nsq_eq`).
+  (`Noiseless.RegEncState.vecNormSq_eq`).
 
 The proofs are those of the one-qubit case; only the logical basis changes.
 
@@ -38,7 +38,7 @@ gadgets); Gottesman, *Surviving as a Quantum Computer in a Classical World*, Sec
 ## Main statements
 
 * `FTQCLean.Tower.Noiseless.LocReg.placeAlong_mul_regEnc`: lifting a gadget identity.
-* `FTQCLean.Tower.Noiseless.RegEncState.lift`, `FTQCLean.Tower.Noiseless.RegEncState.nsq_eq`.
+* `FTQCLean.Tower.Noiseless.RegEncState.lift`, `FTQCLean.Tower.Noiseless.RegEncState.vecNormSq_eq`.
 -/
 
 open Finset Matrix
@@ -261,12 +261,12 @@ theorem piKronecker_mulVec_eq_self_basis (N : Q → Matrix Λ Λ ℂ) (ψ : (Q �
     rw [this, ← mulVec_mulVec, ih, h]
 
 /-- **The encoder of a register preserves squared norms on its support**, for the logical basis
-`Λ` (the register form of `Noiseless.nsq_enc`). -/
-theorem nsq_regEnc (ω : Q → Matrix (B → F2) Λ ℂ) (ψ : (Q → Λ) → ℂ)
+`Λ` (the register form of `vecNormSq_enc`). -/
+theorem vecNormSq_regEnc (ω : Q → Matrix (B → F2) Λ ℂ) (ψ : (Q → Λ) → ℂ)
     (h : ∀ q, ManyBody.placeAt (X := fun _ : Q => Λ) q ((ω q)ᴴ * ω q) *ᵥ ψ = ψ) :
-    nsq (regEnc (Anc := Anc) ω *ᵥ ψ) = nsq ψ := by
-  rw [nsq_mulVec, conjTranspose_regEnc_mul_regEnc, piKronecker_mulVec_eq_self_basis _ ψ h,
-    nsq_eq_re]
+    vecNormSq (regEnc (Anc := Anc) ω *ᵥ ψ) = vecNormSq ψ := by
+  rw [vecNormSq_mulVec, conjTranspose_regEnc_mul_regEnc, piKronecker_mulVec_eq_self_basis _ ψ h,
+    vecNormSq_eq_re]
 
 /-! ### Encoded states -/
 
@@ -279,7 +279,7 @@ def RegEncState (D : Finset (Q × B ⊕ Anc)) (ω : Q → Matrix (B → F2) Λ �
     (∀ (S : Type) [Fintype S] [DecidableEq S] (e : S ↪ Q × B ⊕ Anc)
       (K : Matrix (S → F2) (S → F2) ℂ), (∀ s, e s ∉ D) →
         Commute Jm (ManyBody.placeAlong (X := fun _ : Q × B ⊕ Anc => F2) e K)) ∧
-    ∀ v, VanishOff D v → nsq (Jm *ᵥ v) = c * nsq v
+    ∀ v, VanishOff D v → vecNormSq (Jm *ᵥ v) = c * vecNormSq v
 
 namespace RegEncState
 
@@ -299,7 +299,7 @@ theorem lift {J : Type} [Fintype J] [DecidableEq J]
     (U : Matrix (P → Λ) (P → Λ) ℂ)
     (hK : K * regEncLoc r.blkL r.ancL (fun p => ω (r.ι p)) =
       junkMat a χ (regEncLoc r.blkL r.ancL ω') * U) :
-    RegEncState (D ∪ univ.map (a.trans r.e)) (Function.extend r.ι ω' ω) (c * nsq χ)
+    RegEncState (D ∪ univ.map (a.trans r.e)) (Function.extend r.ι ω' ω) (c * vecNormSq χ)
       (ManyBody.placeAlong (X := fun _ : Q × B ⊕ Anc => F2) r.e K *ᵥ Φ)
       (ManyBody.placeAlong (X := fun _ : Q => Λ) r.ι U *ᵥ ψ) := by
   obtain ⟨Jm, rfl, hcomm, hnsq⟩ := h
@@ -324,17 +324,17 @@ theorem lift {J : Type} [Fintype J] [DecidableEq J]
   · intro v hv
     have hD' : ∀ j, (a.trans r.e) j ∉ D := fun j => hD (a j)
     rw [← mulVec_mulVec, junkMat_one_mulVec, hnsq _ (vanishOff_junk _ hD' χ hv),
-      nsq_junk _ χ v (vanishOff_mono subset_union_right hv), mul_assoc]
+      vecNormSq_junk _ χ v (vanishOff_mono subset_union_right hv), mul_assoc]
 
 /-- **At the end, the squared norm is the weight times the simulated squared norm** (the register
-form of `Noiseless.EncState.nsq_eq`). -/
-theorem nsq_eq {D : Finset (Q × B ⊕ Anc)} {ω : Q → Matrix (B → F2) Λ ℂ} {c : ℝ}
+form of `Noiseless.EncState.vecNormSq_eq`). -/
+theorem vecNormSq_eq {D : Finset (Q × B ⊕ Anc)} {ω : Q → Matrix (B → F2) Λ ℂ} {c : ℝ}
     {Φ : (Q × B ⊕ Anc → F2) → ℂ} {ψ : (Q → Λ) → ℂ} (h : RegEncState D ω c Φ ψ)
     (hv : VanishOff D (regEnc ω *ᵥ ψ))
     (hω : ∀ q, ManyBody.placeAt (X := fun _ : Q => Λ) q ((ω q)ᴴ * ω q) *ᵥ ψ = ψ) :
-    nsq Φ = c * nsq ψ := by
+    vecNormSq Φ = c * vecNormSq ψ := by
   obtain ⟨Jm, rfl, -, hnsq⟩ := h
-  rw [hnsq _ hv, nsq_regEnc ω ψ hω]
+  rw [hnsq _ hv, vecNormSq_regEnc ω ψ hω]
 
 end RegEncState
 

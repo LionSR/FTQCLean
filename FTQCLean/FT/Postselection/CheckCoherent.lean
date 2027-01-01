@@ -358,7 +358,7 @@ theorem tail_choice (j : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hM : 0 < M tm) (hq : M 
     _ = _ := mul_comm _ _
 
 theorem circ_sq (r : Fin L → Option (Fin N)) (w' : V) :
-    CheckGSJBound.sq ((circ pos fun ℓ => toMatrix (Qm (r ℓ))) *ᵥ w') ≤ CheckGSJBound.sq w' := by
+    vecNormSq ((circ pos fun ℓ => toMatrix (Qm (r ℓ))) *ᵥ w') ≤ vecNormSq w' := by
   have hu : ∀ bb n, atPos pos (fun ℓ => toMatrix (Qm (r ℓ))) bb n ∈ unitaryGroup _ ℂ :=
     fun bb n => Submonoid.list_prod_mem _ fun _ hM => by
       obtain ⟨ℓ, -, rfl⟩ := List.mem_map.1 hM; exact toMatrix_mem_unitaryGroup _
@@ -374,8 +374,8 @@ theorem coherent_bound (htm : ∀ ℓ, ∀ k ∈ tm ℓ, (fault k).1 = pos ℓ) 
     {q : ℝ} (ha : ∀ ℓ, ‖a ℓ‖ ≤ 1) (hb : ∀ ℓ k, ‖b ℓ k‖ ≤ q) (hq0 : 0 ≤ q) (hM : 0 < M tm)
     (hq : M tm * q ≤ 1) (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     ‖star φ ⬝ᵥ outL (circ pos (Uop tm a b))‖ ≤ Real.exp 1 * (M tm * q) ^ 3 *
-      Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by
-  set R := Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag)
+      Real.sqrt (vecNormSq φ * vecNormSq mag) := by
+  set R := Real.sqrt (vecNormSq φ * vecNormSq mag)
   have hv : ∀ r : Fin L → Option (Fin N), 0 ≤ ∏ ℓ, v tm q ℓ (r ℓ) := fun r =>
     prod_nonneg fun ℓ _ => v_nonneg tm hq0 ℓ _
   rw [outL_expand pos tm a b hpos, dotProduct_sum]
@@ -387,7 +387,7 @@ theorem coherent_bound (htm : ∀ ℓ, ∀ k ∈ tm ℓ, (fault k).1 = pos ℓ) 
   · split_ifs with h3
     · refine mul_le_mul ?_ ((CheckGSJBound.norm_dot_le _ _).trans (Real.sqrt_le_sqrt
         (mul_le_mul_of_nonneg_left (sq_outM_le _ (circ_sq pos r))
-        (sum_nonneg fun _ _ => by positivity)))) (norm_nonneg _) (hv r)
+        (vecNormSq_nonneg _)))) (norm_nonneg _) (hv r)
       rw [norm_prod]
       exact prod_le_prod₀ (fun _ _ => norm_nonneg _) fun ℓ _ => by
         rcases hr : r ℓ with _ | k

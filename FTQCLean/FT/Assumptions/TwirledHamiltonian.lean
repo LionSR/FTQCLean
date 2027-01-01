@@ -7,6 +7,7 @@ import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Threshold.NoisyCircuit
 import FTQCLean.ForMathlib.Algebra.PiFinConsSum
+import FTQCLean.Quantum.Register.MatrixIdentities
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import QICLean.Algebra.Unitary.MatrixIsometryEntries
 
@@ -51,12 +52,12 @@ The definitions are in `FTQCLean.FT.Assumptions.TwirledHamiltonianDefs`.
 
 ## Main statements
 
-* `sum_sumSq_bathCoeff_mulVec` (**Parseval**): `∑_v ‖A_v φ‖² = |n|⁻¹ ∑_y ‖E (|y⟩ ⊗ φ)‖²`, hence
-  `≤ ‖E‖² ‖φ‖²` (`sum_sumSq_bathCoeff_le`), with equality for unitary `E`
-  (`sum_sumSq_bathCoeff_of_isometry`).
+* `sum_vecNormSq_bathCoeff_mulVec` (**Parseval**): `∑_v ‖A_v φ‖² = |n|⁻¹ ∑_y ‖E (|y⟩ ⊗ φ)‖²`, hence
+  `≤ ‖E‖² ‖φ‖²` (`sum_vecNormSq_bathCoeff_le`), with equality for unitary `E`
+  (`sum_vecNormSq_bathCoeff_of_isometry`).
 * `bathCoeff_eq_zero_of_commute`: an operator commuting with `σ_u ⊗ 1` has no coefficient on the
   `σ_v` that anticommute with `σ_u`.
-* `sum_filter_sumSq_le` (**the step bound**): if `E = ∑_Ω W_Ω` is a fault-path expansion whose
+* `sum_filter_vecNormSq_le` (**the step bound**): if `E = ∑_Ω W_Ω` is a fault-path expansion whose
   operators act trivially on the locations outside their fault path, the probability that every
   location of `S` is faulty at this step, for every bath state, is at most
   `‖∑_{Ω ⊇ S} W_Ω‖²`, which is `≤ ∏_{κ ∈ S} ε_κ ^ 2` if `W` is locally bounded.
@@ -94,20 +95,15 @@ section SumSq
 
 variable {ι κ : Type} [Fintype ι] [Fintype κ]
 
-theorem sumSq_nonneg (f : ι → ℂ) : 0 ≤ sumSq f :=
-  sum_nonneg fun _ _ => sq_nonneg _
-
-theorem sumSq_eq_norm_sq (f : ι → ℂ) :
-    sumSq f = ‖(EuclideanSpace.equiv ι ℂ).symm f‖ ^ 2 := by
-  rw [EuclideanSpace.norm_sq_eq]
+theorem vecNormSq_eq_norm_sq (f : ι → ℂ) :
+    vecNormSq f = ‖(EuclideanSpace.equiv ι ℂ).symm f‖ ^ 2 := by
+  rw [vecNormSq_eq_sum_norm_sq, EuclideanSpace.norm_sq_eq]
   rfl
 
 /-- **A matrix moves squared norms by at most the square of its operator norm.** -/
-theorem sumSq_mulVec_le [DecidableEq ι] (A : Matrix κ ι ℂ) (f : ι → ℂ) :
-    sumSq (A *ᵥ f) ≤ ‖A‖ ^ 2 * sumSq f := by
-  have h := Matrix.l2_opNorm_mulVec A ((EuclideanSpace.equiv ι ℂ).symm f)
-  rw [sumSq_eq_norm_sq, sumSq_eq_norm_sq, ← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) h 2
+theorem vecNormSq_mulVec_le [DecidableEq ι] (A : Matrix κ ι ℂ) (f : ι → ℂ) :
+    vecNormSq (A *ᵥ f) ≤ ‖A‖ ^ 2 * vecNormSq f := by
+  simpa only [vecNormSq_eq_sum_norm_sq] using Matrix.sum_norm_mulVec_sq_le A f
 
 end SumSq
 
@@ -123,10 +119,10 @@ noncomputable def bathCoeffL (v : V) : Matrix (n × B) (n × B) ℂ →ₗ[ℂ] 
   toFun E := bathCoeff F E v
   map_add' E E' := by
     ext b b'
-    exact F.coeff_add (block E b b') (block E' b b') v
+    exact F.coeff_add (E.submatrix (·, b) (·, b')) (E'.submatrix (·, b) (·, b')) v
   map_smul' c E := by
     ext b b'
-    exact F.coeff_smul c (block E b b') v
+    exact F.coeff_smul c (E.submatrix (·, b) (·, b')) v
 
 omit [Fintype B] [DecidableEq B] in
 theorem bathCoeff_sum {ι : Type*} (s : Finset ι) (E : ι → Matrix (n × B) (n × B) ℂ) (v : V) :
@@ -139,18 +135,19 @@ omit [Fintype B] [DecidableEq B] in
 theorem eq_sum_kronecker_bathCoeff [Nonempty n] (E : Matrix (n × B) (n × B) ℂ) :
     E = ∑ v, F.op v ⊗ₖ bathCoeff F E v := by
   ext ⟨x, b⟩ ⟨y, b'⟩
-  have h := congrFun (congrFun (F.eq_sum_coeff (block E b b')) x) y
+  have h := congrFun (congrFun (F.eq_sum_coeff (E.submatrix (·, b) (·, b'))) x) y
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] at h
   simp only [Matrix.sum_apply, kroneckerMap_apply]
   exact h.trans (sum_congr rfl fun v _ => mul_comm _ _)
 
 omit [DecidableEq n] in
 /-- The block of `(A ⊗ 1) E (C ⊗ 1)` is `A ⟨b| E |b'⟩ C`. -/
-theorem block_kron_mul (A C : Matrix n n ℂ) (E : Matrix (n × B) (n × B) ℂ) (b b' : B) :
-    block ((A ⊗ₖ (1 : Matrix B B ℂ)) * E * (C ⊗ₖ (1 : Matrix B B ℂ))) b b' =
-      A * block E b b' * C := by
+theorem submatrix_kron_mul (A C : Matrix n n ℂ) (E : Matrix (n × B) (n × B) ℂ) (b b' : B) :
+    ((A ⊗ₖ (1 : Matrix B B ℂ)) * E * (C ⊗ₖ (1 : Matrix B B ℂ))).submatrix (·, b) (·, b') =
+      A * E.submatrix (·, b) (·, b') * C := by
   ext x y
-  simp only [block, Matrix.mul_apply, kroneckerMap_apply, Fintype.sum_prod_type, Matrix.one_apply,
+  simp only [submatrix_apply, Matrix.mul_apply, kroneckerMap_apply, Fintype.sum_prod_type,
+    Matrix.one_apply,
     mul_ite, ite_mul, mul_one, mul_zero, zero_mul, Finset.sum_ite_eq, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true, Finset.sum_mul]
 
@@ -161,7 +158,7 @@ theorem bathCoeff_conj [Nonempty n] (u v : V) (E : Matrix (n × B) (n × B) ℂ)
       F.sign u v • bathCoeff F E v := by
   ext b b'
   simp only [bathCoeff, Matrix.smul_apply, smul_eq_mul]
-  rw [block_kron_mul, F.coeff_op_mul_mul_op]
+  rw [submatrix_kron_mul, F.coeff_op_mul_mul_op]
 
 theorem kron_one_mul_self (u : V) :
     (F.op u ⊗ₖ (1 : Matrix B B ℂ)) * (F.op u ⊗ₖ (1 : Matrix B B ℂ)) = 1 := by
@@ -230,26 +227,30 @@ section Parseval
 variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] [Fintype B]
   [DecidableEq B] (F : HermitianErrorBasis V n)
 
-/-- The vector `|y⟩ ⊗ φ` of computer and bath. -/
-def ket (y : n) (φ : B → ℂ) : n × B → ℂ := fun p => if p.1 = y then φ p.2 else 0
-
 omit [DecidableEq B] in
-theorem sumSq_ket (y : n) (φ : B → ℂ) : sumSq (ket y φ) = sumSq φ := by
-  simp only [sumSq, ket, Fintype.sum_prod_type, apply_ite (fun z : ℂ => ‖z‖ ^ 2), norm_zero,
+theorem vecNormSq_ket (y : n) (φ : B → ℂ) :
+    vecNormSq (Function.uncurry (Pi.single y φ)) = vecNormSq φ := by
+  have h : ∀ x b, (Pi.single y φ : n → B → ℂ) x b = if x = y then φ b else 0 := fun x b => by
+    rw [Pi.single_apply]; split_ifs <;> rfl
+  simp only [vecNormSq_eq_sum_norm_sq, Function.uncurry_apply_pair, h, Fintype.sum_prod_type,
+    apply_ite (fun z : ℂ => ‖z‖ ^ 2), norm_zero,
     ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
   rw [Finset.sum_eq_single y (fun x _ hx => by simp [hx]) (by simp)]
   simp
 
 omit [DecidableEq B] in
 theorem mulVec_ket_apply (E : Matrix (n × B) (n × B) ℂ) (y : n) (φ : B → ℂ) (x : n) (b : B) :
-    (E *ᵥ ket y φ) (x, b) = ∑ c, E (x, b) (y, c) * φ c := by
-  simp only [mulVec, dotProduct, ket, Fintype.sum_prod_type, mul_ite, mul_zero]
+    (E *ᵥ Function.uncurry (Pi.single y φ)) (x, b) = ∑ c, E (x, b) (y, c) * φ c := by
+  have h : ∀ x b, (Pi.single y φ : n → B → ℂ) x b = if x = y then φ b else 0 := fun x b => by
+    rw [Pi.single_apply]; split_ifs <;> rfl
+  simp only [mulVec, dotProduct, Function.uncurry_apply_pair, h, Fintype.sum_prod_type, mul_ite,
+    mul_zero]
   rw [Finset.sum_eq_single y (fun z _ hz => by simp [hz]) (by simp)]
   simp
 
 omit [DecidableEq B] in
 theorem mulVec_bathCoeff_apply (E : Matrix (n × B) (n × B) ℂ) (φ : B → ℂ) (v : V) (b : B) :
-    (bathCoeff F E v *ᵥ φ) b = F.coeff (∑ b', φ b' • block E b b') v := by
+    (bathCoeff F E v *ᵥ φ) b = F.coeff (∑ b', φ b' • E.submatrix (·, b) (·, b')) v := by
   rw [F.coeff_sum_smul']
   simp only [mulVec, dotProduct, bathCoeff]
   exact sum_congr rfl fun _ _ => mul_comm _ _
@@ -259,15 +260,15 @@ omit [DecidableEq B] in
 `∑_v ‖A_v φ‖² = |n|⁻¹ ∑_y ‖E (|y⟩ ⊗ φ)‖²`. The right side is the squared norm of `E (ρ ⊗ φ)`
 for the maximally mixed state `ρ` of the computer: the twirl makes the computer look
 maximally mixed to the noise. -/
-theorem sum_sumSq_bathCoeff_mulVec [Nonempty n] (E : Matrix (n × B) (n × B) ℂ) (φ : B → ℂ) :
-    ∑ v, sumSq (bathCoeff F E v *ᵥ φ) =
-      (Fintype.card n : ℝ)⁻¹ * ∑ y, sumSq (E *ᵥ ket y φ) := by
-  simp only [sumSq]
+theorem sum_vecNormSq_bathCoeff_mulVec [Nonempty n] (E : Matrix (n × B) (n × B) ℂ) (φ : B → ℂ) :
+    ∑ v, vecNormSq (bathCoeff F E v *ᵥ φ) =
+      (Fintype.card n : ℝ)⁻¹ * ∑ y, vecNormSq (E *ᵥ Function.uncurry (Pi.single y φ)) := by
+  simp only [vecNormSq_eq_sum_norm_sq]
   rw [Finset.sum_comm]
   simp_rw [mulVec_bathCoeff_apply, F.sum_sq_norm_coeff, ← Finset.mul_sum]
   congr 1
-  simp only [Fintype.sum_prod_type, mulVec_ket_apply, Matrix.sum_apply, Matrix.smul_apply, block,
-    smul_eq_mul]
+  simp only [Fintype.sum_prod_type, mulVec_ket_apply, Matrix.sum_apply, Matrix.smul_apply,
+    submatrix_apply, smul_eq_mul]
   conv_lhs => rw [Finset.sum_comm]
   conv_rhs => rw [Finset.sum_comm]
   refine sum_congr rfl fun x _ => ?_
@@ -278,41 +279,26 @@ theorem sum_sumSq_bathCoeff_mulVec [Nonempty n] (E : Matrix (n × B) (n × B) �
 
 /-- **The twirled fault probabilities of a step are bounded by the operator norm**:
 `∑_v ‖A_v φ‖² ≤ ‖E‖² ‖φ‖²`. -/
-theorem sum_sumSq_bathCoeff_le [Nonempty n] (E : Matrix (n × B) (n × B) ℂ) (φ : B → ℂ) :
-    ∑ v, sumSq (bathCoeff F E v *ᵥ φ) ≤ ‖E‖ ^ 2 * sumSq φ := by
-  rw [sum_sumSq_bathCoeff_mulVec]
-  have hy : ∀ y, sumSq (E *ᵥ ket y φ) ≤ ‖E‖ ^ 2 * sumSq φ := fun y =>
-    (sumSq_mulVec_le E _).trans_eq (by rw [sumSq_ket])
+theorem sum_vecNormSq_bathCoeff_le [Nonempty n] (E : Matrix (n × B) (n × B) ℂ) (φ : B → ℂ) :
+    ∑ v, vecNormSq (bathCoeff F E v *ᵥ φ) ≤ ‖E‖ ^ 2 * vecNormSq φ := by
+  rw [sum_vecNormSq_bathCoeff_mulVec]
+  have hy : ∀ y, vecNormSq (E *ᵥ Function.uncurry (Pi.single y φ)) ≤ ‖E‖ ^ 2 * vecNormSq φ :=
+    fun y =>
+    (vecNormSq_mulVec_le E _).trans_eq (by rw [vecNormSq_ket])
   have hn : (0 : ℝ) < Fintype.card n := Nat.cast_pos.mpr Fintype.card_pos
-  calc (Fintype.card n : ℝ)⁻¹ * ∑ y, sumSq (E *ᵥ ket y φ)
-      ≤ (Fintype.card n : ℝ)⁻¹ * ∑ _y : n, ‖E‖ ^ 2 * sumSq φ := by
+  calc (Fintype.card n : ℝ)⁻¹ * ∑ y, vecNormSq (E *ᵥ Function.uncurry (Pi.single y φ))
+      ≤ (Fintype.card n : ℝ)⁻¹ * ∑ _y : n, ‖E‖ ^ 2 * vecNormSq φ := by
         gcongr with y; exact hy y
-    _ = ‖E‖ ^ 2 * sumSq φ := by
+    _ = ‖E‖ ^ 2 * vecNormSq φ := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
           inv_mul_cancel₀ hn.ne', one_mul]
 
-omit [DecidableEq B] in
-/-- `(∑_i |f i|²) = f† f`. -/
-theorem sumSq_eq_dotProduct {ι : Type} [Fintype ι] (f : ι → ℂ) :
-    (sumSq f : ℂ) = star f ⬝ᵥ f := by
-  simp only [sumSq, dotProduct, Pi.star_apply, Complex.ofReal_sum, Complex.ofReal_pow]
-  exact sum_congr rfl fun i _ => by rw [Complex.star_def, Complex.conj_mul']
-
-omit [DecidableEq B] in
-/-- An isometry preserves squared norms. -/
-theorem sumSq_mulVec_of_isometry {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
-    {E : Matrix κ ι ℂ} (hE : Eᴴ * E = 1) (f : ι → ℂ) : sumSq (E *ᵥ f) = sumSq f := by
-  have h : (sumSq (E *ᵥ f) : ℂ) = sumSq f := by
-    rw [sumSq_eq_dotProduct, sumSq_eq_dotProduct]
-    exact star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq_one hE f
-  exact_mod_cast h
-
 /-- **The twirled fault probabilities of a unitary step sum to one** (for a normalized bath
 state): `∑_v ‖A_v φ‖² = ‖φ‖²`. -/
-theorem sum_sumSq_bathCoeff_of_isometry [Nonempty n] {E : Matrix (n × B) (n × B) ℂ}
-    (hE : Eᴴ * E = 1) (φ : B → ℂ) : ∑ v, sumSq (bathCoeff F E v *ᵥ φ) = sumSq φ := by
-  rw [sum_sumSq_bathCoeff_mulVec]
-  simp_rw [sumSq_mulVec_of_isometry hE, sumSq_ket]
+theorem sum_vecNormSq_bathCoeff_of_isometry [Nonempty n] {E : Matrix (n × B) (n × B) ℂ}
+    (hE : Eᴴ * E = 1) (φ : B → ℂ) : ∑ v, vecNormSq (bathCoeff F E v *ᵥ φ) = vecNormSq φ := by
+  rw [sum_vecNormSq_bathCoeff_mulVec]
+  simp_rw [vecNormSq_mulVec_of_isometry hE, vecNormSq_ket]
   have hn : (Fintype.card n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hn, one_mul]
 
@@ -346,28 +332,28 @@ open scoped Classical in
 step whose operators act trivially at the locations outside their fault path. After twirling,
 for every (unnormalized) bath state `φ`, the probability that all locations of `S` are faulty is
 at most `‖∑_{Ω ⊇ S} W_Ω‖² ‖φ‖²`. -/
-theorem sum_filter_sumSq_le [Nonempty n] (W : Finset K → Matrix (n × B) (n × B) ℂ)
+theorem sum_filter_vecNormSq_le [Nonempty n] (W : Finset K → Matrix (n × B) (n × B) ℂ)
     (S : Finset K) (hW : ∀ κ ∈ S, ∀ Ω, κ ∉ Ω → ActsTriviallyAt F T (W Ω) κ) (φ : B → ℂ) :
-    ∑ v with ∀ κ ∈ S, Nontriv F T κ v, sumSq (bathCoeff F (∑ Ω, W Ω) v *ᵥ φ) ≤
-      ‖∑ Ω with S ⊆ Ω, W Ω‖ ^ 2 * sumSq φ := by
+    ∑ v with ∀ κ ∈ S, Nontriv F T κ v, vecNormSq (bathCoeff F (∑ Ω, W Ω) v *ᵥ φ) ≤
+      ‖∑ Ω with S ⊆ Ω, W Ω‖ ^ 2 * vecNormSq φ := by
   rw [sum_congr rfl fun v hv => by
     rw [bathCoeff_sum_eq_superset F T W S hW v (mem_filter.mp hv).2]]
-  exact (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => sumSq_nonneg _).trans
-    (sum_sumSq_bathCoeff_le F _ φ)
+  exact (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => vecNormSq_nonneg _).trans
+    (sum_vecNormSq_bathCoeff_le F _ φ)
 
 open scoped Classical in
 /-- **Amplitudes become probabilities** (one step): if the fault-path expansion is locally
 bounded with the rates `ε` (Gottesman, eq. (15.42); Aliferis, Gottesman, Preskill, eq. (59)),
 the twirled step makes all locations of `S` faulty with probability at most
 `∏_{κ ∈ S} ε_κ ^ 2`, for every bath state. -/
-theorem sum_filter_sumSq_le_prod [Nonempty n] (W : Finset K → Matrix (n × B) (n × B) ℂ)
+theorem sum_filter_vecNormSq_le_prod [Nonempty n] (W : Finset K → Matrix (n × B) (n × B) ℂ)
     {ε : K → ℝ} (hε : IsLocallyBounded W ε) (S : Finset K)
     (hW : ∀ κ ∈ S, ∀ Ω, κ ∉ Ω → ActsTriviallyAt F T (W Ω) κ) (φ : B → ℂ) :
-    ∑ v with ∀ κ ∈ S, Nontriv F T κ v, sumSq (bathCoeff F (∑ Ω, W Ω) v *ᵥ φ) ≤
-      (∏ κ ∈ S, ε κ ^ 2) * sumSq φ := by
-  refine (sum_filter_sumSq_le F T W S hW φ).trans ?_
+    ∑ v with ∀ κ ∈ S, Nontriv F T κ v, vecNormSq (bathCoeff F (∑ Ω, W Ω) v *ᵥ φ) ≤
+      (∏ κ ∈ S, ε κ ^ 2) * vecNormSq φ := by
+  refine (sum_filter_vecNormSq_le F T W S hW φ).trans ?_
   rw [prod_pow]
-  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hε S) 2) (sumSq_nonneg φ)
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hε S) 2) (vecNormSq_nonneg φ)
 
 end Step
 
@@ -390,8 +376,8 @@ probability at most `c i` for every bath state, then the paths allowed at every 
 probability at most `∏_i c i`. The bath may carry any memory from step to step. -/
 theorem sum_pathVec_le : ∀ (D : ℕ) (A : Fin D → V → Matrix B B ℂ) (N : Fin D → Finset V)
     (c : Fin D → ℝ), (∀ i, 0 ≤ c i) →
-    (∀ i φ, ∑ v ∈ N i, sumSq (A i v *ᵥ φ) ≤ c i * sumSq φ) → ∀ ψ : B → ℂ,
-    ∑ σ with ∀ i, σ i ∈ N i, sumSq (pathVec D A σ ψ) ≤ (∏ i, c i) * sumSq ψ
+    (∀ i φ, ∑ v ∈ N i, vecNormSq (A i v *ᵥ φ) ≤ c i * vecNormSq φ) → ∀ ψ : B → ℂ,
+    ∑ σ with ∀ i, σ i ∈ N i, vecNormSq (pathVec D A σ ψ) ≤ (∏ i, c i) * vecNormSq ψ
   | 0, A, N, c, _, _, ψ => by
     simp [pathVec]
   | D + 1, A, N, c, hc, hA, ψ => by
@@ -399,9 +385,9 @@ theorem sum_pathVec_le : ∀ (D : ℕ) (A : Fin D → V → Matrix B B ℂ) (N :
     simp only [Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, pathVec_cons]
     have hrest : ∀ v, ∑ τ : Fin D → V,
         (if v ∈ N 0 ∧ ∀ i, τ i ∈ N i.succ then
-          sumSq (pathVec D (fun i => A i.succ) τ (A 0 v *ᵥ ψ)) else 0) =
+          vecNormSq (pathVec D (fun i => A i.succ) τ (A 0 v *ᵥ ψ)) else 0) =
         if v ∈ N 0 then ∑ τ with ∀ i, τ i ∈ N i.succ,
-          sumSq (pathVec D (fun i => A i.succ) τ (A 0 v *ᵥ ψ)) else 0 := by
+          vecNormSq (pathVec D (fun i => A i.succ) τ (A 0 v *ᵥ ψ)) else 0 := by
       intro v
       split_ifs with hv
       · rw [sum_filter]
@@ -410,22 +396,22 @@ theorem sum_pathVec_le : ∀ (D : ℕ) (A : Fin D → V → Matrix B B ℂ) (N :
     simp_rw [hrest]
     rw [← sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter, Fin.prod_univ_succ]
     calc ∑ v ∈ N 0, ∑ τ with ∀ i, τ i ∈ N i.succ,
-          sumSq (pathVec D (fun i => A i.succ) τ (A 0 v *ᵥ ψ))
-        ≤ ∑ v ∈ N 0, (∏ i : Fin D, c i.succ) * sumSq (A 0 v *ᵥ ψ) :=
+          vecNormSq (pathVec D (fun i => A i.succ) τ (A 0 v *ᵥ ψ))
+        ≤ ∑ v ∈ N 0, (∏ i : Fin D, c i.succ) * vecNormSq (A 0 v *ᵥ ψ) :=
           sum_le_sum fun v _ => sum_pathVec_le D (fun i => A i.succ) (fun i => N i.succ)
             (fun i => c i.succ) (fun i => hc _) (fun i φ => hA _ φ) _
-      _ = (∏ i : Fin D, c i.succ) * ∑ v ∈ N 0, sumSq (A 0 v *ᵥ ψ) := by rw [mul_sum]
-      _ ≤ (∏ i : Fin D, c i.succ) * (c 0 * sumSq ψ) := by
+      _ = (∏ i : Fin D, c i.succ) * ∑ v ∈ N 0, vecNormSq (A 0 v *ᵥ ψ) := by rw [mul_sum]
+      _ ≤ (∏ i : Fin D, c i.succ) * (c 0 * vecNormSq ψ) := by
           gcongr
           · exact prod_nonneg fun i _ => hc _
           · exact hA 0 ψ
-      _ = c 0 * (∏ i : Fin D, c i.succ) * sumSq ψ := by ring
+      _ = c 0 * (∏ i : Fin D, c i.succ) * vecNormSq ψ := by ring
 
 omit [DecidableEq V] [DecidableEq B] in
 /-- **The fault paths of a unitary run have total probability `‖ψ‖²`.** -/
 theorem sum_pathVec_eq : ∀ (D : ℕ) (A : Fin D → V → Matrix B B ℂ),
-    (∀ i φ, ∑ v, sumSq (A i v *ᵥ φ) = sumSq φ) → ∀ ψ : B → ℂ,
-    ∑ σ, sumSq (pathVec D A σ ψ) = sumSq ψ
+    (∀ i φ, ∑ v, vecNormSq (A i v *ᵥ φ) = vecNormSq φ) → ∀ ψ : B → ℂ,
+    ∑ σ, vecNormSq (pathVec D A σ ψ) = vecNormSq ψ
   | 0, A, _, ψ => by simp [pathVec]
   | D + 1, A, hA, ψ => by
     rw [Fin.sum_univ_fun_cons]
@@ -446,7 +432,7 @@ variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] 
 
 omit [DecidableEq B] [DecidableEq K] in
 theorem pathWeight_nonneg (σ : Fin D → V) : 0 ≤ pathWeight F W ψ σ :=
-  sumSq_nonneg _
+  vecNormSq_nonneg _
 
 open scoped Classical in
 /-- **The main theorem: twirled amplitudes become probabilities.** Let every step of a circuit
@@ -457,7 +443,7 @@ the steps, the probability that all locations of `S` are faulty is at most
 `∏_{κ ∈ S} ε_κ ^ 2 ‖ψ‖²`, for every initial bath state `ψ` and every bath dynamics. -/
 theorem sum_pathWeight_le [Nonempty n] (hloc : IsLocalExpansion F T step W) {ε : K → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε) (S : Finset K) :
-    ∑ σ with S ⊆ faultSet F T step σ, pathWeight F W ψ σ ≤ (∏ κ ∈ S, ε κ ^ 2) * sumSq ψ := by
+    ∑ σ with S ⊆ faultSet F T step σ, pathWeight F W ψ σ ≤ (∏ κ ∈ S, ε κ ^ 2) * vecNormSq ψ := by
   set N : Fin D → Finset V := fun i =>
     univ.filter fun v => ∀ κ ∈ S.filter (fun κ => step κ = i), Nontriv F T κ v with hN
   have hiff : ∀ σ : Fin D → V, S ⊆ faultSet F T step σ ↔ ∀ i, σ i ∈ N i := by
@@ -469,10 +455,10 @@ theorem sum_pathWeight_le [Nonempty n] (hloc : IsLocalExpansion F T step W) {ε 
     · intro h κ hκ
       exact h (step κ) κ ⟨hκ, rfl⟩
   rw [Finset.filter_congr fun σ _ => hiff σ]
-  have hstep : ∀ i φ, ∑ v ∈ N i, sumSq (bathCoeff F (∑ Ω, W i Ω) v *ᵥ φ) ≤
-      (∏ κ ∈ S.filter (fun κ => step κ = i), ε κ ^ 2) * sumSq φ := by
+  have hstep : ∀ i φ, ∑ v ∈ N i, vecNormSq (bathCoeff F (∑ Ω, W i Ω) v *ᵥ φ) ≤
+      (∏ κ ∈ S.filter (fun κ => step κ = i), ε κ ^ 2) * vecNormSq φ := by
     intro i φ
-    refine sum_filter_sumSq_le_prod F T (W i) (hε i) _ (fun κ hκ Ω hΩ => ?_) φ
+    refine sum_filter_vecNormSq_le_prod F T (W i) (hε i) _ (fun κ hκ Ω hΩ => ?_) φ
     rw [← (mem_filter.mp hκ).2]
     exact hloc κ Ω hΩ
   refine (sum_pathVec_le D _ N _ (fun i => prod_nonneg fun _ _ => sq_nonneg _) hstep ψ).trans_eq ?_
@@ -481,8 +467,8 @@ theorem sum_pathWeight_le [Nonempty n] (hloc : IsLocalExpansion F T step W) {ε 
 omit [DecidableEq K] in
 /-- The fault paths of a run with unitary steps have total weight `‖ψ‖²`. -/
 theorem sum_pathWeight [Nonempty n] (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) :
-    ∑ σ, pathWeight F W ψ σ = sumSq ψ :=
-  sum_pathVec_eq D _ (fun i φ => sum_sumSq_bathCoeff_of_isometry F (hU i) φ) ψ
+    ∑ σ, pathWeight F W ψ σ = vecNormSq ψ :=
+  sum_pathVec_eq D _ (fun i φ => sum_vecNormSq_bathCoeff_of_isometry F (hU i) φ) ψ
 
 open scoped Classical in
 /-- **The fault sets of the twirled run are local stochastic with the squared rates**
@@ -490,7 +476,7 @@ open scoped Classical in
 expansions of rates `ε` and a normalized bath state, `P(S ⊆ F) ≤ ∏_{κ ∈ S} ε_κ ^ 2`. -/
 theorem isLocalStochastic_faultLaw [Nonempty n] (hloc : IsLocalExpansion F T step W)
     {ε : K → ℝ} (hε : ∀ i, IsLocallyBounded (W i) ε)
-    (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) (hψ : sumSq ψ = 1) :
+    (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) (hψ : vecNormSq ψ = 1) :
     IsLocalStochastic (faultLaw F T step W ψ) fun κ => ε κ ^ 2 where
   nonneg Φ := sum_nonneg fun σ _ => pathWeight_nonneg F W ψ σ
   sum_eq_one := by
@@ -519,7 +505,7 @@ fault set and a realization of the circuit `N` with these faults, and the rates 
 noncomputable def advNoise [Nonempty n] {Out : Type*} [Fintype Out] (N : NoisyCircuit K Out)
     (real : ∀ σ, N.Real (faultSet F T step σ)) (hloc : IsLocalExpansion F T step W)
     {ε : K → ℝ} (hε : ∀ i, IsLocallyBounded (W i) ε)
-    (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) (hψ : sumSq ψ = 1) :
+    (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) (hψ : vecNormSq ψ = 1) :
     AdvNoise N (Fin D → V) where
   w := pathWeight F W ψ
   w_nonneg := pathWeight_nonneg F W ψ

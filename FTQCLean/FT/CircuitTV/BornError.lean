@@ -128,7 +128,7 @@ noncomputable def dataLaw {O : Type} [Fintype O] [DecidableEq O] (b : CheckBasis
 
 /-- On the product input all data operators have the value `0`. -/
 theorem dataLaw_basisInput {O : Type} [Fintype O] [DecidableEq O] (b : CheckBasis)
-    (z : O → V → F2) : dataLaw b z (basisInput S T b) = delta 0 := by
+    (z : O → V → F2) : dataLaw b z (basisInput S T b) = pointDistOn 0 := by
   funext o
   have hfix : ∀ s : O → F2, Pauli.toMatrix (b.ofVec (dataZ (∑ o, s o • z o))) *ᵥ
       basisInput S T b = basisInput S T b := fun s =>
@@ -136,8 +136,8 @@ theorem dataLaw_basisInput {O : Type} [Fintype O] [DecidableEq O] (b : CheckBasi
   simp only [dataLaw, bornLaw, hfix, basisInput_norm, mul_one]
   rw [F2.sum_neg_one_pow_dotProduct]
   by_cases ho : o = 0
-  · simp [ho, delta]
-  · simp [delta, ho]
+  · simp [ho, pointDistOn]
+  · simp [pointDistOn, ho]
 
 end CSSExtraction
 
@@ -385,11 +385,11 @@ theorem bornErr_basisInput :
   cases b
   · obtain ⟨hz, hlaw⟩ := clean_circHT hdet hW hψ
     rw [dataLaw_basisInput] at hlaw
-    rw [bornErr, dataLaw_basisInput, liftIdeal_delta, ← failProb_circHT]
+    rw [bornErr, dataLaw_basisInput, liftIdeal_pointDistOn, ← failProb_circHT]
     exact tvDist_mixedDecodedOutLaw_eq _ _ _ _ hz hlaw hw0 hw1
   · obtain ⟨hz, hlaw⟩ := clean_circT hdet hW hψ
     rw [dataLaw_basisInput] at hlaw
-    rw [bornErr, dataLaw_basisInput, liftIdeal_delta]
+    rw [bornErr, dataLaw_basisInput, liftIdeal_pointDistOn]
     exact tvDist_mixedDecodedOutLaw_eq _ _ _ _ hz hlaw hw0 hw1
 
 end TVExtraction

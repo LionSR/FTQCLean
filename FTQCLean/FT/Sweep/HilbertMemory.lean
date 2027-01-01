@@ -399,13 +399,13 @@ open Classical in
 circuit. -/
 theorem physical_fails_le {B : Type} {M : InvariantMachine 2 B} {ℓ : ℕ} {p r ε : ℝ}
     (hM : ∀ w : Finset (Fault 2 L T) → ℝ, IsLocalStochastic w (fun _ => r) →
-      ∑ Φ with RunFails M ℓ (chi Φ), w Φ ≤ ε) (hp : 0 ≤ p) (hp1 : 2 * p ≤ 1) (hr : 0 ≤ r)
+      ∑ Φ with RunFails M ℓ (F2.indicator Φ), w Φ ≤ ε) (hp : 0 ≤ p) (hp1 : 2 * p ≤ 1) (hr : 0 ≤ r)
     (hr1 : r ≤ 1) (hpr : 144 * (2 * p) ≤ r ^ 8) {w : Finset (Fin T × Slot L) → ℝ}
     (h : IsLocalStochastic w fun _ => p) :
     ∑ Φ with ∃ hs, At Φ hs ∧ CircuitFails M ℓ T (errorsOf hs), w Φ ≤ ε := by
   let supp : Fin T × Slot L → Finset (Loc L T) := fun l => {locOf l}
-  have hsupp : ∀ Φ, eventFaultPath supp Φ = Φ.image locOf := by
-    intro Φ; ext l; simp [mem_eventFaultPath, supp, eq_comm]
+  have hsupp : ∀ Φ : Finset (Fin T × Slot L), Φ.biUnion supp = Φ.image locOf := by
+    intro Φ; ext l; simp [mem_biUnion, supp, eq_comm]
   have hw : IsLocalStochastic (eventPathWeight supp w) fun _ => 2 * p := by
     refine h.pathWeight supp one_pos (fun _ => (card_singleton _).le) (by positivity)
       (fun l => ?_) (by positivity) hp1 (pow_one _).ge

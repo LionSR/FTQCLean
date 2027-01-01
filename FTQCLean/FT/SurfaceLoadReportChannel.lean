@@ -379,10 +379,10 @@ theorem assigned (fixed : ∀ i, (Z i).1 ≠ 0) (i : Location K r n k) :
   rw [assignment,Function.extend_apply' _ _ _ h]
   exact fixed i
 
-noncomputable def multi : FaultLabels (Global K r n k) K r n k :=
+noncomputable def multi : FaultLabels (Draws K r n k) K r n k :=
   fun _ => assignment hk w Z
 
-theorem many_pulses (U : FieldOf K n) (S : Global K r n k) (i : Fin n) :
+theorem many_pulses (U : FieldOf K n) (S : Draws K r n k) (i : Fin n) :
     Basis.pulses (refresh hk r U) (Timed.fuse (multi hk w Z)) S (Basis.atData K r hk i) =
       Track.faults (U i) (w i) (stages K w i) := by
   unfold Basis.pulses

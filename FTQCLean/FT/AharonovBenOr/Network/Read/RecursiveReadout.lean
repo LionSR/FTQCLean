@@ -150,9 +150,9 @@ theorem initial (u : Net G J A B) (e : B ↪ J) (f : Wire B Q → O)
   rw [← show x = y from funext fun i => hy i (hh _)]
   change Populated (selected f z (u.path h)) x at hx
   obtain ⟨_, ⟨M, _, rfl⟩, a, ha⟩ := hx
-  change (test f z * M) x a ≠ 0 at ha
+  change (Matrix.fiberProj f z * M) x a ≠ 0 at ha
   by_contra hn
-  simp [test, Matrix.diagonal_mul, hn] at ha
+  simp [Matrix.fiberProj, Matrix.diagonal_mul, hn] at ha
 
 end Terminal
 
@@ -274,9 +274,9 @@ variable [Finite O] [DecidableEq O]
 
 omit [Finite O] in
 theorem test_resolution [Fintype O] (f : Wire B Q → O) (M : Act Q B A) :
-    ∑ z, test f z * M = M := by
+    ∑ z, Matrix.fiberProj f z * M = M := by
   ext x y
-  simp [Matrix.sum_apply, test, Matrix.diagonal_mul]
+  simp [Matrix.sum_apply, Matrix.fiberProj, Matrix.diagonal_mul]
 
 namespace Terminal
 
@@ -300,24 +300,24 @@ theorem emerge_mem (ht : T ∈ v.directions h) (hm : M ∈ U) : T * M ∈ v.emer
 omit [Finite O] in
 theorem Records.selected (hv : v.Records u h f g) (hm : M ∈ u.path h)
     (ht : T ∈ v.directions h) (x : Wire B Q) (a : Wire A Q) (z : O)
-    (hn : (T * (test f z * M)) x a ≠ 0) : g x = z :=
+    (hn : (T * (Matrix.fiberProj f z * M)) x a ≠ 0) : g x = z :=
   hv.report z x ⟨_, emerge_mem ht (selected_mem _ _ hm), a, hn⟩ x (fun _ _ => rfl)
 
 theorem Records.intertwines (hv : v.Records u h f g) (hm : M ∈ u.path h)
     (ht : T ∈ v.directions h) (z : O) :
-    test g z * (T * M) = T * (test f z * M) := by
+    Matrix.fiberProj g z * (T * M) = T * (Matrix.fiberProj f z * M) := by
   let : Fintype O := Fintype.ofFinite O
   conv_lhs => rw [← test_resolution f M, Matrix.mul_sum, Matrix.mul_sum]
   rw [Finset.sum_eq_single z]
   · ext x a
-    rw [test, Matrix.diagonal_mul]
-    by_cases he : (T * (test f z * M)) x a = 0
+    rw [Matrix.fiberProj, Matrix.diagonal_mul]
+    by_cases he : (T * (Matrix.fiberProj f z * M)) x a = 0
     · rw [he, mul_zero]
     rw [hv.selected hm ht _ _ _ he, ite_eq_left rfl, one_mul]
   · intro y _ hy
     ext x a
-    rw [test, Matrix.diagonal_mul, Matrix.zero_apply]
-    by_cases he : (T * (test f y * M)) x a = 0
+    rw [Matrix.fiberProj, Matrix.diagonal_mul, Matrix.zero_apply]
+    by_cases he : (T * (Matrix.fiberProj f y * M)) x a = 0
     · rw [he, mul_zero]
     rw [hv.selected hm ht _ _ _ he, ite_eq_right hy, zero_mul]
   simp
@@ -342,9 +342,10 @@ variable [Finite O] [DecidableEq O] {v : Terminal G J B} {u : Net G J A B}
 
 theorem pull (hv : v.Records u h f g) (hm : M ∈ u.path h)
     (hl : L ∈ cross (v.directions h)) (z : O) :
-    L (test g z) * M = L 1 * (test f z * M) := by
+    L (Matrix.fiberProj g z) * M = L 1 * (Matrix.fiberProj f z * M) := by
   refine Submodule.span_induction
-    (p := fun (R : Pull Q B B) _ => R (test g z) * M = R 1 * (test f z * M)) ?_ ?_ ?_ ?_ hl
+    (p := fun (R : Pull Q B B) _ => R (Matrix.fiberProj g z) * M
+      = R 1 * (Matrix.fiberProj f z * M)) ?_ ?_ ?_ ?_ hl
   · rintro _ ⟨T, _, V, hv', rfl⟩
     simp only [sandwich_apply, Matrix.mul_assoc, Matrix.one_mul, hv.intertwines hm hv']
   · simp
@@ -356,9 +357,10 @@ theorem pull (hv : v.Records u h f g) (hm : M ∈ u.path h)
 theorem pull_complete (hv : v.Records u h f g)
     (hl : L ∈ cross (v.directions h)) (ht : L 1 = 1)
     {K : Pull Q A B} (hk : K ∈ cross (u.path h)) (z : O) :
-    K (L (test g z)) = K (test f z) := by
+    K (L (Matrix.fiberProj g z)) = K (Matrix.fiberProj f z) := by
   refine Submodule.span_induction
-    (p := fun (R : Pull Q A B) _ => R (L (test g z)) = R (test f z)) ?_ ?_ ?_ ?_ hk
+    (p := fun (R : Pull Q A B) _ => R (L (Matrix.fiberProj g z))
+      = R (Matrix.fiberProj f z)) ?_ ?_ ?_ ?_ hk
   · rintro _ ⟨T, _, V, hv', rfl⟩
     rw [sandwich_apply, sandwich_apply, Matrix.mul_assoc, Matrix.mul_assoc, hv.pull hv' hl,
       ht, Matrix.one_mul]
@@ -377,7 +379,7 @@ theorem output (hv : v.Records u h f g) {K : Device Q A B} {D : Device Q B B}
 /-- The same law for the two parts of a cut run. -/
 theorem pull_cut (hv : v.Records u h f g) {K M : Pull Q A B}
     (hm : (K, M) ∈ cutPairs (u.response h) (cross (v.directions h))) (z : O) :
-    M (test g z) = K (test f z) :=
+    M (Matrix.fiberProj g z) = K (Matrix.fiberProj f z) :=
   cut_value hm fun _ hl _ hr h₁ => hv.pull_complete hr h₁ (u.response_le _ hl) z
 
 end Terminal.Records

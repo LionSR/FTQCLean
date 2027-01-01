@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.EnergyBarrier.Restrict
 import FTQCLean.Classical.EnergyBarrier.TensorConjecture
+import FTQCLean.ForMathlib.NumberTheory.Elementary
 
 /-!
 # An LDPC counterexample to Zhao's conjecture
@@ -41,23 +42,10 @@ namespace Comb
 
 /-! ### Arithmetic -/
 
-theorem mul_add_lt_of_lt {K u a x y : ℕ} (hx : x < K) (h : u < a) : K * u + x < K * a + y := by
-  have : K * (u + 1) ≤ K * a := Nat.mul_le_mul_left _ h
-  rw [mul_add, mul_one] at this
-  omega
-
-theorem eq_of_mul_add_eq {K u a x y : ℕ} (hx : x < K) (hy : y < K)
-    (h : K * u + x = K * a + y) :
-    u = a ∧ x = y := by
-  rcases lt_trichotomy u a with h' | rfl | h'
-  · have := mul_add_lt_of_lt (y := y) hx h'; omega
-  · omega
-  · have := mul_add_lt_of_lt (y := x) hy h'; omega
-
 theorem le_of_mul_add_lt {K u a x y : ℕ} (hy : y < K) (h : K * u + x < K * a + y) :
     u ≤ a := by
   by_contra h'
-  have := mul_add_lt_of_lt (y := x) hy (not_le.1 h')
+  have := Nat.mul_add_lt_of_lt (y := x) hy (not_le.1 h')
   omega
 
 /-! ### Initial segments -/
@@ -268,11 +256,11 @@ variable (ℓ) in
 /-- The grid vertex `(r, c)` is the vertex `ℓ + (m + 1) r + c` of the comb. -/
 def gridEmb (hS : S = (m + 1) * (m + 1)) : Fin (m + 1) × Fin (m + 1) ↪ Fin (ℓ + S) where
   toFun x := ⟨ℓ + ((m + 1) * x.1 + x.2), by
-    have := mul_add_lt_of_lt (y := 0) x.2.isLt x.1.isLt
+    have := Nat.mul_add_lt_of_lt (y := 0) x.2.isLt x.1.isLt
     omega⟩
   inj' x y h := by
     simp only [Fin.mk.injEq, add_right_inj] at h
-    obtain ⟨h1, h2⟩ := eq_of_mul_add_eq x.2.isLt y.2.isLt h
+    obtain ⟨h1, h2⟩ := Nat.eq_of_mul_add_eq x.2.isLt y.2.isLt h
     exact Prod.ext (Fin.ext h1) (Fin.ext h2)
 
 @[simp] theorem gridEmb_val (hS : S = (m + 1) * (m + 1)) (x : Fin (m + 1) × Fin (m + 1)) :
@@ -301,7 +289,7 @@ theorem checks_checkEmb (hS : S = (m + 1) * (m + 1))
     checks ℓ m S (checkEmb ℓ hS k) =
       (tensor (ParityChain.chain m) (ParityChain.chain m) k).map (gridEmb ℓ hS) := by
   rcases k with ⟨i, c⟩ | ⟨r, i⟩
-  · have hlt := mul_add_lt_of_lt (y := 0) c.isLt (show (i : ℕ) + 1 < m + 1 by omega)
+  · have hlt := Nat.mul_add_lt_of_lt (y := 0) c.isLt (show (i : ℕ) + 1 < m + 1 by omega)
     have hmul : (m + 1) * ((i : ℕ) + 1) = (m + 1) * i + (m + 1) := by ring
     change checks ℓ m S (gridEmb ℓ hS (i.castSucc, c), true) = _
     simp only [checks]
@@ -319,7 +307,7 @@ theorem checks_checkEmb (hS : S = (m + 1) * (m + 1))
       · exact ⟨(i.castSucc, c), ⟨Or.inl rfl, rfl⟩, by simp [h]⟩
       · exact ⟨(i.succ, c), ⟨Or.inr rfl, rfl⟩, by simp [h]; omega⟩
     · rintro ⟨⟨a, b⟩, ⟨ha | ha, hb⟩, hx⟩ <;> simp only at ha hb hx <;> rw [ha, hb] at hx <;> omega
-  · have hlt := mul_add_lt_of_lt (y := 0) (show (i : ℕ) + 1 < m + 1 by omega) r.isLt
+  · have hlt := Nat.mul_add_lt_of_lt (y := 0) (show (i : ℕ) + 1 < m + 1 by omega) r.isLt
     have hmod : ((m + 1) * (r : ℕ) + i) % (m + 1) ≠ m := by
       rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
       omega

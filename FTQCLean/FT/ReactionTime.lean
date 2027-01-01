@@ -59,7 +59,7 @@ open Classical in
 number of `c` in the direction `d₀`, for independent errors `z` of rate `p`. -/
 noncomputable def wrongProb (p : ℝ) (d₀ : Fin D) (f : (Edge D L → F2) → F2) (c : Edge D L → F2) :
     ℝ :=
-  ∑ Φ with f (c + chi Φ) ≠ flux d₀ 0 c, faultWeight (fun _ => p) Φ
+  ∑ Φ with f (c + F2.indicator Φ) ≠ flux d₀ 0 c, faultWeight (fun _ => p) Φ
 
 /-- The error probability of the announcement `f` for a uniformly random cycle. -/
 noncomputable def errorProb (p : ℝ) (d₀ : Fin D) (f : (Edge D L → F2) → F2) : ℝ :=
@@ -110,8 +110,9 @@ theorem flux_add (d₀ : Fin D) (c c' : Edge D L → F2) :
 
 open Classical in
 theorem wrongProb_add_right (p : ℝ) (d₀ : Fin D) (f : (Edge D L → F2) → F2) (c : Edge D L → F2) :
-    ∑ Φ with f (c + chi Φ) = flux d₀ 0 c, faultWeight (fun _ => p) Φ = 1 - wrongProb p d₀ f c := by
-  have h := sum_filter_add_sum_filter_not univ (fun Φ => f (c + chi Φ) = flux d₀ 0 c)
+    ∑ Φ with f (c + F2.indicator Φ) = flux d₀ 0 c, faultWeight (fun _ => p) Φ = 1 - wrongProb p d₀ f
+        c := by
+  have h := sum_filter_add_sum_filter_not univ (fun Φ => f (c + F2.indicator Φ) = flux d₀ 0 c)
     (faultWeight fun _ => p)
   rw [sum_faultWeight] at h
   unfold wrongProb
@@ -126,7 +127,8 @@ theorem wrong_add_wrong_eq_one {d₀ d₁ : Fin D} (hd : d₀ ≠ d₁) {t : ℕ
     wrongProb p d₀ f c + wrongProb p d₀ f (c + loop d₀ d₁ (v d₁ + ((t + 1 : ℕ) : ZMod L))) = 1 := by
   classical
   have h1 : ∀ Φ : Finset (Edge D L),
-      f (c + loop d₀ d₁ (v d₁ + ((t + 1 : ℕ) : ZMod L)) + chi Φ) = f (c + chi Φ) := by
+      f (c + loop d₀ d₁ (v d₁ + ((t + 1 : ℕ) : ZMod L)) + F2.indicator Φ) = f (c + F2.indicator Φ)
+          := by
     intro Φ
     refine hf _ _ fun e he => ?_
     have h2 : loop (L := L) d₀ d₁ (v d₁ + ((t + 1 : ℕ) : ZMod L)) e = 0 := by
@@ -147,7 +149,7 @@ theorem wrong_add_wrong_eq_one {d₀ d₁ : Fin D} (hd : d₀ ≠ d₁) {t : ℕ
       omega
     simp only [Pi.add_apply, h2, add_zero]
   have h2 : wrongProb p d₀ f (c + loop d₀ d₁ (v d₁ + ((t + 1 : ℕ) : ZMod L))) =
-      ∑ Φ with f (c + chi Φ) = flux d₀ 0 c, faultWeight (fun _ => p) Φ := by
+      ∑ Φ with f (c + F2.indicator Φ) = flux d₀ 0 c, faultWeight (fun _ => p) Φ := by
     unfold wrongProb
     refine sum_congr (filter_congr fun Φ _ => ?_) fun _ _ => rfl
     rw [h1, flux_add, flux_loop]
@@ -341,23 +343,23 @@ theorem exists_pair {d₀ d₁ : Fin D} (hd : d₀ ≠ d₁) {t w K m : ℕ} [Ne
 
 /-- Sums over fault sets are sums over errors. -/
 theorem sum_faultWeight_chi (p : ℝ) (g : (Edge D L → F2) → ℝ) :
-    ∑ Φ, faultWeight (fun _ => p) Φ * g (chi Φ) = ∑ z, weight p z * g z := by
+    ∑ Φ, faultWeight (fun _ => p) Φ * g (F2.indicator Φ) = ∑ z, weight p z * g z := by
   classical
-  refine Fintype.sum_bijective (chi (E := Edge D L)) ⟨fun Φ Ψ h => ?_, fun z =>
+  refine Fintype.sum_bijective (F2.indicator (ι := Edge D L)) ⟨fun Φ Ψ h => ?_, fun z =>
     ⟨univ.filter (z · ≠ 0), ?_⟩⟩ _ _ fun Φ => ?_
   · ext e
     have := congrFun h e
-    simp only [chi] at this
+    simp only [F2.indicator] at this
     by_cases h1 : e ∈ Φ <;> by_cases h2 : e ∈ Ψ <;> simp_all
   · funext e
     have : ∀ a : F2, (if a ≠ 0 then 1 else 0) = a := by decide
-    simpa [chi] using this (z e)
+    simpa [F2.indicator] using this (z e)
   · congr 1
     unfold faultWeight weight
     rw [← prod_mul_prod_compl Φ]
     congr 1 <;> refine prod_congr rfl fun e he => ?_
-    · simp [bitWeight, chi, he]
-    · simp [bitWeight, chi, mem_compl.1 he]
+    · simp [bitWeight, F2.indicator, he]
+    · simp [bitWeight, F2.indicator, mem_compl.1 he]
 
 /-- The correlation of the announcement with the logical outcome. -/
 theorem correlation_eq (p : ℝ) (d₀ : Fin D) (f : (Edge D L → F2) → F2) (c : Edge D L → F2) :
@@ -365,8 +367,8 @@ theorem correlation_eq (p : ℝ) (d₀ : Fin D) (f : (Edge D L → F2) → F2) (
   classical
   rw [← sum_faultWeight_chi p fun z => F2.sign ℝ (f (c + z) + flux d₀ 0 c)]
   have h1 := wrongProb_add_right p d₀ f c
-  have h2 := sum_filter_add_sum_filter_not univ (fun Φ => f (c + chi Φ) = flux d₀ 0 c)
-    fun Φ => faultWeight (fun _ => p) Φ * F2.sign ℝ (f (c + chi Φ) + flux d₀ 0 c)
+  have h2 := sum_filter_add_sum_filter_not univ (fun Φ => f (c + F2.indicator Φ) = flux d₀ 0 c)
+    fun Φ => faultWeight (fun _ => p) Φ * F2.sign ℝ (f (c + F2.indicator Φ) + flux d₀ 0 c)
   rw [← h2, sum_congr rfl fun Φ hΦ => by
       rw [(mem_filter.1 hΦ).2, F2.add_self, F2.sign_eq_ite, ite_eq_left rfl, mul_one], h1,
     sum_congr rfl fun Φ hΦ => by

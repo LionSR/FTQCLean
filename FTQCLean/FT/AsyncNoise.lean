@@ -333,14 +333,14 @@ theorem card_effect_le (l : StageFault D L T) :
 
 /-- The set of the equivalent faults. -/
 noncomputable def faultSet (Φ : Finset (StageFault D L T)) : Finset (Fault D L T) :=
-  univ.filter fun l' => toFault (chi Φ) l' ≠ 0
+  univ.filter fun l' => toFault (F2.indicator Φ) l' ≠ 0
 
 theorem chi_faultSet (Φ : Finset (StageFault D L T)) :
-    chi (faultSet Φ) = toFault (chi Φ) := by
+    F2.indicator (faultSet Φ) = toFault (F2.indicator Φ) := by
   have h0 : ∀ a : F2, a ≠ 0 → a = 1 := by decide
   funext l'
-  unfold chi faultSet
-  by_cases h : toFault (chi Φ) l' = 0
+  unfold F2.indicator faultSet
+  by_cases h : toFault (F2.indicator Φ) l' = 0
   · rw [ite_eq_right (by simpa using h)]
     exact h.symm
   · rw [ite_eq_left (by simpa using h)]
@@ -355,7 +355,7 @@ theorem isLocalStochastic_toFault {w : Finset (StageFault D L T) → ℝ} {p q :
     obtain ⟨l, hl, hne⟩ := exists_cause (mem_filter.1 hl').2
     refine ⟨l, hl, ?_⟩
     by_contra hno
-    exact hne (by simp only [chi, ite_eq_right hno])
+    exact hne (by simp only [F2.indicator, ite_eq_right hno])
 
 /-! ### Errors between the events -/
 

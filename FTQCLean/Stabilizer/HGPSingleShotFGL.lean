@@ -177,7 +177,7 @@ variable (H) in
 /-- Every nonempty set `S` of fewer than `W` bits has a bit `a` at least `(1 - 2δ) |Γ(a)|` of
 whose checks see no other bit of `S`. -/
 def UniqAδ (δ : ℝ) (W : ℕ) : Prop :=
-  ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, (1 - 2 * δ) * #(cn H a) ≤ #(uA H S a)
+  ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, (1 - 2 * δ) * #(FlipDecoder.nbr H a) ≤ #(uA H S a)
 
 variable (H) in
 /-- Every nonempty set `T` of fewer than `W` checks has a check `b` at least `(1 - 2δ) |Γ(b)|`
@@ -192,7 +192,7 @@ omit [Fintype ι] in
 /-- **A critical bit from expansion** (LTZ, Lemma 7, one side). If every bit has degree `c` and
 every nonempty set `S` of fewer than `W` bits has at least `(1 - δ) c |S|` checks, some bit of
 every such `S` has at least `(1 - 2 δ) c` unique neighbours. -/
-theorem uniqAδ_of_expansion {c W : ℕ} {δ : ℝ} (hdeg : ∀ a, #(cn H a) = c)
+theorem uniqAδ_of_expansion {c W : ℕ} {δ : ℝ} (hdeg : ∀ a, #(FlipDecoder.nbr H a) = c)
     (hexp : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * c * #S ≤ #(FlipDecoder.nbhd H S)) :
     UniqAδ H δ W := by
@@ -206,7 +206,6 @@ theorem uniqAδ_of_expansion {c W : ℕ} {δ : ℝ} (hdeg : ∀ a, #(cn H a) = c
     exact_mod_cast (card_le_card (uniq_subset_biUnion S)).trans card_biUnion_le
   have h2 := FlipDecoder.two_mul_card_nbhd_le (H := H) S
   have hsum : ∑ q ∈ S, #(FlipDecoder.nbr H q) = #S * c := by
-    change ∑ q ∈ S, #(cn H q) = _
     rw [sum_congr rfl fun q _ => hdeg q, sum_const, smul_eq_mul]
   rw [hsum] at h2
   have h2' : (2 : ℝ) * #(FlipDecoder.nbhd H S) ≤ #(FlipDecoder.uniq H S) + #S * c := by
@@ -219,16 +218,16 @@ theorem uniqAδ_of_expansion {c W : ℕ} {δ : ℝ} (hdeg : ∀ a, #(cn H a) = c
 /-- The syndrome weight of a flip inside the generator `(a, b)`:
 `|σ_X(F)| = |P| |Γ(a)| + |Q| |Γ(b)| - 2 |P| |Q|`. -/
 theorem hammingNorm_mulVec_flipVec {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ}
-    (hP : P ⊆ rn H b) (hQ : Q ⊆ cn H a) :
+    (hP : P ⊆ rn H b) (hQ : Q ⊆ FlipDecoder.nbr H a) :
     hammingNorm (hgpHX H H *ᵥ flipVec a b P Q) + 2 * (#P * #Q) =
-      #P * #(cn H a) + #Q * #(rn H b) := by
+      #P * #(FlipDecoder.nbr H a) + #Q * #(rn H b) := by
   set u : κ × ι → F2 := fun k => if H k.1 a ≠ 0 ∧ k.2 ∈ P then 1 else 0
   set v : κ × ι → F2 := fun k => if k.1 ∈ Q ∧ H b k.2 ≠ 0 then 1 else 0
   have he : hgpHX H H *ᵥ flipVec a b P Q = u + v :=
     funext fun k => hgpHX_mulVec_flipVec H a b P Q k.1 k.2
-  have hu : hammingNorm u = #P * #(cn H a) := by
+  have hu : hammingNorm u = #P * #(FlipDecoder.nbr H a) := by
     rw [mul_comm, ← card_product]
-    unfold hammingNorm; congr 1; ext ⟨i, j⟩; simp [u, cn]
+    unfold hammingNorm; congr 1; ext ⟨i, j⟩; simp [u, FlipDecoder.nbr]
   have hv : hammingNorm v = #Q * #(rn H b) := by
     rw [← card_product]
     unfold hammingNorm; congr 1; ext ⟨i, j⟩; simp [v, rn]
@@ -241,7 +240,7 @@ theorem hammingNorm_mulVec_flipVec {a : ι} {b : κ} {P : Finset ι} {Q : Finset
     · rintro ⟨⟨-, hj⟩, hi, -⟩; exact ⟨hi, hj⟩
     · rintro ⟨hi, hj⟩
       have h1 := hQ hi; have h2 := hP hj
-      simp only [cn, rn, mem_filter, mem_univ, true_and] at h1 h2
+      simp only [FlipDecoder.nbr, rn, mem_filter, mem_univ, true_and] at h1 h2
       exact ⟨⟨h1, hj⟩, hi, h2⟩
   have hid := hammingNorm_add_add_two_mul_ov u v
   rw [he]
@@ -251,7 +250,7 @@ theorem hammingNorm_mulVec_flipVec {a : ι} {b : κ} {P : Finset ι} {Q : Finset
 of `x`, satisfies (i) `d_A d_B ‖F‖ ≤ 2 |σ_X(F)|`, and (ii)
 `Δ(σ_X(x), F) ≥ |σ_X(F)| - 4 δ d_A d_B ‖F‖`. -/
 def Good (cA cB : ℕ) (δ : ℝ) (x F : Qb κ ι → F2) : Prop :=
-  (∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧ F = flipVec a b P Q) ∧ Sub F x ∧
+  (∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ FlipDecoder.nbr H a ∧ 0 < #P + #Q ∧ F = flipVec a b P Q) ∧ Sub F x ∧
     nw cA cB F ≤ 2 * hammingNorm (hgpHX H H *ᵥ F) ∧
     (hammingNorm (hgpHX H H *ᵥ F) : ℝ) - 4 * δ * nw cA cB F ≤
       (hammingNorm (hgpHX H H *ᵥ x) : ℝ) - hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ F)
@@ -260,11 +259,11 @@ def Good (cA cB : ℕ) (δ : ℝ) (x F : Qb κ ι → F2) : Prop :=
 `2 δ |Γ(a)|` and `2 δ |Γ(b)|` on the two sides, let the syndrome of `x` on it be
 `[j ∈ P₀] + [i ∈ Q₀]` where `P₀ ∪ Q₀` is part of `x`, and let no generator lower `‖x‖`. Then the
 flip `P₀ ∪ Q₀` is good. -/
-theorem good_of_grid {cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem good_of_grid {cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcB : 0 < cB) (x : Qb κ ι → F2)
     (hred : NRed H cA cB x) {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b)
-    (hT : (#(cn H a) : ℝ) - #UA ≤ 2 * δ * #(cn H a))
+    (hUA : UA ⊆ FlipDecoder.nbr H a) (hUB : UB ⊆ rn H b)
+    (hT : (#(FlipDecoder.nbr H a) : ℝ) - #UA ≤ 2 * δ * #(FlipDecoder.nbr H a))
     (hZ : (#(rn H b) : ℝ) - #UB ≤ 2 * δ * #(rn H b))
     {P₀ : Finset ι} {Q₀ : Finset κ} (hP₀ : P₀ ⊆ UB) (hQ₀ : Q₀ ⊆ UA)
     (hσ : ∀ i ∈ UA, ∀ j ∈ UB,
@@ -283,17 +282,17 @@ theorem good_of_grid {cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
   have hnwF := nw_flipVec cA cB a b P₀ Q₀
   refine ⟨⟨a, b, P₀, Q₀, hP, hQ, hne, rfl⟩, hsub, ?_, ?_⟩
   · -- (i): the flip fills at most half of the generator, since `x` is reduced
-    have hg : Sub (flipVec a b P₀ Q₀) (flipVec a b (rn H b) (cn H a)) :=
+    have hg : Sub (flipVec a b P₀ Q₀) (flipVec a b (rn H b) (FlipDecoder.nbr H a)) :=
       fun q hq => flipVec_ne_zero_mono hP hQ q hq
     have h1 := nw_le_nov (cA := cA) (cB := cB) hsub hg
-    have h2 := nw_add_add_two_mul_nov cA cB x (flipVec a b (rn H b) (cn H a))
+    have h2 := nw_add_add_two_mul_nov cA cB x (flipVec a b (rn H b) (FlipDecoder.nbr H a))
     have h3 := hred _ (hgpHZ_mem_stab (a, b))
     rw [hgpHZ_eq_flipVec] at h3
-    have h4 := nw_flipVec cA cB a b (rn H b) (cn H a)
+    have h4 := nw_flipVec cA cB a b (rn H b) (FlipDecoder.nbr H a)
     rw [hdegA a, hdegB b] at h4
     have hs : cA * #P₀ + cB * #Q₀ ≤ cA * cB := by
       have : nw cA cB (flipVec (κ := κ) a b P₀ Q₀) ≤ cA * cB := by
-        have : nov cA cB x (flipVec a b (rn H b) (cn H a)) ≤ cA * cB := by
+        have : nov cA cB x (flipVec a b (rn H b) (FlipDecoder.nbr H a)) ≤ cA * cB := by
           have : cA * cB + cB * cA = 2 * (cA * cB) := by ring
           omega
         omega
@@ -344,7 +343,7 @@ degree `cA > 0` and every check degree `cB > 0`, and let the bits and the checks
 neighbours with ratio `1 - 2 δ` below `W`. Every nonzero `‖·‖`-reduced `x` of weight below `W`
 contains a flip `F` inside one generator with (i) `d_A d_B ‖F‖ ≤ 2 |σ_X(F)|` and (ii)
 `Δ(σ_X(x), F) ≥ |σ_X(F)| - 4 δ d_A d_B ‖F‖`. -/
-theorem lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcB : 0 < cB) (hδ0 : 0 ≤ δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) (x : Qb κ ι → F2) (hx0 : x ≠ 0) (hW : hammingNorm x < W)
     (hred : NRed H cA cB x) : ∃ F, Good (H := H) cA cB δ x F := by
@@ -359,7 +358,7 @@ theorem lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
     have hSAc : #SA < W := (card_image_le.trans (card_inl_le x)).trans_lt hW
     obtain ⟨a, haS, huA⟩ := hA SA hSAne hSAc
     set UA := uA H SA a
-    have hT : (#(cn H a) : ℝ) - #UA ≤ 2 * δ * #(cn H a) := by linarith
+    have hT : (#(FlipDecoder.nbr H a) : ℝ) - #UA ≤ 2 * δ * #(FlipDecoder.nbr H a) := by linarith
     have hrowA : ∀ i ∈ UA, ∀ j, ∑ j₁, H i j₁ * x (Sum.inl (j₁, j)) = x (Sum.inl (a, j)) :=
       fun i hi j => sum_row_eq x (hSA · j) hi
     obtain ⟨j, hj⟩ : ∃ j, x (Sum.inl (a, j)) ≠ 0 := by
@@ -371,8 +370,8 @@ theorem lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
     rcases E.eq_empty_or_nonempty with hE0 | hEne
     · -- no second-part error next to `U_A`: flip the part of `x` on the row `a` of a generator
       obtain ⟨b, hb⟩ : ∃ b, H b j ≠ 0 := by
-        obtain ⟨b, hb⟩ : (cn H j).Nonempty := by rw [← card_pos, hdegA j]; exact hcA
-        exact ⟨b, by simpa [cn] using hb⟩
+        obtain ⟨b, hb⟩ : (FlipDecoder.nbr H j).Nonempty := by rw [← card_pos, hdegA j]; exact hcA
+        exact ⟨b, by simpa [FlipDecoder.nbr] using hb⟩
       set P₀ := (rn H b).filter fun j' => x (Sum.inl (a, j')) ≠ 0
       refine ⟨_, good_of_grid (b := b) (UB := rn H b) (P₀ := P₀) (Q₀ := ∅) hdegA hdegB hcA hcB x
         hred (uA_subset SA a) subset_rfl hT
@@ -432,8 +431,9 @@ theorem lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
     obtain ⟨a, ha⟩ : ∃ a, H i a ≠ 0 := by
       obtain ⟨a, ha⟩ : (rn H i).Nonempty := by rw [← card_pos, hdegB i]; exact hcB
       exact ⟨a, by simpa [rn] using ha⟩
-    set Q₀ := (cn H a).filter fun i' => x (Sum.inr (i', b)) ≠ 0
-    refine ⟨_, good_of_grid (a := a) (UA := cn H a) (P₀ := ∅) (Q₀ := Q₀) hdegA hdegB hcA hcB x hred
+    set Q₀ := (FlipDecoder.nbr H a).filter fun i' => x (Sum.inr (i', b)) ≠ 0
+    refine ⟨_, good_of_grid (a := a) (UA := FlipDecoder.nbr H a) (P₀ := ∅) (Q₀ := Q₀) hdegA hdegB
+        hcA hcB x hred
       subset_rfl (uB_subset TB b)
       (by simp only [sub_self]; positivity) hZ (empty_subset _) (filter_subset _ _)
       (fun i' _ j hj => ?_)
@@ -442,7 +442,7 @@ theorem lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
       · simp only [Q₀, mem_filter, notMem_empty, ite_false, zero_add]
         rcases F2.eq_zero_or_eq_one (x (Sum.inr (i', b))) with h1 | h1 <;> simp [*]
       · intro j₁ _; rw [hMA, mul_zero]
-    · have : i ∈ Q₀ := mem_filter.2 ⟨by simpa [cn] using ha, hi⟩
+    · have : i ∈ Q₀ := mem_filter.2 ⟨by simpa [FlipDecoder.nbr] using ha, hi⟩
       have := card_pos.2 ⟨i, this⟩
       simp only [card_empty]; omega
 
@@ -453,11 +453,11 @@ Lemma 18 one at a time from a `‖·‖`-reduced `x` of weight below `W` gives d
 whose syndrome weights sum to some `T` with `T ≤ |σ_X(x)| + 4 δ d_A d_B ‖x‖` and
 `d_A d_B ‖x‖ ≤ 2 T`. If moreover every flip `F ∈ 𝓕` inside `x` meets the syndrome `s` in at most
 `θ |σ_X(F)|`, then `s` meets `σ_X(x)` in at most `θ T`. -/
-theorem claim {W cA cB : ℕ} {δ θ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem claim {W cA cB : ℕ} {δ θ : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcB : 0 < cB) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) (s : κ × ι → F2) :
     ∀ x : Qb κ ι → F2, NRed H cA cB x → hammingNorm x < W →
-      (∀ F, Sub F x → (∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧
+      (∀ F, Sub F x → (∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ FlipDecoder.nbr H a ∧ 0 < #P + #Q ∧
           F = flipVec a b P Q) → cA * hammingNorm F ≤ 2 * hammingNorm (hgpHX H H *ᵥ F) →
         (ov s (hgpHX H H *ᵥ F) : ℝ) ≤ θ * hammingNorm (hgpHX H H *ᵥ F)) →
       ∃ T : ℝ, T ≤ hammingNorm (hgpHX H H *ᵥ x) + 4 * δ * nw cA cB x ∧
@@ -508,7 +508,7 @@ theorem claim {W cA cB : ℕ} {δ θ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
 and every check degree `d_B ≥ d_A`, let `0 ≤ δ < 1/8`, and let the bits and checks have unique
 neighbours with ratio `1 - 2 δ` below `W`. A reduced `E_R` with `d_B |E_R| < d_A W` (FGL:
 `|E_R| ≤ γ₀ √n`) has `|σ_X(E_R)| ≥ (β₀ d_A / 2) |E_R|`, `β₀ = 1 - 8 δ`. -/
-theorem lemma15 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem lemma15 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 8)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {R : Qb κ ι → F2} (hR : Red (stab H) R)
     (hsize : cB * hammingNorm R < cA * W) :
@@ -551,11 +551,11 @@ residual `R = E ⊕ Ê` be reduced with `d_B |R| < d_A W` (FGL: `|R| ≤ γ₀ �
 `F ∈ 𝓕` (inside a generator, with `|σ_X(F)| ≥ (d_A / 2) |F|`) satisfy
 `Δ(σ_X(R) ⊕ D, F) ≥ β |σ_X(F)|`: the stopping condition of Algorithm 2 on the syndrome
 `σ_X(R) ⊕ D`. Then `|R| ≤ c₀ |D ∩ σ_X(R)|` with `c₀ = 4 / (d_A (β₁ - β))`. -/
-theorem corollary16 {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem corollary16 {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
     (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ) (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {R : Qb κ ι → F2}
     (hR : Red (stab H) R) (hsize : cB * hammingNorm R < cA * W) (D : κ × ι → F2)
-    (hstop : ∀ a b P Q, P ⊆ rn H b → Q ⊆ cn H a → 0 < #P + #Q →
+    (hstop : ∀ a b P Q, P ⊆ rn H b → Q ⊆ FlipDecoder.nbr H a → 0 < #P + #Q →
       cA * (#P + #Q) ≤ 2 * hammingNorm (hgpHX H H *ᵥ flipVec a b P Q) →
       (hammingNorm (hgpHX H H *ᵥ R + D) : ℝ) -
           hammingNorm (hgpHX H H *ᵥ R + D + hgpHX H H *ᵥ flipVec a b P Q) <
@@ -614,7 +614,7 @@ variable (H) in
 nonempty part `F` of one generator with `|σ_X(F)| ≥ (d_A / 2) |F|` and
 `Δ(s, F) ≥ β |σ_X(F)|`. -/
 def Valid (cA : ℕ) (β : ℝ) (s : κ × ι → F2) (F : Qb κ ι → F2) : Prop :=
-  ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧ F = flipVec a b P Q ∧
+  ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ FlipDecoder.nbr H a ∧ 0 < #P + #Q ∧ F = flipVec a b P Q ∧
     cA * (#P + #Q) ≤ 2 * hammingNorm (hgpHX H H *ᵥ F) ∧
     β * hammingNorm (hgpHX H H *ᵥ F) ≤
       (hammingNorm s : ℝ) - hammingNorm (s + hgpHX H H *ᵥ F)
@@ -649,7 +649,7 @@ theorem syndrome_of_run {cA : ℕ} {β : ℝ} {e : Qb κ ι → F2} {D : κ × �
 `corollary16`, let Algorithm 2 with parameter `β` run from the syndrome `σ_X(E) ⊕ D` and stop
 with output `Ê`. If the residual `E ⊕ Ê` is reduced with `d_B |E ⊕ Ê| < d_A W`, then
 `|E ⊕ Ê| ≤ c₀ |D ∩ σ_X(E ⊕ Ê)|`, `c₀ = 4 / (d_A (β₁ - β))`. -/
-theorem corollary16_run {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem corollary16_run {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
     (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ) (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {e : Qb κ ι → F2}
     {D : κ × ι → F2} {st : (κ × ι → F2) × (Qb κ ι → F2)}
@@ -669,7 +669,7 @@ theorem corollary16_run {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) 
 /-- **Corollary 16 from expansion.** The hypotheses `UniqAδ` and `UniqBδ` of
 `corollary16_run` follow from `(γ, δ)`-expansion of the bits and the checks below `W`
 (FGL, Definition 3 with `|S| ≤ γ n` read as `|S| < W`). -/
-theorem corollary16_of_expansion {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem corollary16_of_expansion {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
     (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
@@ -726,7 +726,7 @@ theorem exists_terminal {cA : ℕ} {β : ℝ} (hcA : 0 < cA) (hβ0 : 0 < β)
 /-- **Corollary 16 of Fawzi–Grospellier–Leverrier for every stopped run of Algorithm 2.** As
 `corollary16_run`, without assuming the residual reduced: some representative `e + C + z`,
 `z ∈ stab`, of the residual has weight at most `4 / (d_A (β₁ - β)) |D ∩ σ_X(e + C)|`. -/
-theorem corollary16_stopped {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem corollary16_stopped {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
     (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ) (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {e : Qb κ ι → F2}
     {D : κ × ι → F2} {st : (κ × ι → F2) × (Qb κ ι → F2)}
@@ -752,7 +752,7 @@ and Corollary 16). Under `(γ, δ)`-expansion of the bits and the checks below `
 `d_A ≤ d_B`, `0 ≤ δ` and `0 < β < 1 - 16 δ`, Algorithm 2 run from the syndrome `σ_X(e) + D`
 stops, and every stopped run whose residual satisfies `d_B |e + C| < d_A W` leaves, up to a
 stabilizer, a residual of weight at most `4 / (d_A (β₁ - β)) |D ∩ σ_X(e + C)|`. -/
-theorem algorithm2_of_expansion {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem algorithm2_of_expansion {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
     (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →

@@ -67,13 +67,13 @@ local notation "TRef" => TailReference R I p
 local notation "Site" => ElementarySwap.Site I
 
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
 local instance : Fintype (PairedReplacement.Spectator TRef I p) := inferInstance
 local instance : DecidableEq TRef := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output TRef I p) := inferInstance
 local instance : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
@@ -154,7 +154,7 @@ local notation "Work" => TailOutput R I p
 
 local instance : Fintype TRef := inferInstance
 local instance : DecidableEq TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
@@ -166,7 +166,7 @@ predicate. Only the final private arithmetic segment is replaced. -/
 noncomputable def nativeSegments (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I) : Schedule.NativeSegments p I :=
   { Schedule.nativeSegments p α ha h₀ e with
-    finalArithmetic := (ElementaryReplacement.coordinates I).flatMap
+    finalArithmetic := (Fintype.univList I).flatMap
       (fun i => (PairedReplacement.laneSchedule p (zeroLabelCode α h₀ k)
         (reedSolomon α (Fintype.card I - k))).map (.finalPredicate i)) }
 
@@ -331,7 +331,7 @@ theorem finalCopy_support (α : W) (ha : Function.Injective α) (h₀ : ∀ i, �
   let S := syndromeTarget SrcCode.toAddSubgroup
   let u : PairedReplacement.Probe I p → ℂ := fun raw =>
     S (fun i => raw (false, i)) * syndromeTarget (DualCode).toAddSubgroup (fun i => raw (true, i))
-  let v : PairedReplacement.Live TRef I p → ℂ := fun x =>
+  let v : LiveData TRef I p → ℂ := fun x =>
     let r := x.1.1
     ψ r.1.1 * S x.1.2 * probeProfile p (SrcCode).toAddSubgroup 0 r.1.2 r.2 * S x.2
   have hu (raw : PairedReplacement.Probe I p) (h : u raw ≠ 0) :
@@ -411,24 +411,24 @@ theorem terminal_support (α : W) (ha : Function.Injective α)
   | selectedIdle j =>
     have h (f : W) : terminalBranch (R := R) p α ha h₀ e (.selectedIdle j) K f =
         projectReport (R := TRef) p f *
-          (portOp p ((ElementaryReplacement.coordinates I)[j.val], some .data) K *
+          (portOp p ((Fintype.univList I)[j.val], some .data) K *
             cleanBeforeReadout (R := R) p α ha h₀ e) := by
       rw [terminalBranch]
       simp only [FactoryNativeRecovery.terminalColumns, readPart_complete, Matrix.mul_assoc]
     rw [funext h]
     exact projectedGrid_support p (syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup)
       _ ψ (beforeReadout_scalar p α ha h₀ e hk ψ)
-      ((ElementaryReplacement.coordinates I)[j.val], some .data) K t
+      ((Fintype.univList I)[j.val], some .data) K t
   | flagReadout j =>
     have h (f : W) : terminalBranch (R := R) p α ha h₀ e (.flagReadout j) K f =
         projectReport (R := TRef) p f *
-          (portOp p ((ElementaryReplacement.coordinates I)[j.val], some .reject) K *
+          (portOp p ((Fintype.univList I)[j.val], some .reject) K *
             cleanBeforeReadout (R := R) p α ha h₀ e) := by
       rw [terminalBranch, FactoryNativeRecovery.readout_columns, Matrix.mul_assoc]
     rw [funext h]
     exact projectedGrid_support p (syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup)
       _ ψ (beforeReadout_scalar p α ha h₀ e hk ψ)
-      ((ElementaryReplacement.coordinates I)[j.val], some .reject) K t
+      ((Fintype.univList I)[j.val], some .reject) K t
 
 /-- A wait on an unread flag uses the projection at its own future
 readout. The report can change without rerunning selection. -/
@@ -497,7 +497,7 @@ theorem retained_wait_support (α : W) (ha : Function.Injective α)
     have h (f : W) : w.op (R := R) p K * cleanBranch (R := R) p α ha h₀ e f =
         projectReport (R := TRef) p f *
           (portOp (R := R) p z K * cleanBeforeReadout (R := R) p α ha h₀ e) := by
-      have hc := Wire.commutes_readPart (R := R) p w K (ElementaryReplacement.coordinates I) f
+      have hc := Wire.commutes_readPart (R := R) p w K (Fintype.univList I) f
       rw [readPart_complete] at hc
       rw [cleanBranch, ← Matrix.mul_assoc, ← hc.eq, Matrix.mul_assoc, hz]
     rw [funext h]
@@ -590,16 +590,16 @@ local notation "TRef" => TailReference R I p
 local notation "Pre" => WithPreBank R I p
 local notation "Work" => TailOutput R I p
 
-local instance : Fintype (Spectators R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype (Head R I p) := inferInstance
 local instance : Fintype Pre := inferInstance
 local instance : Fintype TRef := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Head R I p) := inferInstance
 local instance : DecidableEq Pre := inferInstance
 local instance : DecidableEq TRef := inferInstance

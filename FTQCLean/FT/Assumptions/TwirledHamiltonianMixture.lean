@@ -247,7 +247,7 @@ private theorem partialTraceRight_sum {ι α β : Type*} [Fintype β]
 
 omit [DecidableEq B] in
 private theorem trace_mul_vecMulVec_conjTranspose (A : Matrix B B ℂ) (ψ : B → ℂ) :
-    (A * Matrix.vecMulVec ψ (star ψ) * Aᴴ).trace = (sumSq (A *ᵥ ψ) : ℂ) := by
+    (A * Matrix.vecMulVec ψ (star ψ) * Aᴴ).trace = (vecNormSq (A *ᵥ ψ) : ℂ) := by
   have hent : ∀ b b',
       (A * Matrix.vecMulVec ψ (star ψ) * Aᴴ) b b' = (A *ᵥ ψ) b * star ((A *ᵥ ψ) b') := by
     intro b b'
@@ -255,7 +255,8 @@ private theorem trace_mul_vecMulVec_conjTranspose (A : Matrix B B ℂ) (ψ : B �
       mulVec, dotProduct, Pi.star_apply, Finset.mul_sum, Finset.sum_mul, star_sum, star_mul']
     refine sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
     ring
-  simp only [Matrix.trace, Matrix.diag_apply, hent, sumSq, Complex.ofReal_sum, Complex.ofReal_pow]
+  simp only [Matrix.trace, Matrix.diag_apply, hent, vecNormSq_eq_sum_norm_sq, Complex.ofReal_sum,
+      Complex.ofReal_pow]
   refine sum_congr rfl fun b _ => ?_
   rw [Complex.star_def, Complex.mul_conj']
 
@@ -370,7 +371,7 @@ theorem steane_twirledRun_statDist_le_of_amp {Out : Type} [Fintype Out] [Decidab
     (hloc : IsLocalExpansion F T step W) {ε : (STower.towerS C l).L → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε)
     (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1)
-    (hψ : sumSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 573)
+    (hψ : vecNormSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 573)
     (hεη : ∀ κ, |ε κ| ≤ η) :
     statDist
         (fun x => ((Fintype.card V : ℝ) ^ D)⁻¹ *
@@ -412,7 +413,7 @@ theorem agp_twirledRun_statDist_le_of_amp {Out : Type} [Fintype Out] [DecidableE
     (hloc : IsLocalExpansion F T step W) {ε : (AGP.tower (AGP.ofCircuit C) k).L → ℝ}
     (hε : ∀ i, IsLocallyBounded (W i) ε)
     (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1)
-    (hψ : sumSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 198)
+    (hψ : vecNormSq ψ = 1) {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 198)
     (hεη : ∀ κ, |ε κ| ≤ η) :
     statDist
         (fun x => ((Fintype.card V : ℝ) ^ D)⁻¹ *
@@ -449,12 +450,12 @@ variable {V n B Out : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq
 
 omit [Fintype V] [DecidableEq V] [Nonempty n] [Fintype B] [DecidableEq B] in
 /-- A complete system measurement instrument `∑ y, (M y)ᴴ * M y = 1` preserves squared norm. -/
-theorem sum_sumSq_instrument (M : Out → Matrix n n ℂ)
+theorem sum_vecNormSq_instrument (M : Out → Matrix n n ℂ)
     (hM : ∑ y : Out, (M y)ᴴ * M y = 1) (φ : n → ℂ) :
-    ∑ y : Out, sumSq (M y *ᵥ φ) = sumSq φ := by
-  have h : ((∑ y : Out, sumSq (M y *ᵥ φ) : ℝ) : ℂ) = (sumSq φ : ℂ) := by
+    ∑ y : Out, vecNormSq (M y *ᵥ φ) = vecNormSq φ := by
+  have h : ((∑ y : Out, vecNormSq (M y *ᵥ φ) : ℝ) : ℂ) = (vecNormSq φ : ℂ) := by
     rw [Complex.ofReal_sum]
-    simp_rw [sumSq_eq_dotProduct]
+    simp_rw [vecNormSq_eq_dotProduct]
     have hterm : ∀ y : Out, star (M y *ᵥ φ) ⬝ᵥ (M y *ᵥ φ) =
         star φ ⬝ᵥ (((M y)ᴴ * M y) *ᵥ φ) := fun y => by
       rw [Matrix.star_mulVec, dotProduct_mulVec, vecMul_vecMul, dotProduct_mulVec]
@@ -471,7 +472,7 @@ noncomputable def adapJointWeight : (D : ℕ) → List Out →
     (Fin D → List Out → Out → Matrix n n ℂ) →
     (Fin D → List Out → V → Matrix B B ℂ) →
     (Fin D → V) → (Fin D → Out) → (n → ℂ) → (B → ℂ) → ℝ
-  | 0, _, _, _, _, _, _, φS, φB => sumSq φS * sumSq φB
+  | 0, _, _, _, _, _, _, φS, φB => vecNormSq φS * vecNormSq φB
   | D + 1, hist, G, M, A, σ, m, φS, φB =>
       adapJointWeight D (hist ++ [m 0])
         (fun i => G i.succ) (fun i => M i.succ) (fun i => A i.succ)
@@ -486,7 +487,7 @@ theorem adapJointWeight_nonneg : ∀ (D : ℕ) (hist : List Out)
     (A : Fin D → List Out → V → Matrix B B ℂ)
     (σ : Fin D → V) (m : Fin D → Out) (φS : n → ℂ) (φB : B → ℂ),
     0 ≤ adapJointWeight F D hist G M A σ m φS φB
-  | 0, _, _, _, _, _, _, φS, φB => mul_nonneg (sumSq_nonneg φS) (sumSq_nonneg φB)
+  | 0, _, _, _, _, _, _, φS, φB => mul_nonneg (vecNormSq_nonneg φS) (vecNormSq_nonneg φB)
   | D + 1, hist, _, _, _, _, m, _, _ =>
       adapJointWeight_nonneg D (hist ++ [m 0]) _ _ _ _ _ _ _
 
@@ -512,33 +513,33 @@ theorem sum_adapJointWeight_eq : ∀ (D : ℕ) (hist : List Out)
     (A : Fin D → List Out → V → Matrix B B ℂ),
     (∀ i h, (G i h)ᴴ * G i h = 1) →
     (∀ i h, ∑ y, (M i h y)ᴴ * M i h y = 1) →
-    (∀ i h φB, ∑ v, sumSq (A i h v *ᵥ φB) = sumSq φB) →
+    (∀ i h φB, ∑ v, vecNormSq (A i h v *ᵥ φB) = vecNormSq φB) →
     ∀ (φS : n → ℂ) (φB : B → ℂ),
     ∑ σ : Fin D → V, ∑ m : Fin D → Out, adapJointWeight F D hist G M A σ m φS φB =
-      sumSq φS * sumSq φB
+      vecNormSq φS * vecNormSq φB
   | 0, _, _, _, _, _, _, _, φS, φB => by simp [adapJointWeight]
   | D + 1, hist, G, M, A, hG, hM, hA, φS, φB => by
       rw [Fin.sum_univ_fun_cons]
       have hstep : ∀ v : V,
           ∑ τ : Fin D → V, ∑ m : Fin (D + 1) → Out,
             adapJointWeight F (D + 1) hist G M A (Fin.cons v τ) m φS φB =
-          sumSq φS * sumSq (A 0 hist v *ᵥ φB) := fun v => by
+          vecNormSq φS * vecNormSq (A 0 hist v *ᵥ φB) := fun v => by
         simp_rw [Fin.sum_univ_fun_cons (f := fun m : Fin (D + 1) → Out =>
           adapJointWeight F (D + 1) hist G M A (Fin.cons v _) m φS φB)]
         rw [Finset.sum_comm]
         have hy : ∀ y : Out,
             ∑ τ : Fin D → V, ∑ m' : Fin D → Out,
               adapJointWeight F (D + 1) hist G M A (Fin.cons v τ) (Fin.cons y m') φS φB =
-            sumSq (M 0 hist y *ᵥ (G 0 hist *ᵥ (F.op v *ᵥ φS))) *
-              sumSq (A 0 hist v *ᵥ φB) := fun y => by
+            vecNormSq (M 0 hist y *ᵥ (G 0 hist *ᵥ (F.op v *ᵥ φS))) *
+              vecNormSq (A 0 hist v *ᵥ φB) := fun y => by
           simp_rw [adapJointWeight_cons]
           exact sum_adapJointWeight_eq D (hist ++ [y]) (fun i => G i.succ) (fun i => M i.succ)
             (fun i => A i.succ) (fun i => hG i.succ) (fun i => hM i.succ) (fun i => hA i.succ)
             _ _
-        simp_rw [hy, ← Finset.sum_mul, sum_sumSq_instrument (M 0 hist) (hM 0 hist),
-          sumSq_mulVec_of_isometry (hG 0 hist)]
+        simp_rw [hy, ← Finset.sum_mul, sum_vecNormSq_instrument (M 0 hist) (hM 0 hist),
+          vecNormSq_mulVec_of_isometry (hG 0 hist)]
         have hFv : (F.op v)ᴴ * F.op v = 1 := by rw [F.conjTranspose_op, F.op_mul_self]
-        rw [sumSq_mulVec_of_isometry hFv]
+        rw [vecNormSq_mulVec_of_isometry hFv]
       simp_rw [hstep, ← Finset.mul_sum, hA 0 hist φB]
 
 omit [Nonempty n] [DecidableEq B] in
@@ -555,11 +556,11 @@ theorem sum_adapJointWeight_le : ∀ (D : ℕ) (hist : List Out)
     (∀ i, 0 ≤ c i) →
     (∀ i h, (G i h)ᴴ * G i h = 1) →
     (∀ i h, ∑ y, (M i h y)ᴴ * M i h y = 1) →
-    (∀ i h φB, ∑ v ∈ N i, sumSq (A i h v *ᵥ φB) ≤ c i * sumSq φB) →
+    (∀ i h φB, ∑ v ∈ N i, vecNormSq (A i h v *ᵥ φB) ≤ c i * vecNormSq φB) →
     ∀ (φS : n → ℂ) (φB : B → ℂ),
     ∑ σ with ∀ i, σ i ∈ N i,
         ∑ m : Fin D → Out, adapJointWeight F D hist G M A σ m φS φB ≤
-      (∏ i, c i) * (sumSq φS * sumSq φB)
+      (∏ i, c i) * (vecNormSq φS * vecNormSq φB)
   | 0, _, _, _, _, _, _, _, _, _, _, φS, φB => by simp [adapJointWeight]
   | D + 1, hist, G, M, A, N, c, hc, hG, hM, hA, φS, φB => by
       rw [sum_filter, Fin.sum_univ_fun_cons]
@@ -582,7 +583,7 @@ theorem sum_adapJointWeight_le : ∀ (D : ℕ) (hist : List Out)
       have hv_bound : ∀ v ∈ N 0,
           ∑ τ with ∀ i, τ i ∈ N i.succ, ∑ m : Fin (D + 1) → Out,
             adapJointWeight F (D + 1) hist G M A (Fin.cons v τ) m φS φB ≤
-          (∏ i : Fin D, c i.succ) * (sumSq φS * sumSq (A 0 hist v *ᵥ φB)) := fun v _ => by
+          (∏ i : Fin D, c i.succ) * (vecNormSq φS * vecNormSq (A 0 hist v *ᵥ φB)) := fun v _ => by
         simp_rw [Fin.sum_univ_fun_cons (f := fun m : Fin (D + 1) → Out =>
           adapJointWeight F (D + 1) hist G M A (Fin.cons v _) m φS φB)]
         rw [Finset.sum_comm]
@@ -590,30 +591,30 @@ theorem sum_adapJointWeight_le : ∀ (D : ℕ) (hist : List Out)
             ∑ τ with ∀ i, τ i ∈ N i.succ, ∑ m' : Fin D → Out,
               adapJointWeight F (D + 1) hist G M A (Fin.cons v τ) (Fin.cons y m') φS φB ≤
             (∏ i : Fin D, c i.succ) *
-              (sumSq (M 0 hist y *ᵥ (G 0 hist *ᵥ (F.op v *ᵥ φS))) *
-                sumSq (A 0 hist v *ᵥ φB)) := fun y => by
+              (vecNormSq (M 0 hist y *ᵥ (G 0 hist *ᵥ (F.op v *ᵥ φS))) *
+                vecNormSq (A 0 hist v *ᵥ φB)) := fun y => by
           simp_rw [adapJointWeight_cons]
           exact sum_adapJointWeight_le D (hist ++ [y]) (fun i => G i.succ) (fun i => M i.succ)
             (fun i => A i.succ) (fun i => N i.succ) (fun i => c i.succ)
             (fun i => hc i.succ) (fun i => hG i.succ) (fun i => hM i.succ) (fun i => hA i.succ)
             _ _
         refine (sum_le_sum fun y _ => hy_le y).trans_eq ?_
-        rw [← Finset.mul_sum, ← Finset.sum_mul, sum_sumSq_instrument (M 0 hist) (hM 0 hist),
-          sumSq_mulVec_of_isometry (hG 0 hist)]
+        rw [← Finset.mul_sum, ← Finset.sum_mul, sum_vecNormSq_instrument (M 0 hist) (hM 0 hist),
+          vecNormSq_mulVec_of_isometry (hG 0 hist)]
         have hFv : (F.op v)ᴴ * F.op v = 1 := by rw [F.conjTranspose_op, F.op_mul_self]
-        rw [sumSq_mulVec_of_isometry hFv]
+        rw [vecNormSq_mulVec_of_isometry hFv]
       calc ∑ v ∈ N 0, ∑ τ with ∀ i, τ i ∈ N i.succ, ∑ m : Fin (D + 1) → Out,
               adapJointWeight F (D + 1) hist G M A (Fin.cons v τ) m φS φB
           ≤ ∑ v ∈ N 0,
-              (∏ i : Fin D, c i.succ) * (sumSq φS * sumSq (A 0 hist v *ᵥ φB)) :=
+              (∏ i : Fin D, c i.succ) * (vecNormSq φS * vecNormSq (A 0 hist v *ᵥ φB)) :=
             sum_le_sum hv_bound
-        _ = (∏ i : Fin D, c i.succ) * sumSq φS * ∑ v ∈ N 0, sumSq (A 0 hist v *ᵥ φB) := by
+        _ = (∏ i : Fin D, c i.succ) * vecNormSq φS * ∑ v ∈ N 0, vecNormSq (A 0 hist v *ᵥ φB) := by
             simp_rw [← mul_assoc, ← Finset.mul_sum]
-        _ ≤ (∏ i : Fin D, c i.succ) * sumSq φS * (c 0 * sumSq φB) := by
+        _ ≤ (∏ i : Fin D, c i.succ) * vecNormSq φS * (c 0 * vecNormSq φB) := by
             gcongr
-            · exact mul_nonneg (prod_nonneg fun i _ => hc _) (sumSq_nonneg φS)
+            · exact mul_nonneg (prod_nonneg fun i _ => hc _) (vecNormSq_nonneg φS)
             · exact hA 0 hist φB
-        _ = c 0 * (∏ i : Fin D, c i.succ) * (sumSq φS * sumSq φB) := by ring
+        _ = c 0 * (∏ i : Fin D, c i.succ) * (vecNormSq φS * vecNormSq φB) := by ring
 
 open scoped Classical in
 /-- **Theorem `thm:adaptive` (unconditional adaptive local-stochastic bound):** in an adaptive
@@ -633,7 +634,7 @@ theorem adaptive_twirled_prob_le {K : Type} [Fintype K] [DecidableEq K]
     ∑ σ with S ⊆ faultSet F T step σ, ∑ m : Fin D → Out,
         adapJointWeight F D hist G M
           (fun i h v => bathCoeff F (∑ Ω, W i h Ω) v) σ m φS φB ≤
-      (∏ κ ∈ S, ε κ ^ 2) * (sumSq φS * sumSq φB) := by
+      (∏ κ ∈ S, ε κ ^ 2) * (vecNormSq φS * vecNormSq φB) := by
   set N : Fin D → Finset V := fun i =>
     univ.filter fun v => ∀ κ ∈ S.filter (fun κ => step κ = i), Nontriv F T κ v with hN
   have hiff : ∀ σ : Fin D → V,
@@ -641,9 +642,9 @@ theorem adaptive_twirled_prob_le {K : Type} [Fintype K] [DecidableEq K]
     simp only [faultSet, hN, subset_iff, mem_filter, mem_univ, true_and]
     exact ⟨fun h i κ ⟨hκ, rfl⟩ => h hκ, fun h κ hκ => h (step κ) κ ⟨hκ, rfl⟩⟩
   rw [Finset.filter_congr fun σ _ => hiff σ]
-  have hstep : ∀ i h φ, ∑ v ∈ N i, sumSq (bathCoeff F (∑ Ω, W i h Ω) v *ᵥ φ) ≤
-      (∏ κ ∈ S.filter (fun κ => step κ = i), ε κ ^ 2) * sumSq φ := fun i h φ => by
-    refine sum_filter_sumSq_le_prod F T (W i h) (hε i h) _ (fun κ hκ Ω hΩ => ?_) φ
+  have hstep : ∀ i h φ, ∑ v ∈ N i, vecNormSq (bathCoeff F (∑ Ω, W i h Ω) v *ᵥ φ) ≤
+      (∏ κ ∈ S.filter (fun κ => step κ = i), ε κ ^ 2) * vecNormSq φ := fun i h φ => by
+    refine sum_filter_vecNormSq_le_prod F T (W i h) (hε i h) _ (fun κ hκ Ω hΩ => ?_) φ
     rw [← (mem_filter.mp hκ).2]
     exact hloc h κ Ω hΩ
   refine (sum_adapJointWeight_le F D hist G M _ N _
@@ -677,9 +678,9 @@ theorem adaptive_twirled_cond_prob_le {K : Type} [Fintype K] [DecidableEq K]
       ∑ σ : Fin D → V, ∑ m : Fin D → Out,
         adapJointWeight F D prefixHist G M
           (fun i h v => bathCoeff F (∑ Ω, W i h Ω) v) σ m (φS' α) (φB' α) =
-      sumSq (φS' α) * sumSq (φB' α) := fun α =>
+      vecNormSq (φS' α) * vecNormSq (φB' α) := fun α =>
     sum_adapJointWeight_eq F D prefixHist G M _ hG hM
-      (fun i h φ => sum_sumSq_bathCoeff_of_isometry F (hU i h) φ) (φS' α) (φB' α)
+      (fun i h φ => sum_vecNormSq_bathCoeff_of_isometry F (hU i h) φ) (φS' α) (φB' α)
   simp_rw [htot, Finset.mul_sum]
   exact sum_le_sum fun α _ =>
     adaptive_twirled_prob_le F T step prefixHist G M W hG hM hloc hε (φS' α) (φB' α) S
@@ -851,7 +852,7 @@ theorem twirled_noisyGates_sum_pathWeight_le [Nonempty n] (F : HermitianErrorBas
     (S : Finset K) :
     ∑ σ with S ⊆ faultSet F T step σ,
         pathWeight F (fun i => mulExpansion (W₁ i) (W₂ i)) ψ σ ≤
-      (∏ κ ∈ S, (ε κ + δ κ + ε κ * δ κ) ^ 2) * sumSq ψ :=
+      (∏ κ ∈ S, (ε κ + δ κ + ε κ * δ κ) ^ 2) * vecNormSq ψ :=
   sum_pathWeight_le F T step (fun i => mulExpansion (W₁ i) (W₂ i)) ψ
     (isLocalExpansion_mulExpansion F T step hloc₁ hloc₂)
     (fun i => isLocallyBounded_mulExpansion hε0 (hε i) (hδ i)) S

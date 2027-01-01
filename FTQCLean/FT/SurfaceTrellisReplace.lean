@@ -20,7 +20,7 @@ open Finset Matrix SurfaceComputation
 
 namespace LatticeSurgery.Seam.Parallel.Initialization
 
-open Memory.Extraction (Stamp Plan Reservation atRound frameOrder zBeat toggle)
+open Memory.Extraction (Stamp xStamp Plan Reservation atRound frameOrder zBeat toggle)
 open ToggleLaw (region)
 
 namespace Patch
@@ -33,7 +33,7 @@ namespace Column
 variable {b : ℕ} (hw : b ≤ Fintype.card P + 1) (c : Z)
 
 def addresses : Fin b ↪ B.Location where
-  toFun j := Spike.event B (j.castLE hw) c
+  toFun j := B.readAt (j.castLE hw) c
   inj' := by
     intro i j h
     have e := congrArg B.table.place h
@@ -44,7 +44,7 @@ def addresses : Fin b ↪ B.Location where
 
 abbrev Support := Finset B.Location
 
-noncomputable def noise (S : Support B) := B.draw id (fun _ _ => pulse) S
+noncomputable def noise (S : Support B) := B.draw id (fun _ _ => xStamp) S
 
 variable (S : Support B) (R : Finset (Fin b))
 
@@ -60,8 +60,8 @@ theorem signal (i : Fin b) :
       ((diff B hw c S R i, 0), 0) := by
   have e (A : Support B) :
       atRound (noise B A) (i.castLE hw) (.inr (.inl c)) (zBeat Memory.Extraction.last) =
-        if addresses B hw c i ∈ A then pulse else 0 :=
-    B.occurs id (fun _ _ => pulse) A (addresses B hw c i)
+        if addresses B hw c i ∈ A then xStamp else 0 :=
+    B.occurs id (fun _ _ => xStamp) A (addresses B hw c i)
   rw [e, e, reset]
   simp only [ToggleLaw.at_entry]
   unfold diff

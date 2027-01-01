@@ -60,7 +60,7 @@ variable [Fintype A] [DecidableEq A] [DecidableEq B]
 
 /-- The global phase convention is independent of all observed and
 discarded outcomes and of the fault-path expansion. -/
-def apply : Quantum.Op (A ⊕ B) := star (f.scalar e) • rotation (f.profile e)
+def apply : QubitOp (A ⊕ B) := star (f.scalar e) • rotation (f.profile e)
 
 theorem gram : (f.apply e)ᴴ * f.apply e = 1 := by
   rw [apply, Matrix.conjTranspose_smul, star_star, Matrix.smul_mul, Matrix.mul_smul,
@@ -121,7 +121,7 @@ locality condition holds on the entire space, including leakage. -/
 structure Shield (A B Φ : Type) [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] where
   tracks : List (A ↪ B)
   word : B → F2
-  phase : Φ → Quantum.Op (A ⊕ B)
+  phase : Φ → QubitOp (A ⊕ B)
   gram : ∀ f, (phase f)ᴴ * phase f = 1
   preserves : ∀ f Z, Keeps Z (phase f)
   diagonal_commute : ∀ f g, Commute (phase f) (lift B (diagonal g))

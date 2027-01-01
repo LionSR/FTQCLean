@@ -60,6 +60,7 @@ theorem weighted_score_sq [Nonempty K] (he : enc.IsTP) (w : (Fin n → A) → �
     (Fintype.card K : ℝ) ^ 3 * (∑ x, w x * score enc (L x) (D x)) ^ 2 ≤
       ∑ i, ‖∑ x, (w x : ℂ) * vectors enc L D x i‖ ^ 2 := by
   have hh := cauchy (input enc) (fun i => ∑ x, (w x : ℂ) * vectors enc L D x i)
+  rw [← vecNormSq_eq_sum_norm_sq]
   rw [weighted_score enc L D w,Complex.norm_real,Real.norm_eq_abs,sq_abs,input_energy he] at hh
   apply le_of_mul_le_mul_left _ (by positivity : (0 : ℝ) < Fintype.card K)
   exact le_trans (le_of_eq (by ring)) hh
@@ -67,16 +68,16 @@ theorem weighted_score_sq [Nonempty K] (he : enc.IsTP) (w : (Fin n → A) → �
 variable (enc D)
 
 theorem mean_score [Nonempty K] (μ : A → ℝ) :
-    bracket (input enc) (fun i => ∑ x, (weight μ x : ℂ) * vectors enc L D x i) =
-      (↑((Fintype.card K : ℝ) ^ 2 * ∑ x, weight μ x * score enc (L x) (D x)) : ℂ) :=
-  weighted_score enc L D (weight μ)
+    bracket (input enc) (fun i => ∑ x, (DiscreteEntropy.iid μ x : ℂ) * vectors enc L D x i) =
+      (↑((Fintype.card K : ℝ) ^ 2 * ∑ x, DiscreteEntropy.iid μ x * score enc (L x) (D x)) : ℂ) :=
+  weighted_score enc L D (DiscreteEntropy.iid μ)
 
 variable {enc D}
 
 theorem mean_score_sq [Nonempty K] (he : enc.IsTP) (μ : A → ℝ) :
-    (Fintype.card K : ℝ) ^ 3 * (∑ x, weight μ x * score enc (L x) (D x)) ^ 2 ≤
-      ∑ i, ‖∑ x, (weight μ x : ℂ) * vectors enc L D x i‖ ^ 2 :=
-  weighted_score_sq L he (weight μ)
+    (Fintype.card K : ℝ) ^ 3 * (∑ x, DiscreteEntropy.iid μ x * score enc (L x) (D x)) ^ 2 ≤
+      ∑ i, ‖∑ x, (DiscreteEntropy.iid μ x : ℂ) * vectors enc L D x i‖ ^ 2 :=
+  weighted_score_sq L he (DiscreteEntropy.iid μ)
 
 omit [Fintype A] in
 /-- Pairwise bounds in the normalization of the product-coupling theorem. -/
@@ -87,6 +88,7 @@ theorem controlled [Nonempty K] (he : enc.IsTP) (hd : ∀ x, (D x).IsTP)
     Controlled c R ((Fintype.card K : ℝ) ^ 3) (vectors enc L D) := by
   constructor
   · intro x
+    rw [← vecNormSq_eq_sum_norm_sq]
     refine (response_energy (Register.cut X (L x)) (hd x) (input enc)).trans_eq ?_
     rw [input_energy he]
     ring
@@ -117,7 +119,7 @@ theorem exponential (J : Joint μ) (hcost : ∑ a, ∑ b, J.mass a b * c a b < R
       enc.IsTP → (∀ x, (D x).IsTP) → n * R ≤ log (Fintype.card K) →
       (∀ x y, (Fintype.card (Part X (fun i => i ∉ L x ∧ i ∉ L y)) : ℝ) ≤
         exp (∑ i, c (x i) (y i))) →
-      ∑ x, weight μ x * score enc (L x) (D x) ≤ C * exp (-(b * n)) := by
+      ∑ x, DiscreteEntropy.iid μ x * score enc (L x) (D x) ≤ C * exp (-(b * n)) := by
   obtain ⟨b,C,hb,hC,h⟩ := ProductCoupling.exponential.{0,0} J hcost
   refine ⟨b/2,√C,by positivity,by positivity,?_⟩
   intro n ι K _ _ _ _ _ X _ _ enc L D he hd hr hc

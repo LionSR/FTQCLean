@@ -36,6 +36,7 @@ Computer in a Classical World* (draft of 31 March 2026), Theorem 14.6 and Sectio
 -/
 
 open Finset
+open CSSTower (wir)
 
 namespace AGP
 

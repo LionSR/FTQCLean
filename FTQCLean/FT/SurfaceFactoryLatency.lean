@@ -141,7 +141,7 @@ noncomputable def output [DecidableEq (Locations K r n W k)] (hn : 0 < n)
     (compile hn W P) μ (encode (K + 1) ψ)
 
 theorem output_bound (hp : 0 ≤ p) (small : p < cutoff 10) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (hn : 0 < n)
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (hn : 0 < n)
     (P : Logical.Circuit n Y k) (D : Grid path 10 K r (steps n W k) 1)
     {ψ : Logical.State n} (unit : mass ψ = 1) :
     IsProbDist (Grid.onDemand D (compile hn W P) μ (encode (K + 1) ψ)) ∧

@@ -38,13 +38,13 @@ variable [Fintype B]
 
 theorem energy_readout [DecidableEq K] (e : X ≃ A × B) (Ω : KrausFamily K X) (D : KrausFamily B K) :
     entFidelity (D.comp (readout e Ω)).map =
-      energy (apply e D (input Ω)) / (Fintype.card K : ℝ) ^ 2 := by
+      vecNormSq (apply e D (input Ω)) / (Fintype.card K : ℝ) ^ 2 := by
   rw [entFidelity_map]
   congr 1
   change (∑ p : D.Index × A × Ω.Index,
     Complex.normSq (D.op p.1 * ((readout e Ω).op p.2)).trace) = _
-  simp only [Fintype.sum_prod_type,energy,Complex.sq_norm,Matrix.trace,Matrix.diag_apply,
-    Matrix.mul_apply,readout,submatrix_apply,id,apply,input]
+  simp only [Fintype.sum_prod_type,vecNormSq_eq_sum_norm_sq,Complex.sq_norm,Matrix.trace,
+    Matrix.diag_apply,Matrix.mul_apply,readout,submatrix_apply,id,apply,input]
   rw [sum_comm]
   conv_lhs =>
     arg 2

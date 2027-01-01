@@ -117,9 +117,9 @@ theorem smoothMergeSplit (t : Fin (m + 1) → F2) (s : Fin m → F2)
     (ψ : (SurfaceQubit m ⊕ SurfaceQubit m → F2) → ℂ) :
     seamProjX m s *ᵥ
         (AncillaMeas.synProj (fun r => Pauli.ofZ ((surfaceMergeHZ m).row (Sum.inr r))) t *ᵥ
-          joint ψ (Clifford.transversalH (Fin m) *ᵥ ancKet 0)) =
+          tensorSum ψ (Clifford.transversalH (Fin m) *ᵥ ancKet 0)) =
       ((1 / 2 : ℂ) ^ m * (-1 : ℂ) ^ (∑ r, seamPrefix m s r * t r).val) •
-        joint (Pauli.toMatrix (smoothSeamFrame m s) *ᵥ
+        tensorSum (Pauli.toMatrix (smoothSeamFrame m s) *ᵥ
           (Pauli.measProj (zzOp (surfaceLogicalBlock m) (surfaceLogicalBlockLeft m))
             (∑ r, t r) *ᵥ ψ))
           (Clifford.transversalH (Fin m) *ᵥ ancKet s) := by
@@ -149,12 +149,12 @@ theorem smoothMergeSplit_mem_grownCode (t : Fin (m + 1) → F2)
 
 /-! ### The smooth split on any merged code state, with its explicit `Z` frame -/
 
-/-- `splitGlue` for the smooth merge register is `joint · (ancKet s)`. -/
+/-- `splitGlue` for the smooth merge register is `tensorSum · (ancKet s)`. -/
 theorem splitGlue_smooth_eq_joint (Ψ : (SurfaceQubit m ⊕ SurfaceQubit m → F2) → ℂ)
     (s : Fin m → F2) :
-    splitGlue (Sum.inl ∘ Sum.inl) (Sum.inl ∘ Sum.inr) Sum.inr Ψ s = joint Ψ (ancKet s) := by
+    splitGlue (Sum.inl ∘ Sum.inl) (Sum.inl ∘ Sum.inr) Sum.inr Ψ s = tensorSum Ψ (ancKet s) := by
   funext y
-  simp only [splitGlue, joint, ancKet, mul_ite, mul_one, mul_zero]
+  simp only [splitGlue, tensorSum, ancKet, mul_ite, mul_one, mul_zero]
   split_ifs
   · congr 1
     funext q
@@ -295,7 +295,7 @@ theorem seamProjX_mulVec_smoothMerge_frame (u w : SurfaceMergeQubit m → F2)
     (hw : w - u ∈ (surfaceMergeCode m).C_Z) :
     seamProjX m (w ∘ Sum.inr) *ᵥ
         (Clifford.transversalH (SurfaceMergeQubit m) *ᵥ (surfaceMergeCode m).dual.cosetState u) =
-      joint (Pauli.toMatrix (smoothSeamFrame m (w ∘ Sum.inr)) *ᵥ smoothSplitPatchState m w)
+      tensorSum (Pauli.toMatrix (smoothSeamFrame m (w ∘ Sum.inr)) *ᵥ smoothSplitPatchState m w)
         (Clifford.transversalH (Fin m) *ᵥ ancKet (w ∘ Sum.inr)) := by
   let fL := colVec m (Fin.last m) (seamPrefix m (w ∘ Sum.inr))
   let fR := colVec m 0 (seamPrefix m (w ∘ Sum.inr))
@@ -303,7 +303,7 @@ theorem seamProjX_mulVec_smoothMerge_frame (u w : SurfaceMergeQubit m → F2)
   let wR := w ∘ (Sum.inl ∘ Sum.inr) + fR
   rw [seamProjX_mulVec_smoothMerge m u w hw, splitGlue_smooth_eq_joint,
     transversalH_mulVec_joint, smoothSplitPatchState]
-  refine congrArg (fun X => joint X (Clifford.transversalH (Fin m) *ᵥ ancKet (w ∘ Sum.inr))) ?_
+  refine congrArg (fun X => tensorSum X (Clifford.transversalH (Fin m) *ᵥ ancKet (w ∘ Sum.inr))) ?_
   have hfactor :
       (∑ κ : F2, tensorSum
         ((surfaceCode m).dual.cosetState (w ∘ (Sum.inl ∘ Sum.inl) + κ • surfaceZLogRight m))
@@ -352,7 +352,7 @@ theorem seamProjX_mulVec_smoothMerge_codeSpace (s : Fin m → F2)
     {ψ : (SurfaceMergeQubit m → F2) → ℂ} (hψ : ψ ∈ (surfaceMergeCode m).toStabCode.codeSpace) :
     ∃ Φ ∈ (smoothGrownCode m).codeSpace,
       seamProjX m s *ᵥ ψ =
-        joint (Pauli.toMatrix (smoothSeamFrame m s) *ᵥ Φ)
+        tensorSum (Pauli.toMatrix (smoothSeamFrame m s) *ᵥ Φ)
           (Clifford.transversalH (Fin m) *ᵥ ancKet s) := by
   rw [← span_transversalH_cosetState_eq_codeSpace] at hψ
   induction hψ using Submodule.span_induction with
@@ -372,17 +372,17 @@ theorem seamProjX_mulVec_smoothMerge_codeSpace (s : Fin m → F2)
         ← Matrix.star_eq_conjTranspose, (Matrix.mem_unitaryGroup_iff').1 hU, Matrix.mul_one,
         ← Matrix.mulVec_mulVec,
         CSSCode.seamProj_mulVec_cosetState_eq_zero (C := (surfaceMergeCode m).dual) _ _ _ h,
-        Matrix.mulVec_zero, Matrix.mulVec_zero, AncillaMeas.joint_zero_left]
+        Matrix.mulVec_zero, Matrix.mulVec_zero, tensorSum_zero_left]
   | zero => exact ⟨0, Submodule.zero_mem _, by
-      rw [Matrix.mulVec_zero, Matrix.mulVec_zero, AncillaMeas.joint_zero_left]⟩
+      rw [Matrix.mulVec_zero, Matrix.mulVec_zero, tensorSum_zero_left]⟩
   | add x y _ _ hx hy =>
     obtain ⟨Φx, hΦx, ex⟩ := hx
     obtain ⟨Φy, hΦy, ey⟩ := hy
     exact ⟨Φx + Φy, Submodule.add_mem _ hΦx hΦy, by
-      rw [Matrix.mulVec_add, ex, ey, Matrix.mulVec_add, AncillaMeas.joint_add_left]⟩
+      rw [Matrix.mulVec_add, ex, ey, Matrix.mulVec_add, tensorSum_add_left]⟩
   | smul c x _ hx =>
     obtain ⟨Φ, hΦ, e⟩ := hx
     exact ⟨c • Φ, Submodule.smul_mem _ c hΦ, by
-      rw [Matrix.mulVec_smul, e, Matrix.mulVec_smul, AncillaMeas.joint_smul_left]⟩
+      rw [Matrix.mulVec_smul, e, Matrix.mulVec_smul, tensorSum_smul_left]⟩
 
 end LatticeSurgery

@@ -714,31 +714,25 @@ theorem card_cells_le (s : F.S) : #(F.cells s) ≤ 30 := by
             · exact mem_image.mpr ⟨.inr i, mem_univ _, rfl⟩
       _ ≤ 30 := card_image_le.trans (by simp)
 
-/-- The position of a slot in the order of the rounds. -/
-noncomputable def idx (s : F.S) : ℕ := (Fintype.equivFin F.S s).val
-
-/-- The position of a slot is less than the number of slots. -/
-theorem idx_lt (s : F.S) : F.idx s < Fintype.card F.S := (Fintype.equivFin F.S s).isLt
-
-/-- The ranks of the round of a slot `s` lie in `[2 idx s, 2 idx s + 2)`. -/
+/-- The ranks of the round of a slot `s` lie in `[2 index s, 2 index s + 2)`. -/
 theorem drk_mem_blockProg {s : F.S} {x : F.DL × Op F.DQ} (hx : x ∈ F.blockProg s) :
-    F.idx s * 2 ≤ F.drk x.1 ∧ F.drk x.1 < (F.idx s + 1) * 2 := by
+    Fintype.index s * 2 ≤ F.drk x.1 ∧ F.drk x.1 < (Fintype.index s + 1) * 2 := by
   rcases s with y | a <;> simp only [blockProg, List.mem_map] at hx <;>
     obtain ⟨⟨l, op⟩, -, rfl⟩ := hx
-  · simp only [drk, idx]
+  · simp only [drk, Fintype.index]
     omega
   · have := aStage_le_one l
-    simp only [drk, idx]
+    simp only [drk, Fintype.index]
     omega
 
 /-- The rounds are in the order of their ranks. -/
 theorem sorted_rounds :
     (F.blocks.flatMap F.blockProg).Pairwise fun x y => F.drk x.1 ≤ F.drk y.1 := by
-  refine DistillTower.pairwise_flatMap_blocks F.blocks F.blockProg (fun x => F.drk x.1) F.idx 2
-    ?_ (fun s _ => ?_) fun s _ x hx => F.drk_mem_blockProg hx
+  refine DistillTower.pairwise_flatMap_blocks F.blocks F.blockProg (fun x => F.drk x.1)
+    Fintype.index 2 ?_ (fun s _ => ?_) fun s _ x hx => F.drk_mem_blockProg hx
   · rw [blocks, List.pairwise_map]
     refine (List.pairwise_lt_finRange _).imp fun {i j} h => ?_
-    simpa [idx] using h
+    simpa [Fintype.index] using h
   · rcases s with y | a <;> rw [blockProg, List.pairwise_map]
     · exact List.pairwise_of_forall fun _ _ => le_rfl
     · exact sorted_aProg.imp fun h => by simp only [drk]; omega
@@ -1259,7 +1253,9 @@ theorem WF.distill {F : FCirc Out} (hF : F.WF) : F.distill.WF where
     obtain ⟨s, -, hs⟩ := List.mem_flatMap.mp hx
     obtain ⟨y₀, -, rfl⟩ := List.mem_map.mp hy
     have h1 := (F.drk_mem_blockProg hs).2
-    have h2 : (F.idx s + 1) * 2 ≤ 2 * Fintype.card F.S := by have := F.idx_lt s; omega
+    have h2 : (Fintype.index s + 1) * 2 ≤ 2 * Fintype.card F.S := by
+      have := Fintype.index_lt_card s
+      omega
     change F.drk x.1 ≤ F.rk y₀.1 + 2 * Fintype.card F.S
     omega
   causal f r r' l h := by
@@ -1267,12 +1263,12 @@ theorem WF.distill {F : FCirc Out} (hF : F.WF) : F.distill.WF where
     replace h : ∀ j : F.DL, F.drk j < F.drk l → r j = r' j := h
     have hround : ∀ x, F.drk (.inr x) < 2 * Fintype.card F.S := by
       rintro (⟨y, l⟩ | ⟨a, l⟩)
-      · have := F.idx_lt (.inl y)
-        change 2 * F.idx (.inl y) < _
+      · have := Fintype.index_lt_card (α := F.S) (.inl y)
+        change 2 * Fintype.index (α := F.S) (.inl y) < _
         omega
-      · have := F.idx_lt (.inr a)
+      · have := Fintype.index_lt_card (α := F.S) (.inr a)
         have := aStage_le_one l
-        change 2 * F.idx (.inr a) + aStage l < _
+        change 2 * Fintype.index (α := F.S) (.inr a) + aStage l < _
         omega
     rcases l with l | (⟨y, l⟩ | ⟨a, l⟩)
     · have hr : ∀ x, r (.inr x) = r' (.inr x) := fun x =>
@@ -1284,7 +1280,8 @@ theorem WF.distill {F : FCirc Out} (hF : F.WF) : F.distill.WF where
       exact hF.causal _ _ _ l fun j hj => h (.inl j) (Nat.add_lt_add_right hj _)
     · rfl
     · cases l <;> simp only [dbas, aBas]
-      exact h _ (show 2 * F.idx (.inr a) + 0 < 2 * F.idx (.inr a) + 1 by omega)
+      exact h _ (show 2 * Fintype.index (α := F.S) (.inr a) + 0 <
+        2 * Fintype.index (α := F.S) (.inr a) + 1 by omega)
   fresh q hq := by
     change BS5Inj.FirstPrep F.dprog q
     have hR : BS5Inj.FirstPrep (F.blocks.flatMap F.blockProg) q :=

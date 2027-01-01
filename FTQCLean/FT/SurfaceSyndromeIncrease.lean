@@ -15,6 +15,7 @@ normalized growth process, on every draw including failed ones.
 -/
 
 open Finset Matrix ManyBody QuantumCircuit
+open HGP.OpenPatch (Qubit)
 open ZFrame SurfaceComputation
 open LatticeSurgery.Seam.Persistent (shift)
 open Toric.Extraction (sign_add)
@@ -34,10 +35,10 @@ noncomputable def plan (k : ℕ) : Plan (Layout.Increase k) :=
   ((rectRound (k + 2) (k + 1)).series (k + 1)).sum
     ((rectRound (k + 2) (k + 2)).series (k + 1))
 
-def a : Ledger (RQ (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (RX (k + 2) (k + 1)) (k + 1) :=
+def a : Ledger (Qubit (k + 2) (k + 1)) (RZ (k + 2) (k + 1)) (RX (k + 2) (k + 1)) (k + 1) :=
   f ∘ Sum.inl
 
-def b : Ledger (RQ (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (RX (k + 2) (k + 2)) (k + 1) :=
+def b : Ledger (Qubit (k + 2) (k + 2)) (RZ (k + 2) (k + 2)) (RX (k + 2) (k + 2)) (k + 1) :=
   f ∘ Sum.inr
 
 noncomputable def lines : Expansion.Lines k where

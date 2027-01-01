@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Matrix.FinTwo
 import Mathlib
 
 /-!
@@ -57,32 +58,24 @@ namespace GHZDoubleCheckT
 
 variable {ω : ℂ}
 
-/-- The phase gate `T = diag(1, ω)`; the lemmas take `ω² = i` and `ω̄ ω = 1`. -/
-def tM (ω : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, ω]
-/-- The phase gate `S = diag(1, i)`. -/
-def sM : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, I]
-/-- The Pauli matrix `X`. -/
-def xM : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
-/-- The Pauli matrix `Z`. -/
-def zM : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]
-/-- The Pauli matrix `Y`. -/
-def yM : Matrix (Fin 2) (Fin 2) ℂ := !![0, -I; I, 0]
 /-- `H_XY = T X T†`, the matrix with off-diagonal entries `ω̄` and `ω`. -/
 def hxyM (ω : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := !![0, conj ω; ω, 0]
 
 /-- `T² = S` (GSJ, arXiv:2409.17595, §3). -/
-theorem tM_mul_tM (hω : ω ^ 2 = I) : tM ω * tM ω = sM := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [tM, sM, ← hω, sq]
+theorem tM_mul_tM (hω : ω ^ 2 = I) : Matrix.diagPhase ω * Matrix.diagPhase ω
+    = Matrix.diagPhase Complex.I := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.diagPhase, ← hω, sq]
 
 /-- `T = T† S`. -/
-theorem tM_eq (hω : ω ^ 2 = I) (hu : conj ω * ω = 1) : tM ω = (tM ω)ᴴ * sM := by
+theorem tM_eq (hω : ω ^ 2 = I) (hu : conj ω * ω = 1) :
+    Matrix.diagPhase ω = (Matrix.diagPhase ω)ᴴ * (Matrix.diagPhase Complex.I) := by
   have h : conj ω * (ω * ω) = ω := by rw [← mul_assoc, hu, one_mul]
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [tM, sM, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, ← hω, sq, h]
+    simp [Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, ← hω, sq, h]
 
 /-- `T† = S† T`. -/
 theorem conjTranspose_tM_eq (hω : ω ^ 2 = I) (hu : conj ω * ω = 1) :
-    (tM ω)ᴴ = sMᴴ * tM ω := by
+    (Matrix.diagPhase ω)ᴴ = (Matrix.diagPhase Complex.I)ᴴ * Matrix.diagPhase ω := by
   conv_lhs => rw [tM_eq hω hu]
   rw [conjTranspose_mul, conjTranspose_conjTranspose]
 
@@ -91,30 +84,40 @@ Applied qubitwise, the `T` form of the double check (arXiv:2409.17595, figure
 `cat-check-d3`) is its Clifford proxy conjugated by the transversal `T`. -/
 theorem conj_eq_conj_proxy (hω : ω ^ 2 = I) (hu : conj ω * ω = 1)
     (K : Matrix (Fin 2) (Fin 2) ℂ) :
-    tM ω * K * (tM ω)ᴴ = (tM ω)ᴴ * (sM * K * sMᴴ) * tM ω := by
-  calc tM ω * K * (tM ω)ᴴ = (tM ω)ᴴ * sM * K * (sMᴴ * tM ω) := by
+    Matrix.diagPhase ω * K * (Matrix.diagPhase ω)ᴴ
+      = (Matrix.diagPhase ω)ᴴ * ((Matrix.diagPhase Complex.I) * K * (Matrix.diagPhase Complex.I)ᴴ)
+        * Matrix.diagPhase ω := by
+  calc Matrix.diagPhase ω * K * (Matrix.diagPhase ω)ᴴ
+    = (Matrix.diagPhase ω)ᴴ * (Matrix.diagPhase Complex.I) * K * ((Matrix.diagPhase Complex.I)ᴴ
+      * Matrix.diagPhase ω) := by
         rw [← tM_eq hω hu, ← conjTranspose_tM_eq hω hu]
     _ = _ := by simp only [Matrix.mul_assoc]
 
 /-- `T X T† = H_XY`. -/
-theorem tM_mul_xM_mul_conjTranspose : tM ω * xM * (tM ω)ᴴ = hxyM ω := by
+theorem tM_mul_xM_mul_conjTranspose : Matrix.diagPhase ω * FinTwo.pauliX * (Matrix.diagPhase ω)ᴴ
+    = hxyM ω := by
   ext i j; fin_cases i <;> fin_cases j <;> 
-    simp [tM, xM, hxyM, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply]
+    simp [Matrix.diagPhase, FinTwo.pauliX_eq, hxyM, Matrix.mul_apply, Fin.sum_univ_two,
+      conjTranspose_apply]
 
 /-- `H_XY = ω̄ ((1 + i)/2 · X + (1 − i)/2 · Z X)`: the image of a Pauli `X` fault under
 conjugation by `T` is a superposition of two Pauli operators. -/
 theorem hxyM_eq (hω : ω ^ 2 = I) (hu : conj ω * ω = 1) :
-    hxyM ω = conj ω • ((((1 + I) / 2 : ℂ)) • xM + (((1 - I) / 2 : ℂ)) • (zM * xM)) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [hxyM, xM, zM]
+    hxyM ω = conj ω • ((((1 + I) / 2 : ℂ)) • FinTwo.pauliX + (
+      ((1 - I) / 2 : ℂ)) • (FinTwo.pauliZ * FinTwo.pauliX)) := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [hxyM, FinTwo.pauliX_eq,
+    FinTwo.pauliZ_eq]
   · ring
   · linear_combination (conj ω) * hω - ω * hu
 
 /-- `T H_XY T† = Y`: the observable `H_XY` of the `T` circuit corresponds to the proxy's `Y`. -/
-theorem tM_conj_hxyM (hω : ω ^ 2 = I) : tM ω * hxyM ω * (tM ω)ᴴ = yM := by
+theorem tM_conj_hxyM (hω : ω ^ 2 = I) : Matrix.diagPhase ω * hxyM ω * (Matrix.diagPhase ω)ᴴ
+    = FinTwo.pauliY := by
   have h1 : ω * ω = I := by rw [← sq, hω]
   have h2 : conj ω * conj ω = -I := by
     rw [← map_mul, h1, conj_I]
   ext i j; fin_cases i <;> fin_cases j <;> 
-    simp [tM, hxyM, yM, Matrix.mul_apply, Fin.sum_univ_two, conjTranspose_apply, h1, h2]
+    simp [Matrix.diagPhase, hxyM, FinTwo.pauliY_eq, Matrix.mul_apply, Fin.sum_univ_two,
+      conjTranspose_apply, h1, h2]
 
 end GHZDoubleCheckT

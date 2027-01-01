@@ -196,10 +196,10 @@ theorem indicator_dotProduct_eq_zero_of_potential {L : ℕ} (x : M.Edge → F2)
     (hpot : ∀ a e, t a (M.ends e).1 + t a (M.ends e).2 + 2 ≤ L →
       x e = f a (M.ends e).1 + f a (M.ends e).2)
     {C : Finset M.Edge} (hC : M.IsSimpleLoop C) (hCL : C.card < L) :
-    indicator C ⬝ᵥ x = 0 := by
+    F2.indicator C ⬝ᵥ x = 0 := by
   obtain ⟨a, ha⟩ := M.exists_potential_bound_of_isSimpleLoop t ht0 hlip hC
-  have hdot : indicator C ⬝ᵥ x = ∑ e ∈ C, x e := by
-    simp only [dotProduct, indicator, ite_mul, one_mul, zero_mul]
+  have hdot : F2.indicator C ⬝ᵥ x = ∑ e ∈ C, x e := by
+    simp only [dotProduct, F2.indicator, ite_mul, one_mul, zero_mul]
     rw [Finset.sum_ite_mem, univ_inter]
   have hmark : ∀ e ∈ C, x e = f a ⬝ᵥ LabelledCycles.edgeMark M.ends e := by
     intro e he
@@ -266,8 +266,8 @@ about darts, decidable for an explicit map. -/
 theorem le_zDistance_of_dartPotential {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ}
     (S Z : κ → Finset D)
     (hZ : ∀ j, ∀ d ∈ Z j, M.α d ∉ Z j)
-    (hx : ∀ i, M.faceCheck *ᵥ indicator (M.edgesOf (S i)) = 0)
-    (hz : ∀ j, M.starCheck *ᵥ indicator (M.edgesOf (Z j)) = 0)
+    (hx : ∀ i, M.faceCheck *ᵥ F2.indicator (M.edgesOf (S i)) = 0)
+    (hz : ∀ j, M.starCheck *ᵥ F2.indicator (M.edgesOf (Z j)) = 0)
     (hzx : ∀ i j, (∑ d ∈ Z j, if d ∈ S i ∨ M.α d ∈ S i then (1 : F2) else 0) =
       if i = j then 1 else 0)
     (hk : M.code.toStabCode.numLogical = Fintype.card κ)
@@ -283,13 +283,13 @@ theorem le_zDistance_of_dartPotential {κ : Type*} [Fintype κ] [DecidableEq κ]
     M.vid_out_orbit vid hvid _
   have hends2 : ∀ e : M.Edge, vid (M.ends e).2.out = vid (M.α e.out) := fun e ↦
     M.vid_out_orbit vid hvid _
-  have hxe : ∀ i (e : M.Edge), indicator (M.edgesOf (S i)) e = X i e.out := by
+  have hxe : ∀ i (e : M.Edge), F2.indicator (M.edgesOf (S i)) e = X i e.out := by
     intro i e
     conv_lhs => rw [← Quotient.out_eq e]
     rw [hX]
-    simp only [indicator, M.mem_edgesOf]
-  refine M.le_zDistance_of_potential (fun i ↦ indicator (M.edgesOf (S i)))
-    (fun j ↦ indicator (M.edgesOf (Z j))) hx hz ?_ hk
+    simp only [F2.indicator, M.mem_edgesOf]
+  refine M.le_zDistance_of_potential (fun i ↦ F2.indicator (M.edgesOf (S i)))
+    (fun j ↦ F2.indicator (M.edgesOf (Z j))) hx hz ?_ hk
     (fun a v ↦ T (vid a.out) (vid v.out)) (fun a v ↦ F (vid a.out) (vid v.out))
     (fun a ↦ ht0 _) (fun a e ↦ ?_) (fun a e h i ↦ ?_)
   · intro i j

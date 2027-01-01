@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Coding.ChannelCoding
 import FTQCLean.FT.ConstantOverheadTeleport
 import FTQCLean.FT.ConstantOverhead
 
@@ -22,14 +23,14 @@ except with probability `N (2 Peierls + 2 δ)`.
 
 ## Laws of random sets
 
-* `mapLaw f μ`: the law of the set `f x` when `x` has law `μ`; `unionLaw w₁ w₂`: the law of the
+* `fiberWeight f μ`: the law of the set `f x` when `x` has law `μ`; `unionLaw w₁ w₂`: the law of the
   union of two independent random sets; `prodW μ ν`: the product weight.
 * `isLocalStochastic_unionLaw`: **the union of two independent local stochastic sets is local
   stochastic with the sum of the rates** (`∏ (p₁ + p₂) = ∑_{T ⊆ S} ∏_T p₁ ∏_{S \ T} p₂`).
-* `isLocalStochastic_mapLaw_restrict`: the restriction of a local stochastic set to a subset of
+* `isLocalStochastic_fiberWeight_restrict`: the restriction of a local stochastic set to a subset of
   the locations (one block of a two-block ancilla) is local stochastic.
-* `mapLaw_prodW_union`, `mapLaw_prodW_fst`, `mapLaw_prodW_snd`, `mapLaw_comp`,
-  `mapLaw_prodWeight_two`, `mapLaw_prodWeight_one`: laws of functions of independent pieces, and
+* `fiberWeight_prodW_union`, `fiberWeight_prodW_fst`, `fiberWeight_prodW_snd`, `fiberWeight_comp`,
+  `fiberWeight_iid_two`, `fiberWeight_iid_one`: laws of functions of independent pieces, and
   the marginals of a product weight over `Fin N`.
 
 ## Factories: local stochastic up to a complete failure
@@ -97,47 +98,12 @@ section Laws
 variable {L L' X Y : Type*} [Fintype L] [DecidableEq L] [Fintype L'] [DecidableEq L']
   [Fintype X] [Fintype Y]
 
-/-- The law of the set `f x` when `x` has the law `μ`. -/
-noncomputable def mapLaw (f : X → Finset L) (μ : X → ℝ) (Φ : Finset L) : ℝ :=
-  ∑ x, if f x = Φ then μ x else 0
-
 /-- The product of two weights: two independent random variables. -/
 def prodW (μ : X → ℝ) (ν : Y → ℝ) (z : X × Y) : ℝ := μ z.1 * ν z.2
 
 /-- The law of the union of two independent random sets. -/
 noncomputable def unionLaw (w₁ w₂ : Finset L → ℝ) : Finset L → ℝ :=
-  mapLaw (fun z : Finset L × Finset L => z.1 ∪ z.2) (prodW w₁ w₂)
-
-/-- The probability of an event of the image is computed on the variable. -/
-theorem sum_mapLaw_filter (f : X → Finset L) (μ : X → ℝ) (P : Finset L → Prop)
-    [DecidablePred P] : ∑ Φ with P Φ, mapLaw f μ Φ = ∑ x with P (f x), μ x := by
-  unfold mapLaw
-  rw [sum_comm, sum_filter]
-  refine sum_congr rfl fun x _ => ?_
-  rw [sum_ite_eq]
-  simp only [mem_filter, mem_univ, true_and]
-
-theorem sum_mapLaw (f : X → Finset L) (μ : X → ℝ) : ∑ Φ, mapLaw f μ Φ = ∑ x, μ x := by
-  have h := sum_mapLaw_filter f μ (fun _ => True)
-  rwa [filter_true_of_mem fun _ _ => trivial, filter_true_of_mem fun _ _ => trivial] at h
-
-omit [Fintype L] in
-theorem mapLaw_nonneg {f : X → Finset L} {μ : X → ℝ} (hμ : ∀ x, 0 ≤ μ x) (Φ : Finset L) :
-    0 ≤ mapLaw f μ Φ :=
-  sum_nonneg fun x _ => by split_ifs; exacts [hμ x, le_rfl]
-
-omit [Fintype L] in
-theorem mapLaw_mono {f : X → Finset L} {μ μ' : X → ℝ} (h : ∀ x, μ x ≤ μ' x) (Φ : Finset L) :
-    mapLaw f μ Φ ≤ mapLaw f μ' Φ :=
-  sum_le_sum fun x _ => by split_ifs; exacts [h x, le_rfl]
-
-omit [Fintype L] in
-theorem mapLaw_add (f : X → Finset L) (μ μ' : X → ℝ) :
-    mapLaw f (μ + μ') = mapLaw f μ + mapLaw f μ' := by
-  funext Φ
-  simp only [mapLaw, Pi.add_apply, ← sum_add_distrib]
-  refine sum_congr rfl fun x _ => ?_
-  split_ifs <;> simp
+  fiberWeight (fun z : Finset L × Finset L => z.1 ∪ z.2) (prodW w₁ w₂)
 
 omit [Fintype X] [Fintype Y] in
 theorem prodW_nonneg {μ : X → ℝ} {ν : Y → ℝ} (hμ : ∀ x, 0 ≤ μ x) (hν : ∀ y, 0 ≤ ν y)
@@ -150,16 +116,16 @@ theorem sum_prodW (μ : X → ℝ) (ν : Y → ℝ) : ∑ z, prodW μ ν z = (�
 /-- The probability of an event of the union is computed on the two sets. -/
 theorem sum_unionLaw_filter (w₁ w₂ : Finset L → ℝ) (P : Finset L → Prop) [DecidablePred P] :
     ∑ Φ with P Φ, unionLaw w₁ w₂ Φ = ∑ A, ∑ B, if P (A ∪ B) then w₁ A * w₂ B else 0 := by
-  rw [unionLaw, sum_mapLaw_filter, sum_filter, Fintype.sum_prod_type]
+  rw [unionLaw, sum_fiberWeight_filter, sum_filter, Fintype.sum_prod_type]
   rfl
 
 theorem sum_unionLaw (w₁ w₂ : Finset L → ℝ) :
     ∑ Φ, unionLaw w₁ w₂ Φ = (∑ A, w₁ A) * ∑ B, w₂ B := by
-  rw [unionLaw, sum_mapLaw, sum_prodW]
+  rw [unionLaw, sum_fiberWeight, sum_prodW]
 
 theorem unionLaw_nonneg {w₁ w₂ : Finset L → ℝ} (h₁ : ∀ A, 0 ≤ w₁ A) (h₂ : ∀ B, 0 ≤ w₂ B)
     (Φ : Finset L) : 0 ≤ unionLaw w₁ w₂ Φ :=
-  mapLaw_nonneg (prodW_nonneg h₁ h₂) Φ
+  fiberWeight_nonneg (prodW_nonneg h₁ h₂) Φ
 
 /-- **The union of two independent local stochastic sets is local stochastic, with the sum of
 the rates.** All of `S` is covered by `A ∪ B` only if some `T ⊆ S` lies in `A` and `S \ T` in `B`,
@@ -205,14 +171,14 @@ theorem isLocalStochastic_unionLaw {w₁ w₂ : Finset L → ℝ} {p₁ p₂ : L
 
 /-- The law of the union of two functions of independent variables is the union law of their
 laws. -/
-theorem mapLaw_prodW_union (f : X → Finset L) (g : Y → Finset L) (μ : X → ℝ) (ν : Y → ℝ) :
-    mapLaw (fun z : X × Y => f z.1 ∪ g z.2) (prodW μ ν) =
-      unionLaw (mapLaw f μ) (mapLaw g ν) := by
+theorem fiberWeight_prodW_union (f : X → Finset L) (g : Y → Finset L) (μ : X → ℝ) (ν : Y → ℝ) :
+    fiberWeight (fun z : X × Y => f z.1 ∪ g z.2) (prodW μ ν) =
+      unionLaw (fiberWeight f μ) (fiberWeight g ν) := by
   funext Φ
-  have hprod : ∀ A B : Finset L, mapLaw f μ A * mapLaw g ν B = ∑ z : X × Y,
+  have hprod : ∀ A B : Finset L, fiberWeight f μ A * fiberWeight g ν B = ∑ z : X × Y,
       (if f z.1 = A then μ z.1 else 0) * (if g z.2 = B then ν z.2 else 0) := by
     intro A B
-    rw [mapLaw, mapLaw, sum_mul_sum, Fintype.sum_prod_type]
+    rw [fiberWeight_apply, fiberWeight_apply, sum_mul_sum, Fintype.sum_prod_type]
   have hk : ∀ z : X × Y, ∑ w : Finset L × Finset L, (if w.1 ∪ w.2 = Φ then
       (if f z.1 = w.1 then μ z.1 else 0) * (if g z.2 = w.2 then ν z.2 else 0) else 0) =
       if f z.1 ∪ g z.2 = Φ then prodW μ ν z else 0 := by
@@ -225,17 +191,16 @@ theorem mapLaw_prodW_union (f : X → Finset L) (g : Y → Finset L) (μ : X →
         · exact absurd (Prod.ext h1.symm h2.symm) hw
         · simp [h2]
       · simp [h1]
-  calc mapLaw (fun z : X × Y => f z.1 ∪ g z.2) (prodW μ ν) Φ
-      = ∑ z : X × Y, if f z.1 ∪ g z.2 = Φ then prodW μ ν z else 0 := rfl
+  calc fiberWeight (fun z : X × Y => f z.1 ∪ g z.2) (prodW μ ν) Φ
+      = ∑ z : X × Y, if f z.1 ∪ g z.2 = Φ then prodW μ ν z else 0 := fiberWeight_apply _ _ _
     _ = ∑ z : X × Y, ∑ w : Finset L × Finset L, (if w.1 ∪ w.2 = Φ then
           (if f z.1 = w.1 then μ z.1 else 0) * (if g z.2 = w.2 then ν z.2 else 0) else 0) :=
         sum_congr rfl fun z _ => (hk z).symm
     _ = ∑ w : Finset L × Finset L, ∑ z : X × Y, (if w.1 ∪ w.2 = Φ then
           (if f z.1 = w.1 then μ z.1 else 0) * (if g z.2 = w.2 then ν z.2 else 0) else 0) :=
         sum_comm
-    _ = unionLaw (mapLaw f μ) (mapLaw g ν) Φ := by
-        change _ = ∑ w : Finset L × Finset L,
-          if w.1 ∪ w.2 = Φ then prodW (mapLaw f μ) (mapLaw g ν) w else 0
+    _ = unionLaw (fiberWeight f μ) (fiberWeight g ν) Φ := by
+        rw [unionLaw, fiberWeight_apply]
         refine sum_congr rfl fun w _ => ?_
         split_ifs
         · rw [prodW, hprod]
@@ -243,10 +208,10 @@ theorem mapLaw_prodW_union (f : X → Finset L) (g : Y → Finset L) (μ : X →
 
 omit [Fintype L] in
 /-- The law of a function of the first of two independent variables. -/
-theorem mapLaw_prodW_fst (f : X → Finset L) (μ : X → ℝ) {ν : Y → ℝ} (hν : ∑ y, ν y = 1) :
-    mapLaw (fun z : X × Y => f z.1) (prodW μ ν) = mapLaw f μ := by
+theorem fiberWeight_prodW_fst (f : X → Finset L) (μ : X → ℝ) {ν : Y → ℝ} (hν : ∑ y, ν y = 1) :
+    fiberWeight (fun z : X × Y => f z.1) (prodW μ ν) = fiberWeight f μ := by
   funext Φ
-  unfold mapLaw prodW
+  simp only [fiberWeight_apply, prodW]
   rw [Fintype.sum_prod_type]
   refine sum_congr rfl fun x _ => ?_
   split_ifs
@@ -255,40 +220,15 @@ theorem mapLaw_prodW_fst (f : X → Finset L) (μ : X → ℝ) {ν : Y → ℝ} 
 
 omit [Fintype L] in
 /-- The law of a function of the second of two independent variables. -/
-theorem mapLaw_prodW_snd (g : Y → Finset L) {μ : X → ℝ} (ν : Y → ℝ) (hμ : ∑ x, μ x = 1) :
-    mapLaw (fun z : X × Y => g z.2) (prodW μ ν) = mapLaw g ν := by
+theorem fiberWeight_prodW_snd (g : Y → Finset L) {μ : X → ℝ} (ν : Y → ℝ) (hμ : ∑ x, μ x = 1) :
+    fiberWeight (fun z : X × Y => g z.2) (prodW μ ν) = fiberWeight g ν := by
   funext Φ
-  unfold mapLaw prodW
+  simp only [fiberWeight_apply, prodW]
   rw [Fintype.sum_prod_type, sum_comm]
   refine sum_congr rfl fun y _ => ?_
   split_ifs
   · simp only [← sum_mul, hμ, one_mul]
   · simp
-
-/-- The law of the identity. -/
-theorem mapLaw_id (w : Finset L → ℝ) : mapLaw id w = w := by
-  funext Φ
-  unfold mapLaw
-  rw [Fintype.sum_eq_single Φ (fun A hA => by simp [hA])]
-  simp
-
-omit [Fintype L'] in
-/-- Laws compose. -/
-theorem mapLaw_comp (f : X → Finset L) (g : Finset L → Finset L') (μ : X → ℝ) :
-    mapLaw g (mapLaw f μ) = mapLaw (g ∘ f) μ := by
-  funext Φ
-  unfold mapLaw
-  have hk : ∀ x, ∑ A : Finset L, (if g A = Φ then (if f x = A then μ x else 0) else 0) =
-      if g (f x) = Φ then μ x else 0 := by
-    intro x
-    rw [Fintype.sum_eq_single (f x) (fun A hA => by simp [Ne.symm hA])]
-    simp
-  calc ∑ A : Finset L, (if g A = Φ then ∑ x, (if f x = A then μ x else 0) else 0)
-      = ∑ A : Finset L, ∑ x, (if g A = Φ then (if f x = A then μ x else 0) else 0) := by
-        refine sum_congr rfl fun A _ => ?_
-        split_ifs <;> simp
-    _ = ∑ x, ∑ A : Finset L, (if g A = Φ then (if f x = A then μ x else 0) else 0) := sum_comm
-    _ = ∑ x, (if (g ∘ f) x = Φ then μ x else 0) := sum_congr rfl fun x _ => hk x
 
 /-- The restriction of a set of locations of `L` to the locations `e l'`, `l' : L'`. -/
 def restrict (e : L' → L) (Φ : Finset L) : Finset L' := univ.filter fun l' => e l' ∈ Φ
@@ -308,13 +248,13 @@ theorem subset_restrict_iff {e : L' → L} {S : Finset L'} {Φ : Finset L} :
     exact mem_filter.2 ⟨mem_univ _, h (mem_image_of_mem e hl')⟩
 
 /-- **Restriction preserves local stochasticity** (one block of a two-block ancilla). -/
-theorem isLocalStochastic_mapLaw_restrict {w : Finset L → ℝ} {p : L → ℝ}
+theorem isLocalStochastic_fiberWeight_restrict {w : Finset L → ℝ} {p : L → ℝ}
     (h : IsLocalStochastic w p) {e : L' → L} (he : Function.Injective e) :
-    IsLocalStochastic (mapLaw (restrict e) w) (fun l' => p (e l')) where
-  nonneg := mapLaw_nonneg h.nonneg
-  sum_eq_one := by rw [sum_mapLaw, h.sum_eq_one]
+    IsLocalStochastic (fiberWeight (restrict e) w) (fun l' => p (e l')) where
+  nonneg := fiberWeight_nonneg h.nonneg
+  sum_eq_one := by rw [sum_fiberWeight, h.sum_eq_one]
   sum_superset_le S := by
-    rw [sum_mapLaw_filter]
+    rw [sum_fiberWeight_filter]
     calc ∑ Φ with S ⊆ restrict e Φ, w Φ = ∑ Φ with S.image e ⊆ Φ, w Φ := by
           refine sum_congr ?_ fun _ _ => rfl
           ext Φ
@@ -324,28 +264,21 @@ theorem isLocalStochastic_mapLaw_restrict {w : Finset L → ℝ} {p : L → ℝ}
 
 /-! ### Products over the steps of a computation -/
 
-/-- The product weight of `N` independent copies of a variable of law `ν`. -/
-def prodWeight {N : ℕ} (ν : X → ℝ) (ω : Fin N → X) : ℝ := ∏ t, ν (ω t)
-
-omit [Fintype X] in
-theorem prodWeight_nonneg {N : ℕ} {ν : X → ℝ} (hν : ∀ x, 0 ≤ ν x) (ω : Fin N → X) :
-    0 ≤ prodWeight ν ω :=
-  prod_nonneg fun t _ => hν (ω t)
-
 /-- The sum of a function of two distinct coordinates against a product weight. -/
-theorem sum_prodWeight_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
+theorem sum_iid_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     {i j : Fin N} (hij : i ≠ j) (F : X → X → ℝ) :
-    ∑ ω : Fin N → X, F (ω i) (ω j) * prodWeight ν ω = ∑ a, ∑ b, F a b * (ν a * ν b) := by
+    ∑ ω : Fin N → X, F (ω i) (ω j) * DiscreteEntropy.iid ν ω = ∑ a, ∑ b, F a b * (ν a * ν b) := by
   classical
-  have hab : ∀ a b, ∑ ω : Fin N → X, (if ω i = a ∧ ω j = b then 1 else 0) * prodWeight ν ω =
+  have hab : ∀ a b, ∑ ω : Fin N → X, (if ω i = a ∧ ω j = b then 1 else 0) * DiscreteEntropy.iid ν ω
+      =
       ν a * ν b := by
     intro a b
     set g : Fin N → X → ℝ := fun t x => ν x * (if t = i then (if x = a then 1 else 0) else 1) *
       (if t = j then (if x = b then 1 else 0) else 1)
-    have h1 : ∀ ω : Fin N → X, (if ω i = a ∧ ω j = b then 1 else 0) * prodWeight ν ω =
+    have h1 : ∀ ω : Fin N → X, (if ω i = a ∧ ω j = b then 1 else 0) * DiscreteEntropy.iid ν ω =
         ∏ t, g t (ω t) := by
       intro ω
-      simp only [g, prodWeight, prod_mul_distrib]
+      simp only [g, DiscreteEntropy.iid, prod_mul_distrib]
       rw [prod_ite_eq' univ i, prod_ite_eq' univ j]
       simp only [mem_univ, ite_true]
       by_cases ha : ω i = a <;> by_cases hb : ω j = b <;> simp [ha, hb, mul_comm]
@@ -368,15 +301,15 @@ theorem sum_prodWeight_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
       · simp [hti]
     rw [prod_congr rfl fun t _ => h3 t, prod_mul_distrib, prod_ite_eq' univ i, prod_ite_eq' univ j]
     simp
-  calc ∑ ω : Fin N → X, F (ω i) (ω j) * prodWeight ν ω
+  calc ∑ ω : Fin N → X, F (ω i) (ω j) * DiscreteEntropy.iid ν ω
       = ∑ ω : Fin N → X, ∑ a, ∑ b,
-          F a b * ((if ω i = a ∧ ω j = b then 1 else 0) * prodWeight ν ω) := by
+          F a b * ((if ω i = a ∧ ω j = b then 1 else 0) * DiscreteEntropy.iid ν ω) := by
         refine sum_congr rfl fun ω _ => ?_
         rw [Fintype.sum_eq_single (ω i) (fun a ha => sum_eq_zero fun b _ => by
           simp [Ne.symm ha]), Fintype.sum_eq_single (ω j) (fun b hb => by simp [Ne.symm hb])]
         simp
     _ = ∑ a, ∑ b, F a b * ∑ ω : Fin N → X,
-          (if ω i = a ∧ ω j = b then 1 else 0) * prodWeight ν ω := by
+          (if ω i = a ∧ ω j = b then 1 else 0) * DiscreteEntropy.iid ν ω := by
         rw [sum_comm]
         refine sum_congr rfl fun a _ => ?_
         rw [sum_comm]
@@ -385,17 +318,17 @@ theorem sum_prodWeight_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     _ = ∑ a, ∑ b, F a b * (ν a * ν b) := by simp_rw [hab]
 
 /-- The sum of a function of one coordinate against a product weight. -/
-theorem sum_prodWeight_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
+theorem sum_iid_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     (i : Fin N) (F : X → ℝ) :
-    ∑ ω : Fin N → X, F (ω i) * prodWeight ν ω = ∑ a, F a * ν a := by
+    ∑ ω : Fin N → X, F (ω i) * DiscreteEntropy.iid ν ω = ∑ a, F a * ν a := by
   classical
-  have ha : ∀ a, ∑ ω : Fin N → X, (if ω i = a then 1 else 0) * prodWeight ν ω = ν a := by
+  have ha : ∀ a, ∑ ω : Fin N → X, (if ω i = a then 1 else 0) * DiscreteEntropy.iid ν ω = ν a := by
     intro a
     set g : Fin N → X → ℝ := fun t x => ν x * (if t = i then (if x = a then 1 else 0) else 1)
-    have h1 : ∀ ω : Fin N → X, (if ω i = a then 1 else 0) * prodWeight ν ω =
+    have h1 : ∀ ω : Fin N → X, (if ω i = a then 1 else 0) * DiscreteEntropy.iid ν ω =
         ∏ t, g t (ω t) := by
       intro ω
-      simp only [g, prodWeight, prod_mul_distrib]
+      simp only [g, DiscreteEntropy.iid, prod_mul_distrib]
       rw [prod_ite_eq' univ i]
       simp only [mem_univ, ite_true]
       by_cases h : ω i = a <;> simp [h, mul_comm]
@@ -405,12 +338,12 @@ theorem sum_prodWeight_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     rw [sum_congr rfl fun ω _ => h1 ω, ← Fintype.prod_sum, prod_congr rfl fun t _ => h2 t,
       prod_ite_eq' univ i]
     simp
-  calc ∑ ω : Fin N → X, F (ω i) * prodWeight ν ω
-      = ∑ ω : Fin N → X, ∑ a, F a * ((if ω i = a then 1 else 0) * prodWeight ν ω) := by
+  calc ∑ ω : Fin N → X, F (ω i) * DiscreteEntropy.iid ν ω
+      = ∑ ω : Fin N → X, ∑ a, F a * ((if ω i = a then 1 else 0) * DiscreteEntropy.iid ν ω) := by
         refine sum_congr rfl fun ω _ => ?_
         rw [Fintype.sum_eq_single (ω i) (fun a ha => by simp [Ne.symm ha])]
         simp
-    _ = ∑ a, F a * ∑ ω : Fin N → X, (if ω i = a then 1 else 0) * prodWeight ν ω := by
+    _ = ∑ a, F a * ∑ ω : Fin N → X, (if ω i = a then 1 else 0) * DiscreteEntropy.iid ν ω := by
         rw [sum_comm]
         refine sum_congr rfl fun a _ => ?_
         rw [mul_sum]
@@ -418,26 +351,26 @@ theorem sum_prodWeight_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
 
 /-- **The law of a set built from two distinct steps** of a product over the steps: the union
 law of the laws of the two pieces. -/
-theorem mapLaw_prodWeight_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
+theorem fiberWeight_iid_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     {i j : Fin N} (hij : i ≠ j) (f g : X → Finset L) :
-    mapLaw (fun ω : Fin N → X => f (ω i) ∪ g (ω j)) (prodWeight ν) =
-      unionLaw (mapLaw f ν) (mapLaw g ν) := by
-  rw [← mapLaw_prodW_union]
+    fiberWeight (fun ω : Fin N → X => f (ω i) ∪ g (ω j)) (DiscreteEntropy.iid ν) =
+      unionLaw (fiberWeight f ν) (fiberWeight g ν) := by
+  rw [← fiberWeight_prodW_union]
   funext Φ
-  unfold mapLaw
-  have h := sum_prodWeight_two hν hij (fun a b => if f a ∪ g b = Φ then 1 else 0)
+  simp only [fiberWeight_apply]
+  have h := sum_iid_two hν hij (fun a b => if f a ∪ g b = Φ then 1 else 0)
   simp only [ite_mul, one_mul, zero_mul] at h
   rw [h, Fintype.sum_prod_type]
   rfl
 
 omit [Fintype L] in
 /-- The law of a set built from one step of a product over the steps. -/
-theorem mapLaw_prodWeight_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
+theorem fiberWeight_iid_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     (i : Fin N) (f : X → Finset L) :
-    mapLaw (fun ω : Fin N → X => f (ω i)) (prodWeight ν) = mapLaw f ν := by
+    fiberWeight (fun ω : Fin N → X => f (ω i)) (DiscreteEntropy.iid ν) = fiberWeight f ν := by
   funext Φ
-  unfold mapLaw
-  have h := sum_prodWeight_one hν i (fun a => if f a = Φ then 1 else 0)
+  simp only [fiberWeight_apply]
+  have h := sum_iid_one hν i (fun a => if f a = Φ then 1 else 0)
   simp only [ite_mul, one_mul, zero_mul] at h
   exact h
 
@@ -502,32 +435,32 @@ theorem delta_nonneg (h : IsNearLS w p δ) : 0 ≤ δ := by
 
 /-- The image of an `IsNearLS` law under a map preserving local stochasticity. -/
 theorem map {f : Finset L → Finset L'} {q : L' → ℝ}
-    (hf : ∀ v, IsLocalStochastic v p → IsLocalStochastic (mapLaw f v) q)
-    (h : IsNearLS w p δ) : IsNearLS (mapLaw f w) q δ := by
+    (hf : ∀ v, IsLocalStochastic v p → IsLocalStochastic (fiberWeight f v) q)
+    (h : IsNearLS w p δ) : IsNearLS (fiberWeight f w) q δ := by
   obtain ⟨v, d, hv, hd0, hd, hwd⟩ := h.dom
-  refine ⟨mapLaw_nonneg h.nonneg, by rw [sum_mapLaw, h.sum_eq_one], mapLaw f v,
-    mapLaw f d, hf v hv, mapLaw_nonneg hd0, by rwa [sum_mapLaw], fun Φ => ?_⟩
-  have := mapLaw_mono (f := f) (μ := w) (μ' := v + d) (fun Φ => hwd Φ) Φ
-  rwa [mapLaw_add] at this
+  refine ⟨fiberWeight_nonneg h.nonneg, by rw [sum_fiberWeight, h.sum_eq_one], fiberWeight f v,
+    fiberWeight f d, hf v hv, fiberWeight_nonneg hd0, by rwa [sum_fiberWeight], fun Φ => ?_⟩
+  have := fiberWeight_mono (f := f) (w := w) (w' := v + d) (fun Φ => hwd Φ) Φ
+  rwa [fiberWeight_add] at this
 
 end IsNearLS
 
 theorem unionLaw_le {w₁ w₁' w₂ w₂' : Finset L → ℝ} (h₁ : ∀ A, 0 ≤ w₁ A)
     (h₁' : ∀ A, w₁ A ≤ w₁' A) (h₂ : ∀ B, 0 ≤ w₂ B) (h₂' : ∀ B, w₂ B ≤ w₂' B) (Φ : Finset L) :
     unionLaw w₁ w₂ Φ ≤ unionLaw w₁' w₂' Φ :=
-  mapLaw_mono (fun z : Finset L × Finset L =>
+  fiberWeight_mono (fun z : Finset L × Finset L =>
     mul_le_mul (h₁' z.1) (h₂' z.2) (h₂ z.2) ((h₁ z.1).trans (h₁' z.1))) Φ
 
 theorem unionLaw_add_left (f g h : Finset L → ℝ) :
     unionLaw (f + g) h = unionLaw f h + unionLaw g h := by
-  rw [unionLaw, unionLaw, unionLaw, ← mapLaw_add]
+  rw [unionLaw, unionLaw, unionLaw, ← fiberWeight_add]
   congr 1
   funext z
   simp [prodW, add_mul]
 
 theorem unionLaw_add_right (f g h : Finset L → ℝ) :
     unionLaw f (g + h) = unionLaw f g + unionLaw f h := by
-  rw [unionLaw, unionLaw, unionLaw, ← mapLaw_add]
+  rw [unionLaw, unionLaw, unionLaw, ← fiberWeight_add]
   congr 1
   funext z
   simp [prodW, mul_add]
@@ -658,25 +591,26 @@ theorem stepWeight_nonneg (hM : IsLocalStochastic wM (fun _ => pM))
 
 /-- One block of the factory output is `IsNearLS` with the same rate. -/
 theorem isNearLS_restrict (hA : IsNearLS wA (fun _ => ε) δ) (b : Fin 2) :
-    IsNearLS (mapLaw (restrict (blk b)) wA) (fun _ => ε) δ :=
-  hA.map fun _ hv => isLocalStochastic_mapLaw_restrict hv (blk_injective b)
+    IsNearLS (fiberWeight (restrict (blk b)) wA) (fun _ => ε) δ :=
+  hA.map fun _ hv => isLocalStochastic_fiberWeight_restrict hv (blk_injective b)
 
 /-- **The input part of a record error** is `IsNearLS` with rate `pM + ε + pF`. -/
 theorem isNearLS_inSet (hM : IsLocalStochastic wM (fun _ => pM))
     (hA : IsNearLS wA (fun _ => ε) δ) (hF : IsLocalStochastic wF (fun _ => pF))
     (hK : IsLocalStochastic wK (fun _ => pK)) :
-    IsNearLS (mapLaw inSet (stepWeight wM wA wF wK)) (fun _ => pM + ε + pF) δ := by
-  have e1 : mapLaw inSet (stepWeight wM wA wF wK) =
-      unionLaw (mapLaw (fun z : Finset ι × Finset (Fin 2 × ι) => z.1 ∪ restrict (blk 0) z.2)
-        (prodW wM wA)) (mapLaw (fun z : Finset ι × Finset ι => z.1) (prodW wF wK)) :=
-    mapLaw_prodW_union (fun z : Finset ι × Finset (Fin 2 × ι) => z.1 ∪ restrict (blk 0) z.2)
+    IsNearLS (fiberWeight inSet (stepWeight wM wA wF wK)) (fun _ => pM + ε + pF) δ := by
+  have e1 : fiberWeight inSet (stepWeight wM wA wF wK) =
+      unionLaw (fiberWeight (fun z : Finset ι × Finset (Fin 2 × ι) => z.1 ∪ restrict (blk 0) z.2)
+        (prodW wM wA)) (fiberWeight (fun z : Finset ι × Finset ι => z.1) (prodW wF wK)) :=
+    fiberWeight_prodW_union (fun z : Finset ι × Finset (Fin 2 × ι) => z.1 ∪ restrict (blk 0) z.2)
       (fun z : Finset ι × Finset ι => z.1) _ _
-  have e2 : mapLaw (fun z : Finset ι × Finset (Fin 2 × ι) => z.1 ∪ restrict (blk 0) z.2)
-      (prodW wM wA) = unionLaw (mapLaw id wM) (mapLaw (restrict (blk 0)) wA) :=
-    mapLaw_prodW_union id (restrict (blk 0)) wM wA
-  have e3 : mapLaw (fun z : Finset ι × Finset ι => z.1) (prodW wF wK) = mapLaw id wF :=
-    mapLaw_prodW_fst id wF hK.sum_eq_one
-  rw [e1, e2, e3, mapLaw_id, mapLaw_id]
+  have e2 : fiberWeight (fun z : Finset ι × Finset (Fin 2 × ι) => z.1 ∪ restrict (blk 0) z.2)
+      (prodW wM wA) = unionLaw (fiberWeight (fun Φ => Φ) wM) (fiberWeight (restrict (blk 0)) wA) :=
+    fiberWeight_prodW_union (fun Φ => Φ) (restrict (blk 0)) wM wA
+  have e3 : fiberWeight (fun z : Finset ι × Finset ι => z.1) (prodW wF wK) =
+      fiberWeight (fun Φ => Φ) wF :=
+    fiberWeight_prodW_fst (fun Φ => Φ) wF hK.sum_eq_one
+  rw [e1, e2, e3, fiberWeight_id, fiberWeight_id]
   have h := ((isNearLS_of_isLocalStochastic hM le_rfl).union (isNearLS_restrict hA 0)).union
     (isNearLS_of_isLocalStochastic hF le_rfl)
   exact h.mono (fun _ => le_rfl) (by linarith)
@@ -685,18 +619,19 @@ theorem isNearLS_inSet (hM : IsLocalStochastic wM (fun _ => pM))
 theorem isNearLS_outSet (hM : IsLocalStochastic wM (fun _ => pM))
     (hA : IsNearLS wA (fun _ => ε) δ) (hF : IsLocalStochastic wF (fun _ => pF))
     (hK : IsLocalStochastic wK (fun _ => pK)) :
-    IsNearLS (mapLaw outSet (stepWeight wM wA wF wK)) (fun _ => ε + pK) δ := by
-  have e1 : mapLaw outSet (stepWeight wM wA wF wK) =
-      unionLaw (mapLaw (fun z : Finset ι × Finset (Fin 2 × ι) => restrict (blk 1) z.2)
-        (prodW wM wA)) (mapLaw (fun z : Finset ι × Finset ι => z.2) (prodW wF wK)) :=
-    mapLaw_prodW_union (fun z : Finset ι × Finset (Fin 2 × ι) => restrict (blk 1) z.2)
+    IsNearLS (fiberWeight outSet (stepWeight wM wA wF wK)) (fun _ => ε + pK) δ := by
+  have e1 : fiberWeight outSet (stepWeight wM wA wF wK) =
+      unionLaw (fiberWeight (fun z : Finset ι × Finset (Fin 2 × ι) => restrict (blk 1) z.2)
+        (prodW wM wA)) (fiberWeight (fun z : Finset ι × Finset ι => z.2) (prodW wF wK)) :=
+    fiberWeight_prodW_union (fun z : Finset ι × Finset (Fin 2 × ι) => restrict (blk 1) z.2)
       (fun z : Finset ι × Finset ι => z.2) _ _
-  have e2 : mapLaw (fun z : Finset ι × Finset (Fin 2 × ι) => restrict (blk 1) z.2)
-      (prodW wM wA) = mapLaw (restrict (blk 1)) wA :=
-    mapLaw_prodW_snd (restrict (blk 1)) wA hM.sum_eq_one
-  have e3 : mapLaw (fun z : Finset ι × Finset ι => z.2) (prodW wF wK) = mapLaw id wK :=
-    mapLaw_prodW_snd id wK hF.sum_eq_one
-  rw [e1, e2, e3, mapLaw_id]
+  have e2 : fiberWeight (fun z : Finset ι × Finset (Fin 2 × ι) => restrict (blk 1) z.2)
+      (prodW wM wA) = fiberWeight (restrict (blk 1)) wA :=
+    fiberWeight_prodW_snd (restrict (blk 1)) wA hM.sum_eq_one
+  have e3 : fiberWeight (fun z : Finset ι × Finset ι => z.2) (prodW wF wK) =
+      fiberWeight (fun Φ => Φ) wK :=
+    fiberWeight_prodW_snd (fun Φ => Φ) wK hF.sum_eq_one
+  rw [e1, e2, e3, fiberWeight_id]
   have h := (isNearLS_restrict hA 1).union (isNearLS_of_isLocalStochastic hK le_rfl)
   exact h.mono (fun _ => le_rfl) (by linarith)
 
@@ -722,7 +657,7 @@ one and the input of this one (Gottesman `1310.2984v3`, eq. (28)). -/
 theorem isNearLS_recSet (hM : IsLocalStochastic wM (fun _ => pM))
     (hA : IsNearLS wA (fun _ => ε) δ) (hF : IsLocalStochastic wF (fun _ => pF))
     (hK : IsLocalStochastic wK (fun _ => pK)) (hε : 0 ≤ ε) (hpK : 0 ≤ pK) {N : ℕ} (t : Fin N) :
-    IsNearLS (mapLaw (fun ω => recSet ω t) (prodWeight (stepWeight wM wA wF wK)))
+    IsNearLS (fiberWeight (fun ω => recSet ω t) (DiscreteEntropy.iid (stepWeight wM wA wF wK)))
       (fun _ => pM + pF + pK + 2 * ε) (2 * δ) := by
   have hν := sum_stepWeight hM hA hF hK
   have hδ := hA.delta_nonneg
@@ -736,13 +671,13 @@ theorem isNearLS_recSet (hM : IsLocalStochastic wM (fun _ => pM))
         fun ω => outSet (ω ⟨t - 1, by omega⟩) ∪ inSet (ω t) := by
       funext ω
       simp [recSet, ht]
-    rw [e, mapLaw_prodWeight_two hν hij outSet inSet]
+    rw [e, fiberWeight_iid_two hν hij outSet inSet]
     exact ((isNearLS_outSet hM hA hF hK).union (isNearLS_inSet hM hA hF hK)).mono
       (fun _ => by linarith) (by linarith)
   · have e : (fun ω : Fin N → StepNoise ι => recSet ω t) = fun ω => inSet (ω t) := by
       funext ω
       simp [recSet, ht]
-    rw [e, mapLaw_prodWeight_one hν t inSet]
+    rw [e, fiberWeight_iid_one hν t inSet]
     exact (isNearLS_inSet hM hA hF hK).mono (fun _ => by linarith) (by linarith)
 
 variable {Con₁ Obs₁ Con₂ Obs₂ : Type*} [Fintype Con₁] [Fintype Obs₁] [Fintype Con₂]
@@ -772,18 +707,19 @@ theorem prob_badRun_le (Pp : DistProblem Con₁ Obs₁ ι) (Pb : DistProblem Con
     (hε : 0 ≤ ε) (hpK : 0 ≤ pK)
     (hrp : peierlsRatio Δp (pM + pF + pK + 2 * ε) < 1)
     (hrb : peierlsRatio Δb (pM + pF + pK + 2 * ε) < 1) (N : ℕ) :
-    ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω, prodWeight (stepWeight wM wA wF wK) ω ≤
+    ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω, DiscreteEntropy.iid (stepWeight wM wA wF wK) ω
+        ≤
       N * (peierlsBlockFail (Fintype.card ι) Δp d (pM + pF + pK + 2 * ε) +
         peierlsBlockFail (Fintype.card ι) Δb d (pM + pF + pK + 2 * ε) + 2 * δ) := by
   set r := pM + pF + pK + 2 * ε
-  have hμ : ∀ ω : Fin N → StepNoise ι, 0 ≤ prodWeight (stepWeight wM wA wF wK) ω :=
-    prodWeight_nonneg (stepWeight_nonneg hM hA hF hK)
+  have hμ : ∀ ω : Fin N → StepNoise ι, 0 ≤ DiscreteEntropy.iid (stepWeight wM wA wF wK) ω :=
+    DiscreteEntropy.iid_nonneg (stepWeight_nonneg hM hA hF hK)
   have hstep : ∀ t : Fin N, ∑ ω with (recSet ω t ∈ halfBadSet Pp d ∨
-      recSet ω t ∈ halfBadSet Pb d), prodWeight (stepWeight wM wA wF wK) ω ≤
+      recSet ω t ∈ halfBadSet Pb d), DiscreteEntropy.iid (stepWeight wM wA wF wK) ω ≤
       peierlsBlockFail (Fintype.card ι) Δp d r + peierlsBlockFail (Fintype.card ι) Δb d r +
         2 * δ := by
     intro t
-    rw [← sum_mapLaw_filter (fun ω => recSet ω t) _
+    rw [← sum_fiberWeight_filter (fun ω => recSet ω t) _
       (fun Φ => Φ ∈ halfBadSet Pp d ∨ Φ ∈ halfBadSet Pb d)]
     refine (isNearLS_recSet hM hA hF hK hε hpK t).sum_le _ fun v hv => ?_
     calc ∑ Φ with (Φ ∈ halfBadSet Pp d ∨ Φ ∈ halfBadSet Pb d), v Φ
@@ -796,9 +732,10 @@ theorem prob_badRun_le (Pp : DistProblem Con₁ Obs₁ ι) (Pb : DistProblem Con
           exact le_add_of_nonneg_right (sum_nonneg fun Φ _ => hv.nonneg Φ)
       _ ≤ _ := add_le_add (sum_halfBadSet_le Pp hΔp hΔp1 hd1 hv hrp)
           (sum_halfBadSet_le Pb hΔb hΔb1 hd1 hv hrb)
-  calc ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω, prodWeight (stepWeight wM wA wF wK) ω
+  calc ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω,
+      DiscreteEntropy.iid (stepWeight wM wA wF wK) ω
       ≤ ∑ t : Fin N, ∑ ω with (recSet ω t ∈ halfBadSet Pp d ∨ recSet ω t ∈ halfBadSet Pb d),
-          prodWeight (stepWeight wM wA wF wK) ω := by
+          DiscreteEntropy.iid (stepWeight wM wA wF wK) ω := by
         unfold BadRun
         exact sum_filter_exists_le univ _ _ hμ
     _ ≤ ∑ _t : Fin N, (peierlsBlockFail (Fintype.card ι) Δp d r +
@@ -945,7 +882,7 @@ theorem teleported_computation_threshold (C : CSSCode ι) {Cp Cb : Type*} [Finty
     (hrp : peierlsRatio Δp (pM + pF + pK + 2 * ε) < 1)
     (hrb : peierlsRatio Δb (pM + pF + pK + 2 * ε) < 1) (N : ℕ) :
     ∑ ω : Fin N → StepNoise ι with BadRun (C.zDistProblem Hp) (C.xDistProblem Hb) d ω,
-        prodWeight (stepWeight wM wA wF wK) ω ≤
+        DiscreteEntropy.iid (stepWeight wM wA wF wK) ω ≤
       N * (peierlsBlockFail (Fintype.card ι) Δp d (pM + pF + pK + 2 * ε) +
         peierlsBlockFail (Fintype.card ι) Δb d (pM + pF + pK + 2 * ε) + 2 * δ) ∧
     ∀ ω : Fin N → StepNoise ι, ¬ BadRun (C.zDistProblem Hp) (C.xDistProblem Hb) d ω →
@@ -975,7 +912,7 @@ theorem prob_badRun_le_faultWeight (Pp : DistProblem Con₁ Obs₁ ι) (Pb : Dis
     (hrp : peierlsRatio Δp (pM + pF + pK + 2 * ε) < 1)
     (hrb : peierlsRatio Δb (pM + pF + pK + 2 * ε) < 1) (N : ℕ) :
     ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω,
-        prodWeight (stepWeight (faultWeight fun _ => pM)
+        DiscreteEntropy.iid (stepWeight (faultWeight fun _ => pM)
           (fun Φ => (1 - θ) * faultWeight (fun _ => ε) Φ + θ * u Φ)
           (faultWeight fun _ => pF) (faultWeight fun _ => pK)) ω ≤
       N * (peierlsBlockFail (Fintype.card ι) Δp d (pM + pF + pK + 2 * ε) +

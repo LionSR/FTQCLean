@@ -415,7 +415,7 @@ theorem slice_mem_of_waitGood (he : Function.Injective fun b => (e b).1)
           ((ks.map (initCut e)).zip (Us.map (regOp e))) Φ, ∀ z,
             slice (splitAt e F2) z (fun y => ξ (o, y)) ∈
               act (s.circ.prog.data.cutsOps (· ∈ progPart Φ) v (List.finRange (s.n + 2)) 0
-                (ks.zip Us) s.circ.m0) (Submodule.span ℂ {ket0}) := by
+                (ks.zip Us) s.circ.m0) (Submodule.span ℂ {Pi.single 0 1}) := by
   classical
   have hN : 0 < Fintype.card s.B := Fintype.card_pos
   obtain ⟨o₁, h1, h2⟩ := KSpec.exists_slice_cuts_mix (s := towPlace (initSpec (fun _ => ()) s) L e)
@@ -566,7 +566,8 @@ theorem cutsClose_of_performs [Fintype Out] [DecidableEq Out] {Lb' : Type} [Fint
       fun Us _ hUs ξ hξ => funext fun ⟨o, y⟩ => ?_
     obtain ⟨v, -, h5⟩ := slice_mem_of_waitGood he hΦ o
     have h6 : act (s.circ.prog.data.cutsOps (· ∈ progPart Φ) v (List.finRange (s.n + 2)) 0
-        (ks.zip Us) s.circ.m0) (Submodule.span ℂ {ket0}) ≤ ⊥ := act_le.2 fun N hN x hx => by
+        (ks.zip Us) s.circ.m0) (Submodule.span ℂ {Pi.single 0 1}) ≤ ⊥ :=
+          act_le.2 fun N hN x hx => by
       obtain ⟨z, rfl⟩ := Submodule.mem_span_singleton.1 hx
       rw [mulVec_smul, ket0_eq_single, hUs v N hN, smul_zero]
       exact Submodule.zero_mem _
@@ -576,7 +577,7 @@ theorem cutsClose_of_performs [Fintype Out] [DecidableEq Out] {Lb' : Type} [Fint
   · obtain ⟨o', y⟩ := p
     obtain ⟨v, hv, h5⟩ := slice_mem_of_waitGood he hΦ o'
     have h6 : act (s.circ.prog.data.cutsOps (· ∈ progPart Φ) v (List.finRange (s.n + 2)) 0
-        (ks.zip (u o)) s.circ.m0) (Submodule.span ℂ {ket0}) ≤ (LinearMap.proj (R := ℂ)
+        (ks.zip (u o)) s.circ.m0) (Submodule.span ℂ {Pi.single 0 1}) ≤ (LinearMap.proj (R := ℂ)
           (φ := fun _ => ℂ) fun b => y (e b).1 (e b).2).ker := by
       refine act_le.2 fun N hN x hx => ?_
       obtain ⟨z, rfl⟩ := Submodule.mem_span_singleton.1 hx

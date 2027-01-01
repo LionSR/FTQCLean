@@ -44,24 +44,24 @@ theorem iid_tilt (hμ : ∀ a, 0 ≤ μ a) (ht : ∑ a, μ a = 1)
     he (1-w) ⟨by linarith,le_rfl⟩
 
 theorem iid_exp_sum (n : ℕ) (s : ℝ) (c : A → ℝ) (μ : A → ℝ) (R : ℝ) :
-    ∑ x : Fin n → A, weight μ x * exp (s * (∑ i, c (x i) - n * R)) =
+    ∑ x : Fin n → A, DiscreteEntropy.iid μ x * exp (s * (∑ i, c (x i) - n * R)) =
       (∑ a, μ a * exp (s * (c a - R))) ^ n := by
   have h := Fintype.prod_sum (fun _ : Fin n => fun a => μ a * exp (s * (c a - R)))
   simpa only [prod_const,card_univ,Fintype.card_fin,prod_mul_distrib,← Real.exp_sum,
-    ← mul_sum,sum_sub_distrib,sum_const,nsmul_eq_mul,weight] using h.symm
+    ← mul_sum,sum_sub_distrib,sum_const,nsmul_eq_mul,DiscreteEntropy.iid] using h.symm
 
 /-- A strict gap above the one-letter mean yields an exponential
 upper bound for the total mass of strings meeting the threshold. -/
 theorem iid_tail (hμ : ∀ a, 0 ≤ μ a) (ht : ∑ a, μ a = 1)
     (hr : ∑ a, μ a * c a < R) :
     ∃ b : ℝ, 0 < b ∧ ∀ n : ℕ, ∑ x : Fin n → A,
-      (if n * R ≤ ∑ i, c (x i) then weight μ x else 0) ≤ exp (-(b * n)) := by
+      (if n * R ≤ ∑ i, c (x i) then DiscreteEntropy.iid μ x else 0) ≤ exp (-(b * n)) := by
   obtain ⟨s,b,hs,hb,h⟩ := iid_tilt hμ ht hr
   refine ⟨b,hb,fun n => ?_⟩
   calc
-    _ ≤ ∑ x : Fin n → A, weight μ x * exp (s * (∑ i, c (x i) - n * R)) := by
+    _ ≤ ∑ x : Fin n → A, DiscreteEntropy.iid μ x * exp (s * (∑ i, c (x i) - n * R)) := by
       refine sum_le_sum fun x _ => ?_
-      have hw : 0 ≤ weight μ x := prod_nonneg fun _ _ => hμ _
+      have hw : 0 ≤ DiscreteEntropy.iid μ x := prod_nonneg fun _ _ => hμ _
       split
       · rename_i hh
         exact le_mul_of_one_le_right hw
@@ -78,22 +78,24 @@ theorem iid_mean_le (hμ : ∀ a, 0 ≤ μ a) (ht : ∑ a, μ a = 1)
     (hr : ∑ a, μ a * c a < R) :
     ∃ b : ℝ, 0 < b ∧ ∀ (n : ℕ) (f : (Fin n → A) → ℝ) (B : ℝ), 0 ≤ B →
       (∀ x, f x ≤ 1) → (∀ x, ∑ i, c (x i) ≤ n * R → f x ≤ B) →
-      ∑ x, weight μ x * f x ≤ B + exp (-(b * n)) := by
+      ∑ x, DiscreteEntropy.iid μ x * f x ≤ B + exp (-(b * n)) := by
   obtain ⟨b,hb,h⟩ := iid_tail hμ ht hr
   refine ⟨b,hb,?_⟩
   intro n f B hB h1 h2
   calc
-    _ ≤ ∑ x : Fin n → A, (weight μ x * B +
-        if n * R ≤ ∑ i, c (x i) then weight μ x else 0) := by
+    _ ≤ ∑ x : Fin n → A, (DiscreteEntropy.iid μ x * B +
+        if n * R ≤ ∑ i, c (x i) then DiscreteEntropy.iid μ x else 0) := by
       refine sum_le_sum fun x _ => ?_
-      have hw : 0 ≤ weight μ x := prod_nonneg fun _ _ => hμ _
+      have hw : 0 ≤ DiscreteEntropy.iid μ x := prod_nonneg fun _ _ => hμ _
       split
       · exact (mul_le_of_le_one_right hw (h1 x)).trans
           (le_add_of_nonneg_left (mul_nonneg hw hB))
       · rename_i hn
         rw [add_zero]
         exact mul_le_mul_of_nonneg_left (h2 x (le_of_not_ge hn)) hw
-    _ ≤ _ := by rw [sum_add_distrib,← sum_mul,sum_weight ht,one_mul]; exact add_le_add_right (h n) B
+    _ ≤ _ := by
+      rw [sum_add_distrib,← sum_mul,DiscreteEntropy.sum_iid ht,one_mul]
+      exact add_le_add_right (h n) B
 
 end
 

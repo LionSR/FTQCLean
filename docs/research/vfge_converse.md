@@ -62,7 +62,7 @@ stabilized by a nontrivial Weyl operator up to a phase.
 
 So for prime `d` the hypothesis "not a Weyl eigenvector" means exactly "non-stabilizer". The
 direction needed is formalized in `StabPrime.lean`, for odd prime `d`:
-`BoundMagicQudit.proj_mem_pureStab_of_weyl_eigen` shows that a Weyl eigenvector is a Clifford
+`BoundMagicQudit.pureProj_mem_pureStab_of_weyl_eigen` shows that a Weyl eigenvector is a Clifford
 image of `|0⟩`. The corollary `BoundMagicQudit.wigner_negative_not_distillable_prime` states
 the gap for every pure non-stabilizer one-qudit target, for prime `d ≥ 5`. For composite `d`, eigenspaces can be degenerate (for `d = 9`, `X³` has three
 eigenvalues), and the two notions differ.
@@ -92,12 +92,12 @@ eigenvalues), and the two notions differ.
    eigenvector.
 5. `MultiQudit` closes the multi-qudit reduction for every odd prime `d ≥ 5` and every finite
    register `κ` (`BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
-   `BoundMagicQudit.proj_mem_boundSet_iff_pureStab`) via constructive Clifford peeling.
+   `BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab`) via constructive Clifford peeling.
 6. `DiscreteWigner` proves:
    - the sharp `1 / d^n` PPT Weyl weight bound (`BoundMagicQudit.IsPPTWeyl.le_inv_pow`);
    - Gross's Clifford covariance (`phasePoint_conj_clifford`, `wigner_conj_clifford`,
      `wigner_nonneg_of_mem_stabSet`, all odd `d`) and full iff discrete Hudson theorem
-     (`proj_mem_pureStab_iff_wigner_nonneg`, all odd primes `d` and all finite registers `κ`);
+     (`pureProj_mem_pureStab_iff_wigner_nonneg`, all odd primes `d` and all finite registers `κ`);
    - complete forward VFGE Theorem 2 with an explicit quantitative fidelity ceiling
      (`Reach.wigner_nonneg`, `Reach.re_fidelity_le_of_wigner_neg`,
      `Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg`,
@@ -112,10 +112,10 @@ eigenvalues), and the two notions differ.
      (`stabSet_ssubset_boundSet_odd_all`).
 7. `CompositeOdd` settles composite odd dimensions `d` sharply:
    - every pure state in `boundSet d ι` is Wigner-positive for **every odd `d ≥ 1`** (prime or
-     composite) and every finite register (`wigner_nonneg_of_proj_mem_boundSet`);
+     composite) and every finite register (`wigner_nonneg_of_pureProj_mem_boundSet`);
    - via CRT tensor decomposition, Gross's discrete Hudson theorem
-     (`proj_mem_pureStab_iff_wigner_nonneg_of_squarefree`), the pure-state boundary
-     `proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ` (`proj_mem_boundSet_iff_pureStab_of_squarefree`),
+     (`pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree`), the pure-state boundary
+     `proj ψ ∈ boundSet d κ ↔ proj ψ ∈ pureStab d κ` (`pureProj_mem_boundSet_iff_pureStab_of_squarefree`),
      and complete forward VFGE Theorem 2
      (`Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree`,
      `Reach.exact_not_distillable_of_wigner_nonneg_of_squarefree`) extend to **every squarefree odd
@@ -125,9 +125,9 @@ eigenvalues), and the two notions differ.
      `boundSet d ι` and is Wigner-positive everywhere yet outside `pureStab d ι`
      (`exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree`), proving the exact sharp
      dichotomies `discrete_hudson_pureStab_iff_squarefree` and
-     `proj_mem_boundSet_iff_pureStab_iff_squarefree` (`↔ Squarefree d`);
+     `pureProj_mem_boundSet_iff_pureStab_iff_squarefree` (`↔ Squarefree d`);
    - via Choi's theorem (`ChoiRectangular.isKrausCP_iff_choiMatrix_posSemidef`),
-     `isCompact_pptOutputs` and `exists_fidelity_gap_of_proj_not_mem_boundSet` prove compactness of
+     `isCompact_pptOutputs` and `exists_fidelity_gap_of_pureProj_not_mem_boundSet` prove compactness of
      `pptOutputs d κ` and uniform fidelity gaps outside `boundSet d κ` for every `d ≥ 1`, upgrading
      Luo's full multi-qudit VFGE converse (`exists_fidelity_gap_mem_boundSet_of_squarefree`,
      `Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
@@ -136,7 +136,7 @@ eigenvalues), and the two notions differ.
      odd dimension `d ≥ 5`** (e.g. `d = 5, 7, 11, 13, 15, 21, 33, 35, 105, ...`), every finite
      register `κ`, and every pure non-stabilizer target `ψ`;
    - across **all odd dimensions `d ≥ 1`** (prime, squarefree, or non-squarefree alike),
-     `wigner_nonneg_iff_exists_lagrangian_stabilizers` and `proj_mem_boundSet_iff_wigner_nonneg`
+     `wigner_nonneg_iff_exists_lagrangian_stabilizers` and `pureProj_mem_boundSet_iff_wigner_nonneg`
      prove the exact triple equivalence `proj ψ ∈ boundSet d κ ↔ (∀ u, 0 ≤ wigner (proj ψ) u) ↔ ψ`
      has `d^{|κ|}` Weyl stabilizers, and `exists_fidelity_gap_of_wigner_neg_mem_boundSet`,
      `wigner_negative_not_distillable_of_wigner_neg_all`, and
@@ -150,7 +150,7 @@ eigenvalues), and the two notions differ.
   `d ≥ 5` (prime, squarefree, or non-squarefree), `wigner_negative_not_distillable_of_wigner_neg_all`
   rules out distilling any Wigner-negative pure target on any finite register, and for every
   squarefree odd `d ≥ 5`, `wigner_negative_not_distillable_squarefree_all` rules out every pure
-  target outside `pureStab d κ`. For non-squarefree odd `d` (`p² ∣ d`), `proj_mem_boundSet_iff_wigner_nonneg`
+  target outside `pureStab d κ`. For non-squarefree odd `d` (`p² ∣ d`), `pureProj_mem_boundSet_iff_wigner_nonneg`
   and `exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree` prove that `B_n^{(d)}`
   contains precisely all Wigner-positive pure states, which strictly include non-Clifford subgroup
   states outside `pureStab d ι`.

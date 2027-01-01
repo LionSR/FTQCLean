@@ -58,7 +58,7 @@ and `0 < p ≤ 1/2` (no distance or `w p ≥ 1` hypothesis). -/
 theorem fidelity_le_of_recoveryBase (hM : S.IsGeneratedBy M)
     (hp : 0 < p) (hp' : p ≤ 1 / 2) (hw : 2 ≤ w)
     (hg : ∀ i, (blocks b (M i).toSymp).card ≤ w)
-    (hB : ∀ j, (sites b {j}).card ≤ B)
+    (hB : ∀ j, (Fintype.preimage b {j}).card ≤ B)
     {ε : ℝ} (hε : 0 ≤ ε)
     (hgap : (recoveryBase p w + ε) * Fintype.card ι ≤ S.numLogical)
     (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP) :
@@ -74,10 +74,10 @@ theorem fidelity_le_of_recoveryBase (hM : S.IsGeneratedBy M)
 /-- **Sharpened grouped strong converse at `recoveryBase p w`** when single loss groups are
 correctable (`lossFactor = 1`), improving the exponent by `4×`. -/
 theorem fidelity_le_of_recoveryBase_correctable (hM : S.IsGeneratedBy M)
-    (hc : ∀ j, S.CorrectsErasure (sites b {j}))
+    (hc : ∀ j, S.CorrectsErasure (Fintype.preimage b {j}))
     (hp : 0 < p) (hp' : p ≤ 1 / 2) (hw : 2 ≤ w)
     (hg : ∀ i, (blocks b (M i).toSymp).card ≤ w)
-    (hB : ∀ j, (sites b {j}).card ≤ B)
+    (hB : ∀ j, (Fintype.preimage b {j}).card ≤ B)
     {ε : ℝ} (hε : 0 ≤ ε)
     (hgap : (recoveryBase p w + ε) * Fintype.card ι ≤ S.numLogical)
     (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP) :
@@ -118,7 +118,7 @@ theorem entFidelity_iid_le_of_recoveryBase_distTwo (hM : S.IsGeneratedBy M)
     entFidelity (D.map ∘ₗ (KrausFamily.pi fun _ : ι => erasureChannel F2 p).map ∘ₗ
       (KrausFamily.single U.toMatrix).map) ≤
       exp (-(Fintype.card ι * (A * ε) ^ 2) / (8 * p)) := by
-  have hc (j : ι) : S.CorrectsErasure (sites id {j}) := by
+  have hc (j : ι) : S.CorrectsErasure (Fintype.preimage id {j}) := by
     rw [sites_id]
     exact StabCode.correctsErasure_of_card_lt hd (by simp)
   have hh (i : κ) : (blocks id (M i).toSymp).card ≤ w := by rw [blocks_id]; exact hg i
@@ -138,7 +138,7 @@ theorem entFidelity_iid_le_of_recoveryRate_distTwo (hM : S.IsGeneratedBy M)
     entFidelity (D.map ∘ₗ (KrausFamily.pi fun _ : ι => erasureChannel F2 p).map ∘ₗ
       (KrausFamily.single U.toMatrix).map) ≤
       exp (-(Fintype.card ι * (recoverySlope p w 2 t * ε) ^ 2) / (8 * p)) := by
-  have hc (j : ι) : S.CorrectsErasure (sites id {j}) := by
+  have hc (j : ι) : S.CorrectsErasure (Fintype.preimage id {j}) := by
     rw [sites_id]
     exact StabCode.correctsErasure_of_card_lt hd (by simp)
   have hh (i : κ) : (blocks id (M i).toSymp).card ≤ w := by rw [blocks_id]; exact hg i
@@ -156,7 +156,7 @@ strictly positive exponent. -/
 theorem fidelity_le_exp_at_delfosseZemor_all (hM : S.IsGeneratedBy M)
     (hp : 0 < p) (hp' : p < 1 / 2) (hw : 2 ≤ w) (hB0 : 0 < B)
     (hg : ∀ i, (blocks b (M i).toSymp).card ≤ w)
-    (hB : ∀ j, (sites b {j}).card ≤ B)
+    (hB : ∀ j, (Fintype.preimage b {j}).card ≤ B)
     (hR : delfosseZemor p w * Fintype.card ι ≤ S.numLogical)
     (U : Encoder S.codeSpace k) {D : KrausFamily (ι → Option F2) k} (hD : D.IsTP) :
     let A := 1 - (1 - 2 * p) * (1 - p) ^ (w - 1) - p * (1 - 2 * p) ^ (w - 1)

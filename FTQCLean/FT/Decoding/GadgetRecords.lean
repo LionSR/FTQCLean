@@ -143,7 +143,7 @@ theorem minimum_on {y : ∀ i, A i} (hy : R.Minimum y) (x : ∀ i, A i) (S : Fin
 
 omit [Fintype I] in
 theorem local_cost_le {x : ∀ i, A i} {F : Finset Ω} (hx : R.Fits x F) (S : Finset I) :
-    ∑ i ∈ S, #(R.faults i (x i)) ≤ #(footprint R.bank S ∩ F) := by
+    ∑ i ∈ S, #(R.faults i (x i)) ≤ #(S.biUnion R.bank ∩ F) := by
   have hdis : (S : Set I).PairwiseDisjoint (fun i => R.faults i (x i)) := by
     intro i _ j _ hij
     exact (R.separate i j hij).mono (R.inside _ _) (R.inside _ _)

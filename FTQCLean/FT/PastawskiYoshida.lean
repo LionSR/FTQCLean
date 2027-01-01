@@ -49,16 +49,16 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- `V` keeps supports: conjugation by `V` and by `V†` maps every operator supported on `S` to
 one supported on `S`. -/
-def KeepsSupport (V : Op ι) : Prop :=
-  ∀ (S : Finset ι) (A : Op ι), A.IsSupportedOn S →
+def KeepsSupport (V : QubitOp ι) : Prop :=
+  ∀ (S : Finset ι) (A : QubitOp ι), A.IsSupportedOn S →
     (V * A * Vᴴ).IsSupportedOn S ∧ (Vᴴ * A * V).IsSupportedOn S
 
-theorem KeepsSupport.conjTranspose {V : Op ι} (hV : KeepsSupport V) : KeepsSupport Vᴴ :=
+theorem KeepsSupport.conjTranspose {V : QubitOp ι} (hV : KeepsSupport V) : KeepsSupport Vᴴ :=
   fun S A hA => by
     rw [Matrix.conjTranspose_conjTranspose]
     exact (hV S A hA).symm
 
-theorem KeepsSupport.mul {V W : Op ι} (hV : KeepsSupport V) (hW : KeepsSupport W) :
+theorem KeepsSupport.mul {V W : QubitOp ι} (hV : KeepsSupport V) (hW : KeepsSupport W) :
     KeepsSupport (V * W) := fun S A hA => by
   constructor
   · have h := (hV S _ (hW S A hA).1).1
@@ -79,13 +79,13 @@ theorem keepsSupport_piKron (u : ι → Matrix F2 F2 ℂ) (hu : ∀ i, u i * (u 
     (hu' : ∀ i, (u i)ᴴ * u i = 1) : KeepsSupport (piKron u) := fun _ _ hA =>
   ⟨(isLocal_piKron u hu hu').conj _ _ hA, (isLocal_piKron u hu hu').conj' _ _ hA⟩
 
-theorem KeepsSupport.gcomm {V W : Op ι} (hV : KeepsSupport V) (hW : KeepsSupport W) :
+theorem KeepsSupport.gcomm {V W : QubitOp ι} (hV : KeepsSupport V) (hW : KeepsSupport W) :
     KeepsSupport (gcomm V W) :=
   ((hV.mul hW).mul hV.conjTranspose).mul hW.conjTranspose
 
 /-- **The commutator of a support-keeping unitary with a Pauli operator.** If `V` keeps
 supports and is supported on `T`, then `V P V† P†` is supported on `T ∩ supp P`. -/
-theorem KeepsSupport.isSupportedOn_gcomm {V : Op ι} {T : Finset ι} (hV : KeepsSupport V)
+theorem KeepsSupport.isSupportedOn_gcomm {V : QubitOp ι} {T : Finset ι} (hV : KeepsSupport V)
     (hVT : V.IsSupportedOn T) (P : Pauli ι) :
     (BravyiKoenig.gcomm V (Pauli.toMatrix P)).IsSupportedOn (T ∩ P.support) := by
   have hP := Pauli.isSupportedOn_toMatrix P
@@ -97,11 +97,11 @@ theorem KeepsSupport.isSupportedOn_gcomm {V : Op ι} {T : Finset ι} (hV : Keeps
     exact hVT.mul (isSupportedOn_toMatrix_mul_conjTranspose P hVT.conjTranspose)
   · exact (hV _ _ hP).1.mul hP.conjTranspose
 
-variable {Q : QCode (ι → F2)} {𝓟 : Set (Op ι)}
+variable {Q : QCode (ι → F2)} {𝓟 : Set (QubitOp ι)}
 
 /-- The logical hierarchy depends only on the action on the code, for logical unitaries. -/
 theorem logicalLevel_congr (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) :
-    ∀ (k : ℕ) {V V' : Op ι}, IsLogical Q V → IsLogical Q V' → EqOn Q V V' →
+    ∀ (k : ℕ) {V V' : QubitOp ι}, IsLogical Q V → IsLogical Q V' → EqOn Q V V' →
       LogicalLevel Q 𝓟 k V' → LogicalLevel Q 𝓟 k V
   | 0, _, _, _, _, h, hV => logicalLevel_zero_congr h hV
   | k + 1, _, _, hV, hV', h, hlev => fun P hP =>
@@ -126,7 +126,7 @@ theorem mem_removeAll {T : Finset ι} {Rs : List (Finset ι)} {i : ι} :
 region in the list `Rs`, and `T \ R₁ \ ⋯ \ R_k` is correctable, then every support-keeping
 logical unitary supported on `T` is at level `k` of the logical hierarchy. -/
 theorem logicalLevel_of_keepsSupport (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) :
-    ∀ (Rs : List (Finset ι)) (V : Op ι) (T : Finset ι), IsLogical Q V → KeepsSupport V →
+    ∀ (Rs : List (Finset ι)) (V : QubitOp ι) (T : Finset ι), IsLogical Q V → KeepsSupport V →
       V.IsSupportedOn T →
       (∀ R ∈ Rs, ∀ P ∈ 𝓟, ∃ P' : Pauli ι, Preserves Q (Pauli.toMatrix P') ∧
         EqOn Q P (Pauli.toMatrix P') ∧ Disjoint P'.support R) →

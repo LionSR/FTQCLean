@@ -376,7 +376,7 @@ the circuit measures the `X` check. With the `Z`-check circuit of `CNOT`s into `
 with `CNOT`, `|0⟩`, `|+⟩` and `X`/`Z` readout. -/
 theorem xCheck_measurement (L : List ι) (hL : L.Nodup) (ψ : (ι → F2) → ℂ) (b : F2) :
     ancBranch b ((Clifford.hadamard anc * (L.map fun j => Clifford.cnot anc (Sum.inl j)).prod *
-        Clifford.hadamard anc) *ᵥ joint ψ (ancKet fun _ => 0)) =
+        Clifford.hadamard anc) *ᵥ tensorSum ψ (ancKet fun _ => 0)) =
       Pauli.measProj (Pauli.ofX (ind L)) b *ᵥ ψ := by
   rw [← ctrlPauli_ofX_ind L hL]
   exact ancBranch_pauliMeasCircuit _ ψ b

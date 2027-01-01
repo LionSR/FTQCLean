@@ -253,7 +253,7 @@ theorem decodedOutLaw_faultTolerant_gadgets {Q D O κ : Type} [Fintype Q] [Decid
     [DecidablePred (dem c δ Λ).adjGraph.IsConnectedFinset] {A : κ → Finset Λ.Mech}
     (hA : ∀ i, ∃ g, i ∈ A g) (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0) :
-    FaultTolerant (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) (delta o₀)
+    FaultTolerant (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) (pointDistOn o₀)
       (univ.biUnion fun g => BadFamily.halfBadAt (dem c δ Λ).adjGraph d (A g)) :=
   (decodedOutLaw_faultTolerant c δ Λ hdec hd ρ d₀ o₀ hdet).mono fun E hE =>
     (BadFamily.avoiding_biUnion_halfBadAt_iff hA E).1 hE

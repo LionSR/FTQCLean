@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.Stabilizer.CutEntanglement
 import FTQCLean.Stabilizer.LogicalCentralizer
 
@@ -118,18 +119,11 @@ decreasing_by
 
 variable {ι β κ : Type*} [Fintype ι] [DecidableEq β]
 
-/-- The qubits allocated to block `i` by `f`. Empty blocks are allowed. -/
-def block (f : ι → β) (i : β) : Finset ι :=
-  univ.filter fun q => f q = i
-
-@[simp]
-theorem mem_block {f : ι → β} {i : β} {q : ι} : q ∈ block f i ↔ f q = i := by
-  simp [block]
-
 theorem pairwiseDisjoint_block (f : ι → β) (I : Finset β) :
-    (I : Set β).PairwiseDisjoint (block f) := by
+    (I : Set β).PairwiseDisjoint (Fintype.fiber f) := by
   intro i _ j _ hij
-  exact Finset.disjoint_left.2 fun _ hi hj => hij ((mem_block.1 hi).symm.trans (mem_block.1 hj))
+  exact Finset.disjoint_left.2 fun _ hi hj => hij ((Fintype.mem_fiber.1 hi).symm.trans
+      (Fintype.mem_fiber.1 hj))
 
 variable {S : StabCode ι} {G : κ → Pauli ι}
 
@@ -176,8 +170,8 @@ theorem IsGeneratedBy.exists_basis_subset (hG : S.IsGeneratedBy G) :
 variable [Fintype β] [DecidableEq ι]
 
 theorem numLogical_le_sum_block_cutEbits (S : StabCode ι) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι)) :
-    S.numLogical ≤ ∑ i, S.cutEbits (block f i) := by
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι)) :
+    S.numLogical ≤ ∑ i, S.cutEbits (Fintype.fiber f i) := by
   refine S.numLogical_le_sum_cutEbits univ _ (pairwiseDisjoint_block _ _) ?_ fun i _ => hc i
   ext q
   simp
@@ -228,20 +222,20 @@ private def otherBlocks (f : ι → β) (G : κ → Pauli ι) (i : β) (j : κ) 
 omit [Fintype β] in
 /-- A nonzero block restriction can be charged to a touched block. -/
 theorem mem_image_of_restrict_ne_zero {f : ι → β} {i : β} {P : Pauli ι}
-    (h : Symp.restrict (block f i : Set ι) P.toSymp ≠ 0) :
+    (h : Symp.restrict (Fintype.fiber f i : Set ι) P.toSymp ≠ 0) :
     i ∈ P.support.image f := by
   by_contra hi
   apply h
   apply restrict_eq_zero_of_mem_supported_compl
   rw [mem_supported_iff]
   intro q hq hqi
-  exact hi (mem_image.2 ⟨q, hq, mem_block.1 hqi⟩)
+  exact hi (mem_image.2 ⟨q, hq, Fintype.mem_fiber.1 hqi⟩)
 
 omit [Fintype β] in
 private theorem restrict_eq_of_no_collision {f : ι → β} {i : β} {j : κ} {t : ℕ}
     (c : β → Fin t) (h : ∀ b ∈ otherBlocks f G i j, c b ≠ c i) :
-    Symp.restrict (block (c ∘ f) (c i) : Set ι) (G j).toSymp =
-      Symp.restrict (block f i : Set ι) (G j).toSymp := by
+    Symp.restrict (Fintype.fiber (c ∘ f) (c i) : Set ι) (G j).toSymp =
+      Symp.restrict (Fintype.fiber f i : Set ι) (G j).toSymp := by
   have hz (q : ι) (hne : f q ≠ i) (he : c (f q) = c i) :
       (G j).toSymp (Sum.inl q) = 0 ∧ (G j).toSymp (Sum.inr q) = 0 :=
     Symp.notMem_support.1 fun hq =>
@@ -257,29 +251,29 @@ private theorem restrict_eq_of_no_collision {f : ι → β} {i : β} {j : κ} {t
 
 omit [Fintype β] in
 private theorem choose_restrictions (hG : S.IsGeneratedBy G) (f : ι → β) (i : β)
-    (hc : S.IsCorrectable (block f i : Set ι)) :
-    ∃ J : Finset κ, J.card ≤ 2 * S.cutEbits (block f i) ∧
+    (hc : S.IsCorrectable (Fintype.fiber f i : Set ι)) :
+    ∃ J : Finset κ, J.card ≤ 2 * S.cutEbits (Fintype.fiber f i) ∧
       (∀ j ∈ J, i ∈ (G j).support.image f) ∧
-      ∀ U : Submodule F2 (Symp ι F2), S.hat ⊓ supported (block f i : Set ι) ≤ U →
-        (∀ j ∈ J, Symp.restrict (block f i : Set ι) (G j).toSymp ∈ U) →
-        S.cutSpace (block f i) ≤ U := by
-  obtain ⟨J, hj, hne, hfill⟩ := choose_cut_checks hG (block f i)
+      ∀ U : Submodule F2 (Symp ι F2), S.hat ⊓ supported (Fintype.fiber f i : Set ι) ≤ U →
+        (∀ j ∈ J, Symp.restrict (Fintype.fiber f i : Set ι) (G j).toSymp ∈ U) →
+        S.cutSpace (Fintype.fiber f i) ≤ U := by
+  obtain ⟨J, hj, hne, hfill⟩ := choose_cut_checks hG (Fintype.fiber f i)
   rw [hc.radical_cutSpace] at hfill
   exact ⟨J, hj, fun j h => mem_image_of_restrict_ne_zero (hne j h), hfill⟩
 
 omit [Fintype β] in
 private theorem cutSpace_loss_le (hG : S.IsGeneratedBy G) (f : ι → β) (J : β → Finset κ)
-    (i : β) (hc : S.IsCorrectable (block f i : Set ι))
-    (hfill : ∀ U : Submodule F2 (Symp ι F2), S.hat ⊓ supported (block f i : Set ι) ≤ U →
-      (∀ j ∈ J i, Symp.restrict (block f i : Set ι) (G j).toSymp ∈ U) →
-      S.cutSpace (block f i) ≤ U) {t : ℕ} (c : β → Fin t) :
-    S.cutEbits (block f i) + (block f i).card ≤
-      finrank F2 (S.cutSpace (block (c ∘ f) (c i)) ⊓ supported (block f i : Set ι) :
+    (i : β) (hc : S.IsCorrectable (Fintype.fiber f i : Set ι))
+    (hfill : ∀ U : Submodule F2 (Symp ι F2), S.hat ⊓ supported (Fintype.fiber f i : Set ι) ≤ U →
+      (∀ j ∈ J i, Symp.restrict (Fintype.fiber f i : Set ι) (G j).toSymp ∈ U) →
+      S.cutSpace (Fintype.fiber f i) ≤ U) {t : ℕ} (c : β → Fin t) :
+    S.cutEbits (Fintype.fiber f i) + (Fintype.fiber f i).card ≤
+      finrank F2 (S.cutSpace (Fintype.fiber (c ∘ f) (c i)) ⊓ supported (Fintype.fiber f i : Set ι) :
         Submodule F2 (Symp ι F2)) + collisions J (otherBlocks f G) c i := by
   classical
-  let U := S.cutSpace (block (c ∘ f) (c i)) ⊓ supported (block f i : Set ι)
+  let U := S.cutSpace (Fintype.fiber (c ∘ f) (c i)) ⊓ supported (Fintype.fiber f i : Set ι)
   let bad := (J i).filter fun j => ∃ b ∈ otherBlocks f G i j, c b = c i
-  let r (j : κ) := Symp.restrict (block f i : Set ι) (G j).toSymp
+  let r (j : κ) := Symp.restrict (Fintype.fiber f i : Set ι) (G j).toSymp
   let extra := Submodule.span F2 (Set.range fun j : ↥bad => r j)
   have hbad : bad.card ≤ collisions J (otherBlocks f G) c i := by
     unfold bad
@@ -293,12 +287,13 @@ private theorem cutSpace_loss_le (hG : S.IsGeneratedBy G) (f : ι → β) (J : �
   have he : finrank F2 extra ≤ bad.card := by
     exact (finrank_range_le_card (R := F2) (fun j : ↥bad => r j)).trans_eq
       (Fintype.card_coe bad)
-  have hle : S.cutSpace (block f i) ≤ U ⊔ extra := by
+  have hle : S.cutSpace (Fintype.fiber f i) ≤ U ⊔ extra := by
     apply hfill
     · refine le_sup_of_le_left (le_inf ?_ inf_le_right)
       exact (inf_le_inf_left S.hat (supported_mono (by
         intro q hq
-        exact mem_block.2 (congrArg c (mem_block.1 hq))))).trans (S.inf_supported_le_cutSpace _)
+        exact Fintype.mem_fiber.2 (congrArg c (Fintype.mem_fiber.1 hq))))).trans
+            (S.inf_supported_le_cutSpace _)
     · intro j hj
       by_cases h : ∃ b ∈ otherBlocks f G i j, c b = c i
       · exact Submodule.mem_sup_right (Submodule.subset_span ⟨⟨j, mem_filter.2 ⟨hj, h⟩⟩, rfl⟩)
@@ -307,32 +302,33 @@ private theorem cutSpace_loss_le (hG : S.IsGeneratedBy G) (f : ι → β) (J : �
         restrict_eq_of_no_collision c h⟩, restrict_mem_supported _ _⟩
   have h := (Submodule.finrank_mono hle).trans
     (Submodule.finrank_add_le_finrank_add_finrank U extra)
-  have hv := finrank_eq_radical_add_two_mul_ebitNum (S.cutSpace (block f i))
+  have hv := finrank_eq_radical_add_two_mul_ebitNum (S.cutSpace (Fintype.fiber f i))
   rw [hc.radical_cutSpace] at hv
   have ha := hc.cutEbits_add
-  change S.cutEbits (block f i) + _ ≤ finrank F2 U + _
+  change S.cutEbits (Fintype.fiber f i) + _ ≤ finrank F2 U + _
   unfold cutEbits at ha ⊢
   omega
 
 private theorem sum_merged_lower (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι)) (J : β → Finset κ)
-    (hfill : ∀ i, ∀ U : Submodule F2 (Symp ι F2), S.hat ⊓ supported (block f i : Set ι) ≤ U →
-      (∀ j ∈ J i, Symp.restrict (block f i : Set ι) (G j).toSymp ∈ U) →
-      S.cutSpace (block f i) ≤ U) {t : ℕ} (c : β → Fin t) :
-    ∑ i, S.cutEbits (block f i) ≤
-      (∑ a, S.cutEbits (block (c ∘ f) a)) + ∑ i, collisions J (otherBlocks f G) c i := by
-  rw [← Finset.sum_fiberwise univ c (fun i => S.cutEbits (block f i)),
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι)) (J : β → Finset κ)
+    (hfill : ∀ i, ∀ U : Submodule F2 (Symp ι F2), S.hat ⊓ supported (Fintype.fiber f i : Set ι)
+        ≤ U →
+      (∀ j ∈ J i, Symp.restrict (Fintype.fiber f i : Set ι) (G j).toSymp ∈ U) →
+      S.cutSpace (Fintype.fiber f i) ≤ U) {t : ℕ} (c : β → Fin t) :
+    ∑ i, S.cutEbits (Fintype.fiber f i) ≤
+      (∑ a, S.cutEbits (Fintype.fiber (c ∘ f) a)) + ∑ i, collisions J (otherBlocks f G) c i := by
+  rw [← Finset.sum_fiberwise univ c (fun i => S.cutEbits (Fintype.fiber f i)),
     ← Finset.sum_fiberwise univ c (collisions J (otherBlocks f G) c), ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun a _ => ?_
   let I := univ.filter (fun i => c i = a)
-  let V := S.cutSpace (block (c ∘ f) a)
-  have hcard : ∑ i ∈ I, (block f i).card = (block (c ∘ f) a).card := by
+  let V := S.cutSpace (Fintype.fiber (c ∘ f) a)
+  have hcard : ∑ i ∈ I, (Fintype.fiber f i).card = (Fintype.fiber (c ∘ f) a).card := by
     rw [← Finset.card_biUnion (pairwiseDisjoint_block f I)]
     congr 1
     ext q
     simp [I, and_comm]
-  have hi : ∑ i ∈ I, (S.cutEbits (block f i) + (block f i).card) ≤
-      ∑ i ∈ I, (finrank F2 (V ⊓ supported (block f i : Set ι) : Submodule F2 (Symp ι F2)) +
+  have hi : ∑ i ∈ I, (S.cutEbits (Fintype.fiber f i) + (Fintype.fiber f i).card) ≤
+      ∑ i ∈ I, (finrank F2 (V ⊓ supported (Fintype.fiber f i : Set ι) : Submodule F2 (Symp ι F2)) +
         collisions J (otherBlocks f G) c i) := by
     refine Finset.sum_le_sum fun i h => ?_
     have hle := cutSpace_loss_le hG f J i (hc i) (hfill i) c
@@ -341,8 +337,8 @@ private theorem sum_merged_lower (hG : S.IsGeneratedBy G) (f : ι → β)
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hcard] at hi
   have hdim := (sum_finrank_inf_supported_le I _ (pairwiseDisjoint_block f I) V).trans
     (S.finrank_cutSpace_le _)
-  change ∑ i ∈ I, S.cutEbits (block f i) ≤
-    S.cutEbits (block (c ∘ f) a) + ∑ i ∈ I, collisions J (otherBlocks f G) c i
+  change ∑ i ∈ I, S.cutEbits (Fintype.fiber f i) ≤
+    S.cutEbits (Fintype.fiber (c ∘ f) a) + ∑ i ∈ I, collisions J (otherBlocks f G) c i
   omega
 
 /-- **Coarsening theorem.** Suppose every block is correctable, and each generator
@@ -350,15 +346,15 @@ touches at most `w+1` different blocks. The blocks can be merged to `t` colors w
 at most a `2w/t` fractional loss in total forced entanglement. This is insensitive
 to both the number of blocks and the number of generators. -/
 theorem exists_coarsening_cutEbits (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι)) {w : ℕ}
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι)) {w : ℕ}
     (hw : ∀ j, ((G j).support.image f).card ≤ w + 1) {t : ℕ} (ht : 0 < t) :
-    ∃ c : β → Fin t, (t - 2 * w) * (∑ i, S.cutEbits (block f i)) ≤
-      t * ∑ a, S.cutEbits (block (c ∘ f) a) := by
+    ∃ c : β → Fin t, (t - 2 * w) * (∑ i, S.cutEbits (Fintype.fiber f i)) ≤
+      t * ∑ a, S.cutEbits (Fintype.fiber (c ∘ f) a) := by
   choose J hcard hhit hfill using fun i => choose_restrictions hG f i (hc i)
   obtain ⟨c, hcol⟩ := exists_few_collisions ht J (otherBlocks f G) (by simp [otherBlocks])
   refine ⟨c, ?_⟩
   have hcount : ∑ i, ∑ j ∈ J i, (otherBlocks f G i j).card ≤
-      2 * w * ∑ i, S.cutEbits (block f i) := by
+      2 * w * ∑ i, S.cutEbits (Fintype.fiber f i) := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ => ?_
     have hle : ∑ j ∈ J i, (otherBlocks f G i j).card ≤ ∑ _j ∈ J i, w := by
@@ -379,9 +375,9 @@ omit [Fintype β] in
 union of the original correctable blocks therefore forces at least `k / (8w)`
 ebits. The check weight bound alone suffices, even without an LDPC degree bound. -/
 theorem exists_block_cutEbits [Finite β] (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι)) {w : ℕ} (hw : 0 < w)
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι)) {w : ℕ} (hw : 0 < w)
     (hwt : ∀ j, (G j).weight ≤ w + 1) :
-    ∃ U : Finset β, S.numLogical ≤ 8 * w * S.cutEbits (U.biUnion (block f)) := by
+    ∃ U : Finset β, S.numLogical ≤ 8 * w * S.cutEbits (U.biUnion (Fintype.fiber f)) := by
   let := Fintype.ofFinite β
   have h₀ := S.numLogical_le_sum_block_cutEbits f hc
   obtain ⟨c, h⟩ := exists_coarsening_cutEbits hG f hc (w := w)
@@ -391,9 +387,10 @@ theorem exists_block_cutEbits [Finite β] (hG : S.IsGeneratedBy G) (f : ι → �
   have hs := h₀.trans (Nat.le_of_mul_le_mul_left h (by omega))
   have : NeZero (4 * w) := ⟨by omega⟩
   obtain ⟨a, _, ha⟩ := Finset.exists_max_image univ
-    (fun a => S.cutEbits (block (c ∘ f) a)) univ_nonempty
+    (fun a => S.cutEbits (Fintype.fiber (c ∘ f) a)) univ_nonempty
   refine ⟨univ.filter (fun i => c i = a), ?_⟩
-  have he : (univ.filter (fun i => c i = a)).biUnion (block f) = block (c ∘ f) a := by
+  have he :
+      (univ.filter (fun i => c i = a)).biUnion (Fintype.fiber f) = Fintype.fiber (c ∘ f) a := by
     ext q
     simp [and_comm]
   rw [he]

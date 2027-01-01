@@ -56,12 +56,12 @@ theorem delivered (pay : budget K (r + 1) n k < rate) (j : Fin (8 * k))
 
 theorem correct (pay : budget K (r + 1) n k < rate) (j : Fin (8 * k)) (i : Fin 4)
     (hn : 0 < n) (P : Logical.Circuit n Y k) (p : ℝ) (ψ : Logical.State n) :
-    output (path K r n j i) (labels K r n k) hn P (LastPulse.weight p) ψ = P.law ψ := by
+    output (path K r n j i) (labels K r n k) hn P (bernoulliWeight p) ψ = P.law ψ := by
   funext y
   unfold output
   rw [Fintype.sum_bool, evaluate_eq _ _ hn P (certified pay j i true),
     evaluate_eq _ _ hn P (certified pay j i false), ← add_mul]
-  simp [LastPulse.weight]
+  simp [bernoulliWeight]
 
 /-- The atom where the pulse fires has mass p, counting all private
 records. Its selected packet is off-code. The fully averaged output
@@ -71,14 +71,14 @@ theorem experiment (hn : 0 < n) (hk : 0 < k) :
       let f := path K r n j i
       let L := labels K r n k
       let S := roots f L true
-      IsLocalStochastic (pathLaw f (LastPulse.weight p)) (fun _ => p) ∧
-      (∑ t, LastPulse.weight p true * S.weight t) = p ∧
+      IsLocalStochastic (fiberWeight f (bernoulliWeight p)) (fun _ => p) ∧
+      (∑ t, bernoulliWeight p true * S.weight t) = p ∧
       S.Ensures (fun R => Packet.Good (ends f L true) (R j) ∧
         Target.supply (R j).ket .t ∉ (surfaceCode (K + 1)).toStabCode.codeSpace) ∧
       ∀ {Z : Type} [DecidableEq Z] (P : Logical.Circuit n Z k),
         (∀ b, Clock.Executes hn K (Timing.ticks K (r + 1)) k (driver f L b)
           (root f L b) (P.compile selectSite) 0 (evaluate f L hn P b)) ∧
-        ∀ ψ, output f L hn P (LastPulse.weight p) ψ = P.law ψ := by
+        ∀ ψ, output f L hn P (bernoulliWeight p) ψ = P.law ψ := by
   obtain ⟨K, r, pay⟩ := fit n k hk
   obtain ⟨i, l, last⟩ := first_probe
   refine ⟨K, r, i, ?_⟩

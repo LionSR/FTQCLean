@@ -288,8 +288,7 @@ theorem add_mem_trans {a b c : Symp (Fin 7) F2} {W : Submodule F2 (Symp (Fin 7) 
   rwa [show a + b + (b + c) = a + c by f2_abel] at this
 
 /-- The stabilizer space of the 7-qubit code (Table 5.1). -/
-abbrev V : Submodule F2 (Symp (Fin 7) F2) :=
-  Steane713.code.hat
+local notation "V" => Steane713.code.hat
 
 theorem mem_V {v : Symp (Fin 7) F2} :
     v ∈ V ↔ Symp.x v ∈ LinearCode.ofGenerator checkMatrix ∧
@@ -324,16 +323,13 @@ def corrX (v : Symp (Fin 7) F2) : Symp (Fin 7) F2 :=
 def steaneEC (v : Symp (Fin 7) F2) : Symp (Fin 7) F2 :=
   corrX (corrZ v)
 
-/-- The single-qubit frames of the example. -/
-def xAt (i : Fin 7) : Symp (Fin 7) F2 := Symp.mk (Pi.single i 1) 0
-
 /-- A phase error on the qubit `i`. -/
 def zAt (i : Fin 7) : Symp (Fin 7) F2 := Symp.mk 0 (Pi.single i 1)
 
 /-- The leading EC of Figure 14.6 with its fault: a `Y` error on the first data qubit in the
 bit-flip step, whose `X` part enters the bit-flip syndrome and whose `Z` part stays on the data. -/
 def faultyLeadEC (v : Symp (Fin 7) F2) : Symp (Fin 7) F2 :=
-  corrX (corrZ v + xAt 0) + zAt 0
+  corrX (corrZ v + Symp.eX 0) + zAt 0
 
 /-- The Steane wait exRec of Figure 14.6: the faulty leading EC, the transversal wait with a fault
 `Z₃`, and a fault-free trailing EC. -/
@@ -348,7 +344,7 @@ def zBar : Symp (Fin 7) F2 := Symp.mk 0 1
 
 /-- The case `E = X₂` of Figure 14.6: the frame after the exRec is `X₁ X₂ X₇ Z₁ Z₃ Z₆`. -/
 theorem waitExRec_x :
-    waitExRec (xAt 1) = Symp.mk ![1, 1, 0, 0, 0, 0, 1] ![1, 0, 1, 0, 0, 1, 0] := by
+    waitExRec (Symp.eX 1) = Symp.mk ![1, 1, 0, 0, 0, 0, 1] ![1, 0, 1, 0, 0, 1, 0] := by
   decide
 
 /-- The case `E = Z₅` of Figure 14.6: the frame after the exRec is `Z₁ Z₃ Z₆`. -/
@@ -362,20 +358,20 @@ decoder after the exRec gives the logical `Y = X̄ Z̄` for `E = X₂` and the l
 `E = Z₅`, which differ by the nontrivial logical `X̄`. No noisy logical wait location determined
 by the decoded input and the faults inside the exRec simulates both. -/
 theorem fig_14_6 :
-    vDec V (xAt 1) ∈ V ∧ vDec V (zAt 4) ∈ V ∧
-      vDec V (waitExRec (xAt 1)) + (xBar + zBar) ∈ V ∧
+    vDec V (Symp.eX 1) ∈ V ∧ vDec V (zAt 4) ∈ V ∧
+      vDec V (waitExRec (Symp.eX 1)) + (xBar + zBar) ∈ V ∧
       vDec V (waitExRec (zAt 4)) + zBar ∈ V ∧
-      vDec V (waitExRec (xAt 1)) + vDec V (waitExRec (zAt 4)) ∉ V := by
+      vDec V (waitExRec (Symp.eX 1)) + vDec V (waitExRec (zAt 4)) ∉ V := by
   have hD : DecoderSpec (Subtype.val : V → Symp (Fin 7) F2)
       (minWeightSympDecoder Subtype.val) V 1 :=
     ⟨iso, span_range_subtype_val V, dist, isSympDecoder_minWeightSympDecoder _ 1⟩
   have hdec : ∀ e : Symp (Fin 7) F2, Symp.weight e ≤ 1 → vDec V e ∈ V := fun e he => by
     have := hD.idealDec_add_mem le_rfl (Symp.dual V).zero_mem
-      (⟨e, he, by rw [ZModModule.add_self, add_zero]; exact V.zero_mem⟩ : Decodes V 1 e 0)
+      (⟨e, he, by rw [ZModModule.add_self, add_zero]; exact Submodule.zero_mem V⟩ : Decodes V 1 e 0)
     rwa [add_zero] at this
-  have hwx : Symp.weight (xAt 1) ≤ 1 := by decide
+  have hwx : Symp.weight (Symp.eX (1 : Fin 7) : Symp (Fin 7) F2) ≤ 1 := by decide
   have hwz : Symp.weight (zAt 4) ≤ 1 := by decide
-  have ha : waitExRec (xAt 1) ∈ Symp.dual V := by
+  have ha : waitExRec (Symp.eX 1) ∈ Symp.dual V := by
     rw [waitExRec_x, mem_dual_V]
     decide
   have hb : waitExRec (zAt 4) ∈ Symp.dual V := by
@@ -383,24 +379,24 @@ theorem fig_14_6 :
     decide
   have hva := vDec_add_self_mem dist ha
   have hvb := vDec_add_self_mem dist hb
-  have hY : waitExRec (xAt 1) + (xBar + zBar) ∈ V := by
+  have hY : waitExRec (Symp.eX 1) + (xBar + zBar) ∈ V := by
     rw [waitExRec_x, mem_V, LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator]
     exact ⟨⟨![1, 1, 0], by decide⟩, ⟨![1, 0, 1], by decide⟩⟩
   have hZ : waitExRec (zAt 4) + zBar ∈ V := by
     rw [waitExRec_z, mem_V, LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator]
     exact ⟨⟨0, by decide⟩, ⟨![1, 0, 1], by decide⟩⟩
-  have hX : waitExRec (xAt 1) + waitExRec (zAt 4) ∉ V := by
+  have hX : waitExRec (Symp.eX 1) + waitExRec (zAt 4) ∉ V := by
     rw [waitExRec_x, waitExRec_z, mem_V, LinearCode.mem_ofGenerator]
     rintro ⟨⟨c, hc⟩, -⟩
     revert c
     decide
   refine ⟨hdec _ hwx, hdec _ hwz, add_mem_trans hva hY,
     add_mem_trans hvb hZ, fun h => hX ?_⟩
-  have := V.add_mem (V.add_mem hva hvb) h
-  rwa [show vDec V (waitExRec (xAt 1)) + waitExRec (xAt 1) +
+  have := Submodule.add_mem V (Submodule.add_mem V hva hvb) h
+  rwa [show vDec V (waitExRec (Symp.eX 1)) + waitExRec (Symp.eX 1) +
       (vDec V (waitExRec (zAt 4)) + waitExRec (zAt 4)) +
-      (vDec V (waitExRec (xAt 1)) + vDec V (waitExRec (zAt 4))) =
-      waitExRec (xAt 1) + waitExRec (zAt 4) by f2_abel] at this
+      (vDec V (waitExRec (Symp.eX 1)) + vDec V (waitExRec (zAt 4))) =
+      waitExRec (Symp.eX 1) + waitExRec (zAt 4) by f2_abel] at this
 
 /-! #### Eq. (14.15) fails for the 7-qubit code -/
 

@@ -84,12 +84,13 @@ theorem hammingNorm_eq_card_add_card {α : Type*} [Fintype α] [DecidableEq α] 
 /-- The flip touches at most `|P| (|Γ(a)| - |U_A|) + |Q| (|Γ(b)| - |U_B|)` checks outside the
 grid. -/
 theorem card_out_le {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
+    (hUA : UA ⊆ FlipDecoder.nbr H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
     (hQ : Q ⊆ UA) :
     #((UA ×ˢ UB)ᶜ.filter ((hgpHX H H *ᵥ flipVec a b P Q) · ≠ 0)) ≤
-      (#(cn H a) - #UA) * #P + #Q * (#(rn H b) - #UB) := by
+      (#(FlipDecoder.nbr H a) - #UA) * #P + #Q * (#(rn H b) - #UB) := by
   set d := hgpHX H H *ᵥ flipVec a b P Q
-  have hsub : (UA ×ˢ UB)ᶜ.filter (d · ≠ 0) ⊆ ((cn H a \ UA) ×ˢ P) ∪ (Q ×ˢ (rn H b \ UB)) := by
+  have hsub : (UA ×ˢ UB)ᶜ.filter (d · ≠ 0) ⊆ ((FlipDecoder.nbr H a \ UA) ×ˢ P) ∪
+      (Q ×ˢ (rn H b \ UB)) := by
     rintro ⟨i, j⟩ hk
     simp only [mem_filter, mem_compl, mem_product, not_and] at hk
     obtain ⟨hR, hd⟩ := hk
@@ -97,7 +98,7 @@ theorem card_out_le {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
     simp only [mem_union, mem_product, mem_sdiff]
     by_cases h1 : H i a ≠ 0 ∧ j ∈ P
     · left
-      exact ⟨⟨by simpa [cn] using h1.1, fun hi => hR hi (hP h1.2)⟩, h1.2⟩
+      exact ⟨⟨by simpa [FlipDecoder.nbr] using h1.1, fun hi => hR hi (hP h1.2)⟩, h1.2⟩
     · have h2 : i ∈ Q ∧ H b j ≠ 0 := by
         by_contra h2
         simp [h1, h2] at hd
@@ -108,7 +109,7 @@ theorem card_out_le {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
 
 /-- The flip touches exactly `|Q| (|U_B| - |P|) + (|U_A| - |Q|) |P|` checks of the grid. -/
 theorem card_in_eq {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
+    (hUA : UA ⊆ FlipDecoder.nbr H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
     (hQ : Q ⊆ UA) :
     ((#((UA ×ˢ UB).filter ((hgpHX H H *ᵥ flipVec a b P Q) · ≠ 0)) : ℕ) : ℤ) =
       #Q * (#UB - #P) + (#UA - #Q) * #P := by
@@ -135,11 +136,11 @@ theorem card_in_eq {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
 least nine times the bound on its part outside, then `9 |d| ≤ 10 ov(σ, d)` for the syndrome change
 `d` of the flip, and `ι₀ ≤ |d|`. -/
 theorem grid_flip (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
+    (hUA : UA ⊆ FlipDecoder.nbr H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
     (hQ : Q ⊆ UA)
     (hσ : ∀ i ∈ UA, ∀ j ∈ UB,
       σ (i, j) = (if j ∈ P then 1 else 0) + (if i ∈ Q then 1 else 0))
-    (h9 : 9 * ((#(cn H a) - #UA) * #P + #Q * (#(rn H b) - #UB)) ≤
+    (h9 : 9 * ((#(FlipDecoder.nbr H a) - #UA) * #P + #Q * (#(rn H b) - #UB)) ≤
       #((UA ×ˢ UB).filter ((hgpHX H H *ᵥ flipVec a b P Q) · ≠ 0))) :
     9 * hammingNorm (hgpHX H H *ᵥ flipVec a b P Q) ≤
         10 * ov σ (hgpHX H H *ᵥ flipVec a b P Q) ∧
@@ -167,7 +168,7 @@ variable (H) in
 set `S` of fewer than `W` bits has a bit `a` more than `39/40` of whose checks see no other bit
 of `S`. -/
 def UniqA40 (W : ℕ) : Prop :=
-  ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, 39 * #(cn H a) < 40 * #(uA H S a)
+  ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, 39 * #(FlipDecoder.nbr H a) < 40 * #(uA H S a)
 
 variable (H) in
 /-- **Unique-neighbour expansion of the checks with fraction `39/40`** below `W`. -/
@@ -180,8 +181,8 @@ theorem UniqA40.exists_check {W : ℕ} (hA : UniqA40 H W) (hW : 1 < W) (j : ι) 
   obtain ⟨a, ha, hc⟩ := hA {j} (singleton_nonempty j) (by simpa using hW)
   rw [mem_singleton] at ha; subst ha
   have := card_le_card (uA_subset (H := H) {a} a)
-  obtain ⟨b, hb⟩ : (cn H a).Nonempty := by rw [← card_pos]; omega
-  exact ⟨b, by simpa [cn] using hb⟩
+  obtain ⟨b, hb⟩ : (FlipDecoder.nbr H a).Nonempty := by rw [← card_pos]; omega
+  exact ⟨b, by simpa [FlipDecoder.nbr] using hb⟩
 
 omit [Fintype κ] in
 theorem UniqB40.exists_bit {W : ℕ} (hB : UniqB40 H W) (hW : 1 < W) (i : κ) :
@@ -211,12 +212,12 @@ theorem hgpHZ_mem_stab (g : ι × κ) : hgpHZ H H g ∈ stab H :=
 
 /-- From the grid inequality to the conclusion of `SingleShot.Key`. -/
 theorem key_of_grid (x : Qb κ ι → F2) {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
+    (hUA : UA ⊆ FlipDecoder.nbr H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
     (hQ : Q ⊆ UA) (hne : 0 < #P + #Q)
     (hxP : ∀ j ∈ P, x (Sum.inl (a, j)) ≠ 0) (hxQ : ∀ i ∈ Q, x (Sum.inr (i, b)) ≠ 0)
     (hσ : ∀ i ∈ UA, ∀ j ∈ UB,
       (hgpHX H H *ᵥ x) (i, j) = (if j ∈ P then 1 else 0) + (if i ∈ Q then 1 else 0))
-    (h9 : 9 * ((#(cn H a) - #UA) * #P + #Q * (#(rn H b) - #UB)) ≤
+    (h9 : 9 * ((#(FlipDecoder.nbr H a) - #UA) * #P + #Q * (#(rn H b) - #UB)) ≤
       #((UA ×ˢ UB).filter ((hgpHX H H *ᵥ flipVec a b P Q) · ≠ 0)))
     (h5 : #P + #Q ≤ 5 * #((UA ×ˢ UB).filter ((hgpHX H H *ᵥ flipVec a b P Q) · ≠ 0))) :
     ∃ F, SmallSetFlip.Small (gen H) F ∧ Sub F x ∧
@@ -251,7 +252,7 @@ theorem key40 {W : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W) :
     have hSAc : #SA < W := (card_image_le.trans (card_inl_le x)).trans_lt hW
     obtain ⟨a, haS, huA⟩ := hA SA ⟨p.1, hSA p.1 p.2 hp⟩ hSAc
     set UA := uA H SA a
-    have hUA : UA ⊆ cn H a := uA_subset SA a
+    have hUA : UA ⊆ FlipDecoder.nbr H a := uA_subset SA a
     have hcA := card_le_card hUA
     have hrowA : ∀ i ∈ UA, ∀ j, ∑ j₁, H i j₁ * x (Sum.inl (j₁, j)) = x (Sum.inl (a, j)) :=
       fun i hi j => sum_row_eq x (hSA · j) hi
@@ -314,17 +315,19 @@ theorem key40 {W : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W) :
         have := card_pos.2 ⟨i, hiQ⟩
         omega
       -- reducedness: the flip weighs at most half the generator
-      have hhalf : 2 * (#P₀ + #Q₀) ≤ #(cn H a) + #(rn H b) := by
+      have hhalf : 2 * (#P₀ + #Q₀) ≤ #(FlipDecoder.nbr H a) + #(rn H b) := by
         have hw := weight_add_flipVec_ge x a b (P' := P₀) (Q' := Q₀) (hP₀.trans hUB)
           (hQ₀.trans hUA) (fun j hj => (mem_filter.1 hj).2) (fun i hi => (mem_filter.1 hi).2)
         have hr := hred _ (hgpHZ_mem_stab (H := H) (a, b))
         rw [hgpHZ_eq_flipVec] at hr
-        have hr' : (hammingNorm x : ℤ) ≤ hammingNorm (x + flipVec a b (rn H b) (cn H a)) := by
+        have hr' : (hammingNorm x : ℤ) ≤ hammingNorm (x + flipVec a b (rn H b) (FlipDecoder.nbr H
+            a)) := by
           exact_mod_cast hr
         have h1 := card_le_card (hP₀.trans hUB)
         have h2 := card_le_card (hQ₀.trans hUA)
         push_cast at hw
-        have : ((#P₀ + #Q₀ : ℕ) : ℤ) * 2 ≤ #(cn H a) + #(rn H b) := by push_cast; linarith
+        have : ((#P₀ + #Q₀ : ℕ) : ℤ) * 2 ≤ #(FlipDecoder.nbr H a) + #(rn H b) := by
+            push_cast; linarith
         omega
       have hin := card_in_eq hUA hUB hP₀ hQ₀
       have h8 := eight_mul_le hhalf (hp.trans hcB) (hq.trans hcA)
@@ -332,24 +335,27 @@ theorem key40 {W : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W) :
         (fun i hi => (mem_filter.1 hi).2) hσ ?_ ?_
       · zify [hcA, hcB] at huA huB h8 ⊢
         rw [hin]
-        have e1 : (40 * ((#(cn H a) : ℤ) - #UA)) * #P₀ ≤ #(cn H a) * #P₀ :=
+        have e1 : (40 * ((#(FlipDecoder.nbr H a) : ℤ) - #UA)) * #P₀ ≤ #(FlipDecoder.nbr H a) * #P₀
+            :=
           mul_le_mul_of_nonneg_right (by linarith) (by positivity)
         have e2 : (40 * ((#(rn H b) : ℤ) - #UB)) * #Q₀ ≤ #(rn H b) * #Q₀ :=
           mul_le_mul_of_nonneg_right (by linarith) (by positivity)
         nlinarith
       · zify [hcA, hcB] at huA huB h8 ⊢
         rw [hin]
-        have hc1 : (1 : ℤ) ≤ #(cn H a) := by
+        have hc1 : (1 : ℤ) ≤ #(FlipDecoder.nbr H a) := by
           have : (0 : ℤ) ≤ #UA := by positivity
           linarith
         have hr1 : (1 : ℤ) ≤ #(rn H b) := by
           have : (0 : ℤ) ≤ #UB := by positivity
           linarith
-        have e1 : (40 * ((#(cn H a) : ℤ) - #UA)) * #P₀ ≤ #(cn H a) * #P₀ :=
+        have e1 : (40 * ((#(FlipDecoder.nbr H a) : ℤ) - #UA)) * #P₀ ≤ #(FlipDecoder.nbr H a) * #P₀
+            :=
           mul_le_mul_of_nonneg_right (by linarith) (by positivity)
         have e2 : (40 * ((#(rn H b) : ℤ) - #UB)) * #Q₀ ≤ #(rn H b) * #Q₀ :=
           mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-        have e3 : (#P₀ : ℤ) ≤ #(cn H a) * #P₀ := le_mul_of_one_le_left (by positivity) hc1
+        have e3 : (#P₀ : ℤ) ≤ #(FlipDecoder.nbr H a) * #P₀ := le_mul_of_one_le_left (by positivity)
+            hc1
         have e4 : (#Q₀ : ℤ) ≤ #(rn H b) * #Q₀ := le_mul_of_one_le_left (by positivity) hr1
         nlinarith
   · -- the first part vanishes: the single flip `(i, b)`
@@ -370,7 +376,8 @@ theorem key40 {W : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W) :
       obtain ⟨⟨i, b'⟩, hq, rfl⟩ := mem_image.1 hbT
       exact ⟨i, by simpa using hq⟩
     obtain ⟨a, ha⟩ := hB.exists_bit hW1 i
-    have hUA : ({i} : Finset κ) ⊆ cn H a := singleton_subset_iff.2 (by simpa [cn] using ha)
+    have hUA : ({i} : Finset κ) ⊆ FlipDecoder.nbr H a := singleton_subset_iff.2
+        (by simpa [FlipDecoder.nbr] using ha)
     have hin := card_in_eq hUA hUB (P := ∅) (Q := {i}) (empty_subset _) subset_rfl
     simp only [card_singleton, card_empty, Nat.cast_zero, mul_zero, add_zero, sub_zero,
       Nat.cast_one, one_mul, sub_self] at hin
@@ -418,7 +425,7 @@ the syndrome error `D` weighs at most `B`, and `W` exceeds
 weight at most `100 B`, up to a `Z`-stabilizer. The residual does not grow from round to
 round. -/
 theorem round_preserves {W Δ B B' : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hcn : ∀ j, #(cn H j) ≤ Δ) (hrn : ∀ i, #(rn H i) ≤ Δ)
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ Δ) (hrn : ∀ i, #(rn H i) ≤ Δ)
     (hdist : (CSSCode.hgp H H).ZDistGE W)
     (hW : (100 * B + B') + 5 * (2 * (Δ * (100 * B + B') + B)) < W)
     {e₀ n : Qb κ ι → F2} {D : κ × ι → F2} (he₀ : hammingNorm e₀ ≤ 100 * B)
@@ -472,7 +479,7 @@ qubit errors `n` weigh at most `B'`, the syndrome error `D` weighs at most `B`, 
 `(100 B + B') + 10 (Δ (100 B + B') + B)`, then the next round again leaves a residual of weight at
 most `100 B`, up to a `Z`-stabilizer. -/
 theorem round_preserves_of_uniq {W Δ B B' : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hcn : ∀ j, #(cn H j) ≤ Δ) (hrn : ∀ i, #(rn H i) ≤ Δ)
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ Δ) (hrn : ∀ i, #(rn H i) ≤ Δ)
     (hW : (100 * B + B') + 5 * (2 * (Δ * (100 * B + B') + B)) < W)
     {e₀ n : Qb κ ι → F2} {D : κ × ι → F2} (he₀ : hammingNorm e₀ ≤ 100 * B)
     (hn : hammingNorm n ≤ B') (hD : hammingNorm D ≤ B) :

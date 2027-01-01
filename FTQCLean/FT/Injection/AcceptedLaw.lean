@@ -54,7 +54,7 @@ theorem mixedPostselectedLaw_sub_eq (hdec : dec.IsConsistent)
     intro f
     rw [postselectedLaw_eq c δ Λ dec rej ρ 0 hz hπ]
     by_cases hr : rej ((dem c δ Λ).H *ᵥ f)
-    · simp [hr, delta]
+    · simp [hr, pointDistOn]
     set v := (dem c δ Λ).L *ᵥ (f + dec.decode ((dem c δ Λ).H *ᵥ f)) with hv
     have hlaw : ∀ y, decodedOutLaw c δ Λ dec 0 ρ f (some y) = cleanObsLaw c δ ρ (y + v) := by
       intro y

@@ -347,9 +347,9 @@ def noisy (C : BitCircuit Out) : NoisyCircuit C.L Out where
     rw [this]
 
 theorem noisy_out (C : BitCircuit Out) {Φ : Finset C.L} (F : (noisy C).Real Φ) :
-    (noisy C).out F = PauliFrame.pointDistOn (C.outcome F.val) := rfl
+    (noisy C).out F = pointDistOn (C.outcome F.val) := rfl
 
 theorem noisy_ideal (C : BitCircuit Out) :
-    (noisy C).ideal = PauliFrame.pointDistOn (C.outcome fun _ => none) := rfl
+    (noisy C).ideal = pointDistOn (C.outcome fun _ => none) := rfl
 
 end BitTower

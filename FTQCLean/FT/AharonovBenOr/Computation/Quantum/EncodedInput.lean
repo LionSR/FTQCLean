@@ -270,7 +270,7 @@ def Visible (c : Code Q S) (v : Script H S S) (P : Book G S m) (R : Reader G S m
     (u : Net G J A B) (o : B ↪ J) (s : Chain m w r U) :=
   ∀ F, s.project F = ∅ → ∀ (O : Type) [DecidableEq O] (f : Wire B Q → O),
     Observes ((Terminal.root G o).compile P R r) (P.compile r u)
-      (flatten m r (marks F)) (fun z => (repeatedRead c v r B).adjoint.map (test f z))
+      (flatten m r (marks F)) (fun z => (repeatedRead c v r B).adjoint.map (Matrix.fiberProj f z))
       (f ∘ R.ballot r B)
 
 def AlignedTests (c : Code Q S) (v : Script H S S) (P : Book G S m) (R : Reader G S m)

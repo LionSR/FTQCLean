@@ -31,7 +31,7 @@ Two facts give the equality:
 2. **Ideal record laws factor across copies (`Frag.recLaw_liftLanes`)**: a product state
    `prodVecQ ψ` over the copies `Q × {i}` stays a product state under every operator placed on
    one copy (`placeAlong_laneEmb_mulVec_prodVecQ`), and its squared norm is the product of the
-   copy squared norms (`nsq_prodVecQ`).
+   copy squared norms (`vecNormSq_prodVecQ`).
 
 As a corollary, in the Yamasaki–Koashi register tower (`FTQCLean.FT.Tower.regLevelCompile`),
 the compiled physical circuit `(regLevelCompile G L C₀).toPhysicalCirc` under genuine `QICLean`
@@ -644,9 +644,9 @@ theorem single_zero_eq_prodVecQ :
       exact hσ (funext hc)
     exact (prod_eq_zero (mem_univ p.2) (ite_eq_right fun h => hp (congrFun h p.1))).symm
 
-theorem nsq_prodVecQ (ψ : κ → (Q → F2) → ℂ) :
-    Noiseless.nsq (prodVecQ ψ) = ∏ i, Noiseless.nsq (ψ i) := by
-  simp only [Noiseless.nsq, prodVecQ, map_prod]
+theorem vecNormSq_prodVecQ (ψ : κ → (Q → F2) → ℂ) :
+    vecNormSq (prodVecQ ψ) = ∏ i, vecNormSq (ψ i) := by
+  simp only [vecNormSq, prodVecQ, map_prod]
   rw [Fintype.prod_sum]
   let e : (Q × κ → F2) ≃ (κ → Q → F2) :=
     { toFun := fun σ i q => σ (q, i)
@@ -662,12 +662,12 @@ theorem Frag.recLaw_liftLanes (P : Frag Q) (ord : List (P.Loc × κ))
     (hnd : ord.Nodup) (hmem : ∀ p, p ∈ ord) (hproj : ∀ i, laneProj i ord = P.order)
     (s' : P.Loc × κ → F2) :
     (P.liftLanes ord hnd hmem).recLaw s' = ∏ i, P.recLaw (fun L => s' (L, i)) := by
-  rw [Frag.recLaw_eq_nsq, single_zero_eq_prodVecQ]
+  rw [Frag.recLaw_eq_vecNormSq, single_zero_eq_prodVecQ]
   have hloc : (P.liftLanes ord hnd hmem).locOp s' =
       (ord.map fun p => ((P.op p.1).map (laneEmb p.2)).locMat (s' p)).reverse.prod := rfl
-  rw [hloc, prod_locMat_liftLanes_mulVec, nsq_prodVecQ]
+  rw [hloc, prod_locMat_liftLanes_mulVec, vecNormSq_prodVecQ]
   refine prod_congr rfl fun i _ => ?_
-  rw [hproj i, Frag.recLaw_eq_nsq]
+  rw [hproj i, Frag.recLaw_eq_vecNormSq]
   rfl
 
 end LiftFrag

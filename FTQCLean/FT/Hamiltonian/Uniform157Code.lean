@@ -195,7 +195,7 @@ theorem xStep_cnot_bp (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (a c 
 theorem xStep_meas_bp (β h p d : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : Q)
     (hr : (if β then z r else x r) = false) :
     xStep β h p d false (.meas r) (bp x z φ) = (bp x z φ, false, false, false) := by
-  cases β <;> simp_all [xStep, abit, bp] <;> rfl
+  cases β <;> simp_all [xStep, abit, bp]
 
 /-- **A wait**: the phase gate adds the `X` bit to the `Z` bit with the phase `i` (`-i` for its
 inverse), the Hadamard gate exchanges the two bits with the sign of `Y`. -/

@@ -338,11 +338,11 @@ theorem hadamard_conj : hadamard * xpow 1 * hadamardᴴ =
 /-- The product of `X` over a set is the matrix of a Pauli operator. -/
 theorem piKron_X {κ : Type} [Fintype κ] [DecidableEq κ] (f : Finset κ) :
     piKron (fun q => if q ∈ f then (1 : Matrix F2 F2 ℂ) * xpow 1 * 1ᴴ else 1) =
-      Pauli.toMatrix (Pauli.ofX (colorIndicator f)) := by
+      Pauli.toMatrix (Pauli.ofX (F2.indicator f)) := by
   ext t s
   rw [Pauli.toMatrix_apply, piKron_apply]
   have hq : ∀ q, (if q ∈ f then (1 : Matrix F2 F2 ℂ) * xpow 1 * 1ᴴ else 1 :
-      Matrix F2 F2 ℂ) (t q) (s q) = if t q = s q + colorIndicator f q then 1 else 0 := by
+      Matrix F2 F2 ℂ) (t q) (s q) = if t q = s q + F2.indicator f q then 1 else 0 := by
     intro q
     by_cases h : q ∈ f
     · have : s q = t q + 1 ↔ t q = s q + 1 := by
@@ -350,14 +350,14 @@ theorem piKron_X {κ : Type} [Fintype κ] [DecidableEq κ] (f : Finset κ) :
       simp [h, xpow, this]
     · simp [h, Matrix.one_apply]
   simp only [hq, Fintype.prod_boole]
-  have : (∀ q, t q = s q + colorIndicator f q) ↔ t = s + colorIndicator f := funext_iff.symm
+  have : (∀ q, t q = s q + F2.indicator f q) ↔ t = s + F2.indicator f := funext_iff.symm
   simp only [this]
   simp
 
 /-- The product of `Z` over a set is the matrix of a Pauli operator. -/
 theorem piKron_Z {κ : Type} [Fintype κ] [DecidableEq κ] (f : Finset κ) :
     piKron (fun q => if q ∈ f then hadamard * xpow 1 * hadamardᴴ else 1) =
-      Pauli.toMatrix (Pauli.ofZ (colorIndicator f)) := by
+      Pauli.toMatrix (Pauli.ofZ (F2.indicator f)) := by
   have hsgn : ∀ (g : Finset κ) (s : κ → F2),
       ∏ q ∈ g, (-1 : ℂ) ^ (s q).val = (-1) ^ (∑ q ∈ g, s q).val := by
     intro g s
@@ -378,7 +378,7 @@ theorem piKron_Z {κ : Type} [Fintype κ] [DecidableEq κ] (f : Finset κ) :
       · exact Finset.prod_congr rfl fun q hq => by simp [hq, hadamard_conj]
       · intro q _ hq
         simp [hq]
-    have h2 : colorIndicator f ⬝ᵥ t = ∑ q ∈ f, t q := by simp [dotProduct]
+    have h2 : F2.indicator f ⬝ᵥ t = ∑ q ∈ f, t q := by simp [dotProduct]
     rw [h1, hsgn]
     simp [h2]
   · obtain ⟨q, hq⟩ := Function.ne_iff.1 hts
@@ -415,9 +415,9 @@ theorem colorCode_cultivation (hDE : K.toCSSCode.IsDoublyEven) (hodd : Odd n)
         (one_mem_dual_C_Z K.toCSSCode K.isSelfDual hDE)))
   have hgenby := CSSCode.ofCheck_isGeneratedBy K.checkMatrix K.checkMatrix
     K.checkMatrix_mul_transpose_eq_zero
-  have hX : ∀ f, Pauli.ofX (colorIndicator (K.face f)) ∈ K.toStabCode := fun f =>
+  have hX : ∀ f, Pauli.ofX (F2.indicator (K.face f)) ∈ K.toStabCode := fun f =>
     hgenby.mem (Sum.inl f)
-  have hZ : ∀ f, Pauli.ofZ (colorIndicator (K.face f)) ∈ K.toStabCode := fun f =>
+  have hZ : ∀ f, Pauli.ofZ (F2.indicator (K.face f)) ∈ K.toStabCode := fun f =>
     hgenby.mem (Sum.inr f)
   have hT : (stdCheck Finset.univ hn (Finset.univ.image K.face) tGate
       tGate_unitary).check.measured = hxyN (Fin n) := by

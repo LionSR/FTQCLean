@@ -147,7 +147,7 @@ theorem eightStep_logicalFail_le_of_minWeight {p : ℝ} (hp : 0 < p) (hp0 : p < 
 theorem eightStep_tvDist_memoryLaw_le_of_minWeight {p : ℝ} (hp : 0 < p) (hp0 : p < 5 / 11616)
     (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     (hdec : IsMinWeightMatching (matchingGraph b m T) dec) :
-    tvDist (memoryLaw p p dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p p dec) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * (22 * √(24 / 5 * p)) ^ (m + 1) / (1 - 22 * √(24 / 5 * p)) :=
   (tvDist_memoryLaw_eq hp.le (by linarith) hp.le (by linarith) dec).le.trans
     (eightStep_logicalFail_le_of_minWeight hp hp0 hm hdec)
@@ -157,7 +157,7 @@ to its noiseless value** with the size of the code, for the printed circuit. -/
 theorem tendsto_eightStep_tvDist_memoryLaw_of_minWeight {p : ℝ} (hp : 0 < p) (hp0 : p < 5 / 11616)
     {dec : ∀ n, Decoder (problem b (n + 1) (n + 1))}
     (hdec : ∀ n, IsMinWeightMatching (matchingGraph b (n + 1) (n + 1)) (dec n)) :
-    Filter.Tendsto (fun n => tvDist (memoryLaw p p (dec n)) (delta (some 0))) Filter.atTop
+    Filter.Tendsto (fun n => tvDist (memoryLaw p p (dec n)) (pointDistOn (some 0))) Filter.atTop
       (nhds 0) := by
   have h1 : √(24 / 5 * p) < 1 / 22 := (Real.sqrt_lt' (by norm_num)).2 (by linarith)
   exact squeeze_zero (fun _ => tvDist_nonneg _ _)

@@ -44,47 +44,47 @@ variable {ι κ : Type*}
 
 /-- The tensor product `A ⊗ B` of operators on the registers `ι` and `κ`, as an operator on
 the joint register `ι ⊕ κ`. -/
-def tensorOp (A : Op ι) (B : Op κ) : Op (ι ⊕ κ) :=
+def tensorOp (A : QubitOp ι) (B : QubitOp κ) : QubitOp (ι ⊕ κ) :=
   Matrix.of fun c c' => A (c ∘ Sum.inl) (c' ∘ Sum.inl) * B (c ∘ Sum.inr) (c' ∘ Sum.inr)
 
-theorem tensorOp_apply (A : Op ι) (B : Op κ) (c c' : ι ⊕ κ → F2) :
+theorem tensorOp_apply (A : QubitOp ι) (B : QubitOp κ) (c c' : ι ⊕ κ → F2) :
     tensorOp A B c c' = A (c ∘ Sum.inl) (c' ∘ Sum.inl) * B (c ∘ Sum.inr) (c' ∘ Sum.inr) := rfl
 
 @[simp] theorem elim_comp_inl (a : ι → F2) (b : κ → F2) : Sum.elim a b ∘ Sum.inl = a := rfl
 
 @[simp] theorem elim_comp_inr (a : ι → F2) (b : κ → F2) : Sum.elim a b ∘ Sum.inr = b := rfl
 
-theorem conjTranspose_tensorOp (A : Op ι) (B : Op κ) :
+theorem conjTranspose_tensorOp (A : QubitOp ι) (B : QubitOp κ) :
     (tensorOp A B)ᴴ = tensorOp Aᴴ Bᴴ := by
   ext c c'
   simp [tensorOp_apply, conjTranspose_apply]
 
-theorem transpose_tensorOp (A : Op ι) (B : Op κ) :
+theorem transpose_tensorOp (A : QubitOp ι) (B : QubitOp κ) :
     (tensorOp A B)ᵀ = tensorOp Aᵀ Bᵀ := by
   ext c c'
   simp [tensorOp_apply]
 
-theorem tensorOp_add_left (A A' : Op ι) (B : Op κ) :
+theorem tensorOp_add_left (A A' : QubitOp ι) (B : QubitOp κ) :
     tensorOp (A + A') B = tensorOp A B + tensorOp A' B := by
   ext c c'; simp [tensorOp_apply, add_mul]
 
-theorem tensorOp_add_right (A : Op ι) (B B' : Op κ) :
+theorem tensorOp_add_right (A : QubitOp ι) (B B' : QubitOp κ) :
     tensorOp A (B + B') = tensorOp A B + tensorOp A B' := by
   ext c c'; simp [tensorOp_apply, mul_add]
 
-theorem tensorOp_smul_left (c : ℂ) (A : Op ι) (B : Op κ) :
+theorem tensorOp_smul_left (c : ℂ) (A : QubitOp ι) (B : QubitOp κ) :
     tensorOp (c • A) B = c • tensorOp A B := by
   ext x y; simp [tensorOp_apply, mul_assoc]
 
-theorem tensorOp_smul_right (c : ℂ) (A : Op ι) (B : Op κ) :
+theorem tensorOp_smul_right (c : ℂ) (A : QubitOp ι) (B : QubitOp κ) :
     tensorOp A (c • B) = c • tensorOp A B := by
   ext x y; simp [tensorOp_apply, mul_left_comm]
 
-theorem tensorOp_sum_left {α : Type*} (s : Finset α) (A : α → Op ι) (B : Op κ) :
+theorem tensorOp_sum_left {α : Type*} (s : Finset α) (A : α → QubitOp ι) (B : QubitOp κ) :
     tensorOp (∑ i ∈ s, A i) B = ∑ i ∈ s, tensorOp (A i) B := by
   ext x y; simp [tensorOp_apply, Matrix.sum_apply, Finset.sum_mul]
 
-theorem tensorOp_sum_right {α : Type*} (s : Finset α) (A : Op ι) (B : α → Op κ) :
+theorem tensorOp_sum_right {α : Type*} (s : Finset α) (A : QubitOp ι) (B : α → QubitOp κ) :
     tensorOp A (∑ i ∈ s, B i) = ∑ i ∈ s, tensorOp A (B i) := by
   ext x y; simp [tensorOp_apply, Matrix.sum_apply, Finset.mul_sum]
 
@@ -131,7 +131,7 @@ theorem sum_config {M : Type*} [AddCommMonoid M] (g : (ι ⊕ κ → F2) → M) 
   exact Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow ι κ F2) _ _ fun c => by
     simp [Equiv.sumArrowEquivProdArrow]
 
-theorem tensorOp_mul (A A' : Op ι) (B B' : Op κ) :
+theorem tensorOp_mul (A A' : QubitOp ι) (B B' : QubitOp κ) :
     tensorOp A B * tensorOp A' B' = tensorOp (A * A') (B * B') := by
   ext c c'
   simp only [Matrix.mul_apply, tensorOp_apply]
@@ -140,7 +140,7 @@ theorem tensorOp_mul (A A' : Op ι) (B B' : Op κ) :
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   ring
 
-theorem trace_tensorOp (A : Op ι) (B : Op κ) :
+theorem trace_tensorOp (A : QubitOp ι) (B : QubitOp κ) :
     (tensorOp A B).trace = A.trace * B.trace := by
   simp only [Matrix.trace, diag_apply, tensorOp_apply]
   rw [sum_config, Fintype.sum_mul_sum]
@@ -169,7 +169,7 @@ omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 /-- Two additive, homogeneous maps on the joint register that agree on tensor products agree
 everywhere. -/
 theorem ext_tensorOp [Finite ι] [Finite κ] {α : Type*} [AddCommMonoid α] [Module ℂ α]
-    {F G : Op (ι ⊕ κ) →ₗ[ℂ] α}
+    {F G : QubitOp (ι ⊕ κ) →ₗ[ℂ] α}
     (h : ∀ A B, F (tensorOp A B) = G (tensorOp A B)) : F = G := by
   classical
   cases nonempty_fintype ι; cases nonempty_fintype κ
@@ -221,7 +221,8 @@ def prodRates (p : Symp ι F2 → ℝ) (q : Symp κ F2 → ℝ) (u : Symp (ι �
   p (leftSymp u) * q (rightSymp u)
 
 /-- `(E_p ⊗ E_q)(A ⊗ B) = E_p(A) ⊗ E_q(B)`. -/
-theorem pauliChannel_prodRates (p : Symp ι F2 → ℝ) (q : Symp κ F2 → ℝ) (A : Op ι) (B : Op κ) :
+theorem pauliChannel_prodRates (p : Symp ι F2 → ℝ) (q : Symp κ F2 → ℝ) (A : QubitOp ι)
+    (B : QubitOp κ) :
     pauliChannel (prodRates p q) (tensorOp A B) =
       tensorOp (pauliChannel p A) (pauliChannel q B) := by
   rw [pauliChannel, sum_joinSymp, pauliChannel, pauliChannel, tensorOp_sum_left]
@@ -235,7 +236,7 @@ theorem pauliChannel_prodRates (p : Symp ι F2 → ℝ) (q : Symp κ F2 → ℝ)
 
 /-- The map `X ↦ (E_p X)ᵀ` as a complex-linear map. -/
 noncomputable def pptLin {ν : Type*} [Fintype ν] [DecidableEq ν] (p : Symp ν F2 → ℝ) :
-    Op ν →ₗ[ℂ] Op ν where
+    QubitOp ν →ₗ[ℂ] QubitOp ν where
   toFun X := (pauliChannel p X)ᵀ
   map_add' X Y := by rw [pauliChannel_add, transpose_add]
   map_smul' c X := by rw [pauliChannel_smul, transpose_smul]; rfl
@@ -259,7 +260,7 @@ theorem IsPPTPauli.prod {p : Symp ι F2 → ℝ} {q : Symp κ F2 → ℝ} (hp : 
   ppt := by
     obtain ⟨r, K, hK⟩ := hp.ppt
     obtain ⟨r', L, hL⟩ := hq.ppt
-    let M : Fin r × Fin r' → Op (ι ⊕ κ) := fun ij => tensorOp (K ij.1) (L ij.2)
+    let M : Fin r × Fin r' → QubitOp (ι ⊕ κ) := fun ij => tensorOp (K ij.1) (L ij.2)
     refine IsKraus.of_fintype M fun X => ?_
     have h := ext_tensorOp (F := pptLin (prodRates p q)) (G := krausLin M) fun A B => by
       simp only [pptLin, krausLin, LinearMap.coe_mk, AddHom.coe_mk, pauliChannel_prodRates,
@@ -271,7 +272,8 @@ theorem IsPPTPauli.prod {p : Symp ι F2 → ℝ} {q : Symp κ F2 → ℝ} (hp : 
 /-! ### Tensor products of states -/
 
 omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
-theorem posSemidef_tensorOp [Finite ι] [Finite κ] {A : Op ι} {B : Op κ} (hA : A.PosSemidef)
+theorem posSemidef_tensorOp [Finite ι] [Finite κ] {A : QubitOp ι} {B : QubitOp κ}
+    (hA : A.PosSemidef)
     (hB : B.PosSemidef) :
     (tensorOp A B).PosSemidef := by
   classical
@@ -291,19 +293,19 @@ theorem posSemidef_tensorOp [Finite ι] [Finite κ] {A : Op ι} {B : Op κ} (hA 
   rw [this]
   exact posSemidef_vecMulVec_self_star _
 
-theorem IsState.tensorOp {ω : Op ι} {ω' : Op κ} (hω : IsState ω) (hω' : IsState ω') :
+theorem IsState.tensorOp {ω : QubitOp ι} {ω' : QubitOp κ} (hω : IsState ω) (hω' : IsState ω') :
     IsState (tensorOp ω ω') :=
   ⟨posSemidef_tensorOp hω.1 hω'.1, by rw [trace_tensorOp, hω.2, hω'.2, one_mul]⟩
 
 /-- Tensoring with a fixed operator on the right, as a real-linear map. -/
-noncomputable def tensorRight (B : Op κ) : Op ι →ₗ[ℝ] Op (ι ⊕ κ) where
+noncomputable def tensorRight (B : QubitOp κ) : QubitOp ι →ₗ[ℝ] QubitOp (ι ⊕ κ) where
   toFun A := tensorOp A B
   map_add' A A' := tensorOp_add_left A A' B
   map_smul' c A := by
     rw [← Complex.coe_smul, tensorOp_smul_left]; rfl
 
 /-- Tensoring with a fixed operator on the left, as a real-linear map. -/
-noncomputable def tensorLeft (A : Op ι) : Op κ →ₗ[ℝ] Op (ι ⊕ κ) where
+noncomputable def tensorLeft (A : QubitOp ι) : QubitOp κ →ₗ[ℝ] QubitOp (ι ⊕ κ) where
   toFun B := tensorOp A B
   map_add' B B' := tensorOp_add_right A B B'
   map_smul' c B := by
@@ -311,7 +313,7 @@ noncomputable def tensorLeft (A : Op ι) : Op κ →ₗ[ℝ] Op (ι ⊕ κ) wher
 
 /-- **Theorem 1 (i)** of arXiv:2611.34872, tensor stability: `ρ ∈ B_n`, `σ ∈ B_m` imply
 `ρ ⊗ σ ∈ B_{n+m}`. -/
-theorem tensorOp_mem_boundSet {ρ : Op ι} {σ : Op κ} (hρ : ρ ∈ boundSet ι)
+theorem tensorOp_mem_boundSet {ρ : QubitOp ι} {σ : QubitOp κ} (hρ : ρ ∈ boundSet ι)
     (hσ : σ ∈ boundSet κ) : tensorOp ρ σ ∈ boundSet (ι ⊕ κ) := by
   -- first for `σ` an output of a PPT Pauli channel
   have step : ∀ σ ∈ pptOutputs κ, tensorOp ρ σ ∈ boundSet (ι ⊕ κ) := by
@@ -333,7 +335,7 @@ theorem tensorOp_mem_boundSet {ρ : Op ι} {σ : Op κ} (hρ : ρ ∈ boundSet �
 
 /-- **Theorem 1 (iii)** of arXiv:2611.34872, appending qubits: `ρ ∈ B_n` implies
 `ρ ⊗ |0…0⟩⟨0…0| ∈ B_{n+m}`, for any number `m` of appended qubits. -/
-theorem tensorOp_zeroState_mem_boundSet {ρ : Op ι} (hρ : ρ ∈ boundSet ι) :
+theorem tensorOp_zeroState_mem_boundSet {ρ : QubitOp ι} (hρ : ρ ∈ boundSet ι) :
     tensorOp ρ (zeroState κ) ∈ boundSet (ι ⊕ κ) :=
   tensorOp_mem_boundSet hρ (subset_boundSet zeroState_mem_pptOutputs)
 

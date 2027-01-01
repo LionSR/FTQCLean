@@ -68,8 +68,8 @@ theorem trace_posSemidef_eq_ofReal_re {n : Type*} [Fintype n]
   have hterm : ∀ i : Fin m,
       (vecMulVec (u i) (star (u i))).trace = ((∑ x : n, ‖u i x‖ ^ 2 : ℝ) : ℂ) := by
     intro i
-    change (pureMat (u i)).trace = _
-    rw [trace_pureMat, Complex.ofReal_sum]
+    change (pureProj (u i)).trace = _
+    rw [trace_pureProj, Complex.ofReal_sum]
     simp only [dotProduct, Pi.star_apply, Complex.star_def, Complex.conj_mul',
       ← Complex.ofReal_pow]
   have htr : (∑ i : Fin m, vecMulVec (u i) (star (u i))).trace =
@@ -223,10 +223,10 @@ private theorem compress_choiState_cGate {B B' : Type*} [Fintype B] [Fintype B']
       refine Finset.sum_congr rfl fun rB _ => ?_
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun b _ => by ring
-  have hKpure : K * pureMat (opVec (cGate V)) * Kᴴ = pureMat (opVec (cGate V')) := by
+  have hKpure : K * pureProj (opVec (cGate V)) * Kᴴ = pureProj (opVec (cGate V')) := by
     rw [← hmulVec]
     ext p q
-    simp only [pureMat, Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply, mulVec, dotProduct,
+    simp only [pureProj, Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply, mulVec, dotProduct,
       Pi.star_apply, star_sum, star_mul']
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun y _ => ?_
@@ -391,10 +391,10 @@ theorem stateRob_choiState_cGate_le_opGlobalRob_of_isometry
       globalStateRob (choiState (krausOp (cGate V'))) := by
     let ψ' : (Fin 2 × Fin 2) × (B' × B') → ℂ :=
       fun p => opVec (cGate V') p / ((Real.sqrt (2 * (Fintype.card B' : ℝ)) : ℝ) : ℂ)
-    have hchoi' : choiState (krausOp (cGate V')) = pureMat ψ' := by
+    have hchoi' : choiState (krausOp (cGate V')) = pureProj ψ' := by
       rw [choiState_krausOp]
       ext p q
-      simp only [Matrix.smul_apply, pureMat, vecMulVec_apply, ψ', Pi.star_apply, smul_eq_mul,
+      simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, ψ', Pi.star_apply, smul_eq_mul,
         Fintype.card_fin, Nat.cast_ofNat, Complex.star_def, map_div₀, Complex.conj_ofReal]
       have hsq : ((Real.sqrt (2 * (Fintype.card B' : ℝ)) : ℝ) : ℂ) *
           ((Real.sqrt (2 * (Fintype.card B' : ℝ)) : ℝ) : ℂ) =
@@ -404,7 +404,7 @@ theorem stateRob_choiState_cGate_le_opGlobalRob_of_isometry
         Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
       rw [← hsq]; field_simp
     have hnorm' : star ψ' ⬝ᵥ ψ' = 1 := by
-      rw [← trace_pureMat, ← hchoi']
+      rw [← trace_pureProj, ← hchoi']
       exact trace_choiState_eq_one_of_isTP hTP'
     rw [hchoi', globalStateRob_pure_eq_stateRob hnorm']
   rw [hpure_eq]

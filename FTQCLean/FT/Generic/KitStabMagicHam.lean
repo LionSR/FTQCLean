@@ -140,8 +140,8 @@ every other qubit (`MemTower.FProg.uProgW`). The outcomes of the final measureme
 classical memory. -/
 noncomputable def magicSpec (gl : List (RGate κ)) (r : ℕ) :
     KSpec (alph True fun _ => ()) (κ → F2) :=
-  (ofQSpec (uProgW gl r ket0 ket0_norm)).withRd (fun _ => ()) fun m _ =>
-    (uProgW gl r ket0 ket0_norm).read m 0
+  (ofQSpec (uProgW gl r (Pi.single 0 1) ket0_norm)).withRd (fun _ => ()) fun m _ =>
+    (uProgW gl r (Pi.single 0 1) ket0_norm).read m 0
 
 /-- The positions of the program with waits that are locations of the program. -/
 noncomputable def magicSel (gl : List (RGate κ)) (r : ℕ) (j : Fin ((magicSpec gl r).n + 2)) :
@@ -188,10 +188,10 @@ theorem isInj_sh_magicPos (gl : List (RGate κ)) (r : ℕ) (i) :
     isInj ((magicSpec gl r).circ.prog.sh (magicPos gl r i)) = true ↔
       (kindOfList (.inr none) (progKs (wordCirc gl r)
         (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))) i).IsInj := by
-  have h1 := isInj_sh_ofQSpec (uProgW gl r ket0 ket0_norm) (magicPos gl r i)
+  have h1 := isInj_sh_ofQSpec (uProgW gl r (Pi.single 0 1) ket0_norm) (magicPos gl r i)
   have h2 := QSpec.kind_selPos _
     (length_filter_waitSel (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r)))
-    (map_filter_kind_uProgW gl r ket0 ket0_norm) i
+    (map_filter_kind_uProgW gl r (Pi.single 0 1) ket0_norm) i
   refine (Eq.congr_left h1).trans (decide_eq_true_iff.trans ?_)
   exact (congrArg QK.IsInj h2).to_iff.trans (isInj_unK _ _)
 
@@ -245,9 +245,9 @@ theorem ampLE_magicSpec (gl : List (RGate κ)) (r : ℕ) {q ω : ℝ} (hq : 0 �
     hρ0 fun l => if_congr (isInj_sh_magicPos gl r l) rfl rfl
   have hXq : ∀ x ∈ X, (1 + if isInj ((magicSpec gl r).circ.prog.sh x) = true then ω else q) =
       1 + q := fun x hx => by
-    obtain ⟨b, hb⟩ := kind_uProgW_of_waitSel gl r ket0 ket0_norm (mem_filter.1 hx).2
+    obtain ⟨b, hb⟩ := kind_uProgW_of_waitSel gl r (Pi.single 0 1) ket0_norm (mem_filter.1 hx).2
     have h1 : isInj ((magicSpec gl r).circ.prog.sh x) = false :=
-      (isInj_sh_ofQSpec (uProgW gl r ket0 ket0_norm) x).trans
+      (isInj_sh_ofQSpec (uProgW gl r (Pi.single 0 1) ket0_norm) x).trans
         (decide_eq_false (by rw [hb]; exact id))
     rw [h1]
     rfl
@@ -291,8 +291,9 @@ theorem blk_magicSpec (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r
     (hj : j.val < Fintype.card (WQ gl r)) :
     (magicSpec gl r).circ.prog.blk j = {magicWire gl r j} := by
   have hl : j.val < (univ : Finset (WQ gl r)).toList.length := by simpa using hj
-  have h1 : (magicSpec gl r).circ.prog.blk j = ((uProgW gl r ket0 ket0_norm).kind j).supp :=
-    congrFun (blk_ofQSpec (uProgW gl r ket0 ket0_norm)) j
+  have h1 : (magicSpec gl r).circ.prog.blk j = ((uProgW gl r (Pi.single 0 1) ket0_norm).kind j).supp
+      :=
+    congrFun (blk_ofQSpec (uProgW gl r (Pi.single 0 1) ket0_norm)) j
   have h2 : kindOfList (.inr none) (waitProgKs (wordCirc gl r)
       (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))) j = resetK ((leafSet (ccirc gl.get)
         (cmag gl.get) (Fac.depth r)).map ⟨Sum.inl, Sum.inl_injective⟩)
@@ -311,7 +312,7 @@ theorem blk_magicSpec (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r
 /-- The preparations of the raw magic states are at the beginning of the program. -/
 theorem lt_card_of_isInj (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r).n + 2)}
     (hj : isInj ((magicSpec gl r).circ.prog.sh j) = true) : j.val < Fintype.card (WQ gl r) := by
-  have h1 := isInj_sh_ofQSpec (uProgW gl r ket0 ket0_norm) j
+  have h1 := isInj_sh_ofQSpec (uProgW gl r (Pi.single 0 1) ket0_norm) j
   have h2 := (isInj_unK _ _).1 (decide_eq_true_iff.1 ((Eq.congr_left h1).mp hj))
   exact lt_card_of_isInj_waitProgKs _ _ h2
 

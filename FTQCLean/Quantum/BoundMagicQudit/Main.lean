@@ -46,11 +46,11 @@ variable {d : ℕ} [NeZero d]
 /-- **No exact distillation of a Weyl-free pure state from `B`**: from any input in `B`, no
 stabilizer protocol outputs a positive multiple of `|ψ⟩⟨ψ|` for a unit vector `ψ` that is not an
 eigenvector of any Weyl operator `W_u`, `u ≠ 0`. -/
-theorem Reach.ne_smul_proj {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op d ι₀}
+theorem Reach.ne_smul_pureProj {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op d ι₀}
     (h₀ : ρ₀ ∈ boundSet d ι₀) (hd : (1 : ZMod d) ≠ 0) {κ : Type} [Fintype κ] [DecidableEq κ]
     [Nonempty κ] {X : Op d κ} (hX : Reach ρ₀ κ X) {ψ : (κ → ZMod d) → ℂ}
     (hψ : star ψ ⬝ᵥ ψ = 1) (hmagic : ∀ u : Lab d κ, u ≠ 0 → ∀ c : ℂ, weyl u *ᵥ ψ ≠ c • ψ)
-    {c : ℝ} (hc : 0 < c) : X ≠ (c : ℂ) • proj ψ := by
+    {c : ℝ} (hc : 0 < c) : X ≠ (c : ℂ) • pureProj ψ := by
   intro hXψ
   obtain ⟨c', -, ρ, hρ, rfl⟩ := hX.isInCone h₀
   obtain ⟨i⟩ := ‹Nonempty κ›
@@ -58,14 +58,14 @@ theorem Reach.ne_smul_proj {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {�
     have := congrFun h i; simpa using this.symm)
   have htr : (c' : ℂ) = c := by
     have := congrArg Matrix.trace hXψ
-    have hp : (proj ψ).trace = 1 := by
+    have hp : (pureProj ψ).trace = 1 := by
       rw [← hψ]
-      simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+      simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
     rwa [trace_smul, trace_smul, trace_of_mem_boundSet hρ, hp, smul_eq_mul, smul_eq_mul,
       mul_one, mul_one] at this
   have hc0 : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hc.ne'
   rw [htr] at hXψ
-  have hρψ : ρ = proj ψ := smul_right_injective _ hc0 hXψ
+  have hρψ : ρ = pureProj ψ := smul_right_injective _ hc0 hXψ
   obtain ⟨u, hu, c'', hc''⟩ := exists_weyl_eigen_of_mem_boundSet hst hψ (hρψ ▸ hρ)
   exact hmagic u hu c'' hc''
 
@@ -170,19 +170,19 @@ theorem wigner_negative_not_distillable (hodd : Odd d) (h5 : 5 ≤ d) :
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] [Nonempty κ] (X : Op d κ), Reach σ κ X →
         ∀ ψ : (κ → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 →
           (∀ u : Lab d κ, u ≠ 0 → ∀ c : ℂ, weyl u *ᵥ ψ ≠ c • ψ) →
-          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj ψ := by
   obtain ⟨σ, hσB, hσ, hW⟩ := exists_wigner_neg_mem_boundSet hodd h5
   have h1 : (1 : ZMod d) ≠ 0 := by
     simpa using ZMod.natCast_ne_zero_of_lt (N := d) (n := 1) one_pos (by omega)
   refine ⟨σ, hσ, hW, fun κ _ _ _ X hX ψ hψ hmagic c hc => ?_⟩
-  exact hX.ne_smul_proj hσB h1 hψ hmagic hc
+  exact hX.ne_smul_pureProj hσB h1 hψ hmagic hc
 
 /-- **The same with an explicit target**: from copies of the Wigner-negative state `σ`, no
 stabilizer protocol outputs a positive multiple of `(|0⟩ + |1⟩)(⟨0| + ⟨1|)/2`, which is a
 non-stabilizer state for prime `d`. -/
 theorem wigner_negative_not_distillable_plus01 (hodd : Odd d) (h5 : 5 ≤ d) :
     ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
-      ∀ X : Op d Unit, Reach σ Unit X → ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj plus01 := by
+      ∀ X : Op d Unit, Reach σ Unit X → ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj plus01 := by
   obtain ⟨σ, hσ, hW, h⟩ := wigner_negative_not_distillable hodd h5
   have h1 : (1 : ZMod d) ≠ 0 := by
     simpa using ZMod.natCast_ne_zero_of_lt (N := d) (n := 1) one_pos (by omega)

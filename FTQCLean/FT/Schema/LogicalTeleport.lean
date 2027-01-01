@@ -7,6 +7,7 @@ import FTQCLean.FT.Tower.BaconShor5Compile
 import FTQCLean.FT.Tower.QubitBathOps
 import FTQCLean.FT.Tower.CoherentDistill
 import FTQCLean.FT.Schema.LogicalCSSLaw
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Gate teleportation as a CSS circuit
@@ -242,12 +243,6 @@ theorem foldl_measX (d : R) (b : ι → Bool) (v : (R × ι → F2) → ℂ) :
       ← Finset.sum_congr rfl fun u _ => key u, Finset.sum_add_distrib, ← Finset.mul_sum]
     ring
 
-/-- The qubits of a register, listed once each. -/
-noncomputable abbrev elems (ι : Type) [Fintype ι] : List ι := (Finset.univ : Finset ι).toList
-
-omit [DecidableEq ι] in
-theorem nodup_elems : (elems ι).Nodup := Finset.nodup_toList _
-
 /-- **One teleportation step** (Gottesman, arXiv:1310.2984, Section 6, l.441). On a word whose
 amplitude is `Θ · χ(s_d) · M(s_b, s_a)`, with `Θ` independent of the registers `d` and `a`: the
 transversal `CNOT`s from `d` to `a`, the `Z` measurement of `a` with the outcomes `x` and the `X`
@@ -257,18 +252,21 @@ branch with a nonzero `CNOT` outcome. -/
 theorem teleStep_apply {d a b : R} (hda : d ≠ a) (hdb : d ≠ b) (hab : a ≠ b) (c x z : ι → Bool)
     (Θ : (R × ι → F2) → ℂ) (hΘd : ∀ s u, Θ (setReg s d u) = Θ s)
     (hΘa : ∀ s u, Θ (setReg s a u) = Θ s) (χ : (ι → F2) → ℂ) (M : Matrix (ι → F2) (ι → F2) ℂ) :
-    (elems ι).foldl (fun v i => kraus true (.meas (d, i)) 0 (z i) *ᵥ v)
-      ((elems ι).foldl (fun v i => kraus false (.meas (a, i)) 0 (x i) *ᵥ v)
-        ((elems ι).foldl (fun v i => kraus false (.cnot (d, i) (a, i) (ne_pair hda i)) 0 (c i) *ᵥ v)
+    (Fintype.univList ι).foldl (fun v i => kraus true (.meas (d, i)) 0 (z i) *ᵥ v)
+      ((Fintype.univList ι).foldl (fun v i => kraus false (.meas (a, i)) 0 (x i) *ᵥ v)
+        ((Fintype.univList ι).foldl (fun v i => kraus false (.cnot (d, i) (a, i) (ne_pair hda i)) 0
+            (c i) *ᵥ v)
           fun s => Θ s * χ (reg s d) * M (reg s b) (reg s a))) =
       (∏ i, bz (c i)) • fun s =>
         (if reg s a = (fun i => F2.ofBool (x i)) then
           (1 / 2 : ℂ) ^ Fintype.card ι * F2.sign ℂ ((fun i => F2.ofBool (z i)) ⬝ᵥ reg s d) else 0) *
             Θ s *
           (M *ᵥ (pmat (fun i => F2.ofBool (x i)) (fun i => F2.ofBool (z i)) *ᵥ χ)) (reg s b) := by
-  rw [foldl_cnot hda c _ _ nodup_elems, foldl_measZ, foldl_measX _ _ _ _ nodup_elems]
+  rw [foldl_cnot hda c _ _ Fintype.nodup_univList, foldl_measZ, foldl_measX _ _ _ _
+      Fintype.nodup_univList]
   funext s
-  simp only [Finset.mem_toList, Finset.mem_univ, not_true_eq_false, IsEmpty.forall_iff,
+  simp only [Fintype.univList, Finset.mem_toList, Finset.mem_univ, not_true_eq_false,
+      IsEmpty.forall_iff,
     forall_const, ↓reduceIte, Finset.length_toList, Finset.card_univ, Pi.smul_apply,
     smul_eq_mul, implies_true, Finset.prod_map_toList]
   have e1 : ∀ u : ι → F2, (fun i => setReg s d u (d, i)) = u := fun u => reg_setReg_self s d u
@@ -320,10 +318,10 @@ variable (ι) in
 /-- **The locations of the step `k`**: the transversal `CNOT`s from `W_k` to `A_k`, the
 transversal `Z` measurement of `A_k` and the transversal `X` measurement of `W_k`. -/
 noncomputable def stepProg (k : Fin N) : List (Lab N ι × Op (Rg N × ι)) :=
-  (elems ι).map (fun i => (.inl (k, 0, i),
+  (Fintype.univList ι).map (fun i => (.inl (k, 0, i),
       .cnot (.inl k.castSucc, i) (.inr k, i) (ne_pair Sum.inl_ne_inr i))) ++
-    (elems ι).map (fun i => (.inl (k, 1, i), .meas (.inr k, i))) ++
-    (elems ι).map (fun i => (.inl (k, 2, i), .meas (.inl k.castSucc, i)))
+    (Fintype.univList ι).map (fun i => (.inl (k, 1, i), .meas (.inr k, i))) ++
+    (Fintype.univList ι).map (fun i => (.inl (k, 2, i), .meas (.inl k.castSucc, i)))
 
 /-- The bases of the chain: the `X` measurements of the steps, and the final measurement in the
 `X` basis exactly when `xb`. -/
@@ -364,9 +362,11 @@ noncomputable def chainIn (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (ψ
 theorem foldl_stepProg (xb : Bool) (m : Lab N ι → Bool) (k : Fin N) (v : (Rg N × ι → F2) → ℂ) :
     (stepProg ι k).foldl (fun v x => kraus (basisC xb x.1) x.2 ((0 : Lab N ι → Fault) x.1)
       (m x.1) *ᵥ v) v =
-    (elems ι).foldl (fun v i => kraus true (.meas (.inl k.castSucc, i)) 0 (m (.inl (k, 2, i))) *ᵥ v)
-      ((elems ι).foldl (fun v i => kraus false (.meas (.inr k, i)) 0 (m (.inl (k, 1, i))) *ᵥ v)
-        ((elems ι).foldl (fun v i => kraus false (.cnot (.inl k.castSucc, i) (.inr k, i)
+    (Fintype.univList ι).foldl (fun v i => kraus true (.meas (.inl k.castSucc, i)) 0
+        (m (.inl (k, 2, i))) *ᵥ v)
+      ((Fintype.univList ι).foldl (fun v i => kraus false (.meas (.inr k, i)) 0 (m (.inl (k, 1, i)))
+          *ᵥ v)
+        ((Fintype.univList ι).foldl (fun v i => kraus false (.cnot (.inl k.castSucc, i) (.inr k, i)
           (ne_pair Sum.inl_ne_inr i)) 0 (m (.inl (k, 0, i))) *ᵥ v) v)) := by
   simp only [stepProg, List.foldl_append, List.foldl_map, Pi.zero_apply]
   rfl
@@ -468,11 +468,11 @@ noncomputable def stepsProg : List (Lab N ι × Op (Rg N × ι)) :=
 variable (N ι) in
 /-- The final transversal measurement of the output register `W_N`. -/
 noncomputable def finProg : List (Lab N ι × Op (Rg N × ι)) :=
-  (elems ι).map fun i => (.inr i, .meas (.inl (Fin.last N), i))
+  (Fintype.univList ι).map fun i => (.inr i, .meas (.inl (Fin.last N), i))
 
 omit [DecidableEq ι] in
 theorem map_fst_stepsProg : (stepsProg N ι).map Prod.fst =
-    ((List.finRange N) ×ˢ ((List.finRange 3) ×ˢ elems ι)).map Sum.inl := by
+    ((List.finRange N) ×ˢ ((List.finRange 3) ×ˢ Fintype.univList ι)).map Sum.inl := by
   have h3 : List.finRange 3 = [0, 1, 2] := rfl
   have hp : ∀ {α β : Type} (l₁ : List α) (l₂ : List β),
       l₁ ×ˢ l₂ = l₁.flatMap fun a => l₂.map (Prod.mk a) := fun _ _ => rfl
@@ -483,10 +483,11 @@ theorem map_fst_stepsProg : (stepsProg N ι).map Prod.fst =
 omit [DecidableEq ι] in
 theorem nodup_chainProg : ((stepsProg N ι ++ finProg N ι).map Prod.fst).Nodup := by
   rw [List.map_append, List.nodup_append, map_fst_stepsProg]
-  refine ⟨((List.nodup_finRange N).product ((List.nodup_finRange 3).product nodup_elems)).map
+  refine ⟨((List.nodup_finRange N).product ((List.nodup_finRange 3).product
+      Fintype.nodup_univList)).map
     Sum.inl_injective, ?_, ?_⟩
   · simp only [finProg, List.map_map]
-    exact nodup_elems.map fun a b h => Sum.inr_injective h
+    exact Fintype.nodup_univList.map fun a b h => Sum.inr_injective h
   · intro a ha b hb
     simp only [List.mem_map] at ha
     simp only [finProg, List.map_map, List.mem_map, Function.comp_apply] at hb
@@ -585,7 +586,7 @@ theorem sum_norm_sq_chain (B κ : ℂ) (xv zv : Fin N → ι → F2) (F : (ι �
     rw [mul_comm, ← Finset.prod_pow]
     congr 1
     refine Finset.prod_congr rfl fun k _ => ?_
-    split_ifs <;> simp [CSSTower.norm_sg]
+    split_ifs <;> simp [F2.norm_sign]
   rw [Finset.sum_congr rfl fun s _ => hs s, ← Finset.mul_sum,
     ← Fintype.sum_equiv (Equiv.curry (Rg N) ι F2).symm (fun S => ∏ r, g r (S r))
       (fun s => ∏ r, g r (reg s r)) (fun S => rfl), ← Fintype.prod_sum,
@@ -673,7 +674,7 @@ theorem chiL_eq_frame (U : Fin N → Matrix (ι → F2) (ι → F2) ℂ) (Γ : F
     obtain ⟨c, hc, h⟩ := ih
     obtain ⟨c', hc', h'⟩ := hU k (Symp.mk (bellX m k) (bellZ m k) + frameOf Γ m ks)
     refine ⟨c * F2.sign ℂ (bellZ m k ⬝ᵥ Symp.x (frameOf Γ m ks)) * c', by
-      rw [norm_mul, norm_mul, hc, hc', CSSTower.norm_sg, one_mul, one_mul], ?_⟩
+      rw [norm_mul, norm_mul, hc, hc', F2.norm_sign, one_mul, one_mul], ?_⟩
     have e1 : chiL U ψ m (ks ++ [k]) =
         U k *ᵥ (pmat (bellX m k) (bellZ m k) *ᵥ chiL U ψ m ks) := by
       simp only [chiL, List.foldl_append, List.foldl_cons, List.foldl_nil]
@@ -720,7 +721,7 @@ theorem sum_norm_finV (xb : Bool) (χ : (ι → F2) → ℂ) (y : ι → F2) :
         (F2.sign ℂ (y ⬝ᵥ u) * ∑ t, F2.sign ℂ (y ⬝ᵥ t) * χ t)‖ ^ 2 =
         (1 / 4) ^ Fintype.card ι * ‖∑ t, F2.sign ℂ (y ⬝ᵥ t) * χ t‖ ^ 2 := by
       intro u
-      rw [norm_mul, norm_mul, CSSTower.norm_sg, one_mul, mul_pow, norm_pow, ← pow_mul,
+      rw [norm_mul, norm_mul, F2.norm_sign, one_mul, mul_pow, norm_pow, ← pow_mul,
         mul_comm _ 2, pow_mul]
       norm_num
     simp only [e]
@@ -738,7 +739,7 @@ theorem norm_outV_frame (xb : Bool) {c : ℂ} (hc : ‖c‖ = 1) (a b : ι → F
     (y : ι → F2) :
     ‖outV xb (c • (pmat a b *ᵥ w)) y‖ = ‖outV xb w (y + if xb then b else a)‖ := by
   cases xb
-  · simp [outV, CSSTower.pmat_mulVec_apply, CSSTower.norm_sg, hc]
+  · simp [outV, CSSTower.pmat_mulVec_apply, F2.norm_sign, hc]
   · simp only [outV, ↓reduceIte, hadV, Pi.smul_apply, CSSTower.pmat_mulVec_apply,
       smul_eq_mul]
     rw [← Equiv.sum_comp (Equiv.addRight a)]
@@ -749,7 +750,7 @@ theorem norm_outV_frame (xb : Bool) {c : ℂ} (hc : ‖c‖ = 1) (a b : ι → F
       rw [add_assoc, F2.vec_add_self, add_zero, dotProduct_add, F2.sign_add, add_dotProduct,
         F2.sign_add]
       ring
-    simp only [Equiv.coe_addRight, e, ← Finset.mul_sum, norm_mul, hc, CSSTower.norm_sg, one_mul]
+    simp only [Equiv.coe_addRight, e, ← Finset.mul_sum, norm_mul, hc, F2.norm_sign, one_mul]
 
 /-- **A branch of the chain**: its Kraus operator maps the input to the consumed registers in
 `|x_k⟩ ⊗ (-1)^{z_k · s}` and the output register in the measured amplitude `finV` of
@@ -777,15 +778,17 @@ theorem kprod_prog_mulVec (xb : Bool) (U : Fin N → Matrix (ι → F2) (ι → 
   cases xb
   · rw [foldl_measZ]
     funext s
-    simp only [Finset.mem_toList, Finset.mem_univ, forall_const, finV, Bool.false_eq_true,
+    simp only [Fintype.univList, Finset.mem_toList, Finset.mem_univ, forall_const, finV,
+        Bool.false_eq_true,
       ↓reduceIte]
     have hiff : (∀ i, s (Sum.inl (Fin.last N), i) = F2.ofBool (m (Sum.inr i))) ↔
         reg s (Sum.inl (Fin.last N)) = fun i => F2.ofBool (m (Sum.inr i)) := funext_iff.symm
     rw [if_congr hiff rfl rfl]
     split_ifs <;> simp
-  · rw [foldl_measX _ _ _ _ nodup_elems]
+  · rw [foldl_measX _ _ _ _ Fintype.nodup_univList]
     funext s
-    simp only [Finset.mem_toList, Finset.mem_univ, not_true_eq_false, IsEmpty.forall_iff,
+    simp only [Fintype.univList, Finset.mem_toList, Finset.mem_univ, not_true_eq_false,
+        IsEmpty.forall_iff,
       implies_true, ↓reduceIte, Finset.length_toList, Finset.card_univ, finV,
       reg_setReg_of_ne _ (hc _), reg_setReg_of_ne _ (hd _), reg_setReg_self]
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]

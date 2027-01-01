@@ -69,14 +69,14 @@ theorem decDet_check : ([14, 15, 16, 17, 18, 19] : List ℕ).all (fun m =>
 /-- The encoded input of the decoding fragment with frame `0`. -/
 noncomputable abbrev decIn0 : Matrix (Fin 7 ⊕ Unit → F2) (Unit → F2) ℂ :=
   Noiseless.encLoc (fun (_ : Unit) (b : Fin 7) => (.inl b : Fin 7 ⊕ Unit)) Sum.inr
-    (fun _ => CSS.enc Steane713.css ones 0)
+    (fun _ => CSS.enc Steane713.css 1 0)
 
 theorem vec_inEnc :
     Tableau.vec decIn0 =
       kerInd numUR decHIn (CSS.encNorm Steane713.css) := by
   rw [decIn0, CSS.enc_zero]
   have h := vec_encLoc_eq_kerInd numUR (fun (_ : Unit) (b : Fin 7) => (.inl b : Fin 7 ⊕ Unit))
-    Sum.inr (CSS.encV Steane713.css ones) stChecks stLg (CSS.encNorm Steane713.css)
+    Sum.inr (CSS.encV Steane713.css 1) stChecks stLg (CSS.encNorm Steane713.css)
     (CSS.encV_eq_ite stChecks stLg enc_checks) [()] (fun _ => List.mem_singleton_self _) [()]
     (fun _ => List.mem_singleton_self _)
   rw [Fintype.card_unit, pow_one] at h
@@ -112,7 +112,7 @@ with the Pauli frame applied, the records of the decoding gadget on encoded inpu
 the flip of the frame, have zero syndrome. -/
 theorem steaneUnenc_supportedIn (H : steane.IsLogical)
     (henc : ∀ f, H.enc f = Pauli.toMatrix (GenPauli.ofSymp f) * H.enc 0)
-    (h0 : H.enc 0 = CSS.enc Steane713.css ones 0) : steaneUnenc.SupportedIn H decRU :=
+    (h0 : H.enc 0 = CSS.enc Steane713.css 1 0) : steaneUnenc.SupportedIn H decRU :=
   Gadgets.Unenc.SupportedIn.of_detRecords (U := steaneUnenc) H henc (decS0.map (decP numUR))
     (by rw [h0]; exact fixes_decS0) detRecords_dec_subset
 

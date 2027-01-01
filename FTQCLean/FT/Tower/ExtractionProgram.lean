@@ -462,11 +462,11 @@ theorem prepFirst_slotProg (hs : Sched H τ) {S : Set R} (hS : ∀ q, W.dq q ∈
   | zero => trivial
   | succ n ih =>
     rw [progUpTo_succ]
-    refine BlockProg.prepFirst_append ih (prepFirst_of_forall fun x hx r hr hp => ?_)
+    refine PrepFirst.append ih (prepFirst_of_forall fun x hx r hr hp => ?_)
     split_ifs at hx with h
     · rcases mem_layer H τ lab W hx with ⟨a, q, ha, hτ, rfl⟩ | ⟨a, ha, rfl⟩ | ⟨q, -, rfl⟩
       · have h0 : 0 < n := (hs.pos a q ha).trans_eq (congrArg Fin.val hτ)
-        have hpa : W.aq a ∈ BlockProg.prepped (progUpTo H τ lab W n) := by
+        have hpa : W.aq a ∈ prepSet (progUpTo H τ lab W n) := by
           have hna : ¬ AncBusy H τ (firstStep hs.two_le) a := fun ⟨q', hq', he⟩ =>
             absurd (congrArg Fin.val he) (by have := hs.pos a q' hq'; simp; omega)
           refine ⟨lab (.anc a (firstStep hs.two_le)), ?_⟩

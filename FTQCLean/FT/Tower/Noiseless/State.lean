@@ -18,7 +18,7 @@ A gadget identity on a local register disjoint from `D` (`Noiseless.LocReg.place
 transforms an encoded state into an encoded state (`Noiseless.EncState.lift`), with the local
 discarded qubits added to `D` and their squared norm to the weight. At the end the squared norm
 of the state is the weight times the squared norm of the simulated state
-(`Noiseless.EncState.nsq_eq`).
+(`Noiseless.EncState.vecNormSq_eq`).
 
 Source: Aliferis–Gottesman–Preskill, quant-ph/0504218, §3; Gottesman, *Surviving as a Quantum
 Computer in a Classical World*, Section 10.1.3.
@@ -29,7 +29,7 @@ Computer in a Classical World*, Section 10.1.3.
 
 ## Main statements
 
-* `FTQCLean.Tower.Noiseless.EncState.lift`, `FTQCLean.Tower.Noiseless.EncState.nsq_eq`.
+* `FTQCLean.Tower.Noiseless.EncState.lift`, `FTQCLean.Tower.Noiseless.EncState.vecNormSq_eq`.
 -/
 
 open Finset Matrix
@@ -76,7 +76,7 @@ def EncState (D : Finset (Q × B ⊕ Anc)) (ω : Q → Matrix (B → F2) F2 ℂ)
     (∀ (S : Type) [Fintype S] [DecidableEq S] (e : S ↪ Q × B ⊕ Anc)
       (K : Matrix (S → F2) (S → F2) ℂ), (∀ s, e s ∉ D) →
         Commute Jm (ManyBody.placeAlong (X := fun _ : Q × B ⊕ Anc => F2) e K)) ∧
-    ∀ v, VanishOff D v → nsq (Jm *ᵥ v) = c * nsq v
+    ∀ v, VanishOff D v → vecNormSq (Jm *ᵥ v) = c * vecNormSq v
 
 namespace EncState
 
@@ -95,7 +95,7 @@ theorem lift {P S A J : Type} [Fintype P] [DecidableEq P] [Fintype S] [Decidable
     (U : Matrix (P → F2) (P → F2) ℂ)
     (hK : K * encLoc r.blkL r.ancL (fun p => ω (r.ι p)) =
       junkMat a χ (encLoc r.blkL r.ancL ω') * U) :
-    EncState (D ∪ univ.map (a.trans r.e)) (Function.extend r.ι ω' ω) (c * nsq χ)
+    EncState (D ∪ univ.map (a.trans r.e)) (Function.extend r.ι ω' ω) (c * vecNormSq χ)
       (ManyBody.placeAlong (X := fun _ : Q × B ⊕ Anc => F2) r.e K *ᵥ Φ)
       (ManyBody.placeAlong (X := fun _ : Q => F2) r.ι U *ᵥ ψ) := by
   obtain ⟨Jm, rfl, hcomm, hnsq⟩ := h
@@ -118,16 +118,16 @@ theorem lift {P S A J : Type} [Fintype P] [DecidableEq P] [Fintype S] [Decidable
   · intro v hv
     have hD' : ∀ j, (a.trans r.e) j ∉ D := fun j => hD (a j)
     rw [← mulVec_mulVec, junkMat_one_mulVec, hnsq _ (vanishOff_junk _ hD' χ hv),
-      nsq_junk _ χ v (vanishOff_mono subset_union_right hv), mul_assoc]
+      vecNormSq_junk _ χ v (vanishOff_mono subset_union_right hv), mul_assoc]
 
 /-- **At the end, the squared norm is the weight times the simulated squared norm.** -/
-theorem nsq_eq {D : Finset (Q × B ⊕ Anc)} {ω : Q → Matrix (B → F2) F2 ℂ} {c : ℝ}
+theorem vecNormSq_eq {D : Finset (Q × B ⊕ Anc)} {ω : Q → Matrix (B → F2) F2 ℂ} {c : ℝ}
     {Φ : (Q × B ⊕ Anc → F2) → ℂ} {ψ : (Q → F2) → ℂ} (h : EncState D ω c Φ ψ)
     (hv : VanishOff D (enc ω *ᵥ ψ))
     (hω : ∀ q, ManyBody.placeAt (X := fun _ : Q => F2) q ((ω q)ᴴ * ω q) *ᵥ ψ = ψ) :
-    nsq Φ = c * nsq ψ := by
+    vecNormSq Φ = c * vecNormSq ψ := by
   obtain ⟨Jm, rfl, -, hnsq⟩ := h
-  rw [hnsq _ hv, nsq_enc ω ψ hω]
+  rw [hnsq _ hv, vecNormSq_enc ω ψ hω]
 
 end EncState
 

@@ -43,7 +43,7 @@ local notation "W" => I → ZMod p
 local notation "P" => QuditPauli p I
 local notation "Small" => {U : P // GenPauli.weight U ≤ 1}
 local notation "J" j:arg k:arg => ({j, k} : Finset I)
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 
 variable [Fintype R] [DecidableEq R]
 
@@ -445,7 +445,7 @@ local notation "TRef" => TailReference R I p
 local notation "Work" => TailOutput R I p
 
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance

@@ -252,25 +252,6 @@ section Recovery
 
 variable {n m k : Type}
 
-/-- The channel `N` applied after the encoder `U`: the Kraus family `N_a U`. This is the
-channel `F = E ∘ U` of Gottesman, p. 155, the remark after Theorem 9.5. -/
-def precomp [Fintype n] (N : KrausFamily n m) (U : Matrix n k ℂ) : KrausFamily k m :=
-  ⟨N.Index, fun a ↦ N.op a * U⟩
-
-@[simp]
-theorem precomp_op [Fintype n] (N : KrausFamily n m) (U : Matrix n k ℂ) (a : (N.precomp U).Index) :
-    (N.precomp U).op a = N.op a * U :=
-  rfl
-
-instance [Fintype n] {N : KrausFamily n m} {U : Matrix n k ℂ} [h : DecidableEq N.Index] :
-    DecidableEq (N.precomp U).Index :=
-  h
-
-theorem map_precomp [Fintype n] [Fintype k] (N : KrausFamily n m) (U : Matrix n k ℂ)
-    (ρ : Matrix k k ℂ) : (N.precomp U).map ρ = N.map (U * ρ * Uᴴ) := by
-  change ∑ a : N.Index, (N.op a * U) * ρ * (N.op a * U)ᴴ = ∑ a, N.op a * (U * ρ * Uᴴ) * (N.op a)ᴴ
-  simp only [conjTranspose_mul, Matrix.mul_assoc]
-
 theorem complementary_precomp [Fintype n] [Fintype m] [Fintype k] (N : KrausFamily n m)
     (U : Matrix n k ℂ) (ρ : Matrix k k ℂ) :
     (N.precomp U).complementary ρ = N.complementary (U * ρ * Uᴴ) := by
@@ -279,15 +260,6 @@ theorem complementary_precomp [Fintype n] [Fintype m] [Fintype k] (N : KrausFami
   simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 variable [Fintype n] [Fintype m] [Fintype k]
-
-omit [Fintype k] in
-/-- A quantum channel after an isometric encoder is a quantum channel. -/
-theorem IsTP.precomp [DecidableEq n] [DecidableEq k] {N : KrausFamily n m} (hN : N.IsTP)
-    {U : Matrix n k ℂ} (hU : Uᴴ * U = 1) : (N.precomp U).IsTP := by
-  have hN' : ∑ a, (N.op a)ᴴ * N.op a = 1 := hN
-  change ∑ a, (N.op a * U)ᴴ * (N.op a * U) = 1
-  simp only [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_sum]
-  simp only [← Matrix.mul_assoc, ← Matrix.sum_mul, hN', Matrix.mul_one, hU]
 
 variable [DecidableEq m]
 

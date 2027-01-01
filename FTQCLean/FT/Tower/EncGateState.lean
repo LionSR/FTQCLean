@@ -470,9 +470,9 @@ open EncGateState CSSStateVec Noiseless
 
 /-- The record `0` of the preparation of an encoded stabilizer state has probability `1`. -/
 theorem encGateState_recLaw_zero : (encGateState D D₀ gs).circ.frag.recLaw 0 = 1 := by
-  rw [Frag.recLaw_eq_nsq,
-    nsq_unitary_mulVec (locOp_zero_mem _ (encGateState_op_not_isMeas D D₀ gs))]
-  simp [nsq, Pi.single_apply]
+  rw [Frag.recLaw_eq_vecNormSq,
+    vecNormSq_mulVec_of_mem_unitaryGroup (locOp_zero_mem _ (encGateState_op_not_isMeas D D₀ gs))]
+  simp [vecNormSq, Pi.single_apply]
 
 /-- **The output state of the preparation of an encoded stabilizer state**: the outer product of
 its branch vector at the record `0` is the encoded state `netRho D₀ V I (gateRho gs)`. The branch
@@ -511,12 +511,12 @@ theorem vecMulVec_locOp_encOps (hI : I ⊆ D.piv) :
     congr 1
     ring
   have htrψ : Matrix.trace (vecMulVec ψ (star ψ)) = 1 := by
-    have hn : nsq ψ = 1 := by
-      rw [hψ, ← Frag.recLaw_eq_nsq]
+    have hn : vecNormSq ψ = 1 := by
+      rw [hψ, ← Frag.recLaw_eq_vecNormSq]
       exact encGateState_recLaw_zero D D₀ gs
     rw [trace_vecMulVec, dotProduct]
     have := congrArg (fun x : ℝ => (x : ℂ)) hn
-    simp only [nsq, Complex.ofReal_sum, Complex.ofReal_one] at this
+    simp only [vecNormSq, Complex.ofReal_sum, Complex.ofReal_one] at this
     rw [← this]
     exact sum_congr rfl fun u _ => by simp [Complex.mul_conj]
   rw [hl, Matrix.trace_smul, trace_netRho D₀ V I hI, trace_gateRho, smul_eq_mul,
@@ -552,10 +552,10 @@ theorem encGateState_prepares (hI : I ⊆ D.piv) :
   · subst hs
     rw [encGateState_recLaw_zero, Complex.ofReal_one, one_smul]
     exact vecMulVec_locOp_encOps D D₀ gs hI
-  · rw [Frag.recLaw_eq_nsq, locOp_eq_zero_of_ne _ (encGateState_op_not_isMeas D D₀ gs) hs,
+  · rw [Frag.recLaw_eq_vecNormSq, locOp_eq_zero_of_ne _ (encGateState_op_not_isMeas D D₀ gs) hs,
       zero_mulVec]
     ext u v
-    simp only [vecMulVec_apply, Pi.zero_apply, star_zero, mul_zero, nsq, Complex.normSq_zero,
+    simp only [vecMulVec_apply, Pi.zero_apply, star_zero, mul_zero, vecNormSq, Complex.normSq_zero,
       sum_const_zero, Complex.ofReal_zero, zero_smul]
     rfl
 

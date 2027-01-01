@@ -206,7 +206,7 @@ theorem exists_isResolution : ∀ (c : List (BStep κ S)), BUnitary c → (slots
       rfl
   | .unit U :: c, hu, hs, ρ, ψ, hψ => by
     obtain ⟨u, a, h⟩ := exists_isResolution c (hu.subset (List.subset_cons_self _ _)) hs ρ
-      (U ρ *ᵥ ψ) ((Magic133Det.sum_norm_sq_mulVec_of_mem_unitaryGroup (hu U List.mem_cons_self ρ)
+      (U ρ *ᵥ ψ) ((sum_norm_sq_mulVec_of_mem_unitaryGroup (hu U List.mem_cons_self ρ)
         ψ).trans hψ)
     exact ⟨u, a, h.length, h.isometry, h.sum, h.support, h.norm, h.outcome, h.resolves⟩
   | .meas q s :: c, hu, hs, ρ, ψ, hψ => by
@@ -375,10 +375,12 @@ theorem foldl_bStep_eq : ∀ (c : List (BStep κ S)), (slots c).Nodup → ∀ (�
 
 /-- **The branches of a computation from `|0…0⟩`** are its runs for given outcomes. -/
 theorem brRun_eq {c : List (BStep κ S)} (hs : (slots c).Nodup) (ρ : S → F2) (x : κ → F2) :
-    brRun c ρ x = if ∀ s, s ∉ slots c → ρ s = 0 then runOne c 0 ρ ket0 x else 0 := by
-  refine Eq.trans ?_ (foldl_bStep_eq c hs 0 (fun _ _ => rfl) ket0 ρ x)
+    brRun c ρ x = if ∀ s, s ∉ slots c → ρ s = 0 then runOne c 0 ρ (Pi.single 0 1) x else 0 := by
+  refine Eq.trans ?_ (foldl_bStep_eq c hs 0 (fun _ _ => rfl) (Pi.single 0 1) ρ x)
   exact congrArg (fun Ψ => c.foldl (fun Ψ a => bStep a Ψ) Ψ ρ x)
-    (funext fun ρ => funext fun x => ite_and _ _ _ _)
+    (funext fun ρ => funext fun x => by
+      rw [Pi.single_apply]
+      exact ite_and _ _ _ _)
 
 /-! ### The measurement of every qubit at the end -/
 
@@ -475,7 +477,7 @@ theorem sum_outC {M : Type*} [AddCommMonoid M] (c : List (BStep κ S)) {f : (S �
 the final measurement of every qubit and from the records. -/
 theorem IsResolution.sum_eq_brLaw {g : List (ALetter κ S)} (hs : (slots (bword g)).Nodup)
     {u : (S ⊕ κ → F2) → List (Matrix (κ → F2) (κ → F2) ℂ)} {a : (S ⊕ κ → F2) → ℂ}
-    (h : IsResolution.{w} (bword (withMeas g)) 0 ket0 u a) {Out : Type} [DecidableEq Out]
+    (h : IsResolution.{w} (bword (withMeas g)) 0 (Pi.single 0 1) u a) {Out : Type} [DecidableEq Out]
     (rd : (κ → F2) → (S → F2) → Out) (y : Out) :
     ∑ o : OutC (bword (withMeas g)),
       (if rd (o.val ∘ Sum.inr) (o.val ∘ Sum.inl) = y then ‖a o.val‖ ^ 2 else 0) =
@@ -500,7 +502,7 @@ theorem IsResolution.sum_eq_brLaw {g : List (ALetter κ S)} (hs : (slots (bword 
     by_cases hr : ∀ s, s ∉ slots (bword (withMeas g)) → r s = 0
     · rw [ite_eq_left ((h1 r).1 hr), h.norm r hr]
       refine (sum_congr rfl fun x _ => congrArg (fun z : ℂ => ‖z‖ ^ 2)
-        (congrFun (runOne_withMeas g 0 r ket0) x)).trans ?_
+        (congrFun (runOne_withMeas g 0 r (Pi.single 0 1)) x)).trans ?_
       refine (sum_eq_single (r ∘ Sum.inr) (fun x _ hx => ?_)
         fun h => absurd (mem_univ _) h).trans ?_
       · rw [ite_eq_right hx, norm_zero, zero_pow two_ne_zero]

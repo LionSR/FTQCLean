@@ -1853,19 +1853,19 @@ theorem four_le_minDist_dual_C_X :
 
 /-- Weight-4 `X`-logical representative of `ApmSmall64`. -/
 def logicalX : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
-  finsetIndicator {(Sum.inl 0, 0), (Sum.inl 0, 1), (Sum.inr 2, 1), (Sum.inr 3, 1)}
+  F2.indicator {(Sum.inl 0, 0), (Sum.inl 0, 1), (Sum.inr 2, 1), (Sum.inr 3, 1)}
 
 /-- Weight-4 `Z`-logical partner anticommuting with `logicalX`. -/
 def anticommZ : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
-  finsetIndicator {(Sum.inl 0, 0), (Sum.inl 0, 4), (Sum.inl 1, 2), (Sum.inl 1, 6)}
+  F2.indicator {(Sum.inl 0, 0), (Sum.inl 0, 4), (Sum.inl 1, 2), (Sum.inl 1, 6)}
 
 /-- Weight-4 `Z`-logical representative of `ApmSmall64`. -/
 def logicalZ : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
-  finsetIndicator {(Sum.inl 0, 0), (Sum.inl 0, 1), (Sum.inr 2, 0), (Sum.inr 2, 1)}
+  F2.indicator {(Sum.inl 0, 0), (Sum.inl 0, 1), (Sum.inr 2, 0), (Sum.inr 2, 1)}
 
 /-- Weight-4 `X`-logical partner anticommuting with `logicalZ`. -/
 def anticommX : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
-  finsetIndicator {(Sum.inl 0, 0), (Sum.inl 0, 4), (Sum.inl 1, 0), (Sum.inl 1, 4)}
+  F2.indicator {(Sum.inl 0, 0), (Sum.inl 0, 4), (Sum.inl 1, 0), (Sum.inl 1, 4)}
 
 private theorem allApm_mulVec_eq_zero {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
     {A : Fin J → κ → AffinePerm P} {v : κ × ZMod P → F2}
@@ -1891,7 +1891,7 @@ theorem xDistance : css.xDistance = 4 := by
   have hle := CSSCode.xDistance_le_of_anticomm (kasaiApmHX_mul_kasaiApmHZ_transpose F G activeOrth)
     logicalX_mem_ker_HZ anticommZ_mem_ker_HX (by decide)
   have hwt : hammingNorm logicalX = 4 := by
-    rw [logicalX, hammingNorm_finsetIndicator]
+    rw [logicalX, F2.hammingNorm_indicator]
     decide
   rw [hwt] at hle
   exact hle
@@ -1902,7 +1902,7 @@ theorem zDistance : css.zDistance = 4 := by
   have hle := CSSCode.zDistance_le_of_anticomm (kasaiApmHX_mul_kasaiApmHZ_transpose F G activeOrth)
     anticommX_mem_ker_HZ logicalZ_mem_ker_HX (by decide)
   have hwt : hammingNorm logicalZ = 4 := by
-    rw [logicalZ, hammingNorm_finsetIndicator]
+    rw [logicalZ, F2.hammingNorm_indicator]
     decide
   rw [hwt] at hle
   exact hle

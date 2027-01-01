@@ -187,9 +187,9 @@ open Classical in
 theorem threshold_first (hL : 8 ≤ L) (hφ : ∀ t, IsEroding (φ t))
     (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hp0 : p ≤ thresholdRate 4) :
     ∑ Φ with ¬ Success₁ φ Φ (T + L), P Φ ≤ failureBound T L p := by
-  have h := threshold (by norm_num) hL hφ (isLocalStochastic_mapLaw_restrict hP first_injective)
-    hp hp0
-  rw [sum_mapLaw_filter] at h
+  have h := threshold (by norm_num) hL hφ
+    (isLocalStochastic_fiberWeight_restrict hP first_injective) hp hp0
+  rw [sum_fiberWeight_filter] at h
   unfold failureBound
   refine (sum_le_sum_of_subset_of_nonneg (monotone_filter_right _ fun Φ _ h1 h2 => h1 ?_)
     fun Φ _ _ => hP.nonneg Φ).trans h
@@ -201,9 +201,9 @@ open Classical in
 theorem threshold_second (hL : 8 ≤ L) (hψ : ∀ t, IsEroding (ψ t))
     (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hp0 : p ≤ thresholdRate 4) :
     ∑ Φ with ¬ Success₂ ψ Φ (T + L), P Φ ≤ failureBound T L p := by
-  have h := threshold (by norm_num) hL hψ (isLocalStochastic_mapLaw_restrict hP second_injective)
-    hp hp0
-  rw [sum_mapLaw_filter] at h
+  have h := threshold (by norm_num) hL hψ
+    (isLocalStochastic_fiberWeight_restrict hP second_injective) hp hp0
+  rw [sum_fiberWeight_filter] at h
   unfold failureBound
   exact (sum_le_sum_of_subset_of_nonneg
     (monotone_filter_right _ fun Φ _ h1 h2 => h1 (success₂_of_dual h2))

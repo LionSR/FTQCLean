@@ -17,6 +17,8 @@ open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
 
+open Relay (Supplies)
+
 open Logical Initialization
 open Memory.Extraction (Stamp)
 open Relay.Ledger (restrict)
@@ -38,7 +40,8 @@ inductive Trace (D : Prepared.Clock.Active m) :
   | pad (i : ActiveAddr) : Trace D [(i, none)] (fun _ => sweep (D i) 6)
   | act (i : ActiveAddr) (a : Act 6) (free : Device.Clifford a) :
       Trace D [(i, none)] (fun _ => act (D i) a)
-  | load {A : Type} {l : List Timing.Slot} {K : Supplies m → Run 6 m A} (i : ActiveAddr) (u : Label)
+  | load {A : Type} {l : List Timing.Slot} {K : Supplies m → Run 6 m A} (i : ActiveAddr)
+      (u : QRM15Point)
       (h : Trace D l K) :
       Trace D ((i, some u) :: l)
         (fun p => (guards (w := 2) rfl (D i) (.read 0 .t)).thenDo
@@ -75,7 +78,7 @@ theorem execute_trace (b : Fin k → ActiveAddr) (G : Gadget 6 k) (free : Device
     rw [execute, Timing.slots_succ]
     exact .bind (.act (b 0) a free.1) (fun t => ih t (fun j => b j.succ) (free.2 t))
 
-theorem toggles_trace (b : ToggleAddr → ActiveAddr) (u : Label) (is : List (Fin 4)) :
+theorem toggles_trace (b : ToggleAddr → ActiveAddr) (u : QRM15Point) (is : List (Fin 4)) :
     Trace D (is.flatMap fun i => Timing.slots fun j : Fin 8 => b (i, j))
       (fun _ => toggles (fun a => D (b a)) u is) := by
   induction is with
@@ -90,13 +93,13 @@ theorem toggles_trace (b : ToggleAddr → ActiveAddr) (u : Label) (is : List (Fi
         (Logical.Gate.cnot i.succ 0 (Fin.succ_ne_zero i)).gadget ?_
       simp [Logical.Gate.gadget, Gadget.cnot, Device.Free, Device.Clifford]
 
-theorem compute_trace (b : MoveAddr → ActiveAddr) (u : Label) :
+theorem compute_trace (b : MoveAddr → ActiveAddr) (u : QRM15Point) :
     Trace D (Timing.moves b) (fun _ => compute (fun j => D (b j)) u) := by
   exact (Trace.act (D := D) (b (.inl ()))
     (.gate .x 1 0 (Fin.succ_ne_zero (0 : Fin 5))) trivial).seq
       (toggles_trace D (fun a => b (.inr a)) u _)
 
-theorem consume_trace (b : Fin 8 → ActiveAddr) (u : Label) :
+theorem consume_trace (b : Fin 8 → ActiveAddr) (u : QRM15Point) :
     Trace D (Timing.injection b u) (fun p => consume (fun j => D (b j)) 0 (p u)) := by
   simp only [Timing.injection, Timing.slots_succ, consume]
   refine Trace.load (b 0) u ?_
@@ -105,13 +108,13 @@ theorem consume_trace (b : Fin 8 → ActiveAddr) (u : Label) :
       (fun j => D (b j.succ.succ))) fun t =>
     execute_trace D (fun j => b j.succ.succ) _ (afterZZ_free _ t)
 
-theorem column_trace (u : Label) :
+theorem column_trace (u : QRM15Point) :
     Trace D (Timing.column u) (fun p => segment (fun j => D (.inl (u, j))) u (p u)) :=
   (compute_trace D (fun j => .inl (u, .inl j)) u).seq
     ((consume_trace D (fun j => .inl (u, .inr (.inl j))) u).seq
       (compute_trace D (fun j => .inl (u, .inr (.inr j))) u))
 
-theorem accumulate_trace (us : List Label) :
+theorem accumulate_trace (us : List QRM15Point) :
     Trace D (us.reverse.flatMap Timing.column)
       (fun p => accumulate (fun j => D (.inl j)) p us) := by
   induction us with
@@ -137,11 +140,9 @@ theorem probes_trace (is : List (Fin 4)) :
     rw [probes, List.reverse_cons, List.flatMap_append, List.flatMap_cons, List.flatMap_nil]
     exact .bind ih fun y => .bind (probe_trace D i) fun b => .ret _
 
-def ports (F : Panel m) : Prepared.Clock.Active m := fun j i => F (.inl (j, i))
-
 theorem round_trace (F : Panel m) :
-    Trace (ports F) Timing.schedule (round F) :=
-  (accumulate_trace (ports F) _).seq (probes_trace (ports F) _)
+    Trace (Prepared.Clock.ports F) Timing.schedule (round F) :=
+  (accumulate_trace (Prepared.Clock.ports F) _).seq (probes_trace (Prepared.Clock.ports F) _)
 
 end Clock
 

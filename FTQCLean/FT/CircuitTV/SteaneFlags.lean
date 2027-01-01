@@ -35,9 +35,6 @@ namespace TVSteane
 /-- Row `j` of the Hamming parity-check matrix. -/
 def ham (j : Fin 3) : Fin 7 → F2 := fun q => Steane713.labelBit q j
 
-/-- The all-ones vector, the logical `Z`. -/
-def ones : Fin 7 → F2 := fun _ => 1
-
 theorem lab_eq_one_or (q : Fin 7) (j : Fin 3) :
     Steane713.labelBit q j = 0 ∨ Steane713.labelBit q j = 1 := by
   unfold Steane713.labelBit; split_ifs <;> simp
@@ -49,7 +46,7 @@ theorem card_supp (j : Fin 3) :
 theorem ham_orth (i j : Fin 3) : ham i ⬝ᵥ ham j = 0 := by
   revert i j; decide
 
-theorem ham_ones (j : Fin 3) : ham j ⬝ᵥ ones = 0 := by
+theorem ham_ones (j : Fin 3) : ham j ⬝ᵥ 1 = 0 := by
   revert j; decide
 
 theorem lab_ne_zero (q : Fin 7) : ∃ j, Steane713.labelBit q j ≠ 0 := by
@@ -109,7 +106,7 @@ theorem horth_steane (hv : Valid σ τ) (a : Fin (steane σ τ).nX) (b : Fin (st
   rw [hX_steane hv, hZ_steane hv]; exact ham_orth a b
 
 theorem hzL_steane (hv : Valid σ τ) (a : Fin (steane σ τ).nX) :
-    (steane σ τ).hX a ⬝ᵥ ones = 0 := by
+    (steane σ τ).hX a ⬝ᵥ 1 = 0 := by
   rw [hX_steane hv]; exact ham_ones a
 
 /-- Every qubit lies in at most `3` `X`-check slots. -/
@@ -141,7 +138,7 @@ theorem card_sZ_steane (hv : Valid σ τ) (q : Fin 7) :
 /-- **The code distance is `3`**: a bit flip commuting with the `Z`-checks and with odd overlap
 with the logical `Z` has weight at least `3`. -/
 theorem hD_steane (hv : Valid σ τ) (x : Fin 7 → F2) (hx : ∀ b, (steane σ τ).hZ b ⬝ᵥ x = 0)
-    (hz : ones ⬝ᵥ x ≠ 0) : 3 ≤ hammingNorm x := by
+    (hz : 1 ⬝ᵥ x ≠ 0) : 3 ≤ hammingNorm x := by
   by_contra hlt
   push Not at hlt
   set S := univ.filter fun q => x q ≠ 0 with hS
@@ -153,8 +150,8 @@ theorem hD_steane (hv : Valid σ τ) (x : Fin 7 → F2) (hx : ∀ b, (steane σ 
     · rcases F2.eq_zero_or_eq_one (x r) with h' | h'
       · exact absurd h' h
       · simp [hS, h']
-  have hsum : ones ⬝ᵥ x = (S.card : F2) := by
-    simp only [dotProduct, ones, one_mul]
+  have hsum : 1 ⬝ᵥ x = (S.card : F2) := by
+    simp only [dotProduct, Pi.one_apply, one_mul]
     rw [Finset.sum_congr rfl fun r _ => hxS r, Finset.sum_ite_mem, univ_inter, sum_const,
       nsmul_eq_mul, mul_one]
   rw [hsum] at hz
@@ -205,10 +202,10 @@ theorem hxZ_steane (hv : Valid σ τ) (b : Fin (steane σ τ).nZ) :
     exact absurd this (by decide)) b
 
 theorem hxo_steane :
-    ones ⬝ᵥ (sHookVec (steane σ τ) (hook σ τ) + F2.indicator (idle σ)) ≠ 0 := by
+    1 ⬝ᵥ (sHookVec (steane σ τ) (hook σ τ) + F2.indicator (idle σ)) ≠ 0 := by
   rw [hookVec_eq, dotProduct_add, dotProduct_add, dotProduct_single, dotProduct_single,
     dotProduct_single]
-  simp only [ones, mul_one]
+  simp only [Pi.one_apply, mul_one]
   decide
 
 theorem card_hook_idle : (hook σ τ).card + (idle σ).card = 2 := by
@@ -221,18 +218,18 @@ theorem hN_steane : (2 - 1) * max 1 ((steane σ τ).W / 2) < 3 := by
 /-- **The circuit distance of the bare-ancilla Steane code is exactly `2`, in every `CNOT`
 order**: no single fault is logical, but one hook and one idle fault are. -/
 theorem steane_distance (hv : Valid σ τ) (T : ℕ) :
-    (memDemTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow ones).DistGE 2 ∧
-      ¬ (memDemTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow ones).DistGE 3 := by
-  refine ⟨distGE_ofSched _ T (fun _ : Unit => ones) (horth_steane hv) (fun _ => hzL_steane hv)
+    (memDemTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow 1).DistGE 2 ∧
+      ¬ (memDemTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow 1).DistGE 3 := by
+  refine ⟨distGE_ofSched _ T (fun _ : Unit => 1) (horth_steane hv) (fun _ => hzL_steane hv)
     (fun _ => hD_steane hv) hN_steane, ?_⟩
-  have h := ofSched_not_distGE (steane σ τ) T ones (hook σ τ) (idle σ) (hxZ_steane hv)
+  have h := ofSched_not_distGE (steane σ τ) T 1 (hook σ τ) (idle σ) (hxZ_steane hv)
     hxo_steane
   rwa [card_hook_idle] at h
 
 /-- **The decoded error of the bare-ancilla Steane code is `Θ((T + 1) p)`, in every `CNOT` order**
 and in both bases. -/
 theorem steane_theta (hv : Valid σ τ) (b : CheckBasis) (T : ℕ) :
-    MemoryErrorTheta b (steane σ τ) T ones (memDelta 4 3 3) 2 :=
+    MemoryErrorTheta b (steane σ τ) T 1 (memDelta 4 3 3) 2 :=
   IsMemory.theta ⟨horth_steane hv, fun _ => hzL_steane hv, card_sX_steane hv, card_sZ_steane hv⟩ b
     one_le_two (steane_distance hv T).1 (hook σ τ) (idle σ) (hxZ_steane hv) hxo_steane
     card_hook_idle

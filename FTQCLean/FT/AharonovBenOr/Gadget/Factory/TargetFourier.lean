@@ -32,7 +32,6 @@ reference vector or any raw factory record.
 namespace FTQCLean.AharonovBenOr.RecoveryTargetFourierWait
 
 open RecoveryFaultLocations
-open ElementaryReplacement (coordinates)
 open PreparedFactory FactoryProbes FactoryOutputRecovery
 
 variable {I : Type} [Fintype I] [DecidableEq I]
@@ -51,24 +50,24 @@ private noncomputable def part (dir : FourierDirection) (w : I → (ZMod p)ˣ)
 
 /-- The gate-completed prefix and suffix of the serial word layer. -/
 noncomputable def before (dir : FourierDirection) (w : I → (ZMod p)ˣ)
-    (j : Fin (coordinates I).length) : Matrix W W ℂ :=
-  part p dir w ((coordinates I).take (j.val + 1))
+    (j : Fin (Fintype.univList I).length) : Matrix W W ℂ :=
+  part p dir w ((Fintype.univList I).take (j.val + 1))
 
 noncomputable def after (dir : FourierDirection) (w : I → (ZMod p)ˣ)
-    (j : Fin (coordinates I).length) : Matrix W W ℂ :=
-  part p dir w ((coordinates I).drop (j.val + 1))
+    (j : Fin (Fintype.univList I).length) : Matrix W W ℂ :=
+  part p dir w ((Fintype.univList I).drop (j.val + 1))
 
 /-- The same serial decomposition induces the intended operator on
 every selected input, with no change of the joint register layout. -/
 theorem serial_split (dir : FourierDirection) (w : I → (ZMod p)ˣ)
-    (j : Fin (coordinates I).length) :
+    (j : Fin (Fintype.univList I).length) :
     after p dir w j * before p dir w j = fourierLayer dir w := by
   apply AddressedOnsiteClock.run_split
   · rw [List.take_append_drop]
     exact Finset.nodup_toList _
   · intro l
     rw [List.take_append_drop]
-    simp [coordinates]
+    simp [Fintype.univList]
 
 /-- The selected-word matrix includes the active gate and then the idle
 before proceeding to the remainder of the serial layer. -/
@@ -80,7 +79,7 @@ noncomputable def run (dir : FourierDirection) (w : I → (ZMod p)ˣ)
 /-- The corrected physical Fourier gate at the waiting coordinate. -/
 noncomputable def replacement (dir : FourierDirection) (w : I → (ZMod p)ˣ)
     (s : Slot I) (K : DitOp) : DitOp :=
-  if s.coordinate ∈ (coordinates I).take (s.tick.val + 1) then
+  if s.coordinate ∈ (Fintype.univList I).take (s.tick.val + 1) then
     K * dir.factor (w s.coordinate)
   else dir.factor (w s.coordinate) * K
 
@@ -92,7 +91,7 @@ theorem run_eq (dir : FourierDirection) (w : I → (ZMod p)ˣ) (s : Slot I) (K :
     exact Finset.nodup_toList _
   · intro j
     rw [List.take_append_drop]
-    simp [coordinates]
+    simp [Fintype.univList]
 
 variable {R : Type} [Fintype R] [DecidableEq R]
 
@@ -311,7 +310,6 @@ theorem dit_held_scalar {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
     polynomialFourier_zeroLabel_twiceDegree_eq_target α ha h₀ hm]
 
 open FactoryWireClock
-open ElementaryReplacement (coordinates)
 
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 
@@ -356,7 +354,7 @@ Fourier allocates and measures nothing. The tick's own selected wire
 is active, not a simultaneous quantum wait. -/
 def IsWaitAt (xs : List (Schedule.Step I p)) (j : FactorySelectionCoverage.ScratchTick I) (w : Wire
     p I) : Prop :=
-  w ∈ live p xs ∧ w ≠ .word 0 (coordinates I)[j.val]
+  w ∈ live p xs ∧ w ≠ .word 0 (Fintype.univList I)[j.val]
 
 private theorem flag_retired {xs : List (Schedule.Step I p)}
     (z : FactoryWireCoverage.TerminalPrefix p xs) (i : I) :
@@ -365,8 +363,8 @@ private theorem flag_retired {xs : List (Schedule.Step I p)}
   refine ⟨.flagReadout i, ?_, rfl⟩
   rw [z.split]
   apply List.mem_append_right
-  change Schedule.Step.flagReadout (p := p) i ∈ (coordinates I).map Schedule.Step.flagReadout
-  exact List.mem_map.mpr ⟨i, by simp [coordinates], rfl⟩
+  change Schedule.Step.flagReadout (p := p) i ∈ (Fintype.univList I).map Schedule.Step.flagReadout
+  exact List.mem_map.mpr ⟨i, by simp [Fintype.univList], rfl⟩
 
 /-- Every valid physical wait is either an unrotated site or a
 different selected site; retired flags have no wait descriptor. -/
@@ -470,7 +468,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 local notation "W" => I → ZMod p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Live" j:arg => ({k : I // k ∈ j} → W)
 local notation "Rest" j:arg => ({k : I // k ∉ j} → W)
 local notation "Payload" j:arg => (R × W) × Live j

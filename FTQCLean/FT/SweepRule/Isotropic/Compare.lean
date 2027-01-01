@@ -12,8 +12,8 @@ import Mathlib.Tactic.Linarith
 
 The coins and the hits are independent. A class of faces that are not neighbours can be updated one
 face after the other. So the mean value of a function of the errors is given by a list of operators
-for single faces (`ev_foldl`). In an update the new value is an error with probability `rate p n`,
-where `n` is the number of neighbours with errors.
+for single faces (`iidExpect_foldl`). In an update the new value is an error with probability
+`rate p n`, where `n` is the number of neighbours with errors.
 
 `op_box_le`: if `r` is increasing and `r ≤ rate p`, the errors in a box dominate the process in the
 box with the probabilities `r` and no errors outside. This is Lemma 4 of
@@ -34,26 +34,23 @@ section Ev
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The mean value for independent faults of the rate `p`. -/
-def ev (p : ℝ) (f : Finset ι → ℝ) : ℝ := ∑ Φ, faultWeight (fun _ => p) Φ * f Φ
+theorem iidExpect_const (p a : ℝ) : iidExpect p (fun _ : Finset ι => a) = a := by
+  rw [iidExpect, ← sum_mul, sum_faultWeight, one_mul]
 
-theorem ev_const (p a : ℝ) : ev p (fun _ : Finset ι => a) = a := by
-  rw [ev, ← sum_mul, sum_faultWeight, one_mul]
-
-theorem ev_mono {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) {f g : Finset ι → ℝ} (h : ∀ Φ, f Φ ≤ g Φ) :
-    ev p f ≤ ev p g := sum_le_sum fun Φ _ =>
+theorem iidExpect_mono {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) {f g : Finset ι → ℝ} (h : ∀ Φ, f Φ ≤ g Φ) :
+    iidExpect p f ≤ iidExpect p g := sum_le_sum fun Φ _ =>
   mul_le_mul_of_nonneg_left (h Φ) (faultWeight_nonneg (fun _ => h0) (fun _ => h1) Φ)
 
 /-- One location can be drawn separately. -/
-theorem ev_split (p : ℝ) (l : ι) (f : Finset ι → ℝ) :
-    ev p f = ev p fun Φ => p * f (insert l Φ) + (1 - p) * f (Φ.erase l) := by
+theorem iidExpect_split (p : ℝ) (l : ι) (f : Finset ι → ℝ) :
+    iidExpect p f = iidExpect p fun Φ => p * f (insert l Φ) + (1 - p) * f (Φ.erase l) := by
   have hU : (univ : Finset (Finset ι)) = (insert l (univ.erase l)).powerset := by
     rw [insert_erase (mem_univ l), powerset_univ]
   have hl : l ∉ univ.erase l := notMem_erase l _
-  have h : ∀ g : Finset ι → ℝ, ev p g = ∑ Φ ∈ (univ.erase l).powerset,
+  have h : ∀ g : Finset ι → ℝ, iidExpect p g = ∑ Φ ∈ (univ.erase l).powerset,
       p ^ #Φ * (1 - p) ^ #((univ.erase l) \ Φ) * ((1 - p) * g Φ + p * g (insert l Φ)) := by
     intro g
-    rw [ev, hU, sum_powerset_insert hl, ← sum_add_distrib]
+    rw [iidExpect, hU, sum_powerset_insert hl, ← sum_add_distrib]
     refine sum_congr rfl fun Φ hΦ => ?_
     have hΦ' : l ∉ Φ := fun h => hl (mem_powerset.1 hΦ h)
     have c1 : Φᶜ = insert l ((univ.erase l) \ Φ) := by
@@ -176,11 +173,12 @@ theorem fold_congr {Γ Γ' H H' : Finset ι} {l : List ι}
     exact ih (fun w hw => h w (List.mem_cons_of_mem _ hw)) _
 
 /-- **The mean value of a function of the errors.** -/
-theorem ev_foldl [Fintype ι] (p : ℝ) (g : Finset (Site L) → ℝ) (l : List ι)
+theorem iidExpect_foldl [Fintype ι] (p : ℝ) (g : Finset (Site L) → ℝ) (l : List ι)
     (hl : l.Nodup) (A : Finset (Site L)) :
-    ev (1 / 2) (fun Γ => ev p fun H => g (fold pos Γ H l A)) = op (rate p) g (l.map pos) A := by
+    iidExpect (1 / 2) (fun Γ => iidExpect p fun H => g (fold pos Γ H l A))
+        = op (rate p) g (l.map pos) A := by
   induction l generalizing A with
-  | nil => simp only [fold, List.foldl_nil, ev_const, List.map_nil, op]
+  | nil => simp only [fold, List.foldl_nil, iidExpect_const, List.map_nil, op]
   | cons z l ih =>
     obtain ⟨hz, hl⟩ := List.nodup_cons.1 hl
     have h1 : ∀ Γ H, fold pos Γ H (z :: l) A = fold pos Γ H l (upd (pos z) (z ∈ Γ) (z ∈ H) A) :=
@@ -188,14 +186,15 @@ theorem ev_foldl [Fintype ι] (p : ℝ) (g : Finset (Site L) → ℝ) (l : List 
     have h2 : ∀ Γ H Γ' H', (∀ w, w ≠ z → (w ∈ Γ ↔ w ∈ Γ') ∧ (w ∈ H ↔ w ∈ H')) → ∀ A,
         fold pos Γ H l A = fold pos Γ' H' l A := fun Γ H Γ' H' h =>
       fold_congr fun w hw => h w fun h' => hz (h' ▸ hw)
-    rw [ev_split _ z]
-    have h3 : ∀ Γ, 1 / 2 * (ev p fun H => g (fold pos (insert z Γ) H (z :: l) A)) +
-        (1 - 1 / 2) * (ev p fun H => g (fold pos (Γ.erase z) H (z :: l) A)) =
-        rate p (nb A (pos z)) * (ev p fun H => g (fold pos Γ H l (insert (pos z) A))) +
-          (1 - rate p (nb A (pos z))) * (ev p fun H => g (fold pos Γ H l (A.erase (pos z)))) := by
+    rw [iidExpect_split _ z]
+    have h3 : ∀ Γ, 1 / 2 * (iidExpect p fun H => g (fold pos (insert z Γ) H (z :: l) A)) +
+        (1 - 1 / 2) * (iidExpect p fun H => g (fold pos (Γ.erase z) H (z :: l) A)) =
+        rate p (nb A (pos z)) * (iidExpect p fun H => g (fold pos Γ H l (insert (pos z) A))) +
+          (1 - rate p (nb A (pos z))) * (iidExpect p fun H
+              => g (fold pos Γ H l (A.erase (pos z)))) := by
       intro Γ
-      rw [ev_split p z, ev_split p z fun H => g (fold pos (Γ.erase z) H (z :: l) A)]
-      simp only [ev, mul_sum, ← sum_add_distrib]
+      rw [iidExpect_split p z, iidExpect_split p z fun H => g (fold pos (Γ.erase z) H (z :: l) A)]
+      simp only [iidExpect, mul_sum, ← sum_add_distrib]
       refine sum_congr rfl fun H _ => ?_
       rw [h1, h1, h1, h1, h2 (insert z Γ) (insert z H) Γ H (by simp +contextual),
         h2 (insert z Γ) (H.erase z) Γ H (by simp +contextual),
@@ -207,7 +206,7 @@ theorem ev_foldl [Fintype ι] (p : ℝ) (g : Finset (Site L) → ℝ) (l : List 
       by_cases ha : (pos z) ∈ A <;> interval_cases n <;> simp [ha] <;> ring
     rw [List.map_cons, op, ← ih hl, ← ih hl]
     simp only [h3]
-    simp only [ev, mul_add, sum_add_distrib, mul_sum]
+    simp only [iidExpect, mul_add, sum_add_distrib, mul_sum]
     congr 1 <;> refine sum_congr rfl fun Γ _ => sum_congr rfl fun H _ => by ring
 
 end Fold

@@ -26,6 +26,7 @@ without conditioning away any faults.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Wiring
 
@@ -108,6 +109,8 @@ open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Track
 
+open HGP.OpenPatch (Qubit)
+
 open SurfaceComputation.Window FrameDem
 
 open Row (rounds)
@@ -116,7 +119,7 @@ open Wiring
 variable {m b n : ℕ} (r : Fin (m + 1))
 
 open Classical in
-noncomputable def pattern (m b n : ℕ) : PatternOf (RQ m m) (RZ m m) where
+noncomputable def pattern (m b n : ℕ) : PatternOf (Qubit m m) (RZ m m) where
   entry := Sum.elim (fun q => if active b q.1 then path q.1 b 0 (.inl q) else 0) 0
   exit := Sum.elim (fun q => if active b q.1 then tail q.1 b n (.inl q) else 0) 0
   spot j c := active b c.1 ∧ Selected b (m + 1) n (aimAt c.1 b) j c
@@ -185,6 +188,8 @@ open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Track
 
+open HGP.OpenPatch (Qubit)
+
 open SurfaceComputation.Window FrameDem
 
 open Row (rounds)
@@ -202,7 +207,7 @@ noncomputable def pins (b n : ℕ) := first r b ∪ last r b n
 
 noncomputable abbrev turn (b n : ℕ) := ToggleLaw.change (pins r b n)
 
-theorem first_mem (q : RQ m m) :
+theorem first_mem (q : Qubit m m) :
     Row.firstMap m q ∈ pins r b n ↔ path r b 0 q ≠ 0 := by
   have a : Row.firstMap m q ∉ last r b n := by
     intro h
@@ -210,7 +215,7 @@ theorem first_mem (q : RQ m m) :
     exact Sum.inr_ne_inl eq
   rw [pins,mem_union,or_iff_left a,first,mem_map',F2.mem_support]
 
-theorem last_mem (q : RQ m m) :
+theorem last_mem (q : Qubit m m) :
     Row.finalMap m q ∈ pins r b n ↔ tail r b n q ≠ 0 := by
   have a : Row.finalMap m q ∉ first r b := by
     intro h
@@ -219,7 +224,7 @@ theorem last_mem (q : RQ m m) :
   rw [pins,mem_union,or_iff_right a,last,mem_map',F2.mem_support]
 
 theorem read_clear (i : Fin (rounds m + 1)) (c : RZ m m) :
-    readAt (square m) i c ∉ pins r b n := by
+    (square m).readAt i c ∉ pins r b n := by
   intro h
   rcases mem_union.mp h with h|h
   · obtain ⟨_,_,a⟩ := mem_map.mp h

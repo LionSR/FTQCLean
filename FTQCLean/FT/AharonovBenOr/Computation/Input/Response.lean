@@ -327,9 +327,9 @@ variable [Finite O] [DecidableEq O] {w : Terminal G J B} {u : Net G J A B}
 
 theorem Observes.prefixed (hv : Observes w u h D g) (hm : M ∈ serial (u.path h) ⊤)
     (hl : L ∈ cross (w.directions h)) (ht : L 1 = 1) (z : O) :
-    L (test g z) * M = D z * M := by
+    L (Matrix.fiberProj g z) * M = D z * M := by
   refine Submodule.span_induction
-    (p := fun (R : Act Q B A) _ => L (test g z) * R = D z * R) ?_ ?_ ?_ ?_ hm
+    (p := fun (R : Act Q B A) _ => L (Matrix.fiberProj g z) * R = D z * R) ?_ ?_ ?_ ?_ hm
   · rintro _ ⟨T, he, N, _, rfl⟩
     rw [← Matrix.mul_assoc, hv.pull he hl, ht, Matrix.one_mul, Matrix.mul_assoc]
   · simp
@@ -341,9 +341,9 @@ theorem Observes.prefixed (hv : Observes w u h D g) (hm : M ∈ serial (u.path h
 theorem Observes.before_loader (hv : Observes w u h D g)
     (hl : L ∈ cross (w.directions h)) (ht : L 1 = 1)
     (hu : U ≤ serial (u.path h) ⊤) {K : Pull Q A B} (hk : K ∈ cross U) (z : O) :
-    K (L (test g z)) = K (D z) := by
+    K (L (Matrix.fiberProj g z)) = K (D z) := by
   refine Submodule.span_induction
-    (p := fun (R : Pull Q A B) _ => R (L (test g z)) = R (D z)) ?_ ?_ ?_ ?_ hk
+    (p := fun (R : Pull Q A B) _ => R (L (Matrix.fiberProj g z)) = R (D z)) ?_ ?_ ?_ ?_ hk
   · rintro _ ⟨T, _, V, hv', rfl⟩
     rw [sandwich_apply, sandwich_apply, Matrix.mul_assoc, Matrix.mul_assoc,
       hv.prefixed (hu hv') hl ht]
@@ -356,7 +356,7 @@ theorem Observes.before_loader (hv : Observes w u h D g)
 theorem Observes.prior (hw : Observes w u h D g)
     {b : Net G J A B} (hb : b.path h ≤ serial (u.path h) ⊤)
     (d : Hardware G J) (z : O) :
-    ((w.finish b).run h d).adjoint.map (test g z) = (b.run h d).adjoint.map (D z) := by
+    ((w.finish b).run h d).adjoint.map (Matrix.fiberProj g z) = (b.run h d).adjoint.map (D z) := by
   have hf := cross_pull (b.run h d) (b.run_mem h d)
   rcases w with ⟨_ | t, e⟩
   · exact hw.before_loader (L := .id) (by
@@ -364,7 +364,7 @@ theorem Observes.prior (hw : Observes w u h D g)
       have hi : (1 : Act Q B B) ∈ Submodule.span ℂ {(1 : Act Q B B)} :=
         Submodule.subset_span (Set.mem_singleton _)
       exact cross_mem hi hi) rfl hb hf z
-  change ((t.run h d).comp (b.run h d)).adjoint.map (test g z) = _
+  change ((t.run h d).comp (b.run h d)).adjoint.map (Matrix.fiberProj g z) = _
   rw [pull_comp]
   exact hw.before_loader (cross_pull (t.run h d) (t.run_mem h d))
     (pull_one _ (t.run_tp h d)) hb hf z
@@ -399,8 +399,8 @@ theorem Corrects.loaded_output [DecidableEq O] (hc : Corrects c q v) (hr : Recov
     (hh : Lifted P L r e w o a K) (f : Wire B Q → O)
     (T : Device Q (region S r A) (region S r B))
     {g : Wire (region S r B) Q → O}
-    (hT : ∀ z, T.adjoint.map (test g z) =
-      K.adjoint.map ((repeatedRead c v r B).adjoint.map (test f z))) (x : Wire A Q) :
+    (hT : ∀ z, T.adjoint.map (Matrix.fiberProj g z) =
+      K.adjoint.map ((repeatedRead c v r B).adjoint.map (Matrix.fiberProj f z))) (x : Wire A Q) :
     born g (T.map (density (repetition S r x))) = expected u x f := by
   rw [expected, density, density, ← KrausFamily.map_comp, ← KrausFamily.map_comp]
   funext z
@@ -538,7 +538,7 @@ theorem Observes.guard (hv : Observes w u h D g) (a : Adapter Q T) :
 theorem Observes.point [Finite O] [DecidableEq O] (hv : Observes w u h D g)
     {b : Net G J A B} (hb : b.path h ≤ serial (u.path h) ⊤)
     {x : Wire A Q} {M : Pull Q A B} (hm : (w.finish b).AtInput h x M) :
-    ∃ K ∈ b.full (G.intact _) h, K 1 x x = 1 ∧ ∀ z, M (test g z) = K (D z) := by
+    ∃ K ∈ b.full (G.intact _) h, K 1 x x = 1 ∧ ∀ z, M (Matrix.fiberProj g z) = K (D z) := by
   rcases w with ⟨_ | t, e⟩
   · refine ⟨M, hm.mem, hm.norm, fun z => ?_⟩
     exact hv.before_loader (L := .id) (by

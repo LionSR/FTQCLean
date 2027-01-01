@@ -49,7 +49,7 @@ theorem iid_prob (hp : 0 ≤ p) (hu : p ≤ 1) (m k : ℕ) :
   exact prod_eq_one fun _ _ => sum_faultWeight _
 
 theorem marginal (p : ℝ) (m : ℕ) (i : Fin k) :
-    pathLaw (fun T : Field m k => T i) (iid p) = weight p := by
+    fiberWeight (fun T : Field m k => T i) (iid p) = weight p := by
   funext S
   let h (j : Fin k) (L : Finset (Joint.Scene m)) := if j = i ∧ L ≠ S then 0 else weight p L
   have a (T : Field m k) : (if T i = S then iid p T else 0) = ∏ j, h j (T j) := by
@@ -60,7 +60,7 @@ theorem marginal (p : ℝ) (m : ℕ) (i : Fin k) :
       exact g e
     rw [ite_eq_right e]
     exact (prod_eq_zero (mem_univ i) (show h i (T i) = 0 from ite_eq_left ⟨rfl,e⟩)).symm
-  rw [pathLaw, sum_filter]
+  rw [fiberWeight, sum_filter]
   simp_rw [a]
   rw [← Fintype.prod_sum, prod_eq_single i]
   · simp [h]
@@ -71,7 +71,7 @@ theorem marginal (p : ℝ) (m : ℕ) (i : Fin k) :
 theorem eligible (hp : 0 ≤ p) (hu : p ≤ 1) (m b k : ℕ) :
     Local (selected (k := k) m b) (iid p) p := by
   intro i
-  change IsLocalStochastic (pathLaw (fun T : Field m k => T i) (iid p)) _
+  change IsLocalStochastic (fiberWeight (fun T : Field m k => T i) (iid p)) _
   rw [marginal]
   exact isLocalStochastic_faultWeight (fun _ => hp) (fun _ => hu)
 

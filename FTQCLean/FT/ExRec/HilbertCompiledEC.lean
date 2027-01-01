@@ -518,7 +518,7 @@ theorem colK_ideal (u u' : B → EnvE2 Eb) (S : Finset B) (i : Fin 7)
     intro z w
     funext a
     simp [colι, datEq_dq, extC, a.property]
-  have hoff : ∀ x x' : {c // c ∈ S} → F2, OffImg (colι S i) (datEq B Eb (extC S i x, u)).1
+  have hoff : ∀ x x' : {c // c ∈ S} → F2, F2.EqOffRange (colι S i) (datEq B Eb (extC S i x, u)).1
       (datEq B Eb (extC S i x', u')).1 ↔ ∀ c, (u c).1 = (u' c).1 := by
     intro x x'
     constructor

@@ -117,15 +117,15 @@ theorem sample_eq (F : Finset (Location L T)) (t : Fin T) (v : Site L) :
   rfl
 
 /-- A single spatial link with neither endpoint delayed. -/
-def pulse (j : Fin M) (e : Edge L) (x : Vertex L M) : F2 :=
+def pulse (j : Fin M) (e : Edge L) (x : Detector L M) : F2 :=
   if j.val ≤ x.1.val then boundary (Pi.single e 1) x.2 else 0
 
 /-- Ideal, uncorrupted readings at the ends of the blocks. -/
-def ideal (hB : 1 ≤ B) (D : Finset (Fin T × Edge L)) : Vertex L (bins T B) → F2 :=
+def ideal (hB : 1 ≤ B) (D : Finset (Fin T × Edge L)) : Detector L (bins T B) → F2 :=
   ∑ i ∈ D, pulse (bin hB i.1) i.2
 
 private theorem ideal_prefix (hB : 1 ≤ B) (D : Finset (Fin T × Edge L))
-    (x : Vertex L (bins T B)) :
+    (x : Detector L (bins T B)) :
     ideal hB D x = boundary (prefixData D ((x.1.val + 1) * B)) x.2 := by
   rw [ideal, prefixData, map_sum, Finset.sum_apply, Finset.sum_apply]
   refine sum_congr rfl fun i _ => ?_
@@ -134,7 +134,7 @@ private theorem ideal_prefix (hB : 1 ≤ B) (D : Finset (Fin T × Edge L))
   split <;> simp
 
 private theorem ideal_terminal (hB : 1 ≤ B) (F : Finset (Location L T))
-    (x : Vertex L (bins T B)) (h : x.1.val = bins T B ∨ T ≤ (x.1.val + 1) * B) :
+    (x : Detector L (bins T B)) (h : x.1.val = bins T B ∨ T ≤ (x.1.val + 1) * B) :
     ideal hB F.toLeft x = record (ofSet F) (Fin.last (T + 1)) x.2 := by
   rw [record_final, project_eq, ideal, map_sum, Finset.sum_apply, Finset.sum_apply]
   refine sum_congr rfl fun i _ => ?_
@@ -145,7 +145,7 @@ private theorem ideal_terminal (hB : 1 ≤ B) (F : Finset (Location L T))
   exact ite_eq_left ht
 
 /-- Majority preprocessing, including the closing perfect sample. -/
-def votes (B : ℕ) (y : Fin (T + 2) → Site L → F2) (x : Vertex L (bins T B)) : F2 :=
+def votes (B : ℕ) (y : Fin (T + 2) → Site L → F2) (x : Detector L (bins T B)) : F2 :=
   if x.1.val < bins T B ∧ (x.1.val + 1) * B ≤ T then
     if B < 2 * ((times T B x.1.val).filter fun t => y (sample t) x.2 = 1).card
     then 1 else 0
@@ -172,7 +172,7 @@ theorem bits_disjoint (hB : 1 ≤ B) (x y : Fin (bins T B) × Site L) (hne : x �
 def hits (hB : 1 ≤ B) (i : Fin T × Edge L) (y : Fin (bins T B) × Site L) : Prop :=
   bin hB i.1 = y.1 ∧ ((toricEnds i.2).1 = y.2 ∨ (toricEnds i.2).2 = y.2)
 
-def liftSite (y : Fin M × Site L) : Vertex L M := (y.1.castSucc, y.2)
+def liftSite (y : Fin M × Site L) : Detector L M := (y.1.castSucc, y.2)
 
 private theorem reading_of_no_hit (hB : 1 ≤ B) (F : Finset (Location L T))
     (y : Fin (bins T B) × Site L) (quiet : ∀ i ∈ F.toLeft, ¬ hits hB i y)
@@ -213,7 +213,7 @@ private theorem half_of_wrong_vote (A : Finset (Fin T)) (x : Fin T → F2) (a : 
 
 /-- Any discrepancy in the voted record has an incident data fault or a
 half-faulty readout window. The perfect terminal sample has no discrepancy. -/
-theorem cause (hB : 1 ≤ B) (F : Finset (Location L T)) (x : Vertex L (bins T B))
+theorem cause (hB : 1 ≤ B) (F : Finset (Location L T)) (x : Detector L (bins T B))
     (bad : votes B (record (ofSet F)) x ≠ ideal hB F.toLeft x) :
     ∃ y : Fin (bins T B) × Site L, x = liftSite y ∧
       ((∃ i ∈ F.toLeft, hits hB i y) ∨ B ≤ 2 * (bits T B y ∩ F).card) := by

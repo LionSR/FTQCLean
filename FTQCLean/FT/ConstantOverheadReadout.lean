@@ -80,24 +80,24 @@ omit [Fintype β] in
 theorem support_finalWin_subset (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (b : β)
     (ω : Finset (RegLoc β Q Cp Cb S D)) (e : RegLoc β Q Cp Cb S D → Pauli2) :
     F2.support (bitVec Pb.H τb (finalWin Pp τp Pb τb act (regRealize ω e) b)) ⊆
-      eventFaultPath (winSpread (bitSpread Pp.H τp Pb.H τb) b (start act b D)
-        (D - start act b D) (start_add_sub act b D).le) ω := by
+      ω.biUnion (winSpread (bitSpread Pp.H τp Pb.H τb) b (start act b D)
+        (D - start act b D) (start_add_sub act b D).le) := by
   have hω : ∀ l, regRealize ω e l ≠ 0 → l ∈ ω := fun l hl => by
     by_contra hn
     exact hl (ite_eq_right hn)
   have key : ∀ y : Bit Q Cb (D - start act b D), shiftBit (start_add_sub act b D).le y ∈
       F2.support (bitVec Pb.H τb (bitSecVec Pp.H τp Pb.H τb fun l => regRealize ω e (.inl (b, l))))
-      → y ∈ eventFaultPath (winSpread (bitSpread Pp.H τp Pb.H τb) b (start act b D)
-        (D - start act b D) (start_add_sub act b D).le) ω := by
+      → y ∈ ω.biUnion (winSpread (bitSpread Pp.H τp Pb.H τb) b (start act b D)
+        (D - start act b D) (start_add_sub act b D).le) := by
     intro y h1
-    obtain ⟨l, hl, hly⟩ := mem_eventFaultPath.1 (support_bit_subset Pp.H τp Pb.H τb _ h1)
-    exact mem_eventFaultPath.2 ⟨.inl (b, l), hω _ (mem_filter.1 hl).2, by simpa [winSpread]⟩
+    obtain ⟨l, hl, hly⟩ := mem_biUnion.1 (support_bit_subset Pp.H τp Pb.H τb _ h1)
+    exact mem_biUnion.2 ⟨.inl (b, l), hω _ (mem_filter.1 hl).2, by simpa [winSpread]⟩
   intro y hy
   rcases mem_support_bitVec_winVec _ hy with h1 | ⟨q, rfl, h1⟩ | ⟨q, rfl, h1⟩
   · exact key y h1
   · unfold startErr at h1
     split_ifs at h1 with hs
-    · refine mem_eventFaultPath.2 ⟨_, hω _ fun h0 => h1 (by rw [h0]; rfl), ?_⟩
+    · refine mem_biUnion.2 ⟨_, hω _ fun h0 => h1 (by rw [h0]; rfl), ?_⟩
       simp only [winSpread]
       rw [ite_eq_left (by simp; omega)]
       exact mem_singleton_self _

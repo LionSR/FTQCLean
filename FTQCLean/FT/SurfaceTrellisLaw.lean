@@ -72,7 +72,7 @@ noncomputable def outputLaw [Fintype Ω] (μ : Ω → ℝ) (y : Y) :=
   ∑ ω, μ ω * simulate path L x hk P ω y
 
 theorem bound [Fintype Ω] [Fintype Y] {μ : Ω → ℝ} {ρ : Timed.Space K r n k → ℝ}
-    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (pathLaw path μ) ρ)
+    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (fiberWeight path μ) ρ)
     (hp : ∀ e, ρ e ≤ Prepared.rate) :
     IsProbDist (outputLaw path L x hk P μ) ∧ IsProbDist (P.law (Logical.ket x)) ∧
       statDist (outputLaw path L x hk P μ) (P.law (Logical.ket x)) ≤

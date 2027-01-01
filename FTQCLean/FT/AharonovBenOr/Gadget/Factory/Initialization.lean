@@ -303,8 +303,8 @@ theorem Initializer.step_mem (α : DitWord I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (init : Initializer p e) :
     init.step p ∈ Schedule.nativeSchedule p α ha h₀ e := by
   classical
-  have hc (i : I) : i ∈ ElementaryReplacement.coordinates I := by
-    simp [ElementaryReplacement.coordinates]
+  have hc (i : I) : i ∈ Fintype.univList I := by
+    simp [Fintype.univList]
   cases init with
   | seed b j =>
     unfold Schedule.nativeSchedule Schedule.NativeSegments.steps Schedule.nativeSegments
@@ -327,7 +327,7 @@ theorem Initializer.step_mem (α : DitWord I p) (ha : Function.Injective α)
       Initializer.step, PrivateRejectionFlags.visits]
   | preliminaryWorkspace lane s =>
     have hw : Schedule.Step.initializePreWorkspace (p := p) lane s.val ∈
-        (ElementaryReplacement.coordinates I).flatMap
+        (Fintype.univList I).flatMap
           (fun i => ((Finset.univ : Finset (CompilerSite I p)).toList.filter
             (fun t => !Schedule.isCopySite t)).map (Schedule.Step.initializePreWorkspace i)) := by
       exact List.mem_flatMap.mpr ⟨lane, hc _, List.mem_map.mpr
@@ -339,7 +339,7 @@ theorem Initializer.step_mem (α : DitWord I p) (ha : Function.Injective α)
       Initializer.step, PairedReplacement.visits]
   | finalWorkspace lane s =>
     have hw : Schedule.Step.initializeFinalWorkspace (p := p) lane s.val ∈
-        (ElementaryReplacement.coordinates I).flatMap
+        (Fintype.univList I).flatMap
           (fun i => ((Finset.univ : Finset (PairedReplacement.LaneSite I p)).toList.filter
             (fun t => !Schedule.isCopySite t)).map (Schedule.Step.initializeFinalWorkspace i)) := by
       exact List.mem_flatMap.mpr ⟨lane, hc _, List.mem_map.mpr
@@ -397,7 +397,6 @@ namespace FTQCLean.AharonovBenOr.FactoryWorkspaceClock
 open AddressedFaultSupport (eval)
 open FactoryInitialization (FirstTouch WorkspaceSite workspace_blank)
 open PreparedFactory
-open ElementaryReplacement (coordinates)
 
 variable {A J I R : Type} [Fintype A] [DecidableEq A] [Fintype J] [DecidableEq J]
 
@@ -414,7 +413,7 @@ noncomputable def copiedSites : Finset (J × LaneSite) :=
 
 /-- The exact native compiler initializer order, before any arithmetic. -/
 noncomputable def allocationOrder : List (J × LaneSite) :=
-  (coordinates J).flatMap fun j =>
+  (Fintype.univList J).flatMap fun j =>
     ((Finset.univ : Finset LaneSite).toList.filter (fun s => !Schedule.isCopySite s)).map (j, ·)
 
 omit [DecidableEq A] [DecidableEq J] in
@@ -446,7 +445,7 @@ theorem mem_allocationOrder (s : J × LaneSite) :
   constructor
   · exact allocationOrder_noncopy p
   · intro h
-    exact List.mem_flatMap.mpr ⟨s.1, by simp [coordinates],
+    exact List.mem_flatMap.mpr ⟨s.1, by simp [Fintype.univList],
       List.mem_map.mpr ⟨s.2, by simp [h], by cases s; rfl⟩⟩
 
 abbrev Slot (J A : Type) [Fintype J] [DecidableEq J] [Fintype A] [DecidableEq A] :=
@@ -591,18 +590,18 @@ abbrev Final (I : Type) [Fintype I] [DecidableEq I] := Slot p I (Bool × I)
 variable [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
 local notation "W" => I → ZMod p
-local notation "Held" => PrivateRejectionFlags.LiveData (Spectators R I p) I p
-local notation "Copied" => Head R I p × PrivateRejectionFlags.Raw I p
+local notation "Held" => LiveData (LiveData R I p) I p
+local notation "Copied" => Head R I p × AharonovBenOr.Raw I p
 local notation "TRef" => TailReference R I p
 local notation "FinalRaw" => I → PairedReplacement.Probe I p
 local notation "Input" => TailInput R I p
 local notation "Output" => PairedReplacement.Output TRef I p
 
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq Held := inferInstance
 local instance : DecidableEq (Head R I p) := inferInstance
 local instance : DecidableEq Copied := inferInstance
-local instance : Fintype (Spectators R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype Held := inferInstance
 local instance : Fintype (Head R I p) := inferInstance
 local instance : Fintype Copied := inferInstance
@@ -612,13 +611,13 @@ local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (WithPreBank R I p) := inferInstance
 local instance : DecidableEq TRef := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live TRef I p) := inferInstance
+local instance : DecidableEq (LiveData TRef I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq Input := inferInstance
 local instance : DecidableEq Output := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype Input := inferInstance
 local instance : Fintype Output := inferInstance
@@ -648,10 +647,10 @@ variable {X : Type} [Fintype X] [DecidableEq X]
 local notation "In" => PairedReplacement.Input X I p
 local notation "Out" => PairedReplacement.Output X I p
 
-local instance : DecidableEq (PairedReplacement.Live X I p) := inferInstance
+local instance : DecidableEq (LiveData X I p) := inferInstance
 local instance : DecidableEq In := inferInstance
 local instance : DecidableEq Out := inferInstance
-local instance : Fintype (PairedReplacement.Live X I p) := inferInstance
+local instance : Fintype (LiveData X I p) := inferInstance
 local instance : Fintype In := inferInstance
 local instance : Fintype Out := inferInstance
 

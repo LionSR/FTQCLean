@@ -161,15 +161,15 @@ omit [DecidableEq Q] in
 /-- A line meets a crossing line once: the parity of a bit on one place of a line of five is
 the bit. -/
 theorem sum_boolOf_ite (x : F2) (c : Fin 5) :
-    ∑ m : Fin 5, boolOf (if m = c then x else 0) = boolOf x := by
-  rw [sum_eq_single c (fun m _ hm => by simp [hm]; rfl) (by simp)]
+    ∑ m : Fin 5, F2.toBool (if m = c then x else 0) = F2.toBool x := by
+  rw [sum_eq_single c (fun m _ hm => by simp [hm]) (by simp)]
   simp
 
 /-- **The flips read by a gadget on the block `q`** in the basis `b`: at the location of the
 position `p`, the bit of `W` at the data site of `p` that a location of basis `b` reads (the
 `Z` bit if `b`, the `X` bit otherwise); no flip at the other sites. -/
 def readFlip (P : List (L × Op Q)) (b : Bool) (W : Fr (Q × Fin 26)) (q : Q) : Site P → Bool :=
-  Sum.elim (fun _ => false) fun g => boolOf (if b then W.2 (dSite g.2 q) else W.1 (dSite g.2 q))
+  Sum.elim (fun _ => false) fun g => F2.toBool (if b then W.2 (dSite g.2 q) else W.1 (dSite g.2 q))
 
 variable (P : List (L × Op Q)) (β : L → Bool) [DecidableEq (Site P)]
 
@@ -218,7 +218,7 @@ theorem gad_spath_one (l : L) (op : Op Q) (q : Q) (hop : opSupp op = {q})
     (W : Fr (Q × Fin 26)) (u v : F2 × F2) (hW : EncAt W q c r u)
     (hstep : ∀ p, gs P l p ∉ S → SStep (β l) false false (op.map (dSite p) (dSite_injective p))
       W (patch {dSite p q} (setEnc W q c r v) W)
-      (boolOf (if β l then W.2 (dSite p q) else W.1 (dSite p q)))) :
+      (F2.toBool (if β l then W.2 (dSite p q) else W.1 (dSite p q)))) :
     SPath (ftBasis P β false) (fun _ => false) (fun _ => false) S
       ((gadProg P l op).map (gC P)) W (setEnc W q c r v) (readFlip P (β l) W q) := by
   refine gad_spath_of P β l op S W _ _ (fun x hx => ?_) (fun p hp => ?_) fun p hp => ?_
@@ -232,7 +232,7 @@ theorem gad_spath_one (l : L) (op : Op Q) (q : Q) (hop : opSupp op = {q})
   · obtain ⟨hc, hr⟩ := hS p hp
     obtain ⟨h1, h2⟩ := hW.off hc hr
     refine ⟨?_, fun q' hq' => ?_⟩
-    · change boolOf (if β l then W.2 (dSite p q) else W.1 (dSite p q)) = false
+    · change F2.toBool (if β l then W.2 (dSite p q) else W.1 (dSite p q)) = false
       simp only [dSite, h1, h2]
       split_ifs <;> rfl
     · rw [hop, mem_singleton] at hq'
@@ -281,8 +281,8 @@ theorem gad_spath_meas (l : L) (q : Q) (S : Finset (Site P)) (c r : Fin 5)
     fun s hs => setEnc_of_ne W c r _ hs, funext fun k => ?_⟩
   · cases hβ : β l <;> simp only [hβ, Bool.false_eq_true, ↓reduceIte] at h3 <;>
       simp [patch, setEnc, dSite, h3, hx, hz]
-  · change ∑ m, boolOf (if β l then W.2 (dSite (cell (β l) k m) q)
-      else W.1 (dSite (cell (β l) k m) q)) = boolOf (if β l then w.2 q else w.1 q)
+  · change ∑ m, F2.toBool (if β l then W.2 (dSite (cell (β l) k m) q)
+      else W.1 (dSite (cell (β l) k m) q)) = F2.toBool (if β l then w.2 q else w.1 q)
     cases β l <;> simp [dSite, cell, hx, hz, lineX_succ, lineZ_succ, sum_boolOf_ite]
 
 /-- **The transversal `CNOT` on encoded frames**: a symplectic step of a `CNOT` lifts to a path

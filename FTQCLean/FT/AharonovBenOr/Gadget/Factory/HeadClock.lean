@@ -27,7 +27,6 @@ namespace FTQCLean.AharonovBenOr.FactoryForwardClock
 
 open PreparedFactory
 open PreparedFactory.Schedule (HeadGate)
-open ElementaryReplacement (coordinates)
 open AddressedOnsiteClock (project runLocal runLabelled)
 
 variable {I R : Type} [Fintype I] [DecidableEq I]
@@ -47,15 +46,15 @@ def gates : List HeadGate := [.sum12, .sum34, .firstFourier, .thirdFourier]
 /-- Native layer-major occurrence list, with one visit per coordinate
 in each of the four layers. -/
 noncomputable def schedule (I : Type) [Fintype I] : List (I × HeadGate) :=
-  gates.flatMap fun g => (coordinates I).map (·, g)
+  gates.flatMap fun g => (Fintype.univList I).map (·, g)
 
 theorem schedule_labels :
     (schedule I).map (fun x => Schedule.Step.head (p := p) x.2 x.1) =
-      gates.flatMap fun g => (coordinates I).map (Schedule.Step.head (p := p) g) := by
+      gates.flatMap fun g => (Fintype.univList I).map (Schedule.Step.head (p := p) g) := by
   simp [schedule, List.map_flatMap, List.map_map, Function.comp_def]
 
 private theorem project_layers (ls : List HeadGate) (j : I) :
-    project j (ls.flatMap fun g => (coordinates I).map (·, g)) = ls := by
+    project j (ls.flatMap fun g => (Fintype.univList I).map (·, g)) = ls := by
   have hone (g : HeadGate) (xs : List I) (hn : xs.Nodup) :
       project j (xs.map (·, g)) = if j ∈ xs then [g] else [] := by
     induction xs with
@@ -75,8 +74,8 @@ private theorem project_layers (ls : List HeadGate) (j : I) :
   | nil => rfl
   | cons g ls ih =>
     rw [List.flatMap_cons, AddressedOnsiteClock.project_append, ih,
-      hone g (coordinates I) (Finset.nodup_toList _)]
-    simp [coordinates]
+      hone g (Fintype.univList I) (Finset.nodup_toList _)]
+    simp [Fintype.univList]
 
 private theorem project_schedule (j : I) : project j (schedule I) = gates :=
   project_layers gates j
@@ -259,7 +258,7 @@ noncomputable def Slot.branch (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (z : Slot I) (K : DitOp) (f : W) :
     Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (undoFirst p (polynomialFourierWeights p α ha h₀) *
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (zeroLabelCode α h₀ d) 1 *
+    (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (zeroLabelCode α h₀ d) 1 *
       (z.operator p (polynomialFourierWeights p α ha h₀) K * attachHead p R α ha h₀ e 0)))
 
 theorem Slot.resolve [Nonempty I] (α : W) (ha : Function.Injective α)
@@ -287,7 +286,7 @@ namespace FTQCLean.AharonovBenOr.FactoryEarlyLifetimes
 
 open PreparedFactory
 open FactoryFrontierClock (HeldCut CouplingTick onHeldInput onHeldOutput)
-open PrivateRejectionFlags (LiveData SpareBank splitFlags flags)
+open PrivateRejectionFlags (SpareBank splitFlags flags)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 
@@ -295,7 +294,7 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
-local notation "S" => Spectators R I p
+local notation "S" => LiveData R I p
 local notation "Held" => LiveData S I p
 local notation "CellHeld" => PrivateRejectionFlags.Spectator S I p
 local notation "B" => PreBank I p

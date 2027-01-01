@@ -20,12 +20,12 @@ may depend on `x` in any way, as in the source ("possibly correlated").
 ## Main results
 
 * `AFT.tvDist_basisNoise_le`: **Lemma *union*** of arXiv:2505.13587v2, from the coupling bound
-  `ComposableFT.tvDist_pushforward_le_of_agree` for the laws `pushforward f w` of random
+  `ComposableFT.tvDist_fiberWeight_le_of_agree` for the laws `fiberWeight f w` of random
   variables.
 -/
 
 open Finset Matrix
-open ComposableFT (tvDist pushforward)
+open ComposableFT (tvDist)
 
 namespace AFT
 
@@ -39,10 +39,10 @@ of that of `x` in total variation. -/
 theorem tvDist_basisNoise_le {κ : Type*} [Fintype κ] [DecidableEq κ] (w : Ω → ℝ)
     (hw0 : ∀ ω, 0 ≤ w ω) (x e : Ω → κ → F2) (V : Matrix κ κ F2) (hV : IsUnit V.det) {p : ℝ}
     (hp : ∀ k, ∑ ω with e ω k ≠ 0, w ω ≤ p) :
-    tvDist (pushforward x w) (pushforward (fun ω => V⁻¹ *ᵥ (V *ᵥ x ω + e ω)) w) ≤
+    tvDist (fiberWeight x w) (fiberWeight (fun ω => V⁻¹ *ᵥ (V *ᵥ x ω + e ω)) w) ≤
       Fintype.card κ * p := by
   classical
-  refine (ComposableFT.tvDist_pushforward_le_of_agree hw0 _ _).trans ?_
+  refine (ComposableFT.tvDist_fiberWeight_le_of_agree hw0 _ _).trans ?_
   have hsub : (univ.filter fun ω => x ω ≠ V⁻¹ *ᵥ (V *ᵥ x ω + e ω)) ⊆
       univ.filter fun ω => e ω ≠ 0 := by
     intro ω hω

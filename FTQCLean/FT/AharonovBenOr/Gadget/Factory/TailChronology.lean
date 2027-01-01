@@ -25,8 +25,8 @@ open scoped Kronecker
 
 namespace FTQCLean.AharonovBenOr.FactoryTailChronology
 
-open PairedReplacement (Probe Bank Input Output Live)
-open ElementaryReplacement (WithWork appendScratch coordinates)
+open PairedReplacement (Probe Bank Input Output)
+open ElementaryReplacement (WithWork appendScratch)
 open RepeatedExtraction (addressedExtraction wordBasis)
 open AddressedFaultSupport (eval eval_append)
 
@@ -135,14 +135,14 @@ theorem HoldCut.compose (C D : Set W) (c : HoldCut (I := I)) :
 
 variable [DecidableEq R]
 
-local instance : DecidableEq (Live R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq (Output R I p) := inferInstance
 local instance : DecidableEq (WithWork R I p) := inferInstance
 
 /-- The same physical columns at the factory input and output of
 the idle clock, before the addressed replacement gates. -/
-def workLayout : WithWork R I p ≃ Payload × Live R I p where
+def workLayout : WithWork R I p ≃ Payload × LiveData R I p where
   toFun x := (((x.1.1.2, x.1.2), x.2), x.1.1.1)
   invFun x := (((x.2, x.1.1.1), x.1.1.2), x.1.2)
   left_inv _ := rfl
@@ -150,7 +150,7 @@ def workLayout : WithWork R I p ≃ Payload × Live R I p where
 
 variable [Fintype R]
 
-local instance : Fintype (Live R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype (Input R I p) := inferInstance
 local instance : Fintype (Output R I p) := inferInstance
 local instance : Fintype (WithWork R I p) := inferInstance
@@ -159,18 +159,18 @@ local instance : Fintype (WithWork R I p) := inferInstance
 tensor factor sees the replacement. The actual rectangular maps on
 both sides still run. -/
 noncomputable def heldColumns (C D : Set W) (c : HoldCut (I := I))
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
-  (((c.after p C D ⊗ₖ (1 : Matrix (Live R I p) (Live R I p) ℂ)) *
+  (((c.after p C D ⊗ₖ (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ)) *
     ((1 : Matrix (c.basis p) (c.basis p) ℂ) ⊗ₖ K) *
-    (c.before p C D ⊗ₖ (1 : Matrix (Live R I p) (Live R I p) ℂ)))).submatrix
+    (c.before p C D ⊗ₖ (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ)))).submatrix
       (workLayout p) (Equiv.prodComm _ _)
 
 /-- Normal form for every declared waiting cut, including the two
 changed register sizes. No claim about clocks on newly born wires
 is needed to move this operator on the already-live data factor. -/
 theorem heldColumns_eq (C D : Set W) (c : HoldCut (I := I))
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     heldColumns p C D c K = (probeProgram p C D ⊗ₖ K).submatrix
       (workLayout p) (Equiv.prodComm _ _) := by
   rw [heldColumns, HeldRegister.idle_at_cut, c.compose p C D]
@@ -227,7 +227,7 @@ private theorem probeProgram_eq (C D : Set W) :
 /-- A held wait during raw target initialization before the first copy SUM. -/
 noncomputable def copyAllocationColumns (C D : Set W)
     (t : Fin (FactoryCopyAllocationClock.targets (PairedReplacement.visits I)).length)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   let c : HoldCut (I := I) := .raw 0
   let M := FactoryCopyAllocationClock.heldColumns p (PairedReplacement.visits I) t (c.after p C D) K
@@ -235,7 +235,7 @@ noncomputable def copyAllocationColumns (C D : Set W)
 
 theorem copyAllocationColumns_eq (C D : Set W)
     (t : Fin (FactoryCopyAllocationClock.targets (PairedReplacement.visits I)).length)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     copyAllocationColumns p C D t K = heldColumns p C D (.raw 0) K := by
   rw [copyAllocationColumns]
   dsimp only
@@ -262,7 +262,7 @@ theorem heldColumns_one (C D : Set W) (c : HoldCut (I := I)) :
 selection gates have acted. This is valid also on dirty probe records
 and live data/reference amplitudes. -/
 theorem heldColumns_to_work (C D : Set W) (c : HoldCut (I := I))
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     heldColumns p C D c K =
       (((1 : Matrix Payload Payload ℂ) ⊗ₖ K).submatrix (workLayout p) (workLayout p)) *
         (Matrix.basisInclusion (appendScratch p) * PairedReplacement.prepare p R C D) := by
@@ -273,7 +273,7 @@ theorem heldColumns_to_work (C D : Set W) (c : HoldCut (I := I))
 initialization, with actual dirty copies supplied to the partial bank. -/
 noncomputable def workspaceAllocationColumns (C D : Set W)
     (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   Matrix.basisInclusion (appendScratch p) *
     FactoryWorkspaceClock.heldPaired (X := R) p C D t
@@ -281,7 +281,7 @@ noncomputable def workspaceAllocationColumns (C D : Set W)
 
 theorem workspaceAllocationColumns_eq (C D : Set W)
     (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     workspaceAllocationColumns p C D t K = heldColumns p C D .workspace K := by
   rw [workspaceAllocationColumns, FactoryWorkspaceClock.heldPaired_push, heldColumns_to_work,
     ← Matrix.mul_assoc, ← Matrix.mul_assoc]
@@ -309,7 +309,7 @@ theorem workspaceAllocationColumns_eq (C D : Set W)
 
 /-- The two data blocks are present before the final tail begins.
 The boolean selects the spare when true and the first block when false. -/
-def dataLayout (spare : Bool) : Live R I p ≃ W × (R × W) where
+def dataLayout (spare : Bool) : LiveData R I p ≃ W × (R × W) where
   toFun x := if spare then (x.2, x.1) else (x.1.2, (x.1.1, x.2))
   invFun x := if spare then (x.2, x.1) else ((x.2.1, x.1), x.2.2)
   left_inv x := by cases spare <;> rfl
@@ -322,7 +322,7 @@ def dataSite (spare : Bool) (i : I) : ElementarySwap.Site I :=
 /-- An arbitrary one-dit operator on a declared held data wire, with
 the first or spare block, the other data block and reference live. -/
 noncomputable def dataWaitOp (spare : Bool) (i : I) (K : Matrix (ZMod p) (ZMod p) ℂ) :
-    Matrix (Live R I p) (Live R I p) ℂ :=
+    Matrix (LiveData R I p) (LiveData R I p) ℂ :=
   FactoryProbes.lift (ManyBody.placeAt (X := fun _ : I => ZMod p) i K)
     (dataLayout p spare) (dataLayout p spare)
 
@@ -407,14 +407,14 @@ theorem dataWait_workOp (spare : Bool) (i : I) (K : Matrix (ZMod p) (ZMod p) ℂ
 /-- The actual output branch of a held replacement, with final
 selection acting after the fault and the physical flags read last. -/
 noncomputable def waitingBranch (C D : Set W) (c : HoldCut (I := I))
-    (K : Matrix (Live R I p) (Live R I p) ℂ) (f : W) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) (f : W) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   FinalFactoryFault.projectReport p f *
-    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *
       heldColumns p C D c K)
 
 theorem waitingBranch_one (C D : Set W) (c : HoldCut (I := I)) (f : W) :
-    waitingBranch p C D c (1 : Matrix (Live R I p) (Live R I p) ℂ) f =
+    waitingBranch p C D c (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) f =
       ElementaryReplacement.replacementBranch p R C D f := by
   simp only [waitingBranch, heldColumns_one, ElementaryReplacement.replacementBranch,
     ElementaryReplacement.prepareAndReplace, FinalFactoryFault.swapColumns_factor, Matrix.mul_assoc]
@@ -424,7 +424,7 @@ theorem waitingBranch_one (C D : Set W) (c : HoldCut (I := I)) (f : W) :
 has the same joint branch as the corresponding held wait at any of
 its copy or allocation cuts. -/
 theorem waitingBranch_at_input (C D : Set W) (c : HoldCut (I := I))
-    (K : Matrix (Live R I p) (Live R I p) ℂ) (f : W) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) (f : W) :
     waitingBranch p C D c K f = ElementaryReplacement.replacementBranch p R C D f *
       (K ⊗ₖ (1 : Matrix (Probe I p) (Probe I p) ℂ)) := by
   have h : heldColumns p C D c K =
@@ -448,10 +448,10 @@ theorem waitingBranch_resolve (C D : Set W) (c : HoldCut (I := I))
     ∃ r : FinalFactoryFault.SwapCut (I := I) p, ∀ f : W,
       waitingBranch (R := R) p C D c (dataWaitOp p spare i K) f =
         FinalFactoryFault.branch p C D (.swap r) f := by
-  let gs := ElementarySwap.addressedSteps p (coordinates I)
+  let gs := ElementarySwap.addressedSteps p (Fintype.univList I)
   let E := ManyBody.placeAt (X := fun _ : ElementarySwap.Site I => ZMod p) (dataSite spare i) K
   have ht : ∃ g ∈ gs, dataSite spare i ∈ g.ports :=
-    ElementarySwap.addressedSteps_touches p (coordinates I) i (by simp [coordinates])
+    ElementarySwap.addressedSteps_touches p (Fintype.univList I) i (by simp [Fintype.univList])
       (dataSite spare i).2
   have hE : E ∈ ManyBody.supportedOperators (fun _ : ElementarySwap.Site I => ZMod p)
       {dataSite spare i} := ManyBody.placeAt_mem_supportedOperators _ _
@@ -473,28 +473,28 @@ inductive AllocationTick (I : Type) [Fintype I] [DecidableEq I] where
 
 /-- Replay either partial allocation with a held live-factor operator. -/
 noncomputable def AllocationTick.columns (C D : Set W) (t : AllocationTick p I)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   match t with
   | .copy j => copyAllocationColumns p C D j K
   | .workspace j => workspaceAllocationColumns p C D j K
 
 theorem AllocationTick.columns_eq (C D : Set W) (t : AllocationTick p I)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     t.columns p C D K = heldColumns p C D .workspace K := by
   cases t with
   | copy j => rw [AllocationTick.columns, copyAllocationColumns_eq, heldColumns_eq, heldColumns_eq]
   | workspace j => exact workspaceAllocationColumns_eq p C D j K
 
 noncomputable def AllocationTick.branch (C D : Set W) (t : AllocationTick p I)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) (f : W) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) (f : W) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   FinalFactoryFault.projectReport p f *
-    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *
       t.columns p C D K)
 
 theorem AllocationTick.branch_eq (C D : Set W) (t : AllocationTick p I)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) (f : W) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) (f : W) :
     t.branch p C D K f = waitingBranch p C D .workspace K f := by
   rw [AllocationTick.branch, t.columns_eq]
   rfl
@@ -590,7 +590,7 @@ theorem IdleLocation.factoryBranch_resolve (α : W) (ha : Function.Injective α)
 The two compiler slices act on the allocated bank and retain its
 original probe. The scratch is still allocated only after both slices. -/
 noncomputable def compilerDataColumns (C D : Set W) (t : FactoryCompilerClock.Tick p C D)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   let carryProbe := fun B : Matrix (Bank I p) (Bank I p) ℂ =>
     (1 : Matrix (Probe I p) (Probe I p) ℂ) ⊗ₖ B
@@ -598,13 +598,13 @@ noncomputable def compilerDataColumns (C D : Set W) (t : FactoryCompilerClock.Ti
     (HoldCut.workspace (I := I)).before p C D
   let post := (HoldCut.predicate (I := I)).after p C D *
     carryProbe (FactoryCompilerClock.run p (t.after p C D))
-  ((post ⊗ₖ (1 : Matrix (Live R I p) (Live R I p) ℂ)) *
+  ((post ⊗ₖ (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ)) *
     ((1 : Matrix Compiler Compiler ℂ) ⊗ₖ K) *
-    (pre ⊗ₖ (1 : Matrix (Live R I p) (Live R I p) ℂ))).submatrix
+    (pre ⊗ₖ (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ))).submatrix
       (workLayout p) (Equiv.prodComm _ _)
 
 theorem compilerDataColumns_eq (C D : Set W) (t : FactoryCompilerClock.Tick p C D)
-    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    (K : Matrix (LiveData R I p) (LiveData R I p) ℂ) :
     compilerDataColumns p C D t K = heldColumns p C D HoldCut.workspace K := by
   dsimp only [compilerDataColumns]
   rw [HeldRegister.idle_at_cut, heldColumns_eq]
@@ -637,7 +637,7 @@ noncomputable def CompilerIdle.branch (C D : Set W) (j : CompilerIdle p C D)
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   match j with
   | .data t spare i => FinalFactoryFault.projectReport p f *
-      (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+      (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (Fintype.univList I))) *
         compilerDataColumns p C D t (dataWaitOp p spare i K))
   | .bank s => FinalFactoryFault.predicateBranchWithProgram p (s.run p C D K) f
 

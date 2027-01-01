@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Register.Basic
+import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.UnitaryGroup
 import QICLean.Algebra.Matrix.MatrixAux
 import QICLean.Algebra.PartialTrace
@@ -48,6 +49,19 @@ theorem conjTranspose_mul_of_mem_unitaryGroup {U : Matrix n n ℂ}
   Unitary.star_mul_self_of_mem hU
 
 end Unitary
+
+section OpNorm
+
+open scoped Matrix.Norms.L2Operator
+
+/-- `‖A v‖² ≤ ‖A‖² ‖v‖²` for the operator norm, written with sums of squares. -/
+theorem sum_norm_mulVec_sq_le [Fintype m] [Fintype n] [DecidableEq n] (A : Matrix m n ℂ)
+    (v : n → ℂ) : ∑ i, ‖(A *ᵥ v) i‖ ^ 2 ≤ ‖A‖ ^ 2 * ∑ i, ‖v i‖ ^ 2 := by
+  have h := pow_le_pow_left₀ (norm_nonneg _) (Matrix.l2_opNorm_mulVec A (WithLp.toLp 2 v)) 2
+  rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h
+  simpa using h
+
+end OpNorm
 
 /-- The Kronecker product is additive in its first factor. -/
 theorem sum_kronecker (s : Finset ι) (A : ι → Matrix m m ℂ) (B : Matrix n n ℂ) :

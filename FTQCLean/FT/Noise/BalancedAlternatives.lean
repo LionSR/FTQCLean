@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.FT.Noise.IndependentAmbiguity
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Nat.Choose.Central
@@ -69,25 +70,23 @@ theorem pairMass_mono {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q) (hq : q ≤ 1 /
   exact mul_le_mul (pow_le_pow_left₀ h0 h _) (pow_le_pow_left₀ hp hpq _)
     (pow_nonneg hp _) (pow_nonneg (h0.trans h) _)
 
-def coin (p : ℝ) (x : Bool) := if x then p else 1 - p
-
 theorem pairMass_le {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1 / 2) (z : Patterns m × Bool) :
-    pairMass m p ≤ ∏ i, coin p (mask z i) := by
+    pairMass m p ≤ ∏ i, bernoulliWeight p (mask z i) := by
   rcases z with ⟨a,b⟩
   have hc : a.val.card = (m + 1) / 2 := (mem_powersetCard.mp a.property).2
-  have aux : (∏ i, coin p (mask (a,b) i)) =
-      coin p b ^ ((m + 2) / 2) * coin p (!b) ^ ((m + 1) / 2) := by
+  have aux : (∏ i, bernoulliWeight p (mask (a,b) i)) =
+      bernoulliWeight p b ^ ((m + 2) / 2) * bernoulliWeight p (!b) ^ ((m + 1) / 2) := by
     rw [Fin.prod_univ_succ,← prod_mul_prod_compl a.val]
-    rw [prod_congr rfl (g := fun _ => coin p (!b)) (fun i hi => by simp [mask,hi]),
-      prod_congr (s₁ := a.valᶜ) rfl (g := fun _ => coin p b)
+    rw [prod_congr rfl (g := fun _ => bernoulliWeight p (!b)) (fun i hi => by simp [mask,hi]),
+      prod_congr (s₁ := a.valᶜ) rfl (g := fun _ => bernoulliWeight p b)
         (fun i hi => by simp [mask,mem_compl.mp hi])]
     rw [prod_const,prod_const,card_compl,Fintype.card_fin,hc]
-    change coin p b * (_ * _) = _
+    change bernoulliWeight p b * (_ * _) = _
     rw [mul_comm (_ ^ ((m + 1) / 2)),← mul_assoc,← pow_succ',
       show m - (m + 1) / 2 + 1 = (m + 2) / 2 by omega]
   rw [aux]
   cases b
-  · simp only [coin, Bool.false_eq_true,ite_false,Bool.not_false,ite_true,pairMass]
+  · simp only [bernoulliWeight, Bool.false_eq_true,ite_false,Bool.not_false,ite_true,pairMass]
     have e : (m + 2) / 2 = (m + 1) / 2 + ((m + 2) / 2 - (m + 1) / 2) := by omega
     have ht := pow_le_pow_left₀ hp (by linarith : p ≤ 1 - p)
       ((m + 2) / 2 - (m + 1) / 2)
@@ -116,12 +115,12 @@ open Classical in
 /-- Integrate out all unobserved locations exactly. -/
 theorem cylinder_mass {site : K → I} (hinj : Function.Injective site)
     {w : I → X → ℝ} (h1 : ∀ i, ∑ x, w i x = 1) (P : K → X → Prop) :
-    ∑ f ∈ cylinder site P, weight w f =
+    ∑ f ∈ cylinder site P, productWeight w f =
       ∏ k, ∑ x with P k x, w (site k) x := by
   let u (i : I) (x : X) := w i x * if ∀ k, site k = i → P k x then (1 : ℝ) else 0
   have aux (f : I → X) :
-      (if ∀ k, P k (f (site k)) then weight w f else 0) = ∏ i, u i (f i) := by
-    unfold u weight
+      (if ∀ k, P k (f (site k)) then productWeight w f else 0) = ∏ i, u i (f i) := by
+    unfold u productWeight
     rw [prod_mul_distrib,Fintype.prod_boole]
     have eq : (∀ k, P k (f (site k))) ↔ ∀ i k, site k = i → P k (f i) :=
       ⟨fun h _ k e => e ▸ h k, fun h k => h _ k rfl⟩
@@ -146,8 +145,8 @@ theorem pairs_of_bits {site : Fin (m + 1) → I} (hinj : Function.Injective site
     (hd : ∀ i b c x, ok i b x → ok i c x → b = c)
     (hp : 0 ≤ p) {q : ℝ} (hpq : p ≤ q) (hq : q ≤ 1 / 2)
     (hbit : ∀ i b,
-      coin q b ≤ ∑ x with ok i b x, w (site i) x) :
-    Pairs (weight w) (fun z : Patterns m × Bool => cylinder site (fun i => ok i (mask z i)))
+      bernoulliWeight q b ≤ ∑ x with ok i b x, w (site i) x) :
+    Pairs (productWeight w) (fun z : Patterns m × Bool => cylinder site (fun i => ok i (mask z i)))
       (pairMass m p) where
   disjoint a b h := by
     apply disjoint_left.mpr
@@ -160,7 +159,7 @@ theorem pairs_of_bits {site : Fin (m + 1) → I} (hinj : Function.Injective site
     refine (pairMass_mono hp hpq hq m).trans
       ((pairMass_le (hp.trans hpq) hq z).trans (prod_le_prod₀ ?_ (fun i _ => hbit _ _)))
     intro i _
-    unfold coin
+    unfold bernoulliWeight
     split <;> linarith
 
 end Cylinders

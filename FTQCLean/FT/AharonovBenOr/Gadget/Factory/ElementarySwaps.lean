@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Gadget.Paired.ProbeReplacement
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Elementary gates for the controlled swaps and the coupling
@@ -353,7 +354,7 @@ open FTQCLean.AddressedFaultSupport
 
 namespace FTQCLean.AharonovBenOr.ElementaryReplacement
 
-open PairedReplacement (Input Output Live Probe SpareBank Bank Spectator layout replaced)
+open PairedReplacement (Input Output Probe SpareBank Bank Spectator layout replaced)
 open FlaggedCoupling (Grid)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
@@ -364,23 +365,13 @@ abbrev WithWork (R I : Type) (p : ℕ) [Fintype I] [NeZero p] := Output R I p ×
 
 local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Probe I p) := inferInstance
-local instance : DecidableEq (Live R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq (SpareBank I p) := inferInstance
 local instance : DecidableEq (Bank I p) := inferInstance
 local instance : DecidableEq (Output R I p) := inferInstance
 local instance : DecidableEq (WithWork R I p) := inferInstance
 local instance : DecidableEq (Spectator R I p) := inferInstance
-
-/-- The elementary locations visit each coordinate exactly once. -/
-noncomputable def coordinates (I : Type) [Fintype I] : List I :=
-  (Finset.univ : Finset I).toList
-
-omit [DecidableEq I] in
-private theorem coords_nodup : (coordinates I).Nodup := Finset.nodup_toList _
-
-omit [DecidableEq I] in
-private theorem coords_complete (i : I) : i ∈ coordinates I := by simp [coordinates]
 
 /-- Clean scratch attachment in the reported output layout. -/
 def appendScratch : Output R I p ↪ WithWork R I p :=
@@ -391,7 +382,7 @@ The probes, compiler workspace and arbitrary reference are spectators. -/
 noncomputable def swapColumns (R : Type) [DecidableEq R] :
     Matrix (WithWork R I p) (Output R I p) ℂ :=
   fun y x => ((1 : Matrix (Spectator R I p) (Spectator R I p) ℂ) ⊗ₖ
-    eval (ElementarySwap.addressedSteps p (coordinates I)))
+    eval (ElementarySwap.addressedSteps p (Fintype.univList I)))
     ((layout p y.1).1, ElementarySwap.withScratch p (layout p y.1).2 y.2)
     ((layout p x).1, ElementarySwap.withScratch p (layout p x).2 0)
 
@@ -417,7 +408,8 @@ theorem swapColumns_apply (y : WithWork R I p) (x : Output R I p)
       if y = appendScratch p (PairedReplacement.replacePerm p x) then 1 else 0 := by
   rw [swapColumns, Matrix.kronecker_apply, ElementarySwap.addressedSteps,
     ElementarySwap.eval_schedule, Qudit.permMatrix_apply,
-    ElementarySwap.schedule_clean_binary p (coordinates I) coords_nodup coords_complete _ h,
+    ElementarySwap.schedule_clean_binary p (Fintype.univList I) Fintype.nodup_univList
+      Fintype.mem_univList _ h,
     Matrix.one_apply]
   let a := (layout p y.1).1 = (layout p x).1
   let b := ElementarySwap.withScratch p (layout p y.1).2 y.2 =

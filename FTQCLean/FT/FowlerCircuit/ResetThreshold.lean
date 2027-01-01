@@ -32,7 +32,7 @@ theorem tvDist_memoryLaw_firstPassage {p h P H α t : ℝ}
     (hα : 0 < α) (hα1 : α < 1)
     {A E : Table} (test : Prices b (sideRates b P H) (powWeight α n) t A E) :
     tvDist (memoryLaw p h (isPatchGraph_matchingGraph.weightedBlossomDecoder (T := T) n hn
-      (Or.inr fun _ _ _ => sub_mem_directions) (b := b) (m := m))) (delta (some 0)) ≤
+      (Or.inr fun _ _ _ => sub_mem_directions) (b := b) (m := m))) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / t ^ (m + 1) := by
   rw [tvDist_memoryLaw_eq hp hp1 hh hh1,logicalFail]
   exact isPatchGraph_matchingGraph.weightedBlossom_firstPassage detPos_injective
@@ -88,7 +88,7 @@ theorem Reset.bound {P H α t : ℚ} {n : Exponents} (cert : Reset b P H α t n)
     {p h : ℝ} (hp : 0 ≤ p) (hh : 0 ≤ h) (hP : p ≤ P) (hH : h ≤ H) (hm : 1 ≤ m)
     (hn : ∀ k s, k ≠ .long → 0 < n k s) :
     tvDist (memoryLaw p h (isPatchGraph_matchingGraph.weightedBlossomDecoder (T := T) n hn
-      (Or.inr fun _ _ _ => sub_mem_directions) (b := b) (m := m))) (delta (some 0)) ≤
+      (Or.inr fun _ _ _ => sub_mem_directions) (b := b) (m := m))) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   obtain ⟨hP1,hH1,hα,hα1,-,ht⟩ := cert
   exact tvDist_memoryLaw_firstPassage hp (hP.trans (by exact_mod_cast hP1)) hh
@@ -101,7 +101,7 @@ end Directed
 fixed-weight eight-step decoder. -/
 theorem eightStep_firstPassage {P α t : ℚ} (cert : Eight b P α t)
     {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ P) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p p (eightStepBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p p (eightStepBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) :=
   cert.bound hp hp hP hP hm fun k s hk => by
     cases k <;> cases b <;> cases s <;> first | exact absurd rfl hk | decide
@@ -110,7 +110,7 @@ theorem eightStep_firstPassage {P α t : ℚ} (cert : Eight b P α t)
 fixed-weight six-step decoder. -/
 theorem sixStep_firstPassage {P α t : ℚ} (cert : Six b P α t)
     {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ P) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p 0 (sixStepBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 (sixStepBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) :=
   cert.bound hp le_rfl hP (by norm_num) hm fun k s hk => by
     cases k <;> cases b <;> cases s <;> first | exact absurd rfl hk | decide
@@ -128,7 +128,7 @@ theorem sixStep_rate (b : CheckBasis) : Six b (141 / 100000) (4 / 5) (103 / 100)
 rate cap, using weights 12–17. -/
 theorem eightStep_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 541 / 500000)
     (hm : 1 ≤ m) :
-    tvDist (memoryLaw p p (eightStepBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p p (eightStepBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (103 / 100) ^ (m + 1) := by
   have bound := eightStep_firstPassage (T := T) (eightStep_rate b) hp (by simpa using hP) hm
   simpa using bound
@@ -136,7 +136,7 @@ theorem eightStep_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 541 /
 /-- **Improved six-step threshold** using the same decoder with weights 12–16. -/
 theorem sixStep_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 141 / 100000)
     (hm : 1 ≤ m) :
-    tvDist (memoryLaw p 0 (sixStepBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 (sixStepBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (103 / 100) ^ (m + 1) := by
   have bound := sixStep_firstPassage (T := T) (sixStep_rate b) hp (by simpa using hP) hm
   simpa using bound
@@ -144,7 +144,8 @@ theorem sixStep_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 141 / 1
 /-- The eight-step output law converges to the ideal law up to `p = 0.001082`. -/
 theorem tendsto_eightStep_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 541 / 500000) :
     Filter.Tendsto
-      (fun n => tvDist (memoryLaw p p (eightStepBlossomDecoder b (n + 1) (n + 1))) (delta (some 0)))
+      (fun n => tvDist (memoryLaw p p (eightStepBlossomDecoder b (n + 1) (n + 1))) (pointDistOn
+          (some 0)))
       Filter.atTop (nhds 0) :=
   squeeze_zero (fun _ => tvDist_nonneg _ _)
     (fun n => eightStep_tvDist_firstPassage hp hP (Nat.succ_pos n))
@@ -153,7 +154,8 @@ theorem tendsto_eightStep_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 541 
 /-- The six-step output law converges to the ideal law up to `p = 0.00141`. -/
 theorem tendsto_sixStep_firstPassage {p : ℝ} (hp : 0 ≤ p) (hP : p ≤ 141 / 100000) :
     Filter.Tendsto
-      (fun n => tvDist (memoryLaw p 0 (sixStepBlossomDecoder b (n + 1) (n + 1))) (delta (some 0)))
+      (fun n => tvDist (memoryLaw p 0 (sixStepBlossomDecoder b (n + 1) (n + 1))) (pointDistOn
+          (some 0)))
       Filter.atTop (nhds 0) :=
   squeeze_zero (fun _ => tvDist_nonneg _ _)
     (fun n => sixStep_tvDist_firstPassage hp hP (Nat.succ_pos n))

@@ -24,14 +24,14 @@ Modules in `FTQCLean/Quantum/BoundMagic/`:
 | `ρ_B ∈ B_n`, `ρ_B ∉ STAB_n` | `rhoB_mem_boundSet`, `rhoB_not_mem_stabSet` (odd `n ≥ 3`) | `Example.lean` |
 | relabelling qubits keeps `B` | `relabel_mem_boundSet` | `Relabel.lean` |
 | Corollary (bound magic, 1-qubit targets) | `bound_magic`, `Reach.isInCone` | `Main.lean` |
-| Reichardt reduction & all multi-qubit pure targets | `proj_mem_boundSet_iff_pureStab`, `exists_fidelity_gap_mem_boundSet`, `bound_magic_all`, `bound_magic_exact_all` | `MultiQubit.lean` |
+| Reichardt reduction & all multi-qubit pure targets | `pureProj_mem_boundSet_iff_pureStab`, `exists_fidelity_gap_mem_boundSet`, `bound_magic_all`, `bound_magic_exact_all` | `MultiQubit.lean` |
 
 Measurement and discarding are proved for a register `κ` of any size split off as `ι ⊕ κ`, not
 only for one qubit. Item (v) is proved for computational-basis measurement, which with Clifford
 closure covers KEK's definition of stabilizer operations; the reduction of an arbitrary Pauli
 measurement to a `Z` measurement by a Clifford is not formalized.
 
-Reichardt's reduction of `n`-qubit pure magic to one qubit (`proj_mem_boundSet_iff_pureStab`,
+Reichardt's reduction of `n`-qubit pure magic to one qubit (`pureProj_mem_boundSet_iff_pureStab`,
 `isCompact_pptOutputs`, `bound_magic_all`, `bound_magic_exact_all` in `MultiQubit.lean`) is now
 formalized for every finite register `κ` and every pure non-stabilizer target `ψ`.
 Not formalized: `B_2 = STAB_2` (see the finite check below; KEK verified it numerically only).

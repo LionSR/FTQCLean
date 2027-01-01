@@ -240,7 +240,7 @@ structure IsLogical where
           ManyBody.placeAt (X := fun _ : Fin k.arity => μ → F2) ⟨0, k.arity_pos⟩
             (regFreshProj (μ → F2)))
   /-- The junk states of a gate fragment that is not a measurement have total squared norm `1`. -/
-  sum_gateJunk : ∀ k, ¬k.IsMeas → ∀ fin, ∑ t, nsq (gateJunk k fin t) = 1
+  sum_gateJunk : ∀ k, ¬k.IsMeas → ∀ fin, ∑ t, vecNormSq (gateJunk k fin t) = 1
   /-- The junk state of all the qubits of a measurement fragment. -/
   measJunk : ∀ k, Symp (Fin k.arity × G.toGadgets.B) F2 → ((G.toGadgets.gate k).Loc → F2) →
     (Fin k.arity × G.toGadgets.B ⊕ G.toGadgets.GAnc → F2) → ℂ
@@ -256,7 +256,7 @@ structure IsLogical where
   /-- The junk states of the records of a measurement read off as `b` have total squared norm
   `1`. -/
   sum_measJunk : ∀ k, k.IsMeas → ∀ fin b,
-    ∑ t with G.lread k fin t = b, nsq (measJunk k fin t) = 1
+    ∑ t with G.lread k fin t = b, vecNormSq (measJunk k fin t) = 1
   /-- The junk state of the ancillas of error correction. -/
   ecJunk : Symp G.toGadgets.B F2 → (G.toGadgets.ec.Loc → F2) → (G.toGadgets.EAnc → F2) → ℂ
   /-- **Error correction** maps the block encoded with a frame to the block encoded with the
@@ -266,7 +266,7 @@ structure IsLogical where
     junkMat Function.Embedding.inr (ecJunk f t)
       (regEncLoc G.toGadgets.ecBlk Sum.inr fun _ => enc (G.toGadgets.ecTrack f t))
   /-- The junk states of error correction have total squared norm `1`. -/
-  sum_ecJunk : ∀ f, ∑ t, nsq (ecJunk f t) = 1
+  sum_ecJunk : ∀ f, ∑ t, vecNormSq (ecJunk f t) = 1
 
 variable {Out : Type} (C : Circ Out)
 
@@ -296,7 +296,7 @@ theorem ec_steps (L : C.Loc) (x : G.toGadgets.RectLoc (C.frag.op L).kind → F2)
       (∀ j ∈ l, ∀ s, G.toGadgets.embEC C L j s ∉ D) →
       ∃ (D' : Finset (G.toGadgets.EncQ C)) (ω' : C.Q → Matrix (G.toGadgets.B → F2) (μ → F2) ℂ),
         RegEncState D' ω'
-        (c * (l.map fun j => nsq (H.ecJunk (blockFrame mid (Fin.castLE
+        (c * (l.map fun j => vecNormSq (H.ecJunk (blockFrame mid (Fin.castLE
           (Kind.outArity_le_arity _) j)) fun e => x (.inr (j, e)))).prod)
         (listOp (fun j => ManyBody.placeAlong (X := fun _ : G.toGadgets.EncQ C => F2)
           (G.toGadgets.embEC C L j) (G.toGadgets.ec.locOp fun e => x (.inr (j, e)))) l *ᵥ Φ)
@@ -365,8 +365,8 @@ theorem ec_steps (L : C.Loc) (x : G.toGadgets.RectLoc (C.frag.op L).kind → F2)
 noncomputable def gateWt (L : C.Loc) (f : C.Q → Symp G.toGadgets.B F2)
     (x : G.toGadgets.RectLoc (C.frag.op L).kind → F2) : ℝ :=
   if (C.frag.op L).kind.IsMeas then
-    nsq (H.measJunk _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) fun y => x (.inl y))
-  else nsq (H.gateJunk _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) fun y => x (.inl y))
+    vecNormSq (H.measJunk _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) fun y => x (.inl y))
+  else vecNormSq (H.gateJunk _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) fun y => x (.inl y))
 
 /-- **The gate fragment of a rectangle** on encoded states (the register form of
 `Gadgets.IsLogical.gate_step`). -/
@@ -423,7 +423,7 @@ theorem gate_step (L : C.Loc) (f : C.Q → Symp G.toGadgets.B F2)
     rw [← hin'] at hK
     have h1 := h.lift r hD _ _ _ _ _ hK
     have hbit : (G.rframeStep C L f x).2 = G.lread _ (gatherFrame g) t := ite_eq_left hm
-    have hw : H.gateWt L f x = nsq (H.measJunk _ (gatherFrame g) t) := ite_eq_left hm
+    have hw : H.gateWt L f x = vecNormSq (H.measJunk _ (gatherFrame g) t) := ite_eq_left hm
     have hψ : (C.frag.op L).laneMat (G.rframeStep C L f x).2 *ᵥ ψ =
         ManyBody.placeAlong (X := fun _ : C.Q => μ → F2) r.ι
           ((C.frag.op L).kind.laneMat (G.lread _ (gatherFrame g) t)) *ᵥ ψ := by
@@ -437,7 +437,7 @@ theorem gate_step (L : C.Loc) (f : C.Q → Symp G.toGadgets.B F2)
       · exact .inr ⟨hm, h2⟩
     · rw [hon, ite_eq_left hm, hbit]
   · have hbit : (G.rframeStep C L f x).2 = 0 := ite_eq_right hm
-    have hw : H.gateWt L f x = nsq (H.gateJunk _ (gatherFrame g) t) := ite_eq_right hm
+    have hw : H.gateWt L f x = vecNormSq (H.gateJunk _ (gatherFrame g) t) := ite_eq_right hm
     by_cases hp : (C.frag.op L).kind.IsPrep
     · have hin' : (fun p => ω (r.ι p)) = fun _ => regFreshEnc G.toGadgets.B (μ → F2) :=
         funext fun j => (hin j).trans (ite_eq_left hp)
@@ -483,7 +483,7 @@ error corrections. -/
 noncomputable def wt (L : C.Loc) (f : C.Q → Symp G.toGadgets.B F2)
     (x : G.toGadgets.RectLoc (C.frag.op L).kind → F2) : ℝ :=
   H.gateWt L f x * ∏ j : Fin (C.frag.op L).kind.outArity,
-    nsq (H.ecJunk (blockFrame (G.toGadgets.track _
+    vecNormSq (H.ecJunk (blockFrame (G.toGadgets.track _
       (gatherFrame fun j => f ((C.frag.op L).qubit j)) (fun y => x (.inl y)))
         (Fin.castLE (Kind.outArity_le_arity _) j)) fun e => x (.inr (j, e)))
 

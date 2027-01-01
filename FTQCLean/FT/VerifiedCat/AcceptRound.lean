@@ -47,36 +47,33 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
 /-- The probability that all the checks accept. -/
 noncomputable def accProb : List (Branches κ) → ((κ → F2) → ℂ) → ℝ
-  | [], v => nsq v
+  | [], v => vecNormSq v
   | b :: bs, v => ∑ i, accProb bs (b.f i v)
 
-theorem nsq_nonneg (v : (κ → F2) → ℂ) : 0 ≤ nsq v :=
-  Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
-
 theorem accProb_nonneg : ∀ (bs : List (Branches κ)) v, 0 ≤ accProb bs v
-  | [], v => nsq_nonneg v
+  | [], v => vecNormSq_nonneg v
   | _ :: bs, _ => Finset.sum_nonneg fun _ _ => accProb_nonneg bs _
 
 theorem accProb_smul : ∀ (bs : List (Branches κ)) (a : ℂ) v,
     accProb bs (a • v) = Complex.normSq a * accProb bs v
-  | [], a, v => by simp only [accProb]; exact nsq_smul a v
+  | [], a, v => by simp only [accProb]; exact vecNormSq_smul a v
   | b :: bs, a, v => by
     simp only [accProb, b.smul, accProb_smul bs, Finset.mul_sum]
 
 /-- **Checks that keep a state on its line and accept it with certainty accept it together with
 certainty.** -/
 theorem accProb_line (ψ : (κ → F2) → ℂ) : ∀ bs : List (Branches κ),
-    (∀ b ∈ bs, (∀ i, ∃ μ : ℂ, b.f i ψ = μ • ψ) ∧ ∑ i, nsq (b.f i ψ) = nsq ψ) →
-      accProb bs ψ = nsq ψ
+    (∀ b ∈ bs, (∀ i, ∃ μ : ℂ, b.f i ψ = μ • ψ) ∧ ∑ i, vecNormSq (b.f i ψ) = vecNormSq ψ) →
+      accProb bs ψ = vecNormSq ψ
   | [], _ => rfl
   | b :: bs, h => by
     obtain ⟨h1, h2⟩ := h b List.mem_cons_self
     have ih := accProb_line ψ bs fun b' hb' => h b' (List.mem_cons_of_mem _ hb')
     choose μ hμ using h1
-    calc accProb (b :: bs) ψ = ∑ i, Complex.normSq (μ i) * nsq ψ := by
+    calc accProb (b :: bs) ψ = ∑ i, Complex.normSq (μ i) * vecNormSq ψ := by
           simp only [accProb, hμ, accProb_smul, ih]
-      _ = ∑ i, nsq (b.f i ψ) := Finset.sum_congr rfl fun i _ => by rw [hμ, nsq_smul]
-      _ = nsq ψ := h2
+      _ = ∑ i, vecNormSq (b.f i ψ) := Finset.sum_congr rfl fun i _ => by rw [hμ, vecNormSq_smul]
+      _ = vecNormSq ψ := h2
 
 /-- A family `b'` contains the branches of `b` scaled by `√c`. -/
 def Branches.Dom (c : ℝ) (b' b : Branches κ) : Prop :=
@@ -121,8 +118,8 @@ theorem input_smul {E : Type} (a : ℂ) (w : (ι → F2) → ℂ) :
   simp only [input, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> simp
 
-theorem nsq_ext (v : (ι → F2) → ℂ) : nsq (ext (κ := B) v) = nsq v := by
-  unfold nsq
+theorem vecNormSq_ext (v : (ι → F2) → ℂ) : vecNormSq (ext (κ := B) v) = vecNormSq v := by
+  unfold vecNormSq
   rw [← (Equiv.sumArrowEquivProdArrow ι B F2).symm.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [Finset.sum_eq_single 0]
@@ -171,7 +168,7 @@ line, and accepts it with certainty. -/
 theorem gFam_line {w : (ι ⊕ B → F2) → ℂ}
     (hw : (gCheck L t c ht htN U hU T hT R).measured *ᵥ w = w) :
     (∀ i, ∃ μ : ℂ, (gFam L t c ht htN U hU T hT R).f i w = μ • w) ∧
-      ∑ i, nsq ((gFam L t c ht htN U hU T hT R).f i w) = nsq w := by
+      ∑ i, vecNormSq ((gFam L t c ht htN U hU T hT R).f i w) = vecNormSq w := by
   have hends : ∀ e : Fin R × Fin t.P, (gEnds L t c e).1 ∈ lab L t c 0 :: (gGrow L t c).map
       Prod.snd ∧ (gEnds L t c e).2 ∈ lab L t c 0 :: (gGrow L t c).map Prod.snd :=
     fun e => ⟨mem_gCat L t c ht (ht.pa_lt _ e.2.isLt), mem_gCat L t c ht (ht.pb_lt _ e.2.isLt)⟩
@@ -190,14 +187,14 @@ theorem gFam_line {w : (ι ⊕ B → F2) → ℂ}
         (a * 2) • w := fun a => by rw [one_smul, hw, ← two_smul ℂ w, smul_smul]
     rw [heps] at h
     exact ⟨_, h.trans (h2 _)⟩
-  · have h1 : ∑ i, nsq ((gFam L t c ht htN U hU T hT R).f i w) =
+  · have h1 : ∑ i, vecNormSq ((gFam L t c ht htN U hU T hT R).f i w) =
         ∑ s : {s // s ∈ accSigns (lab L t c 0 :: (gGrow L t c).map Prod.snd).toFinset},
           ∑ m : (ι ⊕ B) ⊕ (Fin R × Fin t.P) → F2,
-            nsq (slice ((gCheckS L t c ht htN U hU T hT R s.val).ideal
+            vecNormSq (slice ((gCheckS L t c ht htN U hU T hT R s.val).ideal
               (gCheckS L t c ht htN U hU T hT R s.val).circuit *ᵥ input w) m) :=
       Fintype.sum_prod_type _
     rw [h1, Finset.sum_coe_sort (accSigns _) fun s =>
-      ∑ m, nsq (slice ((gCheckS L t c ht htN U hU T hT R s).ideal
+      ∑ m, vecNormSq (slice ((gCheckS L t c ht htN U hU T hT R s).ideal
         (gCheckS L t c ht htN U hU T hT R s).circuit *ᵥ input w) m)]
     exact tree_accept_eig _ _ _ _ _ _ _ _ _ _ _ hends (gTree L t c ht htN) hw
 
@@ -205,7 +202,8 @@ theorem gFam_line {w : (ι ⊕ B → F2) → ℂ}
 theorem gFam_line_ext {ψ : (ι → F2) → ℂ}
     (hψ : compress (κ := B) (gAny L t c ht htN U hU T hT R).check.measured *ᵥ ψ = ψ) :
     (∀ i, ∃ μ : ℂ, (gFam L t c ht htN U hU T hT R).f i (ext ψ) = μ • ext ψ) ∧
-      ∑ i, nsq ((gFam L t c ht htN U hU T hT R).f i (ext ψ)) = nsq (ext (κ := B) ψ) := by
+      ∑ i, vecNormSq ((gFam L t c ht htN U hU T hT R).f i (ext ψ)) =
+        vecNormSq (ext (κ := B) ψ) := by
   refine gFam_line L t c ht htN U hU T hT R ?_
   have h := gAny_onData L t c ht htN U hU T hT R ψ
   rw [hψ] at h
@@ -252,21 +250,22 @@ theorem octagon_round_accept :
     ∃ (D : Finset (Qubit k)) (ψ : (Qubit k → F2) → ℂ), ψ ∈ (code k).toStabCode.codeSpace ∧
       ψ ≠ 0 ∧ patM D *ᵥ ψ = ψ ∧ ∀ R r : ℕ,
         accProb (List.replicate r (roundFam k D R)).flatten (ext (κ := Fin (octNB k)) ψ) =
-          nsq ψ ∧
+          vecNormSq ψ ∧
         ∀ l : List (ℝ × Branches (Qubit k ⊕ Fin (octNB k)) × Branches (Qubit k ⊕ Fin (octNB k))),
           l.map (·.2.2) = (List.replicate r (roundFam k D R)).flatten →
           (∀ x ∈ l, 0 ≤ x.1 ∧ Branches.Dom x.1 x.2.1 x.2.2) →
-          (l.map (·.1)).prod * nsq ψ ≤ accProb (l.map (·.2.1)) (ext (κ := Fin (octNB k)) ψ) := by
+          (l.map (·.1)).prod * vecNormSq ψ ≤
+            accProb (l.map (·.2.1)) (ext (κ := Fin (octNB k)) ψ) := by
   obtain ⟨D, hD⟩ := exists_pattern (check k) check_mul_transpose linearIndependent_check
   obtain ⟨ψ, h1, h2, h3, -⟩ := exists_magic check_mul_transpose hD odd_card numLogical_code
   have hgenby := CSSCode.ofCheck_isGeneratedBy (check k) (check k) check_mul_transpose
   refine ⟨D, ψ, h1, h2, h3, fun R r => ?_⟩
   suffices hid : accProb (List.replicate r (roundFam k D R)).flatten
-      (ext (κ := Fin (octNB k)) ψ) = nsq ψ by
+      (ext (κ := Fin (octNB k)) ψ) = vecNormSq ψ by
     refine ⟨hid, fun l hl hdom => ?_⟩
     have := accProb_mono l hdom (ext ψ)
     rwa [hl, hid] at this
-  rw [← nsq_ext (B := Fin (octNB k)) ψ]
+  rw [← vecNormSq_ext (B := Fin (octNB k)) ψ]
   refine accProb_line _ _ fun b hb => ?_
   obtain ⟨l, hl, hbl⟩ := List.mem_flatten.1 hb
   rw [List.eq_of_mem_replicate hl] at hbl

@@ -265,12 +265,12 @@ variable [DecidableEq O]
 theorem pull_test {X Y : Type} [Finite X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
     {R : X → Y → Prop} (K : SupportedChannel R) (f : X → O) (g : Y → O)
     (h : ∀ x y, R x y → g y = f x) (o : O) :
-    K.channel.adjoint.map (test g o) = test f o := by
+    K.channel.adjoint.map (Matrix.fiberProj g o) = Matrix.fiberProj f o := by
   let : Fintype X := Fintype.ofFinite X
-  change ∑ i, (K.channel.op i)ᴴ * test g o * ((K.channel.op i)ᴴ)ᴴ = _
+  change ∑ i, (K.channel.op i)ᴴ * Matrix.fiberProj g o * ((K.channel.op i)ᴴ)ᴴ = _
   have he := KrausFamily.isTP_iff_effect_eq_one.mp K.tp
   calc
-    _ = K.channel.effect * test f o := by
+    _ = K.channel.effect * Matrix.fiberProj f o := by
       rw [KrausFamily.effect, Matrix.sum_mul]
       refine sum_congr rfl fun i _ => ?_
       rw [Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc, K.intertwines f g h,
@@ -279,12 +279,12 @@ theorem pull_test {X Y : Type} [Finite X] [DecidableEq X] [Fintype Y] [Decidable
 
 theorem Coding.outcome_test (c : Coding Q S) (r : ℕ) (A : Ports)
     (f : Wire A Q → O) (o : O) :
-    (c.unpack r A).adjoint.map (test f o) = test (f ∘ c.outcome r A) o :=
+    (c.unpack r A).adjoint.map (Matrix.fiberProj f o) = Matrix.fiberProj (f ∘ c.outcome r A) o :=
   pull_test (c.measurement r A) _ _ (fun _ _ h => congrArg f h.symm) o
 
 theorem trace_dual (K : Device Q A B) (f : Wire B Q → O) (o : O) :
-    mass f (K.map 1) o = (K.adjoint.map (test f o)).trace := by
-  rw [← trace_test, Matrix.trace_mul_comm, K.trace_map_mul, Matrix.one_mul]
+    mass f (K.map 1) o = (K.adjoint.map (Matrix.fiberProj f o)).trace := by
+  rw [← trace_fiberProj_mul, Matrix.trace_mul_comm, K.trace_map_mul, Matrix.one_mul]
 
 theorem closed_trace (c : Coding Q S) (r : ℕ)
     (M : Act Q (region S r start) (region S r start)) :
@@ -423,11 +423,11 @@ theorem Link.born {o : B → D} {L : Device Q A B} {R : Device Q A D} (h : Link 
     (f : Wire B Q → O) (ρ : Act Q A A) :
     SupportedChannel.born (project o f) (R.map ρ) = SupportedChannel.born f (L.map ρ) := by
   funext t
-  have he : SupportedChannel.test (project o f) t = expose o (SupportedChannel.test f t) := by
-    rw [SupportedChannel.test, SupportedChannel.test, expose_diagonal]
+  have he : Matrix.fiberProj (project o f) t = expose o (Matrix.fiberProj f t) := by
+    rw [Matrix.fiberProj, Matrix.fiberProj, expose_diagonal]
     rfl
-  rw [SupportedChannel.born, SupportedChannel.born, ← SupportedChannel.trace_test,
-    ← SupportedChannel.trace_test, Matrix.trace_mul_comm _ (R.map ρ),
+  rw [SupportedChannel.born, SupportedChannel.born, ← SupportedChannel.trace_fiberProj_mul,
+    ← SupportedChannel.trace_fiberProj_mul, Matrix.trace_mul_comm _ (R.map ρ),
     Matrix.trace_mul_comm _ (L.map ρ), R.trace_map_mul, L.trace_map_mul, he, h, expose_id]
 
 variable {m k r : ℕ} {P : Book G S m} {c : Coding Q S}

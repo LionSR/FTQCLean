@@ -151,7 +151,7 @@ private theorem sum_filter_kernel_map {A X X' R : Type*} [Fintype A] [Fintype X]
     {_ : DecidablePred P} {_ : DecidablePred Q}
     (hPQ : ∀ ω, P ω ↔ Q ((ω.1.1, f ω.1.1 ω.2 ω.1.2), ω.2)) :
     ∑ ω with P ω, w ω.1.1 * κ ω.1.1 ω.2 ω.1.2 * ρ ω.2 =
-      ∑ ω with Q ω, w ω.1.1 * pushforward (f ω.1.1 ω.2) (κ ω.1.1 ω.2) ω.1.2 * ρ ω.2 := by
+      ∑ ω with Q ω, w ω.1.1 * fiberWeight (f ω.1.1 ω.2) (κ ω.1.1 ω.2) ω.1.2 * ρ ω.2 := by
   rw [Finset.sum_filter, Finset.sum_filter]
   refine (Finset.sum_congr rfl fun ω _ => ?_).trans ((Phys.Spec.sum_kernel_map w κ ρ f
     fun ω => if Q ω then (1 : ℝ) else 0).trans (Finset.sum_congr rfl fun ω _ => ?_))
@@ -247,9 +247,9 @@ theorem TeleTowerBound.teleChain_menu_exists {H : Matrix κ ι F2} {s K' Vd N : 
       exact ⟨hq.1, _, hq.2⟩
   have key := h.teleChain_menu C hNi fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX
     hKZ Y SpY hSpY i₁ i₂ hne slot hslot pick hpick w hw
-    (fun Ψ r => pushforward (fun y => (f Ψ r y.2, y.2)) (κ' Ψ r))
+    (fun Ψ r => fiberWeight (fun y => (f Ψ r y.2, y.2)) (κ' Ψ r))
     (fun Ψ r _ => sum_nonneg fun y _ => hκ0 Ψ r y)
-    (fun Ψ r => (isProbDist_pushforward _ ⟨hκ0 Ψ r, hκ1 Ψ r⟩).sum_eq_one) G fail hQ
+    (fun Ψ r => (isProbDist_fiberWeight _ ⟨hκ0 Ψ r, hκ1 Ψ r⟩).sum_eq_one) G fail hQ
   refine le_of_eq_of_le (sum_filter_kernel_map w κ' recWeight (fun Ψ r y => (f Ψ r y.2, y.2))
     ?_) key
   exact hf
@@ -327,7 +327,7 @@ strategy `Spec.constStrat Fe` that does not read the record. -/
 noncomputable def constKernel {L R TC : Type*} [Fintype TC]
     (κP : L → R → (E.Cells → Fault) × TC → ℝ) (Ψ : L) (r : R) : E.Strategy × TC → ℝ :=
   letI : DecidableEq (E.Strategy × TC) := Classical.decEq _
-  pushforward (fun x => (E.constStrat x.1, x.2)) (κP Ψ r)
+  fiberWeight (fun x => (E.constStrat x.1, x.2)) (κP Ψ r)
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -347,7 +347,7 @@ theorem sum_constKernel {L R TC : Type*} [Fintype TC]
     ∑ x, E.constKernel κP Ψ r x = 1 := by
   let _ : DecidableEq (E.Strategy × TC) := Classical.decEq _
   unfold constKernel
-  exact (isProbDist_pushforward _ ⟨hκ0 Ψ r, hκ1 Ψ r⟩).sum_eq_one
+  exact (isProbDist_fiberWeight _ ⟨hκ0 Ψ r, hκ1 Ψ r⟩).sum_eq_one
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -363,7 +363,7 @@ theorem exists_of_jointWeightRec_constKernel_ne_zero {Ot : Type} {N : ℕ}
   obtain ⟨⟨Ψ, S, tc⟩, r⟩ := ω
   simp only [jointWeightRec] at hω
   have hk : E.constKernel κP Ψ r (S, tc) ≠ 0 := fun h => hω (by rw [h, mul_zero, zero_mul])
-  unfold constKernel pushforward at hk
+  unfold constKernel fiberWeight at hk
   obtain ⟨⟨Fe, tc'⟩, hx, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hk
   have hx' : (E.constStrat Fe, tc') = (S, tc) := (Finset.mem_filter.1 hx).2
   obtain ⟨hS, htc⟩ := Prod.mk.inj hx'
@@ -800,7 +800,7 @@ set_option synthInstance.maxSize 4096 in
 /-- **The intermediate law with adaptive final bases is the marginal of the final read-outs** of
 the intermediate law whose branches are the final bases, chosen on every record by the rule
 (`Spec.adaptFinal`), with the controllers that also read out their frames. -/
-theorem physAdaptLawIn_eq_pushforward
+theorem physAdaptLawIn_eq_fiberWeight
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) {O : Type} [AddCommGroup O]
@@ -812,11 +812,11 @@ theorem physAdaptLawIn_eq_pushforward
     (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) :
     E.physAdaptLawIn decS decS₁ Γ rd fin χ X n ρ w κP =
-      pushforward Prod.snd (E.physAdaptLawG decS decS₁ rd fin id (fun _ => Γ)
+      fiberWeight Prod.snd (E.physAdaptLawG decS decS₁ rd fin id (fun _ => Γ)
         (E.adaptFinal decS decS₁ Γ rd fin χ) (fun c => steanePT (X c) (n c)) (fun _ => ρ) w
         (E.constKernel fun Ψ _ => κP Ψ)) := by
   funext o
-  rw [pushforward_snd_apply]
+  rw [fiberWeight_snd_apply]
   unfold physAdaptLawIn physAdaptLawG
   simp only [E.physAdaptLawM_constKernel]
   rw [Finset.sum_comm]
@@ -998,22 +998,22 @@ theorem tvDist_physAdaptLawIn_le_of_physAdaptLawG
         (fun o => ppPush (sigmaTensor ρ) (fun x z => fun m : fin =>
           LogicalCSS.selPair (χ o m.val.2) (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.val.2))
           o) ≤ ε := by
-  have e : pushforward Prod.snd (fun o => ppPush (sigmaTensor ρ) (fun x z =>
+  have e : fiberWeight Prod.snd (fun o => ppPush (sigmaTensor ρ) (fun x z =>
       ((fun k => E.pairFrameOut Γ rd (bitPairVec x z) k : Fin Nt → X0 × Y0),
         fun m : fin => LogicalCSS.selPair (χ o.2 m.val.2)
           (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.val.2))) o) =
       fun o => ppPush (sigmaTensor ρ) (fun x z => fun m : fin =>
         LogicalCSS.selPair (χ o m.val.2) (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.val.2)) o :=
     funext fun o => by
-      rw [pushforward_snd_apply]
+      rw [fiberWeight_snd_apply]
       exact sum_ppPush_prod_mk (sigmaTensor ρ)
         (fun x z k => E.pairFrameOut Γ rd (bitPairVec x z) k)
         (fun x z (m : fin) => LogicalCSS.selPair (χ o m.val.2)
           (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.val.2)) o
-  have h1 := isProbDist_pushforward Prod.snd key.1
-  have h2 := (tvDist_pushforward_le Prod.snd _ _).trans key.2
+  have h1 := isProbDist_fiberWeight Prod.snd key.1
+  have h2 := (tvDist_fiberWeight_le Prod.snd _ _).trans key.2
   rw [e] at h1 h2
-  rw [← E.physAdaptLawIn_eq_pushforward] at h2
+  rw [← E.physAdaptLawIn_eq_fiberWeight] at h2
   exact ⟨h1, h2⟩
 
 -- The location spaces are nested sums of products of `Fin` types.

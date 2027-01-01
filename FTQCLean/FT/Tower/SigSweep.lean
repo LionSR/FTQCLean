@@ -218,10 +218,10 @@ theorem sympM_eq_xorL (pos : List ℕ) (P s : ℕ × ℕ) : sympM pos P s = xorL
   rw [sympM]; unfold sympT; rw [xorL_xor]; rfl
 
 theorem sympM_xor2 (pos : List ℕ) (P s t : ℕ × ℕ) :
-    sympM pos P (xor2 s t) = (sympM pos P s ^^ sympM pos P t) := by
+    sympM pos P (Nat.xorPair s t) = (sympM pos P s ^^ sympM pos P t) := by
   rw [sympM_eq_xorL, sympM_eq_xorL, sympM_eq_xorL, ← xorL_xor]
   refine xorL_congr fun i _ => ?_
-  simp only [sympT, xor2, Nat.testBit_xor]
+  simp only [sympT, Nat.xorPair, Nat.testBit_xor]
   cases P.1.testBit i <;> cases P.2.testBit i <;> cases s.1.testBit i <;> cases s.2.testBit i <;>
     cases t.1.testBit i <;> cases t.2.testBit i <;> rfl
 
@@ -434,9 +434,9 @@ theorem length_sweep_snd (rec : ℕ → ℕ) (Ps : List (ℕ × ℕ)) :
     simp [ih]
 
 theorem natBit_xor2 (o : RawOp) (s t : ℕ × ℕ) :
-    natBit o (xor2 s t) = (natBit o s ^^ natBit o t) := by
+    natBit o (Nat.xorPair s t) = (natBit o s ^^ natBit o t) := by
   rcases o with ⟨k, q0, q1⟩
-  cases k <;> simp [natBit, xor2, Nat.testBit_xor]
+  cases k <;> simp [natBit, Nat.xorPair, Nat.testBit_xor]
 
 theorem natAct_of_meas {o : RawOp} (h : o.kind = .measZ ∨ o.kind = .measX) (s : ℕ × ℕ) :
     natAct o s = s := by
@@ -453,11 +453,11 @@ the record contribution of `o`, are the functionals of the operators before `o` 
 before it, plus the contribution of the fault. -/
 theorem step_sweep {pos : List ℕ} (hnd : pos.Nodup) {o : RawOp} (ho : Proper pos o)
     (rec : ℕ → ℕ) (k : ℕ) (G : List (ℕ × ℕ)) (hr : rec k < 2 ^ G.length) (s f : ℕ × ℕ) :
-    vals G (fun P => sympM pos P (xor2 (natAct o s) f)) ^^^
-        (if natBit o (xor2 s f) then rec k else 0) =
+    vals G (fun P => sympM pos P (Nat.xorPair (natAct o s) f)) ^^^
+        (if natBit o (Nat.xorPair s f) then rec k else 0) =
       vals ((atLoc rec o k G).map (natAct o)) (fun P => sympM pos P s) ^^^
         vals (atLoc rec o k G) (fun P => sympM pos P f) := by
-  have hx : ∀ v, vals G (fun P => sympM pos P (xor2 v f)) =
+  have hx : ∀ v, vals G (fun P => sympM pos P (Nat.xorPair v f)) =
       vals G (fun P => sympM pos P v) ^^^ vals G (fun P => sympM pos P f) := fun v => by
     rw [← vals_xor]; exact vals_congr _ fun P _ => sympM_xor2 pos P v f
   rw [hx, vals_map]
@@ -491,7 +491,7 @@ theorem specRec_sweep {pos : List ℕ} (hnd : pos.Nodup) (Ps : List (ℕ × ℕ)
     obtain ⟨G, Gs⟩ := r
     have e : specRec pos Ps rec k ((o, fn k) :: pairsFrom fn L (k + 1)) s =
         specRec pos Ps rec (k + 1) (pairsFrom fn L (k + 1)) (natStep (o, fn k) s) ^^^
-          (if natBit o (xor2 s (fn k)) then rec k else 0) := by
+          (if natBit o (Nat.xorPair s (fn k)) then rec k else 0) := by
       simp only [specRec, natFold, List.foldl_cons, bitsSpec, recVal, natBitAt]
       ac_rfl
     rw [e, ih, faultSum, natStep]

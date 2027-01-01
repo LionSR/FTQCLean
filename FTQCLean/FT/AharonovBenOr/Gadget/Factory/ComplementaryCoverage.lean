@@ -574,7 +574,6 @@ namespace FTQCLean.AharonovBenOr.RecoveryComplementaryActiveCoverage
 
 open PreparedFactory FactoryProbes FactoryOutputRecovery RecoveryFaultLocations
 open FactoryWireClock
-open ElementaryReplacement (coordinates)
 open RecoveryComplementaryFactory (nativeSegments terminalPrefix)
 open RecoveryComplementaryClock (EarlyOccurrence originalSlice recompiledSlice corrected)
 open FactoryInitialization (Initializer)
@@ -638,7 +637,7 @@ allocated scratch site, not a later touching swap gate. -/
 theorem scratch_operation (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     (e : Fin k ↪ I) (j : FactorySelectionCoverage.ScratchTick I) :
     operation p (RecoveryComplementarySelectionWait.occurrence p α ha h₀ e (.scratch j)) =
-      ((Location.scratch (p := p) (coordinates I)[j.val]).initializer (e := e)).step p := by
+      ((Location.scratch (p := p) (Fintype.univList I)[j.val]).initializer (e := e)).step p := by
   rw [RecoveryComplementarySelectionWait.operation_occurrence,
     RecoveryComplementarySelectionWait.oldOccurrence,
     FactorySelectionCoverage.scratch_operation]
@@ -694,7 +693,7 @@ theorem cut_at (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
   · obtain ⟨t, rfl⟩ := RecoveryComplementarySelectionWait.occurrence_exists p α ha h₀ e j h
     cases t with
     | scratch t =>
-      exact ⟨.birth ⟨_, .scratch (coordinates I)[t.val],
+      exact ⟨.birth ⟨_, .scratch (Fintype.univList I)[t.val],
         scratch_operation p α ha h₀ e t⟩, rfl⟩
     | selection t => exact ⟨.selection t, rfl⟩
   · obtain ⟨t, rfl⟩ := (terminalPrefix p α ha h₀ e).at_surjective p j h
@@ -819,7 +818,7 @@ noncomputable def ditBranch [Nonempty I] {d : ℕ} (α : W) (ha : Function.Injec
   | .inl c, M =>
     (weightedFourierCircuit p w).op *ᵥ branchSlice p (Cut.branch p α ha h₀ e (by omega) c M) ψ b
   | .inr j, M =>
-    fourierReplacement .forward w (coordinates I)[j.val] M *ᵥ
+    fourierReplacement .forward w (Fintype.univList I)[j.val] M *ᵥ
       branchSlice p (RecoveryComplementaryFactory.cleanBranch p α ha h₀ e) ψ b
 
 /-- Every active occurrence on the full dit preparation has one
@@ -840,7 +839,7 @@ theorem dit_complete [Nonempty I] {d : ℕ} (hd : 1 ≤ d) (hm : Fintype.card I 
   | inr j =>
     exact ⟨.inr j, rfl, fun K ψ b =>
       RecoveryComplementaryFactory.dit_rotation_fault_support p hm (e := e)
-        (coordinates I)[j.val] K ψ b⟩
+        (Fintype.univList I)[j.val] K ψ b⟩
 
 end FTQCLean.AharonovBenOr.RecoveryComplementaryActiveCoverage
 

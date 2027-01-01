@@ -107,11 +107,11 @@ theorem numLogical : code.toStabCode.numLogical = 2 := by
 
 /-- A weight-`3` `X`-logical operator. -/
 def logicalX : Qubit → F2 :=
-  finsetIndicator {.inr ((), 1, 1), .inr ((), 1, gen), .inr ((), 1, gen * gen)}
+  F2.indicator {.inr ((), 1, 1), .inr ((), 1, gen), .inr ((), 1, gen * gen)}
 
 /-- A weight-`3` `Z`-logical operator, anticommuting with `logicalX`. -/
 def logicalZ : Qubit → F2 :=
-  finsetIndicator {.inl ((), 1, gen * gen), .inr ((), 0, gen * gen), .inr ((), 1, 1)}
+  F2.indicator {.inl ((), 1, gen * gen), .inr ((), 0, gen * gen), .inr ((), 1, 1)}
 
 theorem hZ_mulVec_logicalX : hZ *ᵥ logicalX = 0 := by decide +kernel
 

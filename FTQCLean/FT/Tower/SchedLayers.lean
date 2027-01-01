@@ -28,7 +28,7 @@ time step enters it, and it equals the product along every listing of these loca
 sequentially along its order, is the product of the branch operators of the time steps
 `0, 1, …, k + depth - 1`, the first rightmost (`FTQCLean.Tower.Frag.Sched.locOp_eq_prod_layerOp`).
 Through the existing identities for the state of a record (`Frag.recState_eq_vecMulVec`), the
-ideal record law (`Frag.recLaw_eq_nsq`) and the faulted output state of a circuit with output
+ideal record law (`Frag.recLaw_eq_vecNormSq`) and the faulted output state of a circuit with output
 qubits (`OutCirc.towerOut_eq`), these three are written from the operators of the time steps and
 the final Pauli error alone.
 
@@ -112,9 +112,10 @@ theorem recState_eq_layerOp (k : ℕ) (s : P.Loc → F2) :
 is the squared norm of the product of the branch operators of the time steps of the clock on
 which `σ` starts at `k`, applied to `|0…0⟩`. -/
 theorem recLaw_eq_layerOp (k : ℕ) (s : P.Loc → F2) :
-    P.recLaw s = Noiseless.nsq (((List.range (k + σ.depth)).map (σ.layerOp k s)).reverse.prod *ᵥ
+    P.recLaw s = vecNormSq (((List.range (k + σ.depth)).map (σ.layerOp k s)).reverse.prod
+        *ᵥ
       Pi.single 0 1) := by
-  rw [recLaw_eq_nsq, σ.locOp_eq_prod_layerOp k]
+  rw [recLaw_eq_vecNormSq, σ.locOp_eq_prod_layerOp k]
 
 /-- **The faulted output state of a circuit with output qubits from the time steps** (Gottesman
 `arXiv:1310.2984v3`, l.95 and l.111; Delfosse–Paetznick `arXiv:2304.05943`, Proposition 1,

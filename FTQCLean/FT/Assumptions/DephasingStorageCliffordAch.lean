@@ -711,11 +711,11 @@ theorem isKrausCPTP_cliffordDecChannel (m n r : ℕ) (hOff : (2 * m + 1) + 2 * m
   isKrausCPTP_comp (singleKrausMap_isKrausCPTP _ (uncorruptUnitary_unitary m n r hOff))
     (isKrausCPTP_decChannel m n (by omega))
 
-/-- When `cumulErr m n r hOff a = e₀` and `hammingWeight d ≤ m`, `cliffordDecChannel` decodes
+/-- When `cumulErr m n r hOff a = e₀` and `Bonami.wt d ≤ m`, `cliffordDecChannel` decodes
 `codeErrMat (e₀ ⊕ d) a` back to `eprMat` with fidelity `1`. -/
 theorem idTensorMap_cliffordDecChannel_codeErrMat {m n r : ℕ}
     (hOff : (2 * m + 1) + 2 * m * r ≤ n)
-    {e₀ d : Fin (2 * m + 1) → Bool} (hd : hammingWeight d ≤ m)
+    {e₀ d : Fin (2 * m + 1) → Bool} (hd : Bonami.wt d ≤ m)
     {a : Fin n → Fin 2} (ha : cumulErr m n r hOff a = e₀) :
     idTensorMap (cliffordDecChannel m n r hOff)
         (codeErrMat (by omega : 2 * m + 1 ≤ n) (fun i => xor (e₀ i) (d i)) a) =
@@ -810,7 +810,7 @@ qubits has weight at most `m` equals `1 - failProb m q`. -/
 private theorem sum_good_errProb_full_clifford (m n : ℕ) (hL : 2 * m + 1 ≤ n) (q : ℝ) :
     ∑ e ∈ Finset.univ.filter
         (fun e : Fin n → Bool =>
-          hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m),
+          Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m),
         errProb q e = 1 - failProb m q := by
   let split : (Fin n → Bool) ≃ (Fin (2 * m + 1) → Bool) × (Fin (n - (2 * m + 1)) → Bool) :=
     { toFun := fun e => (fun i => e ⟨i.val, by omega⟩, fun j => e ⟨2 * m + 1 + j.val, by omega⟩)
@@ -867,9 +867,9 @@ private theorem sum_good_errProb_full_clifford (m n : ℕ) (hL : 2 * m + 1 ≤ n
   have hsum_eq :
       ∑ e ∈ Finset.univ.filter
           (fun e : Fin n → Bool =>
-            hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m),
+            Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m),
           errProb q e =
-        ∑ p ∈ (Finset.univ.filter fun e₁ : Fin (2 * m + 1) → Bool => hammingWeight e₁ ≤ m) ×ˢ
+        ∑ p ∈ (Finset.univ.filter fun e₁ : Fin (2 * m + 1) → Bool => Bonami.wt e₁ ≤ m) ×ˢ
           (Finset.univ : Finset (Fin (n - (2 * m + 1)) → Bool)), errProb q (split.symm p) := by
     refine Finset.sum_nbij' (fun e => split e) (fun p => split.symm p) ?_ ?_ ?_ ?_ ?_
     · intro e he
@@ -910,7 +910,7 @@ theorem dominatesCliffordMix_round {m n r : ℕ}
   have hOffr : (2 * m + 1) + 2 * m * r ≤ n := by omega
   obtain ⟨μ, hμ0, hμsupp, hμw, hpsd⟩ := hρ
   let good : Finset (Fin n → Bool) :=
-    Finset.univ.filter fun e => hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m
+    Finset.univ.filter fun e => Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m
   let f : ((Fin (2 * m + 1) → Bool) × (Fin n → Fin 2)) × (Fin n → Bool) →
       (Fin (2 * m + 1) → Bool) × (Fin n → Fin 2) := fun ⟨⟨e₀, a⟩, e⟩ =>
     let e₁ : Fin (2 * m + 1) → Bool := fun i => xor (e₀ i) (e ⟨i.val, by omega⟩)
@@ -931,7 +931,7 @@ theorem dominatesCliffordMix_round {m n r : ℕ}
     obtain ⟨⟨⟨e₀, a⟩, e⟩, hx, hne⟩ := hex
     obtain ⟨hmem, hfeq⟩ := Finset.mem_filter.mp hx
     have hμe : μ (e₀, a) ≠ 0 := left_ne_zero_of_mul hne
-    have hge : hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m :=
+    have hge : Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m :=
       (Finset.mem_filter.mp (Finset.mem_product.mp hmem).2).2
     obtain ⟨ha0, hce0, hps0⟩ := hμsupp (e₀, a) hμe
     subst hfeq
@@ -965,7 +965,7 @@ theorem dominatesCliffordMix_round {m n r : ℕ}
     simp only [← Finset.mul_sum, hgood_sum, ← Finset.sum_mul]
     have hfail_le : failProb m q ≤ 1 := by
       rw [failProb]
-      calc ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < hammingWeight e),
+      calc ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < Bonami.wt e),
               errProb q e
           ≤ ∑ e : Fin (2 * m + 1) → Bool, errProb q e :=
             Finset.sum_le_univ_sum_of_nonneg (fun e => errProb_nonneg hq0 (by linarith) e)
@@ -1082,7 +1082,7 @@ theorem fidelity_cliffordDecChannel_dephN_ge {m n r : ℕ}
   have hLn : 2 * m + 1 ≤ n := by omega
   obtain ⟨μ, hμ0, hμsupp, hμw, hpsd⟩ := hρ
   let good : Finset (Fin n → Bool) :=
-    Finset.univ.filter fun e => hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m
+    Finset.univ.filter fun e => Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m
   let D := cliffordDecChannel m n r hOff
   let T := D ∘ₗ dephN (1 - 2 * q) n
   have hT : IsKrausCPTP T :=
@@ -1126,7 +1126,7 @@ theorem fidelity_cliffordDecChannel_dephN_ge {m n r : ℕ}
         refine Finset.sum_congr rfl fun e he => ?_
         by_cases hμp : μ p = 0
         · simp [hμp]
-        · have hge : hammingWeight (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m :=
+        · have hge : Bonami.wt (fun i : Fin (2 * m + 1) => e ⟨i.val, by omega⟩) ≤ m :=
             (Finset.mem_filter.mp he).2
           have hce : cumulErr m n r hOff p.snd = p.fst := (hμsupp p hμp).2.1
           rw [show D = cliffordDecChannel m n r hOff from rfl,
@@ -1198,7 +1198,7 @@ theorem fidelity_cliffordDecChannel_dephN_ge {m n r : ℕ}
     hepr_quad, mul_one, Complex.sub_re, Complex.ofReal_re] at hquad
   have hfail_le : failProb m q ≤ 1 := by
     rw [failProb]
-    calc ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < hammingWeight e),
+    calc ∑ e ∈ Finset.univ.filter (fun e : Fin (2 * m + 1) → Bool => m < Bonami.wt e),
             errProb q e
         ≤ ∑ e : Fin (2 * m + 1) → Bool, errProb q e :=
           Finset.sum_le_univ_sum_of_nonneg (fun e => errProb_nonneg hq0 (by linarith) e)
@@ -1268,7 +1268,7 @@ theorem clifford_storage_achievability_exact {p : ℝ} (hp0 : 0 < p) (hp16 : p �
   · refine ⟨ρ₀, C, decChannel m n hLn, codeErrMat_posSemidef hLn _ _, codeErrMat_trace hLn _ _,
       partialTraceRight_codeErrMat hLn (by omega) _ _, isKrausCPTP_decChannel m n hLn, ?_⟩
     have hdec0 : idTensorMap (decChannel m n hLn) ρ₀ = eprMat :=
-      idTensorMap_decChannel_codeErrMat hLn (by simp [hammingWeight]) (fun _ => 0)
+      idTensorMap_decChannel_codeErrMat hLn (by simp [Bonami.wt, Fintype.trueSet]) (fun _ => 0)
     simp only [storageState, hdec0, eprMat_fidelity_self, Nat.zero_div, Nat.cast_zero,
       zero_add, one_mul]
     linarith

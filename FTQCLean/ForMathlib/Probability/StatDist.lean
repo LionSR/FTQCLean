@@ -26,6 +26,7 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 ## Main definitions
 
 * `IsProbDist d`: the function `d` on a finite type is a probability distribution.
+* `pointDistOn a`: the point distribution at `a`.
 * `statDist d d'`: half the sum of `|d x - d' x|`.
 
 ## Main statements
@@ -48,6 +49,25 @@ structure IsProbDist (d : α → ℝ) : Prop where
   nonneg : ∀ x, 0 ≤ d x
   /-- The values sum to one. -/
   sum_eq_one : ∑ x, d x = 1
+
+/-- The point distribution at `a`. -/
+def pointDistOn [DecidableEq α] (a x : α) : ℝ :=
+  if x = a then 1 else 0
+
+omit [Fintype α] in
+@[simp]
+theorem pointDistOn_self [DecidableEq α] (a : α) : pointDistOn a a = 1 :=
+  ite_eq_left rfl
+
+omit [Fintype α] in
+theorem pointDistOn_of_ne [DecidableEq α] {a x : α} (h : x ≠ a) : pointDistOn a x = 0 :=
+  ite_eq_right h
+
+theorem isProbDist_pointDistOn [DecidableEq α] (a : α) : IsProbDist (pointDistOn a) where
+  nonneg x := by
+    unfold pointDistOn
+    split_ifs <;> norm_num
+  sum_eq_one := by simp [pointDistOn]
 
 /-- The statistical distance of two real functions on a finite type: half of their `ℓ¹`
 distance. On probability distributions this is the total variation distance with values in

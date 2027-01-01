@@ -196,12 +196,12 @@ abbrev idle (l : L) : Op (Blk Q L) := .prep (half l true false)
 
 /-- **The locations on blocks of a location of `D`.** -/
 def cellProg : Cell Q L → List ((L × Fin 7) × Op (Blk Q L))
-  | (l, .cnot a c _, H) => [((l, 0), CSSLine.mainOp (H a) (H c)),
-      ((l, 1), CSSLine.mainOp (H a) (half l false false)),
-      ((l, 2), CSSLine.mainOp (H c) (half l true false)), ((l, 3), .meas (H a)),
+  | (l, .cnot a c _, H) => [((l, 0), cnotTo (H a) (H c)),
+      ((l, 1), cnotTo (H a) (half l false false)),
+      ((l, 2), cnotTo (H c) (half l true false)), ((l, 3), .meas (H a)),
       ((l, 4), .meas (half l false false)), ((l, 5), .meas (H c)),
       ((l, 6), .meas (half l true false))]
-  | (l, .wait q, H) => [((l, 0), idle l), ((l, 1), CSSLine.mainOp (H q) (half l false false)),
+  | (l, .wait q, H) => [((l, 0), idle l), ((l, 1), cnotTo (H q) (half l false false)),
       ((l, 2), idle l), ((l, 3), .meas (H q)), ((l, 4), .meas (half l false false)),
       ((l, 5), idle l), ((l, 6), idle l)]
   | (l, .prep _, _) => [((l, 0), idle l), ((l, 1), idle l), ((l, 2), idle l), ((l, 3), idle l),
@@ -226,8 +226,8 @@ theorem map_fst_cellProg (c : Cell Q L) [DecidableEq Q] :
   obtain ⟨l, op, H⟩ := c
   cases op <;> rfl
 
-theorem mem_supp_mainOp {a b u : Blk Q L} (h : u ∈ (CSSLine.mainOp a b).supp) : u = a ∨ u = b := by
-  rw [CSSLine.mainOp] at h
+theorem mem_supp_cnotTo {a b u : Blk Q L} (h : u ∈ (cnotTo a b).supp) : u = a ∨ u = b := by
+  rw [cnotTo] at h
   split_ifs at h with hab
   · exact Or.inl (List.mem_singleton.mp h)
   · simpa [Op.supp] using h
@@ -241,9 +241,9 @@ theorem supp_cellProg (c : Cell Q L) : ∀ x ∈ cellProg c, ∀ u ∈ x.2.supp,
     simp only [cellBlk, Op.supp, List.map_cons, List.map_nil, List.mem_append, List.mem_cons,
       List.not_mem_nil, or_false]
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rcases mem_supp_mainOp hu with h | h <;> simp [h]
-    · rcases mem_supp_mainOp hu with h | h <;> simp [h]
-    · rcases mem_supp_mainOp hu with h | h <;> simp [h]
+    · rcases mem_supp_cnotTo hu with h | h <;> simp [h]
+    · rcases mem_supp_cnotTo hu with h | h <;> simp [h]
+    · rcases mem_supp_cnotTo hu with h | h <;> simp [h]
     all_goals simp [List.mem_singleton.mp hu]
   | wait q =>
     intro x hx u hu
@@ -252,7 +252,7 @@ theorem supp_cellProg (c : Cell Q L) : ∀ x ∈ cellProg c, ∀ u ∈ x.2.supp,
       List.not_mem_nil, or_false]
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · simp [List.mem_singleton.mp hu]
-    · rcases mem_supp_mainOp hu with h | h <;> simp [h]
+    · rcases mem_supp_cnotTo hu with h | h <;> simp [h]
     all_goals simp [List.mem_singleton.mp hu]
   | _ q =>
     intro x hx u hu
@@ -354,8 +354,8 @@ theorem record_cell {β : L × Fin 7 → Bool} {b m t : Bool} (c : Cell Q L)
     have e4 : β (l, 4) = m := by rw [hβ 4]; cases m <;> rfl
     have e5 : β (l, 5) = !m := by rw [hβ 5]; cases m <;> rfl
     have e6 : β (l, 6) = m := by rw [hβ 6]; cases m <;> rfl
-    simp only [cellProg, CSSLine.mainOp_of_ne h1, CSSLine.mainOp_of_ne h2,
-      CSSLine.mainOp_of_ne h5, run_cons, run_nil, e0, e1, e2, e3, e4, e5, e6]
+    simp only [cellProg, cnotTo_of_ne h1, cnotTo_of_ne h2,
+      cnotTo_of_ne h5, run_cons, run_nil, e0, e1, e2, e3, e4, e5, e6]
     clear ht hβ e0 e1 e2 e3 e4 e5 e6
     cases b <;> cases m <;> cases t <;>
       simp [step, slotR, testBlk, leafBit, leafLoc, h1, h1.symm, h2, h2.symm, h3, h3.symm,
@@ -366,7 +366,7 @@ theorem record_cell {β : L × Fin 7 → Bool} {b m t : Bool} (c : Cell Q L)
     have e1 : β (l, 1) = m := by rw [hβ 1]; cases m <;> rfl
     have e3 : β (l, 3) = !m := by rw [hβ 3]; cases m <;> rfl
     have e4 : β (l, 4) = m := by rw [hβ 4]; cases m <;> rfl
-    simp only [cellProg, CSSLine.mainOp_of_ne h2, run_cons, run_nil, e1, e3, e4]
+    simp only [cellProg, cnotTo_of_ne h2, run_cons, run_nil, e1, e3, e4]
     clear hβ e1 e3 e4
     cases m <;> cases t <;>
       simp only [active, Bool.not_false, Bool.not_true, reduceCtorEq] at ht <;>

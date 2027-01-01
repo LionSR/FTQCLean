@@ -133,10 +133,6 @@ theorem run_prog_r_final (γ ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i)
 
 /-! ### The Bell records of a gate -/
 
-/-- The round of the Bell measurement of gate `k`. -/
-def bellRound (k : Fin Nt) : Fin T :=
-  ⟨E.chain.start + E.chain.period * k + 2, E.period_mul_add_two_lt k⟩
-
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The first ancilla block of gate `k` is read out in the `Z` basis. -/
 theorem basis_lR_anc₁ (k : Fin Nt) (q : Q) :

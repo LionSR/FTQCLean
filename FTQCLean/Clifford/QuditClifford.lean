@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import QICLean.Analysis.Real.ComplexSqrt
 import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Stabilizer.Qudit
@@ -1267,12 +1268,6 @@ theorem phaseMatrix_eq_diagonal (j : ι) :
       Matrix.diagonal fun x : ι → ZMod p => phaseChar p ((2 : ZMod p)⁻¹ * x j * (x j - 1)) :=
   Qudit.onSite_diagonal j _
 
-omit [Fact p.Prime] in
-private theorem inv_sqrt_p_mul_self :
-    ((Real.sqrt p : ℝ) : ℂ)⁻¹ * ((Real.sqrt p : ℝ) : ℂ)⁻¹ = (p : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg p),
-    Complex.ofReal_natCast]
-
 private theorem qudit_fourier_conjTranspose_mul_self :
     (Qudit.fourier p)ᴴ * Qudit.fourier p = 1 := by
   have hp_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
@@ -1280,7 +1275,8 @@ private theorem qudit_fourier_conjTranspose_mul_self :
     rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
   ext a b
   rw [Qudit.fourier, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-    hstar, inv_sqrt_p_mul_self, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Matrix.one_apply]
+    hstar, Complex.ofReal_sqrt_inv_mul_self (p : ℝ) (Nat.cast_nonneg p), Complex.ofReal_natCast,
+    Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Matrix.one_apply]
   have hsum :
       ∑ u : ZMod p, (Matrix.of fun y x : ZMod p => phaseChar p (y * x))ᴴ a u *
           (Matrix.of fun y x : ZMod p => phaseChar p (y * x)) u b =

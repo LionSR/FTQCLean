@@ -69,7 +69,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (20
 -/
 
 open Finset Matrix
-open SurfaceCode.CombinatorialMap (indicator hammingNorm_indicator eq_indicator
+open SurfaceCode.CombinatorialMap (
   sum_edgeMark_of_simpleLoop exists_simpleLoop_not_mem)
 
 namespace BoundedSurface
@@ -97,9 +97,9 @@ theorem bd_single [Fintype E] [DecidableEq E] (e : E) :
   rfl
 
 theorem bd_indicator [Fintype E] [DecidableEq E] (C : Finset E) :
-    bd ends (indicator C) = ∑ e ∈ C, LabelledCycles.edgeMark ends e := by
+    bd ends (F2.indicator C) = ∑ e ∈ C, LabelledCycles.edgeMark ends e := by
   funext v
-  simp only [mulVec, dotProduct, indicator, mul_ite, mul_one, mul_zero, Finset.sum_ite_mem,
+  simp only [mulVec, dotProduct, F2.indicator, mul_ite, mul_one, mul_zero, Finset.sum_ite_mem,
     Finset.univ_inter, Finset.sum_apply, incid, LabelledCycles.edgeMark]
 
 /-- A **simple loop**: a single loop edge, or a cycle of distinct edges through distinct
@@ -115,14 +115,14 @@ def IsPath [DecidableEq E] (C : Finset E) (u v : V) : Prop :=
 
 /-- A simple loop has no boundary. -/
 theorem bd_indicator_of_isLoop [Fintype E] [DecidableEq E] {C : Finset E}
-    (hC : IsLoop ends C) : bd ends (indicator C) = 0 := by
+    (hC : IsLoop ends C) : bd ends (F2.indicator C) = 0 := by
   rw [bd_indicator]
   exact sum_edgeMark_of_simpleLoop ends hC
 
 /-- A simple path from `u` to `v` has boundary `{u, v}`. -/
 theorem bd_indicator_of_isPath [Fintype E] [DecidableEq E] {C : Finset E} {u v : V}
     (hC : IsPath ends C u v) :
-    bd ends (indicator C) = EndpointPairing.mark u v := by
+    bd ends (F2.indicator C) = EndpointPairing.mark u v := by
   obtain ⟨p, -, ls, hls, hnd, rfl⟩ := hC
   rw [bd_indicator, List.sum_toFinset _ hnd,
     SurfaceCode.CombinatorialMap.sum_edgeMark_of_walk ends p ls hls]
@@ -228,9 +228,10 @@ and if all of them lay in `W` so would their sum. -/
 theorem exists_isLoop_not_mem [Finite V] [Fintype E] [DecidableEq E]
     (W : Submodule F2 (E → F2)) (z : E → F2)
     (hz : bd ends z = 0) (hnt : z ∉ W) :
-    ∃ C, IsLoop ends C ∧ indicator C ∉ W ∧ C.card ≤ hammingNorm z := by
+    ∃ C, IsLoop ends C ∧ F2.indicator C ∉ W ∧ C.card ≤ hammingNorm z := by
   refine exists_simpleLoop_not_mem ends W z ?_ hnt
-  rw [← bd_indicator, ← eq_indicator, hz]
+  rw [← bd_indicator]
+  exact (congrArg (bd ends) (F2.indicator_support z)).trans hz
 
 end Graph
 
@@ -579,7 +580,7 @@ theorem bd_eq_zero_of_mem_C_Z {z : E → F2} (hz : z ∈ (K.code R S).C_Z) : bd 
 /-- **A `Z` string ending on rough boundaries is a logical operator** (§17.1.4, p. 334). -/
 theorem indicator_mem_C_X_dual_of_isPath [DecidableEq E] {C : Finset E} {r₁ r₂ : V} (h₁ : r₁ ∈ R)
     (h₂ : r₂ ∈ R)
-    (hC : IsPath K.ends C r₁ r₂) : indicator C ∈ (K.code R S).C_X.dual := by
+    (hC : IsPath K.ends C r₁ r₂) : F2.indicator C ∈ (K.code R S).C_X.dual := by
   rw [mem_C_X_dual_iff]
   intro v hv
   rw [bd_indicator_of_isPath K.ends hC]
@@ -590,7 +591,7 @@ theorem indicator_mem_C_X_dual_of_isPath [DecidableEq E] {C : Finset E} {r₁ r�
 /-- **A `Z` string joining two distinct rough boundaries is not a stabilizer** (§17.1.4,
 p. 334): stabilizers are cycles, and its boundary is its two ends. -/
 theorem indicator_not_mem_C_Z_of_isPath [DecidableEq E] {C : Finset E} {r₁ r₂ : V} (hne : r₁ ≠ r₂)
-    (hC : IsPath K.ends C r₁ r₂) : indicator C ∉ (K.code R S).C_Z := by
+    (hC : IsPath K.ends C r₁ r₂) : F2.indicator C ∉ (K.code R S).C_Z := by
   intro h
   have := K.bd_eq_zero_of_mem_C_Z R S h
   rw [bd_indicator_of_isPath K.ends hC] at this
@@ -598,7 +599,7 @@ theorem indicator_not_mem_C_Z_of_isPath [DecidableEq E] {C : Finset E} {r₁ r�
 
 /-- A simple loop is a logical operator or a stabilizer. -/
 theorem indicator_mem_C_X_dual_of_isLoop [DecidableEq E] {C : Finset E} (hC : IsLoop K.ends C) :
-    indicator C ∈ (K.code R S).C_X.dual := by
+    F2.indicator C ∈ (K.code R S).C_X.dual := by
   rw [mem_C_X_dual_iff]
   intro v _
   rw [bd_indicator_of_isLoop K.ends hC]
@@ -615,9 +616,9 @@ theorem exists_isPath_of_bd_ne_zero [DecidableEq E] {z : E → F2}
       C.card ≤ hammingNorm z := by
   obtain ⟨u, hu⟩ := Function.ne_iff.1 h0
   set T := univ.filter fun e => z e ≠ 0 with hT
-  have hzT : z = indicator T := by
+  have hzT : z = F2.indicator T := by
     funext e
-    rcases F2.eq_zero_or_eq_one (z e) with h | h <;> simp [indicator, hT, h]
+    rcases F2.eq_zero_or_eq_one (z e) with h | h <;> simp [F2.indicator, hT, h]
   have hbd : bd K.ends z = ∑ e ∈ T, LabelledCycles.edgeMark K.ends e := by
     rw [← bd_indicator, ← hzT]
   rw [hbd] at hu
@@ -634,7 +635,7 @@ operator that is not a stabilizer contains, within its support, a simple loop th
 stabilizer or a simple path joining two distinct rough boundaries. -/
 theorem exists_loop_or_path_of_logical [DecidableEq E] {z : E → F2}
     (hz : z ∈ (K.code R S).C_X.dual) (hnt : z ∉ (K.code R S).C_Z) :
-    (∃ C : Finset E, IsLoop K.ends C ∧ indicator C ∉ (K.code R S).C_Z ∧
+    (∃ C : Finset E, IsLoop K.ends C ∧ F2.indicator C ∉ (K.code R S).C_Z ∧
       C.card ≤ hammingNorm z) ∨
     ∃ C : Finset E, (∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂) ∧
       C.card ≤ hammingNorm z := by
@@ -648,17 +649,17 @@ with the smooth boundaries cut out), or of the shortest simple path joining two 
 boundaries, whichever is smaller. -/
 theorem zDistance_eq [DecidableEq E] :
     (K.code R S).zDistance =
-      min (⨅ C : {C : Finset E // IsLoop K.ends C ∧ indicator C ∉ (K.code R S).C_Z},
+      min (⨅ C : {C : Finset E // IsLoop K.ends C ∧ F2.indicator C ∉ (K.code R S).C_Z},
           (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
           (C.val.card : ℕ∞)) := by
   apply le_antisymm
   · refine le_min (le_iInf fun ⟨C, hC, hnt⟩ => ?_)
       (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
-    · rw [← hammingNorm_indicator C]
-      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isLoop R S hC, hnt⟩ le_rfl
-    · rw [← hammingNorm_indicator C]
-      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
+    · rw [← F2.hammingNorm_indicator C]
+      exact iInf_le_of_le ⟨F2.indicator C, K.indicator_mem_C_X_dual_of_isLoop R S hC, hnt⟩ le_rfl
+    · rw [← F2.hammingNorm_indicator C]
+      exact iInf_le_of_le ⟨F2.indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
         K.indicator_not_mem_C_Z_of_isPath R S hne hC⟩ le_rfl
   · rw [CSSCode.zDistance]
     refine le_iInf fun ⟨z, hz, hnt⟩ => ?_
@@ -673,7 +674,7 @@ loop of the dual graph that is not a stabilizer, or of the shortest simple dual 
 distinct smooth boundaries, whichever is smaller. -/
 theorem xDistance_eq [DecidableEq E] :
     (K.code R S).xDistance =
-      min (⨅ C : {C : Finset E // IsLoop K.sides C ∧ indicator C ∉ (K.code R S).C_X},
+      min (⨅ C : {C : Finset E // IsLoop K.sides C ∧ F2.indicator C ∉ (K.code R S).C_X},
           (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ s₁ ∈ S, ∃ s₂ ∈ S, s₁ ≠ s₂ ∧ IsPath K.sides C s₁ s₂},
           (C.val.card : ℕ∞)) :=
@@ -684,11 +685,11 @@ nontrivial loops of the graph and of the dual graph, paths between distinct roug
 dual paths between distinct smooth boundaries. -/
 theorem distance_eq [DecidableEq E] :
     (K.code R S).toStabCode.distance =
-      min (min (⨅ C : {C : Finset E // IsLoop K.sides C ∧ indicator C ∉ (K.code R S).C_X},
+      min (min (⨅ C : {C : Finset E // IsLoop K.sides C ∧ F2.indicator C ∉ (K.code R S).C_X},
           (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ s₁ ∈ S, ∃ s₂ ∈ S, s₁ ≠ s₂ ∧ IsPath K.sides C s₁ s₂},
           (C.val.card : ℕ∞)))
-      (min (⨅ C : {C : Finset E // IsLoop K.ends C ∧ indicator C ∉ (K.code R S).C_Z},
+      (min (⨅ C : {C : Finset E // IsLoop K.ends C ∧ F2.indicator C ∉ (K.code R S).C_Z},
           (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
           (C.val.card : ℕ∞))) := by
@@ -940,8 +941,8 @@ theorem zDistance_eq_of_acyclic [DecidableEq E]
         rintro (h | h)
         · rw [h s₁ hs₁] at h₁; exact zero_ne_one h₁
         · rw [h s₀ hs₀] at h₀; exact one_ne_zero h₀
-    · rw [← hammingNorm_indicator C]
-      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
+    · rw [← F2.hammingNorm_indicator C]
+      exact iInf_le_of_le ⟨F2.indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
         K.indicator_not_mem_C_Z_of_isPath R S hne hC⟩ le_rfl
   · rw [CSSCode.zDistance]
     refine le_iInf fun ⟨z, hz, hnt⟩ => ?_

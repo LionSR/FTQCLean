@@ -15,6 +15,7 @@ distance as its output.
 -/
 
 open Finset Matrix
+open HGP.OpenPatch (Qubit)
 
 namespace SurfaceComputation.Frontier
 
@@ -36,10 +37,10 @@ theorem volume {P Q : Type} [Fintype P] [Fintype Q] {T : ℕ}
   omega
 
 theorem rectangle {T b : ℕ} (h : b ≤ T + 1)
-    (G : CodeGrowth.Growth (RQ (T + 1) b) (RX (T + 1) b) (RZ (T + 1) b)) :
+    (G : CodeGrowth.Growth (Qubit (T + 1) b) (RX (T + 1) b) (RZ (T + 1) b)) :
     Bounded (Strip.Books G T) (budget (T + 2) + budget (T + 2)) := by
-  have p : Fintype.card (RQ (T + 1) b) ≤ 5 * (T + 2) ^ 2 := by
-    simp only [RQ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  have p : Fintype.card (Qubit (T + 1) b) ≤ 5 * (T + 2) ^ 2 := by
+    simp only [Qubit, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
     refine (Nat.add_le_add (Nat.mul_le_mul_left _ (show b + 1 ≤ T + 2 by omega))
       (Nat.mul_le_mul_left _ h)).trans ?_
     ring_nf

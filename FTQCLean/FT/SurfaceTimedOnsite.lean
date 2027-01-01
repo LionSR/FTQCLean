@@ -33,14 +33,14 @@ open ManyBody QuantumCircuit
 namespace PulseGate
 
 variable {I : Type} [Fintype I] [DecidableEq I]
-variable {m : ℕ} {σ : I → I} {U : Bell.Op I}
+variable {m : ℕ} {σ : I → I} {U : QubitOp I}
 
 inductive One : Matrix F2 F2 ℂ → Prop
   | mark (e : F2 × F2) : One (atom e)
   | had : One Qubit.hadamard
   | before {A : Matrix F2 F2 ℂ} (h : One A) (e : F2 × F2) : One (A * atom e)
 
-structure Onsite (σ : I → I) (U : Bell.Op I) : Prop where
+structure Onsite (σ : I → I) (U : QubitOp I) : Prop where
   relabel : Function.Involutive σ
   product : ∃ F : I → Matrix F2 F2 ℂ, (∀ i, One (F i)) ∧
     ∀ y x, U y x = ∏ i, F i (y i) (x (σ i))
@@ -53,7 +53,7 @@ theorem pauli (e : Bell.Mask I) : Onsite id (pa e) :=
   ⟨fun _ => rfl, fun i => atom (e.1 i, e.2 i), fun _ => .mark _, Bell.Native.pauli e⟩
 
 omit [DecidableEq I] in
-theorem idle : Onsite id (1 : Bell.Op I) := by
+theorem idle : Onsite id (1 : QubitOp I) := by
   classical
   simpa only [Bell.pa_zero] using pauli (0 : Bell.Mask I)
 

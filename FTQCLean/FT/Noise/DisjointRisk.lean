@@ -97,11 +97,11 @@ variable [Fintype J] [DecidableEq J]
 
 private theorem row_bound (w : J → Finset X → ℝ) (hw : ∀ j, IsLocalStochastic (w j) (fun _ => p))
     (R : Finset (J × X)) (hr : R.Nonempty) :
-    ∑ S with R ⊆ S, ∑ j, mapLaw (w j) (fun U => U.image (Prod.mk j)) S ≤ p ^ R.card := by
+    ∑ S with R ⊆ S, ∑ j, fiberWeight (fun U => U.image (Prod.mk j)) (w j) S ≤ p ^ R.card := by
   classical
   obtain ⟨⟨j, i⟩, hi⟩ := hr
   rw [sum_comm, sum_eq_single j]
-  · rw [sum_mapLaw]
+  · rw [sum_fiberWeight_filter]
     by_cases h : ∀ z ∈ R, z.1 = j
     · have hc : #(R.image Prod.snd) = #R := card_image_of_injOn
         fun x hx y hy he => Prod.ext ((h x hx).trans (h y hy).symm) he
@@ -123,7 +123,7 @@ private theorem row_bound (w : J → Finset X → ℝ) (hw : ∀ j, IsLocalStoch
       simp only [hz, filter_false, sum_empty]
       exact pow_nonneg ((hw j).rate_nonneg i) _
   · intro k _ hk
-    rw [sum_mapLaw]
+    rw [sum_fiberWeight_filter]
     have hz : ∀ S : Finset X, ¬ R ⊆ S.image (Prod.mk k) := by
       intro S hS
       obtain ⟨u, _, he⟩ := mem_image.mp (hS hi)
@@ -141,13 +141,12 @@ theorem EventBudget.sum_rows {P : Finset (J × X) → Prop}
     (w : J → Finset X → ℝ) (hw : ∀ j, IsLocalStochastic (w j) (fun _ => p)) :
     ∑ j, ∑ S with F j S, w j S ≤ ε := by
   classical
-  have hu := hP.unnormalized (w := fun S =>
-    ∑ j, mapLaw (w j) (fun U => U.image (Prod.mk j)) S) he (fun _ => sum_nonneg fun j _ =>
-    sum_nonneg fun _ _ => (hw j).nonneg _) (row_bound w hw)
+  have hu := hP.unnormalized he
+    (by exact fun _ => sum_nonneg fun j _ => fiberWeight_nonneg (hw j).nonneg _) (row_bound w hw)
   rw [sum_comm] at hu
   refine le_trans (sum_le_sum ?_) hu
   intro j _
-  rw [sum_mapLaw]
+  rw [sum_fiberWeight_filter]
   exact sum_le_sum_of_subset_of_nonneg
     (fun S hS => mem_filter.mpr ⟨mem_univ _, hF _ _ (mem_filter.mp hS).2⟩)
     (fun _ _ _ => (hw j).nonneg _)
@@ -174,11 +173,11 @@ open Count
 be repeated, with no need for independence across rows. -/
 theorem EventBudget.of_rows {P : Finset (J × X) → Prop} {δ : ℝ}
     (F : J → Finset X → Prop) (hF : ∀ j, EventBudget (F j) p δ)
-    (h : ∀ S, P S → ∃ j, F j (slice (Prod.mk j) S)) :
+    (h : ∀ S, P S → ∃ j, F j (Fintype.preimage (Prod.mk j) S)) :
     EventBudget P p (Fintype.card J * δ) := by
   classical
   intro w hw
-  let A (j : J) := univ.filter fun S => F j (slice (Prod.mk j) S)
+  let A (j : J) := univ.filter fun S => F j (Fintype.preimage (Prod.mk j) S)
   have hsub : univ.filter P ⊆ univ.biUnion A := by
     intro S hS
     obtain ⟨j, hj⟩ := h S (mem_filter.mp hS).2
@@ -188,7 +187,7 @@ theorem EventBudget.of_rows {P : Finset (J × X) → Prop} {δ : ℝ}
   rw [← nsmul_eq_mul, ← card_univ, ← sum_const]
   refine sum_le_sum fun j _ => ?_
   have hu := hF j _ (slice_local hw (Prod.mk j) (fun _ _ he => congrArg Prod.snd he))
-  rw [sum_mapLaw] at hu
+  rw [sum_fiberWeight_filter] at hu
   exact hu
 
 end IsLocalStochastic

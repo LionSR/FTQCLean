@@ -54,7 +54,7 @@ theorem raw_prob (hp : 0 < p) (hu : p ≤ 1 / 2) (b : F2) :
 variable (j₀ : Fin (m + 1))
 
 theorem comparison (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) (o : Reports m T) :
-    odds p ^ w * raw p 0 o ≤ raw p 1 (twin j₀ T w o) := by
+    probOdds p ^ w * raw p 0 o ≤ raw p 1 (twin j₀ T w o) := by
   unfold raw
   conv_rhs => rw [← (ToggleLaw.change (sites j₀ hw)).sum_comp]
   rw [mul_sum]
@@ -65,7 +65,7 @@ theorem comparison (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) (o : Repor
   exact mul_le_mul_of_nonneg_right h (mass_nonneg _)
 
 theorem reverse (hp : 0 < p) (hu : p ≤ 1 / 2) (hw : w ≤ T + 1) (o : Reports m T) :
-    odds p ^ w * raw p 1 (twin j₀ T w o) ≤ raw p 0 o := by
+    probOdds p ^ w * raw p 1 (twin j₀ T w o) ≤ raw p 0 o := by
   unfold raw
   rw [← (ToggleLaw.change (sites j₀ hw)).sum_comp
     (fun S => faultWeight (fun _ => p) S * born (ledger S) 1 (twin j₀ T w o)), mul_sum]

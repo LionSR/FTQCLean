@@ -182,7 +182,7 @@ theorem prob_logicalFail_of_spread_le (P : DistProblem C O Q) (τ : C → Q → 
     (hw : IsLocalStochastic w fun _ => p) {κ : Finset Loc → X → ℝ} (hκ0 : ∀ ω x, 0 ≤ κ ω x)
     (hκ1 : ∀ ω, ∑ x, κ ω x = 1) (vec : Finset Loc → X → ExtLoc Q C S T → F2)
     (sp : Loc → Finset (Bit Q C T))
-    (hsp : ∀ ω x, F2.support (bitVec P.H τ (vec ω x)) ⊆ eventFaultPath sp ω) {m K : ℕ}
+    (hsp : ∀ ω x, F2.support (bitVec P.H τ (vec ω x)) ⊆ ω.biUnion sp) {m K : ℕ}
     (hm0 : 0 < m) (hm : ∀ l, #(sp l) ≤ m) (hK : ∀ b, #(univ.filter fun l => b ∈ sp l) ≤ K)
     (hp0 : 0 ≤ p) (hp1 : (K : ℝ) * p ≤ 1)
     (hr : 2 * Real.exp 1 * (((r + 1) * max c 2 : ℕ) : ℝ) * Real.sqrt (spRate K m p) < 1) :
@@ -433,7 +433,7 @@ theorem exists_of_mem_support_bitVec_secVec [Fintype A] [Fintype B] {HA : Matrix
     {HB : Matrix B Q F2} {τB : B → Q → Fin S} {f : SecLoc Q A B S T → F2 × F2}
     {b : Bit Q A T} (hb : b ∈ F2.support (bitVec HA τA (secVec HA τA HB τB f))) :
     ∃ l, f l ≠ 0 ∧ b ∈ secSpread HA τA HB τB l := by
-  obtain ⟨v, hv, hbv⟩ := mem_eventFaultPath.mp (support_bitVec_subset HA τA _ hb)
+  obtain ⟨v, hv, hbv⟩ := mem_biUnion.mp (support_bitVec_subset HA τA _ hb)
   rw [F2.mem_support] at hv
   obtain ⟨l, hl, hvl⟩ := exists_of_secVec_ne_zero hv
   exact ⟨l, hl, mem_biUnion.mpr ⟨v, hvl, hbv⟩⟩
@@ -726,10 +726,10 @@ theorem support_phase_subset [Fintype Cp] [Fintype Cb] [DecidableEq Cp] (Hp : Ma
     Cp → Q → Fin S) (Hb : Matrix Cb Q F2)
     (τb : Cb → Q → Fin S) (g : CSSLoc Q Cp Cb S T → Pauli2) :
     F2.support (bitVec Hp τp (phaseVec Hp τp Hb τb g)) ⊆
-      eventFaultPath (phaseSpread Hp τp Hb τb) (univ.filter fun l => g l ≠ 0) := by
+      (univ.filter fun l => g l ≠ 0).biUnion (phaseSpread Hp τp Hb τb) := by
   intro b hb
   obtain ⟨l, hl, hbl⟩ := exists_of_mem_support_bitVec_secVec hb
-  refine mem_eventFaultPath.mpr ⟨l, mem_filter.mpr ⟨mem_univ _, fun h => hl ?_⟩, hbl⟩
+  refine mem_biUnion.mpr ⟨l, mem_filter.mpr ⟨mem_univ _, fun h => hl ?_⟩, hbl⟩
   simp [phaseErr, h]
 
 /-- **Every flipped bit-sector bit is in the bit spread of an erroneous location.** -/
@@ -737,10 +737,10 @@ theorem support_bit_subset [Fintype Cp] [Fintype Cb] [DecidableEq Cb] (Hp : Matr
     Cp → Q → Fin S) (Hb : Matrix Cb Q F2)
     (τb : Cb → Q → Fin S) (g : CSSLoc Q Cp Cb S T → Pauli2) :
     F2.support (bitVec Hb τb (bitSecVec Hp τp Hb τb g)) ⊆
-      eventFaultPath (bitSpread Hp τp Hb τb) (univ.filter fun l => g l ≠ 0) := by
+      (univ.filter fun l => g l ≠ 0).biUnion (bitSpread Hp τp Hb τb) := by
   intro b hb
   obtain ⟨l, hl, hbl⟩ := exists_of_mem_support_bitVec_secVec hb
-  refine mem_eventFaultPath.mpr ⟨swapLoc l, mem_filter.mpr ⟨mem_univ _, fun h => hl ?_⟩, ?_⟩
+  refine mem_biUnion.mpr ⟨swapLoc l, mem_filter.mpr ⟨mem_univ _, fun h => hl ?_⟩, ?_⟩
   · simp [bitErr, h]
   · simpa [bitSpread] using hbl
 
@@ -1059,26 +1059,26 @@ def cssStageSpread (Hp : Matrix Cp Q F2) (τp : Cp → Q → Fin S) (Hb : Matrix
 theorem cssBits_subset (Hp : Matrix Cp Q F2) (τp : Cp → Q → Fin S) (Hb : Matrix Cb Q F2)
     (τb : Cb → Q → Fin S) (g : CSSLoc Q Cp Cb S T → Pauli2) :
     cssBits Hp τp Hb τb g ⊆
-      eventFaultPath (cssSpread Hp τp Hb τb) (univ.filter fun l => g l ≠ 0) := by
+      (univ.filter fun l => g l ≠ 0).biUnion (cssSpread Hp τp Hb τb) := by
   rintro (b | b) hb
   · have hb' := support_phase_subset Hp τp Hb τb g (inl_mem_disjSum.mp hb)
-    obtain ⟨l, hl, hbl⟩ := mem_eventFaultPath.mp hb'
-    exact mem_eventFaultPath.mpr ⟨l, hl, inl_mem_disjSum.mpr hbl⟩
+    obtain ⟨l, hl, hbl⟩ := mem_biUnion.mp hb'
+    exact mem_biUnion.mpr ⟨l, hl, inl_mem_disjSum.mpr hbl⟩
   · have hb' := support_bit_subset Hp τp Hb τb g (inr_mem_disjSum.mp hb)
-    obtain ⟨l, hl, hbl⟩ := mem_eventFaultPath.mp hb'
-    exact mem_eventFaultPath.mpr ⟨l, hl, inr_mem_disjSum.mpr hbl⟩
+    obtain ⟨l, hl, hbl⟩ := mem_biUnion.mp hb'
+    exact mem_biUnion.mpr ⟨l, hl, inr_mem_disjSum.mpr hbl⟩
 
 theorem cssStageBits_subset (Hp : Matrix Cp Q F2) (τp : Cp → Q → Fin S) (Hb : Matrix Cb Q F2)
     (τb : Cb → Q → Fin S) (ω : Finset (Σ _ : Fin N, CSSLoc Q Cp Cb S T))
     (e : (Σ _ : Fin N, CSSLoc Q Cp Cb S T) → Pauli2) :
-    cssStageBits Hp τp Hb τb ω e ⊆ eventFaultPath (cssStageSpread Hp τp Hb τb) ω := by
+    cssStageBits Hp τp Hb τb ω e ⊆ ω.biUnion (cssStageSpread Hp τp Hb τb) := by
   rintro ⟨k, b⟩ hb
   have hb' : b ∈ cssBits Hp τp Hb τb (stageReal ω e k) := by simpa [cssStageBits] using hb
-  obtain ⟨l, hl, hbl⟩ := mem_eventFaultPath.mp (cssBits_subset Hp τp Hb τb _ hb')
+  obtain ⟨l, hl, hbl⟩ := mem_biUnion.mp (cssBits_subset Hp τp Hb τb _ hb')
   have hlω : (⟨k, l⟩ : Σ _ : Fin N, CSSLoc Q Cp Cb S T) ∈ ω := by
     by_contra h
     exact (mem_filter.mp hl).2 (by simp [stageReal, h])
-  exact mem_eventFaultPath.mpr ⟨⟨k, l⟩, hlω, mem_map.mpr ⟨b, hbl, rfl⟩⟩
+  exact mem_biUnion.mpr ⟨⟨k, l⟩, hlω, mem_map.mpr ⟨b, hbl, rfl⟩⟩
 
 theorem card_cssStageSpread_le {Hp : Matrix Cp Q F2} {Hb : Matrix Cb Q F2} {r c : ℕ}
     (hrowp : ∀ j, hammingNorm (Hp.row j) ≤ r) (hcolp : ∀ q, hammingNorm (Hp.col q) ≤ c)

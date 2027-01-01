@@ -342,7 +342,10 @@ theorem regM_mulVec_phiT {k : ℕ} (g : Fin k → RGate ι) (φ : (ι → F2) �
   funext u
   have h1 : clr (Sum.inl : ι → ι ⊕ Fin k) u ∘ Sum.inl = 0 := funext fun q => by simp [clr]
   have h2 : ∀ i, clr (Sum.inl : ι → ι ⊕ Fin k) u (.inr i) = u (.inr i) := fun i => by simp [clr]
-  have h3 : ket0 (fun q => clr (Sum.inl : ι → ι ⊕ Fin k) u (.inl q)) = 1 := ite_eq_left h1
+  have h3 : (Pi.single 0 1 : (ι → F2) → ℂ)
+      (fun q => clr (Sum.inl : ι → ι ⊕ Fin k) u (.inl q)) = 1 := by
+    rw [Pi.single_apply]
+    exact ite_eq_left h1
   rw [regM_mulVec, phiT_tQ, Pi.smul_apply, smul_eq_mul]
   simp only [psi0, MagicRealize.pst, h2, h3, Function.comp_def]
   ring
@@ -485,11 +488,11 @@ theorem wordIn_norm (gl : List (RGate ι)) (o : ι → F2) :
 
 /-- **The input `|0…0⟩` as a superposition of the inputs `wordIn`**: the amplitudes are those of the
 state of the word. -/
-theorem ket0_eq_sum (gl : List (RGate ι)) : ket0 = ∑ o, wordVec gl o • wordIn gl o := by
-  have h1 : wordVec gl = wordMat gl *ᵥ ket0 := by
+theorem ket0_eq_sum (gl : List (RGate ι)) : (Pi.single 0 1) = ∑ o, wordVec gl o • wordIn gl o := by
+  have h1 : wordVec gl = wordMat gl *ᵥ (Pi.single 0 1) := by
     rw [wordVec, foldl_finRange_get, ← prod_reverse_mulVec]
     rfl
-  have h2 : (wordMat gl)ᴴ *ᵥ wordVec gl = ket0 := by
+  have h2 : (wordMat gl)ᴴ *ᵥ wordVec gl = (Pi.single 0 1) := by
     rw [h1, mulVec_mulVec, ← star_eq_conjTranspose,
       Matrix.mem_unitaryGroup_iff'.1 (wordMat_mem_unitaryGroup gl), one_mulVec]
   have h3 : wordVec gl = ∑ o, wordVec gl o • (Pi.single o 1 : (ι → F2) → ℂ) := by
@@ -498,8 +501,8 @@ theorem ket0_eq_sum (gl : List (RGate ι)) : ket0 = ∑ o, wordVec gl o • word
   conv_lhs => rw [← h2, h3, mulVec_sum]
   exact sum_congr rfl fun o _ => mulVec_smul _ _ _
 
-theorem ket0_norm : star (ket0 : (ι → F2) → ℂ) ⬝ᵥ ket0 = 1 := by
-  simp [dotProduct, ket0]
+theorem ket0_norm : star (Pi.single 0 1 : (ι → F2) → ℂ) ⬝ᵥ (Pi.single 0 1) = 1 := by
+  simp [dotProduct, Pi.single_apply]
 
 open Classical in
 /-- The final states whose memory shows the outcome `o`. -/

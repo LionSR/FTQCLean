@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.RingParity
 import FTQCLean.Stabilizer.HashingBound
 import FTQCLean.Crypto.BB84Classical
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -41,30 +42,26 @@ open Finset
 
 namespace DKLPHashing
 
-/-- One bit flipped with probability `p` (DKLP §4.1, the independent `X` or `Z` flip). -/
-noncomputable def bitDist (p : ℝ) (b : F2) : ℝ :=
-  if b = 0 then 1 - p else p
-
 /-- Independent `X` and `Z` flips, each with probability `p` (DKLP §4.1 and §4.6): the class
 `(x, z)` has probability `P(x) P(z)`. -/
 noncomputable def xzDist (p : ℝ) (a : F2 × F2) : ℝ :=
-  bitDist p a.1 * bitDist p a.2
+  RingParity.bitWeight p a.1 * RingParity.bitWeight p a.2
 
 /-- The law `xzDist p` sums to one (DKLP §4.6). -/
 theorem sum_xzDist (p : ℝ) : ∑ a, xzDist p a = 1 := by
-  simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
+  simp only [xzDist, RingParity.bitWeight, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
     ↓reduceIte]
   ring
 
 /-- The law `xzDist p` is nonnegative for `0 ≤ p ≤ 1` (DKLP §4.6). -/
 theorem xzDist_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a : F2 × F2) : 0 ≤ xzDist p a := by
-  unfold xzDist bitDist
+  unfold xzDist RingParity.bitWeight
   split_ifs <;> nlinarith
 
 /-- **The entropy of independent `X` and `Z` flips is `2 h(p)`** (DKLP §4.6, the `2 H₂(p)` of
 the rate, in natural units). -/
 theorem entropy_xzDist (p : ℝ) : DiscreteEntropy.H (xzDist p) = 2 * Real.binEntropy p := by
-  simp only [DiscreteEntropy.H, xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq,
+  simp only [DiscreteEntropy.H, xzDist, RingParity.bitWeight, Fintype.sum_prod_type, F2.sum_eq,
     one_ne_zero, ↓reduceIte, Real.negMulLog_mul]
   rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   ring
@@ -123,14 +120,14 @@ theorem sum_not_isTypical_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {t : ℕ}
     ∑ v : Symp G F2, (if BB84.IsTypical t v then 0 else StabCode.iidPauli (xzDist p) v) ≤
       2 * (Fintype.card G * (p * (1 - p)) / (t + 1 - p * Fintype.card G) ^ 2) := by
   have hX := sum_weight_gt_le (G := G) Prod.fst hp0 hp1
-    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
+    (by simp only [xzDist, RingParity.bitWeight, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
       ↓reduceIte, ZMod.val_zero, ZMod.val_one]; push_cast; ring)
-    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
+    (by simp only [xzDist, RingParity.bitWeight, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
       ↓reduceIte, ZMod.val_zero, ZMod.val_one]; push_cast; ring) ht
   have hZ := sum_weight_gt_le (G := G) Prod.snd hp0 hp1
-    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
+    (by simp only [xzDist, RingParity.bitWeight, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
       ↓reduceIte, ZMod.val_zero, ZMod.val_one]; push_cast; ring)
-    (by simp only [xzDist, bitDist, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
+    (by simp only [xzDist, RingParity.bitWeight, Fintype.sum_prod_type, F2.sum_eq, one_ne_zero,
       ↓reduceIte, ZMod.val_zero, ZMod.val_one]; push_cast; ring) ht
   rw [← Equiv.sum_comp StabCode.sympEquivPi.symm] at ⊢
   rw [two_mul]

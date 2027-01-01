@@ -55,19 +55,22 @@ open EntropyFresh DephasingStorage DephasingStorageQudit PauliThreeWeightDecay
 section PauliBasis
 
 /-- The three traceless Pauli matrices indexed by `Fin 3`: `0 ↦ X`, `1 ↦ Y`, `2 ↦ Z`. -/
-noncomputable def pauliVec : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ := ![pX, pY, pZ]
+noncomputable def pauliVec : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=
+    ![FinTwo.pauliX, FinTwo.pauliY, FinTwo.pauliZ]
 
 theorem pauliVec_herm (i : Fin 3) : (pauliVec i).IsHermitian := by
   fin_cases i <;> simp [pauliVec, pX_herm, pY_herm, pZ_herm]
 
 theorem trace_pauliVec (i : Fin 3) : (pauliVec i).trace = 0 := by
   fin_cases i <;>
-    simp [pauliVec, pX_eq, pY_eq, pZ_eq, Matrix.trace, Matrix.diag, Fin.sum_univ_two]
+    simp [pauliVec, FinTwo.pauliX_eq, FinTwo.pauliY_eq, FinTwo.pauliZ_eq, Matrix.trace, Matrix.diag,
+      Fin.sum_univ_two]
 
 theorem trace_pauliVec_mul (i j : Fin 3) :
     (pauliVec i * pauliVec j).trace = if i = j then 2 else 0 := by
   fin_cases i <;> fin_cases j <;>
-    simp [pauliVec, pX_eq, pY_eq, pZ_eq, Matrix.trace, Matrix.diag, Matrix.mul_apply,
+    simp [pauliVec, FinTwo.pauliX_eq, FinTwo.pauliY_eq, FinTwo.pauliZ_eq, Matrix.trace, Matrix.diag,
+      Matrix.mul_apply,
       Fin.sum_univ_two] <;> ring
 
 /-- Every `2 × 2` complex matrix expands in the orthogonal basis `{I, X, Y, Z}`. -/
@@ -77,7 +80,8 @@ theorem matrix_fin2_pauli_decomp (M : Matrix (Fin 2) (Fin 2) ℂ) :
   ext a b
   rw [Fin.sum_univ_three]
   fin_cases a <;> fin_cases b <;>
-    simp [pauliVec, pX_eq, pY_eq, pZ_eq, Matrix.trace, Matrix.diag, Matrix.mul_apply,
+    simp [pauliVec, FinTwo.pauliX_eq, FinTwo.pauliY_eq, FinTwo.pauliZ_eq, Matrix.trace, Matrix.diag,
+      Matrix.mul_apply,
       Fin.sum_univ_two] <;> ring_nf <;> simp [Complex.I_sq] <;> ring
 
 end PauliBasis
@@ -141,7 +145,8 @@ private theorem uZ_adjoint_pauli {ch sh c s : ℝ} (h1 : ch ^ 2 + sh ^ 2 = 1)
   ext a b
   rw [Fin.sum_univ_three]
   fin_cases j <;> fin_cases a <;> fin_cases b <;> apply Complex.ext <;>
-    simp [uZ, rotZ, pauliVec, pX_eq, pY_eq, pZ_eq, Matrix.mul_apply, Matrix.conjTranspose_apply,
+    simp [uZ, rotZ, pauliVec, FinTwo.pauliX_eq, FinTwo.pauliY_eq, FinTwo.pauliZ_eq,
+      Matrix.mul_apply, Matrix.conjTranspose_apply,
       Fin.sum_univ_two] <;>
     nlinarith
 
@@ -152,7 +157,8 @@ private theorem uY_adjoint_pauli {ch sh c s : ℝ} (h1 : ch ^ 2 + sh ^ 2 = 1)
   ext a b
   rw [Fin.sum_univ_three]
   fin_cases j <;> fin_cases a <;> fin_cases b <;> apply Complex.ext <;>
-    simp [uY, rotY, pauliVec, pX_eq, pY_eq, pZ_eq, Matrix.mul_apply, Matrix.conjTranspose_apply,
+    simp [uY, rotY, pauliVec, FinTwo.pauliX_eq, FinTwo.pauliY_eq, FinTwo.pauliZ_eq,
+      Matrix.mul_apply, Matrix.conjTranspose_apply,
       Fin.sum_univ_two] <;>
     nlinarith
 
@@ -637,7 +643,7 @@ private theorem pauliChannel_weights_nonneg_of_choi {w0 wX wY wZ : ℝ}
       Fin.sum_univ_two, bipartiteBlock_apply, eprMat, Matrix.vecMulVec_apply]
     fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
       apply Complex.ext <;>
-      simp [pX_eq, pY_eq, pZ_eq, eprVec, hsq2] <;> ring
+      simp [FinTwo.pauliX_eq, FinTwo.pauliY_eq, FinTwo.pauliZ_eq, eprVec, hsq2] <;> ring
   refine ⟨?_, ?_, ?_, ?_⟩
   · have h := hbell (fun p => if p.1 = p.2 then 1 else 0)
     simp only [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Fin.sum_univ_two, Pi.star_apply,
@@ -787,15 +793,15 @@ theorem kingRuskai_normalForm
         pauliChannel w0 wX wY wZ (pauliVec j) = (lam j : ℂ) • pauliVec j := by
       intro j
       fin_cases j
-      · change pauliChannel w0 wX wY wZ pX = (lam 0 : ℂ) • pX
+      · change pauliChannel w0 wX wY wZ FinTwo.pauliX = (lam 0 : ℂ) • FinTwo.pauliX
         rw [pauliChannel_pX]; congr 1
         have h : blochX w0 wX wY wZ = lam 0 := by simp [blochX, w0, wX, wY, wZ]; ring
         exact congrArg Complex.ofReal h
-      · change pauliChannel w0 wX wY wZ pY = (lam 1 : ℂ) • pY
+      · change pauliChannel w0 wX wY wZ FinTwo.pauliY = (lam 1 : ℂ) • FinTwo.pauliY
         rw [pauliChannel_pY]; congr 1
         have h : blochY w0 wX wY wZ = lam 1 := by simp [blochY, w0, wX, wY, wZ]; ring
         exact congrArg Complex.ofReal h
-      · change pauliChannel w0 wX wY wZ pZ = (lam 2 : ℂ) • pZ
+      · change pauliChannel w0 wX wY wZ FinTwo.pauliZ = (lam 2 : ℂ) • FinTwo.pauliZ
         rw [pauliChannel_pZ]; congr 1
         have h : blochZ w0 wX wY wZ = lam 2 := by simp [blochZ, w0, wX, wY, wZ]; ring
         exact congrArg Complex.ofReal h
@@ -955,17 +961,17 @@ private theorem unitalQubit_case_unitary
     · have h0 : w0 = 0 := by linarith
       have hY : wY = 0 := by linarith
       have hZ : wZ = 0 := by linarith
-      refine ⟨pX, pX_unitary, LinearMap.ext fun X => ?_⟩
+      refine ⟨FinTwo.pauliX, FinTwo.pauliX_conjTranspose_mul_self, LinearMap.ext fun X => ?_⟩
       simp [pauliChannel_apply, h0, hY, hZ, singleKrausMap_apply]
     · have h0 : w0 = 0 := by linarith
       have hX : wX = 0 := by linarith
       have hZ : wZ = 0 := by linarith
-      refine ⟨pY, pY_unitary, LinearMap.ext fun X => ?_⟩
+      refine ⟨FinTwo.pauliY, FinTwo.pauliY_conjTranspose_mul_self, LinearMap.ext fun X => ?_⟩
       simp [pauliChannel_apply, h0, hX, hZ, singleKrausMap_apply]
     · have h0 : w0 = 0 := by linarith
       have hX : wX = 0 := by linarith
       have hY : wY = 0 := by linarith
-      refine ⟨pZ, pZ_unitary, LinearMap.ext fun X => ?_⟩
+      refine ⟨FinTwo.pauliZ, FinTwo.pauliZ_conjTranspose_mul_self, LinearMap.ext fun X => ?_⟩
       simp [pauliChannel_apply, h0, hX, hY, singleKrausMap_apply]
   obtain ⟨σ, hσ, hPσ⟩ := hP_unit
   let W : Matrix (Fin 2) (Fin 2) ℂ := U * σ * V

@@ -20,7 +20,7 @@ open Finset Matrix SurfaceComputation
 namespace LatticeSurgery.Seam.Parallel.Initialization
 
 open Register.Factory
-open Memory.Extraction (Stamp Plan Reservation atRound frameOrder finalMark single)
+open Memory.Extraction (Stamp xStamp Plan Reservation atRound frameOrder finalMark single)
 open Bell (pa Mask)
 
 namespace Patch
@@ -46,10 +46,8 @@ theorem no_residual : B.residual plus 0 = 0 := by
 
 def last (q : P) : B.Location := Sum.inr q
 
-def pulse : Stamp := ((1, 0), 0)
-
 noncomputable def fired (q : P) :=
-  B.draw (fun _ : Unit => {B.last q}) (fun _ _ => pulse) ()
+  B.draw (fun _ : Unit => {B.last q}) (fun _ _ => xStamp) ()
 
 theorem unaffected (q : P) (i : Fin (Fintype.card P + 1)) :
     atRound (B.fired q) i = atRound (0 : Pulse P X Z) i := by
@@ -64,11 +62,11 @@ theorem unaffected (q : P) (i : Fin (Fintype.card P + 1)) :
 
 theorem mark (q : P) : finalFault (B.fired q) = (Pi.single q 1, 0) := by
   have h (p : P) : finalMark (B.fired q) p = if p = q then (1, 0) else 0 := by
-    have e := B.occurs (fun _ : Unit => {B.last q}) (fun _ _ => pulse) () (B.last p)
+    have e := B.occurs (fun _ : Unit => {B.last q}) (fun _ _ => xStamp) () (B.last p)
     change B.fired q (.inl (Fin.last _, p)) single = _ at e
     rw [finalMark, e]
     have inj : Function.Injective B.last := Sum.inr_injective
-    by_cases hp : p = q <;> simp [inj.eq_iff, hp, pulse]
+    by_cases hp : p = q <;> simp [inj.eq_iff, hp, xStamp]
   apply Prod.ext <;> funext p <;> by_cases hp : p = q <;> simp [finalFault, h, hp]
 
 theorem final_act (q : P) (r : Tape P X Z) :

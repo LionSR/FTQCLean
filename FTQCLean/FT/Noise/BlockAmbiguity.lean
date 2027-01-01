@@ -47,14 +47,14 @@ variable (p : X → ℝ) (G : B × I → Finset X)
 include hd hr in
 theorem mean_sample (f : (B → Finset I) → ℝ) :
     ∑ S, f (sample G S) * faultWeight p S =
-      ∑ x : B → Finset I, weight (fun _ => faultWeight (fun _ => q)) x * f x := by
+      ∑ x : B → Finset I, productWeight (fun _ => faultWeight (fun _ => q)) x * f x := by
   unfold sample
-  rw [← sum_mul_mapLaw (faultWeight p) (hitBlocks G) (fun U => f (splitBlocks U)),
+  rw [← sum_mul_fiberWeight (hitBlocks G) (faultWeight p) (fun U => f (splitBlocks U)),
     hitBlocks_law p G hd, funext hr]
   refine Fintype.sum_equiv splitBlocks _ _ fun U => ?_
   rw [mul_comm]
   congr 1
-  simp [weight, faultWeight_eq_prod, Fintype.prod_prod_type, splitBlocks]
+  simp [productWeight, faultWeight_eq_prod, Fintype.prod_prod_type, splitBlocks]
 
 include hd hr in
 /-- **Independent block obstruction.** Any predicate which holds on
@@ -96,12 +96,12 @@ theorem full_sample :
     unfold w
     rw [sum_faultWeight]
     simp [faultWeight_eq_pow]
-  have e (x : B → Finset I) : weight (fun _ => w) x * f x = ∏ b, v (x b) := by
-    unfold weight f
+  have e (x : B → Finset I) : productWeight (fun _ => w) x * f x = ∏ b, v (x b) := by
+    unfold productWeight f
     rw [← prod_mul_distrib]
     exact prod_congr rfl fun b _ => by simp [v, mul_ite]
   have h := mean_sample p G hd q hr f
-  change _ = ∑ x : B → Finset I, weight (fun _ => w) x * f x at h
+  change _ = ∑ x : B → Finset I, productWeight (fun _ => w) x * f x at h
   simp_rw [e] at h
   rw [← Fintype.prod_sum, prod_const, card_univ, hv] at h
   have eq (S) : f (sample G S) * faultWeight p S =

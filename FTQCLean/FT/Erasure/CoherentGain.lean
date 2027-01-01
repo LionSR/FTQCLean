@@ -126,9 +126,9 @@ theorem outCohInfo_eq (ψ : (ι → F2) × R → ℂ)
     (ht : (vecMulVec ψ (star ψ)).trace = 1) :
     outCohInfo (channel Y u) (vecMulVec ψ (star ψ)) =
       inputInfo Y u (ptrR (vecMulVec ψ (star ψ))) := by
-  have hpos (E) : 0 ≤ weight Y u E := sum_nonneg fun t _ => hp t
+  have hpos (E) : 0 ≤ fiberWeight Y u E := sum_nonneg fun t _ => hp t
   rw [outCohInfo, refCondEntropy_blockExt_flagged hpos (channel_map_weight Y hp)
-    (posSemidef_vecMulVec_self_star ψ) ht, sum_weight, inputInfo, ← sum_neg_distrib]
+    (posSemidef_vecMulVec_self_star ψ) ht, sum_fiberWeight_mul, inputInfo, ← sum_neg_distrib]
   refine sum_congr rfl fun t _ => ?_
   rw [← mul_neg]
   exact congrArg (u t * ·) (outCohInfo_traceOut (X := fun _ => F2) (Y t) ψ)

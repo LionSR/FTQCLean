@@ -41,12 +41,9 @@ open SeamReadout
 
 variable (m : ℕ)
 
-/-- The inherited checks of the two patches. -/
-abbrev Old (m : ℕ) : Type := (Fin m × Fin (m + 1)) ⊕ (Fin m × Fin (m + 1))
-
 /-- The rows of vertex checks of the merged patch: rows `0, …, m - 1` are the checks of the top
 patch, row `m` the seam, rows `m + 1, …, 2 m` the checks of the bottom patch. -/
-def rowEquiv : Fin (2 * m + 1) × Fin (m + 1) ≃ Old m ⊕ Fin (m + 1) where
+def rowEquiv : Fin (2 * m + 1) × Fin (m + 1) ≃ SurfaceMergeXCheck m ⊕ Fin (m + 1) where
   toFun x :=
     if h : x.1.val < m then .inl (.inl (⟨x.1.val, h⟩, x.2))
     else if h' : x.1.val = m then .inr x.2
@@ -128,7 +125,7 @@ theorem roughHX_apply (x : Fin (2 * m + 1) × Fin (m + 1)) (q : RoughQubit m) :
 
 /-- A vertex of the decoding graph from an end: a check, or the site's boundary half-edge. -/
 def vtx (e : Option (Fin (2 * m + 1) × Fin (m + 1))) (q : RoughQubit m) :
-    (Old m ⊕ Fin (m + 1)) ⊕ RoughQubit m :=
+    (SurfaceMergeXCheck m ⊕ Fin (m + 1)) ⊕ RoughQubit m :=
   e.elim (.inr q) fun x => .inl (rowEquiv m x)
 
 theorem vtx_eq_inl_iff (e : Option (Fin (2 * m + 1) × Fin (m + 1))) (q : RoughQubit m)
@@ -213,7 +210,7 @@ def graph : Graph (model m) where
 
 /-- With `T = m` the spacetime graph of the merge has at most `6 (m + 1)³` links. -/
 theorem card_lab_le :
-    Fintype.card (Lab (RoughQubit m) (Fin (m + 1)) (Old m) m) ≤ 6 * (m + 1) ^ 3 := by
+    Fintype.card (Lab (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) m) ≤ 6 * (m + 1) ^ 3 := by
   rw [card_lab]
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
   have : (2 * m + 2) * (m + 1) + (2 * m + 1) * m + (m * (m + 1) + m * (m + 1) + (m + 1)) ≤
@@ -236,11 +233,12 @@ of the spacetime decoding graph embedded at distinct locations of `R`, each faul
 run's history (`links (h ω)`) a faulty location, and the event `E` forcing the minimum-cost
 decoder `decode` to announce the wrong eigenvalue of `X̄_top X̄_bottom`. Structural data only. -/
 def IsMergeXX (path : Ω → Finset Loc) (R : Finset Loc) (E : Ω → Prop) (d : ℕ) : Prop :=
-  1 ≤ d ∧ ∃ (emb : Lab (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (Old (d - 1)) (d - 1) ↪ Loc)
-    (h : Ω → History (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (Old (d - 1)) (d - 1))
+  1 ≤ d ∧ ∃ (emb : Lab (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (SurfaceMergeXCheck (d - 1)) (d - 1) ↪
+      Loc)
+    (h : Ω → History (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (SurfaceMergeXCheck (d - 1)) (d - 1))
     (s : Ω → Fin (d - 1 + 1) → F2),
     univ.map emb ⊆ R ∧ (∀ ω, (links (h ω)).map emb ⊆ path ω) ∧
-      ∀ ω, E ω → decode (model (d - 1)) (tape (model (d - 1)) (h ω) (s ω)) ≠ bit (s ω)
+      ∀ ω, E ω → decode (model (d - 1)) (tape (model (d - 1)) (h ω) (s ω)) ≠ F2.parity (s ω)
 
 /-- **The `X̄ X̄` merge is witnessed with the uniform gadget bound** for `Δ ≥ 2` and `c ≥ 12`
 (DKLP §5.2–5.3 on the decoding graph of the merge, `RoughSeam.graph`; distance
@@ -260,12 +258,14 @@ theorem IsMergeXX.witnessed {R : Finset Loc} {E : Ω → Prop} {d Δ : ℕ} {c p
   rw [hmin] at w
   refine w.mono hR hE ?_
   refine walkBound_le_uniformBound (by positivity) ?_ (by norm_num) h5 (by omega) hd hr
-  have h6 : (Fintype.card (Lab (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (Old (d - 1)) (d - 1)) : ℝ)
+  have h6 : (Fintype.card (Lab (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (SurfaceMergeXCheck (d - 1))
+      (d - 1)) : ℝ)
       ≤ 6 * (d : ℝ) ^ 3 := by
     have e : ((d - 1 + 1 : ℕ) : ℝ) = d := by rw [Nat.sub_add_cancel hd]
     calc _ ≤ ((6 * (d - 1 + 1) ^ 3 : ℕ) : ℝ) := by exact_mod_cast card_lab_le (d - 1)
       _ = 6 * (d : ℝ) ^ 3 := by rw [Nat.cast_mul, Nat.cast_pow, e]; norm_num
-  calc 2 * (Fintype.card (Lab (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (Old (d - 1)) (d - 1)) : ℝ)
+  calc 2 * (Fintype.card (Lab (RoughQubit (d - 1)) (Fin (d - 1 + 1)) (SurfaceMergeXCheck (d - 1))
+      (d - 1)) : ℝ)
       ≤ 12 * (d : ℝ) ^ 3 := by linarith
     _ ≤ c * (d : ℝ) ^ 3 := by gcongr
 

@@ -52,7 +52,7 @@ theorem uniform_threshold :
           (L : FaultLabels Ω K r n k) (x : Logical.Bits n),
           (∀ ω : Ω, Scheduled path L x hn hk P ω) ∧
           ∀ (μ : Ω → ℝ) (p : Location K r n k → ℝ),
-            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p →
+            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) p →
             (∀ l, p l ≤ rate) →
             let actual := output path L x hn hk P μ
             let ideal := P.law (Logical.ket x)

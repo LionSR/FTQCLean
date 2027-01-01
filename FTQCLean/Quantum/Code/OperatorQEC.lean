@@ -43,7 +43,7 @@ says that every `Uᴴ Eᴴ F U` commutes with all `A ⊗ 1`
 
 ## Main definitions
 
-* `OperatorQEC.tensorVec ψ φ`: the product vector `ψ ⊗ φ` of `ℂ^a ⊗ ℂ^b`.
+* `Matrix.kronVec ψ φ`: the product vector `ψ ⊗ φ` of `ℂ^a ⊗ ℂ^b`.
 * `OperatorQEC.gaugeSlice a φ`: the operator `ψ ↦ ψ ⊗ φ` from `ℂ^a` to `ℂ^a ⊗ ℂ^b`.
 * `OperatorQEC.traceGauge X`: the partial trace over the gauge factor `B`.
 * `OperatorQEC.OQECCondition U 𝓔`: the operator QEC condition `Uᴴ Eᴴ F U = 1 ⊗ g`.
@@ -93,10 +93,6 @@ variable {n m a b : Type} [Fintype n] [Fintype m] [Fintype a] [Fintype b] [Decid
 
 /-! ### Product vectors, gauge slices and the partial trace over the gauge -/
 
-/-- The product vector `ψ ⊗ φ` of `ℂ^a ⊗ ℂ^b`. -/
-def tensorVec (ψ : a → ℂ) (φ : b → ℂ) : a × b → ℂ :=
-  fun p ↦ ψ p.1 * φ p.2
-
 variable (a) in
 /-- The *gauge slice* `ψ ↦ ψ ⊗ φ`, an operator from the logical system `ℂ^a` to `ℂ^a ⊗ ℂ^b`.
 For a unit vector `φ` it is an isometry. -/
@@ -108,9 +104,9 @@ def traceGauge (X : Matrix (a × b) (a × b) ℂ) : Matrix a a ℂ :=
   Matrix.of fun i i' ↦ ∑ k, X (i, k) (i', k)
 
 omit [Fintype b] [DecidableEq b] in
-theorem gaugeSlice_mulVec (φ : b → ℂ) (ψ : a → ℂ) : gaugeSlice a φ *ᵥ ψ = tensorVec ψ φ := by
+theorem gaugeSlice_mulVec (φ : b → ℂ) (ψ : a → ℂ) : gaugeSlice a φ *ᵥ ψ = kronVec ψ φ := by
   funext p
-  simp [gaugeSlice, mulVec, dotProduct, tensorVec, mul_comm]
+  simp [gaugeSlice, mulVec, dotProduct, kronVec, mul_comm]
 
 omit [Fintype a] [Fintype b] in
 theorem gaugeSlice_single_apply (k : b) (p : a × b) (i : a) :
@@ -179,11 +175,11 @@ theorem traceGauge_kronecker (ρ : Matrix a a ℂ) (σ : Matrix b b ℂ) :
 
 omit [Fintype a] [DecidableEq a] [DecidableEq b] in
 /-- The partial trace over the gauge of the projector onto `ψ ⊗ φ` is `‖φ‖² |ψ⟩⟨ψ|`. -/
-theorem traceGauge_vecMulVec_tensorVec (ψ : a → ℂ) (φ : b → ℂ) :
-    traceGauge (vecMulVec (tensorVec ψ φ) (star (tensorVec ψ φ))) =
+theorem traceGauge_vecMulVec_kronVec (ψ : a → ℂ) (φ : b → ℂ) :
+    traceGauge (vecMulVec (kronVec ψ φ) (star (kronVec ψ φ))) =
       (star φ ⬝ᵥ φ) • vecMulVec ψ (star ψ) := by
   ext i i'
-  simp only [traceGauge, Matrix.of_apply, vecMulVec_apply, tensorVec, Pi.star_apply, star_mul',
+  simp only [traceGauge, Matrix.of_apply, vecMulVec_apply, kronVec, Pi.star_apply, star_mul',
     Matrix.smul_apply, smul_eq_mul, dotProduct, Finset.sum_mul]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   ring
@@ -207,7 +203,7 @@ state `φ` is arbitrary and is discarded by the decoder. For a trivial gauge fac
 def SubsystemDecodes (U : Matrix n (a × b) ℂ) (D : KrausFamily m a)
     (𝓔 : Set (Matrix m n ℂ)) : Prop :=
   D.IsTP ∧ ∀ E ∈ 𝓔, ∀ ψ : a → ℂ, ∀ φ : b → ℂ, ∃ c : ℂ,
-    D.map (vecMulVec (E *ᵥ U *ᵥ tensorVec ψ φ) (star (E *ᵥ U *ᵥ tensorVec ψ φ))) =
+    D.map (vecMulVec (E *ᵥ U *ᵥ kronVec ψ φ) (star (E *ᵥ U *ᵥ kronVec ψ φ))) =
       c • vecMulVec ψ (star ψ)
 
 /-- The subsystem `A` of the encoder `U` is **correctable** against `𝓔`: some channel decodes
@@ -493,7 +489,7 @@ theorem exists_recovery_iff_oqec [Nonempty a] [Nonempty b] [DecidableEq n] (hU :
   · rintro ⟨D, hD, hrec⟩
     refine SubsystemDecodes.oqecCondition (D := D) ⟨hD, ?_⟩
     rintro _ ⟨i, rfl⟩ ψ φ
-    set v := tensorVec ψ φ
+    set v := kronVec ψ φ
     let w : N.Index × D.Index → a → ℂ := fun q ↦ (D.op q.2 * N.op q.1 * U) *ᵥ v
     have hexp : D.map (N.map (U * vecMulVec v (star v) * Uᴴ)) =
         ∑ q, vecMulVec (w q) (star (w q)) := by
@@ -504,7 +500,7 @@ theorem exists_recovery_iff_oqec [Nonempty a] [Nonempty b] [DecidableEq n] (hU :
       rw [vecMulVec_mulVec_star]
       simp only [conjTranspose_mul, Matrix.mul_assoc]
     have key := hrec (vecMulVec v (star v))
-    rw [hexp, traceGauge_vecMulVec_tensorVec] at key
+    rw [hexp, traceGauge_vecMulVec_kronVec] at key
     choose α hα using exists_smul_of_sum_vecMulVec_eq key
     refine ⟨∑ j, α (i, j) * star (α (i, j)), ?_⟩
     rw [KrausFamily.map_apply, Finset.sum_smul]

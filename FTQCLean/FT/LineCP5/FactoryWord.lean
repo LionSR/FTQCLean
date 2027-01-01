@@ -176,9 +176,6 @@ noncomputable def wordF : FCirc (ι → F2) where
   rk := Sum.elim (fun _ => 0) fun l => rkL l + 1
   ro f r := BS5Compile.ro g (tau g (fx g f) fun l => r (.inr l))
 
-/-- The register state `|0…0⟩`. -/
-def ket0 (s : ι → F2) : ℂ := if s = 0 then 1 else 0
-
 /-! ### The circuit is well formed -/
 
 omit [Fintype ι] [DecidableEq ι] in
@@ -327,25 +324,23 @@ section Framed
 open BS5Compile (magY dlt fr is2 sD teD kV hatW)
 open MagicRealize (magA pst)
 
-/-- The phase of a frame bit on `|Y⟩` measured in the `Z` basis: `-i` for the frame bit `1`. -/
-noncomputable def cY (b : Bool) : ℂ := if b then -Complex.I else 1
-
-/-- The phase `cY b` has norm one. -/
-theorem norm_cY (b : Bool) : ‖cY b‖ = 1 := by
-  cases b <;> simp [cY]
+/-- The phase `PhaseTower.yPhase b` has norm one. -/
+theorem norm_yPhase (b : Bool) : ‖PhaseTower.yPhase b‖ = 1 := by
+  cases b <;> simp [PhaseTower.yPhase]
 
 /-- **The `Z`-basis gadget on `Z^b |Y⟩`**: on a register in the frame `(x, z)`, the outcome `m`
-acts as the outcome `m ⊕ b` of the gadget on `|Y⟩`, up to the phase `cY b`. -/
+acts as the outcome `m ⊕ b` of the gadget on `|Y⟩`, up to the phase `PhaseTower.yPhase b`. -/
 theorem sZF_fr (q : ι) (m b : Bool) (x z : ι → F2) (φ : (ι → F2) → ℂ) :
     Qubit.onSite q (Matrix.diagonal fun d => magZ false b (F2.ofBool m + d)) *ᵥ fr x z φ =
-      (cY b * magY (F2.ofBool (xor m b) + x q)) • fr x (z + Pi.single q (F2.ofBool (xor m b) + x q))
+      (PhaseTower.yPhase b * magY (F2.ofBool (xor m b) + x q)) • fr x (z
+        + Pi.single q (F2.ofBool (xor m b) + x q))
         (Qubit.onSite q (Matrix.diagonal sD) *ᵥ φ) := by
   refine BS5Compile.diag_fr q _ _ _ _ x z (fun d => ?_) φ
   generalize x q = c
   rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     cases m <;> cases b <;>
-    simp [magZ, magY, sD, cY, show (1 : F2) + 1 = 0 from rfl] <;> ring_nf <;>
+    simp [magZ, magY, sD, PhaseTower.yPhase, show (1 : F2) + 1 = 0 from rfl] <;> ring_nf <;>
     simp [Complex.I_sq]
 
 /-- The kernel of the `X`-type gadget on `Z^b |Y⟩` at the outcome `m` is that on `|Y⟩` at the
@@ -378,7 +373,7 @@ theorem tZF_fr (q : ι) (m b : Bool) (x z : ι → F2) (φ : (ι → F2) → ℂ
 
 /-- The framed magic states are unit vectors. -/
 theorem sum_norm_magZ_sq (kind f : Bool) : ∑ a, ‖magZ kind f a‖ ^ 2 = 1 := by
-  simp only [magZ, norm_mul, CSSTower.norm_sg, one_mul]
+  simp only [magZ, norm_mul, F2.norm_sign, one_mul]
   cases kind
   · exact BS5Compile.sum_norm_magY_sq
   · exact MagicRealize.sum_norm_magA_sq
@@ -405,7 +400,7 @@ open BS5Compile
 /-- The coefficient of the `X`-basis gadget on `|Y⟩` has norm one. -/
 theorem norm_hatW_magY_sq (y : F2) : ‖hatW magY y‖ ^ 2 = 1 := by
   have h := norm_sXc_sq y 0
-  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, CSSTower.norm_sg, one_pow, mul_one] at h
+  rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_is2_sq, F2.norm_sign, one_pow, mul_one] at h
   linarith
 
 /-- **The Hadamard gadget with framed `|Y⟩` ancillas**, the bases chosen on the corrected
@@ -430,8 +425,8 @@ theorem gate_hadF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fi
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Qubit.onSite_mul, Qubit.onSite_mul,
     svs_fr, pst_smul, smul_smul]
   refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-  · simp only [norm_mul, mul_pow, norm_neg, CSSTower.norm_sg, norm_bz_sq, norm_magY_sq, norm_cV_sq,
-      norm_cY, Fin.prod_univ_six]
+  · simp only [norm_mul, mul_pow, norm_neg, F2.norm_sign, norm_bz_sq, norm_magY_sq, norm_cV_sq,
+      norm_yPhase, Fin.prod_univ_six]
     simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
     cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> norm_num
   · intro p hp
@@ -454,7 +449,7 @@ theorem gate_phF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
   rw [dgZ_pst, hY, sZF_fr]
   simp only [pst_smul, smul_smul]
   refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-  · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magY_sq, norm_cY, Fin.prod_univ_six]
+  · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magY_sq, norm_yPhase, Fin.prod_univ_six]
     simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
     cases mm 0 <;> cases mm 2 <;> cases mm 3 <;> cases mm 4 <;> cases mm 5 <;> norm_num
   · intro p hp
@@ -493,7 +488,7 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
     simp only [pst_smul, smul_smul]
     rw [F2.ofBool_xor, add_comm (F2.ofBool (mm 3)), Pi.single_add, ← add_assoc]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-    · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, CSSTower.norm_sg, hatW_magZ,
+    · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, F2.norm_sign, hatW_magZ,
         norm_hatW_magY_sq, norm_is2_sq, one_pow, mul_one, Fin.prod_univ_six]
       simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
       cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> cases mm 5 <;> norm_num
@@ -515,8 +510,8 @@ theorem gate_tgF (q : ι) (i : Fin k) (F : (ι → F2) × (ι → F2)) (fa : Fin
       ring
     rw [hz]
     refine ⟨_, _, ?_, ?_, ?_, rfl⟩
-    · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, norm_magY_sq, norm_cY,
-        CSSTower.norm_sg, Fin.prod_univ_six]
+    · simp only [norm_mul, mul_pow, norm_bz_sq, norm_magA_sq, norm_magY_sq, norm_yPhase,
+        F2.norm_sign, Fin.prod_univ_six]
       simp (config := {decide := true}) only [CTGate.nrm, CTGate.isMeas]
       cases mm 0 <;> cases mm 2 <;> cases mm 4 <;> cases mm 5 <;> norm_num
     · intro p hp
@@ -784,7 +779,8 @@ theorem inVec_wordF_eq_zero (w : (wordF g).S → F2 → ℂ) (q : ι ⊕ Fin k �
 /-- **The input of the word on framed magic states**: the register and the idle ancillas in
 `|0⟩`, the framed magic states on the ancillas of the gates. -/
 theorem inVec_wordF (f : (wordF g).S → Bool) :
-    (wordF g).inVec (fun s => magZ ((wordF g).kind s) (f s)) = pst ket0 (nuInF g (fx g f)) := by
+    (wordF g).inVec (fun s => magZ ((wordF g).kind s) (f s))
+      = pst (Pi.single 0 1) (nuInF g (fx g f)) := by
   funext σ
   have hn : ∀ p : Fin k × Fin 3, (Sum.inr p : ι ⊕ Fin k × Fin 3) ∉ Set.range (wsq g) →
       nuInF g (fx g f) p = dlt 0 := by
@@ -795,7 +791,7 @@ theorem inVec_wordF (f : (wordF g).S → Bool) :
   by_cases hσ : ∀ q, q ∉ Set.range (wsq g) → σ q = 0
   · rw [ite_eq_left (show ∀ q ∉ Set.range (wordF g).sq, σ q = 0 from hσ), mul_one]
     have h0 : (fun q => σ (.inl q)) = 0 := funext fun q => hσ _ (inl_notMem_range_wsq g q)
-    rw [h0, ket0, ite_eq_left rfl, one_mul]
+    rw [h0, Pi.single_apply, ite_eq_left rfl, one_mul]
     have he : ∀ s : WY g ⊕ WA g,
         wsq g s = .inr (Sum.elim (fun p => p.val) (fun p => p.val) s) := by
       rintro (s | s) <;> rfl
@@ -820,7 +816,7 @@ theorem inVec_wordF (f : (wordF g).S → Bool) :
     obtain ⟨q, hq, hσq⟩ := hσ
     rw [ite_eq_right fun h => hσq (h q hq), mul_zero]
     rcases q with q | p
-    · rw [ket0, ite_eq_right fun h => hσq (congrFun h q), zero_mul]
+    · rw [Pi.single_apply, ite_eq_right fun h => hσq (congrFun h q), zero_mul]
     · rw [Finset.prod_eq_zero (Finset.mem_univ p) (by simp [hn p hq, dlt, hσq]), mul_zero]
 
 /-- **The branch `m` of the word on framed magic states**: zero unless the first locations give
@@ -836,7 +832,7 @@ theorem term_wordF (f : (wordF g).S → Bool) (x : ι → F2)
         (if (fun q => F2.ofBool (m (.inr (.inr q)))) + (frF g (fx g f) (fun l => m (.inr l)) k).1 =
           x
           then ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (m (.inr (.inl p))) else 0) else 0) *
-        ‖word g ket0 x‖ ^ 2 := by
+        ‖word g (Pi.single 0 1) x‖ ^ 2 := by
   have hmeas : ∀ i j, (g i).isMeas j →
       qrec (fun _ => false) 0 (wprog g) m (.inr (.inl (i, j))) = m (.inr (.inl (i, j))) :=
     fun i j h => qrec_wprog_gadget g _ m i j h
@@ -864,17 +860,18 @@ theorem term_wordF (f : (wordF g).S → Bool) (x : ι → F2)
           BS5Compile.bas g (tau g (fx g f) fun l => m (.inr l)) :=
         bas_tau_meas g _ fun i j hj => hmeas i j hj
       obtain ⟨C, ν', hC, -, hu, he⟩ := kfold_specF g (fx g f) (fun l => m (.inr l))
-        (fun l => m (.inr l)) (fun _ _ _ => rfl) ket0 k le_rfl
+        (fun l => m (.inr l)) (fun _ _ _ => rfl) (Pi.single 0 1) k le_rfl
       have hk := BS5Compile.krausOf_mulVec g (tau g (fx g f) fun l => m (.inr l))
-        (fun l => m (.inr l)) (pst ket0 (nuInF g (fx g f)))
+        (fun l => m (.inr l)) (pst (Pi.single 0 1) (nuInF g (fx g f)))
       change kprod (BS5Compile.bas g (tau g (fx g f) fun l => m (.inr l))) 0
         (BS5Compile.progG g ++ BS5Compile.progM) (fun l => m (.inr l)) *ᵥ _ = _ at hk
       have hs : ∑ σ, ‖(kprod (BS5Compile.bas g (tau g (fx g f) fun l =>
           qrec (fun _ => false) 0 (wprog g) m (.inr l))) 0 (BS5Compile.progG g ++ BS5Compile.progM)
-            (fun l => m (.inr l)) *ᵥ pst ket0 (nuInF g (fx g f))) σ‖ ^ 2 =
+            (fun l => m (.inr l)) *ᵥ pst (Pi.single 0 1) (nuInF g (fx g f))) σ‖ ^ 2 =
           ∑ s : ι ⊕ Fin k × Fin 3 → F2, ‖(if ∀ q, s (.inl q) = F2.ofBool (m (.inr (.inr q))) then
             (C • pst (fr (frF g (fx g f) (fun l => m (.inr l)) k).1
-              (frF g (fx g f) (fun l => m (.inr l)) k).2 (wv g k ket0)) ν') s else 0)‖ ^ 2 := by
+              (frF g (fx g f) (fun l => m (.inr l)) k).2 (wv g k (Pi.single 0 1))) ν') s else 0)‖ ^
+                2 := by
         rw [hb]
         erw [hk]
         rw [he]
@@ -893,10 +890,10 @@ theorem sum_term_wordF (f : Fin k × Fin 3 → Bool) (x : ι → F2) :
       (if ∀ q, m (.inl q) = false then
         (if (fun q => F2.ofBool (m (.inr (.inr q)))) + (frF g f (fun l => m (.inr l)) k).1 = x
           then ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (m (.inr (.inl p))) else 0) else 0) *
-        ‖word g ket0 x‖ ^ 2 = ‖word g ket0 x‖ ^ 2 := by
+        ‖word g (Pi.single 0 1) x‖ ^ 2 = ‖word g (Pi.single 0 1) x‖ ^ 2 := by
   rw [← Finset.sum_mul, MagicRealize.sum_sumArrow, Finset.sum_eq_single (fun _ => false)]
   · simp only [Sum.elim_inl, Sum.elim_inr, implies_true, ↓reduceIte]
-    exact (congrArg (· * ‖word g ket0 x‖ ^ 2) (sum_weightsF g f x)).trans (one_mul _)
+    exact (congrArg (· * ‖word g (Pi.single 0 1) x‖ ^ 2) (sum_weightsF g f x)).trans (one_mul _)
   · intro u _ hu
     have h : ¬ ∀ q, u q = false := fun h => hu (funext h)
     simp only [Sum.elim_inl, h, ite_false, Finset.sum_const_zero]
@@ -909,7 +906,7 @@ end Framed
 /-- **A word on exact magic states with frame bits** (Gottesman, Section 13.2): when every
 slot holds `Z^f |Y⟩` or `Z^f |A⟩` with the frame bits `f` told to the circuit, the outcome `y`
 has the probability `|⟨y| g_k ⋯ g_1 |0…0⟩|²`. -/
-theorem tol_wordF : (wordF g).Tol (fun B => B = ∅) fun y => ‖word g ket0 y‖ ^ 2 := by
+theorem tol_wordF : (wordF g).Tol (fun B => B = ∅) fun y => ‖word g (Pi.single 0 1) y‖ ^ 2 := by
   rintro B rfl f w hw x
   obtain rfl : w = fun s => magZ ((wordF g).kind s) (f s) :=
     funext fun s => hw s (Finset.notMem_empty s)

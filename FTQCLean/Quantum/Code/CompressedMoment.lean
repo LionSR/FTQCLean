@@ -30,16 +30,13 @@ namespace QCode
 variable {n ι κ : Type*} [Fintype n] [DecidableEq n] [DecidableEq ι]
   {Q : QCode n} {C : κ → Matrix n n ℂ}
 
-private noncomputable abbrev compress (Q : QCode n) (A : Matrix n n ℂ) : Matrix n n ℂ :=
-  Q.projMatrix * A * Q.projMatrix
-
 private theorem hermitian_compress {A : Matrix n n ℂ} (ha : A.IsHermitian) :
     (compress Q A).IsHermitian := by
   simp only [compress, IsHermitian, conjTranspose_mul, ha.eq,
     Submodule.conjTranspose_projMatrix, Matrix.mul_assoc]
 
 private theorem nonneg_compress {A : Matrix n n ℂ} (ha : 0 ≤ A) : 0 ≤ compress Q A := by
-  simpa only [Submodule.conjTranspose_projMatrix] using
+  simpa only [QCode.compress, Submodule.conjTranspose_projMatrix] using
     (ha.posSemidef.mul_mul_conjTranspose_same Q.projMatrix).nonneg
 
 omit [DecidableEq n] in

@@ -29,7 +29,7 @@ open RecoveryCoherentMarkedTarget CompiledRecoveryAttachment
 variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 
 local notation "W" => I → ZMod p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
 local notation "P" => QuditPauli p (RepeatedExtraction.Site I I)

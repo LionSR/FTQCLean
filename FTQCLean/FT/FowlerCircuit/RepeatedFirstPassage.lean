@@ -24,7 +24,7 @@ variable {m T : ℕ} {b : CheckBasis} {p : ℝ} {e : OpRates}
 error probability `p ≤ 0.00173`. -/
 theorem standard_tvDist_firstPassage (hp : 0 ≤ p) (hP : p ≤ 173 / 100000) (hm : 1 ≤ m) :
     tvDist (repeatedLaw (standardRates p) ∅ (repeatedWeightedBlossomDecoder b m T))
-        (delta (some 0)) ≤ 10 * (T + 2) * (m + 1) / (26 / 25) ^ (m + 1) := by
+        (pointDistOn (some 0)) ≤ 10 * (T + 2) * (m + 1) / (26 / 25) ^ (m + 1) := by
   simpa using standard_firstPassage (T := T) (standard_rate b) hp
     (by linarith) (by simpa using hP) hm
 
@@ -34,7 +34,7 @@ theorem full_tvDist_firstPassage (he : e.IsValid)
     (hg : e.gate ≤ 1589 / 1000000) (hi : e.idle ≤ 1589 / 1000000)
     (hq : e.project ≤ 1589 / 1000000) (hp : e.prep ≤ 1589 / 1000000)
     (h0 : e.misread = 0) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e ∅ (repeatedRegionBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e ∅ (repeatedRegionBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (51 / 50) ^ (m + 1) := by
   simpa using region_firstPassage (T := T) (full_rate b) he
     (by constructor <;> push_cast <;> linarith) hm
@@ -43,7 +43,7 @@ theorem full_tvDist_firstPassage (he : e.IsValid)
 `4p/5`, projection and preparation rates `8p/15`. -/
 theorem balanced_tvDist_firstPassage (hp : 0 ≤ p) (hP : p ≤ 178 / 100000) (hm : 1 ≤ m) :
     tvDist (repeatedLaw ⟨p,4 / 5 * p,8 / 15 * p,0,8 / 15 * p⟩ ∅
-        (repeatedRegionBlossomDecoder b m T)) (delta (some 0)) ≤
+        (repeatedRegionBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (21 / 20) ^ (m + 1) := by
   let e : OpRates := ⟨p,4 / 5 * p,8 / 15 * p,0,8 / 15 * p⟩
   have he : e.IsValid := by constructor <;> simp only [e] <;> linarith
@@ -54,7 +54,7 @@ theorem balanced_tvDist_firstPassage (hp : 0 ≤ p) (hP : p ≤ 178 / 100000) (h
 `p/1000`, projection and preparation rates `p/100`. -/
 theorem ionTrap_tvDist_firstPassage (hp : 0 ≤ p) (hP : p ≤ 228 / 100000) (hm : 1 ≤ m) :
     tvDist (repeatedLaw ⟨p,p / 1000,p / 100,0,p / 100⟩ ∅
-        (repeatedRegionBlossomDecoder b m T)) (delta (some 0)) ≤
+        (repeatedRegionBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (51 / 50) ^ (m + 1) := by
   let e : OpRates := ⟨p,p / 1000,p / 100,0,p / 100⟩
   have he : e.IsValid := by constructor <;> simp only [e] <;> linarith
@@ -67,7 +67,7 @@ theorem misreport_tvDist_firstPassage {S : Finset (RepeatedReport b m T)}
     (hg : e.gate ≤ 117 / 100000) (hi : e.idle ≤ 117 / 100000)
     (hM : e.project + e.misread ≤ 117 / 100000) (hP : e.prep ≤ 117 / 100000)
     (he : e.IsValid) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e S (repeatedMisreportBlossomDecoder b m T S)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e S (repeatedMisreportBlossomDecoder b m T S)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (27 / 25) ^ (m + 1) := by
   simpa using misreport_firstPassage (S := S) (misreport_rate b)
     (by simpa using hg) (by simpa using hi) (by simpa using hM) (by simpa using hP) he hm
@@ -77,7 +77,7 @@ and duration give convergence to the ideal outcome. -/
 theorem tendsto_standard_firstPassage (hp : 0 ≤ p) (hP : p ≤ 173 / 100000) :
     Filter.Tendsto
       (fun n => tvDist (repeatedLaw (standardRates p) ∅
-        (repeatedWeightedBlossomDecoder b (n + 1) (n + 1))) (delta (some 0)))
+        (repeatedWeightedBlossomDecoder b (n + 1) (n + 1))) (pointDistOn (some 0)))
       Filter.atTop (nhds 0) :=
   squeeze_zero (fun _ => tvDist_nonneg _ _)
     (fun n => standard_tvDist_firstPassage hp hP (Nat.succ_pos n))

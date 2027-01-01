@@ -100,8 +100,8 @@ theorem native_distribution (h : History) (e : EncoderPaths h) (a : Axis)
     (q : CheckPath (h.check false) (h.check true)) (r : FinishPath a (h.last false))
     (d : Old × Old → ℂ) (f : Flags → ℝ) :
     (∑ x : Old × Old, ∑ s : LowerRecords, ∑ m,
-      PauliHistory.mass (nativeFactory h ((recordEquiv h).symm (x,s)) e a q r m d) *
-        f (flags (select s) m)) = PauliHistory.mass d * f (historyFlags h) := by
+      vecNormSq (nativeFactory h ((recordEquiv h).symm (x,s)) e a q r m d) *
+        f (flags (select s) m)) = vecNormSq d * f (historyFlags h) := by
   let idealPath (_ : Wire) : Gate.ideal.circuit.Index := ⟨(QIC.onsite Gate.ideal.siteOp).index,()⟩
   simpa only [native_factory,branch_eq] using distribution h a idealPath r d f
 

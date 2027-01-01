@@ -14,6 +14,7 @@ qubit changes when the growing piece is extended by one.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Row
@@ -22,7 +23,7 @@ open SurfaceComputation.Window FrameDem
 
 variable {m : ℕ}
 
-def left (m a : ℕ) : RQ m m → F2 :=
+def left (m a : ℕ) : Qubit m m → F2 :=
   Sum.elim (fun q => if q.1.val = 0 ∧ q.2.val < a then 1 else 0) 0
 
 def right (m a : ℕ) := xL m m + left m a
@@ -52,7 +53,7 @@ theorem lengths (a : ℕ) (ha : a ≤ m + 1) :
       have h := mem_range.mp u
       exact mem_map.mpr ⟨⟨j,by omega⟩, mem_filter.mpr ⟨mem_univ _, h⟩, rfl⟩
     rw [← card_map (f := emb), t, card_range]
-  let emb : Fin (m + 1) ↪ RQ m m :=
+  let emb : Fin (m + 1) ↪ Qubit m m :=
     ⟨fun j => .inl (0,j), fun _ _ h => (Prod.mk.inj (Sum.inl.inj h)).2⟩
   have inside (U : Finset (Fin (m + 1))) (i j : Fin (m + 1)) :
       Sum.inl (i,j) ∈ U.map emb ↔ i = 0 ∧ j ∈ U := by

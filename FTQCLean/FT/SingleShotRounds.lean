@@ -42,8 +42,8 @@ errors `D_t`.
 
 ## Main statements
 
-* `SingleShotPerc.isLocalStochastic_push`: the law of a function of local stochastic faults is
-  local stochastic if its superset probabilities are bounded.
+* `SingleShotPerc.isLocalStochastic_fiberWeight`: the law of a function of local stochastic faults
+  is local stochastic if its superset probabilities are bounded.
 * `SingleShotPerc.sum_map_ne_zero_le`: local maps transport local stochastic laws.
 * `SingleShotPerc.physG_add_residG_mem`: the physical residual tracks the representative through
   the gates.
@@ -68,36 +68,18 @@ section Push
 
 variable {Ω V : Type*} [Fintype Ω] [DecidableEq Ω] [Fintype V] [DecidableEq V]
 
-/-- The law of `f Φ` when `Φ` has law `w`. -/
-def push (w : Finset Ω → ℝ) (f : Finset Ω → Finset V) (B : Finset V) : ℝ :=
-  ∑ Φ with f Φ = B, w Φ
-
-omit [DecidableEq Ω] in
-theorem sum_push_filter (w : Finset Ω → ℝ) (f : Finset Ω → Finset V) (P : Finset V → Prop)
-    [DecidablePred P] : ∑ B with P B, push w f B = ∑ Φ with P (f Φ), w Φ := by
-  unfold push
-  calc ∑ B with P B, ∑ Φ with f Φ = B, w Φ
-      = ∑ B with P B, ∑ Φ ∈ (univ.filter fun Φ => P (f Φ)).filter (f · = B), w Φ := by
-        refine sum_congr rfl fun B hB => sum_congr ?_ fun _ _ => rfl
-        ext Φ
-        simp only [mem_filter, mem_univ, true_and, iff_and_self]
-        rintro rfl
-        exact (mem_filter.1 hB).2
-    _ = ∑ Φ with P (f Φ), w Φ :=
-        sum_fiberwise_of_maps_to (fun Φ hΦ => by simpa using hΦ) _
-
 /-- **Laws of functions of local stochastic faults.** If the faults have law `w`, a probability
 distribution, and every `A ⊆ f Φ` has probability at most `∏_{l ∈ A} r l`, then the law of `f Φ`
 is local stochastic with rates `r`. -/
-theorem isLocalStochastic_push {w : Finset Ω → ℝ} {p : Ω → ℝ} (h : IsLocalStochastic w p)
+theorem isLocalStochastic_fiberWeight {w : Finset Ω → ℝ} {p : Ω → ℝ} (h : IsLocalStochastic w p)
     (f : Finset Ω → Finset V) {r : V → ℝ}
     (hr : ∀ A : Finset V, ∑ Φ with A ⊆ f Φ, w Φ ≤ ∏ l ∈ A, r l) :
-    IsLocalStochastic (push w f) r where
+    IsLocalStochastic (fiberWeight f w) r where
   nonneg _ := sum_nonneg fun Φ _ => h.nonneg Φ
   sum_eq_one := by
-    have := sum_push_filter w f fun _ => True
+    have := sum_fiberWeight_filter f w fun _ => True
     simpa [h.sum_eq_one] using this
-  sum_superset_le A := (sum_push_filter w f (A ⊆ ·)).trans_le (hr A)
+  sum_superset_le A := (sum_fiberWeight_filter f w (A ⊆ ·)).trans_le (hr A)
 
 end Push
 
@@ -544,13 +526,13 @@ theorem single_shot_rounds_gates [Finite ι] [DecidableRel (clusterGraph HX G).A
       intro hs A
       rcases A.eq_empty_or_nonempty with rfl | hA
       · simpa using hle1 fun _ => True
-      have hlaw := isLocalStochastic_push h (effG rep L s)
+      have hlaw := isLocalStochastic_fiberWeight h (effG rep L s)
         (sum_effOf_superset_le h hpQ0 hpD0 haσ0 hpQ hpD (fun Φ => L s (residG rep L s Φ))
           (by omega) (hin s (ih (by omega))))
       calc ∑ Φ with ∀ x ∈ A, residG rep L (s + 1) Φ x ≠ 0, w Φ
-          = ∑ B with ∀ x ∈ A, rep B x ≠ 0, push w (effG rep L s) B :=
-            (sum_push_filter w (effG rep L s) fun B => ∀ x ∈ A, rep B x ≠ 0).symm
-        _ ≤ ∑ B with Good HX G (20 * K + 1) B A, push w (effG rep L s) B := by
+          = ∑ B with ∀ x ∈ A, rep B x ≠ 0, fiberWeight (effG rep L s) w B :=
+            (sum_fiberWeight_filter (effG rep L s) w fun B => ∀ x ∈ A, rep B x ≠ 0).symm
+        _ ≤ ∑ B with Good HX G (20 * K + 1) B A, fiberWeight (effG rep L s) w B := by
             refine sum_le_sum_of_subset_of_nonneg (fun B hB => ?_) fun _ _ _ => hlaw.nonneg _
             rw [mem_filter] at hB ⊢
             refine ⟨hB.1, ?_⟩
@@ -564,15 +546,15 @@ theorem single_shot_rounds_gates [Finite ι] [DecidableRel (clusterGraph HX G).A
         _ ≤ ρ ^ #A := pow_bound hq0 hr0 hr hA.card_pos
   refine ⟨rep, fun Φ t' hgood => physG_add_residG_mem hS0 decS L hadd hLmem _ rep
     (fun Ψ hΨ => ((hrep Ψ).1 hΨ).1) Φ t' hgood, fun s hs => ?_, hLS⟩
-  have hlaw := isLocalStochastic_push h (effG rep L s)
+  have hlaw := isLocalStochastic_fiberWeight h (effG rep L s)
     (sum_effOf_superset_le h hpQ0 hpD0 haσ0 hpQ hpD (fun Φ => L s (residG rep L s Φ)) hs
       (hin s (hLS s hs.le)))
-  have hlaw' : IsLocalStochastic (push w (effG rep L s))
+  have hlaw' : IsLocalStochastic (fiberWeight (effG rep L s) w)
       (fun _ => q₀ ^ ((1 + 2 * K) * (1 + Δ))) := hlaw.mono fun l => by
     rcases l with x | k
     · exact hρQ
     · exact hρD
-  rw [← sum_push_filter w (effG rep L s) fun B => ¬ NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t B]
+  rw [← sum_fiberWeight_filter (effG rep L s) w fun B => ¬ NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t B]
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hlaw.nonneg _)
     (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G)
       (M := (1 + 2 * K) * (1 + Δ))

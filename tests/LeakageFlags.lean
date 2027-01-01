@@ -60,7 +60,7 @@ open Classical in
 example {Ω : Type} [Fintype Ω] (A : Ω → FaultAssignment 19 10000000)
     (M : Ω → Finset (Mech 19 10000000)) (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
     (he : ∀ ω, Mechanism.Explains (footprint 10) (A ω) (M ω))
-    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate (1 / 10 ^ 11) (1 / 10 ^ 7))) :
+    (hn : IsLocalStochastic (fiberWeight M w) (rate (1 / 10 ^ 11) (1 / 10 ^ 7))) :
     ∑ ω with RecordFailure (by decide) (A ω)
       (Flags.recover (by decide) (Flags.flags (by decide : 1 ≤ 10) (M ω))), w ω ≤
         1 / 2 ^ 40 := by

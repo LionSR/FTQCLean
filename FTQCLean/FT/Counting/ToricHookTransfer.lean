@@ -360,9 +360,9 @@ theorem prob_logicalFailure_le_dklpTransfer (hL : 2 ≤ L) (cut : Site L) {b : �
   have hz1 : ∀ a b, 1 ≤ z a b := fun a b => one_le_pairFactor dklpEff hf1 a b
   have hG0 : ∀ s, 0 ≤ G s := fun s => zero_le_one.trans (hG1 s)
   have htouch : ∀ s : Location L T,
-      touchRate dklpEff (dklpRate ps qs ph qh) s ≤ ((b ^ edgeCost 1 1 s)⁻¹) ^ 2 := by
+      siteRate dklpEff (dklpRate ps qs ph qh) s ≤ ((b ^ edgeCost 1 1 s)⁻¹) ^ 2 := by
     intro s
-    refine (touchRate_dklp_le hps hqs hph hqh s).trans ?_
+    refine (siteRate_dklp_le hps hqs hph hqh s).trans ?_
     rcases s with _ | _
     · simp only [edgeCost, Sum.elim_inl, pow_one]
       exact htH
@@ -401,7 +401,7 @@ theorem prob_logicalFailure_le_dklpTransfer (hL : 2 ≤ L) (cut : Site L) {b : �
   have bound := sum_le_of_cycle_witness_path linkEnds univ u z g (fun _ => by positivity)
     (fun a b => zero_le_one.trans (hz1 a b)) (fun i _ y => hG1 _) hρ0 hρ
     (Z := 1 + κ / (4 * θ ^ 4)) (by positivity)
-    (fun a b => pairFactor_dklp_le_const hph hκh hκq a b) cert (patternLaw pat W)
+    (fun a b => pairFactor_dklp_le_const hph hκh hκq a b) cert (fiberWeight pat W)
     (fun P => sum_nonneg fun F _ => noise.nonneg F)
     (fun P => logicalFailure cut 1 1 P = true)
     (fun C P => setCost 1 1 C ≤ 2 * setCost 1 1 (C ∩ P)) (L := L) (by omega)
@@ -409,7 +409,7 @@ theorem prob_logicalFailure_le_dklpTransfer (hL : 2 ≤ L) (cut : Site L) {b : �
       obtain ⟨C, cyc, _, _, long, heavy⟩ := exists_polygon_of_logicalFailure hL cut 1 1 bad
       exact ⟨C, subset_univ C, cyc, long.trans (setCost_one_zero_le_card C), heavy⟩)
     (fun C _ l nd hlC adj => by
-      rw [sum_patternLaw pat W (fun P => setCost 1 1 C ≤ 2 * setCost 1 1 (C ∩ P))]
+      rw [sum_fiberWeight_filter pat W (fun P => setCost 1 1 C ≤ 2 * setCost 1 1 (C ∩ P))]
       have h1 := sum_heavy_le_cost_pairs dklpEff card_dklpEff_le noise (edgeCost 1 1) hb htouch
         pat hpat C
       rw [hθc] at h1
@@ -424,7 +424,7 @@ theorem prob_logicalFailure_le_dklpTransfer (hL : 2 ≤ L) (cut : Site L) {b : �
         dklp_hook_share adj) (List.prod_nonneg fun a ha => by
           obtain ⟨i, _, rfl⟩ := List.mem_map.mp ha
           positivity))
-  rw [sum_patternLaw pat W (fun P => logicalFailure cut 1 1 P = true)] at bound
+  rw [sum_fiberWeight_filter pat W (fun P => logicalFailure cut 1 1 P = true)] at bound
   refine bound.trans ?_
   have hΓ : ∑ x, ∑ i ∈ (univ : Finset (Location L T)).filter (fun i => Incident linkEnds i x),
       u i * g i (other linkEnds i x) ≤ 12 * T * L ^ 2 * θ * Γ₀ := by

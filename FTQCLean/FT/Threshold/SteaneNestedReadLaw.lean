@@ -17,6 +17,8 @@ open Steane713.Syndrome.Extraction
 
 namespace Steane713.Syndrome.BareRead.Nested
 
+open Steane713.Ancilla.Preparation.Nested (Words)
+
 private theorem sum_fibers {X Y : Type*} [Fintype X] [Fintype Y]
     (key : X → Y) (w : X → Y → ℝ) (off : ∀ x y, y ≠ key x → w x y = 0)
     (unit : ∀ y, ∑ x, w x y = 1) (f : Y → ℝ) :
@@ -40,19 +42,19 @@ private theorem weight_off (P : Pauli Wire) (m : Word) (b : F2)
 
 private theorem weight_sum (P : Pauli Wire) (b : F2) : ∑ m, weight P m b = 1 := by
   rw [← Equiv.sum_comp (Equiv.addRight P.x) (fun m => weight P m b)]
-  simpa only [weight, Equiv.coe_addRight, add_sub_cancel_right, mass] using bitKet_mass b
+  simpa only [weight, Equiv.coe_addRight, add_sub_cancel_right, vecNormSq] using bitKet_mass b
 
 theorem sum_inner (a : Axis) (v : Seed) (f : Word → ℝ) :
     ∑ m, Complex.normSq (factor a v m) * f (word a v m) = ∑ u, f u := by
-  let w (m : Raw) (u : Word) := ∏ j, weight (inner a v j) (m j) (u j)
-  have off (m : Raw) (u : Word) (ne : u ≠ word a v m) : w m u = 0 := by
+  let w (m : Words) (u : Word) := ∏ j, weight (inner a v j) (m j) (u j)
+  have off (m : Words) (u : Word) (ne : u ≠ word a v m) : w m u = 0 := by
     obtain ⟨j,hj⟩ := Function.ne_iff.mp ne
     exact prod_eq_zero (mem_univ j) (weight_off _ _ _ hj)
   have total (u : Word) : ∑ m, w m u = 1 := by
     unfold w
     rw [← Fintype.prod_sum (fun (j : Wire) (m : Word) => weight (inner a v j) m (u j))]
     simp [weight_sum]
-  have same (m : Raw) : Complex.normSq (factor a v m) = w m (word a v m) := by
+  have same (m : Words) : Complex.normSq (factor a v m) = w m (word a v m) := by
     simp [w, weight, factor, word, rawAmp, Complex.normSq_mul]
   simp only [same]
   exact sum_fibers (word a v) w off total f
@@ -65,7 +67,7 @@ theorem adaptive_read {R : Type*} (a : Axis) (v : Seed) (z : R → F2 → ℂ)
       ∑ b, Complex.normSq (K (b + reported (flips a v)) (slice a z b)) := by
   let f (b : F2) := Complex.normSq (K (b + reported (flips a v)) (slice a z b))
   let g (u : Word) := Complex.normSq (bitKet (parity u) u) * f (parity u)
-  have term (m : Raw) : Complex.normSq (K (display m) (branch a v m z)) =
+  have term (m : Words) : Complex.normSq (K (display m) (branch a v m z)) =
       Complex.normSq (factor a v m) * g (word a v m) := by
     rw [branch_eq, map_smul, smul_eq_mul, Complex.normSq_mul, Complex.normSq_mul, mul_assoc]
     by_cases live : factor a v m * bitKet (parity (word a v m)) (word a v m) ≠ 0

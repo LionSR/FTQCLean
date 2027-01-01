@@ -24,16 +24,16 @@ namespace Toric.Spacetime.Vote
 variable {L T B M : ℕ}
 
 /-- Integrated detector record. -/
-def integrate : (Vertex L M → F2) →ₗ[F2] (Vertex L M → F2) where
+def integrate : (Detector L M → F2) →ₗ[F2] (Detector L M → F2) where
   toFun d x := ∑ t with t.val ≤ x.1.val, d (t,x.2)
   map_add' a b := by funext x; simp [sum_add_distrib]
   map_smul' a b := by funext x; simp [mul_sum]
 
 /-- Consecutive differences, starting at the known initial zero. -/
-def detectors (z : Vertex L M → F2) (x : Vertex L M) : F2 :=
+def detectors (z : Detector L M → F2) (x : Detector L M) : F2 :=
   z x + Fin.cons (α := fun _ => F2) 0 (fun j : Fin M => z (j.castSucc,x.2)) x.1
 
-@[simp] theorem detectors_integrate (d : Vertex L M → F2) : detectors (integrate d) = d := by
+@[simp] theorem detectors_integrate (d : Detector L M → F2) : detectors (integrate d) = d := by
   funext ⟨k,v⟩
   cases k using Fin.cases with
   | zero =>
@@ -56,23 +56,23 @@ def detectors (z : Vertex L M → F2) (x : Vertex L M) : F2 :=
       eq, sum_insert hn, Fin.val_castSucc]
     rw [add_assoc, F2.add_self, add_zero]
 
-def spike (y : Fin M × Site L) : Vertex L M → F2 := Pi.single (liftSite y) 1
+def spike (y : Fin M × Site L) : Detector L M → F2 := Pi.single (liftSite y) 1
 
-private theorem integrate_single (i : Fin (M + 1)) (u : Site L) (x : Vertex L M) :
+private theorem integrate_single (i : Fin (M + 1)) (u : Site L) (x : Detector L M) :
     integrate (Pi.single (i,u) 1) x =
       if i.val ≤ x.1.val then (Pi.single u 1 : Site L → F2) x.2 else 0 := by
   simp only [integrate, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_apply, Prod.mk.injEq, ite_and]
   rw [sum_ite_eq']
   simp
 
-private theorem integrate_delay (j : Fin M) (u : Site L) (late : Bool) (x : Vertex L M) :
-    integrate (Pi.single (atTime j late,u) 1) x =
+private theorem integrate_delay (j : Fin M) (u : Site L) (late : Bool) (x : Detector L M) :
+    integrate (Pi.single (Fin.succIf j late,u) 1) x =
       (if j.val ≤ x.1.val then (Pi.single u 1 : Site L → F2) x.2 else 0) +
         (if late then spike (j,u) x else 0) := by
   rw [integrate_single]
   cases late
-  · simp [atTime]
-  simp only [atTime, ite_true, Fin.val_succ, spike, liftSite, Pi.single_apply, Prod.ext_iff]
+  · simp [Fin.succIf]
+  simp only [Fin.succIf, ite_true, Fin.val_succ, spike, liftSite, Pi.single_apply, Prod.ext_iff]
   by_cases h : x.1 = j.castSucc
   · simp [h, F2.add_self]
   have hn : x.1.val ≠ j.val := fun e => h (Fin.ext e)
@@ -90,7 +90,8 @@ theorem integrate_spatial (j : Fin M) (e : Edge L) (a b : Bool) :
 theorem integrate_vertical (y : Fin M × Site L) :
     integrate (edgeMark ends (.inr y)) = spike y := by
   funext x
-  change integrate (Pi.single (atTime y.1 false,y.2) 1 + Pi.single (atTime y.1 true,y.2) 1) x = _
+  change integrate (Pi.single (Fin.succIf y.1 false,y.2) 1 + Pi.single (Fin.succIf y.1 true,y.2) 1)
+      x = _
   rw [map_add, Pi.add_apply, integrate_delay, integrate_delay]
   simp only [Bool.false_eq_true, ite_false, ite_true, add_zero, ← add_assoc, F2.add_self, zero_add]
 

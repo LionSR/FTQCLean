@@ -33,20 +33,20 @@ open Bell (Frame Live)
 
 /-- Sample all fifteen children, hold each through its reserved
 delay, and use the resulting physical packets in the six-patch circuit. -/
-noncomputable def attempt (s : Panel m) (C : Label → Draw (Packet m)) :
+noncomputable def attempt (s : Panel m) (C : QRM15Point → Draw (Packet m)) :
     Draw (Option (Packet m)) :=
   (Draw.all (Storage.prepare s C)).bind (candidate s)
 
 section Attempt
 
-variable {s : Panel m} {d : Relay.Panel m} {C : Label → Draw (Packet m)}
+variable {s : Panel m} {d : Relay.Panel m} {C : QRM15Point → Draw (Packet m)}
 
 theorem attempt_sound (ok : ∀ j, Valid D (s j) (d j))
-    {E : Label → Prop} (few : ¬ Three E)
+    {E : QRM15Point → Prop} (few : ¬ Three E)
     (child : ∀ i, ¬ E i → (C i).Ensures (Packet.Good D)) :
     (attempt s C).Ensures (Sound D) := by
   classical
-  have ready (i : Label) := Storage.prepare_ready (C := C) ok i (child i)
+  have ready (i : QRM15Point) := Storage.prepare_ready (C := C) ok i (child i)
   refine (Draw.ensures_all (P := fun i => Packet.Ready D (¬ E i)) ready).bind ?_
   intro p hp
   choose q hq good using hp
@@ -56,7 +56,7 @@ theorem attempt_sound (ok : ∀ j, Valid D (s j) (d j))
 theorem attempt_present (ok : ∀ j, Valid D (s j) (d j))
     (child : ∀ i, (C i).Ensures (Packet.Good D)) :
     (attempt s C).Ensures (fun x => x ≠ none) := by
-  have ready (i : Label) := Storage.prepare_ready (C := C) (P := True) ok i (fun _ => child i)
+  have ready (i : QRM15Point) := Storage.prepare_ready (C := C) (P := True) ok i (fun _ => child i)
   refine (Draw.ensures_all (P := fun _ => Packet.Ready D True) ready).bind ?_
   intro p hp
   choose q hq good using hp
@@ -89,12 +89,12 @@ def fallback (s : Retry → Panel m) :=
 theorem all_rejected (s : Retry → Panel m) :
     first (fallback s) (fun _ => none) = fallback s := rfl
 
-noncomputable def retry (s : Retry → Panel m) (C : Retry → Label → Draw (Packet m)) :
+noncomputable def retry (s : Retry → Panel m) (C : Retry → QRM15Point → Draw (Packet m)) :
     Draw (Packet m) := (Draw.all fun c => attempt (s c) (C c)).map (first (fallback s))
 
 theorem retry_good {d : Retry → Relay.Panel m} {s : Retry → Panel m}
-    {C : Retry → Label → Draw (Packet m)}
-    {B : Retry → Prop} {E : Retry → Label → Prop} (ok : ¬ Unsafe B E)
+    {C : Retry → QRM15Point → Draw (Packet m)}
+    {B : Retry → Prop} {E : Retry → QRM15Point → Prop} (ok : ¬ Unsafe B E)
     (internal : ∀ c, ¬ B c → ∀ j, Valid D (s c j) (d c j))
     (child : ∀ c i, ¬ E c i → (C c i).Ensures (Packet.Good D)) :
     (retry s C).Ensures (Packet.Good D) := by

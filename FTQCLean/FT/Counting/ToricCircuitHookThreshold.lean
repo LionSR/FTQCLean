@@ -44,13 +44,6 @@ open scoped symmDiff
 
 namespace SurfaceComputation
 
-theorem pathLaw_id {M : Type*} [Fintype M] [DecidableEq M] (W : Finset M → ℝ) :
-    pathLaw (fun F : Finset M => F) W = W := by
-  funext S
-  unfold pathLaw
-  rw [sum_filter]
-  simp
-
 theorem rpow_inv_two_eq_sqrt (p : ℝ) : p ^ ((2 : ℕ) : ℝ)⁻¹ = Real.sqrt p := by
   rw [Real.sqrt_eq_rpow]
   norm_num
@@ -82,7 +75,7 @@ theorem sum_le_of_mechanisms {S V Mech : Type*} [Fintype S] [DecidableEq S] [Fin
       obtain ⟨μ, hμ, hs⟩ := hpat F s hs
       exact ⟨μ, by simp [hs], hμ⟩) (E := bad) hbad
   rw [rpow_inv_two_eq_sqrt] at w
-  exact Witnessed.prob_le noise.nonneg (by rw [pathLaw_id]; exact noise) w
+  exact Witnessed.prob_le noise.nonneg (by rw [fiberWeight_id]; exact noise) w
 
 end SurfaceComputation
 

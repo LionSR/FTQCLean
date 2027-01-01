@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
 import FTQCLean.FT.Reliability.Codes.Cubature
+import FTQCLean.FT.Reliability.Codes.Masked
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
@@ -111,12 +112,10 @@ theorem avoiding (S : Finset (Fin 16)) (hs : #S ≤ 2) : hits F S := by
 
 abbrev Input := Bool × Bool × Bool
 
-def bit (b : Bool) : ZMod 8 := if b then 1 else 0
-
-def logical (x : Input) : Group8 := (bit x.1, bit x.2.1, bit x.2.2)
+def logical (x : Input) : Group8 := (Masked.bit x.1, Masked.bit x.2.1, Masked.bit x.2.2)
 
 theorem logical_injective : Function.Injective logical := by
-  have hb : Function.Injective bit := by
+  have hb : Function.Injective Masked.bit := by
     intro x y
     cases x <;> cases y <;> decide
   intro x y h
@@ -124,7 +123,7 @@ theorem logical_injective : Function.Injective logical := by
   exact Prod.ext h.1 (Prod.ext h.2.1 h.2.2)
 
 theorem close_sub (x y : Input) : close (logical x - logical y) := by
-  have h : ∀ a b, small (bit a - bit b) := by decide
+  have h : ∀ a b, small (Masked.bit a - Masked.bit b) := by decide
   exact ⟨h x.1 y.1, h x.2.1 y.2.1, h x.2.2 y.2.2⟩
 
 /-- The actual code, in the computational basis. -/
@@ -173,9 +172,9 @@ theorem logical_z (z : Input) (x : Finset (Fin 16)) :
     · simp [oddSites, h, half_turn]
     · simp [oddSites, h, show (0 : ZMod 8) ≠ 4 by decide]
   rw [lhs, address]
-  have h : dot (4,0,0) (logical z) = 4 * bit z.1 := by simp [dot, logical]
+  have h : dot (4,0,0) (logical z) = 4 * Masked.bit z.1 := by simp [dot, logical]
   rw [h]
-  cases hz : z.1 <;> simp [bit, half_turn]
+  cases hz : z.1 <;> simp [Masked.bit, half_turn]
 
 
 end Reliability.Cubature.Sixteen

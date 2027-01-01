@@ -47,7 +47,7 @@ theorem rest (v : Vertex (Data m) (Check m) (SurfaceMergeXCheck m))
 
 theorem changed (hi : i.val < w) :
     atRound (ledger (change (sites j₀ hw) S)) i (port j₀) (zBeat last) =
-      atRound (ledger S) i (port j₀) (zBeat last) + mark := by
+      atRound (ledger S) i (port j₀) (zBeat last) + xStamp := by
   rw [measured, measured]
   have z := here _ S (inside j₀ hw i hi)
   by_cases e : sensor j₀ T i ∈ S

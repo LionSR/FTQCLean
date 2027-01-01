@@ -271,9 +271,9 @@ theorem canPush_prj {G : Matrix (Q → F2) (Q → F2) ℂ} (e : Pauli Q → F2)
     (hG : ∀ π, (Pauli.toMatrix π)ᴴ * G * Pauli.toMatrix π = F2.sign ℂ (e π) • G) :
     CanPush fun b => prj G (F2.ofBool b) := by
   intro π
-  refine ⟨boolOf (e π), fun _ => 1, π, fun _ => by simp, fun b => ?_⟩
+  refine ⟨F2.toBool (e π), fun _ => 1, π, fun _ => by simp, fun b => ?_⟩
   dsimp only
-  rw [prj_mul_of_comm (mul_toMatrix_of_conj (hG π)), one_smul, bf_add, bf_boolOf]
+  rw [prj_mul_of_comm (mul_toMatrix_of_conj (hG π)), one_smul, bf_add, F2.ofBool_decide]
 
 theorem pmat_x_mul_pmat_z (a b : Q → F2) : pmat a 0 * pmat 0 b = pmat a b := by
   ext t s
@@ -295,14 +295,14 @@ theorem mpow_zq (q : Q) (γ : Bool) : mpow (zq q) γ = pmat 0 (Pi.single q (F2.o
 /-- The `X^α Z^γ` part of a Pauli operator on the qubit `q`, split off. -/
 theorem exists_split (π : Pauli Q) (q : Q) : ∃ (π' : Pauli Q) (α γ : Bool), PTriv π' {q} ∧
     Pauli.toMatrix π = Pauli.toMatrix π' * (mpow (xq q) α * mpow (zq q) γ) := by
-  set α := boolOf (π.x q)
-  set γ := boolOf (π.z q)
+  set α := F2.toBool (π.x q)
+  set γ := F2.toBool (π.z q)
   set σ : Pauli Q := ⟨Pi.single q (F2.ofBool α), Pi.single q (F2.ofBool γ), 0⟩ with hσ
   refine ⟨π * σ⁻¹, α, γ, fun q' hq' => ?_, ?_⟩
   · rw [mem_singleton] at hq'
     subst hq'
     simp only [GenPauli.mul_x, GenPauli.mul_z, Pauli.inv_x, Pauli.inv_z, Pi.add_apply, hσ,
-      Pi.single_eq_same, bf_boolOf, α, γ]
+      Pi.single_eq_same, F2.ofBool_decide, α, γ]
     exact ⟨F2.add_self _, F2.add_self _⟩
   · have e1 : Pauli.toMatrix π = Pauli.toMatrix (π * σ⁻¹) * Pauli.toMatrix σ := by
       rw [← map_mul, inv_mul_cancel_right]

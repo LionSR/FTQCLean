@@ -125,7 +125,7 @@ edge subdivision are needed by the decoder. -/
 theorem unit_tvDist_of_row (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : h ≤ 1)
     (he : 0 < ε) (he1 : ε ≤ 1) (ht : 1 ≤ t) (hrow : row b p h ε t ≤ 1)
     (hm : 1 ≤ m) {dec : Decoder (problem b m T)} (hd : IsUnitMatchingDecoder dec) :
-    tvDist (memoryLaw p h dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p h dec) (pointDistOn (some 0)) ≤
       4 * (T + 2) * (m + 1) / t ^ (m + 1) := by
   have ht0 : 0 < t := by linarith
   have hdec := hd.uniform he.le he1

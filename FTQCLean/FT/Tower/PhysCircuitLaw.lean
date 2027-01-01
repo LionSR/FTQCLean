@@ -617,9 +617,9 @@ theorem prepFirst_roundProg {S : Set (Qubit B T Q CX CZ)} (hS : ∀ iq, Sum.inl 
 omit [DecidableEq CX] [DecidableEq CZ] in
 /-- **The program prepares every qubit before a `CNOT` or a measurement acts on it.** -/
 theorem prepFirst_prog : PrepFirst (∅ : Set (Qubit B T Q CX CZ)) E.prog := by
-  have hP : ∀ iq, (Sum.inl iq : Qubit B T Q CX CZ) ∈ prepped E.initSeg := fun iq =>
+  have hP : ∀ iq, (Sum.inl iq : Qubit B T Q CX CZ) ∈ prepSet E.initSeg := fun iq =>
     mem_prepped_prepProg _ _ (mem_toList.2 (mem_univ iq))
-  refine prepFirst_append (prepFirst_append (prepFirst_prepProg _ _ _ _) ?_) ?_
+  refine PrepFirst.append (PrepFirst.append (prepFirst_prepProg _ _ _ _) ?_) ?_
   · refine PrepFirst.flatMap fun t _ => ?_
     split_ifs
     · exact E.prepFirst_roundProg (fun iq => Or.inr (hP iq)) _

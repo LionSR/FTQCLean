@@ -251,21 +251,21 @@ theorem re_entFid_mixture_le {E Λ : M2 → M2} (hE : IsMeasurePrepare E)
 /-! ### Dephasing splits a CNOT -/
 
 /-- The CNOT gate, control on the first qubit: `|0⟩⟨0| ⊗ I + |1⟩⟨1| ⊗ X`. -/
-noncomputable def cnot : M4 := proj 3 1 ⊗ₖ 1 + proj 3 (-1) ⊗ₖ pauli 1
+noncomputable def cnot : TwoQubitMat := proj 3 1 ⊗ₖ 1 + proj 3 (-1) ⊗ₖ pauli 1
 
 /-- Complete `Z`-dephasing of the first qubit (the control). -/
-noncomputable def dephaseCtrl (ρ : M4) : M4 :=
+noncomputable def dephaseCtrl (ρ : TwoQubitMat) : TwoQubitMat :=
   (1 / 2 : ℂ) • (ρ + (pauli 3 ⊗ₖ 1) * ρ * (pauli 3 ⊗ₖ 1))
 
 /-- Complete `X`-dephasing of the second qubit (the target). -/
-noncomputable def dephaseTarget (ρ : M4) : M4 :=
+noncomputable def dephaseTarget (ρ : TwoQubitMat) : TwoQubitMat :=
   (1 / 2 : ℂ) • (ρ + (1 ⊗ₖ pauli 1) * ρ * (1 ⊗ₖ pauli 1))
 
 /-- **Dephasing the control of a CNOT splits the gate** (the note, Lemma 6.1): complete
 `Z`-dephasing of the control after a CNOT is the instrument with the *product* Kraus operators
 `|j⟩⟨j| ⊗ Xʲ`. Conditioned on the outcome `j`, the two qubits are acted on separately, so the
 gate does not join their clusters. -/
-theorem dephaseCtrl_cnot (ρ : M4) :
+theorem dephaseCtrl_cnot (ρ : TwoQubitMat) :
     dephaseCtrl (cnot * ρ * cnotᴴ) =
       (proj 3 1 ⊗ₖ 1) * ρ * (proj 3 1 ⊗ₖ 1)ᴴ +
         (proj 3 (-1) ⊗ₖ pauli 1) * ρ * (proj 3 (-1) ⊗ₖ pauli 1)ᴴ := by
@@ -282,7 +282,7 @@ theorem dephaseCtrl_cnot (ρ : M4) :
 
 /-- **Dephasing the target of a CNOT in the `X` basis splits the gate**: the instrument has the
 product Kraus operators `Zˢ ⊗ |±⟩⟨±|` (phase kickback). -/
-theorem dephaseTarget_cnot (ρ : M4) :
+theorem dephaseTarget_cnot (ρ : TwoQubitMat) :
     dephaseTarget (cnot * ρ * cnotᴴ) =
       (1 ⊗ₖ proj 1 1) * ρ * (1 ⊗ₖ proj 1 1)ᴴ +
         (pauli 3 ⊗ₖ proj 1 (-1)) * ρ * (pauli 3 ⊗ₖ proj 1 (-1))ᴴ := by

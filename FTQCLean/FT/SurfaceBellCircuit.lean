@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.SurfaceCodeExtractionThreshold
 
 /-!
@@ -64,7 +65,6 @@ instance : Trans (@Scales A B) (@Scales A B) (@Scales A B) := ⟨trans⟩
 end Scales
 
 abbrev Mask (I : Type) := (I → F2) × (I → F2)
-abbrev Op (I : Type) := Matrix (I → F2) (I → F2) ℂ
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
@@ -253,7 +253,7 @@ theorem read_tp : Kraus.IsTP (read (I := I)) := by
   ext x y
   have h (i j : I → F2) : ∑ u, star (hadamardAll u i) * hadamardAll u j =
       if i = j then 1 else 0 := by
-    have he : (hadamardAll : Op I)ᴴ * hadamardAll = 1 := by
+    have he : (hadamardAll : QubitOp I)ᴴ * hadamardAll = 1 := by
       rw [CodeDeformation.conjTranspose_hadamardAll, hadamardAll_mul_self]
     simpa only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply]
       using congrArg (fun M => M i j) he
@@ -346,7 +346,7 @@ structure Draw (I : Type) where
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-noncomputable def clean (u v : (I → F2) → ℂ) (r : Mask I) : Op I :=
+noncomputable def clean (u v : (I → F2) → ℂ) (r : Mask I) : QubitOp I :=
   read r * perm consume * perm create * loadPair u v
 
 namespace Draw

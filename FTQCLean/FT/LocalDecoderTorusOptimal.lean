@@ -126,13 +126,14 @@ theorem exists_witness_of_window {R : ℕ} (hR : 1 ≤ R)
   · obtain ⟨T, h1, h2, h3⟩ := exists_witness_of_lt_rounds (not_le.1 hr)
     exact ⟨T, by omega, h2, by omega⟩
 
-theorem faults_chi (Φ : Finset ((Fin D → ZMod L) × Fin D)) : faults (chi Φ) ∅ = Φ := by
+theorem faults_indicator (Φ : Finset ((Fin D → ZMod L) × Fin D)) :
+    faults (F2.indicator Φ) ∅ = Φ := by
   ext e
-  simp [faults, chi]
+  simp [faults, F2.indicator]
 
 theorem relBd_ufCorr (Φ : Finset ((Fin D → ZMod L) × Fin D)) :
     relBd ends noOpen (UnionFind.Automaton.ufCorr ends noOpen (number D L)
-      (relBd ends noOpen (chi Φ)) ∅) = relBd ends noOpen (chi Φ) := by
+      (relBd ends noOpen (F2.indicator Φ)) ∅) = relBd ends noOpen (F2.indicator Φ) := by
   rw [← Automaton.run_out_final number_injective 0 0 le_rfl]
   exact Automaton.relBd_run_out number_injective 0 0 le_rfl _ _
 
@@ -147,16 +148,17 @@ theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod
     (hpq : p ≤ q ^ 10) (hq : 16 * Real.exp 1 * D * q ≤ 1) :
     ∃ τ : Finset ((Fin D → ZMod L) × Fin D) → ℕ,
       (∀ Φ n, τ Φ ≤ n → Valid ends noOpen (windowed D L n) Φ ∧
-        windowed D L n (relBd ends noOpen (chi Φ)) =
-          windowed D L (τ Φ) (relBd ends noOpen (chi Φ))) ∧
+        windowed D L n (relBd ends noOpen (F2.indicator Φ)) =
+          windowed D L (τ Φ) (relBd ends noOpen (F2.indicator Φ))) ∧
       ∑ Φ, w Φ * τ Φ ≤ 18 * D * (Nat.log 2 L + 1) + 1 ∧
-      ∑ Φ with chi Φ + windowed D L (τ Φ) (relBd ends noOpen (chi Φ)) ∉ noWinding D L, w Φ ≤
+      ∑ Φ with F2.indicator Φ + windowed D L (τ Φ) (relBd ends noOpen (F2.indicator Φ)) ∉ noWinding
+          D L, w Φ ≤
         (L : ℝ) ^ D * (8 * Real.exp 1 * D * q) ^ L := by
   set R := radius D L with hR
   set uf := fun Φ => UnionFind.Automaton.ufCorr ends noOpen (number D L)
-    (relBd ends noOpen (chi (E := (Fin D → ZMod L) × Fin D) Φ)) ∅ with huf
+    (relBd ends noOpen (F2.indicator (ι := (Fin D → ZMod L) × Fin D) Φ)) ∅ with huf
   set bad : Finset ((Fin D → ZMod L) × Fin D) → Prop := fun Φ =>
-    windowCorr D L R (relBd ends noOpen (chi Φ)) ≠ uf Φ with hbad
+    windowCorr D L R (relBd ends noOpen (F2.indicator Φ)) ≠ uf Φ with hbad
   set τ : Finset ((Fin D → ZMod L) × Fin D) → ℕ := fun Φ => if bad Φ then 6 * R + L else 6 * R
     with hτ
   have hD1 : (1 : ℝ) ≤ D := by exact_mod_cast hD
@@ -169,7 +171,7 @@ theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod
     rw [hR, radius]
     exact Nat.one_le_iff_ne_zero.2 (by positivity)
   -- from the time `τ` on the output is that of the union-find decoder
-  have hout : ∀ Φ n, τ Φ ≤ n → windowed D L n (relBd ends noOpen (chi Φ)) = uf Φ := by
+  have hout : ∀ Φ n, τ Φ ≤ n → windowed D L n (relBd ends noOpen (F2.indicator Φ)) = uf Φ := by
     intro Φ n hn
     simp only [hτ] at hn
     unfold windowed
@@ -194,7 +196,7 @@ theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod
           (M := 10) (by norm_num) hdeg (by omega) (Nat.succ_le_succ (Nat.zero_le R)) h hp0 hq0
           hq1 hpq (by rw [hrr]; linarith)).trans ?_)
       · obtain ⟨T, h1, h2, h3⟩ := exists_witness_of_window hR1 (mem_filter.1 hΦ).2
-        rw [faults_chi] at h3
+        rw [faults_indicator] at h3
         exact mem_filter.2 ⟨mem_univ _, T, h1, h2, h3⟩
       · rw [hrr]
         set r := 8 * Real.exp 1 * D * q
@@ -240,10 +242,10 @@ theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod
     refine le_of_eq_of_le (sum_congr (filter_congr fun Φ _ => ?_) fun _ _ => rfl) h3
     rw [hout Φ _ le_rfl]
     have h4 := (h1 Φ (max (τ' Φ) (Automaton.settle ends noOpen (number D L) (radius D L)
-      (3 * radius D L) (chi Φ) ∅)) (le_max_left _ _)).2
+      (3 * radius D L) (F2.indicator Φ) ∅)) (le_max_left _ _)).2
     rw [← h4]
     unfold decoder
-    rw [Automaton.run_out_settle number_injective _ _ (chi Φ) ∅ (le_max_right _ _)]
+    rw [Automaton.run_out_settle number_injective _ _ (F2.indicator Φ) ∅ (le_max_right _ _)]
 
 open Classical in
 /-- **The optimal mean time of local decoding is of order `log L`.** For every dimension `D ≥ 1` and
@@ -263,7 +265,7 @@ theorem theta_log (hD : 0 < D) {p : ℝ} (hp0 : 0 < p) (hp : p ≤ ((16 * Real.e
         (∀ t, IsLocal (window t) (𝒟 t)) ∧
         ∃ τ : Finset ((Fin D → ZMod L) × Fin D) → ℕ, (∀ Φ, Valid ends noOpen (𝒟 (τ Φ)) Φ) ∧
           ∑ Φ, faultWeight (fun _ => p) Φ * τ Φ ≤ 18 * D * (Nat.log 2 L + 1) + 1 ∧
-          ∑ Φ with chi Φ + 𝒟 (τ Φ) (relBd ends noOpen (chi Φ)) ∉ noWinding D L,
+          ∑ Φ with F2.indicator Φ + 𝒟 (τ Φ) (relBd ends noOpen (F2.indicator Φ)) ∉ noWinding D L,
             faultWeight (fun _ => p) Φ ≤ (L : ℝ) ^ D * (1 / 2) ^ L := by
   have hD1 : (1 : ℝ) ≤ D := by exact_mod_cast hD
   have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one

@@ -116,7 +116,7 @@ lines 449–502): for logical gadgets whose encoder is the encoder of the Steane
 frame applied, `Gadgets.Unenc.IsLogicalDecoding` with the majority rules `decTrX`, `decTrZ`. -/
 theorem steaneUnenc_isLogicalDecoding (H : steane.IsLogical)
     (henc : ∀ f, H.enc f = Pauli.toMatrix (GenPauli.ofSymp f) * H.enc 0)
-    (h0 : H.enc 0 = CSS.enc Steane713.css ones 0) :
+    (h0 : H.enc 0 = CSS.enc Steane713.css 1 0) :
     steaneUnenc.IsLogicalDecoding H decTrX decTrZ := by
   obtain ⟨χ, hχ⟩ := exists_junk_decIn0
   refine IsLogicalDecoding.of_zero H henc χ (fun r => by rw [h0]; exact hχ r) fun r hr => ?_

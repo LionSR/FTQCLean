@@ -39,7 +39,7 @@ variable {d t : ℕ}
 
 namespace Standby
 
-variable (P : Plant K r n k t (d + 1)) (c : Retry) (u : Label)
+variable (P : Plant K r n k t (d + 1)) (c : Retry) (u : QRM15Point)
     (Q₀ : Parcel K r n k (t + duration K d))
 
 variable (h : Q₀.net.region ⊆ (P.sub c u).region)
@@ -90,7 +90,7 @@ theorem fits : Extension Q₀.net (P.stand c u) (links P c u Q₀ h) where
   into x := reserve P c u x.1
   uniform _ _ _ := rfl
 
-noncomputable def last (u : Label) : Fin (Hold.delay u) :=
+noncomputable def last (u : QRM15Point) : Fin (Hold.delay u) :=
   ⟨Hold.delay u - 1, by have := (Hold.delay_bounds u).1; omega⟩
 
 noncomputable def kept : Product K r n k := .inl (row P c u (last u), true)

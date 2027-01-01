@@ -39,12 +39,12 @@ abbrev PreBank (I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
   PrivateRejectionFlags.Bank I p
 
 abbrev WithPreBank (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
-  PrivateRejectionFlags.ControlOutput (Spectators R I p) I p
+  PrivateRejectionFlags.ControlOutput (LiveData R I p) I p
 
 local instance : DecidableEq (DitWord I p) := inferInstance
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 
-local instance : DecidableEq (PrivateRejectionFlags.LiveData (Spectators R I p) I p) :=
+local instance : DecidableEq (LiveData (LiveData R I p) I p) :=
   inferInstance
 
 local instance : DecidableEq (Head R I p) := inferInstance
@@ -77,7 +77,7 @@ private theorem perm_mulVec {A : Type} [Fintype A] [DecidableEq A] (e : Equiv.Pe
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 omit [DecidableEq R] in
-private theorem control_pull (g : DitWord I p) (s : Spectators R I p) (x y w : DitWord I p)
+private theorem control_pull (g : DitWord I p) (s : LiveData R I p) (x y w : DitWord I p)
     (b : PreBank I p) :
     (PrivateRejectionFlags.controlPerm p g).symm
         ((((s, x), y), w), b) =
@@ -94,7 +94,7 @@ noncomputable def recordedFourth (C : Set (DitWord I p)) (β : DitWord I p → �
   if bank = (fun _ => PrivateRejectionFlags.finishedLane p C w) then β w else 0
 
 private theorem prep_tensor (C : Set (DitWord I p)) (ψ : R → ℂ) (a b c β e : DitWord I p → ℂ) :
-    PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData (Spectators R I p) I p)
+    PrivateRejectionFlags.prepare p (LiveData (LiveData R I p) I p)
       C *ᵥ headTensor p ψ a b c β e =
         liveTensor p ψ a b c (recordedFourth p C β) e := by
   rw [PrivateRejectionFlags.prepare_eq]
@@ -118,7 +118,7 @@ ket invariant under the rotated first-block code. -/
 theorem preparedControl_invariant (C : Set (DitWord I p)) (D : AddSubgroup (DitWord I p))
     (ψ : R → ℂ) (b c β e : DitWord I p → ℂ)
     (hc : ∀ y t, t ∈ D → c (y - t) = c y) :
-    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ
+    PrivateRejectionFlags.prepareAndControl p (LiveData R I p) C 1 *ᵥ
         headTensor p ψ (syndromeTarget D) b c β e =
       liveTensor p ψ (syndromeTarget D) b c (recordedFourth p C β) e := by
   rw [PrivateRejectionFlags.prepareAndControl, ← Matrix.mulVec_mulVec, prep_tensor,
@@ -154,7 +154,7 @@ The fourth word and the full bank need not be ideal. -/
 theorem nativeControl_zeroFlags (D : AddSubgroup (DitWord I p)) (ψ : R → ℂ)
     (b e : DitWord I p → ℂ) (φ : DitWord I p → PreBank I p → ℂ)
     (hφ : ∀ w bank, PrivateRejectionFlags.flags p bank ≠ 0 → φ w bank = 0) :
-    PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 *ᵥ
+    PrivateRejectionFlags.nativeControl p (LiveData R I p) 1 *ᵥ
         liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) φ e =
       liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) φ e := by
   rw [PrivateRejectionFlags.nativeControl_eq]
@@ -177,7 +177,7 @@ theorem nativeControl_zeroFlags (D : AddSubgroup (DitWord I p)) (ψ : R → ℂ)
 fourth resource whose third-to-fourth SUM has already factored. -/
 theorem preparedControl_tensor (C D : AddSubgroup (DitWord I p)) (u : DitWord I p)
     (ψ : R → ℂ) (b e : DitWord I p → ℂ) :
-    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
+    PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (C : Set (DitWord I p)) 1 *ᵥ
         headTensor p ψ (syndromeTarget D) b (syndromeTarget D) (shifted p C u) e =
       liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) (probeProfile p C u) e := by
   apply preparedControl_invariant
@@ -189,7 +189,7 @@ the addition. The fourth word is still present in the output. -/
 theorem preparedControl_eigen_slice (C : Set (DitWord I p)) (D : AddSubgroup (DitWord I p))
     (ψ : R → ℂ) (b γ e : DitWord I p → ℂ) (w : DitWord I p) (χ : DitWord I p → ℂ)
     (hγ : ∀ y t, t ∈ D → γ (y - t) = χ t * γ y) :
-    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ
+    PrivateRejectionFlags.prepareAndControl p (LiveData R I p) C 1 *ᵥ
       headTensor p ψ (syndromeTarget D) b γ (Pi.single w 1) e =
     liveTensor p ψ (fun x => if PrivateRejectionFlags.reject p C w = 0 then
       χ x * syndromeTarget D x else syndromeTarget D x) b γ
@@ -228,7 +228,7 @@ theorem preparedControl_eigen_slice (C : Set (DitWord I p)) (D : AddSubgroup (Di
 /-- The live complement of the first data word at the inverse
 rotation. It includes the complete preliminary bank. -/
 abbrev FirstRest (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
-  (((Spectators R I p × DitWord I p) × DitWord I p) × PreBank I p)
+  (((LiveData R I p × DitWord I p) × DitWord I p) × PreBank I p)
 
 /-- Reindex the exact allocated layout to separate the first word. -/
 def focusFirst : WithPreBank R I p ≃ DitWord I p × FirstRest R I p where
@@ -240,7 +240,7 @@ def focusFirst : WithPreBank R I p ≃ DitWord I p × FirstRest R I p where
   right_inv _ := rfl
 
 /-- Fix all output words except the first block. -/
-def firstSlice (φ : WithPreBank R I p → ℂ) (s : Spectators R I p)
+def firstSlice (φ : WithPreBank R I p → ℂ) (s : LiveData R I p)
     (y w : DitWord I p) (bank : PreBank I p) (x : DitWord I p) : ℂ :=
   φ ((((s, x), y), w), bank)
 
@@ -261,13 +261,13 @@ theorem firstBlockOp_mul (A B : Matrix (DitWord I p) (DitWord I p) ℂ) :
   lift_mul A B (focusFirst p)
 
 theorem firstBlockOp_slice (A : Matrix (DitWord I p) (DitWord I p) ℂ) (φ : WithPreBank R I p → ℂ)
-    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) :
+    (s : LiveData R I p) (y w : DitWord I p) (bank : PreBank I p) :
     firstSlice p (firstBlockOp p A *ᵥ φ) s y w bank = A *ᵥ firstSlice p φ s y w bank := by
   funext x
   exact lift_mulVec_fiber A (focusFirst p) (focusFirst p) φ ((((s, x), y), w), bank)
 
 theorem undoFirst_slice (w : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
-    (s : Spectators R I p) (y v : DitWord I p) (bank : PreBank I p) :
+    (s : LiveData R I p) (y v : DitWord I p) (bank : PreBank I p) :
     firstSlice p (undoFirst p w *ᵥ φ) s y v bank =
       (weightedFourierCircuit p w).adjoint.op *ᵥ firstSlice p φ s y v bank :=
   firstBlockOp_slice p _ φ s y v bank
@@ -275,7 +275,7 @@ theorem undoFirst_slice (w : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
 /-- A nonzero output of the inverse rotation has a nonzero input
 with the same fixed probe, bank, and spectator record. -/
 theorem undoFirst_exists_input (weights : I → (ZMod p)ˣ) (φ : WithPreBank R I p → ℂ)
-    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) (x : DitWord I p)
+    (s : LiveData R I p) (y w : DitWord I p) (bank : PreBank I p) (x : DitWord I p)
     (ho : firstSlice p (undoFirst p weights *ᵥ φ) s y w bank x ≠ 0) :
     ∃ z, φ ((((s, z), y), w), bank) ≠ 0 := by
   by_contra! hz
@@ -285,8 +285,8 @@ theorem undoFirst_exists_input (weights : I → (ZMod p)ˣ) (φ : WithPreBank R 
 
 theorem nativeControl_firstSlice (g : DitWord I p) (ψ : R → ℂ)
     (a b c e : DitWord I p → ℂ) (φ : DitWord I p → PreBank I p → ℂ)
-    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) :
-    firstSlice p (PrivateRejectionFlags.nativeControl p (Spectators R I p) g *ᵥ
+    (s : LiveData R I p) (y w : DitWord I p) (bank : PreBank I p) :
+    firstSlice p (PrivateRejectionFlags.nativeControl p (LiveData R I p) g *ᵥ
         liveTensor p ψ a b c φ e) s y w bank =
       fun x => ψ s.1.1 * a x * b s.1.2 *
         c (y - FlaggedCoupling.offset p g (PrivateRejectionFlags.flags p bank) x) *
@@ -301,8 +301,8 @@ preliminary check, the physical controlled addition pulls back along
 unconditional SUM on the active sector. All work registers are retained. -/
 theorem preparedControl_pass_slice (C : Set (DitWord I p)) (φ : Head R I p → ℂ)
     (hφ : ∀ t, φ t ≠ 0 → PrivateRejectionFlags.reject p C t.2 = 0)
-    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) :
-    firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1 *ᵥ φ)
+    (s : LiveData R I p) (y w : DitWord I p) (bank : PreBank I p) :
+    firstSlice p (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) C 1 *ᵥ φ)
       s y w bank = fun x => if bank = (fun _ => PrivateRejectionFlags.finishedLane p C w)
         then φ (((s, x), y - x), w) else 0 := by
   rw [PrivateRejectionFlags.prepareAndControl, ← Matrix.mulVec_mulVec,
@@ -338,9 +338,9 @@ theorem preparedControl_pass_slice (C : Set (DitWord I p)) (φ : Head R I p → 
 fixed third record it multiplies the first ket by the corresponding
 coset mask, for any first and second amplitudes. -/
 theorem preparedControl_cleanFourth_firstSlice (C D : AddSubgroup (DitWord I p))
-    (ψ : R → ℂ) (a b e : DitWord I p → ℂ) (s : Spectators R I p)
+    (ψ : R → ℂ) (a b e : DitWord I p → ℂ) (s : LiveData R I p)
     (y w : DitWord I p) (bank : PreBank I p) :
-    firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+    firstSlice p (PrivateRejectionFlags.prepareAndControl p (LiveData R I p)
       (C : Set (DitWord I p)) 1 *ᵥ headTensor p ψ a b (syndromeTarget D) (syndromeTarget C) e)
       s y w bank = fun x => ψ s.1.1 * a x * b s.1.2 * syndromeTarget D (y - x) *
         probeProfile p C 0 w bank * e s.2 := by
@@ -368,9 +368,9 @@ theorem preparedControl_cleanFourth_firstSlice (C D : AddSubgroup (DitWord I p))
 multiplies a rotated first-block slice by a function of that lane's dit. -/
 theorem nativeControl_oneFlag_slice (D : AddSubgroup (DitWord I p)) (ψ : R → ℂ)
     (b e : DitWord I p → ℂ) (φ : DitWord I p → PreBank I p → ℂ)
-    (s : Spectators R I p) (y w : DitWord I p) (bank : PreBank I p) (j : I)
+    (s : LiveData R I p) (y w : DitWord I p) (bank : PreBank I p) (j : I)
     (hb : ∀ i ≠ j, PrivateRejectionFlags.flags p bank i = 0) :
-    firstSlice p (PrivateRejectionFlags.nativeControl p (Spectators R I p) 1 *ᵥ
+    firstSlice p (PrivateRejectionFlags.nativeControl p (LiveData R I p) 1 *ᵥ
         liveTensor p ψ (syndromeTarget D) b (syndromeTarget D) φ e) s y w bank =
       fun x => (ψ s.1.1 * b s.1.2 *
         syndromeTarget D (y - Pi.single j
@@ -449,13 +449,13 @@ local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq (TailReference R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : DecidableEq (LiveData (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 local instance : DecidableEq (TailInput R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
 local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : Fintype (LiveData (TailReference R I p) I p) := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
@@ -484,7 +484,7 @@ noncomputable def beforeTail (α : DitWord I p) (hα : Function.Injective α)
     Matrix (WithPreBank R I p) R ℂ :=
   let w := polynomialFourierWeights p α hα h₀
   undoFirst p w *
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+    (PrivateRejectionFlags.prepareAndControl p (LiveData R I p)
       (zeroLabelCode α h₀ d : Set (DitWord I p)) 1 *
         (rotate13 p w * (sum34 p * (sum12 p * A))))
 
@@ -519,11 +519,11 @@ theorem nativeBeforeTail_mulVec_of_lt (α : DitWord I p) (hα : Function.Injecti
       Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
     rw [hu, Matrix.one_mulVec]
   change (undoFirst p (polynomialFourierWeights p α hα h₀) *
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
+    (PrivateRejectionFlags.prepareAndControl p (LiveData R I p)
       (C : Set (DitWord I p)) 1 * nativeHead p R α hα h₀ e u)) *ᵥ ψ = _
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α hα h₀ e hd]
   change undoFirst p (polynomialFourierWeights p α hα h₀) *ᵥ
-    (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
+    (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (C : Set (DitWord I p)) 1 *ᵥ
       headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
         (shifted p C u) (syndromeTarget C)) = _
   rw [preparedControl_tensor p C D u ψ (syndromeTarget C) (syndromeTarget C), undoFirst_tensor]

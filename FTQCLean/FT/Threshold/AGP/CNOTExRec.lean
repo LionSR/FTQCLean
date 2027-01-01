@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.AGP.FrameCircuit
+import FTQCLean.ForMathlib.NumberTheory.Elementary
 import Mathlib.Data.Finset.Insert
 
 /-!
@@ -101,10 +102,6 @@ instance (w : ℕ) : Decidable (IsSimplex w) :=
 /-- The seven bits of `s` from position `b` on. -/
 def blk (s b : ℕ) : ℕ :=
   (s >>> b) % 128
-
-/-- `0` for `0`, `1` otherwise. -/
-def nz (x : ℕ) : ℕ :=
-  if x = 0 then 0 else 1
 
 /-! ### The circuit -/
 

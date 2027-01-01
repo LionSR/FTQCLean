@@ -560,7 +560,7 @@ noncomputable def bornInterleavedLaw (N : ℕ) {β Out : Type} [Fintype β] [Dec
         (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
                     (basb b) (menuPick Ni (uB b)) ω.2))) 0 l.val)
                 m ω.1.1 ω.1.2.2 j)).reverse.prod *
-                Frag.ρ₀ *
+                (Matrix.pureProj (Pi.single 0 1)) *
               (((List.range N).map (Pr.menuClockStep hinj d alt tq A n (uB b)
                 (fun l => ((Pr.physSpec hinj d).withFinal (basb b)).basis l.val)
                 (fun l => (Pr.physSpec hinj d).faultOf

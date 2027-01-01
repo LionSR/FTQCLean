@@ -84,17 +84,17 @@ variable {Ω : Type*} [Fintype Ω]
 flagged and unflagged block labels. One event produces only one label. -/
 theorem noise (hℓ : 1 ≤ ℓ) (M : Ω → Finset (Mech L T)) (w : Ω → ℝ)
     (hp : 0 ≤ p) (hl : 0 ≤ pL)
-    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL)) :
-    IsLocalStochastic (Mechanism.mechanismLaw (fun ω => marked hℓ (M ω)) w)
+    (hn : IsLocalStochastic (fiberWeight M w) (rate p pL)) :
+    IsLocalStochastic (fiberWeight (fun ω => marked hℓ (M ω)) w)
       (erasurePauliRate (4 * ℓ * pL) ((16 * ℓ + 2) * p)) := by
   let f := fun x : Mech L T => some (mark hℓ x)
   have eq (S : Finset (Mech L T)) : labelSet f S = marked hℓ S := by
     ext b
     simp [f, marked]
-  have law : Mechanism.mechanismLaw (fun ω => marked hℓ (M ω)) w =
-      pushWeight f (Mechanism.mechanismLaw M w) := by
+  have law : fiberWeight (fun ω => marked hℓ (M ω)) w =
+      pushWeight f (fiberWeight M w) := by
     funext S
-    unfold pushWeight Mechanism.mechanismLaw
+    unfold pushWeight fiberWeight
     rw [sum_fiberwise_eq_sum_filter]
     simp [eq]
   rw [law]
@@ -134,7 +134,7 @@ theorem blocks_le (hL : 2 ≤ L) (A : Ω → FaultAssignment L T)
     (he : ∀ ω, Mechanism.Explains (blockFootprint ℓ) (A ω)
       (erasureSet (M ω) ∪ pauliSet (M ω)))
     {pE pP : ℝ} (he' : 0 ≤ pE) (hp : 0 ≤ pP)
-    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (erasurePauliRate pE pP))
+    (hn : IsLocalStochastic (fiberWeight M w) (erasurePauliRate pE pP))
     (hr : Real.exp 1 * 74 * (pE + 2 * Real.sqrt pP) < 1) :
     ∑ ω with RecordFailure hL (A ω) (recover hL (erasureSet (M ω))), w ω ≤
       (L : ℝ) * ((T + ℓ - 1) / ℓ : ℕ) / 100 *
@@ -161,7 +161,7 @@ theorem failure_le (hL : 2 ≤ L) (hℓ : 1 ≤ ℓ)
     (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T)) (w : Ω → ℝ)
     (hw : ∀ ω, 0 ≤ w ω) (he : ∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω))
     (hp : 0 ≤ p) (hl : 0 ≤ pL)
-    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate p pL))
+    (hn : IsLocalStochastic (fiberWeight M w) (rate p pL))
     (hr : ratio ℓ p pL < 1) :
     ∑ ω with RecordFailure hL (A ω) (recover hL (flags hℓ (M ω))), w ω ≤
       (L : ℝ) * ((T + ℓ - 1) / ℓ : ℕ) / 100 *

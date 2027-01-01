@@ -35,13 +35,13 @@ noncomputable def releasedBadMass {n} (h : History n) (a : Axis) (g : Gates h a)
     (d : Old × Old → ℂ) : ℝ := by
   classical
   exact ∑ x : Old × Old, ∑ s : LowerRecords, ∑ m, ∑ t : Readings,
-    mass (consume h a g ⟨(recordEquiv h.factory).symm (x,s),m,t⟩ d) *
+    vecNormSq (consume h a g ⟨(recordEquiv h.factory).symm (x,s),m,t⟩ d) *
       (if (flags (select s) m).ok = true ∧ exceeds h a then 1 else 0)
 
 open Classical in
 theorem mass_eq {n} (h : History n) (a : Axis) (g : Gates h a) (d : Old × Old → ℂ) :
     releasedBadMass h a g d =
-      mass d * (if (historyFlags h.factory).ok = true ∧ exceeds h a then 1 else 0) :=
+      vecNormSq d * (if (historyFlags h.factory).ok = true ∧ exceeds h a then 1 else 0) :=
   recorded_law h a g d (fun f => if f.ok = true ∧ exceeds h a then 1 else 0)
 
 open Classical in
@@ -50,7 +50,7 @@ theorem recorded_rate {I : Type*} [Fintype I] {n} (h : I → History n) (a : Axi
     (ins : ∀ i, Confined (h i) (path i)) {p : Site n → ℝ} {q : ℝ}
     (law : IsLocalStochastic (fun Φ => ∑ i with path i = Φ, w i) p) (le : ∀ s, p s ≤ q)
     (d : Old × Old → ℂ) : (∑ i, w i * releasedBadMass (h i) a (g i) d) ≤
-      mass d * ((33439+49*n).choose 2 * q^2) := by
+      vecNormSq d * ((33439+49*n).choose 2 * q^2) := by
   let ev (i : I) := (historyFlags (h i).factory).ok = true ∧ exceeds (h i) a
   have q0 := (law.rate_nonneg (prep (.check 0 0))).trans (le _)
   have est := exRec_t_bound (A := 33439+49*n) (t := 1) law univ
@@ -61,8 +61,8 @@ theorem recorded_rate {I : Type*} [Fintype I] {n} (h : I → History n) (a : Axi
     intro i hi
     obtain ⟨ok,bad⟩ := (mem_filter.mp hi).2
     simpa only [mem_filter,mem_univ,true_and,inter_univ] using pair_needed (ins i) ok bad
-  have mass0 : 0 ≤ mass d := sum_nonneg fun _ _ => Complex.normSq_nonneg _
-  simpa [mass_eq,ev,sum_filter,mul_sum,sum_mul,mul_ite,ite_mul,mul_comm (mass d)] using
+  have mass0 : 0 ≤ vecNormSq d := sum_nonneg fun _ _ => Complex.normSq_nonneg _
+  simpa [mass_eq,ev,sum_filter,mul_sum,sum_mul,mul_ite,ite_mul,mul_comm (vecNormSq d)] using
     mul_le_mul_of_nonneg_left bound mass0
 
 end Steane713.Ancilla.Preparation.Outer.Resident

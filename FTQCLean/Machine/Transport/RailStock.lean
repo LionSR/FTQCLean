@@ -56,7 +56,7 @@ def Available (T : Finset B) (x fresh : B → F2) : Prop := ∀ j, j ∉ T → x
 variable {fresh : B → F2}
 
 private theorem fix_word (S : Finset A) {T : Finset B} {x : B → F2} (h : Available T x fresh) :
-    ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
+    ∃ H : QubitOp (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
       (select A x)ᴴ = H * (select A fresh)ᴴ := by
   let v : A ⊕ B → F2 := Sum.elim 0 (x + fresh)
   let P : Pauli (A ⊕ B) := Pauli.ofX v
@@ -82,19 +82,19 @@ private theorem fix_word (S : Finset A) {T : Finset B} {x : B → F2} (h : Avail
     rw [select_mulVec, select_mulVec, Pauli.toMatrix_ofX_mulVec_apply, he]
 
 /-- A single stage has the right support on the full physical array. -/
-abbrev ConfinedTo (T : Finset B) (S : Finset A) (L : List (Quantum.Op (A ⊕ B)))
+abbrev ConfinedTo (T : Finset B) (S : Finset A) (L : List (QubitOp (A ⊕ B)))
     (F : Joint (A ⊕ B) E) : Prop :=
   FollowedBy (S.disjSum T) L F
 
 section One
 
-variable {T : Finset B} {S : Finset A} {L : List (Quantum.Op (A ⊕ B))}
-  {F : Joint (A ⊕ B) E} {x : B → F2} {G : Quantum.Op A}
+variable {T : Finset B} {S : Finset A} {L : List (QubitOp (A ⊕ B))}
+  {F : Joint (A ⊕ B) E} {x : B → F2} {G : QubitOp A}
 
 theorem ConfinedTo.block (h : ConfinedTo T S L F) (hg : Carries G L fresh)
     (hk : Preserves (S.disjSum T) L) (hx : Available T x fresh)
     (z : B → F2) (i j : E) :
-    ∃ H : Quantum.Op (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
+    ∃ H : QubitOp (A ⊕ B), H.IsSupportedOn (S.disjSum T) ∧
         envBlock (tailBlock F x z) i j = select A z * H * (select A fresh)ᴴ * G := by
   obtain ⟨X,hX,hx'⟩ := fix_word S hx
   obtain ⟨H,hh,he⟩ := h i j
@@ -110,7 +110,7 @@ theorem ConfinedTo.block (h : ConfinedTo T S L F) (hg : Carries G L fresh)
 theorem ConfinedTo.project (h : ConfinedTo T S L F) (hg : Carries G L fresh)
     (hk : Preserves (S.disjSum T) L) (hx : Available T x fresh)
     (z : B → F2) (i j : E) :
-    ∃ H : Quantum.Op A, H.IsSupportedOn S ∧ envBlock (tailBlock F x z) i j = H * G := by
+    ∃ H : QubitOp A, H.IsSupportedOn S ∧ envBlock (tailBlock F x z) i j = H * G := by
   obtain ⟨H,hh,he⟩ := h.block hg hk hx z i j
   exact ⟨_, select_support (hh.mono (disjSum_mono (Subset.refl _) (subset_univ _))) z fresh, he⟩
 
@@ -194,7 +194,7 @@ end OnSites
 and exit. `V` and `W` are the primary wires along which a phase may
 still travel backward at these two cuts. -/
 structure Reuse (S : Finset A) (T X Y : Finset B) (V W : Finset A)
-    (L : List (Quantum.Op (A ⊕ B))) (G : Quantum.Op A) (fresh : B → F2) : Prop where
+    (L : List (QubitOp (A ⊕ B))) (G : QubitOp A) (fresh : B → F2) : Prop where
   available : X ∪ T ⊆ Y
   backward : W \ S ⊆ V
   commutes : ∀ θ, OnSites (W \ S) θ → rotation θ * G = G * rotation θ
@@ -204,7 +204,7 @@ structure Reuse (S : Finset A) (T X Y : Finset B) (V W : Finset A)
 namespace Reuse
 
 variable {S V W : Finset A} {T X Y : Finset B} {x fresh : B → F2}
-  {L : List (Quantum.Op (A ⊕ B))} {G : Quantum.Op A} {F : Joint (A ⊕ B) E}
+  {L : List (QubitOp (A ⊕ B))} {G : QubitOp A} {F : Joint (A ⊕ B) E}
   (R : Reuse S T X Y V W L G fresh)
 
 omit [Fintype B] in
@@ -220,7 +220,7 @@ include R in
 theorem motion (hk : Preserves (S.disjSum T) L) (hf : ConfinedTo T S L F)
     (hx : Available X x fresh) (z : B → F2) :
     (¬ Available Y z fresh → tailBlock F x z = 0) ∧
-    ∃ θ, OnSites V θ ∧ ∀ i j, ∃ H : Quantum.Op A, H.IsSupportedOn S ∧
+    ∃ θ, OnSites V θ ∧ ∀ i j, ∃ H : QubitOp A, H.IsSupportedOn S ∧
       envBlock (tailBlock F x z) i j = H * G * rotation θ := by
   obtain ⟨u,hu,hx'⟩ := restrict hx T
   obtain ⟨c,θ,hθ,hc⟩ := R.carries u hx'
@@ -242,7 +242,7 @@ the current error, and the rest joins the phase due to stale bits. -/
 theorem peel (hk : Preserves (S.disjSum T) L) (hf : ConfinedTo T S L F)
     (hx : Available X x fresh) (z : B → F2) {q : A → ℝ} (hq : OnSites W q) :
     ∃ (r : A → ℝ) (D : Joint A E), OnSites V r ∧
-      (∀ i j, ∃ H : Quantum.Op A, H.IsSupportedOn S ∧ envBlock D i j = H * G) ∧
+      (∀ i j, ∃ H : QubitOp A, H.IsSupportedOn S ∧ envBlock D i j = H * G) ∧
       (rotation q ⊗ₖ 1) * tailBlock F x z = D * (rotation r ⊗ₖ 1) := by
   obtain ⟨θ,hθ,hf'⟩ := (R.motion hk hf hx z).2
   obtain ⟨α,β,hα,hβ,rfl⟩ := hq.split S
@@ -269,7 +269,7 @@ induction over the words still possible on the partner register.
 The proof keeps the whole common-bath operator together. -/
 theorem transfer (T : Fin n → Finset B) (S : Fin n → Finset A)
     (X : Fin (n + 1) → Finset B) (V : Fin (n + 1) → Finset A)
-    (L : Fin n → List (Quantum.Op (A ⊕ B))) (G : Fin n → Quantum.Op A)
+    (L : Fin n → List (QubitOp (A ⊕ B))) (G : Fin n → QubitOp A)
     (F : Fin n → Joint (A ⊕ B) E)
     (hk : ∀ t, Preserves ((S t).disjSum (T t)) (L t))
     (hr : ∀ t, Reuse (S t) (T t) (X t.castSucc) (X t.succ)
@@ -277,7 +277,7 @@ theorem transfer (T : Fin n → Finset B) (S : Fin n → Finset A)
     (hf : ∀ t, ConfinedTo (T t) (S t) (L t) (F t))
     (K : Submodule ℂ (Joint A E))
     (h : ∀ q, OnSites (V 0) q → ∀ H : Fin n → Joint A E,
-      (∀ t i j, ∃ N : Quantum.Op A, N.IsSupportedOn (S t) ∧ envBlock (H t) i j = N * G t) →
+      (∀ t i j, ∃ N : QubitOp A, N.IsSupportedOn (S t) ∧ envBlock (H t) i j = N * G t) →
       evolve H * (rotation q ⊗ₖ 1) ∈ K)
     {x : B → F2} (hx : Available (X 0) x fresh) (z : B → F2) {p : A → ℝ}
     (hp : OnSites (V (Fin.last n)) p) :
@@ -334,14 +334,14 @@ end Reuse
 /-- Transfer an arbitrary linear condition from logical stage
 operators to the actual, single-supply, physical evolution. -/
 theorem trajectories (T : Finset B) (S : Fin n → Finset A)
-    (L : Fin n → List (Quantum.Op (A ⊕ B))) (G : Fin n → Quantum.Op A)
+    (L : Fin n → List (QubitOp (A ⊕ B))) (G : Fin n → QubitOp A)
     (F : Fin n → Joint (A ⊕ B) E)
     (hk : ∀ t, Preserves ((S t).disjSum T) (L t))
     (hg : ∀ t, Carries (G t) (L t) fresh)
     (hf : ∀ t, ConfinedTo T (S t) (L t) (F t))
     (K : Submodule ℂ (Joint A E))
     (h : ∀ H : Fin n → Joint A E,
-      (∀ t i j, ∃ N : Quantum.Op A, N.IsSupportedOn (S t) ∧ envBlock (H t) i j = N * G t) →
+      (∀ t i j, ∃ N : QubitOp A, N.IsSupportedOn (S t) ∧ envBlock (H t) i j = N * G t) →
       evolve H ∈ K)
     {x : B → F2} (hx : Available T x fresh) (z : B → F2) :
     tailBlock (evolve F) x z ∈ K := by

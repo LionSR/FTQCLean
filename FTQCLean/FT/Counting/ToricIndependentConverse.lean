@@ -33,7 +33,7 @@ structure Windows (L T B M : ℕ) (p q r : ℝ) : Prop where
   meas' : q ≤ 1
   full : M * B ≤ T
   nonneg : 0 ≤ r
-  single : ∀ o j, (j + 1) * B ≤ T → eventProb (faultWeight (erasure (iidRate p q)))
+  single : ∀ o j, (j + 1) * B ≤ T → eventProb (faultWeight (erasure (phenomRate p q)))
     (fun E : Finset (Location L T) => Wraps o (dualEdges (plane B j E)ᶜ)) ≤ r
 
 /-- The site estimate charges each missing column once, including checks. -/
@@ -72,7 +72,7 @@ private theorem compatible (hL : 2 ≤ L) (cut : Site L) (c : F2 × F2) :
 /-- The mean residual sign is the prediction advantage for a winding parity. -/
 noncomputable def bias (cut : Site L) (d : Vote.Recovery L T) (p q : ℝ) (c : F2 × F2) : ℝ :=
   ∑ S : Finset (Location L T), F2.sign ℝ ((project (ofSet S) + d (record (ofSet S))) ⬝ᵥ
-    dualLoops cut c) * faultWeight (iidRate p q) S
+    dualLoops cut c) * faultWeight (phenomRate p q) S
 
 /-- **All nonzero logical parities become unpredictable.** The square of
 any decoder's advantage is at most the probability that a dual obstruction
@@ -94,7 +94,7 @@ theorem Windows.bias_sq_le (h : Windows L T B M p q r) (hL : 2 ≤ L)
     obtain ⟨A,hA,hb,hc'⟩ := logical_of_no_dual hL h.time cut c ho hj
     exact ⟨A,hA,hb, by simp [hc',F2.sign_eq_ite]⟩
   have key := (compatible (T := T) hL cut c).advantage_le
-    (iidRate_nonneg h.data h.meas) (iidRate_le_one h.data' h.meas')
+    (phenomRate_nonneg h.data h.meas) (phenomRate_le_one h.data' h.meas')
     (fun E => ¬ obstructed B M o E) witness
     (fun δ => F2.sign ℝ (d (Fin.partialSum δ) ⬝ᵥ dualLoops cut c)) (fun _ => character_sq _)
   have prob := prob_obstructed_le h.data h.data' h.meas h.meas' h.full
@@ -119,22 +119,22 @@ probability tends to zero the failure probability is at least `3/4 - o(1)`.
 It is not necessary for the proposed correction to fit the syndrome. -/
 theorem Windows.failure_ge (h : Windows L T B M p q r) (hL : 2 ≤ L) (d : Vote.Recovery L T) :
     3 / 4 * (1 - Real.sqrt (r ^ M)) ≤
-      Vote.failure hL d (faultWeight (iidRate p q)) := by
+      Vote.failure hL d (faultWeight (phenomRate p q)) := by
   classical
   have : NeZero L := ⟨by omega⟩
   let cut : Site L := (0,0)
   have upper := fun c hc => Real.le_sqrt_of_sq_le (h.bias_sq_le hL cut d (c := c) hc)
-  have lb : 4 * (1 - Vote.failure hL d (faultWeight (iidRate p q))) ≤
+  have lb : 4 * (1 - Vote.failure hL d (faultWeight (phenomRate p q))) ≤
       1 + bias cut d p q (1,0) + bias cut d p q (0,1) + bias cut d p q (1,1) := by
-    let w : Finset (Location L T) → ℝ := faultWeight (iidRate p q)
+    let w : Finset (Location L T) → ℝ := faultWeight (phenomRate p q)
     have hw : ∑ S, w S = 1 := sum_faultWeight _
     unfold Vote.failure bias
     rw [sum_filter, ← hw, ← sum_sub_distrib, mul_sum, ← sum_add_distrib,
       ← sum_add_distrib, ← sum_add_distrib]
     refine sum_le_sum fun S _ => ?_
     let e := project (ofSet S) + d (record (ofSet S))
-    have h0 : 0 ≤ w S := faultWeight_nonneg (iidRate_nonneg h.data h.meas)
-      (iidRate_le_one h.data' h.meas') _
+    have h0 : 0 ≤ w S := faultWeight_nonneg (phenomRate_nonneg h.data h.meas)
+      (phenomRate_le_one h.data' h.meas') _
     have h1 := congrArg (fun x : ℝ => x * w S) (fourier cut e)
     rw [add_mul, add_mul, add_mul, one_mul] at h1
     change 4 * (w S - (if e ∉ (toricCode L hL).C_Z then w S else 0)) ≤ _

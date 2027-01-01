@@ -261,7 +261,7 @@ private noncomputable def pm (ℓ : F2 × F2) : Matrix F2 F2 ℂ :=
 private theorem pm_apply (ℓ : F2 × F2) (t s : F2) :
     pm ℓ t s = if t = s + ℓ.1 then
       (if ℓ.1 = 1 ∧ ℓ.2 = 1 then Complex.I else 1) * (-1) ^ (ℓ.2 * s).val else 0 := by
-  rw [pm, Matrix.smul_apply, MagicTwirl.xzMat_apply, smul_eq_mul, mul_ite, mul_zero]
+  rw [pm, Matrix.smul_apply, xzMat_apply, smul_eq_mul, mul_ite, mul_zero]
 
 /-- A Hermitian Pauli matrix is the product operator of its single-qubit Pauli matrices. -/
 private theorem sigma_eq_piKron {ι : Type} [Fintype ι] [DecidableEq ι] (w : Symp ι F2) :

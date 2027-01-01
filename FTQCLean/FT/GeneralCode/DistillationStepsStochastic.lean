@@ -51,8 +51,8 @@ local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 /-- The output of Protocol 13.2 on `T`-twirled noisy magic states of error `ε`, summed over the
 error patterns: `(acc - err) |T⟩⟨T| + err Z|T⟩⟨T|Z`. -/
 noncomputable def rhoOut (ε : ℝ) : Matrix F2 F2 ℂ :=
-  ((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) • ketBra magicStateT +
-    (QRM15.logicalZErrProb ε : ℂ) • ketBra magicStateTPerp
+  ((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) • pureProj magicStateT +
+    (QRM15.logicalZErrProb ε : ℂ) • pureProj magicStateTPerp
 
 /-- The weight `2^{-15}` of one outcome of the teleportations. -/
 noncomputable abbrev mu15 : ℂ := telNorm Q15 * star (telNorm Q15)
@@ -65,20 +65,20 @@ theorem protocol132Kraus_twirl {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε 
     protocol132Kraus b * Matrix.piKron (fun _ : Q15 => twirlT ρ) * (protocol132Kraus b)ᴴ =
       mu15 • rhoOut ε := by
   rw [piKron_twirlT_eq_sum_ketBra hρ hε, mul_sum_ketBra_mul]
-  have h : ∀ e : Q15 → F2, ketBra (protocol132Kraus b *ᵥ
+  have h : ∀ e : Q15 → F2, pureProj (protocol132Kraus b *ᵥ
       (Pauli.toMatrix (Pauli.ofZ e) *ᵥ magicState (Clifford.transversalT Q15))) =
       mu15 • (if e ∈ QRM15.C_X.dual then
-        (if e ∈ QRM15.C_Z then ketBra magicStateT else ketBra magicStateTPerp) else 0) := by
+        (if e ∈ QRM15.C_Z then pureProj magicStateT else pureProj magicStateTPerp) else 0) := by
     intro e
     rw [protocol132Kraus_mulVec_ofZ]
     by_cases h1 : e ∈ QRM15.C_X.dual
-    · rw [ite_eq_left h1, ite_eq_left h1, ketBra_smul, neg_one_pow_mul_star,
-        ketBra_xzMat_magicStateT]
+    · rw [ite_eq_left h1, ite_eq_left h1, pureProj_smul, neg_one_pow_mul_star,
+        pureProj_xzMat_magicStateT]
       by_cases h2 : e ∈ QRM15.C_Z
       · rw [ite_eq_left (QRM15.mem_C_Z_iff.1 h2).2, ite_eq_left h2]
       · have hβ : e ⬝ᵥ 1 ≠ 0 := fun h => h2 (QRM15.mem_C_Z_iff.2 ⟨h1, h⟩)
         rw [ite_eq_right hβ, ite_eq_right h2]
-    · rw [ite_eq_right h1, ite_eq_right h1, ketBra_zero, smul_zero]
+    · rw [ite_eq_right h1, ite_eq_right h1, pureProj_zero, smul_zero]
   rw [Finset.sum_congr rfl fun Φ _ => by rw [h, smul_comm], ← Finset.smul_sum,
     sum_faultWeight_smul_outcome, rhoOut]
 
@@ -290,7 +290,7 @@ theorem rhoOut_magic (ε : ℝ) :
   have h01 : star magicStateTPerp ⬝ᵥ magicStateT = 0 := tBasis_orthonormal true false
   have h10 : star magicStateT ⬝ᵥ magicStateTPerp = 0 := tBasis_orthonormal false true
   rw [magicL, dotProduct_submatrix_e1, rhoOut, Matrix.add_mulVec, Matrix.smul_mulVec,
-    Matrix.smul_mulVec, ketBra_mulVec, ketBra_mulVec, h00, h01, smul_smul, smul_smul,
+    Matrix.smul_mulVec, pureProj_mulVec, pureProj_mulVec, h00, h01, smul_smul, smul_smul,
     dotProduct_add, dotProduct_smul, dotProduct_smul, h00, h10]
   push_cast
   simp

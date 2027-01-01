@@ -342,9 +342,9 @@ theorem sum_exists_fails_le {τ X : Type} [Fintype τ] [DecidableEq τ] [Fintype
       fun M => M.image (emb t)
   have h1 : ∑ Φ with ∃ M ∈ com, M ⊆ Φ, μ Φ ≤
       ∑ t, (wordEnd (G t).get).failWeight (Fac.depth r) n p := by
-    refine (hw.sum_exists_le com).trans ((mass_biUnion_le (fun _ => hp0) _ _).trans
+    refine (hw.sum_exists_le com).trans ((familyWeight_biUnion_le (fun _ => hp0) _ _).trans
       (sum_le_sum fun t _ => ?_))
-    rw [mass_image (hemb t)]
+    rw [familyWeight_image (hemb t)]
     exact (wordEnd (G t).get).mass_common_le (Fac.depth r) n hp0 hp
   rw [← sum_filter]
   refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans h1

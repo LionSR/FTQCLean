@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Noise.DisjointExperiments
 import FTQCLean.FT.Noise.SharpCount
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Complementary fault patterns at the sharp count scale
@@ -120,18 +121,15 @@ theorem exists_pair_law [Nonempty J] (hp : 0 ≤ p) (hp' : p ≤ 1)
     (fun _ => hp) place hi A hΩ (bound_nonneg hp) hcount
   exact ⟨w,hw',fun P _ hit => h P (fun z => hit z.1 z.2.val (hw z.2))⟩
 
-/-- Pull a fault pattern back to a list of locations. -/
-def slice (f : I → Y) (S : Finset Y) : Finset I := univ.filter (fun i => f i ∈ S)
-
 theorem slice_local {w : Finset Y → ℝ} (hw : IsLocalStochastic w (fun _ => p))
     (f : I → Y) (hf : Function.Injective f) :
-    IsLocalStochastic (mapLaw w (slice f)) (fun _ => p) where
+    IsLocalStochastic (fiberWeight (Fintype.preimage f) w) (fun _ => p) where
   nonneg _ := sum_nonneg fun _ _ => hw.nonneg _
-  sum_eq_one := by unfold mapLaw; rw [sum_fiberwise, hw.sum_eq_one]
+  sum_eq_one := by rw [sum_fiberWeight, hw.sum_eq_one]
   sum_superset_le T := by
-    have he (S : Finset Y) : T ⊆ slice f S ↔ T.image f ⊆ S := by
-      simp [slice, subset_iff]
-    rw [sum_mapLaw, prod_const]
+    have he (S : Finset Y) : T ⊆ Fintype.preimage f S ↔ T.image f ⊆ S := by
+      simp [Fintype.preimage, subset_iff]
+    rw [sum_fiberWeight_filter, prod_const]
     simp only [he]
     simpa [card_image_of_injective _ hf] using hw.sum_superset_le (T.image f)
 
@@ -141,10 +139,11 @@ optimization. The copies need not be disjoint for the upper bound. -/
 theorem sum_slices_le {w : Finset Y → ℝ} (hw : IsLocalStochastic w (fun _ => p))
     (hp : 0 ≤ p) (hp' : p ≤ 1) (ht : t ≤ Fintype.card I)
     (f : J → I → Y) (hf : ∀ j, Function.Injective (f j))
-    (P : Finset Y → Prop) [DecidablePred P] (hP : ∀ S, P S → ∃ j, t ≤ (slice (f j) S).card) :
+    (P : Finset Y → Prop) [DecidablePred P] (hP : ∀ S, P S → ∃ j,
+        t ≤ (Fintype.preimage (f j) S).card) :
     ∑ S with P S, w S ≤ Fintype.card J * sharp (Fintype.card I) t p := by
   classical
-  let bad (j : J) := univ.filter fun S => t ≤ (slice (f j) S).card
+  let bad (j : J) := univ.filter fun S => t ≤ (Fintype.preimage (f j) S).card
   have hsub : univ.filter P ⊆ univ.biUnion bad := by
     intro S hS
     obtain ⟨j,hj⟩ := hP S (mem_filter.mp hS).2
@@ -154,7 +153,7 @@ theorem sum_slices_le {w : Finset Y → ℝ} (hw : IsLocalStochastic w (fun _ =>
   rw [← nsmul_eq_mul, ← card_univ, ← sum_const]
   refine sum_le_sum fun j _ => ?_
   have h := tail_le (slice_local hw _ (hf j)) (order_le ht hp hp')
-  rw [sum_mapLaw] at h
+  rw [sum_fiberWeight_filter] at h
   exact h
 
 end IsLocalStochastic.Count

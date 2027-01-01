@@ -447,9 +447,9 @@ noncomputable def toAtTape (ω : C.L → Bool) :
       · rw [r.property.1 k hk]
         exact congrFun (congrFun (dagWith_act_congr ω (hF _ hk)).symm _) _
     refine ⟨⟨F, fun l hl => by simp [F, hl]⟩, ?_⟩
-    change PostSelect.dirac (C.outcome F ω) = PostSelect.dirac (C.readout _)
+    change pointDistOn (C.outcome F ω) = pointDistOn (C.readout _)
     rw [← outcome_dagWith, ← hx]
-    change PostSelect.dirac (C.readout _) = PostSelect.dirac (C.readout _)
+    change pointDistOn (C.readout _) = pointDistOn (C.readout _)
     congr 2
     funext l
     change (C.isMeasAt l && (C.dagWith F ω).res l r.val.1) = (C.isMeasAt l && r.val.2 l)
@@ -477,7 +477,7 @@ noncomputable def ofAtTape (ω : C.L → Bool) :
       rw [(C.dagWith G ω).ideal_spec k]
       exact congrFun (congrFun (dagWith_act_congr ω (hG _ hk)) _) _
     · exact congrFun (dagWith_res_congr ω (hG _ hj)) _
-    · change PostSelect.dirac (C.readout _) = PostSelect.dirac (C.outcome G ω)
+    · change pointDistOn (C.readout _) = pointDistOn (C.outcome G ω)
       rw [← outcome_dagWith]
       rfl
   exists_disjoint_witness Φ := ⟨fun l => {l}, fun l hl => ⟨mem_singleton_self _,

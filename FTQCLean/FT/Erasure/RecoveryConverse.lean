@@ -32,7 +32,7 @@ theorem meanLogical_ge_recoveryBase (hM : S.IsGeneratedBy M)
       lossFactor b S * meanLogical b S (fun _ => p) := by
   let a := 2 * Fintype.card ι + 1
   have ha : 0 < a := Nat.succ_pos _
-  have hb (j) : 2 * (sites b {j}).card ≤ a :=
+  have hb (j) : 2 * (Fintype.preimage b {j}).card ≤ a :=
     (Nat.mul_le_mul_left 2 (card_le_univ _)).trans (Nat.le_succ _)
   have hk : (S.rank : ℝ) + S.numLogical = Fintype.card ι := by
     exact_mod_cast S.rank_add_numLogical
@@ -47,7 +47,7 @@ variable [DecidableEq ι] [Fintype k] [DecidableEq k]
 /-- Convert a lower bound on leakage to a strong converse. If all single
 groups are correctable one can take ℓ = 1. In general ℓ = 2 suffices. -/
 theorem fidelity_le_of_line (hp : 0 < p) (hp' : p ≤ 1 / 2)
-    (hB : ∀ j, (sites b {j}).card ≤ B)
+    (hB : ∀ j, (Fintype.preimage b {j}).card ≤ B)
     {A R ℓ ε : ℝ} (hA : 0 < A) (hℓ : (lossFactor b S : ℝ) ≤ ℓ)
     (h : A * (S.numLogical - R * Fintype.card ι) ≤
       lossFactor b S * meanLogical b S (fun _ => p))
@@ -70,7 +70,7 @@ number m = γn and on a bound B on their size. -/
 theorem fidelity_le_of_recoveryRate (hM : S.IsGeneratedBy M)
     (hp : 0 < p) (hp' : p ≤ 1 / 2) (hw : 2 ≤ w)
     (hg : ∀ i, (blocks b (M i).toSymp).card ≤ w)
-    (hB : ∀ j, (sites b {j}).card ≤ B)
+    (hB : ∀ j, (Fintype.preimage b {j}).card ≤ B)
     {γ : ℝ} (hγ : γ * Fintype.card ι = Fintype.card β)
     {t : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
     (hgap : (recoveryCeiling p w (2 * B) t γ + ε) * Fintype.card ι ≤ S.numLogical)

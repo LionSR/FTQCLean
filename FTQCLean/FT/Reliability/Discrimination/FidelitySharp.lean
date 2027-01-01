@@ -56,18 +56,16 @@ theorem root_product [DecidableEq A] [DecidableEq B] {P R : Matrix A A ℂ}
     sqrt_kronecker hp hx, sqrt_kronecker hr hy, ← mul_kronecker_mul,
     rectangularTraceNorm_kronecker]
 
-private def place [DecidableEq A] (i : A) (u : B → ℂ) (z : A × B) : ℂ :=
-  if z.1 = i then u z.2 else 0
-
 omit [Fintype A] [Fintype B] in
 private theorem dyad_place [DecidableEq A] (i : A) (u : B → ℂ) :
-    dyad (place i u) (place i u) = letter i ⊗ₖ dyad u u := by
+    dyad ((Function.uncurry (Pi.single i u))) ((Function.uncurry (Pi.single i u)))
+      = letter i ⊗ₖ dyad u u := by
   ext ⟨j, k⟩ ⟨l, m⟩
   by_cases hj : j = i <;> by_cases hl : l = i <;>
-    simp [place, dyad, letter, hj, hl, Ne.symm, vecMulVec_apply]
+    simp [Function.uncurry, dyad, letter, hj, hl, Ne.symm, vecMulVec_apply]
 
 private theorem mass_place [DecidableEq A] (i : A) (u : B → ℂ) :
-    mass (place i u) = mass u := by
+    mass ((Function.uncurry (Pi.single i u))) = mass u := by
   rw [mass, mass, dyad_place, trace_kronecker, letter_trace, one_mul]
 
 
@@ -81,7 +79,8 @@ theorem Fidelity.restrict [DecidableEq A] [DecidableEq B] [DecidableEq C]
   classical
   apply fidelity_iff.mpr
   refine ⟨nonneg_of_mul_nonneg_right h.1 hp, fun u v ↦ ?_⟩
-  have hh := (fidelity_iff.mp h).2 (place i u) (place j v)
+  have hh := (fidelity_iff.mp h).2 ((Function.uncurry (Pi.single i u)))
+      ((Function.uncurry (Pi.single j v)))
   have hc := (KrausFamily.isKrausCPTP_map hk)
   have hd := (KrausFamily.isKrausCPTP_map hl)
   rw [mass_place, mass_place, dyad_place, dyad_place, KrausFamily.map_prod,

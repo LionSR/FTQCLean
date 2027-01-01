@@ -78,7 +78,7 @@ theorem map_pi_channel (κ : Type) [Fintype κ] [DecidableEq κ] (X : Ω → Fin
     (hu : ∀ a, 0 ≤ u a) :
     (KrausFamily.pi fun _ : κ => channel (α := α) X u).map =
       reindexConj (flatten ι κ α) (flatten ι κ (Option α))
-        (channel (parallel κ X) (productWeight κ u)).map := by
+        (channel (parallel κ X) (DiscreteEntropy.iid (M := κ) u)).map := by
   classical
   refine linearMap_ext_single fun x x' => ?_
   have hL : (KrausFamily.pi fun _ : κ => channel (α := α) X u).map (Matrix.single x x' 1) =
@@ -87,12 +87,12 @@ theorem map_pi_channel (κ : Type) [Fintype κ] [DecidableEq κ] (X : Ω → Fin
   rw [hL, reindexConj_apply, single_flatten]
   ext y y'
   simp only [piKron_apply, reindex_apply, submatrix_apply, Equiv.symm_symm,
-    channel_map X hu, channel_map (parallel κ X) (productWeight_nonneg κ hu),
+    channel_map X hu, channel_map (parallel κ X) (DiscreteEntropy.iid_nonneg hu),
     LinearMap.sum_apply, LinearMap.smul_apply, Matrix.sum_apply, Matrix.smul_apply,
     smul_eq_mul, flagged_single]
   rw [Fintype.prod_sum]
   refine sum_congr rfl fun a _ => ?_
-  rw [prod_mul_distrib, Fintype.prod_boole, productWeight, DiscreteEntropy.iid, Complex.ofReal_prod]
+  rw [prod_mul_distrib, Fintype.prod_boole, DiscreteEntropy.iid, Complex.ofReal_prod]
   simp only [compatible_parallel]
 
 section Information
@@ -105,12 +105,12 @@ theorem outCohInfo_pi_channel (X : Ω → Finset ι) (hu : ∀ a, 0 ≤ u a)
     {τ : Matrix ((κ → ι → α) × R) ((κ → ι → α) × R) ℂ} (ht : τ.PosSemidef) :
     let e := (flatten ι κ α).symm.prodCongr (Equiv.refl R)
     outCohInfo (KrausFamily.pi fun _ : κ => channel X u) τ =
-      outCohInfo (channel (parallel κ X) (productWeight κ u)) (τ.submatrix e e) := by
+      outCohInfo (channel (parallel κ X) (DiscreteEntropy.iid (M := κ) u)) (τ.submatrix e e) := by
   let e := flatten ι κ α
   let f := flatten ι κ (Option α)
   have hm (σ) :
       (KrausFamily.pi fun _ : κ => channel (α := α) X u).map σ =
-      ((channel (parallel κ X) (productWeight κ u)).map
+      ((channel (parallel κ X) (DiscreteEntropy.iid (M := κ) u)).map
         (σ.submatrix e.symm e.symm)).submatrix f f :=
     congrArg (· σ) (map_pi_channel (α := α) κ X hu)
   dsimp only
@@ -125,19 +125,19 @@ theorem outCohInfo_pi_pure (X : Ω → Finset ι) (hu : ∀ a, 0 ≤ u a)
     let e := (flatten ι κ F2).symm
     let ρ := ConditionalMovement.QuantumSSA.ptrR (vecMulVec ψ (star ψ))
     outCohInfo (KrausFamily.pi fun _ : κ => channel X u) (vecMulVec ψ (star ψ)) =
-      inputInfo (parallel κ X) (productWeight κ u) (ρ.submatrix e e) := by
+      inputInfo (parallel κ X) (DiscreteEntropy.iid (M := κ) u) (ρ.submatrix e e) := by
   let f := (flatten ι κ F2).symm.prodCongr (Equiv.refl R)
   have he : (vecMulVec (ψ ∘ f) (star (ψ ∘ f))).trace = 1 :=
     (Matrix.trace_submatrix_equiv f (vecMulVec ψ (star ψ))).trans ht
   exact (outCohInfo_pi_channel X hu (posSemidef_vecMulVec_self_star ψ)).trans
-    (outCohInfo_eq _ (productWeight_nonneg κ hu) (ψ ∘ f) he)
+    (outCohInfo_eq _ (DiscreteEntropy.iid_nonneg hu) (ψ ∘ f) he)
 
 /-- The set of channel objectives is invariant under flattening,
 including mixed references in the one-shot optimization. -/
 theorem cohInfoValues_pi_channel (κ : Type) [Fintype κ] [DecidableEq κ]
     (X : Ω → Finset ι) (hu : ∀ a, 0 ≤ u a) :
     cohInfoValues (KrausFamily.pi fun _ : κ => channel (α := α) X u) =
-      cohInfoValues (channel (α := α) (parallel κ X) (productWeight κ u)) := by
+      cohInfoValues (channel (α := α) (parallel κ X) (DiscreteEntropy.iid (M := κ) u)) := by
   ext I
   constructor
   · rintro ⟨M, τ, ht, ht', rfl⟩

@@ -33,14 +33,14 @@ example : rhoBAll (Fin 6) ∉ stabSet (Fin 6) :=
 example {ι : Type} [Fintype ι] [DecidableEq ι] (hn : 3 ≤ Fintype.card ι) :
     rhoBAll ι ∉ stabSet ι ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → F2) → ℂ),
-        star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab κ →
-        ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op κ, Reach (rhoBAll ι) κ X →
+        star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab κ →
+        ∃ ε : ℝ, 0 < ε ∧ ∀ X : QubitOp κ, Reach (rhoBAll ι) κ X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re :=
   bound_magic_every_n hn
 
 example {ι : Type} [Fintype ι] [DecidableEq ι] (hn : 3 ≤ Fintype.card ι) :
     rhoBAll ι ∉ stabSet ι ∧
-      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op κ), Reach (rhoBAll ι) κ X →
-        ∀ ψ : (κ → F2) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab κ →
-          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ :=
+      ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : QubitOp κ), Reach (rhoBAll ι) κ X →
+        ∀ ψ : (κ → F2) → ℂ, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab κ →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj ψ :=
   bound_magic_exact_every_n hn

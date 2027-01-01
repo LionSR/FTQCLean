@@ -1506,27 +1506,12 @@ theorem sqUnit_mem_unitaryGroup (k : Fin 6) : sqUnit k ∈ Matrix.unitaryGroup F
   rw [Matrix.one_apply]
   simpa [hiff] using h00
 
-/-- Single-qubit Pauli matrix `X^x Z^z`. -/
-def sqPauli (x z : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b => if a = b + x then (-1 : ℂ) ^ (z * b).val else 0
-
-theorem sqPauli_mem_unitaryGroup (x z : F2) : sqPauli x z ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  ext a b
-  rw [Matrix.mul_apply, F2.sum_eq]
-  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [sqPauli, conjTranspose_apply, show (1 : F2).val = 1 from rfl,
-      show (1 : F2) + 1 = 0 by decide]
-
 /-- Every two-qubit Pauli matrix factors as a phase times a tensor product of single-qubit
 unitaries. -/
 theorem toMatrix_eq_smul_piKron (Q : Pauli (Fin 2)) :
     Pauli.toMatrix Q =
       Complex.I ^ Q.phase.val •
-        Matrix.piKron ![sqPauli (Q.x 0) (Q.z 0), sqPauli (Q.x 1) (Q.z 1)] := by
+        Matrix.piKron ![xzMat (Q.x 0) (Q.z 0), xzMat (Q.x 1) (Q.z 1)] := by
   have hpow : ∀ a b : F2, (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
     intro a b
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
@@ -1534,7 +1519,7 @@ theorem toMatrix_eq_smul_piKron (Q : Pauli (Fin 2)) :
       simp [show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 by decide]
   ext t s
   simp only [Pauli.toMatrix_apply, Matrix.smul_apply, Matrix.piKron_apply, Fin.prod_univ_two,
-    Matrix.cons_val_zero, Matrix.cons_val_one, sqPauli, Matrix.of_apply, smul_eq_mul]
+    Matrix.cons_val_zero, Matrix.cons_val_one, xzMat, Matrix.of_apply, smul_eq_mul]
   have hiff : t = s + Q.x ↔ t 0 = s 0 + Q.x 0 ∧ t 1 = s 1 + Q.x 1 := by
     constructor
     · intro h; exact ⟨congrFun h 0, congrFun h 1⟩
@@ -1613,20 +1598,20 @@ theorem clifford_fin2_decomp (U : Clifford (Fin 2)) :
       calc star c * star (Complex.I ^ Q.phase.val) * (c * Complex.I ^ Q.phase.val)
           = (star c * c) * (star (Complex.I ^ Q.phase.val) * Complex.I ^ Q.phase.val) := by ring
         _ = 1 := by rw [hc_unit, hI_unit, mul_one]
-    let L₀ := α • sqPauli (Q.x 0) (Q.z 0) * sqUnit l₀
-    let L₁ := sqPauli (Q.x 1) (Q.z 1) * sqUnit l₁
+    let L₀ := α • xzMat (Q.x 0) (Q.z 0) * sqUnit l₀
+    let L₁ := xzMat (Q.x 1) (Q.z 1) * sqUnit l₁
     have hL₀ : L₀ ∈ Matrix.unitaryGroup F2 ℂ := by
       refine mul_mem ?_ (sqUnit_mem_unitaryGroup l₀)
       rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
         Matrix.smul_mul, Matrix.mul_smul, smul_smul, hα, one_smul]
-      exact (Matrix.mem_unitaryGroup_iff').mp (sqPauli_mem_unitaryGroup _ _)
+      exact (Matrix.mem_unitaryGroup_iff').mp (xzMat_mem_unitaryGroup _ _)
     have hL₁ : L₁ ∈ Matrix.unitaryGroup F2 ℂ :=
-      mul_mem (sqPauli_mem_unitaryGroup _ _) (sqUnit_mem_unitaryGroup l₁)
+      mul_mem (xzMat_mem_unitaryGroup _ _) (sqUnit_mem_unitaryGroup l₁)
     refine ⟨L₀, L₁, sqUnit r₀, sqUnit r₁, hL₀, hL₁,
       sqUnit_mem_unitaryGroup r₀, sqUnit_mem_unitaryGroup r₁, ?_⟩
     rw [hUeq, toMatrix_eq_smul_piKron, smul_smul]
     have hpiL : Matrix.piKron ![L₀, L₁] =
-        α • Matrix.piKron ![sqPauli (Q.x 0) (Q.z 0), sqPauli (Q.x 1) (Q.z 1)] *
+        α • Matrix.piKron ![xzMat (Q.x 0) (Q.z 0), xzMat (Q.x 1) (Q.z 1)] *
           Matrix.piKron ![sqUnit l₀, sqUnit l₁] := by
       rw [Matrix.smul_mul, Matrix.piKron_mul]
       ext a b

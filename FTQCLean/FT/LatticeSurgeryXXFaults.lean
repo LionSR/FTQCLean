@@ -118,14 +118,8 @@ abbrev Tape (S O : Type*) (T : ℕ) := Fin (T + 1) → (O → F2) × (S → F2)
 def tape (M : Model P S O) (h : History P S O T) (s : S → F2) : Tape S O T :=
   fun i => (M.old (h.acc i) + h.flipOld i, s + M.seam (h.acc i) + h.flipSeam i)
 
-/-- The parity of a seam word: the announced eigenvalue of the measured logical operator. -/
-def bit (s : S → F2) : F2 := ∑ r, s r
-
-theorem bit_add (s u : S → F2) : bit (s + u) = bit s + bit u := by
-  simp [bit, sum_add_distrib]
-
 omit [Fintype P] [Fintype O] in
-theorem bit_seam (M : Model P S O) (v : P → F2) : bit (M.seam v) = M.mask v := M.parity v
+theorem bit_seam (M : Model P S O) (v : P → F2) : F2.parity (M.seam v) = M.mask v := M.parity v
 
 omit [Fintype S] [Fintype O] in
 theorem norm_acc_le (h : History P S O T) (i : Fin (T + 1)) :
@@ -163,7 +157,7 @@ from ideal seam words `s` and `u`, with total cost below `min d (T + 1)`, agree 
 the announced eigenvalue is determined by the record. -/
 theorem pair_bound (M : Model P S O) {d : ℕ} (hd : M.Protects d) (h k : History P S O T)
     (s u : S → F2) (heq : tape M h s = tape M k u) (small : h.cost + k.cost < min d (T + 1)) :
-    bit s = bit u := by
+    F2.parity s = F2.parity u := by
   obtain ⟨sd, st⟩ := lt_min_iff.mp small
   obtain ⟨i, h1, h2, k1, k2⟩ := exists_clean_slice h k st
   have hi := congrFun heq i
@@ -175,22 +169,22 @@ theorem pair_bound (M : Model P S O) {d : ℕ} (hd : M.Protects d) (h k : Histor
     have e3 := (norm_acc_le k i).trans (data_le_cost k)
     omega
   have hm := hd _ _ hold hw
-  have p := congrArg bit hseam
-  rw [bit_add, bit_add, bit_seam, bit_seam, hm] at p
+  have p := congrArg F2.parity hseam
+  rw [F2.parity_add, F2.parity_add, bit_seam, bit_seam, hm] at p
   exact add_right_cancel p
 
 open Classical in
 /-- The minimum-cost decoder: the parity of a cheapest explanation of the record. -/
 noncomputable def decode (M : Model P S O) (o : Tape S O T) : F2 :=
   if hx : ∃ n, ∃ (h : History P S O T) (s : S → F2), tape M h s = o ∧ h.cost = n then
-    bit (Classical.choose (Classical.choose_spec (Nat.find_spec hx)))
+    F2.parity (Classical.choose (Classical.choose_spec (Nat.find_spec hx)))
   else 0
 
 open Classical in
 /-- **Decoding.** If twice the cost of the actual history is below `min d (T + 1)`, the
 minimum-cost decoder announces the parity of the ideal seam word. -/
 theorem decode_correct (M : Model P S O) {d : ℕ} (hd : M.Protects d) (h : History P S O T)
-    (s : S → F2) (small : 2 * h.cost < min d (T + 1)) : decode M (tape M h s) = bit s := by
+    (s : S → F2) (small : 2 * h.cost < min d (T + 1)) : decode M (tape M h s) = F2.parity s := by
   have hx : ∃ n, ∃ (h' : History P S O T) (s' : S → F2),
       tape M h' s' = tape M h s ∧ h'.cost = n := ⟨_, h, s, rfl, rfl⟩
   simp only [decode, hx, ↓reduceDIte]
@@ -206,7 +200,7 @@ theorem acc_quiet (i : Fin (T + 1)) : (quiet P S O T).acc i = 0 := by
 the record of the opposite parity with no fault. -/
 theorem time_sharp (M : Model P S O) (r₀ : S) (s : S → F2) :
     ∃ (h : History P S O T) (u : S → F2), tape M h s = tape M (quiet P S O T) u ∧
-      h.cost = T + 1 ∧ bit u ≠ bit s := by
+      h.cost = T + 1 ∧ F2.parity u ≠ F2.parity s := by
   classical
   refine ⟨⟨0, 0, fun _ => Pi.single r₀ 1⟩, s + Pi.single r₀ 1, ?_, ?_, ?_⟩
   · funext i
@@ -215,10 +209,10 @@ theorem time_sharp (M : Model P S O) (r₀ : S) (s : S → F2) :
     simp only [tape, h0, acc_quiet, map_zero]
     simp [quiet]
   · simp [History.cost, History.slice, hammingNorm_single r₀ (one_ne_zero (α := F2))]
-  · rw [bit_add]
-    have : bit (Pi.single r₀ (1 : F2)) = 1 := by simp [bit]
+  · rw [F2.parity_add]
+    have : F2.parity (Pi.single r₀ (1 : F2)) = 1 := by simp [F2.parity]
     rw [this]
-    generalize bit s = b
+    generalize F2.parity s = b
     revert b
     decide
 
@@ -227,7 +221,7 @@ placed before the first round, gives the record of the opposite parity with no f
 theorem space_sharp (M : Model P S O) {v : P → F2} (hv0 : M.old v = 0) (hv1 : M.mask v = 1)
     (s : S → F2) :
     ∃ (h : History P S O T) (u : S → F2), tape M h s = tape M (quiet P S O T) u ∧
-      h.cost = hammingNorm v ∧ bit u ≠ bit s := by
+      h.cost = hammingNorm v ∧ F2.parity u ≠ F2.parity s := by
   let h : History P S O T := ⟨fun i => if i = 0 then v else 0, 0, 0⟩
   have hacc : ∀ i, h.acc i = v := by
     intro i
@@ -244,8 +238,8 @@ theorem space_sharp (M : Model P S O) {v : P → F2} (hv0 : M.old v = 0) (hv1 : 
     · intro i _ hi
       simp [hi]
     · simp
-  · rw [bit_add, bit_seam, hv1]
-    generalize bit s = b
+  · rw [F2.parity_add, bit_seam, hv1]
+    generalize F2.parity s = b
     revert b
     decide
 
@@ -385,7 +379,7 @@ def old (w : RoughQubit m → F2) : (Fin m × Fin (m + 1)) ⊕ (Fin m × Fin (m 
 
 /-- The flip of the `X̄_top X̄_bottom` parity caused by a `Z` error. -/
 def mask (w : RoughQubit m → F2) : F2 :=
-  xRow m (Fin.last m) ⬝ᵥ top m w + xRow m 0 ⬝ᵥ bot m w
+  Rect.xRow m m (Fin.last m) ⬝ᵥ top m w + Rect.xRow m m 0 ⬝ᵥ bot m w
 
 theorem mulVec_eq_dotProduct {ρ : Type*} [Fintype ρ] [DecidableEq ρ]
     (A : Matrix ρ (RoughQubit m) F2) (w : RoughQubit m → F2) (p : ρ) :
@@ -465,7 +459,7 @@ def model : Model (RoughQubit m) (Fin (m + 1)) ((Fin m × Fin (m + 1)) ⊕ (Fin 
 /-- A `Z` error on a patch that commutes with the patch's `X` checks and is lighter than the
 patch distance commutes with every logical `X` row. -/
 theorem row_dot_eq_zero {x : SurfaceQubit m → F2} (hx : patchHX m *ᵥ x = 0)
-    (hsmall : hammingNorm x < m + 1) (r : Fin (m + 1)) : xRow m r ⬝ᵥ x = 0 := by
+    (hsmall : hammingNorm x < m + 1) (r : Fin (m + 1)) : Rect.xRow m m r ⬝ᵥ x = 0 := by
   have hdual : x ∈ (surfaceCode m).C_X.dual := by
     rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
       LinearCode.mem_ofCheck]
@@ -544,14 +538,15 @@ explain the same record of the inherited and seam reports, with total cost below
 theorem xx_pair_bound {T : ℕ} (h k : History (RoughQubit m) (Fin (m + 1))
     ((Fin m × Fin (m + 1)) ⊕ (Fin m × Fin (m + 1))) T) (s u : Fin (m + 1) → F2)
     (heq : tape (model m) h s = tape (model m) k u)
-    (small : h.cost + k.cost < min (m + 1) (T + 1)) : bit s = bit u :=
+    (small : h.cost + k.cost < min (m + 1) (T + 1)) : F2.parity s = F2.parity u :=
   pair_bound (model m) (protects m) h k s u heq small
 
 /-- **Decoding the rough merge.** The minimum-cost decoder recovers the eigenvalue of
 `X̄_top X̄_bottom` whenever twice the number of faults is below `min (m + 1) (T + 1)`. -/
 theorem xx_decode {T : ℕ} (h : History (RoughQubit m) (Fin (m + 1))
     ((Fin m × Fin (m + 1)) ⊕ (Fin m × Fin (m + 1))) T) (s : Fin (m + 1) → F2)
-    (small : 2 * h.cost < min (m + 1) (T + 1)) : decode (model m) (tape (model m) h s) = bit s :=
+    (small : 2 * h.cost < min (m + 1) (T + 1)) : decode (model m) (tape (model m) h s)
+        = F2.parity s :=
   decode_correct (model m) (protects m) h s small
 
 /-- **The distance `min (m + 1) (T + 1)` is exact.** A seam report flipped in every round
@@ -561,11 +556,11 @@ theorem xx_sharp (T : ℕ) (s : Fin (m + 1) → F2) :
     (∃ (h : History (RoughQubit m) (Fin (m + 1))
         ((Fin m × Fin (m + 1)) ⊕ (Fin m × Fin (m + 1))) T) (u : Fin (m + 1) → F2),
       tape (model m) h s = tape (model m) (quiet _ _ _ T) u ∧ h.cost = T + 1 ∧
-        bit u ≠ bit s) ∧
+        F2.parity u ≠ F2.parity s) ∧
     ∃ (h : History (RoughQubit m) (Fin (m + 1))
         ((Fin m × Fin (m + 1)) ⊕ (Fin m × Fin (m + 1))) T) (u : Fin (m + 1) → F2),
       tape (model m) h s = tape (model m) (quiet _ _ _ T) u ∧ h.cost = m + 1 ∧
-        bit u ≠ bit s := by
+        F2.parity u ≠ F2.parity s := by
   refine ⟨time_sharp (model m) 0 s, ?_⟩
   obtain ⟨h, u, h1, h2, h3⟩ := space_sharp (T := T) (model m) (old_topZLog m) (mask_topZLog m) s
   exact ⟨h, u, h1, h2.trans (hammingNorm_topZLog m), h3⟩
@@ -575,7 +570,8 @@ report reproduces the record of the opposite parity. -/
 theorem xx_raw_distance (s : Fin (m + 1) → F2) :
     ∃ (h : History (RoughQubit m) (Fin (m + 1))
         ((Fin m × Fin (m + 1)) ⊕ (Fin m × Fin (m + 1))) 0) (u : Fin (m + 1) → F2),
-      tape (model m) h s = tape (model m) (quiet _ _ _ 0) u ∧ h.cost = 1 ∧ bit u ≠ bit s :=
+      tape (model m) h s = tape (model m) (quiet _ _ _ 0) u ∧ h.cost = 1 ∧ F2.parity u ≠ F2.parity s
+          :=
   time_sharp (model m) 0 s
 
 end LatticeSurgery.RoughSeam

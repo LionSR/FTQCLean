@@ -26,9 +26,9 @@ per `T` gate, with an adaptive read-out rule and a Pauli-frame post-processing.
 
 ## Main statements
 
-* `CliffordWord.pushforward_ctPost`: for every Pauli frame and every input matrix, the compiled
+* `CliffordWord.fiberWeight_ctPost`: for every Pauli frame and every input matrix, the compiled
   circuit read out adaptively and post-processed has the law of the Clifford+T circuit.
-* `CliffordWord.pushforward_ctCompile`: the compile theorem on the input `inputVec inp`.
+* `CliffordWord.fiberWeight_ctCompile`: the compile theorem on the input `inputVec inp`.
 -/
 
 open Finset Matrix CSSTower CSSInput PhaseTeleport
@@ -283,16 +283,16 @@ theorem outcome_add_self {B : ℕ} (R : Fin B → (K → F2) × (K → F2)) : R 
 /-- **The law of the data blocks with no `T` gate**: post-processing by the read-out of the
 frame `f` turns the Born law of `P σ P†`, `P = X^a Z^b` for the frame `f = (a | b)`, into the
 Born law of `σ`. -/
-theorem pushforward_frame (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
+theorem fiberWeight_frame (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
     (bas : Fin Bd → Bool) (f : Symp (Fin Bd × K) F2) (yd : Fin Bd → (K → F2) × (K → F2)) :
-    ComposableFT.pushforward (fun y => y + readOut bas (FTQCLean.Tower.blockFrame f))
+    fiberWeight (fun y => y + readOut bas (FTQCLean.Tower.blockFrame f))
       (adaptBorn (cliffWord ([] : List (CliffStep Bd K)) *
         (pmat (Symp.x f) (Symp.z f) * σ * (pmat (Symp.x f) (Symp.z f))ᴴ) *
           (cliffWord ([] : List (CliffStep Bd K)))ᴴ) fun _ => bas) yd =
       mixedBorn (1 * σ * 1ᴴ) bas yd := by
   have h1 : cliffWord ([] : List (CliffStep Bd K)) = 1 := rfl
   have hR := outcome_add_self (readOut bas (FTQCLean.Tower.blockFrame f))
-  unfold ComposableFT.pushforward
+  unfold fiberWeight
   rw [h1, conjTranspose_one, Matrix.one_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one,
     Finset.sum_eq_single_of_mem (yd + readOut bas (FTQCLean.Tower.blockFrame f))]
   · rw [adaptBorn_const, mixedBorn_pmat_conj, add_assoc, hR, add_zero]
@@ -307,16 +307,16 @@ l.441–449 and l.573–583): for every Pauli frame `f` of the data blocks and e
 `σ`, the compiled circuit on the compiled input state of `P σ P†`, `P` the Pauli operator of
 `f`, read out adaptively by `ctBas` and post-processed by `ctPost`, has the law of the
 Clifford+T circuit on `σ`. -/
-theorem pushforward_ctPost (q₀ : K) (bas : Fin Bd → Bool) (C : List (CTStep Bd K)) :
+theorem fiberWeight_ctPost (q₀ : K) (bas : Fin Bd → Bool) (C : List (CTStep Bd K)) :
     ∀ (f : Symp (Fin Bd × K) F2) (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
       (yd : Fin Bd → (K → F2) × (K → F2)),
-      ComposableFT.pushforward (β := Fin Bd → (K → F2) × (K → F2)) (ctPost q₀ bas C f)
+      fiberWeight (β := Fin Bd → (K → F2) × (K → F2)) (ctPost q₀ bas C f)
         (adaptBorn (cliffWord (ctCliff q₀ C) *
           ctState q₀ C (pmat (Symp.x f) (Symp.z f) * σ * (pmat (Symp.x f) (Symp.z f))ᴴ) *
             (cliffWord (ctCliff q₀ C))ᴴ) (ctBas q₀ bas C f)) yd =
         mixedBorn (ctWord C * σ * (ctWord C)ᴴ) bas yd := by
   induction C with
-  | nil => exact fun f σ yd => pushforward_frame σ bas f yd
+  | nil => exact fun f σ yd => fiberWeight_frame σ bas f yd
   | cons s C ih =>
     cases s with
     | cliff s =>
@@ -369,7 +369,7 @@ theorem pushforward_ctPost (q₀ : K) (bas : Fin Bd → Bool) (C : List (CTStep 
           y₂)), ctLift_mul_ctState, mul_conj_eq_smul (diagonal_mul_pmat _ q (Symp.x f) (Symp.z f)
           _ (gadAmp_gadRule_succ q₀ (Symp.x f q) y₂)), hκ, ctState_smul, CSSTower.conj_smul]
         rfl
-      have key : ComposableFT.pushforward (β := Fin Bd → (K → F2) × (K → F2))
+      have key : fiberWeight (β := Fin Bd → (K → F2) × (K → F2))
           (fun y : Fin (Bd + 2 * tCount C + 2) → (K → F2) × (K → F2) =>
             ctPost q₀ bas C (tFrame q₀ q f fun j => y (Fin.natAdd (Bd + 2 * tCount C) j))
               fun i => y (Fin.castAdd 2 i))
@@ -385,13 +385,13 @@ theorem pushforward_ctPost (q₀ : K) (bas : Fin Bd → Bool) (C : List (CTStep 
               (gadRule q₀ (Symp.x f q) fun j => y (Fin.natAdd (Bd + 2 * tCount C) j))) yd =
           mixedBorn (ctWord C * (Clifford.tGate q * σ * (Clifford.tGate q)ᴴ) * (ctWord C)ᴴ)
             bas yd := by
-        unfold ComposableFT.pushforward
+        unfold fiberWeight
         rw [Finset.sum_filter, sum_append_two]
         simp only [Fin.append_left, Fin.append_right, adaptBorn]
         rw [← one_mul (mixedBorn _ bas yd), ← sum_norm_gadAmp q₀ (Symp.x f q), Finset.sum_mul]
         refine Finset.sum_congr rfl fun y₂ _ => ?_
         have h := ih (tFrame q₀ q f y₂) (Clifford.tGate q * σ * (Clifford.tGate q)ᴴ) yd
-        unfold ComposableFT.pushforward at h
+        unfold fiberWeight at h
         rw [Finset.sum_filter] at h
         by_cases hsel : ∀ j, LogicalCSS.selPair (gadRule q₀ (Symp.x f q) y₂ j) (y₂ j) = y₂ j
         · rw [ite_eq_left hsel, ← h, Finset.mul_sum]
@@ -459,14 +459,14 @@ the compiled logical Clifford circuit `ctCliff q₀ Ct` on the data blocks and t
 `T` gate, applied to the input state `|in⟩⟨in|` with the magic input on the ancilla blocks
 (`ctState`), read out adaptively by the causal rule `ctBas q₀ bas Ct 0` and post-processed by
 the Pauli frame `ctPost q₀ bas Ct 0`, has the law of the Clifford+T circuit `Ct`. -/
-theorem pushforward_ctCompile (q₀ : K) (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
+theorem fiberWeight_ctCompile (q₀ : K) (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
     (Ct : List (CTStep Bd K)) :
-    ComposableFT.pushforward (ctPost q₀ bas Ct 0)
+    fiberWeight (ctPost q₀ bas Ct 0)
       (adaptBorn (cliffWord (ctCliff q₀ Ct) *
         ctState q₀ Ct (vecMulVec (inputVec inp) (star (inputVec inp))) *
           (cliffWord (ctCliff q₀ Ct))ᴴ) (ctBas q₀ bas Ct 0)) = ctLaw inp bas Ct := by
   funext yd
-  have h := pushforward_ctPost q₀ bas Ct 0 (vecMulVec (inputVec inp) (star (inputVec inp))) yd
+  have h := fiberWeight_ctPost q₀ bas Ct 0 (vecMulVec (inputVec inp) (star (inputVec inp))) yd
   simp only [map_zero, CSSTower.pmat_zero_zero, conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
       at h
   exact h

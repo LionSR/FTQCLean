@@ -166,8 +166,6 @@ variable (hk : 0 < k)
 
 abbrev Local (K n : ℕ) := Fin n × Row.Site (K + 1)
 
-abbrev Global (K r n k : ℕ) := Finset (Location K r n k)
-
 def port (K r n : ℕ) (hk : 0 < k) : Local K n ↪ Location K r n k where
   toFun z := .inr ⟨address K r n hk z.1,z.2⟩
   inj' := by
@@ -199,10 +197,10 @@ theorem active (fixed : ∀ i, (Z i).1 ≠ 0) (i : Location K r n k) :
 
 abbrev FieldOf (K n : ℕ) := Field (fun _ : Fin n => K + 1)
 
-noncomputable def refresh (r : ℕ) (U : FieldOf K n) (S : Global K r n k) : Global K r n k :=
+noncomputable def refresh (r : ℕ) (U : FieldOf K n) (S : Draws K r n k) : Draws K r n k :=
   ToggleLaw.replace (port K r n hk) S (flatten _ _ U)
 
-theorem occupied (S : Global K r n k) (U : FieldOf K n) (z : Local K n) :
+theorem occupied (S : Draws K r n k) (U : FieldOf K n) (z : Local K n) :
     port K r n hk z ∈ refresh hk r U S ↔ z.2 ∈ U z.1 := by
   rw [refresh, ToggleLaw.at_entry, present]
 
@@ -240,7 +238,7 @@ variable (hk : 0 < k)
 variable (b : Fin n → ℕ) (Z : Location K r n k → Stamp)
     (U : FieldOf K n)
 
-noncomputable def labels : FaultLabels (Global K r n k) K r n k :=
+noncomputable def labels : FaultLabels (Draws K r n k) K r n k :=
   fun _ => paint hk b Z
 
 theorem at_input (i : Fin n) :
@@ -258,7 +256,7 @@ theorem at_mark (i : Fin n) :
   funext S e
   exact label hk b Z (i,e)
 
-theorem signals (S : Global K r n k) (i : Fin n) :
+theorem signals (S : Draws K r n k) (i : Fin n) :
     Basis.pulses (refresh hk r U) (Timed.fuse (labels hk b Z)) S (Basis.atData K r hk i) =
       pulse (b i) (U i) := by
   unfold Basis.pulses
@@ -316,7 +314,7 @@ open Memory.Extraction (Stamp)
 open Relay.Ledger (mem_restrict)
 
 variable (hk : 0 < k)
-variable (U : FieldOf K n) (L : FaultLabels (Global K r n k) K r n k)
+variable (U : FieldOf K n) (L : FaultLabels (Draws K r n k) K r n k)
 
 theorem at_direct : Route.direct (refresh hk (K := K) r U) = Route.direct id := by
   funext S
@@ -382,8 +380,8 @@ open Memory.Extraction (Stamp)
 open Relay.Ledger (mem_restrict)
 
 variable (hk : 0 < k)
-variable (U : FieldOf K n) (L : FaultLabels (Global K r n k) K r n k)
-variable (S : Global K r n k) (w : ℕ)
+variable (U : FieldOf K n) (L : FaultLabels (Draws K r n k) K r n k)
+variable (S : Draws K r n k) (w : ℕ)
 
 theorem local_job {A D : Basis.Slot K r n k → Type*}
     (base : ∀ j, A j → D j) (data : ∀ i, A (Basis.site i) → D (Basis.site i))
@@ -398,7 +396,7 @@ theorem local_job {A D : Basis.Slot K r n k → Type*}
 theorem same_source (j : Rest K r n hk) :
     reserve (refresh hk r U) L S w j.val = reserve id L S w j.val :=
   local_job (D := fun t => Draw (Block (Job.Shape t)))
-    (A := fun t => Global K r n k → Finset (Job.circuit t).Event)
+    (A := fun t => Draws K r n k → Finset (Job.circuit t).Event)
     (fun t a => perform w t a (Lots.marks Job.circuit (Route.freshMarks L) t) S)
     (fun i a => draw w ((square (K + 1)).draw a
       (Lots.marks Job.circuit (Route.freshMarks L) (Basis.site i)) S) 0)
@@ -450,16 +448,16 @@ variable (fit : Timed.Fits n) (P : Register.Logical.Circuit n (Bits n) k)
     (b : Policy n) (Z : Location K r n k → Stamp)
     (p : ℝ) (x : Bits n)
 
-noncomputable def downstream (S : Global K r n k) :=
+noncomputable def downstream (S : Draws K r n k) :=
   target id (Timed.fuse (labels hk b.data Z)) fit hk P S b.stock
 
-theorem input_draw (S : Global K r n k) (U : FieldOf K n) :
+theorem input_draw (S : Draws K r n k) (U : FieldOf K n) :
     suppliedDraw (refresh hk r U) (Timed.fuse (labels hk b.data Z)) hk S b x =
       inputs (fun _ => K + 1) b.data x U := by
   unfold suppliedDraw inputs
   simp_rw [signals]
 
-theorem realized (S : Global K r n k) (U : FieldOf K n) (y : Bits n) :
+theorem realized (S : Draws K r n k) (U : FieldOf K n) (y : Bits n) :
     physical id (labels hk b.data Z) fit hk P (refresh hk r U S) b x y =
       (downstream hk fit P b Z S).response b.data x U y := by
   rw [batch, natural id (Timed.fuse (labels hk b.data Z)) fit hk P b x (refresh hk r U) S]
@@ -470,7 +468,7 @@ theorem realized (S : Global K r n k) (U : FieldOf K n) (y : Bits n) :
     (funext fun u => hidden hk U (Timed.fuse (labels hk b.data Z)) S b.stock fit P u y)
 
 noncomputable def law (y : Bits n) :=
-  ∑ S : Global K r n k, ToggleLaw.weight p S * physical id (labels hk b.data Z) fit hk P S b x y
+  ∑ S : Draws K r n k, ToggleLaw.weight p S * physical id (labels hk b.data Z) fit hk P S b x y
 
 theorem split (y : Bits n) :
     law hk fit P b Z p x y =

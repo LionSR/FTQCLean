@@ -30,9 +30,9 @@ data block read in the `Z` basis. The read-outs of the `k` qubits (`CliffordWord
 then have a law within `ε` in total variation of the Born law `CliffordWord.qubitLaw inp bas` of
 `Cl` on `k` qubits: the qubits off the image of `e` stay in `|0⟩` and factor out, and the
 Hadamard gates turn the `|0⟩` preparations and `Z` read-outs into the preparations `inp` and the
-read-outs `bas` (`CliffordWord.pushforward_zRestrict_cliffLaw`,
-`CliffordWord.pushforward_zRestrict_ctLaw`), and pushing both laws forward does not increase
-their distance (`SingleShotCSSFamily.tvDist_pushforward_zRestrict_ctLaw_le` for Clifford+T
+read-outs `bas` (`CliffordWord.fiberWeight_zRestrict_cliffLaw`,
+`CliffordWord.fiberWeight_zRestrict_ctLaw`), and pushing both laws forward does not increase
+their distance (`SingleShotCSSFamily.tvDist_fiberWeight_zRestrict_ctLaw_le` for Clifford+T
 circuits). The choice of the injection from a register of `2 Np` data blocks is made once, in
 `SingleShotCSSFamily.exists_exactCard_of_card`. With `inp = bas = fun _ => false` the compiled
 circuit is `Cl` itself, every qubit prepared in `|0⟩` and read in the `Z` basis.
@@ -51,7 +51,7 @@ circuit is `Cl` itself, every qubit prepared in `|0⟩` and read in the `Z` basi
   prepared by towers.
 * `CliffordWord.tCount_map_emb_ctBases`: the compiled circuit has the `T` gates of the circuit.
 * `SingleShotCSSFamily.exists_exactCard_of_card`,
-  `SingleShotCSSFamily.tvDist_pushforward_zRestrict_ctLaw_le`: the passage from a register of at
+  `SingleShotCSSFamily.tvDist_fiberWeight_zRestrict_ctLaw_le`: the passage from a register of at
   least `k` logical qubits to exactly `k` qubits.
 
 **Scope restriction (hypergraph-product codes; Clifford circuits, supplied states for `T` gates;
@@ -172,18 +172,18 @@ every qubit prepared in `|0⟩` or `|+⟩` and read in the `Z` or the `X` basis,
 register). If a law pushed along `g` is within `ε` of the law of the compiled circuit
 `ctBases inp bas Ct` moved along `e`, every qubit started in `|0⟩` and every block read in the
 `Z` basis, then the law pushed along `g` and restricted to the image of `e` is within `ε` of the
-law `qubitLaw inp bas` of `Ct` (`pushforward_zRestrict_ctLaw`). -/
-theorem tvDist_pushforward_zRestrict_ctLaw_le {Bd Bd' : ℕ} {K K' : Type} [Fintype K]
+law `qubitLaw inp bas` of `Ct` (`fiberWeight_zRestrict_ctLaw`). -/
+theorem tvDist_fiberWeight_zRestrict_ctLaw_le {Bd Bd' : ℕ} {K K' : Type} [Fintype K]
     [DecidableEq K] [Fintype K'] [DecidableEq K'] {α : Type} [Fintype α]
     (e : Fin Bd × K ↪ Fin Bd' × K') (inp bas : Fin Bd × K → Bool) (Ct : List (CTStep Bd K))
     {g : α → Fin Bd' → (K' → F2) × (K' → F2)} {μ : α → ℝ} {basR : Fin Bd' → Bool}
     (hbas : ∀ i, basR i = false) {ε : ℝ}
-    (h : tvDist (pushforward g μ)
+    (h : tvDist (fiberWeight g μ)
       (ctLaw (fun _ _ => false) basR ((ctBases inp bas Ct).map (CTStep.emb e))) ≤ ε) :
-    tvDist (pushforward (zRestrict e ∘ g) μ) (qubitLaw inp bas (ctWord Ct)) ≤ ε := by
+    tvDist (fiberWeight (zRestrict e ∘ g) μ) (qubitLaw inp bas (ctWord Ct)) ≤ ε := by
   obtain rfl : basR = fun _ => false := funext hbas
-  rw [pushforward_comp, ← pushforward_zRestrict_ctLaw e inp bas Ct]
-  exact (tvDist_pushforward_le _ _ _).trans h
+  rw [← fiberWeight_comp, ← fiberWeight_zRestrict_ctLaw e inp bas Ct]
+  exact (tvDist_fiberWeight_le _ _ _).trans h
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
@@ -246,7 +246,7 @@ theorem exists_protocol_of_cliffordCircuit_of_exactCard (F : SingleShotCSSFamily
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
             tvDist
-              (pushforward (zRestrict e ∘ CliffCompile.readFin hB Pr.rounds)
+              (fiberWeight (zRestrict e ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLaw
                   (fun c => (Pr.prep c).X) (fun _ => Pr.level)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)
@@ -265,8 +265,8 @@ theorem exists_protocol_of_cliffordCircuit_of_exactCard (F : SingleShotCSSFamily
   have key := hb p hp d w hw κP hκ0 hκ1
   rw [show (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) = fun _ => false from
     funext hZ] at key
-  rw [pushforward_comp, ← pushforward_zRestrict_cliffLaw e inp bas Cl]
-  exact (tvDist_pushforward_le _ _ _).trans key
+  rw [← fiberWeight_comp, ← fiberWeight_zRestrict_cliffLaw e inp bas Cl]
+  exact (tvDist_fiberWeight_le _ _ _).trans key
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
@@ -327,7 +327,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Cc) =>
               Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
-              (pushforward (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
+              (fiberWeight (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
                   Cc ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) Pr.frame
@@ -356,7 +356,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
   obtain ⟨hsch, hsyn, hd, hocc, g, hb⟩ :=
     h3 Npd q₀ (fun _ _ => false) (fun _ => false) Cc hNp hB hbud
   exact ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw κP hκ0 hκ1 δ hM =>
-    tvDist_pushforward_zRestrict_ctLaw_le e inp bas Ct (fun _ => rfl)
+    tvDist_fiberWeight_zRestrict_ctLaw_le e inp bas Ct (fun _ => rfl)
       (hb p hp d w hw κP hκ0 hκ1 δ hM)⟩
 
 -- The location spaces are nested sums of products.
@@ -417,7 +417,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Cc Np) w κP δ →
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -443,7 +443,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
   obtain ⟨hsch, hsyn, hd, hocc, g, hb⟩ :=
     h3 (fun _ _ => false) Cc (by rw [List.length_map]; omega)
   exact ⟨hsch, hsyn, hd, hocc, g, fun p hp d hZ w hw κP hκ0 hκ1 δ hM =>
-    tvDist_pushforward_zRestrict_ctLaw_le e inp bas Ct hZ (hb p hp d w hw κP hκ0 hκ1 δ hM)⟩
+    tvDist_fiberWeight_zRestrict_ctLaw_le e inp bas Ct hZ (hb p hp d w hw κP hκ0 hκ1 δ hM)⟩
 
 
 -- The location spaces are nested sums of products.
@@ -532,7 +532,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
               TowerChoice (Pr.menuTowers alt Zt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) →
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -569,6 +569,6 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
   refine ⟨hsch, hsyn, halt, hd, hocc, g, gc, hM, fun p hp d hZ w hw κP hκ0 hκ1 => ?_⟩
   have h := hb p hp d w hw κP hκ0 hκ1
   rw [tCount_map_emb_ctBases] at h
-  exact tvDist_pushforward_zRestrict_ctLaw_le e inp bas Ct hZ h
+  exact tvDist_fiberWeight_zRestrict_ctLaw_le e inp bas Ct hZ h
 
 end SingleShotCSSFamily

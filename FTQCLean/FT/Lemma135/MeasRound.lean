@@ -31,7 +31,9 @@ Lemma 13.5 and its proof, Theorem 12.1, Definitions 10.12 and 10.15.
 -/
 
 open Finset Matrix
-open CliffordMeasurement (ω eigProj zpowMod eigProj_mul_eigProj)
+open CliffordMeasurement (eigProj zpowMod eigProj_mul_eigProj)
+
+local notation "ω" => ZMod.stdAddChar
 open PauliFrame.CatMeasCircuit (repProd)
 open VerifiedCatChain (descProd)
 

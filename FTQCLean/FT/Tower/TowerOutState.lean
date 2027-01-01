@@ -91,7 +91,7 @@ noncomputable def branchState (F : X.circ.Loc → Symp X.circ.Q F2) (s' : X.circ
   ∑ p with X.circ.frag.locRecord
       (FlatCircuit.rawFaultedReadout X.circ.frag.flat (X.circ.frag.stepFault F) p) = s',
     (FlatCircuit.toFaultedQICCircuit X.circ.frag.flat (X.circ.frag.stepFault F)).kraus
-        StabGate.ev p * Frag.ρ₀ *
+        StabGate.ev p * (Matrix.pureProj (Pi.single 0 1)) *
       ((FlatCircuit.toFaultedQICCircuit X.circ.frag.flat (X.circ.frag.stepFault F)).kraus
         StabGate.ev p)ᴴ
 
@@ -117,14 +117,14 @@ theorem branchState_eq (F : X.circ.Loc → Symp X.circ.Q F2) (s' : X.circ.Loc �
   set sh := P.flat.recordShift (P.stepFault F) 0
   let g : (Fin P.flat.numMeas → F2) → Matrix (X.circ.Q → F2) (X.circ.Q → F2) ℂ := fun r =>
     if P.locRecord r = s' then
-      Pauli.toMatrix E * FlatCircuit.branchOp P.flat (r + sh) * Frag.ρ₀ *
+      Pauli.toMatrix E * FlatCircuit.branchOp P.flat (r + sh) * (Matrix.pureProj (Pi.single 0 1)) *
         (Pauli.toMatrix E * FlatCircuit.branchOp P.flat (r + sh))ᴴ else 0
   rw [branchState, sum_filter]
   calc _ = ∑ p, g (FlatCircuit.rawFaultedReadout P.flat (P.stepFault F) p) :=
         sum_congr rfl fun p _ => by rw [FlatCircuit.toFaultedQICCircuit_kraus_eq]
     _ = ∑ r, g r := (FlatCircuit.rawFaultedReadout_bijective _ _).sum_comp g
     _ = ∑ r, if P.locRecord r = s' + P.flip F then
-          Pauli.toMatrix E * (FlatCircuit.branchOp P.flat r * Frag.ρ₀ *
+          Pauli.toMatrix E * (FlatCircuit.branchOp P.flat r * (Matrix.pureProj (Pi.single 0 1)) *
             (FlatCircuit.branchOp P.flat r)ᴴ) * (Pauli.toMatrix E)ᴴ else 0 := by
         refine Fintype.sum_equiv (Equiv.addRight sh) _ _ fun r => ?_
         have hrec : P.locRecord (r + sh) = P.locRecord r + P.flip F := by

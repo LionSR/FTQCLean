@@ -41,7 +41,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Q : QCode (ι → F2)}
 /-! ### Commutators of locality-preserving unitaries -/
 
 /-- Conjugation of an operator supported on `S` by `P†` stays supported on `S`. -/
-theorem isSupportedOn_conjTranspose_toMatrix_mul (P : Pauli ι) {A : Op ι} {S : Finset ι}
+theorem isSupportedOn_conjTranspose_toMatrix_mul (P : Pauli ι) {A : QubitOp ι} {S : Finset ι}
     (hA : A.IsSupportedOn S) :
     ((Pauli.toMatrix P)ᴴ * A * Pauli.toMatrix P).IsSupportedOn S := by
   have := isSupportedOn_toMatrix_mul_conjTranspose P⁻¹ hA
@@ -49,7 +49,7 @@ theorem isSupportedOn_conjTranspose_toMatrix_mul (P : Pauli ι) {A : Op ι} {S :
 
 /-- **The commutator of a locality-preserving unitary with a Pauli operator is locality
 preserving**, with the enlargement applied twice. -/
-theorem IsLocal.gcomm {U : Op ι} {enl : Finset ι → Finset ι} (hU : IsLocal U enl)
+theorem IsLocal.gcomm {U : QubitOp ι} {enl : Finset ι → Finset ι} (hU : IsLocal U enl)
     (P : Pauli ι) : IsLocal (BravyiKoenig.gcomm U (Pauli.toMatrix P)) fun S => enl (enl S) where
   subset S := (hU.subset S).trans (hU.subset _)
   conj S A hA := by
@@ -73,7 +73,7 @@ theorem IsLocal.gcomm {U : Op ι} {enl : Finset ι → Finset ι} (hU : IsLocal 
 
 /-- **Support of a commutator.** If `K` is supported on `T` and locality preserving with
 enlargement `f`, then `[K, R]` is supported on `T ∩ f(supp R)`. -/
-theorem isSupportedOn_gcomm_of_isLocal {K : Op ι} {T : Finset ι} {f : Finset ι → Finset ι}
+theorem isSupportedOn_gcomm_of_isLocal {K : QubitOp ι} {T : Finset ι} {f : Finset ι → Finset ι}
     (hK : K.IsSupportedOn T) (hKl : IsLocal K f) (R : Pauli ι) :
     (BravyiKoenig.gcomm K (Pauli.toMatrix R)).IsSupportedOn (T ∩ f R.support) := by
   set r := Pauli.toMatrix R
@@ -94,15 +94,15 @@ def core : (Finset ι → Finset ι) → List (Finset ι) → Finset ι → Fins
 
 /-- Every logical operator in `𝓟` agrees on the code with a Pauli operator preserving the code
 and supported off `A`. -/
-def Cleanable (Q : QCode (ι → F2)) (𝓟 : Set (Op ι)) (A : Finset ι) : Prop :=
+def Cleanable (Q : QCode (ι → F2)) (𝓟 : Set (QubitOp ι)) (A : Finset ι) : Prop :=
   ∀ P ∈ 𝓟, ∃ P' : Pauli ι, Preserves Q (Pauli.toMatrix P') ∧ EqOn Q P (Pauli.toMatrix P') ∧
     Disjoint P'.support A
 
-variable {𝓟 : Set (Op ι)}
+variable {𝓟 : Set (QubitOp ι)}
 
 /-- **The iterated Bravyi–König argument.** -/
 theorem logicalLevel_of_core (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) :
-    ∀ (As : List (Finset ι)) (f : Finset ι → Finset ι) (T : Finset ι) (K : Op ι),
+    ∀ (As : List (Finset ι)) (f : Finset ι → Finset ι) (T : Finset ι) (K : QubitOp ι),
       Monotone f → IsLogical Q K → IsLocal K f → K.IsSupportedOn T →
       (∀ A ∈ As, Cleanable Q 𝓟 A) →
       QCode.Detects Q (supportedOperators (fun _ : ι => F2) (core f As T)) →
@@ -129,7 +129,7 @@ theorem logicalLevel_of_core (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) :
 unitary with monotone enlargement `enl`, and `A₁, …, A_k` regions off which every logical
 operator can be cleaned. If the core region `(A₁ᶜ)⁺ ∩ (A₂ᶜ)⁺⁺ ∩ (A₃ᶜ)⁺⁴ ∩ ⋯` is correctable, then
 `U` is at level `k` of the logical hierarchy. -/
-theorem logicalLevel_of_regionList {U : Op ι} {enl : Finset ι → Finset ι}
+theorem logicalLevel_of_regionList {U : QubitOp ι} {enl : Finset ι → Finset ι}
     (hUl : IsLogical Q U) (hU : IsLocal U enl) (hmono : Monotone enl)
     (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) (As : List (Finset ι)) (hAs : ∀ A ∈ As, Cleanable Q 𝓟 A)
     (hdet : QCode.Detects Q (supportedOperators (fun _ : ι => F2) (core enl As Finset.univ))) :
@@ -154,7 +154,7 @@ theorem cleanable_of_correctsErasure {A : Finset ι} (hA : S.CorrectsErasure A) 
 /-- **Bravyi–König for stabilizer codes at level `k`.** If the regions `A₁, …, A_k` and the core
 region `(A₁ᶜ)⁺ ∩ (A₂ᶜ)⁺⁺ ∩ (A₃ᶜ)⁺⁴ ∩ ⋯` are correctable, every locality-preserving logical
 unitary is at level `k` of the logical Clifford hierarchy. -/
-theorem logicalLevel_of_correctsErasure_list {U : Op ι} {enl : Finset ι → Finset ι}
+theorem logicalLevel_of_correctsErasure_list {U : QubitOp ι} {enl : Finset ι → Finset ι}
     (hUl : IsLogical S.codeSpace U) (hU : IsLocal U enl) (hmono : Monotone enl)
     (As : List (Finset ι)) (hAs : ∀ A ∈ As, S.CorrectsErasure A)
     (hcore : S.CorrectsErasure (core enl As Finset.univ)) :

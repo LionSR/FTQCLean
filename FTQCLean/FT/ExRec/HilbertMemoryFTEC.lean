@@ -174,8 +174,8 @@ theorem csl_e2_liftI {ι : ECQ → ECQ2} {jq : Fin 3 × Fin 7 → MQ} {jr : RIdx
     rcases x with a | q
     · simp only [Function.comp_apply, h1, glueE_inl, Sum.elim_inl]
     · simp only [Function.comp_apply, h2, glueE_inr, Sum.elim_inr]
-  have hoff : OffImg ι (glueE e2 σ c) (glueE e2 τ c') ↔
-      OffImg jq σ τ ∧ ∀ g, (∀ q, jr q ≠ g) → c g = c' g := by
+  have hoff : F2.EqOffRange ι (glueE e2 σ c) (glueE e2 τ c') ↔
+      F2.EqOffRange jq σ τ ∧ ∀ g, (∀ q, jr q ≠ g) → c g = c' g := by
     constructor
     · intro h
       refine ⟨fun a ha => ?_, fun g hg => ?_⟩
@@ -202,7 +202,7 @@ theorem csl_e2_liftI {ι : ECQ → ECQ2} {jq : Fin 3 × Fin 7 → MQ} {jr : RIdx
         exact hg g fun q h' => hb (Sum.inr q) (by rw [h2, h'])
   rw [csl_apply, liftI, Matrix.of_apply, Matrix.smul_apply, liftI, Matrix.of_apply, hcomp, hcomp,
     smul_eq_mul]
-  by_cases hA : OffImg jq σ τ
+  by_cases hA : F2.EqOffRange jq σ τ
   · by_cases hB : ∀ g, (∀ q, jr q ≠ g) → c g = c' g
     · rw [ite_eq_left (hoff.2 ⟨hA, hB⟩), ite_eq_left hB, ite_eq_left hA, one_mul]
       rfl

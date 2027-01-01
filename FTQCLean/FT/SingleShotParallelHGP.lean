@@ -25,7 +25,8 @@ and discharging `SingleShot.Mass` for Algorithm 3) of Fawzi, Grospellier, and Le
    from `SingleShot.Key`.
 3. **Explicit chromatic bound for HGP generators** (`HGPSSF.exists_isParColoring_hgp`, FGL
    Lemma 28): for any parity-check matrix `H` of column weight `≤ c` and row weight `≤ r`, the
-   `Z`-generators of `hgp H H` have syndrome neighbourhoods `N (a, b) = cn H a ×ˢ rn H b` of size
+   `Z`-generators of `hgp H H` have syndrome neighbourhoods
+   `N (a, b) = FlipDecoder.nbr H a ×ˢ rn H b` of size
    `≤ c * r` and admit a disjoint colouring with `(c * r)² + 1` colours.
 4. **End-to-end unconditional logarithmic-sweep parallel single-shot decoding**
    (`HGPSSF.exists_parallel_single_shot_hgp`, `HGPSSF.exists_gallager_parallel_single_shot`):
@@ -364,12 +365,13 @@ namespace FGL
 
 /-- Decomposing a `‖·‖`-reduced vector `x` of weight `< W` into pairwise disjoint flips in `𝓕`
 using FGL Lemma 18 at exact `δ < 1/16`. -/
-theorem exists_decomp_of_lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem exists_decomp_of_lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcB : 0 < cB) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) :
     ∀ x : Qb κ ι → F2, NRed H cA cB x → hammingNorm x < W →
       ∃ L : List (Qb κ ι → F2),
-        (∀ F ∈ L, (∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧ F = flipVec a b P Q) ∧
+        (∀ F ∈ L, (∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ FlipDecoder.nbr H a ∧ 0 < #P + #Q ∧ F
+            = flipVec a b P Q) ∧
           cA * hammingNorm F ≤ 2 * hammingNorm (hgpHX H H *ᵥ F) ∧ Sub F x) ∧
         L.Pairwise (fun F F' => ∀ q, F q ≠ 0 → F' q = 0) ∧
         L.sum = x ∧
@@ -396,7 +398,8 @@ theorem exists_decomp_of_lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn
     have hF0 : 0 < hammingNorm F := by rw [hammingNorm_flipVec]; exact hne
     obtain ⟨L', hL'mem, hL'pw, hL'sum, hL'1, hL'2⟩ := ih (hammingNorm (x + F)) (by omega)
       (x + F) rfl (hred.of_sub hsub.add_sub) (by omega)
-    have hFflip : ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧ F = flipVec a b P Q :=
+    have hFflip : ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ FlipDecoder.nbr H a ∧ 0 < #P + #Q ∧ F
+        = flipVec a b P Q :=
       ⟨a, b, P, Q, hP, hQ, hne, rfl⟩
     have hF𝓕 : cA * hammingNorm F ≤ 2 * hammingNorm (hgpHX H H *ᵥ F) :=
       (mul_hammingNorm_le_nw hcAB F).trans hi
@@ -436,7 +439,8 @@ theorem exists_decomp_of_lemma18 {W cA cB : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn
 with `|x| < W` and every syndrome error `D`, there is a list `L` of pairwise disjoint flips valid
 for `σ = σ_X(x) + D` (under Algorithm 2 with `𝓕` and `β`) whose syndrome weights satisfy
 `(1 - 16 δ - β) |σ_X(x)| - 2 (1 - 8 δ) |D ∩ σ_X(x)| ≤ (1 - 8 δ)(1 - β) ∑_{F ∈ L} |σ_X(F)|`. -/
-theorem proposition14_of_expansion {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem proposition14_of_expansion {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(FlipDecoder.nbr H a)
+    = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
     (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
@@ -540,9 +544,10 @@ end FGL
 
 /-! ## FGL Lemma 28: explicit chromatic bound for HGP generators -/
 
-/-- The syndrome neighbourhood `Γ_X(Γ_Z(a, b)) = cn H a ×ˢ rn H b` of the `Z`-generator `(a, b)`. -/
+/-- The syndrome neighbourhood `Γ_X(Γ_Z(a, b)) = FlipDecoder.nbr H a ×ˢ rn H b` of the `Z`-generator
+`(a, b)`. -/
 def hgpSyndromeNbhd (H : Matrix κ ι F2) (g : ι × κ) : Finset (κ × ι) :=
-  cn H g.1 ×ˢ rn H g.2
+  FlipDecoder.nbr H g.1 ×ˢ rn H g.2
 
 /-- Every flip supported in `gen H g` has its syndrome inside `hgpSyndromeNbhd H g`. -/
 theorem mulVec_mem_hgpSyndromeNbhd (g : ι × κ) (F : Qb κ ι → F2)
@@ -556,7 +561,7 @@ theorem mulVec_mem_hgpSyndromeNbhd (g : ι × κ) (F : Qb κ ι → F2)
     by_contra h
     push Not at h
     exact hk (by simp [h.1, h.2])
-  simp only [hgpSyndromeNbhd, mem_product, cn, rn, mem_filter, mem_univ, true_and]
+  simp only [hgpSyndromeNbhd, mem_product, FlipDecoder.nbr, rn, mem_filter, mem_univ, true_and]
   rcases hne with h1 | h2
   · obtain ⟨j₁, -, hj₁⟩ := Finset.exists_ne_zero_of_sum_ne_zero h1
     have hH : H i j₁ ≠ 0 := left_ne_zero_of_mul hj₁
@@ -577,15 +582,17 @@ theorem mulVec_mem_hgpSyndromeNbhd (g : ι × κ) (F : Qb κ ι → F2)
       exact ⟨hmem, hH⟩
     · exact absurd rfl hmem
 
-/-- Cardinality of a `Z`-generator of `hgp H H`: `#(gen H (a, b)) ≤ #(cn H a) + #(rn H b)`. -/
+/-- Cardinality of a `Z`-generator of `hgp H H`:
+`#(gen H (a, b)) ≤ #(FlipDecoder.nbr H a) + #(rn H b)`. -/
 theorem card_gen_le_add (H : Matrix κ ι F2) (g : ι × κ) :
-    #(gen H g) ≤ #(cn H g.1) + #(rn H g.2) := by
+    #(gen H g) ≤ #(FlipDecoder.nbr H g.1) + #(rn H g.2) := by
   obtain ⟨a, b⟩ := g
   have hsub : gen H (a, b) ⊆
-      ((rn H b).image fun j => Sum.inl (a, j)) ∪ ((cn H a).image fun i => Sum.inr (i, b)) := by
+      ((rn H b).image fun j => Sum.inl (a, j)) ∪ ((FlipDecoder.nbr H a).image fun i => Sum.inr (i,
+          b)) := by
     intro q hq
     simp only [gen, mem_filter, mem_univ, true_and] at hq
-    simp only [mem_union, mem_image, rn, cn, mem_filter, mem_univ, true_and]
+    simp only [mem_union, mem_image, rn, FlipDecoder.nbr, mem_filter, mem_univ, true_and]
     rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
     · simp only [hgpHZ_apply_inl] at hq
       split_ifs at hq with ha
@@ -596,18 +603,21 @@ theorem card_gen_le_add (H : Matrix κ ι F2) (g : ι × κ) :
       · subst hb; exact Or.inr ⟨i₁, hq, rfl⟩
       · exact absurd rfl hq
   calc #(gen H (a, b))
-      ≤ #(((rn H b).image fun j => Sum.inl (a, j)) ∪ ((cn H a).image fun i => Sum.inr (i, b))) :=
+      ≤ #(((rn H b).image fun j => Sum.inl (a, j)) ∪ ((FlipDecoder.nbr H a).image fun i => Sum.inr
+          (i, b))) :=
         card_le_card hsub
-    _ ≤ #((rn H b).image fun j => Sum.inl (a, j)) + #((cn H a).image fun i => Sum.inr (i, b)) :=
+    _ ≤ #((rn H b).image fun j => Sum.inl (a, j)) + #((FlipDecoder.nbr H a).image fun i => Sum.inr
+        (i, b)) :=
         card_union_le _ _
-    _ ≤ #(rn H b) + #(cn H a) := Nat.add_le_add card_image_le card_image_le
-    _ = #(cn H a) + #(rn H b) := add_comm _ _
+    _ ≤ #(rn H b) + #(FlipDecoder.nbr H a) := Nat.add_le_add card_image_le card_image_le
+    _ = #(FlipDecoder.nbr H a) + #(rn H b) := add_comm _ _
 
 /-- **FGL Lemma 28 (explicit chromatic bound for HGP generators).** If every column of `H` has
 weight at most `c` and every row has weight at most `r`, then the `Z`-generators of `hgp H H`
 admit a parallel colouring with `(c * r)² + 1` colours whose syndrome neighbourhoods have size at
 most `c * r`. -/
-theorem exists_isParColoring_hgp {c r : ℕ} (hcn : ∀ a, #(cn H a) ≤ c) (hrn : ∀ b, #(rn H b) ≤ r) :
+theorem exists_isParColoring_hgp {c r : ℕ} (hcn : ∀ a, #(FlipDecoder.nbr H a) ≤ c) (hrn : ∀ b,
+    #(rn H b) ≤ r) :
     ∃ colour : (ι × κ) → Fin ((c * r) ^ 2 + 1),
       IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H) ∧
       (∀ g, #(hgpSyndromeNbhd H g) ≤ c * r) ∧
@@ -616,28 +626,28 @@ theorem exists_isParColoring_hgp {c r : ℕ} (hcn : ∀ a, #(cn H a) ≤ c) (hrn
       ((Finset.univ : Finset (ι × κ)).filter fun g' =>
         g' ≠ g ∧ (hgpSyndromeNbhd H g ∩ hgpSyndromeNbhd H g').Nonempty).card ≤ (c * r) ^ 2 := by
     intro ⟨a, b⟩ _
-    set Aset : Finset ι := (cn H a).biUnion (rn H)
-    set Bset : Finset κ := (rn H b).biUnion (cn H)
+    set Aset : Finset ι := (FlipDecoder.nbr H a).biUnion (rn H)
+    set Bset : Finset κ := (rn H b).biUnion (FlipDecoder.nbr H)
     have hsub : ((Finset.univ : Finset (ι × κ)).filter fun g' =>
         g' ≠ (a, b) ∧ (hgpSyndromeNbhd H (a, b) ∩ hgpSyndromeNbhd H g').Nonempty) ⊆
         Aset ×ˢ Bset := by
       rintro ⟨a', b'⟩ hmem
       simp only [mem_filter, mem_univ, true_and] at hmem
       obtain ⟨-, ⟨i, j⟩, hij⟩ := hmem
-      simp only [mem_inter, hgpSyndromeNbhd, mem_product, cn, rn, mem_filter, mem_univ,
+      simp only [mem_inter, hgpSyndromeNbhd, mem_product, FlipDecoder.nbr, rn, mem_filter, mem_univ,
         true_and] at hij
       refine mem_product.2 ⟨mem_biUnion.2 ⟨i, ?_, ?_⟩, mem_biUnion.2 ⟨j, ?_, ?_⟩⟩
-      · simpa [cn] using hij.1.1
+      · simpa [FlipDecoder.nbr] using hij.1.1
       · simpa [rn] using hij.2.1
       · simpa [rn] using hij.1.2
-      · simpa [cn] using hij.2.2
+      · simpa [FlipDecoder.nbr] using hij.2.2
     have hA : #Aset ≤ c * r := by
-      calc #Aset ≤ ∑ i ∈ cn H a, #(rn H i) := card_biUnion_le
-        _ ≤ ∑ _i ∈ cn H a, r := Finset.sum_le_sum fun i _ => hrn i
-        _ = #(cn H a) * r := by simp
+      calc #Aset ≤ ∑ i ∈ FlipDecoder.nbr H a, #(rn H i) := card_biUnion_le
+        _ ≤ ∑ _i ∈ FlipDecoder.nbr H a, r := Finset.sum_le_sum fun i _ => hrn i
+        _ = #(FlipDecoder.nbr H a) * r := by simp
         _ ≤ c * r := Nat.mul_le_mul_right r (hcn a)
     have hB : #Bset ≤ r * c := by
-      calc #Bset ≤ ∑ j ∈ rn H b, #(cn H j) := card_biUnion_le
+      calc #Bset ≤ ∑ j ∈ rn H b, #(FlipDecoder.nbr H j) := card_biUnion_le
         _ ≤ ∑ _j ∈ rn H b, c := Finset.sum_le_sum fun j _ => hcn j
         _ = #(rn H b) * c := by simp
         _ ≤ r * c := Nat.mul_le_mul_right c (hrn b)
@@ -665,7 +675,7 @@ geometric contraction factor `0 < η < 1` such that for every `e, D` with
 sweeps through all colours exists and every such run leaves syndrome weight `≤ 18 |D|` and
 residual within `475/4 · |D|` of a `Z`-stabilizer. -/
 theorem exists_parallel_single_shot_hgp {W c r : ℕ} (hc0 : 0 < c) (hr0 : 0 < r)
-    (hcn : ∀ a, #(cn H a) ≤ c) (hrn : ∀ b, #(rn H b) ≤ r)
+    (hcn : ∀ a, #(FlipDecoder.nbr H a) ≤ c) (hrn : ∀ b, #(rn H b) ≤ r)
     (hA : UniqA40 H W) (hB : UniqB40 H W) :
     ∃ (colour : (ι × κ) → Fin ((c * r) ^ 2 + 1)) (η : ℝ),
       IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H) ∧
@@ -739,7 +749,7 @@ theorem exists_gallager_parallel_single_shot {b r c A : ℕ} (hc121 : 121 ≤ c)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
       (colour : ((Fin b × Fin r) × (Fin c × Fin b)) → Fin ((c * r) ^ 2 + 1)) (η : ℝ),
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H) ∧

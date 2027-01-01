@@ -29,7 +29,7 @@ open SupportedChannel
 
 -- A raw basis output cannot be treated as stable on an arbitrary bad block.
 example {a b : Q} (hab : a ≠ b) :
-    ¬ StableTest (⊤ : Space Q one one) (test (oneBasis Q) a) := by
+    ¬ StableTest (⊤ : Space Q one one) (Matrix.fiberProj (oneBasis Q) a) := by
   let x := (oneBasis Q).symm a
   let y := (oneBasis Q).symm b
   have hx : oneBasis Q x = a := Equiv.apply_symm_apply _ _
@@ -40,7 +40,7 @@ example {a b : Q} (hab : a ≠ b) :
     (Allows.broken Scalar (fun i => Matrix.single (x i) (y i) (1 : ℂ)))
   rw [bank_single, Matrix.mul_one, Matrix.mul_one] at hh
   have e := congrArg (fun M : Act Q one one => M x y) hh
-  simp [test, Matrix.mul_diagonal, hx, hy, hab.symm] at e
+  simp [Matrix.fiberProj, Matrix.mul_diagonal, hx, hy, hab.symm] at e
 
 -- The discard replaces terminal waits at the exact same addresses.
 example (u : Net (alphabet W).clocked J A B) (h : WaitTail u) :

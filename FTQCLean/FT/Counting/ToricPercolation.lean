@@ -382,7 +382,7 @@ theorem wraps_of_closed (hL : 2 ≤ L) {o : Bool} {F : Finset (Edge L)} {e : Edg
   have he : F2.indicator (F2.support e) = e := F2.indicator_support e
   obtain ⟨C, hCS, hcl, hwalk, hne⟩ := exists_relPolygon_of_additive edgeEnds (fun _ ↦ False)
     (fun S ↦ windingAlong o cut (F2.indicator S))
-    (fun A B hAB ↦ by rw [← F2.indicator_add_indicator hAB, map_add]) (F2.support e)
+    (fun A B hAB ↦ by rw [← F2.indicator_add_of_disjoint hAB, map_add]) (F2.support e)
     (fun q _ ↦ edgeEnds_ne hL q) ((isRelClosed_iff _).2 (by rw [he, hc])) (by rwa [he])
   have hC0 := (isRelClosed_iff C).1 hcl
   refine ⟨C, fun q hq ↦ hF q ?_, hwalk, hC0, fun cut' ↦ ?_⟩

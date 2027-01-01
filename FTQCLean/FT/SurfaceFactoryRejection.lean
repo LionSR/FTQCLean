@@ -28,7 +28,7 @@ variable {Ω Loc : Type} {path : Ω → Finset Loc} {K r m k s n : ℕ} {N₀ p 
 
 namespace Plant
 
-variable (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+variable (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
 
 noncomputable def records (ω : Ω) := Draw.all (trials D C ω)
 
@@ -67,14 +67,14 @@ theorem reject_witness (sep : (step D C).Separated) (hp : 0 ≤ p) (small : p < 
     rcases reject_cause D C c t ht with h | ⟨i, hi⟩
     · exact Or.inl h
     · exact Or.inr ⟨i, mem_univ _, hi⟩
-  · rw [sum_const, card_univ, label_card, nsmul_eq_mul, rejectCost]
+  · rw [sum_const, card_univ, QRM15.card, nsmul_eq_mul, rejectCost]
     norm_num
 
 open scoped Classical in
 theorem prob_reject [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ}
     (sep : (step D C).Separated) (hp : 0 ≤ p) (small : p < threshold)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (S : Finset Retry) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (S : Finset Retry) :
     ∑ t with ∀ c ∈ S, Reject D C c t, Draw.weightAt (records D C) μ t ≤
       rejectCost N₀ p K r ^ S.card := by
   have w := reject_witness D C sep hp small hr

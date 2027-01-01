@@ -111,7 +111,7 @@ theorem uniform_threshold :
             (P : Logical.Circuit n Y k) (path : Ω → Finset (Locations K r n W k))
             (marks : Raw.Marks Ω (Locations K r n W k) (K + 1)) (μ : Ω → ℝ)
             (p : Locations K r n W k → ℝ),
-            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p →
+            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) p →
             (∀ l, p l ≤ 1 / (10 : ℝ) ^ 16) →
             ∀ ψ : Logical.State n, mass ψ = 1 →
               let actual := output hn P path marks μ ψ
@@ -228,7 +228,7 @@ theorem uniform_threshold :
             (rows path marks ω) (P.compile selectSite) 0
             (run (rows path marks ω) hn (Timing.ticks K r) (P.compile selectSite) 0)) ∧
           ∀ (μ : Ω → ℝ) (p : Locations K r n k → ℝ),
-            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p →
+            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) p →
             (∀ l, p l ≤ 1 / (10 : ℝ) ^ 16) →
             ∀ ψ : Logical.State n, mass ψ = 1 →
               let actual := output path marks hn P μ ψ

@@ -120,7 +120,7 @@ theorem length_tg_le (l : ℕ) :
   have h1 : (cx F w x₀ n Bc).length ≤ 12 * Fintype.card ((Fin 2 × N) × ι) + 1 := by
     rw [cx, length_items]
     simpa [one] using iL_le (lop F (Fin 2 × N) (eb 0 (aX n)))
-  have h2 : ((sites ((Fin 2 × N) × ι)).filter fun x => x ≠ x₀).length ≤
+  have h2 : ((Fintype.univList ((Fin 2 × N) × ι)).filter fun x => x ≠ x₀).length ≤
       Fintype.card ((Fin 2 × N) × ι) := (List.length_filter_le _ _).trans length_sites.le
   have h3 : (ro (Bc := Bc) w (ml F w x₀ n l Bc)).length = Fintype.card ((Fin 2 × N) × ι) * 2 := by
     rw [ro, length_ro_aux, length_sites]

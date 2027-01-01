@@ -28,10 +28,8 @@ abbrev Edge (ι : Type*) := Finset ι × Finset ι
 
 def join (e : Edge ι) := e.1 ∪ e.2
 
-def bits (s : Finset ι) (i : ι) : F2 := if i ∈ s then 1 else 0
-
 theorem bits_add {s t u : Finset ι} (hs : #s = q) (ht : #t = q) (hu : #u = 2 * q) :
-    bits s + bits t = bits u ↔ Disjoint s t ∧ s ∪ t = u := by
+    F2.indicator s + F2.indicator t = F2.indicator u ↔ Disjoint s t ∧ s ∪ t = u := by
   constructor
   · intro h
     have hh : u ⊆ s ∪ t := by
@@ -39,15 +37,15 @@ theorem bits_add {s t u : Finset ι} (hs : #s = q) (ht : #t = q) (hu : #u = 2 * 
       by_contra hn
       obtain ⟨hs', ht'⟩ := not_or.mp (mt mem_union.mpr hn)
       have := congrFun h i
-      simp [bits, hi, hs', ht'] at this
+      simp [F2.indicator, hi, hs', ht'] at this
     have hc : #u = #s + #t := by omega
     have he : u = s ∪ t := eq_of_subset_of_card_le hh ((card_union_le _ _).trans_eq hc.symm)
     exact ⟨card_union_eq_card_add_card.mp (he ▸ hc), he.symm⟩
   rintro ⟨hd, rfl⟩
   funext i
   by_cases hi : i ∈ s
-  · simp [bits, hi, disjoint_left.mp hd hi]
-  simp [bits, hi]
+  · simp [F2.indicator, hi, disjoint_left.mp hd hi]
+  simp [F2.indicator, hi]
 
 variable [Fintype ι]
 

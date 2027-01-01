@@ -187,8 +187,10 @@ theorem prodUpTo_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
       obtain ⟨o1, h1⟩ := ho 1 (by norm_num)
       simp only [prodUpTo_succ, prodUpTo_zero, Matrix.mul_one, M', ite_eq_right one_ne_zero]
       rw [h0, h1]
-      change BlockCode.place1 0 (MemEC.ket0bra o1) * BlockCode.place1 1 (MemEC.ketAbra o0) =
-        BlockCode.place1 1 (MemEC.ketAbra o0) * BlockCode.place1 0 (MemEC.ket0bra o1)
+      change BlockCode.place1 0 (Matrix.single (0 : F2) (o1 : F2) (1 : ℂ)) *
+          BlockCode.place1 1 (MemEC.ketAbra o0) =
+        BlockCode.place1 1 (MemEC.ketAbra o0) *
+          BlockCode.place1 0 (Matrix.single (0 : F2) (o1 : F2) (1 : ℂ))
       rw [Stab.place1_mul_place1 (by decide), Stab.place1_mul_place1 (by decide)]
       congr 1
       funext c
@@ -209,7 +211,7 @@ theorem submatrix_wkEquiv_eq_liftI (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) �
   obtain ⟨⟨d, w⟩, rfl⟩ := wkEquiv.surjective σ
   obtain ⟨⟨d', w'⟩, rfl⟩ := wkEquiv.surjective τ
   have hd : ∀ (d : Fin 7 → F2) (w : WSb), wkEquiv (d, w) ∘ dW = d := fun _ _ => rfl
-  have hoff : OffImg dW (wkEquiv (d, w)) (wkEquiv (d', w')) ↔ w = w' := by
+  have hoff : F2.EqOffRange dW (wkEquiv (d, w)) (wkEquiv (d', w')) ↔ w = w' := by
     constructor
     · intro h
       obtain ⟨a, b, r, x⟩ := w

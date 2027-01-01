@@ -385,7 +385,7 @@ namespace Point
 variable [DecidableEq O]
 
 def outcome (x : Wire A Q) (f : Wire B Q → O) (L : Pull Q A B) (z : O) :=
-  (L (test f z) x x).re
+  (L (Matrix.fiberProj f z) x x).re
 
 theorem prepared (x : Wire A Q) (M : Act Q A A) (i j : Wire start Q) :
     (Entrance.prepare x).adjoint.map M i j = M x x := by
@@ -403,10 +403,10 @@ theorem observed (x : Wire A Q) (f : Wire B Q → O) (K : Device Q A B) :
 theorem grouped (x : Wire A (words S Q)) (f : Wire B (words S Q) → O)
     (M : Pull Q (grid A S) (grid B S)) :
     outcome ((collect A S Q).symm x) (f ∘ collect B S Q) M = outcome x f (gather M) := by
-  have he (z) : test (f ∘ collect B S Q) z =
-      (test f z).submatrix (collect B S Q) (collect B S Q) := by
+  have he (z) : Matrix.fiberProj (f ∘ collect B S Q) z =
+      (Matrix.fiberProj f z).submatrix (collect B S Q) (collect B S Q) := by
     ext i j
-    simp [test, Matrix.diagonal_apply]
+    simp [Matrix.fiberProj, Matrix.diagonal_apply]
   funext z
   rw [outcome, he, outcome, gather_apply]
   rfl
@@ -418,13 +418,13 @@ namespace Adapter
 variable (a : Adapter Q T) [DecidableEq O]
 
 theorem unpack_test (f : Wire B Q → O) (z : O) :
-    (a.unpack B).adjoint.map (test f z) = test (f ∘ a.output) z := by
+    (a.unpack B).adjoint.map (Matrix.fiberProj f z) = Matrix.fiberProj (f ∘ a.output) z := by
   ext x y
   rw [a.unpack_pull]
   by_cases he : x = y
   · subst y
-    simp [test]
-  rw [test, test, Matrix.diagonal_apply_ne _ he]
+    simp [Matrix.fiberProj]
+  rw [Matrix.fiberProj, Matrix.fiberProj, Matrix.diagonal_apply_ne _ he]
   split
   · rename_i ht
     have hn : a.output x ≠ a.output y :=

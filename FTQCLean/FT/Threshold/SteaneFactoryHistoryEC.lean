@@ -57,7 +57,8 @@ preserves their preassigned stochastic weights and the disjoint-pair rate.
 Logical correctness at every unflagged site is a separate obligation. -/
 theorem recorded_rate [Fintype I] (h : I → LayoutHistory E n)
     (extra : I → Finset (Wiring.Site E n)) (w : I → ℝ) {q : ℝ}
-    (noise : IsLocalStochastic (pathLaw h extra w) (fun _ => q)) (T : Finset (Fin n)) :
+    (noise : IsLocalStochastic (fiberWeight (fun i => (h i).path ∪ extra i) w) (fun _ => q))
+    (T : Finset (Fin n)) :
     ∑ i with T ⊆ bad s.wire ((h i).path ∪ extra i), w i * recordMass s l (h i) (extra i) ≤
       ∏ i ∈ T, ((4152 * ((s.ports i).arity + (s.kept T i).card) + 7).choose 2 : ℝ) * q ^ 2 := by
   simpa only [record_mass, mul_one] using original_rate s h extra w noise T

@@ -35,7 +35,7 @@ private theorem cross_sites {T : Turn m n} {U : Turn n m} {C : Finset (Fin (n + 
   obtain ⟨k, _, he⟩ := mem_image.mp hh
   have heq : U.row k = j := congrArg Prod.snd (Sum.inl.inj he)
   rw [← heq]
-  unfold Turn.row endpoint
+  unfold Turn.row Fin.succIf
   split_ifs <;> simp
 
 theorem Pick.plain_ne_swap (P : Pick m n t) (Q : Pick n m t) (ht : 3 ≤ t) :

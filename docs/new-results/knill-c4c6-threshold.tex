@@ -205,12 +205,12 @@ Strong induction on $m$. By definition $\mathcal F_m(g)$ is the family of the wi
 level $m$ with every mark $\mu$ replaced by an explanation from a family
 $\mathcal M(\mu)$, distinct marks having disjoint explanations; hence
 $\operatorname{wt}\mathcal F_m(g)\le\sum_W\prod_{\mu\in W}\operatorname{wt}\mathcal M(\mu)$
-(\lean{wt\_glueFam\_le}). For a mark at a qubit, $\mathcal M(\mu)$ is the set of singletons of its
+(\lean{familyWeight\_glueFam\_le}). For a mark at a qubit, $\mathcal M(\mu)$ is the set of singletons of its
 physical locations, of weight at most $r$. For a mark at a node $\beta$ of level $k\ge1$,
 $\mathcal M(\mu)$ is the union of the failure families of the at most $c$ local gadgets (present
 only below the root), of weight at most $c\,(kbS_k)_{b}$ by induction, and of the pair families
 of the at most $d$ Bell pairs: a pair family weighs at most the product of the weights of its
-halves (\lean{wt\_pairFam\_le}), and a half of at most one gadget of level $k-1$ weighs at most
+halves (\lean{familyWeight\_pairFam\_le}), and a half of at most one gadget of level $k-1$ weighs at most
 $(kbS_{k-1})_1$ by induction. So every mark of level $k$ has rate at most
 $\nu_k=c(kbS_k)_b+d(kbS_{k-1})_1^2$ below the root and $d(kbS_{m-1})_1^2$ at the root. Summing
 over witness sets (\lean{sum\_witF\_le}) gives the weight of the witnesses

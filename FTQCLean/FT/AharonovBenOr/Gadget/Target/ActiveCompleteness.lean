@@ -55,11 +55,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p
@@ -174,7 +174,6 @@ variable [Nonempty I] (α : I → ZMod p) (ha : Function.Injective α) (h₀ : �
 
 open FactoryGateIndex (Tick GateReplacement index_split)
 open FactoryResourceCoverage (BlockTick Fill)
-open ElementaryReplacement (coordinates)
 open AddressedFaultSupport (eval_unitary)
 
 omit [Nonempty I] in
@@ -196,12 +195,12 @@ theorem one_block_normal (b : BlockTick) (l : NativePreparationLocation p α ha 
     (M : J → Matrix (l.Local p) (l.Local p) ℂ) (h : MatrixTP M) :
     Normal p (fun j => corrected (R := Unit) (k := k) p α h₀
       ((FactoryGateIndex.inResource p b l (M j)).branch p)) := by
-  let r := FactoryInitialization.blockResource (coordinates (Fin 5))[b.val]
+  let r := FactoryInitialization.blockResource (Fintype.univList (Fin 5))[b.val]
   refine recompile_normal p α ha h₀ e (fun j => FactoryGateIndex.inResource p b l (M j))
     (fun j => .preparation r l (M j)) ?_ (preparation_tp p α ha h₀ e r l M h)
   intro j
   dsimp only [r, FactoryGateIndex.inResource]
-  cases FactoryInitialization.blockResource (coordinates (Fin 5))[b.val] <;> rfl
+  cases FactoryInitialization.blockResource (Fintype.univList (Fin 5))[b.val] <;> rfl
 
 set_option maxHeartbeats 1000000 in
 -- Each branch instantiates a dependent matrix family on a different physical port type.
@@ -223,8 +222,8 @@ theorem gate_normal (g : Tick p α ha h₀ e) (hl : earlyLabel p (g.step p) = tr
       (forward_tp p α ha h₀ e q.1 q.2 M h)
   | inverse i =>
     exact recompile_normal p α ha h₀ e (fun j => (Tick.inverse i : Tick p α ha h₀ e).fault p (M j))
-      (fun j => .late (.inverseRotation (coordinates I)[i.val] (M j))) (fun _ => rfl)
-      (inverse_tp p α ha h₀ e (coordinates I)[i.val] M h)
+      (fun j => .late (.inverseRotation (Fintype.univList I)[i.val] (M j))) (fun _ => rfl)
+      (inverse_tp p α ha h₀ e (Fintype.univList I)[i.val] M h)
   | coupling i =>
     let gs := ElementaryCoupling.cellSteps p
     let d := fun j => (⟨gs.take i.gate.val, i.activeGate _, gs.drop (i.gate.val + 1),
@@ -558,11 +557,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p
@@ -679,11 +678,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p

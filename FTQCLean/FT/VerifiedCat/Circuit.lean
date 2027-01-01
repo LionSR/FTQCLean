@@ -89,6 +89,10 @@ def cnot (a b : R) : Matrix (R → F2) (R → F2) ℂ :=
 /-- `X ^ b` on one qubit. -/
 def xpow (b : F2) : Matrix F2 F2 ℂ := Matrix.of fun i j => if j = i + b then 1 else 0
 
+/-- The product of `X` over a set. -/
+noncomputable def xProd (A : Finset R) : Matrix (R → F2) (R → F2) ℂ :=
+  piKron fun q => if q ∈ A then xpow 1 else 1
+
 /-- The projector onto `|0⟩`. -/
 def projZero : Matrix F2 F2 ℂ := Matrix.of fun i j => if i = 0 ∧ j = 0 then 1 else 0
 

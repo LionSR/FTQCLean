@@ -416,12 +416,12 @@ theorem lamB_measKind (E : STower.Circuit Out) (l : E.L) (β w : Bool) (i : Fin 
 /-- The `Z` part of the lift of the operator of an exact frame of `E` on the data blocks. -/
 noncomputable def liftZ (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L E.Q) :
     (ftW E σ).Q → F2 :=
-  fun r : FQ E.fixC.prog => F2.ofBool (liftWords (fun q => boolOf (W.π.z q)) 0 r.1 r.2)
+  fun r : FQ E.fixC.prog => F2.ofBool (liftWords (fun q => F2.toBool (W.π.z q)) 0 r.1 r.2)
 
 /-- The `X` part of the lift of the operator of an exact frame of `E` on the data blocks. -/
 noncomputable def liftX (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L E.Q) :
     (ftW E σ).Q → F2 :=
-  fun r : FQ E.fixC.prog => F2.ofBool (liftWords (fun q => boolOf (W.π.x q)) 0 r.1 r.2)
+  fun r : FQ E.fixC.prog => F2.ofBool (liftWords (fun q => F2.toBool (W.π.x q)) 0 r.1 r.2)
 
 /-- **The phase of the lift of an exact frame `W` of `E`** that the change of basis of the
 decoder does not see: the signs of the cells of the gadgets read by the word `λ` times the sign
@@ -458,8 +458,8 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
   have hU'act : U'.act (runC (ftW E σ).prog (idealM (ftW E σ))) =
       runC (ftW E σ).prog (idealM (ftW E σ)) :=
     act_runC_ftW E σ (QLocal.prepFirstH_of_prepFirstS hW) hσ U hU
-  have hxb : ∀ q, boolOf (W.π.x q) = xb q := fun q => by rw [hπ]; exact QRead.boolOf_bf _
-  have hzb : ∀ q, boolOf (W.π.z q) = zb q := fun q => by rw [hπ]; exact QRead.boolOf_bf _
+  have hxb : ∀ q, F2.toBool (W.π.x q) = xb q := fun q => by rw [hπ]; exact F2.toBool_ofBool _
+  have hzb : ∀ q, F2.toBool (W.π.z q) = zb q := fun q => by rw [hπ]; exact F2.toBool_ofBool _
   have hph : W.π.phase = φ := by rw [hπ]; rfl
   have hTinr : ∀ c : (ftW E σ).L, (∀ s, c ≠ Sum.inl s) → T c = false := fun c hc =>
     flLCells_of_ne E σ _ (fun l i h => by
@@ -506,7 +506,7 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
       x (b, i) + mCopy E σ T (b, i)
     rcases b with q | (⟨l, c⟩ | e)
     · have h1 : x (Sum.inl q, i) = F2.ofBool (lamB (xb q) i) :=
-        (flLQubs_dataQub E σ t q i).trans (by rw [← hxb q]; rfl)
+        (flLQubs_dataQub E σ t q i).trans (by rw [← hxb q])
       rw [h1, show mCopy E σ T (Sum.inl q, i) = 0 from
         hm0 false _ fun l j h => Sum.inr_ne_inl (congrArg Prod.fst h), add_zero]
       rfl
@@ -528,13 +528,14 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
     funext r
     obtain ⟨b, i⟩ := r
     change F2.ofBool (liftWords zb (fun l => isMeas (opOf E.fixC l) && E.basis l && W.c l) b i) =
-      F2.ofBool (liftWords (fun q => boolOf (W.π.z q)) 0 b i) + mZ E σ T (b, i)
+      F2.ofBool (liftWords (fun q => F2.toBool (W.π.z q)) 0 b i) + mZ E σ T (b, i)
     rcases b with q | (⟨l, c⟩ | e)
     · rw [show mZ E σ T (Sum.inl q, i) = 0 from
         hm0 true _ fun l j h => Sum.inr_ne_inl (congrArg Prod.fst h), add_zero]
-      change F2.ofBool (lamB (zb q) i) = F2.ofBool (lamB (boolOf (W.π.z q)) i)
+      change F2.ofBool (lamB (zb q) i) = F2.ofBool (lamB (F2.toBool (W.π.z q)) i)
       rw [hzb q]
-    · have h0 : F2.ofBool (liftWords (Lk := Lnk E.fixC.prog) (fun q => boolOf (W.π.z q)) (0 : E.L →
+    · have h0 : F2.ofBool (liftWords (Lk := Lnk E.fixC.prog) (fun q => F2.toBool (W.π.z q)) (0
+          : E.L →
         Bool)
           (Sum.inr (Sum.inl (l, c))) i) = 0 := by
         change F2.ofBool ((if c = 0 then lamB false else 0) i) = 0
@@ -565,10 +566,11 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
       · rfl
   have hxq : ∀ q i, (x + mCopy E σ T) (Sum.inl q, i) = liftX E σ W (Sum.inl q, i) :=
     fun q i => by
-      change x (Sum.inl q, i) + mCopy E σ T (Sum.inl q, i) = F2.ofBool (lamB (boolOf (W.π.x q)) i)
+      change x (Sum.inl q, i) + mCopy E σ T (Sum.inl q, i) = F2.ofBool (lamB (F2.toBool (W.π.x q))
+          i)
       rw [show mCopy E σ T (Sum.inl q, i) = 0 from
         hm0 false _ fun l j h => Sum.inr_ne_inl (congrArg Prod.fst h), add_zero, hxb q]
-      exact (flLQubs_dataQub E σ t q i).trans (by rw [← hxb q]; rfl)
+      exact (flLQubs_dataQub E σ t q i).trans (by rw [← hxb q])
   have hzr : ∀ (b : (E.L × Fin 3) ⊕ (Lnk E.fixC.prog × Bool × Fin 3)) (i : Fin 7),
       liftZ E σ W (Sum.inr b, i) = 0 := by
     rintro (⟨l, c⟩ | e) i
@@ -735,15 +737,15 @@ theorem liftPh_eq_mono (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L 
       mul_eq_zero.mpr (Or.inl (liftZ_inr E σ W b i)))).trans ?_
     refine Finset.sum_congr rfl fun q _ => ?_
     have hz : ∀ i, liftZ E σ W (Sum.inl q, i) = F2.ofBool (lamB (zb q) i) := fun i => by
-      change F2.ofBool (lamB (boolOf (W.π.z q)) i) = _
+      change F2.ofBool (lamB (F2.toBool (W.π.z q)) i) = _
       rw [hπ]
-      exact congrArg (fun b => F2.ofBool (lamB b i)) (QRead.boolOf_bf _)
+      exact congrArg (fun b => F2.ofBool (lamB b i)) (F2.toBool_ofBool _)
     have hx : ∀ i, liftX E σ W (Sum.inl q, i) = F2.ofBool (lamB (xb q) i) := fun i => by
-      change F2.ofBool (lamB (boolOf (W.π.x q)) i) = _
+      change F2.ofBool (lamB (F2.toBool (W.π.x q)) i) = _
       rw [hπ]
-      exact congrArg (fun b => F2.ofBool (lamB b i)) (QRead.boolOf_bf _)
+      exact congrArg (fun b => F2.ofBool (lamB b i)) (F2.toBool_ofBool _)
     have hp : ∀ i, p.2 (Sum.inl q, i) = F2.ofBool (dataWord E σ q p i) := fun i =>
-      (bf_boolOf (p.2 (Sum.inl q, i))).symm
+      (F2.ofBool_decide (p.2 (Sum.inl q, i))).symm
     refine (Finset.sum_congr rfl fun i _ => by rw [hz, hx, hp]).trans ?_
     rw [sum_lamB_mul, hπ]
     change _ = F2.ofBool (zb q) * (d.2 q + F2.ofBool (xb q))
@@ -1188,10 +1190,10 @@ theorem act_prepSign_sft (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
     cellWord_apply (prepCell_injective E σ l) _ i
   have hpr := pRun_tprep (!t) D.basis 0 F A (Sum.inl q : BN E.Q E.L (Lnk P)) lab
     (fun _ _ => rfl) v (fun i => by
-      change F (lab i) = if t + srcs i = !t then boolOf (v (Sum.inl q, i)) else false
+      change F (lab i) = if t + srcs i = !t then F2.toBool (v (Sum.inl q, i)) else false
       rw [hv', hFl]
       cases t <;> cases srcs i <;> cases w i <;> rfl) (fun i => by
-      change A (lab i) = if t + srcs i = !t then false else boolOf (v (Sum.inl q, i))
+      change A (lab i) = if t + srcs i = !t then false else F2.toBool (v (Sum.inl q, i))
       rw [hv', hAl]
       cases t <;> cases srcs i <;> cases w i <;> rfl)
   have hv'' : (fun x : BN E.Q E.L (Lnk P) × Fin 7 => if x.1 = Sum.inl q then

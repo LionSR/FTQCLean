@@ -142,7 +142,7 @@ theorem augMatrix_mulVec_rowSum (A : mA → nA → (G → F2)) (s : G)
     exact CharTwo.add_self_eq_zero _
   rw [Pi.zero_apply, ← h1]
   have hj : ∀ j, ∑ g, ∑ h, A i j (g * h⁻¹) * z (Sum.inl (j, (), h)) =
-      augmentation (A i j) * ∑ h, z (Sum.inl (j, (), h)) := fun j => by
+      F2.parity (A i j) * ∑ h, z (Sum.inl (j, (), h)) := fun j => by
     rw [Finset.sum_comm, Finset.mul_sum]
     refine Finset.sum_congr rfl fun h _ => ?_
     rw [← Finset.sum_mul, sum_mul_inv_eq_augmentation]

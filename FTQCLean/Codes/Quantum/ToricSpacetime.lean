@@ -24,6 +24,10 @@ variable {L T : ℕ}
 site in one noisy round. -/
 abbrev Location (L T : ℕ) := (Fin T × Edge L) ⊕ (Fin T × Site L)
 
+/-- The rates of the phenomenological model: `p` for every data edge and `q` for every syndrome
+bit. -/
+abbrev phenomRate {L T : ℕ} (p q : ℝ) : Location L T → ℝ := Sum.elim (fun _ => p) fun _ => q
+
 /-- Spatial edges are new data errors, and temporal edges are flipped readout bits. -/
 structure History (L T : ℕ) where
   data : Fin T → Edge L → F2

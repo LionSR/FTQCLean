@@ -44,10 +44,10 @@ theorem apart {e f : Seeds r ↪ B} (sep : ∀ x y, e x ≠ f y) :
   obtain ⟨y, _, hy⟩ := mem_map.mp hr
   exact seed_apart (sep i j) x y (hx.trans hy.symm)
 
-def down (e : Seeds (r + 1) ↪ B) (c : Retry) (i : Label) : Seeds r ↪ B :=
+def down (e : Seeds (r + 1) ↪ B) (c : Retry) (i : QRM15Point) : Seeds r ↪ B :=
   (child r c i).trans e
 
-theorem siblings (e : Seeds (r + 1) ↪ B) (c : Retry) (i j : Label) (ne : i ≠ j) :
+theorem siblings (e : Seeds (r + 1) ↪ B) (c : Retry) (i j : QRM15Point) (ne : i ≠ j) :
     Disjoint (region K A (down e c i)) (region K A (down e c j)) :=
   apart fun _ _ h => ne (separate (e.injective h)).2
 
@@ -89,7 +89,7 @@ theorem witnessed (e : Seeds r ↪ B) :
     intro l hl
     exact mem_biUnion.mpr ⟨(), mem_univ _, hl⟩
   | succ r ih =>
-    let w (c : Retry) (i : Label) := ih (down e c i)
+    let w (c : Retry) (i : QRM15Point) := ih (down e c i)
     have W1 := Witnessed.biUnion hρ univ fun c _ =>
       Witnessed.atLeast hρ 3 (siblings e c) (w c)
     have W2 := Witnessed.biInter hρ univ (fun c _ d _ ne => candidates e c d ne)
@@ -105,7 +105,7 @@ theorem witnessed (e : Seeds r ↪ B) :
       have hh := cost_nonneg K
       have hb := Sweep.Latency.Concurrent.supplyCost_nonneg K r hq small
       simp only [sum_const, card_univ, Retry, Fintype.card_fin, nsmul_eq_mul, prod_const,
-        label_card]
+        QRM15.card]
       unfold supplyCost at hb ⊢
       rw [factoryBound]
       exact add_le_add (mul_le_mul_of_nonneg_left

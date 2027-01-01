@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.FT.Tower.Compile
 import QICLean.ManyBody.Sites.Placement.PlaceAlong
 
@@ -14,7 +15,7 @@ fragment, whose records are indexed by its measurements. This file rewrites it p
 every location `l` with recorded outcome `s l` contributes the operator `instrMat (op l) (s l)`,
 the gate of the location when `s l = 0` and `0` when `s l = 1` (a gate records no outcome), the
 projection onto the outcome `s l` for a measurement. The record law of `s` is the squared norm of
-the product of these operators, in time order, applied to `|0…0⟩` (`Frag.recLaw_eq_nsq`).
+the product of these operators, in time order, applied to `|0…0⟩` (`Frag.recLaw_eq_vecNormSq`).
 
 Every operation is the placement of an operation on its own qubits: relabelling the qubits of an
 operation along an injection `e` places its operator along `e` (`Op.locMat_map`). This is how the
@@ -26,13 +27,13 @@ quant-ph/0504218, §3.
 
 ## Main definitions
 
-* `FTQCLean.Tower.Noiseless.nsq`: the squared norm of a vector.
+* `vecNormSq`: the squared norm of a vector.
 * `FTQCLean.Tower.Noiseless.instrMat`: the branch operator of one instruction and one outcome.
 * `FTQCLean.Tower.Frag.locOp`: the branch operator of a fragment for a record per location.
 
 ## Main statements
 
-* `FTQCLean.Tower.Frag.recLaw_eq_nsq`: the ideal record law as a squared norm.
+* `FTQCLean.Tower.Frag.recLaw_eq_vecNormSq`: the ideal record law as a squared norm.
 * `FTQCLean.Tower.Op.locMat_map`: relabelling qubits places the operator.
 -/
 
@@ -41,14 +42,6 @@ open Finset Matrix
 namespace FTQCLean.Tower
 
 namespace Noiseless
-
-/-- The squared norm `∑ |v i|²` of a vector. -/
-noncomputable def nsq {ι : Type*} [Fintype ι] (v : ι → ℂ) : ℝ := ∑ i, Complex.normSq (v i)
-
-theorem nsq_nonneg {ι : Type*} [Fintype ι] (v : ι → ℂ) : 0 ≤ nsq v :=
-  sum_nonneg fun _ _ => Complex.normSq_nonneg _
-
-@[simp] theorem nsq_zero {ι : Type*} [Fintype ι] : nsq (0 : ι → ℂ) = 0 := by simp [nsq]
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
@@ -105,9 +98,9 @@ theorem posRecord_mpp_succ (P : Pauli Q) (c : _root_.FlatCircuit Q)
 
 /-- **The record law per position**: the probabilities of the records of a flat circuit whose
 outcomes per position are `u` add up to the squared norm of the branch operator per position. -/
-theorem sum_nsq_branchOp (c : _root_.FlatCircuit Q) (u : ℕ → F2) (ψ : (Q → F2) → ℂ) :
+theorem sum_vecNormSq_branchOp (c : _root_.FlatCircuit Q) (u : ℕ → F2) (ψ : (Q → F2) → ℂ) :
     ∑ r with ∀ n < c.length, posRecord c r n = u n,
-        nsq (_root_.FlatCircuit.branchOp c r *ᵥ ψ) = nsq (posOp c u *ᵥ ψ) := by
+        vecNormSq (_root_.FlatCircuit.branchOp c r *ᵥ ψ) = vecNormSq (posOp c u *ᵥ ψ) := by
   induction c generalizing u ψ with
   | nil =>
     have : IsEmpty (Fin (_root_.FlatCircuit.numMeas ([] : _root_.FlatCircuit Q))) :=
@@ -135,7 +128,7 @@ theorem sum_nsq_branchOp (c : _root_.FlatCircuit Q) (u : ℕ → F2) (ψ : (Q �
       rw [sum_filter]
       trans ∑ r : Fin (_root_.FlatCircuit.numMeas c) → F2, if (u 0 = 0 ∧
           ∀ n < c.length, posRecord c r n = u (n + 1)) then
-            nsq (_root_.FlatCircuit.branchOp c r *ᵥ (g.toMatrix *ᵥ ψ)) else 0
+            vecNormSq (_root_.FlatCircuit.branchOp c r *ᵥ (g.toMatrix *ᵥ ψ)) else 0
       · exact sum_congr rfl fun r _ => if_congr (hcond r)
           (by rw [Matrix.mulVec_mulVec]; rfl) rfl
       by_cases h0 : u 0 = 0
@@ -168,7 +161,7 @@ theorem sum_nsq_branchOp (c : _root_.FlatCircuit Q) (u : ℕ → F2) (ψ : (Q �
         (Fin.consEquiv fun _ : Fin (_root_.FlatCircuit.numMeas c + 1) => F2).symm
       rw [sum_filter, Fintype.sum_equiv e _ (fun p => if p.1 = u 0 ∧
           ∀ n < c.length, posRecord c p.2 n = u (n + 1) then
-            nsq (_root_.FlatCircuit.branchOp c p.2 *ᵥ (Pauli.measProj P p.1 *ᵥ ψ)) else 0)
+            vecNormSq (_root_.FlatCircuit.branchOp c p.2 *ᵥ (Pauli.measProj P p.1 *ᵥ ψ)) else 0)
           fun r => ?_, Fintype.sum_prod_type, Fintype.sum_eq_single (u 0)]
       · simp only [true_and, ← sum_filter]
         rw [ih]
@@ -252,27 +245,28 @@ theorem locOp_eq_posOp (s : P.Loc → F2) : P.locOp s = posOp P.flat (P.posOfLoc
   (posOp_map P.order (fun l => (P.op l).instr) s).symm
 
 /-- The probability of the record `r` of the flat circuit as a squared norm. -/
-theorem law_eq_nsq (r : Fin (_root_.FlatCircuit.numMeas P.flat) → F2) :
-    P.law r = nsq (_root_.FlatCircuit.branchOp P.flat r *ᵥ (Pi.single 0 1)) := by
+theorem law_eq_vecNormSq (r : Fin (_root_.FlatCircuit.numMeas P.flat) → F2) :
+    P.law r = vecNormSq (_root_.FlatCircuit.branchOp P.flat r *ᵥ (Pi.single 0 1)) := by
   set B := _root_.FlatCircuit.branchOp P.flat r
-  have h : B * ρ₀ * Bᴴ = vecMulVec (B *ᵥ Pi.single 0 1) (star (B *ᵥ Pi.single 0 1)) := by
-    rw [ρ₀, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
-  rw [law, h, trace_vecMulVec, nsq, dotProduct, Complex.re_sum]
+  have h : B * (Matrix.pureProj (Pi.single 0 1)) * Bᴴ
+      = vecMulVec (B *ᵥ Pi.single 0 1) (star (B *ᵥ Pi.single 0 1)) := by
+    rw [Matrix.pureProj, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
+  rw [law, h, trace_vecMulVec, vecNormSq, dotProduct, Complex.re_sum]
   refine sum_congr rfl fun x _ => ?_
   rw [Pi.star_apply, Complex.star_def, Complex.mul_conj, Complex.ofReal_re]
 
 /-- **The ideal record law per location**: the probability of the record `s` per location is
 the squared norm of the branch operator of `s` applied to `|0…0⟩`. -/
-theorem recLaw_eq_nsq (s : P.Loc → F2) :
-    P.recLaw s = nsq (P.locOp s *ᵥ (Pi.single 0 1)) := by
+theorem recLaw_eq_vecNormSq (s : P.Loc → F2) :
+    P.recLaw s = vecNormSq (P.locOp s *ᵥ (Pi.single 0 1)) := by
   rw [recLaw, filter_congr fun r _ => P.locRecord_eq_iff r s, locOp_eq_posOp,
-    ← sum_nsq_branchOp]
-  exact sum_congr rfl fun r _ => P.law_eq_nsq r
+    ← sum_vecNormSq_branchOp]
+  exact sum_congr rfl fun r _ => P.law_eq_vecNormSq r
 
 /-- The ideal record law is nonnegative. -/
 theorem recLaw_nonneg (s : P.Loc → F2) : 0 ≤ P.recLaw s := by
-  rw [P.recLaw_eq_nsq]
-  exact Noiseless.nsq_nonneg _
+  rw [P.recLaw_eq_vecNormSq]
+  exact vecNormSq_nonneg _
 
 end Frag
 

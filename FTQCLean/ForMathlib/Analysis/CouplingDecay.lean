@@ -83,26 +83,20 @@ theorem Controlled.segment (h : Controlled c R B v) (hb : 0 < B) (hs : 0 ≤ s) 
     ‖(interpolant J v).eval (t : ℂ)‖ ≤ B * (moment J c R t s) ^ n :=
   h.segment_of_nonneg J hb hs hs' (mix_nonneg J ht ht')
 
-theorem sum_weight (ht : ∑ a, μ a = 1) (n : ℕ) :
-    ∑ x : Fin n → A, weight μ x = 1 := by
-  unfold weight
-  rw [← Fintype.prod_sum (fun (_ : Fin n) a => μ a)]
-  simp [ht]
-
 theorem Controlled.unit (h : Controlled c R B v) {z : ℂ} (hz : ‖z‖ = 1) :
     ‖(interpolant J v).eval z‖ ≤ B := by
   refine (circle J v hz).trans ?_
   calc
-    _ ≤ ∑ x : Fin n → A, weight μ x * B :=
+    _ ≤ ∑ x : Fin n → A, DiscreteEntropy.iid μ x * B :=
       sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (h.energy x)
         (prod_nonneg fun _ _ => J.marginal_nonneg _)
-    _ = _ := by rw [← sum_mul,sum_weight J.total,one_mul]
+    _ = _ := by rw [← sum_mul,DiscreteEntropy.sum_iid J.total,one_mul]
 
 /-- Finite estimate with an explicit tilt and interval. -/
 theorem Controlled.bound (h : Controlled c R B v) (hb : 0 < B)
     {w b : ℝ} (hs : 0 < s) (hs' : s ≤ 1) (hw : 0 < w) (hw' : 2 * w ≤ 1)
     (hb' : 0 < b) (ht : ∀ t ∈ Set.Icc (1 - 2 * w) (1 - w), moment J c R t s ≤ exp (-b)) :
-    ∑ i, ‖∑ x, (weight μ x : ℂ) * v x i‖ ^ 2 ≤
+    ∑ i, ‖∑ x, (DiscreteEntropy.iid μ x : ℂ) * v x i‖ ^ 2 ≤
       B * ((1 + 2 * factor w) * exp (-(decay (1 - w) w b * n))) := by
   let P := Polynomial.C (B : ℂ)⁻¹ * interpolant J v
   have hn (z : ℂ) : ‖P.eval z‖ = B⁻¹ * ‖(interpolant J v).eval z‖ := by
@@ -134,7 +128,7 @@ the one-coordinate joint law suffices for all lengths and dimensions. -/
 theorem exponential (hr : ∑ a, ∑ b, J.mass a b * c a b < R) :
     ∃ b D : ℝ, 0 < b ∧ 0 < D ∧ ∀ (n : ℕ) (I : Type*) [Fintype I] (B : ℝ)
       (v : (Fin n → A) → I → ℂ), 0 < B → Controlled c R B v →
-      ∑ i, ‖∑ x, (weight μ x : ℂ) * v x i‖ ^ 2 ≤ B * (D * exp (-(b * n))) := by
+      ∑ i, ‖∑ x, (DiscreteEntropy.iid μ x : ℂ) * v x i‖ ^ 2 ≤ B * (D * exp (-(b * n))) := by
   obtain ⟨s,w,b,hs,hs',hw,hw',hb,ht⟩ := parameters J c hr
   have hf := factor_gt_one hw (by linarith)
   refine ⟨decay (1 - w) w b,1 + 2 * factor w,

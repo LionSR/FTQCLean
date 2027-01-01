@@ -54,7 +54,7 @@ theorem ideal {ω : Ω} (h : ¬ Bad path (fuse L) ω) :
   (faithful path L _ _ hk _ h).trans ((Pad.choose n).correct P x)
 
 theorem bound [Fintype Ω] [Fintype Y] {μ : Ω → ℝ} {ρ : Space K r n k → ℝ}
-    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
+    (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
     IsProbDist (outputLaw path L x hk P μ) ∧ IsProbDist (P.law (Logical.ket x)) ∧
       statDist (outputLaw path L x hk P μ) (P.law (Logical.ket x)) ≤
         budget K r (Pad.width n) k := by

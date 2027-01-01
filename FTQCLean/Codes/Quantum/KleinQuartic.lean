@@ -233,8 +233,8 @@ theorem injOn_orbit_α {S : Finset D} (hS : ∀ d ∈ S, M.α d ∉ S) :
 /-- The weight of the edge set of `S` is `|S|` when `S` contains at most one dart of each
 edge. -/
 theorem hammingNorm_indicator_edgesOf {S : Finset D} (hS : ∀ d ∈ S, M.α d ∉ S) :
-    hammingNorm (indicator (M.edgesOf S)) = S.card := by
-  rw [hammingNorm_indicator, edgesOf, card_image_of_injOn (M.injOn_orbit_α hS)]
+    hammingNorm (F2.indicator (M.edgesOf S)) = S.card := by
+  rw [F2.hammingNorm_indicator, edgesOf, card_image_of_injOn (M.injOn_orbit_α hS)]
 
 /-- **Boundaries of edge sets given by darts.** If every dart has least period `r` under `π`
 and every cycle of `π` meets the edges of `S` an even number of times, the edge set of `S` is
@@ -243,21 +243,21 @@ theorem incidence_mulVec_indicator_eq_zero (π : Perm D) {r : ℕ} (hr0 : 0 < r)
     (hper : ∀ d, π^[r] d = d ∧ ∀ i < r, 0 < i → π^[i] d ≠ d)
     (hsum : ∀ d,
       ∑ i ∈ range r, (if π^[i] d ∈ S ∨ M.α (π^[i] d) ∈ S then (1 : F2) else 0) = 0) :
-    M.incidence π *ᵥ indicator (M.edgesOf S) = 0 := by
+    M.incidence π *ᵥ F2.indicator (M.edgesOf S) = 0 := by
   funext v
   induction v using Quotient.ind with | _ d => ?_
   rw [Pi.zero_apply, incidence_mulVec]
   change (∑ d', if orbit π d' = orbit π d then _ else _) = 0
   rw [sum_fiber_of_period hr0 (hper d).1 (hper d).2, ← hsum d]
   refine sum_congr rfl fun i _ => ?_
-  simp only [indicator, M.mem_edgesOf]
+  simp only [F2.indicator, M.mem_edgesOf]
 
 /-- The overlap of two edge sets given by darts. -/
 theorem indicator_dotProduct_indicator {S : Finset D} (S' : Finset D)
     (hS : ∀ d ∈ S, M.α d ∉ S) :
-    indicator (M.edgesOf S) ⬝ᵥ indicator (M.edgesOf S') =
+    F2.indicator (M.edgesOf S) ⬝ᵥ F2.indicator (M.edgesOf S') =
       ∑ d ∈ S, if d ∈ S' ∨ M.α d ∈ S' then (1 : F2) else 0 := by
-  simp only [dotProduct, indicator, ite_mul, one_mul, zero_mul]
+  simp only [dotProduct, F2.indicator, ite_mul, one_mul, zero_mul]
   rw [Finset.sum_ite_mem, univ_inter, show M.edgesOf S = S.image (orbit M.α) from rfl,
     sum_image (M.injOn_orbit_α hS)]
   refine sum_congr rfl fun d _ => ?_
@@ -267,8 +267,8 @@ theorem indicator_dotProduct_indicator {S : Finset D} (S' : Finset D)
 cycle of the graph and a set `S'` whose edges form a cycle of the dual graph, meeting in an odd
 number of edges: `d_Z ≤ |S|` and `d_X ≤ |S'|`. -/
 theorem distance_certificate {S S' : Finset D} (hS : ∀ d ∈ S, M.α d ∉ S)
-    (hS' : ∀ d ∈ S', M.α d ∉ S') (hz : M.starCheck *ᵥ indicator (M.edgesOf S) = 0)
-    (hx : M.faceCheck *ᵥ indicator (M.edgesOf S') = 0)
+    (hS' : ∀ d ∈ S', M.α d ∉ S') (hz : M.starCheck *ᵥ F2.indicator (M.edgesOf S) = 0)
+    (hx : M.faceCheck *ᵥ F2.indicator (M.edgesOf S') = 0)
     (hodd : ∑ d ∈ S, (if d ∈ S' ∨ M.α d ∈ S' then (1 : F2) else 0) ≠ 0) :
     M.code.zDistance ≤ S.card ∧ M.code.xDistance ≤ S'.card := by
   rw [← M.hammingNorm_indicator_edgesOf hS, ← M.hammingNorm_indicator_edgesOf hS']

@@ -37,7 +37,8 @@ reference qubit `R` (`Fin 2`) and `n` code qubits `C` (`Fin (2 ^ n)`), the frame
   **Theorem `thm:frame`(b)** — the logical shifts `t_X, t_Y, t_Z` are invariant under all unitaries
   on `C`, satisfy `t_Y = t_X + t_Z`, and `P_R ρ_τ^(s) P_R = ρ_τ^(s + t_P)`.
 * `DephasingStorageGeneral.lam_le_one_sub_bellFidelity_frameMix`: **Theorem `thm:frame`(c)** — for
-  every Kraus CPTP decoder `Dec` and every reference Pauli `V ∈ {pX, pY, pZ}`,
+  every Kraus CPTP decoder `Dec` and every reference Pauli `V ∈ {FinTwo.pauliX, FinTwo.pauliY,
+  FinTwo.pauliZ}`,
   `lam t_V P ≤ 1 - bellFidelity (idTensorMap Dec (frameMix r n G P))`.
 * `DephasingStorageGeneral.sum_shannonEntropy_frameMix_budget`: **Theorem `thm:frame`(f)** —
   `∑ τ < T, (H(P_{τ+1}) - H(P_τ)) ≤ r * log 2 - H(P₀) = (n + 1) * log 2 - S(ρ₀)`.
@@ -793,18 +794,21 @@ theorem onRef_comm_conj_unitary {r n : ℕ} (V : Matrix (Fin 2) (Fin 2) ℂ)
       _ = (-1 : ℂ) ^ (t i).val • ((W * conjGens U G₀ τ i * Wᴴ) * onRef V) := by
           rw [hVWh]; simp [Matrix.mul_assoc]
 
-/-- **Theorem `thm:frame`(b) (`t_Y = t_X + t_Z`)**: if `onRef pX` and `onRef pZ` have commutation
-shifts `tX` and `tZ` with `G`, then `onRef pY` has commutation shift `tX + tZ`. -/
+/-- **Theorem `thm:frame`(b) (`t_Y = t_X + t_Z`)**: if `onRef FinTwo.pauliX` and `onRef
+FinTwo.pauliZ` have commutation
+shifts `tX` and `tZ` with `G`, then `onRef FinTwo.pauliY` has commutation shift `tX + tZ`. -/
 theorem onRef_pY_sign {r n : ℕ}
     (G : Fin r → Matrix (Fin 2 × Fin (2 ^ n)) (Fin 2 × Fin (2 ^ n)) ℂ)
     (tX tZ : Fin r → ZMod 2)
-    (hX : ∀ i, onRef pX * G i = (-1 : ℂ) ^ (tX i).val • (G i * onRef pX))
-    (hZ : ∀ i, onRef pZ * G i = (-1 : ℂ) ^ (tZ i).val • (G i * onRef pZ)) :
-    ∀ i, onRef pY * G i = (-1 : ℂ) ^ ((tX + tZ) i).val • (G i * onRef pY) := fun i => by
-  have hpY : pY = Complex.I • (pX * pZ) := by
-    rw [pX_eq, pY_eq, pZ_eq]
+    (hX : ∀ i, onRef FinTwo.pauliX * G i = (-1 : ℂ) ^ (tX i).val • (G i * onRef FinTwo.pauliX))
+    (hZ : ∀ i, onRef FinTwo.pauliZ * G i = (-1 : ℂ) ^ (tZ i).val • (G i * onRef FinTwo.pauliZ)) :
+    ∀ i, onRef FinTwo.pauliY * G i = (-1 : ℂ) ^ ((tX + tZ) i).val • (G i * onRef FinTwo.pauliY) :=
+      fun i => by
+  have hpY : FinTwo.pauliY = Complex.I • (FinTwo.pauliX * FinTwo.pauliZ) := by
+    rw [FinTwo.pauliX_eq, FinTwo.pauliY_eq, FinTwo.pauliZ_eq]
     ext a b; fin_cases a <;> fin_cases b <;> simp
-  have honY : onRef (β := Fin (2 ^ n)) pY = Complex.I • (onRef pX * onRef pZ) := by
+  have honY : onRef (β := Fin (2 ^ n)) FinTwo.pauliY
+      = Complex.I • (onRef FinTwo.pauliX * onRef FinTwo.pauliZ) := by
     rw [onRef, hpY, smul_kronecker, onRef, onRef, ← mul_kronecker_mul, Matrix.one_mul]
   rw [honY, Matrix.smul_mul, Matrix.mul_assoc, hZ i, Matrix.mul_smul,
     ← Matrix.mul_assoc, hX i, Matrix.smul_mul, Matrix.mul_smul,
@@ -848,13 +852,13 @@ private lemma omegaProj_mul_self_two : omegaProj 2 * omegaProj 2 = omegaProj 2 :
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;> simp
 
 private lemma omegaProj_mul_onRef_conj_eq_zero {V : Matrix (Fin 2) (Fin 2) ℂ}
-    (hV : V = pX ∨ V = pY ∨ V = pZ) :
+    (hV : V = FinTwo.pauliX ∨ V = FinTwo.pauliY ∨ V = FinTwo.pauliZ) :
     omegaProj 2 * (onRef V * omegaProj 2 * (onRef V)ᴴ) = 0 := by
   have htr : V.trace = 0 := by
     rcases hV with rfl | rfl | rfl
-    · rw [pX_eq]; simp [Matrix.trace, Fin.sum_univ_two]
-    · rw [pY_eq]; simp [Matrix.trace, Fin.sum_univ_two]
-    · rw [pZ_eq]; simp [Matrix.trace, Fin.sum_univ_two]
+    · rw [FinTwo.pauliX_eq]; simp [Matrix.trace, Fin.sum_univ_two]
+    · rw [FinTwo.pauliY_eq]; simp [Matrix.trace, Fin.sum_univ_two]
+    · rw [FinTwo.pauliZ_eq]; simp [Matrix.trace, Fin.sum_univ_two]
   set W : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ := onRef V
   have hmid : ∀ x y : Fin 2 × Fin 2,
       (W * omegaProj 2 * Wᴴ) x y =
@@ -890,7 +894,7 @@ private lemma omegaProj_mul_onRef_conj_eq_zero {V : Matrix (Fin 2) (Fin 2) ℂ}
   · simp [hab]
 
 private lemma bellFidelity_add_conj_le_trace {V : Matrix (Fin 2) (Fin 2) ℂ}
-    (hV : V = pX ∨ V = pY ∨ V = pZ)
+    (hV : V = FinTwo.pauliX ∨ V = FinTwo.pauliY ∨ V = FinTwo.pauliZ)
     {ω : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ} (hω : ω.PosSemidef) :
     bellFidelity ω + bellFidelity (onRef V * ω * (onRef V)ᴴ) ≤ ω.trace.re := by
   have hVh : Vᴴ = V := by
@@ -900,9 +904,9 @@ private lemma bellFidelity_add_conj_le_trace {V : Matrix (Fin 2) (Fin 2) ℂ}
     · exact pZ_herm.eq
   have hVsq : V * V = 1 := by
     rcases hV with rfl | rfl | rfl
-    · exact pX_sq
-    · exact pY_sq
-    · exact pZ_sq
+    · exact FinTwo.pauliX_mul_self
+    · exact FinTwo.pauliY_mul_self
+    · exact FinTwo.pauliZ_mul_self
   have hW : (onRef (β := Fin 2) V)ᴴ = onRef V := by
     rw [onRef, conjTranspose_kronecker, hVh, conjTranspose_one]
   have hWsq : onRef (β := Fin 2) V * onRef V = 1 := by
@@ -951,12 +955,13 @@ private lemma bellFidelity_add_conj_le_trace {V : Matrix (Fin 2) (Fin 2) ℂ}
   exact sub_nonneg.mp hnn
 
 /-- **Theorem `thm:frame`(c) (fidelity lower bound `Λ_{t_P}(P) ≤ 1 - F`)**
-(`docs/new-results/bgh-log-clifford.tex`): for any reference Pauli `V ∈ {pX, pY, pZ}`, any
+(`docs/new-results/bgh-log-clifford.tex`): for any reference Pauli `V ∈ {FinTwo.pauliX,
+FinTwo.pauliY, FinTwo.pauliZ}`, any
 frame family `ρ` shifted by `t` under `onRef V`, any probability law `P`, and any Kraus CPTP
 decoder `Dec`, `lam t P ≤ 1 - bellFidelity (idTensorMap Dec (∑ s, P(s) • ρ(s)))`. -/
 theorem lam_le_one_sub_bellFidelity_frameMix {G : Type*} [AddCommGroup G] [Fintype G]
     (h2 : ∀ x : G, x + x = 0) {n : ℕ}
-    {V : Matrix (Fin 2) (Fin 2) ℂ} (hV : V = pX ∨ V = pY ∨ V = pZ)
+    {V : Matrix (Fin 2) (Fin 2) ℂ} (hV : V = FinTwo.pauliX ∨ V = FinTwo.pauliY ∨ V = FinTwo.pauliZ)
     (t : G)
     (ρ : G → Matrix (Fin 2 × Fin (2 ^ n)) (Fin 2 × Fin (2 ^ n)) ℂ)
     (hρ_psd : ∀ s, (ρ s).PosSemidef) (hρ_tr : ∀ s, (ρ s).trace = 1)

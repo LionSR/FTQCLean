@@ -188,11 +188,6 @@ macro "grow_tac" : tactic => `(tactic| ((try simp [Fin.ext_iff]) <;> grow_core))
 
 /-! ### The checks of the planar code -/
 
-/-- The qubits of `planarCode m n` (Trivedi, NAT3045, Part 2, §5.1, Example 2): horizontal links
-`(j, b)` between the site columns `j` and `j + 1` in the site row `b`, and vertical links `(i, k)`
-in the site column `i` (with dangling links at `k = 0` and `k = n`). -/
-abbrev Qb (m n : ℕ) := (Fin m × Fin n) ⊕ (Fin (m + 1) × Fin (n + 1))
-
 /-- The site check `(a, b)` of `planarCode m n` on a horizontal link (DKLP §3.2). -/
 theorem hX_inl {m n : ℕ} (a : Fin (m + 1)) (b : Fin n) (j : Fin m) (k : Fin n) :
     hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ (a, b) (Sum.inl (j, k)) =
@@ -223,13 +218,13 @@ theorem hZ_inr {m n : ℕ} (j : Fin m) (k : Fin (n + 1)) (i : Fin (m + 1)) (k' :
 
 /-- A logical `X̄` of `planarCode m n` (DKLP §3.2): `X` on the vertical links `(i, 0)` of all
 `m + 1` site columns, met by every plaquette check an even number of times. -/
-def xBar (m n : ℕ) : Qb m n → F2
+def xBar (m n : ℕ) : RectSpacetime.Qubit m n → F2
   | .inl _ => 0
   | .inr (_, k) => if k.val = 0 then 1 else 0
 
 /-- A logical `Z̄` of `planarCode m n` (DKLP §3.2): `Z` on the vertical links of the site column
 `0`, met by every site check an even number of times. -/
-def zBar (m n : ℕ) : Qb m n → F2
+def zBar (m n : ℕ) : RectSpacetime.Qubit m n → F2
   | .inl _ => 0
   | .inr (i, _) => if i.val = 0 then 1 else 0
 
@@ -243,17 +238,20 @@ variable (m n : ℕ)
 `planarCode (m + 1) n`: the corner moves `(m, i) → (m + 1, i)` on the vertical links, then the
 site moves with the new horizontal link `(m, b)` as control onto `(m + 1, b)` and
 `(m + 1, b + 1)`. -/
-def colCnots : List (Qb (m + 1) n × Qb (m + 1) n) :=
+def colCnots : List (RectSpacetime.Qubit (m + 1) n × RectSpacetime.Qubit (m + 1) n) :=
   List.ofFn (fun i : Fin (n + 1) =>
-      ((Sum.inr ((Fin.last m).castSucc, i) : Qb (m + 1) n), Sum.inr (Fin.last (m + 1), i))) ++
+      ((Sum.inr ((Fin.last m).castSucc, i) : RectSpacetime.Qubit (m + 1) n), Sum.inr
+          (Fin.last (m + 1), i))) ++
     (List.ofFn (fun b : Fin n =>
-      ((Sum.inl (Fin.last m, b) : Qb (m + 1) n), Sum.inr (Fin.last (m + 1), b.castSucc))) ++
+      ((Sum.inl (Fin.last m, b) : RectSpacetime.Qubit (m + 1) n), Sum.inr
+          (Fin.last (m + 1), b.castSucc))) ++
     List.ofFn (fun b : Fin n =>
-      ((Sum.inl (Fin.last m, b) : Qb (m + 1) n), Sum.inr (Fin.last (m + 1), b.succ))))
+      ((Sum.inl (Fin.last m, b) : RectSpacetime.Qubit (m + 1) n), Sum.inr
+          (Fin.last (m + 1), b.succ))))
 
 /-- The `x` part of the column schedule in closed form (DKLP §8.3): the new vertical links of the
 column `m + 1` receive the bit of `(m, i)` and of the new horizontal links beside them. -/
-def colX (x : Qb (m + 1) n → F2) : Qb (m + 1) n → F2
+def colX (x : RectSpacetime.Qubit (m + 1) n → F2) : RectSpacetime.Qubit (m + 1) n → F2
   | .inl q => x (.inl q)
   | .inr (i, k) => x (.inr (i, k)) + if i = Fin.last (m + 1) then
       x (.inr ((Fin.last m).castSucc, k)) +
@@ -263,13 +261,13 @@ def colX (x : Qb (m + 1) n → F2) : Qb (m + 1) n → F2
 
 /-- The `z` part of the column schedule in closed form (DKLP §8.3): the controls receive the
 bits of their targets. -/
-def colZ (z : Qb (m + 1) n → F2) : Qb (m + 1) n → F2
+def colZ (z : RectSpacetime.Qubit (m + 1) n → F2) : RectSpacetime.Qubit (m + 1) n → F2
   | .inl (j, b) => z (.inl (j, b)) + if j = Fin.last m then
       z (.inr (Fin.last (m + 1), b.castSucc)) + z (.inr (Fin.last (m + 1), b.succ)) else 0
   | .inr (i, k) => z (.inr (i, k)) +
       if i = (Fin.last m).castSucc then z (.inr (Fin.last (m + 1), k)) else 0
 
-theorem colCnots_x (x : Qb (m + 1) n → F2) :
+theorem colCnots_x (x : RectSpacetime.Qubit (m + 1) n → F2) :
     runAdds ((colCnots m n).map Prod.swap) x = colX m n x := by
   funext q
   rw [runAdds_apply]
@@ -289,7 +287,8 @@ theorem colCnots_x (x : Qb (m + 1) n → F2) :
     rcases hg with ⟨a, rfl⟩ | ⟨a, rfl⟩ | ⟨a, rfl⟩ <;>
       rcases hg' with ⟨b, rfl⟩ | ⟨b, rfl⟩ | ⟨b, rfl⟩ <;> simp [Fin.ext_iff]
 
-theorem colCnots_z (z : Qb (m + 1) n → F2) : runAdds (colCnots m n) z = colZ m n z := by
+theorem colCnots_z (z : RectSpacetime.Qubit (m + 1) n → F2) :
+    runAdds (colCnots m n) z = colZ m n z := by
   funext q
   rw [runAdds_apply]
   · rcases q with ⟨j, b⟩ | ⟨i, k⟩
@@ -312,21 +311,23 @@ theorem colCnots_z (z : Qb (m + 1) n → F2) : runAdds (colCnots m n) z = colZ m
 
 /-- The vertical and horizontal links of `planarCode m n` inside `planarCode (m + 1) n`
 (DKLP §8.3: the old lattice is the left part of the new one). -/
-def colEmb : Qb m n → Qb (m + 1) n
+def colEmb : RectSpacetime.Qubit m n → RectSpacetime.Qubit (m + 1) n
   | .inl (j, b) => .inl (j.castSucc, b)
   | .inr (i, k) => .inr (i.castSucc, k)
 
 /-- A vector on the old lattice extended by zero to the new one (DKLP §8.3). -/
-def pushCol (x : Qb m n → F2) : Qb (m + 1) n → F2
+def pushCol (x : RectSpacetime.Qubit m n → F2) : RectSpacetime.Qubit (m + 1) n → F2
   | .inl (j, b) => if h : j.val < m then x (.inl (⟨j.val, h⟩, b)) else 0
   | .inr (i, k) => if h : i.val < m + 1 then x (.inr (⟨i.val, h⟩, k)) else 0
 
-theorem pushCol_colEmb (x : Qb m n → F2) (q : Qb m n) : pushCol m n x (colEmb m n q) = x q := by
+theorem pushCol_colEmb (x : RectSpacetime.Qubit m n → F2) (q : RectSpacetime.Qubit m n) :
+    pushCol m n x (colEmb m n q) = x q := by
   rcases q with ⟨j, b⟩ | ⟨i, k⟩
   · simp [pushCol, colEmb]
   · simp [pushCol, colEmb, i.isLt]
 
-theorem pushCol_eq_zero (x : Qb m n → F2) (q : Qb (m + 1) n) (h : ∀ q', colEmb m n q' ≠ q) :
+theorem pushCol_eq_zero (x : RectSpacetime.Qubit m n → F2) (q : RectSpacetime.Qubit (m + 1) n)
+    (h : ∀ q', colEmb m n q' ≠ q) :
     pushCol m n x q = 0 := by
   rcases q with ⟨j, b⟩ | ⟨i, k⟩
   · simp only [pushCol]
@@ -340,13 +341,13 @@ theorem pushCol_eq_zero (x : Qb m n → F2) (q : Qb (m + 1) n) (h : ∀ q', colE
 
 /-- **The `X` stabilizers before the column step** (DKLP §8.3): the site checks of
 `planarCode m n` on the old lattice, and `X = 1` on each new horizontal link `(m, b)`. -/
-def colInitX : (Fin (m + 1) × Fin n) ⊕ Fin n → Qb (m + 1) n → F2
+def colInitX : (Fin (m + 1) × Fin n) ⊕ Fin n → RectSpacetime.Qubit (m + 1) n → F2
   | .inl v => pushCol m n (hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v)
   | .inr b => Pi.single (Sum.inl (Fin.last m, b)) 1
 
 /-- **The `Z` stabilizers before the column step** (DKLP §8.3): the plaquette checks of
 `planarCode m n` on the old lattice, and `Z = 1` on each new vertical link `(m + 1, k)`. -/
-def colInitZ : (Fin m × Fin (n + 1)) ⊕ Fin (n + 1) → Qb (m + 1) n → F2
+def colInitZ : (Fin m × Fin (n + 1)) ⊕ Fin (n + 1) → RectSpacetime.Qubit (m + 1) n → F2
   | .inl v => pushCol m n (hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ v)
   | .inr k => Pi.single (Sum.inr (Fin.last (m + 1), k)) 1
 
@@ -412,7 +413,7 @@ theorem colZ_pushCol_zBar : colZ m n (pushCol m n (zBar m n)) = zBar (m + 1) n :
     simp only [Fin.ext_iff, Fin.val_last, Fin.val_castSucc, dite_eq_ite, ite_self] <;> grow_core
 
 /-- The `x` part of the column schedule as a linear map (DKLP §8.3). -/
-def colXₗ : (Qb (m + 1) n → F2) →ₗ[F2] (Qb (m + 1) n → F2) where
+def colXₗ : (RectSpacetime.Qubit (m + 1) n → F2) →ₗ[F2] (RectSpacetime.Qubit (m + 1) n → F2) where
   toFun := colX m n
   map_add' x y := by
     funext q
@@ -428,7 +429,7 @@ def colXₗ : (Qb (m + 1) n → F2) →ₗ[F2] (Qb (m + 1) n → F2) where
       split_ifs <;> ring
 
 /-- The `z` part of the column schedule as a linear map (DKLP §8.3). -/
-def colZₗ : (Qb (m + 1) n → F2) →ₗ[F2] (Qb (m + 1) n → F2) where
+def colZₗ : (RectSpacetime.Qubit (m + 1) n → F2) →ₗ[F2] (RectSpacetime.Qubit (m + 1) n → F2) where
   toFun := colZ m n
   map_add' x y := by
     funext q
@@ -523,7 +524,7 @@ theorem map_span_colInitZ :
 
 /-- **The column schedule, as controlled-NOTs on Pauli operators** (DKLP §8.3): its action on the
 `x` and `z` parts is `colX` and `colZ`, and the phase is unchanged. -/
-theorem colCnots_pauli (P : Pauli (Qb (m + 1) n)) :
+theorem colCnots_pauli (P : Pauli (RectSpacetime.Qubit (m + 1) n)) :
     ((colCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).x = colX m n P.x ∧
       ((colCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).z = colZ m n P.z ∧
       ((colCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).phase = P.phase :=
@@ -542,23 +543,26 @@ variable (m n : ℕ)
 `planarCode m (n + 1)`: the corner moves with the new vertical link `(i, n + 1)` as control onto
 `(i, n)`, then the plaquette moves from `(j, n + 1)` and `(j + 1, n + 1)` onto the new horizontal
 link `(j, n)`. -/
-def rowCnots : List (Qb m (n + 1) × Qb m (n + 1)) :=
+def rowCnots : List (RectSpacetime.Qubit m (n + 1) × RectSpacetime.Qubit m (n + 1)) :=
   List.ofFn (fun i : Fin (m + 1) =>
-      ((Sum.inr (i, Fin.last (n + 1)) : Qb m (n + 1)), Sum.inr (i, (Fin.last n).castSucc))) ++
+      ((Sum.inr (i, Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)), Sum.inr
+          (i, (Fin.last n).castSucc))) ++
     (List.ofFn (fun j : Fin m =>
-      ((Sum.inr (j.castSucc, Fin.last (n + 1)) : Qb m (n + 1)), Sum.inl (j, Fin.last n))) ++
+      ((Sum.inr (j.castSucc, Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)), Sum.inl
+          (j, Fin.last n))) ++
     List.ofFn (fun j : Fin m =>
-      ((Sum.inr (j.succ, Fin.last (n + 1)) : Qb m (n + 1)), Sum.inl (j, Fin.last n))))
+      ((Sum.inr (j.succ, Fin.last (n + 1)) : RectSpacetime.Qubit m (n + 1)), Sum.inl
+          (j, Fin.last n))))
 
 /-- The `x` part of the row schedule in closed form (DKLP §8.3). -/
-def rowX (x : Qb m (n + 1) → F2) : Qb m (n + 1) → F2
+def rowX (x : RectSpacetime.Qubit m (n + 1) → F2) : RectSpacetime.Qubit m (n + 1) → F2
   | .inl (j, b) => x (.inl (j, b)) + if b = Fin.last n then
       x (.inr (j.castSucc, Fin.last (n + 1))) + x (.inr (j.succ, Fin.last (n + 1))) else 0
   | .inr (i, k) => x (.inr (i, k)) +
       if k = (Fin.last n).castSucc then x (.inr (i, Fin.last (n + 1))) else 0
 
 /-- The `z` part of the row schedule in closed form (DKLP §8.3). -/
-def rowZ (z : Qb m (n + 1) → F2) : Qb m (n + 1) → F2
+def rowZ (z : RectSpacetime.Qubit m (n + 1) → F2) : RectSpacetime.Qubit m (n + 1) → F2
   | .inl q => z (.inl q)
   | .inr (i, k) => z (.inr (i, k)) + if k = Fin.last (n + 1) then
       z (.inr (i, (Fin.last n).castSucc)) +
@@ -566,7 +570,7 @@ def rowZ (z : Qb m (n + 1) → F2) : Qb m (n + 1) → F2
         (if h : 0 < i.val then z (.inl (⟨i.val - 1, by omega⟩, Fin.last n)) else 0)
     else 0
 
-theorem rowCnots_x (x : Qb m (n + 1) → F2) :
+theorem rowCnots_x (x : RectSpacetime.Qubit m (n + 1) → F2) :
     runAdds ((rowCnots m n).map Prod.swap) x = rowX m n x := by
   funext q
   rw [runAdds_apply]
@@ -589,7 +593,8 @@ theorem rowCnots_x (x : Qb m (n + 1) → F2) :
     rcases hg with ⟨a, rfl⟩ | ⟨a, rfl⟩ | ⟨a, rfl⟩ <;>
       rcases hg' with ⟨b, rfl⟩ | ⟨b, rfl⟩ | ⟨b, rfl⟩ <;> simp [Fin.ext_iff]
 
-theorem rowCnots_z (z : Qb m (n + 1) → F2) : runAdds (rowCnots m n) z = rowZ m n z := by
+theorem rowCnots_z (z : RectSpacetime.Qubit m (n + 1) → F2) :
+    runAdds (rowCnots m n) z = rowZ m n z := by
   funext q
   rw [runAdds_apply]
   · rcases q with ⟨j, b⟩ | ⟨i, k⟩
@@ -609,21 +614,23 @@ theorem rowCnots_z (z : Qb m (n + 1) → F2) : runAdds (rowCnots m n) z = rowZ m
 
 /-- The links of `planarCode m n` inside `planarCode m (n + 1)` (DKLP §8.3: the old lattice is
 the lower part of the new one). -/
-def rowEmb : Qb m n → Qb m (n + 1)
+def rowEmb : RectSpacetime.Qubit m n → RectSpacetime.Qubit m (n + 1)
   | .inl (j, b) => .inl (j, b.castSucc)
   | .inr (i, k) => .inr (i, k.castSucc)
 
 /-- A vector on the old lattice extended by zero to the new one (DKLP §8.3). -/
-def pushRow (x : Qb m n → F2) : Qb m (n + 1) → F2
+def pushRow (x : RectSpacetime.Qubit m n → F2) : RectSpacetime.Qubit m (n + 1) → F2
   | .inl (j, b) => if h : b.val < n then x (.inl (j, ⟨b.val, h⟩)) else 0
   | .inr (i, k) => if h : k.val < n + 1 then x (.inr (i, ⟨k.val, h⟩)) else 0
 
-theorem pushRow_rowEmb (x : Qb m n → F2) (q : Qb m n) : pushRow m n x (rowEmb m n q) = x q := by
+theorem pushRow_rowEmb (x : RectSpacetime.Qubit m n → F2) (q : RectSpacetime.Qubit m n) :
+    pushRow m n x (rowEmb m n q) = x q := by
   rcases q with ⟨j, b⟩ | ⟨i, k⟩
   · simp [pushRow, rowEmb]
   · simp [pushRow, rowEmb, k.isLt]
 
-theorem pushRow_eq_zero (x : Qb m n → F2) (q : Qb m (n + 1)) (h : ∀ q', rowEmb m n q' ≠ q) :
+theorem pushRow_eq_zero (x : RectSpacetime.Qubit m n → F2) (q : RectSpacetime.Qubit m (n + 1))
+    (h : ∀ q', rowEmb m n q' ≠ q) :
     pushRow m n x q = 0 := by
   rcases q with ⟨j, b⟩ | ⟨i, k⟩
   · simp only [pushRow]
@@ -637,13 +644,13 @@ theorem pushRow_eq_zero (x : Qb m n → F2) (q : Qb m (n + 1)) (h : ∀ q', rowE
 
 /-- **The `X` stabilizers before the row step** (DKLP §8.3): the site checks of `planarCode m n`
 on the old lattice, and `X = 1` on each new vertical link `(i, n + 1)`. -/
-def rowInitX : (Fin (m + 1) × Fin n) ⊕ Fin (m + 1) → Qb m (n + 1) → F2
+def rowInitX : (Fin (m + 1) × Fin n) ⊕ Fin (m + 1) → RectSpacetime.Qubit m (n + 1) → F2
   | .inl v => pushRow m n (hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v)
   | .inr i => Pi.single (Sum.inr (i, Fin.last (n + 1))) 1
 
 /-- **The `Z` stabilizers before the row step** (DKLP §8.3): the plaquette checks of
 `planarCode m n` on the old lattice, and `Z = 1` on each new horizontal link `(j, n)`. -/
-def rowInitZ : (Fin m × Fin (n + 1)) ⊕ Fin m → Qb m (n + 1) → F2
+def rowInitZ : (Fin m × Fin (n + 1)) ⊕ Fin m → RectSpacetime.Qubit m (n + 1) → F2
   | .inl v => pushRow m n (hgpHZ (openRepCheck m)ᵀ (openRepCheck n)ᵀ v)
   | .inr j => Pi.single (Sum.inl (j, Fin.last n)) 1
 
@@ -712,7 +719,7 @@ theorem rowZ_pushRow_zBar : rowZ m n (pushRow m n (zBar m n)) = zBar m (n + 1) :
     grow_core
 
 /-- The `x` part of the row schedule as a linear map (DKLP §8.3). -/
-def rowXₗ : (Qb m (n + 1) → F2) →ₗ[F2] (Qb m (n + 1) → F2) where
+def rowXₗ : (RectSpacetime.Qubit m (n + 1) → F2) →ₗ[F2] (RectSpacetime.Qubit m (n + 1) → F2) where
   toFun := rowX m n
   map_add' x y := by
     funext q
@@ -723,7 +730,7 @@ def rowXₗ : (Qb m (n + 1) → F2) →ₗ[F2] (Qb m (n + 1) → F2) where
       RingHom.id_apply] <;> split_ifs <;> ring
 
 /-- The `z` part of the row schedule as a linear map (DKLP §8.3). -/
-def rowZₗ : (Qb m (n + 1) → F2) →ₗ[F2] (Qb m (n + 1) → F2) where
+def rowZₗ : (RectSpacetime.Qubit m (n + 1) → F2) →ₗ[F2] (RectSpacetime.Qubit m (n + 1) → F2) where
   toFun := rowZ m n
   map_add' x y := by
     funext q
@@ -822,7 +829,7 @@ theorem map_span_rowInitZ :
 
 /-- **The row schedule, as controlled-NOTs on Pauli operators** (DKLP §8.3): its action on the
 `x` and `z` parts is `rowX` and `rowZ`, and the phase is unchanged. -/
-theorem rowCnots_pauli (P : Pauli (Qb m (n + 1))) :
+theorem rowCnots_pauli (P : Pauli (RectSpacetime.Qubit m (n + 1))) :
     ((rowCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).x = rowX m n P.x ∧
       ((rowCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).z = rowZ m n P.z ∧
       ((rowCnots m n).foldl (fun Q g => Pauli.cnotFun g.1 g.2 Q) P).phase = P.phase :=

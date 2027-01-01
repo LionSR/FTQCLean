@@ -171,18 +171,8 @@ theorem Expands.change (h : Expands L d) (U : Matrix τ κ F2)
 
 variable [DecidableEq ι]
 
-omit [Fintype ι] in
-private def bits (S : Finset ι) : ι → F2 := fun i => if i ∈ S then 1 else 0
-
-private theorem supp_bits (S : Finset ι) : F2.support (bits S) = S := by
-  ext i
-  simp [bits, F2.support]
-
-private theorem norm_bits (S : Finset ι) : hammingNorm (bits S) = S.card := by
-  rw [← F2.card_support, supp_bits]
-
 private theorem smaller_word (v : ι → F2) {S : Finset ι} (hS : S ⊆ F2.support v) :
-    hammingNorm (v + bits S) ≤ hammingNorm v := by
+    hammingNorm (v + F2.indicator S) ≤ hammingNorm v := by
   rw [← F2.card_support, ← F2.card_support]
   apply card_le_card
   intro i hi
@@ -193,13 +183,13 @@ private theorem smaller_word (v : ι → F2) {S : Finset ι} (hS : S ⊆ F2.supp
   have hv' : v i = 0 := by
     by_contra x
     exact hv (mem_filter.mpr ⟨mem_univ _, x⟩)
-  simp [bits, hn, hv'] at hi'
+  simp [F2.indicator, hn, hv'] at hi'
 
 private theorem origin_toggle (L : Matrix κ ι F2) (hs : hammingNorm s ≤ d)
     {S : Finset ι} (hS : S ⊆ F2.support (select L hs)) :
-    hammingNorm (origin L hs) ≤ hammingNorm (origin L hs + L *ᵥ bits S) := by
-  by_cases h : hammingNorm (origin L hs + L *ᵥ bits S) ≤ d
-  · refine origin_min hs h ⟨select L hs + bits S, ?_, ?_⟩
+    hammingNorm (origin L hs) ≤ hammingNorm (origin L hs + L *ᵥ F2.indicator S) := by
+  by_cases h : hammingNorm (origin L hs + L *ᵥ F2.indicator S) ≤ d
+  · refine origin_min hs h ⟨select L hs + F2.indicator S, ?_, ?_⟩
     · exact (smaller_word _ hS).trans (select_spec L hs).1
     rw [mulVec_add, (select_spec L hs).2, add_assoc]
   exact (origin_mem L hs).1.trans (le_of_not_ge h)
@@ -232,7 +222,7 @@ omit [Fintype κ] in
 private theorem agrees (v : ι → F2) {S T : Finset ι} (hS : S ⊆ T)
     (hT : T ⊆ F2.support v) (i : κ)
     (hclose : ∀ j ∈ F2.support v, L i j ≠ 0 → j ∈ T) :
-    (L *ᵥ v + L *ᵥ bits S) i = (L *ᵥ bits (T \ S)) i := by
+    (L *ᵥ v + L *ᵥ F2.indicator S) i = (L *ᵥ F2.indicator (T \ S)) i := by
   rw [← mulVec_add, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
   apply sum_congr rfl
   intro j _
@@ -242,13 +232,13 @@ private theorem agrees (v : ι → F2) {S T : Finset ι} (hS : S ⊆ T)
   · have hm := hT ht
     have hv : v j = 1 := F2.eq_one_of_ne_zero (mem_filter.mp hm).2
     by_cases hs : j ∈ S
-    · simp [bits, hs, hv, F2.add_self]
-    simp [bits, ht, hs, hv]
+    · simp [F2.indicator, hs, hv, F2.add_self]
+    simp [F2.indicator, ht, hs, hv]
   have hs : j ∉ S := fun x => ht (hS x)
   have hv : v j = 0 := by
     by_contra hn
     exact ht (hclose j (mem_filter.mpr ⟨mem_univ _, hn⟩) hj)
-  simp [bits, ht, hs, hv]
+  simp [F2.indicator, ht, hs, hv]
 
 omit [DecidableEq ι] in
 /-- If the syndrome misses the neighbours of S, then any set T containing
@@ -261,22 +251,22 @@ theorem Expands.growth (h : Expands L d) {c : ℕ} (hcol : ∀ j, colDeg L j ≤
     S.card ≤ 4 * (c * (T.card - S.card)) := by
   classical
   have he := origin_toggle L hs (hS.trans hT)
-  have hc : hammingNorm (L *ᵥ bits S) ≤ 2 * hammingNorm (L *ᵥ bits (T \ S)) := by
+  have hc : hammingNorm (L *ᵥ F2.indicator S) ≤ 2 * hammingNorm (L *ᵥ F2.indicator (T \ S)) := by
     refine half_overlap _ _ _ he ?_
     intro i hi
     have hn := mem_nbr_of_mulVec_ne_zero L hi
-    rw [supp_bits] at hn
+    rw [F2.support_indicator] at hn
     have hv : (L *ᵥ select L hs) i = origin L hs i := by
       rw [(select_spec L hs).2, Pi.add_apply, haway i hn, zero_add]
     simpa only [Pi.add_apply, hv] using agrees _ hS hT i (hclose i hn)
-  have h₀ := hammingNorm_mulVec_le L hcol (bits (T \ S))
-  rw [norm_bits, card_sdiff_of_subset hS] at h₀
+  have h₀ := hammingNorm_mulVec_le L hcol (F2.indicator (T \ S))
+  rw [F2.hammingNorm_indicator, card_sdiff_of_subset hS] at h₀
   have h₁ : S.card ≤ 4 * d := by
     have h₂ := card_le_card (hS.trans hT)
     rw [F2.card_support] at h₂
     exact h₂.trans (select_spec L hs).1
-  have hv := h (bits S) (by rw [norm_bits]; omega)
-  rw [norm_bits] at hv
+  have hv := h (F2.indicator S) (by rw [F2.hammingNorm_indicator]; omega)
+  rw [F2.hammingNorm_indicator] at hv
   omega
 
 

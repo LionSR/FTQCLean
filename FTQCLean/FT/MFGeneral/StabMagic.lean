@@ -38,8 +38,8 @@ variable {D V J Bc : Type} [DecidableEq D] [Fintype D]
 
 /-- **The preparation of the cat qubits** in `∑ y, a y |y…y⟩` with the amplitudes of `T|+⟩`. -/
 noncomputable def fan (w : D ⊕ D ⊕ Unit ↪ V) (x₀ : D) : List (MLoc V Bc) :=
-  (sites D).map (fun x => .prep0 (cW w x)) ++
-    (.prepT (cW w x₀) :: ((sites D).filter fun x => x ≠ x₀).map fun x =>
+  (Fintype.univList D).map (fun x => .prep0 (cW w x)) ++
+    (.prepT (cW w x₀) :: ((Fintype.univList D).filter fun x => x ≠ x₀).map fun x =>
       .cnot (cW w x₀) (cW w x))
 
 variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {w : D ⊕ D ⊕ Unit ↪ V} {C : Type}
@@ -63,7 +63,7 @@ theorem copies_ideal {x₀ : D} {ks : List D} (hnd : ks.Nodup) (hks : x₀ ∉ k
     have hk := List.nodup_cons.1 hnd
     have hk0 : x₀ ≠ k := fun h => hks (h ▸ List.mem_cons_self)
     rw [Matrix.mul_assoc, cnot_mul_ket_off (fun h => hk0 ((cW w).injective h)) (cW_notMem w _)
-      (cW_notMem w _), cnotMap, conf_cW, conf_cW, update_conf_cW,
+      (cW_notMem w _), F2.cnotMap, conf_cW, conf_cW, update_conf_cW,
       hf k List.mem_cons_self, zero_add, ih hk.2 (fun h => hks (List.mem_cons_of_mem _ h)) h2 _
         fun x hx => by
           rw [Function.update_of_ne fun h' : x = k => hk.1 (h' ▸ hx)]
@@ -91,14 +91,14 @@ theorem fan_ideal {x₀ : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2
     conv_rhs => rw [← conf_self w z₁]
     congr 1
     funext x
-    exact (hz x (mem_sites x)).symm
+    exact (hz x (Fintype.mem_univList x)).symm
   rw [Matrix.mul_assoc, ← hz1, on1_mul_ket_off (cW_notMem w x₀), conf_cW]
   by_cases hc : (0 : F2) = c
   · refine Submodule.subset_span ⟨z₁, z₁ (qW w), ?_⟩
     rw [Matrix.mul_sum]
     refine sum_congr rfl fun y _ => ?_
-    rw [MLoc.ketbra, of_apply, ite_eq_left hc, Matrix.mul_smul, update_conf_cW,
-      copies_ideal ((nodup_sites).filter _) (by simp) h4 _ _
+    rw [Matrix.ketbra, of_apply, ite_eq_left hc, Matrix.mul_smul, update_conf_cW,
+      copies_ideal ((Fintype.nodup_univList).filter _) (by simp) h4 _ _
         (fun x hx => by
           rw [Function.update_of_ne (by simpa using (List.mem_filter.1 hx).2)])]
     congr 3
@@ -106,9 +106,9 @@ theorem fan_ideal {x₀ : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2
     rw [Function.update_self]
     by_cases hx : x = x₀
     · rw [hx, ite_eq_right (by simp), Function.update_self]
-    · rw [ite_eq_left (List.mem_filter.2 ⟨mem_sites x, by simpa using hx⟩)]
-  · have h5 : ∀ y, MLoc.ketbra MLoc.tAmp c y 0 = 0 := fun y => by
-      rw [MLoc.ketbra, of_apply, ite_eq_right hc]
+    · rw [ite_eq_left (List.mem_filter.2 ⟨Fintype.mem_univList x, by simpa using hx⟩)]
+  · have h5 : ∀ y, Matrix.ketbra MLoc.tAmp c y 0 = 0 := fun y => by
+      rw [Matrix.ketbra, of_apply, ite_eq_right hc]
     simp only [h5, zero_smul, sum_const_zero, Matrix.mul_zero]
     exact zero_mem _
 
@@ -132,7 +132,7 @@ noncomputable def ml (Bc : Type) : ℕ :=
 
 /-- **The parity of the outcomes** of the cat qubits. -/
 noncomputable def tV (Bc : Type) (r : ℕ → F2) : F2 :=
-  ∑ x, roO Bc w (sites ((Fin 2 × N) × ι)) (ml F w x₀ n l Bc) r x
+  ∑ x, roO Bc w (Fintype.univList ((Fin 2 × N) × ι)) (ml F w x₀ n l Bc) r x
 
 /-- **The preparation of a logical magic state** from the logical `|0⟩` (Gottesman,
 Section 13.4). -/
@@ -160,8 +160,8 @@ theorem on1_add (n : N) (U U' : Matrix F2 F2 ℂ) : on1 n U + on1 n U' = on1 n (
 /-- The amplitudes of the magic state after the measurement and the correction. -/
 theorem magic_algebra (n : N) (m b : F2) (L : Matrix (N → F2) J ℂ) :
     toMatrix (pw (aZ n) m) * ∑ y, (MLoc.tAmp y * sgn (m * y)) • (toMatrix (pw (aX n) y) *
-      (on1 n (MLoc.ketbra (fun y => if y = 0 then 1 else 0) b) * L)) =
-        on1 n (MLoc.ketbra MLoc.tAmp b) * L := by
+      (on1 n (Matrix.ketbra (fun y => if y = 0 then 1 else 0) b) * L)) =
+        on1 n (Matrix.ketbra MLoc.tAmp b) * L := by
   have hZ : toMatrix (pw (aZ n) m) = on1 n (pauli1 0 m) := by
     rcases F2.eq_zero_or_eq_one m with rfl | rfl
     · rw [pw, ite_eq_right zero_ne_one, ← toMatrix_ofZ_single, Pi.single_zero, GenPauli.ofZ_zero]
@@ -179,7 +179,7 @@ theorem magic_algebra (n : N) (m b : F2) (L : Matrix (N → F2) J ℂ) :
   ext a c
   rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    simp [Matrix.mul_apply, pauli1, MLoc.ketbra, PauliFrame.ECCircuit.sgn_one]
+    simp [Matrix.mul_apply, pauli1, Matrix.ketbra, PauliFrame.ECCircuit.sgn_one]
 
 /-- **The preparation of the logical magic state without fault** (Gottesman, Section 13.4). -/
 theorem tg_DS [DecidableEq V] [Fintype V] {C₀ : Type} [DecidableEq C₀] {p : V → C₀}
@@ -187,15 +187,15 @@ theorem tg_DS [DecidableEq V] [Fintype V] {C₀ : Type} [DecidableEq C₀] {p : 
     {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ}
     {𝓛 : Set (Matrix (N × lam → F2) J ℂ)} {b : F2} (h : MRun p θ l (tg F w x₀ n l) 0 r r' M)
     (hT : T ∈ DS cl F z₀ (dW w) 0
-      ((fun L => on1 n (MLoc.ketbra (fun y => if y = 0 then 1 else 0) b) * L) '' 𝓛)) :
-    M * T ∈ DS cl F z₀ (dW w) 0 ((fun L => on1 n (MLoc.ketbra MLoc.tAmp b) * L) '' 𝓛) := by
+      ((fun L => on1 n (Matrix.ketbra (fun y => if y = 0 then 1 else 0) b) * L) '' 𝓛)) :
+    M * T ∈ DS cl F z₀ (dW w) 0 ((fun L => on1 n (Matrix.ketbra MLoc.tAmp b) * L) '' 𝓛) := by
   obtain ⟨r₁, M₁, M₂, h1, k1, rfl⟩ := MRun.append_ideal h
   obtain ⟨r₂, M₃, M₄, h2, k2, rfl⟩ := MRun.append_ideal k1
   obtain ⟨r₃, M₅, M₆, h3, h4, rfl⟩ := MRun.append_ideal k2
   change MRun p θ (ml F w x₀ n l Bc) _ 0 r₂ r₃ M₅ at h3
   refine mul_mem_of_span ?_ hT
   rintro _ ⟨y₀, E, _, hE, ⟨x, _, ⟨L, hL, rfl⟩, rfl⟩, rfl⟩
-  set K := on1 n (MLoc.ketbra (fun y => if y = 0 then 1 else 0) b) * L with hK
+  set K := on1 n (Matrix.ketbra (fun y => if y = 0 then 1 else 0) b) * L with hK
   obtain ⟨c, hc⟩ : ∃ c : ℂ, toMatrix E = c • 1 := by
     rw [colWt_eq_zero.1 (Nat.le_zero.1 hE), toMatrix_scalar]
     exact ⟨_, rfl⟩
@@ -207,7 +207,7 @@ theorem tg_DS [DecidableEq V] [Fintype V] {C₀ : Type} [DecidableEq C₀] {p : 
   rw [Matrix.mul_assoc]
   refine mul_mem_of_span ?_ (fan_ideal h1 y₀ _)
   rintro _ ⟨z', u, rfl⟩
-  obtain ⟨a, ha⟩ := ro_ideal (J := J) nodup_sites h3
+  obtain ⟨a, ha⟩ := ro_ideal (J := J) Fintype.nodup_univList h3
   have h6 : ∀ y : F2, pw (lop F (Fin 2 × N) (eb 0 (aX n))) y =
       lop F (Fin 2 × N) (eb 0 (pw (aX n) y)) := fun y => by
     unfold pw
@@ -220,21 +220,21 @@ theorem tg_DS [DecidableEq V] [Fintype V] {C₀ : Type} [DecidableEq C₀] {p : 
     rw [← Matrix.mul_assoc (toMatrix (lop F (Fin 2 × N) _)) Z, lop_mul_encP_zero,
       Matrix.mul_assoc, ← Matrix.mul_assoc _ _ K,
       data_mul_iot, Matrix.mul_assoc]
-  have h8 : (sites ((Fin 2 × N) × ι)).toFinset = univ := by
+  have h8 : (Fintype.univList ((Fin 2 × N) × ι)).toFinset = univ := by
     ext p
-    simp [mem_sites p]
+    simp [Fintype.mem_univList p]
   set m := tV F w x₀ n l Bc r₃ with hm
   have h9 : M₅ * (M₃ * ∑ y, MLoc.tAmp y • ket (dW w) (conf w z' (fun _ => y) u)
-      (Z * (iot x * K))) = a • ket (dW w) (conf w z' (roO Bc w (sites _)
+      (Z * (iot x * K))) = a • ket (dW w) (conf w z' (roO Bc w (Fintype.univList _)
         (ml F w x₀ n l Bc) r₃) u) (toMatrix 1 * (Z * (iot x *
           ∑ y, (MLoc.tAmp y * sgn (m * y)) • (toMatrix (pw (aX n) y) * K)))) := by
     have h11 : ∀ y : F2, M₅ * (M₃ * ket (dW w) (conf w z' (fun _ => y) u)
         (Z * (iot x * K))) = (a * sgn (m * y)) • ket (dW w) (conf w z' (roO Bc w
-          (sites _) (ml F w x₀ n l Bc) r₃) u) (Z * (iot x *
+          (Fintype.univList _) (ml F w x₀ n l Bc) r₃) u) (Z * (iot x *
             (toMatrix (pw (aX n) y) * K))) := fun y => by
       rw [items_ideal h2 (b := y) (fun p => conf_cW w z' _ u p), itV_enI, enV_one, h6, h7, ha, h8,
         ← sum_mul]
-      simp only [mem_sites, ite_true]
+      simp only [Fintype.mem_univList, ite_true]
       rfl
     simp only [Matrix.mul_sum, Matrix.mul_smul, h11, ket_sum, ket_smul, smul_sum, smul_smul,
       map_one, Matrix.one_mul]
@@ -244,7 +244,7 @@ theorem tg_DS [DecidableEq V] [Fintype V] {C₀ : Type} [DecidableEq C₀] {p : 
   rw [Matrix.mul_assoc, Matrix.mul_assoc, h9, Matrix.mul_smul]
   refine Submodule.smul_mem _ _ ?_
   have h10 := pau_DS hw (C := fun r _ => pw (aZ n) (tV F w x₀ n l Bc r)) h4
-    (T := ket (dW w) (conf w z' (roO Bc w (sites _) (ml F w x₀ n l Bc) r₃) u)
+    (T := ket (dW w) (conf w z' (roO Bc w (Fintype.univList _) (ml F w x₀ n l Bc) r₃) u)
       (toMatrix 1 * (Z * (iot x *
         ∑ y, (MLoc.tAmp y * sgn (m * y)) • (toMatrix (pw (aX n) y) * K)))))
     (R := 0) (z₀ := z₀)

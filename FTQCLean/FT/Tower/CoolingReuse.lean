@@ -1186,8 +1186,9 @@ theorem exists_advNoise_reuse (B : STower.Circuit Out) (hB : PrepFirstH B.gates 
   set e := reusePop γ η k
   have he0 : 0 ≤ e := reusePop_nonneg hγ hγ1 hη1 k
   have he1 : e ≤ 1 := reusePop_le_one hγ hγ1 hη k
-  obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins B ν (fun _ => HCool.coolCoin e)
-    (fun _ c => by cases c <;> simp [HCool.coolCoin, he0, he1]) (fun _ => by simp [HCool.coolCoin])
+  obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins B ν (fun _ => bernoulliWeight e)
+    (fun _ c => by cases c <;> simp [bernoulliWeight, he0,
+        he1]) (fun _ => by simp [bernoulliWeight])
     (HCool.coolFault B) (fun _ => e) (fun x => HCool.sum_coolFault_le B he0 x)
   refine ⟨ν', hrate, ?_⟩
   rw [advNoise_coins_out B ν _ _ ν' hw hr]
@@ -1401,8 +1402,8 @@ theorem magic_reuse_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} 
   have he0 : 0 ≤ e := reusePop_nonneg hγ hγ1 hη1 k
   have he1 : e ≤ 1 := reusePop_le_one hγ hγ1 hη k
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (ilevel A ρ l).B ν
-    (fun _ => HCool.coolCoin e) (fun _ c => by cases c <;> simp [HCool.coolCoin, he0, he1])
-    (fun _ => by simp [HCool.coolCoin]) (HCool.coolFault (ilevel A ρ l).B) (fun _ => e)
+    (fun _ => bernoulliWeight e) (fun _ c => by cases c <;> simp [bernoulliWeight, he0, he1])
+    (fun _ => by simp [bernoulliWeight]) (HCool.coolFault (ilevel A ρ l).B) (fun _ => e)
     (fun x => HCool.sum_coolFault_le _ he0 x)
   have h := magic_statDist_le hρ (by linarith) hth l ν' fun L => by
     rw [hrate]

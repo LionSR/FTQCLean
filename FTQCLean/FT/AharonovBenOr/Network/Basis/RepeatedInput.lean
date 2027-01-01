@@ -529,7 +529,7 @@ theorem Lifted.output [DecidableEq O] (h : Lifted P L r e v o a K)
   have hd : Link id o u.ideal v.ideal := he.extension.run _ _
   rw [expected, ← hd.born, density, density, ← KrausFamily.map_comp, ← KrausFamily.map_comp]
   funext z
-  have hz := LinearMap.congr_fun hh (test (project o f) z)
+  have hz := LinearMap.congr_fun hh (Matrix.fiberProj (project o f) z)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, c.outcome_test,
     c.project_test, hn] at hz
   rw [born, born, trace_dual, trace_dual, pull_comp, hz]
@@ -601,9 +601,10 @@ variable [Finite O] [DecidableEq O] {v : Terminal G J B} {u : Net G J A B}
 
 theorem before (hv : v.Records u h f g) (hm : M ∈ serial (u.path h) ⊤)
     (hl : L ∈ cross (v.directions h)) (ht : L 1 = 1) (z : O) :
-    L (test g z) * M = test f z * M := by
+    L (Matrix.fiberProj g z) * M = Matrix.fiberProj f z * M := by
   refine Submodule.span_induction
-    (p := fun (R : Act Q B A) _ => L (test g z) * R = test f z * R) ?_ ?_ ?_ ?_ hm
+    (p := fun (R : Act Q B A) _ => L (Matrix.fiberProj g z) * R
+      = Matrix.fiberProj f z * R) ?_ ?_ ?_ ?_ hm
   · rintro _ ⟨T, he, N, _, rfl⟩
     rw [← Matrix.mul_assoc, hv.pull he hl, ht, Matrix.one_mul, Matrix.mul_assoc]
   · simp
@@ -615,9 +616,10 @@ theorem before (hv : v.Records u h f g) (hm : M ∈ serial (u.path h) ⊤)
 theorem complete_before (hv : v.Records u h f g)
     (hl : L ∈ cross (v.directions h)) (ht : L 1 = 1)
     (hu : U ≤ serial (u.path h) ⊤) {K : Pull Q A B} (hk : K ∈ cross U) (z : O) :
-    K (L (test g z)) = K (test f z) := by
+    K (L (Matrix.fiberProj g z)) = K (Matrix.fiberProj f z) := by
   refine Submodule.span_induction
-    (p := fun (R : Pull Q A B) _ => R (L (test g z)) = R (test f z)) ?_ ?_ ?_ ?_ hk
+    (p := fun (R : Pull Q A B) _ => R (L (Matrix.fiberProj g z))
+      = R (Matrix.fiberProj f z)) ?_ ?_ ?_ ?_ hk
   · rintro _ ⟨T, _, V, hv', rfl⟩
     rw [sandwich_apply, sandwich_apply, Matrix.mul_assoc, Matrix.mul_assoc,
       hv.before (hu hv') hl ht]
@@ -629,8 +631,8 @@ theorem complete_before (hv : v.Records u h f g)
 
 omit [Finite O] in
 theorem mass_at (K : Device Q A B) (X : Act Q A A) (f : Wire B Q → O) (o : O) :
-    mass f (K.map X) o = (X * K.adjoint.map (test f o)).trace := by
-  rw [← trace_test, Matrix.trace_mul_comm, K.trace_map_mul]
+    mass f (K.map X) o = (X * K.adjoint.map (Matrix.fiberProj f o)).trace := by
+  rw [← trace_fiberProj_mul, Matrix.trace_mul_comm, K.trace_map_mul]
 
 theorem output_before (hv : v.Records u h f g) {K : Device Q A B} {D : Device Q B B}
     (hu : U ≤ serial (u.path h) ⊤) (hk : K.adjoint.map ∈ cross U)

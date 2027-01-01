@@ -47,7 +47,7 @@ theorem dot_zeroOp (m : FlatCircuit I) (h : m.numMeas = 0) (x : (I → F2) → �
   rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, gram_zeroOp m h, one_mulVec]
 
 /-- Each error factor can contract even if the underlying gate is unitary. -/
-theorem bound_cascade (L : Fin n → FlatCircuit I) (E : Fin n → Quantum.Op I)
+theorem bound_cascade (L : Fin n → FlatCircuit I) (E : Fin n → QubitOp I)
     (hg : ∀ j, (L j).numMeas = 0) (hn : ∀ j, (E j)ᴴ * E j ≤ 1)
     (he : full → ∀ j, (E j)ᴴ * E j = 1) (v : (I → F2) → ℂ) :
     MassBound full (star (cascade L E v) ⬝ᵥ cascade L E v) (star v ⬝ᵥ v) := by
@@ -62,7 +62,7 @@ theorem bound_cascade (L : Fin n → FlatCircuit I) (E : Fin n → Quantum.Op I)
 
 variable {η : ℝ}
 
-theorem cascade_input (L : Fin n → FlatCircuit I) (E : Fin n → Quantum.Op I)
+theorem cascade_input (L : Fin n → FlatCircuit I) (E : Fin n → QubitOp I)
     {v : Mode → (I → F2) → ℂ} (hv : Split v η) :
     Split (fun m => cascade L E (v m)) η := by
   induction n generalizing v with
@@ -73,7 +73,7 @@ theorem cascade_input (L : Fin n → FlatCircuit I) (E : Fin n → Quantum.Op I)
     rw [Split] at hv ⊢
     rw [hv, mulVec_add, mulVec_smul, mulVec_add, mulVec_smul]
 
-theorem cascade_step (L : Fin n → FlatCircuit I) (E : Mode → Fin n → Quantum.Op I)
+theorem cascade_step (L : Fin n → FlatCircuit I) (E : Mode → Fin n → QubitOp I)
     {j : Fin n} (h : Split (fun m => E m j) η)
     (h' : ∀ i, i ≠ j → ∀ m, E m i = E .actual i) (x : (I → F2) → ℂ) :
     Split (fun m => cascade L (E m) x) η := by
@@ -126,7 +126,7 @@ open Contacts
 
 variable {Q U R : Type} [Fintype Q] [Fintype U] [Fintype R]
   [DecidableEq Q] [DecidableEq U] [DecidableEq R]
-  (M : Quantum.Op (Wire Q U R)) (x : (U ⊕ R → F2) → ℂ) (v : (Q → F2) → ℂ)
+  (M : QubitOp (Wire Q U R)) (x : (U ⊕ R → F2) → ℂ) (v : (Q → F2) → ℂ)
 
 theorem dot_input :
     let w := input (fun z u => x (Sum.elim u z)) v
@@ -191,7 +191,7 @@ theorem bound_contract {full : Prop}
 variable {η : ℝ}
 
 theorem contract_split (χ : (R → F2) → (U → F2) → ℂ) (y : U → F2) (z : R → F2)
-    {E : Mode → Quantum.Op (Wire Q U R)} (he : Split E η) :
+    {E : Mode → QubitOp (Wire Q U R)} (he : Split E η) :
     Split (fun m => contract χ y z (E m)) η := by
   rw [Split] at he ⊢
   rw [he, contract_add, contract_smul]
@@ -229,7 +229,7 @@ structure Layer (S : L → Finset I) (η : ℝ) where
   order : List L
   once : order.Nodup
   all : ∀ l, l ∈ order
-  U : L → Quantum.Op I
+  U : L → QubitOp I
   supported : ∀ l, (U l).IsSupportedOn (S l)
   unitary : ∀ l, (U l)ᴴ * U l = 1
   small : ∀ l, ‖U l - 1‖ ≤ η
@@ -238,7 +238,7 @@ namespace Layer
 
 variable {S : L → Finset I} (E : Layer S η)
 
-def eval (a : L → Mode) : Quantum.Op I :=
+def eval (a : L → Mode) : QubitOp I :=
   ordered (fun l => piece (E.U l) η) E.order a
 
 theorem expands : Expands E.eval η :=
@@ -272,7 +272,7 @@ theorem support {a : L → Mode} {Z : Finset I} (h : ∀ l, a l ≠ .ideal → S
 
 /-- Any ordering of the supported errors works. Here choose a fixed
 enumeration for convenience. -/
-def of_unitary [Fintype L] (U : L → Quantum.Op I)
+def of_unitary [Fintype L] (U : L → QubitOp I)
     (hs : ∀ l, (U l).IsSupportedOn (S l)) (hu : ∀ l, (U l)ᴴ * U l = 1)
     (hn : ∀ l, ‖U l - 1‖ ≤ η) : Layer S η :=
   ⟨univ.toList, nodup_toList _, fun _ => mem_toList.mpr (mem_univ _), U, hs, hu, hn⟩

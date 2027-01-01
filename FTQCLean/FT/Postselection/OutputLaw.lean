@@ -73,7 +73,7 @@ the fault is rejected, and it has the law of the decoder otherwise. -/
 theorem postselectedLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
     (hπ : IsProbDist (cleanObsLaw c δ ρ)) (f : Λ.Mech → F2) :
     postselectedLaw c δ Λ dec rej d₀ ρ f =
-      if rej ((dem c δ Λ).H *ᵥ f) then delta none else decodedOutLaw c δ Λ dec d₀ ρ f := by
+      if rej ((dem c δ Λ).H *ᵥ f) then pointDistOn none else decodedOutLaw c δ Λ dec d₀ ρ f := by
   have hs : (d₀ + (dem c δ Λ).H *ᵥ f) + d₀ = (dem c δ Λ).H *ᵥ f := by
     rw [add_comm d₀, F2.vec_add_add_cancel]
   funext y
@@ -81,8 +81,8 @@ theorem postselectedLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObs
       ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
         (if postselectDetObs (dem c δ Λ) dec rej d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y
           then 1 else 0) := by
-    rw [postselectedLaw, outcomeProb_comp_eq_pushforward]
-    unfold pushforward
+    rw [postselectedLaw, outcomeProb_comp_eq_fiberWeight]
+    unfold fiberWeight
     rw [Finset.sum_filter, Fintype.sum_prod_type,
       Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
     · refine Finset.sum_congr rfl fun o _ => ?_
@@ -104,7 +104,7 @@ theorem postselectedLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObs
       (Fintype.sum_equiv (Equiv.addRight ((dem c δ Λ).L *ᵥ f)) _ _ fun _ => rfl).trans
         hπ.sum_eq_one
     rw [← sum_mul, hshift, one_mul]
-    simp [delta, eq_comm]
+    simp [pointDistOn, eq_comm]
   · simp only [hr, ite_false]
     exact (decodedOutLaw_apply c δ Λ dec hz f y).symm
 
@@ -147,7 +147,7 @@ theorem abortProb_mixedPostselectedLaw (hdec : dec.IsConsistent)
   beta_reduce
   rw [postselectedLaw_eq c δ Λ dec rej ρ d₀ hz hπ]
   split_ifs
-  · rw [delta_self, mul_one]
+  · rw [pointDistOn_self, mul_one]
   · rw [decodedOutLaw_none c δ Λ ρ d₀ hdec hz, mul_zero]
 
 /-- **The law of an accepted output.** Let the detectors be deterministic without noise. Given that
@@ -186,7 +186,7 @@ theorem tvDist_acceptedLaw_le (hdec : dec.IsConsistent)
     rw [postselectedLaw_eq c δ Λ dec rej ρ d₀ hz hπ]
     simp only [w']
     split_ifs
-    · rw [delta_of_ne (Option.some_ne_none o)]
+    · rw [pointDistOn_of_ne (Option.some_ne_none o)]
       simp
     · ring
   have hdist : ∀ E : Finset Λ.Mech,

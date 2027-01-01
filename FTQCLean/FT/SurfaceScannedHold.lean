@@ -42,8 +42,8 @@ noncomputable def batch (s : Fin k → Line m) : Batch (Early.Word m) m :=
 noncomputable def release (s : Fin k → Line m) (p : Packet m) : Draw (Packet m) :=
   (batch s).draw (initial p) (initial_unit p) fun r => Packet.pack ((batch s).run (initial p) r)
 
-noncomputable def prepare (s : Panel m) (C : Label → Draw (Packet m))
-    (u : Label) : Draw (Packet m) :=
+noncomputable def prepare (s : Panel m) (C : QRM15Point → Draw (Packet m))
+    (u : QRM15Point) : Draw (Packet m) :=
   (C u).bind (release fun i => s (Hold.address u i))
 
 theorem tick_same {s : Line m} {t : Relay.Row m} (h : Matches s t) :
@@ -83,7 +83,8 @@ theorem release_same {s : Fin k → Line m} {t : Fin k → Relay.Row m}
   exact collect b (initial_same h) (initial_unit p) (initial_unit q)
 
 theorem prepare_same {s : Panel m} {t : Relay.Panel m} (ok : ∀ j, Matches (s j) (t j))
-    {C D : Label → Draw (Packet m)} (h : ∀ u, Coupled SamePacket (C u) (D u)) (u : Label) :
+    {C D : QRM15Point → Draw (Packet m)} (h : ∀ u, Coupled SamePacket (C u) (D u))
+        (u : QRM15Point) :
     Coupled SamePacket (prepare s C u) (Relay.Storage.prepare t D u) :=
   (h u).bind fun _ _ g => release_same (fun i => ok (Hold.address u i)) g
 

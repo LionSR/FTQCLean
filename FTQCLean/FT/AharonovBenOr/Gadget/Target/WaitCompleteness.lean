@@ -60,11 +60,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p
@@ -196,11 +196,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p
@@ -297,7 +297,7 @@ open AddressedFaultSupport (eval eval_unitary)
 open RecoveryComplementaryProgramWait (ComplementaryTick)
 open RecoveryComplementaryProgramActive (Replacement copyCut predicateCut)
 
-local notation "Live" => PairedReplacement.Live TRef I p
+local notation "Live" => LiveData TRef I p
 local notation "In" => PairedReplacement.Input TRef I p
 local notation "Out" => PairedReplacement.Output TRef I p
 local notation "Raw" => I → PairedReplacement.Probe I p
@@ -428,7 +428,7 @@ open FactoryTailChronology (dataWaitOp dataLayout waitingBranch HoldCut)
 open ElementaryReplacement (replacementBranch refInOp refOutOp)
 open RecoveryComplementaryFactory (cleanBeforeReadout)
 
-local notation "Live" => PairedReplacement.Live TRef I p
+local notation "Live" => LiveData TRef I p
 local notation "Src" => (zeroLabelCode α h₀ k : Set W)
 local notation "Dual" => (reedSolomon α (Fintype.card I - k) : Set W)
 
@@ -565,7 +565,7 @@ theorem scratch_normal (s : FactoryScratchClock.Slot I)
     Normal p (fun j f => s.branch (R := Unit) p (zeroLabelCode α h₀ k)
       (reedSolomon α (Fintype.card I - k)) (M j) f * beforeCopies p α ha h₀ e) := by
   have hp := (h.put s.site).follow (Matrix.mem_unitaryGroup_iff'.mp
-    (eval_unitary (ElementarySwap.addressedSteps p (ElementaryReplacement.coordinates I))))
+    (eval_unitary (ElementarySwap.addressedSteps p (Fintype.univList I))))
   obtain ⟨L, hl, he⟩ := grid_normal p α ha h₀ e _ hp
   refine ⟨L, hl, ?_⟩
   intro j f
@@ -731,11 +731,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p
@@ -848,11 +848,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Lane" => PrivateRejectionFlags.Lane I p
@@ -1057,7 +1057,7 @@ open FactoryCopyInstrument (beforeCopies)
 open FactoryWorkspaceInstrument (beforeWorkspace beforeWorkspace_isometry)
 open FactoryScratchInstrument (swapColumns_isometry)
 
-local notation "Live" => PairedReplacement.Live TRef I p
+local notation "Live" => LiveData TRef I p
 local notation "Src" => (zeroLabelCode α h₀ k : Set W)
 local notation "Dual" => (reedSolomon α (Fintype.card I - k) : Set W)
 
@@ -1125,7 +1125,7 @@ open RecoveryComplementaryProgramWait (ProgramWait factoryBranch tailBranch)
 open FactoryTailChronology (CompilerIdle waitingBranch compilerDataColumns_eq)
 open FactoryHeldRecordClock (FinalTick compilerProbeBranch_terminal)
 
-local notation "Live" => PairedReplacement.Live TRef I p
+local notation "Live" => LiveData TRef I p
 local notation "Src" => (zeroLabelCode α h₀ k : Set W)
 local notation "Dual" => (reedSolomon α (Fintype.card I - k) : Set W)
 
@@ -1216,11 +1216,11 @@ open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FactoryPreliminaryInstrument
 open AddressedFaultSupport (eval eval_unitary)
 
-local notation "Spect" => Spectators Unit I p
-local notation "Live" => PrivateRejectionFlags.LiveData Spect I p
+local notation "Spect" => LiveData Unit I p
+local notation "Live" => LiveData Spect I p
 local notation "H" => Head Unit I p
 local notation "Bank" => PrivateRejectionFlags.Bank I p
-local notation "Raw" => PrivateRejectionFlags.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Pre" => WithPreBank Unit I p
 local notation "In" => TailInput Unit I p
 local notation "Grid" => RepeatedExtraction.Basis I I p

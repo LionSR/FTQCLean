@@ -56,14 +56,14 @@ noncomputable def magV (w : Fin 7 → F2) : ℂ :=
 /-- The single-qubit factors of the first seven encoder locations of an injection that find the
 bits `x`: `|A⟩⟨x 1|` on qubit `1` and `|0⟩⟨x i|` on the others. -/
 noncomputable def injFac (x : Fin 7 → F2) (i : Fin 7) : Matrix F2 F2 ℂ :=
-  if i = 1 then ketAbra (x i) else ket0bra (x i)
+  if i = 1 then ketAbra (x i) else Matrix.single (0 : F2) (x i) (1 : ℂ)
 
 /-- The single-qubit factors of the three Hadamards of the encoder: `H` on qubits `3, 5, 6`. -/
 noncomputable def hadFac (i : Fin 7) : Matrix F2 F2 ℂ :=
   if i = 3 ∨ i = 5 ∨ i = 6 then hadM else 1
 
 /-- The permutation of basis states of the two CNOTs `1 → 2`, `1 → 4` of the injection encoder. -/
-def cxInj (σ : Fin 7 → F2) : Fin 7 → F2 := cxMap 1 4 (cxMap 1 2 σ)
+def cxInj (σ : Fin 7 → F2) : Fin 7 → F2 := F2.cnotMap 1 4 (F2.cnotMap 1 2 σ)
 
 /-- The basis state before the final encoding CNOTs, Hadamards and the two CNOTs of the injection
 that leads to the basis state `w` after them, on the qubits that are not acted on by `H`. -/
@@ -89,8 +89,8 @@ theorem injFac_apply (x : Fin 7 → F2) (i : Fin 7) (a b : F2) :
   by_cases hi : i = 1
   · simp only [hi, ↓reduceIte, ketAbra, of_apply]
     by_cases hb : b = x 1 <;> simp [hb]
-  · simp only [hi, ↓reduceIte, ket0bra, of_apply]
-    by_cases hb : b = x i <;> by_cases ha : a = 0 <;> simp [hb, ha]
+  · simp only [hi, ↓reduceIte, Matrix.single_apply]
+    by_cases hb : b = x i <;> by_cases ha : a = 0 <;> simp [hb, ha, eq_comm]
 
 /-- The entries of the product of the factors `injFac x`: the column is `x`, and the row is
 supported on qubit `1`, where it carries the magic amplitude. -/
@@ -118,7 +118,7 @@ theorem cxInj_of_356 (σ : Fin 7 → F2) {i : Fin 7} (hi : i = 3 ∨ i = 5 ∨ i
     cxInj σ i = σ i := by
   have h4 : i ≠ 4 := by rcases hi with rfl | rfl | rfl <;> decide
   have h2 : i ≠ 2 := by rcases hi with rfl | rfl | rfl <;> decide
-  simp only [cxInj, MemEC.cxMap, Function.update_of_ne h4, Function.update_of_ne h2]
+  simp only [cxInj, F2.cnotMap, Function.update_of_ne h4, Function.update_of_ne h2]
 
 /-- The entry of the product of the Hadamards of the encoder from a state with zeros on
 `3, 5, 6` is the constant `encK`. -/
@@ -205,13 +205,13 @@ theorem injGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   obtain ⟨_, h18⟩ := hY 18 (by norm_num)
   obtain ⟨_, h19⟩ := hY 19 (by norm_num)
   obtain ⟨_, h20⟩ := hY 20 (by norm_num)
-  change Y 0 = place1 0 (ket0bra o0) at h0
+  change Y 0 = place1 0 (Matrix.single (0 : F2) (o0 : F2) (1 : ℂ)) at h0
   change Y 1 = place1 1 (ketAbra o1) at h1
-  change Y 2 = place1 2 (ket0bra o2) at h2
-  change Y 3 = place1 3 (ket0bra o3) at h3
-  change Y 4 = place1 4 (ket0bra o4) at h4
-  change Y 5 = place1 5 (ket0bra o5) at h5
-  change Y 6 = place1 6 (ket0bra o6) at h6
+  change Y 2 = place1 2 (Matrix.single (0 : F2) (o2 : F2) (1 : ℂ)) at h2
+  change Y 3 = place1 3 (Matrix.single (0 : F2) (o3 : F2) (1 : ℂ)) at h3
+  change Y 4 = place1 4 (Matrix.single (0 : F2) (o4 : F2) (1 : ℂ)) at h4
+  change Y 5 = place1 5 (Matrix.single (0 : F2) (o5 : F2) (1 : ℂ)) at h5
+  change Y 6 = place1 6 (Matrix.single (0 : F2) (o6 : F2) (1 : ℂ)) at h6
   change Y 7 = cxQ 1 2 at h7
   change Y 8 = cxQ 1 4 at h8
   change Y 9 = place1 3 hadM at h9
@@ -231,8 +231,9 @@ theorem injGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   have hP1 : prodUpTo Y 7 = piKron (injFac x) := by
     simp only [prodUpTo_succ, prodUpTo_zero, Matrix.mul_one]
     rw [h0, h1, h2, h3, h4, h5, h6]
-    rw [show place1 (0 : Fin 7) (ket0bra o0) = piKron (Function.update (fun _ => 1) 0
-      (ket0bra o0)) from rfl]
+    rw [show place1 (0 : Fin 7) (Matrix.single (0 : F2) (o0 : F2) (1 : ℂ)) =
+      piKron (Function.update (fun _ => 1) 0 (Matrix.single (0 : F2) (o0 : F2) (1 : ℂ)))
+      from rfl]
     simp only [place1_mul_piKron]
     congr 1
     funext i

@@ -117,11 +117,11 @@ theorem facTE_mulVec {K : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ} {S : F
 /-- An ideal preparation of `|0⟩` leaves its qubit in `|0⟩`, on every vector. -/
 theorem zeroAtE_prep (q : Q) (x : F2) (A : Matrix E E ℂ)
     (Φ : (Q → F2) × E → ℂ) :
-    ZeroAtE ((place1 q (ket0bra x) ⊗ₖ A) *ᵥ Φ) q := by
+    ZeroAtE ((place1 q (Matrix.single (0 : F2) x (1 : ℂ)) ⊗ₖ A) *ᵥ Φ) q := by
   intro e τ hτ
   refine Finset.sum_eq_zero fun p _ => ?_
   obtain ⟨τ', e'⟩ := p
-  simp [kroneckerMap_apply, CompiledEC.place1_apply, ket0bra, hτ]
+  simp [kroneckerMap_apply, CompiledEC.place1_apply, Ne.symm hτ]
 
 /-- An ideal preparation of the magic state leaves its qubit in the magic state, on every
 vector. -/

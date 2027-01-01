@@ -60,7 +60,7 @@ structure SingleShotCSSFamily (κ ι : ℕ → Type) [∀ m, Fintype (κ m)] [�
   /-- The degree bound is positive. -/
   one_le_deg : 1 ≤ D
   /-- Every bit has degree at most `D`. -/
-  card_cn_le : ∀ m j, #(cn (H m) j) ≤ D
+  card_cn_le : ∀ m j, #(FlipDecoder.nbr (H m) j) ≤ D
   /-- Every check has degree at most `D`. -/
   card_rn_le : ∀ m i, #(rn (H m) i) ≤ D
   /-- The width below which the single-shot key holds. -/

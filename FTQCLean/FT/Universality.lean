@@ -3,10 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Analysis.PiDivEight
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Analysis.Quaternion
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.Topology.Algebra.Group.Basic
@@ -109,6 +111,7 @@ A. Barenco et al., *Elementary gates for quantum computation*, Phys. Rev. A 52 (
 -/
 
 open Matrix Filter Topology
+open scoped Quaternion
 open scoped Matrix ComplexConjugate
 
 namespace Universality
@@ -708,6 +711,24 @@ theorem dot3_adjAct_rotAxisSU {a u : Fin 3 → ℝ} (ha : normSq3 a = 1) (hu : n
     (Real.sin φ ^ 2 * (u 0 * u 0 + u 1 * u 1 + u 2 * u 2)) * hnorm_a +
     (a 0 * u 0 + a 1 * u 1 + a 2 * u 2) ^ 2 * hsc
 
+/-- The `2 × 2` complex matrix of a real quaternion `q = c + x i + y j + z k`, namely
+`c I - i (x X + y Y + z Z)`. -/
+def quatMat (q : ℍ[ℝ]) : Matrix F2 F2 ℂ :=
+  su2OfAxis q.re q.imI q.imJ q.imK
+
+theorem quatMat_mul (p q : ℍ[ℝ]) : quatMat (p * q) = quatMat p * quatMat q := by
+  rw [quatMat, quatMat, quatMat, su2OfAxis_mul]
+  congr 1 <;>
+    simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
+      Quaternion.imK_mul] <;> ring
+
+theorem quatMat_star (q : ℍ[ℝ]) : quatMat (star q) = (quatMat q)ᴴ := by
+  rw [quatMat, quatMat, su2OfAxis_conjTranspose]
+  simp
+
+theorem quatMat_one : quatMat 1 = 1 := by
+  simpa [quatMat] using su2OfAxis_one
+
 end SU2Basics
 
 /-! ### Part 1 (cont.): Boykin rotation `V₁` and algebraic-integer irrationality -/
@@ -746,28 +767,18 @@ theorem boykinV1_eq_su2OfAxis :
   simp only [ex, ez, vec3_0, vec3_1, vec3_2, mul_zero, mul_one]
   congr 1 <;> ring
 
-theorem cos_pi_div_eight_sq :
-    Real.cos (Real.pi / 8) ^ 2 = (2 + Real.sqrt 2) / 4 := by
-  have h := Real.cos_two_mul (Real.pi / 8)
-  rw [show 2 * (Real.pi / 8) = Real.pi / 4 by ring, Real.cos_pi_div_four] at h
-  linarith
-
-theorem sin_pi_div_eight_sq :
-    Real.sin (Real.pi / 8) ^ 2 = (2 - Real.sqrt 2) / 4 := by
-  linarith [Real.sin_sq_add_cos_sq (Real.pi / 8), cos_pi_div_eight_sq]
-
 /-- The half-rotation angle `α = arccos(cos²(π/8))` of the Boykin rotation `V₁`. -/
 noncomputable def boykinAngle : ℝ :=
   Real.arccos (Real.cos (Real.pi / 8) ^ 2)
 
 theorem cos_boykinAngle : Real.cos boykinAngle = (2 + Real.sqrt 2) / 4 := by
-  rw [boykinAngle, Real.cos_arccos, cos_pi_div_eight_sq]
+  rw [boykinAngle, Real.cos_arccos, Real.cos_pi_div_eight_sq]
   · nlinarith [sq_nonneg (Real.cos (Real.pi / 8))]
   · nlinarith [Real.cos_sq_le_one (Real.pi / 8)]
 
 theorem trace_boykinV1 :
     boykinV1.trace = ((1 + Real.sqrt 2 / 2 : ℝ) : ℂ) := by
-  rw [boykinV1_eq_su2OfAxis, su2OfAxis_trace, cos_pi_div_eight_sq]
+  rw [boykinV1_eq_su2OfAxis, su2OfAxis_trace, Real.cos_pi_div_eight_sq]
   push_cast
   ring
 
@@ -792,7 +803,7 @@ theorem normSq3_boykinAxis : normSq3 boykinAxis = 1 := by
   have hsin_sq : Real.sin boykinAngle ^ 2 = 1 - Real.cos (Real.pi / 8) ^ 4 := by
     have h1 := Real.sin_sq_add_cos_sq boykinAngle
     have h2 : Real.cos boykinAngle = Real.cos (Real.pi / 8) ^ 2 := by
-      rw [cos_boykinAngle, cos_pi_div_eight_sq]
+      rw [cos_boykinAngle, Real.cos_pi_div_eight_sq]
     rw [h2] at h1
     linarith
   have hsc := Real.sin_sq_add_cos_sq (Real.pi / 8)
@@ -810,7 +821,7 @@ theorem boykinV1_eq_rotAxis : boykinV1 = rotAxis boykinAxis boykinAngle := by
   have hsin_ne : Real.sin boykinAngle ≠ 0 := sin_boykinAngle_pos.ne'
   rw [boykinV1_eq_su2OfAxis, rotAxis]
   have hcos : Real.cos boykinAngle = Real.cos (Real.pi / 8) ^ 2 := by
-    rw [cos_boykinAngle, cos_pi_div_eight_sq]
+    rw [cos_boykinAngle, Real.cos_pi_div_eight_sq]
   simp only [boykinAxis, vec3_0, vec3_1, vec3_2, hcos]
   congr 1 <;> field_simp [hsin_ne]
 
@@ -1560,12 +1571,12 @@ theorem boykinSubgroup_dense :
       have hsin_sq : Real.sin boykinAngle ^ 2 = 1 - Real.cos (Real.pi / 8) ^ 4 := by
         have h1 := Real.sin_sq_add_cos_sq boykinAngle
         have h2 : Real.cos boykinAngle = Real.cos (Real.pi / 8) ^ 2 := by
-          rw [cos_boykinAngle, cos_pi_div_eight_sq]
+          rw [cos_boykinAngle, Real.cos_pi_div_eight_sq]
         rw [h2] at h1
         linarith
       have hsin_pos : 0 < Real.sin boykinAngle ^ 2 := sq_pos_of_pos sin_boykinAngle_pos
       have hs2_lt : Real.sin (Real.pi / 8) ^ 2 < 1 / 2 := by
-        rw [sin_pi_div_eight_sq]
+        rw [Real.sin_pi_div_eight_sq]
         have hsqrt : 0 < Real.sqrt 2 := by positivity
         linarith
       have hfact : 1 - Real.cos (Real.pi / 8) ^ 4 =
@@ -1574,7 +1585,7 @@ theorem boykinSubgroup_dense :
         nlinarith [hsc]
       have hc2_pos : 0 ≤ Real.cos (Real.pi / 8) ^ 2 := sq_nonneg _
       have hs2_pos : 0 < Real.sin (Real.pi / 8) ^ 2 := by
-        rw [sin_pi_div_eight_sq]
+        rw [Real.sin_pi_div_eight_sq]
         have hsq2 : Real.sqrt 2 < 2 := by
           nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
         linarith

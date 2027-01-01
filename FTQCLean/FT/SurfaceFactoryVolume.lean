@@ -16,6 +16,7 @@ Waits outside the specified operations are ideal.
 -/
 
 open Finset Matrix SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory
 
@@ -44,7 +45,7 @@ theorem instruction_card (K : ℕ) : Fintype.card (Instruction (K + 1)) ≤
   omega
 
 theorem increase_card (i : ℕ) : Fintype.card (Increase i) ≤ 12 * (i + 3) ^ 3 := by
-  simp only [Increase, Area, Frames, RQ, RZ, RX, Fintype.card_sum, Fintype.card_prod,
+  simp only [Increase, Area, Frames, Qubit, RZ, RX, Fintype.card_sum, Fintype.card_prod,
     Fintype.card_fin]
   ring_nf
   nlinarith [Nat.zero_le i, Nat.zero_le (i ^ 2), Nat.zero_le (i ^ 3)]
@@ -73,10 +74,10 @@ theorem tree_card (B K r : ℕ) :
     rw [pow_zero, one_mul]
     exact le_rfl
   | succ r ih =>
-    change Fintype.card (Retry × ((Addr × Instruction (K + 1)) ⊕ (Label × Tree B K r))) +
+    change Fintype.card (Retry × ((Addr × Instruction (K + 1)) ⊕ (QRM15Point × Tree B K r))) +
       _ ≤ _
     rw [Fintype.card_prod, Fintype.card_sum, Fintype.card_prod, addr_card,
-      Fintype.card_prod, Fintype.card_fin, label_card, pow_succ' 45 r, mul_assoc]
+      Fintype.card_prod, Fintype.card_fin, QRM15.card, pow_succ' 45 r, mul_assoc]
     have hi := instruction_card K
     omega
 

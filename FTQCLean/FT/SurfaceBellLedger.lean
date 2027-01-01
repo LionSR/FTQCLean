@@ -37,7 +37,11 @@ open SurfaceUniversal PatchRegister
 
 variable {K r n k : ℕ} {Ω : Type}
 
-abbrev RowIndex (K r n k : ℕ) := Fin (steps n (Timing.ticks K r) k)
+/-- The rows of the schedule: one for every one of its steps. -/
+abbrev _root_.LatticeSurgery.Seam.Parallel.Register.Factory.Relay.RowIndex (K r n k : ℕ) :=
+  Fin (steps n (Timing.ticks K r) k)
+
+open Register.Factory.Relay (RowIndex)
 
 abbrev Terminal (K r n k : ℕ) := Endpoint (RowIndex K r n k) (K + 1)
 

@@ -53,7 +53,7 @@ theorem phase {f g : Family n m} (h : ∀ i, Scanned.Phase (f i) (g i)) :
   funext x
   simp only [product, he, Pi.smul_apply, smul_eq_mul, prod_mul_distrib]
 
-theorem patch (i : Fin n) (M : Bell.Op (SurfaceQubit m)) (f : Family n m) :
+theorem patch (i : Fin n) (M : QubitOp (SurfaceQubit m)) (f : Family n m) :
     onPatch i M *ᵥ product f = product (Function.update f i (M *ᵥ f i)) := by
   funext x
   let p := ∏ j ∈ univ.erase i, f j (getP j x)

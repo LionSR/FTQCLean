@@ -225,7 +225,7 @@ theorem prep0s_ideal {ks : List D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V 
     obtain ⟨rfl, e, rfl⟩ := h1
     rw [Matrix.mul_assoc, on1_mul_ket_off (cW_notMem w k), Matrix.mul_sum]
     refine sum_mem fun y _ => ?_
-    rw [Matrix.mul_smul, MLoc.ketbra, of_apply]
+    rw [Matrix.mul_smul, Matrix.ketbra, of_apply]
     by_cases hy : y = 0
     · refine Submodule.smul_mem _ _ (Submodule.span_mono ?_ (ih h2 _))
       rintro _ ⟨z', h3, h4, rfl⟩
@@ -336,7 +336,8 @@ theorem prepCat_ideal {t : ℕ} {x₀ : D} {l : ℕ} {r r' : ℕ → F2}
       induction h7 using Submodule.span_induction with
       | mem g hg =>
         obtain ⟨z', hz', -, rfl⟩ := hg
-        have h8 := (hads_ideal nodup_sites h6 T).1 z' fun x _ => hz' x (mem_sites x)
+        have h8 := (hads_ideal Fintype.nodup_univList h6 T).1 z' fun x _ => hz' x
+            (Fintype.mem_univList x)
         have h9 : ∀ (S : Finset D),
             toMatrix (GenPauli.ofX (∑ x ∈ S, Pi.single (cW w x) 1) : Pauli V) *
               (M₆ * ket (dW w) z' T) = M₆ * ket (dW w) z' T := by
@@ -345,7 +346,7 @@ theorem prepCat_ideal {t : ℕ} {x₀ : D} {l : ℕ} {r r' : ℕ → F2}
           | empty => rw [sum_empty, GenPauli.ofX_zero, map_one, Matrix.one_mul]
           | insert x S hx ih =>
             rw [sum_insert hx, GenPauli.ofX_add, map_mul, Matrix.mul_assoc, ih,
-              h8 x (mem_sites x)]
+              h8 x (Fintype.mem_univList x)]
         exact h9 univ
       | zero => simp only [Matrix.mul_zero]
       | add a b _ _ ha hb => simp only [Matrix.mul_add, ha, hb]

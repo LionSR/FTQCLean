@@ -218,7 +218,7 @@ theorem isLocalStochastic_edges (hD : ∀ l, G.degree l ≤ D) (hp : 0 ≤ p) (h
 /-- **A given location fails with probability at most `D p`** (Gottesman, Section 14.1.2,
 p. 246). The exact probability is `1 - (1 - p) ^ deg l` (`sum_mem_eventFaultPath_faultWeight`). -/
 theorem sum_mem_edges_le (hD : ∀ l, G.degree l ≤ D) (hp : 0 ≤ p) (hp1 : p ≤ 1) (l : Loc) :
-    ∑ ω with l ∈ eventFaultPath (edgeSupport G) ω, faultWeight (fun _ : G.edgeSet ↦ p) ω ≤
+    ∑ ω with l ∈ ω.biUnion (edgeSupport G), faultWeight (fun _ : G.edgeSet ↦ p) ω ≤
       D * p := by
   have h := (isLocalStochastic_faultWeight (Loc := G.edgeSet) (fun _ ↦ hp)
     fun _ ↦ hp1).sum_superset_eventFaultPath_le (edgeSupport G) (card_edgeSupport_le G)
@@ -229,7 +229,7 @@ theorem sum_mem_edges_le (hD : ∀ l, G.degree l ≤ D) (hp : 0 ≤ p) (hp1 : p 
 Section 14.1.2, p. 246). -/
 theorem sum_superset_edges_le (hD : ∀ l, G.degree l ≤ D) (hp : 0 ≤ p) (hp1 : p ≤ 1)
     {S : Finset Loc} {k : ℕ} (hS : #S = 2 * k) :
-    ∑ ω with S ⊆ eventFaultPath (edgeSupport G) ω, faultWeight (fun _ : G.edgeSet ↦ p) ω ≤
+    ∑ ω with S ⊆ ω.biUnion (edgeSupport G), faultWeight (fun _ : G.edgeSet ↦ p) ω ≤
       (D * p) ^ k :=
   (isLocalStochastic_faultWeight (Loc := G.edgeSet) (fun _ ↦ hp)
     fun _ ↦ hp1).sum_superset_eventFaultPath_le (edgeSupport G) (card_edgeSupport_le G)
@@ -251,13 +251,13 @@ theorem le_sum_filter_of_event {Ev : Type*} [Fintype Ev] [DecidableEq Ev] {p : �
 /-- **Two neighbours fail together with probability at least `p`**, not of order `p ^ 2`
 (Gottesman, Section 14.1.2, p. 246). -/
 theorem le_sum_edge (hp : 0 ≤ p) (hp1 : p ≤ 1) {a b : Loc} (hab : G.Adj a b) :
-    p ≤ ∑ ω with {a, b} ⊆ eventFaultPath (edgeSupport G) ω,
+    p ≤ ∑ ω with {a, b} ⊆ ω.biUnion (edgeSupport G),
       faultWeight (fun _ : G.edgeSet ↦ p) ω := by
   have he : s(a, b) ∈ G.edgeSet := hab
   have hsub : ∀ ω : Finset G.edgeSet, (⟨s(a, b), he⟩ : G.edgeSet) ∈ ω →
-      {a, b} ⊆ eventFaultPath (edgeSupport G) ω := by
+      {a, b} ⊆ ω.biUnion (edgeSupport G) := by
     intro ω hω l hl
-    refine mem_eventFaultPath.2 ⟨_, hω, (mem_edgeSupport G).2 (Sym2.mem_iff.2 ?_)⟩
+    refine mem_biUnion.2 ⟨_, hω, (mem_edgeSupport G).2 (Sym2.mem_iff.2 ?_)⟩
     simpa only [mem_insert, mem_singleton] using hl
   exact le_sum_filter_of_event hp hp1 _ hsub
 
@@ -305,7 +305,7 @@ theorem sum_filter_le_of_event_or_pair {Ev : Type*} [Fintype Ev] [DecidableEq Ev
 Section 14.1.2, p. 246). -/
 theorem sum_edge_le (hD : ∀ l, G.degree l ≤ D) (hp : 0 ≤ p) (hp1 : p ≤ 1) {a b : Loc}
     (hab : G.Adj a b) :
-    ∑ ω with {a, b} ⊆ eventFaultPath (edgeSupport G) ω, faultWeight (fun _ : G.edgeSet ↦ p) ω ≤
+    ∑ ω with {a, b} ⊆ ω.biUnion (edgeSupport G), faultWeight (fun _ : G.edgeSet ↦ p) ω ≤
       p + (D * p) ^ 2 := by
   let e : G.edgeSet := ⟨s(a, b), hab⟩
   have hcard : ∀ l, #{f : G.edgeSet | l ∈ edgeSupport G f} ≤ D := fun l ↦ by
@@ -313,8 +313,8 @@ theorem sum_edge_le (hD : ∀ l, G.degree l ≤ D) (hp : 0 ≤ p) (hp1 : p ≤ 1
     exact hD l
   refine (sum_filter_le_of_event_or_pair hp hp1 e {f | a ∈ edgeSupport G f}
     {f | b ∈ edgeSupport G f} fun ω hω ↦ ?_).trans ?_
-  · obtain ⟨f, hf, haf⟩ := mem_eventFaultPath.1 (hω (mem_insert_self a {b}))
-    obtain ⟨g, hg, hbg⟩ := mem_eventFaultPath.1 (hω (mem_insert_of_mem (mem_singleton_self b)))
+  · obtain ⟨f, hf, haf⟩ := mem_biUnion.1 (hω (mem_insert_self a {b}))
+    obtain ⟨g, hg, hbg⟩ := mem_biUnion.1 (hω (mem_insert_of_mem (mem_singleton_self b)))
     by_cases hfg : f = g
     · subst hfg
       have : f = e := Subtype.ext <| (Sym2.mem_and_mem_iff hab.ne).1

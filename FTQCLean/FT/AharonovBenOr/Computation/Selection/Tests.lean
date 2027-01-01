@@ -57,7 +57,7 @@ structure Trial (u : Net G J C B) (a : Net G J B B) (D : Device Q B F) (y : Wire
   read : ∀ E, last E →
     ∀ L ∈ u.full (G.intact J) (fun j => decide (j ∈ E)),
     ∀ R ∈ a.full (G.intact J) (fun j => decide (j ∈ E)), R 1 = 1 →
-      ∀ z, L (R (test g z)) y y = L (D.adjoint.map (test f z)) y y
+      ∀ z, L (R (Matrix.fiberProj g z)) y y = L (D.adjoint.map (Matrix.fiberProj f z)) y y
 
 omit [DecidableEq J] [DecidableEq O] in
 theorem terminal_body [Nonempty S] [Nonempty B] (P : Book G S m) (R : Reader G S m)

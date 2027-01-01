@@ -378,7 +378,7 @@ products have at least `famK c r m` logical qubits, both distances greater than 
 (Fawzi–Grospellier–Leverrier, arXiv:1808.03821, §2 and Lemma 18). -/
 theorem exists_gallager_ss {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
-      (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
+      (∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
       (∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical) ∧
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
@@ -432,7 +432,7 @@ theorem gallager_card_total_le {c r : ℕ} (hcr : c < r) (m : ℕ) :
 inputs are the facts of `exists_gallager_ss`. -/
 noncomputable def gallagerSSFamily {c r : ℕ} (hcr : c < r)
     (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
-    (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
+    (hdeg : ∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
     (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
     (hdist : ∀ m, (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
     (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)) :
@@ -510,7 +510,7 @@ and noisy transversal measurements of depth `T ≤ A V^β` fails with probabilit
 lines 597–602 and eq. (choosei)). -/
 theorem exists_css_polylog_blocks_gates_meas_total {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
-      (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
+      (∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
       (∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical) ∧
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
@@ -550,7 +550,7 @@ block size and the rounds (Gottesman, arXiv:1310.2984, Section 7, lines 597–60
 eq. (choosei)). -/
 theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
-      (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
+      (∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
       (∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical) ∧
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧

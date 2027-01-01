@@ -45,14 +45,6 @@ theorem ind_dotProduct (A B : Finset ι) : F2.indicator A ⬝ᵥ F2.indicator B 
   ext i
   simp
 
-omit [Fintype ι] in
-theorem ind_injective : Function.Injective (F2.indicator (ι := ι)) := by
-  intro A B h
-  ext i
-  have := congrFun h i
-  simp only [F2.indicator] at this
-  split_ifs at this with hA hB hB <;> simp_all
-
 /-- **Eventown.** -/
 theorem card_le (F : Finset (Finset ι)) (h : ∀ A ∈ F, ∀ B ∈ F, Even #(A ∩ B)) :
     #F ≤ 2 ^ (Fintype.card ι / 2) := by
@@ -67,7 +59,7 @@ theorem card_le (F : Finset (Finset ι)) (h : ∀ A ∈ F, ∀ B ∈ F, Even #(A
     have h2 := Submodule.finrank_mono hW
     omega
   classical
-  calc #F = #(F.image F2.indicator) := (card_image_of_injective _ ind_injective).symm
+  calc #F = #(F.image F2.indicator) := (card_image_of_injective _ F2.indicator_injective).symm
     _ = Fintype.card (F.image F2.indicator) := (Fintype.card_coe _).symm
     _ ≤ Fintype.card W := Fintype.card_le_of_injective
         (fun x => ⟨x.val, Submodule.subset_span (by

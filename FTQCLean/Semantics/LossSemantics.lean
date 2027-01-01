@@ -2632,7 +2632,7 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
     -- the losses must cover `S_E`, and the Pauli faults of `S_P` must occur
     let supp : P.LossEvent ⊕ ι → Finset ι := Sum.elim P.footprint fun _ => ∅
     let F : Finset (P.LossEvent ⊕ ι) := S_P.map Function.Embedding.inr
-    have hF : eventFaultPath supp F = ∅ := by ext; simp [mem_eventFaultPath, F, supp]
+    have hF : F.biUnion supp = ∅ := by ext; simp [mem_biUnion, F, supp]
     -- at least `j = ⌈#S_E / c_loss⌉` losses are needed
     obtain ⟨j, hj, hj'⟩ : ∃ j, P.c_loss * j < S_E.card + P.c_loss ∧ S_E.card ≤ P.c_loss * j := by
       have h1 := Nat.div_add_mod (S_E.card + P.c_loss - 1) P.c_loss
@@ -2672,14 +2672,14 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
               (Real.rpow_le_one hpL0 hpL1 (by positivity)) hj') (by positivity) (by positivity)
         _ = P.effErasureRate p_L ^ S_E.card := by rw [effErasureRate, mul_pow]
     calc ∑ Ψ with S ⊆ P.inflate Ψ, w_phys Ψ
-        ≤ ∑ Ψ with F ⊆ Ψ ∧ S_E ⊆ eventFaultPath supp Ψ, w_phys Ψ := by
+        ≤ ∑ Ψ with F ⊆ Ψ ∧ S_E ⊆ Ψ.biUnion supp, w_phys Ψ := by
           refine Finset.sum_le_sum_of_subset_of_nonneg (fun Ψ hΨ => ?_) fun Ψ _ _ => hw.nonneg Ψ
           have h := (Finset.mem_filter.1 hΨ).2
           refine Finset.mem_filter.2 ⟨Finset.mem_univ _, fun x hx => ?_, fun u hu => ?_⟩
           · obtain ⟨u, hu, rfl⟩ := Finset.mem_map.1 hx
             simpa [inflate, physPauliSet] using h (mem_pauliSet.1 hu)
           · have := h (mem_erasureSet.1 hu)
-            simpa [inflate, physLossSet, mem_eventFaultPath, supp] using this
+            simpa [inflate, physLossSet, mem_biUnion, supp] using this
       _ ≤ (∏ x ∈ F, Sum.elim (fun _ => p_L) (fun _ => p_P) x) * (P.k_loss * p_L) ^ j := hcover
       _ = (P.k_loss * p_L) ^ j * p_P ^ S_P.card := by simp [F, mul_comm]
       _ ≤ P.effErasureRate p_L ^ S_E.card * p_P ^ S_P.card :=
@@ -2754,7 +2754,7 @@ theorem oneRoundLoss_reduces_to_erasureAFT {Con Obs ι : Type*} [Fintype Con] [F
 under a 1-round refresh (Mid-SWAP / teleportation EC): includes all 3 Pauli error channels on
 `(u, q)` AND all incident stabilizer readout mechanisms `(u, k)` (`u < T`) touching `q` in round
 `u` (size `≤ 3 + 4 = 7`, covering multiplicity `≤ 4`, independent of `m` and `T`!). -/
-def surfaceCodeLossFootprint (m T : ℕ) (e : Fin (T + 1) × AFT.SurfaceQubit m) :
+def surfaceCodeLossFootprint (m T : ℕ) (e : Fin (T + 1) × SurfaceQubit m) :
     Finset (AFT.surfaceCodePhenomFaultModel m T).Mech :=
   (Finset.univ.image fun τ : SinglePauliType => AFT.surfaceCodeDataMech m T e.1 e.2 τ) ∪
     if h : e.1.val < T then
@@ -2763,7 +2763,7 @@ def surfaceCodeLossFootprint (m T : ℕ) (e : Fin (T + 1) × AFT.SurfaceQubit m)
         (fun k => AFT.surfaceCodeRoMech m T ⟨e.1.val, h⟩ k)
     else ∅
 
-theorem card_surfaceCodeLossFootprint_le (m T : ℕ) (e : Fin (T + 1) × AFT.SurfaceQubit m) :
+theorem card_surfaceCodeLossFootprint_le (m T : ℕ) (e : Fin (T + 1) × SurfaceQubit m) :
     (surfaceCodeLossFootprint m T e).card ≤ 7 := by
   unfold surfaceCodeLossFootprint
   refine (Finset.card_union_le _ _).trans ?_
@@ -2782,14 +2782,14 @@ theorem card_surfaceCodeLossFootprint_le (m T : ℕ) (e : Fin (T + 1) × AFT.Sur
 
 theorem card_surfaceCodeLossCover_le (m T : ℕ)
     (μ : (AFT.surfaceCodePhenomFaultModel m T).Mech) :
-    (Finset.univ.filter fun e : Fin (T + 1) × AFT.SurfaceQubit m =>
+    (Finset.univ.filter fun e : Fin (T + 1) × SurfaceQubit m =>
       μ ∈ surfaceCodeLossFootprint m T e).card ≤ 4 := by
   cases hμ : μ with
   | inl a =>
     rcases a with ⟨u, q, τ⟩
     rw [← hμ]
     -- Data mechanism (u, q, τ): covered only by (u, q)!
-    have hsub : (Finset.univ.filter fun e : Fin (T + 1) × AFT.SurfaceQubit m =>
+    have hsub : (Finset.univ.filter fun e : Fin (T + 1) × SurfaceQubit m =>
         μ ∈ surfaceCodeLossFootprint m T e) ⊆ {(u, q)} := by
       rintro ⟨e1, e2⟩ he
       have hmem : μ ∈ surfaceCodeLossFootprint m T (e1, e2) := (Finset.mem_filter.mp he).2
@@ -2811,7 +2811,7 @@ theorem card_surfaceCodeLossCover_le (m T : ℕ)
     rcases b with ⟨t, k⟩
     rw [← hμ]
     -- Readout mechanism (t, k): covered only by (t.castSucc, q) with q ∈ (checks m k).support
-    have hsub : (Finset.univ.filter fun e : Fin (T + 1) × AFT.SurfaceQubit m =>
+    have hsub : (Finset.univ.filter fun e : Fin (T + 1) × SurfaceQubit m =>
         μ ∈ surfaceCodeLossFootprint m T e) ⊆
         (AFT.surfaceCodeChecks m k).support.image (fun q => (t.castSucc, q)) := by
       intro e he
@@ -2831,7 +2831,7 @@ theorem card_surfaceCodeLossCover_le (m T : ℕ)
             rw [← hk]; exact (Finset.mem_filter.mp hk').2
           exact Finset.mem_image.mpr ⟨e.2, hsupp, Prod.ext ht.symm rfl⟩
         · exact absurd hro (Finset.notMem_empty _)
-    calc (Finset.univ.filter fun e : Fin (T + 1) × AFT.SurfaceQubit m =>
+    calc (Finset.univ.filter fun e : Fin (T + 1) × SurfaceQubit m =>
             μ ∈ surfaceCodeLossFootprint m T e).card
         ≤ ((AFT.surfaceCodeChecks m k).support.image (fun q => (t.castSucc, q))).card :=
           Finset.card_le_card hsub
@@ -2846,7 +2846,7 @@ def surfaceCodeOneRoundRefresh (m T : ℕ) :
     OneRoundRefreshProtocol (Fin (T + 1) × Fin (AFT.surfaceNumChecks m)) Unit
       (AFT.surfaceCodePhenomFaultModel m T).Mech T where
   model := AFT.surfaceCodeAFTModel m T
-  LossEvent := Fin (T + 1) × AFT.SurfaceQubit m
+  LossEvent := Fin (T + 1) × SurfaceQubit m
   roundOf e := e.1
   detectedRound e := e.1
   reloadedRound e := e.1
@@ -2870,7 +2870,7 @@ loss and correlated CZ pair-loss via `pairLossEffRate p_l p_c`), the logical fai
 is exponentially suppressed in the exact code distance `m + 1`. -/
 theorem surfaceCode_oneRoundLoss_aft_threshold (m T : ℕ)
     {dec : ErasureDecoder (AFT.surfaceCodeAFTDem m T)} (hdec : dec.IsClusterHalving)
-    {w_phys : Finset ((Fin (T + 1) × AFT.SurfaceQubit m) ⊕
+    {w_phys : Finset ((Fin (T + 1) × SurfaceQubit m) ⊕
       (AFT.surfaceCodePhenomFaultModel m T).Mech) → ℝ} {p_L p_P : ℝ}
     (hw : IsLocalStochastic w_phys (Sum.elim (fun _ => p_L) (fun _ => p_P)))
     (hpL0 : 0 ≤ p_L) (hpL1 : p_L ≤ 1) (hpP0 : 0 ≤ p_P)

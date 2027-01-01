@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Coding.ChannelCoding
 import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -39,9 +40,6 @@ variable (J : Joint μ)
 /-- Complex interpolation between independence at `0` and the coupling at `1`. -/
 def kernel (z : ℂ) (a b : A) : ℂ :=
   (1 - z) * μ a * μ b + z * J.mass a b
-
-/-- Product weight of a string of length `n`. -/
-def weight (μ : A → ℝ) {n : ℕ} (x : Fin n → A) := ∏ i, μ (x i)
 
 /-- Tensor power of the complex kernel. -/
 def jointWeight (z : ℂ) {n : ℕ} (x y : Fin n → A) := ∏ i, kernel J z (x i) (y i)

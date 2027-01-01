@@ -289,7 +289,7 @@ theorem waitFamily_sum_dot (l : I) {N : KrausFamily Dit Dit} (hN : N.IsTP)
 by summing the wait alternatives. Applying this to different input
 columns gives its complete conditional effect, not only one probability. -/
 theorem waitBank_sum_dot (l : I) {N : KrausFamily Dit Dit} (hN : N.IsTP)
-    (tag : JointExtractionFault.Raw I p × JointExtractionFault.Raw I p)
+    (tag : AharonovBenOr.Raw I p × AharonovBenOr.Raw I p)
     (v w : Physical → ℂ) :
     (∑ i : N.Index, star (selectBoth p tag.1 tag.2 ((waitFamily (R := R) l N).op i *ᵥ v)) ⬝ᵥ
       selectBoth p tag.1 tag.2 ((waitFamily (R := R) l N).op i *ᵥ w)) =

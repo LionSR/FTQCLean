@@ -176,20 +176,21 @@ end Realized
 section ZZ
 
 theorem blockGate_false_logicalZ :
-    blockGate false logicalZ = diagonal fun p : ZMod 2 × ZMod 2 ↦ if p.1 = 0 then 1 else -1 := by
+    blockGate false Matrix.pauliZ = diagonal fun p : ZMod 2 × ZMod 2 ↦ if p.1 = 0 then 1 else -1 :=
+      by
   ext ⟨a, b⟩ ⟨c, d⟩
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [blockGate, logicalZ]
+    simp [blockGate, Matrix.pauliZ]
 
 /-- **The logical `ZZ` rotation from the block exchange**: with `B(θ) = cos θ - i sin θ SWAP_L`
 and the logical `Z` on the first qubit, `B(θ) Z₁ B(θ) Z₁ = e^{-iθ} e^{-iθ Z⊗Z}`, the diagonal
 matrix with entry `e^{-2iθ} = (cos θ - i sin θ)²` on `|00⟩, |11⟩` and `1` on `|01⟩, |10⟩`. -/
 theorem zzRotation (θ : ℝ) :
-    pulseL logicalSwap θ * blockGate false logicalZ * pulseL logicalSwap θ *
-        blockGate false logicalZ =
+    pulseL logicalSwap θ * blockGate false Matrix.pauliZ * pulseL logicalSwap θ *
+        blockGate false Matrix.pauliZ =
       diagonal fun p : ZMod 2 × ZMod 2 ↦
         if p.1 = p.2 then ((Real.cos θ : ℂ) - Complex.I * Real.sin θ) ^ 2 else 1 := by
   have hcs := Complex.cos_sq_add_sin_sq (θ : ℂ)
@@ -311,8 +312,8 @@ theorem phaseI_mem_unitaryGroup : phaseI ∈ Matrix.unitaryGroup (ZMod 2) ℂ :=
   funext i
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> simp
 
-theorem logicalZ_mem_unitaryGroup : logicalZ ∈ Matrix.unitaryGroup (ZMod 2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, logicalZ,
+theorem logicalZ_mem_unitaryGroup : Matrix.pauliZ ∈ Matrix.unitaryGroup (ZMod 2) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.pauliZ,
     Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext i
@@ -322,8 +323,8 @@ theorem logicalZ_mem_unitaryGroup : logicalZ ∈ Matrix.unitaryGroup (ZMod 2) �
 the phase gate `S = diag(i, 1)`. -/
 theorem toPair_cz_eq : toPair (Clifford.cz (0 : Fin 2) 1) =
     (-Complex.I) • (blockGate false phaseI * blockGate true phaseI *
-      (pulseL logicalSwap (Real.pi / 4) * blockGate false logicalZ *
-        pulseL logicalSwap (Real.pi / 4) * blockGate false logicalZ)) := by
+      (pulseL logicalSwap (Real.pi / 4) * blockGate false Matrix.pauliZ *
+        pulseL logicalSwap (Real.pi / 4) * blockGate false Matrix.pauliZ)) := by
   have hc : ((Real.cos (Real.pi / 4) : ℂ) - Complex.I * Real.sin (Real.pi / 4)) ^ 2 =
       -Complex.I := by
     rw [Real.cos_pi_div_four, Real.sin_pi_div_four]
@@ -464,9 +465,9 @@ theorem I_smul_mem_specialUnitaryGroup {M : Matrix (ZMod 2) (ZMod 2) ℂ}
   rw [Matrix.det_smul, ZMod.card, hdet, Complex.I_sq]
   norm_num
 
-theorem det_logicalZ : logicalZ.det = -1 := by
+theorem det_logicalZ : Matrix.pauliZ.det = -1 := by
   rw [det_bit]
-  simp [logicalZ]
+  simp [Matrix.pauliZ]
 
 theorem det_logicalX : logicalX.det = -1 := by
   rw [det_bit]
@@ -513,8 +514,9 @@ theorem realizes_smul_one {w : ℂ} (hw : ‖w‖ = 1) :
   have hB := realizes_blockSwap θ
   have hK : Realizes (-(diagonal k)) := by
     have h := ((hB.mul hZ).mul hB).mul hZ
-    have e : pulseL logicalSwap θ * Complex.I • blockGate false logicalZ * pulseL logicalSwap θ *
-        Complex.I • blockGate false logicalZ = -(diagonal k) := by
+    have e : pulseL logicalSwap θ * Complex.I • blockGate false Matrix.pauliZ
+        * pulseL logicalSwap θ *
+        Complex.I • blockGate false Matrix.pauliZ = -(diagonal k) := by
       rw [← zzRotation]
       simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, Complex.I_mul_I, neg_one_smul]
     rwa [e] at h

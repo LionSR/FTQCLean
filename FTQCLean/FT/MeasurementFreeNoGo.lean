@@ -45,7 +45,7 @@ variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq 
 
 /-- **An operation without measurement**: ancillas in the state `σ`, the unitary `U` on data and
 ancillas, and then the ancillas are discarded. -/
-def anc (U : Op (ι ⊕ κ)) (σ : Op κ) : Op ι →ₗ[ℂ] Op ι where
+def anc (U : QubitOp (ι ⊕ κ)) (σ : QubitOp κ) : QubitOp ι →ₗ[ℂ] QubitOp ι where
   toFun ρ := partialTrace (U * tensorOp ρ σ * Uᴴ)
   map_add' ρ ρ' := by
     ext a b
@@ -55,12 +55,12 @@ def anc (U : Op (ι ⊕ κ)) (σ : Op κ) : Op ι →ₗ[ℂ] Op ι where
     simp [partialTrace, tensorOp_smul_left, Finset.mul_sum]
 
 /-- The gate `G`. -/
-def gate (G : Op ι) : Op ι →ₗ[ℂ] Op ι where
+def gate (G : QubitOp ι) : QubitOp ι →ₗ[ℂ] QubitOp ι where
   toFun ρ := G * ρ * Gᴴ
   map_add' _ _ := by rw [Matrix.mul_add, Matrix.add_mul]
   map_smul' _ _ := by rw [Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
 
-theorem trace_mul_partialTrace (Q : Op ι) (Y : Op (ι ⊕ κ)) :
+theorem trace_mul_partialTrace (Q : QubitOp ι) (Y : QubitOp (ι ⊕ κ)) :
     (Q * partialTrace Y).trace = (tensorOp Q 1 * Y).trace := by
   simp only [Matrix.trace, diag_apply, Matrix.mul_apply, sum_config, tensorOp_apply, partialTrace,
     of_apply, elim_comp_inl, elim_comp_inr, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul,
@@ -71,18 +71,18 @@ theorem trace_mul_partialTrace (Q : Op ι) (Y : Op (ι ⊕ κ)) :
   exacts [ite_eq_right h.symm, absurd (Finset.mem_univ _) h]
 
 /-- The Heisenberg picture. -/
-theorem trace_mul_anc (U : Op (ι ⊕ κ)) (σ : Op κ) (Q ρ : Op ι) :
+theorem trace_mul_anc (U : QubitOp (ι ⊕ κ)) (σ : QubitOp κ) (Q ρ : QubitOp ι) :
     (Q * anc U σ ρ).trace = (Uᴴ * tensorOp Q 1 * U * tensorOp ρ σ).trace := by
   change (Q * partialTrace _).trace = _
   rw [trace_mul_partialTrace, ← Matrix.mul_assoc, Matrix.trace_mul_comm]
   simp only [Matrix.mul_assoc]
 
 /-- Trace and Hermitian operators are preserved. -/
-def Preserves (Φ : Op ι →ₗ[ℂ] Op ι) : Prop :=
+def Preserves (Φ : QubitOp ι →ₗ[ℂ] QubitOp ι) : Prop :=
   ∀ ρ, (Φ ρ).trace = ρ.trace ∧ (ρ.IsHermitian → (Φ ρ).IsHermitian)
 
-theorem preserves_anc {U : Op (ι ⊕ κ)} (hU : U ∈ unitaryGroup (ι ⊕ κ → F2) ℂ) {σ : Op κ}
-    (hσ : σ.PosSemidef) (h1 : σ.trace = 1) : Preserves (anc U σ : Op ι →ₗ[ℂ] Op ι) := by
+theorem preserves_anc {U : QubitOp (ι ⊕ κ)} (hU : U ∈ unitaryGroup (ι ⊕ κ → F2) ℂ) {σ : QubitOp κ}
+    (hσ : σ.PosSemidef) (h1 : σ.trace = 1) : Preserves (anc U σ : QubitOp ι →ₗ[ℂ] QubitOp ι) := by
   refine fun ρ => ⟨?_, fun hρ => ?_⟩
   · have h := trace_mul_anc U σ 1 ρ
     rwa [Matrix.one_mul, tensorOp_one, Matrix.mul_one, ← star_eq_conjTranspose,
@@ -95,17 +95,17 @@ theorem preserves_anc {U : Op (ι ⊕ κ)} (hU : U ∈ unitaryGroup (ι ⊕ κ �
     rw [star_sum]
     exact Finset.sum_congr rfl fun s _ => h2.apply _ _
 
-theorem preserves_gate {G : Op ι} (hG : G ∈ unitaryGroup (ι → F2) ℂ) : Preserves (gate G) :=
+theorem preserves_gate {G : QubitOp ι} (hG : G ∈ unitaryGroup (ι → F2) ℂ) : Preserves (gate G) :=
   fun ρ => ⟨by
     change (G * ρ * Gᴴ).trace = _
     rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, ← star_eq_conjTranspose,
       mem_unitaryGroup_iff'.1 hG, Matrix.one_mul], isHermitian_mul_mul_conjTranspose G⟩
 
-theorem trace_mul_gate (G Q ρ : Op ι) : (Q * gate G ρ).trace = (Q * (G * ρ * Gᴴ)).trace := rfl
+theorem trace_mul_gate (G Q ρ : QubitOp ι) : (Q * gate G ρ).trace = (Q * (G * ρ * Gᴴ)).trace := rfl
 
 /-! ### From an observable to a state -/
 
-theorem posSemidef_one_add {A : Op ι} (h : Aᴴ = A) (h1 : A * A = 1) : (1 + A).PosSemidef := by
+theorem posSemidef_one_add {A : QubitOp ι} (h : Aᴴ = A) (h1 : A * A = 1) : (1 + A).PosSemidef := by
   have h2 : 1 + A = (2⁻¹ : ℝ) • ((1 + A)ᴴ * (1 + A)) := by
     rw [conjTranspose_add, conjTranspose_one, h, Matrix.add_mul, Matrix.one_mul, Matrix.mul_add,
       h1, Matrix.mul_one, add_comm A 1, ← two_smul ℝ, smul_smul, inv_mul_cancel₀ two_ne_zero,
@@ -114,10 +114,10 @@ theorem posSemidef_one_add {A : Op ι} (h : Aᴴ = A) (h1 : A * A = 1) : (1 + A)
   exact (posSemidef_conjTranspose_mul_self _).smul (by norm_num)
 
 /-- An observable `Q` with `Q² = 1` has expectations that differ by at most twice the distance. -/
-theorem abs_sub_le {Q ρ ρ' : Op ι} (hQ : Qᴴ = Q) (hQ1 : Q * Q = 1) (hρ : ρ.IsHermitian)
+theorem abs_sub_le {Q ρ ρ' : QubitOp ι} (hQ : Qᴴ = Q) (hQ1 : Q * Q = 1) (hρ : ρ.IsHermitian)
     (hρ' : ρ'.IsHermitian) (ht : ρ.trace = ρ'.trace) :
     |(Q * ρ).trace.re - (Q * ρ').trace.re| ≤ 2 * traceDistance ρ ρ' := by
-  have h : ∀ A : Op ι, Aᴴ = A → A * A = 1 →
+  have h : ∀ A : QubitOp ι, Aᴴ = A → A * A = 1 →
       (A * ρ).trace.re - (A * ρ').trace.re ≤ 2 * traceDistance ρ ρ' := fun A hA hA1 => by
     have h0 : 0 ≤ (2⁻¹ : ℝ) • (1 + A) :=
       ((posSemidef_one_add hA hA1).smul (by norm_num)).nonneg
@@ -134,14 +134,15 @@ theorem abs_sub_le {Q ρ ρ' : Op ι} (hQ : Qᴴ = Q) (hQ1 : Q * Q = 1) (hρ : �
   exact abs_le.2 ⟨by linarith, h Q hQ hQ1⟩
 
 /-- If `Q` tells the images of the observable `M` apart, a state tells `Φ` and `Ψ` apart. -/
-theorem exists_state {Φ Ψ : Op ι →ₗ[ℂ] Op ι} (hΦ : Preserves Φ) (hΨ : Preserves Ψ) {Q M : Op ι}
+theorem exists_state {Φ Ψ : QubitOp ι →ₗ[ℂ] QubitOp ι} (hΦ : Preserves Φ) (hΨ : Preserves Ψ) {Q M :
+    QubitOp ι}
     (hQ : Qᴴ = Q) (hQ1 : Q * Q = 1) (hM : Mᴴ = M) (hM1 : M * M = 1) (hM0 : M.trace = 0) {δ : ℝ}
     (h : δ * 2 ^ Fintype.card ι ≤ |(Q * Φ M).trace.re - (Q * Ψ M).trace.re|) :
-    ∃ ρ : Op ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧ δ / 2 ≤ traceDistance (Φ ρ) (Ψ ρ) := by
+    ∃ ρ : QubitOp ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧ δ / 2 ≤ traceDistance (Φ ρ) (Ψ ρ) := by
   set N : ℝ := 2 ^ Fintype.card ι with hN
   have hN0 : 0 < N := by positivity
   by_contra! hno
-  have h1 : ∀ A : Op ι, Aᴴ = A → A * A = 1 → A.trace = 0 →
+  have h1 : ∀ A : QubitOp ι, Aᴴ = A → A * A = 1 → A.trace = 0 →
       |((Q * Φ 1).trace.re - (Q * Ψ 1).trace.re) + ((Q * Φ A).trace.re - (Q * Ψ A).trace.re)| <
         δ * N := fun A hA hA1 hA0 => by
     have hp := (posSemidef_one_add hA hA1).smul (inv_nonneg.2 hN0.le)
@@ -168,22 +169,22 @@ theorem exists_state {Φ Ψ : Op ι →ₗ[ℂ] Op ι} (hΦ : Preserves Φ) (hΨ
 
 /-- **Without measurement, a Clifford unitary with any ancillas maps every Pauli observable to a
 multiple of one Pauli observable.** -/
-theorem exists_pauli {U : unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : U ∈ Clifford (ι ⊕ κ)) {σ : Op κ}
+theorem exists_pauli {U : unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : U ∈ Clifford (ι ⊕ κ)) {σ : QubitOp κ}
     (hσ : σ.PosSemidef) (h1 : σ.trace = 1) (v : Symp ι F2) : ∃ (w : Symp ι F2) (μ : ℂ), ‖μ‖ ≤ 1 ∧
-      ∀ ρ, (pauli v * anc (U : Op (ι ⊕ κ)) σ ρ).trace = μ * (pauli w * ρ).trace := by
+      ∀ ρ, (pauli v * anc (U : QubitOp (ι ⊕ κ)) σ ρ).trace = μ * (pauli w * ρ).trace := by
   obtain ⟨R, hR⟩ := Clifford.mem_iff.1 (inv_mem hU) (Pauli.herm (joinSymp v 0))
   have h2 : R = GenPauli.scalar (R.phase - Pauli.numY R.toSymp) * Pauli.herm R.toSymp := by
     ext1 <;> simp
   set u := R.toSymp
   set k := R.phase - Pauli.numY u
-  have h3 : (U : Op (ι ⊕ κ))ᴴ * tensorOp (pauli v) 1 * (U : Op (ι ⊕ κ)) =
+  have h3 : (U : QubitOp (ι ⊕ κ))ᴴ * tensorOp (pauli v) 1 * (U : QubitOp (ι ⊕ κ)) =
       Complex.I ^ k.val • tensorOp (pauli (leftSymp u)) (pauli (rightSymp u)) := by
     rw [h2, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul] at hR
     rw [← pauli_joinSymp, joinSymp_left_right]
     refine Eq.trans ?_ hR
     have h4 : pauli (0 : Symp κ F2) = 1 := by rw [pauli, Pauli.herm_zero, map_one]
-    rw [← h4, ← pauli_joinSymp, show ((U⁻¹ : unitaryGroup (ι ⊕ κ → F2) ℂ) : Op (ι ⊕ κ)) =
-      (U : Op (ι ⊕ κ))ᴴ from rfl, conjTranspose_conjTranspose, pauli]
+    rw [← h4, ← pauli_joinSymp, show ((U⁻¹ : unitaryGroup (ι ⊕ κ → F2) ℂ) : QubitOp (ι ⊕ κ)) =
+      (U : QubitOp (ι ⊕ κ))ᴴ from rfl, conjTranspose_conjTranspose, pauli]
   refine ⟨leftSymp u, Complex.I ^ k.val * (pauli (rightSymp u) * σ).trace, ?_, fun ρ => ?_⟩
   · have h5 := MitigationBounds.abs_re_trace_mul_le hσ (conjTranspose_pauli (rightSymp u))
       (pauli_mul_self _)
@@ -201,9 +202,9 @@ theorem exists_pauli {U : unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : U ∈ Cliff
 
 variable (j : ι)
 
-local notation "𝐗" => (Pauli.toMatrix (Pauli.X j) : Op ι)
-local notation "𝐘" => (Pauli.toMatrix (Pauli.Y j) : Op ι)
-local notation "𝐙" => (Pauli.toMatrix (Pauli.Z j) : Op ι)
+local notation "𝐗" => (Pauli.toMatrix (Pauli.X j) : QubitOp ι)
+local notation "𝐘" => (Pauli.toMatrix (Pauli.Y j) : QubitOp ι)
+local notation "𝐙" => (Pauli.toMatrix (Pauli.Z j) : QubitOp ι)
 local notation "r₂" => (((√2)⁻¹ : ℝ) : ℂ)
 
 theorem phaseGate_eq : Clifford.phaseGate j = r₂ • (1 - Complex.I • 𝐙) := by
@@ -284,9 +285,10 @@ theorem trace_pauli_mul_pauli (v w : Symp ι F2) :
 /-- **No `T` gate from Clifford unitaries and any ancillas, without measurement.** Whatever the
 Clifford unitary `U` and the ancilla state `σ`, for some state of the data the output has trace
 distance at least `1 / (2 √2)` from that of the `T` gate on the qubit `j`. -/
-theorem clifford_ne_tGate {U : unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : U ∈ Clifford (ι ⊕ κ)) {σ : Op κ}
-    (hσ : σ.PosSemidef) (h1 : σ.trace = 1) : ∃ ρ : Op ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧
-      (√2)⁻¹ / 2 ≤ traceDistance (anc (U : Op (ι ⊕ κ)) σ ρ)
+theorem clifford_ne_tGate {U : unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : U ∈ Clifford (ι ⊕ κ)) {σ :
+    QubitOp κ}
+    (hσ : σ.PosSemidef) (h1 : σ.trace = 1) : ∃ ρ : QubitOp ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧
+      (√2)⁻¹ / 2 ≤ traceDistance (anc (U : QubitOp (ι ⊕ κ)) σ ρ)
         (Clifford.tGate j * ρ * (Clifford.tGate j)ᴴ) := by
   obtain ⟨w, μ, -, hw⟩ := exists_pauli hU hσ h1 𝐱
   have hP := preserves_anc U.property hσ h1
@@ -313,12 +315,12 @@ theorem clifford_ne_tGate {U : unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : U ∈ 
 probabilities `p k`, chosen independently of the data, with the bound `(1 - 1 / √2) / 2`. -/
 theorem mixture_ne_tGate {K : Type} [Fintype K] {p : K → ℝ} (hp : ∀ k, 0 ≤ p k)
     (hp1 : ∑ k, p k = 1) {U : K → unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : ∀ k, U k ∈ Clifford (ι ⊕ κ))
-    {σ : K → Op κ} (hσ : ∀ k, (σ k).PosSemidef) (h1 : ∀ k, (σ k).trace = 1) :
-    ∃ ρ : Op ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧ (1 - (√2)⁻¹) / 2 ≤
-      traceDistance (∑ k, (p k : ℂ) • anc (U k : Op (ι ⊕ κ)) (σ k) ρ)
+    {σ : K → QubitOp κ} (hσ : ∀ k, (σ k).PosSemidef) (h1 : ∀ k, (σ k).trace = 1) :
+    ∃ ρ : QubitOp ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧ (1 - (√2)⁻¹) / 2 ≤
+      traceDistance (∑ k, (p k : ℂ) • anc (U k : QubitOp (ι ⊕ κ)) (σ k) ρ)
         (Clifford.tGate j * ρ * (Clifford.tGate j)ᴴ) := by
   choose w μ hμ hw using fun k => exists_pauli (hU k) (hσ k) (h1 k) 𝐱
-  have hP : Preserves (∑ k, (p k : ℂ) • anc (U k : Op (ι ⊕ κ)) (σ k)) := fun ρ => by
+  have hP : Preserves (∑ k, (p k : ℂ) • anc (U k : QubitOp (ι ⊕ κ)) (σ k)) := fun ρ => by
     simp only [LinearMap.sum_apply, LinearMap.smul_apply]
     refine ⟨?_, fun hρ => ?_⟩
     · simp only [trace_sum, trace_smul, (preserves_anc (U _).property (hσ _) (h1 _) ρ).1,
@@ -364,7 +366,7 @@ theorem mixture_ne_tGate {K : Type} [Fintype K] {p : K → ℝ} (hp : ∀ k, 0 �
       split_ifs with h h' h'
       · exact absurd (h.symm.trans h') (x_ne_y j)
       all_goals simp [hN.le]
-    have h3 : (pauli 𝐱 * (∑ k, (p k : ℂ) • anc (U k : Op (ι ⊕ κ)) (σ k)) M).trace.re ≤
+    have h3 : (pauli 𝐱 * (∑ k, (p k : ℂ) • anc (U k : QubitOp (ι ⊕ κ)) (σ k)) M).trace.re ≤
         (√2)⁻¹ * 2 ^ Fintype.card ι := by
       refine (Complex.re_le_norm _).trans ?_
       simp only [LinearMap.sum_apply, LinearMap.smul_apply, Matrix.mul_sum, Matrix.mul_smul,
@@ -387,9 +389,9 @@ theorem mixture_ne_tGate {K : Type} [Fintype K] {p : K → ℝ} (hp : ∀ k, 0 �
 
 /-- **No Hadamard gate from unitaries that permute the basis states up to factors**, such as
 circuits of CNOT, `CZ`, `CCZ` and `T` gates, with any ancillas and without measurement. -/
-theorem monomial_ne_hadamard {U : Op (ι ⊕ κ)} (hU : U ∈ unitaryGroup (ι ⊕ κ → F2) ℂ)
-    (π : Equiv.Perm (ι ⊕ κ → F2)) (hπ : ∀ s t, s ≠ π t → U s t = 0) {σ : Op κ}
-    (hσ : σ.PosSemidef) (h1 : σ.trace = 1) : ∃ ρ : Op ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧
+theorem monomial_ne_hadamard {U : QubitOp (ι ⊕ κ)} (hU : U ∈ unitaryGroup (ι ⊕ κ → F2) ℂ)
+    (π : Equiv.Perm (ι ⊕ κ → F2)) (hπ : ∀ s t, s ≠ π t → U s t = 0) {σ : QubitOp κ}
+    (hσ : σ.PosSemidef) (h1 : σ.trace = 1) : ∃ ρ : QubitOp ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧
       1 / 2 ≤ traceDistance (anc U σ ρ) (Clifford.hadamard j * ρ * (Clifford.hadamard j)ᴴ) := by
   have hH := Clifford.hadamard_mem_unitaryGroup j
   have hZ : 𝐙 * 𝐙 = 1 := by rw [← map_mul, Pauli.Z_mul_Z, map_one]

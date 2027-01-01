@@ -110,18 +110,6 @@ theorem mulVec_ne_zero_of_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq 
   rw [← Matrix.one_mulVec v, ← mem_unitaryGroup_iff'.1 hU, ← Matrix.mulVec_mulVec, h,
     Matrix.mulVec_zero]
 
-/-- A unitary matrix preserves the sum of the squared moduli of the entries of a vector. -/
-theorem sum_norm_sq_mulVec_of_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
-    {U : Matrix n n ℂ} (hU : U ∈ unitaryGroup n ℂ) (v : n → ℂ) :
-    ∑ x, ‖(U *ᵥ v) x‖ ^ 2 = ∑ x, ‖v x‖ ^ 2 := by
-  have key : ∀ w : n → ℂ, ((∑ x, ‖w x‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := fun w => by
-    rw [Complex.ofReal_sum, dotProduct]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [Pi.star_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
-  refine Complex.ofReal_injective ?_
-  rw [key, key, star_mulVec, ← dotProduct_mulVec, Matrix.mulVec_mulVec, ← star_eq_conjTranspose,
-    mem_unitaryGroup_iff'.1 hU, Matrix.one_mulVec]
-
 /-- The exchange of the `x` and `z` parts of a symplectic vector on the qubits of `H`: the action
 of Hadamard gates on the qubits of `H` on Pauli classes. -/
 def swapOn (H : Finset Q) : Symp Q F2 →ₗ[F2] Symp Q F2 where

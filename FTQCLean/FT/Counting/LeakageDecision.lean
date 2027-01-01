@@ -43,7 +43,7 @@ theorem worst_iff (hL : 2 ≤ L) (ℓ : ℕ) (W : Finset X → ℝ) (hw : ∀ S,
     (∀ (Ω : Type) [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset X)
       (w : Ω → ℝ), (∀ ω, 0 ≤ w ω) →
       (∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (C (M ω))) →
-      Mechanism.mechanismLaw M w = W →
+      fiberWeight M w = W →
       ∑ ω with RecordFailure hL (A ω) (D (M ω)), w ω ≤ ε) ↔
     ∑ S with Defeated hL ℓ (D S) (C S), W S ≤ ε := by
   constructor
@@ -57,15 +57,13 @@ theorem worst_iff (hL : 2 ≤ L) (ℓ : ℕ) (W : Finset X → ℝ) (hw : ∀ S,
       · exact ⟨emptyAssignment L T, by simp [Mechanism.Explains, occupiedSites,
           emptyAssignment], fun h' => (hs h').elim⟩
     choose A he hf using hex
-    have hd : Mechanism.mechanismLaw id W = W := by
-      funext S
-      simp [Mechanism.mechanismLaw, sum_filter]
+    have hd : fiberWeight id W = W := fiberWeight_id W
     refine le_trans ?_ (h _ A id W hw he hd)
     exact sum_le_sum_of_subset_of_nonneg (fun S hS => mem_filter.mpr
       ⟨mem_univ S, hf S (mem_filter.mp hS).2⟩) (fun S _ _ => hw S)
   · intro h Ω _ A M w hw' he hd
-    have : mapLaw w M = W := hd
-    rw [← this, sum_mapLaw] at h
+    have : fiberWeight M w = W := hd
+    rw [← this, sum_fiberWeight_filter] at h
     refine le_trans ?_ h
     exact sum_le_sum_of_subset_of_nonneg (fun ω hω => mem_filter.mpr
       ⟨mem_univ ω, A ω, he ω, (mem_filter.mp hω).2⟩) (fun ω _ _ => hw' ω)

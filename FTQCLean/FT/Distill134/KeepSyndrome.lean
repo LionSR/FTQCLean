@@ -142,7 +142,7 @@ theorem protocol133_keep_branch {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε
       protocol133Kraus * Matrix.piKron (fun _ : Q15 => twirlT ρ) * protocol133Krausᴴ := by
   rw [piKron_twirlT_eq_sum_ketBra hρ hε, mul_sum_ketBra_mul, mul_sum_ketBra_mul]
   refine Finset.sum_congr rfl fun Φ _ => ?_
-  rw [← mulVec_mulVec, protocol133Kraus_keep_mulVec, ketBra_smul, star_pow, star_neg, star_one,
+  rw [← mulVec_mulVec, protocol133Kraus_keep_mulVec, pureProj_smul, star_pow, star_neg, star_one,
     ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
 
 /-- **Keeping every syndrome of the `Z`-type generators recovers Protocol 13.2**: summed over
@@ -155,7 +155,7 @@ theorem protocol133_keep_output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε
         Matrix.piKron (fun _ : Q15 => twirlT ρ) *
         (protocol133Kraus * (syndromeCorr c * projZShift c))ᴴ =
       (32 : ℂ) • (((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) •
-        ketBra magicStateT + (QRM15.logicalZErrProb ε : ℂ) • ketBra magicStateTPerp) := by
+        pureProj magicStateT + (QRM15.logicalZErrProb ε : ℂ) • pureProj magicStateTPerp) := by
   simp_rw [protocol133_keep_branch hρ hε]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, QRM15.card, ZMod.card,
     protocol133_output hρ hε, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]

@@ -21,8 +21,8 @@ qubits.
 
 ## Main statements
 
-* `BS5Line.toS`, `BS5Line.bornLaw_toS`: a CSS circuit as a Clifford circuit, with the same Born
-  law.
+* `BS5Line.isCSS_ofCSS`: a CSS circuit as a Clifford circuit (`STower.Circuit.ofCSS`) has no
+  Hadamard or phase gate.
 * `BS5Line.wrongProbQ_le_of_good_bad`: the bound on impossible outcomes from a split of the fault
   paths into good ones (ideal Born law) and bad ones (small total operator).
 * `BS5Line.wrongProbQ_line_le`, `BS5Line.exists_level_wrongProbQ_line` (**Theorem 15.5 on a
@@ -55,40 +55,13 @@ open CSSTower (Circuit Op Fault)
 
 namespace BS5Line
 
+open STower.Circuit (ofCSS ofCSS_bornLaw)
+
 section Embed
 
 variable {Out : Type}
 
-/-- **A CSS circuit as a Clifford circuit**: no location is a Hadamard or a phase gate. It is
-reducible, so that its slice of a controlled circuit unfolds. -/
-abbrev toS (C : Circuit Out) : STower.Circuit Out :=
-  { toHCircuit := { toCircuit := C, had := fun _ => false }, ph := fun _ => false,
-    dg := fun _ => false }
-
-theorem isCSS_toS (C : Circuit Out) : PhaseInput.IsCSS (toS C) := fun _ => ⟨rfl, rfl⟩
-
-/-- **The Born law of a CSS circuit as a Clifford circuit** is its Born law. -/
-theorem bornLaw_toS [DecidableEq Out] (C : Circuit Out) (F : C.L → Fault) :
-    (toS C).bornLaw F = C.bornLaw F := by
-  have hK : ∀ m, (toS C).krausOf F m = C.krausOf F m := fun m =>
-    CSSTower.foldl_congr_mem (fun x _ M =>
-      congrArg (· * M) (PhaseCausal.skraus_css (C.basis x.1) false x.2 (F x.1) (m x.1))) 1
-  have hB : ∀ m, (toS C).branchProb F m = C.branchProb F m := fun m => by
-    unfold STower.Circuit.branchProb
-    rw [hK]
-    rfl
-  have hQ : ∀ m, (toS C).qrecord F m = C.qrecord F m := fun _ => rfl
-  funext x
-  unfold STower.Circuit.bornLaw STower.Circuit.recDist
-  simp only [hB, hQ, CSSTower.Circuit.bornLaw, Finset.sum_filter]
-  have h : ∀ m : C.L → Bool, (if C.readout (C.qrecord F m) = x then C.branchProb F m else 0) =
-      ∑ r, if C.qrecord F m = r then (if C.readout r = x then C.branchProb F m else 0) else 0 :=
-    fun m => by rw [Finset.sum_ite_eq]; simp
-  rw [Finset.sum_congr rfl fun m _ => h m, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  split_ifs
-  · rfl
-  · simp
+theorem isCSS_ofCSS (C : Circuit Out) : PhaseInput.IsCSS (ofCSS C) := fun _ => ⟨rfl, rfl⟩
 
 end Embed
 
@@ -147,15 +120,15 @@ coherent non-Markovian noise with a shared bath of amplitude `q ≤ 10⁻⁶⁰`
 probability at most `(((1 + q_m) ^ T - 1) ‖h₀‖) ^ 2`, `q_m = cohRate q m ≤ q / 2 ^ m`. -/
 theorem wrongProbQ_line_le [Finite Out] (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) (m : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60)
-    (N : QNoise (toS (lineTower X m).C) H q) (h₀ : H) :
-    wrongProbQ (toS X.C) (toS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
+    (N : QNoise (ofCSS (lineTower X m).C) H q) (h₀ : H) :
+    wrongProbQ (ofCSS X.C) (ofCSS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
       (((1 + cohRate q m) ^ Fintype.card X.C.L - 1) * ‖h₀‖) ^ 2 := by
   have := Fintype.ofFinite Out
   obtain ⟨-, hW⟩ := N.sum_pathOp_and_isLocallyBounded
   refine wrongProbQ_le_of_good_bad N h₀ (cbadLine X h0 m) (fun Φ F hF h => ?_)
     (norm_sum_cbadLine_ne_le X h0 hq hq' m N.pathOp hW)
-  exact (bornLaw_toS _ F).trans ((bornLaw_eq_of_cbadLine_eq_empty X h0 hP m Φ F hF h).trans
-    (bornLaw_toS X.C 0).symm)
+  exact (ofCSS_bornLaw _ F).trans ((bornLaw_eq_of_cbadLine_eq_empty X h0 hP m Φ F hF h).trans
+    (ofCSS_bornLaw X.C 0).symm)
 
 /-- **Theorem 15.5 on a single line, the threshold**: for every amplitude `q ≤ 10⁻⁶⁰` and every
 `ε > 0`, from some level on, the line tower under every coherent non-Markovian noise of
@@ -163,8 +136,8 @@ amplitude `q` gives an impossible outcome with probability at most `ε ^ 2 ‖h�
 theorem exists_level_wrongProbQ_line [Finite Out] (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ (N : QNoise (toS (lineTower X m).C) H q) (h₀ : H),
-      wrongProbQ (toS X.C) (toS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ (N : QNoise (ofCSS (lineTower X m).C) H q) (h₀ : H),
+      wrongProbQ (ofCSS X.C) (ofCSS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
         ε ^ 2 * ‖h₀‖ ^ 2 := by
   have h0' : Filter.Tendsto (fun m : ℕ => q / 2 ^ m) Filter.atTop (nhds 0) := by
     simpa [div_eq_mul_inv] using
@@ -190,14 +163,14 @@ the line tower, under isometric coherent noise of amplitude `q ≤ 10⁻⁶⁰`,
 theorem exists_level_statDist_line_det [Fintype Out] (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {o : Out}
     (hdet : ∀ o', o' ≠ o → X.C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : QNoise (toS (lineTower X m).C) H q, N.IsIsometric →
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : QNoise (ofCSS (lineTower X m).C) H q, N.IsIsometric →
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (toS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
+        statDist (outDistQ (readQ (ofCSS (lineTower X m).C)) (N.evolution (initVec _ _ h₀)))
           (X.C.bornLaw 0) ≤ ε := by
-  have hdet' : ∀ o', o' ≠ o → (toS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
-    (congrFun (bornLaw_toS X.C 0) o').trans (hdet o' ho')
-  have hpt : X.C.bornLaw 0 = PauliFrame.pointDistOn o :=
-    (bornLaw_toS X.C 0).symm.trans (bornLaw_eq_point (toS X.C) hdet')
+  have hdet' : ∀ o', o' ≠ o → (ofCSS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
+    (congrFun (ofCSS_bornLaw X.C 0) o').trans (hdet o' ho')
+  have hpt : X.C.bornLaw 0 = pointDistOn o :=
+    (ofCSS_bornLaw X.C 0).symm.trans (bornLaw_eq_point (ofCSS X.C) hdet')
   obtain ⟨m₀, hm₀⟩ :=
     exists_level_wrongProbQ_line (H := H) X h0 hP hq hq' (Real.sqrt_pos.mpr hε)
   refine ⟨m₀, fun m hm N hN h₀ hn₀ => ?_⟩
@@ -206,7 +179,7 @@ theorem exists_level_statDist_line_det [Fintype Out] (X : LinePlaced Out) (h0 : 
   rw [hpt, statDist_outDistQ_point _ hn]
   have h := hm₀ m hm N h₀
   rw [hn₀, one_pow, mul_one, Real.sq_sqrt hε.le] at h
-  exact le_trans (le_of_eq (wrongProbQ_eq_of_det (toS X.C) _ _ hdet').symm) h
+  exact le_trans (le_of_eq (wrongProbQ_eq_of_det (ofCSS X.C) _ _ hdet').symm) h
 
 end Threshold
 
@@ -232,9 +205,9 @@ omit [Fintype K] in
 the ideal logical circuit never produces, is the weight of the wrong registers. -/
 theorem sum_law_eq_wrongProbQ (C : Circuit Out) {D : STower.Circuit Out} {q : ℝ}
     (N : QNoise D (Bath K) q) : ∑ o with C.bornLaw 0 o = 0, N.law o =
-      wrongProbQ (toS C) D (N.evolution (initVec _ _ (bathVac K))) := by
+      wrongProbQ (ofCSS C) D (N.evolution (initVec _ _ (bathVac K))) := by
   unfold QNoise.law wrongProbQ
-  have e : (toS C).bornLaw 0 = C.bornLaw 0 := bornLaw_toS C 0
+  have e : (ofCSS C).bornLaw 0 = C.bornLaw 0 := ofCSS_bornLaw C 0
   rw [sum_outDistQ_filter (readQ D) _ fun o => C.bornLaw 0 o = 0, e]
   rfl
 
@@ -246,7 +219,7 @@ logical circuit never produces with probability at most `ε`. -/
 theorem exists_level_wrongProb_chan_line (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower X m).C) K q,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (ofCSS (lineTower X m).C) K q,
       ∑ o with X.C.bornLaw 0 o = 0, N.law o ≤ ε := by
   obtain ⟨m₀, hm₀⟩ :=
     exists_level_wrongProbQ_line (H := Bath K) X h0 hP hq hq' (Real.sqrt_pos.mpr hε)
@@ -260,7 +233,7 @@ one. -/
 theorem exists_level_statDist_chan_line_det (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
     (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {o : Out}
     (hdet : ∀ o', o' ≠ o → X.C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower X m).C) K q,
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (ofCSS (lineTower X m).C) K q,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_line_det (H := Bath K) X h0 hP hq hq' hdet hε
   exact ⟨m₀, fun m hm N => hm₀ m hm N.val N.isIsometric (bathVac K) (norm_bathVac K)⟩
@@ -339,20 +312,20 @@ independent noise whose locations are within `q` of the ideal ones, gives the ou
 statistical distance `ε`. -/
 theorem exists_level_statDist_chan_memLine (T : ℕ) {q : ℝ} (hq : 0 ≤ q)
     (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ} (hε : 0 < ε) :
-    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower (memLine T) m).C) K q,
-      statDist N.law (PauliFrame.pointDistOn false) ≤ ε := by
-  have hlaw : (memLine T).C.bornLaw 0 = PauliFrame.pointDistOn false := by
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (ofCSS (lineTower (memLine T) m).C) K q,
+      statDist N.law (pointDistOn false) ≤ ε := by
+  have hlaw : (memLine T).C.bornLaw 0 = pointDistOn false := by
     rw [Circuit.bornLaw_zero _ (prepFirst_of_firstPrep (firstPrep_memLine T)),
       CSSTower.noisy_ideal]
     have hg : (memC T).outcome 0 = fun _ => false := funext (outcome_memC T)
     funext x
     change CSSTower.lawOf ((memC T).outcome 0) x = _
     rw [hg]
-    unfold CSSTower.lawOf PauliFrame.pointDistOn
+    unfold CSSTower.lawOf pointDistOn
     cases x <;> simp
   have hdet : ∀ o', o' ≠ false → (memLine T).C.bornLaw 0 o' = 0 := fun o' ho' => by
     rw [hlaw]
-    simp [PauliFrame.pointDistOn, ho']
+    simp [pointDistOn, ho']
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_chan_line_det (K := K) (memLine T)
     (lineNN_memLine T) (firstPrep_memLine T) hq hq' hdet hε
   exact ⟨m₀, fun m hm N => hlaw ▸ hm₀ m hm N⟩

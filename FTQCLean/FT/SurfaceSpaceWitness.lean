@@ -54,12 +54,12 @@ theorem attempts (c : Retry) :
   rw [built, assembly]
   exact Bench.retained P _ _ _ c
 
-theorem subtree (c : Retry) (u : Label) :
+theorem subtree (c : Retry) (u : QRM15Point) :
     (children P H J v c u).parcel.net.board ⊆ (built P H J v).net.board :=
   (Bench.attached P c (children P H J v c) u).trans
     ((Bench.earlier P c (stores P H J v c) (steps H J v c)).trans (attempts P H J v c))
 
-theorem holding (c : Retry) (u : Label) (i : Fin (Hold.delay u)) (b : Bool) :
+theorem holding (c : Retry) (u : QRM15Point) (i : Fin (Hold.delay u)) (b : Bool) :
     let A := children P H J v c u
     (Standby.links P c u A.parcel A.inside).contact (i, b) ∈ (built P H J v).net.board :=
   attempts P H J v c (Bench.earlier P c (stores P H J v c) _
@@ -72,7 +72,7 @@ theorem active (c : Retry) (j : Fin 1146) (i : Fin 6) :
     (runner P H J v c).route.contact (j, i) ∈ (built P H J v).net.board :=
   attempts P H J v c (Bench.running P c (stores P H J v c) _ j i)
 
-theorem consumed (c : Retry) (u : Label) :
+theorem consumed (c : Retry) (u : QRM15Point) :
     (runner P H J v c).route.fromPatch (Bench.following u, 0) = Standby.kept P c u :=
   Bench.held_source P c (steps H J v c) (children P H J v c)
     (Bench.loaded_all (panel H) (draws H J) v c) u

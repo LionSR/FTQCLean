@@ -190,13 +190,13 @@ open FlagReedMuller (cs)
 /-- **Repeated flag error correction for the `[[15, 1, 3]]` quantum Reed–Muller code in Hilbert
 space**, with two extra qubits, at least four rounds, under arbitrary CP faults. -/
 theorem qrmRep_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
-    [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit Q 8}
+    [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit QRM15Point 8}
     (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ QRM15.toStabCode)
     (F : QRM15.toStabCode.Frame lam κs) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
     (o r : ℕ → ℕ → F2) {N : ℕ} (hN : 4 ≤ N)
-    {Φ : Finset (SeqLoc (SeqLoc (FLoc 8) 14) (recRounds 14 o r 1 N) ⊕ Q)}
-    {A : SeqLoc (SeqLoc (FLoc 8) 14) (recRounds 14 o r 1 N) ⊕ Q → Type*}
-    {K : ∀ l, A l → Matrix (Q ⊕ Fin 2 → F2) (Q ⊕ Fin 2 → F2) ℂ}
+    {Φ : Finset (SeqLoc (SeqLoc (FLoc 8) 14) (recRounds 14 o r 1 N) ⊕ QRM15Point)}
+    {A : SeqLoc (SeqLoc (FLoc 8) 14) (recRounds 14 o r 1 N) ⊕ QRM15Point → Type*}
+    {K : ∀ l, A l → Matrix (QRM15Point ⊕ Fin 2 → F2) (QRM15Point ⊕ Fin 2 → F2) ℂ}
     (hK : (repCircuit H scheduleOK_eight 14 1 N
       (flagRepLookup (fun j => (circ j).pauli) 14 fun j => (circ j).hookSet) o r).IsKrausFault
       Φ K) (a : ∀ l, A l) :

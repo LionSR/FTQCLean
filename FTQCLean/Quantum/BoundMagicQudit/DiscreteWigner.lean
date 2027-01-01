@@ -57,7 +57,7 @@ This file develops the discrete Wigner theory of the qudit bound-magic hierarchy
    negative discrete Wigner value `w < 0`, with the explicit quantitative fidelity ceiling
    `Re ⟨ψ|X|ψ⟩ ≤ (1 - λ² / (λ² + 2λ + 4)) Tr X` where `λ = -d^|κ| w > 0`.
 9. **Gross's full discrete Hudson theorem & complete forward VFGE Theorem 2 for all odd primes**
-   (`proj_mem_pureStab_iff_wigner_nonneg`, `proj_mem_pureStab_iff_wigner_re_nonneg`,
+   (`pureProj_mem_pureStab_iff_wigner_nonneg`, `pureProj_mem_pureStab_iff_wigner_re_nonneg`,
    `exists_wigner_neg_of_not_pureStab`,
    `Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg`,
    `Reach.exact_not_distillable_of_wigner_nonneg`): proving the converse of Gross's discrete Hudson
@@ -1266,9 +1266,9 @@ theorem partialTrace_mem_stabSet_unit (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
           (A * vecMulVec (u i) (star (u i)) * Aᴴ).trace =
             ∑ s : Unit → ZMod d, ((‖(A *ᵥ u i) s‖ ^ 2 : ℝ) : ℂ) := by
         intro i
-        rw [← proj, ← proj_mulVec_eq, Matrix.trace]
+        rw [← pureProj, ← pureProj_mulVec_rect, Matrix.trace]
         refine Finset.sum_congr rfl fun s _ => ?_
-        simp only [diag_apply, proj, vecMulVec_apply, Pi.star_apply, Complex.star_def,
+        simp only [diag_apply, pureProj, vecMulVec_apply, Pi.star_apply, Complex.star_def,
           Complex.mul_conj', Complex.ofReal_pow]
       have hre0 := congrArg Complex.re h0
       simp only [hterm, Complex.re_sum, Complex.ofReal_re, Complex.zero_re] at hre0
@@ -1284,7 +1284,7 @@ theorem partialTrace_mem_stabSet_unit (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
     let wt : Fin m → ℝ := fun j => ∑ s : Unit → ZMod d, ‖u j s‖ ^ 2
     let sc : Fin m → ℂ := fun j => (((Real.sqrt (wt j))⁻¹ : ℝ) : ℂ)
     let st : Fin m → Op d Unit := fun j =>
-      if wt j = 0 then zeroState d Unit else proj (sc j • u j)
+      if wt j = 0 then zeroState d Unit else pureProj (sc j • u j)
     have hwt_nonneg : ∀ j, 0 ≤ wt j := fun j => Finset.sum_nonneg fun s _ => sq_nonneg _
     have hwt_sum : ∑ j : Fin m, wt j = 1 := by
       have htr' := hρtr
@@ -1310,7 +1310,7 @@ theorem partialTrace_mem_stabSet_unit (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
         simp [hj, huj, vecMulVec]
       · simp only [st, hj, ↓reduceIte, ← Complex.coe_smul]
         ext a b
-        simp only [Matrix.smul_apply, proj, vecMulVec_apply, Pi.smul_apply, Pi.star_apply,
+        simp only [Matrix.smul_apply, pureProj, vecMulVec_apply, Pi.smul_apply, Pi.star_apply,
           star_mul', smul_eq_mul, sc, Complex.star_def, Complex.conj_ofReal]
         have hsq : ((Real.sqrt (wt j))⁻¹ : ℝ) * ((Real.sqrt (wt j))⁻¹ : ℝ) * wt j = 1 := by
           rw [← mul_inv, Real.mul_self_sqrt (hwt_nonneg j), inv_mul_cancel₀ hj]
@@ -1341,7 +1341,7 @@ theorem partialTrace_mem_stabSet_unit (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
           Complex.ofReal_one]
       have heig' : weyl v₀ *ᵥ (sc j • u j) = c • (sc j • u j) := by
         rw [Matrix.mulVec_smul, heig j, smul_comm]
-      exact subset_convexHull ℝ _ (proj_mem_pureStab_of_weyl_eigen hp h2 hunit hv₀ heig')
+      exact subset_convexHull ℝ _ (pureProj_mem_pureStab_of_weyl_eigen hp h2 hunit hv₀ heig')
 
 end PartialTraceStab
 
@@ -1481,20 +1481,21 @@ theorem unit_psiQutrit : star psiQutrit ⬝ᵥ psiQutrit = 1 := by
   have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
   linear_combination 2 * hsq - ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) ^ 2) * hI
 
-theorem isState_proj_psiQutrit : IsState (proj psiQutrit) := by
+theorem isState_pureProj_psiQutrit : IsState (pureProj psiQutrit) := by
   refine ⟨posSemidef_vecMulVec_self_star _, ?_⟩
   rw [← unit_psiQutrit]
-  simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
 
 /-- The explicit single-qutrit Wigner-positive bound-magic state
 `ρ₃ = xzChannel3(|ψ⟩⟨ψ|) = (1/10) [[4, 0, i], [0, 4, -i], [-i, i, 2]]`. -/
-noncomputable def rhoQutritBound : Op 3 Unit := weylChannel xzChannel3 (proj psiQutrit)
+noncomputable def rhoQutritBound : Op 3 Unit := weylChannel xzChannel3 (pureProj psiQutrit)
 
 theorem rhoQutritBound_mem_boundSet : rhoQutritBound ∈ boundSet 3 Unit :=
-  subset_boundSet ⟨xzChannel3, proj psiQutrit, isPPTWeyl_xzChannel3, isState_proj_psiQutrit, rfl⟩
+  subset_boundSet ⟨xzChannel3, pureProj psiQutrit, isPPTWeyl_xzChannel3,
+    isState_pureProj_psiQutrit, rfl⟩
 
 theorem isState_rhoQutritBound : IsState rhoQutritBound :=
-  isState_proj_psiQutrit.weylChannel isPPTWeyl_xzChannel3
+  isState_pureProj_psiQutrit.weylChannel isPPTWeyl_xzChannel3
 
 theorem rhoQutritBound_apply (x y : ZMod 3) :
     rhoQutritBound (k x) (k y) =
@@ -1520,7 +1521,7 @@ theorem rhoQutritBound_apply (x y : ZMod 3) :
   have h2p1 : (2 + 1 : ZMod 3) = 0 := by decide
   have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
   rw [rhoQutritBound, weylChannel_xzChannel3]
-  simp only [proj, vecMulVec_apply, Pi.star_apply, psiQutrit, k_apply]
+  simp only [pureProj, vecMulVec_apply, Pi.star_apply, psiQutrit, k_apply]
   rcases zmod_three_cases x with rfl | rfl | rfl <;>
     rcases zmod_three_cases y with rfl | rfl | rfl <;>
     simp only [h0m1, h1m1, h2m1, h0p1, h1p1, h2p1, h10, h20, h21,
@@ -1595,13 +1596,13 @@ theorem mub_unit (m : Fin 4) (j : ZMod 3) : star (mubVec m j) ⬝ᵥ mubVec m j 
   · exact quadVec_unit 1 j
   · exact quadVec_unit 2 j
 
-private theorem quadVec_complete (c : ZMod 3) : ∑ j : ZMod 3, proj (quadVec c j) = 1 := by
+private theorem quadVec_complete (c : ZMod 3) : ∑ j : ZMod 3, pureProj (quadVec c j) = 1 := by
   have hfn : fnorm 3 Unit * fnorm 3 Unit = (3 : ℂ)⁻¹ := by
     simpa [Fintype.card_unit] using fnorm_sq (d := 3) (ι := Unit)
   apply ext_k
   intro x y
   rw [Matrix.sum_apply, Matrix.one_apply]
-  simp only [k_inj, quadVec, proj, vecMulVec_apply, Pi.star_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [k_inj, quadVec, pureProj, vecMulVec_apply, Pi.star_apply, Pi.smul_apply, smul_eq_mul,
     star_mul', star_fnorm, star_chi, k_apply]
   have e : ∀ j : ZMod 3,
       fnorm 3 Unit * chi (c * x * x + j * x) * (fnorm 3 Unit * chi (-(c * y * y + j * y))) =
@@ -1616,12 +1617,12 @@ private theorem quadVec_complete (c : ZMod 3) : ∑ j : ZMod 3, proj (quadVec c 
   · subst hxy; simp
   · simp
 
-theorem mub_complete (m : Fin 4) : ∑ j : ZMod 3, proj (mubVec m j) = 1 := by
+theorem mub_complete (m : Fin 4) : ∑ j : ZMod 3, pureProj (mubVec m j) = 1 := by
   rcases fin_four_cases m with rfl | rfl | rfl | rfl
   · apply ext_k
     intro x y
     rw [Matrix.sum_apply, Matrix.one_apply]
-    simp only [mubVec, proj, vecMulVec_apply, Pi.star_apply, Pi.single_apply, k_inj]
+    simp only [mubVec, pureProj, vecMulVec_apply, Pi.star_apply, Pi.single_apply, k_inj]
     rw [Finset.sum_eq_single x]
     · by_cases hxy : x = y <;> simp [hxy, Ne.symm]
     · intro j _ hj; simp [Ne.symm hj]
@@ -1665,9 +1666,9 @@ theorem mub_eigen (m : Fin 4) (j : ZMod 3) :
 
 /-- Any unit eigenvector of `mubOp m` has projector equal to one of the three MUB projectors in
 basis `m`. -/
-private theorem proj_eq_of_eigen_mub {m : Fin 4} {ψ : (Unit → ZMod 3) → ℂ}
+private theorem pureProj_eq_of_eigen_mub {m : Fin 4} {ψ : (Unit → ZMod 3) → ℂ}
     (hψ : star ψ ⬝ᵥ ψ = 1) {μ : ℂ} (h : weyl (mubOp m) *ᵥ ψ = μ • ψ) :
-    ∃ j : ZMod 3, proj ψ = proj (mubVec m j) := by
+    ∃ j : ZMod 3, pureProj ψ = pureProj (mubVec m j) := by
   have heig : ∀ j : ZMod 3,
       mubEig m j * (star (mubVec m j) ⬝ᵥ ψ) = μ * (star (mubVec m j) ⬝ᵥ ψ) := by
     intro j
@@ -1694,10 +1695,10 @@ private theorem proj_eq_of_eigen_mub {m : Fin 4} {ψ : (Unit → ZMod 3) → ℂ
     exact h3.symm.trans h1
   have hdecomp : ψ = ∑ j : ZMod 3, (star (mubVec m j) ⬝ᵥ ψ) • mubVec m j := by
     calc ψ = (1 : Op 3 Unit) *ᵥ ψ := (one_mulVec ψ).symm
-      _ = (∑ j : ZMod 3, proj (mubVec m j)) *ᵥ ψ := by rw [mub_complete m]
-      _ = ∑ j : ZMod 3, proj (mubVec m j) *ᵥ ψ := Matrix.sum_mulVec _ _ _
+      _ = (∑ j : ZMod 3, pureProj (mubVec m j)) *ᵥ ψ := by rw [mub_complete m]
+      _ = ∑ j : ZMod 3, pureProj (mubVec m j) *ᵥ ψ := Matrix.sum_mulVec _ _ _
       _ = ∑ j : ZMod 3, (star (mubVec m j) ⬝ᵥ ψ) • mubVec m j :=
-          Finset.sum_congr rfl fun j _ => proj_mulVec _ _
+          Finset.sum_congr rfl fun j _ => pureProj_mulVec _ _
   obtain ⟨j₀, hj₀⟩ : ∃ j₀ : ZMod 3, star (mubVec m j₀) ⬝ᵥ ψ ≠ 0 := by
     by_contra hc
     push Not at hc
@@ -1724,16 +1725,16 @@ private theorem proj_eq_of_eigen_mub {m : Fin 4} {ψ : (Unit → ZMod 3) → ℂ
     exact h1
   refine ⟨j₀, ?_⟩
   conv_lhs => rw [hψ_eq]
-  exact proj_smul hnorm _
+  exact pureProj_smul_of_star_mul_self hnorm _
 
 /-- **Classification of single-qutrit pure stabilizer states**: every `ρ ∈ pureStab 3 Unit` is
-one of the 12 MUB projectors `proj (mubVec m j)`. -/
+one of the 12 MUB projectors `pureProj (mubVec m j)`. -/
 theorem exists_mub_of_mem_pureStab_qutrit {ρ : Op 3 Unit} (hρ : ρ ∈ pureStab 3 Unit) :
-    ∃ (m : Fin 4) (j : ZMod 3), ρ = proj (mubVec m j) := by
+    ∃ (m : Fin 4) (j : ZMod 3), ρ = pureProj (mubVec m j) := by
   obtain ⟨U, hU, rfl⟩ := hρ
   set ψ := U *ᵥ Pi.single (0 : Unit → ZMod 3) (1 : ℂ)
-  have hproj : U * zeroState 3 Unit * Uᴴ = proj ψ := by
-    rw [zeroState_eq_proj, ← proj_mulVec_eq]
+  have hproj : U * zeroState 3 Unit * Uᴴ = pureProj ψ := by
+    rw [zeroState_eq_pureProj, ← pureProj_mulVec_rect]
   have hψ1 : star ψ ⬝ᵥ ψ = 1 := by
     simp only [ψ]
     rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, hU.conjTranspose_mul_self, one_mulVec]
@@ -1792,26 +1793,26 @@ theorem exists_mub_of_mem_pureStab_qutrit {ρ : Op 3 Unit} (hρ : ρ ∈ pureSta
     rcases zmod_three_cases (w.2 ()) with hb | hb | hb <;>
     rw [ha, hb] at hweyl_ψ hneg_ψ hw0
   · exfalso; exact hw0 (by ext u <;> cases u <;> rfl)
-  · obtain ⟨j, hj⟩ := proj_eq_of_eigen_mub (m := 0) hψ1 hweyl_ψ; exact ⟨0, j, hj⟩
+  · obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 0) hψ1 hweyl_ψ; exact ⟨0, j, hj⟩
   · have hneg' : lab1 (-(0 : ZMod 3)) (-(2 : ZMod 3)) = mubOp 0 := by
       ext u <;> cases u <;> decide
     rw [hneg'] at hneg_ψ
-    obtain ⟨j, hj⟩ := proj_eq_of_eigen_mub (m := 0) hψ1 hneg_ψ; exact ⟨0, j, hj⟩
-  · obtain ⟨j, hj⟩ := proj_eq_of_eigen_mub (m := 1) hψ1 hweyl_ψ; exact ⟨1, j, hj⟩
-  · obtain ⟨j, hj⟩ := proj_eq_of_eigen_mub (m := 3) hψ1 hweyl_ψ; exact ⟨3, j, hj⟩
-  · obtain ⟨j, hj⟩ := proj_eq_of_eigen_mub (m := 2) hψ1 hweyl_ψ; exact ⟨2, j, hj⟩
+    obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 0) hψ1 hneg_ψ; exact ⟨0, j, hj⟩
+  · obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 1) hψ1 hweyl_ψ; exact ⟨1, j, hj⟩
+  · obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 3) hψ1 hweyl_ψ; exact ⟨3, j, hj⟩
+  · obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 2) hψ1 hweyl_ψ; exact ⟨2, j, hj⟩
   · have hneg' : lab1 (-(2 : ZMod 3)) (-(0 : ZMod 3)) = mubOp 1 := by
       ext u <;> cases u <;> decide
     rw [hneg'] at hneg_ψ
-    obtain ⟨j, hj⟩ := proj_eq_of_eigen_mub (m := 1) hψ1 hneg_ψ; exact ⟨1, j, hj⟩
+    obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 1) hψ1 hneg_ψ; exact ⟨1, j, hj⟩
   · have hneg' : lab1 (-(2 : ZMod 3)) (-(1 : ZMod 3)) = mubOp 2 := by
       ext u <;> cases u <;> decide
     rw [hneg'] at hneg_ψ
-    obtain ⟨j, hj⟩ := proj_eq_of_eigen_mub (m := 2) hψ1 hneg_ψ; exact ⟨2, j, hj⟩
+    obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 2) hψ1 hneg_ψ; exact ⟨2, j, hj⟩
   · have hneg' : lab1 (-(2 : ZMod 3)) (-(2 : ZMod 3)) = mubOp 3 := by
       ext u <;> cases u <;> decide
     rw [hneg'] at hneg_ψ
-    obtain ⟨j, hj⟩ := proj_eq_of_eigen_mub (m := 3) hψ1 hneg_ψ; exact ⟨3, j, hj⟩
+    obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 3) hψ1 hneg_ψ; exact ⟨3, j, hj⟩
 
 /-! #### Explicit MUB overlaps and the facet witness separating `rhoQutritBound` from `STAB_1` -/
 
@@ -1850,7 +1851,7 @@ private theorem gauss_sum_sq_three {α : ZMod 3} (hα : α ≠ 0) (β : ZMod 3) 
   simp_rw [hinner]
   simp
 
-private theorem trace_proj_single_quad (j₁ c j₂ : ZMod 3) :
+private theorem trace_pureProj_single_quad (j₁ c j₂ : ZMod 3) :
     star (star (Pi.single (k j₁) (1 : ℂ)) ⬝ᵥ quadVec c j₂) *
       (star (Pi.single (k j₁) (1 : ℂ)) ⬝ᵥ quadVec c j₂) = 1 / 3 := by
   have hfn : fnorm 3 Unit * fnorm 3 Unit = (3 : ℂ)⁻¹ := by
@@ -1869,7 +1870,7 @@ private theorem trace_proj_single_quad (j₁ c j₂ : ZMod 3) :
     _ = (3 : ℂ)⁻¹ * 1 := by rw [hfn, star_chi_mul_chi]
     _ = 1 / 3 := by norm_num
 
-private theorem trace_proj_quad_single (c j₁ j₂ : ZMod 3) :
+private theorem trace_pureProj_quad_single (c j₁ j₂ : ZMod 3) :
     star (star (quadVec c j₁) ⬝ᵥ Pi.single (k j₂) (1 : ℂ)) *
       (star (quadVec c j₁) ⬝ᵥ Pi.single (k j₂) (1 : ℂ)) = 1 / 3 := by
   have hfn : fnorm 3 Unit * fnorm 3 Unit = (3 : ℂ)⁻¹ := by
@@ -1888,7 +1889,7 @@ private theorem trace_proj_quad_single (c j₁ j₂ : ZMod 3) :
     _ = (3 : ℂ)⁻¹ * 1 := by rw [hfn, star_chi_mul_chi]
     _ = 1 / 3 := by norm_num
 
-private theorem trace_proj_quad_quad (c₁ c₂ j₁ j₂ : ZMod 3) :
+private theorem trace_pureProj_quad_quad (c₁ c₂ j₁ j₂ : ZMod 3) :
     star (star (quadVec c₁ j₁) ⬝ᵥ quadVec c₂ j₂) *
       (star (quadVec c₁ j₁) ⬝ᵥ quadVec c₂ j₂) =
       if c₁ = c₂ then (if j₁ = j₂ then 1 else 0) else 1 / 3 := by
@@ -1930,12 +1931,12 @@ private theorem trace_proj_quad_quad (c₁ c₂ j₁ j₂ : ZMod 3) :
       _ = 1 / 3 := by norm_num
 
 /-- Mutual unbiasedness of the 4 single-qutrit stabilizer bases. -/
-theorem trace_proj_mubVec (m₁ m₂ : Fin 4) (j₁ j₂ : ZMod 3) :
-    (proj (mubVec m₁ j₁) * proj (mubVec m₂ j₂)).trace =
+theorem trace_pureProj_mubVec (m₁ m₂ : Fin 4) (j₁ j₂ : ZMod 3) :
+    (pureProj (mubVec m₁ j₁) * pureProj (mubVec m₂ j₂)).trace =
       if m₁ = m₂ then (if j₁ = j₂ then 1 else 0) else 1 / 3 := by
-  have htr : (proj (mubVec m₁ j₁) * proj (mubVec m₂ j₂)).trace =
+  have htr : (pureProj (mubVec m₁ j₁) * pureProj (mubVec m₂ j₂)).trace =
       star (star (mubVec m₁ j₁) ⬝ᵥ mubVec m₂ j₂) * (star (mubVec m₁ j₁) ⬝ᵥ mubVec m₂ j₂) := by
-    rw [trace_mul_proj, proj_mulVec, dotProduct_smul, smul_eq_mul, mul_comm]
+    rw [trace_mul_pureProj, pureProj_mulVec, dotProduct_smul, smul_eq_mul, mul_comm]
     congr 1
     rw [star_dotProduct, dotProduct_comm]
   rw [htr]
@@ -1949,26 +1950,26 @@ theorem trace_proj_mubVec (m₁ m₂ : Fin 4) (j₁ j₂ : ZMod 3) :
       · intro s _ hs; simp [hs]
       · simp
     rw [hdot]; split_ifs <;> simp
-  · exact trace_proj_single_quad j₁ 0 j₂
-  · exact trace_proj_single_quad j₁ 1 j₂
-  · exact trace_proj_single_quad j₁ 2 j₂
-  · exact trace_proj_quad_single 0 j₁ j₂
-  · simpa using trace_proj_quad_quad 0 0 j₁ j₂
-  · simpa [show (0 : ZMod 3) ≠ 1 by decide] using trace_proj_quad_quad 0 1 j₁ j₂
-  · simpa [show (0 : ZMod 3) ≠ 2 by decide] using trace_proj_quad_quad 0 2 j₁ j₂
-  · exact trace_proj_quad_single 1 j₁ j₂
-  · simpa [show (1 : ZMod 3) ≠ 0 by decide] using trace_proj_quad_quad 1 0 j₁ j₂
-  · simpa using trace_proj_quad_quad 1 1 j₁ j₂
-  · simpa [show (1 : ZMod 3) ≠ 2 by decide] using trace_proj_quad_quad 1 2 j₁ j₂
-  · exact trace_proj_quad_single 2 j₁ j₂
-  · simpa [show (2 : ZMod 3) ≠ 0 by decide] using trace_proj_quad_quad 2 0 j₁ j₂
-  · simpa [show (2 : ZMod 3) ≠ 1 by decide] using trace_proj_quad_quad 2 1 j₁ j₂
-  · simpa using trace_proj_quad_quad 2 2 j₁ j₂
+  · exact trace_pureProj_single_quad j₁ 0 j₂
+  · exact trace_pureProj_single_quad j₁ 1 j₂
+  · exact trace_pureProj_single_quad j₁ 2 j₂
+  · exact trace_pureProj_quad_single 0 j₁ j₂
+  · simpa using trace_pureProj_quad_quad 0 0 j₁ j₂
+  · simpa [show (0 : ZMod 3) ≠ 1 by decide] using trace_pureProj_quad_quad 0 1 j₁ j₂
+  · simpa [show (0 : ZMod 3) ≠ 2 by decide] using trace_pureProj_quad_quad 0 2 j₁ j₂
+  · exact trace_pureProj_quad_single 1 j₁ j₂
+  · simpa [show (1 : ZMod 3) ≠ 0 by decide] using trace_pureProj_quad_quad 1 0 j₁ j₂
+  · simpa using trace_pureProj_quad_quad 1 1 j₁ j₂
+  · simpa [show (1 : ZMod 3) ≠ 2 by decide] using trace_pureProj_quad_quad 1 2 j₁ j₂
+  · exact trace_pureProj_quad_single 2 j₁ j₂
+  · simpa [show (2 : ZMod 3) ≠ 0 by decide] using trace_pureProj_quad_quad 2 0 j₁ j₂
+  · simpa [show (2 : ZMod 3) ≠ 1 by decide] using trace_pureProj_quad_quad 2 1 j₁ j₂
+  · simpa using trace_pureProj_quad_quad 2 2 j₁ j₂
 
 /-- The explicit non-Wigner facet witness of `STAB_1^{(3)}`:
 `H = Π_{0, 2} + Π_{1, 2} + Π_{2, 0} + Π_{3, 2} - I`. -/
 noncomputable def qutritWitness : Op 3 Unit :=
-  proj (mubVec 0 2) + proj (mubVec 1 2) + proj (mubVec 2 0) + proj (mubVec 3 2) - 1
+  pureProj (mubVec 0 2) + pureProj (mubVec 1 2) + pureProj (mubVec 2 0) + pureProj (mubVec 3 2) - 1
 
 /-- `qutritWitness` has nonnegative expectation on every single-qutrit stabilizer state. -/
 theorem qutritWitness_trace_nonneg_of_mem_stabSet {ρ : Op 3 Unit} (hρ : ρ ∈ stabSet 3 Unit) :
@@ -1982,12 +1983,12 @@ theorem qutritWitness_trace_nonneg_of_mem_stabSet {ρ : Op 3 Unit} (hρ : ρ ∈
   refine convexHull_min ?_ hconv hρ
   intro P hP
   obtain ⟨m, j, rfl⟩ := exists_mub_of_mem_pureStab_qutrit hP
-  change 0 ≤ ((qutritWitness * proj (mubVec m j)).trace).re
-  have htr1 : (proj (mubVec m j)).trace = 1 := by
+  change 0 ≤ ((qutritWitness * pureProj (mubVec m j)).trace).re
+  have htr1 : (pureProj (mubVec m j)).trace = 1 := by
     rw [← mub_unit m j]
-    simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+    simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
   simp only [qutritWitness, Matrix.sub_mul, Matrix.add_mul, Matrix.one_mul, Matrix.trace_sub,
-    Matrix.trace_add, trace_proj_mubVec, htr1]
+    Matrix.trace_add, trace_pureProj_mubVec, htr1]
   have h10 : (1 : ZMod 3) ≠ 0 := by decide
   have h20 : (2 : ZMod 3) ≠ 0 := by decide
   have h21 : (2 : ZMod 3) ≠ 1 := by decide
@@ -2043,8 +2044,8 @@ theorem qutritWitness_trace_rhoQutritBound :
     linear_combination (1 / 10 : ℂ) *
       (4 * (star a * a) + 4 * (star b * b) + 2 * (star c * c) +
         Complex.I * (star a * c - star c * a - star b * c + star c * b)) * hfn
-  have h0 : (proj (mubVec 0 2) * rhoQutritBound).trace = 2 / 10 := by
-    rw [Matrix.trace_mul_comm, trace_mul_proj]
+  have h0 : (pureProj (mubVec 0 2) * rhoQutritBound).trace = 2 / 10 := by
+    rw [Matrix.trace_mul_comm, trace_mul_pureProj]
     rw [dotProduct, sum_k, sum_zmod_three]
     simp [mubVec, mulVec, dotProduct, Pi.single_apply, k_inj,
       rhoQutritBound_apply, h10, h20, h21, Ne.symm h10, Ne.symm h20, Ne.symm h21]
@@ -2088,19 +2089,19 @@ theorem qutritWitness_trace_rhoQutritBound :
     rw [← chi_add]; rfl
   have hsq2 : chi (2 : ZMod 3) * chi (2 : ZMod 3) = chi (1 : ZMod 3) := by
     rw [← chi_add]; congr 1
-  have h1 : (proj (mubVec 1 2) * rhoQutritBound).trace =
+  have h1 : (pureProj (mubVec 1 2) * rhoQutritBound).trace =
       (1 / 30 : ℂ) * (10 + 2 * (Complex.I * (chi (1 : ZMod 3) - chi (2 : ZMod 3)))) := by
-    rw [Matrix.trace_mul_comm, trace_mul_proj, h1_vec, hquad_exp]
+    rw [Matrix.trace_mul_comm, trace_mul_pureProj, h1_vec, hquad_exp]
     rw [star_one, hs1, hs2, mul_one, one_mul, hmul, hmul', hsq1, hsq2]
     ring
-  have h2 : (proj (mubVec 2 0) * rhoQutritBound).trace =
+  have h2 : (pureProj (mubVec 2 0) * rhoQutritBound).trace =
       (1 / 30 : ℂ) * (10 + Complex.I * (chi (1 : ZMod 3) - chi (2 : ZMod 3))) := by
-    rw [Matrix.trace_mul_comm, trace_mul_proj, h2_vec, hquad_exp]
+    rw [Matrix.trace_mul_comm, trace_mul_pureProj, h2_vec, hquad_exp]
     rw [star_one, hs1, mul_one, one_mul, hmul]
     ring
-  have h3 : (proj (mubVec 3 2) * rhoQutritBound).trace =
+  have h3 : (pureProj (mubVec 3 2) * rhoQutritBound).trace =
       (1 / 30 : ℂ) * (10 + Complex.I * (chi (1 : ZMod 3) - chi (2 : ZMod 3))) := by
-    rw [Matrix.trace_mul_comm, trace_mul_proj, h3_vec, hquad_exp]
+    rw [Matrix.trace_mul_comm, trace_mul_pureProj, h3_vec, hquad_exp]
     rw [star_one, hs1, mul_one, one_mul, hmul]
     ring
   have hdiff : Complex.I * (chi (1 : ZMod 3) - chi (2 : ZMod 3)) = -((Real.sqrt 3 : ℝ) : ℂ) := by
@@ -2230,7 +2231,7 @@ theorem qutrit_bound_magic_every_n {ι : Type} [Fintype ι] [DecidableEq ι] [No
       rhoQutritBoundAll ι ∉ stabSet 3 ι ∧
       (∀ u : Lab 3 ι, 0 ≤ wigner (rhoQutritBoundAll ι) u) ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (ψ : (κ → ZMod 3) → ℂ),
-        star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab 3 κ →
+        star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab 3 κ →
         ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op 3 κ, Reach (rhoQutritBoundAll ι) κ X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re :=
   ⟨isState_rhoQutritBoundAll,
@@ -2249,8 +2250,8 @@ theorem qutrit_bound_magic_exact_every_n {ι : Type} [Fintype ι] [DecidableEq �
       (∀ u : Lab 3 ι, 0 ≤ wigner (rhoQutritBoundAll ι) u) ∧
       ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (X : Op 3 κ),
         Reach (rhoQutritBoundAll ι) κ X →
-        ∀ ψ : (κ → ZMod 3) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab 3 κ →
-          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • proj ψ := by
+        ∀ ψ : (κ → ZMod 3) → ℂ, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab 3 κ →
+          ∀ c : ℝ, 0 < c → X ≠ (c : ℂ) • pureProj ψ := by
   refine ⟨isState_rhoQutritBoundAll, rhoQutritBoundAll_not_mem_stabSet,
     fun u => wigner_nonneg_of_mem_boundSet_three rhoQutritBoundAll_mem_boundSet u,
     fun κ _ _ X hX ψ hψ hns c hc hEq => ?_⟩
@@ -2258,10 +2259,10 @@ theorem qutrit_bound_magic_exact_every_n {ι : Type} [Fintype ι] [DecidableEq �
     Reach.exists_fidelity_gap_of_not_pureStab (by decide) (by decide)
       (rhoQutritBoundAll_mem_boundSet (ι := ι)) hψ hns
   have hle := hgap X hX
-  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul,
+  rw [hEq, smul_mulVec, dotProduct_smul, pureProj_mulVec, hψ, one_smul, smul_eq_mul,
     hψ, mul_one, Complex.ofReal_re, trace_smul] at hle
-  have htr : (proj ψ).trace = 1 := by
-    rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr : (pureProj ψ).trace = 1 := by
+    rw [← hψ]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
   rw [htr, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
   nlinarith
 
@@ -2489,19 +2490,19 @@ theorem phasePoint_mul_self (u : Lab d ι) : phasePoint u * phasePoint u = 1 := 
     ← Matrix.mul_assoc parity parity, parity_mul_self, Matrix.one_mul, weyl_mul_conjTranspose]
 
 /-- **Quantitative fidelity ceiling against any Wigner-negative pure target**: if `X` is positive
-semidefinite with `0 ≤ (wigner X u).re`, and `ψ` is a unit vector with `(wigner (proj ψ) u).re < 0`,
-then setting `λ = -d^|κ| (wigner (proj ψ) u).re > 0` gives
+semidefinite with `0 ≤ (wigner X u).re`, and `ψ` is a unit vector with
+`(wigner (pureProj ψ) u).re < 0`, then setting `λ = -d^|κ| (wigner (pureProj ψ) u).re > 0` gives
 `Re ⟨ψ|X|ψ⟩ ≤ (1 - λ² / (λ² + 2λ + 4)) Tr X`. -/
 theorem re_fidelity_le_of_wigner_nonneg_of_wigner_neg {X : Op d κ} (hX : X.PosSemidef)
     {u : Lab d κ} (hW : 0 ≤ (wigner X u).re) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hneg : (wigner (proj ψ) u).re < 0) :
-    let lam : ℝ := -((d : ℝ) ^ Fintype.card κ * (wigner (proj ψ) u).re)
+    (hneg : (wigner (pureProj ψ) u).re < 0) :
+    let lam : ℝ := -((d : ℝ) ^ Fintype.card κ * (wigner (pureProj ψ) u).re)
     (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - lam ^ 2 / (lam ^ 2 + 2 * lam + 4)) * X.trace.re := by
   intro lam
   have hd_pos : (0 : ℝ) < (d : ℝ) ^ Fintype.card κ :=
     pow_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne d))) _
   have hlam : 0 < lam := by
-    have hmul : (d : ℝ) ^ Fintype.card κ * (wigner (proj ψ) u).re < 0 :=
+    have hmul : (d : ℝ) ^ Fintype.card κ * (wigner (pureProj ψ) u).re < 0 :=
       mul_neg_of_pos_of_neg hd_pos hneg
     linarith
   have hdC : (d : ℂ) ^ Fintype.card κ = (((d : ℝ) ^ Fintype.card κ : ℝ) : ℂ) := by
@@ -2513,8 +2514,8 @@ theorem re_fidelity_le_of_wigner_nonneg_of_wigner_neg {X : Op d κ} (hX : X.PosS
   have hAX_nonneg : 0 ≤ (phasePoint u * X).trace.re := by
     rw [hA_tr]; exact mul_nonneg hd_pos.le hW
   have hAψ_re : (star ψ ⬝ᵥ phasePoint u *ᵥ ψ).re = -lam := by
-    have h1 := hA_tr (proj ψ)
-    rw [trace_mul_proj] at h1
+    have h1 := hA_tr (pureProj ψ)
+    rw [trace_mul_pureProj] at h1
     rw [h1]
     simp only [lam, neg_neg]
   have hA_herm : ∀ x y : (κ → ZMod d) → ℂ,
@@ -2636,12 +2637,12 @@ theorem re_fidelity_le_of_wigner_nonneg_of_wigner_neg {X : Op d κ} (hX : X.PosS
       ∑ j : Fin m, (star (v j) ⬝ᵥ phasePoint u *ᵥ v j).re := by
     rw [Matrix.mul_sum, Matrix.trace_sum, Complex.re_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← proj, trace_mul_proj]
+    rw [← pureProj, trace_mul_pureProj]
   have hsum_fid : (star ψ ⬝ᵥ (∑ j : Fin m, vecMulVec (v j) (star (v j))) *ᵥ ψ).re =
       ∑ j : Fin m, ‖star ψ ⬝ᵥ v j‖ ^ 2 := by
     rw [Matrix.sum_mulVec, dotProduct_sum, Complex.re_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← proj, proj_mulVec, dotProduct_smul, smul_eq_mul]
+    rw [← pureProj, pureProj_mulVec, dotProduct_smul, smul_eq_mul]
     rw [hstar_dot (v j) ψ, mul_comm, Complex.star_def, Complex.mul_conj',
       ← Complex.ofReal_pow, Complex.ofReal_re]
   have hsum_tr : (∑ j : Fin m, vecMulVec (v j) (star (v j))).trace.re =
@@ -2675,15 +2676,15 @@ theorem re_fidelity_le_of_wigner_nonneg_of_wigner_neg {X : Op d κ} (hX : X.PosS
 /-- **Quantitative VFGE Theorem 2 fidelity ceiling** (Veitch–Ferrie–Gross–Emerson, New J. Phys.
 14, 113011 (2012), arXiv:1201.1256, Theorem 2): for every odd `d` (prime or composite), every
 positive semidefinite Wigner-positive input `ρ₀`, every finite register `κ`, every pure target
-`ψ` with `(wigner (proj ψ) u).re < 0`, and every operator `X` produced by stabilizer operations
+`ψ` with `(wigner (pureProj ψ) u).re < 0`, and every operator `X` produced by stabilizer operations
 from copies of `ρ₀`,
-`Re ⟨ψ|X|ψ⟩ ≤ (1 - λ² / (λ² + 2λ + 4)) Tr X` where `λ = -d^|κ| (wigner (proj ψ) u).re > 0`. -/
+`Re ⟨ψ|X|ψ⟩ ≤ (1 - λ² / (λ² + 2λ + 4)) Tr X` where `λ = -d^|κ| (wigner (pureProj ψ) u).re > 0`. -/
 theorem Reach.re_fidelity_le_of_wigner_neg (hodd : Odd d) {ι₀ : Type} [Fintype ι₀]
     [DecidableEq ι₀] {ρ₀ : Op d ι₀} (hρ₀ : ρ₀.PosSemidef)
     (h₀ : ∀ u : Lab d ι₀, 0 ≤ wigner ρ₀ u) {κ : Type} [Fintype κ] [DecidableEq κ]
     {X : Op d κ} (hX : Reach ρ₀ κ X) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    {u : Lab d κ} (hneg : (wigner (proj ψ) u).re < 0) :
-    let lam : ℝ := -((d : ℝ) ^ Fintype.card κ * (wigner (proj ψ) u).re)
+    {u : Lab d κ} (hneg : (wigner (pureProj ψ) u).re < 0) :
+    let lam : ℝ := -((d : ℝ) ^ Fintype.card κ * (wigner (pureProj ψ) u).re)
     (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - lam ^ 2 / (lam ^ 2 + 2 * lam + 4)) * X.trace.re :=
   re_fidelity_le_of_wigner_nonneg_of_wigner_neg (hX.posSemidef hρ₀)
     (Complex.le_def.1 (hX.wigner_nonneg hodd h₀ u)).1 hψ hneg
@@ -2695,14 +2696,14 @@ theorem Reach.exists_fidelity_gap_of_wigner_neg (hodd : Odd d) {ι₀ : Type} [F
     [DecidableEq ι₀] {ρ₀ : Op d ι₀} (hρ₀ : ρ₀.PosSemidef)
     (h₀ : ∀ u : Lab d ι₀, 0 ≤ wigner ρ₀ u) {κ : Type} [Fintype κ] [DecidableEq κ]
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    {u : Lab d κ} (hneg : (wigner (proj ψ) u).re < 0) :
+    {u : Lab d κ} (hneg : (wigner (pureProj ψ) u).re < 0) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach ρ₀ κ X →
       (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
-  let lam : ℝ := -((d : ℝ) ^ Fintype.card κ * (wigner (proj ψ) u).re)
+  let lam : ℝ := -((d : ℝ) ^ Fintype.card κ * (wigner (pureProj ψ) u).re)
   have hd_pos : (0 : ℝ) < (d : ℝ) ^ Fintype.card κ :=
     pow_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne d))) _
   have hlam : 0 < lam := by
-    have hmul : (d : ℝ) ^ Fintype.card κ * (wigner (proj ψ) u).re < 0 :=
+    have hmul : (d : ℝ) ^ Fintype.card κ * (wigner (pureProj ψ) u).re < 0 :=
       mul_neg_of_pos_of_neg hd_pos hneg
     linarith
   refine ⟨lam ^ 2 / (lam ^ 2 + 2 * lam + 4), by positivity, fun X hX =>
@@ -2732,12 +2733,12 @@ theorem wigner_im_eq_zero_of_isHermitian {ρ : Op d κ} (hρ : ρ.IsHermitian) (
     push_cast; rfl
   rw [wigner, hdC, div_eq_mul_inv, ← Complex.ofReal_inv, Complex.im_mul_ofReal, him, zero_mul]
 
-/-- For a pure state `|ψ⟩⟨ψ|`, `0 ≤ wigner (proj ψ) u` (in `ComplexOrder`) is equivalent to
-`0 ≤ (wigner (proj ψ) u).re`. -/
-theorem wigner_proj_nonneg_iff (ψ : (κ → ZMod d) → ℂ) (u : Lab d κ) :
-    0 ≤ wigner (proj ψ) u ↔ 0 ≤ (wigner (proj ψ) u).re := by
+/-- For a pure state `|ψ⟩⟨ψ|`, `0 ≤ wigner (pureProj ψ) u` (in `ComplexOrder`) is equivalent to
+`0 ≤ (wigner (pureProj ψ) u).re`. -/
+theorem wigner_pureProj_nonneg_iff (ψ : (κ → ZMod d) → ℂ) (u : Lab d κ) :
+    0 ≤ wigner (pureProj ψ) u ↔ 0 ≤ (wigner (pureProj ψ) u).re := by
   rw [Complex.le_def]
-  simp [wigner_im_eq_zero_of_isHermitian (isHermitian_proj ψ) u]
+  simp [wigner_im_eq_zero_of_isHermitian (isHermitian_pureProj ψ) u]
 
 /-- Explicit matrix entries of Gross's phase-point operator `A_{(q, p)}`. -/
 private theorem phasePoint_apply (q p t s : κ → ZMod d) :
@@ -2774,11 +2775,11 @@ private theorem phasePoint_apply (q p t s : κ → ZMod d) :
   · simp
 
 /-- Explicit Fourier representation of `d^|κ| W_ψ(q, p)` for a pure state `|ψ⟩`. -/
-private theorem wigner_proj_eq (ψ : (κ → ZMod d) → ℂ) (q p : κ → ZMod d) :
-    ((d : ℂ) ^ Fintype.card κ) * wigner (proj ψ) (q, p) =
+private theorem wigner_pureProj_eq (ψ : (κ → ZMod d) → ℂ) (q p : κ → ZMod d) :
+    ((d : ℂ) ^ Fintype.card κ) * wigner (pureProj ψ) (q, p) =
       ∑ x : κ → ZMod d, chi (p ⬝ᵥ ((2 : ZMod d) • x)) * star (ψ (q + x)) * ψ (q - x) := by
   have hd : ((d : ℂ) ^ Fintype.card κ) ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne d))
-  rw [wigner, mul_div_cancel₀ _ hd, trace_mul_proj, dotProduct]
+  rw [wigner, mul_div_cancel₀ _ hd, trace_mul_pureProj, dotProduct]
   have hterm : ∀ t : κ → ZMod d,
       star (ψ t) * (phasePoint (q, p) *ᵥ ψ) t =
         chi (p ⬝ᵥ ((2 : ZMod d) • (t - q))) * star (ψ t) * ψ ((2 : ZMod d) • q - t) := fun t => by
@@ -2799,9 +2800,9 @@ private theorem wigner_proj_eq (ψ : (κ → ZMod d) → ℂ) (q p : κ → ZMod
   simp only [Equiv.subRight_apply, h1, h2]
 
 /-- Fourier inversion of the pure-state discrete Wigner function over momentum `p` (odd `d`). -/
-private theorem fourier_wigner_proj (hodd : Odd d) (ψ : (κ → ZMod d) → ℂ) (q x : κ → ZMod d) :
+private theorem fourier_wigner_pureProj (hodd : Odd d) (ψ : (κ → ZMod d) → ℂ) (q x : κ → ZMod d) :
     star (ψ (q + x)) * ψ (q - x) =
-      ∑ p : κ → ZMod d, wigner (proj ψ) (q, p) * chi (-(p ⬝ᵥ ((2 : ZMod d) • x))) := by
+      ∑ p : κ → ZMod d, wigner (pureProj ψ) (q, p) * chi (-(p ⬝ᵥ ((2 : ZMod d) • x))) := by
   obtain ⟨u2, hu2⟩ := isUnit_two_of_odd hodd
   let inv2 : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
   have hinv2 : inv2 * (2 : ZMod d) = 1 := by
@@ -2810,14 +2811,15 @@ private theorem fourier_wigner_proj (hodd : Odd d) (ψ : (κ → ZMod d) → ℂ
     exact Units.inv_mul u2
   have hd : ((d : ℂ) ^ Fintype.card κ) ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne d))
   have hmul : ((d : ℂ) ^ Fintype.card κ) *
-        ∑ p : κ → ZMod d, wigner (proj ψ) (q, p) * chi (-(p ⬝ᵥ ((2 : ZMod d) • x))) =
+        ∑ p : κ → ZMod d, wigner (pureProj ψ) (q, p) * chi (-(p ⬝ᵥ ((2 : ZMod d) • x))) =
       ((d : ℂ) ^ Fintype.card κ) * (star (ψ (q + x)) * ψ (q - x)) := by
     rw [Finset.mul_sum]
     have hstep : ∀ p : κ → ZMod d,
-        ((d : ℂ) ^ Fintype.card κ) * (wigner (proj ψ) (q, p) * chi (-(p ⬝ᵥ ((2 : ZMod d) • x)))) =
+        ((d : ℂ) ^ Fintype.card κ) *
+            (wigner (pureProj ψ) (q, p) * chi (-(p ⬝ᵥ ((2 : ZMod d) • x)))) =
           ∑ y : κ → ZMod d,
             chi (p ⬝ᵥ ((2 : ZMod d) • (y - x))) * (star (ψ (q + y)) * ψ (q - y)) := fun p => by
-      rw [← mul_assoc, wigner_proj_eq, Finset.sum_mul]
+      rw [← mul_assoc, wigner_pureProj_eq, Finset.sum_mul]
       refine Finset.sum_congr rfl fun y _ => ?_
       have hre : chi (p ⬝ᵥ ((2 : ZMod d) • y)) * star (ψ (q + y)) * ψ (q - y) *
             chi (-(p ⬝ᵥ ((2 : ZMod d) • x))) =
@@ -2850,7 +2852,7 @@ private theorem fourier_wigner_proj (hodd : Odd d) (ψ : (κ → ZMod d) → ℂ
 /-- Midpoint log-concavity and subgroup + constant-modulus structure of the support of a pure
 state with nonnegative discrete Wigner function (odd `d`). -/
 private theorem wigner_nonneg_support_const (hodd : Odd d) {ψ : (κ → ZMod d) → ℂ}
-    (hW : ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) {s₀ : κ → ZMod d} (hs₀ : ψ s₀ ≠ 0)
+    (hW : ∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u) {s₀ : κ → ZMod d} (hs₀ : ψ s₀ ≠ 0)
     {u2 : (ZMod d)ˣ} (hu2 : (u2 : ZMod d) = 2) :
     let inv2 : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
     let H : Set (κ → ZMod d) := {a | ψ (s₀ + a) ≠ 0}
@@ -2861,15 +2863,15 @@ private theorem wigner_nonneg_support_const (hodd : Odd d) {ψ : (κ → ZMod d)
   let inv2 : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
   have hinv2 : inv2 * (2 : ZMod d) = 1 := by
     dsimp only [inv2]; rw [← hu2]; exact Units.inv_mul u2
-  let W : (κ → ZMod d) → (κ → ZMod d) → ℝ := fun q p => (wigner (proj ψ) (q, p)).re
+  let W : (κ → ZMod d) → (κ → ZMod d) → ℝ := fun q p => (wigner (pureProj ψ) (q, p)).re
   have hW_nonneg : ∀ q p, 0 ≤ W q p := fun q p => (Complex.le_def.1 (hW (q, p))).1
-  have hW_eq : ∀ q p, wigner (proj ψ) (q, p) = (W q p : ℂ) := fun q p => by
+  have hW_eq : ∀ q p, wigner (pureProj ψ) (q, p) = (W q p : ℂ) := fun q p => by
     apply Complex.ext
     · rfl
     · simp [(Complex.le_def.1 (hW (q, p))).2.symm]
   have hF : ∀ q x, star (ψ (q + x)) * ψ (q - x) =
       ∑ p : κ → ZMod d, (W q p : ℂ) * chi (-(p ⬝ᵥ ((2 : ZMod d) • x))) := fun q x => by
-    rw [fourier_wigner_proj hodd ψ q x]
+    rw [fourier_wigner_pureProj hodd ψ q x]
     exact Finset.sum_congr rfl fun p _ => by rw [hW_eq]
   have hnorm_chi : ∀ z : ZMod d, ‖chi z‖ = 1 := fun z => by
     have h2 : ‖chi z‖ ^ 2 = 1 := by
@@ -2999,22 +3001,22 @@ private theorem wigner_nonneg_support_const (hodd : Odd d) {ψ : (κ → ZMod d)
 /-- Equality in the Fourier triangle inequality forces `φ(a + b) / φ(a - b)` to be a character
 `chi (l ⬝ᵥ b)` on the support subgroup `H` for every `a ∈ H`. -/
 private theorem wigner_nonneg_diff_char (hodd : Odd d) {ψ : (κ → ZMod d) → ℂ}
-    (hW : ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) {s₀ : κ → ZMod d} (hs₀ : ψ s₀ ≠ 0)
+    (hW : ∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u) {s₀ : κ → ZMod d} (hs₀ : ψ s₀ ≠ 0)
     (hH_add : ∀ a, ψ (s₀ + a) ≠ 0 → ∀ b, ψ (s₀ + b) ≠ 0 → ψ (s₀ + (a + b)) ≠ 0)
     (hH_sub : ∀ a, ψ (s₀ + a) ≠ 0 → ∀ b, ψ (s₀ + b) ≠ 0 → ψ (s₀ + (a - b)) ≠ 0)
     (hconst : ∀ a, ψ (s₀ + a) ≠ 0 → ‖ψ (s₀ + a)‖ = ‖ψ s₀‖) :
     ∀ a, ψ (s₀ + a) ≠ 0 → ∃ l : κ → ZMod d,
       ∀ b, ψ (s₀ + b) ≠ 0 →
         (ψ (s₀ + (a + b)) / ψ s₀) * (ψ (s₀ + (a - b)) / ψ s₀)⁻¹ = chi (l ⬝ᵥ b) := by
-  let W : (κ → ZMod d) → (κ → ZMod d) → ℝ := fun q p => (wigner (proj ψ) (q, p)).re
+  let W : (κ → ZMod d) → (κ → ZMod d) → ℝ := fun q p => (wigner (pureProj ψ) (q, p)).re
   have hW_nonneg : ∀ q p, 0 ≤ W q p := fun q p => (Complex.le_def.1 (hW (q, p))).1
-  have hW_eq : ∀ q p, wigner (proj ψ) (q, p) = (W q p : ℂ) := fun q p => by
+  have hW_eq : ∀ q p, wigner (pureProj ψ) (q, p) = (W q p : ℂ) := fun q p => by
     apply Complex.ext
     · rfl
     · simp [(Complex.le_def.1 (hW (q, p))).2.symm]
   have hF : ∀ q x, star (ψ (q + x)) * ψ (q - x) =
       ∑ p : κ → ZMod d, (W q p : ℂ) * chi (-(p ⬝ᵥ ((2 : ZMod d) • x))) := fun q x => by
-    rw [fourier_wigner_proj hodd ψ q x]
+    rw [fourier_wigner_pureProj hodd ψ q x]
     exact Finset.sum_congr rfl fun p _ => by rw [hW_eq]
   have hnorm_chi : ∀ z : ZMod d, ‖chi z‖ = 1 := fun z => by
     have h2 : ‖chi z‖ ^ 2 = 1 := by
@@ -3239,8 +3241,8 @@ already a computational-basis stabilizer state or an eigenvector of a nontrivial
 `W_u` (`u ≠ 0`). Holds for **every odd `d`** (prime or composite) and **every finite register**. -/
 private theorem exists_weyl_eigen_or_basis_of_wigner_nonneg (hodd : Odd d)
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hW : ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) :
-    proj ψ ∈ pureStab d κ ∨ ∃ (u : Lab d κ) (lam : ℂ), u ≠ 0 ∧ weyl u *ᵥ ψ = lam • ψ := by
+    (hW : ∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u) :
+    pureProj ψ ∈ pureStab d κ ∨ ∃ (u : Lab d κ) (lam : ℂ), u ≠ 0 ∧ weyl u *ᵥ ψ = lam • ψ := by
   classical
   obtain ⟨u2, hu2⟩ := isUnit_two_of_odd hodd
   let inv2 : ZMod d := (u2⁻¹ : (ZMod d)ˣ)
@@ -3265,9 +3267,9 @@ private theorem exists_weyl_eigen_or_basis_of_wigner_nonneg (hodd : Odd d)
       · rfl
       · intro s _ hs; simp [hψ_zero s hs]
       · simp
-    have hproj_single : proj ψ = Matrix.single s₀ s₀ (1 : ℂ) := by
+    have hproj_single : pureProj ψ = Matrix.single s₀ s₀ (1 : ℂ) := by
       ext t s
-      simp only [proj, vecMulVec_apply, Matrix.single_apply]
+      simp only [pureProj, vecMulVec_apply, Matrix.single_apply]
       by_cases ht : t = s₀
       · by_cases hs : s = s₀
         · subst ht; subst hs; simp only [and_self, ↓reduceIte]; rw [mul_comm, Pi.star_apply, hnorm1]
@@ -3346,10 +3348,10 @@ private theorem exists_weyl_eigen_or_basis_of_wigner_nonneg (hodd : Odd d)
       rw [hψ_t0, hψ_tb0, mul_zero, mul_zero]
 
 /-- Strong-induction worker for Gross's discrete Hudson theorem. -/
-private theorem proj_mem_pureStab_of_wigner_nonneg_aux (hp : d.Prime) (hodd : Odd d) :
+private theorem pureProj_mem_pureStab_of_wigner_nonneg_aux (hp : d.Prime) (hodd : Odd d) :
     ∀ (n : ℕ) {κ : Type u} [Fintype κ] [DecidableEq κ], Fintype.card κ = n →
       ∀ {ψ : (κ → ZMod d) → ℂ}, star ψ ⬝ᵥ ψ = 1 →
-        (∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) → proj ψ ∈ pureStab d κ := by
+        (∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u) → pureProj ψ ∈ pureStab d κ := by
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -3374,21 +3376,21 @@ private theorem proj_mem_pureStab_of_wigner_nonneg_aux (hp : d.Prime) (hodd : Od
       let κ' := {j : κ // j ≠ i}
       let e := splitEquiv i
       let X : Op d (κ' ⊕ Unit) :=
-        relabelMat d e * (U * proj ψ * Uᴴ) * (relabelMat d e)ᴴ
-      have hX_eq : X = embed κ' (k x₀) * proj ψ' * (embed κ' (k x₀))ᴴ := by
-        change relabelMat d e * (U * proj ψ * Uᴴ) * (relabelMat d e)ᴴ = _
-        rw [← proj_mulVec_rect U ψ, ← proj_mulVec_rect (relabelMat d e) (U *ᵥ ψ), hfactor,
-          proj_mulVec_rect]
-      have hproj'_eq : (embed κ' (k x₀))ᴴ * X * embed κ' (k x₀) = proj ψ' := by
+        relabelMat d e * (U * pureProj ψ * Uᴴ) * (relabelMat d e)ᴴ
+      have hX_eq : X = embed κ' (k x₀) * pureProj ψ' * (embed κ' (k x₀))ᴴ := by
+        change relabelMat d e * (U * pureProj ψ * Uᴴ) * (relabelMat d e)ᴴ = _
+        rw [← pureProj_mulVec_rect U ψ, ← pureProj_mulVec_rect (relabelMat d e) (U *ᵥ ψ), hfactor,
+          pureProj_mulVec_rect]
+      have hproj'_eq : (embed κ' (k x₀))ᴴ * X * embed κ' (k x₀) = pureProj ψ' := by
         rw [hX_eq]
         simp only [← Matrix.mul_assoc, conjTranspose_embed_mul_embed, ↓reduceIte, Matrix.one_mul]
         simp only [Matrix.mul_assoc, conjTranspose_embed_mul_embed, ↓reduceIte, Matrix.mul_one]
       have hW_X : ∀ v : Lab d (κ' ⊕ Unit), 0 ≤ wigner X v := fun v => by
         rw [wigner_relabel]
-        obtain ⟨w, hw⟩ := wigner_conj_clifford hodd hU (proj ψ) (relabelLab e.symm v)
+        obtain ⟨w, hw⟩ := wigner_conj_clifford hodd hU (pureProj ψ) (relabelLab e.symm v)
         rw [hw]
         exact hW w
-      have hW_ψ' : ∀ u' : Lab d κ', 0 ≤ wigner (proj ψ') u' := fun u' => by
+      have hW_ψ' : ∀ u' : Lab d κ', 0 ≤ wigner (pureProj ψ') u' := fun u' => by
         rw [← hproj'_eq, wigner_measure hodd X (k x₀) u']
         exact Finset.sum_nonneg fun b _ => hW_X (joinLab u' (k x₀, b))
       exact hψ'ns (ih _ hlt rfl hψ'1 hW_ψ')
@@ -3398,29 +3400,29 @@ Veitch–Ferrie–Gross–Emerson, New J. Phys. 14, 113011 (2012), arXiv:1201.12
 every odd prime dimension `d`, every finite register `κ`, and every pure state `ψ`
 (`star ψ ⬝ᵥ ψ = 1`), `|ψ⟩⟨ψ|` is a pure stabilizer state if and only if its discrete Wigner
 function is nonnegative everywhere on phase space. -/
-theorem proj_mem_pureStab_iff_wigner_nonneg (hp : d.Prime) (hodd : Odd d)
+theorem pureProj_mem_pureStab_iff_wigner_nonneg (hp : d.Prime) (hodd : Odd d)
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ pureStab d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u :=
+    pureProj ψ ∈ pureStab d κ ↔ ∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u :=
   ⟨fun h u => wigner_nonneg_of_mem_stabSet hodd (subset_convexHull ℝ (pureStab d κ) h) u,
-    proj_mem_pureStab_of_wigner_nonneg_aux hp hodd (Fintype.card κ) rfl hψ⟩
+    pureProj_mem_pureStab_of_wigner_nonneg_aux hp hodd (Fintype.card κ) rfl hψ⟩
 
 /-- Real-part formulation of Gross's discrete Hudson theorem for every odd prime `d` and every
 finite register `κ`. -/
-theorem proj_mem_pureStab_iff_wigner_re_nonneg (hp : d.Prime) (hodd : Odd d)
+theorem pureProj_mem_pureStab_iff_wigner_re_nonneg (hp : d.Prime) (hodd : Odd d)
     {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
-    proj ψ ∈ pureStab d κ ↔ ∀ u : Lab d κ, 0 ≤ (wigner (proj ψ) u).re := by
-  rw [proj_mem_pureStab_iff_wigner_nonneg hp hodd hψ]
-  exact ⟨fun h u => (wigner_proj_nonneg_iff ψ u).1 (h u),
-    fun h u => (wigner_proj_nonneg_iff ψ u).2 (h u)⟩
+    pureProj ψ ∈ pureStab d κ ↔ ∀ u : Lab d κ, 0 ≤ (wigner (pureProj ψ) u).re := by
+  rw [pureProj_mem_pureStab_iff_wigner_nonneg hp hodd hψ]
+  exact ⟨fun h u => (wigner_pureProj_nonneg_iff ψ u).1 (h u),
+    fun h u => (wigner_pureProj_nonneg_iff ψ u).2 (h u)⟩
 
 /-- Every pure non-stabilizer state on any finite register in odd prime dimension `d` has a
 strictly negative discrete Wigner value at some phase-space point. -/
 theorem exists_wigner_neg_of_not_pureStab (hp : d.Prime) (hodd : Odd d)
-    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ) :
-    ∃ u : Lab d κ, (wigner (proj ψ) u).re < 0 := by
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab d κ) :
+    ∃ u : Lab d κ, (wigner (pureProj ψ) u).re < 0 := by
   by_contra h
   push Not at h
-  exact hns ((proj_mem_pureStab_iff_wigner_re_nonneg hp hodd hψ).2 h)
+  exact hns ((pureProj_mem_pureStab_iff_wigner_re_nonneg hp hodd hψ).2 h)
 
 /-- **Complete forward VFGE Theorem 2** (Veitch–Ferrie–Gross–Emerson, New J. Phys. 14, 113011
 (2012), arXiv:1201.1256, Theorem 2): for every odd prime `d`, every Wigner-positive state `ρ₀`
@@ -3431,7 +3433,7 @@ produced from any number of copies of `ρ₀` by stabilizer operations satisfies
 theorem Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg (hp : d.Prime) (hodd : Odd d)
     {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op d ι₀} (hρ₀ : ρ₀.PosSemidef)
     (h₀ : ∀ u : Lab d ι₀, 0 ≤ wigner ρ₀ u) {κ : Type} [Fintype κ] [DecidableEq κ]
-    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : proj ψ ∉ pureStab d κ) :
+    {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (hns : pureProj ψ ∉ pureStab d κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d κ, Reach ρ₀ κ X →
       (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   obtain ⟨u, hu⟩ := exists_wigner_neg_of_not_pureStab hp hodd hψ hns
@@ -3444,16 +3446,16 @@ theorem Reach.exact_not_distillable_of_wigner_nonneg (hp : d.Prime) (hodd : Odd 
     {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀ : Op d ι₀} (hρ₀ : ρ₀.PosSemidef)
     (h₀ : ∀ u : Lab d ι₀, 0 ≤ wigner ρ₀ u) {κ : Type} [Fintype κ] [DecidableEq κ]
     {X : Op d κ} (hX : Reach ρ₀ κ X) {ψ : (κ → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    (hns : proj ψ ∉ pureStab d κ) {c : ℝ} (hc : 0 < c) :
-    X ≠ (c : ℂ) • proj ψ := by
+    (hns : pureProj ψ ∉ pureStab d κ) {c : ℝ} (hc : 0 < c) :
+    X ≠ (c : ℂ) • pureProj ψ := by
   intro hEq
   obtain ⟨ε, hε, hgap⟩ :=
     Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg hp hodd hρ₀ h₀ hψ hns
   have hle := hgap X hX
-  rw [hEq, smul_mulVec, dotProduct_smul, proj_mulVec, hψ, one_smul, smul_eq_mul,
+  rw [hEq, smul_mulVec, dotProduct_smul, pureProj_mulVec, hψ, one_smul, smul_eq_mul,
     hψ, mul_one, Complex.ofReal_re, trace_smul] at hle
-  have htr : (proj ψ).trace = 1 := by
-    rw [← hψ]; simp [proj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
+  have htr : (pureProj ψ).trace = 1 := by
+    rw [← hψ]; simp [pureProj, Matrix.trace, vecMulVec_apply, dotProduct, mul_comm]
   rw [htr, smul_eq_mul, mul_one, Complex.ofReal_re] at hle
   nlinarith
 
@@ -3464,7 +3466,7 @@ register `κ`**): there exist a basepoint `s₀` with `ψ s₀ ≠ 0` and a map
 on which `‖ψ (s₀ + a)‖ = ‖ψ s₀‖` and `(ψ (s₀ + (x + z)) / ψ s₀)` obeys the quadratic-character
 cocycle identity. -/
 theorem exists_support_cocycle_of_wigner_nonneg (hodd : Odd d) {ψ : (κ → ZMod d) → ℂ}
-    (hψ : star ψ ⬝ᵥ ψ = 1) (hW : ∀ u : Lab d κ, 0 ≤ wigner (proj ψ) u) :
+    (hψ : star ψ ⬝ᵥ ψ = 1) (hW : ∀ u : Lab d κ, 0 ≤ wigner (pureProj ψ) u) :
     ∃ (s₀ : κ → ZMod d) (q : (κ → ZMod d) → (κ → ZMod d)),
       ψ s₀ ≠ 0 ∧
       (∀ a, ψ (s₀ + a) ≠ 0 → ∀ b, ψ (s₀ + b) ≠ 0 → ψ (s₀ + (a + b)) ≠ 0) ∧

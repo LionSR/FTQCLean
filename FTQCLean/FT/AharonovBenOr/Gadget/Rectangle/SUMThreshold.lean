@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.GuardedSUM
 import FTQCLean.FT.AharonovBenOr.Network.Release.Discard
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Substitution rule and threshold for the polynomial SUM
@@ -225,10 +226,8 @@ theorem repair_corrects (h : (hits c F).card = 0) :
 
 variable {m : ℕ} {G : Alphabet (fieldPorts p)}
 
-def slotSet (h : Fin m → Bool) : Finset (Fin m) := univ.filter fun i => h i = true
-
 theorem slot_hits {L : Type} [Fintype L] (e : L ↪ Fin m) (h : Fin m → Bool) :
-    (hits e (slotSet h)).card ≤ tally h := by
+    (hits e (Fintype.trueSet h)).card ≤ tally h := by
   rw [hits_card, tally_eq_filter_card]
   exact card_le_card inter_subset_left
 
@@ -239,7 +238,7 @@ structure RepairWiring (u : Stage G m Γi one one) (j : Bool)
     (e : f.NativeClock (withTurns w) ↪ Fin m) where
   install : Network.Hardware G (Fin m) → f.NativeStation (withTurns w)
   map_eq : ∀ h : Fin m → Bool, tally h ≤ 1 → ∀ a,
-    (Stage.singleRun u h a).map = (f.liveRepair hp e (slotSet h) (install a) j).map
+    (Stage.singleRun u h a).map = (f.liveRepair hp e (Fintype.trueSet h) (install a) j).map
 
 theorem repair_from_wiring {u : Stage G m Γi one one}
     {e : f.NativeClock (withTurns w) ↪ Fin m} {j : Bool}
@@ -473,18 +472,18 @@ structure SumWiring (u : Stage G m Γi two two)
   second : Network.Hardware G (Fin m) → f.NativeStation (withTurns w)
   map_eq : ∀ h : Fin m → Bool, tally h ≤ 1 → ∀ a,
     (u.run h a).map =
-      (f.protectedSUM hp e (slotSet h) (first a) (second a)).map
+      (f.protectedSUM hp e (Fintype.trueSet h) (first a) (second a)).map
 
 include hk in
 theorem sum_from_wiring {u : Stage G m Γi two two}
     {e : f.GuardClock (withTurns w) ↪ Fin m} (a : f.SumWiring hp u e)
     (hd : u.events.Nodup) (h : Fin m → Bool) (ht : tally h ≤ 1) :
     grouping (u.path h) ≤ f.sumContract := by
-  have he : u.path h ≤ f.nativeResponse hp e (slotSet h) := by
+  have he : u.path h ≤ f.nativeResponse hp e (Fintype.trueSet h) := by
     rw [u.path_eq_span_histories h hd]
     apply Submodule.span_le.mpr
     rintro _ ⟨d, i, rfl⟩
-    refine channel_span (U := f.nativeResponse hp e (slotSet h)) (a.map_eq h ht d) ?_ i
+    refine channel_span (U := f.nativeResponse hp e (Fintype.trueSet h)) (a.map_eq h ht d) ?_ i
     exact fun j => Submodule.subset_span ⟨a.first d, a.second d, j, rfl⟩
   rintro _ ⟨T, hT, rfl⟩
   exact f.native_local_rule hp e _ hk ((slot_hits e h).trans ht) (blocks_mem (he hT))

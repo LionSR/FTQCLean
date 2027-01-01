@@ -32,8 +32,8 @@ theorem seeds_count (r : ℕ) : Fintype.card (Seeds r) = 45 ^ r := by
   induction r with
   | zero => exact Fintype.card_unit
   | succ r ih =>
-    change Fintype.card (Retry × Label × Seeds r) = _
-    rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, label_card, ih, pow_succ]
+    change Fintype.card (Retry × QRM15Point × Seeds r) = _
+    rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, QRM15.card, ih, pow_succ]
     ring
 
 theorem ports_count (r : ℕ) :
@@ -44,9 +44,9 @@ theorem ports_count (r : ℕ) :
     rw [Fintype.card_eq_zero]
     norm_num
   | succ r ih =>
-    change Fintype.card (Retry × (Addr ⊕ Label × Ports r)) + _ ≤ _
+    change Fintype.card (Retry × (Addr ⊕ QRM15Point × Ports r)) + _ ≤ _
     rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_sum, addr_card, Fintype.card_prod,
-      label_card, pow_succ, ← mul_assoc]
+      QRM15.card, pow_succ, ← mul_assoc]
     omega
 
 end Tree

@@ -25,8 +25,8 @@ variable {A : Type*} [Fintype A] {μ : A → ℝ} {z : ℂ} {n : ℕ}
 
 omit [Fintype A] in
 theorem weight_cons (μ : A → ℝ) (a : A) (x : Fin n → A) :
-    weight μ (Fin.cons a x) = μ a * weight μ x := by
-  simp [weight,Fin.prod_univ_succ]
+    DiscreteEntropy.iid μ (Fin.cons a x) = μ a * DiscreteEntropy.iid μ x := by
+  simp [DiscreteEntropy.iid,Fin.prod_univ_succ]
 
 /-- Apply the same rotation independently on every coordinate. -/
 def turn (μ : A → ℝ) (z : ℂ) : (n : ℕ) → ((Fin n → A) → ℂ) → (Fin n → A) → ℂ
@@ -39,11 +39,11 @@ theorem turn_cons (f : (Fin (n + 1) → A) → ℂ) (a : A) (x : Fin n → A) :
   simp [turn]
 
 theorem turn_energy (ht : ∑ a, μ a = 1) (hz : ‖z‖ = 1) (f : (Fin n → A) → ℂ) :
-    ∑ x, weight μ x * ‖turn μ z n f x‖^2 = ∑ x, weight μ x * ‖f x‖^2 := by
+    ∑ x, DiscreteEntropy.iid μ x * ‖turn μ z n f x‖^2 = ∑ x, DiscreteEntropy.iid μ x * ‖f x‖^2 := by
   induction n with
   | zero => simp [turn]
   | succ n ih =>
-    rw [Fin.sum_univ_fun_cons, Fin.sum_univ_fun_cons (fun x => weight μ x * ‖f x‖^2)]
+    rw [Fin.sum_univ_fun_cons, Fin.sum_univ_fun_cons (fun x => DiscreteEntropy.iid μ x * ‖f x‖^2)]
     simp_rw [weight_cons,turn_cons]
     rw [sum_comm]
     simp_rw [show ∀ (a b c : ℝ), a*b*c = b*(a*c) from fun _ _ _ => by ring,← mul_sum,
@@ -62,13 +62,13 @@ def paired {n : ℕ} (x y : Fin n → A) := ∏ i, J.mass (x i) (y i)
 theorem paired_nonneg (x y : Fin n → A) : 0 ≤ paired J x y :=
   prod_nonneg fun _ _ => J.nonneg _ _
 
-theorem paired_left (x : Fin n → A) : ∑ y, paired J x y = weight μ x := by
-  unfold paired weight
+theorem paired_left (x : Fin n → A) : ∑ y, paired J x y = DiscreteEntropy.iid μ x := by
+  unfold paired DiscreteEntropy.iid
   rw [← Fintype.prod_sum (fun i b => J.mass (x i) b)]
   simp_rw [J.left]
 
-theorem paired_right (y : Fin n → A) : ∑ x, paired J x y = weight μ y := by
-  unfold paired weight
+theorem paired_right (y : Fin n → A) : ∑ x, paired J x y = DiscreteEntropy.iid μ y := by
+  unfold paired DiscreteEntropy.iid
   rw [← Fintype.prod_sum (fun i a => J.mass a (y i))]
   simp_rw [J.right]
 
@@ -101,7 +101,7 @@ theorem transfer_all (z : ℂ) (f : (Fin n → A) → ℂ) (y : Fin n → A) :
 /-- The complex contraction, in a form matched to a Gram matrix entry. -/
 theorem quadratic_bound (hz : ‖z‖ = 1) (f : (Fin n → A) → ℂ) :
     ‖∑ x, ∑ y, jointWeight J z x y * (f x * conj (f y))‖ ≤
-      ∑ x, weight μ x * ‖f x‖^2 := by
+      ∑ x, DiscreteEntropy.iid μ x * ‖f x‖^2 := by
   rw [sum_comm]
   simp_rw [← mul_assoc, ← sum_mul, transfer_all J, sum_mul]
   have hpoint (x y : Fin n → A) :
@@ -110,10 +110,11 @@ theorem quadratic_bound (hz : ‖z‖ = 1) (f : (Fin n → A) → ℂ) :
     rw [norm_mul,norm_mul,Complex.norm_conj,Complex.norm_real,Real.norm_eq_abs,
       abs_of_nonneg (paired_nonneg J _ _)]
     linarith only [mul_nonneg (paired_nonneg J x y) (sq_nonneg (‖turn μ z n f x‖ - ‖f y‖))]
-  have h₁ : ∑ y, ∑ x, paired J x y * ‖turn μ z n f x‖^2 = ∑ x, weight μ x * ‖f x‖^2 := by
+  have h₁ : ∑ y, ∑ x, paired J x y * ‖turn μ z n f x‖^2 = ∑ x,
+      DiscreteEntropy.iid μ x * ‖f x‖^2 := by
     rw [sum_comm]
     simp_rw [← sum_mul,paired_left,turn_energy J.total hz]
-  have h₂ : ∑ y, ∑ x, paired J x y * ‖f y‖^2 = ∑ y, weight μ y * ‖f y‖^2 := by
+  have h₂ : ∑ y, ∑ x, paired J x y * ‖f y‖^2 = ∑ y, DiscreteEntropy.iid μ y * ‖f y‖^2 := by
     simp_rw [← sum_mul,paired_right]
   refine le_trans (norm_sum_le _ _) (le_trans (sum_le_sum fun y _ =>
     (norm_sum_le _ _).trans (sum_le_sum fun x _ => hpoint x y)) ?_)
@@ -140,7 +141,7 @@ theorem eval_interpolant (z : ℂ) : (interpolant J v).eval z =
 
 /-- Uniform control on the unit circle, with no dimension or length factor. -/
 theorem circle (hz : ‖z‖ = 1) :
-    ‖(interpolant J v).eval z‖ ≤ ∑ x, weight μ x * ∑ i, ‖v x i‖^2 := by
+    ‖(interpolant J v).eval z‖ ≤ ∑ x, DiscreteEntropy.iid μ x * ∑ i, ‖v x i‖^2 := by
   rw [eval_interpolant]
   simp_rw [gram,mul_sum]
   conv_lhs =>
@@ -148,13 +149,14 @@ theorem circle (hz : ‖z‖ = 1) :
     arg 2
     ext x
     rw [sum_comm]
-  rw [sum_comm,sum_comm (f := fun x i => weight μ x * ‖v x i‖^2)]
+  rw [sum_comm,sum_comm (f := fun x i => DiscreteEntropy.iid μ x * ‖v x i‖^2)]
   exact (norm_sum_le _ _).trans (sum_le_sum fun i _ => quadratic_bound J hz (fun x => v x i))
 
 theorem origin : (interpolant J v).eval 0 =
-    (↑(∑ i, ‖∑ x, (weight μ x : ℂ) * v x i‖^2) : ℂ) := by
-  have he (x y : Fin n → A) : jointWeight J 0 x y = (weight μ x : ℂ) * weight μ y := by
-    simp [jointWeight,weight,kernel,prod_mul_distrib]
+    (↑(∑ i, ‖∑ x, (DiscreteEntropy.iid μ x : ℂ) * v x i‖^2) : ℂ) := by
+  have he (x y : Fin n → A) : jointWeight J 0 x y = (DiscreteEntropy.iid μ x : ℂ) *
+      DiscreteEntropy.iid μ y := by
+    simp [jointWeight,DiscreteEntropy.iid,kernel,prod_mul_distrib]
   rw [eval_interpolant,Complex.ofReal_sum]
   simp_rw [Complex.sq_norm,Complex.normSq_eq_conj_mul_self,map_sum,map_mul,Complex.conj_ofReal,
     sum_mul,mul_sum,he,gram,mul_sum]

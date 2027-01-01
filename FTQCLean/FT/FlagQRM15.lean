@@ -41,9 +41,6 @@ namespace FlagQRM15
 
 open FlagReedMuller (posL posL_injective ctrlL cs)
 
-/-- The qubits of `QRM15`: the nonzero vectors of `Fin 4 → ZMod 2`. -/
-abbrev Q : Type := {x : Fin 4 → ZMod 2 // x ≠ 0}
-
 /-- The binary digits of `q + 1`. -/
 def vecOf (q : Fin 15) : Fin 4 → ZMod 2 := fun i => (((q.val + 1) / 2 ^ i.val) % 2 : ℕ)
 
@@ -51,25 +48,25 @@ theorem vecOf_ne_zero : ∀ q, vecOf q ≠ 0 := by
   decide
 
 /-- Qubit `q` of `FTQCLean.FT.FlagReedMuller` as a qubit of `QRM15`. -/
-def qb (q : Fin 15) : Q := ⟨vecOf q, vecOf_ne_zero q⟩
+def qb (q : Fin 15) : QRM15Point := ⟨vecOf q, vecOf_ne_zero q⟩
 
 theorem qb_injective : Function.Injective qb := by
   decide
 
-instance : Nonempty Q := ⟨qb 0⟩
+instance : Nonempty QRM15Point := ⟨qb 0⟩
 
 /-- The flagged circuit of generator `j mod 14`. -/
-def circ (j : ℕ) : LocationFlagCircuit Q 8 :=
+def circ (j : ℕ) : LocationFlagCircuit QRM15Point 8 :=
   ⟨qb ∘ posL ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩, qb_injective.comp (posL_injective _),
     ctrlL ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩⟩
 
 /-- The stabilizer space spanned by the measured operators. -/
-def qrmV : Submodule F2 (Symp Q F2) := circSpan circ 14
+def qrmV : Submodule F2 (Symp QRM15Point F2) := circSpan circ 14
 
 theorem comm : ∀ i j : Fin 14, Symp.form (circ i).pauli (circ j).pauli = 0 := by
   decide +kernel
 
-theorem dist_single : ∀ (q q' : Q) (a b a' b' : F2),
+theorem dist_single : ∀ (q q' : QRM15Point) (a b a' b' : F2),
     syn (fun j : Fin 14 => (circ j).pauli) (sgl q a b) =
       syn (fun j : Fin 14 => (circ j).pauli) (sgl q' a' b') →
     cs.any (fun c => decide (sgl q a b + sgl q' a' b' = ∑ i, c i • (circ i).pauli)) = true := by
@@ -82,7 +79,8 @@ theorem dist_flag : ∀ j : Fin 14,
   decide +kernel
 
 /-- **Flag error correction with repeated syndromes and the lookup decoder for `QRM15`.** -/
-noncomputable def qrmFTEC : ECGadget Q (FlagRounds Q fun _ => FLoc 8 → LocFault) :=
+noncomputable def qrmFTEC : ECGadget QRM15Point (FlagRounds QRM15Point fun _ => FLoc 8 → LocFault)
+    :=
   flagFTEC (fun j => (circ j).gadget) 14
     (flagLookup (fun j => (circ j).pauli) 14 fun j => (circ j).hookSet)
 
@@ -133,7 +131,8 @@ theorem qrmV_le_hat : qrmV ≤ QRM15.toStabCode.hat := by
   · simp only [hj, ↓reduceIte] at h
     exact ⟨Submodule.zero_mem _, puncturedMonomial_mem_puncturedReedMullerEven h.1 h.2⟩
 
-theorem mk_x_mem {x : Q → F2} (hx : x ∈ puncturedReedMullerEven 1 4) : Symp.mk x 0 ∈ qrmV := by
+theorem mk_x_mem {x : QRM15Point → F2} (hx : x ∈ puncturedReedMullerEven 1 4) :
+    Symp.mk x 0 ∈ qrmV := by
   induction hx using Submodule.span_induction with
   | mem v hv =>
     obtain ⟨S, hS, rfl⟩ := hv
@@ -143,16 +142,18 @@ theorem mk_x_mem {x : Q → F2} (hx : x ∈ puncturedReedMullerEven 1 4) : Symp.
     rw [← h]
     exact circ_mem j
   | zero =>
-    rw [show Symp.mk (0 : Q → F2) 0 = 0 from Symp.ext_xz rfl rfl]
+    rw [show Symp.mk (0 : QRM15Point → F2) 0 = 0 from Symp.ext_xz rfl rfl]
     exact qrmV.zero_mem
   | add v w _ _ hv hw =>
-    rw [show Symp.mk (v + w) (0 : Q → F2) = Symp.mk v 0 + Symp.mk w 0 by simp [Symp.mk_add]]
+    rw [show Symp.mk (v + w) (0 : QRM15Point → F2) = Symp.mk v 0 + Symp.mk w 0 by
+      simp [Symp.mk_add]]
     exact qrmV.add_mem hv hw
   | smul c v _ hv =>
-    rw [show Symp.mk (c • v) (0 : Q → F2) = c • Symp.mk v 0 by simp [Symp.smul_mk]]
+    rw [show Symp.mk (c • v) (0 : QRM15Point → F2) = c • Symp.mk v 0 by simp [Symp.smul_mk]]
     exact qrmV.smul_mem c hv
 
-theorem mk_z_mem {z : Q → F2} (hz : z ∈ puncturedReedMullerEven 2 4) : Symp.mk 0 z ∈ qrmV := by
+theorem mk_z_mem {z : QRM15Point → F2} (hz : z ∈ puncturedReedMullerEven 2 4) :
+    Symp.mk 0 z ∈ qrmV := by
   induction hz using Submodule.span_induction with
   | mem v hv =>
     obtain ⟨S, hS, rfl⟩ := hv
@@ -163,13 +164,14 @@ theorem mk_z_mem {z : Q → F2} (hz : z ∈ puncturedReedMullerEven 2 4) : Symp.
     rw [← h]
     exact circ_mem j
   | zero =>
-    rw [show Symp.mk (0 : Q → F2) 0 = 0 from Symp.ext_xz rfl rfl]
+    rw [show Symp.mk (0 : QRM15Point → F2) 0 = 0 from Symp.ext_xz rfl rfl]
     exact qrmV.zero_mem
   | add v w _ _ hv hw =>
-    rw [show Symp.mk (0 : Q → F2) (v + w) = Symp.mk 0 v + Symp.mk 0 w by simp [Symp.mk_add]]
+    rw [show Symp.mk (0 : QRM15Point → F2) (v + w) = Symp.mk 0 v + Symp.mk 0 w by
+      simp [Symp.mk_add]]
     exact qrmV.add_mem hv hw
   | smul c v _ hv =>
-    rw [show Symp.mk (0 : Q → F2) (c • v) = c • Symp.mk 0 v by simp [Symp.smul_mk]]
+    rw [show Symp.mk (0 : QRM15Point → F2) (c • v) = c • Symp.mk 0 v by simp [Symp.smul_mk]]
     exact qrmV.smul_mem c hv
 
 /-- **The stabilizer space of `QRM15` is that of the flag gadget.** -/
@@ -184,7 +186,7 @@ theorem hat_code : QRM15.toStabCode.hat = qrmV := by
 
 /-! ### The logical frame and the protocol -/
 
-theorem one_mem_dual_C_X : (1 : Q → F2) ∈ QRM15.C_X.dual := by
+theorem one_mem_dual_C_X : (1 : QRM15Point → F2) ∈ QRM15.C_X.dual := by
   rw [QRM15.dual_C_X_eq_puncturedReedMuller_two]
   exact one_mem_puncturedReedMuller 2 4
 
@@ -216,10 +218,10 @@ theorem qrmProtocol_ec : qrmProtocol.ec = qrmFTEC := rfl
 
 /-- **The locations of the protocol for `QRM15` with flag error correction.** -/
 noncomputable def qrmLocations :
-    qrmProtocol.Locations (FlagLe Q 14 8)
-      (VerPrepLoc Q ((1 + 1) * (1 + 1)) (zeroGenCount logicalFrame) 1)
-      (VerLg Q ((1 + 1) * (1 + 1)) (cliffGenBound QRM15.toStabCode) 1)
-      (VerLm Q ((1 + 1) * (1 + 1)) (zeroGenCount logicalFrame) 1) :=
+    qrmProtocol.Locations (FlagLe QRM15Point 14 8)
+      (VerPrepLoc QRM15Point ((1 + 1) * (1 + 1)) (zeroGenCount logicalFrame) 1)
+      (VerLg QRM15Point ((1 + 1) * (1 + 1)) (cliffGenBound QRM15.toStabCode) 1)
+      (VerLm QRM15Point ((1 + 1) * (1 + 1)) (zeroGenCount logicalFrame) 1) :=
   flagLocations logicalFrame distGE_code 0 (by norm_num) circ 14 hat_code.symm cs dist_single
     dist_flag
 

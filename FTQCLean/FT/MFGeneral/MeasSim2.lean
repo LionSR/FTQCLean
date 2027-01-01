@@ -139,7 +139,7 @@ theorem compile_sim {n t : ℕ} (ht : 2 * t < L + Fintype.card O) (hn : t ≤ n)
     congr 1
     ext y y'
     have h : (labOf {qw w a} fun _ => y).val (w (.q a)) = y := ite_eq_left (mem_singleton_self _)
-    simp only [of_apply, MLoc.ketbra, h]
+    simp only [of_apply, Matrix.ketbra, h]
   | prepT a =>
     refine stepSim_of_single rfl hμ (fun x hx => Or.inl ⟨a, mem_singleton_self _,
       (mem_singleton.1 hx).symm⟩) (fun g z₁ hz₁ hne => ?_) hz h
@@ -148,7 +148,7 @@ theorem compile_sim {n t : ℕ} (ht : 2 * t < L + Fintype.card O) (hn : t ≤ n)
     congr 1
     ext y y'
     have h : MFGad.tState (w (.q a)) (labOf {qw w a} fun _ => y) = MLoc.tAmp y := tState_eq a y
-    simp only [of_apply, MLoc.ketbra, h]
+    simp only [of_apply, Matrix.ketbra, h]
   | phase a j =>
     refine stepSim_of_single rfl hμ (fun x hx => Or.inl ⟨a, mem_singleton_self _, ?_⟩)
       (fun g z₁ hz₁ hne => ?_) hz h

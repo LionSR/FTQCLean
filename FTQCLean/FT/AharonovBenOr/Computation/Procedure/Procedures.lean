@@ -58,16 +58,16 @@ theorem view_mul (M : Act Q A A) (σ : Act Q (side A R) (side A R)) (i j : Wire 
 
 theorem instrument_agree [DecidableEq O] (K : Device Q A B) (D : Device Q A X)
     (g : Wire B Q → O) (f : Wire X Q → O) (σ : Act Q (side A R) (side A R))
-    (h : ∀ z, extend R (K.adjoint.map (test g z)) * σ =
-      extend R (D.adjoint.map (test f z)) * σ) :
+    (h : ∀ z, extend R (K.adjoint.map (Matrix.fiberProj g z)) * σ =
+      extend R (D.adjoint.map (Matrix.fiberProj f z)) * σ) :
     cq g (view (withReference K σ)) = cq f (view (withReference D σ)) := by
   funext z
   ext i j
   have hh := congrArg (fun M => block (view M) i j) (h z)
   rw [view_mul, view_mul] at hh
   simp only [cq, Matrix.of_apply, view_reference, tensor_block]
-  rw [← trace_test, ← trace_test, Matrix.trace_mul_comm, K.trace_map_mul,
-    Matrix.trace_mul_comm, hh, Matrix.trace_mul_comm (test f z),
+  rw [← trace_fiberProj_mul, ← trace_fiberProj_mul, Matrix.trace_mul_comm, K.trace_map_mul,
+    Matrix.trace_mul_comm, hh, Matrix.trace_mul_comm (Matrix.fiberProj f z),
     D.trace_map_mul, Matrix.trace_mul_comm]
 
 /-!

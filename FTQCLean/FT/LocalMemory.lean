@@ -481,19 +481,19 @@ def Wrong (D L T : ℕ) [NeZero L] (Φ : Finset (Fault D L T)) : Prop :=
       stNoWinding D L T
 
 theorem late_or_wrong (hD : 0 < D) {R : ℕ} {Φ : Finset (Fault D L T)}
-    (h : Fails hD L T R (chi Φ)) : Late D L T R Φ ∨ Wrong D L T Φ := by
-  have hf : faults (chi Φ) ∅ ⊆ Φ := fun e he => by
+    (h : Fails hD L T R (F2.indicator Φ)) : Late D L T R Φ ∨ Wrong D L T Φ := by
+  have hf : faults (F2.indicator Φ) ∅ ⊆ Φ := fun e he => by
     by_contra h'
-    have h2 : e ∉ univ.filter (chi Φ · ≠ 0) := by
-      rw [mem_filter]; simp only [chi, ite_eq_right h']; simp
+    have h2 : e ∉ univ.filter (F2.indicator Φ · ≠ 0) := by
+      rw [mem_filter]; simp only [F2.indicator, ite_eq_right h']; simp
     exact h2 (by simpa only [faults, empty_union] using he)
   by_contra hno
   obtain ⟨h1, h2⟩ := not_or.1 hno
   refine not_fails hD ?_ ?_ h
   · by_contra hne
-    exact h1 ⟨chi Φ, ∅, steps R, hf, le_rfl, hne⟩
+    exact h1 ⟨F2.indicator Φ, ∅, steps R, hf, le_rfl, hne⟩
   · by_contra hne
-    refine h2 ⟨chi Φ, ∅, _, hf, le_rfl, ?_⟩
+    refine h2 ⟨F2.indicator Φ, ∅, _, hf, le_rfl, ?_⟩
     rwa [Automaton.run_out_final stNumber_injective 0 0 le_rfl]
 
 theorem card_fault_le (D L T : ℕ) [NeZero L] :
@@ -531,7 +531,7 @@ last round has a syndrome or winds around the torus with probability at most
 theorem prob_memory_fail_le (hD : 0 < D) (hL : 2 ≤ L) {R : ℕ} (hR : 1 ≤ R)
     {w : Finset (Fault D L T) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hpq : p ≤ q ^ 6) (hq : 16 * Real.exp 1 * (D + 1) * q ≤ 1) :
-    ∑ Φ with Fails hD L T R (chi Φ), w Φ ≤ (T + 1) * (L : ℝ) ^ D *
+    ∑ Φ with Fails hD L T R (F2.indicator Φ), w Φ ≤ (T + 1) * (L : ℝ) ^ D *
       ((8 * Real.exp 1 * (D + 1) * q) ^ L + (8 * Real.exp 1 * (D + 1) * q) ^ (R + 1)) := by
   set r := 8 * Real.exp 1 * (D + 1) * q with hr
   have hD1 : (1 : ℝ) ≤ D := by exact_mod_cast hD

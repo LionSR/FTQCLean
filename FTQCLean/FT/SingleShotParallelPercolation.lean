@@ -618,7 +618,7 @@ def parClusterDeg (c r : ℕ) : ℕ :=
     (c + r) * (c * r) * (c + r) + (c + r) + (c + r) * (c * r) + (c + r) + (c * r) * (c + r)
 
 theorem card_neighborFinset_parClusterGraph_hgp_le {c r : ℕ}
-    (hcn : ∀ a, #(cn H a) ≤ c) (hrn : ∀ b, #(rn H b) ≤ r)
+    (hcn : ∀ a, #(FlipDecoder.nbr H a) ≤ c) (hrn : ∀ b, #(rn H b) ≤ r)
     [DecidableRel (parClusterGraph (hgpHX H H) (gen H) (hgpSyndromeNbhd H)).Adj]
     (u : Qb κ ι ⊕ (κ × ι)) :
     #((parClusterGraph (hgpHX H H) (gen H) (hgpSyndromeNbhd H)).neighborFinset u) ≤
@@ -631,10 +631,11 @@ theorem card_neighborFinset_parClusterGraph_hgp_le {c r : ℕ}
   have hdK : ∀ k : κ × ι, #(univ.filter fun q : Qb κ ι => hgpHX H H k q ≠ 0) ≤ c + r := by
     rintro ⟨i, j⟩
     have hsub : (univ.filter fun q : Qb κ ι => hgpHX H H (i, j) q ≠ 0) ⊆
-        ((rn H i).image fun a => Sum.inl (a, j)) ∪ ((cn H j).image fun b => Sum.inr (i, b)) := by
+        ((rn H i).image fun a => Sum.inl (a, j)) ∪ ((FlipDecoder.nbr H j).image fun b => Sum.inr (i,
+            b)) := by
       intro q hq
       simp only [mem_filter, mem_univ, true_and] at hq
-      simp only [mem_union, mem_image, rn, cn, mem_filter, mem_univ, true_and]
+      simp only [mem_union, mem_image, rn, FlipDecoder.nbr, mem_filter, mem_univ, true_and]
       rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
       · simp only [hgpHX_apply_inl] at hq
         split_ifs at hq with hj
@@ -645,22 +646,22 @@ theorem card_neighborFinset_parClusterGraph_hgp_le {c r : ℕ}
         · subst hi; exact Or.inr ⟨i₂, hq, rfl⟩
         · exact absurd rfl hq
     calc _ ≤ #(((rn H i).image fun a => Sum.inl (a, j)) ∪
-            ((cn H j).image fun b => Sum.inr (i, b))) := card_le_card hsub
+            ((FlipDecoder.nbr H j).image fun b => Sum.inr (i, b))) := card_le_card hsub
       _ ≤ #((rn H i).image fun a => Sum.inl (a, j)) +
-            #((cn H j).image fun b => Sum.inr (i, b)) := card_union_le _ _
-      _ ≤ #(rn H i) + #(cn H j) := Nat.add_le_add card_image_le card_image_le
+            #((FlipDecoder.nbr H j).image fun b => Sum.inr (i, b)) := card_union_le _ _
+      _ ≤ #(rn H i) + #(FlipDecoder.nbr H j) := Nat.add_le_add card_image_le card_image_le
       _ ≤ r + c := Nat.add_le_add (hrn i) (hcn j)
       _ = c + r := add_comm r c
   have hgQ : ∀ q : Qb κ ι, #(univ.filter fun g : ι × κ => q ∈ gen H g) ≤ c + r := by
     intro q
     rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
     · have hsub : (univ.filter fun g : ι × κ => Sum.inl (j₁, j₂) ∈ gen H g) ⊆
-          (cn H j₂).image fun b => (j₁, b) := by
+          (FlipDecoder.nbr H j₂).image fun b => (j₁, b) := by
         rintro ⟨a, b⟩ hg
         simp only [mem_filter, mem_univ, true_and, gen, hgpHZ_apply_inl] at hg
         split_ifs at hg with ha
         · subst ha
-          exact mem_image.2 ⟨b, by simpa [cn] using hg, rfl⟩
+          exact mem_image.2 ⟨b, by simpa [FlipDecoder.nbr] using hg, rfl⟩
         · exact absurd rfl hg
       exact (card_le_card hsub).trans (card_image_le.trans ((hcn j₂).trans (Nat.le_add_right c r)))
     · have hsub : (univ.filter fun g : ι × κ => Sum.inr (i₁, i₂) ∈ gen H g) ⊆
@@ -677,12 +678,13 @@ theorem card_neighborFinset_parClusterGraph_hgp_le {c r : ℕ}
   have hnK : ∀ k : κ × ι, #(univ.filter fun g : ι × κ => k ∈ hgpSyndromeNbhd H g) ≤ c * r := by
     rintro ⟨i, j⟩
     have hsub : (univ.filter fun g : ι × κ => (i, j) ∈ hgpSyndromeNbhd H g) ⊆
-        (rn H i) ×ˢ (cn H j) := by
+        (rn H i) ×ˢ (FlipDecoder.nbr H j) := by
       rintro ⟨a, b⟩ hg
-      simp only [mem_filter, mem_univ, true_and, hgpSyndromeNbhd, mem_product, cn, rn] at hg ⊢
+      simp only [mem_filter, mem_univ, true_and, hgpSyndromeNbhd, mem_product, FlipDecoder.nbr,
+          rn] at hg ⊢
       exact hg
-    calc _ ≤ #(rn H i ×ˢ cn H j) := card_le_card hsub
-      _ = #(rn H i) * #(cn H j) := card_product _ _
+    calc _ ≤ #(rn H i ×ˢ FlipDecoder.nbr H j) := card_le_card hsub
+      _ = #(rn H i) * #(FlipDecoder.nbr H j) := card_product _ _
       _ ≤ r * c := Nat.mul_le_mul (hrn i) (hcn j)
       _ = c * r := mul_comm r c
   have hb : ∀ g : ι × κ, #(hgpSyndromeNbhd H g) ≤ c * r := fun g => by
@@ -696,7 +698,7 @@ theorem card_neighborFinset_parClusterGraph_hgp_le {c r : ℕ}
 theorem hgp_parallel_prob_fails_le {W c r t : ℕ} {p q : ℝ}
     {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ}
     (hc0 : 0 < c) (hr0 : 0 < r)
-    (hcn : ∀ a, #(cn H a) ≤ c) (hrn : ∀ b, #(rn H b) ≤ r)
+    (hcn : ∀ a, #(FlipDecoder.nbr H a) ≤ c) (hrn : ∀ b, #(rn H b) ≤ r)
     (hA : UniqA40 H W) (hB : UniqB40 H W)
     (ht : (1 + 10 * (c + r + 1)) * t ≤ W) (ht0 : 1 ≤ t)
     (hls : IsLocalStochastic w (fun _ => p))
@@ -772,7 +774,7 @@ theorem exists_gallager_parallel_random {b r c A t : ℕ} {p q : ℝ}
     (hr : 2 * Real.exp 1 * parClusterDeg c r * q < 1) :
     ∃ (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
       (colour : ((Fin b × Fin r) × (Fin c × Fin b)) → Fin ((c * r) ^ 2 + 1)) (η : ℝ),
-      (∀ v, #(cn H v) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ v, #(FlipDecoder.nbr H v) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H) ∧

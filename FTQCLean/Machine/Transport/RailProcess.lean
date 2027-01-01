@@ -105,7 +105,7 @@ local notation "B" => M × Stock Q (Tips J K V) s
 local notation "R" => Stack.Atoms Q (Tips J K V) s M
 local notation "I" => Tag J K Q V s
 
-variable {L : List (Quantum.Op (Stack.Atoms Q (Tips J K V) s M))}
+variable {L : List (QubitOp (Stack.Atoms Q (Tips J K V) s M))}
   (P : Noise L (cell (Stack.SupplyOf Q (Tips J K V) s S.word) D v₀ t) E)
   (x : Fin L.length → Cycle (Register J K Q V s) (M × Stock Q (Tips J K V) s))
   (θ : ℕ → E → Stack.Atoms Q (Tips J K V) s M → ℝ)

@@ -35,10 +35,10 @@ def selected (l : Location m T) :=
   ∃ (j : Fin (m + 1)) (i : Fin (T + 1)), l = sensor j T i
 
 open scoped Classical in
-noncomputable def applyMark (l : Location m T) : Stamp := if selected l then mark else 0
+noncomputable def applyMark (l : Location m T) : Stamp := if selected l then xStamp else 0
 
 theorem converts (j : Fin (m + 1)) (i : Fin (T + 1)) :
-    applyMark (sensor j T i) = mark :=
+    applyMark (sensor j T i) = xStamp :=
   ite_eq_left ⟨j, i, rfl⟩
 
 variable {p : ℝ} (hp : 0 < p) (hu : p < 1)
@@ -50,12 +50,12 @@ noncomputable def source : Source Unit where
   labels _ := 1
   valid := ⟨fun _ => zero_le_one, by simp⟩
   markAt l _ := applyMark l
-  readout _ := mark
+  readout _ := xStamp
   common j i := funext fun _ => converts j i
   visible := ⟨(), rfl, zero_lt_one⟩
 
 theorem rate : (source hp hu).rate = p := by
-  simp [Source.rate, Source.frequency, source, mark]
+  simp [Source.rate, Source.frequency, source, xStamp]
 
 variable (z : Tape Unit m T) (i : Fin (T + 1))
 

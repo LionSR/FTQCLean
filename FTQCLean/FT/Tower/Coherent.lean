@@ -1089,7 +1089,7 @@ omit [NormedSpace ℂ H] [Nontrivial H] in
 point distribution at `o` is the probability of the wrong outcomes. -/
 theorem statDist_outDist_eq [Fintype Out] (D : BitCircuit Out) [Fintype D.K]
     {ψ : StateSp (St D.Q D.K) H} (hψ : ‖ψ‖ = 1) (o : Out) :
-    statDist (outDist D ψ) (PauliFrame.pointDistOn o) = wrongProb D o ψ := by
+    statDist (outDist D ψ) (pointDistOn o) = wrongProb D o ψ := by
   rw [statDist_pointDistOn_eq (isProbDist_outDist D hψ)]
   have h := (isProbDist_outDist D hψ).sum_eq_one
   have hsplit : ∑ s : St D.Q D.K, ‖ψ s‖ ^ 2 = outDist D ψ o + wrongProb D o ψ := by

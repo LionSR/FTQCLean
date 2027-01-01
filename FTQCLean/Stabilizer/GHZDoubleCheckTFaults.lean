@@ -362,13 +362,13 @@ def CoreMech.pauli : CoreMech → Pauli (Fin 13)
 /-- The masks of the Pauli operator of a fault. -/
 def CoreMech.masks : CoreMech → ℕ × ℕ
   | .one _ q τ => spMask q τ
-  | .two k a b => xorMask (optMask (cxPair k).1 a) (optMask (cxPair k).2 b)
+  | .two k a b => Nat.xorPair (optMask (cxPair k).1 a) (optMask (cxPair k).2 b)
 
 theorem CoreMech.toSymp_pauli (μ : CoreMech) : μ.pauli.toSymp = sympOf 13 μ.masks := by
   cases μ with
   | one t q τ => exact toSymp_toPauli q τ
   | two k a b =>
-    simp only [pauli, masks, GenPauli.toSymp_mul, toSymp_optPauli, xorMask, sympOf_xor]
+    simp only [pauli, masks, GenPauli.toSymp_mul, toSymp_optPauli, Nat.xorPair, sympOf_xor]
 
 /-- The detectors of the core: the root outcome against the preparations of the partners
 `12, 9, 6, 1` (its value is the eigenvalue of the checked state, a constant), and each partner

@@ -191,8 +191,8 @@ theorem posSemidef_slotMeasured {fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2
   · refine posSemidef_sum _ fun σ _ => SlotCode.posSemidef_slotProjFr A _ σ ?_
     rw [conj_slotErr_towerOut h]
     refine (hρ.psd.mul_mul_conjTranspose_same _).smul ?_
-    rw [X'.circ.frag.recLaw_eq_nsq]
-    exact_mod_cast Noiseless.nsq_nonneg _
+    rw [X'.circ.frag.recLaw_eq_vecNormSq]
+    exact_mod_cast vecNormSq_nonneg _
   · exact PosSemidef.zero
 
 /-- **The traces of the physical outputs sum to `1`** when `X'` prepares a density matrix: the

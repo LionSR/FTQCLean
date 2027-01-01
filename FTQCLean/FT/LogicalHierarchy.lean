@@ -31,10 +31,10 @@ open Matrix
 
 namespace BravyiKoenig
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Q : QCode (ι → F2)} {𝓟 : Set (Op ι)}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Q : QCode (ι → F2)} {𝓟 : Set (QubitOp ι)}
 
 /-- A logical unitary acting as a scalar on the code has trivial commutators there. -/
-theorem logicalLevel_one_of_zero (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) {V : Op ι}
+theorem logicalLevel_one_of_zero (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) {V : QubitOp ι}
     (hV : IsLogical Q V) (h0 : LogicalLevel Q 𝓟 0 V) : LogicalLevel Q 𝓟 1 V := by
   obtain ⟨c, hc⟩ := h0
   intro P hP
@@ -55,7 +55,7 @@ theorem logicalLevel_one_of_zero (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) {V : Op
 
 /-- **The logical hierarchy is nested.** -/
 theorem LogicalLevel.succ (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) :
-    ∀ (k : ℕ) {V : Op ι}, IsLogical Q V → LogicalLevel Q 𝓟 k V → LogicalLevel Q 𝓟 (k + 1) V
+    ∀ (k : ℕ) {V : QubitOp ι}, IsLogical Q V → LogicalLevel Q 𝓟 k V → LogicalLevel Q 𝓟 (k + 1) V
   | 0, _, hV, h => logicalLevel_one_of_zero h𝓟 hV h
   | k + 1, _, hV, h => fun P hP =>
     LogicalLevel.succ h𝓟 k (hV.gcomm (h𝓟 P hP)) (h P hP)
@@ -86,7 +86,7 @@ theorem logicalLevel_one_toMatrix (h𝓟 : ∀ P ∈ 𝓟, ∃ B : Pauli ι, P =
 /-- **Physical Clifford gates are at level `2`.** A unitary that conjugates every Pauli operator
 to a Pauli operator is at level `2` of the logical hierarchy of every code. -/
 theorem logicalLevel_two_of_conj (h𝓟 : ∀ P ∈ 𝓟, ∃ B : Pauli ι, P = Pauli.toMatrix B)
-    {U : Op ι} (hU : U ∈ Matrix.unitaryGroup (ι → F2) ℂ) (φ : Pauli ι → Pauli ι)
+    {U : QubitOp ι} (hU : U ∈ Matrix.unitaryGroup (ι → F2) ℂ) (φ : Pauli ι → Pauli ι)
     (hφ : ∀ P, U * Pauli.toMatrix P = Pauli.toMatrix (φ P) * U) :
     LogicalLevel Q 𝓟 2 U := by
   intro P hP

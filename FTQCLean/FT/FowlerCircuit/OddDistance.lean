@@ -38,7 +38,7 @@ theorem Attainable.power_budget (hw : Attainable b p h T k d) (hp : 0 ≤ p)
 theorem unit_of_power_budget (b : CheckBasis) (hp : 0 ≤ p)
     (hp1 : p ≤ 1 / 16384) (hh : 0 ≤ h) (hhp : h ≤ p) (hd : 1 ≤ d)
     (hb : (T + 1 : ℝ) * 2 ^ k * (2048 * p) ^ ((d + 1) / 2) ≤ 1) :
-    tvDist (memoryLaw p h (blossomDecoder b (d - 1) T)) (delta (some 0)) ≤ 1 / 2 ^ k := by
+    tvDist (memoryLaw p h (blossomDecoder b (d - 1) T)) (pointDistOn (some 0)) ≤ 1 / 2 ^ k := by
   refine (unit_tvDist_power hp hp1 hh hhp).trans ?_
   rw [le_div_iff₀ (by positivity),show d - 1 + 2 = d + 1 by omega]
   linarith only [hb]
@@ -92,7 +92,8 @@ theorem Attainable.oddDistance_le (hw : Attainable b p h T k d)
 theorem oddDistance_works (b : CheckBasis) (ha : 3 ≤ a) (hk : 1 ≤ k)
     (hp : 0 ≤ p) (hhi : p ≤ 1 / 2 ^ (a + 11)) (hh : 0 ≤ h) (hhp : h ≤ p) (T : ℕ) :
     let d := oddDistance (demandCeil T k) a
-    1 ≤ d ∧ tvDist (memoryLaw p h (blossomDecoder b (d - 1) T)) (delta (some 0)) ≤ 1 / 2 ^ k := by
+    1 ≤ d ∧ tvDist (memoryLaw p h (blossomDecoder b (d - 1) T)) (pointDistOn (some 0)) ≤ 1 / 2 ^ k
+        := by
   have ha' : 0 < a := by omega
   have hN : 0 < demandCeil T k := by
     have h := (demandCeil_bounds T k).1
@@ -140,7 +141,7 @@ theorem optimalDistance_eq (b : CheckBasis) (hp : 0 ≤ p) (hp1 : p ≤ 1 / 1638
     (hlo : 2 < (T + 1 : ℝ) * 2 ^ k * p ^ j)
     (hhi : (T + 1 : ℝ) * 2 ^ k * (2048 * p) ^ (j + 1) ≤ 1) :
     optimalDistance b p h T k = 2 * j + 1 ∧
-    tvDist (memoryLaw p h (blossomDecoder b (2 * j) T)) (delta (some 0)) ≤ 1 / 2 ^ k := by
+    tvDist (memoryLaw p h (blossomDecoder b (2 * j) T)) (pointDistOn (some 0)) ≤ 1 / 2 ^ k := by
   have hu := unit_of_power_budget b hp hp1 hh hhp (by omega : 1 ≤ 2 * j + 1)
     (T := T) (k := k) (by rwa [show (2 * j + 1 + 1) / 2 = j + 1 by omega])
   have hw : Attainable b p h T k (2 * j + 1) := ⟨by omega,_,hu⟩

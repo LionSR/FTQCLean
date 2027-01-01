@@ -63,9 +63,9 @@ theorem tree_eq :
       zero_mul, one_mul, zero_add]
   | succ r ih =>
     change Fintype.card (Retry × ((Addr × Layout.Instruction (K + 1)) ⊕
-        Label × Layout.Tree 24 K r)) =
-      Fintype.card (Retry × (Addr ⊕ Label × Tree.Ports r)) * _ +
-        Fintype.card (Retry × Label × Tree.Seeds r) * _
+        QRM15Point × Layout.Tree 24 K r)) =
+      Fintype.card (Retry × (Addr ⊕ QRM15Point × Tree.Ports r)) * _ +
+        Fintype.card (Retry × QRM15Point × Tree.Seeds r) * _
     simp only [Fintype.card_sum, Fintype.card_prod, ih]
     ring
 

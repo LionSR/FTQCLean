@@ -40,7 +40,7 @@ theorem isClifford_pauli {ι : Type*} [Fintype ι] [DecidableEq ι] (w : Symp ι
     · left; simp
     · right; simp [show (1 : F2).val = 1 from rfl]
 
-theorem IsClifford.mul {ι : Type*} [Fintype ι] [DecidableEq ι] {U V : Op ι} (hU : IsClifford U)
+theorem IsClifford.mul {ι : Type*} [Fintype ι] [DecidableEq ι] {U V : QubitOp ι} (hU : IsClifford U)
     (hV : IsClifford V) : IsClifford (U * V) where
   conjTranspose_mul_self := by
     rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ, hU.conjTranspose_mul_self,
@@ -135,10 +135,10 @@ theorem chi_ZX : chi lZ lX = -1 := by rw [chi_lab]; norm_num [show (1 : F2).val 
 theorem chi_ZY : chi lZ lY = -1 := by rw [chi_lab]; norm_num [show (1 : F2).val = 1 from rfl]
 
 /-- The unitary `(σ_a + σ_b)/√2`. -/
-noncomputable def hadamardOp (a b : Symp Unit F2) : Op Unit :=
+noncomputable def hadamardOp (a b : Symp Unit F2) : QubitOp Unit :=
   ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (pauli a + pauli b)
 
-theorem hadamardOp_conj (a b : Symp Unit F2) (X : Op Unit) :
+theorem hadamardOp_conj (a b : Symp Unit F2) (X : QubitOp Unit) :
     hadamardOp a b * X * (hadamardOp a b)ᴴ = (2⁻¹ : ℂ) • ((pauli a + pauli b) * X *
       (pauli a + pauli b)) := by
   have hs : (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
@@ -159,8 +159,8 @@ theorem isClifford_hadamardOp {a b c : Symp Unit F2}
   have hAB := anticomm_of_chi hab
   have hAC := anticomm_of_chi hac
   have hBC := anticomm_of_chi hbc
-  have two : ∀ M : Op Unit, (2⁻¹ : ℂ) • ((2 : Op Unit) * M) = M := fun M => by
-    rw [show (2 : Op Unit) = (2 : ℂ) • (1 : Op Unit) by
+  have two : ∀ M : QubitOp Unit, (2⁻¹ : ℂ) • ((2 : QubitOp Unit) * M) = M := fun M => by
+    rw [show (2 : QubitOp Unit) = (2 : ℂ) • (1 : QubitOp Unit) by
       rw [two_smul, one_add_one_eq_two], Matrix.smul_mul, Matrix.one_mul, smul_smul]; norm_num
   have cB : hadamardOp a b * pauli b * (hadamardOp a b)ᴴ = pauli a := by
     rw [hadamardOp_conj, hadamard_right hA hB hAB, two]
@@ -171,7 +171,7 @@ theorem isClifford_hadamardOp {a b c : Symp Unit F2}
   have c1 : hadamardOp a b * (hadamardOp a b)ᴴ = 1 := by
     have := hadamardOp_conj a b 1
     rw [Matrix.mul_one, Matrix.mul_one, hadamard_one hA hB hAB] at this
-    rw [this, show (2 : Op Unit) = (2 : ℂ) • (1 : Op Unit) by
+    rw [this, show (2 : QubitOp Unit) = (2 : ℂ) • (1 : QubitOp Unit) by
       rw [two_smul, one_add_one_eq_two], smul_smul]; norm_num
   have hH : (hadamardOp a b)ᴴ = hadamardOp a b := by
     simp only [hadamardOp, conjTranspose_smul, conjTranspose_add, conjTranspose_pauli,
@@ -201,7 +201,8 @@ theorem conj_vertex_flip {a b : Symp Unit F2} (h : chi b a = -1) :
   push_cast
   module
 
-theorem pureStab_conj {U : Op Unit} (hU : IsClifford U) {ρ : Op Unit} (hρ : ρ ∈ pureStab Unit) :
+theorem pureStab_conj {U : QubitOp Unit} (hU : IsClifford U) {ρ : QubitOp Unit}
+    (hρ : ρ ∈ pureStab Unit) :
     U * ρ * Uᴴ ∈ pureStab Unit := by
   obtain ⟨V, hV, rfl⟩ := hρ
   exact ⟨U * V, hU.mul hV, by rw [conjTranspose_mul]; simp only [Matrix.mul_assoc]⟩
@@ -243,7 +244,7 @@ theorem vertex_mem_pureStab {a : Symp Unit F2} (ha : a ≠ 0) {s : ℝ} (hs : s 
     · rw [← conj_vertex_flip chi_ZY]; exact pureStab_conj (isClifford_pauli _) (pos _ (by simp))
     · rw [← conj_vertex_flip chi_XZ]; exact pureStab_conj (isClifford_pauli _) (pos _ (by simp))
 
-theorem trace_of_mem_stabSet {ρ : Op Unit} (hρ : ρ ∈ stabSet Unit) : ρ.trace = 1 :=
+theorem trace_of_mem_stabSet {ρ : QubitOp Unit} (hρ : ρ ∈ stabSet Unit) : ρ.trace = 1 :=
   trace_of_mem_boundSet (stabSet_subset_boundSet hρ)
 
 /-- **Theorem 1 (vi)** of arXiv:2611.34872: `B_1 = STAB_1`, with `STAB_1` the convex hull of

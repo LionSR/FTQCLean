@@ -35,7 +35,7 @@ theorem reliable_of_exceptions (block : J → B)
   let Q : Recovery ι κ J B := fun σ b => ∑ j with block j = b, q (σ j)
   refine ⟨Q,?_⟩
   intro w hw E hE
-  let T (j : J) (U : Finset (J × ι)) := slice (fun i => (j,i)) U
+  let T (j : J) (U : Finset (J × ι)) := Fintype.preimage (fun i => (j,i)) U
   let big := univ.filter fun U => ∃ j, s + 1 ≤ (T j U).card
   let small (j : J) := A.biUnion fun x => univ.filter fun U => x.support ⊆ T j U
   have hb : ∑ U ∈ big, w U ≤ Fintype.card J * sharp (Fintype.card ι) (s + 1) p :=
@@ -45,7 +45,7 @@ theorem reliable_of_exceptions (block : J → B)
     refine (sum_biUnion_le_sum_of_nonneg A _ w hw.nonneg).trans (sum_le_sum fun x _ => ?_)
     have hh := (slice_local hw (fun i : ι => (j,i)) (fun _ _ h =>
       congrArg Prod.snd h)).sum_superset_le x.support
-    rw [sum_mapLaw,prod_const] at hh
+    rw [sum_fiberWeight_filter,prod_const] at hh
     exact hh
   have hu : univ.filter (fun U => Fails S M block Q (E U)) ⊆ big ∪ univ.biUnion small := by
     intro U hU

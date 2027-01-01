@@ -193,7 +193,7 @@ abbrev RetainedOutput (R I : Type) (p : ℕ) [Fintype I] [NeZero p] :=
 local instance : DecidableEq (DitWord I p) := inferInstance
 local instance : DecidableEq (Probe I p) := inferInstance
 local instance : DecidableEq (Bank I p) := inferInstance
-local instance : DecidableEq (PairedReplacement.Live R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq (Output R I p) := inferInstance
 local instance : DecidableEq (WithWork R I p) := inferInstance
@@ -531,14 +531,12 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-abbrev Spectators (R I : Type) (p : ℕ) := (R × DitWord I p) × DitWord I p
-
-abbrev Head (R I : Type) (p : ℕ) := PrivateRejectionFlags.ControlInput (Spectators R I p) I p
+abbrev Head (R I : Type) (p : ℕ) := PrivateRejectionFlags.ControlInput (LiveData R I p) I p
 
 local instance : DecidableEq (DitWord I p) := inferInstance
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 
-local instance : DecidableEq (PrivateRejectionFlags.LiveData (Spectators R I p) I p) :=
+local instance : DecidableEq (LiveData (LiveData R I p) I p) :=
   inferInstance
 
 local instance : DecidableEq (Head R I p) := inferInstance
@@ -558,7 +556,7 @@ private def firstSecond : Head R I p ≃ (DitWord I p × DitWord I p) ×
   right_inv _ := rfl
 
 private def thirdFourth : Head R I p ≃ (DitWord I p × DitWord I p) ×
-    (Spectators R I p × DitWord I p) where
+    (LiveData R I p × DitWord I p) where
   toFun
     | (((s, a), c), d) => ((c, d), (s, a))
   invFun
@@ -567,7 +565,7 @@ private def thirdFourth : Head R I p ≃ (DitWord I p × DitWord I p) ×
   right_inv _ := rfl
 
 private def firstThird : Head R I p ≃ (DitWord I p × DitWord I p) ×
-    (Spectators R I p × DitWord I p) where
+    (LiveData R I p × DitWord I p) where
   toFun
     | (((s, a), c), d) => ((a, c), (s, d))
   invFun

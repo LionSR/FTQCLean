@@ -34,7 +34,7 @@ theorem Draw.second_pos {A B : Type} (S : Draw A) (T : A → Draw B) (t : (S.bin
 namespace Plant
 
 variable {Ω Loc : Type} {path : Ω → Finset Loc} {K r : ℕ} {N₀ p : ℝ}
-  (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+  (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
 
 abbrev Observation := Draw.Observed (records D C)
 
@@ -61,7 +61,7 @@ theorem occurrence_clear (c : Retry) (t : Observation D C) (h : ¬ nodeFail D C 
 noncomputable def rounds (c : Retry) : SurfaceDelivery.Round (Observation D C) (K + 1) :=
   Protocol.physical (occurrence D C c)
 
-noncomputable def children (c : Retry) (u : Label) (t : Observation D C) :=
+noncomputable def children (c : Retry) (u : QRM15Point) (t : Observation D C) :=
   ((flags D C c t u).getD (resetZero (K + 1))).ket
 
 theorem round_law (c : Retry) : (rounds D C c).Law (nodeFail D C c) (children D C c) :=
@@ -94,7 +94,7 @@ theorem round_witness (hp : 0 ≤ p) (small : p < threshold) (c : Retry) :
 open scoped Classical in
 theorem prob_round_failure [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ}
     (hp : 0 ≤ p) (small : p < threshold) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) (c : Retry) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) (c : Retry) :
     ∑ t with nodeFail D C c t, Draw.weightAt (records D C) μ t ≤ 21774 * cost p (K + 2) :=
   Witnessed.prob_le (Draw.weight_nonneg _ hμ) (by rwa [Draw.path_eq])
     (round_witness D C hp small c)

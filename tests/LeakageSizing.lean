@@ -32,7 +32,7 @@ example : sideFor 4444000 1000000000 1000000 40 (by decide) = 29 := by
 example {Ω : Type} [Fintype Ω] (A : Ω → FaultAssignment 53 10000000)
     (M : Ω → Finset (Mech 53 10000000)) (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
     (hexp : ∀ ω, Mechanism.Explains (footprint 10) (A ω) (M ω))
-    (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate (1 / 10 ^ 9) (1 / 10 ^ 9))) :
+    (noise : IsLocalStochastic (fiberWeight M w) (rate (1 / 10 ^ 9) (1 / 10 ^ 9))) :
     Mechanism.failureMass (by decide) (footprint 10) A w ≤ 1 / 2 ^ 40 :=
   failureMass_le_of_fits (by decide) A M w hw hexp (by norm_num) (by norm_num) noise
     (u := 44440000) (v := 1000000000) (by decide) (by norm_num [blockRate]) (by decide +kernel)
@@ -40,7 +40,7 @@ example {Ω : Type} [Fintype Ω] (A : Ω → FaultAssignment 53 10000000)
 example {Ω : Type} [Fintype Ω] (A : Ω → FaultAssignment 45 10000000)
     (M : Ω → Finset (Mech 45 10000000)) (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
     (hexp : ∀ ω, Mechanism.Explains (footprint 10) (A ω) (M ω))
-    (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (rate (1 / 10 ^ 9) (1 / 10 ^ 9))) :
+    (noise : IsLocalStochastic (fiberWeight M w) (rate (1 / 10 ^ 9) (1 / 10 ^ 9))) :
     Mechanism.failureMass (by decide) (blockFootprint 10) A w ≤ 1 / 2 ^ 40 :=
   block_failureMass_le_of_fits (by decide) A M w hw hexp (by norm_num) (by norm_num) noise
     (u := 32693700) (v := 1000000000) (by decide) (by norm_num [blockRate]) (by decide +kernel)

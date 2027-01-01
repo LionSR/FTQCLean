@@ -27,7 +27,7 @@ Theorem 15.1) in the form used by Dawson and Nielsen:
    every unit quaternion `q` is a commutator `[v, w]` with `‖v - 1‖, ‖w - 1‖ ≤ √‖q - 1‖`:
    choose `s² = ‖q - 1‖ / 2` and conjugate.
 
-3. **Part 3 — Transfer to `SU(2)`.** The map `quatToMat : ℍ → M₂(ℂ)`,
+3. **Part 3 — Transfer to `SU(2)`.** The map `quatMat : ℍ → M₂(ℂ)`,
    `q ↦ q₀ I - i (q₁ X + q₂ Y + q₃ Z)` (`Universality.su2OfAxis`), is multiplicative,
    `⋆`-preserving, maps the unit quaternions onto `SU(2)`, and is an isometry for the `L²`
    operator norm. Consequently every `U ∈ SU(2)` is `V W V⁻¹ W⁻¹` with
@@ -43,7 +43,7 @@ A. H. Shen, M. N. Vyalyi, *Classical and Quantum Computation*, Section 8.3.
 
 * `SolovayKitaev.groupComm`: the group commutator `a b a⋆ b⋆` in a C⋆-ring.
 * `SolovayKitaev.quatAxisI`, `SolovayKitaev.quatAxisJ`: rotations `t + s i`, `t + s j`.
-* `SolovayKitaev.quatToMat`, `SolovayKitaev.quatToSU`: quaternions as `2 × 2` matrices.
+* `Universality.quatMat`, `SolovayKitaev.quatToSU`: quaternions as `2 × 2` matrices.
 
 ## Main statements
 
@@ -52,7 +52,7 @@ A. H. Shen, M. N. Vyalyi, *Classical and Quantum Computation*, Section 8.3.
 * `SolovayKitaev.sqrt_half_le_max_of_groupComm`: optimality of the `√ε` scaling.
 * `SolovayKitaev.exists_unitary_conj_eq`: unit quaternions with equal real part are conjugate.
 * `SolovayKitaev.exists_balanced_groupComm_quat`: balanced commutators in the unit quaternions.
-* `SolovayKitaev.norm_quatToMat`: `quatToMat` is an isometry onto its image.
+* `SolovayKitaev.norm_quatMat`: `quatMat` is an isometry onto its image.
 * `SolovayKitaev.su2_exists_balanced_groupComm`: balanced commutator decomposition of `SU(2)`
   with `‖V - 1‖, ‖W - 1‖ ≤ √‖U - 1‖`.
 -/
@@ -427,68 +427,49 @@ section SU2
 
 open Universality Quaternion
 
-/-- The `ℝ`-algebra embedding of the quaternions into `2 × 2` complex matrices,
-`q ↦ q₀ I - i (q₁ X + q₂ Y + q₃ Z)`, written with `Universality.su2OfAxis`. It maps the unit
-quaternions onto `SU(2)`. -/
-def quatToMat (q : ℍ) : Matrix F2 F2 ℂ :=
-  su2OfAxis q.re q.imI q.imJ q.imK
-
-theorem quatToMat_mul (p q : ℍ) : quatToMat (p * q) = quatToMat p * quatToMat q := by
-  rw [quatToMat, quatToMat, quatToMat, su2OfAxis_mul]
-  congr 1 <;>
-    simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul] <;>
-    ring
-
-theorem quatToMat_one : quatToMat 1 = 1 := by
-  simpa [quatToMat] using su2OfAxis_one
-
-theorem quatToMat_star (q : ℍ) : quatToMat (star q) = (quatToMat q)ᴴ := by
-  rw [quatToMat, quatToMat, su2OfAxis_conjTranspose]
-  simp
-
-theorem quatToMat_sub (p q : ℍ) : quatToMat (p - q) = quatToMat p - quatToMat q := by
+theorem quatMat_sub (p q : ℍ) : quatMat (p - q) = quatMat p - quatMat q := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    apply Complex.ext <;> simp [quatToMat] <;> ring
+    apply Complex.ext <;> simp [quatMat] <;> ring
 
-theorem quatToMat_coe (r : ℝ) :
-    quatToMat (r : ℍ) = Matrix.diagonal fun _ => (r : ℂ) := by
+theorem quatMat_coe (r : ℝ) :
+    quatMat (r : ℍ) = Matrix.diagonal fun _ => (r : ℂ) := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    apply Complex.ext <;> simp [quatToMat]
+    apply Complex.ext <;> simp [quatMat]
 
 /-- The embedding `ℍ → M₂(ℂ)` is an isometry for the `L²` operator norm. -/
-theorem norm_quatToMat (q : ℍ) : ‖quatToMat q‖ = ‖q‖ := by
-  have h : (quatToMat q)ᴴ * quatToMat q =
+theorem norm_quatMat (q : ℍ) : ‖quatMat q‖ = ‖q‖ := by
+  have h : (quatMat q)ᴴ * quatMat q =
       Matrix.diagonal fun _ : F2 => ((normSq q : ℝ) : ℂ) := by
-    rw [← quatToMat_star, ← quatToMat_mul, Quaternion.star_mul_self, quatToMat_coe]
-  have h2 := Matrix.l2_opNorm_conjTranspose_mul_self (quatToMat q)
+    rw [← quatMat_star, ← quatMat_mul, Quaternion.star_mul_self, quatMat_coe]
+  have h2 := Matrix.l2_opNorm_conjTranspose_mul_self (quatMat q)
   rw [h, Matrix.l2_opNorm_diagonal, pi_norm_const, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (normSq_nonneg), normSq_eq_norm_mul_self] at h2
   exact (mul_self_inj (norm_nonneg _) (norm_nonneg _)).mp h2.symm
 
-theorem norm_quatToMat_sub_one (q : ℍ) : ‖quatToMat q - 1‖ = ‖q - 1‖ := by
-  rw [← quatToMat_one, ← quatToMat_sub, norm_quatToMat]
+theorem norm_quatMat_sub_one (q : ℍ) : ‖quatMat q - 1‖ = ‖q - 1‖ := by
+  rw [← quatMat_one, ← quatMat_sub, norm_quatMat]
 
-theorem quatToMat_mem_specialUnitaryGroup {q : ℍ} (hq : q ∈ unitary ℍ) :
-    quatToMat q ∈ Matrix.specialUnitaryGroup F2 ℂ := by
-  rw [quatToMat, su2OfAxis_mem_specialUnitaryGroup_iff, ← normSq_def']
+theorem quatMat_mem_specialUnitaryGroup {q : ℍ} (hq : q ∈ unitary ℍ) :
+    quatMat q ∈ Matrix.specialUnitaryGroup F2 ℂ := by
+  rw [quatMat, su2OfAxis_mem_specialUnitaryGroup_iff, ← normSq_def']
   exact quat_normSq_eq_one_of_mem_unitary hq
 
 /-- Every element of `SU(2)` is the image of a unit quaternion. -/
 theorem exists_quat_of_mem_specialUnitaryGroup {U : Matrix F2 F2 ℂ}
     (hU : U ∈ Matrix.specialUnitaryGroup F2 ℂ) :
-    ∃ q ∈ unitary ℍ, U = quatToMat q := by
+    ∃ q ∈ unitary ℍ, U = quatMat q := by
   obtain ⟨c, x, y, z, hnorm, rfl⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup hU
   refine ⟨⟨c, x, y, z⟩, quat_mem_unitary_of_normSq_eq_one ?_, rfl⟩
   rw [normSq_def']
   exact hnorm
 
-/-- `quatToMat` bundled as a map from unit quaternions into `SU(2)`. -/
+/-- `quatMat` bundled as a map from unit quaternions into `SU(2)`. -/
 def quatToSU {q : ℍ} (hq : q ∈ unitary ℍ) : Matrix.specialUnitaryGroup F2 ℂ :=
-  ⟨quatToMat q, quatToMat_mem_specialUnitaryGroup hq⟩
+  ⟨quatMat q, quatMat_mem_specialUnitaryGroup hq⟩
 
 /-- **Balanced group commutator decomposition in `SU(2)`** (Dawson–Nielsen, Section 4.1):
 every `U ∈ SU(2)` equals `V W V⁻¹ W⁻¹` with `‖V - 1‖, ‖W - 1‖ ≤ √‖U - 1‖` in the `L²` operator
@@ -502,14 +483,14 @@ theorem su2_exists_balanced_groupComm (U : Matrix.specialUnitaryGroup F2 ℂ) :
   refine ⟨quatToSU hv, quatToSU hw, ?_, ?_, ?_⟩
   · apply Subtype.ext
     change (U : Matrix F2 F2 ℂ) =
-      quatToMat v * quatToMat w * star (quatToMat v) * star (quatToMat w)
-    rw [hUq, ← hcomm, groupComm, quatToMat_mul, quatToMat_mul, quatToMat_mul, quatToMat_star,
-      quatToMat_star]
+      quatMat v * quatMat w * star (quatMat v) * star (quatMat w)
+    rw [hUq, ← hcomm, groupComm, quatMat_mul, quatMat_mul, quatMat_mul, quatMat_star,
+      quatMat_star]
     rfl
-  · change ‖quatToMat v - 1‖ ≤ _
-    rw [norm_quatToMat_sub_one, hUq, norm_quatToMat_sub_one]; exact hvn
-  · change ‖quatToMat w - 1‖ ≤ _
-    rw [norm_quatToMat_sub_one, hUq, norm_quatToMat_sub_one]; exact hwn
+  · change ‖quatMat v - 1‖ ≤ _
+    rw [norm_quatMat_sub_one, hUq, norm_quatMat_sub_one]; exact hvn
+  · change ‖quatMat w - 1‖ ≤ _
+    rw [norm_quatMat_sub_one, hUq, norm_quatMat_sub_one]; exact hwn
 
 end SU2
 

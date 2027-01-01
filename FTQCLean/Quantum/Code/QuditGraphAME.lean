@@ -337,10 +337,12 @@ end RingGraphState
 
 section KernelCriteria
 
-private def det2 {R : Type*} [CommRing R] (a00 a01 a10 a11 : R) : R :=
+/-- The `2 × 2` determinant, written out, over any commutative ring. -/
+def det2 {R : Type*} [CommRing R] (a00 a01 a10 a11 : R) : R :=
   a00 * a11 - a01 * a10
 
-private def det3 {R : Type*} [CommRing R]
+/-- The `3 × 3` determinant, written out, over any commutative ring. -/
+def det3 {R : Type*} [CommRing R]
     (a00 a01 a02 a10 a11 a12 a20 a21 a22 : R) : R :=
   a00 * (a11 * a22 - a12 * a21) -
   a01 * (a10 * a22 - a12 * a20) +

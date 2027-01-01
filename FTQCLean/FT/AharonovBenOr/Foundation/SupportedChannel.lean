@@ -160,19 +160,16 @@ theorem output_dist [Fintype O] (K : SupportedChannel R) (read : Y → O)
     IsProbDist (born read (K.channel.map ρ)) :=
   born_dist _ (K.channel.map_posSemidef hρ) (by rw [KrausFamily.trace_map K.tp, ht])
 
-def test (read : X → O) (o : O) : Matrix X X ℂ :=
-  Matrix.diagonal fun x => if read x = o then 1 else 0
-
-theorem trace_test (read : X → O) (ρ : Matrix X X ℂ) (o : O) :
-    (test read o * ρ).trace = mass read ρ o := by
-  simp [test, trace, Matrix.diag, mass, sum_filter]
+theorem trace_fiberProj_mul (read : X → O) (ρ : Matrix X X ℂ) (o : O) :
+    (Matrix.fiberProj read o * ρ).trace = mass read ρ o := by
+  simp [Matrix.fiberProj, trace, Matrix.diag, mass, sum_filter]
 
 /-- Pull a decoded event through each individual Kraus operator. -/
 theorem intertwines [DecidableEq Y] (K : SupportedChannel R) (f : X → O) (g : Y → O)
     (h : ∀ x y, R x y → g y = f x) (a : K.channel.Index) (o : O) :
-    test g o * K.channel.op a = K.channel.op a * test f o := by
+    Matrix.fiberProj g o * K.channel.op a = K.channel.op a * Matrix.fiberProj f o := by
   ext y x
-  rw [test, test, Matrix.diagonal_mul, Matrix.mul_diagonal]
+  rw [Matrix.fiberProj, Matrix.fiberProj, Matrix.diagonal_mul, Matrix.mul_diagonal]
   by_cases hz : K.channel.op a y x = 0
   · simp [hz]
   · rw [h x y (K.support a x y hz), mul_comm]
@@ -184,12 +181,12 @@ theorem mass_map (K : SupportedChannel R) (f : X → O) (g : Y → O)
     mass g (K.channel.map ρ) = mass f ρ := by
   classical
   funext o
-  have he : test g o * K.channel.map ρ = K.channel.map (test f o * ρ) := by
+  have he : Matrix.fiberProj g o * K.channel.map ρ = K.channel.map (Matrix.fiberProj f o * ρ) := by
     rw [KrausFamily.map_apply, KrausFamily.map_apply, Matrix.mul_sum]
     refine sum_congr rfl fun a _ => ?_
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, K.intertwines f g h]
     simp only [Matrix.mul_assoc]
-  rw [← trace_test, he, KrausFamily.trace_map K.tp, trace_test]
+  rw [← trace_fiberProj_mul, he, KrausFamily.trace_map K.tp, trace_fiberProj_mul]
 
 theorem born_map (K : SupportedChannel R) (f : X → O) (g : Y → O)
     (h : ∀ x y, R x y → g y = f x) (ρ : Matrix X X ℂ) :

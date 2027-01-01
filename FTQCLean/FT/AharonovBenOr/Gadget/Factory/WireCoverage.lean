@@ -21,7 +21,6 @@ namespace FTQCLean.AharonovBenOr.FactoryWireCoverage
 open PreparedFactory
 open PreparedFactory.Schedule (Step nativeSchedule)
 open FactoryWireClock
-open ElementaryReplacement (coordinates)
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 variable (p : ℕ) [Fact p.Prime]
@@ -30,10 +29,10 @@ local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 
 private noncomputable def selectedSteps : List (Step I p) :=
-  (coordinates I).map Step.selectedIdle
+  (Fintype.univList I).map Step.selectedIdle
 
 private noncomputable def readSteps : List (Step I p) :=
-  (coordinates I).map Step.flagReadout
+  (Fintype.univList I).map Step.flagReadout
 
 /-- The native terminal suffix and the absence of measurements before it. -/
 structure TerminalPrefix (xs : List (Step I p)) where
@@ -62,8 +61,8 @@ private noncomputable def TerminalPrefix.readSlice {xs : List (Step I p)}
   ⟨h.prior ++ selectedSteps p, [], by simpa only [List.append_nil] using h.split⟩
 
 omit [DecidableEq I] in
-private theorem map_length {A : Type} (f : I → A) (j : Fin (coordinates I).length) :
-    j.val < ((coordinates I).map f).length := by simpa only [List.length_map] using j.isLt
+private theorem map_length {A : Type} (f : I → A) (j : Fin (Fintype.univList I).length) :
+    j.val < ((Fintype.univList I).map f).length := by simpa only [List.length_map] using j.isLt
 
 /-- Position of a delay or individual readout in the actual native list. -/
 noncomputable def TerminalPrefix.at {xs : List (Step I p)} (h : TerminalPrefix p xs) :
@@ -89,13 +88,14 @@ theorem TerminalPrefix.at_surjective {xs : List (Step I p)} (h : TerminalPrefix 
   have hl := congrArg List.length h.split
   simp only [List.length_append, selectedSteps, readSteps, List.length_map] at hl
   have hj' := j.isLt
-  by_cases hs : j.val < h.prior.length + (coordinates I).length
+  by_cases hs : j.val < h.prior.length + (Fintype.univList I).length
   · refine ⟨.selectedIdle ⟨j.val - h.prior.length, by omega⟩, Fin.ext ?_⟩
     change h.prior.length + (j.val - h.prior.length) = j.val
     omega
-  · refine ⟨.flagReadout ⟨j.val - (h.prior.length + (coordinates I).length), by omega⟩, Fin.ext ?_⟩
+  · refine ⟨.flagReadout ⟨j.val - (h.prior.length + (Fintype.univList I).length), by
+        omega⟩, Fin.ext ?_⟩
     change (h.prior ++ selectedSteps p).length +
-      (j.val - (h.prior.length + (coordinates I).length)) = j.val
+      (j.val - (h.prior.length + (Fintype.univList I).length)) = j.val
     simp only [selectedSteps, List.length_append, List.length_map]
     omega
 
@@ -159,7 +159,7 @@ private theorem touches_mem_ports (t : FactoryTerminalClock.Tick I)
 variable {R : Type} [Fintype R] [DecidableEq R]
 
 local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+local instance : Fintype (LiveData (TailReference R I p) I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : Fintype (TailOutput R I p) := inferInstance
@@ -282,21 +282,21 @@ noncomputable def inverseStart (α : W) (ha : Function.Injective α)
 
 noncomputable def inverseOccurrence (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (t : Fin (coordinates I).length) : Occurrence p (nativeSchedule p α ha h₀ e) :=
+    (t : Fin (Fintype.univList I).length) : Occurrence p (nativeSchedule p α ha h₀ e) :=
   (inverseSlice p (Schedule.nativeSegments p α ha h₀ e)).at p
     ⟨t.val, map_length Step.inverseFourier t⟩
 
 theorem inverseOccurrence_operation (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Fin (coordinates I).length) :
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Fin (Fintype.univList I).length) :
     operation p (inverseOccurrence p α ha h₀ e t) =
-      Step.inverseFourier (coordinates I)[t.val] := by
+      Step.inverseFourier (Fintype.univList I)[t.val] := by
   unfold nativeSchedule
   rw [inverseOccurrence, Slice.operation_at]
   simp [operation, Schedule.nativeSegments]
 
 /-- No paired bank or scratch site has been allocated at the inverse layer. -/
 private theorem inverse_allocated_scope (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Fin (coordinates I).length)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Fin (Fintype.univList I).length)
     (w : Wire p I) (hw : w ∈ allocated p (through p (inverseOccurrence p α ha h₀ e t))) :
     match w with
     | .word .. | .preliminary .. => True
@@ -341,13 +341,13 @@ native inverse clock, at the cut immediately after that occurrence. -/
 theorem inverse_wait_complete (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (j : Occurrence p (nativeSchedule p α ha h₀ e))
     (w : Wire p I) (lo : inverseStart p α ha h₀ e ≤ j.val)
-    (hi : j.val < inverseStart p α ha h₀ e + (coordinates I).length) (hw : IsWait p j w) :
-    ∃ t : Fin (coordinates I).length, inverseOccurrence p α ha h₀ e t = j ∧
+    (hi : j.val < inverseStart p α ha h₀ e + (Fintype.univList I).length) (hw : IsWait p j w) :
+    ∃ t : Fin (Fintype.univList I).length, inverseOccurrence p α ha h₀ e t = j ∧
       ∃ s : FactoryInverseClock.Idle p I, inverseWire p s = w ∧
         (match s with
         | .first k => k.cut.val
         | .probe k _ | .spare k _ | .record k _ => k.val) = t.val + 1 := by
-  let t : Fin (coordinates I).length := ⟨j.val - inverseStart p α ha h₀ e, by omega⟩
+  let t : Fin (Fintype.univList I).length := ⟨j.val - inverseStart p α ha h₀ e, by omega⟩
   have ht : inverseOccurrence p α ha h₀ e t = j := by
     apply Fin.ext
     change inverseStart p α ha h₀ e + t.val = j.val
@@ -361,7 +361,7 @@ theorem inverse_wait_complete (α : W) (ha : Function.Injective α)
   cases w with
   | word b i =>
     fin_cases b
-    · have hd : i ≠ (coordinates I)[t.val] := by
+    · have hd : i ≠ (Fintype.univList I)[t.val] := by
         intro hi'
         apply hw.2
         rw [← ht, inverseOccurrence_operation, ports, Finset.mem_singleton, hi']
@@ -383,7 +383,7 @@ private theorem terminal_start_length (α : W) (ha : Function.Injective α)
 
 private theorem inverse_length (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) :
-    (Schedule.nativeSegments p α ha h₀ e).inverse.length = (coordinates I).length :=
+    (Schedule.nativeSegments p α ha h₀ e).inverse.length = (Fintype.univList I).length :=
   List.length_map _
 
 private theorem program_intervals (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -447,23 +447,23 @@ private theorem inverse_ports_live (α : W) (ha : Function.Injective α)
     (hi : IsInverse p α ha h₀ e t) : ports p (operation p t) ⊆ live p (before p t) := by
   let s := Schedule.nativeSegments p α ha h₀ e
   obtain ⟨j, rfl⟩ := Slice.at_exists p _ t hi
-  have hj' : j.val < (coordinates I).length := by
+  have hj' : j.val < (Fintype.univList I).length := by
     simpa only [s, inverse_length] using j.isLt
   intro w hw
   change w ∈ ports p (operation p ((inverseSlice p s).at p j)) at hw
   rw [Slice.operation_at] at hw
-  have he : operation p j = Step.inverseFourier ((coordinates I)[j.val]'hj') :=
+  have he : operation p j = Step.inverseFourier ((Fintype.univList I)[j.val]'hj') :=
     List.getElem_map ..
   rw [he, ports, Finset.mem_singleton] at hw
   subst w
-  change Wire.word 0 (coordinates I)[j.val] ∈
+  change Wire.word 0 (Fintype.univList I)[j.val] ∈
     live p (before p ((inverseSlice p s).at p j))
   rw [Slice.before_at, live]
   have hword := (FactoryPrivateWireCoverage.resources_live_iff p α ha h₀ e
-    (Wire.word 0 (coordinates I)[j.val])).mpr ⟨0, _, rfl⟩
+    (Wire.word 0 (Fintype.univList I)[j.val])).mpr ⟨0, _, rfl⟩
   refine Finset.mem_sdiff.mpr ⟨?_, no_retirement_of_mem p (by intro _ h; cases h)⟩
   have halloc := (Finset.mem_sdiff.mp hword).1
-  have hb : ∃ a ∈ s.resources, birth p a = some (Wire.word 0 (coordinates I)[j.val]) :=
+  have hb : ∃ a ∈ s.resources, birth p a = some (Wire.word 0 (Fintype.univList I)[j.val]) :=
     (mem_allocated p).mp halloc
   obtain ⟨a, hj, ha'⟩ := hb
   refine (mem_allocated p).mpr ⟨a, ?_, ha'⟩
@@ -495,10 +495,10 @@ private theorem terminal_ports_live (α : W) (ha : Function.Injective α)
     have hd : retired p (selectedSteps (I := I) p) = ∅ := by
       simp [retired, selectedSteps, List.filterMap_map, Function.comp_def, retirement]
     rw [hd, Finset.empty_union, Finset.empty_union]
-    have hnot : (coordinates I)[j.val] ∉ (coordinates I).take j.val := by
+    have hnot : (Fintype.univList I)[j.val] ∉ (Fintype.univList I).take j.val := by
       intro hm
       have hp := (Finset.nodup_toList (Finset.univ : Finset I)).sublist
-        ((coordinates I).take_sublist (j.val + 1))
+        ((Fintype.univList I).take_sublist (j.val + 1))
       rw [List.take_succ_eq_append_getElem j.isLt] at hp
       exact (List.nodup_append.mp hp).2.2 _ hm _ (by simp) rfl
     simpa [before, retired, readSteps, ← List.map_take, List.filterMap_map,
@@ -541,7 +541,7 @@ inductive NativeWait (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i �
   | privateProgram (s : FactoryPrivateGateCoverage.Wait p (zeroLabelCode α h₀ d : Set W)
       (reedSolomon α (2 * d + 1) : Set W))
   | coupling (s : FactoryHeadCouplingCoverage.CouplingWait p I)
-  | inverse (j : Fin (coordinates I).length) (s : FactoryInverseClock.Idle p I)
+  | inverse (j : Fin (Fintype.univList I).length) (s : FactoryInverseClock.Idle p I)
       (cut : (match s with
         | .first k => k.cut.val
         | .probe k _ | .spare k _ | .record k _ => k.val) = j.val + 1)
@@ -596,7 +596,7 @@ theorem partition_wait (α : W) (ha : Function.Injective α)
     exact ⟨.privateProgram s, ht, hw⟩
   · obtain ⟨s, ht, hw⟩ := FactoryHeadCouplingCoverage.coupling_wait p α ha h₀ e t w hc h
     exact ⟨.coupling s, ht, hw⟩
-  · have hhi : t.val < inverseStart p α ha h₀ e + (coordinates I).length := by
+  · have hhi : t.val < inverseStart p α ha h₀ e + (Fintype.univList I).length := by
       simpa only [inverseStart, inverse_length] using hi.2
     obtain ⟨j, ht, s, hw, hcut⟩ := inverse_wait_complete p α ha h₀ e t w hi.1 hhi h
     exact ⟨.inverse j s hcut, ht, hw⟩

@@ -47,7 +47,7 @@ theorem var_eq_sum_T (f : (Fin n → Bool) → ℝ) : var f = ∑ i, T i f := by
   rw [sum_comm]
   refine sum_congr rfl fun y _ => ?_
   have hw : (wt y : ℝ) = ∑ i, if y i = true then 1 else 0 := by
-    rw [wt, card_filter, Nat.cast_sum]; simp
+    rw [wt, Fintype.trueSet, card_filter, Nat.cast_sum]; simp
   by_cases h0 : y = zero
   · subst h0
     simp [zero]

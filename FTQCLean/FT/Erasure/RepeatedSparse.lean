@@ -27,26 +27,28 @@ variable {ι Ω ν κ γ : Type} [Fintype ι] [DecidableEq ι] [Fintype Ω]
 open Classical in
 /-- Exact cylinder probabilities for events reading disjoint groups
 of i.i.d. symbols. Unused coordinates are unrestricted. -/
-theorem productWeight_block_events (hu : ∑ a, u a = 1) (e : γ × κ ↪ ν)
+theorem iid_block_events (hu : ∑ a, u a = 1) (e : γ × κ ↪ ν)
     (P : (κ → Ω) → Prop) [DecidablePred P] (C : Finset γ) :
-    (∑ a with ∀ i ∈ C, P (fun j => a (e (i, j))), productWeight ν u a) =
-      (∑ b with P b, productWeight κ u b) ^ C.card := by
+    (∑ a with ∀ i ∈ C, P (fun j => a (e (i, j))), DiscreteEntropy.iid (M := ν) u a) =
+      (∑ b with P b, DiscreteEntropy.iid (M := κ) u b) ^ C.card := by
   let f (x : γ × κ → Ω) : ℝ := if ∀ i ∈ C, P (fun j => x (i, j)) then 1 else 0
-  have he := productWeight_restrict hu e f
-  have hl : (∑ a with ∀ i ∈ C, P (fun j => a (e (i, j))), productWeight ν u a) =
-      ∑ a, productWeight ν u a * f (a ∘ e) := by
+  have he := iid_restrict hu e f
+  have hl : (∑ a with ∀ i ∈ C, P (fun j => a (e (i, j))), DiscreteEntropy.iid (M := ν) u a) =
+      ∑ a, DiscreteEntropy.iid (M := ν) u a * f (a ∘ e) := by
     simp only [f, Function.comp_apply, mul_ite, mul_one, mul_zero, sum_filter]
   rw [hl, he, ← (Equiv.curry γ κ Ω).symm.sum_comp]
-  let g (i : γ) (b : κ → Ω) := productWeight κ u b * if i ∈ C then (if P b then 1 else 0) else 1
-  have hg (i : γ) : ∑ b, g i b = if i ∈ C then ∑ b with P b, productWeight κ u b else 1 := by
+  let g (i : γ) (b : κ → Ω) := DiscreteEntropy.iid (M :=
+      κ) u b * if i ∈ C then (if P b then 1 else 0) else 1
+  have hg (i : γ) : ∑ b, g i b = if i ∈ C then ∑ b with P b,
+      DiscreteEntropy.iid (M := κ) u b else 1 := by
     by_cases hi : i ∈ C
     · simp [hi, g, sum_filter]
-    simp [hi, g, sum_productWeight _ hu]
+    simp [hi, g, DiscreteEntropy.sum_iid hu]
   have hsum := Fintype.prod_sum g
   simp only [hg, Fintype.prod_ite_mem, prod_const] at hsum
   rw [hsum]
   refine sum_congr rfl fun x _ => ?_
-  simp only [g, prod_mul_distrib, Fintype.prod_ite_mem, prod_boole, f, productWeight,
+  simp only [g, prod_mul_distrib, Fintype.prod_ite_mem, prod_boole, f, DiscreteEntropy.iid,
     DiscreteEntropy.iid, Fintype.prod_prod_type]
   congr 2
 
@@ -56,11 +58,12 @@ include hp hu in
 /-- Place the inner blocks on disjoint groups, in any order. -/
 theorem sparse_parallel_blocks (hr : 14 ≤ r) (e : Sites r t × Fin m ↪ Fin n)
     (T : StabCode (ι × Fin m)) (ht : 0 < Fintype.card ι * m)
-    (hf : erasureFailure (parallel (Fin m) X) T (productWeight (Fin m) u) ≤ blockBudget r) :
+    (hf : erasureFailure (parallel (Fin m) X) T (DiscreteEntropy.iid (M :=
+        Fin m) u) ≤ blockBudget r) :
     ∃ W : StabCode (ι × Fin n),
       W.HasBoundedChecks (2 * r * (Fintype.card ι * m)) (2 * r * (Fintype.card ι * m)) ∧
       payload r * t ^ 2 * T.numLogical ≤ W.numLogical ∧ W.DistGE (t + 1) ∧
-      erasureFailure (parallel (Fin n) X) W (productWeight (Fin n) u) ≤
+      erasureFailure (parallel (Fin n) X) W (DiscreteEntropy.iid (M := Fin n) u) ≤
         ((size r * t ^ 2 : ℕ) : ℝ) * (1 / 2 : ℝ) ^ (t + 1) := by
   classical
   let a : Sites r t × (ι × Fin m) ↪ ι × Fin n :=
@@ -71,18 +74,18 @@ theorem sparse_parallel_blocks (hr : 14 ≤ r) (e : Sites r t × Fin m ↪ Fin n
       exact Prod.ext (Prod.mk.inj hh).1 (Prod.ext (Prod.mk.inj he).1 (Prod.mk.inj hh).2)⟩
   let P (z : Fin m → Ω) := ¬ T.CorrectsErasure (parallel (Fin m) X z)
   let B (z : Fin n → Ω) := univ.filter fun i => P (fun j => z (e (i, j)))
-  have hB : IsLocalStochasticSet (productWeight (Fin n) u) B (blockBudget r) := by
+  have hB : IsLocalStochasticSet (DiscreteEntropy.iid (M := Fin n) u) B (blockBudget r) := by
     intro C
-    have h := productWeight_block_events hu e P C
-    have h₀ : 0 ≤ ∑ b with P b, productWeight (Fin m) u b :=
-      sum_nonneg fun _ _ => productWeight_nonneg _ hp _
+    have h := iid_block_events hu e P C
+    have h₀ : 0 ≤ ∑ b with P b, DiscreteEntropy.iid (M := Fin m) u b :=
+      sum_nonneg fun _ _ => DiscreteEntropy.iid_nonneg hp _
     refine le_trans ?_ (pow_le_pow_left₀ h₀ hf C.card)
     refine le_of_eq (Eq.trans ?_ h)
     refine sum_congr ?_ fun _ _ => rfl
     ext z
     simp [B, subset_iff]
   refine sparse_blocks_of_local hr ht T (by simp) (parallel (Fin n) X)
-    (productWeight_nonneg _ hp) a B hB ?_
+    (DiscreteEntropy.iid_nonneg hp) a B hB ?_
   intro z i hi
   have he : (univ.filter fun j => a (i, j) ∈ parallel (Fin n) X z) =
       parallel (Fin m) X (fun j => z (e (i, j))) := by
@@ -98,13 +101,14 @@ def SparseRepeatedRate (X : Ω → Finset ι) (u : Ω → ℝ) (R : ℝ) : Prop 
   ∃ W : ℕ, ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop, ∃ S : StabCode (ι × Fin n),
     S.HasBoundedChecks W W ∧ R * n ≤ S.numLogical ∧
     (∃ d : ℕ, c * √n ≤ d ∧ S.DistGE d) ∧
-    erasureFailure (parallel (Fin n) X) S (productWeight (Fin n) u) ≤ exp (-(c * √n))
+    erasureFailure (parallel (Fin n) X) S (DiscreteEntropy.iid (M := Fin n) u) ≤ exp (-(c * √n))
 
 include hp hu in
 /-- One fixed finite inner code suffices for all large block lengths. -/
 theorem sparse_parallel_of_inner (hr : 14 ≤ r) (hm : 0 < m)
     (T : StabCode (ι × Fin m)) (ht : 0 < Fintype.card ι * m)
-    (hf : erasureFailure (parallel (Fin m) X) T (productWeight (Fin m) u) ≤ blockBudget r)
+    (hf : erasureFailure (parallel (Fin m) X) T (DiscreteEntropy.iid (M :=
+        Fin m) u) ≤ blockBudget r)
     (hR : R * ((size r * m : ℕ) : ℝ) < ((payload r * T.numLogical : ℕ) : ℝ)) :
     SparseRepeatedRate X u R := by
   obtain ⟨c, hc, hs⟩ := square_packing (Nat.mul_pos (size_pos hr) hm) hR
@@ -149,14 +153,14 @@ exactly correctable decays exponentially, with no check restriction. -/
 theorem repeated_above_failure (hr : repeatedRate X u < R) :
     ∃ c : ℝ, 0 < c ∧ ∀ (m : ℕ) (S : StabCode (ι × Fin m)), R * m ≤ S.numLogical →
       1 - exp (-(c * m)) ≤
-        erasureFailure (parallel (Fin m) X) S (productWeight (Fin m) u) := by
+        erasureFailure (parallel (Fin m) X) S (DiscreteEntropy.iid (M := Fin m) u) := by
   obtain ⟨c, hc, he⟩ := repeated_above hp hu hr
   refine ⟨c, hc, fun m S hk => ?_⟩
   obtain ⟨U⟩ := QCode.nonempty_encoder S.codeSpace
   rw [S.finrank_codeSpace] at U
-  obtain ⟨D, hd, hf⟩ := (optimal_fidelity (parallel (Fin m) X) (productWeight_nonneg _ hp) U).1
+  obtain ⟨D, hd, hf⟩ := (optimal_fidelity (parallel (Fin m) X) (DiscreteEntropy.iid_nonneg hp) U).1
   exact (sub_le_sub_left (hf.symm.trans_le (he m S hk U hd)) _).trans
-    (failure_bounds _ S (productWeight_nonneg _ hp) (sum_productWeight _ hu)).1
+    (failure_bounds _ S (DiscreteEntropy.iid_nonneg hp) (DiscreteEntropy.sum_iid hu)).1
 
 include hp hu in
 theorem SparseRepeatedRate.le (h : SparseRepeatedRate X u R) : R ≤ repeatedRate X u := by

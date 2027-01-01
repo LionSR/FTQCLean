@@ -237,9 +237,6 @@ theorem steaneFTEC_isFTEC : steaneFTEC.IsFTEC steaneV 1 :=
 
 /-! ### One bare round does not give ECRP -/
 
-/-- `X` on qubit `q`. -/
-def xErr (q : Fin 7) : Symp (Fin 7) F2 := Symp.mk (Pi.single q 1) 0
-
 /-- A `Y` data fault after the last gate of a flagged circuit. -/
 def yFault : FLoc 4 → LocFault := fun L => if L = FLoc.gate 3 then ![0, 0, 1, 1] else 0
 
@@ -253,7 +250,7 @@ def φy : LocationFlagFaults (Fin 7) (fun _ => FLoc 4 → LocFault) (fun _ => FL
   ⟨fun _ => 0, fun j => if j = 4 then yFault else 0, 0⟩
 
 theorem stop_xErr (q : Fin 7) (hq : q = 0 ∨ q = 4) :
-    flagStop (fun j => (circ j).gadget) 6 (xErr q) (fun _ => 0) = some 3 := by
+    flagStop (fun j => (circ j).gadget) 6 (Symp.eX q) (fun _ => 0) = some 3 := by
   refine flagStop_eq_some_of (by norm_num) ?_ ?_ <;> rcases hq with rfl | rfl <;> decide
 
 theorem faults_φz {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
@@ -274,26 +271,27 @@ theorem flagInfo_zero : flagInfo (fun j => (circ j).gadget) (fun _ => 0) 3 = non
   decide
 
 theorem round_φz : roundTraj (fun j => (circ j).gadget.toStep)
-      (locationFlagTraj (fun j => (circ j).gadget) (xErr 4) (fun _ => 0) 4) φz.bare 6 = xErr 4 ∧
+      (locationFlagTraj (fun j => (circ j).gadget) (Symp.eX 4) (fun _ => 0) 4) φz.bare 6
+        = Symp.eX 4 ∧
     roundBits (fun j => (circ j).gadget.toStep) 6
-      (locationFlagTraj (fun j => (circ j).gadget) (xErr 4) (fun _ => 0) 4) φz.bare =
-      syn (fun j : Fin 6 => gen j) (xErr 4) := by
+      (locationFlagTraj (fun j => (circ j).gadget) (Symp.eX 4) (fun _ => 0) 4) φz.bare =
+      syn (fun j : Fin 6 => gen j) (Symp.eX 4) := by
   decide
 
 /-- The data after the faulty second round: `X_0` from the input and `Y_6` from the fault. -/
 def tY : Symp (Fin 7) F2 := Symp.mk (Pi.single 0 1 + Pi.single 6 1) (Pi.single 6 1)
 
 theorem round_φy : roundTraj (fun j => (circ j).gadget.toStep)
-      (locationFlagTraj (fun j => (circ j).gadget) (xErr 0) (fun _ => 0) 4) φy.bare 6 = tY ∧
+      (locationFlagTraj (fun j => (circ j).gadget) (Symp.eX 0) (fun _ => 0) 4) φy.bare 6 = tY ∧
     roundBits (fun j => (circ j).gadget.toStep) 6
-      (locationFlagTraj (fun j => (circ j).gadget) (xErr 0) (fun _ => 0) 4) φy.bare =
-      syn (fun j : Fin 6 => gen j) (xErr 4) := by
+      (locationFlagTraj (fun j => (circ j).gadget) (Symp.eX 0) (fun _ => 0) 4) φy.bare =
+      syn (fun j : Fin 6 => gen j) (Symp.eX 4) := by
   decide
 
 /-- No single-qubit error has the syndrome left by the `Y` fault. -/
 theorem syn_single_ne : ∀ (q : Fin 7) (a b : F2),
     syn (fun j : Fin 6 => gen j) (Symp.mk (Pi.single q a) (Pi.single q b)) ≠
-      syn (fun j : Fin 6 => gen j) tY + syn (fun j : Fin 6 => gen j) (xErr 4) := by
+      syn (fun j : Fin 6 => gen j) tY + syn (fun j : Fin 6 => gen j) (Symp.eX 4) := by
   decide
 
 /-- **One bare round does not give the error-correction recovery property.** With the flagged
@@ -309,26 +307,26 @@ theorem not_isECRP_one (δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2) 
   have hdual : ∀ x, x ∈ Symp.dual steaneV → syn (fun j : Fin 6 => gen j) x = 0 :=
     fun x hx => syn_eq_zero_of_dual gen_mem hx
   -- without faults, the decoder must correct the syndrome of `X_4`
-  obtain ⟨f, hf, hm⟩ := h (xErr 4) φz (by rw [faults_φz]; norm_num)
+  obtain ⟨f, hf, hm⟩ := h (Symp.eX 4) φz (by rw [faults_φz]; norm_num)
   rw [faults_φz] at hf
   rw [Symp.weight_eq_zero.1 (Nat.le_zero.1 hf), add_zero] at hm
-  change flagCore _ _ 6 δ (xErr 4) φz + φz.corr ∈ _ at hm
+  change flagCore _ _ 6 δ (Symp.eX 4) φz + φz.corr ∈ _ at hm
   simp only [flagCore, show φz.flagged = fun _ => 0 from rfl, stop_xErr 4 (Or.inr rfl),
     flagInfo_zero, round_φz.1, round_φz.2] at hm
   have h4 := hdual _ hm
   rw [show φz.corr = 0 from rfl, add_zero, syn_add] at h4
   -- one `Y` fault in the bare round
-  obtain ⟨g, hg, hmg⟩ := h (xErr 0) φy (by rw [faults_φy])
+  obtain ⟨g, hg, hmg⟩ := h (Symp.eX 0) φy (by rw [faults_φy])
   rw [faults_φy] at hg
-  change flagCore _ _ 6 δ (xErr 0) φy + φy.corr + g ∈ _ at hmg
+  change flagCore _ _ 6 δ (Symp.eX 0) φy + φy.corr + g ∈ _ at hmg
   simp only [flagCore, show φy.flagged = fun _ => 0 from rfl, stop_xErr 0 (Or.inl rfl),
     flagInfo_zero, round_φy.1, round_φy.2] at hmg
   have h0 := hdual _ hmg
   rw [show φy.corr = 0 from rfl, add_zero, syn_add, syn_add] at h0
   obtain ⟨q, a, b, rfl⟩ := exists_single_of_weight_le_one hg
   refine syn_single_ne q a b ?_
-  have hδ : syn (fun j : Fin 6 => gen j) (δ none (syn (fun j : Fin 6 => gen j) (xErr 4))) =
-      syn (fun j : Fin 6 => gen j) (xErr 4) := by
+  have hδ : syn (fun j : Fin 6 => gen j) (δ none (syn (fun j : Fin 6 => gen j) (Symp.eX 4))) =
+      syn (fun j : Fin 6 => gen j) (Symp.eX 4) := by
     rw [← sub_eq_zero, f2_sub, add_comm]
     exact h4
   rw [hδ] at h0

@@ -915,7 +915,7 @@ theorem zeroAt_pmat {a b : Q → F2} {q : Q} (ha : a q = 0) {v : (Q → F2) → 
 
 theorem norm_pmat (a b : Q → F2) (v : (Q → F2) → ℂ) :
     ∑ σ, ‖(pmat a b *ᵥ v) σ‖ ^ 2 = ∑ σ, ‖v σ‖ ^ 2 := by
-  simp only [pmat_mulVec_apply, norm_mul, CSSTower.norm_sg, one_mul]
+  simp only [pmat_mulVec_apply, norm_mul, F2.norm_sign, one_mul]
   exact Equiv.sum_comp (Equiv.addRight a) fun σ => ‖v σ‖ ^ 2
 
 variable {Lw : Type}

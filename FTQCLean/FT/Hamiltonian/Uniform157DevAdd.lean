@@ -146,10 +146,10 @@ theorem act_prepSign_sft_of_not_isFreshX (E : STower.Circuit Out) (σ : E.L → 
     cellWord_apply (prepCell_injective E σ l) _ i
   have hpr := pRun_tprep (!t) D.basis 0 F A (Sum.inl q : BN E.Q E.L (Lnk P)) lab
     (fun _ _ => rfl) v (fun i => by
-      change F (lab i) = if t + srcs i = !t then boolOf (v (Sum.inl q, i)) else false
+      change F (lab i) = if t + srcs i = !t then F2.toBool (v (Sum.inl q, i)) else false
       rw [hv', hFl]
       cases t <;> cases srcs i <;> cases w i <;> rfl) (fun i => by
-      change A (lab i) = if t + srcs i = !t then false else boolOf (v (Sum.inl q, i))
+      change A (lab i) = if t + srcs i = !t then false else F2.toBool (v (Sum.inl q, i))
       rw [hv', hAl]
       cases t <;> cases srcs i <;> cases w i <;> rfl)
   have hv'' : (fun x : BN E.Q E.L (Lnk P) × Fin 7 => if x.1 = Sum.inl q then

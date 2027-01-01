@@ -339,7 +339,7 @@ theorem noisy_out_accCircuit [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hw : D.w 
     (hm : D.IsMeasuredLast) {p : Pic} (hR : D.ReadsRecords p) {Φ : Finset (D.accCircuit p).L}
     (F : (CSSTower.noisy (D.accCircuit p)).Real Φ) :
     (CSSTower.noisy (D.accCircuit p)).out F =
-      PostSelect.dirac (D.acceptsB p (D.final p (D.toFrame p fun l => p.part (F.val l)) 0)) := by
+      pointDistOn (D.acceptsB p (D.final p (D.toFrame p fun l => p.part (F.val l)) 0)) := by
   have hω : ∀ ω, (D.accCircuit p).outcome F.val ω =
       D.acceptsB p (D.final p (D.toFrame p fun l => p.part (F.val l)) 0) := fun ω => by
     change D.acceptsB p (D.recState p (D.circuit.record F.val ω)) = _
@@ -348,7 +348,7 @@ theorem noisy_out_accCircuit [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hw : D.w 
   rw [CSSTower.noisy_out_eq_average]
   funext x
   change (Fintype.card ((D.accCircuit p).L → Bool) : ℝ)⁻¹ *
-    ∑ ω, PostSelect.dirac ((D.accCircuit p).outcome F.val ω) x = _
+    ∑ ω, pointDistOn ((D.accCircuit p).outcome F.val ω) x = _
   simp only [hω, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   rw [← mul_assoc, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero), one_mul]
 

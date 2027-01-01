@@ -75,13 +75,13 @@ theorem reset (K : ℕ) (p : Relay.Tree.Ports r) (b : Kind) :
     · rfl
     exact ih e
 
-theorem descendant (K r : ℕ) (c : Retry) (u : Label) (p : Relay.Tree.Ports r) (x : Aim) :
+theorem descendant (K r : ℕ) (c : Retry) (u : QRM15Point) (p : Relay.Tree.Ports r) (x : Aim) :
     factory K (r + 1) (Relay.Tree.branch r c u p) x = factory K r p x := rfl
 
 theorem startup (K r : ℕ) (c : Retry) (i : Fin 6) :
     factory K (r + 1) (slot r c Setup.anchor) (.inr (.inl i)) = duration K r := rfl
 
-theorem companion (K r : ℕ) (c : Retry) (u : Label) :
+theorem companion (K r : ℕ) (c : Retry) (u : QRM15Point) :
     factory K (r + 1) (slot r c (Hold.address u (Storage.beginAt u)))
       (.inr (.inr (.inr false))) = duration K r := rfl
 

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.FT.Counting.CutMatching
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # A matching graph for votes on blocks of toric syndrome records
@@ -30,12 +31,8 @@ variable {L M : ℕ}
 per check. Parallel links with different block labels are kept distinct. -/
 abbrev Link (L M : ℕ) := (Fin M × Edge L × Bool × Bool) ⊕ (Fin M × Site L)
 
-abbrev Vertex (L M : ℕ) := Fin (M + 1) × Site L
-
-def atTime (j : Fin M) (late : Bool) : Fin (M + 1) := if late then j.succ else j.castSucc
-
-def ends : Link L M → Vertex L M × Vertex L M
-  | .inl (j,e,a,b) => ((atTime j a, (toricEnds e).1), (atTime j b, (toricEnds e).2))
+def ends : Link L M → Detector L M × Detector L M
+  | .inl (j,e,a,b) => ((Fin.succIf j a, (toricEnds e).1), (Fin.succIf j b, (toricEnds e).2))
   | .inr (j,v) => ((j.castSucc, v), (j.succ, v))
 
 theorem toricEnds_ne (hL : 2 ≤ L) (e : Edge L) : (toricEnds e).1 ≠ (toricEnds e).2 := by
@@ -66,7 +63,7 @@ theorem boundary_single (e : Edge L) :
   funext v
   simp [Peeling.relBd_apply, Pi.single_apply, ite_mul]
 
-private theorem sum_mark (a b : Vertex L M) :
+private theorem sum_mark (a b : Detector L M) :
     ∑ t, (fun v => EndpointPairing.mark a b (t, v)) = EndpointPairing.mark a.2 b.2 := by
   funext v
   simp only [Finset.sum_apply, EndpointPairing.mark, Pi.add_apply, Pi.single_apply,
@@ -124,18 +121,14 @@ private theorem touching_of_end (v : Site L) (e : Edge L)
   rcases h with rfl | rfl <;> rcases e with ⟨i,j⟩ | ⟨i,j⟩ <;>
     simp [incidentEdges, toricEnds, -finRotate_apply, -finRotate_symm_apply]
 
-private theorem atTime_injective (a : Bool) : Function.Injective (fun j : Fin M => atTime j a) := by
-  intro i j h
-  cases a <;> simpa [atTime] using h
-
 /-- At each incident spatial edge, fixing both delay bits fixes the original
 time block. There are also at most two temporal links. -/
-theorem degree_le (hL : 2 ≤ L) (x : Vertex L M) :
+theorem degree_le (hL : 2 ≤ L) (x : Detector L M) :
     degreeIn (ends (L := L) (M := M)) univ x ≤ 18 := by
   let S := univ.filter fun i : Link L M => Incident ends i x
   have left (i : Fin M × Edge L × Bool × Bool) (hi : i ∈ S.toLeft) :
-      ((atTime i.1 i.2.2.1, (toricEnds i.2.1).1) = x ∨
-       (atTime i.1 i.2.2.2, (toricEnds i.2.1).2) = x) :=
+      ((Fin.succIf i.1 i.2.2.1, (toricEnds i.2.1).1) = x ∨
+       (Fin.succIf i.1 i.2.2.2, (toricEnds i.2.1).2) = x) :=
     (mem_filter.mp (mem_toLeft.mp hi)).2
   have hs : S.toLeft.card ≤ 16 := by
     refine (card_le_card_of_injOn Prod.snd
@@ -150,10 +143,10 @@ theorem degree_le (hL : 2 ≤ L) (x : Vertex L M) :
       have hit' := left _ hj
       rcases hit with hi | hi <;> rcases hit' with hj | hj <;>
         have h := Prod.mk.inj (hi.trans hj.symm)
-      · exact Prod.ext (atTime_injective a h.1) rfl
+      · exact Prod.ext (Fin.succIf_left_injective a h.1) rfl
       · exact (toricEnds_ne hL e h.2).elim
       · exact (toricEnds_ne hL e h.2.symm).elim
-      · exact Prod.ext (atTime_injective b h.1) rfl
+      · exact Prod.ext (Fin.succIf_left_injective b h.1) rfl
     · have ht : (incidentEdges x.2).card ≤ 4 := List.toFinset_card_le _
       simp only [card_product, card_univ, Fintype.card_prod, Fintype.card_bool]
       omega
@@ -197,7 +190,7 @@ private theorem mem_roots (cut : Site L) (i : Link L M)
 
 open Classical in
 /-- A record-only correction on the voting graph. -/
-noncomputable def repair (d : Vertex L M → F2) : Edge L → F2 :=
+noncomputable def repair (d : Detector L M → F2) : Edge L → F2 :=
   data (closedDecode ends d)
 
 open Classical in

@@ -350,7 +350,7 @@ private theorem length_le_card_of_disjoint_support {Q : Type*}
 `0 < β < 1 - 16 δ`** (discharging `FGL` Proposition 14 + pigeonhole over colours + per-generator
 repair of Lemma 32's multi-flip-per-generator slip). -/
 theorem exists_fglMass_of_expansion [Fintype γ] {W : ℕ}
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {colour : ι × κ → γ} (hχ : 0 < Fintype.card γ)
@@ -549,7 +549,7 @@ theorem FGLMaxRun.contract_of_expansion [Fintype γ] {W b : ℕ}
     {colour : ι × κ → γ} {N : ι × κ → Finset (κ × ι)}
     (hc : IsParColoring (hgpHX H H) (gen H) colour N)
     (hb : ∀ g, #(N g) ≤ b) (hb0 : 0 < b) (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {c_th : ℝ} (hc_th : 0 < c_th)
@@ -625,7 +625,7 @@ theorem FGLMaxRun.le_max_pow_of_expansion [Fintype γ] {W b : ℕ}
     {colour : ι × κ → γ} {N : ι × κ → Finset (κ × ι)}
     (hc : IsParColoring (hgpHX H H) (gen H) colour N)
     (hb : ∀ g, #(N g) ≤ b) (hb0 : 0 < b) (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {c_th η : ℝ} (hc_th : 0 < c_th)
@@ -696,7 +696,7 @@ theorem FGLMaxRun.round_of_expansion [Fintype γ] {W b : ℕ}
     {colour : ι × κ → γ} {N : ι × κ → Finset (κ × ι)}
     (hc : IsParColoring (hgpHX H H) (gen H) colour N)
     (hb : ∀ g, #(N g) ≤ b) (hb0 : 0 < b) (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {c_th η : ℝ} (hc_th : 0 < c_th)
@@ -755,7 +755,7 @@ Lemma 28, Proposition 14, Lemma 32, Lemma 33). Packages the explicit `χ = (cA *
 colouring, the contraction factor `0 < η < 1`, the existence of maximal parallel runs, and the
 single-shot residual bound with zero `SingleShot.Mass` or distance hypothesis. -/
 theorem exists_parallel_fgl_of_expansion {W : ℕ}
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) :
     ∃ (colour : ι × κ → Fin ((cA * cB) ^ 2 + 1)) (c_th η : ℝ),

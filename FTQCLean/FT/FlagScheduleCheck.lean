@@ -308,9 +308,11 @@ theorem core_of_check {t : ℕ} (h : σ.check t = true) : σ.Core t := by
   intro S hS T hT R hR P Q hPQ A hA B hB _ hfl
   rw [mem_powerset] at hT hA hB
   obtain ⟨x, hx, hhook, hflag⟩ := exists_mem_sums (σ := σ) (fun _ => lt_of_mem_offVecs)
-    (fun _ => id) ∅ (by simp) 0 0 (by simp) (by simp) R (ind A) (ind B)
-    (fun c hc => by simp [ind, mt (@hA c) hc]) (fun c hc => by simp [ind, mt (@hB c) hc]) P Q
-    (ind P) (ind Q) (fun j hj => by simp [ind, hj]) (fun j hj => by simp [ind, hj])
+    (fun _ => id) ∅ (by simp) 0 0 (by simp) (by simp) R (F2.indicator A) (F2.indicator B)
+    (fun c hc => by simp [F2.indicator, mt (@hA c) hc]) (fun c hc => by
+        simp [F2.indicator, mt (@hB c) hc]) P Q
+    (F2.indicator P) (F2.indicator Q) (fun j hj => by simp [F2.indicator, hj]) (fun j hj => by
+        simp [F2.indicator, hj])
   rw [card_empty, zero_add] at hx
   set r := #R + (#P + #Q)
   set m := maskOf (fun i => decide (∃ h : i < w, (⟨i, h⟩ : Fin w) ∈ T)) w with hm
@@ -322,16 +324,18 @@ theorem core_of_check {t : ℕ} (h : σ.check t = true) : σ.Core t := by
     ext k
     simp [hmT]
   set y := x ^^^ σ.gatesVec m with hy
-  have hyk : ∀ k : Fin w, F2.ofNatBit y k = σ.hookPatOf (ind T) (ind A) k := fun k => by
+  have hyk : ∀ k : Fin w, F2.ofNatBit y k = σ.hookPatOf (F2.indicator T) (F2.indicator A) k :=
+      fun k => by
     rw [hy, F2.ofNatBit_xor, hhook, bit_gatesVec]
     simp only [hmT, bit_gateVec_hook, hookPatOf, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
-      Pi.zero_apply, smul_eq_mul, zero_mul, sum_const_zero, zero_add, add_zero, ind, ite_mul,
+      Pi.zero_apply, smul_eq_mul, zero_mul, sum_const_zero, zero_add, add_zero, F2.indicator,
+          ite_mul,
       one_mul]
     exact add_comm _ _
   have hyj : ∀ j : Fin nf, F2.ofNatBit y (w + j) = 0 := fun j => by
     refine Eq.trans ?_ (congrFun hfl j)
     rw [hy, F2.ofNatBit_xor, hflag, bit_gatesVec]
-    simp only [hmT, bit_gateVec_flag, flagOf, ind, Pi.zero_apply, ite_self, sum_const_zero,
+    simp only [hmT, bit_gateVec_flag, flagOf, F2.indicator, Pi.zero_apply, ite_self, sum_const_zero,
       add_zero]
     have hcomm : ∀ (p q : Prop) [Decidable p] [Decidable q],
         (if p then (if q then (1 : F2) else 0) else 0) = if q then if p then 1 else 0 else 0 := by
@@ -351,7 +355,8 @@ theorem core_of_check {t : ℕ} (h : σ.check t = true) : σ.Core t := by
   have hylt : y < 2 ^ w :=
     lt_of_flags_eq_zero (Nat.xor_lt_two_pow (lt_of_mem_sums hx) hgl) hyj
   have hTS := card_le_card hT
-  have hle : ∀ a : F2, #((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k + a ≠ 0) \ S) ≤
+  have hle : ∀ a : F2, #((univ.filter fun k => σ.hookPatOf (F2.indicator T) (F2.indicator A) k + a ≠
+      0) \ S) ≤
       #(univ.filter fun k : Fin w => F2.ofNatBit y k + a ≠ 0 ∧ k ∉ T) := fun a => by
     refine card_le_card fun k hk => ?_
     simp only [mem_sdiff, mem_filter, mem_univ, true_and, hyk] at hk ⊢

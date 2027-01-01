@@ -152,16 +152,6 @@ structure LogicalFaults {ι : Type} [Fintype ι] (V : Submodule F2 (Symp ι F2))
   /-- The outcome flip of a faulty measurement. -/
   bit : F2
 
-/-- The point distribution at `b` on `F2`. -/
-def pointDist (b : F2) (x : F2) : ℝ :=
-  if x = b then 1 else 0
-
-theorem isProbDist_pointDist (b : F2) : IsProbDist (pointDist b) where
-  nonneg x := by
-    unfold pointDist
-    split_ifs <;> norm_num
-  sum_eq_one := by simp [pointDist]
-
 /-- The exRecs of a protocol with EC, preparation, gate and measurement locations of the types
 `Le`, `Lp`, `Lg g` and `Lm` have at most `A` locations: the preparation exRec (preparation and
 trailing EC), every gate exRec (two ECs and the gate gadget) and the measurement exRec (leading EC
@@ -270,12 +260,12 @@ choice of faults at the locations of `B`, and its outcome is the outcome flip. W
 flip is `0`. -/
 def logCircuit : NoisyCircuit (Fin (n + 2)) F2 where
   Real _ := LogicalFaults V n
-  out {B} o := pointDist (P.logFlip c B o)
-  ideal := pointDist 0
-  isProbDist_out _ := isProbDist_pointDist _
-  isProbDist_ideal := isProbDist_pointDist _
+  out {B} o := pointDistOn (P.logFlip c B o)
+  ideal := pointDistOn 0
+  isProbDist_out _ := isProbDist_pointDistOn _
+  isProbDist_ideal := isProbDist_pointDistOn _
   out_empty o := by
-    change pointDist (P.logFlip c ∅ o) = pointDist 0
+    change pointDistOn (P.logFlip c ∅ o) = pointDistOn 0
     rw [logFlip_empty]
 
 /-! ### The noisy fault-tolerant simulation -/
@@ -666,12 +656,12 @@ a `NoisyCircuit`: a realization confined to the fault path `Φ` is a branch of `
 Theorem 14.2. -/
 noncomputable def ftCircuit (hdet : P.IsDeterministic c) : NoisyCircuit (𝕊) F2 where
   Real Φ := {b : P.Branches c // b.Confined Φ}
-  out b := pointDist b.val.flip
-  ideal := pointDist 0
-  isProbDist_out _ := isProbDist_pointDist _
-  isProbDist_ideal := isProbDist_pointDist _
+  out b := pointDistOn b.val.flip
+  ideal := pointDistOn 0
+  isProbDist_out _ := isProbDist_pointDistOn _
+  isProbDist_ideal := isProbDist_pointDistOn _
   out_empty b := by
-    change pointDist b.val.flip = pointDist 0
+    change pointDistOn b.val.flip = pointDistOn 0
     rw [flip_eq_zero_of_good hdet b.property fun j => by simp [faultsIn]]
 
 variable [Fintype Le] [Fintype Lp] [Fintype Lm] [∀ g, Fintype (Lg g)]
@@ -686,7 +676,7 @@ noncomputable def levelReduction (hdet : P.IsDeterministic c) :
   malignant j := (exRec j false).powersetCard (t + 1)
   sim r := by
     obtain ⟨o, ho⟩ := exists_logFlip_eq hdet r.property
-    exact ⟨o, by change pointDist _ = pointDist _; rw [ho]⟩
+    exact ⟨o, by change pointDistOn _ = pointDistOn _; rw [ho]⟩
   exists_disjoint_witness Φ := exists_disjoint_witness_full Φ
 
 omit [Fintype ι] in
@@ -724,7 +714,7 @@ theorem statDist_out_le (hdet : P.IsDeterministic c) [DecidableEq Le] [Decidable
     [DecidableEq Lm] [∀ g, DecidableEq (Lg g)] {I : Type*} [Fintype I] {A : ℕ}
     (hA : ExRecSizeLE Le Lp Lm Lg A) {q : ℝ} (hq : 0 ≤ q) (ν : AdvNoise (P.ftCircuit c hdet) I)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
+    statDist ν.out (pointDistOn 0) ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := P.levelReduces c hdet I hA hq ν hν
   rw [← hout]
   have h := ν'.statDist_out_ideal_le_card_mul hrate

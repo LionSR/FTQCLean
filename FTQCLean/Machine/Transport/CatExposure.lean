@@ -71,9 +71,9 @@ theorem closed_controlled {ps : List (W × W)} (h : ∀ g ∈ ps, g.1 ∈ S ↔ 
 
 /-- An arbitrary operator at every cut, including the two endpoints.
 No independence, unitarity, or Pauli restriction on these operators. -/
-inductive Interleaved (S : Finset W) : FlatCircuit W → Quantum.Op W → Prop where
-  | nil {N : Quantum.Op W} (hN : N.IsSupportedOn S) : Interleaved S [] N
-  | gate {g : CliffordGate W} {m : FlatCircuit W} {U N : Quantum.Op W}
+inductive Interleaved (S : Finset W) : FlatCircuit W → QubitOp W → Prop where
+  | nil {N : QubitOp W} (hN : N.IsSupportedOn S) : Interleaved S [] N
+  | gate {g : CliffordGate W} {m : FlatCircuit W} {U N : QubitOp W}
       (hN : N.IsSupportedOn S) (h : Interleaved S m U) :
       Interleaved S (.gate g :: m) (U * (g.toMatrix * N))
 
@@ -86,9 +86,9 @@ theorem Closed.ideal (h : Closed S m) : Interleaved S m (zeroOp m) := by
     simpa only [Matrix.mul_one] using Interleaved.gate (g := g) (Matrix.isSupportedOn_one S)
       (ih (fun i hi => h i (List.mem_cons_of_mem _ hi)))
 
-private theorem propagate {g : CliffordGate W} {N : Quantum.Op W}
+private theorem propagate {g : CliffordGate W} {N : QubitOp W}
     (h : g.support ⊆ S ∨ Disjoint g.support S) (hN : N.IsSupportedOn S) :
-    ∃ M : Quantum.Op W, M.IsSupportedOn S ∧ g.toMatrix * N = M * g.toMatrix := by
+    ∃ M : QubitOp W, M.IsSupportedOn S ∧ g.toMatrix * N = M * g.toMatrix := by
   rcases h with hs | hd
   · have hg := g.isSupportedOn_toMatrix.mono hs
     refine ⟨_, (hg.mul hN).mul hg.conjTranspose, ?_⟩
@@ -98,10 +98,10 @@ private theorem propagate {g : CliffordGate W} {N : Quantum.Op W}
   · exact ⟨N, hN, g.isSupportedOn_toMatrix.commute_of_disjoint hN hd⟩
 
 /-- Pull out the faulty operator on the same set at the end of the circuit. -/
-theorem Interleaved.collect {U : Quantum.Op W} (h : Interleaved S m U) (hm : Closed S m) :
-    ∃ N : Quantum.Op W, N.IsSupportedOn S ∧ U = N * zeroOp m := by
-  suffices aux : ∀ D : Quantum.Op W, D.IsSupportedOn S →
-      ∃ N : Quantum.Op W, N.IsSupportedOn S ∧ U * D = N * zeroOp m by
+theorem Interleaved.collect {U : QubitOp W} (h : Interleaved S m U) (hm : Closed S m) :
+    ∃ N : QubitOp W, N.IsSupportedOn S ∧ U = N * zeroOp m := by
+  suffices aux : ∀ D : QubitOp W, D.IsSupportedOn S →
+      ∃ N : QubitOp W, N.IsSupportedOn S ∧ U * D = N * zeroOp m by
     simpa using aux _ (Matrix.isSupportedOn_one S)
   induction h with
   | @nil N hN => exact fun D hD => ⟨_, hN.mul hD, (Matrix.mul_one _).symm⟩

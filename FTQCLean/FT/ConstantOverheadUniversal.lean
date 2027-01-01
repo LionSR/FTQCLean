@@ -47,8 +47,9 @@ theorem length_le_of {a c n : ℕ} (h : a ≤ 4 * (78 * c ^ 2) + 2) (hc : c ≤ 
 
 theorem sum_ket0 {n : ℕ} (L : List (RGate (Fin n))) :
     ∑ v, ‖(wordMat L *ᵥ Pi.single 0 1) v‖ ^ 2 = 1 := by
-  refine (sqNorm_wordMat L _).trans ?_
-  rw [sqNorm, sum_eq_single 0 (fun y _ h => by
+  rw [← vecNormSq_eq_sum_norm_sq]
+  refine (vecNormSq_wordMat L _).trans ?_
+  rw [vecNormSq_eq_sum_norm_sq, sum_eq_single 0 (fun y _ h => by
     rw [Pi.single_eq_of_ne h, norm_zero, zero_pow two_ne_zero]) fun h => (h (mem_univ _)).elim,
     Pi.single_eq_same, norm_one, one_pow]
 
@@ -79,9 +80,10 @@ noncomputable def Encoding.state {C : CSSCode Q} {n : ℕ} (E : Encoding β C n)
     (L : List (RGate (Fin n))) : (β × Q → F2) → ℂ :=
   wordMat E.word *ᵥ (wordMat (L.map (RGate.map E.place)) *ᵥ Pi.single 0 1)
 
-theorem Encoding.sqNorm_state {C : CSSCode Q} {n : ℕ} (E : Encoding β C n)
-    (L : List (RGate (Fin n))) : sqNorm (E.state L) = 1 := by
-  rw [Encoding.state, sqNorm_wordMat, sqNorm_wordMat, sqNorm, sum_eq_single 0 (fun y _ h => by
+theorem Encoding.vecNormSq_state {C : CSSCode Q} {n : ℕ} (E : Encoding β C n)
+    (L : List (RGate (Fin n))) : vecNormSq (E.state L) = 1 := by
+  rw [Encoding.state, vecNormSq_wordMat, vecNormSq_wordMat, vecNormSq_eq_sum_norm_sq,
+      sum_eq_single 0 (fun y _ h => by
     rw [Pi.single_eq_of_ne h, norm_zero, zero_pow two_ne_zero]) fun h => (h (mem_univ _)).elim,
     Pi.single_eq_same, norm_one, one_pow]
 
@@ -177,9 +179,9 @@ theorem exists_controller (C : CSSCode Q) {k n : ℕ} (hk : k ≤ C.toStabCode.n
 block, over the word `E.blockWord`. -/
 theorem Encoding.state_nil_eq_prod {C : CSSCode Q} {n : ℕ} (E : Encoding β C n) (y : β × Q → F2) :
     E.state [] y = ∏ b, wordState E.blockWord.get fun q => y (b, q) := by
-  have h0 : (CDist.ket0 : (Q → F2) → ℂ) = Pi.single 0 1 := by
+  have h0 : (Pi.single 0 1 : (Q → F2) → ℂ) = Pi.single 0 1 := by
     funext u
-    simp [CDist.ket0, Pi.single_apply]
+    simp [Pi.single_apply]
   have h : wordState E.blockWord.get = wordMat E.blockWord *ᵥ Pi.single 0 1 := by
     rw [wordMat_eq_wordVec, ← h0]
     exact foldl_finRange_get _ _
@@ -393,7 +395,7 @@ theorem constant_overhead_universal_law {C : ∀ m, CSSCode (F.Q m)}
     fun x => hlen _ _, fun x => hG3 _ _, hV, hs, hsP, ctrl, frame, hc1, hc2,
     fun {X} _ _ d hd μ hw adv ha0 ha1 run hr1 hr2 =>
       h d hd hw ha0 ha1 run (fun Φ e r t => ⟨_, hr1 Φ e r t⟩) (E.state []) (E.mem [])
-        (E.sqNorm_state []) _ (fun v => sq_nonneg _) (sum_ket0 L) fun Φ e =>
+        (E.vecNormSq_state []) _ (fun v => sq_nonneg _) (sum_ket0 L) fun Φ e =>
           cast (congrArg _ (funext (E.law_state L)))
             (((hc2 _).2 _ (hr1 Φ e)).hasIdealLaw (hr2 Φ e))⟩
 

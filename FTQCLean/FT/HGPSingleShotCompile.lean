@@ -69,7 +69,7 @@ identity step on block `0` makes the number of protocol steps positive.
 * `SingleShotCSS.CnotCompile.isWellScheduled_tele`: the compiled schedule is well formed.
 * `SingleShotCSS.CnotCompile.map_readData_logicalCirc`: the logical subspace of the compiled
   protocol at the end, read on the data blocks, is the input subspace after the steps.
-* `SingleShotCSS.CnotCompile.pushforward_readPairData_born`: the Born law of the logical circuit
+* `SingleShotCSS.CnotCompile.fiberWeight_readPairData_born`: the Born law of the logical circuit
   of the compiled protocol in any final bases, read by `logZRead` and `logXRead` on the data
   blocks, is the Born law of the steps in the same bases.
 * `SingleShotCSSFamily.exists_protocol_of_cnotCircuit`: for every circuit of the class within the
@@ -1045,9 +1045,9 @@ compiled gates, on the logical CSS state of the initial pairs, measured block by
 bases `fb` with the outcomes paired by `logPair`, and read by `logZRead` and `logXRead` on the
 data blocks, is the Born law of `stepCirc C` on the logical CSS state of `inputSpace inp`,
 measured in the bases `fb` of the data blocks with the outcomes paired by the dot product. -/
-theorem pushforward_readPairData_born (hCh : Ch.gate = tele hB hNp C)
+theorem fiberWeight_readPairData_born (hCh : Ch.gate = tele hB hNp C)
     (hl : Ch.link = link hB C) (inp : Fin (2 * Np) → K → Bool) (fb : Fin B → Bool) :
-    pushforward (readPairData hB LB)
+    fiberWeight (readPairData hB LB)
         (fun y => ‖LogicalCSS.mixedAmp (logPair H) fb
           (LogicalCSS.permVec (Ch.logicalCirc false (fun k => logMe (gate LB C k))
             (2 * (C.length + 1)))
@@ -1057,7 +1057,7 @@ theorem pushforward_readPairData_born (hCh : Ch.gate = tele hB hNp C)
         (LogicalCSS.permVec (stepCirc C) (LogicalCSS.cssVec (inputSpace inp))) x‖ ^ 2 := by
   rw [LogicalCSS.norm_mixedAmp_permVec_cssVec_sq _ logPair_nondeg_left logPair_nondeg_right,
     LogicalCSS.norm_mixedAmp_permVec_cssVec_sq _ bitPair_nondeg_left bitPair_nondeg_right,
-    LogicalCSS.pushforward_unifOn]
+    LogicalCSS.fiberWeight_unifOn]
   congr 1
   have hcomm : (readPairData hB LB).comp (LogicalCSS.selLin fb) =
       (LogicalCSS.selLin fun i => fb (dataBlock hB i)).comp (readPairData hB LB) := by
@@ -1124,13 +1124,13 @@ def readPairFin {lx lz : K → Qb κ ι → F2} (LB : (hgpEngineCode H).IsLogica
   fun r i => (logZRead LB (r ⟨_, mem_finData hB T i⟩).1, logXRead LB (r ⟨_, mem_finData hB T i⟩).2)
 
 /-- Reading the read-out points of a law on block outcomes is reading its data blocks. -/
-theorem pushforward_readPairFin {lx lz : K → Qb κ ι → F2}
+theorem fiberWeight_readPairFin {lx lz : K → Qb κ ι → F2}
     (LB : (hgpEngineCode H).IsLogicalBasis lx lz) (T : ℕ)
     (μ : (Fin B → LogX H × LogZ H) → ℝ) :
-    pushforward (readPairFin hB LB T)
-      (pushforward (fun y : Fin B → LogX H × LogZ H => fun x : finData hB T => y x.val.2) μ) =
-        pushforward (readPairData hB LB) μ := by
-  rw [← pushforward_comp]
+    fiberWeight (readPairFin hB LB T)
+      (fiberWeight (fun y : Fin B → LogX H × LogZ H => fun x : finData hB T => y x.val.2) μ) =
+        fiberWeight (readPairData hB LB) μ := by
+  rw [fiberWeight_comp]
   rfl
 
 omit [Fintype K] in
@@ -1214,10 +1214,10 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
             (η / R * W) (C * (Nat.log 2 W + 1) ^ pairBudgetExp)
             (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          ∀ fb : Fin B → Bool, pushforward (CnotCompile.readPairFin hB LB
+          ∀ fb : Fin B → Bool, fiberWeight (CnotCompile.readPairFin hB LB
               (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B LB hNp hB inp
                   Cc).rounds)
-            (pushforward (fun y : Fin B → LogX (F.H m) × LogZ (F.H m) =>
+            (fiberWeight (fun y : Fin B → LogX (F.H m) × LogZ (F.H m) =>
                 fun x : CnotCompile.finData hB (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt
                   pairBudgetExp W m B LB hNp hB inp Cc).rounds => y x.val.2)
               fun y => ‖LogicalCSS.mixedAmp (logPair (F.H m)) fb (LogicalCSS.permVec
@@ -1268,8 +1268,8 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _)
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _),
     hd, CnotCompile.finData_occ hB hNp _ _, g, fun fb => ?_⟩
-  rw [CnotCompile.pushforward_readPairFin]
-  refine (CnotCompile.pushforward_readPairData_born hB hNp LB _
+  rw [CnotCompile.fiberWeight_readPairFin]
+  refine (CnotCompile.fiberWeight_readPairData_born hB hNp LB _
     (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B LB hNp hB inp Cc).chain
         rfl rfl
     inp fb).trans ?_

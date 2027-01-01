@@ -152,7 +152,7 @@ theorem exists_eq_of_mem_listProds_copyK (s : Fin 3 × Fin 7) {l : List RIdx} (h
     have hq : q ∉ l := (List.nodup_cons.1 hl).1
     obtain ⟨δ, hδ, rfl⟩ := ih (List.nodup_cons.1 hl).2 hM'
     have hk : ((fun q => ((copyK s q).fam, (copyK s q).supp)) q).1.op k =
-        DepthOne.permM (cnotMap (Sum.inl s) (Sum.inr q)) * projOn {Sum.inl s, Sum.inr q} k :=
+        DepthOne.permM (F2.cnotMap (Sum.inl s) (Sum.inr q)) * projOn {Sum.inl s, Sum.inr q} k :=
       rfl
     rw [hk]
     refine ⟨fun σ => δ σ * (if labOf {Sum.inl s, Sum.inr q} σ = k then 1 else 0),
@@ -165,16 +165,16 @@ theorem exists_eq_of_mem_listProds_copyK (s : Fin 3 × Fin 7) {l : List RIdx} (h
         · exact hs
         · exact hr q List.mem_cons_self
       rw [hδ σ τ hs fun q' hq' => hr q' (List.mem_cons_of_mem _ hq'), hl]
-    · have hc : diagonal δ * DepthOne.permM (cnotMap (Sum.inl s) (Sum.inr q)) =
-          DepthOne.permM (cnotMap (Sum.inl s) (Sum.inr q)) * diagonal δ := by
+    · have hc : diagonal δ * DepthOne.permM (F2.cnotMap (Sum.inl s) (Sum.inr q)) =
+          DepthOne.permM (F2.cnotMap (Sum.inl s) (Sum.inr q)) * diagonal δ := by
         ext σ τ
         rw [diagonal_mul, mul_diagonal, DepthOne.permM_apply]
-        by_cases h : σ = cnotMap (Sum.inl s) (Sum.inr q) τ
+        by_cases h : σ = F2.cnotMap (Sum.inl s) (Sum.inr q) τ
         · rw [ite_eq_left h, one_mul, mul_one, h]
           refine hδ _ _ ?_ fun q' hq' => ?_
-          · simp [cnotMap]
+          · simp [F2.cnotMap]
           · have hne : q' ≠ q := fun h' => hq (h' ▸ hq')
-            simp [cnotMap, hne]
+            simp [F2.cnotMap, hne]
         · rw [ite_eq_right h, mul_zero, zero_mul]
       rw [projOn, Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal δ), hc, Matrix.mul_assoc,
         diagonal_mul_diagonal, ← Matrix.mul_assoc, ← copyOp_eq, copyOp, permM_mul]
@@ -303,7 +303,7 @@ tensored with the identity on the record bits. -/
 theorem liftI_inl_eq_kr (A : Matrix V V ℂ) :
     liftI (Sum.inl : Fin 3 × Fin 7 → ECQ) A = kr A 1 := by
   ext σ τ
-  have h : OffImg (Sum.inl : Fin 3 × Fin 7 → ECQ) σ τ ↔ σ ∘ Sum.inr = τ ∘ Sum.inr := by
+  have h : F2.EqOffRange (Sum.inl : Fin 3 × Fin 7 → ECQ) σ τ ↔ σ ∘ Sum.inr = τ ∘ Sum.inr := by
     constructor
     · intro h
       funext q
@@ -339,9 +339,13 @@ theorem encW_prep {W : Type} [Fintype W] [DecidableEq W] {b : Fin 7 → W}
   change Lab ({b q} : Finset W) at k
   refine ⟨k.val (b q), ?_⟩
   change eraseOp {b q} (fun s => if s.val (b q) = 0 then 1 else 0) k =
-    liftI b (BlockCode.place1 q (MemEC.ket0bra (k.val (b q))))
+    liftI b (BlockCode.place1 q (Matrix.single (0 : F2) (k.val (b q)) (1 : ℂ)))
   rw [MemEC.liftI_place1 hb]
   conv_lhs => rw [← labOf_singleton_val (b q) k, ← on1_wrF, ← piKron_update_one]
+  have h : wrF 0 (k.val (b q)) = Matrix.single (0 : F2) (k.val (b q)) (1 : ℂ) := by
+    ext x y
+    simp [wrF, Matrix.single_apply, eq_comm]
+  rw [h]
   rfl
 
 /-- The Hadamard gate with classical wires on the qubit `b q` is the Hadamard gate on `q`
@@ -364,7 +368,7 @@ theorem encW_cx {W : Type} [Fintype W] [DecidableEq W] {b : Fin 7 → W}
       liftI b ((MemEC.QOp.cx q q' : MemEC.QOp (Fin 7) Unit).gate () o) := by
   change Lab (∅ : Finset W) at k
   refine ⟨(), ?_⟩
-  change DepthOne.permM (cnotMap (b q) (b q')) * projOn ∅ k = liftI b (MemEC.cxQ q q')
+  change DepthOne.permM (F2.cnotMap (b q) (b q')) * projOn ∅ k = liftI b (MemEC.cxQ q q')
   rw [projOn_empty, Matrix.mul_one, MemEC.liftI_cxQ hb]
   rfl
 

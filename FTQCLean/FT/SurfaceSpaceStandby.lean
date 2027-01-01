@@ -40,7 +40,7 @@ variable {d t : ℕ}
 
 namespace Standby
 
-variable (P : Plant K r n k t (d + 1)) (c : Retry) (u : Label)
+variable (P : Plant K r n k t (d + 1)) (c : Retry) (u : QRM15Point)
     (Q₀ : Parcel K r n k (t + duration K d))
 
 def row (i : Fin (Hold.delay u)) := P.line c (Hold.address u i)

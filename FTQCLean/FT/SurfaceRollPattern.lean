@@ -17,6 +17,7 @@ faults. There is no conditioning on the private tape.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 open SurfaceGrowth
 
 namespace LatticeSurgery.Seam.Parallel.Initialization.Rolling.Row
@@ -27,7 +28,7 @@ variable {m b n : ℕ}
 
 abbrev Site (m : ℕ) := (square m).Location
 
-noncomputable def plan (m b n : ℕ) : Wiring.PatternOf (RQ m m) (RZ m m) where
+noncomputable def plan (m b n : ℕ) : Wiring.PatternOf (Qubit m m) (RZ m m) where
   entry := path m b 0
   exit := tail m b n
   spot := Selected b (m + 1) n (target m b)
@@ -40,8 +41,8 @@ def Cross (b n : ℕ) : Prop :=
   Wiring.Ends (square m) (plan m b n) S ∧ Full m b n (Wiring.reported (square m) S)
 
 theorem native (size : n + 2 * (b + 2) = m + 1) (h : Cross S b n)
-    (r : Tape (RQ m m) (RX m m) (RZ m m)) :
-    ∃ (z : RQ m m → F2) (c : ℂ), (square m).vector false b (draw S b n) r =
+    (r : Tape (Qubit m m) (RX m m) (RZ m m)) :
+    ∃ (z : Qubit m m → F2) (c : ℂ), (square m).vector false b (draw S b n) r =
       c • (Bell.pa (xL m m,z) *ᵥ (square m).goal false) := by
   refine one_component (square m) b (draw S b n) r (xL m m) ?_
   intro s hs

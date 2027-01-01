@@ -225,7 +225,8 @@ on a horizontal-row site `(r, c)` before round `t` is the horizontal link `(t, r
 vertical-row site `(i, j)` the vertical link `(t, i, j)`; the flip of the report of the check in
 row `i`, column `j` in round `t` is the readout link `(t, i, j)`. -/
 def labEquiv :
-    Lab (RoughQubit m) (Fin (m + 1)) (Old m) T ≃ RectSpacetime.Loc (2 * m + 2) (m + 1) (T + 1) where
+    Lab (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T ≃ RectSpacetime.Loc (2 * m + 2)
+        (m + 1) (T + 1) where
   toFun
     | .inl (t, .inl (r, c)) => .inl (t, r, c)
     | .inl (t, .inr (i, j)) => .inr (.inl (t, ⟨i.val, by omega⟩, ⟨j.val, by omega⟩))
@@ -251,7 +252,8 @@ column `j` of layer `k` is the vertex `(k, i + 1, j)`; the boundary half-edge of
 horizontal-row site is the rough side it ends on (column `0` above the top row, column `2 m + 2`
 below the bottom row). -/
 def vtxMap :
-    Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T → RectSpacetime.Vtx (2 * m + 2) (m + 1) (T + 1)
+    Vtx (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T → RectSpacetime.Vtx (2 * m + 2)
+        (m + 1) (T + 1)
   | (k, .inl c) => (k, ⟨((rowEquiv m).symm c).1.val + 1, by omega⟩, ((rowEquiv m).symm c).2)
   | (k, .inr (.inl (r, c))) => (k, if r.val = 0 then 0 else Fin.last _, c)
   | (k, .inr (.inr _)) => (k, 0, 0)
@@ -268,7 +270,7 @@ theorem vtxMap_inl (k : Fin (T + 2)) (x : Fin (2 * m + 1) × Fin (m + 1)) :
 
 /-- **The ends of the rough merge's links are those of the rectangle** (DKLP §3.2, §5.3), up to
 the order of the two ends of a horizontal link. -/
-theorem ends_labEquiv (l : Lab (RoughQubit m) (Fin (m + 1)) (Old m) T) :
+theorem ends_labEquiv (l : Lab (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T) :
     (vtxMap m T ((graph m).ends l).1 = (RectSpacetime.ends (labEquiv m T l)).1 ∧
         vtxMap m T ((graph m).ends l).2 = (RectSpacetime.ends (labEquiv m T l)).2) ∨
       (vtxMap m T ((graph m).ends l).1 = (RectSpacetime.ends (labEquiv m T l)).2 ∧
@@ -306,7 +308,7 @@ theorem ends_labEquiv (l : Lab (RoughQubit m) (Fin (m + 1)) (Old m) T) :
 /-- **The boundaries agree** (Gottesman §17.3.3; DKLP §3.2, §6.1): a vertex of the merge's graph
 is a boundary vertex (half-edge, last layer, seam check of layer `0`) iff its image is a boundary
 vertex of the rectangle with the seam boundary `seamBd`. -/
-theorem bd_iff_vtxMap (x : Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T) :
+theorem bd_iff_vtxMap (x : Vtx (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T) :
     seamBd m T (vtxMap m T x) ↔ bd x := by
   obtain ⟨k, c | q⟩ := x
   · obtain ⟨y, rfl⟩ := (rowEquiv m).surjective c
@@ -338,7 +340,7 @@ theorem bd_iff_vtxMap (x : Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T) :
     · simp only [vtxMap, seamBd, RectSpacetime.bdT, RectSpacetime.bd]
       exact Or.inl (Or.inl rfl)
 
-theorem vtxMap_inj (a v : Vtx (RoughQubit m) (Fin (m + 1)) (Old m) T) (hv : ¬ bd v)
+theorem vtxMap_inj (a v : Vtx (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T) (hv : ¬ bd v)
     (h : vtxMap m T a = vtxMap m T v) : a = v := by
   obtain ⟨k, c | q⟩ := v
   · obtain ⟨y, rfl⟩ := (rowEquiv m).surjective c
@@ -379,7 +381,8 @@ theorem exists_vtxMap (v : RectSpacetime.Vtx (2 * m + 2) (m + 1) (T + 1)) (hv : 
 (DKLP §3.2, §5.3, §6.1; Gottesman §17.3.3): a set of links of the merge's graph is relatively
 closed iff its image in `RectSpacetime (2 m + 2) (m + 1) (T + 1)` is relatively closed for the
 boundary `seamBd` (rough sides, the seam row of layer `0`, the whole last layer). -/
-theorem isRelClosed_iff_rect (S : Finset (Lab (RoughQubit m) (Fin (m + 1)) (Old m) T)) :
+theorem isRelClosed_iff_rect (S : Finset (Lab (RoughQubit m) (Fin (m + 1))
+    (SurfaceMergeXCheck m) T)) :
     IsRelClosed RectSpacetime.ends (seamBd m T) (S.map (labEquiv m T).toEmbedding) ↔
       IsRelClosed (graph m).ends bd S :=
   isRelClosed_map_iff (graph m).ends RectSpacetime.ends bd (seamBd m T) (labEquiv m T)
@@ -396,10 +399,11 @@ theorem map_symmDiff {α β : Type*} [DecidableEq α] [DecidableEq β] (e : α �
 the parity `bit s'` of an explanation `h'` of the record whose link set differs from that of `h`,
 in `RectSpacetime (2 m + 2) (m + 1) (T + 1)`, by a relatively closed set for `seamBd`, and has
 least size among all such link sets. -/
-theorem exists_decode_rect (h : History (RoughQubit m) (Fin (m + 1)) (Old m) T)
+theorem exists_decode_rect (h : History (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T)
     (s : Fin (m + 1) → F2) :
-    ∃ (h' : History (RoughQubit m) (Fin (m + 1)) (Old m) T) (s' : Fin (m + 1) → F2),
-      tape (model m) h' s' = tape (model m) h s ∧ decode (model m) (tape (model m) h s) = bit s' ∧
+    ∃ (h' : History (RoughQubit m) (Fin (m + 1)) (SurfaceMergeXCheck m) T) (s' : Fin (m + 1) → F2),
+      tape (model m) h' s' = tape (model m) h s ∧ decode (model m) (tape (model m) h s) =
+        F2.parity s' ∧
       IsRelClosed RectSpacetime.ends (seamBd m T)
         ((links h).map (labEquiv m T).toEmbedding ∆ (links h').map (labEquiv m T).toEmbedding) ∧
       ∀ G, IsRelClosed RectSpacetime.ends (seamBd m T)

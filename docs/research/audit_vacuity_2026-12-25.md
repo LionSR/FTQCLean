@@ -338,7 +338,7 @@ nothing.
   two clocks.
 * The weight is `faultWeight (fun _ => q) ω.1 · P ω.2`: a product of independent Bernoulli(`q`) clocks with an error
   law `P` that does not depend on the clocks.
-* The hypotheses on `P` are `P ≥ 0` and `IsLocalStochastic (mapLaw (restrict first) P) p`, and the same for `second`.
+* The hypotheses on `P` are `P ≥ 0` and `IsLocalStochastic (fiberWeight (restrict first) P) p`, and the same for `second`.
   Each marginal sums to 1, so `P` does too.
 
 **Instance (depolarizing noise).**
@@ -360,7 +360,7 @@ dual lattice, which is a fixed function of the exact final syndrome.
 * For `f ∈ {first, second}`, the failure event of sector `f` depends only on `restrict f ω.1` and `restrict f ω.2`
   (`decoded₁_of`, `decoded₂_of`).
 * `sum_sector_eq` then rewrites the joint sum as the sum over
-  `Finset (Act T 4 L) × Finset (Loc T 4 L)` of `faultWeight q ω.1 · mapLaw (restrict f) P ω.2`. It uses
+  `Finset (Act T 4 L) × Finset (Loc T 4 L)` of `faultWeight q ω.1 · fiberWeight (restrict f) P ω.2`. It uses
   `sum_faultWeight_comp`: the marginal of the product clock measure under an embedding is again the product measure
   at rate `q`.
 * `async_threshold` is applied to that marginal law, which is local stochastic by hypothesis.

@@ -172,13 +172,13 @@ theorem prep_single (plus : Bool) (k : Kind) (hk : k.IsPrep)
     rw [gateD, hs1]
     change restrictInl _ + restrictInl ((numG .prep0).dec (checkCorr .prep0 _, 0)) = _
     rw [checkCorr, hc1, hc2, ← restrictInl_add, ← Num.dec_xor2]
-    simp [xor2]
+    simp [Nat.xorPair]
   · refine ⟨x, z ^^^ (if clsAt76 bs 55 = clsAt76 bs 69 then repC (clsAt76 bs 55) else 0),
       ?_, by simpa using hb.1, by simpa using hb.2⟩
     rw [gateD, hs1]
     change restrictInl _ + restrictInl ((numG .prepPlus).dec (0, checkCorr .prepPlus _)) = _
     rw [checkCorr, hc1, hc2, ← restrictInl_add, ← Num.dec_xor2]
-    simp [xor2]
+    simp [Nat.xorPair]
 
 theorem prepCorr_zero (k : Kind) : prepCorr k 0 = 0 := by
   cases k <;> first | rfl | decide +kernel

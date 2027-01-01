@@ -96,10 +96,10 @@ inductive KMMGate
 /-- The `2 × 2` unitary matrix of each gate in `𝒢`. -/
 noncomputable def KMMGate.mat : KMMGate → Matrix (Fin 2) (Fin 2) ℂ
   | .H => !![sqrt2⁻¹, sqrt2⁻¹; sqrt2⁻¹, -sqrt2⁻¹]
-  | .T => diagPhase zeta
-  | .Tdag => diagPhase (zeta ^ 7)
-  | .P => diagPhase Complex.I
-  | .Pdag => diagPhase (-Complex.I)
+  | .T => Matrix.diagPhase zeta
+  | .Tdag => Matrix.diagPhase (zeta ^ 7)
+  | .P => Matrix.diagPhase Complex.I
+  | .Pdag => Matrix.diagPhase (-Complex.I)
   | .X => !![0, 1; 1, 0]
   | .Y => !![0, -Complex.I; Complex.I, 0]
   | .Z => !![1, 0; 0, -1]
@@ -137,7 +137,7 @@ theorem KMMGate.mat_mem_unitaryGroup (g : KMMGate) : g.mat ∈ unitaryGroup (Fin
   ext i j
   fin_cases i <;> fin_cases j <;>
     cases g <;>
-    simp [KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two, hz, h7,
+    simp [KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, hz, h7,
       inv_sqrt2_mul_inv_sqrt2]
   all_goals ring
 
@@ -149,7 +149,7 @@ theorem kmmWordMat_mem_unitaryGroup (w : List KMMGate) :
 
 theorem KMMGate.mat_mem_dOmega (g : KMMGate) (i j : Fin 2) : g.mat i j ∈ dOmega := by
   cases g <;> fin_cases i <;> fin_cases j <;>
-    simp only [KMMGate.mat, diagPhase, Matrix.of_apply, Matrix.cons_val',
+    simp only [KMMGate.mat, Matrix.diagPhase, Matrix.of_apply, Matrix.cons_val',
       Matrix.cons_val_fin_one]
   all_goals
     first
@@ -438,25 +438,25 @@ theorem colInv_nonH {v : Fin 2 → ℂ} {s : ℕ} (h : ColInv v s) {g : KMMGate}
     have heq : (KMMGate.T.mat *ᵥ v) =
         fun i => if i = 0 then zeta ^ 0 * v 0 else zeta ^ 1 * v 1 := by
       ext i; fin_cases i <;>
-        simp [KMMGate.mat, diagPhase, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+        simp [KMMGate.mat, Matrix.diagPhase, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     rw [heq]; exact colInv_diagPhase_omega8 h 0 1
   | Tdag =>
     have heq : (KMMGate.Tdag.mat *ᵥ v) =
         fun i => if i = 0 then zeta ^ 0 * v 0 else zeta ^ 7 * v 1 := by
       ext i; fin_cases i <;>
-        simp [KMMGate.mat, diagPhase, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+        simp [KMMGate.mat, Matrix.diagPhase, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     rw [heq]; exact colInv_diagPhase_omega8 h 0 7
   | P =>
     have heq : (KMMGate.P.mat *ᵥ v) =
         fun i => if i = 0 then zeta ^ 0 * v 0 else zeta ^ 2 * v 1 := by
       ext i; fin_cases i <;>
-        simp [KMMGate.mat, diagPhase, Matrix.mulVec, dotProduct, Fin.sum_univ_two, hi2]
+        simp [KMMGate.mat, Matrix.diagPhase, Matrix.mulVec, dotProduct, Fin.sum_univ_two, hi2]
     rw [heq]; exact colInv_diagPhase_omega8 h 0 2
   | Pdag =>
     have heq : (KMMGate.Pdag.mat *ᵥ v) =
         fun i => if i = 0 then zeta ^ 0 * v 0 else zeta ^ 6 * v 1 := by
       ext i; fin_cases i <;>
-        simp [KMMGate.mat, diagPhase, Matrix.mulVec, dotProduct, Fin.sum_univ_two, hni2]
+        simp [KMMGate.mat, Matrix.diagPhase, Matrix.mulVec, dotProduct, Fin.sum_univ_two, hni2]
     rw [heq]; exact colInv_diagPhase_omega8 h 0 6
   | X =>
     have heq : (KMMGate.X.mat *ᵥ v) =
@@ -648,7 +648,7 @@ theorem tMat_pow_eq_toC (n : ℕ) : ∀ i j, (KMMGate.T.mat ^ n) i j = toC ((tZ 
     rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
     simp only [ih, toC_add, toC_mul]
     have ht : ∀ a b, KMMGate.T.mat a b = toC (tZ a b) := fun a b => by
-      fin_cases a <;> fin_cases b <;> simp [KMMGate.mat, diagPhase, tZ]
+      fin_cases a <;> fin_cases b <;> simp [KMMGate.mat, Matrix.diagPhase, tZ]
     rw [ht 0 j, ht 1 j]
 
 /-- The counterexample word `H T H T H` (`docs/paper-gaps/kmm13_tcount_formula.tex`). -/
@@ -750,7 +750,7 @@ def tPowWord (n : ℕ) : List KMMGate :=
 theorem kmmWordMat_tPowWord (n : ℕ) : kmmWordMat (tPowWord n) = KMMGate.T.mat ^ n := by
   have h8 : KMMGate.T.mat ^ 8 = 1 := by
     rw [KMMGate.mat, diagPhase_pow, zeta_pow_eight]
-    simp [diagPhase, Matrix.one_fin_two]
+    simp [Matrix.diagPhase, Matrix.one_fin_two]
   have hmod : KMMGate.T.mat ^ (n % 8) = KMMGate.T.mat ^ n := by
     conv_rhs => rw [← Nat.div_add_mod n 8, pow_add, pow_mul, h8, one_pow, one_mul]
   rw [tPowWord, kmmWordMat, List.map_replicate, List.prod_replicate, hmod]
@@ -760,7 +760,7 @@ theorem hCount_tPowWord (n : ℕ) : hCount (tPowWord n) = 0 := by
 
 theorem kmmWordMat_T_pow_four : KMMGate.T.mat ^ 4 = KMMGate.Z.mat := by
   rw [KMMGate.mat, diagPhase_pow, zeta_pow_four]
-  ext i j; fin_cases i <;> fin_cases j <;> simp [diagPhase, KMMGate.mat]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.diagPhase, KMMGate.mat]
 
 theorem hMat_mul_zMat : KMMGate.H.mat * KMMGate.Z.mat = KMMGate.X.mat * KMMGate.H.mat := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [KMMGate.mat, Matrix.mul_apply, Fin.sum_univ_two]
@@ -808,7 +808,7 @@ theorem sandwich_add_four_left (l j : ℕ) :
     have hcomm : KMMGate.T.mat ^ l * KMMGate.Z.mat = KMMGate.Z.mat * KMMGate.T.mat ^ l := by
       rw [KMMGate.mat, diagPhase_pow]
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp [KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two]
+        simp [KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two]
     rw [hcomm, ← Matrix.mul_assoc, hMat_mul_zMat, Matrix.mul_assoc]
   rw [h1]
   simp only [Matrix.mul_assoc]
@@ -911,20 +911,20 @@ theorem exists_word_H_Tpow_H_of_even {n : ℕ} (hn : n % 2 = 0) :
   rcases hmod with h0 | h2 | h4 | h6
   · rw [h0, pow_zero, Matrix.mul_one, hH2]
     exact ⟨[], PhaseEq.refl 1, by simp [hCount]⟩
-  · have hT2 : KMMGate.T.mat ^ 2 = diagPhase Complex.I := by
+  · have hT2 : KMMGate.T.mat ^ 2 = Matrix.diagPhase Complex.I := by
       rw [KMMGate.mat, diagPhase_pow, zeta_sq]
     rw [h2, hT2]
     refine ⟨[.Pdag, .H, .Pdag], PhaseEq.symm ⟨zeta, hnorm_zeta, ?_⟩, by simp [hCount]⟩
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [kmmWordMat, KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two, zeta]
+      simp [kmmWordMat, KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, zeta]
     · ring
     · linear_combination (sqrt2⁻¹ * sqrt2⁻¹) * Complex.I_sq
     · linear_combination (sqrt2⁻¹ * sqrt2⁻¹) * Complex.I_sq
     · linear_combination ((1 + Complex.I) * sqrt2⁻¹ * sqrt2⁻¹) * Complex.I_sq
   · rw [h4, kmmWordMat_T_pow_four, hMat_mul_zMat, Matrix.mul_assoc, hH2, Matrix.mul_one]
     exact ⟨[.X], by simpa [Realizes, kmmWordMat] using PhaseEq.refl KMMGate.X.mat, by simp [hCount]⟩
-  · have hT6 : KMMGate.T.mat ^ 6 = diagPhase (-Complex.I) := by
+  · have hT6 : KMMGate.T.mat ^ 6 = Matrix.diagPhase (-Complex.I) := by
       rw [KMMGate.mat, diagPhase_pow,
         show zeta ^ 6 = -Complex.I by
           rw [show zeta ^ 6 = zeta ^ 4 * zeta ^ 2 by ring, zeta_pow_four, zeta_sq]; ring]
@@ -938,7 +938,7 @@ theorem exists_word_H_Tpow_H_of_even {n : ℕ} (hn : n % 2 = 0) :
     refine ⟨[.P, .H, .P], PhaseEq.symm ⟨zeta ^ 7, by simp [hnorm_zeta], ?_⟩, by simp [hCount]⟩
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [kmmWordMat, KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two, h7]
+      simp [kmmWordMat, KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, h7]
     · ring
     · linear_combination (sqrt2⁻¹ * sqrt2⁻¹) * Complex.I_sq
     · linear_combination (sqrt2⁻¹ * sqrt2⁻¹) * Complex.I_sq
@@ -1072,24 +1072,24 @@ private theorem cliffShape_one : CliffShape 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp
 
 private theorem cliffShape_mul_diag {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : CliffShape M)
-    {p : ℂ} (hp : IsGUnit p) : CliffShape (diagPhase p * M) := by
+    {p : ℂ} (hp : IsGUnit p) : CliffShape (Matrix.diagPhase p * M) := by
   rcases hM with ⟨θ, u, v, hθ, hu, hv, rfl | rfl⟩ |
       ⟨θ, a, b, c, d, hθ, ha, hb, hc, hd, horth, rfl⟩
   · left
     refine ⟨θ, u, p * v, hθ, hu, hp.mul hv, Or.inl ?_⟩
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [diagPhase, Matrix.mul_apply, Fin.sum_univ_two, mul_left_comm]
+      simp [Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, mul_left_comm]
   · left
     refine ⟨θ, u, p * v, hθ, hu, hp.mul hv, Or.inr ?_⟩
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [diagPhase, Matrix.mul_apply, Fin.sum_univ_two, mul_left_comm]
+      simp [Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, mul_left_comm]
   · right
     refine ⟨θ, a, b, p * c, p * d, hθ, ha, hb, hp.mul hc, hp.mul hd, ?_, ?_⟩
     · have hpp : (starRingEnd ℂ) p * p = 1 := hp.conj_mul
       simp only [map_mul]
       linear_combination horth + (starRingEnd ℂ c * d) * hpp
     · ext i j; fin_cases i <;> fin_cases j <;>
-        simp [diagPhase, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+        simp [Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 private theorem cliffShape_mul_X {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : CliffShape M) :
     CliffShape (KMMGate.X.mat * M) := by
@@ -1110,8 +1110,8 @@ private theorem cliffShape_mul_X {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : CliffSha
 
 private theorem cliffShape_mul_Y {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : CliffShape M) :
     CliffShape (KMMGate.Y.mat * M) := by
-  have hY : KMMGate.Y.mat = (-Complex.I) • (diagPhase (-1) * KMMGate.X.mat) := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [KMMGate.mat, diagPhase]
+  have hY : KMMGate.Y.mat = (-Complex.I) • (Matrix.diagPhase (-1) * KMMGate.X.mat) := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [KMMGate.mat, Matrix.diagPhase]
   rw [hY, Matrix.smul_mul, Matrix.mul_assoc]
   have h1 := cliffShape_mul_diag (cliffShape_mul_X hM) (Or.inr (Or.inl rfl))
   rcases h1 with ⟨θ, u, v, hθ, hu, hv, h⟩ | ⟨θ, a, b, c, d, hθ, ha, hb, hc, hd, horth, h⟩
@@ -1412,7 +1412,7 @@ theorem normSde_le_three_of_tCount_le_one {w : List KMMGate} (hw : tCount w ≤ 
       rw [kmmWordMat_append, kmmWordMat_cons, Matrix.mul_assoc]
     rw [hmat]
     set ω : ℂ := if g = .T then zeta else zeta ^ 7
-    have hgmat : g.mat = diagPhase ω := by
+    have hgmat : g.mat = Matrix.diagPhase ω := by
       rcases hg with rfl | rfl <;> rfl
     have hω : ω = zeta ∨ ω = zeta ^ 7 := by
       rcases hg with rfl | rfl <;> simp [ω]
@@ -1435,8 +1435,8 @@ theorem normSde_le_three_of_tCount_le_one {w : List KMMGate} (hw : tCount w ≤ 
     have hgnorm : ∀ u : ℂ, IsGUnit u → ‖u‖ = 1 := fun u hu => by
       rcases hu with rfl | rfl | rfl | rfl <;> simp
     have hprod_entry : ∀ (A B : Matrix (Fin 2) (Fin 2) ℂ),
-        (A * diagPhase ω * B) i j = A i 0 * B 0 j + ω * (A i 1 * B 1 j) := fun A B => by
-      simp only [Matrix.mul_apply, diagPhase, Fin.sum_univ_two, Matrix.of_apply,
+        (A * Matrix.diagPhase ω * B) i j = A i 0 * B 0 j + ω * (A i 1 * B 1 j) := fun A B => by
+      simp only [Matrix.mul_apply, Matrix.diagPhase, Fin.sum_univ_two, Matrix.of_apply,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
       ring
     rw [hprod_entry]
@@ -1582,7 +1582,7 @@ theorem KMMGate.mat_inv_mul (g : KMMGate) : g.inv.mat * g.mat = 1 := by
   have hz8' : zeta * zeta ^ 7 = 1 := by rw [mul_comm, hz8]
   ext i j
   fin_cases i <;> fin_cases j <;> cases g <;>
-    simp [KMMGate.inv, KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two,
+    simp [KMMGate.inv, KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two,
       inv_sqrt2_mul_inv_sqrt2, hz8, hz8'] <;>
     norm_num
 
@@ -1611,10 +1611,10 @@ theorem hCount_kmmInvWord (w : List KMMGate) : hCount (kmmInvWord w) = hCount w 
 theorem kmmStep_apply (j : ℕ) (U : Matrix (Fin 2) (Fin 2) ℂ) :
     (kmmWordMat (.H :: tPowWord j) * U) 0 0 = sqrt2⁻¹ * (U 0 0 + zeta ^ j * U 1 0) ∧
       (kmmWordMat (.H :: tPowWord j) * U) 1 0 = sqrt2⁻¹ * (U 0 0 - zeta ^ j * U 1 0) := by
-  rw [kmmWordMat_cons, kmmWordMat_tPowWord, show KMMGate.T.mat = diagPhase zeta from rfl,
+  rw [kmmWordMat_cons, kmmWordMat_tPowWord, show KMMGate.T.mat = Matrix.diagPhase zeta from rfl,
     diagPhase_pow]
   constructor <;>
-    simp [KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+    simp [KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 /-- If `|u|² + |v|² = 2` in `ℤ[ω]`, then either both `u` and `v` are divisible by `√2`, or both
 are eighth roots of unity `ω^a, ω^b`. -/
@@ -1876,7 +1876,7 @@ private theorem exists_realizes_of_column_reduce {U : Matrix (Fin 2) (Fin 2) ℂ
     have hza : zeta ^ a8 * zeta ^ d = zeta ^ b := by
       rw [← pow_add, show a8 + d = 8 + b by omega, pow_add, zeta_pow_eight, one_mul]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [diagPhase, h0, h1, h01, h11, ha_eq, hza]
+    fin_cases i <;> fin_cases j <;> simp [Matrix.diagPhase, h0, h1, h01, h11, ha_eq, hza]
   refine ⟨kmmInvWord L ++ tPowWord d, ?_, ?_⟩
   · have hUeq : U = zeta ^ a8 • kmmWordMat (kmmInvWord L ++ tPowWord d) := by
       calc U = (kmmWordMat (kmmInvWord L) * kmmWordMat L) * U := by
@@ -2046,12 +2046,12 @@ theorem IsGUnit.norm {u : ℂ} (hu : IsGUnit u) : ‖u‖ = 1 := by
   rcases hu with rfl | rfl | rfl | rfl <;> simp
 
 private theorem exists_word_diagPhase_gUnit {u : ℂ} (hu : IsGUnit u) :
-    ∃ w : List KMMGate, kmmWordMat w = diagPhase u ∧ hCount w = 0 ∧ tCount w = 0 := by
+    ∃ w : List KMMGate, kmmWordMat w = Matrix.diagPhase u ∧ hCount w = 0 ∧ tCount w = 0 := by
   rcases hu with rfl | rfl | rfl | rfl
   · refine ⟨[], ?_, rfl, rfl⟩
-    ext i j; fin_cases i <;> fin_cases j <;> simp [diagPhase]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.diagPhase]
   · refine ⟨[.Z], ?_, rfl, rfl⟩
-    ext i j; fin_cases i <;> fin_cases j <;> simp [kmmWordMat, KMMGate.mat, diagPhase]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [kmmWordMat, KMMGate.mat, Matrix.diagPhase]
   · exact ⟨[.P], by simp [kmmWordMat, KMMGate.mat], rfl, rfl⟩
   · exact ⟨[.Pdag], by simp [kmmWordMat, KMMGate.mat], rfl, rfl⟩
 
@@ -2068,7 +2068,7 @@ theorem exists_word_hCount_le_one_of_cliffShape {M : Matrix (Fin 2) (Fin 2) ℂ}
       simp only [p, ← mul_assoc, hu.mul_conj, one_mul]
     refine ⟨w, PhaseEq.symm ⟨θ * u, by simp [hθ, hu.norm], ?_⟩, by omega, hT⟩
     rw [hw]
-    ext i j; fin_cases i <;> fin_cases j <;> simp [diagPhase, mul_assoc, hup]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.diagPhase, mul_assoc, hup]
   · set p := (starRingEnd ℂ) v * u
     have hp : IsGUnit p := hv.conj.mul hu
     obtain ⟨w, hw, hH, hT⟩ := exists_word_diagPhase_gUnit hp
@@ -2078,7 +2078,7 @@ theorem exists_word_hCount_le_one_of_cliffShape {M : Matrix (Fin 2) (Fin 2) ℂ}
       by simp [hCount] at hH ⊢; omega, by simp [tCount] at hT ⊢; omega⟩
     rw [kmmWordMat_cons, hw]
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [KMMGate.mat, diagPhase, mul_assoc, hvp]
+      simp [KMMGate.mat, Matrix.diagPhase, mul_assoc, hvp]
   · set p := (starRingEnd ℂ) a * c
     set q := (starRingEnd ℂ) a * b
     have hp : IsGUnit p := ha.conj.mul hc
@@ -2105,7 +2105,7 @@ theorem exists_word_hCount_le_one_of_cliffShape {M : Matrix (Fin 2) (Fin 2) ℂ}
     refine ⟨wp ++ .H :: wq, PhaseEq.symm ⟨θ * a, by simp [hθ, ha.norm], ?_⟩, ?_, ?_⟩
     · rw [kmmWordMat_append, kmmWordMat_cons, hwp, hwq]
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp [KMMGate.mat, diagPhase, hd_eq]
+        simp [KMMGate.mat, Matrix.diagPhase, hd_eq]
       · ring
       · linear_combination (θ * sqrt2⁻¹) * haq.symm
       · linear_combination (θ * sqrt2⁻¹) * hap.symm
@@ -2201,12 +2201,12 @@ private theorem exists_tPowWord_mod2 (n : ℕ) :
   · refine ⟨[.P, .T], ?_, rfl, rfl⟩
     rw [KMMGate.mat, diagPhase_pow, hz3]
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [kmmWordMat, KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [kmmWordMat, KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two]
   · exact ⟨[.Z], by simp [kmmWordMat, kmmWordMat_T_pow_four], rfl, rfl⟩
   · refine ⟨[.Z, .T], ?_, rfl, rfl⟩
     rw [KMMGate.mat, diagPhase_pow, hz5]
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [kmmWordMat, KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [kmmWordMat, KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two]
   · refine ⟨[.Pdag], ?_, rfl, rfl⟩
     rw [kmmWordMat, List.map_singleton, List.prod_singleton, KMMGate.mat, KMMGate.mat,
       diagPhase_pow, hz6]
@@ -2263,7 +2263,7 @@ private theorem tMat_pow_mul_xMat (k : ℕ) :
     rw [hmod, ← pow_add, show k % 8 + (8 - k % 8) = 8 by omega, zeta_pow_eight]
   rw [KMMGate.mat, diagPhase_pow, diagPhase_pow]
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two, hz_cancel]
+    simp [KMMGate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, hz_cancel]
 
 private theorem zeroHShape_mul_tPow {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : ZeroHShape M) (k : ℕ) :
     ZeroHShape (KMMGate.T.mat ^ k * M) := by

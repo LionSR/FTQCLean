@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.FT.SurfaceTrellisIID
 
 /-!
@@ -45,17 +46,15 @@ theorem expand (p : ℝ) : faultWeight (fun _ => p) S = ∏ i, factor S p i := b
   exact congrArg₂ (· * ·) (prod_congr rfl fun i hi => (ite_eq_left hi).symm)
     (prod_congr rfl fun i hi => (ite_eq_right (mem_compl.mp hi)).symm)
 
-noncomputable def odds (p : ℝ) : ℝ := p / (1 - p)
-
 variable {p : ℝ}
 
 theorem ratio (hp : 0 < p) (hu : p ≤ 1 / 2) :
-    odds p ^ A.card * faultWeight (fun _ => p) S ≤ faultWeight (fun _ => p) (change A S) := by
+    probOdds p ^ A.card * faultWeight (fun _ => p) S ≤ faultWeight (fun _ => p) (change A S) := by
   have h : 0 < 1 - p := by linarith
-  have a : 0 < odds p := div_pos hp h
-  have b : odds p ≤ 1 := (div_le_one h).mpr (by linarith)
-  have c : odds p * (1 - p) = p := div_mul_cancel₀ _ h.ne'
-  have e : odds p ^ A.card = ∏ i, if i ∈ A then odds p else 1 := by
+  have a : 0 < probOdds p := div_pos hp h
+  have b : probOdds p ≤ 1 := (div_le_one h).mpr (by linarith)
+  have c : probOdds p * (1 - p) = p := div_mul_cancel₀ _ h.ne'
+  have e : probOdds p ^ A.card = ∏ i, if i ∈ A then probOdds p else 1 := by
     rw [prod_ite_mem, univ_inter, prod_const]
   rw [e, expand, expand, ← prod_mul_distrib]
   refine prod_le_prod₀ (fun i _ => ?_) (fun i _ => ?_)

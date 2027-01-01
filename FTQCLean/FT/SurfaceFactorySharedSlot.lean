@@ -86,7 +86,7 @@ theorem read_eq (i : Fin (steps n (Timing.ticks K r) k))
 
 theorem prob_not_good [Fintype Ω] (j : Fin (8 * k)) (hp : 0 ≤ p) (small : p < cutoff 25)
     {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) :
     ∑ t with status path L j t ≠ .good, Draw.weightAt (reports path L) μ t ≤
       supplyCost p K r :=
   Witnessed.prob_le (Draw.weight_nonneg _ hμ) (by rwa [Draw.path_eq])
@@ -99,7 +99,7 @@ omit [DecidableEq (Locations K r n k)] in
 concurrent compiler. Only the original physical support is charged. -/
 theorem round_execution (path : Ω → Finset (Locations K (r + 1) n k))
     (L : Raw.Marks Ω (Locations K (r + 1) n k) (K + 1)) (j : Fin (8 * k)) :
-    ∃ (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path 25 K r)
+    ∃ (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path 25 K r)
       (q : Observation path L → Plant.Observation D C),
       (factory path L j).tree = Plant.step D C ∧ (Plant.step D C).Separated ∧
       (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧

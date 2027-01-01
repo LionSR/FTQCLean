@@ -37,7 +37,7 @@ variable (fit : Fits n) (hk : 0 < k) {Y : Type} [DecidableEq Y] (P : Logical.Cir
 variable [Fintype Ω] [Fintype Y] {μ : Ω → ℝ} {ρ : Location K r n k → ℝ}
 
 theorem output_bound (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
     IsProbDist (output path L x fit hk P μ) ∧ IsProbDist (P.law (Logical.ket x)) ∧
       statDist (output path L x fit hk P μ) (P.law (Logical.ket x)) ≤ budget K r n k := by
   classical

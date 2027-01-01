@@ -72,17 +72,16 @@ def flagOf (kx : Fin w → F2) (cA cF : Fin nc → F2) (pF fF : Fin nf → F2) :
 /-- The number of faulty flag gates. -/
 def nzc (cA cF : Fin nc → F2) : ℕ := (univ.filter fun c => cA c ≠ 0 ∨ cF c ≠ 0).card
 
-/-- The indicator of a set of positions. -/
-def ind {α : Type*} [DecidableEq α] (T : Finset α) : α → F2 := fun k => if k ∈ T then 1 else 0
-
 /-- The finite core for the faulty gates `S`. -/
 def CoreAt (t : ℕ) (S : Finset (Fin w)) : Prop :=
   ∀ T ∈ S.powerset,
     ∀ R : Finset (Fin nc), S.card + R.card ≤ t →
     ∀ P Q : Finset (Fin nf), S.card + R.card + P.card + Q.card ≤ t →
     ∀ A ∈ R.powerset, ∀ B ∈ R.powerset, A ∪ B = R →
-    σ.flagOf (ind T) (ind A) (ind B) (ind P) (ind Q) = 0 →
-    ∃ a : F2, ((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k + a ≠ 0) \ S).card ≤
+    σ.flagOf (F2.indicator T) (F2.indicator A) (F2.indicator B) (F2.indicator P) (F2.indicator Q)
+        = 0 →
+    ∃ a : F2, ((univ.filter fun k => σ.hookPatOf (F2.indicator T) (F2.indicator A) k + a ≠ 0) \
+        S).card ≤
       R.card + P.card + Q.card
 
 /-- **The finite core** for `t` faults: when the flags stay trivial, the hook pattern is, up to
@@ -92,11 +91,6 @@ gates `T ⊆ S`, ancilla `X` faults `A` and flag `X` faults `B` after the flag g
 preparation faults `P` and flag outcome flips `Q`. -/
 def Core (t : ℕ) : Prop :=
   ∀ S : Finset (Fin w), S.card ≤ t → σ.CoreAt t S
-
-theorem ind_support {α : Type*} [Fintype α] [DecidableEq α] (f : α → F2) :
-    ind (univ.filter fun k => f k ≠ 0) = f := by
-  funext k
-  obtain h | h := F2.eq_zero_or_eq_one (f k) <;> simp [ind, h]
 
 theorem nzc_eq (cA cF : Fin nc → F2) :
     nzc cA cF = ((univ.filter fun c => cA c ≠ 0) ∪ univ.filter fun c => cF c ≠ 0).card := by
@@ -116,7 +110,9 @@ theorem Core.apply {t : ℕ} (hσ : σ.Core t) (S : Finset (Fin w)) (hS : S.card
     (univ.filter fun k => pF k ≠ 0) (univ.filter fun k => fF k ≠ 0) h2
     (univ.filter fun c => cA c ≠ 0) (Finset.mem_powerset.2 Finset.subset_union_left)
     (univ.filter fun c => cF c ≠ 0) (Finset.mem_powerset.2 Finset.subset_union_right) rfl
-  simp only [ind_support] at this
+  have e {α : Type _} [Fintype α] [DecidableEq α] (f : α → F2) :
+      F2.indicator (univ.filter fun i => f i ≠ 0) = f := F2.indicator_support f
+  rw [e kx, e pF, e fF, e cA, e cF] at this
   exact this hfl
 
 theorem hookPatOf_zero : σ.hookPatOf 0 0 = 0 := by

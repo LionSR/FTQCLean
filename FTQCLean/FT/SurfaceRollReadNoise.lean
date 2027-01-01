@@ -50,10 +50,10 @@ theorem budget (m : ℕ) (hp : 0 ≤ p) (hu : p ≤ 1) (hr : 2 * Real.exp 1 * 6 
         intro L x hx
         obtain ⟨a,ha,rfl⟩ := mem_map.mp hx
         exact ha) 0 0
-  have h : pathLaw path μ = μ := by
+  have h : fiberWeight path μ = μ := by
     funext L
-    simp [pathLaw, path, sum_filter]
-  have noisy : IsLocalStochastic (pathLaw path μ) (fun _ => p) := by
+    simp [fiberWeight, path, sum_filter]
+  have noisy : IsLocalStochastic (fiberWeight path μ) (fun _ => p) := by
     rw [h]
     exact isLocalStochastic_faultWeight (fun _ => hp) (fun _ => hu)
   have e := Witnessed.prob_le

@@ -266,31 +266,16 @@ section Step
 
 variable {d m : ℕ} [NeZero d]
 
-/-- The maximally mixed state `I / d` of one site. -/
-noncomputable def siteMixed (d : ℕ) : Matrix (Fin d) (Fin d) ℂ := ((d : ℂ))⁻¹ • 1
-
-omit [NeZero d] in
-theorem posSemidef_siteMixed : (siteMixed d).PosSemidef :=
-  PosSemidef.one.smul (by
-    have h : ((d : ℂ))⁻¹ = (((d : ℝ)⁻¹ : ℝ) : ℂ) := by push_cast; rfl
-    rw [h]
-    exact Complex.zero_le_real.mpr (by positivity))
-
-theorem trace_siteMixed : (siteMixed d).trace = 1 := by
-  have hd : (d : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne d
-  rw [siteMixed, trace_smul, trace_one, Fintype.card_fin, smul_eq_mul, inv_mul_cancel₀ hd]
-
-theorem stateEntropy_siteMixed : stateEntropy (siteMixed d) = Real.log d :=
-  stateEntropy_maximallyMixed (d := d)
-
 /-- The conditional entropy of `I / d ⊗ X` is `log d`: in eq. (15.9), `S(I/2 | i+1, …, n) = 1`
 bit. -/
 theorem condEntropy_siteMixed_kronecker {X : Matrix (Fin m) (Fin m) ℂ} (hX : X.PosSemidef)
-    (hX1 : X.trace = 1) : condEntropy (siteMixed d ⊗ₖ X) = Real.log d := by
-  have hk := vonNeumannEntropy_kronecker (posSemidef_siteMixed (d := d)) hX
-    (trace_siteMixed (d := d)) hX1
-  rw [← stateEntropy_eq, ← stateEntropy_eq, ← stateEntropy_eq, stateEntropy_siteMixed] at hk
-  rw [condEntropy, hk, partialTraceLeft_kronecker, trace_siteMixed, one_smul]
+    (hX1 : X.trace = 1) : condEntropy (Matrix.maximallyMixedOn (dA := d) ⊗ₖ X) = Real.log d := by
+  have hk := vonNeumannEntropy_kronecker (Matrix.maximallyMixedOn_posSemidef (dA := d)) hX
+    (Matrix.maximallyMixedOn_trace (dA := d)) hX1
+  have hm : stateEntropy (Matrix.maximallyMixedOn (dA := d)) = Real.log d :=
+    stateEntropy_maximallyMixed (d := d)
+  rw [← stateEntropy_eq, ← stateEntropy_eq, ← stateEntropy_eq, hm] at hk
+  rw [condEntropy, hk, partialTraceLeft_kronecker, Matrix.maximallyMixedOn_trace, one_smul]
   ring
 
 /-- **One depolarized site** (eqs. (15.7)-(15.10) for the first site): if a channel `T` on the
@@ -315,12 +300,14 @@ theorem entropy_step {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     rw [← trace_partialTraceLeft, hσB, trace_partialTraceLeft, hρ1]
   have hρB : (partialTraceLeft ρ).PosSemidef := hρ.partialTraceLeft
   have hρB1 : (partialTraceLeft ρ).trace = 1 := by rw [trace_partialTraceLeft, hρ1]
-  have hM : (siteMixed d ⊗ₖ partialTraceLeft ρ).PosSemidef := posSemidef_siteMixed.kronecker hρB
-  have hM1 : (siteMixed d ⊗ₖ partialTraceLeft ρ).trace = 1 := by
-    rw [trace_kronecker, trace_siteMixed, hρB1, one_mul]
+  have hM : (Matrix.maximallyMixedOn (dA := d) ⊗ₖ partialTraceLeft ρ).PosSemidef :=
+      Matrix.maximallyMixedOn_posSemidef.kronecker hρB
+  have hM1 : (Matrix.maximallyMixedOn (dA := d) ⊗ₖ partialTraceLeft ρ).trace = 1 := by
+    rw [trace_kronecker, Matrix.maximallyMixedOn_trace, hρB1, one_mul]
   have hσeq : tensorMapId (replaceMap d q) ρ =
-      (1 - q) • ρ + q • (siteMixed d ⊗ₖ partialTraceLeft ρ) := by
-    rw [tensorMapId_replaceMap, ← Complex.coe_smul, ← Complex.coe_smul, siteMixed, smul_kronecker,
+      (1 - q) • ρ + q • (Matrix.maximallyMixedOn (dA := d) ⊗ₖ partialTraceLeft ρ) := by
+    rw [tensorMapId_replaceMap, ← Complex.coe_smul, ← Complex.coe_smul, Matrix.maximallyMixedOn,
+      smul_kronecker,
       smul_smul]
     congr 2
     push_cast

@@ -266,4 +266,7 @@ theorem exists_colV_of_mem {c : ℕ} (hc : c ∈ colT) : ∃ j : Fin 15, natV (c
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
   exact ⟨⟨j, hj⟩, by rw [natV_colV, List.getD_eq_getElem]⟩
 
+/-- The functionals reading the class of the outcomes of the block measured from `s`. -/
+def clsF (s : ℕ) : List Fn := (List.finRange 11).map fun i => ((0, 0), rowP s (clsL i))
+
 end FTQCLean.Tower.Hamming.Q15

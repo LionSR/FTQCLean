@@ -49,39 +49,40 @@ theorem magic_phase (t : F2) : magicStateT t = magicStateT 0 * tPhase ^ t.val :=
 
 theorem product_input (f : Factors) :
     prodVec (fun i => vector (f i)) =
-      Clifford.transversalT Label *ᵥ (Matrix.diagonal (diagonalFactor f) *ᵥ plusState Label) := by
-  obtain ⟨u, hu, -⟩ := exists_diagonal_transversalT Label
+      Clifford.transversalT QRM15Point *ᵥ (Matrix.diagonal
+          (diagonalFactor f) *ᵥ plusState QRM15Point) := by
+  obtain ⟨u, hu, -⟩ := exists_diagonal_transversalT QRM15Point
   rw [hu, diagonal_mulVec_comm, ← hu, ← magicState, magicState_transversalT]
   funext x
   rw [Matrix.mulVec_diagonal, prodVec, diagonalFactor, mul_comm]
   simp only [vector, prod_mul_distrib]
 
 private theorem data_step (b : Word15) (ξ : Word15 → ℂ) :
-    preProj b *ᵥ (Clifford.transversalT Label *ᵥ ξ) =
-      transversalSdg Label *ᵥ (Clifford.transversalT Label *ᵥ
+    preProj b *ᵥ (Clifford.transversalT QRM15Point *ᵥ ξ) =
+      transversalSdg QRM15Point *ᵥ (Clifford.transversalT QRM15Point *ᵥ
         (fun x => ξ (x + b) * (QRM15.encoder *ᵥ ketPlus) x)) := by
   simp only [preProj, ← Matrix.mulVec_mulVec, attachData_mulVec, protocol132_data]
 
 private theorem diagonal_step (d : Word15 → ℂ) :
-    transversalSdg Label *ᵥ (Clifford.transversalT Label *ᵥ
+    transversalSdg QRM15Point *ᵥ (Clifford.transversalT QRM15Point *ᵥ
       (fun x => d x * (QRM15.encoder *ᵥ ketPlus) x)) =
       Matrix.diagonal d *ᵥ (QRM15.encoder *ᵥ magicStateT) := by
   have ha : (fun x => d x * (QRM15.encoder *ᵥ ketPlus) x) =
       Matrix.diagonal d *ᵥ (QRM15.encoder *ᵥ ketPlus) := by
     funext x
     rw [Matrix.mulVec_diagonal]
-  obtain ⟨u, hu, -⟩ := exists_diagonal_transversalT Label
-  obtain ⟨v, hv⟩ := transversalSdg_eq_diagonal Label
+  obtain ⟨u, hu, -⟩ := exists_diagonal_transversalT QRM15Point
+  obtain ⟨v, hv⟩ := transversalSdg_eq_diagonal QRM15Point
   rw [ha, hu, diagonal_mulVec_comm _ d, hv, diagonal_mulVec_comm _ d,
     ← hv, ← hu, transversalSdg_mulVec_transversalT_mulVec_plusBar]
 
 theorem pre_state (f : Factors) (b : Word15) :
     preProj b *ᵥ prodVec (fun i => vector (f i)) =
-      Matrix.diagonal (fun x => diagonalFactor f (x + b) * telNorm Label) *ᵥ
+      Matrix.diagonal (fun x => diagonalFactor f (x + b) * telNorm QRM15Point) *ᵥ
         (QRM15.encoder *ᵥ magicStateT) := by
   rw [product_input, data_step]
   simp only [Matrix.mulVec_diagonal, plusState_apply]
-  exact diagonal_step (fun x => diagonalFactor f (x + b) * telNorm Label)
+  exact diagonal_step (fun x => diagonalFactor f (x + b) * telNorm QRM15Point)
 
 theorem input_query (f : Factors) (b : Word15) (t : F2) (x : Four) :
     diagonalFactor f (word t x + (1 + b)) =
@@ -93,7 +94,7 @@ theorem input_query (f : Factors) (b : Word15) (t : F2) (x : Four) :
   abel
 
 noncomputable def ratio : ℂ :=
-  tPhase ^ 7 * invRoot ^ 5 / (telNorm Label * magicStateT 0 * (4 : ℂ)⁻¹)
+  tPhase ^ 7 * invRoot ^ 5 / (telNorm QRM15Point * magicStateT 0 * (4 : ℂ)⁻¹)
 
 theorem normalized_sector (f : Factors) (b : Word15) (y : Four) :
     result (post (translated f b)) y =
@@ -104,7 +105,7 @@ theorem normalized_sector (f : Factors) (b : Word15) (y : Four) :
   rw [Matrix.mulVec_diagonal, encoded_word, input_query, post, join_head, tail_join,
     prep, amplitude_eq, magic_phase t, ratio]
   change _ = _ * (_ * ∏ i, coeff (y i) (x i))
-  have h : telNorm Label ≠ 0 := by unfold telNorm; positivity
+  have h : telNorm QRM15Point ≠ 0 := by unfold telNorm; positivity
   field_simp [magic_zero]
 
 theorem accepted_protocol (f : Factors) (b : Word15) :

@@ -42,11 +42,11 @@ theorem candidate_flag (s : Panel m) (p : Supplies m) (r : (candidate s p).Tape)
   change (if decide ((round s p).value r.1 = 0) then some _ else none) = none ↔ _
   split <;> simp_all
 
-noncomputable def attempt (s : Panel m) (C : Label → Draw (Packet m)) :
+noncomputable def attempt (s : Panel m) (C : QRM15Point → Draw (Packet m)) :
     Draw (Option (Packet m)) :=
   (Draw.all (Storage.prepare s C)).bind (candidate s)
 
-noncomputable def retry (s : Retry → Panel m) (C : Retry → Label → Draw (Packet m)) :
+noncomputable def retry (s : Retry → Panel m) (C : Retry → QRM15Point → Draw (Packet m)) :
     Draw (Packet m) := (Draw.all fun c => attempt (s c) (C c)).map Relay.first
 
 inductive SameResult : Option (Packet m) → Option (Packet m) → Prop
@@ -86,13 +86,13 @@ theorem candidate_same {s : Panel m} {t : Relay.Panel m} (ok : ∀ j, Matches (s
   select_same (raw_same ok hp) (initial_mass m)
 
 theorem attempt_same {s : Panel m} {t : Relay.Panel m} (ok : ∀ j, Matches (s j) (t j))
-    {C D : Label → Draw (Packet m)} (hc : ∀ u, Coupled SamePacket (C u) (D u)) :
+    {C D : QRM15Point → Draw (Packet m)} (hc : ∀ u, Coupled SamePacket (C u) (D u)) :
     Coupled SameResult (attempt s C) (Relay.attempt t D) :=
   (Coupled.all (Storage.prepare_same ok hc)).bind fun _ _ h => candidate_same ok h
 
 theorem retry_same {s : Retry → Panel m} {t : Retry → Relay.Panel m}
     (ok : ∀ c j, Matches (s c j) (t c j))
-    {C D : Retry → Label → Draw (Packet m)} (hc : ∀ c u, Coupled SamePacket (C c u) (D c u)) :
+    {C D : Retry → QRM15Point → Draw (Packet m)} (hc : ∀ c u, Coupled SamePacket (C c u) (D c u)) :
     Coupled SamePacket (retry s C) (Relay.retry t D) :=
   (Coupled.all fun c => attempt_same (ok c) (hc c)).map fun _ _ h => first_same h
 

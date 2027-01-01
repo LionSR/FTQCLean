@@ -123,20 +123,20 @@ theorem star_xzMat_mulVec_dotProduct (x z : F2) (v : F2 → ℂ) :
 otherwise. This is the Hilbert-space content of the frame-level twirl `PauliFrame.twirlOut`: a
 logical `X̄` component is replaced by a uniformly random `Z̄`. -/
 theorem twirlT_ketBra_xzMat (x z : F2) :
-    twirlT (ketBra (xzMat x z *ᵥ magicStateT)) =
-      ((1 - twirlQ x z : ℝ) : ℂ) • ketBra magicStateT +
-        (twirlQ x z : ℂ) • ketBra magicStateTPerp := by
+    twirlT (pureProj (xzMat x z *ᵥ magicStateT)) =
+      ((1 - twirlQ x z : ℝ) : ℂ) • pureProj magicStateT +
+        (twirlQ x z : ℂ) • pureProj magicStateTPerp := by
   set v := xzMat x z *ᵥ magicStateT
-  have htr : (ketBra v).trace = 1 := by
-    rw [ketBra, Matrix.trace_vecMulVec, dotProduct_comm, star_xzMat_mulVec_dotProduct,
+  have htr : (pureProj v).trace = 1 := by
+    rw [pureProj, Matrix.trace_vecMulVec, dotProduct_comm, star_xzMat_mulVec_dotProduct,
       star_magicStateT_dotProduct]
-  have hF : star magicStateT ⬝ᵥ (ketBra v *ᵥ magicStateT) = ((1 - twirlQ x z : ℝ) : ℂ) := by
+  have hF : star magicStateT ⬝ᵥ (pureProj v *ᵥ magicStateT) = ((1 - twirlQ x z : ℝ) : ℂ) := by
     have hc : star v ⬝ᵥ magicStateT = star (star magicStateT ⬝ᵥ v) := by
       simp only [dotProduct, Pi.star_apply, star_sum, star_mul', star_star]
       exact Finset.sum_congr rfl fun i _ => mul_comm _ _
-    rw [DistillationHilbert.ketBra_mulVec, dotProduct_smul, smul_eq_mul, hc, mul_comm]
+    rw [Matrix.pureProj_mulVec, dotProduct_smul, smul_eq_mul, hc, mul_comm]
     exact star_magicStateT_dotProduct_xzMat x z
-  rw [twirlT_eq_zError htr, hF, ← ketBra_magicStateTPerp]
+  rw [twirlT_eq_zError htr, hF, ← pureProj_magicStateTPerp]
   push_cast
   ring_nf
 

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.CSSReindex
+import FTQCLean.ForMathlib.NumberTheory.Elementary
 import FTQCLean.Stabilizer.HGP
 
 /-!
@@ -119,15 +120,11 @@ private theorem single_inr_apply_inl {a e : ZMod L × ZMod L} :
 
 variable {L}
 
-private theorem one_ne_zero_of_two_le (hL : 2 ≤ L) : (1 : ZMod L) ≠ 0 := by
-  have : Fact (1 < L) := ⟨hL⟩
-  exact one_ne_zero
-
 private theorem ne_sub_one (hL : 2 ≤ L) (a : ZMod L) : a ≠ a - 1 := fun h ↦
-  one_ne_zero_of_two_le hL (sub_eq_self.1 h.symm)
+  ZMod.one_ne_zero_of_two_le hL (sub_eq_self.1 h.symm)
 
 private theorem ne_add_one (hL : 2 ≤ L) (a : ZMod L) : a ≠ a + 1 := fun h ↦
-  one_ne_zero_of_two_le hL (add_eq_left.1 h.symm)
+  ZMod.one_ne_zero_of_two_le hL (add_eq_left.1 h.symm)
 
 /-- Entry of a star check at a horizontal edge. Used for Trivedi, NAT3045 (2026), Part 2, §4.1. -/
 theorem starCheck_apply_inl (hL : 2 ≤ L) (v e : ZMod L × ZMod L) :

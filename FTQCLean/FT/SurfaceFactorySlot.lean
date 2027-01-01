@@ -69,10 +69,10 @@ variable [Fintype Ω] [Fintype Loc] {μ : Ω → ℝ}
 
 theorem prob_not_good (i : Fin k) (j : Fin s) (hp : 0 ≤ p) (small : p < threshold)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) :
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p)) :
     ∑ t with status D i j t ≠ .good, Draw.weightAt (reports D) μ t ≤
       factoryBound 15 3 3 (injWeight N₀ p) (21774 * cost p (K + 2)) r := by
-  have law : pathLaw (pathAt D) (Draw.weightAt (reports D) μ) = pathLaw path μ :=
+  have law : fiberWeight (pathAt D) (Draw.weightAt (reports D) μ) = fiberWeight path μ :=
     Draw.path_eq (reports D) path μ
   exact Witnessed.prob_le (Draw.weight_nonneg _ hμ) (by rwa [law]) (slotBound D i j hp small hr).2
 

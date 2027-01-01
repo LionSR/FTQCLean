@@ -243,19 +243,20 @@ theorem qrm_circ_mem (j : ℕ) : (circ j).pauli ∈ qrmV := by
 /-- **Flagged Hilbert circuits for the `[[15, 1, 3]]` quantum Reed–Muller code**, measuring
 elements of its stabilizer. -/
 theorem exists_qrm_flagHCircuits :
-    ∃ H : ℕ → FlagHCircuit Q 8, (∀ j, (H j).C = circ j) ∧ ∀ j, (H j).measOp ∈ QRM15.toStabCode :=
+    ∃ H : ℕ → FlagHCircuit QRM15Point 8,
+      (∀ j, (H j).C = circ j) ∧ ∀ j, (H j).measOp ∈ QRM15.toStabCode :=
   exists_flagHCircuits circ fun j => hat_code ▸ qrm_circ_mem j
 
 /-- **Flag error correction for the `[[15, 1, 3]]` quantum Reed–Muller code in Hilbert space,
 round 3 skipped**, with two extra qubits, under arbitrary CP faults. -/
 theorem qrmFlag2_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
-    [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit Q 8}
+    [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit QRM15Point 8}
     (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ QRM15.toStabCode)
     (F : QRM15.toStabCode.Frame lam κs) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
     {o r : ℕ → ℕ → F2} (hskip : FlagSkip 14 o r)
-    {Φ : Finset ((SeqLoc (FLoc 8) 14 ⊕ SeqLoc (FLoc 8) 14) ⊕ Q)}
-    {A : (SeqLoc (FLoc 8) 14 ⊕ SeqLoc (FLoc 8) 14) ⊕ Q → Type*}
-    {K : ∀ l, A l → Matrix (Q ⊕ Fin 2 → F2) (Q ⊕ Fin 2 → F2) ℂ}
+    {Φ : Finset ((SeqLoc (FLoc 8) 14 ⊕ SeqLoc (FLoc 8) 14) ⊕ QRM15Point)}
+    {A : (SeqLoc (FLoc 8) 14 ⊕ SeqLoc (FLoc 8) 14) ⊕ QRM15Point → Type*}
+    {K : ∀ l, A l → Matrix (QRM15Point ⊕ Fin 2 → F2) (QRM15Point ⊕ Fin 2 → F2) ℂ}
     (hK : (flag2Circuit H scheduleOK_eight 14
       (flagLookup (fun j => (circ j).pauli) 14 fun j => (circ j).hookSet) o r).IsKrausFault Φ K)
     (a : ∀ l, A l) :
@@ -268,13 +269,13 @@ theorem qrmFlag2_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {
 /-- **Flag error correction for the `[[15, 1, 3]]` quantum Reed–Muller code in Hilbert space,
 round 3 run.** -/
 theorem qrmFlag3_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
-    [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit Q 8}
+    [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit QRM15Point 8}
     (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ QRM15.toStabCode)
     (F : QRM15.toStabCode.Frame lam κs) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
     {o r : ℕ → ℕ → F2} (hrun : ¬ FlagSkip 14 o r)
-    {Φ : Finset (((SeqLoc (FLoc 8) 14 ⊕ SeqLoc (FLoc 8) 14) ⊕ SeqLoc (FLoc 8) 14) ⊕ Q)}
-    {A : ((SeqLoc (FLoc 8) 14 ⊕ SeqLoc (FLoc 8) 14) ⊕ SeqLoc (FLoc 8) 14) ⊕ Q → Type*}
-    {K : ∀ l, A l → Matrix (Q ⊕ Fin 2 → F2) (Q ⊕ Fin 2 → F2) ℂ}
+    {Φ : Finset (((SeqLoc (FLoc 8) 14 ⊕ SeqLoc (FLoc 8) 14) ⊕ SeqLoc (FLoc 8) 14) ⊕ QRM15Point)}
+    {A : ((SeqLoc (FLoc 8) 14 ⊕ SeqLoc (FLoc 8) 14) ⊕ SeqLoc (FLoc 8) 14) ⊕ QRM15Point → Type*}
+    {K : ∀ l, A l → Matrix (QRM15Point ⊕ Fin 2 → F2) (QRM15Point ⊕ Fin 2 → F2) ℂ}
     (hK : (flag3Circuit H scheduleOK_eight 14
       (flagLookup (fun j => (circ j).pauli) 14 fun j => (circ j).hookSet) o r).IsKrausFault Φ K)
     (a : ∀ l, A l) :

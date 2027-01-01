@@ -42,8 +42,8 @@ namespace Bench
 
 open Relay (Packet)
 
-variable {m : ℕ} (S : Retry → Panel m) (C : Retry → Label → Draw (Packet m))
-    (v : (retry S C).Tape) (U : Retry → Panel m) (D : Retry → Label → Draw (Packet m))
+variable {m : ℕ} (S : Retry → Panel m) (C : Retry → QRM15Point → Draw (Packet m))
+    (v : (retry S C).Tape) (U : Retry → Panel m) (D : Retry → QRM15Point → Draw (Packet m))
     (w : (retry U D).Tape)
 
 noncomputable def signals (c : Retry) :=

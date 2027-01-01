@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: OpenAI GPT-6 (Codex)
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.Quantum.Code.Subsystem.WeylMoments
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Clifford.QuditGenerationAll
@@ -29,11 +30,8 @@ open Pauli
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- Matrices acting on a qubit register. -/
-abbrev Op (ι : Type) := Matrix (ι → F2) (ι → F2) ℂ
-
 /-- A signed weight, bilinear over the reals. -/
-def pair (M N : Op ι) (u : Symp ι F2) : ℝ :=
+def pair (M N : QubitOp ι) (u : Symp ι F2) : ℝ :=
   ((sigma u * Mᴴ).trace * (sigma u * N).trace).re
 
 private theorem phase (a : F2) :
@@ -42,7 +40,7 @@ private theorem phase (a : F2) :
     phaseChar_toPhase_eq_f2Sign]
 
 /-- The Pauli trace identity with the real Weyl transform. -/
-theorem transform (M N : Op ι) (v : Symp ι F2) :
+theorem transform (M N : QubitOp ι) (v : Symp ι F2) :
     weylFourier (pair M N) v = ((2 : ℝ) ^ Fintype.card ι)⁻¹ *
       (sigma v * Mᴴ * sigma v * N).trace.re := by
   rw [trace_sigma_mul_mul_sigma_mul]
@@ -51,7 +49,7 @@ theorem transform (M N : Op ι) (v : Symp ι F2) :
     ← Complex.ofReal_pow, ← Complex.ofReal_inv, Complex.re_ofReal_mul, Complex.re_sum, mul_assoc]
   rw [← inv_pow, sq, mul_assoc]
 
-theorem total (M N : Op ι) :
+theorem total (M N : QubitOp ι) :
     ∑ u, pair M N u = (2 : ℝ) ^ Fintype.card ι * (Mᴴ * N).trace.re := by
   have hh := transform M N 0
   rw [weylFourier_zero, sigma_zero, Matrix.one_mul, Matrix.mul_one] at hh
@@ -59,18 +57,18 @@ theorem total (M N : Op ι) :
   field_simp at hh
   exact hh
 
-theorem trace_star (M : Op ι) (u : Symp ι F2) :
+theorem trace_star (M : QubitOp ι) (u : Symp ι F2) :
     (sigma u * Mᴴ).trace = star (sigma u * M).trace := by
   rw [← trace_conjTranspose, conjTranspose_mul, conjTranspose_sigma, trace_mul_comm]
 
-theorem self (M : Op ι) (u : Symp ι F2) :
+theorem self (M : QubitOp ι) (u : Symp ι F2) :
     pair M M u = ‖(sigma u * M).trace‖ ^ 2 := by
   rw [pair, trace_star, Complex.star_def, ← Complex.normSq_eq_conj_mul_self,
     Complex.ofReal_re, Complex.normSq_eq_norm_sq]
 
 /-- A total variation bound for a pair of matrices, without any
 positivity or Hermiticity restriction. -/
-theorem variation (M N : Op ι) :
+theorem variation (M N : QubitOp ι) :
     (∑ u, |pair M N u|) ^ 2 ≤ ((2 : ℝ) ^ Fintype.card ι * (Mᴴ * M).trace.re) *
       ((2 : ℝ) ^ Fintype.card ι * (Nᴴ * N).trace.re) := by
   rw [← total, ← total]
@@ -84,7 +82,7 @@ theorem variation (M N : Op ι) :
 /-- If all Pauli conjugations up to weight t give the same pairing, the
 signed weight integrates every polynomial of degree at most t as a point
 mass at zero. -/
-theorem moments {M N : Op ι} {t : ℕ} {a : ℝ}
+theorem moments {M N : QubitOp ι} {t : ℕ} {a : ℝ}
     (h : ∀ v, Symp.weight v ≤ t → (sigma v * Mᴴ * sigma v * N).trace.re = a)
     {p : ℝ[X]} (hp : p.natDegree ≤ t) :
     ∑ u, p.eval (Symp.weight u : ℝ) * pair M N u =
@@ -100,7 +98,7 @@ theorem moments {M N : Op ι} {t : ℕ} {a : ℝ}
 
 /-- A polynomial bounded on the nonvanishing weights bounds the
 amplification required to transport a matrix through t errors. -/
-theorem amplification {M N : Op ι} {d t : ℕ} {a b : ℝ} (ha : 0 < a)
+theorem amplification {M N : QubitOp ι} {d t : ℕ} {a b : ℝ} (ha : 0 < a)
     (hm : (Mᴴ * M).trace.re = a) (hn : (Nᴴ * N).trace.re = b)
     (hz : ∀ u, Symp.weight u < d → (sigma u * M).trace = 0)
     (h : ∀ v, Symp.weight v ≤ t → (sigma v * Mᴴ * sigma v * N).trace.re = a)

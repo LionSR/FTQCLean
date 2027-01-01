@@ -267,7 +267,7 @@ theorem read_clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fixC.pr
         dec (CSSTower.bw (clSft E F E.fixC.prog).1 q + (trkC E F E.fixC.prog).1.est q) ∧
       Sread E σ (clB E σ F ε) (.inr q) =
         dec (CSSTower.bw (clSft E F E.fixC.prog).2 q + (trkC E F E.fixC.prog).2.est q) := by
-  have hbf : ∀ b : Bool, boolOf (F2.ofBool b) = b := by decide
+  have hbf : ∀ b : Bool, F2.toBool (F2.ofBool b) = b := by decide
   refine ⟨fun l h q hl => ?_, fun l h q hl => ?_, fun q => ?_⟩
   · have hop : opOf E.fixC l = Op.prep q := opOf_eq' E.fixC hl
     constructor
@@ -296,9 +296,9 @@ theorem read_clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fixC.pr
         (trkEnd E σ ((clB E σ F ε).sh 0)).1.est q) = _
       rw [trkEnd_clB]
       refine congrArg (fun w => dec (w + (trkC E F E.fixC.prog).1.est q)) (funext fun i => ?_)
-      exact (congrArg boolOf (zero_add _)).trans (hbf _)
+      exact (congrArg F2.toBool (zero_add _)).trans (hbf _)
     · change dec ((trkEnd E σ ((clB E σ F ε).sh 0)).2.est q +
-        fun i => boolOf ((clB E σ F ε).z (dataQub E σ q i))) = _
+        fun i => F2.toBool ((clB E σ F ε).z (dataQub E σ q i))) = _
       rw [trkEnd_clB, add_comm]
       refine congrArg (fun w => dec (w + (trkC E F E.fixC.prog).2.est q)) (funext fun i => ?_)
       exact hbf _

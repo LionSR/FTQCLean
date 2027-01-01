@@ -23,15 +23,6 @@ namespace IsLocalStochastic
 
 variable {Ω X Y : Type*} [Fintype Ω] [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
-/-- Expectations under the law of a random set. -/
-theorem sum_mul_mapLaw (w : Ω → ℝ) (A : Ω → Finset X) (f : Finset X → ℝ) :
-    ∑ S, f S * mapLaw w A S = ∑ ω, f (A ω) * w ω := by
-  rw [← sum_fiberwise univ A (fun ω => f (A ω) * w ω)]
-  refine sum_congr rfl fun S _ => ?_
-  rw [mapLaw, mul_sum]
-  refine sum_congr rfl fun ω hω => ?_
-  rw [(mem_filter.mp hω).2]
-
 /-- A law on subsets is determined by the probabilities of avoiding
 each test set. This is finite inclusion-exclusion in triangular form. -/
 theorem eq_of_avoid {w v : Finset X → ℝ}
@@ -82,11 +73,11 @@ private theorem avoid (q : X → ℝ) (A : Finset X) :
 each block has the product distribution with the indicated rates. -/
 theorem hitBlocks_law (q : X → ℝ) (G : Y → Finset X)
     (hd : Pairwise fun i j => Disjoint (G i) (G j)) :
-    mapLaw (faultWeight q) (hitBlocks G) =
+    fiberWeight (hitBlocks G) (faultWeight q) =
       faultWeight (fun i => 1 - ∏ x ∈ G i, (1 - q x)) := by
   apply eq_of_avoid
   intro A
-  rw [sum_mapLaw, avoid]
+  rw [sum_fiberWeight_filter, avoid]
   have he : (univ.filter fun S => Disjoint A (hitBlocks G S)) =
       univ.filter fun S => Disjoint (A.biUnion G) S := by
     ext S

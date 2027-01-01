@@ -24,7 +24,6 @@ open Sweep.Latency (steps)
 open Sweep.Latency.Concurrent (group supplyCost supplyCost_nonneg)
 open Sweep.Latency.Concurrent.Live (q rate small)
 
-abbrev RowIndex (K r n k : ℕ) := Fin (steps n (Timing.ticks K r) k)
 abbrev PortIndex (K r n k : ℕ) := RowIndex K r n k ⊕ Fin (8 * k) × Tree.Ports r
 abbrev Seeds (r k : ℕ) := Fin (8 * k) × Tree.Seeds r
 abbrev Index (K r n k : ℕ) := Ledger.Index K (PortIndex K r n k) (Seeds r k)

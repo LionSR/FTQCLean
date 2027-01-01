@@ -170,15 +170,8 @@ omit [DecidableEq Loc] in
 /-- Sums over a property of the label set are sums over fault paths. -/
 theorem sum_pushWeight (f : Loc → Option E) (w : Finset Loc → ℝ) (P : Finset E → Prop)
     [DecidablePred P] :
-    ∑ Ψ with P Ψ, pushWeight f w Ψ = ∑ Φ with P (labelSet f Φ), w Φ := by
-  unfold pushWeight
-  rw [← sum_fiberwise_of_maps_to (s := univ.filter fun Φ => P (labelSet f Φ))
-    (t := univ.filter P) (g := labelSet f) (f := w)
-    (fun Φ hΦ => by simpa using hΦ)]
-  refine sum_congr rfl fun Ψ hΨ => sum_congr ?_ fun _ _ => rfl
-  ext Φ
-  simp only [mem_filter, mem_univ, true_and]
-  exact ⟨fun h => ⟨h ▸ (mem_filter.1 hΨ).2, h⟩, fun h => h.2⟩
+    ∑ Ψ with P Ψ, pushWeight f w Ψ = ∑ Φ with P (labelSet f Φ), w Φ :=
+  sum_fiberWeight_filter (labelSet f) w P
 
 /-- **Pushed-forward noise is local stochastic**, and the rate of a label is the sum of the rates
 of its locations. -/

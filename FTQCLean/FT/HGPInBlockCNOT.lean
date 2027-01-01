@@ -71,10 +71,6 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 /-! ### Logical operators and Kraus branches of the measurement-based `CNOT` -/
 
-/-- Step 1 operator `Z_{ctrl} Z_{anc}` of Fig. `fig:Clifford_circuits`(c). -/
-def mbZZ (ctrl anc : κ) : Pauli κ :=
-  GenPauli.Z ctrl * GenPauli.Z anc
-
 /-- Step 2 operator `X_{anc} X_{targ}` of Fig. `fig:Clifford_circuits`(c). -/
 def mbXX (anc targ : κ) : Pauli κ :=
   GenPauli.X anc * GenPauli.X targ
@@ -86,15 +82,6 @@ def mbZAnc (anc : κ) : Pauli κ :=
 /-- Step 4 adaptive Pauli-frame correction `Z_{ctrl}^{m₂} X_{targ}^{m₁ + m₃}`. -/
 def mbCorr (ctrl targ : κ) (m₁ m₂ m₃ : F2) : Pauli κ :=
   (if m₂ = 1 then GenPauli.Z ctrl else 1) * (if m₁ + m₃ = 1 then GenPauli.X targ else 1)
-
-theorem mbZZ_isHermitian (ctrl anc : κ) : (mbZZ ctrl anc).IsHermitian := by
-  rw [GenPauli.isHermitian_iff_mul_self, mbZZ]
-  ext1
-  · funext k; simp [GenPauli.Z]
-  · funext k
-    simp only [GenPauli.mul_z, GenPauli.Z_z, GenPauli.one_z, Pi.add_apply, Pi.zero_apply]
-    exact CharTwo.add_self_eq_zero _
-  · simp [GenPauli.Z, GenPauli.mul_phase]
 
 theorem mbXX_isHermitian (anc targ : κ) : (mbXX anc targ).IsHermitian := by
   rw [GenPauli.isHermitian_iff_mul_self, mbXX]
@@ -114,7 +101,7 @@ noncomputable def mbCNOTLogOp (ctrl targ anc : κ) (m₁ m₂ m₃ : F2) :
   Pauli.toMatrix (mbCorr ctrl targ m₁ m₂ m₃) *
     Pauli.measProj (mbZAnc anc) m₃ *
     Pauli.measProj (mbXX anc targ) m₂ *
-    Pauli.measProj (mbZZ ctrl anc) m₁
+    Pauli.measProj (ZZ ctrl anc) m₁
 
 /-! ### Explicit action of each step on state vectors -/
 
@@ -169,10 +156,10 @@ private theorem measProj_Z_mulVec_apply (j : κ) (b : F2) (ψ : (κ → F2) → 
 
 private theorem measProj_ZZ_mulVec_apply (ctrl anc : κ) (m₁ : F2) (ψ : (κ → F2) → ℂ)
     (s : κ → F2) :
-    (Pauli.measProj (mbZZ ctrl anc) m₁ *ᵥ ψ) s =
+    (Pauli.measProj (ZZ ctrl anc) m₁ *ᵥ ψ) s =
       if s ctrl + s anc = m₁ then ψ s else 0 := by
   rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Pi.smul_apply,
-    Pi.add_apply, toMatrix_signed_mulVec_apply, mbZZ, map_mul, ← Matrix.mulVec_mulVec,
+    Pi.add_apply, toMatrix_signed_mulVec_apply, ZZ, map_mul, ← Matrix.mulVec_mulVec,
     toMatrix_Z_mulVec_apply, toMatrix_Z_mulVec_apply, smul_eq_mul]
   have hmul : (-1 : ℂ) ^ (s ctrl).val * ((-1 : ℂ) ^ (s anc).val * ψ s) =
       (-1 : ℂ) ^ (s ctrl + s anc).val * ψ s := by
@@ -441,7 +428,7 @@ noncomputable def mbCNOTPhysOp (ctrl targ anc : κ) (m₁ m₂ m₃ : F2) :
   Pauli.toMatrix (L.toHom (mbCorr ctrl targ m₁ m₂ m₃)) *
     Pauli.measProj (L.toHom (mbZAnc anc)) m₃ *
     Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
-    Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁
+    Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁
 
 /-- **Encoder intertwining of the physical measurement-based `CNOT` Kraus operator.** -/
 theorem mbCNOTPhysOp_mul_encoderMatrix (z : L.ZeroState) (ctrl targ anc : κ)
@@ -542,17 +529,17 @@ theorem sum_conjTranspose_mbCNOTPhysOp_mul_self (ctrl targ anc : κ) :
     ∑ m₁ : F2, ∑ m₂ : F2, ∑ m₃ : F2,
         (mbCNOTPhysOp L ctrl targ anc m₁ m₂ m₃)ᴴ *
           mbCNOTPhysOp L ctrl targ anc m₁ m₂ m₃ = 1 := by
-  have hZZ : (L.toHom (mbZZ ctrl anc)).IsHermitian := toHom_isHermitian L (mbZZ_isHermitian _ _)
+  have hZZ : (L.toHom (ZZ ctrl anc)).IsHermitian := toHom_isHermitian L (isHermitian_ZZ _ _)
   have hXX : (L.toHom (mbXX anc targ)).IsHermitian := toHom_isHermitian L (mbXX_isHermitian _ _)
   have hZA : (L.toHom (mbZAnc anc)).IsHermitian := toHom_isHermitian L (mbZAnc_isHermitian _)
   have hstep : ∀ m₁ m₂ m₃ : F2,
       (mbCNOTPhysOp L ctrl targ anc m₁ m₂ m₃)ᴴ *
           mbCNOTPhysOp L ctrl targ anc m₁ m₂ m₃ =
-        Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁ *
+        Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁ *
           (Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
             (Pauli.measProj (L.toHom (mbZAnc anc)) m₃ *
               Pauli.measProj (L.toHom (mbXX anc targ)) m₂)) *
-          Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁ := by
+          Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁ := by
     intro m₁ m₂ m₃
     have hU : (Pauli.toMatrix (L.toHom (mbCorr ctrl targ m₁ m₂ m₃)))ᴴ *
         Pauli.toMatrix (L.toHom (mbCorr ctrl targ m₁ m₂ m₃)) = 1 := by
@@ -562,29 +549,29 @@ theorem sum_conjTranspose_mbCNOTPhysOp_mul_self (ctrl targ anc : κ) :
       (Pauli.measProj_isHermitian hZZ m₁).eq,
       (Pauli.measProj_isHermitian hXX m₂).eq,
       (Pauli.measProj_isHermitian hZA m₃).eq]
-    calc Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁ *
+    calc Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁ *
           (Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
             (Pauli.measProj (L.toHom (mbZAnc anc)) m₃ *
               (Pauli.toMatrix (L.toHom (mbCorr ctrl targ m₁ m₂ m₃)))ᴴ)) *
           (Pauli.toMatrix (L.toHom (mbCorr ctrl targ m₁ m₂ m₃)) *
             Pauli.measProj (L.toHom (mbZAnc anc)) m₃ *
             Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
-            Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁)
-        = Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁ *
+            Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁)
+        = Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁ *
             Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
             Pauli.measProj (L.toHom (mbZAnc anc)) m₃ *
             ((Pauli.toMatrix (L.toHom (mbCorr ctrl targ m₁ m₂ m₃)))ᴴ *
               Pauli.toMatrix (L.toHom (mbCorr ctrl targ m₁ m₂ m₃))) *
             Pauli.measProj (L.toHom (mbZAnc anc)) m₃ *
             Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
-            Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁ := by
+            Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁ := by
             simp only [Matrix.mul_assoc]
-      _ = Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁ *
+      _ = Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁ *
             Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
             (Pauli.measProj (L.toHom (mbZAnc anc)) m₃ *
               Pauli.measProj (L.toHom (mbZAnc anc)) m₃) *
             Pauli.measProj (L.toHom (mbXX anc targ)) m₂ *
-            Pauli.measProj (L.toHom (mbZZ ctrl anc)) m₁ := by
+            Pauli.measProj (L.toHom (ZZ ctrl anc)) m₁ := by
             rw [hU, Matrix.mul_one]; simp only [Matrix.mul_assoc]
       _ = _ := by
             rw [Pauli.measProj_mul_self hZA m₃]; simp only [Matrix.mul_assoc]
@@ -636,8 +623,8 @@ def hgpCornerAnc (q₁ q₂ : I × I) : Fin 2 × (I × I) :=
 /-- Step 1 of the HGP in-block `CNOT` measures a **pure `Z`-type** physical Pauli operator
 (`x = 0`) coupling `(0, q₁)` and corner ancilla `(1, (q₁.1, q₂.2))` in row `q₁.1`. -/
 theorem hgp_inBlock_zz_pureZ (hI : (LinearCode.ofCheck H).IsInfoSet I) (q₁ q₂ : I × I) :
-    (hgpLogicalEmbed hI 2 (mbZZ (0, q₁) (hgpCornerAnc q₁ q₂))).x = 0 := by
-  rw [mbZZ, map_mul, hgpLogicalEmbed_Z, hgpLogicalEmbed_Z]
+    (hgpLogicalEmbed hI 2 (ZZ (0, q₁) (hgpCornerAnc q₁ q₂))).x = 0 := by
+  rw [ZZ, map_mul, hgpLogicalEmbed_Z, hgpLogicalEmbed_Z]
   funext p; simp [GenPauli.mul_x]
 
 /-- Step 2 of the HGP in-block `CNOT` measures a **pure `X`-type** physical Pauli operator

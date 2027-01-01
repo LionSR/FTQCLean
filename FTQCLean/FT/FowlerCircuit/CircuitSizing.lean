@@ -34,7 +34,7 @@ theorem Fits.envelope (fit : Fits num den T k d) (hd : 0 < den) (hn : den < num)
 theorem Fits.eightStep (fit : Fits num den T k d) (hd : 0 < den) (hn : den < num)
     (cert : Eight b P α t) (ht : (num : ℝ) / den ≤ t)
     (hp : 0 ≤ p) (hP : p ≤ P) :
-    tvDist (memoryLaw p p (eightStepBlossomDecoder b (d - 1) T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p p (eightStepBlossomDecoder b (d - 1) T)) (pointDistOn (some 0)) ≤
       1 / 2 ^ k :=
   (eightStep_firstPassage cert hp hP (by have := fit.1; omega)).trans (fit.envelope hd hn ht)
 
@@ -42,7 +42,7 @@ theorem Fits.eightStep (fit : Fits num den T k d) (hd : 0 < den) (hn : den < num
 theorem Fits.sixStep (fit : Fits num den T k d) (hd : 0 < den) (hn : den < num)
     (cert : Six b P α t) (ht : (num : ℝ) / den ≤ t)
     (hp : 0 ≤ p) (hP : p ≤ P) :
-    tvDist (memoryLaw p 0 (sixStepBlossomDecoder b (d - 1) T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 (sixStepBlossomDecoder b (d - 1) T)) (pointDistOn (some 0)) ≤
       1 / 2 ^ k :=
   (sixStep_firstPassage cert hp hP (by have := fit.1; omega)).trans (fit.envelope hd hn ht)
 
@@ -51,7 +51,7 @@ theorem Fits.standard (fit : Fits num den T k d) (hd : 0 < den) (hn : den < num)
     (cert : Repeated b P P P P 0 α t (repeatedStandardExp b))
     (ht : (num : ℝ) / den ≤ t) (hp : 0 ≤ p) (hp1 : p ≤ 1) (hP : p ≤ P) :
     tvDist (repeatedLaw (standardRates p) ∅ (repeatedWeightedBlossomDecoder b (d - 1) T))
-        (delta (some 0)) ≤ 1 / 2 ^ k :=
+        (pointDistOn (some 0)) ≤ 1 / 2 ^ k :=
   (standard_firstPassage cert hp hp1 hP (by have := fit.1; omega)).trans (fit.envelope hd hn ht)
 
 /-- The model with arbitrary division between wrong reports and
@@ -62,7 +62,7 @@ theorem Fits.misreport (fit : Fits num den T k d) (hd : 0 < den) (hn : den < num
     (hg : e.gate ≤ P) (hi : e.idle ≤ P) (hM : e.project + e.misread ≤ P)
     (hP : e.prep ≤ P) (he : e.IsValid) (S : Finset (RepeatedReport b (d - 1) T)) :
     tvDist (repeatedLaw e S (repeatedMisreportBlossomDecoder b (d - 1) T S))
-        (delta (some 0)) ≤ 1 / 2 ^ k :=
+        (pointDistOn (some 0)) ≤ 1 / 2 ^ k :=
   (misreport_firstPassage cert hg hi hM hP he (by have := fit.1; omega)).trans
     (fit.envelope hd hn ht)
 

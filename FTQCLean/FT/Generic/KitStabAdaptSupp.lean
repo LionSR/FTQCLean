@@ -94,10 +94,10 @@ theorem cxQ_mulVec_mem_condSub {q q' : V} (h : q ≠ q') {a : F2} {w : (V → F2
     (hw : w ∈ condSub fun τ => τ q = a ∧ τ q' = 0) :
     MemEC.cxQ q q' *ᵥ w ∈ condSub fun τ => τ q' = a := by
   intro τ hτ
-  rw [MemEC.cxQ, permM_mulVec_apply (MemEC.cxMap_cxMap h)]
+  rw [MemEC.cxQ, permM_mulVec_apply (F2.cnotMap_cnotMap h)]
   refine hw _ fun ⟨h1, h2⟩ => hτ ?_
-  rw [MemEC.cxMap, Function.update_of_ne h] at h1
-  rw [MemEC.cxMap, Function.update_self] at h2
+  rw [F2.cnotMap, Function.update_of_ne h] at h1
+  rw [F2.cnotMap, Function.update_self] at h2
   have key : ∀ x y z : F2, y + x = 0 → x = z → y = z := by decide
   exact key _ _ _ h2 h1
 

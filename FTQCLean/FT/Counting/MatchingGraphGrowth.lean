@@ -47,12 +47,8 @@ noncomputable def growth (ε : Sym2 V → ℝ) (Φ : Finset ι) : ℝ :=
 omit [DecidableEq ι] in
 private theorem sum_pushWeight_mul {E : Type*} [Fintype E] [DecidableEq E] (f : ι → Option E)
     (w : Finset ι → ℝ) (g : Finset E → ℝ) : ∑ Ψ, pushWeight f w Ψ * g Ψ =
-      ∑ Φ, w Φ * g (labelSet f Φ) := by
-  unfold pushWeight
-  rw [← sum_fiberwise_of_maps_to (s := univ) (t := univ) (g := labelSet f) fun _ _ => mem_univ _]
-  refine sum_congr rfl fun Ψ _ => ?_
-  rw [sum_mul]
-  exact sum_congr rfl fun Φ hΦ => by rw [(mem_filter.1 hΦ).2]
+      ∑ Φ, w Φ * g (labelSet f Φ) :=
+  sum_fiberWeight_mul (labelSet f) w g
 
 variable [AddCommGroup V] {steps : Finset V} {ε : Sym2 V → ℝ}
   {w : Finset ι → ℝ} {q : ι → ℝ} {κ ρ : ℝ}

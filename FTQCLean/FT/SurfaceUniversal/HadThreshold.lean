@@ -165,7 +165,7 @@ theorem Src.surface_threshold_words_had (alg : Selection) (hp : 0 < p) (hpth : p
               Finset (RunLoc (srcGadgets alg hp hpth K r (LogicalCompile.prog gl)))) → ℝ)
             (φ : (Option ι → F2) → ℂ),
             (∀ f, 0 ≤ ν f) → ∑ f, ν f = 1 → vecNormSq φ = 1 →
-            IsLocalStochastic (pathLaw (srcRun alg hp hpth K r gl).path
+            IsLocalStochastic (fiberWeight (srcRun alg hp hpth K r gl).path
               ((srcRun alg hp hpth K r gl).μ ν φ)) (fun _ => p) →
             statDist ((srcRun alg hp hpth K r gl).outputLaw ν (LogicalCompile.outFn gl) φ)
               (CompilingBudget.born (CompilingBudget.circuitOut

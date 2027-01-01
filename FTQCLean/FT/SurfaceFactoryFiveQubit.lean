@@ -16,6 +16,7 @@ We compute this normalization as well as the two Z checks explicitly.
 -/
 
 open Finset Matrix SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory
 
@@ -24,7 +25,7 @@ open Logical
 namespace Raw
 
 open SurfaceGrowth SurfaceDelivery CodeGrowth GateTeleportation
-abbrev Wire := RQ 1 1
+abbrev Wire := Qubit 1 1
 abbrev Bits5 := Wire → F2
 
 def nw : Wire := .inl (0, 0)

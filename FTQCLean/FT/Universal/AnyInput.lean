@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.Universal.ResetFirst
 
 /-!
@@ -223,7 +224,7 @@ theorem submatrix_id_conj {X : Type} [Fintype X] (M Y : Matrix X X ℂ) (g : X �
 
 /-- The preparation of the copy of a qubit in `|0⟩`, found in `|y⟩`. -/
 noncomputable def copyReset (q : Q) (y : F2) : Matrix (Q → F2) (Q → F2) ℂ :=
-  place1 q (ket0bra y)
+  place1 q (Matrix.single (0 : F2) y (1 : ℂ))
 
 /-- The preparation of a copy in `|0⟩` is trace preserving. -/
 theorem sum_copyReset (q : Q) : ∑ y, (copyReset q y)ᴴ * copyReset q y = 1 :=
@@ -321,7 +322,7 @@ theorem isBlockLocal_resetOp {q : Q}
     {K : Matrix ((Q → F2) × (Q → Eb)) ((Q → F2) × (Q → Eb)) ℂ} (hK : IsBlockLocal K {q})
     (y : F2) : IsBlockLocal (resetOp q K y) {q} := by
   have h := isSupportedOn_submatrix_update (isBlockLocal_kronecker_copy hK
-    (isSupportedOn_place1 q (ket0bra y))) (mem_singleton_self q) swapSite
+    (isSupportedOn_place1 q (Matrix.single (0 : F2) y (1 : ℂ)))) (mem_singleton_self q) swapSite
   unfold IsBlockLocal
   convert h using 1
   ext σ τ
@@ -373,23 +374,20 @@ theorem sum_resetOp {ι : Type} [Fintype ι] (q : Q)
     ← mul_kronecker_mul, sum_submatrix, ← HilbertExRec.kronecker_sum, sum_copyReset,
     ← sum_kronecker, hK, one_kronecker_one, submatrix_one_equiv]
 
-/-- The Kraus operator `|s⟩⟨x|` of a preparation of the state `s` on a qubit found in `|x⟩`. -/
-def prepBra (s : F2 → ℂ) (x : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun u v => if v = x then s u else 0
-
 omit [Fintype Eb] [DecidableEq Eb] in
 /-- **The first location of a qubit on another input is an ideal preparation** when the
 location of the original run is: the qubit is found in `|y⟩` and prepared in `s`, while the
 copy, found in `|x⟩`, drives the environment operator. -/
-theorem resetOp_prepBra (q : Q) (s : F2 → ℂ) (x y : F2) (A : Matrix (Q → Eb) (Q → Eb) ℂ) :
-    resetOp q (place1 q (prepBra s x) ⊗ₖ A) y =
-      place1 q (prepBra s y) ⊗ₖ (A ⊗ₖ copyReset q x).submatrix envEquiv envEquiv := by
+theorem resetOp_ketbra (q : Q) (s : F2 → ℂ) (x y : F2) (A : Matrix (Q → Eb) (Q → Eb) ℂ) :
+    resetOp q (place1 q (Matrix.ketbra s x) ⊗ₖ A) y =
+      place1 q (Matrix.ketbra s y) ⊗ₖ (A ⊗ₖ copyReset q x).submatrix envEquiv envEquiv := by
   have hite : ∀ (a b d : Q → F2), (∀ c, c ≠ q → a c = if c = q then b c else d c) ↔
       ∀ c, c ≠ q → a c = d c :=
     fun a b d => forall_congr' fun c => imp_congr_right fun hc => by simp [hc]
+  have hk := Matrix.single_zero_one_apply
   ext ⟨z, f⟩ ⟨z', f'⟩
   simp only [resetOp, copyReset, submatrix_apply, kroneckerMap_apply, CompiledEC.place1_apply,
-    id, swapOn, Finset.piecewise, copyEquiv, envEquiv, ket0bra, prepBra, of_apply, mem_singleton,
+    id, swapOn, Finset.piecewise, copyEquiv, envEquiv, hk, Matrix.ketbra, of_apply, mem_singleton,
     Equiv.coe_fn_mk, hite, ite_true]
   by_cases h1 : ∀ c, c ≠ q → z c = z' c <;> by_cases h2 : ∀ c, c ≠ q → (f c).2 = (f' c).2 <;>
     by_cases h3 : (f' q).2 = x <;> by_cases h4 : (f q).2 = 0 <;> by_cases h5 : z' q = y <;>
@@ -445,13 +443,16 @@ theorem QK.sum_outBit_of_isPrep {M : Type} [AddCommMonoid M]
 /-- A preparation or an injection prepares a fixed state on its qubit, found in the
 bit of the outcome. -/
 theorem QK.gate_of_isPrep (ha : a = .prep q ∨ a = .inj q) :
-    ∃ s : F2 → ℂ, ∀ m o, a.op.gate m o = place1 q (prepBra s (a.outBit o)) := by
+    ∃ s : F2 → ℂ, ∀ m o, a.op.gate m o = place1 q (Matrix.ketbra s (a.outBit o)) := by
   rcases ha with rfl | rfl
   · refine ⟨fun u => if u = 0 then 1 else 0, fun m o => ?_⟩
-    change place1 q (ket0bra o) = place1 q (prepBra (fun u => if u = 0 then 1 else 0) o)
+    change place1 q (Matrix.single (0 : F2) (o : F2) (1 : ℂ)) =
+      place1 q (Matrix.ketbra (fun u => if u = 0 then 1 else 0) o)
+    have hk := Matrix.single_zero_one_apply
     congr 1
     ext u v
-    simp only [ket0bra, prepBra, of_apply]
+    refine (hk o u v).trans ?_
+    simp only [Matrix.ketbra, of_apply]
     split_ifs <;> tauto
   · refine ⟨magicAmp, fun m o => ?_⟩
     change place1 q (ketAbra o) = _
@@ -627,13 +628,13 @@ theorem idealCM_copyOp (hjq : ∀ q, A.kind (jq q) = .prep q ∨ A.kind (jq q) =
   · have hk := hjq q
     rw [eq_of_firstAt_eq_some hf] at hk
     obtain ⟨s, hs⟩ := QK.gate_of_isPrep hk
-    have hg' : ∀ o, g o = place1 q (prepBra s ((A.kind j).outBit o)) := hs m
+    have hg' : ∀ o, g o = place1 q (Matrix.ketbra s ((A.kind j).outBit o)) := hs m
     refine ⟨fun k => (Ak k.1 ⊗ₖ copyReset q ((A.kind j).outBit (r.outc j g k.1))).submatrix
       envEquiv envEquiv, fun k => ?_, fun (a : (A.withInput ψ hψ).circuit.O j) => ?_⟩
     · change copyOp A ψ hψ jq r j g k = g k.2 ⊗ₖ
         (Ak k.1 ⊗ₖ copyReset q ((A.kind j).outBit (r.outc j g k.1))).submatrix envEquiv envEquiv
       simp only [copyOp, hf]
-      rw [hop' k.1, hg', hg', resetOp_prepBra]
+      rw [hop' k.1, hg', hg', resetOp_ketbra]
     · rw [Finset.sum_filter, Fintype.sum_prod_type]
       refine (Finset.sum_congr rfl fun k _ => (Finset.sum_eq_single a
         (fun o _ ho => ite_eq_right ho) (fun h => absurd (mem_univ a) h)).trans

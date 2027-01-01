@@ -46,7 +46,7 @@ reset pins. The subsequent factory records the overwritten value on all pins. -/
 noncomputable def reload (s : OldPair) (v : Vector) (x : OldPair) : ℂ :=
   if resetInput s (survivor x) = x then v (survivor x) else 0
 
-theorem reload_mass (s : OldPair) (v : Vector) : mass (reload s v) = mass v := by
+theorem reload_mass (s : OldPair) (v : Vector) : vecNormSq (reload s v) = vecNormSq v := by
   classical
   have term (x : OldPair) : Complex.normSq (reload s v x) =
       ∑ y : Words, if resetInput s y = x then Complex.normSq (v y) else 0 := by
@@ -57,7 +57,7 @@ theorem reload_mass (s : OldPair) (v : Vector) : mass (reload s v) = mass v := b
       intro eq
       exact ne ((survivor_reset s y).symm.trans (congrArg survivor eq))
     · simp
-  unfold mass
+  unfold vecNormSq
   simp_rw [term]
   rw [sum_comm]
   simp
@@ -130,34 +130,35 @@ theorem transfer (h : History) (a : Axis) (s : OldPair) (d : OldPair → ℂ) (r
 noncomputable def sumRaw (f : Raw → ℝ) := ∑ x : OldPair, ∑ b : LowerRecords, ∑ m : Words, f (x,b,m)
 
 theorem factory_law (h : History) (a : Axis) (d : OldPair → ℂ) (f : Flags → ℝ) :
-    sumRaw (fun r => mass (firstKet h a r d) * f r.flag) = mass d * f (historyFlags h.first) :=
+    sumRaw (fun r => vecNormSq (firstKet h a r d) * f r.flag)
+        = vecNormSq d * f (historyFlags h.first) :=
   native_distribution h.first (Resident.gates (primary h) a).encoder a
     (Resident.gates (primary h) a).check (Resident.gates (primary h) a).finish d f
 
 theorem consumer_law {n} (h : Resident.History n) (a : Axis) (d : OldPair → ℂ) (f : Flags → ℝ) :
-    sumRaw (fun r => ∑ t, mass (Resident.consume h a (Resident.gates _ a) (raw _ r t) d) *
-      f r.flag) = mass d * f (historyFlags h.factory) :=
+    sumRaw (fun r => ∑ t, vecNormSq (Resident.consume h a (Resident.gates _ a) (raw _ r t) d) *
+      f r.flag) = vecNormSq d * f (historyFlags h.factory) :=
   Resident.recorded_law h a (Resident.gates h a) d f
 
 /-- Sum over the tagged transcript space. Only retry transcripts have a
 second group of overwritten-input and verifier records. -/
 noncomputable def recorded (h : History) (a : Axis) (s : OldPair) (d : OldPair → ℂ)
     (f : Port → ℝ) : ℝ :=
-  sumRaw (fun r => ∑ t, mass (run h a s d (.held r t)) * f (.held r t : Record).port) +
-  sumRaw (fun r => sumRaw (fun b => ∑ t, mass (run h a s d (.retried r b t)) *
+  sumRaw (fun r => ∑ t, vecNormSq (run h a s d (.held r t)) * f (.held r t : Record).port) +
+  sumRaw (fun r => sumRaw (fun b => ∑ t, vecNormSq (run h a s d (.retried r b t)) *
     f (.retried r b t : Record).port))
 
 theorem recorded_law (h : History) (a : Axis) (s : OldPair) (d : OldPair → ℂ) (f : Port → ℝ) :
-    recorded h a s d f = mass d * f (selected h) := by
-  have empty : mass (0 : Vector) = 0 := by simp [mass]
+    recorded h a s d f = vecNormSq d * f (selected h) := by
+  have empty : vecNormSq (0 : Vector) = 0 := by simp [vecNormSq]
   let next (g : Flags) := f (if g.ok then .second else .exhausted)
-  have hold (r : Raw) (t : Resident.Readings) : mass (run h a s d (.held r t)) *
-      f (.held r t : Record).port = mass (Resident.consume (primary h) a (Resident.gates _ a)
+  have hold (r : Raw) (t : Resident.Readings) : vecNormSq (run h a s d (.held r t)) *
+      f (.held r t : Record).port = vecNormSq (Resident.consume (primary h) a (Resident.gates _ a)
         (raw _ r t) d) * (if r.flag.ok then f .first else 0) := by
     cases eq : r.flag.ok <;> simp [run,eq,Record.port,empty]
-  have again (r : Raw) : sumRaw (fun b => ∑ t, mass (run h a s d (.retried r b t)) *
+  have again (r : Raw) : sumRaw (fun b => ∑ t, vecNormSq (run h a s d (.retried r b t)) *
       f (.retried r b t : Record).port) =
-      mass (firstKet h a r d) * (if r.flag.ok then 0 else next (historyFlags h.second)) := by
+      vecNormSq (firstKet h a r d) * (if r.flag.ok then 0 else next (historyFlags h.second)) := by
     cases eq : r.flag.ok
     · simpa only [run,eq,Bool.false_eq_true,ite_false,Record.port,next,reload_mass,backup] using
         consumer_law (backup h) a (reload s (firstKet h a r d)) next

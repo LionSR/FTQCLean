@@ -69,7 +69,7 @@ abbrev scheme (Q U : Type) (s : ℕ) (w : M → F2)
     obtain ⟨b, _, rfl⟩ := List.mem_map.mp ha
     rfl
   m := Fintype.card M
-  width _ := by simp [shield, all]
+  width _ := by simp [shield, Fintype.univList]
 
 abbrev Atoms (Q U : Type) (s : ℕ) (M : Type) := (Q ⊕ W U s) ⊕ (M × Stock Q U s)
 

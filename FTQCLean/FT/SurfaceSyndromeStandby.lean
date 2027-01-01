@@ -35,12 +35,12 @@ noncomputable def storage (k : ℕ) (D : Fin k → DeviceDraw m) :
       Realization.replace (MemoryDraw.circuit (DeviceDraw.memory (D 0))) (DeviceDraw.pair _)
     exact head.seq (ih (fun i => D i.succ))
 
-noncomputable def release (D : Addr → DeviceDraw m) (u : Label) (p : Patch m) :=
+noncomputable def release (D : Addr → DeviceDraw m) (u : QRM15Point) (p : Patch m) :=
   let B := (storage (Hold.delay u) (fun i => D (Hold.address u i))).seq
     (Realization.same (Hold.discardZero m))
   B.draw (Hold.initial p) (Hold.initial_unit p)
 
-theorem release_eq (D : Addr → DeviceDraw m) (u : Label) (p : Patch m) :
+theorem release_eq (D : Addr → DeviceDraw m) (u : QRM15Point) (p : Patch m) :
     release D u p =
       Hold.release (Hold.faults (fun j => DeviceDraw.device (D j)) u) p := by
   rw [release]

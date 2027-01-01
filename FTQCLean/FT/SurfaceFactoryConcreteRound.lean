@@ -29,7 +29,7 @@ variable {Ω Loc : Type} {path : Ω → Finset Loc} {K r k s : ℕ} {N₀ p : �
 
 namespace Plant
 
-variable (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+variable (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
 
 theorem round_slotBound [DecidableEq Loc] (sep : (step D C).Separated) (hp : 0 ≤ p)
     (small : p < threshold) (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) :
@@ -47,7 +47,7 @@ theorem round_slotBound [DecidableEq Loc] (sep : (step D C).Separated) (hp : 0 �
 
 theorem realize {T : Type} (P : Plant path N₀ K (r + 1)) (seed : T → Ω)
     (tape : ∀ t, (P.report (seed t)).Tape) (pos : ∀ t, 0 < (P.report (seed t)).weight (tape t)) :
-    ∃ (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+    ∃ (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
       (q : T → Observation D C), P = step D C ∧
         ∀ t, Draw.seed (records D C) (q t) = seed t ∧
           stepLabel (rounds D C) (q t) = classify ((P.report (seed t)).value (tape t)) ∧
@@ -68,7 +68,7 @@ namespace Grid
 variable [DecidableEq Loc] (G : Grid path N₀ K (r + 1) k s)
 
 theorem round_execution (i : Fin k) (j : Fin s) :
-    ∃ (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+    ∃ (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
       (q : Observation G → Plant.Observation D C),
       (G i j).plant = Plant.step D C ∧ (Plant.step D C).Separated ∧
       (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧

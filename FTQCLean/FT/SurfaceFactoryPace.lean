@@ -79,16 +79,16 @@ theorem storage_trace (a : Fin k → Addr) :
     rw [List.finRange_succ, List.map_cons, List.map_map, Hold.storage]
     exact .idle _ (ih (fun i => a i.succ))
 
-noncomputable def waiting (u : Label) : List Addr :=
+noncomputable def waiting (u : QRM15Point) : List Addr :=
   (List.finRange (Hold.delay u)).map (Hold.address u)
 
-theorem waiting_length (u : Label) : (waiting u).length = Hold.delay u := by
+theorem waiting_length (u : QRM15Point) : (waiting u).length = Hold.delay u := by
   simp [waiting]
 
-theorem waiting_nodup (u : Label) : (waiting u).Nodup :=
+theorem waiting_nodup (u : QRM15Point) : (waiting u).Nodup :=
   (List.nodup_finRange _).map (Hold.unique u)
 
-theorem waiting_trace (u : Label) :
+theorem waiting_trace (u : QRM15Point) :
     Standby D (waiting u) (Hold.storage (Hold.delay u) (Hold.faults D u)) :=
   storage_trace D (Hold.address u)
 

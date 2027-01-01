@@ -67,7 +67,7 @@ probability `p < 5/6776 ≈ 7.4 · 10⁻⁴`, the corrected logical operator is 
 theorem tvDist_repeatedLaw_le_of_minWeight (hp : 0 < p) (hp0 : p < 5 / 6776) (hm : 1 ≤ m)
     {dec : Decoder (repeatedProblem b m T ∅)}
     (hdec : IsMinWeightMatching (repeatedGraph b m T ∅) dec) :
-    tvDist (repeatedLaw (standardRates p) ∅ dec) (delta (some 0)) ≤
+    tvDist (repeatedLaw (standardRates p) ∅ dec) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * (22 * √(14 / 5 * p)) ^ (m + 1) / (1 - 22 * √(14 / 5 * p)) := by
   have he := isValid_standardRates hp.le (by linarith)
   exact (tvDist_repeatedLaw_le he hdec.1).trans
@@ -128,7 +128,7 @@ probability `p ≤ 1.5 · 10⁻³`, the corrected logical operator is within
 theorem tvDist_repeatedLaw_minWeight_le (hp : 0 ≤ p) (hp0 : p ≤ 3 / 2000) (hm : 1 ≤ m)
     {dec : Decoder (repeatedProblem b m T ∅)}
     (hdec : IsMinWeightMatching (repeatedGraph b m T ∅) dec) :
-    tvDist (repeatedLaw (standardRates p) ∅ dec) (delta (some 0)) ≤
+    tvDist (repeatedLaw (standardRates p) ∅ dec) (pointDistOn (some 0)) ≤
       2500 / 3 * (T + 2) * (m + 1) * (497 / 500) ^ (m + 1) := by
   refine (tvDist_repeatedLaw_le_of_isAdmissible (isValid_standardRates hp (by linarith))
     (isBounded_standardRates hp hp0) hm isAdmissible_equalWeight (Or.inr rfl)
@@ -141,7 +141,7 @@ the factor `33 / 40` with the distance of the code. -/
 theorem tvDist_repeatedLaw_minWeight_le_of_le_thousandth (hp : 0 ≤ p) (hp0 : p ≤ 1 / 1000)
     (hm : 1 ≤ m) {dec : Decoder (repeatedProblem b m T ∅)}
     (hdec : IsMinWeightMatching (repeatedGraph b m T ∅) dec) :
-    tvDist (repeatedLaw (standardRates p) ∅ dec) (delta (some 0)) ≤
+    tvDist (repeatedLaw (standardRates p) ∅ dec) (pointDistOn (some 0)) ≤
       200 / 7 * (T + 2) * (m + 1) * (33 / 40) ^ (m + 1) := by
   refine (tvDist_repeatedLaw_le_of_isAdmissible (isValid_standardRates hp (by linarith))
     (isBounded_standardRates hp hp0) hm isAdmissible_equalWeight_thousandth (Or.inr rfl)
@@ -154,7 +154,8 @@ theorem tvDist_repeatedLaw_minWeight_le_of_le_thousandth (hp : 0 ≤ p) (hp0 : p
 theorem tendsto_tvDist_repeatedLaw_minWeight (hp : 0 ≤ p) (hp0 : p ≤ 3 / 2000)
     {dec : ∀ n, Decoder (repeatedProblem b (n + 1) (n + 1) ∅)}
     (hdec : ∀ n, IsMinWeightMatching (repeatedGraph b (n + 1) (n + 1) ∅) (dec n)) :
-    Filter.Tendsto (fun n => tvDist (repeatedLaw (standardRates p) ∅ (dec n)) (delta (some 0)))
+    Filter.Tendsto (fun n => tvDist (repeatedLaw (standardRates p) ∅ (dec n)) (pointDistOn
+        (some 0)))
       Filter.atTop (nhds 0) := by
   refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 497 / 500) (by norm_num) (by norm_num))
@@ -192,7 +193,7 @@ probability `p ≤ 1.66 · 10⁻³`, the corrected logical operator is within
 `2500 (T + 2) (m + 1) (499/500) ^ (m + 1)` of its noiseless value. -/
 theorem tvDist_repeatedLaw_weighted_le (hp : 0 ≤ p) (hp0 : p ≤ 166 / 100000) (hm : 1 ≤ m)
     {dec : Decoder (repeatedProblem b m T ∅)} (hdec : IsWeightedMatching (standardWeight b) dec) :
-    tvDist (repeatedLaw (standardRates p) ∅ dec) (delta (some 0)) ≤
+    tvDist (repeatedLaw (standardRates p) ∅ dec) (pointDistOn (some 0)) ≤
       2500 * (T + 2) * (m + 1) * (499 / 500) ^ (m + 1) := by
   refine (tvDist_repeatedLaw_le_of_isAdmissible (isValid_standardRates hp (by linarith))
     (isBounded_standardRates hp hp0) hm isAdmissible_standardWeight (Or.inr rfl) hdec).trans_eq ?_
@@ -204,7 +205,8 @@ Fig. 1. -/
 theorem tendsto_tvDist_repeatedLaw_weighted (hp : 0 ≤ p) (hp0 : p ≤ 166 / 100000)
     {dec : ∀ n, Decoder (repeatedProblem b (n + 1) (n + 1) ∅)}
     (hdec : ∀ n, IsWeightedMatching (standardWeight b) (dec n)) :
-    Filter.Tendsto (fun n => tvDist (repeatedLaw (standardRates p) ∅ (dec n)) (delta (some 0)))
+    Filter.Tendsto (fun n => tvDist (repeatedLaw (standardRates p) ∅ (dec n)) (pointDistOn
+        (some 0)))
       Filter.atTop (nhds 0) := by
   refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 499 / 500) (by norm_num) (by norm_num))

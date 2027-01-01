@@ -35,6 +35,7 @@ D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§3, 5.
 -/
 
 open Finset
+open CSSTower (wir)
 
 namespace AGP
 
@@ -203,10 +204,6 @@ theorem gadVal_congr {p : Pic} {φ φ' : Site P β g tw → CSSTower.PF} {j : L}
     (h : ∀ i, φ (DagExRec.Site.gad j i) = φ' (DagExRec.Site.gad j i)) :
     gadVal p φ 0 j = gadVal p φ' 0 j :=
   congrArg xsum (List.map_congr_left fun i _ => by rw [h i])
-
-/-- The wiring of the program. -/
-abbrev wir (hP : (P.map Prod.fst).Nodup) : DagExRec.Wiring L (CSSTower.Lnk P) :=
-  BitTower.wiring (CSSTower.skel P) (CSSTower.nodup_skel_fst hP)
 
 /-- **The defect of a location on a qubit depends on the faults of its exRec only**, its trailing
 EC gadgets on the other qubits removed. -/

@@ -109,11 +109,6 @@ namespace FTQCLean.FaultRecordLaw
 variable {Loc Ω K : Type*} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
 variable (a : FaultRecordLaw Loc Ω)
 
-/-- Sum witness weights at the enlarged single-occurrence physical
-rates. No probability normalization on the witness family is required. -/
-def enlargedBudget (q : Loc → ℝ) (W : Finset (Finset Loc)) : ℝ :=
-  ∑ S ∈ W, ∏ l ∈ S, q l
-
 /-- Bound joint record events by choosing witnesses at the same
 positive-mass physical branch, allowing bounded rather than zero
 overlap. The selected witnesses, not the entire families, need
@@ -126,7 +121,7 @@ theorem eventMass_le_boundedOverlap (T : Finset K) (W : K → Finset (Finset Loc
       ∃ S : (i : K) → i ∈ T → Finset Loc,
         (∀ i hi, S i hi ∈ W i ∧ S i hi ⊆ F) ∧
         ∀ l, WitnessOverlap.multiplicity T S l ≤ degree l) :
-    a.eventMass E ≤ ∏ i ∈ T, enlargedBudget q (W i) := by
+    a.eventMass E ≤ ∏ i ∈ T, familyWeight q (W i) := by
   classical
   let good := (T.pi W).filter fun S => ∀ l, WitnessOverlap.multiplicity T S l ≤ degree l
   let U := fun S : (i : K) → i ∈ T → Finset Loc => T.attach.biUnion fun i => S i.val i.property
@@ -140,7 +135,7 @@ theorem eventMass_le_boundedOverlap (T : Finset K) (W : K → Finset (Finset Loc
     obtain ⟨i, _, hil⟩ := mem_biUnion.mp hl
     exact (hS i.val i.property).2 hil
   refine he.trans ?_
-  simp only [budget, enlargedBudget]
+  simp only [budget, familyWeight]
   rw [prod_sum]
   refine (sum_image_le_sum_of_nonneg _ _ (fun S => ∏ l ∈ S, a.rates l)
     (fun S => prod_nonneg fun l _ => a.stochastic.rate_nonneg l)).trans ?_
@@ -164,7 +159,7 @@ theorem coarseWeight_boundedOverlap (mark : Ω → Finset K) (W : K → Finset (
       ∃ S : (i : K) → i ∈ T → Finset Loc,
         (∀ i hi, S i hi ∈ W i ∧ S i hi ⊆ F) ∧
         ∀ l, WitnessOverlap.multiplicity T S l ≤ degree l) :
-    IsLocalStochastic (a.coarseWeight mark) (fun i => enlargedBudget q (W i)) where
+    IsLocalStochastic (a.coarseWeight mark) (fun i => familyWeight q (W i)) where
   nonneg := a.coarseWeight_nonneg mark
   sum_eq_one := by
     have hh := a.sum_coarseWeight_filter mark (fun _ => True)
@@ -182,7 +177,7 @@ theorem coarseWeight_regionDegree (mark : Ω → Finset K) (region : K → Finse
     (hfit : ∀ i S, S ∈ W i → S ⊆ region i)
     (hdegree : ∀ l, (univ.filter fun i => l ∈ region i).card ≤ degree l)
     (hw : ∀ F o, 0 < a.joint F o → ∀ i ∈ mark o, ∃ S ∈ W i, S ⊆ F) :
-    IsLocalStochastic (a.coarseWeight mark) (fun i => enlargedBudget q (W i)) := by
+    IsLocalStochastic (a.coarseWeight mark) (fun i => familyWeight q (W i)) := by
   apply a.coarseWeight_boundedOverlap mark W q degree hq hq1 hdom
   intro F o ho T hT
   choose S hS using fun i hi => hw F o ho i (hT hi)
@@ -244,7 +239,7 @@ theorem coarseWeight_regionDegree_roots (mark : Ω → Finset K) (region : K →
     (hdegree : ∀ l, (univ.filter fun i => l ∈ region i).card ≤ degree l)
     (hw : ∀ F o, 0 < a.joint F o → ∀ i ∈ mark o, ∃ S ∈ W i, S ⊆ F) :
     IsLocalStochastic (a.coarseWeight mark)
-      (fun i => min (enlargedBudget (fun l => a.rates l ^ ((degree l : ℝ)⁻¹)) (W i)) 1) := by
+      (fun i => min (familyWeight (fun l => a.rates l ^ ((degree l : ℝ)⁻¹)) (W i)) 1) := by
   let q := fun l => a.rates l ^ ((degree l : ℝ)⁻¹)
   have hq l : 0 ≤ q l := Real.rpow_nonneg (a.stochastic.rate_nonneg l) _
   have hq1 l : q l ≤ 1 :=

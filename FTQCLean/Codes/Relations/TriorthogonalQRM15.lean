@@ -29,9 +29,6 @@ open Matrix Module
 
 namespace CodeRelations
 
-/-- The nonzero points of `𝔽₂⁴`, the qubits of `QRM15`. -/
-abbrev QRM15Point : Type := {x : Fin 4 → ZMod 2 // x ≠ 0}
-
 /-- The logical row of the triorthogonal matrix of `QRM15`: the all-ones row. -/
 def qrm15G₁ : Matrix (Fin 1) QRM15Point F2 := Matrix.of fun _ _ => 1
 

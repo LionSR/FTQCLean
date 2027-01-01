@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Matrix.FinTwo
 import FTQCLean.FT.ExactSynthesis.Ring
 import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -112,14 +113,11 @@ inductive Gate
   | W
   deriving DecidableEq
 
-/-- The diagonal matrix `diag(1, x)`. -/
-def diagPhase (x : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, x]
-
 /-- The matrix of a letter. -/
 noncomputable def Gate.mat : Gate → Matrix (Fin 2) (Fin 2) ℂ
   | .H => !![sqrt2⁻¹, sqrt2⁻¹; sqrt2⁻¹, -sqrt2⁻¹]
-  | .S => diagPhase Complex.I
-  | .T => diagPhase zeta
+  | .S => Matrix.diagPhase Complex.I
+  | .T => Matrix.diagPhase zeta
   | .W => !![zeta, 0; 0, zeta]
 
 /-- The matrix of a word: the product of the matrices of its letters, the first letter
@@ -146,19 +144,20 @@ theorem wordMat_replicate (n : ℕ) (g : Gate) : wordMat (List.replicate n g) = 
 theorem tCount_append (w w' : List Gate) : tCount (w ++ w') = tCount w + tCount w' := by
   simp [tCount]
 
-theorem diagPhase_mul (x y : ℂ) : diagPhase x * diagPhase y = diagPhase (x * y) := by
-  simp [diagPhase]
+theorem diagPhase_mul (x y : ℂ) : Matrix.diagPhase x * Matrix.diagPhase y
+    = Matrix.diagPhase (x * y) := by
+  simp [Matrix.diagPhase]
 
-theorem diagPhase_pow (x : ℂ) (n : ℕ) : diagPhase x ^ n = diagPhase (x ^ n) := by
+theorem diagPhase_pow (x : ℂ) (n : ℕ) : Matrix.diagPhase x ^ n = Matrix.diagPhase (x ^ n) := by
   induction n with
-  | zero => simp [diagPhase, Matrix.one_fin_two]
+  | zero => simp [Matrix.diagPhase, Matrix.one_fin_two]
   | succ n ih => rw [pow_succ, ih, diagPhase_mul, pow_succ]
 
 /-- A word for `T^j = diag(1, ω^j)`: `S^{⌊j/2⌋} T^{j mod 2}`. -/
 def tpowWord (j : ℕ) : List Gate :=
   List.replicate (j / 2) Gate.S ++ List.replicate (j % 2) Gate.T
 
-theorem wordMat_tpowWord (j : ℕ) : wordMat (tpowWord j) = diagPhase (zeta ^ j) := by
+theorem wordMat_tpowWord (j : ℕ) : wordMat (tpowWord j) = Matrix.diagPhase (zeta ^ j) := by
   rw [tpowWord, wordMat_append, wordMat_replicate, wordMat_replicate, Gate.mat, Gate.mat,
     diagPhase_pow, diagPhase_pow, diagPhase_mul, ← zeta_sq, ← pow_mul, ← pow_add,
     Nat.div_add_mod]
@@ -188,7 +187,7 @@ theorem Gate.mat_mem_unitaryGroup (g : Gate) : g.mat ∈ unitaryGroup (Fin 2) �
   have hz := zeta_mul_star_zeta
   ext i j
   fin_cases i <;> fin_cases j <;>
-    cases g <;> simp [Gate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two, hz,
+    cases g <;> simp [Gate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, hz,
       inv_sqrt2_mul_inv_sqrt2] <;> ring
 
 theorem wordMat_mem_unitaryGroup (w : List Gate) : wordMat w ∈ unitaryGroup (Fin 2) ℂ := by
@@ -228,9 +227,9 @@ theorem Gate.hasDenom (g : Gate) : HasDenom g.mat (if g = Gate.H then 1 else 0) 
   · refine ⟨!![1, 1; 1, -1], fun i j => ?_⟩
     fin_cases i <;> fin_cases j <;> simp [Gate.mat, toC_neg, neg_div]
   · refine ⟨!![1, 0; 0, omega8 ^ 2], fun i j => ?_⟩
-    fin_cases i <;> fin_cases j <;> simp [Gate.mat, diagPhase, toC_omega8_pow, zeta_sq]
+    fin_cases i <;> fin_cases j <;> simp [Gate.mat, Matrix.diagPhase, toC_omega8_pow, zeta_sq]
   · refine ⟨!![1, 0; 0, omega8], fun i j => ?_⟩
-    fin_cases i <;> fin_cases j <;> simp [Gate.mat, diagPhase]
+    fin_cases i <;> fin_cases j <;> simp [Gate.mat, Matrix.diagPhase]
   · refine ⟨!![omega8, 0; 0, omega8], fun i j => ?_⟩
     fin_cases i <;> fin_cases j <;> simp [Gate.mat]
 
@@ -273,8 +272,8 @@ def Gate.inv : Gate → List Gate
 def invWord (w : List Gate) : List Gate :=
   w.reverse.flatMap Gate.inv
 
-theorem diagPhase_one : diagPhase 1 = 1 := by
-  rw [diagPhase, Matrix.one_fin_two]
+theorem diagPhase_one : Matrix.diagPhase 1 = 1 := by
+  rw [Matrix.diagPhase, Matrix.one_fin_two]
 
 theorem Gate.mat_W : Gate.mat .W = zeta • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   ext i j
@@ -336,7 +335,7 @@ theorem step_apply (j : ℕ) (U : Matrix (Fin 2) (Fin 2) ℂ) :
     (wordMat (Gate.H :: tpowWord j) * U) 0 0 = sqrt2⁻¹ * (U 0 0 + zeta ^ j * U 1 0) ∧
       (wordMat (Gate.H :: tpowWord j) * U) 1 0 = sqrt2⁻¹ * (U 0 0 - zeta ^ j * U 1 0) := by
   rw [wordMat_cons, wordMat_tpowWord]
-  constructor <;> simp [Gate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  constructor <;> simp [Gate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 theorem I_mul_I_mul (z : ℂ) : Complex.I * (Complex.I * z) = -z := by
   rw [← mul_assoc, Complex.I_mul_I, neg_one_mul]
@@ -345,7 +344,7 @@ theorem I_mul_I_mul (z : ℂ) : Complex.I * (Complex.I * z) = -z := by
 theorem wordMat_X : wordMat [Gate.H, Gate.S, Gate.S, Gate.H] = !![0, 1; 1, 0] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Gate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two, I_mul_I_mul,
+    simp [Gate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, I_mul_I_mul,
       inv_sqrt2_mul_inv_sqrt2] <;> norm_num
 
 /-- The base case of the column reduction: a unit vector with entries in `ℤ[ω]`. -/
@@ -516,7 +515,7 @@ theorem exists_word_of_hasDenom {U : Matrix (Fin 2) (Fin 2) ℂ}
       rw [← pow_add, show a + (b + 7 * a) = b + 8 * a by ring, pow_add, pow_mul,
         zeta_pow_eight, one_pow, mul_one]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [diagPhase, ha, hb, h01, hb11, hab]
+    fin_cases i <;> fin_cases j <;> simp [Matrix.diagPhase, ha, hb, h01, hb11, hab]
   refine ⟨invWord L ++ (List.replicate (a % 8) Gate.W ++ tpowWord ((b + 7 * a) % 8)), ?_, ?_,
     ?_⟩
   · rw [wordMat_append, ← hVeq, hV, ← Matrix.mul_assoc, wordMat_invWord_mul, Matrix.one_mul]
@@ -565,7 +564,7 @@ theorem wordMat_SH_cube :
     wordMat [Gate.S, Gate.H, Gate.S, Gate.H, Gate.S, Gate.H] = Gate.mat .W := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Gate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two, zeta] <;>
+    simp [Gate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, zeta] <;>
     ring_nf <;> simp [Complex.I_sq] <;> ring_nf <;> simp only [inv_sqrt2_pow_three] <;> ring
 
 theorem Gate.mat_mem_closure (g : Gate) :
@@ -686,7 +685,7 @@ theorem IsCliffordForm.gate_mul {U : Matrix (Fin 2) (Fin 2) ℂ} (hU : IsCliffor
     · simp only [Fin.isValue, one_ne_zero, ↓reduceIte]
       linear_combination hy j + M 1 j * one_sub_omega8_sq
     · fin_cases i <;>
-        simp [Gate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two, hU, toC_mul,
+        simp [Gate.mat, Matrix.diagPhase, Matrix.mul_apply, Fin.sum_univ_two, hU, toC_mul,
           toC_omega8_pow, zeta_sq, mul_div_assoc]
   · exact absurd rfl hg
   · -- `W`: both rows are multiplied by `ω`

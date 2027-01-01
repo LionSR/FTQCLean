@@ -28,7 +28,7 @@ private theorem converse_of_slices {R : Type*} [Fintype R] (r : R → Slice T)
     (hr : Function.Injective r) (hp : 0 ≤ p) (hp1 : p ≤ 1 / 2) (hh : 0 ≤ h) (hh1 : h ≤ 1)
     (hs : ∀ a, (r a).2.2 = true → h = p) (dec : Decoder (problem b m T)) :
     crossingBound m (Fintype.card R * (m + 1)) (2 * p / 3) ≤
-      tvDist (memoryLaw p h dec) (delta (some 0)) := by
+      tvDist (memoryLaw p h dec) (pointDistOn (some 0)) := by
   classical
   let pick := fun z : R × Fin (m + 1) => (r z.1,z.2)
   have hi : Function.Injective pick := fun _ _ e =>
@@ -62,7 +62,7 @@ applies to every decoder, in either basis. -/
 theorem eightStep_tvDist_ge (hp : 0 ≤ p) (hp1 : p ≤ 1 / 2)
     (dec : Decoder (problem b m T)) :
     crossingBound m (4 * (T + 1) * (m + 1)) (2 * p / 3) ≤
-      tvDist (memoryLaw p p dec) (delta (some 0)) := by
+      tvDist (memoryLaw p p dec) (pointDistOn (some 0)) := by
   have he : Fintype.card (Slice T) = 4 * (T + 1) := by simp [Slice]; ring
   rw [← he]
   exact converse_of_slices id Function.injective_id hp hp1 hp (by linarith)
@@ -73,7 +73,7 @@ Hadamard steps. This includes the six-step variant with `h = 0`. -/
 theorem tvDist_memoryLaw_ge (hp : 0 ≤ p) (hp1 : p ≤ 1 / 2) (hh : 0 ≤ h) (hh1 : h ≤ 1)
     (dec : Decoder (problem b m T)) :
     crossingBound m (2 * (T + 1) * (m + 1)) (2 * p / 3) ≤
-      tvDist (memoryLaw p h dec) (delta (some 0)) := by
+      tvDist (memoryLaw p h dec) (pointDistOn (some 0)) := by
   have he : Fintype.card (Fin (T + 1) × Bool) = 2 * (T + 1) := by simp; ring
   rw [← he]
   exact converse_of_slices (fun z => (z.1,z.2,false)) (fun _ _ e =>

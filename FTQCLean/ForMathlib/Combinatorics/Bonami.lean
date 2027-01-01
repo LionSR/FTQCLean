@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Data.Fintype.BigOperators
@@ -57,7 +58,7 @@ theorem sum_cons {M : Type*} [AddCommMonoid M] {n : ℕ} (f : (Fin (n + 1) → B
 def χ {n : ℕ} (y x : Fin n → Bool) : ℝ := ∏ i, if y i && x i then -1 else 1
 
 /-- The Hamming weight of `y`, the degree of `χ_y`. -/
-def wt {n : ℕ} (y : Fin n → Bool) : ℕ := #{i | y i = true}
+def wt {n : ℕ} (y : Fin n → Bool) : ℕ := #(Fintype.trueSet y)
 
 theorem χ_cons {n : ℕ} (a b : Bool) (y x : Fin n → Bool) :
     χ (Fin.cons a y : Fin (n + 1) → Bool) (Fin.cons b x) =
@@ -66,7 +67,7 @@ theorem χ_cons {n : ℕ} (a b : Bool) (y x : Fin n → Bool) :
 
 theorem wt_cons {n : ℕ} (a : Bool) (y : Fin n → Bool) :
     wt (Fin.cons a y : Fin (n + 1) → Bool) = (if a then 1 else 0) + wt y := by
-  simp only [wt, card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  simp only [wt, Fintype.trueSet, card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
 
 /-- `f` is a multilinear polynomial of degree at most `d` in the `±1` variables. -/
 def IsDeg {n : ℕ} (d : ℕ) (f : (Fin n → Bool) → ℝ) : Prop :=

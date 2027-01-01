@@ -344,7 +344,7 @@ theorem bornLaw_pos_of_coverWeight [DecidableEq Out] [Fintype J] [LinearOrder J]
   unfold coverWeight at hp
   rw [FunLike.coe_sum, Finset.sum_apply, QCoh.sum_apply'] at hp
   obtain ⟨F, hF, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hp
-  have hΩ : eventFaultPath supp F = Ω := (mem_filter.mp hF).2
+  have hΩ : F.biUnion supp = Ω := (mem_filter.mp hF).2
   rw [evolM_apply] at hne
   have hy : ∀ j, F.piecewise (fun j => X j - 1) 1 j ∈
       qloc D.L H (if j ∈ F then bits j else ∅) := by
@@ -359,7 +359,7 @@ theorem bornLaw_pos_of_coverWeight [DecidableEq Out] [Fintype J] [LinearOrder J]
     by_cases hj : j ∈ F
     · simp only [hj, ↓reduceIte] at hb
       rw [← hΩ]
-      exact mem_eventFaultPath.mpr ⟨j, hj, htouch pre j post hσ b hb l hl⟩
+      exact mem_biUnion.mpr ⟨j, hj, htouch pre j post hσ b hb l hl⟩
     · simp only [hj, ↓reduceIte] at hb
       exact absurd hb (notMem_empty b)
   have hinit : initVec D.L D.Q h₀ ∈ gensP H D.basis D.had D.ph D.dg Ω ∅ [] := by

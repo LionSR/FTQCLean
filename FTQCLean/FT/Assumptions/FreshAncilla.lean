@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.Quantum.Channel.ErrorModels
 import FTQCLean.Quantum.Channel.Noise
 
@@ -91,11 +92,9 @@ namespace CoherentCorrection
 
 section General
 variable {α σ : Type} [Fintype α] [DecidableEq α] [Fintype σ] [DecidableEq σ] [AddCommGroup σ]
-def synProj (syn : α → σ) (s : σ) : Matrix α α ℂ :=
-  Matrix.diagonal fun x => if syn x = s then 1 else 0
 
 def measuredEC (syn : α → σ) (V : σ → Matrix α α ℂ) : KrausFamily α α :=
-  ⟨σ, fun s => V s * synProj syn s⟩
+  ⟨σ, fun s => V s * fiberProj syn s⟩
 
 def extract (syn : α → σ) : Matrix (α × σ) (α × σ) ℂ :=
   Matrix.of fun p' p => if p'.1 = p.1 ∧ p'.2 = p.2 + syn p.1 then 1 else 0
@@ -138,12 +137,12 @@ theorem controlled_mul_extract_mul_attachAncilla (syn : α → σ) (V : σ → M
     simp [this]
 
 theorem coherentEC_op (syn : α → σ) (V : σ → Matrix α α ℂ) (a : σ) (b : σ) :
-    (coherentEC syn V a).op ((b, ()) : σ × Unit) = V b * synProj syn (b - a) := by
+    (coherentEC syn V a).op ((b, ()) : σ × Unit) = V b * fiberProj syn (b - a) := by
   change (traceOutAncilla (α := α)).op b * (controlled V * extract syn * attachAncilla a) =
-    V b * synProj syn (b - a)
+    V b * fiberProj syn (b - a)
   rw [controlled_mul_extract_mul_attachAncilla]
   ext x' x
-  rw [synProj, mul_diagonal, Matrix.mul_apply, Fintype.sum_eq_single (x', b)]
+  rw [fiberProj, mul_diagonal, Matrix.mul_apply, Fintype.sum_eq_single (x', b)]
   · simp only [traceOutAncilla, of_apply, and_self, ↓reduceIte, one_mul, eq_sub_iff_add_eq]
     by_cases h : b = a + syn x
     · simp [h, add_comm]
@@ -160,7 +159,7 @@ theorem map_coherentEC (syn : α → σ) (V : σ → Matrix α α ℂ) (a : σ) 
     (coherentEC syn V a).map ρ = (measuredEC syn fun s => V (s + a)).map ρ := by
   rw [KrausFamily.map_apply, KrausFamily.map_apply]
   change ∑ q : σ × Unit, (coherentEC syn V a).op q * ρ * ((coherentEC syn V a).op q)ᴴ =
-    ∑ s : σ, (V (s + a) * synProj syn s) * ρ * (V (s + a) * synProj syn s)ᴴ
+    ∑ s : σ, (V (s + a) * fiberProj syn s) * ρ * (V (s + a) * fiberProj syn s)ᴴ
   rw [Fintype.sum_prod_type]
   simp only [Fintype.univ_unit, sum_singleton, coherentEC_op]
   exact Fintype.sum_equiv (Equiv.subRight a) _ _ fun b => by
@@ -175,30 +174,16 @@ theorem map_coherentEC_zero (syn : α → σ) (V : σ → Matrix α α ℂ) (ρ 
   rw [map_coherentEC]
   simp only [add_zero]
 
-omit [Fintype α] [Fintype σ] [AddCommGroup σ] in
-theorem synProj_conjTranspose (syn : α → σ) (s : σ) : (synProj syn s)ᴴ = synProj syn s := by
-  rw [synProj, diagonal_conjTranspose]
-  congr 1
-  funext x
-  by_cases h : syn x = s <;> simp [h]
-
-omit [Fintype σ] [AddCommGroup σ] in
-theorem synProj_mul_self (syn : α → σ) (s : σ) : synProj syn s * synProj syn s = synProj syn s := by
-  rw [synProj, diagonal_mul_diagonal]
-  congr 1
-  funext x
-  split_ifs <;> simp
-
 omit [AddCommGroup σ] in
 /-- The measured correction with unitary corrections is a quantum channel. -/
 theorem isTP_measuredEC (syn : α → σ) {V : σ → Matrix α α ℂ} (hV : ∀ s, (V s)ᴴ * V s = 1) :
     (measuredEC syn V).IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one]
-  change ∑ s : σ, (V s * synProj syn s)ᴴ * (V s * synProj syn s) = 1
-  simp_rw [conjTranspose_mul, synProj_conjTranspose, Matrix.mul_assoc,
-    ← Matrix.mul_assoc (V _)ᴴ, hV, Matrix.one_mul, synProj_mul_self]
+  change ∑ s : σ, (V s * fiberProj syn s)ᴴ * (V s * fiberProj syn s) = 1
+  simp_rw [conjTranspose_mul, fiberProj_conjTranspose, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (V _)ᴴ, hV, Matrix.one_mul, fiberProj_mul_self]
   ext x y
-  simp only [synProj, Matrix.sum_apply, diagonal_apply, Matrix.one_apply]
+  simp only [fiberProj, Matrix.sum_apply, diagonal_apply, Matrix.one_apply]
   split_ifs with h
   · subst h
     rw [Fintype.sum_eq_single (syn x)]
@@ -278,7 +263,7 @@ omit [DecidableEq κ] in
 /-- After a bit-flip error `X^e` on a code state, only the syndrome `H e` occurs. -/
 theorem synProj_flip_conj (H : Matrix κ ι (ZMod 2)) {ρ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ}
     (hρ : IsCodeState H ρ) (e : ι → ZMod 2) (s : κ → ZMod 2) :
-    synProj (parity H) s * (flipMat e * ρ * flipMat e) * synProj (parity H) s =
+    fiberProj (parity H) s * (flipMat e * ρ * flipMat e) * fiberProj (parity H) s =
       if s = H *ᵥ e then flipMat e * ρ * flipMat e else 0 := by
   have hentry : ∀ x' x, (flipMat e * ρ * flipMat e) x' x = ρ (x' + e) (x + e) := by
     intro x' x; rw [mul_flipMat_apply, flipMat_mul_apply]
@@ -291,7 +276,7 @@ theorem synProj_flip_conj (H : Matrix κ ι (ZMod 2)) {ρ : Matrix (ι → ZMod 
       simpa [add_assoc, vec_add_self] using this
     · intro h; rw [h, vec_add_self]
   ext x' x
-  rw [synProj, mul_diagonal, diagonal_mul, hentry]
+  rw [fiberProj, mul_diagonal, diagonal_mul, hentry]
   by_cases h0 : ρ (x' + e) (x + e) = 0
   · split_ifs <;> simp [h0, hentry]
   obtain ⟨hx', hx⟩ := hρ _ _ h0
@@ -317,19 +302,19 @@ theorem map_bitFlipEC_flip (H : Matrix κ ι (ZMod 2)) (dec : (κ → ZMod 2) �
     (bitFlipEC H dec a).map (flipMat e * ρ * (flipMat e)ᴴ) =
       flipMat (dec (H *ᵥ e + a)) * (flipMat e * ρ * flipMat e) * flipMat (dec (H *ᵥ e + a)) := by
   rw [bitFlipEC, map_coherentEC, KrausFamily.map_apply, conjTranspose_flipMat]
-  change ∑ s, (flipMat (dec (s + a)) * synProj (parity H) s) * (flipMat e * ρ * flipMat e) *
-    (flipMat (dec (s + a)) * synProj (parity H) s)ᴴ = _
-  have hterm : ∀ s, (flipMat (dec (s + a)) * synProj (parity H) s) * (flipMat e * ρ * flipMat e) *
-      (flipMat (dec (s + a)) * synProj (parity H) s)ᴴ =
+  change ∑ s, (flipMat (dec (s + a)) * fiberProj (parity H) s) * (flipMat e * ρ * flipMat e) *
+    (flipMat (dec (s + a)) * fiberProj (parity H) s)ᴴ = _
+  have hterm : ∀ s, (flipMat (dec (s + a)) * fiberProj (parity H) s) * (flipMat e * ρ * flipMat e) *
+      (flipMat (dec (s + a)) * fiberProj (parity H) s)ᴴ =
       if s = H *ᵥ e then flipMat (dec (s + a)) * (flipMat e * ρ * flipMat e) *
         flipMat (dec (s + a)) else 0 := by
     intro s
-    rw [conjTranspose_mul, synProj_conjTranspose, conjTranspose_flipMat]
+    rw [conjTranspose_mul, fiberProj_conjTranspose, conjTranspose_flipMat]
     have := synProj_flip_conj H hρ e s
-    calc flipMat (dec (s + a)) * synProj (parity H) s * (flipMat e * ρ * flipMat e) *
-          (synProj (parity H) s * flipMat (dec (s + a)))
-        = flipMat (dec (s + a)) * (synProj (parity H) s * (flipMat e * ρ * flipMat e) *
-          synProj (parity H) s) * flipMat (dec (s + a)) := by simp only [Matrix.mul_assoc]
+    calc flipMat (dec (s + a)) * fiberProj (parity H) s * (flipMat e * ρ * flipMat e) *
+          (fiberProj (parity H) s * flipMat (dec (s + a)))
+        = flipMat (dec (s + a)) * (fiberProj (parity H) s * (flipMat e * ρ * flipMat e) *
+          fiberProj (parity H) s) * flipMat (dec (s + a)) := by simp only [Matrix.mul_assoc]
       _ = _ := by rw [this]; split_ifs <;> simp
   simp_rw [hterm]
   rw [sum_ite_eq']
@@ -992,12 +977,6 @@ theorem eq_smul_one_of_forall_twirl_eq {Y : Matrix (ι → ZMod 2) (ι → ZMod 
   · subst hxy; simp [hdiag]
   · simp [hoff x y hxy, hxy]
 
-/-- The list of all the qubits. -/
-noncomputable def allQubits : List ι := (univ : Finset ι).toList
-
-omit [DecidableEq ι] in
-theorem mem_allQubits (i : ι) : i ∈ (allQubits : List ι) := by simp [allQubits]
-
 /-- The number of basis states, `2 ^ n`. -/
 theorem card_basis : Fintype.card (ι → ZMod 2) = 2 ^ Fintype.card ι := by
   simp [ZMod.card]
@@ -1005,10 +984,10 @@ theorem card_basis : Fintype.card (ι → ZMod 2) = 2 ^ Fintype.card ι := by
 /-- Twirling every qubit replaces a matrix by the multiple of the identity with the same trace:
 `X ↦ (Tr X / 2 ^ n) I`. -/
 theorem twirlList_allQubits (X : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) :
-    twirlList allQubits X = (X.trace / Fintype.card (ι → ZMod 2)) • 1 := by
-  set Y := twirlList allQubits X
+    twirlList (Fintype.univList ι) X = (X.trace / Fintype.card (ι → ZMod 2)) • 1 := by
+  set Y := twirlList (Fintype.univList ι) X
   have hY : Y = Y 0 0 • 1 :=
-    eq_smul_one_of_forall_twirl_eq fun i => twirl_twirlList_of_mem i _ (mem_allQubits i) X
+    eq_smul_one_of_forall_twirl_eq fun i => twirl_twirlList_of_mem i _ (Fintype.mem_univList i) X
   have htr : Y.trace = X.trace := trace_twirlList _ X
   have hN : (Fintype.card (ι → ZMod 2) : ℂ) ≠ 0 := by
     rw [card_basis]; push_cast; exact pow_ne_zero _ two_ne_zero
@@ -1061,15 +1040,15 @@ has shrunk by at least the factor `(1 - q) ^ 2`. -/
 theorem hsNormSq_step_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     {U : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ} (hU : Uᴴ * U = 1) (hU' : U * Uᴴ = 1)
     {ρ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ} (htr : ρ.trace = 1) :
-    hsNormSq (depolList q allQubits (U * ρ * Uᴴ) - maxMixed) ≤
+    hsNormSq (depolList q (Fintype.univList ι) (U * ρ * Uᴴ) - maxMixed) ≤
       (1 - q) ^ 2 * hsNormSq (ρ - maxMixed) := by
   have hmm : U * maxMixed * Uᴴ = maxMixed := by
     rw [maxMixed, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hU']
-  have hlin : depolList q allQubits (U * ρ * Uᴴ) - maxMixed =
-      depolList q allQubits (U * (ρ - maxMixed) * Uᴴ) := by
+  have hlin : depolList q (Fintype.univList ι) (U * ρ * Uᴴ) - maxMixed =
+      depolList q (Fintype.univList ι) (U * (ρ - maxMixed) * Uᴴ) := by
     rw [Matrix.mul_sub, Matrix.sub_mul, hmm, map_sub]
     congr 1
-    exact (depolList_smul_one q _ allQubits).symm
+    exact (depolList_smul_one q _ (Fintype.univList ι)).symm
   have htr0 : (U * (ρ - maxMixed) * Uᴴ).trace = 0 := by
     rw [trace_unitary_conj hU, trace_sub, htr, trace_maxMixed, sub_self]
   rw [hlin, ← hsNormSq_unitary_conj hU (ρ - maxMixed)]
@@ -1081,7 +1060,7 @@ on the whole register, then every qubit is depolarized. -/
 noncomputable def evolve (q : ℝ) (U : ℕ → Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)
     (ρ₀ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) : ℕ → Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ
   | 0 => ρ₀
-  | t + 1 => depolList q allQubits (U t * evolve q U ρ₀ t * (U t)ᴴ)
+  | t + 1 => depolList q (Fintype.univList ι) (U t * evolve q U ρ₀ t * (U t)ᴴ)
 
 @[simp] theorem evolve_zero (q : ℝ) (U : ℕ → Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)
     (ρ₀ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) : evolve q U ρ₀ 0 = ρ₀ := rfl
@@ -1299,7 +1278,7 @@ with the same factor per step for the norm (squared, for the squared norm). -/
 theorem closedSystem_depolarizing {p : ℝ} (hp : 0 ≤ p) (hp34 : p ≤ 3 / 4)
     (U : ℕ → Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) (hU : ∀ t, (U t)ᴴ * U t = 1)
     (hU' : ∀ t, U t * (U t)ᴴ = 1) (ρ : ℕ → Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)
-    (hρ : ∀ t, ρ (t + 1) = depolarizeAll p allQubits (U t * ρ t * (U t)ᴴ))
+    (hρ : ∀ t, ρ (t + 1) = depolarizeAll p (Fintype.univList ι) (U t * ρ t * (U t)ᴴ))
     (htr : (ρ 0).trace = 1) (t : ℕ) :
     hsNormSq (ρ t - maxMixed) ≤ (1 - 4 * p / 3) ^ (2 * t) * hsNormSq (ρ 0 - maxMixed) := by
   have hev : ∀ t, ρ t = evolve (4 * p / 3) U (ρ 0) t := by

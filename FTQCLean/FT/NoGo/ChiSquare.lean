@@ -59,7 +59,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 section Pauli
 
 /-- The Pauli matrix number `j` (`1, X, Y, Z`) on the qubit `i` of the register. -/
-def pauliAt (i : ι) (j : Fin 4) : Op ι := siteOp i ((![1, pauliX, pauliY, pauliZ] :
+def pauliAt (i : ι) (j : Fin 4) : QubitOp ι := siteOp i ((![1, pauliX, pauliY, pauliZ] :
   Fin 4 → Matrix (ZMod 2) (ZMod 2) ℂ) j)
 
 theorem conjTranspose_pauliAt (i : ι) (j : Fin 4) : (pauliAt i j)ᴴ = pauliAt i j := by
@@ -75,7 +75,7 @@ theorem conjTranspose_pauliAt (i : ι) (j : Fin 4) : (pauliAt i j)ᴴ = pauliAt 
       simp [pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two, h11]
   · simp [h, Ne.symm h]
 
-theorem twirl_eq_sum_pauliAt (i : ι) (A : Op ι) :
+theorem twirl_eq_sum_pauliAt (i : ι) (A : QubitOp ι) :
     twirl i A = (1 / 4 : ℂ) • ∑ j, pauliAt i j * A * pauliAt i j := by
   ext x y
   rw [Matrix.smul_apply, Matrix.sum_apply]
@@ -96,7 +96,7 @@ theorem pauliAt_mul_self (i : ι) (j : Fin 4) : pauliAt i j * pauliAt i j = 1 :=
   ext x y
   rw [pauliAt, siteOp_mul_mul_conjTranspose_apply]
   have h11 : (1 : ZMod 2) + 1 = 0 := rfl
-  have hu (a b : ZMod 2) : (1 : Op ι) (Function.update x i a) (Function.update y i b) =
+  have hu (a b : ZMod 2) : (1 : QubitOp ι) (Function.update x i a) (Function.update y i b) =
       if a = b then (if Function.update x i 0 = Function.update y i 0 then 1 else 0) else 0 := by
     rw [Matrix.one_apply]
     by_cases hab : a = b
@@ -109,7 +109,7 @@ theorem pauliAt_mul_self (i : ι) (j : Fin 4) : pauliAt i j * pauliAt i j = 1 :=
     · rw [ite_eq_right hab, ite_eq_right]
       intro h
       exact hab (by simpa using congrFun h i)
-  have hxy : (1 : Op ι) x y =
+  have hxy : (1 : QubitOp ι) x y =
       if x i = y i then (if Function.update x i 0 = Function.update y i 0 then 1 else 0)
         else 0 := by
     have := hu (x i) (y i)
@@ -138,7 +138,7 @@ theorem isLocal_siteOp (i : ι) (K : Matrix (ZMod 2) (ZMod 2) ℂ) : IsLocal {i}
     exact h (by simpa [Function.update_of_ne hji] using congrFun e j)
 
 /-- An operator fixed by the twirl of the qubit `i` commutes with the Pauli matrices on it. -/
-theorem pauliAt_commute {i : ι} {V : Op ι} (hV : twirl i V = V) (j : Fin 4) :
+theorem pauliAt_commute {i : ι} {V : QubitOp ι} (hV : twirl i V = V) (j : Fin 4) :
     pauliAt i j * V = V * pauliAt i j := by
   have hloc : IsLocal (univ.erase i) V := by
     intro k hk
@@ -155,7 +155,7 @@ section OperatorInequality
 
 omit [Fintype ι] in
 /-- The twirl of a Hermitian operator is Hermitian. -/
-theorem isHermitian_twirl [Finite ι] (i : ι) {W : Op ι} (hW : W.IsHermitian) :
+theorem isHermitian_twirl [Finite ι] (i : ι) {W : QubitOp ι} (hW : W.IsHermitian) :
     (twirl i W).IsHermitian := by
   have := Fintype.ofFinite ι
   rw [twirl_eq_sum_pauliAt, Matrix.IsHermitian, conjTranspose_smul, conjTranspose_sum]
@@ -173,9 +173,9 @@ theorem posSemidef_mul_self {n : Type*} [Fintype n] {A : Matrix n n ℂ} (hA : A
 `Y² ≤ 3 twirl_i (Y²)`. Since `∑_j P_j Y P_j = 0`, `Y` is minus the sum of its three conjugates by
 `X, Y, Z`, and the square of a sum of three Hermitian operators is at most three times the sum of
 the squares. (The bound `4` instead of `3` holds for every positive operator.) -/
-theorem posSemidef_three_twirl_sub {i : ι} {Y : Op ι} (hY : Y.IsHermitian)
+theorem posSemidef_three_twirl_sub {i : ι} {Y : QubitOp ι} (hY : Y.IsHermitian)
     (h0 : twirl i Y = 0) : ((3 : ℂ) • twirl i (Y * Y) - Y * Y).PosSemidef := by
-  set A : Fin 4 → Op ι := fun j => pauliAt i j * Y * pauliAt i j with hA
+  set A : Fin 4 → QubitOp ι := fun j => pauliAt i j * Y * pauliAt i j with hA
   have hAh (j : Fin 4) : (A j).IsHermitian := by
     rw [Matrix.IsHermitian, hA]
     simp only [conjTranspose_mul, conjTranspose_pauliAt, hY.eq, Matrix.mul_assoc]
@@ -183,7 +183,7 @@ theorem posSemidef_three_twirl_sub {i : ι} {Y : Op ι} (hY : Y.IsHermitian)
     calc A j * A j = pauliAt i j * Y * (pauliAt i j * pauliAt i j) * Y * pauliAt i j := by
           simp only [hA, Matrix.mul_assoc]
       _ = _ := by rw [pauliAt_mul_self]; simp only [Matrix.mul_one, Matrix.mul_assoc]
-  have h1 : pauliAt i 0 = (1 : Op ι) := by
+  have h1 : pauliAt i 0 = (1 : QubitOp ι) := by
     ext x y
     rw [Matrix.one_apply]
     simp only [pauliAt, siteOp, of_apply, Matrix.cons_val_zero, Matrix.one_apply]
@@ -242,7 +242,7 @@ theorem eta_le_one {l : ℝ} (h : 0 ≤ l) (h1 : l ≤ 1) : eta l ≤ 1 := (eta_
 /-- **The operator inequality.** Split a Hermitian test `W` on the noisy qubit as `V + Y` with
 `V = twirl_i W`. The noisy test `(1 - q) W + q V` is the mixture `η W' + (1 - η) V` with
 `W' = V + ((1 - q) / η) Y`, and the mixture of the squares is at most the noisy square. -/
-theorem posSemidef_depolSite_sq_sub {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) (i : ι) {W : Op ι}
+theorem posSemidef_depolSite_sq_sub {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) (i : ι) {W : QubitOp ι}
     (hW : W.IsHermitian) :
     (depolSite q i (W * W) -
       (((eta (1 - q) : ℝ) : ℂ) •
@@ -297,18 +297,18 @@ section ChiBound
 `χ²`-type divergence of the reduced states on `S` for the symmetric logarithmic derivative,
 written in its variational form. No inverse of `M` is needed and the reduced states do not
 appear. -/
-def ChiBound (S : Finset ι) (c : ℝ) (X M : Op ι) : Prop :=
-  ∀ W : Op ι, IsLocal S W → W.IsHermitian → ((W * X).trace.re) ^ 2 ≤ c * (W * W * M).trace.re
+def ChiBound (S : Finset ι) (c : ℝ) (X M : QubitOp ι) : Prop :=
+  ∀ W : QubitOp ι, IsLocal S W → W.IsHermitian → ((W * X).trace.re) ^ 2 ≤ c * (W * W * M).trace.re
 
-theorem re_trace_sq_mul_nonneg {W M : Op ι} (hW : W.IsHermitian) (hM : M.PosSemidef) :
+theorem re_trace_sq_mul_nonneg {W M : QubitOp ι} (hW : W.IsHermitian) (hM : M.PosSemidef) :
     0 ≤ (W * W * M).trace.re :=
   (posSemidef_mul_self hW).re_trace_mul_nonneg hM
 
-theorem ChiBound.mono_const {S : Finset ι} {c d : ℝ} {X M : Op ι} (h : ChiBound S c X M)
+theorem ChiBound.mono_const {S : Finset ι} {c d : ℝ} {X M : QubitOp ι} (h : ChiBound S c X M)
     (hcd : c ≤ d) (hM : M.PosSemidef) : ChiBound S d X M := fun W hW hWh =>
   (h W hW hWh).trans (mul_le_mul_of_nonneg_right hcd (re_trace_sq_mul_nonneg hWh hM))
 
-theorem ChiBound.mono_set {S T : Finset ι} {c : ℝ} {X M : Op ι} (h : ChiBound T c X M)
+theorem ChiBound.mono_set {S T : Finset ι} {c : ℝ} {X M : QubitOp ι} (h : ChiBound T c X M)
     (hST : S ⊆ T) : ChiBound S c X M := fun W hW hWh => h W (hW.mono hST) hWh
 
 /-- The Cauchy–Schwarz inequality for a mixture of two bounds. -/
@@ -330,7 +330,7 @@ after the qubit `i` has been depolarized it has the bound `η a + (1 - η) b` on
 quadratic coefficient `η = 3 (1 - q)² / (1 + 2 (1 - q))`: for this divergence the noise is no
 better than an erasure of the qubit with probability `1 - η`. The other qubits, of `S` or not,
 are arbitrary quantum side information. -/
-theorem ChiBound.depolSite {S : Finset ι} {a b q : ℝ} {X M : Op ι} {i : ι} (hq0 : 0 ≤ q)
+theorem ChiBound.depolSite {S : Finset ι} {a b q : ℝ} {X M : QubitOp ι} {i : ι} (hq0 : 0 ≤ q)
     (hq1 : q ≤ 1) (hM : M.PosSemidef) (ha : 0 ≤ a) (hb : 0 ≤ b) (hS : ChiBound S a X M)
     (hSi : ChiBound (S.erase i) b X M) :
     ChiBound S (eta (1 - q) * a + (1 - eta (1 - q)) * b) (depolSite q i X) (depolSite q i M) := by
@@ -395,7 +395,7 @@ theorem ChiBound.depolSite {S : Finset ι} {a b q : ℝ} {X M : Op ι} {i : ι} 
 /-- **Data processing.** A trace-preserving channel whose Heisenberg picture maps observables on
 `S` to observables on `T` turns a bound on `T` into the same bound on `S`. The channel need not be
 unital or a mixture of unitaries. -/
-theorem ChiBound.map {S T : Finset ι} {c : ℝ} {X M : Op ι}
+theorem ChiBound.map {S T : Finset ι} {c : ℝ} {X M : QubitOp ι}
     {K : KrausFamily (ι → ZMod 2) (ι → ZMod 2)} (hK : K.IsTP) (hc : 0 ≤ c) (hM : M.PosSemidef)
     (hloc : ∀ W, IsLocal S W → IsLocal T (K.adjoint.map W)) (h : ChiBound T c X M) :
     ChiBound S c (K.map X) (K.map M) := by
@@ -405,7 +405,7 @@ theorem ChiBound.map {S T : Finset ι} {c : ℝ} {X M : Op ι}
     refine sum_congr rfl fun j _ => ?_
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hWh.eq,
       Matrix.mul_assoc]
-  have hdual (A Z : Op ι) : (A * K.map Z).trace = (K.adjoint.map A * Z).trace := by
+  have hdual (A Z : QubitOp ι) : (A * K.map Z).trace = (K.adjoint.map A * Z).trace := by
     rw [trace_mul_comm, KrausFamily.trace_map_mul, trace_mul_comm]
   rw [hdual, hdual]
   refine (h _ (hloc W hW) hEh).trans (mul_le_mul_of_nonneg_left ?_ hc)
@@ -414,7 +414,7 @@ theorem ChiBound.map {S T : Finset ι} {c : ℝ} {X M : Op ι}
     set E := K.adjoint.map W with hE
     have hEsum : ∑ j, (K.op j)ᴴ * W * K.op j = E := by
       simp [hE, KrausFamily.map_apply, KrausFamily.adjoint]
-    have h1 : ∑ j, (K.op j)ᴴ * K.op j = (1 : Op ι) := KrausFamily.isTP_iff_effect_eq_one.1 hK
+    have h1 : ∑ j, (K.op j)ᴴ * K.op j = (1 : QubitOp ι) := KrausFamily.isTP_iff_effect_eq_one.1 hK
     have e : K.adjoint.map (W * W) - E * E =
         ∑ j, (W * K.op j - K.op j * E)ᴴ * (W * K.op j - K.op j * E) := by
       have ej (j : K.Index) : (W * K.op j - K.op j * E)ᴴ * (W * K.op j - K.op j * E) =
@@ -434,17 +434,18 @@ theorem ChiBound.map {S T : Finset ι} {c : ℝ} {X M : Op ι}
   linarith
 
 /-- Two states have the bound `2` on every set of qubits, whatever the number of qubits. -/
-theorem chiBound_two {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
+theorem chiBound_two {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
     (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) (S : Finset ι) : ChiBound S 2 (ρ - σ) (ρ + σ) := by
-  have key {τ : Op ι} (hτ : τ.PosSemidef) (h1 : τ.trace = 1) {W : Op ι} (hW : W.IsHermitian) :
+  have key {τ : QubitOp ι} (hτ : τ.PosSemidef) (h1 : τ.trace = 1) {W : QubitOp ι}
+      (hW : W.IsHermitian) :
       ((W * τ).trace.re) ^ 2 ≤ (W * W * τ).trace.re := by
     set w := (W * τ).trace.re with hw
-    have hh : (W - (w : ℂ) • (1 : Op ι)).IsHermitian := by
+    have hh : (W - (w : ℂ) • (1 : QubitOp ι)).IsHermitian := by
       refine hW.sub ?_
       rw [Matrix.IsHermitian, conjTranspose_smul, conjTranspose_one]
       simp
     have h := (posSemidef_mul_self hh).re_trace_mul_nonneg hτ
-    have e : ((W - (w : ℂ) • (1 : Op ι)) * (W - (w : ℂ) • (1 : Op ι))) * τ =
+    have e : ((W - (w : ℂ) • (1 : QubitOp ι)) * (W - (w : ℂ) • (1 : QubitOp ι))) * τ =
         W * W * τ - ((2 * w : ℝ) : ℂ) • (W * τ) + ((w * w : ℝ) : ℂ) • τ := by
       simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
         Matrix.one_mul, Matrix.mul_one]
@@ -461,12 +462,13 @@ theorem chiBound_two {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
   nlinarith [sq_nonneg ((W * ρ).trace.re + (W * σ).trace.re)]
 
 /-- A bound `c` limits the advantage of every test on `S`. -/
-theorem ChiBound.abs_sub_le {S : Finset ι} {c : ℝ} {ρ σ : Op ι} (h : ChiBound S c (ρ - σ) (ρ + σ))
+theorem ChiBound.abs_sub_le {S : Finset ι} {c : ℝ} {ρ σ : QubitOp ι}
+    (h : ChiBound S c (ρ - σ) (ρ + σ))
     (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1)
-    (hc : 0 ≤ c) {E : Op ι} (hE : IsLocal S E) (hEe : IsEffect E) :
+    (hc : 0 ≤ c) {E : QubitOp ι} (hE : IsLocal S E) (hEe : IsEffect E) :
     |(E * ρ).trace.re - (E * σ).trace.re| ≤ √(c / 2) := by
   have hEh : E.IsHermitian := hEe.1.isHermitian
-  have h1h : (1 : Op ι).IsHermitian := Matrix.isHermitian_one
+  have h1h : (1 : QubitOp ι).IsHermitian := Matrix.isHermitian_one
   have hWh : (E - (1 - E)).IsHermitian := hEh.sub (h1h.sub hEh)
   have hWloc : IsLocal S (E - (1 - E)) := by
     intro i hi

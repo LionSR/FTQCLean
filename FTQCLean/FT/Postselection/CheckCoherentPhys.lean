@@ -105,7 +105,7 @@ theorem coherent_phys (a : Fin Lp → ℂ) (b : Fin Lp → Fin N → ℂ)
     (hq : 926 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace)
     (hφm : star φ ⬝ᵥ mag = 0) :
     ‖star φ ⬝ᵥ outL (circ posP (Uop tmP a b))‖ ≤
-      Real.exp 1 * (926 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by
+      Real.exp 1 * (926 * q) ^ 3 * Real.sqrt (vecNormSq φ * vecNormSq mag) := by
   have h := coherent_bound a b htm hpos (fun ℓ => norm_a_le a b ℓ (hU ℓ)) hb hq0
     (by rw [M_phys]; norm_num) (by rw [M_phys]; exact_mod_cast hq) hφ hφm
   rwa [M_phys, Nat.cast_ofNat] at h

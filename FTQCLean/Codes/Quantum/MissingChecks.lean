@@ -25,15 +25,15 @@ variable {ι β κ : Type} [Fintype ι] [DecidableEq ι] [Fintype β] [Decidable
 /-- **Shared missing directions.** For `w > 2` the sum of the surviving
 cut pairs is at least `w k / (w - 2) - w t`, where `t = rank S - dim V`. -/
 theorem IsGeneratedBy.shared_loss (hG : S.IsGeneratedBy G) (f : ι → β)
-    (hc : ∀ i, S.IsCorrectable (block f i : Set ι))
+    (hc : ∀ i, S.IsCorrectable (Fintype.fiber f i : Set ι))
     (hw : ∀ j, ((G j).support.image f).card ≤ w) {V : Submodule F2 (Symp ι F2)}
     (hv : V ≤ S.hat) :
     w * S.numLogical ≤ (w - 2) *
-      ((∑ i, pairCount (V.map (Symp.restrict (block f i : Set ι)))) +
+      ((∑ i, pairCount (V.map (Symp.restrict (Fintype.fiber f i : Set ι)))) +
         w * (S.rank - finrank F2 V)) := by
-  let r := fun i => Symp.restrict (K := F2) (block f i : Set ι)
-  have hh (i : β) : S.cutEbits (block f i) + finrank F2 (V.map (r i)) ≤
-      pairCount (V.map (r i)) + finrank F2 (S.cutSpace (block f i)) := by
+  let r := fun i => Symp.restrict (K := F2) (Fintype.fiber f i : Set ι)
+  have hh (i : β) : S.cutEbits (Fintype.fiber f i) + finrank F2 (V.map (r i)) ≤
+      pairCount (V.map (r i)) + finrank F2 (S.cutSpace (Fintype.fiber f i)) := by
     have h := pairCount_map_loss (Submodule.map_mono (f := r i) hv) LinearMap.id
     rw [Submodule.map_id, Submodule.map_id] at h
     exact h
@@ -41,7 +41,7 @@ theorem IsGeneratedBy.shared_loss (hG : S.IsGeneratedBy G) (f : ι → β)
   rw [sum_add_distrib, sum_add_distrib] at hs
   have hi := hG.cut_incidence f hc hw
   have hr := hG.sum_restriction_loss f hw hv
-  refine le_trans (b := (w - 2) * ∑ i, S.cutEbits (block f i)) ?_ ?_
+  refine le_trans (b := (w - 2) * ∑ i, S.cutEbits (Fintype.fiber f i)) ?_ ?_
   · rw [Nat.sub_mul]
     exact Nat.le_sub_of_add_le ((add_comm _ _).trans_le hi)
   apply Nat.mul_le_mul_left

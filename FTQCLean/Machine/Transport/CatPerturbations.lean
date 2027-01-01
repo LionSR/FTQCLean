@@ -158,7 +158,7 @@ end Support
 section Contact
 
 variable {I : Type} [Fintype I] [DecidableEq I] {S : Finset I}
-  {m : FlatCircuit I} {U M : Quantum.Op I}
+  {m : FlatCircuit I} {U M : QubitOp I}
 
 theorem end_fault (h : Interleaved S m U) (hm : M.IsSupportedOn S) :
     Interleaved S m (M * U) := by

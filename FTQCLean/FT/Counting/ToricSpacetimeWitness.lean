@@ -58,21 +58,16 @@ private theorem setCost_ofSet (h v : ℕ) (S : Finset (Location L T)) :
     cost h v (ofSet S) = setCost h v S := by
   rw [← setCost_support, faultVector_ofSet, F2.support_indicator]
 
-private theorem indicator_symmDiff (A B : Finset (Location L T)) :
-    F2.indicator (A ∆ B) = F2.indicator A + F2.indicator B := by
-  funext i
-  by_cases ha : i ∈ A <;> by_cases hb : i ∈ B <;> simp [Finset.mem_symmDiff, ha, hb, F2.add_self]
-
 theorem boundary_symmDiff (hL : 2 ≤ L) (A B : Finset (Location L T)) :
     chainBoundary (ofSet (A ∆ B)) = chainBoundary (ofSet A) + chainBoundary (ofSet B) := by
   funext t v
-  simp only [Pi.add_apply, ← checkMatrix_mulVec hL, faultVector_ofSet, indicator_symmDiff,
+  simp only [Pi.add_apply, ← checkMatrix_mulVec hL, faultVector_ofSet, F2.indicator_symmDiff,
     mulVec_add, Pi.add_apply]
 
 theorem project_symmDiff (A B : Finset (Location L T)) :
     project (ofSet (A ∆ B)) = project (ofSet A) + project (ofSet B) := by
   funext q
-  simp only [project, ofSet, indicator_symmDiff, Pi.add_apply, Finset.sum_apply, sum_add_distrib]
+  simp only [project, ofSet, F2.indicator_symmDiff, Pi.add_apply, Finset.sum_apply, sum_add_distrib]
 
 private theorem split_cost (h v : ℕ) (A S : Finset (Location L T)) :
     setCost h v (A \ S) + setCost h v (S ∩ A) = setCost h v A := by

@@ -28,7 +28,7 @@ serves registers of at least `k` logical qubits, for `k ≥ k₀(ε)`, and circu
 qubits are moved along an injection into the logical pivot qubits of the data blocks of a
 protocol sized for `k ≥ max (k₀(ε), k')` with `32 T + 4 ≤ k ^ βt`, the qubits off the image start
 in `|0⟩` and factor out of the read-outs
-(`SingleShotCSSFamily.tvDist_pushforward_zRestrict_ctLaw_le`),
+(`SingleShotCSSFamily.tvDist_fiberWeight_zRestrict_ctLaw_le`),
 and the noise is one law of Pauli faults on all locations whose law of fault sets is local
 stochastic, as in `FTQCLean/FT/HGPSingleShotCliffordTVanishingJoint.lean`.
 
@@ -126,7 +126,7 @@ The proof chooses `e` from `k' ≤ k ≤ 2 Np n_m`, bounds `Np` by the width bou
 tower budget (`budget_le_pow_of_le`), then applies
 `exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card` at the joint law as in
 `exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_jointLaw` and restricts the read-outs
-(`tvDist_pushforward_zRestrict_ctLaw_le`). -/
+(`tvDist_fiberWeight_zRestrict_ctLaw_le`). -/
 theorem exists_protocol_of_cliffordTCircuit_of_le_card (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, 2 ≤ βt → ∃ (C : ℕ) (C' : ℝ),
@@ -192,7 +192,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_le_card (F : SingleShotCSSFamily 
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 ν) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawJoint (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
@@ -257,7 +257,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_le_card (F : SingleShotCSSFamily 
       (Spec.sum_constKernel _ (fun Ψ _ x => condKernel_nonneg hν _ Ψ x)
         fun Ψ _ => sum_condKernel _ ν Ψ)
       (Spec.constKernel_towerMarginal _ _)
-    exact ⟨hP, tvDist_pushforward_zRestrict_ctLaw_le e inp bas Ct hZ hl⟩
+    exact ⟨hP, tvDist_fiberWeight_zRestrict_ctLaw_le e inp bas Ct hZ hl⟩
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
@@ -320,7 +320,7 @@ theorem exists_threshold_of_cliffordTCircuit (F : SingleShotCSSFamily κ ι D R)
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 ν) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawJoint (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
@@ -368,7 +368,7 @@ every Clifford+T circuit on any number of qubits, every preparation and read-out
 `ε > 0`. -/
 theorem gallager_exists_threshold_of_cliffordTCircuit {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
-      (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
+      (hdeg : ∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
       (hd : ∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
@@ -414,7 +414,7 @@ theorem gallager_exists_threshold_of_cliffordTCircuit {c r : ℕ} (hc121 : 121 �
                 (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                 ν) ∧
             tvDist
-              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawJoint (Pr.menuPT alt Zt)
                   (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) ZT outsT)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl

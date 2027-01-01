@@ -82,9 +82,6 @@ structure Code (X ι κ : Type*) [Fintype ι] [Fintype κ] where
 
 variable {X ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
 
-/-- The indicator of a set of checks. -/
-noncomputable def ind (K : Finset κ) : κ → F2 := fun c => if c ∈ K then 1 else 0
-
 namespace Code
 
 variable (C : Code X ι κ)
@@ -106,7 +103,7 @@ def NearC (K : Finset κ) (r : ℕ) (x : X) : Prop := ∃ c ∈ K, C.d x (C.pos 
 
 /-- The defects `K` are neutral at the scale `Λ`: an operator with support of diameter at most `Λ`
 creates exactly them from the vacuum. -/
-def Neutral (Λ : ℕ) (K : Finset κ) : Prop := ∃ O, C.H O = ind K ∧ C.DiamLE O Λ
+def Neutral (Λ : ℕ) (K : Finset κ) : Prop := ∃ O, C.H O = F2.indicator K ∧ C.DiamLE O Λ
 
 /-- The defects of the error `y`. -/
 noncomputable def defects (y : ι → F2) : Finset κ := univ.filter (C.H y · ≠ 0)
@@ -120,7 +117,7 @@ with the constant `α`. -/
 structure TQO (Λ α : ℕ) : Prop where
   one : ∀ y, C.H y = 0 → C.DiamLE y Λ → y ∈ C.S
   two : ∀ (K : Finset κ) (δ : ℕ), δ ≤ Λ → C.CDiam K δ → C.Neutral Λ K →
-    ∃ O, C.H O = ind K ∧ ∀ i, O i ≠ 0 → ∀ c ∈ K, C.d (C.loc i) (C.pos c) ≤ δ + 1
+    ∃ O, C.H O = F2.indicator K ∧ ∀ i, O i ≠ 0 → ∀ c ∈ K, C.d (C.loc i) (C.pos c) ≤ δ + 1
   noStrings : ∀ (W : ι → F2) (K₁ K₂ : Finset κ) (ρ : ℕ), C.DiamLE W Λ →
     (∀ c, C.H W c ≠ 0 → c ∈ K₁ ∨ c ∈ K₂) → C.CDiam K₁ ρ → C.CDiam K₂ ρ →
     (∀ c₁ ∈ K₁, ∀ c₂ ∈ K₂, α * ρ < C.d (C.pos c₁) (C.pos c₂)) →
@@ -335,20 +332,12 @@ theorem H_piece {γ : Type*} (G : Finset γ) (R : γ → X → Prop) {y : ι →
 
 /-! ### Helpers -/
 
-omit [Fintype κ] in
-theorem ind_apply (K : Finset κ) (c : κ) : ind K c = if c ∈ K then 1 else 0 := rfl
-
-theorem H_eq_ind (y : ι → F2) : C.H y = ind (C.defects y) := by
+theorem H_eq_ind (y : ι → F2) : C.H y = F2.indicator (C.defects y) := by
   funext c
-  rw [ind_apply]
+  rw [F2.indicator_apply]
   split_ifs with h
   · exact F2.eq_one_of_ne_zero (C.mem_defects.1 h)
   · simpa [C.mem_defects] using h
-
-omit [Fintype κ] in
-theorem ind_add_self (K : Finset κ) : ind K + ind K = (0 : κ → F2) := by
-  funext c
-  exact F2.add_self _
 
 theorem neg_F2 {α : Type*} (y : α → F2) : -y = y := funext fun _ => F2.neg_eq _
 
@@ -422,16 +411,16 @@ theorem piece_eq_ind {ya yb E : ι → F2} (hE : yb - ya - E ∈ C.S) {R : X →
     (ha : ∀ c, R (C.pos c) → (c ∈ C.defects ya ↔ c ∈ Ka))
     (hb : ∀ c, R (C.pos c) → (c ∈ C.defects yb ↔ c ∈ Kb))
     (hin : ∀ c, c ∈ Ka ∨ c ∈ Kb → R (C.pos c)) :
-    C.H (C.restr R E) = ind Ka + ind Kb := by
+    C.H (C.restr R E) = F2.indicator Ka + F2.indicator Kb := by
   funext c
   rw [hR c, Pi.add_apply]
   split_ifs with hc
   · rw [C.H_of_mem hE, Pi.sub_apply, C.H_eq_ind, C.H_eq_ind, sub_eq_add_neg, F2.neg_eq,
       add_comm]
-    simp only [ind_apply, ha c hc, hb c hc]
+    simp only [F2.indicator_apply, ha c hc, hb c hc]
   · have h1 : c ∉ Ka := fun h => hc (hin c (Or.inl h))
     have h2 : c ∉ Kb := fun h => hc (hin c (Or.inr h))
-    simp [ind_apply, h1, h2]
+    simp [F2.indicator_apply, h1, h2]
 
 /-! ### Clusters and local creators -/
 
@@ -476,7 +465,8 @@ end Part
 open Classical in
 /-- A local creator of the defects `K`, if there is one. -/
 noncomputable def cr (ξ : ℕ) (K : Finset κ) : ι → F2 :=
-  if h : K.Nonempty ∧ ∃ O, C.H O = ind K ∧ ∀ i, O i ≠ 0 → ∀ c ∈ K, C.d (C.loc i) (C.pos c) ≤ ξ + 1
+  if h : K.Nonempty ∧ ∃ O, C.H O = F2.indicator K ∧ ∀ i, O i ≠ 0 → ∀ c ∈ K, C.d (C.loc i) (C.pos c)
+      ≤ ξ + 1
   then h.2.choose else 0
 
 theorem cr_near (ξ : ℕ) (K : Finset κ) (i : ι) (hi : C.cr ξ K i ≠ 0) :
@@ -488,21 +478,21 @@ theorem cr_near (ξ : ℕ) (K : Finset κ) (i : ι) (hi : C.cr ξ K i ≠ 0) :
   · exact absurd rfl hi
 
 theorem H_cr {Λ α ξ : ℕ} (hT : C.TQO Λ α) (hξ : ξ ≤ Λ) {K : Finset κ} (hK : C.CDiam K ξ)
-    (hn : C.Neutral Λ K) : C.H (C.cr ξ K) = ind K := by
+    (hn : C.Neutral Λ K) : C.H (C.cr ξ K) = F2.indicator K := by
   by_cases hne : K.Nonempty
-  · have h : K.Nonempty ∧ ∃ O, C.H O = ind K ∧
+  · have h : K.Nonempty ∧ ∃ O, C.H O = F2.indicator K ∧
         ∀ i, O i ≠ 0 → ∀ c ∈ K, C.d (C.loc i) (C.pos c) ≤ ξ + 1 :=
       ⟨hne, hT.two K ξ hξ hK hn⟩
     rw [cr, dite_eq_left h]
     exact h.2.choose_spec.1
   · rw [not_nonempty_iff_eq_empty] at hne
     subst hne
-    have : ¬ ((∅ : Finset κ).Nonempty ∧ ∃ O, C.H O = ind ∅ ∧
+    have : ¬ ((∅ : Finset κ).Nonempty ∧ ∃ O, C.H O = F2.indicator ∅ ∧
         ∀ i, O i ≠ 0 → ∀ c ∈ (∅ : Finset κ), C.d (C.loc i) (C.pos c) ≤ ξ + 1) :=
       fun h => not_nonempty_empty h.1
     rw [cr, dite_eq_right this, map_zero]
     funext c
-    simp [ind_apply]
+    simp [F2.indicator_apply]
 
 /-- An operator without syndrome near a set of small diameter is a stabilizer. -/
 theorem mem_S_of_near {Λ α : ℕ} (hT : C.TQO Λ α) {y : ι → F2} (hy : C.H y = 0) {K : Finset κ}
@@ -510,7 +500,7 @@ theorem mem_S_of_near {Λ α : ℕ} (hT : C.TQO Λ α) {y : ι → F2} (hy : C.H
     (hΛ : r + δ + r ≤ Λ) : y ∈ C.S :=
   hT.one y hy fun i j hi hj => (C.diamLE_of_near hn hK i j hi hj).trans hΛ
 
-theorem neutral_of {Λ : ℕ} {O : ι → F2} {K K' : Finset κ} (hO : C.H O = ind K) {r δ : ℕ}
+theorem neutral_of {Λ : ℕ} {O : ι → F2} {K K' : Finset κ} (hO : C.H O = F2.indicator K) {r δ : ℕ}
     (hn : ∀ i, O i ≠ 0 → C.NearC K' r (C.loc i)) (hK : C.CDiam K' δ) (hΛ : r + δ + r ≤ Λ) :
     C.Neutral Λ K :=
   ⟨O, hO, fun i j hi hj => (C.diamLE_of_near hn hK i j hi hj).trans hΛ⟩
@@ -529,7 +519,7 @@ def Inv (Λ α ξ Ξ : ℕ) (y₀ y : ι → F2) : Prop :=
       ¬ C.Neutral Λ (O K) ∧ C.CDiam (O K) ξ ∧
       (∃ c₀ ∈ O K, C.NearC (C.defects y₀) (2 * ξ + 2) (C.pos c₀)) ∧
       (∀ k ∈ K, ∀ k₀ ∈ O K, C.d (C.pos k) (C.pos k₀) ≤ (α + 2) * ξ) ∧
-      C.H (W K) = ind K + ind (O K) ∧
+      C.H (W K) = F2.indicator K + F2.indicator (O K) ∧
       (∀ i, W K i ≠ 0 → C.NearC (O K) ((α + 6) * ξ + 2) (C.loc i))) ∧
     y - y₀ - (A + ∑ K ∈ C.part ξ Ξ (C.defects y),
       if C.Neutral Λ K then C.cr ξ K else W K) ∈ C.S
@@ -605,7 +595,7 @@ theorem inv_first {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
     hcov0 _ c (C.mem_defects_or hE hc) (by rw [C.d_self]; omega)
   have hpiece := fun {g} (hg : g ∈ G) => C.H_piece G R hRsep hcovq hcovc hg
   -- the far clusters are neutral, and their pieces are stabilizers up to local creators
-  have hfarH : ∀ K ∈ Pf, C.H (C.restr (R (some K)) E) = ind ∅ + ind K := by
+  have hfarH : ∀ K ∈ Pf, C.H (C.restr (R (some K)) E) = F2.indicator ∅ + F2.indicator K := by
     intro K hK
     obtain ⟨hKP, hKn⟩ := mem_filter.1 hK
     refine C.piece_eq_ind hE (hpiece (mem_insert_of_mem (mem_image.2 ⟨K, hK, rfl⟩)))
@@ -635,7 +625,7 @@ theorem inv_first {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
       (part_diam hsp (mem_filter.1 hK).1) (by nlinarith)
     · rw [hfarH K hK]
       funext c
-      simp [ind_apply]
+      simp [F2.indicator_apply]
     · intro i hi
       exact (C.restr_ne hi).1
   have hEsum : E = C.restr (R none) E + ∑ K ∈ Pf, C.restr (R (some K)) E := by
@@ -653,7 +643,7 @@ theorem inv_first {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
       (part_diam hsp hKP) (by nlinarith)
     · rw [map_sub, hfarH K hK, C.H_cr hT (by nlinarith) (part_diam hsp hKP) (hfarN K hK)]
       funext c
-      simp [ind_apply]
+      simp [F2.indicator_apply]
     · rcases ne_zero_of_sub hi with hi | hi
       · exact ((C.restr_ne hi).1 : C.NearC K ξ _).mono C (by omega)
       · exact C.cr_near ξ K i hi
@@ -698,7 +688,7 @@ theorem inv_first {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
       fun i hi => absurd rfl hi⟩
     · exact (part_diam hsp hK a ha b hb).trans (by nlinarith)
     · rw [map_zero]
-      exact (ind_add_self K).symm
+      exact (F2.vec_add_self (F2.indicator K)).symm
   · rw [hsplit]
     rw [show y₂ - y₀ - (C.restr (R none) E - ∑ K ∈ P.filter (fun K => near K ∧ C.Neutral Λ K),
         C.cr ξ K + (∑ K ∈ P.filter (fun K => near K ∧ C.Neutral Λ K), C.cr ξ K +
@@ -834,7 +824,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
   have hpiece := fun {g} (hg : g ∈ G) => C.H_piece G R hRsep hcovq hcovc hg
   -- the syndromes of the pieces
   have hHl : ∀ K ∈ P, ∀ K' ∈ P', C.Linked ξ K K' →
-      C.H (C.restr (R (.inl K)) E) = ind K + ind K' := by
+      C.H (C.restr (R (.inl K)) E) = F2.indicator K + F2.indicator K' := by
     intro K hK K' hK' hl
     refine C.piece_eq_ind hE (hpiece (g := .inl K) (by simpa [G] using hK)) (fun c hc => ?_)
       (fun c hc => ?_) ?_
@@ -862,7 +852,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     · rintro c (hc | hc)
       · exact Or.inl (NearC.self C hc ξ)
       · exact Or.inr ⟨K', hK', hl, NearC.self C hc ξ⟩
-  have hHu : ∀ K ∈ P, ¬ lk K → C.H (C.restr (R (.inl K)) E) = ind K + ind ∅ := by
+  have hHu : ∀ K ∈ P, ¬ lk K → C.H (C.restr (R (.inl K)) E) = F2.indicator K + F2.indicator ∅ := by
     intro K hK hnl
     refine C.piece_eq_ind hE (hpiece (g := .inl K) (by simpa [G] using hK)) (fun c hc => ?_)
       (fun c hc => ?_) ?_
@@ -884,7 +874,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     · rintro c (hc | hc)
       · exact Or.inl (NearC.self C hc ξ)
       · exact absurd hc (notMem_empty c)
-  have hHr : ∀ K' ∈ Pu', C.H (C.restr (R (.inr K')) E) = ind ∅ + ind K' := by
+  have hHr : ∀ K' ∈ Pu', C.H (C.restr (R (.inr K')) E) = F2.indicator ∅ + F2.indicator K' := by
     intro K' hK'
     obtain ⟨hK'P, hK'u⟩ := mem_filter.1 hK'
     refine C.piece_eq_ind hE (hpiece (g := .inr K') (by simpa [G, Pu'] using hK'))
@@ -933,10 +923,10 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     exact ⟨c, mem_union_right _ hc, h⟩
   -- neutrality
   have hNu : ∀ K ∈ P, ¬ lk K → C.Neutral Λ K := fun K hK hK' =>
-    C.neutral_of (by rw [hHu K hK hK']; funext c; simp [ind_apply]) (hnu K hK hK')
+    C.neutral_of (by rw [hHu K hK hK']; funext c; simp [F2.indicator_apply]) (hnu K hK hK')
       (part_diam hsp₁ hK) (by nlinarith)
   have hNr : ∀ K' ∈ Pu', C.Neutral Λ K' := fun K' hK' =>
-    C.neutral_of (by rw [hHr K' hK']; funext c; simp [ind_apply]) (hnr K')
+    C.neutral_of (by rw [hHr K' hK']; funext c; simp [F2.indicator_apply]) (hnr K')
       (part_diam hsp₂ (mem_filter.1 hK').1) (by nlinarith)
   have hNlink : ∀ K ∈ P, ∀ K' ∈ P', C.Linked ξ K K' → (C.Neutral Λ K ↔ C.Neutral Λ K') := by
     intro K hK K' hK' hl
@@ -945,14 +935,14 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     · intro hN
       refine C.neutral_of (O := C.restr (R (.inl K)) E + C.cr ξ K) ?_ (fun i hi => ?_) hdU hξΛ
       · rw [map_add, hHl K hK K' hK' hl, C.H_cr hT (by nlinarith) (part_diam hsp₁ hK) hN,
-          add_right_comm, ind_add_self, zero_add]
+          add_right_comm, F2.vec_add_self, zero_add]
       · rcases F2.ne_zero_or_ne_zero_of_add_apply hi with hi | hi
         · exact hnl K hK K' hK' hl i hi
         · exact hcrU K K' i hi
     · intro hN
       refine C.neutral_of (O := C.restr (R (.inl K)) E + C.cr ξ K') ?_ (fun i hi => ?_) hdU hξΛ
       · rw [map_add, hHl K hK K' hK' hl, C.H_cr hT (by nlinarith) (part_diam hsp₂ hK') hN,
-          add_assoc, ind_add_self, add_zero]
+          add_assoc, F2.vec_add_self, add_zero]
       · rcases F2.ne_zero_or_ne_zero_of_add_apply hi with hi | hi
         · exact hnl K hK K' hK' hl i hi
         · exact hcrU' K K' i hi
@@ -974,9 +964,9 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     set K := bk K' with hKdef
     have hKch : ¬ C.Neutral Λ K := fun h => hN' ((hNlink K hbP K' hK' hbl).1 h)
     obtain ⟨hO1, hO2, ⟨c₀, hc₀, hc₀n⟩, hclose, hWH, hWn⟩ := hW K hbP hKch
-    have hW'H : C.H (W' K') = ind K' + ind (O K) := by
+    have hW'H : C.H (W' K') = F2.indicator K' + F2.indicator (O K) := by
       simp only [W', ← hKdef]
-      rw [map_add, hWH, hHl K hbP K' hK' hbl, add_add_add_comm, ind_add_self, zero_add, add_comm]
+      rw [map_add, hWH, hHl K hbP K' hK' hbl, add_add_add_comm, F2.vec_add_self, zero_add, add_comm]
     have hW'n : ∀ i, W' K' i ≠ 0 → C.NearC (O K) ((α + 6) * ξ + 2) (C.loc i) := by
       intro i hi
       simp only [W', ← hKdef] at hi
@@ -1007,7 +997,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
       (C.diamLE_of_near hW'n hO2 i j hi hj).trans hR1
     obtain ⟨O'', hO''H, hO''d⟩ := hT.noStrings (W' K') (O K) K' ξ hdiamW
       (fun c hc => by
-        rw [hW'H, Pi.add_apply, ind_apply, ind_apply] at hc
+        rw [hW'H, Pi.add_apply, F2.indicator_apply, F2.indicator_apply] at hc
         by_contra hn
         push Not at hn
         rw [ite_eq_right hn.2, ite_eq_right hn.1, add_zero] at hc
@@ -1022,9 +1012,9 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     refine ⟨O'', ?_, hO''d⟩
     rw [hO''H]
     funext c
-    rw [ind_apply]
+    rw [F2.indicator_apply]
     split_ifs with hc
-    · rw [hW'H, Pi.add_apply, ind_apply, ind_apply, ite_eq_left hc]
+    · rw [hW'H, Pi.add_apply, F2.indicator_apply, F2.indicator_apply, ite_eq_left hc]
       have : c ∉ K' := by
         intro hcK
         have := part_diam hsp₂ hK' k' hk' c hcK
@@ -1074,7 +1064,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
       · rw [map_sub, map_add, hHl K hKP _ hK'P hlK,
           C.H_cr hT (by nlinarith) (part_diam hsp₁ hKP) hN,
           C.H_cr hT (by nlinarith) (part_diam hsp₂ hK'P) hN', sub_eq_zero, add_right_comm,
-          ind_add_self, zero_add]
+          F2.vec_add_self, zero_add]
       · rcases ne_zero_of_sub hi with hi | hi
         · rcases F2.ne_zero_or_ne_zero_of_add_apply hi with hi | hi
           · exact hnl K hKP _ hK'P hlK i hi
@@ -1095,7 +1085,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     refine C.mem_S_of_near hT (r := ξ + 1) ?_ (fun i hi => ?_) (part_diam hsp₁ hKP) (by nlinarith)
     · rw [map_add, hHu K hKP hl, C.H_cr hT (by nlinarith) (part_diam hsp₁ hKP) hN]
       funext c
-      simp only [Pi.add_apply, ind_apply, notMem_empty, ite_false, add_zero, Pi.zero_apply]
+      simp only [Pi.add_apply, F2.indicator_apply, notMem_empty, ite_false, add_zero, Pi.zero_apply]
       exact F2.add_self _
     · rcases F2.ne_zero_or_ne_zero_of_add_apply hi with hi | hi
       · exact hnu K hKP hl i hi
@@ -1109,7 +1099,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     · rw [map_sub, hHr K' hK', C.H_cr hT (by nlinarith) (part_diam hsp₂ (mem_filter.1 hK').1) hN,
         sub_eq_zero]
       funext c
-      simp [ind_apply]
+      simp [F2.indicator_apply]
     · rcases ne_zero_of_sub hi with hi | hi
       · exact hnr K' i hi
       · exact C.cr_near ξ K' i hi
@@ -1201,7 +1191,7 @@ theorem inv_final {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
   have hcovc : ∀ c, C.H E c ≠ 0 → ∃ g ∈ G, R g (C.pos c) := fun c hc =>
     hcov0 _ c (C.mem_defects_or hE hc) (by rw [C.d_self]; omega)
   have hpiece := fun {g} (hg : g ∈ G) => C.H_piece G R hRsep hcovq hcovc hg
-  have hfarH : ∀ K ∈ Pf, C.H (C.restr (R (some K)) E) = ind K + ind ∅ := by
+  have hfarH : ∀ K ∈ Pf, C.H (C.restr (R (some K)) E) = F2.indicator K + F2.indicator ∅ := by
     intro K hK
     obtain ⟨hKP, hKn⟩ := mem_filter.1 hK
     refine C.piece_eq_ind hE (hpiece (mem_insert_of_mem (mem_image.2 ⟨K, hK, rfl⟩)))
@@ -1231,7 +1221,7 @@ theorem inv_final {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
       (part_diam hsp (mem_filter.1 hK).1) (by nlinarith)
     · rw [hfarH K hK]
       funext c
-      simp [ind_apply]
+      simp [F2.indicator_apply]
     · intro i hi
       exact (C.restr_ne hi).1
   have hEsum : E = C.restr (R none) E + ∑ K ∈ Pf, C.restr (R (some K)) E := by
@@ -1246,7 +1236,7 @@ theorem inv_final {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ :
       (part_diam hsp hKP) (by nlinarith)
     · rw [map_add, hfarH K hK, C.H_cr hT (by nlinarith) (part_diam hsp hKP) (hfarN K hK)]
       funext c
-      simp only [Pi.add_apply, ind_apply, notMem_empty, ite_false, add_zero, Pi.zero_apply]
+      simp only [Pi.add_apply, F2.indicator_apply, notMem_empty, ite_false, add_zero, Pi.zero_apply]
       exact F2.add_self _
     · rcases F2.ne_zero_or_ne_zero_of_add_apply hi with hi | hi
       · exact ((C.restr_ne hi).1 : C.NearC K ξ _).mono C (by omega)
@@ -1503,7 +1493,8 @@ theorem barrier_isolated {Λ α b : ℕ} (hT : C.TQO Λ α) (hb : α + 13 ≤ b)
   · subst hT0
     rw [hD0, Finset.subset_empty] at hK
     subst hK
-    exact hch ⟨0, by rw [map_zero]; funext c; simp [ind_apply], fun i j hi => absurd rfl hi⟩
+    exact hch ⟨0, by
+        rw [map_zero]; funext c; simp [F2.indicator_apply], fun i j hi => absurd rfl hi⟩
   obtain ⟨E, hE, hEn⟩ := C.localize hT hb hstep (P + 1)
     (fun q hq => le_trans (by
       have := Nat.pow_le_pow_right (show 1 ≤ b by omega) (show q ≤ P by omega)
@@ -1549,7 +1540,7 @@ theorem barrier_isolated {Λ α b : ℕ} (hT : C.TQO Λ α) (hb : α + 13 ≤ b)
   refine C.neutral_of (O := C.restr (Rg true) E) (K' := K) (r := ξ) (δ := r) ?_ ?_ hKd
     (by omega)
   · funext c
-    rw [hpiece c, ind_apply]
+    rw [hpiece c, F2.indicator_apply]
     simp only [Rg, ite_true]
     by_cases hcK : c ∈ K
     · rw [ite_eq_left (NearC.self C hcK ξ), ite_eq_left hcK, hHE]

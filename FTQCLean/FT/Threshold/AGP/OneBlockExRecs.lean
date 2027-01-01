@@ -75,7 +75,8 @@ def restSpec : Spec where
   feats p := [(.vf, [verBase p 0]), (.vf, [verBase p 1]), (.par, [0, 126]),
     (.syn, [ancBase p 1, ancBase p 0]), (.syn, [0, ancBase p 1]), (.syn, [126, ancBase p 0])]
   nacc _ := 2
-  fl _ vs := (vs.getD 2 0 ^^^ nz (vs.getD 3 0) ^^^ nz (vs.getD 4 0) ^^^ nz (vs.getD 5 0)) != 0
+  fl _ vs := (vs.getD 2 0 ^^^ Nat.nz (vs.getD 3 0) ^^^ Nat.nz (vs.getD 4 0) ^^^ Nat.nz
+      (vs.getD 5 0)) != 0
 
 /-- **The measurement exRec**: leading EC, seven `Z` measurements (`X` measurements if `x`). In
 the picture `p`, the features are the verifier field, the change of parity from the input of the
@@ -89,7 +90,7 @@ def measSpec (x : Bool) : Spec where
     (.syn, [126, ancBase p 0])]
   nacc _ := 1
   fl p vs := decide (p = AGP.Compile.readPic x) &&
-    (vs.getD 1 0 ^^^ nz (vs.getD 2 0) ^^^ nz (vs.getD 3 0)) != 0
+    (vs.getD 1 0 ^^^ Nat.nz (vs.getD 2 0) ^^^ Nat.nz (vs.getD 3 0)) != 0
 
 /-- The preparation gadget: the encoder of Fig. 12 on the block `0, …, 6` and on the verifier
 block `7, …, 13`, the transversal `CNOT` and the measurement of the verifier as in the EC gadget,
@@ -113,7 +114,7 @@ def prepSpec (plus : Bool) : Spec where
     else [(.vf, [verBase p 0])]
   nacc p := if p = AGP.Compile.readPic plus then 2 else 1
   fl p vs := decide (p = AGP.Compile.readPic plus) &&
-    (vs.getD 2 0 ^^^ nz (vs.getD 3 0) ^^^ nz (vs.getD 4 0)) != 0
+    (vs.getD 2 0 ^^^ Nat.nz (vs.getD 3 0) ^^^ Nat.nz (vs.getD 4 0)) != 0
 
 /-- The rest exRec has `291` locations. -/
 theorem n_restSpec : restSpec.n = 291 := by

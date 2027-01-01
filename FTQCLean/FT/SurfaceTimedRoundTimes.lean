@@ -35,7 +35,7 @@ theorem in_round (K : ℕ) (a : Addr) : positionAt K a + span (K + 1) ≤ roundT
   rw [positionAt, ← Nat.succ_mul, roundTime]
   exact Nat.mul_le_mul_right _ (atPort a).isLt
 
-theorem synchronized (K : ℕ) (u : Label) (i : Fin 4) :
+theorem synchronized (K : ℕ) (u : QRM15Point) (i : Fin 4) :
     positionAt K (.inl (Timing.loadPort u, i)) + span (K + 1) =
       Hold.delay u * span (K + 1) := by
   rw [positionAt, active, ← Nat.succ_mul, Nat.succ_eq_add_one, release]
@@ -50,7 +50,7 @@ noncomputable def within (K : ℕ) : (r : ℕ) → Relay.Tree.Ports r → ℕ
 theorem placed (K r : ℕ) (c : Retry) (a : Addr) :
     within K (r + 1) (slot r c a) = duration K r + positionAt K a := rfl
 
-theorem child (K r : ℕ) (c : Retry) (u : Label) (a : Relay.Tree.Ports r) :
+theorem child (K r : ℕ) (c : Retry) (u : QRM15Point) (a : Relay.Tree.Ports r) :
     within K (r + 1) (Relay.Tree.branch r c u a) = within K r a := rfl
 
 theorem inside (K : ℕ) (a : Relay.Tree.Ports r) :

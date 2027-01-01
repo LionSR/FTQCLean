@@ -69,7 +69,7 @@ omit [Fintype ι] in
 bit has degree `Δ > 0` and every set of at most `m` bits has at least `(1 - δ) Δ |S|` checks,
 with `δ < 1/80`, then some bit of every nonempty set of at most `m` bits has more than `39/40` of
 its checks as unique neighbours. -/
-theorem uniqA40_of_isVertexExpanding {Δ m : ℕ} {δ : ℝ} (hdeg : ∀ a, #(cn H a) = Δ)
+theorem uniqA40_of_isVertexExpanding {Δ m : ℕ} {δ : ℝ} (hdeg : ∀ a, #(FlipDecoder.nbr H a) = Δ)
     (hΔ : 0 < Δ) (hexp : IsVertexExpanding H Δ m δ) (hδ : δ < 1 / 80) : UniqA40 H (m + 1) := by
   intro S hS hW
   by_contra h
@@ -85,7 +85,6 @@ theorem uniqA40_of_isVertexExpanding {Δ m : ℕ} {δ : ℝ} (hdeg : ∀ a, #(cn
     nlinarith
   have h2 := FlipDecoder.two_mul_card_nbhd_le (H := H) S
   have hsum : ∑ q ∈ S, #(FlipDecoder.nbr H q) = Δ * #S := by
-    change ∑ q ∈ S, #(cn H q) = _
     rw [sum_congr rfl fun q _ => hdeg q, sum_const, smul_eq_mul, mul_comm]
   rw [hsum] at h2
   have h3 : (1 - δ) * Δ * #S ≤ (#(FlipDecoder.nbhd H S) : ℝ) := hexp S (by omega)
@@ -201,7 +200,7 @@ theorem exists_lift_hgp_single_shot_memory {dL dR m : ℕ} {δ : ℝ} (hL : 2 �
   obtain ⟨hkey, hdist⟩ := key_of_isLTZExpanding hLTZ hδ hδ
   rw [min_self] at hkey hdist
   have hdistX : (CSSCode.hgp H H).XDistGE (m + 1) := (CSSCode.zDistGE_hgp_iff H H _).1 hdist
-  have hcn : ∀ j, #(cn H j) ≤ Fintype.card P := fun j =>
+  have hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ Fintype.card P := fun j =>
     (hLTZ.col_weight₁ j).le.trans hQP
   have hrn : ∀ i, #(rn H i) ≤ Fintype.card P := fun i => (hLTZ.row_weight₂ i).le
   refine ⟨H, hLTZ, CSSCode.sq_card_sub_le_numLogical_hgp_self H hk, hdistX, hdist, hkey,

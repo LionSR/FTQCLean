@@ -63,10 +63,10 @@ theorem prob_failure_le (hL : 2 ≤ L) (hB : 1 ≤ B)
       obtain ⟨t, -, rfl⟩ := mem_image.mp hi
       rfl) (bits_disjoint hB)
   choose C f sub allowed det proj using routing (T := T) hL hB
-  have nc := mapLaw_of_adaptive noise.nonneg nv C f (src T B) sub allowed
+  have nc := fiberWeight_of_adaptive noise.nonneg nv C f (src T B) sub allowed
   have h := prob_repair_le (rate_nonneg (q := q) (B := B) hp)
     (nc.mono (src_le hp)) hL hr
-  rw [sum_mapLaw] at h
+  rw [sum_fiberWeight_filter] at h
   refine le_trans (le_of_eq (sum_congr (filter_congr ?_) (fun _ _ => rfl))) h
   intro F _
   rw [det, proj, correct]

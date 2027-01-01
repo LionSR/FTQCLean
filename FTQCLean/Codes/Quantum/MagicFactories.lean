@@ -89,7 +89,7 @@ N. Harle, A. Keesling, A. Lukin, S. Ma, N. Maskara, M. Miranda, D. Bluvstein, an
   `TriorthogonalMatrix.IsPureLogicalTDag`: CSS code, logical basis, and phase-balance criteria.
 * `BHQubit`, `bhG₁`, `bhG₀`, `bravyiHaahTriorthogonal`, `bravyiHaah`, `bhSign`,
   `bravyiHaahTransversalT`: the explicit infinite Bravyi–Haah `[[6m + 8, 2m, 2]]` family.
-* `CSSCode.faultVec`, `CSSCode.acceptProb`, `CSSCode.logicalZErrProb`: independent `Z`-noise
+* `F2.indicator`, `CSSCode.acceptProb`, `CSSCode.logicalZErrProb`: independent `Z`-noise
   post-selection acceptance and logical error probabilities on an arbitrary CSS code.
 * `Distillation.distill15Step`, `Distillation.distill15Err`, `Distillation.distillBHStep`,
   `Distillation.distillBHErr`, `Distillation.bravyiHaahRatio`, `Distillation.bravyiHaahGamma`,
@@ -1609,33 +1609,17 @@ namespace CSSCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Binary indicator vector of a faulty qubit set `Φ : Finset ι`. -/
-def faultVec (Φ : Finset ι) : ι → F2 :=
-  fun q => if q ∈ Φ then 1 else 0
-
-omit [Fintype ι] in
-@[simp] theorem faultVec_empty : faultVec (∅ : Finset ι) = 0 := by
-  ext q
-  simp [faultVec]
-
-@[simp] theorem hammingNorm_faultVec (Φ : Finset ι) : hammingNorm (faultVec Φ) = #Φ := by
-  rw [hammingNorm]
-  have h : (univ.filter fun q : ι => faultVec Φ q ≠ 0) = Φ := by
-    ext q
-    simp [faultVec]
-  rw [h]
-
 open Classical in
 /-- Post-selection acceptance probability of a CSS magic-state distillation block under independent
 per-qubit `Z` error rate `p`: sum of `faultWeight` over fault paths with trivial `X`-syndrome. -/
 noncomputable def acceptProb (C : CSSCode ι) (p : ℝ) : ℝ :=
-  ∑ Φ with faultVec Φ ∈ C.C_X.dual, faultWeight (fun _ => p) Φ
+  ∑ Φ with F2.indicator Φ ∈ C.C_X.dual, faultWeight (fun _ => p) Φ
 
 open Classical in
 /-- Unnormalized probability of an undetected logical `Z` error on a CSS code under independent
 per-qubit `Z` error rate `p`. -/
 noncomputable def logicalZErrProb (C : CSSCode ι) (p : ℝ) : ℝ :=
-  ∑ Φ with faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z, faultWeight (fun _ => p) Φ
+  ∑ Φ with F2.indicator Φ ∈ C.C_X.dual ∧ F2.indicator Φ ∉ C.C_Z, faultWeight (fun _ => p) Φ
 
 /-- For any CSS code on `|ι|` qubits and `0 ≤ p ≤ 1`, the acceptance probability is at least
 `(1 - p) ^ |ι|`. -/
@@ -1648,7 +1632,7 @@ theorem acceptProb_ge (C : CSSCode ι) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
   rw [h0]
   exact Finset.single_le_sum
     (fun Φ _ => faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ)
-    (by simp [faultVec_empty])
+    (by simp [F2.indicator_empty])
 
 /-- For any CSS code and `0 ≤ p ≤ 1`, the unnormalized logical `Z` error probability is
 nonnegative. -/
@@ -1665,17 +1649,18 @@ theorem logicalZErrProb_le_choose_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1
     C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := by
   classical
   have hls := isLocalStochastic_faultWeight (p := fun _ : ι => p) (fun _ => hp0) (fun _ => hp1)
-  have hsub : (univ.filter fun Φ : Finset ι => faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z) ⊆
+  have hsub :
+      (univ.filter fun Φ : Finset ι => F2.indicator Φ ∈ C.C_X.dual ∧ F2.indicator Φ ∉ C.C_Z) ⊆
       univ.filter fun Φ : Finset ι => d - 1 < #(Φ ∩ univ) := by
     intro Φ hΦ
     obtain ⟨hmem, hnot⟩ := (Finset.mem_filter.1 hΦ).2
     refine Finset.mem_filter.2 ⟨Finset.mem_univ Φ, ?_⟩
     rw [Finset.inter_univ]
     by_contra hle
-    have hlt : hammingNorm (faultVec Φ) < d := by
-      rw [hammingNorm_faultVec]
+    have hlt : hammingNorm (F2.indicator Φ) < d := by
+      rw [F2.hammingNorm_indicator]
       omega
-    exact hnot (hd (faultVec Φ) hmem hlt)
+    exact hnot (hd (F2.indicator Φ) hmem hlt)
   have h1 : C.logicalZErrProb p ≤
       ∑ Φ with d - 1 < #(Φ ∩ (univ : Finset ι)), faultWeight (fun _ => p) Φ :=
     Finset.sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ =>

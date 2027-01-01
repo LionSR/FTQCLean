@@ -25,9 +25,9 @@ open Bell (Mask pa)
 
 namespace Buffered
 
-open Initialization.Patch (pulse)
-open Initialization.Patch.Spike (event fault second Handoff every_tape)
-open Bell.LastPulse (weight)
+open Memory.Extraction (xStamp)
+open Initialization.Patch (readAt)
+open Initialization.Patch.Spike (fault second Handoff every_tape)
 open Route (marks)
 open Timed.Calendar (Key idOf)
 
@@ -44,7 +44,7 @@ def corner (K : ℕ) : SurfaceGrowth.RZ (K + 1) (K + 1) := (0, 0)
 variable (a : Relay.RowIndex K r n k)
 
 noncomputable def read : (Job.circuit (Basis.site a)).Event :=
-  event (square (K + 1)) (second (size K)) (corner K)
+  readAt (square (K + 1)) (second (size K)) (corner K)
 
 noncomputable def key : Key K r n k := .inr (.inr ⟨Basis.site a, read a⟩)
 

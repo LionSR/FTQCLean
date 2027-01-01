@@ -305,7 +305,7 @@ end Grown
 string along its bottom row `r = m` (next to the seam) and logical `Z` the right column
 (Horsman et al., arXiv:1111.4022, Fig. 6). -/
 noncomputable def topBlock : LogicalBlock (SurfaceQubit m) :=
-  LogicalBlock.ofCSS (surfaceCode m) (xRow m (Fin.last m)) (surfaceZLogRight m)
+  LogicalBlock.ofCSS (surfaceCode m) (Rect.xRow m m (Fin.last m)) (surfaceZLogRight m)
     (xRow_logical m (Fin.last m)).1 (surfaceZLogRight_mem_dual_C_X m)
     (xRow_dotProduct_surfaceZLogRight m (Fin.last m))
 
@@ -327,8 +327,8 @@ noncomputable def splitPatchState (w : RoughQubit m → F2) :
     (SurfaceQubit m ⊕ SurfaceQubit m → F2) → ℂ :=
   ∑ κ : F2, tensorSum
     ((surfaceCode m).cosetState
-      (w ∘ embTop m + seamFrameTop m (w ∘ seam m) + κ • xRow m (Fin.last m)))
-    ((surfaceCode m).cosetState (w ∘ embBot m + seamFrameBot m (w ∘ seam m) + κ • xRow m 0))
+      (w ∘ embTop m + seamFrameTop m (w ∘ seam m) + κ • Rect.xRow m m (Fin.last m)))
+    ((surfaceCode m).cosetState (w ∘ embBot m + seamFrameBot m (w ∘ seam m) + κ • Rect.xRow m m 0))
 
 /-- The frame-corrected patch state lies in the grown code. -/
 theorem splitPatchState_mem {w : RoughQubit m → F2} (hw : w ∈ (roughMergeCode m).C_Z.dual) :

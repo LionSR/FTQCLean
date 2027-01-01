@@ -95,18 +95,12 @@ abbrev Incident (hL : 2 ≤ L) (v : Detector L T) :=
 theorem has_mark (hL : 2 ≤ L) (v : Detector L T) (e : Incident hL v) :
     ∃ (f : LocationLabel e.val.1) (q : Bool × Point),
       zSignature hL e.val.1.val.1 f.val = e.val.2.val ∧ q ∈ stencil (form f.val).2 ∧
-      (time e.val.1.val.1 q.1, site (form f.val).1 q.2) = v := by
+      (Fin.succIf e.val.1.val.1 q.1, site (form f.val).1 q.2) = v := by
   obtain ⟨f,hf⟩ := e.val.2.property.2
   have hv := e.property
   rw [← hf, signature_eq_stencil] at hv
   obtain ⟨q,hq,hv⟩ := nonzero_mem _ _ _ hv
   exact ⟨f,q,hf,hq,hv⟩
-
-/-- The detector time stamp is injective in the round (DKLP §7). -/
-theorem time_injective (b : Bool) :
-    Function.Injective (fun t : Fin T => time t b) := by
-  cases b <;> intro t u h <;> apply Fin.ext
-  all_goals have eq := congrArg Fin.val h; simp_all [time]
 
 /-- **The stencil marking of the incident links** (DKLP §7). Each link incident to a detector
 receives a mark of the stencil list, injectively, and the pulse type of the mark is the form of a
@@ -128,7 +122,7 @@ theorem exists_injective_mark (hL : 2 ≤ L) (v : Detector L T) :
   change q e = q g at offset
   have place := (pos e).trans (pos g).symm
   rw [offset] at place
-  have ht := time_injective _ (congrArg Prod.fst place)
+  have ht := Fin.succIf_left_injective _ (congrArg Prod.fst place)
   have ho := site_injective _ (congrArg Prod.snd place)
   change (form (f e).val).2 = (form (f g).val).2 at shape
   change isFinal (f e).val = isFinal (f g).val at final

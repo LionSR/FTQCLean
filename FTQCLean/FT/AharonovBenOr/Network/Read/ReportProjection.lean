@@ -178,7 +178,7 @@ section
 variable [DecidableEq O] {f : Wire B Q → O} {z : O}
 
 def selectReport (f : Wire B Q → O) (z : O) : Act Q B A →ₗ[ℂ] Act Q B A where
-  toFun M := test f z * M
+  toFun M := Matrix.fiberProj f z * M
   map_add' _ _ := Matrix.mul_add _ _ _
   map_smul' _ _ := Matrix.mul_smul _ _ _
 
@@ -186,7 +186,7 @@ def selected (f : Wire B Q → O) (z : O) (U : Space Q B A) : Space Q B A :=
   U.map (selectReport f z)
 
 theorem selected_mem (f : Wire B Q → O) (z : O) {M : Act Q B A} (hm : M ∈ U) :
-    test f z * M ∈ selected f z U := ⟨_, hm, rfl⟩
+    Matrix.fiberProj f z * M ∈ selected f z U := ⟨_, hm, rfl⟩
 
 omit [DecidableEq O] in
 theorem off_of_bank {L : B → Mat Q Q} (hl : Allows Scalar β L)
@@ -201,9 +201,10 @@ theorem off_of_bank {L : B → Mat Q Q} (hl : Allows Scalar β L)
 theorem test_through {L : Matrix (Wire B Q) (Wire C D) ℂ} {M : Act D C A}
     {g : Wire C D → O}
     (h : ∀ x y a, L x y ≠ 0 → M y a ≠ 0 → g y = f x) :
-    test f z * (L * M) = L * (test g z * M) := by
+    Matrix.fiberProj f z * (L * M) = L * (Matrix.fiberProj g z * M) := by
   ext x a
-  rw [test, test, Matrix.diagonal_mul, Matrix.mul_apply, Matrix.mul_apply, Finset.mul_sum]
+  rw [Matrix.fiberProj, Matrix.fiberProj, Matrix.diagonal_mul, Matrix.mul_apply, Matrix.mul_apply,
+    Finset.mul_sum]
   refine sum_congr rfl fun y _ => ?_
   rw [Matrix.diagonal_mul]
   by_cases hl : L x y = 0
@@ -215,7 +216,7 @@ theorem test_through {L : Matrix (Wire B Q) (Wire C D) ℂ} {M : Act D C A}
 theorem LeftClosed.selected (h : LeftClosed U β) (hf : Insensitive U β f) (z : O) :
     LeftClosed (Network.selected f z U) β := by
   rintro _ ⟨M, hm, rfl⟩ L hl
-  change bank L * (test f z * M) ∈ _
+  change bank L * (Matrix.fiberProj f z * M) ∈ _
   have he := test_through (L := bank L) (M := M) (g := f) (f := f) (z := z)
     (fun x y a hl' hm' => hf y x ⟨M, hm, a, hm'⟩ (off_of_bank hl hl'))
   rw [← he]
@@ -224,7 +225,7 @@ theorem LeftClosed.selected (h : LeftClosed U β) (hf : Insensitive U β f) (z :
 theorem RightClosed.selected (h : RightClosed U α) (f : Wire B Q → O) (z : O) :
     RightClosed (Network.selected f z U) α := by
   rintro _ ⟨M, hm, rfl⟩ L hl
-  change test f z * M * bank L ∈ _
+  change Matrix.fiberProj f z * M * bank L ∈ _
   rw [Matrix.mul_assoc]
   exact selected_mem _ _ (h hm hl)
 
@@ -276,14 +277,14 @@ variable [DecidableEq O] {f : Wire B Q → O} {W : Space Q (grid B S) (grid A S)
 theorem Fits.selected_terms (h : Fits c.cut U V) (hc : c.Margin)
     (hf : Insensitive U h.output f) (z : O) {M : Act (words S Q) B A}
     (hm : M ∈ V) :
-    test (fun x : Wire B (words S Q) => f (c.report ∘ x)) z * M ∈
+    Matrix.fiberProj (fun x : Wire B (words S Q) => f (c.report ∘ x)) z * M ∈
       c.cut.through h.input h.output (selected f z U) := by
   let T := c.cut.through h.input h.output (selected f z U)
-  let D : Act (words S Q) B B := test (fun x : Wire B (words S Q) => f (c.report ∘ x)) z
+  let D : Act (words S Q) B B := Matrix.fiberProj (fun x : Wire B (words S Q) => f (c.report ∘ x)) z
   refine Submodule.span_induction (p := fun (N : Act (words S Q) B A) _ => D * N ∈ T)
     ?_ ?_ ?_ ?_ (h.inside hm)
   · rintro _ ⟨L, R, G, hl, hr, hg, rfl⟩
-    have he : D * (bank R * G) = bank R * (test f z * G) := by
+    have he : D * (bank R * G) = bank R * (Matrix.fiberProj f z * G) := by
       refine test_through (f := fun x : Wire B (words S Q) => f (c.report ∘ x)) ?_
       intro x y a hx hy
       exact hf _ _ ⟨G, hg, a, hy⟩ (hc.agree hr hx)
@@ -300,10 +301,11 @@ theorem Fits.selected_terms (h : Fits c.cut U V) (hc : c.Margin)
 
 theorem blocks_selected (c : Coding Q S) (f : Wire B Q → O) (z : O)
     (M : Act Q (grid B S) (grid A S)) :
-    blocks (test (f ∘ c.classicalRead B) z * M) =
-      test (fun x : Wire B (words S Q) => f (c.report ∘ x)) z * blocks M := by
+    blocks (Matrix.fiberProj (f ∘ c.classicalRead B) z * M) =
+      Matrix.fiberProj (fun x : Wire B (words S Q) => f (c.report ∘ x)) z * blocks M := by
   ext x y
-  rw [blocks, Matrix.submatrix_apply, test, test, Matrix.diagonal_mul, Matrix.diagonal_mul]
+  rw [blocks, Matrix.submatrix_apply, Matrix.fiberProj, Matrix.fiberProj, Matrix.diagonal_mul,
+    Matrix.diagonal_mul]
   rfl
 
 def Fits.project (h : Fits c.cut U (grouping W)) (hc : c.Margin)
@@ -315,7 +317,7 @@ def Fits.project (h : Fits c.cut U (grouping W)) (hc : c.Margin)
   after := LeftClosed.selected h.after hf z
   inside := by
     rintro _ ⟨_, ⟨M, hm, rfl⟩, rfl⟩
-    change blocks (test (f ∘ c.classicalRead B) z * M) ∈ _
+    change blocks (Matrix.fiberProj (f ∘ c.classicalRead B) z * M) ∈ _
     rw [blocks_selected]
     exact h.selected_terms hc hf z (blocks_mem hm)
 

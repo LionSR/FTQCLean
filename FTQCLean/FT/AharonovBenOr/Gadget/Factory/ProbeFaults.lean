@@ -38,14 +38,14 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "CodeWord" => DitWord I p
 local notation "WireWords" => (CodeWord × CodeWord) × CodeWord
-local notation "CellSpectator" => Spectator (Spectators R I p) I p
+local notation "CellSpectator" => Spectator (LiveData R I p) I p
 
 attribute [local instance] PreparedFactory.laterFaultDecEqWord
-local instance couplingDecEqSpectators : DecidableEq (Spectators R I p) := inferInstance
+local instance couplingDecEqSpectators : DecidableEq (LiveData R I p) := inferInstance
 local instance couplingDecEqPreBank : DecidableEq (PreBank I p) := inferInstance
 local instance couplingDecEqWithPreBank : DecidableEq (WithPreBank R I p) := inferInstance
 local instance couplingDecEqSpareBank : DecidableEq (SpareBank I p) := inferInstance
-local instance couplingFintypeSpectators : Fintype (Spectators R I p) := inferInstance
+local instance couplingFintypeSpectators : Fintype (LiveData R I p) := inferInstance
 local instance couplingFintypeSpareBank : Fintype (SpareBank I p) := inferInstance
 local instance couplingFintypeCellSpectator : Fintype CellSpectator := inferInstance
 local instance couplingDecEqCellSpectator : DecidableEq CellSpectator := inferInstance
@@ -53,7 +53,7 @@ local instance couplingDecEqTailReference : DecidableEq (TailReference R I p) :=
 local instance couplingDecEqProbe : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 
 local instance couplingDecEqPairedLive :
-    DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
+    DecidableEq (LiveData (TailReference R I p) I p) := inferInstance
 
 local instance couplingDecEqPairedBank : DecidableEq (PairedReplacement.Bank I p) := inferInstance
 
@@ -103,7 +103,7 @@ omit [Fintype R] in
 nonflag preliminary workspace. -/
 theorem couplingOp_apply
     (A : Matrix (FlaggedCoupling.Grid I p) (FlaggedCoupling.Grid I p) ℂ)
-    (r s : Spectators R I p) (u x v y w z : CodeWord) (a b : PreBank I p) :
+    (r s : LiveData R I p) (u x v y w z : CodeWord) (a b : PreBank I p) :
     couplingOp p A ((((r, u), v), w), a) ((((s, x), y), z), b) =
       A (FlaggedCoupling.pack p (flags p a) u v) (FlaggedCoupling.pack p (flags p b) x y) *
         (1 : Matrix CellSpectator CellSpectator ℂ)
@@ -114,7 +114,7 @@ omit [Fintype R] in
 /-- The grid lift agrees with the native coupling on the ideal layer. -/
 theorem couplingOp_ideal (g : CodeWord) :
     couplingOp p (R := R) (FlaggedCoupling.circuit p g).op =
-      PrivateRejectionFlags.nativeControl p (Spectators R I p) g := by
+      PrivateRejectionFlags.nativeControl p (LiveData R I p) g := by
   apply Matrix.ext
   intro x y
   rw [couplingOp, lift, Matrix.submatrix_apply, Matrix.kronecker_apply,
@@ -142,7 +142,7 @@ private theorem nativeControlWithCell_residual (g : CodeWord) (j : I)
     ∃ E ∈ ManyBody.supportedOperators (FlaggedCoupling.System I p)
         ((FlaggedCoupling.geometry I).cell j),
       nativeControlWithCell p (R := R) g j A =
-        couplingOp p E * PrivateRejectionFlags.nativeControl p (Spectators R I p) g := by
+        couplingOp p E * PrivateRejectionFlags.nativeControl p (LiveData R I p) g := by
   obtain ⟨E, hE, heq⟩ := FlaggedCoupling.replace_one_cell p g j A
   refine ⟨E, hE, ?_⟩
   rw [nativeControlWithCell, heq, couplingOp_mul, couplingOp_ideal]
@@ -232,7 +232,7 @@ private theorem cellSlice_nonzero (j : I)
 private theorem couplingOp_firstSlice
     (E : Matrix (FlaggedCoupling.Grid I p) (FlaggedCoupling.Grid I p) ℂ)
     (ψ : R → ℂ) (a b c e : CodeWord → ℂ) (φ : CodeWord → PreBank I p → ℂ)
-    (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
+    (s : LiveData R I p) (y w : CodeWord) (bank : PreBank I p) :
     firstSlice p (couplingOp p E *ᵥ liveTensor p ψ a b c φ e) s y w bank =
       cellSlice p E (flags p bank) y (fun f v =>
         ψ s.1.1 * b s.1.2 * c v * φ w ((splitFlags p).symm ((splitFlags p bank).1, f)) *
@@ -267,7 +267,7 @@ noncomputable def couplingCellBeforeTail (α : CodeWord) (ha : Function.Injectiv
   undoFirst p (polynomialFourierWeights p α ha h₀) *
     (nativeControlWithCell p 1 j A *
       (PrivateRejectionFlags.prepare p
-        (PrivateRejectionFlags.LiveData (Spectators R I p) I p) (zeroLabelCode α h₀ d) *
+        (LiveData (LiveData R I p) I p) (zeroLabelCode α h₀ d) *
         nativeHead p R α ha h₀ e 0))
 
 /-- Every first-block slice immediately before the paired compiler is
@@ -275,7 +275,7 @@ the clean zero-label state with an operator at the charged site.
 Nonzero slices keep all other actual flags zero and pass the paired test. -/
 theorem couplingCell_beforeTail_of_lt (α : CodeWord) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (j : I) (A : FlaggedCoupling.CellMatrix p j) (ψ : R → ℂ) (s : Spectators R I p)
+    (j : I) (A : FlaggedCoupling.CellMatrix p j) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ T : Matrix CodeWord CodeWord ℂ, T.IsSupportedOn {j} ∧
@@ -295,11 +295,11 @@ theorem couplingCell_beforeTail_of_lt (α : CodeWord) (ha : Function.Injective �
   obtain ⟨E, hE, heq⟩ := nativeControlWithCell_residual (R := R) p 1 j A
   let H : Matrix (Head R I p) R ℂ := nativeHead p R α ha h₀ e 0
   let P : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
-    PrivateRejectionFlags.prepare p (PrivateRejectionFlags.LiveData (Spectators R I p) I p) C
+    PrivateRejectionFlags.prepare p (LiveData (LiveData R I p) I p) C
   let Q : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
-    PrivateRejectionFlags.prepareAndControl p (Spectators R I p) C 1
+    PrivateRejectionFlags.prepareAndControl p (LiveData R I p) C 1
   let N : Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
-    PrivateRejectionFlags.nativeControl p (Spectators R I p) 1
+    PrivateRejectionFlags.nativeControl p (LiveData R I p) 1
   let M : Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ := couplingOp p E
   let V : Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ := undoFirst p weights
   have hcut : couplingCellBeforeTail p α ha h₀ e j A = V * (M * (Q * H)) := by
@@ -359,7 +359,7 @@ theorem couplingCell_beforeTail_of_lt (α : CodeWord) (ha : Function.Injective �
 
 theorem couplingCell_beforeTail (α : CodeWord) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (j : I) (A : FlaggedCoupling.CellMatrix p j) (ψ : R → ℂ) (s : Spectators R I p)
+    (j : I) (A : FlaggedCoupling.CellMatrix p j) (ψ : R → ℂ) (s : LiveData R I p)
     (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ T : Matrix CodeWord CodeWord ℂ, T.IsSupportedOn {j} ∧
@@ -418,7 +418,7 @@ possibly changed flag included in the record. -/
 theorem factoryWithCouplingCell_accepted [Nonempty I] (α : CodeWord)
     (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (hm : Fintype.card I = 3 * d + 1) (j : I) (A : FlaggedCoupling.CellMatrix p j)
-    (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p)
+    (ψ : R → ℂ) (s : LiveData R I p) (y w : CodeWord) (bank : PreBank I p)
     (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d
@@ -465,7 +465,7 @@ local instance probeInputEq : DecidableEq (TailInput R I p) := inferInstance
 attribute [local instance] couplingDecEqPairedOutput couplingDecEqTailOutput
 local instance probeRefFin : Fintype (TailReference R I p) := inferInstance
 
-local instance probeLiveFin : Fintype (PairedReplacement.Live (TailReference R I p) I p) :=
+local instance probeLiveFin : Fintype (LiveData (TailReference R I p) I p) :=
   inferInstance
 
 local instance probeInputFin : Fintype (TailInput R I p) := inferInstance
@@ -590,7 +590,7 @@ theorem beforeTail_simultaneous_mulVec (α : DitWord I p) (ha : Function.Injecti
   simp only [Matrix.mulVec_sum, Matrix.mulVec_smul]
   have hslice (w z : DitWord I p) :
       undoFirst p c *ᵥ
-        (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
+        (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (C : Set (DitWord I p)) 1 *ᵥ
           (rotate13 p c *ᵥ headTensor p ψ S S (Pi.single z 1) (Pi.single w 1) S)) =
       liveTensor p ψ (firstAfterProbes p C w z) S (probeColumn p c z)
         (recordedFourth p (C : Set (DitWord I p)) (Pi.single w 1)) S := by
@@ -601,7 +601,7 @@ theorem beforeTail_simultaneous_mulVec (α : DitWord I p) (ha : Function.Injecti
       (fun y t _ => probeColumn_eigen p c z y t), undoFirst_tensor, hInv]
   change (∑ w : DitWord I p, ∑ z : DitWord I p, (β z * γ (w - z)) •
     (undoFirst p c *ᵥ
-      (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (DitWord I p)) 1 *ᵥ
+      (PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (C : Set (DitWord I p)) 1 *ᵥ
         (rotate13 p c *ᵥ headTensor p ψ S S (Pi.single z 1) (Pi.single w 1) S)))) = _
   simp only [hslice]
   funext ⟨⟨⟨⟨⟨⟨r, b⟩, e'⟩, a⟩, y⟩, w⟩, bank⟩

@@ -17,6 +17,7 @@ and round identities only.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Initialization
 
@@ -38,7 +39,7 @@ structure Patch (P X Z : Type) [Fintype P] [DecidableEq P] [Fintype X] [Fintype 
   lineZ : z.line = G.xL
 
 noncomputable def rectangle (a b : ℕ) (h : b ≤ a) (h' : a ≤ b + 1) :
-    Patch (RQ a b) (RX a b) (RZ a b) where
+    Patch (Qubit a b) (RX a b) (RZ a b) where
   G := grow₁ (b := b) (le_refl a)
   R := rectRound a b
   x := {
@@ -46,22 +47,22 @@ noncomputable def rectangle (a b : ℕ) (h : b ≤ a) (h' : a ≤ b + 1) :
     line := zL a b
     sectionOf := gauge₂ 0
     onto := fun _ => gauge₂_syn _ (by simp)
-    count := by simp [RQ, RZ]; nlinarith
+    count := by simp [Qubit, RZ]; nlinarith
     row := HZ_rowWeightLe a b
     col := HZ_colWeightLe a b
     distance := b + 1
-    area := by simp [RQ]; nlinarith
+    area := by simp [Qubit]; nlinarith
     protects := protX a b }
   z := {
     H := HX a b
     line := xL a b
     sectionOf := gauge₁ 0
     onto := fun _ => gauge₁_syn _ (by simp)
-    count := by simp [RQ, RX]; nlinarith
+    count := by simp [Qubit, RX]; nlinarith
     row := HX_rowWeightLe a b
     col := HX_colWeightLe a b
     distance := a + 1
-    area := by simp [RQ]; nlinarith
+    area := by simp [Qubit]; nlinarith
     protects := protZ a b }
   scanZ := rfl
   scanX := rfl

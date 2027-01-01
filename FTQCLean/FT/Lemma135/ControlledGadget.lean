@@ -40,7 +40,9 @@ Lemma 13.5 and its proof, Section 12.1.3, Definitions 10.10–10.12 and 10.15.
 -/
 
 open Finset Matrix QCode
-open CliffordMeasurement (ω eigProj zpowMod)
+open CliffordMeasurement (eigProj zpowMod)
+
+local notation "ω" => ZMod.stdAddChar
 open PauliFrame.CatMeasCircuit (repProd)
 
 namespace CtrlGadget

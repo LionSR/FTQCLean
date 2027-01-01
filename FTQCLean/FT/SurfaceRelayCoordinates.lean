@@ -16,6 +16,7 @@ inherited release. That extra edge is only a witness cover.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Relay
 
@@ -26,14 +27,14 @@ open Expansion.Lines (addZeros addPluses)
 
 namespace Ledger.Growth
 
-def box {a b m : ℕ} (ha : a ≤ m) (hb : b ≤ m) : RQ a b ↪ SurfaceQubit m where
+def box {a b m : ℕ} (ha : a ≤ m) (hb : b ≤ m) : Qubit a b ↪ SurfaceQubit m where
   toFun := Sum.map
     (Prod.map (Fin.castLE (Nat.succ_le_succ ha)) (Fin.castLE (Nat.succ_le_succ hb)))
     (Prod.map (Fin.castLE ha) (Fin.castLE hb))
   inj' := ((Fin.castLE_injective _).prodMap (Fin.castLE_injective _)).sumMap
     ((Fin.castLE_injective _).prodMap (Fin.castLE_injective _))
 
-theorem box_full {m : ℕ} (u : RQ m m) : box le_rfl le_rfl u = u := by cases u <;> rfl
+theorem box_full {m : ℕ} (u : Qubit m m) : box le_rfl le_rfl u = u := by cases u <;> rfl
 
 abbrev Site (K : ℕ) := SourceAddr 24 K
 
@@ -70,9 +71,9 @@ def route (f : Fin K ↪ Fin K) (e : ∀ i, P i ↪ Patches (K + 1))
     (g : ∀ i, P i ↪ Increase i.val) :=
   Contact.wire (fromSites f e) (toSites g)
 
-abbrev First (k : ℕ) := RQ (k + 2) (k + 1)
-abbrev Second (k : ℕ) := RQ (k + 2) (k + 2)
-abbrev Before (k : ℕ) := RQ (k + 1) (k + 1)
+abbrev First (k : ℕ) := Qubit (k + 2) (k + 1)
+abbrev Second (k : ℕ) := Qubit (k + 2) (k + 2)
+abbrev Before (k : ℕ) := Qubit (k + 1) (k + 1)
 
 def first (i : Fin K) : First i.val ↪ Patches (K + 1) :=
   (box (by omega) (by omega)).trans (left _ _)

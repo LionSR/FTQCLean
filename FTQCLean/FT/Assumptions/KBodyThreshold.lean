@@ -93,7 +93,7 @@ theorem norm_coverSum_le_weighted [NormOneClass A]
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (supp : J → Finset Loc) (X : J → A)
     (hX : ∀ j, ‖X j‖ ≤ 1) {ε : ℝ} (hε : 0 < ε)
     (hR : ∀ l, ∑ j with l ∈ supp j, ‖X j - 1‖ * wt ε #(supp j) ≤ 1) (S : Finset Loc) :
-    ∀ n (P Q : Finset J), Disjoint P Q → #(S \ eventFaultPath supp P) = n →
+    ∀ n (P Q : Finset J), Disjoint P Q → #(S \ P.biUnion supp) = n →
         ‖coverSum M supp (fun j => X j - 1) P Q S‖ ≤ (∏ j ∈ P, ‖X j - 1‖) * ε ^ n := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -102,7 +102,7 @@ theorem norm_coverSum_le_weighted [NormOneClass A]
   have hprod0 : 0 ≤ ∏ j ∈ P, ‖X j - 1‖ := prod_nonneg fun j _ => norm_nonneg _
   by_cases h0 : n = 0
   · subst h0
-    have hS : S ⊆ eventFaultPath supp P := sdiff_eq_empty_iff_subset.mp (card_eq_zero.mp hn)
+    have hS : S ⊆ P.biUnion supp := sdiff_eq_empty_iff_subset.mp (card_eq_zero.mp hn)
     rw [coverSum_of_subset M supp _ hPQ hS, pow_zero, mul_one]
     refine (hM _).trans ?_
     calc ∏ j, ‖(if j ∈ P then X j - 1 else if j ∈ Q then 1 else X j - 1 + 1)‖
@@ -114,38 +114,38 @@ theorem norm_coverSum_le_weighted [NormOneClass A]
           · rw [sub_add_cancel]
             exact hX j
       _ = ∏ j ∈ P, ‖X j - 1‖ := by rw [prod_ite_mem, univ_inter]
-  · obtain ⟨l, hl⟩ := card_pos.mp (by omega : 0 < #(S \ eventFaultPath supp P))
+  · obtain ⟨l, hl⟩ := card_pos.mp (by omega : 0 < #(S \ P.biUnion supp))
     rw [mem_sdiff] at hl
     rw [coverSum_split M supp _ P Q S hl.1]
     set C := coverers supp Q l
     have hCP : ∀ j ∈ C, j ∉ P := fun j hj hjP =>
-      hl.2 (mem_eventFaultPath.mpr ⟨j, hjP, (mem_filter.mp hj).2.1⟩)
+      hl.2 (mem_biUnion.mpr ⟨j, hjP, (mem_filter.mp hj).2.1⟩)
     -- for a first covering event `j`, the new number of uncovered locations
     have hterm : ∀ j ∈ C,
         ‖coverSum M supp (fun j => X j - 1) (insert j P) (Q ∪ C.filter (· < j)) S‖ ≤
           ‖X j - 1‖ * wt ε #(supp j) * ((∏ i ∈ P, ‖X i - 1‖) * ε ^ n) := by
       intro j hj
-      set n' := #(S \ eventFaultPath supp (insert j P))
+      set n' := #(S \ (insert j P).biUnion supp)
       have hlt : n' < n := by
         rw [← hn]
         refine card_lt_card ⟨sdiff_subset_sdiff subset_rfl ?_, fun h => ?_⟩
-        · rw [eventFaultPath_insert]
+        · rw [biUnion_insert]
           exact subset_union_right
-        · have hlmem : l ∈ S \ eventFaultPath supp P := mem_sdiff.mpr hl
+        · have hlmem : l ∈ S \ P.biUnion supp := mem_sdiff.mpr hl
           have := mem_sdiff.mp (h hlmem)
           refine this.2 ?_
-          rw [eventFaultPath_insert]
+          rw [biUnion_insert]
           exact mem_union_left _ (mem_filter.mp hj).2.1
       have hcard : n ≤ n' + #(supp j) := by
         rw [← hn]
-        calc #(S \ eventFaultPath supp P)
-            ≤ #((S \ eventFaultPath supp (insert j P)) ∪ supp j) := by
+        calc #(S \ P.biUnion supp)
+            ≤ #((S \ (insert j P).biUnion supp) ∪ supp j) := by
               refine card_le_card fun i hi => ?_
               rw [mem_sdiff] at hi
               by_cases hij : i ∈ supp j
               · exact mem_union_right _ hij
               · refine mem_union_left _ (mem_sdiff.mpr ⟨hi.1, fun h => ?_⟩)
-                rw [eventFaultPath_insert] at h
+                rw [biUnion_insert] at h
                 rcases mem_union.mp h with h | h
                 · exact hij h
                 · exact hi.2 h
@@ -194,7 +194,7 @@ theorem isLocallyBounded_coverWeight_weighted [Fintype Loc] [NormOneClass A]
   intro S
   rw [sum_superset_coverWeight, prod_const]
   have h := norm_coverSum_le_weighted M hM supp X hX hε hR S #S ∅ ∅ (disjoint_empty_left _)
-    (by simp [eventFaultPath])
+    (by simp)
   rwa [prod_empty, one_mul] at h
 
 /-- **Terms with `k` qubits**, with a bound `W k` on the weight of an event of `k` qubits. If

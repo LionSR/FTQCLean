@@ -24,7 +24,6 @@ open scoped Kronecker
 namespace FTQCLean.AharonovBenOr.FactoryResourceClock
 
 open PreparedFactory
-open ElementaryReplacement (coordinates)
 open AddressedFaultSupport (eval eval_append)
 open AddressedOnsiteClock (run run_eq)
 open ZeroLabelEncoder (encode schedule)
@@ -123,7 +122,7 @@ private theorem seed_wait (e : Fin d ↪ I) (pre post : List I)
 /-- Sites that really exist after the designated number of dit
 initializers. Fresh sites outside this set are absent. -/
 @[irreducible]
-noncomputable def live (n : ℕ) : Finset I := ((coordinates I).take n).toFinset
+noncomputable def live (n : ℕ) : Finset I := ((Fintype.univList I).take n).toFinset
 
 abbrev Partial (n : ℕ) := {i : I // i ∈ live n} → ZMod p
 
@@ -137,7 +136,7 @@ private theorem extendBlank_apply (n : ℕ) (x : Partial (I := I) p n) (i : I) :
 /-- The physical cut in one block, including partially allocated
 initializers. Order within each stage is the corresponding native list. -/
 inductive Cut (e : Fin d ↪ I) (gs : List (FeedbackGate I p)) where
-  | allocate (n : Fin ((coordinates I).length + 1))
+  | allocate (n : Fin ((Fintype.univList I).length + 1))
   | seed (n : Fin ((seedSites e).length + 1))
   | fill (n : Fin (gs.length + 1))
 
@@ -245,7 +244,7 @@ private theorem extendBlank_update_zero (n : ℕ) (s : {i : I // i ∈ live n}) 
 /-- A wait on an allocated dit has the same full output column as
 applying that operator at the start of the seed layer. -/
 theorem Cut.allocate_wait_eq {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
-    (n : Fin ((coordinates I).length + 1)) (s : I) (h : s ∈ live n.val) (K : DitOp) :
+    (n : Fin ((Fintype.univList I).length + 1)) (s : I) (h : s ∈ live n.val) (K : DitOp) :
     (Cut.allocate (p := p) (e := e) (gs := gs) n).waitColumn p s h K =
       (Cut.seed (p := p) (e := e) (gs := gs) 0).waitColumn p s trivial K := by
   let M : WordOp := eval (gs.map FeedbackGate.addressed) * (FifthPreparation.seedFourier p e).op
@@ -397,7 +396,7 @@ theorem Cut.resolve (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i �
 /-- A native active occurrence. Each layer index is bounded by the
 actual initializer, seed, or fill list. -/
 inductive Tick (e : Fin d ↪ I) (gs : List (FeedbackGate I p)) where
-  | allocate (n : Fin (coordinates I).length)
+  | allocate (n : Fin (Fintype.univList I).length)
   | seed (n : Fin (seedSites e).length)
   | fill (n : Fin gs.length)
 
@@ -409,16 +408,16 @@ def Tick.cut {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} : Tick p e gs → 
 
 def Tick.touches {e : Fin d ↪ I} {gs : List (FeedbackGate I p)} :
     Tick p e gs → I → Prop
-  | .allocate t, i => i = (coordinates I)[t.val]
+  | .allocate t, i => i = (Fintype.univList I)[t.val]
   | .seed t, i => i = (seedSites e)[t.val]
   | .fill t, i => i ∈ gs[t.val].addressed.ports
 
 /-- The current initializer is the unique site added to the live prefix. -/
-theorem mem_live_succ_and_ne_iff (n : Fin (coordinates I).length) (s : I) :
-    s ∈ live (n.val + 1) ∧ s ≠ (coordinates I)[n.val] ↔ s ∈ live n.val := by
+theorem mem_live_succ_and_ne_iff (n : Fin (Fintype.univList I).length) (s : I) :
+    s ∈ live (n.val + 1) ∧ s ≠ (Fintype.univList I)[n.val] ↔ s ∈ live n.val := by
   have ht := List.take_succ_eq_append_getElem n.isLt
-  have hn : (coordinates I).Nodup := Finset.nodup_toList _
-  have hp := hn.sublist ((coordinates I).take_sublist (n.val + 1))
+  have hn : (Fintype.univList I).Nodup := Finset.nodup_toList _
+  have hp := hn.sublist ((Fintype.univList I).take_sublist (n.val + 1))
   rw [ht] at hp
   have hdisj := (List.nodup_append.mp hp).2.2
   unfold live
@@ -429,7 +428,7 @@ theorem mem_live_succ_and_ne_iff (n : Fin (coordinates I).length) (s : I) :
 /-- During an initializer tick, the idle sites are exactly the
 previously allocated sites. The new site is the active port. -/
 theorem Tick.allocation_idle_iff {e : Fin d ↪ I} {gs : List (FeedbackGate I p)}
-    (n : Fin (coordinates I).length) (s : I) :
+    (n : Fin (Fintype.univList I).length) (s : I) :
     let t := Tick.allocate (p := p) (e := e) (gs := gs) n
     (t.cut p).Live p s ∧ ¬ t.touches p s ↔ s ∈ live n.val :=
   mem_live_succ_and_ne_iff n s

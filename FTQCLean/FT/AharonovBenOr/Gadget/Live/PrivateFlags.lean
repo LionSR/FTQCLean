@@ -36,8 +36,6 @@ variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
 
 variable (p : ℕ) [Fact p.Prime]
 
-abbrev Raw (I : Type) (p : ℕ) := I → DitWord I p
-
 abbrev Lane (I : Type) (p : ℕ) [Fintype I] [NeZero p] := CompilerSite I p → ZMod p
 
 abbrev Bank (I : Type) (p : ℕ) [Fintype I] [NeZero p] := I → Lane I p
@@ -282,7 +280,10 @@ def splitFlags : Bank I p ≃ SpareBank I p × DitWord I p where
     · funext j
       simp [flags]
 
-abbrev LiveData (R I : Type) (p : ℕ) := (R × DitWord I p) × DitWord I p
+/-- The live registers of a factory gadget: the spectators `R` and the output word, and the input
+word. -/
+abbrev _root_.FTQCLean.AharonovBenOr.LiveData (R I : Type) (p : ℕ) :=
+    (R × DitWord I p) × DitWord I p
 
 abbrev ControlInput (R I : Type) (p : ℕ) := Input (LiveData R I p) I p
 

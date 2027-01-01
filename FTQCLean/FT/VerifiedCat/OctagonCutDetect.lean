@@ -136,9 +136,9 @@ theorem prod_cornerSq (hk : 1 ≤ k) (f : Qubit k ⊕ Fin (octNB k) → ℂ) :
 
 /-- The cut indicator on the square `(1, 0)`: `0` on its bottom side, `1` on the others. -/
 theorem cutInd_corner (hk : 1 ≤ k) (m n : Bool) :
-    cutInd (cutSet k) (Sum.inl (Sum.inr (cornerCell hk, m, n))) =
+    F2.indicator (cutSet k) (Sum.inl (Sum.inr (cornerCell hk, m, n))) =
       if m = false ∧ n = false then 0 else 1 := by
-  simp only [cutInd, mem_cutSet]
+  simp only [F2.indicator, mem_cutSet]
   cases m <;> cases n <;> simp [octPos, cornerCell]
 
 variable (D : Finset (Qubit k))
@@ -161,9 +161,10 @@ theorem comb_cut_detected (hk : 1 ≤ k) (R : ℕ) :
       ∃ a : ((Qubit k ⊕ Fin (octNB k)) ⊕ (Fin R × Fin (combTmpl k).P) → F2) → ℂ, a 0 ≠ 0 ∧
         (∀ v m, slice (K *ᵥ input v) m = a m •
           (prodOn (gSupp Finset.univ) (fun q => Sum.elim (patGate D) (fun _ => 1) q *
-              xpow (cutInd (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v +
+              xpow (F2.indicator (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v +
             prodOn (gSupp Finset.univ) (fun q => Sum.elim (patGate D) (fun _ => 1) q *
-              xpow (1 + cutInd (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v)) ∧
+              xpow (1 + F2.indicator (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v))
+                  ∧
         ∀ v, zs (cornerSq hk) *ᵥ v = v → ∀ m,
           zs (cornerSq hk) *ᵥ slice (K *ᵥ input v) m = -slice (K *ᵥ input v) m := by
   obtain ⟨K, hK, a, ha, hs⟩ := comb_cut hk D R
@@ -176,12 +177,12 @@ theorem comb_cut_detected (hk : 1 ≤ k) (R : ℕ) :
   have hW' := fun q => (combW_zMat D q).2
   have h2 : (1 : F2) + 1 = 0 := rfl
   have e0 := zs_mul_prodOn (cornerSq hk) (gSupp Finset.univ) _ hW hW'
-    (fun q => cutInd (cutSet k) q)
+    (fun q => F2.indicator (cutSet k) q)
   have e1 := zs_mul_prodOn (cornerSq hk) (gSupp Finset.univ) _ hW hW'
-    (fun q => 1 + cutInd (cutSet k) q)
+    (fun q => 1 + F2.indicator (cutSet k) q)
   rw [hsub, prod_cornerSq] at e0 e1
   simp only [cutInd_corner, Fintype.prod_bool] at e0 e1
-  norm_num [h2, ZMod.val_one] at e0 e1
+  norm_num [h2, ZMod.val_one, -F2.indicator_apply] at e0 e1
   rw [hs, Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, e0, e1,
     Matrix.neg_mulVec, Matrix.neg_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hv,
     ← neg_add, smul_neg]

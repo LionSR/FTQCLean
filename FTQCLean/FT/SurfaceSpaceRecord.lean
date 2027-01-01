@@ -17,6 +17,8 @@ open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
 
+open Relay (Supplies)
+
 open Logical Initialization
 open Memory.Extraction (Stamp)
 open Relay.Ledger (restrict)
@@ -42,10 +44,10 @@ namespace Bench
 
 open Relay (Packet)
 
-variable {m : ℕ} (S : Retry → Panel m) (C : Retry → Label → Draw (Packet m))
+variable {m : ℕ} (S : Retry → Panel m) (C : Retry → QRM15Point → Draw (Packet m))
     (v : (retry S C).Tape)
 
-noncomputable def childTape (c : Retry) (u : Label) : (C c u).Tape :=
+noncomputable def childTape (c : Retry) (u : QRM15Point) : (C c u).Tape :=
   ((v c).1 u).1
 
 noncomputable def supplies (c : Retry) : Supplies m :=

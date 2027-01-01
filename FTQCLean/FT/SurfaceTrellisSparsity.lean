@@ -20,11 +20,12 @@ does not use this event or pay for it.
 -/
 
 open Finset Matrix SurfaceComputation
+open HGP.OpenPatch (Qubit)
 
 namespace LatticeSurgery.Seam.Parallel.Initialization
 
 open FrameDem Window
-open ToggleLaw (indicator)
+open SignedNoise (ind)
 
 namespace Patch
 
@@ -35,7 +36,7 @@ open Column (noise addresses full)
 
 noncomputable def sparseMass (b : ℕ) (p : ℝ) :=
   ∑ S : Finset B.Location,
-    faultWeight (fun _ => p) S * indicator (¬B.overflow plus b (noise B S))
+    faultWeight (fun _ => p) S * SignedNoise.ind (¬B.overflow plus b (noise B S))
 
 variable {p : ℝ} {b : ℕ}
 
@@ -51,8 +52,8 @@ theorem sparse_bound (hp : 0 ≤ p) (hu : p ≤ 1 / 2) (hw : b + 1 ≤ Fintype.c
       intro c _ hit
       exact good (.inl ((Detector.dense B.x.H (!plus) c hw (B.R.xHistory (noise B S)) hit).weaken
         (Nat.le_succ b)))
-    rw [ToggleLaw.yes good, ToggleLaw.yes q]
-  rw [ToggleLaw.no good]
+    rw [SignedNoise.ind_true good, SignedNoise.ind_true q]
+  rw [SignedNoise.ind_false good]
   exact (ToggleLaw.unit _).1
 
 open Filter SurfaceGrowth
@@ -73,7 +74,7 @@ theorem sparse_limit (hp : 0 < p) (hu : p ≤ 1 / 2) (b : ℕ) (plus : Bool) :
       (faultWeight_nonneg (fun _ => hp.le) (fun _ => u) S) (ToggleLaw.unit _).1
   filter_upwards [eventually_ge_atTop b] with m hm
   refine sparse_bound (square m) plus hp.le hu ?_
-  simp only [RQ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  simp only [Qubit, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
   nlinarith
 
 end Patch

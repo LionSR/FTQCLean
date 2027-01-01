@@ -297,12 +297,6 @@ end CSSStateVec
 
 open CSSStateVec Noiseless
 
-/-- A unitary matrix preserves the squared norm of a vector. -/
-theorem nsq_unitary_mulVec {n : Type} [Fintype n] [DecidableEq n] {U : Matrix n n ℂ}
-    (hU : U ∈ Matrix.unitaryGroup n ℂ) (v : n → ℂ) : nsq (U *ᵥ v) = nsq v := by
-  rw [nsq_mulVec, ← Matrix.star_eq_conjTranspose, Matrix.mem_unitaryGroup_iff'.1 hU, one_mulVec,
-    nsq_eq_re]
-
 variable {R : Type} [Fintype R] [DecidableEq R]
 
 open scoped Classical in
@@ -327,18 +321,18 @@ theorem cssState_prepares (V : LinearCode F2 R) : (cssState V).Prepares 0 (CSSIn
     have hj : ∀ (x : R → F2) (c : OutRest (cssState V).out → F2),
         outJoin (cssState V).out x c = x := fun x c => funext fun q => outJoin_out x c q
     simp only [outTrace, hj, Fintype.sum_unique]
-  rw [hP, one_mulVec, Frag.recLaw_eq_nsq, htr]
+  rw [hP, one_mulVec, Frag.recLaw_eq_vecNormSq, htr]
   by_cases hs : s = 0
   · subst hs
     obtain ⟨κ, hκ⟩ := locOp_ofOps_mulVec (PivotBasis.nonempty V).some
     have hψ : ∀ u : R → F2,
         ((cssState V).circ.frag.locOp 0 *ᵥ Pi.single 0 1) u = if u ∈ V then κ else 0 :=
       fun u => congrFun hκ u
-    have hn : nsq ((cssState V).circ.frag.locOp 0 *ᵥ Pi.single 0 1) = 1 := by
-      rw [nsq_unitary_mulVec (locOp_zero_mem _ (cssState_op_not_isMeas V))]
-      simp [nsq, Pi.single_apply]
+    have hn : vecNormSq ((cssState V).circ.frag.locOp 0 *ᵥ Pi.single 0 1) = 1 := by
+      rw [vecNormSq_mulVec_of_mem_unitaryGroup (locOp_zero_mem _ (cssState_op_not_isMeas V))]
+      simp [vecNormSq, Pi.single_apply]
     have hn' : ∑ u : R → F2, Complex.normSq (if u ∈ V then κ else 0) = 1 := by
-      rw [← hn, nsq]
+      rw [← hn, vecNormSq]
       exact sum_congr rfl fun u _ => by rw [hψ u]
     have hk : κ * star κ * (Nat.card V : ℂ) = 1 := by
       have h := congrArg (fun x : ℝ => (x : ℂ)) hn'
@@ -353,7 +347,7 @@ theorem cssState_prepares (V : LinearCode F2 R) : (cssState V).Prepares 0 (CSSIn
     split_ifs <;> simp_all
   · rw [locOp_eq_zero_of_ne _ (cssState_op_not_isMeas V) hs, zero_mulVec]
     ext u v
-    simp only [vecMulVec_apply, Pi.zero_apply, star_zero, mul_zero, nsq, Complex.normSq_zero,
+    simp only [vecMulVec_apply, Pi.zero_apply, star_zero, mul_zero, vecNormSq, Complex.normSq_zero,
       sum_const_zero, Complex.ofReal_zero, zero_smul]
     rfl
 

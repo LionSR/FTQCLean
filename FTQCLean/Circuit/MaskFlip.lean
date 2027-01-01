@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.Dem
 import FTQCLean.Cert.Checker
+import FTQCLean.ForMathlib.NumberTheory.Elementary
 
 /-!
 # Fault propagation through a flat circuit computed on bit masks
@@ -327,9 +328,6 @@ def optPauli (q : Fin n) : Option SinglePauliType → Pauli (Fin n)
 def optMask (q : Fin n) : Option SinglePauliType → ℕ × ℕ
   | none => (0, 0)
   | some τ => spMask q τ
-
-/-- The componentwise exclusive or of two pairs of masks (the product of Pauli operators). -/
-def xorMask (s s' : ℕ × ℕ) : ℕ × ℕ := (s.1 ^^^ s'.1, s.2 ^^^ s'.2)
 
 theorem toSymp_optPauli (q : Fin n) (a : Option SinglePauliType) :
     (optPauli q a).toSymp = sympOf n (optMask q a) := by

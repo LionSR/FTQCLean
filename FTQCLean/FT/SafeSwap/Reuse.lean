@@ -354,14 +354,19 @@ theorem mulVec_slice_of_reset {c : W → Q} (hc : ∀ w, π (c w) = w) {q : Q} (
         by_cases hb : b = o
         · subst hb
           refine Submodule.subset_span (Or.inr ⟨(0 : F2), ho, ?_⟩)
-          change _ = place1 q (ket0bra 0)
+          change _ = place1 q (Matrix.single (0 : F2) (0 : F2) (1 : ℂ))
+          have hk := Matrix.single_zero_one_apply
           congr 1
           ext a a'
-          simp only [ket0bra, Matrix.of_apply, and_true, ← ite_and]
-          exact if_congr and_comm rfl rfl
+          rw [hk]
+          simp only [Matrix.of_apply]
+          split_ifs <;> simp_all
         · refine hzero _ ?_
           ext a a'
-          simp [ket0bra, hb]
+          have h0 : Matrix.single (0 : F2) (o : F2) (1 : ℂ) a b = 0 :=
+            Matrix.single_apply_of_col_ne _ _ (Ne.symm hb) _
+          simp only [of_apply, Matrix.zero_apply, ite_eq_right_iff]
+          exact fun _ => h0
       · refine key _ fun b => ?_
         by_cases hb : b = o
         · subst hb

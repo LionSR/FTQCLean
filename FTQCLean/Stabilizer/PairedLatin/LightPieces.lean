@@ -63,7 +63,8 @@ theorem cuts_star (t : Trio V) : (star t).cuts = ![{t.1}, leaves t, whole t] := 
   funext i
   fin_cases i <;> simp [star, cuts, whole]
 
-@[simp] theorem wedge_empty (s : Finset V) (j k : V) : wedge s ∅ j k = 0 := by simp [wedge, bit]
+@[simp] theorem wedge_empty (s : Finset V) (j k : V) : wedge s ∅ j k = 0 := by
+    simp [wedge, F2.indicator]
 
 theorem edge_sign (e : V × V) (j k : V) : (singleEdge e).sign j k = edgeSign j k e := by
   simp [singleEdge, sign, edgeSign]
@@ -78,8 +79,8 @@ theorem triangle_sign (t : Trio V) (j k : V) :
 theorem star_sign (t : Trio V) (h : #(leaves t) = 2) (j k : V) :
     (star t).sign j k = ∑ i, edgeSign j k (ray t i) := by
   have hh : t.2.1 ≠ t.2.2 := by intro he; simp [leaves, ends, he] at h
-  have he : bit (leaves t) = bit {t.2.1} + bit {t.2.2} := by
-    rw [bit_add (by simp [hh])]
+  have he : F2.indicator (leaves t) = F2.indicator {t.2.1} + F2.indicator {t.2.2} := by
+    rw [F2.indicator_add_of_disjoint (by simp [hh])]
     simp [leaves, ends]
   rw [Fintype.sum_bool]
   simp only [sign, star, wedge_empty, add_zero, edgeSign, ray, Bool.false_eq_true, ↓reduceIte]

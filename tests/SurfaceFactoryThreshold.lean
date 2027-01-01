@@ -51,12 +51,12 @@ example (c : Retry) (a : ActiveAddr) (i : Fin 3) :
   exact Layout.node_disjoint id (Raw.values id marks) (r := 0) e c fun h =>
     Fin.succ_ne_zero i (congrArg Prod.snd (Sum.inl.inj h.symm))
 
-example (u : Label) : 34 ≤ Hold.delay u ∧ Hold.delay u ≤ 1070 := Hold.delay_bounds u
+example (u : QRM15Point) : 34 ≤ Hold.delay u ∧ Hold.delay u ≤ 1070 := Hold.delay_bounds u
 
-example {u v : Label} (ne : u ≠ v) (i : Fin (Hold.delay u)) (j : Fin (Hold.delay v)) :
+example {u v : QRM15Point} (ne : u ≠ v) (i : Fin (Hold.delay u)) (j : Fin (Hold.delay v)) :
     Hold.address u i ≠ Hold.address v j := Hold.separate ne i j
 
-example {m : ℕ} (D : Addr → Device m) {s : Label → Option (Patch m)} {u : Label}
+example {m : ℕ} (D : Addr → Device m) {s : QRM15Point → Option (Patch m)} {u : QRM15Point}
     (lost : s u = none) (z : (Hold.check D s).Tape) :
     (Hold.check D s).value z = none ∧ (Hold.check D s).weight z =
       (candidate D (fun v => (s v).getD (resetZero m))).weight z :=
@@ -65,8 +65,8 @@ example {m : ℕ} (D : Addr → Device m) {s : Label → Option (Patch m)} {u : 
 -- On the actual joint trial records, an erased child rejects the
 -- corresponding attempt and needs a failed port from its own waiting interval.
 example {Ω A : Type} {path : Ω → Finset A} {K r : ℕ} {N₀ : ℝ}
-    (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
-    (c : Retry) (u : Label) (t : Draw.Observed (Plant.records D C))
+    (D : Retry → Node path (K + 1)) (C : Retry → QRM15Point → Plant path N₀ K r)
+    (c : Retry) (u : QRM15Point) (t : Draw.Observed (Plant.records D C))
     (lost : Plant.Lost D C c u t) :
     Plant.Reject D C c t ∧
       ∃ i, (D c (Hold.address u i)).Bad (Draw.seed (Plant.records D C) t) :=
@@ -83,7 +83,7 @@ private theorem physical_bound {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10)
       IsProbDist (program.law ψ) ∧
       statDist (Raw.output program selectSite id marks w ψ) (program.law ψ) ≤
         48 * (cost p 3 + factoryBound 15 3 3 (injWeight 10 p) (21774 * cost p 3) 1) := by
-  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  have law : fiberWeight id w = w := by funext Φ; simp [fiberWeight, sum_filter]
   obtain ⟨hs, hg, -⟩ := below (by norm_num : (0 : ℝ) ≤ 10) hp small
   have h := Factory.output_bound hp hs hg noise.nonneg (by rwa [law])
     program selectSite (Layout.grid id (Raw.values id marks)) unit
@@ -122,7 +122,7 @@ example {p ε : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10) (hε : 0 < ε) (he :
   obtain ⟨K, r, _, _, bound⟩ := result 144 ε (by decide) hε he
   refine ⟨K, r, ?_⟩
   intro L w noise ψ unit
-  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  have law : fiberWeight id w = w := by funext Φ; simp [fiberWeight, sum_filter]
   have h := (bound (Ω := Finset (Sweep.Locations K r 2 6 1))
     (by decide : 0 < 2) program selectSite (by decide)).2
   exact (h id L w noise.nonneg (by rwa [law]) ψ unit).2.2
@@ -139,7 +139,7 @@ private noncomputable def grid : Grid (id : Seed → Finset Loc) 10 1 1 48 1 :=
 open scoped Classical in
 example (i : Fin 48) :
     ∃ (D : Retry → Node (id : Seed → Finset Loc) 2)
-      (C : Retry → Label → Plant (id : Seed → Finset Loc) 10 1 0)
+      (C : Retry → QRM15Point → Plant (id : Seed → Finset Loc) 10 1 0)
       (q : Grid.Observation grid → Plant.Observation D C),
       (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧
       ∀ t, ¬ ZeroBranch (Plant.rounds D C) (q t) ∧
@@ -153,11 +153,11 @@ example (i : Fin 48) :
 
 open scoped Classical in
 example (w : Seed → ℝ) :
-    pathLaw (Grid.pathAt grid) (Draw.weightAt (Grid.reports grid) w) = w := by
-  rw [show pathLaw (Grid.pathAt grid) (Draw.weightAt (Grid.reports grid) w) = pathLaw id w
+    fiberWeight (Grid.pathAt grid) (Draw.weightAt (Grid.reports grid) w) = w := by
+  rw [show fiberWeight (Grid.pathAt grid) (Draw.weightAt (Grid.reports grid) w) = fiberWeight id w
     from Draw.path_eq (Grid.reports grid) id w]
   funext Φ
-  simp [pathLaw, sum_filter]
+  simp [fiberWeight, sum_filter]
 
 open scoped Classical in
 example (w : Seed → ℝ) (ψ : State 2) :
@@ -169,7 +169,7 @@ example {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10)
     {w : Seed → ℝ} (noise : IsLocalStochastic w (fun _ => p)) (i : Fin 48) :
     ∑ t with Grid.status grid i 0 t ≠ .good, Draw.weightAt (Grid.reports grid) w t ≤
       factoryBound 15 3 3 (injWeight 10 p) (21774 * cost p 3) 1 := by
-  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  have law : fiberWeight id w = w := by funext Φ; simp [fiberWeight, sum_filter]
   obtain ⟨hs, hg, -⟩ := below (by norm_num : (0 : ℝ) ≤ 10) hp small
   exact Grid.prob_not_good grid i 0 hp hs hg noise.nonneg (by rwa [law])
 
@@ -204,9 +204,9 @@ example :
     have h : IsLocalStochastic (faultWeight p) p :=
       isLocalStochastic_faultWeight (fun _ => by unfold p; norm_num)
         (fun _ => by unfold p; norm_num)
-    have law : pathLaw id (faultWeight p) = faultWeight p := by
+    have law : fiberWeight id (faultWeight p) = faultWeight p := by
       funext Φ
-      simp [pathLaw, sum_filter]
+      simp [fiberWeight, sum_filter]
     have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
       simp [mass, Logical.ket, Pi.single_apply]
     rw [Sweep.onDemand_eq]
@@ -242,9 +242,9 @@ example :
     have h : IsLocalStochastic (faultWeight p) p :=
       isLocalStochastic_faultWeight (fun _ => by unfold p; norm_num)
         (fun _ => by unfold p; norm_num)
-    have law : pathLaw id (faultWeight p) = faultWeight p := by
+    have law : fiberWeight id (faultWeight p) = faultWeight p := by
       funext Φ
-      simp [pathLaw, sum_filter]
+      simp [fiberWeight, sum_filter]
     have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
       simp [mass, Logical.ket, Pi.single_apply]
     exact (bound program id L _ p h.nonneg (by rwa [law]) (fun _ => le_rfl) _ unit).2.2
@@ -310,7 +310,7 @@ end RawIdleRegression
 example : Timing.ticks 1 1 = 1154 ∧ Sweep.Latency.steps 2 (Timing.ticks 1 1) 6 = 110928 :=
   by decide
 
-example (u : Label) : ∃ l r : List Timing.Slot,
+example (u : QRM15Point) : ∃ l r : List Timing.Slot,
     Timing.schedule = l ++ (Timing.loadPort u, some u) :: r ∧ l.length + 1 = Hold.delay u :=
   Timing.release_at u
 
@@ -384,10 +384,10 @@ example (w : Finset Table → ℝ) (ψ : State 2) :
 
 open scoped Classical in
 example (w : Finset Table → ℝ) :
-    pathLaw (id ∘ Draw.seed (reports id L)) (Draw.weightAt (reports id L) w) = w := by
+    fiberWeight (id ∘ Draw.seed (reports id L)) (Draw.weightAt (reports id L) w) = w := by
   rw [Draw.path_eq]
   funext Φ
-  simp [pathLaw, sum_filter]
+  simp [fiberWeight, sum_filter]
 
 open scoped Classical in
 example (i : Fin 110928) (t : Observation id L) :
@@ -403,7 +403,7 @@ example (j : Fin 48) (t : Observation id L) (h : status id L j t = .reject) :
 open scoped Classical in
 example (j : Fin 48) :
     ∃ (D : Retry → Node (id : Finset Table → Finset Table) 2)
-      (C : Retry → Label → Plant (id : Finset Table → Finset Table) 25 1 0)
+      (C : Retry → QRM15Point → Plant (id : Finset Table → Finset Table) 25 1 0)
       (q : Observation id L → Plant.Observation D C),
       (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧
       ∀ t, ¬ ZeroBranch (Plant.rounds D C) (q t) ∧
@@ -420,7 +420,7 @@ example {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 25) {w : Finset Table → �
     (noise : IsLocalStochastic w (fun _ => p)) (j : Fin 48) :
     ∑ t with status id L j t ≠ .good, Draw.weightAt (reports id L) w t ≤
       factoryBound 15 3 3 (injWeight 25 p) (21774 * cost p 3) 1 := by
-  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  have law : fiberWeight id w = w := by funext Φ; simp [fiberWeight, sum_filter]
   exact prob_not_good id L j hp small noise.nonneg (by rwa [law])
 
 end Recorded
@@ -451,9 +451,9 @@ example :
     have h : IsLocalStochastic (faultWeight p) p :=
       isLocalStochastic_faultWeight (fun _ => by unfold p; norm_num)
         (fun _ => by unfold p; norm_num)
-    have law : pathLaw id (faultWeight p) = faultWeight p := by
+    have law : fiberWeight id (faultWeight p) = faultWeight p := by
       funext Φ
-      simp [pathLaw, sum_filter]
+      simp [fiberWeight, sum_filter]
     have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
       simp [mass, Logical.ket, Pi.single_apply]
     exact ((bound program id L).2 _ p h.nonneg (by rwa [law]) (fun _ => le_rfl) _ unit).2.2

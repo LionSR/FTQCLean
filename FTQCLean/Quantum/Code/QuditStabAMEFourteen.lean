@@ -40,19 +40,11 @@ open Finset Matrix Module
 
 namespace QuditStabAME
 
+open QCode (det2 det3)
+
 /-! ### Unitary complementary-minor `7 × 7` circulant MDS criterion -/
 
 section Circ7UnitaryMDS
-
-/-- Explicit `2 × 2` determinant over any commutative ring. -/
-def det2L {R : Type*} [CommRing R] (a b c d : R) : R :=
-  a * d - b * c
-
-/-- Explicit `3 × 3` determinant over any commutative ring. -/
-def det3L {R : Type*} [CommRing R] (a₀₀ a₀₁ a₀₂ a₁₀ a₁₁ a₁₂ a₂₀ a₂₁ a₂₂ : R) : R :=
-  a₀₀ * (a₁₁ * a₂₂ - a₁₂ * a₂₁) -
-  a₀₁ * (a₁₀ * a₂₂ - a₁₂ * a₂₀) +
-  a₀₂ * (a₁₀ * a₂₁ - a₁₁ * a₂₀)
 
 /-- If a `7 × 7` circulant matrix `M i j = row (j - i)` over an integral domain `L` has all
 `1 × 1`, `2 × 2`, and `3 × 3` submatrices containing row `0` invertible, then no nonzero vector
@@ -73,10 +65,10 @@ private theorem circ7_no_small_transpose_kernel {L : Type*} [CommRing L] [IsDoma
     (row : Fin 7 → L)
     (h1 : ∀ c₀ : Fin 7, row c₀ ≠ 0)
     (h2 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
+      det2 (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
     (h3 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row c₀) (row c₁) (row c₂)
+        det3 (row c₀) (row c₁) (row c₂)
           (row (c₀ - i₁)) (row (c₁ - i₁)) (row (c₂ - i₁))
           (row (c₀ - i₂)) (row (c₁ - i₂)) (row (c₂ - i₂)) ≠ 0)
     (u : Fin 7 → L) (hu0 : u ≠ 0)
@@ -167,8 +159,8 @@ private theorem circ7_no_small_transpose_kernel {L : Type*} [CommRing L] [IsDoma
     have eq0 := hsum_S c₀ (orderEmbOfFin_mem C _ ⟨0, by omega⟩)
     have eq1 := hsum_S c₁ (orderEmbOfFin_mem C _ ⟨1, by omega⟩)
     rw [hS2, sum_pair hi1_pos.ne, sub_zero] at eq0 eq1
-    have hD : det2L (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) * u' 0 = 0 := by
-      dsimp only [det2L]; linear_combination row (c₁ - i₁) * eq0 - row (c₀ - i₁) * eq1
+    have hD : det2 (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) * u' 0 = 0 := by
+      dsimp only [det2]; linear_combination row (c₁ - i₁) * eq0 - row (c₀ - i₁) * eq1
     exact (mul_eq_zero.1 hD).elim (h2 i₁ hi1_pos c₀ c₁ hc01) hu'0
   · -- `r = 3`
     let eS := S.orderEmbOfFin hr
@@ -204,10 +196,10 @@ private theorem circ7_no_small_transpose_kernel {L : Type*} [CommRing L] [IsDoma
     have hnot0 : (0 : Fin 7) ∉ ({i₁, i₂} : Finset (Fin 7)) := by
       simp [hi1_pos.ne, (hi1_pos.trans hi12).ne]
     rw [hS3, sum_insert hnot0, sum_pair hi12.ne, sub_zero] at eq0 eq1 eq2
-    have hD : det3L (row c₀) (row c₁) (row c₂)
+    have hD : det3 (row c₀) (row c₁) (row c₂)
         (row (c₀ - i₁)) (row (c₁ - i₁)) (row (c₂ - i₁))
         (row (c₀ - i₂)) (row (c₁ - i₂)) (row (c₂ - i₂)) * u' 0 = 0 := by
-      dsimp only [det3L]
+      dsimp only [det3]
       linear_combination
         (row (c₁ - i₁) * row (c₂ - i₂) - row (c₂ - i₁) * row (c₁ - i₂)) * eq0 -
         (row (c₀ - i₁) * row (c₂ - i₂) - row (c₂ - i₁) * row (c₀ - i₂)) * eq1 +
@@ -223,10 +215,10 @@ private theorem circ7_no_small_mulVec_kernel {L : Type*} [CommRing L] [IsDomain 
     (row : Fin 7 → L)
     (h1 : ∀ c₀ : Fin 7, row c₀ ≠ 0)
     (h2 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
+      det2 (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
     (h3 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row c₀) (row c₁) (row c₂)
+        det3 (row c₀) (row c₁) (row c₂)
           (row (c₀ - i₁)) (row (c₁ - i₁)) (row (c₂ - i₁))
           (row (c₀ - i₂)) (row (c₁ - i₂)) (row (c₂ - i₂)) ≠ 0)
     (z : Fin 7 → L) (hz0 : z ≠ 0)
@@ -329,8 +321,8 @@ private theorem circ7_no_small_mulVec_kernel {L : Type*} [CommRing L] [IsDomain 
     have eq1 := hsum_C i₁ (orderEmbOfFin_mem R _ ⟨1, by omega⟩)
     rw [hC2, sum_pair hc01.ne, sub_zero, sub_zero] at eq0
     rw [hC2, sum_pair hc01.ne] at eq1
-    have hD : det2L (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) * z' c₀ = 0 := by
-      dsimp only [det2L]; linear_combination row (c₁ - i₁) * eq0 - row c₁ * eq1
+    have hD : det2 (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) * z' c₀ = 0 := by
+      dsimp only [det2]; linear_combination row (c₁ - i₁) * eq0 - row c₁ * eq1
     exact (mul_eq_zero.1 hD).elim (h2 i₁ hi1_pos c₀ c₁ hc01) hc₀_ne
   · -- `r = 3`
     let eR := R.orderEmbOfFin (by omega : R.card = 3)
@@ -368,10 +360,10 @@ private theorem circ7_no_small_mulVec_kernel {L : Type*} [CommRing L] [IsDomain 
     have eq2 := hsum_C i₂ (orderEmbOfFin_mem R _ ⟨2, by omega⟩)
     rw [hC3, sum_insert hnot0, sum_pair hc12.ne, sub_zero, sub_zero, sub_zero] at eq0
     rw [hC3, sum_insert hnot0, sum_pair hc12.ne] at eq1 eq2
-    have hD : det3L (row c₀) (row c₁) (row c₂)
+    have hD : det3 (row c₀) (row c₁) (row c₂)
         (row (c₀ - i₁)) (row (c₁ - i₁)) (row (c₂ - i₁))
         (row (c₀ - i₂)) (row (c₁ - i₂)) (row (c₂ - i₂)) * z' c₀ = 0 := by
-      dsimp only [det3L]
+      dsimp only [det3]
       linear_combination
         (row (c₁ - i₁) * row (c₂ - i₂) - row (c₂ - i₁) * row (c₁ - i₂)) * eq0 -
         (row c₁ * row (c₂ - i₂) - row c₂ * row (c₁ - i₂)) * eq1 +
@@ -394,10 +386,10 @@ theorem circ7_weight_ge_eight_of_unitary_halfDet {L : Type*} [CommRing L] [IsDom
     (hunit : ∀ i j : Fin 7, ∑ l : Fin 7, row (l - i) * conj (row (l - j)) = if i = j then c else 0)
     (h1 : ∀ c₀ : Fin 7, row c₀ ≠ 0)
     (h2 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
+      det2 (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
     (h3 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row c₀) (row c₁) (row c₂)
+        det3 (row c₀) (row c₁) (row c₂)
           (row (c₀ - i₁)) (row (c₁ - i₁)) (row (c₂ - i₁))
           (row (c₀ - i₂)) (row (c₁ - i₂)) (row (c₂ - i₂)) ≠ 0)
     (u : Fin 7 → L) (hu0 : u ≠ 0) :
@@ -490,10 +482,10 @@ theorem exists_selfDualSympF_fourteen_of_quadExtFCircUnitMDS
       ∑ l : Fin 7, row (l - i) * (row (l - j)).conj = if i = j then -1 else 0)
     (h1 : ∀ c₀ : Fin 7, row c₀ ≠ 0)
     (h2 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
+      det2 (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
     (h3 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row c₀) (row c₁) (row c₂)
+        det3 (row c₀) (row c₁) (row c₂)
           (row (c₀ - i₁)) (row (c₁ - i₁)) (row (c₂ - i₁))
           (row (c₀ - i₂)) (row (c₁ - i₂)) (row (c₂ - i₂)) ≠ 0) :
     ∃ W : Submodule K (Symp (Fin 14) K),
@@ -648,10 +640,10 @@ theorem exists_selfDualSympF_fourteen_of_artinSchreierCircUnitMDS
       ∑ l : Fin 7, row (l - i) * (row (l - j)).conj = if i = j then 1 else 0)
     (h1 : ∀ c₀ : Fin 7, row c₀ ≠ 0)
     (h2 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
+      det2 (row c₀) (row c₁) (row (c₀ - i₁)) (row (c₁ - i₁)) ≠ 0)
     (h3 : ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row c₀) (row c₁) (row c₂)
+        det3 (row c₀) (row c₁) (row c₂)
           (row (c₀ - i₁)) (row (c₁ - i₁)) (row (c₂ - i₁))
           (row (c₀ - i₂)) (row (c₁ - i₂)) (row (c₂ - i₂)) ≠ 0) :
     ∃ W : Submodule K (Symp (Fin 14) K),
@@ -818,13 +810,13 @@ private theorem row14GF25_d1 : ∀ c₀ : Fin 7, row14GF25 c₀ ≠ 0 := by deci
 
 private theorem row14GF25_d2 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row14GF25 c₀) (row14GF25 c₁)
+      det2 (row14GF25 c₀) (row14GF25 c₁)
         (row14GF25 (c₀ - i₁)) (row14GF25 (c₁ - i₁)) ≠ 0 := by decide +kernel
 
 private theorem row14GF25_d3 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row14GF25 c₀) (row14GF25 c₁) (row14GF25 c₂)
+        det3 (row14GF25 c₀) (row14GF25 c₁) (row14GF25 c₂)
           (row14GF25 (c₀ - i₁)) (row14GF25 (c₁ - i₁)) (row14GF25 (c₂ - i₁))
           (row14GF25 (c₀ - i₂)) (row14GF25 (c₁ - i₂)) (row14GF25 (c₂ - i₂)) ≠ 0 := by
   decide +kernel
@@ -843,13 +835,13 @@ private theorem row14GF49_d1 : ∀ c₀ : Fin 7, row14GF49 c₀ ≠ 0 := by deci
 
 private theorem row14GF49_d2 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row14GF49 c₀) (row14GF49 c₁)
+      det2 (row14GF49 c₀) (row14GF49 c₁)
         (row14GF49 (c₀ - i₁)) (row14GF49 (c₁ - i₁)) ≠ 0 := by decide +kernel
 
 private theorem row14GF49_d3 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row14GF49 c₀) (row14GF49 c₁) (row14GF49 c₂)
+        det3 (row14GF49 c₀) (row14GF49 c₁) (row14GF49 c₂)
           (row14GF49 (c₀ - i₁)) (row14GF49 (c₁ - i₁)) (row14GF49 (c₂ - i₁))
           (row14GF49 (c₀ - i₂)) (row14GF49 (c₁ - i₂)) (row14GF49 (c₂ - i₂)) ≠ 0 := by
   decide +kernel
@@ -868,20 +860,18 @@ private theorem row14GF64_d1 : ∀ c₀ : Fin 7, row14GF64 c₀ ≠ 0 := by deci
 
 private theorem row14GF64_d2 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row14GF64 c₀) (row14GF64 c₁)
+      det2 (row14GF64 c₀) (row14GF64 c₁)
         (row14GF64 (c₀ - i₁)) (row14GF64 (c₁ - i₁)) ≠ 0 := by decide +kernel
 
 private theorem row14GF64_d3 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row14GF64 c₀) (row14GF64 c₁) (row14GF64 c₂)
+        det3 (row14GF64 c₀) (row14GF64 c₁) (row14GF64 c₂)
           (row14GF64 (c₀ - i₁)) (row14GF64 (c₁ - i₁)) (row14GF64 (c₂ - i₁))
           (row14GF64 (c₀ - i₂)) (row14GF64 (c₁ - i₂)) (row14GF64 (c₂ - i₂)) ≠ 0 := by
   decide +kernel
 
-private abbrev GF81F' := QuadExtF OddGF9 ⟨1, 1⟩
-
-private def row14GF81 : Fin 7 → GF81F'
+private def row14GF81 : Fin 7 → GF81F
   | 0 => ⟨⟨1, 2⟩, ⟨2, 1⟩⟩ | 1 => ⟨⟨0, 1⟩, ⟨1, 1⟩⟩ | 2 => ⟨⟨2, 2⟩, ⟨1, 0⟩⟩
   | 3 => ⟨⟨1, 0⟩, ⟨1, 2⟩⟩ | 4 => ⟨⟨0, 1⟩, ⟨0, 1⟩⟩ | 5 => ⟨⟨1, 1⟩, ⟨0, 2⟩⟩
   | 6 => ⟨⟨0, 0⟩, ⟨0, 2⟩⟩
@@ -894,13 +884,13 @@ private theorem row14GF81_d1 : ∀ c₀ : Fin 7, row14GF81 c₀ ≠ 0 := by deci
 
 private theorem row14GF81_d2 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row14GF81 c₀) (row14GF81 c₁)
+      det2 (row14GF81 c₀) (row14GF81 c₁)
         (row14GF81 (c₀ - i₁)) (row14GF81 (c₁ - i₁)) ≠ 0 := by decide +kernel
 
 private theorem row14GF81_d3 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row14GF81 c₀) (row14GF81 c₁) (row14GF81 c₂)
+        det3 (row14GF81 c₀) (row14GF81 c₁) (row14GF81 c₂)
           (row14GF81 (c₀ - i₁)) (row14GF81 (c₁ - i₁)) (row14GF81 (c₂ - i₁))
           (row14GF81 (c₀ - i₂)) (row14GF81 (c₁ - i₂)) (row14GF81 (c₂ - i₂)) ≠ 0 := by
   decide +kernel
@@ -921,13 +911,13 @@ private theorem row14GF121_d1 : ∀ c₀ : Fin 7, row14GF121 c₀ ≠ 0 := by de
 
 private theorem row14GF121_d2 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ →
-      det2L (row14GF121 c₀) (row14GF121 c₁)
+      det2 (row14GF121 c₀) (row14GF121 c₁)
         (row14GF121 (c₀ - i₁)) (row14GF121 (c₁ - i₁)) ≠ 0 := by decide +kernel
 
 private theorem row14GF121_d3 :
     ∀ i₁ : Fin 7, 0 < i₁ → ∀ i₂ : Fin 7, i₁ < i₂ →
       ∀ c₀ : Fin 7, ∀ c₁ : Fin 7, c₀ < c₁ → ∀ c₂ : Fin 7, c₁ < c₂ →
-        det3L (row14GF121 c₀) (row14GF121 c₁) (row14GF121 c₂)
+        det3 (row14GF121 c₀) (row14GF121 c₁) (row14GF121 c₂)
           (row14GF121 (c₀ - i₁)) (row14GF121 (c₁ - i₁)) (row14GF121 (c₂ - i₁))
           (row14GF121 (c₀ - i₂)) (row14GF121 (c₁ - i₂)) (row14GF121 (c₂ - i₂)) ≠ 0 := by
   decide +kernel

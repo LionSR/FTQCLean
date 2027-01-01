@@ -20,7 +20,6 @@ namespace FTQCLean.AharonovBenOr.RecoveryComplementaryClock
 open PreparedFactory FactoryProbes FactoryOutputRecovery
 open PreparedFactory.Schedule (Step NativeSegments)
 open FactoryWireClock
-open ElementaryReplacement (coordinates)
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 variable (p : ℕ) [Fact p.Prime]
@@ -160,7 +159,7 @@ private theorem earlyGate_resolves (α : W) (ha : Function.Injective α)
   cases g with
   | seed b _ | fill b _ =>
     simp only [FactoryGateIndex.Tick.fault, FactoryGateIndex.inResource]
-    cases blockResource (coordinates (Fin 5))[b.val] <;> exact ⟨_, rfl⟩
+    cases blockResource (Fintype.univList (Fin 5))[b.val] <;> exact ⟨_, rfl⟩
   | forward j => exact ⟨_, rfl⟩
   | coupling j => exact ⟨_, rfl⟩
   | inverse j => exact ⟨_, rfl⟩
@@ -228,7 +227,7 @@ theorem active_dispatch [Nonempty I] (α : W) (ha : Function.Injective α)
 local notation "TRef" => TailReference R I p
 local instance : Fintype TRef := inferInstance
 local instance : DecidableEq TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance

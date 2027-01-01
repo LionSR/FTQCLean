@@ -52,7 +52,7 @@ theorem closed (ht : Logical c v P u t)
     {L : Pull Q (region S r start) (region S r B)}
     (hl : L ∈ (P.compile r u).full (G.intact _) (fun j => decide (j ∈ F)))
     (hn : L 1 y y = 1) (z : O) :
-    (L ((repeatedRead c v r B).adjoint.map (test f z)) y y).re = u.expected f z := by
+    (L ((repeatedRead c v r B).adjoint.map (Matrix.fiberProj f z)) y y).re = u.expected f z := by
   have hh := region_empty S start r ⟨fun i => Empty.elim i⟩
   let _ : Unique (Wire (region S r start) Q) :=
     ⟨⟨y⟩, fun _ => funext fun i => (hh.false i).elim⟩
@@ -60,7 +60,7 @@ theorem closed (ht : Logical c v P u t)
     ext i j
     rw [Subsingleton.elim i y, Subsingleton.elim j y, Matrix.one_apply_eq, hn]
   rw [← slot_record F] at hl
-  have hp := ht _ he L hl ho (test f z)
+  have hp := ht _ he L hl ho (Matrix.fiberProj f z)
   rw [Net.expected, born, Terminal.Records.mass_at, ← hp,
     ← (repeatedEncode c r start).trace_map_mul, repeated_closed,
     Matrix.one_mul, Matrix.trace, Fintype.sum_unique]
@@ -84,20 +84,21 @@ theorem repack_tp {D : Device Q B F} (h : D.IsTP) : (repack a D).IsTP :=
   (injectDigits_tp a F).comp (extract_tp a h)
 
 theorem inject_test (f : Wire F Q → O) (z : O) :
-    (injectDigits a F).adjoint.map (test (f ∘ a.read) z) = test f z := by
-  have he : test (f ∘ a.read) z =
-      ((a.unpack _).adjoint.map (test f z)).submatrix (collect F E T) (collect F E T) := by
+    (injectDigits a F).adjoint.map (Matrix.fiberProj (f ∘ a.read) z) = Matrix.fiberProj f z := by
+  have he : Matrix.fiberProj (f ∘ a.read) z =
+      ((a.unpack _).adjoint.map (Matrix.fiberProj f z)).submatrix (collect F E T) (collect F E T) :=
+        by
     rw [a.unpack_test]
-    change test ((f ∘ a.output) ∘ collect F E T) z = _
+    change Matrix.fiberProj ((f ∘ a.output) ∘ collect F E T) z = _
     ext i j
-    simp [test, Matrix.diagonal_apply]
+    simp [Matrix.fiberProj, Matrix.diagonal_apply]
   rw [injectDigits, he, pull_reindex, a.pack_unpack_pull]
   rfl
 
 theorem repack_born (D : Device Q B F) (f : Wire F Q → O) (M : Act T (grid B E) (grid B E)) :
     born (f ∘ a.read) ((repack a D).map M) = born f ((extract a D).map M) := by
   funext z
-  rw [repack, KrausFamily.map_comp, born, born, ← trace_test, ← trace_test,
+  rw [repack, KrausFamily.map_comp, born, born, ← trace_fiberProj_mul, ← trace_fiberProj_mul,
     Matrix.trace_mul_comm, (injectDigits a F).trace_map_mul, inject_test,
     Matrix.trace_mul_comm]
 
@@ -151,12 +152,12 @@ structure Probe (a : Adapter Q T) (u : Net G J C B) (v : Net G J B B) (D : Devic
     (x : Wire C Q) (f : Wire F Q → O) (g : Wire B Q → O) (ideal : O → ℝ)
     (first last : Finset J → Prop) : Prop where
   compare : ∀ E, first E → ∀ L ∈ u.full (G.intact J) (fun j => decide (j ∈ E)),
-    L 1 x x = 1 → ∀ z, (L (D.adjoint.map (test f z)) x x).re = ideal z
+    L 1 x x = 1 → ∀ z, (L (D.adjoint.map (Matrix.fiberProj f z)) x x).re = ideal z
   read : ∀ E, last E →
     ∀ L ∈ (u.guard a).full ((G.guard a).intact _) (fun j => decide (j ∈ E)),
     ∀ M ∈ (v.guard a).full ((G.guard a).intact _) (fun j => decide (j ∈ E)),
-      M 1 = 1 → ∀ z, L (M (test (g ∘ a.output) z)) =
-        L ((a.unpack _).adjoint.map (D.adjoint.map (test f z)))
+      M 1 = 1 → ∀ z, L (M (Matrix.fiberProj (g ∘ a.output) z)) =
+        L ((a.unpack _).adjoint.map (D.adjoint.map (Matrix.fiberProj f z)))
 
 variable {a : Adapter Q (words E T)} {u : Net G J C B} {d' : Net G J B B} {D : Device Q B F}
     {x : Wire C Q} {f : Wire F Q → O} {g : Wire B Q → O} {ideal : O → ℝ}
@@ -181,11 +182,11 @@ theorem Probe.digits (h : Probe a u d' D x f g ideal first last)
   rw [Net.prime_none] at hr
   have hn : gather R 1 = 1 := by
     rw [gather_one, h₁, blocks, Matrix.submatrix_one_equiv]
-  have ht : test (g ∘ a.read) z =
-      (test (g ∘ a.output) z).submatrix (collect B E T) (collect B E T) := by
-    change test ((g ∘ a.output) ∘ collect B E T) z = _
+  have ht : Matrix.fiberProj (g ∘ a.read) z =
+      (Matrix.fiberProj (g ∘ a.output) z).submatrix (collect B E T) (collect B E T) := by
+    change Matrix.fiberProj ((g ∘ a.output) ∘ collect B E T) z = _
     ext i j
-    simp [test, Matrix.diagonal_apply]
+    simp [Matrix.fiberProj, Matrix.diagonal_apply]
   have hh := h.read F' he (gather M) (Net.unroll_full _ (u.guard a) hm) (gather R)
     (Net.unroll_full _ (d'.guard a) hr) hn z
   rw [repack, mixed_pull_comp, inject_test, extract_pull, hM, hM, ht]
@@ -268,8 +269,9 @@ theorem visible (a : Adapter Q T) (hs : Visible c v P R u o s)
     (hm : M ∈ (d'.guard a).full ((G.guard a).intact _) (fun j => decide (j ∈ F)))
     (h₁ : M 1 = 1) :
     Agrees ((P.compile r u).guard a) (fun j => decide (j ∈ F))
-      (fun z => M (test ((f ∘ R.ballot r B) ∘ a.output) z))
-      (fun z => (a.unpack _).adjoint.map ((repeatedRead c v r B).adjoint.map (test f z))) := by
+      (fun z => M (Matrix.fiberProj ((f ∘ R.ballot r B) ∘ a.output) z))
+      (fun z => (a.unpack _).adjoint.map ((repeatedRead c v r B).adjoint.map (Matrix.fiberProj f
+        z))) := by
   rw [← slot_record F] at hm ⊢
   have hh := (hs _ he O f).guard a
   have hM : M ∈ Network.cross
@@ -326,8 +328,9 @@ theorem probe (a : Adapter Q T)
   have hm := guarded_follow z (bankOut P r u B) hg hu E a d' hM
   have hh := (visible a hs ha he f hm h₁).rewired (Seam.columns Q S r A)
   refine Agrees.prefixed (u := (continueOn z (region S r A) (receiving P r p)).guard a)
-    (U := fun j => M (test ((f ∘ R.ballot r B) ∘ a.output) j))
-    (V := fun j => (a.unpack _).adjoint.map ((repeatedRead c v r B).adjoint.map (test f j)))
+    (U := fun j => M (Matrix.fiberProj ((f ∘ R.ballot r B) ∘ a.output) j))
+    (V := fun j => (a.unpack _).adjoint.map ((repeatedRead c v r B).adjoint.map (Matrix.fiberProj f
+      j)))
     ?_ ((board z (region S r A) _ (bankOut P r u B)).guard a) _ hL
   exact fun _ hk => hh _ (guarded_follow z (bankOut P r u B) hg hu E a (receiving P r p) hk)
 

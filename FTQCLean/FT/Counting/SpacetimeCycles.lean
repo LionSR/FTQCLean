@@ -31,15 +31,12 @@ namespace Toric.Spacetime
 
 variable {L T : ℕ}
 
-/-- The vertices of the periodic spacetime lattice. -/
-abbrev V3 (L T : ℕ) := Fin (T + 1) × Site L
-
 /-- The edges of the periodic spacetime lattice: spatial edges in every layer, and temporal edges
 from every layer to the next, cyclically. -/
 abbrev E3 (L T : ℕ) := (Fin (T + 1) × Edge L) ⊕ (Fin (T + 1) × Site L)
 
 /-- The neighbour in direction `d`: `±x`, `±y` in the layer, then `±t`. -/
-def nb3 (u : V3 L T) : Fin 6 → V3 L T
+def nb3 (u : Detector L T) : Fin 6 → Detector L T
   | 0 => (u.1, Toric.nb u.2 0)
   | 1 => (u.1, Toric.nb u.2 1)
   | 2 => (u.1, Toric.nb u.2 2)
@@ -48,7 +45,7 @@ def nb3 (u : V3 L T) : Fin 6 → V3 L T
   | 5 => ((finRotate (T + 1)).symm u.1, u.2)
 
 /-- The edge in direction `d`. -/
-def edge3 (u : V3 L T) : Fin 6 → E3 L T
+def edge3 (u : Detector L T) : Fin 6 → E3 L T
   | 0 => .inl (u.1, Toric.edgeOf u.2 0)
   | 1 => .inl (u.1, Toric.edgeOf u.2 1)
   | 2 => .inl (u.1, Toric.edgeOf u.2 2)
@@ -66,11 +63,11 @@ def opp3 : Fin 6 → Fin 6
   | 5 => 4
 
 /-- The ends of an edge. -/
-def ends3 : E3 L T → V3 L T × V3 L T
+def ends3 : E3 L T → Detector L T × Detector L T
   | .inl (t, e) => ((t, (toricEnds e).1), (t, (toricEnds e).2))
   | .inr (t, v) => ((t, v), (finRotate (T + 1) t, v))
 
-theorem joins3 (u : V3 L T) (d : Fin 6) :
+theorem joins3 (u : Detector L T) (d : Fin 6) :
     ends3 (edge3 u d) = (u, nb3 u d) ∨ ends3 (edge3 u d) = (nb3 u d, u) := by
   have h := fun i => Toric.joins_edgeOf u.2 i
   unfold GreedyMatching.Joins at h
@@ -82,7 +79,7 @@ theorem joins3 (u : V3 L T) (d : Fin 6) :
   · simp [edge3, ends3, nb3]
   · simp [edge3, ends3, nb3]
 
-theorem ends3_eq {v v' : V3 L T} {d d' : Fin 6} (h : edge3 v d = edge3 v' d') :
+theorem ends3_eq {v v' : Detector L T} {d d' : Fin 6} (h : edge3 v d = edge3 v' d') :
     v' = v ∨ v' = nb3 v d := by
   have h1 := joins3 v d
   have h2 := joins3 v' d'
@@ -90,7 +87,7 @@ theorem ends3_eq {v v' : V3 L T} {d d' : Fin 6} (h : edge3 v d = edge3 v' d') :
   rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rw [h1] at h2 <;>
     simp only [Prod.mk.injEq] at h2 <;> tauto
 
-theorem nb3_opp (u : V3 L T) (d : Fin 6) : nb3 (nb3 u d) (opp3 d) = u := by
+theorem nb3_opp (u : Detector L T) (d : Fin 6) : nb3 (nb3 u d) (opp3 d) = u := by
   have h := fun i => Toric.nb_opp u.2 i
   fin_cases d
   · exact Prod.ext rfl (h 0)
@@ -100,7 +97,7 @@ theorem nb3_opp (u : V3 L T) (d : Fin 6) : nb3 (nb3 u d) (opp3 d) = u := by
   · simp only [nb3, opp3, Equiv.symm_apply_apply]
   · simp only [nb3, opp3, Equiv.apply_symm_apply]
 
-theorem edge3_opp (u : V3 L T) (d : Fin 6) : edge3 (nb3 u d) (opp3 d) = edge3 u d := by
+theorem edge3_opp (u : Detector L T) (d : Fin 6) : edge3 (nb3 u d) (opp3 d) = edge3 u d := by
   have h := fun i => Toric.edgeOf_opp u.2 i
   fin_cases d
   · simpa [nb3, edge3, opp3, Toric.opp] using h 0
@@ -110,7 +107,7 @@ theorem edge3_opp (u : V3 L T) (d : Fin 6) : edge3 (nb3 u d) (opp3 d) = edge3 u 
   · simp only [nb3, edge3, opp3, Equiv.symm_apply_apply]
   · simp only [nb3, edge3, opp3]
 
-theorem nb3_ne (hL : 2 ≤ L) (hT : 1 ≤ T) (u : V3 L T) (d : Fin 6) : nb3 u d ≠ u := by
+theorem nb3_ne (hL : 2 ≤ L) (hT : 1 ≤ T) (u : Detector L T) (d : Fin 6) : nb3 u d ≠ u := by
   have h := fun i => Toric.nb_ne hL u.2 i
   have ht := Toric.rotate_ne (L := T + 1) (by omega) u.1
   have ht' : (finRotate (T + 1)).symm u.1 ≠ u.1 := fun h' => ht (by
@@ -125,7 +122,7 @@ theorem nb3_ne (hL : 2 ≤ L) (hT : 1 ≤ T) (u : V3 L T) (d : Fin 6) : nb3 u d 
   · exact ht (congrArg Prod.fst heq)
   · exact ht' (congrArg Prod.fst heq)
 
-theorem edge3_injective (hL : 2 ≤ L) (hT : 1 ≤ T) (u : V3 L T) :
+theorem edge3_injective (hL : 2 ≤ L) (hT : 1 ≤ T) (u : Detector L T) :
     Function.Injective (edge3 u) := by
   intro d d' hdd
   have hi := Toric.edgeOf_injective hL u.2
@@ -152,7 +149,7 @@ theorem edge3_surj (e : E3 L T) : ∃ v d, edge3 v d = e := by
   · exact ⟨(t, v), 4, rfl⟩
 
 /-- **The periodic spacetime lattice as a step graph.** -/
-def G3 (hL : 2 ≤ L) (hT : 1 ≤ T) : StepGraph (V3 L T) (E3 L T) 6 where
+def G3 (hL : 2 ≤ L) (hT : 1 ≤ T) : StepGraph (Detector L T) (E3 L T) 6 where
   nb := nb3
   edgeOf := edge3
   opp := opp3
@@ -165,7 +162,7 @@ def G3 (hL : 2 ≤ L) (hT : 1 ≤ T) : StepGraph (V3 L T) (E3 L T) 6 where
 
 /-- **The vertex reached is the start shifted by the displacement** in `ℤ³`, the third coordinate
 being time. -/
-theorem endpt_eq (hL : 2 ≤ L) (hT : 1 ≤ T) (u : V3 L T) (w : List (Fin 6)) :
+theorem endpt_eq (hL : 2 ≤ L) (hT : 1 ≤ T) (u : Detector L T) (w : List (Fin 6)) :
     (G3 hL hT).endpt u w =
       ((finRotate (T + 1) ^ (LatWalk.disp LatWalk.step3 w).2.2) u.1,
         ((finRotate L ^ (LatWalk.disp LatWalk.step3 w).1) u.2.1,
@@ -178,7 +175,7 @@ theorem endpt_eq (hL : 2 ≤ L) (hT : 1 ≤ T) (u : V3 L T) (w : List (Fin 6)) :
       simp only [G3, nb3, Toric.nb, LatWalk.step3, Prod.fst_add, Prod.snd_add,
         Toric.rot_zpow_rot, Toric.rot_zpow_rot_symm, zero_add, Int.reduceNeg]
 
-theorem endpt_eq_of_disp (hL : 2 ≤ L) (hT : 1 ≤ T) (u : V3 L T) {w : List (Fin 6)}
+theorem endpt_eq_of_disp (hL : 2 ≤ L) (hT : 1 ≤ T) (u : Detector L T) {w : List (Fin 6)}
     (h : LatWalk.disp LatWalk.step3 w = 0) : (G3 hL hT).endpt u w = u := by
   rw [endpt_eq, h]
   simp

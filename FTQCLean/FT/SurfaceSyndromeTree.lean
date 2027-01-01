@@ -29,7 +29,7 @@ variable {K r : ℕ}
 noncomputable def treePlan (K : ℕ) : (r : ℕ) → Plan (Layout.Tree 24 K r)
   | 0 => leafPlan K
   | r + 1 => Plan.copies Retry (((instruction (K + 1)).copies Addr).sum
-      ((treePlan K r).copies Register.Factory.Label))
+      ((treePlan K r).copies QRM15Point))
 
 abbrev TreeDraw (K r : ℕ) := Seed (Layout.Tree 24 K r) (K + 1)
 
@@ -41,7 +41,7 @@ theorem panel_part (c : Retry) (j : Addr) :
   rw [treePlan]
   exact fun _ _ => rfl
 
-theorem child_part (c : Retry) (u : Register.Factory.Label) :
+theorem child_part (c : Retry) (u : QRM15Point) :
     (treePlan K r).Part (treePlan K (r + 1)) (Layout.child 24 K r c u) := by
   rw [treePlan]
   exact fun _ _ => rfl

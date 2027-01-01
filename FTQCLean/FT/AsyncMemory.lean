@@ -104,7 +104,7 @@ theorem async_memory (hD : 0 < D) {a : ℕ} (ha : 1 ≤ a) : ∃ C : ℕ, ∀ X 
         ∀ (e : ℕ → Site D L) (K : ℕ), (∀ x, count (T + 1 + ℓ) e K x = T + 1 + ℓ) →
           ∀ A : ℝ, 8160 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (StageFault D L T) → ℝ,
             IsLocalStochastic w (fun _ => Real.exp (-A)) →
-              ∑ Φ with AsyncFails M read T ℓ e K (chi Φ), w Φ ≤ 2 * (T + 1) * (L : ℝ) ^ D *
+              ∑ Φ with AsyncFails M read T ℓ e K (F2.indicator Φ), w Φ ≤ 2 * (T + 1) * (L : ℝ) ^ D *
                 Real.exp (-(A * (L : ℝ) ^ (1 - 1 / (a : ℝ)) / 80)) := by
   obtain ⟨C, hC⟩ := polylog_memory hD ha
   refine ⟨C, fun X => ?_⟩

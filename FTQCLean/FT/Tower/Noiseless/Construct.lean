@@ -279,10 +279,10 @@ theorem inv_step (L : C.Loc) (ℓ : List C.Loc) (f : C.Q → Symp G.B F2) (c : �
 
 /-- At the end, the squared norm of the encoded vector is the weight times the squared norm of
 the simulated vector. -/
-theorem inv_nsq_eq {f : C.Q → Symp G.B F2} {c : ℝ} {Φ : (G.EncQ C → F2) → ℂ}
-    {ψ : (C.Q → F2) → ℂ} (h : H.Inv (C := C) [] f c Φ ψ) : nsq Φ = c * nsq ψ := by
+theorem inv_vecNormSq_eq {f : C.Q → Symp G.B F2} {c : ℝ} {Φ : (G.EncQ C → F2) → ℂ}
+    {ψ : (C.Q → F2) → ℂ} (h : H.Inv (C := C) [] f c Φ ψ) : vecNormSq Φ = c * vecNormSq ψ := by
   obtain ⟨-, -, D, ω, hE, hI1, -, -, hI4, -⟩ := h
-  exact hE.nsq_eq (vanishOff_enc ω ψ D fun q b hqb => (hI1 q b hqb).2) hI4
+  exact hE.vecNormSq_eq (vanishOff_enc ω ψ D fun q b hqb => (hI1 q b hqb).2) hI4
 
 /-- **The simulation relation of logical gadgets** for a well-formed circuit. -/
 noncomputable def simRel (hC : C.frag.WellFormed) : G.SimRel C where
@@ -290,7 +290,7 @@ noncomputable def simRel (hC : C.frag.WellFormed) : G.SimRel C where
   wt := H.wt
   init := H.inv_init hC
   step L ℓ f c Φ ψ x h := H.inv_step L ℓ f c Φ ψ x h
-  nsq_eq _ _ _ _ h := H.inv_nsq_eq h
+  vecNormSq_eq _ _ _ _ h := H.inv_vecNormSq_eq h
   sum_wt L f b hb := H.sum_wt L f b hb
 
 end IsLogical

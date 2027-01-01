@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
@@ -48,9 +49,6 @@ open Finset
 
 namespace SimpleAutomaton
 
-/-- The probability of the state `s`, if the state `true` has probability `r`. -/
-def weight (r : ℝ) (s : Bool) : ℝ := if s then r else 1 - r
-
 /-- A state of the sites in `W`, extended by `false`. -/
 def extend (W : Finset ℤ) (σ : W → Bool) : ℤ → Bool := fun i =>
   if h : i ∈ W then σ ⟨i, h⟩ else false
@@ -58,7 +56,7 @@ def extend (W : Finset ℤ) (σ : W → Bool) : ℤ → Bool := fun i =>
 /-- **One step**: the expectation of `f`, a function of the sites in `W`, after one step from
 `η`. -/
 def step (p : Bool → Bool → ℝ) (W : Finset ℤ) (f : (ℤ → Bool) → ℝ) (η : ℤ → Bool) : ℝ :=
-  ∑ σ : W → Bool, (∏ i : W, weight (p (η i) (η (i + 1))) (σ i)) * f (extend W σ)
+  ∑ σ : W → Bool, (∏ i : W, bernoulliWeight (p (η i) (η (i + 1))) (σ i)) * f (extend W σ)
 
 /-- The sites that influence the sites in `W` in one step. -/
 def cone (W : Finset ℤ) : Finset ℤ := W ∪ W.image (· + 1)
@@ -237,7 +235,7 @@ theorem exists_rep (hχ : IsBasis χ) (hf : DependsOn W f) : ∃ c, 0 ≤ c ∧ 
 /-- The expectation of a product after one step is the product of the expectations. -/
 theorem step_prod (p : Bool → Bool → ℝ) (χ : Bool → ℝ) {S : Finset ℤ} (hS : S ⊆ W) :
     step p W (fun η => ∏ i ∈ S, χ (η i)) =
-      fun η => ∏ i ∈ S, ∑ s, weight (p (η i) (η (i + 1))) s * χ s := by
+      fun η => ∏ i ∈ S, ∑ s, bernoulliWeight (p (η i) (η (i + 1))) s * χ s := by
   funext η
   unfold step
   have h1 : ∀ σ : W → Bool, (∏ i ∈ S, χ (extend W σ i)) =
@@ -251,15 +249,16 @@ theorem step_prod (p : Bool → Bool → ℝ) (χ : Bool → ℝ) {S : Finset �
     rw [h3]
   simp only [h1, ← prod_mul_distrib]
   rw [← Fintype.piFinset_univ, ← prod_univ_sum (fun _ => univ) fun (i : W) s =>
-    weight (p (η i) (η (i + 1))) s * if (i : ℤ) ∈ S then χ s else 1]
-  have h4 : ∀ i : ℤ, (∑ s, weight (p (η i) (η (i + 1))) s * if i ∈ S then χ s else 1) =
-      if i ∈ S then ∑ s, weight (p (η i) (η (i + 1))) s * χ s else 1 := by
+    bernoulliWeight (p (η i) (η (i + 1))) s * if (i : ℤ) ∈ S then χ s else 1]
+  have h4 : ∀ i : ℤ, (∑ s, bernoulliWeight (p (η i) (η (i + 1))) s * if i ∈ S then χ s else 1) =
+      if i ∈ S then ∑ s, bernoulliWeight (p (η i) (η (i + 1))) s * χ s else 1 := by
     intro i
     by_cases h : i ∈ S
     · simp [h]
-    · simp [h, weight]
+    · simp [h, bernoulliWeight]
   simp only [h4]
-  rw [prod_coe_sort W fun i => if i ∈ S then ∑ s, weight (p (η i) (η (i + 1))) s * χ s else 1,
+  rw [prod_coe_sort W fun i => if i ∈ S then ∑ s, bernoulliWeight (p (η i) (η (i
+      + 1))) s * χ s else 1,
     prod_ite_mem, inter_eq_right.2 hS]
 
 theorem step_sum (p : Bool → Bool → ℝ) (W : Finset ℤ) {ι : Type} [Fintype ι] (a : ι → ℝ)
@@ -293,7 +292,7 @@ theorem expect_const_add (p : Bool → Bool → ℝ) (k : ℝ) (t : ℕ) : ∀ (
 
 /-- The coefficients of the update of `χ` in the basis `1, χ`. -/
 structure Update (p : Bool → Bool → ℝ) (χ : Bool → ℝ) (A B B' C : ℝ) : Prop where
-  eq : ∀ a b, ∑ s, weight (p a b) s * χ s = A + B * χ a + B' * χ b + C * (χ a * χ b)
+  eq : ∀ a b, ∑ s, bernoulliWeight (p a b) s * χ s = A + B * χ a + B' * χ b + C * (χ a * χ b)
 
 variable {p : Bool → Bool → ℝ} {A B B' C : ℝ}
 
@@ -306,7 +305,8 @@ theorem rep_step (hχ : IsBasis χ) (hp : Update p χ A B B' C)
   obtain ⟨ι, _, a, S, h1, h2, h3⟩ := hf
   classical
   -- one site
-  have hsite : ∀ i ∈ W, Rep χ (cone W) N fun η => ∑ s, weight (p (η i) (η (i + 1))) s * χ s := by
+  have hsite : ∀ i ∈ W, Rep χ (cone W) N fun η => ∑ s, bernoulliWeight (p (η i) (η (i
+      + 1))) s * χ s := by
     intro i hi
     have hi1 : i ∈ cone W := mem_union_left _ hi
     have hi2 : i + 1 ∈ cone W := mem_union_right _ (mem_image_of_mem _ hi)
@@ -322,7 +322,7 @@ theorem rep_step (hχ : IsBasis χ) (hp : Update p χ A B B' C)
       simp
     · rw [Fin.sum_univ_four]; exact le_of_eq rfl
   let G : ι → (ℤ → Bool) → ℝ := fun k => if S k = ∅ then fun _ => 0 else
-    fun η => ∏ i ∈ S k, ∑ s, weight (p (η i) (η (i + 1))) s * χ s
+    fun η => ∏ i ∈ S k, ∑ s, bernoulliWeight (p (η i) (η (i + 1))) s * χ s
   have hG : ∀ k, Rep χ (cone W) N (G k) := by
     intro k
     by_cases h : S k = ∅
@@ -414,7 +414,7 @@ theorem forgets_of_le {q : ℝ} (h01 : p false true = q) (h10 : p true false = q
     refine forgets_of_dual (isBasis_pair hy0 hy1 false)
       (A := 1 - (1 - y) * p false false - (q - p false false)) (B := 0) (B' := 0)
       (C := q - p false false) ⟨fun a b => ?_⟩ ?_
-    · cases a <;> cases b <;> simp [weight, h01, h10]
+    · cases a <;> cases b <;> simp [bernoulliWeight, h01, h10]
       · ring
       · ring
       · ring
@@ -434,7 +434,7 @@ theorem forgets_of_le {q : ℝ} (h01 : p false true = q) (h10 : p true false = q
     refine forgets_of_dual (isBasis_pair hy0 hy1 true)
       (A := 1 - (1 - y) * (1 - p true true) - (p true true - q)) (B := 0) (B' := 0)
       (C := p true true - q) ⟨fun a b => ?_⟩ ?_
-    · cases a <;> cases b <;> simp [weight, h01, h10]
+    · cases a <;> cases b <;> simp [bernoulliWeight, h01, h10]
       · linear_combination (1 - y) * hy
       · ring
       · ring
@@ -454,7 +454,7 @@ theorem forgets_of_monotone (h0 : 0 < p false false) (h1 : p true true < 1)
   · refine forgets_of_dual (isBasis_pair (y := 0) (by norm_num) le_rfl false)
       (A := 1 - p true true) (B := p true true - p false true) (B' := p true true - p true false)
       (C := p false true + p true false - p false false - p true true) ⟨fun a b => ?_⟩ ?_
-    · cases a <;> cases b <;> simp [weight]
+    · cases a <;> cases b <;> simp [bernoulliWeight]
       ring
     · rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith), abs_of_nonneg (by linarith),
         abs_of_nonneg (by linarith)]
@@ -463,7 +463,7 @@ theorem forgets_of_monotone (h0 : 0 < p false false) (h1 : p true true < 1)
       (A := p false false) (B := p true false - p false false)
       (B' := p false true - p false false)
       (C := p false false + p true true - p false true - p true false) ⟨fun a b => ?_⟩ ?_
-    · cases a <;> cases b <;> simp [weight]
+    · cases a <;> cases b <;> simp [bernoulliWeight]
       ring
     · rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith), abs_of_nonneg (by linarith),
         abs_of_nonneg (by linarith)]

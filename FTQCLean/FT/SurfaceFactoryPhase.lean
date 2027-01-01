@@ -24,18 +24,15 @@ namespace LatticeSurgery.Seam.Parallel.Register.Factory
 open Logical
 
 abbrev Four := Fin 4 → ZMod 2
-abbrev Label := {u : Fin 4 → ZMod 2 // u ≠ 0}
 
-theorem label_card : Fintype.card Label = 15 := QRM15.card
+def query (u : QRM15Point) (t : F2) (x : Four) := 1 + t + x ⬝ᵥ u.val
 
-def query (u : Label) (t : F2) (x : Four) := 1 + t + x ⬝ᵥ u.val
-
-private theorem simplex (x : Four) : (fun u : Label => x ⬝ᵥ u.val) ∈ QRM15.C_X := by
+private theorem simplex (x : Four) : (fun u : QRM15Point => x ⬝ᵥ u.val) ∈ QRM15.C_X := by
   rw [QRM15.C_X_eq_dual_binaryHammingCode, binaryHammingCode, LinearCode.dual_ofCheck,
     LinearCode.mem_ofGenerator]
   exact ⟨x, rfl⟩
 
-private theorem weight (x : Label → F2) : ∑ u, (x u).val = hammingNorm x := by
+private theorem weight (x : QRM15Point → F2) : ∑ u, (x u).val = hammingNorm x := by
   rw [hammingNorm, Finset.card_filter]
   refine sum_congr rfl fun u _ => ?_
   rcases F2.eq_zero_or_eq_one (x u) with h | h <;> simp [h, ZMod.val_one]
@@ -64,11 +61,11 @@ theorem query_phase (t : F2) (x : Four) :
   · rw [show (1 : F2).val = 1 from rfl, ← pow_add, phase8]
     simp
 
-private theorem one_entry (u : Label) : ∃ i, u.val i = 1 := by
+private theorem one_entry (u : QRM15Point) : ∃ i, u.val i = 1 := by
   obtain ⟨i, hi⟩ := Function.ne_iff.mp u.property
   exact ⟨i, (ZMod.two_ne_zero_iff_eq_one _).1 hi⟩
 
-private theorem shift_two (u v : Label) :
+private theorem shift_two (u v : QRM15Point) :
     ∃ d : Four, d ⬝ᵥ u.val = 1 ∧ d ⬝ᵥ v.val = 1 := by
   obtain ⟨i, hi⟩ := one_entry u
   obtain ⟨j, hj⟩ := one_entry v
@@ -79,7 +76,7 @@ private theorem shift_two (u v : Label) :
     · exact ⟨Pi.single j 1, by simp [single_dotProduct, hu, hj]⟩
   · exact ⟨Pi.single i 1, by simp [single_dotProduct, hi, hv]⟩
 
-theorem shift {E : Finset Label} (h : #E ≤ 2) :
+theorem shift {E : Finset QRM15Point} (h : #E ≤ 2) :
     ∃ d : Four, ∀ u ∈ E, d ⬝ᵥ u.val = 1 := by
   by_cases hx : #E = 2
   · obtain ⟨u, v, _, rfl⟩ := card_eq_two.mp hx
@@ -92,7 +89,7 @@ theorem shift {E : Finset Label} (h : #E ≤ 2) :
   have hz : #E = 0 := by omega
   exact ⟨0, by simp [card_eq_zero.mp hz]⟩
 
-abbrev Factors := Label → F2 → ℂ
+abbrev Factors := QRM15Point → F2 → ℂ
 
 /-- The idealized noisy amplitudes before measuring the four X checks.
 An overall branch scalar is kept outside this expression. -/
@@ -109,7 +106,7 @@ theorem clean_amplitude (t : F2) (x : Four) :
 
 /-- Projection onto four pluses gives the T ray for any two disturbed
 inputs. The scalar may vanish, in which case the branch has zero mass. -/
-theorem accepted {E : Finset Label} (h : #E ≤ 2) (f : Factors)
+theorem accepted {E : Finset QRM15Point} (h : #E ≤ 2) (f : Factors)
     (clean : ∀ u ∉ E, f u = 1) :
     ∃ c : ℂ, ∀ t : F2, ∑ x, amplitude f t x = c * tPhase ^ t.val := by
   let r := fun t x => ∏ u, f u (query u t x)

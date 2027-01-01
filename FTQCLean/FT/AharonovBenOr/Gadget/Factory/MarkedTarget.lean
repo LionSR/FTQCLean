@@ -39,7 +39,7 @@ variable {I R : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
 local notation "W" => I → ZMod p
 local notation "In" => JointExtractionFault.Input I p
 local notation "Out" => JointExtractionFault.Output I p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Rest" j => ({k : I // k ≠ j} → W)
 
 /-- Remove just the marked copy, using an equivalence of physical
@@ -522,7 +522,7 @@ variable {I R A F G : Type} [DecidableEq I]
 variable {p : ℕ}
 
 local notation "W" => I → ZMod p
-local notation "Raw" => JointExtractionFault.Raw I p
+local notation "Raw" => AharonovBenOr.Raw I p
 local notation "Prior" => (R × W) × W
 local notation "Out" => R × JointExtractionFault.Output I p
 local notation "J" j:arg k:arg => ({j, k} : Finset I)

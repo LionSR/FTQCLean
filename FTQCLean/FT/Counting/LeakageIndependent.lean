@@ -36,7 +36,7 @@ def Guarantees (hL : 2 ≤ L) (ℓ : ℕ) (p ε : ℝ)
     (D : Finset (Mech L T) → Idle.Decoder L) : Prop :=
   ∀ (Ω : Type) [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Mech L T))
     (w : Ω → ℝ), (∀ ω, 0 ≤ w ω) → (∀ ω, Mechanism.Explains (footprint ℓ) (A ω) (M ω)) →
-    Mechanism.mechanismLaw M w = faultWeight (rate 0 p) →
+    fiberWeight M w = faultWeight (rate 0 p) →
     ∑ ω with RecordFailure hL (A ω) (D (M ω)), w ω ≤ ε
 
 /-- If `f = false` the decoder only gets the record. If `f = true` it
@@ -52,8 +52,8 @@ theorem pure_nonneg (hp : 0 ≤ p) (hp' : p ≤ 1) (S : Finset (Mech L T)) :
 
 theorem independent_noise {Ω : Type*} [Fintype Ω] {M : Ω → Finset (Mech L T)}
     {w : Ω → ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
-    (h : Mechanism.mechanismLaw M w = faultWeight (rate 0 p)) :
-    IsLocalStochastic (Mechanism.mechanismLaw M w) (rate 0 p) := by
+    (h : fiberWeight M w = faultWeight (rate 0 p)) :
+    IsLocalStochastic (fiberWeight M w) (rate 0 p) := by
   rw [h]
   exact isLocalStochastic_faultWeight (fun x => by cases x <;> simp [rate, hp])
     (fun x => by cases x <;> simp [rate, hp'])

@@ -108,7 +108,7 @@ theorem branch (x : Raw J K V s) :
 
 /-- Arbitrary redundant CSS checks, every selective outcome and
 arbitrary input matrices. The frame update uses the measured bits. -/
-theorem projective (hτ : ∀ j, τ j ≠ j) (σ : J ⊕ K → F2) (ρ : Quantum.Op Q) :
+theorem projective (hτ : ∀ j, τ j ≠ j) (σ : J ⊕ K → F2) (ρ : QubitOp Q) :
     ∑ x ∈ univ.filter (fun x => syndrome D.p D.a D.B x = σ),
       update D.p D.a D.b x * (dataFamily R.emits .inl .inl 0
         {R.outcomes x}).map ρ * (update D.p D.a D.b x)ᴴ =

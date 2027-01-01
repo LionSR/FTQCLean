@@ -28,13 +28,14 @@ open Sweep.Latency.Concurrent.Live (q rate small)
 
 variable {m : ℕ} {R : Type} {D : R → EndDraw m}
 
-theorem attempt_marked (s : Panel m) (C : Label → Draw (Packet m)) (i : Fin 4) (l : List (Fin 4))
+theorem attempt_marked (s : Panel m) (C : QRM15Point → Draw (Packet m)) (i : Fin 4)
+    (l : List (Fin 4))
     (last : (univ : Finset (Fin 4)).toList = i :: l) (hit : Seen (s (finalAddr i))) :
     (attempt s C).Ensures (fun x => ∀ v, x = some v → OffCode v.ket) := by
   have all : (Draw.all (Storage.prepare s C)).Ensures (fun _ => True) := fun _ _ => trivial
   exact all.bind fun p _ => accepted_marked s i l last hit p
 
-theorem selected (s : Retry → Panel m) (C : Retry → Label → Draw (Packet m))
+theorem selected (s : Retry → Panel m) (C : Retry → QRM15Point → Draw (Packet m))
     (i : Fin 4) (l : List (Fin 4)) (last : (univ : Finset (Fin 4)).toList = i :: l)
     (hit : Seen (s 0 (finalAddr i))) (ok : ∀ u, (s 0 u).Valid D)
     (child : ∀ u, (C 0 u).Ensures (Packet.Good D)) :
@@ -63,7 +64,7 @@ theorem tree_marked {K r : ℕ} (E : R → EndDraw (K + 1))
     (frames : ∀ a, Allowed E (Stages.outputFrame (F a).path)) (clean : ∀ a, ¬ (F a).Bad) :
     (Tree.sample (r + 1) H F).Ensures
       (fun v => v.ket ∉ (surfaceCode (K + 1)).toStabCode.codeSpace) := by
-  have kids (u : Label) := Tree.good E (H ∘ Tree.branch r 0 u) (F ∘ Tree.child r 0 u)
+  have kids (u : QRM15Point) := Tree.good E (H ∘ Tree.branch r 0 u) (F ∘ Tree.child r 0 u)
     (fun _ => internal _) (fun _ => frames _) (clean_tree _ (fun _ => clean _))
   rw [Tree.sample]
   refine (selected (fun c => H ∘ Tree.slot r c)

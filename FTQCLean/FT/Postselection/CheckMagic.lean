@@ -27,19 +27,6 @@ namespace CheckMagic
 
 open Pauli StabCode StabilizerSectors CheckFrame CheckRound
 
-/-- A unitary matrix preserves the `ℓ²` norm. -/
-theorem sum_norm_sq_mulVec_unitary {n : Type*} [Fintype n] [DecidableEq n] {W : Matrix n n ℂ}
-    (hW : Wᴴ * W = 1) (v : n → ℂ) : ∑ i, ‖(W *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
-  set x : EuclideanSpace ℂ n := WithLp.toLp 2 v
-  set y : EuclideanSpace ℂ n := WithLp.toLp 2 (W *ᵥ v)
-  have hyy : (inner ℂ y y : ℂ) = inner ℂ x x := by
-    simp only [x, y, EuclideanSpace.inner_toLp_toLp]
-    rw [star_mulVec, dotProduct_comm, ← dotProduct_mulVec, mulVec_mulVec, hW, one_mulVec,
-      dotProduct_comm]
-  rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at hyy
-  have : ‖y‖ ^ 2 = ‖x‖ ^ 2 := by exact_mod_cast hyy
-  rwa [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at this
-
 variable {ι lam κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   [Fintype κ] [DecidableEq κ] {S : StabCode ι} (F : S.Frame lam κ)
 
@@ -89,7 +76,7 @@ theorem norm_rot {W : Matrix (lam → F2) (lam → F2) ℂ} (hW : Wᴴ * W = 1) 
   simp only [PiLp.norm_sq_eq_of_L2, rot_apply_apply]
   rw [sum_comm, sum_comm (f := fun i s => ‖X i s‖ ^ 2)]
   refine sum_congr rfl fun s _ => ?_
-  exact sum_norm_sq_mulVec_unitary hW (fun j => X j s)
+  exact sum_norm_sq_mulVec_of_isometry hW (fun j => X j s)
 
 omit [DecidableEq ι] in
 theorem norm_rot_le {W : Matrix (lam → F2) (lam → F2) ℂ} (hW : Wᴴ * W = 1) (w : Wt ι) :

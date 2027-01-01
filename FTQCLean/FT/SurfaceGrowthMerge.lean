@@ -63,6 +63,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 open Finset Matrix
 open Toric.Extraction (sign_add)
 open LatticeSurgery.Seam.Persistent (shift)
+open LatticeSurgery.Rect (xRow zCol)
 open ZFrame (zph xMeas)
 
 namespace SurfaceGrowth
@@ -71,26 +72,25 @@ open CodeGrowth
 
 /-! ### Rectangular patches -/
 
-/-- The qubits of the `a × b` rectangular patch `hgp (rep a) (rep b)`. -/
-abbrev RQ (a b : ℕ) : Type := (Fin (a + 1) × Fin (b + 1)) ⊕ (Fin a × Fin b)
+open HGP.OpenPatch (Qubit)
 
-/-- Its `X` checks. -/
+/-- The `X` checks of the rectangular patch. -/
 abbrev RX (a b : ℕ) : Type := Fin a × Fin (b + 1)
 
-/-- Its `Z` checks. -/
+/-- The `Z` checks of the rectangular patch. -/
 abbrev RZ (a b : ℕ) : Type := Fin (a + 1) × Fin b
 
 /-- The `X`-check matrix of the rectangular patch. -/
-abbrev HX (a b : ℕ) : Matrix (RX a b) (RQ a b) F2 := hgpHX (openRepCheck a) (openRepCheck b)
+abbrev HX (a b : ℕ) : Matrix (RX a b) (Qubit a b) F2 := hgpHX (openRepCheck a) (openRepCheck b)
 
 /-- The `Z`-check matrix of the rectangular patch. -/
-abbrev HZ (a b : ℕ) : Matrix (RZ a b) (RQ a b) F2 := hgpHZ (openRepCheck a) (openRepCheck b)
+abbrev HZ (a b : ℕ) : Matrix (RZ a b) (Qubit a b) F2 := hgpHZ (openRepCheck a) (openRepCheck b)
 
 /-- The logical `X̄`: the row `j₁ = 0` (length `b + 1`). -/
-def xL (a b : ℕ) : RQ a b → F2 := Sum.elim (fun p => if p.1.val = 0 then 1 else 0) 0
+def xL (a b : ℕ) : Qubit a b → F2 := Sum.elim (fun p => if p.1.val = 0 then 1 else 0) 0
 
 /-- The logical `Z̄`: the column `j₂ = 0` (length `a + 1`). -/
-def zL (a b : ℕ) : RQ a b → F2 := Sum.elim (fun p => if p.2.val = 0 then 1 else 0) 0
+def zL (a b : ℕ) : Qubit a b → F2 := Sum.elim (fun p => if p.2.val = 0 then 1 else 0) 0
 
 theorem HZ_xL (a b : ℕ) : HZ a b *ᵥ xL a b = 0 := by
   funext ⟨j₁, i₂⟩
@@ -136,7 +136,7 @@ theorem numLogical_rect (a b : ℕ) :
   simpa [CSSCode.hgp] using h
 
 /-- **The `a × b` rectangular surface-code patch** as a one-qubit CSS code. -/
-noncomputable def rect (a b : ℕ) : Code (RQ a b) (RX a b) (RZ a b) :=
+noncomputable def rect (a b : ℕ) : Code (Qubit a b) (RX a b) (RZ a b) :=
   Code.ofCheck (HX a b) (HZ a b) (xL a b) (zL a b) (hgpHX_mul_hgpHZ_transpose _ _) (HZ_xL a b)
     (HX_zL a b) (xL_zL a b) (numLogical_rect a b)
 
@@ -147,7 +147,7 @@ noncomputable def rect (a b : ℕ) : Code (RQ a b) (RX a b) (RZ a b) :=
 
 /-- **`X` errors on the rectangle**: an `X` error invisible to the `Z` checks and lighter than
 `b + 1` commutes with `Z̄`. -/
-theorem protX (a b : ℕ) (v : RQ a b → F2) (hv : HZ a b *ᵥ v = 0) (hw : hammingNorm v < b + 1) :
+theorem protX (a b : ℕ) (v : Qubit a b → F2) (hv : HZ a b *ᵥ v = 0) (hw : hammingNorm v < b + 1) :
     zL a b ⬝ᵥ v = 0 := by
   have hd : (CSSCode.hgp (openRepCheck a) (openRepCheck b)).XDistGE (b + 1) := by
     rw [← CSSCode.le_xDistance_iff]
@@ -162,7 +162,7 @@ theorem protX (a b : ℕ) (v : RQ a b → F2) (hv : HZ a b *ᵥ v = 0) (hw : ham
 
 /-- **`Z` errors on the rectangle**: a `Z` error invisible to the `X` checks and lighter than
 `a + 1` commutes with `X̄`. -/
-theorem protZ (a b : ℕ) (v : RQ a b → F2) (hv : HX a b *ᵥ v = 0) (hw : hammingNorm v < a + 1) :
+theorem protZ (a b : ℕ) (v : Qubit a b → F2) (hv : HX a b *ᵥ v = 0) (hw : hammingNorm v < a + 1) :
     xL a b ⬝ᵥ v = 0 := by
   have hd : (CSSCode.hgp (openRepCheck a) (openRepCheck b)).ZDistGE (a + 1) := by
     rw [← CSSCode.le_zDistance_iff, CSSCode.zDistance_hgp_eq_xDistance_swap]
@@ -204,7 +204,7 @@ theorem prefix_succ {n : ℕ} (a : ℕ) (f : Fin n → F2) (k : Fin n) :
     · rw [ite_eq_left h1, ite_eq_left ⟨h1.1, by omega⟩]
     · rw [ite_eq_right h1, ite_eq_right (by omega)]
 
-theorem HX_mulVec_inl {a b : ℕ} (v : RQ a b → F2) (hv : ∀ q, v (.inr q) = 0) (c : Fin a)
+theorem HX_mulVec_inl {a b : ℕ} (v : Qubit a b → F2) (hv : ∀ q, v (.inr q) = 0) (c : Fin a)
     (j₂ : Fin (b + 1)) :
     (HX a b *ᵥ v) (c, j₂) = (openRepCheck a *ᵥ fun j₁ => v (.inl (j₁, j₂))) c := by
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
@@ -214,7 +214,7 @@ theorem HX_mulVec_inl {a b : ℕ} (v : RQ a b → F2) (hv : ∀ q, v (.inr q) = 
   rw [Finset.sum_ite_eq]
   simp
 
-theorem HZ_mulVec_inl {a b : ℕ} (v : RQ a b → F2) (hv : ∀ q, v (.inr q) = 0) (j₁ : Fin (a + 1))
+theorem HZ_mulVec_inl {a b : ℕ} (v : Qubit a b → F2) (hv : ∀ q, v (.inr q) = 0) (j₁ : Fin (a + 1))
     (i₂ : Fin b) :
     (HZ a b *ᵥ v) (j₁, i₂) = (openRepCheck b *ᵥ fun j₂ => v (.inl (j₁, j₂))) i₂ := by
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
@@ -230,7 +230,7 @@ section Rows
 variable {a a' b : ℕ}
 
 /-- The `a × b` patch inside the `a' × b` patch (`a ≤ a'`). -/
-def emb₁ (h : a ≤ a') : RQ a b ↪ RQ a' b where
+def emb₁ (h : a ≤ a') : Qubit a b ↪ Qubit a' b where
   toFun := Sum.map (fun p => (Fin.castLE (by omega) p.1, p.2)) (fun p => (Fin.castLE h p.1, p.2))
   inj' := by
     rintro (⟨x, y⟩ | ⟨x, y⟩) (⟨x', y'⟩ | ⟨x', y'⟩) hxy <;>
@@ -262,11 +262,11 @@ theorem isNew₁_inr (h : a ≤ a') (i₁ : Fin a') (i₂ : Fin b) :
 
 /-- An old `X` check of the grown patch is the `X` check of the small patch. -/
 theorem HX_emb₁ (h : a ≤ a') (c : Fin a') (j₂ : Fin (b + 1)) (hc : c.val < a)
-    (q : RQ a b) : HX a' b (c, j₂) (emb₁ h q) = HX a b (⟨c.val, hc⟩, j₂) q := by
+    (q : Qubit a b) : HX a' b (c, j₂) (emb₁ h q) = HX a b (⟨c.val, hc⟩, j₂) q := by
   rcases q with ⟨x, y⟩ | ⟨x, y⟩ <;>
     simp [openRepCheck_apply, Fin.ext_iff, eq_comm]
 
-theorem HX_new₁ (h : a ≤ a') (c : Fin a') (j₂ : Fin (b + 1)) (hc : c.val < a) (p : RQ a' b)
+theorem HX_new₁ (h : a ≤ a') (c : Fin a') (j₂ : Fin (b + 1)) (hc : c.val < a) (p : Qubit a' b)
     (hp : IsNew (emb₁ h) p) : HX a' b (c, j₂) p = 0 := by
   rcases p with ⟨x, y⟩ | ⟨x, y⟩
   · rw [isNew₁_inl] at hp
@@ -280,7 +280,7 @@ theorem HX_new₁ (h : a ≤ a') (c : Fin a') (j₂ : Fin (b + 1)) (hc : c.val <
 
 /-- A `Z` check of the grown patch read on the small patch: the `Z` check of the small patch
 (rows `≤ a`) or nothing (the new rows). -/
-theorem HZ_emb₁ (h : a ≤ a') (j₁ : Fin (a' + 1)) (i₂ : Fin b) (q : RQ a b) :
+theorem HZ_emb₁ (h : a ≤ a') (j₁ : Fin (a' + 1)) (i₂ : Fin b) (q : Qubit a b) :
     HZ a' b (j₁, i₂) (emb₁ h q) =
       if hj : j₁.val ≤ a then HZ a b (⟨j₁.val, by omega⟩, i₂) q else 0 := by
   rcases q with ⟨x, y⟩ | ⟨x, y⟩ <;> have := x.isLt <;> by_cases hj : j₁.val ≤ a
@@ -295,7 +295,7 @@ theorem HZ_emb₁ (h : a ≤ a') (j₁ : Fin (a' + 1)) (i₂ : Fin b) (q : RQ a 
     simp only [emb₁_inr, hgpHZ_apply_inr, openRepCheck_apply, Fin.val_castLE]
     split_ifs <;> first | rfl | omega
 
-theorem xL_new₁ (h : a ≤ a') (p : RQ a' b) (hp : IsNew (emb₁ h) p) : xL a' b p = 0 := by
+theorem xL_new₁ (h : a ≤ a') (p : Qubit a' b) (hp : IsNew (emb₁ h) p) : xL a' b p = 0 := by
   rcases p with ⟨x, y⟩ | ⟨x, y⟩
   · rw [isNew₁_inl] at hp
     change (if x.val = 0 then (1 : F2) else 0) = 0
@@ -317,7 +317,7 @@ theorem zL_emb₁ (h : a ≤ a') : zL a' b ∘ emb₁ h = zL a b := by
 /-- **The gauge operators of the merge along the first coordinate**: `Z` on the new qubits
 `(j₁, j₂)`, `j₁ > a`, of the prefix sums of the outcomes of the new `X` checks of column `j₂`.
 They flip exactly the new `X` checks with outcome `1`. -/
-def gauge₁ (a : ℕ) {a' b : ℕ} (s : RX a' b → F2) : RQ a' b → F2 :=
+def gauge₁ (a : ℕ) {a' b : ℕ} (s : RX a' b → F2) : Qubit a' b → F2 :=
   Sum.elim (fun p => ∑ c ∈ univ.filter (fun c : Fin a' => a ≤ c.val ∧ c.val < p.1.val),
     s (c, p.2)) 0
 
@@ -346,7 +346,7 @@ theorem gauge₁_emb (h : a ≤ a') (s : RX a' b → F2) : gauge₁ a s ∘ emb�
 the first coordinate) as a growth step: the grown code is the `a' × b` rectangle, the input is
 the small patch with the new qubits in `|0⟩`, every `Z` check is old (deterministic) and the
 `X` checks of rows `≥ a` are new (random). -/
-noncomputable def grow₁ (h : a ≤ a') : Growth (RQ a' b) (RX a' b) (RZ a' b) where
+noncomputable def grow₁ (h : a ≤ a') : Growth (Qubit a' b) (RX a' b) (RZ a' b) where
   toCode := rect a' b
   Sin := (rect a b).space.map (prep (emb₁ h) false).mulVecLin
   oldX c := decide (c.1.val < a)
@@ -391,29 +391,29 @@ noncomputable def grow₁ (h : a ≤ a') : Growth (RQ a' b) (RX a' b) (RZ a' b) 
   gZ_zL _ := dotProduct_zero _
 
 /-- The preparation of the new qubits maps the small patch into the input of `grow₁`. -/
-theorem prep₁_mem (h : a ≤ a') {φ : (RQ a b → F2) → ℂ} (hφ : φ ∈ (rect a b).space) :
+theorem prep₁_mem (h : a ≤ a') {φ : (Qubit a b → F2) → ℂ} (hφ : φ ∈ (rect a b).space) :
     prep (emb₁ h) false *ᵥ φ ∈ (grow₁ (b := b) h).Sin :=
   Submodule.mem_map_of_mem hφ
 
-theorem shift_xL_prep₁ (h : a ≤ a') (φ : (RQ a b → F2) → ℂ) :
+theorem shift_xL_prep₁ (h : a ≤ a') (φ : (Qubit a b → F2) → ℂ) :
     shift (xL a' b) *ᵥ (prep (emb₁ h) false *ᵥ φ) =
       prep (emb₁ h) false *ᵥ (shift (xL a b) *ᵥ φ) := by
   rw [shift_prep _ _ _ (Or.inr (xL_new₁ h)), xL_emb₁]
 
-theorem zph_zL_prep₁ (h : a ≤ a') (φ : (RQ a b → F2) → ℂ) :
+theorem zph_zL_prep₁ (h : a ≤ a') (φ : (Qubit a b → F2) → ℂ) :
     zph (zL a' b) *ᵥ (prep (emb₁ h) false *ᵥ φ) =
       prep (emb₁ h) false *ᵥ (zph (zL a b) *ᵥ φ) := by
   rw [zph_prep _ _ _ (Or.inl rfl), zL_emb₁]
 
 /-- The `X`-error decoding problem of `grow₁` has distance `b + 1`. -/
-theorem grow₁_protX (h : a ≤ a') (v : RQ a' b → F2)
+theorem grow₁_protX (h : a ≤ a') (v : Qubit a' b → F2)
     (hv : ∀ c, (grow₁ (b := b) h).oldZ c = true → (HZ a' b *ᵥ v) c = 0)
     (hw : hammingNorm v < b + 1) : zL a' b ⬝ᵥ v = 0 :=
   protX a' b v (funext fun c => hv c rfl) hw
 
 /-- The `Z`-error decoding problem of `grow₁` has distance `a + 1`: its old checks are those of
 the small patch. -/
-theorem grow₁_protZ (h : a ≤ a') (v : RQ a' b → F2)
+theorem grow₁_protZ (h : a ≤ a') (v : Qubit a' b → F2)
     (hv : ∀ c, (grow₁ (b := b) h).oldX c = true → (HX a' b *ᵥ v) c = 0)
     (hw : hammingNorm v < a + 1) : xL a' b ⬝ᵥ v = 0 := by
   rw [dot_restrict (emb₁ h) _ _ (xL_new₁ h), xL_emb₁]
@@ -437,7 +437,7 @@ section Cols
 variable {a b b' : ℕ}
 
 /-- The `a × b` patch inside the `a × b'` patch (`b ≤ b'`). -/
-def emb₂ (h : b ≤ b') : RQ a b ↪ RQ a b' where
+def emb₂ (h : b ≤ b') : Qubit a b ↪ Qubit a b' where
   toFun := Sum.map (fun p => (p.1, Fin.castLE (by omega) p.2)) (fun p => (p.1, Fin.castLE h p.2))
   inj' := by
     rintro (⟨x, y⟩ | ⟨x, y⟩) (⟨x', y'⟩ | ⟨x', y'⟩) hxy <;>
@@ -469,11 +469,11 @@ theorem isNew₂_inr (h : b ≤ b') (i₁ : Fin a) (i₂ : Fin b') :
 
 /-- An old `Z` check of the grown patch is the `Z` check of the small patch. -/
 theorem HZ_emb₂ (h : b ≤ b') (j₁ : Fin (a + 1)) (i₂ : Fin b') (hi : i₂.val < b)
-    (q : RQ a b) : HZ a b' (j₁, i₂) (emb₂ h q) = HZ a b (j₁, ⟨i₂.val, hi⟩) q := by
+    (q : Qubit a b) : HZ a b' (j₁, i₂) (emb₂ h q) = HZ a b (j₁, ⟨i₂.val, hi⟩) q := by
   rcases q with ⟨x, y⟩ | ⟨x, y⟩ <;>
     simp [openRepCheck_apply, Fin.ext_iff, eq_comm]
 
-theorem HZ_new₂ (h : b ≤ b') (j₁ : Fin (a + 1)) (i₂ : Fin b') (hi : i₂.val < b) (p : RQ a b')
+theorem HZ_new₂ (h : b ≤ b') (j₁ : Fin (a + 1)) (i₂ : Fin b') (hi : i₂.val < b) (p : Qubit a b')
     (hp : IsNew (emb₂ h) p) : HZ a b' (j₁, i₂) p = 0 := by
   rcases p with ⟨x, y⟩ | ⟨x, y⟩
   · rw [isNew₂_inl] at hp
@@ -487,7 +487,7 @@ theorem HZ_new₂ (h : b ≤ b') (j₁ : Fin (a + 1)) (i₂ : Fin b') (hi : i₂
 
 /-- An `X` check of the grown patch read on the small patch: the `X` check of the small patch
 (columns `≤ b`) or nothing (the new columns). -/
-theorem HX_emb₂ (h : b ≤ b') (c : Fin a) (j₂ : Fin (b' + 1)) (q : RQ a b) :
+theorem HX_emb₂ (h : b ≤ b') (c : Fin a) (j₂ : Fin (b' + 1)) (q : Qubit a b) :
     HX a b' (c, j₂) (emb₂ h q) =
       if hj : j₂.val ≤ b then HX a b (c, ⟨j₂.val, by omega⟩) q else 0 := by
   rcases q with ⟨x, y⟩ | ⟨x, y⟩ <;> have := y.isLt <;> by_cases hj : j₂.val ≤ b
@@ -502,7 +502,7 @@ theorem HX_emb₂ (h : b ≤ b') (c : Fin a) (j₂ : Fin (b' + 1)) (q : RQ a b) 
     simp only [emb₂_inr, hgpHX_apply_inr, openRepCheck_apply, Fin.val_castLE]
     split_ifs <;> first | rfl | omega
 
-theorem zL_new₂ (h : b ≤ b') (p : RQ a b') (hp : IsNew (emb₂ h) p) : zL a b' p = 0 := by
+theorem zL_new₂ (h : b ≤ b') (p : Qubit a b') (hp : IsNew (emb₂ h) p) : zL a b' p = 0 := by
   rcases p with ⟨x, y⟩ | ⟨x, y⟩
   · rw [isNew₂_inl] at hp
     change (if y.val = 0 then (1 : F2) else 0) = 0
@@ -523,7 +523,7 @@ theorem zL_emb₂ (h : b ≤ b') : zL a b' ∘ emb₂ h = zL a b := by
 
 /-- **The gauge operators of the merge along the second coordinate**: `X` on the new qubits
 `(j₁, j₂)`, `j₂ > b`, of the prefix sums of the outcomes of the new `Z` checks of row `j₁`. -/
-def gauge₂ (b : ℕ) {a b' : ℕ} (s : RZ a b' → F2) : RQ a b' → F2 :=
+def gauge₂ (b : ℕ) {a b' : ℕ} (s : RZ a b' → F2) : Qubit a b' → F2 :=
   Sum.elim (fun p => ∑ i ∈ univ.filter (fun i : Fin b' => b ≤ i.val ∧ i.val < p.2.val),
     s (p.1, i)) 0
 
@@ -551,7 +551,7 @@ theorem gauge₂_emb (h : b ≤ b') (s : RZ a b' → F2) : gauge₂ b s ∘ emb�
 /-- **The merge of the `a × b` patch with `|+⟩` qubits into the `a × b'` patch** (growth along
 the second coordinate) as a growth step: every `X` check is old, the `Z` checks of columns `≥ b`
 are new. -/
-noncomputable def grow₂ (h : b ≤ b') : Growth (RQ a b') (RX a b') (RZ a b') where
+noncomputable def grow₂ (h : b ≤ b') : Growth (Qubit a b') (RX a b') (RZ a b') where
   toCode := rect a b'
   Sin := (rect a b).space.map (prep (emb₂ h) true).mulVecLin
   oldX _ := true
@@ -596,29 +596,29 @@ noncomputable def grow₂ (h : b ≤ b') : Growth (RQ a b') (RX a b') (RZ a b') 
     rw [rect_zL, dot_restrict (emb₂ h) _ _ (zL_new₂ h), gauge₂_emb, dotProduct_zero]
 
 /-- The preparation of the new qubits maps the small patch into the input of `grow₂`. -/
-theorem prep₂_mem (h : b ≤ b') {φ : (RQ a b → F2) → ℂ} (hφ : φ ∈ (rect a b).space) :
+theorem prep₂_mem (h : b ≤ b') {φ : (Qubit a b → F2) → ℂ} (hφ : φ ∈ (rect a b).space) :
     prep (emb₂ h) true *ᵥ φ ∈ (grow₂ (a := a) h).Sin :=
   Submodule.mem_map_of_mem hφ
 
-theorem shift_xL_prep₂ (h : b ≤ b') (φ : (RQ a b → F2) → ℂ) :
+theorem shift_xL_prep₂ (h : b ≤ b') (φ : (Qubit a b → F2) → ℂ) :
     shift (xL a b') *ᵥ (prep (emb₂ h) true *ᵥ φ) =
       prep (emb₂ h) true *ᵥ (shift (xL a b) *ᵥ φ) := by
   rw [shift_prep _ _ _ (Or.inl rfl), xL_emb₂]
 
-theorem zph_zL_prep₂ (h : b ≤ b') (φ : (RQ a b → F2) → ℂ) :
+theorem zph_zL_prep₂ (h : b ≤ b') (φ : (Qubit a b → F2) → ℂ) :
     zph (zL a b') *ᵥ (prep (emb₂ h) true *ᵥ φ) =
       prep (emb₂ h) true *ᵥ (zph (zL a b) *ᵥ φ) := by
   rw [zph_prep _ _ _ (Or.inr (zL_new₂ h)), zL_emb₂]
 
 /-- The `Z`-error decoding problem of `grow₂` has distance `a + 1`. -/
-theorem grow₂_protZ (h : b ≤ b') (v : RQ a b' → F2)
+theorem grow₂_protZ (h : b ≤ b') (v : Qubit a b' → F2)
     (hv : ∀ c, (grow₂ (a := a) h).oldX c = true → (HX a b' *ᵥ v) c = 0)
     (hw : hammingNorm v < a + 1) : xL a b' ⬝ᵥ v = 0 :=
   protZ a b' v (funext fun c => hv c rfl) hw
 
 /-- The `X`-error decoding problem of `grow₂` has distance `b + 1`: its old checks are those of
 the small patch. -/
-theorem grow₂_protX (h : b ≤ b') (v : RQ a b' → F2)
+theorem grow₂_protX (h : b ≤ b') (v : Qubit a b' → F2)
     (hv : ∀ c, (grow₂ (a := a) h).oldZ c = true → (HZ a b' *ᵥ v) c = 0)
     (hw : hammingNorm v < b + 1) : zL a b' ⬝ᵥ v = 0 := by
   rw [dot_restrict (emb₂ h) _ _ (zL_new₂ h), zL_emb₂]
@@ -659,15 +659,7 @@ theorem telescope : ∀ (n a : ℕ) (_ : a ≤ n) (g : Fin (n + 1) → F2),
       rw [add_assoc, ← add_assoc (g (Fin.last n).castSucc), CharTwo.add_self_eq_zero, zero_add]
       rfl
 
-/-- The row `j` of the rectangular patch: a representative of `X̄`. -/
-def xRow {a b : ℕ} (j : Fin (a + 1)) : RQ a b → F2 :=
-  Sum.elim (fun p => if p.1 = j then 1 else 0) 0
-
-/-- The column `j` of the rectangular patch: a representative of `Z̄`. -/
-def zCol {a b : ℕ} (j : Fin (b + 1)) : RQ a b → F2 :=
-  Sum.elim (fun p => if p.2 = j then 1 else 0) 0
-
-theorem HZ_xRow (a b : ℕ) (j : Fin (a + 1)) : HZ a b *ᵥ xRow j = 0 := by
+theorem HZ_xRow (a b : ℕ) (j : Fin (a + 1)) : HZ a b *ᵥ xRow a b j = 0 := by
   funext ⟨j₁, i₂⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, xRow, Sum.elim_inl, Sum.elim_inr,
     Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero, Fintype.sum_prod_type,
@@ -678,7 +670,7 @@ theorem HZ_xRow (a b : ℕ) (j : Fin (a + 1)) : HZ a b *ᵥ xRow j = 0 := by
   · exact sum_openRepCheck_row b i₂
   · simp
 
-theorem HX_zCol (a b : ℕ) (j : Fin (b + 1)) : HX a b *ᵥ zCol j = 0 := by
+theorem HX_zCol (a b : ℕ) (j : Fin (b + 1)) : HX a b *ᵥ zCol a b j = 0 := by
   funext ⟨c, j₂⟩
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, zCol, Sum.elim_inl, Sum.elim_inr,
     Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero, Fintype.sum_prod_type,
@@ -710,9 +702,9 @@ those of rows `a ≤ c < a'`, is `X` on row `a` times `X` on row `a'`: the logic
 small patch (its last row) times the logical `X̄` of the fresh region (its last row). Both are
 `X̄` representatives of the grown patch (`HZ_xRow`), so the merge measures `X̄ X̄`, whose
 outcome is random on `|ψ̄⟩ ⊗ |0̄⟩` and fixed by the gauge operators. -/
-theorem sum_new_HX {a a' b : ℕ} (h : a ≤ a') (q : RQ a' b) :
+theorem sum_new_HX {a a' b : ℕ} (h : a ≤ a') (q : Qubit a' b) :
     ∑ c ∈ univ.filter (fun c : RX a' b => a ≤ c.1.val), HX a' b c q =
-      xRow (⟨a, by omega⟩ : Fin (a' + 1)) q + xRow (Fin.last a') q := by
+      xRow a' b ⟨a, by omega⟩ q + xRow a' b (Fin.last a') q := by
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
   · rw [Finset.sum_filter, Fintype.sum_prod_type]
     simp only [hgpHX_apply_inl]
@@ -745,9 +737,9 @@ theorem sum_new_HX {a a' b : ℕ} (h : a ≤ a') (q : RQ a' b) :
 those of columns `b ≤ i < b'`, is `Z` on column `b` (the logical `Z̄` of the small patch) times
 `Z` on column `b'` (the logical `Z̄` of the fresh region); both are `Z̄` representatives of the
 grown patch (`HX_zCol`). -/
-theorem sum_new_HZ {a b b' : ℕ} (h : b ≤ b') (q : RQ a b') :
+theorem sum_new_HZ {a b b' : ℕ} (h : b ≤ b') (q : Qubit a b') :
     ∑ c ∈ univ.filter (fun c : RZ a b' => b ≤ c.2.val), HZ a b' c q =
-      zCol (⟨b, by omega⟩ : Fin (b' + 1)) q + zCol (Fin.last b') q := by
+      zCol a b' ⟨b, by omega⟩ q + zCol a b' (Fin.last b') q := by
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
   · rw [Finset.sum_filter, Fintype.sum_prod_type]
     simp only [hgpHZ_apply_inl]
@@ -794,10 +786,10 @@ section Stage
 variable {m m' T : ℕ}
 
 /-- The first half of a stage: the `m × m` patch merged with `|0⟩` qubits into `m' × m`. -/
-noncomputable abbrev G₁ (h : m ≤ m') : Growth (RQ m' m) (RX m' m) (RZ m' m) := grow₁ (b := m) h
+noncomputable abbrev G₁ (h : m ≤ m') : Growth (Qubit m' m) (RX m' m) (RZ m' m) := grow₁ (b := m) h
 
 /-- The second half of a stage: the `m' × m` patch merged with `|+⟩` qubits into `m' × m'`. -/
-noncomputable abbrev G₂ (h : m ≤ m') : Growth (RQ m' m') (RX m' m') (RZ m' m') :=
+noncomputable abbrev G₂ (h : m ≤ m') : Growth (Qubit m' m') (RX m' m') (RZ m' m') :=
   grow₂ (a := m') h
 
 /-- **The data of a growth stage** from the `m × m` patch to the `m' × m'` patch: for each of the
@@ -818,13 +810,13 @@ structure Stage (Ω : Type*) (m m' T : ℕ) (h : m ≤ m') where
   hX₂ : decX₂.IsClusterHalving
   hZ₂ : decZ₂.IsClusterHalving
   /-- The faulty `X` locations of the first merge. -/
-  locX₁ : Ω → Finset (FrameDem.Fault (RQ m' m) (RZ m' m) T)
+  locX₁ : Ω → Finset (FrameDem.Fault (Qubit m' m) (RZ m' m) T)
   /-- The faulty `Z` locations of the first merge. -/
-  locZ₁ : Ω → Finset (FrameDem.Fault (RQ m' m) (RX m' m) T)
+  locZ₁ : Ω → Finset (FrameDem.Fault (Qubit m' m) (RX m' m) T)
   /-- The faulty `X` locations of the second merge. -/
-  locX₂ : Ω → Finset (FrameDem.Fault (RQ m' m') (RZ m' m') T)
+  locX₂ : Ω → Finset (FrameDem.Fault (Qubit m' m') (RZ m' m') T)
   /-- The faulty `Z` locations of the second merge. -/
-  locZ₂ : Ω → Finset (FrameDem.Fault (RQ m' m') (RX m' m') T)
+  locZ₂ : Ω → Finset (FrameDem.Fault (Qubit m' m') (RX m' m') T)
   oZ₁ : Ω → Fin (T + 1) → RZ m' m → F2
   oX₁ : Ω → Fin (T + 1) → RX m' m → F2
   wZ₁ : Ω → RZ m' m → F2
@@ -842,7 +834,7 @@ variable {Ω : Type*} {h : m ≤ m'} (S : Stage Ω m m' T h)
 on the new qubits and run the noisy first merge, then prepare `|+⟩` on the new qubits and run
 the noisy second merge. -/
 noncomputable def gadget :
-    Gadget Ω (RQ m m → F2) (RQ m' m' → F2) (rect m m).space (rect m' m').space :=
+    Gadget Ω (Qubit m m → F2) (Qubit m' m' → F2) (rect m m).space (rect m' m').space :=
   (((Gadget.ofIdeal (prep (emb₁ h) false) fun _ hφ => prep₁_mem h hφ).comp
     ((G₁ h).step S.decX₁ S.decZ₁ S.hX₁.1 S.hZ₁.1 S.locX₁ S.locZ₁ S.oZ₁ S.oX₁ S.wZ₁ S.wX₁)).comp
     (Gadget.ofIdeal (prep (emb₂ h) true) fun _ hφ => prep₂_mem h hφ)).comp
@@ -873,10 +865,10 @@ theorem ideal_magic (α β : ℂ) : ∃ l : ℂ, l ≠ 0 ∧
 
 /-- The number of fault locations of a stage. -/
 def vol (m m' T : ℕ) : ℕ :=
-  Fintype.card (FrameDem.Fault (RQ m' m) (RZ m' m) T) +
-    Fintype.card (FrameDem.Fault (RQ m' m) (RX m' m) T) +
-    Fintype.card (FrameDem.Fault (RQ m' m') (RZ m' m') T) +
-    Fintype.card (FrameDem.Fault (RQ m' m') (RX m' m') T)
+  Fintype.card (FrameDem.Fault (Qubit m' m) (RZ m' m) T) +
+    Fintype.card (FrameDem.Fault (Qubit m' m) (RX m' m) T) +
+    Fintype.card (FrameDem.Fault (Qubit m' m') (RZ m' m') T) +
+    Fintype.card (FrameDem.Fault (Qubit m' m') (RX m' m') T)
 
 variable {Loc : Type*} {path : Ω → Finset Loc}
 
@@ -884,10 +876,10 @@ variable {Loc : Type*} {path : Ω → Finset Loc}
 distance `m + 1` (the size of the smaller patch) and degree `≤ 20`; in total
 `clusterBound (vol m m' T) 20 (m + 1) p`, whatever the number of rounds. -/
 theorem witnessed [DecidableEq Loc]
-    (eX₁ : FrameDem.Fault (RQ m' m) (RZ m' m) T ↪ Loc)
-    (eZ₁ : FrameDem.Fault (RQ m' m) (RX m' m) T ↪ Loc)
-    (eX₂ : FrameDem.Fault (RQ m' m') (RZ m' m') T ↪ Loc)
-    (eZ₂ : FrameDem.Fault (RQ m' m') (RX m' m') T ↪ Loc) {p : ℝ} (hp : 0 ≤ p)
+    (eX₁ : FrameDem.Fault (Qubit m' m) (RZ m' m) T ↪ Loc)
+    (eZ₁ : FrameDem.Fault (Qubit m' m) (RX m' m) T ↪ Loc)
+    (eX₂ : FrameDem.Fault (Qubit m' m') (RZ m' m') T ↪ Loc)
+    (eZ₂ : FrameDem.Fault (Qubit m' m') (RX m' m') T ↪ Loc) {p : ℝ} (hp : 0 ≤ p)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p < 1)
     (hX₁ : ∀ ω, (S.locX₁ ω).map eX₁ ⊆ path ω) (hZ₁ : ∀ ω, (S.locZ₁ ω).map eZ₁ ⊆ path ω)
     (hX₂ : ∀ ω, (S.locX₂ ω).map eX₂ ⊆ path ω) (hZ₂ : ∀ ω, (S.locZ₂ ω).map eZ₂ ⊆ path ω) :

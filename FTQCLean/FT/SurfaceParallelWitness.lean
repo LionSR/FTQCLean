@@ -171,7 +171,7 @@ controls any failure of this gadget, uniformly over allowed fault labels. -/
 theorem prob_uncorrectable_le [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
     (hd : 1 ≤ d) (emb : Operation (d - 1) (d - 1) ↪ Loc)
     {p : ℝ} (hp : 0 ≤ p) (small : p < threshold) {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p))
+    (noise : IsLocalStochastic (fiberWeight path μ) (fun _ => p))
     (loc : Ω → Finset (Operation (d - 1) (d - 1))) (hloc : ∀ ω, (loc ω).map emb ⊆ path ω) :
     ∑ ω with Uncorrectable (loc ω), μ ω ≤ uniformBound 36 10 (effectiveRate p) d :=
   Witnessed.prob_le hμ noise (witnessed_uncorrectable hd emb hp small loc hloc)

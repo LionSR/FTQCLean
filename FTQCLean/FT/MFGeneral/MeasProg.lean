@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.QubitOp
 import FTQCLean.FT.MFGeneral.Agree
 /-!
 # Programs with measurements and their translation without measurement (Section 15.3.1)
@@ -80,10 +81,6 @@ def isMeas : MLoc A Bc → Bool
   | meas _ => true
   | _ => false
 
-/-- The operator `|ψ⟩⟨x|` on a qubit. -/
-def ketbra (ψ : F2 → ℂ) (x : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun y y' => if y' = x then ψ y else 0
-
 /-- The amplitudes of the magic state `T|+⟩`. -/
 noncomputable def tAmp (y : F2) : ℂ :=
   (if y = 1 then Complex.exp (↑(Real.pi / 4) * Complex.I) else 1) / ((√2 : ℝ) : ℂ)
@@ -96,10 +93,10 @@ on the qubits is `B`. -/
 def Ideal (θ : Bc → F2) (l : ℕ) (r r' : ℕ → F2) (B : Matrix (A → F2) (A → F2) ℂ) :
     MLoc A Bc → Prop
   | idle _ => r' = r ∧ B = 1
-  | cnot a b => r' = r ∧ B = DepthOne.permM (cnotMap a b)
+  | cnot a b => r' = r ∧ B = DepthOne.permM (F2.cnotMap a b)
   | had a => r' = r ∧ B = on1 a hadM
-  | prep0 a => r' = r ∧ ∃ x, B = on1 a (ketbra (fun y => if y = 0 then 1 else 0) x)
-  | prepT a => r' = r ∧ ∃ x, B = on1 a (ketbra tAmp x)
+  | prep0 a => r' = r ∧ ∃ x, B = on1 a (Matrix.ketbra (fun y => if y = 0 then 1 else 0) x)
+  | prepT a => r' = r ∧ ∃ x, B = on1 a (Matrix.ketbra tAmp x)
   | phase a j => r' = r ∧ B = on1 a (phaseM j)
   | cphase c a j => r' = r ∧ B = on1 a (phaseM (if θ c = 1 then j else 0))
   | meas a => ∃ b, r' = Function.update r l b ∧ B = on1 a (Matrix.single b b 1)

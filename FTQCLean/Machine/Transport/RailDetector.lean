@@ -50,7 +50,7 @@ theorem read_diagonal (y : U → F2) :
 
 /-- The partners are untouched at the detector. -/
 def detector (Q B : Type) [Fintype Q] [Fintype B] [DecidableEq Q] [DecidableEq B]
-    (y : U → F2) : Quantum.Op ((Q ⊕ U) ⊕ B) :=
+    (y : U → F2) : QubitOp ((Q ⊕ U) ⊕ B) :=
   lift B ((select Q y)ᴴ * select Q y)
 
 omit [DecidableEq U] in
@@ -124,7 +124,7 @@ theorem tailBlock_mul (R L : Joint (A ⊕ B) E) (x z : B → F2) :
     rw [← Matrix.one_mul (L * _), ← select_complete (B := B) (A := A), Matrix.sum_mul]
   simp only [Matrix.mul_assoc]
 
-theorem tailBlock_lift (R : Joint (A ⊕ B) E) (G : Quantum.Op A) (x z : B → F2) :
+theorem tailBlock_lift (R : Joint (A ⊕ B) E) (G : QubitOp A) (x z : B → F2) :
     tailBlock (R * (lift B G ⊗ₖ 1)) x z = tailBlock R x z * (G ⊗ₖ 1) := by
   simp only [tailBlock, Matrix.mul_assoc, ← mul_kronecker_mul, select_lift]
 
@@ -178,7 +178,7 @@ theorem resolve_split (x : Reading U B) :
 
 /-- Place the fault-free return control before the measurement in a
 support calculation. The returned perturbation is on the full register. -/
-theorem extract (G : Quantum.Op ((Q ⊕ U) ⊕ B)) (hg : Gᴴ * G = 1)
+theorem extract (G : QubitOp ((Q ⊕ U) ⊕ B)) (hg : Gᴴ * G = 1)
     (hc : ∀ y, Commute G (detector Q B y)) (x : Reading U B) :
     finish F R fresh x =
       finish ((G ⊗ₖ 1) * F) (fun y => R y * (Gᴴ ⊗ₖ 1)) fresh x := by
@@ -208,7 +208,7 @@ end Return
 
 section Support
 
-variable {L M : List (Quantum.Op (A ⊕ B))} {P : Joint (A ⊕ B) E}
+variable {L M : List (QubitOp (A ⊕ B))} {P : Joint (A ⊕ B) E}
   {S : Finset A} {T : Finset B}
 
 theorem residual_support (h : FollowedBy (S.disjSum T) M P)
@@ -242,7 +242,7 @@ variable {J K V : Type} [Fintype J] [Fintype K] [Fintype V]
   [DecidableEq J] [DecidableEq K] [DecidableEq V] {r : ℕ}
   {A : Matrix J Q F2} {Z : Matrix K Q F2} {p : Fin r → Perm V}
   {a : Syndrome.Ports A V} {b : Syndrome.Ports Z V} {c : Quantum.Round J K Q V r}
-  {M : List (Quantum.Op ((Q ⊕ U) ⊕ B))}
+  {M : List (QubitOp ((Q ⊕ U) ⊕ B))}
   {S : Finset (Q ⊕ U)} {T : Finset B}
 
 /-- The support test for the last interval with an intervening

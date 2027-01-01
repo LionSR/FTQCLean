@@ -213,7 +213,7 @@ theorem encI_eq (φ : (R → F2) → ℂ) : encI E ι φ =
   refine Eq.trans ?_ (prodSt_indW (ι := regD E ι) (fun r => cwC (x r)) y).symm
   refine ite_congr_iff (and_comm.trans (and_congr
     (forall_congr' fun b => imp_congr Iff.rfl wdB_eq_zero) (forall_congr' fun r => ?_)))
-  exact (decide_eq_true_iff (p := Exact (fun i => boolOf (y (regD E ι r, i))) (x r))).symm
+  exact (decide_eq_true_iff (p := Exact (fun i => F2.toBool (y (regD E ι r, i))) (x r))).symm
 
 /-- The state of the register at the inputs of the encoders as a combination of product states. -/
 theorem inpR_eq (hι : Function.Injective ι) (φ : (R → F2) → ℂ) : inpR (injQ E ι) φ =

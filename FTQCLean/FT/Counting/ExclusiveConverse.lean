@@ -28,12 +28,12 @@ private def score (dec : Decoder P) (σ : ι → I) (x : I → Option ι) : ℝ 
   if dec.Fails (F2.indicator (choicePath σ x)) then -1 else 1
 
 private theorem score_mean (dec : Decoder P) :
-    ∑ x, weight (siteProb σ q) x * score dec σ x =
+    ∑ x, productWeight (siteProb σ q) x * score dec σ x =
       1 - 2 * dec.failProb (exclusiveWeight σ q) := by
-  have h := sum_weight (sum_siteProb (σ := σ) (q := q))
+  have h := sum_productWeight (sum_siteProb (σ := σ) (q := q))
   rw [Decoder.failProb,sum_exclusiveWeight,← h,mul_sum,← sum_sub_distrib]
   refine sum_congr rfl fun x _ => ?_
-  unfold score weight
+  unfold score productWeight
   split <;> ring
 
 private theorem opposed_crossing (o : Obs) {site : Fin (m + 1) → I} {v : ℕ → V}
@@ -43,7 +43,7 @@ private theorem opposed_crossing (o : Obs) {site : Fin (m + 1) → I} {v : ℕ �
   intro z a x hx y hy
   have hl := G.logical_row o hinj hA hB hsep z hx hy
   have hd := dec.fails_or_fails_add
-    (F2.indicator (choicePath σ (replace (univ.image site) z x))) hl
+    (F2.indicator (choicePath σ ((univ.image site).piecewise x z))) hl
   rw [← add_assoc,F2.vec_add_self,zero_add] at hd
   unfold score
   split_ifs <;> norm_num
@@ -68,7 +68,7 @@ theorem failProb_ge_crossingBound {R : Type*} [Fintype R] (o : Obs)
     (hq : ∀ μ, 0 ≤ q μ) (h1 : ∀ i, ∑ μ with σ μ = i, q μ ≤ 1)
     (hp : 0 ≤ p) (hp1 : p ≤ 1 / 2) (rate : R → ℝ)
     (hl : ∀ r, p ≤ rate r) (hu : ∀ r, rate r ≤ 1 / 2)
-    (hbit : ∀ r i b, coin (rate r) b ≤
+    (hbit : ∀ r i b, bernoulliWeight (rate r) b ≤
       ∑ x with G.bitChoice σ (site r i) s(v r i, v r (i + 1 : ℕ)) b x,
         siteProb σ q (site r i) x)
     (dec : Decoder P) :
@@ -83,7 +83,7 @@ theorem failProb_ge_crossingBound {R : Type*} [Fintype R] (o : Obs)
     obtain ⟨j,-,hj⟩ := mem_image.mp hir
     obtain ⟨k,-,hk⟩ := mem_image.mp his
     exact hrs (Prod.mk.inj (hinj (a₁ := (r,j)) (a₂ := (s,k)) (hj.trans hk.symm))).1
-  have pairs (r) : Pairs (weight (siteProb σ q)) (B r) (pairMass m p) :=
+  have pairs (r) : Pairs (productWeight (siteProb σ q)) (B r) (pairMass m p) :=
     pairs_of_bits (hi r) sum_siteProb
       (fun _ _ _ _ h h' => G.bitChoice_unique h h') hp (hl r) (hu r) (hbit r)
   have hs := IndependentAmbiguity.bound univ S B (siteProb_nonneg hq h1)

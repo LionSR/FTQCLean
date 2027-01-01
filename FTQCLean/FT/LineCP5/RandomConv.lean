@@ -287,7 +287,7 @@ theorem spath_routed (β : L → Bool) (S : Finset (RL L Q)) (G : RL L Q → Boo
         (if β l then cxz p a w else cxz a p w) G
   | [], p, n, w, hnd, hG, hS => by
     have hap : a ≠ p := fun h => by simp [h] at hnd
-    simp only [routed, mainOp_of_ne hap, labB_cons, labB_nil, Option.map_none,
+    simp only [routed, cnotTo_of_ne hap, labB_cons, labB_nil, Option.map_none,
       List.mem_singleton, forall_eq] at hG hS ⊢
     unfold SPath
     by_cases hy : ((l, none) : RL L Q) ∈ S

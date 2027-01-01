@@ -30,21 +30,10 @@ namespace BlockPeierls
 
 variable {I Ω : Type*} [Fintype I] [DecidableEq Ω]
 
-/-- Physical locations used by the gadgets in a set of vertices. -/
-def footprint (B : I → Finset Ω) (C : Finset I) := C.biUnion B
-
-omit [Fintype I] in
-theorem card_footprint_le {B : I → Finset Ω} {k : ℕ} (hk : ∀ i, #(B i) ≤ k)
-    (C : Finset I) : #(footprint B C) ≤ #C * k := by
-  calc #(footprint B C)
-      ≤ ∑ i ∈ C, #(B i) := card_biUnion_le
-    _ ≤ ∑ _ ∈ C, k := sum_le_sum fun i _ => hk i
-    _ = #C * k := by simp
-
 /-- Event certificate, expressed using only the faulty locations. -/
 def Witness (G : SimpleGraph I) (B : I → Finset Ω) (d : ℕ) (F : Finset Ω) : Prop :=
   ∃ C : Finset I, 1 ≤ #C ∧ G.IsConnectedFinset C ∧
-    max d #C ≤ 2 * #(footprint B C ∩ F)
+    max d #C ≤ 2 * #(C.biUnion B ∩ F)
 
 variable (G : SimpleGraph I) [DecidablePred G.IsConnectedFinset]
 
@@ -52,7 +41,7 @@ variable (G : SimpleGraph I) [DecidablePred G.IsConnectedFinset]
 physical faults needed to witness failure. -/
 def bad (B : I → Finset Ω) (d : ℕ) : BadFamily Ω :=
   (G.connectedClustersGE 1).biUnion fun C =>
-    (footprint B C).powersetCard ((max d #C + 1) / 2)
+    (C.biUnion B).powersetCard ((max d #C + 1) / 2)
 
 theorem witness_iff (B : I → Finset Ω) (d : ℕ) (F : Finset Ω) :
     Witness G B d F ↔ ¬ (bad G B d).Avoiding F := by
@@ -61,7 +50,7 @@ theorem witness_iff (B : I → Finset Ω) (d : ℕ) (F : Finset Ω) :
   constructor
   · rintro ⟨C, hc, hconn, h⟩
     obtain ⟨S, hS, hcard⟩ := exists_subset_card_eq
-      (show (max d #C + 1) / 2 ≤ #(footprint B C ∩ F) by omega)
+      (show (max d #C + 1) / 2 ≤ #(C.biUnion B ∩ F) by omega)
     exact ⟨S, ⟨C, ⟨hc, hconn⟩, hS.trans inter_subset_left, hcard⟩, hS.trans inter_subset_right⟩
   · rintro ⟨S, ⟨C, ⟨hc, hconn⟩, hB, he⟩, hF⟩
     have h := card_le_card (subset_inter hB hF)
@@ -173,8 +162,8 @@ theorem enumerator_le {B : I → Finset Ω} {k Δ d : ℕ} {p : ℝ}
   let 𝒞 := G.connectedClustersGE 1
   let f (C : Finset I) := (max d #C + 1) / 2
   calc (bad G B d).enumerator (fun _ => p)
-      ≤ ∑ C ∈ 𝒞, BadFamily.enumerator ((footprint B C).powersetCard (f C)) (fun _ => p) :=
-        BadFamily.enumerator_biUnion_le 𝒞 (fun C => (footprint B C).powersetCard (f C))
+      ≤ ∑ C ∈ 𝒞, BadFamily.enumerator ((C.biUnion B).powersetCard (f C)) (fun _ => p) :=
+        BadFamily.enumerator_biUnion_le 𝒞 (fun C => (C.biUnion B).powersetCard (f C))
           (fun _ => hp)
     _ ≤ ∑ C ∈ 𝒞, (2 * Real.exp 1 * k * p) ^ f C := by
         refine sum_le_sum fun C _ => ?_
@@ -182,12 +171,12 @@ theorem enumerator_le {B : I → Finset Ω} {k Δ d : ℕ} {p : ℝ}
           rw [prod_const, (mem_powersetCard.mp hS).2], sum_const, card_powersetCard,
           nsmul_eq_mul]
         have hf : 0 < f C := by unfold f; omega
-        have hB : (#(footprint B C) : ℝ) ≤ 2 * f C * k := by
-          exact_mod_cast (card_footprint_le hk C).trans
+        have hB : (#(C.biUnion B) : ℝ) ≤ 2 * f C * k := by
+          exact_mod_cast (card_biUnion_le_card_mul C B k fun i _ => hk i).trans
             (Nat.mul_le_mul_right k (show #C ≤ 2 * f C by unfold f; omega))
         refine (choose_mul_pow_le_exp _ _ hf hp).trans (pow_le_pow_left₀ (by positivity) ?_ _)
         rw [div_le_iff₀ (by positivity : (0 : ℝ) < f C)]
-        calc Real.exp 1 * #(footprint B C) * p
+        calc Real.exp 1 * #(C.biUnion B) * p
             ≤ Real.exp 1 * (2 * f C * k) * p := by gcongr
           _ = 2 * Real.exp 1 * k * p * f C := by ring
     _ ≤ _ := sum_max 𝒞 (fun _ h => (SimpleGraph.mem_connectedClustersGE.mp h).1)

@@ -47,19 +47,6 @@ theorem IsState.conj {κ : Type*} [Fintype κ] [DecidableEq κ] {ω : Op d ι} (
   refine ⟨hω.1.mul_mul_conjTranspose_same A, ?_⟩
   rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hA, Matrix.one_mul, hω.2]
 
-/-- The pushforward of error rates along a map of Weyl labels. -/
-def pushforward (f : Lab d ι → Lab d ι) (p : Lab d ι → ℝ) (w : Lab d ι) : ℝ :=
-  ∑ v ∈ Finset.univ.filter (fun v => f v = w), p v
-
-theorem sum_pushforward_mul {M : Type*} [AddCommMonoid M] [Module ℝ M]
-    (f : Lab d ι → Lab d ι) (p : Lab d ι → ℝ) (g : Lab d ι → M) :
-    ∑ w, pushforward f p w • g w = ∑ v, p v • g (f v) := by
-  classical
-  simp only [pushforward, Finset.sum_smul]
-  rw [← Finset.sum_fiberwise Finset.univ f (fun v => p v • g (f v))]
-  refine Finset.sum_congr rfl fun w _ => Finset.sum_congr rfl fun v hv => ?_
-  rw [(Finset.mem_filter.1 hv).2]
-
 /-- The label of the conjugated Weyl operator. -/
 noncomputable def IsClifford.labelMap {U : Op d ι} (hU : IsClifford U) (v : Lab d ι) :
     Lab d ι := (hU.conj_weyl v).choose
@@ -68,7 +55,7 @@ noncomputable def IsClifford.labelMap {U : Op d ι} (hU : IsClifford U) (v : Lab
 error rates. -/
 theorem IsClifford.conj_weylChannel {U : Op d ι} (hU : IsClifford U) (p : Lab d ι → ℝ)
     (X : Op d ι) :
-    U * weylChannel p X * Uᴴ = weylChannel (pushforward hU.labelMap p) (U * X * Uᴴ) := by
+    U * weylChannel p X * Uᴴ = weylChannel (fiberWeight hU.labelMap p) (U * X * Uᴴ) := by
   have key : ∀ v, U * (weyl v * X * (weyl v)ᴴ) * Uᴴ =
       weyl (hU.labelMap v) * (U * X * Uᴴ) * (weyl (hU.labelMap v))ᴴ := by
     intro v
@@ -85,19 +72,19 @@ theorem IsClifford.conj_weylChannel {U : Op d ι} (hU : IsClifford U) (p : Lab d
     rw [← Complex.coe_smul]
   simp only [weylChannel, Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
     key, hl]
-  rw [sum_pushforward_mul]
+  rw [sum_fiberWeight_smul]
 
 /-- Clifford conjugation maps PPT Weyl channels to PPT Weyl channels. -/
-theorem IsClifford.isPPTWeyl_pushforward {U : Op d ι} (hU : IsClifford U) {p : Lab d ι → ℝ}
-    (hp : IsPPTWeyl p) : IsPPTWeyl (pushforward hU.labelMap p) where
+theorem IsClifford.isPPTWeyl_fiberWeight {U : Op d ι} (hU : IsClifford U) {p : Lab d ι → ℝ}
+    (hp : IsPPTWeyl p) : IsPPTWeyl (fiberWeight hU.labelMap p) where
   nonneg w := Finset.sum_nonneg fun v _ => hp.nonneg v
   sum_eq_one := by
     rw [← hp.sum_eq_one]
-    have := sum_pushforward_mul hU.labelMap p (fun _ => (1 : ℝ))
+    have := sum_fiberWeight_smul hU.labelMap p (fun _ => (1 : ℝ))
     simpa using this
   ppt := by
     have h := hp.ppt.conj_comp (Uᴴ)ᵀ Uᴴ
-    refine (show (fun X : Op d ι => (weylChannel (pushforward hU.labelMap p) X)ᵀ) =
+    refine (show (fun X : Op d ι => (weylChannel (fiberWeight hU.labelMap p) X)ᵀ) =
       fun X => (Uᴴ)ᵀ * (weylChannel p (Uᴴ * X * Uᴴᴴ))ᵀ * ((Uᴴ)ᵀ)ᴴ from ?_) ▸ h
     funext X
     have hX : X = U * (Uᴴ * X * U) * Uᴴ := by
@@ -115,7 +102,7 @@ theorem conj_mem_boundSet {U : Op d ι} (hU : IsClifford U) {ρ : Op d ι}
     (hρ : ρ ∈ boundSet d ι) : U * ρ * Uᴴ ∈ boundSet d ι := by
   have himg : conjLin U '' pptOutputs d ι ⊆ pptOutputs d ι := by
     rintro _ ⟨_, ⟨p, ω, hp, hω, rfl⟩, rfl⟩
-    exact ⟨pushforward hU.labelMap p, U * ω * Uᴴ, hU.isPPTWeyl_pushforward hp,
+    exact ⟨fiberWeight hU.labelMap p, U * ω * Uᴴ, hU.isPPTWeyl_fiberWeight hp,
       hω.conj hU.conjTranspose_mul_self, hU.conj_weylChannel p ω⟩
   have : conjLin U ρ ∈ conjLin U '' boundSet d ι := ⟨ρ, hρ, rfl⟩
   rw [boundSet, LinearMap.image_convexHull] at this

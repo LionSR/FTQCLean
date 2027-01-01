@@ -42,7 +42,6 @@ al. (2023, 2025).
 
 ## Main definitions
 
-* `QRM15.faultVec`: the binary indicator vector of a qubit fault set `Φ` on `QRM15`.
 * `QRM15.acceptProb`: the post-selection acceptance probability of 15-to-1 distillation on `QRM15`.
 * `QRM15.logicalZErrProb`: the unnormalized undetected logical `Z` error probability on `QRM15`.
 
@@ -339,48 +338,24 @@ theorem card_logicalZ_weight_lt_three :
   have h3 := three_le_hammingNorm_logicalZ hz hz'
   omega
 
-/-- The binary indicator vector of a set of faulty qubits `Φ` in `QRM15`. -/
-def faultVec (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
-    {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 :=
-  fun q => if q ∈ Φ then 1 else 0
-
-/-- The empty fault set corresponds to the zero error vector. -/
-@[simp] theorem faultVec_empty :
-    faultVec (∅ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) = 0 := by
-  ext q
-  simp [faultVec]
-
-/-- The Hamming weight of `faultVec Φ` equals the cardinality `#Φ`. -/
-@[simp] theorem hammingNorm_faultVec (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
-    hammingNorm (faultVec Φ) = #Φ := by
-  rw [hammingNorm]
-  have h : (univ.filter fun q : {x : Fin 4 → ZMod 2 // x ≠ 0} => faultVec Φ q ≠ 0) = Φ := by
-    ext q
-    simp [faultVec]
-  rw [h]
-
 /-- Equivalence between fault sets `Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}` and binary error
 vectors `{x : Fin 4 → ZMod 2 // x ≠ 0} → F2`. -/
 def faultVecEquiv :
     Finset {x : Fin 4 → ZMod 2 // x ≠ 0} ≃ ({x : Fin 4 → ZMod 2 // x ≠ 0} → F2) where
-  toFun := faultVec
-  invFun z := univ.filter fun q => z q ≠ 0
-  left_inv Φ := by
-    ext q
-    simp [faultVec]
-  right_inv z := by
-    ext q
-    simp only [faultVec, mem_filter, mem_univ, true_and]
-    rcases F2.eq_zero_or_eq_one (z q) with h | h <;> simp [h]
+  toFun := F2.indicator
+  invFun := F2.support
+  left_inv := F2.support_indicator
+  right_inv := F2.indicator_support
 
-/-- A `Z`-fault set `Φ` passes the `X`-stabilizer syndrome check of `QRM15` (`faultVec Φ ∈ C_X⊥`)
-if and only if the nonzero coordinate labels in `Φ` sum to `0` in `Fin 4 → ZMod 2`. -/
-theorem faultVec_mem_dual_C_X_iff (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
-    faultVec Φ ∈ QRM15.C_X.dual ↔ ∑ q ∈ Φ, q.val = 0 := by
+/-- A `Z`-fault set `Φ` passes the `X`-stabilizer syndrome check of `QRM15`
+(`F2.indicator Φ ∈ C_X⊥`) if and only if the nonzero coordinate labels in `Φ` sum to `0` in
+`Fin 4 → ZMod 2`. -/
+theorem indicator_mem_dual_C_X_iff (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
+    F2.indicator Φ ∈ QRM15.C_X.dual ↔ ∑ q ∈ Φ, q.val = 0 := by
   rw [dual_C_X_eq_binaryHammingCode, binaryHammingCode, LinearCode.mem_ofCheck, funext_iff,
     funext_iff]
   refine forall_congr' fun i => ?_
-  simp only [Matrix.mulVec, dotProduct, binaryHammingMatrix_apply, faultVec, mul_ite, mul_one,
+  simp only [Matrix.mulVec, dotProduct, binaryHammingMatrix_apply, F2.indicator, mul_ite, mul_one,
     mul_zero, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_apply, Pi.zero_apply]
 
 /-- Checked on the `455` three-element sets of nonzero vectors. -/
@@ -406,12 +381,12 @@ theorem card_logicalZ_weight_three :
         z ∈ QRM15.C_X.dual ∧ z ∉ QRM15.C_Z ∧ hammingNorm z = 3} := by
     refine Finset.card_equiv faultVecEquiv fun Φ => ?_
     simp only [mem_filter, mem_univ, true_and, faultVecEquiv, Equiv.coe_fn_mk,
-      faultVec_mem_dual_C_X_iff, hammingNorm_faultVec]
+      indicator_mem_dual_C_X_iff, F2.hammingNorm_indicator]
     constructor
     · rintro ⟨hsum, hcard⟩
       refine ⟨hsum, fun hmem => ?_, hcard⟩
       have heven := even_hammingNorm_C_Z hmem
-      rw [hammingNorm_faultVec, hcard] at heven
+      rw [F2.hammingNorm_indicator, hcard] at heven
       exact absurd heven (by decide)
     · rintro ⟨hsum, _, hcard⟩
       exact ⟨hsum, hcard⟩
@@ -420,17 +395,17 @@ theorem card_logicalZ_weight_three :
 open Classical in
 /-- The post-selection acceptance probability of 15-to-1 Bravyi–Kitaev magic-state distillation on
 `QRM15` under independent per-qubit `Z` error probability `p`: the sum of `faultWeight` over all
-fault paths `Φ` with trivial `X`-syndrome (`faultVec Φ ∈ QRM15.C_X.dual`). -/
+fault paths `Φ` with trivial `X`-syndrome (`F2.indicator Φ ∈ QRM15.C_X.dual`). -/
 noncomputable def acceptProb (p : ℝ) : ℝ :=
-  ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual, faultWeight (fun _ => p) Φ
+  ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual, faultWeight (fun _ => p) Φ
 
 open Classical in
 /-- The unnormalized probability of an undetected logical `Z` error in 15-to-1 Bravyi–Kitaev
 magic-state distillation on `QRM15` under independent per-qubit `Z` error probability `p`: the sum
 of `faultWeight` over all accepted fault paths `Φ` that act nontrivially on the encoded qubit
-(`faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z`). -/
+(`F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z`). -/
 noncomputable def logicalZErrProb (p : ℝ) : ℝ :=
-  ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z, faultWeight (fun _ => p) Φ
+  ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z, faultWeight (fun _ => p) Φ
 
 /-- Under homogeneous independent noise of rate `p`, the probability of a fault path `Φ` on the
 `15` qubits of `QRM15` is `p ^ #Φ * (1 - p) ^ (15 - #Φ)`. -/
@@ -450,7 +425,7 @@ theorem acceptProb_ge {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
   rw [h0]
   exact Finset.single_le_sum
     (fun Φ _ => faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ)
-    (by simp [faultVec_empty])
+    (by simp [F2.indicator_empty])
 
 open Classical in
 /-- Exact leading-order decomposition of the logical `Z` error probability of 15-to-1 distillation
@@ -460,15 +435,15 @@ least `5` (Gottesman, Chapter 13; Bravyi–Kitaev 2005). -/
 theorem logicalZErrProb_eq_leading_add (p : ℝ) :
     logicalZErrProb p =
       35 * p ^ 3 * (1 - p) ^ 12 +
-        ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ,
+        ∑ Φ with F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ,
           faultWeight (fun _ => p) Φ := by
   unfold logicalZErrProb
   let S := univ.filter fun Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} =>
-    faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z
+    F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z
   let S₃ := univ.filter fun Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} =>
-    faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ #Φ = 3
+    F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z ∧ #Φ = 3
   let S₅ := univ.filter fun Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} =>
-    faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ
+    F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ
   have hdisj : Disjoint S₃ S₅ := by
     rw [Finset.disjoint_left]
     intro Φ h3 h5
@@ -481,9 +456,9 @@ theorem logicalZErrProb_eq_leading_add (p : ℝ) :
     constructor
     · rintro ⟨h1, h2⟩
       have hge3 : 3 ≤ #Φ := by
-        simpa [hammingNorm_faultVec] using three_le_hammingNorm_logicalZ h1 h2
+        simpa [F2.hammingNorm_indicator] using three_le_hammingNorm_logicalZ h1 h2
       have hodd : Odd #Φ := by
-        simpa [hammingNorm_faultVec] using odd_hammingNorm_logicalZ h1 h2
+        simpa [F2.hammingNorm_indicator] using odd_hammingNorm_logicalZ h1 h2
       obtain ⟨k, hk⟩ := hodd
       by_cases h3 : #Φ = 3
       · exact Or.inl ⟨h1, h2, h3⟩
@@ -502,7 +477,7 @@ theorem logicalZErrProb_eq_leading_add (p : ℝ) :
         z ∈ QRM15.C_X.dual ∧ z ∉ QRM15.C_Z ∧ hammingNorm z = 3} := by
       refine Finset.card_equiv faultVecEquiv fun Φ => ?_
       simp only [S₃, mem_filter, mem_univ, true_and, faultVecEquiv, Equiv.coe_fn_mk,
-        hammingNorm_faultVec]
+        F2.hammingNorm_indicator]
     rw [hbij, card_logicalZ_weight_three]
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, hcard3, nsmul_eq_mul]
   push_cast
@@ -519,7 +494,7 @@ theorem logicalZErrProb_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     have hnonneg : 0 ≤ 35 * p ^ 3 := by positivity
     nlinarith
   · let S₅ := univ.filter fun Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} =>
-      faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ
+      F2.indicator Φ ∈ QRM15.C_X.dual ∧ F2.indicator Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ
     have hle_sum :
         ∑ Φ ∈ S₅, faultWeight (fun _ => p) Φ ≤ ∑ _Φ ∈ S₅, p ^ 5 := by
       refine Finset.sum_le_sum fun Φ hΦ => ?_

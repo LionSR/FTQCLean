@@ -167,7 +167,7 @@ theorem sixStep_unitWeight_logicalFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 15 /
 /-- The bound for the corrected logical operator of the quantum circuit with eight steps. -/
 theorem eightStep_unitWeight_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 5 / 11616)
     (hm : 1 ≤ m) {dec : Decoder (problem b m T)} (hdec : IsUnitMatchingDecoder dec) :
-    tvDist (memoryLaw p p dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p p dec) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(11616 / 5 * p) ^ (m + 1) / (1 - √(11616 / 5 * p)) :=
   (tvDist_memoryLaw_eq hp.le (by linarith) hp.le (by linarith) dec).trans_le
     (eightStep_unitWeight_logicalFail_le hp hp0 hm hdec)
@@ -175,7 +175,7 @@ theorem eightStep_unitWeight_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p
 /-- The bound for the corrected logical operator of the quantum circuit with six steps. -/
 theorem sixStep_unitWeight_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 15 / 25168)
     (hm : 1 ≤ m) {dec : Decoder (problem b m T)} (hdec : IsUnitMatchingDecoder dec) :
-    tvDist (memoryLaw p 0 dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 dec) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(25168 / 15 * p) ^ (m + 1) / (1 - √(25168 / 15 * p)) :=
   (tvDist_memoryLaw_eq hp.le (by linarith) le_rfl zero_le_one dec).trans_le
     (sixStep_unitWeight_logicalFail_le hp hp0 hm hdec)

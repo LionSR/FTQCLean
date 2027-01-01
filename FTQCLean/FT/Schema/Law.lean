@@ -15,21 +15,19 @@ coupling bound.
 
 ## Main statements
 
-* `ComposableFT.pushforward_comp`: the pushforward along a composite is the iterated
-  pushforward.
 * `ComposableFT.isProbDist_mixture`: a mixture of probability laws is a probability law.
 * `ComposableFT.tvDist_mixture_le_of_agree`: two mixtures whose weights and components agree
   outside a bad event are within half the bad weights in total variation.
 * `ComposableFT.tvDist_mixture_mixture_le`: **the coupling bound** for two mixtures with the same
   weights: if the components agree outside a bad event, the mixtures are within the weight of
   the bad event. With constant second components this is `tvDist_mixture_le_pred`; with point
-  masses it is `tvDist_pushforward_le_of_agree`.
-* `ComposableFT.tvDist_pushforward_le_of_agree`: the laws of two random variables on one sample
+  masses it is `tvDist_fiberWeight_le_of_agree`.
+* `ComposableFT.tvDist_fiberWeight_le_of_agree`: the laws of two random variables on one sample
   space are within the weight of the event that they differ.
 * `ComposableFT.tvDist_le_of_mul_le`: total variation from a pointwise lower bound.
 * `ComposableFT.tvDist_comp_equiv`: invariance under relabelling.
 
-The data processing inequality (`ComposableFT.tvDist_pushforward_le`) and the mixture coupling
+The data processing inequality (`ComposableFT.tvDist_fiberWeight_le`) and the mixture coupling
 bounds against a fixed law (`ComposableFT.tvDist_mixture_le_pred`,
 `ComposableFT.tvDist_mixture_le`) are in `FTQCLean.FT.ThresholdTheorem`.
 -/
@@ -37,24 +35,6 @@ bounds against a fixed law (`ComposableFT.tvDist_mixture_le_pred`,
 open Finset
 
 namespace ComposableFT
-
-/-- The pushforward along a composite is the iterated pushforward. -/
-theorem pushforward_comp {α β γ : Type*} [Fintype α] [Fintype β] [DecidableEq β]
-    [DecidableEq γ] (g : α → β) (h : β → γ) (μ : α → ℝ) :
-    pushforward (h ∘ g) μ = pushforward h (pushforward g μ) := by
-  funext z
-  simp only [pushforward]
-  rw [← Finset.sum_fiberwise_of_maps_to (g := g) (t := univ.filter fun y => h y = z)
-    (s := univ.filter fun x => (h ∘ g) x = z) (fun x hx => by simpa using hx)]
-  refine sum_congr rfl fun y hy => ?_
-  rw [filter_filter]
-  refine sum_congr ?_ fun _ _ => rfl
-  ext x
-  simp only [mem_filter, mem_univ, true_and, Function.comp_apply] at hy ⊢
-  constructor
-  · exact fun h' => h'.2
-  · intro hx
-    exact ⟨by rw [hx]; exact hy, hx⟩
 
 variable {Ω α β : Type*} [Fintype Ω] [Fintype α]
 
@@ -109,17 +89,17 @@ theorem tvDist_mixture_mixture_le {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω) {�
   (tvDist_mixture_le_of_agree hw0 hw0 hμ hν bad fun ω h ↦ ⟨rfl, hgood ω h⟩).trans
     (add_self_div_two _).le
 
-/-- **The coupling bound for random variables.** The laws `pushforward f w` and
-`pushforward g w` of two random variables `f`, `g` on one sample space with nonnegative weight
+/-- **The coupling bound for random variables.** The laws `fiberWeight f w` and
+`fiberWeight g w` of two random variables `f`, `g` on one sample space with nonnegative weight
 `w` are within the weight of the event `f ≠ g` in total variation. -/
-theorem tvDist_pushforward_le_of_agree [DecidableEq α] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
+theorem tvDist_fiberWeight_le_of_agree [DecidableEq α] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
     (f g : Ω → α) :
-    tvDist (pushforward f w) (pushforward g w) ≤ ∑ ω with f ω ≠ g ω, w ω := by
+    tvDist (fiberWeight f w) (fiberWeight g w) ≤ ∑ ω with f ω ≠ g ω, w ω := by
   have hmix : ∀ h : Ω → α,
-      pushforward h w = fun x ↦ ∑ ω, w ω * if h ω = x then (1 : ℝ) else 0 := by
+      fiberWeight h w = fun x ↦ ∑ ω, w ω * if h ω = x then (1 : ℝ) else 0 := by
     intro h
     funext x
-    simp [pushforward, sum_filter]
+    simp [fiberWeight, sum_filter]
   rw [hmix f, hmix g]
   refine tvDist_mixture_mixture_le hw0 (fun ω ↦ ?_) (fun ω ↦ ?_) (fun ω ↦ f ω ≠ g ω)
     fun ω h ↦ ?_

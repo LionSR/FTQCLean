@@ -75,8 +75,8 @@ theorem Bound.gain_le (h : Bound n c a b) (hc : 0 < c) (k : ℕ) :
 /-- All distributions of the supply obey this one-parameter family
 of inequalities. -/
 theorem gain_entropy (n k : ℕ) (hp : 0 < p) (hp' : p < 1 / 2) :
-    slope p * (gain n k - 1) ≤ log 2 * k + (n + 1) * intercept p := by
-  linarith only [(Bound.entropy n hp hp').gain_le (slope_pos hp hp') k]
+    negLogit p * (gain n k - 1) ≤ log 2 * k + (n + 1) * intercept p := by
+  linarith only [(Bound.entropy n hp hp').gain_le (negLogit_pos hp hp') k]
 
 theorem gain_square (n k : ℕ) :
     2 * gain n k * (gain n k - 1) ≤ (n + 1) * log 2 * k := by

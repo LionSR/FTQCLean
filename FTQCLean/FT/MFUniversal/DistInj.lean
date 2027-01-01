@@ -274,7 +274,7 @@ theorem listProds_tInjL_fault {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac :
       exact ite_eq_right_iff.2 fun _ => diagonal_apply_ne _ h
     have h₂q : ∀ σ τ : W → F2, σ q ≠ τ q → (WLoc.cnot q a).fam.op s₂ σ τ = 0 := by
       intro σ τ h
-      change (DepthOne.permM (cnotMap q a) * projOn ∅ s₂) σ τ = 0
+      change (DepthOne.permM (F2.cnotMap q a) * projOn ∅ s₂) σ τ = 0
       refine mul_apply_eq_zero_of_ne (fun σ τ h => ?_)
         (hq (isSupportedOn_projOn _ s₂) (Finset.notMem_empty q)) σ τ h
       rw [DepthOne.permM_apply, ite_eq_right]

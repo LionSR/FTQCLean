@@ -56,29 +56,6 @@ are derived here from the printed ratios. Documented in
 
 open Finset LabelledCycles HookPairs
 
-namespace HookPairs
-
-/-- The law of the flipped pattern: the push-forward of a law `W` on sets of mechanisms along
-`pat` (DKLP §7: the error chain `E` produced by the faults). -/
-def patternLaw {M S : Type*} [Fintype M] [DecidableEq S] (pat : Finset M → Finset S)
-    (W : Finset M → ℝ) (P : Finset S) : ℝ :=
-  ∑ F with pat F = P, W F
-
-/-- Events of the pattern have the same probability under the push-forward. -/
-theorem sum_patternLaw {M S : Type*} [Fintype M] [Fintype S] [DecidableEq S]
-    (pat : Finset M → Finset S) (W : Finset M → ℝ) (q : Finset S → Prop) [DecidablePred q] :
-    ∑ P with q P, patternLaw pat W P = ∑ F with q (pat F), W F := by
-  classical
-  rw [sum_filter, sum_filter, ← sum_fiberwise univ pat]
-  refine sum_congr rfl fun P _ => ?_
-  unfold patternLaw
-  split_ifs with hq
-  · refine sum_congr rfl fun F hF => ?_
-    rw [(mem_filter.mp hF).2, ite_eq_left hq]
-  · exact (sum_eq_zero fun F hF => by rw [(mem_filter.mp hF).2, ite_eq_right hq]).symm
-
-end HookPairs
-
 namespace DKLPRegion
 
 /-- DKLP's rate of a single horizontal error per round (§7, toric.tex line 1316):
@@ -247,7 +224,7 @@ theorem prob_logicalFailure_le_hookPairs (hL : 2 ≤ L) (cut : Site L) (h v : �
     (anc : Mech → Location L T) (hanc : ∀ μ, (eff μ).card = 2 → anc μ ∈ eff μ)
     (pat : Finset Mech → Finset (Location L T)) (hpat : ∀ F, pat F ⊆ F.biUnion eff)
     {W : Finset Mech → ℝ} {r : Mech → ℝ} (noise : IsLocalStochastic W r)
-    (htouch : ∀ s, touchRate eff r s ≤ ((b ^ edgeCost h v s)⁻¹) ^ 2) {m : ℝ} (hm0 : 0 ≤ m)
+    (htouch : ∀ s, siteRate eff r s ≤ ((b ^ edgeCost h v s)⁻¹) ^ 2) {m : ℝ} (hm0 : 0 ≤ m)
     (hm : m < 1)
     (hu : ∀ s, 2 * (b ^ edgeCost h v s)⁻¹ * ∏ μ ∈ pairs eff univ with anc μ = s,
       (1 + hookRatio eff r (fun t => (b ^ edgeCost h v t)⁻¹) μ / 4) ≤ m / 5) :
@@ -283,7 +260,7 @@ theorem prob_logicalFailure_le_hookPairs (hL : 2 ≤ L) (cut : Site L) (h v : �
       _ ≤ 5 * (m / 5) := mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) (by positivity)
       _ = m * 1 := by ring
   have bound := sum_le_of_cycle_witness_weighted linkEnds univ (fun i _ => linkEnds_ne hL i) u
-    (fun _ => 1) hu0 (fun _ _ => le_rfl) hm0 hm cert (patternLaw pat W)
+    (fun _ => 1) hu0 (fun _ _ => le_rfl) hm0 hm cert (fiberWeight pat W)
     (fun P => sum_nonneg fun F _ => noise.nonneg F)
     (fun P => logicalFailure cut h v P = true)
     (fun C P => setCost h v C ≤ 2 * setCost h v (C ∩ P)) (L := L) (by omega)
@@ -291,9 +268,9 @@ theorem prob_logicalFailure_le_hookPairs (hL : 2 ≤ L) (cut : Site L) (h v : �
       obtain ⟨C, cyc, _, _, long, heavy⟩ := exists_polygon_of_logicalFailure hL cut h v bad
       exact ⟨C, subset_univ C, cyc, long.trans (setCost_one_zero_le_card C), heavy⟩)
     (fun C _ => by
-      rw [sum_patternLaw pat W (fun P => setCost h v C ≤ 2 * setCost h v (C ∩ P))]
+      rw [sum_fiberWeight_filter pat W (fun P => setCost h v C ≤ 2 * setCost h v (C ∩ P))]
       exact sum_heavy_le_cost eff heff noise (edgeCost h v) hb htouch anc hanc pat hpat C)
-  rw [sum_patternLaw pat W (fun P => logicalFailure cut h v P = true)] at bound
+  rw [sum_fiberWeight_filter pat W (fun P => logicalFailure cut h v P = true)] at bound
   refine bound.trans ?_
   have hsum : ∑ i : Location L T, u i * 1 ≤ 3 * T * L ^ 2 * (m / 5) := by
     calc ∑ i : Location L T, u i * 1 ≤ ∑ _i : Location L T, m / 5 :=
@@ -368,12 +345,12 @@ theorem dklpRate_nonneg {ps qs ph qh : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs) (h
 single error, the horizontal hook and the vertical hook through it), `q_single + 2 q_hook` at a
 readout link (its single error and the vertical hooks of the two spatial links starting at its
 site). -/
-theorem touchRate_dklp_le {ps qs ph qh : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs) (hph : 0 ≤ ph)
+theorem siteRate_dklp_le {ps qs ph qh : ℝ} (hps : 0 ≤ ps) (hqs : 0 ≤ qs) (hph : 0 ≤ ph)
     (hqh : 0 ≤ qh) (s : Location L T) :
-    touchRate dklpEff (dklpRate ps qs ph qh) s ≤
+    siteRate dklpEff (dklpRate ps qs ph qh) s ≤
       Sum.elim (fun _ => ps + ph + qh) (fun _ => qs + 2 * qh) s := by
   have hr := dklpRate_nonneg (L := L) (T := T) hps hqs hph hqh
-  unfold touchRate
+  unfold siteRate
   rcases s with ⟨t, w | w⟩ | ⟨t, w⟩
   · have sub : univ.filter (fun μ => (.inl (t, .inl w) : Location L T) ∈ dklpEff μ) ⊆
         {.inl (.inl (t, .inl w)), .inr (.inl (t, w)), .inr (.inr (t, .inl w))} := by
@@ -462,7 +439,7 @@ theorem prob_logicalFailure_le_dklpModel (hL : 2 ≤ L) (cut : Site L) (h v : �
     simp [θ, edgeCost, θh, θv]
   refine prob_logicalFailure_le_hookPairs hL cut h v hb dklpEff card_dklpEff_le dklpAnchor
     dklpAnchor_mem pat hpat noise (fun s => ?_) hm0 hm (fun s => ?_)
-  · refine (touchRate_dklp_le hps hqs hph hqh s).trans ?_
+  · refine (siteRate_dklp_le hps hqs hph hqh s).trans ?_
     rcases s with _ | _
     · exact htH
     · exact htV

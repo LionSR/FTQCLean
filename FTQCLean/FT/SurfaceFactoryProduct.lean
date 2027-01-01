@@ -24,19 +24,19 @@ open Logical
 variable {m : ℕ}
 
 abbrev SegmentAddr := MoveAddr ⊕ Fin 8 ⊕ MoveAddr
-abbrev DataAddr := Label × SegmentAddr
+abbrev DataAddr := QRM15Point × SegmentAddr
 
-noncomputable def segment (D : SegmentAddr → Cycle m) (u : Label) (p : Patch m) :
+noncomputable def segment (D : SegmentAddr → Cycle m) (u : QRM15Point) (p : Patch m) :
     Run 6 m Unit :=
   (compute (fun j => D (.inl j)) u).thenDo <|
     (consume (fun j => D (.inr (.inl j))) (0 : Fin 5) p).thenDo <|
       compute (fun j => D (.inr (.inr j))) u
 
-noncomputable def contribution (u : Label) (f : F2 → ℂ) (z : Word) : ℂ :=
+noncomputable def contribution (u : QRM15Point) (f : F2 → ℂ) (z : Word) : ℂ :=
   let t := query u (z 0) (tail z)
   tPhase ^ t.val * f t
 
-theorem uncompute (u : Label) (f : F2 → ℂ) (ψ : Wave) :
+theorem uncompute (u : QRM15Point) (f : F2 → ℂ) (ψ : Wave) :
     alter (mask u) (damp 0 (fun t => tPhase ^ t.val * f t) (alter (mask u) ψ)) =
       fun z => contribution u f z * ψ z := by
   funext z
@@ -44,7 +44,7 @@ theorem uncompute (u : Label) (f : F2 → ℂ) (ψ : Wave) :
   simp only [move, mask, join_head, query, ← add_assoc, add_comm (z 0) 1]
 
 theorem segment_tracks {D : SegmentAddr → Cycle m} (ok : ∀ j, (D j).Good)
-    (u : Label) (p : Patch m) (ψ : Wave) :
+    (u : QRM15Point) (p : Patch m) (ψ : Wave) :
     (segment D u p).Tracks (encode m ψ) (fun _ v =>
       ∃ f : F2 → ℂ, (p.Perfect → f = 1) ∧ v = encode m (fun z => contribution u f z * ψ z)) := by
   refine (compute_lands (D := fun j => D (.inl j)) (fun j => ok (.inl j)) u ψ).then_tracks ?_
@@ -55,20 +55,20 @@ theorem segment_tracks {D : SegmentAddr → Cycle m} (ok : ∀ j, (D j).Good)
     (fun j => ok (.inr (.inr j))) u _).tracks ?_
   exact fun _ => ⟨f, hf, by rw [uncompute]⟩
 
-abbrev Children (m : ℕ) := Label → Patch m
+abbrev Children (m : ℕ) := QRM15Point → Patch m
 
 noncomputable def accumulate (D : DataAddr → Cycle m) (p : Children m) :
-    List Label → Run 6 m Unit
+    List QRM15Point → Run 6 m Unit
   | [] => Process.ret _ ()
   | u :: l => (accumulate D p l).thenDo (segment (fun j => D (u, j)) u (p u))
 
-noncomputable def product (S : Finset Label) (f : Factors) (ψ : Wave) : Wave :=
+noncomputable def product (S : Finset QRM15Point) (f : Factors) (ψ : Wave) : Wave :=
   fun z => (∏ u ∈ S, contribution u (f u) z) * ψ z
 
 def Supported (p : Children m) (f : Factors) : Prop := ∀ u, (p u).Perfect → f u = 1
 
-private theorem prod_insert_update (S : Finset Label) (f : Factors) (ψ : Wave)
-    (u : Label) (g : F2 → ℂ) (h : u ∉ S) :
+private theorem prod_insert_update (S : Finset QRM15Point) (f : Factors) (ψ : Wave)
+    (u : QRM15Point) (g : F2 → ℂ) (h : u ∉ S) :
     product (insert u S) (Function.update f u g) ψ =
       fun z => contribution u g z * product S f ψ z := by
   funext z
@@ -78,7 +78,7 @@ private theorem prod_insert_update (S : Finset Label) (f : Factors) (ψ : Wave)
   rw [Function.update_of_ne (ne_of_mem_of_not_mem hi h)]
 
 theorem accumulate_tracks {D : DataAddr → Cycle m} (ok : ∀ j, (D j).Good)
-    (p : Children m) (l : List Label) (hl : l.Nodup) (ψ : Wave) :
+    (p : Children m) (l : List QRM15Point) (hl : l.Nodup) (ψ : Wave) :
     (accumulate D p l).Tracks (encode m ψ) (fun _ v =>
       ∃ f : Factors, Supported p f ∧ v = encode m (product l.toFinset f ψ)) := by
   induction l with

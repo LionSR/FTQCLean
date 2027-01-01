@@ -205,7 +205,7 @@ theorem compiled_threshold :
               simulate path M x hk P ω) ∧
           actual = layoutLaw path M x hk P μ ∧
           ∀ p : Timed.Space K r n k → ℝ,
-            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p →
+            (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (fiberWeight path μ) p →
             (∀ l, p l ≤ Prepared.rate) →
             IsProbDist actual ∧ IsProbDist ideal ∧ statDist actual ideal ≤ ε := by
   obtain ⟨pos, L, hL, choose⟩ := uniform_threshold

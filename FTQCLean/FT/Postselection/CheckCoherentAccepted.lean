@@ -95,15 +95,15 @@ theorem out_one : outL (circ posP fun _ => (1 : CheckFlagged.Op)) = mag := by
 theorem accepted_ge (U : Fin Lp → CheckFlagged.Op) (hU : ∀ ℓ, U ℓ ∈ unitaryGroup _ ℂ)
     (hS : ∀ ℓ, (U ℓ).IsSupportedOn (X := fun _ => F2) (Sq ℓ)) {q : ℝ}
     (hc : ∀ ℓ v, v ≠ 0 → ‖coef (U ℓ) v‖ ≤ q) (hq0 : 0 ≤ q) (hq : 954 * q ≤ 1) :
-    (1 - 954 * q ^ 2 - Real.exp 1 * (954 * q)) * CheckGSJBound.sq mag ≤
+    (1 - 954 * q ^ 2 - Real.exp 1 * (954 * q)) * vecNormSq mag ≤
       ‖star mag ⬝ᵥ outL (circ posP U)‖ := by
   set a : Fin Lp → ℂ := fun ℓ => coef (U ℓ) 0
   set b : Fin Lp → Fin N → ℂ := fun ℓ k => coef (U ℓ) (fault k).2.toSymp *
     phaseChar (numY (fault k).2.toSymp : ZMod 4)
   have hUe : U = Uop tmQ a b := funext fun ℓ => expand ℓ (U ℓ) (hS ℓ)
-  have hm : 0 ≤ CheckGSJBound.sq mag := sum_nonneg fun _ _ => by positivity
-  have hmm : star mag ⬝ᵥ mag = ((CheckGSJBound.sq mag : ℝ) : ℂ) := by
-    simp [dotProduct, CheckGSJBound.sq, Complex.conj_mul']
+  have hm : 0 ≤ vecNormSq mag := vecNormSq_nonneg _
+  have hmm : star mag ⬝ᵥ mag = ((vecNormSq mag : ℝ) : ℂ) := by
+    simp [dotProduct, vecNormSq_eq_sum_norm_sq, Complex.conj_mul']
   have hv : ∀ r : Fin Lp → Option (Fin N), ‖∏ ℓ, w tmQ a b ℓ (r ℓ)‖ ≤ ∏ ℓ, v tmQ q ℓ (r ℓ) :=
     fun r => by
       rw [norm_prod]
@@ -117,10 +117,10 @@ theorem accepted_ge (U : Fin Lp → CheckFlagged.Op) (hU : ∀ ℓ, U ℓ ∈ un
   set f : (Fin Lp → Option (Fin N)) → ℂ := fun r => (∏ ℓ, w tmQ a b ℓ (r ℓ)) *
     (star mag ⬝ᵥ outL (circ posP fun ℓ => toMatrix (Qm (r ℓ))))
   set P : (Fin Lp → Option (Fin N)) → Prop := fun r => 1 ≤ (univ.filter fun ℓ => r ℓ ≠ none).card
-  have hrest : ‖∑ r ∈ univ.filter P, f r‖ ≤ Real.exp 1 * (954 * q) * CheckGSJBound.sq mag := by
+  have hrest : ‖∑ r ∈ univ.filter P, f r‖ ≤ Real.exp 1 * (954 * q) * vecNormSq mag := by
     refine (norm_sum_le _ _).trans ?_
     calc _ ≤ ∑ r ∈ univ.filter P, (if 1 ≤ (univ.filter fun ℓ => r ℓ ≠ none).card
-          then ∏ ℓ, v tmQ q ℓ (r ℓ) else 0) * CheckGSJBound.sq mag :=
+          then ∏ ℓ, v tmQ q ℓ (r ℓ) else 0) * vecNormSq mag :=
           sum_le_sum fun (r : Fin Lp → Option (Fin N)) hr => by
             rw [ite_eq_left_iff.2 fun h => absurd (mem_filter.1 hr).2 h, norm_mul]
             exact mul_le_mul (hv r) ((CheckGSJBound.norm_dot_le _ _).trans ((Real.sqrt_le_sqrt
@@ -135,7 +135,7 @@ theorem accepted_ge (U : Fin Lp → CheckFlagged.Op) (hU : ∀ ℓ, U ℓ ∈ un
         have := tail_choice tmQ 1 hq0 (by rw [M_Q]; norm_num) (by rw [M_Q]; exact_mod_cast hq)
         rwa [M_Q, Nat.cast_ofNat, pow_one] at this
   have hzero : ∑ r ∈ univ.filter (fun r => ¬ P r), f r =
-      (∏ ℓ, a ℓ) * ((CheckGSJBound.sq mag : ℝ) : ℂ) := by
+      (∏ ℓ, a ℓ) * ((vecNormSq mag : ℝ) : ℂ) := by
     rw [sum_eq_single_of_mem (fun _ => none) (by simp [P])]
     · simp only [f, w, Qm, map_one, out_one, hmm]
     · intro r hr hne
@@ -149,14 +149,14 @@ theorem accepted_ge (U : Fin Lp → CheckFlagged.Op) (hU : ∀ ℓ, U ℓ ∈ un
   rw [hUe, outL_expand posP tmQ a b hpos, dotProduct_sum]
   simp only [dotProduct_smul, smul_eq_mul]
   rw [← sum_filter_add_sum_filter_not univ P, hzero]
-  have h2 := norm_sub_norm_le ((∏ ℓ, a ℓ) * ((CheckGSJBound.sq mag : ℝ) : ℂ))
+  have h2 := norm_sub_norm_le ((∏ ℓ, a ℓ) * ((vecNormSq mag : ℝ) : ℂ))
     (-∑ r ∈ univ.filter P, f r)
   rw [sub_neg_eq_add, norm_neg, norm_mul, norm_prod, Complex.norm_of_nonneg hm, add_comm] at h2
   generalize ‖∑ r ∈ univ.filter P, f r‖ = B at hrest h2
-  generalize ‖(∑ r ∈ univ.filter P, f r) + (∏ ℓ, a ℓ) * ((CheckGSJBound.sq mag : ℝ) : ℂ)‖ = T
+  generalize ‖(∑ r ∈ univ.filter P, f r) + (∏ ℓ, a ℓ) * ((vecNormSq mag : ℝ) : ℂ)‖ = T
     at h2 ⊢
   generalize ∏ ℓ, ‖a ℓ‖ = Pa at hprod h2
-  generalize CheckGSJBound.sq mag = m at hm hrest h2 ⊢
+  generalize vecNormSq mag = m at hm hrest h2 ⊢
   nlinarith
 
 /-- **Arbitrary coherent unitaries: the wrong part relative to the accepted magic component is
@@ -167,20 +167,20 @@ theorem unitary_relative (U : Fin Lp → CheckFlagged.Op) (hU : ∀ ℓ, U ℓ �
     (hc : ∀ ℓ v, v ≠ 0 → ‖coef (U ℓ) v‖ ≤ q) (hq0 : 0 ≤ q) (hq : 954 * q ≤ 1)
     {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     ‖star φ ⬝ᵥ outL (circ posP U)‖ *
-      ((1 - 954 * q ^ 2 - Real.exp 1 * (954 * q)) * CheckGSJBound.sq mag) ≤
-      Real.exp 1 * (954 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) *
+      ((1 - 954 * q ^ 2 - Real.exp 1 * (954 * q)) * vecNormSq mag) ≤
+      Real.exp 1 * (954 * q) ^ 3 * Real.sqrt (vecNormSq φ * vecNormSq mag) *
         ‖star mag ⬝ᵥ outL (circ posP U)‖ := by
   have hw := coherent_unitary U hU hS hc hq0 hq hφ hφm
   have hA := accepted_ge U hU hS hc hq0 hq
   have h3 := norm_nonneg (star φ ⬝ᵥ outL (circ posP U))
   have h2 := norm_nonneg (star mag ⬝ᵥ outL (circ posP U))
   have h4 : 0 ≤ Real.exp 1 * (954 * q) ^ 3 *
-      Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by positivity
+      Real.sqrt (vecNormSq φ * vecNormSq mag) := by positivity
   generalize ‖star mag ⬝ᵥ outL (circ posP U)‖ = A at hA h2 ⊢
   generalize ‖star φ ⬝ᵥ outL (circ posP U)‖ = x at hw h3 ⊢
   generalize Real.exp 1 * (954 * q) ^ 3 *
-    Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) = W at hw h4 ⊢
-  generalize (1 - 954 * q ^ 2 - Real.exp 1 * (954 * q)) * CheckGSJBound.sq mag = t at hA ⊢
+    Real.sqrt (vecNormSq φ * vecNormSq mag) = W at hw h4 ⊢
+  generalize (1 - 954 * q ^ 2 - Real.exp 1 * (954 * q)) * vecNormSq mag = t at hA ⊢
   by_cases ht : 0 ≤ t
   · exact mul_le_mul hw hA ht h4
   · nlinarith

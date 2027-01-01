@@ -58,9 +58,10 @@ def cnotASpec : Spec where
     (.syn, [7 * (1 - src p), ancBase p (1 - src p + 2)]),
     (.syn, [126 + 7 * (1 - src p), ancBase p (1 - src p)])]
   nacc _ := 4
-  fl _ vs := (vs.getD 4 0 ^^^ nz (vs.getD 5 0) ^^^ nz (vs.getD 6 0) ^^^ nz (vs.getD 7 0)) != 0 ||
-    (vs.getD 8 0 ^^^ nz (vs.getD 9 0) ^^^ nz (vs.getD 10 0) ^^^ nz (vs.getD 11 0) ^^^
-      nz (vs.getD 7 0)) != 0
+  fl _ vs := (vs.getD 4 0 ^^^ Nat.nz (vs.getD 5 0) ^^^ Nat.nz (vs.getD 6 0) ^^^ Nat.nz
+      (vs.getD 7 0)) != 0 ||
+    (vs.getD 8 0 ^^^ Nat.nz (vs.getD 9 0) ^^^ Nat.nz (vs.getD 10 0) ^^^ Nat.nz (vs.getD 11 0) ^^^
+      Nat.nz (vs.getD 7 0)) != 0
 
 /-- The aligned `CNOT` exRec has `575` locations. -/
 theorem n_cnotASpec : cnotASpec.n = 575 := by

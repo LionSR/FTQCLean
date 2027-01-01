@@ -59,7 +59,7 @@ namespace FTQCLean.Tower.Steane
 
 /-- **The code-specific checks of the gadgets of the Steane code** (`CSS.Checks`): the
 well-formedness of the preparations and of error correction (`Steane.prepWF_prep0`,
-`Steane.prepWF_prepPlus`, `Steane.ecWF`), the logical vector `Steane.ones`, the distance of the
+`Steane.prepWF_prepPlus`, `Steane.ecWF`), the logical vector `1111111`, the distance of the
 code, the Hamming decoder `Steane.logicalValue` of both measurements with its rule
 `Steane.decRule`, the rules of the preparations and of error correction (`Steane.gateRule`,
 `Steane.ecRule`), the error correction reduced to its syndrome representatives and single faults
@@ -71,7 +71,7 @@ noncomputable def steaneChecks : CSS.Checks steaneData Steane713.css where
   prepZeroWF := prepWF_prep0
   prepPlusWF := prepWF_prepPlus
   ecWF := ecWF
-  L := ones
+  L := 1
   L_mem := Steane713.css_C_X ▸ ones_mem_dual
   dist := Steane713.distGE_code
   sPow_odd := rfl

@@ -75,12 +75,13 @@ theorem resetRoot_isTP : (resetRoot L).IsTP := by
 theorem map_resetRoot_single (z : Bits L) : (resetRoot L).map (single z z 1) =
     single (Function.update z (root L) 0) (Function.update z (root L) 0) 1 := by
   rw [KrausFamily.map_apply]
-  have h : ∀ a : ZMod 2, ((resetRoot L).op a * single z z 1 * ((resetRoot L).op a)ᴴ : Op (CIdx L)) =
+  have h : ∀ a : ZMod 2, ((resetRoot L).op a * single z z 1 * ((resetRoot L).op a)ᴴ :
+      QubitOp (CIdx L)) =
       if z (root L) = a then single (Function.update z (root L) 0)
         (Function.update z (root L) 0) 1 else 0 := by
     intro a
     ext p q
-    have h1 : ((resetRoot L).op a * single z z 1 * ((resetRoot L).op a)ᴴ : Op (CIdx L)) p q =
+    have h1 : ((resetRoot L).op a * single z z 1 * ((resetRoot L).op a)ᴴ : QubitOp (CIdx L)) p q =
         (resetRoot L).op a p z * star ((resetRoot L).op a q z) := by
       rw [Matrix.mul_apply, sum_eq_single z (fun x _ hx => by
         rw [Matrix.mul_single_apply_of_ne _ _ _ _ _ hx, zero_mul]) fun h => absurd (mem_univ _) h,
@@ -109,7 +110,7 @@ theorem map_discardPrep_single {α l : Type} [Fintype α] [DecidableEq α] [Deci
 /-- **The root of the cooled register is near `|0⟩`**: for a register in the fixed state, the reset
 of the root after the cooling circuit changes the state by at most `1 - b_L`. -/
 theorem diamondNorm_cooled_sub_reset_le {b : CIdx L → ℝ} (hb0 : ∀ i, 0 ≤ b i) (hb1 : ∀ i, b i ≤ 1)
-    {Φ : Op (CIdx L) →ₗ[ℂ] Op (CIdx L)}
+    {Φ : QubitOp (CIdx L) →ₗ[ℂ] QubitOp (CIdx L)}
     (hΦ : ∀ X, Φ X = X.trace • (circU L 0 * inState b * (circU L 0)ᴴ)) :
     diamondNorm (Φ - (resetRoot L).map ∘ₗ Φ) ≤ 1 - treeBias 0 b := by
   set q : Bits L → ℝ := fun z => ∑ x, if runC (gates L) 0 x = z then wIn b x else 0 with hq
@@ -175,7 +176,7 @@ theorem diamondNorm_cooled_sub_reset_le {b : CIdx L → ℝ} (hb0 : ∀ i, 0 ≤
     rw [ite_eq_right hz, mul_zero, ← hz0, Function.update_eq_self, sub_self, smul_zero,
       diamondNorm_zero]
 
-variable {K : CIdx L → KrausFamily (ZMod 2) (ZMod 2)} {W ρ : CIdx L → M2}
+variable {K : CIdx L → KrausFamily (ZMod 2) (ZMod 2)} {W ρ : CIdx L → QubitMat}
 
 /-- **A cycle of the register, and a cycle with a reset of the root** (Gottesman, Section 15.4.3):
 they differ by twice the errors of the waiting and of the noise in the cooling circuit and by the
@@ -221,8 +222,8 @@ theorem exists_cycle_close {r η : ℝ} (hr : 0 < r) (hη : 0 < η) :
       ∀ K : CIdx L → KrausFamily (ZMod 2) (ZMod 2), (∀ i, (K i).IsTP) →
         (∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ δ₀) →
         (∀ i, s ≤ hsNormSq ((K i).map half - half)) →
-        (∀ i, ∃ ρ : M2, ρ.trace = 1 ∧ (K i).map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
-        ∃ W : CIdx L → M2, (∀ i, (W i)ᴴ * W i = 1) ∧
+        (∀ i, ∃ ρ : QubitMat, ρ.trace = 1 ∧ (K i).map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
+        ∃ W : CIdx L → QubitMat, (∀ i, (W i)ᴴ * W i = 1) ∧
           diamondNorm ((noisyRun K (List.replicate k 1 ++ coolSteps W)).map -
             (resetRoot L).map ∘ₗ (noisyRun K (List.replicate k 1 ++ coolSteps W)).map) ≤ η := by
   obtain ⟨L, δ₀, hδ₀, h⟩ := exists_cool_error_le hr (half_pos hη)

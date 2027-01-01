@@ -47,7 +47,7 @@ theorem inl_mem_wireQ {A : Finset W} {w : W} : (Sum.inl w : CoolQ W N L) ∈ wir
 
 /-- **The outcome distribution** of a readout of the wires in the computational basis, for a
 function `rd` of the results. -/
-def poolOut {Out : Type} [DecidableEq Out] (rd : (W → ZMod 2) → Out) (ρ : Op (CoolQ W N L))
+def poolOut {Out : Type} [DecidableEq Out] (rd : (W → ZMod 2) → Out) (ρ : QubitOp (CoolQ W N L))
     (o : Out) : ℝ :=
   ∑ x with rd (fun w => x (Sum.inl w)) = o, (ρ x x).re
 
@@ -87,7 +87,7 @@ theorem map_noisyRun_cooling (h3 : ∀ w, ∀ s < T, ∃ j, w ∈ S j ∧ τ j =
     (K : CoolQ W N L → KrausFamily (ZMod 2) (ZMod 2)) :
     (noisyRun K ((coolLayers T S τ lg u).map layerMat)).map =
       (List.ofFn fun i : Fin m =>
-        ((segFam T S τ lg u K i.rev).map : Module.End ℂ (Op (CoolQ W N L)))).prod := by
+        ((segFam T S τ lg u K i.rev).map : Module.End ℂ (QubitOp (CoolQ W N L)))).prod := by
   rw [← prod_coolOps, coolLayers, List.map_map]
   exact map_noisyRun_schedule T _ (elTime_lt h1) (pairwise_coolOps h1 h2 hlg)
     fun t ht q => exists_mem_coolOps h3 hlg ht q

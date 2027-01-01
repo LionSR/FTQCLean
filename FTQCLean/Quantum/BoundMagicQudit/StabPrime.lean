@@ -10,7 +10,7 @@ import FTQCLean.Quantum.BoundMagicQudit.Gap
 
 For one qudit of odd prime dimension `d`, every eigenvector `ψ` of a Weyl operator `W_u`,
 `u ≠ 0`, is a stabilizer state: `|ψ⟩⟨ψ| = V |0⟩⟨0| V†` for a Clifford unitary `V`
-(`proj_mem_pureStab_of_weyl_eigen`). The proof:
+(`pureProj_mem_pureStab_of_weyl_eigen`). The proof:
 
 * the Weyl operators, the phase gates `diag χ(γ s·s)` and the Fourier matrix are Clifford
   (`isClifford_weyl`, `isClifford_phaseGate`, `isClifford_fourier`);
@@ -188,21 +188,10 @@ theorem isClifford_fourier : IsClifford (fourier : Op d ι) where
 
 /-! ### Projectors and Clifford images -/
 
-theorem proj_mulVec_eq (U : Op d ι) (e : (ι → ZMod d) → ℂ) :
-    proj (U *ᵥ e) = U * proj e * Uᴴ := by
-  rw [proj, proj, star_mulVec, mul_vecMulVec, vecMulVec_mul]
-
-omit [NeZero d] [Fintype ι] [DecidableEq ι] in
-theorem proj_smul {c : ℂ} (hc : star c * c = 1) (w : (ι → ZMod d) → ℂ) :
-    proj (c • w) = proj w := by
-  ext i j
-  simp only [proj, vecMulVec_apply, Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_mul']
-  linear_combination (w i * star (w j)) * hc
-
 omit [NeZero d] [DecidableEq ι] in
-theorem zeroState_eq_proj : zeroState d ι = proj (Pi.single 0 1) := by
+theorem zeroState_eq_pureProj : zeroState d ι = pureProj (Pi.single 0 1) := by
   ext t s
-  simp only [zeroState, proj, vecMulVec_apply, Matrix.single_apply, Pi.star_apply,
+  simp only [zeroState, pureProj, vecMulVec_apply, Matrix.single_apply, Pi.star_apply,
     Pi.single_apply]
   by_cases h : t = 0 <;> by_cases h' : s = 0 <;> simp [h, h', eq_comm]
 
@@ -281,9 +270,9 @@ theorem eq_smul_single_of_Z_eigen (hp : d.Prime) {b : ZMod d} (hb : b ≠ 0)
 
 /-- **For one qudit of odd prime dimension, an eigenvector of a nontrivial Weyl operator is a
 stabilizer state.** -/
-theorem proj_mem_pureStab_of_weyl_eigen (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
+theorem pureProj_mem_pureStab_of_weyl_eigen (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
     {ψ : (Unit → ZMod d) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) {u : Lab d Unit} (hu : u ≠ 0) {lam' : ℂ}
-    (h : weyl u *ᵥ ψ = lam' • ψ) : proj ψ ∈ pureStab d Unit := by
+    (h : weyl u *ᵥ ψ = lam' • ψ) : pureProj ψ ∈ pureStab d Unit := by
   have := Fact.mk hp
   have hu' : (u.1 (), u.2 ()) ≠ (0, 0) := fun h0 => hu (by
     ext x <;> cases x
@@ -320,8 +309,9 @@ theorem proj_mem_pureStab_of_weyl_eigen (hp : d.Prime) (h2 : (2 : ZMod d) ≠ 0)
     rw [hx] at this
     simpa [dotProduct, Pi.single_apply] using this
   refine ⟨U * weyl (lab1 x 0), hU.mul (isClifford_weyl _), ?_⟩
-  rw [← hφU, hx, mulVec_smul, proj_smul hφ1, proj_mulVec_eq, zeroState_eq_proj,
-    ← proj_mulVec_eq, ← proj_mulVec_eq, ← mulVec_mulVec]
+  rw [← hφU, hx, mulVec_smul, pureProj_smul_of_star_mul_self hφ1, pureProj_mulVec_rect,
+    zeroState_eq_pureProj,
+    ← pureProj_mulVec_rect, ← pureProj_mulVec_rect, ← mulVec_mulVec]
   congr 2
   funext t
   rw [eq_k t, weyl_lab1_mulVec_apply]
@@ -340,7 +330,7 @@ produce from any number of copies of `σ`. So `σ` is not distillable to any one
 state. -/
 theorem wigner_negative_not_distillable_prime (hp : d.Prime) (h5 : 5 ≤ d) :
     ∃ σ : Op d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) ∧
-      ∀ ψ : (Unit → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 → proj ψ ∉ pureStab d Unit →
+      ∀ ψ : (Unit → ZMod d) → ℂ, star ψ ⬝ᵥ ψ = 1 → pureProj ψ ∉ pureStab d Unit →
         ∃ ε : ℝ, 0 < ε ∧ ∀ X : Op d Unit, Reach σ Unit X →
           (star ψ ⬝ᵥ X *ᵥ ψ).re ≤ (1 - ε) * X.trace.re := by
   have hodd : Odd d := hp.odd_of_ne_two (by omega)
@@ -348,6 +338,6 @@ theorem wigner_negative_not_distillable_prime (hp : d.Prime) (h5 : 5 ≤ d) :
     simpa using ZMod.natCast_ne_zero_of_lt (N := d) (n := 2) two_pos (by omega)
   obtain ⟨σ, hσ, hW, h⟩ := wigner_negative_fidelity_gap hodd h5
   refine ⟨σ, hσ, hW, fun ψ hψ hns => h Unit ψ hψ fun u hu c hc => hns ?_⟩
-  exact proj_mem_pureStab_of_weyl_eigen hp h2 hψ hu hc
+  exact pureProj_mem_pureStab_of_weyl_eigen hp h2 hψ hu hc
 
 end BoundMagicQudit

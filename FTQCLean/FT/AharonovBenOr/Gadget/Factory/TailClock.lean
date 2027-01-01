@@ -28,7 +28,7 @@ moved to the output of every report branch.
 
 namespace FTQCLean.AharonovBenOr.ElementaryReplacement
 
-open PairedReplacement (Input Live)
+open PairedReplacement (Input)
 open FactoryProbes (lift)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [DecidableEq R]
@@ -41,7 +41,7 @@ local instance : DecidableEq (W) := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 
 local instance {S : Type} [DecidableEq S] :
-    DecidableEq (PairedReplacement.Live S I p) := inferInstance
+    DecidableEq (LiveData S I p) := inferInstance
 
 local instance {S : Type} [DecidableEq S] : DecidableEq (Input S I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
@@ -144,7 +144,7 @@ end FTQCLean.AharonovBenOr.ElementaryReplacement
 
 namespace FTQCLean.AharonovBenOr.FinalFactoryFault
 
-open PairedReplacement (Input Live Probe)
+open PairedReplacement (Input Probe)
 open RepeatedExtraction (addressedExtraction wordBasis faultColumns)
 open AddressedFaultSupport (eval)
 open FactoryInitialization (copyGate)
@@ -158,11 +158,11 @@ local notation "Raw" => I → Probe I p
 local notation "CopyBasis" => RepeatedExtraction.Basis (Bool × I) I p
 
 local instance : DecidableEq (Probe I p) := inferInstance
-local instance : DecidableEq (Live R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (Input R I p) := inferInstance
 local instance : DecidableEq Raw := inferInstance
 local instance : DecidableEq (Input R I p × Raw) := inferInstance
-local instance : Fintype (Live R I p) := inferInstance
+local instance : Fintype (LiveData R I p) := inferInstance
 local instance : Fintype (Input R I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output R I p) := inferInstance
@@ -228,7 +228,7 @@ theorem copyBranch_input_source (C D : Set W) (q : Bool × I)
     (K : Matrix (ZMod p) (ZMod p) ℂ) :
     ∃ r : CopyCut (I := I) p, ∀ f : W,
       ElementaryReplacement.replacementBranch p R C D f *
-        ((1 : Matrix (Live R I p) (Live R I p) ℂ) ⊗ₖ
+        ((1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) ⊗ₖ
           ManyBody.placeAt (X := fun _ : Bool × I => ZMod p) q K) =
         copyBranch p C D r f := by
   have hs : ∃ v ∈ PairedReplacement.visits I, (none, q) ∈ (copyGate p v).ports := by
@@ -245,7 +245,7 @@ theorem copyBranch_input_source (C D : Set W) (q : Bool × I)
     simpa [FactoryClockedIdle.copy_address, AddressedIdle.Replacement.run,
       AddressedFaultSupport.eval] using hr
   let P : Matrix (Input R I p) (Input R I p) ℂ :=
-    (1 : Matrix (Live R I p) (Live R I p) ℂ) ⊗ₖ
+    (1 : Matrix (LiveData R I p) (LiveData R I p) ℂ) ⊗ₖ
     ManyBody.placeAt (X := fun _ : Bool × I => ZMod p) q K
   have hc : copyColumnsWithFault (R := R) p c = PairedReplacement.copyColumns p R * P := by
     ext ⟨x, raw⟩ y
@@ -283,7 +283,6 @@ including the probe words and the coherent preliminary bank.
 namespace FTQCLean.AharonovBenOr.FactoryInverseClock
 
 open PreparedFactory
-open ElementaryReplacement (coordinates)
 open RecoveryFaultLocations (FourierDirection fourierLayer fourierLayer_inverse fourierReplacement)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
@@ -295,7 +294,7 @@ local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 local notation "LiveOp" => Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ
 local notation "Rest" => FirstRest R I p
 
-local instance : DecidableEq (Spectators R I p) := inferInstance
+local instance : DecidableEq (LiveData R I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
 local instance : DecidableEq Rest := inferInstance
 local instance : Fintype Rest := inferInstance
@@ -303,15 +302,15 @@ local instance : Fintype (WithPreBank R I p) := inferInstance
 
 /-- A cut after this number of gates of the declared coordinate order.
 Zero denotes entry and the final index denotes exit. -/
-abbrev Cut (I : Type) [Fintype I] := Fin ((coordinates I).length + 1)
+abbrev Cut (I : Type) [Fintype I] := Fin ((Fintype.univList I).length + 1)
 
 /-- The exact occurrence of an inverse gate, followed by any disjoint
 first-word slot. A wait on its own wire is charged separately at a
 boundary cut, rather than counted as an idle during an active gate. -/
 structure FirstSlot (I : Type) [Fintype I] where
-  tick : Fin (coordinates I).length
+  tick : Fin (Fintype.univList I).length
   coordinate : I
-  idle : coordinate ≠ (coordinates I)[tick.val]
+  idle : coordinate ≠ (Fintype.univList I)[tick.val]
 
 def FirstSlot.cut (s : FirstSlot I) : Cut I :=
   ⟨s.tick.val + 1, Nat.succ_lt_succ s.tick.isLt⟩
@@ -320,33 +319,34 @@ private noncomputable def firstPart (w : I → (ZMod p)ˣ) (xs : List I) : Matri
   AddressedOnsiteClock.run (fun j => FourierDirection.inverse.factor (w j)) xs
 
 private theorem firstPart_split (w : I → (ZMod p)ˣ) (t : Cut I) :
-    firstPart p w ((coordinates I).drop t.val) * firstPart p w ((coordinates I).take t.val) =
+    firstPart p w ((Fintype.univList I).drop t.val) * firstPart p w ((Fintype.univList I).take
+        t.val) =
       fourierLayer .inverse w := by
   apply AddressedOnsiteClock.run_split
   · rw [List.take_append_drop]
     exact Finset.nodup_toList _
   · intro j
     rw [List.take_append_drop]
-    simp [coordinates]
+    simp [Fintype.univList]
 
 /-- The ideal serial cut is the literal existing inverse operator in
 the full allocated basis. -/
 theorem ideal_split (w : I → (ZMod p)ˣ) (t : Cut I) :
-    firstBlockOp p (R := R) (firstPart p w ((coordinates I).drop t.val)) *
-      firstBlockOp p (firstPart p w ((coordinates I).take t.val)) = undoFirst p w := by
+    firstBlockOp p (R := R) (firstPart p w ((Fintype.univList I).drop t.val)) *
+      firstBlockOp p (firstPart p w ((Fintype.univList I).take t.val)) = undoFirst p w := by
   rw [← firstBlockOp_mul, firstPart_split, fourierLayer_inverse]
   rfl
 
 /-- Exact physical inverse with one first-word idle replaced at a cut. -/
 noncomputable def firstWait (w : I → (ZMod p)ˣ) (t : Cut I) (j : I) (K : DitOp) : LiveOp :=
-  firstBlockOp p (firstPart p w ((coordinates I).drop t.val)) *
+  firstBlockOp p (firstPart p w ((Fintype.univList I).drop t.val)) *
     firstBlockOp p (ManyBody.placeAt (X := fun _ : I => ZMod p) j K) *
-    firstBlockOp p (firstPart p w ((coordinates I).take t.val))
+    firstBlockOp p (firstPart p w ((Fintype.univList I).take t.val))
 
 /-- The resolved gate has the physical idle on the input or output
 side of the onsite Fourier, according to the actual cut. -/
 noncomputable def replacement (w : I → (ZMod p)ˣ) (t : Cut I) (j : I) (K : DitOp) : DitOp :=
-  if j ∈ (coordinates I).take t.val then K * FourierDirection.inverse.factor (w j)
+  if j ∈ (Fintype.univList I).take t.val then K * FourierDirection.inverse.factor (w j)
   else FourierDirection.inverse.factor (w j) * K
 
 theorem firstWait_eq (w : I → (ZMod p)ˣ) (t : Cut I) (j : I) (K : DitOp) :
@@ -358,7 +358,7 @@ theorem firstWait_eq (w : I → (ZMod p)ˣ) (t : Cut I) (j : I) (K : DitOp) :
     exact Finset.nodup_toList _
   · intro k
     rw [List.take_append_drop]
-    simp [coordinates]
+    simp [Fintype.univList]
 
 /-- Insert an arbitrary linear operator on the still-live complement
 of the first word. Single-dit held idles are instances of this map. -/
@@ -374,8 +374,8 @@ private theorem restOp_commute (A : Matrix W W ℂ) (E : Matrix Rest Rest ℂ) :
 /-- Physical inverse cut with a fault on its complement. The operator
 and all outputs remain live before any paired report is fixed. -/
 noncomputable def heldWait (w : I → (ZMod p)ˣ) (t : Cut I) (E : Matrix Rest Rest ℂ) : LiveOp :=
-  firstBlockOp p (firstPart p w ((coordinates I).drop t.val)) * restOp p E *
-    firstBlockOp p (firstPart p w ((coordinates I).take t.val))
+  firstBlockOp p (firstPart p w ((Fintype.univList I).drop t.val)) * restOp p E *
+    firstBlockOp p (firstPart p w ((Fintype.univList I).take t.val))
 
 theorem heldWait_push (w : I → (ZMod p)ˣ) (t : Cut I) (E : Matrix Rest Rest ℂ) :
     heldWait p w t E = restOp p E * undoFirst p w := by
@@ -390,7 +390,7 @@ theorem heldWait_pull (w : I → (ZMod p)ˣ) (t : Cut I) (E : Matrix Rest Rest �
 /-- Actual inverse-stage input with the preliminary record retained. -/
 noncomputable def inverseInput (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) : Matrix (WithPreBank R I p) R ℂ :=
-  PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (zeroLabelCode α h₀ d) 1 *
+  PrivateRejectionFlags.prepareAndControl p (LiveData R I p) (zeroLabelCode α h₀ d) 1 *
     nativeHead p R α ha h₀ e 0
 
 theorem undoInput (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -424,7 +424,7 @@ local notation "Free" => W × Probe I p
 
 local instance : DecidableEq TRef := inferInstance
 local instance : Fintype TRef := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance : Fintype (LiveData TRef I p) := inferInstance
 local instance : Fintype (TailInput R I p) := inferInstance
 local instance : Fintype (TailOutput R I p) := inferInstance
 
@@ -537,7 +537,7 @@ noncomputable def payloadOnRest (B : Matrix W W ℂ)
   ((B ⊗ₖ P) ⊗ₖ (1 : Matrix TRef TRef ℂ)).submatrix (restLayout p) (restLayout p)
 
 private noncomputable def onSpare (B : Matrix W W ℂ) :
-    Matrix (PairedReplacement.Live TRef I p) (PairedReplacement.Live TRef I p) ℂ :=
+    Matrix (LiveData TRef I p) (LiveData TRef I p) ℂ :=
   FactoryProbes.lift B (FactoryTailChronology.dataLayout p true)
     (FactoryTailChronology.dataLayout p true)
 

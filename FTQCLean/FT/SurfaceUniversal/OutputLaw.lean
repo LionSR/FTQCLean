@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.FT.SurfaceUniversal.Born
 import FTQCLean.FT.Tower.MagicRealize
 
@@ -24,14 +25,6 @@ surface-code computation (Gottesman, *Surviving as a Quantum Computer in a Class
 open Finset Matrix
 
 namespace SurfaceComputation
-
-/-- The squared norm of a vector. -/
-def vecNormSq {V : Type*} [Fintype V] (ψ : V → ℂ) : ℝ := ∑ v, Complex.normSq (ψ v)
-
-/-- The squared norm of a multiple of a vector. -/
-theorem vecNormSq_smul {V : Type*} [Fintype V] (κ : ℂ) (ψ : V → ℂ) :
-    vecNormSq (κ • ψ) = Complex.normSq κ * vecNormSq ψ := by
-  simp [vecNormSq, Complex.normSq_mul, mul_sum]
 
 section Causal
 

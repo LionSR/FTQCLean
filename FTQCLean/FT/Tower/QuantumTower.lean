@@ -76,10 +76,6 @@ def OkOp (S : Set Q) : Op Q → Prop
   | .meas q => q ∈ S
   | _ => True
 
-/-- The qubits prepared by a program. -/
-def prepSet (A : List (L × Op Q)) : Set Q :=
-  {q | ∃ l, (l, Op.prep q) ∈ A}
-
 theorem PrepFirst.of_forall {S : Set Q} {A : List (L × Op Q)} (h : ∀ x ∈ A, OkOp S x.2) :
     PrepFirst S A := by
   induction A generalizing S with
@@ -100,50 +96,6 @@ theorem PrepFirst.of_forall {S : Set Q} {A : List (L × Op Q)} (h : ∀ x ∈ A,
     | cnot a b _ => exact ⟨hx.1, hx.2, ih hA⟩
     | meas q => exact ⟨hx, ih hA⟩
     | wait q => exact ih hA
-
-theorem mem_prepSet_cons {A : List (L × Op Q)} {x : L × Op Q} {q : Q}
-    (h : q ∈ prepSet (x :: A)) : x.2 = .prep q ∨ q ∈ prepSet A := by
-  obtain ⟨l', hl'⟩ := h
-  rcases List.mem_cons.mp hl' with he | he
-  · exact Or.inl (by rw [← he])
-  · exact Or.inr ⟨l', he⟩
-
-theorem PrepFirst.append {S : Set Q} {A B : List (L × Op Q)} (hA : PrepFirst S A)
-    (hB : PrepFirst (S ∪ prepSet A) B) : PrepFirst S (A ++ B) := by
-  induction A generalizing S with
-  | nil => exact hB.mono (by simp [prepSet])
-  | cons x A ih =>
-    obtain ⟨l, op⟩ := x
-    cases op with
-    | prep q =>
-      refine ih hA (hB.mono fun r hr => ?_)
-      rcases hr with hr | hr
-      · exact Or.inl (Set.mem_insert_of_mem _ hr)
-      · rcases mem_prepSet_cons hr with he | he
-        · cases he
-          exact Or.inl (Set.mem_insert _ _)
-        · exact Or.inr he
-    | cnot a b h =>
-      refine ⟨hA.1, hA.2.1, ih hA.2.2 (hB.mono fun r hr => ?_)⟩
-      rcases hr with hr | hr
-      · exact Or.inl hr
-      · rcases mem_prepSet_cons hr with he | he
-        · cases he
-        · exact Or.inr he
-    | meas q =>
-      refine ⟨hA.1, ih hA.2 (hB.mono fun r hr => ?_)⟩
-      rcases hr with hr | hr
-      · exact Or.inl hr
-      · rcases mem_prepSet_cons hr with he | he
-        · cases he
-        · exact Or.inr he
-    | wait q =>
-      refine ih hA (hB.mono fun r hr => ?_)
-      rcases hr with hr | hr
-      · exact Or.inl hr
-      · rcases mem_prepSet_cons hr with he | he
-        · cases he
-        · exact Or.inr he
 
 /-- `PrepFirst` for a concatenation, with the prepared qubits of the first part given. -/
 theorem PrepFirst.append' {S U : Set Q} {A B : List (L × Op Q)} (hA : PrepFirst S A)

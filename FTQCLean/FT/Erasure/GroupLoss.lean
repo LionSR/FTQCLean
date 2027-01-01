@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Erasure.PatternRank
+import FTQCLean.ForMathlib.Fintype.Enumeration
 
 /-!
 # Independent group loss
@@ -21,57 +22,54 @@ namespace GroupLoss
 
 variable {ι β : Type*} [Fintype ι] [DecidableEq β] (b : ι → β)
 
-/-- Physical sites in the selected groups. -/
-def sites (E : Finset β) : Finset ι := univ.filter fun i => b i ∈ E
+@[simp] theorem sites_empty : Fintype.preimage b ∅ = ∅ := by ext; simp
 
-@[simp] theorem mem_sites {i : ι} {E : Finset β} : i ∈ sites b E ↔ b i ∈ E := by
-  simp [sites]
+@[simp] theorem sites_id (E : Finset β) [Fintype β] : Fintype.preimage id E = E := by ext; simp
 
-@[simp] theorem sites_empty : sites b ∅ = ∅ := by ext; simp
-
-@[simp] theorem sites_id (E : Finset β) [Fintype β] : sites id E = E := by ext; simp
-
-theorem sites_mono : Monotone (sites b) :=
-  fun _ _ h _ hi => (mem_sites b).2 (h ((mem_sites b).1 hi))
+theorem sites_mono : Monotone (Fintype.preimage b) :=
+  fun _ _ h _ hi => Fintype.mem_preimage.2 (h (Fintype.mem_preimage.1 hi))
 
 variable [Fintype β]
 
 /-- The expected number of lost qubits counts the rate of each group once per qubit. -/
 theorem expected_card (r : β → ℝ) :
-    ∑ E, faultWeight r E * ((sites b E).card : ℝ) = ∑ i, r (b i) := by
+    ∑ E, faultWeight r E * ((Fintype.preimage b E).card : ℝ) = ∑ i, r (b i) := by
   classical
-  rw [PatternLoss.sum_siteRate]
+  rw [sum_siteRate]
   refine sum_congr rfl fun i _ => ?_
-  simpa only [PatternLoss.siteRate, mem_sites, singleton_subset_iff, prod_singleton] using
+  simpa only [siteRate, Fintype.mem_preimage, singleton_subset_iff, prod_singleton] using
     sum_faultWeight_superset r {b i}
 
 variable [DecidableEq ι]
 
-@[simp] theorem sites_compl (E : Finset β) : sites b Eᶜ = (sites b E)ᶜ := by ext; simp
+@[simp] theorem sites_compl (E : Finset β) : Fintype.preimage b Eᶜ = (Fintype.preimage b E)ᶜ := by
+    ext; simp
 
 omit [Fintype β] in
-theorem sites_union (E F : Finset β) : sites b (E ∪ F) = sites b E ∪ sites b F := by ext; simp
+theorem sites_union (E F : Finset β) : Fintype.preimage b (E ∪ F) = Fintype.preimage b E ∪
+    Fintype.preimage b F := by ext; simp
 
 omit [Fintype β] in
-theorem sites_inter (E F : Finset β) : sites b (E ∩ F) = sites b E ∩ sites b F := by ext; simp
+theorem sites_inter (E F : Finset β) : Fintype.preimage b (E ∩ F) = Fintype.preimage b E ∩
+    Fintype.preimage b F := by ext; simp
 
 variable (S : StabCode ι)
 
 /-- Mean number of logical Pauli bits accessible on the erased groups. -/
 noncomputable def meanLogical (r : β → ℝ) : ℝ :=
-  ∑ E, faultWeight r E * S.logicalCount (sites b E)
+  ∑ E, faultWeight r E * S.logicalCount (Fintype.preimage b E)
 
 /-- Mean rank of surviving stabilizers, including products of generators. -/
 noncomputable def meanSurviving (r : β → ℝ) : ℝ :=
-  ∑ E, faultWeight r E * S.stabilizerCount (sites b E)ᶜ
+  ∑ E, faultWeight r E * S.stabilizerCount (Fintype.preimage b E)ᶜ
 
 /-- The mean loss is an affine function of the difference between surviving and
 erased check ranks. -/
 theorem meanLogical_eq (r : β → ℝ) :
     meanLogical b S r = S.numLogical - (Fintype.card ι : ℝ) + 2 * (∑ i, r (b i)) +
-      meanSurviving b S r - ∑ E, faultWeight r E * S.stabilizerCount (sites b E) := by
+      meanSurviving b S r - ∑ E, faultWeight r E * S.stabilizerCount (Fintype.preimage b E) := by
   rw [← expected_card b r]
-  exact PatternLoss.meanLogical_eq (sites b) S (sum_faultWeight r)
+  exact PatternLoss.meanLogical_eq (Fintype.preimage b) S (sum_faultWeight r)
 
 /-- **Grouped erasure rank converse.** Under independent group erasures of rates at most
 `p ≤ 1/2` the rank difference costs at least `(1 - 2p)/(1 - p)` times the mean surviving
@@ -81,13 +79,13 @@ theorem meanLogical_ge {r : β → ℝ} (hr : ∀ j, 0 ≤ r j) {p : ℝ} (hp : 
     (hr' : ∀ j, r j ≤ p) :
     S.numLogical - (Fintype.card ι : ℝ) + 2 * (∑ i, r (b i)) +
       (1 - 2 * p) / (1 - p) * meanSurviving b S r ≤ meanLogical b S r := by
-  let f (E : Finset β) : ℝ := S.stabilizerCount (sites b E)
+  let f (E : Finset β) : ℝ := S.stabilizerCount (Fintype.preimage b E)
   have hz : f ∅ = 0 := by simp [f]
   have hm : Monotone f :=
     fun _ _ h => Nat.cast_le.2 (S.stabilizerCount_mono (sites_mono b h))
   have hs (E F : Finset β) : f E + f F ≤ f (E ∪ F) + f (E ∩ F) := by
     simp only [f, sites_union, sites_inter]
-    exact_mod_cast S.stabilizerCount_supermodular (sites b E) (sites b F)
+    exact_mod_cast S.stabilizerCount_supermodular (Fintype.preimage b E) (Fintype.preimage b F)
   have h := sum_faultWeight_supermodular_le_compl hz hm hs hr hp hr'
   simp only [f, sites_compl] at h
   have ha : (1 - 2 * p) / (1 - p) = 1 - p / (1 - p) := by

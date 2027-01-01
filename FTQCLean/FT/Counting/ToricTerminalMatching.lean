@@ -116,11 +116,12 @@ Repeated data faults on one qubit cost at most the sum of its input rates.
 There is no condition at all on the readout rate. -/
 theorem project_noise {w : Finset (Location L T) → ℝ}
     (noise : IsLocalStochastic w (Sum.elim (fun _ => p) fun _ => q)) :
-    IsLocalStochastic (mapLaw w (fun S => F2.support (project (ofSet S)))) (fun _ => T * p) where
+    IsLocalStochastic (fiberWeight (fun S => F2.support (project (ofSet S))) w)
+      (fun _ => T * p) where
   nonneg _ := sum_nonneg fun S _ => noise.nonneg S
-  sum_eq_one := by unfold mapLaw; rw [sum_fiberwise, noise.sum_eq_one]
+  sum_eq_one := by rw [sum_fiberWeight, noise.sum_eq_one]
   sum_superset_le R := by
-    rw [sum_mapLaw]
+    rw [sum_fiberWeight_filter]
     have h := (noise.pushWeight tag).sum_superset_le R
     rw [sum_pushWeight] at h
     simp only [tag_rate] at h
@@ -144,7 +145,7 @@ theorem failure_terminal_le (hL : 2 ≤ L) {w : Finset (Location L T) → ℝ}
     failure hL terminal w ≤ L * (36 * (T * p)) ^ ((L + 1) / 2) / (1 - 36 * (T * p)) := by
   classical
   have h := prob_planeRepair_le hL (project_noise noise) (by positivity) hr
-  rw [sum_mapLaw] at h
+  rw [sum_fiberWeight_filter] at h
   refine le_trans (le_of_eq (sum_congr (filter_congr ?_) fun _ _ => rfl)) h
   intro F _
   rw [terminal, record_final, F2.indicator_support]

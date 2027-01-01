@@ -26,25 +26,14 @@ namespace PatternLoss
 variable {Ω ι α : Type} [Fintype Ω] [Fintype ι] [DecidableEq ι]
   [Fintype α] [DecidableEq α] (loss : Ω → Finset ι)
 
-/-- Probability of observing exactly the erasure flags E. -/
-noncomputable def weight (w : Ω → ℝ) (E : Finset ι) : ℝ :=
-  ∑ a with loss a = E, w a
-
-theorem sum_weight (w : Ω → ℝ) (f : Finset ι → ℝ) :
-    ∑ E, weight loss w E * f E = ∑ a, w a * f (loss a) := by
-  rw [← sum_fiberwise univ loss (fun a => w a * f (loss a))]
-  refine sum_congr rfl fun E _ => ?_
-  rw [weight, sum_mul]
-  exact sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2]
-
 /-- The output only distinguishes the physical loss flags. -/
 theorem channel_map_weight {w : Ω → ℝ} (hw : ∀ a, 0 ≤ w a) :
     (channel loss w).map =
-      ∑ E, (weight loss w E : ℂ) • (flaggedErasure (α := α) E).map := by
+      ∑ E, (fiberWeight loss w E : ℂ) • (flaggedErasure (α := α) E).map := by
   rw [channel_map loss hw, ← sum_fiberwise univ loss (fun a =>
     (w a : ℂ) • (flaggedErasure (α := α) (loss a)).map)]
   refine sum_congr rfl fun E _ => ?_
-  rw [weight, Complex.ofReal_sum, sum_smul]
+  rw [fiberWeight, Complex.ofReal_sum, sum_smul]
   exact sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2]
 
 variable {n M : ℕ} [NeZero M] {loss : Ω → Finset (Fin n)} {w : Ω → ℝ}
@@ -58,8 +47,8 @@ theorem CommonBound.coherent_le (h : CommonBound loss w b)
     -refCondEntropy (blockExt (channel loss w).map (Fin M)
         (blockExt enc.map (Fin M) (maxEntState (Fin M)))) ≤
       b * Real.log (Fintype.card α) := by
-  have hpos (E) : 0 ≤ weight loss w E := sum_nonneg fun a _ => hw a
-  rw [neg_refCondEntropy_flagged_eq hpos (channel_map_weight loss hw) he, sum_weight]
+  have hpos (E) : 0 ≤ fiberWeight loss w E := sum_nonneg fun a _ => hw a
+  rw [neg_refCondEntropy_flagged_eq hpos (channel_map_weight loss hw) he, sum_fiberWeight_mul]
   exact h (erasureCoherent (codeVector enc)) _
     (log_natCast_nonneg _)
     (erasureCoherent_add_le_union (norm_codeVector enc he))

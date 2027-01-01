@@ -41,7 +41,7 @@ and the correction rule reads only the even steps.
 
 * `CliffordWord.sum_re_sum_frames_ttCompile`: summed over the histories of logical frames, the
   signed law of the frames and the final read-out of the data blocks is the law of `Ct`.
-* `SingleShotCSSFamily.pushforward_readFin_ttFrames`: the same for the signed logical law of the
+* `SingleShotCSSFamily.fiberWeight_readFin_ttFrames`: the same for the signed logical law of the
   protocol, read out on the data blocks.
 * `SingleShotCSSFamily.tvDist_readFin_le_of_ttFrames`,
   `SingleShotCSSFamily.exists_ctTeleProtocol_guarantee`: the steps shared with the end theorem of
@@ -109,11 +109,11 @@ theorem sum_ite_fix_eq_of_rule {A B R M : Type*} [Fintype A] [Fintype B] [Decida
 /-- **Pushforward of a law indexed by its own first component**: the pushforward along `g` of
 the second component of the law `o ↦ L o.1 o` is the sum over `f` of the pushforward of `L f`
 along `id × g` at `(f, y)`. -/
-theorem pushforward_snd_eq_sum {A O Y : Type} [Fintype A] [Fintype O] [DecidableEq A]
+theorem fiberWeight_snd_eq_sum {A O Y : Type} [Fintype A] [Fintype O] [DecidableEq A]
     [DecidableEq Y] (g : O → Y) (L : A → A × O → ℝ) (y : Y) :
-    pushforward (fun o : A × O => g o.2) (fun o => L o.1 o) y =
-      ∑ f, pushforward (Prod.map id g) (L f) (f, y) := by
-  simp only [pushforward, Finset.sum_filter, Fintype.sum_prod_type, Prod.map, Prod.mk.injEq,
+    fiberWeight (fun o : A × O => g o.2) (fun o => L o.1 o) y =
+      ∑ f, fiberWeight (Prod.map id g) (L f) (f, y) := by
+  simp only [fiberWeight, Finset.sum_filter, Fintype.sum_prod_type, Prod.map, Prod.mk.injEq,
     id, ite_and]
   refine Finset.sum_congr rfl fun f _ => ?_
   rw [Finset.sum_eq_single f (fun b _ hb => by simp [hb]) (by simp)]
@@ -441,12 +441,12 @@ the logical outcomes `readFin` of the data blocks of the signed logical law of
 `ttPairState` and the frame maps `ttGamma` on the correction bits read off `o.1`, the carried
 frames `pairFrameOut` and the final read-outs of the logical run `pairLogicalOut`) is the output
 law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks. -/
-theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
+theorem fiberWeight_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
     (hs : 0 < s) (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
     (d : (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).PhysData) :
-    pushforward
+    fiberWeight
       (fun o => readFin hB (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds o.2)
       (fun o => ppPush (sigmaTensor ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp
           Ct).suppliedRho
@@ -468,7 +468,7 @@ theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
       ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct := by
   have hBd : 0 < 2 * Np := by omega
   funext y
-  refine (pushforward_snd_eq_sum _ (fun f o => ppPush (sigmaTensor
+  refine (fiberWeight_snd_eq_sum _ (fun f o => ppPush (sigmaTensor
     ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).suppliedRho
       (ttSupplied hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np))) (fun x z =>
         ((fun k => ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
@@ -484,7 +484,7 @@ theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
                 (fun k => cliffLogAct (F.H m)
                   (EncGate.encOfCirc (ttCirc (ttRule hBd Ct (ttHist f)) Ct k)))
                 (bitPairVec x z) m'.val.2))) o) y).trans ?_
-  refine (Finset.sum_congr rfl fun f _ => pushforward_frames_readFin_ctTeleProtocol F s hs S₀ βt
+  refine (Finset.sum_congr rfl fun f _ => fiberWeight_frames_readFin_ctTeleProtocol F s hs S₀ βt
     eT W m B hNp hB inp Ct (ttRule hBd Ct (ttHist f)) _ (fun k => ?_) (fun j => ?_) d d.finalBasis f
     y).trans ?_
   · rw [CSSProtocol.suppliedRho]
@@ -500,7 +500,7 @@ set_option synthInstance.maxSize 4096 in
 /-- **From the signed logical law to the law of the circuit** (Gottesman `arXiv:1310.2984v3`,
 Theorem 1 and §6, lines 441–449). Let `L` be a probability law on the frames and the final
 read-outs of the protocol `ctTeleProtocol` of `Ct` that, for a target `ε < 1`, is within `ε` in
-total variation of the signed logical law of `pushforward_readFin_ttFrames`. Then the law of the
+total variation of the signed logical law of `fiberWeight_readFin_ttFrames`. Then the law of the
 logical outcomes `readFin` of the final read-outs of the data blocks under `L` is within `ε` of
 the output law `ctLaw` of `Ct`; for `ε ≥ 1` this holds because both are probability laws. -/
 theorem tvDist_readFin_le_of_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
@@ -529,13 +529,13 @@ theorem tvDist_readFin_le_of_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
                 (fun k => cliffLogAct (F.H m)
                   (EncGate.encOfCirc (ttCirc (ttRule (by omega) Ct (ttHist o.1)) Ct k)))
                 (bitPairVec x z) m'.val.2))) o) ≤ ε) :
-    tvDist (pushforward (fun o => readFin hB
+    tvDist (fiberWeight (fun o => readFin hB
         (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds o.2) L)
       (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε := by
   by_cases hε1 : ε < 1
-  · rw [← F.pushforward_readFin_ttFrames s hs S₀ βt eT W m B hNp hB inp Ct d]
-    exact (tvDist_pushforward_le _ _ _).trans (h hε1)
-  · exact (tvDist_le_one (isProbDist_pushforward _ hL) (isProbDist_ctLaw _ _ _)).trans
+  · rw [← F.fiberWeight_readFin_ttFrames s hs S₀ βt eT W m B hNp hB inp Ct d]
+    exact (tvDist_fiberWeight_le _ _ _).trans (h hε1)
+  · exact (tvDist_le_one (isProbDist_fiberWeight _ hL) (isProbDist_ctLaw _ _ _)).trans
       (not_lt.1 hε1)
 
 /-- **The common part of the end theorems for Clifford+T circuits** (Gottesman
@@ -677,7 +677,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+              (fiberWeight (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))

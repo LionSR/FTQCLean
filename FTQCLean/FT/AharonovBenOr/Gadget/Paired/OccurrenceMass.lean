@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.FT.AharonovBenOr.Gadget.Paired.GoodRecovery
 import FTQCLean.FT.Threshold.RecordedRectangleReduction
 
@@ -195,14 +196,6 @@ variable {S D : Type} [Fintype S] [DecidableEq S] [DecidableEq D]
   {X : S → Type} [∀ s, Fintype (X s)] [∀ s, DecidableEq (X s)]
   {gs : List (AddressedFaultSupport.Gate X)} {K : Fin gs.length → Type} [∀ i, Fintype (K i)]
 
-/-- The selected indices are classical physical occurrences. -/
-def selected {A : Type*} [Fintype A] (mark : A → Bool) : Finset A :=
-  Finset.univ.filter fun i => mark i = true
-
-@[simp] theorem mem_selected {A : Type*} [Fintype A] (mark : A → Bool) (i : A) :
-    i ∈ selected mark ↔ mark i = true := by
-  simp [selected]
-
 /-- Instantiate a native pattern by restricting a single external
 draw to this list. Conditional operators on a marked location may
 depend on the draw; the mark itself never depends on a Kraus label. -/
@@ -229,19 +222,19 @@ def fromDraw {L : Type*} [DecidableEq L] (tag : Fin gs.length → L) (a : Finset
 the union of the projected port sets of marked original positions. -/
 theorem projectedFaultPorts_eq (P : NativeKrausPattern gs K) (u : P.Outcome) (π : S → D) :
     (faultPorts (P.steps u)).image π =
-      (selected P.marked).biUnion fun i => (gs[i]).ports.image π := by
+      (Fintype.trueSet P.marked).biUnion fun i => (gs[i]).ports.image π := by
   ext d
   constructor
   · intro hd
     obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hd
     obtain ⟨i, hi, hit⟩ := (P.steps_faultPorts u t).mp ht
-    exact Finset.mem_biUnion.mpr ⟨i, (mem_selected _ _).mpr hi,
+    exact Finset.mem_biUnion.mpr ⟨i, Fintype.mem_trueSet.mpr hi,
       Finset.mem_image.mpr ⟨t, hit, rfl⟩⟩
   · intro hd
     obtain ⟨i, hi, hid⟩ := Finset.mem_biUnion.mp hd
     obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hid
     exact Finset.mem_image.mpr ⟨t, (P.steps_faultPorts u t).mpr
-      ⟨i, (mem_selected _ _).mp hi, ht⟩, rfl⟩
+      ⟨i, Fintype.mem_trueSet.mp hi, ht⟩, rfl⟩
 
 end NativeKrausPattern
 
@@ -251,8 +244,6 @@ open FeedbackGate AddressedFaultSupport JointExtractionFault JointPhaseExtractio
 open RecoveryFaultLocations RecoveryLaneFault
 
 namespace RecoveryClock
-
-open FTQCLean.AharonovBenOr.NativeKrausPattern (selected mem_selected)
 
 variable {I : Type} {A B C D : Type*} [DecidableEq I]
 
@@ -277,10 +268,10 @@ private theorem bind_elim {E F : Type*} (a : A → E) (b : B → E) (f : E → F
 
 theorem selected_sum_biUnion [Fintype A] [Fintype B] (a : A → Bool) (b : B → Bool)
     (f : A → Finset I) (g : B → Finset I) :
-    (selected (Sum.elim a b)).biUnion (Sum.elim f g) =
-      (selected a).biUnion f ∪ (selected b).biUnion g := by
+    (Fintype.trueSet (Sum.elim a b)).biUnion (Sum.elim f g) =
+      (Fintype.trueSet a).biUnion f ∪ (Fintype.trueSet b).biUnion g := by
   ext i
-  simp only [Finset.mem_biUnion, mem_selected, Finset.mem_union, Sum.exists,
+  simp only [Finset.mem_biUnion, Fintype.mem_trueSet, Finset.mem_union, Sum.exists,
     Sum.elim_inl, Sum.elim_inr]
 
 private theorem biUnion_empty_value {L : Type*} (s : Finset L) :
@@ -293,9 +284,9 @@ of the same tagged list of marked occurrences. -/
 theorem ofOccurrences_selected [Fintype A] [Fintype B] [Fintype C] [Fintype D]
     (a : A → Bool) (b : B → Bool) (c : C → Bool) (d : D → Bool)
     (fa : A → Finset I) (fb : B → Finset I) (fc : C → Finset I) (fd : D → Finset I) :
-    RecoveryMasks.ofOccurrences (footprint fa fb fc fd) (selected (mark a b c d)) =
-      ⟨(selected a).biUnion fa, (selected b).biUnion fb,
-       (selected c).biUnion fc, (selected d).biUnion fd⟩ := by
+    RecoveryMasks.ofOccurrences (footprint fa fb fc fd) (Fintype.trueSet (mark a b c d)) =
+      ⟨(Fintype.trueSet a).biUnion fa, (Fintype.trueSet b).biUnion fb,
+       (Fintype.trueSet c).biUnion fc, (Fintype.trueSet d).biUnion fd⟩ := by
   simp [RecoveryMasks.ofOccurrences, footprint, mark, bind_elim, selected_sum_biUnion,
     biUnion_empty_value]
 
@@ -307,21 +298,19 @@ theorem selected_eq_of_restrictions [Fintype A] [Fintype B] [Fintype C] [Fintype
     (hb : ∀ i, b i = true ↔ Sum.inr (Sum.inl i) ∈ s)
     (hc : ∀ i, c i = true ↔ Sum.inr (Sum.inr (Sum.inl i)) ∈ s)
     (hd : ∀ i, d i = true ↔ Sum.inr (Sum.inr (Sum.inr i)) ∈ s) :
-    selected (mark a b c d) = s := by
+    Fintype.trueSet (mark a b c d) = s := by
   ext i
   rcases i with i | i
-  · exact (mem_selected _ _).trans (ha i)
+  · exact Fintype.mem_trueSet.trans (ha i)
   rcases i with i | i
-  · exact (mem_selected _ _).trans (hb i)
+  · exact Fintype.mem_trueSet.trans (hb i)
   rcases i with i | i
-  · exact (mem_selected _ _).trans (hc i)
-  · exact (mem_selected _ _).trans (hd i)
+  · exact Fintype.mem_trueSet.trans (hc i)
+  · exact Fintype.mem_trueSet.trans (hd i)
 
 end RecoveryClock
 
 section NativeRecovery
-
-open FTQCLean.AharonovBenOr.NativeKrausPattern (selected mem_selected)
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
   {B C : LinearCode (ZMod p) I} {qX qZ : ℕ} {sX sZ : Schedule I}
@@ -369,7 +358,7 @@ theorem nativeHistory_masks_eq
       (NativeKrausPattern.tailHistory (C := C) (q := qZ) (order := sZ.order)
         (waits := waitsZ) PU uU) =
     RecoveryMasks.ofOccurrences (nativeRecoveryFootprint B C qX qZ sX sZ waitsX waitsZ)
-      (selected (RecoveryClock.mark PX.marked PT.marked PZ.marked PU.marked)) := by
+      (Fintype.trueSet (RecoveryClock.mark PX.marked PT.marked PZ.marked PU.marked)) := by
   rw [nativeRecoveryFootprint, RecoveryClock.ofOccurrences_selected]
   change (⟨(faultPorts (PX.steps uX)).image Prod.snd, (faultPorts (PT.steps uT)).image Prod.fst,
     (faultPorts (PZ.steps uZ)).image Prod.snd, (faultPorts (PU.steps uU)).image Prod.fst⟩ :
@@ -563,7 +552,6 @@ section Native
 
 open FeedbackGate AddressedFaultSupport JointExtractionFault JointPhaseExtractionFault
 open RecoveryFaultLocations RecoveryLaneFault
-open FTQCLean.AharonovBenOr.NativeKrausPattern (selected)
 
 /-- The declarations for one physical two-half recovery, including
 the supplied incoming support budgets. -/

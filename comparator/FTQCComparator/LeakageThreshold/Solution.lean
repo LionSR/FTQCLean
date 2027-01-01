@@ -60,7 +60,7 @@ theorem leakage_failureMass_le {L T : ℕ} (hL : 2 ≤ L) {ℓ : ℕ} (hℓ : 1 
     {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset (Leakage.Mech L T))
     (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
     (hexp : ∀ ω, Mechanism.Explains (Leakage.footprint ℓ) (A ω) (M ω))
-    {p pL : ℝ} (noise : IsLocalStochastic (Mechanism.mechanismLaw M w) (Leakage.rate p pL))
+    {p pL : ℝ} (noise : IsLocalStochastic (fiberWeight M w) (Leakage.rate p pL))
     (hr : 2 * Real.exp 1 * Leakage.degreeBound ℓ * Real.sqrt (max p pL) < 1) :
     Mechanism.failureMass hL (Leakage.footprint ℓ) A w ≤
       (Fintype.card (Leakage.Mech L T) : ℝ) / (Real.exp 1 * Leakage.degreeBound ℓ) *
@@ -81,7 +81,7 @@ theorem leakage_failureMass_tendsto_zero {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {T : ℕ
     (hw : ∀ n ω, 0 ≤ w n ω)
     (hexp : ∀ n ω, Mechanism.Explains (Leakage.footprint ℓ) (A n ω) (M n ω)) {p pL : ℝ}
     (hp : 0 ≤ p)
-    (noise : ∀ n, IsLocalStochastic (Mechanism.mechanismLaw (M n) (w n)) (Leakage.rate p pL))
+    (noise : ∀ n, IsLocalStochastic (fiberWeight (M n) (w n)) (Leakage.rate p pL))
     (small : max p pL < ((2 * Real.exp 1 * Leakage.degreeBound ℓ) ^ 2)⁻¹) {c : ℝ} {d : ℕ}
     (time : ∀ n, (T n : ℝ) ≤ c * ((n + 2 : ℕ) : ℝ) ^ d) :
     Tendsto (fun n => Mechanism.failureMass (L := n + 2) (by omega) (Leakage.footprint ℓ)

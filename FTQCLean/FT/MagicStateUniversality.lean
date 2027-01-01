@@ -152,10 +152,11 @@ theorem trAnc_meas (j : ι) (b : F2) (σ : Matrix F2 F2 ℂ) (ρ : Matrix (ι �
   rfl
 
 theorem twist_ketBra (j : ι) (b : F2) (m : F2 → ℂ) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
-    twist j b (MagicTwirl.ketBra m) ρ =
+    twist j b (Matrix.pureProj m) ρ =
       Matrix.diagonal (fun x ↦ m (b + x j)) * ρ * (Matrix.diagonal fun x ↦ m (b + x j))ᴴ := by
   ext x y
-  simp [twist, MagicTwirl.ketBra, Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.vecMulVec_apply]
+  simp [twist, Matrix.pureProj, Matrix.diagonal_mul, Matrix.mul_diagonal,
+    Matrix.vecMulVec_apply]
   ring
 
 private theorem corr_mul_diagonal (j : ι) (b : F2) :
@@ -184,9 +185,9 @@ private theorem corr_mul_diagonal (j : ι) (b : F2) :
 /-- **`T`-gate teleportation with the ideal magic state** `|T⟩ = R_{π/8}|+⟩`, as a channel:
 summing the two corrected branches gives `T_j ρ T_j†` (Gottesman, Sections 13.1–13.2). -/
 theorem gadget_magicStateT (j : ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
-    gadget j (MagicTwirl.ketBra magicStateT) ρ = Clifford.tGate j * ρ * (Clifford.tGate j)ᴴ := by
+    gadget j (Matrix.pureProj magicStateT) ρ = Clifford.tGate j * ρ * (Clifford.tGate j)ᴴ := by
   rw [gadget_eq]
-  have h : ∀ b : F2, corr j b * twist j b (MagicTwirl.ketBra magicStateT) ρ * (corr j b)ᴴ =
+  have h : ∀ b : F2, corr j b * twist j b (Matrix.pureProj magicStateT) ρ * (corr j b)ᴴ =
       (1 / 2 : ℂ) • (Clifford.tGate j * ρ * (Clifford.tGate j)ᴴ) := by
     intro b
     rw [twist_ketBra, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ _ (corr j b)ᴴ,
@@ -270,7 +271,7 @@ noncomputable def opList : List (CliffordTGate ι) → Matrix (ι → F2) (ι �
   | g :: gs => opList gs * g.toMatrix
 
 theorem step_magicStateT (g : CliffordTGate ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
-    step (MagicTwirl.ketBra magicStateT) g ρ = g.toMatrix * ρ * g.toMatrixᴴ := by
+    step (Matrix.pureProj magicStateT) g ρ = g.toMatrix * ρ * g.toMatrixᴴ := by
   cases g with
   | H j => rfl
   | T j => exact gadget_magicStateT j ρ
@@ -278,7 +279,7 @@ theorem step_magicStateT (g : CliffordTGate ι) (ρ : Matrix (ι → F2) (ι →
 
 /-- With ideal magic states, the circuit implements its unitary. -/
 theorem run_magicStateT (gs : List (CliffordTGate ι)) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
-    run (MagicTwirl.ketBra magicStateT) gs ρ = opList gs * ρ * (opList gs)ᴴ := by
+    run (Matrix.pureProj magicStateT) gs ρ = opList gs * ρ * (opList gs)ᴴ := by
   induction gs generalizing ρ with
   | nil => simp [run, opList]
   | cons g gs ih =>
@@ -325,13 +326,13 @@ theorem continuous_run (gs : List (CliffordTGate ι)) :
 its `T` gates with an ancilla `σ_r` is within `δ` of `ρ ↦ U ρ U†`:
 `‖Φ_r(X) - U X U†‖ ≤ δ ‖X‖` for every `X`, in the operator norm. -/
 theorem exists_run_approx {ι : Type} [Fintype ι] [DecidableEq ι] {σ : ℕ → Matrix F2 F2 ℂ}
-    (hσ : Tendsto σ atTop (𝓝 (MagicTwirl.ketBra magicStateT)))
+    (hσ : Tendsto σ atTop (𝓝 (Matrix.pureProj magicStateT)))
     (U : Matrix.unitaryGroup (ι → F2) ℂ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (gs : List (CliffordTGate ι)) (R : ℕ), ∀ r ≥ R, ∀ X : Matrix (ι → F2) (ι → F2) ℂ,
       ‖run (σ r) gs X - U.val * X * U.valᴴ‖ ≤ δ * ‖X‖ := by
   obtain ⟨gs, hgs⟩ := exists_qicCircuit_cliffordT_channel_approx U (ε := δ / 4) (by positivity)
   have hideal : ∀ X : Matrix (ι → F2) (ι → F2) ℂ,
-      ‖run (MagicTwirl.ketBra magicStateT) gs X - U.val * X * U.valᴴ‖ ≤ δ / 2 * ‖X‖ := by
+      ‖run (Matrix.pureProj magicStateT) gs X - U.val * X * U.valᴴ‖ ≤ δ / 2 * ‖X‖ := by
     intro X
     set c := CliffordTCircuit.toUnitaryCircuit gs
     have hmap : c.toCircuit.map QuantumCircuit.KrausGate.ev X = c.op * X * c.opᴴ := by
@@ -350,14 +351,14 @@ theorem exists_run_approx {ι : Type} [Fintype ι] [DecidableEq ι] {σ : ℕ �
   refine ⟨gs, R, fun r hr X ↦ ?_⟩
   have hd := hR r hr
   rw [Function.comp_apply, dist_eq_norm] at hd
-  have h1 : ‖run (σ r) gs X - run (MagicTwirl.ketBra magicStateT) gs X‖ ≤ δ / 2 * ‖X‖ := by
+  have h1 : ‖run (σ r) gs X - run (Matrix.pureProj magicStateT) gs X‖ ≤ δ / 2 * ‖X‖ := by
     have h := (LinearMap.toContinuousLinearMap (run (σ r) gs) -
-      LinearMap.toContinuousLinearMap (run (MagicTwirl.ketBra magicStateT) gs)).le_opNorm X
+      LinearMap.toContinuousLinearMap (run (Matrix.pureProj magicStateT) gs)).le_opNorm X
     refine h.trans ?_
     gcongr
   calc ‖run (σ r) gs X - U.val * X * U.valᴴ‖
-      ≤ ‖run (σ r) gs X - run (MagicTwirl.ketBra magicStateT) gs X‖ +
-        ‖run (MagicTwirl.ketBra magicStateT) gs X - U.val * X * U.valᴴ‖ :=
+      ≤ ‖run (σ r) gs X - run (Matrix.pureProj magicStateT) gs X‖ +
+        ‖run (Matrix.pureProj magicStateT) gs X - U.val * X * U.valᴴ‖ :=
         norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ ≤ δ / 2 * ‖X‖ + δ / 2 * ‖X‖ := add_le_add h1 (hideal X)
     _ = δ * ‖X‖ := by ring

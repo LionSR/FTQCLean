@@ -145,7 +145,7 @@ rate at most `P ≤ r ^ m`, `0 ≤ r ≤ 1`, the law of the flipped bits is loca
 theorem isLocalStochastic_inducedWeight {w : Finset Loc → ℝ} {π : Loc → ℝ}
     (hw : IsLocalStochastic w π) {κ : Finset Loc → X → ℝ} (hκ0 : ∀ ω x, 0 ≤ κ ω x)
     (hκ1 : ∀ ω, ∑ x, κ ω x = 1) (spread : Loc → Finset ι) {E : Finset Loc → X → Finset ι}
-    (hE : ∀ ω x, E ω x ⊆ eventFaultPath spread ω) {m : ℕ} (hm0 : 0 < m)
+    (hE : ∀ ω x, E ω x ⊆ ω.biUnion spread) {m : ℕ} (hm0 : 0 < m)
     (hm : ∀ l, #(spread l) ≤ m) {P r : ℝ} (hP0 : 0 ≤ P)
     (hP : ∀ b, ∑ l with b ∈ spread l, π l ≤ P) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hPr : P ≤ r ^ m) :
     IsLocalStochastic (inducedWeight w κ E) fun _ => r where
@@ -168,7 +168,7 @@ theorem isLocalStochastic_inducedWeight {w : Finset Loc → ℝ} {π : Loc → �
     refine le_trans ?_ hS
     rw [sum_filter]
     refine sum_le_sum fun ω _ => ?_
-    by_cases hω : S ⊆ eventFaultPath spread ω
+    by_cases hω : S ⊆ ω.biUnion spread
     · rw [ite_eq_left hω]
       calc ∑ x, (if S ⊆ E ω x then w ω * κ ω x else 0) ≤ ∑ x, w ω * κ ω x :=
             sum_le_sum fun x _ => by
@@ -612,10 +612,10 @@ def restrictTo (ω : Finset (ExtLoc Q C S T)) (x : ExtLoc Q C S T → F2) : ExtL
 
 /-- **Every flipped bit is in the spread of a faulty location.** -/
 theorem support_bitVec_subset (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : ExtLoc Q C S T → F2) :
-    F2.support (bitVec H τ x) ⊆ eventFaultPath (spread H τ) (F2.support x) := by
+    F2.support (bitVec H τ x) ⊆ (F2.support x).biUnion (spread H τ) := by
   intro b hb
   rw [F2.mem_support] at hb
-  rw [mem_eventFaultPath]
+  rw [mem_biUnion]
   rcases b with ⟨q, t⟩ | ⟨j, t⟩
   · simp only [bitVec] at hb
     split_ifs at hb with h
@@ -647,7 +647,7 @@ theorem support_restrictTo_subset (ω : Finset (ExtLoc Q C S T)) (x : ExtLoc Q C
 /-- On a fault path `ω`, the flipped bits lie in the spreads of the locations of `ω`. -/
 theorem support_bitVec_restrictTo_subset (H : Matrix C Q F2) (τ : C → Q → Fin S)
     (ω : Finset (ExtLoc Q C S T)) (x : ExtLoc Q C S T → F2) :
-    F2.support (bitVec H τ (restrictTo ω x)) ⊆ eventFaultPath (spread H τ) ω :=
+    F2.support (bitVec H τ (restrictTo ω x)) ⊆ ω.biUnion (spread H τ) :=
   (support_bitVec_subset H τ _).trans
     (biUnion_subset_biUnion_of_subset_left _ (support_restrictTo_subset ω x))
 
@@ -850,17 +850,17 @@ def stageBits (H : Matrix C Q F2) (τ : C → Q → Fin S) (ω : Finset (Σ _ : 
 
 theorem stageBits_subset (H : Matrix C Q F2) (τ : C → Q → Fin S)
     (ω : Finset (Σ _ : Fin N, ExtLoc Q C S T)) (x : (Σ _ : Fin N, ExtLoc Q C S T) → F2) :
-    stageBits H τ ω x ⊆ eventFaultPath (stageSpread H τ) ω := by
+    stageBits H τ ω x ⊆ ω.biUnion (stageSpread H τ) := by
   intro b hb
   obtain ⟨k, b⟩ := b
   have hb' : b ∈ F2.support (bitVec H τ (stageConfig ω x k)) := by
     simpa [stageBits] using hb
-  obtain ⟨l, hl, hbl⟩ := mem_eventFaultPath.mp (support_bitVec_subset H τ _ hb')
+  obtain ⟨l, hl, hbl⟩ := mem_biUnion.mp (support_bitVec_subset H τ _ hb')
   rw [F2.mem_support] at hl
   have hlω : (⟨k, l⟩ : Σ _ : Fin N, ExtLoc Q C S T) ∈ ω := by
     by_contra h
     exact hl (by simp [stageConfig, h])
-  exact mem_eventFaultPath.mpr ⟨⟨k, l⟩, hlω, mem_map.mpr ⟨b, hbl, rfl⟩⟩
+  exact mem_biUnion.mpr ⟨⟨k, l⟩, hlω, mem_map.mpr ⟨b, hbl, rfl⟩⟩
 
 omit [Fintype Q] in
 theorem card_stageSpread_le {H : Matrix C Q F2} {c : ℕ} (hcol : ∀ q, hammingNorm (H.col q) ≤ c)

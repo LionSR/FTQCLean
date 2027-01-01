@@ -153,7 +153,7 @@ logical error with probability at most `(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`.
 theorem exists_hgp_circuit_memory_valid_schedule {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∃ τ : (Fin c × Fin b) × (Fin b × Fin r) → Qb (Fin c × Fin b) (Fin b × Fin r) →
@@ -180,7 +180,7 @@ theorem exists_hgp_circuit_memory_valid_schedule {b r c A : ℕ} (hc121 : 121 �
   have hr : 1 ≤ r := by omega
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ :=
     exists_hgp_circuit_memory_threshold hc121 hc hA
-  have hcn' : ∀ j, #(cn H j) ≤ r := fun j => (hcn j).trans_le hc
+  have hcn' : ∀ j, #(FlipDecoder.nbr H j) ≤ r := fun j => (hcn j).trans_le hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   obtain ⟨τ, hτ⟩ := exists_valid (hgpHX H H) (a := r + r) (d := r) (by omega) hr
     (card_row_hgpHX_le hcn' hrn') (card_nbr_hgpHX_le hcn' hrn')

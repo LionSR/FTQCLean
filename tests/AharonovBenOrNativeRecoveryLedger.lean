@@ -26,11 +26,11 @@ private def foot : Clock → RecoveryMasks (Fin 2) :=
   RecoveryClock.footprint (fun _ => {0}) (fun _ => {1}) (fun _ => {1}) (fun _ => {0})
 
 -- The same zero list index in a different stage is a different occurrence.
-example : selected xOnly ∩ selected zOnly = ∅ := by decide +kernel
+example : Fintype.trueSet xOnly ∩ Fintype.trueSet zOnly = ∅ := by decide +kernel
 
 -- Empty tail marks do not consume either tail, and both extraction tags retain their own lanes.
 example :
-    let m := RecoveryMasks.ofOccurrences foot (selected (fun i => xOnly i || zOnly i))
+    let m := RecoveryMasks.ofOccurrences foot (Fintype.trueSet (fun i => xOnly i || zOnly i))
     m.ditExtract = {0} ∧ m.ditTail = ∅ ∧ m.phaseExtract = {1} ∧ m.phaseTail = ∅ := by
   decide +kernel
 
@@ -48,7 +48,7 @@ private noncomputable def waitPattern :
     (fun _ _ => one_mem _) (fun _ _ => by simp)
 
 -- The first two waits are two charged locations, though their common lane is counted once.
-example : (selected waitPattern.marked).card = 2 := by decide +kernel
+example : (Fintype.trueSet waitPattern.marked).card = 2 := by decide +kernel
 
 example (u : waitPattern.Outcome) :
     (AddressedFaultSupport.faultPorts (waitPattern.steps u)).image Prod.fst = {0} := by

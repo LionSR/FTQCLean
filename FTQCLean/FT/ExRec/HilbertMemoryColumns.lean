@@ -281,7 +281,7 @@ theorem colKM_ideal [DecidableEq Q] (u u' : Q → EM Eb) (S : Finset Q)
     intro z w
     funext a
     simp [colιM, datM_fst_dq, CompiledEC.extC, a.property]
-  have hoff : ∀ x x' : {c // c ∈ S} → F2, OffImg (colιM S i)
+  have hoff : ∀ x x' : {c // c ∈ S} → F2, F2.EqOffRange (colιM S i)
       (datM Q Eb (CompiledEC.extC S i x, u)).1 (datM Q Eb (CompiledEC.extC S i x', u')).1 ↔
       ∀ c, (u c).1 = (u' c).1 := by
     intro x x'
@@ -843,7 +843,7 @@ theorem rect_of_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F')
 omit [Fintype Q] in
 theorem cxQ_eq_blkCX {S : Finset Q} (a b : {c // c ∈ S}) : cxQ a b = Stab.blkCX a b F2 := by
   ext x y
-  simp only [cxQ, DepthOne.permM_apply, Stab.blkCX, Matrix.of_apply, MemEC.cxMap,
+  simp only [cxQ, DepthOne.permM_apply, Stab.blkCX, Matrix.of_apply, F2.cnotMap,
     Stab.blkCXBits]
   by_cases h : x = Function.update y b (y b + y a) <;> simp [h]
 
@@ -856,22 +856,22 @@ theorem cxL_submatrix {q q' : Q} (hqq : q ≠ q') :
   have hef : ∀ a b : F2, eF a = eF b ↔ a = b := fun a b => eF.injective.eq_iff
   have hS : ∀ v, v ∈ Stab.pairBlocks q q' ↔ v = q ∨ v = q' := fun v => by
     simp [Stab.pairBlocks]
-  by_cases h : σ = MemEC.cxMap q q' τ
+  by_cases h : σ = F2.cnotMap q q' τ
   · subst h
     rw [ite_eq_left_iff.2 fun h => absurd rfl h]
-    have h1 : ∀ v ∉ Stab.pairBlocks q q', eFQ Q (MemEC.cxMap q q' τ) v = eFQ Q τ v := by
+    have h1 : ∀ v ∉ Stab.pairBlocks q q', eFQ Q (F2.cnotMap q q' τ) v = eFQ Q τ v := by
       intro v hv
       rw [hS] at hv
       push Not at hv
-      simp [eFQ, MemEC.cxMap, Function.update_of_ne hv.2]
+      simp [eFQ, F2.cnotMap, Function.update_of_ne hv.2]
     rw [ite_eq_left h1, ite_eq_left]
     funext c z
     obtain ⟨c, hc⟩ := c
     rcases (hS c).1 hc with h | h
     · subst h
-      simp [eFQ, eF, MemEC.cxMap, Stab.blkCXBits, hqq]
+      simp [eFQ, eF, F2.cnotMap, Stab.blkCXBits, hqq]
     · subst h
-      simp [eFQ, eF, MemEC.cxMap, Stab.blkCXBits]
+      simp [eFQ, eF, F2.cnotMap, Stab.blkCXBits]
   · rw [ite_eq_right_iff.2 fun h' => absurd h' h]
     split_ifs with h1 h2
     · exfalso
@@ -881,13 +881,13 @@ theorem cxL_submatrix {q q' : Q} (hqq : q ≠ q') :
       · have := congrFun (congrFun h2 ⟨v, hv⟩) 0
         rcases (hS v).1 hv with h3 | h3
         · subst h3
-          simpa [eFQ, eF, MemEC.cxMap, Stab.blkCXBits, Function.update_apply, hqq] using this
+          simpa [eFQ, eF, F2.cnotMap, Stab.blkCXBits, Function.update_apply, hqq] using this
         · subst h3
-          simpa [eFQ, eF, MemEC.cxMap, Stab.blkCXBits, Function.update_apply] using this
+          simpa [eFQ, eF, F2.cnotMap, Stab.blkCXBits, Function.update_apply] using this
       · have := congrFun (h1 v hv) 0
         rw [hS] at hv
         push Not at hv
-        simpa [eFQ, eF, MemEC.cxMap, Function.update_of_ne hv.2] using this
+        simpa [eFQ, eF, F2.cnotMap, Function.update_of_ne hv.2] using this
     · rfl
     · rfl
 
@@ -1055,7 +1055,7 @@ theorem rect_pauli (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q 
     rw [kind_segLoc A hlen, hk, segOp_pauli_col]
   refine A.rect_of_colGad r e₀ hj {q} (by rw [blk, hk]; rfl) (by rw [hk]; rfl)
     (fun d' _ => place1 c0 (xzMat (f d').1 (f d').2))
-    (fun _ _ => unitary_place1 c0 (pauliM_unitary _ _))
+    (fun _ _ => unitary_place1 c0 (conjTranspose_xzMat_mul_self _ _))
     (fun d' => place1 c0 (pauliL (f d').1 (f d').2))
     (fun d' => hU_single q _ _ (hU_pauliM _ _)) (fun d' => place1 q (xzMat (f d').1 (f d').2))
     (fun _ => by rw [placeOn_single, place1_submatrix_eFQ, pauliL_submatrix_eF])

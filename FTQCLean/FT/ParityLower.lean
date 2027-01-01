@@ -30,7 +30,6 @@ and total rate at most `p` per site. The number of sites of the circuit does not
 ## Main definitions
 
 * `ParityLower.toggle σ G c`: flip every site of `G` between no fault and its mechanism of `G`.
-* `ParityLower.wt q c`: the product weight `∏ₛ q s (c s)` of a configuration.
 * `ParityLower.pairMass σ q G`: the weight `S` of the lighter member of each flipped pair.
 * `splitCount N k`: the number of splits of `N` faults into two parts of at most `k` faults.
 
@@ -334,25 +333,21 @@ end Toggle
 
 variable {Site α : Type*} [Fintype Site] [DecidableEq Site] [Fintype α] [DecidableEq α]
 
-/-- The product weight of a configuration. -/
-def wt (q : Site → α → ℝ) (c : Site → α) : ℝ := ∏ s, q s (c s)
-
-/-- The configuration equal to `u` on `A` and to `c` off `A`. -/
-def replace (A : Finset Site) (c u : Site → α) : Site → α := fun s => if s ∈ A then u s else c s
-
 omit [Fintype Site] [Fintype α] [DecidableEq α] in
 theorem replace_replace (A : Finset Site) (c u : Site → α) :
-    replace A (replace A u c) (replace A c u) = u := by
+    A.piecewise (A.piecewise u c) (A.piecewise c u) = u := by
   funext s
-  simp only [replace]
+  simp only [Finset.piecewise]
   split_ifs <;> rfl
 
 omit [Fintype α] [DecidableEq α] in
-theorem wt_mul_wt_replace (q : Site → α → ℝ) (A : Finset Site) (c u : Site → α) :
-    wt q u * wt q c = wt q (replace A c u) * wt q (replace A u c) := by
-  simp only [wt, ← prod_mul_distrib]
+theorem productWeight_mul_productWeight_replace (q : Site → α → ℝ) (A : Finset Site)
+    (c u : Site → α) :
+    productWeight q u * productWeight q c =
+      productWeight q (A.piecewise u c) * productWeight q (A.piecewise c u) := by
+  simp only [productWeight, ← prod_mul_distrib]
   refine prod_congr rfl fun s _ => ?_
-  simp only [replace]
+  simp only [Finset.piecewise]
   split_ifs
   · rfl
   · ring
@@ -361,28 +356,31 @@ omit [DecidableEq α] in
 /-- **Conditioning on the sites `A`.** Averaging, over the configuration `u` of `A`, the expectation
 of `g` with `A` set to `u` gives back the expectation of `g`, up to the total weight. -/
 theorem sum_mul_sum_replace (q : Site → α → ℝ) (A : Finset Site) (g : (Site → α) → ℝ) :
-    ∑ u, wt q u * ∑ c, wt q c * g (replace A c u) = (∑ c, wt q c) * ∑ c, wt q c * g c := by
+    ∑ u, productWeight q u * ∑ c, productWeight q c * g (A.piecewise u c) =
+      (∑ c, productWeight q c) * ∑ c, productWeight q c * g c := by
   let e : (Site → α) × (Site → α) ≃ (Site → α) × (Site → α) :=
-    { toFun := fun p => (replace A p.2 p.1, replace A p.1 p.2)
-      invFun := fun p => (replace A p.2 p.1, replace A p.1 p.2)
+    { toFun := fun p => (A.piecewise p.1 p.2, A.piecewise p.2 p.1)
+      invFun := fun p => (A.piecewise p.1 p.2, A.piecewise p.2 p.1)
       left_inv := fun p => by
         simp only
         rw [replace_replace, replace_replace]
       right_inv := fun p => by
         simp only
         rw [replace_replace, replace_replace] }
-  calc ∑ u, wt q u * ∑ c, wt q c * g (replace A c u)
-      = ∑ p : (Site → α) × (Site → α), wt q p.1 * wt q p.2 * g (replace A p.2 p.1) := by
+  calc ∑ u, productWeight q u * ∑ c, productWeight q c * g (A.piecewise u c)
+      = ∑ p : (Site → α) × (Site → α),
+          productWeight q p.1 * productWeight q p.2 * g (A.piecewise p.1 p.2) := by
         rw [Fintype.sum_prod_type]
         refine sum_congr rfl fun u _ => ?_
         rw [mul_sum]
         exact sum_congr rfl fun c _ => by ring
-    _ = ∑ p : (Site → α) × (Site → α), wt q p.1 * wt q p.2 * g p.1 := by
+    _ = ∑ p : (Site → α) × (Site → α), productWeight q p.1 * productWeight q p.2 * g p.1 := by
         refine Fintype.sum_equiv e _ _ fun p => ?_
-        change wt q p.1 * wt q p.2 * g (replace A p.2 p.1) =
-          wt q (replace A p.2 p.1) * wt q (replace A p.1 p.2) * g (replace A p.2 p.1)
-        rw [wt_mul_wt_replace q A p.2 p.1]
-    _ = (∑ c, wt q c) * ∑ c, wt q c * g c := by
+        change productWeight q p.1 * productWeight q p.2 * g (A.piecewise p.1 p.2) =
+          productWeight q (A.piecewise p.1 p.2) * productWeight q (A.piecewise p.2 p.1) *
+            g (A.piecewise p.1 p.2)
+        rw [productWeight_mul_productWeight_replace q A p.2 p.1]
+    _ = (∑ c, productWeight q c) * ∑ c, productWeight q c * g c := by
         rw [Fintype.sum_prod_type, sum_mul_sum, sum_comm]
         exact sum_congr rfl fun a _ => sum_congr rfl fun b _ => by ring
 
@@ -450,7 +448,7 @@ variable (σ) in
 /-- The weight of the lighter member of each pair of configurations of `G` exchanged by the flip
 of `G`. -/
 noncomputable def pairMass (q : Site → Option Loc → ℝ) (G : Finset Loc) : ℝ :=
-  ∑ u with IsCol σ G u, min (wt q u) (wt q (toggle σ G u))
+  ∑ u with IsCol σ G u, min (productWeight q u) (productWeight q (toggle σ G u))
 
 omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 theorem toggle_congr {G : Finset Loc} {c c' : Site → Option Loc} {s : Site} (h : c s = c' s) :
@@ -462,59 +460,48 @@ omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 /-- Flipping a block disjoint from `A` commutes with setting `A`. -/
 theorem toggle_replace_of_disjoint {G : Finset Loc} {A : Finset Site} (h : Disjoint (G.image σ) A)
     (c u : Site → Option Loc) :
-    toggle σ G (replace A c u) = replace A (toggle σ G c) u := by
+    toggle σ G (A.piecewise u c) = A.piecewise u (toggle σ G c) := by
   funext s
   by_cases hs : s ∈ A
   · have hs' : s ∉ G.image σ := fun h' => disjoint_left.1 h h' hs
     rw [toggle_of_not_mem hs']
-    simp only [replace, hs, ↓reduceIte]
-  · simp only [replace, hs, ↓reduceIte]
-    exact toggle_congr (by simp only [replace, hs, ↓reduceIte])
+    simp only [Finset.piecewise, hs, ↓reduceIte]
+  · simp only [Finset.piecewise, hs, ↓reduceIte]
+    exact toggle_congr (by simp only [Finset.piecewise, hs, ↓reduceIte])
 
 omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 /-- Flipping the block whose sites are `A` acts on the configuration set on `A`. -/
 theorem toggle_replace_self {G : Finset Loc} (c u : Site → Option Loc) :
-    toggle σ G (replace (G.image σ) c u) = replace (G.image σ) c (toggle σ G u) := by
+    toggle σ G ((G.image σ).piecewise u c) = (G.image σ).piecewise (toggle σ G u) c := by
   funext s
   by_cases hs : s ∈ G.image σ
-  · simp only [replace, hs, ↓reduceIte]
-    exact toggle_congr (by simp only [replace, hs, ↓reduceIte])
+  · simp only [Finset.piecewise, hs, ↓reduceIte]
+    exact toggle_congr (by simp only [Finset.piecewise, hs, ↓reduceIte])
   · rw [toggle_of_not_mem hs]
-    simp only [replace, hs, ↓reduceIte]
+    simp only [Finset.piecewise, hs, ↓reduceIte]
 
 omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 theorem isCol_replace_of_disjoint {G : Finset Loc} {A : Finset Site} (h : Disjoint (G.image σ) A)
-    (c u : Site → Option Loc) : IsCol σ G (replace A c u) ↔ IsCol σ G c := by
-  have e : ∀ g ∈ G, replace A c u (σ g) = c (σ g) := fun g hg => by
+    (c u : Site → Option Loc) : IsCol σ G (A.piecewise u c) ↔ IsCol σ G c := by
+  have e : ∀ g ∈ G, A.piecewise u c (σ g) = c (σ g) := fun g hg => by
     have : σ g ∉ A := fun h' => disjoint_left.1 h (mem_image_of_mem σ hg) h'
-    simp only [replace, this, ↓reduceIte]
+    simp only [Finset.piecewise, this, ↓reduceIte]
   exact ⟨fun hc g hg => e g hg ▸ hc g hg, fun hc g hg => (e g hg).symm ▸ hc g hg⟩
 
 omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 theorem isCol_replace_self {G : Finset Loc} (c u : Site → Option Loc) :
-    IsCol σ G (replace (G.image σ) c u) ↔ IsCol σ G u := by
-  have e : ∀ g ∈ G, replace (G.image σ) c u (σ g) = u (σ g) := fun g hg => by
-    simp only [replace, mem_image_of_mem σ hg, ↓reduceIte]
+    IsCol σ G ((G.image σ).piecewise u c) ↔ IsCol σ G u := by
+  have e : ∀ g ∈ G, (G.image σ).piecewise u c (σ g) = u (σ g) := fun g hg => by
+    simp only [Finset.piecewise, mem_image_of_mem σ hg, ↓reduceIte]
   exact ⟨fun hc g hg => e g hg ▸ hc g hg, fun hc g hg => (e g hg).symm ▸ hc g hg⟩
-
-omit [DecidableEq Loc] in
-theorem sum_wt_eq_one {q : Site → Option Loc → ℝ} (hq1 : ∀ s, ∑ a, q s a = 1) :
-    ∑ c : Site → Option Loc, wt q c = 1 := by
-  simp only [wt]
-  rw [← Fintype.prod_sum]
-  simp [hq1]
-
-omit [Fintype Loc] [DecidableEq Loc] [DecidableEq Site] in
-theorem wt_nonneg {q : Site → Option Loc → ℝ} (hq0 : ∀ s a, 0 ≤ q s a) (c : Site → Option Loc) :
-    0 ≤ wt q c :=
-  prod_nonneg fun s _ => hq0 s _
 
 theorem pairMass_le_one {q : Site → Option Loc → ℝ} (hq0 : ∀ s a, 0 ≤ q s a)
     (hq1 : ∀ s, ∑ a, q s a = 1) (G : Finset Loc) : pairMass σ q G ≤ 1 :=
-  calc pairMass σ q G ≤ ∑ u with IsCol σ G u, wt q u := sum_le_sum fun _ _ => min_le_left _ _
-    _ ≤ ∑ u, wt q u := sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
-        fun u _ _ => wt_nonneg hq0 u
-    _ = 1 := sum_wt_eq_one hq1
+  calc pairMass σ q G ≤ ∑ u with IsCol σ G u, productWeight q u :=
+      sum_le_sum fun _ _ => min_le_left _ _
+    _ ≤ ∑ u, productWeight q u := sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
+        fun u _ _ => productWeight_nonneg hq0 u
+    _ = 1 := sum_productWeight hq1
 
 /-- **The parity lower bound.** Under product noise `q` (a probability distribution at every
 site), let the blocks `G i`, `i ∈ 𝓑`, sit at pairwise disjoint sites, and let the outcome `y`
@@ -530,10 +517,10 @@ theorem parity_lower (q : Site → Option Loc → ℝ) (hq0 : ∀ s a, 0 ≤ q s
       (∀ i ∈ 𝓑, ∀ c, IsCol σ (G i) c → y (toggle σ (G i) c) = flip (y c)) →
       ∀ x, flip x ≠ x →
         (1 - ∏ i ∈ 𝓑, (1 - pairMass σ q (G i))) / 2 ≤
-          ∑ c, wt q c * (if y c ≠ x then 1 else 0) := by
+          ∑ c, productWeight q c * (if y c ≠ x then 1 else 0) := by
   classical
-  have hZ := sum_wt_eq_one hq1
-  have hw0 := wt_nonneg hq0
+  have hZ := sum_productWeight hq1
+  have hw0 := productWeight_nonneg hq0
   induction 𝓑 using Finset.induction_on with
   | empty =>
     intro _ _ y _ x _
@@ -545,19 +532,19 @@ theorem parity_lower (q : Site → Option Loc → ℝ) (hq0 : ∀ s a, 0 ≤ q s
     have hdA : ∀ i ∈ 𝓑, Disjoint ((G i).image σ) A := fun i hi =>
       hdisj i (mem_insert_of_mem hi) j (mem_insert_self j 𝓑) fun h => hj (h ▸ hi)
     set P : (Site → Option Loc) → ℝ := fun u =>
-      ∑ c, wt q c * (if y (replace A c u) ≠ x then 1 else 0) with hP
+      ∑ c, productWeight q c * (if y (A.piecewise u c) ≠ x then 1 else 0) with hP
     set L := (1 - ∏ i ∈ 𝓑, (1 - pairMass σ q (G i))) / 2 with hL
     have hLP : ∀ u, L ≤ P u := fun u =>
       ih (fun i hi => hinj i (mem_insert_of_mem hi))
         (fun i hi i' hi' h => hdisj i (mem_insert_of_mem hi) i' (mem_insert_of_mem hi') h)
-        (fun c => y (replace A c u)) (fun i hi c hc => by
+        (fun c => y (A.piecewise u c)) (fun i hi c hc => by
           rw [← toggle_replace_of_disjoint (hdA i hi)]
           exact hy i (mem_insert_of_mem hi) _ ((isCol_replace_of_disjoint (hdA i hi) c u).2 hc))
         x hx
     have hpair : ∀ u, IsCol σ (G j) u → 1 ≤ P u + P (toggle σ (G j) u) := by
       intro u hu
       have e : P (toggle σ (G j) u) =
-          ∑ c, wt q c * (if flip (y (replace A c u)) ≠ x then 1 else 0) := by
+          ∑ c, productWeight q c * (if flip (y (A.piecewise u c)) ≠ x then 1 else 0) := by
         refine sum_congr rfl fun c _ => ?_
         rw [hA, ← toggle_replace_self, hy j (mem_insert_self j 𝓑) _
           ((isCol_replace_self c u).2 hu)]
@@ -565,14 +552,15 @@ theorem parity_lower (q : Site → Option Loc → ℝ) (hq0 : ∀ s a, 0 ≤ q s
       refine hZ.symm.le.trans (sum_le_sum fun c _ => ?_)
       rw [← mul_add]
       refine le_mul_of_one_le_right (hw0 c) ?_
-      by_cases h : y (replace A c u) = x
+      by_cases h : y (A.piecewise u c) = x
       · simp [h, hx]
       · simp only [ne_eq, h, not_false_eq_true, ↓reduceIte]
         split_ifs <;> norm_num
-    have hmain := pair_lower (wt q) P (IsCol σ (G j)) (toggle σ (G j)) hw0 hZ
+    have hmain := pair_lower (productWeight q) P (IsCol σ (G j)) (toggle σ (G j)) hw0 hZ
       (fun u _ => isCol_toggle (hinj j (mem_insert_self j 𝓑)) u)
       (fun u hu => toggle_toggle hu) hLP hpair
-    have hcond : ∑ u, wt q u * P u = ∑ c, wt q c * (if y c ≠ x then 1 else 0) := by
+    have hcond : ∑ u, productWeight q u * P u = ∑ c, productWeight q c * (if y c ≠ x then 1 else 0)
+        := by
       rw [hP, sum_mul_sum_replace q A (fun c => if y c ≠ x then 1 else 0), hZ, one_mul]
     rw [hcond] at hmain
     rw [prod_insert hj]
@@ -589,11 +577,12 @@ theorem splitCount_mul_le_pairMass {G : Finset Loc} (hG : Set.InjOn σ G) (k : �
   have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
   have h1p : 0 ≤ 1 - p := by linarith
   set q := siteProb σ fun _ => r
-  have hwt0 : ∀ c, 0 ≤ wt q c := wt_nonneg fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a
+  have hwt0 : ∀ c, 0 ≤ productWeight q c := productWeight_nonneg fun s a => siteProb_nonneg (fun _
+      => hr0) hq1 s a
   have hlow : ∀ c, IsCol σ G c → (onSet σ G c).card ≤ k → G.card - (onSet σ G c).card ≤ k →
-      r ^ k * (1 - p) ^ k * offProd σ r G c ≤ wt q c := by
+      r ^ k * (1 - p) ^ k * offProd σ r G c ≤ productWeight q c := by
     intro c hc h1 h2
-    rw [wt, prod_siteProb_eq hG]
+    rw [productWeight, prod_siteProb_eq hG]
     refine mul_le_mul_of_nonneg_right (le_trans ?_ (le_prod_col hr0 hp1 hq hc))
       (offProd_nonneg hr0 hq1 G c)
     exact mul_le_mul (pow_le_pow_of_le_one hr0 hr1 h1) (pow_le_pow_of_le_one h1p (by linarith) h2)
@@ -650,7 +639,7 @@ theorem parity_le_failProb (dec : Decoder P) (G : ι → Finset Loc) (𝓑 : Fin
   refine sum_congr rfl fun c _ => ?_
   have hiff : y c ≠ 0 ↔ dec.Fails (F2.indicator (choicePath σ c)) := by
     simp only [hy, Fails, ne_eq, Prod.mk_eq_zero]
-  simp only [hiff, wt, mul_ite, mul_one, mul_zero]
+  simp only [hiff, productWeight, mul_ite, mul_one, mul_zero]
 
 /-- **The parity lower bound with equal blocks.** If every block `G i`, `i ∈ 𝓑`, has `N`
 mechanisms, then every decoder fails with probability at least `(1 - (1 - a)^|𝓑|) / 2` with

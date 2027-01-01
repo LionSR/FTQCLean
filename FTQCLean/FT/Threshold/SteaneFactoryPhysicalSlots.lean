@@ -115,21 +115,16 @@ theorem original_witnesses (h : LayoutHistory E n) (extra : Finset (Wiring.Site 
 
 variable {I : Type*} [Fintype I]
 
-/-- Sum the original probabilities at their physical paths, allowing identity
-faults named by the noise process. No verifier or candidate record enters the
-map from histories to paths. -/
-def pathLaw (h : I → LayoutHistory E n) (extra : I → Finset (Wiring.Site E n))
-    (w : I → ℝ) (Φ : Finset (Wiring.Site E n)) : ℝ :=
-  ∑ i with (h i).path ∪ extra i = Φ, w i
-
+/-- The probabilities are summed at the physical paths of the histories, with
+the identity faults named by the noise process added. No verifier or candidate
+record enters the map from histories to paths. -/
 theorem original_rate (h : I → LayoutHistory E n) (extra : I → Finset (Wiring.Site E n))
-    (w : I → ℝ) {q : ℝ} (noise : IsLocalStochastic (pathLaw h extra w) (fun _ => q))
+    (w : I → ℝ) {q : ℝ}
+    (noise : IsLocalStochastic (fiberWeight (fun i => (h i).path ∪ extra i) w) (fun _ => q))
     (T : Finset (Fin n)) :
     ∑ i with T ⊆ bad s.wire ((h i).path ∪ extra i), w i ≤
       ∏ i ∈ T, ((4152 * ((s.ports i).arity + (s.kept T i).card) + 7).choose 2 : ℝ) * q ^ 2 := by
   have bound := s.selected_rate noise T
-  unfold pathLaw at bound
-  rw [sum_fiberwise_eq_sum_filter] at bound
-  simpa only [mem_filter, mem_univ, true_and] using bound
+  rwa [sum_fiberWeight_filter] at bound
 
 end Steane713.Ancilla.FactoryHistory

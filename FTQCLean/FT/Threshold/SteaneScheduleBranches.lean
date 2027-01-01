@@ -153,7 +153,7 @@ theorem Resident.flagged_mass [Fintype E] {Ω : Type*} [Fintype Ω] [Fintype Out
       ν.w i * (program (ν.real i)).mass l (ν.path i) true o) =
       ∑ i with ExRecWiring.bad s.wire (ν.path i) = B,
         ν.w i * (program (ν.real i)).mass l (ν.path i) false o) ∧
-    IsLocalStochastic (ExRecCounting.pushWeight (ExRecWiring.bad s.wire) ν.pathWeight)
+    IsLocalStochastic (fiberWeight (ExRecWiring.bad s.wire) ν.pathWeight)
       (fun i => ((s.ports i).pairs : ℝ) * q ^ 2) := by
   refine ⟨fun B o => ?_, s.gate_rates (ν.isLocalStochastic_pathWeight.mono rate)⟩
   exact sum_congr rfl fun i _ => congrArg (ν.w i * ·) (l.recorded_mass _ _ o)

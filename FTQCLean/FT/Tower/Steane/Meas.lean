@@ -85,21 +85,18 @@ theorem logicalValue_add_small (l : Fin 7 → F2) (hl : l ∈ Hamming743.code.du
   rw [logicalValue_eq, logicalValue_eq, cls_add]
   exact lvN_xor_small _ _ (cls_lt _) hl (cls_lt _) (small_of_hammingNorm_le_one d hd)
 
-/-- The vector `1111111` of the logical operators `X̄ = X^{⊗7}` and `Z̄ = Z^{⊗7}`. -/
-def ones : Fin 7 → F2 := fun _ => 1
-
-theorem ones_mem_dual : ones ∈ Hamming743.code.dual.dual := by
+theorem ones_mem_dual : (1 : Fin 7 → F2) ∈ Hamming743.code.dual.dual := by
   rw [LinearCode.dual_dual, mem_H4_iff]
   decide
 
 theorem logicalValue_eq_dotL_of_cls : ∀ w : Fin 7 → F2, cls w % 8 = 0 →
-    logicalValue w = w ⬝ᵥ ones := by
+    logicalValue w = w ⬝ᵥ 1 := by
   decide +kernel
 
 /-- **The decoder reads the logical bit** of a word of the Hamming code: its parity, the
 product with `1111111`. -/
 theorem logicalValue_eq_dotL (l : Fin 7 → F2) (hl : l ∈ Hamming743.code.dual.dual) :
-    logicalValue l = CSS.dotL ones l := by
+    logicalValue l = CSS.dotL 1 l := by
   rw [LinearCode.dual_dual, mem_H4_iff] at hl
   exact logicalValue_eq_dotL_of_cls l hl
 

@@ -41,14 +41,6 @@ namespace LocalDecoder
 
 variable {V E : Type*} [DecidableEq V] [Fintype E] [DecidableEq E]
 
-/-- The error with support `Φ`. -/
-def chi (Φ : Finset E) : E → F2 := fun e => if e ∈ Φ then 1 else 0
-
-omit [Fintype E] in
-theorem chi_symmDiff (Φ Ψ : Finset E) : chi (symmDiff Φ Ψ) = chi Φ + chi Ψ := by
-  funext e
-  by_cases h1 : e ∈ Φ <;> by_cases h2 : e ∈ Ψ <;> simp [chi, mem_symmDiff, h1, h2, F2.add_self]
-
 /-- `D` is a **local decoder** with windows `N`: the correction on `e` depends only on the syndrome
 on `N e`. -/
 def IsLocal (N : E → Set V) (D : (V → F2) → E → F2) : Prop :=
@@ -63,7 +55,7 @@ variable (ends : E → V × V) (O : V → Prop) [DecidablePred O]
 
 /-- The correction is **valid**: it has the syndrome of the faults `Φ`. -/
 def Valid (D : (V → F2) → E → F2) (Φ : Finset E) : Prop :=
-  relBd ends O (D (relBd ends O (chi Φ))) = relBd ends O (chi Φ)
+  relBd ends O (D (relBd ends O (F2.indicator Φ))) = relBd ends O (F2.indicator Φ)
 
 /-- Chains `c i` of at most `ℓ` edges, and regions `W i` that separate them for windows `N`. -/
 structure Packing (N : E → Set V) (ℓ : ℕ) {ι : Type*} (c : ι → Finset E) (W : ι → Finset V) :
@@ -71,26 +63,12 @@ structure Packing (N : E → Set V) (ℓ : ℕ) {ι : Type*} (c : ι → Finset 
   card_le : ∀ i, #(c i) ≤ ℓ
   disjoint : ∀ i j, i ≠ j → Disjoint (c i) (c j)
   not_open : ∀ i, ∀ v ∈ W i, ¬ O v
-  odd : ∀ i, ∑ v ∈ W i, relBd ends O (chi (c i)) v = 1
-  avoid : ∀ i j, i ≠ j → ∀ v ∈ W i, relBd ends O (chi (c j)) v = 0
-  window : ∀ i j e, Crosses ends (W i) e → ∀ v ∈ N e, relBd ends O (chi (c j)) v = 0
+  odd : ∀ i, ∑ v ∈ W i, relBd ends O (F2.indicator (c i)) v = 1
+  avoid : ∀ i j, i ≠ j → ∀ v ∈ W i, relBd ends O (F2.indicator (c j)) v = 0
+  window : ∀ i j e, Crosses ends (W i) e → ∀ v ∈ N e, relBd ends O (F2.indicator (c j)) v = 0
 
 variable {ends O} {N : E → Set V} {ℓ : ℕ} {ι : Type*} {c : ι → Finset E}
   {W : ι → Finset V}
-
-omit [DecidableEq V] [Fintype E] in
-theorem chi_biUnion (hc : ∀ i j, i ≠ j → Disjoint (c i) (c j)) (S : Finset ι) :
-    chi (S.biUnion c) = ∑ i ∈ S, chi (c i) := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => funext e; simp [chi]
-  | insert i S hi ih =>
-    rw [sum_insert hi, ← ih, biUnion_insert]
-    have hd : Disjoint (c i) (S.biUnion c) :=
-      (disjoint_biUnion_right _ _ _).2 fun j hj => hc i j fun h => hi (h ▸ hj)
-    rw [← chi_symmDiff]
-    congr 1
-    exact ((symmDiff_eq_union_iff _ _).2 hd).symm
 
 /-- **At most one fault set of a coset is corrected.** -/
 theorem eq_of_valid (hP : Packing ends O N ℓ c W) {D : (V → F2) → E → F2} (hD : IsLocal N D)
@@ -99,24 +77,25 @@ theorem eq_of_valid (hP : Packing ends O N ℓ c W) {D : (V → F2) → E → F2
   classical
   by_contra hne
   obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.1 hne
-  have hbd : relBd ends O (chi (symmDiff Φ (S.biUnion c))) =
-      relBd ends O (chi Φ) + ∑ j ∈ S, relBd ends O (chi (c j)) := by
-    rw [chi_symmDiff, map_add, chi_biUnion hP.disjoint, map_sum]
+  have hbd : relBd ends O (F2.indicator (symmDiff Φ (S.biUnion c))) =
+      relBd ends O (F2.indicator Φ) + ∑ j ∈ S, relBd ends O (F2.indicator (c j)) := by
+    rw [F2.indicator_symmDiff, map_add, F2.indicator_biUnion hP.disjoint, map_sum]
   -- the two corrections agree on the edges leaving the region
   have hagree : ∀ e, Crosses ends (W i) e →
-      D (relBd ends O (chi (symmDiff Φ (S.biUnion c)))) e = D (relBd ends O (chi Φ)) e := by
+      D (relBd ends O (F2.indicator (symmDiff Φ (S.biUnion c)))) e
+          = D (relBd ends O (F2.indicator Φ)) e := by
     intro e he
     refine hD _ _ e fun v hv => ?_
     rw [hbd, Pi.add_apply, Finset.sum_apply, sum_eq_zero fun j _ => hP.window i j e he v hv,
       add_zero]
-  have h2 : ∑ v ∈ W i, relBd ends O (chi (symmDiff Φ (S.biUnion c))) v =
-      ∑ v ∈ W i, relBd ends O (chi Φ) v := by
+  have h2 : ∑ v ∈ W i, relBd ends O (F2.indicator (symmDiff Φ (S.biUnion c))) v =
+      ∑ v ∈ W i, relBd ends O (F2.indicator Φ) v := by
     unfold Valid at h0 h1
     conv_lhs => rw [← h1]
     conv_rhs => rw [← h0]
     rw [sum_relBd_eq (hP.not_open i), sum_relBd_eq (hP.not_open i)]
     exact sum_congr rfl fun e he => hagree e (mem_filter.1 he).2
-  have h3 : ∑ v ∈ W i, (∑ j ∈ S, relBd ends O (chi (c j))) v = 1 := by
+  have h3 : ∑ v ∈ W i, (∑ j ∈ S, relBd ends O (F2.indicator (c j))) v = 1 := by
     simp only [Finset.sum_apply]
     rw [sum_comm, sum_eq_single_of_mem i hi fun j _ hj =>
       sum_eq_zero fun v hv => hP.avoid i j (Ne.symm hj) v hv]
@@ -168,14 +147,16 @@ theorem prob_valid_le [Fintype ι] (hP : Packing ends O N ℓ c W) {D : (V → F
     simp only [coe_product, Set.mem_prod, mem_coe, 𝒱, mem_filter, mem_univ, true_and,
       and_true] at h h' heq
     have hun : symmDiff (S.biUnion c) (S'.biUnion c) = (symmDiff S S').biUnion c := by
-      have h1 : chi (symmDiff (S.biUnion c) (S'.biUnion c)) = chi ((symmDiff S S').biUnion c) := by
-        rw [chi_symmDiff, chi_biUnion hP.disjoint, chi_biUnion hP.disjoint,
-          chi_biUnion hP.disjoint]
+      have h1 : F2.indicator (symmDiff (S.biUnion c) (S'.biUnion c)) = F2.indicator
+          ((symmDiff S S').biUnion c) := by
+        rw [F2.indicator_symmDiff, F2.indicator_biUnion hP.disjoint,
+            F2.indicator_biUnion hP.disjoint,
+          F2.indicator_biUnion hP.disjoint]
         funext e
         simp only [Pi.add_apply, Finset.sum_apply]
-        have h2 := sum_union_inter (s₁ := S) (s₂ := S') (f := fun i => chi (c i) e)
-        have h3 : ∑ i ∈ S ∪ S', chi (c i) e =
-            ∑ i ∈ symmDiff S S', chi (c i) e + ∑ i ∈ S ∩ S', chi (c i) e := by
+        have h2 := sum_union_inter (s₁ := S) (s₂ := S') (f := fun i => F2.indicator (c i) e)
+        have h3 : ∑ i ∈ S ∪ S', F2.indicator (c i) e =
+            ∑ i ∈ symmDiff S S', F2.indicator (c i) e + ∑ i ∈ S ∩ S', F2.indicator (c i) e := by
           rw [← sum_union]
           · congr 1; ext i; simp only [mem_union, mem_symmDiff, mem_inter]; tauto
           · rw [disjoint_left]; intro i hi hi'
@@ -183,7 +164,7 @@ theorem prob_valid_le [Fintype ι] (hP : Packing ends O N ℓ c W) {D : (V → F
         rw [← h2, h3, add_assoc, F2.add_self, add_zero]
       ext e
       have h2 := congrFun h1 e
-      simp only [chi] at h2
+      simp only [F2.indicator] at h2
       by_cases ha : e ∈ symmDiff (S.biUnion c) (S'.biUnion c) <;>
         by_cases hb : e ∈ (symmDiff S S').biUnion c <;> simp_all
     have hΨ : Ψ = symmDiff Φ ((symmDiff S S').biUnion c) := by

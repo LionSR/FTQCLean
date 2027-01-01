@@ -187,8 +187,8 @@ theorem commutator_site (i : Fin n) :
 `l / 2`.** -/
 theorem trace_sum_pZ_mul {ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ} {l : ℝ}
     (hρ : ρ.IsHermitian) (h : hamiltonian n * ρ = (l : ℂ) • ρ) :
-    ((∑ i, site i pZ) * ρ).trace = (l / 2 : ℂ) * ρ.trace := by
-  have hz (i : Fin n) : site i pZ = (1 / 2 : ℂ) • site i hS +
+    ((∑ i, site i FinTwo.pauliZ) * ρ).trace = (l / 2 : ℂ) * ρ.trace := by
+  have hz (i : Fin n) : site i FinTwo.pauliZ = (1 / 2 : ℂ) • site i hS +
       (1 / 8 : ℂ) • (hamiltonian n * site i (hS * kS) - site i (hS * kS) * hamiltonian n) := by
     rw [commutator_site, pZ_eq, site_smul, site_add, smul_add, smul_smul]
     norm_num
@@ -204,12 +204,13 @@ theorem trace_sum_pZ_mul {ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ} {
 
 /-- `Zᵢ` lies in the Kraus span of independent dephasing. -/
 theorem site_pZ_mem {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (i : Fin n) :
-    site i pZ ∈ Submodule.span ℂ
+    site i FinTwo.pauliZ ∈ Submodule.span ℂ
       (Set.range fun q : (Fin n → Fin 2) × (Fin n → Fin 2) =>
         (krausN n p q.1)ᴴ * krausN n p q.2) := by
   set c : Fin n → ℂ := fun j => if j = i then (Real.sqrt (1 - p) : ℂ) * Real.sqrt p
     else (Real.sqrt (1 - p) : ℂ) * Real.sqrt (1 - p) with hc
-  have hprod : (krausN n p 0)ᴴ * krausN n p (Function.update 0 i 1) = (∏ j, c j) • site i pZ := by
+  have hprod : (krausN n p 0)ᴴ * krausN n p (Function.update 0 i 1)
+      = (∏ j, c j) • site i FinTwo.pauliZ := by
     rw [krausN, krausN, conjTranspose_prodOp, prodOp_mul, site, ← prodOp_smul]
     congr 1
     funext j

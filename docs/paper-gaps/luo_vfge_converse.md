@@ -17,28 +17,28 @@ from the paper's route in the following places.
 3. **Scope of targets.** `Gap.lean` and `StabPrime.lean` cover targets that are not eigenvectors of
    any nontrivial Weyl operator (which, for one qudit of prime dimension, are all non-stabilizer
    pure states). `MultiQudit.lean` (`BoundMagicQudit.exists_fidelity_gap_mem_boundSet`,
-   `BoundMagicQudit.proj_mem_boundSet_iff_pureStab`,
+   `BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab`,
    `BoundMagicQudit.wigner_negative_not_distillable_prime_all`,
    `BoundMagicQudit.wigner_negative_exact_not_distillable_prime_all`) closes the multi-qudit
-   reduction for every odd prime `d ≥ 5` (and `proj_mem_boundSet_iff_pureStab` /
+   reduction for every odd prime `d ≥ 5` (and `pureProj_mem_boundSet_iff_pureStab` /
    `exists_fidelity_gap_mem_boundSet` for every odd prime `d ≥ 3`) and every finite register `κ` by
    explicit Clifford peeling of single-site `Z` eigenvectors. `CompositeOdd.lean` settles composite
    odd dimensions sharply:
-   - `BoundMagicQudit.wigner_nonneg_of_proj_mem_boundSet` proves every pure state in `boundSet d ι`
+   - `BoundMagicQudit.wigner_nonneg_of_pureProj_mem_boundSet` proves every pure state in `boundSet d ι`
      is Wigner-positive for every odd `d ≥ 1`;
-   - `BoundMagicQudit.proj_mem_pureStab_iff_wigner_nonneg_of_squarefree`,
-     `BoundMagicQudit.proj_mem_boundSet_iff_pureStab_of_squarefree`, and
+   - `BoundMagicQudit.pureProj_mem_pureStab_iff_wigner_nonneg_of_squarefree`,
+     `BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab_of_squarefree`, and
      `BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg_of_squarefree`
      extend Gross's discrete Hudson theorem, exact pure-state equality on `B_n^{(d)}`, and forward
      VFGE Theorem 2 to **every squarefree odd `d`** via CRT tensor decomposition;
    - `BoundMagicQudit.exists_wigner_nonneg_mem_boundSet_not_pureStab_of_not_squarefree`,
      `BoundMagicQudit.discrete_hudson_pureStab_iff_squarefree`, and
-     `BoundMagicQudit.proj_mem_boundSet_iff_pureStab_iff_squarefree` prove that both statements
+     `BoundMagicQudit.pureProj_mem_boundSet_iff_pureStab_iff_squarefree` prove that both statements
      fail for every non-squarefree odd `d` (`p² ∣ d`, e.g. `d = 9`), characterizing their exact
      scope as `Squarefree d`;
    - via Choi's theorem (`ChoiRectangular.isKrausCP_iff_choiMatrix_posSemidef`),
      `BoundMagicQudit.isCompact_pptOutputs`,
-     `BoundMagicQudit.exists_fidelity_gap_of_proj_not_mem_boundSet`,
+     `BoundMagicQudit.exists_fidelity_gap_of_pureProj_not_mem_boundSet`,
      `BoundMagicQudit.exists_fidelity_gap_mem_boundSet_of_squarefree`,
      `BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_squarefree`,
      `BoundMagicQudit.wigner_negative_not_distillable_squarefree_all`, and
@@ -47,7 +47,7 @@ from the paper's route in the following places.
      every pure non-stabilizer target `ψ` on every finite register `κ`;
    - across **all odd dimensions `d ≥ 1`** (prime, squarefree, or non-squarefree),
      `BoundMagicQudit.wigner_nonneg_iff_exists_lagrangian_stabilizers` and
-     `BoundMagicQudit.proj_mem_boundSet_iff_wigner_nonneg` prove that pure states in `boundSet d κ`
+     `BoundMagicQudit.pureProj_mem_boundSet_iff_wigner_nonneg` prove that pure states in `boundSet d κ`
      are precisely the Wigner-positive pure states (equivalently, Lagrangian Weyl stabilizer states
      of size `d^{|κ|}`), and `BoundMagicQudit.wigner_negative_not_distillable_of_wigner_neg_all` /
      `BoundMagicQudit.wigner_negative_exact_not_distillable_of_wigner_neg_all` prove for **every
@@ -55,7 +55,7 @@ from the paper's route in the following places.
      any Wigner-negative pure target `ψ` on any finite register `κ`.
    What remains outside scope: non-squarefree odd `d` counterexamples excluding Wigner-positive
    non-Clifford subgroup states outside `B_n^{(d)}` (which all lie in `B_n^{(d)}` by
-   `proj_mem_boundSet_iff_wigner_nonneg`).
+   `pureProj_mem_boundSet_iff_wigner_nonneg`).
 4. **The `d = 3` case and structural barrier.** `DiscreteWigner.lean` proves that every
    `ρ ∈ B_n^{(3)}` (and every state reachable from it by stabilizer operations) has nonnegative
    discrete Wigner function on every finite register (`BoundMagicQudit.wigner_nonneg_of_mem_boundSet_three`,
@@ -64,5 +64,5 @@ from the paper's route in the following places.
    `BoundMagicQudit.qutrit_bound_magic_every_n`). Wigner-negative `d = 3` bound magic outside
    `B_n^{(3)}` (Faisal, arXiv:2611.34921) remains outside scope. `DiscreteWigner.lean` also proves
    the sharp `1 / d^n` PPT Weyl weight bound (`BoundMagicQudit.IsPPTWeyl.le_inv_pow`), Gross's
-   discrete Hudson theorem (`BoundMagicQudit.proj_mem_pureStab_iff_wigner_nonneg`), and forward
+   discrete Hudson theorem (`BoundMagicQudit.pureProj_mem_pureStab_iff_wigner_nonneg`), and forward
    VFGE Theorem 2 (`BoundMagicQudit.Reach.exists_fidelity_gap_of_not_pureStab_of_wigner_nonneg`).

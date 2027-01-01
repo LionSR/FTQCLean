@@ -162,26 +162,26 @@ end Flip
 section SymParts
 
 /-- The part of the entry `Y x y` symmetric under flipping the bit `i` of both basis states. -/
-noncomputable def symPart (i : ι) (Y : Op ι) (x y : ι → ZMod 2) : ℂ :=
+noncomputable def symPart (i : ι) (Y : QubitOp ι) (x y : ι → ZMod 2) : ℂ :=
   (Y x y + Y (flipAt i x) (flipAt i y)) / 2
 
 /-- The part of the entry `Y x y` antisymmetric under flipping the bit `i` of both basis states. -/
-noncomputable def antiPart (i : ι) (Y : Op ι) (x y : ι → ZMod 2) : ℂ :=
+noncomputable def antiPart (i : ι) (Y : QubitOp ι) (x y : ι → ZMod 2) : ℂ :=
   (Y x y - Y (flipAt i x) (flipAt i y)) / 2
 
 omit [Fintype ι] in
-theorem symPart_flip (i : ι) (Y : Op ι) (x y : ι → ZMod 2) :
+theorem symPart_flip (i : ι) (Y : QubitOp ι) (x y : ι → ZMod 2) :
     symPart i Y (flipAt i x) (flipAt i y) = symPart i Y x y := by
   simp only [symPart, flipAt_flipAt]; ring
 
 omit [Fintype ι] in
-theorem antiPart_flip (i : ι) (Y : Op ι) (x y : ι → ZMod 2) :
+theorem antiPart_flip (i : ι) (Y : QubitOp ι) (x y : ι → ZMod 2) :
     antiPart i Y (flipAt i x) (flipAt i y) = -antiPart i Y x y := by
   simp only [antiPart, flipAt_flipAt]; ring
 
 omit [Fintype ι] in
 /-- On the pairs of basis states agreeing at `i`, the twirl of `i` is the symmetric part. -/
-theorem twirl_apply_eq_symPart (i : ι) (Y : Op ι) (x y : ι → ZMod 2) :
+theorem twirl_apply_eq_symPart (i : ι) (Y : QubitOp ι) (x y : ι → ZMod 2) :
     twirl i Y x y = if x i = y i then symPart i Y x y else 0 := by
   rw [twirl_apply]
   split_ifs with h
@@ -193,7 +193,7 @@ theorem twirl_apply_eq_symPart (i : ι) (Y : Op ι) (x y : ι → ZMod 2) :
 
 /-- **Parallelogram identity**: the Hilbert-Schmidt norm splits into the symmetric and
 antisymmetric parts under the flip of bit `i`. -/
-theorem hsNormSq_eq_sum_symPart (i : ι) (Y : Op ι) :
+theorem hsNormSq_eq_sum_symPart (i : ι) (Y : QubitOp ι) :
     hsNormSq Y = ∑ x, ∑ y, (Complex.normSq (symPart i Y x y) +
       Complex.normSq (antiPart i Y x y)) := by
   have hpt : ∀ x y, Complex.normSq (symPart i Y x y) + Complex.normSq (antiPart i Y x y) =
@@ -212,7 +212,7 @@ theorem hsNormSq_eq_sum_symPart (i : ι) (Y : Op ι) :
 
 /-- The norm of the twirl of `i` is the sum of the squared symmetric parts on the pairs of basis
 states agreeing at `i`. -/
-theorem hsNormSq_twirl_eq_sum (i : ι) (Y : Op ι) :
+theorem hsNormSq_twirl_eq_sum (i : ι) (Y : QubitOp ι) :
     hsNormSq (twirl i Y) = ∑ x, ∑ y,
       if x i = y i then Complex.normSq (symPart i Y x y) else 0 := by
   simp only [hsNormSq, twirl_apply_eq_symPart]
@@ -229,7 +229,7 @@ section QubitMap
 twirls of the other qubits, keeps the partial trace over `i` (`twirl i ∘ G = twirl i`), and
 satisfies the inequality of Lemma 8 of Kempe, Regev, Unger and de Wolf,
 `‖G Y‖² ≤ 2 (1 - β) ‖twirl_i Y‖² + β ‖Y‖²`, with `0 ≤ β ≤ 1`. -/
-structure IsQubitMap (i : ι) (β : ℝ) (G : Op ι →ₗ[ℂ] Op ι) : Prop where
+structure IsQubitMap (i : ι) (β : ℝ) (G : QubitOp ι →ₗ[ℂ] QubitOp ι) : Prop where
   map_twirl : ∀ j, j ≠ i → ∀ X, G (twirl j X) = twirl j (G X)
   twirl_map : ∀ X, twirl i (G X) = twirl i X
   nonneg : 0 ≤ β
@@ -238,12 +238,12 @@ structure IsQubitMap (i : ι) (β : ℝ) (G : Op ι →ₗ[ℂ] Op ι) : Prop wh
 
 namespace IsQubitMap
 
-variable {i : ι} {β : ℝ} {G : Op ι →ₗ[ℂ] Op ι}
+variable {i : ι} {β : ℝ} {G : QubitOp ι →ₗ[ℂ] QubitOp ι}
 
-theorem trace_map (h : IsQubitMap i β G) (X : Op ι) : (G X).trace = X.trace := by
+theorem trace_map (h : IsQubitMap i β G) (X : QubitOp ι) : (G X).trace = X.trace := by
   rw [← trace_twirl i (G X), h.twirl_map, trace_twirl]
 
-theorem map_twirlSet (h : IsQubitMap i β G) {S : Finset ι} (hS : i ∉ S) (X : Op ι) :
+theorem map_twirlSet (h : IsQubitMap i β G) {S : Finset ι} (hS : i ∉ S) (X : QubitOp ι) :
     G (twirlSet S X) = twirlSet S (G X) := by
   induction S using Finset.induction_on generalizing X with
   | empty => simp
@@ -252,19 +252,19 @@ theorem map_twirlSet (h : IsQubitMap i β G) {S : Finset ι} (hS : i ∉ S) (X :
     rw [twirlSet_insert hj, twirlSet_insert hj, ih (fun h' => hS (mem_insert_of_mem h')),
       h.map_twirl j hji]
 
-theorem twirlSet_map_of_mem (h : IsQubitMap i β G) {S : Finset ι} (hS : i ∈ S) (X : Op ι) :
+theorem twirlSet_map_of_mem (h : IsQubitMap i β G) {S : Finset ι} (hS : i ∈ S) (X : QubitOp ι) :
     twirlSet S (G X) = twirlSet S X := by
   rw [← insert_erase hS, twirlSet_insert (notMem_erase i S), twirlSet_insert (notMem_erase i S),
     h.twirl_map]
 
 /-- A one-qubit map on a qubit outside `V` does not change the local norm on `V`. -/
 theorem localNormSq_map_of_notMem (h : IsQubitMap i β G) {V : Finset ι} (hV : i ∉ V)
-    (X : Op ι) : localNormSq V (G X) = localNormSq V X := by
+    (X : QubitOp ι) : localNormSq V (G X) = localNormSq V X := by
   rw [localNormSq, localNormSq, h.twirlSet_map_of_mem (mem_compl.2 hV)]
 
 /-- **Lemma 8 seen from a set of qubits**: for `i ∈ V`,
 `L_V(G X) ≤ 2 (1 - β) L_{V \ {i}}(X) + β L_V(X)`. -/
-theorem localNormSq_map_le (h : IsQubitMap i β G) {V : Finset ι} (hV : i ∈ V) (X : Op ι) :
+theorem localNormSq_map_le (h : IsQubitMap i β G) {V : Finset ι} (hV : i ∈ V) (X : QubitOp ι) :
     localNormSq V (G X) ≤
       2 * (1 - β) * localNormSq (V.erase i) X + β * localNormSq V X := by
   have hc : (V.erase i)ᶜ = insert i Vᶜ := by
@@ -277,7 +277,7 @@ theorem localNormSq_map_le (h : IsQubitMap i β G) {V : Finset ι} (hV : i ∈ V
   exact h.hsNormSq_le _
 
 /-- **Composition**: one-qubit maps on the same qubit compose, with `β = β₁ β₂`. -/
-theorem comp {β₁ β₂ : ℝ} {G₁ G₂ : Op ι →ₗ[ℂ] Op ι} (h₁ : IsQubitMap i β₁ G₁)
+theorem comp {β₁ β₂ : ℝ} {G₁ G₂ : QubitOp ι →ₗ[ℂ] QubitOp ι} (h₁ : IsQubitMap i β₁ G₁)
     (h₂ : IsQubitMap i β₂ G₂) : IsQubitMap i (β₂ * β₁) (G₂ ∘ₗ G₁) where
   map_twirl j hj X := by
     simp only [LinearMap.comp_apply]
@@ -300,7 +300,7 @@ end IsQubitMap
 /-- **Convex combinations** of one-qubit maps on the same qubit are one-qubit maps, with the
 average parameter. -/
 theorem isQubitMap_sum {κ : Type} [Fintype κ] {i : ι} {w : κ → ℝ} (hw : ∀ k, 0 ≤ w k)
-    (hw1 : ∑ k, w k = 1) {β : κ → ℝ} {G : κ → Op ι →ₗ[ℂ] Op ι}
+    (hw1 : ∑ k, w k = 1) {β : κ → ℝ} {G : κ → QubitOp ι →ₗ[ℂ] QubitOp ι}
     (hG : ∀ k, IsQubitMap i (β k) (G k)) :
     IsQubitMap i (∑ k, w k * β k) (∑ k, (w k : ℂ) • G k) where
   map_twirl j hj X := by
@@ -330,15 +330,15 @@ theorem isQubitMap_sum {κ : Type} [Fintype κ] {i : ι} {w : κ → ℝ} (hw : 
           ring
 
 /-- Conjugation by an operator, as a linear map. -/
-noncomputable def conjMap (U : Op ι) : Op ι →ₗ[ℂ] Op ι where
+noncomputable def conjMap (U : QubitOp ι) : QubitOp ι →ₗ[ℂ] QubitOp ι where
   toFun X := U * X * Uᴴ
   map_add' X Y := by rw [Matrix.mul_add, Matrix.add_mul]
   map_smul' c X := by simp
 
-@[simp] theorem conjMap_apply (U X : Op ι) : conjMap U X = U * X * Uᴴ := rfl
+@[simp] theorem conjMap_apply (U X : QubitOp ι) : conjMap U X = U * X * Uᴴ := rfl
 
 /-- **One-qubit unitaries** are one-qubit maps with `β = 1`. -/
-theorem isQubitMap_conj {i : ι} {U : Op ι} (hU : IsLocal {i} U) (hUu : Uᴴ * U = 1) :
+theorem isQubitMap_conj {i : ι} {U : QubitOp ι} (hU : IsLocal {i} U) (hUu : Uᴴ * U = 1) :
     IsQubitMap i 1 (conjMap U) where
   map_twirl j hj X := by
     have h := twirlSet_conj_of_disjoint hU (T := {j}) (by simpa using hj) X
@@ -380,7 +380,7 @@ qubit, `I ↦ I + t Z`, `X ↦ λ₁ X`, `Y ↦ λ₂ Y` and `Z ↦ λ₁ λ₂ 
 the pairs of basis states agreeing at `i` the symmetric part under the flip of bit `i` is the
 coefficient of `I` and the antisymmetric part that of `Z`; on the other pairs they are the
 coefficients of `X` and `Y`. -/
-noncomputable def rswCore (i : ι) (l₁ l₂ t : ℝ) : Op ι →ₗ[ℂ] Op ι where
+noncomputable def rswCore (i : ι) (l₁ l₂ t : ℝ) : QubitOp ι →ₗ[ℂ] QubitOp ι where
   toFun Y := Matrix.of fun x y =>
     if x i = y i then symPart i Y x y + ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
         (t : ℂ) * F2.sign ℂ (x i) * symPart i Y x y
@@ -396,7 +396,7 @@ noncomputable def rswCore (i : ι) (l₁ l₂ t : ℝ) : Op ι →ₗ[ℂ] Op ι
     split_ifs <;> ring
 
 omit [Fintype ι] in
-theorem rswCore_apply (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → ZMod 2) :
+theorem rswCore_apply (i : ι) (l₁ l₂ t : ℝ) (Y : QubitOp ι) (x y : ι → ZMod 2) :
     rswCore i l₁ l₂ t Y x y =
       if x i = y i then symPart i Y x y + ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
         (t : ℂ) * F2.sign ℂ (x i) * symPart i Y x y
@@ -407,7 +407,7 @@ theorem flipAt_eq_iff (i : ι) (x y : ι → ZMod 2) : flipAt i x i = flipAt i y
   rw [flipAt_apply_self, flipAt_apply_self, add_left_inj]
 
 omit [Fintype ι] in
-theorem symPart_rswCore (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → ZMod 2) :
+theorem symPart_rswCore (i : ι) (l₁ l₂ t : ℝ) (Y : QubitOp ι) (x y : ι → ZMod 2) :
     symPart i (rswCore i l₁ l₂ t Y) x y =
       if x i = y i then symPart i Y x y else (l₁ : ℂ) * symPart i Y x y := by
   change (rswCore i l₁ l₂ t Y x y + rswCore i l₁ l₂ t Y (flipAt i x) (flipAt i y)) / 2 = _
@@ -416,7 +416,7 @@ theorem symPart_rswCore (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → Z
   split_ifs <;> ring
 
 omit [Fintype ι] in
-theorem antiPart_rswCore (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → ZMod 2) :
+theorem antiPart_rswCore (i : ι) (l₁ l₂ t : ℝ) (Y : QubitOp ι) (x y : ι → ZMod 2) :
     antiPart i (rswCore i l₁ l₂ t Y) x y =
       if x i = y i then ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
         (t : ℂ) * F2.sign ℂ (x i) * symPart i Y x y
@@ -531,7 +531,7 @@ theorem isQubitMap_rswCore (i : ι) {l₁ l₂ t : ℝ} (hl₁ : |l₁| ≤ 1) (
 /-- **The reset to `|0⟩` is a map `J`**: `J` with `λ₁ = λ₂ = 0` and `t = 1` replaces the qubit
 `i` by `|0⟩`, `Y ↦ |0⟩⟨0| ⊗ Tr_i Y` (`cut i (twirl i Y)`), and it is a one-qubit map with
 `β = 0`, the worst case of Lemma 8. -/
-theorem rswCore_reset_apply (i : ι) (Y : Op ι) : rswCore i 0 0 1 Y = cut i (twirl i Y) := by
+theorem rswCore_reset_apply (i : ι) (Y : QubitOp ι) : rswCore i 0 0 1 Y = cut i (twirl i Y) := by
   ext x y
   rw [rswCore_apply, cut_apply, twirl_apply_eq_symPart]
   by_cases h : x i = y i
@@ -563,7 +563,7 @@ theorem isQubitMap_amplitudeDamping (i : ι) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 
 average of `max λ₁ₖ² λ₂ₖ²`. By the theorem of Ruskai, Szarek and Werner (cited by Kempe, Regev,
 Unger and de Wolf, not formalized here) every qubit channel has this form. -/
 theorem isQubitMap_rswHull {κ : Type} [Fintype κ] (i : ι) {w : κ → ℝ} (hw : ∀ k, 0 ≤ w k)
-    (hw1 : ∑ k, w k = 1) {U₁ U₂ : κ → Op ι} (hU₁ : ∀ k, IsLocal {i} (U₁ k))
+    (hw1 : ∑ k, w k = 1) {U₁ U₂ : κ → QubitOp ι} (hU₁ : ∀ k, IsLocal {i} (U₁ k))
     (hU₁u : ∀ k, (U₁ k)ᴴ * U₁ k = 1) (hU₂ : ∀ k, IsLocal {i} (U₂ k))
     (hU₂u : ∀ k, (U₂ k)ᴴ * U₂ k = 1) {l₁ l₂ t : κ → ℝ} (hl₁ : ∀ k, |l₁ k| ≤ 1)
     (hl₂ : ∀ k, |l₂ k| ≤ 1) (ht : ∀ k, t k ^ 2 ≤ (1 - l₁ k ^ 2) * (1 - l₂ k ^ 2)) :
@@ -582,18 +582,19 @@ end RSW
 section Local
 
 omit [Fintype ι] in
-theorem depolSet_singleton (q : ℝ) (i : ι) (X : Op ι) : depolSet q {i} X = depolSite q i X := by
+theorem depolSet_singleton (q : ℝ) (i : ι) (X : QubitOp ι) : depolSet q {i} X = depolSite q i X :=
+    by
   simp [depolSet, depolList]
 
 /-- Depolarizing a qubit outside `V` does not change the local norm on `V`. -/
 theorem localNormSq_depolSite_of_notMem {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {i : ι}
-    {V : Finset ι} (hi : i ∉ V) (X : Op ι) :
+    {V : Finset ι} (hi : i ∉ V) (X : QubitOp ι) :
     localNormSq V (depolSite q i X) = localNormSq V X :=
   (isQubitMap_depolSite hq0 hq1 i).localNormSq_map_of_notMem hi X
 
 /-- **Depolarizing a qubit of `V`** (Observation 4): with `μ = (1 - q) ^ 2`,
 `L_V(N_i X) = μ L_V(X) + (1 - μ) L_{V \ {i}}(X)`. -/
-theorem localNormSq_depolSite_of_mem (q : ℝ) {i : ι} {V : Finset ι} (hi : i ∈ V) (X : Op ι) :
+theorem localNormSq_depolSite_of_mem (q : ℝ) {i : ι} {V : Finset ι} (hi : i ∈ V) (X : QubitOp ι) :
     localNormSq V (depolSite q i X) =
       (1 - q) ^ 2 * localNormSq V X + (1 - (1 - q) ^ 2) * localNormSq (V.erase i) X := by
   have hc : (V.erase i)ᶜ = insert i Vᶜ := by
@@ -608,7 +609,7 @@ theorem localNormSq_depolSite_of_mem (q : ℝ) {i : ι} {V : Finset ι} (hi : i 
 
 /-- **Noise on a subset `A` of `B`, seen from `B`**: with `μ = (1 - q) ^ 2`,
 `L_B(N_A X) = ∑_{s ⊆ A} μ^|s| (1 - μ)^(|A| - |s|) L_{B \ (A \ s)}(X)`. -/
-theorem localNormSq_depolSet_of_subset (q : ℝ) {A B : Finset ι} (hAB : A ⊆ B) (X : Op ι) :
+theorem localNormSq_depolSet_of_subset (q : ℝ) {A B : Finset ι} (hAB : A ⊆ B) (X : QubitOp ι) :
     localNormSq B (depolSet q A X) = ∑ s ∈ A.powerset,
       ((1 - q) ^ 2) ^ s.card * (1 - (1 - q) ^ 2) ^ (A.card - s.card) *
         localNormSq (B \ (A \ s)) X := by
@@ -632,16 +633,16 @@ theorem localNormSq_depolSet_of_subset (q : ℝ) {A B : Finset ι} (hAB : A ⊆ 
   rw [← twirlSet_union hdisj, hset, localNormSq]
 
 /-- A unitary acting inside `B` does not change the local norm on `B`. -/
-theorem localNormSq_conj_of_subset {A B : Finset ι} {U : Op ι} (hU : IsLocal A U)
-    (hUu : Uᴴ * U = 1) (hAB : A ⊆ B) (Y : Op ι) :
+theorem localNormSq_conj_of_subset {A B : Finset ι} {U : QubitOp ι} (hU : IsLocal A U)
+    (hUu : Uᴴ * U = 1) (hAB : A ⊆ B) (Y : QubitOp ι) :
     localNormSq B (U * Y * Uᴴ) = localNormSq B Y := by
   rw [localNormSq, localNormSq,
     twirlSet_conj_of_disjoint hU (disjoint_of_subset_right hAB disjoint_compl_left),
     hsNormSq_unitary_conj hUu]
 
 /-- A noisy gate on `A` is invisible from a set `V` disjoint from `A`. -/
-theorem localNormSq_noisyGate_of_disjoint (q : ℝ) {A V : Finset ι} {U : Op ι}
-    (hU : IsLocal A U) (hUu : Uᴴ * U = 1) (hAV : Disjoint V A) (X : Op ι) :
+theorem localNormSq_noisyGate_of_disjoint (q : ℝ) {A V : Finset ι} {U : QubitOp ι}
+    (hU : IsLocal A U) (hUu : Uᴴ * U = 1) (hAV : Disjoint V A) (X : QubitOp ι) :
     localNormSq V (U * depolSet q A X * Uᴴ) = localNormSq V X := by
   have hsub : A ⊆ Vᶜ := fun a ha => mem_compl.2 fun hv => disjoint_left.1 hAV hv ha
   rw [localNormSq, localNormSq, ← twirlSet_twirlSet_of_subset hsub, twirlSet_conj_self hU hUu,
@@ -656,21 +657,21 @@ section Depth
 /-- **The invariant of Lemma 7 with depths**: `X` is traceless and, for every set `V` of qubits
 whose depths `d v` are all at least `m`, `L_V(X) ≤ c 2^|V| θ^m`. In the normalization of the paper
 (`c = 2 / 2 ^ n`) this is `∑_{S ∈ P^V} δ̂_V(S) ^ 2 ≤ 2 · 2 ^ |V| · θ ^ dist(V)`. -/
-def DepthBound (c θ : ℝ) (d : ι → ℕ) (X : Op ι) : Prop :=
+def DepthBound (c θ : ℝ) (d : ι → ℕ) (X : QubitOp ι) : Prop :=
   X.trace = 0 ∧ ∀ (V : Finset ι) (m : ℕ), (∀ v ∈ V, m ≤ d v) →
     localNormSq V X ≤ c * 2 ^ V.card * θ ^ m
 
 /-- A step `Φ` **preserves the invariant** from the depths `d` to the depths `d'`. -/
-def Preserves (θ : ℝ) (d d' : ι → ℕ) (Φ : Op ι →ₗ[ℂ] Op ι) : Prop :=
+def Preserves (θ : ℝ) (d d' : ι → ℕ) (Φ : QubitOp ι →ₗ[ℂ] QubitOp ι) : Prop :=
   ∀ c, 0 ≤ c → ∀ X, DepthBound c θ d X → DepthBound c θ d' (Φ X)
 
-theorem Preserves.comp {θ : ℝ} {d d' d'' : ι → ℕ} {Φ Ψ : Op ι →ₗ[ℂ] Op ι}
+theorem Preserves.comp {θ : ℝ} {d d' d'' : ι → ℕ} {Φ Ψ : QubitOp ι →ₗ[ℂ] QubitOp ι}
     (h₁ : Preserves θ d d' Φ) (h₂ : Preserves θ d' d'' Ψ) : Preserves θ d d'' (Ψ ∘ₗ Φ) :=
   fun c hc X hX => h₂ c hc _ (h₁ c hc X hX)
 
 /-- The base case: the difference of two states satisfies the invariant at depth `0` with
 `c = 2 / 2 ^ n` (purity at most one). -/
-theorem depthBound_sub {θ : ℝ} (hθ0 : 0 ≤ θ) {ρ σ : Op ι} (hρ : ρ.PosSemidef)
+theorem depthBound_sub {θ : ℝ} (hθ0 : 0 ≤ θ) {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef)
     (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) :
     DepthBound (2 / 2 ^ Fintype.card ι) θ (fun _ => 0) (ρ - σ) := by
   have htr : (ρ - σ).trace = 0 := by rw [trace_sub, hρ1, hσ1, sub_self]
@@ -703,7 +704,7 @@ theorem pow_le_pow_pred {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) (m : ℕ)
 
 /-- **A noise-free one-qubit map preserves the invariant** without raising any depth (Lemma 8).
 The depths may also be lowered. -/
-theorem preserves_qubitMap {θ : ℝ} {i : ι} {β : ℝ} {G : Op ι →ₗ[ℂ] Op ι}
+theorem preserves_qubitMap {θ : ℝ} {i : ι} {β : ℝ} {G : QubitOp ι →ₗ[ℂ] QubitOp ι}
     (hG : IsQubitMap i β G) {d d' : ι → ℕ} (hd : ∀ v, d' v ≤ d v) : Preserves θ d d' G := by
   intro c hc X ⟨htr, hX⟩
   refine ⟨by rw [hG.trace_map, htr], fun V m hm => ?_⟩
@@ -727,7 +728,7 @@ theorem preserves_qubitMap {θ : ℝ} {i : ι} {β : ℝ} {G : Op ι →ₗ[ℂ]
 followed by depolarizing noise of strength `q₁` on `i` raises the depth of `i` by one, provided
 `1 + (1 - q₁) ^ 2 ≤ 2 θ`. -/
 theorem preserves_noisyQubitMap {θ : ℝ} (hθ1 : θ ≤ 1) {q₁ : ℝ} (hq0 : 0 ≤ q₁) (hq1 : q₁ ≤ 1)
-    (hθ : 1 + (1 - q₁) ^ 2 ≤ 2 * θ) {i : ι} {β : ℝ} {G : Op ι →ₗ[ℂ] Op ι}
+    (hθ : 1 + (1 - q₁) ^ 2 ≤ 2 * θ) {i : ι} {β : ℝ} {G : QubitOp ι →ₗ[ℂ] QubitOp ι}
     (hG : IsQubitMap i β G) {d d' : ι → ℕ} (hd : ∀ v, v ≠ i → d' v ≤ d v)
     (hdi : d' i ≤ d i + 1) : Preserves θ d d' (depolSite q₁ i ∘ₗ G) := by
   intro c hc X ⟨htr, hX⟩
@@ -779,9 +780,9 @@ preceded by depolarizing noise on `A`,
 `L_V ≤ c θ^(m - 1) 2^|V \ A| (1 + μ)^|A|`, `μ = (1 - q) ^ 2`, when the qubits of `V` have new
 depth at least `m`. -/
 theorem localNormSq_noisyGate_le {c θ : ℝ} {q : ℝ} (hq0 : 0 ≤ q)
-    (hq1 : q ≤ 1) {A : Finset ι} {U : Op ι} (hU : IsLocal A U) (hUu : Uᴴ * U = 1)
+    (hq1 : q ≤ 1) {A : Finset ι} {U : QubitOp ι} (hU : IsLocal A U) (hUu : Uᴴ * U = 1)
     {d d' : ι → ℕ} (hd : ∀ v, v ∉ A → d' v ≤ d v) (hdA : ∀ v ∈ A, ∀ a ∈ A, d' v ≤ d a + 1)
-    {X : Op ι} (hX : DepthBound c θ d X) {V : Finset ι} {a₀ : ι} (ha₀V : a₀ ∈ V)
+    {X : QubitOp ι} (hX : DepthBound c θ d X) {V : Finset ι} {a₀ : ι} (ha₀V : a₀ ∈ V)
     (ha₀A : a₀ ∈ A) {m : ℕ} (hm : ∀ v ∈ V, m ≤ d' v) :
     localNormSq V (U * depolSet q A X * Uᴴ) ≤
       c * θ ^ (m - 1) * 2 ^ (V \ A).card * (1 + (1 - q) ^ 2) ^ A.card := by
@@ -841,7 +842,7 @@ unitary `U` on a set `A` of at most `k` qubits, preceded by depolarizing noise o
 the qubits of `A`, with `(1 + (1 - q) ^ 2) ^ k ≤ 2 θ` and `θ ≤ 1`. The depth of the qubits of
 `A` becomes at most one more than the least depth on `A`; the other depths do not grow. -/
 theorem preserves_noisyGate {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
-    (hθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {A : Finset ι} (hAk : A.card ≤ k) {U : Op ι}
+    (hθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {A : Finset ι} (hAk : A.card ≤ k) {U : QubitOp ι}
     (hU : IsLocal A U) (hUu : Uᴴ * U = 1) {d d' : ι → ℕ} (hd : ∀ v, v ∉ A → d' v ≤ d v)
     (hdA : ∀ v ∈ A, ∀ a ∈ A, d' v ≤ d a + 1) :
     Preserves θ d d' (conjMap U ∘ₗ depolSet q A) := by
@@ -878,7 +879,7 @@ theorem preserves_noisyGate {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ 
 /-- **Probabilistic mixtures of steps preserve the invariant** (Observation 6), since the squared
 norm is convex. -/
 theorem preserves_sum {κ : Type} [Fintype κ] {θ : ℝ} {d d' : ι → ℕ} {w : κ → ℝ}
-    (hw : ∀ k, 0 ≤ w k) (hw1 : ∑ k, w k = 1) {Φ : κ → Op ι →ₗ[ℂ] Op ι}
+    (hw : ∀ k, 0 ≤ w k) (hw1 : ∑ k, w k = 1) {Φ : κ → QubitOp ι →ₗ[ℂ] QubitOp ι}
     (hΦ : ∀ k, Preserves θ d d' (Φ k)) : Preserves θ d d' (∑ k, (w k : ℂ) • Φ k) := by
   intro c hc X hX
   have h := fun k => hΦ k c hc X hX
@@ -897,7 +898,7 @@ on every qubit followed by a unitary with norm light cone factor `k` (a layer of
 `hasNormLightCone_layer`), with `(1 + (1 - q) ^ 2) ^ k ≤ 2 θ`, raises every depth to at most one
 more than the least depth. -/
 theorem preserves_noisyLayer {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
-    (hθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {W : Op ι} (hWu : Wᴴ * W = 1)
+    (hθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {W : QubitOp ι} (hWu : Wᴴ * W = 1)
     (hW : HasNormLightCone k W) {d d' : ι → ℕ} (hd : ∀ v w, d' v ≤ d w + 1) :
     Preserves θ d d' (conjMap W ∘ₗ depolSet q univ) := by
   intro c hc X hX
@@ -981,13 +982,13 @@ theorem cnotPerm_eq_iff {a b : ι} (hab : a ≠ b) (x y : ι → ZMod 2) :
   · rintro rfl; exact (cnotPerm_cnotPerm hab x).symm
 
 /-- **The `CNOT` gate** with control `a` and target `b`: the permutation matrix of `cnotPerm`. -/
-noncomputable def cnotOp (a b : ι) : Op ι :=
+noncomputable def cnotOp (a b : ι) : QubitOp ι :=
   Matrix.of fun x y => if x = cnotPerm a b y then 1 else 0
 
 theorem cnotOp_apply (a b : ι) (x y : ι → ZMod 2) :
     cnotOp a b x y = if x = cnotPerm a b y then 1 else 0 := rfl
 
-theorem mul_cnotOp_conjTranspose_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x y : ι → ZMod 2) :
+theorem mul_cnotOp_conjTranspose_apply {a b : ι} (hab : a ≠ b) (M : QubitOp ι) (x y : ι → ZMod 2) :
     (M * (cnotOp a b)ᴴ) x y = M x (cnotPerm a b y) := by
   rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotPerm a b y)]
   · rw [conjTranspose_apply, cnotOp_apply]
@@ -997,7 +998,7 @@ theorem mul_cnotOp_conjTranspose_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x
     rw [conjTranspose_apply, cnotOp_apply]
     simp [h]
 
-theorem cnotOp_mul_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x y : ι → ZMod 2) :
+theorem cnotOp_mul_apply {a b : ι} (hab : a ≠ b) (M : QubitOp ι) (x y : ι → ZMod 2) :
     (cnotOp a b * M) x y = M (cnotPerm a b x) y := by
   rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotPerm a b x)]
   · rw [cnotOp_apply]
@@ -1008,7 +1009,7 @@ theorem cnotOp_mul_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x y : ι → ZM
     simp [h]
 
 /-- Conjugation by the `CNOT` permutes the entries: `(C Y Cᴴ) x y = Y (π x) (π y)`. -/
-theorem cnotOp_conj_apply {a b : ι} (hab : a ≠ b) (Y : Op ι) (x y : ι → ZMod 2) :
+theorem cnotOp_conj_apply {a b : ι} (hab : a ≠ b) (Y : QubitOp ι) (x y : ι → ZMod 2) :
     (cnotOp a b * Y * (cnotOp a b)ᴴ) x y = Y (cnotPerm a b x) (cnotPerm a b y) := by
   rw [mul_cnotOp_conjTranspose_apply hab, cnotOp_mul_apply hab]
 
@@ -1069,7 +1070,7 @@ theorem cnotPerm_update_control {a b : ι} (hab : a ≠ b) (x : ι → ZMod 2) (
 /-- **Pauli strings trivial on the control and nontrivial on the target stay nontrivial on the
 target** (Kempe, Regev, Unger and de Wolf, Figure 3): if `Z` is fixed by the twirl of the control
 `a` and killed by the twirl of the target `b`, so is the target part of `C Z Cᴴ`. -/
-theorem twirl_target_cnot_conj_eq_zero {a b : ι} (hab : a ≠ b) {Z : Op ι}
+theorem twirl_target_cnot_conj_eq_zero {a b : ι} (hab : a ≠ b) {Z : QubitOp ι}
     (ha : twirl a Z = Z) (hb : twirl b Z = 0) :
     twirl b (cnotOp a b * Z * (cnotOp a b)ᴴ) = 0 := by
   have ha' := (twirl_eq_self_iff a Z).1 ha
@@ -1097,7 +1098,7 @@ theorem twirl_target_cnot_conj_eq_zero {a b : ι} (hab : a ≠ b) {Z : Op ι}
 /-- **Pauli strings nontrivial on the control and trivial on the target stay nontrivial on the
 control**: if `Z` is fixed by the twirl of the target `b` and killed by the twirl of the control
 `a`, so is the control part of `C Z Cᴴ`. -/
-theorem twirl_control_cnot_conj_eq_zero {a b : ι} (hab : a ≠ b) {Z : Op ι}
+theorem twirl_control_cnot_conj_eq_zero {a b : ι} (hab : a ≠ b) {Z : QubitOp ι}
     (hb : twirl b Z = Z) (ha : twirl a Z = 0) :
     twirl a (cnotOp a b * Z * (cnotOp a b)ᴴ) = 0 := by
   have hb' := (twirl_eq_self_iff b Z).1 hb
@@ -1127,7 +1128,7 @@ theorem twirl_control_cnot_conj_eq_zero {a b : ι} (hab : a ≠ b) {Z : Op ι}
 
 omit [Fintype ι] in
 /-- `twirl i ∘ twirlSet S = twirlSet (insert i S)` for `i ∉ S`. -/
-theorem twirl_twirlSet_eq_insert {i : ι} {S : Finset ι} (hi : i ∉ S) (Y : Op ι) :
+theorem twirl_twirlSet_eq_insert {i : ι} {S : Finset ι} (hi : i ∉ S) (Y : QubitOp ι) :
     twirl i (twirlSet S Y) = twirlSet (insert i S) Y := by
   rw [twirlSet_insert hi, twirl_twirlSet]
 
@@ -1136,10 +1137,10 @@ unitary on `{u, v}` that does not map Pauli strings trivial on `u` and nontrivia
 strings trivial on `v`. For `u ∈ V`, `v ∉ V`, after noise of strength `q` on both qubits,
 `L_V ≤ μ² L_{V ∪ {v}} + μ (1 - μ) L_V + (1 - μ) L_{V \ {u}}`, `μ = (1 - q) ^ 2`. For a general
 gate the term `μ (1 - μ) L_{(V \ {u}) ∪ {v}}` would appear in addition. -/
-theorem localNormSq_oneIn_le {u v : ι} (huv : u ≠ v) {C : Op ι} (hC : IsLocal {u, v} C)
+theorem localNormSq_oneIn_le {u v : ι} (huv : u ≠ v) {C : QubitOp ι} (hC : IsLocal {u, v} C)
     (hCu : Cᴴ * C = 1)
-    (hsec : ∀ Z : Op ι, twirl u Z = Z → twirl v Z = 0 → twirl v (C * Z * Cᴴ) = 0)
-    {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {V : Finset ι} (huV : u ∈ V) (hvV : v ∉ V) (X : Op ι) :
+    (hsec : ∀ Z : QubitOp ι, twirl u Z = Z → twirl v Z = 0 → twirl v (C * Z * Cᴴ) = 0)
+    {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {V : Finset ι} (huV : u ∈ V) (hvV : v ∉ V) (X : QubitOp ι) :
     localNormSq V (C * depolSite q u (depolSite q v X) * Cᴴ) ≤
       ((1 - q) ^ 2) ^ 2 * localNormSq (insert v V) X +
         (1 - q) ^ 2 * (1 - (1 - q) ^ 2) * localNormSq V X +
@@ -1361,8 +1362,8 @@ section Circuits
 /-- **From the invariant to tests** (Observation 5 and Cauchy-Schwarz): if `δ` satisfies the
 invariant with `c = 2 / 2 ^ n` and the qubits of `S` have depth at least `m`, then every test `M`
 on `S` has `(Tr (M δ)) ^ 2 ≤ 2 ^ (|S| + 1) θ ^ m`. -/
-theorem sq_re_trace_le_of_depthBound {θ : ℝ} {d : ι → ℕ} {δ : Op ι}
-    (hδ : DepthBound (2 / 2 ^ Fintype.card ι) θ d δ) {S : Finset ι} {M : Op ι}
+theorem sq_re_trace_le_of_depthBound {θ : ℝ} {d : ι → ℕ} {δ : QubitOp ι}
+    (hδ : DepthBound (2 / 2 ^ Fintype.card ι) θ d δ) {S : Finset ι} {M : QubitOp ι}
     (hM : IsLocal S M) (hE : IsEffect M) {m : ℕ} (hm : ∀ v ∈ S, m ≤ d v) :
     ((M * δ).trace.re) ^ 2 ≤ 2 ^ (S.card + 1) * θ ^ m := by
   have hloc : (M * δ).trace = (M * twirlSet Sᶜ δ).trace := by
@@ -1381,7 +1382,7 @@ theorem sq_re_trace_le_of_depthBound {θ : ℝ} {d : ι → ℕ} {δ : Op ι}
         ring
 
 /-- Running a circuit given as a sequence of steps. -/
-def runSteps (Φ : ℕ → Op ι →ₗ[ℂ] Op ι) (ρ : Op ι) : ℕ → Op ι
+def runSteps (Φ : ℕ → QubitOp ι →ₗ[ℂ] QubitOp ι) (ρ : QubitOp ι) : ℕ → QubitOp ι
   | 0 => ρ
   | t + 1 => Φ t (runSteps Φ ρ t)
 
@@ -1389,10 +1390,10 @@ def runSteps (Φ : ℕ → Op ι →ₗ[ℂ] Op ι) (ρ : Op ι) : ℕ → Op ι
 of a circuit preserve the invariant from the depths `D t` to `D (t + 1)`, starting from depth `0`.
 For any two input states and every test `M` on output qubits `S` of depth at least `m` after `T`
 steps, the probabilities of `M` differ by at most `√(2 ^ (|S| + 1) θ ^ m)`. -/
-theorem sq_sub_le_of_preserves {θ : ℝ} (hθ0 : 0 ≤ θ) {Φ : ℕ → Op ι →ₗ[ℂ] Op ι}
+theorem sq_sub_le_of_preserves {θ : ℝ} (hθ0 : 0 ≤ θ) {Φ : ℕ → QubitOp ι →ₗ[ℂ] QubitOp ι}
     {D : ℕ → ι → ℕ} (hD0 : ∀ v, D 0 v = 0) (hΦ : ∀ t, Preserves θ (D t) (D (t + 1)) (Φ t))
-    {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
-    (hσ1 : σ.trace = 1) (T : ℕ) {S : Finset ι} {M : Op ι} (hM : IsLocal S M)
+    {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1)
+    (hσ1 : σ.trace = 1) (T : ℕ) {S : Finset ι} {M : QubitOp ι} (hM : IsLocal S M)
     (hE : IsEffect M) {m : ℕ} (hm : ∀ v ∈ S, m ≤ D T v) :
     (((M * runSteps Φ ρ T).trace).re - ((M * runSteps Φ σ T).trace).re) ^ 2 ≤
       2 ^ (S.card + 1) * θ ^ m := by
@@ -1414,14 +1415,14 @@ theorem sq_sub_le_of_preserves {θ : ℝ} (hθ0 : 0 ≤ θ) {Φ : ℕ → Op ι 
   exact sq_re_trace_le_of_depthBound (hb T) hM hE hm
 
 /-- Composing a list of linear maps, the head first. -/
-def compList : List (Op ι →ₗ[ℂ] Op ι) → Op ι →ₗ[ℂ] Op ι
+def compList : List (QubitOp ι →ₗ[ℂ] QubitOp ι) → QubitOp ι →ₗ[ℂ] QubitOp ι
   | [] => LinearMap.id
   | G :: L => compList L ∘ₗ G
 
 /-- **Noise-free one-qubit maps change no depth**: a list of one-qubit maps (on any qubits)
 preserves the invariant at fixed depths. -/
 theorem preserves_compList {θ : ℝ} {d : ι → ℕ} :
-    ∀ L : List (Op ι →ₗ[ℂ] Op ι), (∀ G ∈ L, ∃ i β, IsQubitMap i β G) →
+    ∀ L : List (QubitOp ι →ₗ[ℂ] QubitOp ι), (∀ G ∈ L, ∃ i β, IsQubitMap i β G) →
       Preserves θ d d (compList L)
   | [], _ => fun _ _ _ hX => hX
   | G :: L, hL => by
@@ -1437,11 +1438,11 @@ the Ruskai-Szarek-Werner hull, resets, amplitude damping, unitaries). If
 `(1 + (1 - q) ^ 2) ^ k ≤ 2 θ ≤ 2`, the squared bias of any test on `S` after `T` levels is at most
 `2 ^ (|S| + 1) θ ^ T`. -/
 theorem sq_sub_le_of_layers_qubitMaps {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    {k : ℕ} (hθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {W : ℕ → Op ι} (hWu : ∀ t, (W t)ᴴ * W t = 1)
-    (hW : ∀ t, HasNormLightCone k (W t)) {G : ℕ → List (Op ι →ₗ[ℂ] Op ι)}
-    (hG : ∀ t, ∀ g ∈ G t, ∃ i β, IsQubitMap i β g) {ρ σ : Op ι} (hρ : ρ.PosSemidef)
+    {k : ℕ} (hθ : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ) {W : ℕ → QubitOp ι} (hWu : ∀ t, (W t)ᴴ * W t = 1)
+    (hW : ∀ t, HasNormLightCone k (W t)) {G : ℕ → List (QubitOp ι →ₗ[ℂ] QubitOp ι)}
+    (hG : ∀ t, ∀ g ∈ G t, ∃ i β, IsQubitMap i β g) {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef)
     (hσ : σ.PosSemidef) (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) (T : ℕ) {S : Finset ι}
-    {M : Op ι} (hM : IsLocal S M) (hE : IsEffect M) :
+    {M : QubitOp ι} (hM : IsLocal S M) (hE : IsEffect M) :
     (((M * runSteps (fun t => compList (G t) ∘ₗ conjMap (W t) ∘ₗ depolSet q univ) ρ T).trace).re -
       ((M * runSteps (fun t => compList (G t) ∘ₗ conjMap (W t) ∘ₗ depolSet q univ) σ
         T).trace).re) ^ 2 ≤ 2 ^ (S.card + 1) * θ ^ T := by
@@ -1462,10 +1463,10 @@ after depolarizing noise on `A`; `cnot a b`: a `CNOT` after depolarizing noise o
 `qubit i G`: a noise-free one-qubit map on `i`; `noisyQubit i G`: a one-qubit map on `i`
 followed by depolarizing noise on `i`. -/
 inductive Gate (ι : Type) where
-  | unitary (A : Finset ι) (U : Op ι)
+  | unitary (A : Finset ι) (U : QubitOp ι)
   | cnot (a b : ι)
-  | qubit (i : ι) (G : Op ι →ₗ[ℂ] Op ι)
-  | noisyQubit (i : ι) (G : Op ι →ₗ[ℂ] Op ι)
+  | qubit (i : ι) (G : QubitOp ι →ₗ[ℂ] QubitOp ι)
+  | noisyQubit (i : ι) (G : QubitOp ι →ₗ[ℂ] QubitOp ι)
 
 /-- The least depth on a set of qubits (`0` for the empty set). -/
 noncomputable def minDepth (A : Finset ι) (d : ι → ℕ) : ℕ :=
@@ -1480,7 +1481,7 @@ theorem minDepth_le {A : Finset ι} (d : ι → ℕ) {a : ι} (ha : a ∈ A) : m
 namespace Gate
 
 /-- The action of a gate, with noise of strength `q`. -/
-noncomputable def map (q : ℝ) : Gate ι → Op ι →ₗ[ℂ] Op ι
+noncomputable def map (q : ℝ) : Gate ι → QubitOp ι →ₗ[ℂ] QubitOp ι
   | unitary A U => conjMap U ∘ₗ depolSet q A
   | cnot a b => conjMap (cnotOp a b) ∘ₗ depolSet q {a, b}
   | qubit _ G => G
@@ -1531,7 +1532,7 @@ theorem preserves {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : 
 end Gate
 
 /-- The linear map of a circuit (a list of gates, the head first). -/
-noncomputable def circuitMap (q : ℝ) : List (Gate ι) → Op ι →ₗ[ℂ] Op ι
+noncomputable def circuitMap (q : ℝ) : List (Gate ι) → QubitOp ι →ₗ[ℂ] QubitOp ι
   | [] => LinearMap.id
   | g :: L => circuitMap q L ∘ₗ g.map q
 
@@ -1558,8 +1559,8 @@ and noisy one-qubit maps: if `(1 + μ) ^ k ≤ 2 θ`, `(1 + μ) / 2 + μ ^ 2 ≤
 theorem sq_sub_le_circuit {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ}
     (hθk : (1 + (1 - q) ^ 2) ^ k ≤ 2 * θ)
     (hθc : (1 + (1 - q) ^ 2) / 2 + ((1 - q) ^ 2) ^ 2 ≤ θ) (L : List (Gate ι))
-    (hL : ∀ g ∈ L, g.Valid k) {ρ σ : Op ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
-    (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) {S : Finset ι} {M : Op ι} (hM : IsLocal S M)
+    (hL : ∀ g ∈ L, g.Valid k) {ρ σ : QubitOp ι} (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
+    (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) {S : Finset ι} {M : QubitOp ι} (hM : IsLocal S M)
     (hE : IsEffect M) {m : ℕ} (hm : ∀ v ∈ S, m ≤ depthAfter L (fun _ => 0) v) :
     (((M * circuitMap q L ρ).trace).re - ((M * circuitMap q L σ).trace).re) ^ 2 ≤
       2 ^ (S.card + 1) * θ ^ m := by
@@ -1612,8 +1613,8 @@ that every test on output qubits of depth at least `m` has squared bias at most
 `2 ^ (|S| + 1) θ ^ m` between any two inputs. -/
 theorem cnot_threshold {q : ℝ} (hq : 1 - 1 / √2 < q) (hq1 : q ≤ 1) :
     ∃ θ : ℝ, 0 ≤ θ ∧ θ < 1 ∧ ∀ (L : List (Gate ι)), (∀ g ∈ L, g.Valid 1) →
-      ∀ {ρ σ : Op ι}, ρ.PosSemidef → σ.PosSemidef → ρ.trace = 1 → σ.trace = 1 →
-      ∀ {S : Finset ι} {M : Op ι}, IsLocal S M → IsEffect M →
+      ∀ {ρ σ : QubitOp ι}, ρ.PosSemidef → σ.PosSemidef → ρ.trace = 1 → σ.trace = 1 →
+      ∀ {S : Finset ι} {M : QubitOp ι}, IsLocal S M → IsEffect M →
       ∀ {m : ℕ}, (∀ v ∈ S, m ≤ depthAfter L (fun _ => 0) v) →
         (((M * circuitMap q L ρ).trace).re - ((M * circuitMap q L σ).trace).re) ^ 2 ≤
           2 ^ (S.card + 1) * θ ^ m := by
@@ -1634,8 +1635,8 @@ such that every test on output qubits of depth at least `m` has squared bias at 
 theorem noisyGate_threshold {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : ℕ} (hk : 2 ≤ k)
     (hq : 1 - √(2 ^ ((k : ℝ)⁻¹) - 1) < q) :
     ∃ θ : ℝ, 0 ≤ θ ∧ θ < 1 ∧ ∀ (L : List (Gate ι)), (∀ g ∈ L, g.Valid k) →
-      ∀ {ρ σ : Op ι}, ρ.PosSemidef → σ.PosSemidef → ρ.trace = 1 → σ.trace = 1 →
-      ∀ {S : Finset ι} {M : Op ι}, IsLocal S M → IsEffect M →
+      ∀ {ρ σ : QubitOp ι}, ρ.PosSemidef → σ.PosSemidef → ρ.trace = 1 → σ.trace = 1 →
+      ∀ {S : Finset ι} {M : QubitOp ι}, IsLocal S M → IsEffect M →
       ∀ {m : ℕ}, (∀ v ∈ S, m ≤ depthAfter L (fun _ => 0) v) →
         (((M * circuitMap q L ρ).trace).re - ((M * circuitMap q L σ).trace).re) ^ 2 ≤
           2 ^ (S.card + 1) * θ ^ m := by
@@ -1665,8 +1666,8 @@ theorem depthAfter_replicate_cnot (T t : ℕ) :
 /-- **A chain of `T` noisy `CNOT`s on two qubits forgets its input** for `q > 1 - 1 / √2`: every
 two-qubit test has squared bias at most `8 θ ^ T` with `θ < 1`. -/
 theorem cnot_chain_forgets {q : ℝ} (hq : 1 - 1 / √2 < q) (hq1 : q ≤ 1) :
-    ∃ θ : ℝ, 0 ≤ θ ∧ θ < 1 ∧ ∀ (T : ℕ) {ρ σ : Op (Fin 2)}, ρ.PosSemidef → σ.PosSemidef →
-      ρ.trace = 1 → σ.trace = 1 → ∀ {M : Op (Fin 2)}, IsEffect M →
+    ∃ θ : ℝ, 0 ≤ θ ∧ θ < 1 ∧ ∀ (T : ℕ) {ρ σ : QubitOp (Fin 2)}, ρ.PosSemidef → σ.PosSemidef →
+      ρ.trace = 1 → σ.trace = 1 → ∀ {M : QubitOp (Fin 2)}, IsEffect M →
         (((M * circuitMap q (List.replicate T (Gate.cnot 0 1)) ρ).trace).re -
           ((M * circuitMap q (List.replicate T (Gate.cnot 0 1)) σ).trace).re) ^ 2 ≤
             8 * θ ^ T := by

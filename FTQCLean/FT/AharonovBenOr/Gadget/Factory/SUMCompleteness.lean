@@ -102,17 +102,17 @@ theorem runHalfInput_matrix (C : LinearCode Dit I) (b : W) (A : Matrix In In ℂ
         (fun z : In => loadTargets v (uniformBank C) (r, z))) y := by
   classical
   let M := T.submatrix id (attachTail b) * A
-  let rawBasis : In ≃ W × JointExtractionFault.Raw I p := RepeatedExtraction.wordBasis
+  let rawBasis : In ≃ W × AharonovBenOr.Raw I p := RepeatedExtraction.wordBasis
   symm
   change (∑ w : In, M y w * loadTargets v (uniformBank C) (r, w)) = _
   rw [← Equiv.sum_comp rawBasis.symm, Fintype.sum_prod_type]
   apply Finset.sum_congr rfl
   intro x _
-  let S := Finset.univ.filter (fun t : JointExtractionFault.Raw I p => ∀ j, t j ∈ C)
-  have hS (t : JointExtractionFault.Raw I p) : t ∈ S ↔ ∀ j, t j ∈ C := by simp [S]
-  let f (t : JointExtractionFault.Raw I p) :=
+  let S := Finset.univ.filter (fun t : AharonovBenOr.Raw I p => ∀ j, t j ∈ C)
+  have hS (t : AharonovBenOr.Raw I p) : t ∈ S ↔ ∀ j, t j ∈ C := by simp [S]
+  let f (t : AharonovBenOr.Raw I p) :=
     M y (rawBasis.symm (x, t)) * (targetAmplitude C * v (r, x))
-  have hterm (t : JointExtractionFault.Raw I p) :
+  have hterm (t : AharonovBenOr.Raw I p) :
       M y (rawBasis.symm (x, t)) * loadTargets v (uniformBank C) (r, rawBasis.symm (x, t)) =
         if t ∈ S then f t else 0 := by
     change _ * (v (r, (rawBasis (rawBasis.symm (x, t))).1) *
@@ -124,11 +124,11 @@ theorem runHalfInput_matrix (C : LinearCode Dit I) (b : W) (A : Matrix In In ℂ
   have hfilter : Finset.univ.filter (· ∈ S) = S := by ext t; simp
   rw [hfilter, Finset.sum_subtype S hS]
   exact Equiv.sum_comp
-    ({ toFun := fun t : {t : JointExtractionFault.Raw I p // ∀ j, t j ∈ C} =>
+    ({ toFun := fun t : {t : AharonovBenOr.Raw I p // ∀ j, t j ∈ C} =>
          fun j => ⟨t.val j, t.property j⟩
        invFun := fun t : I → C => ⟨fun j => (t j).val, fun j => (t j).property⟩
        left_inv := fun _ => rfl
-       right_inv := fun _ => rfl } : {t : JointExtractionFault.Raw I p // ∀ j, t j ∈ C} ≃ (I → C))
+       right_inv := fun _ => rfl } : {t : AharonovBenOr.Raw I p // ∀ j, t j ∈ C} ≃ (I → C))
     (fun t : I → C => f (fun j => (t j).val))
 
 private theorem tailColumn_gram (s : Schedule I) (C : LinearCode Dit I) (q : ℕ) (b : W) :
@@ -202,7 +202,7 @@ theorem replacedDitRun_sum_dot (s : Schedule I) (C : LinearCode Dit I) (q : ℕ)
       exact (gram_mul V _).trans (by rw [hV, Matrix.mul_one]; rfl)
     rw [KrausFamily.isTP_iff_effect_eq_one, h]
     exact KrausFamily.isTP_iff_effect_eq_one.mp (sumPort_isTP f hN)
-  exact runHalfInput_sum_dot s C q b (afterMatrix A U) (afterMatrix_isTP hA hU) v w
+  exact runHalfInput_sum_dot s C q b (KrausFamily.precomp A U) (KrausFamily.IsTP.precomp hA hU) v w
 
 /-- Summing all actual compiler bank outcomes and both final ideal
 syndrome words counts each branch exactly once. -/

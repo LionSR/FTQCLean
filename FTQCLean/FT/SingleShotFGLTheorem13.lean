@@ -142,7 +142,7 @@ variable {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq
 /-- **Conditional-probability form of `HGPSSF.hgp_residual_localStochastic`**
 (Fawzi–Grospellier–Leverrier, Theorem 13, for `39/40`-unique-neighbour expansion). -/
 theorem hgp_residual_localStochastic_cond {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ} (h : IsLocalStochastic w p)
     {q₀ q : ℝ} (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hp₀ : ∀ l, p l ≤ q₀ ^ (11 * (1 + D)))
@@ -200,7 +200,7 @@ theorem Valid.mul_hammingNorm_le {s : κ × ι → F2} {F : Qb κ ι → F2} (hF
 /-- Overlap characterization of the syndrome-drop condition in `Valid`. -/
 theorem valid_iff_ov {s : κ × ι → F2} {F : Qb κ ι → F2} :
     Valid H cA β s F ↔
-      ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧ F = flipVec a b P Q ∧
+      ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ FlipDecoder.nbr H a ∧ 0 < #P + #Q ∧ F = flipVec a b P Q ∧
         cA * (#P + #Q) ≤ 2 * hammingNorm (hgpHX H H *ᵥ F) ∧
         (1 + β) * hammingNorm (hgpHX H H *ᵥ F) ≤ 2 * ov s (hgpHX H H *ᵥ F) := by
   unfold Valid
@@ -348,7 +348,7 @@ theorem fglRun_res {Φ Y : Finset (Qb κ ι ⊕ (κ × ι))} {L : List (Qb κ ι
 
 /-- **Every cluster of a run of FGL Algorithm 2 contains a constant fraction of faults**
 (FGL, Lemma 21 / Proposition 22): `#Y ≤ (1 + mFlip cA β * cB) * #(Y ∩ Φ)` when `1 ≤ cB`. -/
-theorem card_le_of_sep (hcn : ∀ j, #(cn H j) ≤ cB) (hrn : ∀ i, #(rn H i) ≤ cB)
+theorem card_le_of_sep (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ cB) (hrn : ∀ i, #(rn H i) ≤ cB)
     (hcA : 0 < cA) (hcB : 1 ≤ cB) (hβ0 : 0 < β)
     {Φ Y : Finset (Qb κ ι ⊕ (κ × ι))} {L : List (Qb κ ι → F2)}
     (hY : Sep (clusterGraph (hgpHX H H) (gen H)) (supp Φ L) Y)
@@ -396,7 +396,8 @@ noncomputable def cZero (cA : ℕ) (δ β : ℝ) : ℕ := Nat.ceil (4 / ((cA : �
 
 /-- **Cluster witnesses for FGL Algorithm 2** (FGL, Lemma 25) using `HGPSSF.FGL.corollary16`
 directly at `δ < 1/16` and `0 < β < 1 - 16 δ`. -/
-theorem witnessed_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+theorem witnessed_of_terminal {W : ℕ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b,
+    #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {Φ C : Finset (Qb κ ι ⊕ (κ × ι))} {x : Qb κ ι → F2}
     (hred : Red (stab H) x) (hsize : cB * hammingNorm x < cA * W)
@@ -578,7 +579,7 @@ theorem exists_mem_of_components_fgl {Φ : Finset (Qb κ ι ⊕ (κ × ι))}
   rwa [← hYeq] at this
 
 /-- **Witnesses for the whole residual of FGL Algorithm 2** (FGL, Lemma 26) at `δ < 1/16`. -/
-theorem witnessed_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem witnessed_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β)
     (hβ : β < 1 - 16 * δ) (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     (ht : cB * (1 + mFlip cA β * cB) * t ≤ cA * W)
@@ -590,7 +591,7 @@ theorem witnessed_of_noFracCluster {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
     ∃ y ∈ stab H, ∀ T : Finset (Qb κ ι), (∀ q ∈ T, (errQ Φ + st.2 + y) q ≠ 0) →
       SingleShotPerc.Good (hgpHX H H) (gen H) (cZero cA δ β + 1) Φ T := by
   have hcB1 : 1 ≤ cB := by omega
-  have hcn : ∀ j, #(cn H j) ≤ cB := fun j => (hdegA j).le.trans hcAB
+  have hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ cB := fun j => (hdegA j).le.trans hcAB
   have hrn : ∀ i, #(rn H i) ≤ cB := fun i => (hdegB i).le
   have hcol := card_nbr_hgpHX_le hcn hrn
   obtain ⟨L, hL, rfl⟩ := exists_fglRun_of_reflTransGen hrun
@@ -703,7 +704,7 @@ distribution with all rates `≤ q₀^M` and syndrome-error rates `≤ q^{C₀ +
   `(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`;
 * there is a representative `rep` of the residual (up to `stab H`) such that for every nonempty
   set `T` of qubits, `P[NoFrac M t ∧ T ⊆ supp rep] ≤ e^{|T| - 1} (2 q)^{|T|} / (1 - 2 e Δ_G q)`. -/
-theorem theorem13_of_expansion {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem theorem13_of_expansion {W t : ℕ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β)
     (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
@@ -737,7 +738,7 @@ theorem theorem13_of_expansion {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
             (1 - 2 * Real.exp 1 *
               ((cB * (cB + cB) + cB * (cB + cB) + cB + (cB + cB) : ℕ) : ℝ) * q) := by
   classical
-  have hcn : ∀ j, #(cn H j) ≤ cB := fun j => (hdegA j).le.trans hcAB
+  have hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ cB := fun j => (hdegA j).le.trans hcAB
   have hrn : ∀ i, #(rn H i) ≤ cB := fun i => (hdegB i).le
   have hG1 : 1 ≤ cB * (cB + cB) + cB * (cB + cB) + cB + (cB + cB) := by omega
   have hΔG := card_neighborFinset_hgp_le hcn hrn
@@ -769,7 +770,7 @@ theorem theorem13_of_expansion {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
 Under the hypotheses of `theorem13_of_expansion`, whenever the failure bound on `NoFrac` is at
 most `1 / 2`, the conditional probability `P[T ⊆ supp rep | NoFrac]` is at most
 `2 e^{|T| - 1} (2 q)^{|T|} / (1 - 2 e Δ_G q)`. -/
-theorem theorem13_of_expansion_cond {W t : ℕ} (hdegA : ∀ a, #(cn H a) = cA)
+theorem theorem13_of_expansion_cond {W t : ℕ} (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β)
     (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →

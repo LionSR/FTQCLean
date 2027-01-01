@@ -21,7 +21,8 @@ proves the threshold theorem.
 A run of the computation is an outcome `ω` of a finite sample space `Ω` with probability weight
 `μ`; `path ω : Finset Loc` is the set of faulty physical locations of the run, `Loc` being the
 spacetime locations of the *whole* computation (all patches, all rounds, all factories). The only
-assumption on the noise is that the law of `path` (`pathLaw path μ`) is local stochastic with rates
+assumption on the noise is that the law of `path` (`fiberWeight path μ`) is local stochastic with
+rates
 `ρ` (`IsLocalStochastic`, Gottesman Definition 14.1): faults may be correlated in any way that
 keeps `Prob(S ⊆ path) ≤ ∏ l ∈ S, ρ l`. Pauli labels, measurement flips and everything else about a
 run may be arbitrary functions of `ω`.
@@ -87,27 +88,6 @@ open Finset
 open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
-
-/-! ### The law of the fault path -/
-
-section Law
-
-variable {Loc : Type*} [DecidableEq Loc] {Ω : Type*} [Fintype Ω]
-
-/-- The law of the faulty-location set of a run: the probability that the fault path is exactly
-`S`. -/
-noncomputable def pathLaw (path : Ω → Finset Loc) (μ : Ω → ℝ) (S : Finset Loc) : ℝ :=
-  ∑ ω with path ω = S, μ ω
-
-theorem sum_pathLaw_filter [Fintype Loc] (path : Ω → Finset Loc) (μ : Ω → ℝ)
-    (P : Finset Loc → Prop) [DecidablePred P] :
-    ∑ S with P S, pathLaw path μ S = ∑ ω with P (path ω), μ ω := by
-  classical
-  unfold pathLaw
-  rw [Finset.sum_fiberwise_eq_sum_filter]
-  simp
-
-end Law
 
 /-! ### Witnessed events -/
 
@@ -262,15 +242,15 @@ theorem atLeast [DecidableEq Loc] (hρ : ∀ l, 0 ≤ ρ l) {ι : Type*} [Fintyp
 /-- **Probability of a witnessed event.** If the law of the fault path is local stochastic with
 rates `ρ`, a witnessed event has probability at most its weight. -/
 theorem prob_le [Fintype Loc] [DecidableEq Loc] [Fintype Ω] {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) {R : Finset Loc} {E : Ω → Prop}
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) {R : Finset Loc} {E : Ω → Prop}
     [DecidablePred E] {b : ℝ} (h : Witnessed path ρ R E b) : ∑ ω with E ω, μ ω ≤ b := by
   classical
   obtain ⟨F, -, hw, he⟩ := h
   calc ∑ ω with E ω, μ ω ≤ ∑ ω with ∃ f ∈ F, f ⊆ path ω, μ ω := by
         refine sum_le_sum_of_subset_of_nonneg (fun ω hω => ?_) fun ω _ _ => hμ ω
         exact mem_filter.mpr ⟨mem_univ _, hw ω (mem_filter.mp hω).2⟩
-    _ = ∑ S with ∃ f ∈ F, f ⊆ S, pathLaw path μ S :=
-        (sum_pathLaw_filter path μ (fun S => ∃ f ∈ F, f ⊆ S)).symm
+    _ = ∑ S with ∃ f ∈ F, f ⊆ S, fiberWeight path μ S :=
+        (sum_fiberWeight_filter path μ (fun S => ∃ f ∈ F, f ⊆ S)).symm
     _ ≤ ∑ f ∈ F, ∏ l ∈ f, ρ l := noise.sum_le_sum_of_exists_subset _ F fun _ h => h
     _ ≤ b := he
 

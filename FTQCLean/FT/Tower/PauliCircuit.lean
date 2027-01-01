@@ -177,6 +177,22 @@ theorem toBit_supp (op : Op Q) : op.toBit.supp = op.supp :=
 
 end Op
 
+/-- **A SWAP gate as three `CNOT`s** of one basis (nothing if the two qubits agree); in either
+basis the product is the SWAP. -/
+def swapOps {Q : Type} [DecidableEq Q] (p q : Q) : List (Op Q) :=
+  if h : p = q then [] else [.cnot p q h, .cnot q p (Ne.symm h), .cnot p q h]
+
+theorem length_swapOps_le {Q : Type} [DecidableEq Q] (p q : Q) : (swapOps p q).length ≤ 3 := by
+  unfold swapOps; split_ifs <;> simp
+
+/-- A `CNOT` from `a` to `p` (a wait if they agree). -/
+def cnotTo {Q : Type} [DecidableEq Q] (a p : Q) : Op Q :=
+  if h : a = p then .wait a else .cnot a p h
+
+theorem cnotTo_of_ne {Q : Type} [DecidableEq Q] {a p : Q} (h : a ≠ p) :
+    cnotTo a p = .cnot a p h := by
+  simp [cnotTo, h]
+
 /-- The skeleton of a program: its locations as bit-circuit locations, for the wiring. -/
 def skel {Q L : Type} (P : List (L × Op Q)) : List (L × BitTower.Instr Q Unit) :=
   P.map fun x => (x.1, x.2.toBit)

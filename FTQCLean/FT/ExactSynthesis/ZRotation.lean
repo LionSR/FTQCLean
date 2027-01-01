@@ -18,7 +18,7 @@ statement about the norm equation, and proves every other ingredient.
 
 1. **Exact matrices from `u, t ∈ ℤ[ω]`.** For `u, t ∈ ℤ[ω]` the matrix
    `(1/√2^k) [[u, -t†], [t, u†]]` is the image of the quaternion `exactQuat u t k` under
-   `SolovayKitaev.quatToMat`; it has denominator exponent `k` (`hasDenom_exactQuat`), and lies in
+   `Universality.quatMat`; it has denominator exponent `k` (`hasDenom_exactQuat`), and lies in
    `SU(2)` when `|u|² + |t|² = 2^k` in `ℤ[ω]` (`exactSU`).
 
 2. **The error formula.** If `|u|² + |t|² = 2^k`, the operator-norm distance to the rotation
@@ -98,7 +98,7 @@ local notation "SU[" n "]" => Matrix.specialUnitaryGroup n ℂ
 
 /-! ### Exact matrices from `u, t ∈ ℤ[ω]` -/
 
-/-- The quaternion of `(1/√2^k) [[u, -t†], [t, u†]]` under `SolovayKitaev.quatToMat`. -/
+/-- The quaternion of `(1/√2^k) [[u, -t†], [t, u†]]` under `Universality.quatMat`. -/
 noncomputable def exactQuat (u t : ZOmega) (k : ℕ) : ℍ :=
   ⟨(toC u).re / Real.sqrt 2 ^ k, -(toC t).im / Real.sqrt 2 ^ k, (toC t).re / Real.sqrt 2 ^ k,
     -(toC u).im / Real.sqrt 2 ^ k⟩
@@ -111,13 +111,13 @@ theorem sqrt2_pow_eq (k : ℕ) : sqrt2 ^ k = ((Real.sqrt 2 ^ k : ℝ) : ℂ) := 
 
 /-- The matrix of `exactQuat u t k` has entries `u, -t†, t, u†` over `√2^k`. -/
 theorem hasDenom_exactQuat (u t : ZOmega) (k : ℕ) :
-    HasDenom (ofF2 (quatToMat (exactQuat u t k))) k := by
+    HasDenom (ofF2 (quatMat (exactQuat u t k))) k := by
   let M : Matrix F2 F2 ZOmega := Matrix.of fun a b =>
     if a = 0 then (if b = 0 then u else -conj t) else (if b = 0 then t else conj u)
   have key : ∀ a b : F2,
-      quatToMat (exactQuat u t k) a b = toC (M a b) / ((Real.sqrt 2 ^ k : ℝ) : ℂ) := by
+      quatMat (exactQuat u t k) a b = toC (M a b) / ((Real.sqrt 2 ^ k : ℝ) : ℂ) := by
     intro a b
-    simp only [quatToMat, exactQuat]
+    simp only [quatMat, exactQuat]
     generalize Real.sqrt 2 ^ k = S
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> apply Complex.ext <;>
@@ -161,7 +161,7 @@ noncomputable def exactSU {u t : ZOmega} {k : ℕ} (h : normSq u + normSq t = 2 
   quatToSU (exactQuat_mem_unitary h)
 
 theorem coe_exactSU {u t : ZOmega} {k : ℕ} (h : normSq u + normSq t = 2 ^ k) :
-    (exactSU h : Matrix F2 F2 ℂ) = quatToMat (exactQuat u t k) := rfl
+    (exactSU h : Matrix F2 F2 ℂ) = quatMat (exactQuat u t k) := rfl
 
 theorem hasDenom_exactSU {u t : ZOmega} {k : ℕ} (h : normSq u + normSq t = 2 ^ k) :
     HasDenom (ofF2 (exactSU h : Matrix F2 F2 ℂ)) k :=
@@ -179,11 +179,11 @@ theorem norm_rzPhase (θ : ℝ) : ‖rzPhase θ‖ = 1 := by
     linear_combination Real.cos_sq_add_sin_sq θ
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h2
 
-theorem rotAxis_ez_eq (θ : ℝ) : rotAxis ez θ = quatToMat ⟨Real.cos θ, 0, 0, Real.sin θ⟩ := by
-  simp [rotAxis, quatToMat, ez]
+theorem rotAxis_ez_eq (θ : ℝ) : rotAxis ez θ = quatMat ⟨Real.cos θ, 0, 0, Real.sin θ⟩ := by
+  simp [rotAxis, quatMat, ez]
 
-theorem rotAxis_ey_eq (θ : ℝ) : rotAxis ey θ = quatToMat ⟨Real.cos θ, 0, Real.sin θ, 0⟩ := by
-  simp [rotAxis, quatToMat, ey]
+theorem rotAxis_ey_eq (θ : ℝ) : rotAxis ey θ = quatMat ⟨Real.cos θ, 0, Real.sin θ, 0⟩ := by
+  simp [rotAxis, quatMat, ey]
 
 /-- **Error formula**: for `|u|² + |t|² = 2^k`,
 `‖U - R_z(θ)‖² = 2 - 2 Re (u e^{iθ}) / √2^k`. -/
@@ -191,7 +191,7 @@ theorem norm_exactSU_sub_rz_sq {u t : ZOmega} {k : ℕ} (h : normSq u + normSq t
     (θ : ℝ) :
     ‖(exactSU h : Matrix F2 F2 ℂ) - rotAxis ez θ‖ ^ 2 =
       2 - 2 * (toC u * (starRingEnd ℂ) (rzPhase θ)).re / Real.sqrt 2 ^ k := by
-  rw [coe_exactSU, rotAxis_ez_eq, ← quatToMat_sub, norm_quatToMat, sq_norm_quat,
+  rw [coe_exactSU, rotAxis_ez_eq, ← quatMat_sub, norm_quatMat, sq_norm_quat,
     Quaternion.normSq_def']
   have hN := normSq_add_of_eq h
   rw [← sqrt_two_pow_sq k, Complex.normSq_apply, Complex.normSq_apply] at hN
@@ -275,22 +275,22 @@ theorem wQuat_mem_unitary : wQuat ∈ unitary ℍ := by
 noncomputable def wSU : SU[F2] := quatToSU wQuat_mem_unitary
 
 theorem hasDenom_wSU : HasDenom (ofF2 (wSU : Matrix F2 F2 ℂ)) 1 := by
-  change HasDenom (ofF2 (quatToMat wQuat)) 1
+  change HasDenom (ofF2 (quatMat wQuat)) 1
   rw [wQuat_eq]
   exact hasDenom_exactQuat _ _ _
 
 theorem hasDenom_wSU_inv : HasDenom (ofF2 ((wSU⁻¹ : SU[F2]) : Matrix F2 F2 ℂ)) 1 := by
-  change HasDenom (ofF2 (star (quatToMat wQuat))) 1
-  rw [star_eq_conjTranspose, ← quatToMat_star, star_wQuat_eq]
+  change HasDenom (ofF2 (star (quatMat wQuat))) 1
+  rw [star_eq_conjTranspose, ← quatMat_star, star_wQuat_eq]
   exact hasDenom_exactQuat _ _ _
 
 /-- `W R_z(-β) W⁻¹ = R_y(β)`. -/
 theorem rotAxisSU_ey_eq (β : ℝ) :
     rotAxisSU ey normSq3_ey β = wSU * rotAxisSU ez normSq3_ez (-β) * wSU⁻¹ := by
   apply Subtype.ext
-  change rotAxis ey β = quatToMat wQuat * rotAxis ez (-β) * star (quatToMat wQuat)
-  rw [rotAxis_ey_eq, rotAxis_ez_eq, star_eq_conjTranspose, ← quatToMat_star, ← quatToMat_mul,
-    ← quatToMat_mul]
+  change rotAxis ey β = quatMat wQuat * rotAxis ez (-β) * star (quatMat wQuat)
+  rw [rotAxis_ey_eq, rotAxis_ez_eq, star_eq_conjTranspose, ← quatMat_star, ← quatMat_mul,
+    ← quatMat_mul]
   congr 1
   have hs : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt zero_le_two
   have hs0 : Real.sqrt 2 ≠ 0 := by positivity
@@ -468,7 +468,7 @@ theorem exists_exactSU_of_hasDenom (U : SU[F2]) {k : ℕ}
       z ^ 2 = 1)
   refine ⟨M 0 0, M 1 0, hN, Subtype.ext ?_⟩
   rw [coe_exactSU, hUeq]
-  simp only [quatToMat, exactQuat, h00, h10, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
+  simp only [quatMat, exactQuat, h00, h10, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, zero_mul, sub_zero, add_zero, ← hS_def]
   congr 1 <;> field_simp
 

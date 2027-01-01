@@ -141,7 +141,7 @@ theorem Gate.mat_mulVec_single {g : Gate X} (hg : g.XType) (v : X → F2) :
   cases g with
   | cx c t h =>
     simp only [Gate.mat, Clifford.cnot, of_apply, Gate.bact]
-    rw [show Function.update v t (v t + v c) = v + Pi.single t (v c) from cmap_eq c t v]
+    rw [show Function.update v t (v t + v c) = v + Pi.single t (v c) from F2.cnotMap_eq c t v]
     simp [Pi.single_apply]
   | mux S sel t hsel ht =>
     simp only [Gate.mat, of_apply, Gate.bact]

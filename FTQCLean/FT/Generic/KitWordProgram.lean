@@ -164,8 +164,8 @@ theorem exists_wordProgram (gl : List (RGate κ)) {r a : ℕ} (ha : locU r 1 2 �
     exact Nat.add_le_add_right hc _
   · choose U hU hU' using fun o => exists_isometry_mulVec_ket0
       (regInp_norm (reg := (Sum.inl : κ → κ ⊕ Fin a)) Sum.inl_injective (wordIn_norm gl o))
-    have hU0 : (1 - ∑ o, wordVec gl o • U o) *ᵥ ket0 = 0 := by
-      have h3 : (ket0 : (κ ⊕ Fin a → F2) → ℂ) =
+    have hU0 : (1 - ∑ o, wordVec gl o • U o) *ᵥ (Pi.single 0 1) = 0 := by
+      have h3 : (Pi.single 0 1 : (κ ⊕ Fin a → F2) → ℂ) =
           ∑ o, wordVec gl o • regInp (Sum.inl : κ → κ ⊕ Fin a) (wordIn gl o) := by
         rw [← regInp_sum, ← ket0_eq_sum, regInp_ket0]
       rw [sub_mulVec, one_mulVec, sum_mulVec, sub_eq_zero]

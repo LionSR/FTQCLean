@@ -91,8 +91,8 @@ theorem distilled_injection_faulty {m T n S r : ℕ} {p : ℝ} (hp : 0 < p) (hp0
     {ψ : (Qubit m T → F2) → ℂ}
     (hψ : ψ = cornerKet m T (Real.cos (Real.pi / 8) : ℝ) (Real.sin (Real.pi / 8) : ℝ))
     {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.PosSemidef) (hτ1 : τ.trace = 1)
-    (hX : (qubitX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
-    (hZ : (qubitZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
+    (hX : (FinTwo.pauliX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
+    (hZ : (FinTwo.pauliZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
     -- the faulty operation in the protocol
     {k l : Type} [Fintype k] [Fintype l] {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
     {N M₀ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ} (hN : IsFaulty ε N M₀) (hM₀ : IsCP M₀)
@@ -157,8 +157,8 @@ theorem distilled_injection_surgery {m T n S r : ℕ} {p : ℝ} (hp : 0 < p) (hp
     {ψ : (Qubit m T → F2) → ℂ}
     (hψ : ψ = cornerKet m T (Real.cos (Real.pi / 8) : ℝ) (Real.sin (Real.pi / 8) : ℝ))
     {τ : Matrix (Fin 2) (Fin 2) ℂ} (hτ : τ.PosSemidef) (hτ1 : τ.trace = 1)
-    (hX : (qubitX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
-    (hZ : (qubitZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
+    (hX : (FinTwo.pauliX * τ).trace.re = postselectedExpectation p r decX (vecMulVec ψ (star ψ)))
+    (hZ : (FinTwo.pauliZ * τ).trace.re = postselectedExpectation p r decZ (vecMulVec ψ (star ψ)))
     -- the joint measurement
     {m' T' k : ℕ} {b : CheckBasis} (hk : k < m')
     {decS : Decoder (surgeryProblem b.other m' T' k)} (hdecS : IsSurgeryDecoder p decS)

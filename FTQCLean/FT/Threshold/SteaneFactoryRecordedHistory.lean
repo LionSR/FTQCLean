@@ -62,7 +62,8 @@ theorem weight_eq (h : History) (m : Word) : weight h m = act (verifierFrame h) 
 
 theorem weight_mass (h : History) : ∑ m, Complex.normSq (weight h m) = 1 := by
   simp only [weight_eq]
-  exact (mass_unitary _ (Pauli.toMatrix_mem_unitaryGroup _) _).trans zeroKet_mass
+  exact (vecNormSq_mulVec_of_mem_unitaryGroup (Pauli.toMatrix_mem_unitaryGroup _) _).trans
+      zeroKet_mass
 
 theorem weight_ne_zero (h : History) (m : Word) :
     weight h m ≠ 0 ↔ m - (verifierFrame h).x ∈ S := by

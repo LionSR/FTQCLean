@@ -46,7 +46,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-! ### Matrix elements -/
 
 /-- The matrix element `⟨φ|X|ψ⟩`. -/
-def braket (φ : (ι → F2) → ℂ) (X : Op ι) (ψ : (ι → F2) → ℂ) : ℂ := star φ ⬝ᵥ (X *ᵥ ψ)
+def braket (φ : (ι → F2) → ℂ) (X : QubitOp ι) (ψ : (ι → F2) → ℂ) : ℂ := star φ ⬝ᵥ (X *ᵥ ψ)
 
 
 theorem braket_vecMulVec (φ a : (ι → F2) → ℂ) :
@@ -59,32 +59,32 @@ theorem braket_vecMulVec (φ a : (ι → F2) → ℂ) :
 
 
 /-- `⟨φ|A |ψ⟩⟨ψ| A†|φ⟩ = |⟨φ|A|ψ⟩|²`. -/
-theorem braket_conj_vecMulVec (φ ψ : (ι → F2) → ℂ) (A : Op ι) :
+theorem braket_conj_vecMulVec (φ ψ : (ι → F2) → ℂ) (A : QubitOp ι) :
     braket φ (A * vecMulVec ψ (star ψ) * Aᴴ) φ = braket φ A ψ * star (braket φ A ψ) := by
   rw [mul_vecMulVec, vecMulVec_mul, vecMul_conjTranspose, star_star, braket_vecMulVec]
   rfl
 
-theorem braket_add_left (φ φ' : (ι → F2) → ℂ) (X : Op ι) (ψ : (ι → F2) → ℂ) :
+theorem braket_add_left (φ φ' : (ι → F2) → ℂ) (X : QubitOp ι) (ψ : (ι → F2) → ℂ) :
     braket (φ + φ') X ψ = braket φ X ψ + braket φ' X ψ := by
   simp [braket, add_dotProduct]
 
-theorem braket_sub_left (φ φ' : (ι → F2) → ℂ) (X : Op ι) (ψ : (ι → F2) → ℂ) :
+theorem braket_sub_left (φ φ' : (ι → F2) → ℂ) (X : QubitOp ι) (ψ : (ι → F2) → ℂ) :
     braket (φ - φ') X ψ = braket φ X ψ - braket φ' X ψ := by
   simp [braket, sub_dotProduct]
 
-theorem braket_add_right (φ : (ι → F2) → ℂ) (X : Op ι) (ψ ψ' : (ι → F2) → ℂ) :
+theorem braket_add_right (φ : (ι → F2) → ℂ) (X : QubitOp ι) (ψ ψ' : (ι → F2) → ℂ) :
     braket φ X (ψ + ψ') = braket φ X ψ + braket φ X ψ' := by
   simp [braket, mulVec_add, dotProduct_add]
 
-theorem braket_sub_right (φ : (ι → F2) → ℂ) (X : Op ι) (ψ ψ' : (ι → F2) → ℂ) :
+theorem braket_sub_right (φ : (ι → F2) → ℂ) (X : QubitOp ι) (ψ ψ' : (ι → F2) → ℂ) :
     braket φ X (ψ - ψ') = braket φ X ψ - braket φ X ψ' := by
   simp [braket, mulVec_sub, dotProduct_sub]
 
-theorem braket_smul (φ : (ι → F2) → ℂ) (c : ℂ) (X : Op ι) (ψ : (ι → F2) → ℂ) :
+theorem braket_smul (φ : (ι → F2) → ℂ) (c : ℂ) (X : QubitOp ι) (ψ : (ι → F2) → ℂ) :
     braket φ (c • X) ψ = c * braket φ X ψ := by
   simp [braket, smul_mulVec, dotProduct_smul]
 
-theorem braket_sum {α : Type*} (φ : (ι → F2) → ℂ) (s : Finset α) (X : α → Op ι)
+theorem braket_sum {α : Type*} (φ : (ι → F2) → ℂ) (s : Finset α) (X : α → QubitOp ι)
     (ψ : (ι → F2) → ℂ) : braket φ (∑ a ∈ s, X a) ψ = ∑ a ∈ s, braket φ (X a) ψ := by
   simp [braket, sum_mulVec, dotProduct_sum]
 
@@ -130,39 +130,39 @@ variable (ι) in
 /-- `|0…0⟩ - |+…+⟩`. -/
 noncomputable def psiMinus : (ι → F2) → ℂ := ketZero ι - ketPlus ι
 
-theorem braket_zero_zero (X : Op ι) : braket (ketZero ι) X (ketZero ι) = X 0 0 := by
+theorem braket_zero_zero (X : QubitOp ι) : braket (ketZero ι) X (ketZero ι) = X 0 0 := by
   simp [braket, ketZero, mulVec, dotProduct, Pi.single_apply]
 
-theorem braket_zero_plus (X : Op ι) :
+theorem braket_zero_plus (X : QubitOp ι) :
     braket (ketZero ι) X (ketPlus ι) = overlapT ι * ∑ b, X 0 b := by
   simp [braket, ketZero, ketPlus, mulVec, dotProduct, Pi.single_apply, Finset.mul_sum, mul_comm]
 
-theorem braket_plus_zero (X : Op ι) :
+theorem braket_plus_zero (X : QubitOp ι) :
     braket (ketPlus ι) X (ketZero ι) = overlapT ι * ∑ a, X a 0 := by
   simp [braket, ketZero, ketPlus, mulVec, dotProduct, Pi.single_apply, Finset.mul_sum]
 
-theorem braket_plus_plus (X : Op ι) :
+theorem braket_plus_plus (X : QubitOp ι) :
     braket (ketPlus ι) X (ketPlus ι) = overlapT ι * overlapT ι * ∑ a, ∑ b, X a b := by
   simp only [braket, dotProduct, Pi.star_apply, ketPlus, RCLike.star_def, Complex.conj_ofReal,
     mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
 
 /-- `⟨ψ_∓|X|ψ_∓⟩ = X₀₀ ∓ t (∑_b X₀b + ∑_a Xₐ₀) + t² ∑ X`. -/
-theorem braket_psiMinus (X : Op ι) :
+theorem braket_psiMinus (X : QubitOp ι) :
     braket (psiMinus ι) X (psiMinus ι) = X 0 0 - overlapT ι * (∑ b, X 0 b + ∑ a, X a 0) +
       overlapT ι * overlapT ι * ∑ a, ∑ b, X a b := by
   simp only [psiMinus, braket_sub_left, braket_sub_right, braket_zero_zero, braket_zero_plus,
     braket_plus_zero, braket_plus_plus]
   ring
 
-theorem braket_psiPlus (X : Op ι) :
+theorem braket_psiPlus (X : QubitOp ι) :
     braket (psiPlus ι) X (psiPlus ι) = X 0 0 + overlapT ι * (∑ b, X 0 b + ∑ a, X a 0) +
       overlapT ι * overlapT ι * ∑ a, ∑ b, X a b := by
   simp only [psiPlus, braket_add_left, braket_add_right, braket_zero_zero, braket_zero_plus,
     braket_plus_zero, braket_plus_plus]
   ring
 
-theorem braket_psiMinus_psiPlus (X : Op ι) :
+theorem braket_psiMinus_psiPlus (X : QubitOp ι) :
     braket (psiMinus ι) X (psiPlus ι) = X 0 0 + overlapT ι * (∑ b, X 0 b - ∑ a, X a 0) -
       overlapT ι * overlapT ι * ∑ a, ∑ b, X a b := by
   simp only [psiMinus, psiPlus, braket_sub_left, braket_add_right, braket_zero_zero,
@@ -246,17 +246,17 @@ theorem overlapT_pos : 0 < overlapT ι := inv_pos.2 sqrtDim_pos
 
 variable (ι) in
 /-- `|φ_+⟩⟨φ_+|` with `φ_+ = ψ_+ / ‖ψ_+‖`, `‖ψ_+‖² = 2 + 2t`. -/
-noncomputable def omegaB : Op ι :=
+noncomputable def omegaB : QubitOp ι :=
   (((2 + 2 * overlapT ι)⁻¹ : ℝ) : ℂ) • vecMulVec (psiPlus ι) (star (psiPlus ι))
 
 theorem braket_one_psiPlus : braket (psiPlus ι) 1 (psiPlus ι) = 2 + 2 * overlapT ι := by
   rw [braket_psiPlus]
   have h := overlapT_sq_mul (ι := ι)
-  have h1 : ∀ a : ι → F2, ∑ b, (1 : Op ι) a b = 1 := fun a => by
+  have h1 : ∀ a : ι → F2, ∑ b, (1 : QubitOp ι) a b = 1 := fun a => by
     rw [Finset.sum_eq_single a] <;> simp (config := { contextual := true }) [eq_comm]
-  have h2 : ∑ a : ι → F2, (1 : Op ι) a 0 = 1 := by
+  have h2 : ∑ a : ι → F2, (1 : QubitOp ι) a 0 = 1 := by
     rw [Finset.sum_eq_single 0] <;> simp (config := { contextual := true })
-  have h00 : (1 : Op ι) 0 0 = 1 := Matrix.one_apply_eq 0
+  have h00 : (1 : QubitOp ι) 0 0 = 1 := Matrix.one_apply_eq 0
   rw [h00, h1, h2]
   simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fun, ZMod.card, nsmul_eq_mul,
     mul_one]
@@ -278,7 +278,7 @@ theorem isState_omegaB : IsState (omegaB ι) := by
 
 variable (ι) in
 /-- The bound magic state `ρ_B = F(|φ_+⟩⟨φ_+|)` of arXiv:2611.34872. -/
-noncomputable def rhoB : Op ι := pauliChannel (flagRates ι) (omegaB ι)
+noncomputable def rhoB : QubitOp ι := pauliChannel (flagRates ι) (omegaB ι)
 
 /-- `ρ_B ∈ B_n` for every `n ≥ 2` (arXiv:2611.34872: "holds by construction"). -/
 theorem rhoB_mem_boundSet (hn : 2 ≤ Fintype.card ι) : rhoB ι ∈ boundSet ι :=
@@ -421,7 +421,7 @@ theorem two_pow_smul_zeroState :
     intro h1 h2; exact absurd (h1.trans h2.symm) h
 
 /-- For a pure stabilizer state `s`, every entry of `2^n s` is a Gaussian integer. -/
-theorem isGI_of_mem_pureStab {s : Op ι} (hs : s ∈ pureStab ι) (a b : ι → F2) :
+theorem isGI_of_mem_pureStab {s : QubitOp ι} (hs : s ∈ pureStab ι) (a b : ι → F2) :
     IsGI ((((2 : ℂ) ^ Fintype.card ι) • s) a b) := by
   obtain ⟨U, hU, rfl⟩ := hs
   have e : ((2 : ℂ) ^ Fintype.card ι) • (U * zeroState ι * Uᴴ) =
@@ -450,7 +450,7 @@ theorem irrational_sqrtDim (hodd : Odd (Fintype.card ι)) : Irrational (sqrtDim 
 
 /-- If every entry of `2^n X` is a Gaussian integer and `√(2^n)` is irrational, then
 `⟨ψ_-|X|ψ_-⟩ = 0` implies `⟨ψ_+|X|ψ_+⟩ = 0`. -/
-theorem braket_psiPlus_eq_zero (hr : Irrational (sqrtDim ι)) {X : Op ι}
+theorem braket_psiPlus_eq_zero (hr : Irrational (sqrtDim ι)) {X : QubitOp ι}
     (hX : ∀ a b, IsGI ((((2 : ℂ) ^ Fintype.card ι) • X) a b))
     (h : braket (psiMinus ι) X (psiMinus ι) = 0) : braket (psiPlus ι) X (psiPlus ι) = 0 := by
   set D : ℂ := (2 : ℂ) ^ Fintype.card ι with hD

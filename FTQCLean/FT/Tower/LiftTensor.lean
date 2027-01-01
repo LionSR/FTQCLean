@@ -30,7 +30,7 @@ theorem liftM_comp {A B P : Type} [Fintype A] [Fintype B] [DecidableEq B]
     (K : Matrix (A → F2) (A → F2) ℂ) :
     liftM (f ∘ g) K = liftM f (liftM g K) := by
   ext σ τ
-  have h : Off (f ∘ g) σ τ ↔ Off f σ τ ∧ Off g (σ ∘ f) (τ ∘ f) := by
+  have h : F2.EqOffRange (f ∘ g) σ τ ↔ F2.EqOffRange f σ τ ∧ F2.EqOffRange g (σ ∘ f) (τ ∘ f) := by
     refine ⟨fun h => ⟨fun q hq => h q fun x => hq (g x), fun b hb => h (f b) fun x hx =>
       hb x (hf hx)⟩, fun h q hq => ?_⟩
     by_cases hr : ∃ b, f b = q
@@ -38,7 +38,8 @@ theorem liftM_comp {A B P : Type} [Fintype A] [Fintype B] [DecidableEq B]
       exact h.2 b fun x hx => hq x (congrArg f hx)
     · exact h.1 q fun b hb => hr ⟨b, hb⟩
   simp only [liftM, of_apply]
-  by_cases h1 : Off f σ τ <;> by_cases h2 : Off g (σ ∘ f) (τ ∘ f) <;> simp [h, h1, h2]; rfl
+  by_cases h1 : F2.EqOffRange f σ τ <;> by_cases h2 : F2.EqOffRange g (σ ∘ f) (τ ∘ f) <;> simp [h,
+      h1, h2]; rfl
 
 section Pi
 
@@ -91,7 +92,7 @@ theorem liftM_piMat (o : ∀ x, A x → P x) (K : ∀ x, Matrix (A x → F2) (A 
       piMat fun x => liftM (o x) (K x) := by
   funext u v
   simp only [liftM, of_apply, piMat]
-  by_cases h : ∀ x, Off (o x) (fun q => u ⟨x, q⟩) fun q => v ⟨x, q⟩
+  by_cases h : ∀ x, F2.EqOffRange (o x) (fun q => u ⟨x, q⟩) fun q => v ⟨x, q⟩
   · refine (ite_eq_left ?_).trans (prod_congr rfl fun x _ => (ite_eq_left (h x)).symm)
     exact fun ⟨x, q⟩ hq => h x q fun b hb => hq ⟨x, b⟩ (by rw [← hb])
   · push Not at h
@@ -107,7 +108,7 @@ theorem liftM_mk (x : X) (K : Matrix (P x → F2) (P x → F2) ℂ) :
   funext u v
   simp only [liftM, of_apply, piMat]
   rw [← mul_prod_erase univ _ (mem_univ x), Function.update_self]
-  by_cases h : Off (Sigma.mk x) u v
+  by_cases h : F2.EqOffRange (Sigma.mk x) u v
   · rw [ite_eq_left h, prod_eq_one fun x' hx' => ?_, mul_one]
     · rfl
     · rw [Function.update_of_ne (ne_of_mem_erase hx')]
@@ -115,7 +116,7 @@ theorem liftM_mk (x : X) (K : Matrix (P x → F2) (P x → F2) ℂ) :
         h ⟨x', q⟩ fun b hb => ne_of_mem_erase hx' (congrArg Sigma.fst hb).symm)).trans
           (Matrix.one_apply_eq _)
   · rw [ite_eq_right h]
-    unfold Off at h
+    unfold F2.EqOffRange at h
     push Not at h
     obtain ⟨⟨x', q⟩, h1, h2⟩ := h
     have hne : x' ≠ x := fun e => by subst e; exact h1 q rfl

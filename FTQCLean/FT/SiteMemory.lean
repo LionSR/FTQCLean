@@ -249,7 +249,7 @@ theorem site_memory (hD : 0 < D) (m : ℕ) {R : ℕ} (hR : lossK D ≤ R) (T₀ 
         β ≤ bitConst D * (m + 1) * 3 ^ (D * m) * R ^ (D + 1) + 1 ∧ ℓ < (14 * D + 11) * L ∧
         ∀ A : ℝ, 2040 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (Fault D L T) → ℝ,
           IsLocalStochastic w (fun _ => Real.exp (-A)) →
-            ∑ Φ with MachineFails M read T ℓ (chi Φ), w Φ ≤ 2 * (T + 1) * (L : ℝ) ^ D *
+            ∑ Φ with MachineFails M read T ℓ (F2.indicator Φ), w Φ ≤ 2 * (T + 1) * (L : ℝ) ^ D *
               Real.exp (-(A * L / (20 * (17 * lossK D) ^ m))) := by
   have hK : 40 ≤ lossK D := by
     have : 1 ≤ (D + 1) * 3 ^ (D + 1) := Nat.mul_pos (Nat.succ_pos _) (by positivity)
@@ -283,9 +283,9 @@ theorem site_memory (hD : 0 < D) (m : ℕ) {R : ℕ} (hR : lossK D ≤ R) (T₀ 
     refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans
       (h1.trans (by gcongr))
     simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
-    refine ⟨chi Φ, fun e he => ?_, fun hc => not_machineFails hM hc hΦ⟩
+    refine ⟨F2.indicator Φ, fun e he => ?_, fun hc => not_machineFails hM hc hΦ⟩
     by_contra h
-    exact he (by simp only [chi, ite_eq_right h])
+    exact he (by simp only [F2.indicator, ite_eq_right h])
 
 /-- The powers of the parameter below the side. -/
 theorem pow_le_of_eq {R m L : ℕ} (h : L = (14 * R + 3) ^ m * R) : R ^ (m + 1) ≤ L := by
@@ -305,7 +305,7 @@ theorem site_memory_root (hD : 0 < D) {a : ℕ} (ha : 1 ≤ a) :
         β ^ a ≤ C * L ∧ ℓ < (14 * D + 11) * L ∧
         ∀ A : ℝ, 2040 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (Fault D L T) → ℝ,
           IsLocalStochastic w (fun _ => Real.exp (-A)) →
-            ∑ Φ with MachineFails M read T ℓ (chi Φ), w Φ ≤
+            ∑ Φ with MachineFails M read T ℓ (F2.indicator Φ), w Φ ≤
               2 * (T + 1) * (L : ℝ) ^ D * Real.exp (-(c * A * L)) := by
   have hK : 1 ≤ lossK D := Nat.one_le_iff_ne_zero.2 (by unfold lossK; positivity)
   have hK' : (0 : ℝ) < lossK D := by exact_mod_cast hK
@@ -346,7 +346,7 @@ theorem site_memory_subpolynomial (hD : 0 < D) : ∃ C : ℕ, ∀ X : ℕ,
         β ≤ 2 ^ (C * s) ∧ ℓ < (14 * D + 11) * L ∧
         ∀ A : ℝ, 2040 * ((D : ℝ) + 1) ≤ A → ∀ w : Finset (Fault D L T) → ℝ,
           IsLocalStochastic w (fun _ => Real.exp (-A)) →
-            ∑ Φ with MachineFails M read T ℓ (chi Φ), w Φ ≤
+            ∑ Φ with MachineFails M read T ℓ (F2.indicator Φ), w Φ ≤
               2 * (T + 1) * (L : ℝ) ^ D * Real.exp (-(A * L / 2 ^ (C * s))) := by
   have hK : 1 ≤ lossK D := Nat.one_le_iff_ne_zero.2 (by unfold lossK; positivity)
   set k := lossK D with hk

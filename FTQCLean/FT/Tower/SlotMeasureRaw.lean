@@ -297,8 +297,8 @@ theorem posSemidef_slotMeasuredRaw {fr : (X'.circ.Loc → F2) → Symp (O ⊕ S)
   · refine SlotCode.posSemidef_slotProjFr A _ _ ?_
     rw [conj_slotErr_towerOut h]
     refine (hρ.psd.mul_mul_conjTranspose_same _).smul ?_
-    rw [X'.circ.frag.recLaw_eq_nsq]
-    exact_mod_cast Noiseless.nsq_nonneg _
+    rw [X'.circ.frag.recLaw_eq_vecNormSq]
+    exact_mod_cast vecNormSq_nonneg _
   · exact PosSemidef.zero
 
 /-- **The traces of the raw outputs sum to `1`** when `X'` prepares a density matrix. -/
@@ -531,8 +531,8 @@ theorem slotMeasuredRaw_eq_smul {Φ : Finset (slotCorePT C q A n).out.circ.Loc}
   obtain ⟨c, hc0, hcσ⟩ :=
     slotProj_pauli_conj_cssRho_magicPair C q A eR fR eS fS (σ + zS) hav'
   have hrec0 : 0 ≤ X'.circ.frag.recLaw ((fun l => s' (Sum.inl l)) + X'.circ.frag.flip G) := by
-    rw [X'.circ.frag.recLaw_eq_nsq]
-    exact Noiseless.nsq_nonneg _
+    rw [X'.circ.frag.recLaw_eq_vecNormSq]
+    exact vecNormSq_nonneg _
   refine ⟨_ * c, mul_nonneg hrec0 hc0, ?_⟩
   rw [hsplit, hcσ, hc.2, smul_smul, ← Complex.ofReal_mul]
   have hres' : (slotCorePT C q A n).res F s = Symp.comap Sum.inl (r + y) := hres

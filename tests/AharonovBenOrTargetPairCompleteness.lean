@@ -31,7 +31,7 @@ example : (waitFamily (R := Bool) (6 : Fin 7) waitTest).IsTP :=
 
 -- This checks the conditional cross term for two different input
 -- columns, not just the output norm on a product state.
-example (tag : JointExtractionFault.Raw (Fin 7) 11 × JointExtractionFault.Raw (Fin 7) 11)
+example (tag : Raw (Fin 7) 11 × Raw (Fin 7) 11)
     (v w : (Bool × OtherPorts (Fin 7) 11) × JointExtractionFault.Output (Fin 7) 11 → ℂ) :
     (∑ i : waitTest.Index, star (CompiledRecoveryAttachment.selectBoth 11 tag.1 tag.2
         ((waitFamily (R := Bool) (6 : Fin 7) waitTest).op i *ᵥ v)) ⬝ᵥ

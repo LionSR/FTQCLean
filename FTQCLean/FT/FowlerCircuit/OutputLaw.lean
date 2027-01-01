@@ -72,7 +72,7 @@ the decoder, for every distribution `w` of the fault path. -/
 theorem tvDist_decodedLaw_eq (dec : Decoder (problem b m T)) {w : Finset (circuit b m T).Mech → ℝ}
     (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
-      dec 0 (inputState b m T) w) (delta (some 0)) = dec.failProb w :=
+      dec 0 (inputState b m T) w) (pointDistOn (some 0)) = dec.failProb w :=
   tvDist_mixedDecodedOutLaw_eq _ _ _ dec
     (fun d o hd => by rw [cleanDetObsProb_eq, ite_eq_right fun h => hd (congrArg Prod.fst h)])
     (cleanObsLaw_eq_delta _ _ cleanDetObsProb_eq) hw0 hw1
@@ -81,7 +81,7 @@ theorem tvDist_decodedLaw_eq (dec : Decoder (problem b m T)) {w : Finset (circui
 probability of the decoder. -/
 theorem tvDist_memoryLaw_eq {p h : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : h ≤ 1)
     (dec : Decoder (problem b m T)) :
-    tvDist (memoryLaw p h dec) (delta (some 0)) = logicalFail p h dec := by
+    tvDist (memoryLaw p h dec) (pointDistOn (some 0)) = logicalFail p h dec := by
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp hh) fun n => by
     unfold strength
     split_ifs <;> assumption
@@ -93,7 +93,7 @@ theorem tvDist_memoryLaw_eq {p h : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 �
 `5 (T + 2) d ρ ^ d / (1 - ρ)` of its noiseless value, with `d = m + 1` and `ρ = √(980 p)`. -/
 theorem eightStep_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hm : 1 ≤ m)
     {dec : Decoder (problem b m T)} (hdec : IsMatchingDecoder p p dec) :
-    tvDist (memoryLaw p p dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p p dec) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1) / (1 - √(p * 980)) :=
   (tvDist_memoryLaw_eq hp.le (by linarith) hp.le (by linarith) dec).trans_le
     (eightStep_logicalFail_le hp hp0 hm hdec)
@@ -101,7 +101,7 @@ theorem eightStep_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980)
 /-- The threshold theorem for the output of the six-step circuit, with threshold `1/760`. -/
 theorem sixStep_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 760) (hm : 1 ≤ m)
     {dec : Decoder (problem b m T)} (hdec : IsMatchingDecoder p 0 dec) :
-    tvDist (memoryLaw p 0 dec) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 dec) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 760) ^ (m + 1) / (1 - √(p * 760)) :=
   (tvDist_memoryLaw_eq hp.le (by linarith) le_rfl zero_le_one dec).trans_le
     (sixStep_logicalFail_le hp hp0 hm hdec)

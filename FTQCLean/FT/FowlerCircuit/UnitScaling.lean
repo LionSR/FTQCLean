@@ -72,7 +72,7 @@ Hadamard-step error rate. No subdivision, tuning, or change to the
 ordinary Edmonds decoder. -/
 theorem unit_tvDist_of_load (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : h ≤ 1)
     (ht : 1 ≤ t) (hl : 4 * (tiltSum t + 2) * load b p h (tiltSum t) ≤ 5) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       4 * (T + 2) * (m + 1) / t ^ (m + 1) := by
   obtain ⟨ε,he,he1,hr⟩ := row_of_load ht hl
   exact unit_tvDist_of_row hp hp1 hh hh1 he he1 ht hr hm isUnitMatchingDecoder_blossomDecoder
@@ -123,7 +123,7 @@ end Directed
 The proof is uniform at every positive distance above one. -/
 theorem unit_tvDist_gap (hp : 0 ≤ p) (hh : 0 ≤ h) (ht : 1 ≤ t)
     (hr : (1088 * p + 384 * h) * (1 + (t - 1) ^ 2 / 2) ≤ 1) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       4 * (T + 2) * (m + 1) / t ^ (m + 1) := by
   have hl : 1088 * p + 384 * h ≤ 1 :=
     (le_mul_of_one_le_right (by positivity) (by nlinarith)).trans hr
@@ -134,7 +134,7 @@ theorem unit_tvDist_gap (hp : 0 ≤ p) (hh : 0 ≤ h) (ht : 1 ≤ t)
 relative gap below the sufficient unit-weight cutoff. -/
 theorem unit_tvDist_sqrt_gap (hp : 0 ≤ p) (hh : 0 ≤ h)
     (h0 : 0 < 1088 * p + 384 * h) (hr : 1088 * p + 384 * h ≤ 1) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       4 * (T + 2) * (m + 1) /
         (1 + √(2 * ((1088 * p + 384 * h)⁻¹ - 1))) ^ (m + 1) := by
   have hx := sub_nonneg.mpr ((one_le_inv₀ h0).mpr hr)
@@ -148,7 +148,7 @@ coefficient. For `t ≥ 3` it suffices that `352 p (t+3)² ≤ 5` in
 eight steps or `272 p (t+3)² ≤ 5` in six. -/
 theorem unit_tvDist_low (hp : 0 ≤ p) (hh : 0 ≤ h) (hhp : h ≤ p) (ht : 3 ≤ t)
     (hr : 4 * (68 * p + 20 * h) * (t + 3) ^ 2 ≤ 5) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       4 * (T + 2) * (m + 1) / t ^ (m + 1) := by
   have hp1 : p ≤ 1 := by
     have h1 := le_mul_of_one_le_right (by positivity : 0 ≤ 4 * (68 * p + 20 * h))
@@ -163,7 +163,7 @@ theorem unit_tvDist_low (hp : 0 ≤ p) (hh : 0 ≤ h) (hhp : h ≤ p) (ht : 3 �
 theorem unit_tvDist_low_sqrt (hp : 0 < p) (hh : 0 ≤ h) (hhp : h ≤ p)
     (hr : 36 * (272 * p + 80 * h) ≤ 5) (hm : 1 ≤ m) :
     let u := √((272 * p + 80 * h) / 5)
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       4 * (T + 2) * (m + 1) * (u / (1 - 3 * u)) ^ (m + 1) := by
   let u := √((272 * p + 80 * h) / 5)
   have hu0 : 0 < u := by unfold u; positivity
@@ -185,7 +185,7 @@ theorem unit_tvDist_of_bits {a k : ℕ} (ha : 2 ≤ a)
     (hp : 0 ≤ p) (hh : 0 ≤ h) (hhp : h ≤ p)
     (hr : 4 * (68 * p + 20 * h) * (2 ^ a + 3) ^ 2 ≤ 5)
     (hm : 1 ≤ m) (budget : 4 * (T + 2) * (m + 1) * 2 ^ k ≤ 2 ^ (a * (m + 1))) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤ 1 / 2 ^ k := by
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤ 1 / 2 ^ k := by
   have ht : (3 : ℝ) ≤ 2 ^ a :=
     le_trans (by norm_num : (3 : ℝ) ≤ 2 ^ 2) (pow_le_pow_right₀ (by norm_num) ha)
   refine le_trans (unit_tvDist_low hp hh hhp ht hr hm) ?_

@@ -205,23 +205,12 @@ section Routed
 
 variable {Q : Type} [DecidableEq Q]
 
-/-- **A SWAP gate as three `CNOT`s** of one basis (in either basis the product is the SWAP). -/
-def swapOps (p q : Q) : List (Op Q) :=
-  if h : p = q then [] else [.cnot p q h, .cnot q p (Ne.symm h), .cnot p q h]
-
-/-- The `CNOT` of a routed gate, from `a` to the end `p` of the walk. -/
-def mainOp (a p : Q) : Op Q :=
-  if h : a = p then .wait a else .cnot a p h
-
-theorem mainOp_of_ne {a p : Q} (h : a ≠ p) : mainOp a p = .cnot a p h := by
-  simp [mainOp, h]
-
 /-- **The routed block of a `CNOT`** from `a` to the qubit on `p`: the content of `p` is moved
 along the walk `qs` by SWAP gates, the `CNOT` acts on `a` and the end of the walk, and the SWAP
 gates are undone. Every location of a SWAP gate records the qubit it moves out of the way (its
 *occupant*); the `CNOT` has none. -/
 def routed (a : Q) : Q → List Q → List (Op Q × Option Q)
-  | p, [] => [(mainOp a p, none)]
+  | p, [] => [(cnotTo a p, none)]
   | p, q :: qs => (swapOps p q).map (fun o => (o, some q)) ++ routed a q qs ++
       (swapOps p q).map (fun o => (o, some q))
 
@@ -282,7 +271,7 @@ theorem noMeas_routed {a : Q} : ∀ {qs : List Q} {p : Q} {y : Op Q × Option Q}
   | [], p, y, h => by
     simp only [routed, List.mem_singleton] at h
     subst h
-    unfold mainOp
+    unfold cnotTo
     split_ifs <;> trivial
   | q :: qs, p, y, h => by
     simp only [routed, List.mem_append, List.mem_map] at h
@@ -297,7 +286,7 @@ theorem cnot_mem_routed {a : Q} : ∀ {qs : List Q} {p : Q} {u v : Q} {h : u ≠
     (.cnot u v h, o) ∈ routed a p qs → (u, v) ∈ LocalFrame.walkSwaps p qs ∨
       (v, u) ∈ LocalFrame.walkSwaps p qs ∨ (u = a ∧ v = LocalFrame.walkEnd p qs)
   | [], p, u, v, h, o, hm => by
-    simp only [routed, List.mem_singleton, Prod.mk.injEq, mainOp] at hm
+    simp only [routed, List.mem_singleton, Prod.mk.injEq, cnotTo] at hm
     split_ifs at hm with hap
     · exact absurd hm.1 (by simp)
     · obtain ⟨he, -⟩ := hm
@@ -477,8 +466,8 @@ theorem run_routed_ideal (β : L → Bool) (c : Bool) (l : L) {a : Q} :
       run (bas β c) (labB l (routed a p qs) n) F ω s = ⟨cnotV (β l) a p s.v, s.r⟩
   | [], p, n, hnd, F, ω, s, hF => by
     have hap : a ≠ p := fun h => by simp [h] at hnd
-    have hF' := hF ((l, none), mainOp a p) (by simp [routed])
-    simp only [routed, mainOp_of_ne hap, labB_cons, labB_nil, Option.map_none] at hF' ⊢
+    have hF' := hF ((l, none), cnotTo a p) (by simp [routed])
+    simp only [routed, cnotTo_of_ne hap, labB_cons, labB_nil, Option.map_none] at hF' ⊢
     simp only [run_cons, run_nil, bas_none, hF', step_cnot_zero]
   | q :: qs, p, n, hnd, F, ω, s, hF => by
     have hpq : p ≠ q := by simp at hnd; tauto
@@ -504,7 +493,7 @@ theorem run_routed_v (β : L → Bool) (c : Bool) (l : L) {a : Q} :
   | [], p, n, hnd, F, ω, s, z, hza, hzp, _ => by
     simp only [routed, labB_cons, labB_nil, run_cons, run_nil]
     refine step_v_of_notMem ?_
-    unfold mainOp
+    unfold cnotTo
     split_ifs <;> simp [Op.supp, hza, hzp]
   | q :: qs, p, n, hnd, F, ω, s, z, hza, hzp, hF => by
     have hpq : p ≠ q := by simp at hnd; tauto
@@ -1347,11 +1336,6 @@ omit [DecidableEq Q] [DecidableEq L] in
 theorem length_labB (l : L) : ∀ (B : List (Op Q × Option Q)) (n : ℕ), (labB l B n).length = B.length
   | [], _ => rfl
   | _ :: B, n => by rw [labB_cons, List.length_cons, List.length_cons, length_labB l B]
-
-omit [DecidableEq L] in
-theorem length_swapOps_le (p q : Q) : (swapOps p q).length ≤ 3 := by
-  unfold swapOps
-  split_ifs <;> simp
 
 omit [DecidableEq L] in
 theorem length_routed_le (a : Q) : ∀ (qs : List Q) (p : Q),

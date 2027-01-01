@@ -231,7 +231,7 @@ theorem isLocalStochastic_faultLaw_of_collectiveHamiltonian (F : HermitianErrorB
     (HS HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (h : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (supp : ∀ i : Fin D, Fin (r i + 1) → Finset K)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hh : ∀ i a s, IsSelfAdjoint (h i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))
@@ -269,7 +269,7 @@ theorem isLocalStochastic_faultLaw_of_pairHamiltonian (F : HermitianErrorBasis V
     (HS HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (h : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
     (supp : ∀ i : Fin D, Fin (r i + 1) → Finset K)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hh : ∀ i a s, IsSelfAdjoint (h i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))
@@ -378,7 +378,7 @@ theorem isLocalStochastic_faultLaw_of_powerLawHamiltonian (F : HermitianErrorBas
     (hinj : ∀ i, Function.Injective fun a => (x i a, y i a))
     (HS HB : Fin D → ℝ → Matrix (n × B) (n × B) ℂ)
     (h : ∀ i : Fin D, Fin (r i + 1) → ℝ → Matrix (n × B) (n × B) ℂ)
-    (ψ : B → ℂ) (hψ : sumSq ψ = 1)
+    (ψ : B → ℂ) (hψ : vecNormSq ψ = 1)
     (hHS : ∀ i s, IsSelfAdjoint (HS i s)) (hHB : ∀ i s, IsSelfAdjoint (HB i s))
     (hh : ∀ i a s, IsSelfAdjoint (h i a s))
     (hcS : ∀ i, ContinuousOn (HS i) (Set.Icc 0 1))
@@ -454,7 +454,7 @@ theorem steane_twirledRun_statDist_le_of_powerLawHamiltonian
     (hη : ∀ i a, ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖hSB i a s‖ ≤ str (x i a) (y i a))
     (hRth : 2 * (N : ℝ) * (lam₀ * (1 + c * ∑' r : ℕ, (r : ℝ) ^ (Ddim - 1 - α))) ≤
       CSSTower.towerThreshold)
-    (hψ : sumSq ψ = 1) :
+    (hψ : vecNormSq ψ = 1) :
     statDist
         (fun out => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,
@@ -614,7 +614,7 @@ theorem agp_twirledRun_statDist_le_of_powerLawHamiltonian
             (1 : Matrix B B ℂ)))
     (hη : ∀ i a, ∀ s ∈ Set.Icc (0 : ℝ) 1, ‖hSB i a s‖ ≤ str (x i a) (y i a))
     (hRth : 2 * (N : ℝ) * (lam₀ * (1 + c * ∑' r : ℕ, (r : ℝ) ^ (Ddim - 1 - α))) ≤ 1 / 38923)
-    (hψ : sumSq ψ = 1) :
+    (hψ : vecNormSq ψ = 1) :
     statDist
         (fun out => ((Fintype.card V : ℝ) ^ D)⁻¹ *
           ∑ u : Fin D → V,

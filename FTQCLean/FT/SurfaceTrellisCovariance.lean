@@ -42,7 +42,7 @@ theorem project_shift : shift x * project H s = project H (s + H *ᵥ x) * shift
 
 theorem measure_shift : shift x * xMeas H s = xMeas H s * shift x := by
   rw [xMeas, Matrix.mul_smul, Matrix.smul_mul, Matrix.sum_mul, Matrix.mul_sum]
-  apply congrArg (fun A : Bell.Op P => ((2 : ℂ)⁻¹ ^ Fintype.card Q) • A)
+  apply congrArg (fun A : QubitOp P => ((2 : ℂ)⁻¹ ^ Fintype.card Q) • A)
   apply sum_congr rfl
   intro g _
   rw [Matrix.mul_smul, Matrix.smul_mul, Time.shift_mul_shift, Time.shift_mul_shift, add_comm]

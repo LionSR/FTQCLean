@@ -45,28 +45,28 @@ theorem first_mem {s : Retry → Option (Patch m)} (h : ∃ i, s i ≠ none) :
         obtain ⟨i, hi⟩ := h
         fin_cases i <;> contradiction
 
-def Three (E : Label → Prop) : Prop :=
-  ∃ S ∈ (univ : Finset Label).powersetCard 3, ∀ i ∈ S, E i
+def Three (E : QRM15Point → Prop) : Prop :=
+  ∃ S ∈ (univ : Finset QRM15Point).powersetCard 3, ∀ i ∈ S, E i
 
 /-- Either a candidate can corrupt an accepted state, or every
 candidate has some cause for rejection. -/
-def Unsafe (B : Retry → Prop) (E : Retry → Label → Prop) : Prop :=
+def Unsafe (B : Retry → Prop) (E : Retry → QRM15Point → Prop) : Prop :=
   (∃ c, B c ∨ Three (E c)) ∨ (∀ c, B c ∨ ∃ i, E c i)
 
-noncomputable def attempt (D : Addr → Device m) (C : Label → Draw (Patch m)) :
+noncomputable def attempt (D : Addr → Device m) (C : QRM15Point → Draw (Patch m)) :
     Draw (Option (Patch m)) := (Draw.all (Hold.prepare D C)).bind (Hold.check D)
 
-noncomputable def retry (D : Retry → Addr → Device m) (C : Retry → Label → Draw (Patch m)) :
+noncomputable def retry (D : Retry → Addr → Device m) (C : Retry → QRM15Point → Draw (Patch m)) :
     Draw (Patch m) := (Draw.all fun c => attempt (D c) (C c)).map first
 
 theorem attempt_safe {D : Addr → Device m} (ok : ∀ j, ¬ (D j).Bad)
-    {C : Label → Draw (Patch m)} {E : Label → Prop} (few : ¬ Three E)
+    {C : QRM15Point → Draw (Patch m)} {E : QRM15Point → Prop} (few : ¬ Three E)
     (child : ∀ i, ¬ E i → (C i).Ensures Patch.Perfect) :
     (attempt D C).Ensures Safe := by
   classical
-  have sound (i : Label) : (C i).Ensures (fun p => ¬ E i → p.Perfect) :=
+  have sound (i : QRM15Point) : (C i).Ensures (fun p => ¬ E i → p.Perfect) :=
     fun t ht hi => child i hi t ht
-  have ready (i : Label) := Hold.prepare_good (C := C) ok i (sound i)
+  have ready (i : QRM15Point) := Hold.prepare_good (C := C) ok i (sound i)
   refine (Draw.ensures_all (P := fun i s =>
     s ≠ none ∧ (¬ E i → (s.getD (resetZero m)).Perfect)) ready).bind ?_
   intro p hp
@@ -75,9 +75,9 @@ theorem attempt_safe {D : Addr → Device m} (ok : ∀ j, ¬ (D j).Bad)
     (hp u).2 (fun he => hu (mem_filter.mpr ⟨mem_univ u, he⟩))
 
 theorem attempt_present {D : Addr → Device m} (ok : ∀ j, ¬ (D j).Bad)
-    {C : Label → Draw (Patch m)} (child : ∀ i, (C i).Ensures Patch.Perfect) :
+    {C : QRM15Point → Draw (Patch m)} (child : ∀ i, (C i).Ensures Patch.Perfect) :
     (attempt D C).Ensures (fun s => s ≠ none) := by
-  have ready (i : Label) := Hold.prepare_good (C := C) (P := True) ok i
+  have ready (i : QRM15Point) := Hold.prepare_good (C := C) (P := True) ok i
     ((child i).mono fun _ e _ => e)
   refine (Draw.ensures_all (P := fun _ s =>
     s ≠ none ∧ (True → (s.getD (resetZero m)).Perfect)) ready).bind ?_
@@ -85,8 +85,8 @@ theorem attempt_present {D : Addr → Device m} (ok : ∀ j, ¬ (D j).Bad)
   rw [Hold.check_all D (fun i => (hp i).1)]
   exact candidate_accepts ok fun i => (hp i).2 trivial
 
-theorem retry_perfect {D : Retry → Addr → Device m} {C : Retry → Label → Draw (Patch m)}
-    {E : Retry → Label → Prop}
+theorem retry_perfect {D : Retry → Addr → Device m} {C : Retry → QRM15Point → Draw (Patch m)}
+    {E : Retry → QRM15Point → Prop}
     (ok : ¬ Unsafe (fun c => ∃ j, (D c j).Bad) E)
     (child : ∀ c i, ¬ E c i → (C c i).Ensures Patch.Perfect) :
     (retry D C).Ensures Patch.Perfect := by

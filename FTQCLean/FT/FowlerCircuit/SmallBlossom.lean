@@ -64,7 +64,7 @@ noncomputable def reportShortBlossomDecoder (b : CheckBasis) (m T : ℕ)
 /-- Ordinary blossom on the original graph. -/
 theorem unit_firstPassage (cert : Reset b P H α t unitExp)
     (hp : 0 ≤ p) (hh : 0 ≤ h) (hP : p ≤ P) (hH : h ≤ H) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p h (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   obtain ⟨hP1,hH1,hα,hα1,-,ht⟩ := cert
   have hp1 := hP.trans (show (P : ℝ) ≤ 1 by exact_mod_cast hP1)
@@ -90,7 +90,7 @@ theorem unit_firstPassage (cert : Reset b P H α t unitExp)
 /-- Both reset schedules use the same 3–4 decoder. -/
 theorem short_firstPassage (cert : Reset b P H α t shortExp)
     (hp : 0 ≤ p) (hh : 0 ≤ h) (hP : p ≤ P) (hH : h ≤ H) (hm : 1 ≤ m) :
-    tvDist (memoryLaw p h (shortBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p h (shortBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) :=
   cert.bound hp hh hP hH hm fun k s hk => by
     cases k <;> first | exact absurd rfl hk | exact Nat.succ_pos _
@@ -99,7 +99,7 @@ theorem short_firstPassage (cert : Reset b P H α t shortExp)
 theorem repeatedShort_firstPassage {g i f s : ℚ} {e : OpRates}
     (cert : Repeated b g i f s 0 α t (repeatedShortExp b false))
     (he : e.IsValid) (hb : e.IsBounded g i f s 0) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e ∅ (repeatedShortBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e ∅ (repeatedShortBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) :=
   cert.bound he (by simpa using hb) hm
     (fun k x hk => by cases k <;> cases b <;> first | exact absurd rfl hk | exact Nat.succ_pos _)
@@ -111,7 +111,7 @@ theorem reportShort_firstPassage {e : OpRates} {S : Finset (RepeatedReport b m T
     (hg : e.gate ≤ P) (hi : e.idle ≤ P)
     (hM : e.project + e.misread ≤ P) (hP : e.prep ≤ P) (he : e.IsValid)
     (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e S (reportShortBlossomDecoder b m T S)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e S (reportShortBlossomDecoder b m T S)) (pointDistOn (some 0)) ≤
       10 * (T + 2) * (m + 1) / (t : ℝ) ^ (m + 1) := by
   refine cert.bound he ?_ hm (fun k x _ => by cases b <;> cases k <;> exact Nat.succ_pos _)
     (Or.inl fun _ => Nat.succ_pos _)

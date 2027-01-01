@@ -50,9 +50,10 @@ theorem alive_nonneg (S : Finset G) (x : G → Bool) : 0 ≤ alive S x := by
 
 /-- Probability of the simultaneous reset of an arbitrary specified set. -/
 theorem sum_closed (p : ℝ) (S : Finset G) :
-    ∑ x, mass (coin p) x * (if closed S x then 1 else 0) = p ^ S.card := by
+    ∑ x, productWeight (coin p) x * (if closed S x then 1 else 0) = p ^ S.card := by
   let f := fun (i : G) (r : Bool) ↦ if i ∈ S ∧ r = false then 0 else coin p i r
-  have he (x : G → Bool) : mass (coin p) x * (if closed S x then 1 else 0) = ∏ i, f i (x i) := by
+  have he (x : G → Bool) :
+      productWeight (coin p) x * (if closed S x then 1 else 0) = ∏ i, f i (x i) := by
     by_cases h : closed S x
     · rw [ite_eq_left h, mul_one]
       refine prod_congr rfl fun i _ ↦ ?_
@@ -72,8 +73,8 @@ theorem sum_closed (p : ℝ) (S : Finset G) :
   simp
 
 theorem sum_alive (p : ℝ) (S : Finset G) :
-    ∑ x, mass (coin p) x * alive S x = 1 - p ^ S.card := by
-  rw [← sum_mass (coin_sum (G := G) p), ← sum_closed p S, ← sum_sub_distrib]
+    ∑ x, productWeight (coin p) x * alive S x = 1 - p ^ S.card := by
+  rw [← sum_productWeight (coin_sum (G := G) p), ← sum_closed p S, ← sum_sub_distrib]
   refine sum_congr rfl fun x _ ↦ ?_
   unfold alive
   split <;> simp
@@ -91,7 +92,7 @@ In particular, no extra independence of the survival events is required. -/
 theorem survival_le {p : ℝ} {k : ℕ} (hp : 0 ≤ p) (h1 : p ≤ 1) (hk : 0 < k)
     {N : G → Finset G} {U : Finset G} (hout : ∀ i ∈ U, (N i).card ≤ k)
     (hin : ∀ j, (U.filter fun i ↦ j ∈ N i).card ≤ k) :
-    (∑ x, mass (coin p) x * (if survives N U x then 1 else 0)) ≤
+    (∑ x, productWeight (coin p) x * (if survives N U x then 1 else 0)) ≤
       exp (-(p ^ k / k) * U.card) := by
   let a := fun _ : G ↦ 1 / (k : ℝ)
   have ha (i : G) : 0 < a i := by unfold a; positivity
@@ -119,7 +120,7 @@ theorem survival_le {p : ℝ} {k : ℕ} (hp : 0 ≤ p) (h1 : p ≤ 1) (hk : 0 < 
   refine hf.trans ?_
   rw [mul_comm, exp_natCast_mul, ← prod_const]
   refine prod_le_prod₀ (fun i _ ↦ rpow_nonneg
-    (sum_nonneg (fun x _ ↦ mul_nonneg (mass_nonneg (coin_nonneg hp h1) x)
+    (sum_nonneg (fun x _ ↦ mul_nonneg (productWeight_nonneg (coin_nonneg hp h1) x)
       (alive_nonneg (N i) x))) _) ?_
   intro i hi
   have h := pow_le_pow_of_le_one hp h1 (hout i hi)

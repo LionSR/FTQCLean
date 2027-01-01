@@ -65,12 +65,12 @@ private theorem restrict (label : B × X → Y) (inj : Function.Injective label)
 
 /-- Unused probability goes on the empty fault set. -/
 noncomputable def law (α : ℝ) (Z : Ω → Finset Y) (S : Finset Y) : ℝ :=
-  (if S = ∅ then 1 - α else 0) + mapLaw (fun _ => α / Fintype.card Ω) Z S
+  (if S = ∅ then 1 - α else 0) + fiberWeight Z (fun _ => α / Fintype.card Ω) S
 
 private theorem law_sum {α : ℝ} (Z : Ω → Finset Y) (hΩ : 0 < Fintype.card Ω) :
     ∑ S, law α Z S = 1 := by
   have e : (Fintype.card Ω : ℝ) ≠ 0 := by positivity
-  unfold law mapLaw
+  unfold law fiberWeight
   rw [sum_add_distrib, sum_ite_eq', sum_fiberwise, sum_const, card_univ, nsmul_eq_mul,
     mul_div_cancel₀ _ e]
   simp
@@ -80,7 +80,7 @@ theorem law_event {α : ℝ} (Z : Ω → Finset Y) (P : Finset Y → Prop)
     ∑ S with P S, law α Z S = (if P ∅ then 1 - α else 0) +
       ((univ.filter fun z => P (Z z)).card : ℝ) * (α / Fintype.card Ω) := by
   unfold law
-  rw [sum_add_distrib, sum_ite_eq', sum_mapLaw, sum_const, nsmul_eq_mul]
+  rw [sum_add_distrib, sum_ite_eq', sum_fiberWeight_filter, sum_const, nsmul_eq_mul]
   simp
 
 theorem law_local {p : Y → ℝ} (hp : ∀ i, 0 ≤ p i)
@@ -91,7 +91,7 @@ theorem law_local {p : Y → ℝ} (hp : ∀ i, 0 ≤ p i)
       Fintype.card Ω * ∏ i ∈ R, p (label (b, i))) :
     IsLocalStochastic (law α (placed label A)) p where
   nonneg S := by
-    unfold law mapLaw
+    unfold law fiberWeight
     refine add_nonneg (by split <;> linarith) (sum_nonneg fun _ _ => by positivity)
   sum_eq_one := law_sum _ h
   sum_superset_le S := by

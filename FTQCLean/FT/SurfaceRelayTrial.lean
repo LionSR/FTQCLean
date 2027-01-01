@@ -108,7 +108,7 @@ theorem clean_tree {K r : ℕ} (F : Tree.Seeds r → Leaf K)
   | zero => exact h ()
   | succ r ih =>
     rw [Tree.Bad, Unsafe]
-    have clear (c : Retry) (i : Label) : ¬ Tree.Bad r (F ∘ Tree.child r c i) :=
+    have clear (c : Retry) (i : QRM15Point) : ¬ Tree.Bad r (F ∘ Tree.child r c i) :=
       ih _ (fun l => h _)
     rintro (⟨c, hc⟩ | hall)
     · obtain ⟨S, hs, bad⟩ := hc.resolve_left id

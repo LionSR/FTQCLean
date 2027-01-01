@@ -61,7 +61,8 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q)
 the flat records that the record of locations coarse-grains. -/
 noncomputable def recState (s : P.Loc → F2) : Matrix (Q → F2) (Q → F2) ℂ :=
   ∑ r with P.locRecord r = s,
-    FlatCircuit.branchOp P.flat r * ρ₀ * (FlatCircuit.branchOp P.flat r)ᴴ
+    FlatCircuit.branchOp P.flat r * (Matrix.pureProj (Pi.single 0 1))
+      * (FlatCircuit.branchOp P.flat r)ᴴ
 
 /-- The flip of the record by an input error, as the flip of the flat record. -/
 theorem flipIn_zero_eq_locRecord (v : Symp Q F2) :
@@ -89,7 +90,8 @@ theorem conj_recState_add_flipIn {v : Symp Q F2} (hv : Symp.x v = 0) (s : P.Loc 
   refine (Fintype.sum_equiv (Equiv.addRight (P.flat.pauliFlipVec 0 (GenPauli.ofSymp v)))
     (fun r => if P.locRecord r = s then
       Pauli.toMatrix (P.flat.cliffordAut (GenPauli.ofSymp v : Pauli Q)) *
-        (FlatCircuit.branchOp P.flat (r + P.flat.pauliFlipVec 0 (GenPauli.ofSymp v)) * ρ₀ *
+        (FlatCircuit.branchOp P.flat (r + P.flat.pauliFlipVec 0 (GenPauli.ofSymp v))
+          * (Matrix.pureProj (Pi.single 0 1)) *
           (FlatCircuit.branchOp P.flat (r + P.flat.pauliFlipVec 0 (GenPauli.ofSymp v)))ᴴ) *
         (Pauli.toMatrix (P.flat.cliffordAut (GenPauli.ofSymp v : Pauli Q)))ᴴ else 0) _
     fun r => ?_).symm.trans ?_

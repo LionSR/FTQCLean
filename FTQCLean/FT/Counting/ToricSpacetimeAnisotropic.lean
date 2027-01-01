@@ -240,11 +240,8 @@ theorem card_spatial_incident_le_four (hL : 2 ≤ L) (x : Fin (T + 1) × Site L)
   unfold LabelledCycles.degreeIn spatialLinks at h
   rwa [filter_filter] at h
 
-/-- The weight of a link: `a` for a data link, `b` for a readout link. -/
-def linkWeight (a b : ℝ) : Location L T → ℝ := Sum.elim (fun _ => a) fun _ => b
-
-private theorem sum_linkWeight (a b : ℝ) (s : Finset (Location L T)) :
-    ∑ i ∈ s, linkWeight a b i =
+private theorem sum_phenomRate (a b : ℝ) (s : Finset (Location L T)) :
+    ∑ i ∈ s, phenomRate a b i =
       (s.filter fun i => i.isLeft).card * a + (s.filter fun i => ¬i.isLeft).card * b := by
   rw [← sum_filter_add_sum_filter_not s (fun i => i.isLeft)]
   congr 1
@@ -266,12 +263,12 @@ theorem stepCertificate (hL : 2 ≤ L) {a b xh xv ρ : ℝ} (ha : 0 ≤ a) (hb :
     (c₁ : 3 * a * xh + 2 * b * xv ≤ ρ * xh) (c₂ : 4 * a * xh + b * xv ≤ ρ * xv)
     (j : Location L T) (x : Fin (T + 1) × Site L) (hj : LabelledCycles.Incident linkEnds j x) :
     ∑ i ∈ univ.filter (fun i => LabelledCycles.Incident linkEnds i x ∧ i ≠ j),
-      linkWeight a b i * linkWeight xh xv i ≤ ρ * linkWeight xh xv j := by
+      phenomRate a b i * phenomRate xh xv i ≤ ρ * phenomRate xh xv j := by
   set s := univ.filter fun i => LabelledCycles.Incident linkEnds i x ∧ i ≠ j
-  have prod (i : Location L T) : linkWeight a b i * linkWeight xh xv i =
-      linkWeight (a * xh) (b * xv) i := by
+  have prod (i : Location L T) : phenomRate a b i * phenomRate xh xv i =
+      phenomRate (a * xh) (b * xv) i := by
     rcases i with _ | _ <;> rfl
-  simp only [prod, sum_linkWeight]
+  simp only [prod, sum_phenomRate]
   have data := card_spatial_incident_le_four (T := T) hL x
   have readout := card_readout_incident_le_two (L := L) (T := T) x
   have hL' : s.filter (fun i => i.isLeft) ⊆
@@ -329,16 +326,16 @@ theorem prob_logicalFailure_le_anisotropic {w : Finset (Location L T) → ℝ} {
   have hβ : 0 ≤ β := by positivity
   have hρ0 : 0 ≤ ρ := by nlinarith
   have bound := LabelledCycles.sum_le_of_cycle_witness_weighted linkEnds univ
-    (fun i _ => linkEnds_ne hL i) (linkWeight α β) (linkWeight xh xv)
+    (fun i _ => linkEnds_ne hL i) (phenomRate α β) (phenomRate xh xv)
     (fun i => by rcases i with _ | _ <;> assumption) (fun i _ => by
       rcases i with _ | _ <;> assumption) hρ0 hρ
     (fun j _ x hj => stepCertificate hL hα hβ (by linarith) (by linarith) c₁ c₂ j x hj)
     w noise.nonneg (fun F => logicalFailure cut h v F = true)
     (fun C F => setCost h v C ≤ 2 * setCost h v (C ∩ F)) (L := L) (by omega) ?witness ?fixed
   · refine bound.trans (le_of_eq ?_)
-    have total : ∑ i : Location L T, linkWeight α β i * linkWeight xh xv i =
+    have total : ∑ i : Location L T, phenomRate α β i * phenomRate xh xv i =
         T * L ^ 2 * (2 * α * xh + β * xv) := by
-      simp only [Fintype.sum_sum_type, linkWeight, Sum.elim_inl, Sum.elim_inr, sum_const,
+      simp only [Fintype.sum_sum_type, phenomRate, Sum.elim_inl, Sum.elim_inr, sum_const,
         card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_sum, nsmul_eq_mul, Edge,
         Site]
       push_cast

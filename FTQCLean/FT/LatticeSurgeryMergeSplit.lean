@@ -137,11 +137,11 @@ theorem sum_ite_seamDelta (s : Fin m → F2) (F : (Fin (m + 1) → F2) → ℂ) 
 frame string. -/
 theorem rowVec_seamPrefix (r : Fin (m + 1)) (κ₀ : F2) (s : Fin m → F2) :
     rowVec m r (fun c => κ₀ + seamPrefix m s c) =
-      Sum.elim (fun p => if p.1 = r then seamPrefix m s p.2 else 0) 0 + κ₀ • xRow m r := by
+      Sum.elim (fun p => if p.1 = r then seamPrefix m s p.2 else 0) 0 + κ₀ • Rect.xRow m m r := by
   funext q
   rcases q with ⟨r', c⟩ | ⟨i, j⟩
-  · by_cases h : r' = r <;> simp [rowVec, xRow, h, add_comm]
-  · simp [rowVec, xRow]
+  · by_cases h : r' = r <;> simp [rowVec, Rect.xRow, h, add_comm]
+  · simp [rowVec, Rect.xRow]
 
 /-- A coset state read at a translated argument is the translated coset state. -/
 theorem cosetState_apply_add {ι : Type*} [Fintype ι] [DecidableEq ι] (C : CSSCode ι)
@@ -183,7 +183,8 @@ theorem roughMergeSplit_cosetState (a b : SurfaceQubit m → F2) (t : Fin (m + 1
             0) =
       ((1 / 2 : ℂ) ^ m * (-1 : ℂ) ^ (∑ c, seamPrefix m s c * t c).val) •
         seamGlue m (Pauli.toMatrix (seamFrame m s) *ᵥ
-          (Pauli.measProj (blockPauli (Pauli.ofX (xRow m (Fin.last m))) (Pauli.ofX (xRow m 0)))
+          (Pauli.measProj (blockPauli (Pauli.ofX (Rect.xRow m m (Fin.last m)))
+              (Pauli.ofX (Rect.xRow m m 0)))
             (∑ c, t c) *ᵥ
             tensorSum ((surfaceCode m).cosetState a) ((surfaceCode m).cosetState b))) s := by
   funext y
@@ -231,17 +232,7 @@ theorem roughMergeSplit_cosetState (a b : SurfaceQubit m → F2) (t : Fin (m + 1
 rows next to the seam. -/
 theorem xxOp_topBlock :
     xxOp (topBlock m) (surfaceLogicalBlock m) =
-      blockPauli (Pauli.ofX (xRow m (Fin.last m))) (Pauli.ofX (xRow m 0)) := rfl
-
-/-- The product with the zero state on the first factor vanishes. -/
-private theorem tensorSum_zero_left' {ι₁ ι₂ : Type*} (ψ : (ι₂ → F2) → ℂ) :
-    tensorSum (0 : (ι₁ → F2) → ℂ) ψ = 0 := by
-  funext x; simp [tensorSum]
-
-/-- The product with the zero state on the second factor vanishes. -/
-private theorem tensorSum_zero_right' {ι₁ ι₂ : Type*} (ψ : (ι₁ → F2) → ℂ) :
-    tensorSum ψ (0 : (ι₂ → F2) → ℂ) = 0 := by
-  funext x; simp [tensorSum]
+      blockPauli (Pauli.ofX (Rect.xRow m m (Fin.last m))) (Pauli.ofX (Rect.xRow m m 0)) := rfl
 
 /-- **Merge and split of two planar patches: the logical `X̄ X̄` measurement with its frame.**
 For code states `ψ₁`, `ψ₂` of the two patches `surfaceCode m`, the seam qubits in `|0⟩`, the
@@ -272,13 +263,13 @@ theorem roughMergeSplit (t : Fin (m + 1) → F2) (s : Fin m → F2)
       obtain ⟨b, -, rfl⟩ := hx
       exact roughMergeSplit_cosetState m a b t s
     | zero =>
-      simp only [tensorSum_zero_right', seamGlue_zero, Matrix.mulVec_zero, smul_zero]
+      simp only [tensorSum_zero_right, seamGlue_zero, Matrix.mulVec_zero, smul_zero]
     | add x y _ _ hx hy =>
       simp only [tensorSum_add_right, seamGlue_add, Matrix.mulVec_add, hx, hy, smul_add]
     | smul c x _ hx =>
       simp only [tensorSum_smul_right, seamGlue_smul, Matrix.mulVec_smul, hx, smul_comm c]
   | zero =>
-    simp only [tensorSum_zero_left', seamGlue_zero, Matrix.mulVec_zero, smul_zero]
+    simp only [tensorSum_zero_left, seamGlue_zero, Matrix.mulVec_zero, smul_zero]
   | add x y _ _ hx hy =>
     simp only [tensorSum_add_left, seamGlue_add, Matrix.mulVec_add, hx h₂, hy h₂, smul_add]
   | smul c x _ hx =>

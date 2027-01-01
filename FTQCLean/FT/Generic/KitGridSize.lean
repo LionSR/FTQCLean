@@ -352,12 +352,14 @@ theorem threshold_grid_adaptive_general (hk : S.numLogical = 1) (hd : S.DistGE (
       ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
         [Fintype R] [DecidableEq R] (c : CRec.ACircuit κ A ι R) {ε : ℝ}, 0 < ε →
           ∃ n r l : ℕ,
-            (gridCircuit (stabKit hk hd) c.serial (ws n) (linePos ι) (Fintype.card ι - 1) r
+            (gridCircuit (stabKit hk hd) c.serial (ws n) (Fintype.index (α := ι))
+                (Fintype.card ι - 1) r
               l).OnGridInTime ∧
             (∀ (I : Type) [Fintype I] (ν : AdvNoise (gridCircuit (stabKit hk hd) c.serial (ws n)
-                (linePos ι) (Fintype.card ι - 1) r l).noisy I),
+                (Fintype.index (α := ι)) (Fintype.card ι - 1) r l).noisy I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((gridCircuit (stabKit hk hd) c.serial (ws n) (linePos ι) (Fintype.card ι - 1) r
+            (((gridCircuit (stabKit hk hd) c.serial (ws n) (Fintype.index (α := ι))
+                (Fintype.card ι - 1) r
                 l).n + 2 : ℕ) : ℝ) ≤ polyBound B a (Fintype.card ι ^ 3 * c.size) ε := by
   obtain ⟨p₀, hp₀, H⟩ := threshold_grid_adaptive hk hd ht
   refine ⟨p₀, hp₀, fun V => ?_⟩
@@ -366,7 +368,7 @@ theorem threshold_grid_adaptive_general (hk : S.numLogical = 1) (hd : S.DistGE (
   obtain ⟨B, a, hB, h⟩ := H hp0 hp
   have hlog : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
   refine ⟨B * 2 * (1 + 2 * Real.log 2) ^ a, a, by positivity, fun {ι R} _ _ _ _ _ c ε hε => ?_⟩
-  obtain ⟨n, r, l, hG, herr, hs⟩ := h c.serial (linePos_injective ι) c.lineLocal_serial hε
+  obtain ⟨n, r, l, hG, herr, hs⟩ := h c.serial (Fintype.index_injective) c.lineLocal_serial hε
   refine ⟨n, r, l, hG, fun I _ ν hν => aLaw_serial V c ▸ herr I ν hν, hs.trans ?_⟩
   exact polyBound_le_of_le_mul _ hB (by norm_num) (by exact_mod_cast c.size_serial_le) hε
 

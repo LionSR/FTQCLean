@@ -48,7 +48,8 @@ theorem diagonal {h : ι → G} {A : Finset G} (ha : ThreeAPFree (A : Set G)) {u
     {T : Finset (Edge ι)} (ht : T ⊆ edges ι q)
     (hi : ∀ e ∈ T, Alone q h e)
     (hh : ∀ e ∈ T, u + (label h e).1 = v + (label h e).2 ∧ u + (label h e).1 ∈ A) :
-    Tricolor (fun e : T => bits e.val.1) (fun e => bits e.val.2) (fun e => bits (join e.val)) := by
+    Tricolor (fun e : T => F2.indicator e.val.1) (fun e => F2.indicator e.val.2)
+        (fun e => F2.indicator (join e.val)) := by
   intro e f g
   have he := mem.mp (ht e.property)
   have hf := mem.mp (ht f.property)

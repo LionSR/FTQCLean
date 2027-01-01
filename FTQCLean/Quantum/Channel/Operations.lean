@@ -22,6 +22,8 @@ Definition 1.8 (p. 17).
 * `KrausFamily.comp L K`: first `K`, then `L`.
 * `KrausFamily.pi K`: the operation `K i` on site `i`, independently for all sites.
 * `KrausFamily.mixture p U`: the operator `U i` with probability `p i`.
+* `Matrix.fiberProj f o`: the diagonal projector onto the basis states on which `f` takes the
+  value `o`.
 
 ## Main statements
 
@@ -39,6 +41,30 @@ Definition 1.8 (p. 17).
 
 open Matrix
 open scoped ComplexOrder
+
+namespace Matrix
+
+variable {X O : Type*} [Fintype X] [DecidableEq X] [DecidableEq O]
+
+/-- The diagonal projector onto the basis states on which `f` takes the value `o`. -/
+def fiberProj (f : X → O) (o : O) : Matrix X X ℂ :=
+  diagonal fun x => if f x = o then 1 else 0
+
+omit [Fintype X] in
+theorem fiberProj_conjTranspose (f : X → O) (o : O) : (fiberProj f o)ᴴ = fiberProj f o := by
+  rw [fiberProj, diagonal_conjTranspose]
+  congr 1
+  funext x
+  simp only [Pi.star_apply]
+  split <;> simp
+
+theorem fiberProj_mul_self (f : X → O) (o : O) : fiberProj f o * fiberProj f o = fiberProj f o := by
+  rw [fiberProj, diagonal_mul_diagonal]
+  congr 1
+  funext x
+  split <;> simp
+
+end Matrix
 
 namespace KrausFamily
 

@@ -186,14 +186,14 @@ open Classical in
 /-- The output weight `p_out(x) = ∑_{f ∈ 𝒢^⊥ + x G₁} p^{|f|} (1-p)^{n-|f|}` of the logical error
 pattern `x` (Bravyi–Haah, arXiv:1209.2426v1, §4, eq. `p_out`). -/
 noncomputable def pOut (T : TriorthogonalMatrix κ σ ι) (p : ℝ) (x : κ → F2) : ℝ :=
-  ∑ Φ with CSSCode.faultVec Φ - x ᵥ* T.G₁ ∈ T.toCSSCode.C_Z, faultWeight (fun _ => p) Φ
+  ∑ Φ with F2.indicator Φ - x ᵥ* T.G₁ ∈ T.toCSSCode.C_Z, faultWeight (fun _ => p) Φ
 
 open Classical in
 /-- The output weights of the patterns in a set `s` add up to the weight of the errors passing the
 checks whose logical part lies in `s` (Bravyi–Haah, arXiv:1209.2426v1, §4). -/
 theorem sum_pOut_filter (T : TriorthogonalMatrix κ σ ι) (p : ℝ) (s : Finset (κ → F2)) :
-    ∑ x ∈ s, T.pOut p x = ∑ Φ with CSSCode.faultVec Φ ∈ T.toCSSCode.C_X.dual ∧
-      T.logicalPart (CSSCode.faultVec Φ) ∈ s, faultWeight (fun _ => p) Φ := by
+    ∑ x ∈ s, T.pOut p x = ∑ Φ with F2.indicator Φ ∈ T.toCSSCode.C_X.dual ∧
+      T.logicalPart (F2.indicator Φ) ∈ s, faultWeight (fun _ => p) Φ := by
   simp only [pOut, Finset.sum_filter]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun Φ _ => sum_ite_sub_vecMul_mem_C_Z T _ s _
@@ -240,27 +240,27 @@ of rate `p` (Bravyi–Haah, arXiv:1209.2426v1, §4, eq. `TE`, expanded over the 
 noncomputable def zNoise (p : ℝ) (η : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix (ι → F2) (ι → F2) ℂ :=
   ∑ Φ : Finset ι, (faultWeight (fun _ => p) Φ : ℂ) •
-    (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) * η *
-      Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)))
+    (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) * η *
+      Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)))
 
 /-- The noise applied to a pure state is a mixture of the states `Z(f) |ψ⟩`. -/
 theorem zNoise_ketBra (p : ℝ) (ψ : (ι → F2) → ℂ) :
-    zNoise p (ketBra ψ) = ∑ Φ : Finset ι, (faultWeight (fun _ => p) Φ : ℂ) •
-      ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ ψ) := by
+    zNoise p (pureProj ψ) = ∑ Φ : Finset ι, (faultWeight (fun _ => p) Φ : ℂ) •
+      pureProj (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ ψ) := by
   refine Finset.sum_congr rfl fun Φ _ => ?_
-  rw [← mul_ketBra_mul_conjTranspose, conjTranspose_toMatrix_ofZ]
+  rw [pureProj_mulVec_rect, conjTranspose_toMatrix_ofZ]
 
 /-- A diagonal unitary such as the Clifford `U` of Lemma 2 commutes with `Z` errors (Bravyi–Haah,
 arXiv:1209.2426v1, §4: "`U` is diagonal in the `Z`-basis and thus commutes with any `Z`-error"). -/
 theorem diagonal_mul_zNoise_ketBra (p : ℝ) (d ψ : (ι → F2) → ℂ) :
-    diagonal d * zNoise p (ketBra ψ) * (diagonal d)ᴴ = zNoise p (ketBra (diagonal d *ᵥ ψ)) := by
+    diagonal d * zNoise p (pureProj ψ) * (diagonal d)ᴴ = zNoise p (pureProj (diagonal d *ᵥ ψ)) := by
   rw [zNoise_ketBra, zNoise_ketBra, mul_sum_ketBra_mul]
   simp_rw [diagonal_mulVec_ofZ_comm]
 
 /-- The noise is unchanged by a global phase of the state. -/
 theorem zNoise_ketBra_smul (p : ℝ) {c : ℂ} (hc : c * star c = 1) (ψ : (ι → F2) → ℂ) :
-    zNoise p (ketBra (c • ψ)) = zNoise p (ketBra ψ) := by
-  rw [ketBra_smul, hc, one_smul]
+    zNoise p (pureProj (c • ψ)) = zNoise p (pureProj ψ) := by
+  rw [pureProj_smul, hc, one_smul]
 
 /-- The encoded magic state `|Ā⟩` lies in the code space (Bravyi–Haah, arXiv:1209.2426v1,
 Lemma `code`). -/
@@ -280,12 +280,12 @@ open Classical in
 /-- **One error pattern** (Bravyi–Haah, arXiv:1209.2426v1, §4): `Π₀ Z(f) |Ā⟩` is `0` unless
 `f ∈ 𝒢₀^⊥`, and then it is `Z(x(f) G₁) |Ā⟩`; summed over the logical words `x` with
 `f - x G₁ ∈ 𝒢^⊥`. -/
-theorem ketBra_projector_mulVec_ofZ [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι)
+theorem pureProj_projector_mulVec_ofZ [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι)
     (f : ι → F2) :
-    ketBra (T.toCSSCode.toStabCode.projector *ᵥ
+    pureProj (T.toCSSCode.toStabCode.projector *ᵥ
         (Pauli.toMatrix (Pauli.ofZ f) *ᵥ T.magicState)) =
       ∑ x, if f - x ᵥ* T.G₁ ∈ T.toCSSCode.C_Z then
-        ketBra (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) else 0 := by
+        pureProj (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) else 0 := by
   classical
   rw [sum_ite_sub_vecMul_mem_C_Z,
     CSSCode.projector_mulVec_ofZ_mulVec _ T.magicState_mem_codeSpace]
@@ -303,23 +303,23 @@ theorem ketBra_projector_mulVec_ofZ [DecidableEq κ] (T : TriorthogonalMatrix κ
             rw [mulVec_mulVec, ← map_mul, ← GenPauli.ofZ_add]
         _ = _ := by rw [toMatrix_ofZ_mulVec_of_mem T hg T.magicState_mem_codeSpace]
     rw [key]
-  · rw [ite_eq_right hf, ite_eq_right fun h => hf h.1, ketBra_zero]
+  · rw [ite_eq_right hf, ite_eq_right fun h => hf h.1, pureProj_zero]
 
 /-- **The accepted state of the Bravyi–Haah subroutine** (arXiv:1209.2426v1, §4, eqs. `rho_out`,
 `p_out`): for a triorthogonal matrix and independent `Z` errors of rate `p` on the encoded magic
 state, `Π₀ ℰ^{⊗n}(|Ā⟩⟨Ā|) Π₀ = ∑_x p_out(x) Z̄^x |Ā⟩⟨Ā| Z̄^x`, with `Z̄^x = Z(x G₁)`. -/
 theorem projector_mul_zNoise_mul_projector [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι)
     (p : ℝ) :
-    T.toCSSCode.toStabCode.projector * zNoise p (ketBra T.magicState) *
+    T.toCSSCode.toStabCode.projector * zNoise p (pureProj T.magicState) *
         T.toCSSCode.toStabCode.projector =
       ∑ x, (T.pOut p x : ℂ) •
-        ketBra (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) := by
+        pureProj (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) := by
   classical
   have hP : (T.toCSSCode.toStabCode.projector)ᴴ = T.toCSSCode.toStabCode.projector := by
     rw [StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix]
   conv_lhs => arg 2; rw [← hP]
   rw [zNoise_ketBra, mul_sum_ketBra_mul]
-  simp_rw [ketBra_projector_mulVec_ofZ, Finset.smul_sum]
+  simp_rw [pureProj_projector_mulVec_ofZ, Finset.smul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [pOut, Complex.ofReal_sum, Finset.sum_smul, Finset.sum_filter]
@@ -336,11 +336,11 @@ theorem bravyiHaah_subroutine [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι
     ∃ G : CliffordCircuit ι, (∀ g ∈ G, g.IsSCZ) ∧ ∀ p : ℝ,
       T.toCSSCode.toStabCode.projector *
           ((CliffordCircuit.toMatrix G) *
-            zNoise p (ketBra (Clifford.transversalSignedT sgn *ᵥ T.gState)) *
+            zNoise p (pureProj (Clifford.transversalSignedT sgn *ᵥ T.gState)) *
             ((CliffordCircuit.toMatrix G))ᴴ) *
           T.toCSSCode.toStabCode.projector =
         ∑ x, (T.pOut p x : ℂ) •
-          ketBra (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) := by
+          pureProj (Pauli.toMatrix (Pauli.ofZ (x ᵥ* T.G₁)) *ᵥ T.magicState) := by
   obtain ⟨G, c, hG, hc, hU⟩ := T.exists_cliffordCircuit_mulVec_gState sgn
   obtain ⟨d, hd⟩ := CliffordCircuit.exists_toMatrix_eq_diagonal hG
   refine ⟨G, hG, fun p => ?_⟩
@@ -389,10 +389,10 @@ theorem bravyiHaah_subroutine_magicStateX [DecidableEq κ] (T : TriorthogonalMat
     ∃ G : CliffordCircuit ι, (∀ g ∈ G, g.IsSCZ) ∧ ∀ p : ℝ,
       T.toCSSCode.toStabCode.projector *
           ((CliffordCircuit.toMatrix G) *
-            zNoise p (ketBra (Clifford.transversalSignedT sgn *ᵥ T.gState)) *
+            zNoise p (pureProj (Clifford.transversalSignedT sgn *ᵥ T.gState)) *
             ((CliffordCircuit.toMatrix G))ᴴ) *
           T.toCSSCode.toStabCode.projector =
-        ∑ x, (T.pOut p x : ℂ) • ketBra (T.magicStateX x) := by
+        ∑ x, (T.pOut p x : ℂ) • pureProj (T.magicStateX x) := by
   obtain ⟨G, hG, h⟩ := T.bravyiHaah_subroutine sgn
   refine ⟨G, hG, fun p => ?_⟩
   rw [h p]
@@ -437,20 +437,20 @@ theorem piKron_twirlT_eq_sum_ketBra_any {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace 
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
     Matrix.piKron (fun _ : ι => twirlT ρ) =
       ∑ Φ : Finset ι, (faultWeight (fun _ => ε) Φ : ℂ) •
-        ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+        pureProj (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
           GateTeleportation.magicState (Clifford.transversalT ι)) := by
   rw [Distillation.piKron_twirlT_eq_sum hρ hε]
   refine Finset.sum_congr rfl fun Φ _ => ?_
-  have hzOn : Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) = Distillation.zOn Φ := by
+  have hzOn : Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) = Distillation.zOn Φ := by
     rw [FaceDistillation.toMatrix_eq_smul_piKron, Distillation.zOn]
     simp only [GenPauli.ofZ, AddChar.map_zero_eq_one, one_smul]
     congr 1
     funext q
     by_cases hq : q ∈ Φ
-    · simp [CSSCode.faultVec, hq, sigmaZ]
-    · simp [CSSCode.faultVec, hq, xzMat_zero_zero]
+    · simp [F2.indicator, hq, sigmaZ]
+    · simp [F2.indicator, hq, xzMat_zero_zero]
   rw [← hzOn, piKron_ketBra, ← magicState_transversalT,
-    ← mul_ketBra_mul_conjTranspose, conjTranspose_toMatrix_ofZ]
+    pureProj_mulVec_rect, conjTranspose_toMatrix_ofZ]
 
 omit [Fintype κ] [Fintype σ] in
 /-- **Fig. `Tgate` realizes `(ℰ ∘ 𝒯)^{⊗ n}`** (Bravyi–Haah, arXiv:1209.2426v1, §4, eq. `TE` and
@@ -462,12 +462,12 @@ theorem sum_teleportTKraus_twirlT_eq_zNoise (ψ : (ι → F2) → ℂ)
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
     ∑ b : ι → F2,
       teleportTKraus ψ b * Matrix.piKron (fun _ : ι => twirlT ρ) * (teleportTKraus ψ b)ᴴ =
-      zNoise ε (ketBra (Clifford.transversalT ι *ᵥ ψ)) := by
+      zNoise ε (pureProj (Clifford.transversalT ι *ᵥ ψ)) := by
   have hterm : ∀ b : ι → F2,
       teleportTKraus ψ b * Matrix.piKron (fun _ : ι => twirlT ρ) * (teleportTKraus ψ b)ᴴ =
         ∑ Φ : Finset ι, (faultWeight (fun _ => ε) Φ : ℂ) •
-          ketBra (teleportTKraus ψ b *ᵥ
-            (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+          pureProj (teleportTKraus ψ b *ᵥ
+            (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
               GateTeleportation.magicState (Clifford.transversalT ι))) := fun b => by
     rw [piKron_twirlT_eq_sum_ketBra_any hρ hε, mul_sum_ketBra_mul]
   simp_rw [hterm]
@@ -475,18 +475,18 @@ theorem sum_teleportTKraus_twirlT_eq_zNoise (ψ : (ι → F2) → ℂ)
   refine Finset.sum_congr rfl fun Φ _ => ?_
   rw [← Finset.smul_sum]
   congr 1
-  calc ∑ b : ι → F2, ketBra (teleportTKraus ψ b *ᵥ
-          (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+  calc ∑ b : ι → F2, pureProj (teleportTKraus ψ b *ᵥ
+          (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
             GateTeleportation.magicState (Clifford.transversalT ι)))
       = ∑ b : ι → F2, (telNorm ι * star (telNorm ι)) •
-          ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+          pureProj (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
             (Clifford.transversalT ι *ᵥ ψ)) := by
         refine Finset.sum_congr rfl fun b _ => ?_
-        rw [teleportTKraus_mulVec_ofZ, ketBra_smul, neg_one_pow_mul_star]
+        rw [teleportTKraus_mulVec_ofZ, pureProj_smul, neg_one_pow_mul_star]
     _ = (∑ _b : ι → F2, telNorm ι * star (telNorm ι)) •
-          ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+          pureProj (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
             (Clifford.transversalT ι *ᵥ ψ)) := Finset.sum_smul.symm
-    _ = ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+    _ = pureProj (Pauli.toMatrix (Pauli.ofZ (F2.indicator Φ)) *ᵥ
           (Clifford.transversalT ι *ᵥ ψ)) := by
         rw [sum_telNorm_mul_star, one_smul]
 
@@ -507,7 +507,7 @@ theorem bravyiHaah_subroutine_magicStateX_of_twirlT [DecidableEq κ]
             Matrix.piKron (fun _ : ι => twirlT ρ) *
             (T.toCSSCode.toStabCode.projector * CliffordCircuit.toMatrix G *
               teleportTKraus T.gState b)ᴴ =
-          ∑ x, (T.pOut ε x : ℂ) • ketBra (T.magicStateX x) := by
+          ∑ x, (T.pOut ε x : ℂ) • pureProj (T.magicStateX x) := by
   obtain ⟨G, hG, hsub⟩ := T.bravyiHaah_subroutine_magicStateX (fun _ => true)
   refine ⟨G, hG, fun {ρ} hρ {ε} hε => ?_⟩
   have hfactor : ∀ b : ι → F2,

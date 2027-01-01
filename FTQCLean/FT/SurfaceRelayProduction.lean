@@ -61,7 +61,7 @@ theorem storage_trace (D : Panel m) (a : Fin k → Addr) :
 structure Aligned (D : Panel m) : Prop where
   active : Trace (ports D) Timing.schedule (round D)
   distinct : (Timing.schedule.map Prod.fst).Nodup
-  loads : Timing.schedule.filterMap Prod.snd = (univ : Finset Label).toList.reverse
+  loads : Timing.schedule.filterMap Prod.snd = (univ : Finset QRM15Point).toList.reverse
   atLoad : ∀ u, ∃ l r : List Timing.Slot,
     Timing.schedule = l ++ (Timing.loadPort u, some u) :: r ∧
     l.length + 1 = (Timing.waiting u).length ∧ (Timing.waiting u).Nodup ∧
@@ -80,7 +80,7 @@ inductive Production (K : ℕ) : ℕ → Draw (Packet (K + 1)) → Prop
       (grown : Growth (k := K) t (Stages.grow K s.path)) :
       Production K (6 + t) s.draw
   | parallel {t : ℕ} (D : Retry → Panel (K + 1))
-      (C : Retry → Label → Draw (Packet (K + 1)))
+      (C : Retry → QRM15Point → Draw (Packet (K + 1)))
       (kids : ∀ c u, Production K t (C c u)) (plans : ∀ c, Aligned (D c)) :
       Production K (t + Timing.schedule.length) (retry D C)
 

@@ -53,10 +53,10 @@ private theorem pair_lifted (a b : Fin 3) (x y : ℝ)
 omit [Fintype β] [DecidableEq β] in
 private theorem erased {a b : Fin 3} (hab : a ≠ b)
     (A : Matrix (Fin 2 × β) (Fin 2 × β) ℂ) :
-    tensorMapId (pair a b 0 0) A = siteMixed 2 ⊗ₖ partialTraceLeft A := by
+    tensorMapId (pair a b 0 0) A = Matrix.maximallyMixedOn (dA := 2) ⊗ₖ partialTraceLeft A := by
   ext ⟨i, r⟩ ⟨j, s⟩
   rw [tensorMapId_apply, pair_erase hab]
-  simp only [siteMixed, Matrix.smul_apply, kroneckerMap_apply, partialTraceLeft_apply,
+  simp only [Matrix.maximallyMixedOn, Matrix.smul_apply, kroneckerMap_apply, partialTraceLeft_apply,
     trace, Matrix.diag, bipartiteSlice_apply, smul_eq_mul]
   push_cast
   ring
@@ -96,9 +96,12 @@ theorem one {a b : Fin 3} (hab : a ≠ b) {x y v : ℝ} (hx : 0 ≤ x) (hy : 0 �
   have hc : L.Pairwise fun p q ↦ Compatible p.1 q.1 := by
     simp [L, axis_compatible hab]
   have h := train_contraction hb hv hc ha ta
-  have ht := vonNeumannEntropy_kronecker (posSemidef_siteMixed (d := 2)) ha.partialTraceLeft
-    trace_siteMixed (by rw [trace_partialTraceLeft, ta])
-  rw [← stateEntropy_eq, ← stateEntropy_eq, ← stateEntropy_eq, stateEntropy_siteMixed] at ht
+  have ht := vonNeumannEntropy_kronecker (Matrix.maximallyMixedOn_posSemidef
+      (dA := 2)) ha.partialTraceLeft
+    Matrix.maximallyMixedOn_trace (by rw [trace_partialTraceLeft, ta])
+  have hm : stateEntropy (Matrix.maximallyMixedOn (dA := 2)) = Real.log (2 : ℕ) :=
+    stateEntropy_maximallyMixed (d := 2)
+  rw [← stateEntropy_eq, ← stateEntropy_eq, ← stateEntropy_eq, hm] at ht
   change v ^ 2 * stateEntropy A + (1 - v ^ 2) *
     stateEntropy (pulse (axis γ b) 0 (pulse (axis γ a) 0 A)) ≤
       stateEntropy (pulse (axis γ b) y (pulse (axis γ a) x A)) at h

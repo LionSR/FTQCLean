@@ -27,7 +27,7 @@ variable {Ω : Type} [Fintype Ω] {m b k : ℕ} {p : ℝ} (s : Fin k → Source 
     (μ : Ω → ℝ)
 
 def Local (p : ℝ) : Prop :=
-  ∀ i, IsLocalStochastic (pathLaw (s i).path μ) (fun _ => p)
+  ∀ i, IsLocalStochastic (fiberWeight (s i).path μ) (fun _ => p)
 
 theorem upper (dist : IsProbDist μ) (hp : 0 ≤ p) (h : p ≤ rate)
     (locality : Local s μ p) (hb : 1 ≤ b) :

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.FiniteWeight
 import FTQCLean.FT.SurfaceBellRoutes
 
 /-!
@@ -290,24 +291,22 @@ variable {n m T : ℕ}
 
 namespace LastPulse
 
-noncomputable def weight (p : ℝ) (b : Bool) : ℝ := if b then p else 1 - p
-
 def path {A : Type} (l : A) (b : Bool) : Finset A := if b then {l} else ∅
 
 theorem coin {A : Type} [Fintype A] [DecidableEq A] (l : A)
     {p : ℝ} (hp : 0 ≤ p) (high : p ≤ 1) :
-    IsLocalStochastic (pathLaw (path l) (weight p)) (fun _ => p) where
-  nonneg s := sum_nonneg fun b _ => by cases b <;> simp [weight, hp, sub_nonneg.mpr high]
+    IsLocalStochastic (fiberWeight (path l) (bernoulliWeight p)) (fun _ => p) where
+  nonneg s := sum_nonneg fun b _ => by cases b <;> simp [bernoulliWeight, hp, sub_nonneg.mpr high]
   sum_eq_one := by
-    have k := sum_pathLaw_filter (path l) (weight p) (fun _ => True)
-    simpa [Fintype.sum_bool, weight] using k
+    have k := sum_fiberWeight_filter (path l) (bernoulliWeight p) (fun _ => True)
+    simpa [Fintype.sum_bool, bernoulliWeight] using k
   sum_superset_le s := by
-    rw [sum_pathLaw_filter, Finset.sum_filter, Fintype.sum_bool]
+    rw [sum_fiberWeight_filter, Finset.sum_filter, Fintype.sum_bool]
     by_cases hs : s ⊆ {l}
     · rcases subset_singleton_iff.mp hs with rfl | rfl <;>
-        simp [path, weight]
+        simp [path, bernoulliWeight]
     · have ne : s ≠ ∅ := fun he => hs (he ▸ empty_subset _)
-      simpa [path, weight, ne, hs] using
+      simpa [path, bernoulliWeight, ne, hs] using
         (show 0 ≤ p ^ s.card by positivity)
 
 variable {X R : Type} [DecidableEq R] [DecidableEq X]

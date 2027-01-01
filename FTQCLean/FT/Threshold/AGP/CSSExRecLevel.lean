@@ -59,9 +59,9 @@ variable {Out : Type} {C : CSSTower.Circuit Out}
 
 /-- The point mass determines its point. -/
 theorem eq_of_dirac_eq {α : Type*} [DecidableEq α] {o o' : α}
-    (h : PostSelect.dirac o = PostSelect.dirac o') : o = o' := by
+    (h : pointDistOn o = pointDistOn o') : o = o' := by
   have e := congrFun h o
-  simp only [PostSelect.dirac, ↓reduceIte] at e
+  simp only [pointDistOn, ↓reduceIte] at e
   split_ifs at e with h'
   · exact h'
   · exact absurd e one_ne_zero
@@ -173,8 +173,8 @@ noncomputable def levelReductionFT (M : ℕ) : LevelReduction (ftLaw C M) (CSSTo
     obtain ⟨r', hr'⟩ := ((psft hMD hPI hMF).levelReduction (M + 1)).sim (Φ := Φ) φ
     set ψ : Site C.prog → Fault :=
       PSWiring.Acc.pull φ.val ((accS C.prog C.basis fun _ => true).used φ.val) with hψ
-    change PostSelect.dirac (fun l => C.isMeasAt l && r'.val.2 l) =
-      PostSelect.dirac (fun l => C.isMeasAt l && psDecR C ψ l) at hr'
+    change pointDistOn (fun l => C.isMeasAt l && r'.val.2 l) =
+      pointDistOn (fun l => C.isMeasAt l && psDecR C ψ l) at hr'
     have e := eq_of_dirac_eq hr'
     obtain ⟨G, hG0, hG⟩ := exists_fault_of_real r'
     refine ⟨⟨G, hG0⟩, ?_⟩

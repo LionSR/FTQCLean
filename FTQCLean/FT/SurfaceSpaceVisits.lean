@@ -17,6 +17,8 @@ open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
 
 namespace LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
 
+open Relay (Supplies)
+
 open Logical Initialization
 open Memory.Extraction (Stamp)
 open Relay.Ledger (restrict)
@@ -56,7 +58,7 @@ inductive Visits (D : Clock.Active m) (p : Supplies m) :
   | act (i : ActiveAddr) (a : Act 6) (h : Device.Clifford a) (t) :
       Visits D p [(i, none)] (Timed.act (D i) a) t [some a]
   | load {A : Type} {l : List Timing.Slot} {M : Run 6 m A} {a : List (Step 6)}
-      (i : ActiveAddr) (u : Label) (t : (inject (D i) (p u) M).Tape)
+      (i : ActiveAddr) (u : QRM15Point) (t : (inject (D i) (p u) M).Tape)
       (h : Visits D p l M t.2.2 a) :
       Visits D p ((i, some u) :: l) (inject (D i) (p u) M) t (some (.read 0 .t) :: a)
   | bind {A B : Type} {l r : List Timing.Slot} {M : Run 6 m A} {N : A → Run 6 m B}

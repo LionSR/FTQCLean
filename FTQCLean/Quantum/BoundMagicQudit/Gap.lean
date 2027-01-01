@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import QICLean.Analysis.Norm.MatrixToEuclidean
 import FTQCLean.Quantum.BoundMagicQudit.Main
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Positive
@@ -213,12 +214,6 @@ theorem dot_eq_inner (a b : n → ℂ) :
 theorem norm_toLp_sq (x : n → ℂ) : ‖WithLp.toLp 2 x‖ ^ 2 = (star x ⬝ᵥ x).re := by
   rw [dot_eq_inner, ← inner_self_eq_norm_sq (𝕜 := ℂ)]; rfl
 
-theorem norm_toLp_of_unit {x : n → ℂ} (hx : star x ⬝ᵥ x = 1) : ‖WithLp.toLp 2 x‖ = 1 := by
-  have h := norm_toLp_sq x
-  rw [hx, Complex.one_re] at h
-  have h0 := norm_nonneg (WithLp.toLp 2 x)
-  nlinarith
-
 theorem fidelity_vecMulVec (φ x : n → ℂ) :
     star φ ⬝ᵥ vecMulVec x (star x) *ᵥ φ = ((‖star φ ⬝ᵥ x‖ ^ 2 : ℝ) : ℂ) := by
   have h : star φ ⬝ᵥ vecMulVec x (star x) *ᵥ φ = (star φ ⬝ᵥ x) * star (star φ ⬝ᵥ x) := by
@@ -242,7 +237,7 @@ theorem re_fidelity_le_of_mem_pptOutputs {s₀ t₀ : ι → ZMod d} (hst : s₀
   obtain ⟨m, x, hx⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.1 hω.1
   set φ : Lab d ι → (ι → ZMod d) → ℂ := fun v => (weyl v)ᴴ *ᵥ ψ
   have hφ1 : ∀ v, ‖WithLp.toLp 2 (φ v)‖ = 1 := fun v =>
-    norm_toLp_of_unit (unit_conjTranspose_weyl_mulVec v hψ)
+    EuclideanSpace.norm_toLp_eq_one_of_star_dotProduct (unit_conjTranspose_weyl_mulVec v hψ)
   have hpair : ∀ v w, v ≠ w → ‖star (φ v) ⬝ᵥ φ w‖ ≤ μ := by
     intro v w hvw
     have e : star (φ v) ⬝ᵥ φ w = chi (-((v.2 - w.2) ⬝ᵥ w.1)) * (star ψ ⬝ᵥ weyl (v - w) *ᵥ ψ) := by
@@ -313,9 +308,9 @@ theorem exists_overlap_lt_one {ψ : (ι → ZMod d) → ℂ} (hψ : star ψ ⬝�
     ∃ μ : ℝ, μ < 1 ∧ ∀ u : Lab d ι, u ≠ 0 → ‖star ψ ⬝ᵥ weyl u *ᵥ ψ‖ ≤ μ := by
   have hlt : ∀ u : Lab d ι, u ≠ 0 → ‖star ψ ⬝ᵥ weyl u *ᵥ ψ‖ < 1 := by
     intro u hu
-    have hψ1 := norm_toLp_of_unit hψ
+    have hψ1 := EuclideanSpace.norm_toLp_eq_one_of_star_dotProduct hψ
     have hW1 : ‖WithLp.toLp 2 (weyl u *ᵥ ψ)‖ = 1 := by
-      apply norm_toLp_of_unit
+      apply EuclideanSpace.norm_toLp_eq_one_of_star_dotProduct
       rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, conjTranspose_mul_weyl, one_mulVec,
         hψ]
     have hle := norm_inner_le_norm (𝕜 := ℂ) (WithLp.toLp 2 ψ) (WithLp.toLp 2 (weyl u *ᵥ ψ))

@@ -103,9 +103,9 @@ theorem laneMat_mulVec_laneProd (k : Kind) (b : μ → F2) (φ : μ → (Fin k.a
     (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat (b a) (fun j => x j a) z * φ a z
 
 /-- The squared norm of a product vector is the product of the squared norms. -/
-theorem nsq_laneProd {n : ℕ} (φ : μ → (Fin n → F2) → ℂ) :
-    nsq (laneProd φ) = ∏ a, nsq (φ a) := by
-  simp only [nsq, laneProd, map_prod]
+theorem vecNormSq_laneProd {n : ℕ} (φ : μ → (Fin n → F2) → ℂ) :
+    vecNormSq (laneProd φ) = ∏ a, vecNormSq (φ a) := by
+  simp only [vecNormSq, laneProd, map_prod]
   exact sum_prod_lanes fun a z => Complex.normSq (φ a z)
 
 /-- The vector `|0…0⟩` is the product of the vectors `|0…0⟩` of the logical qubits. -/
@@ -163,12 +163,12 @@ theorem exists_laneMat_eigen {k : Kind} (hk : k.IsMeas) (b : μ → F2) :
 
 /-- **The operation of a kind that does not measure, on every logical qubit, keeps the squared
 norm of `|0…0⟩`.** -/
-theorem nsq_laneMat_zero_single {k : Kind} (hk : ¬k.IsMeas) :
-    nsq (k.laneMat (0 : μ → F2) *ᵥ (Pi.single 0 1 : (Fin k.arity → μ → F2) → ℂ)) = 1 := by
-  rw [← laneProd_single_zero, laneMat_mulVec_laneProd, nsq_laneProd]
+theorem vecNormSq_laneMat_zero_single {k : Kind} (hk : ¬k.IsMeas) :
+    vecNormSq (k.laneMat (0 : μ → F2) *ᵥ (Pi.single 0 1 : (Fin k.arity → μ → F2) → ℂ)) = 1 := by
+  rw [← laneProd_single_zero, laneMat_mulVec_laneProd, vecNormSq_laneProd]
   refine prod_eq_one fun a _ => ?_
-  rw [Pi.zero_apply, nsq_mulVec_of_isometry _ (Tableau.locMat_zero_isometry hk),
-    nsq_single_one]
+  rw [Pi.zero_apply, vecNormSq_mulVec_of_isometry (Tableau.locMat_zero_isometry hk),
+    vecNormSq_single_one]
 
 end Kind
 
@@ -271,9 +271,9 @@ theorem vanishOff_regEncLoc {P S A : Type} [Fintype P] [DecidableEq P] [Fintype 
   simp
 
 /-- The local register encoder of isometric block encoders keeps squared norms. -/
-theorem nsq_regEncG_mulVec (ω : Fin n → Matrix (B → F2) Λ ℂ) (hω : ∀ j, (ω j)ᴴ * ω j = 1)
-    (φ : (Fin n → Λ) → ℂ) : nsq (regEncG (Anc := Anc) ω *ᵥ φ) = nsq φ :=
-  nsq_regEnc (Anc := Anc) ω φ fun q => by rw [hω, ManyBody.placeAt_one, one_mulVec]
+theorem vecNormSq_regEncG_mulVec (ω : Fin n → Matrix (B → F2) Λ ℂ) (hω : ∀ j, (ω j)ᴴ * ω j = 1)
+    (φ : (Fin n → Λ) → ℂ) : vecNormSq (regEncG (Anc := Anc) ω *ᵥ φ) = vecNormSq φ :=
+  vecNormSq_regEnc (Anc := Anc) ω φ fun q => by rw [hω, ManyBody.placeAt_one, one_mulVec]
 
 end Noiseless
 
@@ -613,14 +613,15 @@ theorem prep_spec (k : Kind) (hp : k.IsPrep) (fin) (t) :
   rw [gOut, ite_eq_left hp]
   exact T.prep_cert k hp t ht
 
-theorem nsq_enc_mulVec (k : Kind) (fs : Fin k.arity → Symp G.toGadgets.B F2)
+theorem vecNormSq_enc_mulVec (k : Kind) (fs : Fin k.arity → Symp G.toGadgets.B F2)
     (φ : (Fin k.arity → μ → F2) → ℂ) :
-    nsq (regEncLoc (G.toGadgets.gateBlk k) Sum.inr (fun j => T.enc (fs j)) *ᵥ φ) = nsq φ :=
-  nsq_regEncG_mulVec (Anc := G.toGadgets.GAnc) _ (fun _ => T.enc_isometry _) φ
+    vecNormSq (regEncLoc (G.toGadgets.gateBlk k) Sum.inr (fun j => T.enc (fs j)) *ᵥ φ)
+        = vecNormSq φ :=
+  vecNormSq_regEncG_mulVec (Anc := G.toGadgets.GAnc) _ (fun _ => T.enc_isometry _) φ
 
-theorem nsq_eIn_mulVec (f : Symp G.toGadgets.B F2) (ψ : (Unit → μ → F2) → ℂ) :
-    nsq (T.eIn f *ᵥ ψ) = nsq (T.eIn 0 *ᵥ ψ) := by
-  rw [T.eIn_frame f, ← mulVec_mulVec, nsq_toMatrix_mulVec]
+theorem vecNormSq_eIn_mulVec (f : Symp G.toGadgets.B F2) (ψ : (Unit → μ → F2) → ℂ) :
+    vecNormSq (T.eIn f *ᵥ ψ) = vecNormSq (T.eIn 0 *ᵥ ψ) := by
+  rw [T.eIn_frame f, ← mulVec_mulVec, Pauli.vecNormSq_toMatrix_mulVec]
 
 /-- A branch operator that does not annihilate a framed input does not annihilate it with its
 logical columns read as reference qubits. -/
@@ -639,34 +640,35 @@ include hF
 
 /-- The junk states of a gate fragment that does not measure have total squared norm `1`. -/
 theorem sum_gateJunk (k : Kind) (hm : ¬k.IsMeas) (fin : Symp (Fin k.arity × G.toGadgets.B) F2) :
-    ∑ t, nsq (T.gateJunk k fin t) = 1 := by
-  have hU := Kind.nsq_laneMat_zero_single (μ := μ) hm
+    ∑ t, vecNormSq (T.gateJunk k fin t) = 1 := by
+  have hU := Kind.vecNormSq_laneMat_zero_single (μ := μ) hm
   by_cases hp : k.IsPrep
   · have hE := G.rFresh_mulVec_single k
-    refine sum_nsq_eq_one_of_junk (G.toGadgets.gate k) _ (G.rFresh k) _ (T.gOut k 0)
+    refine sum_vecNormSq_eq_one_of_junk (G.toGadgets.gate k) _ (G.rFresh k) _ (T.gOut k 0)
       (T.prep_spec k hp fin) (Pi.single 0 1) (fun t => ?_) (fun t => ?_) ?_
     · simp only [gOut, hp, ↓reduceIte]
       rw [← mulVec_mulVec]
       exact vanishOff_regEncLoc _ _ _
     · simp only [gOut, hp, ↓reduceIte]
-      rw [← mulVec_mulVec, ← mulVec_mulVec, placeAt_regFreshProj_mulVec_vac, T.nsq_enc_mulVec,
-        hU, hE, nsq_single_one]
-    · rw [hE, nsq_single_one]
+      rw [← mulVec_mulVec, ← mulVec_mulVec, placeAt_regFreshProj_mulVec_vac, T.vecNormSq_enc_mulVec,
+        hU, hE, vecNormSq_single_one]
+    · rw [hE, vecNormSq_single_one]
       exact one_ne_zero
-  · refine sum_nsq_eq_one_of_junk (G.toGadgets.gate k) _ (T.gIn k fin) _ (T.gOut k fin)
+  · refine sum_vecNormSq_eq_one_of_junk (G.toGadgets.gate k) _ (T.gIn k fin) _ (T.gOut k fin)
       (T.gate_spec hF k hp hm fin) (Pi.single 0 1) (fun t => ?_) (fun t => ?_) ?_
     · simp only [gOut, hp, ↓reduceIte]
       rw [← mulVec_mulVec]
       exact vanishOff_regEncLoc _ _ _
     · simp only [gOut, hp, ↓reduceIte]
-      rw [← mulVec_mulVec, T.nsq_enc_mulVec, hU, gIn, T.nsq_enc_mulVec, nsq_single_one]
-    · rw [gIn, T.nsq_enc_mulVec, nsq_single_one]
+      rw [← mulVec_mulVec, T.vecNormSq_enc_mulVec, hU, gIn, T.vecNormSq_enc_mulVec,
+          vecNormSq_single_one]
+    · rw [gIn, T.vecNormSq_enc_mulVec, vecNormSq_single_one]
       exact one_ne_zero
 
 /-- The junk states of the records of a measurement read off as `b` on the logical qubits have
 total squared norm `1`. -/
 theorem sum_measJunk (k : Kind) (hm : k.IsMeas) (fin : Symp (Fin k.arity × G.toGadgets.B) F2)
-    (b : μ → F2) : ∑ t with G.lread k fin t = b, nsq (T.measJunk k fin t) = 1 := by
+    (b : μ → F2) : ∑ t with G.lread k fin t = b, vecNormSq (T.measJunk k fin t) = 1 := by
   obtain ⟨ψ, hψ0, hψb, hψb'⟩ := Kind.exists_laneMat_eigen hm b
   have hv : ∀ t, VanishOff (univ.map (Function.Embedding.refl _)) (T.mOut k fin t *ᵥ ψ) := by
     intro t y hy q _
@@ -681,24 +683,25 @@ theorem sum_measJunk (k : Kind) (hm : k.IsMeas) (fin : Symp (Fin k.arity × G.to
       exact congrFun hj c
     · by_contra hya
       exact ha (ite_eq_right_iff.2 fun h => absurd (h a) hya)
-  have hW : ∀ t, nsq (T.mOut k fin t *ᵥ ψ) = if G.lread k fin t = b then nsq ψ else 0 := by
+  have hW : ∀ t, vecNormSq (T.mOut k fin t *ᵥ ψ) = if G.lread k fin t
+      = b then vecNormSq ψ else 0 := by
     intro t
     rw [mOut, ← mulVec_mulVec]
     by_cases hr : G.lread k fin t = b
     · rw [ite_eq_left hr, hr, hψb]
-      refine nsq_regEnc (Anc := G.toGadgets.GAnc) _ ψ fun q => ?_
+      refine vecNormSq_regEnc (Anc := G.toGadgets.GAnc) _ ψ fun q => ?_
       have h := congrArg (· *ᵥ ψ) (T.measEnc_proj k hm b q)
       simp only [← mulVec_mulVec, hψb] at h
       exact h
-    · rw [ite_eq_right hr, hψb' _ hr, mulVec_zero, nsq_zero]
-  have h1 := sum_nsq_junk_mul (G.toGadgets.gate k) (Function.Embedding.refl _) (T.gIn k fin)
+    · rw [ite_eq_right hr, hψb' _ hr, mulVec_zero, vecNormSq_zero]
+  have h1 := sum_vecNormSq_junk_mul (G.toGadgets.gate k) (Function.Embedding.refl _) (T.gIn k fin)
     (T.measJunk k fin) (T.mOut k fin) (T.meas_spec hF k hm fin) ψ hv
   simp only [hW, mul_ite, mul_zero] at h1
-  rw [← Finset.sum_filter, ← Finset.sum_mul, gIn, T.nsq_enc_mulVec] at h1
-  exact (mul_eq_right₀ (nsq_ne_zero hψ0)).1 h1
+  rw [← Finset.sum_filter, ← Finset.sum_mul, gIn, T.vecNormSq_enc_mulVec] at h1
+  exact (mul_eq_right₀ (vecNormSq_pos hψ0).ne').1 h1
 
 /-- The junk states of error correction have total squared norm `1`. -/
-theorem sum_ecJunk (f : Symp G.toGadgets.B F2) : ∑ t, nsq (T.ecJunk f t) = 1 := by
+theorem sum_ecJunk (f : Symp G.toGadgets.B F2) : ∑ t, vecNormSq (T.ecJunk f t) = 1 := by
   obtain ⟨y, w, hyw⟩ : ∃ y w, T.enc 0 y w ≠ 0 := by
     by_contra h
     push Not at h
@@ -706,13 +709,13 @@ theorem sum_ecJunk (f : Symp G.toGadgets.B F2) : ∑ t, nsq (T.ecJunk f t) = 1 :
     rw [show T.enc 0 = 0 from Matrix.ext h, Matrix.mul_zero] at h1
     exact zero_ne_one h1
   set ψ : (Unit → μ → F2) → ℂ := Pi.single (fun _ => w) 1
-  have hne : nsq (T.eIn 0 *ᵥ ψ) ≠ 0 := by
-    refine nsq_ne_zero fun h => hyw ?_
+  have hne : vecNormSq (T.eIn 0 *ᵥ ψ) ≠ 0 := by
+    refine (vecNormSq_pos fun h => hyw ?_).ne'
     have h' := congrFun h (Sum.elim y 0)
     simpa [ψ, mulVec_single_one, eIn, regEncLoc, Gadgets.ecBlk] using h'
-  refine sum_nsq_eq_one_of_junk G.toGadgets.ec _ (T.eIn f) _ _ (T.ec_spec hF f) ψ
-    (fun t => vanishOff_regEncLoc _ _ _) (fun t => ?_) (by rwa [T.nsq_eIn_mulVec])
-  exact (T.nsq_eIn_mulVec _ ψ).trans (T.nsq_eIn_mulVec f ψ).symm
+  refine sum_vecNormSq_eq_one_of_junk G.toGadgets.ec _ (T.eIn f) _ _ (T.ec_spec hF f) ψ
+    (fun t => vanishOff_regEncLoc _ _ _) (fun t => ?_) (by rwa [T.vecNormSq_eIn_mulVec])
+  exact (T.vecNormSq_eIn_mulVec _ ψ).trans (T.vecNormSq_eIn_mulVec f ψ).symm
 
 /-- **The register gadgets are logical** (the register form of
 `Gadgets.TableauCert0.isLogical`; Aliferis–Gottesman–Preskill, §3, for the gadgets of

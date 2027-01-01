@@ -71,22 +71,23 @@ def statistic (x : A → ℝ) {n : ℕ} (s : Fin n → A) : ℝ :=
 
 omit [Fintype A] in
 theorem word_nonneg (hw : ∀ a, 0 ≤ w a) {n : ℕ} (s : Fin n → A) :
-    0 ≤ weight w s := prod_nonneg fun _ _ => hw _
+    0 ≤ DiscreteEntropy.iid w s := prod_nonneg fun _ _ => hw _
 
 def sample (hw : ∀ a, 0 ≤ w a) (ht : ∑ a, w a = 1) (x : A → ℝ) (n : ℕ) :
     ProbabilityMeasure ℝ :=
-  ⟨atomic (weight w) (statistic x),probability (word_nonneg hw) (sum_weight ht n) _⟩
+  ⟨atomic (DiscreteEntropy.iid w) (statistic x),probability (word_nonneg hw)
+      (DiscreteEntropy.sum_iid (M := Fin n) ht) _⟩
 
 theorem product_char (hw : ∀ a, 0 ≤ w a) (ht : ∑ a, w a = 1) (x : A → ℝ)
     (n : ℕ) (t : ℝ) :
     charFun (sample hw ht x n : Measure ℝ) t =
       charFun (atomic w x) ((√(n : ℝ))⁻¹ * t) ^ n := by
-  change charFun (atomic (weight w) (@statistic A x n)) t = _
+  change charFun (atomic (DiscreteEntropy.iid w) (@statistic A x n)) t = _
   rw [char (word_nonneg hw),char hw,
     show ∀ z : ℂ, z ^ n = ∏ _ : Fin n, z by simp]
   rw [Fintype.prod_sum]
   refine sum_congr rfl fun s _ => ?_
-  rw [prod_mul_distrib,← Complex.exp_sum,weight,Complex.ofReal_prod]
+  rw [prod_mul_distrib,← Complex.exp_sum,DiscreteEntropy.iid,Complex.ofReal_prod]
   congr 2
   rw [statistic,← sum_mul,← Complex.ofReal_sum,← sum_mul]
   push_cast

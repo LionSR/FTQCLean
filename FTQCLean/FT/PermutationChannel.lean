@@ -38,7 +38,7 @@ structure Execution (D : Design C J K V r) (T : ℕ) (L R : Type) where
   mark : L → Site J K Q V r T
   read : R → Record J K V r T
   last : R → J ⊕ K → F2
-  op : Finset L → R → Op Q
+  op : Finset L → R → QubitOp Q
   valid : ∀ F y, op F y ∈ D.responses (read y) (last y) (F.image mark)
 
 namespace Execution
@@ -151,7 +151,7 @@ theorem evolve_bound {X : Type} [Fintype X] [DecidableEq X] (U : Fin T → Y →
     simp only [Fin.consEquiv_apply, evolve_succ, Fin.cons_zero, Fin.cons_succ, ← mulVec_mulVec]
     exact (sum (fun y => ih (fun t => U t.succ) (fun t => h t.succ) (U 0 y *ᵥ v))).trans (h 0 v)
 
-theorem reference (U : Y → Op Q)
+theorem reference (U : Y → QubitOp Q)
     (h : ∀ v, MassBound p (mass fun y => U y *ᵥ v) (star v ⬝ᵥ v))
     (ψ : (Q → F2) × A → ℂ) :
     MassBound p (mass fun y => act (U y) ψ) (star ψ ⬝ᵥ ψ) := by
@@ -170,7 +170,7 @@ structure Process (D : Design C J K V r) (T : ℕ) (L Y : Type) [Fintype L] [Dec
     [Fintype Y] (η : ℝ) where
   mark : L → Site J K Q V r T
   read : Y → Record J K V r T
-  branch : (L → Mode) → Y → Op Q
+  branch : (L → Mode) → Y → QubitOp Q
   split : ∀ y, Expands (fun a => branch a y) η
   probability : ∀ a v, MassBound (a = fun _ => .actual)
     (AmplitudeMasks.mass fun y => branch a y *ᵥ v) (star v ⬝ᵥ v)
@@ -232,7 +232,7 @@ theorem series_bound {X : Type} [Fintype X] [DecidableEq X]
 round. A persistent environment is handled by `ofMemory`. -/
 def ofRounds (mark : Fin T × L → Site J K Q V r T)
     (read : (Fin T → Y) → Record J K V r T)
-    (row : Fin T → (L → Mode) → Y → Op Q)
+    (row : Fin T → (L → Mode) → Y → QubitOp Q)
     (hs : ∀ t y, Expands (fun a => row t a y) η)
     (hp : ∀ t a v, MassBound (a = fun _ => .actual)
       (mass fun y => row t a y *ᵥ v) (star v ⬝ᵥ v))
@@ -251,7 +251,7 @@ abbrev Outcome (J K Y : Type) := Y × (J ⊕ K → F2)
 variable (P : Process D T L Y η)
 
 /-- Actual data evolution in a mixed substitution experiment. -/
-def corrected (a : L → Mode) (y : Outcome J K Y) : Op Q :=
+def corrected (a : L → Mode) (y : Outcome J K Y) : QubitOp Q :=
   D.recovery (P.read y.1) y.2 * P.branch a y.1
 
 def vectors (ψ : (Q → F2) × A → ℂ) (a : L → Mode) (y : Outcome J K Y) :=

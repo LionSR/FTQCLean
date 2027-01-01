@@ -172,7 +172,7 @@ theorem Additive.not_fails_add {M : StreamMachine (Site D L) F2 B SiteAdj}
 /-- An additive machine fails for the errors along a line around the torus. -/
 theorem Additive.fails_line {M : StreamMachine (Site D L) F2 B SiteAdj}
     {read : ℕ → Site D L → B → Fin D → F2} (h : Additive M read) (i : Fin D) (T ℓ : ℕ) :
-    MachineFails M read T ℓ (chi (halfChain D L T L i)) := by
+    MachineFails M read T ℓ (F2.indicator (halfChain D L T L i)) := by
   -- the line has no syndrome
   have hcl : relBd ends noOpen (chain D L L i) = 0 := by
     funext x
@@ -184,7 +184,7 @@ theorem Additive.fails_line {M : StreamMachine (Site D L) F2 B SiteAdj}
           ∀ k, k ≠ j → x k = 0 := forall₂_congr fun k hk => by simp [hk]
       simp only [chain, h3, ZMod.val_lt, and_true, F2.add_self]
     · simp [chain, hj]
-  have hout : outcome (chi (halfChain D L T L i)) = 0 := by
+  have hout : outcome (F2.indicator (halfChain D L T L i)) = 0 := by
     funext t x
     rw [outcome_halfChain le_rfl, hcl]
     simp
@@ -196,8 +196,8 @@ theorem Additive.fails_line {M : StreamMachine (Site D L) F2 B SiteAdj}
     have h1 := h.read t x 0 0
     rw [add_zero] at h1
     exact left_eq_add.1 h1
-  have htotal : (fun e : Site D L × Fin D => accum (chi (halfChain D L T L i)) T e +
-      ∑ t ∈ range (T + 1 + ℓ), read t e.1 (M.run (outcome (chi (halfChain D L T L i)))
+  have htotal : (fun e : Site D L × Fin D => accum (F2.indicator (halfChain D L T L i)) T e +
+      ∑ t ∈ range (T + 1 + ℓ), read t e.1 (M.run (outcome (F2.indicator (halfChain D L T L i)))
         (t + 1) e.1) e.2) = chain D L L i := by
     funext e
     rw [hout, accum_halfChain le_rfl]
@@ -220,22 +220,22 @@ theorem Additive.fails_line {M : StreamMachine (Site D L) F2 B SiteAdj}
 /-- An additive machine fails for some single fault. -/
 theorem Additive.exists_fails_single {M : StreamMachine (Site D L) F2 B SiteAdj}
     {read : ℕ → Site D L → B → Fin D → F2} (h : Additive M read) (hD : 0 < D) (T ℓ : ℕ) :
-    ∃ f : Fault D L T, MachineFails M read T ℓ (chi {f}) := by
+    ∃ f : Fault D L T, MachineFails M read T ℓ (F2.indicator {f}) := by
   classical
   by_contra hno
   push Not at hno
-  have key : ∀ Φ : Finset (Fault D L T), ¬ MachineFails M read T ℓ (chi Φ) := by
+  have key : ∀ Φ : Finset (Fault D L T), ¬ MachineFails M read T ℓ (F2.indicator Φ) := by
     intro Φ
     induction Φ using Finset.induction_on with
     | empty =>
       obtain ⟨f⟩ : Nonempty (Fault D L T) := ⟨.inl ((0, ⟨0, hD⟩), 0)⟩
       have h1 := h.not_fails_add (hno f) (hno f)
-      have h2 : chi {f} + chi {f} = chi (∅ : Finset (Fault D L T)) := by
-        rw [← chi_symmDiff, symmDiff_self]; rfl
+      have h2 : F2.indicator {f} + F2.indicator {f} = F2.indicator (∅ : Finset (Fault D L T)) := by
+        rw [← F2.indicator_symmDiff, symmDiff_self]; rfl
       rwa [h2] at h1
     | insert f Φ hf ih =>
-      have h2 : chi (insert f Φ) = chi {f} + chi Φ := by
-        rw [← chi_symmDiff]
+      have h2 : F2.indicator (insert f Φ) = F2.indicator {f} + F2.indicator Φ := by
+        rw [← F2.indicator_symmDiff]
         congr 1
         rw [insert_eq, (disjoint_singleton_left.2 hf).symmDiff_eq_sup]
       rw [h2]
@@ -248,13 +248,13 @@ open Classical in
 theorem additive_fails {M : StreamMachine (Site D L) F2 B SiteAdj}
     {read : ℕ → Site D L → B → Fin D → F2} (h : Additive M read) (hD : 0 < D) (T ℓ : ℕ) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 2) :
-    p ≤ ∑ Φ with MachineFails M read T ℓ (chi Φ), faultWeight (fun _ => p) Φ := by
+    p ≤ ∑ Φ with MachineFails M read T ℓ (F2.indicator Φ), faultWeight (fun _ => p) Φ := by
   obtain ⟨f, hf⟩ := h.exists_fails_single hD T ℓ
   refine le_sum_faultWeight_of_flip hp0 hp f _ fun Φ => ?_
   by_contra hno
   push Not at hno
   have h1 := h.not_fails_add hno.1 hno.2
-  rw [← chi_symmDiff, ← symmDiff_assoc, symmDiff_self, bot_symmDiff] at h1
+  rw [← F2.indicator_symmDiff, ← symmDiff_assoc, symmDiff_self, bot_symmDiff] at h1
   exact h1 hf
 
 end LocalDecoder.Memory

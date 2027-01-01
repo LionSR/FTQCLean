@@ -31,7 +31,7 @@ namespace BravyiKoenig
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- An operator acting on every state as the scalar `c` is `c • 1`. -/
-theorem eq_smul_one_iff {V : Op ι} {c : ℂ} : (∀ ψ, V *ᵥ ψ = c • ψ) ↔ V = c • 1 := by
+theorem eq_smul_one_iff {V : QubitOp ι} {c : ℂ} : (∀ ψ, V *ᵥ ψ = c • ψ) ↔ V = c • 1 := by
   constructor
   · intro h
     refine Matrix.mulVecLin_injective (LinearMap.ext fun ψ => ?_)
@@ -44,7 +44,7 @@ relative to all Pauli operators, lie exactly the unitaries of the `k`-th level o
 hierarchy. -/
 theorem logicalLevel_top_iff :
     ∀ (k : ℕ) (U : Matrix.unitaryGroup (ι → F2) ℂ),
-      LogicalLevel (⊤ : QCode (ι → F2)) (Set.range Pauli.toMatrix) k (U : Op ι) ↔
+      LogicalLevel (⊤ : QCode (ι → F2)) (Set.range Pauli.toMatrix) k (U : QubitOp ι) ↔
         U ∈ Clifford.hierarchy ι k
   | 0, U => by
     rw [logicalLevel_zero, Clifford.mem_hierarchy_zero_iff]
@@ -61,7 +61,7 @@ theorem logicalLevel_top_iff :
 
 /-- **Level two of the trivial code is the Clifford group.** -/
 theorem logicalLevel_top_two_iff_clifford (U : Matrix.unitaryGroup (ι → F2) ℂ) :
-    LogicalLevel (⊤ : QCode (ι → F2)) (Set.range Pauli.toMatrix) 2 (U : Op ι) ↔
+    LogicalLevel (⊤ : QCode (ι → F2)) (Set.range Pauli.toMatrix) 2 (U : QubitOp ι) ↔
       U ∈ Clifford ι := by
   rw [logicalLevel_top_iff, Clifford.mem_hierarchy_two_iff]
 

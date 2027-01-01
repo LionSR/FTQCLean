@@ -166,7 +166,8 @@ theorem ComplementSymmetric.regCohInfo_zero (h : ComplementSymmetric X u)
     regCohInfo (channel (α := F2) X u) = 0 := by
   have h₀ (m : ℕ) : chanCohInfo ((channel (α := F2) X u).tensorPow m) = 0 := by
     rw [chanCohInfo, KrausFamily.tensorPow, cohInfoValues_pi_channel _ X hp]
-    exact (h.parallel _).chanCohInfo_zero (productWeight_nonneg _ hp) (sum_productWeight _ hu)
+    exact (h.parallel _).chanCohInfo_zero (DiscreteEntropy.iid_nonneg hp) (DiscreteEntropy.sum_iid
+        hu)
   have ht := tendsto_regCohInfo (channel_isTP (α := F2) X hp hu)
   simp only [h₀, zero_div] at ht
   exact tendsto_nhds_unique ht tendsto_const_nhds

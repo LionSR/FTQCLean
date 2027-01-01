@@ -199,9 +199,9 @@ variable {Q : Type} [DecidableEq Q]
 /-- Matrix type on the Hilbert space of a subset `B ⊆ Q` of qubits. -/
 abbrev QMatSub (B : Finset Q) := Matrix ({q // q ∈ B} → Fin 2) ({q // q ∈ B} → Fin 2) ℂ
 
-/-- A generic single-qubit superoperator on `QMat Q` defined by its 4-index kernel
+/-- A generic single-qubit superoperator on `FinTwoOp Q` defined by its 4-index kernel
 `W (x q) (y q) a b`. Both `kraus1MapQ` and `mp1MapQ` have this form. -/
-def local1Op (q : Q) (W : Fin 2 → Fin 2 → Fin 2 → Fin 2 → ℂ) : QMat Q →ₗ[ℂ] QMat Q where
+def local1Op (q : Q) (W : Fin 2 → Fin 2 → Fin 2 → Fin 2 → ℂ) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q where
   toFun ρ := Matrix.of fun x y =>
     ∑ a : Fin 2, ∑ b : Fin 2,
       W (x q) (y q) a b * ρ (Function.update x q a) (Function.update y q b)
@@ -218,13 +218,13 @@ def local1Op (q : Q) (W : Fin 2 → Fin 2 → Fin 2 → Fin 2 → ℂ) : QMat Q 
 
 /-- Compose `local1Op q (W q)` over a list `l` of qubits. -/
 def applyLocal1List (W : Q → Fin 2 → Fin 2 → Fin 2 → Fin 2 → ℂ) :
-    List Q → (QMat Q →ₗ[ℂ] QMat Q)
+    List Q → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | [] => LinearMap.id
   | q :: qs => (local1Op q (W q)).comp (applyLocal1List W qs)
 
 /-- Closed-form coordinate expansion of `applyLocal1List W l` for any duplicate-free list `l`. -/
 theorem applyLocal1List_apply (W : Q → Fin 2 → Fin 2 → Fin 2 → Fin 2 → ℂ) :
-    ∀ (l : List Q), l.Nodup → ∀ (ρ : QMat Q) (x y : Q → Fin 2),
+    ∀ (l : List Q), l.Nodup → ∀ (ρ : FinTwoOp Q) (x y : Q → Fin 2),
       (applyLocal1List W l ρ) x y =
         ∑ a : {q // q ∈ l.toFinset} → Fin 2, ∑ b : {q // q ∈ l.toFinset} → Fin 2,
           (∏ q : {q // q ∈ l.toFinset}, W q.val (x q.val) (y q.val) (a q) (b q)) *
@@ -451,19 +451,19 @@ theorem mp1MapQ_eq_local1Op (q : Q) (F σ : M2) :
 /-- Positivity of `gateMapQ S K` on positive semidefinite states. -/
 theorem posSemidef_gateMapQ [Fintype Q] (S : Finset Q)
     (K : KrausFamily ({q // q ∈ S} → Fin 2) ({q // q ∈ S} → Fin 2))
-    {ρ : QMat Q} (hρ : ρ.PosSemidef) : (gateMapQ S K ρ).PosSemidef := by
+    {ρ : FinTwoOp Q} (hρ : ρ.PosSemidef) : (gateMapQ S K ρ).PosSemidef := by
   change (∑ k : K.Index, liftQ S (K.op k) * ρ * (liftQ S (K.op k))ᴴ).PosSemidef
   exact Matrix.posSemidef_sum _ fun k _ => hρ.mul_mul_conjTranspose_same (liftQ S (K.op k))
 
 /-- Positivity of `kraus1MapQ q K` on positive semidefinite states. -/
 theorem posSemidef_kraus1MapQ [Fintype Q] (q : Q) (K : KrausFamily (Fin 2) (Fin 2))
-    {ρ : QMat Q} (hρ : ρ.PosSemidef) : (kraus1MapQ q K ρ).PosSemidef := by
+    {ρ : FinTwoOp Q} (hρ : ρ.PosSemidef) : (kraus1MapQ q K ρ).PosSemidef := by
   change (∑ k : K.Index, lift1Q q (K.op k) * ρ * (lift1Q q (K.op k))ᴴ).PosSemidef
   exact Matrix.posSemidef_sum _ fun k _ => hρ.mul_mul_conjTranspose_same (lift1Q q (K.op k))
 
 /-- Positivity of `mp1MapQ q F σ` when `F` and `σ` are positive semidefinite. -/
 theorem posSemidef_mp1MapQ [Finite Q] (q : Q) {F σ : M2} (hF : F.PosSemidef) (hσ : σ.PosSemidef)
-    {ρ : QMat Q} (hρ : ρ.PosSemidef) : (mp1MapQ q F σ ρ).PosSemidef := by
+    {ρ : FinTwoOp Q} (hρ : ρ.PosSemidef) : (mp1MapQ q F σ ρ).PosSemidef := by
   cases nonempty_fintype Q
   let sf : M2 := CFC.sqrt F
   let ss : M2 := CFC.sqrt σ
@@ -510,7 +510,7 @@ theorem posSemidef_prodQ {Q : Type} [Fintype Q] (M : Q → M2) (hM : ∀ q, (M q
   have hsq : ∀ q, sq q * (sq q)ᴴ = M q := fun q => by
     have hpsd : (sq q).PosSemidef := Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg (M q))
     rw [hpsd.isHermitian.eq, CFC.sqrt_mul_sqrt_self (M q) (hM q).nonneg]
-  let A : QMat Q := Matrix.of fun x z => ∏ q : Q, sq q (x q) (z q)
+  let A : FinTwoOp Q := Matrix.of fun x z => ∏ q : Q, sq q (x q) (z q)
   have hEq : (Matrix.of fun x y : Q → Fin 2 => ∏ q : Q, M q (x q) (y q)) = A * 1 * Aᴴ := by
     rw [Matrix.mul_one]
     ext x y
@@ -543,7 +543,7 @@ def recHistPrefix (r : C.Rec) : (k : ℕ) → k ≤ T + 1 → List C.Out
 
 /-- Unnormalized physical circuit evolution through gate layer `k ≤ T` on record `r`. -/
 noncomputable def statePrefixMap (r : C.Rec) :
-    (k : ℕ) → k ≤ T → (QMat Q →ₗ[ℂ] QMat Q)
+    (k : ℕ) → k ≤ T → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | 0, _ => C.gateLayerMap ⟨0, Nat.zero_lt_succ T⟩ [] (r ⟨0, Nat.zero_lt_succ T⟩)
   | k + 1, hk =>
       (C.gateLayerMap ⟨k + 1, by omega⟩ (C.recHistPrefix r (k + 1) (by omega))
@@ -552,7 +552,7 @@ noncomputable def statePrefixMap (r : C.Rec) :
 
 /-- Unnormalized fixed-coin circuit evolution through gate layer `k ≤ T` on record `r`. -/
 noncomputable def statePrefixMapGiven (Φ : Finset (Fin T × Q)) (r : C.Rec) :
-    (k : ℕ) → k ≤ T → (QMat Q →ₗ[ℂ] QMat Q)
+    (k : ℕ) → k ≤ T → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | 0, _ => C.gateLayerMap ⟨0, Nat.zero_lt_succ T⟩ [] (r ⟨0, Nat.zero_lt_succ T⟩)
   | k + 1, hk =>
       (C.gateLayerMap ⟨k + 1, by omega⟩ (C.recHistPrefix r (k + 1) (by omega))
@@ -560,11 +560,11 @@ noncomputable def statePrefixMapGiven (Φ : Finset (Fin T × Q)) (r : C.Rec) :
         ((C.noiseLayerGiven Φ ⟨k, by omega⟩).comp (statePrefixMapGiven Φ r k (by omega)))
 
 /-- Unnormalized final quantum state of the physical circuit for measurement record `r`. -/
-noncomputable def stateOfRecord (r : C.Rec) (ρ₀ : M2) : QMat Q :=
+noncomputable def stateOfRecord (r : C.Rec) (ρ₀ : M2) : FinTwoOp Q :=
   C.statePrefixMap r T le_rfl (C.initEmbed ρ₀)
 
 /-- Unnormalized final quantum state for fixed open wires `Φ` and measurement record `r`. -/
-noncomputable def stateOfRecordGiven (Φ : Finset (Fin T × Q)) (r : C.Rec) (ρ₀ : M2) : QMat Q :=
+noncomputable def stateOfRecordGiven (Φ : Finset (Fin T × Q)) (r : C.Rec) (ρ₀ : M2) : FinTwoOp Q :=
   C.statePrefixMapGiven Φ r T le_rfl (C.initEmbed ρ₀)
 
 /-- Exact Born-rule probability of full measurement record `r` on input state `ρ₀`. -/
@@ -597,7 +597,7 @@ private lemma statePrefixMapGiven_congr {Φ₁ Φ₂ : Finset (Fin T × Q)} (r :
               by_cases h1 : ((⟨k, by omega⟩ : Fin T), q) ∈ Φ₁
               · simp only [h1, hq.mp h1, ↓reduceIte, ih]
               · simp only [h1, mt hq.mpr h1, ↓reduceIte, ih]
-        exact hlist (allQubits Q)
+        exact hlist (Fintype.univList Q)
       rw [hprev, hnl]
 
 private def prefEmb (k : ℕ) : ({s : Fin T // s.val < k} × Q) ↪ (Fin T × Q) where
@@ -769,7 +769,7 @@ private lemma statePrefixMap_eq_sum (r : C.Rec) :
             (r ⟨k + 1, by omega⟩)).comp
             ((∑ S : Finset Q,
               ((faultWeight (fun q => C.openProb (⟨k, by omega⟩, q)) S : ℝ) : ℂ) •
-                C.applyWireListGivenS S ⟨k, by omega⟩ (allQubits Q)).comp
+                C.applyWireListGivenS S ⟨k, by omega⟩ (Fintype.univList Q)).comp
               (∑ Ψ' : Finset ({s : Fin T // s.val < k} × Q),
                 (faultWeight (fun p : {s : Fin T // s.val < k} × Q =>
                   C.openProb (p.1.val, p.2)) Ψ' : ℂ) •
@@ -795,7 +795,7 @@ private lemma statePrefixMap_eq_sum (r : C.Rec) :
           have := C.faultWeight_prefSplitEquiv k (by omega) Ψ' S
           change _ = (faultWeight _ (prefSplitEquiv Q T k (by omega) (Ψ', S)) : ℂ)
           rw [this]; push_cast; ring
-        have hnl : C.applyWireListGivenS S ⟨k, by omega⟩ (allQubits Q) =
+        have hnl : C.applyWireListGivenS S ⟨k, by omega⟩ (Fintype.univList Q) =
             C.noiseLayerGiven ((eSplit (Ψ', S)).map (prefEmb (Q := Q) (T := T) (k + 1)))
               ⟨k, by omega⟩ := by
           have hlist : ∀ l : List Q,
@@ -832,7 +832,7 @@ private lemma statePrefixMap_eq_sum (r : C.Rec) :
                 by_cases hq : q ∈ S
                 · simp only [hq, hiff.mp hq, ↓reduceIte, ih]
                 · simp only [hq, mt hiff.mpr hq, ↓reduceIte, ih]
-          exact hlist (allQubits Q)
+          exact hlist (Fintype.univList Q)
         have hprev :
             C.statePrefixMapGiven (Ψ'.map (prefEmb (Q := Q) (T := T) k)) r k (by omega) =
             C.statePrefixMapGiven ((eSplit (Ψ', S)).map (prefEmb (Q := Q) (T := T) (k + 1)))
@@ -960,7 +960,7 @@ theorem posSemidef_stateOfRecordGiven (Φ : Finset (Fin T × Q)) (r : C.Rec)
     rw [hEq]
     exact posSemidef_prodQ M hM
   have hgates : ∀ (t : Fin (T + 1)) (hist : List C.Out) (m : ℕ) (hm : m ≤ C.sched.numGates t)
-      (y : Fin m → C.Out) {ρ : QMat Q},
+      (y : Fin m → C.Out) {ρ : FinTwoOp Q},
       ρ.PosSemidef → (C.applyGatesPrefix t hist m hm y ρ).PosSemidef := by
     intro t hist m
     induction m with
@@ -969,7 +969,7 @@ theorem posSemidef_stateOfRecordGiven (Φ : Finset (Fin T × Q)) (r : C.Rec)
         intro hm y ρ hρ
         simp only [applyGatesPrefix, LinearMap.comp_apply]
         exact posSemidef_gateMapQ _ _ (ih (Nat.le_of_succ_le hm) (Fin.init y) hρ)
-  have hnoise : ∀ (t : Fin T) (l : List Q) {ρ : QMat Q},
+  have hnoise : ∀ (t : Fin T) (l : List Q) {ρ : FinTwoOp Q},
       ρ.PosSemidef → (C.applyWireListGiven Φ t l ρ).PosSemidef := by
     intro t l
     induction l with
@@ -982,7 +982,7 @@ theorem posSemidef_stateOfRecordGiven (Φ : Finset (Fin T × Q)) (r : C.Rec)
         · rw [eb1MapQ, LinearMap.sum_apply]
           exact Matrix.posSemidef_sum _ fun j _ =>
             posSemidef_mp1MapQ q (C.hebF_psd t q j) (C.hebSigma_state t q j).1 (ih hρ)
-  have hpref : ∀ (k : ℕ) (hk : k ≤ T) {ρ : QMat Q},
+  have hpref : ∀ (k : ℕ) (hk : k ≤ T) {ρ : FinTwoOp Q},
       ρ.PosSemidef → (C.statePrefixMapGiven Φ r k hk ρ).PosSemidef := by
     intro k
     induction k with
@@ -1019,7 +1019,7 @@ private lemma prefRecHist_eq_recHistPrefix (r : C.Rec) :
 
 /-- Fixed-coin evolution through layer `k ≤ T` parameterized directly by a prefix record `rp`. -/
 private noncomputable def statePrefixOnlyGiven (Φ : Finset (Fin T × Q)) :
-    (k : ℕ) → (hk : k ≤ T) → C.PrefRec k hk → (QMat Q →ₗ[ℂ] QMat Q)
+    (k : ℕ) → (hk : k ≤ T) → C.PrefRec k hk → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | 0, _, rp => C.gateLayerMap ⟨0, Nat.zero_lt_succ T⟩ [] (rp ⟨0, Nat.zero_lt_succ 0⟩)
   | k + 1, hk, rp =>
       (C.gateLayerMap ⟨k + 1, by omega⟩
@@ -1041,7 +1041,7 @@ private lemma statePrefixOnlyGiven_eq (Φ : Finset (Fin T × Q)) (r : C.Rec) :
         statePrefixOnlyGiven_eq Φ r k (by omega)]
 
 private lemma trace_sum_statePrefixOnlyGiven (Φ : Finset (Fin T × Q)) :
-    ∀ (k : ℕ) (hk : k ≤ T) (ρ : QMat Q),
+    ∀ (k : ℕ) (hk : k ≤ T) (ρ : FinTwoOp Q),
       (∑ rp : C.PrefRec k hk, C.statePrefixOnlyGiven Φ k hk rp ρ).trace = ρ.trace
   | 0, hk, ρ => by
       let e0 : (Fin (C.sched.numGates ⟨0, Nat.zero_lt_succ T⟩) → C.Out) ≃ C.PrefRec 0 hk :=
@@ -1334,24 +1334,24 @@ theorem mem_blockQubits_iff_of_open {Φ : Finset (Fin T × Q)} {t : Fin T} {q : 
 
 /-- Fixed-coin, fixed-branch single-wire map at `(t, q)`. -/
 noncomputable def wireMapBranch (Φ : Finset (Fin T × Q)) (t : Fin T)
-    (j : C.CutStep Φ t) (q : Q) : QMat Q →ₗ[ℂ] QMat Q :=
+    (j : C.CutStep Φ t) (q : Q) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
   if h : (t, q) ∈ Φ then kraus1MapQ q (C.remNoise t q)
   else mp1MapQ q (C.ebF t q (j ⟨q, h⟩)) (C.ebSigma t q (j ⟨q, h⟩))
 
 /-- Compose `wireMapBranch Φ t j q` over a list of qubits. -/
 noncomputable def applyWireListBranch (Φ : Finset (Fin T × Q)) (t : Fin T)
-    (j : C.CutStep Φ t) : List Q → (QMat Q →ₗ[ℂ] QMat Q)
+    (j : C.CutStep Φ t) : List Q → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | [] => LinearMap.id
   | q :: qs => (C.wireMapBranch Φ t j q).comp (applyWireListBranch Φ t j qs)
 
 /-- Fixed-coin, fixed-branch noise layer at time `t`. -/
 noncomputable def noiseLayerBranch (Φ : Finset (Fin T × Q)) (t : Fin T)
-    (j : C.CutStep Φ t) : QMat Q →ₗ[ℂ] QMat Q :=
-  C.applyWireListBranch Φ t j (allQubits Q)
+    (j : C.CutStep Φ t) : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
+  C.applyWireListBranch Φ t j (Fintype.univList Q)
 
 /-- Fixed-coin, fixed-branch evolution through gate layer `k ≤ T`. -/
 noncomputable def statePrefixBranchMap (Φ : Finset (Fin T × Q)) (r : C.Rec)
-    (j : C.CutBranch Φ) : (k : ℕ) → k ≤ T → (QMat Q →ₗ[ℂ] QMat Q)
+    (j : C.CutBranch Φ) : (k : ℕ) → k ≤ T → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | 0, _ => C.gateLayerMap ⟨0, Nat.zero_lt_succ T⟩ [] (r ⟨0, Nat.zero_lt_succ T⟩)
   | k + 1, hk =>
       (C.gateLayerMap ⟨k + 1, by omega⟩ (C.recHistPrefix r (k + 1) (by omega))
@@ -1361,19 +1361,20 @@ noncomputable def statePrefixBranchMap (Φ : Finset (Fin T × Q)) (r : C.Rec)
 
 /-- Unnormalized state after layer `k ≤ T` for fixed `(Φ, r, j)`. -/
 noncomputable def statePrefixBranchGiven (Φ : Finset (Fin T × Q)) (r : C.Rec)
-    (j : C.CutBranch Φ) (k : ℕ) (hk : k ≤ T) (ρ₀ : M2) : QMat Q :=
+    (j : C.CutBranch Φ) (k : ℕ) (hk : k ≤ T) (ρ₀ : M2) : FinTwoOp Q :=
   C.statePrefixBranchMap Φ r j k hk (C.initEmbed ρ₀)
 
 /-- Final unnormalized state for fixed `(Φ, r, j)`. -/
 noncomputable def stateOfBranchGiven (Φ : Finset (Fin T × Q)) (r : C.Rec)
-    (j : C.CutBranch Φ) (ρ₀ : M2) : QMat Q :=
+    (j : C.CutBranch Φ) (ρ₀ : M2) : FinTwoOp Q :=
   C.statePrefixBranchGiven Φ r j T le_rfl ρ₀
 
 private noncomputable def applyWireListBranchSub (Φ : Finset (Fin T × Q)) (t : Fin T) :
-    (l : List Q) → ({q : Q // q ∈ l.toFinset ∧ (t, q) ∉ Φ} → C.EBIdx) → (QMat Q →ₗ[ℂ] QMat Q)
+    (l : List Q) → ({q : Q // q ∈ l.toFinset ∧ (t, q) ∉ Φ} → C.EBIdx)
+      → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | [], _ => LinearMap.id
   | q :: qs, j =>
-      let headMap : QMat Q →ₗ[ℂ] QMat Q :=
+      let headMap : FinTwoOp Q →ₗ[ℂ] FinTwoOp Q :=
         if h : (t, q) ∈ Φ then kraus1MapQ q (C.remNoise t q)
         else mp1MapQ q (C.ebF t q (j ⟨q, List.mem_toFinset.mpr List.mem_cons_self, h⟩))
           (C.ebSigma t q (j ⟨q, List.mem_toFinset.mpr List.mem_cons_self, h⟩))
@@ -1470,23 +1471,23 @@ private lemma applyWireListBranchSub_eq (Φ : Finset (Fin T × Q)) (t : Fin T)
 
 theorem noiseLayerGiven_eq_sum_branch (Φ : Finset (Fin T × Q)) (t : Fin T) :
     C.noiseLayerGiven Φ t = ∑ j : C.CutStep Φ t, C.noiseLayerBranch Φ t j := by
-  let e : C.CutStep Φ t ≃ ({q : Q // q ∈ (allQubits Q).toFinset ∧ (t, q) ∉ Φ} → C.EBIdx) :=
+  let e : C.CutStep Φ t ≃ ({q : Q // q ∈ (Fintype.univList Q).toFinset ∧ (t, q) ∉ Φ} → C.EBIdx) :=
     { toFun := fun j x => j ⟨x.val, x.property.2⟩
-      invFun := fun g x => g ⟨x.val, by simp [allQubits], x.property⟩
+      invFun := fun g x => g ⟨x.val, by simp [Fintype.univList], x.property⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   unfold noiseLayerGiven noiseLayerBranch
-  rw [C.applyWireListGiven_eq_sum_branchSub Φ t (allQubits Q) (Finset.nodup_toList _),
+  rw [C.applyWireListGiven_eq_sum_branchSub Φ t (Fintype.univList Q) (Finset.nodup_toList _),
     ← Equiv.sum_comp e]
   refine Finset.sum_congr rfl fun j _ => ?_
-  exact C.applyWireListBranchSub_eq Φ t j (allQubits Q)
+  exact C.applyWireListBranchSub_eq Φ t j (Fintype.univList Q)
 
 /-- Prefix cut-wire branch assignments for times `0, 1, ..., k - 1`. -/
 private abbrev PrefCutBranch (Φ : Finset (Fin T × Q)) (k : ℕ) :=
   ∀ s : {s : Fin T // s.val < k}, C.CutStep Φ s.val
 
 private noncomputable def statePrefixBranchOnly (Φ : Finset (Fin T × Q)) (r : C.Rec) :
-    (k : ℕ) → k ≤ T → C.PrefCutBranch Φ k → (QMat Q →ₗ[ℂ] QMat Q)
+    (k : ℕ) → k ≤ T → C.PrefCutBranch Φ k → (FinTwoOp Q →ₗ[ℂ] FinTwoOp Q)
   | 0, _, _ => C.gateLayerMap ⟨0, Nat.zero_lt_succ T⟩ [] (r ⟨0, Nat.zero_lt_succ T⟩)
   | k + 1, hk, jp =>
       (C.gateLayerMap ⟨k + 1, by omega⟩ (C.recHistPrefix r (k + 1) (by omega))
@@ -1703,7 +1704,7 @@ private lemma gateMapQ_prod_block (Φ : Finset (Fin T × Q)) (t : Fin (T + 1))
     (g : Fin (C.sched.numGates t))
     (inst : KrausFamily ({q // q ∈ C.gateSupport t g} → Fin 2)
       ({q // q ∈ C.gateSupport t g} → Fin 2))
-    (ρ : QMat Q) (ρB : (K : Finset C.sched.Vert) → QMatSub (C.blockQubits t K))
+    (ρ : FinTwoOp Q) (ρB : (K : Finset C.sched.Vert) → QMatSub (C.blockQubits t K))
     (hprod : ∀ x y : Q → Fin 2,
       ρ x y = ∏ K ∈ C.sched.gateGraph.clusters Φ, ρB K (fun q => x q.val) (fun q => y q.val))
     (x y : Q → Fin 2) :
@@ -1777,7 +1778,7 @@ private lemma gateMapQ_prod_block (Φ : Finset (Fin T × Q)) (t : Fin (T + 1))
 private lemma applyGatesPrefix_prod_block (Φ : Finset (Fin T × Q)) (t : Fin (T + 1))
     (hist : List C.Out) :
     ∀ (m : ℕ) (hm : m ≤ C.sched.numGates t) (y : Fin m → C.Out)
-      (ρ : QMat Q) (ρB : (K : Finset C.sched.Vert) → QMatSub (C.blockQubits t K)),
+      (ρ : FinTwoOp Q) (ρB : (K : Finset C.sched.Vert) → QMatSub (C.blockQubits t K)),
       (∀ x x' : Q → Fin 2,
         ρ x x' = ∏ K ∈ C.sched.gateGraph.clusters Φ, ρB K (fun q => x q.val) (fun q => x' q.val)) →
       ∀ x x' : Q → Fin 2,
@@ -1798,7 +1799,7 @@ private lemma applyGatesPrefix_prod_block (Φ : Finset (Fin T × Q)) (t : Fin (T
 
 private lemma noiseLayerBranch_prod_block (Φ : Finset (Fin T × Q)) (t : Fin T)
     (j : C.CutStep Φ t)
-    (ρ : QMat Q) (ρB : (K : Finset C.sched.Vert) → QMatSub (C.blockQubits t.castSucc K))
+    (ρ : FinTwoOp Q) (ρB : (K : Finset C.sched.Vert) → QMatSub (C.blockQubits t.castSucc K))
     (hprod : ∀ a b : Q → Fin 2,
       ρ a b = ∏ K ∈ C.sched.gateGraph.clusters Φ,
         ρB K (fun q => a q.val) (fun q => b q.val))
@@ -1825,32 +1826,35 @@ private lemma noiseLayerBranch_prod_block (Φ : Finset (Fin T × Q)) (t : Fin T)
       ∑ a : Q → Fin 2, ∑ b : Q → Fin 2,
         (∏ q : Q, W q (x q) (y q) (a q) (b q)) * ρ a b := by
     unfold noiseLayerBranch
-    rw [hlist_eq (allQubits Q), applyLocal1List_apply W (allQubits Q) (Finset.nodup_toList _)]
-    let eAll : (Q → Fin 2) ≃ ({q // q ∈ (allQubits Q).toFinset} → Fin 2) :=
+    rw [hlist_eq (Fintype.univList Q), applyLocal1List_apply W (Fintype.univList Q)
+        (Finset.nodup_toList _)]
+    let eAll : (Q → Fin 2) ≃ ({q // q ∈ (Fintype.univList Q).toFinset} → Fin 2) :=
       { toFun := fun f q => f q.val
-        invFun := fun g q => g ⟨q, by simp [allQubits]⟩
+        invFun := fun g q => g ⟨q, by simp [Fintype.univList]⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
     rw [← Equiv.sum_comp eAll]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [← Equiv.sum_comp eAll]
     refine Finset.sum_congr rfl fun b _ => ?_
-    have hp : (∏ q : {q // q ∈ (allQubits Q).toFinset},
+    have hp : (∏ q : {q // q ∈ (Fintype.univList Q).toFinset},
         W q.val (x q.val) (y q.val) (eAll a q) (eAll b q)) =
         ∏ q : Q, W q (x q) (y q) (a q) (b q) := by
-      change (∏ q : {q // q ∈ (allQubits Q).toFinset},
+      change (∏ q : {q // q ∈ (Fintype.univList Q).toFinset},
         W q.val (x q.val) (y q.val) (a q.val) (b q.val)) = _
-      rw [Finset.prod_coe_sort (allQubits Q).toFinset
+      rw [Finset.prod_coe_sort (Fintype.univList Q).toFinset
         (fun q => W q (x q) (y q) (a q) (b q))]
-      have hu : (allQubits Q).toFinset = univ := by ext q; simp [allQubits]
+      have hu : (Fintype.univList Q).toFinset = univ := by ext q; simp [Fintype.univList]
       rw [hu]
-    have ha : (fun q => if h : q ∈ (allQubits Q).toFinset then eAll a ⟨q, h⟩ else x q) = a := by
+    have ha :
+        (fun q => if h : q ∈ (Fintype.univList Q).toFinset then eAll a ⟨q, h⟩ else x q) = a := by
       funext q
-      have hq : q ∈ (allQubits Q).toFinset := by simp [allQubits]
+      have hq : q ∈ (Fintype.univList Q).toFinset := by simp [Fintype.univList]
       simp [hq, eAll]
-    have hb : (fun q => if h : q ∈ (allQubits Q).toFinset then eAll b ⟨q, h⟩ else y q) = b := by
+    have hb :
+        (fun q => if h : q ∈ (Fintype.univList Q).toFinset then eAll b ⟨q, h⟩ else y q) = b := by
       funext q
-      have hq : q ∈ (allQubits Q).toFinset := by simp [allQubits]
+      have hq : q ∈ (Fintype.univList Q).toFinset := by simp [Fintype.univList]
       simp [hq, eAll]
     rw [hp, ha, hb]
   -- Split `W` into the `(a, b)`-dependent part `W₁` and the `(x, y)`-only `ebSigma` part `W₂`.

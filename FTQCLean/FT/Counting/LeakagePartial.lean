@@ -65,17 +65,17 @@ variable {Ω : Type*} [Fintype Ω]
 
 theorem noise (hm : 1 ≤ m) (M : Ω → Finset (Bool × Mech L T)) (w : Ω → ℝ)
     (hp : 0 ≤ p) (hv : 0 ≤ v) (hh : 0 ≤ h)
-    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (rates p v h)) :
-    IsLocalStochastic (Mechanism.mechanismLaw (fun ω => marked hm (M ω)) w)
+    (hn : IsLocalStochastic (fiberWeight M w) (rates p v h)) :
+    IsLocalStochastic (fiberWeight (fun ω => marked hm (M ω)) w)
       (erasurePauliRate (4 * m * v) (blockRate m p h)) := by
   let f := fun x : Bool × Mech L T => some (mark hm x)
   have eq (S : Finset (Bool × Mech L T)) : labelSet f S = marked hm S := by
     ext b
     simp [f, marked]
-  have law : Mechanism.mechanismLaw (fun ω => marked hm (M ω)) w =
-      pushWeight f (Mechanism.mechanismLaw M w) := by
+  have law : fiberWeight (fun ω => marked hm (M ω)) w =
+      pushWeight f (fiberWeight M w) := by
     funext S
-    unfold pushWeight Mechanism.mechanismLaw
+    unfold pushWeight fiberWeight
     rw [sum_fiberwise_eq_sum_filter]
     simp [eq]
   rw [law]
@@ -107,7 +107,7 @@ theorem failure_le (hL : 2 ≤ L) (hm : 1 ≤ m)
     (hw : ∀ ω, 0 ≤ w ω)
     (he : ∀ ω, Mechanism.Explains (footprint m) (A ω) (active (M ω)))
     (hp : 0 ≤ p) (hv : 0 ≤ v) (hh : 0 ≤ h)
-    (hn : IsLocalStochastic (Mechanism.mechanismLaw M w) (rates p v h))
+    (hn : IsLocalStochastic (fiberWeight M w) (rates p v h))
     (hr : ratio m p v h < 1) :
     ∑ ω with RecordFailure hL (A ω) (Flags.recover hL (reports hm (M ω))), w ω ≤
       (L : ℝ) * ((T + m - 1) / m : ℕ) / 100 *

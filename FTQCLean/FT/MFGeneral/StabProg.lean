@@ -168,11 +168,12 @@ noncomputable def mgl (Bc : Type) : ℕ :=
 /-- The locations before the preparation of the magic state. -/
 noncomputable def mg₁ (Bc : Type) : List (MLoc V Bc) :=
   ecL F w t x₀ ++ (pz F w t x₀ n (ecL (Bc := Bc) F w t x₀).length ++
-    (sites ((Fin 2 × N) × ι)).map fun x => .prep0 (cW w x))
+    (Fintype.univList ((Fin 2 × N) × ι)).map fun x => .prep0 (cW w x))
 
 /-- The locations after the preparation of the magic state. -/
 noncomputable def mg₂ (Bc : Type) : List (MLoc V Bc) :=
-  ((sites ((Fin 2 × N) × ι)).filter fun x => x ≠ x₀).map (fun x => .cnot (cW w x₀) (cW w x)) ++
+  ((Fintype.univList ((Fin 2 × N) × ι)).filter fun x => x ≠ x₀).map (fun x => .cnot (cW w x₀)
+      (cW w x)) ++
     (cx F w x₀ n Bc ++ (ro w (ml F w x₀ n (mgl F w t x₀ n Bc) Bc) ++
       pau (dW w) fun r _ => lop F (Fin 2 × N)
         (eb 0 (pw (aZ n) (tV F w x₀ n (mgl F w t x₀ n Bc) Bc r)))))

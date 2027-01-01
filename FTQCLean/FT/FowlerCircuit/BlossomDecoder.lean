@@ -100,7 +100,7 @@ decoded by `blossomDecoder` is within
 operator. -/
 theorem eightStep_blossom_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 5 / 11616)
     (hm : 1 ≤ m) :
-    tvDist (memoryLaw p p (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p p (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(11616 / 5 * p) ^ (m + 1) / (1 - √(11616 / 5 * p)) :=
   eightStep_unitWeight_tvDist_memoryLaw_le hp hp0 hm isUnitMatchingDecoder_blossomDecoder
 
@@ -108,7 +108,7 @@ theorem eightStep_blossom_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 
 threshold `p < 15/25168 ≈ 5.96 · 10⁻⁴`. -/
 theorem sixStep_blossom_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 15 / 25168)
     (hm : 1 ≤ m) :
-    tvDist (memoryLaw p 0 (blossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 (blossomDecoder b m T)) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(25168 / 15 * p) ^ (m + 1) / (1 - √(25168 / 15 * p)) :=
   sixStep_unitWeight_tvDist_memoryLaw_le hp hp0 hm isUnitMatchingDecoder_blossomDecoder
 
@@ -116,7 +116,7 @@ theorem sixStep_blossom_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 15
 noiseless output** as the code distance grows. -/
 theorem tendsto_eightStep_blossom_tvDist_memoryLaw {p : ℝ} (hp : 0 < p) (hp0 : p < 5 / 11616) :
     Filter.Tendsto
-      (fun n => tvDist (memoryLaw p p (blossomDecoder b (n + 1) (n + 1))) (delta (some 0)))
+      (fun n => tvDist (memoryLaw p p (blossomDecoder b (n + 1) (n + 1))) (pointDistOn (some 0)))
       Filter.atTop (nhds 0) :=
   squeeze_zero (fun _ => tvDist_nonneg _ _)
     (fun n => eightStep_blossom_tvDist_memoryLaw_le hp hp0 (Nat.succ_pos n))
@@ -138,7 +138,7 @@ theorem isMinWeightMatching_repeatedBlossomDecoder :
 the repeated-measurement circuit (`1009.3686`, Fig. 1). -/
 theorem tvDist_repeatedLaw_blossom_le_fowler {p : ℝ} (hp : 0 < p) (hp0 : p < 5 / 6776)
     (hm : 1 ≤ m) :
-    tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       5 * (T + 2) * (m + 1) * (22 * √(14 / 5 * p)) ^ (m + 1) / (1 - 22 * √(14 / 5 * p)) :=
   tvDist_repeatedLaw_le_of_minWeight hp hp0 hm isMinWeightMatching_repeatedBlossomDecoder
 
@@ -147,14 +147,14 @@ theorem tvDist_repeatedLaw_blossom_le_fowler {p : ℝ} (hp : 0 < p) (hp0 : p < 5
 by `repeatedBlossomDecoder` is within `(2500 / 3) (T + 2) (m + 1) (497 / 500) ^ (m + 1)` of its
 noiseless value, in both bases `b`. -/
 theorem tvDist_repeatedLaw_blossom_le {p : ℝ} (hp : 0 ≤ p) (hp0 : p ≤ 3 / 2000) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       2500 / 3 * (T + 2) * (m + 1) * (497 / 500) ^ (m + 1) :=
   tvDist_repeatedLaw_minWeight_le hp hp0 hm isMinWeightMatching_repeatedBlossomDecoder
 
 /-- **Edmonds' blossom decoder at `p ≤ 10⁻³`**: decay factor `33 / 40` per unit of distance. -/
 theorem tvDist_repeatedLaw_blossom_le_of_le_thousandth {p : ℝ} (hp : 0 ≤ p) (hp0 : p ≤ 1 / 1000)
     (hm : 1 ≤ m) :
-    tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       200 / 7 * (T + 2) * (m + 1) * (33 / 40) ^ (m + 1) :=
   tvDist_repeatedLaw_minWeight_le_of_le_thousandth hp hp0 hm
     isMinWeightMatching_repeatedBlossomDecoder
@@ -164,7 +164,7 @@ the repeated-measurement surface-code circuit (`1009.3686`, Fig. 1). -/
 theorem tendsto_tvDist_repeatedLaw_blossom {p : ℝ} (hp : 0 ≤ p) (hp0 : p ≤ 3 / 2000) :
     Filter.Tendsto
       (fun n => tvDist (repeatedLaw (standardRates p) ∅ (repeatedBlossomDecoder b (n + 1) (n + 1)))
-        (delta (some 0)))
+        (pointDistOn (some 0)))
       Filter.atTop (nhds 0) :=
   tendsto_tvDist_repeatedLaw_minWeight hp hp0 fun _ => isMinWeightMatching_repeatedBlossomDecoder
 
@@ -323,7 +323,7 @@ Fowler's printed eight-step circuit (`1206.0800v2`, Fig. 2). The decoder uses fi
 weights `12`–`17` independent of `p`. -/
 theorem eightStep_weightedBlossom_tvDist_memoryLaw_le {p : ℝ} (hp : 0 ≤ p) (hp0 : p ≤ 1 / 960)
     (hm : 1 ≤ m) :
-    tvDist (memoryLaw p p (eightStepBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p p (eightStepBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       50000 / 9 * (T + 2) * (m + 1) * (9991 / 10000) ^ (m + 1) := by
   have hdec : (eightStepBlossomDecoder b m T).IsMinCost
       ((matchingGraph b m T).linkCost (lineVal b m (powWeight (4 / 5) (eightStepExp b)))) :=
@@ -362,7 +362,8 @@ eight-step circuit (`1206.0800v2`, Fig. 2). -/
 theorem tendsto_eightStep_weightedBlossom_tvDist_memoryLaw {p : ℝ} (hp : 0 ≤ p)
     (hp0 : p ≤ 1 / 960) :
     Filter.Tendsto
-      (fun n => tvDist (memoryLaw p p (eightStepBlossomDecoder b (n + 1) (n + 1))) (delta (some 0)))
+      (fun n => tvDist (memoryLaw p p (eightStepBlossomDecoder b (n + 1) (n + 1))) (pointDistOn
+          (some 0)))
       Filter.atTop (nhds 0) := by
   refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 9991 / 10000) (by norm_num) (by norm_num))
@@ -374,7 +375,7 @@ theorem tendsto_eightStep_weightedBlossom_tvDist_memoryLaw {p : ℝ} (hp : 0 ≤
 the six-step circuit, using fixed integer edge weights `12`–`16`. -/
 theorem sixStep_weightedBlossom_tvDist_memoryLaw_le {p : ℝ} (hp : 0 ≤ p) (hp0 : p ≤ 1 / 740)
     (hm : 1 ≤ m) :
-    tvDist (memoryLaw p 0 (sixStepBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (memoryLaw p 0 (sixStepBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       5000 * (T + 2) * (m + 1) * (999 / 1000) ^ (m + 1) := by
   have hdec : (sixStepBlossomDecoder b m T).IsMinCost
       ((matchingGraph b m T).linkCost (lineVal b m (powWeight (4 / 5) (sixStepExp b)))) :=
@@ -412,7 +413,8 @@ theorem sixStep_weightedBlossom_tvDist_memoryLaw_le {p : ℝ} (hp : 0 ≤ p) (hp
 theorem tendsto_sixStep_weightedBlossom_tvDist_memoryLaw {p : ℝ} (hp : 0 ≤ p)
     (hp0 : p ≤ 1 / 740) :
     Filter.Tendsto
-      (fun n => tvDist (memoryLaw p 0 (sixStepBlossomDecoder b (n + 1) (n + 1))) (delta (some 0)))
+      (fun n => tvDist (memoryLaw p 0 (sixStepBlossomDecoder b (n + 1) (n + 1))) (pointDistOn
+          (some 0)))
       Filter.atTop (nhds 0) := by
   refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 999 / 1000) (by norm_num) (by norm_num))
@@ -462,7 +464,7 @@ theorem isAdmissible_repeatedStandardPow : IsAdmissible
 theorem tvDist_repeatedLaw_weightedBlossom_le {p : ℝ} (hp : 0 ≤ p) (hp0 : p ≤ 166 / 100000)
     (hm : 1 ≤ m) :
     tvDist (repeatedLaw (standardRates p) ∅ (repeatedWeightedBlossomDecoder b m T))
-        (delta (some 0)) ≤
+        (pointDistOn (some 0)) ≤
       12500 / 3 * (T + 2) * (m + 1) * (2497 / 2500) ^ (m + 1) := by
   have hdec : IsWeightedMatching (powWeight (4 / 5) (repeatedStandardExp b))
       (repeatedWeightedBlossomDecoder b m T) :=
@@ -480,7 +482,7 @@ theorem tvDist_repeatedLaw_weightedBlossom_le {p : ℝ} (hp : 0 ≤ p) (hp0 : p 
 theorem tendsto_tvDist_repeatedLaw_weightedBlossom {p : ℝ} (hp : 0 ≤ p) (hp0 : p ≤ 166 / 100000) :
     Filter.Tendsto
       (fun n => tvDist (repeatedLaw (standardRates p) ∅
-        (repeatedWeightedBlossomDecoder b (n + 1) (n + 1))) (delta (some 0)))
+        (repeatedWeightedBlossomDecoder b (n + 1) (n + 1))) (pointDistOn (some 0)))
       Filter.atTop (nhds 0) := by
   refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 2497 / 2500) (by norm_num) (by norm_num))
@@ -627,7 +629,7 @@ theorem isAdmissible_regionPow {p i q : ℝ} (hp : 0 ≤ p) (hi : 0 ≤ i) (hq :
 assumption. -/
 theorem OpRates.InRegion.tvDist_repeatedLaw_blossom_le {e : OpRates} {p i q : ℝ}
     (h : e.InRegion p i q) (he : e.IsValid) (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e ∅ (repeatedRegionBlossomDecoder b m T)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e ∅ (repeatedRegionBlossomDecoder b m T)) (pointDistOn (some 0)) ≤
       5000 * (T + 2) * (m + 1) * (999 / 1000) ^ (m + 1) := by
   have hdec : IsWeightedMatching (powWeight (19 / 20) (repeatedRegionExp b))
       (repeatedRegionBlossomDecoder b m T) :=
@@ -647,7 +649,7 @@ theorem OpRates.InRegion.tendsto_tvDist_repeatedLaw_blossom {e : OpRates} {p i q
     (h : e.InRegion p i q) (he : e.IsValid) :
     Filter.Tendsto
       (fun n => tvDist (repeatedLaw e ∅ (repeatedRegionBlossomDecoder b (n + 1) (n + 1)))
-        (delta (some 0)))
+        (pointDistOn (some 0)))
       Filter.atTop (nhds 0) := by
   refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 999 / 1000) (by norm_num) (by norm_num))
@@ -701,7 +703,7 @@ theorem tvDist_repeatedLaw_misreportBlossom_le {e : OpRates}
     (hg : e.gate ≤ 11 / 10000) (hi : e.idle ≤ 11 / 10000)
     (hM : e.project + e.misread ≤ 11 / 10000) (hP : e.prep ≤ 11 / 10000) (he : e.IsValid)
     (hm : 1 ≤ m) :
-    tvDist (repeatedLaw e S (repeatedMisreportBlossomDecoder b m T S)) (delta (some 0)) ≤
+    tvDist (repeatedLaw e S (repeatedMisreportBlossomDecoder b m T S)) (pointDistOn (some 0)) ≤
       2500 / 7 * (T + 2) * (m + 1) * (493 / 500) ^ (m + 1) := by
   have hdec : IsWeightedMatching (powWeight (4 / 5) (repeatedMisreportExp b))
       (repeatedMisreportBlossomDecoder b m T S) :=
@@ -724,7 +726,7 @@ theorem tendsto_tvDist_repeatedLaw_misreportBlossom {e : OpRates}
   Filter.Tendsto
     (fun n => tvDist
       (repeatedLaw e (S n) (repeatedMisreportBlossomDecoder b (n + 1) (n + 1) (S n)))
-      (delta (some 0)))
+      (pointDistOn (some 0)))
     Filter.atTop (nhds 0) := by
   refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 493 / 500) (by norm_num) (by norm_num))

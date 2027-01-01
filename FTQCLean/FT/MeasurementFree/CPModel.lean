@@ -211,7 +211,7 @@ theorem conjTranspose_mul_sum_kronecker_pauliM {X : Type} [Fintype X] [Decidable
   simp_rw [Finset.mul_sum, conjTranspose_kronecker, ← mul_kronecker_mul]
   rw [Finset.sum_congr rfl fun b _ => Finset.sum_eq_single b (fun b' _ hb' => by
     rw [horth b b' (Ne.symm hb'), zero_kronecker]) (by simp)]
-  simp_rw [pauliM_unitary, ← KFam.sum_kronecker_left, htp, one_kronecker_one]
+  simp_rw [conjTranspose_xzMat_mul_self, ← KFam.sum_kronecker_left, htp, one_kronecker_one]
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- A trace-preserving family beside an untouched system is trace preserving. -/

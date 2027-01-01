@@ -79,7 +79,10 @@ syndrome `s` of the reported values, choose a Pauli `Q(s)` of syndrome `s`, and 
 -/
 
 open Finset Matrix
-open CliffordMeasurement (ω eigProj zpowMod zpowMod_add zpowMod_zero eigProj_two_conj ω_two_one)
+open CliffordMeasurement (eigProj zpowMod zpowMod_add zpowMod_zero eigProj_two_conj
+  stdAddChar_two_one)
+
+local notation "ω" => ZMod.stdAddChar
 open PauliFrame.CatMeasCircuit (repProd)
 open VerifiedCatChain (descProd)
 
@@ -105,7 +108,7 @@ theorem IsCliffRound.isQuditRound {U K : Matrix (∀ i, X i) (∀ i, X i) ℂ} {
     · simp only [show (1 : ZMod 2) ≠ 0 by decide, ↓reduceIte, mul_one, h0 hs]
       rcases F2.eq_zero_or_eq_one o with rfl | rfl
       · simp
-      · rw [show -(1 : ZMod 2) = 1 from rfl, ω_two_one, PauliFrame.ECCircuit.sgn_one]
+      · rw [show -(1 : ZMod 2) = 1 from rfl, stdAddChar_two_one, PauliFrame.ECCircuit.sgn_one]
 
 end QCode
 
@@ -123,7 +126,8 @@ theorem hAmp_eq_qAmp (μ c : F2) : hAmp μ c = QuditCat.qAmp (r := 2) μ c := by
   · simp
   · simp
   · simp
-  · rw [show -((1 : F2) * 1) = 1 from rfl, ω_two_one, mul_one, PauliFrame.ECCircuit.sgn_one]
+  · rw [show -((1 : F2) * 1) = 1 from rfl, stdAddChar_two_one, mul_one,
+      PauliFrame.ECCircuit.sgn_one]
     simp
 
 /-- **A qubit cat round is the qudit cat round for `r = 2`.** -/

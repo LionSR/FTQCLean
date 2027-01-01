@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Register.TensorSum
 import FTQCLean.Classical.CharacterSum
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
@@ -1371,10 +1372,6 @@ theorem transversalCNOTRev_mulVec_tensorBlock_steaneZeroState [DecidableEq ι] {
     exact apply_add_of_mem_codeSpace hψ (fun i => t (false, i)) ha
   · simp [ha]
 
-/-- The unnormalized `X`-basis eigenstate `|m_X⟩ = ∑_y (-1)^{m · y} |y⟩`. -/
-def xBasisState (m : ι → F2) : (ι → F2) → ℂ :=
-  fun y => (-1 : ℂ) ^ (m ⬝ᵥ y).val
-
 omit [Fintype ι] in
 private theorem measProj_X_mul_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
     (j : κ) (b : F2) (M : Matrix (κ → F2) (κ → F2) ℂ) (t s : κ → F2) :
@@ -1481,8 +1478,8 @@ theorem ancXProj_apply [DecidableEq ι] (m : ι → F2) (t s : Bool × ι → F2
 `2^{-n} ⟨m_X | φ⟩`. -/
 theorem ancXProj_mulVec_tensorBlock [DecidableEq ι] (m : ι → F2) (χ φ : (ι → F2) → ℂ) :
     ancXProj m *ᵥ GateTeleportation.tensorBlock χ φ =
-      ((1 / 2 : ℂ) ^ Fintype.card ι * (star (xBasisState m) ⬝ᵥ φ)) •
-        GateTeleportation.tensorBlock χ (xBasisState m) := by
+      ((1 / 2 : ℂ) ^ Fintype.card ι * (star (fun y => F2.sign ℂ (m ⬝ᵥ y)) ⬝ᵥ φ)) •
+        GateTeleportation.tensorBlock χ (fun y => F2.sign ℂ (m ⬝ᵥ y)) := by
   let e : (Bool × ι → F2) ≃ (ι → F2) × (ι → F2) :=
     { toFun := fun s => (fun i => s (false, i), fun i => s (true, i))
       invFun := fun p q => if q.1 then p.2 q.2 else p.1 q.2
@@ -1490,7 +1487,7 @@ theorem ancXProj_mulVec_tensorBlock [DecidableEq ι] (m : ι → F2) (χ φ : (�
       right_inv := fun _ => by ext <;> rfl }
   ext t
   simp only [Matrix.mulVec, dotProduct, ancXProj_apply, GateTeleportation.tensorBlock,
-    Pi.smul_apply, smul_eq_mul, xBasisState, Pi.star_apply, star_pow, star_neg, star_one]
+    Pi.smul_apply, smul_eq_mul, F2.sign, Pi.star_apply, star_pow, star_neg, star_one]
   calc (∑ s : Bool × ι → F2,
           (if (fun i => t (false, i)) = (fun i => s (false, i)) then
             (1 / 2 : ℂ) ^ Fintype.card ι *
@@ -1538,7 +1535,7 @@ theorem steaneEC_Z_outcome_mem [DecidableEq ι] {C : CSSCode ι} {ψ : (ι → F
             ((-1 : ℂ) ^ (m ⬝ᵥ a_x).val * (Nat.card C.C_X : ℂ))) •
           GateTeleportation.tensorBlock
             (Pauli.toMatrix (Pauli.ofX (e_x + a_x) * Pauli.ofZ e_z) *ᵥ ψ)
-            (xBasisState m))
+            (fun y => F2.sign ℂ (m ⬝ᵥ y)))
         0 := by
   classical
   rw [← toMatrix_twoBlockPauli_mulVec_tensorBlock,
@@ -1547,7 +1544,7 @@ theorem steaneEC_Z_outcome_mem [DecidableEq ι] {C : CSSCode ι} {ψ : (ι → F
     ← Matrix.mulVec_mulVec _ (Pauli.toMatrix _),
     transversalCNOTRev_mulVec_tensorBlock_steaneZeroState hψ,
     toMatrix_twoBlockPauli_mulVec_tensorBlock, ancXProj_mulVec_tensorBlock]
-  have hinner : star (xBasisState m) ⬝ᵥ
+  have hinner : star (fun y => F2.sign ℂ (m ⬝ᵥ y)) ⬝ᵥ
       (Pauli.toMatrix (Pauli.ofX a_x * Pauli.ofZ (a_z + e_z)) *ᵥ steaneZeroState C) =
       if m + e_z + a_z ∈ C.C_X.dual then
         (-1 : ℂ) ^ (m ⬝ᵥ a_x).val * (Nat.card C.C_X : ℂ)
@@ -1567,7 +1564,7 @@ theorem steaneEC_Z_outcome_mem [DecidableEq ι] {C : CSSCode ι} {ψ : (ι → F
         Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, steaneZeroState, CSSCode.cosetState,
         sub_zero]
       split_ifs <;> simp [dotProduct, mul_add, add_mul, Finset.sum_add_distrib]
-    simp only [dotProduct, Pi.star_apply, xBasisState, star_pow, star_neg, star_one, hanc]
+    simp only [dotProduct, Pi.star_apply, F2.sign, star_pow, star_neg, star_one, hanc]
     let e : (ι → F2) ≃ (ι → F2) :=
       { toFun := fun y => y + a_x
         invFun := fun u => u + a_x
@@ -2924,11 +2921,6 @@ theorem weight_dataPart_le_of_mem_pairSupport (loc : Fin w ↪ ι) {F : Finset (
       = (dataPart P).support.card := rfl
     _ ≤ (F.image loc).card := Finset.card_le_card hsub
     _ ≤ F.card := Finset.card_image_le
-
-/-- Tensor product of a data state `ψ` on `ι` and an ancilla state `φ` on `Fin w`, as a vector
-on `ι ⊕ Fin w → F2`. -/
-def tensorSum (ψ : (ι → F2) → ℂ) (φ : (Fin w → F2) → ℂ) : (ι ⊕ Fin w → F2) → ℂ :=
-  fun s => ψ (s ∘ Sum.inl) * φ (s ∘ Sum.inr)
 
 /-- Action of a tensor-product Pauli operator `P ⊗ Q` on `tensorSum ψ φ`. -/
 theorem toMatrix_tensor_mulVec_tensorSum (P : Pauli ι) (Q : Pauli (Fin w))

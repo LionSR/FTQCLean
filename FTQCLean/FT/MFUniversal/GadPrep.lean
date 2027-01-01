@@ -554,18 +554,18 @@ preparation** are multiples of its slices between configurations of the ancilla 
 record bits. -/
 theorem of_liftI_wkEquiv (M : Matrix Reg Reg ℂ) (w w' : WSb) :
     (Matrix.of fun d d' => liftI ιP M (wkEquiv (d, w)) (wkEquiv (d', w'))) =
-      (if OffImg ιP (wkEquiv (0, w)) (wkEquiv (0, w')) then (1 : ℂ) else 0) •
+      (if F2.EqOffRange ιP (wkEquiv (0, w)) (wkEquiv (0, w')) then (1 : ℂ) else 0) •
         vsl (fun i => w.2.2.2 (0, Sum.inl (1, i))) (fun i => w.2.2.2 (0, Sum.inl (2, i)))
           (fun i => w'.2.2.2 (0, Sum.inl (1, i))) (fun i => w'.2.2.2 (0, Sum.inl (2, i)))
           (rslR (fun q => w.2.2.2 (0, Sum.inr q)) (fun q => w'.2.2.2 (0, Sum.inr q)) M) := by
   ext d d'
-  have hoff : OffImg ιP (wkEquiv (d, w)) (wkEquiv (d', w')) ↔
-      OffImg ιP (wkEquiv (0, w)) (wkEquiv (0, w')) := by
-    unfold OffImg
+  have hoff : F2.EqOffRange ιP (wkEquiv (d, w)) (wkEquiv (d', w')) ↔
+      F2.EqOffRange ιP (wkEquiv (0, w)) (wkEquiv (0, w')) := by
+    unfold F2.EqOffRange
     exact forall_congr' fun b => imp_congr_right fun hb => by
       rw [wkEquiv_apply_of_offImg d 0 w hb, wkEquiv_apply_of_offImg d' 0 w' hb]
   rw [liftI, of_apply, of_apply, Matrix.smul_apply, wkEquiv_comp_ιP, wkEquiv_comp_ιP]
-  by_cases h : OffImg ιP (wkEquiv (0, w)) (wkEquiv (0, w'))
+  by_cases h : F2.EqOffRange ιP (wkEquiv (0, w)) (wkEquiv (0, w'))
   · rw [ite_eq_left (hoff.2 h), ite_eq_left h, one_smul]
     rfl
   · rw [ite_eq_right (mt hoff.1 h), ite_eq_right h, zero_smul]

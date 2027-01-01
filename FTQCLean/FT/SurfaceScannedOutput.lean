@@ -33,7 +33,7 @@ def Bad (ω : Ω) : Prop := Relay.Bad (comparePath path) (compareLabels path L) 
 
 open scoped Classical in
 theorem bad_bound (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate) :
     (∑ ω with Bad path L ω, μ ω) ≤ Relay.budget K r n k := by
   have hn := Wiring.stochastic path hμ noise rate_pos.le hp
   exact Witnessed.prob_le hμ hn (witnessed (Wiring.padded path) (Wiring.expand L)
@@ -46,7 +46,7 @@ theorem good_eq {ω : Ω} (ok : ¬ Bad path L ω) (ψ : Logical.State n) :
   exact Relay.evaluate_eq _ _ hn P ok ψ
 
 theorem output_bound (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (hp : ∀ l, ρ l ≤ rate)
+    (noise : IsLocalStochastic (fiberWeight path μ) ρ) (hp : ∀ l, ρ l ≤ rate)
     {ψ : Logical.State n} (unit : mass ψ = 1) :
     IsProbDist (output path L hn P μ ψ) ∧ IsProbDist (P.law ψ) ∧
       statDist (output path L hn P μ ψ) (P.law ψ) ≤ Relay.budget K r n k := by

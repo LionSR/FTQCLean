@@ -53,7 +53,7 @@ theorem level_one_sq_le {f : (Fin n → Bool) → ℝ} (hf : ∀ x, f x = 0 ∨ 
   refine le_trans (pow_le_pow_left₀ (sum_nonneg fun i _ => sq_nonneg _) ?_ 2) h
   -- the singletons are among the sets of size at most one
   have hwt : ∀ i : Fin n, wt (single i) ≤ 1 := fun i => by
-    simp only [wt, single]
+    simp only [wt, Fintype.trueSet, single]
     refine card_le_one.mpr fun a ha b hb => ?_
     simp only [mem_filter, mem_univ, true_and, decide_eq_true_eq] at ha hb
     rw [ha, hb]

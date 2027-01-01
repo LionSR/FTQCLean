@@ -387,7 +387,7 @@ theorem gadOK_cpauli {bit : W → Bool} (S : Finset W) (q : W) (a b : Lab S → 
     (PL := fun l => MemTower.pauliL (a l) (b l)) (fun l => ?_)
     (P₀ := fun l => pauli1 (a l) (b l)) (fun l => ?_) a (fun l => ?_) rfl rfl hcol
     (fun i => WLoc.supp_map _ _) hpad _ fun i x => ctl_col_op rfl (fun σ => ?_) x
-  · rw [pauli1_eq_pauliM, MemTower.pauliM_unitary]
+  · rw [pauli1_eq_pauliM, conjTranspose_xzMat_mul_self]
   · simp only [pauli1_eq_pauliM]
     exact MemTower.hU_pauliM _ _
   · rw [pauli1_eq_pauliM, MemTower.pauliL_submatrix_eF]

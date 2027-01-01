@@ -46,13 +46,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Enlargements -/
 
-theorem IsLocal.mono {U : Op ι} {e e' : Finset ι → Finset ι} (hU : IsLocal U e)
+theorem IsLocal.mono {U : QubitOp ι} {e e' : Finset ι → Finset ι} (hU : IsLocal U e)
     (h : ∀ S, e S ⊆ e' S) : IsLocal U e' :=
   ⟨fun S => (hU.subset S).trans (h S), fun S A hA => (hU.conj S A hA).mono (h S),
     fun S A hA => (hU.conj' S A hA).mono (h S)⟩
 
 /-- The product of locality-preserving unitaries is locality preserving. -/
-theorem IsLocal.mul {U V : Op ι} {e₁ e₂ : Finset ι → Finset ι} (hU : IsLocal U e₁)
+theorem IsLocal.mul {U V : QubitOp ι} {e₁ e₂ : Finset ι → Finset ι} (hU : IsLocal U e₁)
     (hV : IsLocal V e₂) : IsLocal (U * V) fun S => e₁ (e₂ S) ∪ e₂ (e₁ S) := by
   refine ⟨fun S => (hV.subset S).trans ((hU.subset _).trans Finset.subset_union_left),
     fun S A hA => ?_, fun S A hA => ?_⟩
@@ -65,7 +65,7 @@ theorem IsLocal.mul {U V : Op ι} {e₁ e₂ : Finset ι → Finset ι} (hU : Is
       simp only [Matrix.mul_assoc]]
     exact h.mono Finset.subset_union_right
 
-theorem isLocal_one : IsLocal (1 : Op ι) id :=
+theorem isLocal_one : IsLocal (1 : QubitOp ι) id :=
   ⟨fun _ => subset_rfl, fun _ A hA => by simpa using hA, fun _ A hA => by simpa using hA⟩
 
 /-! ### Gates and layers -/
@@ -73,7 +73,7 @@ theorem isLocal_one : IsLocal (1 : Op ι) id :=
 /-- A gate: a unitary supported on a set of qubits. -/
 structure Gate (ι : Type*) [Fintype ι] [DecidableEq ι] where
   /-- The unitary of the gate. -/
-  mat : Op ι
+  mat : QubitOp ι
   /-- The qubits the gate acts on. -/
   supp : Finset ι
   unitary : mat ∈ Matrix.unitaryGroup (ι → F2) ℂ
@@ -109,7 +109,7 @@ theorem isLocal_gate (g : Gate ι) : IsLocal g.mat (gateEnl g.supp) := by
         (hA.mono Finset.subset_union_left)).mul (g.isSupportedOn.mono Finset.subset_union_right)
 
 /-- The unitary of a layer: the product of its gates. -/
-def layerMat : List (Gate ι) → Op ι
+def layerMat : List (Gate ι) → QubitOp ι
   | [] => 1
   | g :: gs => g.mat * layerMat gs
 
@@ -233,7 +233,7 @@ theorem touchSet_subset_ball (hd : IsDist dist) {r : ℕ} {gs : List (Gate ι)}
     exact mem_ball.mpr ⟨j, hjS, hr g hg i hig j hjg⟩
 
 /-- The unitary of a circuit: the product of its layers. -/
-def circuitMat : List (List (Gate ι)) → Op ι
+def circuitMat : List (List (Gate ι)) → QubitOp ι
   | [] => 1
   | L :: Ls => layerMat L * circuitMat Ls
 
@@ -243,7 +243,7 @@ theorem isLocal_circuitMat (hd : IsDist dist) {r : ℕ} :
     ∀ {Ls : List (List (Gate ι))}, (∀ L ∈ Ls, IsLayer L ∧ HasDiam dist r L) →
       IsLocal (circuitMat Ls) (ball dist (Ls.length * r))
   | [], _ => by
-    refine (isLocal_one : IsLocal (1 : Op ι) id).mono fun S => ?_
+    refine (isLocal_one : IsLocal (1 : QubitOp ι) id).mono fun S => ?_
     exact subset_ball hd _ S
   | L :: Ls, hLs => by
     have hL := (isLocal_layerMat (hLs L List.mem_cons_self).1).mono

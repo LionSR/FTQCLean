@@ -476,7 +476,7 @@ if `C` is connected in `parClusterGraph (hgpHX H H) (gen H) N`, `x` is supported
 `qfs R` in `clusterGraph` meets or shares an `hgpHX`-check with `C`, so `C ∪ qfs R` is connected
 in `parClusterGraph`. -/
 theorem isConnectedFinset_union_qfs {W : ℕ} {N : ι × κ → Finset (κ × ι)}
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hδ8 : δ < 1 / 8)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {C : Finset (Qb κ ι ⊕ (κ × ι))}
@@ -655,7 +655,7 @@ theorem witnessed_parallel_of_noFracCluster [Fintype γ] {W b t : ℕ}
     {colour : ι × κ → γ} {N : ι × κ → Finset (κ × ι)}
     (hc : IsParColoring (hgpHX H H) (gen H) colour N)
     (hb : ∀ g, #(N g) ≤ b) (hb0 : 0 < b) (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {c_th η : ℝ} (hc_th : 0 < c_th)
@@ -840,7 +840,7 @@ theorem theorem30_parallel_residual_of_expansion [Fintype γ] {W t : ℕ}
     {colour : ι × κ → γ}
     (hc : IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H))
     (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
@@ -940,7 +940,7 @@ theorem theorem30_parallel_residual_of_expansion_cond [Fintype γ] {W t : ℕ}
     {colour : ι × κ → γ}
     (hc : IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H))
     (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
@@ -995,7 +995,7 @@ theorem theorem30_parallel_residual_of_expansion_cond [Fintype γ] {W t : ℕ}
   exact (cond_prob_le_two_mul hls hfail' (hjoint T hT)).2
 
 private lemma exists_parColoring_params_hgp
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ) :
     ∃ (colour : ι × κ → Fin ((cA * cB) ^ 2 + 1)) (c_th η : ℝ),
       0 < c_th ∧ 0 < η ∧ η < 1 ∧
@@ -1095,7 +1095,7 @@ private lemma exists_parColoring_params_hgp
 parallel decoders `(nDec, LsDec)`, and conditional local-stochastic residual bound for arbitrary
 subsets `T` under local stochastic noise on `Q ⊕ κ`. -/
 theorem exists_parallel_residual_of_expansion_cond {W : ℕ}
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
@@ -1156,7 +1156,7 @@ theorem witnessed_parallel_synd_of_noFracCluster [Fintype γ] {W b t : ℕ}
     {colour : ι × κ → γ} {N : ι × κ → Finset (κ × ι)}
     (hc : IsParColoring (hgpHX H H) (gen H) colour N)
     (hb : ∀ g, #(N g) ≤ b) (hb0 : 0 < b) (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
     {c_th η : ℝ} (hc_th : 0 < c_th)
@@ -1347,7 +1347,7 @@ theorem theorem30_parallel_residual_synd_of_expansion [Fintype γ] {W t : ℕ}
     {colour : ι × κ → γ}
     (hc : IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H))
     (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
@@ -1452,7 +1452,7 @@ theorem theorem30_parallel_residual_synd_of_expansion_cond [Fintype γ] {W t : �
     {colour : ι × κ → γ}
     (hc : IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H))
     (hχ : 0 < Fintype.card γ)
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
@@ -1512,7 +1512,7 @@ maximal parallel decoders `(nDec, LsDec)`, and conditional residual bound with r
 `O(q₀ * qD)` per qubit controlled by the syndrome-error rate `p_D` alone (holding for any fixed
 sub-threshold qubit error rate `q₀`). -/
 theorem exists_parallel_residual_synd_of_expansion_cond {W : ℕ}
-    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hdegA : ∀ a, #(FlipDecoder.nbr H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))

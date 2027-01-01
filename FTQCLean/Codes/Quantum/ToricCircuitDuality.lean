@@ -148,7 +148,7 @@ theorem column_dual (hL : 2 ≤ L) (t k : ℕ) (f : Fault L) (p : Site L) :
 /-- The executable star stencil on the dual fault computes the physical X
 detector endpoints, including both outputs of a CNOT and the terminal idle. -/
 theorem faultEndpoints_spec (hL : 2 ≤ L) (t : Fin T) (f : Fault L) :
-    let X : DetectorCover.Detector L T → F2 := fun v => detectorColumn hL t f v.1 (.inr v.2)
+    let X : Detector L T → F2 := fun v => detectorColumn hL t f v.1 (.inr v.2)
     match DetectorCover.faultEndpoints t ((physical L).fault f) with
     | none => X = 0
     | some (u,v) => u ≠ v ∧ X = Pi.single u 1 + Pi.single v 1 := by
