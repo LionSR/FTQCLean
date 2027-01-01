@@ -3460,11 +3460,12 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `k = 3 · dim(ker A ∩ ker B ∩ ker C)` outside the principal-ideal regime via a `24`-qubit `ℤ₂³`
     code with `dim(commonKer) = 4` and `k = 14 ≠ 12`
     (`Tricycle.Counterexample.nonprincipal_numLogical_ne_three_mul_commonKer`);
-    and **Cycle 33** (`8,033` reachable modules, PR #320 merged,
-    `Stabilizer/TricycleOrderEight.lean`, and expanded `tests/Tricycle.lean`): advanced Menon
-    et al. (arXiv:2508.10714v2) Theorem `thm::dzdx` (`d_Z ≤ d_X` and `d = d_Z`) well into the
-    non-principal-ideal regime (`|G[2]| > 2`) via four new results: (1) universal 2-group socle
-    and local-ring Koszul criterion (`Tricycle.socleAlg_mem_ideal_of_ne_zero`,
+    and **Cycle 33** (`8,034` reachable modules, PR #320 merged,
+    `Stabilizer/TricycleOrderEight.lean`, `Stabilizer/TricycleWeightThree.lean`, and expanded
+    `tests/Tricycle.lean`): advanced Menon et al. (arXiv:2508.10714v2) Theorem `thm::dzdx`
+    (`d_Z ≤ d_X` and `d = d_Z`) well into the non-principal-ideal regime (`|G[2]| > 2`) via seven
+    new results: (1) universal 2-group socle and local-ring Koszul criterion
+    (`Tricycle.socleAlg_mem_ideal_of_ne_zero`,
     `Tricycle.exists_two_ne_zero_ne_socle_of_not_isPrincipalTriple`,
     `Tricycle.isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup`); (2) universal half-order
     `Z`-distance bound `d_Z ≤ |G| / 2` for every non-principal triple on every elementary abelian
@@ -3476,20 +3477,35 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     chain-ring quotient `𝔽₂[ℤ₂ × ℤ₄] → 𝔽₂[ℤ₄]` (`Tricycle.hammingNorm_cube_z2z4`,
     `Tricycle.not_mem_im_hZTranspose_cube_z2z4`,
     `Tricycle.zDistance_le_four_of_not_isPrincipalTriple_z2z4`,
-    `Tricycle.zDistance_le_xDistance_z2z4`, `Tricycle.distance_toStabCode_eq_zDistance_z2z4`); and
+    `Tricycle.zDistance_le_xDistance_z2z4`, `Tricycle.distance_toStabCode_eq_zDistance_z2z4`);
     (4) unconditional `d_Z ≤ d_X` and `d = d_Z` for **every finite abelian group of order `≤ 11`**
     (`Tricycle.zDistance_le_xDistance_of_card_le_eleven`,
     `Tricycle.distance_toStabCode_eq_zDistance_of_card_le_eleven`), pushing the smallest possible
-    open order to `|G| = 12` (`ℤ₂ × ℤ₂ × ℤ₃`, and `|G| = 16` among 2-groups).
+    open order to `|G| = 12` (`ℤ₂ × ℤ₂ × ℤ₃`, and `|G| = 16` among 2-groups); (5) 2-generated
+    finite abelian 2-group normal form `ZMod (2^a) × ZMod (2^b) ≃+ H`
+    (`Tricycle.exists_addEquiv_zmod_prod_of_twoGen_twoGroup`) and universal 3-term 2-periodic
+    annihilators in `K[G₂]` over every characteristic-2 field `K` via formal Weierstrass
+    preparation in the `{U^i V^j}` basis (`Tricycle.exists_periodic_ann_threeTerm_twoGroup`);
+    (6) universal single-block weight-3 `zOfX` theorem and **unconditional `d_X ≤ 3 ⇒ d_Z ≤ d_X`
+    and `d = d_Z` across EVERY finite abelian group `G`** (removing the 2-group restriction
+    completely: `Tricycle.HasSingleBlockReduction`,
+    `Tricycle.mem_im_hXTranspose_single_weight_three`,
+    `Tricycle.exists_zLogical_of_single_block_weight_three`,
+    `Tricycle.zDistance_le_xDistance_of_xDistance_le_three`,
+    `Tricycle.distance_toStabCode_eq_zDistance_of_xDistance_le_three`, forcing `4 ≤ d_X` for any
+    hypothetical abelian counterexample: `Tricycle.four_le_xDistance_of_xDistance_lt_zDistance`);
+    and (7) universal odd-`d_X` reduction for even-weight triples across all finite abelian
+    groups `G` (`Tricycle.zDistance_le_xDistance_of_aug_eq_zero_of_xDistance_odd`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
     non-squarefree odd `d` counterexamples against Wigner-positive non-Clifford subgroup states
     outside `B_n^{(d)}`;
     abelian tricycle `d_Z ≤ d_X` for `|G| ≥ 12` with non-cyclic Sylow 2-subgroup `|G[2]| > 2`,
-    non-principal `(a, b, c)`, and `d_X ≥ 3` (even `d_X ≥ 4` on 2-groups, starting at `|G| = 16`
-    among 2-groups and `|G| = 12`, `ℤ₂ × ℤ₂ × ℤ₃`, overall; plus `thm::dist_lower_bnd`,
-    `thm::ccz_gate`, `thm::const_depth_dec`);
+    non-principal `(a, b, c)`, and `d_X ≥ 4` (even `d_X ≥ 4` on 2-groups and whenever
+    `augAlg (toAlg a) = augAlg (toAlg b) = augAlg (toAlg c) = 0`, starting at `|G| = 16` among
+    2-groups and `|G| = 12`, `ℤ₂ × ℤ₂ × ℤ₃`, overall; plus `thm::dist_lower_bnd`, `thm::ccz_gate`,
+    `thm::const_depth_dec`);
     open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9, 6)`, `AME(10, d)` for `d ≡ 2 (mod 4)`
     (`d ≥ 6`), `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and
     composite `d` with prime-power factors `< 5` for `n = 12, 13, 14` or `3 ∥ d` for `n = 11`),

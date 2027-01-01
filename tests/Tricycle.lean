@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.TricycleCharTwo
 import FTQCLean.Stabilizer.TricycleOrderEight
+import FTQCLean.Stabilizer.TricycleWeightThree
 
 open Tricycle
 
@@ -96,7 +97,7 @@ example :
       3 * Module.finrank F2 (commonKer Counterexample.aV8 Counterexample.bV8 Counterexample.cV8) :=
   Counterexample.nonprincipal_numLogical_ne_three_mul_commonKer
 
-/-! ### Arbitrary characteristic-2 fields `K`, unit-block criterion, and `ℤ₂ × ℤ₂` / `|G| ≤ 7` -/
+/-! ### Characteristic-2 fields `K`, unit-block criterion, and `ℤ₂ × ℤ₂` / `|G| ≤ 7` -/
 
 example (K : Type*) [Field K] [CharP K 2] :
     HasTricycleDistributivity.{0, 0, 0} (AddMonoidAlgebra K (ZMod 4)) :=
@@ -154,7 +155,7 @@ example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] {e : ℕ}
       ∀ d : ℕ, (groupCode a b c).xDistance = d → Even d :=
   four_le_xDistance_of_twoGroup_of_xDistance_lt_zDistance hexp hlt
 
-/-! ### Universal 2-group socle, `ℤ₂^m` half-order bound, `ℤ₂³`, `ℤ₂ × ℤ₄`, and `|G| ≤ 11` -/
+/-! ### 2-group socle, `ℤ₂^m` bound, `ℤ₂³`, `ℤ₂ × ℤ₄`, and `|G| ≤ 11` -/
 
 example {G : Type*} [AddCommGroup G] [Fintype G] {e : ℕ}
     (hexp : ∀ g : G, (2 ^ e) • g = 0) {r : AddMonoidAlgebra F2 G} (hr : r ≠ 0) :
@@ -192,3 +193,58 @@ example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     (hcard : Fintype.card G ≤ 11) (a b c : G → F2) :
     (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
   distance_toStabCode_eq_zDistance_of_card_le_eleven hcard a b c
+
+/-! ### Universal weight-3 `zOfX` theorem, `d_X ≤ 3 ⇒ d_Z ≤ d_X`, and odd-`d_X` reduction -/
+
+example {H : Type*} [AddCommGroup H] [Finite H] {e : ℕ}
+    (hexp : ∀ h : H, (2 ^ e) • h = 0)
+    {s t : H} (hgen : ∀ h : H, ∃ n₁ n₂ : ℕ, h = n₁ • s + n₂ • t) :
+    ∃ a b : ℕ, Nonempty (ZMod (2 ^ a) × ZMod (2 ^ b) ≃+ H) :=
+  exists_addEquiv_zmod_prod_of_twoGen_twoGroup hexp hgen
+
+example {K G₂ : Type*} [Field K] (h2K : (2 : K) = 0) [AddCommGroup G₂] [Finite G₂] {e : ℕ}
+    (hexp : ∀ g : G₂, (2 ^ e) • g = 0) (s t : G₂) (α β : K) :
+    let u : AddMonoidAlgebra K G₂ :=
+      1 + AddMonoidAlgebra.single s α + AddMonoidAlgebra.single t β
+    ∃ q : AddMonoidAlgebra K G₂,
+      q * u = 0 ∧ (q * q = q ∨ q * q = 0) ∧
+      (∀ y, y * u = 0 → ∃ y', y = q * y') ∧
+      (∀ y, y * q = 0 → ∃ y', y = u * y') :=
+  exists_periodic_ann_threeTerm_twoGroup h2K hexp s t α β
+
+example {G : Type*} [AddCommGroup G] [Fintype G] {v : G → F2} (hw : hammingNorm v = 3) :
+    HasSingleBlockReduction (AddMonoidAlgebra F2 G) (toAlg v) :=
+  mem_im_hXTranspose_single_weight_three hw
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2} {x : Fin 3 × G → F2}
+    (hx : x ∈ (groupCode a b c).C_Z.dual) (hxNot : x ∉ (groupCode a b c).C_X)
+    (hsingle : (hammingNorm (blk x 0) = 3 ∧ blk x 1 = 0 ∧ blk x 2 = 0) ∨
+      (blk x 0 = 0 ∧ hammingNorm (blk x 1) = 3 ∧ blk x 2 = 0) ∨
+      (blk x 0 = 0 ∧ blk x 1 = 0 ∧ hammingNorm (blk x 2) = 3)) :
+    ∃ j : Fin 3, zOfX x j ∈ (groupCode a b c).C_X.dual ∧
+      zOfX x j ∉ (groupCode a b c).C_Z ∧
+      hammingNorm (zOfX x j) + hammingNorm (blk x j) = hammingNorm x :=
+  exists_zLogical_of_single_block_weight_three hx hxNot hsingle
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2} (hxle : (groupCode a b c).xDistance ≤ 3) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_of_xDistance_le_three hxle
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2} (hxle : (groupCode a b c).xDistance ≤ 3) :
+    (groupCode a b c).toStabCode.distance = (groupCode a b c).zDistance :=
+  distance_toStabCode_eq_zDistance_of_xDistance_le_three hxle
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2} (hlt : (groupCode a b c).xDistance < (groupCode a b c).zDistance) :
+    (4 : ℕ∞) ≤ (groupCode a b c).xDistance :=
+  four_le_xDistance_of_xDistance_lt_zDistance hlt
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2}
+    (ha : augAlg (toAlg a) = 0) (hb : augAlg (toAlg b) = 0) (hc : augAlg (toAlg c) = 0)
+    {d : ℕ} (hd : (groupCode a b c).xDistance = d) (hodd : Odd d) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_of_aug_eq_zero_of_xDistance_odd ha hb hc hd hodd
