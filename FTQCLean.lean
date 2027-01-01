@@ -1973,6 +1973,7 @@ import FTQCLean.FT.ExRec.Hilbert.Memory.RectsReadout
 import FTQCLean.FT.ExRec.Hilbert.Memory.Reorder
 import FTQCLean.FT.ExRec.Hilbert.Memory.Sim
 import FTQCLean.FT.ExRec.Hilbert.Memory.Threshold
+import FTQCLean.FT.ExRec.Hilbert.Memory.Trunc
 import FTQCLean.FT.ExRec.Hilbert.Memory.VPrepOutput
 import FTQCLean.FT.ExRec.Hilbert.Memory.VerifiedPrep
 import FTQCLean.FT.ExRec.Hilbert.Memory.ViewClass
@@ -5111,6 +5112,7 @@ import FTQCLean.FT.Threshold.AGP.Attempts.Acc
 import FTQCLean.FT.Threshold.AGP.Attempts.CSSAttempts
 import FTQCLean.FT.Threshold.AGP.Attempts.Count
 import FTQCLean.FT.Threshold.AGP.Attempts.Dec
+import FTQCLean.FT.Threshold.AGP.Attempts.DropPlaceholders
 import FTQCLean.FT.Threshold.AGP.Attempts.EC
 import FTQCLean.FT.Threshold.AGP.Attempts.Local
 import FTQCLean.FT.Threshold.AGP.Attempts.Noisy
@@ -5326,6 +5328,7 @@ import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedUnion
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRunLift
 import FTQCLean.FT.Threshold.CSSCircuit.SelectShape
 import FTQCLean.FT.Threshold.CSSCircuit.SelectSwitchFirst
+import FTQCLean.FT.Threshold.CSSCircuit.SelectTrunc
 import FTQCLean.FT.Threshold.CSSCircuit.TapeAverage
 import FTQCLean.FT.Threshold.CorrelatedThreshold
 import FTQCLean.FT.Threshold.EnumeratorFixedPoint
@@ -5366,6 +5369,7 @@ import FTQCLean.FT.Threshold.Noise.CorrelatedFactoryReduction
 import FTQCLean.FT.Threshold.Noise.CorrelatedNoise
 import FTQCLean.FT.Threshold.Noise.LocallyCorrelatedNoise
 import FTQCLean.FT.Threshold.Noise.NoisyCircuit
+import FTQCLean.FT.Threshold.Noise.RealizedDrop
 import FTQCLean.FT.Threshold.Noise.RealizedIn
 import FTQCLean.FT.Threshold.Noise.VerifiedRestart
 import FTQCLean.FT.Threshold.OverheadBookkeeping
