@@ -1131,7 +1131,6 @@ theorem tight_shrunk (hinv : Inv E w σ) {c : Cyc V} (hd : ShrinkData E w σ c) 
     Tight w (shrunk σ c) e ↔ Tight w σ e := by
   unfold Tight; rw [load_shrunk hinv hd]
 
-set_option linter.longDeclaration false in
 theorem inv_shrunk (hinv : Inv E w σ) (hv : Valid σ) {c : Cyc V}
     (hd : ShrinkData E w σ c) {p : ℕ} (A : Walk E w σ p) (hA : A.node p = c.C 0)
     (hAs : ∀ t < p, ∀ i < c.n, A.node t ≠ c.C i) : Inv E w (shrunk σ c) := by

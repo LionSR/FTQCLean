@@ -145,7 +145,6 @@ theorem _root_.Edmonds.Blossom.ShrinkData.lab_of_mem {c : Conc V} {cy : Cyc V}
   obtain ⟨k, hk, rfl⟩ := mem_cycNodes.mp hX
   exact hd.lab k hk
 
-set_option linter.longDeclaration false in
 /-- The odd cycle closed by a tight edge `ab` between two outer nodes, found by the slack array
 of the node of `a`, is the cycle of a collapse step, and its first node has the least rank. -/
 theorem shrink_cycle (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {c : Conc V}
@@ -321,7 +320,6 @@ omit [Fintype V] in
 theorem shrinkRank_of_ne (rk : Finset V → ℕ) (cy : Cyc V) {W : Finset V} (h : W ≠ cycSet cy) :
     shrinkRank rk cy W = rk W := ite_eq_right h
 
-set_option linter.longDeclaration false in
 /-- The tree after collapsing a cycle of a state. -/
 theorem shrink_tree {c : Conc V} (hR : Rel E w c) {rk : Finset V → ℕ}
     (hT : TreeOK E w c rk) {cy : Cyc V} (hd : ShrinkData E w c.abs cy)
@@ -451,7 +449,6 @@ theorem shrink_H2 {c : Conc V} (hR : Rel E w c) {cy : Cyc V} :
   simp only [shrinkU, List.mem_filter, decide_eq_true_eq] at hu
   exact fun h => hR.inv.OI _ h hu.2.2
 
-set_option linter.longDeclaration false in
 /-- The slack arrays after collapsing a cycle of a state. -/
 theorem shrink_slack (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR : Rel E w c) (hO : c.O.Nonempty)
     {cy : Cyc V} (hd : ShrinkData E w c.abs cy) :
