@@ -2,7 +2,7 @@
 
 > **Post-merge status (December 2026):** Historical snapshot from 2026-12-23 prior to merging the
 > feature branches. All branches inventoried below—except the superseded
-> `codex/pr-195-gkp-integration`—have since been merged onto `main` (8,047 reachable modules;
+> `codex/pr-195-gkp-integration`—have since been merged onto `main` (8,052 reachable modules;
 > `ForMathlib/` has 279 modules with zero non-`ForMathlib` `FTQCLean` imports, including `ForMathlib/Combinatorics/Latin/Vizing.lean`,
 > `GroupTheory/SLThreeGap.lean`, `ForMathlib/Combinatorics/Walks/SitePercolation.lean`, and the tight `K(d)` connected-set bounds in
 > `ForMathlib/Combinatorics/Walks/ConnectedSetCount.lean`). The structural inventory
@@ -244,7 +244,7 @@ structures and uses only `IsLocalStochastic` from the shared layer (6 files).
 | ours: `Magic133Det.*` (22 files); `Distill134.Round`, `Tree`; `Lemma135.*`; `LateMagic.MagicIn`, `Sched`; `Kit.Distills`; `MFUniversal/Dist*` | ours `FT/Magic133`, `FT/Magic133Det`, `FT/Distill134`, `FT/Lemma135`, `FT/LateMagic`, `FT/Generic/Kit/UnivDistill.lean` |
 | ABO: none (universality by Toffoli/Fourier gates). surface: `SurfaceFactory*` (19 files), `SurfaceCliffordT*` | astra |
 
-Ours' `Magic133*`, `Distill134`, `Lemma135` are stated on main's `StabCode.Frame` + `FTProtocol` +
+Ours' `Magic133*`, `Distill134`, `Lemma135`† are stated on main's `StabCode.Frame` + `FTProtocol` +
 `IdealDecoder` (19 of 24 files of `Magic133Det` use them): layers on the shared core, not parallel to
 it. Duplicated trees: `DistTree` (main), `Distill134.Tree`, `Magic133.KTree`†; duplicated magic inputs:
 `MagicIn` (main `FT/Tower/Magic/InjectTower.lean:459`) and `LateMagic.MagicIn`.
