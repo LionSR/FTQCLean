@@ -265,7 +265,7 @@ variable {L T : ℕ}
 
 /-- The fault locations of one block and of two blocks have decidable equality (found directly,
 the instance search does not reach it). -/
-local instance : DecidableEq (Location L T) := instDecidableEqSum
+local instance instDecEqLocationTransversal : DecidableEq (Location L T) := instDecidableEqSum
 
 local instance : DecidableEq (Location L T ⊕ Location L T) := instDecidableEqSum
 
