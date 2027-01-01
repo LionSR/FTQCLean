@@ -1587,6 +1587,7 @@ import FTQCLean.FT.Counting.Percolation.SeparatedBad
 import FTQCLean.FT.Counting.Percolation.SitePaths
 import FTQCLean.FT.Counting.Percolation.SpacetimeDKP
 import FTQCLean.FT.Counting.Percolation.StabKovalevPryadko
+import FTQCLean.FT.Counting.Percolation.StabSpacetimeThreshold
 import FTQCLean.FT.Counting.Percolation.ToricCutPercolation
 import FTQCLean.FT.Counting.Percolation.ToricErasedPlane
 import FTQCLean.FT.Counting.Percolation.ToricErasureBounds

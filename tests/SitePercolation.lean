@@ -10,6 +10,7 @@ import FTQCLean.FT.Counting.Percolation.DumerKovalevPryadko
 import FTQCLean.FT.Counting.Percolation.StabKovalevPryadko
 import FTQCLean.FT.Counting.Peierls.StabPeierlsAndDKP
 import FTQCLean.FT.Counting.Percolation.SpacetimeDKP
+import FTQCLean.FT.Counting.Percolation.StabSpacetimeThreshold
 
 open Finset SimpleGraph Matrix
 open scoped Classical
@@ -538,3 +539,83 @@ example {QF CF OF : ℕ → Type*}
         faultWeight (SpacetimeDKP.spacetimeBitRate pD pS) Φ))
     (fun m => (ConstantOverheadCircuit.spacetime (P m) (T m)).isML_mlErasureDecoder _)
     hsuper hd_top
+
+/-! ### General non-CSS stabilizer spacetime thresholds & Gottesman Thm 4 (`StabSpacetime`) -/
+
+example {ι ρ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ρ] [DecidableEq ρ]
+    (G : ρ → Symp ι F2) {T r c : ℕ} (hT : 1 ≤ T)
+    {dec : (ρ × Fin T → F2) → StabSpacetime.OpenStabErr ι ρ T}
+    (hdec : StabSpacetime.IsClusterHalvingOpenStab G T dec)
+    (hrow : ∀ j : ρ, Symp.weight (G j) ≤ r)
+    (hcol : ∀ q : ι, (univ.filter fun j : ρ => q ∈ Symp.support (G j)).card ≤ c)
+    {w : StabSpacetime.OpenStabErr ι ρ T → ℝ} {p : ℝ}
+    (hw : StabSpacetime.IsLocalStochasticOpenStab w (fun _ => p))
+    (hr : 4 * Real.exp 1 * (((r + 1) * max c 2 : ℕ) : ℝ) * Real.sqrt p ≤ 1) :
+    IsLocalStochastic (StabSpacetime.stabFinalBoundaryDist G hT dec w)
+      (fun _ => SpacetimePeierls.spacetimeResRate ((r + 1) * max c 2) p) :=
+  StabSpacetime.isLocalStochastic_stabFinalBoundaryDist G hT hdec hrow hcol hw hr
+
+example {ι ρ Sem : Type*} [Fintype ι] [DecidableEq ι] [Fintype ρ] [DecidableEq ρ]
+    (S : StabCode ι) {G : ρ → Symp ι F2}
+    (hG : Submodule.span F2 (Set.range G) = S.hat)
+    {T r c d : ℕ} (hT : 1 ≤ T) (hd : S.DistGE d) (hd1 : 1 ≤ d)
+    {dec : (ρ × Fin T → F2) → StabSpacetime.OpenStabErr ι ρ T}
+    (hdec : StabSpacetime.IsClusterHalvingOpenStab G T dec)
+    (hrow : ∀ j : ρ, Symp.weight (G j) ≤ r)
+    (hcol : ∀ q : ι, (univ.filter fun j : ρ => q ∈ Symp.support (G j)).card ≤ c)
+    (pauliOf : Finset (OpenSpacetime.OpenBit ι ρ T) → StabSpacetime.OpenStabErr ι ρ T)
+    (hpauli : ∀ Φ, StabSpacetime.openStabSupp (pauliOf Φ) ⊆ Φ)
+    {p p₀ : ℝ} (hp₀ : 0 ≤ p₀)
+    (hr : 4 * Real.exp 1 * (((r + 1) * max c 2 : ℕ) : ℝ) * Real.sqrt p ≤ 1)
+    (hp : p ≤ (p₀ / (3 * (4 * Real.exp 1 * (((r + 1) * max c 2 : ℕ) : ℝ) + 8))) ^ 2)
+    {Circ : IncompleteCircuit (OpenSpacetime.OpenBit ι ρ T) Sem}
+    {Circ' : IncompleteCircuit ι Sem}
+    (hsim : ∀ {Φ : Finset (OpenSpacetime.OpenBit ι ρ T)} {s r_fin : Symp ι F2},
+      s ∈ S.hat →
+      Symp.support r_fin ⊆ StabSpacetime.stabFinalBoundaryQubits G hT dec (pauliOf Φ) →
+      StabSpacetime.totalOpenStabData T
+          (pauliOf Φ + dec (StabSpacetime.openStabDet G T (pauliOf Φ))) = s + r_fin →
+      ∀ rl : Circ.Real Φ,
+        ∃ rl' : Circ'.Real (StabSpacetime.stabFinalBoundaryQubits G hT dec (pauliOf Φ)),
+          Circ'.sem rl' = Circ.sem rl) :
+    DeltaReduces Circ Circ' (fun _ => p) (fun _ => p₀ / 3)
+      (Decoder.peierlsFailRate
+        (Fintype.card (OpenSpacetime.OpenBit ι ρ T)) ((r + 1) * max c 2) d p) :=
+  StabSpacetime.openStab_deltaReduces_div_three S hG hT hd hd1 hdec hrow hcol pauliOf hpauli
+    hp₀ hr hp hsim
+
+example {ιF ρF : ℕ → Type*}
+    [∀ m, Fintype (ιF m)] [∀ m, DecidableEq (ιF m)]
+    [∀ m, Fintype (ρF m)] [∀ m, DecidableEq (ρF m)]
+    (S : ∀ m, StabCode (ιF m)) (G : ∀ m, ρF m → Symp (ιF m) F2)
+    (hG : ∀ m, Submodule.span F2 (Set.range (G m)) = (S m).hat)
+    (T : ℕ → ℕ) {r c : ℕ} (hr1 : 1 ≤ r) (d : ℕ → ℕ)
+    (hrow : ∀ m (j : ρF m), Symp.weight (G m j) ≤ r)
+    (hcol : ∀ m (q : ιF m),
+      (univ.filter fun j : ρF m => q ∈ Symp.support (G m j)).card ≤ c)
+    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hn : ∀ m, 2 ≤ Fintype.card (ιF m)) {C_B : ℝ} {k : ℕ}
+    (hvol : ∀ m, (Fintype.card (ConstantOverheadCircuit.Bit (ιF m) (ρF m) (T m)) : ℝ) ≤
+      C_B * (Fintype.card (ιF m) : ℝ) ^ k)
+    {pE pD pS : ℝ} (hpE0 : 0 ≤ pE) (hpE1 : pE ≤ 1)
+    (hpD0 : 0 ≤ pD) (hpS0 : 0 ≤ pS) (hpD2 : pD ≤ 1 / 2) (hpS2 : pS ≤ 1 / 2)
+    (hr : dkpRate ((r + 1) * max c 2) pE (max pD pS) < 1)
+    (dec : ∀ m, Finset (ConstantOverheadCircuit.Bit (ιF m) (ρF m) (T m)) →
+      (ρF m × Fin (T m + 1) → F2) → StabSpacetime.ClosedStabErr (ιF m) (ρF m) (T m))
+    (hml : ∀ m, StabSpacetime.IsErasureMLClosedStab (S m) (G m) (T m) (fun E x =>
+      faultWeight (SpacetimeDKP.spacetimeErasureRate pE) E *
+        StabSpacetime.stabSpacetimeDepolWeight pD pS x) (dec m))
+    (hsuper : Filter.Tendsto
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ))
+      Filter.atTop Filter.atTop)
+    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+    Filter.Tendsto
+      (fun m => ∑ q : Finset (ConstantOverheadCircuit.Bit (ιF m) (ρF m) (T m)) ×
+            StabSpacetime.ClosedStabErr (ιF m) (ρF m) (T m) with
+          StabSpacetime.totalClosedStabData (T m)
+              (q.2 + dec m q.1 (StabSpacetime.closedStabDet (G m) (T m) q.2)) ∉ (S m).hat,
+          faultWeight (SpacetimeDKP.spacetimeErasureRate pE) q.1 *
+            StabSpacetime.stabSpacetimeDepolWeight pD pS q.2)
+      Filter.atTop (nhds 0) :=
+  StabSpacetime.tendsto_spacetimeErasureDepolMLFail_zero_of_superlog_dkp S G hG T hr1 d hrow
+    hcol hd hd1 hn hvol hpE0 hpE1 hpD0 hpS0 hpD2 hpS2 hr dec hml hsuper hd_top
