@@ -7,6 +7,7 @@ import FTQCLean.ForMathlib.Combinatorics.SitePercolation
 import FTQCLean.FT.Counting.KovalevPryadkoPercolation
 import FTQCLean.FT.Counting.KovalevPryadkoTheorem2
 import FTQCLean.FT.Counting.DumerKovalevPryadko
+import FTQCLean.FT.Counting.StabKovalevPryadko
 
 open Finset SimpleGraph Matrix
 open scoped Classical
@@ -379,3 +380,52 @@ example {ιF ρXF ρZF : ℕ → Type*}
       Filter.atTop (nhds 0) :=
   CSSCode.tendsto_erasureDepolFail_zero_of_superlog_dkp C hn HX hX HZ hZ decX hdecX decZ hdecZ d
     hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hpE0 hpE1 hp0 hp34 hr hsuper hd_top
+
+/-! ### General (non-CSS) stabilizer Kovalev–Pryadko Theorems 1, 2, and `K4` -/
+
+example (Φ : Finset (Fin 3)) :
+    ∑ e : Symp (Fin 3) F2 with Symp.support e = Φ, depolWeight (1 / 10 : ℝ) e =
+      faultWeight (fun _ => (1 / 10 : ℝ)) Φ :=
+  sum_depolWeight_support_marginal (1 / 10) Φ
+
+example {ιF ρF : ℕ → Type*}
+    [∀ m, Fintype (ιF m)] [∀ m, DecidableEq (ιF m)] [∀ m, Fintype (ρF m)]
+    (S : ∀ m, StabCode (ιF m)) (hn : ∀ m, 2 ≤ Fintype.card (ιF m))
+    (G : ∀ m, ρF m → Symp (ιF m) F2)
+    (hG : ∀ m, Submodule.span F2 (Set.range (G m)) = (S m).hat)
+    {r c : ℕ} (d : ℕ → ℕ)
+    (hrow : ∀ m (k : ρF m), Symp.weight (G m k) ≤ r)
+    (hcol : ∀ m (i : ιF m), (univ.filter fun k : ρF m => i ∈ Symp.support (G m k)).card ≤ c)
+    (hrc : 3 ≤ (r - 1) * c)
+    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hsuper : Filter.Tendsto
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
+    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+    Filter.limsup (fun m => ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) Filter.atTop ≤
+      1 - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) :=
+  StabCode.limsup_rate_le_one_sub_two_div_pred_of_superlog S hn G hG d hrow hcol hrc hd hd1
+    hsuper hd_top
+
+example {ιF ρF : ℕ → Type*}
+    [∀ m, Fintype (ιF m)] [∀ m, DecidableEq (ιF m)] [∀ m, Fintype (ρF m)]
+    (S : ∀ m, StabCode (ιF m)) (hn : ∀ m, 2 ≤ Fintype.card (ιF m))
+    (G : ∀ m, ρF m → Symp (ιF m) F2)
+    (hG : ∀ m, Submodule.span F2 (Set.range (G m)) = (S m).hat)
+    {r c : ℕ} (d : ℕ → ℕ)
+    (hrow : ∀ m (k : ρF m), Symp.weight (G m k) ≤ r)
+    (hcol : ∀ m (i : ιF m), (univ.filter fun k : ρF m => i ∈ Symp.support (G m k)).card ≤ c)
+    (hrc : 3 ≤ (r - 1) * c)
+    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp2 : p ≤ 1 / 2) (hr : kpPauliRate ((r - 1) * c) p < 1)
+    (hsuper : Filter.Tendsto
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
+    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+    Filter.Tendsto
+      (fun m => ∑ e : Symp (ιF m) F2 with
+          e + ((S m).mlSynDecoder (G m) (depolWeight p)) (StabCode.stabSyn (G m) e) ∉ (S m).hat,
+          depolWeight p e)
+      Filter.atTop (nhds 0) :=
+  StabCode.tendsto_depolMLFail_zero_of_superlog_kp S hn G hG d hrow hcol hrc hd hd1 hp0 hp2 hr
+    (fun m => (S m).mlSynDecoder (G m) (depolWeight p))
+    (fun m => (S m).isMLSyn_mlSynDecoder (G m) (depolWeight p))
+    hsuper hd_top

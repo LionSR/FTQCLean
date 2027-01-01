@@ -3533,11 +3533,11 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.zDistance_le_eight_z4_prod_z4_of_not_isPrincipalTriple`,
     `Tricycle.zDistance_le_half_card_of_twoGen_twoGroup_prod_odd_of_proj_not_isPrincipalTriple`,
     `Tricycle.zDistance_le_half_card_of_twoGroup_card_le_sixteen_of_not_isPrincipalTriple`);
-    and **Cycle 35** (`8,043` reachable modules, `FT/Threshold/DeltaReduction.lean`,
+    and **Cycle 35** (`8,044` reachable modules, `FT/Threshold/DeltaReduction.lean`,
     `FT/Threshold/PeierlsDeltaReduction.lean`, `ForMathlib/Combinatorics/SitePercolation.lean`,
     `FT/Counting/KovalevPryadkoPercolation.lean`, `FT/Counting/KovalevPryadkoTheorem2.lean`,
-    `FT/Counting/DumerKovalevPryadko.lean`, `tests/DeltaReduction.lean`,
-    `tests/SitePercolation.lean`): (1) formalized the
+    `FT/Counting/DumerKovalevPryadko.lean`, `FT/Counting/StabKovalevPryadko.lean`,
+    `tests/DeltaReduction.lean`, `tests/SitePercolation.lean`): (1) formalized the
     entire Tamiya–Koashi–Yamasaki (arXiv:2411.03683v2, Appendix A, Definitions 12–13 and
     Lemmas 14–17) partial circuit `δ`-reducibility calculus (closing open unit U16 CO-DELTA and
     rows T6–T10 in `docs/coverage/constant_overhead.md`), including incomplete circuits and
@@ -3636,7 +3636,21 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `ErasureDecoder.IsML.prob_erasurePauliFail_iid_le_dkp`,
     `CSSCode.prob_erasureDepolFail_le_of_ldpc_dkp`,
     `CSSCode.tendsto_erasureDepolFail_zero_of_ldpc_dkp`,
-    `CSSCode.tendsto_erasureDepolFail_zero_of_superlog_dkp`); and (6) synced completed Units 1–5 status
+    `CSSCode.tendsto_erasureDepolFail_zero_of_superlog_dkp`); (6) lifted Kovalev–Pryadko
+    Lemma 1, Theorem 1, Consequence K4, and Theorem 2 from CSS codes to arbitrary (non-CSS)
+    `(r, c)`-LDPC stabilizer codes in `FT/Counting/StabKovalevPryadko.lean` (`stabAdjGraph`,
+    `degree_stabAdjGraph_le`, `StabCode.exists_connected_logical_component`, `symp_weight_swap`,
+    `StabCode.prob_not_correctsErasure_iid_le_of_ldpc_sharp`,
+    `StabCode.rate_le_one_sub_two_mul_add_sitePercRate`,
+    `StabCode.limsup_rate_le_one_sub_two_div_pred`,
+    `StabCode.limsup_rate_le_one_sub_two_div_pred_of_superlog`,
+    `StabCode.tendsto_rate_zero_of_adjDeg_three`, `sum_depolWeight_support_marginal`,
+    `StabCode.IsMinWeightSyn.isClusterHalvingSyn`, `StabCode.IsMLSyn.prob_fail_le`,
+    `StabCode.IsClusterHalvingSyn.prob_depolFail_le_of_ldpc_kp`,
+    `StabCode.IsMLSyn.prob_depolFail_le_of_ldpc_kp`,
+    `StabCode.tendsto_depolMLFail_zero_of_ldpc_kp`,
+    `StabCode.tendsto_depolMLFail_zero_of_superlog_kp`, removing the CSS restriction and CSS
+    union-bound factor of 2); and (7) synced completed Units 1–5 status
     labels in `docs/coverage/lukin.md` and `docs/paper-gaps/gottesman14_theorem3_residual.tex`
     in `docs/paper-gaps/status.tsv`.
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
