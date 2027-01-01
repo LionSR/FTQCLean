@@ -36,7 +36,6 @@ history: a **kernel** `K k h` on the outcomes `O`, for every step `k` and histor
 open Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
 
 namespace AFT
 

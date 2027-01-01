@@ -793,7 +793,6 @@ theorem noisy_dist (u : Net G J A B) (d : Hardware G J)
   born_dist _ ((u.run _ d).map_posSemidef hm)
     (by rw [KrausFamily.trace_map (u.run_tp _ d), ht])
 
-set_option maxHeartbeats 500000 in
 -- Normalizing the finite sums on two label types exceeds the default budget.
 theorem noisy_error [Finite J] {I : Type} [Fintype I] [DecidableEq I]
     (wire : I × Address m r → Option J)

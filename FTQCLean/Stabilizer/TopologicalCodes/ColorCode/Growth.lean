@@ -527,7 +527,6 @@ theorem redZ_comm (k j : Fin 3) (a : F2) (φ : (Fin 19 → F2) → ℂ) :
       measProj (redZ j) a *ᵥ (toMatrix (redZ k) *ᵥ φ) :=
   (ofZ_mulVec_measProj_ofZ _ _ a φ).trans (by rw [add_zero]; rfl)
 
-set_option maxRecDepth 4000 in
 /-- On the image of the three projectors of outcome `0`, each of the three operators acts as
 the identity. -/
 theorem mulVec_synProj_zero_of_absorb (M : Fin 3 → Pauli (Fin 19))
@@ -544,7 +543,6 @@ theorem mulVec_synProj_zero_of_absorb (M : Fin 3 → Pauli (Fin 19))
   · rw [hc, hc]
     exact congrArg (measProj (M 0) 0 *ᵥ ·) (congrArg (measProj (M 1) 0 *ᵥ ·) (habs 2 _))
 
-set_option maxRecDepth 2000 in
 /-- After the trivial outcomes, the `X`-checks of color `2` act as the identity. -/
 theorem redX_mulVec_synProj_zero (k : Fin 3) (φ : (Fin 19 → F2) → ℂ) :
     toMatrix (redX k) *ᵥ (AncillaMeas.synProj redX 0 *ᵥ φ) = AncillaMeas.synProj redX 0 *ᵥ φ :=
@@ -557,7 +555,6 @@ theorem redZ_mulVec_synProj_zero (k : Fin 3) (φ : (Fin 19 → F2) → ℂ) :
   mulVec_synProj_zero_of_absorb redZ redZ_comm
     (fun _ φ => ofZ_mulVec_measProj_ofZ_zero _ φ) k φ
 
-set_option maxRecDepth 4000 in
 /-- **The grown and measured state is a code state of `tri19`** (Gidney–Shutty–Jones,
 arXiv:2409.17595v1,
 Fig. `color-code-growth`): for every code state `ψ` of `tri7`, the branch of the trivial

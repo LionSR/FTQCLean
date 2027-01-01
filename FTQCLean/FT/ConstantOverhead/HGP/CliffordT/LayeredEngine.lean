@@ -87,7 +87,6 @@ noncomputable def menuOutsLayered : ∀ t,
   else Pr.menuOuts alt tq ZT outsT t
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the headline is the law of the layered protocol** (Gottesman
 `arXiv:1310.2984v3`, l.95, Theorem 1 and §§6–7): the composite law of the menu with the outputs
 `menuOuts`, the law of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure`,

@@ -75,10 +75,8 @@ set_option synthInstance.maxSize 1000 in
 instance : DecidableEq (FL L) := inferInstanceAs (DecidableEq
   ((Slot L × Fin 3 × AL) ⊕ (L × Fin 7) ⊕ ((L × Bool) × Bool × Bool × Fin 7)))
 
-set_option synthInstance.maxSize 1000 in
 instance : DecidableEq (FB Q L) := inferInstanceAs (DecidableEq (Q ⊕ Slot L × Fin 3 × Bool))
 
-set_option synthInstance.maxSize 1000 in
 instance : DecidableEq (FQ Q L) := inferInstanceAs (DecidableEq (FB Q L × Fin 7))
 
 end Instances

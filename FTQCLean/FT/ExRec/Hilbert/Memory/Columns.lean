@@ -768,7 +768,6 @@ theorem card_colF (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) :
   · rintro ⟨hl, hF⟩
     exact ⟨⟨l, hl⟩, hF, rfl⟩
 
-set_option synthInstance.maxSize 256 in
 /-- **The multi-block GPP and GCP of a transversal gadget of the compiled circuit**: if the first
 seven locations of the segment of `j` act, on the memories of an invariant `P`, on the columns of
 the blocks `S` with the unitary column gates `V` implementing the logical gate `U`, every Kraus

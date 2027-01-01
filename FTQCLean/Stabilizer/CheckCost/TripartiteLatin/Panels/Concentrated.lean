@@ -16,7 +16,6 @@ This shares the panel charge between the two purposes.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

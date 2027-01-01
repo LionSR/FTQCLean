@@ -29,8 +29,6 @@ Gottesman–Knill simulation); the transpose trick of the Choi–Jamiołkowski i
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower
 

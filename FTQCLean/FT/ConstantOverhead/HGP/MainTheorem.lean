@@ -70,7 +70,6 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **Constant-overhead fault-tolerant quantum computation with any family of single-shot
 hypergraph-product codes** (Gottesman, arXiv:1310.2984, Theorem 1, in the form of
 Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1).
@@ -116,7 +115,6 @@ end SingleShotCSSFamily
 namespace SingleShotCSS
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Constant-overhead fault-tolerant quantum computation with quantum expander codes.**
 
 Let `121 ≤ c < r`. There is a family of Gallager parity-check matrices `H m`, every row of

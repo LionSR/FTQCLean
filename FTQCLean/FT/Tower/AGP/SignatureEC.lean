@@ -329,7 +329,6 @@ def listPF : List PF :=
   [false, true].flatMap fun a => [false, true].flatMap fun b => [false, true].map fun c =>
     ((a, b), c)
 
-set_option maxRecDepth 100000 in
 theorem tabE_check : ([false, true].all fun p => (listUE.zip (tabE p)).all fun y =>
     listPF.all fun f => (0 :: y.2).any fun n => n == valE p f y.1) = true := by
   decide +kernel

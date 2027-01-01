@@ -334,7 +334,6 @@ theorem supplied_tp : (d.supplied x z rx rz c).IsTP := by
   exact kraus_conditional_gram (K := SupplyLabel d.Z d.V z rz) (d.suppliedDit x rx).op
     (fun a => (rotated c (d.suppliedPhase z rz (d.stage x rx a))).op) hx hz
 
-set_option maxHeartbeats 800000 in
 -- Instantiate both source records and the dependent phase history.
 /-- Every real Kraus label lies in the charged matrix span. -/
 theorem supplied_mem {D E : Finset I} (hx : Quality x v.ditCode D)
@@ -480,7 +479,6 @@ theorem pieceResponse {j : Bool} (k : Piece (f.schedule w j)) {D : Finset I}
     (earlierRaw k.x) (earlierRaw k.z) (hf.ditBudget he) f.dit_dist
     (hf.phaseBudget_le hz) f.phase_dist _ f.dit_support f.phase_support
 
-set_option maxHeartbeats 800000 in
 -- Simultaneous amplitude calculation for both sides on a fixed incoming support.
 theorem piece_pair (a : Piece (f.schedule w false)) (b : Piece (f.schedule w true))
     {D : Finset I} (hd : D.card ≤ f.budget)
@@ -626,7 +624,6 @@ def preparedFront (j : Bool) :=
 theorem preparedFront_tp (j : Bool) : (f.preparedFront c F d j).IsTP :=
   DrawFront.supplied_tp _ _ _ _ _ _
 
-set_option maxHeartbeats 1000000 in
 -- Reduce both dependent target codes at the hardware-selected frame.
 theorem preparedFront_mem (h : f.NoDouble c F) (j : Bool)
     (a : (f.preparedFront c F d j).Index) :
@@ -735,7 +732,6 @@ theorem place_gram (i : I) (K : KrausFamily D D) (h : K.IsTP) :
 def layer (c : I → (ZMod p)ˣ) (i : I) (K : KrausFamily D D) : KrausFamily W W :=
   ⟨K.Index, fun a => fourierReplacement .forward c i (K.op a)⟩
 
-set_option maxHeartbeats 800000 in
 -- Elaboration involves both tensor and single-site embeddings of the same operator.
 theorem layer_tp (c : I → (ZMod p)ˣ) (i : I) {K : KrausFamily D D}
     (h : K.IsTP) : (layer c i K).IsTP := by

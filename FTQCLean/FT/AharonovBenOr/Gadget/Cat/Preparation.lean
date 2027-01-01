@@ -867,7 +867,6 @@ abbrev Gate (n m : ℕ) := Prep n ⊕ Test n m ⊕ Voting n ⊕ Site n
 set_option synthInstance.maxSize 512 in
 instance gateDecEq : DecidableEq (Gate n m) := inferInstance
 
-set_option synthInstance.maxSize 512 in
 instance gateFintype : Fintype (Gate n m) := inferInstance
 
 abbrev Device (n m : ℕ) := Gate n m → Wires

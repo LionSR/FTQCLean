@@ -183,7 +183,6 @@ theorem sem_arith {x e n a b r : ℕ}
     have h4 : 1764 * b ≤ 16110 * b := by omega
     omega
 
-set_option linter.longDeclaration false in
 /-- **The semantic count**: a location has at most `206985` semantic malignant pairs. The worst
 case is a `CNOT` with two input and two output links: `727` sites of its exRec are not idle, the
 `168 * 168` pairs of an X-only and a Z-only EC site are benign, and so are the pairs inside one

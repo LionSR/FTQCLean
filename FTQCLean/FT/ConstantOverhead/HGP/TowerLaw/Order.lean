@@ -87,7 +87,6 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
   (pick : β → Fin (Nt + Ni) ↪ Fin N)
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law reads the outputs of the towers only at faults on the qubits of their locations**
 (Gottesman, `arXiv:1310.2984v3`, l.95–125): the faults of a tower in the composite are the
 adversary's Pauli choices on the qubits of the faulty locations (`adm_towerFault`), so two families
@@ -109,7 +108,6 @@ theorem towerLawM_congr_outs
 
 variable (Z) in
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law does not depend on the order in which the towers read their locations on disjoint
 qubits** (Gottesman, `arXiv:1310.2984v3`, l.95): for every tower `t` an order `o t` of all its
 locations without repetition, exchanging only locations on disjoint qubits, the law of the menu
@@ -130,7 +128,6 @@ theorem towerLawM_withOrder
 
 variable (Z) in
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the layered menu** (Gottesman, `arXiv:1310.2984v3`, l.95): when every tower
 outputs the faulted output state of its circuit, the law of the menu is the law of the menu of
 the layered towers, each read in nondecreasing time step of its schedule, with the faulted output

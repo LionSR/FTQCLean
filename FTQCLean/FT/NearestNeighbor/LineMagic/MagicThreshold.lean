@@ -45,7 +45,6 @@ open Finset Matrix QCoh CoherentTower BS5Tower BS5Line CSSLine
 open CSSTower (Circuit Op Fault)
 open CSSInput (recDistI bornLawI rebase)
 
-set_option synthInstance.maxSize 1024
 
 universe u
 

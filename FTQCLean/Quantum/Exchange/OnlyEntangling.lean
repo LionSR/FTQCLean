@@ -93,7 +93,6 @@ def codeZ : Matrix Six Pair ℤ := fun x ab ↦
 def codeNorm (ab : Pair) : ℤ :=
   8 * (if ab.1 = 0 then 1 else 3) * (if ab.2 = 0 then 1 else 3)
 
-set_option maxRecDepth 10000 in
 theorem codeZ_orthogonal : codeZᵀ * codeZ = diagonal codeNorm := by
   decide
 
@@ -201,12 +200,10 @@ def secondSwap : Bool → Equiv.Perm (Fin 6)
   | false => Equiv.swap 1 2
   | true => Equiv.swap 4 5
 
-set_option maxRecDepth 10000 in
 theorem codeZ_firstSwap (b : Bool) :
     ∀ x ab, (1 : ℤ) * codeZ (x ∘ firstSwap b) ab = (codeZ * kFirst b) x ab := by
   cases b <;> decide +kernel
 
-set_option maxRecDepth 10000 in
 theorem codeZ_secondSwap (b : Bool) :
     ∀ x ab, (2 : ℤ) * codeZ (x ∘ secondSwap b) ab = (codeZ * kSecond b) x ab := by
   cases b <;> decide +kernel
@@ -296,7 +293,6 @@ def rhsG : Six → Pair → GaussianInt := fun x ab ↦
     if ab.2 = 0 then 4 * codeG x (1, 0) + 4 * iG * codeG x (1, 1)
     else -12 * iG * codeG x (1, 0) - 4 * codeG x (1, 1)
 
-set_option maxRecDepth 10000 in
 /-- **The exact computation**, over the Gaussian integers on all `64` configurations. -/
 theorem conjG_eq : conjG = rhsG := by
   decide +kernel

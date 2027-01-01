@@ -289,7 +289,6 @@ theorem IsV.signedPerm {v : Fin 4 → ℝ} (hv : IsV v) (π : Equiv.Perm (Fin 4)
     · simp [h]
     · simp [h, dec_flip, show (-1 : ℝ) ≠ 1 by norm_num]
 
-set_option maxRecDepth 10000 in
 theorem rot_dec (t : Fin 3) (n : Fin 4 → Fin 3) (hn : nnz n = needT t) (a : Fin 3) :
     ∃ b : Fin 3, ∃ e : Bool, ∀ b', rot (fun i => dec (n i)) b' a =
       if b' = b then (if e then Dt t else -Dt t) else 0 := by

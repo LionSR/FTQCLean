@@ -1234,7 +1234,6 @@ theorem steaneT_eval_one (m : Fin 7 → F2) :
     LinearMap.mulRight_apply, Matrix.one_mul, Matrix.mul_one]
   rw [magicPrep_eval_one]
 
-set_option maxRecDepth 100000 in
 theorem card_hamming : (univ.filter fun y : Fin 7 → F2 => checkMatrix *ᵥ y = 0).card = 16 := by
   decide
 

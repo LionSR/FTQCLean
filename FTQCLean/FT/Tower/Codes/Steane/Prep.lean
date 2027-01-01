@@ -95,11 +95,9 @@ def prepCheck (plus : Bool) (k : Kind) : Prop :=
   ∀ l < (gateOps k).length, ∀ p ∈ masksAt ((gateOps k).getD l ⟨.wait, 0, 0⟩),
     prepOK plus (run (pairs (gateOps k) (single l p)) (0, 0)) = true
 
-set_option maxRecDepth 20000 in
 theorem prepCheck_prep0 : prepCheck false .prep0 := by
   unfold prepCheck; decide +kernel
 
-set_option maxRecDepth 20000 in
 theorem prepCheck_prepPlus : prepCheck true .prepPlus := by
   unfold prepCheck; decide +kernel
 

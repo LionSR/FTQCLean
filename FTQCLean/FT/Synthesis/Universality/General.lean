@@ -339,7 +339,6 @@ end Octahedral2
 
 section Covering
 
-set_option maxHeartbeats 1000000 in
 -- The two final `nlinarith` calls search products of seven linear constraints.
 /-- The sorted case of the covering inequality: if `x ≥ y ≥ u, v ≥ 0` then the three squared
 inner products `x²`, `(x + y)² / 2`, `(x + y + u + v)² / 4` cannot all be below `18/25`. -/

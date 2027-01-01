@@ -15,7 +15,6 @@ edge. All three cases are paired explicitly.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

@@ -29,7 +29,6 @@ Section 15.2.2 (p. 284), Section 13.4, Section 15.8.2 (eqs. (15.31), (15.33)).
 open Finset Matrix QCoh CoherentTower BS5Tower BS5Line CSSLine
 open CSSTower (Circuit Op Fault)
 
-set_option synthInstance.maxSize 1024
 
 namespace BS5Inj
 

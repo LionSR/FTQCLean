@@ -18,7 +18,6 @@ namespace FTQCLean.Tower.Hamming.Q15
 
 open _root_.FTQCLean.Tower.Hamming.Gadgets
 
-set_option maxRecDepth 100000 in
 /-- **The test of the basis errors on the qubits `3` to `5`.** -/
 theorem inSynOK_piece1 : (inPiece 1).all inSynOK = true := by
   decide +kernel

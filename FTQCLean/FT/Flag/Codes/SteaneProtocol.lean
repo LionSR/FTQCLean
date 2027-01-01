@@ -154,7 +154,6 @@ noncomputable def steaneLocations :
   flagLocations logicalFrame distGE_code 0 (by norm_num) circ 6 hat_code.symm cs dist_single
     dist_flag
 
-set_option synthInstance.maxSize 2000 in
 /-- **Theorem 14.6 for the protocol for the Steane code with flag error correction.** -/
 theorem steaneProtocol_levelReduces {n : ℕ} (c : Fin n → FTProtocol.GateLabel (Fin 1))
     (hdet : (steaneProtocol.toLocated distGE_code steaneLocations).IsDeterministic c)

@@ -30,7 +30,6 @@ open Finset Matrix
 open CSSTower (Op Fault kprod qrec)
 open BS5Compile (CTGate progG progM grec word rkL)
 
-set_option synthInstance.maxSize 1024
 
 namespace BS5Fac
 

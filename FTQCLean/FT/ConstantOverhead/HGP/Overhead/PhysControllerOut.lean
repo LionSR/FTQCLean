@@ -430,7 +430,6 @@ theorem decZ_record (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive) (hL : E.LinkLive)
   rw [decZ, E.synZ_record rdo hd hF hL h0, hr, decOfRec_eq _ _ _ _ _ _ _ _ _ hm, hHZ]
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The controller's decoded Bell records** (Gottesman `arXiv:1310.2984v3`, §§5–6): for the
 hypergraph-product code `hgp H H`, on the record of the physical circuit with a fault pattern
 `F` without faults on the encoding networks, with live data blocks and with links between live
@@ -463,7 +462,6 @@ theorem bellDec_record (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E
   rcases s with q | q <;> rfl
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The controller outputs the engine's corrected read-out** (Gottesman `arXiv:1310.2984v3`,
 §§5–6): for the hypergraph-product code `hgp H H`, on the record of the physical circuit with a
 fault pattern `F` without faults on the encoding networks, with disjoint injections and with

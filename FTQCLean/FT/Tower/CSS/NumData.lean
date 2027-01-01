@@ -58,9 +58,6 @@ code); Delfosse and Paetznick, *Spacetime codes of Clifford circuits*, `2304.059
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower
 

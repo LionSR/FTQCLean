@@ -539,37 +539,31 @@ theorem HER_eq : wnum.HER hK chk lgl = ecH := by decide +kernel
 /-- The initial tableau of error correction is `Q15.ecT0`. -/
 theorem ecS0_eq : wnum.ecS0mR hK chk lgl = ecT0 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The operations `0` to `85` of the run of error correction. -/
 theorem run0 :
     runM (wnum.eposR 7) (((ecList 4).drop 0).take 86) 0 ecT0 = ecT86 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The operations `86` to `173` of the run of error correction. -/
 theorem run86 :
     runM (wnum.eposR 7) (((ecList 4).drop 86).take 88) 86 ecT86 = ecT174 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The operations `174` to `261` of the run of error correction. -/
 theorem run174 :
     runM (wnum.eposR 7) (((ecList 4).drop 174).take 88) 174 ecT174 = ecT262 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The operations `262` to `334` of the run of error correction. -/
 theorem run262 :
     runM (wnum.eposR 7) (((ecList 4).drop 262).take 73) 262 ecT262 = ecT335 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The operations `335` to `407` of the run of error correction. -/
 theorem run335 :
     runM (wnum.eposR 7) (((ecList 4).drop 335).take 73) 335 ecT335 = ecT408 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The operations `408` to `437` of the run of error correction. -/
 theorem run408 :
     runM (wnum.eposR 7) ((ecList 4).drop 408) 408 ecT408 = ecT438 := by

@@ -158,7 +158,6 @@ theorem indSearch_ecH (m : MP) : indSearch ecH m = (solveRows ecRows m.z).getD 0
 
 /-! ### The check -/
 
-set_option maxRecDepth 100000 in
 /-- The faster form of the check that the initial tableau of error correction fixes the encoded
 input (Gottesman, Section 12.4). -/
 theorem indOKF_ec : ecT0.all (fun m =>

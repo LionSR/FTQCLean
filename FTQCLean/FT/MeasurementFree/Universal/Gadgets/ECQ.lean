@@ -548,7 +548,6 @@ theorem liftI_ctl1_apply_eq {W : Type} [Fintype W] [DecidableEq W] {ι : W → E
     · exact hoff w fun a ha => hw' ⟨a, ha⟩
   · exact absurd rfl h
 
-set_option maxRecDepth 8000 in
 /-- **The ideal operators of the group `l` leave the wires of the groups up to `l` unchanged**:
 the corrections change only their target qubit. -/
 theorem ftGate_apply_eq {l : ℕ} (hl : l < 118) {C : Matrix Reg2 Reg2 ℂ}
@@ -783,7 +782,6 @@ theorem mem_ctlSet {i : Fin 7} {w : ECQ} (hw : w ∈ ctlSet i) : ∃ q : RIdx, w
   · simp [ctlSet] at hw
   · exact ⟨q, rfl, by simpa [ctlSet] using hw⟩
 
-set_option maxRecDepth 8000 in
 /-- **A location of the verified preparation other than a preparation or a measurement is a gate
 reading the record bits of its group.** -/
 theorem vK_fam {t : ℕ} (h3 : 3 ≤ t) (ht : t < 38) (hm : ¬(17 ≤ t ∧ t < 31)) :
@@ -812,7 +810,6 @@ theorem vK_fam {t : ℕ} (h3 : 3 ≤ t) (ht : t < 38) (hm : ¬(17 ≤ t ∧ t < 
     obtain ⟨q, rfl, hq⟩ := mem_ctlSet hw
     exact ⟨q, rfl, by rw [hq, fin7_val_of_lt (by omega)]⟩
 
-set_option maxRecDepth 8000 in
 /-- **A location of the Steane EC gadget other than a preparation or a measurement is a gate
 reading the record bits of its group.** -/
 theorem ecK_fam {t : ℕ} (h2 : 2 ≤ t) (ht : t < 37) (hm : ¬(16 ≤ t ∧ t < 30)) :
@@ -854,7 +851,6 @@ theorem mem_idealSet_of_map {l : ℕ} {ι : ECQ ↪ ECQ2} {k : WLoc ECQ} {G : KF
   rw [← ha, hs]
   exact liftI_mul_projOn_mem_idealSet (by rw [hG]; exact ⟨g, by rw [← hg]; rfl⟩) hD s
 
-set_option maxRecDepth 8000 in
 /-- **The group of a location that is neither a preparation of an encoded ancilla nor a
 measurement**: its labelled Kraus operators are ideal operators of the group. -/
 theorem ftK_mem_idealSet {l : ℕ} (hl : l < 118) (hm : ¬IsMeasLoc l)
@@ -965,7 +961,6 @@ theorem prepOp_mem_idealSet {κ : Fin 2} {c : Fin 3} {l : ℕ}
 theorem length_encL {W : Type} (b : Fin 7 → W) : (encL b).length = 19 :=
   rfl
 
-set_option maxRecDepth 8000 in
 /-- **The locations replacing a location of the Steane EC gadget with verified ancillas compose
 to ideal operators of the location.** -/
 theorem prodUpTo_kSubE_mem {l : ℕ} (hl : l < 118) {Y : ℕ → Matrix Reg2 Reg2 ℂ}
@@ -1006,7 +1001,6 @@ theorem supp_encW_subset {W R : Type} [DecidableEq W] (b : Fin 7 → W)
       Finset.singleton_subset_iff.2 (mem_image_of_mem b (mem_univ q'))⟩
   | _ => exact Finset.empty_subset _
 
-set_option maxRecDepth 8000 in
 /-- **The locations replacing a location of the Steane EC gadget with verified ancillas act on
 wires of the location.** -/
 theorem supp_kSubE_subset {l : ℕ} (hl : l < 118) {i : ℕ} (hi : i < (kSubE l).length) :

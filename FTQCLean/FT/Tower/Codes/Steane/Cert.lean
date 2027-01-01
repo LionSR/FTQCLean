@@ -175,11 +175,9 @@ theorem ecRule_syn (t : ecFrag.Loc → F2) (h : ∀ d ∈ dECS, sgnBit d (Frag.p
 
 /-! ### The checks -/
 
-set_option maxRecDepth 8000 in
 theorem kindOK_steane (k : Kind) : steaneNum.kindOK stChecks stLg dPrepS dPrepS k = true := by
   cases k <;> decide +kernel
 
-set_option maxRecDepth 8000 in
 theorem ecOK_steane : steaneNum.ecOK stChecks stLg dECS = true := by
   decide +kernel
 

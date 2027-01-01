@@ -702,7 +702,6 @@ open SingleShotCSS SingleShotBlocks HGPSSF FTQCLean FTQCLean.Tower ExtractionSch
   SingleShotSpace
 open FTQCLean.Tower.Steane (pairBudgetExp)
 
-set_option synthInstance.maxSize 4096 in
 /-- **Constant-overhead HGP physical protocol with depth-`3 D + 2` `EvenOrder` extraction slots**
 (Gottesman, `arXiv:1310.2984v3`, Sections 5 and 7; improves
 `SingleShotCSSFamily.constant_overhead_protocol_phys` from slot depth and multiplicity
@@ -748,7 +747,6 @@ theorem constant_overhead_protocol_phys_threeD {κ ι : ℕ → Type} [∀ m, Fi
       physBound := fun p hp => CSSProtocol.physBound_of_towerBound _ hD (F.card_cn_le m)
         (F.card_rn_le m) (g.towerBound p hp) }
 
-set_option synthInstance.maxSize 4096 in
 /-- **Constant-overhead HGP physical protocol with palindromic optimal-depth `2 D + (D % 2) + 2`
 `EvenOrder` extraction slots** (Gottesman, `arXiv:1310.2984v3`, Sections 5 and 7;
 Tremblay–Delfosse–Beverland, `arXiv:2109.14609`, Theorem 1; improves

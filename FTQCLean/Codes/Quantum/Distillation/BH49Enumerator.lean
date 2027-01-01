@@ -175,22 +175,16 @@ theorem countOther_eq (N : ℕ) :
   | zero => rfl
   | succ N ih => rw [countOther, ih, sum_range_succ]
 
-set_option maxRecDepth 100000 in
 theorem countWeight_zero : countWeight 0 (2 ^ 13) = 1 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem countWeight_eight : countWeight 8 (2 ^ 13) = 32 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem countWeight_sixteen : countWeight 16 (2 ^ 13) = 442 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem countWeight_twentyFour : countWeight 24 (2 ^ 13) = 6696 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem countWeight_thirtyTwo : countWeight 32 (2 ^ 13) = 1021 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem countOther_eq_zero : countOther (2 ^ 13) = 0 := by decide +kernel
 
 /-- Every weight count is `W₄₉`. -/

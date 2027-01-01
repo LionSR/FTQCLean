@@ -209,7 +209,6 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
     ((Z t).out.circ.Loc → F2) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The pushed kernel on the coarse records** (Gottesman `arXiv:1310.2984v3`, §6,
 l.441–449): given refinements `r t` of the families of the towers, the kernel `κN` of the
 adversary's choices on the fine records is read at the records `s` by averaging over the fine
@@ -226,7 +225,6 @@ noncomputable def refineKernel (r : ∀ t, (Z t).Refines (outs t) (outs₀ t))
 variable {E}
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- The products over the towers of the weights sum to `1` over the fine records. -/
 theorem sum_prod_weight (r : ∀ t, (Z t).Refines (outs t) (outs₀ t))
     (Ψ : Finset (JointLoc (towerCircs Z) E.Cells)) (tc : TowerChoice (towerCircs Z))
@@ -241,7 +239,6 @@ variable {κN : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCirc
   E.Strategy × TowerChoice (towerCircs Z) → ℝ}
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The pushed kernel is nonnegative** when `κN` is. -/
 theorem refineKernel_nonneg (r : ∀ t, (Z t).Refines (outs t) (outs₀ t))
     (hκ0 : ∀ Ψ s' x, 0 ≤ κN Ψ s' x) : ∀ Ψ s x, 0 ≤ E.refineKernel r κN Ψ s x :=
@@ -249,7 +246,6 @@ theorem refineKernel_nonneg (r : ∀ t, (Z t).Refines (outs t) (outs₀ t))
     mul_nonneg (hκ0 _ _ _) (prod_nonneg fun t _ => (r t).weight_nonneg _ _ _)
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the tower faults under the pushed kernel** is that of `κN` at any record, when
 the law of the tower faults under `κN` does not read the records. -/
 theorem sum_refineKernel_strategy (r : ∀ t, (Z t).Refines (outs t) (outs₀ t))
@@ -263,7 +259,6 @@ theorem sum_refineKernel_strategy (r : ∀ t, (Z t).Refines (outs t) (outs₀ t)
   rw [← mul_sum, sum_prod_weight, mul_one]
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The pushed kernel is a probability law for every record** when `κN` is, and its law of the
 tower faults does not read the records. -/
 theorem sum_refineKernel (r : ∀ t, (Z t).Refines (outs t) (outs₀ t))
@@ -276,7 +271,6 @@ theorem sum_refineKernel (r : ∀ t, (Z t).Refines (outs t) (outs₀ t))
   rw [← Fintype.sum_prod_type_right (f := κN Ψ s), hκ1]
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the tower faults under the pushed kernel does not read the records** when that
 under `κN` does not. -/
 theorem refineKernel_towerMarginal (r : ∀ t, (Z t).Refines (outs t) (outs₀ t))

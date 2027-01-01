@@ -109,7 +109,6 @@ noncomputable def process : Process (PatchWord (k + 1)) (PatchWord (k + 2)) Unit
 noncomputable def view (r : Tape k) : Expansion.FullTape k :=
   (Strip.view (G₁ (Nat.le_succ (k + 1))) r.1, Strip.view (G₂ (Nat.le_succ (k + 1))) r.2)
 
-set_option maxHeartbeats 800000 in
 -- Conversion compares the rectangular checks with the dependent decoder types.
 theorem left_scale (r : Tape k) :
     Scales (s.first r.1 * pa (Strip.push (addZeros k) a))
@@ -122,7 +121,6 @@ theorem left_scale (r : Tape k) :
     (Frontier.leftX k).decoder (Frontier.leftZ k).decoder
     s.left rfl rfl (Strip.push (addZeros k) a) r.1
 
-set_option maxHeartbeats 800000 in
 -- As above for the second strip, with the left release on the old sites.
 theorem right_scale (r : Tape k) :
     Scales (s.second r.2 * pa (Strip.push (addPluses k) s.left.release))

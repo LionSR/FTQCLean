@@ -67,7 +67,6 @@ instance : Inv GF4 := ⟨fun a => a * a⟩
 /-- The generator `ω` of the field with four elements, a root of `X ^ 2 + X + 1`. -/
 def ω : GF4 := ⟨0, 1⟩
 
-set_option maxRecDepth 4000 in
 instance : Field GF4 where
   add_assoc := by decide
   zero_add := by decide

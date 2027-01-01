@@ -179,7 +179,6 @@ theorem htr (k : Kind) (hk : k.IsPrep) (t : (data.gate k).Loc → F2)
   case prepPlus => exact trackPlus_zero t h
   all_goals exact absurd hk id
 
-set_option maxRecDepth 4000 in
 /-- **The rule of error correction of `Q_4` has trivial syndrome** at every record on which the
 parities `Q15.dEC` vanish. -/
 theorem ecSyn_eq_zero (t : (ecFrag 4 hn).Loc → F2)

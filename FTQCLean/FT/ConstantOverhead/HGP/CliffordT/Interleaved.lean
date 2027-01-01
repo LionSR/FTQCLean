@@ -61,7 +61,6 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 open SingleShotBlocks.Phys ConstantOverheadJointNoise CSSTower ExtractionSchedule SingleShotSpace
   SingleShotCirc ConstantOverheadCircuit CSSInput PhaseTeleport FTQCLean FTQCLean.Tower.Steane in
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the end theorem is a Born rule of time-ordered products over the clock**
 (Gottesman `arXiv:1310.2984v3`, l.95 and l.111; Section 2, lines 95–125; Sections 6–7). For the
 protocol `Pr = ctTeleProtocol` of a logical Clifford+T circuit `Ct`, with the alternates

@@ -19,7 +19,6 @@ namespace FTQCLean.Tower.Hamming.Q15
 
 open Reflect _root_.FTQCLean.Tower.Hamming.Gadgets
 
-set_option maxRecDepth 100000 in
 /-- **The test of the segment `[63, 126)`.** -/
 theorem zeroSeg2 :
     segOK zeroFs goodP (prepZero 4) 63 126 gZero63 gZero126 = true := by

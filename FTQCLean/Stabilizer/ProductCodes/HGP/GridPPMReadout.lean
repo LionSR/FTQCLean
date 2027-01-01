@@ -42,7 +42,6 @@ bookkeeping are not formalized. See `docs/paper-gaps/xu24_hgp_homomorphic_gadget
 
 open Matrix Pauli
 
-set_option linter.unusedSectionVars false
 
 namespace StabCode
 

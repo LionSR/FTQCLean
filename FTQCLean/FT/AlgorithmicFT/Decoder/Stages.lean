@@ -41,9 +41,6 @@ circuit truncated at each stage (`AFT.RecordModel.tvDist_commit_le_zhou`). See
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
 
 namespace AFT
 

@@ -842,7 +842,6 @@ theorem retainedFactor_trace {R S : Type} [Fintype S]
   intro s _
   ring
 
-set_option maxHeartbeats 800000 in
 -- The dependent polynomial-code and recovery-workspace indices need extra elaboration.
 /-- In a fixed rectangular history, clean physical output corrections
 recover the ideal encoded SUM before any of the older or terminal

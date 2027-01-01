@@ -454,7 +454,6 @@ theorem isProbDist_physAdaptLawM
     ⟨E.adaptLawG_nonneg _ basb sel
       (fun b => (isDensity_outExt E.pairIn (isDensity_conjSigma _ (hρ b))).psd) _, hnorm ω⟩
 
-set_option maxHeartbeats 400000 in
 -- Applying the single-branch law at the pulled sample unfolds the engine of a branch.
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -773,7 +772,6 @@ theorem tvDist_physAdaptLawM_le {s K' Vd N : ℕ} {θ c p ε δ : ℝ} {φ : ℝ
     ((hsplit _ _ _ (jointWeightRec_nonneg hw hκ0)).trans (add_le_add bound hδ)) hε
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The intermediate law on the pair states of adaptively chosen branches** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §6, l.441): the intermediate law `Spec.physAdaptLawM` whose
 menu is the family `Z` of the towers of the pair slots, the pair of slot `c` prepared by tower `c`
@@ -961,7 +959,6 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
   exact ⟨key.1, key.2.trans_eq (add_zero ε)⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The bound with adaptive final bases from the bound with branches**: if the intermediate law
 whose branches are the final bases chosen by the rule `χ` (`Spec.adaptFinal`), with the frame
 maps `Γ` and the pair states `ρ` in every branch, is within `ε` of its logical law, that law being

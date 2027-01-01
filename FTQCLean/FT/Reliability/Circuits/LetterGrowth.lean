@@ -113,7 +113,6 @@ private theorem squares (d t p q k l A B C : ℝ)
   have hd : 0 ≤ p * q * k * d := by rw [h]; positivity
   exact nonneg_of_mul_nonneg_right hd (by positivity)
 
-set_option maxHeartbeats 2400000 in
 -- Normalize the degree-ten polynomial in the certificate of nonnegativity.
 /-- The selected entry is third at the input and first at the output.
 The four real arguments may have either sign in this comparison. -/
@@ -138,7 +137,6 @@ theorem first (h : Root r) (a b c t : ℝ) :
     simp only [e3, e4, e5, e6, e7, e8, e9, e10]
     ring
 
-set_option maxHeartbeats 2400000 in
 -- Normalize the degree-ten polynomial in the certificate of nonnegativity.
 /-- The increased entry finishes in second place. -/
 theorem second (h : Root r) (a b c t : ℝ) :
@@ -162,7 +160,6 @@ theorem second (h : Root r) (a b c t : ℝ) :
     simp only [e3, e4, e5, e6, e7, e8, e9, e10]
     ring
 
-set_option maxHeartbeats 2400000 in
 -- Normalize the degree-ten polynomial in the certificate of nonnegativity.
 /-- The increased entry finishes in third place. -/
 theorem third (h : Root r) (a b c t : ℝ) :

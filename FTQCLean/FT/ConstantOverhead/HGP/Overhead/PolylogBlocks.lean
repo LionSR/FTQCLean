@@ -133,7 +133,6 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 -- The proof carries the large failure statement of the blocks through a long arithmetic argument.
 set_option linter.longDeclaration false in
 /-- **Gottesman's block architecture with single-shot decoding, for any family.** Let `F` be a
@@ -495,7 +494,6 @@ theorem gallager_block_le {c r m K₀ V : ℕ}
   rwa [← card_qb_famN]
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture, counting syndrome ancillas**: the instance of
 `SingleShotCSSFamily.polylog_blocks_gates_meas` on the Gallager family `gallagerSSFamily`. Let
 `121 ≤ c < r`; the codes `H m` are those of `exists_gallager_ss`. For the parameters of
@@ -534,7 +532,6 @@ theorem exists_css_polylog_blocks_gates_meas_total {c r : ℕ} (hc121 : 121 ≤ 
   exact ⟨m, B, e1, gallager_data_le e2, gallager_total_le e3, gallager_block_le e4, e5⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture with single-shot decoding.** Let `121 ≤ c < r`. There are
 Gallager codes `H m` whose hypergraph products have at least `k_m` logical qubits and both
 distances greater than `A_m`, such that the following holds. Fix gate degrees `a, d ≥ 1`, a

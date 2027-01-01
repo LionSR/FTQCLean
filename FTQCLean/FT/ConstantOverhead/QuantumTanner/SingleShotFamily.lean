@@ -72,7 +72,6 @@ noncomputable def threshold (S : ℕ) : ℝ :=
 theorem threshold_pos (S : ℕ) : 0 < Fam.threshold S :=
   ssThresholdPauliCircuit_pos S Fam.hε Fam.hε1 Fam.hρ Fam.hα Fam.hD Fam.s_pos Fam.Δ_pos
 
-set_option maxHeartbeats 1000000 in
 -- unifying the long two-sector conclusion with the instantiated threshold theorem is slow
 set_option synthInstance.maxSize 2048 in
 /-- **The circuit-level Pauli single-shot memory at size `m`.** Below the threshold of the family,

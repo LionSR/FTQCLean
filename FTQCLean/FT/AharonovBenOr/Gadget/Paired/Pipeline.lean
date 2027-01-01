@@ -211,7 +211,6 @@ input support has already been consumed by the outgoing recoveries. -/
 def successorColumns (clock : PairedClock s post ↪ A) (f : Finset A) : Finset I :=
   (incomingMasks clock false f).terminal ∪ (incomingMasks clock true f).terminal
 
-set_option maxHeartbeats 1400000 in
 -- Elaborates both shared clock embeddings and dependent native report alphabets.
 /-- On a good outgoing draw, run the real marked SUM and both real
 noisy recoveries before performing the two clean terminal decoders.
@@ -426,7 +425,6 @@ section Correctness
 
 variable [Fintype R]
 
-set_option maxHeartbeats 1600000 in
 -- The five nested native outcome indices carry both physical recovery rounds.
 /-- On a passing draw the complete physical pipeline implements ideal
 SUM, starting directly on the encoded input. -/
@@ -542,7 +540,6 @@ theorem ownedPipeline_traceNorm_le_native_headroom {n : ℕ}
   exact hbound.trans (mul_le_mul_of_nonneg_left
     (terminalPipeBadMass_le law clock c d hm ht η hr) (by norm_num))
 
-set_option maxHeartbeats 1800000 in
 -- Both realized recovery rounds and all the native labels elaborate together.
 /-- The end-to-end physical bound, with the clean terminal operation,
 has no abstract good-draw premise. The code-distance, Fourier-frame

@@ -456,15 +456,12 @@ theorem length_data : data.length = 1000 := by rfl
 
 theorem length_clock : clock.length = data.length := by rfl
 
-set_option maxHeartbeats 4000000 in
 -- Syndrome separation and commutation on all 1,000 sites.
 theorem verified : check 12 data = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
 -- The weights of the rows as functions of the widths.
 theorem row_weights : ∀ j : Fin 12, touches j data = 128 + 7 * width j := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
 -- Population counts on every site.
 theorem site_cap :
     data.all (fun p =>
@@ -472,16 +469,13 @@ theorem site_cap :
       decide (7 ≤ d ∧ d ≤ 8)) = true := by
   decide +kernel
 
-set_option maxHeartbeats 12000000 in
 -- Nine possible ticks on each data site.
 theorem data_safe : safe 9 12 data clock = true := by decide +kernel
 
-set_option maxHeartbeats 12000000 in
 -- The 108 port counts saturate their budgets.
 theorem loads : ∀ j : Fin 12, ∀ t : Fin 9, load 9 j t data clock = limit j t := by
   decide +kernel
 
-set_option maxHeartbeats 12000000 in
 -- No controlled signs are required on the input checks.
 theorem even : ∀ j k : Fin 12, j < k → (flips 9 j k data clock).testBit k = false := by
   decide +kernel

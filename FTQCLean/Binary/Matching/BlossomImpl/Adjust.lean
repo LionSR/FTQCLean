@@ -255,7 +255,6 @@ theorem adjust_abs (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR : Rel E w c) (hr : c
     rw [hΔ]
     split_ifs <;> ring
 
-set_option linter.longDeclaration false in
 /-- **The weight adjustment.** On a state with the invariants and an admissible tree in which no
 event occurs, the arrays after `adjust` represent the step `Edmonds.Blossom.Step.adjust` and keep
 the invariants. -/

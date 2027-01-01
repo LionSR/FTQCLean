@@ -639,7 +639,6 @@ def DrawFront.Clean (d : DrawFront v m) : Prop :=
     appendCharge (d.physical.phaseExtract (∅, ()) a b.1)
       (d.physical.phaseTail (∅, ()) a b.2) = 0
 
-set_option maxHeartbeats 1000000 in
 -- Identify all four dependent gate alphabets with their original clocks.
 theorem clean_front (clock : PairedClock s order ↪ A) (j : Bool)
     (d : FrontDevices (s j)) (F : Finset A)

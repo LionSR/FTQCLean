@@ -44,7 +44,6 @@ block is nonzero, and that branch vanishes unless the branch on the encoded inpu
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
 
 namespace FTQCLean.Tower
 

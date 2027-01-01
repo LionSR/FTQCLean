@@ -41,7 +41,6 @@ namespace MFGad
 
 /-! ### Words of the repetition code -/
 
-set_option maxRecDepth 20000 in
 /-- A syndrome of the repetition code of weight at most one is that of a word differing from a
 repeated word in at most the bit `i₀`. -/
 theorem exists_of_repWt_le_one : ∀ s : Fin 6 → F2, repWt s ≤ 1 →

@@ -53,7 +53,6 @@ qubit of the final correction. -/
 abbrev FlagRepLe (ι : Type) (N r w : ℕ) : Type := (Fin N × Fin r × FLoc w) ⊕ ι
 
 omit [Fintype ι] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqFlagRepLe (N r w : ℕ) : DecidableEq (FlagRepLe ι N r w) :=
   inferInstanceAs (DecidableEq ((Fin N × Fin r × FLoc w) ⊕ ι))
 

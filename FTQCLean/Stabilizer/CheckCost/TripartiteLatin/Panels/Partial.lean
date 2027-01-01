@@ -16,7 +16,6 @@ in a balanced way, independently for each pair of indices.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

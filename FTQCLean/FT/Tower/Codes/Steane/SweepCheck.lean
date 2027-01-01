@@ -89,7 +89,6 @@ theorem absVal_row (s : ℕ) (i : Fin 4) :
   rw [pairA_zero, zero_add, clsVec_apply, rowPos, List.map_map]
   rfl
 
-set_option maxRecDepth 20000 in
 theorem bitsOf_clsF (s : ℕ) :
     bitsOf ((clsF s).map fun f => decide (numE.absVal ecOps valid_ecOps f F = 1)) =
       cls (strV (ecFrag.flipIn 0 F) s) := by
@@ -98,7 +97,6 @@ theorem bitsOf_clsF (s : ℕ) :
   refine congrArg bitsOf (List.map_congr_left fun i _ => ?_)
   rw [Function.comp_apply, absVal_row]
 
-set_option maxRecDepth 20000 in
 theorem bitsOf_synF (s : ℕ) :
     bitsOf ((synF s).map fun f => decide (numE.absVal ecOps valid_ecOps f F = 1)) =
       cls (strV (ecFrag.flipIn 0 F) s) % 8 := by
@@ -116,7 +114,6 @@ theorem sum_z_inl (v : Symp (Fin 7 ⊕ Fin 35) F2) (l : List (Fin 7)) :
     ((l.map Sum.inl).map (Symp.z v)).sum = (l.map (Symp.z (restrictInl v))).sum := by
   rw [List.map_map]; rfl
 
-set_option maxRecDepth 20000 in
 /-- The value of the functional of a row of the class of the `X` part of the data error. -/
 theorem absVal_x (i : Fin 4) :
     numE.absVal ecOps valid_ecOps ((0, maskQ numE ((rowL i).map Sum.inl)), []) F =
@@ -125,7 +122,6 @@ theorem absVal_x (i : Fin 4) :
   rw [pairA_x, List.map_nil, List.sum_nil, add_zero, clsVec_apply, sum_x_inl]
   rfl
 
-set_option maxRecDepth 20000 in
 /-- The value of the functional of a row of the class of the `Z` part of the data error. -/
 theorem absVal_z (i : Fin 4) :
     numE.absVal ecOps valid_ecOps ((maskQ numE ((rowL i).map Sum.inl), 0), []) F =
@@ -134,7 +130,6 @@ theorem absVal_z (i : Fin 4) :
   rw [pairA_z, List.map_nil, List.sum_nil, add_zero, clsVec_apply, sum_z_inl]
   rfl
 
-set_option maxRecDepth 20000 in
 theorem bitsOf_xF :
     bitsOf (xF.map fun f => decide (numE.absVal ecOps valid_ecOps f F = 1)) =
       cls (Symp.x (restrictInl (ecFrag.outFrame 0 F))) := by
@@ -143,7 +138,6 @@ theorem bitsOf_xF :
   refine congrArg bitsOf (List.map_congr_left fun i _ => ?_)
   rw [Function.comp_apply, absVal_x]
 
-set_option maxRecDepth 20000 in
 theorem bitsOf_zF :
     bitsOf (zF.map fun f => decide (numE.absVal ecOps valid_ecOps f F = 1)) =
       cls (Symp.z (restrictInl (ecFrag.outFrame 0 F))) := by
@@ -152,7 +146,6 @@ theorem bitsOf_zF :
   refine congrArg bitsOf (List.map_congr_left fun i _ => ?_)
   rw [Function.comp_apply, absVal_z]
 
-set_option maxRecDepth 20000 in
 /-- **The encoded signature of a branch is the encoding of the `26` functionals.** -/
 theorem cE_sigE : cE (sigE F) = numE.absEnc ecOps valid_ecOps FsE F := by
   rw [sigE_apply, cE]
@@ -190,11 +183,9 @@ theorem sigSweep_good : ∀ y ∈ sigSweep, goodRP 1 y = true ∧ goodCP 1 y = t
   have : sigSweep.all (fun y => goodRP 1 y && goodCP 1 y) = true := by decide +kernel
   simpa using this
 
-set_option maxRecDepth 20000 in
 theorem checkRP_sweep : checkSums goodRP sigSweep 1 = true :=
   checkSums_one (by decide) (by decide) fun y hy => (sigSweep_good y hy).1
 
-set_option maxRecDepth 20000 in
 theorem checkCP_sweep : checkSums goodCP (sigB ++ sigSweep) 1 = true :=
   checkSums_one (by decide) (by decide) fun y hy => (List.mem_append.1 hy).elim
     (sigB_good y) fun hy => (sigSweep_good y hy).2

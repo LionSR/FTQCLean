@@ -45,7 +45,6 @@ open BS5Compile (CTGate word)
 open BS5Tower (UCirc)
 open BS5Inj (MagicU regRate)
 
-set_option synthInstance.maxSize 1024
 
 universe u
 

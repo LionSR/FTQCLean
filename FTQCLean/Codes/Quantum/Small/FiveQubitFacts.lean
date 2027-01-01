@@ -206,13 +206,11 @@ private def plusAct (P : Pauli (Fin 5)) (v : (Fin 5 → F2) → ℤ) : (Fin 5 �
 
 private def basisInt (x : Fin 5 → F2) : (Fin 5 → F2) → ℤ := fun t => if t = x then 1 else 0
 
-set_option maxRecDepth 10000 in
 private theorem plusAct_chain_zero :
     plusAct (cyclicGenerators 0) (plusAct (cyclicGenerators 1) (plusAct (cyclicGenerators 2)
       (plusAct (cyclicGenerators 3) (basisInt 0)))) = signedSum zeroTable := by
   decide
 
-set_option maxRecDepth 10000 in
 private theorem plusAct_chain_one :
     plusAct (cyclicGenerators 0) (plusAct (cyclicGenerators 1) (plusAct (cyclicGenerators 2)
       (plusAct (cyclicGenerators 3) (basisInt 1)))) = signedSum oneTable := by

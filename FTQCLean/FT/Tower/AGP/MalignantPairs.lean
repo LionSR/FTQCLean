@@ -325,7 +325,6 @@ theorem cnt_eq : ∀ (l : List (UL × List ℕ × List ℕ)) (n : ℕ),
       List.length_map, add_assoc]
     rfl
 
-set_option maxRecDepth 100000 in
 /-- **The count, in the kernel**: 37689 pairs of locations of the `CNOT` extended rectangle
 pass the test for a malignant pair. -/
 theorem cnt_listUL : cnt listUL 0 = 37689 := by decide +kernel

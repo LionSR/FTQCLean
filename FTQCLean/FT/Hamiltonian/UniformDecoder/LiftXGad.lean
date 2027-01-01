@@ -105,7 +105,6 @@ theorem encZ_mask' : ∀ (pol : Bool) (w : W7), (if pol then Exact w false else 
   | true, w, h => encZ_mask true w h
 
 -- The decision runs through the words of seven bits.
-set_option maxRecDepth 10000 in
 /-- The phase of the transversal phase gate on a multiple of the representative: three times the
 phase of one qubit, the opposite of it modulo `4`. -/
 theorem ph_sum_lamB (s b : Bool) :
@@ -115,7 +114,6 @@ theorem ph_sum_lamB (s b : Bool) :
   cases s <;> cases b <;> decide
 
 -- The decision runs through the words of seven bits.
-set_option maxRecDepth 10000 in
 /-- The phase of the transversal Hadamard gate on multiples of the representative: three times
 the sign of one qubit, the sign itself modulo `4`. -/
 theorem had_sum_lamB (a b : Bool) :
