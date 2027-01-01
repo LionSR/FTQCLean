@@ -3,7 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Convex.Mul
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Tactic
 
 /-!
 # Concatenated error-detecting Bell-pair distillation

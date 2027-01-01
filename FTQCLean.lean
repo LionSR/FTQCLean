@@ -1579,6 +1579,7 @@ import FTQCLean.FT.Counting.Percolation.DumerKovalevPryadko
 import FTQCLean.FT.Counting.Percolation.ErasurePercolation
 import FTQCLean.FT.Counting.Percolation.ErasureRisk
 import FTQCLean.FT.Counting.Percolation.ErasureThreshold
+import FTQCLean.FT.Counting.Percolation.ErasureTilt
 import FTQCLean.FT.Counting.Percolation.KovalevPryadkoPercolation
 import FTQCLean.FT.Counting.Percolation.KovalevPryadkoTheorem2
 import FTQCLean.FT.Counting.Percolation.LabelComponents
@@ -1588,6 +1589,7 @@ import FTQCLean.FT.Counting.Percolation.SitePaths
 import FTQCLean.FT.Counting.Percolation.SpacetimeDKP
 import FTQCLean.FT.Counting.Percolation.StabKovalevPryadko
 import FTQCLean.FT.Counting.Percolation.StabSpacetimeThreshold
+import FTQCLean.FT.Counting.Percolation.SuperlogDecay
 import FTQCLean.FT.Counting.Percolation.ToricCutPercolation
 import FTQCLean.FT.Counting.Percolation.ToricErasedPlane
 import FTQCLean.FT.Counting.Percolation.ToricErasureBounds

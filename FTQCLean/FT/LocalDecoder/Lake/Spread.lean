@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib
+import Mathlib.Tactic.Ring
 
 /-!
 # Reading base `n - 1` digits in base `n`
