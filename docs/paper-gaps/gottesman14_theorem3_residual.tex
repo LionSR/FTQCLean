@@ -69,16 +69,30 @@ with zero $(1-\varepsilon)^{-1}$ conditioning blowup, clean residual rate
 $2e\sqrt p$ for $2e\Delta\sqrt p\le\tfrac12$ (achieving Gottesman's target
 $p_0/3$ for $p\le(p_0/(6e))^2$), and composition with any disjoint surrounding
 circuit or $N$-block decomposition under arbitrarily correlated joint local
-stochastic noise. Likewise, for the
+stochastic noise. Furthermore, the multi-round noisy-syndrome spacetime
+residual theorem (Gottesman Theorem~4, both phenomenological and circuit-level
+with bounded-depth CNOT extraction and open final boundary) is now formalized in
+\texttt{FTQCLean/FT/Counting/SpacetimePeierlsResidual.lean}:
+\leanid{OpenSpacetime.exists_stab_add_finalBoundary_of_not_interiorLarge},
+\leanid{OpenSpacetime.prob_interiorLarge_openSpacetime_le},
+\leanid{OpenSpacetime.prob_subset_finalBoundaryQubits_le},
+\leanid{OpenSpacetime.isLocalStochastic_finalBoundaryDist},
+\leanid{OpenSpacetime.openSpacetime_deltaReduces_div_three},
+\leanid{OpenSpacetime.openSpacetime_extend_deltaReduces},
+\leanid{OpenSpacetime.openSpacetime_piReduce_deltaReduces},
+\leanid{OpenSpacetime.prob_openExt_subset_finalBoundaryQubits_le}, and
+\leanid{OpenSpacetime.openExt_deltaReduces_div_three} prove a time-uniform
+($T$-independent) unconditional local-stochastic residual bound
+$(4e\Delta'+8)\sqrt p\le p_0/3$ and correlated $\delta$-reduction for $T\ge1$
+noisy extraction rounds. Likewise, for the
 single-shot analogue on hypergraph-product codes (Fawzi--Grospellier--Leverrier,
 Theorem~13), \leanid{HGPSSF.FGL.theorem13_exact_of_expansion} and
 \leanid{HGPSSF.FGL.theorem13_exact_of_expansion_cond} in
 \texttt{FTQCLean/FT/SingleShotFGLTheorem13Exact.lean} prove both the joint and
 conditional bounds at exact $\delta<1/16$, $0<\beta<1-16\delta$ and exact
-syndrome-error exponent $p_{\mathrm{synd}}^{1/c_0}$. The constant-overhead
-theorems \leanid{ConstantOverheadProtocol.constant_overhead_teleported} and
-\leanid{ConstantOverheadProtocol.constant_overhead_circuit_output} still decode
-each block from its whole syndrome history since its last teleportation, so the
-multi-round spacetime circuit handoff of rate $p_0/3$ into Condition~4 remains
-unwired.
+syndrome-error exponent $p_{\mathrm{synd}}^{1/c_0}$. What remains open is
+replacing the whole-history decoder inside
+\leanid{ConstantOverheadProtocol.constant_overhead_circuit_output} by a
+stage-by-stage Condition~4 handoff wired to
+\leanid{OpenSpacetime.openExt_deltaReduces_div_three}.
 \end{document}

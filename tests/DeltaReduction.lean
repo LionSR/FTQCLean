@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.DeltaReduction
 import FTQCLean.FT.Threshold.PeierlsDeltaReduction
+import FTQCLean.FT.Counting.SpacetimePeierlsResidual
 
 open Finset Matrix
 
@@ -292,3 +293,63 @@ example {LocF : ℕ → Type*} [∀ m, Fintype (LocF m)] [∀ m, DecidableEq (Lo
         DeltaReduces (C 0) (C L) (fun _ => p₀) (fun _ => (p₀ / pth) ^ r ^ L * pth)
           (∑ m ∈ range L, δ m) :=
   DeltaReduces.exists_threshold_of_summable_log_pow hr hc hsum
+
+/-! ### Multi-round noisy-syndrome spacetime residual & δ-reduction (Gottesman Theorem 4) -/
+
+example {Δ : ℕ} {p p₀ : ℝ} (hp₀ : 0 ≤ p₀)
+    (hp : p ≤ (p₀ / (3 * (4 * Real.exp 1 * (Δ : ℝ) + 8))) ^ 2) :
+    SpacetimePeierls.spacetimeResRate Δ p ≤ p₀ / 3 :=
+  SpacetimePeierls.spacetimeResRate_le_div_three hp₀ hp
+
+example {Q C O Loc₀ Sem Sem₀ SemOut : Type*}
+    [Fintype Q] [DecidableEq Q] [Fintype C] [DecidableEq C] [Fintype O]
+    [Fintype Loc₀] [DecidableEq Loc₀]
+    (P : DistProblem C O Q) {T r c d : ℕ} (hT : 1 ≤ T) (hd : P.DistGE d) (hd1 : 1 ≤ d)
+    {dec : Decoder (OpenSpacetime.openSpacetime P T)} (hmin : dec.IsMinWeight)
+    (hrow : ∀ j, hammingNorm (P.H.row j) ≤ r) (hcol : ∀ q, hammingNorm (P.H.col q) ≤ c)
+    {p p₀ : ℝ} (hp₀ : 0 ≤ p₀)
+    (hr : 4 * Real.exp 1 * (((r + 1) * max c 2 : ℕ) : ℝ) * Real.sqrt p ≤ 1)
+    (hp : p ≤ (p₀ / (3 * (4 * Real.exp 1 * (((r + 1) * max c 2 : ℕ) : ℝ) + 8))) ^ 2)
+    {Circ : IncompleteCircuit (OpenSpacetime.OpenBit Q C T) Sem}
+    {Circ' : IncompleteCircuit Q Sem}
+    (hsim : ∀ {Φ : Finset (OpenSpacetime.OpenBit Q C T)} {s r_fin : Q → F2},
+      P.H *ᵥ s = 0 → P.L *ᵥ s = 0 →
+      F2.support r_fin ⊆ OpenSpacetime.finalBoundaryQubits P hT dec Φ →
+      OpenSpacetime.totalOpenData T (dec.residualOfSet Φ) = s + r_fin →
+      ∀ r : Circ.Real Φ, ∃ r' : Circ'.Real (OpenSpacetime.finalBoundaryQubits P hT dec Φ),
+        Circ'.sem r' = Circ.sem r)
+    (combine : Sem → Sem₀ → SemOut) (Circ₀ : IncompleteCircuit Loc₀ Sem₀) (p_ctx : Loc₀ → ℝ) :
+    DeltaReduces (Circ.compose combine Circ₀) (Circ'.compose combine Circ₀)
+      (Sum.elim (fun _ => p) p_ctx) (Sum.elim (fun _ => p₀ / 3) p_ctx)
+      (Decoder.peierlsFailRate (Fintype.card (OpenSpacetime.OpenBit Q C T))
+        ((r + 1) * max c 2) d p) :=
+  OpenSpacetime.openSpacetime_extend_deltaReduces P hT hd hd1 hmin.isClusterHalving hrow hcol
+    hp₀ hr hp hsim combine Circ₀ p_ctx
+
+example {Q C O Sem : Type*} [Fintype Q] [DecidableEq Q] [Fintype C] [DecidableEq C] [Fintype O]
+    {S T r c d : ℕ} (P : DistProblem C O Q) (τ : C → Q → Fin S)
+    (x : OpenSpacetime.OpenExtLoc Q C S T → F2) (hT : 1 ≤ T) (hd : P.DistGE d) (hd1 : 1 ≤ d)
+    {dec : Decoder (OpenSpacetime.openSpacetime P T)} (hmin : dec.IsMinWeight)
+    (hrow : ∀ j, hammingNorm (P.H.row j) ≤ r) (hcol : ∀ q, hammingNorm (P.H.col q) ≤ c)
+    {p p₀ : ℝ} (hp0 : 0 ≤ p) (hp₀ : 0 ≤ p₀) (hp1 : (ConstantOverheadCircuit.extK r S : ℝ) * p ≤ 1)
+    (hr : 4 * Real.exp 1 * (((r + 1) * max c 2 : ℕ) : ℝ) *
+      Real.sqrt (ConstantOverheadCircuit.extRate r c S p) ≤ 1)
+    (hp_res : ConstantOverheadCircuit.extRate r c S p ≤
+      (p₀ / (3 * (4 * Real.exp 1 * (((r + 1) * max c 2 : ℕ) : ℝ) + 8))) ^ 2)
+    {Circ : IncompleteCircuit (OpenSpacetime.OpenExtLoc Q C S T) Sem}
+    {Circ' : IncompleteCircuit Q Sem}
+    (hsim : ∀ {ω : Finset (OpenSpacetime.OpenExtLoc Q C S T)} {s r_fin : Q → F2},
+      let Φ := F2.support (OpenSpacetime.openBitVec P.H τ (OpenSpacetime.openRestrictTo ω x))
+      P.H *ᵥ s = 0 → P.L *ᵥ s = 0 →
+      F2.support r_fin ⊆ OpenSpacetime.finalBoundaryQubits P hT dec Φ →
+      OpenSpacetime.openDataAfter (OpenSpacetime.openRestrictTo ω x) +
+        OpenSpacetime.totalOpenData T
+          (dec.decode (OpenSpacetime.openPhysDet P.H τ (OpenSpacetime.openRestrictTo ω x))) =
+        s + r_fin →
+      ∀ r : Circ.Real ω, ∃ r' : Circ'.Real (OpenSpacetime.finalBoundaryQubits P hT dec Φ),
+        Circ'.sem r' = Circ.sem r) :
+    DeltaReduces Circ Circ' (fun _ => p) (fun _ => p₀ / 3)
+      (Decoder.peierlsFailRate (Fintype.card (OpenSpacetime.OpenBit Q C T))
+        ((r + 1) * max c 2) d (ConstantOverheadCircuit.extRate r c S p)) :=
+  OpenSpacetime.openExt_deltaReduces_div_three P τ x hT hd hd1 hmin.isClusterHalving hrow hcol
+    hp0 hp₀ hp1 hr hp_res hsim

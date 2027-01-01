@@ -3663,7 +3663,32 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `StabCode.IsErasureMLSyn.prob_erasureDepolFail_le_of_ldpc_dkp`,
     `StabCode.tendsto_erasureDepolMLFail_zero_of_superlog_dkp`); and (8) synced completed Units 1–5 status
     labels in `docs/coverage/lukin.md` and `docs/paper-gaps/gottesman14_theorem3_residual.tex`
-    in `docs/paper-gaps/status.tsv`.
+    in `docs/paper-gaps/status.tsv`;
+    and **Cycle 36** (`8,046` reachable modules, `FT/Counting/SpacetimePeierlsResidual.lean`):
+    (1) proved the multi-round noisy-syndrome spacetime residual error theorem (second half of
+    Gottesman Theorem 4, arXiv:1310.2984v3, closing the open spacetime gap in U12 / U16 and
+    `docs/paper-gaps/gottesman14_theorem3_residual.tex`) in both phenomenological and
+    circuit-level bounded-depth CNOT extraction models: proved the abstract time-layered
+    boundary-cluster local-stochastic theorem (`SpacetimePeierls.sum_boundaryClusters_single_le`,
+    `SpacetimePeierls.prob_exists_boundaryClusters_le_of_theta`,
+    `SpacetimePeierls.prob_exists_boundaryClusters_le`, `SpacetimePeierls.spacetimeResRate`,
+    `SpacetimePeierls.spacetimeResRate_le_div_three`), the open-boundary telescoping identity and
+    stabilizer + final-boundary decomposition (`OpenSpacetime.openSpacetime`,
+    `OpenSpacetime.sum_openStH_mulVec`,
+    `OpenSpacetime.exists_stab_add_finalBoundary_of_not_interiorLarge`), time-uniform
+    (`T`-independent) unconditional `IsLocalStochastic` residual bounds at rate
+    `(4 e Δ' + 8) √p ≤ p₀ / 3` (`OpenSpacetime.prob_interiorLarge_openSpacetime_le`,
+    `OpenSpacetime.prob_subset_finalBoundaryQubits_le`,
+    `OpenSpacetime.isLocalStochastic_finalBoundaryDist`), correlated `δ`-reduction and `N`-block
+    parallel reduction (`OpenSpacetime.openSpacetime_toDeltaReduction`,
+    `OpenSpacetime.openSpacetime_deltaReduces_div_three`,
+    `OpenSpacetime.openSpacetime_extend_deltaReduces`,
+    `OpenSpacetime.openSpacetime_piReduce_deltaReduces`), and explicit circuit-level open-boundary
+    CNOT extraction residual bounds and `δ`-reduction at `extRate r c S p`
+    (`OpenSpacetime.openPhysDet_eq`, `OpenSpacetime.openDataAfter_eq`,
+    `OpenSpacetime.prob_openExt_subset_finalBoundaryQubits_le`,
+    `OpenSpacetime.prob_openExt_interiorLarge_le`,
+    `OpenSpacetime.openExt_deltaReduces_div_three`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);

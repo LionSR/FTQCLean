@@ -136,9 +136,9 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 ## [gottesman14_theorem3_residual](paper-gaps/gottesman14_theorem3_residual.tex)
 
-*clarification.* the residual bound of Theorem 3 is joint with success, not conditional on it; the code-capacity residual bound and its unconditional correlated δ-reduction are formalized in PeierlsResidual.lean and PeierlsDeltaReduction.lean, while the multi-round spacetime circuit handoff into Condition 4 remains unwired (the constant-overhead theorems decode each block from its whole syndrome history instead)
+*clarification.* the residual bound of Theorem 3/4 is joint with success, not conditional on it; both code-capacity and multi-round noisy-syndrome phenomenological/circuit-level spacetime residual bounds and correlated δ-reductions at rate <= p_0/3 are formalized in PeierlsResidual.lean, PeierlsDeltaReduction.lean, and SpacetimePeierlsResidual.lean, while wiring a stage-by-stage Condition 4 handoff into ConstantOverheadExtractionRegister.lean remains open
 
-Proved so far: `Decoder.IsClusterHalving.prob_subset_residual_le`, `Decoder.IsClusterHalving.isLocalStochastic_residual_cond`, `Decoder.IsClusterHalving.toDeltaReduction`, `Decoder.IsClusterHalving.deltaReduces_div_three`, `ConstantOverheadProtocol.constant_overhead_circuit_output`.
+Proved so far: `Decoder.IsClusterHalving.prob_subset_residual_le`, `Decoder.IsClusterHalving.isLocalStochastic_residual_cond`, `Decoder.IsClusterHalving.toDeltaReduction`, `Decoder.IsClusterHalving.deltaReduces_div_three`, `OpenSpacetime.prob_subset_finalBoundaryQubits_le`, `OpenSpacetime.openSpacetime_deltaReduces_div_three`, `OpenSpacetime.openExt_deltaReduces_div_three`, `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 
 ## [gottesman_bare_ancilla_extraction](paper-gaps/gottesman_bare_ancilla_extraction.tex)
 
