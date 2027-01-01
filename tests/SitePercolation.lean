@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Combinatorics.SitePercolation
 import FTQCLean.FT.Counting.KovalevPryadkoPercolation
+import FTQCLean.FT.Counting.KovalevPryadkoTheorem2
 
 open Finset SimpleGraph Matrix
 open scoped Classical
@@ -235,3 +236,82 @@ example {ιF ρXF ρZF : ℕ → Type*}
       Filter.atTop (nhds 0) :=
   CSSCode.tendsto_rate_zero_of_adjDeg_three C hn HX hX HZ hZ d
     hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hgrow
+
+/-! ### Kovalev–Pryadko Theorem 2: sharp Pauli, depolarizing, and ML decoding thresholds (`K5`) -/
+
+example : 0 < kpPauliThreshold 3 ∧ kpPauliThreshold 3 < 1 / 2 :=
+  ⟨kpPauliThreshold_pos (by omega), kpPauliThreshold_lt_half (by omega)⟩
+
+example : ConstantOverhead.peierlsThreshold 4 < kpPauliThreshold 4 :=
+  peierlsThreshold_lt_kpPauliThreshold (by omega)
+
+example : 4 * kpPauliThreshold 5 * (1 - kpPauliThreshold 5) =
+    ((((5 - 1 : ℕ) : ℝ))⁻¹) ^ 2 * (1 - (((5 - 1 : ℕ) : ℝ))⁻¹) ^ (2 * (5 - 2)) :=
+  four_mul_kpPauliThreshold_mul_one_sub (by omega)
+
+example : kpPauliRate 3 (1 / 100) < 1 := by
+  rw [kpPauliRate_lt_one_iff (by omega) (by norm_num) (by norm_num)]
+  norm_num
+
+example : ∑ e : Symp (Fin 3) F2, depolWeight (1 / 10 : ℝ) e = 1 :=
+  sum_depolWeight (1 / 10)
+
+example {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι] [DecidableEq ι]
+    (P : DistProblem Con Obs ι) {z d : ℕ} (hz : 3 ≤ z)
+    (hΔ : ∀ v, (P.adjGraph.neighborFinset v).card ≤ z) (hd : P.DistGE d) (hd1 : 1 ≤ d)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp2 : p ≤ 1 / 2) (hr : kpPauliRate z p < 1) :
+    ∑ Φ with P.L *ᵥ (F2.indicator Φ +
+          (P.mlDecoder (faultWeight (fun _ => p))).decode (P.H *ᵥ F2.indicator Φ)) ≠ 0,
+        faultWeight (fun _ => p) Φ ≤
+      (Fintype.card ι : ℝ) / (((z - 2 : ℕ) : ℝ) * (1 - kpPauliRate z p)) *
+        kpPauliRate z p ^ d :=
+  (P.isML_mlDecoder (faultWeight (fun _ => p))).prob_logicalFail_iid_le_kp
+    hz hΔ hd hd1 hp0 hp2 hr
+
+example {ι ρX ρZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ρX] [Fintype ρZ]
+    (C : CSSCode ι) {HX : Matrix ρX ι F2} (hX : LinearCode.ofGenerator HX = C.C_X)
+    {HZ : Matrix ρZ ι F2} (hZ : LinearCode.ofGenerator HZ = C.C_Z)
+    {r c d : ℕ}
+    (hrowX : ∀ k, hammingNorm (HX.row k) ≤ r) (hcolX : ∀ i, hammingNorm (HX.col i) ≤ c)
+    (hrowZ : ∀ k, hammingNorm (HZ.row k) ≤ r) (hcolZ : ∀ i, hammingNorm (HZ.col i) ≤ c)
+    (hrc : 3 ≤ (r - 1) * c) (hdX : C.XDistGE d) (hdZ : C.ZDistGE d) (hd1 : 1 ≤ d)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp34 : p ≤ 3 / 4)
+    (hr : kpPauliRate ((r - 1) * c) (2 * p / 3) < 1) :
+    ∑ e : Symp ι F2 with
+        e + (C.sympMLDecoder HX HZ (depolWeight p)) (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e) ∉
+          C.toStabCode.hat, depolWeight p e ≤
+      2 * (Fintype.card ι : ℝ) /
+          ((((r - 1) * c - 2 : ℕ) : ℝ) * (1 - kpPauliRate ((r - 1) * c) (2 * p / 3))) *
+        kpPauliRate ((r - 1) * c) (2 * p / 3) ^ d :=
+  (C.isSympML_sympMLDecoder HX HZ (depolWeight p)).prob_depolFail_le_of_ldpc_kp
+    hX hZ hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hp0 hp34 hr
+
+example {ιF ρXF ρZF : ℕ → Type*}
+    [∀ m, Fintype (ιF m)] [∀ m, DecidableEq (ιF m)]
+    [∀ m, Fintype (ρXF m)] [∀ m, Fintype (ρZF m)]
+    (C : ∀ m, CSSCode (ιF m)) (hn : ∀ m, 2 ≤ Fintype.card (ιF m))
+    (HX : ∀ m, Matrix (ρXF m) (ιF m) F2) (hX : ∀ m, LinearCode.ofGenerator (HX m) = (C m).C_X)
+    (HZ : ∀ m, Matrix (ρZF m) (ιF m) F2) (hZ : ∀ m, LinearCode.ofGenerator (HZ m) = (C m).C_Z)
+    {r c : ℕ} (d : ℕ → ℕ)
+    (hrowX : ∀ m k, hammingNorm ((HX m).row k) ≤ r)
+    (hcolX : ∀ m i, hammingNorm ((HX m).col i) ≤ c)
+    (hrowZ : ∀ m k, hammingNorm ((HZ m).row k) ≤ r)
+    (hcolZ : ∀ m i, hammingNorm ((HZ m).col i) ≤ c)
+    (hrc : 3 ≤ (r - 1) * c)
+    (hdX : ∀ m, (C m).XDistGE (d m)) (hdZ : ∀ m, (C m).ZDistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp34 : p ≤ 3 / 4)
+    (hr : kpPauliRate ((r - 1) * c) (2 * p / 3) < 1)
+    (hsuper : Filter.Tendsto
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
+    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+    Filter.Tendsto
+      (fun m => ∑ e : Symp (ιF m) F2 with
+          e + ((C m).sympMLDecoder (HX m) (HZ m) (depolWeight p))
+            (HZ m *ᵥ Symp.x e, HX m *ᵥ Symp.z e) ∉ (C m).toStabCode.hat,
+          depolWeight p e)
+      Filter.atTop (nhds 0) :=
+  CSSCode.tendsto_depolMLFail_zero_of_superlog_kp C hn HX hX HZ hZ d
+    hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hp0 hp34 hr
+    (fun m => (C m).sympMLDecoder (HX m) (HZ m) (depolWeight p))
+    (fun m => (C m).isSympML_sympMLDecoder (HX m) (HZ m) (depolWeight p))
+    hsuper hd_top

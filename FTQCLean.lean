@@ -1074,6 +1074,7 @@ import FTQCLean.FT.Counting.MinCostDecoder
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.PeierlsResidual
 import FTQCLean.FT.Counting.KovalevPryadkoPercolation
+import FTQCLean.FT.Counting.KovalevPryadkoTheorem2
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
