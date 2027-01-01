@@ -1077,6 +1077,7 @@ import FTQCLean.FT.Counting.KovalevPryadkoPercolation
 import FTQCLean.FT.Counting.KovalevPryadkoTheorem2
 import FTQCLean.FT.Counting.DumerKovalevPryadko
 import FTQCLean.FT.Counting.StabKovalevPryadko
+import FTQCLean.FT.Counting.StabPeierlsAndDKP
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.SurfaceSeamThreshold

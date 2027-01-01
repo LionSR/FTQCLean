@@ -8,6 +8,7 @@ import FTQCLean.FT.Counting.KovalevPryadkoPercolation
 import FTQCLean.FT.Counting.KovalevPryadkoTheorem2
 import FTQCLean.FT.Counting.DumerKovalevPryadko
 import FTQCLean.FT.Counting.StabKovalevPryadko
+import FTQCLean.FT.Counting.StabPeierlsAndDKP
 
 open Finset SimpleGraph Matrix
 open scoped Classical
@@ -159,7 +160,8 @@ example {ι ρX ρZ : Type*} [Fintype ι] (C : CSSCode ι)
 
 /-! ### Two-erasure Singleton bound, finite-`n` erasure capacity converse, and KP K4 rate ceiling -/
 
-/-- Concrete finite-`n` erasure capacity converse for any stabilizer code on `Fin 5` at `p = 1/4`. -/
+/-- Concrete finite-`n` erasure capacity converse for any stabilizer code on `Fin 5`
+at `p = 1/4`. -/
 example (S : StabCode (Fin 5)) :
     (S.numLogical : ℝ) / (Fintype.card (Fin 5) : ℝ) ≤
       1 - 2 * (1 / 4 : ℝ) +
@@ -428,4 +430,66 @@ example {ιF ρF : ℕ → Type*}
   StabCode.tendsto_depolMLFail_zero_of_superlog_kp S hn G hG d hrow hcol hrc hd hd1 hp0 hp2 hr
     (fun m => (S m).mlSynDecoder (G m) (depolWeight p))
     (fun m => (S m).isMLSyn_mlSynDecoder (G m) (depolWeight p))
+    hsuper hd_top
+
+/-! ### General (non-CSS) stabilizer Gottesman Thm 3, residual U12, and mixed DKP -/
+
+example : IsLocalStochasticSymp (ι := Fin 4) (depolWeight (1 / 10 : ℝ)) (fun _ => (1 / 10 : ℝ)) :=
+  isLocalStochasticSymp_depolWeight (by norm_num) (by norm_num)
+
+example {ι ρ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ρ]
+    (S : StabCode ι) {G : ρ → Symp ι F2} (hG : Submodule.span F2 (Set.range G) = S.hat)
+    {r c d : ℕ} (hrow : ∀ k : ρ, Symp.weight (G k) ≤ r)
+    (hcol : ∀ i : ι, (univ.filter fun k : ρ => i ∈ Symp.support (G k)).card ≤ c)
+    (hrc1 : 1 ≤ (r - 1) * c) (hd : S.DistGE d) (hd1 : 1 ≤ d)
+    {w : Symp ι F2 → ℝ} {p : ℝ} (hw : IsLocalStochasticSymp w (fun _ => p))
+    (hr : 2 * Real.exp 1 * (((r - 1) * c : ℕ) : ℝ) * Real.sqrt p < 1) :
+    ∑ e : Symp ι F2 with e + StabCode.minWeightSynDecoder G (StabCode.stabSyn G e) ∉ S.hat, w e ≤
+      (Fintype.card ι : ℝ) / (Real.exp 1 * (((r - 1) * c : ℕ) : ℝ)) *
+        (2 * Real.exp 1 * (((r - 1) * c : ℕ) : ℝ) * Real.sqrt p) ^ d /
+        (1 - 2 * Real.exp 1 * (((r - 1) * c : ℕ) : ℝ) * Real.sqrt p) :=
+  (StabCode.isMinWeightSyn_minWeightSynDecoder G).isClusterHalvingSyn.prob_logicalFail_le_of_ldpc
+    S hG hrow hcol hrc1 hd hd1 hw hr
+
+example {ι ρ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ρ]
+    {G : ρ → Symp ι F2} {r c : ℕ} (hrow : ∀ k : ρ, Symp.weight (G k) ≤ r)
+    (hcol : ∀ i : ι, (univ.filter fun k : ρ => i ∈ Symp.support (G k)).card ≤ c)
+    (hrc1 : 1 ≤ (r - 1) * c) {w : Symp ι F2 → ℝ} {p : ℝ}
+    (hw : IsLocalStochasticSymp w (fun _ => p))
+    (hr : 2 * Real.exp 1 * (((r - 1) * c : ℕ) : ℝ) * Real.sqrt p < 1) (T : Finset ι) :
+    ∑ e : Symp ι F2 with
+        T ⊆ Symp.support (e + StabCode.minWeightSynDecoder G (StabCode.stabSyn G e)),
+        w e ≤
+      Decoder.peierlsResRate ((r - 1) * c) p ^ T.card :=
+  (StabCode.isMinWeightSyn_minWeightSynDecoder G).isClusterHalvingSyn.prob_subset_residual_le
+    hrow hcol hrc1 hw hr T
+
+example {ιF ρF : ℕ → Type*}
+    [∀ m, Fintype (ιF m)] [∀ m, DecidableEq (ιF m)] [∀ m, Fintype (ρF m)]
+    (S : ∀ m, StabCode (ιF m)) (hn : ∀ m, 2 ≤ Fintype.card (ιF m))
+    (G : ∀ m, ρF m → Symp (ιF m) F2)
+    (hG : ∀ m, Submodule.span F2 (Set.range (G m)) = (S m).hat)
+    {r c : ℕ} (d : ℕ → ℕ)
+    (hrow : ∀ m (k : ρF m), Symp.weight (G m k) ≤ r)
+    (hcol : ∀ m (i : ιF m), (univ.filter fun k : ρF m => i ∈ Symp.support (G m k)).card ≤ c)
+    (hrc : 3 ≤ (r - 1) * c)
+    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    {pE p : ℝ} (hpE0 : 0 ≤ pE) (hpE1 : pE ≤ 1) (hp0 : 0 ≤ p) (hp2 : p ≤ 1 / 2)
+    (hr : dkpRate ((r - 1) * c) pE p < 1)
+    (hsuper : Filter.Tendsto
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
+    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+    Filter.Tendsto
+      (fun m => ∑ q : Finset (ιF m) × Symp (ιF m) F2 with
+          q.2 + ((S m).mlErasureSynDecoder (G m)
+            (fun E e => faultWeight (fun _ => pE) E * depolWeight p e))
+            q.1 (StabCode.stabSyn (G m) q.2) ∉ (S m).hat,
+          faultWeight (fun _ => pE) q.1 * depolWeight p q.2)
+      Filter.atTop (nhds 0) :=
+  StabCode.tendsto_erasureDepolMLFail_zero_of_superlog_dkp S hn G hG d hrow hcol hrc hd hd1
+    hpE0 hpE1 hp0 hp2 hr
+    (fun m => (S m).mlErasureSynDecoder (G m)
+      (fun E e => faultWeight (fun _ => pE) E * depolWeight p e))
+    (fun m => (S m).isErasureMLSyn_mlErasureSynDecoder (G m)
+      (fun E e => faultWeight (fun _ => pE) E * depolWeight p e))
     hsuper hd_top
