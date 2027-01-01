@@ -3729,6 +3729,34 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     superlogarithmic-distance `P_fail → 0` under full spacetime ML decoding
     (`SpacetimeDKP.tendsto_spacetimeMLFail_zero_of_superlog_kp`,
     `SpacetimeDKP.tendsto_spacetimeErasureMLFail_zero_of_superlog_dkp`).
+    **Cycle 37** merged PR #321 (reorganizing all 8,052 modules by topic with max 51 files per
+    directory, restoring `Stabilizer/Expander/DHLV/Complex.lean` so `tools/check_modules.py` has
+    zero exceptions, reorganizing `docs/` and `tests/`, and removing 5 duplicate paper-gap notes)
+    and removed the CSS / single-sector restriction from BOTH multi-round noisy-syndrome
+    Gottesman Theorem 4 (`U12 → U16`) AND sharp Kovalev–Pryadko K6 / Dumer–Kovalev–Pryadko
+    (PRL 115, 050502) spacetime thresholds (`FT/Counting/Percolation/StabSpacetimeThreshold.lean`,
+    bringing the library to 8,053 reachable modules): for arbitrary non-CSS `(r, c)`-LDPC
+    stabilizer codes `S : StabCode ι` with symplectic generators `G : ρ → Symp ι F2`, proved
+    open-boundary multi-round spacetime decomposition and time-uniform (`T`-independent)
+    unconditional `IsLocalStochastic` exiting Pauli residual bounds and correlated `δ`-reductions
+    at rate `≤ p₀ / 3` (`StabSpacetime.exists_stab_add_finalBoundary_of_not_interiorLarge`,
+    `StabSpacetime.prob_stabInteriorLarge_le`,
+    `StabSpacetime.prob_subset_stabFinalBoundaryQubits_le`,
+    `StabSpacetime.isLocalStochastic_stabFinalBoundaryDist`,
+    `StabSpacetime.openStab_toDeltaReduction`,
+    `StabSpacetime.openStab_deltaReduces_div_three`,
+    `StabSpacetime.openStab_extend_deltaReduces`,
+    `StabSpacetime.openStab_piReduce_deltaReduces`), PLUS closed-boundary sharp KP K6 and full
+    DKP (heralded data erasures + symplectic depolarizing data errors + faulty syndrome
+    measurements) spacetime thresholds strictly beating Peierls under cluster-halving and full
+    spacetime symplectic ML decoding (`StabSpacetime.stabSpacetimeDepolWeight`,
+    `StabSpacetime.sum_stabSpacetimeDepolWeight_support_marginal`,
+    `StabSpacetime.spacetime_prob_depolFail_le_kp`,
+    `StabSpacetime.spacetime_prob_depolFail_ml_le_kp`,
+    `StabSpacetime.spacetime_prob_erasureDepolFail_le_dkp`,
+    `StabSpacetime.spacetime_prob_erasureDepolFail_ml_le_dkp`,
+    `StabSpacetime.tendsto_spacetimeDepolMLFail_zero_of_superlog_kp`,
+    `StabSpacetime.tendsto_spacetimeErasureDepolMLFail_zero_of_superlog_dkp`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
