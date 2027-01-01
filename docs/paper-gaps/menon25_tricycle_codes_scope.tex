@@ -244,7 +244,33 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
     unconditional $d_Z \le d_X$ and $d = d_Z$ for every finite abelian group
     of order at most $7$
     (\leanid{Tricycle.zDistance_le_xDistance_of_card_le_seven},
-    \leanid{Tricycle.distance_toStabCode_eq_zDistance_of_card_le_seven}).
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_of_card_le_seven});
+  \item \emph{Universal weight-$2$ $X$-to-$Z$ reduction (all finite abelian
+    groups $G$) and $d_X \le 3$ on all $2$-groups}: via $2$-periodic
+    cyclic-subgroup annihilators $\operatorname{Ann}(1 + \delta_s) =
+    (N_{\langle s\rangle})$ and $\operatorname{Ann}(N_{\langle s\rangle}) =
+    (1 + \delta_s)$ in $\mathbb F_2[G]$
+    (\leanid{Tricycle.mem_im_hXTranspose_single_of_periodic_ann},
+    \leanid{Tricycle.cyclicNorm_mul_oneAdd},
+    \leanid{Tricycle.cyclicNorm_mul_self},
+    \leanid{Tricycle.exists_eq_cyclicNorm_mul_of_mul_oneAdd_eq_zero},
+    \leanid{Tricycle.exists_eq_oneAdd_mul_of_mul_cyclicNorm_eq_zero}), every
+    single-block weight-$2$ $X$-logical produces a nontrivial weight-$2$
+    $Z$-logical among its three $z$-of-$x$ images
+    (\leanid{Tricycle.exists_zLogical_of_single_block_weight_two}). Combined
+    with the unit-block criterion, this yields unconditional $d_Z \le d_X$
+    and $d = d_Z$ whenever $d_X \le 2$ over \emph{every} finite abelian group
+    $G$ (\leanid{Tricycle.zDistance_le_xDistance_of_xDistance_le_two},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_of_xDistance_le_two},
+    \leanid{Tricycle.three_le_xDistance_of_xDistance_lt_zDistance}, showing
+    any hypothetical abelian counterexample must satisfy $d_X \ge 3$), and
+    unconditional $d_Z \le d_X$ whenever $d_X \le 3$ on \emph{every} finite
+    abelian $2$-group $G$
+    (\leanid{Tricycle.zDistance_le_xDistance_of_twoGroup_of_xDistance_le_three},
+    \leanid{Tricycle.distance_toStabCode_eq_zDistance_of_twoGroup_of_xDistance_le_three},
+    \leanid{Tricycle.four_le_xDistance_of_twoGroup_of_xDistance_lt_zDistance},
+    showing any hypothetical $2$-group counterexample must have even
+    $d_X \ge 4$).
   \end{itemize}
 \end{itemize}
 
@@ -290,8 +316,9 @@ fails for any abelian group tricycle code with $|G[2]| > 2$ and $|G| \ge 8$
 (for every group with $|G[2]| \le 2$---all odd-order and all cyclic
 groups---it is proved in \texttt{Stabilizer/TricyclePrincipal.lean}; for
 $\mathbb Z_2 \times \mathbb Z_2$ and every finite abelian group of order
-$\le 7$, as well as whenever $d_X = 1$ or $d_X$ is odd on any $2$-group, it
-is proved in \texttt{Stabilizer/TricycleCharTwo.lean}; while for general
+$\le 7$, as well as whenever $d_X \le 2$ on \emph{any} finite abelian group
+or $d_X \le 3$ or $d_X$ is odd on \emph{any} $2$-group, it is proved in
+\texttt{Stabilizer/TricycleCharTwo.lean}; while for general
 pairwise-commuting binary matrices it is refuted with $d_X = 1 < 2 = d_Z$ by
 \leanid{Tricycle.Counterexample.commuting_not_zDistance_le_xDistance}). The
 tricycle code of $G = \mathbb Z_2\times\mathbb Z_2$ with the elements above
@@ -305,12 +332,13 @@ through when $|N[2]| > 2$.
 \item The distance lower bound, Theorem \texttt{thm::dist\_lower\_bnd}.
 \item The inequality $d_Z\le d_X$ of Theorem \texttt{thm::dzdx} for abelian
   groups $G$ of order $|G| \ge 8$ with non-cyclic Sylow $2$-subgroup
-  ($|G[2]| > 2$) and non-principal ideal $(a, b, c) \subseteq \mathbb F_2[G]$
-  (now proved for every finite abelian group with $|G[2]| \le 2$, every
-  principal-ideal triple, every finite abelian group of order $\le 7$
-  including $\mathbb Z_2 \times \mathbb Z_2$, every code with $d_X = 1$, and
-  every $2$-group code with odd $d_X$ in
-  \texttt{Stabilizer/TricyclePrincipal.lean} and
+  ($|G[2]| > 2$), non-principal ideal $(a, b, c) \subseteq \mathbb F_2[G]$,
+  and $d_X \ge 3$ (and even $d_X \ge 4$ on $2$-groups; now proved for every
+  finite abelian group with $|G[2]| \le 2$, every principal-ideal triple,
+  every finite abelian group of order $\le 7$ including
+  $\mathbb Z_2 \times \mathbb Z_2$, every code with $d_X \le 2$ over any
+  finite abelian group, and every $2$-group code with $d_X \le 3$ or odd
+  $d_X$ in \texttt{Stabilizer/TricyclePrincipal.lean} and
   \texttt{Stabilizer/TricycleCharTwo.lean}; refuted for general
   commuting-matrix tricycle codes).
 \item Quantitative soundness of the metachecks and code-level statements over

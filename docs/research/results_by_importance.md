@@ -3444,7 +3444,15 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     (`Tricycle.zDistance_le_two_of_not_isPrincipalTriple_v4`, `Tricycle.zDistance_le_xDistance_v4`,
     `Tricycle.zDistance_le_xDistance_of_card_le_seven`,
     `Tricycle.distance_toStabCode_eq_zDistance_of_card_le_seven`), bypassing both the false
-    distributivity lemma and the failing `zOfX` map; refuted `d_Z ≤ d_X` for general
+    distributivity lemma and the failing `zOfX` map; proved via 2-periodic cyclic-subgroup
+    annihilators (`Tricycle.mem_im_hXTranspose_single_of_periodic_ann`,
+    `Tricycle.exists_zLogical_of_single_block_weight_two`) **unconditional `d_X ≤ 2 ⇒ d_Z ≤ d_X`
+    across ALL finite abelian groups `G`** (`Tricycle.zDistance_le_xDistance_of_xDistance_le_two`,
+    `Tricycle.three_le_xDistance_of_xDistance_lt_zDistance`) and **unconditional `d_X ≤ 3 ⇒
+    d_Z ≤ d_X` on ALL finite abelian 2-groups `G`**
+    (`Tricycle.zDistance_le_xDistance_of_twoGroup_of_xDistance_le_three`,
+    `Tricycle.four_le_xDistance_of_twoGroup_of_xDistance_lt_zDistance`, forcing even `d_X ≥ 4`
+    for any hypothetical 2-group counterexample); refuted `d_Z ≤ d_X` for general
     commuting-matrix tricycle codes via a `12`-qubit nilpotent code with `d_X = 1 < 2 = d_Z`
     (`Tricycle.Counterexample.commutingCode4_xDistance`,
     `Tricycle.Counterexample.commutingCode4_zDistance`,
@@ -3457,8 +3465,9 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
     non-squarefree odd `d` counterexamples against Wigner-positive non-Clifford subgroup states
     outside `B_n^{(d)}`;
-    abelian tricycle `d_Z ≤ d_X` for `|G| ≥ 8` with non-cyclic Sylow 2-subgroup `|G[2]| > 2` and
-    non-principal `(a, b, c)` (plus `thm::dist_lower_bnd`, `thm::ccz_gate`, `thm::const_depth_dec`);
+    abelian tricycle `d_Z ≤ d_X` for `|G| ≥ 8` with non-cyclic Sylow 2-subgroup `|G[2]| > 2`,
+    non-principal `(a, b, c)`, and `d_X ≥ 3` (even `d_X ≥ 4` on 2-groups; plus
+    `thm::dist_lower_bnd`, `thm::ccz_gate`, `thm::const_depth_dec`);
     open problem `AME(8, 4)` (and `AME(8, 6)`), `AME(9, 6)`, `AME(10, d)` for `d ≡ 2 (mod 4)`
     (`d ≥ 6`), `AME(11, 3)` / `AME(11, 6)` / `AME(12, 6)` / `AME(13, 4)` / `AME(14, 4)` (and
     composite `d` with prime-power factors `< 5` for `n = 12, 13, 14` or `3 ∥ d` for `n = 11`),

@@ -129,3 +129,26 @@ example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     {a b c : G → F2} (hx1 : (groupCode a b c).xDistance = 1) :
     (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
   zDistance_le_xDistance_of_xDistance_eq_one hx1
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2} (hxle : (groupCode a b c).xDistance ≤ 2) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_of_xDistance_le_two hxle
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    {a b c : G → F2} (hlt : (groupCode a b c).xDistance < (groupCode a b c).zDistance) :
+    (3 : ℕ∞) ≤ (groupCode a b c).xDistance :=
+  three_le_xDistance_of_xDistance_lt_zDistance hlt
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] {e : ℕ}
+    (hexp : ∀ g : G, (2 ^ e) • g = 0) {a b c : G → F2}
+    (hxle : (groupCode a b c).xDistance ≤ 3) :
+    (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance :=
+  zDistance_le_xDistance_of_twoGroup_of_xDistance_le_three hexp hxle
+
+example {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] {e : ℕ}
+    (hexp : ∀ g : G, (2 ^ e) • g = 0) {a b c : G → F2}
+    (hlt : (groupCode a b c).xDistance < (groupCode a b c).zDistance) :
+    (4 : ℕ∞) ≤ (groupCode a b c).xDistance ∧
+      ∀ d : ℕ, (groupCode a b c).xDistance = d → Even d :=
+  four_le_xDistance_of_twoGroup_of_xDistance_lt_zDistance hexp hlt
