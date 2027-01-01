@@ -2020,6 +2020,7 @@ import FTQCLean.FT.ExRec.SharedEnvironment.HilbertSharedEnv
 import FTQCLean.FT.ExRec.SharedEnvironment.KitCut
 import FTQCLean.FT.ExRec.SharedEnvironment.KitFTE
 import FTQCLean.FT.ExRec.SharedEnvironment.PauliFTE
+import FTQCLean.FT.ExRec.SharedEnvironment.PauliFTEEnv
 import FTQCLean.FT.ExRec.SharedEnvironment.Printed146Order
 import FTQCLean.FT.ExRec.SharedEnvironment.Printed146Trunc
 import FTQCLean.FT.ExRec.SharedEnvironment.Routed
