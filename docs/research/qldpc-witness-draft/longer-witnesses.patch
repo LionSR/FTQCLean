@@ -1,0 +1,287 @@
+diff --git a/FTQCLean/Stabilizer/Hilbert/RepetitionCycleRows.lean b/FTQCLean/Stabilizer/Hilbert/RepetitionCycleRows.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..a6b320dd5da4696fb90d2f7e6f2d1902537df513
+--- /dev/null
++++ b/FTQCLean/Stabilizer/Hilbert/RepetitionCycleRows.lean
+@@ -0,0 +1,155 @@
++/-
++Copyright (c) 2026 FTQCLean contributors. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: FTQCLean contributors
++-/
++import FTQCLean.Stabilizer.Hilbert.RepetitionMinimalCycles
++
++/-!
++# Counting the data block from the check block
++
++Once the check block is known, the cycle equation determines every
++data row up to complementation. A full row would itself be logical.
++Consequently, off the straight lines, the data block can be specified
++by one bit at each site touched by a used check. The bound is independent
++of the length of a row.
++-/
++
++open Finset Matrix CSSCode
++
++namespace HGP.RepBasis
++
++variable {m : ℕ} {H K : Matrix (Fin m) (Fin (m + 1)) F2}
++  {A C : Block (m + 1)} {B D : Block m}
++
++def rowsUsed (S : Finset (Fin m × Fin m)) := S.image Prod.fst
++
++def touched (H : Matrix (Fin m) (Fin (m + 1)) F2) (R : Finset (Fin m)) :=
++  R.biUnion fun r => univ.filter fun i => H r i ≠ 0
++
++theorem mem_touched {R : Finset (Fin m)} {i : Fin (m + 1)} :
++    i ∈ touched H R ↔ ∃ r ∈ R, H r i ≠ 0 := by simp [touched]
++
++theorem card_touched {w : ℕ} (h : H.RowWeightLe w) (R : Finset (Fin m)) :
++    (touched H R).card ≤ R.card * w :=
++  card_biUnion_le_card_mul R _ w (fun r _ => h r)
++
++theorem row_in_use {r s : Fin m} (h : B r s ≠ 0) : r ∈ rowsUsed (cells B) :=
++  mem_image.mpr ⟨(r, s), mem_cells.mpr h, rfl⟩
++
++theorem Reduced.row_eq (v : Reduced H K A B) (i : Fin (m + 1)) :
++    K *ᵥ A.row i = (Hᵀ * B).row i := by
++  rw [← v.cycle, row_mul_eq_vecMul_row, vecMul_transpose]
++
++def fullRow (i : Fin (m + 1)) : Block (m + 1) :=
++  Matrix.of fun k _ => if k = i then 1 else 0
++
++theorem card_fullRow (i : Fin (m + 1)) : (cells (fullRow i)).card = m + 1 := by
++  have he : cells (fullRow i) = ({i} : Finset _) ×ˢ univ := by
++    ext ⟨x, y⟩
++    simp [fullRow]
++  rw [he, card_product, card_singleton, one_mul, card_univ, Fintype.card_fin]
++
++theorem Reduced.of_line (v : Reduced H K A B) (k : RepBasis K) {i : Fin (m + 1)}
++    (hc : K *ᵥ A.row i = 0) (hn : A.row i ≠ 0) :
++    cells A = cells (fullRow i) ∧ cells B = ∅ := by
++  have hi := ((k.kernel _).mp hc).resolve_left hn
++  have h₁ : fullRow i * Kᵀ = Hᵀ * (0 : Block m) := by
++    rw [Matrix.mul_zero]
++    ext u s
++    by_cases hu : u = i
++    · have h : (fullRow i).row u = 1 := by ext; simp [fullRow, hu]
++      change (fullRow i * Kᵀ).row u s = 0
++      rw [row_mul_eq_vecMul_row, vecMul_transpose, h, k.checks_one]
++      rfl
++    · simp [mul_apply, fullRow, hu]
++  have h₂ : 1 ᵥ* fullRow i ≠ 0 := by
++    intro h
++    have he := congrFun h 0
++    simp [vecMul, dotProduct, fullRow] at he
++  have ha : cells (fullRow i) ⊆ cells A := by
++    rintro ⟨x, y⟩ hx
++    have h : x = i := by simpa [fullRow] using hx
++    subst x
++    rw [mem_cells, ← row_apply, hi]
++    exact one_ne_zero
++  have hb : cells (0 : Block m) = ∅ := by simp [cells]
++  obtain ⟨hx, hy⟩ := v.minimal _ _ h₁ h₂ ha (by rw [hb]; exact empty_subset _)
++  exact ⟨Subset.antisymm hx ha, eq_empty_of_subset_empty (hb ▸ hy)⟩
++
++theorem Reduced.straight (v : Reduced H K A B) (k : RepBasis K) (hb : cells B = ∅) :
++    ∃ i, cells A = cells (fullRow i) := by
++  have hB : B = 0 := by
++    ext r s
++    by_contra hn
++    exact notMem_empty (r, s) (hb ▸ mem_cells.mpr hn)
++  obtain ⟨i, _, hi⟩ := exists_row_of_vecMul_ne_zero v.charged
++  exact ⟨i, (v.of_line k (by rw [v.row_eq, hB, Matrix.mul_zero]; rfl) hi).1⟩
++
++theorem Reduced.row_zero (v : Reduced H K A B) (k : RepBasis K) (hb : (cells B).Nonempty)
++    (i) (hi : i ∉ touched H (rowsUsed (cells B))) : A.row i = 0 := by
++  have hn : K *ᵥ A.row i = 0 := by
++    rw [v.row_eq]
++    funext s
++    rw [row_apply, mul_apply]
++    refine sum_eq_zero fun r _ => ?_
++    rw [transpose_apply]
++    by_cases hh : B r s = 0
++    · exact mul_eq_zero_of_right _ hh
++    · exact mul_eq_zero_of_left (by
++        by_contra h
++        exact hi (mem_touched.mpr ⟨r, row_in_use hh, h⟩)) _
++  by_contra hh
++  exact hb.ne_empty (v.of_line k hn hh).2
++
++private theorem bit_eq {x y : F2} (h : x ≠ 0 ↔ y ≠ 0) : x = y := by
++  by_cases hx : x = 0
++  · exact hx.trans (not_ne_iff.mp (mt h.mpr (not_not.mpr hx))).symm
++  · exact (F2.eq_one_of_ne_zero hx).trans (F2.eq_one_of_ne_zero (h.mp hx)).symm
++
++private theorem row_injective (k : RepBasis K) (v : Reduced H K A B) (w : Reduced H K C D)
++    (hb : cells B = cells D) (hx : ∀ i, A i 0 ≠ 0 ↔ C i 0 ≠ 0) : A = C := by
++  have he : B = D := by
++    ext r s
++    exact bit_eq (by rw [← mem_cells, ← mem_cells, hb])
++  ext i j
++  have hu : K *ᵥ (A.row i - C.row i) = 0 := by
++    rw [mulVec_sub, v.row_eq, w.row_eq, he, sub_self]
++  rcases (k.kernel _).mp hu with h | h
++  · exact congrFun (sub_eq_zero.mp h) j
++  · have hi := congrFun h 0
++    rw [Pi.sub_apply, row_apply, row_apply, bit_eq (hx i), sub_self] at hi
++    exact (zero_ne_one hi).elim
++
++/-- For one fixed nonempty check-block support, only the touched
++sites in a single data column need to be specified. -/
++theorem fiber_witnesses (k : RepBasis K) {w : ℕ} (hw : H.RowWeightLe w)
++    (S : Finset (Fin m × Fin m)) (hs : S.Nonempty) :
++    #{W ∈ witnesses H K | W.toRight = S} ≤ 2 ^ ((rowsUsed S).card * w) := by
++  let tag (W : Finset (OpenPatch.Qubit m m)) :=
++    univ.filter fun i => Sum.inl (i, 0) ∈ W
++  refine le_trans (b := (touched H (rowsUsed S)).powerset.card) ?_ ?_
++  · refine card_le_card_of_injOn tag ?_ ?_
++    · intro W hw'
++      obtain ⟨hw', he⟩ := mem_filter.mp hw'
++      obtain ⟨A, B, hv, rfl⟩ := mem_witnesses.mp hw'
++      rw [toRight_disjSum] at he
++      subst S
++      apply mem_powerset.mpr
++      intro i hi
++      have hh : A i 0 ≠ 0 := mem_cells.mp (inl_mem_disjSum.mp (mem_filter.mp hi).2)
++      by_contra hn
++      exact hh (congrFun (hv.row_zero k hs i hn) 0)
++    · intro X hx Y hy h
++      obtain ⟨hx, he⟩ := mem_filter.mp hx
++      obtain ⟨hy, hf⟩ := mem_filter.mp hy
++      obtain ⟨A, B, hv, rfl⟩ := mem_witnesses.mp hx
++      obtain ⟨C, D, hu, rfl⟩ := mem_witnesses.mp hy
++      rw [toRight_disjSum] at he hf
++      have ha := row_injective k hv hu (he.trans hf.symm) fun i => by
++        simpa [tag] using Finset.ext_iff.mp h i
++      rw [ha, he, hf]
++  · rw [card_powerset]
++    exact Nat.pow_le_pow_right (by decide) (card_touched hw _)
++
++end HGP.RepBasis
+diff --git a/FTQCLean/Stabilizer/Hilbert/RepetitionMinimalCycles.lean b/FTQCLean/Stabilizer/Hilbert/RepetitionMinimalCycles.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..6aa3e8e5f429a4f1c571b0e9e363f8d2c62af952
+--- /dev/null
++++ b/FTQCLean/Stabilizer/Hilbert/RepetitionMinimalCycles.lean
+@@ -0,0 +1,120 @@
++/-
++Copyright (c) 2026 FTQCLean contributors. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: FTQCLean contributors
++-/
++import FTQCLean.Stabilizer.Hilbert.RepetitionBasis
++
++/-!
++# Minimal charged cycles of a repetition product
++
++A nontrivial first-block contraction is the all-ones word. Contracting
++on the dual block is impossible because the rows are independent. Thus
++it suffices to count inclusion-minimal two-block cycles with odd column
++parity, in both orientations. We minimize only within one orientation.
++-/
++
++open Finset Matrix CSSCode
++
++namespace HGP.RepBasis
++
++abbrev Block (n : ℕ) := Matrix (Fin n) (Fin n) F2
++
++/-- Occupied cells in one of the two physical blocks. -/
++def cells {n : ℕ} (A : Block n) := univ.filter fun q : Fin n × Fin n => A q.1 q.2 ≠ 0
++
++@[simp] theorem mem_cells {n : ℕ} {A : Block n} {i j : Fin n} :
++    (i, j) ∈ cells A ↔ A i j ≠ 0 := by simp [cells]
++
++variable {m : ℕ} {H K : Matrix (Fin m) (Fin (m + 1)) F2} {A : Block (m + 1)} {B : Block m}
++
++/-- Minimal support of a charged X cycle. -/
++structure Reduced (H K : Matrix (Fin m) (Fin (m + 1)) F2) (A : Block (m + 1)) (B : Block m) :
++    Prop where
++  cycle : A * Kᵀ = Hᵀ * B
++  charged : 1 ᵥ* A ≠ 0
++  minimal : ∀ C D, C * Kᵀ = Hᵀ * D → 1 ᵥ* C ≠ 0 →
++    cells C ⊆ cells A → cells D ⊆ cells B → cells A ⊆ cells C ∧ cells B ⊆ cells D
++
++open scoped Classical in
++noncomputable def witnesses (H K : Matrix (Fin m) (Fin (m + 1)) F2) :
++    BadFamily (OpenPatch.Qubit m m) :=
++  univ.filter fun W => ∃ A B, Reduced H K A B ∧ W = (cells A).disjSum (cells B)
++
++theorem mem_witnesses {W : Finset (OpenPatch.Qubit m m)} :
++    W ∈ witnesses H K ↔ ∃ A B, Reduced H K A B ∧ W = (cells A).disjSum (cells B) := by
++  classical
++  simp only [witnesses, mem_filter, mem_univ, true_and]
++
++theorem kernel (h : RepBasis H) (x) : H *ᵥ x = 0 ↔ x = 0 ∨ x = 1 :=
++  repetition_kernel (Eq.trans h (ofCheck_openRepCheck_eq_span m)) _
++
++theorem checks_one (h : RepBasis H) : H *ᵥ 1 = 0 := (h.kernel _).mpr (.inr rfl)
++
++theorem Reduced.parity (v : Reduced H K A B) (h : RepBasis H) (k : RepBasis K) :
++    1 ᵥ* A = 1 :=
++  ((k.kernel _).mp (hgp_contraction_mulVec v.cycle h.checks_one)).resolve_left v.charged
++
++theorem Reduced.size_le (v : Reduced H K A B) (h : RepBasis H) (k : RepBasis K) :
++    m + 1 ≤ (cells A).card := by
++  have hv := (A.hammingNorm_vecMul_le_columns 1).trans card_image_le
++  rw [v.parity h k] at hv
++  simpa [hammingNorm, cells] using hv
++
++private theorem minimal_cycle (hc : A * Kᵀ = Hᵀ * B) (hn : 1 ᵥ* A ≠ 0) :
++    ∃ C D, Reduced H K C D ∧ cells C ⊆ cells A ∧ cells D ⊆ cells B := by
++  classical
++  let T := univ.filter fun X : Block (m + 1) × Block m =>
++    X.1 * Kᵀ = Hᵀ * X.2 ∧ 1 ᵥ* X.1 ≠ 0 ∧ cells X.1 ⊆ cells A ∧ cells X.2 ⊆ cells B
++  have ht : (A, B) ∈ T := mem_filter.mpr ⟨mem_univ _, hc, hn, le_rfl, le_rfl⟩
++  obtain ⟨⟨C, D⟩, hw, hw'⟩ := T.exists_min_image
++    (fun X => (cells X.1).card + (cells X.2).card) ⟨_, ht⟩
++  obtain ⟨_, he, ho, ha, hb⟩ := mem_filter.mp hw
++  refine ⟨C, D, ⟨he, ho, ?_⟩, ha, hb⟩
++  intro E F hE hF h₁ h₂
++  have hu : (cells C).card + (cells D).card ≤ (cells E).card + (cells F).card :=
++    hw' (E, F) (mem_filter.mpr ⟨mem_univ _, hE, hF, h₁.trans ha, h₂.trans hb⟩)
++  have hh := card_le_card h₁
++  have hi := card_le_card h₂
++  exact ⟨(eq_of_subset_of_card_le h₁ (by omega)).ge, (eq_of_subset_of_card_le h₂ (by omega)).ge⟩
++
++private theorem sector_witness (h : RepBasis H) {v : OpenPatch.Qubit m m → F2}
++    (hv : Sector H K v) :
++    ∃ W ∈ witnesses H K, ∀ q ∈ W, v q ≠ 0 := by
++  obtain ⟨hc, u, hu, hn⟩ := hv
++  have he : u = 1 := ((h.kernel _).mp hu).resolve_left fun he =>
++    hn (by rw [he, zero_vecMul])
++  subst u
++  let A := Matrix.of fun i j => v (Sum.inl (i, j))
++  let B := Matrix.of fun r s => v (Sum.inr (r, s))
++  have hv : v = hgpBlockWord A B := by funext q; cases q <;> rfl
++  rw [hv, hgpHZ_mulVec_blockWord] at hc
++  obtain ⟨C, D, hC, ha, hb⟩ := minimal_cycle hc hn
++  refine ⟨_, mem_witnesses.mpr ⟨C, D, hC, rfl⟩, ?_⟩
++  rintro (⟨i, j⟩ | ⟨r, s⟩) hx
++  · exact mem_cells.mp (ha (inl_mem_disjSum.mp hx))
++  · exact mem_cells.mp (hb (inr_mem_disjSum.mp hx))
++
++private theorem no_dual_sector (h : RepBasis H) {v} : ¬ Sector Hᵀ Kᵀ v := by
++  rintro ⟨_, u, hu, hn⟩
++  rw [← LinearCode.mem_ofCheck, h.dual, Submodule.mem_bot] at hu
++  exact hn (by rw [hu, zero_vecMul])
++
++/-- Pure X witnesses together with the transposed pure Z witnesses
++suffice for arbitrary uncorrectable regions. -/
++theorem cover_witnesses (h : RepBasis H) (k : RepBasis K) :
++    (hgp H K).toStabCode.codeSpace.logicalRegions.LE
++      (witnesses H K ∪ (witnesses K H).image
++        (fun W => W.map (hgpSwapEquiv _ _ _ _).toEmbedding)) := by
++  intro U hu
++  by_contra hn
++  rcases (CSSCode.not_avoiding_iff ..).mp hn with ⟨v, hv, hs⟩ | ⟨v, hv, hs⟩
++  · obtain ⟨W, hw, hm⟩ := h.sector_witness ((logicalX_iff.mp hv).resolve_right k.no_dual_sector)
++    exact hu _ (mem_union_left _ hw) fun q hq => hs q (hm q hq)
++  · obtain ⟨W, hw, hm⟩ := k.sector_witness ((logicalZ_iff.mp hv).resolve_right h.no_dual_sector)
++    apply hu _ (mem_union_right _ (mem_image_of_mem _ hw))
++    intro q hq
++    obtain ⟨x, hx, rfl⟩ := mem_map.mp hq
++    exact hs _ (hm _ hx)
++
++end HGP.RepBasis
