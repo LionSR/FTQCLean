@@ -24,6 +24,8 @@ errors of the Bell pairs are evaluated by the kernel with the recursion of
 
 * `FibonacciScheme.sum_le_of_cov`: the probability of an event of the faults under adversarial local
   stochastic noise.
+* `FibonacciScheme.exists_reduce_of_law`: a noise with the outcome distribution of a simulated
+  circuit with locally stochastic faults.
 * `FibonacciScheme.levelReduces_encode`: the level reduction from the strengths of the errors.
 * `FibonacciScheme.levelReduces_fibEncode`: the level reduction at the rate `67 / 100000`.
 * `FibonacciScheme.card_encode`: the number of locations.
@@ -40,42 +42,73 @@ namespace FibonacciScheme
 
 /-! ### Adversarial local stochastic noise -/
 
+/-- **The weight of an event under a mixture**: if the events `B b` have weights at most `w b`, then
+an event of weight `v` in the sense of `WeightedCover.Dom` has weight at most `v`. -/
+theorem sum_le_of_dom {Ω β I : Type*} [Fintype I] {B : β → Set Ω} {w : β → ℝ≥0∞} {u : I → ℝ}
+    (hu : ∀ i, 0 ≤ u i) (f : I → Ω) [∀ A : Set Ω, DecidablePred (· ∈ A)]
+    (hB : ∀ b, ENNReal.ofReal (∑ i with f i ∈ B b, u i) ≤ w b) {E : Set Ω} {v : ℝ} (hv : 0 ≤ v)
+    (h : Dom B w E (ENNReal.ofReal v)) : ∑ i with f i ∈ E, u i ≤ v := by
+  let μ : OuterMeasure Ω := ∑ i, ENNReal.ofReal (u i) • OuterMeasure.dirac (f i)
+  have hμ : ∀ A : Set Ω, μ A = ENNReal.ofReal (∑ i with f i ∈ A, u i) := fun A => by
+    rw [ENNReal.ofReal_sum_of_nonneg fun i _ => hu i, sum_filter]
+    refine (congrFun (map_sum (FunLike.coeAddMonoidHom (OuterMeasure Ω) _ _)
+      (fun i => ENNReal.ofReal (u i) • OuterMeasure.dirac (f i)) univ) A).trans ?_
+    rw [Finset.sum_apply]
+    refine sum_congr rfl fun i _ => ?_
+    change (ENNReal.ofReal (u i) • OuterMeasure.dirac (f i)) A = _
+    rw [smul_apply, OuterMeasure.dirac_apply, Set.indicator_apply, smul_eq_mul]
+    split_ifs <;> simp
+  have h1 := h μ 1 fun b => by rw [hμ, one_mul]; exact hB b
+  rw [hμ, one_mul] at h1
+  exact (ENNReal.ofReal_le_ofReal_iff hv).mp h1
+
 /-- **An event of the faults** of weight `v` has probability at most `v` under every adversarial
 local stochastic noise of rate `q`. -/
 theorem sum_le_of_cov {Out I : Type} [Fintype Out] [DecidableEq Out] [Fintype I]
     {S : SelectCircuit Out} (ν : AdvNoise S.noisy I) {q v : ℝ} (hq : 0 ≤ q) (hv : 0 ≤ v)
-    (hν : ∀ l, ν.rate l ≤ q) {E : Set (S.L → Fault)} [DecidablePred (· ∈ E)]
-    (h : Cov (ENNReal.ofReal q) E (ENNReal.ofReal v)) :
+    (hν : ∀ l, ν.rate l ≤ q) [∀ A : Set (S.L → Fault), DecidablePred (· ∈ A)]
+    {E : Set (S.L → Fault)} (h : Cov (ENNReal.ofReal q) E (ENNReal.ofReal v)) :
     ∑ i with (ν.real i).val ∈ E, ν.w i ≤ v := by
   classical
-  let μ : OuterMeasure (S.L → Fault) :=
-    ∑ i, ENNReal.ofReal (ν.w i) • OuterMeasure.dirac (ν.real i).val
-  have hμ : ∀ A : Set (S.L → Fault), μ A =
-      ENNReal.ofReal (∑ i with (ν.real i).val ∈ A, ν.w i) := fun A => by
-    rw [ENNReal.ofReal_sum_of_nonneg fun i _ => ν.w_nonneg i, sum_filter]
-    refine (congrFun (map_sum (FunLike.coeAddMonoidHom (OuterMeasure (S.L → Fault)) _ _)
-      (fun i => ENNReal.ofReal (ν.w i) • OuterMeasure.dirac (ν.real i).val) univ) A).trans ?_
-    rw [Finset.sum_apply]
-    refine sum_congr rfl fun i _ => ?_
-    change (ENNReal.ofReal (ν.w i) • OuterMeasure.dirac (ν.real i).val) A = _
-    rw [smul_apply, OuterMeasure.dirac_apply, Set.indicator_apply, smul_eq_mul]
-    split_ifs <;> simp
-  have h1 := h μ 1 fun T => by
-    change _ ≤ 1 * ENNReal.ofReal q ^ #T
-    rw [hμ, one_mul, ← ENNReal.ofReal_pow hq]
-    refine ENNReal.ofReal_le_ofReal ?_
-    calc ∑ i with (ν.real i).val ∈ Sites (fun l => {F : S.L → Fault | F l ≠ 0}) T, ν.w i
-        ≤ ∑ i with T ⊆ ν.path i, ν.w i := by
-          refine sum_le_sum_of_subset_of_nonneg (fun i hi => ?_) fun i _ _ => ν.w_nonneg i
-          rw [mem_filter] at hi ⊢
-          refine ⟨hi.1, fun l hl => ?_⟩
-          by_contra hc
-          exact hi.2 l hl ((ν.real i).property l hc)
-      _ ≤ ∏ l ∈ T, ν.rate l := ν.sum_superset_le T
-      _ ≤ ∏ _l ∈ T, q := prod_le_prod₀ (fun l _ => ν.rate_nonneg l) fun l _ => hν l
-      _ = q ^ #T := prod_const q
-  rw [hμ, one_mul] at h1
-  convert (ENNReal.ofReal_le_ofReal_iff hv).mp h1
+  refine sum_le_of_dom ν.w_nonneg (fun i => (ν.real i).val) (fun T => ?_) hv h
+  rw [← ENNReal.ofReal_pow hq]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc ∑ i with (ν.real i).val ∈ Sites (fun l => {F : S.L → Fault | F l ≠ 0}) T, ν.w i
+      ≤ ∑ i with T ⊆ ν.path i, ν.w i := by
+        refine sum_le_sum_of_subset_of_nonneg (fun i hi => ?_) fun i _ _ => ν.w_nonneg i
+        rw [mem_filter] at hi ⊢
+        refine ⟨hi.1, fun l hl => ?_⟩
+        by_contra hc
+        exact hi.2 l hl ((ν.real i).property l hc)
+    _ ≤ ∏ l ∈ T, ν.rate l := ν.sum_superset_le T
+    _ ≤ ∏ _l ∈ T, q := prod_le_prod₀ (fun l _ => ν.rate_nonneg l) fun l _ => hν l
+    _ = q ^ #T := prod_const q
+
+/-- **The reduction to noise on `D`**: if every realization of a noise has the outcome distribution
+of `D` with the faults `f i`, and the locations with a fault are locally stochastic of rate `q'`,
+the noise has the outcome distribution of a noise of rate `q'` on `D`. -/
+theorem exists_reduce_of_law {Out L I : Type} [Fintype Out] [DecidableEq Out] [Fintype I]
+    [DecidableEq L] {C : NoisyCircuit L Out} (ν : AdvNoise C I) (D : Circuit Out)
+    (f : I → D.L → Fault)
+    (hf : ∀ i, C.out (ν.real i) = lawOf (D.outcome (f i))) {q' : ℝ}
+    [∀ S : Finset D.L, DecidablePred fun i => ∀ l ∈ S, f i l ≠ 0]
+    (h : ∀ S : Finset D.L, ∑ i with ∀ l ∈ S, f i l ≠ 0, ν.w i ≤ q' ^ #S) :
+    ∃ ν' : AdvNoise (CSSTower.noisy D) I, ν'.out = ν.out ∧ ∀ l, ν'.rate l ≤ q' := by
+  classical
+  refine ⟨{
+    w := ν.w
+    w_nonneg := ν.w_nonneg
+    w_sum := ν.w_sum
+    path := fun i => {l | f i l ≠ 0}
+    real := fun i => ⟨f i, fun l hl => by simpa using hl⟩
+    rate := fun _ => q'
+    sum_superset_le := fun S => ?_ }, ?_, fun _ => le_rfl⟩
+  · rw [prod_const]
+    refine le_trans (le_of_eq (sum_congr (filter_congr fun i _ => ?_) fun _ _ => rfl)) (h S)
+    rw [subset_iff]
+    simp only [mem_filter, mem_univ, true_and]
+  · funext x
+    exact sum_congr rfl fun i _ => congrArg (ν.w i * ·) (congrFun (hf i) x).symm
 
 /-- **The level reduction of an encoded circuit**: if the simulated faults have the weights of local
 stochastic noise of rate `q'`, noise of rate `q` on the encoded circuit has the outcome distribution
@@ -86,57 +119,38 @@ theorem levelReduces_encode {Out : Type} [Fintype Out] [DecidableEq Out] (D : Ci
     {cb : (B.L → Fault) → (B.L → Bool) → Bool → Bool} (hB : IsBell B out acc n cb) {q q' : ℝ}
     (hq : 0 ≤ q) (hq' : 0 ≤ q')
     (h : ∀ S : Finset D.L, Cov (ENNReal.ofReal q) {F : EncL D B M → Fault | ∀ l ∈ S,
-      trackF D (errAt D (fun i => n (partGot (fun _ => acc) F F i)) fun y => F (Sum.inr y)) l ≠ 0}
-        (ENNReal.ofReal q' ^ #S)) (I : Type) [Fintype I] :
-    LevelReduces I (encode D B out M).noisy (CSSTower.noisy D) q q' := by
+      trackF D (errAt D (fun i => n (partGot (fun _ => acc) F F i))
+        (testLeaf D fun y => F (Sum.inr y))) l ≠ 0} (ENNReal.ofReal q' ^ #S))
+    (I : Type) [Fintype I] : LevelReduces I (encode D B out M).noisy (CSSTower.noisy D) q q' := by
   classical
   intro ν hν
-  let f : (EncL D B M → Fault) → D.L → Fault := fun F =>
-    trackF D (errAt D (fun i => n (partGot (fun _ => acc) F F i)) fun y => F (Sum.inr y))
-  refine ⟨{
-    w := ν.w
-    w_nonneg := ν.w_nonneg
-    w_sum := ν.w_sum
-    path := fun i => {l | f (ν.real i).val l ≠ 0}
-    real := fun i => ⟨f (ν.real i).val, fun l hl => by simpa using hl⟩
-    rate := fun _ => q'
-    sum_superset_le := fun S => ?_ }, ?_, fun _ => le_rfl⟩
-  · have h1 := sum_le_of_cov ν hq (pow_nonneg hq' #S) hν (by
-      rw [ENNReal.ofReal_pow hq']
-      exact h S)
-    rw [prod_const]
-    refine le_trans (le_of_eq (sum_congr (filter_congr fun i _ => ?_) fun _ _ => rfl)) h1
-    rw [subset_iff]
-    simp only [mem_filter, mem_univ, true_and]
-    rfl
-  · funext x
-    refine sum_congr rfl fun i _ => congrArg (ν.w i * ·) ?_
-    exact (congrFun (lawOf_encode D hB (ν.real i).val) x).symm
+  refine exists_reduce_of_law ν D (fun i => trackF D (errAt D
+    (fun k => n (partGot (fun _ => acc) (ν.real i).val (ν.real i).val k))
+      (testLeaf D fun y => (ν.real i).val (Sum.inr y))))
+        (fun i => lawOf_encode D hB (ν.real i).val) fun S => ?_
+  have h1 := h S
+  rw [← ENNReal.ofReal_pow hq'] at h1
+  convert sum_le_of_cov ν hq (pow_nonneg hq' #S) hν h1
 
 /-! ### The strengths at the rate `67 / 100000` -/
-
-/-- **The value of a fixed-point number** as a real number. -/
-theorem up_eq_ofReal (a : ℕ) : up a = ENNReal.ofReal (a / 10 ^ 40) := by
-  rw [up, ratHom, RingHom.comp_apply, ENNReal.ofReal]
-  refine congrArg ENNReal.ofNNReal (NNReal.eq ?_)
-  rw [Real.coe_toNNReal _ (by positivity)]
-  norm_num [unit]
 
 /-- The strengths of the errors of a test, for Bell pairs with the strengths `s`. -/
 def testUp (s : PairStr) (m : Bool) (l : ℕ) : ℕ :=
   3 * mulUp (geoUp s.2) (s.1 m l) + 3 * leafStr rateUp l
 
 theorem testStr_le_testUp (s : PairStr) (m : Bool) (l : ℕ) :
-    testStr (up rateUp) (up (geoUp s.2)) (fun l => up (s.1 m l)) l ≤ up (testUp s m l) := by
-  rw [testStr, testUp, up_add, up_mul, up_mul, leafStr_up]
+    testStr (fun l => up (geoUp s.2) * up (s.1 m l)) (fun _ : Fin 3 => leafStr (up rateUp)) l ≤
+      up (testUp s m l) := by
+  rw [testStr, testUp, up_add, up_mul, up_mul, leafStr_up, sum_const, card_univ, Fintype.card_fin,
+    nsmul_eq_mul]
   exact add_le_add (mul_le_mul_right (up_mul_up _ _) _) le_rfl
 
 /-- **The strengths of the tests with the Bell pairs of level `14`**, evaluated by the kernel: a
 test fails with probability at most `81 / 10 ^ 32`, and a Bell pair is rejected with probability at
 most `3 / 10 ^ 8`. -/
-theorem testUp_pairUp : (pairUp 13).2 ≤ 3 * 10 ^ 32 ∧ ∀ m,
+theorem testUp_pairUp : (pairUp 13).2 ≤ 3 * (unit / 10 ^ 8) ∧ ∀ m,
     (decUp (testUp (pairUp 13) m) 14).2.1 + (decUp (testUp (pairUp 13) m) 14).2.2 ≤
-      81 * 10 ^ 8 := by
+      81 * (unit / 10 ^ 32) := by
   decide +kernel
 
 section Fib
@@ -158,13 +172,16 @@ theorem levelReduces_fibEncode (I : Type) [Fintype I] :
   obtain ⟨acc, n, cb, hB, hG⟩ := good_pairCirc 13
   refine levelReduces_encode D hB (by norm_num) (by norm_num) (fun S => ?_) I
   have h1 : ENNReal.ofReal (67 / 100000) = up rateUp := by
-    rw [up_eq_ofReal]
-    norm_num [rateUp]
-  have h2 : ENNReal.ofReal (24 / 10 ^ 8) = 8 * up (3 * 10 ^ 32) := by
-    rw [up_eq_ofReal, ← ENNReal.ofReal_ofNat 8, ← ENNReal.ofReal_mul (by norm_num)]
+    rw [rateUp, up_frac 67 (by norm_num)]
     norm_num
-  have h3 : up (81 * 10 ^ 8) = up (3 * 10 ^ 32) ^ 4 := by
-    rw [up_eq_ofReal, up_eq_ofReal, ← ENNReal.ofReal_pow (by positivity)]
+  have h0 : up (3 * (unit / 10 ^ 8)) = ENNReal.ofReal (3 / 10 ^ 8) := by
+    rw [up_frac 3 (by norm_num)]
+    norm_num
+  have h2 : ENNReal.ofReal (24 / 10 ^ 8) = 8 * up (3 * (unit / 10 ^ 8)) := by
+    rw [h0, ← ENNReal.ofReal_ofNat 8, ← ENNReal.ofReal_mul (by norm_num)]
+    norm_num
+  have h3 : up (81 * (unit / 10 ^ 32)) = up (3 * (unit / 10 ^ 8)) ^ 4 := by
+    rw [h0, up_frac 81 (by norm_num), ← ENNReal.ofReal_pow (by positivity)]
     norm_num
   rw [h1, h2]
   refine cov_track D hG (one_le_geoUp _) (sum_pow_le_geoUp _) (fun m => ?_)
@@ -174,7 +191,7 @@ theorem levelReduces_fibEncode (I : Type) [Fintype I] :
     rw [← up_add, ← h3]
     exact up_mono (testUp_pairUp.2 m)
   · rw [← up_unit]
-    exact up_mono (by norm_num)
+    exact up_mono (by decide +kernel)
 
 end Fib
 

@@ -26,11 +26,12 @@ outcome distribution of a realization is the one of `G.compile C` with the *effe
 (`Gadgets.effFault`): the faults of the used attempt at the preparation fragment, and the given
 faults elsewhere.
 
-**Scope restriction (deterministic acceptance):** the acceptance rule reads the flip of the
-record of an attempt (`Gadgets.BranchAcc`), so the selection is a function of the fault; this is
-the case when the verification detectors are parities that vanish on the ideal records
-(Gottesman, Section 13.1). The discarded attempts do not act on the rest of the circuit.
-Documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
+**Scope restriction (deterministic acceptance):** applies to `selModel`, `levelReduces_selModel`,
+and `totalVariationDistance_selModel_le`: the acceptance rule reads the flip of the record of an
+attempt (`Gadgets.BranchAcc`), so the selection is a function of the fault; this is the case when
+the verification detectors are parities that vanish on the ideal records (Gottesman, Section
+13.1). The discarded attempts do not act on the rest of the circuit. Documented in
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 **The reduction.** For a fault path `Φ` of the model, the *projected path* `Gadgets.selPath`
 puts on every slot of the preparation fragment of `L` the faulty locations of all attempts at
@@ -53,9 +54,11 @@ not reach the constant `postConst` of `FTQCLean.FT.Tower.Post.Threshold`, whose 
 use only the attempts up to the used one: the bad locations of a level reduction are a function
 of the fault path, while the used attempt is a function of the fault.
 
-**Scope restriction (one level):** the selection acts at the preparations of the outermost
+**Scope restriction (one level):** applies to `levelReduces_selModel` and
+`totalVariationDistance_selModel_le`: the selection acts at the preparations of the outermost
 level of encoding; the circuit `C` below is an ordinary circuit. A tower with selection at every
-level needs `Gadgets.compile` on circuits with selection, which is not done.
+level needs `Gadgets.compile` on circuits with selection, which is not done. Documented in
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1, Section
 14.5.2, Procedure 14.1, Theorems 14.6 and 10.4, eq. (14.54); Aliferis–Gottesman–Preskill,
@@ -158,10 +161,7 @@ variable (G C m)
 Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7): realizations are Pauli faults on the
 locations of `G.compile C` and of the spare attempts, confined to the fault path and acting on
 the qubits of their locations; the outcome distribution is the one of `G.compile C` with the
-effective fault.
-
-**Scope restriction (deterministic acceptance):** see the module docstring and
-`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
+effective fault. -/
 noncomputable def selModel : NoisyCircuit (G.SelLoc C m) Out where
   Real Φ := {F : G.SelLoc C m → Symp (G.EncQ C) F2 //
     (∀ x ∉ Φ, F x = 0) ∧ ∀ x, Symp.support (F x) ⊆ (G.selOp C m x).support}
@@ -541,10 +541,7 @@ Section 14.5.2 and eq. (14.54); Aliferis–Gottesman–Preskill, quant-ph/050421
 For a postselected certificate for `t` errors, `m + 1 ≥ t + 1` attempts per preparation, and
 preparation fragments with at least `t + 1` locations, adversarial noise of rate `q` on the
 compiled circuit with repeat-until-success preparations is simulated by adversarial noise of
-rate `C(exRecBound + m * gateBound, t + 1) q ^ (t + 1)` on `C`.
-
-**Scope restriction (deterministic acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
+rate `C(exRecBound + m * gateBound, t + 1) q ^ (t + 1)` on `C`. -/
 theorem levelReduces_selModel (htm : t ≤ m)
     (hsize : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc) (hC : C.frag.WellFormed)
     {q : ℝ} (hq : 0 ≤ q) :
@@ -557,10 +554,7 @@ theorem levelReduces_selModel (htm : t ≤ m)
 Theorem 10.4 and eq. (14.57) at level one): noise of rates at most `p` on the compiled circuit
 with repeat-until-success preparations gives an output distribution within
 `|C| c p ^ (t + 1)` of the ideal output distribution of `C`, with
-`c = C(exRecBound + m * gateBound, t + 1)`.
-
-**Scope restriction (deterministic acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
+`c = C(exRecBound + m * gateBound, t + 1)`. -/
 theorem totalVariationDistance_selModel_le (htm : t ≤ m)
     (hsize : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc) (hC : C.frag.WellFormed)
     {p : ℝ} (hp : 0 ≤ p) (ν : AdvNoise (G.selModel C m Γ.acc) I) (hν : ∀ L, ν.rate L ≤ p) :

@@ -27,6 +27,9 @@ sum of the errors of its blocks and of the errors made by its three locations
 
 ## Main statements
 
+* `FibonacciScheme.outcome_decoder`: the decoder on blocks with errors, for any circuit that
+  records the tests.
+* `FibonacciScheme.lawOf_track`: the values of the Bell pairs make a uniform tape.
 * `FibonacciScheme.outcome_encode`: the outcome of the encoded circuit.
 * `FibonacciScheme.lawOf_encode`: its law.
 
@@ -58,22 +61,26 @@ def blkFrame (o : D.L × Bool → Bool × Frame j) (m : Bool) (a : Addr j) : Blk
   | .inl _ => 0
   | .inr (i, h) => (o i).2 h m a
 
-/-- **The word of a test**: the records of its label, corrected by the frames of its blocks. -/
-noncomputable def testWord (r : Addr j × (D.L × Fin 7) → Bool) (o : D.L × Bool → Bool × Frame j)
+/-- **The word of a test**: its records `y`, corrected by the frames of its blocks. -/
+noncomputable def testWord (y : Bool → D.L → Bool → Addr j → Bool) (o : D.L × Bool → Bool × Frame j)
     (m : Bool) (l : D.L) (t : Bool) (a : Addr j) : Bool :=
-  r (a, (l, slotR (cellAt D l).2.1 m t)) +
-    ((testBlk (cellAt D l) (D.basis l ^^ m) t).map (blkFrame D o m a)).sum
+  y m l t a + ((testBlk (cellAt D l) (D.basis l ^^ m) t).map (blkFrame D o m a)).sum
 
 /-- **The decoded values** of the tests, and zero for a test that is not recorded. -/
-noncomputable def decoded (r : Addr j × (D.L × Fin 7) → Bool) (o : D.L × Bool → Bool × Frame j)
+noncomputable def decoded (y : Bool → D.L → Bool → Addr j → Bool) (o : D.L × Bool → Bool × Frame j)
     (m : Bool) (l : D.L) (t : Bool) : Bool :=
-  if active (cellAt D l).2.1 (D.basis l ^^ m) t then (dec m (testWord D r o m l t)).2 else 0
+  if active (cellAt D l).2.1 (D.basis l ^^ m) t then (dec m (testWord D y o m l t)).2 else 0
 
 /-- **The decoder**: the frame of `D` is tracked by the run of `D` with the decoded values as
 faults. -/
-noncomputable def decoder (r : Addr j × (D.L × Fin 7) → Bool) (o : D.L × Bool → Bool × Frame j) :
-    Out :=
-  D.outcome (trackF D (decoded D r o)) 0
+noncomputable def decoder (y : Bool → D.L → Bool → Addr j → Bool)
+    (o : D.L × Bool → Bool × Frame j) : Out :=
+  D.outcome (trackF D (decoded D y o)) 0
+
+/-- The records of the tests in the transversal circuit on blocks. -/
+noncomputable def testRec (r : Addr j × (D.L × Fin 7) → Bool) (m : Bool) (l : D.L) (t : Bool)
+    (a : Addr j) : Bool :=
+  r (a, (l, slotR (cellAt D l).2.1 m t))
 
 /-- The place of a qubit of a Bell pair: a half is a block of the circuit on blocks. -/
 def bellSlot (x : Σ _ : D.L × Bool, Bool × Addr j) : Addr j × Blk D.Q D.L :=
@@ -91,7 +98,7 @@ variable (B : SelectCircuit (Bool × Frame j)) (out : Bool × Addr j → B.Q) (M
 by `B` in `M + 1` attempts, the circuit on blocks of `D`, and the decoder. -/
 noncomputable abbrev encode : SelectCircuit Out :=
   SelectCircuit.compose (fun _ : D.L × Bool => B) (fun _ => out) (fun _ o => o.1)
-    ((encoded D).transversal (Addr j) (decoder D)) (bellSlot D) M
+    ((encoded D).transversal (Addr j) fun r => decoder D (testRec D r)) (bellSlot D) M
 
 /-- The locations of the encoded circuit. -/
 abbrev EncL : Type := (Σ _ : D.L × Bool, Fin (M + 1) × B.L) ⊕ (Addr j × (D.L × Fin 7))
@@ -110,141 +117,190 @@ noncomputable def leafErr (F : Addr j × (D.L × Fin 7) → Fault) (m t : Bool) 
     (a : Addr j) : Bool :=
   leafBit (cellAt D l).2.1 m t k (pic m (F (a, (l, leafLoc (cellAt D l).2.1 m t k))))
 
+/-- The errors made by the locations of a test. -/
+noncomputable def testLeaf (F : Addr j × (D.L × Fin 7) → Fault) (m : Bool) (l : D.L) (t : Bool) :
+    Noise j :=
+  ∑ k, leafN (leafErr D F m t l k)
+
 /-- **The errors that the decoder sees at a test**: the sum of the errors of its blocks and of the
-errors made by its three locations. -/
+errors `V` made by its locations. -/
 noncomputable def noiseAt (N : D.L × Bool → Bool → Bool → Noise j)
-    (F : Addr j × (D.L × Fin 7) → Fault) (m : Bool) (l : D.L) (t : Bool) : Noise j :=
-  ((testBlk (cellAt D l) (D.basis l ^^ m) t).map (onBlk D fun i => N i m)).sum +
-    ∑ k, leafN (leafErr D F m t l k)
+    (V : Bool → D.L → Bool → Noise j) (m : Bool) (l : D.L) (t : Bool) : Noise j :=
+  ((testBlk (cellAt D l) (D.basis l ^^ m) t).map (onBlk D fun i => N i m)).sum + V m l t
 
 /-- **The error of a test**: the value that the decoder finds for its errors. -/
 noncomputable def errAt (N : D.L × Bool → Bool → Bool → Noise j)
-    (F : Addr j × (D.L × Fin 7) → Fault) (m : Bool) (l : D.L) (t : Bool) : Bool :=
-  if active (cellAt D l).2.1 (D.basis l ^^ m) t then (decN m (noiseAt D N F m l t)).2 else 0
+    (V : Bool → D.L → Bool → Noise j) (m : Bool) (l : D.L) (t : Bool) : Bool :=
+  if active (cellAt D l).2.1 (D.basis l ^^ m) t then (decN m (noiseAt D N V m l t)).2 else 0
+
+section Values
+
+variable {R K : Type}
+
+/-- The value of the block `u` in the picture `m`: the common value of its Bell pair, for an encoded
+circuit with Bell pairs with the locations `R` and with the own locations `K`. -/
+def blkVal (cb : (R → Fault) → (R → Bool) → Bool → Bool) (acc : (R → Fault) → Bool)
+    (F : (Σ _ : D.L × Bool, Fin (M + 1) × R) ⊕ K → Fault)
+    (ω : (Σ _ : D.L × Bool, Fin (M + 1) × R) ⊕ K → Bool) (m : Bool) : Blk D.Q D.L → Bool :=
+  onBlk D fun i _ => cb (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i) m
+
+end Values
+
+/-- **The decoded value of a test.** The blocks have the bits `X`; those of the Bell pair `i` are
+codewords with the errors `N i` after the correction by the frame of the pair, and the record of the
+test is the sum of the bits of its blocks and of a word with the errors `V`. Then the decoded value
+is the sum of the error of the test and of the values of its blocks. -/
+theorem decoded_eq {X : Bool → Addr j × Blk D.Q D.L → Bool} {o : D.L × Bool → Bool × Frame j}
+    {N : D.L × Bool → Bool → Bool → Noise j} {V : Bool → D.L → Bool → Noise j}
+    {c : Bool → D.L × Bool → Bool} (h0 : ∀ m a q, X m (a, Sum.inl q) = 0)
+    (h1 : ∀ m i h, Carries m (fun a => X m (a, Sum.inr (i, h)) + (o i).2 h m a) (N i m h) (c m i))
+    {y : Bool → D.L → Bool → Addr j → Bool} {m : Bool} {l : D.L} {t : Bool}
+    (hy : active (cellAt D l).2.1 (D.basis l ^^ m) t = true → Carries m (fun a => y m l t a +
+        ((testBlk (cellAt D l) (D.basis l ^^ m) t).map fun u => X m (a, u)).sum) (V m l t) 0) :
+    decoded D y o m l t =
+      errAt D N V m l t + valAt D (fun m => onBlk D fun i _ => c m i) m l t := by
+  rw [decoded, errAt, valAt, testVal]
+  by_cases ha : active (cellAt D l).2.1 (D.basis l ^^ m) t = true
+  swap
+  · rw [ite_eq_right ha, ite_eq_right ha, ite_eq_right ha, add_zero]
+  rw [ite_eq_left ha, ite_eq_left ha, ite_eq_left ha]
+  have h5 : ∀ u, Carries m (fun a => X m (a, u) + blkFrame D o m a u)
+      (onBlk D (fun i => N i m) u) (onBlk D (fun i _ => c m i) u) := by
+    rintro (q | ⟨i, h⟩)
+    · refine Carries.zero.congr (fun a => ?_) rfl rfl
+      rw [h0 m a q]
+      rfl
+    · exact h1 m i h
+  have h7 := (Carries.list (testBlk (cellAt D l) (D.basis l ^^ m) t) fun u _ => h5 u).add
+    (hy ha)
+  have h9 := Carries.dec (h7.congr (w' := testWord D y o m l t)
+    (n' := noiseAt D N V m l t) (fun a => ?_) rfl rfl)
+  · refine (congrArg Prod.snd h9).trans ?_
+    simp only [add_zero]
+  · rw [testWord, List.sum_map_add]
+    grind
+
+/-- **The outcome of the decoder**, for blocks and records as in `FibonacciScheme.decoded_eq`, is
+that of `D` with the errors of the tests as faults and the values of the blocks as tape. -/
+theorem outcome_decoder {X : Bool → Addr j × Blk D.Q D.L → Bool} {o : D.L × Bool → Bool × Frame j}
+    {N : D.L × Bool → Bool → Bool → Noise j} {V : Bool → D.L → Bool → Noise j}
+    {c : Bool → D.L × Bool → Bool} (h0 : ∀ m a q, X m (a, Sum.inl q) = 0)
+    (h1 : ∀ m i h, Carries m (fun a => X m (a, Sum.inr (i, h)) + (o i).2 h m a) (N i m h) (c m i))
+    {y : Bool → D.L → Bool → Addr j → Bool} (hy : ∀ m l t,
+      active (cellAt D l).2.1 (D.basis l ^^ m) t = true → Carries m (fun a => y m l t a +
+        ((testBlk (cellAt D l) (D.basis l ^^ m) t).map fun u => X m (a, u)).sum) (V m l t) 0) :
+    decoder D y o = D.outcome (trackF D (errAt D N V)) (tapeAt D fun m => onBlk D fun i _ =>
+      c m i) := by
+  rw [decoder, ← outcome_track D (fun _ _ _ => rfl) (fun _ _ => rfl)]
+  exact congrArg (fun d => D.outcome (trackF D d) 0) (funext fun m => funext fun l =>
+    funext fun t => decoded_eq D h0 h1 (hy m l t))
 
 variable {acc : (B.L → Fault) → Bool} {n : (B.L → Fault) → Bool → Bool → Noise j}
   {cb : (B.L → Fault) → (B.L → Bool) → Bool → Bool}
-
-/-- The value of the block `u` in the picture `m`: the common value of its Bell pair. -/
-def blkVal (cb : (B.L → Fault) → (B.L → Bool) → Bool → Bool) (acc : (B.L → Fault) → Bool)
-    (F : EncL D B M → Fault) (ω : EncL D B M → Bool) (m : Bool) : Blk D.Q D.L → Bool :=
-  onBlk D fun i _ => cb (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i) m
 
 /-- **The decoded values are the values of the blocks and the errors of the tests.** -/
 theorem outcome_encode (hB : IsBell B out acc n cb) (F : EncL D B M → Fault)
     (ω : EncL D B M → Bool) :
     (encode D B out M).outcome F ω =
       D.outcome (trackF D (errAt D (fun i => n (partGot (fun _ => acc) F F i))
-        fun x => F (Sum.inr x))) (tapeAt D (blkVal D cb acc F ω)) := by
+        (testLeaf D fun x => F (Sum.inr x)))) (tapeAt D (blkVal D cb acc F ω)) := by
   obtain ⟨X, h1, h2, -, h4⟩ := stage_spec (S := fun _ : D.L × Bool => B) (out := fun _ => out)
-    (ok := fun _ o => o.1) (C := encoded D) (rd := decoder D) (bellSlot_injective D)
-    (fun _ => hB.ne_nil) (fun _ => acc) (fun _ => hB.accept) F ω
-  rw [h4, decoder, ← outcome_track D (fun _ _ _ => rfl) (fun _ _ => rfl)]
-  refine congrArg (fun d => D.outcome (trackF D d) 0) (funext fun m => funext fun l =>
-    funext fun t => ?_)
-  rw [decoded, errAt, valAt, testVal]
-  by_cases ha : active (cellAt D l).2.1 (D.basis l ^^ m) t = true
-  swap
-  · rw [ite_eq_right ha, ite_eq_right ha, ite_eq_right ha, add_zero]
-  rw [ite_eq_left ha, ite_eq_left ha, ite_eq_left ha]
-  have h5 : ∀ u, Carries m (fun a => X m (a, u) + blkFrame D (fun i =>
-      B.outcome (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i)) m a u)
-      (onBlk D (fun i => n (partGot (fun _ => acc) F F i) m) u) (blkVal D cb acc F ω m u) := by
-    rintro (q | ⟨i, h⟩)
-    · refine Carries.zero.congr (fun a => ?_) rfl rfl
-      have h6 := h2 m (a, Sum.inl q) fun p hp => Sum.inr_ne_inl (Prod.ext_iff.mp hp).2
-      rw [h6]
-      rfl
-    · refine (hB.carries (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i) m h).congr
-        (fun a => ?_) rfl rfl
-      exact congrArg (· + _) (h1 m i (h, a))
-  have h7 := (Carries.list (testBlk (cellAt D l) (D.basis l ^^ m) t) fun u _ => h5 u).add
-    ((Carries.leaf (m := m) (leafErr D (fun x => F (Sum.inr x)) m t l 0)).add
-      ((Carries.leaf (leafErr D (fun x => F (Sum.inr x)) m t l 1)).add
-        (Carries.leaf (leafErr D (fun x => F (Sum.inr x)) m t l 2))))
+    (ok := fun _ o => o.1) (C := encoded D) (rd := fun r => decoder D (testRec D r))
+    (bellSlot_injective D) (fun _ => hB.ne_nil) (fun _ => acc) (fun _ => hB.accept) F ω
+  rw [h4]
+  refine outcome_decoder D (X := X) (N := fun i => n (partGot (fun _ => acc) F F i))
+    (c := fun m i => cb (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i) m)
+    (fun m a q => h2 m (a, Sum.inl q) fun p hp => Sum.inr_ne_inl (Prod.ext_iff.mp hp).2)
+    (fun m i h => (hB.carries (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i) m
+      h).congr (fun a => congrArg (· + _) (h1 m i (h, a))) rfl rfl) fun m l t ha => ?_
   have h8 : cellBasis (D.basis l) (cellAt D l).2.1 (slotR (cellAt D l).2.1 m t) = m :=
     cellBasis_slotR _ ha
-  have h9 := Carries.dec (h7.congr (w' := testWord D (fun x => (picRun (encoded D)
-    ((encoded D).basis x.2) (fun l => F (Sum.inr (x.1, l))) (fun l => ω (Sum.inr (x.1, l)))
-      fun q => X ((encoded D).basis x.2) (x.1, q)).r x.2) (fun i =>
-        B.outcome (partGot (fun _ => acc) F F i) (partGot (fun _ => acc) F ω i)) m l t)
-    (n' := noiseAt D (fun i => n (partGot (fun _ => acc) F F i)) (fun x => F (Sum.inr x)) m l t)
-    (fun a => ?_) ?_ rfl)
-  · refine (congrArg Prod.snd h9).trans ?_
-    simp only [add_zero]
-  · rw [testWord]
-    simp only [h8]
-    rw [record_encoded D l ha, List.sum_map_add, Fin.sum_univ_three]
-    simp only [leafErr]
-    ring
-  · rw [noiseAt, Fin.sum_univ_three, add_assoc]
+  refine (Carries.list univ.toList fun k _ =>
+    Carries.leaf (m := m) (leafErr D (fun x => F (Sum.inr x)) m t l k)).congr (fun a => ?_)
+      (sum_map_toList _ _).symm (by simp)
+  rw [testRec]
+  simp only [h8]
+  rw [record_encoded D l ha, sum_map_toList]
+  exact (add_right_comm _ _ _).trans ((congrArg (· + _) (CharTwo.add_self_eq_zero _)).trans
+    (zero_add _))
 
 /-! ### The law of the outcome -/
 
+section Law
+
+variable {R K : Type} {acc : (R → Fault) → Bool} {cb : (R → Fault) → (R → Bool) → Bool → Bool}
+  (hc : ∀ F m, ∃ δ, ∀ ω, cb F (ω + δ) m = cb F ω m + 1)
+  (F : (Σ _ : D.L × Bool, Fin (M + 1) × R) ⊕ K → Fault)
+
+variable (acc) in
 /-- The shift of the tape that flips the value of the first Bell pair of the location `l`. -/
-noncomputable def pairShift (hB : IsBell B out acc n cb) (F : EncL D B M → Fault) (l : D.L) :
-    EncL D B M → Bool
+noncomputable def pairShift (l : D.L) : (Σ _ : D.L × Bool, Fin (M + 1) × R) ⊕ K → Bool
   | .inl ⟨i, _, b⟩ => if i = (l, false) then
-      Classical.choose (hB.flip (partGot (fun _ => acc) F F (l, false)) !D.basis l) b else 0
+      Classical.choose (hc (partGot (fun _ => acc) F F (l, false)) !D.basis l) b else 0
   | .inr _ => 0
 
-theorem partGot_pairShift (hB : IsBell B out acc n cb) (F : EncL D B M → Fault)
-    (ω : EncL D B M → Bool) (l : D.L) (i : D.L × Bool) (b : B.L) :
-    partGot (fun _ => acc) F (ω + pairShift D hB F l) i b = partGot (fun _ => acc) F ω i b +
-      if i = (l, false) then
-        Classical.choose (hB.flip (partGot (fun _ => acc) F F (l, false)) !D.basis l) b else 0 :=
+theorem partGot_pairShift (ω : (Σ _ : D.L × Bool, Fin (M + 1) × R) ⊕ K → Bool) (l : D.L)
+    (i : D.L × Bool) (b : R) :
+    partGot (fun _ => acc) F (ω + pairShift D acc hc F l) i b =
+      partGot (fun _ => acc) F ω i b + if i = (l, false) then
+        Classical.choose (hc (partGot (fun _ => acc) F F (l, false)) !D.basis l) b else 0 :=
   rfl
 
-theorem blkVal_pairShift (hB : IsBell B out acc n cb) (F : EncL D B M → Fault)
-    (ω : EncL D B M → Bool) (m : Bool) (l : D.L) {u : Blk D.Q D.L}
-    (hu : ∀ p h, u ≠ half l p h) :
-    blkVal D cb acc F (ω + pairShift D hB F l) m u = blkVal D cb acc F ω m u := by
+theorem blkVal_pairShift (ω : (Σ _ : D.L × Bool, Fin (M + 1) × R) ⊕ K → Bool) (m : Bool) (l : D.L)
+    {u : Blk D.Q D.L} (hu : ∀ p h, u ≠ half l p h) :
+    blkVal D cb acc F (ω + pairShift D acc hc F l) m u = blkVal D cb acc F ω m u := by
   rcases u with q | ⟨i, h⟩
   · rfl
-  · refine congrArg (fun ω => cb _ ω m) (funext fun b => ?_)
+  · refine congrArg (fun ω => cb (partGot (fun _ => acc) F F i) ω m) (funext fun b => ?_)
     have h1 : i ≠ (l, false) := fun h1 => hu false h (by rw [h1])
     rw [partGot_pairShift, ite_eq_right h1, add_zero]
 
-theorem blkVal_pairShift_self (hB : IsBell B out acc n cb) (F : EncL D B M → Fault)
-    (ω : EncL D B M → Bool) (l : D.L) (h : Bool) :
-    blkVal D cb acc F (ω + pairShift D hB F l) (!D.basis l) (half l false h) =
+theorem blkVal_pairShift_self (ω : (Σ _ : D.L × Bool, Fin (M + 1) × R) ⊕ K → Bool) (l : D.L)
+    (h : Bool) : blkVal D cb acc F (ω + pairShift D acc hc F l) (!D.basis l) (half l false h) =
       blkVal D cb acc F ω (!D.basis l) (half l false h) + 1 := by
-  refine Eq.trans (congrArg (fun ω => cb _ ω _) (funext fun b => ?_))
-    (Classical.choose_spec (hB.flip (partGot (fun _ => acc) F F (l, false)) !D.basis l) _)
+  refine Eq.trans (congrArg (fun ω => cb (partGot (fun _ => acc) F F (l, false)) ω !D.basis l)
+    (funext fun b => ?_))
+    (Classical.choose_spec (hc (partGot (fun _ => acc) F F (l, false)) !D.basis l) _)
   rw [partGot_pairShift, ite_eq_left rfl]
   rfl
 
-/-- **The law of the outcome of the encoded circuit** for fixed faults is the law of the outcome of
-`D` with the faults made by the errors of the tests. -/
-theorem lawOf_encode [DecidableEq Out] (hB : IsBell B out acc n cb) (F : EncL D B M → Fault) :
-    lawOf ((encode D B out M).outcome F) =
-      lawOf (D.outcome (trackF D (errAt D (fun i => n (partGot (fun _ => acc) F F i))
-        fun x => F (Sum.inr x)))) := by
-  have h : (encode D B out M).outcome F = fun ω => D.outcome (trackF D (errAt D (fun i =>
-      n (partGot (fun _ => acc) F F i)) fun x => F (Sum.inr x)))
-        (tapeAt D (blkVal D cb acc F ω)) := funext (outcome_encode D hB F)
-  rw [h]
+include hc in
+/-- **The values of the blocks make a uniform tape of `D`**, if the common values of the Bell pairs
+are uniform bits. -/
+theorem lawOf_track [Fintype R] [DecidableEq R] [Fintype K] [DecidableEq K] [DecidableEq Out]
+    (E : D.L → Fault) : lawOf (fun ω : (Σ _ : D.L × Bool, Fin (M + 1) × R) ⊕ K → Bool =>
+      D.outcome E (tapeAt D (blkVal D cb acc F ω))) = lawOf (D.outcome E) := by
   have hp : (D.prog.map Prod.fst).Pairwise fun a a' => ∀ ω, tapeAt D (blkVal D cb acc F
-      (ω + pairShift D hB F a')) a = tapeAt D (blkVal D cb acc F ω) a := by
+      (ω + pairShift D acc hc F a')) a = tapeAt D (blkVal D cb acc F ω) a := by
     rw [← map_fst_cells Sum.inl D.prog, List.pairwise_map]
-    refine (cells_pairwise (valid_inl D.prog) D.nodup).imp_of_mem fun {c c'} hc _ h ω => ?_
-    rw [tapeAt, tapeAt, cellAt_eq D hc]
+    refine (cells_pairwise (valid_inl D.prog) D.nodup).imp_of_mem fun {c c'} hc' _ h ω => ?_
+    rw [tapeAt, tapeAt, cellAt_eq D hc']
     refine (tapeVal_congr (x := 0) ?_ fun q _ => ?_).trans (add_zero _)
     · rw [add_zero]
-      exact blkVal_pairShift D hB F ω _ c'.1 fun p k he =>
+      exact blkVal_pairShift D hc F ω _ c'.1 fun p k he =>
         h.1 (congrArg (fun u : (D.L × Bool) × Bool => u.1.1) (Sum.inr.inj he))
-    · exact blkVal_pairShift D hB F ω _ c'.1 fun p k he => h.2.2 q _ _ _ he rfl
-  refine lawOf_comp_of_triangular (fun ω => tapeAt D (blkVal D cb acc F ω)) (pairShift D hB F)
+    · exact blkVal_pairShift D hc F ω _ c'.1 fun p k he => h.2.2 q _ _ _ he rfl
+  refine lawOf_comp_of_triangular (fun ω => tapeAt D (blkVal D cb acc F ω)) (pairShift D acc hc F)
     (fun ω l => ?_) (D.prog.map Prod.fst) D.complete hp _
   have hv := circCells_valid D _ (cellAt_mem D l)
   have hl := cellAt_fst D l
   rw [tapeAt, tapeAt]
   refine tapeVal_congr ?_ fun q _ => ?_
   · rw [hl]
-    exact blkVal_pairShift_self D hB F ω l true
-  · refine blkVal_pairShift D hB F ω _ l fun p k he => (hv.2 _ _ _ _ he).2 ?_
+    exact blkVal_pairShift_self D hc F ω l true
+  · refine blkVal_pairShift D hc F ω _ l fun p k he => (hv.2 _ _ _ _ he).2 ?_
     rw [hl]
     exact List.mem_singleton_self l
+
+end Law
+
+/-- **The law of the outcome of the encoded circuit** for fixed faults is the law of the outcome of
+`D` with the faults made by the errors of the tests. -/
+theorem lawOf_encode [DecidableEq Out] (hB : IsBell B out acc n cb) (F : EncL D B M → Fault) :
+    lawOf ((encode D B out M).outcome F) =
+      lawOf (D.outcome (trackF D (errAt D (fun i => n (partGot (fun _ => acc) F F i))
+        (testLeaf D fun x => F (Sum.inr x))))) :=
+  (congrArg lawOf (funext (outcome_encode D hB F))).trans (lawOf_track D hB.flip F _)
 
 end Encode
 

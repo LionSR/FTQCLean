@@ -23,17 +23,25 @@ gives the exact unitary `(1/√2^k) [[u, -t†], [t, u†]]`, which exact synthe
 
 **The hypothesis.** `SearchHyp A B C κ cand solve`: the enumeration returns candidates only,
 and for every angle and accuracy a success occurs at some `k ≤ A log (1/ε) + B` among the first
-`C log^κ (1/ε)` candidates. With `solve` complete on prime norms
-(`exists_solve_of_norm_prime`) this is a hypothesis on the density of primes of `ℤ[√2]` among
-the values `2^k - |u|²`; it is not proved.
+`C log^κ (1/ε)` candidates. It plays the part of Hypothesis 8.3 of Ross–Selinger. With `solve`
+complete on prime norms (`exists_solve_of_norm_prime`) it is a hypothesis on the density of
+primes of `ℤ[√2]` among the values `2^k - |u|²`; with `solve` complete on all relative norms (a
+factoring oracle) it is a hypothesis on the density of the relative norms `|t|²` among them.
+Neither is proved. The hypothesis constrains `cand` only through `SearchHyp.sound`, so the
+operation count measures a search only when `cand` is an enumeration fixed in advance, such as
+the listing of the solutions of the grid problem (Ross–Selinger, Proposition 5.22): a `cand`
+that picks a solvable candidate by choice satisfies it with a complete `solve`, by
+`exists_normEquationHyp`.
 
 **The result.** `cliffordT_synthesis_runningTime`: under `SearchHyp`, the parameters `kmax`,
 `N` can be chosen from `ε` alone so that for every `U ∈ SU(2)` the run outputs a word over
 `{H', H'†, R_{π/8}, R_{π/8}†}` within `ε` of `U`, of length `O(log 1/ε)`, with
 `O(log^{κ+1} (1/ε))` charged operations.
 
-**Status of the time clause.** No algorithm is known to meet it without a hypothesis of this
-kind; see the erratum on `cliffordT_synthesis_runningTime`.
+**Status of the time clause.** The book claims a classical algorithm (Gottesman L14141–14142).
+No algorithm is known to meet the bound without a hypothesis of this kind, even with a factoring
+oracle; see the erratum on `cliffordT_synthesis_runningTime`. Clause (i) itself is proved without
+hypotheses (`cliffordTLogApprox`).
 -/
 
 open Matrix Universality SolovayKitaev
@@ -395,10 +403,20 @@ parameters `kmax`, `N` (depending on `ε` only) for which, for every `U ∈ SU(2
 `{H', H'†, R_{π/8}, R_{π/8}†}` within `ε` of `U`, of length at most `K log (1/ε)`, with at most
 `K log^{κ+1} (1/ε)` charged operations.
 
-**Book erratum:** the time clause of Theorem 15.2 is not known to hold unconditionally. The
-algorithms that run in time `polylog (1/δ)`, by Ross and Selinger (arXiv:1403.2975) and by
-Parzanchevski and Sarnak (arXiv:1704.02106, Section 2), need a factoring oracle or a hypothesis
-on the distribution of primes. The algorithms proved efficient without such hypotheses take time
+**Book erratum:** the time clause of Theorem 15.2, that the circuit "can be found classically
+in time `O(polylog (1/δ))`" (Gottesman L14141–14142), is not known to hold, classically or with
+a factoring oracle. The algorithms of Ross and Selinger (arXiv:1403.2975, Proposition 8.11) and
+of Parzanchevski and Sarnak (arXiv:1704.02106, Theorem 2.6) solve the norm equation
+`|t|² = 2^k - |u|²` with a factoring oracle (Shor's algorithm on a quantum computer) or only for
+prime values, and in both cases bound the number of candidates `u` tried by a hypothesis:
+Hypothesis 8.3 of Ross–Selinger (the values are prime as often as random numbers of their size),
+or the heuristic of Parzanchevski–Sarnak (the values are sums of two squares with density about
+`1/√(log X)`). The circle method of `exists_normEquationHyp` does not supply this. It bounds
+from below the mean of the divisor sum `I(m)` over a box of candidates
+(`NormSum.sum_divisorSum_ge`), and with the divisor bound `I(m) ≪_η N(m)^η` this gives a
+proportion `≫_η ε^η` of solvable candidates, for each `η > 0`, not `1 / polylog (1/ε)`. A
+second moment `∑_{y ∈ B} I(m(y))² ≪ |B| log^c (1/ε)` would give that proportion by the
+Cauchy–Schwarz inequality. The algorithms proved efficient without such hypotheses take time
 polynomial in `1/δ` (Morisaki, Sano and Akibue, arXiv:2510.05816). -/
 theorem cliffordT_synthesis_runningTime {A B C : ℝ} {κ : ℕ}
     {cand : ℝ → ℝ → ℕ → ℕ → Option ZOmega} {solve : ZOmega → Option ZOmega}
@@ -429,17 +447,5 @@ theorem cliffordT_synthesis_runningTime {A B C : ℝ} {κ : ℕ}
   · refine le_trans ?_ hops
     rw [add_assoc] at ho
     exact_mod_cast ho
-
-/-- Under the search hypothesis, clause (i) of Theorem 15.2 holds. -/
-theorem cliffordTLogApprox_of_searchHyp {A B C : ℝ} {κ : ℕ}
-    {cand : ℝ → ℝ → ℕ → ℕ → Option ZOmega} {solve : ZOmega → Option ZOmega}
-    (h : SearchHyp A B C κ cand solve) : CliffordTLogApprox := by
-  choose α β γ hU using su2EulerZYZ
-  obtain ⟨K, hK⟩ := cliffordT_synthesis_runningTime h
-    (euler := fun U => (α U, β U, γ U)) hU 0 0 0
-  refine ⟨K, fun U ε hε hε2 => ?_⟩
-  obtain ⟨kmax, N, hrun⟩ := hK ε hε hε2
-  obtain ⟨hw, he, hl, -⟩ := hrun U
-  exact ⟨_, hw, he, hl⟩
 
 end CliffordTExact

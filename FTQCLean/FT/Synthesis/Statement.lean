@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Synthesis.NormEquation
 import FTQCLean.FT.Synthesis.Exact.ZRotation
+import FTQCLean.FT.Synthesis.Kloosterman.CircleMethod
 
 /-!
 # Theorem 15.2: the length clause and the number-theoretic statement it is equivalent to
@@ -19,34 +20,29 @@ circuit can be found classically in time `O(polylog (1/δ))`. The book gives no 
   `K log (1/ε)` is an asymptotic statement as `ε → 0`).
 * `cliffordTLogApprox_iff`: clause (i) is **equivalent** to the solvability statement
   `∃ A B, NormEquationHyp A B` on the norm equation `|t|² = 2^k - |u|²` over `ℤ[ω]`.
+* `cliffordTLogApprox`: clause (i) holds.
 * `PrimeCandidateHyp A B` is the form of that statement used by the Ross–Selinger algorithm
   (`arXiv:1403.2975`): for every angle and accuracy some candidate `u` at an exponent
   `k ≤ A log (1/ε) + B` has `ξ = 2^k - |u|²` of prime norm `p ≡ 1 (mod 8)`. It implies
   `NormEquationHyp A B` by `ZOmega.exists_normSq_eq_of_norm_prime`, hence clause (i)
   (`cliffordTLogApprox_of_primeCandidateHyp`).
 
-**Status of the hypothesis.** `PrimeCandidateHyp` is a statement on the distribution of primes
-of `ℤ[√2]` in the regions of the grid problem; it is a hypothesis of the theorems of this
-file, not a theorem. Clause (i) itself is equivalent to `∃ A B, NormEquationHyp A B`, and it is
-a theorem, but its proofs are beyond this library:
+**Status.** Clause (i) is a theorem (`cliffordTLogApprox`). Its arithmetic content
+`∃ A B, NormEquationHyp A B` is proved in `FTQCLean.FT.Synthesis.Kloosterman.CircleMethod`
+(`exists_normEquationHyp`) by the circle method with Kloosterman sums over `ℤ[√2]`. Over a box
+of candidates `u` it sums the divisor sums `∑_{𝔡 ∣ m} χ(𝔡)` of `m = 2^k - |u|²`, which are
+positive only when `m` is a relative norm `|t|²`. The main term comes from the local densities of
+the conics `|t|² ≡ m` modulo the ideals of `ℤ[√2]`, and the exponential sums over these conics are
+bounded by Kloosterman's elementary fourth-moment argument (`norm_sum_pnorm_pow_four_le`), without
+the Weil bound or Deligne's theorem. The proofs in the literature use the Ramanujan conjectures
+(Parzanchevski and Sarnak, *Super-Golden-Gates for PU(2)*, Adv. Math. 327 (2018),
+arXiv:1704.02106, Section 3) or the spectral gap of Bourgain and Gamburd (Invent. Math. 171
+(2008)) with Harrow, Recht and Chuang (J. Math. Phys. 43 (2002)). The paper-gap note
+`docs/paper-gaps/thm15_2_clause_i.tex` records the route.
 
-* Parzanchevski and Sarnak (*Super-Golden-Gates for PU(2)*, Adv. Math. 327 (2018),
-  arXiv:1704.02106, Section 3) show that the `N` exactly synthesized Clifford + `T` elements of
-  bounded `T`-count meet every ball of `PU(2)` of volume at least `N^{-1/2}`. The proof rests on
-  the Ramanujan conjectures for the quaternion algebra involved, theorems of Deligne by way of the
-  Jacquet–Langlands correspondence.
-* The spectral gap of Bourgain and Gamburd (Invent. Math. 171 (2008)) for finitely generated
-  dense subgroups of `SU(2)` with algebraic entries, with the argument of Harrow, Recht and Chuang
-  (J. Math. Phys. 43 (2002)), also gives words of length `O(log 1/δ)`.
-
-No elementary route is known. Clause (i) asks that the exact unitaries
-`2^{-k/2} [[u, -t†], [t, u†]]` with `|u|² + |t|² = 2^k` meet every ball of `SU(2)` of radius
-`2^{-ck}`, for some `c > 0`. This is strong approximation for the integral points of a pair of
-quadratic forms in eight variables, and the known proofs of such covering bounds use bounds on
-Hecke eigenvalues or on Kloosterman sums. Counting and pigeonhole arguments give only the
-matching lower bound (`FTQCLean.FT.Synthesis.SolovayKitaev.LowerBound`). The paper-gap note
-`docs/paper-gaps/thm15_2_clause_i.tex` records the deep input (Parzanchevski–Sarnak,
-Proposition 3.1) and the size of a Deligne-free route through Kloosterman's method.
+`PrimeCandidateHyp` is a statement on the distribution of primes of `ℤ[√2]` in the regions of
+the grid problem. It stays a hypothesis; it is the form in which the Ross–Selinger algorithm
+finds `t` by factoring, which concerns the running time of clause (ii), not clause (i).
 -/
 
 open Matrix Universality SolovayKitaev
@@ -392,6 +388,13 @@ candidates at exponents `O(log 1/ε)`. -/
 theorem cliffordTLogApprox_iff : CliffordTLogApprox ↔ ∃ A B : ℝ, NormEquationHyp A B :=
   ⟨exists_normEquationHyp_of_cliffordTLogApprox,
     fun ⟨_, _, h⟩ => cliffordTLogApprox_of_normEquationHyp h⟩
+
+/-- **Clause (i) of Theorem 15.2** (Gottesman L14140): there is a constant `K` such that every
+`U ∈ SU(2)` is within `ε` of a word over `{H', H'†, R_{π/8}, R_{π/8}†}` of length at most
+`K log (1/ε)`, for every `0 < ε ≤ 1/2`. The norm equation behind it is solved by the circle
+method with Kloosterman sums over `ℤ[√2]` (`exists_normEquationHyp`). -/
+theorem cliffordTLogApprox : CliffordTLogApprox :=
+  cliffordTLogApprox_iff.2 exists_normEquationHyp
 
 /-- **The prime-candidate hypothesis** (the hypothesis under which the Ross–Selinger algorithm
 succeeds): for every rotation angle `θ` and `0 < ε ≤ 1/2` there are an exponent

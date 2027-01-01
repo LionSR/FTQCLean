@@ -47,19 +47,20 @@ statement about the norm equation, and proves every other ingredient.
    constants **iff** `hnet` does (`exists_normEquationHyp_iff`): the hypothesis isolates exactly
    the arithmetic content of Theorem 15.2, neither more nor less.
 
-## What remains
+## The arithmetic input
 
 The norm equation `|t|² = ξ` is solvable only for some doubly positive `ξ ∈ ℤ[√2]`
 (`ZOmega.not_exists_normSq_eq_seven`), and the solvability is not a property of candidates:
 `u = 181` is a candidate for `R_z(0)` within `ε = 1/50` at exponent `k = 15`, but
 `2^15 - 181² = 7` is not a norm (`candidate_with_unsolvable_normEquation`). The remaining
-hypothesis is therefore genuinely arithmetic: among the many candidates for a target at
+statement is therefore genuinely arithmetic: among the many candidates for a target at
 exponents `O(log 1/ε)` (at least `m²` of them once `2^k ε² ≥ 192 m`,
 `GridProblem.exists_injective_candidates`), one must have `2^k - |u|²` a norm. Ross–Selinger's
-analysis of this rests on a hypothesis on the distribution of primes in `ℤ[√2]`; unconditional
-`O(log 1/ε)` bounds follow from the spectral (Ramanujan-type) estimates for the corresponding
-quaternion algebra used by Parzanchevski–Sarnak. Neither is available in Mathlib, and
-`NormEquationHyp` is an explicit hypothesis. For particular targets it holds trivially
+analysis of this rests on a hypothesis on the distribution of primes in `ℤ[√2]`, and
+Parzanchevski–Sarnak derive `O(log 1/ε)` bounds from the Ramanujan-type estimates for the
+corresponding quaternion algebra. The library proves `∃ A B, NormEquationHyp A B` by the circle
+method with Kloosterman sums over `ℤ[√2]` (`CliffordTExact.exists_normEquationHyp`, in
+`FTQCLean.FT.Synthesis.Kloosterman.CircleMethod`). For particular targets it holds trivially
 (`normEquationHyp_at_zero`).
 
 Sources: N. J. Ross, P. Selinger, *Optimal ancilla-free Clifford+T approximation of
@@ -73,7 +74,8 @@ Theorem 15.2.
 * `CliffordTExact.exactQuat u t k`, `CliffordTExact.exactSU`: the exact matrix
   `(1/√2^k) [[u, -t†], [t, u†]]`.
 * `CliffordTExact.rzPhase θ = e^{-iθ}`: the phase of `R_z(θ)`.
-* `CliffordTExact.NormEquationHyp A B`: the remaining number-theoretic hypothesis.
+* `CliffordTExact.NormEquationHyp A B`: the number-theoretic statement, proved for some
+  constants in `FTQCLean.FT.Synthesis.Kloosterman.CircleMethod`.
 
 ## Main statements
 
@@ -376,9 +378,11 @@ theorem exists_isRzCandidate_log (θ : ℝ) {ε : ℝ} (hε : 0 < ε) (hε1 : ε
 
 /-! ### The reduction of Theorem 15.2 to the norm equation -/
 
-/-- **The remaining number-theoretic hypothesis**: for every rotation angle `θ` and
+/-- **The number-theoretic statement**: for every rotation angle `θ` and
 `0 < ε ≤ 1/2` there are an exponent `k ≤ A log (1/ε) + B` and a candidate `u` for `R_z(θ)`
-within `ε` whose norm equation `|t|² = 2^k - |u|²` has a solution `t ∈ ℤ[ω]`. -/
+within `ε` whose norm equation `|t|² = 2^k - |u|²` has a solution `t ∈ ℤ[ω]`. It holds for some
+constants `A, B` (`exists_normEquationHyp`, by the circle method in
+`FTQCLean.FT.Synthesis.Kloosterman.CircleMethod`). -/
 def NormEquationHyp (A B : ℝ) : Prop :=
   ∀ θ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∃ k : ℕ, (k : ℝ) ≤ A * Real.log (1 / ε) + B ∧
     ∃ u t : ZOmega, IsRzCandidate (rzPhase θ) ε k u ∧ normSq u + normSq t = 2 ^ k
