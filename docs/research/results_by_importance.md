@@ -3533,29 +3533,48 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.zDistance_le_eight_z4_prod_z4_of_not_isPrincipalTriple`,
     `Tricycle.zDistance_le_half_card_of_twoGen_twoGroup_prod_odd_of_proj_not_isPrincipalTriple`,
     `Tricycle.zDistance_le_half_card_of_twoGroup_card_le_sixteen_of_not_isPrincipalTriple`);
-    and **Cycle 35** (`8,038` reachable modules, `FT/Threshold/DeltaReduction.lean`,
-    `tests/DeltaReduction.lean`): formalized the entire Tamiya–Koashi–Yamasaki
-    (arXiv:2411.03683v2, Appendix A, Definitions 12–13 and Lemmas 14–17) partial circuit
-    `δ`-reducibility calculus (closing open unit U16 CO-DELTA and rows T6–T10 in
-    `docs/coverage/constant_overhead.md`), including incomplete circuits and composition
-    (`IncompleteCircuit`, `NoisyCircuit.toIncompleteCircuit`, `IncompleteCircuit.compose`),
-    circuit `δ`-reducibility with binary failure flag (`DeltaReduction`, `DeltaReduces`),
-    the unconditional transitive rule (`δ₁ + δ₂`) and `L`-step finite chaining
-    (`DeltaReduction.trans`, `DeltaReduces.trans`, `DeltaReduces.chain`), the correlated-noise
-    extension rule (right, left, and parallel under arbitrarily correlated joint local stochastic
-    noise on `Loc ⊕ Loc₀` via conditioned-and-padded marginals `condPadWeight`:
-    `DeltaReduction.extend_of_sim`, `DeltaReduction.extend`, `DeltaReduction.extend_left`,
-    `DeltaReduction.parallel`, `DeltaReduces.extend`, `DeltaReduces.extend_left`,
-    `DeltaReduces.parallel`), witness, two-rate partitioned, and binomial-threshold reducibility
-    criteria (`DeltaReduction.ofWitness`, `DeltaReduction.ofPartition`,
-    `DeltaReduction.ofThreshold`), rectangle reducibility (`RectangleReduction`,
-    `RectangleReduction.deltaReduces`, `RectangleReduction.deltaReduces_twoRate`,
-    `RectangleReduction.deltaReduces_threshold`, `RectangleReduction.extend_deltaReduces`), and
-    the exact `δ = 0` equivalence with Gottesman's `LevelReduction`/`LevelReduces` plus
-    closed-circuit statistical-distance bounds (`LevelReduction.toDeltaReduces`,
-    `DeltaReduces.toLevelReduces`, `DeltaReduces.statDist_out_ideal_le`,
-    `DeltaReduces.chain_statDist_out_ideal_le`), while syncing completed Units 1–5 status labels
-    in `docs/coverage/lukin.md`.
+    and **Cycle 35** (`8,039` reachable modules, `FT/Threshold/DeltaReduction.lean`,
+    `FT/Threshold/PeierlsDeltaReduction.lean`, `tests/DeltaReduction.lean`): (1) formalized the
+    entire Tamiya–Koashi–Yamasaki (arXiv:2411.03683v2, Appendix A, Definitions 12–13 and
+    Lemmas 14–17) partial circuit `δ`-reducibility calculus (closing open unit U16 CO-DELTA and
+    rows T6–T10 in `docs/coverage/constant_overhead.md`), including incomplete circuits and
+    composition (`IncompleteCircuit`, `NoisyCircuit.toIncompleteCircuit`,
+    `IncompleteCircuit.compose`), circuit `δ`-reducibility with binary failure flag
+    (`DeltaReduction`, `DeltaReduces`), the unconditional transitive rule (`δ₁ + δ₂`) and
+    `L`-step finite chaining (`DeltaReduction.trans`, `DeltaReduces.trans`, `DeltaReduces.chain`),
+    the correlated-noise extension rule (right, left, and parallel under arbitrarily correlated
+    joint local stochastic noise on `Loc ⊕ Loc₀` via conditioned-and-padded marginals
+    `condPadWeight`: `DeltaReduction.extend_of_sim`, `DeltaReduction.extend`,
+    `DeltaReduction.extend_left`, `DeltaReduction.parallel`, `DeltaReduces.extend`,
+    `DeltaReduces.extend_left`, `DeltaReduces.parallel`), witness, two-rate partitioned, and
+    binomial-threshold reducibility criteria (`DeltaReduction.ofWitness`,
+    `DeltaReduction.ofPartition`, `DeltaReduction.ofThreshold`), rectangle reducibility
+    (`RectangleReduction`, `RectangleReduction.deltaReduces`,
+    `RectangleReduction.deltaReduces_twoRate`, `RectangleReduction.deltaReduces_threshold`,
+    `RectangleReduction.extend_deltaReduces`), and the exact `δ = 0` equivalence with
+    Gottesman's `LevelReduction`/`LevelReduces` plus closed-circuit statistical-distance bounds
+    (`LevelReduction.toDeltaReduces`, `DeltaReduces.toLevelReduces`,
+    `DeltaReduces.statDist_out_ideal_le`, `DeltaReduces.chain_statDist_out_ideal_le`); (2) built
+    three downstream bridges in `FT/Threshold/PeierlsDeltaReduction.lean`: simultaneous
+    `N`-block correlated partial reduction (`IncompleteCircuit.piCompose`,
+    `DeltaReduction.piReduce`, `DeltaReduces.piReduce`, `DeltaReduces.piReduce_extend`),
+    unconditional Peierls cluster-halving / minimum-weight `δ`-reduction (`U12 → U16`, removing
+    both the `(1 - ε)⁻¹` conditioning blowup and the single-block isolation restriction of
+    `docs/paper-gaps/gottesman14_theorem3_residual.tex`, collapsing to `2 e √p` for
+    `2 e Δ √p ≤ 1 / 2` and `≤ p₀ / 3` for `p ≤ (p₀ / (6 e))²`, with arbitrary correlated
+    contextual extension, `N`-block simultaneous reduction, and correlated two-sector
+    `(r, c)`-LDPC CSS composition: `Decoder.peierlsFailRate`, `Decoder.peierlsResRate`,
+    `Decoder.peierlsResRate_eq_two_exp_sqrt`, `Decoder.peierlsResRate_le_div_three`,
+    `Decoder.IsClusterHalving.toDeltaReduction`, `deltaReduces_two_exp_sqrt`,
+    `deltaReduces_div_three`, `extend_deltaReduces`, `piReduce_deltaReduces`,
+    `CSSCode.xResidual_extend_deltaReduces`, `CSSCode.zResidual_extend_deltaReduces`,
+    `CSSCode.xzResidual_deltaReduces`), and level-dependent `r = t + 1 ≥ 2` `δ`-reducible
+    concatenation chains (`DeltaReduces.chain_levelRatePow`,
+    `DeltaReduces.chain_two_rpow_mul_pow`, `DeltaReduces.chain_two_rpow_mul_pow_extend`,
+    `DeltaReduces.statDist_out_ideal_le_levelRatePow`,
+    `DeltaReduces.statDist_out_ideal_le_two_rpow_mul_pow`,
+    `DeltaReduces.exists_threshold_of_summable_log_pow`, `DeltaReduces.chain_piReduce`); and
+    (3) synced completed Units 1–5 status labels in `docs/coverage/lukin.md`.
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);

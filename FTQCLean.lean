@@ -1609,6 +1609,7 @@ import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.Threshold.DeltaReduction
 import FTQCLean.FT.Threshold.LevelReduction
 import FTQCLean.FT.Threshold.NoisyCircuit
+import FTQCLean.FT.Threshold.PeierlsDeltaReduction
 import FTQCLean.FT.Threshold.ProfiledReduction
 import FTQCLean.FT.Threshold.VerifiedRestart
 import FTQCLean.FT.Threshold.CorrelatedFactory

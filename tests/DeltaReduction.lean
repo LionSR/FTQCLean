@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.DeltaReduction
+import FTQCLean.FT.Threshold.PeierlsDeltaReduction
 
-open Finset
+open Finset Matrix
 
 /-! ### Sum-location projection helpers -/
 
@@ -224,3 +225,70 @@ example {LocF : ℕ → Type*} [∀ m, Fintype (LocF m)] [∀ m, DecidableEq (Lo
     (ν : AdvNoise (M 0) I) (hν : ∀ l, ν.rate l ≤ p 0 l) :
     statDist ν.out (M L).ideal ≤ (∑ m ∈ range L, δ m) + ∑ l, p L l :=
   DeltaReduces.chain_statDist_out_ideal_le M p δ L hred ν hν
+
+/-! ### `N`-block `piCompose` / `piReduce`, Peierls bridge, and level-dependent `δ`-chains -/
+
+example (p₀ : ℝ) (hp₀ : 0 ≤ p₀) :
+    DeltaReduces
+      (IncompleteCircuit.piCompose (fun f : Fin 3 → Bool => f 0 || f 1 || f 2)
+        (fun _ : Fin 3 => toyCirc (Fin 3)))
+      (IncompleteCircuit.piCompose (fun f : Fin 3 → Bool => f 0 || f 1 || f 2)
+        (fun _ : Fin 3 => toyCirc Unit))
+      (fun _ => p₀) (fun _ => 3 * p₀) (∑ _i : Fin 3, (3 * p₀ ^ 2)) :=
+  DeltaReduces.piReduce (fun f : Fin 3 → Bool => f 0 || f 1 || f 2)
+    (fun _ : Fin 3 => (⟨majReduction p₀ hp₀⟩ :
+      DeltaReduces (toyCirc (Fin 3)) (toyCirc Unit) (fun _ => p₀) (fun _ => 3 * p₀)
+        (3 * p₀ ^ 2)))
+
+example {Δ : ℕ} {p : ℝ} (hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p ≤ 1 / 2) :
+    Decoder.peierlsResRate Δ p = 2 * Real.exp 1 * Real.sqrt p :=
+  Decoder.peierlsResRate_eq_two_exp_sqrt hr
+
+example {Δ : ℕ} {p p₀ : ℝ} (hp₀ : 0 ≤ p₀)
+    (hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p ≤ 1 / 2)
+    (hp : p ≤ (p₀ / (6 * Real.exp 1)) ^ 2) :
+    Decoder.peierlsResRate Δ p ≤ p₀ / 3 :=
+  Decoder.peierlsResRate_le_div_three hp₀ hr hp
+
+example {Con Obs ι Loc₀ Sem Sem₀ SemOut : Type*}
+    [Fintype Con] [Fintype Obs] [Fintype ι] [DecidableEq ι]
+    [Fintype Loc₀] [DecidableEq Loc₀]
+    {P : DistProblem Con Obs ι} {dec : Decoder P} (hmin : dec.IsMinWeight)
+    {Δ d : ℕ} (hΔ : ∀ v, (P.adjGraph.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ)
+    (hd : P.DistGE d) (hd1 : 1 ≤ d) {p : ℝ}
+    (hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p < 1)
+    {C C' : IncompleteCircuit ι Sem}
+    (hsim : ∀ {Φ : Finset ι}, P.L *ᵥ dec.residualOfSet Φ = 0 → ∀ r : C.Real Φ,
+      ∃ r' : C'.Real (F2.support (dec.residualOfSet Φ)), C'.sem r' = C.sem r)
+    (combine : Sem → Sem₀ → SemOut) (C₀ : IncompleteCircuit Loc₀ Sem₀) (p₀ : Loc₀ → ℝ) :
+    DeltaReduces (C.compose combine C₀) (C'.compose combine C₀)
+      (Sum.elim (fun _ => p) p₀) (Sum.elim (fun _ => Decoder.peierlsResRate Δ p) p₀)
+      (Decoder.peierlsFailRate (Fintype.card ι) Δ d p) :=
+  hmin.isClusterHalving.extend_deltaReduces hΔ hΔ1 hd hd1 hr hsim combine C₀ p₀
+
+example {LocF : ℕ → Type*} [∀ m, Fintype (LocF m)] [∀ m, DecidableEq (LocF m)]
+    {Out I : Type*} [Fintype Out] [Fintype I]
+    {r : ℕ} (hr : 2 ≤ r) (M : ∀ m, NoisyCircuit (LocF m) Out) {c : ℕ → ℝ} {α p₀ : ℝ}
+    (hα : 0 ≤ α) (hp₀ : 0 ≤ p₀) (δ : ℕ → ℝ) (L : ℕ)
+    (hc0 : ∀ m < L, 0 ≤ c (m + 1))
+    (hc : ∀ m < L, c (m + 1) ≤ (2 : ℝ) ^ (α * (m + 1 : ℕ)))
+    (hred : ∀ m < L, DeltaReduces (M m).toIncompleteCircuit (M (m + 1)).toIncompleteCircuit
+      (fun _ => levelRatePow r c p₀ m) (fun _ => c (m + 1) * levelRatePow r c p₀ m ^ r) (δ m))
+    (ν : AdvNoise (M 0) I) (hν : ∀ l, ν.rate l ≤ p₀) :
+    let pth : ℝ := (2 : ℝ) ^ (-(α * (r : ℝ) / ((r : ℝ) - 1) ^ 2))
+    statDist ν.out (M L).ideal ≤
+      (∑ m ∈ range L, δ m) + Fintype.card (LocF L) * ((p₀ / pth) ^ r ^ L * pth) :=
+  DeltaReduces.statDist_out_ideal_le_two_rpow_mul_pow hr M hα hp₀ δ L hc0 hc hred ν hν
+
+example {LocF : ℕ → Type*} [∀ m, Fintype (LocF m)] [∀ m, DecidableEq (LocF m)]
+    {r : ℕ} (hr : 2 ≤ r) {c : ℕ → ℝ} (hc : ∀ l, 0 < c (l + 1))
+    (hsum : Summable fun l : ℕ => Real.log (c (l + 1)) / (r : ℝ) ^ (l + 1)) :
+    ∃ pth : ℝ, 0 < pth ∧
+      ∀ {Sem : Type*} (C : ∀ m, IncompleteCircuit (LocF m) Sem) (p₀ : ℝ) (_ : 0 ≤ p₀)
+        (δ : ℕ → ℝ) (L : ℕ),
+        (∀ m < L, DeltaReduces (C m) (C (m + 1))
+          (fun _ => levelRatePow r c p₀ m)
+          (fun _ => c (m + 1) * levelRatePow r c p₀ m ^ r) (δ m)) →
+        DeltaReduces (C 0) (C L) (fun _ => p₀) (fun _ => (p₀ / pth) ^ r ^ L * pth)
+          (∑ m ∈ range L, δ m) :=
+  DeltaReduces.exists_threshold_of_summable_log_pow hr hc hsum

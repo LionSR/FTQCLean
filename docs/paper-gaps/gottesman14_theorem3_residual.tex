@@ -54,7 +54,22 @@ the $(1-\varepsilon)^{-1}$ factor when conditioning on no logical error, and
 \leanid{CSSCode.isLocalStochastic_xResidual_cond},
 \leanid{CSSCode.isLocalStochastic_zResidual_cond}) proves that the conditional
 residual distribution \leanid{Decoder.condResidualDist} is literally
-\leanid{IsLocalStochastic} with explicit rate $O(\sqrt p)$. Likewise, for the
+\leanid{IsLocalStochastic} with explicit rate $O(\sqrt p)$. Furthermore,
+\texttt{FTQCLean/FT/Threshold/PeierlsDeltaReduction.lean} bridges this directly
+into Tamiya--Koashi--Yamasaki's partial circuit $\delta$-reducibility framework
+(\texttt{FTQCLean/FT/Threshold/DeltaReduction.lean}):
+\leanid{Decoder.IsClusterHalving.toDeltaReduction},
+\leanid{Decoder.IsClusterHalving.deltaReduces_two_exp_sqrt},
+\leanid{Decoder.IsClusterHalving.deltaReduces_div_three},
+\leanid{Decoder.IsClusterHalving.extend_deltaReduces},
+\leanid{Decoder.IsClusterHalving.piReduce_deltaReduces}, and
+\leanid{CSSCode.xzResidual_deltaReduces} package any code-capacity
+cluster-halving or minimum-weight decoder as an unconditional $\delta$-reduction
+with zero $(1-\varepsilon)^{-1}$ conditioning blowup, clean residual rate
+$2e\sqrt p$ for $2e\Delta\sqrt p\le\tfrac12$ (achieving Gottesman's target
+$p_0/3$ for $p\le(p_0/(6e))^2$), and composition with any disjoint surrounding
+circuit or $N$-block decomposition under arbitrarily correlated joint local
+stochastic noise. Likewise, for the
 single-shot analogue on hypergraph-product codes (Fawzi--Grospellier--Leverrier,
 Theorem~13), \leanid{HGPSSF.FGL.theorem13_exact_of_expansion} and
 \leanid{HGPSSF.FGL.theorem13_exact_of_expansion_cond} in
