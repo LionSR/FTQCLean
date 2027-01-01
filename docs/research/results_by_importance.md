@@ -3533,8 +3533,10 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `Tricycle.zDistance_le_eight_z4_prod_z4_of_not_isPrincipalTriple`,
     `Tricycle.zDistance_le_half_card_of_twoGen_twoGroup_prod_odd_of_proj_not_isPrincipalTriple`,
     `Tricycle.zDistance_le_half_card_of_twoGroup_card_le_sixteen_of_not_isPrincipalTriple`);
-    and **Cycle 35** (`8,039` reachable modules, `FT/Threshold/DeltaReduction.lean`,
-    `FT/Threshold/PeierlsDeltaReduction.lean`, `tests/DeltaReduction.lean`): (1) formalized the
+    and **Cycle 35** (`8,041` reachable modules, `FT/Threshold/DeltaReduction.lean`,
+    `FT/Threshold/PeierlsDeltaReduction.lean`, `ForMathlib/Combinatorics/SitePercolation.lean`,
+    `FT/Counting/KovalevPryadkoPercolation.lean`, `tests/DeltaReduction.lean`,
+    `tests/SitePercolation.lean`): (1) formalized the
     entire Tamiya–Koashi–Yamasaki (arXiv:2411.03683v2, Appendix A, Definitions 12–13 and
     Lemmas 14–17) partial circuit `δ`-reducibility calculus (closing open unit U16 CO-DELTA and
     rows T6–T10 in `docs/coverage/constant_overhead.md`), including incomplete circuits and
@@ -3558,7 +3560,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     three downstream bridges in `FT/Threshold/PeierlsDeltaReduction.lean`: simultaneous
     `N`-block correlated partial reduction (`IncompleteCircuit.piCompose`,
     `DeltaReduction.piReduce`, `DeltaReduces.piReduce`, `DeltaReduces.piReduce_extend`),
-    unconditional Peierls cluster-halving / minimum-weight `δ`-reduction (`U12 → U16`, removing
+    unconditional Peierls cluster-halving / minimum-weight `δ`-reduction (U12 → U16, removing
     both the `(1 - ε)⁻¹` conditioning blowup and the single-block isolation restriction of
     `docs/paper-gaps/gottesman14_theorem3_residual.tex`, collapsing to `2 e √p` for
     `2 e Δ √p ≤ 1 / 2` and `≤ p₀ / 3` for `p ≤ (p₀ / (6 e))²`, with arbitrary correlated
@@ -3573,8 +3575,37 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `DeltaReduces.chain_two_rpow_mul_pow`, `DeltaReduces.chain_two_rpow_mul_pow_extend`,
     `DeltaReduces.statDist_out_ideal_le_levelRatePow`,
     `DeltaReduces.statDist_out_ideal_le_two_rpow_mul_pow`,
-    `DeltaReduces.exists_threshold_of_summable_log_pow`, `DeltaReduces.chain_piReduce`); and
-    (3) synced completed Units 1–5 status labels in `docs/coverage/lukin.md`.
+    `DeltaReduces.exists_threshold_of_summable_log_pow`, `DeltaReduces.chain_piReduce`); (3)
+    proved sharp site-percolation cluster tails up to `p < (z - 1)⁻¹` for every finite graph of
+    maximum degree `≤ z` (`z ≥ 2`) in pure Mathlib (`ForMathlib/Combinatorics/SitePercolation.lean`:
+    `SimpleGraph.sitePercRate`, `SimpleGraph.sitePercRate_lt_one`,
+    `SimpleGraph.prob_exists_connectedFinset_mem_subset_le_of_mul_ge_one`,
+    `SimpleGraph.prob_exists_connectedFinset_mem_subset_le_sitePercRate`,
+    `SimpleGraph.prob_exists_connectedFinset_subset_le_sitePercRate`,
+    `SimpleGraph.prob_exists_connectedFinset_mem_subset_le_degTwo`,
+    `SimpleGraph.exists_sitePerc_lt_one_of_lt_inv_pred`) and applied them in
+    `FT/Counting/KovalevPryadkoPercolation.lean` to upgrade Kovalev–Pryadko (arXiv:1208.2317v2)
+    Lemma 2 and Theorem 1 (rows K2 and K3 in `docs/coverage/constant_overhead.md`) from the
+    Peierls constant to the exact sharp `(z - 1)⁻¹` threshold
+    (`ErasureDecoder.IsClusterHalving.prob_logicalFail_iid_le_sitePercRate`,
+    `ErasureDecoder.IsMinWeight.prob_logicalFail_iid_le_sitePercRate`,
+    `CSSCode.prob_xErasureLogicalFail_iid_le_of_ldpc_sharp`,
+    `CSSCode.prob_zErasureLogicalFail_iid_le_of_ldpc_sharp`,
+    `CSSCode.correctsErasure_toStabCode_iff`,
+    `CSSCode.prob_not_correctsErasure_iid_le_of_ldpc_sharp`), prove the two-erasure Singleton
+    bound (`StabCode.numLogical_le_card_compl_union_of_correctsErasure`,
+    `StabCode.numLogical_le_sub_card_of_disjoint_erasure`) and elementary non-asymptotic
+    finite-`n` stabilizer erasure capacity converse (`StabCode.numLogical_le_erasure_capacity`,
+    `StabCode.rate_le_erasure_capacity`: `k / n ≤ 1 - 2 p + 2 P_fail(S, p)` for all
+    `0 ≤ p ≤ 1 / 2`), and close open row K4 (the Kovalev–Pryadko / Delfosse–Zémor `(r, c)`-LDPC
+    CSS rate ceiling `limsup (k_m / n_m) ≤ 1 - 2 / ((r - 1) c - 1)` for superlogarithmic
+    distance and vanishing rate `k_m / n_m → 0` when `(r - 1) c = 3`:
+    `CSSCode.rate_le_one_sub_two_mul_add_sitePercRate`,
+    `CSSCode.limsup_rate_le_one_sub_two_div_pred`,
+    `CSSCode.limsup_rate_le_one_sub_two_div_pred_of_superlog`,
+    `CSSCode.tendsto_rate_zero_of_adjDeg_three`); and (4) synced completed Units 1–5 status
+    labels in `docs/coverage/lukin.md` and `docs/paper-gaps/gottesman14_theorem3_residual.tex`
+    in `docs/paper-gaps/status.tsv`.
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);
