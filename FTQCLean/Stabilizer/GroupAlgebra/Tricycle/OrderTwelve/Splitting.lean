@@ -120,7 +120,7 @@ theorem pi0_toAlg_eq_toAlg_projOdd (f : V4Z3 → F2) :
 
 theorem coeff_pi0_toAlg (f : V4Z3 → F2) (v : V4) :
     (pi0 (toAlg f)).coeff v = f (v, 0) + f (v, 1) + f (v, 2) := by
-  rw [pi0_toAlg_eq_toAlg_projOdd, coeff_toAlg, projOdd, sum_zmod3]
+  rw [pi0_toAlg_eq_toAlg_projOdd, coeff_toAlg, projOdd, ZMod.sum_univ_three]
 
 theorem coeff_pi1_toAlg (f : V4Z3 → F2) (v : V4) :
     (pi1 (toAlg f)).coeff v =
@@ -132,7 +132,7 @@ theorem coeff_pi1_toAlg (f : V4Z3 → F2) (v : V4) :
     refine Finset.sum_congr rfl fun p _ => by rw [coeff_toAlg]
   rw [hf, map_sum, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Fintype.sum_prod_type,
     Finset.sum_eq_single v]
-  · rw [sum_zmod3]
+  · rw [ZMod.sum_univ_three]
     simp only [pi1_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply, ↓reduceIte,
       omegaPow_zero, mul_one]
     rfl
@@ -160,7 +160,7 @@ theorem eq_of_pi0_eq_of_pi1_eq {r s : AddMonoidAlgebra F2 V4Z3}
   rw [coeff_pi0_toAlg, coeff_pi0_toAlg] at c0
   rw [coeff_pi1_toAlg, coeff_pi1_toAlg] at c1
   obtain ⟨e0, e1, e2⟩ := f2_triple_eq_of_pi0_pi1 _ _ _ _ _ _ c0 c1
-  rcases zmod3_cases t with rfl | rfl | rfl
+  rcases ZMod.eq_zero_or_one_or_two t with rfl | rfl | rfl
   · exact e0
   · exact e1
   · exact e2

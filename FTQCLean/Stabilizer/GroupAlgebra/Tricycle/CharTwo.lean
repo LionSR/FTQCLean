@@ -240,7 +240,7 @@ theorem cyclicNorm_mul_self (s : G) :
         rw [ih]
     exact hcast (addOrderOf s) (cyclicNorm s)
   rw [hsq]
-  rcases f2_eq_zero_or_one ((addOrderOf s : ℕ) : F2) with h0 | h1
+  rcases F2.eq_zero_or_eq_one ((addOrderOf s : ℕ) : F2) with h0 | h1
   · right; rw [h0, zero_smul]
   · left; rw [h1, one_smul]
 
@@ -512,12 +512,13 @@ private theorem toAlg_eq_single_mul_oneAdd_of_hammingNorm_eq_two {v : G → F2}
   by_cases h1 : g₁ = g
   · subst h1
     have hmem : g₁ ∈ Finset.univ.filter (fun x : G => v x ≠ 0) := by rw [hset]; simp
-    have hval : v g₁ = 1 := (f2_eq_zero_or_one (v g₁)).resolve_left (Finset.mem_filter.1 hmem).2
+    have hval : v g₁ = 1 := (F2.eq_zero_or_eq_one (v g₁)).resolve_left (Finset.mem_filter.1 hmem).2
     simp [hval, Ne.symm hg12]
   · by_cases h2 : g₂ = g
     · subst h2
       have hmem : g₂ ∈ Finset.univ.filter (fun x : G => v x ≠ 0) := by rw [hset]; simp
-      have hval : v g₂ = 1 := (f2_eq_zero_or_one (v g₂)).resolve_left (Finset.mem_filter.1 hmem).2
+      have hval : v g₂ = 1 :=
+        (F2.eq_zero_or_eq_one (v g₂)).resolve_left (Finset.mem_filter.1 hmem).2
       simp [hval, h1]
     · have hnot : g ∉ Finset.univ.filter (fun x : G => v x ≠ 0) := by
         rw [hset]; simp [Ne.symm h1, Ne.symm h2]

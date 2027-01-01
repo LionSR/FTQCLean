@@ -26,10 +26,6 @@ private noncomputable def sV4 : AddMonoidAlgebra F2 V4 := toAlg (fun _ : V4 => (
 private theorem sV4_eq : sV4 = v4Alg (1, 1, 1, 1) :=
   (v4Alg_coeffs sV4).symm.trans (by simp [sV4])
 
-private theorem v4_rev_eq (v : V4 → F2) : rev v = v := by
-  funext g
-  rw [rev_apply, neg_eq_of_add_eq_zero_left (v4_add_self g)]
-
 private theorem v4_sq_eq (r : AddMonoidAlgebra F2 V4) :
     r * r = AddMonoidAlgebra.single (0 : V4) (augHom r) := by
   have h := toAlg_pow_two_pow_of_twoGroup (e := 1)
@@ -95,17 +91,17 @@ private theorem v4_not_isPrincipalTriple_exists_mul_ne {a b c : V4 → F2}
   let tc := toAlg c
   have hauga : augHom ta = 0 := by
     by_contra h
-    have h1 : augHom ta = 1 := (f2_eq_zero_or_one (augHom ta)).resolve_left h
+    have h1 : augHom ta = 1 := (F2.eq_zero_or_eq_one (augHom ta)).resolve_left h
     obtain ⟨u, hu⟩ := isUnit_iff_exists_inv.1 (v4_isUnit_of_aug_eq_one h1)
     exact hnotP ⟨1, ta, tb, tc, u, 0, 0, by ring, by ring, by ring, by simpa using hu⟩
   have haugb : augHom tb = 0 := by
     by_contra h
-    have h1 : augHom tb = 1 := (f2_eq_zero_or_one (augHom tb)).resolve_left h
+    have h1 : augHom tb = 1 := (F2.eq_zero_or_eq_one (augHom tb)).resolve_left h
     obtain ⟨u, hu⟩ := isUnit_iff_exists_inv.1 (v4_isUnit_of_aug_eq_one h1)
     exact hnotP ⟨1, ta, tb, tc, 0, u, 0, by ring, by ring, by ring, by simpa using hu⟩
   have haugc : augHom tc = 0 := by
     by_contra h
-    have h1 : augHom tc = 1 := (f2_eq_zero_or_one (augHom tc)).resolve_left h
+    have h1 : augHom tc = 1 := (F2.eq_zero_or_eq_one (augHom tc)).resolve_left h
     obtain ⟨u, hu⟩ := isUnit_iff_exists_inv.1 (v4_isUnit_of_aug_eq_one h1)
     exact hnotP ⟨1, ta, tb, tc, 0, 0, u, by ring, by ring, by ring, by simpa using hu⟩
   have hnot_all_m2 : ¬ ((ta = 0 ∨ ta = sV4) ∧ (tb = 0 ∨ tb = sV4) ∧ (tc = 0 ∨ tc = sV4)) := by
@@ -262,17 +258,19 @@ theorem zDistance_le_xDistance_of_card_le_seven {G : Type*} [AddCommGroup G] [Fi
         one_smul := fun x => by change sm 1 x = x; simp [sm]
         mul_smul := fun r s x => by
           change sm (r * s) x = sm r (sm s x)
-          rcases f2_eq_zero_or_one r with rfl | rfl <;> rcases f2_eq_zero_or_one s with rfl | rfl
+          rcases F2.eq_zero_or_eq_one r with rfl | rfl <;>
+            rcases F2.eq_zero_or_eq_one s with rfl | rfl
             <;> simp [sm]
         smul_zero := fun r => by
           change sm r 0 = 0
-          rcases f2_eq_zero_or_one r with rfl | rfl <;> simp [sm]
+          rcases F2.eq_zero_or_eq_one r with rfl | rfl <;> simp [sm]
         smul_add := fun r x y => by
           change sm r (x + y) = sm r x + sm r y
-          rcases f2_eq_zero_or_one r with rfl | rfl <;> simp [sm]
+          rcases F2.eq_zero_or_eq_one r with rfl | rfl <;> simp [sm]
         add_smul := fun r s x => by
           change sm (r + s) x = sm r x + sm s x
-          rcases f2_eq_zero_or_one r with rfl | rfl <;> rcases f2_eq_zero_or_one s with rfl | rfl
+          rcases F2.eq_zero_or_eq_one r with rfl | rfl <;>
+            rcases F2.eq_zero_or_eq_one s with rfl | rfl
           · simp [sm]
           · simp [sm]
           · simp [sm]

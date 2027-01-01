@@ -26,10 +26,6 @@ theorem eq_of_add_eq_zero_of_two_eq_zero (h2 : (2 : R) = 0) {r s : R} (h : r + s
     r = s := by
   rw [eq_neg_of_add_eq_zero_left h, neg_eq_of_add_eq_zero_left (add_self_of_two_eq_zero h2 s)]
 
-/-- Every element of `𝔽₂` is `0` or `1`. -/
-theorem f2_eq_zero_or_one (x : F2) : x = 0 ∨ x = 1 :=
-  (by decide : ∀ y : F2, y = 0 ∨ y = 1) x
-
 end CharTwo
 
 section Augmentation

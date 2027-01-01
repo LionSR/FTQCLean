@@ -51,7 +51,8 @@ private noncomputable def addEquivV4Z3OfOrderTwelve {G : Type*} [AddCommGroup G]
     · change ((1 : ZMod 2) + 1).val • e = (1 : ℕ) • e + (1 : ℕ) • e
       rw [show (1 : ZMod 2) + 1 = 0 by decide, one_nsmul, he]; simp
   have hadd3 : ∀ (a b : ZMod 3), (a + b).val • y = a.val • y + b.val • y := fun a b => by
-    rcases zmod3_cases a with rfl | rfl | rfl <;> rcases zmod3_cases b with rfl | rfl | rfl
+    rcases ZMod.eq_zero_or_one_or_two a with rfl | rfl | rfl <;>
+      rcases ZMod.eq_zero_or_one_or_two b with rfl | rfl | rfl
     · simp
     · simp
     · simp
@@ -94,7 +95,7 @@ private noncomputable def addEquivV4Z3OfOrderTwelve {G : Type*} [AddCommGroup G]
             abel
         _ = 0 := hdouble
     have hc0 : c = 0 := by
-      rcases zmod3_cases c with rfl | rfl | rfl
+      rcases ZMod.eq_zero_or_one_or_two c with rfl | rfl | rfl
       · rfl
       · exfalso
         have h2y' : (2 : ℕ) • y = 0 := by
@@ -154,18 +155,20 @@ theorem zDistance_le_xDistance_of_card_le_fifteen {G : Type*} [AddCommGroup G] [
         one_smul := fun x => by change sm 1 x = x; simp [sm]
         mul_smul := fun r s x => by
           change sm (r * s) x = sm r (sm s x)
-          rcases f2_eq_zero_or_one r with rfl | rfl <;> rcases f2_eq_zero_or_one s with rfl | rfl
+          rcases F2.eq_zero_or_eq_one r with rfl | rfl <;>
+            rcases F2.eq_zero_or_eq_one s with rfl | rfl
             <;>
             simp [sm]
         smul_zero := fun r => by
           change sm r 0 = 0
-          rcases f2_eq_zero_or_one r with rfl | rfl <;> simp [sm]
+          rcases F2.eq_zero_or_eq_one r with rfl | rfl <;> simp [sm]
         smul_add := fun r x y => by
           change sm r (x + y) = sm r x + sm r y
-          rcases f2_eq_zero_or_one r with rfl | rfl <;> simp [sm]
+          rcases F2.eq_zero_or_eq_one r with rfl | rfl <;> simp [sm]
         add_smul := fun r s x => by
           change sm (r + s) x = sm r x + sm s x
-          rcases f2_eq_zero_or_one r with rfl | rfl <;> rcases f2_eq_zero_or_one s with rfl | rfl
+          rcases F2.eq_zero_or_eq_one r with rfl | rfl <;>
+            rcases F2.eq_zero_or_eq_one s with rfl | rfl
           · simp [sm]
           · simp [sm]
           · simp [sm]

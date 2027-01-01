@@ -666,16 +666,6 @@ theorem hasTricycleDistributivity_prod.{v₁, v₂, v₃, u} {R S : Type u} [Com
 
 /-! ### Part 3: Characteristic-2 cyclic 2-group algebras are chain rings -/
 
-/-- Frobenius identity `(x + y) ^ (2 ^ k) = x ^ (2 ^ k) + y ^ (2 ^ k)` in characteristic 2. -/
-theorem add_pow_two_pow_charTwo {S : Type*} [CommRing S] (h2 : (2 : S) = 0) (x y : S) :
-    ∀ k : ℕ, (x + y) ^ (2 ^ k) = x ^ (2 ^ k) + y ^ (2 ^ k) := by
-  intro k
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, pow_mul, pow_mul, pow_mul, ih, sq, sq, sq]
-    grind
-
 /-- For any characteristic-2 field `K` and any finite cyclic 2-group `C`, the group algebra
 `AddMonoidAlgebra K C` is a chain ring (every nonzero element is `unit * (single g₀ 1 + 1)^k`). -/
 theorem isChainRing_addMonoidAlgebra_of_charTwo_field_twoPower_cyclic
@@ -700,7 +690,7 @@ theorem isChainRing_addMonoidAlgebra_of_charTwo_field_twoPower_cyclic
       rw [pow_succ, ih, AddMonoidAlgebra.single_mul_single, one_mul, succ_nsmul]
   have hπ_nil : π ^ (2 ^ e) = 0 := by
     dsimp only [π]
-    rw [add_pow_two_pow_charTwo h2S, hpow, hexp g₀, one_pow, ← AddMonoidAlgebra.one_def,
+    rw [pow_two_pow_add_charTwo h2S, hpow, hexp g₀, one_pow, ← AddMonoidAlgebra.one_def,
       ← two_mul, mul_one, h2S]
   let φ : Polynomial K →+* S :=
     Polynomial.eval₂RingHom AddMonoidAlgebra.singleZeroRingHom (AddMonoidAlgebra.single g₀ (1 : K))

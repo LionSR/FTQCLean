@@ -447,13 +447,6 @@ theorem isUnit_of_augK_ne_zero {K G : Type*} [Field K] (h2K : (2 : K) = 0)
     rw [Finsupp.single_eq_same, Finsupp.single_eq_same, inv_mul_cancel₀ hcne]
   · rw [Finsupp.single_eq_of_ne hx, Finsupp.single_eq_of_ne hx, mul_zero]
 
-private theorem pow_two_pow_eq_zero_of_augK_eq_zero {K G : Type*} [CommRing K] (h2K : (2 : K) = 0)
-    [AddCommGroup G] [Finite G] {e : ℕ} (hexp : ∀ g : G, (2 ^ e) • g = 0)
-    {r : AddMonoidAlgebra K G} (h : augHom r = 0) : r ^ (2 ^ e) = 0 := by
-  rw [pow_two_pow_eq_single_augK h2K hexp r, h,
-    zero_pow (Nat.pos_iff_ne_zero.1 (Nat.pow_pos (by omega : 0 < 2)))]
-  simp
-
 /-- The group `ℤ_{2^a} × ℤ_{2^b}`. -/
 abbrev Pab (a b : ℕ) := ZMod (2 ^ a) × ZMod (2 ^ b)
 

@@ -87,7 +87,7 @@ theorem mul_socleAlg (r : AddMonoidAlgebra F2 G) :
 private theorem augAlg_eq_zero_of_not_isUnit_twoGroup {e : ℕ}
     (hexp : ∀ g : G, (2 ^ e) • g = 0) {r : AddMonoidAlgebra F2 G}
     (hnotU : ¬ IsUnit r) : augAlg r = 0 := by
-  rcases f2_eq_zero_or_one (augAlg r) with h0 | h1
+  rcases F2.eq_zero_or_eq_one (augAlg r) with h0 | h1
   · exact h0
   · exfalso
     apply hnotU
@@ -181,14 +181,14 @@ theorem socleAlg_mem_ideal_of_ne_zero {e : ℕ}
     rw [oneAdd, mul_add, mul_one, mul_comm y] at h0
     change y.coeff g + (AddMonoidAlgebra.single g (1 : F2) * y).coeff g = 0 at h0
     rw [hcoeff_single g g, sub_self] at h0
-    rcases f2_eq_zero_or_one (y.coeff g) with hg | hg <;> rcases f2_eq_zero_or_one (y.coeff 0)
+    rcases F2.eq_zero_or_eq_one (y.coeff g) with hg | hg <;> rcases F2.eq_zero_or_eq_one (y.coeff 0)
       with h0' | h0'
     · rw [hg, h0']
     · rw [hg, h0', zero_add] at h0; exact absurd h0 one_ne_zero
     · rw [hg, h0', add_zero] at h0; exact absurd h0 one_ne_zero
     · rw [hg, h0']
   have hc1 : y.coeff 0 = 1 := by
-    rcases f2_eq_zero_or_one (y.coeff 0) with h0 | h1
+    rcases F2.eq_zero_or_eq_one (y.coeff 0) with h0 | h1
     · exfalso; apply hy0; ext g; rw [hconst g, h0]; rfl
     · exact h1
   refine ⟨q, ?_⟩
@@ -259,7 +259,7 @@ theorem isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup {e : ℕ}
     IsPrincipalTriple a b c := by
   obtain ⟨u₀, v₀, w₀, hA0, hA1, _⟩ := hzA
   obtain ⟨u₁, v₁, w₁, _, hB1, _⟩ := hzB
-  rcases f2_eq_zero_or_one (augAlg w₀) with hw0 | hw1
+  rcases F2.eq_zero_or_eq_one (augAlg w₀) with hw0 | hw1
   · have haug_unit : augAlg (1 + w₀ * w₁) = 1 := by
       rw [augAlg_add, augAlg_one, augAlg_mul, hw0, zero_mul, add_zero]
     obtain ⟨t, ht⟩ := isUnit_iff_exists_inv.1 (isUnit_of_augAlg_eq_one_twoGroup hexp haug_unit)
@@ -297,7 +297,7 @@ theorem isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup {e : ℕ}
       rw [hc0, zero_mul, zero_add] at hb_rel
       have hbt := congrArg (· * t) hb_rel
       rw [mul_assoc, ht, mul_one, smul_mul_assoc, socleAlg_mul, haug_t, one_smul] at hbt
-      rcases f2_eq_zero_or_one (εb + εa * augAlg w₁) with h0 | h1
+      rcases F2.eq_zero_or_eq_one (εb + εa * augAlg w₁) with h0 | h1
       · rw [h0, zero_smul] at hbt; exact hb0 hbt
       · rw [h1, one_smul] at hbt; exact hbJ hbt
     · obtain ⟨qc, hqc⟩ := socleAlg_mem_ideal_of_ne_zero hexp hc0
@@ -351,14 +351,14 @@ private theorem hammingNorm_add_one (v : G → F2) :
       (Finset.univ.filter fun g : G => v g + 1 ≠ 0) := by
     rw [Finset.disjoint_filter]
     intro g _ h1 h2
-    rcases f2_eq_zero_or_one (v g) with h | h
+    rcases F2.eq_zero_or_eq_one (v g) with h | h
     · exact h1 h
     · rw [h, F2.add_self] at h2; exact h2 rfl
   have hunion : (Finset.univ.filter fun g : G => v g ≠ 0) ∪
       (Finset.univ.filter fun g : G => v g + 1 ≠ 0) = Finset.univ := by
     ext g
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    rcases f2_eq_zero_or_one (v g) with h | h
+    rcases F2.eq_zero_or_eq_one (v g) with h | h
     · right; rw [h, zero_add]; exact one_ne_zero
     · left; rw [h]; exact one_ne_zero
   dsimp only [hammingNorm]
@@ -725,7 +725,7 @@ private theorem zmod4_ideal_and_cube {r : AddMonoidAlgebra F2 (ZMod 4)}
   have hY4 : oneAdd (1 : ZMod 4) ^ 4 = 0 :=
     pow_two_pow_eq_zero_of_augAlg_eq_zero (e := 2) zmod4_exp (augAlg_oneAdd 1)
   have hr'_aug : augAlg r' = 1 := by
-    rcases f2_eq_zero_or_one (augAlg r') with h0 | h1
+    rcases F2.eq_zero_or_eq_one (augAlg r') with h0 | h1
     · exfalso
       obtain ⟨r'', hr''⟩ := exists_eq_oneAdd_mul_of_mul_cyclicNorm_eq_zero (1 : ZMod 4)
         (hmul_cy_zero r' h0)
@@ -810,7 +810,8 @@ private theorem z2z4_sq_eq (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
     rw [← sq, hto, hsum_sq]
     refine Finset.sum_congr rfl fun g _ => ?_
     rw [sq, AddMonoidAlgebra.single_mul_single, two_nsmul]
-    have hmul : a g * a g = a g := by rcases f2_eq_zero_or_one (a g) with h | h <;> rw [h] <;> rfl
+    have hmul : a g * a g = a g := by rcases F2.eq_zero_or_eq_one (a g) with h | h <;>
+      rw [h] <;> rfl
     rw [hmul]
   have hcoeff : ∀ x : Z2Z4, (toAlg a * toAlg a).coeff x =
       ∑ g : Z2Z4, (AddMonoidAlgebra.single (2 • g) (a g)).coeff x := fun x => by
@@ -839,8 +840,8 @@ private theorem z2z4_sq_eq (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
     have hpair : (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) +
         (a (0, 1) + a (0, 3) + a (1, 1) + a (1, 3)) = 0 := by
       grind
-    rcases f2_eq_zero_or_one (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) with h1 | h1 <;>
-      rcases f2_eq_zero_or_one (a (0, 1) + a (0, 3) + a (1, 1) + a (1, 3)) with h2 | h2
+    rcases F2.eq_zero_or_eq_one (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) with h1 | h1 <;>
+      rcases F2.eq_zero_or_eq_one (a (0, 1) + a (0, 3) + a (1, 1) + a (1, 3)) with h2 | h2
     · rw [h1, h2]
     · rw [h1, h2, zero_add] at hpair; exact absurd hpair one_ne_zero
     · rw [h1, h2, add_zero] at hpair; exact absurd hpair one_ne_zero
@@ -883,7 +884,7 @@ private theorem z2z4_sq_eq (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
       · exact hx2
     rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hne]
   have hsum1 : a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2) = 1 := by
-    rcases f2_eq_zero_or_one (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) with h0 | h1
+    rcases F2.eq_zero_or_eq_one (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) with h0 | h1
     · exfalso; apply ha2; ext x
       by_cases hx0 : x = (0, 0)
       · subst hx0; rw [h00_val, h0]; rfl
@@ -1000,7 +1001,7 @@ theorem hammingNorm_cube_z2z4 (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
         ((a (0, 1) + a (0, 3)) + (a (1, 1) + a (1, 3))) = 0 := by
       grind
     rw [h00_1] at hpair
-    rcases f2_eq_zero_or_one ((a (0, 1) + a (0, 3)) + (a (1, 1) + a (1, 3))) with h | h
+    rcases F2.eq_zero_or_eq_one ((a (0, 1) + a (0, 3)) + (a (1, 1) + a (1, 3))) with h | h
     · rw [h, add_zero] at hpair; exact absurd hpair one_ne_zero
     · exact h
   have hnorm_sum : ∀ v : Z2Z4 → F2, hammingNorm v =
@@ -1030,8 +1031,10 @@ theorem hammingNorm_cube_z2z4 (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
   generalize a (1, 0) + a (1, 2) = p1 at h00_1 ⊢
   generalize a (0, 1) + a (0, 3) = q0 at h01_1 ⊢
   generalize a (1, 1) + a (1, 3) = q1 at h01_1 ⊢
-  rcases f2_eq_zero_or_one p0 with rfl | rfl <;> rcases f2_eq_zero_or_one p1 with rfl | rfl <;>
-    rcases f2_eq_zero_or_one q0 with rfl | rfl <;> rcases f2_eq_zero_or_one q1 with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one p0 with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one p1 with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one q0 with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one q1 with rfl | rfl <;>
     simp_all
 
 /-- Chain-ring quotient obstruction on `ℤ₂ × ℤ₄`: for any even-weight triple `(a, b, c)` over
@@ -1330,17 +1333,19 @@ theorem zDistance_le_xDistance_of_card_le_eleven {G : Type*} [AddCommGroup G] [F
           one_smul := fun x => by change sm 1 x = x; simp [sm]
           mul_smul := fun r s x => by
             change sm (r * s) x = sm r (sm s x)
-            rcases f2_eq_zero_or_one r with rfl | rfl <;> rcases f2_eq_zero_or_one s with rfl |
+            rcases F2.eq_zero_or_eq_one r with rfl | rfl <;>
+              rcases F2.eq_zero_or_eq_one s with rfl |
               rfl <;> simp [sm]
           smul_zero := fun r => by
             change sm r 0 = 0
-            rcases f2_eq_zero_or_one r with rfl | rfl <;> simp [sm]
+            rcases F2.eq_zero_or_eq_one r with rfl | rfl <;> simp [sm]
           smul_add := fun r x y => by
             change sm r (x + y) = sm r x + sm r y
-            rcases f2_eq_zero_or_one r with rfl | rfl <;> simp [sm]
+            rcases F2.eq_zero_or_eq_one r with rfl | rfl <;> simp [sm]
           add_smul := fun r s x => by
             change sm (r + s) x = sm r x + sm s x
-            rcases f2_eq_zero_or_one r with rfl | rfl <;> rcases f2_eq_zero_or_one s with rfl | rfl
+            rcases F2.eq_zero_or_eq_one r with rfl | rfl <;>
+              rcases F2.eq_zero_or_eq_one s with rfl | rfl
             · simp [sm]
             · simp [sm]
             · simp [sm]

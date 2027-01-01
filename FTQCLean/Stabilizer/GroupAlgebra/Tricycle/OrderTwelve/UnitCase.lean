@@ -43,7 +43,7 @@ private theorem pi0_tShift (k : ZMod 3) (f : V4Z3 → F2) :
   ext v
   rw [coeff_pi0_toAlg, coeff_pi0_toAlg]
   dsimp only [tShift]
-  rcases zmod3_cases k with rfl | rfl | rfl
+  rcases ZMod.eq_zero_or_one_or_two k with rfl | rfl | rfl
   · simp only [sub_zero]
   · rw [show (0 : ZMod 3) - 1 = 2 by decide, show (1 : ZMod 3) - 1 = 0 by decide,
       show (2 : ZMod 3) - 1 = 1 by decide]; abel
@@ -73,10 +73,10 @@ private theorem three_dvd_hammingNorm_of_pi1_eq_zero {f : V4Z3 → F2}
   have hcard : hammingNorm f = ∑ v : V4, (if f (v, 0) = 0 then 0 else 3) := by
     rw [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun v _ => ?_
-    rw [sum_zmod3]
+    rw [ZMod.sum_univ_three]
     obtain ⟨h01, h12⟩ := hfib v
     rw [← h12, ← h01]
-    rcases f2_eq_zero_or_one (f (v, 0)) with hf | hf <;> simp [hf]
+    rcases F2.eq_zero_or_eq_one (f (v, 0)) with hf | hf <;> simp [hf]
   rw [hcard]
   refine ⟨∑ v : V4, (if f (v, 0) = 0 then 0 else 1), ?_⟩
   rw [Finset.mul_sum]
@@ -87,7 +87,7 @@ private theorem augAlg_eq_augV4_pi0 (f : V4Z3 → F2) :
   rw [augAlg, augHom_v4]
   simp_rw [coeff_toAlg, coeff_pi0_toAlg]
   rw [Fintype.sum_prod_type, sum_v4]
-  simp_rw [sum_zmod3]
+  simp_rw [ZMod.sum_univ_three]
 
 private theorem odd_hammingNorm_iff_augV4_pi0 (f : V4Z3 → F2) :
     Odd (hammingNorm f) ↔ augHom (pi0 (toAlg f)) = 1 := by
@@ -107,11 +107,11 @@ private theorem eq_ptVec_add_ptVec_of_hammingNorm_two {f : V4Z3 → F2}
   rw [Finset.mem_filter] at hmem
   by_cases hp1 : p = p1
   · subst hp1
-    have hf1 : f p = 1 := (f2_eq_zero_or_one (f p)).resolve_left (hmem.2 (Or.inl rfl)).2
+    have hf1 : f p = 1 := (F2.eq_zero_or_eq_one (f p)).resolve_left (hmem.2 (Or.inl rfl)).2
     simp only [hf1, ↓reduceIte, hne, add_zero]
   · by_cases hp2 : p = p2
     · subst hp2
-      have hf2 : f p = 1 := (f2_eq_zero_or_one (f p)).resolve_left (hmem.2 (Or.inr rfl)).2
+      have hf2 : f p = 1 := (F2.eq_zero_or_eq_one (f p)).resolve_left (hmem.2 (Or.inr rfl)).2
       simp only [hf2, hp1, ↓reduceIte, zero_add]
     · have hf0 : f p = 0 := by
         by_contra hnz
@@ -156,12 +156,12 @@ private theorem hammingNorm_two_pi0_coord {f : V4Z3 → F2} (h2 : hammingNorm f 
   intro hc
   have h1 : (p1.1 + p2.1).1 = 0 := by
     have := congrArg Prod.fst hc; dsimp only at this
-    rcases f2_eq_zero_or_one (p1.1 + p2.1).1 with h | h
+    rcases F2.eq_zero_or_eq_one (p1.1 + p2.1).1 with h | h
     · exact h
     · simp only [h, one_ne_zero, ↓reduceIte] at this
   have h2' : (p1.1 + p2.1).2 = 0 := by
     have := congrArg Prod.snd hc; dsimp only at this
-    rcases f2_eq_zero_or_one (p1.1 + p2.1).2 with h | h
+    rcases F2.eq_zero_or_eq_one (p1.1 + p2.1).2 with h | h
     · exact h
     · simp only [h, one_ne_zero, ↓reduceIte] at this
   apply hvne
@@ -193,13 +193,13 @@ private theorem hammingNorm_two_aug1_zero_coord {f : V4Z3 → F2} (h2 : hammingN
   · rw [map_add, map_add, pi0_ptVec, pi0_ptVec,
       coordV4_single_add_single_v4 (CharTwo.two_eq_zero : (2 : F2) = 0)]
     refine Prod.ext ?_ ?_
-    · rcases f2_eq_zero_or_one (p1.1 + p2.1).1 with h | h <;> simp [h]
-    · rcases f2_eq_zero_or_one (p1.1 + p2.1).2 with h | h <;> simp [h]
+    · rcases F2.eq_zero_or_eq_one (p1.1 + p2.1).1 with h | h <;> simp [h]
+    · rcases F2.eq_zero_or_eq_one (p1.1 + p2.1).2 with h | h <;> simp [h]
   · rw [hpi1, ← ht, coordV4_single_add_single_v4 (CharTwo.two_eq_zero : (2 : GF4) = 0)]
     refine Prod.ext ?_ ?_
-    · rcases f2_eq_zero_or_one (p1.1 + p2.1).1 with h | h <;>
+    · rcases F2.eq_zero_or_eq_one (p1.1 + p2.1).1 with h | h <;>
         simp [h, show f2ToF4 0 = 0 from rfl, show f2ToF4 1 = 1 from rfl]
-    · rcases f2_eq_zero_or_one (p1.1 + p2.1).2 with h | h <;>
+    · rcases F2.eq_zero_or_eq_one (p1.1 + p2.1).2 with h | h <;>
         simp [h, show f2ToF4 0 = 0 from rfl, show f2ToF4 1 = 1 from rfl]
 
 /-- Helper 1 for `d_X = 4` in Theorem B2: refutes `coordV4 (pi0 u) = coordV4 (pi0 v) ≠ (0, 0)`
@@ -311,10 +311,10 @@ private theorem contradiction_of_same_dir_v4 {a b c u v : V4Z3 → F2}
   rw [coordV4_zero, coordV4_add, coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) ha0,
     coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) hb0] at hc2'
   have ht0 : augHom t = 0 := by
-    rcases f2_eq_zero_or_one (augHom t) with ht | ht
+    rcases F2.eq_zero_or_eq_one (augHom t) with ht | ht
     · exact ht
     · rw [ht, one_mul, one_mul] at hc0'
-      rcases f2_eq_zero_or_one (augHom p) with hp | hp
+      rcases F2.eq_zero_or_eq_one (augHom p) with hp | hp
       · rw [hp, zero_mul, zero_mul, zero_add, zero_add] at hc0'
         exact absurd hc0'.symm hb_notin.2
       · rw [hp, one_mul, one_mul] at hc0'
@@ -332,11 +332,11 @@ private theorem contradiction_of_same_dir_v4 {a b c u v : V4Z3 → F2}
           exact absurd hbz hb_notin.1
   rw [ht0, zero_mul, zero_mul, add_zero, add_zero] at hc0' hc1'
   have hp1 : augHom p = 1 := by
-    rcases f2_eq_zero_or_one (augHom p) with hp | hp
+    rcases F2.eq_zero_or_eq_one (augHom p) with hp | hp
     · rw [hp, zero_mul, zero_mul] at hc0'; exact absurd hc0' hd_ne
     · exact hp
   have hq1 : augHom q = 1 := by
-    rcases f2_eq_zero_or_one (augHom q) with hq | hq
+    rcases F2.eq_zero_or_eq_one (augHom q) with hq | hq
     · rw [hq, zero_mul, zero_mul] at hc1'; exact absurd hc1' hd_ne
     · exact hq
   rw [hp1, hq1, one_mul, one_mul, one_mul, one_mul] at hc2'
@@ -353,8 +353,8 @@ private theorem contradiction_of_same_dir_v4 {a b c u v : V4Z3 → F2}
   have hcz := congrArg coordV4 hz2'
   rw [← hd_eq, coordV4_add, coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) ha0,
     coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) hb0, ← hab_eq] at hcz
-  rcases f2_eq_zero_or_one (augHom p') with hp' | hp' <;>
-  rcases f2_eq_zero_or_one (augHom q') with hq' | hq'
+  rcases F2.eq_zero_or_eq_one (augHom p') with hp' | hp' <;>
+  rcases F2.eq_zero_or_eq_one (augHom q') with hq' | hq'
   · rw [hp', hq'] at hcz; simp only [zero_mul, add_zero] at hcz; exact hd_ne hcz
   · rw [hp', hq'] at hcz; simp only [zero_mul, one_mul, zero_add] at hcz
     exact ha_notin.2 hcz.symm
@@ -421,10 +421,10 @@ private theorem contradiction_of_pi0_u_zero {a b c v : V4Z3 → F2}
   rw [coordV4_add, coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) ha0,
     coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) hb0] at hc2'
   have hq0 : augHom q = 0 := by
-    rcases f2_eq_zero_or_one (augHom q) with hq | hq
+    rcases F2.eq_zero_or_eq_one (augHom q) with hq | hq
     · exact hq
     · rw [hq, one_mul, one_mul] at hc2'
-      rcases f2_eq_zero_or_one (augHom p) with hp | hp
+      rcases F2.eq_zero_or_eq_one (augHom p) with hp | hp
       · rw [hp, zero_mul, zero_mul, zero_add, zero_add] at hc2'
         exact absurd hc2'.symm hb_notin.2
       · rw [hp, one_mul, one_mul] at hc2'
@@ -442,12 +442,12 @@ private theorem contradiction_of_pi0_u_zero {a b c v : V4Z3 → F2}
           exact absurd hbz hb_notin.1
   rw [hq0, zero_mul, zero_mul, add_zero, add_zero] at hc2'
   have hp1 : augHom p = 1 := by
-    rcases f2_eq_zero_or_one (augHom p) with hp | hp
+    rcases F2.eq_zero_or_eq_one (augHom p) with hp | hp
     · rw [hp, zero_mul, zero_mul] at hc2'; exact absurd hc2' hd_ne
     · exact hp
   rw [hp1, one_mul, one_mul] at hc0'
   have hcc_z : coordV4 (pi0 (toAlg c)) = (0, 0) := by
-    rcases f2_eq_zero_or_one (augHom t) with ht | ht
+    rcases F2.eq_zero_or_eq_one (augHom t) with ht | ht
     · rw [ht, zero_mul, zero_mul, add_zero, add_zero] at hc0'; exact hc0'.symm
     · rw [ht, one_mul, one_mul] at hc0'
       rcases hc_sub with hc_z | hc_d
@@ -469,7 +469,7 @@ private theorem contradiction_of_pi0_u_zero {a b c v : V4Z3 → F2}
     coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) hb0,
     hcc_z] at hc0''
   simp only [mul_zero, zero_add] at hc0''
-  rcases f2_eq_zero_or_one (augHom t') with ht' | ht'
+  rcases F2.eq_zero_or_eq_one (augHom t') with ht' | ht'
   · rw [ht', zero_mul, zero_mul] at hc0''; exact hd_ne hc0''
   · rw [ht', one_mul, one_mul] at hc0''; exact hb_notin.2 hc0''.symm
 
@@ -499,7 +499,7 @@ private theorem zDistance_le_four_of_unit_r_v4z3 {a b c u v : V4Z3 → F2}
       (0 : AddMonoidAlgebra F2 V4) = pi0 (toAlg a) * p + pi0 (toAlg b) * q) :
     (groupCode a b c).zDistance ≤ 4 := by
   have hmul2 : ∀ x y : F2, x * y = 0 → x = 0 ∨ y = 0 := fun x y h => by
-    rcases f2_eq_zero_or_one x with rfl | rfl
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl
     · exact Or.inl rfl
     · rw [one_mul] at h; exact Or.inr h
   by_cases hc0z : pi0 (toAlg c) = 0
@@ -538,7 +538,7 @@ private theorem zDistance_le_four_of_unit_r_v4z3 {a b c u v : V4Z3 → F2}
     obtain ⟨l, hlv, hlu⟩ := coordV4_of_im_hZ_v4_zero_two (CharTwo.two_eq_zero : (2 : F2) = 0) hmul2
       ha0 hb0 hc0 hdet_ab hz2
     have hl1 : l = 1 := by
-      rcases f2_eq_zero_or_one l with rfl | rfl
+      rcases F2.eq_zero_or_eq_one l with rfl | rfl
       · simp only [zero_mul] at hlu; exact absurd hlu hcu0_ne
       · rfl
     rw [hl1, one_mul, one_mul] at hlv hlu
@@ -570,7 +570,7 @@ private theorem zDistance_le_four_of_unit_r_v4z3 {a b c u v : V4Z3 → F2}
           0) hmul2
           ha0 hb0 hc0 hdet_ab ⟨p, q, t, h0, h1, h2⟩
         rw [coordV4_zero] at hl1'
-        rcases f2_eq_zero_or_one l' with rfl | rfl
+        rcases F2.eq_zero_or_eq_one l' with rfl | rfl
         · simp only [zero_mul] at hl0'; exact hcu0_ne hl0'
         · simp only [one_mul] at hl1'; rw [hlu] at hcu0_ne; exact hcu0_ne hl1'.symm
       · have h0 : hammingNorm (0 : V4Z3 → F2) = 0 := by simp [hammingNorm]
@@ -591,7 +591,7 @@ private theorem zDistance_le_four_of_unit_r_v4z3 {a b c u v : V4Z3 → F2}
           ha0 hb0 hc0 hdet_ab ⟨p, q, t, h0, h1, h2⟩
         rw [coordV4_zero] at hl0'
         have hcv0_ne : coordV4 (pi0 (toAlg v)) ≠ (0, 0) := (hammingNorm_two_pi0_coord hwv hv0_ne).2
-        rcases f2_eq_zero_or_one l' with rfl | rfl
+        rcases F2.eq_zero_or_eq_one l' with rfl | rfl
         · simp only [zero_mul] at hl1'; exact hcv0_ne hl1'
         · simp only [one_mul] at hl0'; rw [hlv] at hcv0_ne; exact hcv0_ne hl0'.symm
       · have h0 : hammingNorm (0 : V4Z3 → F2) = 0 := by simp [hammingNorm]
@@ -613,7 +613,7 @@ private theorem zDistance_le_four_of_unit_r_v4z3 {a b c u v : V4Z3 → F2}
         0) hmul2
         ha0 hb0 hc0 hdet_ab ⟨p, q, t, h0, h1, h2⟩
       rw [hlu] at hl0'
-      rcases f2_eq_zero_or_one l' with rfl | rfl
+      rcases F2.eq_zero_or_eq_one l' with rfl | rfl
       · simp only [zero_mul] at hl0'; rw [hlu] at hcu0_ne; exact hcu0_ne hl0'
       · simp only [one_mul] at hl0'
         have hab_c : coordV4 (pi0 (toAlg a)) = coordV4 (pi0 (toAlg b)) :=
@@ -680,12 +680,12 @@ private theorem contradiction_of_aug_r_zero_v4z3 {a b c u v : V4Z3 → F2}
     · exact omegaPow_ne_zero tu h1
     · exact omegaPow_ne_zero tv h2
   have hu0_aug : augHom (pi0 (toAlg u)) = 0 := by
-    rcases f2_eq_zero_or_one (augHom (pi0 (toAlg u))) with h | h
+    rcases F2.eq_zero_or_eq_one (augHom (pi0 (toAlg u))) with h | h
     · exact h
     · rw [← odd_hammingNorm_iff_augV4_pi0, hwu2] at h
       exact absurd h (by decide : ¬ Odd 2)
   have hv0_aug : augHom (pi0 (toAlg v)) = 0 := by
-    rcases f2_eq_zero_or_one (augHom (pi0 (toAlg v))) with h | h
+    rcases F2.eq_zero_or_eq_one (augHom (pi0 (toAlg v))) with h | h
     · exact h
     · rw [← odd_hammingNorm_iff_augV4_pi0, hwv2] at h
       exact absurd h (by decide : ¬ Odd 2)
@@ -938,9 +938,9 @@ private theorem zDistance_le_xDistance_of_not_isPrincipalTriple_pi0_of_units_pi1
   have hunit2 : ∀ r : AddMonoidAlgebra F2 V4, augHom r ≠ 0 → ∃ ri, r * ri = 1 :=
     fun r hr => ⟨r, mul_inv_v4_f2 hr⟩
   have hinv2 : ∀ c : F2, c ≠ 0 → ∃ d : F2, c * d = 1 := fun c hc =>
-    ⟨1, by rw [(f2_eq_zero_or_one c).resolve_left hc, mul_one]⟩
+    ⟨1, by rw [(F2.eq_zero_or_eq_one c).resolve_left hc, mul_one]⟩
   have hmul2 : ∀ x y : F2, x * y = 0 → x = 0 ∨ y = 0 := fun x y h => by
-    rcases f2_eq_zero_or_one x with rfl | rfl
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl
     · exact Or.inl rfl
     · rw [one_mul] at h; exact Or.inr h
   obtain ⟨ha0, hb0, hc0, hdet0⟩ :=

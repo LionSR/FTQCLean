@@ -71,7 +71,7 @@ theorem augAlg_eq_zero_of_not_isPrincipalTriple_twoGroup {e : ℕ}
       (∀ u : AddMonoidAlgebra F2 G, x * u = 1 →
         IsPrincipalTriple (toAlg a) (toAlg b) (toAlg c)) → augAlg x = 0 := fun x hx => by
     by_contra h1
-    have hu := isUnit_of_augAlg_eq_one_twoGroup he ((f2_eq_zero_or_one _).resolve_left h1)
+    have hu := isUnit_of_augAlg_eq_one_twoGroup he ((F2.eq_zero_or_eq_one _).resolve_left h1)
     obtain ⟨u, hu⟩ := isUnit_iff_exists_inv.1 hu
     exact hnotP (hx u hu)
   refine ⟨haug_of (toAlg a) (fun u hu => ⟨toAlg a, 1, toAlg b * u, toAlg c * u, 1, 0, 0, by ring,
@@ -118,7 +118,7 @@ private theorem zDistance_le_half_card_of_single_block_zero_twoGroup [DecidableE
     obtain ⟨s, hs⟩ := socleAlg_mem_ideal_of_ne_zero he hrne
     refine htrim_bound q haq (fun hmem => hqNot ?_)
     obtain ⟨ε, hε⟩ := toAlg_trimVec q
-    rcases f2_eq_zero_or_one ε with hε0 | hε1
+    rcases F2.eq_zero_or_eq_one ε with hε0 | hε1
     · have hEq : trimVec q = q := toAlg.injective (by simpa [hε0] using hε)
       simpa [hEq] using hmem
     · have hmem' : ofBlks (rev (trimVec q)) (rev 0) (rev 0) ∈ (groupCode a b c).C_Z := by
@@ -163,7 +163,7 @@ private theorem zDistance_le_half_card_of_single_block_zero_twoGroup [DecidableE
     have htz : toAlg (trimVec r) ≠ 0 := by
       obtain ⟨ε, hε⟩ := toAlg_trimVec r
       rw [hε]
-      rcases f2_eq_zero_or_one ε with rfl | rfl
+      rcases F2.eq_zero_or_eq_one ε with rfl | rfl
       · simpa using hr0
       · intro hsum
         apply hrs

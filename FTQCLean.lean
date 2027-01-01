@@ -6291,6 +6291,7 @@ import FTQCLean.ForMathlib.Computability.Worklist
 import FTQCLean.ForMathlib.FiniteField.CircleSum
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.FiniteField.Kloosterman
+import FTQCLean.ForMathlib.FiniteField.ZModThree
 import FTQCLean.ForMathlib.Fintype.Enumeration
 import FTQCLean.ForMathlib.Fintype.FinThree
 import FTQCLean.ForMathlib.Fintype.SumArrow

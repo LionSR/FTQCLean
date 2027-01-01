@@ -401,7 +401,7 @@ theorem isUnit_toAlg_of_hammingNorm_eq_one {v : G → F2}
     · subst h
       have hmem : g₀ ∈ Finset.univ.filter (fun x : G => v x ≠ 0) := by rw [hg₀]; simp
       have hne : v g₀ ≠ 0 := (Finset.mem_filter.1 hmem).2
-      have hv1 : v g₀ = 1 := (f2_eq_zero_or_one (v g₀)).resolve_left hne
+      have hv1 : v g₀ = 1 := (F2.eq_zero_or_eq_one (v g₀)).resolve_left hne
       simp [hv1]
     · have hnot : g ∉ Finset.univ.filter (fun x : G => v x ≠ 0) := by
         rw [hg₀]; simp [Ne.symm h]
@@ -471,7 +471,7 @@ theorem toAlg_pow_two_pow_of_twoGroup {e : ℕ}
     | empty =>
       simp [zero_pow (Nat.pos_of_ne_zero (by positivity : 2 ^ e ≠ 0)).ne']
     | cons a s ha ih =>
-      rw [Finset.sum_cons, add_pow_two_pow_charTwo two_eq_zero_addMonoidAlgebra, ih,
+      rw [Finset.sum_cons, pow_two_pow_add_charTwo two_eq_zero_addMonoidAlgebra, ih,
         Finset.sum_cons]
   have hto : toAlg v = ∑ g : G, AddMonoidAlgebra.single g (v g) := by
     have h := AddMonoidAlgebra.sum_coeff_single (toAlg v)
@@ -488,7 +488,7 @@ theorem toAlg_pow_two_pow_of_twoGroup {e : ℕ}
       | zero => simp
       | succ k' =>
         rw [pow_succ, ih (by omega), AddMonoidAlgebra.single_mul_single]
-        have hsq : c * c = c := by rcases f2_eq_zero_or_one c with rfl | rfl <;> rfl
+        have hsq : c * c = c := by rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> rfl
         rw [hsq, ← succ_nsmul]
   rw [hto, hsum_pow]
   have hterm : ∀ g : G, (AddMonoidAlgebra.single g (v g)) ^ (2 ^ e) =
@@ -513,7 +513,7 @@ theorem sum_eq_one_iff_odd_hammingNorm (v : G → F2) :
       rw [h0, add_zero]
       refine Finset.sum_congr rfl fun g hg => ?_
       have hne := (Finset.mem_filter.1 hg).2
-      exact (f2_eq_zero_or_one (v g)).resolve_left hne
+      exact (F2.eq_zero_or_eq_one (v g)).resolve_left hne
     rw [hsplit, Finset.sum_const, nsmul_eq_mul, mul_one]
     rfl
   rw [hsum_cast]

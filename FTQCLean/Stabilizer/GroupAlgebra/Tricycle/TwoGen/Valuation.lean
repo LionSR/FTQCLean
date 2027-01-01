@@ -129,8 +129,8 @@ theorem valSnd_mul_lt_valFst_mul_of_normSnd_mem_ideal {r s : ℕ}
       have hsub : (⟨p0.1.val - pA.1.val, by omega⟩, ⟨p0.2.val - pA.2.val, by omega⟩) = pB := by
         ext <;> dsimp [p0] <;> omega
       rw [hsub]
-      have hf1 : f pA = 1 := (f2_eq_zero_or_one _).resolve_left (Finset.mem_filter.1 hpA_Sf).2
-      have hg1 : g pB = 1 := (f2_eq_zero_or_one _).resolve_left (Finset.mem_filter.1 hpB_Sg).2
+      have hf1 : f pA = 1 := (F2.eq_zero_or_eq_one _).resolve_left (Finset.mem_filter.1 hpA_Sf).2
+      have hg1 : g pB = 1 := (F2.eq_zero_or_eq_one _).resolve_left (Finset.mem_filter.1 hpB_Sg).2
       rw [hf1, hg1, mul_one]
     · intro q _ hqne
       split_ifs with h
@@ -219,7 +219,7 @@ theorem valFst_le_implies_piFst_dvd {r s : ℕ} [NeZero (2 ^ r)] [NeZero (2 ^ s)
     exact add_self_addMonoidAlgebra _
   have hπ_smul : ∀ (c : F2) (z : AddMonoidAlgebra F2 (Pab r s)), π (c • z) = c • π z :=
     fun c z => by
-    rcases f2_eq_zero_or_one c with rfl | rfl <;> simp
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> simp
   have hπ_eval : ∀ h : Fin (2 ^ r) × Fin (2 ^ s) → F2,
       π (uvEquiv r s h) = ∑ i : Fin (2 ^ r),
         h (i, ⟨0, Nat.pow_pos (by omega)⟩) • uC ^ i.val := fun h => by
@@ -261,7 +261,7 @@ theorem valFst_le_implies_piFst_dvd {r s : ℕ} [NeZero (2 ^ r)] [NeZero (2 ^ s)
       rw [augAlg_sum, Finset.sum_eq_single (⟨k, hlt⟩ : Fin (2 ^ r))]
       · simp only [le_refl, ↓reduceIte, Nat.sub_self, pow_zero]
         have hf1 : f (⟨k, hlt⟩, ⟨0, Nat.pow_pos (by omega)⟩) = 1 :=
-          (f2_eq_zero_or_one _).resolve_left (valFst_spec hlt)
+          (F2.eq_zero_or_eq_one _).resolve_left (valFst_spec hlt)
         rw [hf1, one_smul, augAlg_one]
       · intro i _ hi
         split_ifs with hki

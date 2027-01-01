@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.FiniteField.GF4
+import FTQCLean.ForMathlib.FiniteField.ZModThree
 import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.Quotient
 
 /-!
@@ -57,22 +58,13 @@ theorem exists_omegaPow_mul_add_zero {a b : GF4} (ha : a ≠ 0) (hb : b ≠ 0) :
 def f2ToF4 : F2 →+* GF4 where
   toFun c := if c = 0 then 0 else 1
   map_one' := by decide
-  map_mul' x y := by rcases f2_eq_zero_or_one x with rfl | rfl <;>
-    rcases f2_eq_zero_or_one y with rfl | rfl <;> decide
+  map_mul' x y := by rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> decide
   map_zero' := by decide
-  map_add' x y := by rcases f2_eq_zero_or_one x with rfl | rfl <;>
-    rcases f2_eq_zero_or_one y with rfl | rfl <;> decide
+  map_add' x y := by rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> decide
 
 abbrev V4Z3 := V4 × ZMod 3
-
-theorem zmod3_cases (t : ZMod 3) : t = 0 ∨ t = 1 ∨ t = 2 := by
-  revert t; decide
-
-theorem sum_zmod3 {M : Type*} [AddCommMonoid M] (f : ZMod 3 → M) :
-    ∑ t : ZMod 3, f t = f 0 + f 1 + f 2 := by
-  have hu : (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} := by decide
-  rw [hu, Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
-  abel
 
 noncomputable def coordV4 {K : Type*} [CommRing K] (r : AddMonoidAlgebra K V4) : K × K :=
   (r.coeff (1, 0) + r.coeff (1, 1), r.coeff (0, 1) + r.coeff (1, 1))
@@ -106,7 +98,7 @@ theorem mul_self_eq_zero_of_augV4_zero {K : Type*} [CommRing K] (h2 : (2 : K) = 
 
 theorem mul_inv_v4_f2 {r : AddMonoidAlgebra F2 V4} (hr : augHom r ≠ 0) :
     r * r = 1 := by
-  have h1 : augHom r = 1 := (f2_eq_zero_or_one _).resolve_left hr
+  have h1 : augHom r = 1 := (F2.eq_zero_or_eq_one _).resolve_left hr
   rw [sq_v4 (CharTwo.two_eq_zero : (2 : F2) = 0), h1, mul_one, AddMonoidAlgebra.one_def]; rfl
 
 theorem mul_inv_v4_f4 {r : AddMonoidAlgebra GF4 V4} (hr : augHom r ≠ 0) :
@@ -203,32 +195,7 @@ theorem det2_comm {K : Type*} [CommRing K] (p q : K × K) :
     det2 p q = det2 q p := by
   dsimp only [det2]; ring
 
-/-- Characterization of non-principal triples in `K[V₄]` (for `K = 𝔽₂` or `K = 𝔽₄`). -/
-private theorem not_isPrincipalTriple_v4_of_det_ne_zero {K : Type*} [CommRing K]
-    (h2 : (2 : K) = 0)
-    {a b c : AddMonoidAlgebra K V4}
-    (ha : augHom a = 0) (hb : augHom b = 0) (hc : augHom c = 0)
-    (hdet : det2 (coordV4 a) (coordV4 b) ≠ 0 ∨ det2 (coordV4 a) (coordV4 c) ≠ 0 ∨
-      det2 (coordV4 b) (coordV4 c) ≠ 0) :
-    ¬ IsPrincipalTriple a b c := by
-  rintro ⟨g, a', b', c', u, v, w, hga, hgb, hgc, hbez⟩
-  have hg : augHom g = 0 := by
-    rw [← hbez, map_add, map_add, map_mul, map_mul, map_mul, ha, hb, hc]
-    simp only [zero_mul, add_zero]
-  have hca := coordV4_mul h2 hg a'
-  have hcb := coordV4_mul h2 hg b'
-  have hcc := coordV4_mul h2 hg c'
-  rw [← hga] at hca; rw [← hgb] at hcb; rw [← hgc] at hcc
-  have hscale : ∀ α β : K, det2 (α * (coordV4 g).1, α * (coordV4 g).2)
-      (β * (coordV4 g).1, β * (coordV4 g).2) = 0 := fun α β => by
-    dsimp only [det2]
-    grind
-  rcases hdet with hd | hd | hd
-  · rw [hca, hcb] at hd; exact hd (hscale _ _)
-  · rw [hca, hcc] at hd; exact hd (hscale _ _)
-  · rw [hcb, hcc] at hd; exact hd (hscale _ _)
-
-/-- Converse: if `(a, b, c)` is non-principal in `K[V₄]`, then `augHom a = augHom b = augHom c = 0`
+/-- If `(a, b, c)` is non-principal in `K[V₄]`, then `augHom a = augHom b = augHom c = 0`
 and at least one of the three `2 × 2` determinants of `coordV4` is nonzero. -/
 theorem augV4_zero_and_exists_det_ne_zero_of_not_isPrincipalTriple_v4
     {K : Type*} [CommRing K] (h2 : (2 : K) = 0)

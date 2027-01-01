@@ -279,7 +279,7 @@ theorem zDistance_le_half_card_of_elemProdCyclic_of_not_isPrincipalTriple
   · have haugA : augAlg (toAlg a) = 0 := by
       by_contra h1
       have hu : IsUnit (toAlg a) :=
-        isUnit_of_augAlg_eq_one_twoGroup he ((f2_eq_zero_or_one _).resolve_left h1)
+        isUnit_of_augAlg_eq_one_twoGroup he ((F2.eq_zero_or_eq_one _).resolve_left h1)
       obtain ⟨ai, hai⟩ := isUnit_iff_exists_inv.1 hu
       exact hnotP ⟨toAlg a, 1, toAlg b * ai, toAlg c * ai, 1, 0, 0, by ring,
         by calc toAlg b = toAlg b * (toAlg a * ai) := by rw [hai, mul_one]
@@ -289,7 +289,7 @@ theorem zDistance_le_half_card_of_elemProdCyclic_of_not_isPrincipalTriple
     have haugB : augAlg (toAlg b) = 0 := by
       by_contra h1
       have hu : IsUnit (toAlg b) :=
-        isUnit_of_augAlg_eq_one_twoGroup he ((f2_eq_zero_or_one _).resolve_left h1)
+        isUnit_of_augAlg_eq_one_twoGroup he ((F2.eq_zero_or_eq_one _).resolve_left h1)
       obtain ⟨bi, hbi⟩ := isUnit_iff_exists_inv.1 hu
       exact hnotP ⟨toAlg b, toAlg a * bi, 1, toAlg c * bi, 0, 1, 0,
         by calc toAlg a = toAlg a * (toAlg b * bi) := by rw [hbi, mul_one]
@@ -299,7 +299,7 @@ theorem zDistance_le_half_card_of_elemProdCyclic_of_not_isPrincipalTriple
     have haugC : augAlg (toAlg c) = 0 := by
       by_contra h1
       have hu : IsUnit (toAlg c) :=
-        isUnit_of_augAlg_eq_one_twoGroup he ((f2_eq_zero_or_one _).resolve_left h1)
+        isUnit_of_augAlg_eq_one_twoGroup he ((F2.eq_zero_or_eq_one _).resolve_left h1)
       obtain ⟨ci, hci⟩ := isUnit_iff_exists_inv.1 hu
       exact hnotP ⟨toAlg c, toAlg a * ci, toAlg b * ci, 1, 0, 0, 1,
         by calc toAlg a = toAlg a * (toAlg c * ci) := by rw [hci, mul_one]
@@ -341,7 +341,7 @@ theorem zDistance_le_half_card_of_elemProdCyclic_of_not_isPrincipalTriple
       · rw [hε, mul_add, hqAlg, ← mul_assoc, sq_eq_mapDomain_inr_snd helem, ← map_mul, hy0,
           map_zero, zero_add, mul_smul_comm, mul_socleAlg, haugf, zero_smul, smul_zero]
       · rw [hε, map_add, hqAlg, map_mul, mapDomain_snd_inr]
-        rcases f2_eq_zero_or_one ε with rfl | rfl
+        rcases F2.eq_zero_or_eq_one ε with rfl | rfl
         · simpa using hyne
         · simpa [hπJ] using hyne
     rcases exists_min_dvd_three hchain (π (toAlg a)) (π (toAlg b)) (π (toAlg c)) with

@@ -104,7 +104,7 @@ private theorem mapDomain_prodComm_uvEquiv {r s : ℕ} [NeZero (2 ^ r)] [NeZero 
     AddMonoidAlgebra.mapDomainRingHom F2 (AddEquiv.prodComm).toAddMonoidHom
   have hφ_smul : ∀ (c : F2) (z : AddMonoidAlgebra F2 (Pab r s)), φ (c • z) = c • φ z :=
     fun c z => by
-    rcases f2_eq_zero_or_one c with rfl | rfl <;> simp
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> simp
   have hφ_u : φ (uGen F2 r s) = vGen F2 s r := by
     dsimp only [φ, uGen, vGen]
     rw [map_add, map_one, AddMonoidAlgebra.mapDomainRingHom_apply,
@@ -172,7 +172,7 @@ private theorem zDistance_le_half_card_zmodTwoPow_win_fst {r s : ℕ}
     rw [hε, mul_add, hxq, zero_add, mul_smul_comm, mul_socleAlg, hx0, zero_smul, smul_zero]
   have hπt : π1 (toAlg (trimVec q)) ≠ 0 := by
     rw [hε, map_add]
-    rcases f2_eq_zero_or_one ε with rfl | rfl
+    rcases F2.eq_zero_or_eq_one ε with rfl | rfl
     · simpa using hπq
     · simpa [hπ1J] using hπq
   exact (zDistance_le_of_ringHom_dvd h2R1 π1 hqy hqz hxt hπt).trans

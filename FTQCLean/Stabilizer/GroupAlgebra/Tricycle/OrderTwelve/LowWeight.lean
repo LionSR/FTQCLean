@@ -477,7 +477,7 @@ private theorem exists_shift_family_F1 {b c : V4Z3 → F2}
       rw [mul_eq_det_smul_socleV4 (CharTwo.two_eq_zero : (2 : F2) = 0) hc0 haug, hcs, ← hbc_coord]
       have hdet1 : det2 hs vs = 1 := by
         have hne : det2 hs vs ≠ 0 := (det2_f2_ne_zero_iff hcb hvs).2 hvs_ne.symm
-        exact (f2_eq_zero_or_one _).resolve_left hne
+        exact (F2.eq_zero_or_eq_one _).resolve_left hne
       dsimp only [hs] at hdet1 ⊢
       rw [hdet1, one_smul]
     rw [mul_add, mul_single_zero_v4, one_smul] at hdiff
@@ -499,7 +499,7 @@ private theorem exists_shift_family_F1 {b c : V4Z3 → F2}
     calc pi0 (toAlg b) = pi0 (toAlg b) + (pi0 (toAlg c) + pi0 (toAlg c)) := by
           rw [add_self_addMonoidAlgebra, add_zero]
       _ = pi0 (toAlg c) + (pi0 (toAlg b) + pi0 (toAlg c)) := by abel
-  rcases f2_eq_zero_or_one ((pi0 (toAlg b) + pi0 (toAlg c)).coeff (1, 1)) with hε | hε
+  rcases F2.eq_zero_or_eq_one ((pi0 (toAlg b) + pi0 (toAlg c)).coeff (1, 1)) with hε | hε
   · rw [hε, zero_smul, add_zero] at hbc_eq
     refine ⟨(0, 0), Or.inl rfl, ?_, ?_⟩
     · rw [mul_single_zero_v4, one_smul, hbc_eq, add_self_addMonoidAlgebra]
@@ -662,7 +662,7 @@ private theorem zDistance_le_four_c0_socle {a b c : V4Z3 → F2}
   have hc0_soc : pi0 (toAlg c) = socleV4 F2 := by
     have hs := eq_smul_socleV4_of_augV4_zero_of_coordV4_zero (CharTwo.two_eq_zero : (2 : F2) =
       0) hc0 hcc0
-    rcases f2_eq_zero_or_one ((pi0 (toAlg c)).coeff (1, 1)) with h0 | h1
+    rcases F2.eq_zero_or_eq_one ((pi0 (toAlg c)).coeff (1, 1)) with h0 | h1
     · rw [h0, zero_smul] at hs; exact absurd hs hc0_ne
     · rw [h1, one_smul] at hs; exact hs
   have hb1_aug : augHom (pi1 (toAlg b)) = 0 := by
@@ -688,7 +688,7 @@ private theorem zDistance_le_four_c0_socle {a b c : V4Z3 → F2}
         rw [mul_eq_det_smul_socleV4 (CharTwo.two_eq_zero : (2 : F2) =
           0) hb0 (augV4_pi0_sVec vb 0), coordV4_pi0_sVec]
         have hd1 : det2 (coordV4 (pi0 (toAlg b))) vb = 1 :=
-          (f2_eq_zero_or_one _).resolve_left ((det2_f2_ne_zero_iff hcb0 hvb).2 hvb_ne.symm)
+          (F2.eq_zero_or_eq_one _).resolve_left ((det2_f2_ne_zero_iff hcb0 hvb).2 hvb_ne.symm)
         rw [hd1, one_smul]; exact add_self_addMonoidAlgebra _
       · simp only [map_zero, mul_zero, zero_add, hc1_soc, zero_mul, add_zero]
         rw [mul_eq_det_smul_socleV4 (CharTwo.two_eq_zero : (2 : GF4) =
@@ -734,7 +734,7 @@ private theorem zDistance_le_four_c0_socle {a b c : V4Z3 → F2}
         rw [mul_eq_det_smul_socleV4 (CharTwo.two_eq_zero : (2 : F2) =
           0) hb0 (augV4_pi0_sVec v3 0), coordV4_pi0_sVec]
         have hd1 : det2 (coordV4 (pi0 (toAlg b))) v3 = 1 :=
-          (f2_eq_zero_or_one _).resolve_left ((det2_f2_ne_zero_iff hcb0 hv3_ne0).2 hv3_neb.symm)
+          (F2.eq_zero_or_eq_one _).resolve_left ((det2_f2_ne_zero_iff hcb0 hv3_ne0).2 hv3_neb.symm)
         rw [hd1, one_smul]; exact add_self_addMonoidAlgebra _
       · simp only [map_zero, mul_zero, zero_add, pi1_ptVec]
         rw [mul_eq_det_smul_socleV4 (CharTwo.two_eq_zero : (2 : GF4) =
@@ -801,7 +801,7 @@ private theorem zDistance_le_four_c0_socle {a b c : V4Z3 → F2}
       simp only [mul_zero, zero_add] at hc0'
       have hw : augHom w = 0 := by
         by_contra hw0
-        have hw1 : augHom w = 1 := (f2_eq_zero_or_one _).resolve_left hw0
+        have hw1 : augHom w = 1 := (F2.eq_zero_or_eq_one _).resolve_left hw0
         rw [hw1, one_mul, one_mul] at hc0'
         exact hcb0 (Prod.ext (congrArg Prod.fst hc0').symm (congrArg Prod.snd hc0').symm)
       have hc1' := congrArg coordV4 h1
@@ -843,9 +843,9 @@ private theorem zDistance_le_four_of_both_single_dir {a b c : V4Z3 → F2}
           mul_eq_det_smul_socleV4 (CharTwo.two_eq_zero : (2 : F2) = 0) hc0 (augV4_pi0_sVec vc 0),
           coordV4_pi0_sVec, coordV4_pi0_sVec]
         have hd1 : det2 (coordV4 (pi0 (toAlg b))) vb = 1 :=
-          (f2_eq_zero_or_one _).resolve_left ((det2_f2_ne_zero_iff hcb0 hvb).2 (Ne.symm hvbeq))
+          (F2.eq_zero_or_eq_one _).resolve_left ((det2_f2_ne_zero_iff hcb0 hvb).2 (Ne.symm hvbeq))
         have hd2 : det2 (coordV4 (pi0 (toAlg c))) vc = 1 :=
-          (f2_eq_zero_or_one _).resolve_left ((det2_f2_ne_zero_iff hcc0 hvc).2 (Ne.symm hvceq))
+          (F2.eq_zero_or_eq_one _).resolve_left ((det2_f2_ne_zero_iff hcc0 hvc).2 (Ne.symm hvceq))
         rw [hd1, hd2, one_smul]; exact add_self_addMonoidAlgebra _
       · simp only [map_zero, mul_zero, zero_add]
         rw [mul_eq_det_smul_socleV4 (CharTwo.two_eq_zero : (2 : GF4) = 0) hb1 (augV4_pi1_sVec vb 0),
@@ -864,8 +864,8 @@ private theorem zDistance_le_four_of_both_single_dir {a b c : V4Z3 → F2}
         rw [coordV4_zero, coordV4_add, coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) hc0,
           coordV4_mul (CharTwo.two_eq_zero : (2 : F2) = 0) hb0, ← hbc_eq] at hc0'
         have huw : augHom u = augHom w := by
-          rcases f2_eq_zero_or_one (augHom u) with hu | hu <;>
-          rcases f2_eq_zero_or_one (augHom w) with hw | hw
+          rcases F2.eq_zero_or_eq_one (augHom u) with hu | hu <;>
+          rcases F2.eq_zero_or_eq_one (augHom w) with hw | hw
           · rw [hu, hw]
           · rw [hu, hw] at hc0'; simp only [zero_mul, one_mul, zero_add] at hc0'
             exact absurd (Prod.ext (congrArg Prod.fst hc0').symm (congrArg Prod.snd hc0').symm) hcb0
@@ -919,7 +919,7 @@ private theorem zDistance_le_four_of_both_single_dir {a b c : V4Z3 → F2}
       obtain ⟨l, hl1, _⟩ := coordV4_of_im_hZ_v4_zero_two (CharTwo.two_eq_zero : (2 : F2) = 0) hmul2
         hc0 hb0 ha0 hdet_bc ⟨u, w, v, h2, h1.trans (add_comm _ _), h0⟩
       rw [coordV4_pi0_sVec] at hl1
-      rcases f2_eq_zero_or_one l with rfl | rfl
+      rcases F2.eq_zero_or_eq_one l with rfl | rfl
       · simp only [zero_mul] at hl1; exact hcc0 hl1
       · simp only [one_mul] at hl1; exact hbc_eq hl1.symm
     · have h0 : hammingNorm (0 : V4Z3 → F2) = 0 := by simp [hammingNorm]
@@ -937,9 +937,9 @@ theorem zDistance_le_four_of_not_isPrincipalTriple_pi0_of_aug_pi1_bc {a b c : V4
   have hunit2 : ∀ r : AddMonoidAlgebra F2 V4, augHom r ≠ 0 → ∃ ri, r * ri = 1 :=
     fun r hr => ⟨r, mul_inv_v4_f2 hr⟩
   have hinv2 : ∀ c : F2, c ≠ 0 → ∃ d : F2, c * d = 1 := fun c hc =>
-    ⟨1, by rw [(f2_eq_zero_or_one c).resolve_left hc, mul_one]⟩
+    ⟨1, by rw [(F2.eq_zero_or_eq_one c).resolve_left hc, mul_one]⟩
   have hmul2 : ∀ x y : F2, x * y = 0 → x = 0 ∨ y = 0 := fun x y h => by
-    rcases f2_eq_zero_or_one x with rfl | rfl
+    rcases F2.eq_zero_or_eq_one x with rfl | rfl
     · exact Or.inl rfl
     · rw [one_mul] at h; exact Or.inr h
   obtain ⟨ha0, hb0, hc0, hdet0⟩ :=
