@@ -433,7 +433,7 @@ abbrev cβ (β ph : L → Bool) : L ⊕ L × Bool → Bool := Sum.elim β fun x 
 abbrev cA (a b : L → Bool) : L ⊕ L × Bool → Bool := Sum.elim a fun x => x.2 && b x.1
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem prod_PhaseTower.yPhase_update (α : L → Bool) (l : L) (hl : α l = false) (c : Bool) :
+theorem prod_yPhase_update (α : L → Bool) (l : L) (hl : α l = false) (c : Bool) :
     ∏ l', PhaseTower.yPhase (Function.update α l c l')
       = PhaseTower.yPhase c * ∏ l', PhaseTower.yPhase (α l') := by
   rw [← Finset.mul_prod_erase univ _ (mem_univ l),
@@ -544,7 +544,7 @@ theorem blk_step (β ph a b : L → Bool) (G : L → Fault) (G' : L ⊕ L × Boo
       · simp only [Function.update_self, hbq]
       · rw [Function.update_of_ne h.2]
         exact hfr' l' h
-      · rw [prod_PhaseTower.yPhase_update α l hαl]
+      · rw [prod_yPhase_update α l hαl]
         simp only [Function.update_self, hG, hbq, hαl]
         refine phase_combineS hph _ _ _ _ _ ?_
         simp only [bool_and_eq_mul, bool_mul_false, Bool.add_false]
