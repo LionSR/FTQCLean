@@ -721,88 +721,112 @@ theorem not_linked {ξ : ℕ} {K K' : Finset κ} (h : ¬ C.Linked ξ K K') :
   by_contra hlt
   exact h ⟨a, ha, b, hb, by omega⟩
 
-set_option linter.longDeclaration false in
-/-- **The middle step**: from one sparse syndrome `y₁` to the next one `y₂`. The clusters are
-matched; a charged cluster stays charged and, by the no-strings rule, within `(α + 2) ξ` of its
-initial position. -/
-theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (α + 13) * ξ ≤ Ξ)
-    (hΛ : (2 * α + 13) * ξ + 4 ≤ Λ) {y₀ y₁ y₂ E : ι → F2} (hinv : C.Inv Λ α ξ Ξ y₀ y₁)
-    (hsp₁ : C.Sparse ξ Ξ (C.defects y₁)) (hsp₂ : C.Sparse ξ Ξ (C.defects y₂))
-    (hE : y₂ - y₁ - E ∈ C.S)
-    (hEn : ∀ i, E i ≠ 0 → C.NearC (C.defects y₁ ∪ C.defects y₂) ξ (C.loc i)) :
-    C.Inv Λ α ξ Ξ y₀ y₂ := by
+omit [Fintype ι] [Fintype κ] in
+private def midRegion (ξ : ℕ) (P' : Finset (Finset κ)) : Finset κ ⊕ Finset κ → X → Prop
+  | .inl K, x => C.NearC K ξ x ∨ ∃ K' ∈ P', C.Linked ξ K K' ∧ C.NearC K' ξ x
+  | .inr K', x => C.NearC K' ξ x
+
+private theorem linked_unique_right {ξ Ξ : ℕ} {D₁ D₂ : Finset κ} (hξ : 1 ≤ ξ) (hΞ' : 13 * ξ ≤ Ξ)
+    (hsp₁ : C.Sparse ξ Ξ D₁) (hsp₂ : C.Sparse ξ Ξ D₂) :
+    ∀ ⦃K K₁ K₂ : Finset κ⦄, K ∈ C.part ξ Ξ D₁ → K₁ ∈ C.part ξ Ξ D₂ → K₂ ∈ C.part ξ Ξ D₂ →
+      C.Linked ξ K K₁ → C.Linked ξ K K₂ → K₁ = K₂ := by
+  intro K K₁ K₂ hK hK₁ hK₂ ⟨a, ha, b, hb, hab⟩ ⟨a', ha', b', hb', hab'⟩
+  by_contra hne
+  have := part_sep hsp₂ (by omega) hK₁ hK₂ hne hb hb'
+  have := C.d_tri3 (C.pos b) (C.pos a) (C.pos a') (C.pos b')
+  have := part_diam hsp₁ hK a ha a' ha'
+  have := C.d_symm (C.pos b) (C.pos a)
+  nlinarith
+
+private theorem linked_unique_left {ξ Ξ : ℕ} {D₁ D₂ : Finset κ} (hξ : 1 ≤ ξ) (hΞ' : 13 * ξ ≤ Ξ)
+    (hsp₁ : C.Sparse ξ Ξ D₁) (hsp₂ : C.Sparse ξ Ξ D₂) :
+    ∀ ⦃K₁ K₂ K' : Finset κ⦄, K₁ ∈ C.part ξ Ξ D₁ → K₂ ∈ C.part ξ Ξ D₁ → K' ∈ C.part ξ Ξ D₂ →
+      C.Linked ξ K₁ K' → C.Linked ξ K₂ K' → K₁ = K₂ := by
+  intro K₁ K₂ K' hK₁ hK₂ hK' ⟨a, ha, b, hb, hab⟩ ⟨a', ha', b', hb', hab'⟩
+  by_contra hne
+  have := part_sep hsp₁ (by omega) hK₁ hK₂ hne ha ha'
+  have := C.d_tri3 (C.pos a) (C.pos b) (C.pos b') (C.pos a')
+  have := part_diam hsp₂ hK' b hb b' hb'
+  have := C.d_symm (C.pos b') (C.pos a')
+  nlinarith
+
+open Classical in
+private theorem midRegion_sep {ξ Ξ : ℕ} {D₁ D₂ : Finset κ} (hξ : 1 ≤ ξ) (hΞ' : 13 * ξ ≤ Ξ)
+    (hsp₁ : C.Sparse ξ Ξ D₁) (hsp₂ : C.Sparse ξ Ξ D₂) :
+    let P := C.part ξ Ξ D₁
+    let P' := C.part ξ Ξ D₂
+    let Pu' := P'.filter fun K' => ¬ ∃ K ∈ P, C.Linked ξ K K'
+    ∀ g ∈ P.disjSum Pu', ∀ g' ∈ P.disjSum Pu', g ≠ g' → ∀ x x',
+      C.midRegion ξ P' g x → C.midRegion ξ P' g' x' → 3 ≤ C.d x x' := by
   classical
-  obtain ⟨A, W, O, hA, hW, hmem⟩ := hinv
-  set P := C.part ξ Ξ (C.defects y₁) with hP
-  set P' := C.part ξ Ξ (C.defects y₂) with hP'
-  have hΞ' : 13 * ξ ≤ Ξ := le_trans (Nat.mul_le_mul_right _ (by omega)) hΞ
+  intro P P' Pu' g hg g' hg' hne x x' hx hx'
   have hsepP : ∀ {K K₂}, K ∈ P → K₂ ∈ P → K ≠ K₂ → ∀ a ∈ K, ∀ b ∈ K₂,
       2 * ξ + 3 ≤ C.d (C.pos a) (C.pos b) := fun hK hK₂ hne a ha b hb => by
     have := part_sep hsp₁ (by omega) hK hK₂ hne ha hb; omega
   have hsepP' : ∀ {K K₂}, K ∈ P' → K₂ ∈ P' → K ≠ K₂ → ∀ a ∈ K, ∀ b ∈ K₂,
       2 * ξ + 3 ≤ C.d (C.pos a) (C.pos b) := fun hK hK₂ hne a ha b hb => by
     have := part_sep hsp₂ (by omega) hK hK₂ hne ha hb; omega
-  -- uniqueness of the partners
-  have hu1 : ∀ {K K₁ K₂}, K ∈ P → K₁ ∈ P' → K₂ ∈ P' → C.Linked ξ K K₁ → C.Linked ξ K K₂ →
-      K₁ = K₂ := by
-    intro K K₁ K₂ hK hK₁ hK₂ ⟨a, ha, b, hb, hab⟩ ⟨a', ha', b', hb', hab'⟩
-    by_contra hne
-    have := part_sep hsp₂ (by omega) hK₁ hK₂ hne hb hb'
-    have := C.d_tri3 (C.pos b) (C.pos a) (C.pos a') (C.pos b')
-    have := part_diam hsp₁ hK a ha a' ha'
-    have := C.d_symm (C.pos b) (C.pos a)
-    nlinarith
-  have hu2 : ∀ {K₁ K₂ K'}, K₁ ∈ P → K₂ ∈ P → K' ∈ P' → C.Linked ξ K₁ K' → C.Linked ξ K₂ K' →
-      K₁ = K₂ := by
-    intro K₁ K₂ K' hK₁ hK₂ hK' ⟨a, ha, b, hb, hab⟩ ⟨a', ha', b', hb', hab'⟩
-    by_contra hne
-    have := part_sep hsp₁ (by omega) hK₁ hK₂ hne ha ha'
-    have := C.d_tri3 (C.pos a) (C.pos b) (C.pos b') (C.pos a')
-    have := part_diam hsp₂ hK' b hb b' hb'
-    have := C.d_symm (C.pos b') (C.pos a')
-    nlinarith
-  let lk : Finset κ → Prop := fun K => ∃ K' ∈ P', C.Linked ξ K K'
-  let lk' : Finset κ → Prop := fun K' => ∃ K ∈ P, C.Linked ξ K K'
-  let Pu' := P'.filter fun K' => ¬ lk' K'
-  let R : Finset κ ⊕ Finset κ → X → Prop := fun g x => match g with
-    | .inl K => C.NearC K ξ x ∨ ∃ K' ∈ P', C.Linked ξ K K' ∧ C.NearC K' ξ x
-    | .inr K' => C.NearC K' ξ x
-  let G : Finset (Finset κ ⊕ Finset κ) := P.disjSum Pu'
-  have hRsep : ∀ g ∈ G, ∀ g' ∈ G, g ≠ g' → ∀ x x', R g x → R g' x' → 3 ≤ C.d x x' := by
-    intro g hg g' hg' hne x x' hx hx'
-    rcases g with K | K <;> rcases g' with K₂ | K₂
-    · simp only [G, inl_mem_disjSum] at hg hg'
-      have hne : K ≠ K₂ := fun h => hne (by rw [h])
-      rcases hx with hx | ⟨K', hK', hl, hx⟩ <;> rcases hx' with hx' | ⟨K₂', hK₂', hl₂, hx'⟩
-      · exact C.far_of_near hx hx' fun a ha b hb => by have := hsepP hg hg' hne a ha b hb; omega
-      · refine C.far_of_near hx hx' (C.not_linked fun hl' => hne ?_)
-        exact hu2 hg hg' hK₂' hl' hl₂
-      · refine C.far_of_near hx hx' fun a ha b hb => ?_
-        have := C.not_linked (ξ := ξ) (K := K₂) (K' := K') (fun hl' => hne (hu2 hg hg' hK' hl hl'))
-          b hb a ha
-        rw [C.d_symm]; omega
-      · have hne' : K' ≠ K₂' := fun h => hne (hu2 hg hg' hK₂' (h ▸ hl) hl₂)
-        exact C.far_of_near hx hx' fun a ha b hb => by
-          have := hsepP' hK' hK₂' hne' a ha b hb; omega
-    · simp only [G, inl_mem_disjSum, inr_mem_disjSum] at hg hg'
-      obtain ⟨hK₂, hK₂u⟩ := mem_filter.1 hg'
-      rcases hx with hx | ⟨K', hK', hl, hx⟩
-      · exact C.far_of_near hx hx' (C.not_linked fun hl' => hK₂u ⟨K, hg, hl'⟩)
-      · have hne' : K' ≠ K₂ := fun h => hK₂u ⟨K, hg, h ▸ hl⟩
-        exact C.far_of_near hx hx' fun a ha b hb => by
-          have := hsepP' hK' hK₂ hne' a ha b hb; omega
-    · simp only [G, inl_mem_disjSum, inr_mem_disjSum] at hg hg'
-      obtain ⟨hK, hKu⟩ := mem_filter.1 hg
-      rw [C.d_symm]
-      rcases hx' with hx' | ⟨K', hK', hl, hx'⟩
-      · exact C.far_of_near hx' hx (C.not_linked fun hl' => hKu ⟨K₂, hg', hl'⟩)
-      · have hne' : K' ≠ K := fun h => hKu ⟨K₂, hg', h ▸ hl⟩
-        exact C.far_of_near hx' hx fun a ha b hb => by
-          have := hsepP' hK' hK hne' a ha b hb; omega
-    · simp only [G, inr_mem_disjSum] at hg hg'
-      have hne : K ≠ K₂ := fun h => hne (by rw [h])
+  have hu2 := C.linked_unique_left hξ hΞ' hsp₁ hsp₂
+  rcases g with K | K <;> rcases g' with K₂ | K₂
+  · simp only [inl_mem_disjSum] at hg hg'
+    have hne : K ≠ K₂ := fun h => hne (by rw [h])
+    rcases hx with hx | ⟨K', hK', hl, hx⟩ <;> rcases hx' with hx' | ⟨K₂', hK₂', hl₂, hx'⟩
+    · exact C.far_of_near hx hx' fun a ha b hb => by have := hsepP hg hg' hne a ha b hb; omega
+    · refine C.far_of_near hx hx' (C.not_linked fun hl' => hne ?_)
+      exact hu2 hg hg' hK₂' hl' hl₂
+    · refine C.far_of_near hx hx' fun a ha b hb => ?_
+      have := C.not_linked (ξ := ξ) (K := K₂) (K' := K') (fun hl' => hne (hu2 hg hg' hK' hl hl'))
+        b hb a ha
+      rw [C.d_symm]; omega
+    · have hne' : K' ≠ K₂' := fun h => hne (hu2 hg hg' hK₂' (h ▸ hl) hl₂)
       exact C.far_of_near hx hx' fun a ha b hb => by
-        have := hsepP' (mem_filter.1 hg).1 (mem_filter.1 hg').1 hne a ha b hb; omega
+        have := hsepP' hK' hK₂' hne' a ha b hb; omega
+  · simp only [inl_mem_disjSum, inr_mem_disjSum] at hg hg'
+    obtain ⟨hK₂, hK₂u⟩ := mem_filter.1 hg'
+    rcases hx with hx | ⟨K', hK', hl, hx⟩
+    · exact C.far_of_near hx hx' (C.not_linked fun hl' => hK₂u ⟨K, hg, hl'⟩)
+    · have hne' : K' ≠ K₂ := fun h => hK₂u ⟨K, hg, h ▸ hl⟩
+      exact C.far_of_near hx hx' fun a ha b hb => by
+        have := hsepP' hK' hK₂ hne' a ha b hb; omega
+  · simp only [inl_mem_disjSum, inr_mem_disjSum] at hg hg'
+    obtain ⟨hK, hKu⟩ := mem_filter.1 hg
+    rw [C.d_symm]
+    rcases hx' with hx' | ⟨K', hK', hl, hx'⟩
+    · exact C.far_of_near hx' hx (C.not_linked fun hl' => hKu ⟨K₂, hg', hl'⟩)
+    · have hne' : K' ≠ K := fun h => hKu ⟨K₂, hg', h ▸ hl⟩
+      exact C.far_of_near hx' hx fun a ha b hb => by
+        have := hsepP' hK' hK hne' a ha b hb; omega
+  · simp only [inr_mem_disjSum] at hg hg'
+    have hne : K ≠ K₂ := fun h => hne (by rw [h])
+    exact C.far_of_near hx hx' fun a ha b hb => by
+      have := hsepP' (mem_filter.1 hg).1 (mem_filter.1 hg').1 hne a ha b hb; omega
+
+private theorem H_midPiece_cases {ξ Ξ : ℕ} {y₁ y₂ E : ι → F2} (hξ : 1 ≤ ξ) (hΞ' : 13 * ξ ≤ Ξ)
+    (hsp₁ : C.Sparse ξ Ξ (C.defects y₁)) (hsp₂ : C.Sparse ξ Ξ (C.defects y₂))
+    (hE : y₂ - y₁ - E ∈ C.S)
+    (hEn : ∀ i, E i ≠ 0 → C.NearC (C.defects y₁ ∪ C.defects y₂) ξ (C.loc i)) :
+    let P := C.part ξ Ξ (C.defects y₁)
+    let P' := C.part ξ Ξ (C.defects y₂)
+    let R := C.midRegion ξ P'
+    (∀ K ∈ P, ∀ K' ∈ P', C.Linked ξ K K' →
+      C.H (C.restr (R (.inl K)) E) = F2.indicator K + F2.indicator K') ∧
+    (∀ K ∈ P, (¬ ∃ K' ∈ P', C.Linked ξ K K') →
+      C.H (C.restr (R (.inl K)) E) = F2.indicator K + F2.indicator ∅) ∧
+    (∀ K' ∈ P', (¬ ∃ K ∈ P, C.Linked ξ K K') →
+      C.H (C.restr (R (.inr K')) E) = F2.indicator ∅ + F2.indicator K') := by
+  classical
+  intro P P' R
+  have hsepP : ∀ {K K₂}, K ∈ P → K₂ ∈ P → K ≠ K₂ → ∀ a ∈ K, ∀ b ∈ K₂,
+      2 * ξ + 3 ≤ C.d (C.pos a) (C.pos b) := fun hK hK₂ hne a ha b hb => by
+    have := part_sep hsp₁ (by omega) hK hK₂ hne ha hb; omega
+  have hsepP' : ∀ {K K₂}, K ∈ P' → K₂ ∈ P' → K ≠ K₂ → ∀ a ∈ K, ∀ b ∈ K₂,
+      2 * ξ + 3 ≤ C.d (C.pos a) (C.pos b) := fun hK hK₂ hne a ha b hb => by
+    have := part_sep hsp₂ (by omega) hK hK₂ hne ha hb; omega
+  have hu1 := C.linked_unique_right hξ hΞ' hsp₁ hsp₂
+  have hu2 := C.linked_unique_left hξ hΞ' hsp₁ hsp₂
+  let Pu' := P'.filter fun K' => ¬ ∃ K ∈ P, C.Linked ξ K K'
+  let G : Finset (Finset κ ⊕ Finset κ) := P.disjSum Pu'
+  have hRsep := C.midRegion_sep hξ hΞ' hsp₁ hsp₂
   have hcov0 : ∀ x c, c ∈ C.defects y₁ ∨ c ∈ C.defects y₂ → C.d x (C.pos c) ≤ ξ →
       ∃ g ∈ G, R g x := by
     intro x c hc hxc
@@ -810,10 +834,10 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     · obtain ⟨K, hK, hcK⟩ := (part_cover hsp₁ c).1 hc
       exact ⟨.inl K, by simpa [G] using hK, Or.inl ⟨c, hcK, hxc⟩⟩
     · obtain ⟨K', hK', hcK'⟩ := (part_cover hsp₂ c).1 hc
-      by_cases hl : lk' K'
+      by_cases hl : ∃ K ∈ P, C.Linked ξ K K'
       · obtain ⟨K, hK, hl⟩ := hl
         exact ⟨.inl K, by simpa [G] using hK, Or.inr ⟨K', hK', hl, c, hcK', hxc⟩⟩
-      · exact ⟨.inr K', by simpa [G, Pu'] using ⟨hK', hl⟩, c, hcK', hxc⟩
+      · exact ⟨.inr K', inr_mem_disjSum.2 (mem_filter.2 ⟨hK', hl⟩), c, hcK', hxc⟩
   have hcovq : ∀ i, E i ≠ 0 → ∃ g ∈ G, R g (C.loc i) := by
     intro i hi
     obtain ⟨c, hc, hic⟩ := hEn i hi
@@ -821,10 +845,8 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
   have hcovc : ∀ c, C.H E c ≠ 0 → ∃ g ∈ G, R g (C.pos c) := fun c hc =>
     hcov0 _ c (C.mem_defects_or hE hc) (by rw [C.d_self]; omega)
   have hpiece := fun {g} (hg : g ∈ G) => C.H_piece G R hRsep hcovq hcovc hg
-  -- the syndromes of the pieces
-  have hHl : ∀ K ∈ P, ∀ K' ∈ P', C.Linked ξ K K' →
-      C.H (C.restr (R (.inl K)) E) = F2.indicator K + F2.indicator K' := by
-    intro K hK K' hK' hl
+  refine ⟨?_, ?_, ?_⟩
+  · intro K hK K' hK' hl
     refine C.piece_eq_ind hE (hpiece (g := .inl K) (by simpa [G] using hK)) (fun c hc => ?_)
       (fun c hc => ?_) ?_
     · constructor
@@ -851,8 +873,7 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     · rintro c (hc | hc)
       · exact Or.inl (NearC.self C hc ξ)
       · exact Or.inr ⟨K', hK', hl, NearC.self C hc ξ⟩
-  have hHu : ∀ K ∈ P, ¬ lk K → C.H (C.restr (R (.inl K)) E) = F2.indicator K + F2.indicator ∅ := by
-    intro K hK hnl
+  · intro K hK hnl
     refine C.piece_eq_ind hE (hpiece (g := .inl K) (by simpa [G] using hK)) (fun c hc => ?_)
       (fun c hc => ?_) ?_
     · constructor
@@ -873,12 +894,10 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     · rintro c (hc | hc)
       · exact Or.inl (NearC.self C hc ξ)
       · exact absurd hc (notMem_empty c)
-  have hHr : ∀ K' ∈ Pu', C.H (C.restr (R (.inr K')) E) = F2.indicator ∅ + F2.indicator K' := by
-    intro K' hK'
-    obtain ⟨hK'P, hK'u⟩ := mem_filter.1 hK'
+  · intro K' hK'P hK'u
+    have hK' : K' ∈ Pu' := mem_filter.2 ⟨hK'P, hK'u⟩
     refine C.piece_eq_ind hE (hpiece (g := .inr K') (by simpa [G, Pu'] using hK'))
-      (fun c hc => ?_)
-      (fun c hc => ?_) ?_
+      (fun c hc => ?_) (fun c hc => ?_) ?_
     · simp only [notMem_empty, iff_false]
       intro hc1
       obtain ⟨K₁, hK₁, hcK₁⟩ := (part_cover hsp₁ c).1 hc1
@@ -895,6 +914,124 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
     · rintro c (hc | hc)
       · exact absurd hc (notMem_empty c)
       · exact NearC.self C hc ξ
+
+private theorem mid_charged_step {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ)
+    (hΞ' : 13 * ξ ≤ Ξ) (hΛ : (2 * α + 13) * ξ + 4 ≤ Λ) {y₀ y₁ y₂ E : ι → F2}
+    (hsp₁ : C.Sparse ξ Ξ (C.defects y₁)) (hsp₂ : C.Sparse ξ Ξ (C.defects y₂))
+    {K K' O : Finset κ} {W : ι → F2} (hK : K ∈ C.part ξ Ξ (C.defects y₁))
+    (hK' : K' ∈ C.part ξ Ξ (C.defects y₂)) (hbl : C.Linked ξ K K')
+    (hHl : C.H (C.restr (C.midRegion ξ (C.part ξ Ξ (C.defects y₂)) (.inl K)) E) =
+      F2.indicator K + F2.indicator K')
+    (hO1 : ¬ C.Neutral Λ O) (hO2 : C.CDiam O ξ)
+    (hc₀ : ∃ c₀ ∈ O, C.NearC (C.defects y₀) (2 * ξ + 2) (C.pos c₀))
+    (hclose : ∀ a ∈ K, ∀ b ∈ O, C.d (C.pos a) (C.pos b) ≤ (α + 2) * ξ)
+    (hWH : C.H W = F2.indicator K + F2.indicator O)
+    (hWn : ∀ i, W i ≠ 0 → C.NearC O ((α + 6) * ξ + 2) (C.loc i)) :
+    let W' := W + C.restr (C.midRegion ξ (C.part ξ Ξ (C.defects y₂)) (.inl K)) E
+    ¬ C.Neutral Λ O ∧ C.CDiam O ξ ∧
+      (∃ c₀ ∈ O, C.NearC (C.defects y₀) (2 * ξ + 2) (C.pos c₀)) ∧
+      (∀ a ∈ K', ∀ b ∈ O, C.d (C.pos a) (C.pos b) ≤ (α + 2) * ξ) ∧
+      C.H W' = F2.indicator K' + F2.indicator O ∧
+      ∀ i, W' i ≠ 0 → C.NearC O ((α + 6) * ξ + 2) (C.loc i) := by
+  classical
+  intro W'
+  obtain ⟨c₀, hc₀, hc₀n⟩ := hc₀
+  have hR1 : (α + 6) * ξ + 2 + ξ + ((α + 6) * ξ + 2) ≤ Λ := by nlinarith
+  have hW'H : C.H W' = F2.indicator K' + F2.indicator O := by
+    simp only [W']
+    rw [map_add, hWH, hHl, add_add_add_comm, F2.vec_add_self, zero_add, add_comm]
+  have hW'n : ∀ i, W' i ≠ 0 → C.NearC O ((α + 6) * ξ + 2) (C.loc i) := by
+    intro i hi
+    rcases F2.ne_zero_or_ne_zero_of_add_apply hi with hi | hi
+    · exact hWn i hi
+    · refine ⟨c₀, hc₀, ?_⟩
+      have e : (α + 6) * ξ = (α + 2) * ξ + 4 * ξ := by ring
+      rcases (C.restr_ne hi).1 with ⟨k, hk, h⟩ | ⟨K₂, hK₂, hl₂, k, hk, h⟩
+      · have := C.d_tri (C.loc i) (C.pos k) (C.pos c₀)
+        have := hclose k hk c₀ hc₀
+        omega
+      · have := C.linked_unique_right hξ hΞ' hsp₁ hsp₂ hK hK₂ hK' hl₂ hbl
+        subst this
+        obtain ⟨a, ha, a', ha', haa⟩ := hbl
+        have := C.d_tri3 (C.loc i) (C.pos k) (C.pos a') (C.pos a)
+        have := C.d_tri (C.loc i) (C.pos a) (C.pos c₀)
+        have := part_diam hsp₂ hK₂ k hk a' ha'
+        have := C.d_symm (C.pos a) (C.pos a')
+        have := hclose a ha c₀ hc₀
+        omega
+  refine ⟨hO1, hO2, ⟨c₀, hc₀, hc₀n⟩, ?_, hW'H, hW'n⟩
+  intro k' hk' k₀ hk₀
+  by_contra hlt
+  push Not at hlt
+  apply hO1
+  have hdiamW : C.DiamLE W' Λ := fun i j hi hj =>
+    (C.diamLE_of_near hW'n hO2 i j hi hj).trans hR1
+  obtain ⟨O'', hO''H, hO''d⟩ := hT.noStrings W' O K' ξ hdiamW
+    (fun c hc => by
+      rw [hW'H, Pi.add_apply, F2.indicator_apply, F2.indicator_apply] at hc
+      by_contra hn
+      push Not at hn
+      rw [ite_eq_right hn.2, ite_eq_right hn.1, add_zero] at hc
+      exact hc rfl) hO2 (part_diam hsp₂ hK')
+    (fun c₁ hc₁ c₂ hc₂ => by
+      have := C.d_tri3 (C.pos k') (C.pos c₂) (C.pos c₁) (C.pos k₀)
+      have := part_diam hsp₂ hK' k' hk' c₂ hc₂
+      have := hO2 c₁ hc₁ k₀ hk₀
+      have := C.d_symm (C.pos c₂) (C.pos c₁)
+      have e : (α + 2) * ξ = α * ξ + 2 * ξ := by ring
+      omega)
+  refine ⟨O'', ?_, hO''d⟩
+  rw [hO''H]
+  funext c
+  rw [F2.indicator_apply]
+  split_ifs with hc
+  · rw [hW'H, Pi.add_apply, F2.indicator_apply, F2.indicator_apply, ite_eq_left hc]
+    have : c ∉ K' := by
+      intro hcK
+      have := part_diam hsp₂ hK' k' hk' c hcK
+      have := hO2 c hc k₀ hk₀
+      have := C.d_tri (C.pos k') (C.pos c) (C.pos k₀)
+      have e : (α + 2) * ξ = α * ξ + 2 * ξ := by ring
+      omega
+    rw [ite_eq_right this, zero_add]
+  · rfl
+
+/-- **The middle step**: from one sparse syndrome `y₁` to the next one `y₂`. The clusters are
+matched; a charged cluster stays charged and, by the no-strings rule, within `(α + 2) ξ` of its
+initial position. -/
+theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (α + 13) * ξ ≤ Ξ)
+    (hΛ : (2 * α + 13) * ξ + 4 ≤ Λ) {y₀ y₁ y₂ E : ι → F2} (hinv : C.Inv Λ α ξ Ξ y₀ y₁)
+    (hsp₁ : C.Sparse ξ Ξ (C.defects y₁)) (hsp₂ : C.Sparse ξ Ξ (C.defects y₂))
+    (hE : y₂ - y₁ - E ∈ C.S)
+    (hEn : ∀ i, E i ≠ 0 → C.NearC (C.defects y₁ ∪ C.defects y₂) ξ (C.loc i)) :
+    C.Inv Λ α ξ Ξ y₀ y₂ := by
+  classical
+  obtain ⟨A, W, O, hA, hW, hmem⟩ := hinv
+  set P := C.part ξ Ξ (C.defects y₁) with hP
+  set P' := C.part ξ Ξ (C.defects y₂) with hP'
+  have hΞ' : 13 * ξ ≤ Ξ := le_trans (Nat.mul_le_mul_right _ (by omega)) hΞ
+  have hu1 := C.linked_unique_right hξ hΞ' hsp₁ hsp₂
+  have hu2 := C.linked_unique_left hξ hΞ' hsp₁ hsp₂
+  let lk : Finset κ → Prop := fun K => ∃ K' ∈ P', C.Linked ξ K K'
+  let lk' : Finset κ → Prop := fun K' => ∃ K ∈ P, C.Linked ξ K K'
+  let Pu' := P'.filter fun K' => ¬ lk' K'
+  let R := C.midRegion ξ P'
+  let G : Finset (Finset κ ⊕ Finset κ) := P.disjSum Pu'
+  have hRsep := C.midRegion_sep hξ hΞ' hsp₁ hsp₂
+  have hcovq : ∀ i, E i ≠ 0 → ∃ g ∈ G, R g (C.loc i) := by
+    intro i hi
+    obtain ⟨c, hc, hic⟩ := hEn i hi
+    rcases mem_union.1 hc with hc | hc
+    · obtain ⟨K, hK, hcK⟩ := (part_cover hsp₁ c).1 hc
+      exact ⟨.inl K, by simpa [G] using hK, Or.inl ⟨c, hcK, hic⟩⟩
+    · obtain ⟨K', hK', hcK'⟩ := (part_cover hsp₂ c).1 hc
+      by_cases hl : lk' K'
+      · obtain ⟨K, hK, hl⟩ := hl
+        exact ⟨.inl K, by simpa [G] using hK, Or.inr ⟨K', hK', hl, c, hcK', hic⟩⟩
+      · exact ⟨.inr K', by simpa [G, Pu'] using ⟨hK', hl⟩, c, hcK', hic⟩
+  obtain ⟨hHl, hHu, hHr'⟩ := C.H_midPiece_cases hξ hΞ' hsp₁ hsp₂ hE hEn
+  have hHr : ∀ K' ∈ Pu', C.H (C.restr (R (.inr K')) E) = F2.indicator ∅ + F2.indicator K' :=
+    fun K' hK' => hHr' K' (mem_filter.1 hK').1 (mem_filter.1 hK').2
   have hξΛ : ξ + 1 + (4 * ξ + 2) + (ξ + 1) ≤ Λ := by nlinarith
   -- the supports of the pieces
   have hnl : ∀ K ∈ P, ∀ K' ∈ P', C.Linked ξ K K' → ∀ i, C.restr (R (.inl K)) E i ≠ 0 →
@@ -953,76 +1090,16 @@ theorem inv_mid {Λ α ξ Ξ : ℕ} (hT : C.TQO Λ α) (hξ : 1 ≤ ξ) (hΞ : (
   have hbk : ∀ K', lk' K' → bk K' ∈ P ∧ C.Linked ξ (bk K') K' := fun K' h => by
     simp only [bk, dite_eq_left h]; exact h.choose_spec
   let W' : Finset κ → ι → F2 := fun K' => W (bk K') + C.restr (R (.inl (bk K'))) E
-  have hR1 : (α + 6) * ξ + 2 + ξ + ((α + 6) * ξ + 2) ≤ Λ := by nlinarith
   refine ⟨A, W', fun K' => O (bk K'), hA, ?_, ?_⟩
   · intro K' hK' hN'
     have hl' : lk' K' := by
       by_contra h
       exact hN' (hNr K' (mem_filter.2 ⟨hK', h⟩))
     obtain ⟨hbP, hbl⟩ := hbk K' hl'
-    set K := bk K' with hKdef
-    have hKch : ¬ C.Neutral Λ K := fun h => hN' ((hNlink K hbP K' hK' hbl).1 h)
-    obtain ⟨hO1, hO2, ⟨c₀, hc₀, hc₀n⟩, hclose, hWH, hWn⟩ := hW K hbP hKch
-    have hW'H : C.H (W' K') = F2.indicator K' + F2.indicator (O K) := by
-      simp only [W', ← hKdef]
-      rw [map_add, hWH, hHl K hbP K' hK' hbl, add_add_add_comm, F2.vec_add_self, zero_add, add_comm]
-    have hW'n : ∀ i, W' K' i ≠ 0 → C.NearC (O K) ((α + 6) * ξ + 2) (C.loc i) := by
-      intro i hi
-      simp only [W', ← hKdef] at hi
-      rcases F2.ne_zero_or_ne_zero_of_add_apply hi with hi | hi
-      · exact hWn i hi
-      · refine ⟨c₀, hc₀, ?_⟩
-        have e : (α + 6) * ξ = (α + 2) * ξ + 4 * ξ := by ring
-        rcases (C.restr_ne hi).1 with ⟨k, hk, h⟩ | ⟨K₂, hK₂, hl₂, k, hk, h⟩
-        · have := C.d_tri (C.loc i) (C.pos k) (C.pos c₀)
-          have := hclose k hk c₀ hc₀
-          omega
-        · have := hu1 hbP hK₂ hK' hl₂ hbl
-          subst this
-          obtain ⟨a, ha, a', ha', haa⟩ := hbl
-          have := C.d_tri3 (C.loc i) (C.pos k) (C.pos a') (C.pos a)
-          have := C.d_tri (C.loc i) (C.pos a) (C.pos c₀)
-          have := part_diam hsp₂ hK₂ k hk a' ha'
-          have := C.d_symm (C.pos a) (C.pos a')
-          have := hclose a ha c₀ hc₀
-          omega
-    refine ⟨hO1, hO2, ⟨c₀, hc₀, hc₀n⟩, ?_, hW'H, hW'n⟩
-    -- the no-strings rule keeps `K'` near the initial position
-    intro k' hk' k₀ hk₀
-    by_contra hlt
-    push Not at hlt
-    apply hO1
-    have hdiamW : C.DiamLE (W' K') Λ := fun i j hi hj =>
-      (C.diamLE_of_near hW'n hO2 i j hi hj).trans hR1
-    obtain ⟨O'', hO''H, hO''d⟩ := hT.noStrings (W' K') (O K) K' ξ hdiamW
-      (fun c hc => by
-        rw [hW'H, Pi.add_apply, F2.indicator_apply, F2.indicator_apply] at hc
-        by_contra hn
-        push Not at hn
-        rw [ite_eq_right hn.2, ite_eq_right hn.1, add_zero] at hc
-        exact hc rfl) hO2 (part_diam hsp₂ hK')
-      (fun c₁ hc₁ c₂ hc₂ => by
-        have := C.d_tri3 (C.pos k') (C.pos c₂) (C.pos c₁) (C.pos k₀)
-        have := part_diam hsp₂ hK' k' hk' c₂ hc₂
-        have := hO2 c₁ hc₁ k₀ hk₀
-        have := C.d_symm (C.pos c₂) (C.pos c₁)
-        have e : (α + 2) * ξ = α * ξ + 2 * ξ := by ring
-        omega)
-    refine ⟨O'', ?_, hO''d⟩
-    rw [hO''H]
-    funext c
-    rw [F2.indicator_apply]
-    split_ifs with hc
-    · rw [hW'H, Pi.add_apply, F2.indicator_apply, F2.indicator_apply, ite_eq_left hc]
-      have : c ∉ K' := by
-        intro hcK
-        have := part_diam hsp₂ hK' k' hk' c hcK
-        have := hO2 c hc k₀ hk₀
-        have := C.d_tri (C.pos k') (C.pos c) (C.pos k₀)
-        have e : (α + 2) * ξ = α * ξ + 2 * ξ := by ring
-        omega
-      rw [ite_eq_right this, zero_add]
-    · rfl
+    have hKch : ¬ C.Neutral Λ (bk K') := fun h => hN' ((hNlink (bk K') hbP K' hK' hbl).1 h)
+    obtain ⟨hO1, hO2, hc₀, hclose, hWH, hWn⟩ := hW (bk K') hbP hKch
+    exact C.mid_charged_step hT hξ hΞ' hΛ hsp₁ hsp₂ hbP hK' hbl (hHl (bk K') hbP K' hK' hbl)
+      hO1 hO2 hc₀ hclose hWH hWn
   -- the sum
   let F : Finset κ → ι → F2 := fun K => if C.Neutral Λ K then C.cr ξ K else W K
   let F' : Finset κ → ι → F2 := fun K => if C.Neutral Λ K then C.cr ξ K else W' K
