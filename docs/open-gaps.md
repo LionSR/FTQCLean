@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 41 of the 280 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 40 of the 275 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -85,10 +85,6 @@ Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
 *open-gap.* Fault tolerance of the printed cat preparation with adjacent equality checks and check bits (arXiv sections 4.6 and 5.1.3): only basis and coherent identities of its parts were found; the final theorems use another verified ancilla
 
 Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
-
-## [agp05_cnot_exrec_order](paper-gaps/agp05_cnot_exrec_order.tex)
-
-*open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
 
 ## [agp05_postselected_preparation](paper-gaps/agp05_postselected_preparation.tex)
 
