@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Surface.Seam.ReadNoise
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise
 
 /- A bridge X from |+⟩ preparation has both endpoints in the target frame.

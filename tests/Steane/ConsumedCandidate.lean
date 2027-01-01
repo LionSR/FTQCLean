@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean
-
+import FTQCLean.FT.Threshold.Steane.Factory.PauliReduction
 /-! # A candidate-changing encoder source and the unconditional one-level law -/
 
 open Finset Matrix ExRecWiring Steane713 Steane713.Ancilla Steane713.Syndrome

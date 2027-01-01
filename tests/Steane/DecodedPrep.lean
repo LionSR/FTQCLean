@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean
-
+import FTQCLean.FT.Threshold.Steane.Preparation.Concatenated
 /-! # Signed preparation, honest exhaustion and a propagated inner fault -/
 
 open Finset Steane713.Ancilla Steane713.Ancilla.FactoryHistory Steane713.Ancilla.Preparation

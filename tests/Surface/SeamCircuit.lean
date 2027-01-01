@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Surface.Seam.SerialExposure
 /-! Physical Pauli propagation and the serial open-seam wait boundary. -/
 
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise

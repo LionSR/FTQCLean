@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Surface.Seam.PatchChannel
 open Matrix Finset LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise
 open LatticeSurgery.Seam.Early
 

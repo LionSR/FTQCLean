@@ -7,6 +7,7 @@ import FTQCLean.FT.ExRec.Hilbert.Correct
 import FTQCLean.FT.ExRec.BadRectangles
 import FTQCLean.FT.Gadget.GenericThreshold
 import Mathlib.Analysis.Matrix.Order
+import QICLean.Channel.KrausMap.KrausFamily
 
 /-!
 # Level reduction in Hilbert space, for circuits with arbitrary gates (Clifford and `T`)
@@ -103,19 +104,19 @@ namespace HilbertStrip
 /-! ### Completely positive maps as finite families of Kraus operators -/
 
 /-- A completely positive map on the space with basis `X`, given by a finite family of Kraus
-operators. -/
-structure KFam (X : Type) where
-  /-- The index type of the Kraus operators. -/
-  idx : Type
-  [instFintype : Fintype idx]
-  /-- The Kraus operators. -/
-  op : idx → Matrix X X ℂ
-
-attribute [instance] KFam.instFintype
+operators — the square case `KrausFamily X X` of `QICLean`'s canonical `KrausFamily`. -/
+abbrev KFam (X : Type) := KrausFamily X X
 
 namespace KFam
 
 variable {X Y : Type}
+
+/-- Constructor alias for `KrausFamily.mk`. -/
+abbrev mk (Index : Type) [Fintype Index] (op : Index → Matrix X X ℂ) : KFam X :=
+  KrausFamily.mk Index op
+
+/-- The index type of a square Kraus family (`KrausFamily.Index`). -/
+abbrev idx (F : KFam X) : Type := F.Index
 
 /-- The map is trace preserving: `∑ K† K = 1`. -/
 def IsTP [Fintype X] [DecidableEq X] (F : KFam X) : Prop :=

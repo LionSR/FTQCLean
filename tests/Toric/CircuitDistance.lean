@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Toric.Circuit.Distance
 open Toric Toric.Extraction Direction Matrix
 
 private def bits (m : ℕ) (i : ℕ) : F2 := if m.testBit i then 1 else 0

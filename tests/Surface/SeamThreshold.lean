@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.FT.Counting.LatticeSurgery.SurfaceSeamThreshold
 /-! Executable boundary checks for the open-seam detector matrix. -/
 
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise

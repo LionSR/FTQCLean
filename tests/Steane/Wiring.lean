@@ -3,8 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean
-
+import FTQCLean.FT.Threshold.Steane.Wiring.ResidentSchedule
+import FTQCLean.FT.Threshold.Steane.Wiring.CNOT
+import FTQCLean.FT.Threshold.Steane.Wiring.Sites
 /-! # Physical fault paths through branching and reconverging Steane gates -/
 
 open Finset ExRecWiring
