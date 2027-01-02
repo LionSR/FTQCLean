@@ -102,7 +102,7 @@ Convention B is the one of the AGP paper and of most circuits; it is now a named
 | `StabFrame` | `Clifford/Frame.lean:253` | 14 | `IsValid.stabCode` (:356) |
 | `StabCode.Frame`, `LogicalFrame` | `Stabilizer/Frame.lean:55`, `Logical.lean:56` | 54 | on `StabCode` |
 | `QuditStabCode`, `FullQuditStabCode` | `Stabilizer/Qudit/Prime.lean:294`, `Qudit/AllPrimes.lean:57` | 35, 2 | `toQuditStabCode`, `ofQuditStabCode`, `toStabCode` (`p = 2`), `ofStabCode` (`AllPrimes.lean:219–290`) |
-| `FieldStabCode`, `EvenFieldStabCode` | `Qudit/PrimePower.lean:184`, `Qudit/EvenField.lean:186` | 42, 30 | **no bridge** to `StabCode` / `QuditStabCode` (only `ofCSS`, `ofIsotropic`) |
+| `FieldStabCode`, `EvenFieldStabCode` | `Qudit/PrimePower.lean:184`, `Qudit/EvenField.lean:186` | 42, 30 | **new** (§6.1): `FieldStabCode.equivQudit` over `ZMod p`, `EvenFieldStabCode.equivStabCode` over `ZMod 2`; none for proper extension fields (only `ofCSS`, `ofIsotropic`) |
 | `SubsystemCode`, `EAQECC`, `QConvCode`, `ColorComplex2D/3D` | `CodeFamilies/Subsystem.lean:101`, `CodeFamilies/EAQECC.lean`, `Convolutional.lean:535`, `TopologicalCodes/ColorCode.lean` | 12, 14, 7 | all bridged (`ofStabCode`, `ofCSS`, `truncated`, `tailBiting`, `toCSSCode`) |
 | `PackedStabilizer` | `Codes/Zoo/PackedStabilizer.lean` | — | `toSymp`, `form_toSymp`, `weight_toSymp` |
 
@@ -116,7 +116,7 @@ file). Bridge `FieldStabCode` at prime order to `QuditStabCode`, and `EvenFieldS
 |---|---|---|---|
 | **`CSSCode ι`** (canonical), `ofCheck`, `ofDualLe`, `ofWeaklySelfDual`, `toStabCode`, `reindex` | `Stabilizer/CSS.lean:70`, `Codes/Quantum/CSSReindex.lean:79` | 742 | — |
 | `DistProblem Con Obs ι` (one sector: `H`, `L`) | `FT/Counting/Peierls.lean:265` | 172 | `CSSCode.xDistProblem`/`zDistProblem` (:1103/1111), `distGE_x/zDistProblem_iff`; `Cert.toDistProblem` |
-| `CodeGrowth.Code` (`HX HZ xL zL`, `orth`) | `FT/Gadget/CodeSurgery/CodeGrowthStep.lean:265` | 5 | one way (`Code.ofCheck`); **no `toCSSCode`** |
+| `CodeGrowth.Code` (`HX HZ xL zL`, `orth`) | `FT/Gadget/CodeSurgery/CodeGrowthStep.lean:265` | 5 | `Code.ofCheck`; **new**: `Code.toCSSCode` (§6.1) |
 | `CNOTCircuit` (`HX HZ xLog zLog`, no orthogonality) | `FT/AlgorithmicFT/CNOT/Layer.lean:243` | 10 | **no bridge** |
 | `SingleShotEngine.Spec` (`HX HZ`) | `FT/Tower/SingleShotEngine/Circuit.lean:282` | — | **no bridge** |
 | `JointCircuit`, `FoldCode` (fold-symmetric `H`, `σ`) | `FT/AlgorithmicFT/Fold/Joint.lean:91`, `JointLayers.lean:385` | 11, 12 | **no bridge** |
@@ -273,7 +273,11 @@ The structures and their current paths are listed in §7 (corrections to the old
 - **Levels.** `LevelReduction`/`LevelReduces` (130/108) are shared. `SimLevel`
   (`FT/ExRec/SimLevel.lean:127`) is the generic level: `ChLevel`, `CMLevel`, `CMLevelV`, `CohLevel`
   are abbreviations of it, `FragLevel` maps to it. Frame-model levels `Level`, `ILevel`, `ULevel`,
-  `JLevel` ×2 each have their own map to `LevelReduction`. Without one: `Lvl`, `LvlT`, `PairTower`,
+  `JLevel` ×2 each have their own map to `LevelReduction`. `Lvl` and `LvlT`
+  (`FT/MeasurementFree/Universal/TwoCode/Tower.lean:47`, `Magic/FragTower.lean:41`) are not levels
+  but the circuits of one level; their levels are `CohLevel` (an abbreviation of `SimLevel`) and
+  `CohLevelF` (an abbreviation of `FragLevel`, which has `toSimLevel`), so they already reach the
+  shared interface. Without a map to `LevelReduction`: `PairTower`,
   `FanInLevels`, `WaitTower`, `LevelLayout`. About 40 recursive `tower : ℕ → …` functions, one per
   circuit type. There is no code-level "concatenated Steane code at level k"; concatenated codes
   are `concatPower` (`Quantum/Code/Concatenation.lean:308`), `concatV`, `concatDist`.
@@ -283,7 +287,7 @@ The structures and their current paths are listed in §7 (corrections to the old
 **Plan.** Keep the canonical interface (`LevelReduction`, `IsLocalStochastic`, `AdvNoise`,
 `SimLevel`). Bridges to add, each small: `IsLocalBounded → IsLocallyBounded` with the constant
 (about 30 lines); `IsLocationStochastic → IsLocalStochastic` (the reverse direction, about 40
-lines); `Lvl`/`LvlT → SimLevel` (medium). Same-name structures (`ACircuit` ×4, `OutCirc` ×2) need
+lines) — both done (§6.1); `Lvl`/`LvlT` need nothing (see above). Same-name structures (`ACircuit` ×4, `OutCirc` ×2) need
 renames, which this pass does not do (§8). A shared location type is not proposed: the location
 types carry different data, and `LevelReduction` is already generic in the location type.
 
@@ -302,7 +306,7 @@ types carry different data, and `LevelReduction` is already generic in the locat
 | decoder | `Decoder P`, `IsSympDecoder`, `QCode.IdealDecoder` | `minWeightSynDecoder`: equivalence; function aliases: leave |
 | circuits | `FlatCircuit`, `TimedCircuit`, `CMCircuit`, frame chain | leave; rename same-name structures (§8) |
 | local stochastic noise | `IsLocalStochastic`, `AdvNoise` | add the missing one-way bridges (§4) |
-| levels | `LevelReduction`, `SimLevel` | `Lvl`, `LvlT`, tower structures: map to `SimLevel` |
+| levels | `LevelReduction`, `SimLevel` | `CohLevel`, `ChLevel`, `CMLevel(V)`: abbreviations (already); `FragLevel`: `toSimLevel` (already); `PairTower`, `FanInLevels`, `WaitTower`, `LevelLayout`: map to `SimLevel` |
 
 ## 6. Done in this pass
 
@@ -319,10 +323,21 @@ case checks are `decide +kernel`.
 | `Stabilizer/SyndromeBridges.lean` (new) | `ClusterChannels.syn_toSymp`, `PauliFrame.syn_eq_stabSyn`, `PauliFrame.syn_toSymp`, `Pauli.sympWord_eq`, `StabCode.sympEquivPi_eq` |
 | migration | `HierarchyTeleportation.pauliSyn` deleted; its three users (`HierarchyTeleportation`, `CliffordMeasurement/CatMeasurement`, `CliffordMeasurement/NonTransversalGadgets`) now use `Pauli.syndrome` (definitionally the same; the statements of `toMatrix_mulVec_mem_eigSpace` and its corollaries now name `Pauli.syndrome`). `HierarchyTeleportation` imports `Stabilizer.Syndrome`. |
 
-No statement of a main theorem changed. No file of the other branch's list was edited.
+### 6.1 Second pass (2 January 2027)
 
-**Left for the merge.** `FTQCLean.lean` is in the other branch's file list, so the five new
-modules are **not yet imported there**; add
+| module | contents |
+|---|---|
+| `FT/Noise/Models/LocalBridges.lean` (new) | `SignedNoise.isLocalBounded_one_iff` (`IsLocalBounded W 1 p ↔ IsLocallyBounded W (fun _ => p)`), `SignedNoise.isLocalBounded_iff_smul` (prefactor `C > 0`), `IsLocallyBounded.isLocalBounded`; `IsLocationStochastic.isLocalStochastic_locSet` (the reverse of `IsLocalStochastic.isLocationStochastic`) |
+| `FT/Gadget/CSSCodeBridges.lean` (new) | `CodeGrowth.Code.toCSSCode` with `xL_mem_C_Z_dual`, `zL_mem_C_X_dual`, `ofCheck_toCSSCode`; `AFT.CNOTCircuit.toCSSCode` and `AFT.FoldCode.toCSSCode` (`X` checks `H ∘ σ`), each with the orthogonality as a hypothesis since the structures do not carry it |
+| `Stabilizer/Qudit/FieldBridges.lean` (new) | `GenPauli.congrPhase` (Pauli groups of equal phase maps); `FieldStabCode.equivQudit : FieldStabCode p (ZMod p) ι ≃ QuditStabCode p ι`; `EvenFieldStabCode.equivStabCode : EvenFieldStabCode (ZMod 2) ι ≃ StabCode ι`, through `trivial_scalar_iff_neg_one_notMem` |
+| migration | `Vasilev.par` deleted, its file uses `F2.parity` (`par_add`, `par_zero` removed; `par_add_par` restated); `GeneralExtra.hammingWeight` deleted, its file uses `hammingNorm`. Direct importers (`PerfectWeights`, `CliffordFrame`, `SpinCode`) build. |
+| bridge lemmas next to the definitions | `DecoherenceFree.bitWeight_eq_hammingNorm`, `wt_eq_hammingNorm` (`FT/Postselection/Repetition/Memory.lean`), `weight_eq_hammingNorm` (`SweepRule/Isotropic/NoThreshold.lean`), `hwt_eq_hammingNorm` (`PhaseCode/Gates.lean`, through `F2.ofBool`), `LitinskiTriorthogonal.weight_eq_hammingNorm` |
+
+No statement of a main theorem changed. No file of the other branch's list or of PR #322 was
+edited.
+
+**Left for the merge.** `FTQCLean.lean` is in the other branch's file list, so the new modules
+are **not imported there on this branch**; add (the last three are from §6.1)
 
 ```
 import FTQCLean.Codes.Quantum.Small.SteaneLabels
@@ -330,6 +345,9 @@ import FTQCLean.FT.Gadget.SteaneLabelBridges
 import FTQCLean.FT.Tower.CSS.Circuits.SteaneLabels
 import FTQCLean.Stabilizer.SyndromeBridges
 import FTQCLean.Symplectic.Pairs
+import FTQCLean.FT.Noise.Models.LocalBridges
+import FTQCLean.FT.Gadget.CSSCodeBridges
+import FTQCLean.Stabilizer.Qudit.FieldBridges
 ```
 
 and run `tools/check_modules.py` when that branch has landed. If the user's draft PR #322 lands
@@ -385,14 +403,19 @@ branch's list. Each needs one coordinated change.
 | `ACircuit` ×4, `OutCirc` ×2, `Schedule` ×7, `Sched` ×4, `MCircuit` ×2, `JGood` ×3, `CPReal` ×2, `HamModel` ×2: disambiguate | 127 (`ACircuit`), 79 (`OutCirc`), … | names collide across namespaces; rename the less used ones |
 | `CSSTower.syn`/`corr`/`par` → definitions through `Hamming743.labelMatrix` and `F2` | 399 (namespace) | keep `Bool` words; the bridges of §6 suffice for now. `FT/Tower` is in the planned scope of PR #322: the user decides |
 | `maskVec` → abbreviation of `vecOfMask` | 13 | |
-| `FieldStabCode`/`EvenFieldStabCode` ↔ `StabCode`/`QuditStabCode` | 42, 30 | a real equivalence, medium |
 | `KFam` → `KrausFamily X X` (old audit §1.4) | 360 on the branch | done in the user's draft PR #322 (`abbrev KFam X := KrausFamily X X`, `KrausFamily.IsProj`); taken as given here |
 | [branch] `CSSTower.SP` → `Symp` via `Symp.equivProd` | branch | after merge |
 
 ## 9. Not done
 
-- No bridge for `FieldStabCode`/`EvenFieldStabCode`, the `HX`/`HZ` structures of §1.3, the local
-  Hamming weights of §3, the amplitude-bound variants of §4, or the 15-qubit Hamming copies.
+- Not bridged: `FieldStabCode` over proper extension fields; `SingleShotEngine.Spec` (no `HX`/`HZ`
+  pair), `CodeDeformation.Stage` (no commutation data), `DoublyEvenCode` (needs the proof that its
+  punctured dual is weakly self-dual), `SlotCode` and the RG codes (single classical codes or one
+  sector); the amplitude bound `Amplitudes` and ABO's signed gauges; the 15-qubit Hamming copies.
+- Local weights and parities left: `TInjection.parity` (other branch's file), `PauliHistory.parity`
+  (stated as `1 ⬝ᵥ x`, its proofs use that form), `PolarBEC.ones`, `TimeOverhead.bit` and
+  `Bonami.wt` (their files do not import `Binary.F2`; adding the import was left to the import-graph
+  work).
 - The usage counts are file counts from `grep`, not import-graph counts.
 - The redundancy script `../QICLean/scripts/redundant.lean` was not run (about 14 GB of memory).
 - The inventory of §1.4–§4 was compiled with search agents and spot-checked, not read
