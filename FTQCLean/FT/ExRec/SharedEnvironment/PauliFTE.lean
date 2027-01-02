@@ -37,6 +37,10 @@ physical systems pass through the \*-decoder unchanged (`Compile.dconj_kronecker
 * `SegLevel.IsFTPauliF`: the same property in the frames of the level, the inputs of a location
   with fresh blocks passing their logical filter; `SegLevel.IsFTPauli.isFTPauliF`: for the
   trivial frame it follows from `SegLevel.IsFTPauli`.
+* `SegLevel.ecMeetsF_of_isFTPauliF`, `SegLevel.chanIdealL_of_isFTPauliF`: the EC and gadget
+  hypotheses of `SegLevel.IsFTEFr`, realization by realization.
+* `SegLevel.isFTEFr_of_isFTPauliF`: **Pauli branches in frames suffice for
+  `SegLevel.IsFTEFr`**, when the locations receiving fresh blocks respect their logical filter.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Corollary 10.2, Theorem 10.3, Definitions 10.5, 10.10–10.18, 14.1,
@@ -477,6 +481,217 @@ theorem IsFTPauli.isFTPauliF (h : H.IsFTPauli t En) : H.IsFTPauliF t En where
     refine ⟨⟨A, ?_⟩, ?_⟩
     · rw [hA, ← mul_kronecker_mul, Matrix.mul_one]
     · rw [Matrix.mul_assoc _ (H.regDec T), hout]
+
+end SegLevel
+
+namespace SegLevel
+
+open Compile
+
+variable {Out : Type} [DecidableEq Out]
+  {n : ℕ} {B Lb M : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
+  {Lk : Type} [Fintype Lk] [DecidableEq Lk]
+  {n' : ℕ} {B' M' : Type} [Fintype B'] [DecidableEq B']
+  {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
+  {C' : CMCircuit n' (B' → F2) M' Out} {blk' : Fin (n' + 2) → Finset B'}
+  {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
+
+variable {Eb : Type} [Fintype Eb] [DecidableEq Eb]
+
+/-- Decoding in the frames `f` before and `f'` after, as a linear map. -/
+noncomputable def dconjFLM (e₀ : W → Eb) (f' f : B → Fr) :
+    Matrix ((B' → F2) × (B' → Eb)) ((B' → F2) × (B' → Eb)) ℂ →ₗ[ℂ]
+      Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ where
+  toFun X := H.dconjF e₀ f' f X
+  map_add' X Y := by simp only [dconjF, Matrix.mul_add, Matrix.add_mul]
+  map_smul' c X := by simp only [dconjF, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
+
+@[simp]
+theorem dconjFLM_apply (e₀ : W → Eb) (f' f : B → Fr)
+    (X : Matrix ((B' → F2) × (B' → Eb)) ((B' → F2) × (B' → Eb)) ℂ) :
+    H.dconjFLM e₀ f' f X = H.dconjF e₀ f' f X :=
+  rfl
+
+/-- The decoded operator in frames of a Pauli branch times an operator on the environments. -/
+theorem dconjF_kronecker_regDecF (e₀ : W → Eb) (f' f : B → Fr)
+    (T : Matrix (B' → F2) (B' → F2) ℂ) (E : Matrix (B' → Eb) (B' → Eb) ℂ) :
+    H.dconjF e₀ f' f (T ⊗ₖ E) =
+      (H.regDecF f' f T ⊗ₖ E).submatrix (dsE H.eb Lb Rb Eb) (dsE H.eb Lb Rb Eb) := by
+  rw [H.dconjF_eq_dconj, ← mul_kronecker_mul, conjTranspose_kronecker, conjTranspose_one,
+    ← mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one, dconj_kronecker, regDecF, gdF, gdF,
+    conjTranspose_mul]
+  simp only [Matrix.mul_assoc]
+
+/-- **A logical filter times the filters of the code with environments**, regrouped through the
+environments of the physical systems. -/
+theorem kronecker_gFilt_envExt_dsE (e₀ : W → Eb) (L : Matrix (B → Lb) (B → Lb) ℂ)
+    (T : Finset B) (ρ : B → ℕ) :
+    L ⊗ₖ (H.code.envExt (W → Eb) e₀).gFilt T ρ =
+      ((L ⊗ₖ H.code.gFilt T ρ) ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix
+        (dsE H.eb Lb Rb Eb) (dsE H.eb Lb Rb Eb) := by
+  have h1 : L ⊗ₖ (1 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ) =
+      ((L ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ)) ⊗ₖ
+        (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix (dsE H.eb Lb Rb Eb) (dsE H.eb Lb Rb Eb) := by
+    rw [kronecker_assoc_dsE, one_kronecker_one, submatrix_one_equiv]
+  calc L ⊗ₖ (H.code.envExt (W → Eb) e₀).gFilt T ρ
+      = (L ⊗ₖ (1 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ)) *
+          ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ (H.code.envExt (W → Eb) e₀).gFilt T ρ) := by
+        rw [← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+    _ = _ := by
+      rw [h1, one_kronecker_gFilt_envExt_dsE H.code H.eb e₀ T ρ, submatrix_mul_equiv,
+        ← mul_kronecker_mul,
+        ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one]
+
+variable {H} {En : Finset B} {t : ℕ} {F' : Finset (Fin (n' + 2))}
+
+/-- The path operators of a realization of the class are the path operators of the underlying
+realization, with the same outcomes, decoded in the frames before and after them. -/
+theorem exists_dPath_eq (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb)
+    (l : List (Fin (n' + 2))) (m : M') (p : r.toViewRealization.PIdx l) :
+    ∃ p' : r.val.PIdx l, H.dPath r.toViewRealization e₀ l m p =
+        H.dconjFLM e₀ (H.fr (C'.runMem l m (r.val.pOut l m p'))) (H.fr m) (r.val.pOp l m p') ∧
+      r.toViewRealization.pOut l m p = r.val.pOut l m p' := by
+  obtain ⟨p', hp, hpo⟩ := r.val.exists_pIdx_ofMeets r.property l m p
+  refine ⟨p', ?_, hpo⟩
+  rw [dconjFLM_apply, dPath, CMCircuit.ViewRealization.pNxt]
+  exact congrArg₂ (fun o X => H.dconjF e₀ (H.fr (C'.runMem l m o)) (H.fr m) X) hpo hp
+
+/-- **The EC hypothesis of `SegLevel.IsFTEFr` from the Pauli branches in frames** (Corollary 10.2,
+Theorem 10.3, Definitions 10.17, 10.18, Section 12.5.2). -/
+theorem ecMeetsF_of_isFTPauliF (hgate : C'.GateLocal fun x => blk' x \ H.envSys En)
+    (h : H.IsFTPauliF t En) (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb)
+    (k : Lk) (hk : Λ.lblk k ∉ En) : H.ECMeetsF r.toViewLocalRealization e₀ t k := by
+  have hr := r.meets_regCondM
+  have hg : C'.GateLocalM fun x (_ : M') => blk' x \ H.envSys En := fun x _ o => hgate x _ o
+  intro m p
+  obtain ⟨p', hp, hpo⟩ := exists_dPath_eq r e₀ (ecList H.e k) m p
+  change H.dPath r.toViewRealization e₀ (ecList H.e k) m p = _ at hp
+  rw [show H.dPath r.toViewLocalRealization.toViewRealization e₀ (ecList H.e k) m p =
+    H.dPath r.toViewRealization e₀ (ecList H.e k) m p from rfl, hp]
+  refine ⟨fun hs => ?_, fun r₀ hr₀ => ?_⟩
+  · set Pf := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
+      ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k))) with hPf
+    have h0 := r.val.pOp_mem_of_branch hr hg (fun _ _ _ hX => PauliLift.mem_span_pauliMats hX)
+      (m := m) (fun o => LinearMap.ker ((LinearMap.mulLeft ℂ Pf - LinearMap.id).comp
+        (H.dconjFLM e₀ (H.fr (C'.runMem (ecList H.e k) m o)) (H.fr m)))) LinearMap.id
+      (fun o T hT E => ?_) p'
+    · simpa [sub_eq_zero] using h0
+    · simp only [LinearMap.id_apply, LinearMap.mem_ker, LinearMap.comp_apply,
+        LinearMap.sub_apply, LinearMap.mulLeft_apply, dconjFLM_apply]
+      rw [dconjF_kronecker_regDecF, hPf, one_kronecker_place1_envExt_dsE H.code H.eb e₀,
+        submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.one_mul]
+      exact sub_eq_zero.2 (congrArg (fun X => (X ⊗ₖ E).submatrix (dsE H.eb Lb Rb Eb)
+        (dsE H.eb Lb Rb Eb)) ((h.ec F' k hk m o T hT).1 hs))
+  · set Pin := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
+      ((H.code.envExt (W → Eb) e₀).filt r₀) with hPin
+    refine r.val.pOp_mem_of_branch hr hg (fun _ _ _ hX => PauliLift.mem_span_pauliMats hX)
+      (m := m) (fun o => PauliLift.kronForm ((LinearMap.mulRight ℂ Pin).comp
+        (H.dconjFLM e₀ (H.fr (C'.runMem (ecList H.e k) m o)) (H.fr m))) 1) LinearMap.id
+      (fun o T hT E => ?_) p'
+    obtain ⟨A, hA⟩ := (h.ec F' k hk m o T hT).2 r₀ hr₀
+    refine ⟨(A ⊗ₖ E).submatrix (synE H.eb Rb Eb) (synE H.eb Rb Eb), ?_⟩
+    simp only [LinearMap.id_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
+      dconjFLM_apply]
+    rw [dconjF_kronecker_regDecF, hPin, one_kronecker_place1_envExt_dsE H.code H.eb e₀,
+      submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.mul_one]
+    exact (congrArg (fun X => (X ⊗ₖ E).submatrix (dsE H.eb Lb Rb Eb) (dsE H.eb Lb Rb Eb))
+      hA).trans (kronecker_assoc_dsE _ _ _ _)
+
+open scoped Classical in
+/-- **The gadget hypothesis of `SegLevel.IsFTEFr` from the Pauli branches in frames**
+(Corollary 10.2, Theorem 10.3, Definitions 10.10–10.16, Section 12.5.2): in every realization of
+the class, the gadget of `j` acts as an ideal location on the inputs passing the logical filter of
+its fresh blocks and the filters of its blocks outside `En`, provided the locations receiving
+fresh blocks respect their logical filter (`SegLevel.FreshOK`). -/
+theorem chanIdealL_of_isFTPauliF (hgate : C'.GateLocal fun x => blk' x \ H.envSys En)
+    (hfr : H.FreshOK) (h : H.IsFTPauliF t En) (r : C'.EnvRealization blk' (H.envSys En) Eb F')
+    (e₀ : W → Eb) (j : Fin (n + 2)) (m : M') (ρ : B → ℕ)
+    (hρ : ∀ b ∈ Λ.blk j, Λ.Fresh j b → ρ b = 0)
+    (hs : ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t) :
+    ChanIdealL C Λ j (H.mdec m) (H.inF j)
+      ((H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j \ En) ρ)
+      ((H.code.envExt (W → Eb) e₀).gFilt (Λ.outBlk j \ En)
+        fun _ => ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j))
+      (fun p => H.dPath r.toViewRealization e₀ (gadList H.e j) m p)
+      (fun p => r.toViewRealization.pOut (gadList H.e j) m p) (H.dlabF j (H.fr m)) := by
+  have hr := r.meets_regCondM
+  have hg : C'.GateLocalM fun x (_ : M') => blk' x \ H.envSys En := fun x _ o => hgate x _ o
+  set Φ := H.code.envExt (W → Eb) e₀
+  set N := ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j)
+  set Pi := H.inF j ⊗ₖ Φ.gFilt (Λ.blk j \ En) ρ
+  set Po := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Φ.gFilt (Λ.outBlk j \ En) fun _ => N
+  have hPi : Pi = ((H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ) ⊗ₖ
+      (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix (dsE H.eb Lb Rb Eb) (dsE H.eb Lb Rb Eb) :=
+    H.kronecker_gFilt_envExt_dsE e₀ _ _ _
+  have hPo : Po = (((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ H.code.gFilt (Λ.outBlk j \ En)
+      fun _ => N) ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix (dsE H.eb Lb Rb Eb)
+        (dsE H.eb Lb Rb Eb) :=
+    one_kronecker_gFilt_envExt_dsE H.code H.eb e₀ _ _
+  have hA : ∀ p : r.toViewRealization.PIdx (gadList H.e j), ∃ A,
+      H.dPath r.toViewRealization e₀ (gadList H.e j) m p * Pi =
+        (C.gate j (H.mdec m) (H.dlabF j (H.fr m) (r.toViewRealization.pOut (gadList H.e j) m p)) *
+          H.inF j) ⊗ₖ A := by
+    intro p
+    obtain ⟨p', hp, hpo⟩ := exists_dPath_eq r e₀ (gadList H.e j) m p
+    rw [hp, hpo]
+    refine r.val.pOp_mem_of_branch hr hg (fun _ _ _ hX => PauliLift.mem_span_pauliMats hX)
+      (m := m) (fun o => PauliLift.kronForm ((LinearMap.mulRight ℂ Pi).comp
+        (H.dconjFLM e₀ (H.fr (C'.runMem (gadList H.e j) m o)) (H.fr m)))
+          (C.gate j (H.mdec m) (H.dlabF j (H.fr m) o) * H.inF j)) LinearMap.id
+      (fun o T hT E => ?_) p'
+    obtain ⟨A, hA⟩ := (h.gad F' j m ρ hρ hs o T hT).1
+    refine ⟨(A ⊗ₖ E).submatrix (synE H.eb Rb Eb) (synE H.eb Rb Eb), ?_⟩
+    simp only [LinearMap.id_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
+      dconjFLM_apply]
+    rw [dconjF_kronecker_regDecF, hPi, submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.mul_one]
+    exact (congrArg (fun X => (X ⊗ₖ E).submatrix (dsE H.eb Lb Rb Eb) (dsE H.eb Lb Rb Eb))
+      hA).trans (kronecker_assoc_dsE _ _ _ _)
+  choose A hA using hA
+  refine chanIdealL_of_kraus H.gateLocal (H.inF_isHermitian j) (H.inF_mul_self j)
+    (H.isSupportedOn_inF j) (Φ.gFilt_isHermitian _ _) (Φ.gFilt_mul_self _ _)
+    ((Matrix.isSupportedOn_piKron_ite (Λ.blk j \ En) fun b => Φ.filt (ρ b)).mono
+      Finset.sdiff_subset) ?_ (fun p => H.isBlockLocal_dPath r.toViewLocalRealization e₀
+        (gadList H.e j) (fun x hx => H.fb_rectList_subset ∅ j x
+          (List.mem_append_left _ (List.mem_append_right _ hx))) m p) A hA (fun p => ?_) ?_
+  · simp only [dPath, dconjF_conjTranspose, dconjF_mul]
+    rw [← dconjF_sum, CMCircuit.ViewRealization.sum_pOp_conjTranspose_mul, dconjF_one]
+  · obtain ⟨p', hp, -⟩ := exists_dPath_eq r e₀ (gadList H.e j) m p
+    rw [hp]
+    have h0 := r.val.pOp_mem_of_branch hr hg (fun _ _ _ hX => PauliLift.mem_span_pauliMats hX)
+      (m := m) (fun o => LinearMap.ker ((LinearMap.mulLeft ℂ Po - LinearMap.id).comp
+        ((LinearMap.mulRight ℂ Pi).comp
+          (H.dconjFLM e₀ (H.fr (C'.runMem (gadList H.e j) m o)) (H.fr m))))) LinearMap.id
+      (fun o T hT E => ?_) p'
+    · simpa [sub_eq_zero] using h0
+    · simp only [LinearMap.id_apply, LinearMap.mem_ker, LinearMap.comp_apply,
+        LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply, dconjFLM_apply]
+      rw [dconjF_kronecker_regDecF, hPi, hPo, submatrix_mul_equiv, ← mul_kronecker_mul,
+        Matrix.mul_one, submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.one_mul]
+      exact sub_eq_zero.2 (congrArg (fun X => (X ⊗ₖ E).submatrix (dsE H.eb Lb Rb Eb)
+        (dsE H.eb Lb Rb Eb)) (h.gad F' j m ρ hρ hs o T hT).2)
+  · rcases hfr j (H.mdec m) with hc | ⟨hP, -⟩
+    · exact Or.inl hc
+    by_cases hc : ∀ a, Commute (H.inF j) ((C.gate j (H.mdec m) a)ᴴ * C.gate j (H.mdec m) a)
+    · exact Or.inl hc
+    refine Or.inr ⟨hP, fun d₂ hd₂ => ?_⟩
+    rcases hfr j d₂ with hc' | ⟨-, hu⟩
+    · rw [hd₂] at hc'
+      exact absurd hc' hc
+    · exact hu
+
+/-- **Pauli branches in frames suffice for the hypothesis of Theorem 14.6 with frames and
+environment blocks** (Gottesman, Corollary 10.2 and Theorem 10.3 with Definitions 10.5,
+10.10–10.18, 14.1 and Section 12.5.2): if the ideal instruments of the compiled circuit do not act
+on the physical systems of the environment blocks, the locations receiving fresh blocks respect
+their logical filter (`SegLevel.FreshOK`) and the gadgets are fault tolerant on their Pauli
+branches in the frames of the level (`SegLevel.IsFTPauliF`), they are fault tolerant in these
+frames inside every realization of the class (`SegLevel.IsFTEFr`). -/
+theorem isFTEFr_of_isFTPauliF (hgate : C'.GateLocal fun x => blk' x \ H.envSys En)
+    (hfr : H.FreshOK) (h : H.IsFTPauliF t En) : H.IsFTEFr t En where
+  ec r e₀ k hk := ecMeetsF_of_isFTPauliF hgate h r e₀ k hk
+  gad r e₀ j m ρ hρ _ hs := chanIdealL_of_isFTPauliF hgate hfr h r e₀ j m ρ hρ hs
 
 end SegLevel
 

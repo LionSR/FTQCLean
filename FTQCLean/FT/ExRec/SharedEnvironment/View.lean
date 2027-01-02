@@ -25,6 +25,8 @@ these blocks.
 * `CMCircuit.EnvRealization.regOff_pOp`: the Kraus operators of the paths of a realization of
   the class.
 * `Compile.regOff_dconj`: decoding keeps the registers of the environment blocks alone.
+* `Compile.regOff_frK`, `SegLevel.regOff_dconjF`: with the frame registers, and decoding in
+  frames that are the default ones on the environment blocks.
 * `SegLevel.rectOp_regOff`: the decoded rectangles.
 * `CMCircuit.DecWitness.exists_envView` (Lemma 14.5 into the class).
 
@@ -197,6 +199,20 @@ theorem regOff_dconj {X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × 
   rw [EnvSlice.esl_mul_kron_one, EnvSlice.esl_kron_one_mul]
   rfl
 
+omit [Fintype B'] [DecidableEq B'] [Fintype W] [DecidableEq W] [Fintype Lb] [DecidableEq Lb]
+  [Fintype Lb'] [DecidableEq Lb'] in
+/-- **Moving the frame registers along with an operator keeps the registers of the environment
+blocks alone**: if `Y` leaves the logical registers of the blocks of `T` alone, so does `Y`
+acting on the registers and `Φ` on the frame registers. -/
+theorem regOff_frK {R Fr : Type} {Y : Matrix ((B → Lb) × (B → R)) ((B → Lb) × (B → R)) ℂ}
+    {T : Finset B} (hY : RegOff Y T) (Φ : Matrix (B → Fr) (B → Fr) ℂ) : RegOff (frK Y Φ) T := by
+  intro ε ε'
+  refine ((hY (fun b => (ε b).1) fun b => (ε' b).1).smul
+    (Φ (fun b => (ε b).2) fun b => (ε' b).2)).of_eq ?_
+  funext σ τ
+  rw [frK_apply]
+  exact mul_comm _ _
+
 end Compile
 
 namespace SegLevel
@@ -209,18 +225,40 @@ variable {Out : Type} [DecidableEq Out]
   {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
   {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
   {En : Finset B} {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
 
+omit [DecidableEq M] in
+/-- **Decoding in frames keeps the registers of the environment blocks alone**, the frames of
+these blocks being the default ones before and after. -/
+theorem regOff_dconjF (e₀ : W → Eb) {f' f : B → Fr} {T : Finset B}
+    (hf' : ∀ b ∈ T, f' b = default) (hf : ∀ b ∈ T, f b = default)
+    {X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ}
+    (hX : RegOff X (univ.filter fun p => (H.eb p).1 ∈ T)) : RegOff (H.dconjF e₀ f' f X) T := by
+  have hsub : (univ.filter fun p => (H.eb p).1 ∈ Tᶜ) ⊆ (univ.filter fun p => (H.eb p).1 ∈ T)ᶜ :=
+    fun p hp => by simpa using hp
+  rw [H.dconjF_eq_dconj]
+  refine regOff_dconj H.code H.eb e₀ ((RegOff.mul ?_ hX).mul ?_)
+  · exact regOff_kronecker ((H.isSupportedOn_frameOp (T := Tᶜ)
+      fun b hb => hf' b (by simpa using hb)).mono hsub) _
+  · rw [conjTranspose_kronecker, conjTranspose_one, frameOp, blkOp_conjTranspose]
+    exact regOff_kronecker ((isSupportedOn_blkOp H.eb (T := Tᶜ) fun b hb => by
+      rw [hf b (by simpa using hb), H.frU_default, conjTranspose_one]).mono hsub) _
+
 /-- **The decoded rectangles of a realization of the class leave the logical registers of the
-environment blocks alone.** -/
-theorem rectOp_regOff (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb)
-    (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) (d : M)
-    (q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
+environment blocks alone**, the frames of these blocks staying the default ones. -/
+theorem rectOp_regOff (hlay : H.IsEnvLayout En) (r : C'.EnvRealization blk' (H.envSys En) Eb F')
+    (e₀ : W → Eb) (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) (d : M)
+    (q : M × (B → Fr) × r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
     RegOff (H.rectOp r.toViewLocalRealization e₀ Bd j d q) En := by
+  have hfr : ∀ m : M', ∀ b ∈ En, frOn (Λ.blk j) (H.fr m) b = default := fun m b hb => by
+    by_cases hbj : b ∈ Λ.blk j
+    · rw [frOn_of_mem _ hbj, hlay.fr_off m b hb]
+    · exact frOn_of_notMem _ hbj
   unfold rectOp
   split_ifs
-  · exact regOff_dconj H.code H.eb e₀ (r.regOff_pOp _ _ _)
+  · exact regOff_frK (H.regOff_dconjF e₀ (hfr _) (hfr _) (r.regOff_pOp _ _ _)) _
   · exact regOff_zero _
 
 end SegLevel

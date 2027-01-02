@@ -39,7 +39,8 @@ variable {Out : Type} [DecidableEq Out]
   {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
   {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
   (X : Type) [Fintype X] [DecidableEq X] (φ : (X → Lb) → ℂ) (hφ : star φ ⬝ᵥ φ = 1)
   (T : Finset (Fin (n + 2)))
 
@@ -47,11 +48,12 @@ variable {Out : Type} [DecidableEq Out]
 environment of Definition 14.1 as environment blocks): the circuit `C` with the idle blocks
 `X` in the state `φ`, reached by the locations of `T`, is simulated by the compiled circuit
 with the physical systems `X × W` of the environment blocks in the encoded state, reached by
-the locations of the gadgets of the locations of `T`. The gadgets, the EC gadgets, the memory
-and the code are those of the level. -/
+the locations of the gadgets of the locations of `T`. The gadgets, the EC gadgets, the memory,
+the frames and the code are those of the level; the environment blocks are in the default frame
+and their input passes no projection. -/
 noncomputable def addEnv :
     SegLevel (C.addEnv X φ hφ) (Λ.addEnv X T) (H.envC' X φ hφ)
-      (envBlk (X × W) blk' (gadT H.e T)) W Le Lg Rb where
+      (envBlk (X × W) blk' (gadT H.e T)) W Le Lg Rb Fr where
   eb := H.envEb X
   e := H.envE X T
   seg_mono := H.envE_seg_mono
@@ -67,6 +69,16 @@ noncomputable def addEnv :
   dlab := H.envDlab X φ hφ T
   mem_comm := H.env_mem_comm
   ec_mdec := H.env_ec_mdec
+  fr := H.envFr X
+  fr_m0 := H.envFr_m0
+  fr_local := H.envFr_local
+  fr_upd := H.envFr_upd
+  frU := H.frU
+  frU_mem := H.frU_mem
+  frU_default := H.frU_default
+  dlabF := H.envDlabF X φ hφ T
+  dlabF_local j f₁ f₂ o := H.envDlabF_local j f₁ f₂ o
+  dlab_eq := H.envDlabF_default
   gad_upd := H.env_gad_upd
   rect_gate := H.env_rect_gate
   code := H.code
@@ -75,9 +87,20 @@ noncomputable def addEnv :
   syn0_trace := H.envSyn0_trace
   syn0_filt := H.envSyn0_filt
   input_eq := H.env_input_eq
+  inP := H.envInP X
+  inP_herm b := by
+    rcases b with b | x
+    · exact H.inP_herm b
+    · exact Matrix.isHermitian_one
+  inP_idem b := by
+    rcases b with b | x
+    · exact H.inP_idem b
+    · exact Matrix.mul_one 1
+  inP_in := H.envInP_in
   rd d σ := H.rd d (σ ∘ Sum.inl)
   read_eq m σ := H.read_eq m (σ ∘ Sum.inl)
   read_dec := H.env_read_dec
+  read_frame := H.env_read_frame
   gateLocal := gateLocal_addEnv_envBlk H.gateLocal T
   fed := Λ.addEnv_fedOrFresh H.fed
 
@@ -99,6 +122,10 @@ theorem isEnvLayout_addEnv :
     · simp
     · exact absurd h H.not_isEC_envE_inr
   gate_off := gateLocal_addEnv_sdiff H.gateLocal T
+  fr_off := by
+    rintro m (b | x) hb
+    · simp at hb
+    · rfl
 
 end SegLevel
 

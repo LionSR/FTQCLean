@@ -7,19 +7,20 @@ import FTQCLean.FT.Generic.Compiled.CompileBase
 import FTQCLean.FT.ExRec.Hilbert.Memory.Sim
 
 /-!
-# A level compiled from gadgets: the decoded rectangles
+# A level compiled from gadgets: the \*-decoder with environments
 
-The rectangles of a realization of a compiled level, conjugated by the \*-decoder of all the
-blocks with the environments of a block in its syndrome register, are decoded rectangles of the
-simulated circuit in the sense of `CMCircuit.DecRect` (Gottesman, Lemma 14.5 in the coordinates
-of Section 14.4.2).
+The rectangles of a realization of a compiled level are decoded by conjugation with the
+\*-decoder of all the blocks, the environments of a block carried in its syndrome register
+(Gottesman, Lemma 14.5 in the coordinates of Section 14.4.2). This file gives the \*-decoder,
+its unitarity and locality, and the decoded initial state.
 
 ## Main definitions
 
 * `SegLevel.canon`: a memory of the compiled circuit decoding to a given memory.
-* `SegLevel.rectOp`, `SegLevel.rectLab`, `SegLevel.decRect`: the decoded rectangles of a
-  realization for a truncation.
 * `SegLevel.env0`: the initial state of the syndrome registers.
+
+The decoded rectangles themselves, which also carry the frames of the blocks, are in
+`FTQCLean.FT.Generic.Compiled.CompileFrame`.
 
 ## Main statements
 
@@ -152,39 +153,6 @@ end Compile
 
 open Compile
 
-section Paths
-
-variable {n : ℕ} {M Out R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))}
-
-/-- **The paths through a list of locations are trace preserving.** -/
-private theorem sum_pOp_conjTranspose_mul_pOp {L : Type} [Fintype L] [DecidableEq L]
-    {C : CMCircuit n L M Out} (r : C.ViewRealization R F) :
-    ∀ (l : List (Fin (n + 2))) (m : M), ∑ p : r.PIdx l, (r.pOp l m p)ᴴ * r.pOp l m p = 1
-  | [], _ => by
-    change ∑ _p : Unit, (1 : Matrix (L × R) (L × R) ℂ)ᴴ * 1 = 1
-    simp
-  | x :: l, m => by
-    change ∑ p : r.I x × r.PIdx l, (r.pOp l _ p.2 * r.op x (C.gate x m) p.1)ᴴ *
-      (r.pOp l _ p.2 * r.op x (C.gate x m) p.1) = 1
-    rw [Fintype.sum_prod_type, ← r.tp x m]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    simp only [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_sum]
-    simp only [← Matrix.mul_assoc, ← Matrix.sum_mul]
-    rw [sum_pOp_conjTranspose_mul_pOp r l, Matrix.mul_one]
-
-/-- **A path through locations acting on the blocks of `T` acts on these blocks** and their
-environments. -/
-private theorem isBlockLocal_pOp_of_subset {B Lb Eb : Type} [Fintype B] [DecidableEq B]
-    [Fintype Lb] [DecidableEq Lb] [Fintype Eb] [DecidableEq Eb] {C : CMCircuit n (B → Lb) M Out}
-    {blk : Fin (n + 2) → Finset B} (r : C.ViewLocalRealization blk Eb F) {T : Finset B} :
-    ∀ l : List (Fin (n + 2)), (∀ x ∈ l, blk x ⊆ T) → ∀ (m : M) (p : r.toViewRealization.PIdx l),
-      IsBlockLocal (r.toViewRealization.pOp l m p) T
-  | [], _, _, _ => MemTower.isBlockLocal_one' T
-  | x :: l, h, m, p =>
-    (isBlockLocal_pOp_of_subset r l (fun y hy => h y (List.mem_cons_of_mem x hy)) _ p.2).mul
-      (Matrix.IsSupportedOn.mono (r.loc_local x m p.1) (h x List.mem_cons_self))
-
-end Paths
 
 namespace SegLevel
 
@@ -195,9 +163,10 @@ variable {Out : Type} [DecidableEq Out]
   {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
   {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
-  (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (Bd : Finset (Fin (n + 2)))
+  (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb)
 
 /-- A memory of the compiled circuit decoding to the memory `d`. -/
 noncomputable def canon (d : M) : M' :=
@@ -274,80 +243,6 @@ theorem place1_filt_mul_env0 (b : B) :
     rfl
   rw [h1, env0, submatrix_mul_equiv, ← mul_kronecker_mul, H.syn0_filt, Matrix.one_mul]
 
-section Rect
-
-variable [DecidableEq M]
-
-/-- **The Kraus operators of the decoded rectangle of `j`**, indexed by a memory of `C` and a
-path through the rectangle: for the memory `d`, the decoded paths from the memory of the compiled
-circuit chosen for the instrument that `d` selects at `j`. -/
-noncomputable def rectOp (j : Fin (n + 2)) (d : M)
-    (q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
-    Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=
-  if q.1 = C.rep j (C.gate j d) then
-    dconj H.code H.eb e₀
-      (r.toViewRealization.pOp (rectList H.e Λ Bd j) (H.canon q.1) q.2)
-  else 0
-
-/-- **The outcome reported by a Kraus operator of the decoded rectangle of `j`**: the decoded
-outcome of its gadget. -/
-noncomputable def rectLab (j : Fin (n + 2))
-    (q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j)) : C.O j :=
-  H.dlab j (CMCircuit.OPath.right C' (l₁ := movedList H.e Λ Bd j)
-    (CMCircuit.OPath.left C' (l₂ := keptList H.e Λ Bd j)
-      (r.toViewRealization.pOut (rectList H.e Λ Bd j) (H.canon q.1) q.2)))
-
-/-- The decoded rectangles are trace preserving. -/
-theorem rectOp_tp [Fintype M] (j : Fin (n + 2)) (d : M) :
-    ∑ q, (H.rectOp r e₀ Bd j d q)ᴴ * H.rectOp r e₀ Bd j d q = 1 := by
-  have hd : ∀ X, (dconj H.code H.eb e₀ X)ᴴ * dconj H.code H.eb e₀ X =
-      dconj H.code H.eb e₀ (Xᴴ * X) := fun X => by
-    have hc : (dconj H.code H.eb e₀ X)ᴴ = dconj H.code H.eb e₀ Xᴴ := by
-      simp only [dconj, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
-    rw [hc, dconj_mul]
-  rw [Fintype.sum_prod_type, Finset.sum_eq_single (C.rep j (C.gate j d))
-    (fun m _ hm => by simp [rectOp, hm]) (fun h => absurd (Finset.mem_univ _) h)]
-  simp only [rectOp, ite_true, hd]
-  simp only [dconj, ← Matrix.sum_mul, ← Matrix.mul_sum]
-  rw [sum_pOp_conjTranspose_mul_pOp, Matrix.mul_one, wd_mul_conjTranspose]
-
-/-- The decoded rectangle of `j` acts on the blocks of `j` and their syndrome registers. -/
-theorem rectOp_local (j : Fin (n + 2)) (d : M)
-    (q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
-    IsBlockLocal (H.rectOp r e₀ Bd j d q) (Λ.blk j) := by
-  have hfb : ∀ x ∈ rectList H.e Λ Bd j, H.fb x ⊆ Λ.blk j := by
-    intro x hx
-    simp only [rectList, movedList, gadList, keptList, List.mem_append, List.mem_filter,
-      decide_eq_true_eq, List.mem_finRange, true_and] at hx
-    rcases hx with (⟨_, k, hk, rfl⟩ | hg) | ⟨k, hk, rfl, _⟩
-    · rw [H.fb_ec x k hk, Finset.singleton_subset_iff]
-      exact Λ.lblk_cons k
-    · exact H.fb_gad x j hg
-    · rw [H.fb_ec x k hk, Finset.singleton_subset_iff]
-      exact Λ.lblk_prod k
-  unfold rectOp
-  split_ifs
-  · refine isBlockLocal_dconj H.code H.eb e₀
-      (T' := Finset.univ.filter fun p => (H.eb p).1 ∈ Λ.blk j)
-      (fun p hp => (Finset.mem_filter.1 hp).2) ?_
-    refine isBlockLocal_pOp_of_subset r _ (fun x hx p hp => ?_) _ _
-    exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hfb x hx (H.blk_sub x p hp)⟩
-  · exact ⟨fun _ _ _ => rfl, fun _ _ _ _ _ _ _ _ => rfl⟩
-
-/-- **The decoded rectangles of a realization of a compiled level** for the truncation `Bd`
-(Gottesman, Definitions 14.2, 14.3 and Lemma 14.5 in decoded coordinates). -/
-noncomputable def decRect [Fintype M] : C.DecRect Λ.blk (Rb × (W → Eb)) where
-  P j := M × r.toViewRealization.PIdx (rectList H.e Λ Bd j)
-  op := H.rectOp r e₀ Bd
-  lab := H.rectLab r Bd
-  tp := H.rectOp_tp r e₀ Bd
-  congr j m m' h := by
-    funext q
-    unfold rectOp
-    rw [h]
-  loc_local := H.rectOp_local r e₀ Bd
-
-end Rect
 
 end SegLevel
 

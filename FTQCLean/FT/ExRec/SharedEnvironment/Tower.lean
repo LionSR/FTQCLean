@@ -27,8 +27,9 @@ any level.
 
 ## Main definitions and statements
 
-* `toleratesRate_envTower`: a tower of levels with environment blocks, fault tolerant inside
-  the realizations of the class, tolerates every rate below the threshold of eq. (14.61).
+* `toleratesRate_envTowerFr`: a tower of levels with environment blocks and frames, fault
+  tolerant in their frames inside the realizations of the class, tolerates every rate below the
+  threshold of eq. (14.61); `toleratesRate_envTower`: the same without frames.
 * `Kit.ESpec`, `Kit.ESpec.noisy`: the circuits over an alphabet with environment blocks, and their
   noise.
 * `Kit.eft`, `Kit.elevel`, `Kit.envLvl`: the simulation by a kit between two alphabets, and the
@@ -99,6 +100,44 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : ℕ → ℕ}
   [∀ k, Fintype (W k)] [∀ k, DecidableEq (W k)] [∀ k, Fintype (Rb k)] [∀ k, DecidableEq (Rb k)]
   [∀ k, Nonempty (B (k + 1))]
 
+/-- **Theorem 14.7 for towers with environment blocks and frames** (Gottesman, Theorem 14.7,
+p. 273, with Theorem 14.6 for an environment shared by the gadgets). Let `C k` be circuits laid
+out in blocks `Λ k`, each `C (k + 1)` compiled from `C k` by gadgets (`SegLevel`) with frames,
+with environment blocks `En k` whose physical systems are the environment blocks of the next
+level, the gadgets being fault tolerant in the frames of the level (`SegLevel.IsFTEFr`) for a
+code correcting `t ≥ 1` errors inside the realizations that reach the environment blocks
+through their environments only. If the exRec of every location of
+every level contains at most `A` locations of the compiled circuit, the tower tolerates, for
+the noise with block-local faults reaching the environment blocks through their environments
+only, every rate below the threshold of eq. (14.61) for the numbers `A.choose r`. -/
+theorem toleratesRate_envTowerFr {Fr : ℕ → Type} [∀ k, Fintype (Fr k)]
+    [∀ k, DecidableEq (Fr k)] [∀ k, Inhabited (Fr k)]
+    (C : ∀ k, CMCircuit (n k) (B k → Lb k) (M k) Out)
+    (Λ : ∀ k, Layout (n k) (B k) (Lk k)) (En : ∀ k, Finset (B k))
+    (H : ∀ k, SegLevel (C k) (Λ k) (C (k + 1)) (Λ (k + 1)).blk (W k) (Le k) (Lg k) (Rb k)
+      (Fr k))
+    (hEn : ∀ k, (H k).envSys (En k) = En (k + 1)) {t : ℕ} (ht : 1 ≤ t)
+    (hft : ∀ k, (H k).IsFTEFr t (En k)) (hlay : ∀ k, (H k).IsEnvLayout (En k)) {A : ℕ}
+    (hA : ∀ k j, #(univ.filter fun x =>
+      (Λ k).W.inExRec (Le := Le k) (Lg := fun _ => Lg k) j (fun _ => false) ((H k).e x) = true)
+        ≤ A)
+    (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < MalignantEnumerator.fixedThreshold (fun r => (A.choose r : ℝ)) t A) :
+    ToleratesRate I (fun k => (C k).noisyEnvAny (Λ k).blk (En k)) p := by
+  have hc : ∀ k, (H k).ECorrectBy (En k) t := fun k => (H k).eCorrectByFr (hft k) (hlay k)
+  have hmal : ∀ k j, ∀ S ∈ (H k).decSim.pre ((H k).eMinMal (En k) t j), t + 1 ≤ #S :=
+    fun k j S hS => by
+      simpa using SegLevel.lt_card_of_mem_eMinMal (hc k) ((H k).decSim.mem_pre.mp hS)
+  refine MalignantEnumerator.toleratesRate_of_nonneg_of_lt_fixedThreshold _
+    (fun k => ((H k).envLevelReduction (hlay k) (hc k)).ofEqLeft
+      (congrArg (fun E => (C (k + 1)).noisyEnvAny (Λ (k + 1)).blk E) (hEn k)))
+    (fun (_ : Unit) r => (A.choose r : ℝ)) (fun _ _ => Nat.cast_nonneg _) ht hmal
+    (fun k j => ⟨(), fun q hq => ?_⟩) hp0 fun _ => hp
+  refine MalignantEnumerator.sum_pow_card_le_poly_choose (hA k j)
+    (fun S hS => ⟨fun x hx => ?_, hmal k j S hS⟩) hq
+  exact mem_filter.mpr ⟨mem_univ x, (Λ k).W.mem_exRec.mp
+    ((SegLevel.mem_eMinMal.mp ((H k).decSim.mem_pre.mp hS)).1 (mem_map_of_mem _ hx))⟩
+
 /-- **Theorem 14.7 for towers with environment blocks** (Gottesman, Theorem 14.7, p. 273, with
 Theorem 14.6 for an environment shared by the gadgets). Let `C k` be circuits laid out in
 blocks `Λ k`, each `C (k + 1)` compiled from `C k` by gadgets (`SegLevel`), with environment
@@ -118,20 +157,8 @@ theorem toleratesRate_envTower (C : ∀ k, CMCircuit (n k) (B k → Lb k) (M k) 
         ≤ A)
     (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < MalignantEnumerator.fixedThreshold (fun r => (A.choose r : ℝ)) t A) :
-    ToleratesRate I (fun k => (C k).noisyEnvAny (Λ k).blk (En k)) p := by
-  have hc : ∀ k, (H k).ECorrectBy (En k) t := fun k => (H k).eCorrectBy (hft k) (hlay k)
-  have hmal : ∀ k j, ∀ S ∈ (H k).decSim.pre ((H k).eMinMal (En k) t j), t + 1 ≤ #S :=
-    fun k j S hS => by
-      simpa using SegLevel.lt_card_of_mem_eMinMal (hc k) ((H k).decSim.mem_pre.mp hS)
-  refine MalignantEnumerator.toleratesRate_of_nonneg_of_lt_fixedThreshold _
-    (fun k => ((H k).envLevelReduction (hlay k) (hc k)).ofEqLeft
-      (congrArg (fun E => (C (k + 1)).noisyEnvAny (Λ (k + 1)).blk E) (hEn k)))
-    (fun (_ : Unit) r => (A.choose r : ℝ)) (fun _ _ => Nat.cast_nonneg _) ht hmal
-    (fun k j => ⟨(), fun q hq => ?_⟩) hp0 fun _ => hp
-  refine MalignantEnumerator.sum_pow_card_le_poly_choose (hA k j)
-    (fun S hS => ⟨fun x hx => ?_, hmal k j S hS⟩) hq
-  exact mem_filter.mpr ⟨mem_univ x, (Λ k).W.mem_exRec.mp
-    ((SegLevel.mem_eMinMal.mp ((H k).decSim.mem_pre.mp hS)).1 (mem_map_of_mem _ hx))⟩
+    ToleratesRate I (fun k => (C k).noisyEnvAny (Λ k).blk (En k)) p :=
+  toleratesRate_envTowerFr C Λ En H hEn ht (fun k => (hft k).isFTEFr) hlay hA I hp0 hp
 
 end Tower
 

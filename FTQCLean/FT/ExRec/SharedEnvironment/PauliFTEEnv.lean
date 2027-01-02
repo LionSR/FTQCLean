@@ -31,6 +31,11 @@ their environments only (`SegLevel.IsFTE`), as for the levels compiled from a ki
 * `SegLevel.isFTPauli_addEnv`: **`IsFTPauli` passes to the level with environment blocks.**
 * `SegLevel.isFTE_addEnv_of_isFTPauli`: **the hypothesis of Theorem 14.6 with environment
   blocks, from the Pauli branches of the gadgets of the level.**
+* `SegLevel.regDecF_addEnv_lift`, `SegLevel.inF_addEnv`, `SegLevel.freshOK_addEnv`: the decoded
+  operators in frames, the logical filters of the fresh blocks and their condition
+  `SegLevel.FreshOK` in the level with environment blocks.
+* `SegLevel.isFTPauliF_addEnv`, `SegLevel.isFTEFr_addEnv_of_isFTPauliF`: the same two
+  statements in the frames of the level.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Corollary 10.2, Theorem 10.3, Definitions 10.5, 10.10–10.18, 14.1,
@@ -274,7 +279,221 @@ theorem Layout.outBlk_addEnv_sdiff {n : ℕ} {B Lk : Type} [Fintype Lk] [Decidab
   · simp [Layout.mem_outBlk, Sum.exists]
   · simp
 
+/-- **A block of `B` is fresh at a location of the layout with environment blocks** exactly when
+it is fresh there in the layout. -/
+theorem Layout.addEnv_fresh_inl {n : ℕ} {B Lk : Type} [DecidableEq B]
+    (Λ : Layout n B Lk) (X : Type) [Fintype X] [DecidableEq X] (T : Finset (Fin (n + 2)))
+    (j : Fin (n + 2)) (b : B) : (Λ.addEnv X T).Fresh j (Sum.inl b) ↔ Λ.Fresh j b := by
+  simp only [Layout.Fresh, Layout.addEnv_blk, inl_mem_envBlk]
+
 namespace SegLevel
+
+open Compile
+
+section Frames
+
+variable {Out : Type} [DecidableEq Out]
+  {n : ℕ} {B Lb M : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
+  {Lk : Type} [Fintype Lk] [DecidableEq Lk]
+  {n' : ℕ} {B' M' : Type} [Fintype B'] [DecidableEq B']
+  {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
+  {C' : CMCircuit n' (B' → F2) M' Out} {blk' : Fin (n' + 2) → Finset B'}
+  {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
+  (X : Type) [Fintype X] [DecidableEq X] (φ : (X → Lb) → ℂ) (hφ : star φ ⬝ᵥ φ = 1)
+  (T : Finset (Fin (n + 2)))
+
+/-- **An operator placed on the physical systems of the blocks of `B`, decoded in the level with
+environment blocks,** is its decoded operator in the level times the identity on the decoded
+environment blocks. -/
+theorem gd_envEb_lift_conj (T₁ : Matrix (B' → F2) (B' → F2) ℂ) :
+    gd H.code (H.envEb X) * Kit.lift Function.Embedding.inl T₁ * (gd H.code (H.envEb X))ᴴ =
+      ((gd H.code H.eb * T₁ * (gd H.code H.eb)ᴴ) ⊗ₖ
+        (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
+        (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
+  have hu : gd H.code (Equiv.refl (X × W)) * (gd H.code (Equiv.refl (X × W)))ᴴ = 1 := by
+    rw [gd, conjTranspose_submatrix, submatrix_mul_equiv, BlockCode.gDec_unitary,
+      submatrix_id_id]
+  rw [Kit.lift_inl_eq_kronecker (Z := X × W), H.gd_envEb, conjTranspose_submatrix,
+    submatrix_mul_equiv, submatrix_mul_equiv, conjTranspose_kronecker, ← mul_kronecker_mul,
+    ← mul_kronecker_mul, Matrix.mul_one, hu]
+
+/-- **The frame operator of the level with environment blocks**, the environment blocks in the
+default frame, is the frame operator of the level placed on the physical systems of the blocks
+of `B`. -/
+theorem frameOp_addEnv (f : B → Fr) :
+    (H.addEnv X φ hφ T).frameOp (Sum.elim f fun _ => default) =
+      Kit.lift Function.Embedding.inl (H.frameOp f) := by
+  rw [Kit.lift_inl_eq_kronecker (Z := X × W)]
+  change blkOp (H.envEb X) (fun b => H.frU (Sum.elim f (fun _ => default) b)) = _
+  rw [H.blkOp_envEb]
+  simp only [Sum.elim_inl, Sum.elim_inr, H.frU_default]
+  rw [blkOp_one]
+  rfl
+
+/-- **The decoded operator in frames of an operator placed on the physical systems of the blocks
+of `B`** is its decoded operator in the frames of the level, times the identity on the decoded
+environment blocks. -/
+theorem regDecF_addEnv_lift (f' f : B → Fr) (T₁ : Matrix (B' → F2) (B' → F2) ℂ) :
+    (H.addEnv X φ hφ T).regDecF (Sum.elim f' fun _ => default) (Sum.elim f fun _ => default)
+        (Kit.lift Function.Embedding.inl T₁) =
+      (H.regDecF f' f T₁ ⊗ₖ
+        (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
+        (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
+  have h := H.gd_envEb_lift_conj X (H.frameOp f' * T₁ * (H.frameOp f)ᴴ)
+  rw [Kit.lift_mul, Kit.lift_mul, ← Kit.lift_conjTranspose, ← H.frameOp_addEnv X φ hφ T,
+    ← H.frameOp_addEnv X φ hφ T] at h
+  rw [regDecF, gdF, gdF, regDecF, gdF, gdF, conjTranspose_mul, conjTranspose_mul]
+  simp only [Matrix.mul_assoc] at h ⊢
+  exact h
+
+/-- The decoded operator along a list of locations of an operator placed on the physical
+systems of the blocks of `B`, in the level with environment blocks. -/
+theorem regDecP_addEnv_lift (l : List (Fin (n' + 2))) (m : M')
+    (o : (H.envC' X φ hφ).OPath l) (T₁ : Matrix (B' → F2) (B' → F2) ℂ) :
+    (H.addEnv X φ hφ T).regDecP l m o (Kit.lift Function.Embedding.inl T₁) =
+      (H.regDecF (H.fr (C'.runMem l m (C'.opathOfEnv l o))) (H.fr m) T₁ ⊗ₖ
+        (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
+        (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
+  rw [← C'.runMem_addEnv l m o]
+  exact H.regDecF_addEnv_lift X φ hφ T _ _ T₁
+
+/-- **The logical filter of the fresh blocks of a location of the level with environment
+blocks** is that of the level, placed on the blocks of `B`. -/
+theorem inF_addEnv (j : Fin (n + 2)) :
+    (H.addEnv X φ hφ T).inF j = Kit.lift Function.Embedding.inl (H.inF j) := by
+  have h1 : (fun x : X => if (Sum.inr x : B ⊕ X) ∈ (Λ.addEnv X T).blk j ∧
+      (Λ.addEnv X T).Fresh j (Sum.inr x) then H.envInP X (Sum.inr x) else 1) = fun _ => 1 := by
+    funext x
+    split_ifs <;> rfl
+  have h2 : (fun b : B => if (Sum.inl b : B ⊕ X) ∈ (Λ.addEnv X T).blk j ∧
+      (Λ.addEnv X T).Fresh j (Sum.inl b) then H.envInP X (Sum.inl b) else 1) =
+      fun b => if b ∈ Λ.blk j ∧ Λ.Fresh j b then H.inP b else 1 := by
+    funext b
+    simp only [Layout.addEnv_blk, inl_mem_envBlk, Layout.addEnv_fresh_inl]
+    rfl
+  rw [Kit.lift_inl_eq_kronecker (Z := X)]
+  unfold inF
+  rw [piKron_sum_elim]
+  erw [h1, h2]
+  rw [piKron_one]
+  rfl
+
+variable {H X φ hφ T}
+
+/-- **The locations of the level with environment blocks receiving fresh blocks respect their
+logical filter** if those of the level do. -/
+theorem freshOK_addEnv (h : H.FreshOK) : (H.addEnv X φ hφ T).FreshOK := by
+  intro j d
+  rw [H.inF_addEnv X φ hφ T]
+  rcases h j d with hc | ⟨⟨P, hP⟩, hu⟩
+  · refine Or.inl fun a => ?_
+    have e := congrArg (Kit.lift (Function.Embedding.inl : B ↪ B ⊕ X)) (hc a).eq
+    simp only [Kit.lift_mul, ← Kit.lift_conjTranspose] at e
+    exact e
+  · refine Or.inr ⟨⟨Kit.lift Function.Embedding.inl P, fun a => ?_⟩, hu⟩
+    obtain ⟨c, hc⟩ := hP a
+    refine ⟨c, ?_⟩
+    have e := congrArg (Kit.lift (Function.Embedding.inl : B ↪ B ⊕ X)) hc
+    rw [Kit.lift_mul] at e
+    refine e.trans ?_
+    rw [Kit.lift_inl_eq_kronecker (Z := X), Kit.lift_inl_eq_kronecker (Z := X), smul_kronecker]
+    rfl
+
+/-- **The gadgets of the level with environment blocks are fault tolerant on their Pauli
+branches in the frames of the level** (Definitions 10.5, 10.10–10.18 for the Pauli branches,
+Definition 14.1 with the idle blocks `X` as environment blocks, Section 12.5.2 for the frames),
+if those of the level are. -/
+theorem isFTPauliF_addEnv {t : ℕ} (h : H.IsFTPauliF t ∅) :
+    (H.addEnv X φ hφ T).IsFTPauliF t (univ.map Function.Embedding.inr) := by
+  have hcode : (H.addEnv X φ hφ T).code = H.code := rfl
+  refine ⟨fun F' k hk m o T₂ hT => ?_, fun F' j m ρ hρ hs o T₂ hT => ?_⟩
+  · rcases k with k | p
+    swap
+    · exact absurd (by simp) hk
+    simp only [pauliBr, H.envSys_addEnv, envBlk_sdiff] at hT
+    obtain ⟨T₁, hT₁, rfl⟩ := C'.exists_lift_of_mem_branchSet_addEnv F' blk' _ m o hT
+    set o' := C'.opathCast (H.ecList_envE k) (C'.opathOfEnv _ o) with ho'
+    have hT₁' : T₁ ∈ H.pauliBr ∅ F' (ecList H.e k) m o' := by
+      simp only [pauliBr, envSys_empty, sdiff_empty]
+      exact CMCircuit.mem_branchSet_opathCast _ hT₁
+    obtain ⟨h1, h2⟩ := h.ec F' k (notMem_empty _) m _ T₁ hT₁'
+    have hR : (H.addEnv X φ hφ T).regDecP (ecList (H.addEnv X φ hφ T).e (Sum.inl k)) m o
+        (Kit.lift Function.Embedding.inl T₁) =
+        (H.regDecP (ecList H.e k) m o' T₁ ⊗ₖ
+          (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
+          (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
+      rw [regDecP_addEnv_lift, regDecP, ho', C'.runMem_opathCast]
+      rfl
+    have hN : nFaults F' (ecList (H.addEnv X φ hφ T).e (Sum.inl k)) =
+        nFaults F' (ecList H.e k) :=
+      congrArg _ (H.ecList_envE k)
+    rw [hR, hN, hcode, Layout.addEnv_lblk_inl]
+    refine ⟨fun hs => ?_, fun r₀ hr₀ => ?_⟩
+    · rw [one_kronecker_place1_inl, submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.one_mul,
+        h1 hs]
+    · obtain ⟨A, hA⟩ := h2 r₀ hr₀
+      refine ⟨(A ⊗ₖ 1).submatrix (Equiv.sumArrowEquivProdArrow B X Rb)
+        (Equiv.sumArrowEquivProdArrow B X Rb), ?_⟩
+      rw [one_kronecker_place1_inl, submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.mul_one,
+        hA, kronecker_envSplit_one_kronecker]
+  · simp only [pauliBr, H.envSys_addEnv, envBlk_sdiff] at hT
+    obtain ⟨T₁, hT₁, rfl⟩ := C'.exists_lift_of_mem_branchSet_addEnv F' blk' _ m o hT
+    set o' := C'.opathCast (H.gadList_envE j) (C'.opathOfEnv _ o) with ho'
+    have hT₁' : T₁ ∈ H.pauliBr ∅ F' (gadList H.e j) m o' := by
+      simp only [pauliBr, envSys_empty, sdiff_empty]
+      exact CMCircuit.mem_branchSet_opathCast _ hT₁
+    have hR : (H.addEnv X φ hφ T).regDecP (gadList (H.addEnv X φ hφ T).e j) m o
+        (Kit.lift Function.Embedding.inl T₁) =
+        (H.regDecP (gadList H.e j) m o' T₁ ⊗ₖ
+          (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
+          (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
+      rw [regDecP_addEnv_lift, regDecP, ho', C'.runMem_opathCast]
+      rfl
+    have hN : nFaults F' (gadList (H.addEnv X φ hφ T).e j) = nFaults F' (gadList H.e j) :=
+      congrArg _ (H.gadList_envE j)
+    have hblk : (Λ.addEnv X T).blk j \ univ.map Function.Embedding.inr =
+        (Λ.blk j).map Function.Embedding.inl :=
+      envBlk_sdiff
+    have hF : (H.addEnv X φ hφ T).inF j ⊗ₖ
+        H.code.gFilt ((Λ.addEnv X T).blk j \ univ.map Function.Embedding.inr) ρ =
+        ((H.inF j ⊗ₖ H.code.gFilt (Λ.blk j) (ρ ∘ Sum.inl)) ⊗ₖ
+          (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
+          (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
+      rw [H.inF_addEnv X φ hφ T, hblk, gFilt_map_inl, Kit.lift_inl_eq_kronecker (Z := X),
+        kronecker_one_envSplit]
+    have hρ' : ∀ b ∈ Λ.blk j, Λ.Fresh j b → (ρ ∘ Sum.inl) b = 0 := fun b hb hf =>
+      hρ (Sum.inl b) (inl_mem_envBlk.mpr hb) ((Λ.addEnv_fresh_inl X T j b).mpr hf)
+    rw [hN, hblk, sum_map] at hs
+    obtain ⟨⟨A, hA⟩, hO⟩ := h.gad F' j m (ρ ∘ Sum.inl) hρ' (by simpa using hs) o' T₁ hT₁'
+    simp only [sdiff_empty] at hA hO
+    rw [hcode, hR, hF, H.inF_addEnv X φ hφ T, hN, hblk, Layout.outBlk_addEnv_sdiff, sum_map,
+      gFilt_map_inl, one_kronecker_envSplit]
+    refine ⟨⟨(A ⊗ₖ 1).submatrix (Equiv.sumArrowEquivProdArrow B X Rb)
+      (Equiv.sumArrowEquivProdArrow B X Rb), ?_⟩, ?_⟩
+    · rw [submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.mul_one, hA, ← kronecker_one_envSplit,
+        ← Kit.lift_inl_eq_kronecker (Z := X)
+          (C.gate j (H.mdec m) (H.dlabF j (H.fr m) o') * H.inF j), Kit.lift_mul]
+      rfl
+    · rw [submatrix_mul_equiv, submatrix_mul_equiv, ← mul_kronecker_mul, ← mul_kronecker_mul,
+        Matrix.mul_one, Matrix.mul_one]
+      exact congrArg (fun M => (M ⊗ₖ 1).submatrix (envSplit B X Lb Rb) (envSplit B X Lb Rb)) hO
+
+/-- **The hypothesis of Theorem 14.6 with frames and environment blocks, from the Pauli branches
+of the level** (Corollary 10.2, Theorem 10.3, Definitions 10.5, 10.10–10.18, 14.1, Section
+12.5.2): if the ideal instruments of the compiled circuit act on the blocks of their locations,
+the locations receiving fresh blocks respect their logical filter and the gadgets of the level
+are fault tolerant on their Pauli branches in its frames, the gadgets of the level with the idle
+environment blocks `X` are fault tolerant in these frames inside every realization of the noise
+of Definition 14.1 that reaches the environment blocks through their environments only. -/
+theorem isFTEFr_addEnv_of_isFTPauliF {t : ℕ} (hgate : C'.GateLocal blk') (hfr : H.FreshOK)
+    (h : H.IsFTPauliF t ∅) :
+    (H.addEnv X φ hφ T).IsFTEFr t (univ.map Function.Embedding.inr) :=
+  isFTEFr_of_isFTPauliF (by rw [H.envSys_addEnv]; exact gateLocal_addEnv_sdiff hgate _)
+    (freshOK_addEnv hfr) (isFTPauliF_addEnv h)
+
+end Frames
 
 variable {Out : Type} [DecidableEq Out]
   {n : ℕ} {B Lb M : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
@@ -292,16 +511,8 @@ is its decoded operator in the level, times the identity on the decoded environm
 theorem regDec_addEnv_lift (T₁ : Matrix (B' → F2) (B' → F2) ℂ) :
     (H.addEnv X φ hφ T).regDec (Kit.lift Function.Embedding.inl T₁) =
       (H.regDec T₁ ⊗ₖ (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
-        (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
-  have hu : gd H.code (Equiv.refl (X × W)) * (gd H.code (Equiv.refl (X × W)))ᴴ = 1 := by
-    rw [gd, conjTranspose_submatrix, submatrix_mul_equiv, BlockCode.gDec_unitary,
-      submatrix_id_id]
-  change gd H.code (H.envEb X) * Kit.lift Function.Embedding.inl T₁ *
-    (gd H.code (H.envEb X))ᴴ = _
-  rw [Kit.lift_inl_eq_kronecker (Z := X × W), H.gd_envEb, conjTranspose_submatrix,
-    submatrix_mul_equiv, submatrix_mul_equiv, conjTranspose_kronecker, ← mul_kronecker_mul,
-    ← mul_kronecker_mul, Matrix.mul_one, hu]
-  rfl
+        (envSplit B X Lb Rb) (envSplit B X Lb Rb) :=
+  H.gd_envEb_lift_conj X T₁
 
 variable {H X φ hφ T}
 

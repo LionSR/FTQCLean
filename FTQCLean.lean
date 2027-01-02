@@ -2305,6 +2305,7 @@ import FTQCLean.FT.Generic.Compiled.AmplitudeClasses
 import FTQCLean.FT.Generic.Compiled.CompileBase
 import FTQCLean.FT.Generic.Compiled.CompileDecode
 import FTQCLean.FT.Generic.Compiled.CompileFibre
+import FTQCLean.FT.Generic.Compiled.CompileFrame
 import FTQCLean.FT.Generic.Compiled.CompileLead
 import FTQCLean.FT.Generic.Compiled.CompilePaths
 import FTQCLean.FT.Generic.Compiled.CompileProtocol

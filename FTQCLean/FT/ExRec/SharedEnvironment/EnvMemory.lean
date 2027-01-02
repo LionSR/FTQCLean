@@ -18,7 +18,10 @@ and readout are decoded block by block, the environment blocks with trivial synd
 * `SegLevel.envC'`: the compiled circuit with the systems of the environment blocks.
 * `CMCircuit.opathOfEnv`: the outcomes along a list of locations, read in the circuit without
   environment blocks.
-* `SegLevel.envDlab`: the decoded outcome of a gadget.
+* `SegLevel.envDlab`: the decoded outcome of a gadget; `SegLevel.envDlabF`: the same in the
+  frames of the blocks of `B`.
+* `SegLevel.envFr`, `SegLevel.envInP`: the frames of the blocks, default on the environment
+  blocks, and the projections passed by the input, the identity on the environment blocks.
 * `SegLevel.envSyn0`: the syndromes of the encoded input, trivial on the environment blocks.
 * `HilbertMB.envSplit`: the decoded registers of the blocks `B ⊕ X` split into those of `B` and
   of `X`; the \*-decoder of the level with environment blocks is the Kronecker product of the
@@ -62,6 +65,16 @@ theorem runMem_opathCast {l l' : List (Fin (n + 2))} (h : l = l') (m : M) (o : C
     C.runMem l' m (C.opathCast h o) = C.runMem l m o := by
   subst h
   rfl
+
+/-- The input of the circuit with environment blocks is the input of the circuit next to the
+state of the environment blocks. -/
+theorem inState_addEnv :
+    (C.addEnv X φ hφ).inState =
+      sumKron (Z := fun _ => Lb) (W := fun _ => Lb) C.inState (vecMulVec φ (star φ)) := by
+  ext σ τ
+  simp only [CMCircuit.inState, CMCircuit.addEnv, CMCircuit.envInput, vecMulVec_apply,
+    sumKron_apply, Pi.star_apply, star_mul', Function.comp_def]
+  ring
 
 /-- Two memories selecting the same instruments of the circuit along a list select the same
 instruments of the circuit with environment blocks. -/
@@ -149,7 +162,8 @@ variable {Out : Type} [DecidableEq Out]
   {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
   {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
   (X : Type) [Fintype X] [DecidableEq X] (φ : (X → Lb) → ℂ) (hφ : star φ ⬝ᵥ φ = 1)
   (T : Finset (Fin (n + 2)))
 
@@ -162,6 +176,22 @@ noncomputable def envC' : CMCircuit n' (B' ⊕ X × W → Lb') M' Out :=
 noncomputable def envDlab (j : Fin (n + 2))
     (o : (H.envC' X φ hφ).OPath (gadList (H.envE X T) j)) : C.O j :=
   H.dlab j (C'.opathCast (H.gadList_envE j) (C'.opathOfEnv _ o))
+
+/-- The decoded outcome of the gadget of `j` in the level with environment blocks, read in the
+frames of the blocks of `B`. -/
+noncomputable def envDlabF (j : Fin (n + 2)) (f : B ⊕ X → Fr)
+    (o : (H.envC' X φ hφ).OPath (gadList (H.envE X T) j)) : C.O j :=
+  H.dlabF j (f ∘ Sum.inl) (C'.opathCast (H.gadList_envE j) (C'.opathOfEnv _ o))
+
+/-- **The frames of the level with environment blocks**: those of the level on the blocks of
+`B`, the default frame on the environment blocks. -/
+def envFr (m : M') : B ⊕ X → Fr :=
+  Sum.elim (H.fr m) fun _ => default
+
+/-- The projections of the level with environment blocks passed by its input: those of the
+level on the blocks of `B`, the identity on the environment blocks. -/
+def envInP : B ⊕ X → Matrix Lb Lb ℂ :=
+  Sum.elim H.inP fun _ => 1
 
 /-- **The syndromes of the encoded input of the level with environment blocks**: those of the
 level, and the trivial syndrome on every environment block. -/
@@ -192,14 +222,57 @@ theorem env_ec_mdec (x : Fin (n' + 2)) (k : Lk ⊕ EnvLink T X) (hx : IsEC (H.en
   · exact H.ec_mdec x k (H.isEC_envE_inl.mp hx) m o
   · exact absurd hx H.not_isEC_envE_inr
 
-/-- The gadget of `j` updates the decoded memory as `j` with its decoded outcome. -/
+/-- The gadget of `j` updates the decoded memory as `j` with its decoded outcome, read in the
+frames of its blocks. -/
 theorem env_gad_upd (j : Fin (n + 2)) (m : M')
     (o : (H.envC' X φ hφ).OPath (gadList (H.envE X T) j)) :
     H.mdec ((H.envC' X φ hφ).runMem (gadList (H.envE X T) j) m o) =
-      (C.addEnv X φ hφ).upd j (H.mdec m) (H.envDlab X φ hφ T j o) := by
+      (C.addEnv X φ hφ).upd j (H.mdec m) (H.envDlabF X φ hφ T j (H.envFr X m) o) := by
   rw [show (H.envC' X φ hφ).runMem _ m o = C'.runMem _ m (C'.opathOfEnv _ o) from
-    C'.runMem_addEnv _ m o, ← C'.runMem_opathCast (H.gadList_envE j), H.gad_upd_unit]
+    C'.runMem_addEnv _ m o, ← C'.runMem_opathCast (H.gadList_envE j), H.gad_upd]
   rfl
+
+/-- The decoded outcome in the default frames is the decoded outcome. -/
+theorem envDlabF_default (j : Fin (n + 2))
+    (o : (H.envC' X φ hφ).OPath (gadList (H.envE X T) j)) :
+    H.envDlabF X φ hφ T j (fun _ => default) o = H.envDlab X φ hφ T j o :=
+  H.dlab_eq j _
+
+/-- The decoded outcome of the gadget of `j` reads the frames of the blocks of `j` only. -/
+theorem envDlabF_local (j : Fin (n + 2)) (f₁ f₂ : B ⊕ X → Fr)
+    (o : (H.envC' X φ hφ).OPath (gadList (H.envE X T) j))
+    (h : ∀ b ∈ (Λ.addEnv X T).blk j, f₁ b = f₂ b) :
+    H.envDlabF X φ hφ T j f₁ o = H.envDlabF X φ hφ T j f₂ o :=
+  H.dlabF_local j _ _ _ fun b hb => h (Sum.inl b) (inl_mem_envBlk.mpr hb)
+
+/-! ### Frames -/
+
+/-- The initial frames of the level with environment blocks are the default frames. -/
+theorem envFr_m0 : H.envFr X (H.envC' X φ hφ).m0 = fun _ => default := by
+  funext b
+  rcases b with b | x
+  · exact congrFun H.fr_m0 b
+  · rfl
+
+/-- A location of the compiled circuit changes the frames of its blocks only. -/
+theorem envFr_local (x : Fin (n' + 2)) (m : M') (o : (H.envC' X φ hφ).O x)
+    (b : B ⊕ X) (hb : b ∉ H.envFb X T x) :
+    H.envFr X ((H.envC' X φ hφ).upd x m o) b = H.envFr X m b := by
+  rcases b with b | x'
+  · exact H.fr_local x m o b fun h => hb (inl_mem_envBlk.mpr h)
+  · rfl
+
+/-- The frames of the blocks of a location after it are a function of their frames before it,
+the selected instrument and the outcome. -/
+theorem envFr_upd (x : Fin (n' + 2)) (m₁ m₂ : M') (o : (H.envC' X φ hφ).O x)
+    (h : ∀ b ∈ H.envFb X T x, H.envFr X m₁ b = H.envFr X m₂ b)
+    (hg : (H.envC' X φ hφ).gate x m₁ = (H.envC' X φ hφ).gate x m₂) (b : B ⊕ X)
+    (hb : b ∈ H.envFb X T x) :
+    H.envFr X ((H.envC' X φ hφ).upd x m₁ o) b = H.envFr X ((H.envC' X φ hφ).upd x m₂ o) b := by
+  rcases b with b | x'
+  · exact H.fr_upd x m₁ m₂ o (fun b hb => h (Sum.inl b) (inl_mem_envBlk.mpr hb))
+      (addEnv_gate_eq_iff.mp hg) b (inl_mem_envBlk.mp hb)
+  · rfl
 
 /-- The instruments selected along a rectangle depend on the initial memory only through the
 instrument it selects at its location. -/
@@ -259,6 +332,15 @@ theorem envSyn0_filt (b : B ⊕ X) :
   · rw [place1_inl, hS, sumKron_mul, H.syn0_filt b, Matrix.one_mul]
   · rw [place1_inr, hS, sumKron_mul, BlockCode.place1_filt_mul_synZeroG, Matrix.one_mul]
 
+/-- The input of the circuit with environment blocks passes the projections of the level with
+environment blocks. -/
+theorem envInP_in (b : B ⊕ X) :
+    BlockCode.place1 b (H.envInP X b) * (C.addEnv X φ hφ).inState =
+      (C.addEnv X φ hφ).inState := by
+  rcases b with b | x
+  · rw [envInP, Sum.elim_inl, place1_inl, C.inState_addEnv, sumKron_mul, H.inP_in, Matrix.one_mul]
+  · rw [envInP, Sum.elim_inr, BlockCode.place1_one, Matrix.one_mul]
+
 /-- The input of the compiled circuit with environment blocks is the encoded input. -/
 theorem env_input_eq :
     (H.envC' X φ hφ).inState =
@@ -313,6 +395,36 @@ theorem env_read_dec (d : M) (o : Out) :
   congr 1
   funext σ
   simp [Equiv.sumArrowEquivProdArrow]
+
+omit [DecidableEq X] in
+/-- **An operator on the systems of every block of the level with environment blocks** is the
+product of the operators on the systems of the blocks of `B` and of the environment blocks. -/
+theorem blkOp_envEb {Y : Type} (K : B ⊕ X → Matrix (W → Y) (W → Y) ℂ) :
+    blkOp (H.envEb X) K = sumKron (Z := fun _ => Y) (W := fun _ => Y)
+      (blkOp H.eb fun b => K (Sum.inl b)) (blkOp (Equiv.refl (X × W)) fun x => K (Sum.inr x)) := by
+  ext σ τ
+  simp only [blkOp, submatrix_apply, sumKron_apply, piKron_apply, Fintype.prod_sum_type]
+  rfl
+
+/-- The frame operators of the level with environment blocks commute with the readout
+projections of its compiled circuit. -/
+theorem env_read_frame (f : B ⊕ X → Fr) (d : M) (o : Out) :
+    Commute (blkOp (H.envEb X) fun b => H.frU (f b))
+      (Matrix.diagonal fun σ : B' ⊕ X × W → Lb' =>
+        if H.rd d (σ ∘ Sum.inl) = o then (1 : ℂ) else 0) := by
+  have hdiag : Matrix.diagonal (fun σ : B' ⊕ X × W → Lb' =>
+        if H.rd d (σ ∘ Sum.inl) = o then (1 : ℂ) else 0) =
+      sumKron (Z := fun _ => Lb') (W := fun _ => Lb')
+        (Matrix.diagonal fun σ : B' → Lb' => if H.rd d σ = o then (1 : ℂ) else 0) 1 := by
+    rw [sumKron, ← diagonal_one, diagonal_kronecker_diagonal, submatrix_diagonal_equiv]
+    congr 1
+    funext σ
+    simp only [mul_one]
+    rfl
+  rw [H.blkOp_envEb, hdiag]
+  change sumKron _ _ * sumKron _ _ = sumKron _ _ * sumKron _ _
+  rw [sumKron_mul, sumKron_mul, (H.read_frame (fun b => f (Sum.inl b)) d o).eq, Matrix.mul_one,
+    Matrix.one_mul]
 
 end SegLevel
 

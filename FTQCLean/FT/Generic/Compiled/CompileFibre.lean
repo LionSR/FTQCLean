@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.Compiled.CompileReorder
-import FTQCLean.FT.Generic.Compiled.CompileDecode
+import FTQCLean.FT.Generic.Compiled.CompileFrame
 import FTQCLean.FT.Generic.Compiled.DecSim
 
 /-!
@@ -12,13 +12,15 @@ import FTQCLean.FT.Generic.Compiled.DecSim
 
 The decoded rectangles of a realization of a compiled level, run on the decoded memory, reproduce
 the realization: after any number of rectangles the decoded state for a memory `d` of the
-simulated circuit is the sum of the decoded states of the realization over the memories decoding
-to `d`, and the readout of the logical register after all the rectangles has the outcome
-distribution of the realization. This gives the decoded simulation `SegLevel.decSim` in the sense
-of `HilbertMB.DecSim`, for every truncation.
+simulated circuit is the sum, over the memories decoding to `d`, of the states of the
+realization encoded in their frames, and the readout of the logical register after all the
+rectangles has the outcome distribution of the realization. This gives the decoded simulation
+`SegLevel.decSim` in the sense of `HilbertMB.DecSim`, for every truncation.
 
 ## Main statements
 
+* `Compile.fibre_step_inj`: an instrument on the encoded states summed over the fibres of a
+  projection.
 * `SegLevel.fibre_step_rect`: one rectangle on the sums over the memories decoding to `d`.
 * `SegLevel.decRect_state_eq`: the state of the decoded rectangles.
 * `SegLevel.decRect_out_eq`: their outcome distribution.
@@ -48,6 +50,13 @@ theorem runMem_append : ∀ {l₁ l₂ : List (Fin (n + 2))} (m : M) (o : C.OPat
     C.runMem (l₁ ++ l₂) m o = C.runMem l₂ (C.runMem l₁ m (OPath.left C o)) (OPath.right C o)
   | [], _, _, _ => rfl
   | x :: l₁, l₂, m, o => runMem_append (l₁ := l₁) (l₂ := l₂) (C.upd x m o.1) o.2
+
+/-- Two memories selecting the same instruments along two lists in sequence select the same
+instruments along the first. -/
+theorem SameGates.left : ∀ {l₁ l₂ : List (Fin (n + 2))} {m₁ m₂ : M} {o : C.OPath (l₁ ++ l₂)},
+    C.SameGates (l₁ ++ l₂) m₁ m₂ o → C.SameGates l₁ m₁ m₂ (OPath.left C o)
+  | [], _, _, _, _, _ => trivial
+  | _ :: l₁, l₂, _, _, _, h => ⟨h.1, SameGates.left (l₁ := l₁) (l₂ := l₂) h.2⟩
 
 end RunMem
 
@@ -128,26 +137,6 @@ omit [DecidableEq B] in
 theorem dconj_zero : dconj Q eb e₀ 0 = 0 := by
   simp only [dconj, Matrix.mul_zero, Matrix.zero_mul]
 
-/-- **Decoding commutes with a memory-controlled instrument**: the decoded state after the
-instrument is the state after the decoded instrument applied to the decoded state. -/
-theorem dconj_step_uni {M I : Type} [Fintype M] [DecidableEq M] [Fintype I]
-    (op : M → I → Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ)
-    (nxt : M → I → M) (ρ : M → Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ)
-    (m' : M) :
-    dconj Q eb e₀ ((CKFam.uni I op nxt).step ρ m') =
-      (CKFam.uni I (fun m p => dconj Q eb e₀ (op m p)) nxt).step
-        (fun m => dconj Q eb e₀ (ρ m)) m' := by
-  change dconj Q eb e₀ (∑ m, ∑ i : I, if nxt m i = m' then op m i * ρ m * (op m i)ᴴ else 0) =
-    ∑ m, ∑ i : I, if nxt m i = m' then
-      dconj Q eb e₀ (op m i) * dconj Q eb e₀ (ρ m) * (dconj Q eb e₀ (op m i))ᴴ else 0
-  rw [dconj_sum]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [dconj_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  split_ifs
-  · rw [dconj_mul, dconj_mul, dconj_conjTranspose]
-  · exact dconj_zero Q eb e₀
-
 /-- The decoded register with the environments of a block carried in its syndrome register,
 regrouped as the decoded register without environments times the environments of the physical
 systems. -/
@@ -211,6 +200,58 @@ theorem trace_diagonal_kronecker_one_mul {X S : Type} [Fintype X] [DecidableEq X
   refine Finset.sum_congr rfl fun x _ => ?_
   split_ifs <;> simp [diagonal_mul, *]
 
+/-- **Summing over the fibres of a projection, through an encoding**: a memory-controlled
+instrument on a larger register acts on the encoded states summed over the fibres of `proj`
+as an instrument on the smaller register, when the encoded operators of the first are the
+operators of the second on an injective family of indices, those on the other indices vanish
+on the encoding, and the memory updates agree through `proj`. -/
+theorem fibre_step_inj {X X' M' D P Q : Type} [Fintype X] [Fintype X'] [Fintype M']
+    [DecidableEq M'] [Fintype D] [DecidableEq D] [Fintype P] [Fintype Q] (proj : M' → D)
+    (V : M' → Matrix X X' ℂ) {op : M' → P → Matrix X' X' ℂ} {nxt : M' → P → M'}
+    {opD : D → Q → Matrix X X ℂ} {nxtD : D → Q → D} (φ : M' → P → Q)
+    (hφ : ∀ m, Function.Injective (φ m))
+    (hop : ∀ m p, opD (proj m) (φ m p) * V m = V (nxt m p) * op m p)
+    (hz : ∀ m q, q ∉ Set.range (φ m) → opD (proj m) q * V m = 0)
+    (hnxt : ∀ m p, nxtD (proj m) (φ m p) = proj (nxt m p)) (ρ : M' → Matrix X' X' ℂ) :
+    (fun d => ∑ m with proj m = d, V m * (CKFam.uni P op nxt).step ρ m * (V m)ᴴ) =
+      (CKFam.uni Q opD nxtD).step fun d => ∑ m with proj m = d, V m * ρ m * (V m)ᴴ := by
+  funext d
+  change ∑ m' with proj m' = d, V m' * (∑ m, ∑ p : P,
+      (if nxt m p = m' then op m p * ρ m * (op m p)ᴴ else 0)) * (V m')ᴴ =
+    ∑ d', ∑ q : Q, (if nxtD d' q = d then opD d' q *
+      (∑ m with proj m = d', V m * ρ m * (V m)ᴴ) * (opD d' q)ᴴ else 0)
+  calc _ = ∑ m, ∑ p : P, (if proj (nxt m p) = d then
+          (V (nxt m p) * op m p) * ρ m * (V (nxt m p) * op m p)ᴴ else 0) := by
+        simp only [Matrix.sum_mul, Matrix.mul_sum]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun m _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun p _ => ?_
+        have e : ∀ m', V m' * (if nxt m p = m' then op m p * ρ m * (op m p)ᴴ else 0) * (V m')ᴴ =
+            if nxt m p = m' then V m' * (op m p * ρ m * (op m p)ᴴ) * (V m')ᴴ else 0 :=
+          fun m' => by split_ifs <;> simp
+        simp only [e]
+        rw [Finset.sum_ite_eq (univ.filter fun m' => proj m' = d)]
+        simp only [mem_filter, mem_univ, true_and, conjTranspose_mul, Matrix.mul_assoc]
+    _ = ∑ m, ∑ q : Q, (if nxtD (proj m) q = d then
+          (opD (proj m) q * V m) * ρ m * (opD (proj m) q * V m)ᴴ else 0) := by
+        refine Finset.sum_congr rfl fun m _ => ?_
+        refine Fintype.sum_of_injective (φ m) (hφ m) _ _ (fun q hq => ?_) fun p => ?_
+        · rw [hz m q hq]
+          simp
+        · rw [hop, hnxt]
+    _ = _ := by
+        rw [← Finset.sum_fiberwise univ proj]
+        refine Finset.sum_congr rfl fun d' _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun q _ => ?_
+        split_ifs with h
+        · rw [Matrix.mul_sum, Matrix.sum_mul]
+          refine Finset.sum_congr rfl fun m hm => ?_
+          rw [(mem_filter.1 hm).2, ite_eq_left h]
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+        · exact Finset.sum_eq_zero fun m hm => by rw [(mem_filter.1 hm).2, ite_eq_right h]
+
 end Compile
 
 namespace SegLevel
@@ -224,7 +265,8 @@ variable {Out : Type} [DecidableEq Out]
   {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
   {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
   (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (Bd : Finset (Fin (n + 2)))
 
@@ -249,18 +291,15 @@ theorem mdec_runMem_of_isEC : ∀ (l : List (Fin (n' + 2))), (∀ x ∈ l, ∃ k
     rw [mdec_runMem_of_isEC l (fun y hy => h y (List.mem_cons_of_mem x hy)), H.ec_mdec x k hk]
 
 omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
-/-- **The decoded memory after a path through the rectangle of `j`** is updated as by the
-location `j` with the label of the path in the decoded rectangle. -/
-theorem mdec_pNxt_rect (j : Fin (n + 2)) (m' : M')
-    (p : r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
-    H.mdec (r.toViewRealization.pNxt (rectList H.e Λ Bd j) m' p) =
-      C.upd j (H.mdec m') (H.rectLab r Bd j (C.rep j (C.gate j (H.mdec m')), p)) := by
-  have hg : C.gate j (H.mdec m') =
-      C.gate j (H.mdec (H.canon (C.rep j (C.gate j (H.mdec m'))))) := by
-    rw [H.mdec_canon, C.gate_rep]
-  have ho := r.toViewRealization.pOut_eq_of_sameGates _ m' _ p (H.rect_gate Bd j _ _ hg _)
-  dsimp only [rectLab]
-  rw [ho]
+/-- **The decoded memory after the rectangle of `j`** is updated as by the location `j` with
+the decoded outcome of its gadget, read with the frames before the gadget. -/
+theorem mdec_runMem_rect (j : Fin (n + 2)) (m : M') (o : C'.OPath (rectList H.e Λ Bd j)) :
+    H.mdec (C'.runMem (rectList H.e Λ Bd j) m o) =
+      C.upd j (H.mdec m) (H.dlabF j (H.fr (C'.runMem (movedList H.e Λ Bd j) m
+          (CMCircuit.OPath.left C' (l₂ := gadList H.e j) (CMCircuit.OPath.left C'
+            (l₂ := keptList H.e Λ Bd j) o))))
+        (CMCircuit.OPath.right C' (l₁ := movedList H.e Λ Bd j)
+          (CMCircuit.OPath.left C' (l₂ := keptList H.e Λ Bd j) o))) := by
   have hmv : ∀ x ∈ movedList H.e Λ Bd j, ∃ k, IsEC H.e x k := fun x hx => by
     simp only [movedList, List.mem_filter, decide_eq_true_eq] at hx
     obtain ⟨k, hk, -⟩ := hx.2.2
@@ -270,80 +309,157 @@ theorem mdec_pNxt_rect (j : Fin (n + 2)) (m' : M')
     obtain ⟨k, hk, -⟩ := hx.2
     exact ⟨k, hk⟩
   have key : ∀ o : C'.OPath (movedList H.e Λ Bd j ++ gadList H.e j ++ keptList H.e Λ Bd j),
-      H.mdec (C'.runMem _ m' o) =
-        C.upd j (H.mdec m') (H.dlab j (CMCircuit.OPath.right C' (CMCircuit.OPath.left C' o))) := by
+      H.mdec (C'.runMem _ m o) = C.upd j (H.mdec m) (H.dlabF j (H.fr (C'.runMem
+        (movedList H.e Λ Bd j) m (CMCircuit.OPath.left C' (CMCircuit.OPath.left C' o))))
+        (CMCircuit.OPath.right C' (CMCircuit.OPath.left C' o))) := by
     intro o
-    rw [CMCircuit.runMem_append, H.mdec_runMem_of_isEC _ hkp, CMCircuit.runMem_append,
-      H.gad_upd_unit, H.mdec_runMem_of_isEC _ hmv]
-  exact key _
+    rw [CMCircuit.runMem_append, H.mdec_runMem_of_isEC _ hkp, CMCircuit.runMem_append, H.gad_upd,
+      H.mdec_runMem_of_isEC _ hmv]
+  exact key o
 
-omit [Fintype M'] [DecidableEq M'] in
-/-- **The decoded rectangle of `j` as an instrument on the decoded memory**: given the memory
-`d`, the decoded paths through the rectangle from the memory chosen for the instrument that `d`
-selects at `j`, updating the memory as `j` with the label of the path. -/
-theorem decRect_loc_step (j : Fin (n + 2))
-    (σ : M → Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ) :
-    ((H.decRect r e₀ Bd).loc j).step σ =
-      (CKFam.uni (r.toViewRealization.PIdx (rectList H.e Λ Bd j))
-        (fun d p => dconj H.code H.eb e₀ (r.toViewRealization.pOp (rectList H.e Λ Bd j)
-          (H.canon (C.rep j (C.gate j d))) p))
-        fun d p => C.upd j d (H.rectLab r Bd j (C.rep j (C.gate j d), p))).step σ := by
-  funext d
-  refine Finset.sum_congr rfl fun d' _ => ?_
-  change ∑ q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j),
-      (if C.upd j d' (H.rectLab r Bd j q) = d then
-        H.rectOp r e₀ Bd j d' q * σ d' * (H.rectOp r e₀ Bd j d' q)ᴴ else 0) =
-    ∑ p : r.toViewRealization.PIdx (rectList H.e Λ Bd j),
-      (if C.upd j d' (H.rectLab r Bd j (C.rep j (C.gate j d'), p)) = d then
-        dconj H.code H.eb e₀ (r.toViewRealization.pOp (rectList H.e Λ Bd j)
-          (H.canon (C.rep j (C.gate j d'))) p) * σ d' *
-        (dconj H.code H.eb e₀ (r.toViewRealization.pOp (rectList H.e Λ Bd j)
-          (H.canon (C.rep j (C.gate j d'))) p))ᴴ else 0)
-  rw [Fintype.sum_prod_type, Finset.sum_eq_single (C.rep j (C.gate j d'))]
-  · refine Finset.sum_congr rfl fun p _ => ?_
-    simp only [rectOp, ↓reduceIte]
-  · intro m _ hm
-    refine Finset.sum_eq_zero fun p _ => ?_
-    simp only [rectOp, hm, ↓reduceIte, Matrix.zero_mul, ite_self]
-  · exact fun h => absurd (Finset.mem_univ _) h
+omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- The memory chosen for the instrument that `m` selects at `j` and the frames of `m` has the
+frames of `m` on the blocks of `j`. -/
+theorem fr_mrep_rep (j : Fin (n + 2)) (m : M') :
+    ∀ b ∈ Λ.blk j, H.fr (H.mrep j (C.rep j (C.gate j (H.mdec m))) (frOn (Λ.blk j) (H.fr m))) b =
+      H.fr m b := by
+  intro b hb
+  rw [H.fr_mrep ⟨m, (C.gate_rep j _).symm, fun b' hb' => (frOn_of_mem _ hb').symm⟩ b hb,
+    frOn_of_mem _ hb]
 
-/-- **One rectangle on the decoded memory**: summing the decoded states over the memories
+omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- The memory chosen for the instrument that `m` selects at `j` selects it. -/
+theorem gate_mrep_rep (j : Fin (n + 2)) (m : M') (g : B → Fr) :
+    C.gate j (H.mdec (H.mrep j (C.rep j (C.gate j (H.mdec m))) g)) = C.gate j (H.mdec m) := by
+  rw [H.gate_mrep, C.gate_rep]
+
+omit [Fintype M] [Fintype M'] [DecidableEq M'] in
+/-- **One decoded rectangle on the encoding in frames**: the decoded Kraus operator of the path
+`p` from the memory `m`, in the frames of `m`, after the encoding in the frames of `m`, is the
+path followed by the encoding in the frames after it. -/
+theorem rectOp_mul_vF (j : Fin (n + 2)) (m : M')
+    (p : r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
+    H.rectOp r e₀ Bd j (H.mdec m) (C.rep j (C.gate j (H.mdec m)), frOn (Λ.blk j) (H.fr m), p) *
+        H.vF e₀ (H.fr m) =
+      H.vF e₀ (H.fr (r.toViewRealization.pNxt (rectList H.e Λ Bd j) m p)) *
+        r.toViewRealization.pOp (rectList H.e Λ Bd j) m p := by
+  have hfr := H.fr_mrep_rep j m
+  have hsg := H.rect_gate Bd j _ m (H.gate_mrep_rep j m (frOn (Λ.blk j) (H.fr m)))
+    (r.toViewRealization.pOut (rectList H.e Λ Bd j)
+      (H.mrep j (C.rep j (C.gate j (H.mdec m))) (frOn (Λ.blk j) (H.fr m))) p)
+  have hout := r.toViewRealization.pOut_eq_of_sameGates _ _ m p hsg
+  have hop := r.toViewRealization.pOp_eq_of_sameGates _ _ m p hsg
+  have hnx : ∀ b ∈ Λ.blk j, H.fr (r.toViewRealization.pNxt (rectList H.e Λ Bd j)
+      (H.mrep j (C.rep j (C.gate j (H.mdec m))) (frOn (Λ.blk j) (H.fr m))) p) b =
+        H.fr (r.toViewRealization.pNxt (rectList H.e Λ Bd j) m p) b := by
+    intro b hb
+    unfold CMCircuit.ViewRealization.pNxt
+    rw [hout]
+    exact H.fr_runMem_eqOn _ (H.fb_rectList_subset Bd j) _ m _ hfr (hout ▸ hsg) b hb
+  have hin : frOn (Λ.blk j) (H.fr (H.mrep j (C.rep j (C.gate j (H.mdec m)))
+      (frOn (Λ.blk j) (H.fr m)))) = frOn (Λ.blk j) (H.fr m) :=
+    funext fun b => by
+      by_cases hb : b ∈ Λ.blk j
+      · rw [frOn_of_mem _ hb, frOn_of_mem _ hb, hfr b hb]
+      · rw [frOn_of_notMem _ hb, frOn_of_notMem _ hb]
+  have hpw : (Λ.blk j).piecewise (frOn (Λ.blk j) (H.fr (r.toViewRealization.pNxt
+      (rectList H.e Λ Bd j) (H.mrep j (C.rep j (C.gate j (H.mdec m)))
+        (frOn (Λ.blk j) (H.fr m))) p))) (H.fr m) =
+      H.fr (r.toViewRealization.pNxt (rectList H.e Λ Bd j) m p) :=
+    funext fun b => by
+      by_cases hb : b ∈ Λ.blk j
+      · rw [Finset.piecewise_eq_of_mem _ _ _ hb, frOn_of_mem _ hb, hnx b hb]
+      · rw [Finset.piecewise_eq_of_notMem _ _ _ hb]
+        exact (H.fr_runMem_of_notMem _ (H.fb_rectList_subset Bd j) m _ b hb).symm
+  unfold rectOp
+  rw [ite_eq_left ⟨rfl, fun b hb => frOn_of_notMem _ hb⟩]
+  dsimp only
+  rw [vF, ← Matrix.mul_assoc, frK_mul_frEmb _ (frShift_apply_of_eqOn _ _
+      (fun b hb => frOn_of_mem _ hb)), Matrix.mul_assoc, hin,
+    H.dconjF_mul_wdF e₀ (fun b hb => frOn_of_notMem _ hb) (H.isBlockLocal_pOp_rect r Bd j _ _),
+    ← Matrix.mul_assoc, hpw, hop, vF]
+
+omit [Fintype M] [Fintype M'] [DecidableEq M'] in
+/-- The decoded Kraus operators of the rectangle of `j` with other instruments or frames than
+those of `m` vanish on the encoding in the frames of `m`. -/
+theorem rectOp_mul_vF_eq_zero (j : Fin (n + 2)) (m : M')
+    (q : M × (B → Fr) × r.toViewRealization.PIdx (rectList H.e Λ Bd j))
+    (hq : q ∉ Set.range fun p => (C.rep j (C.gate j (H.mdec m)), frOn (Λ.blk j) (H.fr m), p)) :
+    H.rectOp r e₀ Bd j (H.mdec m) q * H.vF e₀ (H.fr m) = 0 := by
+  obtain ⟨q₁, g, p⟩ := q
+  unfold rectOp
+  split_ifs with h
+  · obtain ⟨b, hb, hne⟩ : ∃ b ∈ Λ.blk j, g b ≠ H.fr m b := by
+      by_contra hc
+      push Not at hc
+      refine hq ⟨p, Prod.ext h.1.symm (Prod.ext (funext fun b => ?_) rfl)⟩
+      change frOn (Λ.blk j) (H.fr m) b = g b
+      by_cases hb : b ∈ Λ.blk j
+      · rw [frOn_of_mem _ hb, hc b hb]
+      · rw [frOn_of_notMem _ hb]
+        exact (h.2 b hb).symm
+    rw [vF, ← Matrix.mul_assoc, frK_mul_frEmb_eq_zero _ (frShift_apply_of_ne _ _ hb hne),
+      Matrix.zero_mul]
+  · rw [Matrix.zero_mul]
+
+omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- **The memory update of the decoded rectangle** on the path `p` from `m` is the decoding of
+the memory after the path. -/
+theorem upd_rectLab (j : Fin (n + 2)) (m : M')
+    (p : r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
+    C.upd j (H.mdec m)
+        (H.rectLab r Bd j (C.rep j (C.gate j (H.mdec m)), frOn (Λ.blk j) (H.fr m), p)) =
+      H.mdec (r.toViewRealization.pNxt (rectList H.e Λ Bd j) m p) := by
+  have hfr := H.fr_mrep_rep j m
+  have hsg := H.rect_gate Bd j _ m (H.gate_mrep_rep j m (frOn (Λ.blk j) (H.fr m)))
+    (r.toViewRealization.pOut (rectList H.e Λ Bd j) m p)
+  have hout := r.toViewRealization.pOut_eq_of_sameGates _ _ m p
+    (H.rect_gate Bd j _ m (H.gate_mrep_rep j m (frOn (Λ.blk j) (H.fr m))) _)
+  unfold CMCircuit.ViewRealization.pNxt
+  rw [H.mdec_runMem_rect Bd j, rectLab]
+  dsimp only
+  rw [← hout]
+  refine congrArg _ (H.dlabF_local j _ _ _ fun b hb => ?_)
+  refine H.fr_runMem_eqOn _ (fun x hx => H.fb_rectList_subset Bd j x
+    (List.mem_append_left _ (List.mem_append_left _ hx))) _ m _ hfr
+    (CMCircuit.SameGates.left (CMCircuit.SameGates.left ?_)) b hb
+  exact hsg
+
+/-- **One rectangle on the decoded memory**: summing the encoded states over the memories
 decoding to `d` intertwines the paths through the rectangle of `j` with the decoded rectangle
 of `j`. -/
 theorem fibre_step_rect (j : Fin (n + 2))
     (ρ : M' → Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
-    (fun d => ∑ m' with H.mdec m' = d, dconj H.code H.eb e₀
-      ((CKFam.uni (r.toViewRealization.PIdx (rectList H.e Λ Bd j))
+    (fun d => ∑ m' with H.mdec m' = d, H.vF e₀ (H.fr m') *
+      (CKFam.uni (r.toViewRealization.PIdx (rectList H.e Λ Bd j))
         (r.toViewRealization.pOp (rectList H.e Λ Bd j))
-        (r.toViewRealization.pNxt (rectList H.e Λ Bd j))).step ρ m')) =
+        (r.toViewRealization.pNxt (rectList H.e Λ Bd j))).step ρ m' * (H.vF e₀ (H.fr m'))ᴴ) =
       ((H.decRect r e₀ Bd).loc j).step
-        fun d => ∑ m' with H.mdec m' = d, dconj H.code H.eb e₀ (ρ m') := by
-  have hop : ∀ m', (fun p => dconj H.code H.eb e₀
-      (r.toViewRealization.pOp (rectList H.e Λ Bd j) m' p)) = fun p => dconj H.code H.eb e₀
-      (r.toViewRealization.pOp (rectList H.e Λ Bd j)
-        (H.canon (C.rep j (C.gate j (H.mdec m')))) p) :=
-    fun m' => funext fun p => by
-      rw [H.pOp_rect_congr r Bd j (by rw [H.mdec_canon, C.gate_rep]) p]
-  have h1 := MemTower.fibreSum_step_uni H.mdec
-    (op := fun m' p => dconj H.code H.eb e₀ (r.toViewRealization.pOp (rectList H.e Λ Bd j) m' p))
-    (nxt := r.toViewRealization.pNxt (rectList H.e Λ Bd j))
-    (opD := fun d p => dconj H.code H.eb e₀
-      (r.toViewRealization.pOp (rectList H.e Λ Bd j) (H.canon (C.rep j (C.gate j d))) p))
-    (nxtD := fun d p => C.upd j d (H.rectLab r Bd j (C.rep j (C.gate j d), p))) hop
-    (H.mdec_pNxt_rect r Bd j) fun m' => dconj H.code H.eb e₀ (ρ m')
-  rw [decRect_loc_step]
-  refine Eq.trans (funext fun d => Finset.sum_congr rfl fun m' _ => ?_) h1
-  exact dconj_step_uni H.code H.eb e₀ _ _ ρ m'
+        fun d => ∑ m' with H.mdec m' = d, H.vF e₀ (H.fr m') * ρ m' * (H.vF e₀ (H.fr m'))ᴴ :=
+  fibre_step_inj H.mdec (fun m' => H.vF e₀ (H.fr m'))
+    (fun m' p => (C.rep j (C.gate j (H.mdec m')), frOn (Λ.blk j) (H.fr m'), p))
+    (fun _ _ _ h => (Prod.mk.inj (Prod.mk.inj h).2).2) (H.rectOp_mul_vF r e₀ Bd j)
+    (H.rectOp_mul_vF_eq_zero r e₀ Bd j) (H.upd_rectLab r Bd j) ρ
+
+omit [Fintype M] [DecidableEq M] in
+/-- **The encoded initial state** is the input of the simulated circuit with the syndromes and
+frames `env0F`. -/
+theorem vF_initState :
+    H.vF e₀ (H.fr C'.m0) * r.toViewRealization.toRealization.initState *
+        (H.vF e₀ (H.fr C'.m0))ᴴ = C.inState ⊗ₖ H.env0F r := by
+  rw [vF_mul_mul_conjTranspose, H.fr_m0, dconjF_default, H.dconj_initState, frK_kronecker]
+  rfl
 
 /-- **The state of the decoded rectangles** after the first `k` of them: for the memory `d`, the
-sum over the memories decoding to `d` of the decoded states of the realization after the
+sum over the memories decoding to `d` of the encoded states of the realization after the
 rectangles of the first `k` locations. -/
 theorem decRect_state_eq (k : ℕ) (hk : k ≤ n + 2) (d : M) :
-    (H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0 r) k d =
-      ∑ m' with H.mdec m' = d, dconj H.code H.eb e₀
+    (H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0F r) k d =
+      ∑ m' with H.mdec m' = d, H.vF e₀ (H.fr m') *
         (listComp (fun j => listComp (fun y => (r.toViewRealization.loc y).step)
             (rectList H.e Λ Bd j)) ((List.finRange (n + 2)).take k)
-          (Pi.single C'.m0 r.toViewRealization.toRealization.initState) m') := by
+          (Pi.single C'.m0 r.toViewRealization.toRealization.initState) m') *
+        (H.vF e₀ (H.fr m'))ᴴ := by
   induction k generalizing d with
   | zero =>
     rw [CMCircuit.DecRect.state_zero]
@@ -351,16 +467,16 @@ theorem decRect_state_eq (k : ℕ) (hk : k ≤ n + 2) (d : M) :
     by_cases hd : d = C.m0
     · subst hd
       rw [Pi.single_eq_same, Finset.sum_eq_single C'.m0]
-      · rw [Pi.single_eq_same, H.dconj_initState]
+      · rw [Pi.single_eq_same, H.vF_initState]
       · intro m' _ hm'
-        rw [Pi.single_eq_of_ne hm', dconj_zero]
+        rw [Pi.single_eq_of_ne hm', Matrix.mul_zero, Matrix.zero_mul]
       · exact fun h => (h (Finset.mem_filter.2 ⟨Finset.mem_univ _, H.mdec_m0⟩)).elim
     · rw [Pi.single_eq_of_ne hd]
       refine (Finset.sum_eq_zero fun m' hm' => ?_).symm
       have hm : m' ≠ C'.m0 := by
         rintro rfl
         exact hd ((Finset.mem_filter.1 hm').2.symm.trans H.mdec_m0)
-      rw [Pi.single_eq_of_ne hm, dconj_zero]
+      rw [Pi.single_eq_of_ne hm, Matrix.mul_zero, Matrix.zero_mul]
   | succ k ih =>
     have hlt : k < n + 2 := by omega
     have htake : (List.finRange (n + 2)).take (k + 1) =
@@ -386,23 +502,58 @@ theorem sum_dconj_read (d : M) (o : Out)
   rw [dconj, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
     ← Matrix.mul_assoc, conjTranspose_wd_mul_kronecker_mul_wd, ← H.read_dec]
 
+omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- **The readout of an encoded operator in frames**: its diagonal summed over the syndrome and
+frame registers and the logical readouts with outcome `o` from the decoded memory `d` is the
+diagonal of the operator summed over the environments and the physical readouts with outcome
+`o`. -/
+theorem sum_vF_read (d : M) (o : Out) (f : B → Fr)
+    (Z : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
+    ∑ x with C.read d x = o, ∑ s, (H.vF e₀ f * Z * (H.vF e₀ f)ᴴ) (x, s) (x, s) =
+      ∑ σ with H.rd d σ = o, ∑ e, Z (σ, e) (σ, e) := by
+  have hs : ∀ x, ∑ s, (H.vF e₀ f * Z * (H.vF e₀ f)ᴴ) (x, s) (x, s) =
+      ∑ s, H.dconjF e₀ f f Z (x, s) (x, s) := by
+    intro x
+    rw [vF_mul_mul_conjTranspose, Fintype.sum_equiv (BlockCode.pairEquiv B (Rb × (W → Eb)) Fr)
+      (fun s => frK (H.dconjF e₀ f f Z) (Matrix.single f f (1 : ℂ)) (x, s) (x, s))
+      (fun q : (B → Rb × (W → Eb)) × (B → Fr) => H.dconjF e₀ f f Z (x, q.1) (x, q.1) *
+        Matrix.single f f (1 : ℂ) q.2 q.2) (fun s => rfl), Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun s _ => ?_
+    rw [Finset.sum_eq_single f (fun g _ hg => by simp [Ne.symm hg]) (by simp)]
+    simp
+  simp only [hs]
+  rw [dconjF_eq_dconj, H.sum_dconj_read e₀]
+  set F := H.frameOp f ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)
+  have hF : Fᴴ * F = 1 := by
+    rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
+      conjTranspose_frameOp_mul, Matrix.one_mul, one_kronecker_one]
+  have hc : F * ((Matrix.diagonal fun σ : B' → Lb' => if H.rd d σ = o then (1 : ℂ) else 0) ⊗ₖ
+      (1 : Matrix (B' → Eb) (B' → Eb) ℂ)) = ((Matrix.diagonal fun σ : B' → Lb' =>
+        if H.rd d σ = o then (1 : ℂ) else 0) ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)) * F := by
+    rw [← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul]
+    exact congrArg (fun A => A ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)) (H.read_frame f d o).eq
+  refine (trace_diagonal_kronecker_one_mul (fun σ => H.rd d σ = o) _).symm.trans
+    (Eq.trans ?_ (trace_diagonal_kronecker_one_mul (fun σ => H.rd d σ = o) Z))
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc, ← hc]
+  simp only [← Matrix.mul_assoc, hF, Matrix.one_mul]
+
 /-- **The decoded rectangles have the outcome distribution of the realization.** -/
 theorem decRect_out_eq (o : Out) :
     ∑ m, ∑ x with C.read m x = o, ∑ s,
-        ((H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0 r) (n + 2) m (x, s) (x, s)).re =
+        ((H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0F r) (n + 2) m (x, s) (x, s)).re =
       r.toViewRealization.out o := by
-  have hst : ∀ m, (H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0 r) (n + 2) m =
-      ∑ m' with H.mdec m' = m,
-        dconj H.code H.eb e₀ (r.toViewRealization.toRealization.state (n' + 2) m') := by
+  have hst : ∀ m, (H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0F r) (n + 2) m =
+      ∑ m' with H.mdec m' = m, H.vF e₀ (H.fr m') *
+        r.toViewRealization.toRealization.state (n' + 2) m' * (H.vF e₀ (H.fr m'))ᴴ := by
     intro m
     rw [H.decRect_state_eq r e₀ Bd (n + 2) le_rfl m, List.take_of_length_le (by simp),
       H.state_eq_listComp_rect r Bd]
   set Y := r.toViewRealization.toRealization.state (n' + 2)
   have h1 : ∀ m, ∑ x with C.read m x = o, ∑ s,
-      ((H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0 r) (n + 2) m (x, s) (x, s)).re =
+      ((H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0F r) (n + 2) m (x, s) (x, s)).re =
         ∑ m' with H.mdec m' = m,
           (∑ x with C.read (H.mdec m') x = o, ∑ s,
-            dconj H.code H.eb e₀ (Y m') (x, s) (x, s)).re := by
+            (H.vF e₀ (H.fr m') * Y m' * (H.vF e₀ (H.fr m'))ᴴ) (x, s) (x, s)).re := by
     intro m
     simp only [hst, Matrix.sum_apply, Complex.re_sum]
     rw [Finset.sum_congr rfl fun x _ => Finset.sum_comm, Finset.sum_comm]
@@ -411,17 +562,18 @@ theorem decRect_out_eq (o : Out) :
   change _ = ∑ m', ∑ σ with C'.read m' σ = o, ∑ e, (Y m' (σ, e) (σ, e)).re
   rw [Finset.sum_congr rfl fun m _ => h1 m, Finset.sum_fiberwise]
   refine Finset.sum_congr rfl fun m' _ => ?_
-  rw [H.sum_dconj_read e₀, Complex.re_sum]
+  rw [H.sum_vF_read e₀, Complex.re_sum]
   simp only [Complex.re_sum, H.read_eq]
 
 /-- **The decoded rectangles of a realization of a compiled level**, with their initial
-syndromes and their outcome distribution (Gottesman, Lemma 14.5 in decoded coordinates). -/
+syndromes and frames and their outcome distribution (Gottesman, Lemma 14.5 in decoded
+coordinates). -/
 noncomputable def decWitness : CMCircuit.DecWitness C Λ.blk r.toViewRealization.out where
-  S := Rb × (W → Eb)
+  S := (Rb × (W → Eb)) × Fr
   R := H.decRect r e₀ Bd
-  env0 := H.env0 r
-  env0_psd := H.env0_psd r
-  env0_trace := H.env0_trace r
+  env0 := H.env0F r
+  env0_psd := H.env0F_psd r
+  env0_trace := H.env0F_trace r
   out_eq := H.decRect_out_eq r e₀ Bd
 
 /-- **The decoded simulation of a compiled level** (Gottesman, Lemma 14.5 for an `FT(C)` built
