@@ -5244,6 +5244,9 @@ import FTQCLean.FT.Threshold.AGP.Hilbert.ECFault
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECLight
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECLocal
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECPath
+import FTQCLean.FT.Threshold.AGP.Hilbert.KeptBlocks
+import FTQCLean.FT.Threshold.AGP.Hilbert.KeptSites
+import FTQCLean.FT.Threshold.AGP.Hilbert.Layout
 import FTQCLean.FT.Threshold.AGP.Malignant.AncillaSlots
 import FTQCLean.FT.Threshold.AGP.Malignant.CNOTAligned
 import FTQCLean.FT.Threshold.AGP.Malignant.CNOTAlignedCSS
@@ -5334,6 +5337,7 @@ import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedBranch
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCalc
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCalcBits
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCalcMap
+import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCand
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedDead
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFix
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFrame
