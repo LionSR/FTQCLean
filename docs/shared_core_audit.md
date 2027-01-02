@@ -7,8 +7,11 @@ replaces nothing: `docs/audits/shared_core_audit.md` (23 December 2026) covers t
 corrects its paths. This audit concentrates on the bottom layer: codes, Pauli operators, vectors
 over `F2`, syndromes and decoders, and on the places where two developments meet.
 
-**Sources.** `origin/main` at `a0dbc0d3` (8,125 Lean files), read with `grep` and by reading the
-definitions, and the branch `claude/affectionate-franklin-3fzvmv` at `f4c63f45` (read with
+`†` after a name marks one that is not in this tree: on the other branch only, deleted by
+this work, or never built.
+
+**Sources.** `origin/main` at a0dbc0d3 (8,125 Lean files), read with grep and by reading the
+definitions, and the branch `claude/affectionate-franklin-3fzvmv` at f4c63f45 (read with
 `git show`; entries from it are marked **[branch]**). Use counts are the number of files that
 mention the name (`grep -rlw NAME FTQCLean | wc -l`); a short name such as `syn` or `Frame` is
 over-counted and marked *(overloaded)*. "No bridge" means no lemma relating the variant to the
@@ -59,7 +62,7 @@ Convention B = column `i` is `i + 1` in binary, row `k` the bit `2^k` (AGP eq. (
 | `Steane.report` | `FT/Threshold/Steane/Syndrome.lean:26` | `checkMatrix *ᵥ m` | A | — | by definition |
 | `Tower/Codes/Steane`: `cls`, `clsOf`, `decN`, `steaneData` | `FT/Tower/Codes/Steane/Code.lean:53` | packed `ℕ` | A | 4 | `Steane.steaneChecks` uses `Steane713.css` |
 | `CSSTower.syn`, `col`, `corr`, `dec`, `Exact`, `Near` | `FT/Tower/CSS/Circuits/Steane.lean:95` | `Fin 7 → Bool` | **B** | 14 (namespace `CSSTower`: 399) | **new**: `CSSTower.toF2_syn`, `syn_eq_zero_iff(_rev)`, `exact_false_iff(_rev)`, `toF2_corr`, `ofBool_dec` |
-| [branch] `synM`, `synM_eq`, `hamLeader_synM` | `FT/Threshold/AGP/Hilbert/ECFault.lean:232` | `checkMatrix *ᵥ` of bits | A, reversal by hand (`Fin.rev` in `ECFrame.lean:207,247`) | branch | by hand; the new lemmas give it |
+| [branch] `synM`†, `synM_eq`†, `hamLeader_synM`† | `FT/Threshold/AGP/Hilbert/ECFault.lean:232` | `checkMatrix *ᵥ` of bits | A, reversal by hand (`Fin.rev` in `ECFrame.lean:207,247`) | branch | by hand; the new lemmas give it |
 | `Steane713.labelBit` | `FT/Gadget/ECGadgets.lean:122` | `F2` | **B** | 4 | **new**: `Steane713.labelBit_eq`, `labelBit_eq_checkMatrix` |
 | `CoherentCorrection.hammingChecks` (used by `MeasurementFreeSteane`) | `FT/Noise/FreshAncillas/FreshAncilla.lean:398` | `Matrix (Fin 3) (Fin 7) (ZMod 2)` | **B** | 4 | **new**: `CoherentCorrection.hammingChecks_eq` (`rfl`) |
 | `AGP.syn`, `par`, `corr`, `dec` | `FT/Threshold/AGP/Malignant/CNOTExRec.lean:79` | packed `ℕ` | **B** | 4 | **new**: `AGP.ofNatBit_syn` (bitwise, words < 128) |
@@ -83,7 +86,7 @@ Convention B is the one of the AGP paper and of most circuits; it is now a named
 
 **Plan.**
 - Convention-B copies stay where they are (they match the papers and the circuits' qubit order)
-  and use the bridges of §6 instead of reversing by hand. On the branch, `hamLeader_synM` and the
+  and use the bridges of §6 instead of reversing by hand. On the branch, `hamLeader_synM`† and the
   `Fin.rev` in `ECFrame.lean` can be replaced by `CSSTower.toF2_corr` and
   `Hamming743.labelMatrix_mulVec` once that branch is merged (the files are that branch's, so
   this pass did not touch them). Size: one or two lemmas in `ECFault.lean`, about 30 lines.
@@ -137,7 +140,7 @@ needs the field as a hypothesis. `SlotCode`/`DoublyEvenCode`: `toCSSCode` from t
 | definition | file | uses | bridge |
 |---|---|---|---|
 | **`Pauli.syndrome M P`** (canonical, Gottesman Def. 3.10), `syndromeHom`, `syndromeSpace` | `Stabilizer/Syndrome.lean:46` | about 60 | — |
-| `HierarchyTeleportation.pauliSyn` | was `FT/Gadget/Teleportation/HierarchyTeleportation.lean:724` | 3 | **deleted in this pass; users migrated** (§6) |
+| `HierarchyTeleportation.pauliSyn`† | was `FT/Gadget/Teleportation/HierarchyTeleportation.lean:724` | 3 | **deleted in this pass; users migrated** (§6) |
 | `ClusterChannels.syn` (on `Symp`) | `FT/Counting/FaultClusters/ClusterChannels.lean:177` | — | **new**: `ClusterChannels.syn_toSymp` |
 | `PauliFrame.syn` (argument order swapped) | `FT/Gadget/FrameGadgets.lean:594` | 24 | **new**: `PauliFrame.syn_eq_stabSyn`, `PauliFrame.syn_toSymp` |
 | `StabCode.stabSyn` | `FT/Counting/Percolation/StabKovalevPryadko.lean:473` | 2 | **new**: `PauliFrame.syn_eq_stabSyn` |
@@ -145,7 +148,7 @@ needs the field as a hypothesis. `SlotCode`/`DoublyEvenCode`: `toCSSCode` from t
 | `PackedStabilizer.syndrome` | `Codes/Zoo/PackedStabilizer.lean:256` | — | none |
 | matrix syndromes `H *ᵥ e`: `syndMap`, `Distillation.syn`, `MidCircuit.syn` = `TransversalSpread.syn` (identical), `FreshAncilla.parity`, `seamSyn`, `Seam.syndrome` | `Stabilizer/Expander/SmallSetFlip/Sector.lean:55`, `Codes/Quantum/Distillation/Correct.lean:83`, `FT/AlgorithmicFT/Adaptive/MidCircuit.lean:232`, `FT/AlgorithmicFT/CNOT/TransversalSpread.lean:137`, `FT/Noise/FreshAncillas/FreshAncilla.lean:256`, `FT/Surface/LatticeSurgery/XXFaults.lean:374`, `Codes/Quantum/Surface/Seam/Schedule.lean:157` | — | all are `mulVec`; the two `syn` copies should merge |
 | hand-written bit syndromes: Bacon–Shor `syn`, `rSyn`/`eSyn`, repetition `syn`/`repSyn`/`syndrome`, `Syn`, sweep-rule `syndrome`, `CSSTower.syn`, `AGP.syn` | `FT/Gadget/BaconShorExRec.lean:227`, `FT/Tower/Codes/BaconShor/*`, `FT/Postselection/Repetition/Memory.lean:35`, … | — | the two Steane ones now bridged (§1.1) |
-| [branch] `ecSynP`, `IsSyndromeOp` | `FT/Threshold/AGP/Hilbert/ECLocal.lean:332`, `ECDecoded.lean:214` | branch | none found |
+| [branch] `ecSynP`†, `IsSyndromeOp`† | `FT/Threshold/AGP/Hilbert/ECLocal.lean:332`, `ECDecoded.lean:214` | branch | none found |
 
 **Plan.** `Pauli.syndrome` for Pauli operators, `mulVec` of a check matrix for CSS sectors
 (`Pauli.syndrome` of `ofX`/`ofZ` checks is `CSSCode.syndrome_checkGenerators`). Rename
@@ -189,7 +192,7 @@ Bridges: `toSymp`/`ofSymp`, `equivProd`, `toSympHom`, `commute_iff`, `Pauli.toMa
 | type | file | uses | bridge |
 |---|---|---|---|
 | `TowerCoherent.Fr X` | `FT/Tower/Coherent/Clifford/LiftPieces.lean:52` | ~24 (overl.) | via `pmat` (`FT/Tower/CSS/Circuits/PhasePoint.lean:189`, 99 files) |
-| [branch] `CSSTower.SP Q := (Q→F2)×(Q→F2)`, `spMat`, `ofBitsSP` | `FT/Threshold/CSSCircuit/SelectRoutedCalc.lean:70` | branch | `toMatrix_eq_smul_spMat`, `padSP` |
+| [branch] `CSSTower.SP Q := (Q→F2)×(Q→F2)`, `spMat`, `ofBitsSP`† | `FT/Threshold/CSSCircuit/SelectRoutedCalc.lean:70` | branch | `toMatrix_eq_smul_spMat`†, `padSP`† |
 | `LatticeSurgery.Frame n` | `FT/Counting/LatticeSurgery/SurgeryFrameSoundness.lean:72` | — | `frameOp` |
 | `Live.Bell.Mask I` | `FT/Surface/Live/Bell/Circuit.lean:67` | — | `raw` |
 | `DataErr ι` | `Stabilizer/CodeFamilies/BaconShorExtraction.lean:75` | 2 | `toD`/`ofD` (only for `Fin 3 × Fin 3`) |
@@ -213,12 +216,12 @@ merge), `Fr`, `Pauli2`, `DataErr` (generalize `toD` to any `ι`), `PauliErr` and
 | `Pauli.sympWord` | `Quantum/Code/Enumerators/WeightEnumerator.lean:187` (6 files) | **new**: `Pauli.sympWord_eq` (`= Symp.equivPi`) |
 | `StabCode.sympEquivPi` | `Stabilizer/Bounds/HashingBound.lean:492` (8) | **new**: `StabCode.sympEquivPi_eq` |
 | qudit `sympWord` | `Quantum/Code/Enumerators/QuditEnumerator.lean:169` | `Symp.equivPi` for `K = ZMod d` (lemma to add) |
-| private `sympToWord`, `shadowSympToWord` | `Stabilizer/Bounds/MacWilliams.lean:188`, `ShadowEnumerator.lean:401` | private: replace by `Symp.equivPi` |
+| private `sympToWord`†, `shadowSympToWord`† | `Stabilizer/Bounds/MacWilliams.lean:188`, `ShadowEnumerator.lean:401` | private: replace by `Symp.equivPi` |
 | per-site kernels `commKernel`, `sympPairing`, `shadowSympPairing` | `WeightEnumerator.lean:202`, `MacWilliams.lean:370`, `ShadowEnumerator.lean:469` | all are the summand of `Symp.form_equivPi_symm` |
 | `sympForm` on pairs, `sgnI` (Bool) | `FT/AlgorithmicFT/Fold/LogicalAction.lean:63`, `FT/Tower/Clifford/Output/Tower.lean:60` | **no bridge** (`Symp.form_equivProd_symm` gives it) |
 | packed forms `formNat`, `sympNat`, `formBit` | `Cert/PackedCircuit.lean:255`, `Codes/Zoo/PackedStabilizer.lean:101`, `Circuit/MaskFlip.lean:155` | bridged |
 | packed forms `formB`, `sympT` | `Stabilizer/CodeFamilies/SelfDual24Order23Check.lean:255`, `FT/Tower/Certificates/SigSweep.lean:216` | none |
-| `sympX`, `sympZ` | `Clifford/QuditGeneration.lean:199,202` | copies of `Symp.eX`, `Symp.eZ` (migrate, 1 file) |
+| `sympX`†, `sympZ`† | `Clifford/QuditGeneration.lean:199,202` | copies of `Symp.eX`, `Symp.eZ` (migrate, 1 file) |
 
 **Plan.** Canonical `Symp.form`, `Symp.equivProd`, `Symp.equivPi` (§6). Turn `Pauli.sympWord` and
 `StabCode.sympEquivPi` into abbreviations of `(Symp.equivPi ι F2).toEquiv` (14 files; a body change
@@ -229,14 +232,14 @@ only, since both are already `rfl`-equal). Replace the two private copies (2 fil
 | concept | canonical | duplicates (file) | bridge |
 |---|---|---|---|
 | the field | `F2 := ZMod 2` (`Binary/F2.lean:50`, 4,078) | — | — |
-| `Bool → F2` | `F2.ofBool`, `F2.toBool` | `bit` (`FT/Limits/Overhead/TimeOverhead.lean:119`), private `on` (`Codes/Quantum/Toric/Circuit/DetectorStencil.lean:76`), `bitOf` to `Fin 2` (`Stabilizer/Measurement/MBQCCircuit.lean:94`); [branch] `decide_ofBool_eq_one` re-proves `F2.toBool_ofBool` | none |
+| `Bool → F2` | `F2.ofBool`, `F2.toBool` | `bit` (`FT/Limits/Overhead/TimeOverhead.lean:119`), private `on` (`Codes/Quantum/Toric/Circuit/DetectorStencil.lean:76`), `bitOf` to `Fin 2` (`Stabilizer/Measurement/MBQCCircuit.lean:94`); [branch] `decide_ofBool_eq_one`† re-proves `F2.toBool_ofBool` | none |
 | mask → vector | `F2.ofNatBit`, `vecOfMask`/`maskOfVec` (`Cert/BitPrimitives.lean:25,29`) | `maskVec` (`Classical/Certificate.lean:273`, 13), `vec7`, `vec17`, `decV`, `bf`; [branch] `ofBits` | `vecOfMask_maskOfVec` only |
-| list → mask | `Cert/BitCheck.bitsOf` | `packList`, `PackedStabilizer.ofBits`, [branch] `packB` | none |
+| list → mask | `Cert/BitCheck.bitsOf` | `packList`, `PackedStabilizer.ofBits`, [branch] `packB`† | none |
 | Hamming weight | Mathlib `hammingNorm` (820); `F2.support`, `F2.card_support` | `wt` (`ForMathlib/Combinatorics/BooleanCube/Bonami.lean:61`), `bitWeight` (`Quantum/DecoherenceFree.lean:337`, 6), `wt` (`FT/Postselection/Repetition/Memory.lean:79`), `weight` (`FT/LocalDecoder/SweepRule/Isotropic/NoThreshold.lean:257`), `hwt` (`FT/Tower/Codes/PhaseCode/Gates.lean:961`), `weight` (`FT/Magic/Distillation/TriorthogonalLitinski.lean:49`), `ones` (`Classical/Shannon/PolarBECRate.lean:46`), `hammingWeight` (`FT/Noise/DephasingStorage/GeneralExtra.lean:1657`) | none; `popcountNat_eq_hammingNorm` bridges the packed one |
 | parity | `F2.parity` (`Binary/F2.lean:516`) | `par` (`Classical/Vasilev.lean:51`), `parity` (`FT/ExRec/Hilbert/Steane/TInjection.lean:816`), `parity` (`FT/Threshold/Steane/PauliHistory/Readout.lean:23`), Bool `par` (`FactoryY.lean:80`, `DiagonalCircuit/Rounds.lean:49`, `CSSTower.par`) | **new**: `CSSTower.ofBool_par` |
 | popcount | `Cert.popcountNat` | `popR` ×3 (`Cert/BitCheck.lean:41`, `Codes/Quantum/Transversal/QuadraticResidue79.lean:306`, `FT/Flag/Schedules/ScheduleCheck.lean:64`) | `popR_eq` each |
 
-`BitVec` is not used. `Fin n → Bool` is used by certificate and circuit files for `decide`; it is
+BitVec is not used. `Fin n → Bool` is used by certificate and circuit files for `decide`; it is
 a carrier, not a concept, and should bridge by `F2.ofBool ∘ ·` (as `CSSTower.toF2` does).
 
 **Plan.** Canonical `F2`, `hammingNorm`, `F2.parity`, `F2.ofBool`, `vecOfMask`. Each local weight
@@ -282,7 +285,7 @@ The structures and their current paths are listed in §7 (corrections to the old
   circuit type. There is no code-level "concatenated Steane code at level k"; concatenated codes
   are `concatPower` (`Quantum/Code/Concatenation.lean:308`), `concatV`, `concatDist`.
   [branch] adds no new level structure; it goes through `CMCircuit` and `LevelReduction` via
-  `RealizedDrop.comapDrop`.
+  `RealizedDrop.comapDrop`†.
 
 **Plan.** Keep the canonical interface (`LevelReduction`, `IsLocalStochastic`, `AdvNoise`,
 `SimLevel`). Bridges to add, each small: `IsLocalBounded → IsLocallyBounded` with the constant
@@ -302,7 +305,7 @@ types carry different data, and `LevelReduction` is already generic in the locat
 | `F2` vectors | `ι → F2`; `hammingNorm`, `F2.parity`, `F2.ofBool`, `vecOfMask` | `Bool` words: equivalence by `F2.ofBool ∘ ·`; local weights and parities: delete after migration |
 | stabilizer code | `StabCode` | `stabOfIsotropic`: delete; `FieldStabCode`, `EvenFieldStabCode`: equivalence |
 | CSS code | `CSSCode`; one sector `DistProblem` | `HX`/`HZ` structures: `toCSSCode` (equivalence onto the code part) |
-| syndrome | `Pauli.syndrome`; `mulVec` for sectors | `pauliSyn`: deleted (done); `PauliFrame.syn`, `stabSyn`, `ClusterChannels.syn`: bridged (done), abbreviations later |
+| syndrome | `Pauli.syndrome`; `mulVec` for sectors | `pauliSyn`†: deleted (done); `PauliFrame.syn`, `stabSyn`, `ClusterChannels.syn`: bridged (done), abbreviations later |
 | decoder | `Decoder P`, `IsSympDecoder`, `QCode.IdealDecoder` | `minWeightSynDecoder`: equivalence; function aliases: leave |
 | circuits | `FlatCircuit`, `TimedCircuit`, `CMCircuit`, frame chain | leave; rename same-name structures (§8) |
 | local stochastic noise | `IsLocalStochastic`, `AdvNoise` | add the missing one-way bridges (§4) |
@@ -311,7 +314,7 @@ types carry different data, and `LevelReduction` is already generic in the locat
 ## 6. Done in this pass
 
 All new and changed modules, and the 11 modules that import the changed files directly, build
-with `lake build` (warnings are errors) on top of `main` `a0dbc0d3`. They use no `sorry`, `axiom`, `native_decide` or `bv_decide`; the large
+with `lake build` (warnings are errors) on top of `main` a0dbc0d3. They use no `sorry`, axiom, `native_decide` or `bv_decide`; the large
 case checks are `decide +kernel`.
 
 | module | contents |
@@ -321,7 +324,7 @@ case checks are `decide +kernel`.
 | `FT/Gadget/SteaneLabelBridges.lean` (new) | `Steane713.labelBit_eq`, `labelBit_eq_checkMatrix`, `CoherentCorrection.hammingChecks_eq`, `AGP.ofNatBit_syn` |
 | `Symplectic/Pairs.lean` (new) | `Symp.equivProd : Symp ι K ≃ₗ[K] (ι → K) × (ι → K)`, `Symp.equivPi : Symp ι K ≃ₗ[K] (ι → K × K)`, simp lemmas, `form_equivProd_symm`, `form_equivPi_symm` |
 | `Stabilizer/SyndromeBridges.lean` (new) | `ClusterChannels.syn_toSymp`, `PauliFrame.syn_eq_stabSyn`, `PauliFrame.syn_toSymp`, `Pauli.sympWord_eq`, `StabCode.sympEquivPi_eq` |
-| migration | `HierarchyTeleportation.pauliSyn` deleted; its three users (`HierarchyTeleportation`, `CliffordMeasurement/CatMeasurement`, `CliffordMeasurement/NonTransversalGadgets`) now use `Pauli.syndrome` (definitionally the same; the statements of `toMatrix_mulVec_mem_eigSpace` and its corollaries now name `Pauli.syndrome`). `HierarchyTeleportation` imports `Stabilizer.Syndrome`. |
+| migration | `HierarchyTeleportation.pauliSyn`† deleted; its three users (`HierarchyTeleportation`, `CliffordMeasurement/CatMeasurement`, `CliffordMeasurement/NonTransversalGadgets`) now use `Pauli.syndrome` (definitionally the same; the statements of `toMatrix_mulVec_mem_eigSpace` and its corollaries now name `Pauli.syndrome`). `HierarchyTeleportation` imports `Stabilizer.Syndrome`. |
 
 ### 6.1 Second pass (2 January 2027)
 
@@ -358,7 +361,7 @@ their commutation was found (search for fields of the form `HX * HZᵀ = 0` or `
 | `Binary/BoolBridges.lean` (new) | `F2.ofBool_add`, `ofBool_mul`, `ofBool_sum`, `ofBool_dotProduct`, `hammingNorm_ofBool`; `STower.ofBool_sgnI` (`sgnI` as `Symp.form`); `PolarBEC.ones_eq_hammingNorm`; `NoisyReads.bit_eq_ofBool`, `ofBool_parity`; `Bonami.wt_eq_hammingNorm` |
 | `Stabilizer/DecoderBridges.lean` (new) | `StabCode.minWeightSynDecoder_eq` (= `PauliFrame.minWeightSympDecoder`), `isConsistentSyn_iff_syn`, `PauliFrame.isSympDecoder_iff`, `isMinWeightSyn_iff_forall_isSympDecoder`; `hat_stabOfIsotropic_eq_hat_ofHat`, `exists_stabOfIsotropic_eq_conj_ofHat` (equal up to conjugation by a Pauli; the signs of `stabOfIsotropic` come from `Classical.choose`) |
 | `Symplectic/SiteWordBridges.lean` (new) | `QuditPauli.sympWord_eq_equivPi`, `Symp.form_equivPi_symm_single(_of_charTwo)`, `Symp.form_eq_sum_equivPi_of_charTwo`, `Pauli.f2Sign_form_eq_prod` (the per-site kernels `commKernel`, `sympPairing`, `shadowSympPairing` are private; these lemmas state their formula) |
-| migration | private `sympToWord` (`Stabilizer/Bounds/MacWilliams.lean`) and `shadowSympToWord` (`ShadowEnumerator.lean`) deleted for `Symp.equivPi`; `sympX`, `sympZ` (`Clifford/QuditGeneration.lean`) deleted for `Symp.eX`, `Symp.eZ`. Direct importers rebuilt. |
+| migration | private `sympToWord`† (`Stabilizer/Bounds/MacWilliams.lean`) and `shadowSympToWord`† (`ShadowEnumerator.lean`) deleted for `Symp.equivPi`; `sympX`†, `sympZ`† (`Clifford/QuditGeneration.lean`) deleted for `Symp.eX`, `Symp.eZ`. Direct importers rebuilt. |
 | `Codes/Quantum/HammingLabelBridges.lean` (new) | `Hamming15.labelEquiv : Fin 15 ≃ {v : Fin 4 → F2 // v ≠ 0}`; `of_vecOf`, `of_ofBool_rmH`, `of_ofBool_gen` (each = `binaryHammingMatrix (Fin 4)` along `labelEquiv`), `vecOf_eq_labelEquiv`, `labelEquiv_eq_qb`, `distill_syn`; `Hamming743.of_ofBool_gen` (`FactoryY.gen` at `3 × 7` = `labelMatrix`) |
 | `FT/AharonovBenOr/CSSMachine/CodeCSS.lean` (new) | `DoublyEvenCode.check_le_punctured`, `isWeaklySelfDual_check`, `toCSSCode` (`C_X = C_Z = check`) |
 
@@ -370,8 +373,31 @@ with more than about 50 transitive dependents, or with a heavy certificate modul
 `TwoFlagsDistance`), is not edited: its bridge goes in a new module and the migration waits for
 the import-graph work.
 
-No statement of a main theorem changed. No file of the other branch's list or of PR #322 was
-edited.
+### 6.4 Fifth pass, after PR #322 (2 January 2027)
+
+Base: `main` at 21640480b (PR #322) merged in; `tools/gen_root.sh` imports every bridge module from
+its layer umbrella. `FieldStabCode.equivQudit` of §6.1 is now `FieldStabCode.equivQuditZMod` (it
+clashed with `GaloisReduction`'s `equivQudit`).
+
+| change | contents |
+|---|---|
+| `FT/AlgorithmicFT/SyndromeBridges.lean` (new) | `AFT.SectorCircuit.syn_row`, `AFT.MidSchedule.syn_row` (row `b` of `x * checkᵀ` is `check *ᵥ x b`), `AFT.MidSchedule.syn_eq_sectorCircuit_syn` |
+| renames (namespaces kept, docstrings say "Formerly") | `AGP.ACircuit` → `AGP.ClassicalControlCircuit`; `MFTower.MCircuit` → `MFTower.MeasFreeCircuit`; `LakeInf.Schedule` → `LakeInf.PhaseSchedule`; `Reliability.Schedule` → `Reliability.LayeredSchedule`; `KnillConcat.Nested.Sched` → `KnillConcat.Nested.EncoderSchedule`; `LateMagic.Sched` → `LateMagic.FeedForwardSchedule` (23 files, all with < 50 transitive dependents) |
+
+Found not to be duplicates: the two `CPReal` (coherent noise with a bath state against an
+environment density matrix with Kraus families), `MInj.JGood` (extends `LateMagic.JGood`; the
+projection `toLate` is the bridge) and `BS5Inj.JGood` (a predicate on another level type).
+
+Left by the cost rule (transitive dependents in brackets): `PauliFrame.syn` as an abbreviation of
+`StabCode.stabSyn` (2,807, heavy), `Pauli.sympWord` and `StabCode.sympEquivPi` as abbreviations of
+`Symp.equivPi` (505, 659), `maskVec` → `vecOfMask` (3,808, heavy), the `CSSTower` Steane
+definitions through `labelMatrix` (1,883), the three remaining `ACircuit`s (`Generic/Kit/Base` 267,
+`Universal/Adaptive/Model` 115, `Tower/Clifford/AdaptiveThreshold` 1,587) and the large
+`Schedule`/`Sched`/`OutCirc` copies. Their bridges of §6–§6.3 stand. One docstring in
+`FT/Hamiltonian/MagicTower/Listing.lean` (185 dependents) still says `LateMagic.Sched.listing`†; it
+is to be fixed with the next change to that file.
+
+No statement of a main theorem changed. No file of the other branch's list was edited.
 
 **Left for the merge.** `FTQCLean.lean` is in the other branch's file list, so the new modules
 are **not imported there on this branch**; add (§6.1 and §6.2 added the last five)
@@ -402,7 +428,7 @@ umbrellas of their layers (`Codes`, `FT`, `Stabilizer`, `Symplectic` or its laye
 
 **Overlap with PR #322** (the user's draft "architecture-cleanup", read 2 January 2027). None of
 the files changed here is among its 168 files. Its choices are taken as given: `KFam` is
-`KrausFamily X X`. It plans further duplicate-path removals in `ext0`, `HilbertCPTower`,
+`KrausFamily X X`. It plans further duplicate-path removals in `ext0`, `HilbertCPTower`†,
 `FT/Tower` (decoupling from `AGP/Circuit`) and `FT/Erasure`. The proposals of this audit that
 touch those areas (the `CSSTower` row of §8, the frame-chain and tower items of §4) are
 proposals only, for the user to decide. The new file `FT/Tower/CSS/Circuits/SteaneLabels.lean`
@@ -416,8 +442,8 @@ only imports `FT/Tower/CSS/Circuits/Steane.lean`; it can move with that file.
   `FT/MeasurementFree/General`; `FT/LineCP5` → `FT/NearestNeighbor/Line`; `OpRates` →
   `FT/Surface/FowlerCircuit/Repeated/Rates.lean:42`; `HamModel` →
   `FT/Hamiltonian/Model/NoiseModel.lean:290`.
-- Not in the tree: `ParallelSched`, `LayeredCircuit`, `HamModelReg`, `FFHamModel(Reg)`, `SpanHam`,
-  `TLev`, `LSpec`, `DecSim`, `ConcatProtocol`.
+- Not in the tree: `ParallelSched`†, `LayeredCircuit`†, `HamModelReg`†, `FFHamModel(Reg)`, `SpanHam`†,
+  `TLev`†, `LSpec`†, `DecSim`, `ConcatProtocol`.
 - Current lines: `CSSTower.Circuit` `FT/Tower/CSS/Circuits/PauliCircuit.lean:481`; `HTower.Circuit`
   `FT/Tower/Clifford/HadamardCircuit.lean:300`; `BitTower.BitCircuit`
   `FT/Tower/BitCircuit/Circuit.lean:276`; `FCircuit`, `ILevel` `FT/Tower/Magic/Tower.lean:83,114`;
@@ -461,7 +487,7 @@ branch's list. Each needs one coordinated change.
   (stated as `1 ⬝ᵥ x`, its proofs use that form), `PolarBEC.ones`, `TimeOverhead.bit` and
   `Bonami.wt` (their files do not import `Binary.F2`; adding the import was left to the import-graph
   work).
-- The usage counts are file counts from `grep`, not import-graph counts.
+- The usage counts are file counts from grep, not import-graph counts.
 - The redundancy script `../QICLean/scripts/redundant.lean` was not run (about 14 GB of memory).
 - The inventory of §1.4–§4 was compiled with search agents and spot-checked, not read
   definition by definition; entries without a line number should be checked before acting on them.
