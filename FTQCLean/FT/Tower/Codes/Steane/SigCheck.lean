@@ -303,9 +303,6 @@ theorem mem_sigB : ∀ x ∈ Frag.inSigs synE, cE x ∈ sigB := by
 /-! The kernel computes the signature of a single fault from its position on
 (`Reflect.runBits`), with the flips as the bits of one number. -/
 
-/-- The class of the block of seven outcomes from the step `start`, read off the bits of `N`. -/
-def clsN (N start : ℕ) : ℕ := clsOf fun i => N.testBit (start + i)
-
 /-- `runEnc` on the flips as the bits of a number. -/
 def runEncN (r : (ℕ × ℕ) × ℕ) : ℕ :=
   match r with
@@ -317,16 +314,6 @@ def runEncN (r : (ℕ × ℕ) × ℕ) : ℕ :=
 `l` on. -/
 def fRunN (l : ℕ) (m : ℕ × ℕ) : ℕ :=
   runEncN (runBits (pairsFrom (single l m) (ecOps.drop l) l) l (0, 0) 0)
-
-theorem clsOf_congr {b b' : ℕ → Bool} (h : ∀ i < 7, b i = b' i) : clsOf b = clsOf b' := by
-  simp only [clsOf, h 0 (by norm_num), h 1 (by norm_num), h 2 (by norm_num), h 3 (by norm_num),
-    h 4 (by norm_num), h 5 (by norm_num), h 6 (by norm_num)]
-
-theorem clsN_eq (bs : List Bool) (hbs : bs.length = 150) (N start : ℕ) (hs : start + 7 ≤ 150)
-    (hN : ∀ j, N.testBit j = bs.reverse.getD j false) : clsN N start = clsAt bs start := by
-  refine clsOf_congr fun i hi => ?_
-  rw [hN, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-    List.getElem?_reverse' (j := 149 - (start + i)) (by omega)]
 
 theorem fRunN_eq (l : ℕ) (m : ℕ × ℕ) (hl : l ≤ 150) : fRunN l m = fRun l m := by
   have hl' : l ≤ ecOps.length := by rw [length_ecOps]; exact hl

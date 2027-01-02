@@ -3,15 +3,18 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.Certificates.Reflect.Skip
 import FTQCLean.FT.Tower.Codes.Steane.EC
 
 /-!
 # The finite checks of the error-correction fragment
 
 The kernel evaluates the bit-mask simulation of the error-correction fragment
-(`FTQCLean.Tower.Steane.ecOps`) on every single fault, in six ranges of locations, and checks
-the reduced ECRP and ECCP conditions (`FTQCLean.Tower.Steane.branchOK`) for each; it also
-checks the propagation of the basis errors of the input block and the fault-free conditions.
+(`FTQCLean.Tower.Steane.ecOps`) on every single fault, from the position of the fault on and with
+the record as the bits of one number (`Reflect.runBits`, `Steane.branchOKN_eq`), in ten ranges of
+locations, and checks the reduced ECRP and ECCP conditions (`FTQCLean.Tower.Steane.branchOK`)
+for each; it also checks the propagation of the basis errors of the input block and the
+fault-free conditions.
 
 ## Main statements
 
@@ -24,23 +27,74 @@ namespace FTQCLean.Tower.Steane
 
 open Reflect
 
+/-- The class of the block of seven outcomes from the step `start`, read off the bits of `N`. -/
+def clsN (N start : ℕ) : ℕ := clsOf fun i => N.testBit (start + i)
+
+theorem clsOf_congr {b b' : ℕ → Bool} (h : ∀ i < 7, b i = b' i) : clsOf b = clsOf b' := by
+  simp only [clsOf, h 0 (by norm_num), h 1 (by norm_num), h 2 (by norm_num), h 3 (by norm_num),
+    h 4 (by norm_num), h 5 (by norm_num), h 6 (by norm_num)]
+
+theorem clsN_eq (bs : List Bool) (hbs : bs.length = 150) (N start : ℕ) (hs : start + 7 ≤ 150)
+    (hN : ∀ j, N.testBit j = bs.reverse.getD j false) : clsN N start = clsAt bs start := by
+  refine clsOf_congr fun i hi => ?_
+  rw [hN, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+    List.getElem?_reverse' (j := 149 - (start + i)) (by omega)]
+
+theorem length_run_ecOps (l : ℕ) (m : ℕ × ℕ) :
+    (run (pairs ecOps (single l m)) (0, 0)).2.length = 150 := by
+  rw [run_eq, List.length_reverse, length_bitsSpec, length_pairs, length_ecOps]
+
+/-- `branchOK` on the flips as the bits of a number. -/
+def branchOKN (r : (ℕ × ℕ) × ℕ) : Bool :=
+  match r with
+  | ((x, z), N) =>
+    force (clsN N 53) fun a => force (clsN N 39) fun a0 =>
+      force (clsN N 143) fun b => force (clsN N 99) fun b0 =>
+        force (clsN N 129) fun b1 =>
+          ecrpOK true x z a a0 b b0 b1 && eccpOK x z a a0 b b0 b1
+
+theorem branchOKN_eq (l : ℕ) (m : ℕ × ℕ) (hl : l ≤ 150) :
+    branchOKN (runBits (pairsFrom (single l m) (ecOps.drop l) l) l (0, 0) 0) =
+      branchOK (run (pairs ecOps (single l m)) (0, 0)) := by
+  have hl' : l ≤ ecOps.length := by rw [length_ecOps]; exact hl
+  have h1 := runBits_single_fst ecOps l m hl'
+  have h2 := testBit_runBits_single ecOps l m hl'
+  have hlen := length_run_ecOps l m
+  generalize runBits (pairsFrom (single l m) (ecOps.drop l) l) l (0, 0) 0 = r at h1 h2
+  generalize run (pairs ecOps (single l m)) (0, 0) = r' at h1 h2 hlen
+  obtain ⟨⟨x, z⟩, N⟩ := r
+  obtain ⟨⟨x', z'⟩, bs⟩ := r'
+  simp only at h1 h2 hlen
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj h1
+  simp only [branchOKN, branchOK, clsN_eq bs hlen N 53 (by norm_num) h2,
+    clsN_eq bs hlen N 39 (by norm_num) h2, clsN_eq bs hlen N 143 (by norm_num) h2,
+    clsN_eq bs hlen N 99 (by norm_num) h2, clsN_eq bs hlen N 129 (by norm_num) h2]
+
 /-- The check of the single faults at the positions `lo, …, lo + n - 1`. -/
 def ecFaultCheckOn (lo n : ℕ) : Bool :=
   (List.range' lo n).all fun l =>
     (masksAt (ecOps.getD l ⟨.wait, 0, 0⟩)).all fun p =>
-      branchOK (run (pairs ecOps (single l p)) (0, 0))
+      branchOKN (runBits (pairsFrom (single l p) (ecOps.drop l) l) l (0, 0) 0)
 
-theorem ecFaultCheckOn_0 : ecFaultCheckOn 0 25 = true := by decide +kernel
+theorem ecFaultCheckOn_0 : ecFaultCheckOn 0 15 = true := by decide +kernel
 
-theorem ecFaultCheckOn_25 : ecFaultCheckOn 25 25 = true := by decide +kernel
+theorem ecFaultCheckOn_15 : ecFaultCheckOn 15 15 = true := by decide +kernel
 
-theorem ecFaultCheckOn_50 : ecFaultCheckOn 50 25 = true := by decide +kernel
+theorem ecFaultCheckOn_30 : ecFaultCheckOn 30 15 = true := by decide +kernel
 
-theorem ecFaultCheckOn_75 : ecFaultCheckOn 75 25 = true := by decide +kernel
+theorem ecFaultCheckOn_45 : ecFaultCheckOn 45 15 = true := by decide +kernel
 
-theorem ecFaultCheckOn_100 : ecFaultCheckOn 100 25 = true := by decide +kernel
+theorem ecFaultCheckOn_60 : ecFaultCheckOn 60 15 = true := by decide +kernel
 
-theorem ecFaultCheckOn_125 : ecFaultCheckOn 125 25 = true := by decide +kernel
+theorem ecFaultCheckOn_75 : ecFaultCheckOn 75 15 = true := by decide +kernel
+
+theorem ecFaultCheckOn_90 : ecFaultCheckOn 90 15 = true := by decide +kernel
+
+theorem ecFaultCheckOn_105 : ecFaultCheckOn 105 15 = true := by decide +kernel
+
+theorem ecFaultCheckOn_120 : ecFaultCheckOn 120 15 = true := by decide +kernel
+
+theorem ecFaultCheckOn_135 : ecFaultCheckOn 135 15 = true := by decide +kernel
 
 /-- **Every single fault of the error-correction fragment passes the checks.** -/
 theorem branchOK_ec (l : ℕ) (hl : l < 150) (p : ℕ × ℕ)
@@ -50,15 +104,15 @@ theorem branchOK_ec (l : ℕ) (hl : l < 150) (p : ℕ × ℕ)
       branchOK (run (pairs ecOps (single l p)) (0, 0)) = true := by
     intro lo n h h1 h2
     simp only [ecFaultCheckOn, List.all_eq_true, List.mem_range'_1] at h
+    rw [← branchOKN_eq l p hl.le]
     exact h l ⟨h1, h2⟩ p hp
-  rcases (by omega : l < 25 ∨ (25 ≤ l ∧ l < 50) ∨ (50 ≤ l ∧ l < 75) ∨ (75 ≤ l ∧ l < 100) ∨
-    (100 ≤ l ∧ l < 125) ∨ 125 ≤ l) with h | h | h | h | h | h
-  · exact key 0 25 ecFaultCheckOn_0 (by omega) (by omega)
-  · exact key 25 25 ecFaultCheckOn_25 (by omega) (by omega)
-  · exact key 50 25 ecFaultCheckOn_50 (by omega) (by omega)
-  · exact key 75 25 ecFaultCheckOn_75 (by omega) (by omega)
-  · exact key 100 25 ecFaultCheckOn_100 (by omega) (by omega)
-  · exact key 125 25 ecFaultCheckOn_125 (by omega) (by omega)
+  have h : ∀ k < 10, ecFaultCheckOn (15 * k) 15 = true := by
+    intro k hk
+    interval_cases k
+    exacts [ecFaultCheckOn_0, ecFaultCheckOn_15, ecFaultCheckOn_30, ecFaultCheckOn_45,
+      ecFaultCheckOn_60, ecFaultCheckOn_75, ecFaultCheckOn_90, ecFaultCheckOn_105,
+      ecFaultCheckOn_120, ecFaultCheckOn_135]
+  exact key (15 * (l / 15)) 15 (h _ (by omega)) (by omega) (by omega)
 
 /-- The check of the propagation of a basis error of the input block: the final data error is
 the input and the record flips exactly at the position `pos`. -/
