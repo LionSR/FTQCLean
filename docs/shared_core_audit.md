@@ -102,7 +102,7 @@ Convention B is the one of the AGP paper and of most circuits; it is now a named
 | `StabFrame` | `Clifford/Frame.lean:253` | 14 | `IsValid.stabCode` (:356) |
 | `StabCode.Frame`, `LogicalFrame` | `Stabilizer/Frame.lean:55`, `Logical.lean:56` | 54 | on `StabCode` |
 | `QuditStabCode`, `FullQuditStabCode` | `Stabilizer/Qudit/Prime.lean:294`, `Qudit/AllPrimes.lean:57` | 35, 2 | `toQuditStabCode`, `ofQuditStabCode`, `toStabCode` (`p = 2`), `ofStabCode` (`AllPrimes.lean:219–290`) |
-| `FieldStabCode`, `EvenFieldStabCode` | `Qudit/PrimePower.lean:184`, `Qudit/EvenField.lean:186` | 42, 30 | **new** (§6.1): `FieldStabCode.equivQudit` over `ZMod p`, `EvenFieldStabCode.equivStabCode` over `ZMod 2`; none for proper extension fields (only `ofCSS`, `ofIsotropic`) |
+| `FieldStabCode`, `EvenFieldStabCode` | `Qudit/PrimePower.lean:184`, `Qudit/EvenField.lean:186` | 42, 30 | **new** (§6.1): `FieldStabCode.equivQuditZMod` over `ZMod p`, `EvenFieldStabCode.equivStabCode` over `ZMod 2`; none for proper extension fields (only `ofCSS`, `ofIsotropic`) |
 | `SubsystemCode`, `EAQECC`, `QConvCode`, `ColorComplex2D/3D` | `CodeFamilies/Subsystem.lean:101`, `CodeFamilies/EAQECC.lean`, `Convolutional.lean:535`, `TopologicalCodes/ColorCode.lean` | 12, 14, 7 | all bridged (`ofStabCode`, `ofCSS`, `truncated`, `tailBiting`, `toCSSCode`) |
 | `PackedStabilizer` | `Codes/Zoo/PackedStabilizer.lean` | — | `toSymp`, `form_toSymp`, `weight_toSymp` |
 
@@ -329,7 +329,7 @@ case checks are `decide +kernel`.
 |---|---|
 | `FT/Noise/Models/LocalBridges.lean` (new) | `SignedNoise.isLocalBounded_one_iff` (`IsLocalBounded W 1 p ↔ IsLocallyBounded W (fun _ => p)`), `SignedNoise.isLocalBounded_iff_smul` (prefactor `C > 0`), `IsLocallyBounded.isLocalBounded`; `IsLocationStochastic.isLocalStochastic_locSet` (the reverse of `IsLocalStochastic.isLocationStochastic`) |
 | `FT/Gadget/CSSCodeBridges.lean` (new) | `CodeGrowth.Code.toCSSCode` with `xL_mem_C_Z_dual`, `zL_mem_C_X_dual`, `ofCheck_toCSSCode`; `AFT.CNOTCircuit.toCSSCode` and `AFT.FoldCode.toCSSCode` (`X` checks `H ∘ σ`), each with the orthogonality as a hypothesis since the structures do not carry it |
-| `Stabilizer/Qudit/FieldBridges.lean` (new) | `GenPauli.congrPhase` (Pauli groups of equal phase maps); `FieldStabCode.equivQudit : FieldStabCode p (ZMod p) ι ≃ QuditStabCode p ι`; `EvenFieldStabCode.equivStabCode : EvenFieldStabCode (ZMod 2) ι ≃ StabCode ι`, through `trivial_scalar_iff_neg_one_notMem` |
+| `Stabilizer/Qudit/FieldBridges.lean` (new) | `GenPauli.congrPhase` (Pauli groups of equal phase maps); `FieldStabCode.equivQuditZMod : FieldStabCode p (ZMod p) ι ≃ QuditStabCode p ι`; `EvenFieldStabCode.equivStabCode : EvenFieldStabCode (ZMod 2) ι ≃ StabCode ι`, through `trivial_scalar_iff_neg_one_notMem` |
 | migration | `Vasilev.par` deleted, its file uses `F2.parity` (`par_add`, `par_zero` removed; `par_add_par` restated); `GeneralExtra.hammingWeight` deleted, its file uses `hammingNorm`. Direct importers (`PerfectWeights`, `CliffordFrame`, `SpinCode`) build. |
 | bridge lemmas next to the definitions | `DecoherenceFree.bitWeight_eq_hammingNorm`, `wt_eq_hammingNorm` (`FT/Postselection/Repetition/Memory.lean`), `weight_eq_hammingNorm` (`SweepRule/Isotropic/NoThreshold.lean`), `hwt_eq_hammingNorm` (`PhaseCode/Gates.lean`, through `F2.ofBool`), `LitinskiTriorthogonal.weight_eq_hammingNorm` |
 
@@ -337,7 +337,7 @@ case checks are `decide +kernel`.
 
 | module | contents |
 |---|---|
-| `FT/Gadget/PauliPairBridges.lean` (new) | Most local phase-free Pauli types (`Fr`, `Flt`, `PauliErr`, `DataErr`, `Label`, [branch] `SP`) are abbreviations of `(Q → F2) × (Q → F2)`, the codomain of `Symp.equivProd`; their operations are bridged: `CSSTower.pmat_eq_toMatrix_equivProd`, `pmat_fst_snd` (the matrices of `Fr`, `Flt`, `spMat`), `MeasurementFreeSteane.suppP_eq_support`, `card_suppP` (`Symp.support`, `Symp.weight`), `BaconShorExRec.toD_eq`, `ofD_eq` (`Symp.equivProd` and its inverse) |
+| `FT/Gadget/PauliPairBridges.lean` (new) | Most local phase-free Pauli types (`Fr`, `Flt`, `PauliErr`, `DataErr`, `Label`, [branch] `SP`) are abbreviations of `(Q → F2) × (Q → F2)`, the codomain of `Symp.equivProd`; their operations are bridged: `CSSTower.pmat_eq_toMatrix_equivProd`, `pmat_fst_snd` (the matrices of `Fr`, `Flt`, `spMat`), `MeasurementFreeThreshold.toSymp_eq_equivProd_symm`, `card_suppP` (`Symp.weight`; the support is the existing `MeasurementFreeThreshold.suppP_eq_support`), `BaconShorExRec.toD_eq`, `ofD_eq` (`Symp.equivProd` and its inverse) |
 | `Stabilizer/SyndromeBridges.lean` (extended) | `CheckWeight.syndrome_toSymp`, `PackedStab.syndrome_eq` (`Pauli.syndrome`), `LatticeSurgery.Seam.syndrome_eq_mulVec` |
 | `FT/CircuitMemory/TimeVarying/MemoryCSS.lean` (new) | `CSSExtraction.Sched.checkX`, `checkZ`, `toCSSCode`; `TVExtraction.IsMemory.toCSSCode`, `IsMemory.zL_mem_C_X_dual` |
 

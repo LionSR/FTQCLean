@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Symplectic.Pairs
 import FTQCLean.Symplectic.Weight
 import FTQCLean.FT.Tower.CSS.Circuits.PhasePoint
-import FTQCLean.FT.MeasurementFree.SteaneEC
+import FTQCLean.FT.MeasurementFree.LevelReduction
 import FTQCLean.FT.Gadget.BaconShorExRec
 
 /-!
@@ -20,8 +20,9 @@ file states the operations they use through `Symp`:
 
 * the matrix `CSSTower.pmat a b` of `X^a Z^b`, through which the matrices of `Fr`, `Flt` and `SP`
   are defined, is `Pauli.toMatrix` of the Pauli operator of the symplectic vector `(a | b)`;
-* the support `MeasurementFreeSteane.suppP` of a `PauliErr` is `Symp.support`, so its size is
-  `Symp.weight`;
+* the support `MeasurementFreeSteane.suppP` of a `PauliErr` is `Symp.support`
+  (`MeasurementFreeThreshold.suppP_eq_support`, already in the library), so its size is
+  `Symp.weight`, and `MeasurementFreeThreshold.toSymp` is the inverse of `Symp.equivProd`;
 * the maps `BaconShorExRec.toD`, `ofD` between frames and data errors are `Symp.equivProd` and its
   inverse.
 -/
@@ -42,19 +43,22 @@ theorem pmat_fst_snd (w : (Q → F2) × (Q → F2)) :
 
 end CSSTower
 
-namespace MeasurementFreeSteane
+namespace MeasurementFreeThreshold
 
-/-- **The support of a Pauli error is the support of its symplectic vector.** -/
-theorem suppP_eq_support (E : PauliErr) : suppP E = Symp.support (Symp.equivProd.symm E) := by
-  ext i
-  simp [suppP, mem_supp7, Symp.mem_support]
+/-- The symplectic vector of a Pauli error of `MeasurementFreeThreshold` is `Symp.equivProd`'s
+inverse. -/
+theorem toSymp_eq_equivProd_symm (E : MeasurementFreeSteane.PauliErr) :
+    toSymp E = Symp.equivProd.symm E := rfl
 
-/-- The number of qubits a Pauli error acts on is the weight of its symplectic vector. -/
-theorem card_suppP (E : PauliErr) : (suppP E).card = Symp.weight (Symp.equivProd.symm E) := by
-  rw [suppP_eq_support]
+/-- The number of qubits a Pauli error acts on is the weight of its symplectic vector
+(through `suppP_eq_support`). -/
+theorem card_suppP (E : MeasurementFreeSteane.PauliErr) :
+    (MeasurementFreeSteane.suppP E).card = Symp.weight (Symp.equivProd.symm E) := by
+  change _ = (Symp.support (Symp.equivProd.symm E)).card
+  rw [← suppP_eq_support]
   rfl
 
-end MeasurementFreeSteane
+end MeasurementFreeThreshold
 
 namespace BaconShorExRec
 

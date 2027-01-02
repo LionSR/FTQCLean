@@ -27,7 +27,7 @@ equivalences of the stabilizer codes:
 ## Main definitions
 
 * `GenPauli.congrPhase`: `GenPauli ι φ ≃* GenPauli ι ψ` for `φ = ψ`, the identity on `(x, z, k)`.
-* `FieldStabCode.equivQudit`, `EvenFieldStabCode.equivStabCode`.
+* `FieldStabCode.equivQuditZMod`, `EvenFieldStabCode.equivStabCode`.
 -/
 
 namespace GenPauli
@@ -77,7 +77,7 @@ noncomputable def pauliEquivQudit : FieldPauli p (ZMod p) ι ≃* QuditPauli p �
 
 /-- **A stabilizer over the prime field `ZMod p` is a qudit stabilizer** (Gottesman,
 Definition 8.6 for `q = p` against Definition 8.1). -/
-noncomputable def equivQudit : FieldStabCode p (ZMod p) ι ≃ QuditStabCode p ι where
+noncomputable def equivQuditZMod : FieldStabCode p (ZMod p) ι ≃ QuditStabCode p ι where
   toFun S :=
     { toSubgroup := S.toSubgroup.map pauliEquivQudit.toMonoidHom
       trivial_scalar := fun a ha => by
@@ -109,8 +109,8 @@ noncomputable def equivQudit : FieldStabCode p (ZMod p) ι ≃ QuditStabCode p �
 
 /-- The stabilizer of the qudit code of a stabilizer over `ZMod p` is its image in the qudit
 Pauli group. -/
-theorem equivQudit_toSubgroup (S : FieldStabCode p (ZMod p) ι) :
-    (equivQudit S).toSubgroup = S.toSubgroup.map pauliEquivQudit.toMonoidHom :=
+theorem equivQuditZMod_toSubgroup (S : FieldStabCode p (ZMod p) ι) :
+    (equivQuditZMod S).toSubgroup = S.toSubgroup.map pauliEquivQudit.toMonoidHom :=
   rfl
 
 end FieldStabCode

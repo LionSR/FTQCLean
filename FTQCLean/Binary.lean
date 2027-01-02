@@ -10,6 +10,7 @@ import FTQCLean.Binary.Boltzmann.Repetition
 import FTQCLean.Binary.Boltzmann.SyndromeEntropy
 import FTQCLean.Binary.Boltzmann.Tilt
 import FTQCLean.Binary.Boltzmann.Weights
+import FTQCLean.Binary.BoolBridges
 import FTQCLean.Binary.ExtendZero
 import FTQCLean.Binary.F2
 import FTQCLean.Binary.GateCost

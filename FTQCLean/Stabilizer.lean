@@ -391,6 +391,7 @@ import FTQCLean.Stabilizer.Convolutional.StateDiagram
 import FTQCLean.Stabilizer.Convolutional.Termination
 import FTQCLean.Stabilizer.Convolutional.WindowChecks
 import FTQCLean.Stabilizer.Convolutional.WindowCode
+import FTQCLean.Stabilizer.DecoderBridges
 import FTQCLean.Stabilizer.Decoding.CSSCorrection
 import FTQCLean.Stabilizer.Decoding.ClusterSearch
 import FTQCLean.Stabilizer.Decoding.MLDecoding
@@ -826,6 +827,7 @@ import FTQCLean.Stabilizer.Qudit.AllPrimes
 import FTQCLean.Stabilizer.Qudit.CSS
 import FTQCLean.Stabilizer.Qudit.CodeFamilies
 import FTQCLean.Stabilizer.Qudit.EvenField
+import FTQCLean.Stabilizer.Qudit.FieldBridges
 import FTQCLean.Stabilizer.Qudit.FieldHamming
 import FTQCLean.Stabilizer.Qudit.FieldPropagation
 import FTQCLean.Stabilizer.Qudit.FieldShortening
@@ -844,6 +846,7 @@ import FTQCLean.Stabilizer.Qudit.PrimePower
 import FTQCLean.Stabilizer.Qudit.PrimePowerCodes
 import FTQCLean.Stabilizer.Qudit.PrimePowerCodesExtra
 import FTQCLean.Stabilizer.Syndrome
+import FTQCLean.Stabilizer.SyndromeBridges
 import FTQCLean.Stabilizer.TopologicalCodes.BPT.Cleaning
 import FTQCLean.Stabilizer.TopologicalCodes.BPT.Correctable
 import FTQCLean.Stabilizer.TopologicalCodes.BPT.Lattice

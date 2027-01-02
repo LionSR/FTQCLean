@@ -14,6 +14,7 @@ import FTQCLean.Symplectic.GilbertVarshamov
 import FTQCLean.Symplectic.InformationSites
 import FTQCLean.Symplectic.LowWeight
 import FTQCLean.Symplectic.PairingRank
+import FTQCLean.Symplectic.Pairs
 import FTQCLean.Symplectic.PauliVolume
 import FTQCLean.Symplectic.ProjectiveGV
 import FTQCLean.Symplectic.Puncture
@@ -22,6 +23,7 @@ import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Repetition
 import FTQCLean.Symplectic.RepetitionKernel
 import FTQCLean.Symplectic.Restriction
+import FTQCLean.Symplectic.SiteWordBridges
 import FTQCLean.Symplectic.SupportSeparation
 import FTQCLean.Symplectic.SyndromeFlags
 import FTQCLean.Symplectic.Weight

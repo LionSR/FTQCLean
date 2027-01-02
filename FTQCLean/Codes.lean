@@ -135,6 +135,7 @@ import FTQCLean.Codes.Quantum.Hamming.InterleavedIceberg
 import FTQCLean.Codes.Quantum.Hamming.InterleavedLength
 import FTQCLean.Codes.Quantum.Hamming.InterleavedOptimum
 import FTQCLean.Codes.Quantum.Hamming.InterleavedScaling
+import FTQCLean.Codes.Quantum.HammingLabelBridges
 import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Codes.Quantum.MatchingRunSteps
 import FTQCLean.Codes.Quantum.PeelingRunInstances
@@ -156,6 +157,7 @@ import FTQCLean.Codes.Quantum.Small.Repetition
 import FTQCLean.Codes.Quantum.Small.ShorLogicals
 import FTQCLean.Codes.Quantum.Small.ShorStates
 import FTQCLean.Codes.Quantum.Small.SmallestCSS
+import FTQCLean.Codes.Quantum.Small.SteaneLabels
 import FTQCLean.Codes.Quantum.Surface.AlternatingBoundary
 import FTQCLean.Codes.Quantum.Surface.BoundedCodes
 import FTQCLean.Codes.Quantum.Surface.BoundedErasure
