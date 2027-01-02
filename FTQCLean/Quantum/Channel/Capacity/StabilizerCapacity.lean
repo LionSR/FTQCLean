@@ -7,6 +7,7 @@ import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Stabilizer.Bounds.HashingBound
 import FTQCLean.Stabilizer.Hilbert.Decoder
+import FTQCLean.Clifford.Matrix.Gates
 
 /-!
 # Stabilizer codes as capacity codes: the hashing bound for `Q(N)`

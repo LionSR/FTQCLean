@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.Clifford.Matrix.GateMatrices
 import FTQCLean.Codes.Quantum.Small.CanonicalCodes
 import FTQCLean.FT.Noise.Location.Circuit
 import FTQCLean.FT.Threshold.Reduction.StarCorrect

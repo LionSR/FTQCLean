@@ -378,6 +378,7 @@ import FTQCLean.Clifford.LayeredSynthesis
 import FTQCLean.Clifford.LogicalEncoder
 import FTQCLean.Clifford.Matrix.BasisMap
 import FTQCLean.Clifford.Matrix.Encoder
+import FTQCLean.Clifford.Matrix.GateMatrices
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Generation
 import FTQCLean.Clifford.Matrix.Group

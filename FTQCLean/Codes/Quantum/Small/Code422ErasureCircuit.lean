@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.LayerLocations
-import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.Clifford.Matrix.GateMatrices
 import FTQCLean.Quantum.Code.ErasureRecovery
 import QICLean.Circuit.Core.Channel
 import QICLean.Circuit.Core.Parallel

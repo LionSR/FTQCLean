@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.Twirling
-import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.Clifford.Matrix.GateMatrices
 
 /-!
 # Quantum errors: single-qubit channels, twirling and independent noise

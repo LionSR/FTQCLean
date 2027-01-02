@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Toric.Circuit.Propagation
+import FTQCLean.Clifford.PauliAut
 
 /-!
 # Single physical faults and toric hooks

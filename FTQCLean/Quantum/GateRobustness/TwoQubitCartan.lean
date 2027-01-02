@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.GateRobustness.Thm5
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.Clifford.Matrix.GateMatrices
 
 /-!
 # Cartan (KAK) decomposition of `U(4)` and the full Harrow–Nielsen Theorem 5

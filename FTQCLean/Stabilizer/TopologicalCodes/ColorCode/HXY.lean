@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.RotatedCSS
 import FTQCLean.Stabilizer.TopologicalCodes.ColorCode
-import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.Clifford.Matrix.GateMatrices
 
 /-!
 # Transversal `H_XY` on self-dual CSS codes and color codes

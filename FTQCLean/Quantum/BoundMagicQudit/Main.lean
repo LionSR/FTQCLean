@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.BoundMagicQudit.Example
 import FTQCLean.Quantum.BoundMagicQudit.Pure
 import FTQCLean.Quantum.BoundMagicQudit.Reach
-import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.Clifford.Matrix.GateMatrices
 
 /-!
 # A Wigner-negative state from which no pure magic state can be distilled exactly
