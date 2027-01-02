@@ -282,7 +282,7 @@ noncomputable def ViewRealization.load (r : C.ViewRealization R F) (K : KFam (L 
   env_psd := r.env_psd
   env_trace := r.env_trace
   I := Fin.cases K.idx r.I
-  instFintypeI := Fin.cases K.instFintype r.instFintypeI
+  instFintypeI := Fin.cases K.fintype r.instFintypeI
   instDecEqI := Fin.cases (Classical.decEq _) r.instDecEqI
   op := Fin.cases (motive := fun j => (C.load.O j → Matrix L L ℂ) →
     Fin.cases (motive := fun _ => Type) K.idx r.I j → Matrix (L × R) (L × R) ℂ)

@@ -65,16 +65,11 @@ model is compared with the sector models `CNOTCircuit.xSector.recordModel` and
 open Matrix Pauli
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
-
 
 namespace StabRecord
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι]
 
 /-- The image of a subgroup of the Pauli group under a phase-fixing automorphism, as in the
 gate step of `StabCircuit.sim`. -/
@@ -109,6 +104,7 @@ def anti (E P : Pauli ι) : F2 :=
 theorem anti_eq_zero_iff {E P : Pauli ι} : anti E P = 0 ↔ Commute E P :=
   Pauli.commute_iff.symm
 
+omit [Fintype ι] in
 theorem signed_signed (a b : F2) (P : Pauli ι) : signed a (signed b P) = signed (b + a) P := by
   ext1
   · rfl
@@ -221,7 +217,6 @@ theorem mapAut_inner_of_mem {S : Subgroup (Pauli ι)} (hS : (-1 : Pauli ι) ∉ 
 
 end StabRecord
 
-
 /-- An operation of a non-adaptive stabilizer circuit with Pauli faults: an elementary Clifford
 gate, the measurement of a Pauli operator, or a fault location at which `E` is applied when the
 fault mechanism `μ` fires. -/
@@ -267,7 +262,6 @@ the simulation meets a measurement it cannot decide). -/
 noncomputable def simP (e : Mech → F2) (C : List (FOp ι Mech)) (S : Subgroup (Pauli ι))
     (v : Fin (nMeas C) → F2) : Option ℚ :=
   ((toStab e C).sim S (List.ofFn v)).map Prod.fst
-
 
 open Classical in
 /-- The measurement step of the simulation (Gottesman, Procedure 6.4, steps (c)-(e)). -/
@@ -438,7 +432,6 @@ def faultLin (C : List (FOp ι Mech)) : (Mech → F2) →ₗ[F2] (Fin (nMeas C) 
   map_add' e e' := faultFlip_add e e' C
   map_smul' a e := faultFlip_smul a e C
 
-
 /-! ### Frame laws of affine maps -/
 
 section FrameLawCons
@@ -502,6 +495,7 @@ def MeasHerm : List (FOp ι Mech) → Prop
 def IsStabState (S : Subgroup (Pauli ι)) : Prop :=
   (-1 : Pauli ι) ∉ S ∧ Nat.card S = 2 ^ Fintype.card ι
 
+omit [DecidableEq ι] in
 theorem IsStabState.mapAut {S : Subgroup (Pauli ι)} (hS : IsStabState S) (φ : PauliAut ι) :
     IsStabState (StabRecord.mapAut φ S) := by
   refine ⟨fun h => hS.1 ?_, ?_⟩
@@ -632,7 +626,6 @@ theorem exists_probR_zero_eq_frameLaw (C : List (FOp ι Mech)) (hC : MeasHerm C)
           refine Fin.cases ?_ (fun j => ?_) i <;> simp [consLin_apply]
         rw [hsim, hfun, frameLaw_cons_const, h]
 
-
 /-- **The affine record model of a stabilizer circuit** (Zhou et al., arXiv:2406.17653v2, SI
 §"Logical Qubit Initialization and Frame Variables"). For a non-adaptive circuit of Clifford
 gates, Hermitian Pauli measurements and Pauli faults started in a stabilizer state, the
@@ -650,6 +643,7 @@ theorem exists_probR_eq_frameLaw (C : List (FOp ι Mech)) (hC : MeasHerm C)
   rw [h1, h, frameLaw_add_const]
   rfl
 
+omit [DecidableEq ι] in
 theorem measHermitian_toStab (e : Mech → F2) (C : List (FOp ι Mech)) (hC : MeasHerm C) :
     (toStab e C).MeasHermitian := by
   induction C with
@@ -765,7 +759,7 @@ theorem born_eq_frameLaw_record (hC : MeasHerm C) (hS : IsStabState S) {Det Out 
 
 /-- The detectors of a record model vanish on every fault-free record of positive
 probability exactly when they vanish on the reference record and on every frame flip. -/
-theorem forall_det_iff {Det : Type*} [Fintype Det] (det : Matrix Det (Fin (nMeas C)) F2) :
+theorem forall_det_iff {Det : Type*} (det : Matrix Det (Fin (nMeas C)) F2) :
     (∀ v, probR 0 C S v ≠ 0 → det *ᵥ v = 0) ↔
       det *ᵥ L.ref = 0 ∧ ∀ g, det *ᵥ (L.frame *ᵥ g) = 0 := by
   constructor

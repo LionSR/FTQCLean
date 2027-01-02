@@ -26,16 +26,13 @@ matrices as `X^x Z^z`) and Section 10.1.3 (Pauli frames).
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Tableau
 
 open Noiseless
 
 variable {Q X : Type} [Fintype Q] [DecidableEq Q]
 
+omit [Fintype Q] [DecidableEq Q] in
 theorem F2.eq_add_iff (y s v : Q → F2) : y = s + v ↔ s = y + v := by
   constructor <;> rintro rfl <;> exact (F2.vec_add_add_cancel _ _).symm
 
@@ -59,6 +56,7 @@ noncomputable abbrev encG (ω : Fin n → Matrix (B → F2) F2 ℂ) :
     Matrix (Fin n × B ⊕ Anc → F2) (Fin n → F2) ℂ :=
   encLoc (fun j b => (Sum.inl (j, b) : Fin n × B ⊕ Anc)) Sum.inr ω
 
+omit [DecidableEq B] [DecidableEq Anc] in
 theorem dotProduct_sum_elim (u v : Fin n × B ⊕ Anc → F2) (h : ∀ a, u (.inr a) = 0) :
     u ⬝ᵥ v = ∑ j : Fin n, (fun b => u (.inl (j, b))) ⬝ᵥ (fun b => v (.inl (j, b))) := by
   simp only [dotProduct, Fintype.sum_sum_type, h, zero_mul, sum_const_zero, add_zero,
@@ -83,6 +81,7 @@ theorem ofSymp_extendInl_mul_encG (v : Symp (Fin n × B) F2) (ω : Fin n → Mat
     rw [ofSymp_mul_apply]
     rfl
 
+omit [Fintype B] [DecidableEq B] [DecidableEq Anc] in
 /-- **The amplitude at `|0…0⟩` of the local encoder followed by a logical operator**, when the
 encoding isometry `ω₀` has the row `ω₀ 0 = c · ⟨0|` (the all-zero word is a codeword of `|0̄⟩`
 only): `c ^ n M 0 0`. -/
@@ -106,7 +105,7 @@ theorem vec_encG_mul_zero (ω₀ : Matrix (B → F2) F2 ℂ) (c : ℂ)
 
 /-- **A Pauli frame applied after an encoding isometry is an isometry**: `(P_f V)ᴴ (P_f V) = 1`
 whenever `Vᴴ V = 1` (Gottesman, Section 10.1.3: the encoder of a block with Pauli frame `f`). -/
-theorem ofSymp_mul_isometry {Y : Type} [Fintype Y] [DecidableEq Y] (f : Symp Q F2)
+theorem ofSymp_mul_isometry {Y : Type} [DecidableEq Y] (f : Symp Q F2)
     {V : Matrix (Q → F2) Y ℂ} (hV : Vᴴ * V = 1) :
     (Pauli.toMatrix (GenPauli.ofSymp f) * V)ᴴ * (Pauli.toMatrix (GenPauli.ofSymp f) * V) = 1 := by
   have hu := Pauli.toMatrix_mem_unitaryGroup (GenPauli.ofSymp f : Pauli Q)
@@ -118,6 +117,7 @@ theorem ofSymp_mul_isometry {Y : Type} [Fintype Y] [DecidableEq Y] (f : Symp Q F
 /-- The vector `|0…0⟩`. -/
 def delta0 (J : Type) [Fintype J] [DecidableEq J] : (J → F2) → ℂ := fun z => if z = 0 then 1 else 0
 
+omit [Fintype B] in
 /-- **Fresh ancillas discarded in `|0…0⟩`**: the local encoder is unchanged. -/
 theorem junkMat_inr_delta (ω : Fin n → Matrix (B → F2) F2 ℂ) (c : ℂ) :
     junkMat Function.Embedding.inr (c • delta0 Anc) (encG (Anc := Anc) ω) = c • encG ω := by

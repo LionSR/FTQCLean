@@ -45,17 +45,13 @@ sectors, is not proved. See `docs/paper-gaps/zhou24_aft_boundary_cluster.tex`.
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-! ### Fold maps on Pauli operators modulo phases -/
 
 section FoldMaps
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι]
 
 /-- The symplectic form `⟨(x, z), (x', z')⟩ = x ⬝ z' + z ⬝ x'` on Pauli operators modulo
 phases. -/
@@ -131,6 +127,7 @@ theorem mem_pairSupport_foldS {σ : ι ≃ ι} {P : (ι → F2) × (ι → F2)} 
 /-- **Spread of fold `S`**: the weight at most doubles (partition size `t = 2`). -/
 theorem card_pairSupport_foldS_le (σ : ι ≃ ι) (P : (ι → F2) × (ι → F2)) :
     #(pairSupport (foldS σ P)) ≤ 2 * #(pairSupport P) := by
+  classical
   calc #(pairSupport (foldS σ P)) ≤ #(pairSupport P ∪ (pairSupport P).map σ.symm.toEmbedding) := by
         refine Finset.card_le_card fun q hq => ?_
         rcases mem_pairSupport_foldS hq with h | h
@@ -153,17 +150,21 @@ both qubit blocks (the reflection of the surface-code patch about its diagonal).
 def hgpFold (r n : Type*) : ((n × n) ⊕ (r × r)) ≃ ((n × n) ⊕ (r × r)) :=
   hgpSwapEquiv r n r n
 
+omit [Fintype r] [Fintype n] [DecidableEq r] [DecidableEq n] in
 @[simp] theorem hgpFold_hgpFold (q : (n × n) ⊕ (r × r)) : hgpFold r n (hgpFold r n q) = q := by
   rcases q with ⟨a, b⟩ | ⟨a, b⟩ <;> rfl
 
+omit [Fintype r] [Fintype n] [DecidableEq r] [DecidableEq n] in
 theorem hgpFold_symm : (hgpFold r n).symm = hgpFold r n := by
   ext q
   rw [Equiv.symm_apply_eq, hgpFold_hgpFold]
 
+omit [Fintype r] [Fintype n] [DecidableEq r] [DecidableEq n] in
 theorem comp_hgpFold_comp_hgpFold (x : (n × n) ⊕ (r × r) → F2) :
     (x ∘ hgpFold r n) ∘ hgpFold r n = x := by
   funext q; simp
 
+omit [Fintype r] [Fintype n] in
 theorem hgpHZ_eq_submatrix_fold :
     hgpHZ H H = (hgpHX H H).submatrix (Equiv.prodComm n r) (hgpFold r n) :=
   hgpHZ_eq_submatrix_hgpHX H H

@@ -34,9 +34,6 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Tableau
 
 /-! ### Signed Pauli operators -/
@@ -144,8 +141,10 @@ def one : SPauli Q := ⟨1, []⟩
 /-- The product of a list of signed Pauli operators, the first factor leftmost. -/
 def prod (l : List (SPauli Q)) : SPauli Q := l.foldr mul one
 
+omit [DecidableEq Q] in
 @[simp] theorem prod_nil : prod ([] : List (SPauli Q)) = one := rfl
 
+omit [DecidableEq Q] in
 @[simp] theorem prod_cons (e : SPauli Q) (l : List (SPauli Q)) :
     prod (e :: l) = e.mul (prod l) := rfl
 

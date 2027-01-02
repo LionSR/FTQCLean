@@ -66,10 +66,6 @@ time; single-qubit faults between layers, pivot readout errors and ideal syndrom
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 section CommitAdd
@@ -149,7 +145,7 @@ end CommitAdd
 
 namespace Adaptive
 
-variable {N : ℕ} {O : Type*} [Fintype O] [DecidableEq O]
+variable {N : ℕ} {O : Type*} [Fintype O]
 
 open Classical in
 /-- **The probability of a prefix** (Zhou et al., arXiv:2406.17653v2, SI Theorem 10 with
@@ -166,6 +162,7 @@ def LawCausal (μ : (Fin N → O) → (Fin N → O) → ℝ) : Prop :=
   ∀ (n : ℕ) (h h' : Fin N → O), PrefixEq n h h' → ∀ q,
     prefixProb (μ h) (n + 1) q = prefixProb (μ h') (n + 1) q
 
+omit [Fintype O] in
 /-- Agreement below `n + 1` with `h` changed at stage `n` to `a`. (2406.17653 SI Thm 10,
 feed-forward) -/
 theorem prefixEq_succ_update_iff {n : ℕ} (hn : n < N) (o h : Fin N → O) (a : O) :
@@ -261,9 +258,11 @@ variable [Inhabited O]
 /-- The sequence cut after the first `k` stages. -/
 def cut (k : ℕ) (x : Fin N → O) : Fin N → O := fun i => if i.val < k then x i else default
 
+omit [Fintype O] in
 theorem prefixEq_cut (k : ℕ) (x : Fin N → O) : PrefixEq k x (cut k x) := fun i hi => by
   simp [cut, hi]
 
+omit [Fintype O] in
 theorem cut_eq_iff {k : ℕ} (x r : Fin N → O) : cut k x = r ↔ cut k r = r ∧ PrefixEq k x r := by
   constructor
   · rintro rfl
@@ -310,16 +309,16 @@ theorem sum_mul_eq_of_prefixProb {μ μ' : (Fin N → O) → ℝ} {k : ℕ}
   rw [key, key]
   simp_rw [hμ]
 
-open Classical in
 /-- **The pushforward of a causal family of laws by a causal map is causal** (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10 with feed-forward): if outcome `i` of `Ψ h x` depends only on
 the outcomes of `h` before `i` and of `x` up to `i`, the laws of `Ψ h x` for `x` distributed by
 `μ h` form a causal family. -/
-theorem lawCausal_push {μ : (Fin N → O) → (Fin N → O) → ℝ} (hμ : LawCausal μ)
+theorem lawCausal_push [DecidableEq O] {μ : (Fin N → O) → (Fin N → O) → ℝ} (hμ : LawCausal μ)
     (Ψ : (Fin N → O) → (Fin N → O) → Fin N → O)
     (hΨ : ∀ (i : Fin N) (h h' x x' : Fin N → O), PrefixEq i.val h h' →
       PrefixEq (i.val + 1) x x' → Ψ h x i = Ψ h' x' i) :
     LawCausal fun h y => ∑ x, μ h x * if Ψ h x = y then 1 else 0 := by
+  classical
   intro n h h' hp q
   have hpush : ∀ g : Fin N → O, prefixProb (fun y => ∑ x, μ g x * if Ψ g x = y then 1 else 0)
       (n + 1) q = ∑ x, μ g x * if PrefixEq (n + 1) (Ψ g x) q then 1 else 0 := by
@@ -350,6 +349,7 @@ theorem lawCausal_push {μ : (Fin N → O) → (Fin N → O) → ℝ} (hμ : Law
   · intro H i hi
     rw [← H i hi, hΨ i h' h' x x' (PrefixEq.refl _ _) (PrefixEq.mono (by omega) hx)]
 
+omit [Inhabited O] in
 open Classical in
 /-- **A mixture of causal families of laws is causal** (Zhou et al., arXiv:2406.17653v2, SI
 Theorem 10 with feed-forward, faults independent of the branch). -/

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Toric.SpacetimeDEM
+import FTQCLean.Codes.Quantum.Toric.SpacetimeDecoding
 /-! Run with `tools/lake.sh env lean tests/Toric/Spacetime.lean`. -/
 
 open Toric Toric.Spacetime Matrix

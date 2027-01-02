@@ -41,20 +41,6 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix FTQCLean.RecordedKraus
 
-namespace KrausFamily
-
-variable {α β : Type}
-
-/-- **A projective instrument**: a trace-preserving family of nonzero Kraus operators whose
-initial projections `K a† K a` are orthogonal to each other (a projective measurement followed,
-for every outcome, by a partial isometry). -/
-structure IsProj [Fintype α] [DecidableEq α] [Fintype β] (K : KrausFamily α β) : Prop where
-  tp : K.IsTP
-  ne : ∀ a, K.op a ≠ 0
-  orth : ∀ a b, a ≠ b → (K.op a)ᴴ * K.op a * ((K.op b)ᴴ * K.op b) = 0
-
-end KrausFamily
-
 namespace HilbertStrip
 
 /-! ### Families of square operators -/
@@ -63,13 +49,12 @@ namespace KFam
 
 variable {X Y : Type}
 
-/-- The Kraus family of a family of square operators. -/
-def toKraus (F : KFam X) : KrausFamily X X :=
-  ⟨F.idx, F.op⟩
+/-- The Kraus family of a family of square operators (now literally the identity, since
+`HilbertStrip.KFam X` is an abbreviation for `KrausFamily X X`). -/
+def toKraus (F : KFam X) : KrausFamily X X := F
 
-/-- A Kraus family from a space to itself as a family of square operators. -/
-def ofKraus (K : KrausFamily X X) : KFam X :=
-  ⟨K.Index, K.op⟩
+/-- A Kraus family from a space to itself as a family of square operators (the identity). -/
+def ofKraus (K : KrausFamily X X) : KFam X := K
 
 @[simp]
 theorem ofKraus_toKraus (F : KFam X) : ofKraus F.toKraus = F := rfl
@@ -87,8 +72,7 @@ theorem app_eq_map [Fintype X] (F : KFam X) (ρ : Matrix X X ℂ) : F.app ρ = F
 theorem isTP_iff [Fintype X] [DecidableEq X] (F : KFam X) : F.IsTP ↔ F.toKraus.IsTP := Iff.rfl
 
 /-- **Projectivity agrees.** -/
-theorem isProj_iff [Fintype X] [DecidableEq X] (F : KFam X) : F.IsProj ↔ F.toKraus.IsProj :=
-  ⟨fun h => ⟨h.tp, h.ne, h.orth⟩, fun h => ⟨h.tp, h.ne, h.orth⟩⟩
+theorem isProj_iff [Fintype X] [DecidableEq X] (F : KFam X) : F.IsProj ↔ F.toKraus.IsProj := Iff.rfl
 
 theorem toKraus_one [DecidableEq X] : (one : KFam X).toKraus = KrausFamily.single 1 := rfl
 

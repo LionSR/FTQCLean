@@ -62,10 +62,6 @@ from the stabilizer simulation of such a circuit is not done. See
 open Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace Adaptive
@@ -305,6 +301,7 @@ noncomputable def failProb (w : E → ℝ) : ℝ :=
   ∑ e, w e * ((#{g | ∃ i < N, B.fail i (B.decRun e g) e} : ℝ) / Fintype.card G)
 
 open Classical in
+omit [Fintype E] [Fintype O] in
 /-- **The ideal law at `o` is the law of the branch circuit `o` at `o`** (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10 with feed-forward). -/
 theorem idealLaw_eq_branch (o : Fin N → O) :
@@ -312,6 +309,7 @@ theorem idealLaw_eq_branch (o : Fin N → O) :
   simp only [idealLaw, B.idealRun_eq_iff]
 
 open Classical in
+omit [Fintype O] in
 /-- **The committed law at `o` is the decoded law of the branch circuit `o` at `o`** (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10 with feed-forward). -/
 theorem noisyLaw_eq_branch (w : E → ℝ) (o : Fin N → O) :
@@ -319,7 +317,7 @@ theorem noisyLaw_eq_branch (w : E → ℝ) (o : Fin N → O) :
   simp only [noisyLaw, B.decRun_eq_iff]
 
 open Classical in
-omit [Fintype O] in
+omit [AddCommGroup G] [Fintype O] in
 /-- Counting the frames with a property, weighted by the faults, frame by frame. -/
 theorem sum_mul_card (w : E → ℝ) (p : E → G → Prop) :
     ∑ e, w e * (#{g | p e g} : ℝ) = ∑ g, ∑ e with p e g, w e := by
@@ -328,6 +326,7 @@ theorem sum_mul_card (w : E → ℝ) (p : E → G → Prop) :
   simp only [mul_ite, mul_one, mul_zero]
 
 open Classical in
+omit [Fintype O] in
 /-- **The stage bound on the realized branch** (Zhou et al., arXiv:2406.17653v2, proof of SI
 Theorem 10, "the union bound runs over the graph of the realized branch"): if stage `k ≤ N` fails
 with probability at most `ε` on every fixed branch, it fails on the realized branch, with the
@@ -351,6 +350,7 @@ theorem stageFailProb_le {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) {k : ℕ} (hk 
         field_simp
 
 open Classical in
+omit [AddCommGroup G] in
 /-- First failing stage: the frames on which some stage below `n` fails are counted by the stage
 that fails first. -/
 theorem card_exists_le (p : ℕ → G → Prop) (n : ℕ) :
@@ -373,6 +373,7 @@ theorem card_exists_le (p : ℕ → G → Prop) (n : ℕ) :
       exact ⟨h, hin ▸ hpi⟩
 
 open Classical in
+omit [Fintype O] in
 /-- **Union bound over the stages** (Zhou et al., arXiv:2406.17653v2, proof of SI Theorem 10):
 the probability that some stage fails on the realized branch is at most the sum over the stages of
 the probability that this stage is the first to fail. -/
@@ -387,7 +388,7 @@ theorem failProb_le_sum {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) :
   exact_mod_cast card_exists_le (fun i g => B.fail i (B.decRun e g) e) N
 
 open Classical in
-omit [Fintype E] in
+omit [AddCommGroup G] [Fintype E] [Inhabited O] in
 /-- Summing the counts of a property and an output over the outputs gives the count of the
 property. -/
 theorem sum_card_and_eq (p : G → Prop) [DecidablePred p] (X : G → Fin N → O) :
@@ -400,7 +401,7 @@ theorem sum_card_and_eq (p : G → Prop) [DecidablePred p] (X : G → Fin N → 
   · simp [hp]
 
 open Classical in
-omit [Fintype E] in
+omit [AddCommGroup G] [Fintype E] [Inhabited O] in
 /-- Summing the counts of an output over the outputs gives the number of frames. -/
 theorem sum_card_eq (X : G → Fin N → O) :
     ∑ o, (#{g | X g = o} : ℝ) = Fintype.card G := by
@@ -514,6 +515,7 @@ theorem tvDist_le_uniform {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e,
   have h := B.tvDist_le hw0 hw1 (ε := fun _ => ε) hε
   rwa [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h
 
+omit [Fintype E] [Fintype G] [Fintype O] in
 /-- **Without feed-forward the adaptive run is the single circuit** (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10): when the committed outcomes do not depend on the branch, the
 decoded run is the committed outcome of the circuit. -/
@@ -522,6 +524,7 @@ theorem decRun_const (hB : ∀ h h' e g, B.dec h e g = B.dec h' e g) (h₀ : Fin
   have hc : (fun h => B.dec h e g) = fun _ => B.dec h₀ e g := funext fun h => hB h h₀ e g
   rw [decRun, hc, realize_const]
 
+omit [Fintype E] [Fintype G] [Fintype O] in
 /-- Without feed-forward the ideal run is the ideal outcome of the single circuit.
 (2406.17653 SI Thm 10) -/
 theorem idealRun_const (hB : ∀ h h' g, B.ideal h g = B.ideal h' g) (h₀ : Fin N → O) (g : G) :

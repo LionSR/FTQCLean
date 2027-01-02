@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Surface.Seam.ParallelWitness
 /-! Native parallel surgery gates, labelled faults and the terminal time boundary. -/
 
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam

@@ -68,10 +68,6 @@ still laws of the frame record model (`AFT.SurfaceMidProgram.tvDist_le`).
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace LOp
@@ -103,7 +99,7 @@ theorem sameSkel_keepFaults (P : Mech → Prop) [DecidablePred P] (A : List (LOp
       · simp only [keepFaults, h, ↓reduceIte]
         exact .faultL μ E ih
 
-variable [Fintype ι] [DecidableEq ι] [Fintype Lbl] [DecidableEq Lbl]
+variable [Fintype ι] [DecidableEq ι] [DecidableEq Lbl]
 
 /-- **Removed fault locations do not fire**: the forward propagation through the circuit with the
 fault locations outside `P` removed is that of the whole circuit with the faults outside `P` set
@@ -138,7 +134,7 @@ end LOp
 namespace JointCircuit
 
 variable {B : ℕ} {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-  [Fintype Lg] [DecidableEq Lg] (C : JointCircuit B ι κ Lg)
+  (C : JointCircuit B ι κ Lg)
 
 /-- **Lifetimes of the blocks of a joint-frame circuit** (Zhou et al., arXiv:2406.17653v2, SI
 Definition *decoding strategy*, logical measurements at intermediate times and fresh blocks):
@@ -173,6 +169,7 @@ abbrev schedule : MidSchedule (Fin B × Bool) ι κ Lg where
   birth_le_death v := lt.birth_le_death v.1
   death_le v := lt.death_le v.1
 
+omit [Fintype κ] [DecidableEq κ] in
 theorem isLive : lt.schedule.IsLive C.lay := lt.live
 
 /-- **The physical circuit with lifetimes** (module docstring): the circuit `C.ops` with the fault
@@ -182,6 +179,7 @@ noncomputable def ops : List C.JOp :=
 
 /-! ### The records of the physical circuit -/
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The layers of the sector of the schedule are those of `C`. (2406.17653 SI §B) -/
 theorem sector_lay (n : ℕ) : (lt.schedule.sector C.lay).lay n = C.sector.lay n := rfl
 
@@ -203,6 +201,7 @@ theorem push_flipVec_ops (E : Pauli (Fin B × ι)) :
 
 /-! ### Deterministic detectors -/
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Away from the measurement of the block, the syndrome read by the schedule is the syndrome
 read by `C`. (2406.17653 SI §B) -/
 theorem vsynAt_eq_vsyn (z : C.sector.Meas → F2) {n : ℕ} {c : Fin B × Bool} (hn : n ≤ C.T)
@@ -210,6 +209,7 @@ theorem vsynAt_eq_vsyn (z : C.sector.Meas → F2) {n : ℕ} {c : Fin B × Bool} 
     lt.schedule.vsynAt z n c j = C.sector.vsyn z n c j := by
   simp [MidSchedule.vsynAt, SectorCircuit.vsyn, hc, Nat.lt_succ_of_le hn]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- On the row of a block not alive across layer `n`, the layer of `C` acts as the identity.
 (2406.17653 SI §B) -/
 theorem lay_mul_apply_of_not_step {γ : Type*} {n : ℕ} {b : Fin B × Bool}
@@ -217,6 +217,7 @@ theorem lay_mul_apply_of_not_step {γ : Type*} {n : ℕ} {b : Fin B × Bool}
     (M : Matrix (Fin B × Bool) γ F2) (j : γ) : (C.sector.lay n * M) b j = M b j :=
   MidSchedule.lay_mul_apply_of_not_step lt.isLive hb M j
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- After the measurement of a block, the syndromes of `C` on that block are those of its last
 round, when the detectors of `C` vanish. (2406.17653 SI §B) -/
 theorem vsyn_eq_of_detLin {z : C.sector.Meas → F2} (hz : C.sector.detLin z = 0)
@@ -242,6 +243,7 @@ theorem vsyn_eq_of_detLin {z : C.sector.Meas → F2} (hz : C.sector.detLin z = 0
       lt.schedule.death b + 1 + k by omega]
     exact ih (by omega)
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- **The detectors of the schedule are sums of detectors of `C`** (Zhou et al.,
 arXiv:2406.17653v2, SI Definition *decoding strategy*): a detector of stage `τ` away from the
 measurement of its block is a detector of `C`; the detector comparing the transversal measurement
@@ -292,6 +294,7 @@ theorem detLinAt_eq_zero_of_detLin (τ : ℕ) {z : C.sector.Meas → F2}
           · exact vsynAt_eq_vsyn lt z (by omega) (by omega) j
   · rw [ite_eq_right ha]
 
+omit [Fintype κ] [DecidableEq κ] in
 theorem sector_xErr (e : C.Mech → F2) :
     ∀ n, (lt.schedule.sector C.lay).xErr e n = C.sector.xErr e n
   | 0 => rfl
@@ -299,9 +302,11 @@ theorem sector_xErr (e : C.Mech → F2) :
     rw [SectorCircuit.xErr, SectorCircuit.xErr, sector_xErr e n]
     rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 theorem sector_vsyn (z : C.sector.Meas → F2) (n : ℕ) :
     (lt.schedule.sector C.lay).vsyn z n = C.sector.vsyn z n := rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 theorem sector_faultFun (e : C.Mech → F2) :
     (lt.schedule.sector C.lay).faultFun e = C.sector.faultFun e := by
   funext m
@@ -309,6 +314,7 @@ theorem sector_faultFun (e : C.Mech → F2) :
     simp only [SectorCircuit.faultFun, Sum.elim_inl, Sum.elim_inr, sector_xErr]
   rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 theorem sector_roErr (e : C.Mech → F2) (n : ℕ) :
     (lt.schedule.sector C.lay).roErr e n = C.sector.roErr e n := rfl
 
@@ -330,6 +336,7 @@ theorem detLinAt_eq_zero (hdet : C.DetOK) (τ : ℕ)
   rw [detP_mulVec, detLinJ, LinearMap.comp_apply, hu1] at h
   exact h
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Inside the lifetime of a block, the syndromes read off the physical flips of a fault
 configuration are those of the sector. (2406.17653 SI §B) -/
 theorem vsynAt_rho_physFlip (e : C.Mech → F2) {u : ℕ} {c : Fin B × Bool}
@@ -342,6 +349,7 @@ theorem vsynAt_rho_physFlip (e : C.Mech → F2) {u : ℕ} {c : Fin B × Bool}
   simp only [SectorCircuit.vsyn, hlt, ↓reduceDIte, Matrix.of_apply]
   rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The transversal measurement of a measured block in the physical flips of a fault
 configuration: the errors of the block right after its last round. (2406.17653 SI §B) -/
 theorem rho_physFlip_mask_inr (f : C.Mech → F2) {c : Fin B × Bool}
@@ -356,6 +364,7 @@ theorem rho_physFlip_mask_inr (f : C.Mech → F2) {c : Fin B × Bool}
   change C.sector.xErr _ (C.T + 1) c q = _
   exact congrFun h q
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- At every syndrome a detector of the schedule reads, the physical flips of a fault
 configuration give the syndrome of the sector. (2406.17653 SI §B) -/
 theorem vsynAt_rho_physFlip_mask (f : C.Mech → F2) {u : ℕ} {c : Fin B × Bool}
@@ -375,6 +384,7 @@ theorem vsynAt_rho_physFlip_mask (f : C.Mech → F2) {u : ℕ} {c : Fin B × Boo
   · rw [sector_faultFun, sector_vsyn]
     exact lt.vsynAt_rho_physFlip _ (by omega) j
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- **The detectors of stage `τ` flipped by a fault configuration of the physical circuit are
 those of the sector record model of stage `τ`** (Zhou et al., arXiv:2406.17653v2, SI §B). -/
 theorem detLinAt_physFlip (τ : ℕ) (f : C.Mech → F2) :
@@ -403,6 +413,7 @@ theorem detLinAt_physFlip (τ : ℕ) (f : C.Mech → F2) :
         · exact lt.vsynAt_rho_physFlip_mask f (by omega) (fun h => by omega) j
   · simp only [MidSchedule.detFunAt, ite_eq_right ha]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- **The outputs of stage `τ` flipped by a fault configuration of the physical circuit are those
 of the sector record model of stage `τ`** (Zhou et al., arXiv:2406.17653v2, SI §B). -/
 theorem outLinAt_physFlip (τ : ℕ) (f : C.Mech → F2) :
@@ -421,6 +432,7 @@ theorem outLinAt_physFlip (τ : ℕ) (f : C.Mech → F2) :
 
 /-! ### Frame configurations -/
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The frame errors of the schedule sit at the preparation of the block, and are the frame
 errors `C` places at the start. (2406.17653 SI, frame variables) -/
 theorem dataErr_frameEmbed (g : C.sector.Frame → F2) (m : ℕ) (c : Fin B × Bool) (q : ι) :
@@ -433,6 +445,7 @@ theorem dataErr_frameEmbed (g : C.sector.Frame → F2) (m : ℕ) (c : Fin B × B
       show lt.schedule.birth c < C.T + 2 by omega]
   · simp [SectorCircuit.dataErr, MidSchedule.frameEmbed, h]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- **The frame errors of `C` and of the schedule** (Zhou et al., arXiv:2406.17653v2, SI, frame
 variables): `C` places the frame error of a frame block at the start, the schedule at the
 preparation of the block. As no layer touches a block before its preparation, the errors differ
@@ -484,6 +497,7 @@ theorem xErr_frameEmbed (g : C.sector.Frame → F2) (n : ℕ) (c : Fin B × Bool
     · rw [ite_eq_left (by omega), ite_eq_left hb, ite_eq_right (by omega), add_zero]
     · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), add_zero]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The transversal measurement of a measured block in the physical flips of a frame
 configuration of `C`: the errors of the frame configuration of the schedule right after the last
 round of the block. (2406.17653 SI, frame variables) -/
@@ -502,6 +516,7 @@ theorem rho_physFlip_frameEmbed_inr (g : C.sector.Frame → F2) {c : Fin B × Bo
     MidSchedule.mask_frameEmbed] at h
   exact congrFun h q
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- **The outputs of a frame configuration of the sector model are those of a physical frame
 configuration** (Zhou et al., arXiv:2406.17653v2, SI, frame variables): the outputs of stage `τ`
 flipped by the frame configuration `g` of the schedule are those flipped in `C` by the frame
@@ -560,6 +575,7 @@ theorem outMat_mulVec {N : ℕ} (sel : Fin N → (Fin B × Bool) × Lg) (τ : �
   funext i
   exact congrFun (LinearMap.toMatrix'_mulVec (lt.schedule.outLinAt τ) z) (sel i)
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- An output measured by stage `τ` is read at stage `τ` as at the end. (2406.17653 SI
 Definition *decoding strategy*) -/
 theorem outLinAt_of_le {τ : ℕ} (z : lt.schedule.Meas → F2) {o : (Fin B × Bool) × Lg}
@@ -649,7 +665,7 @@ theorem stage_isLogical (τ : ℕ) (f : C.Mech → F2)
 
 /-- The check matrix of the Born-rule stage problem is that of the sector model of the stage.
 (2406.17653 SI §B) -/
-theorem stage_H_eq (τ : ℕ) :
+theorem stage_H_eq [Fintype Lg] [DecidableEq Lg] (τ : ℕ) :
     (lt.stage L hdet sel τ).problem.H =
       (lt.schedule.recordModelAt C.lay lt.isLive τ).problem.H := by
   ext d μ
@@ -696,7 +712,8 @@ the Born-rule law of the committed readout (`none` for an abort) is within
 fault-free physical circuit, in total variation. No hypothesis on the stage problems remains:
 their distance and degree are those of the sector model of the stage (`stage_isLogical`,
 `stage_H_eq`). -/
-theorem tvDist_commit_born_le (hmono : Monotone fun i => lt.schedule.death (sel i).1) {r₀ : ℕ}
+theorem tvDist_commit_born_le [Finite Lg]
+    (hmono : Monotone fun i => lt.schedule.death (sel i).1) {r₀ : ℕ}
     (W : Fin r₀ → Fin N → F2) (hW : ∀ i, W i ᵥ* (lt.model L hdet sel).frameLogical = 0)
     {d r c a : ℕ} (hd : 0 < d) (ha : 1 ≤ a) (hrow : C.H.RowWeightLe r)
     (hcol : C.H.ColWeightLe c) (hlr : ∀ n, (C.lay n).RowWeightLe a)
@@ -717,6 +734,7 @@ theorem tvDist_commit_born_le (hmono : Monotone fun i => lt.schedule.death (sel 
       (N + 1) * ((Fintype.card C.Mech : ℝ) /
           (4 * Real.exp 1 * ((max c (a + 1) : ℕ) : ℝ) * ((r + a : ℕ) : ℝ)) *
         (p / zhouThreshold (max c (a + 1)) (r + a)) ^ ((d : ℝ) / 2)) := by
+  have := Fintype.ofFinite Lg
   have hout : ∀ j ≤ N, ∀ z, AgreeBelow j
       (lt.outMat sel ((lt.program sel hmono).horizon j) *ᵥ (lt.recMat *ᵥ z))
       ((lt.outMat sel C.T * lt.recMat) *ᵥ z) := fun j hj z i hi => by

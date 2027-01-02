@@ -466,7 +466,7 @@ theorem obs_symmDiff (A B : Finset (Lab P S O T)) : obs M (A ∆ B) = obs M A + 
       (fun q => if Sum.inl (0, q) ∈ B then (1 : F2) else 0) from rfl, map_add]
   abel
 
-set_option linter.unusedFintypeInType false in
+omit [Fintype P] [Fintype O] in
 theorem obs_union (A B : Finset (Lab P S O T)) (h : Disjoint A B) :
     obs M (A ∪ B) = obs M A + obs M B := by
   rw [← obs_symmDiff, h.symmDiff_eq_sup]
@@ -501,11 +501,12 @@ omit [DecidableEq P] [DecidableEq S] [DecidableEq O] in
 theorem cost_quiet : (quiet P S O T).cost = 0 := by
   simp [History.cost, History.slice, quiet]
 
-set_option linter.unusedFintypeInType false in
+omit [Fintype O] in
 /-- **Distance of the decoding graph.** If the model protects to distance `d`, a relatively
 closed set of links with odd observable has at least `min d (T + 1)` links (from `pair_bound`). -/
-theorem Graph.distance {d : ℕ} (hd : M.Protects d) (C : Finset (Lab P S O T))
+theorem Graph.distance [Finite O] {d : ℕ} (hd : M.Protects d) (C : Finset (Lab P S O T))
     (closed : IsRelClosed G.ends bd C) (hC : obs M C ≠ 0) : min d (T + 1) ≤ C.card := by
+  have := Fintype.ofFinite O
   by_contra hlt
   push Not at hlt
   have closed' : IsRelClosed G.ends bd (links (quiet P S O T) ∆ links (histOf C)) := by

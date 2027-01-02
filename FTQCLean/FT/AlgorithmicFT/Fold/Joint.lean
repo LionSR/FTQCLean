@@ -69,10 +69,6 @@ syndrome-extraction circuit are not modelled. The code must be fold-symmetric (`
 open Matrix Pauli Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-- **The fold coordinates of a Pauli frame** (module docstring): the symplectic vector whose `X`
@@ -116,7 +112,7 @@ structure JointCircuit (B : ℕ) (ι κ Lg : Type*) [Fintype ι] [DecidableEq ι
 namespace JointCircuit
 
 variable {B : ℕ} {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-  [Fintype Lg] [DecidableEq Lg] (C : JointCircuit B ι κ Lg)
+  (C : JointCircuit B ι κ Lg)
 
 /-- **The virtual sector of the circuit** (module docstring): one Pauli sector on the virtual
 blocks `(b, false)` (the `X` errors of block `b`) and `(b, true)` (the `Z` errors of block `b`,
@@ -131,15 +127,22 @@ abbrev sector : SectorCircuit (Fin B × Bool) ι κ Lg where
   frameBlk v := if v.2 then !C.plusBlk v.1 else C.plusBlk v.1
   measBlk v := if v.2 then C.xMeasBlk v.1 else !C.xMeasBlk v.1
 
+omit [Fintype κ] [DecidableEq κ] in
 @[simp] theorem sector_T : C.sector.T = C.T := rfl
+omit [Fintype κ] [DecidableEq κ] in
 @[simp] theorem sector_check : C.sector.check = C.H := rfl
+omit [Fintype κ] [DecidableEq κ] in
 @[simp] theorem sector_logical : C.sector.logical = C.zLog := rfl
+omit [Fintype κ] [DecidableEq κ] in
 @[simp] theorem sector_frameBlk_false (b : Fin B) : C.sector.frameBlk (b, false) = C.plusBlk b :=
   rfl
+omit [Fintype κ] [DecidableEq κ] in
 @[simp] theorem sector_frameBlk_true (b : Fin B) : C.sector.frameBlk (b, true) = !C.plusBlk b :=
   rfl
+omit [Fintype κ] [DecidableEq κ] in
 @[simp] theorem sector_measBlk_false (b : Fin B) :
     C.sector.measBlk (b, false) = !C.xMeasBlk b := rfl
+omit [Fintype κ] [DecidableEq κ] in
 @[simp] theorem sector_measBlk_true (b : Fin B) : C.sector.measBlk (b, true) = C.xMeasBlk b :=
   rfl
 
@@ -222,27 +225,32 @@ noncomputable def ops : List C.JOp :=
 
 /-! ### Forward propagation -/
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Fold coordinates are additive. (2406.17653 SI §B) -/
 theorem foldSymp_add (V W : Matrix (Fin B × Bool) ι F2) :
     foldSymp C.σ (V + W) = foldSymp C.σ V + foldSymp C.σ W := by
   funext i; rcases i with p | p <;> rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Fold coordinates of the zero matrix are zero. (2406.17653 SI §B) -/
 theorem foldSymp_zero : foldSymp C.σ (0 : Matrix (Fin B × Bool) ι F2) = 0 := by
   funext i; rcases i with p | p <;> rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The data error inserted at a slot before the end is the sector's data error. (2406.17653 SI
 §B) -/
 theorem dataErr_of_lt (e : C.Mech → F2) {n : ℕ} (h : n < C.T + 2) (v : Fin B × Bool) (q : ι) :
     C.sector.dataErr e n v q = e (Sum.inl (⟨n, h⟩, v, q)) :=
   dite_eq_left h
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- No data error is inserted at a slot past the last one. (2406.17653 SI §B) -/
 theorem dataErr_of_not_lt (e : C.Mech → F2) {n : ℕ} (h : ¬ n < C.T + 2) :
     C.sector.dataErr e n = 0 := by
   funext v q
   exact dite_eq_right h
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Forward propagation through a fault slot adds the slot's data error in fold coordinates.
 (2406.17653 SI §B) -/
 theorem fwdS_slot (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F2) :
@@ -270,6 +278,7 @@ theorem fwdS_slot (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F
   · rw [C.dataErr_of_not_lt e h, add_zero]
     rfl
 
+omit [Fintype κ] in
 /-- A fault slot contains no measurement, so it flips no label. (2406.17653 SI §B) -/
 theorem lflip_slot (e : C.Mech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.lflip e (C.slot n) s = 0 := by
@@ -293,6 +302,7 @@ def xRoundFlip (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F2) 
   Sum.elim (fun m => if m.1.val = n ∧ m.2.1.2 = true then
     (C.sector.syn V + C.sector.roErr e n) m.2.1 m.2.2 else 0) 0
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The flips of the `Z` and `X` check rounds sum to the flips of the whole round. (2406.17653
 SI §B) -/
 theorem zRoundFlip_add_xRoundFlip (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F2) :
@@ -302,6 +312,7 @@ theorem zRoundFlip_add_xRoundFlip (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin
   · cases t <;> by_cases hm : m.val = n <;> simp [zRoundFlip, xRoundFlip, roundFlip, hm]
   · simp [zRoundFlip, xRoundFlip, roundFlip]
 
+omit [DecidableEq κ] in
 /-- A `Z`-check round leaves the propagated fault operator unchanged. (2406.17653 SI §B) -/
 theorem fwdS_zRound (e : C.Mech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.fwdS e (C.zRound n) s = s := by
@@ -309,6 +320,7 @@ theorem fwdS_zRound (e : C.Mech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
   · exact LOp.fwdS_trips _ _ _ _
   · rfl
 
+omit [DecidableEq κ] in
 /-- An `X`-check round leaves the propagated fault operator unchanged. (2406.17653 SI §B) -/
 theorem fwdS_xRound (e : C.Mech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.fwdS e (C.xRound n) s = s := by
@@ -316,6 +328,7 @@ theorem fwdS_xRound (e : C.Mech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
   · exact LOp.fwdS_trips _ _ _ _
   · rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Pairing of a fold-coordinate error with a `Z` check is the `X`-block syndrome. (2406.17653
 SI §B) -/
 theorem form_foldSymp_zCheck (V : Matrix (Fin B × Bool) ι F2) (b : Fin B) (j : κ) :
@@ -324,6 +337,7 @@ theorem form_foldSymp_zCheck (V : Matrix (Fin B × Bool) ι F2) (b : Fin B) (j :
   simp only [SectorCircuit.syn, Matrix.mul_apply, Matrix.transpose_apply]
   rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Pairing of a fold-coordinate error with an `X` check is the `Z`-block syndrome. (2406.17653
 SI §B) -/
 theorem form_foldSymp_xCheck (V : Matrix (Fin B × Bool) ι F2) (b : Fin B) (j : κ) :
@@ -333,12 +347,14 @@ theorem form_foldSymp_xCheck (V : Matrix (Fin B × Bool) ι F2) (b : Fin B) (j :
     Function.comp_apply]
   exact Equiv.sum_comp C.σ (fun q => V (b, true) q * C.H j q)
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- A single-qubit `X` anticommutes with a `Z` check exactly on its support. (2406.17653 SI §B) -/
 theorem form_X_zCheck (b : Fin B) (j : κ) :
     Symp.form (K := F2) (GenPauli.X (b, C.piv j) : Pauli (Fin B × ι)).toSymp
       (C.zCheck b j).toSymp = 1 := by
   rw [zCheck, CNOTCircuit.form_X_ofZ_blockVec, C.hpiv]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- A single-qubit `Z` anticommutes with an `X` check exactly on its support. (2406.17653 SI §B) -/
 theorem form_Z_xCheck (b : Fin B) (j : κ) :
     Symp.form (K := F2) (GenPauli.Z (b, C.σ (C.piv j)) : Pauli (Fin B × ι)).toSymp
@@ -425,6 +441,7 @@ theorem lflip_xRound (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) �
       simp [LOp.lflip, xRoundFlip, this]
     · rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- A gate layer acts on a fold-coordinate error by the virtual layer matrix. (2406.17653 SI §B) -/
 theorem fwdS_layerOps (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F2) :
     LOp.fwdS e (C.layerOps n) (foldSymp C.σ V) = foldSymp C.σ (C.sector.lay n * V) := by
@@ -436,6 +453,7 @@ theorem fwdS_layerOps (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) 
   · simp [SectorCircuit.lay, h]
     rfl
 
+omit [Fintype κ] in
 /-- A gate layer contains no measurement, so it flips no label. (2406.17653 SI §B) -/
 theorem lflip_layerOps (e : C.Mech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.lflip e (C.layerOps n) s = 0 := by
@@ -444,12 +462,14 @@ theorem lflip_layerOps (e : C.Mech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2)
   · exact LOp.lflip_gates _ _ _
   · rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Preparation carries no fault, so the propagated error after it is zero. (2406.17653 SI §B) -/
 theorem fwdS_prep_zero (e : C.Mech → F2) : LOp.fwdS e C.prep 0 = 0 := by
   rw [prep, show (0 : Symp (Fin B × ι) F2) = (1 : Pauli (Fin B × ι)).toSymp from
     (GenPauli.toSymp_one).symm, LOp.fwdS_gates, LOp.apply_hadGates _ (Finset.nodup_toList _)]
   funext i; rcases i with p | p <;> simp [GenPauli.toSymp]
 
+omit [Fintype κ] in
 /-- Preparation contains no labelled measurement flip. (2406.17653 SI §B) -/
 theorem lflip_prep (e : C.Mech → F2) (s : Symp (Fin B × ι) F2) :
     LOp.lflip e C.prep s = 0 :=
@@ -459,6 +479,7 @@ theorem lflip_prep (e : C.Mech → F2) (s : Symp (Fin B × ι) F2) :
 def finalFlip (V : Matrix (Fin B × Bool) ι F2) : C.Lbl → F2 :=
   Sum.elim 0 fun p => if C.xMeasBlk p.1 then V (p.1, true) (C.σ p.2) else V (p.1, false) p.2
 
+omit [Fintype κ] in
 /-- The label flips of the final transversal measurement are the measured error components.
 (2406.17653 SI §B) -/
 theorem lflip_final (e : C.Mech → F2) (V : Matrix (Fin B × Bool) ι F2) :
@@ -481,6 +502,7 @@ theorem lflip_final (e : C.Mech → F2) (V : Matrix (Fin B × Bool) ι F2) :
     · rw [GenPauli.Z, foldSymp, form_blockSymp_ofZ, dotProduct_single, mul_one]
       rfl
 
+omit [DecidableEq κ] in
 /-- Forward propagation through one stage: fault slot, check rounds, gate layer. (2406.17653 SI
 §B) -/
 theorem fwdS_stage (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι F2) :
@@ -498,6 +520,7 @@ theorem lflip_stage (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) ι
     fwdS_xRound, lflip_layerOps, ← zRoundFlip_add_xRoundFlip]
   abel
 
+omit [DecidableEq κ] in
 /-- Appending one stage to the stage list. (2406.17653 SI §B) -/
 theorem stages_succ (k : ℕ) : C.stages 0 (k + 1) = C.stages 0 k ++ C.stage k := by
   simp [stages, List.range'_concat]
@@ -601,6 +624,7 @@ theorem push_fault_mulVec (e : C.Mech → F2) :
   change LOp.push C.ops (FOp.faultFlip e (LOp.circ C.ops)) = _
   rw [LOp.push_faultFlip, lflip_ops]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- On the measured virtual blocks, the virtual record read from the physical flips is the
 virtual fault flip. -/
 theorem rho_physFlip_inr (e : C.Mech → F2) (p : (Fin B × Bool) × ι)
@@ -617,18 +641,21 @@ theorem rho_physFlip_inr (e : C.Mech → F2) (p : (Fin B × Bool) × ι)
       else C.physFlip e (Sum.inr (b, q))) = _
     simp [physFlip, this, C.hσ]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Detector flips of the physical label flips are those of the sector model. (2406.17653 SI §B) -/
 theorem detLinJ_physFlip (e : C.Mech → F2) :
     C.detLinJ (C.physFlip e) = C.sector.detLin (C.sector.faultFun e) := by
   rw [detLinJ, LinearMap.comp_apply]
   exact C.sector.detFun_congr (fun m => rfl) fun p hp => C.rho_physFlip_inr e p hp
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Output flips of the physical label flips are those of the sector model. (2406.17653 SI §B) -/
 theorem outLinJ_physFlip (e : C.Mech → F2) :
     C.outLinJ (C.physFlip e) = C.sector.outLin (C.sector.faultFun e) := by
   rw [outLinJ, LinearMap.comp_apply]
   exact C.sector.outLin_congr fun p hp => C.rho_physFlip_inr e p hp
 
+omit [DecidableEq κ] in
 /-- Every measurement of the joint circuit is a Hermitian Pauli. (2406.17653 SI §B) -/
 theorem measHerm_ops : FOp.MeasHerm (LOp.circ C.ops) := by
   refine LOp.measHerm_circ _ fun ℓ P h => ?_
@@ -677,11 +704,13 @@ def frameW (g : C.sector.Frame → F2) : Fin B × ι → F2 :=
 noncomputable def rest : List C.JOp :=
   C.zRound 0 ++ C.xRound 0 ++ C.layerOps 0 ++ C.stages 1 C.T ++ C.slot (C.T + 1) ++ C.final
 
+omit [DecidableEq κ] in
 /-- The joint circuit splits as preparation, the first fault slot and the rest. (2406.17653 SI
 §B) -/
 theorem ops_eq : C.ops = C.prep ++ (C.slot 0 ++ C.rest) := by
   simp [ops, rest, stages, stage, List.range'_succ, List.append_assoc]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Frame embedding into a later fault slot is zero. (2406.17653 SI §B) -/
 theorem frameEmbed_slot {n : ℕ} (hn : n ≠ 0) (g : C.sector.Frame → F2) {μ : C.Mech}
     {E : Pauli (Fin B × ι)} (h : LOp.fault μ E ∈ C.slot n) : C.sector.frameEmbed g μ = 0 := by
@@ -692,6 +721,7 @@ theorem frameEmbed_slot {n : ℕ} (hn : n ≠ 0) (g : C.sector.Frame → F2) {μ
       exact (SectorCircuit.frameEmbed_inl _ _ _).trans (dite_eq_right fun h => hn h.1)
   · simp at h
 
+omit [DecidableEq κ] in
 /-- Frame embedding into a `Z`-check round is zero. (2406.17653 SI §B) -/
 theorem frameEmbed_zRound (n : ℕ) (g : C.sector.Frame → F2) {μ : C.Mech}
     {E : Pauli (Fin B × ι)} (h : LOp.fault μ E ∈ C.zRound n) : C.sector.frameEmbed g μ = 0 := by
@@ -702,6 +732,7 @@ theorem frameEmbed_zRound (n : ℕ) (g : C.sector.Frame → F2) {μ : C.Mech}
     · cases ha
   · simp at h
 
+omit [DecidableEq κ] in
 /-- Frame embedding into an `X`-check round is zero. (2406.17653 SI §B) -/
 theorem frameEmbed_xRound (n : ℕ) (g : C.sector.Frame → F2) {μ : C.Mech}
     {E : Pauli (Fin B × ι)} (h : LOp.fault μ E ∈ C.xRound n) : C.sector.frameEmbed g μ = 0 := by
@@ -712,6 +743,7 @@ theorem frameEmbed_xRound (n : ℕ) (g : C.sector.Frame → F2) {μ : C.Mech}
     · cases ha
   · simp at h
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- A gate layer contains no fault operation. (2406.17653 SI §B) -/
 theorem not_fault_mem_layerOps (n : ℕ) {μ : C.Mech} {E : Pauli (Fin B × ι)} :
     LOp.fault μ E ∉ C.layerOps n := by
@@ -721,6 +753,7 @@ theorem not_fault_mem_layerOps (n : ℕ) {μ : C.Mech} {E : Pauli (Fin B × ι)}
   · obtain ⟨g, -, hg⟩ := LOp.mem_gates h; cases hg
   · simp at h
 
+omit [DecidableEq κ] in
 /-- Frame embedding into the part of the circuit after the first slot is zero. (2406.17653 SI
 §B) -/
 theorem frameEmbed_rest (g : C.sector.Frame → F2) (μ : C.Mech) (E : Pauli (Fin B × ι))
@@ -741,6 +774,7 @@ theorem frameEmbed_rest (g : C.sector.Frame → F2) (μ : C.Mech) (E : Pauli (Fi
   · exact C.frameEmbed_slot (by omega) g h
   · obtain ⟨p, -, hp⟩ := LOp.mem_meass h; cases hp
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The frame embedding vanishes at the initial slot. (2406.17653 SI §B) -/
 theorem frameEmbed_zero (g : C.sector.Frame → F2) (v : Fin B × Bool) (q : ι) :
     C.sector.frameEmbed g (Sum.inl ((0 : Fin (C.T + 2)), v, q) : C.Mech) =
@@ -748,6 +782,7 @@ theorem frameEmbed_zero (g : C.sector.Frame → F2) (v : Fin B × Bool) (q : ι)
   rw [SectorCircuit.frameEmbed_inl]
   simp
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The data error of the frame embedding vanishes. (2406.17653 SI §B) -/
 theorem dataErr_frameEmbed_zero (g : C.sector.Frame → F2) (v : Fin B × Bool) (q : ι) :
     C.sector.dataErr (C.sector.frameEmbed g) 0 v q =
@@ -804,6 +839,8 @@ theorem out_fault_mulVec (f : C.Mech → F2) :
       C.sector.recordModel.out *ᵥ (C.sector.recordModel.fault *ᵥ f) := by
   change C.outP *ᵥ (LinearMap.toMatrix' (FOp.faultLin (LOp.circ C.ops)) *ᵥ f) = _
   rw [outP_mulVec, push_fault_mulVec, outLinJ_physFlip, CNOTCircuit.sector_out_fault]
+
+variable [Fintype Lg] [DecidableEq Lg]
 
 /-- **A logical fault configuration of the circuit is logical in the virtual sector.** The frame
 configurations of the virtual sector are frame flips of the Born-rule record, because the

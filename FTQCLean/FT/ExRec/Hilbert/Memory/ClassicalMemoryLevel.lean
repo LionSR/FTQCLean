@@ -1157,7 +1157,7 @@ theorem compl_sq (j : Fin (n + 2)) (q : r.Mr × (B → F2)) (hc : q.2 = memDec (
 theorem isTP_simLoc (j : Fin (n + 2)) : (simLoc A r e₀ j).IsTP := by
   intro q
   have hG := ((A.kind j).gate_proj q.2).tp
-  unfold KFam.IsTP at hG ⊢
+  unfold KFam.IsTP
   change ∑ o : (A.kind j).O, ((A.kind j).gate q.2 o)ᴴ * (A.kind j).gate q.2 o = 1 at hG
   change ∑ x, (simOp A r e₀ j q x)ᴴ * simOp A r e₀ j q x = 1
   rw [Fintype.sum_sum_type]

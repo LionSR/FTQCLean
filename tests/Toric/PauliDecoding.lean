@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Toric.PauliDecoding
 /-! Run with `tools/lake.sh env lean tests/Toric/PauliDecoding.lean`. All measurement
 records in this file come from the physical HGP checks or their Pauli generators. -/
 

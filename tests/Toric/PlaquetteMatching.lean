@@ -1,5 +1,5 @@
-import FTQCLean
-
+import FTQCLean.Binary.LabelledCycles
+import FTQCLean.Codes.Quantum.Toric.Circuit.PlaquetteMatching
 /-! # Physical plaquette-detector and labelled-cycle regressions -/
 
 open Toric Toric.Extraction DetectorCover DetectorGraph Direction

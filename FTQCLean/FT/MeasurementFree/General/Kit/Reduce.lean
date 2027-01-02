@@ -53,7 +53,7 @@ variable {W : Type} [Fintype W] [DecidableEq W]
 
 /-- **The Kraus operators of a location on its wires.** -/
 noncomputable def resFam (k : WLoc W) : KFam ({w // w ∈ k.supp} → F2) where
-  idx := k.fam.idx
+  Index := k.fam.Index
   op g := Matrix.of fun x' x => k.fam.op g (ext0 x') (ext0 x)
 
 /-- An operator on the wires of the blocks `S`, grouped by block, is placed on `S`. -/

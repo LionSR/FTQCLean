@@ -29,10 +29,6 @@ gives the encoder identity `U E = E V` for every layer of the joint-frame circui
 
 open Matrix Pauli Finset
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace CNOTEncoder

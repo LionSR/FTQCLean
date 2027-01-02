@@ -24,16 +24,13 @@ mirror image with `X`-type operators, created by the Hadamards of the `|+⟩` bl
 
 open Matrix Pauli Finset
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace LOp
 
-variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι] [Fintype Lbl] [DecidableEq Lbl]
+variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι]
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem mem_lbls_of_meas {ops : List (LOp ι Mech Lbl)} {ℓ : Lbl} {P : Pauli ι}
     (h : meas ℓ P ∈ ops) : ℓ ∈ lbls ops := by
   induction ops with
@@ -97,18 +94,22 @@ theorem fwd_measX (c : Lbl → F2) (ops : List (LOp ι Mech Lbl)) (hg : ∀ op �
     · exact ⟨w + P.x, GenPauli.ofX_add _ _⟩
     · exact ⟨w, rfl⟩
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem noGate_trips {α : Type*} {L : List α} {f : α → Lbl × Pauli ι × Mech × Pauli ι}
     (op : LOp ι Mech Lbl) (h : op ∈ trips L f) : NoGate op := by
   obtain ⟨a, -, rfl | rfl⟩ := mem_trips h <;> trivial
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem noGate_faults {α : Type*} {L : List α} {f : α → Mech × Pauli ι}
     (op : LOp ι Mech Lbl) (h : op ∈ faults L f) : NoGate op := by
   obtain ⟨a, -, rfl⟩ := mem_faults h; trivial
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem noGate_meass {α : Type*} {L : List α} {f : α → Lbl × Pauli ι}
     (op : LOp ι Mech Lbl) (h : op ∈ meass L f) : NoGate op := by
   obtain ⟨a, -, rfl⟩ := mem_meass h; trivial
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem meas_mem_trips {α : Type*} {L : List α} {f : α → Lbl × Pauli ι × Mech × Pauli ι}
     {ℓ : Lbl} {P : Pauli ι} (h : meas ℓ P ∈ trips L f) : ∃ a ∈ L, ℓ = (f a).1 ∧ P = (f a).2.1 := by
   obtain ⟨a, ha, h | h⟩ := mem_trips h
@@ -135,6 +136,7 @@ theorem fwd_trips_ofX {α : Type*} (c : Lbl → F2) (L : List α)
   exact fwd_measX c _ (fun op h => noGate_trips op h)
     (fun ℓ P hP => by obtain ⟨a, -, -, rfl⟩ := meas_mem_trips hP; exact hf a) r
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem xacc_meass {α : Type*} (c : Lbl → F2) (L : List α) (f : α → Lbl × Pauli ι) :
     xacc c (meass L f : List (LOp ι Mech Lbl)) = (L.map fun a => c (f a).1 • (f a).2.x).sum := by
   induction L with
@@ -183,8 +185,8 @@ end TransversalCSSLayer
 namespace CNOTCircuit
 
 variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κX]
-  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ]
-  [DecidableEq LZ] (C : CNOTCircuit B ι κX κZ LX LZ) (π : C.Pivots)
+  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ]
+  (C : CNOTCircuit B ι κX κZ LX LZ) (π : C.Pivots)
 
 /-! ### The pieces of the circuit -/
 
@@ -196,6 +198,7 @@ def Cz (c : C.Lbl → F2) (n : ℕ) : Matrix (Fin B) κZ F2 :=
 def Cx (c : C.Lbl → F2) (n : ℕ) : Matrix (Fin B) κX F2 :=
   Matrix.of fun b k => if h : n < C.T + 1 then c (Sum.inr (Sum.inl (⟨n, h⟩, b, k))) else 0
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwd_slot (c : C.Lbl → F2) (n : ℕ) (R : Pauli (Fin B × ι)) :
     LOp.FwdOK c (C.slot n) R ∧ LOp.fwdR c (C.slot n) R = R := by
   unfold slot
@@ -206,6 +209,7 @@ theorem fwd_slot (c : C.Lbl → F2) (n : ℕ) (R : Pauli (Fin B × ι)) :
     · rcases List.mem_append.1 h with h | h <;> (obtain ⟨a, -, ha⟩ := LOp.mem_faults h; cases ha)
   · exact ⟨trivial, rfl⟩
 
+omit [Fintype κX] [DecidableEq κX] [DecidableEq κZ] in
 theorem fwd_zRound_ofZ (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) :
     LOp.FwdOK c (C.zRound π n) (GenPauli.ofZ (blockFlat M)) ∧
       LOp.fwdR c (C.zRound π n) (GenPauli.ofZ (blockFlat M)) =
@@ -222,6 +226,7 @@ theorem fwd_zRound_ofZ (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) :
     rw [this, Matrix.zero_mul, add_zero]
     rfl
 
+omit [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwd_xRound_ofX (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) :
     LOp.FwdOK c (C.xRound π n) (GenPauli.ofX (blockFlat M)) ∧
       LOp.fwdR c (C.xRound π n) (GenPauli.ofX (blockFlat M)) =
@@ -238,6 +243,7 @@ theorem fwd_xRound_ofX (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) :
     rw [this, Matrix.zero_mul, add_zero]
     rfl
 
+omit [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwd_xRound_ofZ (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) (hc : C.Cx c n = 0)
     (hM : M * C.HXᵀ = 0) :
     LOp.FwdOK c (C.xRound π n) (GenPauli.ofZ (blockFlat M)) ∧
@@ -257,6 +263,7 @@ theorem fwd_xRound_ofZ (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) (
       simpa [Matrix.mul_apply] using this
   · exact ⟨trivial, rfl⟩
 
+omit [Fintype κX] [DecidableEq κX] [DecidableEq κZ] in
 theorem fwd_zRound_ofX (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) (hc : C.Cz c n = 0)
     (hM : M * C.HZᵀ = 0) :
     LOp.FwdOK c (C.zRound π n) (GenPauli.ofX (blockFlat M)) ∧
@@ -277,6 +284,7 @@ theorem fwd_zRound_ofX (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) (
       simpa [Matrix.mul_apply] using this
   · exact ⟨trivial, rfl⟩
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwd_layerOps_ofZ (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) :
     LOp.FwdOK c (C.layerOps n) (GenPauli.ofZ (blockFlat M)) ∧
       LOp.fwdR c (C.layerOps n) (GenPauli.ofZ (blockFlat M)) =
@@ -291,6 +299,7 @@ theorem fwd_layerOps_ofZ (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2)
     simp [SectorCircuit.lay, zSector, h]
     rfl
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwd_layerOps_ofX (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2) :
     LOp.FwdOK c (C.layerOps n) (GenPauli.ofX (blockFlat M)) ∧
       LOp.fwdR c (C.layerOps n) (GenPauli.ofX (blockFlat M)) =
@@ -307,6 +316,7 @@ theorem fwd_layerOps_ofX (c : C.Lbl → F2) (n : ℕ) (M : Matrix (Fin B) ι F2)
 
 /-! ### Time steps -/
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem fwd_stage_ofZ (hCSS : C.HZ * C.HXᵀ = 0) (c : C.Lbl → F2) (n : ℕ) (hc : C.Cx c n = 0)
     (K : Matrix (Fin B) κZ F2) :
     LOp.FwdOK c (C.stage π n) (GenPauli.ofZ (blockFlat (K * C.HZ))) ∧
@@ -323,6 +333,7 @@ theorem fwd_stage_ofZ (hCSS : C.HZ * C.HXᵀ = 0) (c : C.Lbl → F2) (n : ℕ) (
   rw [s2, z2, x2, l2]
   exact ⟨⟨⟨⟨s1, z1⟩, x1⟩, l1⟩, by rw [← Matrix.add_mul, Matrix.mul_assoc]⟩
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem fwd_stage_ofX (hCSS : C.HX * C.HZᵀ = 0) (c : C.Lbl → F2) (n : ℕ) (hc : C.Cz c n = 0)
     (K : Matrix (Fin B) κX F2) :
     LOp.FwdOK c (C.stage π n) (GenPauli.ofX (blockFlat (K * C.HX))) ∧
@@ -348,6 +359,7 @@ def KZ (c : C.Lbl → F2) (K : Matrix (Fin B) κX F2) : ℕ → Matrix (Fin B) �
   | 0 => K
   | n + 1 => C.xSector.lay n * (KZ c K n + C.Cx c n)
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem fwd_stages_ofZ (hCSS : C.HZ * C.HXᵀ = 0) (c : C.Lbl → F2) (hc : ∀ n, C.Cx c n = 0)
     (K : Matrix (Fin B) κZ F2) (k : ℕ) :
     LOp.FwdOK c (C.stages π 0 k) (GenPauli.ofZ (blockFlat (K * C.HZ))) ∧
@@ -360,6 +372,7 @@ theorem fwd_stages_ofZ (hCSS : C.HZ * C.HXᵀ = 0) (c : C.Lbl → F2) (hc : ∀ 
     have := C.fwd_stage_ofZ π hCSS c k (hc k) (C.KX c K k)
     exact ⟨⟨ih.1, ih.2 ▸ this.1⟩, this.2⟩
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem fwd_stages_ofX (hCSS : C.HX * C.HZᵀ = 0) (c : C.Lbl → F2) (hc : ∀ n, C.Cz c n = 0)
     (K : Matrix (Fin B) κX F2) (k : ℕ) :
     LOp.FwdOK c (C.stages π 0 k) (GenPauli.ofX (blockFlat (K * C.HX))) ∧
@@ -374,6 +387,7 @@ theorem fwd_stages_ofX (hCSS : C.HX * C.HZᵀ = 0) (c : C.Lbl → F2) (hc : ∀ 
 
 /-! ### Preparation and final measurements -/
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdR_prep_ofZ (c : C.Lbl → F2) (w : Fin B × ι → F2) :
     LOp.fwdR c C.prep (GenPauli.ofZ w) =
       ⟨fun p => if C.plusBlk p.1 then w p else 0, fun p => if C.plusBlk p.1 then 0 else w p,
@@ -384,6 +398,7 @@ theorem fwdR_prep_ofZ (c : C.Lbl → F2) (w : Fin B × ι → F2) :
   · funext p; simp [GenPauli.ofZ]
   · simp [GenPauli.ofZ]
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdR_prep_ofZ_of_notPlus (c : C.Lbl → F2) (w : Fin B × ι → F2)
     (hw : ∀ p : Fin B × ι, C.plusBlk p.1 = true → w p = 0) :
     LOp.fwdR c C.prep (GenPauli.ofZ w) = GenPauli.ofZ w := by
@@ -393,6 +408,7 @@ theorem fwdR_prep_ofZ_of_notPlus (c : C.Lbl → F2) (w : Fin B × ι → F2)
   · funext p; by_cases h : C.plusBlk p.1 = true <;> simp [h, hw p, GenPauli.ofZ]
   · rfl
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdR_prep_ofZ_of_plus (c : C.Lbl → F2) (w : Fin B × ι → F2)
     (hw : ∀ p : Fin B × ι, C.plusBlk p.1 = false → w p = 0) :
     LOp.fwdR c C.prep (GenPauli.ofZ w) = GenPauli.ofX w := by
@@ -402,6 +418,7 @@ theorem fwdR_prep_ofZ_of_plus (c : C.Lbl → F2) (w : Fin B × ι → F2)
   · funext p; by_cases h : C.plusBlk p.1 = true <;> simp_all [GenPauli.ofX]
   · rfl
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwd_final_ofZ (c : C.Lbl → F2) (M : Matrix (Fin B) ι F2)
     (hM : ∀ p : Fin B × ι, C.xMeasBlk p.1 = true → M p.1 p.2 = 0)
     (hcf : ∀ p : Fin B × ι, C.xMeasBlk p.1 = true → c (Sum.inr (Sum.inr p)) = 0) :
@@ -446,6 +463,7 @@ theorem fwd_final_ofZ (c : C.Lbl → F2) (M : Matrix (Fin B) ι F2)
         simp [hw q hq, this]
       · exact ⟨w, rfl, hw⟩
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwd_final_ofX (c : C.Lbl → F2) (M : Matrix (Fin B) ι F2)
     (hM : ∀ p : Fin B × ι, C.xMeasBlk p.1 = false → M p.1 p.2 = 0)
     (hcf : ∀ p : Fin B × ι, C.xMeasBlk p.1 = false → c (Sum.inr (Sum.inr p)) = 0) :
@@ -493,21 +511,28 @@ theorem fwd_final_ofX (c : C.Lbl → F2) (M : Matrix (Fin B) ι F2)
 
 /-! ### The parities of the detectors -/
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ]
+  [DecidableEq κZ] in
 theorem zlay_eq_transpose (n : ℕ) : C.zSector.lay n = (C.xSector.lay n)ᵀ := by
   simp only [SectorCircuit.lay, xSector, zSector]
   by_cases h : n < C.T
   · simp only [h, ↓reduceDIte]; exact TransversalCSSLayer.zMat_eq_transpose _
   · simp only [h, ↓reduceDIte]; exact transpose_one.symm
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ]
+  [DecidableEq κZ] in
 theorem xlay_mul_self (n : ℕ) : C.xSector.lay n * C.xSector.lay n = 1 := by
   simp only [SectorCircuit.lay, xSector]
   by_cases h : n < C.T
   · simp only [h, ↓reduceDIte]; exact TransversalCSSLayer.xMat_mul_self _
   · simp only [h, ↓reduceDIte]; exact Matrix.one_mul 1
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ]
+  [DecidableEq κZ] in
 theorem zlay_mul_self (n : ℕ) : C.zSector.lay n * C.zSector.lay n = 1 := by
   rw [zlay_eq_transpose, ← transpose_mul, xlay_mul_self, transpose_one]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem rhoX_single_inl (m : Fin (C.T + 1) × Fin B × κZ) :
     C.rhoX (Pi.single (Sum.inl m) 1) = Pi.single (Sum.inl m : C.xSector.Meas) 1 := by
   funext x
@@ -521,10 +546,12 @@ theorem rhoX_single_inl (m : Fin (C.T + 1) × Fin B × κZ) :
       exact fun h' => absurd h' e'
   · simp [rhoX]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem rhoX_single_inr_inl (m : Fin (C.T + 1) × Fin B × κX) :
     C.rhoX (Pi.single (Sum.inr (Sum.inl m)) 1) = 0 := by
   funext x; rcases x with x | x <;> simp [rhoX]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem rhoX_single_inr_inr (p : Fin B × ι) :
     C.rhoX (Pi.single (Sum.inr (Sum.inr p)) 1) = Pi.single (Sum.inr p : C.xSector.Meas) 1 := by
   funext x
@@ -534,10 +561,12 @@ theorem rhoX_single_inr_inr (p : Fin B × ι) :
     · subst h; simp [rhoX]
     · simp [rhoX, h]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem rhoZ_single_inl (m : Fin (C.T + 1) × Fin B × κZ) :
     C.rhoZ (Pi.single (Sum.inl m) 1) = 0 := by
   funext x; rcases x with x | x <;> simp [rhoZ]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem rhoZ_single_inr_inl (m : Fin (C.T + 1) × Fin B × κX) :
     C.rhoZ (Pi.single (Sum.inr (Sum.inl m)) 1) = Pi.single (Sum.inl m : C.zSector.Meas) 1 := by
   funext x
@@ -552,6 +581,7 @@ theorem rhoZ_single_inr_inl (m : Fin (C.T + 1) × Fin B × κX) :
       exact fun h' => absurd h' e'
   · simp [rhoZ]
 
+omit [Fintype ι] [Fintype κX] [Fintype κZ] in
 theorem rhoZ_single_inr_inr (p : Fin B × ι) :
     C.rhoZ (Pi.single (Sum.inr (Sum.inr p)) 1) = Pi.single (Sum.inr p : C.zSector.Meas) 1 := by
   funext x
@@ -569,12 +599,15 @@ def cX (d : C.xSector.Det) (ℓ : C.Lbl) : F2 :=
 def cZ (d : C.zSector.Det) (ℓ : C.Lbl) : F2 :=
   C.detLinP (Pi.single ℓ 1) (Sum.inr d)
 
+omit [Fintype κX] [Fintype κZ] in
 theorem cX_eq (d : C.xSector.Det) (ℓ : C.Lbl) :
     C.cX d ℓ = C.xSector.detFun (C.rhoX (Pi.single ℓ 1)) d := rfl
 
+omit [Fintype κX] [Fintype κZ] in
 theorem cZ_eq (d : C.zSector.Det) (ℓ : C.Lbl) :
     C.cZ d ℓ = C.zSector.detFun (C.rhoZ (Pi.single ℓ 1)) d := rfl
 
+omit [Fintype κX] [Fintype κZ] in
 theorem Cx_cX (d : C.xSector.Det) (n : ℕ) : C.Cx (C.cX d) n = 0 := by
   ext b k
   simp only [Cx, of_apply]
@@ -582,6 +615,7 @@ theorem Cx_cX (d : C.xSector.Det) (n : ℕ) : C.Cx (C.cX d) n = 0 := by
   · rw [cX_eq, rhoX_single_inr_inl]; exact congrFun (map_zero C.xSector.detLin) d
   · rfl
 
+omit [Fintype κX] [Fintype κZ] in
 theorem Cz_cZ (d : C.zSector.Det) (n : ℕ) : C.Cz (C.cZ d) n = 0 := by
   ext b k
   simp only [Cz, of_apply]
@@ -597,6 +631,7 @@ def EX (d : C.xSector.Det) : Matrix (Fin B) κZ F2 :=
 def EZ (d : C.zSector.Det) : Matrix (Fin B) κX F2 :=
   Matrix.of fun c k => if C.zSector.active d.1 d.2.1 ∧ c = d.2.1 ∧ k = d.2.2 then 1 else 0
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] in
 theorem mul_EX_apply (A : Matrix (Fin B) (Fin B) F2) (d : C.xSector.Det) (c' : Fin B) (j' : κZ) :
     (A * C.EX d) c' j' = if C.xSector.active d.1 d.2.1 ∧ j' = d.2.2 then A c' d.2.1 else 0 := by
   simp only [Matrix.mul_apply, EX, of_apply, mul_ite, mul_one, mul_zero]
@@ -611,6 +646,7 @@ theorem mul_EX_apply (A : Matrix (Fin B) (Fin B) F2) (d : C.xSector.Det) (c' : F
     · exact absurd ⟨h'.1, h'.2.2⟩ h
     · rfl
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [Fintype κZ] [DecidableEq κZ] in
 theorem mul_EZ_apply (A : Matrix (Fin B) (Fin B) F2) (d : C.zSector.Det) (c' : Fin B) (k' : κX) :
     (A * C.EZ d) c' k' = if C.zSector.active d.1 d.2.1 ∧ k' = d.2.2 then A c' d.2.1 else 0 := by
   simp only [Matrix.mul_apply, EZ, of_apply, mul_ite, mul_one, mul_zero]
@@ -625,6 +661,7 @@ theorem mul_EZ_apply (A : Matrix (Fin B) (Fin B) F2) (d : C.zSector.Det) (c' : F
     · exact absurd ⟨h'.1, h'.2.2⟩ h
     · rfl
 
+omit [Fintype κX] [Fintype κZ] in
 theorem Cz_cX (d : C.xSector.Det) (n : ℕ) (hn : n < C.T + 1) :
     C.Cz (C.cX d) n = (if n = d.1.val then C.EX d else 0) +
       (if d.1.val ≠ 0 ∧ n = d.1.val - 1 then C.zSector.lay n * C.EX d else 0) := by
@@ -649,6 +686,7 @@ theorem Cz_cX (d : C.xSector.Det) (n : ℕ) (hn : n < C.T + 1) :
     · have h3 : ¬ (t ≠ 0 ∧ n = t - 1 ∧ j' = j) := fun h => h2 ⟨h.1, h.2.1⟩
       simp [h1, h2, h3]
 
+omit [Fintype κX] [Fintype κZ] in
 theorem Cx_cZ (d : C.zSector.Det) (n : ℕ) (hn : n < C.T + 1) :
     C.Cx (C.cZ d) n = (if n = d.1.val then C.EZ d else 0) +
       (if d.1.val ≠ 0 ∧ n = d.1.val - 1 then C.xSector.lay n * C.EZ d else 0) := by
@@ -675,12 +713,15 @@ theorem Cx_cZ (d : C.zSector.Det) (n : ℕ) (hn : n < C.T + 1) :
     · have h3 : ¬ (t ≠ 0 ∧ n = t - 1 ∧ k' = k) := fun h => h2 ⟨h.1, h.2.1⟩
       simp [h1, h2, h3]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] in
 theorem EX_add_self (d : C.xSector.Det) : C.EX d + C.EX d = 0 := by
   ext i j; exact CharTwo.add_self_eq_zero (C.EX d i j)
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [Fintype κZ] [DecidableEq κZ] in
 theorem EZ_add_self (d : C.zSector.Det) : C.EZ d + C.EZ d = 0 := by
   ext i j; exact CharTwo.add_self_eq_zero (C.EZ d i j)
 
+omit [Fintype κX] [Fintype κZ] in
 /-- **The check coefficients carried by an `X`-sector detector**: the unit matrix of the detector
 at its own time, zero at every other time. -/
 theorem KX_cX (d : C.xSector.Det) :
@@ -708,6 +749,7 @@ theorem KX_cX (d : C.xSector.Det) :
         simp [h1, ht0, h1', ← Matrix.mul_assoc, zlay_mul_self]
       · simp [h1, h2, show n + 1 ≠ t by omega]
 
+omit [Fintype κX] [Fintype κZ] in
 /-- **The check coefficients carried by a `Z`-sector detector**. -/
 theorem KZ_cZ (d : C.zSector.Det) :
     ∀ n ≤ C.T + 1, C.KZ (C.cZ d) (if d.1.val = 0 then C.EZ d else 0) n =
@@ -734,6 +776,7 @@ theorem KZ_cZ (d : C.zSector.Det) :
         simp [h1, ht0, h1', ← Matrix.mul_assoc, xlay_mul_self]
       · simp [h1, h2, show n + 1 ≠ t by omega]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] in
 theorem EX_mul_apply (d : C.xSector.Det) (N : Matrix κZ ι F2) (b' : Fin B) (q : ι) :
     (C.EX d * N) b' q = if C.xSector.active d.1 d.2.1 ∧ b' = d.2.1 then N d.2.2 q else 0 := by
   simp only [Matrix.mul_apply, EX, of_apply, ite_mul, one_mul, zero_mul]
@@ -748,6 +791,7 @@ theorem EX_mul_apply (d : C.xSector.Det) (N : Matrix κZ ι F2) (b' : Fin B) (q 
     · exact absurd ⟨h'.1, h'.2.1⟩ h
     · rfl
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κZ] [DecidableEq κZ] in
 theorem EZ_mul_apply (d : C.zSector.Det) (N : Matrix κX ι F2) (b' : Fin B) (q : ι) :
     (C.EZ d * N) b' q = if C.zSector.active d.1 d.2.1 ∧ b' = d.2.1 then N d.2.2 q else 0 := by
   simp only [Matrix.mul_apply, EZ, of_apply, ite_mul, one_mul, zero_mul]
@@ -762,6 +806,7 @@ theorem EZ_mul_apply (d : C.zSector.Det) (N : Matrix κX ι F2) (b' : Fin B) (q 
     · exact absurd ⟨h'.1, h'.2.1⟩ h
     · rfl
 
+omit [Fintype κX] [Fintype κZ] in
 theorem cX_final (d : C.xSector.Det) (p : Fin B × ι) :
     C.cX d (Sum.inr (Sum.inr p)) =
       if C.xSector.active d.1 d.2.1 ∧ (d.1 : ℕ) = C.T + 1 ∧ p.1 = d.2.1 then C.HZ d.2.2 p.2
@@ -769,6 +814,7 @@ theorem cX_final (d : C.xSector.Det) (p : Fin B × ι) :
   rw [cX_eq, rhoX_single_inr_inr]
   exact C.xSector.detFun_single_inr p d
 
+omit [Fintype κX] [Fintype κZ] in
 theorem cZ_final (d : C.zSector.Det) (p : Fin B × ι) :
     C.cZ d (Sum.inr (Sum.inr p)) =
       if C.zSector.active d.1 d.2.1 ∧ (d.1 : ℕ) = C.T + 1 ∧ p.1 = d.2.1 then C.HX d.2.2 p.2

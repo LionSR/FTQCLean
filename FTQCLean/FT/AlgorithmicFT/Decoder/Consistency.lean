@@ -33,10 +33,6 @@ feed-forward of the SI, which changes the circuit with the committed values, is 
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-! ### Reliable logical Pauli products (arXiv:2505.13587v2) -/
@@ -57,8 +53,10 @@ def IsReliableProduct (B : Matrix I Out F2) (rel : I → Prop) [DecidablePred re
     (v : Out → F2) : Prop :=
   B *ᵥ v ∈ reliableInitSpan rel
 
-theorem mem_reliableInitSpan_iff (rel : I → Prop) [DecidablePred rel] (x : I → F2) :
+omit [Fintype I] in
+theorem mem_reliableInitSpan_iff [Finite I] (rel : I → Prop) [DecidablePred rel] (x : I → F2) :
     x ∈ reliableInitSpan rel ↔ ∀ i, ¬ rel i → x i = 0 := by
+  let _ : Fintype I := Fintype.ofFinite I
   constructor
   · intro hx
     refine Submodule.span_induction (p := fun x _ => ∀ i, ¬ rel i → x i = 0) ?_ ?_ ?_ ?_ hx
@@ -89,12 +87,13 @@ theorem mem_reliableInitSpan_iff (rel : I → Prop) [DecidablePred rel] (x : I �
     exact Submodule.sum_mem _ fun j _ =>
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
 
+omit [Fintype I] in
 /-- **Reliable products are reliable parities.** If the frame variables of an affine record model
 are the initialization directions outside the reliable bases, flipping output `o` exactly when the
 back-propagation of `o` meets them (`Λ o g = B (φ g) o`), then the reliable products of
 arXiv:2505.13587v2 are exactly the reliable parities `cᵀ Λ = 0` of the record model. -/
 theorem mem_reliable_iff_isReliable {Meas G Det ι : Type*} [Fintype Meas]
-    [Fintype G] [DecidableEq G] [Fintype Det] [DecidableEq Out] [Fintype ι]
+    [Fintype G] [Finite I] [Fintype ι]
     (M : RecordModel Meas G Det Out ι) (B : Matrix I Out F2) (rel : I → Prop)
     [DecidablePred rel]
     (φ : G ≃ {i // ¬ rel i}) (hΛ : ∀ o g, M.frameLogical o g = B (φ g) o) (v : Out → F2) :
@@ -120,8 +119,8 @@ end Reliable
 
 namespace RecordModel
 
-variable {Meas G Det Out ι : Type*} [Fintype Meas] [Fintype G] [DecidableEq G] [Fintype Det]
-  [Fintype Out] [DecidableEq Out] [Fintype ι] (M : RecordModel Meas G Det Out ι)
+variable {Meas G Det Out ι : Type*} [Fintype Meas] [Fintype G] [DecidableEq G]
+  [Fintype Out] [Fintype ι] (M : RecordModel Meas G Det Out ι)
 
 /-- The values of products `W` on the frame flips, as an additive map. -/
 def productValues {r : ℕ} (W : Fin r → Out → F2) : (G → F2) →ₗ[F2] (Fin r → F2) where
@@ -129,6 +128,7 @@ def productValues {r : ℕ} (W : Fin r → Out → F2) : (G → F2) →ₗ[F2] (
   map_add' g h := by funext i; simp [mulVec_add, dotProduct_add]
   map_smul' a g := by funext i; simp [mulVec_smul, dotProduct_smul]
 
+omit [DecidableEq G] in
 /-- Products spanning a complement of the reliable parities have surjective joint frame flips. -/
 theorem productValues_surjective {r : ℕ} (W : Fin r → Out → F2)
     (hdisj : ∀ a : Fin r → F2, ∑ i, a i • W i ∈ M.reliable → a = 0) :

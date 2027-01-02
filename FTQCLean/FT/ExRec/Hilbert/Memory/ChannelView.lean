@@ -61,7 +61,7 @@ variable {n : ℕ} {L Out : Type} [Fintype L] [DecidableEq L] (C : ChCircuit n L
 and the outcome of every instrument is forgotten. -/
 noncomputable def toCM : CMCircuit n L Unit Out where
   O j := (C.gate j).idx
-  instFintypeO j := (C.gate j).instFintype
+  instFintypeO j := (C.gate j).fintype
   instDecEqO _ := Classical.decEq _
   gate j _ := (C.gate j).op
   gate_proj j _ := C.gate_proj j
@@ -104,8 +104,8 @@ theorem nonempty_idx (j : Fin (n + 2)) : Nonempty (C.gate j).idx := by
   have := C.shadow.nonempty_of_input
   by_contra h
   rw [not_nonempty_iff] at h
-  have htp := (C.gate_proj j).tp
-  rw [KFam.IsTP, Fintype.sum_empty] at htp
+  have htp : ∑ k, ((C.gate j).op k)ᴴ * (C.gate j).op k = 1 := (C.gate_proj j).tp
+  rw [Fintype.sum_empty] at htp
   exact zero_ne_one htp
 
 /-! #### Maps at every location -/

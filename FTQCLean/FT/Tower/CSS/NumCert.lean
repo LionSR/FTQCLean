@@ -46,10 +46,6 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.CSS
 
 open Reflect Noiseless _root_.FTQCLean.Tower.Tableau
@@ -303,12 +299,13 @@ theorem prod_toOps_prepL (k : Kind) (hk : k.IsPrep) (base : ℕ) :
   rfl
 
 /-- The output of a measurement with outcome `m` on a block in `|0…0⟩`. -/
-theorem mOut_apply {B A : Type} [Fintype B] [DecidableEq B] [Fintype A] [DecidableEq A]
+theorem mOut_apply {B A : Type} [Fintype B] [Fintype A]
     (k : Kind) (m : F2) (x : Fin 1 × B ⊕ A → F2) (y : Fin 1 → F2) :
     (encLoc (fun (j : Fin 1) (b : B) => (.inl (j, b) : Fin 1 × B ⊕ A)) Sum.inr
       (fun _ => measEnc B k m) *
         ManyBody.placeAt (X := fun _ : Fin 1 => F2) 0 (measP k m)) x y =
       if x = 0 then star (measPsi k m (y 0)) else 0 := by
+  classical
   rw [Matrix.mul_apply]
   simp only [placeAt_fin1_apply, encLoc, Finset.univ_unique, Finset.prod_singleton, measEnc,
     measP]
@@ -346,6 +343,7 @@ variable (hc : ∀ y w, y + w • L ∈ C.C_X ↔
   (∀ ch ∈ checks, (ch.map y).sum = 0) ∧ (lg.map y).sum + w = 0) (hL1 : L ∉ C.C_X)
 include hc hL1
 
+omit hc in
 theorem vec_gIn0_mul_ne_zero (k : Kind) (M : Matrix (Fin k.arity → F2) (Fin k.arity → F2) ℂ)
     (hM : M 0 0 ≠ 0) : Tableau.vec (gIn0 C L k * M) (decV (N.NG k) 0) ≠ 0 := by
   rw [decV_zero]
@@ -377,12 +375,12 @@ theorem gate_cert (k : Kind) (hp : ¬k.IsPrep) (hm : ¬k.IsMeas)
     toOp_refOp k (N.gBase k)] at hT
   apply exists_eq_junkMat_of_cert
   have hck := N.kindOK_gate hok hp hm
-  have hnz := N.vec_gIn0_mul_ne_zero hc hL1 k _ (locMat_zero_zero_ne_zero k hm)
+  have hnz := N.vec_gIn0_mul_ne_zero hL1 k _ (locMat_zero_zero_ne_zero k hm)
   exact factorCert_of_checkCert (N.nG k) (N.NG k) (N.enum_NG k) (fun _ => rfl) (N.gOps k)
     (N.valid_g k) Function.Embedding.inr (N.gAncN k) (N.mem_gAncN k) (N.exists_of_mem_gAncN k)
     (N.S0 checks lg k) (N.gateTm checks lg k) _ _ t' (fun e he => hS e he _) hT 0 hnz _ hck
 
-omit hL1 in
+omit hc hL1 in
 /-- **The tracked frame of a preparation is `0` at a detector-consistent record**, given that the
 listed parities determine the rule. -/
 theorem prep_track (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dPlus k = true)
@@ -414,7 +412,7 @@ theorem prep_cert (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dPl
     rw [N.S0_of_prep hk]
     exact N.fixes_S0f k hinF
   have hR := mem_detRecords_of_ne_zero (D.gate k) _ _ t (fun e he => hS e he _) hE
-  have htr0 := N.prep_track hc k hk hok htr hR
+  have htr0 := N.prep_track k hk hok htr hR
   have h1 : (fun j => CSS.enc C L (blockFrame ((gadgets D).track k 0 t) j)) =
       fun _ => CSS.enc C L 0 := by
     funext j
@@ -429,7 +427,7 @@ theorem prep_cert (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dPl
         (gIn0 C L k)
     (fun e he => N.fixes_S0m checks lg hc k hin e he _)
   rw [prod_toOps_prepL k hk] at hT
-  have hnz := N.vec_gIn0_mul_ne_zero hc hL1 k
+  have hnz := N.vec_gIn0_mul_ne_zero hL1 k
     ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat 0 *
       ManyBody.placeAt (X := fun _ : Fin k.arity => F2) ⟨0, k.arity_pos⟩ freshProj)
     (by rw [mul_placeAt_freshProj_zero]
@@ -439,6 +437,7 @@ theorem prep_cert (k : Kind) (hk : k.IsPrep) (hok : N.kindOK checks lg dZero dPl
     (N.valid_g k) Function.Embedding.inr (N.gAncN k) (N.mem_gAncN k) (N.exists_of_mem_gAncN k)
     (N.S0 checks lg k) (N.prepTm checks lg k) _ _ t' (fun e he => hS e he _) hT 0 hnz _ hck
 
+omit hL1 in
 /-- **The factorization of a measurement**: its output is the block in `|0…0⟩` with the reference
 qubit in the eigenstate of the measured operator with the outcome read from the record, up to a
 junk state on the whole fragment. -/
@@ -591,7 +590,7 @@ noncomputable def tableauCert0 (hC : C.IsSelfDual) (hLd : L ∈ C.C_X.dual) (hLL
     simp only [blockFrame_zero]
     exact N.gate_cert hc hL1 k hp hm (hok k) t
   prep_cert k hk t hE := N.prep_cert hc hL1 k hk (hok k) (htr k hk) t hE
-  meas_cert k hk t hE := N.meas_cert hc hL1 hC hLd hLL hdec k hk (hok k) t hE
+  meas_cert k hk t hE := N.meas_cert hc hC hLd hLL hdec k hk (hok k) t hE
   ec_cert t hE := N.ec_cert hc hecok hecT t hE
   S₀ k := (N.S0 checks lg k).map (decP (N.NG k))
   ecS₀ := (N.ecS0m checks lg).map (decP N.NE)

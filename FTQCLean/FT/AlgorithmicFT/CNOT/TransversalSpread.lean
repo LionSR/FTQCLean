@@ -63,10 +63,6 @@ separate decoding problem (a `Y` error is one fault in each sector). See
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-- In a module over `F₂`, a repeated summand cancels. -/
@@ -137,36 +133,48 @@ def xErr (f : S.Mech → F2) : ℕ → Matrix β ι F2
 def syn (x : Matrix β ι F2) : Matrix β κ F2 :=
   x * S.checkᵀ
 
+omit [Fintype β] [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 theorem syn_add (x y : Matrix β ι F2) : S.syn (x + y) = S.syn x + S.syn y :=
   Matrix.add_mul _ _ _
 
+omit [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem syn_mul (A : Matrix β β F2) (x : Matrix β ι F2) : S.syn (A * x) = A * S.syn x :=
   Matrix.mul_assoc _ _ _
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 theorem dataErr_add (f f' : S.Mech → F2) (n : ℕ) :
     S.dataErr (f + f') n = S.dataErr f n + S.dataErr f' n := by
   funext b q
   simp only [dataErr, Pi.add_apply, Matrix.add_apply]
   split_ifs <;> simp
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 theorem roErr_add (f f' : S.Mech → F2) (n : ℕ) :
     S.roErr (f + f') n = S.roErr f n + S.roErr f' n := by
   funext b q
   simp only [roErr, Pi.add_apply, Matrix.add_apply]
   split_ifs <;> simp
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 theorem dataErr_smul (a : F2) (f : S.Mech → F2) (n : ℕ) :
     S.dataErr (a • f) n = a • S.dataErr f n := by
   funext b q
   simp only [dataErr, Pi.smul_apply, Matrix.smul_apply]
   split_ifs <;> simp
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 theorem roErr_smul (a : F2) (f : S.Mech → F2) (n : ℕ) :
     S.roErr (a • f) n = a • S.roErr f n := by
   funext b q
   simp only [roErr, Pi.smul_apply, Matrix.smul_apply]
   split_ifs <;> simp
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem xErr_add (f f' : S.Mech → F2) (n : ℕ) :
     S.xErr (f + f') n = S.xErr f n + S.xErr f' n := by
   induction n with
@@ -175,6 +183,7 @@ theorem xErr_add (f f' : S.Mech → F2) (n : ℕ) :
     simp only [xErr, ih, S.dataErr_add, Matrix.mul_add]
     abel
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem xErr_smul (a : F2) (f : S.Mech → F2) (n : ℕ) :
     S.xErr (a • f) n = a • S.xErr f n := by
   induction n with
@@ -219,12 +228,16 @@ def detFun (z : S.Meas → F2) : S.Det → F2 := fun d =>
       d.2.1 d.2.2
   else 0
 
+omit [Fintype β] [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 theorem vsyn_add (z z' : S.Meas → F2) (n : ℕ) :
     S.vsyn (z + z') n = S.vsyn z n + S.vsyn z' n := by
   by_cases h : n < S.T + 1
   · simp only [vsyn, h, ↓reduceDIte]; ext b j; rfl
   · simp only [vsyn, h, ↓reduceDIte]; rw [← S.syn_add]; congr 1
 
+omit [Fintype β] [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 theorem vsyn_smul (a : F2) (z : S.Meas → F2) (n : ℕ) :
     S.vsyn (a • z) n = a • S.vsyn z n := by
   by_cases h : n < S.T + 1
@@ -273,6 +286,7 @@ def frameEmbed : (S.Frame → F2) →ₗ[F2] (S.Mech → F2) where
 
 /-! ### The detectors flipped by a fault configuration -/
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem vsyn_faultFun (f : S.Mech → F2) {n : ℕ} (hn : n ≤ S.T + 1) :
     S.vsyn (S.faultFun f) n = S.syn (S.xErr f n) + S.roErr f n := by
   by_cases h : n < S.T + 1
@@ -285,6 +299,7 @@ theorem vsyn_faultFun (f : S.Mech → F2) {n : ℕ} (hn : n ≤ S.T + 1) :
     rw [hro, add_zero]
     rfl
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- **The detectors flipped by a fault configuration.** The detector at time `t` on block `b`
 and check `j` sees the data errors of slot `t`, the readout flips of round `t` and the readout
 flips of round `t - 1` carried by the layer. -/
@@ -350,6 +365,7 @@ def recordModel : RecordModel S.Meas S.Frame S.Det (β × Lg) S.Mech where
       simp [hd, hr, syn]
     · rfl
 
+omit [Fintype Lg] [DecidableEq Lg] in
 theorem fault_mulVec (f : S.Mech → F2) : S.recordModel.fault *ᵥ f = S.faultFun f :=
   LinearMap.toMatrix'_mulVec _ _
 
@@ -364,6 +380,7 @@ theorem problem_H_mulVec_apply (f : S.Mech → F2) (d : S.Det) :
   rw [LinearMap.toMatrix'_mulVec]
   exact S.detFun_faultFun f d
 
+omit [Fintype Lg] [DecidableEq Lg] in
 theorem out_mulVec (z : S.Meas → F2) (o : β × Lg) :
     (S.recordModel.out *ᵥ z) o =
       if S.measBlk o.1 then ∑ q, S.logical o.2 q * z (.inr (o.1, q)) else 0 := by
@@ -373,6 +390,7 @@ theorem out_mulVec (z : S.Meas → F2) (o : β × Lg) :
 
 /-! ### The transversal distance property -/
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- Errors injected only at time `0` are carried by the product of the layers. -/
 theorem xErr_eq_prop_of (f : S.Mech → F2) (hf : ∀ n, 1 ≤ n → S.dataErr f n = 0) (n : ℕ) :
     S.xErr f n = S.prop n * S.dataErr f 0 := by
@@ -380,6 +398,7 @@ theorem xErr_eq_prop_of (f : S.Mech → F2) (hf : ∀ n, 1 ≤ n → S.dataErr f
   | zero => simp [xErr, prop]
   | succ n ih => rw [xErr, ih, hf (n + 1) (by omega), add_zero, prop, Matrix.mul_assoc]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- The accumulated errors on qubit `q` come from faults on qubit `q` only (transversality, the
 per-block spread `t = 1`). -/
 theorem xErr_apply_eq_zero (f : S.Mech → F2) (q : ι)
@@ -450,12 +469,14 @@ theorem syn_initial (f : S.Mech → F2) (hH : S.recordModel.problem.H *ᵥ f = 0
   have ha : S.active 0 b := ⟨fun _ => hb, fun h => by omega⟩
   simpa [ha, xErr] using this
 
+omit [Fintype Lg] [DecidableEq Lg] in
 theorem frameLogical_mulVec (g : S.Frame → F2) :
     S.recordModel.frameLogical *ᵥ g = S.recordModel.out *ᵥ S.faultFun (S.frameEmbed g) := by
   rw [RecordModel.frameLogical, ← mulVec_mulVec]
   congr 1
   exact LinearMap.toMatrix'_mulVec _ _
 
+omit [Fintype Lg] [DecidableEq Lg] in
 /-- The output flips of the frame variable at qubit `q` of frame block `c`. -/
 theorem frameLogical_single (c : {b : β // S.frameBlk b = true}) (q : ι) (o : β × Lg) :
     (S.recordModel.frameLogical *ᵥ Pi.single (c, q) 1) o =
@@ -671,6 +692,7 @@ theorem H_ne_zero_cases (d : S.Det) (μ : S.Mech) (h : S.recordModel.problem.H d
 
 variable {a : ℕ}
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem card_lay_row_le (ha : 1 ≤ a) (hl : ∀ n, (S.layer n).RowWeightLe a) (n : ℕ) (b : β) :
     #{c | S.lay n b c ≠ 0} ≤ a := by
   unfold lay
@@ -680,6 +702,7 @@ theorem card_lay_row_le (ha : 1 ≤ a) (hl : ∀ n, (S.layer n).RowWeightLe a) (
     simp only [Matrix.one_apply] at hx hy
     simp_all
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem card_lay_col_le (ha : 1 ≤ a) (hl : ∀ n, (S.layer n).ColWeightLe a) (n : ℕ) (c : β) :
     #{b | S.lay n b c ≠ 0} ≤ a := by
   unfold lay

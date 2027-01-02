@@ -50,10 +50,6 @@ problem (detectors, fault flips, outputs, frame logicals) in
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-! ### Duality over `F₂` -/
@@ -172,8 +168,8 @@ structure RecordModel (Meas G Det Out ι : Type*) [Fintype Meas] [Fintype G] [Fi
 
 namespace RecordModel
 
-variable {Meas G Det Out ι : Type*} [Fintype Meas] [Fintype G] [DecidableEq G] [Fintype Det]
-  [Fintype Out] [DecidableEq Out] [Fintype ι] (M : RecordModel Meas G Det Out ι)
+variable {Meas G Det Out ι : Type*} [Fintype Meas] [Fintype G] [DecidableEq G]
+  [Fintype Out] [Fintype ι] (M : RecordModel Meas G Det Out ι)
 
 /-- The record of a shot with frame variables `g` and faults `e`. -/
 def record (g : G → F2) (e : ι → F2) : Meas → F2 :=
@@ -184,16 +180,19 @@ arXiv:2406.17653v2, SI, the matrix `Λ`). -/
 def frameLogical : Matrix Out G F2 :=
   M.out * M.frame
 
+omit [DecidableEq G] [Fintype Out] in
 /-- The syndrome of a shot does not depend on the frame variables. -/
 theorem det_record (g : G → F2) (e : ι → F2) :
     M.det *ᵥ M.record g e = M.det *ᵥ (M.fault *ᵥ e) := by
   simp [record, mulVec_add, M.det_ref, M.det_frame]
 
+omit [DecidableEq G] [Fintype Out] in
 theorem out_record (g : G → F2) (e : ι → F2) :
     M.out *ᵥ M.record g e =
       M.out *ᵥ (M.ref + M.frame *ᵥ g) + M.out *ᵥ (M.fault *ᵥ e) := by
   simp [record, mulVec_add, add_assoc]
 
+omit [DecidableEq G] [Fintype Out] in
 theorem out_ref_frame_add (g h : G → F2) :
     M.out *ᵥ (M.ref + M.frame *ᵥ (g + h)) =
       M.out *ᵥ (M.ref + M.frame *ᵥ g) + M.frameLogical *ᵥ h := by
@@ -270,14 +269,17 @@ def reliable : Submodule F2 (Out → F2) where
     simp only [Set.mem_ofPred_eq] at *
     rw [smul_vecMul, hc, smul_zero]
 
+omit [DecidableEq G] in
 theorem mem_reliable {c : Out → F2} : c ∈ M.reliable ↔ c ᵥ* M.frameLogical = 0 :=
   Iff.rfl
 
+omit [DecidableEq G] in
 /-- A parity is reliable iff its value on the noiseless outputs does not depend on the frame
 variables. -/
 theorem mem_reliable_iff_const (c : Out → F2) :
     c ∈ M.reliable ↔ ∀ g : G → F2,
       c ⬝ᵥ (M.out *ᵥ (M.ref + M.frame *ᵥ g)) = c ⬝ᵥ (M.out *ᵥ M.ref) := by
+  classical
   have key : ∀ g : G → F2, c ⬝ᵥ (M.out *ᵥ (M.ref + M.frame *ᵥ g)) =
       c ⬝ᵥ (M.out *ᵥ M.ref) + (c ᵥ* M.frameLogical) ⬝ᵥ g := by
     intro g
@@ -293,6 +295,7 @@ theorem mem_reliable_iff_const (c : Out → F2) :
     rw [key, dotProduct_single, mul_one] at hk
     simpa using hk
 
+omit [DecidableEq G] in
 /-- A vector of outputs is a frame image iff every reliable parity vanishes on it. -/
 theorem exists_frameLogical_iff (u : Out → F2) :
     (∃ h, M.frameLogical *ᵥ h = u) ↔ ∀ c ∈ M.reliable, c ⬝ᵥ u = 0 :=

@@ -49,10 +49,6 @@ are its truncations. See `docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace RecordModel
@@ -80,6 +76,7 @@ def stageOut {Meas' Det' : Type*} [Fintype Meas'] [Fintype Det']
     Fin N → F2 :=
   M'.decodedOut dec (π *ᵥ M.record g (F2.indicator Φ))
 
+omit [DecidableEq G] [Fintype Det] in
 /-- **A stage without logical failure is correct up to a frame image** (Zhou et al.,
 arXiv:2406.17653v2, SI Lemma *logical_error_weight*, the stage-`j` decoding). If the decoder of
 the truncated record model leaves a fault configuration that flips no reliable parity, then the
@@ -111,10 +108,12 @@ variables. -/
 noncomputable def shotWeight (w : Finset ι → ℝ) (ω : (G → F2) × Finset ι) : ℝ :=
   w ω.2 / Fintype.card (G → F2)
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem shotWeight_nonneg {w : Finset ι → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) (ω : (G → F2) × Finset ι) :
     0 ≤ shotWeight w ω :=
   div_nonneg (hw0 _) (Nat.cast_nonneg _)
 
+omit [DecidableEq ι] in
 /-- Summing the shot weights over the frame variables of a set of fault sets. -/
 theorem sum_shotWeight_le (w : Finset ι → ℝ) (hw0 : ∀ Φ, 0 ≤ w Φ)
     (bad : (G → F2) × Finset ι → Prop) [DecidablePred bad] (fail : Finset ι → Prop)
@@ -136,6 +135,7 @@ theorem sum_shotWeight_le (w : Finset ι → ℝ) (hw0 : ∀ Φ, 0 ≤ w Φ)
           mul_div_cancel₀ _ hcard.ne']
 
 open scoped Classical in
+omit [Fintype Det] in
 /-- **The failure probability of stage `j` is at most the logical-failure probability of the
 truncated record model.** The shots on which the decoded outputs of stage `j` disagree with the
 true outputs, up to every frame image, on the first `j` logical measurements have total weight at
@@ -150,6 +150,7 @@ theorem sum_stageBad_le {Meas' Det' : Type*} [Fintype Meas'] [Fintype Det']
         w Φ :=
   sum_shotWeight_le w hw0 _ _ fun ω hω hgood => hω (hT.agreeBelow_decodedOut dec ω.1 ω.2 hgood)
 
+omit [DecidableEq G] in
 /-- **Zhou et al., arXiv:2406.17653v2, SI Theorem 10, for one decoding problem.** With the
 transversal distance property `d ≤ t·|f|`, adjacency degree at most `48 c r`, a minimum-weight
 decoder and local stochastic noise of rate `p < (121/144) p₀`, the logical-failure probability of
@@ -193,6 +194,7 @@ theorem prob_fail_le_zhou {Out : Type*} [Fintype Out] [DecidableEq Out]
   exact hb
 
 open scoped Classical in
+omit [Fintype Det] in
 /-- **Zhou et al., arXiv:2406.17653v2, SI Theorem 10, composed over the `N + 1` stages
 (non-adaptive circuits, total-variation form with an abort symbol).**
 

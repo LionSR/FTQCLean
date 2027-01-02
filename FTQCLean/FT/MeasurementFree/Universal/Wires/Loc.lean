@@ -201,7 +201,7 @@ a relabelling `e` of the values of the wires of `D`. -/
 theorem isProj_of_gram {G : KFam (W → F2)} (D : Finset W) (e : G.idx ≃ Lab D)
     (h : ∀ a, (G.op a)ᴴ * G.op a = projOn D (e a)) : G.IsProj where
   tp := by
-    rw [KFam.IsTP]
+    change ∑ a, (G.op a)ᴴ * G.op a = 1
     simp only [h]
     rw [e.sum_comp (projOn D), sum_projOn]
   ne a h0 := projOn_ne_zero D (e a) (by rw [← h a, h0, Matrix.mul_zero])
