@@ -551,7 +551,6 @@ def imgZ : Fin 10 → Symp (Fin 2 × Fin 5) F2 :=
 def img : (Fin 2 × Fin 5) ⊕ (Fin 2 × Fin 5) → Symp (Fin 2 × Fin 5) F2 :=
   Sum.elim (fun q => imgX (finProdFinEquiv q)) (fun q => imgZ (finProdFinEquiv q))
 
-set_option maxRecDepth 100000 in
 theorem img_form (u u' : (Fin 2 × Fin 5) ⊕ (Fin 2 × Fin 5)) :
     Symp.form (img u) (img u') = Symp.form (Pi.single u 1) (Pi.single u' 1) := by
   revert u u'; decide +kernel

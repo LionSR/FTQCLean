@@ -453,14 +453,10 @@ theorem ofBlocks_eq (x : Fin 3 × Fin 4 → F2) :
   obtain ⟨p, j⟩ := q
   fin_cases p <;> rfl
 
-set_option maxRecDepth 100000 in
-set_option synthInstance.maxSize 10000 in
 theorem ofBlocks_HZ : ∀ a b c : Fin 4 → F2, HZ *ᵥ ofBlocks a b c = 0 →
     hammingNorm (ofBlocks a b c) < 4 → ofBlocks a b c = 0 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option synthInstance.maxSize 10000 in
 theorem ofBlocks_HX : ∀ a b c : Fin 4 → F2, HX *ᵥ ofBlocks a b c = 0 →
     hammingNorm (ofBlocks a b c) < 4 → ofBlocks a b c = 0 := by
   decide +kernel

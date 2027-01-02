@@ -134,7 +134,6 @@ theorem card_colFAt (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (s0 : ℕ) 
   · rintro ⟨hl, hF⟩
     exact ⟨⟨l, hl⟩, hF, rfl⟩
 
-set_option synthInstance.maxSize 256 in
 /-- **The multi-block GPP and GCP of seven transversal columns at any offset of a segment**
 (Proposition 11.1 with Theorem 10.1, as `QSpec.colGad_isGaMB`): if the locations
 `s0, …, s0 + 6` of the segment of `j` act, on the memories of an invariant `P`, on the columns

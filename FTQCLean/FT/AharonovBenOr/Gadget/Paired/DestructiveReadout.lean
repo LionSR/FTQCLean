@@ -285,7 +285,6 @@ noncomputable local instance readoutEnv : Fintype Env := inferInstance
 
 noncomputable local instance readoutEnvPair : Fintype (Env × Env) := inferInstance
 
-set_option maxHeartbeats 1600000 in
 -- The physical handoff retains dependent clock and report indices.
 /-- A destructive noisy readout can replace the clean quantum
 terminal correction when only the measured logical label is needed.

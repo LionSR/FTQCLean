@@ -614,7 +614,6 @@ end Table92
 
 namespace Table93
 
-set_option maxRecDepth 100000 in
 theorem detect_one : ∀ e : Symp (Fin 3) F2, Symp.weight e ≤ 2 → e ≠ 0 →
     ∃ j, Symp.form e (blk (code.gen j) 0) ≠ 0 ∨ Symp.form e (blk (code.gen j) 1) ≠ 0 := by
   have key : ∀ e : Symp (Fin 3) F2, Symp.weight e ≤ 2 → e ≠ 0 →
@@ -622,7 +621,6 @@ theorem detect_one : ∀ e : Symp (Fin 3) F2, Symp.weight e ≤ 2 → e ≠ 0 �
   intro e he he0
   simpa [code, ← blk_gen] using key e he he0
 
-set_option maxRecDepth 100000 in
 theorem detect_two : ∀ e : Symp (Fin 3) F2, Symp.weight e = 1 → ∀ e' : Symp (Fin 3) F2,
     Symp.weight e' = 1 → ∃ j, Symp.form e (blk (code.gen j) 1) ≠ 0 ∨
       Symp.form e (blk (code.gen j) 0) + Symp.form e' (blk (code.gen j) 1) ≠ 0 ∨
@@ -965,7 +963,6 @@ def start (W : ℕ) : Option (Fin W × Fin 4) → ℤ
   | none => 0
   | some p => p.1
 
-set_option maxRecDepth 10000 in
 theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
     LinearIndependent F2 (closedGen W) := by
   have hgen : ∀ j : Fin 4, half j 0 (Sum.inl j.castSucc) ≠ 0 ∧
@@ -1377,7 +1374,6 @@ theorem blk_leftTerm_lt (i : Fin 2) {k : ℤ} (hk : k < -1) : blk (leftTerm i) k
   · exact blk_eq_zero_of_supportedIn supportedIn_M0 (by omega)
   · exact blk_eq_zero_of_supportedIn supportedIn_M0' (by omega)
 
-set_option maxRecDepth 10000 in
 theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
     LinearIndependent F2 (closedGen W) := by
   have hL : ∀ i : Fin 2,

@@ -19,7 +19,6 @@ namespace FTQCLean.Tower.Hamming.Q15
 
 open Reflect _root_.FTQCLean.Tower.Hamming.Gadgets
 
-set_option maxRecDepth 100000 in
 /-- **The test of the segment `[0, 73)`.** -/
 theorem ecSeg1 :
     segOK ecFs goodEC (ecList 4) 0 73 gEC0 gEC73 = true := by

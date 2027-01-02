@@ -1553,7 +1553,6 @@ theorem map_fst_prog : (prog : List (DL × Op (DQ R))).map Prod.fst = labs := by
     List.map_append, List.map_map, List.map_flatMap, labs]
   rfl
 
-set_option maxRecDepth 20000 in
 theorem labs_nodup : labs.Nodup := by
   decide +kernel
 
@@ -1561,7 +1560,6 @@ theorem mem_labs (l : DL) : l ∈ labs := by
   have h : ∀ p : Q15, ∃ k, ptE k = p := ptE.surjective
   cases l <;> simp [labs, List.mem_flatMap, h]
 
-set_option maxRecDepth 20000 in
 theorem labs_sorted : labs.Pairwise fun a b => rk a ≤ rk b := by
   decide +kernel
 

@@ -619,7 +619,6 @@ abbrev Loc (m n : ℕ) :=
 set_option synthInstance.maxSize 1024 in
 instance (m n : ℕ) : DecidableEq (Loc m n) := inferInstance
 
-set_option synthInstance.maxSize 1024 in
 instance (m n : ℕ) : Fintype (Loc m n) := inferInstance
 
 /-- The Pauli faults of a run of the fault-tolerant simulation: at the preparations, in the EC

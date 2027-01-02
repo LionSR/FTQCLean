@@ -480,7 +480,6 @@ noncomputable def toU (F : FCirc Out) (hF : F.WF) : UCirc Out where
 
 /-! ### One round of distillation -/
 
-set_option maxRecDepth 10000 in
 /-- The locations of a round `|Y⟩` have distinct labels. -/
 theorem nodup_yProg : (yProg.map Prod.fst).Nodup := by decide
 

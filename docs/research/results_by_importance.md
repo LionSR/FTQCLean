@@ -3624,7 +3624,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `CSSCode.tendsto_depolMLFail_zero_of_ldpc_kp`,
     `CSSCode.tendsto_depolMLFail_zero_of_superlog_kp`); (5) proved the sharp unified mixed
     heralded-erasure + Pauli threshold (Dumer–Kovalev–Pryadko, arXiv:1412.6172v1) in
-    `FT/Counting/Percolation/DumerKovalevPryadko.lean`, strictly improving on Peierls'
+    `FT/Counting/Percolation/ErasureTilt.lean`, strictly improving on Peierls'
     `e * Δ * (pE + 2 * √pP) < 1` in all three factors simultaneously via exact 3-state
     Chernoff–Hoeffding tilting `erasurePauliChernoffRate pE pP = pE + (1 - pE) √(4 pP (1 - pP))`
     and `dkpRate z pE pP < 1 ↔ pE + (1 - pE) √(4 pP (1 - pP)) < p₀ (1 - p₀)^{z - 2}`
@@ -3708,7 +3708,8 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     one arbitrarily correlated joint local stochastic noise law with zero independence assumption);
     and (3) proved sharp non-uniform Kovalev–Pryadko (arXiv:1208.2317v2, K6) and full
     Dumer–Kovalev–Pryadko (PRL 115, 050502 / arXiv:1412.6172v1) phenomenological faulty-syndrome
-    + heralded data erasure + data Pauli error thresholds (`FT/Counting/Percolation/SpacetimeDKP.lean`):
+    + heralded data erasure + data Pauli error thresholds (`FT/Counting/Percolation/ErasureTilt.lean`,
+       `FT/Counting/Percolation/SpacetimeDKP.lean`):
     master dominated non-uniform 3-state Chernoff–Hoeffding tilting
     (`SpacetimeDKP.sum_erasurePauli_halfFaulty_tilt_le`,
     `SpacetimeDKP.sum_erasurePauli_halfFaulty_nonuniform_le`,

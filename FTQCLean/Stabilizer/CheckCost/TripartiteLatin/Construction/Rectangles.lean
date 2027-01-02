@@ -17,7 +17,6 @@ square root of the residual, and uses no additional endpoints.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

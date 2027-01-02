@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Combinatorics.Walks.SitePercolation
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.Percolation.SuperlogDecay
 import FTQCLean.Stabilizer.ErrorStructure.Erasure.LogicalCounting
 
 /-!
@@ -40,6 +41,10 @@ This module combines the sharp site-percolation cluster tail
    `CSSCode.limsup_rate_le_one_sub_two_div_pred_of_superlog`), and in particular rate `→ 0` when
    `(r - 1) c ≤ 3` (`CSSCode.tendsto_rate_zero_of_adjDeg_three`).
 
+Shared by the later threshold files: the rate ceiling from a bound at every erasure probability
+(`limsup_le_one_sub_two_div_of_forall_le`, `tendsto_zero_of_limsup_nonpos`) and the bound for a
+connected erased set (`SimpleGraph.sum_faultWeight_exists_connected_subset_le_sitePercRate`).
+
 Sources:
 * A. A. Kovalev and L. P. Pryadko, *Fault-Tolerance of "Bad" Quantum Low-Density Parity Check
   Codes*, PRA 87, 020304 (2013), arXiv:1208.2317v2, Lemma 2, Theorem 1, and Consequence (rate
@@ -49,6 +54,57 @@ Sources:
 -/
 
 open Finset Matrix Module
+
+/-! ### Shared bounds: rate ceiling and connected erasures -/
+
+/-- If `R m ≤ 1 - 2 p + K(p) n_m sitePercRate z p ^ d_m` for every `p < (z - 1)⁻¹`, and
+`n_m ρ ^ d_m → 0` for every `ρ < 1`, then `limsup R ≤ 1 - 2 / (z - 1)`. -/
+theorem limsup_le_one_sub_two_div_of_forall_le {R : ℕ → ℝ} {n d : ℕ → ℕ} {z : ℕ} (hz : 3 ≤ z)
+    (K : ℝ → ℝ) (hR : ∀ m, 0 ≤ R m)
+    (h : ∀ p : ℝ, 0 ≤ p → p < (((z - 1 : ℕ) : ℝ))⁻¹ → ∀ m,
+      R m ≤ 1 - 2 * p + K p * ((n m : ℝ) * SimpleGraph.sitePercRate z p ^ d m))
+    (hgrow : ∀ ρ : ℝ, 0 ≤ ρ → ρ < 1 →
+      Filter.Tendsto (fun m => (n m : ℝ) * ρ ^ d m) Filter.atTop (nhds 0)) :
+    Filter.limsup R Filter.atTop ≤ 1 - 2 / (((z - 1 : ℕ) : ℝ)) := by
+  have hz1 : (0 : ℝ) < ((z - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
+  have hle : ∀ p : ℝ, 0 ≤ p → p < (((z - 1 : ℕ) : ℝ))⁻¹ →
+      Filter.limsup R Filter.atTop ≤ 1 - 2 * p := by
+    intro p hp0 hp
+    have hρ0 := SimpleGraph.sitePercRate_nonneg hz hp0 (hp.le.trans (Nat.cast_inv_le_one _))
+    have htend := ((hgrow _ hρ0 (SimpleGraph.sitePercRate_lt_one hz hp0 hp)).const_mul
+      (K p)).const_add (1 - 2 * p)
+    rw [mul_zero, add_zero] at htend
+    exact (Filter.limsup_le_limsup (Filter.Eventually.of_forall (h p hp0 hp))
+      (Filter.isCoboundedUnder_le_of_le Filter.atTop hR) htend.isBoundedUnder_le).trans_eq
+      htend.limsup_eq
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  have h1 := hle (max 0 ((((z - 1 : ℕ) : ℝ))⁻¹ - ε / 2)) (le_max_left _ _)
+    (max_lt (inv_pos.2 hz1) (by linarith))
+  have h2 := le_max_right (0 : ℝ) ((((z - 1 : ℕ) : ℝ))⁻¹ - ε / 2)
+  rw [div_eq_mul_inv]
+  linarith
+
+/-- A sequence in `[0, 1]` with `limsup ≤ 0` tends to zero. -/
+theorem tendsto_zero_of_limsup_nonpos {R : ℕ → ℝ} (h0 : ∀ m, 0 ≤ R m) (h1 : ∀ m, R m ≤ 1)
+    (h : Filter.limsup R Filter.atTop ≤ 0) : Filter.Tendsto R Filter.atTop (nhds 0) :=
+  have hbdd : Filter.IsBoundedUnder (· ≤ ·) Filter.atTop R := Filter.isBoundedUnder_of ⟨1, h1⟩
+  tendsto_of_le_liminf_of_limsup_le
+    (Filter.le_liminf_of_le hbdd.isCoboundedUnder_ge (Filter.Eventually.of_forall h0))
+    h hbdd (Filter.isBoundedUnder_of ⟨0, h0⟩)
+
+open scoped Classical in
+/-- `SimpleGraph.prob_exists_connectedFinset_subset_le_sitePercRate` for the product weight. -/
+theorem SimpleGraph.sum_faultWeight_exists_connected_subset_le_sitePercRate {V : Type*}
+    [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] {z d : ℕ} (hz : 3 ≤ z)
+    (hd1 : 1 ≤ d)
+    (hΔ : ∀ v, (G.neighborFinset v).card ≤ z) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < (((z - 1 : ℕ) : ℝ))⁻¹) :
+    ∑ E with ∃ C : Finset V, d ≤ C.card ∧ G.IsConnectedFinset C ∧ C ⊆ E,
+        faultWeight (fun _ => p) E ≤
+      (Fintype.card V : ℝ) * ((1 - p) ^ 2 * ((z - 1 : ℕ) : ℝ) / ((z - 2 : ℕ) : ℝ) ^ 2) *
+        SimpleGraph.sitePercRate z p ^ d := by
+  simp_rw [faultWeight_eq_pow]
+  exact G.prob_exists_connectedFinset_subset_le_sitePercRate hz hd1 hΔ hp0 hp
 
 /-! ### Part 1: Sharp `p < (z - 1)⁻¹` i.i.d. erasure threshold (KP Lemma 2 & Theorem 1) -/
 
@@ -73,15 +129,11 @@ theorem IsClusterHalving.prob_logicalFail_iid_le_sitePercRate {dec : ErasureDeco
       (Fintype.card ι : ℝ) *
         ((1 - p) ^ 2 * ((z - 1 : ℕ) : ℝ) / ((z - 2 : ℕ) : ℝ) ^ 2) *
         SimpleGraph.sitePercRate z p ^ d := by
-  have hz1 : (0 : ℝ) < ((z - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
-  have hp1 : p ≤ 1 := (hp.trans_le (by
-    rw [inv_le_one₀ hz1]; exact_mod_cast (show 1 ≤ z - 1 by omega))).le
-  have hsub : (univ.filter fun E : Finset ι =>
-        ∃ f : ι → F2, F2.support f ⊆ E ∧ P.L *ᵥ (f + dec.decode E (P.H *ᵥ f)) ≠ 0) ⊆
-      univ.filter fun E : Finset ι =>
-        ∃ C : Finset ι, d ≤ C.card ∧ P.adjGraph.IsConnectedFinset C ∧ C ⊆ E := by
-    intro E hE
-    obtain ⟨f, hfE, hfail⟩ := (mem_filter.mp hE).2
+  have hp1 : p ≤ 1 := hp.le.trans (Nat.cast_inv_le_one _)
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun E hE => ?_) fun E _ _ =>
+      faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) E)
+    (P.adjGraph.sum_faultWeight_exists_connected_subset_le_sitePercRate hz hd1 hΔ hp0 hp)
+  · obtain ⟨f, hfE, hfail⟩ := (mem_filter.mp hE).2
     have hcompat : F2.support f \ E ⊆ ∅ := by
       intro i hi
       exact absurd (hfE (mem_sdiff.mp hi).1) (mem_sdiff.mp hi).2
@@ -89,24 +141,9 @@ theorem IsClusterHalving.prob_logicalFail_iid_le_sitePercRate {dec : ErasureDeco
       hdec.exists_erasureHalfFaulty_cluster_of_fail hd hcompat hfail
     simp only [inter_empty, card_empty, mul_zero, add_zero] at hChalf
     have hCE : C ⊆ E := by
-      have hcard_eq : (C ∩ E).card = C.card := le_antisymm (card_le_card inter_subset_left) hChalf
-      have hEq : C ∩ E = C := eq_of_subset_of_card_le inter_subset_left hcard_eq.ge
-      rw [← hEq]
+      rw [← eq_of_subset_of_card_le (inter_subset_left (s₁ := C) (s₂ := E)) hChalf]
       exact inter_subset_right
     exact mem_filter.mpr ⟨mem_univ E, C, hCd, hCconn, hCE⟩
-  calc ∑ E with ∃ f : ι → F2, F2.support f ⊆ E ∧
-          P.L *ᵥ (f + dec.decode E (P.H *ᵥ f)) ≠ 0, faultWeight (fun _ => p) E
-      ≤ ∑ E with ∃ C : Finset ι, d ≤ C.card ∧ P.adjGraph.IsConnectedFinset C ∧ C ⊆ E,
-          faultWeight (fun _ => p) E :=
-        sum_le_sum_of_subset_of_nonneg hsub fun E _ _ =>
-          faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) E
-    _ = ∑ E with ∃ C : Finset ι, d ≤ C.card ∧ P.adjGraph.IsConnectedFinset C ∧ C ⊆ E,
-          p ^ E.card * (1 - p) ^ (Fintype.card ι - E.card) := by
-        refine sum_congr rfl fun E _ => faultWeight_eq_pow p E
-    _ ≤ (Fintype.card ι : ℝ) *
-          ((1 - p) ^ 2 * ((z - 1 : ℕ) : ℝ) / ((z - 2 : ℕ) : ℝ) ^ 2) *
-          SimpleGraph.sitePercRate z p ^ d :=
-        P.adjGraph.prob_exists_connectedFinset_subset_le_sitePercRate hz hd1 hΔ hp0 hp
 
 open scoped Classical in
 /-- Minimum-weight specialization of `IsClusterHalving.prob_logicalFail_iid_le_sitePercRate`. -/
@@ -261,9 +298,7 @@ theorem prob_not_correctsErasure_iid_le_of_ldpc_sharp {ρX ρZ : Type*} [Fintype
       2 * (Fintype.card ι : ℝ) *
         ((1 - p) ^ 2 * (((r - 1) * c - 1 : ℕ) : ℝ) / (((r - 1) * c - 2 : ℕ) : ℝ) ^ 2) *
         SimpleGraph.sitePercRate ((r - 1) * c) p ^ d := by
-  have hz1 : (0 : ℝ) < (((r - 1) * c - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
-  have hp1 : p ≤ 1 := (hp.trans_le (by
-    rw [inv_le_one₀ hz1]; exact_mod_cast (show 1 ≤ (r - 1) * c - 1 by omega))).le
+  have hp1 : p ≤ 1 := hp.le.trans (Nat.cast_inv_le_one _)
   have hw0 : ∀ E : Finset ι, 0 ≤ faultWeight (fun _ => p) E := fun E =>
     faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) E
   let PX := C.xDistProblem HZ
@@ -295,49 +330,19 @@ theorem prob_not_correctsErasure_iid_le_of_ldpc_sharp {ρX ρZ : Type*} [Fintype
         have h := ((C.dual.distGE_xDistProblem_iff hX d).2 hdZ) (F2.restrict K z) hKlog
         rwa [F2.hammingNorm_restrict_of_subset hKz] at h
       exact mem_union_right _ (mem_filter.mpr ⟨mem_univ E, K, hKd, hKconn, hKz.trans hzE⟩)
-  have hbX : ∑ E with ∃ K : Finset ι, d ≤ K.card ∧ PX.adjGraph.IsConnectedFinset K ∧ K ⊆ E,
-        faultWeight (fun _ => p) E ≤
-      (Fintype.card ι : ℝ) *
-        ((1 - p) ^ 2 * (((r - 1) * c - 1 : ℕ) : ℝ) / (((r - 1) * c - 2 : ℕ) : ℝ) ^ 2) *
-        SimpleGraph.sitePercRate ((r - 1) * c) p ^ d := by
-    have hEq : ∑ E with ∃ K : Finset ι, d ≤ K.card ∧ PX.adjGraph.IsConnectedFinset K ∧ K ⊆ E,
-          faultWeight (fun _ => p) E =
-        ∑ E with ∃ K : Finset ι, d ≤ K.card ∧ PX.adjGraph.IsConnectedFinset K ∧ K ⊆ E,
-          p ^ E.card * (1 - p) ^ (Fintype.card ι - E.card) :=
-      sum_congr rfl fun E _ => faultWeight_eq_pow p E
-    rw [hEq]
-    exact PX.adjGraph.prob_exists_connectedFinset_subset_le_sitePercRate hrc hd1
-      (PX.degree_adjGraph_le hrowZ hcolZ) hp0 hp
-  have hbZ : ∑ E with ∃ K : Finset ι, d ≤ K.card ∧ PZ.adjGraph.IsConnectedFinset K ∧ K ⊆ E,
-        faultWeight (fun _ => p) E ≤
-      (Fintype.card ι : ℝ) *
-        ((1 - p) ^ 2 * (((r - 1) * c - 1 : ℕ) : ℝ) / (((r - 1) * c - 2 : ℕ) : ℝ) ^ 2) *
-        SimpleGraph.sitePercRate ((r - 1) * c) p ^ d := by
-    have hEq : ∑ E with ∃ K : Finset ι, d ≤ K.card ∧ PZ.adjGraph.IsConnectedFinset K ∧ K ⊆ E,
-          faultWeight (fun _ => p) E =
-        ∑ E with ∃ K : Finset ι, d ≤ K.card ∧ PZ.adjGraph.IsConnectedFinset K ∧ K ⊆ E,
-          p ^ E.card * (1 - p) ^ (Fintype.card ι - E.card) :=
-      sum_congr rfl fun E _ => faultWeight_eq_pow p E
-    rw [hEq]
-    exact PZ.adjGraph.prob_exists_connectedFinset_subset_le_sitePercRate hrc hd1
-      (PZ.degree_adjGraph_le hrowX hcolX) hp0 hp
+  have hbX := PX.adjGraph.sum_faultWeight_exists_connected_subset_le_sitePercRate hrc hd1
+    (PX.degree_adjGraph_le hrowZ hcolZ) hp0 hp
+  have hbZ := PZ.adjGraph.sum_faultWeight_exists_connected_subset_le_sitePercRate hrc hd1
+    (PZ.degree_adjGraph_le hrowX hcolX) hp0 hp
   have hunion :
       ∑ E with ¬ C.toStabCode.CorrectsErasure E, faultWeight (fun _ => p) E ≤
         (∑ E with ∃ K : Finset ι, d ≤ K.card ∧ PX.adjGraph.IsConnectedFinset K ∧ K ⊆ E,
             faultWeight (fun _ => p) E) +
           ∑ E with ∃ K : Finset ι, d ≤ K.card ∧ PZ.adjGraph.IsConnectedFinset K ∧ K ⊆ E,
             faultWeight (fun _ => p) E := by
-    let sX := univ.filter fun E : Finset ι =>
-      ∃ K : Finset ι, d ≤ K.card ∧ PX.adjGraph.IsConnectedFinset K ∧ K ⊆ E
-    let sZ := univ.filter fun E : Finset ι =>
-      ∃ K : Finset ι, d ≤ K.card ∧ PZ.adjGraph.IsConnectedFinset K ∧ K ⊆ E
-    calc ∑ E with ¬ C.toStabCode.CorrectsErasure E, faultWeight (fun _ => p) E
-        ≤ ∑ E ∈ sX ∪ sZ, faultWeight (fun _ => p) E :=
-          sum_le_sum_of_subset_of_nonneg hsub fun E _ _ => hw0 E
-      _ ≤ ∑ E ∈ sX ∪ sZ, faultWeight (fun _ => p) E + ∑ E ∈ sX ∩ sZ, faultWeight (fun _ => p) E :=
-          le_add_of_nonneg_right (sum_nonneg fun E _ => hw0 E)
-      _ = ∑ E ∈ sX, faultWeight (fun _ => p) E + ∑ E ∈ sZ, faultWeight (fun _ => p) E :=
-          sum_union_inter
+    refine (sum_le_sum_of_subset_of_nonneg hsub fun E _ _ => hw0 E).trans ?_
+    rw [← sum_union_inter]
+    exact le_add_of_nonneg_right (sum_nonneg fun E _ => hw0 E)
   linarith
 
 end CSSCode
@@ -465,29 +470,13 @@ private theorem sum_triWeight_filter_eq (p : ℝ) (b : Fin 3) (hb : b = 0 ∨ b 
           ext c; fin_cases c <;> simp [hi]
         rw [hfilt, sum_pair (by decide : (0 : Fin 3) ≠ 2)]
         simp [hi, triSite]; ring
-  have hprod : faultWeight (fun _ => p) E =
-      ∏ i : ι, ∑ c : {c : Fin 3 // c ∈ univ.filter (fun c : Fin 3 => (c = b ↔ i ∈ E))},
-        triSite p c.val := by
-    rw [faultWeight_eq_prod]
-    refine prod_congr rfl fun i _ => ?_
-    rw [← hchar i, ← sum_coe_sort]
-  rw [hprod, Fintype.prod_sum]
-  refine Finset.sum_bij (fun x hx i => ⟨x i, ?_⟩) ?_ ?_ ?_ ?_
-  · have hEq := (mem_filter.mp hx).2
-    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-    rw [← hEq, mem_filter]
-    simp
-  · intro _ _; exact mem_univ _
-  · intro x₁ _ x₂ _ h
-    funext i
-    exact congrArg Subtype.val (congrFun h i)
-  · intro f _
-    refine ⟨fun i => (f i).val, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
-    · ext i
-      simp only [mem_filter, mem_univ, true_and]
-      exact (mem_filter.mp (f i).property).2
-    · funext i; exact Subtype.ext rfl
-  · intro _ _; rfl
+  have h : (univ.filter fun x : ι → Fin 3 => (univ.filter fun i => x i = b) = E) =
+      Fintype.piFinset fun i => univ.filter fun c : Fin 3 => (c = b ↔ i ∈ E) := by
+    ext x; simp [Fintype.mem_piFinset, Finset.ext_iff]
+  rw [h, faultWeight_eq_prod]
+  unfold triWeight
+  rw [← prod_univ_sum]
+  exact prod_congr rfl fun i _ => hchar i
 
 private theorem sum_triWeight_indicator (p : ℝ) (i : ι) (b : Fin 3) (hb : b = 0 ∨ b = 1) :
     ∑ x : ι → Fin 3 with x i = b, triWeight p x = p := by
@@ -505,27 +494,13 @@ private theorem sum_triWeight_indicator (p : ℝ) (i : ι) (b : Fin 3) (hb : b =
         ext c; simp [hj]
       rw [hfilt, sum_triSite]
       simp only [hj, ↓reduceIte]
-  have hprod : p = ∏ j : ι,
-      ∑ c : {c : Fin 3 // c ∈ univ.filter (fun c : Fin 3 => j = i → c = b)}, triSite p c.val := by
-    calc p = ∏ j : ι, (if j = i then p else 1) := by simp
-      _ = ∏ j : ι,
-            ∑ c : {c : Fin 3 // c ∈ univ.filter (fun c : Fin 3 => j = i → c = b)},
-              triSite p c.val := by
-        refine prod_congr rfl fun j _ => ?_
-        rw [← hchar j, ← sum_coe_sort]
-  conv_rhs => rw [hprod, Fintype.prod_sum]
-  refine Finset.sum_bij (fun x hx j => ⟨x j, ?_⟩) ?_ ?_ ?_ ?_
-  · refine mem_filter.mpr ⟨mem_univ _, fun hj => ?_⟩
-    subst hj; exact (mem_filter.mp hx).2
-  · intro _ _; exact mem_univ _
-  · intro x₁ _ x₂ _ h
-    funext j
-    exact congrArg Subtype.val (congrFun h j)
-  · intro f _
-    refine ⟨fun j => (f j).val, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp (f i).property).2 rfl⟩,
-      ?_⟩
-    funext j; exact Subtype.ext rfl
-  · intro _ _; rfl
+  have h : (univ.filter fun x : ι → Fin 3 => x i = b) =
+      Fintype.piFinset fun j => univ.filter fun c : Fin 3 => j = i → c = b := by
+    ext x; simp [Fintype.mem_piFinset]
+  rw [h]
+  unfold triWeight
+  rw [← prod_univ_sum, prod_congr rfl fun j _ => hchar j]
+  simp
 
 open scoped Classical in
 /-- **Finite-`n` erasure capacity converse for every stabilizer code**:
@@ -727,56 +702,12 @@ theorem limsup_rate_le_one_sub_two_div_pred {ιF ρXF ρZF : ℕ → Type*}
     Filter.limsup (fun m => ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ))
         Filter.atTop ≤
       1 - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) := by
-  let z : ℕ := (r - 1) * c
-  have hz : 3 ≤ z := hrc
-  have hz1_pos : (0 : ℝ) < ((z - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
-  have hcobdd : Filter.IsCoboundedUnder (· ≤ ·) Filter.atTop
-      (fun m => ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) :=
-    Filter.isCoboundedUnder_le_of_le Filter.atTop (x := (0 : ℝ)) fun m => by positivity
-  have hle_p : ∀ p : ℝ, 0 ≤ p → p < (((z - 1 : ℕ) : ℝ))⁻¹ →
-      Filter.limsup (fun m => ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ))
-        Filter.atTop ≤ 1 - 2 * p := by
-    intro p hp0 hp
-    have hp1 : p ≤ 1 := (hp.trans_le (by
-      rw [inv_le_one₀ hz1_pos]; exact_mod_cast (show 1 ≤ z - 1 by omega))).le
-    have hρ0 : 0 ≤ SimpleGraph.sitePercRate z p := SimpleGraph.sitePercRate_nonneg hz hp0 hp1
-    have hρ1 : SimpleGraph.sitePercRate z p < 1 := SimpleGraph.sitePercRate_lt_one hz hp0 hp
-    let K : ℝ := 4 * ((1 - p) ^ 2 * ((z - 1 : ℕ) : ℝ) / ((z - 2 : ℕ) : ℝ) ^ 2)
-    have htend : Filter.Tendsto (fun m => 1 - 2 * p +
-          K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m))
-        Filter.atTop (nhds (1 - 2 * p)) := by
-      have h0 : Filter.Tendsto
-          (fun m => K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m))
-          Filter.atTop (nhds 0) := by
-        simpa using (hgrow (SimpleGraph.sitePercRate z p) hρ0 hρ1).const_mul K
-      simpa using h0.const_add (1 - 2 * p)
-    have hpt : ∀ m, ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ) ≤
-        1 - 2 * p + K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m) := by
-      intro m
-      have h := (C m).rate_le_one_sub_two_mul_add_sitePercRate (hn m) (hX m) (hZ m)
-        (hrowX m) (hcolX m) (hrowZ m) (hcolZ m) hrc (hdX m) (hdZ m) (hd1 m) hp0 hp
-      simpa only [K, z, mul_assoc, mul_left_comm, mul_comm] using h
-    have hb : Filter.IsBoundedUnder (· ≤ ·) Filter.atTop
-        (fun m => 1 - 2 * p +
-          K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m)) :=
-      htend.isBoundedUnder_le
-    calc Filter.limsup (fun m => ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ))
-            Filter.atTop
-        ≤ Filter.limsup (fun m => 1 - 2 * p +
-            K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m))
-            Filter.atTop :=
-          Filter.limsup_le_limsup (Filter.Eventually.of_forall hpt) hcobdd hb
-      _ = 1 - 2 * p := htend.limsup_eq
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  let p : ℝ := max 0 ((((z - 1 : ℕ) : ℝ))⁻¹ - ε / 2)
-  have hp0 : 0 ≤ p := le_max_left _ _
-  have hp : p < (((z - 1 : ℕ) : ℝ))⁻¹ := max_lt (inv_pos.2 hz1_pos) (by linarith)
-  have hp_ge : (((z - 1 : ℕ) : ℝ))⁻¹ - ε / 2 ≤ p := le_max_right _ _
-  have h1 := hle_p p hp0 hp
-  have h2 : 1 - 2 * p ≤ 1 - 2 / ((z - 1 : ℕ) : ℝ) + ε := by
-    rw [div_eq_mul_inv]
-    linarith
-  exact h1.trans h2
+  refine limsup_le_one_sub_two_div_of_forall_le (n := fun m => Fintype.card (ιF m)) (d := d) hrc
+    (fun p => 4 * ((1 - p) ^ 2 * (((r - 1) * c - 1 : ℕ) : ℝ) / (((r - 1) * c - 2 : ℕ) : ℝ) ^ 2))
+    (fun m => by positivity) (fun p hp0 hp m => ?_) hgrow
+  have h := (C m).rate_le_one_sub_two_mul_add_sitePercRate (hn m) (hX m) (hZ m)
+    (hrowX m) (hcolX m) (hrowZ m) (hcolZ m) hrc (hdX m) (hdZ m) (hd1 m) hp0 hp
+  simpa only [mul_assoc, mul_left_comm, mul_comm] using h
 
 /-- **Superlogarithmic-distance corollary of `limsup_rate_le_one_sub_two_div_pred`**:
 if `d m / Real.log (Fintype.card (ιF m)) → +∞` (with `2 ≤ Fintype.card (ιF m)` eventually),
@@ -794,48 +725,13 @@ theorem limsup_rate_le_one_sub_two_div_pred_of_superlog {ιF ρXF ρZF : ℕ →
     (hrc : 3 ≤ (r - 1) * c)
     (hdX : ∀ m, (C m).XDistGE (d m)) (hdZ : ∀ m, (C m).ZDistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.limsup (fun m => ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ))
         Filter.atTop ≤
       1 - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) := by
   refine limsup_rate_le_one_sub_two_div_pred C (fun m => lt_of_lt_of_le (by omega) (hn m))
     HX hX HZ hZ d hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 fun ρ hρ0 hρ1 => ?_
-  rcases eq_or_lt_of_le hρ0 with rfl | hρ_pos
-  · have hzero : ∀ m, (Fintype.card (ιF m) : ℝ) * (0 : ℝ) ^ d m = 0 := fun m => by
-      rw [zero_pow (by have := hd1 m; omega), mul_zero]
-    simp only [hzero]
-    exact tendsto_const_nhds
-  · have hlogρ_neg : Real.log ρ < 0 := Real.log_neg hρ_pos hρ1
-    set α : ℝ := -Real.log ρ
-    have hα_pos : 0 < α := neg_pos.2 hlogρ_neg
-    have hev : ∀ᶠ m in Filter.atTop,
-        (Fintype.card (ιF m) : ℝ) * ρ ^ d m ≤ Real.exp (-(α / 2) * (d m : ℝ)) := by
-      have h1 := hsuper.eventually (Filter.eventually_ge_atTop (2 / α))
-      filter_upwards [h1] with m hm
-      have hn_ge2 : (2 : ℝ) ≤ (Fintype.card (ιF m) : ℝ) := by exact_mod_cast hn m
-      have hlogn_pos : 0 < Real.log (Fintype.card (ιF m) : ℝ) :=
-        Real.log_pos (by linarith)
-      have hdm : 2 / α * Real.log (Fintype.card (ιF m) : ℝ) ≤ (d m : ℝ) :=
-        (le_div_iff₀ hlogn_pos).1 hm
-      have hlog_le : Real.log (Fintype.card (ιF m) : ℝ) ≤ (α / 2) * (d m : ℝ) := by
-        have hmul := mul_le_mul_of_nonneg_left hdm (by positivity : (0 : ℝ) ≤ α / 2)
-        have hlhs : α / 2 * (2 / α * Real.log (Fintype.card (ιF m) : ℝ)) =
-            Real.log (Fintype.card (ιF m) : ℝ) := by field_simp [hα_pos.ne']
-        linarith
-      have hpow_eq : (Fintype.card (ιF m) : ℝ) * ρ ^ d m =
-          Real.exp (Real.log (Fintype.card (ιF m) : ℝ) - α * (d m : ℝ)) := by
-        rw [Real.exp_sub, Real.exp_log (by linarith), show α * (d m : ℝ) = -((d m : ℝ) * Real.log ρ)
-          by simp [α]; ring, Real.exp_neg, div_inv_eq_mul, Real.exp_natCast_mul,
-          Real.exp_log hρ_pos]
-      rw [hpow_eq]
-      exact Real.exp_le_exp.2 (by linarith)
-    have hupper : Filter.Tendsto (fun m => Real.exp (-(α / 2) * (d m : ℝ)))
-        Filter.atTop (nhds 0) := by
-      have hneg : Filter.Tendsto (fun m => -(α / 2) * (d m : ℝ)) Filter.atTop Filter.atBot :=
-        Filter.Tendsto.const_mul_atTop_of_neg (by linarith) hd_top
-      exact Real.tendsto_exp_atBot.comp hneg
-    exact squeeze_zero' (Filter.Eventually.of_forall fun m => by positivity) hev hupper
+  simpa using tendsto_card_pow_mul_pow_zero_of_superlog 1 hn hρ0 hρ1 hsuper
 
 /-- **Zero-rate corollary at adjacency degree `z = (r - 1) * c = 3`**:
 since `1 - 2 / (3 - 1) = 0`, any `(r, c)`-LDPC CSS code family with `(r - 1) * c = 3` and
@@ -861,23 +757,9 @@ theorem tendsto_rate_zero_of_adjDeg_three {ιF ρXF ρZF : ℕ → Type*}
   have hzero : (1 : ℝ) - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) = 0 := by
     rw [hrc]; norm_num
   rw [hzero] at hls
-  have hnonneg : ∀ m, 0 ≤ ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ) :=
-    fun m => by positivity
-  have hbdd : Filter.IsBoundedUnder (· ≤ ·) Filter.atTop
-      (fun m => ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) :=
-    Filter.isBoundedUnder_of ⟨1, fun m => by
-      have h1 : (C m).toStabCode.numLogical ≤ Fintype.card (ιF m) := by
-        have := (C m).toStabCode.rank_add_numLogical; omega
-      have hn_pos : (0 : ℝ) < Fintype.card (ιF m) := Nat.cast_pos.2 (hn m)
-      exact (div_le_one hn_pos).2 (by exact_mod_cast h1)⟩
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  have hev : ∀ᶠ m in Filter.atTop,
-      ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ) < ε :=
-    Filter.eventually_lt_of_limsup_lt (hls.trans_lt hε) hbdd
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
-  refine ⟨N, fun m hm => ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hnonneg m)]
-  exact hN m hm
+  refine tendsto_zero_of_limsup_nonpos (fun m => by positivity) (fun m => ?_) hls
+  have h1 : (C m).toStabCode.numLogical ≤ Fintype.card (ιF m) := by
+    have := (C m).toStabCode.rank_add_numLogical; omega
+  exact (div_le_one (Nat.cast_pos.2 (hn m))).2 (by exact_mod_cast h1)
 
 end CSSCode

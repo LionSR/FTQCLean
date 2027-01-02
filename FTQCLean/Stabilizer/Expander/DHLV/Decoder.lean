@@ -440,12 +440,6 @@ theorem mem_rowSupp_of_ne {κ : Type*} [Fintype κ] {X : A × κ → F2} {a : A}
   simp only [LinearCode.rowSupp, mem_filter, mem_univ, true_and]
   exact fun h0 => h (congrFun h0 j)
 
-omit [Group G] [DecidableEq G] [Fintype G] in
-theorem ne_or_ne_of_add_ne {p q : F2} (h : p + q ≠ 0) : p ≠ 0 ∨ q ≠ 0 := by
-  by_contra h'
-  simp only [not_or, not_not] at h'
-  exact h (by rw [h'.1, h'.2, add_zero])
-
 /-- **Step 4, the support.** The cochain of the dual complex is nonzero only on edges where a
 local array or a local pair at an end does not vanish. -/
 theorem edgeSupp_dualCochain_subset {ka kb : ℕ} {ρ : Vx G → A × B → F2}
@@ -468,14 +462,14 @@ theorem edgeSupp_dualCochain_subset {ka kb : ℕ} {ρ : Vx G → A × B → F2}
       have h1 : t1H s (r, h, b) ≠ 0 := fun h0 => hne (huH0 _ h0)
       obtain ⟨i, hi⟩ := Function.ne_iff.1 h1
       refine mem_union_right _ (mem_biUnion.2 ?_)
-      rcases ne_or_ne_of_add_ne hi with h2 | h2
+      rcases F2.ne_zero_or_ne_zero_of_add hi with h2 | h2
       · exact ⟨(r, false, h), mem_univ _, mem_union_left _
           (mem_image.2 ⟨b, mem_colSupp_of_ne h2, by simp [edgeOf, hInv]⟩)⟩
       · exact ⟨(r, true, h * b), mem_univ _, mem_union_left _
           (mem_image.2 ⟨b, mem_colSupp_of_ne h2, by simp [edgeOf, hInv]⟩)⟩
     · obtain ⟨a, ha⟩ := Function.ne_iff.1 ht
       refine mem_union_left _ (mem_biUnion.2 ?_)
-      rcases ne_or_ne_of_add_ne ha with h2 | h2
+      rcases F2.ne_zero_or_ne_zero_of_add ha with h2 | h2
       · exact ⟨(r, false, h), mem_univ _, mem_union_left _
           (mem_image.2 ⟨b, mem_colSupp_of_ne h2, by simp [edgeOf, hInv]⟩)⟩
       · exact ⟨(r, true, h * b), mem_univ _, mem_union_left _
@@ -487,14 +481,14 @@ theorem edgeSupp_dualCochain_subset {ka kb : ℕ} {ρ : Vx G → A × B → F2}
       have h1 : t1V s (c, h, a) ≠ 0 := fun h0 => hne (huV0 _ h0)
       obtain ⟨j, hj⟩ := Function.ne_iff.1 h1
       refine mem_union_right _ (mem_biUnion.2 ?_)
-      rcases ne_or_ne_of_add_ne hj with h2 | h2
+      rcases F2.ne_zero_or_ne_zero_of_add hj with h2 | h2
       · exact ⟨(false, c, h), mem_univ _, mem_union_right _
           (mem_image.2 ⟨a, mem_rowSupp_of_ne h2, by simp [edgeOf, vInv]⟩)⟩
       · exact ⟨(true, c, a * h), mem_univ _, mem_union_right _
           (mem_image.2 ⟨a, mem_rowSupp_of_ne h2, by simp [edgeOf, vInv]⟩)⟩
     · obtain ⟨b, hb⟩ := Function.ne_iff.1 ht
       refine mem_union_left _ (mem_biUnion.2 ?_)
-      rcases ne_or_ne_of_add_ne hb with h2 | h2
+      rcases F2.ne_zero_or_ne_zero_of_add hb with h2 | h2
       · exact ⟨(false, c, h), mem_univ _, mem_union_right _
           (mem_image.2 ⟨a, mem_rowSupp_of_ne h2, by simp [edgeOf, vInv]⟩)⟩
       · exact ⟨(true, c, a * h), mem_univ _, mem_union_right _

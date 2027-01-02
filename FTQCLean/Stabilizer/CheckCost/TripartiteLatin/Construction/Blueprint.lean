@@ -18,7 +18,6 @@ triangles. The full register has `3b + 2ρ + 1` checks.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

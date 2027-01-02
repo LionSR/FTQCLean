@@ -213,7 +213,6 @@ theorem bitsOfP_zF :
   refine congrArg bitsOf (List.map_congr_left fun i _ => ?_)
   rw [Function.comp_apply, absValP_z]
 
-set_option maxRecDepth 20000 in
 /-- **The encoded signature of a branch is the encoding of the `16` functionals.** -/
 theorem cP_sig :
     cP ((synP.prod resP) F) =

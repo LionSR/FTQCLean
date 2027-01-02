@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.FiniteField.ZModThree
 import FTQCLean.Quantum.BoundMagicQudit.MultiQudit
 
 /-!
@@ -1349,13 +1350,6 @@ end PartialTraceStab
 
 section QutritBoundMagic
 
-private theorem sum_zmod_three {M : Type*} [AddCommMonoid M] (f : ZMod 3 → M) :
-    ∑ x : ZMod 3, f x = f 0 + f 1 + f 2 :=
-  Fin.sum_univ_three (fun i : Fin 3 => f i)
-
-private theorem zmod_three_cases (x : ZMod 3) : x = 0 ∨ x = 1 ∨ x = 2 := by
-  revert x; decide
-
 private theorem fin_four_cases (m : Fin 4) : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 := by
   revert m; decide
 
@@ -1380,7 +1374,7 @@ theorem weylChannel_xzChannel3 (M : Op 3 Unit) (x y : ZMod 3) :
   simp only [weylChannel, Matrix.sum_apply]
   rw [sum_lab]
   simp_rw [hent, ← Finset.sum_mul]
-  rw [sum_zmod_three]
+  rw [ZMod.sum_univ_three]
   have ha0 : ∑ b : ZMod 3, (xzChannel3 (k 0, k b) : ℂ) * chi (b * (x - y)) =
       (1 / 5 : ℂ) * if x = y then 3 else 0 := by
     simp only [xzChannel3, k_apply, true_or, ↓reduceIte, ← Finset.mul_sum, sum_chi_mul,
@@ -1437,7 +1431,7 @@ theorem transpose_weylChannel_xzChannel3 (M : Op 3 Unit) :
   congr 1
   simp only [conjTranspose_add, conjTranspose_single, star_one, add_mul, mul_add,
     single_mul_mul_single, one_mul, mul_one, Matrix.add_apply,
-    Matrix.single_apply, k_inj, sum_zmod_three]
+    Matrix.single_apply, k_inj, ZMod.sum_univ_three]
   have h0m1 : (0 - 1 : ZMod 3) = 2 := by decide
   have h2m1 : (2 - 1 : ZMod 3) = 1 := by decide
   have h0p1 : (0 + 1 : ZMod 3) = 1 := by decide
@@ -1446,8 +1440,8 @@ theorem transpose_weylChannel_xzChannel3 (M : Op 3 Unit) :
   have h10 : (1 : ZMod 3) ≠ 0 := by decide
   have h20 : (2 : ZMod 3) ≠ 0 := by decide
   have h21 : (2 : ZMod 3) ≠ 1 := by decide
-  rcases zmod_three_cases x with rfl | rfl | rfl <;>
-    rcases zmod_three_cases y with rfl | rfl | rfl <;>
+  rcases ZMod.eq_zero_or_one_or_two x with rfl | rfl | rfl <;>
+    rcases ZMod.eq_zero_or_one_or_two y with rfl | rfl | rfl <;>
     simp [h0m1, h2m1, h0p1, h1p1, h2p1, h10, h20, h21, Ne.symm h20, Ne.symm h21] <;> ring
 
 /-- **`xzChannel3` is a PPT Weyl channel on one qutrit**. -/
@@ -1456,8 +1450,9 @@ theorem isPPTWeyl_xzChannel3 : IsPPTWeyl xzChannel3 where
   sum_eq_one := by
     have h10 : (1 : ZMod 3) ≠ 0 := by decide
     have h20 : (2 : ZMod 3) ≠ 0 := by decide
-    rw [sum_lab, sum_zmod_three]
-    simp only [sum_zmod_three, xzChannel3, k_apply, h10, h20, or_self, true_or, or_true, ↓reduceIte]
+    rw [sum_lab, ZMod.sum_univ_three]
+    simp only [ZMod.sum_univ_three, xzChannel3, k_apply, h10, h20, or_self, true_or, or_true,
+      ↓reduceIte]
     norm_num
   ppt := BoundMagic.IsKraus.of_fintype xzKraus3 transpose_weylChannel_xzChannel3
 
@@ -1469,7 +1464,7 @@ noncomputable def psiQutrit : (Unit → ZMod 3) → ℂ :=
     else 0
 
 theorem unit_psiQutrit : star psiQutrit ⬝ᵥ psiQutrit = 1 := by
-  rw [dotProduct, sum_k, sum_zmod_three]
+  rw [dotProduct, sum_k, ZMod.sum_univ_three]
   have h10 : (1 : ZMod 3) ≠ 0 := by decide
   have h20 : (2 : ZMod 3) ≠ 0 := by decide
   have h21 : (2 : ZMod 3) ≠ 1 := by decide
@@ -1522,8 +1517,8 @@ theorem rhoQutritBound_apply (x y : ZMod 3) :
   have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
   rw [rhoQutritBound, weylChannel_xzChannel3]
   simp only [pureProj, vecMulVec_apply, Pi.star_apply, psiQutrit, k_apply]
-  rcases zmod_three_cases x with rfl | rfl | rfl <;>
-    rcases zmod_three_cases y with rfl | rfl | rfl <;>
+  rcases ZMod.eq_zero_or_one_or_two x with rfl | rfl | rfl <;>
+    rcases ZMod.eq_zero_or_one_or_two y with rfl | rfl | rfl <;>
     simp only [h0m1, h1m1, h2m1, h0p1, h1p1, h2p1, h10, h20, h21,
       Ne.symm h10, Ne.symm h20, Ne.symm h21, and_self, and_false, false_and, ↓reduceIte,
       Complex.star_def, map_mul, Complex.conj_ofReal, Complex.conj_I, map_zero,
@@ -1789,8 +1784,8 @@ theorem exists_mub_of_mem_pureStab_qutrit {ρ : Op 3 Unit} (hρ : ρ ∈ pureSta
   have hneg_eq : (-w.1, -w.2) = lab1 (-(w.1 ())) (-(w.2 ())) := by ext u <;> cases u <;> rfl
   rw [hw_eq] at hweyl_ψ hw0
   rw [hneg_eq] at hneg_ψ
-  rcases zmod_three_cases (w.1 ()) with ha | ha | ha <;>
-    rcases zmod_three_cases (w.2 ()) with hb | hb | hb <;>
+  rcases ZMod.eq_zero_or_one_or_two (w.1 ()) with ha | ha | ha <;>
+    rcases ZMod.eq_zero_or_one_or_two (w.2 ()) with hb | hb | hb <;>
     rw [ha, hb] at hweyl_ψ hneg_ψ hw0
   · exfalso; exact hw0 (by ext u <;> cases u <;> rfl)
   · obtain ⟨j, hj⟩ := pureProj_eq_of_eigen_mub (m := 0) hψ1 hweyl_ψ; exact ⟨0, j, hj⟩
@@ -1993,7 +1988,7 @@ theorem qutritWitness_trace_nonneg_of_mem_stabSet {ρ : Op 3 Unit} (hρ : ρ ∈
   have h20 : (2 : ZMod 3) ≠ 0 := by decide
   have h21 : (2 : ZMod 3) ≠ 1 := by decide
   rcases fin_four_cases m with rfl | rfl | rfl | rfl <;>
-    rcases zmod_three_cases j with rfl | rfl | rfl <;>
+    rcases ZMod.eq_zero_or_one_or_two j with rfl | rfl | rfl <;>
     (simp [h20, h21, Ne.symm h10, Ne.symm h20]; norm_num)
 
 /-- Explicit real and imaginary parts of `χ(1) = e^{2πi/3}` in `ZMod 3`. -/
@@ -2036,8 +2031,8 @@ theorem qutritWitness_trace_rhoQutritBound :
       (1 / 30 : ℂ) * (4 * (star a * a) + 4 * (star b * b) + 2 * (star c * c) +
         Complex.I * (star a * c - star c * a - star b * c + star c * b)) := by
     intro a b c
-    rw [dotProduct, sum_k, sum_zmod_three]
-    simp only [mulVec, dotProduct, sum_k, sum_zmod_three, Pi.star_apply, Pi.smul_apply,
+    rw [dotProduct, sum_k, ZMod.sum_univ_three]
+    simp only [mulVec, dotProduct, sum_k, ZMod.sum_univ_three, Pi.star_apply, Pi.smul_apply,
       smul_eq_mul, star_mul', star_fnorm, k_apply, rhoQutritBound_apply,
       h10, h20, h21, Ne.symm h10, Ne.symm h20, Ne.symm h21,
       and_self, and_false, false_and, ↓reduceIte, zero_mul, add_zero, zero_add]
@@ -2046,13 +2041,13 @@ theorem qutritWitness_trace_rhoQutritBound :
         Complex.I * (star a * c - star c * a - star b * c + star c * b)) * hfn
   have h0 : (pureProj (mubVec 0 2) * rhoQutritBound).trace = 2 / 10 := by
     rw [Matrix.trace_mul_comm, trace_mul_pureProj]
-    rw [dotProduct, sum_k, sum_zmod_three]
+    rw [dotProduct, sum_k, ZMod.sum_univ_three]
     simp [mubVec, mulVec, dotProduct, Pi.single_apply, k_inj,
       rhoQutritBound_apply, h10, h20, h21, Ne.symm h10, Ne.symm h20, Ne.symm h21]
   have h1_vec : mubVec 1 2 = fnorm 3 Unit • (fun s : Unit → ZMod 3 =>
       if s () = 0 then (1 : ℂ) else if s () = 1 then chi (2 : ZMod 3) else chi (1 : ZMod 3)) := by
     funext s; rw [eq_k s]
-    rcases zmod_three_cases (s ()) with h | h | h
+    rcases ZMod.eq_zero_or_one_or_two (s ()) with h | h | h
     · simp [mubVec, quadVec, h]
     · simp [mubVec, quadVec, h, h10]
     · simp only [mubVec, quadVec, Pi.smul_apply, k_apply, h, h20, h21, ↓reduceIte]
@@ -2061,7 +2056,7 @@ theorem qutritWitness_trace_rhoQutritBound :
   have h2_vec : mubVec 2 0 = fnorm 3 Unit • (fun s : Unit → ZMod 3 =>
       if s () = 0 then (1 : ℂ) else if s () = 1 then chi (1 : ZMod 3) else chi (1 : ZMod 3)) := by
     funext s; rw [eq_k s]
-    rcases zmod_three_cases (s ()) with h | h | h
+    rcases ZMod.eq_zero_or_one_or_two (s ()) with h | h | h
     · simp [mubVec, quadVec, h]
     · simp [mubVec, quadVec, h, h10]
     · simp only [mubVec, quadVec, Pi.smul_apply, k_apply, h, h20, h21, ↓reduceIte]
@@ -2070,7 +2065,7 @@ theorem qutritWitness_trace_rhoQutritBound :
   have h3_vec : mubVec 3 2 = fnorm 3 Unit • (fun s : Unit → ZMod 3 =>
       if s () = 0 then (1 : ℂ) else if s () = 1 then chi (1 : ZMod 3) else (1 : ℂ)) := by
     funext s; rw [eq_k s]
-    rcases zmod_three_cases (s ()) with h | h | h
+    rcases ZMod.eq_zero_or_one_or_two (s ()) with h | h | h
     · simp [mubVec, quadVec, h]
     · simp only [mubVec, quadVec, Pi.smul_apply, k_apply, h, h10, ↓reduceIte]
       have h11 : (2 : ZMod 3) * 1 * 1 + 2 * 1 = 1 := by decide

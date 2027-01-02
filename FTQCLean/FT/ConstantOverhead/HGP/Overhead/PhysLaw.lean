@@ -262,7 +262,6 @@ theorem hgpSympCheck_half_of_pairSynFree (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
 /-! ### The controller on the record, through the tape quantities -/
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The controller's output on the record of the physical circuit is the corrected output of
 the engine with the tape quantities** (Gottesman `arXiv:1310.2984v3`, §§5–6): with a fault
 pattern `F` without faults on the encoding networks and a tape `ω`, the controller's final
@@ -308,7 +307,6 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
     exact E.physFinalRec_add_idealRun_mem hL hcomm _ hi
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The controller's frame after a gate on the record of the physical circuit, through the
 tape quantities** (Gottesman `arXiv:1310.2984v3`, §§5–6): with a fault pattern `F` without faults
 on the encoding networks and a tape `ω`, the controller's frame on the output block of gate `k`

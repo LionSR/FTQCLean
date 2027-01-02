@@ -56,7 +56,6 @@ weight with check `s`. -/
 noncomputable def hamLeader (s : Fin 3 → F2) : Fin 7 → F2 :=
   LinearCode.minWeightDecoder checkMatrix s
 
-set_option maxRecDepth 100000 in
 /-- Every syndrome of the Hamming code is the check of a word of weight at most one (the code is
 perfect). -/
 theorem exists_hammingNorm_le_one_check :
@@ -205,11 +204,9 @@ theorem exists_cssFrame_transversal :
 
 /-! ### The decoded readout of one block -/
 
-set_option maxRecDepth 10000 in
 theorem checkMatrix_mulVec_const : ∀ c : F2, checkMatrix *ᵥ (fun _ : Fin 7 => c) = 0 := by
   decide
 
-set_option maxRecDepth 10000 in
 theorem parity_const : ∀ c : F2, parity (fun _ : Fin 7 => c) = c := by
   decide
 

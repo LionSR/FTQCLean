@@ -96,7 +96,6 @@ private theorem weight_pos {u : ℝ} (hu : 0 < u) :
 private theorem scale_pos {u : ℝ} (hu : 0 < u) :
     0 < (1 + 2 * u) ^ 2 - 1 := by nlinarith
 
-set_option maxHeartbeats 1600000 in
 -- Clearing the denominators and normalizing both polynomial products is expensive.
 private theorem first_pos {u : ℝ} (hu : 0 < u) :
     0 < lower (1 + 2 * u) (2 * u) 1 (u / (1 + u))
@@ -115,7 +114,6 @@ private theorem first_pos {u : ℝ} (hu : 0 < u) :
   field_simp
   ring
 
-set_option maxHeartbeats 1600000 in
 -- Clearing the denominators and normalizing both polynomial products is expensive.
 private theorem second_pos {u : ℝ} (hu : 0 < u) :
     0 < lower (1 + 2 * u) (cutoff (1 + 2 * u)) (3 / 4) (u / (1 + u))

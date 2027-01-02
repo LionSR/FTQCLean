@@ -16,7 +16,6 @@ side, compensating exactly for the extra double endpoints.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

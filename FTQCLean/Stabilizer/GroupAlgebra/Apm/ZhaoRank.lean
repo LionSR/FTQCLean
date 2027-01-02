@@ -71,7 +71,6 @@ def right (p : Site) : ℕ :=
   let i := column p
   if i < 286 then Nat.shiftRight (inverseRow i) 286 else 0
 
-set_option maxRecDepth 8192 in
 theorem verified : ∀ t : Fin 286,
     listXor (blockColumns.map fun j =>
       right (j, (A (row t.val).1 j).eval (row t.val).2)) = 2 ^ t.val := by

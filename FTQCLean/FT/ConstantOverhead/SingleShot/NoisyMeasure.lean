@@ -314,7 +314,6 @@ attribute [local irreducible] Real.instLT
 open SingleShotBlocks
 
 -- The noise space is a nested sum of products.
-set_option synthInstance.maxSize 2048 in
 /-- **Transversal gates and transversal measurements with noisy read-out on blocks of a code
 with the single-shot key, with single-shot decoding.** Let the checks `HX : Matrix κ Q F2` and
 the generator supports `G` have degrees at most `r ≥ 1`: every qubit in at most `r` checks and

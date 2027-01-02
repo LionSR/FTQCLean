@@ -168,7 +168,6 @@ theorem Lists.support_mem (hl : Lists sig l) (h1 : single l = true)
 
 end Sound
 
-set_option maxRecDepth 100000 in
 theorem single_listUL : single listUL = true := by
   decide +kernel
 
@@ -210,7 +209,6 @@ def errP (b : Bool) (f : UL → Fault) : Bool :=
   dec (ea (rgF f (false, b)) b b + gtF f b b + einn b (rgF f (true, b))) +
     dec (eres b (rgF f (true, b)))
 
-set_option maxRecDepth 100000 in
 theorem dec_attempt : ∀ x : AL, ∀ f : PF, comb (fun k => look tabC x k / 16) f = 0 →
     Nat.testBit 510 (comb (fun k => look tabC x k % 16) f) = false := by
   decide +kernel

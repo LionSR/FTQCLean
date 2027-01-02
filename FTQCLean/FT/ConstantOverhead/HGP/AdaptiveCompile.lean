@@ -143,7 +143,6 @@ theorem causalRead_adaptRule (T : ℕ)
     simp only [readFin, hm]
   · rfl
 
-set_option synthInstance.maxSize 4096 in
 /-- **The readout of the comparison law with adaptive final bases is the adaptive Born law of the
 circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §6, lines 441–449, with the final bases
 chosen from earlier outcomes as in line 441). Let the protocol `Pr` and the pair states `ρ` be as

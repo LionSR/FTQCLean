@@ -92,7 +92,6 @@ theorem stagger_arith {R θ W X Y N s : ℝ} (hR : 0 < R) (hR1 : R ≤ 1) (hθ :
   exact le_of_mul_le_mul_right h3 hs
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **Space overhead `η / R` for every `η > 1`, with staggered syndrome extraction** (Gottesman,
 arXiv:1310.2984, Theorem 1 and Section 7, eq. (39); the code family in the single-shot form of
 Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1).

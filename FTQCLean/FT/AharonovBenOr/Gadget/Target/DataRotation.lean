@@ -349,7 +349,6 @@ def realFront : KrausFamily W W :=
     slice a.1.2 (evalHistory (physical .forward f.weights T) *
       ((attach rx).op a.1.1.2.2 * A))⟩
 
-set_option maxHeartbeats 800000 in
 -- Instantiate both data suffixes at the supplied source and native Kraus labels.
 theorem realFront_op (a : (d.supplied x z rx rz f.weights).Index) :
     (f.realFront d x z rx rz).op a = (d.supplied x z rx rz f.weights).op a := by

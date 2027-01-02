@@ -219,16 +219,13 @@ def data : List Pair :=
 
 theorem length_data : data.length = 1000 := by rfl
 
-set_option maxHeartbeats 4000000 in
 -- The kernel scans the thousand sites at each of twelve check indices.
 theorem verified : check 12 data = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
 -- The kernel scans the thousand sites at each of twelve check indices.
 theorem row_weights : ∀ i : Fin 12, touches i data = if i.val = 0 then 648 else 656 := by
   decide +kernel
 
-set_option maxHeartbeats 4000000 in
 -- A second kernel pass checks the load on each data qubit.
 theorem site_cap :
     data.all (fun p =>

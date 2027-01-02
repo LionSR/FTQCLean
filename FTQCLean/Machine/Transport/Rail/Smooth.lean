@@ -179,7 +179,6 @@ variable {L : Compiled (Stack.scheme Q (Tips J K V) s S.word) D τ cx cz params 
 
 local notation "tLast" => Fin.last (s + 2)
 
-set_option synthInstance.maxSize 2048
 
 /-- Conditions on the local operations, on all other residual
 couplings, and on the field in each occupied bath sector. -/

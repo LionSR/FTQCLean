@@ -41,7 +41,6 @@ namespace CSSProtocol
 variable {B Nt Ni : ℕ} {Pr : CSSProtocol H B Nt Ni}
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- The failure bound of a protocol with perfect initial blocks at a failure probability `ε`
 holds at every larger `ε'`. -/
 theorem FailBound.mono_eps {sc K' : ℕ} {p ε ε' : ℝ} (h : Pr.FailBound sc K' p ε)

@@ -175,7 +175,6 @@ theorem ofGenerator_generatorMatrix : LinearCode.ofGenerator generatorMatrix = c
   LinearCode.ofGenerator_eq_ofCheck_of_mul_eq_one checkMatrix_mul_transpose_generatorMatrix
     checkMatrix_mul_checkRightInverse generatorMatrix_mul_generatorRightInverse (by simp)
 
-set_option maxRecDepth 10000 in
 /-- No nonzero word of weight at most 2 has zero syndrome. -/
 theorem checkMatrix_mulVec_ne_zero :
     ∀ x : Fin 3 → ZMod 2, x ≠ 0 → hammingNorm x < 3 → checkMatrix *ᵥ x ≠ 0 := by
@@ -209,7 +208,6 @@ column of the parity-check matrix equal to the syndrome, and zero for the zero s
 def decoder (s : Fin 2 → ZMod 2) : Fin 3 → ZMod 2 :=
   fun j => if checkMatrix.col j = s then 1 else 0
 
-set_option maxRecDepth 10000 in
 /-- The decoder returns every error of weight at most 1 from its syndrome
 (Gottesman, Section 4.2.3, p. 65). -/
 theorem isSyndromeDecoder_decoder :
@@ -218,7 +216,6 @@ theorem isSyndromeDecoder_decoder :
     decide
   exact fun e he => h e he
 
-set_option maxRecDepth 10000 in
 /-- The columns of the parity-check matrix are the three nonzero vectors of two bits: the
 repetition code is the Hamming code with two checks (Gottesman, Section 4.2.3, p. 65). -/
 theorem isHammingMatrix_checkMatrix : checkMatrix.IsHammingMatrix where

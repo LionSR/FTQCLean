@@ -616,68 +616,26 @@ theorem tendsto_erasureDepolMLFail_zero_of_superlog_dkp {ιF ρF : ℕ → Type*
     (hrow : ∀ m (k : ρF m), Symp.weight (G m k) ≤ r)
     (hcol : ∀ m (i : ιF m), (univ.filter fun k : ρF m => i ∈ Symp.support (G m k)).card ≤ c)
     (hrc : 3 ≤ (r - 1) * c)
-    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hd : ∀ m, (S m).DistGE (d m))
     {pE p : ℝ} (hpE0 : 0 ≤ pE) (hpE1 : pE ≤ 1) (hp0 : 0 ≤ p) (hp2 : p ≤ 1 / 2)
     (hr : dkpRate ((r - 1) * c) pE p < 1)
     (dec : ∀ m, Finset (ιF m) → (ρF m → F2) → Symp (ιF m) F2)
     (hml : ∀ m, (S m).IsErasureMLSyn (G m)
       (fun E e => faultWeight (fun _ => pE) E * depolWeight p e) (dec m))
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ q : Finset (ιF m) × Symp (ιF m) F2 with
           q.2 + dec m q.1 (stabSyn (G m) q.2) ∉ (S m).hat,
           faultWeight (fun _ => pE) q.1 * depolWeight p q.2)
       Filter.atTop (nhds 0) := by
-  let ρ : ℝ := dkpRate ((r - 1) * c) pE p
-  let K : ℝ := 1 / ((((r - 1) * c - 2 : ℕ) : ℝ) * (1 - ρ))
-  have hρ0 : 0 ≤ ρ := dkpRate_nonneg hrc hpE0 hpE1
-  have hgrow : Filter.Tendsto (fun m => (Fintype.card (ιF m) : ℝ) * ρ ^ d m)
-      Filter.atTop (nhds 0) := by
-    rcases eq_or_lt_of_le hρ0 with h0 | hρ_pos
-    · have hzero : ∀ m, (Fintype.card (ιF m) : ℝ) * ρ ^ d m = 0 := fun m => by
-        rw [← h0, zero_pow (by have := hd1 m; omega), mul_zero]
-      simp only [hzero]
-      exact tendsto_const_nhds
-    · have hlogρ_neg : Real.log ρ < 0 := Real.log_neg hρ_pos hr
-      set α : ℝ := -Real.log ρ
-      have hα_pos : 0 < α := neg_pos.2 hlogρ_neg
-      have hev : ∀ᶠ m in Filter.atTop,
-          (Fintype.card (ιF m) : ℝ) * ρ ^ d m ≤ Real.exp (-(α / 2) * (d m : ℝ)) := by
-        have h1 := hsuper.eventually (Filter.eventually_ge_atTop (2 / α))
-        filter_upwards [h1] with m hm
-        have hn_ge2 : (2 : ℝ) ≤ (Fintype.card (ιF m) : ℝ) := by exact_mod_cast hn m
-        have hlogn_pos : 0 < Real.log (Fintype.card (ιF m) : ℝ) := Real.log_pos (by linarith)
-        have hdm : 2 / α * Real.log (Fintype.card (ιF m) : ℝ) ≤ (d m : ℝ) :=
-          (le_div_iff₀ hlogn_pos).1 hm
-        have hlog_le : Real.log (Fintype.card (ιF m) : ℝ) ≤ (α / 2) * (d m : ℝ) := by
-          have hmul := mul_le_mul_of_nonneg_left hdm (by positivity : (0 : ℝ) ≤ α / 2)
-          have hlhs : α / 2 * (2 / α * Real.log (Fintype.card (ιF m) : ℝ)) =
-              Real.log (Fintype.card (ιF m) : ℝ) := by field_simp [hα_pos.ne']
-          linarith
-        have hpow_eq : (Fintype.card (ιF m) : ℝ) * ρ ^ d m =
-            Real.exp (Real.log (Fintype.card (ιF m) : ℝ) - α * (d m : ℝ)) := by
-          rw [Real.exp_sub, Real.exp_log (by linarith),
-            show α * (d m : ℝ) = -((d m : ℝ) * Real.log ρ) by simp [α]; ring,
-            Real.exp_neg, div_inv_eq_mul, Real.exp_natCast_mul, Real.exp_log hρ_pos]
-        rw [hpow_eq]
-        exact Real.exp_le_exp.2 (by linarith)
-      have hupper : Filter.Tendsto (fun m => Real.exp (-(α / 2) * (d m : ℝ)))
-          Filter.atTop (nhds 0) := by
-        have hneg : Filter.Tendsto (fun m => -(α / 2) * (d m : ℝ)) Filter.atTop Filter.atBot :=
-          Filter.Tendsto.const_mul_atTop_of_neg (by linarith) hd_top
-        exact Real.tendsto_exp_atBot.comp hneg
-      exact squeeze_zero' (Filter.Eventually.of_forall fun m => by positivity) hev hupper
-  have hupper : Filter.Tendsto (fun m => K * ((Fintype.card (ιF m) : ℝ) * ρ ^ d m))
-      Filter.atTop (nhds 0) := by
-    simpa using hgrow.const_mul K
-  refine squeeze_zero (fun m => sum_nonneg fun q _ =>
+  have hρ0 : 0 ≤ dkpRate ((r - 1) * c) pE p := dkpRate_nonneg hrc hpE0 hpE1
+  refine tendsto_zero_of_le_card_div_mul_pow (C_B := 1) (k := 1)
+    (fun m => sum_nonneg fun q _ =>
       mul_nonneg (faultWeight_nonneg (fun _ => hpE0) (fun _ => hpE1) q.1)
         (depolWeight_nonneg hp0 (by linarith) q.2))
-    (fun m => ?_) hupper
-  have h := (hml m).prob_erasureDepolFail_le_of_ldpc_dkp (hG m) (hrow m) (hcol m) hrc (hd m)
-    hpE0 hpE1 hp0 hp2 hr
-  simpa only [K, ρ, one_div, one_mul, div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm] using h
+    (fun m => (hml m).prob_erasureDepolFail_le_of_ldpc_dkp (hG m) (hrow m) (hcol m) hrc (hd m)
+      hpE0 hpE1 hp0 hp2 hr)
+    (mul_nonneg (Nat.cast_nonneg _) (by linarith)) (fun m => by simp) hn hρ0 hr hsuper
 
 end StabCode

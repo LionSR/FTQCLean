@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.FiniteField.ZModThree
 import FTQCLean.FT.Decoding.RG.CubicUpper
 
 /-!
@@ -104,20 +105,19 @@ theorem pow_two_zmod3 (p : ℕ) : (2 : ZMod 3) ^ p = 1 ∨ (2 : ZMod 3) ^ p = 2 
     rw [pow_succ]
     rcases ih with h | h <;> rw [h] <;> decide
 
-theorem zmod3 (c : ZMod 3) : c = 0 ∨ c = 1 ∨ c = 2 := by
-  revert c; decide
-
 /-- **The planar syndrome of the planar object.** -/
 theorem O_mul_h (p : ℕ) (c : ZMod 3) : O p c * hR = (SynP p c : R L) := by
   induction p generalizing c with
   | zero =>
     simp only [O, SynP, hR, pow_zero]
-    rcases zmod3 c with rfl | rfl | rfl <;> simp (config := {decide := true}) [trc] <;>
+    rcases ZMod.eq_zero_or_one_or_two c with rfl | rfl | rfl <;>
+      simp (config := {decide := true}) [trc] <;>
       ring_nf <;> m2
   | succ p ih =>
     rw [O, add_mul, mul_assoc, mul_assoc, ih, ih, SynP, SynP, SynP, Sp_succ, Tp_succ, pow_succ]
     rcases pow_two_zmod3 p with hq | hq <;> rw [hq] <;>
-      rcases zmod3 c with rfl | rfl | rfl <;> simp (config := {decide := true}) [trc] <;>
+      rcases ZMod.eq_zero_or_one_or_two c with rfl | rfl | rfl <;>
+        simp (config := {decide := true}) [trc] <;>
       ring_nf <;> m2
 
 /-! ### The walk and its defects -/

@@ -64,7 +64,6 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
     Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the composite with the layered engine** (Gottesman `arXiv:1310.2984v3`,
 Theorem 1 and §§6–7; l.95): the law `Spec.towerLawP` in which the engine with the pairs as inputs
 reads its program in the order of the engine `Spec.layeredJ P₀` sorted by the clock
@@ -84,7 +83,6 @@ variable {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
   (pick : β → Fin (Nt + Ni) ↪ Fin N)
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law with the layered engine is the law of the composite** (Gottesman
 `arXiv:1310.2984v3`, l.95, Theorem 1 and §§6–7): for every start `P₀` of the clock, the law of
 the engine sorted by the clock fed by the menu is `Spec.towerLawM`. Under the final bases of every
@@ -110,7 +108,6 @@ theorem towerLawML_eq_towerLawM (P₀ : ℕ) (w : Finset (JointLoc (towerCircs Z
 
 variable {Z} in
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law with the layered engine does not depend on the order in which the towers read
 their locations on disjoint qubits** (Gottesman `arXiv:1310.2984v3`, l.95): for every tower `t`
 an order `o t` of all its locations without repetition, exchanging only locations on disjoint
@@ -132,7 +129,6 @@ theorem towerLawML_withOrder (P₀ : ℕ)
 
 variable {Z} in
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the layered protocol** (Gottesman `arXiv:1310.2984v3`, l.95): when every tower
 outputs the faulted output state of its circuit, the law of the menu is the law with the layered
 towers, each read in nondecreasing time step of its schedule with the faulted output states of

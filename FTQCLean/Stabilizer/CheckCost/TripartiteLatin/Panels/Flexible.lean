@@ -16,7 +16,6 @@ reduces the required number of external positions by six per side.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

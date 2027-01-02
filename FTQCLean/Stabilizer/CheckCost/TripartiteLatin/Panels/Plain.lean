@@ -15,7 +15,6 @@ parts of size two already gives three distinct large labels.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

@@ -19,7 +19,7 @@ While the lemma fails over `𝔽₂[ℤ₂ × ℤ₂]` (`Tricycle.Counterexample
 `Stabilizer/GroupAlgebra/Tricycle/Distributivity.lean`), the proof via an `R`-linear projection onto
 `ker A₁` goes through whenever `R = K[N]` is semisimple, i.e., `(Fintype.card N : K) ≠ 0` (Maschke's
 theorem). In particular, over `𝔽₂[N]` (or any characteristic-`2` field `K` such as `𝔽_{2^k}`),
-the distributivity lemma holds for **every** finite abelian group `N` of odd order.
+the distributivity lemma holds for every finite abelian group `N` of odd order.
 
 ## Main statements
 
@@ -61,7 +61,7 @@ private theorem kronecker_one_one_mulVec {R α β γ : Type*} [CommRing R]
     exact Finset.sum_eq_zero fun c' _ => by simp [Ne.symm hb']
   · simp
 
-/-- **Distributivity from an `R`-linear projection onto `ker A₁`** (arXiv:2508.10714, Lemma in
+/-- Distributivity from an `R`-linear projection onto `ker A₁` (arXiv:2508.10714, Lemma in
 the proof of Thm. `thm::dzdx`, over any commutative ring `R`): if `ker A₁` admits an `R`-linear
 projection `π : (α → R) →ₗ[R] (α → R)`, then
 `ker T_A ∩ (ker T_B + ker T_C) = (ker T_A ∩ ker T_B) + (ker T_A ∩ ker T_C)`. -/
@@ -124,7 +124,7 @@ end GeneralRing
 
 section SemisimpleGroupAlgebra
 
-/-- **Maschke averaging for `AddMonoidAlgebra K N`**: if `K` is a field and `N` is a finite
+/-- Maschke averaging for `AddMonoidAlgebra K N`: if `K` is a field and `N` is a finite
 abelian group with `(Fintype.card N : K) ≠ 0`, then every `K[N]`-submodule `S` of `α → K[N]`
 admits a `K[N]`-linear projection onto `S`. -/
 theorem exists_proj_addMonoidAlgebra {K N α : Type*} [Field K] [AddCommGroup N] [Fintype N]
@@ -209,7 +209,7 @@ theorem exists_proj_addMonoidAlgebra {K N α : Type*} [Field K] [AddCommGroup N]
     simp only [hterm, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul K, smul_smul,
       c, inv_mul_cancel₀ hN, one_smul]
 
-/-- **The distributivity lemma over `K[N]` whenever `(Fintype.card N : K) ≠ 0`** (arXiv:2508.10714,
+/-- The distributivity lemma over `K[N]` whenever `(Fintype.card N : K) ≠ 0` (arXiv:2508.10714,
 Lemma in the proof of Thm. `thm::dzdx`, corrected to semisimple group algebras via Maschke's
 theorem). -/
 theorem ker_inf_sup_eq_addMonoidAlgebra {K N α β γ : Type*} [Field K] [AddCommGroup N]
@@ -227,7 +227,7 @@ theorem ker_inf_sup_eq_addMonoidAlgebra {K N α β γ : Type*} [Field K] [AddCom
   ker_inf_sup_eq_of_exists_proj A₁ B₁ C₁
     (exists_proj_addMonoidAlgebra hN (LinearMap.ker A₁.mulVecLin))
 
-/-- **The distributivity lemma over `𝔽₂[N]` for every finite abelian group `N` of odd order**
+/-- The distributivity lemma over `𝔽₂[N]` for every finite abelian group `N` of odd order
 (arXiv:2508.10714, Lemma in the proof of Thm. `thm::dzdx`; complements the counterexample over
 `𝔽₂[ℤ₂ × ℤ₂]` in `Tricycle.Counterexample.not_ker_inf_sup_eq`). -/
 theorem ker_inf_sup_eq_addMonoidAlgebra_of_odd {N α β γ : Type*} [AddCommGroup N]
@@ -251,8 +251,8 @@ theorem ker_inf_sup_eq_addMonoidAlgebra_of_odd {N α β γ : Type*} [AddCommGrou
     exact one_ne_zero
   exact ker_inf_sup_eq_addMonoidAlgebra hne A₁ B₁ C₁
 
-/-- **The distributivity lemma over `K[N]` for every characteristic-`2` field `K` (such as
-`𝔽_{2^k}`) and every finite abelian group `N` of odd order** (arXiv:2508.10714). -/
+/-- The distributivity lemma over `K[N]` for every characteristic-`2` field `K` (such as
+`𝔽_{2^k}`) and every finite abelian group `N` of odd order (arXiv:2508.10714). -/
 theorem ker_inf_sup_eq_addMonoidAlgebra_charTwo {K N α β γ : Type*} [Field K] [CharP K 2]
     [AddCommGroup N] [Fintype N] [Fintype α] [Fintype β] [Fintype γ]
     [DecidableEq α] [DecidableEq β] [DecidableEq γ] (hN : Odd (Fintype.card N))

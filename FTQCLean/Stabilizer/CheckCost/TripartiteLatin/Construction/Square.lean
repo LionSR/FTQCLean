@@ -15,7 +15,6 @@ the baseline is exactly `3q−3` in the layout calculation.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

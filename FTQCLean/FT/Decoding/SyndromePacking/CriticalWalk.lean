@@ -6,6 +6,8 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Decoding.SyndromePacking.SyndromeQueries
 import FTQCLean.ForMathlib.Fintype.Enumeration
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Logic.Equiv.Bool
 
 /-!
 # Ambiguous paths at criticality

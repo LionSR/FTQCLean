@@ -14,7 +14,7 @@ for which some completely positive trace-preserving `E_U` makes
 `ρ ↦ (1 - p) U ρ U* + p E_U(ρ)` a probabilistic mixture of Clifford operations. They prove
 `21% ≈ (1 - 1/√3)/2 ≤ θ̃ ≤ (3/4) θ̂ ≈ 34%` and write: "We leave it as an interesting open
 question to determine the precise value of θ̂." The question is about `θ̃`
-(`docs/paper-gaps/bcllsu06_theta_tilde.md`). The definitions `admissible`, `pU` and `thetaTilde`
+(`docs/paper-gaps/bcllsu06_theta_tilde.tex`). The definitions `admissible`, `pU` and `thetaTilde`
 are those of `FTQCLean.Clifford.NoisyGates.WorstCaseNoise`, which also proves the lower bound
 `Clifford.WorstCaseNoise.le_thetaTilde`.
 
@@ -289,7 +289,6 @@ theorem IsV.signedPerm {v : Fin 4 → ℝ} (hv : IsV v) (π : Equiv.Perm (Fin 4)
     · simp [h]
     · simp [h, dec_flip, show (-1 : ℝ) ≠ 1 by norm_num]
 
-set_option maxRecDepth 10000 in
 theorem rot_dec (t : Fin 3) (n : Fin 4 → Fin 3) (hn : nnz n = needT t) (a : Fin 3) :
     ∃ b : Fin 3, ∃ e : Bool, ∀ b', rot (fun i => dec (n i)) b' a =
       if b' = b then (if e then Dt t else -Dt t) else 0 := by

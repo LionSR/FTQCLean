@@ -139,7 +139,6 @@ theorem gateTrack_eq (k : Kind) (f : Symp (Fin k.arity × Fin 7) F2) (r : (numFr
       (gateRule k).eval (r + (numFrag k).flipIn (extendInl f) 0) := by
   rw [gateRule_eval]; rfl
 
-set_option maxRecDepth 2000 in
 theorem ecTrack_eq (f : Symp (Fin 7) F2) (r : ecFrag.Loc → F2) :
     ecTrack f r = restrictInl (ecFrag.outFrame (extendInl f) 0) +
       ecRule.eval (r + ecFrag.flipIn (extendInl f) 0) := by

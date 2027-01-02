@@ -74,7 +74,6 @@ theorem eventually_mul_log_sq_le (K : ℕ) {δ : ℝ} (hδ : 0 < δ) :
   nlinarith
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- The failure bound `GatesMeasBound` is monotone in the target `ε`. -/
 theorem GatesMeasBound.mono {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
     [DecidableEq ι] {H : Matrix κ ι F2}
@@ -93,7 +92,6 @@ theorem forall_ge_exists₂ {W₀ : ℕ} {X : ℕ → ℕ → ℕ → Prop} (h :
   · exact ⟨0, 0, fun h' => absurd h' hW⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Asymptotic form of Gottesman's block architecture with single-shot decoding.** Let
 `121 ≤ c < r`. There are Gallager codes `H m` whose hypergraph products have at least `k_m`
 logical qubits and both distances greater than `A_m` such that, for gate degrees `a, d ≥ 1`, a

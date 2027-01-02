@@ -176,7 +176,6 @@ theorem menuOuts_natAdd_eq_towerOut_layered (k : Fin Nt)
 
 open Classical in
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The composite law of the menu is the composite law of the layered menu** (Gottesman
 `arXiv:1310.2984v3`, l.95, Theorem 1 and §§6–7). The law of the engine fed by the towers of the
 menu with the outputs `menuOuts`, the law of

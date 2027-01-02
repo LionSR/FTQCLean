@@ -487,7 +487,6 @@ private theorem sum_by_weight (S : Finset (Fin 7 → F2)) (g : ℕ → ℝ) :
   refine sum_congr rfl fun k _ => ?_
   rw [sum_congr rfl fun x hx => by rw [(mem_filter.mp hx).2], sum_const, nsmul_eq_mul]
 
-set_option maxRecDepth 100000 in
 private theorem accepted_counts :
     ((univ.filter fun x : Fin 7 → F2 => Hamming743.checkMatrix *ᵥ x = 0).filter
         fun x => hammingNorm x = 0).card = 1 ∧
@@ -523,7 +522,6 @@ theorem steane_acceptProb (p : ℝ) :
   norm_num
   ring
 
-set_option maxRecDepth 100000 in
 private theorem bad_counts :
     ((univ.filter fun x : Fin 7 → F2 => Hamming743.checkMatrix *ᵥ x = 0 ∧
         ¬ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x).filter

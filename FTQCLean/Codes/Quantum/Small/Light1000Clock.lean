@@ -255,16 +255,13 @@ def clock8 : List ℕ :=
 
 theorem length_clock8 : clock8.length = data.length := by rfl
 
-set_option maxHeartbeats 12000000 in
 -- Collision check for the eight data ports per site.
 theorem safe8 : safe 8 12 data clock8 = true := by decide +kernel
 
-set_option maxHeartbeats 12000000 in
 -- 96 counts, each across the 1,000 qubits.
 theorem load8 : ∀ j : Fin 12, ∀ t : Fin 8, load 8 j t data clock8 ≤ count8 j := by
   decide +kernel
 
-set_option maxHeartbeats 12000000 in
 -- 66 pair phases, each across the 1,000 qubits.
 theorem flips8 : ∀ j k : Fin 12, j < k → (flips 8 j k data clock8).testBit k = false := by
   decide +kernel

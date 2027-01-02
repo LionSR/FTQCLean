@@ -190,7 +190,6 @@ theorem ideal_record (a : Axis) (m x z : Word) {ψ : Ket} (hψ : ψ ∈ code.cod
     rw [h_pauli, PauliAut.transversalH_ofZ, H_zero, x_shift, plusKet_apply, mem_translate]
     by_cases hm : report m = report z <;> simp only [hm, ↓reduceIte, zero_smul]
 
-set_option maxRecDepth 100000 in
 /-- Each three-bit syndrome has sixteen compatible raw measurement words. -/
 theorem records_per_report (t : Report) :
     (univ.filter (fun m : Word => report m = t)).card = 16 := by

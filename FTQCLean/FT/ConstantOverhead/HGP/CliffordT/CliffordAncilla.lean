@@ -734,7 +734,6 @@ noncomputable def cliffProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (h
     (CSSProtocol.cliffPrep gs hgs V0) i₁ i₂
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **The constant-overhead protocol for sequences of teleported logical Clifford gates, with the
 bound of its physical circuit against the signed logical law of the pair states** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and Section 6, lines 441–449; the code family in the single-shot

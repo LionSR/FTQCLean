@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ConstantOverhead.Protocol.Theorem
 import FTQCLean.FT.Counting.Percolation.AlphaPercolation
+import FTQCLean.FT.Counting.Percolation.SuperlogDecay
 import FTQCLean.FT.Counting.Peierls
 
 /-!
@@ -27,14 +27,16 @@ This file formalizes Theorem 2 of Kovalev and Pryadko (arXiv:1208.2317v2), closi
      `|ι| / ((z - 2) (1 - ρ)) * ρ ^ d` with `ρ = kpPauliRate z p < 1`.
    - `Decoder.IsML`, `DistProblem.mlDecoder`, `DistProblem.isML_mlDecoder`,
      `Decoder.IsML.prob_logicalFail_le`: exact optimality of maximum-likelihood decoding over every
-     consistent decoder under any noise law `w`.
+     consistent decoder under any noise law `w`; the fiberwise comparison behind it, for any
+     syndrome map, is `sum_filter_not_le_of_sum_fiber_le`.
    - `Decoder.IsML.prob_logicalFail_iid_le_kp`: Kovalev–Pryadko Theorem 2 literally for
      maximum-likelihood decoding, inherited through ML optimality over `P.minWeightDecoder`.
 
 3. **Depolarizing channel on `(r, c)`-LDPC CSS codes and asymptotic convergence to zero**:
    - `depolWeight`: exact i.i.d. single-qubit depolarizing law
      `(1 - p) I + (p / 3) X + (p / 3) Y + (p / 3) Z` on `Symp ι F2`, with exact marginal
-     identities `sum_depolWeight_x_marginal` and `sum_depolWeight_z_marginal` at rate `2 p / 3`.
+     identities `sum_depolWeight_x_marginal` and `sum_depolWeight_z_marginal` at rate `2 p / 3`,
+     and their event forms `sum_depolWeight_x_event` and `sum_depolWeight_z_event`.
    - `CSSCode.prob_depolFail_le_of_ldpc_kp` (independent `X`/`Z` decoders) and
      `CSSCode.IsSympML.prob_depolFail_le_of_ldpc_kp` (full joint symplectic ML decoding):
      below `4 (2p/3)(1 - 2p/3) < p₀² (1 - p₀)^{2(z - 2)}` (`z = (r - 1) c ≥ 3`,
@@ -294,6 +296,36 @@ end KPThreshold
 
 /-! ### Part 2: Sharp i.i.d. threshold for cluster-halving and minimum-weight decoders -/
 
+open scoped Classical in
+/-- **Maximum-likelihood optimality**, for any syndrome map `syn` and success relation `Good`: if,
+on the fiber of each syndrome, the correction chosen by `dec` succeeds with at least the weight of
+the one chosen by `dec'`, then `dec` fails with at most the weight with which `dec'` fails. -/
+theorem sum_filter_not_le_of_sum_fiber_le {E σ D : Type*} [Fintype E] (syn : E → σ) (w : E → ℝ)
+    (Good : E → D → Prop) (dec dec' : σ → D)
+    (h : ∀ e, ∑ e' with syn e' = syn e ∧ Good e' (dec' (syn e)), w e' ≤
+      ∑ e' with syn e' = syn e ∧ Good e' (dec (syn e)), w e') :
+    ∑ e with ¬ Good e (dec (syn e)), w e ≤ ∑ e with ¬ Good e (dec' (syn e)), w e := by
+  have hle : ∑ e with Good e (dec' (syn e)), w e ≤ ∑ e with Good e (dec (syn e)), w e := by
+    have hsplit : ∀ d : σ → D, ∑ e with Good e (d (syn e)), w e =
+        ∑ s ∈ univ.image syn, ∑ e with Good e (d (syn e)) ∧ syn e = s, w e := fun d => by
+      rw [← sum_fiberwise_of_maps_to (g := syn) (t := univ.image syn)
+        fun e _ => mem_image_of_mem _ (mem_univ _)]
+      simp only [filter_filter]
+    rw [hsplit dec, hsplit dec']
+    refine sum_le_sum fun s hs => ?_
+    obtain ⟨e, _, rfl⟩ := mem_image.1 hs
+    have hfib : ∀ d : σ → D,
+        (univ.filter fun e' => Good e' (d (syn e')) ∧ syn e' = syn e) =
+          univ.filter fun e' => syn e' = syn e ∧ Good e' (d (syn e)) := fun d => by
+      refine filter_congr fun e' _ => ?_
+      rw [and_comm]
+      exact and_congr_right fun he => by rw [he]
+    rw [hfib dec, hfib dec']
+    exact h e
+  have h1 := sum_filter_add_sum_filter_not univ (fun e => Good e (dec (syn e))) w
+  have h2 := sum_filter_add_sum_filter_not univ (fun e => Good e (dec' (syn e))) w
+  linarith
+
 namespace Decoder
 
 variable {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι] [DecidableEq ι]
@@ -417,45 +449,10 @@ theorem IsML.prob_logicalFail_le {dec dec' : Decoder P} {w : Finset ι → ℝ}
     (hml : dec.IsML w) (hcons : dec'.IsConsistent) :
     ∑ Φ with P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0, w Φ ≤
       ∑ Φ with P.L *ᵥ (F2.indicator Φ + dec'.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0, w Φ := by
-  have hsplit : ∀ (d : Decoder P),
-      (∑ Φ with P.L *ᵥ (F2.indicator Φ + d.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0, w Φ) =
-        ∑ s : Con → F2,
-          ((∑ Φ with P.H *ᵥ F2.indicator Φ = s, w Φ) -
-           ∑ Φ with P.H *ᵥ F2.indicator Φ = s ∧ P.L *ᵥ (F2.indicator Φ + d.decode s) = 0, w Φ) := by
-    intro d
-    rw [← sum_fiberwise_of_maps_to (g := fun Φ : Finset ι => P.H *ᵥ F2.indicator Φ)
-      (t := (univ : Finset (Con → F2))) (fun _ _ => mem_univ _)]
-    refine sum_congr rfl fun s _ => ?_
-    have hpart := sum_filter_add_sum_filter_not
-      (univ.filter fun Φ : Finset ι => P.H *ᵥ F2.indicator Φ = s)
-      (fun Φ : Finset ι => P.L *ᵥ (F2.indicator Φ + d.decode s) = 0) w
-    have h1 : (univ.filter fun Φ : Finset ι =>
-          P.L *ᵥ (F2.indicator Φ + d.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0).filter
-          (fun Φ => P.H *ᵥ F2.indicator Φ = s) =
-        (univ.filter fun Φ : Finset ι => P.H *ᵥ F2.indicator Φ = s).filter
-          (fun Φ => ¬ P.L *ᵥ (F2.indicator Φ + d.decode s) = 0) := by
-      ext Φ
-      simp only [mem_filter, mem_univ, true_and, ne_eq]
-      constructor
-      · rintro ⟨hne, hs⟩; exact ⟨hs, by rwa [hs] at hne⟩
-      · rintro ⟨hs, hne⟩; exact ⟨by rwa [hs], hs⟩
-    have h2 : (univ.filter fun Φ : Finset ι => P.H *ᵥ F2.indicator Φ = s).filter
-          (fun Φ => P.L *ᵥ (F2.indicator Φ + d.decode s) = 0) =
-        univ.filter fun Φ : Finset ι =>
-          P.H *ᵥ F2.indicator Φ = s ∧ P.L *ᵥ (F2.indicator Φ + d.decode s) = 0 := by
-      ext Φ; simp [mem_filter]
-    rw [h1, ← h2]
-    linarith
-  rw [hsplit dec, hsplit dec']
-  refine sum_le_sum fun s _ => ?_
-  by_cases hs : ∃ f : ι → F2, P.H *ᵥ f = s
-  · obtain ⟨f, rfl⟩ := hs
-    have hle := hml.2 (P.H *ᵥ f) (dec'.decode (P.H *ᵥ f)) (hcons f)
-    linarith
-  · have hzero : ∀ (d : Decoder P),
-        (∑ Φ with P.H *ᵥ F2.indicator Φ = s ∧ P.L *ᵥ (F2.indicator Φ + d.decode s) = 0, w Φ) = 0 :=
-      fun d => sum_eq_zero fun Φ hΦ => absurd ⟨F2.indicator Φ, (mem_filter.mp hΦ).2.1⟩ hs
-    rw [hzero dec, hzero dec']
+  have h := sum_filter_not_le_of_sum_fiber_le (fun Φ : Finset ι => P.H *ᵥ F2.indicator Φ) w
+    (fun Φ c => P.L *ᵥ (F2.indicator Φ + c) = 0) dec.decode dec'.decode
+    fun Φ => by convert hml.2 _ _ (hcons (F2.indicator Φ))
+  convert h
 
 open scoped Classical in
 /-- **Kovalev–Pryadko Theorem 2 (maximum-likelihood decoding)**: for any binary distance problem
@@ -541,29 +538,50 @@ theorem sum_depolWeight_x_marginal (p : ℝ) (x : ι → F2) :
   · have h0 : x i = 0 := not_not.1 (F2.mem_support.not.1 hi)
     simp [hi, h0]
 
+/-- Events on the `Z` component have the same depolarizing probability as on the `X` component:
+the law is symmetric under exchanging the two. -/
+private theorem sum_depolWeight_z_eq_x (p : ℝ) (P : (ι → F2) → Prop) [DecidablePred P] :
+    ∑ e : Symp ι F2 with P (Symp.z e), depolWeight p e =
+      ∑ e : Symp ι F2 with P (Symp.x e), depolWeight p e := by
+  let σ : Symp ι F2 ≃ Symp ι F2 := Function.Involutive.toPerm
+    (fun e => Symp.mk (Symp.z e) (Symp.x e)) fun e => Symp.ext_xz (by simp) (by simp)
+  refine sum_equiv σ (fun e => by simp [σ, Function.Involutive.toPerm]) fun e _ => ?_
+  have h : σ e = Symp.mk (Symp.z e) (Symp.x e) := rfl
+  simp only [depolWeight, h, Symp.x_mk, Symp.z_mk]
+  exact prod_congr rfl fun i _ => if_congr and_comm rfl rfl
+
 /-- Exact `Z`-marginal of the i.i.d. depolarizing law: each qubit experiences a `Z`-component
 error independently with probability `2 p / 3`. -/
 theorem sum_depolWeight_z_marginal (p : ℝ) (z : ι → F2) :
     ∑ e : Symp ι F2 with Symp.z e = z, depolWeight p e =
       faultWeight (fun _ => 2 * p / 3) (F2.support z) := by
-  have hbij : (∑ e : Symp ι F2 with Symp.z e = z, depolWeight p e) =
-      ∑ x : ι → F2, ∏ i : ι, depolSite p (x i) (z i) := by
-    refine Finset.sum_bij (fun e _ => Symp.x e) (fun _ _ => mem_univ _) ?_ ?_ ?_
-    · intro e₁ he₁ e₂ he₂ hx
-      exact Symp.ext_xz hx ((mem_filter.mp he₁).2.trans (mem_filter.mp he₂).2.symm)
-    · intro x _
-      exact ⟨Symp.mk x z, mem_filter.mpr ⟨mem_univ _, rfl⟩, rfl⟩
-    · intro e he
-      unfold depolWeight
-      rw [(mem_filter.mp he).2]
-  rw [hbij, ← Fintype.prod_sum (fun i a => depolSite p a (z i)), faultWeight_eq_prod]
-  refine prod_congr rfl fun i _ => ?_
-  rw [sum_depolSite_fst]
-  by_cases hi : i ∈ F2.support z
-  · have hne : z i ≠ 0 := F2.mem_support.1 hi
-    simp [hi, hne]
-  · have h0 : z i = 0 := not_not.1 (F2.mem_support.not.1 hi)
-    simp [hi, h0]
+  rw [sum_depolWeight_z_eq_x p (· = z), sum_depolWeight_x_marginal]
+
+/-- An event on the `X` component has the probability of the same event on fault sets, each qubit
+being faulty independently with probability `2 p / 3`. -/
+theorem sum_depolWeight_x_event (p : ℝ) (P : (ι → F2) → Prop) [DecidablePred P] :
+    ∑ e : Symp ι F2 with P (Symp.x e), depolWeight p e =
+      ∑ Φ : Finset ι with P (F2.indicator Φ), faultWeight (fun _ => 2 * p / 3) Φ := by
+  rw [← sum_fiberwise_of_maps_to (g := fun e : Symp ι F2 => F2.support (Symp.x e))
+    (t := univ.filter fun Φ => P (F2.indicator Φ)) fun e he => by
+      simpa [F2.indicator_support] using he]
+  refine sum_congr rfl fun Φ hΦ => ?_
+  have hfib : (univ.filter fun e : Symp ι F2 => P (Symp.x e)).filter
+        (fun e => F2.support (Symp.x e) = Φ) =
+      univ.filter fun e : Symp ι F2 => Symp.x e = F2.indicator Φ := by
+    ext e
+    simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
+    constructor
+    · rintro ⟨_, h⟩; rw [← h, F2.indicator_support]
+    · intro h; rw [h]; exact ⟨hΦ, F2.support_indicator Φ⟩
+  rw [hfib, sum_depolWeight_x_marginal, F2.support_indicator]
+
+/-- An event on the `Z` component has the probability of the same event on fault sets, each qubit
+being faulty independently with probability `2 p / 3`. -/
+theorem sum_depolWeight_z_event (p : ℝ) (P : (ι → F2) → Prop) [DecidablePred P] :
+    ∑ e : Symp ι F2 with P (Symp.z e), depolWeight p e =
+      ∑ Φ : Finset ι with P (F2.indicator Φ), faultWeight (fun _ => 2 * p / 3) Φ := by
+  rw [sum_depolWeight_z_eq_x, sum_depolWeight_x_event]
 
 theorem sum_depolWeight (p : ℝ) : ∑ e : Symp ι F2, depolWeight p e = 1 := by
   classical
@@ -574,21 +592,9 @@ theorem sum_depolWeight (p : ℝ) : ∑ e : Symp ι F2, depolWeight p e = 1 := b
         faultWeight (fun _ => 2 * p / 3) (F2.support x) :=
     fun x => sum_depolWeight_x_marginal p x
   simp_rw [hfib]
-  have hbij : (∑ x : ι → F2, faultWeight (fun _ => 2 * p / 3) (F2.support x)) =
-      ∑ Φ : Finset ι, faultWeight (fun _ => 2 * p / 3) Φ := by
-    refine Finset.sum_bij (fun x _ => F2.support x) (fun _ _ => mem_univ _) ?_ ?_ ?_
-    · intro x₁ _ x₂ _ hEq
-      funext i
-      have hiff : i ∈ F2.support x₁ ↔ i ∈ F2.support x₂ := by rw [hEq]
-      by_cases h1 : x₁ i = 0
-      · have h2 : x₂ i = 0 := not_not.1 (F2.mem_support.not.1 (hiff.not.1 (by simp [h1])))
-        rw [h1, h2]
-      · have h2 : x₂ i ≠ 0 := F2.mem_support.1 (hiff.1 (F2.mem_support.2 h1))
-        rw [F2.eq_one_of_ne_zero h1, F2.eq_one_of_ne_zero h2]
-    · intro Φ _
-      exact ⟨F2.indicator Φ, mem_univ _, F2.support_indicator Φ⟩
-    · intro _ _; rfl
-  rw [hbij, sum_faultWeight]
+  rw [← sum_faultWeight (fun _ : ι => 2 * p / 3)]
+  exact Fintype.sum_bijective F2.support (Function.bijective_iff_has_inverse.2
+    ⟨F2.indicator, F2.indicator_support, F2.support_indicator⟩) _ _ fun _ => rfl
 
 end Depolarizing
 
@@ -680,90 +686,6 @@ theorem prob_zLogicalFail_ml_iid_le_of_ldpc_kp {ρX : Type*} [Fintype ρX] (C : 
         kpPauliRate ((r - 1) * c) p ^ d :=
   C.dual.prob_xLogicalFail_ml_iid_le_of_ldpc_kp hX hrow hcol hrc hd hd1 hp0 hp2 hr hml
 
-/-- Helper: lifting an `X`-sector event under `depolWeight p` to
-`faultWeight (fun _ => 2 p / 3)`. -/
-private theorem sum_depolWeight_x_event (p : ℝ) (P : (ι → F2) → Prop) [DecidablePred P] :
-    ∑ e : Symp ι F2 with P (Symp.x e), depolWeight p e =
-      ∑ Φ : Finset ι with P (F2.indicator Φ), faultWeight (fun _ => 2 * p / 3) Φ := by
-  rw [← sum_fiberwise_of_maps_to (g := fun e : Symp ι F2 => Symp.x e)
-    (t := univ.filter P) (fun e he => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp he).2⟩)]
-  have hfib : ∀ x ∈ univ.filter P,
-      (∑ e ∈ (univ.filter fun e : Symp ι F2 => P (Symp.x e)).filter (fun e => Symp.x e = x),
-          depolWeight p e) =
-        faultWeight (fun _ => 2 * p / 3) (F2.support x) := fun x hx => by
-    have hfilt : (univ.filter fun e : Symp ι F2 => P (Symp.x e)).filter (fun e => Symp.x e = x) =
-        univ.filter fun e : Symp ι F2 => Symp.x e = x := by
-      ext e
-      simp only [mem_filter, mem_univ, true_and]
-      exact ⟨fun h => h.2, fun h => ⟨h.symm ▸ (mem_filter.mp hx).2, h⟩⟩
-    rw [hfilt]
-    exact sum_depolWeight_x_marginal p x
-  rw [sum_congr rfl hfib]
-  refine Finset.sum_bij (fun x _ => F2.support x) ?_ ?_ ?_ ?_
-  · intro x hx
-    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-    have hEq : F2.indicator (F2.support x) = x := by
-      funext i
-      by_cases hi : x i = 0
-      · simp [hi]
-      · simp [F2.eq_one_of_ne_zero hi]
-    rw [hEq]
-    exact (mem_filter.mp hx).2
-  · intro x₁ _ x₂ _ hEq
-    funext i
-    have hiff : i ∈ F2.support x₁ ↔ i ∈ F2.support x₂ := by rw [hEq]
-    by_cases h1 : x₁ i = 0
-    · have h2 : x₂ i = 0 := not_not.1 (F2.mem_support.not.1 (hiff.not.1 (by simp [h1])))
-      rw [h1, h2]
-    · have h2 : x₂ i ≠ 0 := F2.mem_support.1 (hiff.1 (F2.mem_support.2 h1))
-      rw [F2.eq_one_of_ne_zero h1, F2.eq_one_of_ne_zero h2]
-  · intro Φ hΦ
-    exact ⟨F2.indicator Φ, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hΦ).2⟩,
-      F2.support_indicator Φ⟩
-  · intro _ _; rfl
-
-/-- Helper: lifting a `Z`-sector event under `depolWeight p` to
-`faultWeight (fun _ => 2 p / 3)`. -/
-private theorem sum_depolWeight_z_event (p : ℝ) (P : (ι → F2) → Prop) [DecidablePred P] :
-    ∑ e : Symp ι F2 with P (Symp.z e), depolWeight p e =
-      ∑ Φ : Finset ι with P (F2.indicator Φ), faultWeight (fun _ => 2 * p / 3) Φ := by
-  rw [← sum_fiberwise_of_maps_to (g := fun e : Symp ι F2 => Symp.z e)
-    (t := univ.filter P) (fun e he => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp he).2⟩)]
-  have hfib : ∀ z ∈ univ.filter P,
-      (∑ e ∈ (univ.filter fun e : Symp ι F2 => P (Symp.z e)).filter (fun e => Symp.z e = z),
-          depolWeight p e) =
-        faultWeight (fun _ => 2 * p / 3) (F2.support z) := fun z hz => by
-    have hfilt : (univ.filter fun e : Symp ι F2 => P (Symp.z e)).filter (fun e => Symp.z e = z) =
-        univ.filter fun e : Symp ι F2 => Symp.z e = z := by
-      ext e
-      simp only [mem_filter, mem_univ, true_and]
-      exact ⟨fun h => h.2, fun h => ⟨h.symm ▸ (mem_filter.mp hz).2, h⟩⟩
-    rw [hfilt]
-    exact sum_depolWeight_z_marginal p z
-  rw [sum_congr rfl hfib]
-  refine Finset.sum_bij (fun z _ => F2.support z) ?_ ?_ ?_ ?_
-  · intro z hz
-    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-    have hEq : F2.indicator (F2.support z) = z := by
-      funext i
-      by_cases hi : z i = 0
-      · simp [hi]
-      · simp [F2.eq_one_of_ne_zero hi]
-    rw [hEq]
-    exact (mem_filter.mp hz).2
-  · intro z₁ _ z₂ _ hEq
-    funext i
-    have hiff : i ∈ F2.support z₁ ↔ i ∈ F2.support z₂ := by rw [hEq]
-    by_cases h1 : z₁ i = 0
-    · have h2 : z₂ i = 0 := not_not.1 (F2.mem_support.not.1 (hiff.not.1 (by simp [h1])))
-      rw [h1, h2]
-    · have h2 : z₂ i ≠ 0 := F2.mem_support.1 (hiff.1 (F2.mem_support.2 h1))
-      rw [F2.eq_one_of_ne_zero h1, F2.eq_one_of_ne_zero h2]
-  · intro Φ hΦ
-    exact ⟨F2.indicator Φ, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hΦ).2⟩,
-      F2.support_indicator Φ⟩
-  · intro _ _; rfl
-
 open scoped Classical in
 /-- **Kovalev–Pryadko Theorem 2 (depolarizing channel on `(r, c)`-LDPC CSS codes)**:
 under i.i.d. single-qubit depolarizing noise of total error rate `p ∈ [0, 3 / 4]` with
@@ -807,40 +729,14 @@ theorem prob_depolFail_le_of_ldpc_kp {ρX ρZ : Type*} [Fintype ρX] [Fintype ρ
     (by linarith) (by linarith) hr
   have hZbound := C.prob_zLogicalFail_iid_le_of_ldpc_kp hX hdecZ hrowX hcolX hrc hdZ hd1
     (by linarith) (by linarith) hr
-  have hunion :
-      (∑ e ∈ (univ.filter fun e : Symp ι F2 =>
-          Symp.x e + decX.decode (HZ *ᵥ Symp.x e) ∉ C.C_X) ∪
-        (univ.filter fun e : Symp ι F2 =>
-          Symp.z e + decZ.decode (HX *ᵥ Symp.z e) ∉ C.C_Z), depolWeight p e) ≤
-      (∑ e with Symp.x e + decX.decode (HZ *ᵥ Symp.x e) ∉ C.C_X, depolWeight p e) +
-      (∑ e with Symp.z e + decZ.decode (HX *ᵥ Symp.z e) ∉ C.C_Z, depolWeight p e) := by
-    let SX := univ.filter fun e : Symp ι F2 => Symp.x e + decX.decode (HZ *ᵥ Symp.x e) ∉ C.C_X
-    let SZ := univ.filter fun e : Symp ι F2 => Symp.z e + decZ.decode (HX *ᵥ Symp.z e) ∉ C.C_Z
-    have h0 : 0 ≤ ∑ e ∈ SX ∩ SZ, depolWeight p e :=
-      sum_nonneg fun e _ => depolWeight_nonneg hp0 hp1 e
-    have hui := sum_union_inter (s₁ := SX) (s₂ := SZ) (f := depolWeight p)
-    linarith
-  have hXeq := sum_depolWeight_x_event p (fun x => x + decX.decode (HZ *ᵥ x) ∉ C.C_X)
-  have hZeq := sum_depolWeight_z_event p (fun z => z + decZ.decode (HX *ᵥ z) ∉ C.C_Z)
-  calc ∑ e : Symp ι F2 with
-          e + Symp.mk (decX.decode (HZ *ᵥ Symp.x e)) (decZ.decode (HX *ᵥ Symp.z e)) ∉
-            C.toStabCode.hat, depolWeight p e
-      ≤ ∑ e ∈ (univ.filter fun e : Symp ι F2 =>
-            Symp.x e + decX.decode (HZ *ᵥ Symp.x e) ∉ C.C_X) ∪
-          (univ.filter fun e : Symp ι F2 =>
-            Symp.z e + decZ.decode (HX *ᵥ Symp.z e) ∉ C.C_Z), depolWeight p e :=
-        sum_le_sum_of_subset_of_nonneg hsub fun e _ _ => depolWeight_nonneg hp0 hp1 e
-    _ ≤ (∑ e with Symp.x e + decX.decode (HZ *ᵥ Symp.x e) ∉ C.C_X, depolWeight p e) +
-        (∑ e with Symp.z e + decZ.decode (HX *ᵥ Symp.z e) ∉ C.C_Z, depolWeight p e) := hunion
-    _ = (∑ Φ with F2.indicator Φ + decX.decode (HZ *ᵥ F2.indicator Φ) ∉ C.C_X,
-          faultWeight (fun _ => 2 * p / 3) Φ) +
-        (∑ Φ with F2.indicator Φ + decZ.decode (HX *ᵥ F2.indicator Φ) ∉ C.C_Z,
-          faultWeight (fun _ => 2 * p / 3) Φ) := by rw [hXeq, hZeq]
-    _ ≤ 2 * (Fintype.card ι : ℝ) /
-          ((((r - 1) * c - 2 : ℕ) : ℝ) * (1 - kpPauliRate ((r - 1) * c) (2 * p / 3))) *
-        kpPauliRate ((r - 1) * c) (2 * p / 3) ^ d := by
-        refine (add_le_add hXbound hZbound).trans_eq ?_
-        ring
+  refine (sum_le_sum_of_subset_of_nonneg hsub fun e _ _ => depolWeight_nonneg hp0 hp1 e).trans ?_
+  refine (show _ ≤ (∑ e with Symp.x e + decX.decode (HZ *ᵥ Symp.x e) ∉ C.C_X, depolWeight p e) +
+      ∑ e with Symp.z e + decZ.decode (HX *ᵥ Symp.z e) ∉ C.C_Z, depolWeight p e by
+    rw [← sum_union_inter]
+    exact le_add_of_nonneg_right (sum_nonneg fun e _ => depolWeight_nonneg hp0 hp1 e)).trans ?_
+  rw [sum_depolWeight_x_event p (fun x => x + decX.decode (HZ *ᵥ x) ∉ C.C_X),
+    sum_depolWeight_z_event p (fun z => z + decZ.decode (HX *ᵥ z) ∉ C.C_Z)]
+  exact (add_le_add hXbound hZbound).trans_eq (by ring)
 
 /-! #### Joint symplectic maximum-likelihood decoding on CSS codes -/
 
@@ -923,59 +819,13 @@ theorem IsSympML.prob_fail_le {ρX ρZ : Type*} [Finite ρX] [Finite ρZ] {C : C
     (hml : C.IsSympML HX HZ w dec) (hcons : IsSympConsistent HX HZ dec') :
     ∑ e : Symp ι F2 with e + dec (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e) ∉ C.toStabCode.hat, w e ≤
       ∑ e : Symp ι F2 with e + dec' (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e) ∉ C.toStabCode.hat, w e := by
-  let _ : Fintype ρX := Fintype.ofFinite ρX
-  let _ : Fintype ρZ := Fintype.ofFinite ρZ
-  have hsplit : ∀ (d : (ρZ → F2) × (ρX → F2) → Symp ι F2),
-      (∑ e : Symp ι F2 with e + d (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e) ∉ C.toStabCode.hat, w e) =
-        ∑ s : (ρZ → F2) × (ρX → F2),
-          ((∑ e : Symp ι F2 with HZ *ᵥ Symp.x e = s.1 ∧ HX *ᵥ Symp.z e = s.2, w e) -
-           ∑ e : Symp ι F2 with
-             HZ *ᵥ Symp.x e = s.1 ∧ HX *ᵥ Symp.z e = s.2 ∧ e + d s ∈ C.toStabCode.hat, w e) := by
-    intro d
-    rw [← sum_fiberwise_of_maps_to
-      (g := fun e : Symp ι F2 => (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e))
-      (t := (univ : Finset ((ρZ → F2) × (ρX → F2)))) (fun _ _ => mem_univ _)]
-    refine sum_congr rfl fun s _ => ?_
-    have hpart := sum_filter_add_sum_filter_not
-      (univ.filter fun e : Symp ι F2 => HZ *ᵥ Symp.x e = s.1 ∧ HX *ᵥ Symp.z e = s.2)
-      (fun e : Symp ι F2 => e + d s ∈ C.toStabCode.hat) w
-    have h1 : (univ.filter fun e : Symp ι F2 =>
-          e + d (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e) ∉ C.toStabCode.hat).filter
-          (fun e => (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e) = s) =
-        (univ.filter fun e : Symp ι F2 => HZ *ᵥ Symp.x e = s.1 ∧ HX *ᵥ Symp.z e = s.2).filter
-          (fun e => ¬ e + d s ∈ C.toStabCode.hat) := by
-      ext e
-      simp only [mem_filter, mem_univ, true_and, Prod.ext_iff]
-      constructor
-      · rintro ⟨hnot, h1, h2⟩
-        refine ⟨⟨h1, h2⟩, ?_⟩
-        have hs : (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e) = s := Prod.ext h1 h2
-        rwa [hs] at hnot
-      · rintro ⟨⟨h1, h2⟩, hnot⟩
-        have hs : (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e) = s := Prod.ext h1 h2
-        exact ⟨by rwa [hs], h1, h2⟩
-    have h2 : (univ.filter fun e : Symp ι F2 => HZ *ᵥ Symp.x e = s.1 ∧ HX *ᵥ Symp.z e = s.2).filter
-          (fun e => e + d s ∈ C.toStabCode.hat) =
-        univ.filter fun e : Symp ι F2 =>
-          HZ *ᵥ Symp.x e = s.1 ∧ HX *ᵥ Symp.z e = s.2 ∧ e + d s ∈ C.toStabCode.hat := by
-      ext e; simp [mem_filter, and_assoc]
-    rw [h1, ← h2]
-    linarith
-  rw [hsplit dec, hsplit dec']
-  refine sum_le_sum fun s _ => ?_
-  by_cases hs : ∃ e : Symp ι F2, HZ *ᵥ Symp.x e = s.1 ∧ HX *ᵥ Symp.z e = s.2
-  · obtain ⟨e, heZ, heX⟩ := hs
-    have hce := hcons e
-    rw [heZ, heX] at hce
-    have hle := hml.2 s.1 s.2 (dec' s) hce.1 hce.2
-    simp only [Prod.mk.eta] at hle
-    exact sub_le_sub_left (by convert hle) _
-  · have hzero : ∀ (d : (ρZ → F2) × (ρX → F2) → Symp ι F2),
-        (∑ e : Symp ι F2 with
-          HZ *ᵥ Symp.x e = s.1 ∧ HX *ᵥ Symp.z e = s.2 ∧ e + d s ∈ C.toStabCode.hat, w e) = 0 :=
-      fun d => sum_eq_zero fun e he =>
-        absurd ⟨e, (mem_filter.mp he).2.1, (mem_filter.mp he).2.2.1⟩ hs
-    rw [hzero dec, hzero dec']
+  have h := sum_filter_not_le_of_sum_fiber_le
+    (fun e : Symp ι F2 => (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e)) w
+    (fun e c => e + c ∈ C.toStabCode.hat) dec dec' fun e => by
+      have hce := hcons e
+      convert hml.2 _ _ (dec' (HZ *ᵥ Symp.x e, HX *ᵥ Symp.z e)) hce.1 hce.2 using 3 <;>
+        simp [Prod.ext_iff, and_assoc]
+  convert h
 
 open scoped Classical in
 /-- **Kovalev–Pryadko Theorem 2 (full joint symplectic ML decoding under depolarizing noise)**:
@@ -1080,8 +930,7 @@ theorem tendsto_depolMLFail_zero_of_superlog_kp {ιF ρXF ρZF : ℕ → Type*}
     (dec : ∀ m, (ρZF m → F2) × (ρXF m → F2) → Symp (ιF m) F2)
     (hml : ∀ m, (C m).IsSympML (HX m) (HZ m) (depolWeight p) (dec m))
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ e : Symp (ιF m) F2 with
           e + dec m (HZ m *ᵥ Symp.x e, HX m *ᵥ Symp.z e) ∉ (C m).toStabCode.hat,
@@ -1089,39 +938,6 @@ theorem tendsto_depolMLFail_zero_of_superlog_kp {ιF ρXF ρZF : ℕ → Type*}
       Filter.atTop (nhds 0) := by
   refine tendsto_depolMLFail_zero_of_ldpc_kp C HX hX HZ hZ d hrowX hcolX hrowZ hcolZ
     hrc hdX hdZ hd1 hp0 hp34 hr dec hml fun ρ hρ0 hρ1 => ?_
-  rcases eq_or_lt_of_le hρ0 with rfl | hρ_pos
-  · have hzero : ∀ m, (Fintype.card (ιF m) : ℝ) * (0 : ℝ) ^ d m = 0 := fun m => by
-      rw [zero_pow (by have := hd1 m; omega), mul_zero]
-    simp only [hzero]
-    exact tendsto_const_nhds
-  · have hlogρ_neg : Real.log ρ < 0 := Real.log_neg hρ_pos hρ1
-    set α : ℝ := -Real.log ρ
-    have hα_pos : 0 < α := neg_pos.2 hlogρ_neg
-    have hev : ∀ᶠ m in Filter.atTop,
-        (Fintype.card (ιF m) : ℝ) * ρ ^ d m ≤ Real.exp (-(α / 2) * (d m : ℝ)) := by
-      have h1 := hsuper.eventually (Filter.eventually_ge_atTop (2 / α))
-      filter_upwards [h1] with m hm
-      have hn_ge2 : (2 : ℝ) ≤ (Fintype.card (ιF m) : ℝ) := by exact_mod_cast hn m
-      have hlogn_pos : 0 < Real.log (Fintype.card (ιF m) : ℝ) := Real.log_pos (by linarith)
-      have hdm : 2 / α * Real.log (Fintype.card (ιF m) : ℝ) ≤ (d m : ℝ) :=
-        (le_div_iff₀ hlogn_pos).1 hm
-      have hlog_le : Real.log (Fintype.card (ιF m) : ℝ) ≤ (α / 2) * (d m : ℝ) := by
-        have hmul := mul_le_mul_of_nonneg_left hdm (by positivity : (0 : ℝ) ≤ α / 2)
-        have hlhs : α / 2 * (2 / α * Real.log (Fintype.card (ιF m) : ℝ)) =
-            Real.log (Fintype.card (ιF m) : ℝ) := by field_simp [hα_pos.ne']
-        linarith
-      have hpow_eq : (Fintype.card (ιF m) : ℝ) * ρ ^ d m =
-          Real.exp (Real.log (Fintype.card (ιF m) : ℝ) - α * (d m : ℝ)) := by
-        rw [Real.exp_sub, Real.exp_log (by linarith), show α * (d m : ℝ) = -((d m : ℝ) * Real.log ρ)
-          by simp [α]; ring, Real.exp_neg, div_inv_eq_mul, Real.exp_natCast_mul,
-          Real.exp_log hρ_pos]
-      rw [hpow_eq]
-      exact Real.exp_le_exp.2 (by linarith)
-    have hupper : Filter.Tendsto (fun m => Real.exp (-(α / 2) * (d m : ℝ)))
-        Filter.atTop (nhds 0) := by
-      have hneg : Filter.Tendsto (fun m => -(α / 2) * (d m : ℝ)) Filter.atTop Filter.atBot :=
-        Filter.Tendsto.const_mul_atTop_of_neg (by linarith) hd_top
-      exact Real.tendsto_exp_atBot.comp hneg
-    exact squeeze_zero' (Filter.Eventually.of_forall fun m => by positivity) hev hupper
+  simpa using tendsto_card_pow_mul_pow_zero_of_superlog 1 hn hρ0 hρ1 hsuper
 
 end CSSCode

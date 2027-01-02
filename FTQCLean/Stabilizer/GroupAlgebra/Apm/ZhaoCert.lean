@@ -16,7 +16,6 @@ Run them sequentially to bound peak memory by the largest branch.
 namespace ApmZhaoTableA1.Scan
 
 set_option Elab.async false
-set_option maxRecDepth 8192
 
 private theorem l00 : check (.inl 0) 0 = true := by decide +kernel
 private theorem l01 : check (.inl 0) 1 = true := by decide +kernel

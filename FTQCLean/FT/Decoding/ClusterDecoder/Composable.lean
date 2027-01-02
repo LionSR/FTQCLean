@@ -596,7 +596,6 @@ theorem card_checks_le (m : ℕ) : M m * (bLen m * 8) ≤ N m := by
   have := M_le m
   nlinarith
 
-set_option synthInstance.maxSize 1024 in
 /-- **The hypergraph products of Gallager codes as a CSS LDPC family**, both sectors: `X`-type
 checks `hgpHX` (phase flips), `Z`-type checks `hgpHZ` (bit flips), checks of weight at most `12`,
 every qubit in at most `12` checks of each type, rate at least `1/5`, distance at least `m + 2` in
@@ -648,7 +647,6 @@ theorem gallagerCSS_cssΔ : gallagerCSS.cssΔ = 156 := by
   simp only [CSSLDPCFamily.cssΔ, gallagerCSS]
   norm_num
 
-set_option synthInstance.maxSize 1024 in
 /-- **Constant-overhead fault tolerance under circuit noise with an efficient decoder, for the
 hypergraph products of Gallager codes** (Gottesman, arXiv:1310.2984v3, Main Theorem, with the
 code family of `ConstantOverheadGallager` and the cluster decoder). Every block-round is `T` noisy

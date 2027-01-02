@@ -33,7 +33,6 @@ def k31 : Finset (Finset (Fin 16)) :=
   {{0, 1, 3}, {0, 2, 15}, {0, 4, 12}, {0, 7, 9}, {0, 8, 13}, {1, 2, 4}, {1, 7, 13}, {1, 8,
     12}, {1, 14, 15}, {2, 9, 12}, {3, 7, 8}, {4, 7, 10}, {4, 8, 11}, {5, 7, 15}, {6, 12, 15}}
 
-set_option maxRecDepth 100000 in
 /-- **The configuration `k31` obstructs the quartic lifting system** (new). -/
 theorem not_liftable_of_k31
     (hlin : ∀ B ∈ blocks, ∀ B' ∈ blocks, B ≠ B' → (B ∩ B').card ≤ 1)

@@ -778,7 +778,6 @@ omit [Fintype I] [DecidableEq I] [Fact p.Prime] [Fintype R] in
 theorem firstCut_dyad (u v : R × WordPair I p → ℂ) :
     dyad (firstCut u) (firstCut v) = NativeCutPauli.cutDyad u v := rfl
 
-set_option maxHeartbeats 1000000 in
 -- The addressed Pauli and two-block report types must normalize at the span interface.
 omit [Fintype R] in
 /-- A single native decoder puts every coherent linear combination of

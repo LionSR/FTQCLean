@@ -40,7 +40,6 @@ open Finset Matrix BS5Tower BS5Line CSSLine
 open CSSTower (Circuit Op Fault)
 open CSSInput (bornLawI)
 
-set_option synthInstance.maxSize 1024
 
 namespace BS5Inj
 

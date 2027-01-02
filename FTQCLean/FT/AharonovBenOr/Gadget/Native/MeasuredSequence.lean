@@ -116,7 +116,6 @@ attribute [instance] DrawFront.finX DrawFront.finT DrawFront.finZ DrawFront.finV
 variable {A : Type} [DecidableEq A] {s : Bool → OwnedRecovery.NativeSchedule I p}
   {order : List I}
 
-set_option maxHeartbeats 1000000 in
 -- All four dependent lists are specialized at their original schedule.
 /-- Build the four native histories from scratch and discharge their
 ledger equality with the actual clock. No matching-draw premise. -/
@@ -365,7 +364,6 @@ theorem pair_tp (d : ∀ j, DrawFront (f.schedule w j) (m j)) :
 
 abbrev code (ψ : R × Q → ℂ) := encodedPair f.points f.nz f.degree ψ
 
-set_option maxHeartbeats 1200000 in
 -- Instantiate both coherent local responses at the concrete polynomial code.
 /-- The two incoming recoveries on an arbitrary live reference. -/
 theorem pair_span (d : ∀ j, DrawFront (f.schedule w j) (m j)) (a : (f.pair d).Index)

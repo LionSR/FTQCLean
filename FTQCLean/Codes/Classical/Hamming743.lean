@@ -201,7 +201,6 @@ theorem hasParams_dual : LinearCode.HasParams code.dual 7 3 4 where
 
 /-! ### The code as a member of the Hamming family -/
 
-set_option maxRecDepth 100000 in
 /-- The columns of the parity-check matrix are the seven nonzero vectors of three bits. -/
 theorem isHammingMatrix_checkMatrix : checkMatrix.IsHammingMatrix where
   col_ne_zero := by decide

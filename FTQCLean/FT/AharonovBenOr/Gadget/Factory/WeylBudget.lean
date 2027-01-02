@@ -667,7 +667,6 @@ theorem polynomialJointKet_weightedSum {T : Type} [Fintype T]
     Finset.sum_mul, Finset.mul_sum, mul_assoc]
   exact Finset.sum_comm
 
-set_option maxHeartbeats 700000 in
 -- The raw-record and word indices are nested dependent types.
 /-- The actual fine-branch input has a coherent recovered logical
 state with a single combined linear update on the reference. No
@@ -771,7 +770,6 @@ theorem referenceAction_coeff {S T L : Type} [Fintype S] [Fintype T]
   simp only [Finset.mul_sum, Finset.sum_mul, ← mul_assoc]
   exact Finset.sum_comm
 
-set_option maxHeartbeats 700000 in
 -- The raw-record and word indices are nested dependent types.
 /-- Uniform in the logical input: for fixed prefix coefficients and
 a fixed fine terminal operator and record, one reference matrix
@@ -828,7 +826,6 @@ variable [DecidableEq R]
 
 open FactoryInitialization FactoryTargetPair RecoveryFaultLocations
 
-set_option maxHeartbeats 700000 in
 -- The raw-record and word indices are nested dependent types.
 /-- The uniform statement for the two *actual* source alternatives,
 with the second initialized cleanly, and an arbitrary supported final

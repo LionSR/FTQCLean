@@ -16,7 +16,6 @@ open Finset
 
 namespace TransversalT
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w7_big (L : SplitData 7 42 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 7 42 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (0, 40), (4, 4), (4, 12),
@@ -52,7 +51,6 @@ theorem false_49_7_w7 (L : SplitData 7 42 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w7_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w9_big (L : SplitData 9 40 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 9 40 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (0, 40), (4, 4), (4, 12),
@@ -90,7 +88,6 @@ theorem false_49_7_w9 (L : SplitData 9 40 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w9_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w11_big (L : SplitData 11 38 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 11 38 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -138,7 +135,6 @@ theorem false_49_7_w11 (L : SplitData 11 38 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w11_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_big (L : SplitData 13 36 7) (_hS : (2 : ℝ) ^ 11 ≤ L.S) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -297,7 +293,6 @@ theorem false_49_7_w13_big (L : SplitData 13 36 7) (_hS : (2 : ℝ) ^ 11 ≤ L.S
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m0 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 0) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -333,7 +328,6 @@ theorem false_49_7_w13_m0 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 0) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m1 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 1) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -369,7 +363,6 @@ theorem false_49_7_w13_m1 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 1) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m2 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 2) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -411,7 +404,6 @@ theorem false_49_7_w13_m2 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 2) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m3 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 3) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -475,7 +467,6 @@ theorem false_49_7_w13_m3 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 3) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m4 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 4) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -524,7 +515,6 @@ theorem false_49_7_w13_m4 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 4) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m5 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 5) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -596,7 +586,6 @@ theorem false_49_7_w13_m5 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 5) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m6 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 6) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -690,7 +679,6 @@ theorem false_49_7_w13_m6 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 6) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m7 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 7) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -798,7 +786,6 @@ theorem false_49_7_w13_m7 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 7) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m8 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 8) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -899,7 +886,6 @@ theorem false_49_7_w13_m8 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 8) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m9 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 9) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -1012,7 +998,6 @@ theorem false_49_7_w13_m9 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 9) : False := 
       L.A_nonneg 8 8, L.A_nonneg 8 16, L.A_nonneg 8 24, L.A_nonneg 8 32, L.A_nonneg 12 12,
       L.A_nonneg 12 20, L.A_nonneg 12 28, L.A_nonneg 12 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w13_m10 (L : SplitData 13 36 7) (hm : L.S = 2 ^ 10) : False := by
   have hT : splitSupp 13 36 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -1169,7 +1154,6 @@ theorem false_49_7_w13 (L : SplitData 13 36 7) : False := by
     · exact false_49_7_w13_m10 L hm
   · exact false_49_7_w13_big L (hm ▸ pow_le_pow_right₀ (by norm_num) hm0)
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w15_big (L : SplitData 15 34 7) (hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 15 34 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -1267,7 +1251,6 @@ theorem false_49_7_w15 (L : SplitData 15 34 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w15_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w17_big (L : SplitData 17 32 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 17 32 = {(0, 0), (0, 8), (0, 16), (0, 24), (0, 32), (4, 4), (4, 12), (4,
@@ -1401,7 +1384,6 @@ theorem false_49_7_w17 (L : SplitData 17 32 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w17_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w19_big (L : SplitData 19 30 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 19 30 = {(0, 0), (0, 8), (0, 16), (0, 24), (4, 4), (4, 12), (4, 20), (4,
@@ -1475,7 +1457,6 @@ theorem false_49_7_w19 (L : SplitData 19 30 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w19_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w21_big (L : SplitData 21 28 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 21 28 = {(0, 0), (0, 8), (0, 16), (0, 24), (4, 4), (4, 12), (4, 20), (4,
@@ -1611,7 +1592,6 @@ theorem false_49_7_w21 (L : SplitData 21 28 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w21_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w23_big (L : SplitData 23 26 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 23 26 = {(0, 0), (0, 8), (0, 16), (0, 24), (4, 4), (4, 12), (4, 20), (8, 8),
@@ -1686,7 +1666,6 @@ theorem false_49_7_w23 (L : SplitData 23 26 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w23_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w25_big (L : SplitData 25 24 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 25 24 = {(0, 0), (0, 8), (0, 16), (0, 24), (4, 4), (4, 12), (4, 20), (8, 8),
@@ -1741,7 +1720,6 @@ theorem false_49_7_w25 (L : SplitData 25 24 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w25_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w27_big (L : SplitData 27 22 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 27 22 = {(0, 0), (0, 8), (0, 16), (4, 4), (4, 12), (4, 20), (8, 8), (8, 16),
@@ -1791,7 +1769,6 @@ theorem false_49_7_w27 (L : SplitData 27 22 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w27_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w29_big (L : SplitData 29 20 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 29 20 = {(0, 0), (0, 8), (0, 16), (4, 4), (4, 12), (4, 20), (8, 8), (8, 16),
@@ -1851,7 +1828,6 @@ theorem false_49_7_w29 (L : SplitData 29 20 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w29_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w31_big (L : SplitData 31 18 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 31 18 = {(0, 0), (0, 8), (0, 16), (4, 4), (4, 12), (8, 8), (8, 16), (12,
@@ -1895,7 +1871,6 @@ theorem false_49_7_w31 (L : SplitData 31 18 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w31_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w33_big (L : SplitData 33 16 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 33 16 = {(0, 0), (0, 8), (0, 16), (4, 4), (4, 12), (8, 8), (8, 16), (12,
@@ -1926,7 +1901,6 @@ theorem false_49_7_w33 (L : SplitData 33 16 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w33_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w35_big (L : SplitData 35 14 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 35 14 = {(0, 0), (0, 8), (4, 4), (4, 12), (8, 8), (12, 12)} := by decide
@@ -1954,7 +1928,6 @@ theorem false_49_7_w35 (L : SplitData 35 14 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w35_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w37_big (L : SplitData 37 12 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 37 12 = {(0, 0), (0, 8), (4, 4), (4, 12), (8, 8), (12, 12)} := by decide
@@ -1982,7 +1955,6 @@ theorem false_49_7_w37 (L : SplitData 37 12 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w37_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w39_big (L : SplitData 39 10 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 39 10 = {(0, 0), (0, 8), (4, 4), (8, 8)} := by decide
@@ -2007,7 +1979,6 @@ theorem false_49_7_w39 (L : SplitData 39 10 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w39_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w41_big (L : SplitData 41 8 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 41 8 = {(0, 0), (0, 8), (4, 4), (8, 8)} := by decide
@@ -2032,7 +2003,6 @@ theorem false_49_7_w41 (L : SplitData 41 8 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w41_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w43_big (L : SplitData 43 6 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 43 6 = {(0, 0), (4, 4)} := by decide
@@ -2054,7 +2024,6 @@ theorem false_49_7_w43 (L : SplitData 43 6 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w43_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w45_big (L : SplitData 45 4 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 45 4 = {(0, 0), (4, 4)} := by decide
@@ -2076,7 +2045,6 @@ theorem false_49_7_w45 (L : SplitData 45 4 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w45_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w47_big (L : SplitData 47 2 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 47 2 = {(0, 0)} := by decide
@@ -2095,7 +2063,6 @@ theorem false_49_7_w47 (L : SplitData 47 2 7) : False := by
   obtain ⟨m, hm⟩ := L.S_pow
   exact false_49_7_w47_big L (by rw [hm]; exact one_le_pow₀ (by norm_num))
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines several split MacWilliams identities with large coefficients.
 theorem false_49_7_w49_big (L : SplitData 49 0 7) (_hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have hT : splitSupp 49 0 = {(0, 0)} := by decide

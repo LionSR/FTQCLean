@@ -81,7 +81,7 @@ private theorem sum_mul_comm_add {X Y : Matrix ι ι F2} (h : X * Y = Y * X) (i 
   rw [h1, h2, h, F2.add_self]
 
 omit [DecidableEq ι] in
-/-- **CSS orthogonality of tricycle codes** (arXiv:2508.10714, after
+/-- CSS orthogonality of tricycle codes (arXiv:2508.10714, after
 eq. `eq::parity_check_mats`): `H_X H_Zᵀ = 0` for pairwise commuting `A, B, C`. -/
 theorem hX_mul_hZ_transpose {A B C : Matrix ι ι F2} (hAB : A * B = B * A)
     (hAC : A * C = C * A) (hBC : B * C = C * B) : hX A B C * (hZ A B C)ᵀ = 0 := by
@@ -94,7 +94,7 @@ theorem hX_mul_hZ_transpose {A B C : Matrix ι ι F2} (hAB : A * B = B * A)
   · simpa [xBlock, zBlock] using sum_mul_comm_add hAB i k
 
 omit [DecidableEq ι] in
-/-- **Metachecks** (arXiv:2508.10714, eq. `eq:metachecks`): `H_meta H_Z = 0`. -/
+/-- Metachecks (arXiv:2508.10714, eq. `eq:metachecks`): `H_meta H_Z = 0`. -/
 theorem meta_mul_hZ {A B C : Matrix ι ι F2} (hAB : A * B = B * A)
     (hAC : A * C = C * A) (hBC : B * C = C * B) : hMeta A B C * hZ A B C = 0 := by
   ext i ⟨r, k⟩
@@ -166,7 +166,7 @@ theorem exists_mul_mul_eq_self {K m n : Type*} [Field K] [Fintype m] [Fintype n]
   have := congrArg Subtype.val (LinearMap.congr_fun hs ⟨f v, LinearMap.mem_range_self f v⟩)
   simpa [f, Matrix.mulVecLin_apply] using this
 
-/-- **The distributivity lemma in the proof of Thm. `thm::dzdx`** (arXiv:2508.10714), over a
+/-- The distributivity lemma in the proof of Thm. `thm::dzdx` (arXiv:2508.10714), over a
 field `K`: for `T_A = A₁ ⊗ 1 ⊗ 1`, `T_B = 1 ⊗ B₁ ⊗ 1`, `T_C = 1 ⊗ 1 ⊗ C₁`,
 `ker T_A ∩ (ker T_B + ker T_C) = (ker T_A ∩ ker T_B) + (ker T_A ∩ ker T_C)`. The proof is the
 source's: `π = P ⊗ 1 ⊗ 1` with `P` a projection onto `ker A₁` commutes with `T_B` and `T_C`.
