@@ -11,7 +11,8 @@ import FTQCLean.FT.Threshold.AGP.Attempts.CSSAttempts
 # One fault in the EC gadget with attempts
 
 A fault of the EC gadget `AGP.Compile.ecLoc` at its location `p` is a Pauli operator `v` on the
-qubits of the location, left after it, and any outcome of the location: its outcome is flipped by
+qubits of the location, and at a switch also on the attempt qubits it may move
+(`AGP.Compile.faultQ`), left after it, and any outcome of the location: its outcome is flipped by
 `δ`. The operator `v` flips the later outcomes and leaves a Pauli operator `e` at the end of the
 gadget (Section 6.4; the Pauli frames of Section 10.1.3). When the chosen attempts are those
 whose verifier words, flipped by the fault, are the first accepted ones (Section 14.5.2), the
@@ -163,12 +164,12 @@ theorem bif_mem_append (δ : Bool) {F pat : ℕ} {l : List ℕ} (hF : F ∈ l) :
   · exact List.mem_append_left _ hF
   · exact List.mem_append_right _ (List.mem_map.2 ⟨F, hF, rfl⟩)
 
-/-- **The check at one location is sound**: for an operator `v` on its qubits and a flip `δ` of
-its outcome, the values of the forms on the `X` and on the `Z` side are packed values that the
-check enumerates. -/
+/-- **The check at one location is sound**: for an operator `v` on the qubits of a fault there
+and a flip `δ` of its outcome, the values of the forms on the `X` and on the `Z` side are packed
+values that the check enumerates. -/
 theorem chkLoc_sound {a₀ aP p : ℕ} {i : RLoc (Fin 105)} {P : ℕ × ℕ}
     (hchk : chkLoc a₀ aP p i P = true) {v : SP (Fin 105)}
-    (hv : ∀ q, q ∉ i.qubits → v.1 q = 0 ∧ v.2 q = 0) (δ : Bool) :
+    (hv : ∀ q : Fin 105, (q : ℕ) ∉ faultQ p i → v.1 q = 0 ∧ v.2 q = 0) (δ : Bool) :
     ∃ Gx Gz : ℕ,
       (∀ φ < 32, F2.ofBool (Gx.testBit φ) =
         dotSP (colSP P φ) v + F2.ofBool (δ && (patAt p).testBit φ)) ∧
@@ -178,28 +179,26 @@ theorem chkLoc_sound {a₀ aP p : ℕ} {i : RLoc (Fin 105)} {P : ℕ × ℕ}
         (sigO 0 Gx = 0 ∨ sigO 32 Gz = 0 ∨ sigO 0 Gx = sigO 32 Gz)) := by
   simp only [chkLoc, Bool.and_eq_true, List.all_eq_true, beq_iff_eq, Bool.or_eq_true] at hchk
   obtain ⟨⟨⟨hsep, hlx⟩, hlz⟩, hlight⟩ := hchk
-  have hmem : ∀ q : Fin 105, q ∈ i.qubits → (q : ℕ) ∈ (i.qubitList.map Fin.val).dedup :=
-    fun q hq => List.mem_dedup.2 (List.mem_map.2 ⟨q, (i.mem_qubits_iff q).1 hq, rfl⟩)
-  have hql : ∀ q : Fin 105, (q : ℕ) ∉ (i.qubitList.map Fin.val).dedup → q ∉ i.qubits :=
-    fun q hq h => hq (hmem q h)
-  obtain ⟨Fx, hFx, hFxφ⟩ := exists_mem_spanVals (getSlot P.1) _ v.1
-    fun q hq => (hv q (hql q hq)).1
-  obtain ⟨Fz, hFz, hFzφ⟩ := exists_mem_spanVals (getSlot P.2) _ v.2
-    fun q hq => (hv q (hql q hq)).2
+  set S : Finset (Fin 105) := univ.filter fun q => (q : ℕ) ∈ faultQ p i
+  have hS : ∀ q, q ∉ S → v.1 q = 0 ∧ v.2 q = 0 := fun q hq =>
+    hv q fun h => hq (mem_filter.2 ⟨mem_univ q, h⟩)
+  have hmem : ∀ q ∈ S, (q : ℕ) ∈ faultQ p i := fun q hq => (mem_filter.1 hq).2
+  obtain ⟨Fx, hFx, hFxφ⟩ := exists_mem_spanVals (getSlot P.1) _ v.1 fun q hq => (hv q hq).1
+  obtain ⟨Fz, hFz, hFzφ⟩ := exists_mem_spanVals (getSlot P.2) _ v.2 fun q hq => (hv q hq).2
   refine ⟨bif δ then Fx ^^^ patAt p else Fx, bif δ then Fz ^^^ patAt p else Fz,
     fun φ hφ => ?_, fun φ hφ hφ' => ?_, fun hx hz => ?_⟩
-  · rw [dotSP_colSP_of_lt (fun q hq => (hsep q (hmem q hq)).2) hv hφ, ← hFxφ,
+  · rw [dotSP_colSP_of_lt (fun q hq => (hsep q (hmem q hq)).2) hS hφ, ← hFxφ,
       ofBool_testBit_bif]
-  · rw [dotSP_colSP_of_le (fun q hq => (hsep q (hmem q hq)).1) hv hφ hφ', ← hFzφ,
+  · rw [dotSP_colSP_of_le (fun q hq => (hsep q (hmem q hq)).1) hS hφ hφ', ← hFzφ,
       ofBool_testBit_bif]
   · have hGx : (bif δ then Fx ^^^ patAt p else Fx) ∈
-        (spanVals (getSlot P.1) (i.qubitList.map Fin.val).dedup ++
-          (spanVals (getSlot P.1) (i.qubitList.map Fin.val).dedup).map (· ^^^ patAt p)).filter
+        (spanVals (getSlot P.1) (faultQ p i) ++
+          (spanVals (getSlot P.1) (faultQ p i)).map (· ^^^ patAt p)).filter
           fun F => selO 0 F == a₀ :=
       List.mem_filter.2 ⟨bif_mem_append δ hFx, by simpa using hx⟩
     have hGz : (bif δ then Fz ^^^ patAt p else Fz) ∈
-        (spanVals (getSlot P.2) (i.qubitList.map Fin.val).dedup ++
-          (spanVals (getSlot P.2) (i.qubitList.map Fin.val).dedup).map (· ^^^ patAt p)).filter
+        (spanVals (getSlot P.2) (faultQ p i) ++
+          (spanVals (getSlot P.2) (faultQ p i)).map (· ^^^ patAt p)).filter
           fun F => selO 32 F == aP :=
       List.mem_filter.2 ⟨bif_mem_append δ hFz, by simpa using hz⟩
     refine ⟨hlx _ hGx, hlz _ hGz, ?_⟩
@@ -453,17 +452,18 @@ theorem l2_of {G : ℕ} {M : ℕ → Bool} {e : SP (Fin 105)} {zs : Bool}
 /-! ### One fault -/
 
 /-- **One fault in the EC gadget with attempts** (Definitions 10.17 and 10.18 at `t = 1`,
-Section 14.5.2). Let the fault be the Pauli operator `v` on the qubits of the location `p`,
-left after it, with the outcome of `p` flipped by `δ`, and let the chosen attempts `a₀` and `aP`
-be those whose verifier words, flipped by the fault, are the first accepted (the verifiers of the
-`|0̄⟩` ancillas on the `X` side, those of the `|+̄⟩` ancillas on the `Z` side). Then the
-syndromes of the two sides, read off the flipped slot outcomes plus those of the data part of
-the final operator `e`, are light, and on each side the data part of `e`, corrected by the
-leaders of the flipped syndrome read and of the total syndrome, is in the dual of the Hamming
-code. -/
+Section 14.5.2). Let the fault be the Pauli operator `v` on the qubits of a fault at the
+location `p` (`AGP.Compile.faultQ`), left after it, with the outcome of `p` flipped by `δ`, and
+let the chosen attempts `a₀` and `aP` be those whose verifier words, flipped by the fault, are
+the first accepted (the verifiers of the `|0̄⟩` ancillas on the `X` side, those of the `|+̄⟩`
+ancillas on the `Z` side). Then the syndromes of the two sides, read off the flipped slot
+outcomes plus those of the data part of the final operator `e`, are light, and on each side the
+data part of `e`, corrected by the leaders of the flipped syndrome read and of the total
+syndrome, is in the dual of the Hamming code. -/
 theorem ecLoc_one_fault (z : Bool) {a₀ aP p : ℕ} (ha₀ : a₀ < 3) (haP : aP < 3)
     (hp : p < (ecLoc z a₀ aP).length) (v : SP (Fin 105))
-    (hv : ∀ q, q ∉ ((ecLoc z a₀ aP)[p]).qubits → v.1 q = 0 ∧ v.2 q = 0) (δ : Bool)
+    (hv : ∀ q : Fin 105, (q : ℕ) ∉ faultQ p ((ecLoc z a₀ aP)[p]) → v.1 q = 0 ∧ v.2 q = 0)
+    (δ : Bool)
     (hsel : ∀ zs : Bool, (bif zs then aP else a₀) = selW fun a => accW fun t =>
       faultFlips (ecLoc z a₀ aP) p v δ (vBase zs + a + 3 * t)) :
     IsLight (synM false (faultFlips (ecLoc z a₀ aP) p v δ) +

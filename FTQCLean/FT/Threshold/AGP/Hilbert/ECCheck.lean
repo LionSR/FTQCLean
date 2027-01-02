@@ -110,11 +110,24 @@ def l2O (o F : ℕ) : Bool :=
   !(xor (xor (sigB o F 0 || sigB o F 1 || sigB o F 2)
     (F.testBit (o + 12) || F.testBit (o + 13) || F.testBit (o + 14))) (F.testBit (o + 18)))
 
+/-- **The attempt qubits a switch may move** at the local location `k`: the qubit `k - 300` of
+every attempt of `|0̄⟩` at the locations `300–306`, the qubit `k - 307` of every attempt of `|+̄⟩`
+at `307–313` (Section 14.5.2). A fault at a switch may act on all of them. -/
+def extraQ (k : ℕ) : List ℕ :=
+  if 300 ≤ k ∧ k < 307 then [21 + (k - 300), 49 + (k - 300), 77 + (k - 300)]
+  else if 307 ≤ k ∧ k < 314 then [35 + (k - 307), 63 + (k - 307), 91 + (k - 307)]
+  else []
+
+/-- **The qubits a fault at the local location `k` acts on**: those of the location and the
+attempt qubits its switch may move. -/
+def faultQ (k : ℕ) (i : RLoc (Fin 105)) : List ℕ :=
+  (i.qubitList.map Fin.val ++ extraQ k).dedup
+
 /-- **The check at the local location `k`**, the forms after it being packed in `P`: the rows of
-its qubits are on their sides, and every operator on them, with the outcome of `k` flipped or
-not, that is consistent with the chosen attempts satisfies the two conditions. -/
+the qubits of a fault there are on their sides, and every operator on them, with the outcome of
+`k` flipped or not, that is consistent with the chosen attempts satisfies the two conditions. -/
 def chkLoc (a₀ aP k : ℕ) (i : RLoc (Fin 105)) (P : ℕ × ℕ) : Bool :=
-  let ql := (i.qubitList.map Fin.val).dedup
+  let ql := faultQ k i
   let vx := spanVals (getSlot P.1) ql
   let vz := spanVals (getSlot P.2) ql
   let cx := (vx ++ vx.map (· ^^^ patAt k)).filter fun F => selO 0 F == a₀

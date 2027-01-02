@@ -5236,6 +5236,7 @@ import FTQCLean.FT.Threshold.AGP.Grid.WordNoisy
 import FTQCLean.FT.Threshold.AGP.Grid.WordSize
 import FTQCLean.FT.Threshold.AGP.Hilbert.Blocks
 import FTQCLean.FT.Threshold.AGP.Hilbert.Code
+import FTQCLean.FT.Threshold.AGP.Hilbert.ECBlock
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECBridge
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECCheck
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECDecoded
@@ -5243,6 +5244,7 @@ import FTQCLean.FT.Threshold.AGP.Hilbert.ECDual
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECFault
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECLight
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECLocal
+import FTQCLean.FT.Threshold.AGP.Hilbert.ECLocality
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECPath
 import FTQCLean.FT.Threshold.AGP.Hilbert.KeptBlocks
 import FTQCLean.FT.Threshold.AGP.Hilbert.KeptSites
