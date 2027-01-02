@@ -668,7 +668,6 @@ set_option synthInstance.maxSize 1024 in
 instance (k n T : ℕ) : DecidableEq (Loc k n T) :=
   inferInstanceAs (DecidableEq ((Fin k × Pos n × (Unit ⊕ (Fin T × Kind) ⊕ Unit)) ⊕ (Fin T × Pos n)))
 
-set_option synthInstance.maxSize 1024 in
 instance (k n T : ℕ) : Fintype (Loc k n T) :=
   inferInstanceAs (Fintype ((Fin k × Pos n × (Unit ⊕ (Fin T × Kind) ⊕ Unit)) ⊕ (Fin T × Pos n)))
 

@@ -115,7 +115,6 @@ noncomputable def liftSSFamily {K : ℕ} (hK : 0 < K)
     linarith
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Constant-overhead fault-tolerant quantum computation with hypergraph products of random
 lifts** (Gottesman, arXiv:1310.2984, Theorem 1, in the form of Fawzi–Grospellier–Leverrier,
 arXiv:1808.03821, Theorem 1, with the codes of `HGPSSF.exists_lift_family_key`).

@@ -646,7 +646,6 @@ theorem isSupportedOn_of_isKrausFault {Q Loc W : Type*} [Fintype Q] [DecidableEq
     have h1 := (Matrix.isSupportedOn_one (X := fun _ : Q => F2) (G.supp l)).smul c
     exact ⟨h1.1, h1.2⟩
 
-set_option synthInstance.maxSize 256 in
 /-- **The Shor EC gadget** (Gottesman, Sections 12.2.1–12.2.2; Trivedi, NAT3045 (2026), Part 3,
 §2.2): with `σ ()` faults, its Kraus families are indexed by the records `ρ` of all cat readouts
 and a choice `a` of a Kraus operator at every location, and are the families

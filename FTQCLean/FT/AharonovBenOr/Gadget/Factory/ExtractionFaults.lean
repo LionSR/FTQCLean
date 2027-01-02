@@ -170,7 +170,6 @@ noncomputable def phaseFinishWeight (C D : LinearCode Dit I) (c : I → Ditˣ)
     syndromeTarget C.toAddSubgroup (rawX - rotatedShift c i z) *
     syndromeTarget D.toAddSubgroup (rawZ - weightedFourierPhaseShift p c (rotatedPhase c i a))
 
-set_option maxHeartbeats 650000 in
 -- Explicitly normalizing both product layouts and branch scalar forms costs elaboration steps.
 /-- Inverse Fourier, the actual two bank slices and the ideal final
 pair turn a rotated one-site Weyl term into an input-independent scalar. -/
@@ -234,7 +233,6 @@ noncomputable def replacementWeight (C D : LinearCode Dit I) (qX qZ : ℕ)
   phaseFinishWeight C D c u rawX rawZ f.wire (dataResidue f a b) (P.z (none, f.wire))
     (idealSpectator C qX e bX) (intactSpectator D qZ bZ tag)
 
-set_option maxHeartbeats 850000 in
 -- Finite Weyl labels coexist with native copy-word and spectator index families.
 /-- A clean compiled dit half removes the incoming dit shift before
 the active fault's rotated syndromes are formed. The coefficient is
@@ -323,7 +321,6 @@ section Native
 
 variable [Fintype R] [DecidableEq R]
 
-set_option maxHeartbeats 850000 in
 -- The direct branch is evaluated at four retained physical banks and two more readouts.
 /-- A marked native source followed by an active SUM in the actual
 compiled phase half admits a fixed reference operator at every fine

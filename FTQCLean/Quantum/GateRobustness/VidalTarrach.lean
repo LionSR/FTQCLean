@@ -7,6 +7,7 @@ import FTQCLean.Quantum.Register.Basic
 import FTQCLean.ForMathlib.Matrix.PureState
 import FTQCLean.Quantum.GateRobustness.ChoiStateBound
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import QICLean.Channel.Positive.NPositivityChainStrict
 
 /-!
 # General Vidal–Tarrach robustness of entanglement for finite-dimensional pure states
@@ -94,11 +95,6 @@ theorem trace_pureProj_mul_pureProj {n : Type*} [Fintype n] (u v : n → ℂ) :
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => by ring
-
-theorem _root_.Matrix.dotProduct_star_self_re {n : Type*} [Fintype n] (u : n → ℂ) :
-    (star u ⬝ᵥ u).re = ∑ i, ‖u i‖ ^ 2 := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum, Complex.star_def, Complex.conj_mul',
-    ← Complex.ofReal_pow, Complex.ofReal_re]
 
 theorem star_dot_self_nonneg {n : Type*} [Fintype n] (u : n → ℂ) :
     0 ≤ (star u ⬝ᵥ u).re := by

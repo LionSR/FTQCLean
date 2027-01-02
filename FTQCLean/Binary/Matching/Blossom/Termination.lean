@@ -361,7 +361,113 @@ noncomputable def liftM (M : Finset (Sym2 V)) (node : ℕ → Finset V) (src tgt
   classical exact M.filter (fun e => ∀ v ∈ e, ¬ ∃ t ≤ k, v ∈ node t) ∪
     ((range k).filter Even).image (fun t => s(src t, tgt t)) ∪ (range (k + 1)).biUnion N
 
-set_option linter.longDeclaration false in
+private theorem lift_onPathM (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ}
+    (P : APath E w σ k)
+    (hend : Odd k → ∀ e ∈ σ.M, ∀ u ∈ e, u ∈ P.node k → e.toFinset ⊆ P.node k) :
+    ∀ e ∈ σ.M, ∀ u ∈ e, ∀ v ∈ e, (∃ t ≤ k, u ∈ P.node t) → ∃ t ≤ k, v ∈ P.node t := by
+  intro e he u hu v hve hpu
+  obtain ⟨t, ht, hut⟩ := hpu
+  by_cases hout : e.toFinset ⊆ P.node t
+  · exact ⟨t, ht, hout (Sym2.mem_toFinset.mpr hve)⟩
+  have onPath : ∀ {t'}, t' < k → Odd t' → (t' = t ∨ t' + 1 = t) → ∃ t ≤ k, v ∈ P.node t := by
+    intro t' ht' ho ht't
+    have hM := (P.alt t' ht').mpr ho
+    have hne : P.node t' ≠ P.node (t' + 1) := fun h => by
+      have := P.inj _ (by omega) _ (by omega) h; omega
+    rcases ht't with rfl | rfl
+    · have := hinv.ext_unique (P.mem_S t' (by omega)) he hM hu hut hout
+        (Sym2.mem_mk_left _ _) (P.src_mem t' ht') (fun hs => hne (hinv.node_eq
+          (P.mem_S _ (by omega)) (P.mem_S _ (by omega))
+          (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _))) (P.tgt_mem t' ht')))
+      subst this
+      rcases Sym2.mem_iff.mp hve with rfl | rfl
+      · exact ⟨t', by omega, P.src_mem t' ht'⟩
+      · exact ⟨t' + 1, by omega, P.tgt_mem t' ht'⟩
+    · have := hinv.ext_unique (P.mem_S (t' + 1) (by omega)) he hM hu hut hout
+        (Sym2.mem_mk_right _ _) (P.tgt_mem t' ht') (fun hs => hne (hinv.node_eq
+          (P.mem_S _ (by omega)) (P.mem_S _ (by omega)) (P.src_mem t' ht')
+          (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)))))
+      subst this
+      rcases Sym2.mem_iff.mp hve with rfl | rfl
+      · exact ⟨t', by omega, P.src_mem t' ht'⟩
+      · exact ⟨t' + 1, by omega, P.tgt_mem t' ht'⟩
+  rcases Nat.eq_zero_or_pos t with rfl | htpos
+  · exact (hout (hinv.no_ext_of_exposed (P.mem_S 0 ht) P.root hroot he hu hut)).elim
+  · rcases Nat.even_or_odd t with hev | hodd
+    · exact onPath (t' := t - 1) (by omega)
+        (by rcases hev with ⟨a, ha⟩; exact ⟨a - 1, by omega⟩) (Or.inr (by omega))
+    · by_cases htk : t < k
+      · exact onPath htk hodd (Or.inl rfl)
+      · have htk' : t = k := by omega
+        subst htk'
+        exact (hout (hend hodd e he u hu hut)).elim
+
+private theorem lift_fits (hinv : Inv E w σ) {k : ℕ} (P : APath E w σ k) {y : V}
+    (N : ℕ → Finset (Sym2 V))
+    (hN : ∀ t (_ : t ≤ k), Covers E (Tight w σ) σ.Ω σ.cyc (P.node t)
+      (liftVertex P.src P.tgt k y t) (N t)) :
+    ∀ B ∈ σ.Ω, Fits (liftM σ.M P.node P.src P.tgt k N) B (σ.cyc B) := by
+  classical
+  have nodeIdx : ∀ {t t'}, t ≤ k → t' ≤ k → ∀ {v}, v ∈ P.node t → v ∈ P.node t' → t = t' :=
+    fun ht ht' _ h1 h2 => P.inj _ ht _ ht' (hinv.node_eq (P.mem_S _ ht) (P.mem_S _ ht') h1 h2)
+  let PV : V → Prop := fun v => ∃ t ≤ k, v ∈ P.node t
+  have memM' : ∀ {e}, e ∈ liftM σ.M P.node P.src P.tgt k N ↔ (e ∈ σ.M ∧ ∀ v ∈ e, ¬ PV v) ∨
+      (∃ t < k, Even t ∧ e = s(P.src t, P.tgt t)) ∨ ∃ t, ∃ _ : t ≤ k, e ∈ N t := by
+    intro e
+    simp only [liftM, PV, mem_union, mem_filter, mem_image, mem_range, mem_biUnion]
+    constructor
+    · rintro ((h | ⟨t, ⟨ht, he⟩, rfl⟩) | ⟨t, ht, he⟩)
+      · exact Or.inl h
+      · exact Or.inr (Or.inl ⟨t, ht, he, rfl⟩)
+      · exact Or.inr (Or.inr ⟨t, by omega, he⟩)
+    · rintro (h | ⟨t, ht, he, rfl⟩ | ⟨t, ht, he⟩)
+      · exact Or.inl (Or.inl h)
+      · exact Or.inl (Or.inr ⟨t, ⟨ht, he⟩, rfl⟩)
+      · exact Or.inr ⟨t, by omega, he⟩
+  have inN : ∀ t (ht : t ≤ k) {e v}, e ∈ N t → v ∈ e → v ∈ P.node t := fun t ht e v he hv => by
+    have : v ∈ cover (N t) := mem_cover.mpr ⟨e, he, hv⟩
+    rw [(hN t ht).cover, mem_erase] at this
+    exact this.2
+  intro B hB
+  obtain ⟨X, hX, hBX⟩ := hinv.inS B hB
+  by_cases hXP : ∃ t ≤ k, P.node t = X
+  · obtain ⟨t, ht, rfl⟩ := hXP
+    obtain ⟨j, hj⟩ := (hN t ht).fits B hB hBX
+    refine ⟨j, fitsAt_congr hinv.wf hB (fun e heB => ⟨fun he => memM'.mpr (Or.inr (Or.inr
+      ⟨t, ht, he⟩)), fun he => ?_⟩) hj⟩
+    obtain ⟨u, hu⟩ := Sym2.toFinset_nonempty e
+    have huB := heB hu
+    rw [Sym2.mem_toFinset] at hu
+    rcases memM'.mp he with ⟨-, hpe⟩ | ⟨t', ht', -, rfl⟩ | ⟨t', ht', he⟩
+    · exact absurd ⟨t, ht, hBX huB⟩ (hpe u hu)
+    · exfalso
+      have h1 := nodeIdx (by omega) ht (P.src_mem t' ht') (hBX (heB (by simp)))
+      have h2 := nodeIdx (by omega) ht (P.tgt_mem t' ht') (hBX (heB (by simp)))
+      omega
+    · have := nodeIdx ht' ht (inN t' ht' he hu) (hBX huB)
+      subst this
+      exact he
+  · push Not at hXP
+    obtain ⟨j, hj⟩ := hinv.fits B hB
+    refine ⟨j, fitsAt_congr hinv.wf hB (fun e heB => ⟨fun he => memM'.mpr (Or.inl ⟨he,
+      fun u hu hpu => ?_⟩), fun he => ?_⟩) hj⟩
+    · obtain ⟨t, ht, hut⟩ := hpu
+      exact hXP t ht (hinv.node_eq (P.mem_S t ht) hX hut (hBX (heB (Sym2.mem_toFinset.mpr hu))))
+    · obtain ⟨u, hu⟩ := Sym2.toFinset_nonempty e
+      have huX := hBX (heB hu)
+      rw [Sym2.mem_toFinset] at hu
+      rcases memM'.mp he with ⟨he, -⟩ | he'
+      · exact he
+      · exfalso
+        have : PV u := by
+          rcases he' with ⟨t, ht, -, rfl⟩ | ⟨t, ht, he⟩
+          · rcases Sym2.mem_iff.mp hu with rfl | rfl
+            · exact ⟨t, by omega, P.src_mem t ht⟩
+            · exact ⟨t + 1, by omega, P.tgt_mem t ht⟩
+          · exact ⟨t, ht, inN t ht he hu⟩
+        obtain ⟨t, ht, hut⟩ := this
+        exact hXP t ht (hinv.node_eq (P.mem_S t ht) hX hut huX)
+
 /-- **Augmenting along a path of the collapsed graph, with the construction.** Reverse the path
 (Subroutine 17.1) and rebuild the matching inside each node `node t` on it around the vertex
 `liftVertex` left to the path, by any matching `N t` covering it. The path ends either at a node
@@ -383,7 +489,6 @@ theorem lift_spec (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} (P
   classical
   have nodeIdx : ∀ {t t'}, t ≤ k → t' ≤ k → ∀ {v}, v ∈ P.node t → v ∈ P.node t' → t = t' :=
     fun ht ht' _ h1 h2 => P.inj _ ht _ ht' (hinv.node_eq (P.mem_S _ ht) (P.mem_S _ ht') h1 h2)
-  -- the vertex of each node left to the path
   set sv : ℕ → V := liftVertex P.src P.tgt k y
   let PV : V → Prop := fun v => ∃ t ≤ k, v ∈ P.node t
   let M0 := σ.M.filter fun e => ∀ v ∈ e, ¬ PV v
@@ -411,51 +516,14 @@ theorem lift_spec (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} (P
     simp [sv, liftVertex, Nat.not_odd_iff_even.mpr he, ht]
   have sv_succ : ∀ {t}, Even t → sv (t + 1) = P.tgt t := fun he => by
     simp [sv, liftVertex, he.add_one]
-  -- an old matched edge meeting the path lies on it
-  have onPathM : ∀ e ∈ σ.M, ∀ u ∈ e, ∀ v ∈ e, PV u → PV v := by
-    intro e he u hu v hve hpu
-    obtain ⟨t, ht, hut⟩ := hpu
-    by_cases hout : e.toFinset ⊆ P.node t
-    · exact ⟨t, ht, hout (Sym2.mem_toFinset.mpr hve)⟩
-    -- the matched path edge at `node t`
-    have onPath : ∀ {t'}, t' < k → Odd t' → (t' = t ∨ t' + 1 = t) → PV v := by
-      intro t' ht' ho ht't
-      have hM := (P.alt t' ht').mpr ho
-      have hne : P.node t' ≠ P.node (t' + 1) := fun h => by
-        have := P.inj _ (by omega) _ (by omega) h; omega
-      rcases ht't with rfl | rfl
-      · have := hinv.ext_unique (P.mem_S t' (by omega)) he hM hu hut hout
-          (Sym2.mem_mk_left _ _) (P.src_mem t' ht') (fun hs => hne (hinv.node_eq
-            (P.mem_S _ (by omega)) (P.mem_S _ (by omega))
-            (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _))) (P.tgt_mem t' ht')))
-        subst this
-        rcases Sym2.mem_iff.mp hve with rfl | rfl
-        · exact ⟨t', by omega, P.src_mem t' ht'⟩
-        · exact ⟨t' + 1, by omega, P.tgt_mem t' ht'⟩
-      · have := hinv.ext_unique (P.mem_S (t' + 1) (by omega)) he hM hu hut hout
-          (Sym2.mem_mk_right _ _) (P.tgt_mem t' ht') (fun hs => hne (hinv.node_eq
-            (P.mem_S _ (by omega)) (P.mem_S _ (by omega)) (P.src_mem t' ht')
-            (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)))))
-        subst this
-        rcases Sym2.mem_iff.mp hve with rfl | rfl
-        · exact ⟨t', by omega, P.src_mem t' ht'⟩
-        · exact ⟨t' + 1, by omega, P.tgt_mem t' ht'⟩
-    rcases Nat.eq_zero_or_pos t with rfl | htpos
-    · exact (hout (hinv.no_ext_of_exposed (P.mem_S 0 ht) P.root hroot he hu hut)).elim
-    · rcases Nat.even_or_odd t with hev | hodd
-      · exact onPath (t' := t - 1) (by omega)
-          (by rcases hev with ⟨a, ha⟩; exact ⟨a - 1, by omega⟩) (Or.inr (by omega))
-      · by_cases htk : t < k
-        · exact onPath htk hodd (Or.inl rfl)
-        · have htk' : t = k := by omega
-          subst htk'
-          exact (hout (hend hodd e he u hu hut)).elim
+  have onPathM := lift_onPathM hinv hroot P hend
+  have hfits := lift_fits hinv P N hN
   change IsMatching E (M0 ∪ Pe ∪ NN) ∧ (∀ e ∈ M0 ∪ Pe ∪ NN, Tight w σ e) ∧
     (∀ B ∈ σ.Ω, Fits (M0 ∪ Pe ∪ NN) B (σ.cyc B)) ∧
     (∀ v, v ∈ cover σ.M ∨ v = σ.r → v ∈ cover (M0 ∪ Pe ∪ NN) ∨ σ.x v = 0) ∧
     (∀ e ∈ σ.M, ∀ u ∈ e, ∀ v ∈ e, PV u → PV v)
   refine ⟨⟨fun e he => ?_, fun e he f hf v hve hvf => ?_⟩, fun e he => ?_,
-    fun B hB => ?_, fun v hv => ?_, ?_⟩
+    hfits, fun v hv => ?_, onPathM⟩
   · rcases memM'.mp he with ⟨he, -⟩ | ⟨t, ht, -, rfl⟩ | ⟨t, ht, he⟩
     · exact hinv.matching.subset he
     · exact P.edge_mem t ht
@@ -511,46 +579,6 @@ theorem lift_spec (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} (P
     · exact hinv.tight e he
     · exact P.tight t ht
     · exact (hN t ht).tight e he
-  · -- fits every blossom
-    obtain ⟨X, hX, hBX⟩ := hinv.inS B hB
-    obtain ⟨b0, hb0⟩ := hinv.wf.node_nonempty (Or.inl hB)
-    by_cases hXP : ∃ t ≤ k, P.node t = X
-    · obtain ⟨t, ht, rfl⟩ := hXP
-      obtain ⟨j, hj⟩ := (hN t ht).fits B hB hBX
-      refine ⟨j, fitsAt_congr hinv.wf hB (fun e heB => ⟨fun he => memM'.mpr (Or.inr (Or.inr
-        ⟨t, ht, he⟩)), fun he => ?_⟩) hj⟩
-      obtain ⟨u, hu⟩ := Sym2.toFinset_nonempty e
-      have huB := heB hu
-      rw [Sym2.mem_toFinset] at hu
-      rcases memM'.mp he with ⟨-, hpe⟩ | ⟨t', ht', -, rfl⟩ | ⟨t', ht', he⟩
-      · exact absurd ⟨t, ht, hBX huB⟩ (hpe u hu)
-      · exfalso
-        have h1 := nodeIdx (by omega) ht (P.src_mem t' ht') (hBX (heB (by simp)))
-        have h2 := nodeIdx (by omega) ht (P.tgt_mem t' ht') (hBX (heB (by simp)))
-        omega
-      · have := nodeIdx ht' ht (inN t' ht' he hu).1 (hBX huB)
-        subst this
-        exact he
-    · push Not at hXP
-      obtain ⟨j, hj⟩ := hinv.fits B hB
-      refine ⟨j, fitsAt_congr hinv.wf hB (fun e heB => ⟨fun he => memM'.mpr (Or.inl ⟨he,
-        fun u hu hpu => ?_⟩), fun he => ?_⟩) hj⟩
-      · obtain ⟨t, ht, hut⟩ := hpu
-        exact hXP t ht (hinv.node_eq (P.mem_S t ht) hX hut (hBX (heB (Sym2.mem_toFinset.mpr hu))))
-      · obtain ⟨u, hu⟩ := Sym2.toFinset_nonempty e
-        have huX := hBX (heB hu)
-        rw [Sym2.mem_toFinset] at hu
-        rcases memM'.mp he with ⟨he, -⟩ | he'
-        · exact he
-        · exfalso
-          have : PV u := by
-            rcases he' with ⟨t, ht, -, rfl⟩ | ⟨t, ht, he⟩
-            · rcases Sym2.mem_iff.mp hu with rfl | rfl
-              · exact ⟨t, by omega, P.src_mem t ht⟩
-              · exact ⟨t + 1, by omega, P.tgt_mem t ht⟩
-            · exact ⟨t, ht, (inN t ht he hu).1⟩
-          obtain ⟨t, ht, hut⟩ := this
-          exact hXP t ht (hinv.node_eq (P.mem_S t ht) hX hut huX)
   · -- coverage
     by_cases hPV : PV v
     · obtain ⟨t, ht, hvt⟩ := hPV
@@ -583,7 +611,6 @@ theorem lift_spec (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} (P
       obtain ⟨e, he, hve⟩ := mem_cover.mp hvM
       exact mem_cover.mpr ⟨e, memM'.mpr (Or.inl ⟨he, fun u hu hpu =>
         hPV (onPathM e he u hu v hve hpu)⟩), hve⟩
-  · exact onPathM
 
 /-- **Augmenting along a path of the collapsed graph.** Reverse the path (Subroutine 17.1) and
 rebuild the matching inside each node on it (`exists_cover`); the result covers the root and every
@@ -894,7 +921,91 @@ def cycOf (nu nv : ℕ → Finset V) (su tu sv tv : ℕ → V) (p1 p2 : ℕ) (a0
   b t := if i + t < p1 then tu (i + t) else if i + t = p1 then b0
     else sv (p1 + 1 + p2 - 1 - (i + t))
 
-set_option linter.longDeclaration false in
+private theorem glue_consec (hinv : Inv E w σ) {p1 p2 : ℕ}
+    (Wu : Walk E w σ p1) (Wv : Walk E w σ p2) (hXY : Wu.node p1 ≠ Wv.node p2)
+    {t : ℕ} (htL : t < p1 + 1 + p2) :
+    glue Wu.node Wv.node p1 p2 t ≠ glue Wu.node Wv.node p1 p2 (t + 1) := by
+  intro heq
+  by_cases h1 : t < p1
+  · simp only [glue, show t ≤ p1 by omega, show t + 1 ≤ p1 by omega, ↓reduceIte] at heq
+    rcases Nat.even_or_odd t with he | ho
+    · exact hinv.OI _ ((Wu.lab t h1.le).1 he) (heq ▸ (Wu.lab (t + 1) h1).2 he.add_one)
+    · exact hinv.OI _ ((Wu.lab (t + 1) h1).1 ho.add_one) (heq.symm ▸ (Wu.lab t h1.le).2 ho)
+  · by_cases h2 : t = p1
+    · simp only [h2, glue, le_rfl, show ¬ p1 + 1 ≤ p1 by omega,
+        show p1 + 1 + p2 - (p1 + 1) = p2 by omega, ↓reduceIte] at heq
+      exact hXY heq
+    · simp only [glue, show ¬ t ≤ p1 by omega, show ¬ t + 1 ≤ p1 by omega, ↓reduceIte] at heq
+      rcases Nat.even_or_odd (p1 + 1 + p2 - (t + 1)) with he | ho
+      · have h3 := (Wv.lab (p1 + 1 + p2 - (t + 1)) (by omega)).1 he
+        have h4 := (Wv.lab (p1 + 1 + p2 - t) (by omega)).2
+          (by rw [show p1 + 1 + p2 - t = p1 + 1 + p2 - (t + 1) + 1 by omega]; exact he.add_one)
+        exact hinv.OI _ h3 (heq ▸ h4)
+      · have h3 := (Wv.lab (p1 + 1 + p2 - (t + 1)) (by omega)).2 ho
+        have h4 := (Wv.lab (p1 + 1 + p2 - t) (by omega)).1
+          (by rw [show p1 + 1 + p2 - t = p1 + 1 + p2 - (t + 1) + 1 by omega]; exact ho.add_one)
+        exact hinv.OI _ h4 (heq ▸ h3)
+
+private theorem glue_first_rep_even (hinv : Inv E w σ) {p1 p2 : ℕ}
+    (Wu : Walk E w σ p1) (Wv : Walk E w σ p2) (hsu : Wu.Simple) (hsv : Wv.Simple)
+    (hp1 : Even p1) (hp2 : Even p2) (hXY : Wu.node p1 ≠ Wv.node p2)
+    {i j : ℕ} (hij : i < j) (hjL : j ≤ p1 + 1 + p2) (hip1 : i ≤ p1) (hjp1 : p1 < j)
+    (hgij : glue Wu.node Wv.node p1 p2 i = glue Wu.node Wv.node p1 p2 j)
+    (noRep : ∀ {i1 i2}, i1 < i2 → i2 < j →
+      glue Wu.node Wv.node p1 p2 i1 ≠ glue Wu.node Wv.node p1 p2 i2) :
+    Even i := by
+  have hLodd : Odd (p1 + 1 + p2) := by
+    rcases hp1 with ⟨a, ha⟩; rcases hp2 with ⟨b, hb⟩; exact ⟨a + b, by omega⟩
+  set L := p1 + 1 + p2 with hL
+  set g : ℕ → Finset V := glue Wu.node Wv.node p1 p2
+  have g_lo : ∀ {t}, t ≤ p1 → g t = Wu.node t := fun ht => by simp [g, glue, ht]
+  have g_hi : ∀ {t}, p1 < t → g t = Wv.node (L - t) := fun {t} ht => by
+    simp [g, glue, hL, show ¬ t ≤ p1 by omega]
+  set k := L - j
+  have hgj : g j = Wv.node k := g_hi hjp1
+  by_contra hio
+  rw [Nat.not_even_iff_odd] at hio
+  have hip : i < p1 := by rcases hp1 with ⟨a, ha⟩; rcases hio with ⟨b, hb⟩; omega
+  have hgiI : g i ∈ σ.I := by rw [g_lo hip1]; exact (Wu.lab i hip1).2 hio
+  have hko : Odd k := by
+    by_contra hke
+    rw [Nat.not_odd_iff_even] at hke
+    exact hinv.OI _ (by rw [hgj]; exact (Wv.lab k (by omega)).1 hke) (hgij ▸ hgiI)
+  have hkp : k < p2 := by rcases hp2 with ⟨a, ha⟩; rcases hko with ⟨b, hb⟩; omega
+  have hN : Wu.node i = Wv.node k := by rw [← g_lo hip1, ← hgj, hgij]
+  have hNS := Wu.node_mem_S hinv hip1
+  have hu1 : Wu.node (i + 1) ≠ Wu.node i := fun h' => by
+    have := hsu _ (by omega) _ hip1 h'; omega
+  have hv1 : Wv.node (k + 1) ≠ Wv.node k := fun h' => by
+    have := hsv _ (by omega) _ (by omega) h'; omega
+  have heq := hinv.ext_unique hNS ((Wu.alt i hip).mpr hio) ((Wv.alt k hkp).mpr hko)
+    (Sym2.mem_mk_left _ _) (Wu.src_mem i hip)
+    (fun hs => hu1 (hinv.node_eq (Wu.node_mem_S hinv (by omega)) hNS (Wu.tgt_mem i hip)
+      (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _)))))
+    (Sym2.mem_mk_left _ _) (hN ▸ Wv.src_mem k hkp)
+    (fun hs => hv1 (hinv.node_eq (Wv.node_mem_S hinv (by omega)) (hN ▸ hNS) (Wv.tgt_mem k hkp)
+      (hN ▸ hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _)))))
+  have hmem : Wu.tgt i ∈ s(Wv.src k, Wv.tgt k) := heq ▸ Sym2.mem_mk_right _ _
+  have hnext : Wu.node (i + 1) = Wv.node (k + 1) := by
+    rcases Sym2.mem_iff.mp hmem with h' | h'
+    · exact absurd (hinv.node_eq (Wu.node_mem_S hinv (by omega)) hNS (Wu.tgt_mem i hip)
+        (h' ▸ hN ▸ Wv.src_mem k hkp)) hu1
+    · exact hinv.node_eq (Wu.node_mem_S hinv (by omega)) (Wv.node_mem_S hinv (by omega))
+        (Wu.tgt_mem i hip) (h' ▸ Wv.tgt_mem k hkp)
+  have hj2 : p1 + 1 < j := by
+    by_contra h'
+    have : k = p2 := by omega
+    rw [this] at hko
+    exact (Nat.not_even_iff_odd.mpr hko) hp2
+  have hpar : Odd (j - i) := by
+    rcases hio with ⟨a, ha⟩; rcases hko with ⟨b, hb⟩; rcases hLodd with ⟨c, hc⟩
+    exact ⟨c - a - b - 1, by omega⟩
+  have hji : i + 1 ≠ j := fun h' => glue_consec hinv Wu Wv hXY (by omega) (h' ▸ hgij)
+  have hlt : i + 1 < j - 1 := by rcases hpar with ⟨a, ha⟩; omega
+  refine noRep hlt (by omega) ?_
+  rw [g_lo (by omega), g_hi (by omega), show L - (j - 1) = k + 1 by omega]
+  exact hnext
+
 /-- **Blossom detection with the cycle** (Subroutine 17.5, case 3). Two simple walks from the root
 to different outer nodes joined by a tight edge close an odd cycle at their first repeated
 node: the stretch of the closed walk from `i` to `j`, where `glue … i = glue … j` and no node
@@ -923,7 +1034,6 @@ theorem shrink_of_walks (hinv : Inv E w σ) (hv : Valid σ) {p1 p2 : ℕ}
   have g_lo : ∀ {t}, t ≤ p1 → g t = Wu.node t := fun ht => by simp [g, glue, ht]
   have g_hi : ∀ {t}, p1 < t → g t = Wv.node (L - t) := fun {t} ht => by
     simp [g, glue, hL, show ¬ t ≤ p1 by omega]
-  -- labels along the closed walk
   have gO : ∀ {t}, t ≤ L → (t ≤ p1 ∧ Even t ∨ p1 < t ∧ Even (L - t)) → g t ∈ σ.O := by
     rintro t htL (⟨h1, h2⟩ | ⟨h1, h2⟩)
     · rw [g_lo h1]; exact (Wu.lab t h1).1 h2
@@ -932,14 +1042,6 @@ theorem shrink_of_walks (hinv : Inv E w σ) (hv : Valid σ) {p1 p2 : ℕ}
     rintro t htL (⟨h1, h2⟩ | ⟨h1, h2⟩)
     · rw [g_lo h1]; exact (Wu.lab t h1).2 h2
     · rw [g_hi h1]; exact (Wv.lab _ (by omega)).2 h2
-  have gS : ∀ {t}, t ≤ L → g t ∈ σ.S := fun {t} htL => by
-    by_cases h1 : t ≤ p1
-    · rcases Nat.even_or_odd t with h2 | h2
-      · exact hinv.O_sub (gO htL (Or.inl ⟨h1, h2⟩))
-      · exact hinv.I_sub (gI htL (Or.inl ⟨h1, h2⟩))
-    · rcases Nat.even_or_odd (L - t) with h2 | h2
-      · exact hinv.O_sub (gO htL (Or.inr ⟨by omega, h2⟩))
-      · exact hinv.I_sub (gI htL (Or.inr ⟨by omega, h2⟩))
   have hjp1 : p1 < j := by
     by_contra hle
     have := hsu i (by omega) j (by omega) (by rw [← g_lo (by omega), ← g_lo (by omega)]; exact hgij)
@@ -949,74 +1051,9 @@ theorem shrink_of_walks (hinv : Inv E w σ) (hv : Valid σ) {p1 p2 : ℕ}
     have := hsv (L - i) (by omega) (L - j) (by omega)
       (by rw [← g_hi (by omega), ← g_hi hjp1]; exact hgij)
     omega
-  have consec : ∀ {t}, t < L → g t ≠ g (t + 1) := by
-    intro t htL heq
-    by_cases h1 : t < p1
-    · rw [g_lo h1.le, g_lo h1] at heq
-      rcases Nat.even_or_odd t with he | ho
-      · exact hinv.OI _ ((Wu.lab t h1.le).1 he) (heq ▸ (Wu.lab (t + 1) h1).2 he.add_one)
-      · exact hinv.OI _ ((Wu.lab (t + 1) h1).1 ho.add_one) (heq.symm ▸ (Wu.lab t h1.le).2 ho)
-    · by_cases h2 : t = p1
-      · rw [h2, g_lo le_rfl, g_hi (by omega), show L - (p1 + 1) = p2 by omega] at heq
-        exact hXY heq
-      · rw [g_hi (by omega), g_hi (by omega)] at heq
-        rcases Nat.even_or_odd (L - (t + 1)) with he | ho
-        · have h3 := (Wv.lab (L - (t + 1)) (by omega)).1 he
-          have h4 := (Wv.lab (L - t) (by omega)).2
-            (by rw [show L - t = L - (t + 1) + 1 by omega]; exact he.add_one)
-          exact hinv.OI _ h3 (heq ▸ h4)
-        · have h3 := (Wv.lab (L - (t + 1)) (by omega)).2 ho
-          have h4 := (Wv.lab (L - t) (by omega)).1
-            (by rw [show L - t = L - (t + 1) + 1 by omega]; exact ho.add_one)
-          exact hinv.OI _ h4 (heq ▸ h3)
   set k := L - j with hk
-  have hgj : g j = Wv.node k := g_hi hjp1
-  -- the first repeated node is outer
-  have hie : Even i := by
-    by_contra hio
-    rw [Nat.not_even_iff_odd] at hio
-    have hip : i < p1 := by
-      rcases hp1 with ⟨a, ha⟩; rcases hio with ⟨b, hb⟩; omega
-    have hgiI : g i ∈ σ.I := gI (by omega) (Or.inl ⟨hip1, hio⟩)
-    have hko : Odd k := by
-      by_contra hke
-      rw [Nat.not_odd_iff_even] at hke
-      exact hinv.OI _ (gO hjL (Or.inr ⟨hjp1, hke⟩)) (hgij ▸ hgiI)
-    have hkp : k < p2 := by
-      rcases hp2 with ⟨a, ha⟩; rcases hko with ⟨b, hb⟩; omega
-    have hN : Wu.node i = Wv.node k := by rw [← g_lo hip1, ← hgj, hgij]
-    have hNS := Wu.node_mem_S hinv hip1
-    have hu1 : Wu.node (i + 1) ≠ Wu.node i := fun h' => by
-      have := hsu _ (by omega) _ hip1 h'; omega
-    have hv1 : Wv.node (k + 1) ≠ Wv.node k := fun h' => by
-      have := hsv _ (by omega) _ (by omega) h'; omega
-    have heq := hinv.ext_unique hNS ((Wu.alt i hip).mpr hio) ((Wv.alt k hkp).mpr hko)
-      (Sym2.mem_mk_left _ _) (Wu.src_mem i hip)
-      (fun hs => hu1 (hinv.node_eq (Wu.node_mem_S hinv (by omega)) hNS (Wu.tgt_mem i hip)
-        (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _)))))
-      (Sym2.mem_mk_left _ _) (hN ▸ Wv.src_mem k hkp)
-      (fun hs => hv1 (hinv.node_eq (Wv.node_mem_S hinv (by omega)) (hN ▸ hNS) (Wv.tgt_mem k hkp)
-        (hN ▸ hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _)))))
-    have hmem : Wu.tgt i ∈ s(Wv.src k, Wv.tgt k) := heq ▸ Sym2.mem_mk_right _ _
-    have hnext : Wu.node (i + 1) = Wv.node (k + 1) := by
-      rcases Sym2.mem_iff.mp hmem with h' | h'
-      · exact absurd (hinv.node_eq (Wu.node_mem_S hinv (by omega)) hNS (Wu.tgt_mem i hip)
-          (h' ▸ hN ▸ Wv.src_mem k hkp)) hu1
-      · exact hinv.node_eq (Wu.node_mem_S hinv (by omega)) (Wv.node_mem_S hinv (by omega))
-          (Wu.tgt_mem i hip) (h' ▸ Wv.tgt_mem k hkp)
-    have hj2 : p1 + 1 < j := by
-      by_contra h'
-      have : k = p2 := by omega
-      rw [this] at hko
-      exact (Nat.not_even_iff_odd.mpr hko) hp2
-    have hpar : Odd (j - i) := by
-      rcases hio with ⟨a, ha⟩; rcases hko with ⟨b, hb⟩; rcases hLodd with ⟨c, hc⟩
-      exact ⟨c - a - b - 1, by omega⟩
-    have hji : i + 1 ≠ j := fun h' => consec (t := i) (by omega) (h' ▸ hgij)
-    have hlt : i + 1 < j - 1 := by rcases hpar with ⟨a, ha⟩; omega
-    refine noRep hlt (by omega) ?_
-    rw [g_lo (by omega), g_hi (by omega), show L - (j - 1) = k + 1 by omega]
-    exact hnext
+  have hie : Even i :=
+    glue_first_rep_even hinv Wu Wv hsu hsv hp1 hp2 hXY hij hjL hip1 hjp1 hgij noRep
   have hke : Even k := by
     by_contra hko
     rw [Nat.not_even_iff_odd] at hko
@@ -1025,7 +1062,7 @@ theorem shrink_of_walks (hinv : Inv E w σ) (hv : Valid σ) {p1 p2 : ℕ}
     have hpar : Odd (j - i) := by
       rcases hie with ⟨a, ha⟩; rcases hke with ⟨b, hb⟩; rcases hLodd with ⟨c, hc⟩
       exact ⟨c - a - b, by omega⟩
-    have hji : i + 1 ≠ j := fun h' => consec (t := i) (by omega) (h' ▸ hgij)
+    have hji : i + 1 ≠ j := fun h' => glue_consec hinv Wu Wv hXY (by omega) (h' ▸ hgij)
     rcases hpar with ⟨a, ha⟩; omega
   -- the cycle
   set c : Cyc V := cycOf Wu.node Wv.node Wu.src Wu.tgt Wv.src Wv.tgt p1 p2 a0 b0 i j with hc

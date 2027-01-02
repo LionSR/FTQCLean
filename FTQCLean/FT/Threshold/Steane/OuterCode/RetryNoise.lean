@@ -14,7 +14,6 @@ raw records by the original joint seed law. -/
 open Finset ConcatThreshold Steane713.Syndrome Steane713.Syndrome.PauliHistory
 open Steane713.Ancilla.Preparation.Nested
 
-set_option maxRecDepth 4096
 
 namespace Steane713.Ancilla.Preparation.Outer.Retry
 

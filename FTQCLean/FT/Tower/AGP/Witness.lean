@@ -41,7 +41,6 @@ abbrev XL : Type := (Sl × Fin 3 × AL) ⊕ (Sl × Bool × Fin 7) ⊕ Fin 7
 
 instance : DecidableEq Sl := inferInstanceAs (DecidableEq (Rg × Bool))
 
-set_option synthInstance.maxSize 1000 in
 instance : DecidableEq XL :=
   inferInstanceAs (DecidableEq ((Sl × Fin 3 × AL) ⊕ (Sl × Bool × Fin 7) ⊕ Fin 7))
 

@@ -109,7 +109,6 @@ def fiveDec : Option ℕ → (Fin 4 → F2) → Symp (Fin 5) F2
 theorem syn_dec1 : ∀ σ : Fin 4 → F2, syn4 (dec1 σ) = σ := by
   decide
 
-set_option maxRecDepth 20000 in
 theorem dec1_single : ∀ (q : Fin 5) (a b : F2), single q a b + dec1 (syn4 (single q a b)) = 0 := by
   decide
 
@@ -123,7 +122,6 @@ theorem syn_fiveDec (o : Option ℕ) (σ : Fin 4 → F2) : syn4 (fiveDec o σ) =
     simp only [fiveDec, Nat.mod_mod] at h ⊢
     exact h
 
-set_option maxRecDepth 20000 in
 /-- After a flag, the decoder corrects every flagged error up to the stabilizer. -/
 theorem dec_flag_list : ∀ (j : Fin 4), ∀ h ∈ hookList j,
     ∃ c : Fin 4 → F2, h + fiveDec (some j) (syn4 h) = ∑ i, c i • gen4 i := by

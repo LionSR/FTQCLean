@@ -373,22 +373,18 @@ theorem two_mul_add_one_le_card {S : StabCode ι} (L : S.LogicalFrame lam) {t : 
     (lt_of_le_of_lt (Symp.weight_le_card _) (by omega)))
 
 omit [Fintype ι] [Fintype lam] [DecidableEq lam] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqStdLe (N mS : ℕ) : DecidableEq (StdLe ι N mS) :=
   inferInstanceAs (DecidableEq (ShorLoc N mS (ι ⊕ ι ⊕ ι) ι))
 
 omit [Fintype ι] [Fintype lam] [DecidableEq lam] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqStdLp (N mZ : ℕ) : DecidableEq (StdLp ι N mZ) :=
   inferInstanceAs (DecidableEq (StdPrepLoc ι N mZ))
 
 omit [Fintype ι] [Fintype lam] [DecidableEq lam] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqStdLm (N mZ : ℕ) : DecidableEq (StdLm ι N mZ) :=
   inferInstanceAs (DecidableEq (StdLp ι N mZ ⊕ (ι ⊕ ι ⊕ ι)))
 
 omit [Fintype ι] [Fintype lam] [DecidableEq lam] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqStdLg (N K : ℕ) : DecidableEq (StdLg ι N K) :=
   inferInstanceAs (DecidableEq (StdPrepLoc (ι ⊕ ι) N K ⊕ (ι ⊕ ι ⊕ ι) ⊕ ι))
 

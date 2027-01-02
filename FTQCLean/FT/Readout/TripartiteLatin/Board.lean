@@ -19,7 +19,6 @@ open Finset Function Symp.Checks.TripartiteLatin
 open Symp.Checks.PairedLatin (Piece Trio ends sides ends_eq board free outer)
 open Symp.Checks.PairedLatin.Piece
 
-set_option synthInstance.maxSize 512
 
 namespace PauliReadout.TripartiteLatin
 

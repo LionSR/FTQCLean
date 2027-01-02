@@ -140,7 +140,6 @@ theorem isSyndromeDecoder_decoder :
 
 /-! ### The code as a member of the Hamming family -/
 
-set_option maxRecDepth 100000 in
 /-- The columns of the parity-check matrix represent the five lines of the plane over
 `GF4`. -/
 theorem isHammingMatrix_checkMatrix : checkMatrix.IsHammingMatrix where

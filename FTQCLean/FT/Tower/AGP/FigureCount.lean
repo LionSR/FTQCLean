@@ -186,11 +186,9 @@ theorem lists_listFig : Lists sigO listFig := by
     obtain ⟨z, -, rfl⟩ := List.mem_map.mp h
     cases hyi
 
-set_option maxRecDepth 100000 in
 theorem single_listFig : single listFig = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- **The count of the paper, in the kernel**: 35235 pairs of locations of the rectangle of
 Figure 13 pass the test for a malignant pair. -/
 theorem cnt_listFig : cnt listFig 0 = 35235 := by decide +kernel

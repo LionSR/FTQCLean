@@ -105,7 +105,6 @@ theorem not_distGE_9_of_card_22 (S : StabCode ι) (hn : Fintype.card ι = 22)
   refine not_distGE_of_shadowLP_le S hr wB wS ?_ ?_ ?_ ?_ ?_ <;>
     rw [hn] <;> decide
 
-set_option maxRecDepth 100000 in
 /-- No `[[23, k, 10]]` stabilizer code with `k ≥ 1`, by an exact shadow certificate. -/
 theorem not_distGE_10_of_card_23 (S : StabCode ι) (hn : Fintype.card ι = 23)
     (hk : 1 ≤ S.numLogical) : ¬ S.DistGE 10 := by

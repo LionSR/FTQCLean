@@ -19,7 +19,6 @@ namespace FTQCLean.Tower.Hamming.Q15
 
 open Reflect _root_.FTQCLean.Tower.Hamming.Gadgets
 
-set_option maxRecDepth 100000 in
 /-- **The test of the segment `[126, 189)`.** -/
 theorem plusSeg3 :
     segOK plusFs goodP (prepPlus 4) 126 189 gPlus126 (plusFs.map Prod.fst) = true := by

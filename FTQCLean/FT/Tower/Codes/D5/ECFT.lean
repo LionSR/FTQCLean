@@ -62,7 +62,6 @@ set_option maxRecDepth 4000 in
 /-- The faults of an accepted ancilla `|0̄⟩`. -/
 theorem ancZ_faults (φ : Φ0) : ancZ.faults φ = zeroFrag.nFaults φ.val.val := rfl
 
-set_option maxRecDepth 4000 in
 /-- The output of an accepted ancilla `|0̄⟩`. -/
 theorem ancZ_out (φ : Φ0) :
     ancZ.out φ = blockFrame (restrictInl (zeroFrag.outFrame 0 φ.val.val)) 0 := rfl

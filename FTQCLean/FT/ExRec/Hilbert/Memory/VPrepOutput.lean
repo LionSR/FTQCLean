@@ -199,7 +199,6 @@ end Block
 
 section Raw
 
-set_option synthInstance.maxSize 256
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {Eb : Type}
 

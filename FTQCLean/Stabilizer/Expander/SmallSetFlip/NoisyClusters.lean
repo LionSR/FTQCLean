@@ -80,7 +80,72 @@ theorem card_exists_ne_zero_le (H : Matrix ρ ι F2) {Δ : ℕ}
   have := Finset.sum_le_card_nsmul A (fun q ↦ #{i | H i q ≠ 0}) Δ fun q _ ↦ hcol q
   simpa [mul_comm] using this
 
-set_option linter.longDeclaration false in
+private theorem clean_component_syndrome_eq_zero [DecidableEq ι] (H : Matrix ρ ι F2)
+    (𝓕 : Finset (ι → F2)) {c W d : ℕ}
+    (hrob : ∀ ε : ι → F2, hammingNorm ε ≤ W → H *ᵥ ε ≠ 0 →
+      ∃ F ∈ 𝓕, F ≠ 0 ∧ hammingNorm F + c * hammingNorm (H *ᵥ (ε + F)) ≤
+        c * hammingNorm (H *ᵥ ε))
+    (hdW : d ≤ W + 1) (Ψ : Finset ρ) (D : ρ → F2) (hD : ∀ i, D i ≠ 0 → i ∈ Ψ)
+    (r : ι → F2) (K : Finset ι) (hKd : K.card < d)
+    (hlocK : ∀ (i : ρ) (q : ι), q ∈ K → H i q ≠ 0 →
+      (H *ᵥ r) i = (H *ᵥ F2.restrict K r) i)
+    (hstop : ∀ F ∈ 𝓕, hammingNorm (H *ᵥ r + D) ≤ hammingNorm (H *ᵥ r + D + H *ᵥ F))
+    (hcl : ¬ ∃ i ∈ Ψ, ∃ q' ∈ K, H i q' ≠ 0) :
+    H *ᵥ F2.restrict K r = 0 := by
+  classical
+  set rK := F2.restrict K r
+  by_contra hrK0
+  have hwK : hammingNorm rK ≤ W := by
+    have h1 : hammingNorm rK ≤ K.card := hammingNorm_restrict_le_card K r
+    omega
+  obtain ⟨F, hF, hF0, hFc⟩ := hrob rK hwK hrK0
+  have hpos := hammingNorm_pos_iff.2 hF0
+  have hltK : hammingNorm (H *ᵥ rK + H *ᵥ F) < hammingNorm (H *ᵥ rK) := by
+    rw [← mulVec_add]
+    by_contra hn'
+    replace hn' := not_lt.1 hn'
+    have := Nat.mul_le_mul_left c hn'
+    omega
+  have hab : ∀ j, (H *ᵥ rK) j ≠ 0 → (H *ᵥ r + D - H *ᵥ rK) j = 0 := by
+    intro j hj
+    obtain ⟨q', hq'K, hjq'⟩ := near_of_mulVec_ne_zero H (K := K)
+      (fun q' hq' ↦ by
+        by_contra hn
+        exact hq' (ite_eq_right_of_eq_false _ _ (eq_false hn))) j hj
+    have hDj : D j = 0 := by
+      by_contra hDj
+      exact hcl ⟨j, hD j hDj, q', hq'K, hjq'⟩
+    rw [Pi.sub_apply, Pi.add_apply, hlocK j q' hq'K hjq', hDj, add_zero, sub_self]
+  have key := hammingNorm_add_add_le (H *ᵥ rK) (H *ᵥ r + D - H *ᵥ rK) (H *ᵥ F) hab
+  rw [add_sub_cancel] at key
+  have := hstop F hF
+  omega
+
+omit [Fintype ι] in
+private theorem eq_sum_restrict_componentOf [DecidableEq ι] (G : SimpleGraph ι)
+    (U : Finset ι) (r : ι → F2) (hrU : ∀ q, r q ≠ 0 → q ∈ U) :
+    r = ∑ K ∈ U.image (G.componentOf U), F2.restrict K r := by
+  classical
+  funext q
+  rw [Finset.sum_apply]
+  by_cases hqU : q ∈ U
+  · rw [sum_eq_single (G.componentOf U q)]
+    · simp only [F2.restrict]
+      rw [ite_eq_left_of_eq_true _ _ (eq_true (SimpleGraph.self_mem_componentOf hqU))]
+    · intro K hK hne
+      obtain ⟨q₀, -, rfl⟩ := mem_image.1 hK
+      simp only [F2.restrict]
+      refine ite_eq_right_of_eq_false _ _ (eq_false fun hq ↦ hne ?_)
+      exact (SimpleGraph.componentOf_eq_of_mem hq).symm
+    · intro h
+      exact absurd (mem_image_of_mem _ hqU) h
+  · have hr0 : r q = 0 := by
+      by_contra h
+      exact hqU (hrU q h)
+    rw [hr0]
+    refine (sum_eq_zero fun K _ ↦ ?_).symm
+    simp only [F2.restrict, hr0, ite_self]
+
 /-- **The small-set-flip decoder on a sparse error with a noisy syndrome** (Fawzi–Grospellier–
 Leverrier, arXiv:1808.03821, §4, Theorem 2 with syndrome errors, deterministic part;
 Breuckmann–Eberhardt, arXiv:2103.06309v2, §5, L724). Under the hypotheses of
@@ -224,59 +289,12 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
   rw [hσf] at hstop
   -- a component on which no check of `Ψ` acts carries a residual of zero syndrome
   have hclean : ∀ q₀ ∈ U, (¬ ∃ i ∈ Ψ, ∃ q' ∈ G.componentOf U q₀, H i q' ≠ 0) →
-      H *ᵥ F2.restrict (G.componentOf U q₀) r = 0 := by
-    intro q₀ hq₀ hcl
-    set K := G.componentOf U q₀ with hK
-    set rK := F2.restrict K r
-    by_contra hrK0
-    have hwK : hammingNorm rK ≤ W := by
-      have h1 : hammingNorm rK ≤ K.card := hammingNorm_restrict_le_card K r
-      have h2 : K.card < d := (hsmall q₀ hq₀).2
-      omega
-    obtain ⟨F, hF, hF0, hFc⟩ := hrob rK hwK hrK0
-    have hpos := hammingNorm_pos_iff.2 hF0
-    have hltK : hammingNorm (H *ᵥ rK + H *ᵥ F) < hammingNorm (H *ᵥ rK) := by
-      rw [← mulVec_add]
-      by_contra hn'
-      replace hn' := not_lt.1 hn'
-      have := Nat.mul_le_mul_left c hn'
-      omega
-    have hab : ∀ j, (H *ᵥ rK) j ≠ 0 → (H *ᵥ r + D - H *ᵥ rK) j = 0 := by
-      intro j hj
-      obtain ⟨q', hq'K, hjq'⟩ := near_of_mulVec_ne_zero H (K := K)
-        (fun q' hq' ↦ by
-          by_contra hn
-          exact hq' (ite_eq_right_of_eq_false _ _ (eq_false hn))) j hj
-      have hDj : D j = 0 := by
-        by_contra hDj
-        exact hcl ⟨j, hD j hDj, q', hq'K, hjq'⟩
-      rw [Pi.sub_apply, Pi.add_apply, hloc r hrU j q' hq'K hjq', hDj, add_zero, sub_self]
-    have key := hammingNorm_add_add_le (H *ᵥ rK) (H *ᵥ r + D - H *ᵥ rK) (H *ᵥ F) hab
-    rw [add_sub_cancel] at key
-    have := hstop F hF
-    omega
+      H *ᵥ F2.restrict (G.componentOf U q₀) r = 0 := fun q₀ hq₀ hcl ↦
+    clean_component_syndrome_eq_zero H 𝓕 hrob hdW Ψ D hD r (G.componentOf U q₀)
+      (hsmall q₀ hq₀).2 (hloc r hrU) hstop hcl
   -- the residual is the sum of its restrictions to the components
   set 𝓚 := U.image (G.componentOf U) with h𝓚
-  have hsum : r = ∑ K ∈ 𝓚, F2.restrict K r := by
-    funext q
-    rw [Finset.sum_apply]
-    by_cases hqU : q ∈ U
-    · rw [sum_eq_single (G.componentOf U q)]
-      · simp only [F2.restrict]
-        rw [ite_eq_left_of_eq_true _ _ (eq_true (SimpleGraph.self_mem_componentOf hqU))]
-      · intro K hK hne
-        obtain ⟨q₀, -, rfl⟩ := mem_image.1 hK
-        simp only [F2.restrict]
-        refine ite_eq_right_of_eq_false _ _ (eq_false fun hq ↦ hne ?_)
-        exact (SimpleGraph.componentOf_eq_of_mem hq).symm
-      · intro h
-        exact absurd (mem_image_of_mem _ hqU) h
-    · have hr0 : r q = 0 := by
-        by_contra h
-        exact hqU (hrU q h)
-      rw [hr0]
-      refine (sum_eq_zero fun K _ ↦ ?_).symm
-      simp only [F2.restrict, hr0, ite_self]
+  have hsum : r = ∑ K ∈ 𝓚, F2.restrict K r := eq_sum_restrict_componentOf G U r hrU
   set P : Finset ι → Prop := fun K ↦ ∃ i ∈ Ψ, ∃ q' ∈ K, H i q' ≠ 0 with hP
   refine ⟨∑ K ∈ 𝓚.filter (fun K ↦ ¬ P K), F2.restrict K r, ?_, ?_⟩
   · refine Submodule.sum_mem S fun K hK ↦ ?_

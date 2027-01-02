@@ -482,7 +482,6 @@ theorem slide_blank (x : Data n m) : slide x (blank n m r) = encode r x := by
   have he : delta (fun _ => false) x = x := by funext i; simp [delta, flip]
   simpa only [blank, he] using (slide_encode (r := r) (fun _ => false) x)
 
-set_option maxHeartbeats 480000 in
 -- Unfold the decoder and both dependent singleton Kraus indices at this physical leaf.
 theorem phase_op (hm : 0 < m) (i : Port n m) (a : Address m r) (z : State n m r) :
     (transmit hm (physicalZ i a)).op (z, (), ()) =

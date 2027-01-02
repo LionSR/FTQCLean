@@ -4,78 +4,29 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.Semisimple
+import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.Blocks
 
 /-!
-# Distance inequality `d_Z ≤ d_X`, logical dimension, and metacheck exactness for tricycle codes
+# `d_Z ≤ d_X`, logical dimension and metachecks for tricycle codes
 
-Menon et al., *Magic tricycles*, arXiv:2508.10714v2, Theorem `thm::dzdx`, asserts that every
-tricycle code satisfies `d_Z ≤ d_X`. The source's proof rests on a distributivity lemma over
-`𝔽₂[N]` that fails in general for even-order intersection subgroups `N` (already for
-`N = ℤ₂ × ℤ₂`, `Tricycle.Counterexample.not_ker_inf_sup_eq` in
-`Stabilizer/GroupAlgebra/Tricycle/Distributivity.lean`), but holds over every semisimple group
-algebra `K[N]` via Maschke averaging (`Stabilizer/GroupAlgebra/Tricycle/Semisimple.lean`).
-
-This module establishes Theorem `thm::dzdx` (`d_Z ≤ d_X`), an exact logical-dimension formula, and
-an exact Koszul / metacheck homology decomposition for **every** abelian group tricycle code
-`Tricycle.groupCode a b c` whose symbols `a, b, c ∈ 𝔽₂[G]` are von Neumann regular
-(`∃ q, a * q * a = a`)—in particular, unconditionally for **every** finite abelian group `G` of
-odd order (`Odd (Fintype.card G)`), with no extra hypothesis on `a, b, c`.
-
-## Method (von Neumann regular Koszul decomposition)
-
-For any finite abelian group `G` of odd order, Maschke averaging
-(`Tricycle.exists_proj_addMonoidAlgebra`) makes `R = 𝔽₂[G]` von Neumann regular: every `r ∈ R`
-admits a generalized inverse `q ∈ R` with `r * q * r = r`
-(`Tricycle.exists_isVNRegular_addMonoidAlgebra_of_odd`). Setting `e_a = q_a a`, `e_b = q_b b`,
-`e_c = q_c c` and `p₀ = (1 + e_a)(1 + e_b)(1 + e_c)` yields a canonical idempotent `p₀` with
-`p₀ a = p₀ b = p₀ c = 0` whose range is `ker A ∩ ker B ∩ ker C`, giving exact direct-sum
-decompositions of the Koszul complex `R →(H_Xᵀ) R³ →(H_Z) R³ →(H_meta) R`:
-
-* `ker H_Z = im H_Xᵀ ⊕ (ker A ∩ ker B ∩ ker C)³` (`Tricycle.koszul_ker_hZ_decomp`), whence
-  `k = 3 · dim(ker A ∩ ker B ∩ ker C)` (`Tricycle.numLogical_groupCode_of_odd`), the tricycle
-  analogue of Bravyi et al. Lemma 1 (`k = 2 · dim(ker A ∩ ker B)` for 2BGA codes).
-* `ker H_meta = im H_Z ⊕ (ker A ∩ ker B ∩ ker C)³` (`Tricycle.koszul_ker_hMeta_decomp`), whence
-  `dim(ker H_meta) = dim(im H_Z) + k` (`Tricycle.finrank_ker_hMeta_of_odd`), and exact metacheck
-  completeness `ker H_meta = im H_Z` whenever `k = 0`.
-* From any nontrivial `X`-logical `x = (x₀, x₁, x₂) ∈ ker H_Z \ im H_Xᵀ`, the antipode-reversed
-  two-block vectors `z₀ = (0, x₂*, x₁*)`, `z₁ = (x₂*, 0, x₀*)`, `z₂ = (x₁*, x₀*, 0)` all lie in
-  `ker H_X` and satisfy `wt(z_j) = wt(x) - wt(x_j) ≤ wt(x)`. Since `p₀ x ≠ 0`, at least one block
-  satisfies `p₀ x_i ≠ 0`, and for **both** `j ≠ i` the vector `z_j` lies outside `im H_Zᵀ`
-  (`Tricycle.exists_two_zLogical_of_xLogical_of_odd`). Therefore `d_Z ≤ d_X`
-  (`Tricycle.zDistance_le_xDistance_of_odd`), `d = d_Z`
-  (`Tricycle.distance_toStabCode_eq_zDistance_of_odd`), and any minimum-weight `X`-logical with
-  nonzero support in all three blocks forces the strict inequality `d_Z < d_X`
-  (`Tricycle.zDistance_lt_hammingNorm_of_fullSupport_of_odd`).
-
-Finally, `Tricycle.Counterexample.nonsemisimple_xLogical_all_zOfX_trivial` shows that over the
-non-semisimple group algebra `𝔽₂[ℤ₂ × ℤ₂]` (with `a = 1 + g`, `b = 1 + h`, `c = ab`), the
-nontrivial `X`-logical `x = (a, b, 0)` maps to **trivial** `Z`-stabilizers under all three maps
-`z₀, z₁, z₂`, demonstrating sharply why semisimplicity / von Neumann regularity is essential for
-this direct reduction.
+Menon et al., *Magic tricycles*, arXiv:2508.10714v2, Thm. `thm::dzdx`, asserts `d_Z ≤ d_X`. Its
+proof uses a distributivity lemma over `𝔽₂[N]` which fails for some `N` of even order
+(`Stabilizer/GroupAlgebra/Tricycle/Distributivity.lean`). This file proves the theorem for symbols
+`a, b, c` that are von Neumann regular (`a * q * a = a`), hence for every abelian group of odd
+order.
 
 ## Main statements
 
-* `Tricycle.IsVNRegular`, `Tricycle.exists_isVNRegular_addMonoidAlgebra`,
-  `Tricycle.exists_isVNRegular_addMonoidAlgebra_of_odd`,
-  `Tricycle.exists_isVNRegular_addMonoidAlgebra_charTwo`.
-* `Tricycle.koszul_ker_hZ_decomp`, `Tricycle.koszul_ker_hMeta_decomp`: Koszul complex
-  decompositions over any characteristic-2 commutative ring for von Neumann regular `a, b, c`.
-* `Tricycle.exists_two_zLogical_of_xLogical_of_vnRegular`,
-  `Tricycle.exists_two_zLogical_of_xLogical_of_odd`: every nontrivial `X`-logical induces at least
-  two nontrivial `Z`-logicals of weight `wt(x) - wt(x_j) ≤ wt(x)`.
-* `Tricycle.zDistance_le_xDistance_of_vnRegular`, `Tricycle.zDistance_le_xDistance_of_odd`:
-  Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for von Neumann regular symbols and for every
-  finite abelian group of odd order.
-* `Tricycle.distance_toStabCode_eq_zDistance_of_vnRegular`,
-  `Tricycle.distance_toStabCode_eq_zDistance_of_odd`: `d = d_Z`.
-* `Tricycle.zDistance_lt_hammingNorm_of_fullSupport_of_odd`: strict inequality when an `X`-logical
-  meets all three blocks.
-* `Tricycle.numLogical_groupCode_of_vnRegular`, `Tricycle.numLogical_groupCode_of_odd`: exact
-  dimension formula `k = 3 · finrank (ker A ∩ ker B ∩ ker C)`.
-* `Tricycle.ker_hMeta_eq_range_hZ_sup_commonKer_of_odd`, `Tricycle.finrank_ker_hMeta_of_odd`:
-  exact metacheck decomposition and homology count `dim(ker H_meta) = dim(im H_Z) + k`.
-* `Tricycle.Counterexample.nonsemisimple_xLogical_all_zOfX_trivial`: obstruction over
-  `𝔽₂[ℤ₂ × ℤ₂]`.
+* `Tricycle.koszul_ker_hZ_decomp`, `Tricycle.koszul_ker_hMeta_decomp`: decompositions of the
+  Koszul complex.
+* `Tricycle.exists_two_zLogical_of_xLogical_of_odd`: a nontrivial `X`-logical induces two
+  nontrivial `Z`-logicals of no larger weight.
+* `Tricycle.zDistance_le_xDistance_of_odd`, `Tricycle.distance_toStabCode_eq_zDistance_of_odd`:
+  `d_Z ≤ d_X` and `d = d_Z`.
+* `Tricycle.numLogical_groupCode_of_odd`: `k = 3 · dim (ker A ∩ ker B ∩ ker C)`.
+* `Tricycle.finrank_ker_hMeta_of_odd`: `dim (ker H_meta) = dim (im H_Z) + k`.
+* `Tricycle.Counterexample.nonsemisimple_xLogical_all_zOfX_trivial`: over `𝔽₂[ℤ₂ × ℤ₂]` all
+  three induced `Z`-operators of an `X`-logical can be stabilizers.
 -/
 
 open Finset Matrix Module
@@ -89,7 +40,7 @@ generalized inverse `q`. -/
 def IsVNRegular {R : Type*} [Mul R] (a : R) : Prop :=
   ∃ q : R, a * q * a = a
 
-/-- **Von Neumann regularity of semisimple group algebras**: for any field `K` and finite abelian
+/-- Von Neumann regularity of semisimple group algebras: for any field `K` and finite abelian
 group `G` with `(Fintype.card G : K) ≠ 0`, every element of `K[G]` is von Neumann regular, via
 Maschke averaging (`Tricycle.exists_proj_addMonoidAlgebra`). -/
 theorem exists_isVNRegular_addMonoidAlgebra {K G : Type*} [Field K] [AddCommGroup G] [Fintype G]
@@ -146,43 +97,19 @@ section KoszulAlgebra
 
 variable {R : Type*} [CommRing R]
 
-private theorem add_self_of_two_eq_zero (h2 : (2 : R) = 0) (r : R) : r + r = 0 := by
-  rw [← two_mul, h2, zero_mul]
-
-private theorem eq_of_add_eq_zero_of_two_eq_zero (h2 : (2 : R) = 0) {r s : R} (h : r + s = 0) :
-    r = s := by
-  calc
-    r = r + (s + s) := by rw [add_self_of_two_eq_zero h2, add_zero]
-    _ = (r + s) + s := by ring
-    _ = s := by rw [h, zero_add]
-
 private theorem mul_one_add_idem (h2 : (2 : R) = 0) {a q : R} (ha : a * q * a = a) :
     a * (1 + q * a) = 0 := by
-  calc
-    a * (1 + q * a) = a + a * q * a := by ring
-    _ = a + a := by rw [ha]
-    _ = 0 := add_self_of_two_eq_zero h2 a
+  grind
 
 private theorem partition_of_unity_charTwo (h2 : (2 : R) = 0) (ea eb ec : R) :
     ea + (1 + ea) * eb + (1 + ea) * (1 + eb) * ec + (1 + ea) * (1 + eb) * (1 + ec) = 1 := by
   have h1 : ec + (1 + ec) = 1 := by
-    calc
-      ec + (1 + ec) = (ec + ec) + 1 := by ring
-      _ = 1 := by rw [add_self_of_two_eq_zero h2, zero_add]
+    grind
   have h2' : eb + (1 + eb) = 1 := by
-    calc
-      eb + (1 + eb) = (eb + eb) + 1 := by ring
-      _ = 1 := by rw [add_self_of_two_eq_zero h2, zero_add]
+    grind
   have h3 : ea + (1 + ea) = 1 := by
-    calc
-      ea + (1 + ea) = (ea + ea) + 1 := by ring
-      _ = 1 := by rw [add_self_of_two_eq_zero h2, zero_add]
-  calc
-    ea + (1 + ea) * eb + (1 + ea) * (1 + eb) * ec + (1 + ea) * (1 + eb) * (1 + ec)
-        = ea + (1 + ea) * eb + (1 + ea) * (1 + eb) * (ec + (1 + ec)) := by ring
-    _ = ea + (1 + ea) * (eb + (1 + eb)) := by rw [h1]; ring
-    _ = ea + (1 + ea) := by rw [h2', mul_one]
-    _ = 1 := h3
+    grind
+  grind
 
 /-- The common-annihilator idempotent `p₀ = (1 + q_a a)(1 + q_b b)(1 + q_c c)` annihilates
 `a, b, c` and fixes exactly the common annihilator `{r | a r = 0 ∧ b r = 0 ∧ c r = 0}`. -/
@@ -196,17 +123,11 @@ theorem commonIdem_spec (h2 : (2 : R) = 0) {a b c qa qb qc : R}
   have hrb : b * (1 + qb * b) = 0 := mul_one_add_idem h2 hb
   have hrc : c * (1 + qc * c) = 0 := mul_one_add_idem h2 hc
   have hpa : p₀ * a = 0 := by
-    calc
-      p₀ * a = a * (1 + qa * a) * ((1 + qb * b) * (1 + qc * c)) := by dsimp [p₀]; ring
-      _ = 0 := by rw [hra, zero_mul]
+    grind
   have hpb : p₀ * b = 0 := by
-    calc
-      p₀ * b = b * (1 + qb * b) * ((1 + qa * a) * (1 + qc * c)) := by dsimp [p₀]; ring
-      _ = 0 := by rw [hrb, zero_mul]
+    grind
   have hpc : p₀ * c = 0 := by
-    calc
-      p₀ * c = c * (1 + qc * c) * ((1 + qa * a) * (1 + qb * b)) := by dsimp [p₀]; ring
-      _ = 0 := by rw [hrc, zero_mul]
+    grind
   refine ⟨hpa, hpb, hpc, fun r => ⟨fun hr => ?_, fun ⟨har, hbr, hcr⟩ => ?_⟩⟩
   · refine ⟨?_, ?_, ?_⟩
     · rw [← hr, ← mul_assoc, mul_comm a p₀, hpa, zero_mul]
@@ -218,7 +139,7 @@ theorem commonIdem_spec (h2 : (2 : R) = 0) {a b c qa qb qc : R}
       _ = r + qa * (a * r) := by rw [hbr, mul_zero, add_zero]; ring
       _ = r := by rw [har, mul_zero, add_zero]
 
-/-- **Koszul `H₁` decomposition for von Neumann regular triples in characteristic 2**:
+/-- Koszul `H₁` decomposition for von Neumann regular triples in characteristic 2:
 every `(x₀, x₁, x₂) ∈ ker H_Z` decomposes as `(a u, b u, c u) + (p₀ x₀, p₀ x₁, p₀ x₂)`. -/
 theorem koszul_ker_hZ_decomp (h2 : (2 : R) = 0) {a b c qa qb qc x₀ x₁ x₂ : R}
     (ha : a * qa * a = a) (hb : b * qb * b = b)
@@ -237,41 +158,17 @@ theorem koszul_ker_hZ_decomp (h2 : (2 : R) = 0) {a b c qa qb qc x₀ x₁ x₂ :
   have hbx0 : b * x₀ = a * x₁ := eq_of_add_eq_zero_of_two_eq_zero h2 h2'
   have hpart := partition_of_unity_charTwo h2 ea eb ec
   have hau : a * u = ea * x₀ := by
-    calc
-      a * u = (qa * a) * x₀ + (a * (1 + ea)) * (qb * x₁) +
-          (a * (1 + ea)) * ((1 + eb) * qc * x₂) := by dsimp [u, ea]; ring
-      _ = ea * x₀ := by rw [hra, zero_mul, zero_mul, add_zero, add_zero]
+    grind
   have hp2_x0 : (1 + ea) * eb * x₀ = 0 := by
-    calc
-      (1 + ea) * eb * x₀ = (1 + ea) * qb * (b * x₀) := by dsimp [eb]; ring
-      _ = (1 + ea) * qb * (a * x₁) := by rw [hbx0]
-      _ = (a * (1 + ea)) * (qb * x₁) := by ring
-      _ = 0 := by rw [hra, zero_mul]
+    grind
   have hp3_x0 : (1 + ea) * (1 + eb) * ec * x₀ = 0 := by
-    calc
-      (1 + ea) * (1 + eb) * ec * x₀ = (1 + ea) * (1 + eb) * qc * (c * x₀) := by dsimp [ec]; ring
-      _ = (1 + ea) * (1 + eb) * qc * (a * x₂) := by rw [hcx0]
-      _ = (a * (1 + ea)) * ((1 + eb) * qc * x₂) := by ring
-      _ = 0 := by rw [hra, zero_mul]
+    grind
   have hbu : b * u = ea * x₁ + (1 + ea) * eb * x₁ := by
-    calc
-      b * u = qa * (b * x₀) + (1 + ea) * (qb * b) * x₁ +
-          (1 + ea) * (b * (1 + eb)) * (qc * x₂) := by dsimp [u]; ring
-      _ = qa * (a * x₁) + (1 + ea) * eb * x₁ := by rw [hbx0, hrb, mul_zero, zero_mul, add_zero]
-      _ = ea * x₁ + (1 + ea) * eb * x₁ := by dsimp [ea]; ring
+    grind
   have hp3_x1 : (1 + ea) * (1 + eb) * ec * x₁ = 0 := by
-    calc
-      (1 + ea) * (1 + eb) * ec * x₁ = (1 + ea) * (1 + eb) * qc * (c * x₁) := by dsimp [ec]; ring
-      _ = (1 + ea) * (1 + eb) * qc * (b * x₂) := by rw [hcx1]
-      _ = (1 + ea) * (b * (1 + eb)) * (qc * x₂) := by ring
-      _ = 0 := by rw [hrb, mul_zero, zero_mul]
+    grind
   have hcu : c * u = ea * x₂ + (1 + ea) * eb * x₂ + (1 + ea) * (1 + eb) * ec * x₂ := by
-    calc
-      c * u = qa * (c * x₀) + (1 + ea) * qb * (c * x₁) +
-          (1 + ea) * (1 + eb) * (qc * c) * x₂ := by dsimp [u]; ring
-      _ = qa * (a * x₂) + (1 + ea) * qb * (b * x₂) +
-          (1 + ea) * (1 + eb) * ec * x₂ := by rw [hcx0, hcx1]
-      _ = ea * x₂ + (1 + ea) * eb * x₂ + (1 + ea) * (1 + eb) * ec * x₂ := by dsimp [ea, eb]; ring
+    grind
   refine ⟨?_, ?_, ?_⟩
   · calc
       x₀ = (ea + (1 + ea) * eb + (1 + ea) * (1 + eb) * ec + p₀) * x₀ := by rw [hpart, one_mul]
@@ -286,7 +183,7 @@ theorem koszul_ker_hZ_decomp (h2 : (2 : R) = 0) {a b c qa qb qc x₀ x₁ x₂ :
       _ = (ea * x₂ + (1 + ea) * eb * x₂ + (1 + ea) * (1 + eb) * ec * x₂) + p₀ * x₂ := by ring
       _ = c * u + p₀ * x₂ := by rw [hcu]
 
-/-- **Koszul `H₂` (metacheck) decomposition for von Neumann regular triples in characteristic 2**:
+/-- Koszul `H₂` (metacheck) decomposition for von Neumann regular triples in characteristic 2:
 every `(s₀, s₁, s₂) ∈ ker H_meta` (`b s₀ + a s₁ + c s₂ = 0`) decomposes as
 `H_Z (e₀, e₁, e₂) + (p₀ s₀, p₀ s₁, p₀ s₂)`. -/
 theorem koszul_ker_hMeta_decomp (h2 : (2 : R) = 0) {a b c qa qb qc s₀ s₁ s₂ : R}
@@ -307,48 +204,19 @@ theorem koszul_ker_hMeta_decomp (h2 : (2 : R) = 0) {a b c qa qb qc s₀ s₁ s�
   have hrb : b * (1 + eb) = 0 := mul_one_add_idem h2 hb
   have hpart := partition_of_unity_charTwo h2 ea eb ec
   have hcs2_add : c * s₂ + (b * s₀ + a * s₁) = 0 := by
-    calc
-      c * s₂ + (b * s₀ + a * s₁) = b * s₀ + a * s₁ + c * s₂ := by ring
-      _ = 0 := hm
+    grind
   have hcs2 : c * s₂ = b * s₀ + a * s₁ := eq_of_add_eq_zero_of_two_eq_zero h2 hcs2_add
   have hcs2_bs0_add : (c * s₂ + b * s₀) + a * s₁ = 0 := by
-    calc
-      (c * s₂ + b * s₀) + a * s₁ = b * s₀ + a * s₁ + c * s₂ := by ring
-      _ = 0 := hm
+    grind
   have hcs2_bs0 : c * s₂ + b * s₀ = a * s₁ := eq_of_add_eq_zero_of_two_eq_zero h2 hcs2_bs0_add
   have h0 : c * e₀ + a * e₂ = ea * s₀ + (1 + ea) * eb * s₀ + (1 + ea) * (1 + eb) * ec * s₀ := by
-    calc
-      c * e₀ + a * e₂
-          = (1 + ea) * qb * (c * s₂) + (1 + ea) * (1 + eb) * (qc * c) * s₀ +
-            (qa * a) * s₀ + (a * (1 + ea)) * (qb * s₁) := by dsimp [e₀, e₂]; ring
-      _ = (1 + ea) * qb * (b * s₀ + a * s₁) + (1 + ea) * (1 + eb) * ec * s₀ + ea * s₀ := by
-        rw [hcs2, hra, zero_mul, add_zero]
-      _ = (1 + ea) * (qb * b) * s₀ + (a * (1 + ea)) * (qb * s₁) +
-          (1 + ea) * (1 + eb) * ec * s₀ + ea * s₀ := by ring
-      _ = ea * s₀ + (1 + ea) * eb * s₀ + (1 + ea) * (1 + eb) * ec * s₀ := by
-        rw [hra, zero_mul, add_zero]; dsimp [eb]; ring
+    grind
   have h1 : c * e₁ + b * e₂ = ea * s₁ + (1 + ea) * eb * s₁ + (1 + ea) * (1 + eb) * ec * s₁ := by
-    calc
-      c * e₁ + b * e₂
-          = qa * (c * s₂ + b * s₀) + (1 + ea) * (qb * b) * s₁ +
-            (1 + ea) * (1 + eb) * (qc * c) * s₁ := by dsimp [e₁, e₂]; ring
-      _ = qa * (a * s₁) + (1 + ea) * eb * s₁ + (1 + ea) * (1 + eb) * ec * s₁ := by
-        rw [hcs2_bs0]
-      _ = ea * s₁ + (1 + ea) * eb * s₁ + (1 + ea) * (1 + eb) * ec * s₁ := by dsimp [ea]; ring
+    grind
   have hp3_s2 : (1 + ea) * (1 + eb) * ec * s₂ = 0 := by
-    calc
-      (1 + ea) * (1 + eb) * ec * s₂ = (1 + ea) * (1 + eb) * qc * (c * s₂) := by dsimp [ec]; ring
-      _ = (1 + ea) * (1 + eb) * qc * (b * s₀ + a * s₁) := by rw [hcs2]
-      _ = (1 + ea) * (b * (1 + eb)) * (qc * s₀) +
-          (a * (1 + ea)) * ((1 + eb) * qc * s₁) := by ring
-      _ = 0 := by rw [hrb, hra, mul_zero, zero_mul, zero_mul, add_zero]
+    grind
   have h2'' : b * e₀ + a * e₁ = ea * s₂ + (1 + ea) * eb * s₂ := by
-    calc
-      b * e₀ + a * e₁
-          = (1 + ea) * (qb * b) * s₂ + (1 + ea) * (b * (1 + eb)) * (qc * s₀) +
-            (qa * a) * s₂ + (a * (1 + ea)) * ((1 + eb) * qc * s₁) := by dsimp [e₀, e₁]; ring
-      _ = ea * s₂ + (1 + ea) * eb * s₂ := by
-        rw [hrb, hra, mul_zero, zero_mul, zero_mul, add_zero, add_zero]; dsimp [ea, eb]; ring
+    grind
   refine ⟨?_, ?_, ?_⟩
   · calc
       s₀ = (ea + (1 + ea) * eb + (1 + ea) * (1 + eb) * ec + p₀) * s₀ := by rw [hpart, one_mul]
@@ -365,265 +233,13 @@ theorem koszul_ker_hMeta_decomp (h2 : (2 : R) = 0) {a b c qa qb qc s₀ s₁ s�
 
 end KoszulAlgebra
 
-/-! ### Part 3: Group-algebra dictionary, antipode, and induced `Z`-candidates -/
-
-section BlockBasic
-
-variable {G : Type*}
-
-/-- Extract sector `j : Fin 3` from a vector on `Fin 3 × G`. -/
-def blk (x : Fin 3 × G → F2) (j : Fin 3) : G → F2 := fun g => x (j, g)
-
-/-- Assemble three block vectors on `G` into a vector on `Fin 3 × G`. -/
-def ofBlks (v₀ v₁ v₂ : G → F2) : Fin 3 × G → F2 := fun ⟨j, g⟩ =>
-  match j with
-  | ⟨0, _⟩ => v₀ g
-  | ⟨1, _⟩ => v₁ g
-  | ⟨2, _⟩ => v₂ g
-
-@[simp] theorem blk_ofBlks_zero (v₀ v₁ v₂ : G → F2) : blk (ofBlks v₀ v₁ v₂) 0 = v₀ := rfl
-@[simp] theorem blk_ofBlks_one (v₀ v₁ v₂ : G → F2) : blk (ofBlks v₀ v₁ v₂) 1 = v₁ := rfl
-@[simp] theorem blk_ofBlks_two (v₀ v₁ v₂ : G → F2) : blk (ofBlks v₀ v₁ v₂) 2 = v₂ := rfl
-
-theorem eq_ofBlks (x : Fin 3 × G → F2) : x = ofBlks (blk x 0) (blk x 1) (blk x 2) := by
-  funext ⟨j, g⟩
-  fin_cases j <;> rfl
-
-end BlockBasic
-
-section GroupBasic
-
-variable {G : Type*} [AddCommGroup G]
-
-/-- Characteristic 2 of `AddMonoidAlgebra F2 G`. -/
-theorem two_eq_zero_addMonoidAlgebra : (2 : AddMonoidAlgebra F2 G) = 0 := by
-  have h11 : (2 : AddMonoidAlgebra F2 G) = 1 + 1 := one_add_one_eq_two.symm
-  rw [h11]
-  ext g
-  simp [F2.add_self]
-
-/-- The antipode involution `rev v g = v (-g)` on `G → F2`. -/
-def rev (v : G → F2) : G → F2 := fun g => v (-g)
-
-@[simp] theorem rev_apply (v : G → F2) (g : G) : rev v g = v (-g) := rfl
-
-@[simp] theorem rev_rev (v : G → F2) : rev (rev v) = v := by
-  funext g; simp [rev]
-
-@[simp] theorem rev_zero : rev (0 : G → F2) = 0 := rfl
-
-theorem rev_add (u v : G → F2) : rev (u + v) = rev u + rev v := rfl
-
-/-- The three antipode-reversed two-block `Z`-logical candidates induced by `x = (x₀, x₁, x₂)`:
-* `zOfX x 0 = (0, rev x₂, rev x₁)`,
-* `zOfX x 1 = (rev x₂, 0, rev x₀)`,
-* `zOfX x 2 = (rev x₁, rev x₀, 0)`. -/
-def zOfX (x : Fin 3 × G → F2) : Fin 3 → (Fin 3 × G → F2)
-  | ⟨0, _⟩ => ofBlks 0 (rev (blk x 2)) (rev (blk x 1))
-  | ⟨1, _⟩ => ofBlks (rev (blk x 2)) 0 (rev (blk x 0))
-  | ⟨2, _⟩ => ofBlks (rev (blk x 1)) (rev (blk x 0)) 0
-
-end GroupBasic
-
-section FiniteMatrixHelpers
-
-variable {G : Type*} [Fintype G]
-
-/-- Linear equivalence identifying `G → F2` with the group algebra `AddMonoidAlgebra F2 G`. -/
-noncomputable def toAlg : (G → F2) ≃ₗ[F2] AddMonoidAlgebra F2 G where
-  toFun v := ∑ g : G, AddMonoidAlgebra.single g (v g)
-  map_add' u v := by
-    simp only [Pi.add_apply, AddMonoidAlgebra.single_add, Finset.sum_add_distrib]
-  map_smul' c v := by
-    simp only [Pi.smul_apply, RingHom.id_apply, ← AddMonoidAlgebra.smul_single, Finset.smul_sum]
-  invFun r g := r.coeff g
-  left_inv v := by
-    classical
-    funext g
-    simp [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  right_inv r := by
-    have h1 := AddMonoidAlgebra.sum_coeff_single r
-    rw [Finsupp.sum_fintype _ _ (fun _ => by simp)] at h1
-    exact h1
-
-@[simp] theorem coeff_toAlg (v : G → F2) (g : G) : (toAlg v).coeff g = v g := by
-  classical
-  simp [toAlg, AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-
-@[simp] theorem toAlg_symm_apply (r : AddMonoidAlgebra F2 G) (g : G) :
-    toAlg.symm r g = r.coeff g :=
-  rfl
-
-/-- Total Hamming weight of a three-block vector is the sum of its three block weights. -/
-theorem hammingNorm_eq_sum_blk (x : Fin 3 × G → F2) :
-    hammingNorm x = hammingNorm (blk x 0) + hammingNorm (blk x 1) + hammingNorm (blk x 2) := by
-  simp only [hammingNorm]
-  rw [Finset.card_filter, Finset.card_filter, Finset.card_filter, Finset.card_filter,
-    Fintype.sum_prod_type, Fin.sum_univ_three]
-  rfl
-
-/-- Componentwise expansion of `hZ *ᵥ x = 0`. -/
-theorem hZ_mulVec_eq_zero_iff (A B C : Matrix G G F2) (x : Fin 3 × G → F2) :
-    hZ A B C *ᵥ x = 0 ↔
-      C *ᵥ blk x 0 + A *ᵥ blk x 2 = 0 ∧
-      C *ᵥ blk x 1 + B *ᵥ blk x 2 = 0 ∧
-      B *ᵥ blk x 0 + A *ᵥ blk x 1 = 0 := by
-  have hrow : ∀ r : Fin 3, ∀ g : G, (hZ A B C *ᵥ x) (r, g) =
-      match r with
-      | ⟨0, _⟩ => (C *ᵥ blk x 0 + A *ᵥ blk x 2) g
-      | ⟨1, _⟩ => (C *ᵥ blk x 1 + B *ᵥ blk x 2) g
-      | ⟨2, _⟩ => (B *ᵥ blk x 0 + A *ᵥ blk x 1) g := by
-    intro r g
-    simp only [Matrix.mulVec, dotProduct, hZ, Matrix.of_apply, Fintype.sum_prod_type,
-      Fin.sum_univ_three, Pi.add_apply, blk]
-    fin_cases r <;> simp [zBlock]
-  constructor
-  · intro h
-    refine ⟨funext fun g => ?_, funext fun g => ?_, funext fun g => ?_⟩
-    · simpa [hrow 0 g] using congrFun h (0, g)
-    · simpa [hrow 1 g] using congrFun h (1, g)
-    · simpa [hrow 2 g] using congrFun h (2, g)
-  · rintro ⟨h0, h1, h2⟩
-    funext ⟨r, g⟩
-    rw [hrow r g]
-    fin_cases r
-    · exact congrFun h0 g
-    · exact congrFun h1 g
-    · exact congrFun h2 g
-
-/-- Componentwise expansion of `hX *ᵥ z = 0`. -/
-theorem hX_mulVec_eq_zero_iff (A B C : Matrix G G F2) (z : Fin 3 × G → F2) :
-    hX A B C *ᵥ z = 0 ↔ Aᵀ *ᵥ blk z 0 + Bᵀ *ᵥ blk z 1 + Cᵀ *ᵥ blk z 2 = 0 := by
-  have hrow : ∀ g : G, (hX A B C *ᵥ z) g =
-      (Aᵀ *ᵥ blk z 0 + Bᵀ *ᵥ blk z 1 + Cᵀ *ᵥ blk z 2) g := by
-    intro g
-    simp [Matrix.mulVec, dotProduct, hX, xBlock, Fintype.sum_prod_type, Fin.sum_univ_three, blk]
-  constructor
-  · intro h; funext g; rw [← hrow g]; exact congrFun h g
-  · intro h; funext g; rw [hrow g]; exact congrFun h g
-
-/-- Componentwise expansion of `hMeta *ᵥ s = 0`. -/
-theorem hMeta_mulVec_eq_zero_iff (A B C : Matrix G G F2) (s : Fin 3 × G → F2) :
-    hMeta A B C *ᵥ s = 0 ↔ B *ᵥ blk s 0 + A *ᵥ blk s 1 + C *ᵥ blk s 2 = 0 := by
-  have hrow : ∀ g : G, (hMeta A B C *ᵥ s) g =
-      (B *ᵥ blk s 0 + A *ᵥ blk s 1 + C *ᵥ blk s 2) g := by
-    intro g
-    simp [Matrix.mulVec, dotProduct, hMeta, metaBlock, Fintype.sum_prod_type, Fin.sum_univ_three,
-      blk]
-  constructor
-  · intro h; funext g; rw [← hrow g]; exact congrFun h g
-  · intro h; funext g; rw [hrow g]; exact congrFun h g
-
-/-- Componentwise characterization of `x ∈ LinearCode.ofGenerator (hX A B C)`. -/
-theorem mem_ofGenerator_hX_iff (A B C : Matrix G G F2) (x : Fin 3 × G → F2) :
-    x ∈ LinearCode.ofGenerator (hX A B C) ↔
-      ∃ u : G → F2, blk x 0 = A *ᵥ u ∧ blk x 1 = B *ᵥ u ∧ blk x 2 = C *ᵥ u := by
-  rw [LinearCode.mem_ofGenerator]
-  constructor
-  · rintro ⟨u, hu⟩
-    refine ⟨u, ?_, ?_, ?_⟩
-    · funext g
-      have hg := congrFun hu (0, g)
-      simpa [blk, Matrix.vecMul, Matrix.mulVec, dotProduct, hX, xBlock, mul_comm] using hg.symm
-    · funext g
-      have hg := congrFun hu (1, g)
-      simpa [blk, Matrix.vecMul, Matrix.mulVec, dotProduct, hX, xBlock, mul_comm] using hg.symm
-    · funext g
-      have hg := congrFun hu (2, g)
-      simpa [blk, Matrix.vecMul, Matrix.mulVec, dotProduct, hX, xBlock, mul_comm] using hg.symm
-  · rintro ⟨u, h0, h1, h2⟩
-    refine ⟨u, funext fun ⟨j, g⟩ => ?_⟩
-    fin_cases j
-    · simpa [blk, Matrix.vecMul, Matrix.mulVec, dotProduct, hX, xBlock, mul_comm] using
-        (congrFun h0 g).symm
-    · simpa [blk, Matrix.vecMul, Matrix.mulVec, dotProduct, hX, xBlock, mul_comm] using
-        (congrFun h1 g).symm
-    · simpa [blk, Matrix.vecMul, Matrix.mulVec, dotProduct, hX, xBlock, mul_comm] using
-        (congrFun h2 g).symm
-
-/-- Componentwise characterization of `z ∈ LinearCode.ofGenerator (hZ A B C)`. -/
-theorem mem_ofGenerator_hZ_iff (A B C : Matrix G G F2) (z : Fin 3 × G → F2) :
-    z ∈ LinearCode.ofGenerator (hZ A B C) ↔
-      ∃ u v w : G → F2,
-        blk z 0 = Cᵀ *ᵥ u + Bᵀ *ᵥ w ∧
-        blk z 1 = Cᵀ *ᵥ v + Aᵀ *ᵥ w ∧
-        blk z 2 = Aᵀ *ᵥ u + Bᵀ *ᵥ v := by
-  rw [LinearCode.mem_ofGenerator]
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨blk y 0, blk y 1, blk y 2, ?_, ?_, ?_⟩
-    · funext g
-      have hg := congrFun hy (0, g)
-      simp only [Matrix.vecMul, dotProduct, hZ, Matrix.of_apply, Fintype.sum_prod_type,
-        Fin.sum_univ_three, zBlock] at hg
-      simpa [blk, Matrix.mulVec, dotProduct, mul_comm] using hg.symm
-    · funext g
-      have hg := congrFun hy (1, g)
-      simp only [Matrix.vecMul, dotProduct, hZ, Matrix.of_apply, Fintype.sum_prod_type,
-        Fin.sum_univ_three, zBlock] at hg
-      simpa [blk, Matrix.mulVec, dotProduct, mul_comm] using hg.symm
-    · funext g
-      have hg := congrFun hy (2, g)
-      simp only [Matrix.vecMul, dotProduct, hZ, Matrix.of_apply, Fintype.sum_prod_type,
-        Fin.sum_univ_three, zBlock] at hg
-      simpa [blk, Matrix.mulVec, dotProduct, mul_comm] using hg.symm
-  · rintro ⟨u, v, w, h0, h1, h2⟩
-    refine ⟨ofBlks u v w, funext fun ⟨j, g⟩ => ?_⟩
-    simp only [Matrix.vecMul, dotProduct, hZ, Matrix.of_apply, Fintype.sum_prod_type,
-      Fin.sum_univ_three]
-    fin_cases j
-    · simpa [zBlock, ofBlks, blk, Matrix.mulVec, dotProduct, mul_comm] using (congrFun h0 g).symm
-    · simpa [zBlock, ofBlks, blk, Matrix.mulVec, dotProduct, mul_comm] using (congrFun h1 g).symm
-    · simpa [zBlock, ofBlks, blk, Matrix.mulVec, dotProduct, mul_comm] using (congrFun h2 g).symm
-
-end FiniteMatrixHelpers
+/-! ### Part 3: Induced `Z`-candidates -/
 
 section GroupDictionary
 
 variable {G : Type*} [AddCommGroup G] [Fintype G]
 
-/-- Group-circulant matrix-vector multiplication corresponds to multiplication in `𝔽₂[G]`. -/
-theorem toAlg_circMatrix_mulVec (a v : G → F2) :
-    toAlg (circMatrix a *ᵥ v) = toAlg a * toAlg v := by
-  classical
-  ext g
-  rw [coeff_toAlg]
-  change (∑ h : G, a (g - h) * v h) =
-    ((∑ x : G, AddMonoidAlgebra.single x (a x)) *
-      (∑ y : G, AddMonoidAlgebra.single y (v y))).coeff g
-  rw [Finset.sum_mul]
-  simp_rw [Finset.mul_sum, AddMonoidAlgebra.single_mul_single]
-  have hpush : (∑ x : G, ∑ y : G, AddMonoidAlgebra.single (x + y) (a x * v y)).coeff g =
-      ∑ x : G, ∑ y : G, if x + y = g then a x * v y else 0 := by
-    simp [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  rw [hpush, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun h _ => ?_
-  have hcond : ∀ x : G, (x + h = g) ↔ (x = g - h) := fun x => eq_sub_iff_add_eq.symm
-  simp_rw [hcond]
-  simp
-
-/-- The antipode preserves Hamming weight. -/
-theorem hammingNorm_rev (v : G → F2) : hammingNorm (rev v) = hammingNorm v :=
-  hammingNorm_comp_equiv (Equiv.neg G) v
-
-/-- Transpose of a circulant matrix intertwines with the antipode:
-`(circMatrix a)ᵀ *ᵥ rev v = rev (circMatrix a *ᵥ v)`. -/
-theorem circMatrix_transpose_mulVec_rev (a v : G → F2) :
-    (circMatrix a)ᵀ *ᵥ rev v = rev (circMatrix a *ᵥ v) := by
-  funext g
-  simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, circMatrix_apply, rev_apply]
-  rw [← Equiv.sum_comp (Equiv.neg G)]
-  refine Finset.sum_congr rfl fun h _ => ?_
-  simp [sub_eq_add_neg, add_comm]
-
-/-- Dual form of `circMatrix_transpose_mulVec_rev`:
-`rev ((circMatrix a)ᵀ *ᵥ v) = circMatrix a *ᵥ rev v`. -/
-theorem rev_circMatrix_transpose_mulVec (a v : G → F2) :
-    rev ((circMatrix a)ᵀ *ᵥ v) = circMatrix a *ᵥ rev v := by
-  have h := congrArg rev (circMatrix_transpose_mulVec_rev a (rev v))
-  simpa using h
-
-/-- Exact Hamming weight of each candidate: `wt(zOfX x j) + wt(blk x j) = wt(x)`. -/
+/-- Hamming weight of each candidate: `wt(zOfX x j) + wt(blk x j) = wt(x)`. -/
 theorem hammingNorm_zOfX_add (x : Fin 3 × G → F2) (j : Fin 3) :
     hammingNorm (zOfX x j) + hammingNorm (blk x j) = hammingNorm x := by
   fin_cases j
@@ -707,7 +323,7 @@ section WithDecidableEq
 
 variable [DecidableEq G]
 
-/-- **Two-out-of-three `Z`-logical induction** for von Neumann regular abelian tricycle codes:
+/-- Two-out-of-three `Z`-logical induction for von Neumann regular abelian tricycle codes:
 every nontrivial `X`-logical `x` induces at least two distinct sectors `j₁ ≠ j₂` whose
 antipode-reversed two-block vectors `zOfX x j` are nontrivial `Z`-logicals of weight
 `wt(x) - wt(blk x j) ≤ wt(x)`. -/
@@ -777,8 +393,8 @@ theorem exists_two_zLogical_of_xLogical_of_odd (hG : Odd (Fintype.card G)) (a b 
     (exists_isVNRegular_addMonoidAlgebra_of_odd hG (toAlg b))
     (exists_isVNRegular_addMonoidAlgebra_of_odd hG (toAlg c)) hx hnot
 
-/-- **Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for von Neumann regular abelian tricycle
-codes** (arXiv:2508.10714v2): if `a, b, c ∈ 𝔽₂[G]` are von Neumann regular, then
+/-- Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for von Neumann regular abelian tricycle
+codes (arXiv:2508.10714v2): if `a, b, c ∈ 𝔽₂[G]` are von Neumann regular, then
 `d_Z ≤ d_X`. -/
 theorem zDistance_le_xDistance_of_vnRegular {a b c : G → F2}
     (ha : IsVNRegular (toAlg a)) (hb : IsVNRegular (toAlg b)) (hc : IsVNRegular (toAlg c)) :
@@ -792,7 +408,7 @@ theorem zDistance_le_xDistance_of_vnRegular {a b c : G → F2}
   have hle : hammingNorm (zOfX x j) ≤ hammingNorm x := by omega
   exact (CSSCode.zDistance_le hz hznot).trans (by exact_mod_cast hle)
 
-/-- **Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for every odd-order finite abelian group**
+/-- Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for every odd-order finite abelian group
 (arXiv:2508.10714v2): for any finite abelian group `G` with `Odd (Fintype.card G)` and any
 `a, b, c : G → F2`, the tricycle code `Tricycle.groupCode a b c` satisfies `d_Z ≤ d_X`. -/
 theorem zDistance_le_xDistance_of_odd (hG : Odd (Fintype.card G)) (a b c : G → F2) :
@@ -834,7 +450,7 @@ theorem zDistance_lt_hammingNorm_of_fullSupport_of_odd (hG : Odd (Fintype.card G
 
 end WithDecidableEq
 
-/-! ### Part 5: Exact logical dimension and metacheck homology decomposition -/
+/-! ### Part 5: Logical dimension and metacheck homology decomposition -/
 
 /-- The common kernel `ker A ∩ ker B ∩ ker C` of `A = circMatrix a`, `B = circMatrix b`,
 `C = circMatrix c`. -/
@@ -963,7 +579,7 @@ theorem ker_hZ_eq_C_X_sup_commonKer3_of_vnRegular [DecidableEq G] {a b c : G →
         rw [h2'', toAlg_circMatrix_mulVec, ← mul_assoc, hpc, zero_mul]
     exact congrFun hblk0 g
 
-/-- **Exact logical dimension of von Neumann regular abelian tricycle codes** (the tricycle
+/-- Logical dimension of von Neumann regular abelian tricycle codes (the tricycle
 analogue of Bravyi et al. Lemma 1):
 `k = 3 · dim(ker A ∩ ker B ∩ ker C)`. -/
 theorem numLogical_groupCode_of_vnRegular [DecidableEq G] {a b c : G → F2}
@@ -977,7 +593,7 @@ theorem numLogical_groupCode_of_vnRegular [DecidableEq G] {a b c : G → F2}
   have hnum := (groupCode a b c).numLogical_toStabCode_add
   omega
 
-/-- **Exact logical dimension of every odd-order abelian tricycle code**:
+/-- Logical dimension of every odd-order abelian tricycle code:
 `k = 3 · dim(ker A ∩ ker B ∩ ker C)`. -/
 theorem numLogical_groupCode_of_odd [DecidableEq G] (hG : Odd (Fintype.card G)) (a b c : G → F2) :
     (groupCode a b c).toStabCode.numLogical =
@@ -987,7 +603,7 @@ theorem numLogical_groupCode_of_odd [DecidableEq G] (hG : Odd (Fintype.card G)) 
     (exists_isVNRegular_addMonoidAlgebra_of_odd hG (toAlg b))
     (exists_isVNRegular_addMonoidAlgebra_of_odd hG (toAlg c))
 
-/-- **Exact metacheck decomposition** for von Neumann regular abelian tricycle codes:
+/-- Metacheck decomposition for von Neumann regular abelian tricycle codes:
 `ker H_meta = im H_Z ⊕ (ker A ∩ ker B ∩ ker C)³`. -/
 theorem ker_hMeta_eq_range_hZ_sup_commonKer_of_vnRegular {a b c : G → F2}
     (ha : IsVNRegular (toAlg a)) (hb : IsVNRegular (toAlg b)) (hc : IsVNRegular (toAlg c)) :
@@ -1100,7 +716,7 @@ theorem ker_hMeta_eq_range_hZ_sup_commonKer_of_vnRegular {a b c : G → F2}
           ← mul_assoc, ← mul_assoc, hpb, hpa, zero_mul, zero_mul, add_zero]
     exact congrFun hblk0 g
 
-/-- Exact metacheck decomposition for every odd-order finite abelian group `G`. -/
+/-- Metacheck decomposition for every odd-order finite abelian group `G`. -/
 theorem ker_hMeta_eq_range_hZ_sup_commonKer_of_odd (hG : Odd (Fintype.card G)) (a b c : G → F2) :
     let A := circMatrix a
     let B := circMatrix b
@@ -1113,7 +729,7 @@ theorem ker_hMeta_eq_range_hZ_sup_commonKer_of_odd (hG : Odd (Fintype.card G)) (
     (exists_isVNRegular_addMonoidAlgebra_of_odd hG (toAlg b))
     (exists_isVNRegular_addMonoidAlgebra_of_odd hG (toAlg c))
 
-/-- **Exact metacheck homology dimension** for every odd-order abelian tricycle code:
+/-- Metacheck homology dimension for every odd-order abelian tricycle code:
 `dim(ker H_meta) = dim(im H_Z) + k`. In particular, `ker H_meta = im H_Z` whenever `k = 0`. -/
 theorem finrank_ker_hMeta_of_odd [DecidableEq G] (hG : Odd (Fintype.card G)) (a b c : G → F2) :
     Module.finrank F2
@@ -1150,8 +766,8 @@ def cV4 : V4 → F2 := fun _ => 1
 /-- The Koszul `H₁` vector `x = (a, b, 0)` on `Fin 3 × (ℤ₂ × ℤ₂)`. -/
 def xV4 : Fin 3 × V4 → F2 := ofBlks aV4 bV4 0
 
-/-- **Sharpness of semisimplicity**: over `G = ℤ₂ × ℤ₂` with `a = 1 + g`, `b = 1 + h`, `c = ab`,
-the vector `x = (a, b, 0)` is a nontrivial `X`-logical (`x ∈ C_Z.dual`, `x ∉ C_X`), yet ALL
+/-- Sharpness of semisimplicity: over `G = ℤ₂ × ℤ₂` with `a = 1 + g`, `b = 1 + h`, `c = ab`,
+the vector `x = (a, b, 0)` is a nontrivial `X`-logical (`x ∈ C_Z.dual`, `x ∉ C_X`), yet all
 THREE induced two-block `Z`-candidates `zOfX x 0, zOfX x 1, zOfX x 2` are trivial `Z`-stabilizers
 (`∈ C_Z`). Thus the direct `zOfX` reduction genuinely requires semisimplicity / von Neumann
 regularity. -/

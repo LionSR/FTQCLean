@@ -477,7 +477,6 @@ theorem exists_eq_s2_s2_mul {x : ZOmega} (h1 : (x.a : ZMod 2) = 0) (h2 : (x.b : 
   rw [s2_mul_s2]
   ext <;> simp <;> omega
 
-set_option synthInstance.maxHeartbeats 400000 in
 -- the `Decidable` instance of a statement with eight quantifiers over `ZMod 2` is large
 set_option synthInstance.maxSize 100000 in
 /-- **The residue table.** If `|u|² + |v|² ≡ 0 (mod 2)` (the first two hypotheses, on the

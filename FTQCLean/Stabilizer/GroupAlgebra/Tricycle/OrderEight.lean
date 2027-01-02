@@ -6,68 +6,28 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.CharTwo
 
 /-!
-# Unconditional tricycle distance `d_Z ≤ d_X` on `ℤ₂^m`, `ℤ₂ × ℤ₄`, and all groups of order `≤ 11`
+# `d_Z ≤ d_X` for tricycle codes on abelian groups of order at most eleven
 
-This module advances Menon et al., *Magic tricycles*, arXiv:2508.10714v2, Theorem `thm::dzdx`
-(`d_Z ≤ d_X` and `d = d_Z`, see `docs/paper-gaps/menon25_tricycle_codes_scope.tex`) well into the
-non-principal-ideal regime (`|G[2]| > 2`), where both Menon et al.'s distributivity lemma and the
-direct `zOfX` map fail:
+Menon et al., *Magic tricycles*, arXiv:2508.10714v2, Thm. `thm::dzdx`; see
+`docs/paper-gaps/menon25_tricycle_codes_scope.tex`.
 
-1. **Universal 2-group socle & local-ring reduction (all finite abelian 2-groups `G`):**
-   * In `𝔽₂[G]` for any finite abelian 2-group `G`, the all-ones socle element `J = ∑_{g : G} δ_g`
-     lies in every nonzero principal ideal `(r)` (`Tricycle.socleAlg_mem_ideal_of_ne_zero`).
-   * A local-ring Nakayama argument shows that for any even-weight triple `(a, b, c)` over a
-     2-group with `a, b ∉ {0, J}`, if both `(a + ε_a J, 0, 0)` and `(0, b + ε_b J, 0)` lie in the
-     Koszul image `im H_Zᵀ*`, then `(a, b, c)` is already a principal triple
-     (`Tricycle.isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup`).
+## Main statements
 
-2. **Universal `d_Z ≤ |G| / 2` for every elementary abelian 2-group `ℤ₂^m` (`∀ g, g + g = 0`):**
-   * Every non-principal tricycle code on *any* elementary abelian 2-group `G` (`|G| = 2^m`)
-     satisfies `d_Z ≤ |G| / 2`
-     (`Tricycle.zDistance_le_half_card_of_elemTwoGroup_of_not_isPrincipalTriple`).
-   * Combined with the universal 2-group theorem `d_X ≤ 3 ⇒ d_Z ≤ d_X` from
-     `Stabilizer/GroupAlgebra/Tricycle/CharTwo.lean`, this proves unconditional `d_Z ≤ d_X` and
-     `d = d_Z` for every elementary abelian 2-group of order `≤ 8`—in particular `ℤ₂³` (`24` qubits,
-     the exact group where `k = 3 · dim(ker A ∩ ker B ∩ ker C)` fails!)
-     (`Tricycle.zDistance_le_xDistance_of_elemTwoGroup_of_card_le_eight`,
-     `Tricycle.zDistance_le_xDistance_z2Cube`, `Tricycle.distance_toStabCode_eq_zDistance_z2Cube`).
-
-3. **Unconditional `d_Z ≤ 4` and `d_Z ≤ d_X` on `ℤ₂ × ℤ₄` (`|G| = 8`):**
-   * Whenever `a ∈ I(ℤ₂ × ℤ₄)` has `a² ≠ 0`, quotienting via `π : 𝔽₂[ℤ₂ × ℤ₄] → 𝔽₂[ℤ₄]` (a
-     chain ring in which `π(a)` generates the maximal ideal and `π(a)³ ≠ 0`) proves that
-     `(rev(a³), 0, 0)` is an explicit weight-`4` `Z`-logical
-     (`Tricycle.not_mem_im_hZTranspose_cube_z2z4`, `Tricycle.hammingNorm_cube_z2z4`).
-   * When `a² = b² = c² = 0`, Part 1 gives `d_Z ≤ 4` directly; hence every non-principal tricycle
-     code on `ℤ₂ × ℤ₄` has `d_Z ≤ 4` (`Tricycle.zDistance_le_four_of_not_isPrincipalTriple_z2z4`),
-     yielding unconditional `d_Z ≤ d_X` and `d = d_Z` on `ℤ₂ × ℤ₄`
-     (`Tricycle.zDistance_le_xDistance_z2z4`, `Tricycle.distance_toStabCode_eq_zDistance_z2z4`).
-
-4. **Unconditional Theorem `thm::dzdx` for every finite abelian group of order `≤ 11`:**
-   * Classifying all finite abelian groups of order `≤ 11` (all have `|G[2]| ≤ 2` except
-     `ℤ₂ × ℤ₂`, `ℤ₂ × ℤ₄`, and `ℤ₂³`) proves `d_Z ≤ d_X` and `d = d_Z` unconditionally for every
-     finite abelian group `G` with `Fintype.card G ≤ 11`
-     (`Tricycle.zDistance_le_xDistance_of_card_le_eleven`,
-     `Tricycle.distance_toStabCode_eq_zDistance_of_card_le_eleven`).
+* `Tricycle.socleAlg_mem_ideal_of_ne_zero`: on a 2-group the all-ones element lies in every
+  nonzero principal ideal.
+* `Tricycle.isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup`: a principality criterion.
+* `Tricycle.zDistance_le_half_card_of_elemTwoGroup_of_not_isPrincipalTriple`: `d_Z ≤ |G| / 2`
+  on elementary abelian 2-groups.
+* `Tricycle.zDistance_le_four_of_not_isPrincipalTriple_z2z4`: `d_Z ≤ 4` on `ℤ₂ × ℤ₄`.
+* `Tricycle.zDistance_le_xDistance_of_card_le_eleven`,
+  `Tricycle.distance_toStabCode_eq_zDistance_of_card_le_eleven`: `d_Z ≤ d_X` and `d = d_Z`.
 -/
 
 open Finset Matrix Module
 
 namespace Tricycle
 
-private theorem f2_cases' : ∀ c : F2, c = 0 ∨ c = 1 := by decide
-
-private theorem add_self_alg {G : Type*} [AddCommGroup G] (r : AddMonoidAlgebra F2 G) :
-    r + r = 0 := by
-  rw [← two_mul, two_eq_zero_addMonoidAlgebra, zero_mul]
-
-private theorem eq_of_add_eq_zero_alg {G : Type*} [AddCommGroup G]
-    {r s : AddMonoidAlgebra F2 G} (h : r + s = 0) : r = s := by
-  calc
-    r = r + (s + s) := by rw [add_self_alg, add_zero]
-    _ = (r + s) + s := by ring
-    _ = s := by rw [h, zero_add]
-
-/-! ### Part 1: Universal 2-group socle & local-ring reduction -/
+/-! ### Part 1: 2-group socle & local-ring reduction -/
 
 section TwoGroupLocal
 
@@ -84,75 +44,40 @@ noncomputable def augAlg (r : AddMonoidAlgebra F2 G) : F2 := ∑ g : G, r.coeff 
 theorem coeff_socleAlg (g : G) : (socleAlg G).coeff g = 1 := by
   simp [socleAlg, coeff_toAlg]
 
-private theorem augAlg_zero : augAlg (0 : AddMonoidAlgebra F2 G) = 0 := by
-  simp [augAlg]
+theorem augAlg_eq_augHom (r : AddMonoidAlgebra F2 G) : augAlg r = augHom r :=
+  (augHom_apply r).symm
 
-private theorem augAlg_one : augAlg (1 : AddMonoidAlgebra F2 G) = 1 := by
-  classical
-  dsimp only [augAlg]
-  rw [AddMonoidAlgebra.one_def, Finset.sum_eq_single (0 : G)]
-  · rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same]
-  · intro g _ hg
-    rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hg]
-  · simp
+theorem augAlg_zero : augAlg (0 : AddMonoidAlgebra F2 G) = 0 := by simp [augAlg_eq_augHom]
 
-private theorem augAlg_add (r s : AddMonoidAlgebra F2 G) :
-    augAlg (r + s) = augAlg r + augAlg s := by
-  dsimp only [augAlg]
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun g _ => rfl
+theorem augAlg_one : augAlg (1 : AddMonoidAlgebra F2 G) = 1 := by simp [augAlg_eq_augHom]
 
-private theorem augAlg_mul (r s : AddMonoidAlgebra F2 G) :
-    augAlg (r * s) = augAlg r * augAlg s := by
-  have hmul := toAlg_circMatrix_mulVec (toAlg.symm r) (toAlg.symm s)
-  rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply] at hmul
-  dsimp only [augAlg]
-  have hcoeff : ∀ x : G, (r * s).coeff x = ∑ y : G, r.coeff (x - y) * s.coeff y := fun x => by
-    have hx := congrArg (fun u : AddMonoidAlgebra F2 G => u.coeff x) hmul.symm
-    rw [coeff_toAlg] at hx
-    simpa [Matrix.mulVec, dotProduct, circMatrix] using hx
-  simp_rw [hcoeff]
-  rw [Finset.sum_comm, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  rw [← Finset.sum_mul]
-  congr 1
-  let e : G ≃ G := Equiv.subRight y
-  exact Fintype.sum_equiv e (fun x => r.coeff (x - y)) (fun z => r.coeff z) (fun _ => rfl)
+theorem augAlg_single (g : G) (c : F2) : augAlg (AddMonoidAlgebra.single g c) = c := by
+  simp [augAlg_eq_augHom]
 
-private theorem augAlg_smul (c : F2) (r : AddMonoidAlgebra F2 G) :
-    augAlg (c • r) = c * augAlg r := by
-  rcases f2_cases' c with rfl | rfl
-  · simp [augAlg_zero]
-  · simp
+theorem augAlg_add (r s : AddMonoidAlgebra F2 G) : augAlg (r + s) = augAlg r + augAlg s := by
+  simp [augAlg_eq_augHom]
+
+theorem augAlg_mul (r s : AddMonoidAlgebra F2 G) : augAlg (r * s) = augAlg r * augAlg s := by
+  simp [augAlg_eq_augHom]
+
+theorem augAlg_smul (c : F2) (r : AddMonoidAlgebra F2 G) : augAlg (c • r) = c * augAlg r := by
+  simp [augAlg_eq_augHom]
+
+theorem augAlg_pow (r : AddMonoidAlgebra F2 G) (n : ℕ) : augAlg (r ^ n) = augAlg r ^ n := by
+  simp [augAlg_eq_augHom]
+
+theorem augAlg_sum {ι : Type*} (s : Finset ι) (f : ι → AddMonoidAlgebra F2 G) :
+    augAlg (∑ i ∈ s, f i) = ∑ i ∈ s, augAlg (f i) := by
+  simp [augAlg_eq_augHom]
 
 private theorem augAlg_oneAdd (s : G) : augAlg (oneAdd s) = 0 := by
-  classical
-  rw [oneAdd, augAlg_add, augAlg_one]
-  have hs : augAlg (AddMonoidAlgebra.single s (1 : F2)) = 1 := by
-    dsimp only [augAlg]
-    rw [Finset.sum_eq_single s]
-    · rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same]
-    · intro g _ hg
-      rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hg]
-    · simp
-  rw [hs, F2.add_self]
+  rw [oneAdd, augAlg_add, augAlg_one, augAlg_single, F2.add_self]
 
 private theorem socleAlg_mul (r : AddMonoidAlgebra F2 G) :
     socleAlg G * r = augAlg r • socleAlg G := by
-  have hcoeff : ∀ x : G, (socleAlg G * r).coeff x = augAlg r := fun x => by
-    have hmul := toAlg_circMatrix_mulVec (fun _ : G => (1 : F2)) (toAlg.symm r)
-    rw [LinearEquiv.apply_symm_apply] at hmul
-    have hx := congrArg (fun t : AddMonoidAlgebra F2 G => t.coeff x) hmul.symm
-    rw [coeff_toAlg] at hx
-    dsimp only [socleAlg]
-    rw [hx]
-    change ∑ y : G, circMatrix (fun _ : G => (1 : F2)) x y * r.coeff y = ∑ y : G, r.coeff y
-    refine Finset.sum_congr rfl fun y _ => ?_
-    simp [circMatrix]
   ext x
-  rw [hcoeff x]
-  change augAlg r = augAlg r * (socleAlg G).coeff x
-  rw [coeff_socleAlg, mul_one]
+  rw [mul_comm, coeff_mul_sub, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply]
+  simp [coeff_socleAlg, augAlg]
 
 /-- Right multiplication by `socleAlg G` scales `socleAlg G` by the augmentation. -/
 theorem mul_socleAlg (r : AddMonoidAlgebra F2 G) :
@@ -162,7 +87,7 @@ theorem mul_socleAlg (r : AddMonoidAlgebra F2 G) :
 private theorem augAlg_eq_zero_of_not_isUnit_twoGroup {e : ℕ}
     (hexp : ∀ g : G, (2 ^ e) • g = 0) {r : AddMonoidAlgebra F2 G}
     (hnotU : ¬ IsUnit r) : augAlg r = 0 := by
-  rcases f2_cases' (augAlg r) with h0 | h1
+  rcases F2.eq_zero_or_eq_one (augAlg r) with h0 | h1
   · exact h0
   · exfalso
     apply hnotU
@@ -194,7 +119,7 @@ theorem pow_two_pow_eq_zero_of_augAlg_eq_zero {e : ℕ}
   rw [hpow, hsum]
   simp
 
-/-- **Socle theorem for finite abelian 2-group algebras**: in `𝔽₂[G]` for any finite abelian
+/-- Socle theorem for finite abelian 2-group algebras: in `𝔽₂[G]` for any finite abelian
 2-group `G`, the all-ones element `socleAlg G` belongs to every nonzero principal ideal `(r)`. -/
 theorem socleAlg_mem_ideal_of_ne_zero {e : ℕ}
     (hexp : ∀ g : G, (2 ^ e) • g = 0) {r : AddMonoidAlgebra F2 G} (hr : r ≠ 0) :
@@ -221,10 +146,7 @@ theorem socleAlg_mem_ideal_of_ne_zero {e : ℕ}
           induction k with
           | zero => simp
           | succ k ih =>
-            calc
-              y = y * (oneAdd g * t) ^ k := ih
-              _ = (y * oneAdd g * t) * (oneAdd g * t) ^ k := by conv_lhs => rw [ht]
-              _ = y * (oneAdd g * t) ^ (k + 1) := by rw [pow_succ']; ring
+            grind
         have haug0 : augAlg (oneAdd g * t) = 0 := by
           rw [augAlg_mul, augAlg_oneAdd, zero_mul]
         have hpow0 := pow_two_pow_eq_zero_of_augAlg_eq_zero hexp haug0
@@ -259,13 +181,14 @@ theorem socleAlg_mem_ideal_of_ne_zero {e : ℕ}
     rw [oneAdd, mul_add, mul_one, mul_comm y] at h0
     change y.coeff g + (AddMonoidAlgebra.single g (1 : F2) * y).coeff g = 0 at h0
     rw [hcoeff_single g g, sub_self] at h0
-    rcases f2_cases' (y.coeff g) with hg | hg <;> rcases f2_cases' (y.coeff 0) with h0' | h0'
+    rcases F2.eq_zero_or_eq_one (y.coeff g) with hg | hg <;> rcases F2.eq_zero_or_eq_one (y.coeff 0)
+      with h0' | h0'
     · rw [hg, h0']
     · rw [hg, h0', zero_add] at h0; exact absurd h0 one_ne_zero
     · rw [hg, h0', add_zero] at h0; exact absurd h0 one_ne_zero
     · rw [hg, h0']
   have hc1 : y.coeff 0 = 1 := by
-    rcases f2_cases' (y.coeff 0) with h0 | h1
+    rcases F2.eq_zero_or_eq_one (y.coeff 0) with h0 | h1
     · exfalso; apply hy0; ext g; rw [hconst g, h0]; rfl
     · exact h1
   refine ⟨q, ?_⟩
@@ -319,7 +242,7 @@ theorem exists_two_ne_zero_ne_socle_of_not_isPrincipalTriple {e : ℕ}
     obtain ⟨g, b', c', a', u, v, w, h1, h2, h3, h4⟩ := htwo b c a hb hc
     exact hnotP ⟨g, a', b', c', w, u, v, h3, h1, h2, by rw [← h4]; ring⟩
 
-/-- **Universal 2-group local-ring Koszul criterion**: over any finite abelian 2-group `G`, if
+/-- 2-group local-ring Koszul criterion: over any finite abelian 2-group `G`, if
 `a, b ∉ {0, socleAlg G}` and both `(a + ε_a J, 0, 0)` and `(0, b + ε_b J, 0)` lie in the Koszul
 image `im H_Zᵀ*` for some `ε_a, ε_b ∈ F2`, then `(a, b, c)` is a principal triple. -/
 theorem isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup {e : ℕ}
@@ -336,7 +259,7 @@ theorem isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup {e : ℕ}
     IsPrincipalTriple a b c := by
   obtain ⟨u₀, v₀, w₀, hA0, hA1, _⟩ := hzA
   obtain ⟨u₁, v₁, w₁, _, hB1, _⟩ := hzB
-  rcases f2_cases' (augAlg w₀) with hw0 | hw1
+  rcases F2.eq_zero_or_eq_one (augAlg w₀) with hw0 | hw1
   · have haug_unit : augAlg (1 + w₀ * w₁) = 1 := by
       rw [augAlg_add, augAlg_one, augAlg_mul, hw0, zero_mul, add_zero]
     obtain ⟨t, ht⟩ := isUnit_iff_exists_inv.1 (isUnit_of_augAlg_eq_one_twoGroup hexp haug_unit)
@@ -345,12 +268,12 @@ theorem isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup {e : ℕ}
       rw [augAlg_mul, haug_unit, one_mul, augAlg_one] at h1
       exact h1
     have ha_eq : a = c * u₀ + b * w₀ + εa • socleAlg G := by
-      apply eq_of_add_eq_zero_alg
+      apply eq_of_add_eq_zero_addMonoidAlgebra
       calc
         a + (c * u₀ + b * w₀ + εa • socleAlg G)
             = (a + εa • socleAlg G) + (c * u₀ + b * w₀) := by ring
         _ = (c * u₀ + b * w₀) + (c * u₀ + b * w₀) := by rw [hA0]
-        _ = 0 := add_self_alg _
+        _ = 0 := add_self_addMonoidAlgebra _
     have hb_rel : b * (1 + w₀ * w₁) =
         c * (v₁ + u₀ * w₁) + (εb + εa * augAlg w₁) • socleAlg G := by
       have hJw1 : (εa • socleAlg G) * w₁ = (εa * augAlg w₁) • socleAlg G := by
@@ -362,19 +285,19 @@ theorem isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup {e : ℕ}
             rw [hB1, ha_eq]
           _ = c * (v₁ + u₀ * w₁) + b * (w₀ * w₁) + (εa • socleAlg G) * w₁ := by ring
           _ = c * (v₁ + u₀ * w₁) + b * (w₀ * w₁) + (εa * augAlg w₁) • socleAlg G := by rw [hJw1]
-      apply eq_of_add_eq_zero_alg
+      apply eq_of_add_eq_zero_addMonoidAlgebra
       calc
         b * (1 + w₀ * w₁) + (c * (v₁ + u₀ * w₁) + (εb + εa * augAlg w₁) • socleAlg G)
             = (b + εb • socleAlg G) +
                 (c * (v₁ + u₀ * w₁) + b * (w₀ * w₁) + (εa * augAlg w₁) • socleAlg G) := by
               rw [add_smul]; ring
-        _ = 0 := by rw [hsub, add_self_alg]
+        _ = 0 := by rw [hsub, add_self_addMonoidAlgebra]
     by_cases hc0 : c = 0
     · exfalso
       rw [hc0, zero_mul, zero_add] at hb_rel
       have hbt := congrArg (· * t) hb_rel
       rw [mul_assoc, ht, mul_one, smul_mul_assoc, socleAlg_mul, haug_t, one_smul] at hbt
-      rcases f2_cases' (εb + εa * augAlg w₁) with h0 | h1
+      rcases F2.eq_zero_or_eq_one (εb + εa * augAlg w₁) with h0 | h1
       · rw [h0, zero_smul] at hbt; exact hb0 hbt
       · rw [h1, one_smul] at hbt; exact hbJ hbt
     · obtain ⟨qc, hqc⟩ := socleAlg_mem_ideal_of_ne_zero hexp hc0
@@ -394,20 +317,17 @@ theorem isPrincipalTriple_of_two_mem_im_hZTranspose_twoGroup {e : ℕ}
             rw [← mul_smul_comm]; ring
       exact ⟨c, u₀ + b' * w₀ + εa • qc, b', 1, 0, 0, 1, ha_div, hb_div, by ring, by ring⟩
   · obtain ⟨wi, hwi⟩ := isUnit_iff_exists_inv.1 (isUnit_of_augAlg_eq_one_twoGroup hexp hw1)
-    have ha_w0 : a * w₀ = c * v₀ := (eq_of_add_eq_zero_alg hA1.symm).symm
+    have ha_w0 : a * w₀ = c * v₀ := (eq_of_add_eq_zero_addMonoidAlgebra hA1.symm).symm
     have ha_div : a = c * (v₀ * wi) := by
-      calc
-        a = a * (w₀ * wi) := by rw [hwi, mul_one]
-        _ = (a * w₀) * wi := by ring
-        _ = c * (v₀ * wi) := by rw [ha_w0]; ring
+      grind
     have hc0 : c ≠ 0 := fun hc => ha0 (by rw [ha_div, hc, zero_mul])
     obtain ⟨qc, hqc⟩ := socleAlg_mem_ideal_of_ne_zero hexp hc0
     have hb_w0 : b * w₀ = a + εa • socleAlg G + c * u₀ := by
-      apply eq_of_add_eq_zero_alg
+      apply eq_of_add_eq_zero_addMonoidAlgebra
       calc
         b * w₀ + (a + εa • socleAlg G + c * u₀)
             = (a + εa • socleAlg G) + (c * u₀ + b * w₀) := by ring
-        _ = 0 := by rw [hA0, add_self_alg]
+        _ = 0 := by rw [hA0, add_self_addMonoidAlgebra]
     have hb_div : b = c * ((v₀ * wi + εa • qc + u₀) * wi) := by
       calc
         b = b * (w₀ * wi) := by rw [hwi, mul_one]
@@ -431,14 +351,14 @@ private theorem hammingNorm_add_one (v : G → F2) :
       (Finset.univ.filter fun g : G => v g + 1 ≠ 0) := by
     rw [Finset.disjoint_filter]
     intro g _ h1 h2
-    rcases f2_cases' (v g) with h | h
+    rcases F2.eq_zero_or_eq_one (v g) with h | h
     · exact h1 h
     · rw [h, F2.add_self] at h2; exact h2 rfl
   have hunion : (Finset.univ.filter fun g : G => v g ≠ 0) ∪
       (Finset.univ.filter fun g : G => v g + 1 ≠ 0) = Finset.univ := by
     ext g
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    rcases f2_cases' (v g) with h | h
+    rcases F2.eq_zero_or_eq_one (v g) with h | h
     · right; rw [h, zero_add]; exact one_ne_zero
     · left; rw [h]; exact one_ne_zero
   dsimp only [hammingNorm]
@@ -619,13 +539,13 @@ theorem single_block_zLogical_of_sq_zero_twoGroup [DecidableEq G] {e : ℕ}
 
 end TwoGroupLocal
 
-/-! ### Part 2: Universal `d_Z ≤ |G| / 2` for elementary abelian 2-groups `ℤ₂^m` and `ℤ₂³` -/
+/-! ### Part 2: `d_Z ≤ |G| / 2` for elementary abelian 2-groups `ℤ₂^m` and `ℤ₂³` -/
 
 section ElemTwoGroup
 
 variable {G : Type*} [AddCommGroup G] [Fintype G]
 
-/-- **Universal half-order `Z`-distance bound for every elementary abelian 2-group `ℤ₂^m`**:
+/-- Half-order `Z`-distance bound for every elementary abelian 2-group `ℤ₂^m`:
 for *any* finite abelian group `G` of exponent `2` (`∀ g : G, g + g = 0`, any order `2^m`) and
 any non-principal triple `(a, b, c)` over `𝔽₂[G]`, `(groupCode a b c).zDistance ≤ |G| / 2`. -/
 theorem zDistance_le_half_card_of_elemTwoGroup_of_not_isPrincipalTriple [DecidableEq G]
@@ -663,8 +583,8 @@ theorem zDistance_le_half_card_of_elemTwoGroup_of_not_isPrincipalTriple [Decidab
   exact single_block_zLogical_of_sq_zero_twoGroup hexp hnotP
     (hsq_of_aug0 a haugA) (hsq_of_aug0 b haugB) (hsq_of_aug0 c haugC)
 
-/-- **Unconditional Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for every elementary abelian
-2-group of order `≤ 8`** (including `ℤ₂`, `ℤ₂ × ℤ₂`, and `ℤ₂³`). -/
+/-- Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for every elementary abelian
+2-group of order `≤ 8` (including `ℤ₂`, `ℤ₂ × ℤ₂`, and `ℤ₂³`). -/
 theorem zDistance_le_xDistance_of_elemTwoGroup_of_card_le_eight [DecidableEq G]
     (helem : ∀ g : G, g + g = 0) (hcard : Fintype.card G ≤ 8) (a b c : G → F2) :
     (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance := by
@@ -684,7 +604,7 @@ theorem zDistance_le_xDistance_of_elemTwoGroup_of_card_le_eight [DecidableEq G]
       have hhalf : (Fintype.card G / 2 : ℕ) ≤ 4 := by omega
       exact (hdz.trans (by exact_mod_cast hhalf)).trans h4le
 
-/-- **Unconditional `d_Z ≤ d_X` on `G = ℤ₂³` (`24` qubits)**—the exact group where
+/-- `d_Z ≤ d_X` on `G = ℤ₂³` (`24` qubits)—the exact group where
 `k = 3 · dim(ker A ∩ ker B ∩ ker C)` fails
 (`Tricycle.Counterexample.nonprincipal_numLogical_ne_three_mul_commonKer`). -/
 theorem zDistance_le_xDistance_z2Cube (a b c : ZMod 2 × ZMod 2 × ZMod 2 → F2) :
@@ -700,7 +620,7 @@ theorem distance_toStabCode_eq_zDistance_z2Cube (a b c : ZMod 2 × ZMod 2 × ZMo
 
 end ElemTwoGroup
 
-/-! ### Part 3: Unconditional `d_Z ≤ 4` and `d_Z ≤ d_X` on `G = ℤ₂ × ℤ₄` -/
+/-! ### Part 3: `d_Z ≤ 4` and `d_Z ≤ d_X` on `G = ℤ₂ × ℤ₄` -/
 
 section Z2Z4Code
 
@@ -805,14 +725,12 @@ private theorem zmod4_ideal_and_cube {r : AddMonoidAlgebra F2 (ZMod 4)}
   have hY4 : oneAdd (1 : ZMod 4) ^ 4 = 0 :=
     pow_two_pow_eq_zero_of_augAlg_eq_zero (e := 2) zmod4_exp (augAlg_oneAdd 1)
   have hr'_aug : augAlg r' = 1 := by
-    rcases f2_cases' (augAlg r') with h0 | h1
+    rcases F2.eq_zero_or_eq_one (augAlg r') with h0 | h1
     · exfalso
       obtain ⟨r'', hr''⟩ := exists_eq_oneAdd_mul_of_mul_cyclicNorm_eq_zero (1 : ZMod 4)
         (hmul_cy_zero r' h0)
       apply hr2
-      calc
-        r * r = (oneAdd (1 : ZMod 4) ^ 4) * (r'' * r'') := by rw [hr', hr'']; ring
-        _ = 0 := by rw [hY4, zero_mul]
+      grind
     · exact h1
   obtain ⟨ri, hri⟩ := isUnit_iff_exists_inv.1 (isUnit_of_augAlg_eq_one_twoGroup zmod4_exp hr'_aug)
   have hY3_ne : oneAdd (1 : ZMod 4) * oneAdd (1 : ZMod 4) * oneAdd (1 : ZMod 4) ≠ 0 := by
@@ -836,7 +754,7 @@ private theorem zmod4_ideal_and_cube {r : AddMonoidAlgebra F2 (ZMod 4)}
                   AddMonoidAlgebra.single (1 : ZMod 4) (1 : F2) := by ring
           _ = (1 : AddMonoidAlgebra F2 (ZMod 4)) +
                 AddMonoidAlgebra.single (2 : ZMod 4) (1 : F2) := by
-            rw [add_self_alg, add_zero, AddMonoidAlgebra.single_mul_single, mul_one]
+            rw [add_self_addMonoidAlgebra, add_zero, AddMonoidAlgebra.single_mul_single, mul_one]
             rfl
       rw [hsq, oneAdd, add_mul, mul_add, mul_add, one_mul, mul_one,
         AddMonoidAlgebra.single_mul_single, mul_one]
@@ -862,21 +780,12 @@ private theorem zmod4_ideal_and_cube {r : AddMonoidAlgebra F2 (ZMod 4)}
   constructor
   · intro hcube
     apply hY3_ne
-    calc
-      oneAdd (1 : ZMod 4) * oneAdd (1 : ZMod 4) * oneAdd (1 : ZMod 4)
-          = (oneAdd (1 : ZMod 4) * oneAdd (1 : ZMod 4) * oneAdd (1 : ZMod 4)) *
-              ((r' * ri) * (r' * ri) * (r' * ri)) := by rw [hri, mul_one, mul_one, mul_one]
-      _ = (r * r * r) * (ri * ri * ri) := by rw [hr']; ring
-      _ = 0 := by rw [hcube, zero_mul]
+    grind
   · intro s hs
     obtain ⟨s', hs'⟩ := exists_eq_oneAdd_mul_of_mul_cyclicNorm_eq_zero (1 : ZMod 4)
       (hmul_cy_zero s hs)
     refine ⟨ri * s', ?_⟩
-    calc
-      s = oneAdd (1 : ZMod 4) * s' := hs'
-      _ = oneAdd (1 : ZMod 4) * ((r' * ri) * s') := by rw [hri, one_mul]
-      _ = (oneAdd (1 : ZMod 4) * r') * (ri * s') := by ring
-      _ = r * (ri * s') := by rw [← hr']
+    grind
 
 private theorem z2z4_sq_eq (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
     (ha2 : toAlg a * toAlg a ≠ 0) :
@@ -897,11 +806,12 @@ private theorem z2z4_sq_eq (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
         calc
           (f x + ∑ g ∈ s, f g) ^ 2 = f x ^ 2 + (f x * ∑ g ∈ s, f g + f x * ∑ g ∈ s, f g) +
               (∑ g ∈ s, f g) ^ 2 := by ring
-          _ = f x ^ 2 + (∑ g ∈ s, f g) ^ 2 := by rw [add_self_alg, add_zero]
+          _ = f x ^ 2 + (∑ g ∈ s, f g) ^ 2 := by rw [add_self_addMonoidAlgebra, add_zero]
     rw [← sq, hto, hsum_sq]
     refine Finset.sum_congr rfl fun g _ => ?_
     rw [sq, AddMonoidAlgebra.single_mul_single, two_nsmul]
-    have hmul : a g * a g = a g := by rcases f2_cases' (a g) with h | h <;> rw [h] <;> rfl
+    have hmul : a g * a g = a g := by rcases F2.eq_zero_or_eq_one (a g) with h | h <;>
+      rw [h] <;> rfl
     rw [hmul]
   have hcoeff : ∀ x : Z2Z4, (toAlg a * toAlg a).coeff x =
       ∑ g : Z2Z4, (AddMonoidAlgebra.single (2 • g) (a g)).coeff x := fun x => by
@@ -929,12 +839,9 @@ private theorem z2z4_sq_eq (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
       exact h
     have hpair : (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) +
         (a (0, 1) + a (0, 3) + a (1, 1) + a (1, 3)) = 0 := by
-      calc
-        _ = a (0, 0) + a (0, 1) + a (0, 2) + a (0, 3) +
-            a (1, 0) + a (1, 1) + a (1, 2) + a (1, 3) := by ring
-        _ = 0 := hsum0
-    rcases f2_cases' (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) with h1 | h1 <;>
-      rcases f2_cases' (a (0, 1) + a (0, 3) + a (1, 1) + a (1, 3)) with h2 | h2
+      grind
+    rcases F2.eq_zero_or_eq_one (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) with h1 | h1 <;>
+      rcases F2.eq_zero_or_eq_one (a (0, 1) + a (0, 3) + a (1, 1) + a (1, 3)) with h2 | h2
     · rw [h1, h2]
     · rw [h1, h2, zero_add] at hpair; exact absurd hpair one_ne_zero
     · rw [h1, h2, add_zero] at hpair; exact absurd hpair one_ne_zero
@@ -977,7 +884,7 @@ private theorem z2z4_sq_eq (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
       · exact hx2
     rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hne]
   have hsum1 : a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2) = 1 := by
-    rcases f2_cases' (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) with h0 | h1
+    rcases F2.eq_zero_or_eq_one (a (0, 0) + a (0, 2) + a (1, 0) + a (1, 2)) with h0 | h1
     · exfalso; apply ha2; ext x
       by_cases hx0 : x = (0, 0)
       · subst hx0; rw [h00_val, h0]; rfl
@@ -1075,11 +982,7 @@ theorem hammingNorm_cube_z2z4 (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
       set p1 := a (0, 1) + a (1, 1)
       set p2 := a (0, 2) + a (1, 2)
       set p3 := a (0, 3) + a (1, 3)
-      calc
-        p0 * p0 + p3 * p1 + p2 * p2 + p1 * p3
-            = p0 * p0 + p2 * p2 + (p3 * p1 + p1 * p3) := by ring
-        _ = p0 + p2 + 0 := by rw [hf2_sq, hf2_sq, hf2_dbl]
-        _ = (a (0, 0) + a (0, 2)) + (a (1, 0) + a (1, 2)) := by simp only [p0, p2]; ring
+      grind
     have hrhs : ((1 : AddMonoidAlgebra F2 (ZMod 4)) +
         AddMonoidAlgebra.single (2 : ZMod 4) (1 : F2)).coeff 0 = 1 := by
       change (1 : AddMonoidAlgebra F2 (ZMod 4)).coeff 0 +
@@ -1096,12 +999,9 @@ theorem hammingNorm_cube_z2z4 (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
     rw [hsum8] at h0
     have hpair : ((a (0, 0) + a (0, 2)) + (a (1, 0) + a (1, 2))) +
         ((a (0, 1) + a (0, 3)) + (a (1, 1) + a (1, 3))) = 0 := by
-      calc
-        _ = a (0, 0) + a (0, 1) + a (0, 2) + a (0, 3) +
-            a (1, 0) + a (1, 1) + a (1, 2) + a (1, 3) := by ring
-        _ = 0 := h0
+      grind
     rw [h00_1] at hpair
-    rcases f2_cases' ((a (0, 1) + a (0, 3)) + (a (1, 1) + a (1, 3))) with h | h
+    rcases F2.eq_zero_or_eq_one ((a (0, 1) + a (0, 3)) + (a (1, 1) + a (1, 3))) with h | h
     · rw [h, add_zero] at hpair; exact absurd hpair one_ne_zero
     · exact h
   have hnorm_sum : ∀ v : Z2Z4 → F2, hammingNorm v =
@@ -1131,11 +1031,13 @@ theorem hammingNorm_cube_z2z4 (a : Z2Z4 → F2) (haug : augAlg (toAlg a) = 0)
   generalize a (1, 0) + a (1, 2) = p1 at h00_1 ⊢
   generalize a (0, 1) + a (0, 3) = q0 at h01_1 ⊢
   generalize a (1, 1) + a (1, 3) = q1 at h01_1 ⊢
-  rcases f2_cases' p0 with rfl | rfl <;> rcases f2_cases' p1 with rfl | rfl <;>
-    rcases f2_cases' q0 with rfl | rfl <;> rcases f2_cases' q1 with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one p0 with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one p1 with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one q0 with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one q1 with rfl | rfl <;>
     simp_all
 
-/-- **Chain-ring quotient obstruction on `ℤ₂ × ℤ₄`**: for any even-weight triple `(a, b, c)` over
+/-- Chain-ring quotient obstruction on `ℤ₂ × ℤ₄`: for any even-weight triple `(a, b, c)` over
 `𝔽₂[ℤ₂ × ℤ₄]` with `a² ≠ 0`, `(rev(a³), 0, 0)` is never in `im H_Zᵀ` (and therefore is a
 weight-`4` `Z`-logical). -/
 theorem not_mem_im_hZTranspose_cube_z2z4 {a b c : Z2Z4 → F2}
@@ -1188,21 +1090,12 @@ theorem not_mem_im_hZTranspose_cube_z2z4 {a b c : Z2Z4 → F2}
   have hp2 := congrArg projZ4 ha2'
   simp only [map_mul, map_add, map_zero] at hp0 hp1 hp2
   have hpw : projZ4 (toAlg a) * projZ4 (toAlg (rev w)) =
-      projZ4 (toAlg c) * projZ4 (toAlg (rev v)) := (eq_of_add_eq_zero_alg hp1.symm).symm
+      projZ4 (toAlg c) * projZ4 (toAlg (rev v)) :=
+        (eq_of_add_eq_zero_addMonoidAlgebra hp1.symm).symm
   have hpu : projZ4 (toAlg a) * projZ4 (toAlg (rev u)) =
-      projZ4 (toAlg b) * projZ4 (toAlg (rev v)) := eq_of_add_eq_zero_alg hp2.symm
+      projZ4 (toAlg b) * projZ4 (toAlg (rev v)) := eq_of_add_eq_zero_addMonoidAlgebra hp2.symm
   apply hcube_ne
-  calc
-    projZ4 (toAlg a) * projZ4 (toAlg a) * projZ4 (toAlg a)
-        = projZ4 (toAlg c) * projZ4 (toAlg (rev u)) +
-            projZ4 (toAlg b) * projZ4 (toAlg (rev w)) := hp0
-    _ = c₁ * (projZ4 (toAlg a) * projZ4 (toAlg (rev u))) +
-          b₁ * (projZ4 (toAlg a) * projZ4 (toAlg (rev w))) := by rw [hc₁, hb₁]; ring
-    _ = c₁ * (projZ4 (toAlg b) * projZ4 (toAlg (rev v))) +
-          b₁ * (projZ4 (toAlg c) * projZ4 (toAlg (rev v))) := by rw [hpu, hpw]
-    _ = (projZ4 (toAlg a) * b₁ * c₁ * projZ4 (toAlg (rev v))) +
-          (projZ4 (toAlg a) * b₁ * c₁ * projZ4 (toAlg (rev v))) := by rw [hb₁, hc₁]; ring
-    _ = 0 := add_self_alg _
+  grind [two_eq_zero_addMonoidAlgebra]
 
 /-- Every non-principal tricycle code on `ℤ₂ × ℤ₄` satisfies `d_Z ≤ 4`. -/
 theorem zDistance_le_four_of_not_isPrincipalTriple_z2z4 {a b c : Z2Z4 → F2}
@@ -1301,7 +1194,7 @@ theorem zDistance_le_four_of_not_isPrincipalTriple_z2z4 {a b c : Z2Z4 → F2}
         have hcard : Fintype.card Z2Z4 / 2 = 4 := by decide
         simpa [hcard] using hle
 
-/-- **Unconditional Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) on `G = ℤ₂ × ℤ₄` (`24` qubits)**.
+/-- Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) on `G = ℤ₂ × ℤ₄` (`24` qubits).
 -/
 theorem zDistance_le_xDistance_z2z4 (a b c : ZMod 2 × ZMod 4 → F2) :
     (groupCode a b c).zDistance ≤ (groupCode a b c).xDistance := by
@@ -1325,7 +1218,7 @@ theorem distance_toStabCode_eq_zDistance_z2z4 (a b c : ZMod 2 × ZMod 4 → F2) 
 
 end Z2Z4Code
 
-/-! ### Part 4: Unconditional `d_Z ≤ d_X` for every finite abelian group of order `≤ 11` -/
+/-! ### Part 4: `d_Z ≤ d_X` for every finite abelian group of order `≤ 11` -/
 
 section SmallOrderEleven
 
@@ -1389,22 +1282,13 @@ private noncomputable def addEquivZ2Z4OfOrderFour {G : Type*} [AddCommGroup G] [
       simp only [one_nsmul] at h1
       have h2h : (s + y) + (s + y) = 0 := by rw [h1, add_zero]
       have hyy : y + y = 0 := by
-        calc
-          y + y = (s + s) + (y + y) := by rw [hs2, zero_add]
-          _ = (s + y) + (s + y) := by abel
-          _ = 0 := h2h
+        grind
       exact hy2 hyy
     · exfalso
       have h1 : (1 : ℕ) • s + (2 : ℕ) • y = 0 := hdiff
       simp only [one_nsmul, two_nsmul] at h1
       have hseq : s = y + y := by
-        calc
-          s = s + ((y + y) + (y + y)) := by
-            have : (y + y) + (y + y) = (4 : ℕ) • y := by
-              rw [show (4 : ℕ) = 2 + 2 by rfl, add_nsmul, two_nsmul]
-            rw [this, h4y, add_zero]
-          _ = (s + (y + y)) + (y + y) := by abel
-          _ = y + y := by rw [h1, zero_add]
+        grind
       exact hsy hseq
     · exfalso
       have h1 : (1 : ℕ) • s + (3 : ℕ) • y = 0 := hdiff
@@ -1422,8 +1306,8 @@ private noncomputable def addEquivZ2Z4OfOrderFour {G : Type*} [AddCommGroup G] [
     (Fintype.bijective_iff_injective_and_card φ).2 ⟨hinj, by rw [hcardG8]; decide⟩
   exact AddEquiv.ofBijective φ hbij
 
-/-- **Unconditional Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for EVERY finite abelian group
-`G` of order `≤ 11`**: every such group either has `|G[2]| ≤ 2`, has order `≤ 7` (`ℤ₂ × ℤ₂`), is
+/-- Menon et al. Theorem `thm::dzdx` (`d_Z ≤ d_X`) for every finite abelian group
+`G` of order `≤ 11`: every such group either has `|G[2]| ≤ 2`, has order `≤ 7` (`ℤ₂ × ℤ₂`), is
 elementary abelian of order `8` (`ℤ₂³`), or is isomorphic to `ℤ₂ × ℤ₄`. -/
 theorem zDistance_le_xDistance_of_card_le_eleven {G : Type*} [AddCommGroup G] [Fintype G]
     [DecidableEq G] (hcard : Fintype.card G ≤ 11) (a b c : G → F2) :
@@ -1437,9 +1321,7 @@ theorem zDistance_le_xDistance_of_card_le_eleven {G : Type*} [AddCommGroup G] [F
           zero_mem' := add_zero 0
           add_mem' := fun {x y} hx hy => by
             change (x + y) + (x + y) = 0
-            calc
-              (x + y) + (x + y) = (x + x) + (y + y) := by abel
-              _ = 0 := by rw [hx, hy, add_zero]
+            grind
           neg_mem' := fun {x} hx => by
             change (-x) + (-x) = 0
             calc
@@ -1451,16 +1333,19 @@ theorem zDistance_le_xDistance_of_card_le_eleven {G : Type*} [AddCommGroup G] [F
           one_smul := fun x => by change sm 1 x = x; simp [sm]
           mul_smul := fun r s x => by
             change sm (r * s) x = sm r (sm s x)
-            rcases f2_cases' r with rfl | rfl <;> rcases f2_cases' s with rfl | rfl <;> simp [sm]
+            rcases F2.eq_zero_or_eq_one r with rfl | rfl <;>
+              rcases F2.eq_zero_or_eq_one s with rfl |
+              rfl <;> simp [sm]
           smul_zero := fun r => by
             change sm r 0 = 0
-            rcases f2_cases' r with rfl | rfl <;> simp [sm]
+            rcases F2.eq_zero_or_eq_one r with rfl | rfl <;> simp [sm]
           smul_add := fun r x y => by
             change sm r (x + y) = sm r x + sm r y
-            rcases f2_cases' r with rfl | rfl <;> simp [sm]
+            rcases F2.eq_zero_or_eq_one r with rfl | rfl <;> simp [sm]
           add_smul := fun r s x => by
             change sm (r + s) x = sm r x + sm s x
-            rcases f2_cases' r with rfl | rfl <;> rcases f2_cases' s with rfl | rfl
+            rcases F2.eq_zero_or_eq_one r with rfl | rfl <;>
+              rcases F2.eq_zero_or_eq_one s with rfl | rfl
             · simp [sm]
             · simp [sm]
             · simp [sm]

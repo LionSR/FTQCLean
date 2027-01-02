@@ -17,7 +17,6 @@ namespace TransversalT
 
 
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r1_big (L : LPData 38 7 1) (hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have kv_5_0 : krawtchouk 1 38 5 0 = 501942 := by decide
@@ -101,7 +100,6 @@ theorem false_38_7_r1_big (L : LPData 38 7 1) (hS : (2 : ℝ) ^ 0 ≤ L.S) : Fal
       L.B_nonneg 9, L.B_nonneg 17, L.B_nonneg 25, L.B_nonneg 33, L.A_nonneg 5, L.A_nonneg 6,
       L.A_nonneg 35, L.A_nonneg 37]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r3_big (L : LPData 38 7 3) (hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have kv_5_0 : krawtchouk 1 38 5 0 = 501942 := by decide
@@ -148,7 +146,6 @@ theorem false_38_7_r3_big (L : LPData 38 7 3) (hS : (2 : ℝ) ^ 0 ≤ L.S) : Fal
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.A_nonneg 32,
       L.B_nonneg 11, L.B_nonneg 19, L.B_nonneg 27, L.B_nonneg 35, L.A_nonneg 5, L.A_nonneg 6]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r5_big (L : LPData 38 7 5) (hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have kv_5_0 : krawtchouk 1 38 5 0 = 501942 := by decide
@@ -295,7 +292,6 @@ theorem false_38_7_r7_big (L : LPData 38 7 7) (hS : (2 : ℝ) ^ 9 ≤ L.S) : Fal
       L.B_nonneg 7, L.B_nonneg 15, L.B_nonneg 23, L.B_nonneg 31, L.A_nonneg 0, L.A_nonneg 5,
       L.A_nonneg 6, L.A_nonneg 32, L.A_nonneg 35, L.A_nonneg 37]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r7_m0 (L : LPData 38 7 7) (hm : L.S = 2 ^ 0) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -328,7 +324,6 @@ theorem false_38_7_r7_m0 (L : LPData 38 7 7) (hm : L.S = 2 ^ 0) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.A_nonneg 32,
       L.B_nonneg 7, L.B_nonneg 15, L.B_nonneg 23, L.B_nonneg 31, L.A_nonneg 6]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r7_m1 (L : LPData 38 7 7) (hm : L.S = 2 ^ 1) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -361,7 +356,6 @@ theorem false_38_7_r7_m1 (L : LPData 38 7 7) (hm : L.S = 2 ^ 1) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.A_nonneg 32,
       L.B_nonneg 7, L.B_nonneg 15, L.B_nonneg 23, L.B_nonneg 31, L.A_nonneg 6]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r7_m2 (L : LPData 38 7 7) (hm : L.S = 2 ^ 2) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -394,7 +388,6 @@ theorem false_38_7_r7_m2 (L : LPData 38 7 7) (hm : L.S = 2 ^ 2) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.A_nonneg 32,
       L.B_nonneg 7, L.B_nonneg 15, L.B_nonneg 23, L.B_nonneg 31, L.A_nonneg 6]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r7_m3 (L : LPData 38 7 7) (hm : L.S = 2 ^ 3) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -427,7 +420,6 @@ theorem false_38_7_r7_m3 (L : LPData 38 7 7) (hm : L.S = 2 ^ 3) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.A_nonneg 32,
       L.B_nonneg 7, L.B_nonneg 15, L.B_nonneg 23, L.B_nonneg 31, L.A_nonneg 6]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r7_m4 (L : LPData 38 7 7) (hm : L.S = 2 ^ 4) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -460,7 +452,6 @@ theorem false_38_7_r7_m4 (L : LPData 38 7 7) (hm : L.S = 2 ^ 4) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.A_nonneg 32,
       L.B_nonneg 7, L.B_nonneg 15, L.B_nonneg 23, L.B_nonneg 31, L.A_nonneg 6]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r7_m5 (L : LPData 38 7 7) (hm : L.S = 2 ^ 5) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -493,7 +484,6 @@ theorem false_38_7_r7_m5 (L : LPData 38 7 7) (hm : L.S = 2 ^ 5) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.A_nonneg 32,
       L.B_nonneg 7, L.B_nonneg 15, L.B_nonneg 23, L.B_nonneg 31, L.A_nonneg 6]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r7_m6 (L : LPData 38 7 7) (hm : L.S = 2 ^ 6) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -544,7 +534,6 @@ theorem false_38_7_r7_m6 (L : LPData 38 7 7) (hm : L.S = 2 ^ 6) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.A_nonneg 32,
       L.B_nonneg 7, L.B_nonneg 15, L.B_nonneg 23, L.B_nonneg 31, L.A_nonneg 6, L.A_nonneg 36]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_38_7_r7_m7 (L : LPData 38 7 7) (hm : L.S = 2 ^ 7) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num

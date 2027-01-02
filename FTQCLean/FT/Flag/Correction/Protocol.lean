@@ -82,7 +82,6 @@ the final correction. -/
 abbrev FlagLe (ι : Type) (r w : ℕ) : Type := (Fin 3 × Fin r × FLoc w) ⊕ ι
 
 omit [Fintype ι] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqFlagLe (r w : ℕ) : DecidableEq (FlagLe ι r w) :=
   inferInstanceAs (DecidableEq ((Fin 3 × Fin r × FLoc w) ⊕ ι))
 

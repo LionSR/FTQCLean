@@ -19,8 +19,6 @@ Tamiya–Koashi–Yamasaki's partial circuit `δ`-reducibility calculus
 ## Main results
 
 1. **Abstract `UnencodeGadget` → `DeltaReduction` / `DeltaReduces` (`U15 → U16`, NP `N3`)**:
-   * `IsLocalStochastic.isLocalStochasticSet_id`: bridges `IsLocalStochastic w (fun _ => p)` to
-     `SmallSetFlip.IsLocalStochasticSet w id p`.
    * `CircuitMemory.UnencodeGadget.toDeltaReduction`, `toDeltaReduction_of_badFamily`,
      `deltaReduces`, `extend_deltaReduces`, `piReduce_deltaReduces`,
      `piReduce_extend_deltaReduces`: turns any unencoding gadget with per-qubit bad-family
@@ -74,14 +72,6 @@ open Finset SmallSetFlip CircuitMemory
 
 section UnencodeGadgetDelta
 
-/-- Any uniform local stochastic fault-path law `IsLocalStochastic w (fun _ => p)` satisfies
-`SmallSetFlip.IsLocalStochasticSet w id p`. -/
-theorem IsLocalStochastic.isLocalStochasticSet_id {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
-    {w : Finset Λ → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p)) :
-    IsLocalStochasticSet w id p := fun A => by
-  have h := hw.sum_superset_le A
-  rwa [prod_const] at h
-
 namespace CircuitMemory.UnencodeGadget
 
 variable {Λ Q Sem : Type*} [Fintype Λ] [DecidableEq Λ] [Fintype Q] [DecidableEq Q]
@@ -118,7 +108,7 @@ noncomputable def toDeltaReduction (U : UnencodeGadget Λ Q)
           sum_le_sum_of_subset_of_nonneg
             (fun Φ hΦ => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hΦ).2.2⟩)
             fun Φ _ _ => hw.nonneg Φ
-        have hreg := U.isLocalStochasticSet_region hw.nonneg hp hw.isLocalStochasticSet_id henum S
+        have hreg := U.isLocalStochasticSet_region hw.nonneg hp hw.isLocalStochasticSet henum S
         exact hdrop.trans hreg }
 
 /-- Construct an unencoding `DeltaReduction` directly from a failure `BadFamily` witness whose
@@ -320,7 +310,7 @@ theorem levW_deltaReduces (t : ℕ) (trX trZ : (U.frag.Loc → F2) → F2) (D : 
     (fun {w} hw => by
       classical
       exact U.prob_fail_levW_le t trX trZ D hD ht hG hUW hU hec hX hXout hmeas n hT
-        hw.nonneg hp hw.isLocalStochasticSet_id (hc.trans (by norm_num)))
+        hw.nonneg hp hw.isLocalStochasticSet (hc.trans (by norm_num)))
 
 end Gadgets.Unenc
 
@@ -357,7 +347,7 @@ theorem tower_deltaReduces {X : OutCirc Out O} (hX : X.circ.frag.WellFormed)
     (fun o => enumerator_towerGadget_bad_le hX hXout hmeas n o hp hθ)
     (fun {w} hw => by
       classical
-      exact sum_towerFail_le hX hXout hmeas n hw.nonneg hp hθ hw.isLocalStochasticSet_id)
+      exact sum_towerFail_le hX hXout hmeas n hw.nonneg hp hθ hw.isLocalStochasticSet)
 
 /-- **Arbitrarily small `δ` open-circuit `δ`-reducibility for the concatenated Steane tower**:
 for every target failure probability `δ > 0` and every physical rate `0 ≤ p ≤ steaneThreshold`,

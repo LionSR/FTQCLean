@@ -53,7 +53,7 @@ the noisy CNOT (17) is bi-entangling in the sense of (2) exactly when `p ≥ (8 
 * `BiEnt` is the convex hull of the states `α ⊗ β`, with `α` and `β` two-qubit density
   matrices, across one of the three pairings `A1B1 | A2B2`, `A1B2 | A2B1`, `A1A2 | B1B2`. This
   is the set of (2). The text of the source names the pairings of the classes (a) and (c) the
-  other way round from its Jamiołkowski formula (`docs/paper-gaps/vhp04_bientangling_labels.md`).
+  other way round from its Jamiołkowski formula (`docs/paper-gaps/vhp04_bientangling_labels.tex`).
   The set of (2), which uses all three pairings, does not depend on this.
 
 ## Proof
@@ -228,16 +228,12 @@ noncomputable def Lfun (M : M4) : ℝ := (trace (castM W4Z * M)).re
 theorem trace_castM (M : ZM) : trace (castM M) = GaussianInt.toComplex (trace M) := by
   simp [trace, castM_apply, map_sum]
 
-set_option maxRecDepth 100000 in
 theorem trace_W4Z_PsiZ : trace (W4Z * PsiZ) = -8 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem trace_W4Z_D : trace (W4Z * (DZ 2 PsiZ + DZ 3 PsiZ)) = 0 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem DZ_DZ_PsiZ : DZ 2 (DZ 3 PsiZ) = 1 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem trace_W4Z : trace W4Z = 12 := by decide +kernel
 
 theorem Lfun_smul (a : ℝ) (M : M4) : Lfun (a • M) = a * Lfun M := by
@@ -403,7 +399,6 @@ def cenB : Fin 8 → Q2 → GaussianInt := ![
 /-- The vectors of the second part of the certificate for each splitting. -/
 def lowQ : Fin 3 → Fin 5 → Q4 → GaussianInt := ![lowQ0, lowQ1, lowQ2]
 
-set_option maxRecDepth 100000 in
 /-- **The witness certificate**: `4W = u u† + Γ_c(∑ v v†)` for each splitting `c`. -/
 theorem W4Z_cert (c : Fin 3) : W4Z = vvZ (lowP c) + gam c (∑ i, vvZ (lowQ c i)) := by
   fin_cases c <;> decide +kernel
@@ -500,131 +495,99 @@ def rhsR (t s : Q4) : GaussianInt :=
 def rhsS (t s : Q4) : GaussianInt :=
   -768 * PsiZ t s + 704 * (DZ 2 PsiZ t s + DZ 3 PsiZ t s) - 512 * DZ 2 (DZ 3 PsiZ) t s
 
-set_option maxRecDepth 100000 in
 theorem entR_0 (s : Q4) : entR ![0, 0, 0, 0] s = rhsR ![0, 0, 0, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_0 (s : Q4) : entS ![0, 0, 0, 0] s = rhsS ![0, 0, 0, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_1 (s : Q4) : entR ![0, 0, 0, 1] s = rhsR ![0, 0, 0, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_1 (s : Q4) : entS ![0, 0, 0, 1] s = rhsS ![0, 0, 0, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_2 (s : Q4) : entR ![0, 0, 1, 0] s = rhsR ![0, 0, 1, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_2 (s : Q4) : entS ![0, 0, 1, 0] s = rhsS ![0, 0, 1, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_3 (s : Q4) : entR ![0, 0, 1, 1] s = rhsR ![0, 0, 1, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_3 (s : Q4) : entS ![0, 0, 1, 1] s = rhsS ![0, 0, 1, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_4 (s : Q4) : entR ![0, 1, 0, 0] s = rhsR ![0, 1, 0, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_4 (s : Q4) : entS ![0, 1, 0, 0] s = rhsS ![0, 1, 0, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_5 (s : Q4) : entR ![0, 1, 0, 1] s = rhsR ![0, 1, 0, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_5 (s : Q4) : entS ![0, 1, 0, 1] s = rhsS ![0, 1, 0, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_6 (s : Q4) : entR ![0, 1, 1, 0] s = rhsR ![0, 1, 1, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_6 (s : Q4) : entS ![0, 1, 1, 0] s = rhsS ![0, 1, 1, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_7 (s : Q4) : entR ![0, 1, 1, 1] s = rhsR ![0, 1, 1, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_7 (s : Q4) : entS ![0, 1, 1, 1] s = rhsS ![0, 1, 1, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_8 (s : Q4) : entR ![1, 0, 0, 0] s = rhsR ![1, 0, 0, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_8 (s : Q4) : entS ![1, 0, 0, 0] s = rhsS ![1, 0, 0, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_9 (s : Q4) : entR ![1, 0, 0, 1] s = rhsR ![1, 0, 0, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_9 (s : Q4) : entS ![1, 0, 0, 1] s = rhsS ![1, 0, 0, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_10 (s : Q4) : entR ![1, 0, 1, 0] s = rhsR ![1, 0, 1, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_10 (s : Q4) : entS ![1, 0, 1, 0] s = rhsS ![1, 0, 1, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_11 (s : Q4) : entR ![1, 0, 1, 1] s = rhsR ![1, 0, 1, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_11 (s : Q4) : entS ![1, 0, 1, 1] s = rhsS ![1, 0, 1, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_12 (s : Q4) : entR ![1, 1, 0, 0] s = rhsR ![1, 1, 0, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_12 (s : Q4) : entS ![1, 1, 0, 0] s = rhsS ![1, 1, 0, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_13 (s : Q4) : entR ![1, 1, 0, 1] s = rhsR ![1, 1, 0, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_13 (s : Q4) : entS ![1, 1, 0, 1] s = rhsS ![1, 1, 0, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_14 (s : Q4) : entR ![1, 1, 1, 0] s = rhsR ![1, 1, 1, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_14 (s : Q4) : entS ![1, 1, 1, 0] s = rhsS ![1, 1, 1, 0] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entR_15 (s : Q4) : entR ![1, 1, 1, 1] s = rhsR ![1, 1, 1, 1] s := by
   revert s; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem entS_15 (s : Q4) : entS ![1, 1, 1, 1] s = rhsS ![1, 1, 1, 1] s := by
   revert s; decide +kernel
 
@@ -706,16 +669,13 @@ theorem upperS : (∑ k, ∑ g, Sw k • prodZ (baseCut k) (tabA k g) (tabB k g)
 /-- The squared norm of a Gaussian-integer vector. -/
 def normZ (a : Q2 → GaussianInt) : ℤ := ∑ y, ((a y).re ^ 2 + (a y).im ^ 2)
 
-set_option maxRecDepth 100000 in
 theorem normZ_tab (k : Fin 10) (g : Fin 16) :
     normZ (tabA k g) * normZ (tabB k g) = baseN k := by
   revert k g; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem normZ_tabA_pos (k : Fin 10) (g : Fin 16) : 0 < normZ (tabA k g) := by
   revert k g; decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem normZ_tabB_pos (k : Fin 10) (g : Fin 16) : 0 < normZ (tabB k g) := by
   revert k g; decide +kernel
 
@@ -837,7 +797,6 @@ theorem noisyChoi_pStar_mem : noisyChoi pStar ∈ BiEnt := by
 /-- Weights of the decomposition of the central terms. -/
 def wc : Fin 8 → ℤ := ![4, 4, 4, 4, 1, 1, 1, 1]
 
-set_option maxRecDepth 100000 in
 /-- **The central terms are separable** (Virmani, Huelga and Plenio, eq. (19)–(21)). -/
 theorem central : ∑ i, wc i • prodZ 0 (cenA i) (cenB i) = (4 : ℤ) • (DZ 2 PsiZ + DZ 3 PsiZ) := by
   decide +kernel
@@ -874,7 +833,6 @@ theorem Mc_mem : Mc ∈ BiEnt := by
   refine (convex_convexHull ℝ _).sum_mem (fun _ _ => by norm_num) (by simp) (fun i _ =>
     subset_convexHull ℝ _ (mem_products (hn i).2.1 (hn i).2.2))
 
-set_option maxRecDepth 100000 in
 theorem side_eq_iff (t s : Q4) :
     t = s ↔ side (cutX 0) t = side (cutX 0) s ∧ side (cutY 0) t = side (cutY 0) s := by
   revert t s; decide +kernel

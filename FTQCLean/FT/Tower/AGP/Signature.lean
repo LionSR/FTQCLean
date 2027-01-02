@@ -163,17 +163,14 @@ def one (p : Bool) (x : AL) (k : Fin 3) : AL → Fault :=
 def look (t : List (List ℕ)) (x : AL) (k : Fin 3) : ℕ :=
   (t.getD (attL.idxOf x) []).getD k 0
 
-set_option maxRecDepth 100000 in
 theorem tabC_aw : (attL.all fun x => (List.finRange 3).all fun k =>
     clF (aw false false (one false x k) 0) == look tabC x k % 16) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tabC_vw : (attL.all fun x => (List.finRange 3).all fun k =>
     clF (vw false (one false x k) 0) == look tabC x k / 16) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem tabD_aw : (attL.all fun x => (List.finRange 3).all fun k =>
     clF (aw false true (one true x k) 0) == look tabD x k) = true := by
   decide +kernel

@@ -94,7 +94,6 @@ theorem EC.transfer (h : EC) (r : ECRaw) (P : Pauli Wire) {d : Ket}
     rw [sel, EC.out, act_mul, frame, Matrix.mulVecLin_apply]
     rfl
 
-set_option maxRecDepth 4000 in
 theorem EC.mass (h : EC) (P : Pauli Wire) : ∑ r, Complex.normSq (h.amp P r) = 1 :=
   @product_mass RoundRaw (RoundRaw × RoundRaw) roundFintype
     (instFintypeProd RoundRaw RoundRaw) ((h .first).amp P)

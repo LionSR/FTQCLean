@@ -618,7 +618,6 @@ theorem zM3_par (x y : ℕ) (h : merged3 L x y = true) (hc : isCheck true x y = 
     nbP (zM3 L) x y = 0 := by
   simp only [zM3]; par_runs
 
-set_option maxHeartbeats 1000000 in
 -- case analysis over the boxes of the region and the sites of the string
 theorem xM4_par (j : ℕ) (hj : j < L) (x y : ℕ) (h : merged4 L x y = true)
     (hc : isCheck false x y = true) : nbP (xM4 L j) x y = 0 := by
@@ -825,7 +824,6 @@ noncomputable abbrev rotSplit4 (t : Bool) :=
   trProblem L T (split4 L) (bif t then split4 L else split3 L) t (fun _ => true)
     (bif t then xRot L else zD3 L)
 
-set_option maxHeartbeats 2000000 in
 -- `omega` over the boxes of the cross and the cut
 theorem rotSplit1_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit1 L T t).DistGE L := by
   cases t
@@ -838,7 +836,6 @@ theorem rotSplit1_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit1 L T t).DistGE L 
     · rw [contains_cutT]; rem_omega
     · rw [contains_cutT] at h; rem_omega
 
-set_option maxHeartbeats 2000000 in
 -- `omega` over the boxes of the data parts and the cut
 theorem rotSplit2_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit2 L T t).DistGE L := by
   cases t
@@ -852,7 +849,6 @@ theorem rotSplit2_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit2 L T t).DistGE L 
       xD2_sub xD2_par fun x y h hc => ⟨D2_split hL h, rfl, fun u v hq ha =>
         split2_eq hL (by rem_omega) (by rem_omega)⟩
 
-set_option maxHeartbeats 2000000 in
 -- `omega` over the boxes of the data parts and the cut
 theorem rotSplit3_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit3 L T t).DistGE L := by
   cases t
@@ -866,7 +862,6 @@ theorem rotSplit3_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit3 L T t).DistGE L 
     · rw [contains_cutB]; rem_omega
     · rw [contains_cutB] at h; rem_omega
 
-set_option maxHeartbeats 2000000 in
 -- `omega` over the boxes of the data parts and the cut
 theorem rotSplit4_distGE (hL : 2 ≤ L) (t : Bool) : (rotSplit4 L T t).DistGE L := by
   cases t

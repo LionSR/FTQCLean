@@ -3624,7 +3624,7 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `CSSCode.tendsto_depolMLFail_zero_of_ldpc_kp`,
     `CSSCode.tendsto_depolMLFail_zero_of_superlog_kp`); (5) proved the sharp unified mixed
     heralded-erasure + Pauli threshold (Dumer–Kovalev–Pryadko, arXiv:1412.6172v1) in
-    `FT/Counting/Percolation/DumerKovalevPryadko.lean`, strictly improving on Peierls'
+    `FT/Counting/Percolation/ErasureTilt.lean`, strictly improving on Peierls'
     `e * Δ * (pE + 2 * √pP) < 1` in all three factors simultaneously via exact 3-state
     Chernoff–Hoeffding tilting `erasurePauliChernoffRate pE pP = pE + (1 - pE) √(4 pP (1 - pP))`
     and `dkpRate z pE pP < 1 ↔ pE + (1 - pE) √(4 pP (1 - pP)) < p₀ (1 - p₀)^{z - 2}`
@@ -3708,7 +3708,8 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     one arbitrarily correlated joint local stochastic noise law with zero independence assumption);
     and (3) proved sharp non-uniform Kovalev–Pryadko (arXiv:1208.2317v2, K6) and full
     Dumer–Kovalev–Pryadko (PRL 115, 050502 / arXiv:1412.6172v1) phenomenological faulty-syndrome
-    + heralded data erasure + data Pauli error thresholds (`FT/Counting/Percolation/SpacetimeDKP.lean`):
+    + heralded data erasure + data Pauli error thresholds (`FT/Counting/Percolation/ErasureTilt.lean`,
+       `FT/Counting/Percolation/SpacetimeDKP.lean`):
     master dominated non-uniform 3-state Chernoff–Hoeffding tilting
     (`SpacetimeDKP.sum_erasurePauli_halfFaulty_tilt_le`,
     `SpacetimeDKP.sum_erasurePauli_halfFaulty_nonuniform_le`,
@@ -3757,6 +3758,33 @@ branches (now all built on `main` across 6,364 modules; see also `docs/strengthe
     `StabSpacetime.spacetime_prob_erasureDepolFail_ml_le_dkp`,
     `StabSpacetime.tendsto_spacetimeDepolMLFail_zero_of_superlog_kp`,
     `StabSpacetime.tendsto_spacetimeErasureDepolMLFail_zero_of_superlog_dkp`).
+    **Cycle 38** ported and merged `origin/claude/affectionate-franklin-3fzvmv` (`152875f7b`, 86
+    files, +20.5k lines) onto the 2027-01-01 topic layout (bringing the library to 8,108 reachable
+    modules with max 51 files/directory): (1) Gottesman Theorem 15.2 clause (i) proved
+    **unconditionally** without `NormEquationHyp` via the circle method and elementary Kloosterman
+    fourth-moment bounds over `ℤ[√2]` (`FT/Synthesis/Kloosterman/BoxGeometry.lean`,
+    `FT/Synthesis/Kloosterman/CircleMethod.lean`: `CliffordTExact.exists_normEquationHyp`,
+    `CliffordTExact.cliffordTLogApprox`, `CliffordTExact.exists_register_approx_log`,
+    `CompilingEmbedded.exists_single_compile_log`,
+    `CompilingEmbedded.exists_cliffordT_register_approx_log`, `CDist.compiled_distilled_log`);
+    (2) universal local thresholds on the 2D grid and two lines matching all four 7-qubit CSS
+    values (`FT/Threshold/AGP/Grid/UnivThreshold.lean`: `AGP.Grid.univ_grid_threshold_ge`,
+    `AGP.Grid.univ_grid_quiet_threshold_ge`, `AGP.Grid.univ_lines_threshold_ge`,
+    `AGP.Grid.univ_lines_quiet_threshold_ge`), plus two-line adaptive circuits of instruments with
+    size factor `n³ T` (`FT/Generic/Cuts/TwoLinesInstr.lean`,
+    `FT/Universal/Adaptive/InstrumentReuse.lean`:
+    `HilbertMB.StabKit.threshold_twoLines_size_instrument`); (3) biased-noise universal threshold
+    `3.51 × 10⁻³ / 3.51 × 10⁻⁷` at bias `10⁴` for every `{H, S, T, CNOT}` circuit and `3.6 × 10⁻³`
+    for CSS circuits (`FT/Threshold/BiasedDirect/DirectThreshold.lean`, `UniversalThreshold.lean`:
+    `BiasedDirect.directFamily_toleratesOn`, `BiasedDirect.thresholdOn_directFamily_ge`,
+    `BiasedDirect.univFamily_toleratesOn`, `BiasedDirect.thresholdOn_univFamily_ge`), plus 15-to-1
+    distillation retry tolerance (`5.8%`) and local-stochastic `1/15` obstruction
+    (`FT/NearestNeighbor/LineMagic/FactoryObstruction.lean`:
+    `BS5Fac.exists_isLocalStochastic_syn`); and (4) Kronecker-form Pauli-branch lift and routed
+    classically controlled Def 14.1 noise model (`FT/ExRec/Hilbert/Memory/PauliLift.lean`,
+    `ViewClassRouted.lean`, `FT/Threshold/CSSCircuit/SelectRouted*.lean`,
+    `FT/Threshold/AGP/Attempts/SwitchFirst.lean`,
+    `FT/Tower/Codes/BaconShor/BaconShor5CausalLaw.lean`).
     Not proved: adaptive schedules with general collective bath memory or leakage; physical motion
     laws are external hypotheses (`MovesWithin`, see `docs/assumptions.md`); `B_2 = STAB_2` in Lean;
     Wigner-negative `d = 3` bound magic outside `B_n^{(3)}` (Faisal, arXiv:2611.34921);

@@ -158,7 +158,6 @@ def yqL : Matrix (Fin 8) (Fin 8) ℤ := !![0, -1, 0, 0, 0, 0, 0, 0;
     0, 0, 0, 0, 0, 0, 0, -1;
     0, 0, 0, 0, 0, 0, 1, 0]
 
-set_option maxRecDepth 100000
 
 theorem exchZ_01 : exchZ 0 1 = s01L ⊗ₖ (1 : Matrix (Fin 8) (Fin 8) ℤ) := by decide +kernel
 

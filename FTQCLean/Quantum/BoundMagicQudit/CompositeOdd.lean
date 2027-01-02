@@ -1878,20 +1878,6 @@ end SquarefreeDichotomy
 
 section CompactnessAndSquarefreeVFGE
 
-private theorem continuous_finset_sum_aux {X Y ι' : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [AddCommMonoid Y] [ContinuousAdd Y]
-    (s : Finset ι') {f : ι' → X → Y} (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous fun x => ∑ i ∈ s, f i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | insert a s ha ih =>
-    have hfun : (fun x => ∑ i ∈ insert a s, f i x) = fun x => f a x + ∑ i ∈ s, f i x := by
-      funext x; exact Finset.sum_insert ha
-    rw [hfun]
-    exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
-
 private theorem continuous_entry {α : Type*} (a b : α) :
     Continuous (fun M : Matrix α α ℂ => M a b) := by
   change Continuous (fun M : α → α → ℂ => M a b)
@@ -1905,7 +1891,7 @@ private theorem isClosed_posSemidef {α : Type*} [Finite α] :
         fun M => ∑ a, ∑ b, star (u a) * (M a b * u b) := by
       funext M; simp only [dotProduct, mulVec, Pi.star_apply, Finset.mul_sum]
     rw [heq]
-    refine continuous_finset_sum_aux _ fun a _ => continuous_finset_sum_aux _ fun b _ => ?_
+    refine continuous_finsetSum _ fun a _ => continuous_finsetSum _ fun b _ => ?_
     exact continuous_const.mul ((continuous_entry a b).mul continuous_const)
   have heq : {M : Matrix α α ℂ | M.PosSemidef} =
       (⋂ a : α, ⋂ b : α, {M : Matrix α α ℂ | star (M b a) = M a b}) ∩
@@ -2013,7 +1999,7 @@ private theorem isCompact_isState : IsCompact {ω : Op d κ | IsState ω} := by
     rw [Metric.mem_closedBall, dist_zero_right]
     exact norm_entry_le_one_of_isState hω a b
   have hclosed_tr : IsClosed {ω : Op d κ | ω.trace = 1} :=
-    isClosed_eq (continuous_finset_sum_aux _ fun a _ => continuous_entry a a) continuous_const
+    isClosed_eq (continuous_finsetSum _ fun a _ => continuous_entry a a) continuous_const
   exact hbox.of_isClosed_subset (isClosed_posSemidef.inter hclosed_tr) hsub
 
 private theorem isCompact_isPPTWeyl : IsCompact {p : Lab d κ → ℝ | IsPPTWeyl p} := by
@@ -2105,7 +2091,7 @@ private theorem isCompact_isPPTWeyl : IsCompact {p : Lab d κ → ℝ | IsPPTWey
         fun p => ∑ v : Lab d κ, (p v : ℂ) * ChoiRectangular.choiMatrix (Tv v) a b := by
       funext p; simp [Φ]
     rw [heq]
-    refine continuous_finset_sum_aux _ fun v _ => ?_
+    refine continuous_finsetSum _ fun v _ => ?_
     exact (Complex.continuous_ofReal.comp (continuous_apply v)).mul continuous_const
   have hbox : IsCompact (Set.pi Set.univ fun _ : Lab d κ => Set.Icc (0 : ℝ) 1) :=
     isCompact_univ_pi fun _ => isCompact_Icc
@@ -2134,7 +2120,7 @@ private theorem isCompact_isPPTWeyl : IsCompact {p : Lab d κ → ℝ | IsPPTWey
   have hclosed : IsClosed {p : Lab d κ → ℝ | IsPPTWeyl p} := by
     rw [heq]
     exact ((isClosed_iInter fun v => isClosed_le continuous_const (continuous_apply v)).inter
-      (isClosed_eq (continuous_finset_sum_aux _ fun v _ => continuous_apply v)
+      (isClosed_eq (continuous_finsetSum _ fun v _ => continuous_apply v)
         continuous_const)).inter
       (isClosed_posSemidef.preimage hΦ_cont)
   exact hbox.of_isClosed_subset hclosed hsub
@@ -2156,9 +2142,9 @@ theorem isCompact_pptOutputs : IsCompact (pptOutputs d κ) := by
         Matrix.mul_apply, Finset.sum_mul]
       exact Finset.sum_congr rfl fun v _ => by rw [Finset.sum_comm]
     rw [heq]
-    refine continuous_finset_sum_aux _ fun v _ => ?_
+    refine continuous_finsetSum _ fun v _ => ?_
     refine (Complex.continuous_ofReal.comp ((continuous_apply v).comp continuous_fst)).mul ?_
-    refine continuous_finset_sum_aux _ fun c _ => continuous_finset_sum_aux _ fun e _ => ?_
+    refine continuous_finsetSum _ fun c _ => continuous_finsetSum _ fun e _ => ?_
     exact (continuous_const.mul ((continuous_entry c e).comp continuous_snd)).mul continuous_const
   have himg : pptOutputs d κ =
       (fun q : (Lab d κ → ℝ) × Op d κ => weylChannel q.1 q.2) ''
@@ -2182,7 +2168,7 @@ theorem exists_fidelity_gap_of_pureProj_not_mem_boundSet {ψ : (κ → ZMod d) �
       funext ρ; simp only [f, dotProduct, mulVec, Pi.star_apply, Finset.mul_sum]
     rw [heq]
     refine Complex.continuous_re.comp ?_
-    refine continuous_finset_sum_aux _ fun a _ => continuous_finset_sum_aux _ fun b _ => ?_
+    refine continuous_finsetSum _ fun a _ => continuous_finsetSum _ fun b _ => ?_
     exact continuous_const.mul ((continuous_entry a b).mul continuous_const)
   have hne : (pptOutputs d κ).Nonempty := ⟨_, zeroState_mem_pptOutputs⟩
   obtain ⟨ρ₀, hρ₀_mem, hρ₀_max⟩ := isCompact_pptOutputs.exists_isMaxOn hne hf_cont.continuousOn

@@ -33,7 +33,6 @@ open CSSTower
 second input. -/
 abbrev Cx (L : Type) : Type := Option (L × Bool) × Option (L × Bool)
 
-set_option synthInstance.maxSize 1000 in
 instance {L : Type} [DecidableEq L] : DecidableEq (Cx (FL L)) :=
   inferInstanceAs (DecidableEq (Option (FL L × Bool) × Option (FL L × Bool)))
 

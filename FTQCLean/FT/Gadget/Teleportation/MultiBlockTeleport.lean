@@ -713,7 +713,6 @@ noncomputable def stdMBExRecSize (t : ℕ) : ℕ :=
       Fintype.card (StdLg (Fin 2 × ι) ((t + 1) * (t + 1)) (pairGenBound S)))
 
 omit [DecidableEq ι] in
-set_option synthInstance.maxSize 2000 in
 theorem exRecSizeLE_stdMB :
     MBProtocol.ExRecSizeLE (StdLe ι ((t + 1) * (t + 1)) (ecGenCount S))
       (StdLp ι ((t + 1) * (t + 1)) (zeroGenCount L))

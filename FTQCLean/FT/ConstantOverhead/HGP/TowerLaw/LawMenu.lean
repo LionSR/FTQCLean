@@ -128,7 +128,6 @@ noncomputable def towerInM (π : Fin (Nt + Ni) ↪ Fin N)
   outExt E.pairIn (sigmaTensor fun c => outs (π c) (towerFault Ψ tc (π c)) (s' (π c)))
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The record shift of the Pauli frames of the towers of a branch, for an engine program `P`**:
 the record, on all labels, of the engine with the pairs as inputs, its program `Spec.circProgJ`
 read in the order `P`, and the final bases `bas`, run without faults and tape from the point of
@@ -146,7 +145,6 @@ noncomputable def frameRecP (P : List (E.labsJ × CSSTower.Op E.Name)) (hP : E.c
     0 0)
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The record shift of the Pauli frames of the towers of a branch**: `Spec.frameRecP` for the
 program `Spec.circProgJ` of `Spec.circJ` itself. -/
 noncomputable def frameRecM (bas : Fin B → Bool) (π : Fin (Nt + Ni) ↪ Fin N)
@@ -188,7 +186,6 @@ noncomputable def towerLawPF (P : List (E.labsJ × CSSTower.Op E.Name)) (hP : E.
           else 0
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the engine fed by a menu of towers with adaptively chosen branches, for an
 engine program `P`** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441; §2,
 l.95–125): `Spec.towerLawPF` with the cell faults on the record `r` those the strategy `S` of the
@@ -205,7 +202,6 @@ noncomputable def towerLawP (P : List (E.labsJ × CSSTower.Op E.Name)) (hP : E.c
     (ω.1.2.1.val (CSSLine.ext r + E.frameRecP Z P hP (basb b) (pick b) ω.2))) 0) o
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the engine fed by a menu of towers with adaptively chosen branches** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441; §2, l.95–125): `Spec.towerLawP` for the program
 `Spec.circProgJ` of the engine `Spec.circJ` itself. -/
@@ -217,7 +213,6 @@ noncomputable def towerLawM {β Out : Type} [Fintype β] [DecidableEq β] [Decid
   E.towerLawP Z outs E.circProgJ (List.Perm.refl _) ctl basb sel pick w κN o
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- `Spec.frameRecP` at the program `Spec.circProgJ` of `Spec.circJ` is `Spec.frameRecM`. -/
 theorem frameRecP_circProgJ : E.frameRecP Z E.circProgJ (List.Perm.refl _) = E.frameRecM Z :=
   rfl
@@ -484,7 +479,6 @@ theorem towerLawM_eq_physAdaptLawM
 /-! ### The consistent branch -/
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Exactly one branch is consistent with a record** (Gottesman `arXiv:1310.2984v3`, §6,
 l.441: the correction depends on the result of an earlier measurement). Let the branch be a
 history `h` of the controller's frames after the gates, chosen on a record by reproducing it
@@ -553,7 +547,6 @@ variable {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) 
   {Out : Type} (rdo : (E.Lab → Bool) → Out)
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the engine fed by the Steane towers of the pairs** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and Sections 6–7): the law of the composite (`Spec.towerLawM`)
 with one branch, in which pair `c` is the output of the faulted Steane tower of level `n c` on the

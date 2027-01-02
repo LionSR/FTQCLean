@@ -39,7 +39,6 @@ private theorem half_row (h : Half) (a : Axis) (r : HalfRaw) (d : Ket) :
   rw [fixed_pair, observe_place, row_measure]
   rfl
 
-set_option maxHeartbeats 800000 in
 -- Compare two whole-register linear maps while keeping the raw record and its basis explicit.
 theorem resident_eq (h : Half) (f : Labels) (a : Axis) (r : HalfRaw) (d : Ket) :
     resident h f a r d = instrument h f a r d := by

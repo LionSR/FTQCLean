@@ -118,7 +118,6 @@ end Region
 
 section Support
 
-set_option synthInstance.maxSize 1024
 
 variable {C : CSSCode Q} (D : Quantum.Design C J K V (s + 1))
   {o : Quantum.Record J K V (s + 1) T} {F : Finset (Site J K Q V (s + 1) T)}

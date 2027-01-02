@@ -798,7 +798,6 @@ def TeleInitGood (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hNi : Ni ≤ C.of
             (pairRegion (pairTowerReg Z ω (Fin.natAdd Nt j))))
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The good event of a run with prepared initial blocks, for every frame map** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and Section 5): the good event `TeleInitGood` of the sample `ω`
 holds for every family `Γ` of linear frame maps of the steps preserving the stabilizer

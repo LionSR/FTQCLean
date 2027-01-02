@@ -196,7 +196,6 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
     E.Strategy × ConstantOverheadJointNoise.TowerChoice (towerCircs Z) → ℝ)
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Faulty initial preparations cost nothing** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
 §§6–7; §2, lines 95–125): for every order `P` of the engine program, the law of the composite
 with any fault assignment `flt` (`Spec.towerLawPF`) that agrees, off the initial preparations

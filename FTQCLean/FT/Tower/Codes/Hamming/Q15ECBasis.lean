@@ -59,7 +59,6 @@ theorem extendInl_single : ∀ i : Fin (blockLen 4) ⊕ Fin (blockLen 4),
       Symp (Fin (blockLen 4) ⊕ Fin (6 * blockLen 4)) F2) = (ecNum 4 hn).dec (encI i) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- **The kernel check of the basis errors of the input block**: the fault-free run leaves the
 data error unchanged. -/
 theorem input_frame : ∀ i : Fin (blockLen 4) ⊕ Fin (blockLen 4),

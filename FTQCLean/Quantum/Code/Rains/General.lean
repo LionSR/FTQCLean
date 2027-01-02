@@ -16,7 +16,7 @@ Theory 45 (1999)), Theorem 15:
 
 For `d = 2 t + 1` this says `n ≥ 6 t − 1`. Rains gives no proof in the paper: the theorem is
 taken "from [6]" (his *Shadow bounds for self-dual codes*), and the extension to impure codes
-was added in the second arXiv version (see `docs/paper-gaps/rains99_thm15_impure.md`). Here the
+was added in the second arXiv version (see `docs/paper-gaps/rains99_thm15_impure.tex`). Here the
 bound is **proved for every qubit code, impure and nonadditive ones included, for `t ≤ 7`**
 (`t = 8, 9` in the two following files),
 from the shadow linear program for general codes (`QCode.not_distGE_of_shadowLP_le`). The case

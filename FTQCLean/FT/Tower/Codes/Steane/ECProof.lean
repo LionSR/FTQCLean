@@ -412,7 +412,6 @@ theorem cls_rep_x (s : Fin 8 × Fin 8) : cls (Symp.x (rep s)) % 8 = s.1 := by
 theorem cls_rep_z (s : Fin 8 × Fin 8) : cls (Symp.z (rep s)) % 8 = s.2 := by
   rw [rep, cls_numB_z, clsOf_decN, Nat.mod_eq_of_lt s.2.isLt]
 
-set_option maxRecDepth 20000 in
 /-- ECRP without fault, for every syndrome. -/
 theorem ec_rp0 (s : Fin 8 × Fin 8) : PassesFilter V 0 (ecFrag.ecOut (ecTrack 0) (rep s) 0) := by
   rw [ecOut_zero_eq, cls_rep_x, cls_rep_z, rep, numB_dec_add]
@@ -424,7 +423,6 @@ theorem ec_rp0 (s : Fin 8 × Fin 8) : PassesFilter V 0 (ecFrag.ecOut (ecTrack 0)
   · rw [cls_numB_x, ecCorr_fst _ _ _ 0]; simpa [Nat.xor_zero, Nat.zero_xor] using hx
   · rw [cls_numB_z, ecCorr_snd _ 0]; simpa [Nat.xor_zero, Nat.zero_xor] using hz
 
-set_option maxRecDepth 20000 in
 /-- ECRP with one fault, for every syndrome. -/
 theorem ec_rp1 (s : Fin 8 × Fin 8) (l : ecFrag.Loc) (p : Symp (Fin 7 ⊕ Fin 35) F2)
     (hs : Symp.support p ⊆ (ecFrag.op l).support) :
@@ -443,7 +441,6 @@ theorem exists_add_mem_V_of_inW1V (X : ℕ × ℕ)
     ∃ g, Symp.weight g ≤ 1 ∧ numB.dec X + g ∈ V :=
   exists_add_mem_V_of _ (by rw [cls_numB_x, cls_numB_z]; exact hw)
 
-set_option maxRecDepth 20000 in
 /-- ECCP without fault, for every input error of weight at most one. -/
 theorem ec_cp0 (f : Symp (Fin 7) F2) (hf : Symp.weight f ≤ 1) :
     ∃ g, Symp.weight g ≤ 1 ∧ ecFrag.ecOut (ecTrack 0) f 0 + g ∈ V := by

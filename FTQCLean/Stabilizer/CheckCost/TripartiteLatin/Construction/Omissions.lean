@@ -16,7 +16,6 @@ a full row. They will be permuted to avoid repeated symbols.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

@@ -81,7 +81,6 @@ lemma cubicForm_eq_one_of_mem {a b c : D} (h : ({a, b, c} : Finset D) ∈ blocks
     (hac : a ≠ c) (hbc : b ≠ c) : cubicForm (blockForm blocks) a b c = 1 := by
   simp [cubicForm, blockForm, hab, hac, hbc, h]
 
-set_option maxRecDepth 100000 in
 /-- **A Fano configuration obstructs the quartic lifting system** (new). If a linear pattern
 contains the seven blocks of a Fano plane on seven of its qubits (`p` injective), the lifting
 system has no solution. -/
@@ -182,7 +181,6 @@ theorem not_liftable_of_fano (hlin : ∀ B ∈ blocks, ∀ B' ∈ blocks, B ≠ 
       E0 + E1 + E2 + E3 + E4 + E5 + E6 + E7 :
     (1 : ZMod 2) = 0)
 
-set_option maxRecDepth 100000 in
 /-- **An `AG(2,3)` configuration obstructs the quartic lifting system** (new). -/
 theorem not_liftable_of_ag33 (hlin : ∀ B ∈ blocks, ∀ B' ∈ blocks, B ≠ B' → (B ∩ B').card ≤ 1)
     (p : Fin 9 → D) (hp : Function.Injective p) (hK : ∀ B ∈ ag33, B.image p ∈ blocks) :

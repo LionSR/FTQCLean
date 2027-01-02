@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.Percolation.SpacetimeDKP
+import FTQCLean.FT.Counting.Percolation.StabKovalevPryadko
 import FTQCLean.FT.Counting.Toric.SpacetimePeierlsResidual
 
 /-!
@@ -113,6 +114,45 @@ theorem hammingNorm_stabIncMat_col [Fintype ι] [DecidableEq ι] [Fintype ρ]
 
 end Incidence
 
+/-- Adding to `c` the restriction of `x + c` to a set of qubits takes the support of `x` on that set
+and that of `c` outside it. -/
+private theorem mem_support_add_restrict_add {ι : Type*} [Fintype ι] (A : Set ι)
+    [DecidablePred (· ∈ A)] (x c : Symp ι F2) (q : ι) :
+    q ∈ Symp.support (c + Symp.restrict A (x + c)) ↔
+      if q ∈ A then q ∈ Symp.support x else q ∈ Symp.support c := by
+  have h : ∀ j : ι ⊕ ι, Sum.elim id id j = q →
+      (c + Symp.restrict A (x + c)) j = if q ∈ A then x j else c j := fun j hj => by
+    have hr : Symp.restrict A (x + c) j = if q ∈ A then (x + c) j else 0 := by
+      cases j <;> subst hj <;> rfl
+    rw [Pi.add_apply, hr]
+    split_ifs
+    · rw [Pi.add_apply, add_left_comm, F2.add_self, add_zero]
+    · rw [add_zero]
+  simp only [Symp.mem_support, h (.inl q) rfl, h (.inr q) rfl]
+  split_ifs <;> rfl
+
+/-- The counting step of the weight-swap inequalities: `S'` agrees with `Sx` on `C` and with `Sc`
+outside `C`. -/
+private theorem card_sdiff_add_card_le_of_swap {α : Type*} [DecidableEq α]
+    {S' Sc Sx C E : Finset α} (h : ∀ b, b ∈ S' ↔ if b ∈ C then b ∈ Sx else b ∈ Sc)
+    (hC : C ⊆ Sc ∪ Sx) :
+    (S' \ E).card + C.card ≤
+      (Sc \ E).card + (C ∩ E).card + 2 * ((C \ E) ∩ Sx).card := by
+  set U := S' ∪ Sc ∪ C with hU
+  have hcard : ∀ A ⊆ U, A.card = ∑ b ∈ U, if b ∈ A then 1 else 0 := fun A hA => by
+    rw [← card_filter, filter_mem_eq_inter, inter_eq_right.2 hA]
+  have hS' : S' ⊆ U := subset_union_left.trans subset_union_left
+  have hSc : Sc ⊆ U := subset_union_right.trans subset_union_left
+  have hCU : C ⊆ U := subset_union_right
+  rw [hcard (S' \ E) (sdiff_subset.trans hS'), hcard C hCU,
+    hcard (Sc \ E) (sdiff_subset.trans hSc), hcard (C ∩ E) (inter_subset_left.trans hCU),
+    hcard ((C \ E) ∩ Sx) (inter_subset_left.trans (sdiff_subset.trans hCU)), mul_sum,
+    ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+  refine sum_le_sum fun b _ => ?_
+  have hb : b ∈ C → b ∈ Sc ∨ b ∈ Sx := fun hb => mem_union.1 (hC hb)
+  by_cases h1 : b ∈ E <;> by_cases h2 : b ∈ C <;> by_cases h3 : b ∈ Sx <;>
+    by_cases h4 : b ∈ Sc <;> simp_all
+
 /-! ### Part 2: Open-boundary `T`-round general stabilizer residual & Gottesman Theorem 4 -/
 
 section OpenBoundary
@@ -167,38 +207,12 @@ theorem openStabDet_add [Fintype ι] (G : ρ → Symp ι F2) (T : ℕ) (x y : Op
 private theorem sum_openStabSynd_telescope {T : ℕ} (hT : 1 ≤ T) (f : Fin T → F2) :
     (∑ t : Fin T, (f t + if ht : 0 < t.val then f ⟨t.val - 1, by omega⟩ else 0)) =
       f ⟨T - 1, by omega⟩ := by
-  rw [sum_add_distrib]
-  have hshift : (∑ t : Fin T, if ht : 0 < t.val then f ⟨t.val - 1, by omega⟩ else 0) =
-      ∑ t : Fin T with t.val ≠ T - 1, f t := by
-    rw [← sum_filter_of_ne (p := fun t : Fin T => 0 < t.val)]
-    · refine sum_bij (fun t ht => ⟨t.val - 1, by omega⟩) ?_ ?_ ?_ ?_
-      · intro t ht
-        have hpos : 0 < t.val := (mem_filter.mp ht).2
-        have hlt := t.isLt
-        refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-        dsimp only; omega
-      · intro t₁ ht₁ t₂ ht₂ heq
-        have h1 : 0 < t₁.val := (mem_filter.mp ht₁).2
-        have h2 : 0 < t₂.val := (mem_filter.mp ht₂).2
-        have hval : t₁.val - 1 = t₂.val - 1 := congrArg Fin.val heq
-        exact Fin.ext (by omega)
-      · intro s hs
-        have hne : s.val ≠ T - 1 := (mem_filter.mp hs).2
-        have hlt := s.isLt
-        refine ⟨⟨s.val + 1, by omega⟩, mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩, ?_⟩
-        exact Fin.ext (by simp)
-      · intro t ht
-        have hpos : 0 < t.val := (mem_filter.mp ht).2
-        simp [hpos]
-    · intro t _ ht
-      exact by_contra fun hnot => ht (by simp [hnot])
-  rw [hshift]
-  have hsplit := sum_filter_add_sum_filter_not (univ : Finset (Fin T))
-    (fun t : Fin T => t.val = T - 1) f
-  have hsing : (univ.filter fun t : Fin T => t.val = T - 1) = {⟨T - 1, by omega⟩} := by
-    ext t; simp [Fin.ext_iff]
-  rw [hsing, sum_singleton] at hsplit
-  rw [← hsplit, add_assoc, F2.add_self, add_zero]
+  obtain ⟨n, rfl⟩ : ∃ n, T = n + 1 := ⟨T - 1, by omega⟩
+  rw [sum_add_distrib, Fin.sum_univ_castSucc f, Fin.sum_univ_succ]
+  simp only [Fin.val_zero, lt_self_iff_false, ↓reduceDIte, zero_add, Fin.val_succ,
+    Nat.succ_pos, add_tsub_cancel_right]
+  rw [add_right_comm]
+  exact (congrArg (· + f (Fin.last n)) (F2.add_self _)).trans (zero_add _)
 
 /-- **Exact open-boundary telescoping identity for general non-CSS stabilizer codes**:
 summing all `T` detectors of check `G j` cancels every interior syndrome flip in pairs and leaves
@@ -307,89 +321,36 @@ theorem openStabDet_restrict_eq_zero_of_isolated [Fintype ι] [DecidableEq ι] [
     have hne : u ≠ b := fun h => hbC (h ▸ huC)
     exact hiso u huC b (mem_sdiff.mpr ⟨hbx, hbC⟩) ⟨hne, (j, t), hu, hb⟩
   by_cases hhit : ∃ u ∈ C, openStH (stabIncMat G) T (j, t) u ≠ 0
-  · have heq : openStabDet G T (restrictOpenStab C x) (j, t) = openStabDet G T x (j, t) := by
-      dsimp only [openStabDet]
-      have hform : Symp.form (G j) ((restrictOpenStab C x).1 t) = Symp.form (G j) (x.1 t) := by
-        change (∑ q : ι, (G j) (Sum.inr q) * ((restrictOpenStab C x).1 t) (Sum.inl q)) -
-            (∑ q : ι, (G j) (Sum.inl q) * ((restrictOpenStab C x).1 t) (Sum.inr q)) =
-          (∑ q : ι, (G j) (Sum.inr q) * (x.1 t) (Sum.inl q)) -
-            (∑ q : ι, (G j) (Sum.inl q) * (x.1 t) (Sum.inr q))
-        congr 1 <;> refine sum_congr rfl fun q _ => ?_
-        · by_cases hqG : q ∈ Symp.support (G j)
-          · by_cases hqC : Sum.inl (q, t) ∈ C
-            · simp [restrictOpenStab, Symp.restrict, hqC]
-            · have hqx : q ∉ Symp.support (x.1 t) := fun h =>
-                hqC (htouch (.inl (q, t))
-                  ((openStH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩)
-                  hhit ((mem_openStabSupp_inl x q t).2 h))
-              simp [restrictOpenStab, Symp.restrict, hqC, (Symp.notMem_support.1 hqx).1]
-          · simp [(Symp.notMem_support.1 hqG).2]
-        · by_cases hqG : q ∈ Symp.support (G j)
-          · by_cases hqC : Sum.inl (q, t) ∈ C
-            · simp [restrictOpenStab, Symp.restrict, hqC]
-            · have hqx : q ∉ Symp.support (x.1 t) := fun h =>
-                hqC (htouch (.inl (q, t))
-                  ((openStH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩)
-                  hhit ((mem_openStabSupp_inl x q t).2 h))
-              simp [restrictOpenStab, Symp.restrict, hqC, (Symp.notMem_support.1 hqx).2]
-          · simp [(Symp.notMem_support.1 hqG).1]
-      have hs1 : (restrictOpenStab C x).2 t j = x.2 t j := by
-        dsimp only [restrictOpenStab]
-        by_cases hC : Sum.inr (j, t) ∈ C
-        · simp [hC]
-        · simp only [hC, ↓reduceIte]
-          by_contra hne
-          exact hC (htouch (.inr (j, t))
-            ((openStH_stabIncMat_inr_ne_zero G j t j t).2 ⟨rfl, Or.inl rfl⟩)
-            hhit ((mem_openStabSupp_inr x j t).2 (Ne.symm hne)))
-      have hs2 : (if ht : 0 < t.val then (restrictOpenStab C x).2 ⟨t.val - 1, by omega⟩ j else 0) =
-          if ht : 0 < t.val then x.2 ⟨t.val - 1, by omega⟩ j else 0 := by
-        split_ifs with ht
-        · dsimp only [restrictOpenStab]
-          by_cases hC : Sum.inr (j, ⟨t.val - 1, by omega⟩) ∈ C
-          · simp [hC]
-          · simp only [hC, ↓reduceIte]
-            by_contra hne
-            exact hC (htouch (.inr (j, ⟨t.val - 1, by omega⟩))
-              ((openStH_stabIncMat_inr_ne_zero G j t j ⟨t.val - 1, by omega⟩).2
-                ⟨rfl, Or.inr (by dsimp only; omega)⟩)
-              hhit ((mem_openStabSupp_inr x j ⟨t.val - 1, by omega⟩).2 (Ne.symm hne)))
-        · rfl
-      rw [hform, hs1, hs2]
+  · have hform : Symp.form (G j) ((restrictOpenStab C x).1 t) = Symp.form (G j) (x.1 t) :=
+      symp_form_restrict_of_inter_subset fun q hqG hqx =>
+        htouch (.inl (q, t)) ((openStH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩) hhit
+          ((mem_openStabSupp_inl x q t).2 hqx)
+    have hsyn : ∀ s : Fin T, s.val = t.val ∨ s.val + 1 = t.val →
+        (restrictOpenStab C x).2 s j = x.2 s j := fun s hs => by
+      dsimp only [restrictOpenStab]
+      split_ifs with hC
+      · rfl
+      · by_contra hne
+        exact hC (htouch (.inr (j, s)) ((openStH_stabIncMat_inr_ne_zero G j t j s).2 ⟨rfl, hs⟩)
+          hhit ((mem_openStabSupp_inr x j s).2 (Ne.symm hne)))
+    have heq : openStabDet G T (restrictOpenStab C x) (j, t) = openStabDet G T x (j, t) := by
+      simp only [openStabDet, hform, hsyn t (Or.inl rfl)]
+      congr 1
+      split_ifs with ht
+      · exact hsyn _ (Or.inr (by dsimp only; omega))
+      · rfl
     rw [heq, hdet]
   · push Not at hhit
-    dsimp only [openStabDet]
-    have hform : Symp.form (G j) ((restrictOpenStab C x).1 t) = 0 := by
-      change (∑ q : ι, (G j) (Sum.inr q) * ((restrictOpenStab C x).1 t) (Sum.inl q)) -
-          (∑ q : ι, (G j) (Sum.inl q) * ((restrictOpenStab C x).1 t) (Sum.inr q)) = 0
-      have h1 : (∑ q : ι, (G j) (Sum.inr q) * ((restrictOpenStab C x).1 t) (Sum.inl q)) = 0 := by
-        refine sum_eq_zero fun q _ => ?_
-        by_cases hqC : Sum.inl (q, t) ∈ C
-        · have hnot : q ∉ Symp.support (G j) := fun hqG =>
-            (openStH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩ (hhit _ hqC)
-          simp [(Symp.notMem_support.1 hnot).2]
-        · simp [restrictOpenStab, Symp.restrict, hqC]
-      have h2 : (∑ q : ι, (G j) (Sum.inl q) * ((restrictOpenStab C x).1 t) (Sum.inr q)) = 0 := by
-        refine sum_eq_zero fun q _ => ?_
-        by_cases hqC : Sum.inl (q, t) ∈ C
-        · have hnot : q ∉ Symp.support (G j) := fun hqG =>
-            (openStH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩ (hhit _ hqC)
-          simp [(Symp.notMem_support.1 hnot).1]
-        · simp [restrictOpenStab, Symp.restrict, hqC]
-      rw [h1, h2, sub_self]
-    have hs1 : (restrictOpenStab C x).2 t j = 0 := by
-      have hnot : Sum.inr (j, t) ∉ C := fun hC =>
-        (openStH_stabIncMat_inr_ne_zero G j t j t).2 ⟨rfl, Or.inl rfl⟩ (hhit _ hC)
-      simp [restrictOpenStab, hnot]
-    have hs2 : (if ht : 0 < t.val then (restrictOpenStab C x).2 ⟨t.val - 1, by omega⟩ j else 0) =
-        0 := by
-      split_ifs with ht
-      · have hnot : Sum.inr (j, ⟨t.val - 1, by omega⟩) ∉ C := fun hC =>
-          (openStH_stabIncMat_inr_ne_zero G j t j ⟨t.val - 1, by omega⟩).2
-            ⟨rfl, Or.inr (by dsimp only; omega)⟩ (hhit _ hC)
-        simp [restrictOpenStab, hnot]
-      · rfl
-    rw [hform, hs1, hs2, add_zero, add_zero]
+    have hform : Symp.form (G j) ((restrictOpenStab C x).1 t) = 0 :=
+      symp_form_restrict_of_disjoint fun q hqG hqC =>
+        (openStH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩ (hhit _ hqC)
+    have hsyn : ∀ s : Fin T, s.val = t.val ∨ s.val + 1 = t.val →
+        (restrictOpenStab C x).2 s j = 0 := fun s hs =>
+      ite_eq_right fun hC => (openStH_stabIncMat_inr_ne_zero G j t j s).2 ⟨rfl, hs⟩ (hhit _ hC)
+    simp only [openStabDet, hform, hsyn t (Or.inl rfl), add_zero, zero_add]
+    split_ifs with ht
+    · exact hsyn _ (Or.inr (by dsimp only; omega))
+    · rfl
 
 /-- Open-boundary spacetime support-weight swap inequality on any subset
 `C ⊆ openStabSupp (x + c)`. -/
@@ -398,63 +359,30 @@ theorem openStab_weight_swap [Fintype ι] [DecidableEq ι] [Fintype ρ] [Decidab
     (hC : C ⊆ openStabSupp (x + c)) :
     (openStabSupp (c + restrictOpenStab C (x + c))).card + C.card ≤
       (openStabSupp c).card + 2 * (C ∩ openStabSupp x).card := by
-  set c' : OpenStabErr ι ρ T := c + restrictOpenStab C (x + c)
-  have hmem : ∀ b : OpenBit ι ρ T, b ∈ openStabSupp c' ↔
+  have hmem : ∀ b : OpenBit ι ρ T, b ∈ openStabSupp (c + restrictOpenStab C (x + c)) ↔
       (if b ∈ C then b ∈ openStabSupp x else b ∈ openStabSupp c) := fun b => by
     rcases b with ⟨q, t⟩ | ⟨j, t⟩
     · simp only [mem_openStabSupp_inl]
-      by_cases hCmem : Sum.inl (q, t) ∈ C
-      · simp only [hCmem, ↓reduceIte]
-        have h1 : (c'.1 t) (Sum.inl q) = (x.1 t) (Sum.inl q) := by
-          dsimp only [c', restrictOpenStab, Prod.fst_add, Pi.add_apply]
-          simp only [Symp.restrict_apply_inl, Set.mem_ofPred_eq, hCmem, ↓reduceIte, Pi.add_apply]
-          rw [add_left_comm, F2.add_self, add_zero]
-        have h2 : (c'.1 t) (Sum.inr q) = (x.1 t) (Sum.inr q) := by
-          dsimp only [c', restrictOpenStab, Prod.fst_add, Pi.add_apply]
-          simp only [Symp.restrict_apply_inr, Set.mem_ofPred_eq, hCmem, ↓reduceIte, Pi.add_apply]
-          rw [add_left_comm, F2.add_self, add_zero]
-        simp [Symp.mem_support, h1, h2]
-      · simp only [hCmem, ↓reduceIte]
-        have h1 : (c'.1 t) (Sum.inl q) = (c.1 t) (Sum.inl q) := by
-          dsimp only [c', restrictOpenStab, Prod.fst_add, Pi.add_apply]
-          simp [Symp.restrict, hCmem]
-        have h2 : (c'.1 t) (Sum.inr q) = (c.1 t) (Sum.inr q) := by
-          dsimp only [c', restrictOpenStab, Prod.fst_add, Pi.add_apply]
-          simp [Symp.restrict, hCmem]
-        simp [Symp.mem_support, h1, h2]
-    · simp only [mem_openStabSupp_inr]
-      by_cases hCmem : Sum.inr (j, t) ∈ C
-      · simp only [hCmem, ↓reduceIte]
-        have h1 : c'.2 t j = x.2 t j := by
-          dsimp only [c', restrictOpenStab, Prod.snd_add, Pi.add_apply]
-          simp only [hCmem, ↓reduceIte]
-          rw [add_left_comm, F2.add_self, add_zero]
-        rw [h1]
-      · simp only [hCmem, ↓reduceIte]
-        have h1 : c'.2 t j = c.2 t j := by
-          dsimp only [c', restrictOpenStab, Prod.snd_add, Pi.add_apply]
-          simp [hCmem]
-        rw [h1]
-  have hcard : ∀ S : Finset (OpenBit ι ρ T), S.card = ∑ b : OpenBit ι ρ T, if b ∈ S then 1 else 0 :=
-    fun S => by rw [← card_filter]; congr 1; ext b; simp
-  rw [hcard (openStabSupp c'), hcard C, hcard (openStabSupp c), hcard (C ∩ openStabSupp x),
-    mul_sum, ← sum_add_distrib, ← sum_add_distrib]
-  refine sum_le_sum fun b _ => ?_
-  by_cases hbC : b ∈ C
-  · by_cases hbx : b ∈ openStabSupp x
-    · by_cases hbc : b ∈ openStabSupp c <;> simp [hbC, hbx, hbc, hmem b]
-    · have hbc : b ∈ openStabSupp c := by
-        have hsum := hC hbC
-        rcases b with ⟨q, t⟩ | ⟨j, t⟩
-        · rw [mem_openStabSupp_inl] at hsum hbx ⊢
-          have hx0 := Symp.notMem_support.1 hbx
-          rw [Symp.mem_support] at hsum ⊢
-          simpa [Prod.fst_add, Pi.add_apply, hx0.1, hx0.2] using hsum
-        · rw [mem_openStabSupp_inr] at hsum hbx ⊢
-          push Not at hbx
-          simpa [Prod.snd_add, Pi.add_apply, hbx] using hsum
-      simp [hbC, hbx, hbc, hmem b]
-  · by_cases hbc : b ∈ openStabSupp c <;> simp [hbC, hbc, hmem b]
+      exact mem_support_add_restrict_add {q : ι | Sum.inl (q, t) ∈ C} (x.1 t) (c.1 t) q
+    · simp only [mem_openStabSupp_inr, restrictOpenStab, Prod.snd_add, Pi.add_apply]
+      split_ifs
+      · rw [add_left_comm, F2.add_self, add_zero]
+      · rw [add_zero]
+  have hsub : C ⊆ openStabSupp c ∪ openStabSupp x := fun b hb => by
+    have h := hC hb
+    rw [mem_union]
+    rcases b with ⟨q, t⟩ | ⟨j, t⟩
+    · simp only [mem_openStabSupp_inl] at h ⊢
+      by_contra hn
+      rw [not_or] at hn
+      have hc := Symp.notMem_support.1 hn.1
+      have hx := Symp.notMem_support.1 hn.2
+      simp [Symp.mem_support, hc.1, hc.2, hx.1, hx.2] at h
+    · simp only [mem_openStabSupp_inr] at h ⊢
+      by_contra hn
+      push Not at hn
+      simp [hn.1, hn.2] at h
+  simpa using card_sdiff_add_card_le_of_swap (E := ∅) hmem hsub
 
 /-- Consistent open-boundary spacetime stabilizer decoder. -/
 def IsConsistentOpenStab [Fintype ι] (G : ρ → Symp ι F2) (T : ℕ)
@@ -553,47 +481,12 @@ private theorem sum_restrictOpenStab_components [Fintype ι] [DecidableEq ι] [F
     ∑ Comp ∈ (openStabSupp x).image (Gr.componentOf (openStabSupp x)),
         totalOpenStabData T (restrictOpenStab Comp x) =
       totalOpenStabData T x := by
-  ext a
-  simp only [Finset.sum_apply, totalOpenStabData]
+  simp only [totalOpenStabData, restrictOpenStab]
   rw [sum_comm]
-  refine sum_congr rfl fun t _ => ?_
-  rcases a with q | q
-  · by_cases hq : q ∈ Symp.support (x.1 t)
-    · have hmem : Sum.inl (q, t) ∈ openStabSupp x := (mem_openStabSupp_inl x q t).2 hq
-      have hCmem : Gr.componentOf (openStabSupp x) (.inl (q, t)) ∈
-          (openStabSupp x).image (Gr.componentOf (openStabSupp x)) := mem_image_of_mem _ hmem
-      rw [Finset.sum_eq_single (Gr.componentOf (openStabSupp x) (.inl (q, t)))]
-      · have hself : Sum.inl (q, t) ∈ Gr.componentOf (openStabSupp x) (.inl (q, t)) :=
-          SimpleGraph.self_mem_componentOf hmem
-        simp [restrictOpenStab, Symp.restrict, hself]
-      · intro Comp hComp hne
-        obtain ⟨u, _, rfl⟩ := mem_image.mp hComp
-        have hnot : Sum.inl (q, t) ∉ Gr.componentOf (openStabSupp x) u := fun hin =>
-          Finset.disjoint_left.mp (SimpleGraph.disjoint_componentOf_of_ne hne) hin
-            (SimpleGraph.self_mem_componentOf hmem)
-        simp [restrictOpenStab, Symp.restrict, hnot]
-      · intro hnot; exact absurd hCmem hnot
-    · have h0 : (x.1 t) (Sum.inl q) = 0 := (Symp.notMem_support.1 hq).1
-      rw [h0]
-      exact sum_eq_zero fun _ _ => by simp [restrictOpenStab, Symp.restrict, h0]
-  · by_cases hq : q ∈ Symp.support (x.1 t)
-    · have hmem : Sum.inl (q, t) ∈ openStabSupp x := (mem_openStabSupp_inl x q t).2 hq
-      have hCmem : Gr.componentOf (openStabSupp x) (.inl (q, t)) ∈
-          (openStabSupp x).image (Gr.componentOf (openStabSupp x)) := mem_image_of_mem _ hmem
-      rw [Finset.sum_eq_single (Gr.componentOf (openStabSupp x) (.inl (q, t)))]
-      · have hself : Sum.inl (q, t) ∈ Gr.componentOf (openStabSupp x) (.inl (q, t)) :=
-          SimpleGraph.self_mem_componentOf hmem
-        simp [restrictOpenStab, Symp.restrict, hself]
-      · intro Comp hComp hne
-        obtain ⟨u, _, rfl⟩ := mem_image.mp hComp
-        have hnot : Sum.inl (q, t) ∉ Gr.componentOf (openStabSupp x) u := fun hin =>
-          Finset.disjoint_left.mp (SimpleGraph.disjoint_componentOf_of_ne hne) hin
-            (SimpleGraph.self_mem_componentOf hmem)
-        simp [restrictOpenStab, Symp.restrict, hnot]
-      · intro hnot; exact absurd hCmem hnot
-    · have h0 : (x.1 t) (Sum.inr q) = 0 := (Symp.notMem_support.1 hq).2
-      rw [h0]
-      exact sum_eq_zero fun _ _ => by simp [restrictOpenStab, Symp.restrict, h0]
+  refine sum_congr rfl fun t _ => sum_symp_restrict_eq_self _ _ _ (fun q hq => ?_)
+    fun a ha b hb q hqa hqb => SimpleGraph.eq_of_mem_image_componentOf ha hb hqa hqb
+  have hmem : Sum.inl (q, t) ∈ openStabSupp x := (mem_openStabSupp_inl x q t).2 hq
+  exact ⟨_, mem_image_of_mem _ hmem, SimpleGraph.self_mem_componentOf hmem⟩
 
 open scoped Classical in
 /-- **Deterministic stabilizer + final-boundary Pauli decomposition for general non-CSS stabilizer
@@ -1195,34 +1088,9 @@ private theorem sum_closedStabSynd_cancel (T : ℕ) (f : Fin T → F2) :
     (∑ t : Fin (T + 1),
       ((if ht : t.val < T then f ⟨t.val, ht⟩ else 0) +
        (if ht0 : 0 < t.val then f ⟨t.val - 1, by omega⟩ else 0))) = 0 := by
-  rw [sum_add_distrib]
-  have h1 : (∑ t : Fin (T + 1), if ht : t.val < T then f ⟨t.val, ht⟩ else 0) =
-      ∑ s : Fin T, f s := by
-    rw [← sum_filter_of_ne (p := fun t : Fin (T + 1) => t.val < T)]
-    · refine sum_bij (fun t ht => ⟨t.val, (mem_filter.mp ht).2⟩)
-        (fun _ _ => mem_univ _)
-        (fun _ _ _ _ h => Fin.ext (by simpa using congrArg Fin.val h))
-        (fun s _ => ⟨⟨s.val, by have := s.isLt; omega⟩,
-          mem_filter.mpr ⟨mem_univ _, s.isLt⟩, rfl⟩)
-        (fun t ht => by simp [(mem_filter.mp ht).2])
-    · intro t _ ht; exact by_contra fun h => ht (by simp [h])
-  have h2 : (∑ t : Fin (T + 1), if ht0 : 0 < t.val then f ⟨t.val - 1, by omega⟩ else 0) =
-      ∑ s : Fin T, f s := by
-    rw [← sum_filter_of_ne (p := fun t : Fin (T + 1) => 0 < t.val)]
-    · refine sum_bij
-        (fun t ht => ⟨t.val - 1, by have := t.isLt; have := (mem_filter.mp ht).2; omega⟩)
-        (fun _ _ => mem_univ _)
-        (fun t₁ ht₁ t₂ ht₂ h => by
-          have h1 := (mem_filter.mp ht₁).2
-          have h2 := (mem_filter.mp ht₂).2
-          have hv := congrArg Fin.val h
-          dsimp only at hv
-          exact Fin.ext (by omega))
-        (fun s _ => ⟨⟨s.val + 1, by have := s.isLt; omega⟩,
-          mem_filter.mpr ⟨mem_univ _, by dsimp only; omega⟩, Fin.ext (by simp)⟩)
-        (fun t ht => by simp [(mem_filter.mp ht).2])
-    · intro t _ ht; exact by_contra fun h => ht (by simp [h])
-  rw [h1, h2]
+  rw [sum_add_distrib, Fin.sum_univ_castSucc, Fin.sum_univ_succ]
+  simp only [Fin.val_castSucc, Fin.is_lt, ↓reduceDIte, Fin.val_last, lt_self_iff_false, add_zero,
+    Fin.val_zero, zero_add, Fin.val_succ, Nat.succ_pos, add_tsub_cancel_right]
   exact F2.add_self _
 
 /-- **Exact closed-boundary telescoping identity for general non-CSS stabilizer codes**:
@@ -1334,95 +1202,45 @@ theorem closedStabDet_restrict_eq_zero_of_isolated [Fintype ι] [DecidableEq ι]
     have hne : u ≠ b := fun h => hbC (h ▸ huC)
     exact hiso u huC b (mem_sdiff.mpr ⟨hbx, hbC⟩) ⟨hne, (j, t), hu, hb⟩
   by_cases hhit : ∃ u ∈ C, stH (stabIncMat G) T (j, t) u ≠ 0
-  · have heq : closedStabDet G T (restrictClosedStab C x) (j, t) = closedStabDet G T x (j, t) := by
-      dsimp only [closedStabDet]
-      have hform : Symp.form (G j) ((restrictClosedStab C x).1 t) = Symp.form (G j) (x.1 t) := by
-        change (∑ q : ι, (G j) (Sum.inr q) * ((restrictClosedStab C x).1 t) (Sum.inl q)) -
-            (∑ q : ι, (G j) (Sum.inl q) * ((restrictClosedStab C x).1 t) (Sum.inr q)) =
-          (∑ q : ι, (G j) (Sum.inr q) * (x.1 t) (Sum.inl q)) -
-            (∑ q : ι, (G j) (Sum.inl q) * (x.1 t) (Sum.inr q))
-        congr 1 <;> refine sum_congr rfl fun q _ => ?_
-        · by_cases hqG : q ∈ Symp.support (G j)
-          · by_cases hqC : Sum.inl (q, t) ∈ C
-            · simp [restrictClosedStab, Symp.restrict, hqC]
-            · have hqx : q ∉ Symp.support (x.1 t) := fun h =>
-                hqC (htouch (.inl (q, t))
-                  ((stH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩)
-                  hhit ((mem_closedStabSupp_inl x q t).2 h))
-              simp [restrictClosedStab, Symp.restrict, hqC, (Symp.notMem_support.1 hqx).1]
-          · simp [(Symp.notMem_support.1 hqG).2]
-        · by_cases hqG : q ∈ Symp.support (G j)
-          · by_cases hqC : Sum.inl (q, t) ∈ C
-            · simp [restrictClosedStab, Symp.restrict, hqC]
-            · have hqx : q ∉ Symp.support (x.1 t) := fun h =>
-                hqC (htouch (.inl (q, t))
-                  ((stH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩)
-                  hhit ((mem_closedStabSupp_inl x q t).2 h))
-              simp [restrictClosedStab, Symp.restrict, hqC, (Symp.notMem_support.1 hqx).2]
-          · simp [(Symp.notMem_support.1 hqG).1]
-      have hs1 : (if ht : t.val < T then (restrictClosedStab C x).2 ⟨t.val, ht⟩ j else 0) =
-          if ht : t.val < T then x.2 ⟨t.val, ht⟩ j else 0 := by
+  · have hform : Symp.form (G j) ((restrictClosedStab C x).1 t) = Symp.form (G j) (x.1 t) :=
+      symp_form_restrict_of_inter_subset fun q hqG hqx =>
+        htouch (.inl (q, t)) ((stH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩) hhit
+          ((mem_closedStabSupp_inl x q t).2 hqx)
+    have hsyn : ∀ s : Fin T, s.val = t.val ∨ s.val + 1 = t.val →
+        (restrictClosedStab C x).2 s j = x.2 s j := fun s hs => by
+      dsimp only [restrictClosedStab]
+      split_ifs with hC
+      · rfl
+      · by_contra hne
+        exact hC (htouch (.inr (j, s)) ((stH_stabIncMat_inr_ne_zero G j t j s).2 ⟨rfl, hs⟩)
+          hhit ((mem_closedStabSupp_inr x j s).2 (Ne.symm hne)))
+    have heq : closedStabDet G T (restrictClosedStab C x) (j, t) = closedStabDet G T x (j, t) := by
+      simp only [closedStabDet, hform]
+      congr 1
+      · congr 1
         split_ifs with ht
-        · dsimp only [restrictClosedStab]
-          by_cases hC : Sum.inr (j, ⟨t.val, ht⟩) ∈ C
-          · simp [hC]
-          · simp only [hC, ↓reduceIte]
-            by_contra hne
-            exact hC (htouch (.inr (j, ⟨t.val, ht⟩))
-              ((stH_stabIncMat_inr_ne_zero G j t j ⟨t.val, ht⟩).2 ⟨rfl, Or.inl rfl⟩)
-              hhit ((mem_closedStabSupp_inr x j ⟨t.val, ht⟩).2 (Ne.symm hne)))
+        · exact hsyn _ (Or.inl rfl)
         · rfl
-      have hs2 : (if ht0 : 0 < t.val then
-            (restrictClosedStab C x).2 ⟨t.val - 1, by omega⟩ j else 0) =
-          if ht0 : 0 < t.val then x.2 ⟨t.val - 1, by omega⟩ j else 0 := by
-        split_ifs with ht0
-        · dsimp only [restrictClosedStab]
-          by_cases hC : Sum.inr (j, ⟨t.val - 1, by omega⟩) ∈ C
-          · simp [hC]
-          · simp only [hC, ↓reduceIte]
-            by_contra hne
-            exact hC (htouch (.inr (j, ⟨t.val - 1, by omega⟩))
-              ((stH_stabIncMat_inr_ne_zero G j t j ⟨t.val - 1, by omega⟩).2
-                ⟨rfl, Or.inr (by dsimp only; omega)⟩)
-              hhit ((mem_closedStabSupp_inr x j ⟨t.val - 1, by omega⟩).2 (Ne.symm hne)))
+      · split_ifs with ht
+        · exact hsyn _ (Or.inr (by dsimp only; omega))
         · rfl
-      rw [hform, hs1, hs2]
     rw [heq, hdet]
   · push Not at hhit
-    dsimp only [closedStabDet]
-    have hform : Symp.form (G j) ((restrictClosedStab C x).1 t) = 0 := by
-      change (∑ q : ι, (G j) (Sum.inr q) * ((restrictClosedStab C x).1 t) (Sum.inl q)) -
-          (∑ q : ι, (G j) (Sum.inl q) * ((restrictClosedStab C x).1 t) (Sum.inr q)) = 0
-      have h1 : (∑ q : ι, (G j) (Sum.inr q) * ((restrictClosedStab C x).1 t) (Sum.inl q)) = 0 := by
-        refine sum_eq_zero fun q _ => ?_
-        by_cases hqC : Sum.inl (q, t) ∈ C
-        · have hnot : q ∉ Symp.support (G j) := fun hqG =>
-            (stH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩ (hhit _ hqC)
-          simp [(Symp.notMem_support.1 hnot).2]
-        · simp [restrictClosedStab, Symp.restrict, hqC]
-      have h2 : (∑ q : ι, (G j) (Sum.inl q) * ((restrictClosedStab C x).1 t) (Sum.inr q)) = 0 := by
-        refine sum_eq_zero fun q _ => ?_
-        by_cases hqC : Sum.inl (q, t) ∈ C
-        · have hnot : q ∉ Symp.support (G j) := fun hqG =>
-            (stH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩ (hhit _ hqC)
-          simp [(Symp.notMem_support.1 hnot).1]
-        · simp [restrictClosedStab, Symp.restrict, hqC]
-      rw [h1, h2, sub_self]
-    have hs1 : (if ht : t.val < T then (restrictClosedStab C x).2 ⟨t.val, ht⟩ j else 0) = 0 := by
-      split_ifs with ht
-      · have hnot : Sum.inr (j, ⟨t.val, ht⟩) ∉ C := fun hC =>
-          (stH_stabIncMat_inr_ne_zero G j t j ⟨t.val, ht⟩).2 ⟨rfl, Or.inl rfl⟩ (hhit _ hC)
-        simp [restrictClosedStab, hnot]
+    have hform : Symp.form (G j) ((restrictClosedStab C x).1 t) = 0 :=
+      symp_form_restrict_of_disjoint fun q hqG hqC =>
+        (stH_stabIncMat_inl_ne_zero G j t q t).2 ⟨rfl, hqG⟩ (hhit _ hqC)
+    have hsyn : ∀ s : Fin T, s.val = t.val ∨ s.val + 1 = t.val →
+        (restrictClosedStab C x).2 s j = 0 := fun s hs =>
+      ite_eq_right fun hC => (stH_stabIncMat_inr_ne_zero G j t j s).2 ⟨rfl, hs⟩ (hhit _ hC)
+    simp only [closedStabDet, hform, zero_add]
+    rw [← add_zero (0 : F2)]
+    congr 1
+    · split_ifs with ht
+      · exact hsyn _ (Or.inl rfl)
       · rfl
-    have hs2 : (if ht0 : 0 < t.val then
-          (restrictClosedStab C x).2 ⟨t.val - 1, by omega⟩ j else 0) = 0 := by
-      split_ifs with ht0
-      · have hnot : Sum.inr (j, ⟨t.val - 1, by omega⟩) ∉ C := fun hC =>
-          (stH_stabIncMat_inr_ne_zero G j t j ⟨t.val - 1, by omega⟩).2
-            ⟨rfl, Or.inr (by dsimp only; omega)⟩ (hhit _ hC)
-        simp [restrictClosedStab, hnot]
+    · split_ifs with ht
+      · exact hsyn _ (Or.inr (by dsimp only; omega))
       · rfl
-    rw [hform, hs1, hs2, add_zero, add_zero]
 
 open scoped Classical in
 private theorem sum_restrictClosedStab_components [Fintype ι] [DecidableEq ι] [Fintype ρ]
@@ -1430,45 +1248,12 @@ private theorem sum_restrictClosedStab_components [Fintype ι] [DecidableEq ι] 
     ∑ Comp ∈ (closedStabSupp x).image (Gr.componentOf (closedStabSupp x)),
         totalClosedStabData T (restrictClosedStab Comp x) =
       totalClosedStabData T x := by
-  ext a
-  simp only [Finset.sum_apply, totalClosedStabData]
+  simp only [totalClosedStabData, restrictClosedStab]
   rw [sum_comm]
-  refine sum_congr rfl fun t _ => ?_
-  rcases a with q | q
-  · by_cases hq : q ∈ Symp.support (x.1 t)
-    · have hmem : Sum.inl (q, t) ∈ closedStabSupp x := (mem_closedStabSupp_inl x q t).2 hq
-      have hCmem : Gr.componentOf (closedStabSupp x) (.inl (q, t)) ∈
-          (closedStabSupp x).image (Gr.componentOf (closedStabSupp x)) := mem_image_of_mem _ hmem
-      rw [Finset.sum_eq_single (Gr.componentOf (closedStabSupp x) (.inl (q, t)))]
-      · have hself := SimpleGraph.self_mem_componentOf (G := Gr) hmem
-        simp [restrictClosedStab, Symp.restrict, hself]
-      · intro Comp hComp hne
-        obtain ⟨u, _, rfl⟩ := mem_image.mp hComp
-        have hnot : Sum.inl (q, t) ∉ Gr.componentOf (closedStabSupp x) u := fun hin =>
-          Finset.disjoint_left.mp (SimpleGraph.disjoint_componentOf_of_ne hne) hin
-            (SimpleGraph.self_mem_componentOf hmem)
-        simp [restrictClosedStab, Symp.restrict, hnot]
-      · intro hnot; exact absurd hCmem hnot
-    · have h0 := (Symp.notMem_support.1 hq).1
-      rw [h0]
-      exact sum_eq_zero fun _ _ => by simp [restrictClosedStab, Symp.restrict, h0]
-  · by_cases hq : q ∈ Symp.support (x.1 t)
-    · have hmem : Sum.inl (q, t) ∈ closedStabSupp x := (mem_closedStabSupp_inl x q t).2 hq
-      have hCmem : Gr.componentOf (closedStabSupp x) (.inl (q, t)) ∈
-          (closedStabSupp x).image (Gr.componentOf (closedStabSupp x)) := mem_image_of_mem _ hmem
-      rw [Finset.sum_eq_single (Gr.componentOf (closedStabSupp x) (.inl (q, t)))]
-      · have hself := SimpleGraph.self_mem_componentOf (G := Gr) hmem
-        simp [restrictClosedStab, Symp.restrict, hself]
-      · intro Comp hComp hne
-        obtain ⟨u, _, rfl⟩ := mem_image.mp hComp
-        have hnot : Sum.inl (q, t) ∉ Gr.componentOf (closedStabSupp x) u := fun hin =>
-          Finset.disjoint_left.mp (SimpleGraph.disjoint_componentOf_of_ne hne) hin
-            (SimpleGraph.self_mem_componentOf hmem)
-        simp [restrictClosedStab, Symp.restrict, hnot]
-      · intro hnot; exact absurd hCmem hnot
-    · have h0 := (Symp.notMem_support.1 hq).2
-      rw [h0]
-      exact sum_eq_zero fun _ _ => by simp [restrictClosedStab, Symp.restrict, h0]
+  refine sum_congr rfl fun t _ => sum_symp_restrict_eq_self _ _ _ (fun q hq => ?_)
+    fun a ha b hb q hqa hqb => SimpleGraph.eq_of_mem_image_componentOf ha hb hqa hqb
+  have hmem : Sum.inl (q, t) ∈ closedStabSupp x := (mem_closedStabSupp_inl x q t).2 hq
+  exact ⟨_, mem_image_of_mem _ hmem, SimpleGraph.self_mem_componentOf hmem⟩
 
 open scoped Classical in
 /-- **Kovalev–Pryadko Lemma 1 in `T`-round spacetime for general (non-CSS) stabilizer codes**:
@@ -1536,66 +1321,30 @@ theorem closedStab_erasure_weight_swap [Fintype ι] [DecidableEq ι] [Fintype ρ
     (hC : C ⊆ closedStabSupp (x + c)) :
     (closedStabSupp (c + restrictClosedStab C (x + c)) \ E).card + C.card ≤
       (closedStabSupp c \ E).card + (C ∩ E).card + 2 * ((C \ E) ∩ closedStabSupp x).card := by
-  set c' : ClosedStabErr ι ρ T := c + restrictClosedStab C (x + c)
-  have hmem : ∀ b : Bit ι ρ T, b ∈ closedStabSupp c' ↔
+  have hmem : ∀ b : Bit ι ρ T, b ∈ closedStabSupp (c + restrictClosedStab C (x + c)) ↔
       (if b ∈ C then b ∈ closedStabSupp x else b ∈ closedStabSupp c) := fun b => by
     rcases b with ⟨q, t⟩ | ⟨j, t⟩
     · simp only [mem_closedStabSupp_inl]
-      by_cases hCmem : Sum.inl (q, t) ∈ C
-      · simp only [hCmem, ↓reduceIte]
-        have h1 : (c'.1 t) (Sum.inl q) = (x.1 t) (Sum.inl q) := by
-          dsimp only [c', restrictClosedStab, Prod.fst_add, Pi.add_apply]
-          simp only [Symp.restrict_apply_inl, Set.mem_ofPred_eq, hCmem, ↓reduceIte, Pi.add_apply]
-          rw [add_left_comm, F2.add_self, add_zero]
-        have h2 : (c'.1 t) (Sum.inr q) = (x.1 t) (Sum.inr q) := by
-          dsimp only [c', restrictClosedStab, Prod.fst_add, Pi.add_apply]
-          simp only [Symp.restrict_apply_inr, Set.mem_ofPred_eq, hCmem, ↓reduceIte, Pi.add_apply]
-          rw [add_left_comm, F2.add_self, add_zero]
-        simp [Symp.mem_support, h1, h2]
-      · simp only [hCmem, ↓reduceIte]
-        have h1 : (c'.1 t) (Sum.inl q) = (c.1 t) (Sum.inl q) := by
-          dsimp only [c', restrictClosedStab, Prod.fst_add, Pi.add_apply]
-          simp [Symp.restrict, hCmem]
-        have h2 : (c'.1 t) (Sum.inr q) = (c.1 t) (Sum.inr q) := by
-          dsimp only [c', restrictClosedStab, Prod.fst_add, Pi.add_apply]
-          simp [Symp.restrict, hCmem]
-        simp [Symp.mem_support, h1, h2]
-    · simp only [mem_closedStabSupp_inr]
-      by_cases hCmem : Sum.inr (j, t) ∈ C
-      · simp only [hCmem, ↓reduceIte]
-        have h1 : c'.2 t j = x.2 t j := by
-          dsimp only [c', restrictClosedStab, Prod.snd_add, Pi.add_apply]
-          simp only [hCmem, ↓reduceIte]
-          rw [add_left_comm, F2.add_self, add_zero]
-        rw [h1]
-      · simp only [hCmem, ↓reduceIte]
-        have h1 : c'.2 t j = c.2 t j := by
-          dsimp only [c', restrictClosedStab, Prod.snd_add, Pi.add_apply]
-          simp [hCmem]
-        rw [h1]
-  have hcard : ∀ S : Finset (Bit ι ρ T), S.card = ∑ b : Bit ι ρ T, if b ∈ S then 1 else 0 :=
-    fun S => by rw [← card_filter]; congr 1; ext b; simp
-  rw [hcard (closedStabSupp c' \ E), hcard C, hcard (closedStabSupp c \ E), hcard (C ∩ E),
-    hcard ((C \ E) ∩ closedStabSupp x), mul_sum, ← sum_add_distrib, ← sum_add_distrib,
-    ← sum_add_distrib]
-  refine sum_le_sum fun b _ => ?_
-  by_cases hbE : b ∈ E
-  · by_cases hbC : b ∈ C <;> simp [hbE, hbC]
-  · by_cases hbC : b ∈ C
-    · by_cases hbx : b ∈ closedStabSupp x
-      · by_cases hbc : b ∈ closedStabSupp c <;> simp [hbE, hbC, hbx, hbc, hmem b]
-      · have hbc : b ∈ closedStabSupp c := by
-          have hsum := hC hbC
-          rcases b with ⟨q, t⟩ | ⟨j, t⟩
-          · rw [mem_closedStabSupp_inl] at hsum hbx ⊢
-            have hx0 := Symp.notMem_support.1 hbx
-            rw [Symp.mem_support] at hsum ⊢
-            simpa [Prod.fst_add, Pi.add_apply, hx0.1, hx0.2] using hsum
-          · rw [mem_closedStabSupp_inr] at hsum hbx ⊢
-            push Not at hbx
-            simpa [Prod.snd_add, Pi.add_apply, hbx] using hsum
-        simp [hbE, hbC, hbx, hbc, hmem b]
-    · by_cases hbc : b ∈ closedStabSupp c <;> simp [hbE, hbC, hbc, hmem b]
+      exact mem_support_add_restrict_add {q : ι | Sum.inl (q, t) ∈ C} (x.1 t) (c.1 t) q
+    · simp only [mem_closedStabSupp_inr, restrictClosedStab, Prod.snd_add, Pi.add_apply]
+      split_ifs
+      · rw [add_left_comm, F2.add_self, add_zero]
+      · rw [add_zero]
+  have hsub : C ⊆ closedStabSupp c ∪ closedStabSupp x := fun b hb => by
+    have h := hC hb
+    rw [mem_union]
+    rcases b with ⟨q, t⟩ | ⟨j, t⟩
+    · simp only [mem_closedStabSupp_inl] at h ⊢
+      by_contra hn
+      rw [not_or] at hn
+      have hc := Symp.notMem_support.1 hn.1
+      have hx := Symp.notMem_support.1 hn.2
+      simp [Symp.mem_support, hc.1, hc.2, hx.1, hx.2] at h
+    · simp only [mem_closedStabSupp_inr] at h ⊢
+      by_contra hn
+      push Not at hn
+      simp [hn.1, hn.2] at h
+  exact card_sdiff_add_card_le_of_swap hmem hsub
 
 /-- Independent phenomenological depolarizing-data (`pD`) + binary-syndrome-flip (`pS`) weight
 on `ClosedStabErr ι ρ T`. -/
@@ -1688,24 +1437,9 @@ theorem sum_stabSpacetimeDepolWeight_support_marginal [Fintype ι] [DecidableEq 
         {fun t => F2.indicator (ΦS t)} := by
       ext s
       simp only [mem_filter, mem_univ, true_and, mem_singleton]
-      constructor
-      · intro hs
-        funext t j
-        have hj := congrArg (fun S => j ∈ S) (hs t)
-        simp only [F2.mem_support] at hj
-        unfold F2.indicator
-        by_cases hmem : j ∈ ΦS t
-        · simp only [hmem, ↓reduceIte]
-          have hne : s t j ≠ 0 := hj.mpr hmem
-          generalize hval : s t j = v at hne ⊢
-          fin_cases v
-          · exact absurd rfl hne
-          · rfl
-        · simp only [hmem, ↓reduceIte]
-          by_contra hne
-          exact hmem (hj.mp hne)
-      · rintro rfl t
-        exact F2.support_indicator (ΦS t)
+      refine ⟨fun hs => funext fun t => ?_, fun hs t => ?_⟩
+      · rw [← hs t, F2.indicator_support]
+      · rw [hs, F2.support_indicator]
     rw [hsing, sum_singleton]
     refine prod_congr rfl fun t _ => ?_
     rw [F2.support_indicator]
@@ -1798,45 +1532,10 @@ theorem IsMLClosedStab.prob_fail_le [Fintype ι] [DecidableEq ι] [Fintype ρ] [
         totalClosedStabData T (x + dec (closedStabDet G T x)) ∉ S.hat, w x ≤
       ∑ x : ClosedStabErr ι ρ T with
         totalClosedStabData T (x + dec' (closedStabDet G T x)) ∉ S.hat, w x := by
-  have hsplit : ∀ d : (ρ × Fin (T + 1) → F2) → ClosedStabErr ι ρ T,
-      (∑ x : ClosedStabErr ι ρ T with
-          totalClosedStabData T (x + d (closedStabDet G T x)) ∉ S.hat, w x) =
-        ∑ s : ρ × Fin (T + 1) → F2,
-          ((∑ x : ClosedStabErr ι ρ T with closedStabDet G T x = s, w x) -
-           ∑ x : ClosedStabErr ι ρ T with
-             closedStabDet G T x = s ∧ totalClosedStabData T (x + d s) ∈ S.hat, w x) := by
-    intro d
-    rw [← sum_fiberwise_of_maps_to (g := closedStabDet G T) (t := univ) (fun _ _ => mem_univ _)]
-    refine sum_congr rfl fun s _ => ?_
-    have hpart := sum_filter_add_sum_filter_not
-      (univ.filter fun x : ClosedStabErr ι ρ T => closedStabDet G T x = s)
-      (fun x => totalClosedStabData T (x + d s) ∈ S.hat) w
-    have h1 : (univ.filter fun x : ClosedStabErr ι ρ T =>
-          totalClosedStabData T (x + d (closedStabDet G T x)) ∉ S.hat).filter
-          (fun x => closedStabDet G T x = s) =
-        (univ.filter fun x : ClosedStabErr ι ρ T => closedStabDet G T x = s).filter
-          (fun x => ¬ totalClosedStabData T (x + d s) ∈ S.hat) := by
-      ext x; simp only [mem_filter, mem_univ, true_and]
-      exact ⟨fun ⟨hnot, hs⟩ => ⟨hs, by rwa [hs] at hnot⟩,
-        fun ⟨hs, hnot⟩ => ⟨by rwa [hs], hs⟩⟩
-    have h2 : (univ.filter fun x : ClosedStabErr ι ρ T => closedStabDet G T x = s).filter
-          (fun x => totalClosedStabData T (x + d s) ∈ S.hat) =
-        univ.filter fun x : ClosedStabErr ι ρ T =>
-          closedStabDet G T x = s ∧ totalClosedStabData T (x + d s) ∈ S.hat := by
-      ext x; simp [mem_filter]
-    rw [h1, ← h2]
-    linarith
-  rw [hsplit dec, hsplit dec']
-  refine sum_le_sum fun s _ => ?_
-  by_cases hs : ∃ x : ClosedStabErr ι ρ T, closedStabDet G T x = s
-  · obtain ⟨x₀, hx₀⟩ := hs
-    have hle := hml.2 s (dec' s) (hx₀ ▸ hcons x₀)
-    linarith
-  · push Not at hs
-    have hempty : ∀ P : ClosedStabErr ι ρ T → Prop,
-        (univ.filter fun x : ClosedStabErr ι ρ T => closedStabDet G T x = s ∧ P x) = ∅ :=
-      fun P => by ext x; simp [hs x]
-    simp [hempty]
+  have h := sum_filter_not_le_of_sum_fiber_le (closedStabDet G T) w
+    (fun x c => totalClosedStabData T (x + c) ∈ S.hat) dec dec'
+    fun x => by convert hml.2 _ _ (hcons x)
+  convert h
 
 /-! #### Closed-boundary heralded-erasure + depolarizing decoders (DKP) -/
 
@@ -2165,46 +1864,6 @@ end ClosedBoundary
 
 section Asymptotics
 
-private theorem tendsto_poly_mul_pow_zero {n : ℕ → ℕ} {d : ℕ → ℕ} {C_B ρ : ℝ} {k : ℕ}
-    (hn : ∀ m, 2 ≤ n m) (hd1 : ∀ m, 1 ≤ d m) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
-    (hsuper : Filter.Tendsto (fun m => (d m : ℝ) / Real.log (n m : ℝ))
-      Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
-    Filter.Tendsto (fun m => C_B * (n m : ℝ) ^ k * ρ ^ d m) Filter.atTop (nhds 0) := by
-  rcases eq_or_lt_of_le hρ0 with rfl | hρ_pos
-  · have hzero : ∀ m, C_B * (n m : ℝ) ^ k * (0 : ℝ) ^ d m = 0 := fun m => by
-      rw [zero_pow (by have := hd1 m; omega), mul_zero]
-    simp only [hzero]
-    exact tendsto_const_nhds
-  · set α : ℝ := -Real.log ρ
-    have hα_pos : 0 < α := neg_pos.2 (Real.log_neg hρ_pos hρ1)
-    have hgrow : Filter.Tendsto (fun m => (n m : ℝ) ^ k * ρ ^ d m) Filter.atTop (nhds 0) := by
-      have hev : ∀ᶠ m in Filter.atTop,
-          (n m : ℝ) ^ k * ρ ^ d m ≤ Real.exp (-(α / 2) * (d m : ℝ)) := by
-        have h1 := hsuper.eventually (Filter.eventually_ge_atTop (2 * (k : ℝ) / α))
-        filter_upwards [h1] with m hm
-        have hn2 : (2 : ℝ) ≤ (n m : ℝ) := by exact_mod_cast hn m
-        have hlogn_pos : 0 < Real.log (n m : ℝ) := Real.log_pos (by linarith)
-        have hdm : 2 * (k : ℝ) / α * Real.log (n m : ℝ) ≤ (d m : ℝ) :=
-          (le_div_iff₀ hlogn_pos).1 hm
-        have hlog_le : (k : ℝ) * Real.log (n m : ℝ) ≤ (α / 2) * (d m : ℝ) := by
-          have hmul := mul_le_mul_of_nonneg_left hdm (by positivity : (0 : ℝ) ≤ α / 2)
-          have hlhs : α / 2 * (2 * (k : ℝ) / α * Real.log (n m : ℝ)) =
-              (k : ℝ) * Real.log (n m : ℝ) := by field_simp [hα_pos.ne']
-          linarith
-        have hpow_eq : (n m : ℝ) ^ k * ρ ^ d m =
-            Real.exp ((k : ℝ) * Real.log (n m : ℝ) - α * (d m : ℝ)) := by
-          rw [Real.exp_sub, Real.exp_natCast_mul, Real.exp_log (by linarith),
-            show α * (d m : ℝ) = -((d m : ℝ) * Real.log ρ) by simp [α]; ring,
-            Real.exp_neg, div_inv_eq_mul, Real.exp_natCast_mul, Real.exp_log hρ_pos]
-        rw [hpow_eq]
-        exact Real.exp_le_exp.2 (by linarith)
-      have hupper : Filter.Tendsto (fun m => Real.exp (-(α / 2) * (d m : ℝ)))
-          Filter.atTop (nhds 0) :=
-        Real.tendsto_exp_atBot.comp (Filter.Tendsto.const_mul_atTop_of_neg (by linarith) hd_top)
-      exact squeeze_zero' (Filter.Eventually.of_forall fun m => by positivity) hev hupper
-    simpa [mul_assoc] using hgrow.const_mul C_B
-
 open scoped Classical in
 /-- **Asymptotic sharp Kovalev–Pryadko `K6` threshold for polynomial rounds and superlogarithmic
 distance for arbitrary (non-CSS) `(r, c)`-LDPC stabilizer families under full spacetime symplectic
@@ -2217,7 +1876,7 @@ theorem tendsto_spacetimeDepolMLFail_zero_of_superlog_kp {ιF ρF : ℕ → Type
     (T : ℕ → ℕ) {r c : ℕ} (hr1 : 1 ≤ r) (d : ℕ → ℕ)
     (hrow : ∀ m (j : ρF m), Symp.weight (G m j) ≤ r)
     (hcol : ∀ m (q : ιF m), (univ.filter fun j : ρF m => q ∈ Symp.support (G m j)).card ≤ c)
-    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hd : ∀ m, (S m).DistGE (d m))
     (hn : ∀ m, 2 ≤ Fintype.card (ιF m)) {C_B : ℝ} {k : ℕ}
     (hvol : ∀ m, (Fintype.card (Bit (ιF m) (ρF m) (T m)) : ℝ) ≤
       C_B * (Fintype.card (ιF m) : ℝ) ^ k)
@@ -2226,35 +1885,20 @@ theorem tendsto_spacetimeDepolMLFail_zero_of_superlog_kp {ιF ρF : ℕ → Type
     (dec : ∀ m, (ρF m × Fin (T m + 1) → F2) → ClosedStabErr (ιF m) (ρF m) (T m))
     (hml : ∀ m, IsMLClosedStab (S m) (G m) (T m) (stabSpacetimeDepolWeight pD pS) (dec m))
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ x : ClosedStabErr (ιF m) (ρF m) (T m) with
           totalClosedStabData (T m) (x + dec m (closedStabDet (G m) (T m) x)) ∉ (S m).hat,
           stabSpacetimeDepolWeight pD pS x)
       Filter.atTop (nhds 0) := by
-  let z : ℕ := (r + 1) * max c 2
-  have hz : 3 ≤ z := by have : 2 ≤ max c 2 := le_max_right c 2; dsimp [z]; nlinarith
-  let ρ : ℝ := kpPauliRate z (max pD pS)
-  have hρ0 : 0 ≤ ρ := kpPauliRate_nonneg hz (max pD pS)
-  have hz2_pos : (0 : ℝ) < ((z - 2 : ℕ) : ℝ) := by exact_mod_cast (show 0 < z - 2 by omega)
-  have h1ρ_pos : 0 < 1 - ρ := sub_pos.2 hr
-  let K : ℝ := C_B / (((z - 2 : ℕ) : ℝ) * (1 - ρ))
-  have hupper := tendsto_poly_mul_pow_zero (n := fun m => Fintype.card (ιF m)) (d := d)
-    (C_B := K) (ρ := ρ) (k := k) hn hd1 hρ0 hr hsuper hd_top
-  refine squeeze_zero
+  have hz : 3 ≤ (r + 1) * max c 2 := by have : 2 ≤ max c 2 := le_max_right c 2; nlinarith
+  exact tendsto_zero_of_le_card_div_mul_pow
     (fun m => sum_nonneg fun x _ =>
       stabSpacetimeDepolWeight_nonneg hpD0 (by linarith) hpS0 (by linarith) x)
-    (fun m => ?_) hupper
-  have h := spacetime_prob_depolFail_ml_le_kp (S m) (hG m) hr1 (hrow m) (hcol m) (hd m)
-    hpD0 hpS0 hpD2 hpS2 hr (hml m)
-  refine h.trans ?_
-  have hle := div_le_div_of_nonneg_right (hvol m) (mul_pos hz2_pos h1ρ_pos).le
-  calc (Fintype.card (Bit (ιF m) (ρF m) (T m)) : ℝ) / (((z - 2 : ℕ) : ℝ) * (1 - ρ)) * ρ ^ d m
-      ≤ (C_B * (Fintype.card (ιF m) : ℝ) ^ k) / (((z - 2 : ℕ) : ℝ) * (1 - ρ)) * ρ ^ d m :=
-        mul_le_mul_of_nonneg_right hle (pow_nonneg hρ0 _)
-    _ = K * (Fintype.card (ιF m) : ℝ) ^ k * ρ ^ d m := by
-        dsimp only [K]; rw [mul_div_right_comm]
+    (fun m => spacetime_prob_depolFail_ml_le_kp (S m) (hG m) hr1 (hrow m) (hcol m) (hd m)
+      hpD0 hpS0 hpD2 hpS2 hr (hml m))
+    (mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.2 hr.le)) hvol hn
+    (kpPauliRate_nonneg hz _) hr hsuper
 
 open scoped Classical in
 /-- **Asymptotic full Dumer–Kovalev–Pryadko spacetime threshold for polynomial rounds and
@@ -2268,7 +1912,7 @@ theorem tendsto_spacetimeErasureDepolMLFail_zero_of_superlog_dkp {ιF ρF : ℕ 
     (T : ℕ → ℕ) {r c : ℕ} (hr1 : 1 ≤ r) (d : ℕ → ℕ)
     (hrow : ∀ m (j : ρF m), Symp.weight (G m j) ≤ r)
     (hcol : ∀ m (q : ιF m), (univ.filter fun j : ρF m => q ∈ Symp.support (G m j)).card ≤ c)
-    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hd : ∀ m, (S m).DistGE (d m))
     (hn : ∀ m, 2 ≤ Fintype.card (ιF m)) {C_B : ℝ} {k : ℕ}
     (hvol : ∀ m, (Fintype.card (Bit (ιF m) (ρF m) (T m)) : ℝ) ≤
       C_B * (Fintype.card (ιF m) : ℝ) ^ k)
@@ -2281,39 +1925,24 @@ theorem tendsto_spacetimeErasureDepolMLFail_zero_of_superlog_dkp {ιF ρF : ℕ 
       faultWeight (SpacetimeDKP.spacetimeErasureRate pE) E *
         stabSpacetimeDepolWeight pD pS x) (dec m))
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ q : Finset (Bit (ιF m) (ρF m) (T m)) × ClosedStabErr (ιF m) (ρF m) (T m) with
           totalClosedStabData (T m) (q.2 + dec m q.1 (closedStabDet (G m) (T m) q.2)) ∉ (S m).hat,
           faultWeight (SpacetimeDKP.spacetimeErasureRate pE) q.1 *
             stabSpacetimeDepolWeight pD pS q.2)
       Filter.atTop (nhds 0) := by
-  let z : ℕ := (r + 1) * max c 2
-  have hz : 3 ≤ z := by have : 2 ≤ max c 2 := le_max_right c 2; dsimp [z]; nlinarith
-  let ρ : ℝ := dkpRate z pE (max pD pS)
-  have hρ0 : 0 ≤ ρ := dkpRate_nonneg hz hpE0 hpE1
-  have hz2_pos : (0 : ℝ) < ((z - 2 : ℕ) : ℝ) := by exact_mod_cast (show 0 < z - 2 by omega)
-  have h1ρ_pos : 0 < 1 - ρ := sub_pos.2 hr
-  let K : ℝ := C_B / (((z - 2 : ℕ) : ℝ) * (1 - ρ))
-  have hupper := tendsto_poly_mul_pow_zero (n := fun m => Fintype.card (ιF m)) (d := d)
-    (C_B := K) (ρ := ρ) (k := k) hn hd1 hρ0 hr hsuper hd_top
-  refine squeeze_zero
+  have hz : 3 ≤ (r + 1) * max c 2 := by have : 2 ≤ max c 2 := le_max_right c 2; nlinarith
+  exact tendsto_zero_of_le_card_div_mul_pow
     (fun m => sum_nonneg fun q _ => mul_nonneg
       (faultWeight_nonneg
         (fun b => by rcases b with _ | _ <;> [exact hpE0; exact le_rfl])
         (fun b => by rcases b with _ | _ <;> [exact hpE1; exact zero_le_one]) q.1)
       (stabSpacetimeDepolWeight_nonneg hpD0 (by linarith) hpS0 (by linarith) q.2))
-    (fun m => ?_) hupper
-  have h := spacetime_prob_erasureDepolFail_ml_le_dkp (S m) (hG m) hr1 (hrow m) (hcol m) (hd m)
-    hpE0 hpE1 hpD0 hpS0 hpD2 hpS2 hr (hml m)
-  refine h.trans ?_
-  have hle := div_le_div_of_nonneg_right (hvol m) (mul_pos hz2_pos h1ρ_pos).le
-  calc (Fintype.card (Bit (ιF m) (ρF m) (T m)) : ℝ) / (((z - 2 : ℕ) : ℝ) * (1 - ρ)) * ρ ^ d m
-      ≤ (C_B * (Fintype.card (ιF m) : ℝ) ^ k) / (((z - 2 : ℕ) : ℝ) * (1 - ρ)) * ρ ^ d m :=
-        mul_le_mul_of_nonneg_right hle (pow_nonneg hρ0 _)
-    _ = K * (Fintype.card (ιF m) : ℝ) ^ k * ρ ^ d m := by
-        dsimp only [K]; rw [mul_div_right_comm]
+    (fun m => spacetime_prob_erasureDepolFail_ml_le_dkp (S m) (hG m) hr1 (hrow m) (hcol m) (hd m)
+      hpE0 hpE1 hpD0 hpS0 hpD2 hpS2 hr (hml m))
+    (mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.2 hr.le)) hvol hn
+    (dkpRate_nonneg hz hpE0 hpE1) hr hsuper
 
 end Asymptotics
 

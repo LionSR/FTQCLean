@@ -19,7 +19,6 @@ namespace FTQCLean.Tower.Hamming.Q15
 
 open Reflect _root_.FTQCLean.Tower.Hamming.Gadgets
 
-set_option maxRecDepth 100000 in
 /-- **The test of the segment `[365, 438)`.** -/
 theorem ecSeg6 :
     segOK ecFs goodEC (ecList 4) 365 438 gEC365 (ecFs.map Prod.fst) = true := by

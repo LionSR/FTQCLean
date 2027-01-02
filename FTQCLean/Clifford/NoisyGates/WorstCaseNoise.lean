@@ -24,7 +24,7 @@ A probabilistic mixture of Clifford operations is, as in their Lemma 2, a map
 of tensor products of S, H and CNOT", Section 2.3). They prove
 `21% ≈ (1 - 1/√3)/2 ≤ θ̃ ≤ (3/4) θ̂ ≈ 34%` and write: "We leave it as an interesting open question
 to determine the precise value of θ̂." From the context the question is about `θ̃`: `θ̂` is
-`(6 - 2√2)/7` exactly, by their Lemma 2 (`docs/paper-gaps/bcllsu06_theta_tilde.md`).
+`(6 - 2√2)/7` exactly, by their Lemma 2 (`docs/paper-gaps/bcllsu06_theta_tilde.tex`).
 
 ## Main results
 
