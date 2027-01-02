@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Threshold.AGP.Compiled.FrameCircuit
 import FTQCLean.FT.Tower.Codes.Steane.Tracked
 import FTQCLean.FT.Tower.Certificates.SigCheck
+import FTQCLean.FT.Tower.Certificates.Reflect.Skip
 
 /-!
 # The error correction of the Steane code through the signature checker
@@ -299,23 +300,76 @@ theorem mem_sigB : ∀ x ∈ Frag.inSigs synE, cE x ∈ sigB := by
 
 /-! ### The checks -/
 
+/-! The kernel computes the signature of a single fault from its position on
+(`Reflect.runBits`), with the flips as the bits of one number. -/
+
+/-- The class of the block of seven outcomes from the step `start`, read off the bits of `N`. -/
+def clsN (N start : ℕ) : ℕ := clsOf fun i => N.testBit (start + i)
+
+/-- `runEnc` on the flips as the bits of a number. -/
+def runEncN (r : (ℕ × ℕ) × ℕ) : ℕ :=
+  match r with
+  | ((x, z), N) =>
+    pk 3 (clsN N 53 % 8) (pk 4 (clsN N 39) (pk 3 (clsN N 143 % 8) (pk 4 (clsN N 99)
+      (pk 4 (clsN N 129) (pk 4 (clsOf x.testBit) (clsOf z.testBit))))))
+
+/-- The encoded signature of the single fault with mask `m` at the position `l`, simulated from
+`l` on. -/
+def fRunN (l : ℕ) (m : ℕ × ℕ) : ℕ :=
+  runEncN (runBits (pairsFrom (single l m) (ecOps.drop l) l) l (0, 0) 0)
+
+theorem clsOf_congr {b b' : ℕ → Bool} (h : ∀ i < 7, b i = b' i) : clsOf b = clsOf b' := by
+  simp only [clsOf, h 0 (by norm_num), h 1 (by norm_num), h 2 (by norm_num), h 3 (by norm_num),
+    h 4 (by norm_num), h 5 (by norm_num), h 6 (by norm_num)]
+
+theorem clsN_eq (bs : List Bool) (hbs : bs.length = 150) (N start : ℕ) (hs : start + 7 ≤ 150)
+    (hN : ∀ j, N.testBit j = bs.reverse.getD j false) : clsN N start = clsAt bs start := by
+  refine clsOf_congr fun i hi => ?_
+  rw [hN, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+    List.getElem?_reverse' (j := 149 - (start + i)) (by omega)]
+
+theorem fRunN_eq (l : ℕ) (m : ℕ × ℕ) (hl : l ≤ 150) : fRunN l m = fRun l m := by
+  have hl' : l ≤ ecOps.length := by rw [length_ecOps]; exact hl
+  have h1 := runBits_single_fst ecOps l m hl'
+  have h2 := testBit_runBits_single ecOps l m hl'
+  have hlen : (run (pairs ecOps (single l m)) (0, 0)).2.length = 150 := by
+    rw [length_run, length_pairs, length_ecOps]
+  rw [fRunN, fRun]
+  generalize runBits (pairsFrom (single l m) (ecOps.drop l) l) l (0, 0) 0 = r at h1 h2
+  generalize run (pairs ecOps (single l m)) (0, 0) = r' at h1 h2 hlen
+  obtain ⟨⟨x, z⟩, N⟩ := r
+  obtain ⟨⟨x', z'⟩, bs⟩ := r'
+  simp only at h1 h2 hlen
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj h1
+  simp only [runEncN, runEnc, clsN_eq bs hlen N 53 (by norm_num) h2,
+    clsN_eq bs hlen N 39 (by norm_num) h2, clsN_eq bs hlen N 143 (by norm_num) h2,
+    clsN_eq bs hlen N 99 (by norm_num) h2, clsN_eq bs hlen N 129 (by norm_num) h2]
+
 /-- Both tests on the single faults at the positions `lo, …, lo + n - 1`. -/
 def sigChunkOK (lo n : ℕ) : Bool :=
   (List.range' lo n).all fun l =>
     (masksAt (ecOps.getD l ⟨.wait, 0, 0⟩)).all fun m =>
-      force (fRun l m) fun y => goodRP 1 y && goodCP 1 y
+      force (fRunN l m) fun y => goodRP 1 y && goodCP 1 y
 
-theorem sigChunkOK_0 : sigChunkOK 0 25 = true := by decide +kernel
+theorem sigChunkOK_0 : sigChunkOK 0 15 = true := by decide +kernel
 
-theorem sigChunkOK_25 : sigChunkOK 25 25 = true := by decide +kernel
+theorem sigChunkOK_15 : sigChunkOK 15 15 = true := by decide +kernel
 
-theorem sigChunkOK_50 : sigChunkOK 50 25 = true := by decide +kernel
+theorem sigChunkOK_30 : sigChunkOK 30 15 = true := by decide +kernel
 
-theorem sigChunkOK_75 : sigChunkOK 75 25 = true := by decide +kernel
+theorem sigChunkOK_45 : sigChunkOK 45 15 = true := by decide +kernel
 
-theorem sigChunkOK_100 : sigChunkOK 100 25 = true := by decide +kernel
+theorem sigChunkOK_60 : sigChunkOK 60 15 = true := by decide +kernel
 
-theorem sigChunkOK_125 : sigChunkOK 125 25 = true := by decide +kernel
+theorem sigChunkOK_75 : sigChunkOK 75 15 = true := by decide +kernel
+
+theorem sigChunkOK_90 : sigChunkOK 90 15 = true := by decide +kernel
+
+theorem sigChunkOK_105 : sigChunkOK 105 15 = true := by decide +kernel
+
+theorem sigChunkOK_120 : sigChunkOK 120 15 = true := by decide +kernel
+
+theorem sigChunkOK_135 : sigChunkOK 135 15 = true := by decide +kernel
 
 theorem sigA_good (y : ℕ) (hy : y ∈ sigA) : goodRP 1 y = true ∧ goodCP 1 y = true := by
   simp only [sigA, Reflect.sigList, List.mem_flatMap, List.mem_range, List.mem_map,
@@ -325,15 +379,14 @@ theorem sigA_good (y : ℕ) (hy : y ∈ sigA) : goodRP 1 y = true ∧ goodCP 1 y
       goodRP 1 (fRun l m) = true ∧ goodCP 1 (fRun l m) = true := by
     intro lo n h h1 h2
     simp only [sigChunkOK, List.all_eq_true, List.mem_range'_1, Bool.and_eq_true, force_eq] at h
+    rw [← fRunN_eq l m (by omega)]
     exact h l ⟨h1, h2⟩ m hm
-  rcases (by omega : l < 25 ∨ (25 ≤ l ∧ l < 50) ∨ (50 ≤ l ∧ l < 75) ∨ (75 ≤ l ∧ l < 100) ∨
-    (100 ≤ l ∧ l < 125) ∨ 125 ≤ l) with h | h | h | h | h | h
-  · exact key 0 25 sigChunkOK_0 (by omega) (by omega)
-  · exact key 25 25 sigChunkOK_25 (by omega) (by omega)
-  · exact key 50 25 sigChunkOK_50 (by omega) (by omega)
-  · exact key 75 25 sigChunkOK_75 (by omega) (by omega)
-  · exact key 100 25 sigChunkOK_100 (by omega) (by omega)
-  · exact key 125 25 sigChunkOK_125 (by omega) (by omega)
+  have h : ∀ k < 10, sigChunkOK (15 * k) 15 = true := by
+    intro k hk
+    interval_cases k
+    exacts [sigChunkOK_0, sigChunkOK_15, sigChunkOK_30, sigChunkOK_45, sigChunkOK_60,
+      sigChunkOK_75, sigChunkOK_90, sigChunkOK_105, sigChunkOK_120, sigChunkOK_135]
+  exact key (15 * (l / 15)) 15 (h _ (by omega)) (by omega) (by omega)
 
 set_option maxRecDepth 20000 in
 theorem sigB_good : ∀ y ∈ sigB, goodCP 1 y = true := by
