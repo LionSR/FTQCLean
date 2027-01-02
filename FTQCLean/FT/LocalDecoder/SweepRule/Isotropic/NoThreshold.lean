@@ -256,6 +256,11 @@ open Classical in
 /-- The number of faces of a chain. -/
 noncomputable def weight (E : Cell 4 L → F2) : ℕ := #{c | E c ≠ 0}
 
+/-- `weight` is the Hamming weight `hammingNorm`. -/
+theorem weight_eq_hammingNorm (E : Cell 4 L → F2) : weight E = hammingNorm E := by
+  unfold weight hammingNorm
+  congr 1
+
 /-- `C` has the syndrome of `E`, and no set of faces with this syndrome is smaller. -/
 def IsMinCorrection (E C : Cell 4 L → F2) : Prop :=
   (IsChain 2 C ∧ boundary C = boundary E) ∧

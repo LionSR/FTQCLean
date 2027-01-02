@@ -48,6 +48,14 @@ variable {ρ ι : Type*} [Fintype ι]
 /-- The weight of row `a`, as a natural number. -/
 def weight (G : ρ → ι → F2) (a : ρ) : ℕ := ∑ j, (G a j).val
 
+/-- `weight G a` is the Hamming weight of the row `a`. -/
+theorem weight_eq_hammingNorm (G : ρ → ι → F2) (a : ρ) : weight G a = hammingNorm (G a) := by
+  unfold weight hammingNorm
+  rw [Finset.card_filter]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  generalize G a j = b
+  fin_cases b <;> rfl
+
 /-- The number of columns where rows `a` and `b` both have a `1`. -/
 def overlap (G : ρ → ι → F2) (a b : ρ) : ℕ := ∑ j, (G a j).val * (G b j).val
 

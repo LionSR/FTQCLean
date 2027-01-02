@@ -78,6 +78,9 @@ theorem eq_pre_or {x : Fin (N + 1) → ZMod 2} {s : Fin N → ZMod 2} (hx : syn 
 /-- The Hamming weight. -/
 def wt (x : Fin (N + 1) → ZMod 2) : ℕ := (univ.filter fun i => x i ≠ 0).card
 
+/-- `wt` is the Hamming weight `hammingNorm`. -/
+theorem wt_eq_hammingNorm (x : Fin (N + 1) → ZMod 2) : wt x = hammingNorm x := rfl
+
 theorem wt_add_le (x y : Fin (N + 1) → ZMod 2) : wt (x + y) ≤ wt x + wt y := by
   refine (card_le_card fun i hi => ?_).trans (card_union_le _ _)
   simp only [mem_filter, mem_univ, true_and, Pi.add_apply, mem_union] at hi ⊢

@@ -337,6 +337,15 @@ variable {ι : Type} [Fintype ι]
 def bitWeight (x : ι → ZMod 2) : ℕ :=
   (Finset.univ.filter fun i ↦ x i = 1).card
 
+/-- `bitWeight` is the Hamming weight `hammingNorm`. -/
+theorem bitWeight_eq_hammingNorm (x : ι → ZMod 2) : bitWeight x = hammingNorm x := by
+  unfold bitWeight hammingNorm
+  congr 1
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  have h : ∀ a : ZMod 2, a = 1 ↔ a ≠ 0 := by decide
+  exact h (x i)
+
 variable (ι) in
 /-- The subspace spanned by the computational basis states of Hamming weight `w`. -/
 def weightSpace (w : ℕ) : QCode (ι → ZMod 2) where

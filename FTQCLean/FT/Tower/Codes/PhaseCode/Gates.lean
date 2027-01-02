@@ -960,6 +960,11 @@ instance (x : Fin 7 → Bool) : Decidable (IsHam x) := by unfold IsHam; infer_in
 /-- The Hamming weight. -/
 def hwt (x : Fin 7 → Bool) : ℕ := (List.finRange 7).countP fun j => x j
 
+/-- `hwt` is the Hamming weight of the word read over `F2`. -/
+theorem hwt_eq_hammingNorm (x : Fin 7 → Bool) : hwt x = hammingNorm (fun i => F2.ofBool (x i)) := by
+  revert x
+  decide +kernel
+
 /-- **The weights of the Hamming code are `0, 4` (even words) and `3, 7` (odd words)**: every word
 has weight `0` or `3` modulo `4`, according to its parity. -/
 theorem hwt_mod_four : ∀ x : Fin 7 → Bool, IsHam x →
