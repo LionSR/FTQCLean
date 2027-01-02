@@ -5235,6 +5235,8 @@ import FTQCLean.FT.Threshold.AGP.Grid.WordNoisy
 import FTQCLean.FT.Threshold.AGP.Grid.WordSize
 import FTQCLean.FT.Threshold.AGP.Hilbert.Blocks
 import FTQCLean.FT.Threshold.AGP.Hilbert.Code
+import FTQCLean.FT.Threshold.AGP.Hilbert.ECDecoded
+import FTQCLean.FT.Threshold.AGP.Hilbert.ECLight
 import FTQCLean.FT.Threshold.AGP.Malignant.AncillaSlots
 import FTQCLean.FT.Threshold.AGP.Malignant.CNOTAligned
 import FTQCLean.FT.Threshold.AGP.Malignant.CNOTAlignedCSS
@@ -5323,6 +5325,7 @@ import FTQCLean.FT.Threshold.CSSCircuit.SelectFixedMoves
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRouted
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedBranch
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCalc
+import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCalcBits
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCalcMap
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedDead
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFix
