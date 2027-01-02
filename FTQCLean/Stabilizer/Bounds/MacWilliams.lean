@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.Weights.MacWilliams
 import FTQCLean.ForMathlib.Combinatorics.BooleanCube.KrawtchoukHomogeneous
 import FTQCLean.Stabilizer.Distance
+import FTQCLean.Symplectic.Pairs
 
 /-!
 # Quantum weight enumerators and the MacWilliams identity for stabilizer codes
@@ -183,45 +184,36 @@ theorem dualWeightCount_eq_zero_of_card_lt (S : StabCode ι) {j : ℕ} (hj : Fin
 
 /-! ### Transport to words over `F2 × F2` and sums of weight counts -/
 
-/-- The additive equivalence identifying a symplectic vector `(x | z)` on `ι` with a word
-`i ↦ (x i, z i)` of length `ι` over the four-element alphabet `F2 × F2`. -/
-private def sympToWord (ι : Type*) : Symp ι F2 ≃+ (ι → F2 × F2) where
-  toFun v i := (v (Sum.inl i), v (Sum.inr i))
-  invFun f := Symp.mk (fun i => (f i).1) (fun i => (f i).2)
-  left_inv v := funext fun x => by cases x <;> rfl
-  right_inv _ := funext fun _ => rfl
-  map_add' _ _ := funext fun _ => rfl
-
 /-- The symplectic weight equals the Hamming weight of the corresponding word over `F2 × F2`. -/
-private theorem hammingNorm_sympToWord (v : Symp ι F2) :
-    hammingNorm (sympToWord ι v) = Symp.weight v := by
+private theorem hammingNorm_equivPi (v : Symp ι F2) :
+    hammingNorm (Symp.equivPi ι F2 v) = Symp.weight v := by
   simp only [hammingNorm, Symp.weight, Symp.support]
   congr 1
   ext i
-  by_cases h1 : v (Sum.inl i) = 0 <;> simp [sympToWord, h1]
+  by_cases h1 : v (Sum.inl i) = 0 <;> simp [h1]
 
-/-- Transporting a set of symplectic vectors along `sympToWord` preserves weight counts. -/
-private theorem weightCount_image_sympToWord (A : Set (Symp ι F2)) (j : ℕ) :
-    ClassicalCode.weightCount (sympToWord ι '' A) j =
+/-- Transporting a set of symplectic vectors along `Symp.equivPi` preserves weight counts. -/
+private theorem weightCount_image_equivPi (A : Set (Symp ι F2)) (j : ℕ) :
+    ClassicalCode.weightCount (Symp.equivPi ι F2 '' A) j =
       {v : Symp ι F2 | v ∈ A ∧ Symp.weight v = j}.ncard := by
   rw [ClassicalCode.weightCount]
-  have h : {x : ι → F2 × F2 | x ∈ sympToWord ι '' A ∧ hammingNorm x = j} =
-      sympToWord ι '' {v : Symp ι F2 | v ∈ A ∧ Symp.weight v = j} := by
+  have h : {x : ι → F2 × F2 | x ∈ Symp.equivPi ι F2 '' A ∧ hammingNorm x = j} =
+      Symp.equivPi ι F2 '' {v : Symp ι F2 | v ∈ A ∧ Symp.weight v = j} := by
     ext x
     constructor
     · rintro ⟨⟨v, hv, rfl⟩, hw⟩
-      exact ⟨v, ⟨hv, hammingNorm_sympToWord v ▸ hw⟩, rfl⟩
+      exact ⟨v, ⟨hv, hammingNorm_equivPi v ▸ hw⟩, rfl⟩
     · rintro ⟨v, ⟨hv, hw⟩, rfl⟩
-      exact ⟨⟨v, hv, rfl⟩, by rw [hammingNorm_sympToWord, hw]⟩
-  rw [h, Set.ncard_image_of_injective _ (sympToWord ι).injective]
+      exact ⟨⟨v, hv, rfl⟩, by rw [hammingNorm_equivPi, hw]⟩
+  rw [h, Set.ncard_image_of_injective _ (Symp.equivPi ι F2).injective]
 
 /-- The weight counts of a subspace of `Symp ι F2` sum to `2 ^ dim V`. -/
 private theorem sum_symp_weightCount (V : Submodule F2 (Symp ι F2)) :
     ∑ j ∈ range (Fintype.card ι + 1), {v : Symp ι F2 | v ∈ V ∧ Symp.weight v = j}.ncard =
       2 ^ finrank F2 V := by
-  have h := ClassicalCode.sum_weightCount (sympToWord ι '' (V : Set (Symp ι F2)))
-  simp only [weightCount_image_sympToWord, SetLike.mem_coe] at h
-  rw [h, Set.ncard_image_of_injective _ (sympToWord ι).injective, Set.ncard_def]
+  have h := ClassicalCode.sum_weightCount (Symp.equivPi ι F2 '' (V : Set (Symp ι F2)))
+  simp only [weightCount_image_equivPi, SetLike.mem_coe] at h
+  rw [h, Set.ncard_image_of_injective _ (Symp.equivPi ι F2).injective, Set.ncard_def]
   change Nat.card V = 2 ^ finrank F2 V
   rw [Module.natCard_eq_pow_finrank (K := F2), Nat.card_zmod]
 
@@ -387,25 +379,26 @@ private theorem sum_sympPairing (a : F2 × F2) (ha : a ≠ 0) :
 /-- The coordinatewise product of the one-qubit pairing equals the global commutation sign
 `signChar (Symp.form v w)`. -/
 private theorem prod_sympPairing (v w : Symp ι F2) :
-    ∏ k : ι, sympPairing (sympToWord ι v k) (sympToWord ι w k) = signChar (Symp.form v w) := by
+    ∏ k : ι, sympPairing (Symp.equivPi ι F2 v k) (Symp.equivPi ι F2 w k) =
+      signChar (Symp.form v w) := by
   simp only [sympPairing, ← AddChar.map_sum_eq_prod]
   congr 1
   rw [Symp.form_eq_add, dotProduct, dotProduct, ← sum_add_distrib]
   refine sum_congr rfl fun k _ => ?_
-  simp [sympToWord, mul_comm]
+  simp [mul_comm]
 
-/-- Transporting along `sympToWord` identifies the symplectic dual with the pairing dual for
+/-- Transporting along `Symp.equivPi` identifies the symplectic dual with the pairing dual for
 `sympPairing`. -/
-private theorem pairingDual_image_sympToWord (V : Submodule F2 (Symp ι F2)) :
-    ClassicalCode.pairingDual sympPairing (sympToWord ι '' (V : Set (Symp ι F2))) =
-      sympToWord ι '' (Symp.dual V : Set (Symp ι F2)) := by
+private theorem pairingDual_image_equivPi (V : Submodule F2 (Symp ι F2)) :
+    ClassicalCode.pairingDual sympPairing (Symp.equivPi ι F2 '' (V : Set (Symp ι F2))) =
+      Symp.equivPi ι F2 '' (Symp.dual V : Set (Symp ι F2)) := by
   ext y
-  obtain ⟨w, rfl⟩ := (sympToWord ι).surjective y
+  obtain ⟨w, rfl⟩ := (Symp.equivPi ι F2).surjective y
   simp only [ClassicalCode.mem_pairingDual, Set.mem_image, SetLike.mem_coe,
-    (sympToWord ι).injective.eq_iff, exists_eq_right, Symp.mem_dual]
+    (Symp.equivPi ι F2).injective.eq_iff, exists_eq_right, Symp.mem_dual]
   constructor
   · intro h v hv
-    have := h (sympToWord ι v) ⟨v, hv, rfl⟩
+    have := h (Symp.equivPi ι F2 v) ⟨v, hv, rfl⟩
     rwa [prod_sympPairing, signChar_eq_one_iff] at this
   · rintro h _ ⟨v, hv, rfl⟩
     rw [prod_sympPairing, h v hv, AddChar.map_zero_eq_one]
@@ -420,22 +413,22 @@ theorem symp_macWilliams_int (V : Submodule F2 (Symp ι F2)) (j : ℕ) :
           krawtchouk 3 (Fintype.card ι) j i := by
   have h := ClassicalCode.macWilliams_pairing sympPairing
     sympPairing_add_left sympPairing_zero_left sympPairing_zero_right sum_sympPairing
-    (V.toAddSubgroup.map (sympToWord ι).toAddMonoidHom) j
-  have hcoe : ((V.toAddSubgroup.map (sympToWord ι).toAddMonoidHom :
+    (V.toAddSubgroup.map (Symp.equivPi ι F2).toAddEquiv.toAddMonoidHom) j
+  have hcoe : ((V.toAddSubgroup.map (Symp.equivPi ι F2).toAddEquiv.toAddMonoidHom :
       AddSubgroup (ι → F2 × F2)) : Set (ι → F2 × F2)) =
-      sympToWord ι '' (V : Set (Symp ι F2)) := by
+      Symp.equivPi ι F2 '' (V : Set (Symp ι F2)) := by
     rw [AddSubgroup.coe_map, Submodule.coe_toAddSubgroup]
     rfl
-  have hcard : Nat.card (V.toAddSubgroup.map (sympToWord ι).toAddMonoidHom) =
+  have hcard : Nat.card (V.toAddSubgroup.map (Symp.equivPi ι F2).toAddEquiv.toAddMonoidHom) =
       2 ^ finrank F2 V := by
     rw [Nat.card_congr
-        (V.toAddSubgroup.equivMapOfInjective (sympToWord ι).toAddMonoidHom
-          (sympToWord ι).injective).toEquiv.symm,
+        (V.toAddSubgroup.equivMapOfInjective (Symp.equivPi ι F2).toAddEquiv.toAddMonoidHom
+          (Symp.equivPi ι F2).injective).toEquiv.symm,
       show Nat.card V.toAddSubgroup = Nat.card V from rfl,
       Module.natCard_eq_pow_finrank (K := F2), Nat.card_zmod]
   have hA : Fintype.card (F2 × F2) - 1 = 3 := by decide
-  rw [hcoe, hcard, pairingDual_image_sympToWord, hA] at h
-  simp only [weightCount_image_sympToWord, Int.cast_id] at h
+  rw [hcoe, hcard, pairingDual_image_equivPi, hA] at h
+  simp only [weightCount_image_equivPi, Int.cast_id] at h
   simpa using h
 
 /-- The quantum MacWilliams identity for a stabilizer code, in Krawtchouk form over any

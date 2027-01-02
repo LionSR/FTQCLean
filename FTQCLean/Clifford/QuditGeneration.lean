@@ -195,48 +195,42 @@ theorem sumGate_mem_closure (hp : Odd p) (c t : ι) (h : c ≠ t) :
 
 /-! ### Symplectic Gaussian elimination over `ZMod p` -/
 
-/-- The symplectic vector of `X_j`. -/
-def sympX (j : ι) : Symp ι (ZMod p) := Symp.mk (Pi.single j 1) 0
-
-/-- The symplectic vector of `Z_j`. -/
-def sympZ (j : ι) : Symp ι (ZMod p) := Symp.mk 0 (Pi.single j 1)
-
 omit [Fintype ι] in
 /-- The `X` part of the vector of `X_j`. -/
-@[simp] theorem x_sympX (j : ι) : Symp.x (sympX (p := p) j) = Pi.single j 1 := rfl
+@[simp] theorem x_sympX (j : ι) : Symp.x (Symp.eX (K := ZMod p) j) = Pi.single j 1 := rfl
 
 omit [Fintype ι] in
 /-- The `Z` part of the vector of `X_j`. -/
-@[simp] theorem z_sympX (j : ι) : Symp.z (sympX (p := p) j) = 0 := rfl
+@[simp] theorem z_sympX (j : ι) : Symp.z (Symp.eX (K := ZMod p) j) = 0 := rfl
 
 omit [Fintype ι] in
 /-- The `X` part of the vector of `Z_j`. -/
-@[simp] theorem x_sympZ (j : ι) : Symp.x (sympZ (p := p) j) = 0 := rfl
+@[simp] theorem x_sympZ (j : ι) : Symp.x (Symp.eZ (K := ZMod p) j) = 0 := rfl
 
 omit [Fintype ι] in
 /-- The `Z` part of the vector of `Z_j`. -/
-@[simp] theorem z_sympZ (j : ι) : Symp.z (sympZ (p := p) j) = Pi.single j 1 := rfl
+@[simp] theorem z_sympZ (j : ι) : Symp.z (Symp.eZ (K := ZMod p) j) = Pi.single j 1 := rfl
 
 omit [Fintype ι] in
 /-- The standard basis vector at `inl j` is the vector of `X_j`. -/
 theorem single_inl_eq_sympX (j : ι) :
-    (Pi.single (Sum.inl j) 1 : Symp ι (ZMod p)) = sympX j := by
-  ext (i | i) <;> simp [sympX, Pi.single_apply]
+    (Pi.single (Sum.inl j) 1 : Symp ι (ZMod p)) = Symp.eX j := by
+  ext (i | i) <;> simp [Symp.eX, Pi.single_apply]
 
 omit [Fintype ι] in
 /-- The standard basis vector at `inr j` is the vector of `Z_j`. -/
 theorem single_inr_eq_sympZ (j : ι) :
-    (Pi.single (Sum.inr j) 1 : Symp ι (ZMod p)) = sympZ j := by
-  ext (i | i) <;> simp [sympZ, Pi.single_apply]
+    (Pi.single (Sum.inr j) 1 : Symp ι (ZMod p)) = Symp.eZ j := by
+  ext (i | i) <;> simp [Symp.eZ, Pi.single_apply]
 
 /-- Pairing with `Z_i` reads the `X` coordinate at `i`. -/
 theorem form_sympZ_left (i : ι) (v : Symp ι (ZMod p)) :
-    Symp.form (sympZ i) v = Symp.x v i := by
+    Symp.form (Symp.eZ i) v = Symp.x v i := by
   rw [Symp.form_apply, z_sympZ, x_sympZ, single_dotProduct, zero_dotProduct, one_mul, sub_zero]
 
 /-- Pairing with `X_i` reads minus the `Z` coordinate at `i`. -/
 theorem form_sympX_left (i : ι) (v : Symp ι (ZMod p)) :
-    Symp.form (sympX i) v = -Symp.z v i := by
+    Symp.form (Symp.eX i) v = -Symp.z v i := by
   rw [Symp.form_apply, z_sympX, x_sympX, single_dotProduct, zero_dotProduct, one_mul, zero_sub]
 
 /-- A symplectic vector vanishes on the sites of `s`. -/
@@ -247,7 +241,7 @@ def OffSites (s : Finset ι) (v : Symp ι (ZMod p)) : Prop :=
 `s`. -/
 def Adm (hp : Odd p) (s : Finset ι) (φ : QuditPauliAut p ι) : Prop :=
   φ ∈ Subgroup.closure (gateSet hp) ∧
-    ∀ i ∈ s, φ.sympImage (sympX i) = sympX i ∧ φ.sympImage (sympZ i) = sympZ i
+    ∀ i ∈ s, φ.sympImage (Symp.eX i) = Symp.eX i ∧ φ.sympImage (Symp.eZ i) = Symp.eZ i
 
 /-- The identity is admissible. -/
 theorem adm_one (hp : Odd p) (s : Finset ι) : Adm hp s 1 :=
@@ -434,7 +428,7 @@ theorem exists_clear_sites (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
 coordinate, the gates `B_k` and `Q_k` reach `X_k`. -/
 theorem exists_normalize_site (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
     {v : Symp ι (ZMod p)} (hv0 : ∀ i, i ≠ k → Symp.x v i = 0 ∧ Symp.z v i = 0)
-    (hxk : Symp.x v k ≠ 0) : ∃ φ, Adm hp s φ ∧ φ.sympImage v = sympX k := by
+    (hxk : Symp.x v k ≠ 0) : ∃ φ, Adm hp s φ ∧ φ.sympImage v = Symp.eX k := by
   refine ⟨(phaseGate hp k) ^ (-(Symp.x v k - 1)).val * qGate hp k 1 *
       (phaseGate hp k) ^ ((Symp.x v k - 1 - Symp.z v k) / Symp.x v k).val,
     ((adm_phaseGate_pow hp hk _).mul (adm_qGate hp hk 1)).mul (adm_phaseGate_pow hp hk _), ?_⟩
@@ -460,7 +454,7 @@ theorem exists_normalize_site (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ 
 by gates fixing the Pauli operators on `s`. -/
 theorem exists_sympImage_eq_sympX (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
     {v : Symp ι (ZMod p)} (hoff : OffSites s v) (hv : v ≠ 0) :
-    ∃ φ, Adm hp s φ ∧ φ.sympImage v = sympX k := by
+    ∃ φ, Adm hp s φ ∧ φ.sympImage v = Symp.eX k := by
   obtain ⟨φ₁, hφ₁, hoff₁, hxk₁⟩ := exists_x_ne_zero hp hk hoff hv
   obtain ⟨φ₂, hφ₂, -, hxk₂, hcl⟩ := exists_clear_sites hp hk hoff₁ hxk₁ Finset.univ
   obtain ⟨φ₃, hφ₃, h₃⟩ := exists_normalize_site hp hk
@@ -472,17 +466,17 @@ theorem exists_sympImage_eq_sympX (hp : Odd p) {s : Finset ι} {k : ι} (hk : k 
 `X_k`. -/
 theorem exists_clear_site_fixing (hp : Odd p) {s : Finset ι} {j k : ι} (hj : j ∉ s) (hk : k ∉ s)
     (hjk : j ≠ k) {v : Symp ι (ZMod p)} (hzk : Symp.z v k = 1) :
-    ∃ φ, Adm hp s φ ∧ φ.sympImage (sympX k) = sympX k ∧
+    ∃ φ, Adm hp s φ ∧ φ.sympImage (Symp.eX k) = Symp.eX k ∧
       Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 ∧
       Symp.z (φ.sympImage v) k = 1 ∧
       (∀ i, i ≠ j → i ≠ k → Symp.x (φ.sympImage v) i = Symp.x v i ∧
         Symp.z (φ.sympImage v) i = Symp.z v i) := by
   have hkj : k ≠ j := hjk.symm
   have hfix_sum : ∀ n : ℕ,
-      ((sumGate (p := p) j k hjk) ^ n).sympImage (sympX k) = sympX k := fun n =>
+      ((sumGate (p := p) j k hjk) ^ n).sympImage (Symp.eX k) = Symp.eX k := fun n =>
     sympImage_sumGate_pow_of_eq_zero hjk (by rw [x_sympX, Pi.single_eq_of_ne hjk])
       (by rw [z_sympX, Pi.zero_apply]) n
-  have hfix_F : (fourier j).sympImage (sympX (p := p) k) = sympX k :=
+  have hfix_F : (fourier j).sympImage (Symp.eX (K := ZMod p) k) = Symp.eX k :=
     sympImage_fourier_of_eq_zero (by rw [x_sympX, Pi.single_eq_of_ne hjk])
       (by rw [z_sympX, Pi.zero_apply])
   refine ⟨(sumGate j k hjk) ^ (Symp.x v j).val * fourier j *
@@ -503,7 +497,7 @@ theorem exists_clear_site_fixing (hp : Odd p) {s : Finset ι} {j k : ι} (hj : j
 fixing `X_k`. -/
 theorem exists_clear_sites_fixing (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
     {v : Symp ι (ZMod p)} (hoff : OffSites s v) (hzk : Symp.z v k = 1) (t : Finset ι) :
-    ∃ φ, Adm hp s φ ∧ φ.sympImage (sympX k) = sympX k ∧ OffSites s (φ.sympImage v) ∧
+    ∃ φ, Adm hp s φ ∧ φ.sympImage (Symp.eX k) = Symp.eX k ∧ OffSites s (φ.sympImage v) ∧
       Symp.z (φ.sympImage v) k = 1 ∧
       ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 :=
   exists_clear_sites_of_step hp hk (Good := fun w => Symp.z w k = 1) (fun w hw j hj hjk => by
@@ -515,7 +509,7 @@ theorem exists_clear_sites_fixing (hp : Odd p) {s : Finset ι} {k : ι} (hk : k 
 `k` is `1` is sent to `Z_k` by gates fixing `X_k` and the Pauli operators on `s`. -/
 theorem exists_sympImage_eq_sympZ (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
     {v : Symp ι (ZMod p)} (hoff : OffSites s v) (hzk : Symp.z v k = 1) :
-    ∃ φ, Adm hp s φ ∧ φ.sympImage (sympX k) = sympX k ∧ φ.sympImage v = sympZ k := by
+    ∃ φ, Adm hp s φ ∧ φ.sympImage (Symp.eX k) = Symp.eX k ∧ φ.sympImage v = Symp.eZ k := by
   obtain ⟨φ, hφ, hfix, -, hzk', hcl⟩ := exists_clear_sites_fixing hp hk hoff hzk Finset.univ
   set w := φ.sympImage v
   refine ⟨qGate hp k (Symp.x w k) * φ, (adm_qGate hp hk _).mul hφ, ?_, ?_⟩
@@ -547,7 +541,7 @@ omit [Fintype ι] [DecidableEq ι] in
 keeps the vectors vanishing on `s` vanishing on `s`. -/
 theorem offSites_of_form [Fintype ι] [DecidableEq ι] {s : Finset ι}
     {f : Symp ι (ZMod p) → Symp ι (ZMod p)} (hf : ∀ v w, Symp.form (f v) (f w) = Symp.form v w)
-    (hfix : ∀ i ∈ s, f (sympX i) = sympX i ∧ f (sympZ i) = sympZ i) {u : Symp ι (ZMod p)}
+    (hfix : ∀ i ∈ s, f (Symp.eX i) = Symp.eX i ∧ f (Symp.eZ i) = Symp.eZ i) {u : Symp ι (ZMod p)}
     (hu : OffSites s u) : OffSites s (f u) := fun i hi => by
   constructor
   · rw [← form_sympZ_left, ← (hfix i hi).2, hf, form_sympZ_left]
@@ -557,13 +551,13 @@ theorem offSites_of_form [Fintype ι] [DecidableEq ι] {s : Finset ι}
 
 omit [Fintype ι] in
 /-- The vector of `X_k` vanishes on `s` when `k ∉ s`. -/
-theorem offSites_sympX {s : Finset ι} {k : ι} (hk : k ∉ s) : OffSites s (sympX (p := p) k) :=
+theorem offSites_sympX {s : Finset ι} {k : ι} (hk : k ∉ s) : OffSites s (Symp.eX (K := ZMod p) k) :=
   fun i hi => ⟨by rw [x_sympX, Pi.single_eq_of_ne fun h : i = k => hk (h ▸ hi)],
     by rw [z_sympX, Pi.zero_apply]⟩
 
 omit [Fintype ι] in
 /-- The vector of `Z_k` vanishes on `s` when `k ∉ s`. -/
-theorem offSites_sympZ {s : Finset ι} {k : ι} (hk : k ∉ s) : OffSites s (sympZ (p := p) k) :=
+theorem offSites_sympZ {s : Finset ι} {k : ι} (hk : k ∉ s) : OffSites s (Symp.eZ (K := ZMod p) k) :=
   fun i hi => ⟨by rw [x_sympZ, Pi.zero_apply],
     by rw [z_sympZ, Pi.single_eq_of_ne fun h : i = k => hk (h ▸ hi)]⟩
 
@@ -581,26 +575,26 @@ theorem exists_mem_closure_toSympHom_eq (hp : Odd p) (A : Matrix.symplecticGroup
       ← sympImage_apply]
   -- one site after the other, clear the images of `X_k` and `Z_k`
   have key : ∀ s : Finset ι, ∃ φ ∈ Subgroup.closure (gateSet hp), ∀ i ∈ s,
-      (toSympHom φ * A).val *ᵥ sympX i = sympX i ∧
-        (toSympHom φ * A).val *ᵥ sympZ i = sympZ i := by
+      (toSympHom φ * A).val *ᵥ Symp.eX i = Symp.eX i ∧
+        (toSympHom φ * A).val *ᵥ Symp.eZ i = Symp.eZ i := by
     intro s
     induction s using Finset.induction_on with
     | empty => exact ⟨1, one_mem _, by simp⟩
     | insert k s hks ih =>
       obtain ⟨φ, hφ, hfix⟩ := ih
       set B := toSympHom φ * A
-      have hv0 : B.val *ᵥ sympX k ≠ 0 := fun h0 => by
-        have h := form_mulVec B (sympZ k) (sympX k)
+      have hv0 : B.val *ᵥ Symp.eX k ≠ 0 := fun h0 => by
+        have h := form_mulVec B (Symp.eZ k) (Symp.eX k)
         rw [h0, map_zero, form_sympZ_left, x_sympX, Pi.single_eq_same] at h
         exact zero_ne_one h
       obtain ⟨ψ₁, hψ₁, h₁⟩ := exists_sympImage_eq_sympX hp hks
         (offSites_of_form (form_mulVec B) hfix (offSites_sympX hks)) hv0
       set B₁ := toSympHom ψ₁ * B with hB₁
-      have hfix₁ : ∀ i ∈ s, B₁.val *ᵥ sympX i = sympX i ∧ B₁.val *ᵥ sympZ i = sympZ i :=
+      have hfix₁ : ∀ i ∈ s, B₁.val *ᵥ Symp.eX i = Symp.eX i ∧ B₁.val *ᵥ Symp.eZ i = Symp.eZ i :=
         fun i hi => by simp only [hB₁, mul_mulVec, hfix i hi, hψ₁.2 i hi, and_self]
-      have hX : B₁.val *ᵥ sympX k = sympX k := (mul_mulVec _ _ _).trans h₁
-      have hzk : Symp.z (B₁.val *ᵥ sympZ k) k = 1 := by
-        have h := form_mulVec B₁ (sympX k) (sympZ k)
+      have hX : B₁.val *ᵥ Symp.eX k = Symp.eX k := (mul_mulVec _ _ _).trans h₁
+      have hzk : Symp.z (B₁.val *ᵥ Symp.eZ k) k = 1 := by
+        have h := form_mulVec B₁ (Symp.eX k) (Symp.eZ k)
         rw [hX, form_sympX_left, form_sympX_left, z_sympZ, Pi.single_eq_same] at h
         exact neg_inj.1 h
       obtain ⟨ψ₂, hψ₂, h₂X, h₂⟩ := exists_sympImage_eq_sympZ hp hks

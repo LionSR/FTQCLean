@@ -396,49 +396,36 @@ theorem shadowEnumerator_eq_dualWeightEnumerator_of_forall_even {R : Type*} [Sem
 
 /-! ### Transport to words over `F2 × F2` and the sum of shadow counts -/
 
-/-- The additive equivalence identifying a symplectic vector `(x | z)` on `ι` with a word
-`i ↦ (x i, z i)` over `F2 × F2`. -/
-private def shadowSympToWord (ι : Type*) : Symp ι F2 ≃+ (ι → F2 × F2) where
-  toFun v i := (v (Sum.inl i), v (Sum.inr i))
-  invFun f := Symp.mk (fun i => (f i).1) (fun i => (f i).2)
-  left_inv v := funext fun x => by cases x <;> rfl
-  right_inv _ := funext fun _ => rfl
-  map_add' _ _ := funext fun _ => rfl
-
-omit [Fintype ι] in
-@[simp] private theorem shadowSympToWord_apply (v : Symp ι F2) (i : ι) :
-    shadowSympToWord ι v i = (v (Sum.inl i), v (Sum.inr i)) := rfl
-
 /-- The symplectic weight equals the Hamming weight over `F2 × F2`. -/
-private theorem hammingNorm_shadowSympToWord (v : Symp ι F2) :
-    hammingNorm (shadowSympToWord ι v) = Symp.weight v := by
+private theorem hammingNorm_equivPi (v : Symp ι F2) :
+    hammingNorm (Symp.equivPi ι F2 v) = Symp.weight v := by
   simp only [hammingNorm, Symp.weight, Symp.support]
   congr 1
   ext i
-  by_cases h1 : v (Sum.inl i) = 0 <;> simp [shadowSympToWord, h1]
+  by_cases h1 : v (Sum.inl i) = 0 <;> simp [h1]
 
-/-- Transporting a set of symplectic vectors along `shadowSympToWord` preserves weight counts. -/
-private theorem weightCount_image_shadowSympToWord (A : Set (Symp ι F2)) (j : ℕ) :
-    ClassicalCode.weightCount (shadowSympToWord ι '' A) j =
+/-- Transporting a set of symplectic vectors along `Symp.equivPi` preserves weight counts. -/
+private theorem weightCount_image_equivPi (A : Set (Symp ι F2)) (j : ℕ) :
+    ClassicalCode.weightCount (Symp.equivPi ι F2 '' A) j =
       {v : Symp ι F2 | v ∈ A ∧ Symp.weight v = j}.ncard := by
   rw [ClassicalCode.weightCount]
-  have h : {x : ι → F2 × F2 | x ∈ shadowSympToWord ι '' A ∧ hammingNorm x = j} =
-      shadowSympToWord ι '' {v : Symp ι F2 | v ∈ A ∧ Symp.weight v = j} := by
+  have h : {x : ι → F2 × F2 | x ∈ Symp.equivPi ι F2 '' A ∧ hammingNorm x = j} =
+      Symp.equivPi ι F2 '' {v : Symp ι F2 | v ∈ A ∧ Symp.weight v = j} := by
     ext x
     constructor
     · rintro ⟨⟨v, hv, rfl⟩, hw⟩
-      exact ⟨v, ⟨hv, hammingNorm_shadowSympToWord v ▸ hw⟩, rfl⟩
+      exact ⟨v, ⟨hv, hammingNorm_equivPi v ▸ hw⟩, rfl⟩
     · rintro ⟨v, ⟨hv, hw⟩, rfl⟩
-      exact ⟨⟨v, hv, rfl⟩, by rw [hammingNorm_shadowSympToWord, hw]⟩
-  rw [h, Set.ncard_image_of_injective _ (shadowSympToWord ι).injective]
+      exact ⟨⟨v, hv, rfl⟩, by rw [hammingNorm_equivPi, hw]⟩
+  rw [h, Set.ncard_image_of_injective _ (Symp.equivPi ι F2).injective]
 
 /-- The shadow weight counts sum to `2 ^ (n + k)`. -/
 theorem sum_shadowCount (S : StabCode ι) :
     ∑ j ∈ range (Fintype.card ι + 1), S.shadowCount j =
       2 ^ (Fintype.card ι + S.numLogical) := by
-  have h := ClassicalCode.sum_weightCount (shadowSympToWord ι '' S.shadow)
-  simp only [weightCount_image_shadowSympToWord] at h
-  simpa only [shadowCount, Set.ncard_image_of_injective _ (shadowSympToWord ι).injective,
+  have h := ClassicalCode.sum_weightCount (Symp.equivPi ι F2 '' S.shadow)
+  simp only [weightCount_image_equivPi] at h
+  simpa only [shadowCount, Set.ncard_image_of_injective _ (Symp.equivPi ι F2).injective,
     ncard_shadow] using h
 
 /-- Evaluating the shadow enumerator at `(1, 1)` gives `2 ^ (n + k)`. -/
@@ -480,27 +467,27 @@ private theorem sum_shadowSympPairing (a : F2 × F2) (ha : a ≠ 0) :
   revert a ha; decide
 
 private theorem prod_shadowSympPairing (v w : Symp ι F2) :
-    ∏ k : ι, shadowSympPairing (shadowSympToWord ι v k) (shadowSympToWord ι w k) =
+    ∏ k : ι, shadowSympPairing (Symp.equivPi ι F2 v k) (Symp.equivPi ι F2 w k) =
       shadowSignChar (Symp.form v w) := by
   simp only [shadowSympPairing, ← AddChar.map_sum_eq_prod]
   congr 1
   rw [Symp.form_eq_add, dotProduct, dotProduct, ← sum_add_distrib]
   refine sum_congr rfl fun k _ => ?_
-  simp [shadowSympToWord, mul_comm]
+  simp [mul_comm]
 
 /-- The one-qubit shadow kernel `(a, b) ↦ (-1) ^ (form(a, b) + wt(a))` on `F2 × F2`. -/
 private def shadowKernel (a b : F2 × F2) : ℤ :=
   shadowSignChar (a.1 * b.2 + a.2 * b.1 + (a.1 + a.2 + a.1 * a.2))
 
 private theorem prod_shadowKernel (w v : Symp ι F2) :
-    ∏ k : ι, shadowKernel (shadowSympToWord ι w k) (shadowSympToWord ι v k) =
+    ∏ k : ι, shadowKernel (Symp.equivPi ι F2 w k) (Symp.equivPi ι F2 v k) =
       shadowSignChar (Symp.form v w + Symp.weightMod2 w) := by
   simp only [shadowKernel, ← AddChar.map_sum_eq_prod]
   congr 1
   rw [Symp.form_comm v w, Symp.form_eq_add, dotProduct, dotProduct, Symp.weightMod2,
     ← sum_add_distrib, ← sum_add_distrib]
   refine sum_congr rfl fun k _ => ?_
-  simp only [shadowSympToWord_apply, Symp.x_apply, Symp.z_apply]
+  simp only [Symp.equivPi_apply, Symp.x_apply, Symp.z_apply]
   ring
 
 private theorem shadowKernel_zero_right (a : F2 × F2) :
@@ -602,7 +589,7 @@ private theorem shadow_macWilliams_int (S : StabCode ι) (j : ℕ) :
     have hterm : ∀ v : Symp ι F2,
         shadowChar S v w =
           (-1 : ℤ) ^ Symp.weight w.val *
-            ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.val k) (shadowSympToWord ι v k) := by
+            ∏ k : ι, shadowSympPairing (Symp.equivPi ι F2 w.val k) (Symp.equivPi ι F2 v k) := by
       intro v
       change shadowSignChar (Symp.form v w.val + Symp.weightMod2 w.val) = _
       rw [AddChar.map_add_eq_mul, mul_comm, Symp.weightMod2_eq_natCast_weight,
@@ -610,21 +597,21 @@ private theorem shadow_macWilliams_int (S : StabCode ι) (j : ℕ) :
     simp_rw [hterm, ← mul_sum]
     congr 1
     have hbij : ∑ v : Symp ι F2 with Symp.weight v = j,
-          ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.val k) (shadowSympToWord ι v k) =
+          ∏ k : ι, shadowSympPairing (Symp.equivPi ι F2 w.val k) (Symp.equivPi ι F2 v k) =
         ∑ y : ι → F2 × F2 with hammingNorm y = j,
-          ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.val k) (y k) := by
-      refine sum_nbij (shadowSympToWord ι) ?_ ?_ ?_ fun _ _ => rfl
+          ∏ k : ι, shadowSympPairing (Symp.equivPi ι F2 w.val k) (y k) := by
+      refine sum_nbij (Symp.equivPi ι F2) ?_ ?_ ?_ fun _ _ => rfl
       · intro v hv
         simp only [mem_filter, mem_univ, true_and] at hv ⊢
-        rwa [hammingNorm_shadowSympToWord]
-      · exact (shadowSympToWord ι).injective.injOn
+        rwa [hammingNorm_equivPi]
+      · exact (Symp.equivPi ι F2).injective.injOn
       · intro y hy
         simp only [mem_coe, mem_filter, mem_univ, true_and] at hy
-        refine ⟨(shadowSympToWord ι).symm y, ?_, (shadowSympToWord ι).apply_symm_apply y⟩
+        refine ⟨(Symp.equivPi ι F2).symm y, ?_, (Symp.equivPi ι F2).apply_symm_apply y⟩
         simp only [mem_coe, mem_filter, mem_univ, true_and]
-        rw [← hammingNorm_shadowSympToWord, (shadowSympToWord ι).apply_symm_apply, hy]
+        rw [← hammingNorm_equivPi, (Symp.equivPi ι F2).apply_symm_apply, hy]
     rw [hbij, sum_prod_eq_krawtchouk shadowSympPairing shadowSympPairing_zero_left
-      shadowSympPairing_zero_right sum_shadowSympPairing, hammingNorm_shadowSympToWord]
+      shadowSympPairing_zero_right sum_shadowSympPairing, hammingNorm_equivPi]
     have hA : Fintype.card (F2 × F2) - 1 = 3 := by decide
     rw [hA, Int.cast_id]
   rw [hlhs] at hcomm
@@ -668,15 +655,15 @@ theorem shadow_macWilliams_rat (S : StabCode ι) (j : ℕ) :
 /-- Expressing `x ^ (n - wt v) * y ^ (wt v)` as a coordinatewise product over `ι`. -/
 private theorem pow_weight_eq_prod {R : Type*} [CommSemiring R] (x y : R) (v : Symp ι F2) :
     x ^ (Fintype.card ι - Symp.weight v) * y ^ Symp.weight v =
-      ∏ k : ι, if shadowSympToWord ι v k = 0 then x else y := by
+      ∏ k : ι, if Symp.equivPi ι F2 v k = 0 then x else y := by
   classical
   rw [prod_ite, prod_const, prod_const]
-  have hne : #{k : ι | ¬ shadowSympToWord ι v k = 0} = Symp.weight v := by
-    rw [← hammingNorm_shadowSympToWord, hammingNorm]
-  have heq : #{k : ι | shadowSympToWord ι v k = 0} = Fintype.card ι - Symp.weight v := by
+  have hne : #{k : ι | ¬ Symp.equivPi ι F2 v k = 0} = Symp.weight v := by
+    rw [← hammingNorm_equivPi, hammingNorm]
+  have heq : #{k : ι | Symp.equivPi ι F2 v k = 0} = Fintype.card ι - Symp.weight v := by
     rw [← hne]
     have hsum := card_filter_add_card_filter_not (s := (univ : Finset ι))
-      (fun k => shadowSympToWord ι v k = 0)
+      (fun k => Symp.equivPi ι F2 v k = 0)
     rw [card_univ] at hsum
     omega
   rw [heq, hne]
@@ -727,20 +714,20 @@ theorem shadow_macWilliams_enumerator {R : Type*} [CommRing R] (S : StabCode ι)
     intro w
     have hprod : ∀ v : Symp ι F2,
         (shadowChar S v w : R) * (x ^ (Fintype.card ι - Symp.weight v) * y ^ Symp.weight v) =
-          ∏ k : ι, (shadowKernel (shadowSympToWord ι w.val k) (shadowSympToWord ι v k) : R) *
-            (if shadowSympToWord ι v k = 0 then x else y) := by
+          ∏ k : ι, (shadowKernel (Symp.equivPi ι F2 w.val k) (Symp.equivPi ι F2 v k) : R) *
+            (if Symp.equivPi ι F2 v k = 0 then x else y) := by
       intro v
       rw [pow_weight_eq_prod, prod_mul_distrib, ← Int.cast_prod, prod_shadowKernel]
       rfl
     simp_rw [hprod]
-    rw [Fintype.sum_equiv (shadowSympToWord ι).toEquiv
-      (fun v => ∏ k : ι, (shadowKernel (shadowSympToWord ι w.val k) (shadowSympToWord ι v k) : R) *
-        (if shadowSympToWord ι v k = 0 then x else y))
-      (fun f => ∏ k : ι, (shadowKernel (shadowSympToWord ι w.val k) (f k) : R) *
+    rw [Fintype.sum_equiv (Symp.equivPi ι F2).toEquiv
+      (fun v => ∏ k : ι, (shadowKernel (Symp.equivPi ι F2 w.val k) (Symp.equivPi ι F2 v k) : R) *
+        (if Symp.equivPi ι F2 v k = 0 then x else y))
+      (fun f => ∏ k : ι, (shadowKernel (Symp.equivPi ι F2 w.val k) (f k) : R) *
         (if f k = 0 then x else y))
       (fun _ => rfl),
       ← Fintype.prod_sum fun k b =>
-        (shadowKernel (shadowSympToWord ι w.val k) b : R) * (if b = 0 then x else y)]
+        (shadowKernel (Symp.equivPi ι F2 w.val k) b : R) * (if b = 0 then x else y)]
     simp_rw [sum_shadowKernel_ite]
     rw [← pow_weight_eq_prod]
   rw [hlhs] at hcomm
