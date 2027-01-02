@@ -121,11 +121,34 @@ theorem roundL_clean (o : Bool) (r : Fin 2) (ω : ELab → Bool) (s : PSt EQ ELa
   | 0 => exact ⟨round0_lp o ω s, round0_syn o ω s⟩
   | 1 => exact ⟨round1_lp o ω s, round1_syn o ω s⟩
 
+/- The single faults of a round, one kernel decision for each basis and round. -/
+
+theorem roundL_single_f0 : ∀ (g : ELab) (x : PF),
+    maj3 (lp false (dw (run (ecBasisL false) (roundOps 0) (Pi.single g x) 0 0))) = false := by
+  decide +kernel
+
+theorem roundL_single_f1 : ∀ (g : ELab) (x : PF),
+    maj3 (lp false (dw (run (ecBasisL false) (roundOps 1) (Pi.single g x) 0 0))) = false := by
+  decide +kernel
+
+theorem roundL_single_t0 : ∀ (g : ELab) (x : PF),
+    maj3 (lp true (dw (run (ecBasisL true) (roundOps 0) (Pi.single g x) 0 0))) = false := by
+  decide +kernel
+
+theorem roundL_single_t1 : ∀ (g : ELab) (x : PF),
+    maj3 (lp true (dw (run (ecBasisL true) (roundOps 1) (Pi.single g x) 0 0))) = false := by
+  decide +kernel
+
 /-- **A single faulty location in a round of gauge checks** changes the logical word of the data
 by at most one error (checked over all locations and Pauli faults). -/
 theorem roundL_single : ∀ (o : Bool) (r : Fin 2) (g : ELab) (x : PF),
     maj3 (lp o (dw (run (ecBasisL o) (roundOps r) (Pi.single g x) 0 0))) = false := by
-  decide +kernel
+  intro o r
+  match o, r with
+  | false, 0 => exact roundL_single_f0
+  | false, 1 => exact roundL_single_f1
+  | true, 0 => exact roundL_single_t0
+  | true, 1 => exact roundL_single_t1
 
 /-- The logical error left by the faults of a round, from the zero state. -/
 def eRd (o : Bool) (r : Fin 2) (F : ELab → PF) : W3 :=
