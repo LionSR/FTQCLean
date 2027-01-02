@@ -1653,14 +1653,10 @@ def pairSubgroup {n : ℕ} (F : Fin n → ZMod 2) : AddSubgroup (Fin n → ZMod 
     · rw [ha]
       exact Or.inr (neg_eq_of_add_eq_zero_right (DephasingStorageClifford.zmod2_add_self F))
 
-/-- Hamming weight of `F : Fin n → ZMod 2`. -/
-def hammingWeight {n : ℕ} (F : Fin n → ZMod 2) : ℕ :=
-  (Finset.univ.filter fun i : Fin n => F i ≠ 0).card
-
 /-- **Lemma `lem:dec` (pair subgroup)**: for `G = {0, F}`,
-`μ_G(p) = 2 * DephasingStorageClifford.mu p (hammingWeight F)`. -/
+`μ_G(p) = 2 * DephasingStorageClifford.mu p (hammingNorm F)`. -/
 theorem muSubgroup_pair {n : ℕ} (F : Fin n → ZMod 2) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    muSubgroup (pairSubgroup F) p = 2 * DephasingStorageClifford.mu p (hammingWeight F) := by
+    muSubgroup (pairSubgroup F) p = 2 * DephasingStorageClifford.mu p (hammingNorm F) := by
   set S := Finset.univ.filter fun i : Fin n => F i ≠ 0
   have hinf : ∀ H : Fin n → ZMod 2,
       (Finset.univ : Finset (pairSubgroup F)).inf'
@@ -1745,7 +1741,7 @@ theorem muSubgroup_pair {n : ℕ} (F : Fin n → ZMod 2) {p : ℝ} (hp0 : 0 ≤ 
     rw [hadd, hpi, hpi]
     exact (min_mul_of_nonneg _ _ (DephasingStorageClifford.piBern_nonneg hp0 hp1 _ b)).symm
   simp_rw [hterm, ← Finset.mul_sum, DephasingStorageClifford.sum_piBern, mul_one]
-  unfold DephasingStorageClifford.mu DephasingStorageClifford.lam hammingWeight
+  unfold DephasingStorageClifford.mu DephasingStorageClifford.lam hammingNorm
   ring
 
 /-- The coordinate subgroup `F₂^S = {g | ∀ i ∉ S, g i = 0}` for `S : Finset (Fin n)`. -/
@@ -1850,7 +1846,7 @@ theorem helstrom_dephN_sub_ge_of_exact_logical {n : ℕ} (F : Fin n → ZMod 2)
     {σ : Matrix (Fin 2 × Fin (2 ^ n)) (Fin 2 × Fin (2 ^ n)) ℂ} (hσ : σ.PosSemidef)
     (hact : ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ zOp F) * σ *
         ((1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ zOp F)ᴴ = onRef V * σ * (onRef V)ᴴ) :
-    DephasingStorageClifford.mu p (hammingWeight F) * (1 - 2 * helstrom V σ) ≤
+    DephasingStorageClifford.mu p (hammingNorm F) * (1 - 2 * helstrom V σ) ≤
       helstrom V (idTensorMap (dephN (1 - 2 * p) n) σ) - helstrom V σ := by
   by_cases hF0 : F = 0
   · subst hF0

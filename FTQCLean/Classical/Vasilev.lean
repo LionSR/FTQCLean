@@ -47,21 +47,12 @@ def IsPerfect {ι : Type*} [Fintype ι] (C : Finset (ι → ZMod 2)) : Prop :=
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The parity `|u| = ∑ uᵢ`. -/
-def par (u : ι → ZMod 2) : ZMod 2 := ∑ i, u i
-
-omit [DecidableEq ι] in
-theorem par_add (u v : ι → ZMod 2) : par (u + v) = par u + par v := by
-  simp [par, sum_add_distrib]
-
-omit [DecidableEq ι] in
-@[simp] theorem par_zero : par (0 : ι → ZMod 2) = 0 := by simp [par]
-
 omit [DecidableEq ι] in
 /-- The parities of two words differ by their distance. -/
-theorem par_add_par (u v : ι → ZMod 2) : par u + par v = (hammingDist u v : ZMod 2) := by
+theorem par_add_par (u v : ι → ZMod 2) :
+    F2.parity u + F2.parity v = (hammingDist u v : ZMod 2) := by
   have key : ∀ a b : ZMod 2, a + b = if a = b then 0 else 1 := by decide
-  rw [par, par, ← sum_add_distrib, hammingDist, card_filter]
+  rw [F2.parity, F2.parity, ← sum_add_distrib, hammingDist, card_filter]
   push_cast
   refine sum_congr rfl fun i _ => ?_
   rw [key]
@@ -69,7 +60,7 @@ theorem par_add_par (u v : ι → ZMod 2) : par u + par v = (hammingDist u v : Z
 
 /-- The Vasil'ev word `(u, u + c, |u| + f(c))`. -/
 def vas (f : (ι → ZMod 2) → ZMod 2) (u c : ι → ZMod 2) : Option (ι ⊕ ι) → ZMod 2
-  | none => par u + f c
+  | none => F2.parity u + f c
   | some (Sum.inl i) => u i
   | some (Sum.inr i) => u i + c i
 
@@ -107,7 +98,7 @@ omit [DecidableEq ι] in
 /-- **The distance between two Vasil'ev words.** -/
 theorem hammingDist_vas (u c u' c' : ι → ZMod 2) :
     hammingDist (vas f u c) (vas f u' c') =
-      (if par u + f c = par u' + f c' then 0 else 1) + hammingDist u u' +
+      (if F2.parity u + f c = F2.parity u' + f c' then 0 else 1) + hammingDist u u' +
         hammingDist (u + c) (u' + c') := by
   rw [hammingDist_eq_sum, Fintype.sum_option, Fintype.sum_sum_type, hammingDist_eq_sum,
     hammingDist_eq_sum]
@@ -140,7 +131,7 @@ theorem three_le_hammingDist (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 3 ≤ h
     by_cases h2 : hammingDist u u' = 1
     · have hp := par_add_par u u'
       rw [h2, Nat.cast_one] at hp
-      have : ¬ par u + f c = par u' + f c := by
+      have : ¬ F2.parity u + f c = F2.parity u' + f c := by
         intro h
         rw [add_left_inj] at h
         rw [h, CharTwo.add_self_eq_zero] at hp
@@ -189,7 +180,7 @@ theorem isPerfect_code (hC : IsPerfect C) : IsPerfect (code f C) := by
 theorem zero_mem_code (h0 : (0 : ι → ZMod 2) ∈ C) (hf : f 0 = 0) : 0 ∈ code f C := by
   have : vas f 0 0 = 0 := by
     funext o
-    rcases o with _ | i | i <;> simp [vas, hf]
+    rcases o with _ | i | i <;> simp [vas, hf, F2.parity]
   rw [← this]
   exact vas_mem_code 0 h0
 
@@ -198,7 +189,7 @@ omit [DecidableEq ι] in
 theorem vas_zero_add (u c u' c' : ι → ZMod 2) :
     vas 0 u c + vas 0 u' c' = vas 0 (u + u') (c + c') := by
   funext o
-  rcases o with _ | i | i <;> simp [vas, par_add]
+  rcases o with _ | i | i <;> simp [vas, F2.parity_add]
   ring
 
 theorem add_mem_code_zero (hadd : ∀ x ∈ C, ∀ y ∈ C, x + y ∈ C) :
@@ -225,7 +216,7 @@ theorem add_notMem {c c' : ι → ZMod 2} (h : f (c + c') ≠ f c + f c') :
     simpa [vas] using this
   subst hd
   have := congrFun he none
-  simp only [vas, par_zero, zero_add, Pi.add_apply] at this
+  simp only [vas, F2.parity, Pi.zero_apply, Finset.sum_const_zero, zero_add, Pi.add_apply] at this
   exact h this
 
 /-! ### Existence -/
