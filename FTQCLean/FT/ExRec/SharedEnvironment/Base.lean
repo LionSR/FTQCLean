@@ -41,6 +41,9 @@ The filters of the code are not asked of the environment blocks.
   errors, with or without fragile locations, inside every realization of the class, the filters
   being those of the blocks outside `En`;
   `SegLevel.IsFTM.isFTE`: for `En = ∅` it follows from `SegLevel.IsFTM`.
+* `SegLevel.IsFTEFr`: the same in the frames of the level, the inputs of a location with fresh
+  blocks passing their logical filter; `SegLevel.IsFTE.isFTEFr`: for the trivial frame it
+  follows from `SegLevel.IsFTE`.
 * `SegLevel.EMalAt`, `SegLevel.eMinMal`, `SegLevel.eBadMal`, `SegLevel.ECorrectBy`: malignant
   sets (Definition 14.7), bad locations and Theorem 14.1 for the realizations of the class.
 
@@ -200,18 +203,67 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
   {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
   {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
 
 /-- The physical systems of the blocks of `En`. -/
 def envSys (En : Finset B) : Finset B' :=
   univ.filter fun p => (H.eb p).1 ∈ En
 
 /-- **The blocks of `En` are environment blocks of the level**: no EC gadget has a location on
-a link of a block of `En`, and the ideal instruments of the simulated circuit do not act on the
-blocks of `En`. -/
+a link of a block of `En`, the ideal instruments of the simulated circuit do not act on the
+blocks of `En`, and the frames of the blocks of `En` stay the default ones (automatic for the
+trivial frame). -/
 structure IsEnvLayout (En : Finset B) : Prop where
   no_ec : ∀ x k, IsEC H.e x k → Λ.lblk k ∉ En
   gate_off : C.GateLocal fun j => Λ.blk j \ En
+  fr_off : ∀ m, ∀ b ∈ En, H.fr m b = default := by intros; rfl
+
+open scoped Classical in
+/-- **The gadgets of the level are fault tolerant for a code correcting `t` errors in the frames
+of the level, the blocks of `En` being environment blocks** (`SegLevel.IsFTE` with the decoder
+of the frames, Section 12.5.2; Definition 10.5 with Definitions 10.10–10.18, inside every
+realization of the class).
+
+* `ec` (ECRP and ECCP): `SegLevel.ECMeetsF` for the EC gadget of every link on a block outside
+  `En`.
+* `gad` (GPP and GCP, PPP and PCP, MCP): the Kraus operators of the gadget of `j` with `s`
+  faults, in the frames before and after them, on the inputs passing the logical filter
+  `H.inF j` of the fresh blocks of `j` and the filters `ρ b` of the blocks of `j` outside `En`,
+  with `ρ b = 0` on the fresh blocks and `∑ b, ρ b + s ≤ t`, act as an ideal location of `j`,
+  branch by branch of the outcomes of the gadget decoded in the frames before it, with outputs
+  passing the `(∑ b, ρ b + s)`-filters of the blocks outside `En` leaving `j` through a link
+  (`Compile.ChanIdealL`). A preparation gadget takes no input (Definitions 10.12–10.14): its
+  fresh blocks are asked to be in the state in which the input leaves them. -/
+structure IsFTEFr (t : ℕ) (En : Finset B) : Prop where
+  ec : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
+    (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) (k : Lk),
+    Λ.lblk k ∉ En → H.ECMeetsF r.toViewLocalRealization e₀ t k
+  gad : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
+    (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) (j : Fin (n + 2)) (m : M')
+    (ρ : B → ℕ), (∀ b ∈ Λ.blk j, Λ.Fresh j b → ρ b = 0) →
+    ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t →
+    ChanIdealL C Λ j (H.mdec m) (H.inF j)
+      ((H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j \ En) ρ)
+      ((H.code.envExt (W → Eb) e₀).gFilt (Λ.outBlk j \ En)
+        fun _ => ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j))
+      (fun p => H.dPath r.toViewRealization e₀ (gadList H.e j) m p)
+      (fun p => r.toViewRealization.pOut (gadList H.e j) m p) (H.dlabF j (H.fr m))
+
+end SegLevel
+
+namespace SegLevel
+
+variable {Out : Type} [Fintype Out] [DecidableEq Out]
+  {n : ℕ} {B Lb M : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
+  [Fintype M] [DecidableEq M]
+  {Lk : Type} [Fintype Lk] [DecidableEq Lk]
+  {n' : ℕ} {B' Lb' M' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb']
+  [Fintype M'] [DecidableEq M']
+  {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
+  {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
+  {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
 
 open scoped Classical in
 /-- **The gadgets of the level are fault tolerant for a code correcting `t` errors, the blocks
@@ -260,6 +312,18 @@ theorem IsFTM.isFTE {t : ℕ} (hft : H.IsFTM t) : H.IsFTE t ∅ where
   gad r e₀ j m ρ _ h := by
     simp only [sdiff_empty] at h ⊢
     exact hft.gad r.toViewLocalRealization e₀ j m ρ h
+
+open scoped Classical in
+variable {H} in
+omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- **With the trivial frame, `SegLevel.IsFTE` gives `SegLevel.IsFTEFr`**: the logical filter of
+the fresh blocks only shrinks the inputs asked of the gadgets. -/
+theorem IsFTE.isFTEFr {t : ℕ} {En : Finset B} (h : H.IsFTE t En) : H.IsFTEFr t En where
+  ec r e₀ k hk := (H.ecMeetsF_iff_unit _ e₀ t k).2 (h.ec r e₀ k hk)
+  gad r e₀ j m ρ _ hs := by
+    simp only [dPath_unit, dlabF_fr_unit]
+    exact (h.gad r e₀ j m ρ (fun _ h' => absurd h' (Finset.notMem_empty _)) hs).chanIdealL
+      (BlockCode.gFilt_mul_self _ _ _) _
 
 /-! ### Malignant sets for the realizations of the class -/
 

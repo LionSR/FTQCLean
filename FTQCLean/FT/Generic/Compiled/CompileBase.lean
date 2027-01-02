@@ -33,12 +33,20 @@ of `C'`.
   environments in the syndrome registers (Section 14.4.2).
 * `Compile.ChanIdeal`: a family of operators acting on filtered inputs as an ideal location, as a
   channel, with filtered outputs (GPP and GCP, PPP and PCP, MCP of Definitions 10.10–10.15).
-* `SegLevel`: the layout, memory, input and readout data of a compiled level.
+* `Compile.blkOp`: an operator on the systems of every block.
+* `Compile.ChanIdealL`: `Compile.ChanIdeal` on the inputs passing a filter of the decoded
+  register as well.
+* `SegLevel`: the layout, memory, frame, input and readout data of a compiled level.
 * `SegLevel.IsFTF`, `SegLevel.IsFT`: the gadgets are fault tolerant for a code correcting `t`
   errors (Definitions 10.10–10.18), outside given fragile gadget locations.
+* `SegLevel.frameOp`, `gdF`, `wdF`, `dconjF`, `dPath`, `regDecF`, `regDecP`: the frame operators
+  and the \*-decoders in the frames of the level (Section 12.5.2).
+* `SegLevel.inF`, `SegLevel.FreshOK`: the logical filter of the fresh blocks of a location, and
+  the condition on the locations receiving fresh blocks.
+* `SegLevel.ECMeetsF`: the ECRP and the ECCP in the frames of the level.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
-31 March 2026), Definitions 10.5, 10.6, 10.7, 10.10–10.18, 14.2, 14.3, Section 14.4.2,
+31 March 2026), Definitions 10.5, 10.6, 10.7, 10.10–10.18, 14.2, 14.3, Sections 12.5.2, 14.4.2,
 Theorem 14.1, Lemma 14.5, Theorem 14.7.
 -/
 
@@ -237,6 +245,17 @@ noncomputable def dconj {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : W → 
 def gd : Matrix ((B → Lb) × (B → Rb)) (B' → Lb') ℂ :=
   (Q.gDec B).submatrix id (cur eb Lb').symm
 
+/-- **An operator on the systems of every block**: the operator `A b` on the systems `W` of the
+block `b`, placed on the physical systems along `eb`. -/
+def blkOp {Y : Type} (A : B → Matrix (W → Y) (W → Y) ℂ) : Matrix (B' → Y) (B' → Y) ℂ :=
+  (piKron A).submatrix (cur eb Y).symm (cur eb Y).symm
+
+omit [DecidableEq B] [DecidableEq B'] [DecidableEq W] in
+/-- The identity on the systems of every block is the identity. -/
+theorem blkOp_one {Y : Type} [DecidableEq Y] :
+    blkOp eb (fun _ => (1 : Matrix (W → Y) (W → Y) ℂ)) = 1 := by
+  rw [blkOp, piKron_one, submatrix_one_equiv]
+
 end Decoder
 
 section ChanIdeal
@@ -275,6 +294,57 @@ def ChanIdeal (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk) (j : Fin (
       ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi) * σ = σ → σ.IsHermitian →
       ∑ k with kbr k = some x, K k * σ * (K k)ᴴ = ∑ i with gbr i = x, G i * σ * (G i)ᴴ
 
+/-- **A family of operators acting as an ideal location on inputs passing a filter of the decoded
+register and a filter of the syndromes** (`Compile.ChanIdeal` with the inputs passing
+`Li ⊗ Fi` in place of `1 ⊗ Fi`). A preparation gadget takes no input (Gottesman, Definitions
+10.12–10.14 and lines 8537–8541 of the draft): a location whose blocks are fresh receives them
+in the state in which the input of the circuit leaves them, and `Li` restricts its inputs to
+that state. With `Li = 1` this is `Compile.ChanIdeal` (`Compile.chanIdealL_one_iff`). -/
+def ChanIdealL (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk) (j : Fin (n + 2)) (d : M)
+    (Li : Matrix (B → Lb) (B → Lb) ℂ) (Fi Fo : Matrix (B → S) (B → S) ℂ) {I X : Type}
+    [Fintype I] [DecidableEq X]
+    (G : I → Matrix ((B → Lb) × (B → S)) ((B → Lb) × (B → S)) ℂ) (gbr : I → X)
+    (lab : X → C.O j) : Prop :=
+  (∀ i, ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fo) * (G i * (Li ⊗ₖ Fi)) = G i * (Li ⊗ₖ Fi)) ∧
+  ∃ (Ik : Type) (_ : Fintype Ik) (_ : DecidableEq Ik)
+    (K : Ik → Matrix ((B → Lb) × (B → S)) ((B → Lb) × (B → S)) ℂ)
+    (outc : Ik → C.O j) (kbr : Ik → Option X),
+    IdealCM (C.gateK j d) ⟨Ik, K⟩ outc ∧ (∀ k, IsBlockLocal (K k) (Λ.blk j)) ∧
+    (∀ k, ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fo) * (K k * (Li ⊗ₖ Fi)) = K k * (Li ⊗ₖ Fi)) ∧
+    (∀ k, kbr k = none → K k * (Li ⊗ₖ Fi) = 0) ∧
+    (∀ k x, kbr k = some x → ∀ d₂ : M, C.gate j d₂ = C.gate j d →
+      C.upd j d₂ (outc k) = C.upd j d₂ (lab x)) ∧
+    ∀ (x : X) (σ : Matrix ((B → Lb) × (B → S)) ((B → Lb) × (B → S)) ℂ),
+      (Li ⊗ₖ Fi) * σ = σ → σ.IsHermitian →
+      ∑ k with kbr k = some x, K k * σ * (K k)ᴴ = ∑ i with gbr i = x, G i * σ * (G i)ᴴ
+
+/-- With the logical filter `1`, `Compile.ChanIdealL` is `Compile.ChanIdeal`. -/
+theorem chanIdealL_one_iff {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
+    {j : Fin (n + 2)} {d : M} {Fi Fo : Matrix (B → S) (B → S) ℂ} {I X : Type} [Fintype I]
+    [DecidableEq X] {G : I → Matrix ((B → Lb) × (B → S)) ((B → Lb) × (B → S)) ℂ}
+    {gbr : I → X} {lab : X → C.O j} :
+    ChanIdealL C Λ j d 1 Fi Fo G gbr lab ↔ ChanIdeal C Λ j d Fi Fo G gbr lab :=
+  Iff.rfl
+
+/-- **An ideal location on the inputs passing `1 ⊗ Fi` is one on the inputs passing `Li ⊗ Fi`**,
+for a projection `Fi` and any `Li`. -/
+theorem ChanIdeal.chanIdealL {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
+    {j : Fin (n + 2)} {d : M} {Fi Fo : Matrix (B → S) (B → S) ℂ} {I X : Type} [Fintype I]
+    [DecidableEq X] {G : I → Matrix ((B → Lb) × (B → S)) ((B → Lb) × (B → S)) ℂ}
+    {gbr : I → X} {lab : X → C.O j} (h : ChanIdeal C Λ j d Fi Fo G gbr lab) (hFF : Fi * Fi = Fi)
+    (Li : Matrix (B → Lb) (B → Lb) ℂ) : ChanIdealL C Λ j d Li Fi Fo G gbr lab := by
+  have hsplit : Li ⊗ₖ Fi = ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi) * (Li ⊗ₖ 1) := by
+    rw [← mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
+  have habs : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi) * (Li ⊗ₖ Fi) = Li ⊗ₖ Fi := by
+    rw [← mul_kronecker_mul, Matrix.one_mul, hFF]
+  obtain ⟨hout, Ik, i1, i2, K, outc, kbr, hid, hloc, hKo, hKz, hlab, hagr⟩ := h
+  refine ⟨fun i => ?_, Ik, i1, i2, K, outc, kbr, hid, hloc, fun k => ?_, fun k hk => ?_, hlab,
+    fun x σ hσ hH => hagr x σ ?_ hH⟩
+  · rw [hsplit, ← Matrix.mul_assoc (G i), ← Matrix.mul_assoc, hout]
+  · rw [hsplit, ← Matrix.mul_assoc (K k), ← Matrix.mul_assoc, hKo]
+  · rw [hsplit, ← Matrix.mul_assoc, hKz k hk, Matrix.zero_mul]
+  · rw [← hσ, ← Matrix.mul_assoc, habs]
+
 end ChanIdeal
 
 end Compile
@@ -304,13 +374,22 @@ gadgets of the locations of `C` and the EC gadgets of its links, segment by segm
   not change the decoded memory; the gadget of `j` updates the decoded memory as `j` with its
   decoded outcome; the instruments selected along a rectangle depend on the initial memory only
   through the instrument it selects at `j` (`rect_gate`).
+* Frames: the memory of `C'` records a frame of every block in `Fr` (`fr`), changed by a
+  location only on its blocks and as a function of their frames, the selected instrument and
+  the outcome. The register of a block in the frame `f` is read through the unitary `frU f`
+  before the \*-decoder, and the gadget of `j` reads its decoded outcome with the frames of its
+  blocks (`dlabF`). A Pauli frame (Section 12.5.2, lines 11117–11156) is of this kind. With
+  the default `Fr = Unit` there is one frame, with `frU () = 1`, and `dlabF` is `dlab`.
 * Code, input, readout: `code` is the code of a block with a unitary \*-decoder; the input of
-  `C'` is the encoded input of `C` with syndromes `syn0` passing the `0`-filters; the readout of
-  `C'` is that of `C` on the decoded memory and on the decoded register (`read_dec`). -/
+  `C'` is the encoded input of `C` with syndromes `syn0` passing the `0`-filters; the input of
+  `C` passes the projection `inP b` on every block `b` (default `1`); the readout of `C'` is
+  that of `C` on the decoded memory and on the decoded register (`read_dec`), and the frame
+  operators commute with it (`read_frame`). -/
 structure SegLevel (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk)
     (C' : CMCircuit n' (B' → Lb') M' Out) (blk' : Fin (n' + 2) → Finset B')
     (W Le Lg Rb : Type) [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-    [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] where
+    [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (Fr : Type := Unit) [Fintype Fr]
+    [DecidableEq Fr] [Inhabited Fr] where
   /-- The physical systems of `C'` as the systems `W` of the blocks of `C`. -/
   eb : B' ≃ B × W
   /-- The location of `FT(C)` of each location of `C'`. -/
@@ -335,7 +414,23 @@ structure SegLevel (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk)
   mem_comm : ∀ x y k, IsEC e x k → x < y → segOf e Λ y < Λ.W.cons k → ¬ IsEC e y k →
     C'.MemIndep x y
   ec_mdec : ∀ x k, IsEC e x k → ∀ m o, mdec (C'.upd x m o) = mdec m
-  gad_upd : ∀ j m o, mdec (C'.runMem (gadList e j) m o) = C.upd j (mdec m) (dlab j o)
+  /-- The frame of every block, recorded in the memory of `C'`. -/
+  fr : M' → B → Fr := fun _ _ => default
+  fr_m0 : fr C'.m0 = fun _ => default := by intros; rfl
+  fr_local : ∀ x m o, ∀ b ∉ fb x, fr (C'.upd x m o) b = fr m b := by intros; rfl
+  fr_upd : ∀ x m₁ m₂ o, (∀ b ∈ fb x, fr m₁ b = fr m₂ b) → C'.gate x m₁ = C'.gate x m₂ →
+    ∀ b ∈ fb x, fr (C'.upd x m₁ o) b = fr (C'.upd x m₂ o) b := by intros; rfl
+  /-- The unitary of a frame on the systems of a block. -/
+  frU : Fr → Matrix (W → Lb') (W → Lb') ℂ := fun _ => 1
+  frU_mem : ∀ f, frU f ∈ unitaryGroup (W → Lb') ℂ := by intro f; exact one_mem _
+  frU_default : frU default = 1 := by intros; rfl
+  /-- The decoded outcome of the gadget of `j`, read in the outcomes of its locations and the
+  frames of the blocks before it. -/
+  dlabF : ∀ j, (B → Fr) → C'.OPath (gadList e j) → C.O j := fun j _ => dlab j
+  dlabF_local : ∀ j f₁ f₂ o, (∀ b ∈ Λ.blk j, f₁ b = f₂ b) → dlabF j f₁ o = dlabF j f₂ o := by
+    intros; rfl
+  dlab_eq : ∀ j o, dlabF j (fun _ => default) o = dlab j o := by intros; rfl
+  gad_upd : ∀ j m o, mdec (C'.runMem (gadList e j) m o) = C.upd j (mdec m) (dlabF j (fr m) o)
   rect_gate : ∀ Bd j m₁ m₂, C.gate j (mdec m₁) = C.gate j (mdec m₂) →
     ∀ o, C'.SameGates (rectList e Λ Bd j) m₁ m₂ o
   /-- The code of a block, in decoded coordinates. -/
@@ -346,6 +441,12 @@ structure SegLevel (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk)
   syn0_trace : syn0.trace = 1
   syn0_filt : ∀ b, BlockCode.place1 b (code.filt 0) * syn0 = syn0
   input_eq : C'.inState = (gd code eb)ᴴ * (C.inState ⊗ₖ syn0) * gd code eb
+  /-- A projection of the decoded register of each block passed by the input of `C`. -/
+  inP : B → Matrix Lb Lb ℂ := fun _ => 1
+  inP_herm : ∀ b, (inP b).IsHermitian := by intro b; exact Matrix.isHermitian_one
+  inP_idem : ∀ b, inP b * inP b = inP b := by intro b; exact Matrix.mul_one 1
+  inP_in : ∀ b, BlockCode.place1 b (inP b) * C.inState = C.inState := by
+    intro b; exact (congrArg (· * _) (HilbertMB.BlockCode.place1_one b)).trans (Matrix.one_mul _)
   /-- The readout of `C'` as a function of the decoded memory. -/
   rd : M → (B' → Lb') → Out
   read_eq : ∀ m σ, C'.read m σ = rd (mdec m) σ
@@ -354,6 +455,11 @@ structure SegLevel (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk)
       (gd code eb)ᴴ *
         (Matrix.diagonal (fun σ : B → Lb => if C.read d σ = o then (1 : ℂ) else 0) ⊗ₖ
           (1 : Matrix (B → Rb) (B → Rb) ℂ)) * gd code eb
+  /-- The frame operators commute with the readout projections of `C'`: true when the readout
+  does not read the register, or when the frame is trivial. -/
+  read_frame : ∀ (f : B → Fr) (d : M) (o : Out), Commute (blkOp eb fun b => frU (f b))
+      (Matrix.diagonal fun σ : B' → Lb' => if rd d σ = o then (1 : ℂ) else 0) := by
+    intros; simp only [HilbertMB.Compile.blkOp_one]; exact Commute.one_left _
   gateLocal : C.GateLocal Λ.blk
   fed : Λ.FedOrFresh
 
@@ -415,6 +521,144 @@ structure IsFTF (t : ℕ) (frag : Fin (n + 2) → Finset Lg) : Prop where
 Definition 10.5 with Definitions 10.10–10.18). -/
 def IsFT (t : ℕ) : Prop :=
   H.IsFTF t fun _ => ∅
+
+/-- **The gadget of `j` updates the decoded memory as `j` with its decoded outcome**, for a level
+with the trivial frame. -/
+theorem gad_upd_unit (j : Fin (n + 2)) (m : M') (o : C'.OPath (gadList H.e j)) :
+    H.mdec (C'.runMem (gadList H.e j) m o) = C.upd j (H.mdec m) (H.dlab j o) := by
+  rw [H.gad_upd, Subsingleton.elim (H.fr m) fun _ => default, H.dlab_eq]
+
+end SegLevel
+
+/-! ### Frames -/
+
+namespace SegLevel
+
+variable {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
+  {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
+  {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
+
+/-- **The frame operator of the frames `f` of the blocks**: the unitary `frU (f b)` on the systems
+of every block `b`. -/
+noncomputable def frameOp (f : B → Fr) : Matrix (B' → Lb') (B' → Lb') ℂ :=
+  blkOp H.eb fun b => H.frU (f b)
+
+/-- The frame operator of the default frames is the identity. -/
+theorem frameOp_default : H.frameOp (fun _ => default) = 1 := by
+  simp only [frameOp, H.frU_default]
+  exact blkOp_one H.eb
+
+/-- **The \*-decoder of the register in the frames `f`** (Section 12.5.2): the frame operator,
+then the \*-decoder of the blocks. -/
+noncomputable def gdF (f : B → Fr) : Matrix ((B → Lb) × (B → Rb)) (B' → Lb') ℂ :=
+  gd H.code H.eb * H.frameOp f
+
+/-- The \*-decoder of the register and its environments in the frames `f`. -/
+noncomputable def wdF {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : W → Eb) (f : B → Fr) :
+    Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B' → Lb') × (B' → Eb)) ℂ :=
+  wd H.code H.eb e₀ * (H.frameOp f ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ))
+
+/-- **An operator on the register and its environments in decoded coordinates**, the frames being
+`f` before it and `f'` after it. -/
+noncomputable def dconjF {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : W → Eb) (f' f : B → Fr)
+    (X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
+    Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=
+  H.wdF e₀ f' * X * (H.wdF e₀ f)ᴴ
+
+/-- In the default frames, `dconjF` is `Compile.dconj`. -/
+theorem dconjF_default {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : W → Eb)
+    (X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
+    H.dconjF e₀ (fun _ => default) (fun _ => default) X = dconj H.code H.eb e₀ X := by
+  simp only [dconjF, wdF, frameOp_default, one_kronecker_one, Matrix.mul_one]
+  rfl
+
+/-- **The decoded operator of a path** `p` through the locations of `l` in the realization `r`,
+the memory being `m` before it, in the frames of the memory before and after it. -/
+noncomputable def dPath {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
+    (r : C'.ViewRealization (B' → Eb) F') (e₀ : W → Eb) (l : List (Fin (n' + 2))) (m : M')
+    (p : r.PIdx l) :
+    Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=
+  H.dconjF e₀ (H.fr (r.pNxt l m p)) (H.fr m) (r.pOp l m p)
+
+/-- **The decoded operator of an operator on the register**, the frames being `f` before it and
+`f'` after it (Section 14.4.2 with the frames of Section 12.5.2). -/
+noncomputable def regDecF (f' f : B → Fr) (T : Matrix (B' → Lb') (B' → Lb') ℂ) :
+    Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ :=
+  H.gdF f' * T * (H.gdF f)ᴴ
+
+/-- The decoded operator of an operator acting along the locations of `l` with the outcomes `o`,
+the memory being `m` before them, in the frames of the memory before and after them. -/
+noncomputable def regDecP (l : List (Fin (n' + 2))) (m : M') (o : C'.OPath l)
+    (T : Matrix (B' → Lb') (B' → Lb') ℂ) : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ :=
+  H.regDecF (H.fr (C'.runMem l m o)) (H.fr m) T
+
+/-- **The logical filter of the fresh blocks of `j`**: `inP b` on every block `b` of `j` on which
+no earlier location acts, the identity on the other blocks. -/
+noncomputable def inF (j : Fin (n + 2)) : Matrix (B → Lb) (B → Lb) ℂ :=
+  piKron fun b => if b ∈ Λ.blk j ∧ Λ.Fresh j b then H.inP b else 1
+
+/-- **The locations receiving fresh blocks respect their logical filter**: at every location
+`j` and memory `d`, either the filter `inF j` commutes with every `(g a)ᴴ * g a` of the selected
+instrument `g` (a location without fresh block, a unitary location, a preparation of an
+eigenstate of the filter), or `j` is a reset: every `g a * inF j` is a multiple of one operator
+and the memory update ignores the outcome. -/
+def FreshOK : Prop :=
+  ∀ (j : Fin (n + 2)) (d : M),
+    (∀ a, Commute (H.inF j) ((C.gate j d a)ᴴ * C.gate j d a)) ∨
+    ((∃ P : Matrix (B → Lb) (B → Lb) ℂ, ∀ a, ∃ c : ℂ, C.gate j d a * H.inF j = c • P) ∧
+      ∀ a a', C.upd j d a = C.upd j d a')
+
+/-- **The ECRP and the ECCP of the EC gadget of the link `k` inside the realization `r`, in the
+frames** (`SegLevel.ECMeets` with the frames of the memory before and after the path): every
+Kraus operator of the EC gadget with `s ≤ t` faults outputs states passing the `s`-filter of its
+block, and on the inputs passing the `r₀`-filter of its block, `r₀ + s ≤ t`, it is the logical
+identity times an operator on the syndrome registers (Definitions 10.17, 10.18). -/
+def ECMeetsF {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
+    (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (t : ℕ) (k : Lk) : Prop :=
+  ∀ (m : M') (p : r.toViewRealization.PIdx (ecList H.e k)),
+    (nFaults F' (ecList H.e k) ≤ t →
+      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
+          ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k)))) *
+        H.dPath r.toViewRealization e₀ (ecList H.e k) m p =
+      H.dPath r.toViewRealization e₀ (ecList H.e k) m p) ∧
+    ∀ r₀, r₀ + nFaults F' (ecList H.e k) ≤ t →
+      ∃ A : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ,
+      H.dPath r.toViewRealization e₀ (ecList H.e k) m p *
+          ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
+            ((H.code.envExt (W → Eb) e₀).filt r₀)) =
+        (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ A
+
+end SegLevel
+
+/-! ### The trivial frame -/
+
+namespace SegLevel
+
+variable {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
+  {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
+  {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+
+/-- With the trivial frame, the decoded operator of a path is its conjugate by the
+\*-decoder. -/
+theorem dPath_unit {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
+    (r : C'.ViewRealization (B' → Eb) F') (e₀ : W → Eb) (l : List (Fin (n' + 2))) (m : M')
+    (p : r.PIdx l) : H.dPath r e₀ l m p = dconj H.code H.eb e₀ (r.pOp l m p) := by
+  rw [dPath, Subsingleton.elim (H.fr (r.pNxt l m p)) fun _ => default,
+    Subsingleton.elim (H.fr m) fun _ => default, dconjF_default]
+
+/-- With the trivial frame, the decoded outcome of a gadget is `dlab`. -/
+theorem dlabF_fr_unit (j : Fin (n + 2)) (m : M') : H.dlabF j (H.fr m) = H.dlab j := by
+  funext o
+  rw [Subsingleton.elim (H.fr m) fun _ => default, H.dlab_eq]
+
+/-- With the trivial frame, `SegLevel.ECMeets` is `SegLevel.ECMeetsF`. -/
+theorem ecMeetsF_iff_unit {Eb : Type} [Fintype Eb] [DecidableEq Eb]
+    {F' : Finset (Fin (n' + 2))} (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (t : ℕ)
+    (k : Lk) : H.ECMeetsF r e₀ t k ↔ H.ECMeets r e₀ t k := by
+  simp only [ECMeetsF, ECMeets, dPath_unit]
 
 end SegLevel
 

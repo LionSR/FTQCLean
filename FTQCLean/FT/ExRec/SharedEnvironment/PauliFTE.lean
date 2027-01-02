@@ -34,10 +34,13 @@ physical systems pass through the \*-decoder unchanged (`Compile.dconj_kronecker
 * `SegLevel.ecMeets_of_isFTPauli`, `SegLevel.chanIdeal_of_isFTPauli`: the EC and gadget
   hypotheses of `SegLevel.IsFTE`, realization by realization.
 * `SegLevel.isFTE_of_isFTPauli`: **Pauli branches suffice for `SegLevel.IsFTE`.**
+* `SegLevel.IsFTPauliF`: the same property in the frames of the level, the inputs of a location
+  with fresh blocks passing their logical filter; `SegLevel.IsFTPauli.isFTPauliF`: for the
+  trivial frame it follows from `SegLevel.IsFTPauli`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Corollary 10.2, Theorem 10.3, Definitions 10.5, 10.10–10.18, 14.1,
-Section 14.3.3.
+Sections 12.5.2, 14.3.3.
 -/
 
 open Finset Matrix
@@ -224,18 +227,13 @@ variable {Out : Type} [DecidableEq Out]
   {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
   {C' : CMCircuit n' (B' → F2) M' Out} {blk' : Fin (n' + 2) → Finset B'}
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] {Fr : Type} [Fintype Fr] [DecidableEq Fr]
+  [Inhabited Fr] (H : SegLevel C Λ C' blk' W Le Lg Rb Fr)
 
 /-- Without environment blocks there are no physical systems of environment blocks. -/
 @[simp]
 theorem envSys_empty : H.envSys ∅ = ∅ := by
   simp [envSys]
-
-/-- **The decoded operator of an operator on the physical qubits** (Section 14.4.2): conjugation
-by the \*-decoder of the blocks, without environments. -/
-noncomputable def regDec (T : Matrix (B' → F2) (B' → F2) ℂ) :
-    Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ :=
-  gd H.code H.eb * T * (gd H.code H.eb)ᴴ
 
 /-- **The Pauli branches of the locations of `l`** (Corollary 10.2, Section 14.3.3), the faulty
 locations being those of `F'`: a faulty location applies a Pauli operator on the qubits of its
@@ -244,6 +242,74 @@ locations are ideal. -/
 noncomputable abbrev pauliBr (En : Finset B) (F' : Finset (Fin (n' + 2)))
     (l : List (Fin (n' + 2))) (m : M') (o : C'.OPath l) : Set (Matrix (B' → F2) (B' → F2) ℂ) :=
   C'.branchSet F' (fun x _ => PauliLift.pauliMats (blk' x \ H.envSys En)) l m o
+
+/-- **The gadgets of the level are fault tolerant on their Pauli branches in the frames of the
+level**, the blocks of `En` being environment blocks (`SegLevel.IsFTPauli` with the decoder of
+the frames, Section 12.5.2; Definition 10.5 with Definitions 10.10–10.18 for the Pauli
+branches, in the decoded coordinates of the register without environments). A branch along the
+locations of `l` with outcomes `o` from the memory `m` is decoded with the frames of `m` before
+it and those of the memory after it (`SegLevel.regDecP`).
+
+* `ec` (ECRP and ECCP, Definitions 10.17, 10.18): as in `SegLevel.IsFTPauli`.
+* `gad` (GPP and GCP, PPP and PCP, MCP): for filters `ρ` vanishing on the fresh blocks of `j`,
+  every Pauli branch of the gadget of `j` with `s` faults, reporting the outcomes `o`, on the
+  inputs passing the logical filter `H.inF j` of the fresh blocks and the filters `ρ b` of the
+  blocks of `j` outside `En` with `∑ b, ρ b + s ≤ t`, acts as the Kraus operator of `j` of the
+  outcome decoded in the frames before the gadget times an operator on the syndromes, with
+  outputs passing the `(∑ b, ρ b + s)`-filters of the blocks outside `En` leaving `j` through a
+  link. A preparation gadget takes no input (Definitions 10.12–10.14): its fresh blocks are in
+  the state in which the input of the circuit leaves them. -/
+structure IsFTPauliF (t : ℕ) (En : Finset B) : Prop where
+  ec : ∀ (F' : Finset (Fin (n' + 2))) (k : Lk), Λ.lblk k ∉ En → ∀ (m : M')
+    (o : C'.OPath (ecList H.e k)), ∀ T ∈ H.pauliBr En F' (ecList H.e k) m o,
+    (nFaults F' (ecList H.e k) ≤ t →
+      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+          BlockCode.place1 (Λ.lblk k) (H.code.filt (nFaults F' (ecList H.e k)))) *
+        H.regDecP (ecList H.e k) m o T =
+        H.regDecP (ecList H.e k) m o T) ∧
+    ∀ r₀, r₀ + nFaults F' (ecList H.e k) ≤ t → ∃ A : Matrix (B → Rb) (B → Rb) ℂ,
+      H.regDecP (ecList H.e k) m o T * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+          BlockCode.place1 (Λ.lblk k) (H.code.filt r₀)) =
+        (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ A
+  gad : ∀ (F' : Finset (Fin (n' + 2))) (j : Fin (n + 2)) (m : M') (ρ : B → ℕ),
+    (∀ b ∈ Λ.blk j, Λ.Fresh j b → ρ b = 0) →
+    ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t →
+    ∀ (o : C'.OPath (gadList H.e j)), ∀ T ∈ H.pauliBr En F' (gadList H.e j) m o,
+    (∃ A : Matrix (B → Rb) (B → Rb) ℂ,
+      H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ) =
+        (C.gate j (H.mdec m) (H.dlabF j (H.fr m) o) * H.inF j) ⊗ₖ A) ∧
+    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ H.code.gFilt (Λ.outBlk j \ En)
+        (fun _ => ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j))) *
+      (H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ)) =
+    H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ)
+
+end SegLevel
+
+namespace SegLevel
+
+open Compile
+
+variable {Out : Type} [DecidableEq Out]
+  {n : ℕ} {B Lb M : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
+  {Lk : Type} [Fintype Lk] [DecidableEq Lk]
+  {n' : ℕ} {B' M' : Type} [Fintype B'] [DecidableEq B']
+  {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
+  {C' : CMCircuit n' (B' → F2) M' Out} {blk' : Fin (n' + 2) → Finset B'}
+  {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
+
+/-- **The decoded operator of an operator on the physical qubits** (Section 14.4.2): conjugation
+by the \*-decoder of the blocks, without environments. -/
+noncomputable def regDec (T : Matrix (B' → F2) (B' → F2) ℂ) :
+    Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ :=
+  gd H.code H.eb * T * (gd H.code H.eb)ᴴ
+
+/-- With the trivial frame, the decoded operator in the frames is `SegLevel.regDec`. -/
+theorem regDecP_unit (l : List (Fin (n' + 2))) (m : M') (o : C'.OPath l)
+    (T : Matrix (B' → F2) (B' → F2) ℂ) : H.regDecP l m o T = H.regDec T := by
+  rw [regDecP, regDecF, Subsingleton.elim (H.fr (C'.runMem l m o)) fun _ => default,
+    Subsingleton.elim (H.fr m) fun _ => default, gdF, frameOp_default, Matrix.mul_one]
+  rfl
 
 /-- **The gadgets of the level are fault tolerant on their Pauli branches**, the blocks of `En`
 being environment blocks (Gottesman, Definition 10.5 with Definitions 10.10–10.18 for the Pauli
@@ -394,6 +460,23 @@ theorem isFTE_of_isFTPauli (hgate : C'.GateLocal fun x => blk' x \ H.envSys En)
     (h : H.IsFTPauli t En) : H.IsFTE t En where
   ec r e₀ k hk := ecMeets_of_isFTPauli hgate h r e₀ k hk
   gad r e₀ j m ρ _ hs := chanIdeal_of_isFTPauli hgate h r e₀ j m ρ hs
+
+/-- **With the trivial frame, `SegLevel.IsFTPauli` gives `SegLevel.IsFTPauliF`**: the logical
+filter of the fresh blocks only shrinks the inputs asked of the gadgets. -/
+theorem IsFTPauli.isFTPauliF (h : H.IsFTPauli t En) : H.IsFTPauliF t En where
+  ec F' k hk m o T hT := by
+    simp only [regDecP_unit]
+    exact h.ec F' k hk m o T hT
+  gad F' j m ρ _ hs o T hT := by
+    have hsplit : H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ =
+        ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ) *
+          (H.inF j ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ)) := by
+      rw [← mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
+    obtain ⟨⟨A, hA⟩, hout⟩ := h.gad F' j m ρ hs o T hT
+    simp only [regDecP_unit, dlabF_fr_unit, hsplit, ← Matrix.mul_assoc]
+    refine ⟨⟨A, ?_⟩, ?_⟩
+    · rw [hA, ← mul_kronecker_mul, Matrix.mul_one]
+    · rw [Matrix.mul_assoc _ (H.regDec T), hout]
 
 end SegLevel
 

@@ -273,8 +273,8 @@ theorem mdec_pNxt_rect (j : Fin (n + 2)) (m' : M')
       H.mdec (C'.runMem _ m' o) =
         C.upd j (H.mdec m') (H.dlab j (CMCircuit.OPath.right C' (CMCircuit.OPath.left C' o))) := by
     intro o
-    rw [CMCircuit.runMem_append, H.mdec_runMem_of_isEC _ hkp, CMCircuit.runMem_append, H.gad_upd,
-      H.mdec_runMem_of_isEC _ hmv]
+    rw [CMCircuit.runMem_append, H.mdec_runMem_of_isEC _ hkp, CMCircuit.runMem_append,
+      H.gad_upd_unit, H.mdec_runMem_of_isEC _ hmv]
   exact key _
 
 omit [Fintype M'] [DecidableEq M'] in

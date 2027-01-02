@@ -198,7 +198,7 @@ theorem env_gad_upd (j : Fin (n + 2)) (m : M')
     H.mdec ((H.envC' X φ hφ).runMem (gadList (H.envE X T) j) m o) =
       (C.addEnv X φ hφ).upd j (H.mdec m) (H.envDlab X φ hφ T j o) := by
   rw [show (H.envC' X φ hφ).runMem _ m o = C'.runMem _ m (C'.opathOfEnv _ o) from
-    C'.runMem_addEnv _ m o, ← C'.runMem_opathCast (H.gadList_envE j), H.gad_upd]
+    C'.runMem_addEnv _ m o, ← C'.runMem_opathCast (H.gadList_envE j), H.gad_upd_unit]
   rfl
 
 /-- The instruments selected along a rectangle depend on the initial memory only through the
