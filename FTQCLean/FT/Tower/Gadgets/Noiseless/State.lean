@@ -34,10 +34,6 @@ Computer in a Classical World*, Section 10.1.3.
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Noiseless
 
 section Junk
@@ -48,6 +44,7 @@ theorem junkMat_one_mulVec (a : J ↪ T) (χ : (J → F2) → ℂ) (v : (T → F
     junkMat a χ 1 *ᵥ v = junk a χ v := by
   rw [junkMat_mulVec, one_mulVec]
 
+omit [Fintype T] in
 theorem vanishOff_junk {D : Finset T} (a : J ↪ T) (hD : ∀ j, a j ∉ D) (χ : (J → F2) → ℂ)
     {v : (T → F2) → ℂ} (hv : VanishOff (D ∪ univ.map a) v) : VanishOff D (junk a χ v) := by
   intro y hy t ht
@@ -58,6 +55,7 @@ theorem vanishOff_junk {D : Finset T} (a : J ↪ T) (hD : ∀ j, a j ∉ D) (χ 
     exact fun j hj => hD j (hj ▸ ht)
   simpa [Finset.piecewise, hta] using h2
 
+omit [Fintype T] [DecidableEq T] in
 theorem vanishOff_mono {D D' : Finset T} (h : D' ⊆ D) {v : (T → F2) → ℂ} (hv : VanishOff D v) :
     VanishOff D' v :=
   fun y hy t ht => hv y hy t (h ht)
@@ -87,7 +85,7 @@ theorem init (ω : Q → Matrix (B → F2) F2 ℂ) (ψ : (Q → F2) → ℂ) :
 
 /-- **A gadget identity transforms encoded states.** -/
 theorem lift {P S A J : Type} [Fintype P] [DecidableEq P] [Fintype S] [DecidableEq S]
-    [Fintype A] [DecidableEq A] [Fintype J] [DecidableEq J]
+    [Fintype A] [Fintype J] [DecidableEq J]
     {D : Finset (Q × B ⊕ Anc)} {ω : Q → Matrix (B → F2) F2 ℂ} {c : ℝ}
     {Φ : (Q × B ⊕ Anc → F2) → ℂ} {ψ : (Q → F2) → ℂ} (h : EncState D ω c Φ ψ)
     (r : LocReg Q B Anc P S A) (hD : ∀ s, r.e s ∉ D) (ω' : P → Matrix (B → F2) F2 ℂ)
@@ -131,6 +129,7 @@ theorem vecNormSq_eq {D : Finset (Q × B ⊕ Anc)} {ω : Q → Matrix (B → F2)
 
 end EncState
 
+omit [Fintype B] [DecidableEq B] [DecidableEq Anc] in
 /-- The encoded state vanishes off the ancillas and the blocks whose encoders vanish off the
 zero configuration. -/
 theorem vanishOff_enc (ω : Q → Matrix (B → F2) F2 ℂ) (ψ : (Q → F2) → ℂ)

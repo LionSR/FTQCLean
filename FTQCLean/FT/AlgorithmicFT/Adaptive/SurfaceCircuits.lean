@@ -54,10 +54,6 @@ simulation of the whole program. Within a segment the noise model is that of
 open Matrix Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace FOp
@@ -133,6 +129,7 @@ readout faults (Zhou et al., arXiv:2406.17653v2, SI Theorem 10, the number of fa
 locations). -/
 def mechCount (B n r T : ℕ) : ℕ := (T + 2) * (B * 2 * n) + (T + 1) * (B * 2 * r)
 
+omit [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- **The number of fault mechanisms of a circuit of concrete layers** (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10). -/
 theorem card_mech_circuit (Q : FoldCode ι κ Lg) (ls : List (JLayer B)) (pb xb : Fin B → Bool) :

@@ -57,17 +57,14 @@ hypothesis. Documented in `docs/paper-gaps/zhou24_aft_frame_model.tex` and
 open Matrix Pauli Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace JointCircuit
 
 variable {B : ℕ} {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-  [Fintype Lg] [DecidableEq Lg] (C : JointCircuit B ι κ Lg)
+  (C : JointCircuit B ι κ Lg)
 
+omit [DecidableEq κ] in
 /-- **The symplectic vector of a carried check product** (Zhou et al., arXiv:2406.17653v2, SI
 Section *Algorithmic fault tolerance*): a list of gates acting on the fold coordinates by an
 involution `A` carries the product of the checks with coefficients `K` to an operator whose
@@ -88,6 +85,7 @@ theorem toSymp_apply_checkOp (g : List (CliffordGate (Fin B × ι)))
     trace_mul_transpose_mul]
   simp only [Matrix.mul_assoc]
 
+omit [DecidableEq κ] in
 /-- A carried check product with trivial phase is the check product of `Aᵀ K`. (2406.17653 SI
 §B) -/
 theorem apply_checkOp_of_phase (g : List (CliffordGate (Fin B × ι)))
@@ -187,7 +185,7 @@ def lay (L : JLayer B) : Matrix (Fin B × Bool) (Fin B × Bool) F2 :=
   L.act 1
 
 /-- The block matrix acts by `act`. (2406.17653 SI §B) -/
-theorem lay_mul {α : Type*} [Fintype α] (L : JLayer B) (V : Matrix (Fin B × Bool) α F2) :
+theorem lay_mul {α : Type*} (L : JLayer B) (V : Matrix (Fin B × Bool) α F2) :
     L.lay * V = L.act V := by
   ext v q
   cases L with
@@ -239,8 +237,9 @@ theorem lay_mul_self (L : JLayer B) : L.lay * L.lay = 1 := by
 
 /-- A vector supported in two given coordinates has Hamming weight at most `2`.
 (2406.17653, transversal and surface-code realizations) -/
-theorem hammingNorm_le_two {β : Type*} [Fintype β] [DecidableEq β] (x : β → F2) (a b : β)
+theorem hammingNorm_le_two {β : Type*} [Fintype β] (x : β → F2) (a b : β)
     (h : ∀ i, x i ≠ 0 → i = a ∨ i = b) : hammingNorm x ≤ 2 := by
+  classical
   unfold hammingNorm
   calc #(univ.filter fun i => x i ≠ 0) ≤ #({a, b} : Finset β) :=
         Finset.card_le_card fun i hi => by
@@ -450,6 +449,7 @@ noncomputable def swapPairs {B : ℕ} (b : Fin B) : List ((Fin B × ι) × (Fin 
 noncomputable def swapPairsRev {B : ℕ} (b : Fin B) : List ((Fin B × ι) × (Fin B × ι)) :=
   Q.reps.toList.map fun q => ((b, Q.σ q), (b, q))
 
+omit [Fintype ι] in
 /-- Summing a function over a finset of positions of block `b`.
 (2406.17653, transversal and surface-code realizations) -/
 theorem sum_ite_blk {B : ℕ} (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
@@ -605,6 +605,7 @@ noncomputable def layerGates : JLayer B → List (CliffordGate (Fin B × ι))
   | .foldH b => Q.foldHGates b
   | .foldS b => Q.foldSGatesB b
 
+omit [Fintype ι] in
 /-- Summing over the positions of block `b`, with the equation the other way round.
 (2406.17653, transversal and surface-code realizations) -/
 theorem sum_ite_blk' (s : Finset ι) (b : Fin B) (f : ι → F2) (p : Fin B × ι) :
@@ -781,17 +782,19 @@ def SignOK : Prop :=
   ∀ j, ∑ q ∈ Q.fixedPts, ((Q.H j q).val : ZMod 4) + 2 * ∑ q ∈ Q.fixedNeg, ((Q.H j q).val : ZMod 4)
     + ∑ q ∈ Q.reps, F2.toPhase (Q.H j q * Q.H j (Q.σ q)) = 0
 
-variable [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg]
-  {Q} {ls : List (JLayer B)} {pb xb : Fin B → Bool}
+variable [Fintype κ] [DecidableEq κ] {Q} {ls : List (JLayer B)} {pb xb : Fin B → Bool}
 
+omit [DecidableEq κ] in
 /-- The `x` bits of a check product. (2406.17653 SI §B) -/
 theorem checkOp_x (K : Matrix (Fin B × Bool) κ F2) (p : Fin B × ι) :
     ((Q.circuit ls pb xb).checkOp K).x p = (K * Q.H) (p.1, true) (Q.σ p.2) := rfl
 
+omit [DecidableEq κ] in
 /-- The `z` bits of a check product. (2406.17653 SI §B) -/
 theorem checkOp_z (K : Matrix (Fin B × Bool) κ F2) (p : Fin B × ι) :
     ((Q.circuit ls pb xb).checkOp K).z p = (K * Q.H) (p.1, false) p.2 := rfl
 
+omit [DecidableEq κ] in
 /-- The phase of a check product is trivial. (2406.17653 SI §B) -/
 theorem checkOp_phase (K : Matrix (Fin B × Bool) κ F2) :
     ((Q.circuit ls pb xb).checkOp K).phase = 0 := rfl
@@ -863,24 +866,30 @@ theorem phase_apply_unit (hS : Q.SignOK) (L : JLayer B) (v : Fin B × Bool) (j :
         fun q => by simp [unit_x, Ne.symm hv]
       simp [h0]
 
+omit [DecidableEq κ] in
 /-- **Every layer carries products of checks to products of checks with sign `+1`** (Zhou et
 al., arXiv:2406.17653v2, SI Section *Algorithmic fault tolerance*): hypothesis `hstab` of
 `AFT.JointCircuit.detOK`, discharged for the layers of `circuit`. -/
 theorem circuit_hstab (hC : (Q.circuit ls pb xb).IsCSS) (hS : Q.SignOK) :
     ∀ n K, ∃ K', CliffordCircuit.apply ((Q.circuit ls pb xb).gates n)
-      ((Q.circuit ls pb xb).checkOp K) = (Q.circuit ls pb xb).checkOp K' := fun n K =>
-  ⟨_, (Q.circuit ls pb xb).apply_checkOp_of_unit_phase hC _ _ ((Q.circuit ls pb xb).hlay n)
-    (JLayer.lay_mul_self _) (fun v j => phase_apply_unit hS _ v j) K⟩
+      ((Q.circuit ls pb xb).checkOp K) = (Q.circuit ls pb xb).checkOp K' := by
+  classical
+  exact fun n K =>
+    ⟨_, (Q.circuit ls pb xb).apply_checkOp_of_unit_phase hC _ _ ((Q.circuit ls pb xb).hlay n)
+      (JLayer.lay_mul_self _) (fun v j => phase_apply_unit hS _ v j) K⟩
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- **The layer matrices are involutions**: hypothesis `hinv` of `AFT.JointCircuit.detOK`,
 discharged for the layers of `circuit`. (2406.17653, transversal and surface-code realizations) -/
 theorem circuit_hinv : ∀ n, (Q.circuit ls pb xb).lay n * (Q.circuit ls pb xb).lay n = 1 :=
   fun _ => JLayer.lay_mul_self _
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The layer matrices of `circuit` have row weight at most `2`. (2406.17653 SI §B) -/
 theorem circuit_rowWeightLe : ∀ n, ((Q.circuit ls pb xb).lay n).RowWeightLe 2 :=
   fun _ => JLayer.lay_rowWeightLe _
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The layer matrices of `circuit` have column weight at most `2`. (2406.17653 SI §B) -/
 theorem circuit_colWeightLe : ∀ n, ((Q.circuit ls pb xb).lay n).ColWeightLe 2 :=
   fun _ => JLayer.lay_colWeightLe _
@@ -891,6 +900,8 @@ the sign condition of fold `S`, with no layer hypothesis. -/
 theorem circuit_detOK (hC : (Q.circuit ls pb xb).IsCSS) (hS : Q.SignOK) :
     (Q.circuit ls pb xb).DetOK :=
   (Q.circuit ls pb xb).detOK hC circuit_hinv (circuit_hstab hC hS)
+
+variable [Fintype Lg] [DecidableEq Lg]
 
 /-- **SI Theorem 10 for circuits of concrete layers, Born-rule form** (Zhou et al.,
 arXiv:2406.17653v2, SI Theorem 10, transversal `CNOT`, fold `H` and fold `S` layers): for a

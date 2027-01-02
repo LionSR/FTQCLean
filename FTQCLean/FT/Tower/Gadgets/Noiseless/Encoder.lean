@@ -45,10 +45,6 @@ World*, Section 10.1.3.
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Noiseless
 
 /-! ### Discarded registers -/
@@ -57,6 +53,7 @@ section Junk
 
 variable {T J : Type} [Fintype T] [DecidableEq T] [Fintype J] [DecidableEq J]
 
+omit [Fintype T] in
 theorem junkMat_mul {X Z : Type} [Fintype X] (a : J ↪ T) (χ : (J → F2) → ℂ)
     (M : Matrix (T → F2) X ℂ) (N : Matrix X Z ℂ) :
     junkMat a χ M * N = junkMat a χ (M * N) := by
@@ -68,23 +65,26 @@ theorem junkMat_eq_mul {X : Type} (a : J ↪ T) (χ : (J → F2) → ℂ)
     junkMat a χ M = junkMat a χ 1 * M := by
   rw [junkMat_mul, Matrix.one_mul]
 
-theorem zeroOn_trans_comp {S : Type} [Fintype S] [DecidableEq S] (a : J ↪ S) (e : S ↪ T)
+omit [Fintype T] [DecidableEq J] in
+theorem zeroOn_trans_comp {S : Type} [DecidableEq S] (a : J ↪ S) (e : S ↪ T)
     (y : T → F2) :
     Finset.piecewise (univ.map (a.trans e)) 0 y ∘ e = Finset.piecewise (univ.map a) 0 (y ∘ e) := by
   funext s
   simp only [Function.comp_apply, Finset.piecewise, mem_map, mem_univ, true_and,
     Function.Embedding.trans_apply, e.injective.eq_iff, Pi.zero_apply]
 
-theorem zeroOn_eq_of_disjoint {S : Type} [Fintype S] (a : J ↪ T) (e : S ↪ T)
+omit [Fintype T] [DecidableEq J] in
+theorem zeroOn_eq_of_disjoint {S : Type} (a : J ↪ T) (e : S ↪ T)
     (h : ∀ j s, a j ≠ e s) (y : T → F2) (s : S) : Finset.piecewise (univ.map a) 0 y (e s) = y (e s)
       := by
   simp only [Finset.piecewise, mem_map, mem_univ, true_and]
   rw [ite_eq_right fun ⟨j, hj⟩ => h j s hj]
 
 /-- **Discarding a register commutes with operators acting elsewhere.** -/
-theorem commute_junkMat_placeAlong {S : Type} [Fintype S] [DecidableEq S] (a : J ↪ T)
+theorem commute_junkMat_placeAlong {S : Type} [Fintype S] (a : J ↪ T)
     (χ : (J → F2) → ℂ) (e : S ↪ T) (h : ∀ j s, a j ≠ e s) (K : Matrix (S → F2) (S → F2) ℂ) :
     Commute (junkMat a χ 1) (ManyBody.placeAlong (X := fun _ : T => F2) e K) := by
+  classical
   let R : (T → F2) → (T → F2) → ℂ := fun y x =>
     χ (y ∘ a) * if ∀ v, (∀ u, e u ≠ v) → x v = Finset.piecewise (univ.map a) 0 y v then 1 else 0
   have hM : ∀ y x,
@@ -180,6 +180,8 @@ noncomputable def rest (ω : Q → Matrix (B → F2) F2 ℂ) (y : Q × B ⊕ Anc
   (if ∀ a', ¬(∃ a, r.anc a = a') → y (.inr a') = 0 then 1 else 0) *
     ∏ q with ¬∃ p, r.ι p = q, ω q (blk y q) (x q)
 
+omit [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Fintype Anc] [DecidableEq Anc]
+  [Fintype P] [DecidableEq P] [Fintype S] [DecidableEq S] [Fintype A] [DecidableEq A] in
 theorem not_inr_mem {a' : Anc} (h : ¬∃ a, r.anc a = a') (s : S) : r.e s ≠ .inr a' := by
   rcases r.cover s with ⟨p, b, rfl⟩ | ⟨a, rfl⟩
   · rw [r.e_blkL]
@@ -187,6 +189,8 @@ theorem not_inr_mem {a' : Anc} (h : ¬∃ a, r.anc a = a') (s : S) : r.e s ≠ .
   · rw [r.e_ancL]
     exact fun h' => h ⟨a, Sum.inr_injective h'⟩
 
+omit [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Fintype Anc] [DecidableEq Anc]
+  [Fintype P] [DecidableEq P] [Fintype S] [DecidableEq S] [Fintype A] [DecidableEq A] in
 theorem not_inl_mem {q : Q} (h : ¬∃ p, r.ι p = q) (b : B) (s : S) : r.e s ≠ .inl (q, b) := by
   rcases r.cover s with ⟨p, b', rfl⟩ | ⟨a, rfl⟩
   · rw [r.e_blkL]
@@ -194,6 +198,7 @@ theorem not_inl_mem {q : Q} (h : ¬∃ p, r.ι p = q) (b : B) (s : S) : r.e s �
   · rw [r.e_ancL]
     exact Sum.inr_ne_inl
 
+omit [Fintype B] [DecidableEq B] [DecidableEq P] [Fintype S] [DecidableEq S] [DecidableEq A] in
 /-- The encoder of the register factors through the local register. -/
 theorem enc_apply (ω : Q → Matrix (B → F2) F2 ℂ) (y : Q × B ⊕ Anc → F2) (x : Q → F2) :
     enc ω y x = encLoc r.blkL r.ancL (fun p => ω (r.ι p)) (y ∘ r.e) (x ∘ r.ι) * r.rest ω y x := by
@@ -220,6 +225,7 @@ theorem enc_apply (ω : Q → Matrix (B → F2) F2 ℂ) (y : Q × B ⊕ Anc → 
   rw [if_congr hanc rfl rfl, hite, hprod, mul_mul_mul_comm]
   rfl
 
+omit [Fintype B] [DecidableEq B] [DecidableEq P] [Fintype S] [DecidableEq S] [DecidableEq A] in
 theorem rest_congr_y (ω : Q → Matrix (B → F2) F2 ℂ) (y y' : Q × B ⊕ Anc → F2) (x : Q → F2)
     (h : ∀ v, (∀ u, r.e u ≠ v) → y v = y' v) : r.rest ω y' x = r.rest ω y x := by
   simp only [rest]
@@ -231,6 +237,7 @@ theorem rest_congr_y (ω : Q → Matrix (B → F2) F2 ℂ) (y y' : Q × B ⊕ An
     have : blk y' q = blk y q := funext fun b => (h _ fun s => r.not_inl_mem hq' b s).symm
     rw [this]
 
+omit [Fintype B] [DecidableEq B] [DecidableEq P] [Fintype S] [DecidableEq S] [DecidableEq A] in
 theorem rest_congr_x (ω : Q → Matrix (B → F2) F2 ℂ) (y : Q × B ⊕ Anc → F2) (x x' : Q → F2)
     (h : ∀ v, (∀ u, r.ι u ≠ v) → x v = x' v) : r.rest ω y x' = r.rest ω y x := by
   simp only [rest]
@@ -239,6 +246,7 @@ theorem rest_congr_x (ω : Q → Matrix (B → F2) F2 ℂ) (y : Q × B ⊕ Anc �
   have hq' : ¬∃ p, r.ι p = q := (mem_filter.1 hq).2
   rw [h q fun p hp => hq' ⟨p, hp⟩]
 
+omit [Fintype B] [DecidableEq B] [DecidableEq P] [Fintype S] [DecidableEq S] [DecidableEq A] in
 theorem rest_extend (ω : Q → Matrix (B → F2) F2 ℂ) (ω' : P → Matrix (B → F2) F2 ℂ) :
     r.rest (Function.extend r.ι ω' ω) = r.rest ω := by
   funext y x
@@ -247,6 +255,7 @@ theorem rest_extend (ω : Q → Matrix (B → F2) F2 ℂ) (ω' : P → Matrix (B
   refine prod_congr rfl fun q hq => ?_
   rw [Function.extend_apply' _ _ _ (mem_filter.1 hq).2]
 
+omit [DecidableEq A] in
 /-- **Lifting a gadget identity to the register.** If the local matrix `K` maps the local encoder
 with the encoders `ω (ι p)` to the local encoder with the encoders `ω' p`, with the local qubits
 `a` discarded in `χ`, followed by `U` on the logical qubits, then `K` placed on the local

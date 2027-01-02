@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Toric.Circuit.Instrument
 open Toric Toric.Extraction Toric.Extraction.Direction Matrix
 
 private def runFour {L : ℕ} (w : Bits L) : Bits L := step west (step south (step north (step east w)))

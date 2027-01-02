@@ -31,10 +31,6 @@ measurement with that outcome.
 
 open Matrix Pauli
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace FOp
@@ -112,9 +108,8 @@ theorem LOp.circ_trip {ι Mech Lbl : Type*} (ℓ : Lbl) (P : Pauli ι) (μ : Mec
 
 namespace CNOTCircuit
 
-variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κX]
-  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ]
-  [DecidableEq LZ] {C : CNOTCircuit B ι κX κZ LX LZ}
+variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι]
+  {C : CNOTCircuit B ι κX κZ LX LZ}
 
 /-- **The readout fault of a `Z` check is a measurement error.** The single-qubit `X` on the
 pivot of the check anticommutes with the check, so the readout block of `zRound` is a faulty

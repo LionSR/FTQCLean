@@ -37,10 +37,6 @@ level of detectors, outputs and frame logicals, which is what the decoding bound
 
 open Matrix Pauli Finset
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace TransversalCSSLayer
@@ -220,8 +216,7 @@ theorem form_blockSymp_ofX {B : ℕ} {ι : Type*} [Fintype ι] (X Z : Matrix (Fi
 namespace CNOTCircuit
 
 variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κX]
-  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ]
-  [DecidableEq LZ] (C : CNOTCircuit B ι κX κZ LX LZ)
+  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] (C : CNOTCircuit B ι κX κZ LX LZ)
 
 /-- **Readout pivots**: for every check a qubit on which it acts. A readout error of a check is
 modelled by a single-qubit error on its pivot, applied just before the measurement and undone
@@ -308,15 +303,24 @@ def fX (e : C.PMech → F2) : C.xSector.Mech → F2 := fun μ => e (Sum.inl μ)
 /-- The faults of the `Z` sector. -/
 def fZ (e : C.PMech → F2) : C.zSector.Mech → F2 := fun μ => e (Sum.inr μ)
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 @[simp] theorem xSector_frameBlk (b : Fin B) : C.xSector.frameBlk b = C.plusBlk b := rfl
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 @[simp] theorem zSector_frameBlk (b : Fin B) : C.zSector.frameBlk b = !C.plusBlk b := rfl
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 @[simp] theorem xSector_measBlk (b : Fin B) : C.xSector.measBlk b = !C.xMeasBlk b := rfl
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 @[simp] theorem zSector_measBlk (b : Fin B) : C.zSector.measBlk b = C.xMeasBlk b := rfl
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem xSector_T : C.xSector.T = C.T := rfl
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem zSector_T : C.zSector.T = C.T := rfl
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 @[simp] theorem xSector_check : C.xSector.check = C.HZ := rfl
+omit [Fintype ι] [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 @[simp] theorem zSector_check : C.zSector.check = C.HX := rfl
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdS_slot (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2) :
     LOp.fwdS e (C.slot n) (blockSymp X Z) =
       blockSymp (X + C.xSector.dataErr (C.fX e) n) (Z + C.zSector.dataErr (C.fZ e) n) := by
@@ -337,6 +341,7 @@ theorem fwdS_slot (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2) :
     rw [hX, hZ, add_zero, add_zero]
     rfl
 
+omit [Fintype κX] [Fintype κZ] in
 theorem lflip_slot (e : C.PMech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.lflip e (C.slot n) s = 0 := by
   unfold slot
@@ -354,12 +359,14 @@ def xRoundFlip (e : C.PMech → F2) (n : ℕ) (Z : Matrix (Fin B) ι F2) : C.Lbl
   Sum.elim 0 (Sum.elim (fun m => if m.1.val = n then
     (C.zSector.syn Z + C.zSector.roErr (C.fZ e) n) m.2.1 m.2.2 else 0) 0)
 
+omit [Fintype κX] [DecidableEq κX] [DecidableEq κZ] in
 theorem fwdS_zRound (e : C.PMech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.fwdS e (C.zRound π n) s = s := by
   unfold zRound; split_ifs
   · exact LOp.fwdS_trips _ _ _ _
   · rfl
 
+omit [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdS_xRound (e : C.PMech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.fwdS e (C.xRound π n) s = s := by
   unfold xRound; split_ifs
@@ -378,6 +385,7 @@ theorem form_Z_ofX_blockVec (b : Fin B) (q : ι) (h : ι → F2) :
   rw [Symp.form_eq_add]
   simp [GenPauli.toSymp, blockVec]
 
+omit [Fintype κX] in
 theorem lflip_zRound (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2) :
     LOp.lflip e (C.zRound π n) (blockSymp X Z) = C.zRoundFlip e n X := by
   unfold zRound
@@ -415,6 +423,7 @@ theorem lflip_zRound (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2)
       simp [LOp.lflip, zRoundFlip, this]
     · rfl
 
+omit [Fintype κZ] in
 theorem lflip_xRound (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2) :
     LOp.lflip e (C.xRound π n) (blockSymp X Z) = C.xRoundFlip e n Z := by
   unfold xRound
@@ -456,9 +465,11 @@ theorem lflip_xRound (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2)
       simp [LOp.lflip, xRoundFlip, this]
     · rfl
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem blockSymp_zero : blockSymp (0 : Matrix (Fin B) ι F2) 0 = 0 := by
   funext i; rcases i with p | p <;> rfl
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdS_layerOps (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2) :
     LOp.fwdS e (C.layerOps n) (blockSymp X Z) =
       blockSymp (C.xSector.lay n * X) (C.zSector.lay n * Z) := by
@@ -474,6 +485,7 @@ theorem fwdS_layerOps (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2
   · simp [SectorCircuit.lay, xSector, zSector, h]
     rfl
 
+omit [Fintype κX] [Fintype κZ] in
 theorem lflip_layerOps (e : C.PMech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2) :
     LOp.lflip e (C.layerOps n) s = 0 := by
   unfold layerOps
@@ -481,11 +493,13 @@ theorem lflip_layerOps (e : C.PMech → F2) (n : ℕ) (s : Symp (Fin B × ι) F2
   · exact LOp.lflip_gates _ _ _
   · rfl
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdS_prep_zero (e : C.PMech → F2) : LOp.fwdS e C.prep 0 = 0 := by
   rw [prep, show (0 : Symp (Fin B × ι) F2) = (1 : Pauli (Fin B × ι)).toSymp from
     (GenPauli.toSymp_one).symm, LOp.fwdS_gates, LOp.apply_hadGates _ (Finset.nodup_toList _)]
   funext i; rcases i with p | p <;> simp [GenPauli.toSymp]
 
+omit [Fintype κX] [Fintype κZ] in
 theorem lflip_prep (e : C.PMech → F2) (s : Symp (Fin B × ι) F2) :
     LOp.lflip e C.prep s = 0 :=
   LOp.lflip_gates _ _ _
@@ -494,10 +508,12 @@ theorem lflip_prep (e : C.PMech → F2) (s : Symp (Fin B × ι) F2) :
 def finalFlip (X Z : Matrix (Fin B) ι F2) : C.Lbl → F2 :=
   Sum.elim 0 (Sum.elim 0 fun p => if C.xMeasBlk p.1 then Z p.1 p.2 else X p.1 p.2)
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem fwdS_final (e : C.PMech → F2) (s : Symp (Fin B × ι) F2) :
     LOp.fwdS e C.final s = s :=
   LOp.fwdS_meass _ _ _ _
 
+omit [Fintype κX] [Fintype κZ] in
 theorem lflip_final (e : C.PMech → F2) (X Z : Matrix (Fin B) ι F2) :
     LOp.lflip e C.final (blockSymp X Z) = C.finalFlip X Z := by
   rw [final, LOp.lflip_meass]
@@ -519,6 +535,7 @@ theorem lflip_final (e : C.PMech → F2) (X Z : Matrix (Fin B) ι F2) :
     · rw [GenPauli.X, form_blockSymp_ofX, dotProduct_single, mul_one]
     · rw [GenPauli.Z, form_blockSymp_ofZ, dotProduct_single, mul_one]
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem fwdS_stage (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2) :
     LOp.fwdS e (C.stage π n) (blockSymp X Z) =
       blockSymp (C.xSector.lay n * (X + C.xSector.dataErr (C.fX e) n))
@@ -553,22 +570,26 @@ theorem SectorCircuit.xErr_eq_pre_add {β ι κ Lg : Type*} [Fintype β] [Decida
 namespace SectorCircuit
 
 variable {β ι κ Lg : Type*} [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι]
-  [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] (S : SectorCircuit β ι κ Lg)
+  [Fintype κ] [DecidableEq κ] (S : SectorCircuit β ι κ Lg)
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem frameEmbed_inl (g : S.Frame → F2) (p : Fin (S.T + 2) × β × ι) :
     S.frameEmbed g (Sum.inl p) =
       if h : p.1.val = 0 ∧ S.frameBlk p.2.1 = true then g (⟨p.2.1, h.2⟩, p.2.2) else 0 :=
   rfl
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem frameEmbed_inr (g : S.Frame → F2) (p : Fin (S.T + 1) × β × κ) :
     S.frameEmbed g (Sum.inr p) = 0 :=
   rfl
 
+omit [Fintype β] [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem vsyn_congr {z z' : S.Meas → F2} (h1 : ∀ m, z (.inl m) = z' (.inl m)) {n : ℕ}
     (hn : n < S.T + 1) : S.vsyn z n = S.vsyn z' n := by
   simp only [vsyn, hn, ↓reduceDIte]
   ext b j; exact h1 _
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 /-- The detectors read the final record only on the measured blocks. -/
 theorem detFun_congr {z z' : S.Meas → F2} (h1 : ∀ m, z (.inl m) = z' (.inl m))
     (h2 : ∀ p : β × ι, S.measBlk p.1 = true → z (.inr p) = z' (.inr p)) :
@@ -589,6 +610,7 @@ theorem detFun_congr {z z' : S.Meas → F2} (h1 : ∀ m, z (.inl m) = z' (.inl m
       exact Finset.sum_congr rfl fun q _ => by rw [h2 (b, q) hb]
   · rfl
 
+omit [Fintype β] [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem outLin_congr {z z' : S.Meas → F2}
     (h2 : ∀ p : β × ι, S.measBlk p.1 = true → z (.inr p) = z' (.inr p)) :
     S.outLin z = S.outLin z' := by
@@ -598,6 +620,7 @@ theorem outLin_congr {z z' : S.Meas → F2}
   · exact Finset.sum_congr rfl fun q _ => by rw [h2 (o.1, q) h]
   · rfl
 
+omit [Fintype κ] in
 theorem detFun_single_inl (m : Fin (S.T + 1) × β × κ) (d : S.Det) :
     S.detFun (Pi.single (Sum.inl m) 1) d =
       if S.active d.1 d.2.1 then
@@ -634,6 +657,7 @@ theorem detFun_single_inl (m : Fin (S.T + 1) × β × κ) (d : S.Det) :
       · simp
   · simp [ha]
 
+omit [Fintype κ] in
 theorem detFun_single_inr (p : β × ι) (d : S.Det) :
     S.detFun (Pi.single (Sum.inr p) 1) d =
       if S.active d.1 d.2.1 ∧ (d.1 : ℕ) = S.T + 1 ∧ p.1 = d.2.1 then S.check d.2.2 p.2
@@ -672,9 +696,9 @@ end SectorCircuit
 namespace CNOTCircuit
 
 variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κX]
-  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ]
-  [DecidableEq LZ] (C : CNOTCircuit B ι κX κZ LX LZ) (π : C.Pivots)
+  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] (C : CNOTCircuit B ι κX κZ LX LZ) (π : C.Pivots)
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem stages_succ (k : ℕ) : C.stages π 0 (k + 1) = C.stages π 0 k ++ C.stage π k := by
   simp [stages, List.range'_concat]
 
@@ -726,7 +750,6 @@ theorem lflip_ops (e : C.PMech → F2) : LOp.lflip e (C.ops π) 0 = C.physFlip e
       Pi.zero_apply, Finset.sum_const_zero, zero_add, add_zero]
     simp only [physFlip, Sum.elim_inr, SectorCircuit.faultFun, Sum.elim_inr]
     rfl
-
 
 /-! ### Detectors, outputs and fault flips -/
 
@@ -789,6 +812,7 @@ theorem push_fault_mulVec (e : C.PMech → F2) :
   change LOp.push (C.ops π) (FOp.faultFlip e (LOp.circ (C.ops π))) = _
   rw [LOp.push_faultFlip, lflip_ops]
 
+omit [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem detLinP_physFlip (e : C.PMech → F2) :
     C.detLinP (C.physFlip e) =
       Sum.elim (C.xSector.detLin (C.xSector.faultFun (C.fX e)))
@@ -803,6 +827,7 @@ theorem detLinP_physFlip (e : C.PMech → F2) :
     have : C.xMeasBlk p.1 = true := hp
     simp [rhoZ, physFlip, this]
 
+omit [DecidableEq ι] [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem outLinP_physFlip (e : C.PMech → F2) :
     C.outLinP (C.physFlip e) =
       Sum.elim (C.xSector.outLin (C.xSector.faultFun (C.fX e)))
@@ -817,6 +842,7 @@ theorem outLinP_physFlip (e : C.PMech → F2) :
     have : C.xMeasBlk p.1 = true := hp
     simp [rhoZ, physFlip, this]
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem measHerm_ops : FOp.MeasHerm (LOp.circ (C.ops π)) := by
   refine LOp.measHerm_circ _ fun ℓ P h => ?_
   simp only [ops, List.mem_append] at h
@@ -870,13 +896,15 @@ noncomputable def rest : List C.POp :=
   C.zRound π 0 ++ C.xRound π 0 ++ C.layerOps 0 ++ C.stages π 1 C.T ++ C.slot (C.T + 1) ++
     C.final
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem ops_eq : C.ops π = C.prep ++ (C.slot 0 ++ C.rest π) := by
   simp [ops, rest, stages, stage, List.range'_succ, List.append_assoc]
 
-theorem dataErr_zero {β ι κ Lg : Type*} [Fintype β] [DecidableEq β]
-    (S : SectorCircuit β ι κ Lg) (n : ℕ) : S.dataErr 0 n = 0 := by
+theorem dataErr_zero {β ι κ Lg : Type*} (S : SectorCircuit β ι κ Lg) (n : ℕ) :
+    S.dataErr 0 n = 0 := by
   funext b q; simp [SectorCircuit.dataErr]
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem frameE_slot {n : ℕ} (hn : n ≠ 0) (hX : C.xSector.Frame → F2)
     (hZ : C.zSector.Frame → F2) {μ : C.PMech} {E : Pauli (Fin B × ι)}
     (h : LOp.fault μ E ∈ C.slot n) : C.frameE hX hZ μ = 0 := by
@@ -887,6 +915,7 @@ theorem frameE_slot {n : ℕ} (hn : n ≠ 0) (hX : C.xSector.Frame → F2)
       simp [frameE, SectorCircuit.frameEmbed_inl, hn]
   · simp at h
 
+omit [Fintype ι] [Fintype κX] [DecidableEq κX] [DecidableEq κZ] in
 theorem frameE_zRound (n : ℕ) (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2)
     {μ : C.PMech} {E : Pauli (Fin B × ι)} (h : LOp.fault μ E ∈ C.zRound π n) :
     C.frameE hX hZ μ = 0 := by
@@ -897,6 +926,7 @@ theorem frameE_zRound (n : ℕ) (hX : C.xSector.Frame → F2) (hZ : C.zSector.Fr
     · cases ha
   · simp at h
 
+omit [Fintype ι] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem frameE_xRound (n : ℕ) (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2)
     {μ : C.PMech} {E : Pauli (Fin B × ι)} (h : LOp.fault μ E ∈ C.xRound π n) :
     C.frameE hX hZ μ = 0 := by
@@ -907,6 +937,7 @@ theorem frameE_xRound (n : ℕ) (hX : C.xSector.Frame → F2) (hZ : C.zSector.Fr
     · cases ha
   · simp at h
 
+omit [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] in
 theorem not_fault_mem_layerOps (n : ℕ) {μ : C.PMech} {E : Pauli (Fin B × ι)} :
     LOp.fault μ E ∉ C.layerOps n := by
   intro h
@@ -915,6 +946,7 @@ theorem not_fault_mem_layerOps (n : ℕ) {μ : C.PMech} {E : Pauli (Fin B × ι)
   · obtain ⟨g, -, hg⟩ := LOp.mem_gates h; cases hg
   · simp at h
 
+omit [DecidableEq κX] [DecidableEq κZ] in
 theorem frameE_rest (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2) (μ : C.PMech)
     (E : Pauli (Fin B × ι)) (h : LOp.fault μ E ∈ C.rest π) : C.frameE hX hZ μ = 0 := by
   simp only [rest, List.mem_append] at h
@@ -963,7 +995,6 @@ theorem lflip_frame (hX : C.xSector.Frame → F2) (hZ : C.zSector.Frame → F2) 
     ← blockSymp_zero, fwdS_slot, zero_add, zero_add, zero_add, zero_add]
   exact (LOp.lflip_congr _ (fun μ E h => (C.frameE_rest π hX hZ μ E h).symm) _).1
 
-
 /-! ### The record model of the circuit and its decoding problem -/
 
 /-- The detectors vanish on every fault-free record of positive Born-rule probability. -/
@@ -975,14 +1006,14 @@ section RecordModel
 variable {π} (L : FOp.StabLaw (LOp.circ (C.ops π)) (LOp.zeroStab (Fin B × ι))) (hdet : C.DetOK π)
 
 theorem sector_det_fault {β ι' κ Lg : Type*} [Fintype β] [DecidableEq β] [Fintype ι']
-    [DecidableEq ι'] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg]
+    [DecidableEq ι'] [Fintype κ] [DecidableEq κ]
     (S : SectorCircuit β ι' κ Lg) (g : S.Mech → F2) :
     S.recordModel.det *ᵥ (S.recordModel.fault *ᵥ g) = S.detLin (S.faultFun g) := by
   simp only [SectorCircuit.recordModel, LinearMap.toMatrix'_mulVec]
   rfl
 
 theorem sector_out_fault {β ι' κ Lg : Type*} [Fintype β] [DecidableEq β] [Fintype ι']
-    [DecidableEq ι'] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg]
+    [DecidableEq ι'] [Fintype κ] [DecidableEq κ]
     (S : SectorCircuit β ι' κ Lg) (g : S.Mech → F2) :
     S.recordModel.out *ᵥ (S.recordModel.fault *ᵥ g) = S.outLin (S.faultFun g) := by
   simp only [SectorCircuit.recordModel, LinearMap.toMatrix'_mulVec]
@@ -1005,6 +1036,8 @@ theorem out_fault_mulVec (f : C.PMech → F2) :
         (C.zSector.recordModel.out *ᵥ (C.zSector.recordModel.fault *ᵥ C.fZ f)) := by
   change C.outP π *ᵥ (LinearMap.toMatrix' (FOp.faultLin (LOp.circ (C.ops π))) *ᵥ f) = _
   rw [outP_mulVec, push_fault_mulVec, outLinP_physFlip, sector_out_fault, sector_out_fault]
+
+variable [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ]
 
 /-- **A logical fault configuration of the circuit is logical in one of the sectors.** The
 frame configurations of the sectors are frame flips of the Born-rule record, because the

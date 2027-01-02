@@ -31,10 +31,6 @@ the check before and after its measurement; gate faults are not separate mechani
 open Matrix Pauli Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace CNOTCircuit
@@ -43,6 +39,7 @@ variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι] [Fin
   [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ]
   [DecidableEq LZ] (C : CNOTCircuit B ι κX κZ LX LZ)
 
+omit [Fintype LX] [DecidableEq LX] [Fintype LZ] [DecidableEq LZ] in
 /-- The Born-rule outcome law of the circuit exists. -/
 theorem nonempty_stabLaw (π : C.Pivots) :
     Nonempty (FOp.StabLaw (LOp.circ (C.ops π)) (LOp.zeroStab (Fin B × ι))) :=

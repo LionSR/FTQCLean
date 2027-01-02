@@ -65,10 +65,6 @@ syndrome extraction). See `docs/paper-gaps/zhou24_aft_adaptivity.tex` and
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-! ### Coefficients carried backward through the layers -/
@@ -90,18 +86,21 @@ def coefAt (A : ℕ → Matrix β β F2) (a : β → F2) (K n : ℕ) : β → F2
 
 variable (A : ℕ → Matrix β β F2) (a : β → F2) (K : ℕ)
 
+omit [DecidableEq β] in
 theorem coefAt_self : coefAt A a K K = a := by
   simp [coefAt, backCoef]
 
+omit [DecidableEq β] in
 theorem coefAt_of_lt {n : ℕ} (h : n < K) : coefAt A a K n = coefAt A a K (n + 1) ᵥ* A n := by
   unfold coefAt
   rw [show K - n = (K - (n + 1)) + 1 by omega]
   rfl
 
+omit [DecidableEq β] in
 /-- **Telescoping** (2406.17653 SI Lemma *transversal*): for a sequence carried by the layers with
 increments `Δ`, `Y (n + 1) = A n Y n + Δ (n + 1)`, the carried coefficients pair `Y n` with the sum
 of the increments up to time `n`. -/
-theorem vecMul_telescope {γ : Type*} [Fintype γ] (Y Δ : ℕ → Matrix β γ F2) (h0 : Y 0 = Δ 0)
+theorem vecMul_telescope {γ : Type*} (Y Δ : ℕ → Matrix β γ F2) (h0 : Y 0 = Δ 0)
     (hs : ∀ n, Y (n + 1) = A n * Y n + Δ (n + 1)) :
     ∀ n ≤ K, coefAt A a K n ᵥ* Y n = ∑ m ∈ range (n + 1), coefAt A a K m ᵥ* Δ m := by
   intro n
@@ -234,24 +233,40 @@ def syn (x : Matrix β ι F2) : Matrix β κ F2 :=
 
 variable (lay : Fin S.T → Matrix β β F2)
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 @[simp] theorem sector_T : (S.sector lay).T = S.T := rfl
+
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 @[simp] theorem sector_check : (S.sector lay).check = S.check := rfl
+
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 @[simp] theorem sector_logical : (S.sector lay).logical = S.logical := rfl
 
+omit [Fintype β] [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 theorem sector_syn (x : Matrix β ι F2) : (S.sector lay).syn x = S.syn x := rfl
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem xErr_add' (f f' : S.Mech → F2) (n : ℕ) :
     (S.sector lay).xErr (f + f') n = (S.sector lay).xErr f n + (S.sector lay).xErr f' n :=
   (S.sector lay).xErr_add f f' n
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 theorem roErr_add' (f f' : S.Mech → F2) (n : ℕ) :
     (S.sector lay).roErr (f + f') n = (S.sector lay).roErr f n + (S.sector lay).roErr f' n :=
   (S.sector lay).roErr_add f f' n
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem xErr_smul' (a : F2) (f : S.Mech → F2) (n : ℕ) :
     (S.sector lay).xErr (a • f) n = a • (S.sector lay).xErr f n :=
   (S.sector lay).xErr_smul a f n
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 theorem roErr_smul' (a : F2) (f : S.Mech → F2) (n : ℕ) :
     (S.sector lay).roErr (a • f) n = a • (S.sector lay).roErr f n :=
   (S.sector lay).roErr_smul a f n
@@ -321,6 +336,8 @@ def detFunAt (τ : ℕ) (z : S.Meas → F2) : S.Det → F2 := fun d =>
       S.vsynAt z (d.1.val - 1)) d.2.1 d.2.2
   else 0
 
+omit [Fintype β] [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 theorem vsynAt_add (z z' : S.Meas → F2) (u : ℕ) :
     S.vsynAt (z + z') u = S.vsynAt z u + S.vsynAt z' u := by
   funext b j
@@ -328,6 +345,8 @@ theorem vsynAt_add (z z' : S.Meas → F2) (u : ℕ) :
     add_mul, Finset.sum_add_distrib]
   split_ifs <;> simp
 
+omit [Fintype β] [DecidableEq β] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 theorem vsynAt_smul (a : F2) (z : S.Meas → F2) (u : ℕ) :
     S.vsynAt (a • z) u = a • S.vsynAt z u := by
   funext b j
@@ -382,6 +401,8 @@ def frameEmbed : (S.Frame → F2) →ₗ[F2] (S.Mech → F2) where
 
 variable {S lay}
 
+omit [Fintype β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 /-- A layer is the identity on the row of a block not alive across it. (2406.17653 SI §B) -/
 theorem lay_apply_of_not_step_left (hL : S.IsLive lay) {n : ℕ} {b : β}
     (hb : ¬ (S.birth b ≤ n ∧ n < S.death b)) (c : β) :
@@ -392,6 +413,8 @@ theorem lay_apply_of_not_step_left (hL : S.IsLive lay) {n : ℕ} {b : β}
     exact hb (hL ⟨n, h⟩ b c hne).1
   · rfl
 
+omit [Fintype β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 /-- A layer is the identity on the column of a block not alive across it. (2406.17653 SI §B) -/
 theorem lay_apply_of_not_step_right (hL : S.IsLive lay) {n : ℕ} {c : β}
     (hc : ¬ (S.birth c ≤ n ∧ n < S.death c)) (b : β) :
@@ -402,6 +425,8 @@ theorem lay_apply_of_not_step_right (hL : S.IsLive lay) {n : ℕ} {c : β}
     exact hc (hL ⟨n, h⟩ b c hne).2
   · rfl
 
+omit [Fintype β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg]
+  [DecidableEq Lg] in
 /-- A nonzero entry of a layer joins two blocks alive across it, or is a diagonal entry.
 (2406.17653 SI §B) -/
 theorem lay_ne_zero (hL : S.IsLive lay) {n : ℕ} {b c : β} (h : (S.sector lay).lay n b c ≠ 0) :
@@ -413,6 +438,7 @@ theorem lay_ne_zero (hL : S.IsLive lay) {n : ℕ} {b c : β} (h : (S.sector lay)
     · exact Or.inl hbc.symm
     · exact absurd rfl h
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- On the row of a block not alive across it, a layer acts as the identity. (2406.17653 SI §B) -/
 theorem lay_mul_apply_of_not_step {γ : Type*} (hL : S.IsLive lay) {n : ℕ} {b : β}
     (hb : ¬ (S.birth b ≤ n ∧ n < S.death b)) (M : Matrix β γ F2) (j : γ) :
@@ -423,6 +449,8 @@ theorem lay_mul_apply_of_not_step {γ : Type*} (hL : S.IsLive lay) {n : ℕ} {b 
 
 variable (S lay)
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 /-- The data errors that act. (2406.17653 SI §B) -/
 theorem dataErr_mask (f : S.Mech → F2) (n : ℕ) (b : β) (q : ι) :
     (S.sector lay).dataErr (S.mask f) n b q =
@@ -430,6 +458,8 @@ theorem dataErr_mask (f : S.Mech → F2) (n : ℕ) (b : β) (q : ι) :
   simp only [SectorCircuit.dataErr, mask, LinearMap.coe_mk, AddHom.coe_mk, LiveMech]
   split_ifs <;> simp_all
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 /-- The readout flips that act. (2406.17653 SI §B) -/
 theorem roErr_mask (f : S.Mech → F2) (n : ℕ) (b : β) (j : κ) :
     (S.sector lay).roErr (S.mask f) n b j =
@@ -439,6 +469,7 @@ theorem roErr_mask (f : S.Mech → F2) (n : ℕ) (b : β) (j : κ) :
 
 variable {S lay}
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- **No errors before the preparation**: the errors of a block vanish before its first round.
 (2406.17653 SI §B) -/
 theorem xErr_mask_of_lt_birth (hL : S.IsLive lay) (f : S.Mech → F2) {b : β} :
@@ -459,6 +490,7 @@ theorem xErr_mask_of_lt_birth (hL : S.IsLive lay) (f : S.Mech → F2) {b : β} :
       dataErr_mask, ite_eq_right (by omega)]
     simp
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- **The errors of a measured block are frozen**: after the transversal measurement no fault
 acts on the block and no layer touches it. (2406.17653 SI §B) -/
 theorem xErr_mask_frozen (hL : S.IsLive lay) (f : S.Mech → F2) (b : β) :
@@ -476,6 +508,7 @@ theorem xErr_mask_frozen (hL : S.IsLive lay) (f : S.Mech → F2) (b : β) :
 
 /-! ### The record model of a stage -/
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- The syndrome at time `n` read off a stage record agrees with the syndrome of the sector
 circuit on the rounds inside the stage. (2406.17653 SI §B) -/
 theorem vsynAt_faultFunAt_round (hL : S.IsLive lay) (τ : ℕ) (f : S.Mech → F2) {n : ℕ} {c : β}
@@ -494,6 +527,7 @@ theorem vsynAt_faultFunAt_round (hL : S.IsLive lay) (τ : ℕ) (f : S.Mech → F
       SectorCircuit.syn, Matrix.mul_apply]
     simp [xErr_mask_of_lt_birth hL f (b := c) n (by omega)]
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- At an active detector the syndrome read off the stage record is the syndrome of the sector
 circuit. (2406.17653 SI §B) -/
 theorem vsynAt_faultFunAt_self (hL : S.IsLive lay) {τ u : ℕ} {b : β} (ha : S.ActiveAt τ u b)
@@ -509,6 +543,7 @@ theorem vsynAt_faultFunAt_self (hL : S.IsLive lay) {τ u : ℕ} {b : β} (ha : S
     rw [roErr_mask, ite_eq_right (by omega), add_zero, hu]
   · exact vsynAt_faultFunAt_round hL τ f (by omega) (by omega) j
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- At an active detector, the previous syndrome carried by the layer is that of the sector
 circuit. (2406.17653 SI §B) -/
 theorem lay_mul_vsynAt_faultFunAt (hL : S.IsLive lay) {τ u : ℕ} {b : β}
@@ -526,6 +561,7 @@ theorem lay_mul_vsynAt_faultFunAt (hL : S.IsLive lay) {τ u : ℕ} {b : β}
     · exact vsynAt_faultFunAt_round hL τ f (by omega) (by omega) j
     · exact vsynAt_faultFunAt_round hL τ f (by omega) (by omega) j
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- **The detectors of stage `τ` flipped by a fault configuration** (2406.17653 SI §B): at an
 active detector, those of the sector circuit for the faults that act; the explicit form is
 `AFT.SectorCircuit.detFun_faultFun`. -/
@@ -545,6 +581,8 @@ theorem detFunAt_faultFunAt (hL : S.IsLive lay) (τ : ℕ) (f : S.Mech → F2) (
     · exact lay_mul_vsynAt_faultFunAt hL ha (by omega) f j
   · simp only [detFunAt, ite_eq_right ha]
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 /-- The frame faults act: they sit at the preparation of their block. (2406.17653 SI §B) -/
 theorem mask_frameEmbed (g : S.Frame → F2) : S.mask (S.frameEmbed g) = S.frameEmbed g := by
   funext μ
@@ -560,6 +598,8 @@ theorem mask_frameEmbed (g : S.Frame → F2) : S.mask (S.frameEmbed g) = S.frame
   · change (if S.LiveMech (.inr p) then S.frameEmbed g (.inr p) else 0) = S.frameEmbed g (.inr p)
     split_ifs <;> rfl
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 /-- The data errors of a frame configuration: at the preparation of the frame blocks.
 (2406.17653 SI, frame operators) -/
 theorem dataErr_frameEmbed_eq_zero (g : S.Frame → F2) {n : ℕ} {b : β}
@@ -573,6 +613,8 @@ theorem dataErr_frameEmbed_eq_zero (g : S.Frame → F2) {n : ℕ} {b : β}
     rfl
   · rfl
 
+omit [Fintype β] [DecidableEq β] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Lg] [DecidableEq Lg] in
 /-- A frame configuration flips no readout. (2406.17653 SI, frame operators) -/
 theorem roErr_frameEmbed (g : S.Frame → F2) (n : ℕ) :
     (S.sector lay).roErr (S.frameEmbed g) n = 0 := by
@@ -627,9 +669,11 @@ def defect (f : S.Mech → F2) (n : ℕ) : Matrix β κ F2 :=
   S.syn ((S.sector lay).dataErr (S.mask f) n) + (S.sector lay).roErr (S.mask f) n +
     if n = 0 then 0 else (S.sector lay).lay (n - 1) * (S.sector lay).roErr (S.mask f) (n - 1)
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem synErr_zero (f : S.Mech → F2) : S.synErr lay f 0 = S.defect lay f 0 := by
   simp [synErr, defect, SectorCircuit.xErr]
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem synErr_succ (f : S.Mech → F2) (n : ℕ) :
     S.synErr lay f (n + 1) = (S.sector lay).lay n * S.synErr lay f n + S.defect lay f (n + 1) := by
   have key : ∀ A B C D : Matrix β κ F2, A + B + C = A + D + (B + C + D) := fun A B C D => by
@@ -641,6 +685,7 @@ theorem synErr_succ (f : S.Mech → F2) (n : ℕ) :
 
 variable {S lay}
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- **At an active detector of stage `τ`, the detector of a fault configuration is its
 increment.** (2406.17653 SI §B) -/
 theorem detFunAt_eq_defect (hL : S.IsLive lay) {τ u : ℕ} (hu : u < S.T + 2) {b : β}
@@ -651,6 +696,7 @@ theorem detFunAt_eq_defect (hL : S.IsLive lay) {τ u : ℕ} (hu : u < S.T + 2) {
   simp only [ite_eq_left ha, ite_eq_left hact]
   rfl
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- The increment vanishes before the preparation of a block. (2406.17653 SI §B) -/
 theorem defect_eq_zero_of_lt_birth (hL : S.IsLive lay) (f : S.Mech → F2) {u : ℕ} {b : β}
     (h : u < S.birth b) (j : κ) : S.defect lay f u b j = 0 := by
@@ -667,6 +713,7 @@ theorem defect_eq_zero_of_lt_birth (hL : S.IsLive lay) (f : S.Mech → F2) {u : 
     · rw [lay_mul_apply_of_not_step hL (by omega), roErr_mask, ite_eq_right (by omega)]
   simp only [defect, Matrix.add_apply, h1, h2, h3, add_zero]
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- The increment vanishes after the transversal measurement of a block. (2406.17653 SI §B) -/
 theorem defect_eq_zero_of_gt_death (hL : S.IsLive lay) (f : S.Mech → F2) {u : ℕ} {b : β}
     (h : S.death b + 1 < u) (j : κ) : S.defect lay f u b j = 0 := by
@@ -690,6 +737,7 @@ theorem defect_eq_zero_of_gt_death (hL : S.IsLive lay) (f : S.Mech → F2) {u : 
 def outCoef (S : MidSchedule β ι κ Lg) (τ : ℕ) (c₀ : β × Lg → F2) (ℓ : Lg) (b : β) : F2 :=
   if S.measBlk b = true ∧ S.death b ≤ τ then c₀ (b, ℓ) else 0
 
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] [DecidableEq Lg] in
 /-- **A parity of the outputs of stage `τ`, evaluated on a fault configuration**, is the sum over
 the logical representatives of their pairing with the final errors summed with the output
 coefficients. (2406.17653 SI Lemma *transversal*) -/
@@ -714,6 +762,7 @@ theorem dotProduct_outLinAt (hL : S.IsLive lay) (τ : ℕ) (c₀ : β × Lg → 
     exact Finset.sum_congr rfl fun q _ => by ring
   · simp
 
+omit [Fintype β] [Fintype ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- The data errors of one frame variable: one error at the preparation of its block.
 (2406.17653 SI, frame operators) -/
 theorem dataErr_frameEmbed_single (cf : {b : β // S.frameBlk b = true}) (q : ι) (m : ℕ) (b : β)
@@ -735,6 +784,7 @@ theorem dataErr_frameEmbed_single (cf : {b : β // S.frameBlk b = true}) (q : ι
       · rfl
     · rfl
 
+omit [DecidableEq Lg] in
 /-- **The output coefficients carried to the preparation of a frame block vanish** for a reliable
 output parity (Zhou et al., arXiv:2406.17653v2, SI Lemma *trivial_action*, Case 2): a reliable
 parity sees no frame variable, and the frame variable `(b, q)` reaches the outputs through the

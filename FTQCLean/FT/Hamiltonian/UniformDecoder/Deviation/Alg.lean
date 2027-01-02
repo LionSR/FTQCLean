@@ -368,14 +368,13 @@ theorem sgn_mul_mono_gfr_of_stab {D : STower.Circuit Out} {A : Finset D.L} {V : 
     F2.sign ℂ ((gfr D G).z ⬝ᵥ u) * Complex.I ^ V.pauli.phase.val * F2.sign ℂ (V.pauli.z ⬝ᵥ u) *
       F2.sign ℂ (V.pauli.z ⬝ᵥ V.pauli.x)) * (SV * hF' - Vc * ZW * hSV)
 
--- The two decidability instances on `L` and `Q` belong to the statement of the lemma.
-set_option linter.unusedDecidableInType false in
 /-- **The signs of a frame at the blocks flipped by a shift**. -/
-theorem prod_sBit_mul_sgn {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
+theorem prod_sBit_mul_sgn {L Q : Type} [Fintype L] [Fintype Q]
     {live : L → Prop} [DecidablePred live] (W : BFr L Q) {t : Cfg L Q} (ht : t ∈ cfgT live)
     (p : Cfg L Q) :
     ((univ.filter fun i => cfgIdx live t i = true).toList.map
         fun i => if W.sBit i then (-1 : ℂ) else 1).prod * W.sgn p = W.sgn (p + t) := by
+  classical
   rw [prod_map_toList, prod_filter, Fintype.prod_sum_type]
   have h1 : (∏ l : {l // live l}, if cfgIdx live t (Sum.inl l) = true then
       (if W.sBit (Sum.inl l) then (-1 : ℂ) else 1) else 1) =

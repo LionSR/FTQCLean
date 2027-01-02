@@ -26,10 +26,6 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Noiseless
 
 theorem vecNormSq_eq_re {ι : Type} [Fintype ι] (v : ι → ℂ) : vecNormSq v = (star v ⬝ᵥ v).re := by

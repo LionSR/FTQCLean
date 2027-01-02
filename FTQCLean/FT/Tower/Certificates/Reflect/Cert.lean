@@ -57,10 +57,6 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Reflect
 
 open Noiseless _root_.FTQCLean.Tower.Tableau
@@ -94,12 +90,15 @@ def xorSel : ℕ → List ℕ → ℕ
 
 variable {Q' : Type} [Fintype Q'] [DecidableEq Q'] (N : Num Q')
 
+omit [Fintype Q'] [DecidableEq Q'] in
 theorem decP_oneM : decP N oneM = SPauli.one := by
   simp only [decP, oneM, SPauli.one, SPauli.mk.injEq, and_true]
   ext q <;> simp
 
+omit [DecidableEq Q'] in
 theorem decP_prodM {pos : List ℕ} (hpos : Enum N pos) (ms : List MP) :
     decP N (prodM pos ms) = SPauli.prod (ms.map (decP N)) := by
+  classical
   induction ms with
   | nil => exact decP_oneM N
   | cons m ms ih => rw [prodM, decP_mulM N hpos, ih]; rfl
@@ -141,6 +140,7 @@ theorem evenR_spec {l : List ℕ} (h : evenR l = true) : ∀ n ∈ l, l.count n 
   have := List.all_eq_true.1 h n hn
   simpa using this
 
+omit [Fintype Q'] [DecidableEq Q'] in
 theorem decV_xorSel (sel : ℕ) (H : List ℕ) :
     decV N (xorSel sel H) = ∑ i ∈ range H.length, F2.ofBool (sel.testBit i) • decV N (H.getD i 0) :=
       by
@@ -148,6 +148,7 @@ theorem decV_xorSel (sel : ℕ) (H : List ℕ) :
   rw [decV, b2f_testBit_xorSel, Finset.sum_apply]
   rfl
 
+omit [DecidableEq Q'] in
 theorem dotProduct_decV_xorSel (sel : ℕ) (H : List ℕ) (u : Q' → F2)
     (hu : ∀ h ∈ H, decV N h ⬝ᵥ u = 0) : decV N (xorSel sel H) ⬝ᵥ u = 0 := by
   rw [decV_xorSel, sum_dotProduct]
@@ -170,6 +171,7 @@ def indCheck (pos : List ℕ) (H : List ℕ) (m : MP) (sel : ℕ) : Bool :=
 noncomputable def kerInd (H : List ℕ) (c : ℂ) : (Q' → F2) → ℂ :=
   fun u => if ∀ h ∈ H, decV N h ⬝ᵥ u = 0 then c else 0
 
+omit [DecidableEq Q'] in
 /-- **Dot products with a decoded mask**, as the sum over the numbers of the bits of the mask. -/
 theorem dotProduct_decV_eq {pos : List ℕ} (hpos : Enum N pos) (m : ℕ) (u : Q' → F2) :
     decV N m ⬝ᵥ u = ((pos.filter m.testBit).map fun i => u (N.dq i)).sum := by
@@ -233,13 +235,16 @@ theorem fixes_of_indCheck {pos : List ℕ} (hpos : Enum N pos) (H : List ℕ) (c
     rw [I_pow_mul_sgnC_eq_one _ _ hph, one_mul]
   · rw [ite_eq_right (mt hcond.1 hu), ite_eq_right hu, mul_zero]
 
+omit [Fintype Q'] [DecidableEq Q'] in
 theorem decV_zero : decV N 0 = 0 := by
   funext q
   simp [decV]
 
+omit [DecidableEq Q'] in
 theorem kerInd_zero (H : List ℕ) (c : ℂ) : kerInd N H c 0 = c := by
   simp [kerInd]
 
+omit [Fintype Q'] in
 theorem decV_two_pow {i : ℕ} (hi : N.ι (N.dq i) = i) : decV N (2 ^ i) = Pi.single (N.dq i) 1 := by
   funext q
   simp only [decV, Nat.testBit_two_pow, Pi.single_apply]
@@ -335,6 +340,7 @@ variable {Q₀ Q' : Type} [Fintype Q₀] [DecidableEq Q₀] [Fintype Q'] [Decida
   (hN : ∀ q, N.ι (ε q) = N₀.ι q)
 include hpos hN
 
+omit [Fintype Q₀] [DecidableEq Q₀] in
 /-- **One mirrored step decodes to one step of the tableau run**, for an instruction placed along
 an embedding `ε` (`Reflect.decP_stepM` is the case of the embedding of the qubits of a fragment
 into the qubits and the reference qubits). -/
@@ -479,6 +485,7 @@ variable {Q R J : Type} [Fintype Q] [DecidableEq Q] [Fintype R] [DecidableEq R] 
   (hN : ∀ q, N.ι (.inl q) = N₀.ι q)
 include hpos hN
 
+omit [Fintype J] [DecidableEq J] in
 theorem usable_of_usableOK (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (S₀m : List MP)
     (a : J ↪ Q) (anc : List ℕ) (hanc₁ : ∀ j, N.ι (.inl (a j)) ∈ anc)
     (hanc₂ : ∀ n ∈ anc, ∃ j, N.ι (.inl (a j)) = n) (g : MP) (idx : List ℕ)
@@ -518,6 +525,7 @@ theorem usable_of_usableOK (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (S�
     · change F2.ofBool (g.z.testBit _) = 0
       rw [(hanc _ (hanc₁ j)).2, F2.ofBool_false]
 
+omit hN in
 theorem fixes_prodIdx (Tm : List MP) (τ : ℕ → F2) (ψ : (Q ⊕ R → F2) → ℂ)
     (hT : ∀ g ∈ Tm.map (decP N), g.Fixes τ ψ) (idx : List ℕ) :
     (decP N (prodIdx pos Tm idx)).Fixes τ ψ := by
@@ -530,6 +538,7 @@ theorem fixes_prodIdx (Tm : List MP) (τ : ℕ → F2) (ψ : (Q ⊕ R → F2) �
   · rw [getM, getD_of_le _ _ _ (by omega), decP_oneM]
     exact SPauli.fixes_one τ ψ
 
+omit [Fintype Q] [DecidableEq Q] [Fintype R] [DecidableEq R] hpos hN in
 theorem phase_decP_of_even (m : MP) (h : m.ph % 2 = 0) :
     (decP N m).p.phase = 2 * ((F2.ofBool (m.ph % 4 == 2)).val : ZMod 4) := by
   change ((m.ph : ℕ) : ZMod 4) = _
@@ -539,6 +548,7 @@ theorem phase_decP_of_even (m : MP) (h : m.ph % 2 = 0) :
   · rw [h0]; rfl
   · rw [h2]; rfl
 
+omit [DecidableEq J] in
 /-- **A certificate of factorization from a check on masks.** For a fragment written as an
 instruction list, with the initial tableau `S₀m` fixing the input `E` and the list `Tm` fixing the
 output `W` at the record `t`, every data passing `checkCert` give a certificate of factorization
@@ -567,7 +577,7 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
     cases D.tr[j]? <;> rfl
   have hfixW : ∀ idx, (decP N (prodIdx pos Tm idx)).Fixes (Frag.posOfLoc (N₀.frag L hL) t) (vec W)
       :=
-    fixes_prodIdx N₀ N hpos hN Tm _ _ hT
+    fixes_prodIdx N hpos Tm _ _ hT
   refine factorCert_of_target (N₀.frag L hL) a (S₀m.map (decP N)) E W t hE
     (r := dgM.length) (s := trM.length)
     (fun i => decP N (getM dgM i)) (fun i => F2.ofBool ((getM dgM i).ph % 4 == 2))
@@ -575,7 +585,7 @@ theorem factorCert_of_checkCert (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o
     (fun i => usable_of_usableOK N₀ N hpos hN L hL S₀m a anc hanc₁ hanc₂ _ _ (hd i i.isLt).2)
     (fun j => usable_of_usableOK N₀ N hpos hN L hL S₀m a anc hanc₁ hanc₂ _ _ (ht j j.isLt))
     (fun i => by funext q; simp [decP, (hd i i.isLt).1.1])
-    (fun i => phase_decP_of_even N₀ N hpos hN _ (hd i i.isLt).1.2)
+    (fun i => phase_decP_of_even N _ (hd i i.isLt).1.2)
     (fun j k => by
       have h := congrArg F2.ofBool (hcx j j.isLt k k.isLt)
       rw [dotM_eq N hpos] at h
@@ -697,7 +707,6 @@ def detSearch (runL : List MP) (D : List ℕ) : List ℕ :=
 output is checked by `indCheck`). -/
 def indSearch (H : List ℕ) (m : MP) : ℕ := (solve H m.z).getD 0
 
-
 /-! ### Numberings of the qubits and the reference qubits -/
 
 namespace Num
@@ -736,7 +745,7 @@ def unit : Num Unit where
 
 end Num
 
-theorem enum_range {Q' : Type} [Fintype Q'] [DecidableEq Q'] (N : Num Q') (M : ℕ)
+theorem enum_range {Q' : Type} (N : Num Q') (M : ℕ)
     (h₁ : ∀ q, N.ι q < M) (h₂ : ∀ i < M, N.ι (N.dq i) = i) : Enum N (List.range M) :=
   ⟨List.nodup_range, fun q => List.mem_range.2 (h₁ q),
     fun i hi => h₂ i (List.mem_range.1 hi)⟩
@@ -750,8 +759,10 @@ variable {Q' : Type} [Fintype Q'] [DecidableEq Q'] (N : Num Q')
 /-- The mask of the sum of the qubits of a list, each counted modulo `2`. -/
 def maskQ (qs : List Q') : ℕ := qs.foldr (fun q m => 2 ^ N.ι q ^^^ m) 0
 
+omit [DecidableEq Q'] in
 theorem dotProduct_decV_maskQ (qs : List Q') (u : Q' → F2) :
     decV N (maskQ N qs) ⬝ᵥ u = (qs.map u).sum := by
+  classical
   induction qs with
   | nil =>
     have h0 : decV N 0 = 0 := by funext q; simp [decV]
@@ -781,6 +792,7 @@ def encH (N : Num (S ⊕ P)) (blkL : P → B → S) (ancL : A → S) (checks : L
     checks.map (fun ch => maskQ N (ch.map fun b => .inl (blkL p b))) ++
       [maskQ N ((lg.map fun b => .inl (blkL p b)) ++ [.inr p])]
 
+omit [DecidableEq P] [DecidableEq S] [DecidableEq A] [Fintype B] [DecidableEq B] in
 /-- **The Choi vector of the encoder of a register is the indicator of a kernel**, when the
 encoder of a block is the indicator of the words satisfying the checks `checks` whose logical
 operator `lg` reads the logical value. -/
@@ -807,7 +819,7 @@ theorem vec_encLoc_eq_kerInd (N : Num (S ⊕ P)) (blkL : P → B → S) (ancL : 
 end Enc
 
 /-- The record of the fragment of an instruction list read by positions. -/
-theorem posRec_frag {Q : Type} [Fintype Q] [DecidableEq Q] (N : Num Q) (L : List RawOp)
+theorem posRec_frag {Q : Type} (N : Num Q) (L : List RawOp)
     (hL : ∀ o ∈ L, N.Valid o) (t : (N.frag L hL).Loc → F2) (n : ℕ) :
     Frag.posOfLoc (N.frag L hL) t n = if h : n < L.length then t ⟨n, h⟩ else 0 := by
   unfold Frag.posOfLoc
@@ -867,6 +879,7 @@ variable {Q₀ Q' : Type} [Fintype Q₀] [DecidableEq Q₀] [Fintype Q'] [Decida
   (hN : ∀ q, N.ι (ε q) = N₀.ι q)
 include hpos hN
 
+omit [Fintype Q₀] [DecidableEq Q₀] in
 /-- **The mirrored run decodes to the tableau run**, for instructions placed along an
 embedding. -/
 theorem decP_runM_emb (L : List RawOp) (hL : ∀ o ∈ L, N₀.Valid o) (k : ℕ) (S : List MP) :

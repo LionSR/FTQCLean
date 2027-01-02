@@ -1,5 +1,5 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Surface.Seam.Effects
+import FTQCLean.Codes.Quantum.Surface.Seam.Merge
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam
 
 private def phases := [Phase.left,.right,.upper,.lower]

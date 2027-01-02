@@ -74,6 +74,20 @@ Theorem 10.4, Section 14.3 (Lemma 14.5, Theorems 14.6, 14.7, eqs. (14.50), (14.5
 open Finset Matrix
 open scoped Kronecker ComplexOrder
 
+namespace KrausFamily
+
+/-- **A projective instrument**: a trace-preserving family of nonzero Kraus operators whose
+initial projections `K a† K a` are orthogonal to each other (a projective measurement followed,
+for every outcome, by a partial isometry). Unitary gates, preparations, measurements into
+classical registers and classical computations on dephased registers are projective instruments. -/
+structure IsProj {α β : Type} [Fintype α] [DecidableEq α] [Fintype β]
+    (K : KrausFamily α β) : Prop where
+  tp : K.IsTP
+  ne : ∀ a, K.op a ≠ 0
+  orth : ∀ a b, a ≠ b → (K.op a)ᴴ * K.op a * ((K.op b)ᴴ * K.op b) = 0
+
+end KrausFamily
+
 namespace HilbertStrip
 
 namespace KFam
@@ -84,19 +98,13 @@ section Proj
 
 variable {X : Type} [Fintype X] [DecidableEq X]
 
-/-- **A projective instrument**: a trace-preserving map whose Kraus operators are nonzero and have
-orthogonal initial projections `G a† G a` (a projective measurement followed, for every outcome,
-by a partial isometry). Unitary gates, preparations, measurements into classical registers and
-classical computations on dephased registers are projective instruments. -/
-structure IsProj (G : KFam X) : Prop where
-  tp : G.IsTP
-  ne : ∀ a, G.op a ≠ 0
-  orth : ∀ a b, a ≠ b → (G.op a)ᴴ * G.op a * ((G.op b)ᴴ * G.op b) = 0
+/-- Projective square Kraus family (`KrausFamily.IsProj`). -/
+abbrev IsProj (G : KFam X) : Prop := KrausFamily.IsProj G
 
 theorem IsProj.idem {G : KFam X} (h : G.IsProj) (a : G.idx) :
     (G.op a)ᴴ * G.op a * ((G.op a)ᴴ * G.op a) = (G.op a)ᴴ * G.op a := by
   have h1 : (G.op a)ᴴ * G.op a * ∑ b, (G.op b)ᴴ * G.op b = (G.op a)ᴴ * G.op a := by
-    rw [h.tp, Matrix.mul_one]
+    rw [show ∑ b, (G.op b)ᴴ * G.op b = 1 from h.tp, Matrix.mul_one]
   rw [Matrix.mul_sum, Finset.sum_eq_single a (fun b _ hb => h.orth a b (Ne.symm hb))
     (fun ha => absurd (mem_univ a) ha)] at h1
   exact h1

@@ -39,10 +39,6 @@ at most `2` is a hypothesis here, discharged for concrete layers in
 open Matrix Pauli Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-- **The surface code is fold-symmetric** (Zhou et al., arXiv:2406.17653v2, surface-code
@@ -79,6 +75,7 @@ namespace JointCircuit
 variable {B : ℕ} {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   [Fintype Lg] [DecidableEq Lg] (C : JointCircuit B ι κ Lg)
 
+omit [Fintype Lg] [DecidableEq Lg] in
 /-- The Born-rule outcome law of the circuit exists. -/
 theorem nonempty_stabLaw :
     Nonempty (FOp.StabLaw (LOp.circ C.ops) (LOp.zeroStab (Fin B × ι))) :=

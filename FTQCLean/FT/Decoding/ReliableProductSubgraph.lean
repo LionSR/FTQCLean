@@ -59,10 +59,6 @@ The **reliable-product decoding subgraph** restricts the detectors of `S` to the
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace SectorCircuit
@@ -82,10 +78,12 @@ def backPropAux (a : β → F2) : ℕ → β → F2
 def backProp (a : β → F2) (t : Fin (S.T + 2)) : β → F2 :=
   S.backPropAux a (S.T + 1 - t.val)
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem backProp_last (a : β → F2) (b : β) :
     S.backProp a (Fin.last (S.T + 1)) b = if S.measBlk b then a b else 0 := by
   simp [backProp, backPropAux]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem backProp_castSucc (a : β → F2) (n : Fin (S.T + 1)) :
     S.backProp a n.castSucc = (S.lay n.val)ᵀ *ᵥ S.backProp a n.succ := by
   have h1 : S.T + 1 - n.castSucc.val = (S.T + 1 - n.succ.val) + 1 := by
@@ -95,6 +93,7 @@ theorem backProp_castSucc (a : β → F2) (n : Fin (S.T + 1)) :
   rw [backProp, h1, backPropAux, h2]
   rfl
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem sum_backProp_mul_prop (a : β → F2) (c : β) :
     ∀ (m : ℕ) (hm : m < S.T + 2),
       ∑ b, S.backProp a ⟨m, hm⟩ b * S.prop m b c = S.backProp a ⟨0, Nat.zero_lt_succ _⟩ c
@@ -121,6 +120,7 @@ theorem sum_backProp_mul_prop (a : β → F2) (c : β) :
             rw [hstep]; rfl
       _ = S.backProp a ⟨0, Nat.zero_lt_succ _⟩ c := sum_backProp_mul_prop a c m (by omega)
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem backProp_zero (a : β → F2) (c : β) :
     S.backProp a ⟨0, Nat.zero_lt_succ _⟩ c =
       ∑ b, (if S.measBlk b then a b else 0) * S.prop (S.T + 1) b c := by
@@ -129,6 +129,7 @@ theorem backProp_zero (a : β → F2) (c : β) :
   have hlast : (⟨S.T + 1, Nat.lt_succ_self _⟩ : Fin (S.T + 2)) = Fin.last (S.T + 1) := rfl
   rw [hlast, S.backProp_last]
 
+omit [DecidableEq Lg] in
 /-- **Lemma *reliable initialization*** (Cain et al., arXiv:2505.13587v2): for any reliable
 output parity `c` of the sector record model and linearly independent logical representatives,
 the backward-propagated block support of `c(·, ℓ)` vanishes on every frame block at time `0`. -/
@@ -150,6 +151,7 @@ theorem backProp_zero_of_reliable (hind : LinearIndependent F2 fun ℓ => S.logi
   rw [S.backProp_zero]
   exact (Fintype.linearIndependent_iff.1 hind) _ hzero ℓ
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 /-- Whenever the backward-propagated support vanishes on frame blocks at time `0`, every
 `(t, b)` in the support corresponds to an active deterministic detector. -/
 theorem active_of_backProp_ne_zero {a : β → F2}
@@ -181,6 +183,7 @@ def subEnds (a : β → F2) (μ : S.Mech) : Finset (S.subChecks a) :=
 
 /-! ### Lemma *completeness of the subgraph* -/
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 theorem sum_backProp_mul_xErr (a : β → F2) (f : S.Mech → F2) (q : ι) :
     ∀ (m : ℕ) (hm : m < S.T + 2),
       ∑ b, S.backProp a ⟨m, hm⟩ b * S.xErr f m b q =
@@ -352,6 +355,7 @@ theorem dist_le_hammingNorm_of_subChecks_eq_zero {d : ℕ}
 
 /-! ### Lemma *matchable decoding subgraph* (edge degree ≤ 2) and check degree ≤ 7 -/
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Lg] [DecidableEq Lg] in
 private theorem backProp_castSucc_eq_card_mod_two (a : β → F2) (s : Fin (S.T + 1)) (cb : β) :
     S.backProp a s.castSucc cb =
       ((univ.filter fun b : β => S.lay s.val b cb ≠ 0 ∧ S.backProp a s.succ b ≠ 0).card : F2) := by

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean
-
+import FTQCLean.FT.Threshold.Steane.OuterCode.Containment
+import FTQCLean.FT.Threshold.Steane.OuterCode.Law
 /-! # Nonzero records and their original fault locations in the two-level factory -/
 
 open Finset Matrix Steane713.Ancilla Steane713.Ancilla.Preparation

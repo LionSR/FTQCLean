@@ -51,29 +51,29 @@ qubits; Aliferis–Gottesman–Preskill, quant-ph/0504218, §3.
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 namespace Reflect
 
 variable {Q' : Type} [Fintype Q'] [DecidableEq Q'] (N : Num Q')
 
+omit [Fintype Q'] in
 /-- **A decoded mask of distinct qubits** is the indicator of the qubits. -/
 theorem decV_maskQ_apply (qs : List Q') (hqs : qs.Nodup) (q : Q') :
     decV N (maskQ N qs) q = if q ∈ qs then 1 else 0 := by
-  rw [← dotProduct_single_one (decV N (maskQ N qs)) q, dotProduct_decV_maskQ]
   induction qs with
-  | nil => simp
+  | nil => simp [maskQ, decV]
   | cons q' qs ih =>
     rw [List.nodup_cons] at hqs
-    rw [List.map_cons, List.sum_cons, ih hqs.2, Pi.single_apply]
+    have hstep : decV N (maskQ N (q' :: qs)) q =
+        F2.ofBool (decide (N.ι q' = N.ι q)) + decV N (maskQ N qs) q := by
+      simp only [maskQ, List.foldr_cons, decV, b2f_testBit_xor, Nat.testBit_two_pow]
+    rw [hstep, ih hqs.2]
     by_cases h : q' = q
     · subst h
       simp [hqs.1]
-    · simp [h, Ne.symm h]
+    · have hne : N.ι q' ≠ N.ι q := fun e => h (N.ι_injective e)
+      simp [Ne.symm h, hne]
 
 /-- The check of a certificate without translations does not depend on the base
 configuration. -/
@@ -116,6 +116,7 @@ section ColCurry
 variable {T P μ : Type} [Fintype T] [DecidableEq T] [Fintype P] [DecidableEq P] [Fintype μ]
   [DecidableEq μ]
 
+omit [Fintype T] [DecidableEq T] [Fintype P] [DecidableEq P] [Fintype μ] [DecidableEq μ] in
 /-- Reading the logical columns as reference qubits is injective. -/
 theorem colCurry_inj : Function.Injective
     (Noiseless.colCurry : Matrix (T → F2) (P → μ → F2) ℂ → Matrix (T → F2) (P × μ → F2) ℂ) := by
@@ -123,6 +124,7 @@ theorem colCurry_inj : Function.Injective
   ext z w
   exact congrFun (congrFun h z) fun x => w x.1 x.2
 
+omit [Fintype T] [Fintype P] [DecidableEq P] [Fintype μ] [DecidableEq μ] in
 /-- Reading the logical columns as reference qubits commutes with junk states. -/
 theorem colCurry_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J → F2) → ℂ)
     (M : Matrix (T → F2) (P → μ → F2) ℂ) :
@@ -147,6 +149,7 @@ section Logical
 
 variable {B : Type} [Fintype B] [DecidableEq B] {K : ℕ} {C : CSSCode B} {L : Fin K → B → F2}
 
+omit [DecidableEq B] in
 /-- The logical vector `L a` reads the coefficient of `L a` in a logical word, for orthonormal
 logical vectors. -/
 theorem dotL_lword (hLL : ∀ a b, L a ⬝ᵥ L b = if a = b then 1 else 0) (x : Fin K → F2)
@@ -157,6 +160,7 @@ theorem dotL_lword (hLL : ∀ a b, L a ⬝ᵥ L b = if a = b then 1 else 0) (x :
   have h : ∀ c, ∑ i, L c i * L a i = if c = a then 1 else 0 := fun c => hLL c a
   simp only [h, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
+omit [DecidableEq B] in
 /-- **No nonzero logical word is a stabilizer**, for orthonormal logical vectors in the
 normalizer. -/
 theorem lword_mem_X (hLd : ∀ a, L a ∈ C.C_X.dual)
@@ -166,6 +170,7 @@ theorem lword_mem_X (hLd : ∀ a, L a ∈ C.C_X.dual)
   rw [← dotL_lword hLL x a]
   exact dotL_eq_zero (hLd a) hx
 
+omit [DecidableEq B] in
 /-- **A word passing the checks is in the normalizer**, and its logical parity along `lg a` is
 its product with `L a` (the register form of `CSS.Numbering.mem_dual_of_checks`). -/
 theorem mem_dual_of_rchecks (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
@@ -223,6 +228,8 @@ noncomputable abbrev eIn0R (C : CSSCode D.B) (L : Fin K → D.B → F2) :
     Matrix (D.B ⊕ D.EAnc → F2) (Unit → Fin K → F2) ℂ :=
   regEncLoc (fun (_ : Unit) (b : D.B) => (.inl b : D.B ⊕ D.EAnc)) Sum.inr (fun _ => renc C L 0)
 
+section
+
 variable (hc : ∀ y x, y + lword L x ∈ C.C_X ↔
   (∀ ch ∈ checks, (ch.map y).sum = 0) ∧ ∀ a, ((lg a).map y).sum + x a = 0)
 include hc
@@ -256,7 +263,7 @@ theorem fixes_S0fR (k : Kind) (h : indOK (N.gposR K k) (N.HFR hK k) (N.S0fR hK k
   rw [N.vec_gFrR hK k]
   exact fixes_of_all _ (N.enum_NGR hK k) _ _ _ h e he τ
 
-omit hc
+end
 
 /-- **The input read at `|0…0⟩`**: the register encoder has amplitude `encNorm C` on every
 block there, for orthonormal logical vectors. -/
@@ -469,12 +476,13 @@ theorem prepMat_submatrix (k : Kind) (hk : k.IsPrep) :
 omit N in
 /-- **The output of a measurement with outcomes `m`** on a block in `|0…0⟩`: every lane is in the
 eigenstate of the measured operator (the register form of `CSS.Numbering.mOut_apply`). -/
-theorem mOutR_apply {B A : Type} [Fintype B] [DecidableEq B] [Fintype A] [DecidableEq A]
+theorem mOutR_apply {B A : Type} [Fintype B] [Fintype A]
     (k : Kind) (hk : k.IsMeas) (m : Fin K → F2) (x : Fin k.arity × B ⊕ A → F2)
     (y : Fin k.arity → Fin K → F2) :
     (regEncLoc (fun j (b : B) => (.inl (j, b) : Fin k.arity × B ⊕ A)) Sum.inr
       (fun _ => LaneRef.measEncR B k m) * k.laneMat m) x y =
       if x = 0 then ∏ a, star (measPsi k (m a) (y ⟨0, k.arity_pos⟩ a)) else 0 := by
+  classical
   have h1 : ∀ i : Fin k.arity, i = ⟨0, k.arity_pos⟩ := fun i => by
     cases k <;> first | exact absurd hk id |
       exact Fin.ext (by have := i.isLt; change i.val < 1 at this; change i.val = 0; omega)

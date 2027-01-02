@@ -208,22 +208,24 @@ theorem one_sub_pow_le_succProb (m : ℕ) (x : ZMod q) :
 
 open scoped Matrix.Norms.L2Operator
 
-set_option linter.unusedFintypeInType false in
-omit [DecidableEq ι] in
-theorem continuous_twistBil (j : ι) (b : F2) :
-    Continuous fun τ : Matrix F2 F2 ℂ ↦ LinearMap.toContinuousLinearMap (twistBil j b τ) :=
-  LinearMap.continuous_of_finiteDimensional
+omit [Fintype ι] [DecidableEq ι] in
+theorem continuous_twistBil [Finite ι] (j : ι) (b : F2) :
+    Continuous fun τ : Matrix F2 F2 ℂ ↦ LinearMap.toContinuousLinearMap (twistBil j b τ) := by
+  have := Fintype.ofFinite ι
+  exact LinearMap.continuous_of_finiteDimensional
     ((LinearMap.toContinuousLinearMap : _ ≃ₗ[ℂ] _).toLinearMap ∘ₗ twistBil j b)
 
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
-omit [NeZero q] in
+omit [Fintype ι] [DecidableEq ι] [NeZero q] in
 /-- The walk depends continuously on the resource state. -/
-theorem continuous_walkMap (j : ι) : ∀ (k : ℕ) (x : ZMod q),
+theorem continuous_walkMap [Finite ι] (j : ι) : ∀ (k : ℕ) (x : ZMod q),
     Continuous fun τ : Matrix F2 F2 ℂ ↦ LinearMap.toContinuousLinearMap (walkMap q j τ k x)
-  | 0, x => continuous_const (y := LinearMap.toContinuousLinearMap
+  | 0, x => by
+    have := Fintype.ofFinite ι
+    exact continuous_const (y := LinearMap.toContinuousLinearMap
       (if x = 1 then LinearMap.id else 0))
   | k + 1, x => by
+    have := Fintype.ofFinite ι
+    classical
     by_cases hx : x = 1
     · have h : ∀ τ : Matrix F2 F2 ℂ, walkMap q j τ (k + 1) x = LinearMap.id := fun τ ↦ by
         simp [walkMap, hx]

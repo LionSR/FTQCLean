@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Surface.Seam.SplitChannel
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Split
 
 /- With no bridges the two single-qubit patches need no frame. The far

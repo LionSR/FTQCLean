@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Toric.Circuit.ReadoutDecoder
 /-! # Regressions for physical toric Z and X readout -/
 
 open Toric Toric.Extraction Direction

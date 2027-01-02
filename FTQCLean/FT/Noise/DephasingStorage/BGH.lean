@@ -405,23 +405,26 @@ theorem trace_deph_mul (S : Finset ι) (q : ℝ)
   rw [Finset.prod_congr rfl fun i _ ↦ dephFactor_comm q (y.1 i) (x.1 i)]
   ring
 
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
-theorem posSemidef_deph {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (S : Finset ι)
+omit [Fintype ι] [DecidableEq ι] [Fintype R] [DecidableEq R] in
+theorem posSemidef_deph [Finite ι] [Finite R] {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (S : Finset ι)
     {ρ : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ} (hρ : ρ.PosSemidef) :
     (deph S q ρ).PosSemidef := by
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite R
+  classical
   induction S using Finset.induction_on with
   | empty => rwa [deph_empty]
   | @insert i S hi ih =>
     rw [deph_insert' hi, deph_singleton]
     exact posSemidef_mix ih _ hq0 hq1
 
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
+omit [DecidableEq ι] [Fintype R] in
 /-- Dephasing with `q ≤ 1` sends effects to effects. -/
-theorem effect_deph {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (S : Finset ι)
+theorem effect_deph [Finite R] {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (S : Finset ι)
     {O : Matrix ((ι → ZMod 2) × R) ((ι → ZMod 2) × R) ℂ} (hO : O.PosSemidef)
     (hO1 : (1 - O).PosSemidef) : (deph S q O).PosSemidef ∧ (1 - deph S q O).PosSemidef := by
+  have := Fintype.ofFinite R
+  classical
   refine ⟨posSemidef_deph hq0 hq1 S hO, ?_⟩
   rw [← deph_one S q, ← deph_sub]
   exact posSemidef_deph hq0 hq1 S hO1

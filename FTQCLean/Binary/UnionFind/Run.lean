@@ -38,10 +38,6 @@ codes*, arXiv:1709.06218v3 (Quantum 5, 595 (2021)), Algorithms 1 and 2, Theorem 
 
 open Finset Peeling
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace UnionFind
 
 /-! ### `O(1)`-mergeable boundary trees -/
@@ -439,6 +435,7 @@ theorem findAuxC_spec_log {H : Finset (E × Bool)} {rep : (V ⊕ E) → (V ⊕ E
   calc Fintype.card (V ⊕ E) < 2 ^ (Nat.log 2 (Fintype.card (V ⊕ E)) + 1) * 1 := by simpa using h1
     _ ≤ 2 ^ (Nat.log 2 (Fintype.card (V ⊕ E)) + 1) * st.sz x := Nat.mul_le_mul_left _ h2
 
+omit [DecidableEq V] [Fintype V] [Fintype E] [DecidableEq E] in
 theorem reachable_mono_halfGraph {H H' : Finset (E × Bool)} (hsub : H ⊆ H') {x y : V ⊕ E}
     (hr : (halfGraph ends H).Reachable x y) : (halfGraph ends H').Reachable x y := by
   obtain ⟨w⟩ := hr
@@ -449,6 +446,7 @@ theorem reachable_mono_halfGraph {H H' : Finset (E × Bool)} (hsub : H ⊆ H') {
     have hadj : (halfGraph ends H').Adj a b := ⟨h', hsub hh', hpair⟩
     exact hadj.reachable.trans ih
 
+omit [DecidableEq V] [Fintype V] [Fintype E] in
 theorem reachable_insert_halfGraph {H : Finset (E × Bool)} {h : E × Bool} {x y : V ⊕ E} :
     (halfGraph ends (insert h H)).Reachable x y ↔
       (halfGraph ends H).Reachable x y ∨
@@ -495,6 +493,7 @@ theorem reachable_insert_halfGraph {H : Finset (E × Bool)} {h : E × Bool} {x y
     · exact (reachable_mono_halfGraph (subset_insert h H) h1).trans
         (hadj.symm.reachable.trans (reachable_mono_halfGraph (subset_insert h H) h2))
 
+omit [Fintype V] [Fintype E] in
 theorem unionRootsC_cost_le (st : UFState V E) (r₁ r₂ : V ⊕ E) :
     (unionRootsC st r₁ r₂).cost ≤ 8 := by
   dsimp only [unionRootsC, Costed.op, Bind.bind, Pure.pure]
@@ -899,6 +898,7 @@ theorem fuseHalfC_spec {H : Finset (E × Bool)} {rep : (V ⊕ E) → (V ⊕ E)} 
 
 /-! ### Initialization invariant -/
 
+omit [Fintype V] [Fintype E] in
 theorem initBdryStepC_cost_le (ends : E → V × V)
     (bdry : (V ⊕ E) → BTree (E × Bool)) (e : E) :
     (initBdryStepC ends bdry e).cost ≤ 4 := by
@@ -1812,6 +1812,7 @@ theorem decodeUFC_spec (ends : E → V × V) (O : V → Prop) [DecidablePred O]
     obtain ⟨w, hw, hwσ⟩ := realisable_ufErasure (ends := ends) (O := O) (z := z) ε
     exact hcons w hw hwσ
 
+omit [Fintype V] in
 /-- **Theorem 1 of Delfosse–Nickerson for `UnionFind.decodeUFC`**: whenever every relative cycle
 of weight `< d` lies in the stabilizer space `S` and `|ε| + 2 |supp(z) \ ε| < d`, the computable
 `O(N log N)` Union–Find decoder returns `C` with `z + C ∈ S`. -/
@@ -1824,6 +1825,7 @@ theorem decodeUFC_corrects (ends : E → V × V) (O : V → Prop) [DecidablePred
     (hts : #(univ.filter fun e => erased e = true) +
       2 * #(univ.filter (z · ≠ 0) \ univ.filter fun e => erased e = true) < d) :
     z + (decodeUFC ends O vList eList erased (relBd ends O z)).val ∈ S := by
+  let _ : Fintype V := ⟨vList.toFinset, fun v => List.mem_toFinset.2 (hvAll v)⟩
   obtain ⟨_, ⟨F, σ', hF, hS, hrun⟩, _⟩ :=
     decodeUFC_spec ends O hvNodup hvAll heNodup heAll erased (relBd ends O z)
   exact uf_corrects hd hts hF hS hrun

@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Toric.Circuit.DetectorOverlap
 open Toric Toric.Extraction Direction
 
 /- A readout fault creates two neighboring detector bits, even when its
