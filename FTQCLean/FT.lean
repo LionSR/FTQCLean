@@ -434,6 +434,7 @@ import FTQCLean.FT.AlgorithmicFT.LogicalRegions
 import FTQCLean.FT.AlgorithmicFT.Propagation
 import FTQCLean.FT.AlgorithmicFT.Regions
 import FTQCLean.FT.AlgorithmicFT.ReliableLaw
+import FTQCLean.FT.AlgorithmicFT.SyndromeBridges
 import FTQCLean.FT.AlgorithmicFT.Threshold
 import FTQCLean.FT.AlgorithmicFT.TypedRegions
 import FTQCLean.FT.CircuitMemory.CSSExtractionSchedule
