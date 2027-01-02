@@ -15,6 +15,7 @@ theorems keeps each decision small; `Chunks.all_of_chunks` puts them together.
 ## Main statements
 
 * `Chunks.all_of_chunks`: `l.all p` from the tests of its chunks of length `c`.
+* `Chunks.sum_of_chunks`: `l.sum` from the sums of its chunks of length `c`.
 -/
 
 namespace Chunks
@@ -35,5 +36,27 @@ theorem all_of_chunks {α : Type*} (p : α → Bool) (c : ℕ) :
       omega
     · have := h (k + 1) (by omega)
       rwa [List.drop_drop, show c + c * k = c * (k + 1) by rw [Nat.mul_succ]; omega]
+
+/-- **The sum of a list from the sums of its chunks of length `c`**, given as the list `v`. -/
+theorem sum_of_chunks (c : ℕ) :
+    ∀ (K : ℕ) (l v : List ℕ), v.length = K → l.length ≤ c * K →
+      (∀ k < K, ((l.drop (c * k)).take c).sum = v.getD k 0) → l.sum = v.sum
+  | 0, l, v, hv, hl, _ => by
+    have hl : l = [] := List.eq_nil_of_length_eq_zero (Nat.le_zero.1 (by simpa using hl))
+    have hv : v = [] := List.eq_nil_of_length_eq_zero hv
+    subst hl hv
+    rfl
+  | K + 1, l, v, hv, hl, h => by
+    obtain _ | ⟨v0, vs⟩ := v
+    · simp at hv
+    rw [← List.take_append_drop c l, List.sum_append, List.sum_cons]
+    congr 1
+    · simpa using h 0 (by omega)
+    · refine sum_of_chunks c K _ vs (by simpa using hv) ?_ fun k hk => ?_
+      · rw [List.length_drop]
+        rw [Nat.mul_succ] at hl
+        omega
+      · have := h (k + 1) (by omega)
+        rwa [List.drop_drop, show c + c * k = c * (k + 1) by rw [Nat.mul_succ]; omega]
 
 end Chunks

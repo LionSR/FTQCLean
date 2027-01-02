@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Cert.Chunks
 import FTQCLean.FT.Postselection.MagicCheck.Coherent
 
 /-!
@@ -62,11 +63,68 @@ def tmP (ℓ : Fin Lp) : Finset (Fin N) :=
 
 theorem htm : ∀ ℓ, ∀ k ∈ tmP ℓ, (fault k).1 = posP ℓ := fun _ _ hk => (mem_filter.1 hk).2.1
 
-theorem hpos : ∀ ℓ, (posP ℓ).2 ≤ 16 := by decide +kernel
+/-! The three finite checks below run over the lists `physLocs` and `faults` themselves; reading
+them at each index of `Fin Lp` or `Fin N` costs a pass over the list per index. -/
 
-theorem M_phys : M tmP = 926 := by decide +kernel
+theorem hpos : ∀ ℓ, (posP ℓ).2 ≤ 16 := by
+  have h : physLocs.all (fun l => decide (l.1.2 ≤ 16)) = true := by decide +kernel
+  intro ℓ
+  simpa [posP] using List.all_eq_true.1 h _ (List.getElem_mem ℓ.isLt)
 
-theorem symp_ne : ∀ k : Fin N, (fault k).2.toSymp ≠ 0 := by decide +kernel
+/-- The number of terms of the location `ℓ`, counted on the list `faults`. -/
+def countF (ℓ : Fin Lp) : ℕ :=
+  (faults.map fun r => if r.1 = posP ℓ ∧ sel ℓ r.2.1 r.2.2 = true then 1 else 0).sum
+
+/-- The numbers of terms of the locations `40 k, …, 40 k + 39`, for `k < 5`. -/
+def countChunks : List ℕ := [240, 192, 156, 204, 134]
+
+theorem countF_0 : ((((List.finRange Lp).map countF).drop (40 * 0)).take 40).sum =
+    countChunks.getD 0 0 := by
+  decide +kernel
+
+theorem countF_1 : ((((List.finRange Lp).map countF).drop (40 * 1)).take 40).sum =
+    countChunks.getD 1 0 := by
+  decide +kernel
+
+theorem countF_2 : ((((List.finRange Lp).map countF).drop (40 * 2)).take 40).sum =
+    countChunks.getD 2 0 := by
+  decide +kernel
+
+theorem countF_3 : ((((List.finRange Lp).map countF).drop (40 * 3)).take 40).sum =
+    countChunks.getD 3 0 := by
+  decide +kernel
+
+theorem countF_4 : ((((List.finRange Lp).map countF).drop (40 * 4)).take 40).sum =
+    countChunks.getD 4 0 := by
+  decide +kernel
+
+theorem countF_eq : ((List.finRange Lp).map countF).sum = 926 :=
+  (Chunks.sum_of_chunks 40 5 _ countChunks rfl (by simp; decide +kernel) fun k hk => by
+    interval_cases k
+    exacts [countF_0, countF_1, countF_2, countF_3, countF_4]).trans rfl
+
+theorem map_raw : (List.finRange N).map raw = faults :=
+  List.ext_getElem (by simp [faults_length]) fun _ _ _ => by simp [raw]
+
+theorem card_tmP (ℓ : Fin Lp) : (tmP ℓ).card = countF ℓ := by
+  rw [tmP, card_filter, Fin.sum_univ_def, countF, ← map_raw, List.map_map]
+  rfl
+
+theorem M_phys : M tmP = 926 := by
+  rw [M, Fin.sum_univ_def, ← countF_eq]
+  exact congrArg List.sum (List.map_congr_left fun ℓ _ => card_tmP ℓ)
+
+theorem symp_ne : ∀ k : Fin N, (fault k).2.toSymp ≠ 0 := by
+  have h : faults.all (fun f => (List.range 15).any fun i => f.2.1.testBit i || f.2.2.testBit i) =
+      true := by decide +kernel
+  intro k hk
+  obtain ⟨i, hi, hb⟩ := List.any_eq_true.1 (List.all_eq_true.1 h (raw k) (List.getElem_mem _))
+  rw [List.mem_range] at hi
+  have hx := congrArg (fun S => Symp.x S ⟨i, hi⟩) hk
+  have hz := congrArg (fun S => Symp.z S ⟨i, hi⟩) hk
+  simp only [fault, ofMasks, GenPauli.x_toSymp, GenPauli.z_toSymp, maskVec] at hx hz
+  by_cases h1 : (raw k).2.1.testBit i <;> by_cases h2 : (raw k).2.2.testBit i <;>
+    simp_all
 
 /-- The diagonal entries of a unitary have modulus at most 1. -/
 theorem norm_diag_le {U : CheckFlagged.Op} (hU : U ∈ unitaryGroup _ ℂ) (i : Fin 15 → F2) :
