@@ -5242,6 +5242,7 @@ import FTQCLean.FT.Threshold.AGP.Hilbert.ECCheck
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECDecoded
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECDual
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECFault
+import FTQCLean.FT.Threshold.AGP.Hilbert.ECFrame
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECLight
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECLocal
 import FTQCLean.FT.Threshold.AGP.Hilbert.ECLocality
