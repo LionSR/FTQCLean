@@ -66,3 +66,7 @@ New shared lemmas:
   `Stabilizer/Bounds/RainsSmall`, `FT/Tower/AGP/MalignantPairs`, `FT/Tower/Codes/Hamming/Q15Checks`,
   `FT/Tower/AGP/FigureCount`, `Codes/Quantum/Small/KnillC4C6`,
   `Codes/Quantum/Distillation/BH49Enumerator`.
+* `FTQCLean.lean` is edited on another branch, so the two new modules are not listed there. They
+  are reached through the modules that import them; add `import FTQCLean.Cert.Chunks` and
+  `import FTQCLean.FT.Tower.Certificates.Reflect.Skip` to it when the branches are merged.
+* `scripts/redundant.lean` of QICLean was not run (it needs a QICLean checkout and about 14 GB).
