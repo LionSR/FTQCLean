@@ -37,10 +37,6 @@ stabilizer circuit. See `docs/paper-gaps/zhou24_aft_frame_model.tex` and
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace JLayer

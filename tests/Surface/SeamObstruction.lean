@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Surface.Seam.BulkSignal
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise
 open LatticeSurgery.Seam.Persistent
 

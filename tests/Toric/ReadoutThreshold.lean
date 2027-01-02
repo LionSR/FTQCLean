@@ -1,5 +1,5 @@
-import FTQCLean
-
+import FTQCLean.FT.Counting.ToricCircuit.ReadoutMatching
+import FTQCLean.FT.Counting.ToricCircuit.ReadoutThreshold
 /-! # Destructive-readout detector, boundary, and Born regressions -/
 
 open Toric Toric.Extraction DetectorCover DetectorGraph Destructive

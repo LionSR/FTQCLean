@@ -1,5 +1,4 @@
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Toric.Circuit.DetectorMatching
 /-! # Regressions for circuit detector endpoints and weighted matching -/
 
 open Toric Toric.Extraction DetectorCover DetectorGraph Direction

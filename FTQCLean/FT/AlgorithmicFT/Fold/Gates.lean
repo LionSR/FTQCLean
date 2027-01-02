@@ -40,10 +40,6 @@ layers, its detectors and the distance property with `t = 2` are not formalized.
 
 open Finset
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -152,7 +148,7 @@ theorem apply_foldSGates {σ : ι ≃ ι} (hσ : ∀ q, σ (σ q) = q) (P : Paul
 /-- **The carried frame of fold-transversal `S` in a labelled circuit** (Zhou et al.,
 arXiv:2406.17653v2): the Pauli frame carried through the gates of fold `S` is the image of the
 frame under `foldS σ`, modulo phases. -/
-theorem fwdS_foldSGates {Mech Lbl : Type*} [Fintype Lbl] [DecidableEq Lbl] {σ : ι ≃ ι}
+theorem fwdS_foldSGates {Mech Lbl : Type*} {σ : ι ≃ ι}
     (hσ : ∀ q, σ (σ q) = q) (e : Mech → F2) (P : Pauli ι) :
     LOp.fwdS e (LOp.gates (foldSGates σ) : List (LOp ι Mech Lbl)) P.toSymp =
       (CliffordCircuit.apply (foldSGates σ) P).toSymp ∧
@@ -164,6 +160,7 @@ theorem fwdS_foldSGates {Mech Lbl : Type*} [Fintype Lbl] [DecidableEq Lbl] {σ :
 noncomputable def hLayerGates : List (CliffordGate ι) :=
   LOp.hadGates (univ : Finset ι).toList
 
+omit [LinearOrder ι] in
 /-- **The carried operator of transversal `H`**: it exchanges the `x` and `z` bits; fold `H` is
 transversal `H` followed by the relabelling of the qubits by `σ` (Zhou et al.,
 arXiv:2406.17653v2, surface-code transversal realization). -/

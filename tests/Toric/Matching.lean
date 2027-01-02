@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean
-
+import FTQCLean.Codes.Quantum.Toric.Matching
 /-! Executable regression checks through the public library import.
 Run with `tools/lake.sh env lean tests/Toric/Matching.lean`. -/
 

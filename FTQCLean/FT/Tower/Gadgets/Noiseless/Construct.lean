@@ -32,10 +32,6 @@ Computer in a Classical World*, Section 10.1.3 and Definition 10.1.
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 open Noiseless
@@ -45,6 +41,7 @@ namespace Noiseless
 variable {Q B Anc : Type} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Fintype Anc]
   [DecidableEq Anc]
 
+omit [DecidableEq Anc] in
 /-- The encoder of unprepared blocks maps `|0…0⟩` to `|0…0⟩`. -/
 theorem enc_freshEnc_mulVec_vac :
     enc (Anc := Anc) (fun _ : Q => freshEnc B) *ᵥ Gadgets.vac Q = Gadgets.vac (Q × B ⊕ Anc) := by
@@ -86,7 +83,6 @@ theorem placeAt_freshProj_mulVec_vac (q : Q) :
       intro hq
       exact hσ (funext fun u => if hu : u = q then hu ▸ hq else h u hu)
     · rw [ite_eq_right h]
-
 
 /-- A sum of products of functions of the rows of a configuration, each summing to `1`. -/
 theorem sum_prod_curry_eq_one {ι E : Type} [Fintype ι] [DecidableEq ι] [Fintype E]

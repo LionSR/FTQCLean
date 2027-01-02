@@ -65,10 +65,6 @@ quant-ph/0504218, §3; Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–50
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower.Noiseless
 
 /-! ### Reduced states as expectations of placed matrix units -/
@@ -230,12 +226,14 @@ noncomputable def outMat (out : O ↪ Q) (v : (Q → F2) → ℂ) :
     Matrix (O → F2) (OutRest out → F2) ℂ :=
   Matrix.of fun a c => v (outJoin out a c)
 
+omit [DecidableEq O] in
 /-- The reduced state of a pure state is the Gram matrix of its reshaping. -/
 theorem outTrace_vecMulVec_eq (out : O ↪ Q) (v : (Q → F2) → ℂ) :
     outTrace out (vecMulVec v (star v)) = outMat out v * (outMat out v)ᴴ := by
   ext a b
   simp [outTrace, outMat, Matrix.mul_apply, vecMulVec_apply]
 
+omit [Fintype T] [DecidableEq O'] in
 /-- The reshaping of `M v`, for an operator `M` whose entries factor along `e` and `out`. -/
 theorem outMat_mulVec (e : O' ↪ T) (out : O ↪ Q) {M : Matrix (T → F2) (Q → F2) ℂ}
     {A : Matrix (O' → F2) (O → F2) ℂ} {R : Matrix (OutRest e → F2) (OutRest out → F2) ℂ}
@@ -250,6 +248,7 @@ theorem outMat_mulVec (e : O' ↪ T) (out : O ↪ Q) {M : Matrix (T → F2) (Q �
   simp only [outJoinEquiv, Equiv.coe_fn_mk, hM]
   ring
 
+omit [Fintype Q] [DecidableEq O] in
 /-- The entries of `Mᴴ M` factor when those of `M` do. -/
 theorem conjTranspose_mul_apply_outJoin (e : O' ↪ T) (out : O ↪ Q)
     {M : Matrix (T → F2) (Q → F2) ℂ} {A : Matrix (O' → F2) (O → F2) ℂ}
@@ -285,6 +284,7 @@ theorem outTrace_mulVec_eq (e : O' ↪ T) (out : O ↪ Q) {M : Matrix (T → F2)
         simp only [Matrix.mul_assoc]
     _ = _ := by rw [hR, hfix]; simp only [Matrix.mul_assoc]
 
+omit [DecidableEq O'] in
 /-- The entries of an operator placed along `e`, between configurations joined along `e`. -/
 theorem placeAlong_outJoin (e : O' ↪ T) (K : Matrix (O' → F2) (O' → F2) ℂ) (a : O' → F2)
     (c : OutRest e → F2) (x : O' → F2) (y : OutRest e → F2) :
@@ -344,9 +344,10 @@ theorem trace_single_mul {n : Type} [Fintype n] [DecidableEq n] (N : Matrix n n 
 
 /-- **Partial traces compose**: tracing out the qubits outside `e` and then those outside `g`
 is tracing out the qubits outside `g` followed by `e`. -/
-theorem outTrace_trans {O'' : Type} [Fintype O''] [DecidableEq O''] (g : O'' ↪ O')
+theorem outTrace_trans {O'' : Type} [Fintype O''] (g : O'' ↪ O')
     (e : O' ↪ T) (M : Matrix (T → F2) (T → F2) ℂ) :
     outTrace (g.trans e) M = outTrace g (outTrace e M) := by
+  classical
   ext a b
   rw [← trace_single_mul (outTrace (g.trans e) M), ← trace_single_mul (outTrace g _),
     ← trace_placeAlong_mul, ← trace_placeAlong_mul, ← trace_placeAlong_mul,
@@ -361,6 +362,7 @@ section Blocks
 variable {Q B Anc O : Type} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Fintype Anc]
   [DecidableEq Anc] [Fintype O] [DecidableEq O]
 
+omit [DecidableEq O] in
 /-- A product over all qubits as the product over the image of `out` times the product over the
 other qubits. -/
 theorem prod_eq_prod_out_mul_prod_rest (out : O ↪ Q) (g : Q → ℂ) :
@@ -404,6 +406,7 @@ noncomputable def restEnc (out : O ↪ Q) (ω : Q → Matrix (B → F2) F2 ℂ) 
     ∏ r : OutRest out, ω r.val (fun b => c ⟨.inl (r.val, b), fun x h => r.property x.1
       (Prod.mk.inj (Sum.inl.inj h)).1⟩) (y r)
 
+omit [DecidableEq O] in
 /-- The encoder of a register factors along the blocks of `out` and the other qubits. -/
 theorem enc_outJoin (out : O ↪ Q) (ω : Q → Matrix (B → F2) F2 ℂ)
     (a : O × B → F2) (c : OutRest (outBlocks (B := B) (Anc := Anc) out) → F2)
@@ -677,8 +680,8 @@ end Gadgets
 namespace Gadgets.Unenc
 
 /-- The input blocks of one step of unencoding are the blocks of the output qubits. -/
-theorem stepInp_eq_outBlocks {G : Gadgets} {Out O : Type} [Fintype O] [DecidableEq O]
-    (X : OutCirc Out O) : stepInp (G := G) X = outBlocks X.out := rfl
+theorem stepInp_eq_outBlocks {G : Gadgets} {Out O : Type} (X : OutCirc Out O) :
+    stepInp (G := G) X = outBlocks X.out := rfl
 
 end Gadgets.Unenc
 

@@ -35,10 +35,6 @@ Section 6, lines 449–502; Aliferis–Gottesman–Preskill, `quant-ph/0504218`,
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 open Noiseless
@@ -52,6 +48,7 @@ variable {Q B Anc : Type} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B
 def blockAt (q : Q) : B ↪ Q × B ⊕ Anc :=
   ⟨fun b => .inl (q, b), fun _ _ h => (Prod.ext_iff.1 (Sum.inl_injective h)).2⟩
 
+omit [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Fintype Anc] [DecidableEq Anc] in
 theorem blockAt_apply (q : Q) (b : B) : (blockAt (Anc := Anc) q b) = .inl (q, b) := rfl
 
 /-- The local register of one block, without ancillas. -/

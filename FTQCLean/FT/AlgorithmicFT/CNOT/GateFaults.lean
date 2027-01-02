@@ -37,17 +37,12 @@ circuits are not written out. Documented in
 open Matrix Pauli Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace CNOTCircuit
 
-variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κX]
-  [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX] [Fintype LZ]
-  [DecidableEq LZ] (C : CNOTCircuit B ι κX κZ LX LZ)
+variable {B : ℕ} {ι κX κZ LX LZ : Type*} [Fintype ι] [DecidableEq ι]
+  (C : CNOTCircuit B ι κX κZ LX LZ)
 
 /-- The data of a gate fault: the layer, the target block of a CNOT of that layer, the qubit
 position, and the two-qubit Pauli pattern `((x_c, x_t), (z_c, z_t))` on (control, target). -/
@@ -89,11 +84,13 @@ theorem card_pat_le (L : TransversalCSSLayer B) (t : Fin B) (a a' : F2) :
   push Not at h
   exact hb (by simp [h.1, h.2])
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- Every gate fault touches at most two blocks in its `X` part. -/
 theorem card_xPat_gateFaults_le (g : C.GateMech) :
     #(univ.filter fun b => C.gateFaults.xPat g b ≠ 0) ≤ 2 :=
   card_pat_le _ _ _ _
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- Every gate fault touches at most two blocks in its `Z` part. -/
 theorem card_zPat_gateFaults_le (g : C.GateMech) :
     #(univ.filter fun b => C.gateFaults.zPat g b ≠ 0) ≤ 2 :=
@@ -169,6 +166,9 @@ theorem card_gateFaults_z_le (u : ℕ) (b : Fin B) (q : ι) :
     #(univ.filter fun g => (C.gateFaults.slot g : ℕ) = u ∧ C.gateFaults.qubit g = q ∧
       C.gateFaults.zPat g b ≠ 0) ≤ 8 :=
   C.card_gate_le Prod.snd Prod.fst (fun _ _ h h' => Prod.ext h' h) u b q
+
+variable [Fintype κX] [DecidableEq κX] [Fintype κZ] [DecidableEq κZ] [Fintype LX] [DecidableEq LX]
+  [Fintype LZ] [DecidableEq LZ]
 
 /-- **Zhou et al., arXiv:2406.17653v2, SI Theorems 10 and 11 for transversal CNOT circuits with
 gate faults, Born-rule form** (`t = 1`): for a transversal CNOT circuit on a CSS code of distance

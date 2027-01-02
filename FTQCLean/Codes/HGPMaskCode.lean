@@ -75,10 +75,6 @@ Prop. `prop:fd` for one read-out logical (multi-round ancilla preparation is not
 open Matrix Pauli Finset
 open scoped Kronecker
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 /-! ### Generic transversal `X` readout on the control block of a homomorphic CNOT -/
 
 namespace StabCode
@@ -214,18 +210,21 @@ def maskAugCheck (F : σ → Finset nB) : Matrix σ nB F2 :=
 def maskCheck (B : Matrix rB nB F2) (F : σ → Finset nB) : Matrix (rB ⊕ σ) nB F2 :=
   Matrix.fromRows B (maskAugCheck F)
 
+omit [Fintype nB] [DecidableEq σ] in
 /-- Projecting off the added mask checks recovers `B`. -/
 theorem punctureProj_mul_maskCheck (B : Matrix rB nB F2) (F : σ → Finset nB) :
     punctureProj rB σ * maskCheck B F = B := by
   rw [punctureProj, maskCheck, Matrix.fromCols_mul_fromRows, Matrix.one_mul, Matrix.zero_mul,
     add_zero]
 
+omit [Fintype nB] [DecidableEq σ] in
 /-- Chain-map equation `(maskCheck B F)ᵀ * (punctureProj rB σ)ᵀ = Bᵀ` for the vertical factor of
 the mask-code homomorphic CNOT. -/
 theorem maskCheck_transpose_mul_punctureProj_transpose (B : Matrix rB nB F2) (F : σ → Finset nB) :
     (maskCheck B F)ᵀ * (punctureProj rB σ)ᵀ = Bᵀ := by
   rw [← Matrix.transpose_mul, punctureProj_mul_maskCheck]
 
+omit [Fintype rB] [Fintype σ] [DecidableEq rB] [DecidableEq σ] in
 /-- Membership in `ker (maskCheck B F)`: a codeword of `ker B` with even parity on every row
 hyperedge `F s`. -/
 theorem mem_ofCheck_maskCheck_iff (B : Matrix rB nB F2) (F : σ → Finset nB) {v : nB → F2} :
@@ -247,6 +246,7 @@ theorem mem_ofCheck_maskCheck_iff (B : Matrix rB nB F2) (F : σ → Finset nB) {
     · simpa [maskCheck, maskAugCheck, Matrix.mulVec, dotProduct, Matrix.fromRows_apply_inr,
         ite_mul, one_mul, zero_mul] using hF s
 
+omit [Fintype rB] [Fintype σ] [DecidableEq rB] [DecidableEq σ] in
 /-- Expurgating `B` by `maskAugCheck F` does not decrease its minimum distance. -/
 theorem minDist_le_minDist_maskCheck (B : Matrix rB nB F2) (F : σ → Finset nB) :
     ClassicalCode.minDist (LinearCode.ofCheck B : Set (nB → F2)) ≤
@@ -256,6 +256,7 @@ theorem minDist_le_minDist_maskCheck (B : Matrix rB nB F2) (F : σ → Finset nB
   intro v hv hv0
   exact hd v ((mem_ofCheck_maskCheck_iff B F).1 hv).1 hv0
 
+omit [Fintype nB] [Fintype σ] [DecidableEq nB] [DecidableEq σ] in
 /-- Disjoint hyperedges with chosen roots have an injective root map. -/
 theorem rootF_injective {F : σ → Finset nB}
     (hF_disj : ∀ s s', s ≠ s' → Disjoint (F s) (F s')) {rootF : σ → nB}
@@ -268,6 +269,7 @@ variable {B : Matrix rB nB F2} {IB : Finset nB} (hB : (LinearCode.ofCheck B).IsI
   {F : σ → Finset nB}
 
 include hB in
+omit [DecidableEq rB] [DecidableEq σ] in
 /-- **No new transpose-kernel dependencies in `maskCheck B F`**: when the row hyperedges `F s`
 are nonempty, pairwise disjoint, and contained in the information set `IB`, every vector of
 `ker (maskCheck B F)ᵀ` vanishes on the added `σ` checks and restricts to a vector of `ker Bᵀ`. -/
@@ -275,6 +277,7 @@ theorem ker_maskCheck_transpose (hF_sub : ∀ s, F s ⊆ IB)
     (hF_disj : ∀ s s', s ≠ s' → Disjoint (F s) (F s')) (hF_ne : ∀ s, (F s).Nonempty)
     {v : rB ⊕ σ → F2} (hv : (maskCheck B F)ᵀ *ᵥ v = 0) :
     (∀ s, v (.inr s) = 0) ∧ Bᵀ *ᵥ (fun i => v (.inl i)) = 0 := by
+  classical
   have hsum : ∀ j, (Bᵀ *ᵥ fun i => v (.inl i)) j +
       ∑ s, (if j ∈ F s then v (.inr s) else 0) = 0 := by
     intro j
@@ -361,12 +364,14 @@ theorem ker_maskCheck_transpose (hF_sub : ∀ s, F s ⊆ IB)
   exact hj
 
 include hB in
+omit [DecidableEq rB] [DecidableEq σ] in
 /-- **`ker (maskCheck B F)ᵀ` has distance at least `d(ker Bᵀ)`**: augmenting `B` by disjoint
 nonempty hyperedge checks inside `IB` introduces no low-weight row dependencies. -/
 theorem minDist_transpose_le_maskCheck (hF_sub : ∀ s, F s ⊆ IB)
     (hF_disj : ∀ s s', s ≠ s' → Disjoint (F s) (F s')) (hF_ne : ∀ s, (F s).Nonempty) :
     ClassicalCode.minDist (LinearCode.ofCheck Bᵀ : Set (rB → F2)) ≤
       ClassicalCode.minDist (LinearCode.ofCheck (maskCheck B F)ᵀ : Set (rB ⊕ σ → F2)) := by
+  classical
   refine ENat.forall_natCast_le_iff_le.1 fun d hd => ?_
   rw [LinearCode.natCast_le_minDist_iff] at hd ⊢
   intro v hv hv0
@@ -383,6 +388,7 @@ theorem minDist_transpose_le_maskCheck (hF_sub : ∀ s, F s ⊆ IB)
   exact Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hi).2⟩
 
 include hB in
+omit [DecidableEq rB] [DecidableEq σ] in
 /-- **Exact transpose-kernel dimension preservation**: `dim ker (maskCheck B F)ᵀ = dim ker Bᵀ`.
 In particular, if `B` has full row rank (`ker Bᵀ = 0`), so does `maskCheck B F`. -/
 theorem finrank_ofCheck_maskCheck_transpose_eq (hF_sub : ∀ s, F s ⊆ IB)
@@ -411,18 +417,22 @@ removed from each row hyperedge `F s`. -/
 def maskInfoSet (IB : Finset nB) (rootF : σ → nB) : Finset nB :=
   IB.filter fun b => ∀ s, b ≠ rootF s
 
+omit [Fintype nB] [DecidableEq σ] in
 theorem mem_maskInfoSet {rootF : σ → nB} {b : nB} :
     b ∈ maskInfoSet IB rootF ↔ b ∈ IB ∧ ∀ s, b ≠ rootF s := by
   simp [maskInfoSet]
 
+omit [Fintype nB] [DecidableEq σ] in
 theorem maskInfoSet_subset (rootF : σ → nB) : maskInfoSet IB rootF ⊆ IB :=
   Finset.filter_subset _ _
 
+omit [Fintype nB] [DecidableEq σ] in
 /-- Size of `maskInfoSet`: deleting one root per row hyperedge removes `|σ|` bits from `IB`. -/
 theorem card_maskInfoSet_add (hF_sub : ∀ s, F s ⊆ IB)
     (hF_disj : ∀ s s', s ≠ s' → Disjoint (F s) (F s')) {rootF : σ → nB}
     (hroot : ∀ s, rootF s ∈ F s) :
     (maskInfoSet IB rootF).card + Fintype.card σ = IB.card := by
+  classical
   let R : Finset nB := Finset.univ.image rootF
   have hRsub : R ⊆ IB := by
     intro b hb
@@ -438,6 +448,7 @@ theorem card_maskInfoSet_add (hF_sub : ∀ s, F s ⊆ IB)
   omega
 
 include hB in
+omit [Fintype rB] [DecidableEq rB] [DecidableEq σ] in
 /-- **`maskInfoSet IB rootF` is an exact information set of `ker (maskCheck B F)`**: a codeword
 of `ker (maskCheck B F)` is uniquely determined by its entries outside `{rootF s : s ∈ σ}`, and
 every assignment on `maskInfoSet IB rootF` extends uniquely by setting `v (rootF s)` to the parity
@@ -532,6 +543,7 @@ theorem isInfoSet_maskCheck (hF_sub : ∀ s, F s ⊆ IB)
     simp [u', hcond]
 
 include hB in
+omit [Fintype rB] [DecidableEq rB] [DecidableEq σ] in
 /-- Exact dimension of the classical mask code: `dim ker B_M + |σ| = dim ker B`. -/
 theorem finrank_ofCheck_maskCheck_add (hF_sub : ∀ s, F s ⊆ IB)
     (hF_disj : ∀ s s', s ≠ s' → Disjoint (F s) (F s')) {rootF : σ → nB}
@@ -542,6 +554,7 @@ theorem finrank_ofCheck_maskCheck_add (hF_sub : ∀ s, F s ⊆ IB)
     card_maskInfoSet_add hF_sub hF_disj hroot]
 
 include hB in
+omit [Fintype rB] [DecidableEq rB] [DecidableEq σ] in
 /-- **Canonical mask basis vector inside a row hyperedge `F s`**: for `b ∈ maskInfoSet IB rootF`
 with `b ∈ F s`, the canonical codeword of `maskCheck B F` is `b^B_b + b^B_{rootF s}` — matching
 the pairwise mask `X`-operators `X̄'_{t,b} X̄'_{t,rootF s}` of Alg. `alg:HGP_grid_PPMs`. -/
@@ -551,6 +564,7 @@ theorem infoVec_maskCheck_of_mem (hF_sub : ∀ s, F s ⊆ IB)
     LinearCode.infoVec (isInfoSet_maskCheck hB hF_sub hF_disj hroot) b =
       LinearCode.infoVec hB ⟨b.val, (mem_maskInfoSet.1 b.property).1⟩ +
         LinearCode.infoVec hB ⟨rootF s, hF_sub s (hroot s)⟩ := by
+  classical
   have hM := isInfoSet_maskCheck hB hF_sub hF_disj hroot
   have hsum_mem : LinearCode.infoVec hB ⟨b.val, (mem_maskInfoSet.1 b.property).1⟩ +
       LinearCode.infoVec hB ⟨rootF s, hF_sub s (hroot s)⟩ ∈
@@ -600,6 +614,7 @@ theorem infoVec_maskCheck_of_mem (hF_sub : ∀ s, F s ⊆ IB)
   simp [Subtype.ext_iff, hjne]
 
 include hB in
+omit [Fintype rB] [DecidableEq rB] [DecidableEq σ] in
 /-- **Canonical mask basis vector outside all row hyperedges**: for `b ∈ maskInfoSet IB rootF`
 with `∀ s, b ∉ F s`, the canonical codeword of `maskCheck B F` is simply `b^B_b` — matching the
 single logical `X̄'_{t,b}` of Alg. `alg:HGP_grid_PPMs`. -/
@@ -739,6 +754,7 @@ theorem maskMap_transpose_mulVec_inl (v : {j // j ∉ 𝓔.punct} × nB → F2) 
   · simp [maskMap, hgpQubitMap, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
   · simp [maskMap, hgpQubitMap, Matrix.mulVec, dotProduct]
 
+omit [Fintype σ] in
 /-- Action of `maskMap` on `.inl` vectors (identity on the `nA' × nB` sector). -/
 theorem maskMap_mulVec_inl (v : {j // j ∉ 𝓔.punct} × nB → F2) :
     maskMap 𝓔 rA rB nB σ *ᵥ Sum.elim v 0 = Sum.elim v 0 := by
@@ -864,6 +880,7 @@ theorem maskMap_mulVec_gridAncillaZ_mem_C_Z (hF_sub : ∀ s, F s ⊆ IB) (t : τ
 
 /-! ### Weight non-increase of `maskMap` -/
 
+omit [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [Fintype σ] in
 theorem maskMap_row_unique (q : MaskQubit 𝓔 rA rB nB σ) (a a' : AncQubit 𝓔 rA rB nB)
     (ha : maskMap 𝓔 rA rB nB σ q a ≠ 0) (ha' : maskMap 𝓔 rA rB nB σ q a' ≠ 0) : a = a' := by
   rcases q with ⟨j, b⟩ | ⟨r, c⟩ <;> rcases a with ⟨j₁, b₁⟩ | ⟨r₁, c₁⟩ <;>
@@ -885,6 +902,7 @@ theorem maskMap_row_unique (q : MaskQubit 𝓔 rA rB nB σ) (a a' : AncQubit �
       rcases ha with ⟨rfl, rfl⟩; rcases ha' with ⟨rfl, rfl⟩; rfl
     · simp [maskMap, hgpQubitMap, punctureProj] at ha
 
+omit [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [Fintype σ] in
 theorem maskMap_col_unique (a : AncQubit 𝓔 rA rB nB) (q q' : MaskQubit 𝓔 rA rB nB σ)
     (hq : maskMap 𝓔 rA rB nB σ q a ≠ 0) (hq' : maskMap 𝓔 rA rB nB σ q' a ≠ 0) : q = q' := by
   rcases a with ⟨j, b⟩ | ⟨r, c⟩ <;> rcases q with ⟨j₁, b₁⟩ | ⟨r₁, c₁⟩ <;>

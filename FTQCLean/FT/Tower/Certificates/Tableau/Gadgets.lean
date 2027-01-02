@@ -54,10 +54,6 @@ complete stabilizer fixes one state), Section 6.4 (detectors), Sections 10.1.3 a
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 open Noiseless _root_.FTQCLean.Tower.Tableau
@@ -130,8 +126,8 @@ theorem exists_locMat_eigen {k : Kind} (hk : k.IsMeas) (b : F2) :
   · rw [mulVec_mulVec, hcomp, zero_mulVec]
 
 /-- An encoder with ancillas `Sum.inr` vanishes off ancillas `0`. -/
-theorem vanishOff_encLoc {P S A : Type} [Fintype P] [DecidableEq P] [Fintype S] [DecidableEq S]
-    [Fintype A] [DecidableEq A] {B : Type} [Fintype B] (blkL : P → B → S ⊕ A)
+theorem vanishOff_encLoc {P S A : Type} [Fintype P] [DecidableEq P]
+    [Fintype A] {B : Type} (blkL : P → B → S ⊕ A)
     (ω : P → Matrix (B → F2) F2 ℂ) (φ : (P → F2) → ℂ) :
     VanishOff (univ.map (Function.Embedding.inr : A ↪ S ⊕ A)) (encLoc blkL Sum.inr ω *ᵥ φ) := by
   intro y hy t ht
@@ -178,10 +174,10 @@ theorem sum_vecNormSq_eq_one_of_junk {Q J X : Type} [Fintype Q] [DecidableEq Q] 
   exact (mul_eq_right₀ hne).1 h1
 
 /-- The fresh encoder maps `|0⟩` to `|0…0⟩`. -/
-theorem encLoc_fresh_mulVec {n : ℕ} {B A : Type} [Fintype B] [DecidableEq B] [Fintype A]
-    [DecidableEq A] :
+theorem encLoc_fresh_mulVec {n : ℕ} {B A : Type} [Fintype B] [DecidableEq B] [Fintype A] :
     encLoc (fun (j : Fin n) (b : B) => (Sum.inl (j, b) : Fin n × B ⊕ A)) Sum.inr
         (fun _ => freshEnc B) *ᵥ Pi.single 0 1 = Pi.single 0 1 := by
+  classical
   funext z
   rw [mulVec_single_one]
   simp only [Matrix.col_apply, encLoc]
@@ -219,7 +215,6 @@ theorem placeAt_freshProj_mulVec {n : ℕ} (i : Fin n) :
       simp [freshProj, hi]
     · rfl
 
-
 /-! ### Pauli frames on junk states -/
 
 /-- The product of the Pauli operators of two symplectic vectors is a multiple of the Pauli
@@ -244,7 +239,6 @@ theorem ofSymp_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (v : Symp Q F
     rw [Pauli.toMatrix_apply, ite_eq_right fun h => hs ((F2.eq_add_iff _ _ _).1 (by simpa using h))]
     simp
   · simp
-
 
 /-- **A Pauli operator on a state with every qubit discarded** acts on the junk state. -/
 theorem ofSymp_mul_junkMat_refl {T X : Type} [Fintype T] [DecidableEq T] (v : Symp T F2)
@@ -308,7 +302,7 @@ theorem junkMat_zero {T J X : Type} [DecidableEq T] [Fintype J] [DecidableEq J] 
   simp [junkMat]
 
 /-- Scalars on the encoders of the blocks multiply the local encoder. -/
-theorem encLoc_smul {P B S A : Type} [Fintype P] [DecidableEq P] [Fintype B] [Fintype A]
+theorem encLoc_smul {P B S A : Type} [Fintype P] [Fintype A]
     (blkL : P → B → S) (ancL : A → S) (d : P → ℂ) (ω : P → Matrix (B → F2) F2 ℂ) :
     encLoc blkL ancL (fun p => d p • ω p) = (∏ p, d p) • encLoc blkL ancL ω := by
   ext z w
@@ -352,8 +346,9 @@ theorem locOp_mul_ne_zero_of_specJunk (P : Frag Q) (a : J ↪ Q) (E : Matrix (Q 
   · exact absurd h0 h'.1
   · rfl
 
+omit [Fintype Q] in
 /-- A certificate of factorization gives a junk state. -/
-theorem exists_eq_junkMat_of_cert {R : Type} [Fintype R] [DecidableEq R] {a : J ↪ Q}
+theorem exists_eq_junkMat_of_cert {R : Type} {a : J ↪ Q}
     {M W : Matrix (Q → F2) (R → F2) ℂ} (h : Nonempty (FactorCert a M W)) :
     ∃ χ, M = junkMat a χ W := by
   obtain ⟨C⟩ := h

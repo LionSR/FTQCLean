@@ -1,4 +1,4 @@
-import FTQCLean
+import FTQCLean.FT.Counting.Toric.PauliFailure
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 open Toric Toric.Spacetime Toric.Spacetime.PauliRun

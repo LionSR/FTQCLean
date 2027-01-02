@@ -39,10 +39,6 @@ measurements are all in the last round. Documented in
 open Matrix Pauli Finset
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace CNOTCircuit

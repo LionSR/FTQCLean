@@ -35,8 +35,6 @@ Yamasaki–Koashi, arXiv:2207.08826v3, the gadgets of `Q_{r_l}` on registers.
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-
 namespace FTQCLean.Tower
 
 open Noiseless

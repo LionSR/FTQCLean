@@ -179,16 +179,13 @@ theorem hgpFoldCode_signOK : (hgpFoldCode H zLog piv hpiv).SignOK := by
   ring_nf
   rw [show (4 : ZMod 4) = 0 from rfl, mul_zero]
 
-variable [Fintype Lg] [DecidableEq Lg] {B : ℕ} (ls : List (AFT.JLayer B)) (pb xb : Fin B → Bool)
+variable {B : ℕ} (ls : List (AFT.JLayer B)) (pb xb : Fin B → Bool)
 
-omit [Fintype Lg] [DecidableEq Lg] in
 /-- The joint circuit of any layers on `hgpFoldCode` is fold-symmetric CSS.
 (arXiv:2407.18490, Fig. `fig:Clifford_circuits`(a), (b)) -/
 theorem hgpFoldCode_isCSS : ((hgpFoldCode H zLog piv hpiv).circuit ls pb xb).IsCSS :=
   fun j j' => hgpHZ_isFoldCSS H j j'
 
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
 /-- **H-SWAP, CZ-S and transversal `CNOT` preserve the stabilizer group with signs**
 (arXiv:2407.18490, Fig. `fig:Clifford_circuits`(a), (b), Table `tab:HGP_gadgets`): on `B` blocks
 of the symmetric hypergraph product code, every layer of a circuit of transversal `CNOT`s,

@@ -42,10 +42,6 @@ Aliferis–Gottesman–Preskill, quant-ph/0504218, §3 (correctness of gadgets);
 
 open Finset Matrix
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 open Noiseless
@@ -79,6 +75,7 @@ variable (Q Λ) in
 /-- The initial simulated vector `|0…0⟩` of the logical systems with basis `Λ`. -/
 noncomputable abbrev regVac : (Q → Λ) → ℂ := Pi.single 0 1
 
+omit [DecidableEq B] [DecidableEq Anc] in
 /-- The encoder of unprepared blocks maps `|0…0⟩` to `|0…0⟩`. -/
 theorem regEnc_regFreshEnc_mulVec_vac :
     regEnc (Anc := Anc) (fun _ : Q => regFreshEnc B Λ) *ᵥ regVac Λ Q =
@@ -140,6 +137,7 @@ noncomputable def laneMat (k : Kind) (b : μ → F2) :
   fun x y => ∏ a, (⟨k, .refl _⟩ : Op (Fin k.arity)).locMat (b a) (fun j => x j a)
     (fun j => y j a)
 
+omit [DecidableEq μ] in
 /-- A kind that does not measure has the branch operator `0` on every logical qubit for every
 nonzero outcome. -/
 theorem laneMat_eq_zero {k : Kind} (hk : ¬k.IsMeas) {b : μ → F2} (hb : b ≠ 0) :
@@ -172,7 +170,7 @@ noncomputable def laneMat (o : Op Q) (b : μ → F2) : Matrix (Q → μ → F2) 
 /-- Placing a one-site matrix along an injection places it at the image site, for the basis
 `Λ` at every site (the basis-`Λ` form of `Op.placeAlong_placeAt`). -/
 theorem placeAlong_placeAt_basis {Q' : Type} [Fintype Q'] [DecidableEq Q'] {Λ : Type}
-    [Fintype Λ] [DecidableEq Λ] (e : Q ↪ Q') (j : Q) (K : Matrix Λ Λ ℂ) :
+    [DecidableEq Λ] (e : Q ↪ Q') (j : Q) (K : Matrix Λ Λ ℂ) :
     ManyBody.placeAlong (X := fun _ : Q' => Λ) e (ManyBody.placeAt (X := fun _ : Q => Λ) j K) =
       ManyBody.placeAt (X := fun _ : Q' => Λ) (e j) K := by
   ext σ τ

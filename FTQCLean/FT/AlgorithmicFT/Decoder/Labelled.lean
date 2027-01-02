@@ -34,10 +34,6 @@ a label to every measurement (`AFT.LOp`) and read the record through the labels.
 
 open Matrix Pauli
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 /-- An operation of a labelled non-adaptive stabilizer circuit: a Clifford gate, the measurement
@@ -180,12 +176,14 @@ def lflip (e : Mech → F2) : List (LOp ι Mech Lbl) → Symp ι F2 → Lbl → 
   | meas ℓ P :: ops, s => Pi.single ℓ (Symp.form s P.toSymp) + lflip e ops s
   | fault μ E :: ops, s => lflip e ops (s + e μ • E.toSymp)
 
+omit [DecidableEq Lbl] [Fintype Lbl] in
 theorem fwdS_append (e : Mech → F2) (A B : List (LOp ι Mech Lbl)) (s : Symp ι F2) :
     fwdS e (A ++ B) s = fwdS e B (fwdS e A s) := by
   induction A generalizing s with
   | nil => rfl
   | cons op A ih => cases op <;> exact ih _
 
+omit [Fintype Lbl] in
 theorem lflip_append (e : Mech → F2) (A B : List (LOp ι Mech Lbl)) (s : Symp ι F2) :
     lflip e (A ++ B) s = lflip e A s + lflip e B (fwdS e A s) := by
   induction A generalizing s with
@@ -199,6 +197,7 @@ theorem lflip_append (e : Mech → F2) (A B : List (LOp ι Mech Lbl)) (s : Symp 
       rw [ih, add_assoc]
       rfl
 
+omit [Fintype Lbl] in
 theorem lflip_apply_of_notMem (e : Mech → F2) (ops : List (LOp ι Mech Lbl)) (s : Symp ι F2)
     {ℓ : Lbl} (hℓ : ℓ ∉ lbls ops) : lflip e ops s ℓ = 0 := by
   induction ops generalizing s with
@@ -211,10 +210,13 @@ theorem lflip_apply_of_notMem (e : Mech → F2) (ops : List (LOp ι Mech Lbl)) (
       simp only [lbls, List.mem_cons, not_or] at hℓ
       simp only [lflip, Pi.add_apply, Pi.single_apply, hℓ.1, ite_false, ih _ hℓ.2, add_zero]
 
+omit [DecidableEq ι] in
 theorem sympImage_toSymp (φ : PauliAut ι) (E : Pauli ι) :
     (φ E).toSymp = φ.sympImage E.toSymp := by
+  classical
   rw [PauliAut.toSymp_apply, PauliAut.symplecticMatrix_mulVec, PauliAut.sympImage_apply]
 
+omit [Fintype Lbl] in
 theorem lflip_add (e : Mech → F2) (ops : List (LOp ι Mech Lbl)) (s t : Symp ι F2) :
     lflip e ops (s + t) = lflip e ops s + lflip 0 ops t := by
   induction ops generalizing s t with
@@ -236,6 +238,7 @@ theorem lflip_add (e : Mech → F2) (ops : List (LOp ι Mech Lbl)) (s t : Symp �
       rw [map_add, LinearMap.add_apply, Pi.single_add, ih]
       abel
 
+omit [Fintype Lbl] in
 theorem lflip_zero_smul (ops : List (LOp ι Mech Lbl)) (a : F2) (t : Symp ι F2) :
     lflip 0 ops (a • t) = a • lflip 0 ops t := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
@@ -249,6 +252,7 @@ theorem lflip_zero_smul (ops : List (LOp ι Mech Lbl)) (a : F2) (t : Symp ι F2)
     exact h2
   · rw [one_smul, one_smul]
 
+omit [Fintype Lbl] in
 /-- The record flips of a Pauli operator inserted before the circuit, read through the labels. -/
 theorem push_flipVec (ops : List (LOp ι Mech Lbl)) (E : Pauli ι) :
     push ops (FOp.flipVec (circ ops) E) = lflip 0 ops E.toSymp := by
@@ -271,6 +275,7 @@ theorem push_flipVec (ops : List (LOp ι Mech Lbl)) (E : Pauli ι) :
       rw [ih]
       rfl
 
+omit [Fintype Lbl] in
 /-- The record flips of the faults, read through the labels. -/
 theorem push_faultFlip (e : Mech → F2) (ops : List (LOp ι Mech Lbl)) :
     push ops (FOp.faultFlip e (circ ops)) = lflip e ops 0 := by
@@ -293,6 +298,7 @@ theorem push_faultFlip (e : Mech → F2) (ops : List (LOp ι Mech Lbl)) :
         Pi.single ℓ (Symp.form 0 P.toSymp) + lflip e ops 0
       rw [Fin.cons_zero, Fin.tail_cons, ih, map_zero, LinearMap.zero_apply]
 
+omit [Fintype Lbl] in
 /-- **Forward Pauli-frame propagation** (Zhou et al., arXiv:2406.17653v2, SI §"Logical Qubit
 Initialization and Frame Variables", after Gidney's frame simulation). The record flips of a
 Pauli operator `E` inserted before the circuit and of the faults `e`, read through the labels, are
@@ -318,12 +324,14 @@ def FwdOK (c : Lbl → F2) : List (LOp ι Mech Lbl) → Pauli ι → Prop
   | meas ℓ P :: ops, R => Commute R P ∧ FwdOK c ops (if c ℓ = 1 then R * P else R)
   | fault _ _ :: ops, R => FwdOK c ops R
 
+omit [DecidableEq Lbl] [Fintype Lbl] in
 theorem fwdR_append (c : Lbl → F2) (A B : List (LOp ι Mech Lbl)) (R : Pauli ι) :
     fwdR c (A ++ B) R = fwdR c B (fwdR c A R) := by
   induction A generalizing R with
   | nil => rfl
   | cons op A ih => cases op <;> exact ih _
 
+omit [DecidableEq Lbl] [Fintype Lbl] in
 theorem fwdOK_append (c : Lbl → F2) (A B : List (LOp ι Mech Lbl)) (R : Pauli ι) :
     FwdOK c (A ++ B) R ↔ FwdOK c A R ∧ FwdOK c B (fwdR c A R) := by
   induction A generalizing R with
@@ -337,6 +345,7 @@ theorem fwdOK_append (c : Lbl → F2) (A B : List (LOp ι Mech Lbl)) (R : Pauli 
       rw [ih, and_assoc]
       rfl
 
+omit [DecidableEq ι] in
 theorem signed_mul_signed (a b : F2) (R P : Pauli ι) :
     signed a R * signed b P = signed (a + b) (R * P) := by
   ext1
@@ -345,18 +354,21 @@ theorem signed_mul_signed (a b : F2) (R P : Pauli ι) :
   · simp only [signed, GenPauli.mul_phase, map_add]
     abel
 
+omit [DecidableEq ι] in
 theorem neg_one_notMem_mapAut {S : Subgroup (Pauli ι)} (hS : (-1 : Pauli ι) ∉ S)
     (φ : PauliAut ι) : (-1 : Pauli ι) ∉ StabRecord.mapAut φ S := by
   intro h
   rw [StabRecord.mem_mapAut, PauliAut.apply_neg, map_one] at h
   exact hS h
 
+omit [DecidableEq ι] in
 theorem signed_mem_mapAut {S : Subgroup (Pauli ι)} {φ : PauliAut ι} {a : F2} {R : Pauli ι}
     (h : signed a R ∈ S) : signed a (φ R) ∈ StabRecord.mapAut φ S := by
   rw [StabRecord.mem_mapAut, signed_eq_scalar_mul, map_mul, PauliAut.apply_scalar,
     PauliAut.inv_apply_apply, ← signed_eq_scalar_mul]
   exact h
 
+omit [DecidableEq Lbl] [Fintype Lbl] in
 /-- **Deterministic parities** (Gottesman, Section 6.2.3; the detectors of Gidney's Stim). Let
 `(-1)^a R` lie in the input stabilizer `S` (without `-1`). If `R`, carried forward through the
 circuit and multiplied by the measured operators of the labels selected by `c`, commutes with
@@ -476,10 +488,13 @@ def zeroStab (ι : Type*) [Fintype ι] : Subgroup (Pauli ι) :=
       map_one' := rfl
       map_mul' := fun _ _ => GenPauli.ofZ_add _ _ }
 
+omit [DecidableEq ι] in
 theorem ofZ_mem_zeroStab (z : ι → F2) : (GenPauli.ofZ z : Pauli ι) ∈ zeroStab ι :=
   ⟨Multiplicative.ofAdd z, rfl⟩
 
+omit [DecidableEq ι] in
 theorem isStabState_zeroStab : FOp.IsStabState (zeroStab ι) := by
+  classical
   refine ⟨?_, ?_⟩
   · rintro ⟨z, hz⟩
     have := congrArg GenPauli.phase hz

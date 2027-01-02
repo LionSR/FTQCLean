@@ -38,10 +38,6 @@ ideal one. The decoding problem whose logical failures are exactly the remaining
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace RecordModel
@@ -58,14 +54,17 @@ def problem : DistProblem Det M.ReliableParity ι where
   H := M.det * M.fault
   L := fun c i => (c.val ᵥ* (M.out * M.fault)) i
 
+omit [DecidableEq G] in
 theorem problem_H_mulVec (v : ι → F2) : M.problem.H *ᵥ v = M.det *ᵥ (M.fault *ᵥ v) :=
   (mulVec_mulVec _ _ _).symm
 
+omit [DecidableEq G] in
 theorem problem_L_mulVec (v : ι → F2) (c : M.ReliableParity) :
     (M.problem.L *ᵥ v) c = c.val ⬝ᵥ (M.out *ᵥ (M.fault *ᵥ v)) := by
   rw [mulVec_mulVec, dotProduct_mulVec]
   rfl
 
+omit [DecidableEq G] in
 /-- A fault configuration flips no reliable parity iff its effect on the outputs is a frame
 image. -/
 theorem problem_L_mulVec_eq_zero_iff (v : ι → F2) :
@@ -80,6 +79,7 @@ theorem problem_L_mulVec_eq_zero_iff (v : ι → F2) :
     rw [problem_L_mulVec]
     exact H c.val c.property
 
+omit [DecidableEq G] in
 /-- The logical faults of `RecordModel.problem` are the undetected fault configurations whose
 effect on the outputs is not a frame image. -/
 theorem problem_isLogical_iff (v : ι → F2) :
@@ -97,6 +97,7 @@ noncomputable def noisyDist [DecidableEq ι] (w : Finset ι → ℝ) (dec : (Det
     (o : Out → F2) : ℝ :=
   ∑ Φ, w Φ * frameLaw (fun g => M.decodedOut dec (M.record g (F2.indicator Φ))) o
 
+omit [Fintype Det] in
 theorem sum_idealDist : ∑ o, M.idealDist o = 1 :=
   sum_frameLaw _
 

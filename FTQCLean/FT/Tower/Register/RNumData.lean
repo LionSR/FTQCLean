@@ -45,10 +45,6 @@ qubits; Delfosse and Paetznick, *Spacetime codes of Clifford circuits*, `2304.05
 
 open Finset Matrix FTQCLean.Semantics
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 namespace FTQCLean.Tower
 
 namespace Reflect
@@ -102,7 +98,7 @@ indicator of a kernel**, when the encoder of a block is the indicator of the wor
 the checks `checks` whose logical operators `lg a` read the logical values (the register form
 of `Reflect.vec_encLoc_eq_kerInd`). -/
 theorem vec_regEncLoc_eq_kerInd {S P A B : Type} [Fintype S] [DecidableEq S] [Fintype P]
-    [DecidableEq P] [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] {K : ℕ}
+    [DecidableEq P] [Fintype A] {K : ℕ}
     (N : Num (S ⊕ P × Fin K)) (blkL : P → B → S) (ancL : A → S)
     (ω : Matrix (B → F2) (Fin K → F2) ℂ) (checks : List (List B)) (lg : Fin K → List B) (c : ℂ)
     (hω : ∀ y w, ω y w = if (∀ ch ∈ checks, (ch.map y).sum = 0) ∧

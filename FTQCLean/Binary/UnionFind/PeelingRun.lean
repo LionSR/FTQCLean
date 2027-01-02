@@ -48,10 +48,6 @@ Algorithms 1 and 2, Theorems 1 and 2.
 
 open Finset
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace Peeling
 
 /-! ### Computable linear-time algorithm -/
@@ -209,8 +205,10 @@ variable {ends : E → V × V} {O : V → Prop} [DecidablePred O]
 def stackEdges (stack : List (E × V × V)) : Finset E :=
   (stack.map Prod.fst).toFinset
 
+omit [DecidableEq V] [Fintype V] [Fintype E] in
 @[simp] theorem stackEdges_nil : stackEdges ([] : List (E × V × V)) = ∅ := rfl
 
+omit [DecidableEq V] [Fintype V] [Fintype E] in
 @[simp] theorem stackEdges_cons (x : E × V × V) (tail : List (E × V × V)) :
     stackEdges (x :: tail) = insert x.1 (stackEdges tail) := by
   simp [stackEdges]
@@ -219,16 +217,19 @@ def stackEdges (stack : List (E × V × V)) : Finset E :=
 def IsEdgeBetween (ends : E → V × V) (e : E) (u w : V) : Prop :=
   u ≠ w ∧ ((ends e).1 = u ∧ (ends e).2 = w ∨ (ends e).1 = w ∧ (ends e).2 = u)
 
+omit [DecidableEq V] [Fintype V] [Fintype E] [DecidableEq E] in
 theorem IsEdgeBetween.symm {e : E} {u w : V} (h : IsEdgeBetween ends e u w) :
     IsEdgeBetween ends e w u :=
   ⟨h.1.symm, h.2.symm⟩
 
+omit [DecidableEq V] [Fintype V] [Fintype E] [DecidableEq E] in
 theorem IsEdgeBetween.ne_ends {e : E} {u w : V} (h : IsEdgeBetween ends e u w) :
     (ends e).1 ≠ (ends e).2 := by
   rcases h.2 with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · rw [h1, h2]; exact h.1
   · rw [h1, h2]; exact h.1.symm
 
+omit [DecidableEq V] [Fintype V] [Fintype E] [DecidableEq E] in
 theorem IsEdgeBetween.isEnd_right {e : E} {u w : V} (h : IsEdgeBetween ends e u w) :
     (ends e).1 = w ∨ (ends e).2 = w := by
   rcases h.2 with ⟨_, h2⟩ | ⟨h1, _⟩
@@ -245,6 +246,7 @@ def StackOrder (ends : E → V × V) (O : V → Prop) : List (E × V × V) → P
       (∀ x ∈ tail, (ends x.1).1 ≠ w ∧ (ends x.1).2 ≠ w) ∧
       StackOrder ends O tail
 
+omit [DecidableEq V] [Fintype V] [Fintype E] [DecidablePred O] in
 theorem StackOrder.head_not_mem {e : E} {w u : V} {tail : List (E × V × V)}
     (h : StackOrder ends O ((e, w, u) :: tail)) : e ∉ stackEdges tail := by
   rcases h with ⟨_, hbw, hdisj, _⟩
@@ -257,6 +259,7 @@ theorem StackOrder.head_not_mem {e : E} {w u : V} {tail : List (E × V × V)}
   · exact h1 he
   · exact h2 he
 
+omit [DecidableEq V] [Fintype V] [Fintype E] [DecidablePred O] in
 theorem StackOrder.head_isLeaf {e : E} {w u : V} {tail : List (E × V × V)}
     (h : StackOrder ends O ((e, w, u) :: tail)) :
     IsLeaf ends O (stackEdges ((e, w, u) :: tail)) e w := by
@@ -269,6 +272,7 @@ theorem StackOrder.head_isLeaf {e : E} {w u : V} {tail : List (E × V × V)}
     obtain ⟨x, hx, rfl⟩ := hf
     exact hdisj x hx
 
+omit [Fintype V] in
 /-- Any stack satisfying `StackOrder` forms a relative forest (`Peeling.IsForest`). -/
 theorem isForest_of_stackOrder :
     ∀ {stack : List (E × V × V)}, StackOrder ends O stack → IsForest ends O (stackEdges stack)
@@ -294,6 +298,7 @@ structure AdjSpec (ends : E → V × V) (ε : Finset E) (adj : V → List (E × 
   complete : ∀ e ∈ ε, (ends e).1 ≠ (ends e).2 →
     (e, (ends e).2) ∈ adj (ends e).1 ∧ (e, (ends e).1) ∈ adj (ends e).2
 
+omit [Fintype V] [Fintype E] [DecidableEq E] in
 theorem buildAdjStepC_cost_le (ends : E → V × V) (erased : E → Bool)
     (adj : V → List (E × V)) (e : E) :
     (buildAdjStepC ends erased adj e).cost ≤ 4 := by
@@ -305,6 +310,7 @@ theorem buildAdjStepC_cost_le (ends : E → V × V) (erased : E → Bool)
     · simp [heq]
   · simp [hb]
 
+omit [Fintype V] [Fintype E] [DecidableEq E] in
 theorem buildAdjC_cost_le (ends : E → V × V) (erased : E → Bool) (eList : List E) :
     (buildAdjC ends erased eList).cost ≤ 5 * eList.length := by
   unfold buildAdjC
@@ -312,6 +318,7 @@ theorem buildAdjC_cost_le (ends : E → V × V) (erased : E → Bool) (eList : L
     (fun b a _ => buildAdjStepC_cost_le ends erased b a) (fun _ => [])
   omega
 
+omit [Fintype E] [DecidableEq E] in
 theorem sum_length_buildAdjStepC_le (ends : E → V × V) (erased : E → Bool)
     (adj : V → List (E × V)) (e : E) :
     ∑ v : V, ((buildAdjStepC ends erased adj e).val v).length ≤
@@ -338,6 +345,7 @@ theorem sum_length_buildAdjStepC_le (ends : E → V × V) (erased : E → Bool)
       simp
   · simp [hb]
 
+omit [Fintype E] [DecidableEq E] in
 theorem sum_length_buildAdjC_le (ends : E → V × V) (erased : E → Bool) (eList : List E) :
     ∑ v : V, ((buildAdjC ends erased eList).val v).length ≤ 2 * eList.length := by
   unfold buildAdjC
@@ -356,6 +364,7 @@ theorem sum_length_buildAdjC_le (ends : E → V × V) (erased : E → Bool) (eLi
     have htail := ih (buildAdjStepC ends erased adj e).val
     omega
 
+omit [Fintype V] [Fintype E] [DecidableEq E] in
 theorem buildAdjStepC_mem_iff (ends : E → V × V) (erased : E → Bool)
     (adj : V → List (E × V)) (e : E) (u : V) (e' : E) (w : V) :
     (e', w) ∈ (buildAdjStepC ends erased adj e).val u ↔
@@ -385,6 +394,7 @@ theorem buildAdjStepC_mem_iff (ends : E → V × V) (erased : E → Bool)
             · exact absurd h2.symm hu2
   · simp [hb]
 
+omit [Fintype V] [DecidableEq E] in
 theorem buildAdjC_adjSpec (ends : E → V × V) (erased : E → Bool)
     {eList : List E} (heList : ∀ e : E, e ∈ eList) :
     AdjSpec ends (univ.filter fun e => erased e = true)
@@ -430,12 +440,14 @@ theorem buildAdjC_adjSpec (ends : E → V × V) (erased : E → Bool)
 
 /-! ### Stage 2: Reversal, BFS invariant, and linear potential -/
 
+omit [DecidableEq V] [Fintype V] in
 theorem revAppendC_val (xs acc : List V) :
     (revAppendC xs acc).val = xs.reverse ++ acc := by
   induction xs generalizing acc with
   | nil => simp [revAppendC]
   | cons x xs ih => simp [revAppendC, ih]
 
+omit [DecidableEq V] [Fintype V] in
 theorem revAppendC_cost (xs acc : List V) :
     (revAppendC xs acc).cost = xs.length := by
   induction xs generalizing acc with
@@ -463,6 +475,7 @@ def RootReach (ends : E → V × V) (O : V → Prop) [DecidablePred O]
   | some r₀, v =>
       ¬ O r₀ ∧ ¬ O v ∧ ∃ a ∈ supp F, relBd ends O a = Pi.single r₀ 1 + Pi.single v 1
 
+omit [Fintype V] [DecidableEq E] in
 theorem RootReach.mono {F F' : Finset E} {r : Option V} {v : V} (hsub : F ⊆ F')
     (h : RootReach ends O F r v) : RootReach ends O F' r v := by
   cases r with
@@ -473,6 +486,7 @@ theorem RootReach.mono {F F' : Finset E} {r : Option V} {v : V} (hsub : F ⊆ F'
     obtain ⟨hr0, hv, a, ha, hrel⟩ := h
     exact ⟨hr0, hv, a, supp_mono hsub ha, hrel⟩
 
+omit [Fintype V] in
 theorem relBd_single_edge {e : E} {u w : V} (hbw : IsEdgeBetween ends e u w) :
     relBd ends O (Pi.single e 1) =
       (if O u then 0 else Pi.single u 1) + (if O w then 0 else Pi.single w 1) := by
@@ -520,6 +534,7 @@ theorem relBd_single_edge {e : E} {u w : V} (hbw : IsEdgeBetween ends e u w) :
   · intro b _ hbe; simp [hbe]
   · intro h; exact absurd (mem_univ e) h
 
+omit [Fintype V] in
 theorem RootReach.step {F : Finset E} {r : Option V} {u w : V} {e : E}
     (hbw : IsEdgeBetween ends e u w) (hnOw : ¬ O w) (hu : RootReach ends O F r u) :
     RootReach ends O (insert e F) r w := by
@@ -581,6 +596,7 @@ structure ScanInv (ends : E → V × V) (O : V → Prop) [DecidablePred O]
     ∀ e w, (e, w) ∈ adj x → seen w = true ∧ root w = root x
   closedScanned : ∀ ew ∈ scanned, seen ew.2 = true ∧ root ew.2 = curRoot
 
+omit [Fintype E] [DecidableEq E] in
 theorem bfsPot_set_seen_push_back (adj : V → List (E × V)) (seen : V → Bool)
     (front back : List V) {w : V} (hw : seen w = false) :
     bfsPot adj (fun x => if x = w then true else seen x) front (w :: back) =
@@ -776,6 +792,7 @@ theorem scanAdjC_spec {ε : Finset E} {adj : V → List (E × V)} (hadj : AdjSpe
     · simp only [Costed.foldlC, hst1]
       simpa [List.reverse_cons, List.append_assoc] using hinv2
 
+omit [Fintype E] [DecidableEq E] in
 theorem bfsPot_pop_head (adj : V → List (E × V)) (seen : V → Bool)
     {u : V} {rest back : List V} (huSeen : seen u = true)
     (huRest : u ∉ rest) (huBack : u ∉ back) :
@@ -794,6 +811,7 @@ theorem bfsPot_pop_head (adj : V → List (E × V)) (seen : V → Bool)
   rw [hdone, Finset.sum_insert huNotMem]
   omega
 
+omit [Fintype E] [DecidableEq E] in
 theorem bfsPot_reverse_back (adj : V → List (E × V)) (seen : V → Bool) (back : List V) :
     bfsPot adj seen [] back = bfsPot adj seen back.reverse [] + back.length := by
   have hdone : (univ.filter fun v => !bfsDone seen [] back v) =
@@ -820,6 +838,7 @@ theorem card_not_bfsDone_pop_head (seen : V → Bool)
     simp [bfsDone, huSeen, huRest, huBack]
   rw [hdone, card_insert_of_notMem huNotMem]
 
+omit [Fintype E] [DecidableEq E] in
 theorem bfsDone_eq_of_scanAdjC {u : V} (l : List (E × V))
     (seen : V → Bool) (front back : List V) (stack : List (E × V × V)) :
     let res := Costed.foldlC (scanAdjStepC u) l (seen, back, stack)
@@ -1408,6 +1427,7 @@ theorem bfsForestC_spec (ends : E → V × V) (O : V → Prop) [DecidablePred O]
 
 /-! ### Stage 3: Reverse-BFS peeling and end-to-end linear-time ML decoder -/
 
+omit [Fintype V] [Fintype E] in
 theorem peelStepC_cost_le (O : V → Prop) [DecidablePred O]
     (st : (V → F2) × (E → F2)) (item : E × V × V) :
     (peelStepC O st item).cost ≤ 4 := by
@@ -1418,6 +1438,7 @@ theorem peelStepC_cost_le (O : V → Prop) [DecidablePred O]
   · simp [h0]
   · by_cases hOu : O u <;> simp [h0, hOu]
 
+omit [Fintype V] in
 theorem peelStepC_val_eq {e : E} {w u : V} (hnOw : ¬ O w) (hbw : IsEdgeBetween ends e u w)
     (σ : V → F2) (A : E → F2) :
     (peelStepC O (σ, A) (e, w, u)).val =
@@ -1460,6 +1481,7 @@ theorem peelStepC_val_eq {e : E} {w u : V} (hnOw : ¬ O w) (hbw : IsEdgeBetween 
         · subst hfe; simp [h1]
         · simp [hfe]
 
+omit [Fintype V] in
 /-- Peeling `stack` in reverse BFS order executes an explicit `Peeling.Run` in
 `≤ 5 * stack.length` operations. -/
 theorem peelStackC_run :
@@ -1519,6 +1541,7 @@ theorem decodeLinearC_spec (ends : E → V × V) (O : V → Prop) [DecidablePred
     obtain ⟨-, hA, hAσ⟩ := (peeling_decoder hF hS hz).2.1 _ _ hrun
     exact ⟨hA, hAσ⟩
 
+omit [Fintype V] in
 /-- **Maximum-likelihood optimality of `decodeLinearC`** (Theorems 1 and 2 of Delfosse–Zémor):
 the computable linear-time BFS-peeling decoder succeeds on at least as many errors in `ε` (up to
 stabilizers `S ≤ ker (relBd ends O)`) as any decoder `D`. -/
@@ -1531,6 +1554,7 @@ theorem decodeLinearC_isML (ends : E → V × V) (O : V → Prop) [DecidablePred
     ErasureML.success (supp ε).toAddSubgroup S.toAddSubgroup (relBd ends O).toAddMonoidHom D ≤
     ErasureML.success (supp ε).toAddSubgroup S.toAddSubgroup (relBd ends O).toAddMonoidHom
       (fun σ => (decodeLinearC ends O vList eList erased σ).val) := by
+  let _ : Fintype V := ⟨vList.toFinset, fun v => List.mem_toFinset.2 (hvAll v)⟩
   obtain ⟨horder, hF, hS', _, _⟩ :=
     bfsForestC_spec ends O hvNodup hvAll heNodup heAll erased
   exact peeling_isML hF hS' hS (fun σ _ => ⟨_, (peelStackC_run horder σ 0).1⟩) D

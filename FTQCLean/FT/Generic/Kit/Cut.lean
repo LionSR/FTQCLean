@@ -332,8 +332,8 @@ theorem nonempty_O (σ : A.Sh) (q : A.P σ) :
     Nonempty (A.O σ) := by
   by_contra h
   rw [not_nonempty_iff] at h
-  have h1 := (A.gate_proj σ q).tp
-  simp [KFam.IsTP, Finset.univ_eq_empty] at h1
+  have h1 : ∑ o : A.O σ, (A.gate σ q o)ᴴ * A.gate σ q o = 1 := (A.gate_proj σ q).tp
+  simp [Finset.univ_eq_empty] at h1
 
 /-! ### The gadget of a location inside the compiled circuit -/
 

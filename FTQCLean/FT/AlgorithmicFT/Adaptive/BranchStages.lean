@@ -47,10 +47,6 @@ and the outcome law of each branch is the affine record model of
 open Finset Matrix
 open ComposableFT (tvDist)
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 section CommitShift
@@ -249,6 +245,7 @@ noncomputable def repair (k : ℕ) (e : Finset ι) (h : Fin N → F2) : G → F2
 
 variable {S}
 
+omit [DecidableEq G] [DecidableEq ι] in
 /-- The frame part of the record of a truncation. (2406.17653 SI Definition *decoding
 strategy*) -/
 theorem π_frame (h : Fin N → F2) {j : ℕ} (hj : j ≤ N) (g : G → F2) :
@@ -261,6 +258,7 @@ theorem π_frame (h : Fin N → F2) {j : ℕ} (hj : j ≤ N) (g : G → F2) :
   simp only [RecordModel.record, mulVec_zero, add_zero, mulVec_add, h0] at hg
   exact ⟨add_left_cancel hg, h0⟩
 
+omit [DecidableEq G] [DecidableEq ι] in
 /-- The outputs of the truncation at stage `j` agree below `j` with those of the circuit on the
 ideal records. (2406.17653 SI Definition *decoding strategy*) -/
 theorem out_ideal_agree (h : Fin N → F2) {j : ℕ} (hj : j ≤ N) (g : G → F2) :
@@ -269,6 +267,7 @@ theorem out_ideal_agree (h : Fin N → F2) {j : ℕ} (hj : j ≤ N) (g : G → F
   have ho := (S.trunc h j hj).out ((S.M h).ref + (S.M h).frame *ᵥ g)
   rwa [mulVec_add, (π_frame h hj g).1, (π_frame h hj g).2] at ho
 
+omit [DecidableEq G] [DecidableEq ι] in
 /-- The frame images of the truncation at stage `j` agree below `j` with those of the circuit.
 (2406.17653 SI, the matrix `Λ`) -/
 theorem frameLogical_agree (h : Fin N → F2) {j : ℕ} (hj : j ≤ N) (g : G → F2) :
@@ -277,20 +276,24 @@ theorem frameLogical_agree (h : Fin N → F2) {j : ℕ} (hj : j ≤ N) (g : G �
   rw [(π_frame h hj g).1] at ho
   simpa only [RecordModel.frameLogical, mulVec_mulVec] using ho
 
+omit [DecidableEq G] [DecidableEq ι] in
 /-- The frame matrix read off the truncations is the frame matrix of the circuit.
 (2406.17653 SI, the matrix `Λ`) -/
 theorem frameMat_eq (h : Fin N → F2) : S.frameMat h = (S.M h).frameLogical := by
+  classical
   ext i c
   have := frameLogical_agree (S := S) h (j := i.val + 1) (by omega) (Pi.single c (1 : F2)) i
     (by omega)
   simpa only [mulVec_single_one, Matrix.col_apply, frameMat, Matrix.of_apply] using this
 
+omit [DecidableEq G] [DecidableEq ι] in
 /-- The ideal outcomes are the ideal outputs of the circuit. (2406.17653 SI Theorem 10) -/
 theorem ideal_eq (h : Fin N → F2) (g : G → F2) :
     S.ideal h g = (S.M h).out *ᵥ ((S.M h).ref + (S.M h).frame *ᵥ g) := by
   funext i
   exact out_ideal_agree h (j := i.val + 1) (by omega) g i (by omega)
 
+omit [DecidableEq G] in
 /-- The partial decoding of stage `j` depends on the frame through the frame image.
 (2406.17653 SI Definition *decoding strategy*) -/
 theorem stagePartial_eq (h : Fin N → F2) (e : Finset ι) (g : G → F2) (j : ℕ) :
@@ -299,6 +302,7 @@ theorem stagePartial_eq (h : Fin N → F2) (e : Finset ι) (g : G → F2) (j : �
   rw [show g = 0 + g from (zero_add g).symm, RecordModel.out_ref_frame_add, zero_add]
   abel
 
+omit [DecidableEq G] in
 /-- A stage that does not fail decodes correctly up to a frame image. (2406.17653 SI Lemma
 *logical_error_weight*) -/
 theorem stagePartial_agree (h : Fin N → F2) (e : Finset ι) (g : G → F2) {j : ℕ} (hj : j ≤ N)
@@ -317,6 +321,7 @@ theorem stagePartial_agree (h : Fin N → F2) (e : Finset ι) (g : G → F2) {j 
     simp only [RecordModel.stageOut, (S.trunc h (j + 1) hj).record, stagePartial]
   rwa [hs] at hc
 
+omit [DecidableEq G] in
 /-- The committed outcomes are causal. (2406.17653 SI Theorem 10, feed-forward) -/
 theorem dec_causal (e : Finset ι) (g : G → F2) : IsCausal fun h => S.dec h e g := by
   intro i h h' hp
@@ -340,12 +345,14 @@ theorem dec_causal (e : Finset ι) (g : G → F2) : IsCausal fun h => S.dec h e 
     simp only [mulVec_zero, add_zero, stagePartial]
     rw [S.causal j h' h (PrefixEq.mono (by omega) hp.symm)]
 
+omit [DecidableEq G] [DecidableEq ι] in
 /-- The ideal outcomes are causal. (2406.17653 SI Theorem 10, feed-forward) -/
 theorem ideal_causal (g : G → F2) : IsCausal fun h => S.ideal h g := by
   intro i h h' hp
   simp only [ideal]
   rw [S.causal (i.val + 1) h h' (PrefixEq.mono (by omega) hp)]
 
+omit [DecidableEq G] in
 /-- The committed outcomes of the frame `g` are those of the zero frame shifted by the frame
 image, below a stage `k` before which no stage fails. (2406.17653 SI, proof of Theorem 10) -/
 theorem dec_shift {k : ℕ} (hk : k ≤ N) (h : Fin N → F2) (e : Finset ι)

@@ -44,10 +44,6 @@ quantum gate sets*, PRL 102 (2009) 110502, arXiv:0811.4262, Corollary 1.
 -/
 
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedFintypeInType false
-set_option linter.unusedDecidableInType false
-
 open Matrix
 
 namespace EastinKnill
@@ -76,6 +72,7 @@ def blockCode (Q : QCode (∀ i, X i)) (β : Type*) [Fintype β] [DecidableEq β
     QCode (∀ i, β → X i) :=
   Submodule.span ℂ {v | ∃ ψ : β → (∀ i, X i) → ℂ, (∀ b, ψ b ∈ Q) ∧ v = blockVec ψ}
 
+omit [Fintype ι] [DecidableEq ι] [(i : ι) → Fintype (X i)] [(i : ι) → DecidableEq (X i)] in
 /-- A product of codewords lies in the block code. -/
 theorem blockVec_mem_blockCode {Q : QCode (∀ i, X i)} {ψ : β → (∀ i, X i) → ℂ}
     (hψ : ∀ b, ψ b ∈ Q) : blockVec ψ ∈ blockCode Q β :=
@@ -88,6 +85,7 @@ private def partsEquiv : (∀ i, β → X i) ≃ (β → ∀ i, X i) where
   left_inv _ := rfl
   right_inv _ := rfl
 
+omit [(i : ι) → DecidableEq (X i)] in
 /-- A double sum over the grouped registers of a product over the blocks factorizes. -/
 private theorem sum_sum_prod_blockConfig (g : β → (∀ i, X i) → (∀ i, X i) → ℂ) :
     ∑ y : ∀ i, β → X i, ∑ y' : ∀ i, β → X i, ∏ b, g b (blockConfig y b) (blockConfig y' b) =
@@ -106,6 +104,7 @@ private theorem sum_sum_prod_blockConfig (g : β → (∀ i, X i) → (∀ i, X 
     _ = ∏ b, ∑ z : ∀ i, X i, ∑ z' : ∀ i, X i, g b z z' :=
         Finset.prod_congr rfl fun b _ ↦ Fintype.sum_prod_type' _
 
+omit [(i : ι) → DecidableEq (X i)] in
 /-- The matrix element of a product operator between product vectors is the product of the
 matrix elements. -/
 theorem star_blockVec_dotProduct_blockOp_mulVec (ψ φ : β → (∀ i, X i) → ℂ)
@@ -125,6 +124,7 @@ theorem star_blockVec_dotProduct_blockOp_mulVec (ψ φ : β → (∀ i, X i) →
   refine Finset.sum_congr rfl fun z _ ↦ Finset.sum_congr rfl fun z' _ ↦ ?_
   ring
 
+omit [DecidableEq ι] [(i : ι) → Fintype (X i)] [DecidableEq β] in
 /-- The product of identities is the identity. -/
 theorem blockOp_one : blockOp (fun _ : β ↦ (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ)) = 1 := by
   ext y y'
@@ -136,9 +136,11 @@ theorem blockOp_one : blockOp (fun _ : β ↦ (1 : Matrix (∀ i, X i) (∀ i, X
     refine Finset.prod_eq_zero (Finset.mem_univ b) (one_apply_ne fun h' ↦ hb ?_)
     exact congrFun h' i
 
+omit [(i : ι) → DecidableEq (X i)] in
 /-- The inner product of product vectors is the product of the inner products. -/
 theorem star_blockVec_dotProduct_blockVec (ψ φ : β → (∀ i, X i) → ℂ) :
     star (blockVec ψ) ⬝ᵥ blockVec φ = ∏ b, star (ψ b) ⬝ᵥ φ b := by
+  classical
   have := star_blockVec_dotProduct_blockOp_mulVec ψ φ (fun _ ↦ 1)
   simpa [blockOp_one] using this
 
@@ -166,6 +168,7 @@ private theorem detect_span {n : Type*} [Fintype n] {S : Set (n → ℂ)} {E : M
     rw [star_smul, smul_dotProduct, smul_dotProduct, h1, smul_eq_mul, smul_eq_mul]
     ring
 
+omit [(i : ι) → DecidableEq (X i)] in
 /-- A product of operators each detectable by `Q` is detectable by the block code: on product
 codewords it acts as the product of the constants. -/
 theorem blockOp_mem_detectable {Q : QCode (∀ i, X i)} {F : β → Matrix (∀ i, X i) (∀ i, X i) ℂ}
@@ -177,6 +180,7 @@ theorem blockOp_mem_detectable {Q : QCode (∀ i, X i)} {F : β → Matrix (∀ 
     ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun b _ ↦ hc b _ (hψ b) _ (hφ b)
 
+omit [(i : ι) → Fintype (X i)] [DecidableEq β] in
 /-- The matrix unit `|a⟩⟨a'|` on the grouped register `i`, as a product over the blocks of the
 matrix units `|a b⟩⟨a' b|` on subsystem `i` of block `b`. -/
 private theorem blockOp_onSite_single_apply (i : ι) (a a' : β → X i)
@@ -290,6 +294,7 @@ private def blockEmbed (b₀ : β) (φ₀ : (∀ i, X i) → ℂ) :
     refine Finset.prod_congr rfl fun b hb ↦ ?_
     rw [Function.update_of_ne (by simpa using hb), Function.update_of_ne (by simpa using hb)]
 
+omit [Fintype ι] [DecidableEq ι] [(i : ι) → Fintype (X i)] [(i : ι) → DecidableEq (X i)] in
 /-- The embedding of `Q` into its block code along a nonzero vector is injective. -/
 private theorem blockEmbed_injective (b₀ : β) {φ₀ : (∀ i, X i) → ℂ} (hφ₀ : φ₀ ≠ 0) :
     Function.Injective (blockEmbed (X := X) b₀ φ₀) := by
@@ -312,8 +317,10 @@ private theorem blockEmbed_injective (b₀ : β) {φ₀ : (∀ i, X i) → ℂ} 
   have hne : ∏ _b ∈ ({b₀}ᶜ : Finset β), φ₀ z ≠ 0 := Finset.prod_ne_zero_iff.mpr fun _ _ ↦ hz
   exact mul_right_cancel₀ hne hy
 
+omit [Fintype ι] [DecidableEq ι] [(i : ι) → Fintype (X i)] [(i : ι) → DecidableEq (X i)] in
 /-- With at least one block, the block code is at least as large as the code. -/
-theorem finrank_le_finrank_blockCode [Nonempty β] (Q : QCode (∀ i, X i)) :
+theorem finrank_le_finrank_blockCode [Finite ι] [∀ i, Finite (X i)] [Nonempty β]
+    (Q : QCode (∀ i, X i)) :
     Module.finrank ℂ Q ≤ Module.finrank ℂ (blockCode Q β) := by
   obtain ⟨b₀⟩ := ‹Nonempty β›
   by_cases hQ : Q = ⊥

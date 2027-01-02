@@ -162,17 +162,20 @@ theorem foldl_columnwise_col (v : Symp (Fin n × B ⊕ A) F2) (b : B) :
   funext u i
   simp [errStep]
 
-set_option linter.unusedFintypeInType false in
-theorem foldl_columnwise_other (v : Symp (Fin n × B ⊕ A) F2) {b c : B} (hbc : c ≠ b) :
+omit [Fintype B] [Fintype A] in
+theorem foldl_columnwise_other [Finite B] [Finite A] (v : Symp (Fin n × B ⊕ A) F2) {b c : B}
+    (hbc : c ≠ b) :
     Symp.comap (colQ n A b) (((List.finRange ws.length).map (c, ·)).foldl
       (errStep (colOp A ws) 0) v) = Symp.comap (colQ n A b) v := by
+  have := Fintype.ofFinite B
+  have := Fintype.ofFinite A
   refine comap_foldl_errStep_of_disjoint _ _ _ (fun x hx j hj => ?_) (fun _ _ => by simp) v
   obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
   exact hbc (inl_mem_support_colOp hj).symm
 
-set_option linter.unusedFintypeInType false in
-theorem foldl_flatMap_columnwise (v : Symp (Fin n × B ⊕ A) F2) (b : B) (cs : List B)
-    (hcs : cs.Nodup) :
+omit [Fintype B] [Fintype A] in
+theorem foldl_flatMap_columnwise [Finite B] [Finite A] (v : Symp (Fin n × B ⊕ A) F2) (b : B)
+    (cs : List B) (hcs : cs.Nodup) :
     Symp.comap (colQ n A b) ((cs.flatMap fun c => (List.finRange ws.length).map (c, ·)).foldl
       (errStep (colOp A ws) 0) v) =
       if b ∈ cs then colFold ws (Symp.comap (colQ n A b) v) else Symp.comap (colQ n A b) v := by

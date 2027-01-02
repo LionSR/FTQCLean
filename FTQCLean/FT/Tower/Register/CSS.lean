@@ -73,9 +73,6 @@ Computer in a Classical World*, Theorem 10.4, Sections 5.1, 6.4 and 13.1.
 
 open Finset PauliFrame
 
-set_option linter.unusedDecidableInType false
-set_option linter.unusedSectionVars false
-
 namespace FTQCLean.Tower
 
 namespace CSS

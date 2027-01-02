@@ -38,15 +38,11 @@ coefficients of the detector of the virtual sector.
 
 open Matrix Pauli Finset
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
-
 namespace AFT
 
 namespace LOp
 
-variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι] [Fintype Lbl] [DecidableEq Lbl]
+variable {ι Mech Lbl : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Without gates, the carried operator gains the symplectic vectors of the measured operators of
 the labels of the parity. -/
@@ -76,7 +72,7 @@ end LOp
 namespace JointCircuit
 
 variable {B : ℕ} {ι κ Lg : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-  [Fintype Lg] [DecidableEq Lg] (C : JointCircuit B ι κ Lg)
+  (C : JointCircuit B ι κ Lg)
 
 /-! ### Products of checks -/
 
@@ -94,22 +90,26 @@ evenly. -/
 def IsCSS : Prop :=
   ∀ j j', ∑ q, C.H j q * C.H j' (C.σ q) = 0
 
+omit [DecidableEq κ] in
 /-- Products of checks are additive in the exponent matrix. (2406.17653 SI §B) -/
 theorem checkSymp_add (K K' : Matrix (Fin B × Bool) κ F2) :
     C.checkSymp (K + K') = C.checkSymp K + C.checkSymp K' := by
   rw [checkSymp, checkSymp, checkSymp, Symp.mk_add]
   congr 1 <;> funext p <;> simp [Matrix.add_mul]
 
+omit [DecidableEq κ] in
 /-- The empty product of checks has zero symplectic vector. (2406.17653 SI §B) -/
 theorem checkSymp_zero : C.checkSymp 0 = 0 := by
   rw [checkSymp, ← Symp.mk_zero]
   congr 1 <;> funext p <;> simp
 
+omit [DecidableEq κ] in
 /-- The empty product of checks is the identity. (2406.17653 SI §B) -/
 theorem checkOp_zero : C.checkOp 0 = 1 := by
   rw [checkOp, checkSymp_zero]
   rfl
 
+omit [DecidableEq κ] in
 /-- Under the fold-CSS condition, an `X` combination and a `Z` combination of checks are
 orthogonal. (2406.17653 SI §B) -/
 theorem sum_mul_sum_eq_zero (hC : C.IsCSS) (a a' : κ → F2) :
@@ -124,6 +124,7 @@ theorem sum_mul_sum_eq_zero (hC : C.IsCSS) (a a' : κ → F2) :
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun q _ => by ring
     _ = 0 := by rw [hC j j', mul_zero]
 
+omit [DecidableEq κ] in
 /-- Under the fold-CSS condition, `z` and `x` parts of two check products are orthogonal.
 (2406.17653 SI §B) -/
 theorem z_dotProduct_x (hC : C.IsCSS) (K K' : Matrix (Fin B × Bool) κ F2) :
@@ -132,6 +133,7 @@ theorem z_dotProduct_x (hC : C.IsCSS) (K K' : Matrix (Fin B × Bool) κ F2) :
     Matrix.mul_apply]
   exact Finset.sum_eq_zero fun b _ => C.sum_mul_sum_eq_zero hC _ _
 
+omit [DecidableEq κ] in
 /-- **Products of checks form a group**: for a fold-symmetric CSS code, the product of the checks
 with coefficients `K` and `K'` is the product with coefficients `K + K'`, phases included. -/
 theorem checkOp_mul (hC : C.IsCSS) (K K' : Matrix (Fin B × Bool) κ F2) :
@@ -142,6 +144,7 @@ theorem checkOp_mul (hC : C.IsCSS) (K K' : Matrix (Fin B × Bool) κ F2) :
   · simp only [checkOp, GenPauli.mul_phase, GenPauli.ofSymp_phase, GenPauli.ofSymp_z,
       GenPauli.ofSymp_x, C.z_dotProduct_x hC, map_zero, add_zero]
 
+omit [DecidableEq κ] in
 /-- **Products of checks commute**. -/
 theorem commute_checkOp (hC : C.IsCSS) (K K' : Matrix (Fin B × Bool) κ F2) :
     Commute (C.checkOp K) (C.checkOp K') := by
@@ -156,6 +159,7 @@ def unfoldSymp (u : Symp (Fin B × ι) F2) : Matrix (Fin B × Bool) ι F2 :=
   Matrix.of fun v q =>
     if v.2 then u (Sum.inr ((v.1, C.σ q) : Fin B × ι)) else u (Sum.inl ((v.1, q) : Fin B × ι))
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Fold coordinates invert the unfolding. (2406.17653 SI §B) -/
 theorem foldSymp_unfoldSymp (u : Symp (Fin B × ι) F2) : foldSymp C.σ (C.unfoldSymp u) = u := by
   funext i
@@ -163,6 +167,7 @@ theorem foldSymp_unfoldSymp (u : Symp (Fin B × ι) F2) : foldSymp C.σ (C.unfol
   · rfl
   · simp [foldSymp, blockSymp, unfoldSymp, C.hσ]
 
+omit [DecidableEq κ] in
 /-- **The symplectic pairing of an error with a product of checks**: the error with fold
 coordinates `W` anticommutes with `checkOp K` according to `tr (K H Wᵀ)`. -/
 theorem form_foldSymp_checkSymp (W : Matrix (Fin B × Bool) ι F2)
@@ -179,6 +184,7 @@ theorem form_foldSymp_checkSymp (W : Matrix (Fin B × Bool) ι F2)
   · exact Equiv.sum_comp C.σ (fun q => (∑ j, K (b, true) j * C.H j q) * W (b, true) q)
   · exact Finset.sum_congr rfl fun q _ => mul_comm _ _
 
+omit [DecidableEq ι] in
 /-- Cyclic rearrangement of the trace pairing of fold coordinates. (2406.17653 SI §B) -/
 theorem trace_mul_transpose_mul (A : Matrix (Fin B × Bool) (Fin B × Bool) F2)
     (W : Matrix (Fin B × Bool) ι F2) (Y : Matrix (Fin B × Bool) ι F2) :
@@ -186,6 +192,7 @@ theorem trace_mul_transpose_mul (A : Matrix (Fin B × Bool) (Fin B × Bool) F2)
   rw [transpose_mul, ← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
     Matrix.mul_assoc]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Two vectors with the same pairing against all fold-coordinate errors are equal. (2406.17653
 SI §B) -/
 theorem eq_of_form_foldSymp {s t : Symp (Fin B × ι) F2}
@@ -195,6 +202,7 @@ theorem eq_of_form_foldSymp {s t : Symp (Fin B × ι) F2}
     rw [← C.foldSymp_unfoldSymp u, Symp.form_comm, map_sub, h, sub_self]
   exact sub_eq_zero.1 h0
 
+omit [DecidableEq κ] in
 /-- **The carried-check lemma** (Zhou et al., arXiv:2406.17653v2, SI Section *Algorithmic fault
 tolerance*, detectors of the transversal circuit): if a layer maps the products of checks to
 products of checks (`hstab`) and acts on the fold coordinates by an involution, it maps the
@@ -242,6 +250,7 @@ theorem xCheck_eq (b : Fin B) (j : κ) : C.xCheck b j = C.checkOp (unitK (b, tru
   · funext p; simp [xCheck, checkOp, checkSymp, unitK_mul_apply]
   · rfl
 
+omit [DecidableEq κ] in
 /-- A measured check of a round is a check product. (2406.17653 SI §B) -/
 theorem eq_checkOp_of_mem {P : Pauli (Fin B × ι)} (hP : P ∈ Set.range C.checkOp)
     {K : Matrix (Fin B × Bool) κ F2} (h : P.toSymp = C.checkSymp K) : P = C.checkOp K := by
@@ -274,6 +283,7 @@ def CrZ (c : C.Lbl → F2) (n : ℕ) : Matrix (Fin B × Bool) κ F2 :=
 def CrX (c : C.Lbl → F2) (n : ℕ) : Matrix (Fin B × Bool) κ F2 :=
   Matrix.of fun v j => if v.2 then C.Cr c n v j else 0
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The round contributions of the `Z` and `X` checks sum to the round contribution. (2406.17653
 SI §B) -/
 theorem CrZ_add_CrX (c : C.Lbl → F2) (n : ℕ) : C.CrZ c n + C.CrX c n = C.Cr c n := by
@@ -281,6 +291,7 @@ theorem CrZ_add_CrX (c : C.Lbl → F2) (n : ℕ) : C.CrZ c n + C.CrX c n = C.Cr 
   simp only [CrZ, CrX, Matrix.add_apply, Matrix.of_apply]
   split_ifs <;> simp
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- A fault slot does not change the carried check product. (2406.17653 SI §B) -/
 theorem fwd_slot (c : C.Lbl → F2) (n : ℕ) (R : Pauli (Fin B × ι)) :
     LOp.FwdOK c (C.slot n) R ∧ LOp.fwdR c (C.slot n) R = R := by
@@ -292,11 +303,13 @@ theorem fwd_slot (c : C.Lbl → F2) (n : ℕ) (R : Pauli (Fin B × ι)) :
     · rcases List.mem_append.1 h with h | h <;> (obtain ⟨a, -, ha⟩ := LOp.mem_faults h; cases ha)
   · exact ⟨trivial, rfl⟩
 
+omit [DecidableEq κ] in
 /-- A `Z`-check round multiplies the carried check product by the measured `Z` checks.
 (2406.17653 SI §B) -/
 theorem fwd_zRound (hC : C.IsCSS) (c : C.Lbl → F2) (n : ℕ) (K : Matrix (Fin B × Bool) κ F2) :
     LOp.FwdOK c (C.zRound n) (C.checkOp K) ∧
       LOp.fwdR c (C.zRound n) (C.checkOp K) = C.checkOp (K + C.CrZ c n) := by
+  classical
   unfold zRound
   split_ifs with h
   · have hinv := LOp.fwd_of_inv (Mech := C.Mech) c (Set.range C.checkOp)
@@ -321,11 +334,13 @@ theorem fwd_zRound (hC : C.IsCSS) (c : C.Lbl → F2) (n : ℕ) (K : Matrix (Fin 
     rw [this, add_zero]
     rfl
 
+omit [DecidableEq κ] in
 /-- An `X`-check round multiplies the carried check product by the measured `X` checks.
 (2406.17653 SI §B) -/
 theorem fwd_xRound (hC : C.IsCSS) (c : C.Lbl → F2) (n : ℕ) (K : Matrix (Fin B × Bool) κ F2) :
     LOp.FwdOK c (C.xRound n) (C.checkOp K) ∧
       LOp.fwdR c (C.xRound n) (C.checkOp K) = C.checkOp (K + C.CrX c n) := by
+  classical
   unfold xRound
   split_ifs with h
   · have hinv := LOp.fwd_of_inv (Mech := C.Mech) c (Set.range C.checkOp)
@@ -350,6 +365,7 @@ theorem fwd_xRound (hC : C.IsCSS) (c : C.Lbl → F2) (n : ℕ) (K : Matrix (Fin 
     rw [this, add_zero]
     rfl
 
+omit [DecidableEq κ] in
 /-- A gate layer carries a check product to the check product of the transposed layer.
 (2406.17653 SI §B) -/
 theorem fwd_layerOps (hinv : ∀ n, C.lay n * C.lay n = 1)
@@ -366,6 +382,7 @@ theorem fwd_layerOps (hinv : ∀ n, C.lay n * C.lay n = 1)
     rw [show C.sector.lay n = 1 from dite_eq_right h, transpose_one, Matrix.one_mul]
     rfl
 
+omit [DecidableEq κ] in
 /-- One stage carries the check product of `K` to that of the next exponent matrix. (2406.17653
 SI §B) -/
 theorem fwd_stage (hC : C.IsCSS) (hinv : ∀ n, C.lay n * C.lay n = 1)
@@ -388,6 +405,7 @@ def Kseq (c : C.Lbl → F2) (K : Matrix (Fin B × Bool) κ F2) : ℕ → Matrix 
   | 0 => K
   | n + 1 => (C.sector.lay n)ᵀ * (Kseq c K n + C.Cr c n)
 
+omit [DecidableEq κ] in
 /-- The stages carry the check product along the exponent sequence `Kseq`. (2406.17653 SI §B) -/
 theorem fwd_stages (hC : C.IsCSS) (hinv : ∀ n, C.lay n * C.lay n = 1)
     (hstab : ∀ n K, ∃ K', CliffordCircuit.apply (C.gates n) (C.checkOp K) = C.checkOp K')
@@ -403,6 +421,7 @@ theorem fwd_stages (hC : C.IsCSS) (hinv : ∀ n, C.lay n * C.lay n = 1)
 
 /-! ### Preparation and final measurements -/
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Preparation of a `Z`-type operator from the zero state. (2406.17653 SI §B) -/
 theorem fwdR_prep_ofZ (c : C.Lbl → F2) (w : Fin B × ι → F2) :
     LOp.fwdR c C.prep (GenPauli.ofZ w) =
@@ -419,12 +438,14 @@ coefficients `K` on the virtual blocks outside the frame. -/
 def startW (K : Matrix (Fin B × Bool) κ F2) : Fin B × ι → F2 :=
   fun p => if C.plusBlk p.1 then (K * C.H) (p.1, true) (C.σ p.2) else (K * C.H) (p.1, false) p.2
 
+omit [DecidableEq κ] in
 /-- An exponent matrix supported on rows killed by the checks multiplies to zero. (2406.17653 SI
 §B) -/
 theorem mul_H_eq_zero_of_row {K : Matrix (Fin B × Bool) κ F2} {v : Fin B × Bool}
     (h : ∀ j, K v j = 0) (q : ι) : (K * C.H) v q = 0 := by
   simp [Matrix.mul_apply, h]
 
+omit [DecidableEq κ] in
 /-- Preparation produces the starting check product of a detector. (2406.17653 SI §B) -/
 theorem fwdR_prep_startW (c : C.Lbl → F2) (K : Matrix (Fin B × Bool) κ F2)
     (hK : ∀ v j, C.sector.frameBlk v = true → K v j = 0) :
@@ -449,6 +470,7 @@ def finalSet : Set (Pauli (Fin B × ι)) :=
   {P | P.phase = 0 ∧ (∀ p, C.xMeasBlk p.1 = true → P.z p = 0) ∧
     (∀ p, C.xMeasBlk p.1 = false → P.x p = 0)}
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- Accumulated operators of the final transversal measurement. (2406.17653 SI §B) -/
 theorem acc_final (c : C.Lbl → F2) :
     LOp.xacc c C.final = (fun p => if C.xMeasBlk p.1 then c (Sum.inr p) else 0) ∧
@@ -459,6 +481,7 @@ theorem acc_final (c : C.Lbl → F2) :
     rw [Finset.sum_eq_single p (fun b _ hb => by split_ifs <;> simp [Ne.symm hb])
       (by simp)] <;> simp [hp]
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The final measurements carry an operator in the final invariant set to a stabilizer.
 (2406.17653 SI §B) -/
 theorem fwd_final (c : C.Lbl → F2) (R : Pauli (Fin B × ι)) (hR : R ∈ C.finalSet) :
@@ -497,10 +520,12 @@ theorem fwd_final (c : C.Lbl → F2) (R : Pauli (Fin B × ι)) (hR : R ∈ C.fin
 
 /-! ### The parities of the detectors -/
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The restriction map on a check label. (2406.17653 SI §B) -/
 theorem rho_inl (u : C.Lbl → F2) (m : Fin (C.T + 1) × (Fin B × Bool) × κ) :
     C.rho u (Sum.inl m) = u (Sum.inl m) := rfl
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The restriction map on a final-measurement label. (2406.17653 SI §B) -/
 theorem rho_inr (u : C.Lbl → F2) (b : Fin B) (t : Bool) (q : ι) :
     C.rho u (Sum.inr ((b, t), q)) =
@@ -510,6 +535,7 @@ theorem rho_inr (u : C.Lbl → F2) (b : Fin B) (t : Bool) (q : ι) :
 def cd (d : C.JDet) (ℓ : C.Lbl) : F2 :=
   C.detLinJ (Pi.single ℓ 1) d
 
+omit [Fintype κ] in
 /-- Coefficients of a detector on check labels. (2406.17653 SI §B) -/
 theorem cd_inl (d : C.JDet) (m : Fin (C.T + 1) × (Fin B × Bool) × κ) :
     C.cd d (Sum.inl m) = C.sector.detFun (Pi.single (Sum.inl m) 1) d := by
@@ -521,6 +547,7 @@ theorem cd_inl (d : C.JDet) (m : Fin (C.T + 1) × (Fin B × Bool) × κ) :
   · rw [rho_inr]
     cases t <;> simp
 
+omit [Fintype κ] in
 /-- Coefficients of a detector on final-measurement labels. (2406.17653 SI §B) -/
 theorem cd_inr (d : C.JDet) (p : Fin B × ι) :
     C.cd d (Sum.inr p) =
@@ -548,6 +575,7 @@ theorem cd_inr (d : C.JDet) (p : Fin B × ι) :
 def E (d : C.JDet) : Matrix (Fin B × Bool) κ F2 :=
   Matrix.of fun v j => if C.sector.active d.1 d.2.1 ∧ v = d.2.1 ∧ j = d.2.2 then 1 else 0
 
+omit [Fintype κ] in
 /-- Entries of the transposed layer times the round exponent matrix. (2406.17653 SI §B) -/
 theorem transpose_mul_E_apply (A : Matrix (Fin B × Bool) (Fin B × Bool) F2) (d : C.JDet)
     (v' : Fin B × Bool) (j' : κ) :
@@ -579,6 +607,7 @@ theorem E_mul_H_apply (d : C.JDet) (v : Fin B × Bool) (q : ι) :
     · exact absurd ⟨h'.1, h'.2.1⟩ h
     · rfl
 
+omit [Fintype κ] in
 /-- The round contribution of a detector's coefficients is its round exponent matrix.
 (2406.17653 SI §B) -/
 theorem Cr_cd (d : C.JDet) (n : ℕ) (hn : n < C.T + 1) :
@@ -605,10 +634,12 @@ theorem Cr_cd (d : C.JDet) (n : ℕ) (hn : n < C.T + 1) :
     · have h3 : ¬ (t ≠ 0 ∧ n = t - 1 ∧ j' = j) := fun h => h2 ⟨h.1, h.2.1⟩
       simp [h1, h2, h3]
 
+omit [Fintype κ] in
 /-- The round exponent matrix is its own negative over `F₂`. (2406.17653 SI §B) -/
 theorem E_add_self (d : C.JDet) : C.E d + C.E d = 0 := by
   ext i j; exact CharTwo.add_self_eq_zero (C.E d i j)
 
+omit [Fintype κ] [DecidableEq κ] in
 /-- The virtual layer matrices of the sector square to the identity. (2406.17653 SI §B) -/
 theorem sector_lay_mul_self (hinv : ∀ n, C.lay n * C.lay n = 1) (n : ℕ) :
     (C.sector.lay n)ᵀ * (C.sector.lay n)ᵀ = 1 := by
@@ -618,6 +649,7 @@ theorem sector_lay_mul_self (hinv : ∀ n, C.lay n * C.lay n = 1) (n : ℕ) :
   · rw [show C.sector.lay n = C.lay ⟨n, h⟩ from dite_eq_left h, hinv]
   · rw [show C.sector.lay n = 1 from dite_eq_right h, Matrix.one_mul]
 
+omit [Fintype κ] in
 /-- **The check coefficients carried by a detector**: the unit matrix of the detector at its own
 time, zero at every other time. -/
 theorem Kseq_cd (hinv : ∀ n, C.lay n * C.lay n = 1) (d : C.JDet) :
@@ -648,6 +680,7 @@ theorem Kseq_cd (hinv : ∀ n, C.lay n * C.lay n = 1) (d : C.JDet) :
 
 /-! ### The carried stabilizers of the detectors -/
 
+omit [Fintype κ] in
 /-- A detector's starting coefficients lie on frame-free blocks. (2406.17653 SI §B) -/
 theorem start_frame (d : C.JDet) (v : Fin B × Bool) (j : κ) (hv : C.sector.frameBlk v = true) :
     (if d.1.val = 0 then C.E d else 0) v j = 0 := by
