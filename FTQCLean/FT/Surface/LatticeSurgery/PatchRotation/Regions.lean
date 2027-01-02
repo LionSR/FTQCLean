@@ -802,7 +802,6 @@ macro "region_iff" : tactic => `(tactic| (
     (try casesm* _ ∨ _) <;> repeat' apply And.intro
     all_goals first | omega | pick_disj))
 
-set_option maxHeartbeats 2000000 in
 -- `omega` over the case split of the cut regions
 theorem data1_eq (hL : 2 ≤ L) : data1 L = D1 L := by
   funext x y
@@ -939,15 +938,12 @@ macro "diag_tac" : tactic => `(tactic| (
 
 theorem patchDRot_diag : DiagClosed (patchDRot L) := by diag_tac
 
-set_option maxHeartbeats 1000000 in
 -- case analysis over the boxes of the region and the sites of the strings
 theorem D1_diag (hL : 2 ≤ L) : DiagClosed (D1 L) := by diag_tac
 
-set_option maxHeartbeats 1000000 in
 -- case analysis over the boxes of the region and the sites of the strings
 theorem D2_diag (hL : 2 ≤ L) : DiagClosed (D2 L) := by diag_tac
 
-set_option maxHeartbeats 1000000 in
 -- case analysis over the boxes of the region and the sites of the strings
 theorem D3_diag (hL : 2 ≤ L) : DiagClosed (D3 L) := by diag_tac
 

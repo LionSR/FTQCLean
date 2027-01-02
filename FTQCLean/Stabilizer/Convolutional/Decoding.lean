@@ -797,7 +797,6 @@ theorem supportedIn_gen (j : Fin 2) : SupportedIn (gen j) 0 2 := by
   rcases u with i | i <;> fin_cases j <;> fin_cases i <;>
     exact polySupportedIn_of_mem (by simp [gen])
 
-set_option maxRecDepth 100000 in
 theorem eq_zero_of_isLogical_of_qwt_le_two {v : Symp (Fin 3) F2[ℤ]} (hlog : code.IsLogical v)
     (hw : qwt v ≤ 2) : v = 0 := by
   refine code.eq_zero_of_isLogical_of_qwt_le_two supportedIn_gen (fun e he he0 => ?_)

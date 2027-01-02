@@ -389,7 +389,6 @@ theorem card_checks_le_card_qb (κ' ι' : Type) [Fintype κ'] [Fintype ι'] :
   omega
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **Locations per logical gate are polylogarithmic, with space overhead `η / R`**
 (Gottesman `arXiv:1310.2984v3`, Theorem 1, second paragraph, and Sections 6–8, eqs. (34) and
 (39); the code family in the single-shot form of Fawzi–Grospellier–Leverrier

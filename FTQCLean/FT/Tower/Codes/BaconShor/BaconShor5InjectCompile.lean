@@ -45,7 +45,6 @@ open Finset Matrix
 
 open scoped ComplexOrder
 
-set_option synthInstance.maxSize 1024
 
 namespace BS5Inj
 

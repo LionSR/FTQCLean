@@ -391,7 +391,6 @@ theorem expand_O_of_S {c : Conc V} (hR : Rel E w c) {B : Finset V} (hBΩ : B ∈
         have := mem_range.mp (mem_filter.mp ht).1; omega)))
   · exact Or.inl
 
-set_option linter.longDeclaration false in
 /-- The tree after expanding a blossom. -/
 theorem expand_tree {c : Conc V} (hR : Rel E w c) {rk : Finset V → ℕ} (hT : TreeOK E w c rk)
     {B : Finset V} (hBΩ : B ∈ c.Ω) (hI : B ∈ c.I) {m : ℕ} {π : ℕ → ℕ} {ps pt : ℕ → V}
@@ -600,7 +599,6 @@ theorem expand_slack (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR : Rel E w c) (hO :
     exact hR.top_eq hBS (wf.C_subset hBΩ (hπ t (by
       have := mem_range.mp (mem_filter.mp ht).1; omega)) hmem')
 
-set_option linter.longDeclaration false in
 /-- Expanding a blossom along an even path of its cycle that satisfies the conditions of the step
 `Edmonds.Blossom.Step.expand`. -/
 theorem expand_assemble (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {c : Conc V}

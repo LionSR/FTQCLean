@@ -55,7 +55,6 @@ noncomputable def secondCircuit :=
   (rectRound _ _).growth (b f) (G₂ (Nat.le_succ (k + 1)))
     (lines f).model.decX₂ (lines f).model.decZ₂
 
-set_option maxHeartbeats 800000 in
 -- Conversion identifies the dependent rectangular code and decoder types at this stage.
 theorem first_eq : Represents (firstCircuit f) (lines f).left := by
   have h := (rectRound _ _).growth_eq (a f) (G₁ (Nat.le_succ (k + 1)))
@@ -68,7 +67,6 @@ theorem first_eq : Represents (firstCircuit f) (lines f).left := by
   rw [x, z]
   exact h
 
-set_option maxHeartbeats 800000 in
 -- Conversion identifies the dependent rectangular code and decoder types at this stage.
 theorem second_eq : Represents (secondCircuit f) (lines f).right := by
   have h := (rectRound _ _).growth_eq (b f) (G₂ (Nat.le_succ (k + 1)))

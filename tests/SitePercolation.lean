@@ -216,13 +216,12 @@ example {ιF ρXF ρZF : ℕ → Type*}
     (hrc : 3 ≤ (r - 1) * c)
     (hdX : ∀ m, (C m).XDistGE (d m)) (hdZ : ∀ m, (C m).ZDistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.limsup (fun m => ((C m).toStabCode.numLogical : ℝ) / (Fintype.card (ιF m) : ℝ))
         Filter.atTop ≤
       1 - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) :=
   CSSCode.limsup_rate_le_one_sub_two_div_pred_of_superlog C hn HX hX HZ hZ d
-    hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hsuper hd_top
+    hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hsuper
 
 example {ιF ρXF ρZF : ℕ → Type*}
     [∀ m, Fintype (ιF m)] [∀ m, Fintype (ρXF m)] [∀ m, Fintype (ρZF m)]
@@ -308,8 +307,7 @@ example {ιF ρXF ρZF : ℕ → Type*}
     {p : ℝ} (hp0 : 0 ≤ p) (hp34 : p ≤ 3 / 4)
     (hr : kpPauliRate ((r - 1) * c) (2 * p / 3) < 1)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ e : Symp (ιF m) F2 with
           e + ((C m).sympMLDecoder (HX m) (HZ m) (depolWeight p))
@@ -320,7 +318,7 @@ example {ιF ρXF ρZF : ℕ → Type*}
     hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hp0 hp34 hr
     (fun m => (C m).sympMLDecoder (HX m) (HZ m) (depolWeight p))
     (fun m => (C m).isSympML_sympMLDecoder (HX m) (HZ m) (depolWeight p))
-    hsuper hd_top
+    hsuper
 
 /-! ### Dumer–Kovalev–Pryadko sharp mixed erasure + Pauli threshold -/
 
@@ -370,12 +368,11 @@ example {ιF ρXF ρZF : ℕ → Type*}
     (hrowZ : ∀ m k, hammingNorm ((HZ m).row k) ≤ r)
     (hcolZ : ∀ m i, hammingNorm ((HZ m).col i) ≤ c)
     (hrc : 3 ≤ (r - 1) * c)
-    (hdX : ∀ m, (C m).XDistGE (d m)) (hdZ : ∀ m, (C m).ZDistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hdX : ∀ m, (C m).XDistGE (d m)) (hdZ : ∀ m, (C m).ZDistGE (d m))
     {pE p : ℝ} (hpE0 : 0 ≤ pE) (hpE1 : pE ≤ 1) (hp0 : 0 ≤ p) (hp34 : p ≤ 3 / 4)
     (hr : dkpRate ((r - 1) * c) pE (2 * p / 3) < 1)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ q : Finset (ιF m) × Symp (ιF m) F2 with
           q.2 + Symp.mk ((decX m).decode q.1 (HZ m *ᵥ Symp.x q.2))
@@ -383,7 +380,7 @@ example {ιF ρXF ρZF : ℕ → Type*}
           faultWeight (fun _ => pE) q.1 * depolWeight p q.2)
       Filter.atTop (nhds 0) :=
   CSSCode.tendsto_erasureDepolFail_zero_of_superlog_dkp C hn HX hX HZ hZ decX hdecX decZ hdecZ d
-    hrowX hcolX hrowZ hcolZ hrc hdX hdZ hd1 hpE0 hpE1 hp0 hp34 hr hsuper hd_top
+    hrowX hcolX hrowZ hcolZ hrc hdX hdZ hpE0 hpE1 hp0 hp34 hr hsuper
 
 /-! ### General (non-CSS) stabilizer Kovalev–Pryadko Theorems 1, 2, and `K4` -/
 
@@ -403,12 +400,11 @@ example {ιF ρF : ℕ → Type*}
     (hrc : 3 ≤ (r - 1) * c)
     (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.limsup (fun m => ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) Filter.atTop ≤
       1 - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) :=
   StabCode.limsup_rate_le_one_sub_two_div_pred_of_superlog S hn G hG d hrow hcol hrc hd hd1
-    hsuper hd_top
+    hsuper
 
 example {ιF ρF : ℕ → Type*}
     [∀ m, Fintype (ιF m)] [∀ m, DecidableEq (ιF m)] [∀ m, Fintype (ρF m)]
@@ -422,8 +418,7 @@ example {ιF ρF : ℕ → Type*}
     (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
     {p : ℝ} (hp0 : 0 ≤ p) (hp2 : p ≤ 1 / 2) (hr : kpPauliRate ((r - 1) * c) p < 1)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ e : Symp (ιF m) F2 with
           e + ((S m).mlSynDecoder (G m) (depolWeight p)) (StabCode.stabSyn (G m) e) ∉ (S m).hat,
@@ -432,7 +427,7 @@ example {ιF ρF : ℕ → Type*}
   StabCode.tendsto_depolMLFail_zero_of_superlog_kp S hn G hG d hrow hcol hrc hd hd1 hp0 hp2 hr
     (fun m => (S m).mlSynDecoder (G m) (depolWeight p))
     (fun m => (S m).isMLSyn_mlSynDecoder (G m) (depolWeight p))
-    hsuper hd_top
+    hsuper
 
 /-! ### General (non-CSS) stabilizer Gottesman Thm 3, residual U12, and mixed DKP -/
 
@@ -475,12 +470,11 @@ example {ιF ρF : ℕ → Type*}
     (hrow : ∀ m (k : ρF m), Symp.weight (G m k) ≤ r)
     (hcol : ∀ m (i : ιF m), (univ.filter fun k : ρF m => i ∈ Symp.support (G m k)).card ≤ c)
     (hrc : 3 ≤ (r - 1) * c)
-    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hd : ∀ m, (S m).DistGE (d m))
     {pE p : ℝ} (hpE0 : 0 ≤ pE) (hpE1 : pE ≤ 1) (hp0 : 0 ≤ p) (hp2 : p ≤ 1 / 2)
     (hr : dkpRate ((r - 1) * c) pE p < 1)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ q : Finset (ιF m) × Symp (ιF m) F2 with
           q.2 + ((S m).mlErasureSynDecoder (G m)
@@ -488,13 +482,13 @@ example {ιF ρF : ℕ → Type*}
             q.1 (StabCode.stabSyn (G m) q.2) ∉ (S m).hat,
           faultWeight (fun _ => pE) q.1 * depolWeight p q.2)
       Filter.atTop (nhds 0) :=
-  StabCode.tendsto_erasureDepolMLFail_zero_of_superlog_dkp S hn G hG d hrow hcol hrc hd hd1
+  StabCode.tendsto_erasureDepolMLFail_zero_of_superlog_dkp S hn G hG d hrow hcol hrc hd
     hpE0 hpE1 hp0 hp2 hr
     (fun m => (S m).mlErasureSynDecoder (G m)
       (fun E e => faultWeight (fun _ => pE) E * depolWeight p e))
     (fun m => (S m).isErasureMLSyn_mlErasureSynDecoder (G m)
       (fun E e => faultWeight (fun _ => pE) E * depolWeight p e))
-    hsuper hd_top
+    hsuper
 
 /-! ### Sharp Kovalev–Pryadko K6 & Dumer–Kovalev–Pryadko spacetime thresholds -/
 
@@ -509,7 +503,7 @@ example {QF CF OF : ℕ → Type*}
     (hn : ∀ m, 2 ≤ Fintype.card (QF m)) {r c k : ℕ} (d : ℕ → ℕ) (hr1 : 1 ≤ r)
     (hrow : ∀ m j, hammingNorm ((P m).H.row j) ≤ r)
     (hcol : ∀ m q, hammingNorm ((P m).H.col q) ≤ c)
-    (hd : ∀ m, (P m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hd : ∀ m, (P m).DistGE (d m))
     {C_B : ℝ}
     (hvol : ∀ m, (Fintype.card (ConstantOverheadCircuit.Bit (QF m) (CF m) (T m)) : ℝ) ≤
       C_B * (Fintype.card (QF m) : ℝ) ^ k)
@@ -517,8 +511,7 @@ example {QF CF OF : ℕ → Type*}
     (hpD0 : 0 ≤ pD) (hpS0 : 0 ≤ pS) (hpD2 : pD ≤ 1 / 2) (hpS2 : pS ≤ 1 / 2)
     (hr : dkpRate ((r + 1) * max c 2) pE (max pD pS) < 1)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (QF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (QF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ q :
             Finset (ConstantOverheadCircuit.Bit (QF m) (CF m) (T m)) ×
@@ -532,13 +525,13 @@ example {QF CF OF : ℕ → Type*}
           faultWeight (SpacetimeDKP.spacetimeErasureRate pE) q.1 *
             faultWeight (SpacetimeDKP.spacetimeBitRate pD pS) q.2)
       Filter.atTop (nhds 0) :=
-  SpacetimeDKP.tendsto_spacetimeErasureMLFail_zero_of_superlog_dkp P T hn d hr1 hrow hcol hd hd1
+  SpacetimeDKP.tendsto_spacetimeErasureMLFail_zero_of_superlog_dkp P T hn d hr1 hrow hcol hd
     hvol hpE0 hpE1 hpD0 hpS0 hpD2 hpS2 hr
     (fun m => (ConstantOverheadCircuit.spacetime (P m) (T m)).mlErasureDecoder
       (fun E Φ => faultWeight (SpacetimeDKP.spacetimeErasureRate pE) E *
         faultWeight (SpacetimeDKP.spacetimeBitRate pD pS) Φ))
     (fun m => (ConstantOverheadCircuit.spacetime (P m) (T m)).isML_mlErasureDecoder _)
-    hsuper hd_top
+    hsuper
 
 /-! ### General non-CSS stabilizer spacetime thresholds & Gottesman Thm 4 (`StabSpacetime`) -/
 
@@ -593,7 +586,7 @@ example {ιF ρF : ℕ → Type*}
     (hrow : ∀ m (j : ρF m), Symp.weight (G m j) ≤ r)
     (hcol : ∀ m (q : ιF m),
       (univ.filter fun j : ρF m => q ∈ Symp.support (G m j)).card ≤ c)
-    (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
+    (hd : ∀ m, (S m).DistGE (d m))
     (hn : ∀ m, 2 ≤ Fintype.card (ιF m)) {C_B : ℝ} {k : ℕ}
     (hvol : ∀ m, (Fintype.card (ConstantOverheadCircuit.Bit (ιF m) (ρF m) (T m)) : ℝ) ≤
       C_B * (Fintype.card (ιF m) : ℝ) ^ k)
@@ -607,8 +600,7 @@ example {ιF ρF : ℕ → Type*}
         StabSpacetime.stabSpacetimeDepolWeight pD pS x) (dec m))
     (hsuper : Filter.Tendsto
       (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ))
-      Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ q : Finset (ConstantOverheadCircuit.Bit (ιF m) (ρF m) (T m)) ×
             StabSpacetime.ClosedStabErr (ιF m) (ρF m) (T m) with
@@ -618,4 +610,4 @@ example {ιF ρF : ℕ → Type*}
             StabSpacetime.stabSpacetimeDepolWeight pD pS q.2)
       Filter.atTop (nhds 0) :=
   StabSpacetime.tendsto_spacetimeErasureDepolMLFail_zero_of_superlog_dkp S G hG T hr1 d hrow
-    hcol hd hd1 hn hvol hpE0 hpE1 hpD0 hpS0 hpD2 hpS2 hr dec hml hsuper hd_top
+    hcol hd hn hvol hpE0 hpE1 hpD0 hpS0 hpD2 hpS2 hr dec hml hsuper

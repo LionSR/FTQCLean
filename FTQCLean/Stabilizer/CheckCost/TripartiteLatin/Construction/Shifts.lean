@@ -19,7 +19,6 @@ bijectively with the original two lists.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

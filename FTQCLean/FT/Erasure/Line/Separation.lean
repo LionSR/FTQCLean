@@ -86,7 +86,6 @@ theorem FiveSite.separation (hδ : 0 ≤ δ) (hδ' : δ < 2 / 49) :
   exact strictLocal_clipped (p := 2 / 7) (δ := δ) (w := 2) 5
     (by norm_num) (by norm_num) hδ hδ1 hr
 
-set_option maxRecDepth 8192 in
 /-- **One fixed channel, all tensor powers.** The same spectral band
 works for entangled inputs across any number m of uses. Maximal mixing
 gives 5m/49 bits. The true channel optimum is at least 570m/84035 bits

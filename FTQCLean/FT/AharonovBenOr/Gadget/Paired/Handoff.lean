@@ -453,7 +453,6 @@ theorem ownedSelectedFamily_response_of_inputFits {Q : Type} {post : List I}
   exact selectedRecovery_localResponse HX TX HZ TZ weights e z bX bZ k.2.2.1 k.2.2.2
     (hx'.ditBudget he) hdX (hx'.phaseBudget_le hz) hdZ C hC hFourier
 
-set_option maxHeartbeats 800000 in
 -- Instantiate both code frames and their selected physical histories.
 /-- Propagate the native recovery through all prior coherent fault
 paths. Only the draw-dependent early support unions are premises. -/
@@ -540,7 +539,6 @@ theorem pipeGood_inputFits (clock : Clock ↪ A) {f : Finset A} (h : ¬ PipeBad 
   classical
   exact not_not.mp fun hn => h (Or.inr hn)
 
-set_option maxHeartbeats 800000 in
 -- Simultaneous elaboration of the two owned schedule embeddings.
 /-- A single passing original draw certifies the native SUM and
 its next noisy correction. The incoming pair may already be coherent
@@ -618,7 +616,6 @@ section CompletePipe
 
 variable {b : Bool → OwnedRecovery.NativeSchedule I p}
 
-set_option maxHeartbeats 800000 in
 -- Dependent SUM branches each carry two sets of native reporting alphabets.
 /-- On every original draw (passing or failing), sum the actual input
 instruments, noisy SUM, and actual outgoing instruments as one complete

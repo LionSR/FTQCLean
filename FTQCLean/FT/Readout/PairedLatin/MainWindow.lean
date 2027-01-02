@@ -35,7 +35,6 @@ theorem ready_triangle (h : B.Ready i (fun j => j = a ∨ j = b ∨ j = c)) :
 theorem ready_star [DecidableEq V] (h : B.Ready i (fun j => j = a ∨ j = b ∨ j = c)) :
     Ready B i (Piece.star (a, b, c)) := by simpa [Ready, Piece.star, leaves, ends]
 
-set_option synthInstance.maxSize 512
 
 namespace Numbering
 

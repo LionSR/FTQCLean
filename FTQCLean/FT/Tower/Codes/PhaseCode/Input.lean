@@ -404,7 +404,6 @@ def ecCh (w : W3) : Fin 11 → Bool :=
 /-- The character of a gadget with the word `w` on its transversal labels and `c` on `6`. -/
 def gCh (w : W3) (c : Bool) : Fin 7 → Bool := ![false, false, w 0, w 1, w 2, false, c]
 
-set_option maxRecDepth 20000 in
 /-- **The EC gadget in the Heisenberg picture**: a lifted operator on the data block and nothing on
 the ancilla block is kept when the character of the measurements has even parity, and then its
 `X` word moves by the character. -/
@@ -414,7 +413,6 @@ theorem ec_local : ∀ (s : Bool) (U : W3) (v : Bool) (w : W3),
       if par3 w then none else some (s, Sum.elim (U + w) 0, Sum.elim (cst3 v) 0) := by
   decide +kernel
 
-set_option maxRecDepth 20000 in
 /-- **The preparation gadgets in the Heisenberg picture**: `|+̄⟩` keeps an operator with `Z` bit
 `0`, `|0̄⟩` one with `X` bit `0` (the parity of the `X` word), and both erase the block. -/
 theorem prep_local : ∀ (b s : Bool) (U : W3) (v : Bool),
@@ -423,7 +421,6 @@ theorem prep_local : ∀ (b s : Bool) (U : W3) (v : Bool),
       if (if b then v else par3 U) then none else some (s, 0, 0) := by
   decide +kernel
 
-set_option maxRecDepth 20000 in
 /-- **The measurement gadgets in the Heisenberg picture**: the transversal `X` measurement keeps an
 operator with `Z` bit `0` and moves its `X` word by the character; the `Z` measurement through the
 parity ancilla keeps an operator with `X` bit `0` and adds the character to its `Z` bit. -/
@@ -434,7 +431,6 @@ theorem meas_local : ∀ (b s : Bool) (U : W3) (v : Bool) (w : W3) (c : Bool),
       else (if par3 U then none else some (s, Sum.elim U 0, Sum.elim (cst3 (v + c)) 0)) := by
   decide +kernel
 
-set_option maxRecDepth 20000 in
 /-- **The wait gadget in the Heisenberg picture.** -/
 theorem wait_local : ∀ (b s : Bool) (U : W3) (v : Bool),
     hback (gBasis b) (fun _ => false) (fun _ => false) 0 (progL waitOpL)
@@ -448,7 +444,6 @@ instance instDecEqHWGQ2 : DecidableEq (HW GQ2) := by
   have h2 : DecidableEq (Bool × (GQ2 → Bool) × (GQ2 → Bool)) := inferInstance
   exact inferInstanceAs (DecidableEq (Option (Bool × (GQ2 → Bool) × (GQ2 → Bool))))
 
-set_option maxRecDepth 20000 in
 /-- **The `CNOT` gadget in the Heisenberg picture**: the transversal `CNOT` acts word by word. -/
 theorem cnot_local : ∀ (b s : Bool) (Ua Uc : W3) (va vc : Bool),
     hback (gBasis b) (fun _ => false) (fun _ => false) 0 (progL cnotOpL)

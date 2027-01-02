@@ -27,7 +27,6 @@ Section 13.4, Section 15.8.3 (eq. (15.67)).
 open Finset
 open BS5Tower (cellBad cellRate isLocallyBounded_cellBad)
 
-set_option synthInstance.maxSize 1024
 
 namespace BS5Fac
 

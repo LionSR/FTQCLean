@@ -39,7 +39,7 @@ exRec. This file shows that the operator form fails, already for one syndrome bi
   their outputs are orthogonal, and the norms add in quadrature.
 
 So eq. (80) holds for inputs of definite syndrome. It does not hold as the operator bound that the
-level recursion needs. See `docs/paper-gaps/agp05_syndrome_classes.md`.
+level recursion needs. See `docs/paper-gaps/agp05_syndrome_classes.tex`.
 -/
 
 open scoped ComplexConjugate

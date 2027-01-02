@@ -264,7 +264,192 @@ theorem pow_mul_sq_le_of {k d D w ℓ L : ℕ} (hk : k * ℓ ^ 2 ≤ 81 * D ^ 2 
         refine Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ?_ _)
         nlinarith
 
-set_option linter.longDeclaration false in
+private theorem isCorrectable_latticeRegionA {S : StabCode (Fin D → Fin L)}
+    {G : κ → Pauli (Fin D → Fin L)} (hG : S.IsGeneratedBy G) {w ℓ p : ℕ}
+    (hloc : IsLocal G w) (hp : p = ℓ + w) (hp0 : 0 < p)
+    (hcube : ∀ x₀ : Fin D → ℤ, S.IsCorrectable (boxD L x₀ ℓ : Set (Fin D → Fin L))) :
+    S.IsCorrectable ((Finset.univ.filter fun u : Fin D → Fin L =>
+      ∀ i, (u i : ℕ) % p < ℓ : Finset (Fin D → Fin L)) : Set (Fin D → Fin L)) := by
+  classical
+  let piece : (Fin D → ℕ) → Finset (Fin D → Fin L) := fun a => Finset.univ.filter fun u =>
+    ∀ i, (u i : ℕ) % p < ℓ ∧ (u i : ℕ) / p = a i
+  refine (isCorrectable_biUnion hG (Fintype.piFinset fun _ => Finset.range L)
+    (M := fun a => (piece a : Set (Fin D → Fin L))) (fun a _ => ?_)
+    (hloc.eq_of_meets ?_)).mono ?_
+  · refine (hcube fun i => ((p * a i : ℕ) : ℤ)).mono fun u hu => ?_
+    simp only [piece, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hu
+    rw [Finset.mem_coe, mem_boxD]
+    intro i
+    obtain ⟨h1, h2, -⟩ := div_mod_facts p (u i) (u i) 0 hp0
+    rw [(hu i).2] at h1
+    have := (hu i).1
+    push_cast
+    omega
+  · intro a _ a' _ hne u hu v hv
+    simp only [piece, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hu hv
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hne
+    refine ⟨i, ?_⟩
+    have hu1 := hu i
+    have hv1 := hv i
+    obtain ⟨h1, h2, h3⟩ := div_mod_facts p (u i) (v i) 1 hp0
+    obtain ⟨h4, h5, h6⟩ := div_mod_facts p (v i) (u i) 1 hp0
+    omega
+  · intro u hu
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hu
+    simp only [Set.mem_iUnion, Fintype.mem_piFinset, Finset.mem_range, piece,
+      Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
+    exact ⟨fun i => (u i : ℕ) / p, fun i => lt_of_le_of_lt (Nat.div_le_self _ _) (u i).isLt,
+      fun i => ⟨hu i, rfl⟩⟩
+
+private theorem isCorrectable_latticeRegionB {S : StabCode (Fin D → Fin L)}
+    {G : κ → Pauli (Fin D → Fin L)} (hG : S.IsGeneratedBy G) {w d ℓ p : ℕ}
+    (hloc : IsLocal G w) (hd : S.DistGE d) (hp : p = ℓ + w) (hp0 : 0 < p) (hℓw : 2 * w ≤ ℓ)
+    (hsmall : w * ℓ ^ (D - 1) < d) :
+    S.IsCorrectable ((Finset.univ.filter fun u : Fin D → Fin L =>
+      ∃ i, ℓ ≤ (u i : ℕ) % p ∧
+        ∀ j, j ≠ i → w ≤ (u j : ℕ) % p ∧ (u j : ℕ) % p + w < ℓ :
+      Finset (Fin D → Fin L)) : Set (Fin D → Fin L)) := by
+  classical
+  let good : ℕ → Prop := fun r => w ≤ r ∧ r + w < ℓ
+  let piece : Fin D × (Fin D → ℕ) → Finset (Fin D → Fin L) := fun ia =>
+    Finset.univ.filter fun u => (ℓ ≤ (u ia.1 : ℕ) % p ∧ ∀ j, j ≠ ia.1 → good ((u j : ℕ) % p)) ∧
+      ∀ k, (u k : ℕ) / p = ia.2 k
+  refine (isCorrectable_biUnion hG
+    (Finset.univ ×ˢ Fintype.piFinset fun _ => Finset.range L)
+    (M := fun ia => (piece ia : Set (Fin D → Fin L))) (fun ia _ => ?_)
+    (hloc.eq_of_meets ?_)).mono ?_
+  · obtain ⟨i, a⟩ := ia
+    refine isCorrectable_of_card_lt hd _ (lt_of_le_of_lt ?_ hsmall)
+    let T : Fin D → Finset ℕ := Function.update
+      (fun k => (Finset.range L).filter fun n : ℕ =>
+        ((p * a k : ℕ) : ℤ) ≤ (n : ℤ) ∧ (n : ℤ) < ((p * a k : ℕ) : ℤ) + ℓ) i
+      ((Finset.range L).filter fun n : ℕ =>
+        ((p * a i + ℓ : ℕ) : ℤ) ≤ (n : ℤ) ∧ (n : ℤ) < ((p * a i + ℓ : ℕ) : ℤ) + w)
+    have hsub : piece (i, a) ⊆ Finset.univ.filter fun u : Fin D → Fin L =>
+        ∀ k, (u k : ℕ) ∈ T k := by
+      intro u hu
+      simp only [piece, good, Finset.mem_filter, Finset.mem_univ, true_and] at hu
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      intro k
+      obtain ⟨h1, h2, -⟩ := div_mod_facts p (u k) (u k) 0 hp0
+      rw [hu.2 k] at h1
+      have hL' := (u k).isLt
+      by_cases hki : k = i
+      · subst hki
+        simp only [T, Function.update_self, Finset.mem_filter, Finset.mem_range]
+        have := hu.1.1
+        push_cast
+        omega
+      · simp only [T, Function.update_of_ne hki, Finset.mem_filter, Finset.mem_range]
+        have := hu.1.2 k hki
+        push_cast
+        omega
+    refine (Finset.card_le_card hsub).trans ((card_filter_forall_mem_le T).trans ?_)
+    rw [← prod_update_const i w ℓ]
+    refine Finset.prod_le_prod fun k _ => ?_
+    by_cases hki : k = i
+    · subst hki
+      simp only [T, Function.update_self]
+      exact card_range_filter_le _ _
+    · simp only [T, Function.update_of_ne hki]
+      exact card_range_filter_le _ _
+  · rintro ⟨i, a⟩ - ⟨i', a'⟩ - hne u hu v hv
+    simp only [piece, good, Finset.coe_filter, Finset.mem_univ, true_and,
+      Set.mem_ofPred_eq] at hu hv
+    by_cases hii : i = i'
+    · subst hii
+      have hne' : a ≠ a' := fun h => hne (by rw [h])
+      obtain ⟨c, hc⟩ := Function.ne_iff.1 hne'
+      refine ⟨c, ?_⟩
+      have hu2 := hu.2 c
+      have hv2 := hv.2 c
+      obtain ⟨h1, h2, h3⟩ := div_mod_facts p (u c) (v c) 1 hp0
+      obtain ⟨h4, h5, h6⟩ := div_mod_facts p (v c) (u c) 1 hp0
+      by_cases hci : c = i
+      · subst hci
+        have := hu.1.1
+        have := hv.1.1
+        omega
+      · have := hu.1.2 c hci
+        have := hv.1.2 c hci
+        omega
+    · refine ⟨i', ?_⟩
+      have hu1 := hu.1.2 i' (Ne.symm hii)
+      have hv1 := hv.1.1
+      obtain ⟨h1, h2, h3⟩ := div_mod_facts p (u i') (v i') 1 hp0
+      obtain ⟨h4, h5, h6⟩ := div_mod_facts p (v i') (u i') 1 hp0
+      obtain ⟨-, -, h7⟩ := div_mod_facts p (u i') (v i') 0 hp0
+      obtain ⟨-, -, h8⟩ := div_mod_facts p (v i') (u i') 0 hp0
+      omega
+  · intro u hu
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hu
+    obtain ⟨i, hi⟩ := hu
+    simp only [Set.mem_iUnion, Finset.mem_product, Finset.mem_univ, true_and,
+      Fintype.mem_piFinset, Finset.mem_range, piece, good, Finset.coe_filter, Set.mem_ofPred_eq]
+    exact ⟨(i, fun k => (u k : ℕ) / p),
+      fun k => lt_of_le_of_lt (Nat.div_le_self _ _) (u k).isLt, hi, fun k => rfl⟩
+
+private theorem card_latticeRegionC_le (D L w ℓ p : ℕ) :
+    (Finset.univ.filter fun u : Fin D → Fin L =>
+      ∃ i j, i ≠ j ∧ ¬(w ≤ (u i : ℕ) % p ∧ (u i : ℕ) % p + w < ℓ) ∧
+        ¬(w ≤ (u j : ℕ) % p ∧ (u j : ℕ) % p + w < ℓ)).card ≤
+      D * D * (((Finset.range L).filter fun n => ¬(w ≤ n % p ∧ n % p + w < ℓ)).card *
+        ((Finset.range L).filter fun n => ¬(w ≤ n % p ∧ n % p + w < ℓ)).card * L ^ (D - 2)) := by
+  classical
+  let band : Finset ℕ := (Finset.range L).filter fun n => ¬(w ≤ n % p ∧ n % p + w < ℓ)
+  let F : Fin D × Fin D → Finset (Fin D → Fin L) := fun ij =>
+    Finset.univ.filter fun u => ∀ k, (u k : ℕ) ∈
+      Function.update (Function.update (fun _ => Finset.range L) ij.1 band) ij.2 band k
+  have hsub : (Finset.univ.filter fun u : Fin D → Fin L =>
+      ∃ i j, i ≠ j ∧ ¬(w ≤ (u i : ℕ) % p ∧ (u i : ℕ) % p + w < ℓ) ∧
+        ¬(w ≤ (u j : ℕ) % p ∧ (u j : ℕ) % p + w < ℓ)) ⊆
+      (Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2).biUnion F := by
+    intro u hu
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
+    obtain ⟨i, j, hij, hi, hj⟩ := hu
+    simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and, F]
+    refine ⟨(i, j), hij, fun k => ?_⟩
+    by_cases hkj : k = j
+    · subst hkj
+      rw [Function.update_self]
+      simp only [band, Finset.mem_filter, Finset.mem_range]
+      exact ⟨(u k).isLt, hj⟩
+    · rw [Function.update_of_ne hkj]
+      by_cases hki : k = i
+      · subst hki
+        rw [Function.update_self]
+        simp only [band, Finset.mem_filter, Finset.mem_range]
+        exact ⟨(u k).isLt, hi⟩
+      · rw [Function.update_of_ne hki]
+        exact Finset.mem_range.2 (u k).isLt
+  have hF : ∀ ij ∈ Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2,
+      (F ij).card ≤ band.card * band.card * L ^ (D - 2) := by
+    rintro ⟨i, j⟩ hij
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hij
+    refine (card_filter_forall_mem_le _).trans (le_of_eq ?_)
+    rw [← prod_update_update_const hij band.card L]
+    refine Finset.prod_congr rfl fun k _ => ?_
+    by_cases hkj : k = j
+    · subst hkj; simp
+    · by_cases hki : k = i
+      · subst hki; simp [Function.update_of_ne hkj]
+      · simp [Function.update_of_ne hkj, Function.update_of_ne hki]
+  have hpairs : (Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2).card ≤ D * D := by
+    refine (Finset.card_filter_le _ _).trans ?_
+    simp
+  calc (Finset.univ.filter fun u : Fin D → Fin L =>
+        ∃ i j, i ≠ j ∧ ¬(w ≤ (u i : ℕ) % p ∧ (u i : ℕ) % p + w < ℓ) ∧
+          ¬(w ≤ (u j : ℕ) % p ∧ (u j : ℕ) % p + w < ℓ)).card
+      ≤ ((Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2).biUnion F).card :=
+        Finset.card_le_card hsub
+    _ ≤ ∑ ij ∈ Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2, (F ij).card :=
+        Finset.card_biUnion_le
+    _ ≤ ∑ _ij ∈ Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2,
+          band.card * band.card * L ^ (D - 2) := Finset.sum_le_sum hF
+    _ ≤ D * D * (band.card * band.card * L ^ (D - 2)) := by
+        rw [Finset.sum_const, smul_eq_mul]
+        exact Nat.mul_le_mul_right _ hpairs
+
 /-- **Bravyi–Poulin–Terhal tradeoff in `D` dimensions** (BPT, Eq. (3) and the remark after it;
 Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.4, L452). A stabilizer code on the lattice
 `[L]^D`, `D ≥ 2` (`n = L^D` qubits, open boundary conditions), with generators of range `w ≥ 1`
@@ -355,167 +540,15 @@ theorem numLogical_pow_mul_sq_le {S : StabCode (Fin D → Fin L)}
     refine Or.inr ⟨i, j, Ne.symm hji, ?_, ?_⟩
     · omega
     · intro h; exact absurd (hj h.1) (by omega)
-  -- `A` is correctable
-  have hA : S.IsCorrectable (A : Set (Fin D → Fin L)) := by
-    let piece : (Fin D → ℕ) → Finset (Fin D → Fin L) := fun a => Finset.univ.filter fun u =>
-      ∀ i, (u i : ℕ) % p < ℓ ∧ (u i : ℕ) / p = a i
-    refine (isCorrectable_biUnion hG (Fintype.piFinset fun _ => Finset.range L)
-      (M := fun a => (piece a : Set (Fin D → Fin L))) (fun a _ => ?_)
-      (hloc.eq_of_meets ?_)).mono ?_
-    · refine (hcube fun i => ((p * a i : ℕ) : ℤ)).mono fun u hu => ?_
-      simp only [piece, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hu
-      rw [Finset.mem_coe, mem_boxD]
-      intro i
-      obtain ⟨h1, h2, -⟩ := div_mod_facts p (u i) (u i) 0 hp0
-      rw [(hu i).2] at h1
-      have := (hu i).1
-      push_cast
-      omega
-    · intro a _ a' _ hne u hu v hv
-      simp only [piece, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hu hv
-      obtain ⟨i, hi⟩ := Function.ne_iff.1 hne
-      refine ⟨i, ?_⟩
-      have hu1 := hu i
-      have hv1 := hv i
-      obtain ⟨h1, h2, h3⟩ := div_mod_facts p (u i) (v i) 1 hp0
-      obtain ⟨h4, h5, h6⟩ := div_mod_facts p (v i) (u i) 1 hp0
-      omega
-    · intro u hu
-      simp only [A, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hu
-      simp only [Set.mem_iUnion, Fintype.mem_piFinset, Finset.mem_range, piece,
-        Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
-      exact ⟨fun i => (u i : ℕ) / p, fun i => lt_of_le_of_lt (Nat.div_le_self _ _) (u i).isLt,
-        fun i => ⟨hu i, rfl⟩⟩
-  -- `B` is correctable
-  have hB : S.IsCorrectable (B : Set (Fin D → Fin L)) := by
-    let piece : Fin D × (Fin D → ℕ) → Finset (Fin D → Fin L) := fun ia =>
-      Finset.univ.filter fun u => (ℓ ≤ (u ia.1 : ℕ) % p ∧ ∀ j, j ≠ ia.1 → good ((u j : ℕ) % p)) ∧
-        ∀ k, (u k : ℕ) / p = ia.2 k
-    refine (isCorrectable_biUnion hG
-      (Finset.univ ×ˢ Fintype.piFinset fun _ => Finset.range L)
-      (M := fun ia => (piece ia : Set (Fin D → Fin L))) (fun ia _ => ?_)
-      (hloc.eq_of_meets ?_)).mono ?_
-    · obtain ⟨i, a⟩ := ia
-      refine isCorrectable_of_card_lt hd _ (lt_of_le_of_lt ?_ hsmall)
-      let T : Fin D → Finset ℕ := Function.update
-        (fun k => (Finset.range L).filter fun n : ℕ =>
-          ((p * a k : ℕ) : ℤ) ≤ (n : ℤ) ∧ (n : ℤ) < ((p * a k : ℕ) : ℤ) + ℓ) i
-        ((Finset.range L).filter fun n : ℕ =>
-          ((p * a i + ℓ : ℕ) : ℤ) ≤ (n : ℤ) ∧ (n : ℤ) < ((p * a i + ℓ : ℕ) : ℤ) + w)
-      have hsub : piece (i, a) ⊆ Finset.univ.filter fun u : Fin D → Fin L =>
-          ∀ k, (u k : ℕ) ∈ T k := by
-        intro u hu
-        simp only [piece, good, Finset.mem_filter, Finset.mem_univ, true_and] at hu
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        intro k
-        obtain ⟨h1, h2, -⟩ := div_mod_facts p (u k) (u k) 0 hp0
-        rw [hu.2 k] at h1
-        have hL' := (u k).isLt
-        by_cases hki : k = i
-        · subst hki
-          simp only [T, Function.update_self, Finset.mem_filter, Finset.mem_range]
-          have := hu.1.1
-          push_cast
-          omega
-        · simp only [T, Function.update_of_ne hki, Finset.mem_filter, Finset.mem_range]
-          have := hu.1.2 k hki
-          push_cast
-          omega
-      refine (Finset.card_le_card hsub).trans ((card_filter_forall_mem_le T).trans ?_)
-      rw [← prod_update_const i w ℓ]
-      refine Finset.prod_le_prod fun k _ => ?_
-      by_cases hki : k = i
-      · subst hki
-        simp only [T, Function.update_self]
-        exact card_range_filter_le _ _
-      · simp only [T, Function.update_of_ne hki]
-        exact card_range_filter_le _ _
-    · rintro ⟨i, a⟩ - ⟨i', a'⟩ - hne u hu v hv
-      simp only [piece, good, Finset.coe_filter, Finset.mem_univ, true_and,
-        Set.mem_ofPred_eq] at hu hv
-      by_cases hii : i = i'
-      · subst hii
-        have hne' : a ≠ a' := fun h => hne (by rw [h])
-        obtain ⟨c, hc⟩ := Function.ne_iff.1 hne'
-        refine ⟨c, ?_⟩
-        have hu2 := hu.2 c
-        have hv2 := hv.2 c
-        obtain ⟨h1, h2, h3⟩ := div_mod_facts p (u c) (v c) 1 hp0
-        obtain ⟨h4, h5, h6⟩ := div_mod_facts p (v c) (u c) 1 hp0
-        by_cases hci : c = i
-        · subst hci
-          have := hu.1.1
-          have := hv.1.1
-          omega
-        · have := hu.1.2 c hci
-          have := hv.1.2 c hci
-          omega
-      · refine ⟨i', ?_⟩
-        have hu1 := hu.1.2 i' (Ne.symm hii)
-        have hv1 := hv.1.1
-        obtain ⟨h1, h2, h3⟩ := div_mod_facts p (u i') (v i') 1 hp0
-        obtain ⟨h4, h5, h6⟩ := div_mod_facts p (v i') (u i') 1 hp0
-        obtain ⟨-, -, h7⟩ := div_mod_facts p (u i') (v i') 0 hp0
-        obtain ⟨-, -, h8⟩ := div_mod_facts p (v i') (u i') 0 hp0
-        omega
-    · intro u hu
-      simp only [B, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hu
-      obtain ⟨i, hi⟩ := hu
-      simp only [Set.mem_iUnion, Finset.mem_product, Finset.mem_univ, true_and,
-        Fintype.mem_piFinset, Finset.mem_range, piece, Finset.coe_filter, Set.mem_ofPred_eq]
-      exact ⟨(i, fun k => (u k : ℕ) / p),
-        fun k => lt_of_le_of_lt (Nat.div_le_self _ _) (u k).isLt, hi, fun k => rfl⟩
-  -- the size of `C`
+  have hA : S.IsCorrectable (A : Set (Fin D → Fin L)) :=
+    isCorrectable_latticeRegionA hG hloc hp hp0 hcube
+  have hB : S.IsCorrectable (B : Set (Fin D → Fin L)) :=
+    isCorrectable_latticeRegionB hG hloc hd hp hp0 hℓw hsmall
   let band : Finset ℕ := (Finset.range L).filter fun n => ¬good (n % p)
   obtain ⟨Q, hQ⟩ : ∃ Q, Q = L / p + 1 := ⟨_, rfl⟩
   have hband : band.card ≤ Q * (3 * w) := hQ ▸ card_band_le hp (by omega) hp0
-  have hC : C.card ≤ D * D * (band.card * band.card * L ^ (D - 2)) := by
-    let F : Fin D × Fin D → Finset (Fin D → Fin L) := fun ij =>
-      Finset.univ.filter fun u => ∀ k, (u k : ℕ) ∈
-        Function.update (Function.update (fun _ => Finset.range L) ij.1 band) ij.2 band k
-    have hsub : C ⊆ (Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2).biUnion F := by
-      intro u hu
-      simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hu
-      obtain ⟨i, j, hij, hi, hj⟩ := hu
-      simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and, F]
-      refine ⟨(i, j), hij, fun k => ?_⟩
-      by_cases hkj : k = j
-      · subst hkj
-        rw [Function.update_self]
-        simp only [band, Finset.mem_filter, Finset.mem_range]
-        exact ⟨(u k).isLt, hj⟩
-      · rw [Function.update_of_ne hkj]
-        by_cases hki : k = i
-        · subst hki
-          rw [Function.update_self]
-          simp only [band, Finset.mem_filter, Finset.mem_range]
-          exact ⟨(u k).isLt, hi⟩
-        · rw [Function.update_of_ne hki]
-          exact Finset.mem_range.2 (u k).isLt
-    have hF : ∀ ij ∈ Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2,
-        (F ij).card ≤ band.card * band.card * L ^ (D - 2) := by
-      rintro ⟨i, j⟩ hij
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hij
-      refine (card_filter_forall_mem_le _).trans (le_of_eq ?_)
-      rw [← prod_update_update_const hij band.card L]
-      refine Finset.prod_congr rfl fun k _ => ?_
-      by_cases hkj : k = j
-      · subst hkj; simp
-      · by_cases hki : k = i
-        · subst hki; simp [Function.update_of_ne hkj]
-        · simp [Function.update_of_ne hkj, Function.update_of_ne hki]
-    have hpairs : (Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2).card ≤ D * D := by
-      refine (Finset.card_filter_le _ _).trans ?_
-      simp
-    calc C.card ≤ ((Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2).biUnion F).card :=
-          Finset.card_le_card hsub
-      _ ≤ ∑ ij ∈ Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2, (F ij).card :=
-          Finset.card_biUnion_le
-      _ ≤ ∑ _ij ∈ Finset.univ.filter fun ij : Fin D × Fin D => ij.1 ≠ ij.2,
-            band.card * band.card * L ^ (D - 2) := Finset.sum_le_sum hF
-      _ ≤ D * D * (band.card * band.card * L ^ (D - 2)) := by
-          rw [Finset.sum_const, smul_eq_mul]
-          exact Nat.mul_le_mul_right _ hpairs
+  have hC : C.card ≤ D * D * (band.card * band.card * L ^ (D - 2)) :=
+    card_latticeRegionC_le D L w ℓ p
   have hk : S.numLogical ≤ D * D * (band.card * band.card * L ^ (D - 2)) :=
     (numLogical_le_card_of_cover hA hB hcover).trans hC
   have hQℓ : Q * ℓ ≤ 3 * L := by

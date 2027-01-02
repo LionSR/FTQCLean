@@ -6,59 +6,24 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.GroupAlgebra.Tricycle.Principal
 
 /-!
-# Exact classification of Menon et al.'s distributivity lemma across all finite abelian groups
+# When the distributivity lemma of the tricycle paper holds
 
-Menon et al., *Magic tricycles*, arXiv:2508.10714v2, proof of Theorem `thm::dzdx`, states the
-distributivity lemma
+Menon et al., *Magic tricycles*, arXiv:2508.10714v2, proof of Thm. `thm::dzdx`, uses
 
   `ker T_A ∩ (ker T_B + ker T_C) = (ker T_A ∩ ker T_B) + (ker T_A ∩ ker T_C)`
 
-over `R = 𝔽₂[N]` for `T_A = A₁ ⊗_R I ⊗_R I`, `T_B = I ⊗_R B₁ ⊗_R I`, `T_C = I ⊗_R I ⊗_R C₁`.
-Prior modules established:
-* Failure over `𝔽₂[ℤ₂ × ℤ₂]` (`Tricycle.Counterexample.not_ker_inf_sup_eq`,
-  `Stabilizer/GroupAlgebra/Tricycle/Distributivity.lean`);
-* Validity over every semisimple group algebra `K[N]`, in particular over `𝔽₂[N]` for every
-  odd-order finite abelian group `N` (`Tricycle.ker_inf_sup_eq_addMonoidAlgebra_of_odd`,
-  `Stabilizer/GroupAlgebra/Tricycle/Semisimple.lean`).
+over `𝔽₂[N]`. For a finite abelian group `N` this holds for all matrices iff `N` has at most two
+elements of order dividing two.
 
-This module establishes the **exact sharp classification** across **all** finite abelian groups
-`N`: Menon et al.'s distributivity lemma holds over `𝔽₂[N]` for all finite matrices `A₁, B₁, C₁`
-**if and only if** `Fintype.card {g : N // g + g = 0} ≤ 2` (equivalently, `N` has cyclic
-Sylow 2-subgroup, or `AddMonoidAlgebra F2 N` is a principal ideal ring):
+## Main statements
 
-1. **Chain-ring Smith normal form and distributivity (`Tricycle.IsChainRing`):** over any
-   commutative chain ring `R` (`∀ x y : R, x ∣ y ∨ y ∣ x`), every square matrix admits a
-   two-sided invertible diagonalization `P * M * Q = diagonal d`
-   (`Tricycle.exists_diagonal_of_isChainRing`). Simultaneously diagonalizing `A₁, B₁, C₁` by
-   `Q_A ⊗ Q_B ⊗ Q_C` reduces `ker T_A ∩ (ker T_B + ker T_C)` to coordinatewise annihilators, where
-   total divisibility implies distributivity (`Tricycle.ker_inf_sup_eq_of_isChainRing`).
-
-2. **Validity for all cyclic-Sylow-2 groups (`|N[2]| ≤ 2`):** for any characteristic-2 field `K`
-   and finite cyclic 2-group `C`, `AddMonoidAlgebra K C` is a chain ring with uniformizer
-   `π = single g₀ 1 + 1` (`Tricycle.isChainRing_addMonoidAlgebra_of_charTwo_field_twoPower_cyclic`).
-   By the structural decomposition principle `Tricycle.prop_addMonoidAlgebra_of_twoTorsion_le_two`
-   (splitting `𝔽₂[N]` into a finite product of such chain rings), Menon et al.'s distributivity
-   lemma holds over `𝔽₂[N]` for **every** finite abelian group `N` with
-   `Fintype.card {g : N // g + g = 0} ≤ 2`
-   (`Tricycle.ker_inf_sup_eq_addMonoidAlgebra_of_twoTorsion_le_two`),
-   including every cyclic group `ZMod n` (`Tricycle.ker_inf_sup_eq_addMonoidAlgebra_zmod`), in
-   particular `ℤ₂, ℤ₄, ℤ₆, ...`—explaining mathematically why `ℤ₂ × ℤ₂` is the smallest failing
-   intersection subgroup.
-
-3. **Universal failure for non-cyclic Sylow 2-subgroup (`2 < |N[2]|`):** whenever
-   `2 < Fintype.card {g : N // g + g = 0}`, two distinct nonzero 2-torsion elements `g₁, g₂ ∈ N`
-   yield `1 × 1` matrices `a = 1 + g₂`, `b = 1 + g₁`, `c = g₁ + g₂` in `𝔽₂[N]` violating
-   distributivity, certified directly by the linear functional `φ(r) = r.coeff 0 + r.coeff g₁`
-   (`Tricycle.Counterexample.not_ker_inf_sup_eq_of_two_lt_twoTorsion`).
-
-4. **Four-way equivalence across all finite abelian groups `G`:** combining with
-   `Stabilizer/GroupAlgebra/Tricycle/Principal.lean`, the conditions
-   (i) `|G[2]| ≤ 2` (cyclic Sylow 2-subgroup),
-   (ii) `IsPrincipalIdealRing (AddMonoidAlgebra F2 G)`,
-   (iii) universal validity of Menon et al.'s distributivity lemma over `𝔽₂[G]`, and
-   (iv) universal success of the direct `zOfX` `X`-to-`Z` logical reduction on `G`
-   are pairwise equivalent (`Tricycle.distributivity_addMonoidAlgebra_iff_twoTorsion_le_two`,
-   `Tricycle.distributivity_addMonoidAlgebra_iff_isPrincipalIdealRing`).
+* `Tricycle.exists_diagonal_of_isChainRing`: diagonalization of matrices over a chain ring.
+* `Tricycle.ker_inf_sup_eq_of_isChainRing`: distributivity over a chain ring.
+* `Tricycle.ker_inf_sup_eq_addMonoidAlgebra_of_twoTorsion_le_two`: distributivity if
+  `|N[2]| ≤ 2`.
+* `Tricycle.Counterexample.not_ker_inf_sup_eq_of_two_lt_twoTorsion`: failure if `2 < |N[2]|`.
+* `Tricycle.distributivity_addMonoidAlgebra_iff_twoTorsion_le_two`,
+  `Tricycle.distributivity_addMonoidAlgebra_iff_isPrincipalIdealRing`: the equivalences.
 -/
 
 open Finset Matrix
@@ -301,7 +266,7 @@ private theorem exists_diagonal_fin_of_isChainRing (hC : IsChainRing R) :
       simp only [Matrix.mul_apply, M', Matrix.of_apply, Matrix.diagonal_apply] at hEntry
       simpa [Fin.succ_inj] using hEntry
 
-/-- **Smith normal form diagonalization over any chain ring**: for any finite index type `α`,
+/-- Smith normal form diagonalization over any chain ring: for any finite index type `α`,
 any square matrix `M : Matrix α α R` over a chain ring `R` satisfies `P * M * Q = diagonal d`
 for invertible matrices `P, Q : (Matrix α α R)ˣ`. -/
 theorem exists_diagonal_of_isChainRing {α : Type*} [Fintype α] [DecidableEq α]
@@ -329,7 +294,7 @@ end ElementaryMatrices
 
 /-! ### Part 2: Menon et al.'s distributivity lemma over chain rings, products, and equivalences -/
 
-/-- **Distributivity lemma over any commutative chain ring** (arXiv:2508.10714, Lemma in the proof
+/-- Distributivity lemma over any commutative chain ring (arXiv:2508.10714, Lemma in the proof
 of Thm. `thm::dzdx`, proved via simultaneous Smith normal form diagonalization). -/
 theorem ker_inf_sup_eq_of_isChainRing {R α β γ : Type*} [CommRing R]
     [Fintype α] [Fintype β] [Fintype γ] [DecidableEq α] [DecidableEq β] [DecidableEq γ]
@@ -701,21 +666,6 @@ theorem hasTricycleDistributivity_prod.{v₁, v₂, v₃, u} {R S : Type u} [Com
 
 /-! ### Part 3: Characteristic-2 cyclic 2-group algebras are chain rings -/
 
-/-- Frobenius identity `(x + y) ^ (2 ^ k) = x ^ (2 ^ k) + y ^ (2 ^ k)` in characteristic 2. -/
-theorem add_pow_two_pow_charTwo {S : Type*} [CommRing S] (h2 : (2 : S) = 0) (x y : S) :
-    ∀ k : ℕ, (x + y) ^ (2 ^ k) = x ^ (2 ^ k) + y ^ (2 ^ k) := by
-  intro k
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, pow_mul, pow_mul, pow_mul, ih, sq, sq, sq]
-    calc
-      (x ^ 2 ^ k + y ^ 2 ^ k) * (x ^ 2 ^ k + y ^ 2 ^ k)
-          = x ^ 2 ^ k * x ^ 2 ^ k + 2 * (x ^ 2 ^ k * y ^ 2 ^ k) +
-            y ^ 2 ^ k * y ^ 2 ^ k := by ring
-      _ = x ^ 2 ^ k * x ^ 2 ^ k + y ^ 2 ^ k * y ^ 2 ^ k := by
-        rw [h2, zero_mul, add_zero]
-
 /-- For any characteristic-2 field `K` and any finite cyclic 2-group `C`, the group algebra
 `AddMonoidAlgebra K C` is a chain ring (every nonzero element is `unit * (single g₀ 1 + 1)^k`). -/
 theorem isChainRing_addMonoidAlgebra_of_charTwo_field_twoPower_cyclic
@@ -740,7 +690,7 @@ theorem isChainRing_addMonoidAlgebra_of_charTwo_field_twoPower_cyclic
       rw [pow_succ, ih, AddMonoidAlgebra.single_mul_single, one_mul, succ_nsmul]
   have hπ_nil : π ^ (2 ^ e) = 0 := by
     dsimp only [π]
-    rw [add_pow_two_pow_charTwo h2S, hpow, hexp g₀, one_pow, ← AddMonoidAlgebra.one_def,
+    rw [pow_two_pow_add_charTwo h2S, hpow, hexp g₀, one_pow, ← AddMonoidAlgebra.one_def,
       ← two_mul, mul_one, h2S]
   let φ : Polynomial K →+* S :=
     Polynomial.eval₂RingHom AddMonoidAlgebra.singleZeroRingHom (AddMonoidAlgebra.single g₀ (1 : K))
@@ -854,9 +804,9 @@ theorem isChainRing_addMonoidAlgebra_of_charTwo_field_twoPower_cyclic
 
 /-! ### Part 4: Distributivity for all cyclic-Sylow-2 finite abelian groups -/
 
-/-- **Sufficiency (`⇐`) of the exact 2-torsion distributivity criterion** (arXiv:2508.10714,
+/-- Sufficiency (`⇐`) of the exact 2-torsion distributivity criterion (arXiv:2508.10714,
 Lemma in the proof of Thm. `thm::dzdx`): Menon et al.'s distributivity lemma holds over `𝔽₂[N]`
-for **every** finite abelian group `N` with `Fintype.card {g : N // g + g = 0} ≤ 2` (cyclic
+for every finite abelian group `N` with `Fintype.card {g : N // g + g = 0} ≤ 2` (cyclic
 Sylow 2-subgroup), including all cyclic groups `ZMod n` (even or odd) and all odd-order abelian
 groups. -/
 theorem ker_inf_sup_eq_addMonoidAlgebra_of_twoTorsion_le_two.{v₁, v₂, v₃, u}
@@ -927,19 +877,17 @@ theorem ker_inf_sup_eq_addMonoidAlgebra_zmod (n : ℕ) [NeZero n]
         LinearMap.ker TA.mulVecLin ⊓ LinearMap.ker TC.mulVecLin :=
   ker_inf_sup_eq_addMonoidAlgebra_of_isAddCyclic A₁ B₁ C₁
 
-/-! ### Part 5: Universal failure when `2 < |N[2]|` and exact four-way equivalence -/
+/-! ### Part 5: Failure when `2 < |N[2]|` and exact four-way equivalence -/
 
 namespace Counterexample
 
-/-- **Universal refutation of Menon et al.'s distributivity lemma for every non-cyclic-Sylow-2
-finite abelian group `N`**: whenever `2 < Fintype.card {g : N // g + g = 0}`, there exist
-`1 × 1` matrices `A₁, B₁, C₁` over `𝔽₂[N]` (built from two distinct nonzero 2-torsion elements
-`g₁, g₂ ∈ N`: `a = 1 + g₂`, `b = 1 + g₁`, `c = g₁ + g₂`) for which
-`ker T_A ∩ (ker T_B + ker T_C) ≠ (ker T_A ∩ ker T_B) + (ker T_A ∩ ker T_C)`. -/
-theorem not_ker_inf_sup_eq_of_two_lt_twoTorsion {N : Type*} [AddCommGroup N] [Fintype N]
-    [DecidableEq N] (h2 : 2 < Fintype.card {g : N // g + g = 0}) :
-    ∃ A₁ B₁ C₁ : Matrix Unit Unit (AddMonoidAlgebra F2 N),
-      let R := AddMonoidAlgebra F2 N
+/-- Refutation of Menon et al.'s distributivity lemma over `K[N]` for any
+characteristic-2 field `K` whenever `2 < Fintype.card {g : N // g + g = 0}`. -/
+theorem not_ker_inf_sup_eq_charTwo_of_two_lt_twoTorsion {K N : Type*} [Field K] [CharP K 2]
+    [AddCommGroup N] [Fintype N] [DecidableEq N]
+    (h2 : 2 < Fintype.card {g : N // g + g = 0}) :
+    ∃ A₁ B₁ C₁ : Matrix Unit Unit (AddMonoidAlgebra K N),
+      let R := AddMonoidAlgebra K N
       let TA : Matrix ((Unit × Unit) × Unit) ((Unit × Unit) × Unit) R :=
         (A₁ ⊗ₖ (1 : Matrix Unit Unit R)) ⊗ₖ 1
       let TB : Matrix ((Unit × Unit) × Unit) ((Unit × Unit) × Unit) R :=
@@ -960,21 +908,25 @@ theorem not_ker_inf_sup_eq_of_two_lt_twoTorsion {N : Type*} [AddCommGroup N] [Fi
   have hg1_ne : g₁ ≠ 0 := fun h => (Finset.mem_erase.1 ht1).1 (Subtype.ext h)
   have hg2_ne : g₂ ≠ 0 := fun h => (Finset.mem_erase.1 ht2).1 (Subtype.ext h)
   have hg12 : g₁ ≠ g₂ := fun h => ht12 (Subtype.ext h)
-  let R := AddMonoidAlgebra F2 N
-  let e1 : R := AddMonoidAlgebra.single g₁ (1 : F2)
-  let e2 : R := AddMonoidAlgebra.single g₂ (1 : F2)
+  let R := AddMonoidAlgebra K N
+  have h2K : (2 : K) = 0 := by exact_mod_cast CharP.cast_eq_zero K 2
+  have hselfK : ∀ x : K, x + x = 0 := fun x => by rw [← two_mul, h2K, zero_mul]
+  have h2R : (2 : R) = 0 := by
+    rw [← one_add_one_eq_two]
+    ext g
+    change (1 : R).coeff g + (1 : R).coeff g = 0
+    exact hselfK _
+  have hself : ∀ r : R, r + r = 0 := fun r => by rw [← two_mul, h2R, zero_mul]
+  let e1 : R := AddMonoidAlgebra.single g₁ (1 : K)
+  let e2 : R := AddMonoidAlgebra.single g₂ (1 : K)
   let a : R := 1 + e2
   let b : R := 1 + e1
   let c : R := e1 + e2
-  have h2R : (2 : R) = 0 := two_eq_zero_addMonoidAlgebra
-  have hself : ∀ r : R, r + r = 0 := fun r => by rw [← two_mul, h2R, zero_mul]
   have he1_sq : e1 * e1 = 1 := by
-    dsimp only [e1]
-    rw [AddMonoidAlgebra.single_mul_single, hg1, mul_one]
+    dsimp only [e1]; rw [AddMonoidAlgebra.single_mul_single, hg1, mul_one]
     exact AddMonoidAlgebra.one_def.symm
   have he2_sq : e2 * e2 = 1 := by
-    dsimp only [e2]
-    rw [AddMonoidAlgebra.single_mul_single, hg2, mul_one]
+    dsimp only [e2]; rw [AddMonoidAlgebra.single_mul_single, hg2, mul_one]
     exact AddMonoidAlgebra.one_def.symm
   have ha_sq : a * a = 0 := by
     calc
@@ -986,40 +938,32 @@ theorem not_ker_inf_sup_eq_of_two_lt_twoTorsion {N : Type*} [AddCommGroup N] [Fi
       b * b = 1 + (e1 + e1) + e1 * e1 := by dsimp [b]; ring
       _ = 1 + 1 := by rw [hself e1, add_zero, he1_sq]
       _ = 0 := hself 1
+  have hc_sq : c * c = 0 := by
+    calc
+      c * c = e1 * e1 + (e1 * e2 + e1 * e2) + e2 * e2 := by dsimp [c]; ring
+      _ = 1 + 1 := by rw [hself (e1 * e2), add_zero, he1_sq, he2_sq]
+      _ = 0 := hself 1
   have hab_eq : a + b = c := by
     calc
       a + b = (1 + 1) + (e1 + e2) := by dsimp [a, b]; ring
       _ = c := by rw [hself 1, zero_add]
-  have hc_sq : c * c = 0 := by
-    calc
-      c * c = e1 * e1 + (e1 * e2 + e1 * e2) + e2 * e2 := by dsimp [c]; ring
-      _ = 1 + 1 := by rw [he1_sq, he2_sq, hself (e1 * e2), add_zero]
-      _ = 0 := hself 1
-  have hcoeff_single_mul : ∀ (g : N) (r : R) (h : N),
-      (AddMonoidAlgebra.single g (1 : F2) * r).coeff h = r.coeff (h - g) := fun g r h => by
+  have hcoeff_single_mul : ∀ (g : N) (r : R) (x : N),
+      (AddMonoidAlgebra.single g (1 : K) * r).coeff x = r.coeff (x - g) := fun g r x => by
     have hr := AddMonoidAlgebra.sum_coeff_single r
     rw [Finsupp.sum_fintype _ _ (fun _ => by simp)] at hr
     conv_lhs => rw [← hr, Finset.mul_sum]
     simp_rw [AddMonoidAlgebra.single_mul_single, one_mul]
-    have hpush : (∑ k : N, AddMonoidAlgebra.single (g + k) (r.coeff k)).coeff h =
-        ∑ k : N, (AddMonoidAlgebra.single (g + k) (r.coeff k)).coeff h := by
-      simp [AddMonoidAlgebra.coeff_sum]
-    rw [hpush, Finset.sum_eq_single (h - g)]
-    · simp [AddMonoidAlgebra.coeff_single]
-    · intro k _ hk
-      have hne : g + k ≠ h := fun heq => hk (eq_sub_of_add_eq' heq)
-      simp [AddMonoidAlgebra.coeff_single, hne]
+    rw [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single (x - g)]
+    · rw [add_sub_cancel, AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same]
+    · intro y _ hy
+      have hne : g + y ≠ x := fun h => hy (by rw [← h]; abel)
+      rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hne.symm]
     · simp
   have hneg_g1 : (0 : N) - g₁ = g₁ := by
-    calc
-      0 - g₁ = (g₁ + g₁) - g₁ := by rw [hg1]
-      _ = g₁ := by abel
+    grind
   have hneg_g2 : (0 : N) - g₂ = g₂ := by
-    calc
-      0 - g₂ = (g₂ + g₂) - g₂ := by rw [hg2]
-      _ = g₂ := by abel
-  -- `φ r = r.coeff 0 + r.coeff g₁` separates `a` from `(ker a ∩ ker b) + (ker a ∩ ker c)`.
-  let φ : R → F2 := fun r => r.coeff 0 + r.coeff g₁
+    grind
+  let φ : R → K := fun r => r.coeff 0 + r.coeff g₁
   have hcoeff_add : ∀ (r s : R) (x : N), (r + s).coeff x = r.coeff x + s.coeff x := fun _ _ _ => rfl
   have hcoeff_zero : ∀ (x : N), (0 : R).coeff x = 0 := fun _ => rfl
   have hφ_add : ∀ r s : R, φ (r + s) = φ r + φ s := fun r s => by
@@ -1039,13 +983,10 @@ theorem not_ker_inf_sup_eq_of_two_lt_twoTorsion {N : Type*} [AddCommGroup N] [Fi
       hneg_g1, hneg_g2] at hc0
     have hsum : φ r = (r.coeff 0 + r.coeff g₂) + (r.coeff g₁ + r.coeff g₂) := by
       dsimp only [φ]
-      calc
-        r.coeff 0 + r.coeff g₁ = r.coeff 0 + r.coeff g₁ + (r.coeff g₂ + r.coeff g₂) := by
-          rw [F2.add_self, add_zero]
-        _ = (r.coeff 0 + r.coeff g₂) + (r.coeff g₁ + r.coeff g₂) := by ring
+      grind
     rw [hsum, ha0, hc0, add_zero]
   have hφ_a : φ a = 1 := by
-    have h1 : (1 : R) = AddMonoidAlgebra.single (0 : N) (1 : F2) := AddMonoidAlgebra.one_def
+    have h1 : (1 : R) = AddMonoidAlgebra.single (0 : N) (1 : K) := AddMonoidAlgebra.one_def
     dsimp only [φ, a, e2]
     rw [h1, hcoeff_add, hcoeff_add]
     simp [AddMonoidAlgebra.coeff_single, hg1_ne.symm, hg2_ne, hg12.symm]
@@ -1108,10 +1049,30 @@ theorem not_ker_inf_sup_eq_of_two_lt_twoTorsion {N : Type*} [AddCommGroup N] [Fi
   rw [hφ_a] at h0
   exact one_ne_zero h0
 
+/-- Refutation of Menon et al.'s distributivity lemma for every non-cyclic-Sylow-2
+finite abelian group `N`: whenever `2 < Fintype.card {g : N // g + g = 0}`, there exist
+`1 × 1` matrices `A₁, B₁, C₁` over `𝔽₂[N]` (built from two distinct nonzero 2-torsion elements
+`g₁, g₂ ∈ N`: `a = 1 + g₂`, `b = 1 + g₁`, `c = g₁ + g₂`) for which
+`ker T_A ∩ (ker T_B + ker T_C) ≠ (ker T_A ∩ ker T_B) + (ker T_A ∩ ker T_C)`. -/
+theorem not_ker_inf_sup_eq_of_two_lt_twoTorsion {N : Type*} [AddCommGroup N] [Fintype N]
+    [DecidableEq N] (h2 : 2 < Fintype.card {g : N // g + g = 0}) :
+    ∃ A₁ B₁ C₁ : Matrix Unit Unit (AddMonoidAlgebra F2 N),
+      let R := AddMonoidAlgebra F2 N
+      let TA : Matrix ((Unit × Unit) × Unit) ((Unit × Unit) × Unit) R :=
+        (A₁ ⊗ₖ (1 : Matrix Unit Unit R)) ⊗ₖ 1
+      let TB : Matrix ((Unit × Unit) × Unit) ((Unit × Unit) × Unit) R :=
+        ((1 : Matrix Unit Unit R) ⊗ₖ B₁) ⊗ₖ 1
+      let TC : Matrix ((Unit × Unit) × Unit) ((Unit × Unit) × Unit) R :=
+        ((1 : Matrix Unit Unit R) ⊗ₖ 1) ⊗ₖ C₁
+      LinearMap.ker TA.mulVecLin ⊓ (LinearMap.ker TB.mulVecLin ⊔ LinearMap.ker TC.mulVecLin) ≠
+        LinearMap.ker TA.mulVecLin ⊓ LinearMap.ker TB.mulVecLin ⊔
+          LinearMap.ker TA.mulVecLin ⊓ LinearMap.ker TC.mulVecLin :=
+  not_ker_inf_sup_eq_charTwo_of_two_lt_twoTorsion h2
+
 end Counterexample
 
-/-- **Exact sharp classification of Menon et al.'s distributivity lemma across all finite abelian
-groups `N`** (arXiv:2508.10714v2, proof of Thm. `thm::dzdx`): the distributivity identity
+/-- Classification of Menon et al.'s distributivity lemma across all finite abelian
+groups `N` (arXiv:2508.10714v2, proof of Thm. `thm::dzdx`): the distributivity identity
 `ker T_A ∩ (ker T_B + ker T_C) = (ker T_A ∩ ker T_B) + (ker T_A ∩ ker T_C)` holds for all finite
 matrices `A₁, B₁, C₁` over `𝔽₂[N]` if and only if `Fintype.card {g : N // g + g = 0} ≤ 2`
 (equivalently, `N` has cyclic Sylow 2-subgroup). -/
@@ -1128,7 +1089,7 @@ theorem distributivity_addMonoidAlgebra_iff_twoTorsion_le_two
   · intro h2 α β γ _ _ _ _ _ _ A₁ B₁ C₁
     exact ker_inf_sup_eq_addMonoidAlgebra_of_twoTorsion_le_two h2 A₁ B₁ C₁
 
-/-- **Equivalence with the principal ideal ring property**: over `𝔽₂[N]` for any finite abelian
+/-- Equivalence with the principal ideal ring property: over `𝔽₂[N]` for any finite abelian
 group `N`, Menon et al.'s distributivity lemma holds for all finite matrices if and only if
 `AddMonoidAlgebra F2 N` is a principal ideal ring. -/
 theorem distributivity_addMonoidAlgebra_iff_isPrincipalIdealRing

@@ -236,8 +236,6 @@ theorem sympM_zero (pos : List ℕ) (P : ℕ × ℕ) : sympM pos P (0, 0) = fals
 def Proper (pos : List ℕ) (o : RawOp) : Prop :=
   o.q0 ∈ pos ∧ o.q1 ∈ pos ∧ (o.kind = .cnot → o.q0 ≠ o.q1)
 
--- `simp` closes some of the goals of the final `all_goals` block before the case split
-set_option linter.unusedTactic false in
 /-- **The symplectic invariance of the Clifford action** (Gottesman, Section 6.4): the action of an
 instruction is its own symplectic adjoint, `⟨o P, s⟩ = ⟨P, o s⟩`. -/
 theorem sympM_natAct {pos : List ℕ} (hnd : pos.Nodup) {o : RawOp} (ho : Proper pos o)
@@ -268,14 +266,15 @@ theorem sympM_natAct {pos : List ℕ} (hnd : pos.Nodup) {o : RawOp} (ho : Proper
         · simp only [h0, h1, ↓reduceIte, Bool.xor_false]
     rw [xorL_congr fun i _ => hdiff i, xorL_xor, xorL_xor, xorL_single hnd ho.1,
       xorL_single hnd ho.2.1, Bool.xor_self, Bool.xor_false]
-  all_goals
+  case prepPlus | H | S =>
     refine xorL_congr fun i _ => ?_
     simp only [sympT, natAct, testBit_setBit]
-    try split_ifs with h
-    all_goals first
-      | rfl
-      | (subst h; cases P.1.testBit i <;> cases P.2.testBit i <;> cases s.1.testBit i <;>
-          cases s.2.testBit i <;> rfl)
+    split_ifs with h
+    · subst h
+      cases P.1.testBit i <;> cases P.2.testBit i <;> cases s.1.testBit i <;>
+        cases s.2.testBit i <;> rfl
+    · rfl
+  all_goals rfl
 
 /-! ### Functionals of a branch -/
 

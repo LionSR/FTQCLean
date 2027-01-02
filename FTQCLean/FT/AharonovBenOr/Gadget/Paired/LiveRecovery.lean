@@ -178,7 +178,6 @@ theorem continuedLiveOperator_complete [Fintype F]
     (fun a => successorOperator (P a) (fun _ => N false) (fun _ => N true)) hC
     (fun a => successorOperator_complete (P a) _ _ (fun _ => hN false) (fun _ => hN true))
 
-set_option maxHeartbeats 2400000 in
 -- Both recovery schedules and the dependent native outcome family are elaborated here.
 /-- On one original draw, charge the preceding residual and the new SUM columns
 by union, then use them as the input support of the next two physical recoveries.

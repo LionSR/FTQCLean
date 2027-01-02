@@ -2608,7 +2608,351 @@ private theorem cnot_conj_mem_specialUnitaryGroup {ι : Type*} [Fintype ι] [Dec
   rw [Matrix.det_mul, Matrix.det_mul, hUdet, mul_one, ← Matrix.det_mul, Clifford.cnot_mul_cnot hst,
     Matrix.det_one]
 
-set_option linter.longDeclaration false in
+private theorem onSite_mem_closure_cliffordT {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (j : ι) (u : Matrix.specialUnitaryGroup F2 ℂ) :
+    (⟨Qubit.onSite j u.val, onSite_mem_specialUnitaryGroup j u.property⟩ :
+      Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ (cliffordTSpecialSubgroup ι).topologicalClosure := by
+  let φ : Matrix.specialUnitaryGroup F2 ℂ →* Matrix.specialUnitaryGroup (ι → F2) ℂ :=
+    { toFun := fun v => ⟨Qubit.onSite j v.val, onSite_mem_specialUnitaryGroup j v.property⟩
+      map_one' := Subtype.ext (Qubit.onSite_one j)
+      map_mul' := fun v w => Subtype.ext (Qubit.onSite_mul j v.val w.val).symm }
+  have hcont : Continuous φ :=
+    ((continuous_onSite j).comp continuous_subtypeVal).subtype_mk _
+  have hboykin_img : φ '' (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) ⊆
+      (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) := by
+    rintro _ ⟨v, hv, rfl⟩
+    change specialUnitaryToUnitary ι (φ v) ∈ cliffordTSubgroup ι
+    induction hv using Subgroup.closure_induction with
+    | mem x hx =>
+      rcases hx with rfl | rfl
+      · have hV : specialUnitaryToUnitary ι (φ boykinV1SU) =
+            ⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ *
+            ⟨Clifford.hadamard j, Clifford.hadamard_mem_unitaryGroup j⟩ *
+            ⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ *
+            ⟨Clifford.hadamard j, Clifford.hadamard_mem_unitaryGroup j⟩ := by
+          apply Subtype.ext
+          change Qubit.onSite j boykinV1 =
+            Clifford.tGate j * Clifford.hadamard j * Clifford.tGate j * Clifford.hadamard j
+          rw [boykinV1_eq_hadamard, Clifford.tGate, Clifford.rot, Clifford.hadamard,
+            Qubit.onSite_mul, Qubit.onSite_mul, Qubit.onSite_mul]
+        rw [hV]
+        have hH : (⟨Clifford.hadamard j, Clifford.hadamard_mem_unitaryGroup j⟩ :
+            Matrix.unitaryGroup (ι → F2) ℂ) ∈ cliffordTSubgroup ι :=
+          Subgroup.subset_closure (Or.inl (Or.inl ⟨j, rfl⟩))
+        have hT : (⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ :
+            Matrix.unitaryGroup (ι → F2) ℂ) ∈ cliffordTSubgroup ι :=
+          Subgroup.subset_closure (Or.inl (Or.inr ⟨j, rfl⟩))
+        exact mul_mem (mul_mem (mul_mem hT hH) hT) hH
+      · have hZ : specialUnitaryToUnitary ι (φ su2ZSU) =
+            (⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ :
+              Matrix.unitaryGroup (ι → F2) ℂ) ^ 4 := by
+          apply Subtype.ext
+          have hT4 : (Qubit.rot (Real.pi / 8)) ^ 4 = su2Z := by
+            simpa [su2TSU, su2T, su2ZSU] using congrArg Subtype.val su2TSU_pow_four
+          change Qubit.onSite j su2Z = (Clifford.tGate j) ^ 4
+          rw [← hT4, Clifford.tGate, Clifford.rot]
+          simp only [pow_succ, pow_zero, Matrix.one_mul, Qubit.onSite_mul]
+        rw [hZ]
+        exact pow_mem (Subgroup.subset_closure (Or.inl (Or.inr ⟨j, rfl⟩))) 4
+    | one => rw [map_one, map_one]; exact one_mem _
+    | mul x y _ _ ihx ihy => rw [map_mul, map_mul]; exact mul_mem ihx ihy
+    | inv x _ ihx => rw [map_inv, map_inv]; exact inv_mem ihx
+  have hu_cl : u ∈ closure (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) :=
+    boykinSubgroup_dense u
+  exact closure_mono hboykin_img (image_closure_subset_closure_image hcont ⟨u, hu_cl, rfl⟩)
+
+private theorem cnot_conj_mem_closure_cliffordT {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {s t : ι} (hst : s ≠ t) (U : Matrix.specialUnitaryGroup (ι → F2) ℂ)
+    (hU : U ∈ (cliffordTSpecialSubgroup ι).topologicalClosure) :
+    (⟨Clifford.cnot s t * U.val * Clifford.cnot s t,
+      cnot_conj_mem_specialUnitaryGroup hst U⟩ :
+      Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ (cliffordTSpecialSubgroup ι).topologicalClosure := by
+  let ψ : Matrix.specialUnitaryGroup (ι → F2) ℂ → Matrix.specialUnitaryGroup (ι → F2) ℂ :=
+    fun V => ⟨Clifford.cnot s t * V.val * Clifford.cnot s t,
+      cnot_conj_mem_specialUnitaryGroup hst V⟩
+  have hcont : Continuous ψ := by
+    refine Continuous.subtype_mk ?_ _
+    exact ((continuous_const.mul continuous_subtypeVal).mul continuous_const)
+  have himg : ψ '' (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) ⊆
+      (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) := by
+    rintro _ ⟨V, hV, rfl⟩
+    change specialUnitaryToUnitary ι (ψ V) ∈ cliffordTSubgroup ι
+    have hCmem : (⟨Clifford.cnot s t, Clifford.cnot_mem_unitaryGroup hst⟩ :
+        Matrix.unitaryGroup (ι → F2) ℂ) ∈ cliffordTSubgroup ι :=
+      Subgroup.subset_closure (Or.inr ⟨s, t, hst, rfl⟩)
+    have hEq : specialUnitaryToUnitary ι (ψ V) =
+        ⟨Clifford.cnot s t, Clifford.cnot_mem_unitaryGroup hst⟩ *
+          specialUnitaryToUnitary ι V *
+          ⟨Clifford.cnot s t, Clifford.cnot_mem_unitaryGroup hst⟩ :=
+      Subtype.ext rfl
+    rw [hEq]
+    exact mul_mem (mul_mem hCmem hV) hCmem
+  exact closure_mono himg (image_closure_subset_closure_image hcont ⟨U, hU, rfl⟩)
+
+private theorem ctrlOpSet_singleton_mem_closure_cliffordT {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {s t : ι} (hst : s ≠ t) (c : ι → F2) (u : Matrix.specialUnitaryGroup F2 ℂ) :
+    (⟨ctrlOpSet {s} c t u.val, ctrlOpSet_singleton_mem_specialUnitaryGroup hst c u.property⟩ :
+      Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ (cliffordTSpecialSubgroup ι).topologicalClosure := by
+  have h1 : (⟨ctrlOpSet {s} (fun _ => 1) t u.val,
+      ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
+      Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ (cliffordTSpecialSubgroup ι).topologicalClosure := by
+    obtain ⟨A, B, C, hABC, hU⟩ := barenco_abc u
+    have heq := ctrlOpSet_singleton_one_abc hst (congrArg Subtype.val hABC)
+    rw [hU] at heq
+    have hBconj := cnot_conj_mem_closure_cliffordT hst
+      ⟨Qubit.onSite t B.val, onSite_mem_specialUnitaryGroup t B.property⟩
+      (onSite_mem_closure_cliffordT t B)
+    have hprod : (⟨ctrlOpSet {s} (fun _ => 1) t u.val,
+        ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
+        Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+        ⟨Qubit.onSite t A.val, onSite_mem_specialUnitaryGroup t A.property⟩ *
+        ⟨Clifford.cnot s t * Qubit.onSite t B.val * Clifford.cnot s t,
+          cnot_conj_mem_specialUnitaryGroup hst
+            ⟨Qubit.onSite t B.val, onSite_mem_specialUnitaryGroup t B.property⟩⟩ *
+        ⟨Qubit.onSite t C.val, onSite_mem_specialUnitaryGroup t C.property⟩ := by
+      apply Subtype.ext
+      change ctrlOpSet {s} (fun _ => 1) t u.val =
+        Qubit.onSite t A.val * (Clifford.cnot s t * Qubit.onSite t B.val * Clifford.cnot s t) *
+          Qubit.onSite t C.val
+      rw [← heq]
+      simp only [Matrix.mul_assoc]
+    rw [hprod]
+    exact mul_mem (mul_mem (onSite_mem_closure_cliffordT t A) hBconj)
+      (onSite_mem_closure_cliffordT t C)
+  have hc_eq : (⟨ctrlOpSet {s} c t u.val,
+      ctrlOpSet_singleton_mem_specialUnitaryGroup hst c u.property⟩ :
+      Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+      ⟨ctrlOpSet {s} (fun _ => c s) t u.val,
+        ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :=
+    Subtype.ext (by simp [ctrlOpSet, ctrlProjSet])
+  rw [hc_eq]
+  rcases F2.eq_zero_or_eq_one (c s) with h0 | h1'
+  · have hconj : (⟨ctrlOpSet {s} (fun _ => c s) t u.val,
+        ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
+        Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+        ⟨Qubit.onSite s su2X, onSite_mem_specialUnitaryGroup s su2X_mem_specialUnitaryGroup⟩ *
+        ⟨ctrlOpSet {s} (fun _ => 1) t u.val,
+          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ *
+        (⟨Qubit.onSite s su2X,
+          onSite_mem_specialUnitaryGroup s su2X_mem_specialUnitaryGroup⟩)⁻¹ := by
+      apply Subtype.ext
+      rw [h0]
+      exact (conj_su2X_ctrlOpSet_singleton hst u.val).symm
+    rw [hconj]
+    exact mul_mem (mul_mem (onSite_mem_closure_cliffordT s ⟨su2X, su2X_mem_specialUnitaryGroup⟩) h1)
+      (inv_mem (onSite_mem_closure_cliffordT s ⟨su2X, su2X_mem_specialUnitaryGroup⟩))
+  · have hEq : (⟨ctrlOpSet {s} (fun _ => c s) t u.val,
+        ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
+        Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+        ⟨ctrlOpSet {s} (fun _ => 1) t u.val,
+          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :=
+      Subtype.ext (by simp [h1'])
+    rw [hEq]
+    exact h1
+
+private theorem ctrlOpSet_twoLevel_mem_closure_cliffordT {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (R : Finset ι) {t : ι} (ht : t ∉ R) (c : ι → F2) {α β : F2} (hαβ : α ≠ β)
+    {g : Matrix (Fin 2) (Fin 2) ℂ} (hg : QuantumCircuit.IsSpecialTwo g) :
+    (⟨ctrlOpSet R c t (QuantumCircuit.twoLevel α β g),
+      ⟨ctrlOpSet_mem_unitaryGroup ht c (QuantumCircuit.twoLevel_mem_unitary hαβ hg.mem_unitary),
+       ctrlOpSet_det_eq_one_of_isSpecialTwo R ht c hαβ hg⟩⟩ :
+      Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ (cliffordTSpecialSubgroup ι).topologicalClosure := by
+  induction R using Finset.induction_on generalizing g with
+  | empty =>
+    have hu : QuantumCircuit.twoLevel α β g ∈ Matrix.specialUnitaryGroup F2 ℂ :=
+      Matrix.mem_specialUnitaryGroup_iff.mpr
+        ⟨QuantumCircuit.twoLevel_mem_unitary hαβ hg.mem_unitary,
+         by rw [QuantumCircuit.det_twoLevel hαβ, hg.det_eq_one]⟩
+    have heq : (⟨ctrlOpSet ∅ c t (QuantumCircuit.twoLevel α β g),
+        ⟨ctrlOpSet_mem_unitaryGroup ht c
+            (QuantumCircuit.twoLevel_mem_unitary hαβ hg.mem_unitary),
+         ctrlOpSet_det_eq_one_of_isSpecialTwo ∅ ht c hαβ hg⟩⟩ :
+        Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+        ⟨Qubit.onSite t (QuantumCircuit.twoLevel α β g),
+          onSite_mem_specialUnitaryGroup t hu⟩ :=
+      Subtype.ext (ctrlOpSet_empty c t _)
+    rw [heq]
+    exact onSite_mem_closure_cliffordT t ⟨QuantumCircuit.twoLevel α β g, hu⟩
+  | insert s R hs ih =>
+    have htR : t ∉ R := fun h => ht (Finset.mem_insert_of_mem h)
+    have hst : s ≠ t := fun h => ht (h ▸ Finset.mem_insert_self s R)
+    obtain ⟨g₁, g₂, hg₁, hg₂, rfl⟩ := isSpecialTwo_exists_commutator_su2 hg
+    have htl1 : QuantumCircuit.twoLevel α β g₁ ∈ Matrix.unitaryGroup F2 ℂ :=
+      QuantumCircuit.twoLevel_mem_unitary hαβ hg₁.mem_unitary
+    have htl2 : QuantumCircuit.twoLevel α β g₂ ∈ Matrix.specialUnitaryGroup F2 ℂ :=
+      Matrix.mem_specialUnitaryGroup_iff.mpr
+        ⟨QuantumCircuit.twoLevel_mem_unitary hαβ hg₂.1,
+         by
+           rw [QuantumCircuit.det_twoLevel hαβ]
+           exact (Matrix.mem_specialUnitaryGroup_iff.mp hg₂).2⟩
+    have htl2H : QuantumCircuit.twoLevel α β g₂ᴴ ∈ Matrix.specialUnitaryGroup F2 ℂ :=
+      Matrix.mem_specialUnitaryGroup_iff.mpr
+        ⟨QuantumCircuit.twoLevel_mem_unitary hαβ
+          (((⟨g₂, hg₂⟩ : Matrix.specialUnitaryGroup F2 ℂ)⁻¹).property.1),
+         by
+           have hdet2 : g₂.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp hg₂).2
+           rw [QuantumCircuit.det_twoLevel hαβ, Matrix.det_conjTranspose, hdet2, star_one]⟩
+    have heq_tl : QuantumCircuit.twoLevel α β (g₁ * g₂ * g₁ᴴ * g₂ᴴ) =
+        QuantumCircuit.twoLevel α β g₁ * QuantumCircuit.twoLevel α β g₂ *
+          (QuantumCircuit.twoLevel α β g₁)ᴴ * (QuantumCircuit.twoLevel α β g₂)ᴴ := by
+      rw [QuantumCircuit.twoLevel_conjTranspose, QuantumCircuit.twoLevel_conjTranspose,
+        QuantumCircuit.twoLevel_mul hαβ, QuantumCircuit.twoLevel_mul hαβ,
+        QuantumCircuit.twoLevel_mul hαβ]
+    have hprod : (⟨ctrlOpSet (insert s R) c t
+          (QuantumCircuit.twoLevel α β (g₁ * g₂ * g₁ᴴ * g₂ᴴ)),
+          ⟨ctrlOpSet_mem_unitaryGroup ht c
+            (QuantumCircuit.twoLevel_mem_unitary hαβ hg.mem_unitary),
+           ctrlOpSet_det_eq_one_of_isSpecialTwo (insert s R) ht c hαβ hg⟩⟩ :
+          Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+        ⟨ctrlOpSet R c t (QuantumCircuit.twoLevel α β g₁),
+          ⟨ctrlOpSet_mem_unitaryGroup htR c htl1,
+           ctrlOpSet_det_eq_one_of_isSpecialTwo R htR c hαβ hg₁⟩⟩ *
+        ⟨ctrlOpSet {s} c t (QuantumCircuit.twoLevel α β g₂),
+          ctrlOpSet_singleton_mem_specialUnitaryGroup hst c htl2⟩ *
+        ⟨ctrlOpSet R c t (QuantumCircuit.twoLevel α β g₁ᴴ),
+          ⟨ctrlOpSet_mem_unitaryGroup htR c
+            (QuantumCircuit.twoLevel_mem_unitary hαβ hg₁.conjTranspose.mem_unitary),
+           ctrlOpSet_det_eq_one_of_isSpecialTwo R htR c hαβ hg₁.conjTranspose⟩⟩ *
+        ⟨ctrlOpSet {s} c t (QuantumCircuit.twoLevel α β g₂ᴴ),
+          ctrlOpSet_singleton_mem_specialUnitaryGroup hst c htl2H⟩ := by
+      apply Subtype.ext
+      change ctrlOpSet (insert s R) c t
+          (QuantumCircuit.twoLevel α β (g₁ * g₂ * g₁ᴴ * g₂ᴴ)) = _
+      rw [heq_tl, ctrlOpSet_insert_commutator htR hst c htl1 htl2.1,
+        QuantumCircuit.twoLevel_conjTranspose, QuantumCircuit.twoLevel_conjTranspose]
+      rfl
+    rw [hprod]
+    exact mul_mem (mul_mem (mul_mem (ih htR hg₁)
+      (ctrlOpSet_singleton_mem_closure_cliffordT hst c ⟨QuantumCircuit.twoLevel α β g₂, htl2⟩))
+      (ih htR hg₁.conjTranspose))
+      (ctrlOpSet_singleton_mem_closure_cliffordT hst c ⟨QuantumCircuit.twoLevel α β g₂ᴴ, htl2H⟩)
+
+private theorem twoLevel_mem_closure_cliffordT {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {a b : ι → F2} (hab : a ≠ b) {g : Matrix (Fin 2) (Fin 2) ℂ}
+    (hg : QuantumCircuit.IsSpecialTwo g) :
+    (⟨QuantumCircuit.twoLevel a b g, Matrix.mem_specialUnitaryGroup_iff.mpr
+      ⟨QuantumCircuit.twoLevel_mem_unitary hab hg.mem_unitary,
+       by rw [QuantumCircuit.det_twoLevel hab, hg.det_eq_one]⟩⟩ :
+      Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ (cliffordTSpecialSubgroup ι).topologicalClosure := by
+  have htwoLevel_su : ∀ {x y : ι → F2} (hxy : x ≠ y) {g' : Matrix (Fin 2) (Fin 2) ℂ}
+      (hg' : QuantumCircuit.IsSpecialTwo g'),
+      QuantumCircuit.twoLevel x y g' ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
+    intro x y hxy g' hg'
+    exact Matrix.mem_specialUnitaryGroup_iff.mpr
+      ⟨QuantumCircuit.twoLevel_mem_unitary hxy hg'.mem_unitary,
+       by rw [QuantumCircuit.det_twoLevel hxy, hg'.det_eq_one]⟩
+  have hone : ∀ (x : ι → F2) (t : ι) (β : F2) (hβ : β ≠ x t)
+      {g' : Matrix (Fin 2) (Fin 2) ℂ} (hg' : QuantumCircuit.IsSpecialTwo g'),
+      (⟨QuantumCircuit.twoLevel x (Function.update x t β) g',
+        htwoLevel_su (fun h => hβ (by simpa using (congrFun h t).symm)) hg'⟩ :
+        Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈
+        (cliffordTSpecialSubgroup ι).topologicalClosure := by
+    intro x t β hβ g' hg'
+    have heq : (⟨QuantumCircuit.twoLevel x (Function.update x t β) g',
+        htwoLevel_su (fun h => hβ (by simpa using (congrFun h t).symm)) hg'⟩ :
+        Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+        ⟨ctrlOpSet (Finset.univ.erase t) x t (QuantumCircuit.twoLevel (x t) β g'),
+          ⟨ctrlOpSet_mem_unitaryGroup (Finset.notMem_erase t Finset.univ) x
+            (QuantumCircuit.twoLevel_mem_unitary (Ne.symm hβ) hg'.mem_unitary),
+           ctrlOpSet_det_eq_one_of_isSpecialTwo _ (Finset.notMem_erase t Finset.univ) x
+             (Ne.symm hβ) hg'⟩⟩ :=
+      Subtype.ext (twoLevel_update_eq_ctrlOpSet x t hβ g')
+    rw [heq]
+    exact ctrlOpSet_twoLevel_mem_closure_cliffordT (Finset.univ.erase t)
+      (Finset.notMem_erase t Finset.univ) x (Ne.symm hβ) hg'
+  have hkey : ∀ (h : ℕ) (x y : ι → F2) (hh : hammingDist x y = h + 1)
+      {g' : Matrix (Fin 2) (Fin 2) ℂ} (hg' : QuantumCircuit.IsSpecialTwo g'),
+      (⟨QuantumCircuit.twoLevel x y g',
+        htwoLevel_su (hammingDist_pos.mp (by omega)) hg'⟩ :
+        Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈
+        (cliffordTSpecialSubgroup ι).topologicalClosure := by
+    intro h
+    induction h with
+    | zero =>
+      intro x y hh g' hg'
+      obtain ⟨t, ht⟩ := Finset.card_eq_one.mp hh
+      have hy : y = Function.update x t (y t) := by
+        funext i
+        by_cases hi : i = t
+        · subst hi; simp
+        · rw [Function.update_of_ne hi]
+          by_contra h'
+          have : i ∈ Finset.univ.filter fun j => x j ≠ y j := by simp [Ne.symm h']
+          rw [ht] at this
+          exact hi (Finset.mem_singleton.mp this)
+      have hyt : y t ≠ x t := by
+        have : t ∈ Finset.univ.filter fun j => x j ≠ y j := by rw [ht]; simp
+        simpa [eq_comm] using this
+      have heq : (⟨QuantumCircuit.twoLevel x y g',
+          htwoLevel_su (hammingDist_pos.mp (by omega)) hg'⟩ :
+          Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+          ⟨QuantumCircuit.twoLevel x (Function.update x t (y t)) g',
+            htwoLevel_su (fun h => hyt (by simpa using (congrFun h t).symm)) hg'⟩ := by
+        apply Subtype.ext
+        change QuantumCircuit.twoLevel x y g' =
+          QuantumCircuit.twoLevel x (Function.update x t (y t)) g'
+        rw [← hy]
+      rw [heq]
+      exact hone x t (y t) hyt hg'
+    | succ h ih =>
+      intro x y hh g' hg'
+      obtain ⟨t, ht⟩ : (Finset.univ.filter fun i => x i ≠ y i).Nonempty :=
+        Finset.card_pos.mp (by unfold hammingDist at hh; omega)
+      have hxt : x t ≠ y t := (Finset.mem_filter.mp ht).2
+      set c := Function.update y t (x t) with hc
+      have hfilter : (Finset.univ.filter fun i => x i ≠ c i) =
+          (Finset.univ.filter fun i => x i ≠ y i).erase t := by
+        ext i
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, hc]
+        by_cases hi : i = t
+        · subst hi; simp
+        · simp [hi]
+      have hxc' : hammingDist x c = h + 1 := by
+        unfold hammingDist
+        rw [hfilter, Finset.card_erase_of_mem ht]
+        unfold hammingDist at hh
+        omega
+      have hxc : x ≠ c := hammingDist_pos.mp (by omega)
+      have hyc : y ≠ c := fun h' => by
+        have := congrFun h' t
+        rw [hc, Function.update_self] at this
+        exact hxt this.symm
+      have hxy' : x ≠ y := fun h' => by rw [h'] at hxt; exact hxt rfl
+      have hcy : y = Function.update c t (y t) := by
+        rw [hc, Function.update_idem, Function.update_eq_self]
+      have hyt : y t ≠ c t := by rw [hc, Function.update_self]; exact Ne.symm hxt
+      have hT : (⟨QuantumCircuit.twoLevel c y QuantumCircuit.quarterTwo,
+          htwoLevel_su (Ne.symm hyc) QuantumCircuit.quarterTwo_isSpecialTwo⟩ :
+          Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈
+          (cliffordTSpecialSubgroup ι).topologicalClosure := by
+        have heq : (⟨QuantumCircuit.twoLevel c y QuantumCircuit.quarterTwo,
+            htwoLevel_su (Ne.symm hyc) QuantumCircuit.quarterTwo_isSpecialTwo⟩ :
+            Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+            ⟨QuantumCircuit.twoLevel c (Function.update c t (y t)) QuantumCircuit.quarterTwo,
+              htwoLevel_su (fun h => hyt (by simpa using (congrFun h t).symm))
+                QuantumCircuit.quarterTwo_isSpecialTwo⟩ := by
+          apply Subtype.ext
+          change QuantumCircuit.twoLevel c y QuantumCircuit.quarterTwo =
+            QuantumCircuit.twoLevel c (Function.update c t (y t)) QuantumCircuit.quarterTwo
+          rw [← hcy]
+        rw [heq]
+        exact hone c t (y t) hyt QuantumCircuit.quarterTwo_isSpecialTwo
+      have hconj : (⟨QuantumCircuit.twoLevel x y g',
+          htwoLevel_su (hammingDist_pos.mp (by omega)) hg'⟩ :
+          Matrix.specialUnitaryGroup (ι → F2) ℂ) =
+          (⟨QuantumCircuit.twoLevel c y QuantumCircuit.quarterTwo,
+            htwoLevel_su (Ne.symm hyc) QuantumCircuit.quarterTwo_isSpecialTwo⟩)⁻¹ *
+          ⟨QuantumCircuit.twoLevel x c g',
+            htwoLevel_su (hammingDist_pos.mp (by omega)) hg'⟩ *
+          ⟨QuantumCircuit.twoLevel c y QuantumCircuit.quarterTwo,
+            htwoLevel_su (Ne.symm hyc) QuantumCircuit.quarterTwo_isSpecialTwo⟩ :=
+        Subtype.ext (QuantumCircuit.twoLevel_conj_quarterTwo hxy' hxc hyc g')
+      rw [hconj]
+      exact mul_mem (mul_mem (inv_mem hT) (ih x c hxc' hg')) hT
+  obtain ⟨h, hh⟩ : ∃ h, hammingDist a b = h + 1 :=
+    ⟨hammingDist a b - 1, by have := hammingDist_pos.mpr hab; omega⟩
+  exact hkey h a b hh hg
+
 /-- **Multi-qubit universality of `Clifford + T`** (Boykin et al., FOCS 1999; Gottesman,
 Section 6.5 & Chapter 13): for EVERY finite register `ι`, the determinant-one `Clifford + T`
 subgroup generated by `{H, T, CNOT}` is dense in `Matrix.specialUnitaryGroup (ι → F2) ℂ`. -/
@@ -2620,346 +2964,6 @@ theorem cliffordT_dense_specialUnitaryGroup {ι : Type*} [Fintype ι] [Decidable
   suffices htop : (cliffordTSpecialSubgroup ι).topologicalClosure = ⊤ by simp [htop]
   set K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ) :=
     (cliffordTSpecialSubgroup ι).topologicalClosure
-  -- Step 1: Every single-site `SU(2)` gate `Qubit.onSite j u` lies in `K`.
-  have honSite : ∀ (j : ι) (u : Matrix.specialUnitaryGroup F2 ℂ),
-      (⟨Qubit.onSite j u.val, onSite_mem_specialUnitaryGroup j u.property⟩ :
-        Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-    intro j u
-    let φ : Matrix.specialUnitaryGroup F2 ℂ →* Matrix.specialUnitaryGroup (ι → F2) ℂ :=
-      { toFun := fun v => ⟨Qubit.onSite j v.val, onSite_mem_specialUnitaryGroup j v.property⟩
-        map_one' := Subtype.ext (Qubit.onSite_one j)
-        map_mul' := fun v w => Subtype.ext (Qubit.onSite_mul j v.val w.val).symm }
-    have hcont : Continuous φ :=
-      ((continuous_onSite j).comp continuous_subtypeVal).subtype_mk _
-    have hboykin_img : φ '' (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) ⊆
-        (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) := by
-      rintro _ ⟨v, hv, rfl⟩
-      change specialUnitaryToUnitary ι (φ v) ∈ cliffordTSubgroup ι
-      induction hv using Subgroup.closure_induction with
-      | mem x hx =>
-        rcases hx with rfl | rfl
-        · have hV : specialUnitaryToUnitary ι (φ boykinV1SU) =
-              ⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ *
-              ⟨Clifford.hadamard j, Clifford.hadamard_mem_unitaryGroup j⟩ *
-              ⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ *
-              ⟨Clifford.hadamard j, Clifford.hadamard_mem_unitaryGroup j⟩ := by
-            apply Subtype.ext
-            change Qubit.onSite j boykinV1 =
-              Clifford.tGate j * Clifford.hadamard j * Clifford.tGate j * Clifford.hadamard j
-            rw [boykinV1_eq_hadamard, Clifford.tGate, Clifford.rot, Clifford.hadamard,
-              Qubit.onSite_mul, Qubit.onSite_mul, Qubit.onSite_mul]
-          rw [hV]
-          have hH : (⟨Clifford.hadamard j, Clifford.hadamard_mem_unitaryGroup j⟩ :
-              Matrix.unitaryGroup (ι → F2) ℂ) ∈ cliffordTSubgroup ι :=
-            Subgroup.subset_closure (Or.inl (Or.inl ⟨j, rfl⟩))
-          have hT : (⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ :
-              Matrix.unitaryGroup (ι → F2) ℂ) ∈ cliffordTSubgroup ι :=
-            Subgroup.subset_closure (Or.inl (Or.inr ⟨j, rfl⟩))
-          exact mul_mem (mul_mem (mul_mem hT hH) hT) hH
-        · have hZ : specialUnitaryToUnitary ι (φ su2ZSU) =
-              (⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ :
-                Matrix.unitaryGroup (ι → F2) ℂ) ^ 4 := by
-            apply Subtype.ext
-            have hT4 : (Qubit.rot (Real.pi / 8)) ^ 4 = su2Z := by
-              simpa [su2TSU, su2T, su2ZSU] using congrArg Subtype.val su2TSU_pow_four
-            change Qubit.onSite j su2Z = (Clifford.tGate j) ^ 4
-            rw [← hT4, Clifford.tGate, Clifford.rot]
-            simp only [pow_succ, pow_zero, Matrix.one_mul, Qubit.onSite_mul]
-          rw [hZ]
-          exact pow_mem (Subgroup.subset_closure (Or.inl (Or.inr ⟨j, rfl⟩))) 4
-      | one => rw [map_one, map_one]; exact one_mem _
-      | mul x y _ _ ihx ihy => rw [map_mul, map_mul]; exact mul_mem ihx ihy
-      | inv x _ ihx => rw [map_inv, map_inv]; exact inv_mem ihx
-    have hu_cl : u ∈ closure (boykinSubgroup : Set (Matrix.specialUnitaryGroup F2 ℂ)) :=
-      boykinSubgroup_dense u
-    exact closure_mono hboykin_img (image_closure_subset_closure_image hcont ⟨u, hu_cl, rfl⟩)
-  -- Step 2: Conjugation by `Clifford.cnot s t` preserves `K`.
-  have hcnot_conj : ∀ {s t : ι} (hst : s ≠ t) (U : Matrix.specialUnitaryGroup (ι → F2) ℂ),
-      U ∈ K →
-      (⟨Clifford.cnot s t * U.val * Clifford.cnot s t,
-        cnot_conj_mem_specialUnitaryGroup hst U⟩ :
-        Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-    intro s t hst U hU
-    let ψ : Matrix.specialUnitaryGroup (ι → F2) ℂ → Matrix.specialUnitaryGroup (ι → F2) ℂ :=
-      fun V => ⟨Clifford.cnot s t * V.val * Clifford.cnot s t,
-        cnot_conj_mem_specialUnitaryGroup hst V⟩
-    have hcont : Continuous ψ := by
-      refine Continuous.subtype_mk ?_ _
-      exact ((continuous_const.mul continuous_subtypeVal).mul continuous_const)
-    have himg : ψ '' (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) ⊆
-        (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ)) := by
-      rintro _ ⟨V, hV, rfl⟩
-      change specialUnitaryToUnitary ι (ψ V) ∈ cliffordTSubgroup ι
-      have hCmem : (⟨Clifford.cnot s t, Clifford.cnot_mem_unitaryGroup hst⟩ :
-          Matrix.unitaryGroup (ι → F2) ℂ) ∈ cliffordTSubgroup ι :=
-        Subgroup.subset_closure (Or.inr ⟨s, t, hst, rfl⟩)
-      have hEq : specialUnitaryToUnitary ι (ψ V) =
-          ⟨Clifford.cnot s t, Clifford.cnot_mem_unitaryGroup hst⟩ *
-            specialUnitaryToUnitary ι V *
-            ⟨Clifford.cnot s t, Clifford.cnot_mem_unitaryGroup hst⟩ :=
-        Subtype.ext rfl
-      rw [hEq]
-      exact mul_mem (mul_mem hCmem hV) hCmem
-    exact closure_mono himg (image_closure_subset_closure_image hcont ⟨U, hU, rfl⟩)
-  -- Step 3: Every single-control `SU(2)` gate `ctrlOpSet {s} c t u` lies in `K`.
-  have hctrl1 : ∀ {s t : ι} (hst : s ≠ t) (c : ι → F2) (u : Matrix.specialUnitaryGroup F2 ℂ),
-      (⟨ctrlOpSet {s} c t u.val, ctrlOpSet_singleton_mem_specialUnitaryGroup hst c u.property⟩ :
-        Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-    intro s t hst c u
-    have h1 : (⟨ctrlOpSet {s} (fun _ => 1) t u.val,
-        ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
-        Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-      obtain ⟨A, B, C, hABC, hU⟩ := barenco_abc u
-      have heq := ctrlOpSet_singleton_one_abc hst (congrArg Subtype.val hABC)
-      rw [hU] at heq
-      have hBconj := hcnot_conj hst
-        ⟨Qubit.onSite t B.val, onSite_mem_specialUnitaryGroup t B.property⟩ (honSite t B)
-      have hprod : (⟨ctrlOpSet {s} (fun _ => 1) t u.val,
-          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
-          Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-          ⟨Qubit.onSite t A.val, onSite_mem_specialUnitaryGroup t A.property⟩ *
-          ⟨Clifford.cnot s t * Qubit.onSite t B.val * Clifford.cnot s t,
-            cnot_conj_mem_specialUnitaryGroup hst
-              ⟨Qubit.onSite t B.val, onSite_mem_specialUnitaryGroup t B.property⟩⟩ *
-          ⟨Qubit.onSite t C.val, onSite_mem_specialUnitaryGroup t C.property⟩ := by
-        apply Subtype.ext
-        change ctrlOpSet {s} (fun _ => 1) t u.val =
-          Qubit.onSite t A.val * (Clifford.cnot s t * Qubit.onSite t B.val * Clifford.cnot s t) *
-            Qubit.onSite t C.val
-        rw [← heq]
-        simp only [Matrix.mul_assoc]
-      rw [hprod]
-      exact mul_mem (mul_mem (honSite t A) hBconj) (honSite t C)
-    have hc_eq : (⟨ctrlOpSet {s} c t u.val,
-        ctrlOpSet_singleton_mem_specialUnitaryGroup hst c u.property⟩ :
-        Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-        ⟨ctrlOpSet {s} (fun _ => c s) t u.val,
-          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :=
-      Subtype.ext (by simp [ctrlOpSet, ctrlProjSet])
-    rw [hc_eq]
-    rcases F2.eq_zero_or_eq_one (c s) with h0 | h1'
-    · have hconj : (⟨ctrlOpSet {s} (fun _ => c s) t u.val,
-          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
-          Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-          ⟨Qubit.onSite s su2X, onSite_mem_specialUnitaryGroup s su2X_mem_specialUnitaryGroup⟩ *
-          ⟨ctrlOpSet {s} (fun _ => 1) t u.val,
-            ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ *
-          (⟨Qubit.onSite s su2X,
-            onSite_mem_specialUnitaryGroup s su2X_mem_specialUnitaryGroup⟩)⁻¹ := by
-        apply Subtype.ext
-        rw [h0]
-        exact (conj_su2X_ctrlOpSet_singleton hst u.val).symm
-      rw [hconj]
-      exact mul_mem (mul_mem (honSite s ⟨su2X, su2X_mem_specialUnitaryGroup⟩) h1)
-        (inv_mem (honSite s ⟨su2X, su2X_mem_specialUnitaryGroup⟩))
-    · have hEq : (⟨ctrlOpSet {s} (fun _ => c s) t u.val,
-          ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :
-          Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-          ⟨ctrlOpSet {s} (fun _ => 1) t u.val,
-            ctrlOpSet_singleton_mem_specialUnitaryGroup hst _ u.property⟩ :=
-        Subtype.ext (by simp [h1'])
-      rw [hEq]
-      exact h1
-  -- Step 4: Every multi-controlled two-level special unitary lies in `K`.
-  have hctrlR : ∀ (R : Finset ι) {t : ι} (ht : t ∉ R) (c : ι → F2) {α β : F2} (hαβ : α ≠ β)
-      {g : Matrix (Fin 2) (Fin 2) ℂ} (hg : QuantumCircuit.IsSpecialTwo g),
-      (⟨ctrlOpSet R c t (QuantumCircuit.twoLevel α β g),
-        ⟨ctrlOpSet_mem_unitaryGroup ht c (QuantumCircuit.twoLevel_mem_unitary hαβ hg.mem_unitary),
-         ctrlOpSet_det_eq_one_of_isSpecialTwo R ht c hαβ hg⟩⟩ :
-        Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-    intro R
-    induction R using Finset.induction_on with
-    | empty =>
-      intro t ht c α β hαβ g hg
-      have hu : QuantumCircuit.twoLevel α β g ∈ Matrix.specialUnitaryGroup F2 ℂ :=
-        Matrix.mem_specialUnitaryGroup_iff.mpr
-          ⟨QuantumCircuit.twoLevel_mem_unitary hαβ hg.mem_unitary,
-           by rw [QuantumCircuit.det_twoLevel hαβ, hg.det_eq_one]⟩
-      have heq : (⟨ctrlOpSet ∅ c t (QuantumCircuit.twoLevel α β g),
-          ⟨ctrlOpSet_mem_unitaryGroup ht c
-              (QuantumCircuit.twoLevel_mem_unitary hαβ hg.mem_unitary),
-           ctrlOpSet_det_eq_one_of_isSpecialTwo ∅ ht c hαβ hg⟩⟩ :
-          Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-          ⟨Qubit.onSite t (QuantumCircuit.twoLevel α β g),
-            onSite_mem_specialUnitaryGroup t hu⟩ :=
-        Subtype.ext (ctrlOpSet_empty c t _)
-      rw [heq]
-      exact honSite t ⟨QuantumCircuit.twoLevel α β g, hu⟩
-    | insert s R hs ih =>
-      intro t ht c α β hαβ g hg
-      have htR : t ∉ R := fun h => ht (Finset.mem_insert_of_mem h)
-      have hst : s ≠ t := fun h => ht (h ▸ Finset.mem_insert_self s R)
-      obtain ⟨g₁, g₂, hg₁, hg₂, rfl⟩ := isSpecialTwo_exists_commutator_su2 hg
-      have htl1 : QuantumCircuit.twoLevel α β g₁ ∈ Matrix.unitaryGroup F2 ℂ :=
-        QuantumCircuit.twoLevel_mem_unitary hαβ hg₁.mem_unitary
-      have htl2 : QuantumCircuit.twoLevel α β g₂ ∈ Matrix.specialUnitaryGroup F2 ℂ :=
-        Matrix.mem_specialUnitaryGroup_iff.mpr
-          ⟨QuantumCircuit.twoLevel_mem_unitary hαβ hg₂.1,
-           by
-             rw [QuantumCircuit.det_twoLevel hαβ]
-             exact (Matrix.mem_specialUnitaryGroup_iff.mp hg₂).2⟩
-      have htl2H : QuantumCircuit.twoLevel α β g₂ᴴ ∈ Matrix.specialUnitaryGroup F2 ℂ :=
-        Matrix.mem_specialUnitaryGroup_iff.mpr
-          ⟨QuantumCircuit.twoLevel_mem_unitary hαβ
-            (((⟨g₂, hg₂⟩ : Matrix.specialUnitaryGroup F2 ℂ)⁻¹).property.1),
-           by
-             have hdet2 : g₂.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp hg₂).2
-             rw [QuantumCircuit.det_twoLevel hαβ, Matrix.det_conjTranspose, hdet2, star_one]⟩
-      have heq_tl : QuantumCircuit.twoLevel α β (g₁ * g₂ * g₁ᴴ * g₂ᴴ) =
-          QuantumCircuit.twoLevel α β g₁ * QuantumCircuit.twoLevel α β g₂ *
-            (QuantumCircuit.twoLevel α β g₁)ᴴ * (QuantumCircuit.twoLevel α β g₂)ᴴ := by
-        rw [QuantumCircuit.twoLevel_conjTranspose, QuantumCircuit.twoLevel_conjTranspose,
-          QuantumCircuit.twoLevel_mul hαβ, QuantumCircuit.twoLevel_mul hαβ,
-          QuantumCircuit.twoLevel_mul hαβ]
-      have hprod : (⟨ctrlOpSet (insert s R) c t
-            (QuantumCircuit.twoLevel α β (g₁ * g₂ * g₁ᴴ * g₂ᴴ)),
-            ⟨ctrlOpSet_mem_unitaryGroup ht c
-              (QuantumCircuit.twoLevel_mem_unitary hαβ hg.mem_unitary),
-             ctrlOpSet_det_eq_one_of_isSpecialTwo (insert s R) ht c hαβ hg⟩⟩ :
-            Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-          ⟨ctrlOpSet R c t (QuantumCircuit.twoLevel α β g₁),
-            ⟨ctrlOpSet_mem_unitaryGroup htR c htl1,
-             ctrlOpSet_det_eq_one_of_isSpecialTwo R htR c hαβ hg₁⟩⟩ *
-          ⟨ctrlOpSet {s} c t (QuantumCircuit.twoLevel α β g₂),
-            ctrlOpSet_singleton_mem_specialUnitaryGroup hst c htl2⟩ *
-          ⟨ctrlOpSet R c t (QuantumCircuit.twoLevel α β g₁ᴴ),
-            ⟨ctrlOpSet_mem_unitaryGroup htR c
-              (QuantumCircuit.twoLevel_mem_unitary hαβ hg₁.conjTranspose.mem_unitary),
-             ctrlOpSet_det_eq_one_of_isSpecialTwo R htR c hαβ hg₁.conjTranspose⟩⟩ *
-          ⟨ctrlOpSet {s} c t (QuantumCircuit.twoLevel α β g₂ᴴ),
-            ctrlOpSet_singleton_mem_specialUnitaryGroup hst c htl2H⟩ := by
-        apply Subtype.ext
-        change ctrlOpSet (insert s R) c t
-            (QuantumCircuit.twoLevel α β (g₁ * g₂ * g₁ᴴ * g₂ᴴ)) = _
-        rw [heq_tl, ctrlOpSet_insert_commutator htR hst c htl1 htl2.1,
-          QuantumCircuit.twoLevel_conjTranspose, QuantumCircuit.twoLevel_conjTranspose]
-        rfl
-      rw [hprod]
-      exact mul_mem (mul_mem (mul_mem (ih htR c hαβ hg₁)
-        (hctrl1 hst c ⟨QuantumCircuit.twoLevel α β g₂, htl2⟩))
-        (ih htR c hαβ hg₁.conjTranspose))
-        (hctrl1 hst c ⟨QuantumCircuit.twoLevel α β g₂ᴴ, htl2H⟩)
-  -- Step 5: Every two-level special unitary `twoLevel a b g` lies in `K` (Hamming induction).
-  have htwoLevel_su : ∀ {a b : ι → F2} (hab : a ≠ b) {g : Matrix (Fin 2) (Fin 2) ℂ}
-      (hg : QuantumCircuit.IsSpecialTwo g),
-      QuantumCircuit.twoLevel a b g ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
-    intro a b hab g hg
-    exact Matrix.mem_specialUnitaryGroup_iff.mpr
-      ⟨QuantumCircuit.twoLevel_mem_unitary hab hg.mem_unitary,
-       by rw [QuantumCircuit.det_twoLevel hab, hg.det_eq_one]⟩
-  have htwoLevel : ∀ {a b : ι → F2} (hab : a ≠ b) {g : Matrix (Fin 2) (Fin 2) ℂ}
-      (hg : QuantumCircuit.IsSpecialTwo g),
-      (⟨QuantumCircuit.twoLevel a b g, htwoLevel_su hab hg⟩ :
-        Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-    have hone : ∀ (a : ι → F2) (t : ι) (β : F2) (hβ : β ≠ a t)
-        {g : Matrix (Fin 2) (Fin 2) ℂ} (hg : QuantumCircuit.IsSpecialTwo g),
-        (⟨QuantumCircuit.twoLevel a (Function.update a t β) g,
-          htwoLevel_su (fun h => hβ (by simpa using (congrFun h t).symm)) hg⟩ :
-          Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-      intro a t β hβ g hg
-      have heq : (⟨QuantumCircuit.twoLevel a (Function.update a t β) g,
-          htwoLevel_su (fun h => hβ (by simpa using (congrFun h t).symm)) hg⟩ :
-          Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-          ⟨ctrlOpSet (Finset.univ.erase t) a t (QuantumCircuit.twoLevel (a t) β g),
-            ⟨ctrlOpSet_mem_unitaryGroup (Finset.notMem_erase t Finset.univ) a
-              (QuantumCircuit.twoLevel_mem_unitary (Ne.symm hβ) hg.mem_unitary),
-             ctrlOpSet_det_eq_one_of_isSpecialTwo _ (Finset.notMem_erase t Finset.univ) a
-               (Ne.symm hβ) hg⟩⟩ :=
-        Subtype.ext (twoLevel_update_eq_ctrlOpSet a t hβ g)
-      rw [heq]
-      exact hctrlR (Finset.univ.erase t) (Finset.notMem_erase t Finset.univ) a (Ne.symm hβ) hg
-    have hkey : ∀ (h : ℕ) (a b : ι → F2) (hh : hammingDist a b = h + 1)
-        {g : Matrix (Fin 2) (Fin 2) ℂ} (hg : QuantumCircuit.IsSpecialTwo g),
-        (⟨QuantumCircuit.twoLevel a b g,
-          htwoLevel_su (hammingDist_pos.mp (by omega)) hg⟩ :
-          Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-      intro h
-      induction h with
-      | zero =>
-        intro a b hh g hg
-        obtain ⟨t, ht⟩ := Finset.card_eq_one.mp hh
-        have hb : b = Function.update a t (b t) := by
-          funext i
-          by_cases hi : i = t
-          · subst hi; simp
-          · rw [Function.update_of_ne hi]
-            by_contra h'
-            have : i ∈ Finset.univ.filter fun j => a j ≠ b j := by simp [Ne.symm h']
-            rw [ht] at this
-            exact hi (Finset.mem_singleton.mp this)
-        have hbt : b t ≠ a t := by
-          have : t ∈ Finset.univ.filter fun j => a j ≠ b j := by rw [ht]; simp
-          simpa [eq_comm] using this
-        have heq : (⟨QuantumCircuit.twoLevel a b g,
-            htwoLevel_su (hammingDist_pos.mp (by omega)) hg⟩ :
-            Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-            ⟨QuantumCircuit.twoLevel a (Function.update a t (b t)) g,
-              htwoLevel_su (fun h => hbt (by simpa using (congrFun h t).symm)) hg⟩ := by
-          apply Subtype.ext
-          change QuantumCircuit.twoLevel a b g =
-            QuantumCircuit.twoLevel a (Function.update a t (b t)) g
-          rw [← hb]
-        rw [heq]
-        exact hone a t (b t) hbt hg
-      | succ h ih =>
-        intro a b hh g hg
-        obtain ⟨t, ht⟩ : (Finset.univ.filter fun i => a i ≠ b i).Nonempty :=
-          Finset.card_pos.mp (by unfold hammingDist at hh; omega)
-        have hat : a t ≠ b t := (Finset.mem_filter.mp ht).2
-        set c := Function.update b t (a t) with hc
-        have hfilter : (Finset.univ.filter fun i => a i ≠ c i) =
-            (Finset.univ.filter fun i => a i ≠ b i).erase t := by
-          ext i
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, hc]
-          by_cases hi : i = t
-          · subst hi; simp
-          · simp [hi]
-        have hac' : hammingDist a c = h + 1 := by
-          unfold hammingDist
-          rw [hfilter, Finset.card_erase_of_mem ht]
-          unfold hammingDist at hh
-          omega
-        have hac : a ≠ c := hammingDist_pos.mp (by omega)
-        have hbc : b ≠ c := fun h' => by
-          have := congrFun h' t
-          rw [hc, Function.update_self] at this
-          exact hat this.symm
-        have hab' : a ≠ b := fun h' => by rw [h'] at hat; exact hat rfl
-        have hcb : b = Function.update c t (b t) := by
-          rw [hc, Function.update_idem, Function.update_eq_self]
-        have hbt : b t ≠ c t := by rw [hc, Function.update_self]; exact Ne.symm hat
-        have hT : (⟨QuantumCircuit.twoLevel c b QuantumCircuit.quarterTwo,
-            htwoLevel_su (Ne.symm hbc) QuantumCircuit.quarterTwo_isSpecialTwo⟩ :
-            Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K := by
-          have heq : (⟨QuantumCircuit.twoLevel c b QuantumCircuit.quarterTwo,
-              htwoLevel_su (Ne.symm hbc) QuantumCircuit.quarterTwo_isSpecialTwo⟩ :
-              Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-              ⟨QuantumCircuit.twoLevel c (Function.update c t (b t)) QuantumCircuit.quarterTwo,
-                htwoLevel_su (fun h => hbt (by simpa using (congrFun h t).symm))
-                  QuantumCircuit.quarterTwo_isSpecialTwo⟩ := by
-            apply Subtype.ext
-            change QuantumCircuit.twoLevel c b QuantumCircuit.quarterTwo =
-              QuantumCircuit.twoLevel c (Function.update c t (b t)) QuantumCircuit.quarterTwo
-            rw [← hcb]
-          rw [heq]
-          exact hone c t (b t) hbt QuantumCircuit.quarterTwo_isSpecialTwo
-        have hconj : (⟨QuantumCircuit.twoLevel a b g,
-            htwoLevel_su (hammingDist_pos.mp (by omega)) hg⟩ :
-            Matrix.specialUnitaryGroup (ι → F2) ℂ) =
-            (⟨QuantumCircuit.twoLevel c b QuantumCircuit.quarterTwo,
-              htwoLevel_su (Ne.symm hbc) QuantumCircuit.quarterTwo_isSpecialTwo⟩)⁻¹ *
-            ⟨QuantumCircuit.twoLevel a c g,
-              htwoLevel_su (hammingDist_pos.mp (by omega)) hg⟩ *
-            ⟨QuantumCircuit.twoLevel c b QuantumCircuit.quarterTwo,
-              htwoLevel_su (Ne.symm hbc) QuantumCircuit.quarterTwo_isSpecialTwo⟩ :=
-          Subtype.ext (QuantumCircuit.twoLevel_conj_quarterTwo hab' hac hbc g)
-        rw [hconj]
-        exact mul_mem (mul_mem (inv_mem hT) (ih a c hac' hg)) hT
-    intro a b hab g hg
-    obtain ⟨h, hh⟩ : ∃ h, hammingDist a b = h + 1 :=
-      ⟨hammingDist a b - 1, by have := hammingDist_pos.mpr hab; omega⟩
-    exact hkey h a b hh hg
-  -- Step 6: Givens decomposition writes every `U ∈ SU(2^n)` as a product of two-level gates.
   rw [eq_top_iff]
   intro U _
   obtain ⟨l, -, hlg, hlU⟩ := QuantumCircuit.isTwoLevelWord_of_det_eq_one U.property.1 U.property.2
@@ -2980,7 +2984,7 @@ theorem cliffordT_dense_specialUnitaryGroup {ι : Type*} [Fintype ι] [Decidable
            by rw [QuantumCircuit.det_twoLevel hp.1, hp.2.det_eq_one]⟩
       obtain ⟨W, hW, hWeq⟩ := ih fun q hq => hL q (List.mem_cons_of_mem p hq)
       refine ⟨⟨QuantumCircuit.twoLevel p.1 p.2.1 p.2.2, htl⟩ * W,
-        mul_mem (htwoLevel hp.1 hp.2) hW, ?_⟩
+        mul_mem (twoLevel_mem_closure_cliffordT hp.1 hp.2) hW, ?_⟩
       change QuantumCircuit.twoLevel p.1 p.2.1 p.2.2 * W.val = _
       rw [hWeq]
       simp
@@ -3033,7 +3037,306 @@ noncomputable def cnotSinglePhaseSubgroup (ι : Type*) [Fintype ι] [DecidableEq
      {U | ∃ (c t : ι) (h : c ≠ t),
         U = ⟨Clifford.cnot c t, Clifford.cnot_mem_unitaryGroup h⟩})
 
-set_option linter.longDeclaration false in
+private theorem piKronecker_mem_cnotSinglePhaseSubgroup {ι : Type} [Fintype ι] [DecidableEq ι]
+    (u : ι → Matrix F2 F2 ℂ) (hu : ∀ j, u j ∈ Matrix.unitaryGroup F2 ℂ) :
+    (⟨Matrix.piKronecker u, by
+      rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
+        Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
+      have : (fun j => (u j)ᴴ * u j) = fun _ => (1 : Matrix F2 F2 ℂ) :=
+        funext fun j => Matrix.mem_unitaryGroup_iff'.mp (hu j)
+      rw [this, Matrix.piKronecker_one]⟩ :
+      Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι := by
+  have honSite : ∀ (j : ι) {v : Matrix F2 F2 ℂ} (hv : v ∈ Matrix.unitaryGroup F2 ℂ),
+      (⟨Qubit.onSite j v, onSite_mem_unitaryGroup j hv⟩ :
+        Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι :=
+    fun j _ hv => Subgroup.subset_closure (Or.inl (Or.inr ⟨j, ⟨_, hv⟩, rfl⟩))
+  have hprod_finset : ∀ (S : Finset ι),
+      ∃ V : Matrix.unitaryGroup (ι → F2) ℂ, V ∈ cnotSinglePhaseSubgroup ι ∧
+        V.val = Matrix.piKronecker fun j => if j ∈ S then u j else 1 := by
+    intro S
+    induction S using Finset.induction_on with
+    | empty =>
+      refine ⟨1, one_mem _, ?_⟩
+      simp [Matrix.piKronecker_one]
+    | insert a S ha ih =>
+      obtain ⟨V, hV, hVeq⟩ := ih
+      refine ⟨⟨Qubit.onSite a (u a), onSite_mem_unitaryGroup a (hu a)⟩ * V,
+        mul_mem (honSite a (hu a)) hV, ?_⟩
+      change Qubit.onSite a (u a) * V.val = _
+      have hon : Qubit.onSite a (u a) =
+          Matrix.piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) a (u a)) := rfl
+      rw [hon, hVeq, Matrix.piKronecker_mul]
+      congr 1; funext j
+      by_cases hj : j = a
+      · subst hj; simp [ha]
+      · simp [hj]
+  obtain ⟨V, hV, hVeq⟩ := hprod_finset Finset.univ
+  have hpi_u : Matrix.piKronecker u ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
+      Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
+    have : (fun j => (u j)ᴴ * u j) = fun _ => (1 : Matrix F2 F2 ℂ) :=
+      funext fun j => Matrix.mem_unitaryGroup_iff'.mp (hu j)
+    rw [this, Matrix.piKronecker_one]
+  have hEq : (⟨Matrix.piKronecker u, hpi_u⟩ : Matrix.unitaryGroup (ι → F2) ℂ) = V := by
+    apply Subtype.ext; simpa using hVeq.symm
+  rw [hEq]; exact hV
+
+private theorem placeAlong_mem_cnotSinglePhaseSubgroup {ι : Type} [Fintype ι] [DecidableEq ι]
+    {a b : ι} (hab : a ≠ b) (W : Matrix.unitaryGroup (Fin 2 → F2) ℂ)
+    (hW : W ∈ cnotSingleSubgroup) :
+    let w : Fin 2 ↪ ι :=
+      ⟨fun i => if i = 0 then a else b, by
+        intro i j hij; fin_cases i <;> fin_cases j <;> simp_all [Ne.symm hab]⟩
+    ∃ U' : Matrix.unitaryGroup (ι → F2) ℂ, U' ∈ cnotSinglePhaseSubgroup ι ∧
+      U'.val = ManyBody.placeAlong (X := fun _ : ι => F2) w W.val := by
+  intro w
+  have hw0 : w 0 = a := rfl
+  have hw1 : w 1 = b := rfl
+  have honSite : ∀ (j : ι) {v : Matrix F2 F2 ℂ} (hv : v ∈ Matrix.unitaryGroup F2 ℂ),
+      (⟨Qubit.onSite j v, onSite_mem_unitaryGroup j hv⟩ :
+        Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι :=
+    fun j _ hv => Subgroup.subset_closure (Or.inl (Or.inr ⟨j, ⟨_, hv⟩, rfl⟩))
+  have hcnot : ∀ {x y : ι} (hxy : x ≠ y),
+      (⟨Clifford.cnot x y, Clifford.cnot_mem_unitaryGroup hxy⟩ :
+        Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι :=
+    fun hxy => Subgroup.subset_closure (Or.inr ⟨_, _, hxy, rfl⟩)
+  induction hW using Subgroup.closure_induction with
+  | mem Z hZ =>
+    rcases hZ with ⟨j, u, rfl⟩ | (rfl | rfl)
+    · have heq' : ManyBody.placeAlong (X := fun _ : ι => F2) w (Qubit.onSite j u.val) =
+          Qubit.onSite (w j) u.val := by
+        ext x y
+        rw [ManyBody.placeAlong_apply, Qubit.onSite_apply, Qubit.onSite_apply]
+        have hiff : ((∀ v, (∀ k, w k ≠ v) → x v = y v) ∧
+            (∀ k ≠ j, x (w k) = y (w k))) ↔ ∀ v ≠ w j, x v = y v := by
+          constructor
+          · rintro ⟨h1, h2⟩ v hv
+            by_cases hmem : ∃ k, w k = v
+            · obtain ⟨k, rfl⟩ := hmem
+              exact h2 k (fun hk => hv (hk ▸ rfl))
+            · push Not at hmem
+              exact h1 v hmem
+          · intro h
+            exact ⟨fun v hv => h v (hv j).symm,
+              fun k hk => h (w k) (fun heq => hk (w.injective heq))⟩
+        by_cases h : ∀ v ≠ w j, x v = y v
+        · have ⟨h1, h2⟩ := hiff.mpr h
+          rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h]
+        · rw [ite_eq_right h]
+          by_cases h1 : ∀ v, (∀ k, w k ≠ v) → x v = y v
+          · have h2 : ¬∀ k ≠ j, x (w k) = y (w k) := fun h2 => h (hiff.mp ⟨h1, h2⟩)
+            rw [ite_eq_left h1, ite_eq_right h2]
+          · rw [ite_eq_right h1]
+      exact ⟨⟨Qubit.onSite (w j) u.val, onSite_mem_unitaryGroup (w j) u.property⟩,
+        honSite (w j) u.property, heq'.symm⟩
+    · have heq : ManyBody.placeAlong (X := fun _ : ι => F2) w (Clifford.cnot (0 : Fin 2) 1) =
+          Clifford.cnot a b := by
+        ext x y
+        rw [ManyBody.placeAlong_apply, Clifford.cnot, Clifford.cnot, Matrix.of_apply,
+          Matrix.of_apply]
+        have hiff : ((∀ v, (∀ k, w k ≠ v) → x v = y v) ∧
+            (fun k => x (w k)) =
+              Function.update (fun k => y (w k)) 1 (y (w 1) + y (w 0))) ↔
+            x = Function.update y b (y b + y a) := by
+          constructor
+          · rintro ⟨h1, h2⟩
+            funext v
+            by_cases hvb : v = b
+            · subst hvb
+              have h21 : x (w 1) = y (w 1) + y (w 0) := by simpa using congrFun h2 1
+              rw [hw0, hw1] at h21
+              simpa using h21
+            · rw [Function.update_of_ne hvb]
+              by_cases hva : v = a
+              · subst hva
+                have h20 : x (w 0) = y (w 0) := by simpa using congrFun h2 0
+                rw [hw0] at h20
+                exact h20
+              · exact h1 v (fun k => by
+                  fin_cases k
+                  · change a ≠ v; exact Ne.symm hva
+                  · change b ≠ v; exact Ne.symm hvb)
+          · intro hx
+            refine ⟨fun v hv => ?_, ?_⟩
+            · have hvb : v ≠ b := by
+                have := hv 1; rw [hw1] at this; exact Ne.symm this
+              rw [hx, Function.update_of_ne hvb]
+            · funext k
+              fin_cases k
+              · change x (w 0) = y (w 0)
+                rw [hw0, hx, Function.update_of_ne hab]
+              · change x (w 1) = y (w 1) + y (w 0)
+                rw [hw0, hw1, hx, Function.update_self]
+        by_cases h : x = Function.update y b (y b + y a)
+        · have ⟨h1, h2⟩ := hiff.mpr h
+          rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h]
+        · rw [ite_eq_right h]
+          by_cases h1 : ∀ v, (∀ k, w k ≠ v) → x v = y v
+          · have h2 : (fun k => x (w k)) ≠
+                Function.update (fun k => y (w k)) 1 (y (w 1) + y (w 0)) :=
+              fun h2 => h (hiff.mp ⟨h1, h2⟩)
+            rw [ite_eq_left h1, ite_eq_right h2]
+          · rw [ite_eq_right h1]
+      exact ⟨⟨Clifford.cnot a b, Clifford.cnot_mem_unitaryGroup hab⟩, hcnot hab, heq.symm⟩
+    · have heq : ManyBody.placeAlong (X := fun _ : ι => F2) w (Clifford.cnot (1 : Fin 2) 0) =
+          Clifford.cnot b a := by
+        ext x y
+        rw [ManyBody.placeAlong_apply, Clifford.cnot, Clifford.cnot, Matrix.of_apply,
+          Matrix.of_apply]
+        have hiff : ((∀ v, (∀ k, w k ≠ v) → x v = y v) ∧
+            (fun k => x (w k)) =
+              Function.update (fun k => y (w k)) 0 (y (w 0) + y (w 1))) ↔
+            x = Function.update y a (y a + y b) := by
+          constructor
+          · rintro ⟨h1, h2⟩
+            funext v
+            by_cases hva : v = a
+            · subst hva
+              have h20 : x (w 0) = y (w 0) + y (w 1) := by simpa using congrFun h2 0
+              rw [hw0, hw1] at h20
+              simpa using h20
+            · rw [Function.update_of_ne hva]
+              by_cases hvb : v = b
+              · subst hvb
+                have h21 : x (w 1) = y (w 1) := by simpa using congrFun h2 1
+                rw [hw1] at h21
+                exact h21
+              · exact h1 v (fun k => by
+                  fin_cases k
+                  · change a ≠ v; exact Ne.symm hva
+                  · change b ≠ v; exact Ne.symm hvb)
+          · intro hx
+            refine ⟨fun v hv => ?_, ?_⟩
+            · have hva : v ≠ a := by
+                have := hv 0; rw [hw0] at this; exact Ne.symm this
+              rw [hx, Function.update_of_ne hva]
+            · funext k
+              fin_cases k
+              · change x (w 0) = y (w 0) + y (w 1)
+                rw [hw0, hw1, hx, Function.update_self]
+              · change x (w 1) = y (w 1)
+                rw [hw1, hx, Function.update_of_ne (Ne.symm hab)]
+        by_cases h : x = Function.update y a (y a + y b)
+        · have ⟨h1, h2⟩ := hiff.mpr h
+          rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h]
+        · rw [ite_eq_right h]
+          by_cases h1 : ∀ v, (∀ k, w k ≠ v) → x v = y v
+          · have h2 : (fun k => x (w k)) ≠
+                Function.update (fun k => y (w k)) 0 (y (w 0) + y (w 1)) :=
+              fun h2 => h (hiff.mp ⟨h1, h2⟩)
+            rw [ite_eq_left h1, ite_eq_right h2]
+          · rw [ite_eq_right h1]
+      exact ⟨⟨Clifford.cnot b a, Clifford.cnot_mem_unitaryGroup (Ne.symm hab)⟩,
+        hcnot (Ne.symm hab), heq.symm⟩
+  | one =>
+    exact ⟨1, one_mem _, (ManyBody.placeAlong_one (X := fun _ : ι => F2) w).symm⟩
+  | mul W₁ W₂ _ _ ih₁ ih₂ =>
+    obtain ⟨U₁, hU₁, h₁⟩ := ih₁
+    obtain ⟨U₂, hU₂, h₂⟩ := ih₂
+    refine ⟨U₁ * U₂, mul_mem hU₁ hU₂, ?_⟩
+    change U₁.val * U₂.val = ManyBody.placeAlong (X := fun _ : ι => F2) w (W₁.val * W₂.val)
+    rw [h₁, h₂, ManyBody.placeAlong_mul]
+  | inv W₁ _ ih₁ =>
+    obtain ⟨U₁, hU₁, h₁⟩ := ih₁
+    refine ⟨U₁⁻¹, inv_mem hU₁, ?_⟩
+    change U₁.valᴴ = ManyBody.placeAlong (X := fun _ : ι => F2) w W₁.valᴴ
+    rw [h₁, ManyBody.placeAlong_conjTranspose]
+
+private theorem sitesAndPairs_cell_mem_cnotSinglePhaseSubgroup {ι : Type} [Fintype ι]
+    [DecidableEq ι] (b : (QuantumCircuit.Geometry.sitesAndPairs ι 1 1).Cell)
+    (V : Matrix (ManyBody.RegionConfig (fun _ : ι => F2)
+        ((QuantumCircuit.Geometry.sitesAndPairs ι 1 1).cell b))
+      (ManyBody.RegionConfig (fun _ : ι => F2)
+        ((QuantumCircuit.Geometry.sitesAndPairs ι 1 1).cell b)) ℂ)
+    (hV : V ∈ Matrix.unitaryGroup _ ℂ) :
+    (⟨ManyBody.place ((QuantumCircuit.Geometry.sitesAndPairs ι 1 1).cell b) V,
+      ManyBody.place_mem_unitaryGroup hV⟩ :
+      Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι := by
+  let X : ι → Type := fun _ => F2
+  let Γ := QuantumCircuit.Geometry.sitesAndPairs ι 1 1
+  rcases b with a | ⟨⟨a, b⟩, hab⟩
+  · let u : Matrix F2 F2 ℂ :=
+      V.submatrix (ManyBody.siteEquiv X a).symm (ManyBody.siteEquiv X a).symm
+    have hu : u ∈ Matrix.unitaryGroup F2 ℂ := submatrix_equiv_mem_unitary.mpr hV
+    have heq : ManyBody.place (Γ.cell (.inl a)) V = Qubit.onSite a u := by
+      ext x y
+      change ManyBody.place {a} V x y = Qubit.onSite a u x y
+      rw [ManyBody.place_apply, Qubit.onSite_apply]
+      simp only [Finset.mem_singleton]
+      split_ifs with h
+      · change V _ _ = V _ _
+        congr 1 <;> (funext ⟨v, hv⟩; obtain rfl := Finset.mem_singleton.mp hv; rfl)
+      · rfl
+    have hEq : (⟨ManyBody.place (Γ.cell (.inl a)) V, ManyBody.place_mem_unitaryGroup hV⟩ :
+        Matrix.unitaryGroup (ι → F2) ℂ) =
+        ⟨Qubit.onSite a u, onSite_mem_unitaryGroup a hu⟩ := Subtype.ext heq
+    rw [hEq]
+    exact Subgroup.subset_closure (Or.inl (Or.inr ⟨a, ⟨_, hu⟩, rfl⟩))
+  · have hab' : a ≠ b := hab
+    let w : Fin 2 ↪ ι :=
+      ⟨fun i => if i = 0 then a else b, by
+        intro i j hij; fin_cases i <;> fin_cases j <;> simp_all [Ne.symm hab']⟩
+    have hw0 : w 0 = a := rfl
+    have hw1 : w 1 = b := rfl
+    let e : ManyBody.RegionConfig X ({a} ∪ {b}) ≃ (Fin 2 → F2) :=
+      { toFun := fun σ i => if h : i = 0 then σ ⟨a, by simp⟩ else σ ⟨b, by simp⟩
+        invFun := fun s v => if h : v.val = a then s 0 else s 1
+        left_inv := fun σ => by
+          funext ⟨v, hv⟩
+          rcases Finset.mem_union.mp hv with ha' | hb'
+          · obtain rfl := Finset.mem_singleton.mp ha'; simp
+          · obtain rfl := Finset.mem_singleton.mp hb'; simp [Ne.symm hab']
+        right_inv := fun s => by
+          funext i
+          fin_cases i
+          · simp
+          · simp [Ne.symm hab'] }
+    let M : Matrix (Fin 2 → F2) (Fin 2 → F2) ℂ := V.submatrix e.symm e.symm
+    have hM : M ∈ Matrix.unitaryGroup (Fin 2 → F2) ℂ := submatrix_equiv_mem_unitary.mpr hV
+    have hplace_eq : ManyBody.place (Γ.cell (.inr ⟨(a, b), hab⟩)) V =
+        ManyBody.placeAlong (X := X) w M := by
+      ext x y
+      change ManyBody.place ({a} ∪ {b}) V x y = ManyBody.placeAlong (X := X) w M x y
+      rw [ManyBody.place_apply, ManyBody.placeAlong_apply]
+      have hiff : (∀ v ∉ ({a} ∪ {b} : Finset ι), x v = y v) ↔
+          ∀ v, (∀ k, w k ≠ v) → x v = y v := by
+        constructor
+        · intro h v hv
+          exact h v (by
+            simp only [Finset.mem_union, Finset.mem_singleton, not_or]
+            exact ⟨(hv 0).symm, (hv 1).symm⟩)
+        · intro h v hv
+          simp only [Finset.mem_union, Finset.mem_singleton, not_or] at hv
+          exact h v (fun k => by
+            fin_cases k
+            · change a ≠ v; exact Ne.symm hv.1
+            · change b ≠ v; exact Ne.symm hv.2)
+      simp only [hiff]
+      split_ifs
+      · change V (fun u => x u.val) (fun u => y u.val) =
+            V (e.symm fun u => x (w u)) (e.symm fun u => y (w u))
+        have hcfg : ∀ (z : ι → F2), (fun u : {v // v ∈ ({a} ∪ {b} : Finset ι)} => z u.val) =
+            e.symm (fun u => z (w u)) := by
+          intro z
+          funext ⟨v, hv⟩
+          rcases Finset.mem_union.mp hv with ha' | hb'
+          · obtain rfl := Finset.mem_singleton.mp ha'
+            change z v = if v = v then z (w 0) else z (w 1)
+            simp [hw0]
+          · obtain rfl := Finset.mem_singleton.mp hb'
+            change z v = if v = a then z (w 0) else z (w 1)
+            simp [hw1, Ne.symm hab']
+        rw [hcfg x, hcfg y]
+      · rfl
+    obtain ⟨U', hU', hU'_eq⟩ :=
+      placeAlong_mem_cnotSinglePhaseSubgroup hab' ⟨M, hM⟩ (twoQubit_mem_cnotSingleSubgroup ⟨M, hM⟩)
+    have hEq : (⟨ManyBody.place (Γ.cell (.inr ⟨(a, b), hab⟩)) V,
+        ManyBody.place_mem_unitaryGroup hV⟩ :
+        Matrix.unitaryGroup (ι → F2) ℂ) = U' :=
+      Subtype.ext (hplace_eq.trans hU'_eq.symm)
+    rw [hEq]
+    exact hU'
+
 /-- **Exact `n`-qubit universality of `CNOT` + single-qubit `U(2)` + global phases**, derived
 directly from `QICLean.Circuit.Compile.Universality.isGateProduct_sitesAndPairs` and the exact
 two-qubit synthesis `twoQubit_mem_cnotSingleSubgroup`. -/
@@ -3050,309 +3353,6 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
           Complex.star_def, Complex.conj_mul', hμ]; simp⟩ :
         Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι :=
     fun μ hμ => Subgroup.subset_closure (Or.inl (Or.inl ⟨μ, hμ, rfl⟩))
-  have honSite : ∀ (j : ι) {u : Matrix F2 F2 ℂ} (hu : u ∈ Matrix.unitaryGroup F2 ℂ),
-      (⟨Qubit.onSite j u, onSite_mem_unitaryGroup j hu⟩ :
-        Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι :=
-    fun j _ hu => Subgroup.subset_closure (Or.inl (Or.inr ⟨j, ⟨_, hu⟩, rfl⟩))
-  have hcnot : ∀ {a b : ι} (hab : a ≠ b),
-      (⟨Clifford.cnot a b, Clifford.cnot_mem_unitaryGroup hab⟩ :
-        Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι :=
-    fun hab => Subgroup.subset_closure (Or.inr ⟨_, _, hab, rfl⟩)
-  -- Every `Matrix.piKronecker u` of single-qubit unitaries is a product of `Qubit.onSite`.
-  have hpiKron : ∀ (u : ι → Matrix F2 F2 ℂ) (hu : ∀ j, u j ∈ Matrix.unitaryGroup F2 ℂ),
-      (⟨Matrix.piKronecker u, by
-        rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
-          Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
-        have : (fun j => (u j)ᴴ * u j) = fun _ => (1 : Matrix F2 F2 ℂ) :=
-          funext fun j => Matrix.mem_unitaryGroup_iff'.mp (hu j)
-        rw [this, Matrix.piKronecker_one]⟩ :
-        Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι := by
-    intro u hu
-    have hprod_finset : ∀ (S : Finset ι),
-        ∃ V : Matrix.unitaryGroup (ι → F2) ℂ, V ∈ cnotSinglePhaseSubgroup ι ∧
-          V.val = Matrix.piKronecker fun j => if j ∈ S then u j else 1 := by
-      intro S
-      induction S using Finset.induction_on with
-      | empty =>
-        refine ⟨1, one_mem _, ?_⟩
-        simp [Matrix.piKronecker_one]
-      | insert a S ha ih =>
-        obtain ⟨V, hV, hVeq⟩ := ih
-        refine ⟨⟨Qubit.onSite a (u a), onSite_mem_unitaryGroup a (hu a)⟩ * V,
-          mul_mem (honSite a (hu a)) hV, ?_⟩
-        change Qubit.onSite a (u a) * V.val = _
-        have hon : Qubit.onSite a (u a) =
-            Matrix.piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) a (u a)) := rfl
-        rw [hon, hVeq, Matrix.piKronecker_mul]
-        congr 1; funext j
-        by_cases hj : j = a
-        · subst hj; simp [ha]
-        · simp [hj]
-    obtain ⟨V, hV, hVeq⟩ := hprod_finset Finset.univ
-    have hpi_u : Matrix.piKronecker u ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-      rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
-        Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
-      have : (fun j => (u j)ᴴ * u j) = fun _ => (1 : Matrix F2 F2 ℂ) :=
-        funext fun j => Matrix.mem_unitaryGroup_iff'.mp (hu j)
-      rw [this, Matrix.piKronecker_one]
-    have hEq : (⟨Matrix.piKronecker u, hpi_u⟩ : Matrix.unitaryGroup (ι → F2) ℂ) = V := by
-      apply Subtype.ext; simpa using hVeq.symm
-    rw [hEq]; exact hV
-  -- Every placed gate on a cell of `sitesAndPairs ι 1 1` lies in `cnotSinglePhaseSubgroup`.
-  have hcell : ∀ (b : Γ.Cell)
-      (V : Matrix (ManyBody.RegionConfig X (Γ.cell b)) (ManyBody.RegionConfig X (Γ.cell b)) ℂ)
-      (hV : V ∈ Matrix.unitaryGroup _ ℂ),
-      (⟨ManyBody.place (Γ.cell b) V, ManyBody.place_mem_unitaryGroup hV⟩ :
-        Matrix.unitaryGroup (ι → F2) ℂ) ∈ cnotSinglePhaseSubgroup ι := by
-    intro b V hV
-    rcases b with a | ⟨⟨a, b⟩, hab⟩
-    · -- Single-site cell `{a}`
-      let u : Matrix F2 F2 ℂ :=
-        V.submatrix (ManyBody.siteEquiv X a).symm (ManyBody.siteEquiv X a).symm
-      have hu : u ∈ Matrix.unitaryGroup F2 ℂ :=
-        submatrix_equiv_mem_unitary.mpr hV
-      have heq : ManyBody.place (Γ.cell (.inl a)) V = Qubit.onSite a u := by
-        ext x y
-        change ManyBody.place {a} V x y = Qubit.onSite a u x y
-        rw [ManyBody.place_apply, Qubit.onSite_apply]
-        simp only [Finset.mem_singleton]
-        split_ifs with h
-        · change V _ _ = V _ _
-          congr 1 <;> (funext ⟨v, hv⟩; obtain rfl := Finset.mem_singleton.mp hv; rfl)
-        · rfl
-      have hEq : (⟨ManyBody.place (Γ.cell (.inl a)) V, ManyBody.place_mem_unitaryGroup hV⟩ :
-          Matrix.unitaryGroup (ι → F2) ℂ) =
-          ⟨Qubit.onSite a u, onSite_mem_unitaryGroup a hu⟩ := Subtype.ext heq
-      rw [hEq]; exact honSite a hu
-    · -- Two-site cell `{a} ∪ {b}`: embed `Fin 2 ↪ ι` via `0 ↦ a, 1 ↦ b` and apply Part 3!
-      have hab' : a ≠ b := hab
-      let w : Fin 2 ↪ ι :=
-        ⟨fun i => if i = 0 then a else b, by
-          intro i j hij
-          fin_cases i <;> fin_cases j <;> simp_all [Ne.symm hab']⟩
-      have hw0 : w 0 = a := rfl
-      have hw1 : w 1 = b := rfl
-      have hmap : Finset.univ.map w = {a} ∪ {b} := by
-        ext x
-        simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_union,
-          Finset.mem_singleton]
-        constructor
-        · rintro ⟨i, rfl⟩
-          fin_cases i
-          · exact Or.inl hw0
-          · exact Or.inr hw1
-        · rintro (rfl | rfl)
-          · exact ⟨0, hw0⟩
-          · exact ⟨1, hw1⟩
-      let e : ManyBody.RegionConfig X ({a} ∪ {b}) ≃ (Fin 2 → F2) :=
-        { toFun := fun σ i => if h : i = 0 then σ ⟨a, by simp⟩ else σ ⟨b, by simp⟩
-          invFun := fun s v => if h : v.val = a then s 0 else s 1
-          left_inv := fun σ => by
-            funext ⟨v, hv⟩
-            rcases Finset.mem_union.mp hv with ha' | hb'
-            · obtain rfl := Finset.mem_singleton.mp ha'; simp
-            · obtain rfl := Finset.mem_singleton.mp hb'; simp [Ne.symm hab']
-          right_inv := fun s => by
-            funext i
-            fin_cases i
-            · simp
-            · simp [Ne.symm hab'] }
-      let M : Matrix (Fin 2 → F2) (Fin 2 → F2) ℂ := V.submatrix e.symm e.symm
-      have hM : M ∈ Matrix.unitaryGroup (Fin 2 → F2) ℂ :=
-        submatrix_equiv_mem_unitary.mpr hV
-      -- `placeAlong w` maps `cnotSingleSubgroup` into `cnotSinglePhaseSubgroup ι`.
-      have hplace : ∀ (W : Matrix.unitaryGroup (Fin 2 → F2) ℂ),
-          W ∈ cnotSingleSubgroup →
-          ∃ U' : Matrix.unitaryGroup (ι → F2) ℂ,
-            U' ∈ cnotSinglePhaseSubgroup ι ∧ U'.val = ManyBody.placeAlong (X := X) w W.val := by
-        intro W hW
-        induction hW using Subgroup.closure_induction with
-        | mem Z hZ =>
-          rcases hZ with ⟨j, u, rfl⟩ | (rfl | rfl)
-          · have heq' : ManyBody.placeAlong (X := X) w (Qubit.onSite j u.val) =
-                Qubit.onSite (w j) u.val := by
-              ext x y
-              rw [ManyBody.placeAlong_apply, Qubit.onSite_apply, Qubit.onSite_apply]
-              have hiff : ((∀ v, (∀ k, w k ≠ v) → x v = y v) ∧
-                  (∀ k ≠ j, x (w k) = y (w k))) ↔ ∀ v ≠ w j, x v = y v := by
-                constructor
-                · rintro ⟨h1, h2⟩ v hv
-                  by_cases hmem : ∃ k, w k = v
-                  · obtain ⟨k, rfl⟩ := hmem
-                    exact h2 k (fun hk => hv (hk ▸ rfl))
-                  · push Not at hmem
-                    exact h1 v hmem
-                · intro h
-                  exact ⟨fun v hv => h v (hv j).symm,
-                    fun k hk => h (w k) (fun heq => hk (w.injective heq))⟩
-              by_cases h : ∀ v ≠ w j, x v = y v
-              · have ⟨h1, h2⟩ := hiff.mpr h
-                rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h]
-              · rw [ite_eq_right h]
-                by_cases h1 : ∀ v, (∀ k, w k ≠ v) → x v = y v
-                · have h2 : ¬∀ k ≠ j, x (w k) = y (w k) := fun h2 => h (hiff.mp ⟨h1, h2⟩)
-                  rw [ite_eq_left h1, ite_eq_right h2]
-                · rw [ite_eq_right h1]
-            exact ⟨⟨Qubit.onSite (w j) u.val, onSite_mem_unitaryGroup (w j) u.property⟩,
-              honSite (w j) u.property, heq'.symm⟩
-          · have heq : ManyBody.placeAlong (X := X) w (Clifford.cnot (0 : Fin 2) 1) =
-                Clifford.cnot a b := by
-              ext x y
-              rw [ManyBody.placeAlong_apply, Clifford.cnot, Clifford.cnot, Matrix.of_apply,
-                Matrix.of_apply]
-              have hiff : ((∀ v, (∀ k, w k ≠ v) → x v = y v) ∧
-                  (fun k => x (w k)) =
-                    Function.update (fun k => y (w k)) 1 (y (w 1) + y (w 0))) ↔
-                  x = Function.update y b (y b + y a) := by
-                constructor
-                · rintro ⟨h1, h2⟩
-                  funext v
-                  by_cases hvb : v = b
-                  · subst hvb
-                    have h21 : x (w 1) = y (w 1) + y (w 0) := by
-                      simpa using congrFun h2 1
-                    rw [hw0, hw1] at h21
-                    simpa using h21
-                  · rw [Function.update_of_ne hvb]
-                    by_cases hva : v = a
-                    · subst hva
-                      have h20 : x (w 0) = y (w 0) := by
-                        simpa using congrFun h2 0
-                      rw [hw0] at h20
-                      exact h20
-                    · exact h1 v (fun k => by
-                        fin_cases k
-                        · change a ≠ v; exact Ne.symm hva
-                        · change b ≠ v; exact Ne.symm hvb)
-                · intro hx
-                  refine ⟨fun v hv => ?_, ?_⟩
-                  · have hvb : v ≠ b := by
-                      have := hv 1; rw [hw1] at this; exact Ne.symm this
-                    rw [hx, Function.update_of_ne hvb]
-                  · funext k
-                    fin_cases k
-                    · change x (w 0) = y (w 0)
-                      rw [hw0, hx, Function.update_of_ne hab']
-                    · change x (w 1) = y (w 1) + y (w 0)
-                      rw [hw0, hw1, hx, Function.update_self]
-              by_cases h : x = Function.update y b (y b + y a)
-              · have ⟨h1, h2⟩ := hiff.mpr h
-                rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h]
-              · rw [ite_eq_right h]
-                by_cases h1 : ∀ v, (∀ k, w k ≠ v) → x v = y v
-                · have h2 : (fun k => x (w k)) ≠
-                      Function.update (fun k => y (w k)) 1 (y (w 1) + y (w 0)) :=
-                    fun h2 => h (hiff.mp ⟨h1, h2⟩)
-                  rw [ite_eq_left h1, ite_eq_right h2]
-                · rw [ite_eq_right h1]
-            exact ⟨⟨Clifford.cnot a b, Clifford.cnot_mem_unitaryGroup hab'⟩, hcnot hab', heq.symm⟩
-          · have heq : ManyBody.placeAlong (X := X) w (Clifford.cnot (1 : Fin 2) 0) =
-                Clifford.cnot b a := by
-              ext x y
-              rw [ManyBody.placeAlong_apply, Clifford.cnot, Clifford.cnot, Matrix.of_apply,
-                Matrix.of_apply]
-              have hiff : ((∀ v, (∀ k, w k ≠ v) → x v = y v) ∧
-                  (fun k => x (w k)) =
-                    Function.update (fun k => y (w k)) 0 (y (w 0) + y (w 1))) ↔
-                  x = Function.update y a (y a + y b) := by
-                constructor
-                · rintro ⟨h1, h2⟩
-                  funext v
-                  by_cases hva : v = a
-                  · subst hva
-                    have h20 : x (w 0) = y (w 0) + y (w 1) := by
-                      simpa using congrFun h2 0
-                    rw [hw0, hw1] at h20
-                    simpa using h20
-                  · rw [Function.update_of_ne hva]
-                    by_cases hvb : v = b
-                    · subst hvb
-                      have h21 : x (w 1) = y (w 1) := by
-                        simpa using congrFun h2 1
-                      rw [hw1] at h21
-                      exact h21
-                    · exact h1 v (fun k => by
-                        fin_cases k
-                        · change a ≠ v; exact Ne.symm hva
-                        · change b ≠ v; exact Ne.symm hvb)
-                · intro hx
-                  refine ⟨fun v hv => ?_, ?_⟩
-                  · have hva : v ≠ a := by
-                      have := hv 0; rw [hw0] at this; exact Ne.symm this
-                    rw [hx, Function.update_of_ne hva]
-                  · funext k
-                    fin_cases k
-                    · change x (w 0) = y (w 0) + y (w 1)
-                      rw [hw0, hw1, hx, Function.update_self]
-                    · change x (w 1) = y (w 1)
-                      rw [hw1, hx, Function.update_of_ne (Ne.symm hab')]
-              by_cases h : x = Function.update y a (y a + y b)
-              · have ⟨h1, h2⟩ := hiff.mpr h
-                rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h]
-              · rw [ite_eq_right h]
-                by_cases h1 : ∀ v, (∀ k, w k ≠ v) → x v = y v
-                · have h2 : (fun k => x (w k)) ≠
-                      Function.update (fun k => y (w k)) 0 (y (w 0) + y (w 1)) :=
-                    fun h2 => h (hiff.mp ⟨h1, h2⟩)
-                  rw [ite_eq_left h1, ite_eq_right h2]
-                · rw [ite_eq_right h1]
-            exact ⟨⟨Clifford.cnot b a, Clifford.cnot_mem_unitaryGroup (Ne.symm hab')⟩,
-              hcnot (Ne.symm hab'), heq.symm⟩
-        | one =>
-          exact ⟨1, one_mem _, (ManyBody.placeAlong_one (X := X) w).symm⟩
-        | mul W₁ W₂ _ _ ih₁ ih₂ =>
-          obtain ⟨U₁, hU₁, h₁⟩ := ih₁
-          obtain ⟨U₂, hU₂, h₂⟩ := ih₂
-          refine ⟨U₁ * U₂, mul_mem hU₁ hU₂, ?_⟩
-          change U₁.val * U₂.val = ManyBody.placeAlong (X := X) w (W₁.val * W₂.val)
-          rw [h₁, h₂, ManyBody.placeAlong_mul]
-        | inv W₁ _ ih₁ =>
-          obtain ⟨U₁, hU₁, h₁⟩ := ih₁
-          refine ⟨U₁⁻¹, inv_mem hU₁, ?_⟩
-          change U₁.valᴴ = ManyBody.placeAlong (X := X) w W₁.valᴴ
-          rw [h₁, ManyBody.placeAlong_conjTranspose]
-      have hplace_eq : ManyBody.place (Γ.cell (.inr ⟨(a, b), hab⟩)) V =
-          ManyBody.placeAlong (X := X) w M := by
-        ext x y
-        change ManyBody.place ({a} ∪ {b}) V x y = ManyBody.placeAlong (X := X) w M x y
-        rw [ManyBody.place_apply, ManyBody.placeAlong_apply]
-        have hiff : (∀ v ∉ ({a} ∪ {b} : Finset ι), x v = y v) ↔
-            ∀ v, (∀ k, w k ≠ v) → x v = y v := by
-          constructor
-          · intro h v hv
-            exact h v (by
-              simp only [Finset.mem_union, Finset.mem_singleton, not_or]
-              exact ⟨(hv 0).symm, (hv 1).symm⟩)
-          · intro h v hv
-            simp only [Finset.mem_union, Finset.mem_singleton, not_or] at hv
-            exact h v (fun k => by
-              fin_cases k
-              · change a ≠ v; exact Ne.symm hv.1
-              · change b ≠ v; exact Ne.symm hv.2)
-        simp only [hiff]
-        split_ifs
-        · change V (fun u => x u.val) (fun u => y u.val) =
-              V (e.symm fun u => x (w u)) (e.symm fun u => y (w u))
-          have hcfg : ∀ (z : ι → F2), (fun u : {v // v ∈ ({a} ∪ {b} : Finset ι)} => z u.val) =
-              e.symm (fun u => z (w u)) := by
-            intro z
-            funext ⟨v, hv⟩
-            rcases Finset.mem_union.mp hv with ha' | hb'
-            · obtain rfl := Finset.mem_singleton.mp ha'
-              change z v = if v = v then z (w 0) else z (w 1)
-              simp [hw0]
-            · obtain rfl := Finset.mem_singleton.mp hb'
-              change z v = if v = a then z (w 0) else z (w 1)
-              simp [hw1, Ne.symm hab']
-          rw [hcfg x, hcfg y]
-        · rfl
-      obtain ⟨U', hU', hU'_eq⟩ := hplace ⟨M, hM⟩ (twoQubit_mem_cnotSingleSubgroup ⟨M, hM⟩)
-      have hEq : (⟨ManyBody.place (Γ.cell (.inr ⟨(a, b), hab⟩)) V,
-          ManyBody.place_mem_unitaryGroup hV⟩ :
-          Matrix.unitaryGroup (ι → F2) ℂ) = U' :=
-        Subtype.ext (hplace_eq.trans hU'_eq.symm)
-      rw [hEq]
-      exact hU'
   -- Every unitary layer on `Geometry.sitesAndPairs ι 1 1` lies in `cnotSinglePhaseSubgroup`.
   have hlayer : ∀ (L : QuantumCircuit.Layer Γ QuantumCircuit.KrausGate X X)
       (hL : L.Forall QuantumCircuit.KrausGate.ev KrausFamily.IsUnitary) (i : L.Index),
@@ -3378,10 +3378,11 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
           exact ((hL.1 x).2 (i.1 x)).1
         refine ⟨⟨ManyBody.place (Γ.cell x) (QuantumCircuit.KrausGate.ev (L.gate x) (i.1 x)),
             ManyBody.place_mem_unitaryGroup hxu⟩ * V,
-          mul_mem (hcell x.val _ hxu) hV, ?_⟩
+          mul_mem (sitesAndPairs_cell_mem_cnotSinglePhaseSubgroup x.val _ hxu) hV, ?_⟩
         simp [hVeq]
     obtain ⟨V₁, hV₁, hV₁eq⟩ := hcells_prod l
-    have hons := hpiKron (L.onsiteOp i) (L.onsiteOp_mem_unitaryGroup hL i)
+    have hons := piKronecker_mem_cnotSinglePhaseSubgroup (L.onsiteOp i)
+      (L.onsiteOp_mem_unitaryGroup hL i)
     refine ⟨V₁ * ⟨Matrix.piKronecker (L.onsiteOp i), _⟩, mul_mem hV₁ hons, ?_⟩
     rw [hkraus, ← hV₁eq]
     rfl

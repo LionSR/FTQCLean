@@ -3,7 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib
+import Mathlib.Data.ZMod.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.Tactic
 
 /-!
 # Boundary operators of a patch with `2N + 2` corners

@@ -132,10 +132,109 @@ open SingleShotCSS
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
+private theorem polylog_blocks_fail_le {κ ι : Type} [Fintype κ] [Fintype ι]
+    {D T B V m q : ℕ} {A β ε : ℝ} (hr : 1 ≤ D) (hA : 0 ≤ A)
+    (hW1 : (1 : ℝ) ≤ V) (hW2L : V < 2 ^ (Nat.log 2 V + 1))
+    (hq : q = ⌈β⌉₊ + 2) (hm : m = q * (Nat.log 2 V + 1))
+    (hT : (T : ℝ) ≤ A * (V : ℝ) ^ β) (hB2 : (B : ℝ) ≤ 2 * V)
+    (hNε : 16 * (A + 1) * (Fintype.card (Qb κ ι) : ℝ) ≤ ε * V)
+    (Meas : Finset (Fin (T + 1) × Fin B)) :
+    2 * (((T : ℝ) + 1) * (2 * (Fintype.card ((Fin B × Qb κ ι) ⊕ (Fin B × (κ × ι))) : ℝ) /
+        (Real.exp 1 * (degG D : ℝ)) * (1 / 2 : ℝ) ^ (m + 1)) +
+      (#Meas : ℝ) * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+        (Real.exp 1 * (degG D : ℝ)) * (1 / 2 : ℝ) ^ (m + 1))) ≤ ε := by
+  set N : ℝ := (Fintype.card (Qb κ ι) : ℝ)
+  have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg _
+  have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG D : ℝ) := by
+    have h1 : (1 : ℝ) ≤ degG D := by exact_mod_cast degG_pos hr
+    have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
+    nlinarith
+  have hP : (Fintype.card (κ × ι) : ℝ) ≤ N := by
+    simp only [N]
+    exact_mod_cast card_prod_le_card κ ι
+  have hC : 2 * (Fintype.card ((Fin B × Qb κ ι) ⊕ (Fin B × (κ × ι))) : ℝ) /
+      (Real.exp 1 * (degG D : ℝ)) ≤ B * (4 * N) := by
+    refine (div_le_self (by positivity) hdeg).trans ?_
+    rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin]
+    push_cast
+    have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
+    nlinarith
+  have hcard1 : 2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+      (Real.exp 1 * (degG D : ℝ)) ≤ 4 * N := by
+    refine (div_le_self (by positivity) hdeg).trans ?_
+    rw [Fintype.card_sum]
+    push_cast
+    linarith
+  have hMeas : (#Meas : ℝ) ≤ ((T : ℝ) + 1) * B := by
+    have h1 : #Meas ≤ (T + 1) * B := by
+      have := card_le_univ Meas
+      rwa [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin] at this
+    exact_mod_cast h1
+  have hh : (0 : ℝ) ≤ (1 / 2) ^ (m + 1) := by positivity
+  -- `(T + 1) B ≤ 2 (A + 1) W^(q - 1)`.
+  have hWβ : (V : ℝ) ^ β ≤ (V : ℝ) ^ (⌈β⌉₊) := by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le hW1 (Nat.le_ceil β)
+  have hWc : (1 : ℝ) ≤ (V : ℝ) ^ (⌈β⌉₊) := one_le_pow₀ hW1
+  have hT1 : (T : ℝ) + 1 ≤ (A + 1) * (V : ℝ) ^ (⌈β⌉₊) := by
+    have := mul_le_mul_of_nonneg_left hWβ hA
+    calc (T : ℝ) + 1 ≤ A * (V : ℝ) ^ (⌈β⌉₊) + (V : ℝ) ^ (⌈β⌉₊) := by
+          linarith only [hT, this, hWc]
+      _ = (A + 1) * (V : ℝ) ^ (⌈β⌉₊) := by ring
+  have hTB : ((T : ℝ) + 1) * B ≤ 2 * (A + 1) * (V : ℝ) ^ (⌈β⌉₊ + 1) := by
+    rw [pow_succ]
+    have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
+    calc ((T : ℝ) + 1) * B ≤ ((A + 1) * (V : ℝ) ^ (⌈β⌉₊)) * (2 * V) :=
+          mul_le_mul hT1 hB2 hB0 (by positivity)
+      _ = _ := by ring
+  -- `W^q (1/2)^(m+1) ≤ 1/2`.
+  have hWq : (V : ℝ) ^ q ≤ 2 ^ m := by
+    have h : V ^ q < 2 ^ m := by
+      calc V ^ q < (2 ^ (Nat.log 2 V + 1)) ^ q := Nat.pow_lt_pow_left hW2L (by omega)
+        _ = 2 ^ m := by rw [← pow_mul, mul_comm, hm]
+    exact_mod_cast h.le
+  have hhalf : (V : ℝ) ^ q * (1 / 2) ^ (m + 1) ≤ 1 / 2 := by
+    calc (V : ℝ) ^ q * (1 / 2) ^ (m + 1) ≤ 2 ^ m * (1 / 2) ^ (m + 1) := by gcongr
+      _ = 1 / 2 := by rw [mul_comm]; exact half_pow_succ_mul m
+  have hW0' : (0 : ℝ) < V := by linarith
+  have hq' : (V : ℝ) ^ q = (V : ℝ) ^ (⌈β⌉₊ + 1) * V := by rw [hq, pow_succ]
+  have hY0 : 0 ≤ 2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+      (Real.exp 1 * (degG D : ℝ)) :=
+    div_nonneg (mul_nonneg zero_le_two (Nat.cast_nonneg _)) (by positivity)
+  generalize 2 * (Fintype.card ((Fin B × Qb κ ι) ⊕ (Fin B × (κ × ι))) : ℝ) /
+    (Real.exp 1 * (degG D : ℝ)) = X at hC ⊢
+  generalize 2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+    (Real.exp 1 * (degG D : ℝ)) = Y at hcard1 hY0 ⊢
+  generalize (1 / 2 : ℝ) ^ (m + 1) = h at hh hhalf ⊢
+  generalize (#Meas : ℝ) = M at hMeas ⊢
+  clear_value N
+  have hT0 : (0 : ℝ) ≤ (T : ℝ) + 1 := by positivity
+  have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
+  have e1 : ((T : ℝ) + 1) * (X * h) ≤ ((T : ℝ) + 1) * B * (4 * N * h) := by
+    have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hC hh) hT0
+    linarith only [this]
+  have e2 : M * (Y * h) ≤ ((T : ℝ) + 1) * B * (4 * N * h) :=
+    mul_le_mul hMeas (mul_le_mul_of_nonneg_right hcard1 hh) (mul_nonneg hY0 hh)
+      (mul_nonneg hT0 hB0)
+  have e3 : ((T : ℝ) + 1) * B * h ≤ 2 * (A + 1) * (V : ℝ) ^ (⌈β⌉₊ + 1) * h :=
+    mul_le_mul_of_nonneg_right hTB hh
+  have e4 : (V : ℝ) ^ (⌈β⌉₊ + 1) * V * h ≤ 1 / 2 := by rw [← hq']; exact hhalf
+  have e5 : 2 * (((T : ℝ) + 1) * (X * h) + M * (Y * h)) ≤
+      16 * N * (((T : ℝ) + 1) * B * h) := by linarith only [e1, e2]
+  have hA1 : (0 : ℝ) ≤ A + 1 := by linarith only [hA]
+  have e6 : 16 * N * (((T : ℝ) + 1) * B * h) * V ≤ 16 * (A + 1) * N := by
+    have s1 := mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left e3 (by positivity : (0 : ℝ) ≤ 16 * N)) hW0'.le
+    have s2 : 16 * N * (2 * (A + 1) * (V : ℝ) ^ (⌈β⌉₊ + 1) * h) * V =
+        32 * (A + 1) * N * ((V : ℝ) ^ (⌈β⌉₊ + 1) * V * h) := by ring
+    have s3 := mul_le_mul_of_nonneg_left e4 (by positivity : (0 : ℝ) ≤ 32 * (A + 1) * N)
+    linarith only [s1, s2, s3]
+  have e7 : 2 * (((T : ℝ) + 1) * (X * h) + M * (Y * h)) * V ≤ ε * V := by
+    have := mul_le_mul_of_nonneg_right e5 hW0'.le
+    linarith only [this, e6, hNε]
+  exact le_of_mul_le_mul_right e7 hW0'
+
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
--- The proof carries the large failure statement of the blocks through a long arithmetic argument.
-set_option linter.longDeclaration false in
 /-- **Gottesman's block architecture with single-shot decoding, for any family.** Let `F` be a
 `SingleShotCSSFamily` with degree bound `D`, rate `R` and overhead constant `Ω`. Fix gate degrees
 `a, d ≥ 1`, a schedule depth `S`, a composite-fault structure `(s, K')`, a rate
@@ -260,112 +359,22 @@ theorem polylog_blocks_gates_meas (F : SingleShotCSSFamily κ ι D R) (S s K' a 
     (F.card_cn_le m) (F.card_rn_le m) (t := m + 1) (by omega) (F.width_ge m) hs1 hK1 (Fin B) Ms
     ha1 hd1 hrowM hcolM Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ w hw hp0
     hpX hpZ ad had0 had1).trans ?_
-  set N : ℝ := (Fintype.card (Qb (κ m) (ι m)) : ℝ)
-  have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg _
-  have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG D : ℝ) := by
-    have h1 : (1 : ℝ) ≤ degG D := by exact_mod_cast degG_pos hr
-    have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
-    nlinarith
-  have hP : (Fintype.card (κ m × ι m) : ℝ) ≤ N := by
-    simp only [N]
-    exact_mod_cast card_prod_le_card (κ m) (ι m)
-  have hC : 2 * (Fintype.card ((Fin B × Qb (κ m) (ι m)) ⊕ (Fin B × (κ m × ι m))) : ℝ) /
-      (Real.exp 1 * (degG D : ℝ)) ≤ B * (4 * N) := by
-    refine (div_le_self (by positivity) hdeg).trans ?_
-    rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin]
-    push_cast
-    have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
-    nlinarith
-  have hcard1 : 2 * (Fintype.card (Qb (κ m) (ι m) ⊕ (κ m × ι m)) : ℝ) /
-      (Real.exp 1 * (degG D : ℝ)) ≤ 4 * N := by
-    refine (div_le_self (by positivity) hdeg).trans ?_
-    rw [Fintype.card_sum]
-    push_cast
-    linarith
-  have hMeas : (#Meas : ℝ) ≤ ((T : ℝ) + 1) * B := by
-    have h1 : #Meas ≤ (T + 1) * B := by
-      have := card_le_univ Meas
-      rwa [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin] at this
-    exact_mod_cast h1
-  have hh : (0 : ℝ) ≤ (1 / 2) ^ (m + 1) := by positivity
-  -- `(T + 1) B ≤ 2 (A + 1) W^(q - 1)`.
-  have hWβ : (V : ℝ) ^ β ≤ (V : ℝ) ^ (⌈β⌉₊) := by
-    rw [← Real.rpow_natCast]
-    exact Real.rpow_le_rpow_of_exponent_le hW1 (Nat.le_ceil β)
-  have hWc : (1 : ℝ) ≤ (V : ℝ) ^ (⌈β⌉₊) := one_le_pow₀ hW1
-  have hT1 : (T : ℝ) + 1 ≤ (A + 1) * (V : ℝ) ^ (⌈β⌉₊) := by
-    have := mul_le_mul_of_nonneg_left hWβ hA
-    calc (T : ℝ) + 1 ≤ A * (V : ℝ) ^ (⌈β⌉₊) + (V : ℝ) ^ (⌈β⌉₊) := by
-          linarith only [hT, this, hWc]
-      _ = (A + 1) * (V : ℝ) ^ (⌈β⌉₊) := by ring
   have hB2 : (B : ℝ) ≤ 2 * V := by
     have : B ≤ 2 * V := by
       have := Nat.div_le_self W k
       rw [hBdef]
       omega
     exact_mod_cast this
-  have hTB : ((T : ℝ) + 1) * B ≤ 2 * (A + 1) * (V : ℝ) ^ (⌈β⌉₊ + 1) := by
-    rw [pow_succ]
-    have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
-    calc ((T : ℝ) + 1) * B ≤ ((A + 1) * (V : ℝ) ^ (⌈β⌉₊)) * (2 * V) :=
-          mul_le_mul hT1 hB2 hB0 (by positivity)
-      _ = _ := by ring
-  -- `W^q (1/2)^(m+1) ≤ 1/2`.
-  have hWq : (V : ℝ) ^ q ≤ 2 ^ m := by
-    have h : V ^ q < 2 ^ m := by
-      calc V ^ q < (2 ^ (L + 1)) ^ q := Nat.pow_lt_pow_left hW2L (by omega)
-        _ = 2 ^ m := by rw [← pow_mul, mul_comm]
-    exact_mod_cast h.le
-  have hhalf : (V : ℝ) ^ q * (1 / 2) ^ (m + 1) ≤ 1 / 2 := by
-    calc (V : ℝ) ^ q * (1 / 2) ^ (m + 1) ≤ 2 ^ m * (1 / 2) ^ (m + 1) := by gcongr
-      _ = 1 / 2 := by rw [mul_comm]; exact half_pow_succ_mul m
-  -- `16 (A + 1) N ≤ ε W`.
-  have hNε : 16 * (A + 1) * N ≤ ε * V := by
-    have h1 : N ≤ K₀ * ((L : ℝ) + 1) ^ 2 := hNK'
+  have hNε : 16 * (A + 1) * (Fintype.card (Qb (κ m) (ι m)) : ℝ) ≤ ε * V := by
     have h2 := hVW.le_scale (C := 16 * (A + 1) * K₀) (a := 2) le_rfl zero_le_one
       (Nat.le_add_left _ _) (by rw [one_mul]; exact Nat.le_ceil _)
     have hA1 : (0 : ℝ) ≤ A + 1 := by linarith
-    calc 16 * (A + 1) * N ≤ 16 * (A + 1) * (K₀ * ((L : ℝ) + 1) ^ 2) := by gcongr
+    calc 16 * (A + 1) * (Fintype.card (Qb (κ m) (ι m)) : ℝ)
+        ≤ 16 * (A + 1) * (K₀ * ((L : ℝ) + 1) ^ 2) := by gcongr
       _ = 16 * (A + 1) * K₀ * ((L : ℝ) + 1) ^ 2 := by ring
       _ ≤ 1 * (ε * V) := h2
       _ = ε * V := one_mul _
-  have hW0' : (0 : ℝ) < V := by linarith
-  have hq' : (V : ℝ) ^ q = (V : ℝ) ^ (⌈β⌉₊ + 1) * V := by rw [hq, pow_succ]
-  have hY0 : 0 ≤ 2 * (Fintype.card (Qb (κ m) (ι m) ⊕ (κ m × ι m)) : ℝ) /
-      (Real.exp 1 * (degG D : ℝ)) :=
-    div_nonneg (mul_nonneg zero_le_two (Nat.cast_nonneg _)) (by positivity)
-  generalize 2 * (Fintype.card ((Fin B × Qb (κ m) (ι m)) ⊕ (Fin B × (κ m × ι m))) : ℝ) /
-    (Real.exp 1 * (degG D : ℝ)) = X at hC ⊢
-  generalize 2 * (Fintype.card (Qb (κ m) (ι m) ⊕ (κ m × ι m)) : ℝ) /
-    (Real.exp 1 * (degG D : ℝ)) = Y at hcard1 hY0 ⊢
-  generalize (1 / 2 : ℝ) ^ (m + 1) = h at hh hhalf ⊢
-  generalize (#Meas : ℝ) = M at hMeas ⊢
-  clear_value N
-  have hT0 : (0 : ℝ) ≤ (T : ℝ) + 1 := by positivity
-  have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
-  have e1 : ((T : ℝ) + 1) * (X * h) ≤ ((T : ℝ) + 1) * B * (4 * N * h) := by
-    have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hC hh) hT0
-    linarith only [this]
-  have e2 : M * (Y * h) ≤ ((T : ℝ) + 1) * B * (4 * N * h) :=
-    mul_le_mul hMeas (mul_le_mul_of_nonneg_right hcard1 hh) (mul_nonneg hY0 hh)
-      (mul_nonneg hT0 hB0)
-  have e3 : ((T : ℝ) + 1) * B * h ≤ 2 * (A + 1) * (V : ℝ) ^ (⌈β⌉₊ + 1) * h :=
-    mul_le_mul_of_nonneg_right hTB hh
-  have e4 : (V : ℝ) ^ (⌈β⌉₊ + 1) * V * h ≤ 1 / 2 := by rw [← hq']; exact hhalf
-  have e5 : 2 * (((T : ℝ) + 1) * (X * h) + M * (Y * h)) ≤
-      16 * N * (((T : ℝ) + 1) * B * h) := by linarith only [e1, e2]
-  have hA1 : (0 : ℝ) ≤ A + 1 := by linarith only [hA]
-  have e6 : 16 * N * (((T : ℝ) + 1) * B * h) * V ≤ 16 * (A + 1) * N := by
-    have s1 := mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left e3 (by positivity : (0 : ℝ) ≤ 16 * N)) hW0'.le
-    have s2 : 16 * N * (2 * (A + 1) * (V : ℝ) ^ (⌈β⌉₊ + 1) * h) * V =
-        32 * (A + 1) * N * ((V : ℝ) ^ (⌈β⌉₊ + 1) * V * h) := by ring
-    have s3 := mul_le_mul_of_nonneg_left e4 (by positivity : (0 : ℝ) ≤ 32 * (A + 1) * N)
-    linarith only [s1, s2, s3]
-  have e7 : 2 * (((T : ℝ) + 1) * (X * h) + M * (Y * h)) * V ≤ ε * V := by
-    have := mul_le_mul_of_nonneg_right e5 hW0'.le
-    linarith only [this, e6, hNε]
-  exact le_of_mul_le_mul_right e7 hW0'
+  exact polylog_blocks_fail_le hr hA hW1 hW2L hq hm hT hB2 hNε Meas
 
 
 end SingleShotCSSFamily
@@ -495,7 +504,6 @@ theorem gallager_block_le {c r m K₀ V : ℕ}
   rwa [← card_qb_famN]
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture, counting syndrome ancillas**: the instance of
 `SingleShotCSSFamily.polylog_blocks_gates_meas` on the Gallager family `gallagerSSFamily`. Let
 `121 ≤ c < r`; the codes `H m` are those of `exists_gallager_ss`. For the parameters of
@@ -534,7 +542,6 @@ theorem exists_css_polylog_blocks_gates_meas_total {c r : ℕ} (hc121 : 121 ≤ 
   exact ⟨m, B, e1, gallager_data_le e2, gallager_total_le e3, gallager_block_le e4, e5⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture with single-shot decoding.** Let `121 ≤ c < r`. There are
 Gallager codes `H m` whose hypergraph products have at least `k_m` logical qubits and both
 distances greater than `A_m`, such that the following holds. Fix gate degrees `a, d ≥ 1`, a

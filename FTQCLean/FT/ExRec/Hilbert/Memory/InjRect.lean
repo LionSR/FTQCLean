@@ -377,7 +377,6 @@ theorem phiF_mulVec_magV (s : ℕ) : phiF s *ᵥ magV = magV := by
 
 section RawD
 
-set_option synthInstance.maxSize 256
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {Eb : Type}
 

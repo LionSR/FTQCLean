@@ -432,17 +432,14 @@ instance instDecidableEqVerLe (N mS t : ℕ) : DecidableEq (VerLe ι N mS t) :=
   inferInstanceAs (DecidableEq (ShorLoc N mS (VerStepLoc ι t) ι))
 
 omit [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype lam] [DecidableEq lam] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqVerPrepLoc (N K t : ℕ) : DecidableEq (VerPrepLoc ι N K t) :=
   inferInstanceAs (DecidableEq (ι ⊕ ShorLoc N K (VerStepLoc ι t) ι))
 
 omit [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype lam] [DecidableEq lam] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqVerLg (N K t : ℕ) : DecidableEq (VerLg ι N K t) :=
   inferInstanceAs (DecidableEq (VerPrepLoc (ι ⊕ ι) N K t ⊕ (ι ⊕ ι ⊕ ι) ⊕ ι))
 
 omit [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype lam] [DecidableEq lam] in
-set_option synthInstance.maxSize 2000 in
 instance instDecidableEqVerLm (N mZ t : ℕ) : DecidableEq (VerLm ι N mZ t) :=
   inferInstanceAs (DecidableEq (VerPrepLoc ι N mZ t ⊕ (ι ⊕ ι ⊕ ι)))
 

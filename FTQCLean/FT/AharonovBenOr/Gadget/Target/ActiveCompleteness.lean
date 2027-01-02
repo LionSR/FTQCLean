@@ -202,7 +202,6 @@ theorem one_block_normal (b : BlockTick) (l : NativePreparationLocation p α ha 
   dsimp only [r, FactoryGateIndex.inResource]
   cases FactoryInitialization.blockResource (Fintype.univList (Fin 5))[b.val] <;> rfl
 
-set_option maxHeartbeats 1000000 in
 -- Each branch instantiates a dependent matrix family on a different physical port type.
 theorem gate_normal (g : Tick p α ha h₀ e) (hl : earlyLabel p (g.step p) = true)
     (M : J → GateReplacement p g) (h : GateTP p α ha h₀ e g M) :
@@ -384,7 +383,6 @@ attribute [local instance] FactoryMass.fintypePreBank FactoryMass.fintypePairedP
 
 variable [Nonempty I] (hp : 0 < f.degree)
 
-set_option maxHeartbeats 850000 in
 -- The recorded work product is written in two equivalent dependent layouts.
 def channelOfNormal (i : f.Internal b) {J : Type} [Fintype J] (M : J → f.Payload b i)
     (h : Normal p (fun j => f.markedRun b hp i (M j))) : f.CutChannel b hp i where
@@ -453,7 +451,6 @@ theorem port_omit (v : Finset I) :
 
 variable (α : I → ZMod p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I)
 
-set_option maxHeartbeats 650000 in
 -- Each constructor specializes a different support subtype of the port matrix.
 theorem gate_omit (g : Tick p α ha h₀ e) :
     ∃ M : Unit → GateReplacement p g, GateTP p α ha h₀ e g M := by

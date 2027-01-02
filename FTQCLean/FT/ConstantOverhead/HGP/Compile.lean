@@ -1173,7 +1173,6 @@ noncomputable def cnotProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs
     (CnotCompile.initL hB) (CnotCompile.initR hB) (CnotCompile.initCode LB inp)
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **Simulation of logical CNOT circuits with constant space overhead** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, for the circuits of this file): with the constants of
 `constant_overhead_protocol_phys`, chosen before the target `ε`, for every `ε > 0` and every `W`

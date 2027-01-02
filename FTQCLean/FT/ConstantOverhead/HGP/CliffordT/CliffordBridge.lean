@@ -970,7 +970,6 @@ theorem fiberWeight_readFin_cliffProtocolOn (hBd : 0 < 2 * Np)
   simp only [map_toCliff_encOfCirc_outPairGate]
   exact re_sum_readOut_castAdd_compile hBd Cl _ rfl rfl σin _ y
 
-set_option synthInstance.maxSize 4096 in
 /-- **The final logical readout of a protocol with the data of a compiled Clifford circuit has
 the Born law of the circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 6, lines
 441–449). Let the protocol `Pr` teleport the gates of the compiled pairs `compileCliff Cl`: its
@@ -1023,7 +1022,6 @@ open SingleShotCSS SingleShotBlocks HGPSSF FTQCLean.Tower CliffordWord Composabl
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
-set_option synthInstance.maxSize 4096 in
 /-- **The final logical readout of the protocol of a compiled logical Clifford circuit has the
 Born law of the circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 6, lines
 441–449): for the protocol `cliffCircuitProtocol` of the circuit `Cl` on the input `inp`, pushing

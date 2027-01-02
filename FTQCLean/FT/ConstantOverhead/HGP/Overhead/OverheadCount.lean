@@ -128,7 +128,6 @@ theorem exists_exactCard_mono {c : ℝ} {K : ℕ → Type} {sf : ∀ m, Finset (
   exact ⟨W, m, B, Np, hNp, hB, hkW, he, hBN, htr s hs pT βt ε C C' k W m B Np hNp hB h3⟩
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **Time and location overhead of the simulation of Clifford circuits on exactly `k` qubits**
 (Gottesman `arXiv:1310.2984v3`, Theorem 1, lines 150–152, for Clifford circuits).
 
@@ -170,7 +169,6 @@ theorem exists_protocol_of_cliffordCircuit_of_exactCard_overhead
   exact ⟨g, g.overhead_le (by omega)⟩
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **Time and location overhead of the simulation of Clifford+T circuits on exactly `k` qubits,
 with the magic pairs produced by towers of encoded `T` pairs** (Gottesman `arXiv:1310.2984v3`,
 Theorem 1, lines 150–152, for Clifford+T circuits).

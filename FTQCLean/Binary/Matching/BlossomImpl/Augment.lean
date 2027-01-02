@@ -160,7 +160,6 @@ theorem augM_eq (c : Conc V) (k : ℕ) (node : ℕ → Finset V) (src tgt : ℕ 
   simp only [augM, liftM, mem_union, mem_filter, Sym2.mem_toFinset]
   exact Iff.rfl
 
-set_option linter.longDeclaration false in
 /-- **Augmenting.** On a state with the invariants and an admissible tree, given a path of the
 collapsed graph from the root that ends at a vertex `y` of weight `0` (even length) or at a node
 no matched edge leaves (odd length), the arrays after `augment` represent the step

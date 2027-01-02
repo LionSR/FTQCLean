@@ -240,7 +240,6 @@ noncomputable def physLawIn [DecidableEq Out] (w : Finset (JointLoc (steaneTower
       (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The inner laws of the intermediate law are probability laws**: if every `ρ c` is a density
 matrix, the Born law of the engine on the residual-conjugated pair states is a probability law,
 for every sample. -/

@@ -105,7 +105,7 @@ theorem φ_eq_zero_of_mem_KA_KC (u : N → F2) (ha : circMatrix a *ᵥ u = 0)
   revert u
   decide
 
-/-- **The distributivity lemma of the proof of Thm. `thm::dzdx` is false over `𝔽₂[ℤ₂ × ℤ₂]`**
+/-- The distributivity lemma of the proof of Thm. `thm::dzdx` is false over `𝔽₂[ℤ₂ × ℤ₂]`
 (arXiv:2508.10714, the Lemma in the proof of Thm. `thm::dzdx`): for `T_A`, `T_B`, `T_C` the
 multiplications by `1 + h`, `1 + g`, `g + h`,
 `ker T_A ∩ (ker T_B + ker T_C) ≠ (ker T_A ∩ ker T_B) + (ker T_A ∩ ker T_C)`. -/

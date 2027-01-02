@@ -16,7 +16,6 @@ open Finset
 namespace TransversalT
 
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r1_big (L : LPData 14 3 1) (hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have kv_2_0 : krawtchouk 1 14 2 0 = 91 := by decide
@@ -43,7 +42,6 @@ theorem false_14_3_r1_big (L : LPData 14 3 1) (hS : (2 : ℝ) ^ 0 ≤ L.S) : Fal
   have y_13 : 0 ≤ L.S * L.Q 13 := mul_nonneg (by linarith) (L.Q_nonneg 13)
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.B_nonneg 9, L.A_nonneg 2, L.A_nonneg 13]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r3_big (L : LPData 14 3 3) (hS : (2 : ℝ) ^ 2 ≤ L.S) : False := by
   have kv_0_0 : krawtchouk 1 14 0 0 = 1 := by decide
@@ -73,7 +71,6 @@ theorem false_14_3_r3_big (L : LPData 14 3 3) (hS : (2 : ℝ) ^ 2 ≤ L.S) : Fal
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.B_nonneg 3, L.B_nonneg 11, L.A_nonneg 0,
       L.A_nonneg 12]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r3_m0 (L : LPData 14 3 3) (hm : L.S = 2 ^ 0) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -97,7 +94,6 @@ theorem false_14_3_r3_m0 (L : LPData 14 3 3) (hm : L.S = 2 ^ 0) : False := by
   norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.B_nonneg 3, L.B_nonneg 11, L.A_nonneg 2]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r3_m1 (L : LPData 14 3 3) (hm : L.S = 2 ^ 1) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -121,7 +117,6 @@ theorem false_14_3_r3_m1 (L : LPData 14 3 3) (hm : L.S = 2 ^ 1) : False := by
   norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.B_nonneg 3, L.B_nonneg 11, L.A_nonneg 2]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r5_big (L : LPData 14 3 5) (hS : (2 : ℝ) ^ 3 ≤ L.S) : False := by
   have kv_0_0 : krawtchouk 1 14 0 0 = 1 := by decide
@@ -160,7 +155,6 @@ theorem false_14_3_r5_big (L : LPData 14 3 5) (hS : (2 : ℝ) ^ 3 ≤ L.S) : Fal
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.B_nonneg 5, L.B_nonneg 13, L.A_nonneg 0,
       L.A_nonneg 12, L.A_nonneg 13]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r5_m0 (L : LPData 14 3 5) (hm : L.S = 2 ^ 0) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -184,7 +178,6 @@ theorem false_14_3_r5_m0 (L : LPData 14 3 5) (hm : L.S = 2 ^ 0) : False := by
   norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.B_nonneg 5, L.B_nonneg 13, L.A_nonneg 2]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r5_m1 (L : LPData 14 3 5) (hm : L.S = 2 ^ 1) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -219,7 +212,6 @@ theorem false_14_3_r5_m1 (L : LPData 14 3 5) (hm : L.S = 2 ^ 1) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.B_nonneg 5, L.B_nonneg 13, L.A_nonneg 2,
       L.A_nonneg 13]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r5_m2 (L : LPData 14 3 5) (hm : L.S = 2 ^ 2) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
@@ -255,7 +247,6 @@ theorem false_14_3_r5_m2 (L : LPData 14 3 5) (hm : L.S = 2 ^ 2) : False := by
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.B_nonneg 5, L.B_nonneg 13, L.A_nonneg 1,
       L.A_nonneg 2]
 
-set_option maxHeartbeats 1000000 in
 -- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_14_3_r7_big (L : LPData 14 3 7) (hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have kv_2_0 : krawtchouk 1 14 2 0 = 91 := by decide

@@ -365,7 +365,6 @@ theorem workspaceBank_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i,
   rw [blankFamily_prepare_op, blank_beforeWorkspace, rawFamily_zero_op]
   simp only [beforeWorkspace, bankProgram, Matrix.mul_assoc]
 
-set_option maxHeartbeats 650000 in
 -- The expanded preparation and bank factors require extra elaboration on RC2.
 theorem workspacePrefix_branch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S) (K : KrausFamily PUnit D)

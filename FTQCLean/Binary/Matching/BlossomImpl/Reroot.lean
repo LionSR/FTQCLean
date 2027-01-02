@@ -49,7 +49,6 @@ section Spec
 
 variable {E w vs} [Fintype V]
 
-set_option linter.longDeclaration false in
 /-- **A new tree.** On a state with the invariants whose tree is not admissible, an unmatched
 vertex `v` of positive weight found by the scan, the arrays after `reroot` represent the step
 `Edmonds.Blossom.Step.reroot`, keep the invariants, and make the root admissible. -/

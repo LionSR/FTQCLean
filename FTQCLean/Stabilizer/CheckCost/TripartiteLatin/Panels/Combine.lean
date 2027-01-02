@@ -17,7 +17,6 @@ and building the clock are needed only once, after composition.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

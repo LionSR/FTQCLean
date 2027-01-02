@@ -40,35 +40,27 @@ open Reflect
 
 /-! ### The checks -/
 
-set_option maxRecDepth 100000 in
 /-- The check of the wait. -/
 theorem kindOKR_wait : wnum.kindOKR hK chk lgl dZero dZero .wait = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The check of `H`. -/
 theorem kindOKR_H : wnum.kindOKR hK chk lgl dZero dZero .H = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The check of `S`, which uses the weights `1 mod 4` of the logical masks. -/
 theorem kindOKR_S : wnum.kindOKR hK chk lgl dZero dZero .S = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The check of `CNOT`. -/
 theorem kindOKR_cnot : wnum.kindOKR hK chk lgl dZero dZero .cnot = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The check of the measurement of `Z`. -/
 theorem kindOKR_measZ : wnum.kindOKR hK chk lgl dZero dZero .measZ = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The check of the measurement of `X`. -/
 theorem kindOKR_measX : wnum.kindOKR hK chk lgl dZero dZero .measX = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The check of the preparation of `|0̄…0̄⟩`. -/
 theorem kindOKR_prep0 : wnum.kindOKR hK chk lgl dZero dZero .prep0 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- The check of the preparation of `|+̄…+̄⟩`. -/
 theorem kindOKR_prepPlus : wnum.kindOKR hK chk lgl dZero dZero .prepPlus = true := by
   decide +kernel

@@ -15,7 +15,6 @@ is unchanged, so it still pays for the extra endpoints.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

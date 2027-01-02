@@ -133,7 +133,6 @@ noncomputable local instance decodedLabel : Fintype Label := inferInstance
 local instance decodedWordHist : Fintype (WordHist I p) :=
   instFintypeProd (α := ((HalfHist I p × Unit) × HalfHist I p)) (β := Unit)
 
-set_option maxHeartbeats 550000 in
 -- The dependent native histories and two-block clean cut are elaborated together.
 /-- Decode one actual continued SUM and its two owned noisy recoveries.
 The marked physical columns and recovery histories come from the same
@@ -492,7 +491,6 @@ attribute [local instance] decodedLabel
 
 attribute [local instance] decodedWordHist
 
-set_option maxHeartbeats 700000 in
 -- The dependent physical histories must align with the fixed two-block observation.
 /-- A hybrid whose matched native marks are a subdraw of one
 witness-free set has the same ideal encoded SUM observation. Neither the

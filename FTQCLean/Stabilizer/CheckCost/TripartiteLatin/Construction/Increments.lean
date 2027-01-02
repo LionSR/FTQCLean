@@ -19,7 +19,6 @@ exact payload with a square-root cost for its increment.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

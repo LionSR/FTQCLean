@@ -265,17 +265,14 @@ def gam {R : Type*} (M : Matrix Idx Idx R) : Matrix Idx Idx R :=
 /-- The vector `q` with `16 W = Γ(3 q q†)`. -/
 def qZ : Idx → GaussianInt := onS ![-1, -1, 2, 1, 1, 2]
 
-set_option maxRecDepth 100000 in
 /-- `16 W = Γ(3 q q†)`: the witness is the partial transpose of a positive matrix. -/
 theorem W_cert : WZ = gam ((3 : ℤ) • vvZ qZ) := by decide +kernel
 
-set_option maxRecDepth 100000 in
 /-- `16 (Y ⊗ I - W) = D + 6 v₁v₁† + 6 v₂v₂† + 3 z z†`. -/
 theorem YW_cert : YIZ - WZ = Matrix.diagonal dZ + (6 : ℤ) • vvZ (onS ![-1, 1, 0, 0, 0, 0]) +
     (6 : ℤ) • vvZ (onS ![0, 0, 0, -1, 1, 0]) + (3 : ℤ) • vvZ (onS ![-1, -1, -2, -1, -1, 2]) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem trace_WZ_psi : trace (WZ * vvZ psiZ) = -96 := by decide +kernel
 
 /-- The witness functional `M ↦ 16 Re tr(W M)`. -/
@@ -463,7 +460,6 @@ def aS (k : Fin 4) : XA → GaussianInt := u0 + ph k • u1
 /-- The `R_B B` vectors for `ψ(U) ψ(U)† + σ_F`. -/
 def bS (k : Fin 4) : YB → GaussianInt := (eB + fB) + star (ph k) • (eB - fB)
 
-set_option maxRecDepth 100000 in
 theorem SigF_cert : ∑ k, vvZ (pv (aS k) (bS k)) = (4 : ℤ) • (vvZ psiZ + SigF) := by
   rw [Fin.sum_univ_four]; decide +kernel
 
@@ -471,7 +467,6 @@ theorem SigF_cert : ∑ k, vvZ (pv (aS k) (bS k)) = (4 : ℤ) • (vvZ psiZ + Si
 def refMargZ (M : ZMat) : Matrix (Fin 2 × Fin 3) (Fin 2 × Fin 3) GaussianInt :=
   Matrix.of fun r r' => ∑ a, ∑ b, M ((r.1, a), (r.2, b)) ((r'.1, a), (r'.2, b))
 
-set_option maxRecDepth 100000 in
 theorem refMargZ_SigF : refMargZ SigF = 1 := by decide +kernel
 
 theorem refMarg_smul_castM (c : ℝ) (M : ZMat) :
@@ -515,7 +510,6 @@ def aR (k : Fin 4) : XA → GaussianInt := (5 : GaussianInt) • (u0 + u1) + (4 
 /-- The `R_B B` vectors for `1600 ψψ† + E`. -/
 def bR (k : Fin 4) : YB → GaussianInt := (4 : GaussianInt) • eB + (5 * star (ph k)) • fB
 
-set_option maxRecDepth 100000 in
 theorem SigE_cert :
     ∑ k, vvZ (pv (aR k) (bR k)) = ((1600 : ℕ) : GaussianInt) • vvZ psiZ + SigE := by
   rw [Fin.sum_univ_four]; decide +kernel
@@ -540,7 +534,6 @@ theorem mix_sig0_mem : mix rhoU sig0 (379 / 400) ∈ Sep := by
 
 /-! ### The main theorem -/
 
-set_option maxRecDepth 10000 in
 theorem gateZ_mul_self : gateZ * gateZ = 1 := by decide +kernel
 
 /-- `U = I - 2|1,2⟩⟨1,2|` is unitary. -/

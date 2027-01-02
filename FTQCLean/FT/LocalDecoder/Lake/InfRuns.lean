@@ -3,7 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Int.Interval
+import Mathlib.Order.Interval.Finset.Basic
+import Mathlib.Tactic
 
 /-!
 # Lake's message-passing decoder with instantaneous messages, on a line

@@ -106,6 +106,31 @@ theorem degree_stabAdjGraph_le [Fintype ρ] (G : ρ → Symp ι F2)
     _ ≤ c * (r - 1) := Nat.mul_le_mul_right (r - 1) (hcol u)
     _ = (r - 1) * c := Nat.mul_comm _ _
 
+omit [DecidableEq ι] in
+/-- Restriction to `A` does not change the pairing with `g` if `A` contains every qubit on which
+both `g` and `e` act. -/
+theorem symp_form_restrict_of_inter_subset {g e : Symp ι F2} {A : Set ι} [DecidablePred (· ∈ A)]
+    (h : ∀ i ∈ Symp.support g, i ∈ Symp.support e → i ∈ A) :
+    Symp.form g (Symp.restrict A e) = Symp.form g e := by
+  have h0 : Symp.form g (e - Symp.restrict A e) = 0 := by
+    refine Symp.form_eq_zero_of_disjoint (s := (Symp.support g : Set ι)) disjoint_compl_right
+      (fun i hi => Symp.notMem_support.1 hi) fun i hi => ?_
+    by_cases hiA : i ∈ A
+    · simp [hiA]
+    · have he := Symp.notMem_support.1 fun he => hiA (h i (not_not.1 hi) he)
+      simp [hiA, he.1, he.2]
+  rw [map_sub, sub_eq_zero] at h0
+  exact h0.symm
+
+omit [DecidableEq ι] in
+/-- The pairing of `g` with the restriction of `e` to a set of qubits on which `g` does not act
+vanishes. -/
+theorem symp_form_restrict_of_disjoint {g e : Symp ι F2} {A : Set ι} [DecidablePred (· ∈ A)]
+    (h : ∀ i ∈ Symp.support g, i ∉ A) : Symp.form g (Symp.restrict A e) = 0 :=
+  Symp.form_eq_zero_of_disjoint (s := (Symp.support g : Set ι)) (t := A)
+    (Set.disjoint_left.2 h) (fun _ hi => Symp.notMem_support.1 hi)
+    (Symp.restrict_mem_supported _ _)
+
 /-- Restricting a symplectic vector to a subset `C` isolated from
 `Symp.support e \ C` in `stabAdjGraph G` preserves commutation with every check `G k`. -/
 theorem symp_form_restrict_eq_zero_of_isolated (G : ρ → Symp ι F2) {C : Finset ι} {e : Symp ι F2}
@@ -114,99 +139,41 @@ theorem symp_form_restrict_eq_zero_of_isolated (G : ρ → Symp ι F2) {C : Fins
     Symp.form (G k) (Symp.restrict (C : Set ι) e) = 0 := by
   by_cases hhit : ∃ u ∈ C, u ∈ Symp.support (G k)
   · obtain ⟨u, huC, huG⟩ := hhit
-    have hdisj : ∀ i ∈ Symp.support (G k), i ∈ Symp.support e → i ∈ C := by
-      intro i hiG hie
-      by_contra hiC
-      have hne : u ≠ i := fun h => hiC (h ▸ huC)
-      exact hiso u huC i (mem_sdiff.mpr ⟨hie, hiC⟩) ⟨hne, k, huG, hiG⟩
-    have heq : Symp.form (G k) (Symp.restrict (C : Set ι) e) = Symp.form (G k) e := by
-      change (∑ i : ι, (G k) (Sum.inr i) * (Symp.restrict (C : Set ι) e) (Sum.inl i)) -
-          (∑ i : ι, (G k) (Sum.inl i) * (Symp.restrict (C : Set ι) e) (Sum.inr i)) =
-        (∑ i : ι, (G k) (Sum.inr i) * e (Sum.inl i)) -
-          (∑ i : ι, (G k) (Sum.inl i) * e (Sum.inr i))
-      congr 1
-      · refine sum_congr rfl fun i _ => ?_
-        by_cases hiG : i ∈ Symp.support (G k)
-        · by_cases hiC : i ∈ C
-          · simp [Symp.restrict, hiC]
-          · have hie : i ∉ Symp.support e := fun h => hiC (hdisj i hiG h)
-            have h0 : e (Sum.inl i) = 0 := (Symp.notMem_support.1 hie).1
-            simp [Symp.restrict, hiC, h0]
-        · have h0 : (G k) (Sum.inr i) = 0 := (Symp.notMem_support.1 hiG).2
-          simp [h0]
-      · refine sum_congr rfl fun i _ => ?_
-        by_cases hiG : i ∈ Symp.support (G k)
-        · by_cases hiC : i ∈ C
-          · simp [Symp.restrict, hiC]
-          · have hie : i ∉ Symp.support e := fun h => hiC (hdisj i hiG h)
-            have h0 : e (Sum.inr i) = 0 := (Symp.notMem_support.1 hie).2
-            simp [Symp.restrict, hiC, h0]
-        · have h0 : (G k) (Sum.inl i) = 0 := (Symp.notMem_support.1 hiG).1
-          simp [h0]
-    rw [heq, hk]
+    refine (symp_form_restrict_of_inter_subset fun i hiG hie => ?_).trans hk
+    by_contra hiC
+    exact hiso u huC i (mem_sdiff.mpr ⟨hie, hiC⟩) ⟨fun h => hiC (h ▸ huC), k, huG, hiG⟩
   · push Not at hhit
-    change (∑ i : ι, (G k) (Sum.inr i) * (Symp.restrict (C : Set ι) e) (Sum.inl i)) -
-        (∑ i : ι, (G k) (Sum.inl i) * (Symp.restrict (C : Set ι) e) (Sum.inr i)) = 0
-    have hz0 : (∑ i : ι, (G k) (Sum.inr i) * (Symp.restrict (C : Set ι) e) (Sum.inl i)) = 0 := by
-      refine sum_eq_zero fun i _ => ?_
-      by_cases hiC : i ∈ C
-      · have h0 : (G k) (Sum.inr i) = 0 := (Symp.notMem_support.1 (hhit i hiC)).2
-        simp [h0]
-      · simp [Symp.restrict, hiC]
-    have hx0 : (∑ i : ι, (G k) (Sum.inl i) * (Symp.restrict (C : Set ι) e) (Sum.inr i)) = 0 := by
-      refine sum_eq_zero fun i _ => ?_
-      by_cases hiC : i ∈ C
-      · have h0 : (G k) (Sum.inl i) = 0 := (Symp.notMem_support.1 (hhit i hiC)).1
-        simp [h0]
-      · simp [Symp.restrict, hiC]
-    rw [hz0, hx0, sub_self]
+    exact symp_form_restrict_of_disjoint fun i hiG hiC => hhit i hiC hiG
 
-/-- Helper: decomposing any symplectic vector `e` over the connected components of its support
-in any graph `H`. -/
-private theorem sum_restrict_components (H : SimpleGraph ι) (e : Symp ι F2) :
-    ∑ C ∈ (Symp.support e).image (SimpleGraph.componentOf H (Symp.support e)),
-      Symp.restrict (C : Set ι) e = e := by
+omit [DecidableEq ι] in
+/-- A symplectic vector is the sum of its restrictions to disjoint sets covering its support. -/
+theorem sum_symp_restrict_eq_self {κ : Type*} (𝒜 : Finset κ) (A : κ → Set ι)
+    [∀ a, DecidablePred (· ∈ A a)] (e : Symp ι F2)
+    (hcover : ∀ i ∈ Symp.support e, ∃ a ∈ 𝒜, i ∈ A a)
+    (huniq : ∀ a ∈ 𝒜, ∀ b ∈ 𝒜, ∀ i ∈ A a, i ∈ A b → a = b) :
+    ∑ a ∈ 𝒜, Symp.restrict (A a) e = e := by
+  classical
   funext j
-  rw [Finset.sum_apply]
-  cases j with
-  | inl i =>
-    by_cases hi : i ∈ Symp.support e
-    · rw [Finset.sum_eq_single (SimpleGraph.componentOf H (Symp.support e) i)]
-      · have hmem : i ∈ SimpleGraph.componentOf H (Symp.support e) i :=
-          SimpleGraph.self_mem_componentOf hi
-        simp [Symp.restrict, hmem]
-      · intro C hC hne
-        obtain ⟨u, _, rfl⟩ := mem_image.mp hC
-        have hnot : i ∉ SimpleGraph.componentOf H (Symp.support e) u := fun hmem =>
-          hne (SimpleGraph.componentOf_eq_of_mem hmem).symm
-        simp [Symp.restrict, hnot]
-      · intro h; exact absurd (mem_image_of_mem _ hi) h
-    · have h0 : e (Sum.inl i) = 0 := (Symp.notMem_support.1 hi).1
-      rw [h0]
-      refine sum_eq_zero fun C hC => ?_
-      obtain ⟨u, _, rfl⟩ := mem_image.mp hC
-      have hnot : i ∉ SimpleGraph.componentOf H (Symp.support e) u := fun hmem =>
-        hi (SimpleGraph.componentOf_subset H (Symp.support e) u hmem)
-      simp [Symp.restrict, hnot]
-  | inr i =>
-    by_cases hi : i ∈ Symp.support e
-    · rw [Finset.sum_eq_single (SimpleGraph.componentOf H (Symp.support e) i)]
-      · have hmem : i ∈ SimpleGraph.componentOf H (Symp.support e) i :=
-          SimpleGraph.self_mem_componentOf hi
-        simp [Symp.restrict, hmem]
-      · intro C hC hne
-        obtain ⟨u, _, rfl⟩ := mem_image.mp hC
-        have hnot : i ∉ SimpleGraph.componentOf H (Symp.support e) u := fun hmem =>
-          hne (SimpleGraph.componentOf_eq_of_mem hmem).symm
-        simp [Symp.restrict, hnot]
-      · intro h; exact absurd (mem_image_of_mem _ hi) h
-    · have h0 : e (Sum.inr i) = 0 := (Symp.notMem_support.1 hi).2
-      rw [h0]
-      refine sum_eq_zero fun C hC => ?_
-      obtain ⟨u, _, rfl⟩ := mem_image.mp hC
-      have hnot : i ∉ SimpleGraph.componentOf H (Symp.support e) u := fun hmem =>
-        hi (SimpleGraph.componentOf_subset H (Symp.support e) u hmem)
-      simp [Symp.restrict, hnot]
+  have hr : ∀ a, Symp.restrict (A a) e j = if Sum.elim id id j ∈ A a then e j else 0 := fun a => by
+    cases j <;> rfl
+  simp_rw [Finset.sum_apply, hr]
+  by_cases hi : Sum.elim id id j ∈ Symp.support e
+  · obtain ⟨a, ha, hia⟩ := hcover _ hi
+    rw [sum_eq_single a (fun b hb hne => ite_eq_right fun hib => hne (huniq b hb a ha _ hib hia))
+      fun h => (h ha).elim, ite_eq_left hia]
+  · have h0 : e j = 0 := by
+      cases j
+      exacts [(Symp.notMem_support.1 hi).1, (Symp.notMem_support.1 hi).2]
+    simp [h0]
+
+/-- Two connected components of the same induced subgraph that share a vertex are equal. -/
+theorem _root_.SimpleGraph.eq_of_mem_image_componentOf {V : Type*} [DecidableEq V]
+    {H : SimpleGraph V} {S a b : Finset V} (ha : a ∈ S.image (H.componentOf S))
+    (hb : b ∈ S.image (H.componentOf S)) {w : V} (hwa : w ∈ a) (hwb : w ∈ b) : a = b := by
+  obtain ⟨u, _, rfl⟩ := mem_image.mp ha
+  obtain ⟨v, _, rfl⟩ := mem_image.mp hb
+  by_contra hne
+  exact Finset.disjoint_left.mp (SimpleGraph.disjoint_componentOf_of_ne hne) hwa hwb
 
 /-- **Kovalev–Pryadko Lemma 1 for general stabilizer codes**: if `G : ρ → Symp ι F2` generates
 `S.hat` and `e ∈ Symp.dual S.hat \ S.hat` is any nontrivial logical operator, then `Symp.support e`
@@ -224,7 +191,9 @@ theorem _root_.StabCode.exists_connected_logical_component (S : StabCode ι)
       Symp.restrict (C : Set ι) e ∉ S.hat := by
   set 𝒞 := (Symp.support e).image (SimpleGraph.componentOf (stabAdjGraph G) (Symp.support e))
   have hsum : ∑ C ∈ 𝒞, Symp.restrict (C : Set ι) e = e :=
-    sum_restrict_components (stabAdjGraph G) e
+    sum_symp_restrict_eq_self _ _ _
+      (fun i hi => ⟨_, mem_image_of_mem _ hi, SimpleGraph.self_mem_componentOf hi⟩)
+      fun a ha b hb i hia hib => SimpleGraph.eq_of_mem_image_componentOf ha hb hia hib
   have hex : ∃ C ∈ 𝒞, Symp.restrict (C : Set ι) e ∉ S.hat := by
     by_contra hall
     push Not at hall
@@ -259,61 +228,33 @@ theorem symp_weight_swap {C : Finset ι} {e c : Symp ι F2}
     (hC : C ⊆ Symp.support (e + c)) :
     Symp.weight (c + Symp.restrict (C : Set ι) (e + c)) + C.card ≤
       Symp.weight c + 2 * (C ∩ Symp.support e).card := by
-  let c' : Symp ι F2 := c + Symp.restrict (C : Set ι) (e + c)
-  have hc'_eq : ∀ i : ι,
-      (if i ∈ Symp.support c' then (1 : ℕ) else 0) =
-        if i ∈ C then (if i ∈ Symp.support e then 1 else 0)
-        else (if i ∈ Symp.support c then 1 else 0) := fun i => by
+  have hc' : Symp.support (c + Symp.restrict (C : Set ι) (e + c)) ⊆
+      Symp.support c \ C ∪ C ∩ Symp.support e := by
+    intro i hi
     by_cases hiC : i ∈ C
-    · simp only [hiC, ↓reduceIte]
-      have hcoord : c' (Sum.inl i) = e (Sum.inl i) ∧ c' (Sum.inr i) = e (Sum.inr i) := by
-        constructor
-        · change c (Sum.inl i) + (if i ∈ C then (e + c) (Sum.inl i) else 0) = e (Sum.inl i)
-          simp only [hiC, ↓reduceIte, Pi.add_apply]
-          rw [add_left_comm, F2.add_self, add_zero]
-        · change c (Sum.inr i) + (if i ∈ C then (e + c) (Sum.inr i) else 0) = e (Sum.inr i)
-          simp only [hiC, ↓reduceIte, Pi.add_apply]
-          rw [add_left_comm, F2.add_self, add_zero]
-      have hiff : i ∈ Symp.support c' ↔ i ∈ Symp.support e := by
-        simp only [Symp.mem_support, hcoord.1, hcoord.2]
-      simp [hiff]
-    · simp only [hiC, ↓reduceIte]
-      have hcoord : c' (Sum.inl i) = c (Sum.inl i) ∧ c' (Sum.inr i) = c (Sum.inr i) := by
-        constructor
-        · change c (Sum.inl i) + (if i ∈ C then (e + c) (Sum.inl i) else 0) = c (Sum.inl i)
-          simp [hiC]
-        · change c (Sum.inr i) + (if i ∈ C then (e + c) (Sum.inr i) else 0) = c (Sum.inr i)
-          simp [hiC]
-      have hiff : i ∈ Symp.support c' ↔ i ∈ Symp.support c := by
-        simp only [Symp.mem_support, hcoord.1, hcoord.2]
-      simp [hiff]
-  have hwc : Symp.weight c = ∑ i : ι, if i ∈ Symp.support c then 1 else 0 := by
-    rw [Symp.weight, ← card_filter]; congr 1; ext i; simp
-  have hwc' : Symp.weight c' = ∑ i : ι, if i ∈ Symp.support c' then 1 else 0 := by
-    rw [Symp.weight, ← card_filter]; congr 1; ext i; simp
-  have hCcard : C.card = ∑ i : ι, if i ∈ C then 1 else 0 := by
-    rw [← card_filter]; congr 1; ext i; simp
-  have hCE : (C ∩ Symp.support e).card =
-      ∑ i : ι, if i ∈ C then (if i ∈ Symp.support e then 1 else 0) else 0 := by
-    have hEq : (univ.filter fun i : ι => i ∈ C ∩ Symp.support e) = C ∩ Symp.support e := by
-      ext i; simp
-    rw [← hEq, card_filter]
-    refine sum_congr rfl fun i _ => ?_
-    by_cases hiC : i ∈ C <;> by_cases hie : i ∈ Symp.support e <;> simp [hiC, hie]
-  change Symp.weight c' + C.card ≤ Symp.weight c + 2 * (C ∩ Symp.support e).card
-  rw [hwc, hwc', hCcard, hCE, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
-  refine sum_le_sum fun i _ => ?_
-  rw [hc'_eq i]
-  by_cases hiC : i ∈ C
-  · by_cases hie : i ∈ Symp.support e
-    · by_cases hic : i ∈ Symp.support c <;> simp [hiC, hie, hic]
-    · have hic : i ∈ Symp.support c := by
-        have hsum_mem : i ∈ Symp.support (e + c) := hC hiC
-        have he0 := Symp.notMem_support.1 hie
-        rw [Symp.mem_support] at hsum_mem ⊢
-        simpa [Pi.add_apply, he0.1, he0.2] using hsum_mem
-      simp [hiC, hie, hic]
-  · simp [hiC]
+    · have h : ∀ j : ι ⊕ ι, Sum.elim id id j = i →
+          (c + Symp.restrict (C : Set ι) (e + c)) j = e j := fun j hj => by
+        have : Symp.restrict (C : Set ι) (e + c) j = (e + c) j := by
+          have hjC : Sum.elim id id j ∈ C := hj ▸ hiC
+          cases j <;> exact ite_eq_left hjC
+        rw [Pi.add_apply, this, Pi.add_apply, add_left_comm, F2.add_self, add_zero]
+      rw [Symp.mem_support, h (Sum.inl i) rfl, h (Sum.inr i) rfl, ← Symp.mem_support] at hi
+      exact mem_union_right _ (mem_inter.2 ⟨hiC, hi⟩)
+    · refine mem_union_left _ (mem_sdiff.2 ⟨?_, hiC⟩)
+      simpa [Symp.mem_support, hiC] using hi
+  have hCsub : C ⊆ Symp.support c ∩ C ∪ C ∩ Symp.support e := by
+    intro i hiC
+    by_cases hie : i ∈ Symp.support e
+    · exact mem_union_right _ (mem_inter.2 ⟨hiC, hie⟩)
+    · have h0 := Symp.notMem_support.1 hie
+      have hic := Symp.mem_support.1 (hC hiC)
+      simp only [Pi.add_apply, h0.1, h0.2, zero_add, ← Symp.mem_support] at hic
+      exact mem_union_left _ (mem_inter.2 ⟨hic, hiC⟩)
+  have h1 := (card_le_card hc').trans (card_union_le _ _)
+  have h2 := (card_le_card hCsub).trans (card_union_le _ _)
+  have h3 := card_sdiff_add_card_inter (Symp.support c) C
+  simp only [Symp.weight]
+  omega
 
 end StabGraph
 
@@ -339,14 +280,12 @@ theorem prob_not_correctsErasure_iid_le_of_ldpc_sharp {ρ : Type*} [Fintype ρ] 
       (Fintype.card ι : ℝ) *
         ((1 - p) ^ 2 * (((r - 1) * c - 1 : ℕ) : ℝ) / (((r - 1) * c - 2 : ℕ) : ℝ) ^ 2) *
         SimpleGraph.sitePercRate ((r - 1) * c) p ^ d := by
-  have hz1 : (0 : ℝ) < (((r - 1) * c - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
-  have hp1 : p ≤ 1 := (hp.trans_le (by
-    rw [inv_le_one₀ hz1]; exact_mod_cast (show 1 ≤ (r - 1) * c - 1 by omega))).le
-  have hsub : (univ.filter fun E : Finset ι => ¬ S.CorrectsErasure E) ⊆
-      univ.filter fun E : Finset ι =>
-        ∃ C : Finset ι, d ≤ C.card ∧ (stabAdjGraph G).IsConnectedFinset C ∧ C ⊆ E := by
-    intro E hE
-    have hnot : ¬ S.CorrectsErasure E := (mem_filter.mp hE).2
+  have hp1 : p ≤ 1 := hp.le.trans (Nat.cast_inv_le_one _)
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun E hE => ?_) fun E _ _ =>
+      faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) E)
+    ((stabAdjGraph G).sum_faultWeight_exists_connected_subset_le_sitePercRate hrc hd1
+      (degree_stabAdjGraph_le G hrow hcol) hp0 hp)
+  · have hnot : ¬ S.CorrectsErasure E := (mem_filter.mp hE).2
     rw [correctsErasure_iff_symp] at hnot
     have hex : ∃ e ∈ Symp.dual S.hat ⊓ Symp.supported (E : Set ι), e ∉ S.hat := by
       by_contra hall
@@ -371,19 +310,6 @@ theorem prob_not_correctsErasure_iid_le_of_ldpc_sharp {ρ : Type*} [Fintype ρ] 
       have h0 : e (Sum.inl i) = 0 ∧ e (Sum.inr i) = 0 := hsupp i (by simpa using hiE)
       exact (Symp.notMem_support.2 h0) (hCe hiC)
     exact mem_filter.mpr ⟨mem_univ E, C, hdC, hCconn, hCE⟩
-  calc ∑ E with ¬ S.CorrectsErasure E, faultWeight (fun _ => p) E
-      ≤ ∑ E with ∃ C : Finset ι, d ≤ C.card ∧ (stabAdjGraph G).IsConnectedFinset C ∧ C ⊆ E,
-          faultWeight (fun _ => p) E :=
-        sum_le_sum_of_subset_of_nonneg hsub fun E _ _ =>
-          faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) E
-    _ = ∑ E with ∃ C : Finset ι, d ≤ C.card ∧ (stabAdjGraph G).IsConnectedFinset C ∧ C ⊆ E,
-          p ^ E.card * (1 - p) ^ (Fintype.card ι - E.card) :=
-        sum_congr rfl fun E _ => faultWeight_eq_pow p E
-    _ ≤ (Fintype.card ι : ℝ) *
-          ((1 - p) ^ 2 * (((r - 1) * c - 1 : ℕ) : ℝ) / (((r - 1) * c - 2 : ℕ) : ℝ) ^ 2) *
-          SimpleGraph.sitePercRate ((r - 1) * c) p ^ d :=
-        (stabAdjGraph G).prob_exists_connectedFinset_subset_le_sitePercRate hrc hd1
-          (degree_stabAdjGraph_le G hrow hcol) hp0 hp
 
 /-- **Finite-`n` Kovalev–Pryadko rate bound for general (non-CSS) `(r, c)`-LDPC stabilizer codes**:
 `k / n ≤ 1 - 2 p + 2 n ((1 - p)² (z - 1) / (z - 2)²) sitePercRate z p ^ d` for `z = (r - 1) c ≥ 3`
@@ -428,53 +354,12 @@ theorem limsup_rate_le_one_sub_two_div_pred {ιF ρF : ℕ → Type*}
       Filter.Tendsto (fun m => (Fintype.card (ιF m) : ℝ) * ρ ^ d m) Filter.atTop (nhds 0)) :
     Filter.limsup (fun m => ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) Filter.atTop ≤
       1 - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) := by
-  let z : ℕ := (r - 1) * c
-  have hz : 3 ≤ z := hrc
-  have hz1_pos : (0 : ℝ) < ((z - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
-  have hcobdd : Filter.IsCoboundedUnder (· ≤ ·) Filter.atTop
-      (fun m => ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) :=
-    Filter.isCoboundedUnder_le_of_le Filter.atTop (x := (0 : ℝ)) fun m => by positivity
-  have hle_p : ∀ p : ℝ, 0 ≤ p → p < (((z - 1 : ℕ) : ℝ))⁻¹ →
-      Filter.limsup (fun m => ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) Filter.atTop ≤
-        1 - 2 * p := by
-    intro p hp0 hp
-    have hp1 : p ≤ 1 := (hp.trans_le (by
-      rw [inv_le_one₀ hz1_pos]; exact_mod_cast (show 1 ≤ z - 1 by omega))).le
-    have hρ0 : 0 ≤ SimpleGraph.sitePercRate z p := SimpleGraph.sitePercRate_nonneg hz hp0 hp1
-    have hρ1 : SimpleGraph.sitePercRate z p < 1 := SimpleGraph.sitePercRate_lt_one hz hp0 hp
-    let K : ℝ := 2 * ((1 - p) ^ 2 * ((z - 1 : ℕ) : ℝ) / ((z - 2 : ℕ) : ℝ) ^ 2)
-    have htend : Filter.Tendsto (fun m => 1 - 2 * p +
-          K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m))
-        Filter.atTop (nhds (1 - 2 * p)) := by
-      have h0 : Filter.Tendsto
-          (fun m => K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m))
-          Filter.atTop (nhds 0) := by
-        simpa using (hgrow (SimpleGraph.sitePercRate z p) hρ0 hρ1).const_mul K
-      simpa using h0.const_add (1 - 2 * p)
-    have hpt : ∀ m, ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ) ≤
-        1 - 2 * p + K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m) := by
-      intro m
-      have h := (S m).rate_le_one_sub_two_mul_add_sitePercRate (hn m) (hG m)
-        (hrow m) (hcol m) hrc (hd m) (hd1 m) hp0 hp
-      simpa only [K, z, mul_assoc, mul_left_comm, mul_comm] using h
-    have hb : Filter.IsBoundedUnder (· ≤ ·) Filter.atTop
-        (fun m => 1 - 2 * p +
-          K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m)) :=
-      htend.isBoundedUnder_le
-    calc Filter.limsup (fun m => ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) Filter.atTop
-        ≤ Filter.limsup (fun m => 1 - 2 * p +
-            K * ((Fintype.card (ιF m) : ℝ) * SimpleGraph.sitePercRate z p ^ d m)) Filter.atTop :=
-          Filter.limsup_le_limsup (Filter.Eventually.of_forall hpt) hcobdd hb
-      _ = 1 - 2 * p := htend.limsup_eq
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  let p : ℝ := max 0 ((((z - 1 : ℕ) : ℝ))⁻¹ - ε / 2)
-  have hp0 : 0 ≤ p := le_max_left _ _
-  have hp : p < (((z - 1 : ℕ) : ℝ))⁻¹ := max_lt (inv_pos.2 hz1_pos) (by linarith)
-  have hp_ge : (((z - 1 : ℕ) : ℝ))⁻¹ - ε / 2 ≤ p := le_max_right _ _
-  have h1 := hle_p p hp0 hp
-  have h2 : 1 - 2 * p ≤ 1 - 2 / ((z - 1 : ℕ) : ℝ) + ε := by
-    rw [div_eq_mul_inv]; linarith
-  exact h1.trans h2
+  refine limsup_le_one_sub_two_div_of_forall_le (n := fun m => Fintype.card (ιF m)) (d := d) hrc
+    (fun p => 2 * ((1 - p) ^ 2 * (((r - 1) * c - 1 : ℕ) : ℝ) / (((r - 1) * c - 2 : ℕ) : ℝ) ^ 2))
+    (fun m => by positivity) (fun p hp0 hp m => ?_) hgrow
+  have h := (S m).rate_le_one_sub_two_mul_add_sitePercRate (hn m) (hG m)
+    (hrow m) (hcol m) hrc (hd m) (hd1 m) hp0 hp
+  simpa only [mul_assoc, mul_left_comm, mul_comm] using h
 
 /-- **Superlogarithmic-distance corollary of `StabCode.limsup_rate_le_one_sub_two_div_pred`**. -/
 theorem limsup_rate_le_one_sub_two_div_pred_of_superlog {ιF ρF : ℕ → Type*}
@@ -488,46 +373,12 @@ theorem limsup_rate_le_one_sub_two_div_pred_of_superlog {ιF ρF : ℕ → Type*
     (hrc : 3 ≤ (r - 1) * c)
     (hd : ∀ m, (S m).DistGE (d m)) (hd1 : ∀ m, 1 ≤ d m)
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.limsup (fun m => ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) Filter.atTop ≤
       1 - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) := by
   refine limsup_rate_le_one_sub_two_div_pred S (fun m => lt_of_lt_of_le (by omega) (hn m))
     G hG d hrow hcol hrc hd hd1 fun ρ hρ0 hρ1 => ?_
-  rcases eq_or_lt_of_le hρ0 with rfl | hρ_pos
-  · have hzero : ∀ m, (Fintype.card (ιF m) : ℝ) * (0 : ℝ) ^ d m = 0 := fun m => by
-      rw [zero_pow (by have := hd1 m; omega), mul_zero]
-    simp only [hzero]
-    exact tendsto_const_nhds
-  · have hlogρ_neg : Real.log ρ < 0 := Real.log_neg hρ_pos hρ1
-    set α : ℝ := -Real.log ρ
-    have hα_pos : 0 < α := neg_pos.2 hlogρ_neg
-    have hev : ∀ᶠ m in Filter.atTop,
-        (Fintype.card (ιF m) : ℝ) * ρ ^ d m ≤ Real.exp (-(α / 2) * (d m : ℝ)) := by
-      have h1 := hsuper.eventually (Filter.eventually_ge_atTop (2 / α))
-      filter_upwards [h1] with m hm
-      have hn_ge2 : (2 : ℝ) ≤ (Fintype.card (ιF m) : ℝ) := by exact_mod_cast hn m
-      have hlogn_pos : 0 < Real.log (Fintype.card (ιF m) : ℝ) := Real.log_pos (by linarith)
-      have hdm : 2 / α * Real.log (Fintype.card (ιF m) : ℝ) ≤ (d m : ℝ) :=
-        (le_div_iff₀ hlogn_pos).1 hm
-      have hlog_le : Real.log (Fintype.card (ιF m) : ℝ) ≤ (α / 2) * (d m : ℝ) := by
-        have hmul := mul_le_mul_of_nonneg_left hdm (by positivity : (0 : ℝ) ≤ α / 2)
-        have hlhs : α / 2 * (2 / α * Real.log (Fintype.card (ιF m) : ℝ)) =
-            Real.log (Fintype.card (ιF m) : ℝ) := by field_simp [hα_pos.ne']
-        linarith
-      have hpow_eq : (Fintype.card (ιF m) : ℝ) * ρ ^ d m =
-          Real.exp (Real.log (Fintype.card (ιF m) : ℝ) - α * (d m : ℝ)) := by
-        rw [Real.exp_sub, Real.exp_log (by linarith), show α * (d m : ℝ) = -((d m : ℝ) * Real.log ρ)
-          by simp [α]; ring, Real.exp_neg, div_inv_eq_mul, Real.exp_natCast_mul,
-          Real.exp_log hρ_pos]
-      rw [hpow_eq]
-      exact Real.exp_le_exp.2 (by linarith)
-    have hupper : Filter.Tendsto (fun m => Real.exp (-(α / 2) * (d m : ℝ)))
-        Filter.atTop (nhds 0) := by
-      have hneg : Filter.Tendsto (fun m => -(α / 2) * (d m : ℝ)) Filter.atTop Filter.atBot :=
-        Filter.Tendsto.const_mul_atTop_of_neg (by linarith) hd_top
-      exact Real.tendsto_exp_atBot.comp hneg
-    exact squeeze_zero' (Filter.Eventually.of_forall fun m => by positivity) hev hupper
+  simpa using tendsto_card_pow_mul_pow_zero_of_superlog 1 hn hρ0 hρ1 hsuper
 
 /-- **Zero-rate corollary at adjacency degree `(r - 1) * c = 3`** for general stabilizer codes. -/
 theorem tendsto_rate_zero_of_adjDeg_three {ιF ρF : ℕ → Type*}
@@ -548,24 +399,10 @@ theorem tendsto_rate_zero_of_adjDeg_three {ιF ρF : ℕ → Type*}
   have hzero : (1 : ℝ) - 2 / ((((r - 1) * c - 1 : ℕ) : ℝ)) = 0 := by
     rw [hrc]; norm_num
   rw [hzero] at hls
-  have hnonneg : ∀ m, 0 ≤ ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ) :=
-    fun m => by positivity
-  have hbdd : Filter.IsBoundedUnder (· ≤ ·) Filter.atTop
-      (fun m => ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ)) :=
-    Filter.isBoundedUnder_of ⟨1, fun m => by
-      have h1 : (S m).numLogical ≤ Fintype.card (ιF m) := by
-        have := (S m).rank_add_numLogical; omega
-      have hn_pos : (0 : ℝ) < Fintype.card (ιF m) := Nat.cast_pos.2 (hn m)
-      exact (div_le_one hn_pos).2 (by exact_mod_cast h1)⟩
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  have hev : ∀ᶠ m in Filter.atTop,
-      ((S m).numLogical : ℝ) / (Fintype.card (ιF m) : ℝ) < ε :=
-    Filter.eventually_lt_of_limsup_lt (hls.trans_lt hε) hbdd
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
-  exact ⟨N, fun m hm => by
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (hnonneg m)]
-    exact hN m hm⟩
+  refine tendsto_zero_of_limsup_nonpos (fun m => by positivity) (fun m => ?_) hls
+  have h1 : (S m).numLogical ≤ Fintype.card (ιF m) := by
+    have := (S m).rank_add_numLogical; omega
+  exact (div_le_one (Nat.cast_pos.2 (hn m))).2 (by exact_mod_cast h1)
 
 end StabCode
 
@@ -751,43 +588,9 @@ theorem IsMLSyn.prob_fail_le [Finite ρ] {S : StabCode ι} {G : ρ → Symp ι F
     (hml : S.IsMLSyn G w dec) (hcons : IsConsistentSyn G dec') :
     ∑ e : Symp ι F2 with e + dec (stabSyn G e) ∉ S.hat, w e ≤
       ∑ e : Symp ι F2 with e + dec' (stabSyn G e) ∉ S.hat, w e := by
-  let _ : Fintype ρ := Fintype.ofFinite ρ
-  have hsplit : ∀ d : (ρ → F2) → Symp ι F2,
-      (∑ e : Symp ι F2 with e + d (stabSyn G e) ∉ S.hat, w e) =
-        ∑ s : ρ → F2,
-          ((∑ e : Symp ι F2 with stabSyn G e = s, w e) -
-           ∑ e : Symp ι F2 with stabSyn G e = s ∧ e + d s ∈ S.hat, w e) := by
-    intro d
-    rw [← sum_fiberwise_of_maps_to (g := stabSyn G) (t := (univ : Finset (ρ → F2)))
-      (fun _ _ => mem_univ _)]
-    refine sum_congr rfl fun s _ => ?_
-    have hpart := sum_filter_add_sum_filter_not
-      (univ.filter fun e : Symp ι F2 => stabSyn G e = s)
-      (fun e : Symp ι F2 => e + d s ∈ S.hat) w
-    have h1 : (univ.filter fun e : Symp ι F2 => e + d (stabSyn G e) ∉ S.hat).filter
-          (fun e => stabSyn G e = s) =
-        (univ.filter fun e : Symp ι F2 => stabSyn G e = s).filter
-          (fun e => ¬ e + d s ∈ S.hat) := by
-      ext e
-      simp only [mem_filter, mem_univ, true_and]
-      exact ⟨fun ⟨hnot, hs⟩ => ⟨hs, by rwa [hs] at hnot⟩,
-        fun ⟨hs, hnot⟩ => ⟨by rwa [hs], hs⟩⟩
-    have h2 : (univ.filter fun e : Symp ι F2 => stabSyn G e = s).filter
-          (fun e => e + d s ∈ S.hat) =
-        univ.filter fun e : Symp ι F2 => stabSyn G e = s ∧ e + d s ∈ S.hat := by
-      ext e; simp [mem_filter]
-    rw [h1, ← h2]
-    linarith
-  rw [hsplit dec, hsplit dec']
-  refine sum_le_sum fun s _ => ?_
-  by_cases hs : ∃ e : Symp ι F2, stabSyn G e = s
-  · obtain ⟨e, rfl⟩ := hs
-    have hle := hml.2 (stabSyn G e) (dec' (stabSyn G e)) (hcons e)
-    exact sub_le_sub_left (by convert hle) _
-  · have hzero : ∀ d : (ρ → F2) → Symp ι F2,
-        (∑ e : Symp ι F2 with stabSyn G e = s ∧ e + d s ∈ S.hat, w e) = 0 :=
-      fun d => sum_eq_zero fun e he => absurd ⟨e, (mem_filter.mp he).2.1⟩ hs
-    rw [hzero dec, hzero dec']
+  have h := sum_filter_not_le_of_sum_fiber_le (stabSyn G) w (fun e c => e + c ∈ S.hat) dec dec'
+    fun e => by convert hml.2 _ _ (hcons e)
+  convert h
 
 open scoped Classical in
 /-- **Kovalev–Pryadko Theorem 2 for general (non-CSS) `(r, c)`-LDPC stabilizer codes
@@ -959,47 +762,13 @@ theorem tendsto_depolMLFail_zero_of_superlog_kp {ιF ρF : ℕ → Type*}
     (dec : ∀ m, (ρF m → F2) → Symp (ιF m) F2)
     (hml : ∀ m, (S m).IsMLSyn (G m) (depolWeight p) (dec m))
     (hsuper : Filter.Tendsto
-      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop)
-    (hd_top : Filter.Tendsto (fun m => (d m : ℝ)) Filter.atTop Filter.atTop) :
+      (fun m => (d m : ℝ) / Real.log (Fintype.card (ιF m) : ℝ)) Filter.atTop Filter.atTop) :
     Filter.Tendsto
       (fun m => ∑ e : Symp (ιF m) F2 with e + dec m (stabSyn (G m) e) ∉ (S m).hat,
           depolWeight p e)
       Filter.atTop (nhds 0) := by
   refine tendsto_depolMLFail_zero_of_ldpc_kp S G hG d hrow hcol hrc hd hd1 hp0 hp2 hr dec hml
     fun ρ hρ0 hρ1 => ?_
-  rcases eq_or_lt_of_le hρ0 with rfl | hρ_pos
-  · have hzero : ∀ m, (Fintype.card (ιF m) : ℝ) * (0 : ℝ) ^ d m = 0 := fun m => by
-      rw [zero_pow (by have := hd1 m; omega), mul_zero]
-    simp only [hzero]
-    exact tendsto_const_nhds
-  · have hlogρ_neg : Real.log ρ < 0 := Real.log_neg hρ_pos hρ1
-    set α : ℝ := -Real.log ρ
-    have hα_pos : 0 < α := neg_pos.2 hlogρ_neg
-    have hev : ∀ᶠ m in Filter.atTop,
-        (Fintype.card (ιF m) : ℝ) * ρ ^ d m ≤ Real.exp (-(α / 2) * (d m : ℝ)) := by
-      have h1 := hsuper.eventually (Filter.eventually_ge_atTop (2 / α))
-      filter_upwards [h1] with m hm
-      have hn_ge2 : (2 : ℝ) ≤ (Fintype.card (ιF m) : ℝ) := by exact_mod_cast hn m
-      have hlogn_pos : 0 < Real.log (Fintype.card (ιF m) : ℝ) := Real.log_pos (by linarith)
-      have hdm : 2 / α * Real.log (Fintype.card (ιF m) : ℝ) ≤ (d m : ℝ) :=
-        (le_div_iff₀ hlogn_pos).1 hm
-      have hlog_le : Real.log (Fintype.card (ιF m) : ℝ) ≤ (α / 2) * (d m : ℝ) := by
-        have hmul := mul_le_mul_of_nonneg_left hdm (by positivity : (0 : ℝ) ≤ α / 2)
-        have hlhs : α / 2 * (2 / α * Real.log (Fintype.card (ιF m) : ℝ)) =
-            Real.log (Fintype.card (ιF m) : ℝ) := by field_simp [hα_pos.ne']
-        linarith
-      have hpow_eq : (Fintype.card (ιF m) : ℝ) * ρ ^ d m =
-          Real.exp (Real.log (Fintype.card (ιF m) : ℝ) - α * (d m : ℝ)) := by
-        rw [Real.exp_sub, Real.exp_log (by linarith), show α * (d m : ℝ) = -((d m : ℝ) * Real.log ρ)
-          by simp [α]; ring, Real.exp_neg, div_inv_eq_mul, Real.exp_natCast_mul,
-          Real.exp_log hρ_pos]
-      rw [hpow_eq]
-      exact Real.exp_le_exp.2 (by linarith)
-    have hupper : Filter.Tendsto (fun m => Real.exp (-(α / 2) * (d m : ℝ)))
-        Filter.atTop (nhds 0) := by
-      have hneg : Filter.Tendsto (fun m => -(α / 2) * (d m : ℝ)) Filter.atTop Filter.atBot :=
-        Filter.Tendsto.const_mul_atTop_of_neg (by linarith) hd_top
-      exact Real.tendsto_exp_atBot.comp hneg
-    exact squeeze_zero' (Filter.Eventually.of_forall fun m => by positivity) hev hupper
+  simpa using tendsto_card_pow_mul_pow_zero_of_superlog 1 hn hρ0 hρ1 hsuper
 
 end StabCode

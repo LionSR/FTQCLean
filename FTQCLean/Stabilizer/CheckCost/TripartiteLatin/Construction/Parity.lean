@@ -17,7 +17,6 @@ removes a parity restriction on the width of the board.
 
 open Finset Function
 
-set_option synthInstance.maxSize 512
 
 namespace Symp.Checks.TripartiteLatin
 

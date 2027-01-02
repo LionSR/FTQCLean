@@ -259,7 +259,6 @@ abbrev Cells : Type :=
   EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The noise model of the physical circuit has exactly the counted locations of the
 protocol**: the joint locations of the towers `jointTowers` and of the counted cells are as many
 as `Pr.Loc` (`protocolLocEquiv`). -/

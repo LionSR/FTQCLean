@@ -223,7 +223,6 @@ noncomputable def selectedFamily {J L M N : Type}
   selectedRecoveryMatrix (HX i.1.1) (TX i.1.2) (HZ i.1 i.2.1.1) (TZ i.1 i.2.1.2)
     c e z bX bZ i.2.2.1 i.2.2.2
 
-set_option maxHeartbeats 800000 in
 -- Elaborating the dependent native schedule parameters uses the two code frames repeatedly.
 /-- Rectangular Gram identity for the actual incoming recovery,
 including its real final raw selectors and both reindexed banks. -/
@@ -381,7 +380,6 @@ theorem nativeSUM_after_complete_input {R S T J L : Type}
   simp_rw [nativeSUM_jointPair]
   exact sum_localPair_jointPair M N hM hN ψ φ
 
-set_option maxHeartbeats 800000 in
 -- The dependent native Kraus outcome and two polynomial code frames need extra elaboration.
 /-- The good conditional SUM instrument has all its actual outputs
 in the clean terminal range. After those terminals the retained

@@ -341,7 +341,6 @@ theorem inG_phase_of_ne {i j : κ} (hij : i ≠ j) : InG κ (Symp.phaseMatrix (i
   rw [e]
   simp only [ZModModule.add_self, add_zero]
 
-set_option linter.flexible false in
 /-- `(1 + E_{bq}) (1 + E_{qb}) E_{bb} (1 + E_{bq}) (1 + E_{qb}) = E_{qq}` for `b ≠ q`: two `CNOT`
 conjugations move a phase gate from `b` to `q`. -/
 theorem move_single {b q : κ × κ} (hbq : b ≠ q) :
@@ -349,12 +348,9 @@ theorem move_single {b q : κ × κ} (hbq : b ≠ q) :
       (1 + single q b 1) = single q q 1 := by
   simp only [add_mul, mul_add, one_mul, mul_one, single_mul_single_same,
     single_mul_single_one_of_ne hbq, single_mul_single_one_of_ne hbq.symm, zero_add, add_zero]
-  ext u v
-  simp only [Matrix.add_apply, single_apply]
-  by_cases hu : b = u <;> by_cases hv : b = v <;> by_cases hu' : q = u <;> by_cases hv' : q = v <;>
-    simp only [hu, hv, hu', hv', and_self, and_true, true_and, and_false, false_and,
-      ↓reduceIte] <;>
-    first | decide | (subst_vars; simp_all; done) | (subst_vars; simp_all; decide)
+  abel_nf
+  rw [show (4 : ℤ) = 2 * 2 from rfl, mul_zsmul]
+  simp only [two_zsmul, ZModModule.add_self, zero_add]
 
 /-- **Every single-qubit phase gate is generated.** -/
 theorem inG_phase (q : κ × κ) : InG κ (Symp.phaseMatrix q) := by

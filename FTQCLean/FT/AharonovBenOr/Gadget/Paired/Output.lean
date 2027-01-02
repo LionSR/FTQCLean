@@ -106,7 +106,6 @@ theorem recoveryReduced_factor {X E : Type} [Fintype E] (ψ : X → ℂ) (η : E
   rw [star_mul]
   ring
 
-set_option maxHeartbeats 800000 in
 -- The retained record and polynomial word types require extra elaboration.
 /-- Passing terminal histories are scalar multiples of the same ideal
 matrix. Keep the environment summed coherently within each ket. -/
@@ -171,7 +170,6 @@ theorem pairedDrawOutput_trace [Fintype X] (i : X ≃ R × W) (c d : TerminalBlo
   simp only [pairedDrawOutput, trace_sum, terminalReduced_trace]
   exact nativeSUM_after_complete_input M N hM hN P ψ ψ
 
-set_option maxHeartbeats 1200000 in
 -- The dependent native histories and their reindexed output need extra elaboration.
 /-- The good draw produces an exact decoded density, even though
 each selected native input history may have a different old ket. -/
@@ -381,7 +379,6 @@ theorem pairedStochasticOutput_traceNorm_le_event {n : ℕ}
       sum_smul]
     exact sum_congr rfl hh
 
-set_option maxHeartbeats 1200000 in
 -- The four dependent report schedules require extra elaboration.
 /-- Instantiate the unconditional trace bound with two realized native
 input instruments. The common polynomial label family is tested in the

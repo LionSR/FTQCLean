@@ -371,7 +371,6 @@ end SingleShotBlocks
 namespace SingleShotCSS
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Every teleportation circuit on `B` blocks of `hgp H H` fails with probability at most
 `ε`.** This is `GatesMeasBound` with the degree hypotheses on the gates replaced by: every gate
 step `Ms s` is a layer of transversal CNOTs or a reset of some blocks (`TeleStep`); a
@@ -399,7 +398,6 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture runs teleportation circuits, for any family.** Let `F` be a
 `SingleShotCSSFamily` with degree bound `D`, rate `R` and overhead constant `Ω`. Fix a schedule
 depth `S`, a composite-fault structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(D, 2, 2, S, s, K')` and
@@ -434,7 +432,6 @@ end SingleShotCSSFamily
 namespace SingleShotCSS
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture runs teleportation circuits.** Let `121 ≤ c < r`. There are
 Gallager codes `H m` whose hypergraph products have at least `k_m` logical qubits and both
 distances greater than `A_m`, such that the following holds (the Gallager instance of

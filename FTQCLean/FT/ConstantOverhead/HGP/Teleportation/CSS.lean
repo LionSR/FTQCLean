@@ -253,7 +253,6 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **Chains of teleported logical CSS gates are correct at the level of Pauli frames, with
 space overhead `η / R` for every `η > 1`** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
 Sections 6–7, eqs. (28)–(29), (34) and (39); the code family in the single-shot form of

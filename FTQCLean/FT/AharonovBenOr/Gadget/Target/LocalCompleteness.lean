@@ -993,7 +993,6 @@ theorem prepare_control_iso (C : Set W) (x : W) :
   rw [PrivateRejectionFlags.prepareAndControl_eq]
   exact Matrix.basisInclusion_isIsometry _
 
-set_option maxHeartbeats 600000 in
 -- The head and prepared bank carry different nested instances for the same wire layout.
 theorem forward_tp (i : I) (g : HeadGate)
     (M : J → Matrix (HeadInput p g) (HeadInput p g) ℂ) (h : ForwardTP p g M) :
@@ -1006,7 +1005,6 @@ theorem forward_tp (i : I) (g : HeadGate)
   intro j
   rfl
 
-set_option maxHeartbeats 600000 in
 -- Unfolding the inverse rotation exposes the complete five-word spectator layout.
 theorem inverse_tp (i : I) (M : J → Matrix D D ℂ) (h : MatrixTP M) :
     MatrixTP (fun j => inverseGateBeforeTail (R := Unit) p α ha h₀ e i (M j)) := by

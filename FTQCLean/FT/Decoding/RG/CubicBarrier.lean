@@ -246,7 +246,6 @@ theorem coeff_sum_monomial (S : Finset (Fin 3 →₀ ℕ)) (f : (Fin 3 →₀ �
   simp only [MvPolynomial.coeff_monomial]
   rw [Finset.sum_ite_eq']
 
-set_option linter.longDeclaration false in
 /-- **The no-strings rule for the cubic code** with `α = 7`: if the syndrome of an operator of
 diameter at most `Λ` lies in two sets of diameter `ρ` at distance more than `7 ρ`, the part in the
 first set is created by an operator of diameter at most `Λ`. -/

@@ -29,7 +29,6 @@ def pins (l : Address) : Finset Layout.Pin := match l.2 with
   | .inl k => Layout.factoryPins l.1 k
   | .inr j => {(.candidate l.1,j)}
 
-set_option maxRecDepth 100000 in
 theorem physical_counts : (univ.filter (fun l : Address => (pins l).card = 1)).card = 446 ∧
     (univ.filter (fun l : Address => (pins l).card = 2)).card = 50 ∧
     ∀ l : Address, clock l < 20 := by decide +kernel

@@ -99,7 +99,6 @@ theorem mz_ne_mp (y : zeroFrag.Loc) (y' : plusFrag.Loc) : mz y ≠ mp y' := fun 
 /-- The selected fragment on the ancillas. -/
 abbrev selA : Frag (Fin 136) := (gadgets (data ecFrag ecTrack)).selAnc ecSelG ecSel_anc
 
-set_option maxRecDepth 4000 in
 /-- The locations of the preparation of `|0̄⟩` among the verified ancillas. -/
 def mzA : zeroFrag.Loc ↪ selA.Loc := ⟨mz, mz_injective⟩
 
@@ -228,7 +227,6 @@ theorem selRules_ecAcc : selRules.ecAcc = ecAcc := by
   unfold selRules Gadgets.CertificatePE.selRules certPE certificatePE CSS.certificatePWE checksPWE
   with_reducible rfl
 
-set_option maxRecDepth 8000 in
 /-- **Acceptance at every depth is the acceptance of a simulated physical fault** for the
 `[[17, 1, 5]]` gadgets (Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7 and §9; Gottesman,
 Sections 13.1 and 14.5.2): `Gadgets.CertificatePE.exists_siteAcc_succ_iff` with the hypotheses on

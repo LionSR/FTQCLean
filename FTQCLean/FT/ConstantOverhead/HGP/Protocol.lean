@@ -817,7 +817,6 @@ noncomputable def protocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0
     (CSSProtocol.cssPrep G V0) i₁ i₂
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **The constant-overhead protocol for sequences of teleported gates on tower-prepared initial
 blocks** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–8, eqs. (28)–(29), (34) and
 (39); the code family in the single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`,

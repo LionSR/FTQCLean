@@ -324,7 +324,6 @@ end VPrep
 
 section Decode
 
-set_option synthInstance.maxSize 256
 
 /-- The decoder of the block of a gadget on one block of the Steane kit. -/
 noncomputable abbrev gd1 : Matrix ((Fin 1 → F2) × (Fin 1 → (κS → F2) × MemTower.QSpec.WSM)) (Fin 1

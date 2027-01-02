@@ -228,11 +228,7 @@ certificate, and let `C((G l).exRecBound, 2) ≤ c l`. Then for every well-forme
 and `p ≥ 0`, adversarial local stochastic Pauli noise of rates at most `p` on the level `L`
 tower gives an output distribution within `|C₀| · levelRate c p L` of the ideal output
 distribution of `C₀`, where `levelRate c p 0 = p` and
-`levelRate c p (l + 1) = c (l + 1) · (levelRate c p l)²`.
-
-**Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
-block and Pauli faults; see the module docstring and
-`docs/paper-gaps/yk22_general_threshold.tex`. -/
+`levelRate c p (l + 1) = c (l + 1) · (levelRate c p l)²`. -/
 theorem statDist_out_ideal_le_levelRate_of_certificate {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {c : ℕ → ℝ}
     (hc : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ c (l + 1)) (C₀ : Circ Out)
@@ -269,11 +265,7 @@ arXiv:2207.08826v3, Theorem `general_logical_error_rate` for `t = 1`, with eqs. 
 have a certificate with `C((G l).exRecBound, 2) ≤ 2^{α l}`. Then for every well-formed `C₀`
 and `p ≥ 0`, adversarial local stochastic Pauli noise of rates at most `p` on the level `L`
 tower gives an output distribution within `|C₀| (2^{2α} p)^{2^L} / 2^{α (L + 2)}` of the ideal
-output distribution of `C₀`.
-
-**Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
-block and Pauli faults; see the module docstring and
-`docs/paper-gaps/yk22_general_threshold.tex`. -/
+output distribution of `C₀`. -/
 theorem totalVariationDistance_out_ideal_le_of_certificate_of_le_two_rpow {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {α : ℝ}
     (hα : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ (2 : ℝ) ^ (α * (l + 1 : ℕ)))
@@ -291,11 +283,7 @@ theorem totalVariationDistance_out_ideal_le_of_certificate_of_le_two_rpow {G : �
 arXiv:2207.08826v3, Theorem `general_logical_error_rate` for `t = 1`, eq. `p_th`; Target A of
 `docs/coverage/constant_overhead.md`). Under the hypotheses of
 `totalVariationDistance_out_ideal_le_of_certificate_of_le_two_rpow` with `α ≥ 0`, the tower
-`L ↦ pauliModel (levelCompile G L C₀)` tolerates every rate `0 ≤ p < 2^{-2α}`.
-
-**Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
-block and Pauli faults; see the module docstring and
-`docs/paper-gaps/yk22_general_threshold.tex`. -/
+`L ↦ pauliModel (levelCompile G L C₀)` tolerates every rate `0 ≤ p < 2^{-2α}`. -/
 theorem toleratesRate_levelCompile_of_le_two_rpow {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {α : ℝ} (hα0 : 0 ≤ α)
     (hα : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ (2 : ℝ) ^ (α * (l + 1 : ℕ)))
@@ -321,11 +309,7 @@ arXiv:2207.08826v3, Theorem `general_logical_error_rate`, for `t = 1`). Let ever
 `∑_{l ≥ 1} log c_l / 2^l` converges. Then there is `p_th > 0` such that for every well-formed
 circuit `C₀` and `p ≥ 0` the level `L` tower is within `|C₀| (p / p_th)^{2^L} p_th` of the ideal
 output distribution of `C₀` under adversarial local stochastic Pauli noise of rates at most `p`,
-and the tower tolerates every rate `p < p_th`.
-
-**Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
-block and Pauli faults; see the module docstring and
-`docs/paper-gaps/yk22_general_threshold.tex`. -/
+and the tower tolerates every rate `p < p_th`. -/
 theorem exists_threshold_levelCompile_of_summable_log {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {c : ℕ → ℝ}
     (hc : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ c (l + 1)) (hcpos : ∀ l, 0 < c (l + 1))
@@ -365,10 +349,7 @@ theorem levelRate_const {c : ℝ} (hc : c ≠ 0) (p : ℝ) :
 eq. (14.57), `t = 1`, for a tower whose gadget set may change with the level). Let every gadget
 set `G l`, `l ≥ 1`, have a certificate with `C((G l).exRecBound, 2) ≤ c` for one constant
 `c > 0`. Then the level `L` tower is within `|C₀| (c p)^{2^L} / c` of the ideal output
-distribution of `C₀` under adversarial local stochastic Pauli noise of rates at most `p ≥ 0`.
-
-**Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
-block and Pauli faults; see the module docstring. -/
+distribution of `C₀` under adversarial local stochastic Pauli noise of rates at most `p ≥ 0`. -/
 theorem totalVariationDistance_out_ideal_le_of_certificate_of_le_const {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {c : ℝ} (hc0 : 0 < c)
     (hc : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ c) (C₀ : Circ Out)
@@ -382,10 +363,7 @@ theorem totalVariationDistance_out_ideal_le_of_certificate_of_le_const {G : ℕ 
 
 /-- **The threshold `1 / c` with bounded exRec constants** (Gottesman, Theorem 10.4, `t = 1`):
 under the hypotheses of `totalVariationDistance_out_ideal_le_of_certificate_of_le_const`, the
-tower `L ↦ pauliModel (levelCompile G L C₀)` tolerates every rate `0 ≤ p` with `c p < 1`.
-
-**Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
-block and Pauli faults; see the module docstring. -/
+tower `L ↦ pauliModel (levelCompile G L C₀)` tolerates every rate `0 ≤ p` with `c p < 1`. -/
 theorem toleratesRate_levelCompile_of_le_const {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {c : ℝ} (hc0 : 0 < c)
     (hc : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ c) (C₀ : Circ Out)

@@ -546,7 +546,6 @@ variable {B C : LinearCode (ZMod p) I} {qX qZ : ℕ} {sX sZ : Schedule I}
 def stitched (c : I → (ZMod p)ˣ) (K L : Op) : Op :=
   (weightedFourierCircuit p c).adjoint.op * L * (weightedFourierCircuit p c).op * K
 
-set_option maxHeartbeats 800000 in
 -- Both large rectangular matrices specialize to their original scheduled operators.
 /-- Matrix equality, before taking norms or summing over any records. -/
 theorem stitched_eq (HX : ExtractionHistory sX p) (TX : TailHistory B qX sX.order waitsX)

@@ -530,7 +530,6 @@ theorem mem_C_X_iff (a : Fin 7 → F2) :
   revert a
   decide
 
-set_option maxRecDepth 100000 in
 theorem card_C_X : (univ.filter fun a : Fin 7 → F2 => checkMatrix *ᵥ a = 0 ∧ parity a = 0).card =
     8 := by
   decide

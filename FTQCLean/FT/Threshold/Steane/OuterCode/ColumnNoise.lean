@@ -22,7 +22,6 @@ def columnAt : Address → Option Wire
 
 def region (i : Wire) : Finset Address := univ.filter fun l => columnAt l = some i
 
-set_option maxRecDepth 100000 in
 theorem region_count : ∀ i : Wire, (region i).card = 129 := by decide +kernel
 
 def pairs : BadFamily Address :=

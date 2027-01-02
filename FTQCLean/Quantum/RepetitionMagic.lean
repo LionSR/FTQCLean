@@ -3,9 +3,14 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Combinatorics.BooleanCube.Bonami
-import Mathlib
 import FTQCLean.Binary.F2
+import FTQCLean.ForMathlib.Combinatorics.BooleanCube.Bonami
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Tactic
 
 /-!
 # Repetition codes do not distil `T`-type states below `√3 (√2 − 1)`

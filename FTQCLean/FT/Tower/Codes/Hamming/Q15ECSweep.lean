@@ -217,7 +217,6 @@ def encEC (m : Symp (Fin 15) F2 × ECSyn) : ℕ :=
     (pk 11 (natV m.2.2.1) (pk 11 (natV m.2.2.2.1) (pk 4 (natV m.2.2.2.2.1)
       (pk 11 (natV m.2.2.2.2.2.1) (natV m.2.2.2.2.2.2)))))))
 
-set_option maxRecDepth 40000 in
 theorem encEC_sig (F : (ecFrag 4 hn).Loc → Symp (Fin (blockLen 4) ⊕ Fin (6 * blockLen 4)) F2) :
     encEC (sigE F) = (ecNum 4 hn).absEnc (ecList 4) (valid_ecList 4 hn) ecFs F := by
   rw [sigEL_apply']

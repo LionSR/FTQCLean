@@ -330,19 +330,6 @@ section Compactness
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-private theorem continuous_finset_sum_aux {X Y ι' : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [AddCommMonoid Y] [ContinuousAdd Y]
-    (s : Finset ι') {f : ι' → X → Y} (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous fun x => ∑ i ∈ s, f i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | insert a s ha ih =>
-    have hfun : (fun x => ∑ i ∈ insert a s, f i x) = fun x => f a x + ∑ i ∈ s, f i x := by
-      funext x; exact sum_insert ha
-    rw [hfun]
-    exact (hf a (mem_insert_self a s)).add (ih fun i hi => hf i (mem_insert_of_mem hi))
-
 private theorem continuous_pptRates (b : Symp κ F2) :
     Continuous (fun p : Symp κ F2 → ℝ => pptRates p b) := by
   unfold pptRates
@@ -371,7 +358,7 @@ private theorem isCompact_isPPTPauli : IsCompact {p : Symp κ F2 → ℝ | IsPPT
   have hclosed : IsClosed {p : Symp κ F2 → ℝ | IsPPTPauli p} := by
     rw [heq]
     refine ((isClosed_iInter fun v => isClosed_le continuous_const (continuous_apply v)).inter
-      (isClosed_eq (continuous_finset_sum_aux _ fun v _ => continuous_apply v)
+      (isClosed_eq (continuous_finsetSum _ fun v _ => continuous_apply v)
         continuous_const)).inter
       (isClosed_iInter fun b => isClosed_le continuous_const (continuous_pptRates b))
   exact hbox.of_isClosed_subset hclosed hsub
@@ -467,7 +454,7 @@ private theorem isCompact_isState : IsCompact {ω : QubitOp κ | IsState ω} := 
         fun ω => ∑ a, ∑ b, star (u a) * (ω a b * u b) := by
       funext ω; simp only [dotProduct, mulVec, Pi.star_apply, mul_sum]
     rw [heq]
-    refine continuous_finset_sum_aux _ fun a _ => continuous_finset_sum_aux _ fun b _ => ?_
+    refine continuous_finsetSum _ fun a _ => continuous_finsetSum _ fun b _ => ?_
     exact continuous_const.mul ((continuous_entry a b).mul continuous_const)
   have hclosed_psd : IsClosed {ω : QubitOp κ | ω.PosSemidef} := by
     have heq : {ω : QubitOp κ | ω.PosSemidef} =
@@ -493,7 +480,7 @@ private theorem isCompact_isState : IsCompact {ω : QubitOp κ | IsState ω} := 
         (isClosed_le continuous_const (Complex.continuous_re.comp (hcont_dot u))).inter
         (isClosed_eq (Complex.continuous_im.comp (hcont_dot u)) continuous_const))
   have hclosed_tr : IsClosed {ω : QubitOp κ | ω.trace = 1} :=
-    isClosed_eq (continuous_finset_sum_aux _ fun a _ => continuous_entry a a) continuous_const
+    isClosed_eq (continuous_finsetSum _ fun a _ => continuous_entry a a) continuous_const
   exact hbox.of_isClosed_subset (hclosed_psd.inter hclosed_tr) hsub
 
 /-- The set `pptOutputs κ` of outputs of PPT Pauli channels on states is compact. -/
@@ -513,9 +500,9 @@ theorem isCompact_pptOutputs : IsCompact (pptOutputs κ) := by
         Matrix.mul_apply, sum_mul]
       exact sum_congr rfl fun v _ => by rw [Finset.sum_comm]
     rw [heq]
-    refine continuous_finset_sum_aux _ fun v _ => ?_
+    refine continuous_finsetSum _ fun v _ => ?_
     refine (Complex.continuous_ofReal.comp ((continuous_apply v).comp continuous_fst)).mul ?_
-    refine continuous_finset_sum_aux _ fun c _ => continuous_finset_sum_aux _ fun d _ => ?_
+    refine continuous_finsetSum _ fun c _ => continuous_finsetSum _ fun d _ => ?_
     exact (continuous_const.mul ((continuous_entry c d).comp continuous_snd)).mul continuous_const
   have himg : pptOutputs κ =
       (fun q : (Symp κ F2 → ℝ) × QubitOp κ => pauliChannel q.fst q.snd) ''
@@ -538,7 +525,7 @@ theorem exists_fidelity_gap_of_pureProj_not_mem_boundSet {ψ : (κ → F2) → �
       funext ρ; simp only [f, dotProduct, mulVec, Pi.star_apply, mul_sum]
     rw [heq]
     refine Complex.continuous_re.comp ?_
-    refine continuous_finset_sum_aux _ fun a _ => continuous_finset_sum_aux _ fun b _ => ?_
+    refine continuous_finsetSum _ fun a _ => continuous_finsetSum _ fun b _ => ?_
     exact continuous_const.mul ((continuous_entry a b).mul continuous_const)
   have hne : (pptOutputs κ).Nonempty := ⟨_, zeroState_mem_pptOutputs⟩
   obtain ⟨ρ₀, hρ₀_mem, hρ₀_max⟩ := isCompact_pptOutputs.exists_isMaxOn hne hf_cont.continuousOn

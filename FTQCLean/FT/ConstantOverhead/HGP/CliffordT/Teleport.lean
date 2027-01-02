@@ -434,7 +434,6 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
 -- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
 /-- **The signed logical law of the protocol, read out on the data blocks, is the law of the
 circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §6, lines 441–449). The pushforward to
 the logical outcomes `readFin` of the data blocks of the signed logical law of

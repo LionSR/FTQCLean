@@ -110,7 +110,6 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
   {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
 
 -- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The tower marginal of a kernel of fixed cell faults blind to the records**: for a kernel
 `κP` of the cell faults and the tower faults that reads the fault set only, the kernel of fixed
 cell faults (`Spec.constKernel`) gives the Pauli choices `tc` of the towers the same weight, summed
