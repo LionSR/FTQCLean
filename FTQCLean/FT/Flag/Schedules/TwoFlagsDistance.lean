@@ -58,8 +58,117 @@ theorem mergedBound_mono : Monotone mergedBound := fun a b h => by
   rw [mergedBound_eq, mergedBound_eq]
   split_ifs <;> omega
 
-set_option maxHeartbeats 0 in
--- The kernel enumerates every fault configuration of at most four locations.
+/-- The combinatorial core for the faulty gates `S` with `#S = j`, `i` of them among the first
+two gates. -/
+def CoreFour (w j i : ℕ) : Prop :=
+  ∀ S : Finset (Fin w), S.card = j → (S.filter fun k => k.val < 2).card = i →
+    ∀ kx : Fin w → F2, (∀ k, kx k ≠ 0 → k ∈ S) →
+    ∀ cA cF : Fin 4 → F2, S.card + FlagSchedule.nzc cA cF ≤ 4 →
+    ∀ pF fF : Fin 2 → F2,
+      S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF ≤ 4 →
+    (twoFlagSched w).flagOf kx cA cF pF fF = 0 →
+    ∃ a : F2, ((univ.filter fun k => (twoFlagSched w).hookPatOf kx cA k + a ≠ 0) ∪ S).card ≤
+      mergedBound (S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF)
+
+/- The kernel enumerates the fault configurations, in one decision for each number of gates, each
+number of faulty gates and each number of them among the first two gates. -/
+
+theorem coreFour_5_0_0 : CoreFour 5 0 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_1_0 : CoreFour 5 1 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_1_1 : CoreFour 5 1 1 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_2_0 : CoreFour 5 2 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_2_1 : CoreFour 5 2 1 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_2_2 : CoreFour 5 2 2 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_3_0 : CoreFour 5 3 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_3_1 : CoreFour 5 3 1 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_3_2 : CoreFour 5 3 2 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_4_0 : CoreFour 5 4 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_4_1 : CoreFour 5 4 1 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_5_4_2 : CoreFour 5 4 2 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_0_0 : CoreFour 6 0 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_1_0 : CoreFour 6 1 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_1_1 : CoreFour 6 1 1 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_2_0 : CoreFour 6 2 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_2_1 : CoreFour 6 2 1 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_2_2 : CoreFour 6 2 2 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_3_0 : CoreFour 6 3 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_3_1 : CoreFour 6 3 1 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_3_2 : CoreFour 6 3 2 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_4_0 : CoreFour 6 4 0 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_4_1 : CoreFour 6 4 1 := by
+  unfold CoreFour
+  decide +kernel
+
+theorem coreFour_6_4_2 : CoreFour 6 4 2 := by
+  unfold CoreFour
+  decide +kernel
+
 /-- **Combinatorial core** for at most four faults with trivial flags, on five or six gates: up
 to the measured Pauli, the hook pattern and the faulty gates cover at most `mergedBound n`
 positions, for `n` faulty locations. -/
@@ -71,7 +180,22 @@ theorem core_four {w : ℕ} (hw : w = 5 ∨ w = 6) : ∀ S : Finset (Fin w), S.c
     (twoFlagSched w).flagOf kx cA cF pF fF = 0 →
     ∃ a : F2, ((univ.filter fun k => (twoFlagSched w).hookPatOf kx cA k + a ≠ 0) ∪ S).card ≤
       mergedBound (S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF) := by
-  rcases hw with rfl | rfl <;> decide +kernel
+  intro S hS
+  have hi : (S.filter fun k => k.val < 2).card ≤ 2 :=
+    (card_le_card (filter_subset_filter _ (subset_univ S))).trans
+      (by rcases hw with rfl | rfl <;> decide)
+  have hij : (S.filter fun k => k.val < 2).card ≤ S.card := card_filter_le _ _
+  have h : ∀ j ≤ 4, ∀ i ≤ j, i ≤ 2 → CoreFour w j i := by
+    intro j hj i hij hi
+    rcases hw with rfl | rfl <;> interval_cases j <;> interval_cases i <;>
+      first
+      | exact coreFour_5_0_0 | exact coreFour_5_1_0 | exact coreFour_5_1_1 | exact coreFour_5_2_0
+      | exact coreFour_5_2_1 | exact coreFour_5_2_2 | exact coreFour_5_3_0 | exact coreFour_5_3_1
+      | exact coreFour_5_3_2 | exact coreFour_5_4_0 | exact coreFour_5_4_1 | exact coreFour_5_4_2
+      | exact coreFour_6_0_0 | exact coreFour_6_1_0 | exact coreFour_6_1_1 | exact coreFour_6_2_0
+      | exact coreFour_6_2_1 | exact coreFour_6_2_2 | exact coreFour_6_3_0 | exact coreFour_6_3_1
+      | exact coreFour_6_3_2 | exact coreFour_6_4_0 | exact coreFour_6_4_1 | exact coreFour_6_4_2
+  exact h S.card hS _ hij hi S rfl rfl
 
 end TwoFlag
 
