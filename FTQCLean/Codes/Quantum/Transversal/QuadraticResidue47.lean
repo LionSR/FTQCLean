@@ -8,6 +8,7 @@ import FTQCLean.Stabilizer.TopologicalCodes.ColorCode
 import FTQCLean.Codes.Quantum.Transversal.ReedMuller
 import FTQCLean.Stabilizer.Decoding.ClusterSearch
 import FTQCLean.Stabilizer.GroupAlgebra.BivariateBicycle
+import FTQCLean.Cert.BitPrimitives
 
 /-!
 # The quadratic-residue `[[47, 1, 11]]` code
@@ -108,8 +109,19 @@ theorem lowWeightState_step : ∀ (cols : List ℕ) (s : ℕ) (k : ℕ) (x : Fin
       congr 1
       ring
 
+/-- `ok`, with the weight of the syndrome counted on its mask. -/
+def okPop (s : ℕ × ℕ) : Bool :=
+  let w := s.2 + FTQCLean.Cert.popcountNat 23 s.1
+  w != 3 && w != 7
+
+theorem ok_eq_okPop : ok = okPop := by
+  funext s
+  simp only [ok, okPop, FTQCLean.Cert.popcountNat_eq_hammingNorm]
+  rfl
+
 /-- **The search**, over the words of weight at most `4` on the `24` columns of `P`. -/
 theorem search : lowWeightCheck step ok [1] colMask 4 (0, 0) true = true := by
+  rw [ok_eq_okPop]
   decide +kernel
 
 theorem maskVec_enc (v : Fin 23 → F2) :
