@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Surface.Window.Decoder.Logical
 import Mathlib.Analysis.Complex.ExponentialBounds
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # One Peierls charge for all advances

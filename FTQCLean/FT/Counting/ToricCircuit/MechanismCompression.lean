@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Counting.Leakage.Threshold
 import FTQCLean.FT.Counting.Percolation.SitePaths
 import FTQCLean.FT.Noise.Models.Pushforward
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Compressing connected witnesses without changing the decoder

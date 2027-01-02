@@ -8,6 +8,7 @@ import FTQCLean.FT.Surface.LatticeSurgery.GrowthNoisy
 import FTQCLean.FT.Surface.Universal.Distillation.Leaf
 import FTQCLean.FT.Surface.Factory
 import FTQCLean.Codes.Quantum.Distillation.Hilbert
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Magic-state delivery derived from noisy growth and Hilbert-space 15-to-1 rounds

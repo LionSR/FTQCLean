@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Surface.Seam.ParallelWitness
 import FTQCLean.FT.Counting.LatticeSurgery.WitnessedSpread
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # A physical local-stochastic bound for incoming ZZ surgery parity

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Surface.Register.Parallel.Register
 import FTQCLean.FT.Surface.Register.CNOT
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Normalized destructive readout and reset on a register

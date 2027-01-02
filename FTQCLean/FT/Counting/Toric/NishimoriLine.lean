@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Toric.Hamiltonian
-import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.Peierls.Decoders
 import FTQCLean.FT.Noise.TailBounds.EventProb
 
 /-!

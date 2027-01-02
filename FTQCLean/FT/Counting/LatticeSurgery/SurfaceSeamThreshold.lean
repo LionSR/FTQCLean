@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Surface.Seam.Cluster
 import FTQCLean.FT.AlgorithmicFT.Propagation
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # A phenomenological threshold for incoming ZZ surgery parity

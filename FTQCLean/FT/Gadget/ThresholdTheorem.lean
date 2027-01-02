@@ -7,6 +7,7 @@ import FTQCLean.FT.AlgorithmicFT.Propagation
 import FTQCLean.FT.Gadget.ECGadgets
 import FTQCLean.FT.Threshold.AccuracyTheorem
 import FTQCLean.Semantics.CircuitBridge
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Fault-tolerant threshold theorems: concatenated overhead, composable HNP bounds, and QICLean

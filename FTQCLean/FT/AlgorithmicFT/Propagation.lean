@@ -7,6 +7,7 @@ import FTQCLean.Circuit.Dem
 import FTQCLean.FT.Transversal.CSSGates
 import FTQCLean.Stabilizer.ProductCodes.HGP
 import Mathlib.Analysis.SpecificLimits.Normed
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Algorithmic Fault Tolerance (AFT): transversal CSS fault propagation, spacetime thresholds,

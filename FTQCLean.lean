@@ -111,6 +111,7 @@ import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.CoherentRecordedTail
 import FTQCLean.Circuit.DecodedTraceReadout
 import FTQCLean.Circuit.Dem
+import FTQCLean.Circuit.DemThreshold
 import FTQCLean.Circuit.FixedQuantumOutput
 import FTQCLean.Circuit.GateSupport
 import FTQCLean.Circuit.HeldRegister
@@ -1562,6 +1563,7 @@ import FTQCLean.FT.Counting.Peierls.ClusterExpansion
 import FTQCLean.FT.Counting.Peierls.CrossingResources
 import FTQCLean.FT.Counting.Peierls.CutMatching
 import FTQCLean.FT.Counting.Peierls.CyclePeierls
+import FTQCLean.FT.Counting.Peierls.Decoders
 import FTQCLean.FT.Counting.Peierls.ExcessPeierls
 import FTQCLean.FT.Counting.Peierls.ExclusiveConverse
 import FTQCLean.FT.Counting.Peierls.ExclusiveCrossing

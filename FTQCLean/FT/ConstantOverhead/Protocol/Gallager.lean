@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverhead.Protocol.Theorem
 import FTQCLean.Stabilizer.ProductCodes.HGP.Gallager
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # A good LDPC family: hypergraph products of Gallager codes

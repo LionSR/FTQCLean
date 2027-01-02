@@ -7,6 +7,7 @@ import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.FT.ConstantOverhead.Protocol.Theorem
 import FTQCLean.FT.Gadget.AncillaFactory
 import FTQCLean.FT.Noise.Models.NoiseModels
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Constant-overhead fault tolerance with noisy LDPC syndrome extraction

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Surface.LatticeSurgery.RoughWitness
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Gadgets with an outgoing-state law, composed as operators

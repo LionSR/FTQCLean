@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import FTQCLean.FT.Gadget.PermutationCat.Cat
 import FTQCLean.FT.Decoding.GadgetRecords
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Repeated, distance-preserving Shor extraction by permutation cats

@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Surface.Universal.Computation
 import FTQCLean.FT.Gadget.ThresholdTheorem
 import FTQCLean.FT.Counting.FaultClusters.SharpExponent
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Gadgets that share their decoding

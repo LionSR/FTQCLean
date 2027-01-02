@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.ToricCircuit.DetectorCycles
 import FTQCLean.FT.Counting.ToricCircuit.Threshold
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Local-stochastic memory bound for a single-sector matching decoder

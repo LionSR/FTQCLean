@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverhead.Protocol.Circuit
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Constant-overhead fault tolerance: both sectors of a CSS block, with hook errors

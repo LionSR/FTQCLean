@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Binary.UnionFind.Distance
-import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.Peierls.Decoders
 
 /-!
 # Connected witnesses for failure and slow growth of the union-find decoder

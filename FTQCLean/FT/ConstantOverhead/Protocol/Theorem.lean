@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Gadget.ThresholdTheorem
 import FTQCLean.Stabilizer.GroupAlgebra.PermLift
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Gottesman's Constant-Overhead Fault-Tolerant Quantum Computation Theorem

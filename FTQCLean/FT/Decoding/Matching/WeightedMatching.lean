@@ -11,6 +11,7 @@ import FTQCLean.ForMathlib.Combinatorics.Walks.StepWords
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Weighted matching on a lattice matching graph

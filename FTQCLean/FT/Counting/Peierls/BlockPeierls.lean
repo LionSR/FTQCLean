@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.FaultClusters.SharpExponent
 import FTQCLean.Stabilizer.Expander.QuantumTanner.SingleShot.Stochastic
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Peierls counting with several physical fault locations per vertex

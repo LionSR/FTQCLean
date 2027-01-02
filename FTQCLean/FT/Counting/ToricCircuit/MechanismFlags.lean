@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.Leakage.Threshold
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Minimum explanation with a partial list of flagged mechanisms

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.ToricCircuit.Witness
 import FTQCLean.FT.AlgorithmicFT.Propagation
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # A local-stochastic threshold for the toric extraction circuit

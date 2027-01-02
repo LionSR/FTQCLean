@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Surface.LatticeSurgery.FrameWitness
 import FTQCLean.FT.Surface.LatticeSurgery.PatchRotation.Stages
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Cluster witnesses for lattice-surgery splits and for the stages of the patch rotation

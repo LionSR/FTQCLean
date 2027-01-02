@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.Matching.WeightedMatching
 import FTQCLean.FT.Postselection.Gap.MinimumCost
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Postselected matching: the exponent of accepted failures

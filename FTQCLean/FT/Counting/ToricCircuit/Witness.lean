@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Toric.Circuit.Distance
 import FTQCLean.Codes.Quantum.Toric.Circuit.DetectorSwitch
-import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.Peierls.Decoders
 
 /-!
 # Connected witnesses for physical Pauli faults in toric extraction

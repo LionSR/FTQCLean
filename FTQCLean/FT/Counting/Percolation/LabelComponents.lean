@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.Matching.WindowedRecovery
 import FTQCLean.ForMathlib.Combinatorics.Walks.ConnectedSetCount
-import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.Peierls.Decoders
 
 /-!
 # Connected components of label sets and their time span

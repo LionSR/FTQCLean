@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Surface.FowlerCircuit.OutputLaw
 import FTQCLean.FT.Surface.FowlerCircuit.FowlerThreshold
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Matching with weight one for every line

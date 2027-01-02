@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.DecoderFailure
 import FTQCLean.FT.Surface.FowlerCircuit.LinkRates
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # The threshold theorem for Fowler's circuit

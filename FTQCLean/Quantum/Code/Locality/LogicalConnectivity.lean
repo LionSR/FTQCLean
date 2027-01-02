@@ -7,6 +7,7 @@ import FTQCLean.Quantum.Code.Locality.LogicalRegions
 import FTQCLean.Quantum.Code.Locality.CommutingChecks
 import FTQCLean.FT.Counting.Percolation.ComponentInterval
 import FTQCLean.FT.Counting.FaultClusters.SharpExponent
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Connected logical regions of commuting-projector codes

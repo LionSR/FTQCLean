@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.ToricCircuit.ReadoutWitness
 import FTQCLean.Codes.Quantum.Toric.Circuit.ReadoutBorn
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # A local-stochastic threshold for destructive logical Z and X readout

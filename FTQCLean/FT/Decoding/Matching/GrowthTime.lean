@@ -9,6 +9,7 @@ import FTQCLean.FT.Noise.TailBounds.EventProb
 import FTQCLean.ForMathlib.Combinatorics.Walks.NonBacktrackingWords
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # The growth time of minimum-weight perfect matching is logarithmic

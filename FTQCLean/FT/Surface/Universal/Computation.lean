@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Counting.LatticeSurgery.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.ToricCircuit.Threshold
 import FTQCLean.FT.Counting.FaultClusters.SharpExponent
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Surface-code gadgets in one fault model

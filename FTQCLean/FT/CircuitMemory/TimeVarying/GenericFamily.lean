@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitMemory.TimeVarying.MemoryError
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # A circuit-level threshold for every LDPC code family

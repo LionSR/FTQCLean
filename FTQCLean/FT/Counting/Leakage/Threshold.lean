@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.Leakage.ThresholdDefs
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # A memory threshold for the toric extraction circuit with leakage

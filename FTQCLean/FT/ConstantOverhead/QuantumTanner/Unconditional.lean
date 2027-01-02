@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.Expander.QuantumTanner.Good
 import FTQCLean.FT.ConstantOverhead.Protocol.CSS
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Unconditional quantum Tanner codes for constant-overhead fault tolerance

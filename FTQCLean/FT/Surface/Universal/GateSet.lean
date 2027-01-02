@@ -8,6 +8,7 @@ import FTQCLean.FT.Counting.FaultClusters.SharpExponent
 import FTQCLean.Codes.Quantum.Surface.Seam.Outgoing
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 import FTQCLean.FT.Synthesis.Universality.CliffordT
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # The surface-code gate set: CSS circuits, grown magic patches, long computations

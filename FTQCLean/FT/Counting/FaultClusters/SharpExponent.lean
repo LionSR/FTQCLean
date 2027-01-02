@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Gadget.ThresholdTheorem
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # The cluster bound with the sharp exponent `⌈d/2⌉`

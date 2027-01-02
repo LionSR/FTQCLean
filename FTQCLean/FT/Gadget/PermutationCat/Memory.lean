@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Gadget.PermutationCat.Kraus
 import FTQCLean.FT.Counting.FaultClusters.ClusterChannels
 import FTQCLean.FT.Noise.Models.Pushforward
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Distance-preserving CSS quantum memory from parallel permutation cats

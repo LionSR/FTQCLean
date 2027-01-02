@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.Postselection.PostselectionLimits
 import FTQCLean.FT.Threshold.Postselection.PostselectionGap
+import FTQCLean.FT.Counting.Peierls
 
 /-!
 # Postselection under local stochastic noise: independent-background amplification, conditional
