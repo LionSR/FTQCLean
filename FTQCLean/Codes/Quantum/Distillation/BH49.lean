@@ -70,8 +70,22 @@ def bh49Row (r : Fin 14) (j : Fin 49) : F2 :=
 /-- **The printed matrix is triorthogonal** (Bravyi–Haah, Definition 1): every pair and every
 triple of distinct rows of `G` overlaps evenly. -/
 theorem bh49Row_isTriorthogonal : Triorthogonal.IsTriorthogonal bh49Row := by
-  unfold Triorthogonal.IsTriorthogonal
-  decide +kernel
+  refine ⟨by decide +kernel, fun a => ?_⟩
+  fin_cases a
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
 
 /-- The logical row `G₁`: the all-ones row. -/
 def bh49G₁ : Matrix (Fin 1) (Fin 49) F2 := Matrix.of fun _ ↦ bh49Row 13
@@ -109,7 +123,25 @@ def bh49Inv : Matrix (Fin 49) (Fin 1 ⊕ Fin 13) F2 := Matrix.of fun j s ↦
   else 0
 
 theorem bh49Full_mul_bh49Inv : bh49Full * bh49Inv = 1 := by
-  decide +kernel
+  ext i j
+  revert j
+  rcases i with i | i
+  · fin_cases i
+    decide +kernel
+  · fin_cases i
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
 
 /-- Rows of a matrix with a right inverse are linearly independent. -/
 theorem linearIndependent_row_of_mul_eq_one {ρ ι : Type*} [Finite ρ] [Fintype ι]
@@ -185,10 +217,36 @@ theorem bh49Row_thirteen : ∀ q : Fin 49, bh49Row 13 q = 1 := by
 theorem bh49G₀_col_ne_zero : ∀ i : Fin 49, ∃ r : Fin 13, bh49G₀ r i ≠ 0 := by
   decide +kernel
 
+/-- Row `r` of `G` at column `i`, read off the printed code. -/
+def codeBit (r i : ℕ) : Bool :=
+  if h : r < 14 then (bh49Code ⟨r, h⟩).testBit (48 - i) else false
+
+/-- The test that no three increasing columns of `G₀` sum to zero, on the printed codes. -/
+def threeColOK : Bool :=
+  (List.range 49).all fun i => (List.range 49).all fun j => !decide (i < j) ||
+    (List.range 49).all fun k => !decide (j < k) ||
+      (List.range 13).any fun r => codeBit r i ^^ codeBit r j ^^ codeBit r k
+
+theorem threeColOK_eq : threeColOK = true := by decide +kernel
+
+theorem bits_sum_ne_zero : ∀ a b c : Bool, (a ^^ b ^^ c) = true →
+    (if a then 1 else 0 : F2) + (if b then 1 else 0) + (if c then 1 else 0) ≠ 0 := by
+  decide
+
 /-- No three distinct columns of `G₀` sum to zero (checked for increasing triples). -/
 theorem bh49G₀_three_col_ne_zero : ∀ i j k : Fin 49, i < j → j < k →
     ∃ r : Fin 13, bh49G₀ r i + bh49G₀ r j + bh49G₀ r k ≠ 0 := by
-  decide +kernel
+  intro i j k hij hjk
+  have h := threeColOK_eq
+  simp only [threeColOK, List.all_eq_true, List.mem_range, Bool.or_eq_true, Bool.not_eq_true',
+    decide_eq_false_iff_not, List.any_eq_true] at h
+  obtain ⟨r, hr, hb⟩ := ((h i i.isLt j j.isLt).resolve_left (by simp [hij]) k k.isLt).resolve_left
+    (by simp [hjk])
+  refine ⟨⟨r, hr⟩, ?_⟩
+  have e : ∀ q : Fin 49, bh49G₀ ⟨r, hr⟩ q = if codeBit r q then 1 else 0 := fun q => by
+    simp [bh49G₀, bh49Row, codeBit, show r < 14 by omega, Fin.castSucc]
+  rw [e, e, e]
+  exact bits_sum_ne_zero _ _ _ hb
 
 private theorem three_col_ne_zero {i j k : Fin 49} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
     ∃ r : Fin 13, bh49G₀ r i + bh49G₀ r j + bh49G₀ r k ≠ 0 := by
