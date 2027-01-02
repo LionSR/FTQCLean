@@ -5323,6 +5323,7 @@ import FTQCLean.FT.Threshold.CSSCircuit.SelectFixedMoves
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRouted
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedBranch
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCalc
+import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedCalcMap
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedDead
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFix
 import FTQCLean.FT.Threshold.CSSCircuit.SelectRoutedFrame
