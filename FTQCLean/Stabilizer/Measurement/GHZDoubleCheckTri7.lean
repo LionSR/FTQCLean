@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Cert.FastDecide
 import FTQCLean.Circuit.MaskFlip
 import FTQCLean.Stabilizer.Measurement.GHZCheckTri7
 
@@ -269,10 +270,115 @@ theorem flipVec_eq (μ : Λ.Mech) : Λ.flipVec μ = fun m => F2.ofNatBit (Mech.f
   rw [pauliFlipVec_eq_bitAt circuit _ _ (Mech.masks μ) (Mech.toSymp_pauli μ)]
   simp only [Mech.flipMask, F2.ofNatBit_xor]
 
+/-- Some detector flips under the flip mask `f`. -/
+def detOr (f : ℕ) : Bool :=
+  dotNat c.numMeas (detMask .root) f ||
+    (List.range 6).any fun k => if h : k < 6 then
+      dotNat c.numMeas (detMask (.flag ⟨k, h⟩)) f || dotNat c.numMeas (detMask (.face ⟨k, h⟩)) f
+    else false
+
+/-- The Boolean test of one fault: it flips a detector, or it flips no observable. -/
+def mechOK (μ : Mech) : Bool :=
+  detOr μ.flipMask || !dotNat c.numMeas (obsMask ()) μ.flipMask
+
+theorem mechOK_sound (μ : Mech) (h : mechOK μ = true) :
+    (∀ d, dotNat c.numMeas (detMask d) μ.flipMask = false) →
+      ∀ o, dotNat c.numMeas (obsMask o) μ.flipMask = false := by
+  intro hd o
+  have h0 : detOr μ.flipMask = false := by
+    rw [detOr, hd .root, Bool.false_or, List.any_eq_false]
+    intro k _
+    split_ifs <;> simp [hd]
+  simpa [mechOK, h0] using h
+
+/- The enumeration, in three parts: the single-qubit faults, the faults after the
+controlled-NOT gates, and the readout flips. -/
+
+open scoped FastDecide in
+theorem mechOK_one_0 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 0 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_1 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 1 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_2 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 2 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_3 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 3 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_4 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 4 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_5 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 5 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_6 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 6 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_7 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 7 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_8 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 8 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_9 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 9 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_one_10 : ∀ i : Fin 6, ∀ q : Fin 13, ∀ τ : SinglePauliType,
+    mechOK (.one ⟨6 * 10 + i.val, by omega⟩ q τ) = true := by
+  decide +kernel
+
+theorem mechOK_one (t : Fin 66) (q : Fin 13) (τ : SinglePauliType) :
+    mechOK (.one t q τ) = true := by
+  have hall : ∀ k (hk : k < 11) (i : Fin 6),
+      mechOK (.one ⟨6 * k + i.val, by omega⟩ q τ) = true := by
+    intro k hk i
+    interval_cases k
+    exacts [mechOK_one_0 i q τ, mechOK_one_1 i q τ, mechOK_one_2 i q τ, mechOK_one_3 i q τ,
+      mechOK_one_4 i q τ, mechOK_one_5 i q τ, mechOK_one_6 i q τ, mechOK_one_7 i q τ,
+      mechOK_one_8 i q τ, mechOK_one_9 i q τ, mechOK_one_10 i q τ]
+  have h := hall (t.val / 6) (by omega) ⟨t.val % 6, Nat.mod_lt _ (by omega)⟩
+  rwa [show t = ⟨6 * (t.val / 6) + t.val % 6, by omega⟩ from Fin.ext (by simp; omega)]
+
+open scoped FastDecide in
+theorem mechOK_two : ∀ k : Fin 24, ∀ a b : Option SinglePauliType, mechOK (.two k a b) = true := by
+  decide +kernel
+
+open scoped FastDecide in
+theorem mechOK_ro : ∀ m : Fin 26, mechOK (.ro m) = true := by
+  decide +kernel
+
+theorem mechOK_all (μ : Mech) : mechOK μ = true := by
+  cases μ with
+  | one t q τ => exact mechOK_one t q τ
+  | two k a b => exact mechOK_two k a b
+  | ro m => exact mechOK_ro m
+
 /-- The finite enumeration: every fault that flips no detector flips no observable. -/
 theorem flipMask_check : ∀ μ : Mech, (∀ d, dotNat c.numMeas (detMask d) μ.flipMask = false) →
-    ∀ o, dotNat c.numMeas (obsMask o) μ.flipMask = false := by
-  decide +kernel
+    ∀ o, dotNat c.numMeas (obsMask o) μ.flipMask = false :=
+  fun μ => mechOK_sound μ (mechOK_all μ)
 
 /-- **Every single fault of the double check is detected or harmless** (Gidney–Shutty–Jones,
 arXiv:2409.17595, §3 and figure `cat-check-d3`, Clifford form): for every fault `μ` of `Λ`, either
