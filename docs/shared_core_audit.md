@@ -332,7 +332,18 @@ import FTQCLean.Stabilizer.SyndromeBridges
 import FTQCLean.Symplectic.Pairs
 ```
 
-and run `tools/check_modules.py` when that branch has landed.
+and run `tools/check_modules.py` when that branch has landed. If the user's draft PR #322 lands
+first, `FTQCLean.lean` becomes 15 per-layer umbrellas, and these lines go instead into the
+umbrellas of their layers (`Codes`, `FT`, `Stabilizer`, `Symplectic` or its layer), through
+`tools/gen_root.sh`.
+
+**Overlap with PR #322** (the user's draft "architecture-cleanup", read 2 January 2027). None of
+the files changed here is among its 168 files. Its choices are taken as given: `KFam` is
+`KrausFamily X X`. It plans further duplicate-path removals in `ext0`, `HilbertCPTower`,
+`FT/Tower` (decoupling from `AGP/Circuit`) and `FT/Erasure`. The proposals of this audit that
+touch those areas (the `CSSTower` row of §8, the frame-chain and tower items of §4) are
+proposals only, for the user to decide. The new file `FT/Tower/CSS/Circuits/SteaneLabels.lean`
+only imports `FT/Tower/CSS/Circuits/Steane.lean`; it can move with that file.
 
 ## 7. Corrections to `docs/audits/shared_core_audit.md`
 
@@ -372,10 +383,10 @@ branch's list. Each needs one coordinated change.
 | `PauliFrame.syn` → abbreviation of `StabCode.stabSyn` (argument order!) | 24 | after the other branch lands; `syn_eq_stabSyn` is the transition lemma |
 | `Pauli.sympWord`, `StabCode.sympEquivPi` → abbreviations of `Symp.equivPi` | 14 | body-only; statements unchanged |
 | `ACircuit` ×4, `OutCirc` ×2, `Schedule` ×7, `Sched` ×4, `MCircuit` ×2, `JGood` ×3, `CPReal` ×2, `HamModel` ×2: disambiguate | 127 (`ACircuit`), 79 (`OutCirc`), … | names collide across namespaces; rename the less used ones |
-| `CSSTower.syn`/`corr`/`par` → definitions through `Hamming743.labelMatrix` and `F2` | 399 (namespace) | keep `Bool` words; the bridges of §6 suffice for now |
+| `CSSTower.syn`/`corr`/`par` → definitions through `Hamming743.labelMatrix` and `F2` | 399 (namespace) | keep `Bool` words; the bridges of §6 suffice for now. `FT/Tower` is in the planned scope of PR #322: the user decides |
 | `maskVec` → abbreviation of `vecOfMask` | 13 | |
 | `FieldStabCode`/`EvenFieldStabCode` ↔ `StabCode`/`QuditStabCode` | 42, 30 | a real equivalence, medium |
-| `KFam` → `KrausFamily X X` (old audit §1.4) | 360 on the branch | unchanged since the old audit |
+| `KFam` → `KrausFamily X X` (old audit §1.4) | 360 on the branch | done in the user's draft PR #322 (`abbrev KFam X := KrausFamily X X`, `KrausFamily.IsProj`); taken as given here |
 | [branch] `CSSTower.SP` → `Symp` via `Symp.equivProd` | branch | after merge |
 
 ## 9. Not done
