@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Cert.Chunks
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Stabilizer.TopologicalCodes.ColorCode
 import FTQCLean.FT.Postselection.MagicCheck.Circuit
@@ -99,6 +100,37 @@ def cert : Bool := faults.all fun f => match prop f.1 f.2 with
   | none => true
   | some P => decide (Passes P)
 
-theorem cert_eq_true : cert = true := by decide +kernel
+/-- The test of one fault. -/
+def faultOK (f : (Bool × ℕ) × Pauli (Fin 13)) : Bool := match prop f.1 f.2 with
+  | none => true
+  | some P => decide (Passes P)
+
+/- The certificate in ten chunks of 61 of the 606 faults, each its own kernel decision. -/
+
+theorem faultOK_0 : ((faults.drop (61 * 0)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_1 : ((faults.drop (61 * 1)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_2 : ((faults.drop (61 * 2)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_3 : ((faults.drop (61 * 3)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_4 : ((faults.drop (61 * 4)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_5 : ((faults.drop (61 * 5)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_6 : ((faults.drop (61 * 6)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_7 : ((faults.drop (61 * 7)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_8 : ((faults.drop (61 * 8)).take 61).all faultOK = true := by decide +kernel
+
+theorem faultOK_9 : ((faults.drop (61 * 9)).take 61).all faultOK = true := by decide +kernel
+
+theorem cert_eq_true : cert = true :=
+  Chunks.all_of_chunks faultOK 61 10 faults (by decide +kernel) fun k hk => by
+    interval_cases k
+    exacts [faultOK_0, faultOK_1, faultOK_2, faultOK_3, faultOK_4, faultOK_5, faultOK_6,
+      faultOK_7, faultOK_8, faultOK_9]
 
 end GSJCertificate
