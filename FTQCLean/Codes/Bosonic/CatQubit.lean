@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Binary.F2
 import FTQCLean.FT.Noise.Models.NoiseModels
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import FTQCLean.Pauli.Matrix.Qubit
 
 /-!
 # A bias-preserving CNOT gate with a cat qubit

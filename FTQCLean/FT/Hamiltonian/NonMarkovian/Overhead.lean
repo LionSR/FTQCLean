@@ -11,6 +11,7 @@ import QICLean.Analysis.TraceNorm.RectangularTraceNormAlgebra
 import QICLean.Analysis.TraceNorm.KroneckerTraceNorm
 import QICLean.Analysis.Norm.KroneckerNormExact
 import Mathlib.Analysis.CStarAlgebra.Unitary.Connected
+import FTQCLean.Quantum.Channel.ErrorModels
 
 /-!
 # Coherent and non-Markovian noise: estimates behind Theorem 15.5
