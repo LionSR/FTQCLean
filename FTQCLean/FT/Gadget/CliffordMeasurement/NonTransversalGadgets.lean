@@ -697,8 +697,9 @@ theorem correction_mulVec {V : Matrix (lam → F2) (lam → F2) ℂ}
       eigSpace (conjOps V fun i : Fin k => M i) fun i : Fin k => qmaj t (oA i) :=
     fun i => heig i i.isLt
   have hcorr := conj_mulVec_mem_eigSpace_conjOps hV hmeas Q
-  have hzero : ((fun i : Fin k => qmaj t (oA i)) + pauliSyn (fun i : Fin k => M i) Q) = 0 := by
-    have : pauliSyn (fun i : Fin k => M i) Q = fun i : Fin k => qmaj t (oA i) := hQ
+  have hzero :
+      ((fun i : Fin k => qmaj t (oA i)) + Pauli.syndrome (fun i : Fin k => M i) Q) = 0 := by
+    have : Pauli.syndrome (fun i : Fin k => M i) Q = fun i : Fin k => qmaj t (oA i) := hQ
     rw [this]
     exact F2.vec_add_self _
   rw [hzero, mem_eigSpace_conjOps_iff hV, eigSpace_zero_eq_codeSpace hM.symm] at hcorr

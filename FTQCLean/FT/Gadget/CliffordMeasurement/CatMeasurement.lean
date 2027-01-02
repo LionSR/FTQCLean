@@ -719,7 +719,7 @@ open SmallExamples in
 `catReadout`), with outcomes `(-1)^{s i}`. For every Pauli `Q` of syndrome `s` the correction
 `V Q V†` turns the post-measurement state into a multiple of the magic state `(I ⊗ T)|Φ⟩`. -/
 theorem magicBell_deterministic (s : Fin 2 → F2) {Q : Pauli (Fin 2)}
-    (hQ : pauliSyn (bellGens 0 0) Q = s) (φ : (Fin 2 → F2) → ℂ) :
+    (hQ : Pauli.syndrome (bellGens 0 0) Q = s) (φ : (Fin 2 → F2) → ℂ) :
     ∃ c : ℂ, (Clifford.tGate 1 * Pauli.toMatrix Q * (Clifford.tGate (1 : Fin 2))ᴴ) *ᵥ
         measureAll (Clifford.tGate 1) (bellGens 0 0) s [0, 1] φ =
       c • (Clifford.tGate (1 : Fin 2) *ᵥ SmallExamples.bellVec 0 0) := by
@@ -740,9 +740,9 @@ are `+1`, the state is already a multiple of `(I ⊗ T)|Φ⟩`. -/
 theorem magicBell_postselected (φ : (Fin 2 → F2) → ℂ) :
     ∃ c : ℂ, measureAll (Clifford.tGate 1) (bellGens 0 0) 0 [0, 1] φ =
       c • (Clifford.tGate (1 : Fin 2) *ᵥ SmallExamples.bellVec 0 0) := by
-  have hQ : pauliSyn (bellGens 0 0) (1 : Pauli (Fin 2)) = 0 := by
+  have hQ : Pauli.syndrome (bellGens 0 0) (1 : Pauli (Fin 2)) = 0 := by
     funext i
-    simp [pauliSyn]
+    simp [Pauli.syndrome]
   obtain ⟨c, hc⟩ := magicBell_deterministic 0 hQ φ
   refine ⟨c, ?_⟩
   have hVV : Clifford.tGate (1 : Fin 2) * (Clifford.tGate (1 : Fin 2))ᴴ = 1 :=

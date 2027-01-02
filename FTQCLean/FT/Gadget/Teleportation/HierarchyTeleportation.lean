@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.CharacterSum
 import FTQCLean.FT.Gadget.Teleportation.GateTeleportation
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
+import FTQCLean.Stabilizer.Syndrome
 
 /-!
 # Gate teleportation for the Clifford hierarchy and Clifford-eigenstate preparation
@@ -720,14 +721,11 @@ theorem mem_eigSpace_conjOps_iff {V : Matrix (ι → F2) (ι → F2) ℂ}
     rw [Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, h i, mulVec_smul, mulVec_mulVec,
       hV'', one_mulVec]
 
-/-- The syndrome of a Pauli operator with respect to the generators. -/
-def pauliSyn (M : κ → Pauli ι) (Q : Pauli ι) : κ → F2 := fun i => Symp.form (M i).toSymp Q.toSymp
-
 /-- A Pauli operator `Q` moves the joint eigenspace of the generators from the signs `s` to the
 signs `s + syn Q`. -/
 theorem toMatrix_mulVec_mem_eigSpace {M : κ → Pauli ι} {s : κ → F2} {φ : (ι → F2) → ℂ}
     (hφ : φ ∈ eigSpace (fun i => Pauli.toMatrix (M i)) s) (Q : Pauli ι) :
-    Pauli.toMatrix Q *ᵥ φ ∈ eigSpace (fun i => Pauli.toMatrix (M i)) (s + pauliSyn M Q) := by
+    Pauli.toMatrix Q *ᵥ φ ∈ eigSpace (fun i => Pauli.toMatrix (M i)) (s + Pauli.syndrome M Q) := by
   intro i
   change Pauli.toMatrix (M i) *ᵥ (Pauli.toMatrix Q *ᵥ φ) = _
   rw [mulVec_mulVec, GenPauli.toMatrix_mul_comm, Pauli.phaseChar_toPhase, smul_mulVec,
@@ -738,7 +736,7 @@ theorem toMatrix_mulVec_mem_eigSpace {M : κ → Pauli ι} {s : κ → F2} {φ :
 theorem conj_mulVec_mem_eigSpace_conjOps {V : Matrix (ι → F2) (ι → F2) ℂ}
     (hV : V ∈ unitaryGroup (ι → F2) ℂ) {M : κ → Pauli ι} {s : κ → F2} {φ : (ι → F2) → ℂ}
     (hφ : φ ∈ eigSpace (conjOps V M) s) (Q : Pauli ι) :
-    (V * Pauli.toMatrix Q * Vᴴ) *ᵥ φ ∈ eigSpace (conjOps V M) (s + pauliSyn M Q) := by
+    (V * Pauli.toMatrix Q * Vᴴ) *ᵥ φ ∈ eigSpace (conjOps V M) (s + Pauli.syndrome M Q) := by
   have hV' : Vᴴ * V = 1 := Unitary.star_mul_self_of_mem hV
   rw [mem_eigSpace_conjOps_iff hV] at hφ ⊢
   have : Vᴴ *ᵥ ((V * Pauli.toMatrix Q * Vᴴ) *ᵥ φ) = Pauli.toMatrix Q *ᵥ (Vᴴ *ᵥ φ) := by
@@ -877,7 +875,7 @@ theorem magic_preparation_deterministic {V : Matrix (ι → F2) (ι → F2) ℂ}
     (hV : V ∈ unitaryGroup (ι → F2) ℂ) {S : StabCode ι} {M : κ → Pauli ι}
     (hM : S.toSubgroup = Subgroup.closure (Set.range M)) (hS : S.numLogical = 0)
     {ξ : (ι → F2) → ℂ} (hξ : ξ ∈ S.codeSpace) (hξ0 : ξ ≠ 0) (s : κ → F2) {Q : Pauli ι}
-    (hQ : pauliSyn M Q = s) {l : List κ} (hl : ∀ i, i ∈ l) (φ : (ι → F2) → ℂ) :
+    (hQ : Pauli.syndrome M Q = s) {l : List κ} (hl : ∀ i, i ∈ l) (φ : (ι → F2) → ℂ) :
     ∃ c : ℂ, (V * Pauli.toMatrix Q * Vᴴ) *ᵥ measureAll V M s l φ = c • (V *ᵥ ξ) := by
   have hMS : ∀ i, M i ∈ S := fun i => by
     change M i ∈ S.toSubgroup
@@ -886,7 +884,7 @@ theorem magic_preparation_deterministic {V : Matrix (ι → F2) (ι → F2) ℂ}
   have hmeas := measureAll_mem_eigSpace hV (fun i => S.isHermitian (hMS i))
     (fun i j => S.commute (hMS i) (hMS j)) s hl φ
   have hcorr := conj_mulVec_mem_eigSpace_conjOps hV hmeas Q
-  have hzero : s + pauliSyn M Q = 0 := by rw [hQ]; exact F2.vec_add_self s
+  have hzero : s + Pauli.syndrome M Q = 0 := by rw [hQ]; exact F2.vec_add_self s
   rw [hzero, mem_eigSpace_conjOps_iff hV, eigSpace_zero_eq_codeSpace hM] at hcorr
   have hfix : (V * Pauli.toMatrix Q * Vᴴ) *ᵥ measureAll V M s l φ ∈ conjFixedSpace V S :=
     (mem_conjFixedSpace_iff hV).2 hcorr

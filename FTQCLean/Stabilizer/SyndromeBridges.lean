@@ -6,7 +6,6 @@ Authors: FTQCLean contributors
 import FTQCLean.Symplectic.Pairs
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.FT.Gadget.FrameGadgets
-import FTQCLean.FT.Gadget.Teleportation.HierarchyTeleportation
 import FTQCLean.FT.Counting.FaultClusters.ClusterChannels
 import FTQCLean.FT.Counting.Percolation.StabKovalevPryadko
 import FTQCLean.Quantum.Code.Enumerators.WeightEnumerator
@@ -22,7 +21,6 @@ each copy is the canonical definition, so that lemmas proved for one apply to th
 
 ## Main statements
 
-* `HierarchyTeleportation.pauliSyn_eq`: `pauliSyn = Pauli.syndrome`.
 * `ClusterChannels.syn_toSymp`: `ClusterChannels.syn M P.toSymp = Pauli.syndrome M P`.
 * `PauliFrame.syn_eq_stabSyn`, `PauliFrame.syn_toSymp`: the frame syndrome of `FrameGadgets` is
   the symplectic syndrome `StabCode.stabSyn` and, on the symplectic vectors of Pauli operators,
@@ -33,15 +31,9 @@ each copy is the canonical definition, so that lemmas proved for one apply to th
 
 variable {ι κ : Type*} [Fintype ι]
 
-/-- The syndrome of `HierarchyTeleportation` is `Pauli.syndrome`. -/
-theorem HierarchyTeleportation.pauliSyn_eq (M : κ → Pauli ι) (Q : Pauli ι) :
-    HierarchyTeleportation.pauliSyn M Q = Pauli.syndrome M Q :=
-  rfl
-
 /-- The syndrome of `ClusterChannels`, read on the symplectic vector of a Pauli operator, is
 `Pauli.syndrome`. -/
-theorem ClusterChannels.syn_toSymp {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
-    [DecidableEq κ] (M : κ → Pauli ι) (P : Pauli ι) :
+theorem ClusterChannels.syn_toSymp {ι κ : Type} [Fintype ι] (M : κ → Pauli ι) (P : Pauli ι) :
     ClusterChannels.syn M P.toSymp = Pauli.syndrome M P :=
   rfl
 
