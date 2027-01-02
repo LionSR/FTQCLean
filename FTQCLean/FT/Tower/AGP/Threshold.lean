@@ -72,7 +72,7 @@ theorem enumerator_le {q : ℝ} (h0 : 0 ≤ q) (h1 : q ≤ 1 / 38923) :
 variable {Out : Type}
 
 /-- **The tower of simulations** of a circuit. -/
-def tower (C : ACircuit Out) : ℕ → ACircuit Out
+def tower (C : ClassicalControlCircuit Out) : ℕ → ClassicalControlCircuit Out
   | 0 => C
   | k + 1 => (tower C k).ft
 
@@ -99,7 +99,7 @@ theorem length_labels_ft_le {Q L : Type} (P : List (AStep Q L)) :
 
 /-- **The size of the tower**: the level `k` has at most `747 ^ k` times the locations of the
 circuit. -/
-theorem length_labels_tower_le (C : ACircuit Out) (k : ℕ) :
+theorem length_labels_tower_le (C : ClassicalControlCircuit Out) (k : ℕ) :
     (labels (tower C k).prog).length ≤ 747 ^ k * (labels C.prog).length := by
   induction k with
   | zero => simp [tower]
@@ -111,13 +111,15 @@ theorem length_labels_tower_le (C : ACircuit Out) (k : ℕ) :
 variable [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 
 /-- **Every level of the tower reduces the rate `q ≤ 1 / 38923` to `38923 q ^ 2`.** -/
-theorem tower_levelReduces (C : ACircuit Out) (k : ℕ) {q : ℝ} (h0 : 0 ≤ q) (h1 : q ≤ 1 / 38923) :
+theorem tower_levelReduces (C : ClassicalControlCircuit Out) (k : ℕ) {q : ℝ} (h0 : 0 ≤ q) (h1 : q ≤
+    1 / 38923) :
     LevelReduces I (noisyCtx (tower C (k + 1))) (noisyCtx (tower C k)) q (38923 * q ^ 2) :=
   levelReduces (tower C k) fun l c => (sum_mal_le _ _ l c h0).trans (enumerator_le h0 h1)
 
 /-- **The accuracy of the tower** over a circuit in which the wiring does not depend on the
 faults. -/
-theorem statDist_le_of_static (C : ACircuit Out) (hC : ∀ F, C.ctx F = C.ctx 0) {p : ℝ}
+theorem statDist_le_of_static (C : ClassicalControlCircuit Out) (hC : ∀ F, C.ctx F = C.ctx 0) {p :
+    ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 38923) (k : ℕ) (ν : AdvNoise (noisyA (tower C k)) I)
     (hν : ∀ l, ν.rate l ≤ p) :
     statDist ν.out (noisyA C).ideal ≤ Fintype.card C.L * ((38923 * p) ^ (2 ^ k) / 38923) := by
@@ -133,7 +135,7 @@ theorem statDist_le_of_static (C : ACircuit Out) (hC : ∀ F, C.ctx F = C.ctx 0)
 
 /-- **The threshold with classical control**: the tower over any CSS circuit with classical control
 tolerates every rate below `1 / 38923`. -/
-theorem toleratesRate (C : ACircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < 1 / 38923) :
+theorem toleratesRate (C : ClassicalControlCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < 1 / 38923) :
     ToleratesRate (Loc := fun k => (tower C k).L) I (fun k => noisyA (tower C k)) p := by
   have h := toleratesRate_of_levelReduces (I := I)
     (Loc := fun k => (tower C k).L × Cx (tower C k).L) (fun k => noisyCtx (tower C k))
@@ -214,7 +216,7 @@ theorem arun_locs_eq {Q L : Type} [DecidableEq Q] [DecidableEq L] {β : L → Bo
       · simp [exec, step, kill, h, h1]
 
 /-- A CSS circuit as a circuit without classical control. -/
-def ofCircuit (C : Circuit Out) : ACircuit Out where
+def ofCircuit (C : Circuit Out) : ClassicalControlCircuit Out where
   Q := C.Q
   L := C.L
   prog := locs C.prog

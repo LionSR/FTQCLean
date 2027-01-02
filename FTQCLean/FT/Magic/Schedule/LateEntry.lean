@@ -247,7 +247,7 @@ theorem gr_eq_inr {r r' : Rm} {q q' : F.Q} (h : gr A M F r q = .inr (r', q')) :
 omit [Fintype Rm] [DecidableEq Rm] in
 variable {A M} in
 /-- **The first location on a magic qubit precedes every location on it** along a schedule. -/
-theorem time_wl_le (S : Sched A) {r : Rm} {e : A.C.L × Op A.C.Q} (he : e ∈ A.C.prog)
+theorem time_wl_le (S : FeedForwardSchedule A) {r : Rm} {e : A.C.L × Op A.C.Q} (he : e ∈ A.C.prog)
     (hq : M.ι r ∈ opSupp e.2) : S.t (M.wl r) ≤ S.t e.1 := by
   obtain ⟨P1, P2, hP, h1⟩ := M.first r
   have hs : IsSched A.C.prog S.t := S.sched
@@ -261,7 +261,7 @@ theorem time_wl_le (S : Sched A) {r : Rm} {e : A.C.L × Op A.C.Q} (he : e ∈ A.
       exact (h2.1 e he (Finset.not_disjoint_iff.mpr ⟨M.ι r, Finset.mem_singleton_self _, hq⟩)).le
 
 /-- **A factory precedes the locations of the consumer on its output.** -/
-theorem compTime_fac_lt_cons (S : Sched A) {r : Rm} {e : F.L × Op F.Q}
+theorem compTime_fac_lt_cons (S : FeedForwardSchedule A) {r : Rm} {e : F.L × Op F.Q}
     {e' : A.C.L × Op A.C.Q} (he' : e' ∈ A.C.prog)
     (hd : ¬ Disjoint (opSupp (e.2.map (gr A M F r) (gr_injective A M F r)))
       (opSupp (e'.2.map Sum.inl Sum.inl_injective))) :
@@ -277,7 +277,7 @@ theorem compTime_fac_lt_cons (S : Sched A) {r : Rm} {e : F.L × Op F.Q}
   omega
 
 /-- The composite program, without its input waits, is scheduled. -/
-theorem isSched_compProg (S : Sched A) : (compProg A M F).Pairwise fun x y =>
+theorem isSched_compProg (S : FeedForwardSchedule A) : (compProg A M F).Pairwise fun x y =>
     ¬ Disjoint (opSupp x.2) (opSupp y.2) →
       compTime A M F S.t (.inr x.1) < compTime A M F S.t (.inr y.1) := by
   rw [compProg, List.pairwise_append]
@@ -313,7 +313,7 @@ theorem isSched_compProg (S : Sched A) : (compProg A M F).Pairwise fun x y =>
 
 /-- **The composite is scheduled** if the consumer is: an input wait precedes its factory, a
 factory the first location of the consumer on its output, which precedes the others. -/
-theorem isSched_compTime (S : Sched A) :
+theorem isSched_compTime (S : FeedForwardSchedule A) :
     IsSched (DistillTower.compW A M F).C.prog (compTime A M F S.t) := by
   unfold IsSched
   refine List.pairwise_append.mpr ⟨List.pairwise_map.mpr ?_,
@@ -341,7 +341,7 @@ theorem isSched_compTime (S : Sched A) :
       omega
 
 /-- **The flags of the composite depend on the records of the earlier steps only.** -/
-theorem flags_compTime (S : Sched A) (κ κ' : (DistillTower.compW A M F).C.L → Bool)
+theorem flags_compTime (S : FeedForwardSchedule A) (κ κ' : (DistillTower.compW A M F).C.L → Bool)
     (s : (DistillTower.compW A M F).C.L)
     (h : ∀ j, compTime A M F S.t j < compTime A M F S.t s → κ j = κ' j) :
     (DistillTower.compW A M F).had κ s = (DistillTower.compW A M F).had κ' s ∧
@@ -363,7 +363,8 @@ theorem flags_compTime (S : Sched A) (κ κ' : (DistillTower.compW A M F).C.L �
     omega
 
 /-- **The schedule of the composite** from a schedule of the consumer. -/
-noncomputable def compSched (S : Sched A) : Sched (DistillTower.compW A M F) where
+noncomputable def compSched (S : FeedForwardSchedule A) :
+    FeedForwardSchedule (DistillTower.compW A M F) where
   t := compTime A M F S.t
   sched := isSched_compTime A M F S
   flags := flags_compTime A M F S
@@ -395,7 +396,7 @@ theorem mem_compW_prog
 
 /-- **A location of the composite on a qubit of the consumer lies in the window of a location
 of the consumer on that qubit.** -/
-theorem exists_window_inl (S : Sched A)
+theorem exists_window_inl (S : FeedForwardSchedule A)
     {x : (DistillTower.compW A M F).C.L × Op (DistillTower.compW A M F).C.Q}
     (hx : x ∈ (DistillTower.compW A M F).C.prog) {q : A.C.Q}
     (hq : (.inl q : (DistillTower.compW A M F).C.Q) ∈ opSupp x.2) :
@@ -428,7 +429,7 @@ theorem exists_window_inl (S : Sched A)
 
 /-- **A location of the composite on a qubit of the factory of `r` lies in the window of the
 first location on `M.ι r`**, and the qubit is in `facQ`. -/
-theorem window_inr (S : Sched A)
+theorem window_inr (S : FeedForwardSchedule A)
     {x : (DistillTower.compW A M F).C.L × Op (DistillTower.compW A M F).C.Q}
     (hx : x ∈ (DistillTower.compW A M F).C.prog) {r : Rm} {q : F.Q}
     (hq : (.inr (r, q) : (DistillTower.compW A M F).C.Q) ∈ opSupp x.2) :
@@ -457,7 +458,7 @@ theorem window_inr (S : Sched A)
 has at most `(2 D + 3) V + K (D + 1) (2 |F| + |leaves|)` locations, `D = |F| + 1`, `V` the
 number of locations of the consumer along its schedule, waiting steps included, and `K` the
 number of magic qubits. -/
-theorem card_level0_le (S : Sched A) :
+theorem card_level0_le (S : FeedForwardSchedule A) :
     Fintype.card (jlevelW (compMagic A M F (compSched A M F S)) 0).B.L ≤
       (2 * (F.prog.length + 1) + 3) * Fintype.card (wfill A.C S.t).L +
         Fintype.card Rm * ((F.prog.length + 2) *
@@ -695,7 +696,7 @@ theorem flags_wordTime (κ κ' : (ccirc g).C.L → Bool) (s : (ccirc g).C.L)
   · exact ⟨rfl, rfl⟩
 
 /-- **The schedule of the consumer of a word.** -/
-noncomputable def wordSched : Sched (ccirc g) where
+noncomputable def wordSched : FeedForwardSchedule (ccirc g) where
   t := wordTime g
   sched := isSched_wordTime g
   flags := flags_wordTime g
@@ -817,7 +818,7 @@ def lateB (r V : ℕ) : ℕ := 800 * 15 ^ (2 * r) * V
 
 /-- The schedule of the composite of the consumer of a word and its factories of `r` rounds. -/
 noncomputable def wsched (r : ℕ) :
-    Sched (DistillTower.compW (ccirc g) (cmag g) (Fac.depth r)) :=
+    FeedForwardSchedule (DistillTower.compW (ccirc g) (cmag g) (Fac.depth r)) :=
   compSched (ccirc g) (cmag g) (Fac.depth r) (wordSched g)
 
 /-- **The size of the level `0` of a word**: at most `800 · 15 ^ (2 r)` locations per location

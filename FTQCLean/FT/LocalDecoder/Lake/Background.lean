@@ -598,8 +598,8 @@ structure Islands (lev : ι → ℕ) (c d : ι → ℤ) (P : ι → Finset ℤ) 
     e ∈ P i ∨ e < c i - M (lev i) ∨ d i + M (lev i) ≤ e
 
 /-- The schedule: phase `k` lasts `τ k` steps, and the errors have moved by at most `D k` when it
-starts. -/
-structure Schedule (w M D : ℕ → ℤ) (τ : ℕ → ℕ) : Prop where
+starts. (Formerly `Schedule`.) -/
+structure PhaseSchedule (w M D : ℕ → ℤ) (τ : ℕ → ℕ) : Prop where
   D_zero : D 0 = 0
   D_succ : ∀ k, D (k + 1) = D k + τ k
   w_nonneg : ∀ k, 0 ≤ w k
@@ -607,7 +607,7 @@ structure Schedule (w M D : ℕ → ℤ) (τ : ℕ → ℕ) : Prop where
   far : ∀ k, w k + 4 * D k < M k
   far' : ∀ k, 2 * D k + 2 * τ k ≤ M k
 
-theorem Schedule.D_nonneg {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hs : Schedule w M D τ) (k : ℕ) :
+theorem PhaseSchedule.D_nonneg {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hs : PhaseSchedule w M D τ) (k : ℕ) :
     0 ≤ D k := by
   induction k with
   | zero => rw [hs.D_zero]
@@ -621,7 +621,7 @@ def Covered (lev : ι → ℕ) (P : ι → Finset ℤ) (D : ℕ → ℤ) (k : �
 /-- **One phase.** During phase `k` every island of level `k` erodes as if alone and disappears,
 and the errors of the higher islands move by at most `τ k`. -/
 theorem Covered.phase {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands lev c d P w M)
-    (hs : Schedule w M D τ) {k : ℕ} {E : Finset ℤ} (hE : Covered lev P D k E) :
+    (hs : PhaseSchedule w M D τ) {k : ℕ} {E : Finset ℤ} (hE : Covered lev P D k E) :
     Covered lev P D (k + 1) (step^[τ k] E) := by
   intro e he
   obtain ⟨e₀, he₀, h1, h2⟩ := exists_near_of_mem_iterate (τ k) he
@@ -662,7 +662,7 @@ theorem Covered.phase {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands lev
 /-- After the phases `0, …, k - 1` every error lies within `D k` of an error of an island of level
 at least `k`. -/
 theorem Covered.iterate {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands lev c d P w M)
-    (hs : Schedule w M D τ) {E : Finset ℤ} (hE : Covered lev P D 0 E) (k : ℕ) :
+    (hs : PhaseSchedule w M D τ) {E : Finset ℤ} (hE : Covered lev P D 0 E) (k : ℕ) :
     Covered lev P D k (step^[∑ j ∈ range k, τ j] E) := by
   induction k with
   | zero => simpa using hE
@@ -671,10 +671,10 @@ theorem Covered.iterate {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands l
     exact ih.phase hI hs
 
 /-- **Multi-scale clearing.** An error set made of the errors of islands of levels `≤ K`, with the
-separations of `Islands` and a schedule as in `Schedule`, is cleared after `∑_{k ≤ K} τ k`
+separations of `Islands` and a schedule as in `PhaseSchedule`, is cleared after `∑_{k ≤ K} τ k`
 steps. -/
 theorem iterate_eq_empty_of_islands {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands lev c d P w M)
-    (hs : Schedule w M D τ) {K : ℕ} (hK : ∀ i, (P i).Nonempty → lev i ≤ K) {E : Finset ℤ}
+    (hs : PhaseSchedule w M D τ) {K : ℕ} (hK : ∀ i, (P i).Nonempty → lev i ≤ K) {E : Finset ℤ}
     (hE : ∀ e ∈ E, ∃ j, e ∈ P j) :
     step^[∑ j ∈ range (K + 1), τ j] E = ∅ := by
   have h0 : Covered lev P D 0 E := fun e he => by
@@ -728,7 +728,7 @@ theorem τsch_eq (Q k : ℕ) : (τsch Q k : ℤ) = (Q : ℤ) ^ k + Dsch Q k := b
   rw [Int.toNat_of_nonneg (by positivity)]
 
 theorem schedule (Q : ℕ) :
-    Schedule (fun k => 2 * (Q : ℤ) ^ k) (fun k => 2 * (Q : ℤ) ^ k + 4 * Dsch Q k + 1) (Dsch Q)
+    PhaseSchedule (fun k => 2 * (Q : ℤ) ^ k) (fun k => 2 * (Q : ℤ) ^ k + 4 * Dsch Q k + 1) (Dsch Q)
       (τsch Q) where
   D_zero := rfl
   D_succ k := by rw [τsch_eq]; simp only [Dsch]; ring

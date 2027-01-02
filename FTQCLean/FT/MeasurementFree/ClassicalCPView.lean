@@ -11,33 +11,34 @@ import FTQCLean.FT.MeasurementFree.Universal.Wires.Sound
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 15.3.1: the classical
 processing of a measurement-free protocol is a quantum circuit acting on classical data. A bit
-circuit `MFTower.MCircuit` is read here as a circuit of projective instruments (`MCircuit.toCh`):
-its basis states are the configurations of the bits and of the output register, and the location
-`j` maps every configuration as the classical gate does, `|s⟩ ↦ |g s⟩`.
+circuit `MFTower.MeasFreeCircuit` is read here as a circuit of projective instruments
+(`MeasFreeCircuit.toCh`): its basis states are the configurations of the bits and of the output
+register, and the location `j` maps every configuration as the classical gate does, `|s⟩ ↦ |g s⟩`.
 
-The realizations with CP faults of `MCircuit.CPReal` are realizations `CMCircuit.ViewRealization`
-of the circuit `MCircuit.toCh.toCM` in which the locations outside the fault path are coherently
-ideal (`CMCircuit.cohCond`: a phase and an operator on the environment for every configuration)
-and every location moves the configurations as a fault on its own bits does
-(`MCircuit.moveCond`).
+The realizations with CP faults of `MeasFreeCircuit.CPReal` are realizations
+`CMCircuit.ViewRealization` of the circuit `MeasFreeCircuit.toCh.toCM` in which the locations
+outside the fault path are coherently ideal (`CMCircuit.cohCond`: a phase and an operator on the
+environment for every configuration) and every location moves the configurations as a fault on its
+own bits does (`MeasFreeCircuit.moveCond`).
 
 ## Main definitions
 
-* `MCircuit.locAct`, `MCircuit.pos`: the classical action of a location, the location of a label.
-* `MCircuit.moveRel`, `MCircuit.moveCond`: the transitions of a location, and the condition that a
-  realization follows them.
-* `MCircuit.toCh`: the circuit of instruments. It has a classical record
-  (`MCircuit.isClassical_toCh`).
-* `MCircuit.CPReal.toView`: the transport of realizations.
-* `MCircuit.cpClass`: the class of realizations.
+* `MeasFreeCircuit.locAct`, `MeasFreeCircuit.pos`: the classical action of a location, the location
+  of a label.
+* `MeasFreeCircuit.moveRel`, `MeasFreeCircuit.moveCond`: the transitions of a location, and the
+  condition that a realization follows them.
+* `MeasFreeCircuit.toCh`: the circuit of instruments. It has a classical record
+  (`MeasFreeCircuit.isClassical_toCh`).
+* `MeasFreeCircuit.CPReal.toView`: the transport of realizations.
+* `MeasFreeCircuit.cpClass`: the class of realizations.
 
 ## Main statements
 
 * `KFam.cohIdealOn_basisFam_iff`: the coherently ideal locations of the map `|s⟩ ↦ |g s⟩` are
   those whose Kraus operators vanish off the graph of `g`.
-* `MCircuit.CPReal.meets_toView`, `MCircuit.CPReal.out_toView`.
+* `MeasFreeCircuit.CPReal.meets_toView`, `MeasFreeCircuit.CPReal.out_toView`.
 * `MFTower.cpNoisy_realizedAlong`: the noise of `MFTower.cpNoisy` is noise of the class.
-* `MCircuit.toCh_ideal`: the ideal outcome distributions agree.
+* `MeasFreeCircuit.toCh_ideal`: the ideal outcome distributions agree.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–290), Definitions 10.2, 10.3.
@@ -101,19 +102,19 @@ open BitTower (St)
 
 variable {Out : Type}
 
-namespace MCircuit
+namespace MeasFreeCircuit
 
 /-! ### The circuit of instruments -/
 
 /-- **The classical action of the location `j`** on the configurations; the locations after the
 end of the program are idle. -/
-def locAct (C : MCircuit Out) (j : ℕ) (s : C.Cfg) : C.Cfg :=
+def locAct (C : MeasFreeCircuit Out) (j : ℕ) (s : C.Cfg) : C.Cfg :=
   if h : j < C.prog.length then
     (((C.prog[j]).2.apply none (C.toSt s)).x, ((C.prog[j]).2.apply none (C.toSt s)).r)
   else s
 
 /-- **The location of a label.** -/
-def pos (C : MCircuit Out) : C.L ↪ Fin (C.prog.length + 2) where
+def pos (C : MeasFreeCircuit Out) : C.L ↪ Fin (C.prog.length + 2) where
   toFun l := ⟨(C.prog.map Prod.fst).idxOf l, by
     have := List.idxOf_lt_length_of_mem (C.complete l)
     rw [List.length_map] at this
@@ -121,13 +122,13 @@ def pos (C : MCircuit Out) : C.L ↪ Fin (C.prog.length + 2) where
   inj' l l' h := (List.idxOf_inj (C.complete l)).1 (Fin.mk.inj h)
 
 /-- The label of the location `j` is the one whose location is `j`. -/
-theorem pos_eq (C : MCircuit Out) {j : ℕ} (hj : j < C.prog.length) :
+theorem pos_eq (C : MeasFreeCircuit Out) {j : ℕ} (hj : j < C.prog.length) :
     ((C.pos (C.prog[j]).1 : Fin (C.prog.length + 2)) : ℕ) = j := by
   have h : j < (C.prog.map Prod.fst).length := by rwa [List.length_map]
   have h1 := C.nodup.idxOf_getElem j h
   rwa [List.getElem_map] at h1
 
-variable (C : MCircuit Out) [Fintype C.K]
+variable (C : MeasFreeCircuit Out) [Fintype C.K]
 
 /-- **A bit circuit as a circuit of projective instruments**: the basis states are the
 configurations, and the location `j` has the Kraus operators `|g s⟩⟨s|`, `g` the classical action
@@ -322,27 +323,28 @@ noncomputable def cpClass : NoisyCircuit.{0, 0, 1} (Fin (C.prog.length + 2)) Out
     fun _ r h => ChCircuit.out_eq_ideal_of_meets_cohCond C.isClassical_toCh r h
 
 /-- A realization with CP faults as a realization of the class. -/
-noncomputable def CPReal.toClass {C : MCircuit Out} [Fintype C.K] {Φ : Finset C.L}
+noncomputable def CPReal.toClass {C : MeasFreeCircuit Out} [Fintype C.K] {Φ : Finset C.L}
     (r : C.CPReal Φ) : C.cpClass.Real (Φ.map C.pos) :=
   ⟨⟨r.E, r.fintypeE, r.decEqE⟩, r.toView, r.meets_toView⟩
 
-theorem CPReal.out_toClass {C : MCircuit Out} [Fintype C.K] {Φ : Finset C.L} (r : C.CPReal Φ) :
+theorem CPReal.out_toClass {C : MeasFreeCircuit Out} [Fintype C.K] {Φ : Finset C.L}
+    (r : C.CPReal Φ) :
     C.cpClass.out r.toClass = r.out :=
   r.out_toView
 
-end MCircuit
+end MeasFreeCircuit
 
 variable [Fintype Out] [DecidableEq Out]
 
-/-- **The noise with CP faults of a bit circuit is noise of the class `MCircuit.cpClass`**, every
-label being the location of its gate. -/
-theorem cpNoisy_realizedAlong (C : MCircuit Out) [Fintype C.K] :
+/-- **The noise with CP faults of a bit circuit is noise of the class `MeasFreeCircuit.cpClass`**,
+every label being the location of its gate. -/
+theorem cpNoisy_realizedAlong (C : MeasFreeCircuit Out) [Fintype C.K] :
     (cpNoisy C).RealizedAlong C.cpClass C.pos ∅ :=
-  fun Φ r => ⟨Φ.map C.pos, MCircuit.CPReal.toClass r, by rw [empty_union],
-    MCircuit.CPReal.out_toClass r⟩
+  fun Φ r => ⟨Φ.map C.pos, MeasFreeCircuit.CPReal.toClass r, by rw [empty_union],
+    MeasFreeCircuit.CPReal.out_toClass r⟩
 
 /-- **An accuracy bound for the class is one for the noise with CP faults**, at the same rate. -/
-theorem cpNoisy_statDist_le (C : MCircuit Out) [Fintype C.K] {I : Type} [Fintype I]
+theorem cpNoisy_statDist_le (C : MeasFreeCircuit Out) [Fintype C.K] {I : Type} [Fintype I]
     {D : Out → ℝ} {p ε : ℝ} (hp : 0 ≤ p)
     (h : ∀ ν' : AdvNoise C.cpClass I, (∀ L, ν'.rate L ≤ p) → statDist ν'.out D ≤ ε)
     (ν : AdvNoise (cpNoisy C) I) (hν : ∀ L, ν.rate L ≤ p) : statDist ν.out D ≤ ε :=

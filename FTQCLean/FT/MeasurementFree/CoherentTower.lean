@@ -27,7 +27,7 @@ correction). This file gives the full tower with **coherent** EC, for a gate cla
   of `|0⟩`, `X`, `CNOT`, `SWAP`, `Toffoli`, and in general any map of the bits), and `Z`
   measurements into an output register. No location reads the register (`MInstr.apply_x_eq`,
   `mrun_x_eq`, `final_x_indep`): the measurements are terminal readouts, their outcomes are read
-  only by the noiseless final readout of the circuit (`MCircuit`).
+  only by the noiseless final readout of the circuit (`MeasFreeCircuit`).
 * **Faults**: a faulty location writes arbitrary values on its bits (and an arbitrary recorded
   bit); the noise is adversarial local stochastic noise (`AdvNoise`), as in `BitTower`.
 * **`FT(C)`** (`MFTower.ft`): every bit becomes a 3-bit repetition block with nine ancillas, every
@@ -563,8 +563,8 @@ end ECGadget
 /-- **A measurement-free bit circuit** with outcomes in `Out`: bits `Q`, an output register `K`
 that no location reads, a program of locations with pairwise distinct labels of the finite type
 `L`, every label occurring, and a noiseless classical readout of the outcome from the final
-register. -/
-structure MCircuit (Out : Type) where
+register. (Formerly `MCircuit`.) -/
+structure MeasFreeCircuit (Out : Type) where
   /-- The bits. -/
   Q : Type
   /-- The cells of the output register. -/
@@ -585,15 +585,16 @@ structure MCircuit (Out : Type) where
   /-- The classical readout of the outcome. -/
   readout : (K → Bool) → Out
 
-attribute [instance] MCircuit.fintypeQ MCircuit.decEqQ MCircuit.decEqK MCircuit.fintypeL
-  MCircuit.decEqL
+attribute [instance] MeasFreeCircuit.fintypeQ MeasFreeCircuit.decEqQ MeasFreeCircuit.decEqK
+  MeasFreeCircuit.fintypeL
+  MeasFreeCircuit.decEqL
 
-namespace MCircuit
+namespace MeasFreeCircuit
 
 variable {Out : Type}
 
 /-- The number of locations of a circuit is the length of its program. -/
-theorem card_L (C : MCircuit Out) : Fintype.card C.L = C.prog.length := by
+theorem card_L (C : MeasFreeCircuit Out) : Fintype.card C.L = C.prog.length := by
   classical
   rw [← List.length_map (f := Prod.fst), ← List.toFinset_card_of_nodup C.nodup, ← card_univ]
   congr 1
@@ -602,22 +603,22 @@ theorem card_L (C : MCircuit Out) : Fintype.card C.L = C.prog.length := by
   exact C.complete l
 
 /-- The wiring of a circuit. -/
-abbrev wiring (C : MCircuit Out) : DagExRec.Wiring C.L (Link C.prog) :=
+abbrev wiring (C : MeasFreeCircuit Out) : DagExRec.Wiring C.L (Link C.prog) :=
   BitTower.wiring C.prog C.nodup
 
 /-- The final state of a run with the faults `F`, from all bits `0`. -/
-def final (C : MCircuit Out) (F : C.L → Option MFault) : St C.Q C.K :=
+def final (C : MeasFreeCircuit Out) (F : C.L → Option MFault) : St C.Q C.K :=
   mrun C.prog F BitTower.St.init
 
 /-- The outcome of a run with the faults `F`. -/
-def outcome (C : MCircuit Out) (F : C.L → Option MFault) : Out :=
+def outcome (C : MeasFreeCircuit Out) (F : C.L → Option MFault) : Out :=
   C.readout (C.final F).r
 
 /-- A choice of faulty outputs confined to the fault path `Φ`. -/
-def Confined (C : MCircuit Out) (Φ : Finset C.L) (F : C.L → Option MFault) : Prop :=
+def Confined (C : MeasFreeCircuit Out) (Φ : Finset C.L) (F : C.L → Option MFault) : Prop :=
   ∀ l, l ∉ Φ → F l = none
 
-end MCircuit
+end MeasFreeCircuit
 
 section Noisy
 
@@ -626,7 +627,7 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 open PauliFrame in
 /-- **The noisy measurement-free circuit**: a realization confined to the fault path `Φ` is an
 arbitrary choice of faulty outputs at the locations of `Φ`, the other locations being ideal. -/
-def noisy (C : MCircuit Out) : NoisyCircuit C.L Out where
+def noisy (C : MeasFreeCircuit Out) : NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Option MFault // C.Confined Φ F}
   out F := pointDistOn (C.outcome F.val)
   ideal := pointDistOn (C.outcome fun _ => none)
@@ -637,7 +638,7 @@ def noisy (C : MCircuit Out) : NoisyCircuit C.L Out where
     change pointDistOn (C.outcome F.val) = _
     rw [this]
 
-theorem noisy_ideal (C : MCircuit Out) :
+theorem noisy_ideal (C : MeasFreeCircuit Out) :
     (noisy C).ideal = pointDistOn (C.outcome fun _ => none) := rfl
 
 end Noisy
@@ -794,7 +795,7 @@ def dec {K : Type} (r : FK K → Bool) (c : K) : Bool :=
 repetition code and coherent error correction: bits `FQ C.Q` (twelve per bit of `C`), register
 `FK C.K`, the sites of the wiring of `C` as locations, and the readout of `C` applied to the
 majority-decoded register. `FT(C)` is again a measurement-free circuit. -/
-def ft {Out : Type} (C : MCircuit Out) : MCircuit Out where
+def ft {Out : Type} (C : MeasFreeCircuit Out) : MeasFreeCircuit Out where
   Q := FQ C.Q
   K := FK C.K
   L := Site C.prog
@@ -1341,7 +1342,7 @@ abbrev exRecBound : ℕ :=
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- **The size of an exRec** is at most `183`. -/
-theorem card_exRec_le (C : MCircuit Out) (j : C.L) (cut : Link C.prog → Bool) :
+theorem card_exRec_le (C : MeasFreeCircuit Out) (j : C.L) (cut : Link C.prog → Bool) :
     (C.wiring.exRec (Le := ECLoc) (Lg := fun _ => Fin 3) j cut).card ≤ exRecBound := by
   refine (C.wiring.card_exRec_le j cut).trans ?_
   have : C.wiring.deg j ≤ 6 := deg_wiring_le C.nodup j
@@ -1352,7 +1353,7 @@ theorem card_exRec_le (C : MCircuit Out) (j : C.L) (cut : Link C.prog → Bool) 
 `FT(C)`, the simulation of `C` with the 3-bit repetition code and coherent EC, and `C` form a
 `LevelReduction`. The bad locations are those of Procedure 14.1 with `t = 1`, and the malignant
 sets of a location are the pairs of locations of its exRec. -/
-def levelReduction (C : MCircuit Out) : LevelReduction (noisy (ft C)) (noisy C) where
+def levelReduction (C : MeasFreeCircuit Out) : LevelReduction (noisy (ft C)) (noisy C) where
   bad Φ := badSet C.nodup Φ
   malignant j :=
     (C.wiring.exRec (Le := ECLoc) (Lg := fun _ => Fin 3) j fun _ => false).powersetCard (1 + 1)
@@ -1366,7 +1367,7 @@ def levelReduction (C : MCircuit Out) : LevelReduction (noisy (ft C)) (noisy C) 
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- Without faults, `FT(C)` has the outcome of `C`. -/
-theorem outcome_ft (C : MCircuit Out) :
+theorem outcome_ft (C : MeasFreeCircuit Out) :
     (ft C).outcome (fun _ => none) = C.outcome fun _ => none := by
   obtain ⟨F, hF, h⟩ := exists_sim C.nodup (Φ := ∅) (F' := fun _ => none) fun _ _ => rfl
   have hbad : badSet C.nodup ∅ = ∅ := C.wiring.bad_empty 1
@@ -1379,7 +1380,7 @@ theorem outcome_ft (C : MCircuit Out) :
 omit [Fintype Out] [DecidableEq Out] in
 /-- **Theorem 14.2 for the coherent simulation**: if every exRec of `FT(C)` contains at most one
 faulty location, `FT(C)` has the ideal outcome of `C`, whatever the faulty locations do. -/
-theorem outcome_ft_eq_of_good (C : MCircuit Out) {Φ : Finset (ft C).L}
+theorem outcome_ft_eq_of_good (C : MeasFreeCircuit Out) {Φ : Finset (ft C).L}
     {F' : (ft C).L → Option MFault} (hF' : (ft C).Confined Φ F')
     (hgood : ∀ j, (C.wiring.faultsIn (Le := ECLoc) (Lg := fun _ => Fin 3) Φ j
       fun _ => false).card ≤ 1) :
@@ -1394,7 +1395,7 @@ theorem outcome_ft_eq_of_good (C : MCircuit Out) {Φ : Finset (ft C).L}
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- The number of links of a circuit is at most three times its number of locations. -/
-theorem card_link_le (C : MCircuit Out) :
+theorem card_link_le (C : MeasFreeCircuit Out) :
     Fintype.card (Link C.prog) ≤ 3 * Fintype.card C.L := by
   classical
   calc Fintype.card (Link C.prog)
@@ -1416,7 +1417,7 @@ theorem card_link_le (C : MCircuit Out) :
 omit [DecidableEq Out] [Fintype Out] in
 /-- **The size of `FT(C)`**: at most `93` locations per location of `C` (the gadget of three
 locations and at most three EC gadgets of thirty). -/
-theorem card_ft_le (C : MCircuit Out) : Fintype.card (ft C).L ≤ 93 * Fintype.card C.L := by
+theorem card_ft_le (C : MeasFreeCircuit Out) : Fintype.card (ft C).L ≤ 93 * Fintype.card C.L := by
   have h := card_link_le C
   change Fintype.card (Site C.prog) ≤ _
   simp only [Site, DagExRec.Site, ECLoc, Fintype.card_sum, Fintype.card_prod, Fintype.card_sigma,
@@ -1425,7 +1426,7 @@ theorem card_ft_le (C : MCircuit Out) : Fintype.card (ft C).L ≤ 93 * Fintype.c
 
 omit [DecidableEq Out] [Fintype Out] in
 /-- **The bits of `FT(C)`**: twelve per bit of `C` (three data bits and nine ancillas). -/
-theorem card_ft_Q (C : MCircuit Out) : Fintype.card (ft C).Q = 12 * Fintype.card C.Q := by
+theorem card_ft_Q (C : MeasFreeCircuit Out) : Fintype.card (ft C).Q = 12 * Fintype.card C.Q := by
   change Fintype.card (FQ C.Q) = _
   simp only [FQ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
   ring
@@ -1440,17 +1441,17 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
 /-- **The concatenated tower** (Gottesman, Definition 14.9): `C_0 = C` and `C_{k+1} = FT(C_k)`.
 Every level is a measurement-free circuit, so the construction iterates. -/
-def tower (C : MCircuit Out) : ℕ → MCircuit Out
+def tower (C : MeasFreeCircuit Out) : ℕ → MeasFreeCircuit Out
   | 0 => C
   | k + 1 => ft (tower C k)
 
 omit [Fintype Out] [DecidableEq Out] in
 @[simp]
-theorem tower_zero (C : MCircuit Out) : tower C 0 = C := rfl
+theorem tower_zero (C : MeasFreeCircuit Out) : tower C 0 = C := rfl
 
 omit [Fintype Out] [DecidableEq Out] in
 @[simp]
-theorem tower_succ (C : MCircuit Out) (k : ℕ) : tower C (k + 1) = ft (tower C k) := rfl
+theorem tower_succ (C : MeasFreeCircuit Out) (k : ℕ) : tower C (k + 1) = ft (tower C k) := rfl
 
 /-- The threshold `p_th = 1 / C(183, 2) = 1 / 16653` of the tower (eq. (14.50), `t = 1`). -/
 noncomputable abbrev towerThreshold : ℝ :=
@@ -1465,7 +1466,7 @@ theorem towerThreshold_pos : 0 < towerThreshold := by
   norm_num
 
 /-- Every level of the tower computes, without faults, the outcome of the original circuit. -/
-theorem noisy_tower_ideal (C : MCircuit Out) (l : ℕ) :
+theorem noisy_tower_ideal (C : MeasFreeCircuit Out) (l : ℕ) :
     (noisy (tower C l)).ideal = (noisy C).ideal := by
   induction l with
   | zero => rfl
@@ -1475,7 +1476,7 @@ theorem noisy_tower_ideal (C : MCircuit Out) (l : ℕ) :
 omit [DecidableEq Out] [Fintype Out] in
 /-- **The overhead of the tower**: the level `l` has at most `93 ^ l` times as many locations as
 the original circuit. -/
-theorem card_tower_le (C : MCircuit Out) (l : ℕ) :
+theorem card_tower_le (C : MeasFreeCircuit Out) (l : ℕ) :
     Fintype.card (tower C l).L ≤ 93 ^ l * Fintype.card C.L :=
   card_loc_le_pow_mul (Loc := fun k => (tower C k).L) (fun k => card_ft_le (tower C k)) l
 
@@ -1488,7 +1489,7 @@ level `l` simulation of `C` (3-bit repetition code, EC by coherent majority vote
 ancillas, no measurement and no classical control below the final readout), the outcome
 distribution is within `T * p_th * (p / p_th) ^ (2 ^ l)` of the ideal outcome distribution of
 `C`. No level reduction is assumed: every level is `MFTower.levelReduction`. -/
-theorem tower_statDist_le (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
+theorem tower_statDist_le (C : MeasFreeCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
     (l : ℕ) (ν : AdvNoise (noisy (tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (noisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ ((1 + 1) ^ l)) :=
@@ -1502,7 +1503,7 @@ theorem tower_statDist_le (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p �
 /-- **Theorem 14.7 in numbers**: for `p ≤ 1 / 16653`, the level `l` simulation of a
 measurement-free circuit `C` with `T` locations is within `T * (1 / 16653) * (16653 p) ^ (2 ^ l)`
 of the ideal outcome distribution of `C`. -/
-theorem tower_statDist_le_num (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 16653)
+theorem tower_statDist_le_num (C : MeasFreeCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 16653)
     (l : ℕ) (ν : AdvNoise (noisy (tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (noisy C).ideal ≤ Fintype.card C.L * (1 / 16653 * (16653 * p) ^ (2 ^ l)) := by
   have h := tower_statDist_le C hp0 (towerThreshold_eq ▸ hp) l ν hν
@@ -1512,7 +1513,8 @@ theorem tower_statDist_le_num (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp :
 
 /-- **Theorem 10.4 for measurement-free circuits, unconditionally**: every physical rate below
 `p_th = 1 / 16653` is tolerated by the tower. -/
-theorem tower_toleratesRate (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold) :
+theorem tower_toleratesRate (C : MeasFreeCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p <
+    towerThreshold) :
     ToleratesRate (Loc := fun k => (tower C k).L) I (fun k => noisy (tower C k)) p :=
   toleratesRate_of_lt_thresholdRate (Loc := fun k => (tower C k).L)
     (A := exRecBound)
@@ -1523,7 +1525,7 @@ theorem tower_toleratesRate (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p
 
 /-- **The level `l` simulation outputs the correct answer** except with probability at most
 `T * p_th * (p / p_th) ^ (2 ^ l)`. -/
-theorem tower_prob_correct (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
+theorem tower_prob_correct (C : MeasFreeCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
     (l : ℕ) (ν : AdvNoise (noisy (tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
     1 - Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ ((1 + 1) ^ l)) ≤
       ν.out (C.outcome fun _ => none) := by
@@ -1583,7 +1585,7 @@ theorem posProg_isCoherent (i : Fin 3) : ∀ x ∈ posProg i, x.2.IsCoherent := 
     MInstr.isCoherent_toffoli _ _ _ _ _ _, MInstr.isCoherent_swap _ _ _, fun _ h => by simp at h⟩
 
 /-- A circuit is coherent when all its locations are. -/
-def MCircuit.IsCoherent {Out : Type} (C : MCircuit Out) : Prop :=
+def MeasFreeCircuit.IsCoherent {Out : Type} (C : MeasFreeCircuit Out) : Prop :=
   ∀ x ∈ C.prog, x.2.IsCoherent
 
 theorem ftProg_isCoherent {Q K L : Type} [DecidableEq Q] [DecidableEq L]
@@ -1607,10 +1609,11 @@ theorem ftProg_isCoherent {Q K L : Type} [DecidableEq Q] [DecidableEq L]
 gadgets are the locations of `C` on the slices, and the EC gadgets consist of resets, `CNOT`s,
 `Toffoli`s and `SWAP`s. No location of `FT(C)` reads the register (by the type of locations), so
 no level of the tower has classical control or intermediate measurements feeding back. -/
-theorem ft_isCoherent {Out : Type} {C : MCircuit Out} (h : C.IsCoherent) : (ft C).IsCoherent :=
+theorem ft_isCoherent {Out : Type} {C : MeasFreeCircuit Out} (h : C.IsCoherent) : (ft C).IsCoherent
+    :=
   ftProg_isCoherent h
 
-theorem tower_isCoherent {Out : Type} {C : MCircuit Out} (h : C.IsCoherent) (l : ℕ) :
+theorem tower_isCoherent {Out : Type} {C : MeasFreeCircuit Out} (h : C.IsCoherent) (l : ℕ) :
     (tower C l).IsCoherent := by
   induction l with
   | zero => exact h
@@ -1618,7 +1621,7 @@ theorem tower_isCoherent {Out : Type} {C : MCircuit Out} (h : C.IsCoherent) (l :
 
 /-- **No feedback**: at every level, the bits at the end of a run do not depend on the initial
 register, so no location acts on a measurement outcome. -/
-theorem final_x_indep {Out : Type} (C : MCircuit Out) (F : C.L → Option MFault)
+theorem final_x_indep {Out : Type} (C : MeasFreeCircuit Out) (F : C.L → Option MFault)
     (r : C.K → Bool) :
     (mrun C.prog F ⟨fun _ => false, r⟩).x = (C.final F).x :=
   mrun_x_eq C.prog F rfl
@@ -1629,7 +1632,7 @@ section Example
 
 /-- A `Toffoli` gate on two bits prepared in `1`, its target measured: the ideal outcome is `1`.
 -/
-def demo : MCircuit Bool where
+def demo : MeasFreeCircuit Bool where
   Q := Fin 3
   K := Fin 1
   L := Fin 7
@@ -1643,7 +1646,7 @@ theorem demo_outcome : demo.outcome (fun _ => none) = true := by
   decide
 
 theorem demo_isCoherent : demo.IsCoherent := by
-  unfold MCircuit.IsCoherent demo
+  unfold MeasFreeCircuit.IsCoherent demo
   simp only [List.forall_mem_cons]
   exact ⟨MInstr.isCoherent_prep _, MInstr.isCoherent_xGate _, MInstr.isCoherent_prep _,
     MInstr.isCoherent_xGate _, MInstr.isCoherent_prep _, MInstr.isCoherent_toffoli _ _ _ _ _ _,

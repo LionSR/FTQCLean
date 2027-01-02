@@ -9,11 +9,11 @@ import FTQCLean.FT.MeasurementFree.ClassicalCPView
 # The realizations with noiseless classical memory as realizations with CP faults
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 15.3.1. The realizations
-with CP faults of a bit circuit (`MFTower.MCircuit.CPReal`) are, with the same outcome
-distributions, the realizations of its circuit of instruments (`MCircuit.toCh`) which are
+with CP faults of a bit circuit (`MFTower.MeasFreeCircuit.CPReal`) are, with the same outcome
+distributions, the realizations of its circuit of instruments (`MeasFreeCircuit.toCh`) which are
 coherently ideal outside the fault path and move the configurations along the transitions of the
-locations (`MCircuit.cpClass`). `FTQCLean.FT.MeasurementFree.ClassicalCPView` has one inclusion;
-the other is proved here.
+locations (`MeasFreeCircuit.cpClass`). `FTQCLean.FT.MeasurementFree.ClassicalCPView` has one
+inclusion; the other is proved here.
 
 A realization of the class may also act at the two idle locations after the program. There it keeps
 every configuration, so it does not change the distribution of the configurations and can be left
@@ -21,15 +21,15 @@ out.
 
 ## Main definitions
 
-* `MCircuit.CPReal.ofView`: a realization of the class as a realization with CP faults.
-* `MCircuit.labels`: the labels of a set of locations.
+* `MeasFreeCircuit.CPReal.ofView`: a realization of the class as a realization with CP faults.
+* `MeasFreeCircuit.labels`: the labels of a set of locations.
 
 ## Main statements
 
 * `ClassicalCP.marg_app_of_along`: a trace-preserving map that keeps every configuration keeps the
   distribution of the configurations.
-* `MCircuit.CPReal.out_ofView`, `MCircuit.CPReal.forall_iff_forall_view`: the outcome distributions
-  of the two classes agree for every fault path.
+* `MeasFreeCircuit.CPReal.out_ofView`, `MeasFreeCircuit.CPReal.forall_iff_forall_view`: the outcome
+  distributions of the two classes agree for every fault path.
 * `MFTower.exists_advNoise_of_cpClass`: adversarial noise of the class is adversarial noise with CP
   faults, with the same rates. Together with `MFTower.cpNoisy_realizedAlong` the two noise models
   have the same outcome distributions.
@@ -86,9 +86,9 @@ namespace MFTower
 
 variable {Out : Type}
 
-namespace MCircuit
+namespace MeasFreeCircuit
 
-variable (C : MCircuit Out)
+variable (C : MeasFreeCircuit Out)
 
 /-- **The labels of a set of locations.** -/
 def labels (Ψ : Finset (Fin (C.prog.length + 2))) : Finset C.L :=
@@ -229,18 +229,18 @@ theorem forall_iff_forall_view [DecidableEq Out] {Φ : Finset C.L} {p : (Out →
 
 end CPReal
 
-end MCircuit
+end MeasFreeCircuit
 
 variable [Fintype Out] [DecidableEq Out]
 
 /-- **Adversarial noise of the class is adversarial noise with CP faults**, with the same outcome
 distribution: the rate of a label is the rate of its location. -/
-theorem exists_advNoise_of_cpClass (C : MCircuit Out) [Fintype C.K] {I : Type} [Fintype I]
+theorem exists_advNoise_of_cpClass (C : MeasFreeCircuit Out) [Fintype C.K] {I : Type} [Fintype I]
     (ν : AdvNoise C.cpClass I) :
     ∃ ν' : AdvNoise (cpNoisy C) I, ν'.out = ν.out ∧ ∀ l, ν'.rate l = ν.rate (C.pos l) := by
   have key : ∀ i, ∃ r' : C.CPReal (C.labels (ν.path i)), r'.out = C.cpClass.out (ν.real i) :=
-    fun i => ⟨MCircuit.CPReal.ofView (ν.real i).2.val (ν.real i).2.property,
-      MCircuit.CPReal.out_ofView (ν.real i).2.val (ν.real i).2.property⟩
+    fun i => ⟨MeasFreeCircuit.CPReal.ofView (ν.real i).2.val (ν.real i).2.property,
+      MeasFreeCircuit.CPReal.out_ofView (ν.real i).2.val (ν.real i).2.property⟩
   choose rs hrs using key
   refine ⟨⟨ν.w, ν.w_nonneg, ν.w_sum, fun i => C.labels (ν.path i), rs,
     fun l => ν.rate (C.pos l), fun S => ?_⟩, funext fun o => ?_, fun _ => rfl⟩

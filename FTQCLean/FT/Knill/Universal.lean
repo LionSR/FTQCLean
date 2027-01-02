@@ -99,7 +99,7 @@ namespace Top
 
 open Nested
 
-variable {σ : Sched} {n T k : ℕ}
+variable {σ : EncoderSchedule} {n T k : ℕ}
 
 /-! ### The adaptive run -/
 
@@ -470,7 +470,7 @@ open scoped Classical in
 of the computation (and so every physical record) decodes correctly. In particular the event of
 `KnillConcat.Top.knill_scheme_threshold` on which the run is correct is not empty. The proof is
 the threshold theorem at rate `0`. -/
-theorem success_zero (σ : Sched) (n : ℕ) (P : Sch T k) :
+theorem success_zero (σ : EncoderSchedule) (n : ℕ) (P : Sch T k) :
     Success P (0 : TL σ n T k → V) (fun _ => advZero (σ := σ) n) := by
   by_contra hns
   have hw := isLocalStochastic_faultWeight (fun _ : TL σ n T k => le_refl (0 : ℝ))
@@ -487,7 +487,8 @@ theorem success_zero (σ : Sched) (n : ℕ) (P : Sch T k) :
 /-- **The fault-free run is correct**: after every step every block carries exactly the (zero)
 errors of its Bell pair and the history of decoded readouts is that of the actual logical
 outcomes. -/
-theorem run_zero (σ : Sched) (n : ℕ) (P : Sch T k) (rep : Symp (KA n) F2 →ₗ[F2] Symp (Pos n) F2)
+theorem run_zero (σ : EncoderSchedule) (n : ℕ) (P : Sch T k)
+    (rep : Symp (KA n) F2 →ₗ[F2] Symp (Pos n) F2)
     (C : Ada n T k) {ρ₀ π₀ : Fin T → Fin k → Symp (Pos n) F2} (hρ : ∀ t b, ρ₀ t b ∈ N n)
     (hπ : ∀ t b, π₀ t b ∈ N n) {t : ℕ} (ht : t ≤ T) :
     run P (εP (0 : TL σ n T k → V)) (dl (0 : TL σ n T k → V) fun _ => advZero (σ := σ) n)

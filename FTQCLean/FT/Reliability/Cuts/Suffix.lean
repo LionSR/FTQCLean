@@ -24,7 +24,7 @@ variable [SeminormedAddCommGroup E] [InnerProductSpace ℂ E] [NormedSpace ℝ E
 variable [Fintype Z] {k t : ℕ} {p d Λ : ℝ}
 
 /-- Coefficients and scalar responses of a complete list of outcomes. -/
-structure Measurement (S : Schedule G k t) (K : Interior G A R) (p d : ℝ)
+structure Measurement (S : LayeredSchedule G k t) (K : Interior G A R) (p d : ℝ)
     (E Z : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] [InnerProductSpace ℂ E]
     [Fintype Z] where
   vector : Z → MultilinearMap (RingHom.id ℂ) (fun _ : G ↦ A) E
@@ -37,7 +37,7 @@ structure Measurement (S : Schedule G k t) (K : Interior G A R) (p d : ℝ)
 
 namespace Measurement
 
-variable {S : Schedule G k t} {K : Interior G A R}
+variable {S : LayeredSchedule G k t} {K : Interior G A R}
 
 variable (M : Measurement S K p d E Z)
 
@@ -100,7 +100,7 @@ theorem inverse_gain {a b Λ : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hΛ : 0 ≤ Λ)
 
 namespace Measurement
 
-variable [Nonempty R] {S : Schedule G k t} {K : Interior G A R}
+variable [Nonempty R] {S : LayeredSchedule G k t} {K : Interior G A R}
 variable (M N : Measurement S K p d E Z) (P : Z → ℝ)
 
 /-- The explicit lower bound on log dimension at any cut. The overlap z

@@ -11,8 +11,8 @@ import FTQCLean.FT.Magic.Schedule.LateEntry
 Every location of a circuit is performed as early as its qubits and the classical controller
 allow: one step after the last of the locations it has to wait for, namely the earlier locations
 on a common qubit and the measurements that its gate is chosen from. The number of steps is the
-depth of the circuit. This is a schedule (`LateMagic.Sched`) in which locations on different
-qubits are performed in parallel, and the earliest one (`LateMagic.depthTime_le`).
+depth of the circuit. This is a schedule (`LateMagic.FeedForwardSchedule`) in which locations on
+different qubits are performed in parallel, and the earliest one (`LateMagic.depthTime_le`).
 
 ## Main definitions
 
@@ -86,7 +86,8 @@ theorem depthTime_lt {y s : A.C.L} (h : Before A dep y s) :
     depthTime A dep y.val + 1) (mem_attach _ ⟨y, mem_filter.mpr ⟨mem_univ y, h⟩⟩))
 
 /-- In a schedule, an earlier location of the program on a common qubit is at an earlier step. -/
-theorem Sched.lt_of_pos_lt (S : Sched A) {y s : A.C.L} (h : pos A y < pos A s)
+theorem FeedForwardSchedule.lt_of_pos_lt (S : FeedForwardSchedule A) {y s : A.C.L}
+    (h : pos A y < pos A s)
     (hd : ¬ Disjoint (opSupp (opOf A.C y)) (opSupp (opOf A.C s))) : S.t y < S.t s := by
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (A.C.complete y)
   obtain ⟨x', hx', rfl⟩ := List.mem_map.mp (A.C.complete s)
@@ -101,7 +102,7 @@ theorem Sched.lt_of_pos_lt (S : Sched A) {y s : A.C.L} (h : pos A y < pos A s)
 
 /-- **The parallel schedule is the earliest one**: no location is earlier in a schedule in which
 every location follows the measurements that its gate is chosen from. -/
-theorem depthTime_le (S : Sched A) (h : ∀ s, ∀ j ∈ dep s, S.t j < S.t s) (s : A.C.L) :
+theorem depthTime_le (S : FeedForwardSchedule A) (h : ∀ s, ∀ j ∈ dep s, S.t j < S.t s) (s : A.C.L) :
     depthTime A dep s ≤ S.t s := by
   classical
   induction hm : pos A s using Nat.strong_induction_on generalizing s with
@@ -118,7 +119,7 @@ gate at the location `s` is chosen from: every location as early as its qubits a
 allow. -/
 noncomputable def depthSched (dep : A.C.L → Finset A.C.L) (hrk : ∀ s, ∀ j ∈ dep s, A.rk j < A.rk s)
     (hdep : ∀ κ κ' s, (∀ j ∈ dep s, κ j = κ' j) → A.had κ s = A.had κ' s ∧ A.ph κ s = A.ph κ' s) :
-    Sched A where
+    FeedForwardSchedule A where
   t := depthTime A dep
   sched := (List.pairwise_iff_forall_sublist.mpr fun {x y} hxy hd => by
     have hx := hxy.subset (List.mem_cons_self ..)
@@ -145,7 +146,7 @@ def wordDep : (ccirc g).C.L → Finset (ccirc g).C.L :=
 /-- **The parallel schedule of the consumer of a Clifford + `T` word**: gates on different qubits
 are performed at the same time, and a gate waits only for the gates on its qubits and for the
 measurement of its own ancilla. -/
-noncomputable def wordDepthSched : Sched (ccirc g) :=
+noncomputable def wordDepthSched : FeedForwardSchedule (ccirc g) :=
   depthSched (wordDep g)
     (by
       rintro (r | p | ⟨i, jj⟩ | q) j hj
@@ -174,7 +175,7 @@ noncomputable def wordDepthSched : Sched (ccirc g) :=
 
 /-- **The parallel schedule of a word is the earliest**: no location is earlier in any schedule of
 the consumer in which every correction follows the measurement of its ancilla. -/
-theorem wordDepthSched_le (S : Sched (ccirc g))
+theorem wordDepthSched_le (S : FeedForwardSchedule (ccirc g))
     (h : ∀ i : Fin k, S.t (.inr (.inr (.inl (i, 1)))) < S.t (.inr (.inr (.inl (i, 2)))))
     (s : (ccirc g).C.L) : (wordDepthSched g).t s ≤ S.t s := by
   refine depthTime_le (A := ccirc g) (dep := wordDep g) S ?_ s

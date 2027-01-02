@@ -23,10 +23,10 @@ threshold of the nested scheme follows with explicit constants.
   teleportation of every block through a Bell pair delivered by a factory of level `m`
   (`KnillConcat.Nested.TR`, one factory per teleportation record). It runs two attempts of the
   verified preparation of `FTQCLean.FT.Knill.VerifiedBell`: four encoders (`e + 1` steps each, the
-  first preparing fresh blocks from Bell pairs, any `CNOT` schedule `KnillConcat.Nested.Sched`),
-  the check `CNOT`s `A' → A`, `B → B'`, the readouts of `A'` and `B'` (`KnillConcat.Nested.Rc`),
-  then selects the first attempt that is accepted and has no flagged record, and applies the
-  final `CNOT` `A → B` with its teleportation.
+  first preparing fresh blocks from Bell pairs, any `CNOT` schedule
+  `KnillConcat.Nested.EncoderSchedule`), the check `CNOT`s `A' → A`, `B → B'`, the readouts of `A'`
+  and `B'` (`KnillConcat.Nested.Rc`), then selects the first attempt that is accepted and has no
+  flagged record, and applies the final `CNOT` `A → B` with its teleportation.
 * **Record faults** (`KnillConcat.Nested.recU`): the output frames of the previous step through
   the `CNOT` layer, the `CNOT` faults, the first block of the record's Bell pair and the
   Bell-measurement faults, all derived from location values and the deliveries below. Every
@@ -102,8 +102,8 @@ namespace Nested
 
 /-- **An encoder schedule**: every encoder has `e + 1` steps; at level `m`, step `s` of the
 encoder of the block `X` applies the transversal `CNOT` `ec m X s` (control and target
-sub-blocks) before teleporting every sub-block. -/
-structure Sched where
+sub-blocks) before teleporting every sub-block. (Formerly `Sched`.) -/
+structure EncoderSchedule where
   /-- The number of encoder steps is `e + 1`. -/
   e : ℕ
   /-- The `CNOT` of every encoder step. -/
@@ -135,7 +135,7 @@ inductive CS (M : Type) (n : ℕ) : Type
   | fin (j : M)
   deriving DecidableEq, Fintype
 
-variable (σ : Sched)
+variable (σ : EncoderSchedule)
 
 /-- The teleportation records of a factory of level `m + 1` (a run on level-`m` blocks). -/
 abbrev TRec (m : ℕ) : Type := TR (Lev m) (σ.e + 1)
@@ -2334,7 +2334,7 @@ theorem card_rec (k : ℕ) : Fintype.card (Rec σ k) = Km k * (8 * (σ.e + 1) + 
   ring
 
 /-- **The bound on the records of one factory**: `4 (8 (e + 1) + 14)`. -/
-def recB (σ : Sched) : ℕ := 4 * (8 * (σ.e + 1) + 14)
+def recB (σ : EncoderSchedule) : ℕ := 4 * (8 * (σ.e + 1) + 14)
 
 theorem card_rec_le (k : ℕ) : Fintype.card (Rec σ k) ≤ recB σ := by
   rw [card_rec, recB]
@@ -2389,7 +2389,7 @@ theorem half_srcBell : ∀ (k : ℕ) (b : Bool) (β : Node k), ∀ SS ∈ srcBel
     exact ⟨(card_map _).trans h1, (card_map _).trans h2⟩
 
 /-- **The bound on the physical sources of a qubit**: `1 + |FLoc 1|`. -/
-noncomputable def physB (σ : Sched) : ℕ := 1 + Fintype.card (FLoc σ 1)
+noncomputable def physB (σ : EncoderSchedule) : ℕ := 1 + Fintype.card (FLoc σ 1)
 
 theorem card_srcPhys_le : ∀ (k : ℕ) (b : Bool) (β : Node k), nlev k β = 0 →
     #(srcPhys (σ := σ) k b β) ≤ physB σ
@@ -2712,7 +2712,7 @@ and there is an encoder schedule (one step, no `CNOT`). -/
 theorem instance_holds (K : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
     (∀ Ψ (l : FLoc σ K), (realZero (σ := σ) K Ψ).1 l ≠ 0 → l ∈ Ψ) ∧
     IsLocalStochastic (faultWeight fun _ : FLoc σ K => q) (fun _ => q) ∧
-    Nonempty Sched :=
+    Nonempty EncoderSchedule :=
   ⟨fun _ _ h => absurd rfl h, isLocalStochastic_faultWeight (fun _ => hq0) (fun _ => hq1),
     ⟨⟨0, fun _ _ _ => none⟩⟩⟩
 

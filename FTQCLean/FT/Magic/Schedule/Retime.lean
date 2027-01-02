@@ -17,10 +17,10 @@ flags of a location depend on the record of strictly earlier steps only.
 
 * `LateMagic.sortT`: a program sorted by the time steps (stably).
 * `LateMagic.skprod_sortT`: sorting a scheduled program changes no branch operator.
-* `LateMagic.Sched`: a schedule of a circuit with feed-forward.
-* `LateMagic.Sched.listing`, `LateMagic.retime`: the circuit with feed-forward listed along a
-  schedule, ranked by it (`QHam.Listing`). Its qubits, locations, flags and readout are those of
-  the circuit, so its ideal law is that of the circuit (`QHam.adaptLaw_relist`).
+* `LateMagic.FeedForwardSchedule`: a schedule of a circuit with feed-forward.
+* `LateMagic.FeedForwardSchedule.listing`, `LateMagic.retime`: the circuit with feed-forward listed
+  along a schedule, ranked by it (`QHam.Listing`). Its qubits, locations, flags and readout are
+  those of the circuit, so its ideal law is that of the circuit (`QHam.adaptLaw_relist`).
 -/
 
 open Matrix Finset
@@ -141,8 +141,8 @@ theorem firstOn_sortT {L Q : Type} [DecidableEq Q] {t : L → ℕ} {P : List (L 
 
 /-- **A schedule of a circuit with feed-forward**: a time step for every location; two
 locations on a common qubit are at different steps, in the order of the program; the flags of a
-location depend on the record of the strictly earlier steps only. -/
-structure Sched (A : FCircuit Out) where
+location depend on the record of the strictly earlier steps only. (Formerly `Sched`.) -/
+structure FeedForwardSchedule (A : FCircuit Out) where
   /-- The time step of every location. -/
   t : A.C.L → ℕ
   sched : IsSched A.C.prog t
@@ -151,7 +151,7 @@ structure Sched (A : FCircuit Out) where
 
 /-- **The listing of a circuit with feed-forward along a schedule**: the program sorted by the time
 steps, which are the ranks. -/
-abbrev Sched.listing {A : FCircuit Out} (T : Sched A) : Listing A where
+abbrev FeedForwardSchedule.listing {A : FCircuit Out} (T : FeedForwardSchedule A) : Listing A where
   prog := sortT T.t A.C.prog
   perm := sortT_perm T.t A.C.prog
   rk := T.t
@@ -161,9 +161,9 @@ abbrev Sched.listing {A : FCircuit Out} (T : Sched A) : Listing A where
 
 /-- **The circuit with feed-forward listed along a schedule**: the same qubits, locations, flags
 and readout; the program sorted by the time steps, which are the ranks. -/
-abbrev retime (A : FCircuit Out) (T : Sched A) : FCircuit Out := relist A T.listing
+abbrev retime (A : FCircuit Out) (T : FeedForwardSchedule A) : FCircuit Out := relist A T.listing
 
-theorem isSched_retime (A : FCircuit Out) (T : Sched A) :
+theorem isSched_retime (A : FCircuit Out) (T : FeedForwardSchedule A) :
     IsSched (retime A T).C.prog (retime A T).rk :=
   isSched_sortT T.sched
 

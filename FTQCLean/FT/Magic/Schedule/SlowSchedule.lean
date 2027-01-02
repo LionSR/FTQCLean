@@ -12,18 +12,18 @@ import FTQCLean.FT.Tower.Scheduling.DelayedMagic
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 15.3.2
 (pp. 289-291): a measurement outcome is available only some time after the measurement; the
 computer keeps doing error correction meanwhile, and only the gates that depend on the outcome
-wait. Here this is done for circuits listed along any schedule (`LateMagic.Sched`), gates and
-distillation factories in parallel included.
+wait. Here this is done for circuits listed along any schedule (`LateMagic.FeedForwardSchedule`),
+gates and distillation factories in parallel included.
 
-A schedule run `c` times slower (`LateMagic.Sched.scale`) leaves `c - 1` idle steps between two
-steps of the circuit. The levels of the scheduled tower `QHam.jlevelW` fill the idle steps with
-waits, which are simulated with error correction at every level. A step of the circuit is a window
-of `468 ^ n` steps of the level `n`; so the controller of the level `n` chooses the gates of a step
-from outcomes that are more than `468 ^ n (c - 1)` steps old.
+A schedule run `c` times slower (`LateMagic.FeedForwardSchedule.scale`) leaves `c - 1` idle steps
+between two steps of the circuit. The levels of the scheduled tower `QHam.jlevelW` fill the idle
+steps with waits, which are simulated with error correction at every level. A step of the circuit is
+a window of `468 ^ n` steps of the level `n`; so the controller of the level `n` chooses the gates
+of a step from outcomes that are more than `468 ^ n (c - 1)` steps old.
 
 ## Main definitions
 
-* `LateMagic.Sched.scale`: a schedule run `c` times slower.
+* `LateMagic.FeedForwardSchedule.scale`: a schedule run `c` times slower.
 * `QHam.physCirc M n`: the level `n` of the scheduled tower as a circuit with feed-forward
   (`MTower.FCircuit`) on physical outcomes, ranked by its time steps.
 
@@ -49,14 +49,15 @@ variable {Out : Type} {A : FCircuit Out}
 
 /-- **A schedule run `c` times slower**: the step `t` becomes the step `c t`, so that `c - 1` idle
 steps separate two consecutive steps of the schedule. -/
-def Sched.scale (T : Sched A) (c : ℕ) (hc : 0 < c) : Sched A where
+def FeedForwardSchedule.scale (T : FeedForwardSchedule A) (c : ℕ) (hc : 0 < c) :
+    FeedForwardSchedule A where
   t l := c * T.t l
   sched := T.sched.imp fun h hd => Nat.mul_lt_mul_of_pos_left (h hd) hc
   flags κ κ' s h := T.flags κ κ' s fun j hj => h j (Nat.mul_lt_mul_of_pos_left hj hc)
 
 /-- **The circuit along a schedule run `c` times slower has latency `c`**: the gates of a step read
 only outcomes of the steps at least `c` earlier. -/
-theorem Sched.scale_latent (T : Sched A) (c : ℕ) (hc : 0 < c) :
+theorem FeedForwardSchedule.scale_latent (T : FeedForwardSchedule A) (c : ℕ) (hc : 0 < c) :
     FLatent (retime A (T.scale c hc)) c := fun ρ ρ' s h =>
   T.flags ρ ρ' s fun j hj => h j (by
     change c * T.t j + c ≤ c * T.t s
@@ -241,7 +242,7 @@ namespace LateMagic
 open CSSTower HTower STower ATower MTower MInj QCoh QHam DistillTower
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out)
-  (M : MInj.MagicIn A Rm) (F : Fac) (Ts : Sched (DistillTower.compW A M F))
+  (M : MInj.MagicIn A Rm) (F : Fac) (Ts : FeedForwardSchedule (DistillTower.compW A M F))
 
 /-- **Physical latency along a slowed schedule** (Gottesman, Section 15.3.2): the composite of a
 consumer and its factories along any schedule run `c` times slower has, at the level `n` of the

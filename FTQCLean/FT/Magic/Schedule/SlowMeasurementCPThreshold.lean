@@ -17,8 +17,9 @@ measurement, with a threshold that does not depend on `d`. The file
 `FTQCLean.FT.Magic.Schedule.SlowMeasurementThreshold` proves this for circuits performed one
 location after the other, under local stochastic Pauli faults. Here:
 
-* the circuit is run along **any schedule** (`LateMagic.Sched`): gates on different qubits and the
-  distillation factories in parallel, every waiting step of an alive qubit being a noisy location;
+* the circuit is run along **any schedule** (`LateMagic.FeedForwardSchedule`): gates on different
+  qubits and the distillation factories in parallel, every waiting step of an alive qubit being a
+  noisy location;
 * the noise is **adversarial local stochastic with any quantum operations** at the faulty locations
   and an environment that the adversary keeps (`QHam.cpNoisyPrep` with the shared `AdvNoise`), the
   preparations of the raw magic states being locations as well (Section 13.4), or independent
@@ -80,18 +81,18 @@ variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm]
 /-- **The scheduled tower at half speed**: the composite of a consumer `A` of magic states and its
 factories, along the schedule `Ts` run at half speed, with the raw magic states on the leaves. -/
 noncomputable abbrev slowReg (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
-    (Ts : Sched (DistillTower.compW A M F)) :
+    (Ts : FeedForwardSchedule (DistillTower.compW A M F)) :
     SReg (LateMagic.compW A M F (Ts.scale 2 two_pos)) (Rm × F.Lv) :=
   compMagic A M F (Ts.scale 2 two_pos)
 
 /-- The magic register of the tower at half speed consists of the leaves of the factories. -/
 theorem isLeafReg_slowReg (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
-    (Ts : Sched (DistillTower.compW A M F)) :
+    (Ts : FeedForwardSchedule (DistillTower.compW A M F)) :
     IsLeafReg A M F (Λ := (Ts.scale 2 two_pos).listing) (slowReg A M F Ts) := ⟨rfl, rfl⟩
 
 /-- **Every level `n ≥ d` tolerates measurement outcomes `d` steps late.** -/
 theorem isSlowLevel_slowReg (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
-    (Ts : Sched (DistillTower.compW A M F)) {d n : ℕ} (h : d ≤ n) :
+    (Ts : FeedForwardSchedule (DistillTower.compW A M F)) {d n : ℕ} (h : d ≤ n) :
     IsSlowLevel (slowReg A M F Ts) n d :=
   ⟨isSched_jtimeW _ n, isFull_jtimeW _ n, fLatent_physCirc_two A M F Ts
     ((h.trans (Nat.lt_two_pow_self).le).trans (Nat.pow_le_pow_left (by norm_num) n))⟩
@@ -115,7 +116,7 @@ The threshold depends on neither the schedule nor the delay. -/
 theorem threshold_magic_cp : ∃ pT : ℝ, 0 < pT ∧
     ∀ {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
       (A : FCircuit Out) (M : MInj.MagicIn A Rm) {p : ℝ}, 0 ≤ p → p < pT → ∀ {δ : ℝ}, 0 < δ →
-      ∃ r : ℕ, ∀ (Ts : Sched (DistillTower.compW A M (Fac.depth r))) (d : ℕ),
+      ∃ r : ℕ, ∀ (Ts : FeedForwardSchedule (DistillTower.compW A M (Fac.depth r))) (d : ℕ),
         ∃ n₀ : ℕ, ∀ n ≥ n₀, IsSlowLevel (slowReg A M (Fac.depth r) Ts) n d ∧
           ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
             {I : Type} [Fintype I]
@@ -146,7 +147,7 @@ over-rotations, from every normalized state of the bath. -/
 theorem threshold_magic_unoise : ∃ qT : ℝ, 0 < qT ∧
     ∀ {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
       (A : FCircuit Out) (M : MInj.MagicIn A Rm) {q : ℝ}, 0 ≤ q → q < qT → ∀ {δ : ℝ}, 0 < δ →
-      ∃ r : ℕ, ∀ (Ts : Sched (DistillTower.compW A M (Fac.depth r))) (d : ℕ),
+      ∃ r : ℕ, ∀ (Ts : FeedForwardSchedule (DistillTower.compW A M (Fac.depth r))) (d : ℕ),
         ∃ n₀ : ℕ, ∀ n ≥ n₀, IsSlowLevel (slowReg A M (Fac.depth r) Ts) n d ∧
           ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
             (N : UNoise (SMagic.lvn (slowReg A M (Fac.depth r) Ts) n) H q) (h₀ : H), ‖h₀‖ = 1 →
@@ -177,7 +178,8 @@ environment. The threshold depends on neither the word nor the delay nor the sch
 theorem slow_word_threshold_cp : ∃ pT : ℝ, 0 < pT ∧
     ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {p : ℝ}, 0 ≤ p → p < pT →
       ∀ {δ : ℝ}, 0 < δ → ∃ r : ℕ,
-        ∀ (Ts : Sched (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r))) (d : ℕ),
+        ∀ (Ts : FeedForwardSchedule (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)))
+          (d : ℕ),
         ∃ n₀ : ℕ, ∀ n ≥ n₀,
           IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n d ∧
           ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
@@ -194,7 +196,8 @@ along any schedule**: `SlowMeas.threshold_magic_unoise` for words. -/
 theorem slow_word_threshold_unoise : ∃ qT : ℝ, 0 < qT ∧
     ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q : ℝ}, 0 ≤ q → q < qT →
       ∀ {δ : ℝ}, 0 < δ → ∃ r : ℕ,
-        ∀ (Ts : Sched (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r))) (d : ℕ),
+        ∀ (Ts : FeedForwardSchedule (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)))
+          (d : ℕ),
         ∃ n₀ : ℕ, ∀ n ≥ n₀,
           IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n d ∧
           ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
@@ -245,7 +248,8 @@ theorem slow_gateSet_threshold_cp : ∃ pT : ℝ, 0 < pT ∧
       ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (Σ g, μ g ↪ ι))
         {p : ℝ}, 0 ≤ p → p < pT → ∀ {δ : ℝ}, 0 < δ → ∃ gl : List (RGate ι),
         (gl.length : ℝ) ≤ FProg.polyBound K 4 c.length (δ / 2) ∧ ∃ r : ℕ,
-        ∀ (Ts : Sched (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r))) (d : ℕ),
+        ∀ (Ts : FeedForwardSchedule (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)))
+          (d : ℕ),
         ∃ n₀ : ℕ, ∀ n ≥ n₀,
           IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n d ∧
           ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]

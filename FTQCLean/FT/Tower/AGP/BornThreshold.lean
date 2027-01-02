@@ -14,9 +14,9 @@ two-bit model of CSS circuits with classical control. This file identifies them 
 rule, on every level of the tower:
 
 * the ideal outcome distribution of a circuit `C` is the Born rule of `C` without faults
-  (`AGP.ACircuit.noisyA_ideal_eq_bornLaw`);
+  (`AGP.ClassicalControlCircuit.noisyA_ideal_eq_bornLaw`);
 * the outcome distribution of a realization at the level `k` is the Born rule of the level `k`
-  with its Pauli faults (`AGP.ACircuit.noisyA_out_eq_bornLaw`);
+  with its Pauli faults (`AGP.ClassicalControlCircuit.noisyA_out_eq_bornLaw`);
 * so the threshold holds for the Born rule (`AGP.born_statDist_le_of_static`,
   `AGP.born_toleratesRate`).
 
@@ -73,19 +73,21 @@ theorem lawOf_comp (f : R → Out) (g : (α → Bool) → R) (x : Out) :
 
 end Law
 
-namespace ACircuit
+namespace ClassicalControlCircuit
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
 /-- **The Born rule of a circuit** with the Pauli faults `F`: the Born probabilities of the
 records with the readout `x`. -/
-noncomputable def bornLaw (C : ACircuit Out) [Fintype C.Q] (F : C.L → Fault) (x : Out) : ℝ :=
+noncomputable def bornLaw (C : ClassicalControlCircuit Out) [Fintype C.Q] (F : C.L → Fault) (x :
+    Out) : ℝ :=
   ∑ ρ with C.readout ρ = x, arecDist C.basis F ctlM C.prog ρ
 
 omit [Fintype Out] in
 /-- **The two-bit model of a circuit is its Born rule**, if every qubit is prepared before it is
 used. -/
-theorem lawOf_outcome_eq_bornLaw (C : ACircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅ C.prog)
+theorem lawOf_outcome_eq_bornLaw (C : ClassicalControlCircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅
+    C.prog)
     (F : C.L → Fault) : lawOf (C.outcome F) = C.bornLaw F := by
   funext x
   rw [bornLaw, show C.outcome F = fun ω => C.readout (C.fin F ω).r from rfl, lawOf_comp]
@@ -93,20 +95,23 @@ theorem lawOf_outcome_eq_bornLaw (C : ACircuit Out) [Fintype C.Q] (hP : PrepFirs
   rw [arecDist_eq_lawOf Prod.mk C.basis F C.prog C.nodup hP ρ]
   rfl
 
-theorem noisyA_ideal_eq_bornLaw (C : ACircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅ C.prog) :
+theorem noisyA_ideal_eq_bornLaw (C : ClassicalControlCircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅
+    C.prog) :
     (noisyA C).ideal = C.bornLaw 0 :=
   C.lawOf_outcome_eq_bornLaw hP 0
 
-theorem noisyA_out_eq_bornLaw (C : ACircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅ C.prog)
+theorem noisyA_out_eq_bornLaw (C : ClassicalControlCircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅
+    C.prog)
     {Φ : Finset C.L} (r : (noisyA C).Real Φ) : (noisyA C).out r = C.bornLaw r.val :=
   C.lawOf_outcome_eq_bornLaw hP r.val
 
-end ACircuit
+end ClassicalControlCircuit
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 
 /-- The qubits of every level of the tower are finite. -/
-@[reducible] def towerFintype (C : ACircuit Out) [Fintype C.Q] : ∀ k, Fintype (tower C k).Q
+@[reducible] def towerFintype (C : ClassicalControlCircuit Out) [Fintype C.Q] : ∀ k, Fintype (tower
+    C k).Q
   | 0 => inferInstanceAs (Fintype C.Q)
   | k + 1 =>
     letI := towerFintype C k
@@ -115,14 +120,15 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 omit [Fintype Out] [DecidableEq Out] in
 /-- **Every qubit of every level of the tower is prepared before it is used**, if every qubit of
 the circuit is. -/
-theorem prepFirstA_tower (C : ACircuit Out) (hP : PrepFirstA ∅ C.prog) :
+theorem prepFirstA_tower (C : ClassicalControlCircuit Out) (hP : PrepFirstA ∅ C.prog) :
     ∀ k, PrepFirstA ∅ (tower C k).prog
   | 0 => hP
   | k + 1 => prepFirstA_ft (prepFirstA_tower C hP k)
 
 /-- **The outcome distribution of a realization at the level `k` is a Born rule**: that of the
 level `k` of the tower with the Pauli faults of the realization. -/
-theorem noisyA_tower_out_eq_bornLaw (C : ACircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅ C.prog)
+theorem noisyA_tower_out_eq_bornLaw (C : ClassicalControlCircuit Out) [Fintype C.Q] (hP : PrepFirstA
+    ∅ C.prog)
     (k : ℕ) {Φ : Finset (tower C k).L} (r : (noisyA (tower C k)).Real Φ) :
     letI := towerFintype C k
     (noisyA (tower C k)).out r = (tower C k).bornLaw r.val :=
@@ -136,7 +142,8 @@ of rate at most `p ≤ 1 / 38923` on the level `k`, the outcome distribution is 
 `T (38923 p) ^ (2 ^ k) / 38923` of the Born rule of `C`. By
 `AGP.noisyA_tower_out_eq_bornLaw`, the outcome distribution is a mixture of Born rules of the
 level `k`. -/
-theorem born_statDist_le_of_static (C : ACircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅ C.prog)
+theorem born_statDist_le_of_static (C : ClassicalControlCircuit Out) [Fintype C.Q] (hP : PrepFirstA
+    ∅ C.prog)
     (hC : ∀ F, C.ctx F = C.ctx 0) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 38923) (k : ℕ)
     (ν : AdvNoise (noisyA (tower C k)) I) (hν : ∀ l, ν.rate l ≤ p) :
     statDist ν.out (C.bornLaw 0) ≤ Fintype.card C.L * ((38923 * p) ^ (2 ^ k) / 38923) := by
@@ -148,7 +155,8 @@ circuit): over a CSS circuit `C` with classical control in which every qubit is 
 it is used, for every rate `p < 1 / 38923` and every `ε > 0`, from some level on the outcome
 distribution under every adversarial local stochastic noise of rate at most `p` is within `ε` of
 the Born rule of `C`. -/
-theorem born_toleratesRate (C : ACircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅ C.prog) {p : ℝ}
+theorem born_toleratesRate (C : ClassicalControlCircuit Out) [Fintype C.Q] (hP : PrepFirstA ∅
+    C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p < 1 / 38923) {ε : ℝ} (hε : 0 < ε) :
     ∃ k₀ : ℕ, ∀ k, k₀ ≤ k → ∀ ν : AdvNoise (noisyA (tower C k)) I, (∀ l, ν.rate l ≤ p) →
       statDist ν.out (C.bornLaw 0) ≤ ε := by

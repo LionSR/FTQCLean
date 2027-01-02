@@ -587,7 +587,7 @@ schedule `Ts`, removing the existential threshold of `SlowMeas.threshold_magic_c
 theorem threshold_magic_cp_exact {Out Rm : Type} [Fintype Out] [DecidableEq Out]
     [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MInj.MagicIn A Rm) {p : ℝ}
     (hp : 0 ≤ p) (hpT : p ≤ pCPPrepExact) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ r : ℕ, ∀ (Ts : Sched (DistillTower.compW A M (Fac.depth r))) (d : ℕ),
+    ∃ r : ℕ, ∀ (Ts : FeedForwardSchedule (DistillTower.compW A M (Fac.depth r))) (d : ℕ),
       ∃ n₀ : ℕ, ∀ n ≥ n₀, IsSlowLevel (slowReg A M (Fac.depth r) Ts) n d ∧
         ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
           {I : Type} [Fintype I]
@@ -613,7 +613,7 @@ noise, along any schedule** (`0 ≤ q ≤ QHam.qUnivExact`, independent of delay
 theorem threshold_magic_unoise_exact {Out Rm : Type} [Fintype Out] [DecidableEq Out]
     [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MInj.MagicIn A Rm) {q : ℝ}
     (hq : 0 ≤ q) (hqT : q ≤ qUnivExact) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ r : ℕ, ∀ (Ts : Sched (DistillTower.compW A M (Fac.depth r))) (d : ℕ),
+    ∃ r : ℕ, ∀ (Ts : FeedForwardSchedule (DistillTower.compW A M (Fac.depth r))) (d : ℕ),
       ∃ n₀ : ℕ, ∀ n ≥ n₀, IsSlowLevel (slowReg A M (Fac.depth r) Ts) n d ∧
         ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
           (N : UNoise (SMagic.lvn (slowReg A M (Fac.depth r) Ts) n) H q) (h₀ : H), ‖h₀‖ = 1 →
@@ -636,7 +636,8 @@ explicit `0 ≤ p ≤ QHam.pCPPrepExact`. -/
 theorem slow_word_threshold_cp_exact {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι))
     {p : ℝ} (hp : 0 ≤ p) (hlt : p ≤ pCPPrepExact) {δ : ℝ} (hδ : 0 < δ) :
     ∃ r : ℕ,
-      ∀ (Ts : Sched (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r))) (d : ℕ),
+      ∀ (Ts : FeedForwardSchedule (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)))
+        (d : ℕ),
       ∃ n₀ : ℕ, ∀ n ≥ n₀,
         IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n d ∧
         ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
@@ -651,7 +652,8 @@ theorem slow_word_threshold_cp_exact {ι : Type} [Fintype ι] [DecidableEq ι] (
 theorem slow_word_threshold_unoise_exact {ι : Type} [Fintype ι] [DecidableEq ι]
     (gl : List (RGate ι)) {q : ℝ} (hq : 0 ≤ q) (hlt : q ≤ qUnivExact) {δ : ℝ} (hδ : 0 < δ) :
     ∃ r : ℕ,
-      ∀ (Ts : Sched (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r))) (d : ℕ),
+      ∀ (Ts : FeedForwardSchedule (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)))
+        (d : ℕ),
       ∃ n₀ : ℕ, ∀ n ≥ n₀,
         IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n d ∧
         ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
@@ -690,7 +692,8 @@ theorem slow_gateSet_threshold_cp_exact [Finite G] [∀ g, Nonempty (μ g)]
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (Σ g, μ g ↪ ι))
       {p : ℝ}, 0 ≤ p → p ≤ pCPPrepExact → ∀ {δ : ℝ}, 0 < δ → ∃ gl : List (RGate ι),
       (gl.length : ℝ) ≤ FProg.polyBound K 4 c.length (δ / 2) ∧ ∃ r : ℕ,
-      ∀ (Ts : Sched (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r))) (d : ℕ),
+      ∀ (Ts : FeedForwardSchedule (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)))
+        (d : ℕ),
       ∃ n₀ : ℕ, ∀ n ≥ n₀,
         IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n d ∧
         ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]

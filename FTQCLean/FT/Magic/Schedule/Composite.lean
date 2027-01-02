@@ -11,9 +11,9 @@ import FTQCLean.FT.Hamiltonian.MagicTower.DistLift
 
 The composite circuit `DistillTower.compW A M F` lists the input waits of all raw magic states,
 then all factories, then the consumer. Here the same locations are listed along a schedule `Ts`
-(`LateMagic.Sched`), so that a factory may run just before its output is consumed and a raw
-magic state enters the computer just before its factory (Gottesman, Section 13.3, Theorem 15.5,
-p. 309). Qubits, locations, flags and readout are unchanged.
+(`LateMagic.FeedForwardSchedule`), so that a factory may run just before its output is consumed and
+a raw magic state enters the computer just before its factory (Gottesman, Section 13.3, Theorem
+15.5, p. 309). Qubits, locations, flags and readout are unchanged.
 
 * `LateMagic.compW`: the composite along a schedule.
 * `LateMagic.compMagic`: its magic register, the leaves with their input waits; no rank is
@@ -27,7 +27,7 @@ namespace LateMagic
 open CSSTower HTower STower ATower MTower MInj QCoh QHam DistillTower
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out)
-  (M : MInj.MagicIn A Rm) (F : Fac) (Ts : Sched (DistillTower.compW A M F))
+  (M : MInj.MagicIn A Rm) (F : Fac) (Ts : FeedForwardSchedule (DistillTower.compW A M F))
 
 /-- **The composite with its input waits, along the schedule `Ts`.** -/
 noncomputable abbrev compW : FCircuit Out := retime (DistillTower.compW A M F) Ts

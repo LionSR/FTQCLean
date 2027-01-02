@@ -22,8 +22,9 @@ open Finset Real
 
 variable {G : Type*} [Fintype G] [DecidableEq G] {k t : ℕ}
 
-/-- Layer t is terminal. Lower ranks can be empty, including all of them. -/
-structure Schedule (G : Type*) [Fintype G] [DecidableEq G] (k t : ℕ) where
+/-- Layer t is terminal. Lower ranks can be empty, including all of them.
+(Formerly `Schedule`.) -/
+structure LayeredSchedule (G : Type*) [Fintype G] [DecidableEq G] (k t : ℕ) where
   layer : G → ℕ
   successors : G → Finset G
   bound : ∀ i, layer i ≤ t
@@ -31,9 +32,9 @@ structure Schedule (G : Type*) [Fintype G] [DecidableEq G] (k t : ℕ) where
   out_degree : ∀ i, (successors i).card ≤ k
   in_degree : ∀ j, (univ.filter fun i ↦ j ∈ successors i).card ≤ k
 
-namespace Schedule
+namespace LayeredSchedule
 
-variable (S : Schedule G k t) {R : Type*}
+variable (S : LayeredSchedule G k t) {R : Type*}
 
 /-- Gates at level j. -/
 def level (j : ℕ) : Finset G := univ.filter fun i ↦ S.layer i = j
@@ -103,7 +104,7 @@ def HasResets (p q : ℝ) (h : (G → Option R) → E) : Prop :=
   ∀ j < t, Resolved p q S.successors (S.active j) (S.active (j + 1))
     (S.level (j + 1)) (S.vacuum h)
 
-end Schedule
+end LayeredSchedule
 
 /-- The two coefficients in the positive exponential moment. -/
 noncomputable def rise (p : ℝ) (k : ℕ) : ℝ := p ^ k / k / 2 ^ k
@@ -116,9 +117,9 @@ theorem rise_pos {p : ℝ} (hp : 0 < p) (hk : 0 < k) : 0 < rise p k := by
 theorem loss_nonneg {p : ℝ} (hp : 0 < p) (hk : 0 < k) : 0 ≤ loss p k :=
   add_nonneg (log_nonneg (by norm_num)) (mul_nonneg (by positivity) (rise_pos hp hk).le)
 
-namespace Schedule
+namespace LayeredSchedule
 
-variable (S : Schedule G k t) {R E : Type*} [Fintype R]
+variable (S : LayeredSchedule G k t) {R E : Type*} [Fintype R]
 variable [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The positive moment for arbitrary consecutive layers of the schedule. -/
@@ -140,7 +141,7 @@ theorem positive {p q : ℝ} (hp : 0 < p) (h1 : p ≤ 1) (hk : 0 < k)
     (fun x v _ ↦ hi x v) (fun _ ↦ filter_subset _ _)
     (from_resets hp.le h1 hk ho hi (hr j hj))
 
-end Schedule
+end LayeredSchedule
 
 namespace Interior
 
@@ -156,7 +157,7 @@ theorem exponent_pos {p Λ : ℝ} (hp : 0 < p) (hk : 0 < k) (hΛ : 0 ≤ Λ) :
     0 < exponent p k Λ t :=
   gain_pos (rise_pos hp hk) (loss_nonneg hp hk) hΛ t
 
-variable (S : Schedule G k t) (K : Interior G A R)
+variable (S : LayeredSchedule G k t) (K : Interior G A R)
 variable (F : MultilinearMap (RingHom.id ℂ) (fun _ : G ↦ A) E)
 variable (q b : Scalar G A)
 

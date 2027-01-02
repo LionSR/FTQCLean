@@ -96,12 +96,12 @@ section Noise
 variable {Out : Type}
 
 /-- The time-ordered product of the operators of the locations, later ones to the left. -/
-noncomputable def evol (D : MCircuit Out) (A : Type*) [Ring A] [Algebra ℂ A] :
+noncomputable def evol (D : MeasFreeCircuit Out) (A : Type*) [Ring A] [Algebra ℂ A] :
     MultilinearMap (RingHom.id ℂ) (fun _ : D.L => A) A :=
   (MultilinearMap.mkPiAlgebraFin ℂ _ A).domDomCongr
     (Fin.revPerm.trans (List.Nodup.getEquivOfForallMemList _ D.nodup D.complete))
 
-theorem evol_apply (D : MCircuit Out) {A : Type*} [Ring A] [Algebra ℂ A] (y : D.L → A) :
+theorem evol_apply (D : MeasFreeCircuit Out) {A : Type*} [Ring A] [Algebra ℂ A] (y : D.L → A) :
     evol D A y = (D.prog.map fun x => y x.1).reverse.prod := by
   rw [evol, MultilinearMap.domDomCongr_apply, MultilinearMap.mkPiAlgebraFin_apply]
   congr 1
@@ -110,7 +110,7 @@ theorem evol_apply (D : MCircuit Out) {A : Type*} [Ring A] [Algebra ℂ A] (y : 
   rw [List.ofFn_getElem_eq_map, List.map_map]
   rfl
 
-theorem norm_evol_le (D : MCircuit Out) {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+theorem norm_evol_le (D : MeasFreeCircuit Out) {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
     [NormOneClass A] (y : D.L → A) : ‖evol D A y‖ ≤ ∏ l, ‖y l‖ := by
   rw [evol, MultilinearMap.domDomCongr_apply, MultilinearMap.mkPiAlgebraFin_apply]
   refine (List.norm_prod_le _).trans (le_of_eq ?_)
@@ -124,7 +124,7 @@ variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]
 bath. Its ideal part `G l` performs the ideal location, with any action on the bath, and the rest
 changes only the bits of the location and the bath, with norm at most `q`. The bath is one normed
 space for all locations, so the faults can be correlated in space and time. -/
-structure MNoise (D : MCircuit Out) [Fintype D.K] (H : Type*) [NormedAddCommGroup H]
+structure MNoise (D : MeasFreeCircuit Out) [Fintype D.K] (H : Type*) [NormedAddCommGroup H]
     [NormedSpace ℂ H] (q : ℝ) where
   /-- The operators of the locations on computer and bath. -/
   V : D.L → Op (St D.Q D.K) H
@@ -135,7 +135,7 @@ structure MNoise (D : MCircuit Out) [Fintype D.K] (H : Type*) [NormedAddCommGrou
   local_fault : ∀ x ∈ D.prog, SuppBy (fun s s' => ∃ v, s' = x.2.apply (some v) s) (V x.1 - G x.1)
   norm_sub_le : ∀ l, ‖V l - G l‖ ≤ q
 
-variable {D : MCircuit Out} [Fintype D.K] {q : ℝ}
+variable {D : MeasFreeCircuit Out} [Fintype D.K] {q : ℝ}
 
 /-- The evolution of computer and bath. -/
 noncomputable def MNoise.evolution (N : MNoise D H q) : Op (St D.Q D.K) H := evol D _ N.V
@@ -164,7 +164,7 @@ theorem MNoise.suppBy_pathOp (N : MNoise D H q) (Φ : Finset D.L) :
     exact N.ideal x hx
 
 /-- The probability that the readout of the final state `ψ` is not `o`. -/
-noncomputable def wrongProb [DecidableEq Out] (D : MCircuit Out) [Fintype D.K] (o : Out)
+noncomputable def wrongProb [DecidableEq Out] (D : MeasFreeCircuit Out) [Fintype D.K] (o : Out)
     (ψ : StateSp (St D.Q D.K) H) : ℝ := ∑ s with D.readout s.r ≠ o, ‖ψ s‖ ^ 2
 
 end Noise
@@ -173,7 +173,7 @@ end Noise
 
 section Levels
 
-variable {Out : Type} (C : MCircuit Out)
+variable {Out : Type} (C : MeasFreeCircuit Out)
 
 /-- The fault path of `C` for a fault path of the level `m`, with the bad sets of Procedure 14.1. -/
 def cbad : (m : ℕ) → Finset (tower C m).L → Finset C.L

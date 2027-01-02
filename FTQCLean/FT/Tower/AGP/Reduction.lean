@@ -9,9 +9,9 @@ import FTQCLean.FT.Tower.AGP.Simulation
 /-!
 # Level reduction for the circuits of Aliferis, Gottesman and Preskill
 
-* `AGP.ACircuit`: a CSS circuit with classical control: the wires may be relabelled and corrected
-  as functions of the record, if these choices do not depend on the random outcomes.
-* `AGP.ACircuit.ft`: its simulation by the gadgets of the paper.
+* `AGP.ClassicalControlCircuit`: a CSS circuit with classical control: the wires may be relabelled
+  and corrected as functions of the record, if these choices do not depend on the random outcomes.
+* `AGP.ClassicalControlCircuit.ft`: its simulation by the gadgets of the paper.
 * `AGP.noisyA`: the circuit with Pauli faults, in the interface of the threshold theorem.
 * `AGP.noisyCtx`: the same circuit, where a fault path records the faulty locations with their
   contexts, that is, with the last locations on their inputs. The malignant sets of a location
@@ -29,8 +29,8 @@ namespace AGP
 open CSSTower
 
 /-- **A CSS circuit with classical control** and outcomes in `Out`. A label which is the label of
-no location is harmless. -/
-structure ACircuit (Out : Type) where
+no location is harmless. (Formerly `ACircuit`.) -/
+structure ClassicalControlCircuit (Out : Type) where
   /-- The qubits. -/
   Q : Type
   /-- The labels of the locations. -/
@@ -49,7 +49,8 @@ structure ACircuit (Out : Type) where
   /-- The classical control does not depend on the random outcomes. -/
   rigid : ∀ (F : L → Fault) (ω ω' : L → Bool), Agree Prod.mk basis F ω ω' prog St.init St.init
 
-attribute [instance] ACircuit.decEqQ ACircuit.fintypeL ACircuit.decEqL
+attribute [instance] ClassicalControlCircuit.decEqQ ClassicalControlCircuit.fintypeL
+  ClassicalControlCircuit.decEqL
 
 section Init
 
@@ -159,29 +160,31 @@ end Tape
 
 /-! ### The circuits -/
 
-namespace ACircuit
+namespace ClassicalControlCircuit
 
 variable {Out : Type}
 
 /-- The run of a circuit. -/
-def fin (C : ACircuit Out) (F : C.L → Fault) (ω : C.L → Bool) : St C.Q C.L (C.L × Bool) :=
+def fin (C : ClassicalControlCircuit Out) (F : C.L → Fault) (ω : C.L → Bool) : St C.Q C.L (C.L ×
+    Bool) :=
   brun C.basis F ω C.prog St.init
 
 /-- The outcome of a run. -/
-def outcome (C : ACircuit Out) (F : C.L → Fault) (ω : C.L → Bool) : Out :=
+def outcome (C : ClassicalControlCircuit Out) (F : C.L → Fault) (ω : C.L → Bool) : Out :=
   C.readout (C.fin F ω).r
 
 /-- **The context of a location**: the last locations on its inputs. -/
-def ctx (C : ACircuit Out) (F : C.L → Fault) (l : C.L) : Cx C.L :=
+def ctx (C : ClassicalControlCircuit Out) (F : C.L → Fault) (l : C.L) : Cx C.L :=
   (C.fin F 0).ctx l
 
 /-- Is the location a preparation? -/
-def pr (C : ACircuit Out) (l : C.L) : Bool :=
+def pr (C : ClassicalControlCircuit Out) (l : C.L) : Bool :=
   C.prog.any fun t => match t with
     | .loc l' op => decide (l' = l) && isPrep op
     | _ => false
 
-theorem pr_eq (C : ACircuit Out) : ∀ l op, .loc l op ∈ C.prog → C.pr l = isPrep op := by
+theorem pr_eq (C : ClassicalControlCircuit Out) : ∀ l op, .loc l op ∈ C.prog → C.pr l = isPrep op :=
+    by
   have key : ∀ P : List (AStep C.Q C.L), (labels P).Nodup → ∀ l op, .loc l op ∈ P →
       ∀ op', .loc l op' ∈ P → op' = op := by
     intro P
@@ -213,7 +216,7 @@ theorem pr_eq (C : ACircuit Out) : ∀ l op, .loc l op ∈ C.prog → C.pr l = i
 
 /-- **The fault-tolerant simulation of a circuit** by the gadgets of Aliferis, Gottesman and
 Preskill, with three attempts for every ancilla. -/
-def ft (C : ACircuit Out) : ACircuit Out where
+def ft (C : ClassicalControlCircuit Out) : ClassicalControlCircuit Out where
   Q := FQ C.Q C.L
   L := FL C.L
   prog := AGP.ft C.prog
@@ -222,14 +225,14 @@ def ft (C : ACircuit Out) : ACircuit Out where
   readout r := C.readout (drec r)
   rigid F ω ω' := rigid_ft C.nodup C.basis C.rigid C.pr_eq F ω ω'
 
-end ACircuit
+end ClassicalControlCircuit
 
 theorem card_FL {L : Type} [Fintype L] : Fintype.card (FL L) = 918 * Fintype.card L := by
   have : Fintype.card AL = 57 := by decide +kernel
   simp only [Fintype.card_sum, Fintype.card_prod, this, Fintype.card_bool, Fintype.card_fin]
   ring
 
-theorem card_ft {Out : Type} (C : ACircuit Out) :
+theorem card_ft {Out : Type} (C : ClassicalControlCircuit Out) :
     Fintype.card C.ft.L = 918 * Fintype.card C.L :=
   card_FL
 
@@ -242,11 +245,11 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 /-- **The noisy circuit**: a realization confined to the fault path `Φ` is a Pauli fault at
 every location of `Φ`; its outcome distribution is the law of the outcome under the uniform
 tape. -/
-noncomputable def noisyA (C : ACircuit Out) : NoisyCircuit C.L Out :=
+noncomputable def noisyA (C : ClassicalControlCircuit Out) : NoisyCircuit C.L Out :=
   .ofFaults (fun F => lawOf (C.outcome F)) fun _ => isProbDist_lawOf _
 
 /-- **The noisy circuit whose fault paths record the contexts** of the faulty locations. -/
-noncomputable def noisyCtx (C : ACircuit Out) : NoisyCircuit (C.L × Cx C.L) Out where
+noncomputable def noisyCtx (C : ClassicalControlCircuit Out) : NoisyCircuit (C.L × Cx C.L) Out where
   Real Φ := {F : C.L → Fault // ∀ l, F l ≠ 0 → (l, C.ctx F l) ∈ Φ}
   out F := lawOf (C.outcome F.val)
   ideal := lawOf (C.outcome 0)
@@ -260,7 +263,8 @@ noncomputable def noisyCtx (C : ACircuit Out) : NoisyCircuit (C.L × Cx C.L) Out
 omit [Fintype Out] in
 /-- **The simulation of a faulty run**: the faults `F` of the simulation have the effect of the
 faults `G`, and every location with a fault has a malignant set of faulty locations. -/
-theorem ACircuit.exists_faults (C : ACircuit Out) (F : C.ft.L → Fault) :
+theorem ClassicalControlCircuit.exists_faults (C : ClassicalControlCircuit Out) (F : C.ft.L → Fault)
+    :
     ∃ G : C.L → Fault, lawOf (C.outcome G) = lawOf (C.ft.outcome F) ∧
       ∃ W : C.L → Finset (C.ft.L × Cx C.ft.L), (∀ l, G l ≠ 0 →
         W l ∈ mal (C.pr l) (C.basis l) l (C.ctx G l) ∧
@@ -284,7 +288,7 @@ variable {I : Type*} [Fintype I]
 /-- **Level reduction** (Aliferis, Gottesman, Preskill, Lemma 5): if `f` bounds the enumerators of
 the malignant sets, noise of rate `q` on the simulation is noise of rate `f` on the simulated
 circuit. -/
-theorem levelReduces (C : ACircuit Out) {q f : ℝ}
+theorem levelReduces (C : ClassicalControlCircuit Out) {q f : ℝ}
     (hf : ∀ l c, ∑ S ∈ mal (C.pr l) (C.basis l) l c, q ^ #S ≤ f) :
     LevelReduces I (noisyCtx C.ft) (noisyCtx C) q f := by
   classical
@@ -327,7 +331,8 @@ theorem levelReduces (C : ACircuit Out) {q f : ℝ}
     exact congrArg (fun g => ν.w i * g x) (hG i)
 
 /-- Noise on a circuit as noise which records the contexts. -/
-theorem exists_ctx_noise (C : ACircuit Out) (ν : AdvNoise (noisyA C) I) {q : ℝ} (h0 : 0 ≤ q)
+theorem exists_ctx_noise (C : ClassicalControlCircuit Out) (ν : AdvNoise (noisyA C) I) {q : ℝ} (h0 :
+    0 ≤ q)
     (hν : ∀ l, ν.rate l ≤ q) :
     ∃ ν' : AdvNoise (noisyCtx C) I, ν'.out = ν.out ∧ ∀ L, ν'.rate L ≤ q := by
   classical
@@ -359,7 +364,7 @@ theorem exists_ctx_noise (C : ACircuit Out) (ν : AdvNoise (noisyA C) I) {q : �
 
 /-- **If the contexts do not depend on the faults**, for example without classical control, noise
 which records the contexts is noise on the circuit. -/
-theorem exists_noise_of_ctx (C : ACircuit Out) (hC : ∀ F, C.ctx F = C.ctx 0)
+theorem exists_noise_of_ctx (C : ClassicalControlCircuit Out) (hC : ∀ F, C.ctx F = C.ctx 0)
     (ν : AdvNoise (noisyCtx C) I) {q : ℝ} (hν : ∀ L, ν.rate L ≤ q) :
     ∃ ν' : AdvNoise (noisyA C) I, ν'.out = ν.out ∧ ∀ l, ν'.rate l ≤ q := by
   classical

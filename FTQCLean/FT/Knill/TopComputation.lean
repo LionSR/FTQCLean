@@ -110,16 +110,16 @@ abbrev TP (n T k : ℕ) : Type := (TRc T k × Pos n) ⊕ (Fin T × Pos n)
 
 /-- **The locations of the whole scheme**: those of the factories, and the physical locations of
 the computation. -/
-abbrev TL (σ : Sched) (n T k : ℕ) : Type := (FI T k × FLoc σ n) ⊕ TP n T k
+abbrev TL (σ : EncoderSchedule) (n T k : ℕ) : Type := (FI T k × FLoc σ n) ⊕ TP n T k
 
-instance instFintypeTL (σ : Sched) (n T k : ℕ) : Fintype (TL σ n T k) :=
+instance instFintypeTL (σ : EncoderSchedule) (n T k : ℕ) : Fintype (TL σ n T k) :=
   inferInstanceAs (Fintype ((FI T k × FLoc σ n) ⊕ TP n T k))
 
-instance instDecidableEqTL (σ : Sched) (n T k : ℕ) : DecidableEq (TL σ n T k) :=
+instance instDecidableEqTL (σ : EncoderSchedule) (n T k : ℕ) : DecidableEq (TL σ n T k) :=
   @instDecidableEqSum _ _ (inferInstanceAs (DecidableEq (FI T k × FLoc σ n)))
     (inferInstanceAs (DecidableEq (TP n T k)))
 
-variable {σ : Sched} {n T k : ℕ}
+variable {σ : EncoderSchedule} {n T k : ℕ}
 
 /-- The locations of a factory, inside the scheme. -/
 def tin (i : FI T k) : FLoc σ n ↪ TL σ n T k :=
@@ -322,7 +322,7 @@ end Cover
 
 /-- **The gadgets of level `j` of the scheme**: the records of the computation (of level `n`) and
 the gadgets of level `j` of the factories. -/
-def TG (σ : Sched) (n T k : ℕ) (j : ℕ) : Type :=
+def TG (σ : EncoderSchedule) (n T k : ℕ) (j : ℕ) : Type :=
   ({_u : Unit // n = j} × TRc T k) ⊕ (FI T k × RIn σ j n)
 
 instance instFintypeTG (j : ℕ) : Fintype (TG σ n T k j) :=
@@ -913,7 +913,7 @@ def csEquiv (M : Type) (n : ℕ) :
 
 /-- **The number of physical sources of a qubit**: `physB = 104 (e + 1) + 157` (the locations of a
 factory of level `1`, plus one). -/
-theorem physB_eq (σ : Sched) : physB σ = 104 * (σ.e + 1) + 157 := by
+theorem physB_eq (σ : EncoderSchedule) : physB σ = 104 * (σ.e + 1) + 157 := by
   have hF : Fintype.card (FLoc σ 1) = Fintype.card ((TRec σ 0 × FLoc σ 0) ⊕ PL σ 0) :=
     Fintype.card_congr (Equiv.refl _)
   have h0 : Fintype.card (FLoc σ 0) = 2 := Fintype.card_bool
@@ -936,7 +936,7 @@ theorem physB_eq (σ : Sched) : physB σ = 104 * (σ.e + 1) + 157 := by
 `KnillConcat.Top.prob_fail_odd_le` holds for every rate `q ≤ 10 ^ (-42)`. The constant is
 crude: it comes from the uniform counts of the layout (`c = 912` local gadgets and
 `d = 138624` Bell pairs per node, `2816` physical locations per qubit). -/
-theorem threshold_e2 (σ : Sched) (he : σ.e = 2) {q : ℝ} (hq : q ≤ 1 / 10 ^ 42) :
+theorem threshold_e2 (σ : EncoderSchedule) (he : σ.e = 2) {q : ℝ} (hq : q ≤ 1 / 10 ^ 42) :
     kκ (6 * recB σ : ℕ) (6 * recB σ ^ 2 : ℕ) *
       ((4 + (6 * recB σ ^ 2 : ℕ)) * ((6 * physB σ + 2) * q)) ≤ 1 := by
   rw [physB_eq, recB, he]
@@ -948,13 +948,13 @@ end Constants
 /-! ### A satisfiable instance -/
 
 /-- The fault-free realization of the scheme. -/
-def realZero (σ : Sched) (n T k : ℕ) (_ : Finset (TL σ n T k)) :
+def realZero (σ : EncoderSchedule) (n T k : ℕ) (_ : Finset (TL σ n T k)) :
     (TL σ n T k → V) × (FI T k → Adv σ n) :=
   (0, fun _ => advZero (σ := σ) n)
 
 /-- **The hypotheses are satisfiable**: the fault-free realization places its faults at faulty
 locations, independent noise of rate `q ≤ 1` is local stochastic, and there are schedules. -/
-theorem instance_holds (σ : Sched) (n T k : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
+theorem instance_holds (σ : EncoderSchedule) (n T k : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
     (∀ Ψ (l : TL σ n T k), (realZero σ n T k Ψ).1 l ≠ 0 → l ∈ Ψ) ∧
     IsLocalStochastic (faultWeight fun _ : TL σ n T k => q) (fun _ => q) ∧
     Nonempty (Sch T k) :=

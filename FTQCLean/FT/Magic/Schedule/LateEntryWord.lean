@@ -101,7 +101,7 @@ by the factories `F`, listed along the schedule `Ts`, under the coherent noise `
 the Born law of the final state of computer and bath, read out by the decoded logical record. -/
 noncomputable def injLaw {Out Rm : Type} [DecidableEq Out] [Fintype Rm] [DecidableEq Rm] {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] (A : FCircuit Out) (M : MInj.MagicIn A Rm)
-    (F : Fac) (Ts : Sched (DistillTower.compW A M F)) (n : ℕ) {q : ℝ}
+    (F : Fac) (Ts : FeedForwardSchedule (DistillTower.compW A M F)) (n : ℕ) {q : ℝ}
     (N : FFNoise (SMagic.lvn (compMagic A M F Ts) n) H q) (h₀ : H) : Out → ℝ :=
   outDistQ (fun p => (compW A M F Ts).C.readout ((SMagic.lvn (compMagic A M F Ts) n).dec
       (regRec (SMagic.lvn (compMagic A M F Ts) n).B.prog p.1)))

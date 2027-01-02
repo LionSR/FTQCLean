@@ -74,7 +74,7 @@ namespace Top
 
 open Nested
 
-variable {σ : Sched} {n T k : ℕ}
+variable {σ : EncoderSchedule} {n T k : ℕ}
   {real : Finset (TL σ n T k) → (TL σ n T k → V) × (FI T k → Adv σ n)}
 
 /-- **The counts of the layout of the scheme with singleton halves**: at most `6 recB` local
@@ -98,7 +98,7 @@ end Top
 
 namespace Nested
 
-variable {σ : Sched}
+variable {σ : EncoderSchedule}
 
 /-- The records that may damage a sub-block, sent to their kind and the coordinates that are not
 the sub-block (all coordinates for an encoder record). -/
@@ -128,7 +128,7 @@ theorem card_compat_le {M : Type} [Fintype M] {n : ℕ} (j : M) :
 
 /-- The number of records of a factory of level `≥ 2` that may damage a sub-block:
 `24 (e + 1) + 14` (`86` for `e = 2`). -/
-def compB (σ : Sched) : ℕ := 24 * (σ.e + 1) + 14
+def compB (σ : EncoderSchedule) : ℕ := 24 * (σ.e + 1) + 14
 
 /-- **The local sources of a node above the qubits**: at most `24 (e + 1) + 14` records (the
 own records of one factory that may damage the node; above the qubits the factories have three
@@ -172,7 +172,7 @@ namespace Top
 
 open Nested
 
-variable {σ : Sched} {n T k : ℕ}
+variable {σ : EncoderSchedule} {n T k : ℕ}
   {real : Finset (TL σ n T k) → (TL σ n T k → V) × (FI T k → Adv σ n)}
 
 theorem card_tloc_le' (P : Sch T k) (r : TRc T k) (β : Node n) (hβ : nlev n β ≠ 0) :
@@ -226,7 +226,7 @@ namespace Top
 
 open Nested
 
-variable {σ : Sched} {n T k : ℕ}
+variable {σ : EncoderSchedule} {n T k : ℕ}
   {real : Finset (TL σ n T k) → (TL σ n T k → V) × (FI T k → Adv σ n)}
 
 section Threshold
@@ -302,7 +302,7 @@ theorem knill_scheme_threshold_of_counts {c d : ℕ} {r : ℝ} (K : ℕ) (hn : n
 /-- **The counts of the scheme for three-step encoders**: `6 recB = 912`,
 `6 recB ^ 2 = 138624`, `6 physB + 2 = 2816` (the library's), and `5 (24 (e + 1) + 14) = 430`,
 `5 recB ^ 2 = 115520`, `5 physB + 2 = 2347` (counted per node). -/
-theorem counts_e2 (σ : Sched) (he : σ.e = 2) :
+theorem counts_e2 (σ : EncoderSchedule) (he : σ.e = 2) :
     6 * recB σ = 912 ∧ 6 * recB σ ^ 2 = 138624 ∧ 6 * physB σ + 2 = 2816 ∧
       5 * compB σ = 430 ∧ 5 * recB σ ^ 2 = 115520 ∧ 5 * physB σ + 2 = 2347 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -441,7 +441,7 @@ end Scheme
 /-- **The hypotheses of `KnillConcat.Top.knill_scheme_threshold_counted` are satisfiable**: the
 fault-free realization places its faults at faulty locations, and independent noise at the rate
 `10 ^ (-13)` is local stochastic. -/
-theorem counted_instance (σ : Sched) (n T k : ℕ) :
+theorem counted_instance (σ : EncoderSchedule) (n T k : ℕ) :
     (∀ Ψ (l : TL σ n T k), (realZero σ n T k Ψ).1 l ≠ 0 → l ∈ Ψ) ∧
     IsLocalStochastic (faultWeight fun _ : TL σ n T k => (1 / 10 ^ 13 : ℝ))
       (fun _ => (1 / 10 ^ 13 : ℝ)) := by
