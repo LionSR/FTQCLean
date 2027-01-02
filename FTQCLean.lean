@@ -92,7 +92,6 @@ import FTQCLean.Binary.WeightFloor.ThirdLayer
 import FTQCLean.Cert.BitCheck
 import FTQCLean.Cert.BitPrimitives
 import FTQCLean.Cert.Checker
-import FTQCLean.Cert.Chunks
 import FTQCLean.Cert.FastDecide
 import FTQCLean.Cert.PackedCircuit
 import FTQCLean.Cert.ParitySearch
@@ -5648,7 +5647,6 @@ import FTQCLean.FT.Tower.Certificates.FaultSets
 import FTQCLean.FT.Tower.Certificates.Reflect.Cert
 import FTQCLean.FT.Tower.Certificates.Reflect.Iso
 import FTQCLean.FT.Tower.Certificates.Reflect.Num
-import FTQCLean.FT.Tower.Certificates.Reflect.Skip
 import FTQCLean.FT.Tower.Certificates.Reflect.Tableau
 import FTQCLean.FT.Tower.Certificates.SigCheck
 import FTQCLean.FT.Tower.Certificates.SigSweep
