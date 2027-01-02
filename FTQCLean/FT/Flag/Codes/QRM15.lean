@@ -72,11 +72,91 @@ theorem dist_single : ∀ (q q' : QRM15Point) (a b a' b' : F2),
     cs.any (fun c => decide (sgl q a b + sgl q' a' b' = ∑ i, c i • (circ i).pauli)) = true := by
   decide +kernel
 
+/-- The flag condition for the hook errors of generator `j`. -/
+def DistFlagAt (j : Fin 14) : Prop :=
+  (circ j).hookList.Forall fun g => (circ j).hookList.Forall fun g' =>
+    syn (fun j : Fin 14 => (circ j).pauli) g = syn (fun j : Fin 14 => (circ j).pauli) g' →
+    cs.any (fun c => decide (g + g' = ∑ i, c i • (circ i).pauli)) = true
+
+/- One kernel decision for each generator. -/
+
+theorem distFlagAt_0 : DistFlagAt 0 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_1 : DistFlagAt 1 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_2 : DistFlagAt 2 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_3 : DistFlagAt 3 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_4 : DistFlagAt 4 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_5 : DistFlagAt 5 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_6 : DistFlagAt 6 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_7 : DistFlagAt 7 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_8 : DistFlagAt 8 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_9 : DistFlagAt 9 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_10 : DistFlagAt 10 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_11 : DistFlagAt 11 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_12 : DistFlagAt 12 := by
+  unfold DistFlagAt
+  decide +kernel
+
+theorem distFlagAt_13 : DistFlagAt 13 := by
+  unfold DistFlagAt
+  decide +kernel
+
 theorem dist_flag : ∀ j : Fin 14,
     (circ j).hookList.Forall fun g => (circ j).hookList.Forall fun g' =>
     syn (fun j : Fin 14 => (circ j).pauli) g = syn (fun j : Fin 14 => (circ j).pauli) g' →
     cs.any (fun c => decide (g + g' = ∑ i, c i • (circ i).pauli)) = true := by
-  decide +kernel
+  intro j
+  change DistFlagAt j
+  match j with
+  | ⟨0, _⟩ => exact distFlagAt_0
+  | ⟨1, _⟩ => exact distFlagAt_1
+  | ⟨2, _⟩ => exact distFlagAt_2
+  | ⟨3, _⟩ => exact distFlagAt_3
+  | ⟨4, _⟩ => exact distFlagAt_4
+  | ⟨5, _⟩ => exact distFlagAt_5
+  | ⟨6, _⟩ => exact distFlagAt_6
+  | ⟨7, _⟩ => exact distFlagAt_7
+  | ⟨8, _⟩ => exact distFlagAt_8
+  | ⟨9, _⟩ => exact distFlagAt_9
+  | ⟨10, _⟩ => exact distFlagAt_10
+  | ⟨11, _⟩ => exact distFlagAt_11
+  | ⟨12, _⟩ => exact distFlagAt_12
+  | ⟨13, _⟩ => exact distFlagAt_13
 
 /-- **Flag error correction with repeated syndromes and the lookup decoder for `QRM15`.** -/
 noncomputable def qrmFTEC : ECGadget QRM15Point (FlagRounds QRM15Point fun _ => FLoc 8 → LocFault)
