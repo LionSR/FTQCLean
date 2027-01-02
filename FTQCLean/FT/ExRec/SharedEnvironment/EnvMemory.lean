@@ -20,8 +20,9 @@ and readout are decoded block by block, the environment blocks with trivial synd
   environment blocks.
 * `SegLevel.envDlab`: the decoded outcome of a gadget; `SegLevel.envDlabF`: the same in the
   frames of the blocks of `B`.
-* `SegLevel.envFr`, `SegLevel.envInP`: the frames of the blocks, default on the environment
-  blocks, and the projections passed by the input, the identity on the environment blocks.
+* `SegLevel.envFr`, `SegLevel.envFrIn`, `SegLevel.envInP`: the frames of the blocks and the
+  frame values marking their input, default on the environment blocks, and the projections
+  passed by the input, the identity on the environment blocks.
 * `SegLevel.envSyn0`: the syndromes of the encoded input, trivial on the environment blocks.
 * `HilbertMB.envSplit`: the decoded registers of the blocks `B ⊕ X` split into those of `B` and
   of `X`; the \*-decoder of the level with environment blocks is the Kronecker product of the
@@ -188,6 +189,12 @@ noncomputable def envDlabF (j : Fin (n + 2)) (f : B ⊕ X → Fr)
 def envFr (m : M') : B ⊕ X → Fr :=
   Sum.elim (H.fr m) fun _ => default
 
+/-- The frame values marking the input of the blocks of the level with environment blocks:
+those of the level on the blocks of `B`, the default frame (an encoded input) on the environment
+blocks. -/
+def envFrIn : B ⊕ X → Fr :=
+  Sum.elim H.frIn fun _ => default
+
 /-- The projections of the level with environment blocks passed by its input: those of the
 level on the blocks of `B`, the identity on the environment blocks. -/
 def envInP : B ⊕ X → Matrix Lb Lb ℂ :=
@@ -323,13 +330,14 @@ theorem envSyn0_trace : (H.envSyn0 X).trace = 1 := by
   rw [envSyn0, trace_submatrix_equiv, trace_kronecker, H.syn0_trace, BlockCode.synZeroG_trace,
     one_mul]
 
-/-- The syndromes of the encoded input pass the `0`-filter of every block. -/
-theorem envSyn0_filt (b : B ⊕ X) :
+/-- The syndromes of the encoded input pass the `0`-filter of every block whose input is not
+raw. -/
+theorem envSyn0_filt (b : B ⊕ X) (hb : H.frRaw (H.envFrIn X b) = false) :
     BlockCode.place1 b (H.code.filt 0) * H.envSyn0 X = H.envSyn0 X := by
   have hS : H.envSyn0 X =
       sumKron (Z := fun _ => Rb) (W := fun _ => Rb) H.syn0 (H.code.synZeroG X) := rfl
   rcases b with b | x
-  · rw [place1_inl, hS, sumKron_mul, H.syn0_filt b, Matrix.one_mul]
+  · rw [place1_inl, hS, sumKron_mul, H.syn0_filt b hb, Matrix.one_mul]
   · rw [place1_inr, hS, sumKron_mul, BlockCode.place1_filt_mul_synZeroG, Matrix.one_mul]
 
 /-- The input of the circuit with environment blocks passes the projections of the level with

@@ -63,7 +63,7 @@ noncomputable def level [DecidableEq Out] :
   syn0 := K.code.synZeroG B
   syn0_psd := posSemidef_vecMulVec_self_star _
   syn0_trace := K.code.synZeroG_trace
-  syn0_filt := K.syn0_filt
+  syn0_filt b _ := K.syn0_filt b
   input_eq := K.input_eq C
   rd d σ := C.read d fun b => K.rdW fun w => A.rdL (σ (b, w))
   read_eq _ _ := rfl

@@ -43,6 +43,8 @@ of `C'`.
   and the \*-decoders in the frames of the level (Section 12.5.2).
 * `SegLevel.inF`, `SegLevel.FreshOK`: the logical filter of the fresh blocks of a location, and
   the condition on the locations receiving fresh blocks.
+* `SegLevel.inBlk`: the blocks of a location whose input is filtered, all but its fresh blocks
+  with a raw input.
 * `SegLevel.ECMeetsF`: the ECRP and the ECCP in the frames of the level.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -381,7 +383,8 @@ gadgets of the locations of `C` and the EC gadgets of its links, segment by segm
   blocks (`dlabF`). A Pauli frame (Section 12.5.2, lines 11117–11156) is of this kind. With
   the default `Fr = Unit` there is one frame, with `frU () = 1`, and `dlabF` is `dlab`.
 * Code, input, readout: `code` is the code of a block with a unitary \*-decoder; the input of
-  `C'` is the encoded input of `C` with syndromes `syn0` passing the `0`-filters; the input of
+  `C'` is the encoded input of `C` with syndromes `syn0` passing the `0`-filters of the blocks
+  whose input is not marked raw (`frIn`, `frRaw`: none with the default `Fr = Unit`); the input of
   `C` passes the projection `inP b` on every block `b` (default `1`); the readout of `C'` is
   that of `C` on the decoded memory and on the decoded register (`read_dec`), and the frame
   operators commute with it (`read_frame`). -/
@@ -424,6 +427,14 @@ structure SegLevel (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk)
   frU : Fr → Matrix (W → Lb') (W → Lb') ℂ := fun _ => 1
   frU_mem : ∀ f, frU f ∈ unitaryGroup (W → Lb') ℂ := by intro f; exact one_mem _
   frU_default : frU default = 1 := by intros; rfl
+  /-- The frame value marking the input of each block. -/
+  frIn : B → Fr := fun _ => default
+  /-- **The frame values marking a raw input**: an input that is not encoded, whose syndromes
+  are not asked to be trivial (the all-`|0⟩` input of a circuit whose blocks are prepared by their
+  first gadget). The default frame marks an encoded input, so every block of a level with the
+  trivial frame has an encoded input. -/
+  frRaw : Fr → Bool := fun _ => false
+  frRaw_default : frRaw default = false := by intros; rfl
   /-- The decoded outcome of the gadget of `j`, read in the outcomes of its locations and the
   frames of the blocks before it. -/
   dlabF : ∀ j, (B → Fr) → C'.OPath (gadList e j) → C.O j := fun j _ => dlab j
@@ -439,7 +450,7 @@ structure SegLevel (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk)
   syn0 : Matrix (B → Rb) (B → Rb) ℂ
   syn0_psd : syn0.PosSemidef
   syn0_trace : syn0.trace = 1
-  syn0_filt : ∀ b, BlockCode.place1 b (code.filt 0) * syn0 = syn0
+  syn0_filt : ∀ b, frRaw (frIn b) = false → BlockCode.place1 b (code.filt 0) * syn0 = syn0
   input_eq : C'.inState = (gd code eb)ᴴ * (C.inState ⊗ₖ syn0) * gd code eb
   /-- A projection of the decoded register of each block passed by the input of `C`. -/
   inP : B → Matrix Lb Lb ℂ := fun _ => 1
@@ -599,6 +610,20 @@ no earlier location acts, the identity on the other blocks. -/
 noncomputable def inF (j : Fin (n + 2)) : Matrix (B → Lb) (B → Lb) ℂ :=
   piKron fun b => if b ∈ Λ.blk j ∧ Λ.Fresh j b then H.inP b else 1
 
+/-- **The blocks of `j` whose input is filtered**: all the blocks of `j` but the fresh ones with
+a raw input, whose syndromes nothing controls. -/
+def inBlk (j : Fin (n + 2)) : Finset B :=
+  (Λ.blk j).filter fun b => Λ.Fresh j b → H.frRaw (H.frIn b) = false
+
+/-- The blocks of `j` whose input is filtered are blocks of `j`. -/
+theorem inBlk_subset (j : Fin (n + 2)) : H.inBlk j ⊆ Λ.blk j :=
+  filter_subset _ _
+
+/-- The fresh blocks of `j` whose input is filtered do not have a raw input. -/
+theorem frRaw_of_mem_inBlk {j : Fin (n + 2)} {b : B} (hb : b ∈ H.inBlk j) (hf : Λ.Fresh j b) :
+    H.frRaw (H.frIn b) = false :=
+  (mem_filter.1 hb).2 hf
+
 /-- **The locations receiving fresh blocks respect their logical filter**: at every location
 `j` and memory `d`, either the filter `inF j` commutes with every `(g a)ᴴ * g a` of the selected
 instrument `g` (a location without fresh block, a unitary location, a preparation of an
@@ -653,6 +678,14 @@ theorem dPath_unit {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (
 theorem dlabF_fr_unit (j : Fin (n + 2)) (m : M') : H.dlabF j (H.fr m) = H.dlab j := by
   funext o
   rw [Subsingleton.elim (H.fr m) fun _ => default, H.dlab_eq]
+
+/-- With the trivial frame, no input is raw. -/
+theorem frRaw_frIn_unit (b : B) : H.frRaw (H.frIn b) = false := by
+  rw [Subsingleton.elim (H.frIn b) default, H.frRaw_default]
+
+/-- With the trivial frame, the input of every block of `j` is filtered. -/
+theorem inBlk_unit (j : Fin (n + 2)) : H.inBlk j = Λ.blk j :=
+  filter_true_of_mem fun b _ _ => H.frRaw_frIn_unit b
 
 /-- With the trivial frame, `SegLevel.ECMeets` is `SegLevel.ECMeetsF`. -/
 theorem ecMeetsF_iff_unit {Eb : Type} [Fintype Eb] [DecidableEq Eb]

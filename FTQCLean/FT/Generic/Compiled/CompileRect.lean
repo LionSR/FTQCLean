@@ -572,8 +572,8 @@ omit [Fintype Out] in
 blocks, in the frames of the level** (Gottesman, Theorem 14.1 with the frames of Section
 12.5.2): the rectangle of a location `j` that Procedure 14.1 leaves good is correct when
 
-* the EC gadgets of the links entering `j` on the blocks of a set `T` of blocks of `j` satisfy
-  the ECRP;
+* the EC gadgets of the links entering `j` on the blocks of a set `T` of blocks of `j`, none
+  of them a fresh block with a raw input, satisfy the ECRP;
 * the gadget of `j` acts as an ideal location on the inputs passing the logical filter of the
   fresh blocks of `j` and, on the blocks of `T`, the filters of the numbers of faults of these EC
   gadgets, with outputs passing the filters of the number of faults so far on the blocks of a
@@ -582,9 +582,10 @@ blocks, in the frames of the level** (Gottesman, Theorem 14.1 with the frames of
 
 For `T` and `S` all the blocks of `j` this is the hypothesis of the book; `S` may leave out the
 blocks that no link carries on, as after a measurement, and `T` and `S` blocks about whose state
-nothing is claimed. -/
+nothing is claimed, such as the fresh blocks with a raw input (`SegLevel.inBlk`). -/
 theorem correctAtF_of {j : Fin (n + 2)} (hj : j ∉ H.bad t F') {T S : Finset B}
-    (hT : T ⊆ Λ.blk j) (hin : ∀ k, Λ.W.cons k = j → Λ.lblk k ∈ T → H.ECMeetsF r e₀ t k)
+    (hT : T ⊆ Λ.blk j) (hraw : ∀ b ∈ T, Λ.Fresh j b → H.frRaw (H.frIn b) = false)
+    (hin : ∀ k, Λ.W.cons k = j → Λ.lblk k ∈ T → H.ECMeetsF r e₀ t k)
     (hgad : ∀ m : M', ∑ b ∈ T, H.leadRho F' j b + nFaults F' (gadList H.e j) ≤ t →
       ChanIdealL C Λ j (H.mdec m) (H.inF j)
         ((H.code.envExt (W → Eb) e₀).gFilt T (H.leadRho F' j))
@@ -625,7 +626,7 @@ theorem correctAtF_of {j : Fin (n + 2)} (hj : j ∉ H.bad t F') {T S : Finset B}
   refine (Matrix.mul_assoc _ _ _).trans ?_
   refine (congrArg (fun X => frK (H.inF j ⊗ₖ
     (1 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ)) (1 : Matrix (B → Fr) (B → Fr) ℂ) * X)
-    (H.decRect_state_filt r e₀ hj hT hin m)).trans ?_
+    (H.decRect_state_filt r e₀ hj hT hraw hin m)).trans ?_
   exact H.decRect_state_inF r e₀ _ j m
 
 end SegLevel
@@ -673,7 +674,8 @@ theorem correctAt_of {j : Fin (n + 2)} (hj : j ∉ H.bad t F') {T S : Finset B}
         (fun p => r.toViewRealization.pOut (gadList H.e j) m p) (H.dlab j))
     (hout : ∀ k x, Λ.W.prod k = j → IsEC H.e x k → Λ.lblk k ∈ S ∧ H.ECMeets r e₀ t k) :
     (H.decWitness r e₀ (H.bad t F')).CorrectAt j :=
-  H.correctAtF_of r e₀ hj hT (fun k h1 h2 => (H.ecMeetsF_iff_unit r e₀ t k).2 (hin k h1 h2))
+  H.correctAtF_of r e₀ hj hT (fun b _ _ => H.frRaw_frIn_unit b)
+    (fun k h1 h2 => (H.ecMeetsF_iff_unit r e₀ t k).2 (hin k h1 h2))
     (fun m hm => by
       simpa only [dPath_unit, dlabF_fr_unit] using
         (hgad m hm).chanIdealL (BlockCode.gFilt_mul_self _ _ _) (H.inF j))

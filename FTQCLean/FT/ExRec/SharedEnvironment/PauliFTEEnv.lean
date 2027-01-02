@@ -31,9 +31,10 @@ their environments only (`SegLevel.IsFTE`), as for the levels compiled from a ki
 * `SegLevel.isFTPauli_addEnv`: **`IsFTPauli` passes to the level with environment blocks.**
 * `SegLevel.isFTE_addEnv_of_isFTPauli`: **the hypothesis of Theorem 14.6 with environment
   blocks, from the Pauli branches of the gadgets of the level.**
-* `SegLevel.regDecF_addEnv_lift`, `SegLevel.inF_addEnv`, `SegLevel.freshOK_addEnv`: the decoded
-  operators in frames, the logical filters of the fresh blocks and their condition
-  `SegLevel.FreshOK` in the level with environment blocks.
+* `SegLevel.regDecF_addEnv_lift`, `SegLevel.inF_addEnv`, `SegLevel.freshOK_addEnv`,
+  `SegLevel.inBlk_addEnv_sdiff`: the decoded operators in frames, the logical filters of the
+  fresh blocks, their condition `SegLevel.FreshOK` and the blocks whose input is filtered in the
+  level with environment blocks.
 * `SegLevel.isFTPauliF_addEnv`, `SegLevel.isFTEFr_addEnv_of_isFTPauliF`: the same two
   statements in the frames of the level.
 
@@ -319,6 +320,19 @@ theorem gd_envEb_lift_conj (T₁ : Matrix (B' → F2) (B' → F2) ℂ) :
     submatrix_mul_equiv, submatrix_mul_equiv, conjTranspose_kronecker, ← mul_kronecker_mul,
     ← mul_kronecker_mul, Matrix.mul_one, hu]
 
+/-- **Outside the environment blocks, the blocks of a location of the level with environment
+blocks whose input is filtered** are those of the level. -/
+theorem inBlk_addEnv_sdiff (j : Fin (n + 2)) :
+    (H.addEnv X φ hφ T).inBlk j \ univ.map Function.Embedding.inr =
+      (H.inBlk j).map Function.Embedding.inl := by
+  ext (b | x)
+  · simp only [inBlk, mem_sdiff, mem_filter, mem_map, Function.Embedding.inl_apply,
+      Function.Embedding.inr_apply, reduceCtorEq, and_false, exists_false, not_false_eq_true,
+      and_true, Sum.inl.injEq, exists_eq_right]
+    rw [Layout.addEnv_blk, inl_mem_envBlk, Λ.addEnv_fresh_inl X T j b]
+    rfl
+  · simp
+
 /-- **The frame operator of the level with environment blocks**, the environment blocks in the
 default frame, is the frame operator of the level placed on the physical systems of the blocks
 of `B`. -/
@@ -453,12 +467,12 @@ theorem isFTPauliF_addEnv {t : ℕ} (h : H.IsFTPauliF t ∅) :
       rfl
     have hN : nFaults F' (gadList (H.addEnv X φ hφ T).e j) = nFaults F' (gadList H.e j) :=
       congrArg _ (H.gadList_envE j)
-    have hblk : (Λ.addEnv X T).blk j \ univ.map Function.Embedding.inr =
-        (Λ.blk j).map Function.Embedding.inl :=
-      envBlk_sdiff
+    have hblk : (H.addEnv X φ hφ T).inBlk j \ univ.map Function.Embedding.inr =
+        (H.inBlk j).map Function.Embedding.inl :=
+      H.inBlk_addEnv_sdiff X φ hφ T j
     have hF : (H.addEnv X φ hφ T).inF j ⊗ₖ
-        H.code.gFilt ((Λ.addEnv X T).blk j \ univ.map Function.Embedding.inr) ρ =
-        ((H.inF j ⊗ₖ H.code.gFilt (Λ.blk j) (ρ ∘ Sum.inl)) ⊗ₖ
+        H.code.gFilt ((H.addEnv X φ hφ T).inBlk j \ univ.map Function.Embedding.inr) ρ =
+        ((H.inF j ⊗ₖ H.code.gFilt (H.inBlk j) (ρ ∘ Sum.inl)) ⊗ₖ
           (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
           (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
       rw [H.inF_addEnv X φ hφ T, hblk, gFilt_map_inl, Kit.lift_inl_eq_kronecker (Z := X),

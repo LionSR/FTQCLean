@@ -230,13 +230,15 @@ fragile locations).
   `En`.
 * `gad` (GPP and GCP, PPP and PCP, MCP): the Kraus operators of the gadget of `j` with `s`
   faults, in the frames before and after them, on the inputs passing the logical filter
-  `H.inF j` of the fresh blocks of `j` and the filters `ρ b` of the blocks of `j` outside `En`,
-  with `ρ b = 0` on the fresh blocks and `∑ b, ρ b + s ≤ t`, act as an ideal location of `j`,
-  branch by branch of the outcomes of the gadget decoded in the frames before it, with outputs
-  passing the `(∑ b, ρ b + s)`-filters of the blocks outside `En` leaving `j` through a link
+  `H.inF j` of the fresh blocks of `j` and the filters `ρ b` of the blocks of `j` outside `En`
+  whose input is filtered (`SegLevel.inBlk`: all but the fresh blocks with a raw input), with
+  `ρ b = 0` on the fresh blocks and `∑ b, ρ b + s ≤ t`, act as an ideal location of `j`, branch
+  by branch of the outcomes of the gadget decoded in the frames before it, with outputs passing
+  the `(∑ b, ρ b + s)`-filters of the blocks outside `En` leaving `j` through a link
   (`Compile.ChanIdealL`). A preparation gadget takes no input (Definitions 10.12–10.14): its
-  fresh blocks are asked to be in the state in which the input leaves them. `gad` is only
-  required of the fault paths that avoid the fragile locations. -/
+  fresh blocks are asked to be in the state in which the input leaves them, with any syndromes
+  if the input is raw. `gad` is only required of the fault paths that avoid the fragile
+  locations. -/
 structure IsFTEFrF (t : ℕ) (frag : Fin (n + 2) → Finset Lg) (En : Finset B) : Prop where
   ec : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
     (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) (k : Lk),
@@ -245,11 +247,11 @@ structure IsFTEFrF (t : ℕ) (frag : Fin (n + 2) → Finset Lg) (En : Finset B) 
     (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) (j : Fin (n + 2)) (m : M')
     (ρ : B → ℕ), (∀ b ∈ Λ.blk j, Λ.Fresh j b → ρ b = 0) →
     (∀ a ∈ frag j, ∀ x ∈ F', H.e x ≠ DagExRec.Site.gad (Lg := fun _ => Lg) j a) →
-    ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t →
+    ∑ b ∈ H.inBlk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t →
     ChanIdealL C Λ j (H.mdec m) (H.inF j)
-      ((H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j \ En) ρ)
+      ((H.code.envExt (W → Eb) e₀).gFilt (H.inBlk j \ En) ρ)
       ((H.code.envExt (W → Eb) e₀).gFilt (Λ.outBlk j \ En)
-        fun _ => ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j))
+        fun _ => ∑ b ∈ H.inBlk j \ En, ρ b + nFaults F' (gadList H.e j))
       (fun p => H.dPath r.toViewRealization e₀ (gadList H.e j) m p)
       (fun p => r.toViewRealization.pOut (gadList H.e j) m p) (H.dlabF j (H.fr m))
 
@@ -331,7 +333,7 @@ theorem IsFTEF.isFTEFrF {t : ℕ} {frag : Fin (n + 2) → Finset Lg} {En : Finse
     (h : H.IsFTEF t frag En) : H.IsFTEFrF t frag En where
   ec r e₀ k hk := (H.ecMeetsF_iff_unit _ e₀ t k).2 (h.ec r e₀ k hk)
   gad r e₀ j m ρ _ hfr hs := by
-    simp only [dPath_unit, dlabF_fr_unit]
+    simp only [dPath_unit, dlabF_fr_unit, inBlk_unit] at hs ⊢
     exact (h.gad r e₀ j m ρ hfr hs).chanIdealL (BlockCode.gFilt_mul_self _ _ _) _
 
 variable {H} in

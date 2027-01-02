@@ -216,8 +216,8 @@ theorem dconj_initState [Fintype M'] [DecidableEq M'] :
   rw [BlockCode.gDec_unitary, Matrix.one_mul, Matrix.mul_assoc, BlockCode.gDec_unitary,
     Matrix.mul_one]
 
-/-- The initial syndromes pass the `0`-filter of every block. -/
-theorem place1_filt_mul_env0 (b : B) :
+/-- The initial syndromes pass the `0`-filter of every block whose input is not raw. -/
+theorem place1_filt_mul_env0 (b : B) (hb : H.frRaw (H.frIn b) = false) :
     BlockCode.place1 b ((H.code.envExt (W → Eb) e₀).filt 0) * H.env0 r = H.env0 r := by
   have h1 : BlockCode.place1 b ((H.code.envExt (W → Eb) e₀).filt 0) =
       (BlockCode.place1 b (H.code.filt 0) ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix
@@ -241,7 +241,7 @@ theorem place1_filt_mul_env0 (b : B) :
       (cur H.eb Eb fun c => (y c).2)
     rw [h1, ← Finset.prod_mul_distrib]
     rfl
-  rw [h1, env0, submatrix_mul_equiv, ← mul_kronecker_mul, H.syn0_filt, Matrix.one_mul]
+  rw [h1, env0, submatrix_mul_equiv, ← mul_kronecker_mul, H.syn0_filt b hb, Matrix.one_mul]
 
 
 end SegLevel

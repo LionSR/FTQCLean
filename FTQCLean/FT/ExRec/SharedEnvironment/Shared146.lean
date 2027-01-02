@@ -81,7 +81,9 @@ theorem correctAtF_env {frag : Fin (n + 2) → Finset Lg} (hft : H.IsFTEFrF t fr
     (r : C'.AnyEnvRealization blk' (H.envSys En) F') {j : Fin (n + 2)} (hj : j ∉ H.bad t F')
     (hfr : ∀ a ∈ frag j, ∀ x ∈ F', H.e x ≠ DagExRec.Site.gad (Lg := fun _ => Lg) j a) :
     (H.decSim.dec r.toAny (H.bad t F')).CorrectAt j :=
-  H.correctAtF_of r.real.toViewLocalRealization _ hj sdiff_subset
+  H.correctAtF_of r.real.toViewLocalRealization _ hj
+    (sdiff_subset.trans (H.inBlk_subset j))
+    (fun _ hb => H.frRaw_of_mem_inBlk (mem_sdiff.1 hb).1)
     (fun k _ hk => hft.ec r.real _ k (mem_sdiff.1 hk).2)
     (fun m => hft.gad r.real _ j m _ (fun _ _ hb => H.leadRho_of_fresh hb) hfr)
     fun k x hk hx => ⟨mem_sdiff.2 ⟨Λ.mem_outBlk.2 ⟨k, hk, rfl⟩, hlay.no_ec x k hx⟩,

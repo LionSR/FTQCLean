@@ -336,9 +336,9 @@ theorem rectOp_filt_of_link (Bd : Finset (Fin (n + 2))) {k : Lk} (hec : H.ECMeet
 omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
 /-- **The decoded state before a good location passes the filters of its leading EC gadgets**
 (Gottesman, Definitions 10.7, 10.17, in the proof of Theorem 14.1) on every set `T` of its blocks
-whose leading EC gadgets satisfy the ECRP. -/
+whose leading EC gadgets satisfy the ECRP and whose fresh blocks do not have a raw input. -/
 theorem decRect_state_filt {j : Fin (n + 2)} (hj : j ∉ H.bad t F') {T : Finset B}
-    (hT : T ⊆ Λ.blk j)
+    (hT : T ⊆ Λ.blk j) (hraw : ∀ b ∈ T, Λ.Fresh j b → H.frRaw (H.frIn b) = false)
     (hec : ∀ k, Λ.W.cons k = j → Λ.lblk k ∈ T → H.ECMeetsF r e₀ t k) (d : M) :
     frK ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
         (H.code.envExt (W → Eb) e₀).gFilt T (H.leadRho F' j)) 1 *
@@ -375,7 +375,7 @@ theorem decRect_state_filt {j : Fin (n + 2)} (hj : j ∉ H.bad t F') {T : Finset
       refine sum_eq_zero fun k hk => absurd hfr ?_
       obtain ⟨h1, rfl⟩ := (mem_filter.mp hk).2
       exact Λ.not_fresh_lblk h1
-    rw [hρ, ← mul_kronecker_mul, Matrix.one_mul, H.place1_filt_mul_env0F r e₀ b]
+    rw [hρ, ← mul_kronecker_mul, Matrix.one_mul, H.place1_filt_mul_env0F r e₀ b (hraw b hb hfr)]
 
 end SegLevel
 

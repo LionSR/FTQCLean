@@ -76,6 +76,9 @@ noncomputable def addEnv :
   frU := H.frU
   frU_mem := H.frU_mem
   frU_default := H.frU_default
+  frIn := H.envFrIn X
+  frRaw := H.frRaw
+  frRaw_default := H.frRaw_default
   dlabF := H.envDlabF X φ hφ T
   dlabF_local j f₁ f₂ o := H.envDlabF_local j f₁ f₂ o
   dlab_eq := H.envDlabF_default

@@ -726,13 +726,13 @@ theorem env0F_psd : (H.env0F r).PosSemidef := by
 theorem env0F_trace : (H.env0F r).trace = 1 := by
   rw [env0F, trace_submatrix_equiv, trace_kronecker, H.env0_trace, trace_single_eq_same, mul_one]
 
-/-- The initial state of the syndrome and frame registers passes the `0`-filter of every
-block. -/
-theorem place1_filt_mul_env0F (b : B) :
+/-- The initial state of the syndrome and frame registers passes the `0`-filter of every block
+whose input is not raw. -/
+theorem place1_filt_mul_env0F (b : B) (hb : H.frRaw (H.frIn b) = false) :
     BlockCode.place1 b (((H.code.envExt (W → Eb) e₀).envExt Fr default).filt 0) * H.env0F r =
       H.env0F r := by
   rw [BlockCode.envExt_filt, DepthOne.place1_kronecker_one, env0F, submatrix_mul_equiv,
-    ← mul_kronecker_mul, H.place1_filt_mul_env0 r e₀ b, Matrix.one_mul]
+    ← mul_kronecker_mul, H.place1_filt_mul_env0 r e₀ b hb, Matrix.one_mul]
 
 section Rect
 

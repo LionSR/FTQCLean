@@ -258,7 +258,8 @@ it and those of the memory after it (`SegLevel.regDecP`).
 * `gad` (GPP and GCP, PPP and PCP, MCP): for filters `ρ` vanishing on the fresh blocks of `j`,
   every Pauli branch of the gadget of `j` with `s` faults, reporting the outcomes `o`, on the
   inputs passing the logical filter `H.inF j` of the fresh blocks and the filters `ρ b` of the
-  blocks of `j` outside `En` with `∑ b, ρ b + s ≤ t`, acts as the Kraus operator of `j` of the
+  blocks of `j` outside `En` whose input is filtered (`SegLevel.inBlk`: all but the fresh blocks
+  with a raw input) with `∑ b, ρ b + s ≤ t`, acts as the Kraus operator of `j` of the
   outcome decoded in the frames before the gadget times an operator on the syndromes, with
   outputs passing the `(∑ b, ρ b + s)`-filters of the blocks outside `En` leaving `j` through a
   link. A preparation gadget takes no input (Definitions 10.12–10.14): its fresh blocks are in
@@ -277,15 +278,15 @@ structure IsFTPauliF (t : ℕ) (En : Finset B) : Prop where
         (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ A
   gad : ∀ (F' : Finset (Fin (n' + 2))) (j : Fin (n + 2)) (m : M') (ρ : B → ℕ),
     (∀ b ∈ Λ.blk j, Λ.Fresh j b → ρ b = 0) →
-    ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t →
+    ∑ b ∈ H.inBlk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t →
     ∀ (o : C'.OPath (gadList H.e j)), ∀ T ∈ H.pauliBr En F' (gadList H.e j) m o,
     (∃ A : Matrix (B → Rb) (B → Rb) ℂ,
-      H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ) =
+      H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (H.inBlk j \ En) ρ) =
         (C.gate j (H.mdec m) (H.dlabF j (H.fr m) o) * H.inF j) ⊗ₖ A) ∧
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ H.code.gFilt (Λ.outBlk j \ En)
-        (fun _ => ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j))) *
-      (H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ)) =
-    H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ)
+        (fun _ => ∑ b ∈ H.inBlk j \ En, ρ b + nFaults F' (gadList H.e j))) *
+      (H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (H.inBlk j \ En) ρ)) =
+    H.regDecP (gadList H.e j) m o T * (H.inF j ⊗ₖ H.code.gFilt (H.inBlk j \ En) ρ)
 
 end SegLevel
 
@@ -472,6 +473,7 @@ theorem IsFTPauli.isFTPauliF (h : H.IsFTPauli t En) : H.IsFTPauliF t En where
     simp only [regDecP_unit]
     exact h.ec F' k hk m o T hT
   gad F' j m ρ _ hs o T hT := by
+    rw [H.inBlk_unit] at hs ⊢
     have hsplit : H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ =
         ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ) *
           (H.inF j ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ)) := by
@@ -603,26 +605,27 @@ open scoped Classical in
 /-- **The gadget hypothesis of `SegLevel.IsFTEFr` from the Pauli branches in frames**
 (Corollary 10.2, Theorem 10.3, Definitions 10.10–10.16, Section 12.5.2): in every realization of
 the class, the gadget of `j` acts as an ideal location on the inputs passing the logical filter of
-its fresh blocks and the filters of its blocks outside `En`, provided the locations receiving
+its fresh blocks and the filters of its blocks outside `En` whose input is filtered
+(`SegLevel.inBlk`), provided the locations receiving
 fresh blocks respect their logical filter (`SegLevel.FreshOK`). -/
 theorem chanIdealL_of_isFTPauliF (hgate : C'.GateLocal fun x => blk' x \ H.envSys En)
     (hfr : H.FreshOK) (h : H.IsFTPauliF t En) (r : C'.EnvRealization blk' (H.envSys En) Eb F')
     (e₀ : W → Eb) (j : Fin (n + 2)) (m : M') (ρ : B → ℕ)
     (hρ : ∀ b ∈ Λ.blk j, Λ.Fresh j b → ρ b = 0)
-    (hs : ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t) :
+    (hs : ∑ b ∈ H.inBlk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t) :
     ChanIdealL C Λ j (H.mdec m) (H.inF j)
-      ((H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j \ En) ρ)
+      ((H.code.envExt (W → Eb) e₀).gFilt (H.inBlk j \ En) ρ)
       ((H.code.envExt (W → Eb) e₀).gFilt (Λ.outBlk j \ En)
-        fun _ => ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j))
+        fun _ => ∑ b ∈ H.inBlk j \ En, ρ b + nFaults F' (gadList H.e j))
       (fun p => H.dPath r.toViewRealization e₀ (gadList H.e j) m p)
       (fun p => r.toViewRealization.pOut (gadList H.e j) m p) (H.dlabF j (H.fr m)) := by
   have hr := r.meets_regCondM
   have hg : C'.GateLocalM fun x (_ : M') => blk' x \ H.envSys En := fun x _ o => hgate x _ o
   set Φ := H.code.envExt (W → Eb) e₀
-  set N := ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j)
-  set Pi := H.inF j ⊗ₖ Φ.gFilt (Λ.blk j \ En) ρ
+  set N := ∑ b ∈ H.inBlk j \ En, ρ b + nFaults F' (gadList H.e j)
+  set Pi := H.inF j ⊗ₖ Φ.gFilt (H.inBlk j \ En) ρ
   set Po := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Φ.gFilt (Λ.outBlk j \ En) fun _ => N
-  have hPi : Pi = ((H.inF j ⊗ₖ H.code.gFilt (Λ.blk j \ En) ρ) ⊗ₖ
+  have hPi : Pi = ((H.inF j ⊗ₖ H.code.gFilt (H.inBlk j \ En) ρ) ⊗ₖ
       (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix (dsE H.eb Lb Rb Eb) (dsE H.eb Lb Rb Eb) :=
     H.kronecker_gFilt_envExt_dsE e₀ _ _ _
   have hPo : Po = (((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ H.code.gFilt (Λ.outBlk j \ En)
@@ -651,9 +654,10 @@ theorem chanIdealL_of_isFTPauliF (hgate : C'.GateLocal fun x => blk' x \ H.envSy
   choose A hA using hA
   refine chanIdealL_of_kraus H.gateLocal (H.inF_isHermitian j) (H.inF_mul_self j)
     (H.isSupportedOn_inF j) (Φ.gFilt_isHermitian _ _) (Φ.gFilt_mul_self _ _)
-    ((Matrix.isSupportedOn_piKron_ite (Λ.blk j \ En) fun b => Φ.filt (ρ b)).mono
-      Finset.sdiff_subset) ?_ (fun p => H.isBlockLocal_dPath r.toViewLocalRealization e₀
-        (gadList H.e j) (fun x hx => H.fb_rectList_subset ∅ j x
+    ((Matrix.isSupportedOn_piKron_ite (H.inBlk j \ En) fun b => Φ.filt (ρ b)).mono
+      (Finset.sdiff_subset.trans (H.inBlk_subset j))) ?_
+      (fun p => H.isBlockLocal_dPath r.toViewLocalRealization e₀ (gadList H.e j)
+        (fun x hx => H.fb_rectList_subset ∅ j x
           (List.mem_append_left _ (List.mem_append_right _ hx))) m p) A hA (fun p => ?_) ?_
   · simp only [dPath, dconjF_conjTranspose, dconjF_mul]
     rw [← dconjF_sum, CMCircuit.ViewRealization.sum_pOp_conjTranspose_mul, dconjF_one]
