@@ -350,6 +350,26 @@ library), and the two identical `AlgorithmicFT` `syn`s and `sympForm`, `TwoEPP.P
 `TopCode.IsCSS` (files in the other branch's list). No other structure with two check matrices and
 their commutation was found (search for fields of the form `HX * HZᵀ = 0` or `hX a ⬝ᵥ hZ b = 0`).
 
+### 6.3 Fourth pass, by subagents (2 January 2027)
+
+| module | contents |
+|---|---|
+| `FT/Noise/Models/MoreLocalBridges.lean` (new) | `IsLocalStochastic.criticalBound`, `isLocalStochastic_iff_criticalBound`, `Critical.Bound.isLocalStochastic_fiberWeight`; `IsLocalStochastic.maskBudget`, `isLocalStochastic_iff_maskBudget_one`; `BathFamilies.stack`, `bounded_iff_norm_stack_le` (L2 operator norm), `PeriodAmplitudes.bounded_iff_isLocallyBounded`, `Amplitudes.isLocallyBounded` |
+| `Binary/BoolBridges.lean` (new) | `F2.ofBool_add`, `ofBool_mul`, `ofBool_sum`, `ofBool_dotProduct`, `hammingNorm_ofBool`; `STower.ofBool_sgnI` (`sgnI` as `Symp.form`); `PolarBEC.ones_eq_hammingNorm`; `NoisyReads.bit_eq_ofBool`, `ofBool_parity`; `Bonami.wt_eq_hammingNorm` |
+| `Stabilizer/DecoderBridges.lean` (new) | `StabCode.minWeightSynDecoder_eq` (= `PauliFrame.minWeightSympDecoder`), `isConsistentSyn_iff_syn`, `PauliFrame.isSympDecoder_iff`, `isMinWeightSyn_iff_forall_isSympDecoder`; `hat_stabOfIsotropic_eq_hat_ofHat`, `exists_stabOfIsotropic_eq_conj_ofHat` (equal up to conjugation by a Pauli; the signs of `stabOfIsotropic` come from `Classical.choose`) |
+| `Symplectic/SiteWordBridges.lean` (new) | `QuditPauli.sympWord_eq_equivPi`, `Symp.form_equivPi_symm_single(_of_charTwo)`, `Symp.form_eq_sum_equivPi_of_charTwo`, `Pauli.f2Sign_form_eq_prod` (the per-site kernels `commKernel`, `sympPairing`, `shadowSympPairing` are private; these lemmas state their formula) |
+| migration | private `sympToWord` (`Stabilizer/Bounds/MacWilliams.lean`) and `shadowSympToWord` (`ShadowEnumerator.lean`) deleted for `Symp.equivPi`; `sympX`, `sympZ` (`Clifford/QuditGeneration.lean`) deleted for `Symp.eX`, `Symp.eZ`. Direct importers rebuilt. |
+| `Codes/Quantum/HammingLabelBridges.lean` (new) | `Hamming15.labelEquiv : Fin 15 ≃ {v : Fin 4 → F2 // v ≠ 0}`; `of_vecOf`, `of_ofBool_rmH`, `of_ofBool_gen` (each = `binaryHammingMatrix (Fin 4)` along `labelEquiv`), `vecOf_eq_labelEquiv`, `labelEquiv_eq_qb`, `distill_syn`; `Hamming743.of_ofBool_gen` (`FactoryY.gen` at `3 × 7` = `labelMatrix`) |
+| `FT/AharonovBenOr/CSSMachine/CodeCSS.lean` (new) | `DoublyEvenCode.check_le_punctured`, `isWeaklySelfDual_check`, `toCSSCode` (`C_X = C_Z = check`) |
+
+**Integration cost.** Editing an existing file rebuilds all its transitive dependents: the
+one-line change in `HierarchyTeleportation` rebuilt 2,992 modules, and the `MacWilliams` /
+`ShadowEnumerator` migration pulls in `RainsSmall` (about 1,000 s). From now on an existing file
+with more than about 50 transitive dependents, or with a heavy certificate module among them
+(`RainsSmall`, `ECCheck`, `SigCheck`, `CoherentPhys`, `D5/*`, `QuadraticResidue*`, `BH49`,
+`TwoFlagsDistance`), is not edited: its bridge goes in a new module and the migration waits for
+the import-graph work.
+
 No statement of a main theorem changed. No file of the other branch's list or of PR #322 was
 edited.
 
@@ -367,6 +387,12 @@ import FTQCLean.FT.Gadget.CSSCodeBridges
 import FTQCLean.Stabilizer.Qudit.FieldBridges
 import FTQCLean.FT.Gadget.PauliPairBridges
 import FTQCLean.FT.CircuitMemory.TimeVarying.MemoryCSS
+import FTQCLean.FT.Noise.Models.MoreLocalBridges
+import FTQCLean.Binary.BoolBridges
+import FTQCLean.Stabilizer.DecoderBridges
+import FTQCLean.Symplectic.SiteWordBridges
+import FTQCLean.Codes.Quantum.HammingLabelBridges
+import FTQCLean.FT.AharonovBenOr.CSSMachine.CodeCSS
 ```
 
 and run `tools/check_modules.py` when that branch has landed. If the user's draft PR #322 lands
