@@ -1962,6 +1962,7 @@ import FTQCLean.FT.ExRec.Hilbert.Memory.InjRect
 import FTQCLean.FT.ExRec.Hilbert.Memory.LevelEC
 import FTQCLean.FT.ExRec.Hilbert.Memory.Overhead
 import FTQCLean.FT.ExRec.Hilbert.Memory.Pad
+import FTQCLean.FT.ExRec.Hilbert.Memory.PadFrame
 import FTQCLean.FT.ExRec.Hilbert.Memory.PauliDead
 import FTQCLean.FT.ExRec.Hilbert.Memory.PauliFrame
 import FTQCLean.FT.ExRec.Hilbert.Memory.PauliLift
@@ -5232,6 +5233,7 @@ import FTQCLean.FT.Threshold.AGP.Grid.WalkLift
 import FTQCLean.FT.Threshold.AGP.Grid.Word
 import FTQCLean.FT.Threshold.AGP.Grid.WordNoisy
 import FTQCLean.FT.Threshold.AGP.Grid.WordSize
+import FTQCLean.FT.Threshold.AGP.Hilbert.Blocks
 import FTQCLean.FT.Threshold.AGP.Hilbert.Code
 import FTQCLean.FT.Threshold.AGP.Malignant.AncillaSlots
 import FTQCLean.FT.Threshold.AGP.Malignant.CNOTAligned
