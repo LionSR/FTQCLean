@@ -333,11 +333,28 @@ case checks are `decide +kernel`.
 | migration | `Vasilev.par` deleted, its file uses `F2.parity` (`par_add`, `par_zero` removed; `par_add_par` restated); `GeneralExtra.hammingWeight` deleted, its file uses `hammingNorm`. Direct importers (`PerfectWeights`, `CliffordFrame`, `SpinCode`) build. |
 | bridge lemmas next to the definitions | `DecoherenceFree.bitWeight_eq_hammingNorm`, `wt_eq_hammingNorm` (`FT/Postselection/Repetition/Memory.lean`), `weight_eq_hammingNorm` (`SweepRule/Isotropic/NoThreshold.lean`), `hwt_eq_hammingNorm` (`PhaseCode/Gates.lean`, through `F2.ofBool`), `LitinskiTriorthogonal.weight_eq_hammingNorm` |
 
+### 6.2 Third pass: local encodings (2 January 2027)
+
+| module | contents |
+|---|---|
+| `FT/Gadget/PauliPairBridges.lean` (new) | Most local phase-free Pauli types (`Fr`, `Flt`, `PauliErr`, `DataErr`, `Label`, [branch] `SP`) are abbreviations of `(Q → F2) × (Q → F2)`, the codomain of `Symp.equivProd`; their operations are bridged: `CSSTower.pmat_eq_toMatrix_equivProd`, `pmat_fst_snd` (the matrices of `Fr`, `Flt`, `spMat`), `MeasurementFreeSteane.suppP_eq_support`, `card_suppP` (`Symp.support`, `Symp.weight`), `BaconShorExRec.toD_eq`, `ofD_eq` (`Symp.equivProd` and its inverse) |
+| `Stabilizer/SyndromeBridges.lean` (extended) | `CheckWeight.syndrome_toSymp`, `PackedStab.syndrome_eq` (`Pauli.syndrome`), `LatticeSurgery.Seam.syndrome_eq_mulVec` |
+| `FT/CircuitMemory/TimeVarying/MemoryCSS.lean` (new) | `CSSExtraction.Sched.checkX`, `checkZ`, `toCSSCode`; `TVExtraction.IsMemory.toCSSCode`, `IsMemory.zL_mem_C_X_dual` |
+
+Already `mulVec` by definition, nothing to add: `FreshAncilla.parity`, `SmallSetFlip.syndMap`,
+`Distillation.syn`, `seamSyn`. Not bridged in this pass: `sgnI` (a `Bool` dot product; needs a
+`Bool → F2` sum lemma), the single-site letters (`Pauli2`, `Err3`, `QuaternaryTail.Letter`, DKLP
+`Frame`), the structures with extra fields (`Fr D A`, `GFault`, `AGP St`, `MBQC`), the
+hand-written repetition and Bacon–Shor syndromes (no canonical check matrix of those codes in the
+library), and the two identical `AlgorithmicFT` `syn`s and `sympForm`, `TwoEPP.Pauli`,
+`TopCode.IsCSS` (files in the other branch's list). No other structure with two check matrices and
+their commutation was found (search for fields of the form `HX * HZᵀ = 0` or `hX a ⬝ᵥ hZ b = 0`).
+
 No statement of a main theorem changed. No file of the other branch's list or of PR #322 was
 edited.
 
 **Left for the merge.** `FTQCLean.lean` is in the other branch's file list, so the new modules
-are **not imported there on this branch**; add (the last three are from §6.1)
+are **not imported there on this branch**; add (§6.1 and §6.2 added the last five)
 
 ```
 import FTQCLean.Codes.Quantum.Small.SteaneLabels
@@ -348,6 +365,8 @@ import FTQCLean.Symplectic.Pairs
 import FTQCLean.FT.Noise.Models.LocalBridges
 import FTQCLean.FT.Gadget.CSSCodeBridges
 import FTQCLean.Stabilizer.Qudit.FieldBridges
+import FTQCLean.FT.Gadget.PauliPairBridges
+import FTQCLean.FT.CircuitMemory.TimeVarying.MemoryCSS
 ```
 
 and run `tools/check_modules.py` when that branch has landed. If the user's draft PR #322 lands
