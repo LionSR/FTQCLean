@@ -99,7 +99,8 @@ theorem countF_4 : ((((List.finRange Lp).map countF).drop (40 * 4)).take 40).sum
   decide +kernel
 
 theorem countF_eq : ((List.finRange Lp).map countF).sum = 926 :=
-  (Chunks.sum_of_chunks 40 5 _ countChunks rfl (by simp; decide +kernel) fun k hk => by
+  (Chunks.sum_of_chunks 40 5 _ countChunks rfl
+    (by rw [List.length_map, List.length_finRange]; decide +kernel) fun k hk => by
     interval_cases k
     exacts [countF_0, countF_1, countF_2, countF_3, countF_4]).trans rfl
 
