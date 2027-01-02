@@ -526,6 +526,24 @@ def colMapOK (n : ℕ) (l : List Instr) (dets obs : List ℕ) (ms : List Mech)
   decide (ms.length ≤ μ) || (decide (pi.getD μ 0 < R.length) &&
     mechCol n l dets obs (ms.getD μ (0, 0, 0, 0)) == R.getD (pi.getD μ 0) (0, 0))
 
+/-- The test of `colMapOK` on the pairs of a mechanism and its column number. -/
+def colPairOK (n : ℕ) (l : List Instr) (dets obs : List ℕ) (R : List (ℕ × ℕ))
+    (p : Mech × ℕ) : Bool :=
+  decide (p.2 < R.length) && mechCol n l dets obs p.1 == R.getD p.2 (0, 0)
+
+/-- `colMapOK` for every mechanism, from one pass over the list of mechanisms and the map (the
+indexed test reads the lists at every index, in quadratic time). -/
+theorem colMapOK_of_zip (n : ℕ) (l : List Instr) (dets obs : List ℕ) (ms : List Mech)
+    (R : List (ℕ × ℕ)) (pi : List ℕ) (hlen : ms.length ≤ pi.length)
+    (h : (ms.zip pi).all (colPairOK n l dets obs R) = true) :
+    ∀ μ < ms.length, colMapOK n l dets obs ms R pi μ = true := by
+  intro μ hμ
+  have hμ' : μ < (ms.zip pi).length := by simp [List.length_zip]; omega
+  have hm := List.all_eq_true.1 h _ (List.getElem_mem hμ')
+  simp only [List.getElem_zip, colPairOK] at hm
+  simp only [colMapOK, List.getD_eq_getElem _ _ hμ, List.getD_eq_getElem _ _ (hμ.trans_le hlen)]
+  simpa using Or.inr hm
+
 /-- A property of all `μ < N` from its checks on consecutive blocks of `c` indices. -/
 theorem all_of_blocks (p : ℕ → Bool) {c K N : ℕ} (hN : N ≤ c * K)
     (h : ∀ k < K, (List.range' (c * k) c).all p = true) : ∀ μ < N, p μ = true := by

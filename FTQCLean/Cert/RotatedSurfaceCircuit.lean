@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Cert.Chunks
 import FTQCLean.Cert.PackedCircuit
 
 /-!
@@ -244,56 +245,104 @@ def hookSafeMap : List ℕ :=
       69, 237, 69, 237, 76, 1, 76, 69, 64, 69, 64, 1, 76, 1, 76, 69, 64, 69, 64, 69, 70, 71, 71, 72,
       73, 74, 75, 75, 76]
 
-theorem hookSafe_map_0 : (List.range' (200 * 0) 200).all
-    (colMapOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookSafeOrder zOrder 3)
-      hookSafeCols hookSafeMap) = true := by
+theorem hookSafe_zip_0 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 0)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
   decide +kernel
 
-theorem hookSafe_map_1 : (List.range' (200 * 1) 200).all
-    (colMapOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookSafeOrder zOrder 3)
-      hookSafeCols hookSafeMap) = true := by
+theorem hookSafe_zip_1 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 1)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
   decide +kernel
 
-theorem hookSafe_map_2 : (List.range' (200 * 2) 200).all
-    (colMapOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookSafeOrder zOrder 3)
-      hookSafeCols hookSafeMap) = true := by
+theorem hookSafe_zip_2 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 2)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
   decide +kernel
 
-theorem hookSafe_map_3 : (List.range' (200 * 3) 200).all
-    (colMapOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookSafeOrder zOrder 3)
-      hookSafeCols hookSafeMap) = true := by
+theorem hookSafe_zip_3 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 3)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
   decide +kernel
 
-theorem hookSafe_map_4 : (List.range' (200 * 4) 200).all
-    (colMapOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookSafeOrder zOrder 3)
-      hookSafeCols hookSafeMap) = true := by
+theorem hookSafe_zip_4 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 4)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
   decide +kernel
 
-theorem hookSafe_map_5 : (List.range' (200 * 5) 200).all
-    (colMapOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookSafeOrder zOrder 3)
-      hookSafeCols hookSafeMap) = true := by
+theorem hookSafe_zip_5 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 5)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
   decide +kernel
 
-theorem hookSafe_map_6 : (List.range' (200 * 6) 200).all
-    (colMapOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookSafeOrder zOrder 3)
-      hookSafeCols hookSafeMap) = true := by
+theorem hookSafe_zip_6 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 6)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
   decide +kernel
+
+theorem hookSafe_zip_7 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 7)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
+  decide +kernel
+
+theorem hookSafe_zip_8 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 8)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
+  decide +kernel
+
+theorem hookSafe_zip_9 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 9)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
+  decide +kernel
+
+theorem hookSafe_zip_10 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 10)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
+  decide +kernel
+
+theorem hookSafe_zip_11 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 11)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
+  decide +kernel
+
+theorem hookSafe_zip_12 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 12)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
+  decide +kernel
+
+theorem hookSafe_zip_13 :
+    ((((faults hookSafeOrder zOrder 3).zip hookSafeMap).drop (100 * 13)).take 100).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true := by
+  decide +kernel
+
+theorem hookSafe_zip : ((faults hookSafeOrder zOrder 3).zip hookSafeMap).all
+    (colPairOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
+      hookSafeCols) = true :=
+  Chunks.all_of_chunks _ 100 14 _ (by decide +kernel) fun k hk => by
+    interval_cases k
+    exacts [hookSafe_zip_0, hookSafe_zip_1, hookSafe_zip_2, hookSafe_zip_3, hookSafe_zip_4,
+      hookSafe_zip_5, hookSafe_zip_6, hookSafe_zip_7, hookSafe_zip_8, hookSafe_zip_9,
+      hookSafe_zip_10, hookSafe_zip_11, hookSafe_zip_12, hookSafe_zip_13]
 
 theorem hookSafe_map : ∀ μ < (faults hookSafeOrder zOrder 3).length,
     colMapOK numQubits (memory hookSafeOrder zOrder 3) (detectors 3) (observable 3)
       (faults hookSafeOrder zOrder 3)
       hookSafeCols hookSafeMap μ = true :=
-  all_of_blocks _ (c := 200) (K := 7) (by decide +kernel) fun k hk => by
-    interval_cases k
-    exacts [hookSafe_map_0, hookSafe_map_1, hookSafe_map_2, hookSafe_map_3, hookSafe_map_4,
-      hookSafe_map_5, hookSafe_map_6]
+  colMapOK_of_zip _ _ _ _ _ _ _ (by decide +kernel) hookSafe_zip
 
 theorem hookSafe_lower : checkDistLower (colsH hookSafeCols (detectors 3).length)
     (colsL hookSafeCols (observable 3).length) 3 = true := by
@@ -420,56 +469,103 @@ def hookMap : List ℕ :=
       69, 229, 76, 1, 76, 69, 64, 69, 64, 1, 76, 1, 76, 69, 64, 69, 64, 69, 70, 71, 71, 72, 73, 74,
       75, 75, 76]
 
-theorem hook_map_0 : (List.range' (200 * 0) 200).all
-    (colMapOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookOrder zOrder 3)
-      hookCols hookMap) = true := by
+theorem hook_zip_0 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 0)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
   decide +kernel
 
-theorem hook_map_1 : (List.range' (200 * 1) 200).all
-    (colMapOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookOrder zOrder 3)
-      hookCols hookMap) = true := by
+theorem hook_zip_1 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 1)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
   decide +kernel
 
-theorem hook_map_2 : (List.range' (200 * 2) 200).all
-    (colMapOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookOrder zOrder 3)
-      hookCols hookMap) = true := by
+theorem hook_zip_2 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 2)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
   decide +kernel
 
-theorem hook_map_3 : (List.range' (200 * 3) 200).all
-    (colMapOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookOrder zOrder 3)
-      hookCols hookMap) = true := by
+theorem hook_zip_3 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 3)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
   decide +kernel
 
-theorem hook_map_4 : (List.range' (200 * 4) 200).all
-    (colMapOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookOrder zOrder 3)
-      hookCols hookMap) = true := by
+theorem hook_zip_4 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 4)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
   decide +kernel
 
-theorem hook_map_5 : (List.range' (200 * 5) 200).all
-    (colMapOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookOrder zOrder 3)
-      hookCols hookMap) = true := by
+theorem hook_zip_5 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 5)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
   decide +kernel
 
-theorem hook_map_6 : (List.range' (200 * 6) 200).all
-    (colMapOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
-      (faults hookOrder zOrder 3)
-      hookCols hookMap) = true := by
+theorem hook_zip_6 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 6)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
   decide +kernel
+
+theorem hook_zip_7 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 7)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
+  decide +kernel
+
+theorem hook_zip_8 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 8)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
+  decide +kernel
+
+theorem hook_zip_9 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 9)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
+  decide +kernel
+
+theorem hook_zip_10 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 10)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
+  decide +kernel
+
+theorem hook_zip_11 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 11)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
+  decide +kernel
+
+theorem hook_zip_12 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 12)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
+  decide +kernel
+
+theorem hook_zip_13 :
+    ((((faults hookOrder zOrder 3).zip hookMap).drop (100 * 13)).take 100).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true := by
+  decide +kernel
+
+theorem hook_zip : ((faults hookOrder zOrder 3).zip hookMap).all
+    (colPairOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
+      hookCols) = true :=
+  Chunks.all_of_chunks _ 100 14 _ (by decide +kernel) fun k hk => by
+    interval_cases k
+    exacts [hook_zip_0, hook_zip_1, hook_zip_2, hook_zip_3, hook_zip_4, hook_zip_5, hook_zip_6,
+      hook_zip_7, hook_zip_8, hook_zip_9, hook_zip_10, hook_zip_11, hook_zip_12, hook_zip_13]
 
 theorem hook_map : ∀ μ < (faults hookOrder zOrder 3).length,
     colMapOK numQubits (memory hookOrder zOrder 3) (detectors 3) (observable 3)
       (faults hookOrder zOrder 3)
       hookCols hookMap μ = true :=
-  all_of_blocks _ (c := 200) (K := 7) (by decide +kernel) fun k hk => by
-    interval_cases k
-    exacts [hook_map_0, hook_map_1, hook_map_2, hook_map_3, hook_map_4, hook_map_5,
-      hook_map_6]
+  colMapOK_of_zip _ _ _ _ _ _ _ (by decide +kernel) hook_zip
 
 theorem hook_lower : checkDistLower (colsH hookCols (detectors 3).length)
     (colsL hookCols (observable 3).length) 2 = true := by

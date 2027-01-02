@@ -92,6 +92,7 @@ import FTQCLean.Binary.WeightFloor.ThirdLayer
 import FTQCLean.Cert.BitCheck
 import FTQCLean.Cert.BitPrimitives
 import FTQCLean.Cert.Checker
+import FTQCLean.Cert.Chunks
 import FTQCLean.Cert.FastDecide
 import FTQCLean.Cert.PackedCircuit
 import FTQCLean.Cert.ParitySearch
